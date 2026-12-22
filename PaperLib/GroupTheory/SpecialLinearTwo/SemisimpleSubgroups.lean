@@ -40,6 +40,12 @@ structure for $\mathrm{PSL}(2, k)$ over finite fields $k$ of arbitrary prime cha
 * `Matrix.ProjectiveSpecialLinearGroup.orderOf_dvd_card_sub_one_div_or_add_one_div_of_not_dvd`.
 * `Matrix.ProjectiveSpecialLinearGroup.isCyclic_of_fix_onePoint_algClosure_of_not_dvd`.
 * `Matrix.ProjectiveSpecialLinearGroup.exists_dihedral_of_stab_index_le_two_algClosure`.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -63,12 +69,12 @@ private lemma exp_pos_and_div_pos {k : Type*} [Field k] [Finite k] (p s : ℕ)
   have hs1 : 1 ≤ s := by
     by_contra hs0; have hs_eq : s = 0 := by omega
     rw [hs_eq, pow_zero] at hcard; omega
-  have hp_ge2 : 2 ≤ p := hp.1.two_le
+  have hp_ge2 : 2 ≤ p := hp.out.two_le
   have hps_ge : p ≤ p ^ s := Nat.le_self_pow (by omega) p
   rcases eq_or_ne p 2 with rfl | hp_ne2
   · have hd : Nat.gcd 2 (2 - 1) = 1 := by decide
     rw [hd, Nat.div_one, Nat.div_one]; exact ⟨hs1, by omega, by omega⟩
-  · have hp_odd : Odd p := Nat.odd_iff.mpr (hp.1.eq_two_or_odd.resolve_left hp_ne2)
+  · have hp_odd : Odd p := Nat.odd_iff.mpr (hp.out.eq_two_or_odd.resolve_left hp_ne2)
     obtain ⟨u, hu⟩ := Odd.pow hp_odd (n := s)
     obtain ⟨r, hr⟩ := hp_odd
     have hd : Nat.gcd 2 (p - 1) = 2 := Nat.gcd_eq_left ⟨r, by omega⟩
@@ -182,12 +188,12 @@ theorem orderOf_dvd_card_sub_one_div_or_add_one_div_of_not_dvd {k : Type*} [Fiel
     rw [ht_eq, ← map_pow]; congr 1
     set trk := (M : Matrix (Fin 2) (Fin 2) k).trace
     by_cases htr0 : trk = 0
-    · rw [htr0, zero_pow (pow_ne_zero s hp.1.ne_zero)]
+    · rw [htr0, zero_pow (pow_ne_zero s hp.out.ne_zero)]
     · let u : kˣ := Units.mk0 trk htr0
       have hu : u ^ (p ^ s - 1) = 1 := by
         have h1 : u ^ Fintype.card kˣ = 1 := pow_card_eq_one
         rwa [Fintype.card_units, ← Nat.card_eq_fintype_card, hcard] at h1
-      rw [← Nat.sub_add_cancel (Nat.one_le_pow s p hp.1.pos), pow_succ,
+      rw [← Nat.sub_add_cancel (Nat.one_le_pow s p hp.out.pos), pow_succ,
         ← Units.val_mk0 htr0, ← Units.val_pow_eq_pow_val, hu, Units.val_one, one_mul]
   let P : Polynomial L := Polynomial.X ^ 2 - Polynomial.C t * Polynomial.X + 1
   have hP_deg : P.degree = 2 := by
@@ -226,7 +232,7 @@ theorem orderOf_dvd_card_sub_one_div_or_add_one_div_of_not_dvd {k : Type*} [Fiel
       rw [hexp, hch, htr2, hμ_sq, one_smul]
       abel
     have hnilp_p : (A - μ • 1) ^ p = 0 := by
-      rw [← Nat.add_sub_of_le hp.1.two_le, pow_add, hnilp2, zero_mul]
+      rw [← Nat.add_sub_of_le hp.out.two_le, pow_add, hnilp2, zero_mul]
     have hcharM : CharP (Matrix (Fin 2) (Fin 2) L) p := charP_matrix_fin_two p
     have hAp : A ^ p = (μ ^ p) • 1 := by
       have hsub : (A - μ • 1) ^ p = A ^ p - (μ • 1) ^ p :=
@@ -235,7 +241,7 @@ theorem orderOf_dvd_card_sub_one_div_or_add_one_div_of_not_dvd {k : Type*} [Fiel
       exact sub_eq_zero.mp (hsub.symm.trans hnilp_p)
     have hμp_sq : (μ ^ p) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, hμ_sq, one_pow]
     have hgp := psl_pow_eq_one_of_algClosure_pow_eq_scalar M hμp_sq hAp
-    rcases hp.1.eq_one_or_self_of_dvd _ (orderOf_dvd_of_pow_eq_one hgp) with h1 | hp_eq
+    rcases hp.out.eq_one_or_self_of_dvd _ (orderOf_dvd_of_pow_eq_one hgp) with h1 | hp_eq
     · exact hg1 (orderOf_eq_one_iff.mp h1)
     · exact hg (hp_eq ▸ dvd_rfl)
   have hμ_frob : μ ^ (p ^ s) = μ ∨ μ ^ (p ^ s) = μ⁻¹ := by
@@ -264,24 +270,24 @@ theorem orderOf_dvd_card_sub_one_div_or_add_one_div_of_not_dvd {k : Type*} [Fiel
       (2 * ((p ^ s - 1) / 2) = p ^ s - 1 ∧ Nat.gcd 2 (p - 1) = 2) ∧
         (2 * ((p ^ s + 1) / 2) = p ^ s + 1 ∧ Nat.gcd 2 (p - 1) = 2) := by
     intro hp_ne2
-    have hp_odd : Odd p := Nat.odd_iff.mpr (hp.1.eq_two_or_odd.resolve_left hp_ne2)
+    have hp_odd : Odd p := Nat.odd_iff.mpr (hp.out.eq_two_or_odd.resolve_left hp_ne2)
     obtain ⟨u, hu⟩ := Odd.pow hp_odd (n := s)
     obtain ⟨r, hr⟩ := hp_odd
     have hd : Nat.gcd 2 (p - 1) = 2 := Nat.gcd_eq_left ⟨r, by omega⟩
     have hu1 : 1 ≤ u := by
-      have := hp.1.two_le; have := Nat.le_self_pow (by omega : s ≠ 0) p; omega
+      have := hp.out.two_le; have := Nat.le_self_pow (by omega : s ≠ 0) p; omega
     exact ⟨⟨by omega, hd⟩, ⟨by omega, hd⟩⟩
   rcases hμ_frob with h1 | h2
   · refine Or.inl (hfinish (p ^ s - 1) (fun hp_ne2 ↦ (hparity hp_ne2).1) ?_)
     exact mul_right_cancel₀ hμ0
-      (by rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow s p hp.1.pos), one_mul]; exact h1)
+      (by rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow s p hp.out.pos), one_mul]; exact h1)
   · refine Or.inr (hfinish (p ^ s + 1) (fun hp_ne2 ↦ (hparity hp_ne2).2) ?_)
     rw [pow_succ, h2, inv_mul_cancel₀ hμ0]
 
 private noncomputable def borelDiagSqHom (L : Type*) [Field L] [DecidableEq L] :
     MulAction.stabilizer PSL(2, L) (∞ : OnePoint L) →* Lˣ where
   toFun g :=
-    Quotient.liftOn' g.1
+    Quotient.liftOn' g.val
       (fun M : SL(2, L) ↦ if h : (M : Matrix (Fin 2) (Fin 2) L) 0 0 = 0 then 1
         else Units.mk0 ((M : Matrix (Fin 2) (Fin 2) L) 0 0 ^ 2) (pow_ne_zero 2 h))
       fun M₁ M₂ hEq ↦ by
@@ -295,44 +301,44 @@ private noncomputable def borelDiagSqHom (L : Type*) [Field L] [DecidableEq L] :
       else Units.mk0 _ (pow_ne_zero 2 h)) = 1
     simp
   map_mul' g₁ g₂ := by
-    obtain ⟨M₁, hM₁⟩ := QuotientGroup.mk_surjective g₁.1
-    obtain ⟨M₂, hM₂⟩ := QuotientGroup.mk_surjective g₂.1
+    obtain ⟨M₁, hM₁⟩ := QuotientGroup.mk_surjective g₁.val
+    obtain ⟨M₂, hM₂⟩ := QuotientGroup.mk_surjective g₂.val
     have hc₁ : (M₁ : Matrix (Fin 2) (Fin 2) L) 1 0 = 0 :=
-      (mk_smul_infty_eq_infty_iff M₁).mp (hM₁.symm ▸ g₁.2)
+      (mk_smul_infty_eq_infty_iff M₁).mp (hM₁.symm ▸ g₁.property)
     have hc₂ : (M₂ : Matrix (Fin 2) (Fin 2) L) 1 0 = 0 :=
-      (mk_smul_infty_eq_infty_iff M₂).mp (hM₂.symm ▸ g₂.2)
+      (mk_smul_infty_eq_infty_iff M₂).mp (hM₂.symm ▸ g₂.property)
     have ha₁ : (M₁ : Matrix (Fin 2) (Fin 2) L) 0 0 ≠ 0 := by
       have hd := M₁.det_coe; rw [Matrix.det_fin_two, hc₁, mul_zero, sub_zero] at hd
       exact left_ne_zero_of_mul_eq_one hd
     have ha₂ : (M₂ : Matrix (Fin 2) (Fin 2) L) 0 0 ≠ 0 := by
       have hd := M₂.det_coe; rw [Matrix.det_fin_two, hc₂, mul_zero, sub_zero] at hd
       exact left_ne_zero_of_mul_eq_one hd
-    have hmul_eq : g₁.1 * g₂.1 = ((M₁ * M₂ : SL(2, L)) : PSL(2, L)) := by
+    have hmul_eq : g₁.val * g₂.val = ((M₁ * M₂ : SL(2, L)) : PSL(2, L)) := by
       rw [QuotientGroup.mk_mul, hM₁, hM₂]
     have ha₁₂ : ((M₁ * M₂ : SL(2, L)) : Matrix (Fin 2) (Fin 2) L) 0 0 =
         (M₁ : Matrix (Fin 2) (Fin 2) L) 0 0 * (M₂ : Matrix (Fin 2) (Fin 2) L) 0 0 := by
       simp [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two, hc₂]
     have ha₁₂_ne : ((M₁ * M₂ : SL(2, L)) : Matrix (Fin 2) (Fin 2) L) 0 0 ≠ 0 :=
       ha₁₂ ▸ mul_ne_zero ha₁ ha₂
-    change Quotient.liftOn' (g₁.1 * g₂.1) _ _ =
-      Quotient.liftOn' g₁.1 _ _ * Quotient.liftOn' g₂.1 _ _
+    change Quotient.liftOn' (g₁.val * g₂.val) _ _ =
+      Quotient.liftOn' g₁.val _ _ * Quotient.liftOn' g₂.val _ _
     rw [hmul_eq, ← hM₁, ← hM₂]
     simp only [Quotient.liftOn'_mk'', ha₁₂_ne, ha₁, ha₂, ↓reduceDIte]
     apply Units.ext; simp [ha₁₂, mul_pow]
 
 private lemma mem_ker_borelDiagSqHom_iff {L : Type*} [Field L] [DecidableEq L]
     {g : MulAction.stabilizer PSL(2, L) (∞ : OnePoint L)} :
-    g ∈ (borelDiagSqHom L).ker ↔ ∃ x : L, g.1 = upperRightHom x := by
+    g ∈ (borelDiagSqHom L).ker ↔ ∃ x : L, g.val = upperRightHom x := by
   rw [MonoidHom.mem_ker]
-  obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective g.1
+  obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective g.val
   have hc : (M : Matrix (Fin 2) (Fin 2) L) 1 0 = 0 :=
-    (mk_smul_infty_eq_infty_iff M).mp (hM.symm ▸ g.2)
+    (mk_smul_infty_eq_infty_iff M).mp (hM.symm ▸ g.property)
   have hdet : (M : Matrix (Fin 2) (Fin 2) L) 0 0 * (M : Matrix (Fin 2) (Fin 2) L) 1 1 = 1 := by
     have hd := M.det_coe; rwa [Matrix.det_fin_two, hc, mul_zero, sub_zero] at hd
   have ha : (M : Matrix (Fin 2) (Fin 2) L) 0 0 ≠ 0 := left_ne_zero_of_mul_eq_one hdet
   constructor
   · intro hg
-    change Quotient.liftOn' g.1 _ _ = 1 at hg
+    change Quotient.liftOn' g.val _ _ = 1 at hg
     rw [← hM, Quotient.liftOn'_mk''] at hg
     simp only [ha, ↓reduceDIte] at hg
     have hsq : (M : Matrix (Fin 2) (Fin 2) L) 0 0 ^ 2 = 1 := congrArg Units.val hg
@@ -344,7 +350,7 @@ private lemma mem_ker_borelDiagSqHom_iff {L : Type*} [Field L] [DecidableEq L]
   · rintro ⟨x, hx⟩
     rw [upperRightHom_apply] at hx
     have hMx := hM.trans hx
-    change Quotient.liftOn' g.1 _ _ = 1
+    change Quotient.liftOn' g.val _ _ = 1
     rw [← hM, hMx, Quotient.liftOn'_mk'']
     simp [Matrix.SpecialLinearGroup.transvection_coe]
 
@@ -364,27 +370,27 @@ theorem isCyclic_of_fix_onePoint_algClosure_of_not_dvd {k : Type*} [Field k]
     Matrix.SpecialLinearGroup.projectiveMap_injective_of_field (algebraMap k L)
   obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq PSL(2, L) (∞ : OnePoint L) x₀
   let ψ : C →* MulAction.stabilizer PSL(2, L) (∞ : OnePoint L) :=
-    { toFun := fun c ↦ ⟨σ⁻¹ * ιPSL c.1 * σ, by
-        rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, hσ, hfix c.1 c.2, ← hσ,
+    { toFun := fun c ↦ ⟨σ⁻¹ * ιPSL c.val * σ, by
+        rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, hσ, hfix c.val c.property, ← hσ,
           inv_smul_smul]⟩
       map_one' := by apply Subtype.ext; simp
       map_mul' := fun a b ↦ by apply Subtype.ext; simp only [map_mul, Subgroup.coe_mul]; group }
   have hψ_inj : Function.Injective ψ := fun a b hab ↦ by
-    have h1 : σ⁻¹ * ιPSL a.1 * σ = σ⁻¹ * ιPSL b.1 * σ := congrArg Subtype.val hab
+    have h1 : σ⁻¹ * ιPSL a.val * σ = σ⁻¹ * ιPSL b.val * σ := congrArg Subtype.val hab
     exact Subtype.ext <| hι_inj <| by
-      calc ιPSL a.1 = σ * (σ⁻¹ * ιPSL a.1 * σ) * σ⁻¹ := by group
-        _ = σ * (σ⁻¹ * ιPSL b.1 * σ) * σ⁻¹ := by rw [h1]
-        _ = ιPSL b.1 := by group
+      calc ιPSL a.val = σ * (σ⁻¹ * ιPSL a.val * σ) * σ⁻¹ := by group
+        _ = σ * (σ⁻¹ * ιPSL b.val * σ) * σ⁻¹ := by rw [h1]
+        _ = ιPSL b.val := by group
   let χ : C →* Lˣ := (borelDiagSqHom L).comp ψ
   have hχ_inj : Function.Injective χ := by
     rw [injective_iff_map_eq_one]; intro c hc
     obtain ⟨x, hx⟩ := mem_ker_borelDiagSqHom_iff.mp (hc : ψ c ∈ (borelDiagSqHom L).ker)
-    have hpow_p : (ψ c).1 ^ p = 1 := by
+    have hpow_p : (ψ c).val ^ p = 1 := by
       rw [hx, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, CharP.cast_eq_zero L p, zero_mul,
         AddChar.map_zero_eq_one]
     have hcp : c ^ p = 1 := hψ_inj <| Subtype.ext <| by
       rw [map_pow, Subgroup.coe_pow, hpow_p, map_one, Subgroup.coe_one]
-    rcases hp.1.eq_one_or_self_of_dvd _ (orderOf_dvd_of_pow_eq_one hcp) with h1 | hp_ord
+    rcases hp.out.eq_one_or_self_of_dvd _ (orderOf_dvd_of_pow_eq_one hcp) with h1 | hp_ord
     · exact orderOf_eq_one_iff.mp h1
     · exact (hpC (hp_ord ▸ orderOf_dvd_natCard c)).elim
   have : Finite χ.range := Finite.of_equiv C (mulEquivRangeOfInjective χ hχ_inj).toEquiv
@@ -415,7 +421,8 @@ private lemma not_forall_fix_of_char_two_index_two {k : Type*} [Field k] [Finite
     (hidx2 : C.index = 2) (hpC : ¬ 2 ∣ Nat.card C) (hC3 : 3 ≤ Nat.card C)
     {x₀ : OnePoint (AlgebraicClosure k)} :
     ¬ ∀ h : H,
-      TauCeti.SpecialLinear.projectiveMap 2 (algebraMap k (AlgebraicClosure k)) h.1 • x₀ = x₀ := by
+      TauCeti.SpecialLinear.projectiveMap 2 (algebraMap k (AlgebraicClosure k)) h.val • x₀ =
+          x₀ := by
   intro hall
   let _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   let L := AlgebraicClosure k
@@ -424,16 +431,16 @@ private lemma not_forall_fix_of_char_two_index_two {k : Type*} [Field k] [Finite
     Matrix.SpecialLinearGroup.projectiveMap_injective_of_field (algebraMap k L)
   obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq PSL(2, L) (∞ : OnePoint L) x₀
   let ψH : H →* MulAction.stabilizer PSL(2, L) (∞ : OnePoint L) :=
-    { toFun := fun h ↦ ⟨σ⁻¹ * ιPSL h.1 * σ, by
+    { toFun := fun h ↦ ⟨σ⁻¹ * ιPSL h.val * σ, by
         rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, hσ, hall h, ← hσ, inv_smul_smul]⟩
       map_one' := by apply Subtype.ext; simp
       map_mul' := fun a b ↦ by apply Subtype.ext; simp only [map_mul, Subgroup.coe_mul]; group }
   have hψH_inj : Function.Injective ψH := fun a b hab ↦ by
-    have h1 : σ⁻¹ * ιPSL a.1 * σ = σ⁻¹ * ιPSL b.1 * σ := congrArg Subtype.val hab
+    have h1 : σ⁻¹ * ιPSL a.val * σ = σ⁻¹ * ιPSL b.val * σ := congrArg Subtype.val hab
     exact Subtype.ext <| hι_inj <| by
-      calc ιPSL a.1 = σ * (σ⁻¹ * ιPSL a.1 * σ) * σ⁻¹ := by group
-        _ = σ * (σ⁻¹ * ιPSL b.1 * σ) * σ⁻¹ := by rw [h1]
-        _ = ιPSL b.1 := by group
+      calc ιPSL a.val = σ * (σ⁻¹ * ιPSL a.val * σ) * σ⁻¹ := by group
+        _ = σ * (σ⁻¹ * ιPSL b.val * σ) * σ⁻¹ := by rw [h1]
+        _ = ιPSL b.val := by group
   let χH : H →* Lˣ := (borelDiagSqHom L).comp ψH
   have hH_card : Nat.card H = 2 * Nat.card C := by
     have hm := C.card_mul_index; rw [hidx2] at hm; omega
@@ -461,29 +468,29 @@ private lemma not_forall_fix_of_char_two_index_two {k : Type*} [Field k] [Finite
       CharP.cast_eq_zero L 2, zero_mul, AddChar.map_zero_eq_one, map_one, Subgroup.coe_one]
   have hC_norm : C.Normal := Subgroup.normal_of_index_eq_two hidx2
   obtain ⟨c₀, hc₀⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := C)
-  have hcomm_tc : c₀.1 * t * c₀.1⁻¹ * t⁻¹ = 1 := by
-    have hmemC : c₀.1 * t * c₀.1⁻¹ * t⁻¹ ∈ C := by
-      have hconj_inv : t * c₀.1⁻¹ * t⁻¹ ∈ C := hC_norm.conj_mem _ (C.inv_mem c₀.2) t
-      simpa [mul_assoc] using C.mul_mem c₀.2 hconj_inv
-    have hmemK : c₀.1 * t * c₀.1⁻¹ * t⁻¹ ∈ χH.ker :=
-      χH.ker.mul_mem (χH.normal_ker.conj_mem _ ht_ker c₀.1) (χH.ker.inv_mem ht_ker)
-    let u : C := ⟨c₀.1 * t * c₀.1⁻¹ * t⁻¹, hmemC⟩
+  have hcomm_tc : c₀.val * t * c₀.val⁻¹ * t⁻¹ = 1 := by
+    have hmemC : c₀.val * t * c₀.val⁻¹ * t⁻¹ ∈ C := by
+      have hconj_inv : t * c₀.val⁻¹ * t⁻¹ ∈ C := hC_norm.conj_mem _ (C.inv_mem c₀.property) t
+      simpa [mul_assoc] using C.mul_mem c₀.property hconj_inv
+    have hmemK : c₀.val * t * c₀.val⁻¹ * t⁻¹ ∈ χH.ker :=
+      χH.ker.mul_mem (χH.normal_ker.conj_mem _ ht_ker c₀.val) (χH.ker.inv_mem ht_ker)
+    let u : C := ⟨c₀.val * t * c₀.val⁻¹ * t⁻¹, hmemC⟩
     have hu_sq : u ^ 2 = 1 := Subtype.ext (hpow2_ker _ hmemK)
     rcases (Nat.dvd_prime Nat.prime_two).mp (orderOf_dvd_of_pow_eq_one hu_sq) with h1 | h2
     · exact congrArg Subtype.val (orderOf_eq_one_iff.mp h1)
     · have hdvdC : orderOf u ∣ Nat.card C := orderOf_dvd_natCard u
       rw [h2] at hdvdC
       exact (hpC hdvdC).elim
-  have hcomm_psl : Commute (ψH c₀.1).1 (upperRightHom w) := by
+  have hcomm_psl : Commute (ψH c₀.val).val (upperRightHom w) := by
     rw [← hw]
-    change (ψH c₀.1).1 * (ψH t).1 = (ψH t).1 * (ψH c₀.1).1
-    have h1 : c₀.1 * t = t * c₀.1 := by
-      calc c₀.1 * t = (c₀.1 * t * c₀.1⁻¹ * t⁻¹) * (t * c₀.1) := by group
-        _ = t * c₀.1 := by rw [hcomm_tc, one_mul]
+    change (ψH c₀.val).val * (ψH t).val = (ψH t).val * (ψH c₀.val).val
+    have h1 : c₀.val * t = t * c₀.val := by
+      calc c₀.val * t = (c₀.val * t * c₀.val⁻¹ * t⁻¹) * (t * c₀.val) := by group
+        _ = t * c₀.val := by rw [hcomm_tc, one_mul]
     rw [← Subgroup.coe_mul, ← map_mul, h1, map_mul, Subgroup.coe_mul]
   obtain ⟨y, hy⟩ := exists_eq_upperRightHom_of_commute hw0 hcomm_psl
-  have hc₀_ker : c₀.1 ∈ χH.ker := mem_ker_borelDiagSqHom_iff.mpr ⟨y, hy⟩
-  have hc₀_sq : c₀ ^ 2 = 1 := Subtype.ext (hpow2_ker c₀.1 hc₀_ker)
+  have hc₀_ker : c₀.val ∈ χH.ker := mem_ker_borelDiagSqHom_iff.mpr ⟨y, hy⟩
+  have hc₀_sq : c₀ ^ 2 = 1 := Subtype.ext (hpow2_ker c₀.val hc₀_ker)
   have hle2 : Nat.card C ≤ 2 := Nat.le_of_dvd zero_lt_two (hc₀ ▸ orderOf_dvd_of_pow_eq_one hc₀_sq)
   omega
 
@@ -599,12 +606,12 @@ theorem exists_dihedral_of_stab_index_le_two_algClosure {k : Type*} [Field k] [F
     have hC'_cyc : IsCyclic fC.range :=
       isCyclic_of_fix_onePoint_algClosure_of_not_dvd p
         (by rwa [← Nat.card_congr eC.toEquiv])
-        (by rintro _ ⟨c, rfl⟩; exact hfix c.1 c.2)
+        (by rintro _ ⟨c, rfl⟩; exact hfix c.val c.property)
     exact eC.isCyclic.mpr hC'_cyc
   have hC_dvd : Nat.card C ∣ m₁ ∨ Nat.card C ∣ m₂ := by
     obtain ⟨c₀, hc₀⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := C)
-    have hord : orderOf (c₀.1.1 : PSL(2, k)) = Nat.card C := by
-      rw [← hc₀, ← Subgroup.orderOf_coe c₀, ← Subgroup.orderOf_coe c₀.1]
+    have hord : orderOf (c₀.val.val : PSL(2, k)) = Nat.card C := by
+      rw [← hc₀, ← Subgroup.orderOf_coe c₀, ← Subgroup.orderOf_coe c₀.val]
     rw [← hord]
     exact orderOf_dvd_card_sub_one_div_or_add_one_div_of_not_dvd p s hcard (hord.symm ▸ hpC)
   have hidx_ne0 : C.index ≠ 0 := Subgroup.index_ne_zero_of_finite
@@ -627,10 +634,10 @@ theorem exists_dihedral_of_stab_index_le_two_algClosure {k : Type*} [Field k] [F
       have hpH : ¬ p ∣ Nat.card H := by
         rw [hH4]; intro hd4
         exact hp_ne2 ((Nat.dvd_prime Nat.prime_two).mp
-          (hp.1.dvd_of_dvd_pow (n := 2) hd4) |>.resolve_left hp.1.ne_one)
+          (hp.out.dvd_of_dvd_pow (n := 2) hd4) |>.resolve_left hp.out.ne_one)
       by_cases hH_cyc : IsCyclic H
       · obtain ⟨h₀, hh₀⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := H)
-        have hord : orderOf (h₀.1 : PSL(2, k)) = Nat.card H := by rw [← hh₀, Subgroup.orderOf_coe]
+        have hord : orderOf (h₀.val : PSL(2, k)) = Nat.card H := by rw [← hh₀, Subgroup.orderOf_coe]
         rcases orderOf_dvd_card_sub_one_div_or_add_one_div_of_not_dvd p s hcard
             (hord.symm ▸ hpH) with hd₁ | hd₂
         · exact Or.inl (DihedralGroup.exists_subgroup_mulEquiv_of_isCyclic_dvd (hord ▸ hd₁))
@@ -652,7 +659,7 @@ theorem exists_dihedral_of_stab_index_le_two_algClosure {k : Type*} [Field k] [F
             rwa [ht] at h
         have hKF : IsKleinFour H := ⟨hH4, hexp2⟩
         have heD2 : Nonempty (H ≃* DihedralGroup 2) := IsKleinFour.nonempty_mulEquiv
-        have hp_odd : Odd p := Nat.odd_iff.mpr (hp.1.eq_two_or_odd.resolve_left hp_ne2)
+        have hp_odd : Odd p := Nat.odd_iff.mpr (hp.out.eq_two_or_odd.resolve_left hp_ne2)
         obtain ⟨u, hu⟩ := Odd.pow hp_odd (n := s)
         obtain ⟨r, hr⟩ := hp_odd
         have hd_eq : d = 2 := Nat.gcd_eq_left ⟨r, by omega⟩
@@ -664,13 +671,13 @@ theorem exists_dihedral_of_stab_index_le_two_algClosure {k : Type*} [Field k] [F
         rcases h2_dvd with hd₁ | hd₂
         · exact Or.inl (DihedralGroup.exists_subgroup_mulEquiv_of_mulEquiv_dvd heD2 hd₁)
         · exact Or.inr (DihedralGroup.exists_subgroup_mulEquiv_of_mulEquiv_dvd heD2 hd₂)
-    · by_cases hall : ∀ h : H, ιPSL h.1 • x₀ = x₀
+    · by_cases hall : ∀ h : H, ιPSL h.val • x₀ = x₀
       · rcases eq_or_ne p 2 with rfl | hp_ne2
         · exact (not_forall_fix_of_char_two_index_two hidx2 hpC hC3 hall).elim
         · have hpH : ¬ p ∣ Nat.card H := by
             rw [hH_card]; intro hd_mul
-            rcases hp.1.dvd_mul.mp hd_mul with hd2 | hdC
-            · exact hp_ne2 ((Nat.dvd_prime Nat.prime_two).mp hd2 |>.resolve_left hp.1.ne_one)
+            rcases hp.out.dvd_mul.mp hd_mul with hd2 | hdC
+            · exact hp_ne2 ((Nat.dvd_prime Nat.prime_two).mp hd2 |>.resolve_left hp.out.ne_one)
             · exact hpC hdC
           exact exists_dihedral_of_fix_onePoint_not_dvd p s hcard hpH fun g hg ↦ hall ⟨g, hg⟩
       · push Not at hall
@@ -678,9 +685,9 @@ theorem exists_dihedral_of_stab_index_le_two_algClosure {k : Type*} [Field k] [F
         have hτC : τ ∉ C := fun hmem ↦ hτ_move (hfix τ hmem)
         obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq PSL(2, L) (∞ : OnePoint L) x₀
         obtain ⟨c₀, hc₀⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := C)
-        set γ₀ : PSL(2, L) := σ⁻¹ * ιPSL c₀.1.1 * σ
+        set γ₀ : PSL(2, L) := σ⁻¹ * ιPSL c₀.val.val * σ
         have hγ₀_inf : γ₀ • (∞ : OnePoint L) = ∞ := by
-          dsimp only [γ₀]; rw [mul_smul, mul_smul, hσ, hfix c₀.1 c₀.2, ← hσ, inv_smul_smul]
+          dsimp only [γ₀]; rw [mul_smul, mul_smul, hσ, hfix c₀.val c₀.property, ← hσ, inv_smul_smul]
         have hγ₀_nU : ∀ x : L, γ₀ ≠ upperRightHom x := by
           intro x hx
           have hpow_p : γ₀ ^ p = 1 := by
@@ -688,14 +695,14 @@ theorem exists_dihedral_of_stab_index_le_two_algClosure {k : Type*} [Field k] [F
               AddChar.map_zero_eq_one]
           have hc₀_p : c₀ ^ p = 1 := by
             apply Subtype.ext; apply Subtype.ext; apply hι_inj
-            have hconj_p : (MulAut.conj σ⁻¹ (ιPSL c₀.1.1)) ^ p = 1 := by
+            have hconj_p : (MulAut.conj σ⁻¹ (ιPSL c₀.val.val)) ^ p = 1 := by
               simpa [MulAut.conj_apply, γ₀] using hpow_p
             rw [← map_pow] at hconj_p
-            have h1 : ιPSL c₀.1.1 ^ p = 1 :=
+            have h1 : ιPSL c₀.val.val ^ p = 1 :=
               (MulAut.conj σ⁻¹).injective (hconj_p.trans (map_one _).symm)
             rw [Subgroup.coe_pow, Subgroup.coe_pow, map_pow, h1, Subgroup.coe_one,
               Subgroup.coe_one, map_one]
-          rcases hp.1.eq_one_or_self_of_dvd _ (orderOf_dvd_of_pow_eq_one hc₀_p) with h1 | hp_eq
+          rcases hp.out.eq_one_or_self_of_dvd _ (orderOf_dvd_of_pow_eq_one hc₀_p) with h1 | hp_eq
           · omega
           · exact hpC (hc₀ ▸ hp_eq ▸ dvd_rfl)
         obtain ⟨w₀, hw₀⟩ := fixed_set_of_stab_infty_ne_upperRight hγ₀_inf hγ₀_nU
@@ -703,9 +710,9 @@ theorem exists_dihedral_of_stab_index_le_two_algClosure {k : Type*} [Field k] [F
         have hρ_inf : ρ • (∞ : OnePoint L) = x₀ := by
           dsimp only [ρ]; rw [mul_smul, upperRightHom_smul_infty, hσ]
         let y₀ : OnePoint L := ρ • ((0 : L) : OnePoint L)
-        have hc₀_fix_iff : ∀ z : OnePoint L, ιPSL c₀.1.1 • z = z ↔ z = x₀ ∨ z = y₀ := by
+        have hc₀_fix_iff : ∀ z : OnePoint L, ιPSL c₀.val.val • z = z ↔ z = x₀ ∨ z = y₀ := by
           intro z
-          have h1 : ιPSL c₀.1.1 • z = z ↔ γ₀ • (σ⁻¹ • z) = σ⁻¹ • z := by
+          have h1 : ιPSL c₀.val.val • z = z ↔ γ₀ • (σ⁻¹ • z) = σ⁻¹ • z := by
             dsimp only [γ₀]
             rw [mul_smul, mul_smul, smul_inv_smul]
             exact ⟨fun h ↦ by rw [h], fun h ↦ MulAction.injective σ⁻¹ h⟩
@@ -722,10 +729,10 @@ theorem exists_dihedral_of_stab_index_le_two_algClosure {k : Type*} [Field k] [F
             ιPSL (c : PSL(2, k)) • y₀ = y₀ := by
           have hzC : Subgroup.zpowers c₀ = ⊤ :=
             Subgroup.eq_of_le_of_card_ge le_top (by rw [Nat.card_zpowers, hc₀, Subgroup.card_top])
-          have hpow_fix : ∀ z : OnePoint L, ιPSL c₀.1.1 • z = z →
-              ∀ m : ℤ, (ιPSL c₀.1.1 ^ m) • z = z := by
+          have hpow_fix : ∀ z : OnePoint L, ιPSL c₀.val.val • z = z →
+              ∀ m : ℤ, (ιPSL c₀.val.val ^ m) • z = z := by
             intro z hz m
-            have hnat : ∀ r : ℕ, (ιPSL c₀.1.1 ^ r) • z = z := fun r ↦ by
+            have hnat : ∀ r : ℕ, (ιPSL c₀.val.val ^ r) • z = z := fun r ↦ by
               induction r with
               | zero => simp
               | succ r ih => rw [pow_succ', mul_smul, ih, hz]
@@ -735,37 +742,37 @@ theorem exists_dihedral_of_stab_index_le_two_algClosure {k : Type*} [Field k] [F
           intro c hc
           obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp
             (show (⟨c, hc⟩ : C) ∈ Subgroup.zpowers c₀ by rw [hzC]; trivial)
-          have hcn : (c : PSL(2, k)) = c₀.1.1 ^ n := by
-            simpa using (congrArg (fun x : C ↦ (x.1 : PSL(2, k))) hn).symm
+          have hcn : (c : PSL(2, k)) = c₀.val.val ^ n := by
+            simpa using (congrArg (fun x : C ↦ (x.val : PSL(2, k))) hn).symm
           rw [hcn, map_zpow]
           exact ⟨hpow_fix x₀ ((hc₀_fix_iff x₀).mpr (Or.inl rfl)) n,
             hpow_fix y₀ ((hc₀_fix_iff y₀).mpr (Or.inr rfl)) n⟩
         have hC_norm : C.Normal := Subgroup.normal_of_index_eq_two hidx2
-        have hτ_swap : ιPSL τ.1 • x₀ = y₀ ∧ ιPSL τ.1 • y₀ = x₀ := by
-          have hconj_mem : τ⁻¹ * c₀.1 * τ ∈ C := by
-            simpa [mul_assoc] using hC_norm.conj_mem c₀.1 c₀.2 τ⁻¹
-          have hboth := hC_fix_both (τ⁻¹ * c₀.1 * τ) hconj_mem
-          have htx : ιPSL c₀.1.1 • (ιPSL τ.1 • x₀) = ιPSL τ.1 • x₀ := by
+        have hτ_swap : ιPSL τ.val • x₀ = y₀ ∧ ιPSL τ.val • y₀ = x₀ := by
+          have hconj_mem : τ⁻¹ * c₀.val * τ ∈ C := by
+            simpa [mul_assoc] using hC_norm.conj_mem c₀.val c₀.property τ⁻¹
+          have hboth := hC_fix_both (τ⁻¹ * c₀.val * τ) hconj_mem
+          have htx : ιPSL c₀.val.val • (ιPSL τ.val • x₀) = ιPSL τ.val • x₀ := by
             have h1 := hboth.1
             simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, mul_smul] at h1
             exact inv_smul_eq_iff.mp h1
-          have hty : ιPSL c₀.1.1 • (ιPSL τ.1 • y₀) = ιPSL τ.1 • y₀ := by
+          have hty : ιPSL c₀.val.val • (ιPSL τ.val • y₀) = ιPSL τ.val • y₀ := by
             have h2 := hboth.2
             simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, mul_smul] at h2
             exact inv_smul_eq_iff.mp h2
-          have hx_eq : ιPSL τ.1 • x₀ = y₀ := ((hc₀_fix_iff _).mp htx).resolve_left hτ_move
+          have hx_eq : ιPSL τ.val • x₀ = y₀ := ((hc₀_fix_iff _).mp htx).resolve_left hτ_move
           exact ⟨hx_eq, ((hc₀_fix_iff _).mp hty).resolve_right fun hy_eq ↦
-            hy₀_ne_x₀ (MulAction.injective (ιPSL τ.1) (hy_eq.trans hx_eq.symm))⟩
+            hy₀_ne_x₀ (MulAction.injective (ιPSL τ.val) (hy_eq.trans hx_eq.symm))⟩
         let φ : H →* PSL(2, L) := (MulAut.conj ρ⁻¹).toMonoidHom.comp (ιPSL.comp H.subtype)
         have hφ_inj : Function.Injective φ :=
           (MulAut.conj ρ⁻¹).injective.comp (hι_inj.comp Subtype.val_injective)
-        have hφ_apply : ∀ h : H, φ h = ρ⁻¹ * ιPSL h.1 * ρ := fun h ↦ by simp [φ]
+        have hφ_apply : ∀ h : H, φ h = ρ⁻¹ * ιPSL h.val * ρ := fun h ↦ by simp [φ]
         have hφτ_inf : φ τ • (∞ : OnePoint L) = ((0 : L) : OnePoint L) := by
           rw [hφ_apply, mul_smul, mul_smul, hρ_inf, hτ_swap.1]
           dsimp only [y₀]; rw [inv_smul_smul]
         have hφτ_zero : φ τ • ((0 : L) : OnePoint L) = ∞ := by
           rw [hφ_apply, mul_smul, mul_smul]
-          change ρ⁻¹ • (ιPSL τ.1 • y₀) = ∞
+          change ρ⁻¹ • (ιPSL τ.val • y₀) = ∞
           rw [hτ_swap.2, ← hρ_inf, inv_smul_smul]
         have hτ_sq : τ ^ 2 = 1 := hφ_inj <| by
           rw [map_pow, map_one]
@@ -777,7 +784,7 @@ theorem exists_dihedral_of_stab_index_le_two_algClosure {k : Type*} [Field k] [F
             rw [hφ_apply, mul_smul, mul_smul, hρ_inf, hboth.1, ← hρ_inf, inv_smul_smul]
           have hc_zero : φ c • ((0 : L) : OnePoint L) = ((0 : L) : OnePoint L) := by
             rw [hφ_apply, mul_smul, mul_smul]
-            change ρ⁻¹ • (ιPSL c.1 • y₀) = _
+            change ρ⁻¹ • (ιPSL c.val • y₀) = _
             rw [hboth.2]; dsimp only [y₀]; rw [inv_smul_smul]
           exact (antidiag_sq_and_conj_diag hφτ_inf hφτ_zero hc_inf hc_zero).2
         have heD := DihedralGroup.mulEquiv_of_index_two_isCyclic hidx2 hτC hτ_sq hτ_conj

@@ -53,6 +53,11 @@ existence theorem ($0 \le \vartheta < 1 / 2$):
   `Dynamics.Semigroup.not_isDiscreteExponentialAttractorOn_singleton_zero_id`,
   `Dynamics.Semigroup.not_hasBallContractionCover_id_closedBall`: positive and `[Nontrivial]`
   negative witnesses on real normed spaces.
+
+## References
+
+* Radoslaw Czaja, Stefanie Sonner, *A panoramic view of exponential attractors*,
+  arXiv:2506.10388 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,15 +230,15 @@ $B$. -/
 lemma emzNetSeq_zero_val {V : H → H} {B : Set H} {N₀ : ℕ} {γ : ℝ}
     (hB_bdd : IsBounded B) (hB_ne : B.Nonempty) (hVB : MapsTo V B B) (hγ0 : 0 < γ)
     (hcov : HasBallContractionCover V B N₀ γ) (i : Fin (N₀ ^ 0)) :
-    (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov 0).1 i = hB_ne.some :=
+    (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov 0).val i = hB_ne.some :=
   rfl
 
 /-- Every level-$n$ center of `Dynamics.Semigroup.emzNetSeq` belongs to $V^{[n]}(B)$. -/
 lemma emzNetSeq_mem {V : H → H} {B : Set H} {N₀ : ℕ} {γ : ℝ}
     (hB_bdd : IsBounded B) (hB_ne : B.Nonempty) (hVB : MapsTo V B B) (hγ0 : 0 < γ)
     (hcov : HasBallContractionCover V B N₀ γ) (n : ℕ) (i : Fin (N₀ ^ n)) :
-    (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n).1 i ∈ V^[n] '' B :=
-  (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n).2.1 i
+    (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n).val i ∈ V^[n] '' B :=
+  (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n).property.1 i
 
 /-- The closed balls of radius $\gamma^n (\mathrm{diam}(B) + 1)$ around the level-$n$ centers of
 `Dynamics.Semigroup.emzNetSeq` cover $V^{[n]}(B)$. -/
@@ -241,9 +246,9 @@ lemma subset_iUnion_closedBall_emzNetSeq {V : H → H} {B : Set H} {N₀ : ℕ} 
     (hB_bdd : IsBounded B) (hB_ne : B.Nonempty) (hVB : MapsTo V B B) (hγ0 : 0 < γ)
     (hcov : HasBallContractionCover V B N₀ γ) (n : ℕ) :
     V^[n] '' B ⊆
-      ⋃ i, Metric.closedBall ((emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n).1 i)
+      ⋃ i, Metric.closedBall ((emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n).val i)
         (γ ^ n * (Metric.diam B + 1)) :=
-  (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n).2.2
+  (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n).property.2
 
 /-- Explicit discrete exponential attractor
 $\mathfrak{E}_{\mathrm{d}} = \overline{\bigcup_{j, k \in \mathbb{N}}
@@ -251,14 +256,14 @@ V^{[j]}(\mathrm{range}(e_k))}$ constructed from `Dynamics.Semigroup.HasBallContr
 noncomputable def discreteExponentialAttractor {V : H → H} {B : Set H} {N₀ : ℕ} {γ : ℝ}
     (hB_bdd : IsBounded B) (hB_ne : B.Nonempty) (hVB : MapsTo V B B) (hγ0 : 0 < γ)
     (hcov : HasBallContractionCover V B N₀ γ) : Set H :=
-  closure (⋃ (j : ℕ) (k : ℕ), V^[j] '' range (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov k).1)
+  closure (⋃ (j : ℕ) (k : ℕ), V^[j] '' range (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov k).val)
 
 /-- Definitional equality for `Dynamics.Semigroup.discreteExponentialAttractor`. -/
 lemma discreteExponentialAttractor_def {V : H → H} {B : Set H} {N₀ : ℕ} {γ : ℝ}
     (hB_bdd : IsBounded B) (hB_ne : B.Nonempty) (hVB : MapsTo V B B) (hγ0 : 0 < γ)
     (hcov : HasBallContractionCover V B N₀ γ) :
     discreteExponentialAttractor hB_bdd hB_ne hVB hγ0 hcov =
-      closure (⋃ (j : ℕ) (k : ℕ), V^[j] '' range (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov k).1) :=
+      closure (⋃ (j : ℕ) (k : ℕ), V^[j] '' range (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov k).val) :=
   rfl
 
 /-- Diameter-$2 \gamma^n (\mathrm{diam}(B) + 1)$ covering of
@@ -269,14 +274,14 @@ lemma hasDiamCover_discreteExponentialAttractor {V : H → H} {B : Set H} {N₀ 
     Metric.HasDiamCover (2 * (γ ^ n * (Metric.diam B + 1)))
       (discreteExponentialAttractor hB_bdd hB_ne hVB hγ0 hcov) ((n * n + 1) * N₀ ^ n) := by
   rw [discreteExponentialAttractor_def, Metric.hasDiamCover_closure_iff]
-  let e := fun k ↦ (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov k).1
+  let e := fun k ↦ (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov k).val
   let Rn : ℝ := γ ^ n * (Metric.diam B + 1)
   have hRn_pos : 0 < Rn := mul_pos (pow_pos hγ0 n) (by linarith [Metric.diam_nonneg (s := B)])
   let U : Fin ((n * n + 1) * N₀ ^ n) → Set H := fun p ↦
     let ab := finProdFinEquiv.symm p
-    if ab.1.1 < n * n then
-      if hk : ab.2.1 < N₀ ^ (ab.1.1 % n) then
-        {V^[ab.1.1 / n] (e (ab.1.1 % n) ⟨ab.2.1, hk⟩)}
+    if ab.1.val < n * n then
+      if hk : ab.2.val < N₀ ^ (ab.1.val % n) then
+        {V^[ab.1.val / n] (e (ab.1.val % n) ⟨ab.2.val, hk⟩)}
       else ∅
     else Metric.closedBall (e n ab.2) Rn
   refine Metric.hasDiamCover_iff.mpr ⟨U, fun y hy ↦ ?_, fun p ↦ ?_⟩
@@ -289,12 +294,12 @@ lemma hasDiamCover_discreteExponentialAttractor {V : H → H} {B : Set H} {N₀ 
         rw [mul_comm j n, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt hk_lt, add_zero]
       have hmod : (j * n + k) % n = k := by
         rw [mul_comm j n, Nat.mul_add_mod, Nat.mod_eq_of_lt hk_lt]
-      have hb_lt : idx.1 < N₀ ^ n := idx.2.trans_le (Nat.pow_le_pow_right hcov.pos hk_lt.le)
-      have hk_mod : idx.1 < N₀ ^ ((j * n + k) % n) := hmod.symm ▸ idx.2
-      have he_eq : ∀ (m : ℕ) (hm : m = k) (hm_lt : idx.1 < N₀ ^ m),
-          e m ⟨idx.1, hm_lt⟩ = e k idx := by
+      have hb_lt : idx.val < N₀ ^ n := idx.isLt.trans_le (Nat.pow_le_pow_right hcov.pos hk_lt.le)
+      have hk_mod : idx.val < N₀ ^ ((j * n + k) % n) := hmod.symm ▸ idx.isLt
+      have he_eq : ∀ (m : ℕ) (hm : m = k) (hm_lt : idx.val < N₀ ^ m),
+          e m ⟨idx.val, hm_lt⟩ = e k idx := by
         rintro _ rfl _; rfl
-      refine mem_iUnion.mpr ⟨finProdFinEquiv (⟨j * n + k, by omega⟩, ⟨idx.1, hb_lt⟩), ?_⟩
+      refine mem_iUnion.mpr ⟨finProdFinEquiv (⟨j * n + k, by omega⟩, ⟨idx.val, hb_lt⟩), ?_⟩
       dsimp only [U]
       rw [Equiv.symm_apply_apply]
       split_ifs with h1
@@ -331,7 +336,7 @@ lemma nonempty_discreteExponentialAttractor {V : H → H} {B : Set H} {N₀ : �
     (hcov : HasBallContractionCover V B N₀ γ) :
     (discreteExponentialAttractor hB_bdd hB_ne hVB hγ0 hcov).Nonempty :=
   ⟨_, subset_closure (mem_iUnion₂.mpr
-    ⟨0, 0, ⟨(emzNetSeq hB_bdd hB_ne hVB hγ0 hcov 0).1 ⟨0, Nat.zero_lt_one⟩,
+    ⟨0, 0, ⟨(emzNetSeq hB_bdd hB_ne hVB hγ0 hcov 0).val ⟨0, Nat.zero_lt_one⟩,
       mem_range_self _, rfl⟩⟩)⟩
 
 /-- Power-law diameter-covering growth bound for
@@ -399,7 +404,7 @@ lemma exists_hasDiamCover_discreteExponentialAttractor_rpow_le {V : H → H} {B 
       linarith [Real.add_one_le_exp ((k : ℝ) * (μ / 2))]
     have hsq : (1 + (k : ℝ) * (μ / 2)) ^ 2 ≤ Real.exp ((k : ℝ) * μ) :=
       (pow_le_pow_left₀ (by positivity) hlin 2).trans_eq
-        (by rw [← Real.exp_nat_mul]; ring_nf)
+        (by rw [← Real.exp_natCast_mul]; ring_nf)
     have hmin_le : min 1 ((μ / 2) ^ 2) * ((k : ℝ) ^ 2 + 1) ≤ (1 + (k : ℝ) * (μ / 2)) ^ 2 := by
       nlinarith [min_le_left 1 ((μ / 2) ^ 2), min_le_right 1 ((μ / 2) ^ 2),
         (by positivity : 0 ≤ (k : ℝ) * (μ / 2)), sq_nonneg (k : ℝ)]
@@ -414,7 +419,7 @@ lemma exists_hasDiamCover_discreteExponentialAttractor_rpow_le {V : H → H} {B 
       mul_le_mul_of_nonneg_right hquad_le (by positivity)
     _ = A * Real.exp ((k : ℝ) * Real.log Bbase) := by
       have hb_eq : Real.exp ((k : ℝ) * μ) * (N₀ : ℝ) ^ k = Bbase ^ k := by
-        dsimp [Bbase]; rw [mul_pow, ← Real.exp_nat_mul]; ring
+        dsimp [Bbase]; rw [mul_pow, ← Real.exp_natCast_mul]; ring
       rw [mul_assoc, hb_eq, ← Real.rpow_natCast, Real.rpow_def_of_pos hB_pos,
         mul_comm (Real.log Bbase)]
     _ ≤ A * Real.exp ((u + 1) * Real.log Bbase) :=
@@ -475,7 +480,7 @@ theorem hausdorffSemidist_iterate_discreteExponentialAttractor_le {V : H → H} 
     fun y hy ↦ ?_
   rcases mem_iUnion.mp
     (subset_iUnion_closedBall_emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n hy) with ⟨idx, hidx⟩
-  have hmem_Ed : (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n).1 idx ∈
+  have hmem_Ed : (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov n).val idx ∈
       discreteExponentialAttractor hB_bdd hB_ne hVB hγ0 hcov :=
     subset_closure (mem_iUnion₂.mpr ⟨0, n, ⟨_, mem_range_self idx, rfl⟩⟩)
   exact (Metric.infDist_le_dist_of_mem hmem_Ed).trans
@@ -493,7 +498,7 @@ theorem isDiscreteExponentialAttractorOn_discreteExponentialAttractor {V : H →
     IsDiscreteExponentialAttractorOn V B
       (discreteExponentialAttractor hB_bdd hB_ne hVB hγ0 hcov) := by
   let Ed := discreteExponentialAttractor hB_bdd hB_ne hVB hγ0 hcov
-  let U₀ : Set H := ⋃ (j : ℕ) (k : ℕ), V^[j] '' range (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov k).1
+  let U₀ : Set H := ⋃ (j : ℕ) (k : ℕ), V^[j] '' range (emzNetSeq hB_bdd hB_ne hVB hγ0 hcov k).val
   have hU₀_sub : U₀ ⊆ B := by
     rintro y hy
     rcases mem_iUnion₂.mp hy with ⟨j, k, ⟨_, ⟨idx, rfl⟩, rfl⟩⟩
@@ -521,7 +526,7 @@ theorem isDiscreteExponentialAttractorOn_discreteExponentialAttractor {V : H →
   refine ENNReal.ofReal_le_ofReal
     ((hausdorffSemidist_iterate_discreteExponentialAttractor_le hB_bdd hB_ne hVB hγ0 hcov
       n).trans_eq ?_)
-  rw [neg_neg, mul_comm (Real.log γ), Real.exp_nat_mul, Real.exp_log hγ0]
+  rw [neg_neg, mul_comm (Real.log γ), Real.exp_natCast_mul, Real.exp_log hγ0]
 
 end PseudoMetricDiscrete
 
@@ -635,16 +640,16 @@ theorem hasBallContractionCover_of_smoothing_contraction {V : H → H} {B : Set 
   let μ : ℝ := (M + 1) * r
   have hμ_pos : 0 < μ := mul_pos (by linarith) hr
   let piece : Fin N₀ → Set H := fun i ↦
-    if hi : i.1 < m₀ then {z ∈ U | μ⁻¹ • ι (K₁ z z₀) ∈ C ⟨i.1, hi⟩} else ∅
+    if hi : i.val < m₀ then {z ∈ U | μ⁻¹ • ι (K₁ z z₀) ∈ C ⟨i.val, hi⟩} else ∅
   have hex_f : ∀ i : Fin N₀, ∃ w ∈ V '' U,
       ∀ z ∈ piece i, V z ∈ Metric.closedBall w (((1 + 2 * ϑ) / 2) * r) := fun i ↦ by
-    by_cases hi : i.1 < m₀
+    by_cases hi : i.val < m₀
     · rcases (piece i).eq_empty_or_nonempty with hemp | ⟨zi, hzi_p⟩
       · exact ⟨V z₀, ⟨z₀, hz₀U, rfl⟩, by simp [hemp]⟩
-      · have hzi_p' : zi ∈ U ∧ μ⁻¹ • ι (K₁ zi z₀) ∈ C ⟨i.1, hi⟩ := by
+      · have hzi_p' : zi ∈ U ∧ μ⁻¹ • ι (K₁ zi z₀) ∈ C ⟨i.val, hi⟩ := by
           simpa [piece, hi] using hzi_p
         refine ⟨V zi, ⟨zi, hzi_p'.1, rfl⟩, fun z hz_p ↦ ?_⟩
-        have hz_p' : z ∈ U ∧ μ⁻¹ • ι (K₁ z z₀) ∈ C ⟨i.1, hi⟩ := by
+        have hz_p' : z ∈ U ∧ μ⁻¹ • ι (K₁ z z₀) ∈ C ⟨i.val, hi⟩ := by
           simpa [piece, hi] using hz_p
         rw [Metric.mem_closedBall, dist_eq_norm]
         have hdz : ‖z - z₀‖ ≤ r := by
@@ -658,8 +663,8 @@ theorem hasBallContractionCover_of_smoothing_contraction {V : H → H} {B : Set 
           abel
         have hd_C : ‖μ⁻¹ • ι (K₁ z z₀) - μ⁻¹ • ι (K₁ zi z₀)‖ ≤ ε₀ := by
           rw [← dist_eq_norm]
-          exact (Metric.dist_le_diam_of_mem (hC_diam ⟨i.1, hi⟩).1 hz_p'.2 hzi_p'.2).trans
-            (hC_diam ⟨i.1, hi⟩).2
+          exact (Metric.dist_le_diam_of_mem (hC_diam ⟨i.val, hi⟩).1 hz_p'.2 hzi_p'.2).trans
+            (hC_diam ⟨i.val, hi⟩).2
         have hnorm_smul : ‖μ • (μ⁻¹ • ι (K₁ z z₀) - μ⁻¹ • ι (K₁ zi z₀))‖ ≤ μ * ε₀ := by
           rw [norm_smul, Real.norm_of_nonneg hμ_pos.le]
           exact mul_le_mul_of_nonneg_left hd_C hμ_pos.le
@@ -688,12 +693,12 @@ theorem hasBallContractionCover_of_smoothing_contraction {V : H → H} {B : Set 
         ((mul_le_mul_of_nonneg_left hdz hM).trans (by dsimp [μ]; linarith))
     exact (inv_mul_le_iff₀ hμ_pos).mpr (by linarith)
   rcases mem_iUnion.mp (hC_cov hK₁_mem) with ⟨j, hjC⟩
-  let idx : Fin N₀ := ⟨j.1, j.2.trans_le (le_max_left m₀ 1)⟩
+  let idx : Fin N₀ := ⟨j.val, j.isLt.trans_le (le_max_left m₀ 1)⟩
   refine mem_iUnion.mpr ⟨idx, hf_ball idx z ?_⟩
   dsimp only [piece, idx]
   split_ifs with hi
   · exact ⟨hzU, hjC⟩
-  · exact False.elim (hi j.2)
+  · exact False.elim (hi j.isLt)
 
 /-- **Efendiev--Miranville--Zelik / Chueshov--Lasiecka discrete exponential attractor theorem**:
 on a nonempty bounded closed complete subset $B \subseteq H$ with $V(B) \subseteq B$, if

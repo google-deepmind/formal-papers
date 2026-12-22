@@ -40,6 +40,11 @@ element, a top element, and an antichain of $|I|$ pairwise complementary atoms, 
   `ModularM.card_latticeCon_of_exists_three`, `ModularM.isSimpleLattice_fin_three`,
   `ModularM.fstCon`, `ModularM.not_isSimpleLattice_unit_sum_unit`: congruence simplicity for
   $|I| \ge 3$ and failure at $|I| = 2$.
+
+## References
+
+* Ivan Chajda, Helmut Länger, *The logic with unsharp implication and negation*,
+  arXiv:2301.02205 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

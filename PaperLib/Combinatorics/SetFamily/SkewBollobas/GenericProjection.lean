@@ -57,6 +57,11 @@ axioms:
 - `Nat.prod_choose_tail_eq_multinomial`
 - `LinearMap.exists_injOn_two_lines_fin_three`,
   `PiTensorProduct.exists_lowerTriangular_finrank_multinomial_fin_three`
+
+## References
+
+* Zhiyi Liu, Lihua Feng, Tingzeng Wu, *Bollobás-type inequalities for subspaces via weight
+  invariance*, arXiv:2603.25007 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ theorem exists_injOn_subspaces_of_finrank_le {F V ι : Type*} [Field F] [Infinit
     (hW : ∀ i ∈ S, Module.finrank F (W i) ≤ s) :
     ∃ π : V →ₗ[F] (Fin s → F), ∀ i ∈ S, Set.InjOn π (W i : Set V) := by
   obtain ⟨π, hπ⟩ :=
-    LinearMap.exists_inGeneralPosition_of_infinite (W := Fin s → F) (fun i : S ↦ W i.1)
+    LinearMap.exists_inGeneralPosition_of_infinite (W := Fin s → F) (fun i : S ↦ W i.val)
   refine ⟨π, fun i hiS ↦ ?_⟩
   have hgp := hπ.apply_finrank ⟨i, hiS⟩
   rw [Module.finrank_fin_fun, min_eq_left (hW i hiS)] at hgp
@@ -405,14 +410,16 @@ theorem exists_injOn_two_lines_fin_three :
     let f₁ : L₁ →ₗ[ℚ] (Fin 2 → ℚ) := π₂.domRestrict L₁
     have hf₁_inj : Function.Injective f₁ := by
       intro x y hxy
-      exact Subtype.ext (hπ₂_inj (Submodule.mem_sup_left x.2) (Submodule.mem_sup_left y.2) hxy)
+      exact Subtype.ext (hπ₂_inj (Submodule.mem_sup_left x.property)
+        (Submodule.mem_sup_left y.property) hxy)
     have hrange : LinearMap.range f₁ = L₁.map π₂ := LinearMap.range_domRestrict L₁ π₂
     rw [← hrange, LinearMap.finrank_range_of_inj hf₁_inj, hfin₁]
   have hmap_fin₂ : Module.finrank ℚ ↥(L₂.map π₂) = 1 := by
     let f₂ : L₂ →ₗ[ℚ] (Fin 2 → ℚ) := π₂.domRestrict L₂
     have hf₂_inj : Function.Injective f₂ := by
       intro x y hxy
-      exact Subtype.ext (hπ₂_inj (Submodule.mem_sup_right x.2) (Submodule.mem_sup_right y.2) hxy)
+      exact Subtype.ext (hπ₂_inj (Submodule.mem_sup_right x.property)
+        (Submodule.mem_sup_right y.property) hxy)
     have hrange : LinearMap.range f₂ = L₂.map π₂ := LinearMap.range_domRestrict L₂ π₂
     rw [← hrange, LinearMap.finrank_range_of_inj hf₂_inj, hfin₂]
   have hvol_dim :
@@ -501,7 +508,7 @@ theorem exists_lowerTriangular_finrank_multinomial_fin_three :
   have hpair : ∀ i j : Fin 3, Φ (x i) (y j) = if j ≤ i then 1 else 0 := by
     intro i j
     simp only [Φ, Module.Dual.eval_apply, y, x, PiTensorProduct.dualDistrib_apply,
-      Fin.prod_univ_two, eval0, eval1, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      Fin.prod_univ_two, eval0, eval1, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       Submodule.coe_subtype, LinearMap.proj_apply]
     rw [exteriorPower.oneEquiv_ιMulti, exteriorPower.oneEquiv_ιMulti]
     simp [u, w]

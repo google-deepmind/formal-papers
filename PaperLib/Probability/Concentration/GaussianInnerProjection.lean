@@ -63,6 +63,11 @@ sharpness counterparts):
   `ProbabilityTheory.exists_matrix_transpose_dotProduct_sub_le_udellTownsend_fintype_ceil`
 * `ProbabilityTheory.exists_nontrivial_udellTownsend_witness`,
   `ProbabilityTheory.not_exists_linearMap_inner_sub_zero_of_lt`
+
+## References
+
+* Paria Abbasi, Andreas Klingler, Tim Netzer, *Approximate Completely Positive Semidefinite
+  Factorizations and Their Ranks*, arXiv:2012.06471 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -643,7 +648,7 @@ theorem exists_linearMap_inner_sub_le_udellTownsend_of_le {m d r : ℕ} {ε : �
     refine (Real.exp_le_exp.mpr h1).trans_eq ?_
     rw [Real.exp_neg,
       show (2 : ℝ) * Real.log ((m : ℝ) + 1) = ((2 : ℕ) : ℝ) * Real.log ((m : ℝ) + 1) by norm_num,
-      Real.exp_nat_mul, Real.exp_log hm1_pos]
+      Real.exp_natCast_mul, Real.exp_log hm1_pos]
   let z : Fin (m + 1) → EuclideanSpace ℝ (Fin d) := Fin.cases 0 x
   let badAll : Set (Fin r → Fin d → ℝ) :=
     {G | ∃ a b : Fin (m + 1),

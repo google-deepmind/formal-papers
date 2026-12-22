@@ -39,6 +39,11 @@ up to scaling and real linear isometry by the hexagonal lattice.
   `ZLattice.tsum_exp_neg_pi_mul_sq_eq_hexagonal_iff`,
   `ZLattice.tsum_exp_neg_pi_mul_sq_hexagonal_lt`: global optimality and isometric uniqueness of
   the hexagonal lattice among all $2$-dimensional Euclidean lattices for all $\alpha > 0$.
+
+## References
+
+* Senping Luo, Juncheng Wei, *On lattice hexagonal crystallization for non-monotone potentials*,
+  arXiv:2302.05042 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,7 +361,7 @@ private lemma pow_four_le_exp_pi_mul_sub_inv {y : ℝ} (hy : 1 ≤ y) :
     (hpoly.trans hexp_x).trans (Real.exp_le_exp.mpr hx_le)
   calc y ^ 4
     _ ≤ (Real.exp (Real.pi / 4 * (y - 1 / y))) ^ 4 := pow_le_pow_left₀ hy0.le hy_le 4
-    _ = Real.exp (4 * (Real.pi / 4 * (y - 1 / y))) := by rw [← Real.exp_nat_mul]; norm_num
+    _ = Real.exp (4 * (Real.pi / 4 * (y - 1 / y))) := by rw [← exp_natCast_mul]; norm_num
     _ = Real.exp (Real.pi * (y - 1 / y)) := by ring_nf
 
 private lemma summable_vertical_S₁ {α y : ℝ} (hα : 0 < α) (hy : 0 < y) :
@@ -701,7 +706,7 @@ private lemma vertical_S₂_upper_le_one {α y : ℝ} (hα : 1 ≤ α) (hy : Rea
       have hexp_sm : Real.exp (-Real.pi * α * (y + 5 / (4 * y))) ≤ (1 / 400 : ℝ) := by
         have hstep1 :
             Real.exp (-Real.pi * α * (y + 5 / (4 * y))) ≤ (Real.exp (-Real.pi)) ^ 2 := by
-          rw [← Real.exp_nat_mul]; refine Real.exp_le_exp.mpr ?_
+          rw [← exp_natCast_mul]; refine Real.exp_le_exp.mpr ?_
           have h54 : 5 / 4 ≤ 5 / (4 * y) := by
             rw [div_le_div_iff₀ (by norm_num) (by positivity)]; linarith
           have hy54 : 2 ≤ y + 5 / (4 * y) := by linarith
@@ -981,7 +986,7 @@ theorem strictMonoOn_latticeTheta_im_half {α : ℝ} (hα : 1 ≤ α) :
 
 private def conjJ (g : SL(2, ℤ)) : SL(2, ℤ) :=
   ⟨Matrix.of fun i j : Fin 2 ↦ if i = j then g i j else -g i j, by
-    have hg : g.1.det = 1 := g.prop
+    have hg : g.val.det = 1 := g.prop
     rw [Matrix.det_fin_two] at hg ⊢
     simp only [Matrix.of_apply, ↓reduceIte, Fin.isValue, one_ne_zero, zero_ne_one]
     change g 0 0 * g 1 1 - -g 0 1 * -g 1 0 = 1

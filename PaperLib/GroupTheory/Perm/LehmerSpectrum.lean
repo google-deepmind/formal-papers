@@ -2,7 +2,8 @@ module
 
 public import PaperLib.GroupTheory.Perm.LehmerCode
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 public import TauCeti.GroupTheory.Perm.Coxeter
 
 /-!
@@ -142,7 +143,7 @@ noncomputable def lehmerCodeEquiv (n : ℕ) :
     Perm (Fin n) ≃ { c : Fin n → ℕ // ∀ i : Fin n, c i < n - i.val } :=
   Equiv.ofBijective (fun σ ↦ ⟨σ.lehmerCode, σ.lehmerCode_lt⟩) <| by
     let e : { c : Fin n → ℕ // ∀ i : Fin n, c i < n - i.val } ≃ ∀ i : Fin n, Fin (n - i.val) :=
-      { toFun := fun c i ↦ ⟨c.1 i, c.2 i⟩
+      { toFun := fun c i ↦ ⟨c.val i, c.property i⟩
         invFun := fun f ↦ ⟨fun i ↦ (f i).val, fun i ↦ (f i).isLt⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ funext fun _ ↦ Fin.ext rfl }
@@ -155,12 +156,12 @@ noncomputable def lehmerCodeEquiv (n : ℕ) :
     simp only [Fintype.card_fin, prod_sub_fin]
 
 @[simp, grind =]
-theorem lehmerCodeEquiv_apply (σ : Perm (Fin n)) : (lehmerCodeEquiv n σ).1 = σ.lehmerCode := rfl
+theorem lehmerCodeEquiv_apply (σ : Perm (Fin n)) : (lehmerCodeEquiv n σ).val = σ.lehmerCode := rfl
 
 @[simp, grind =]
 theorem lehmerCode_lehmerCodeEquiv_symm
     (c : { c : Fin n → ℕ // ∀ i : Fin n, c i < n - i.val }) :
-    ((lehmerCodeEquiv n).symm c).lehmerCode = c.1 :=
+    ((lehmerCodeEquiv n).symm c).lehmerCode = c.val :=
   congrArg Subtype.val ((lehmerCodeEquiv n).apply_symm_apply c)
 
 /-- The sum of the Lehmer code entries of `σ : Equiv.Perm (Fin n)` equals its Coxeter length in
@@ -336,9 +337,9 @@ noncomputable def codeSpectrumEquiv (n : ℕ) :
   toFun σ := ⟨σ.codeSpectrum, σ.codeSpectrum_sorted, σ.count_codeSpectrum_lt⟩
   invFun l :=
     (lehmerCodeEquiv n).symm
-      ⟨fun i ↦ if hi : i.val < n - 1 then l.1.count ⟨i.val, hi⟩ else 0, fun i ↦ by
+      ⟨fun i ↦ if hi : i.val < n - 1 then l.val.count ⟨i.val, hi⟩ else 0, fun i ↦ by
         dsimp only; split_ifs with hi
-        · exact l.2.2 ⟨i.val, hi⟩
+        · exact l.property.2 ⟨i.val, hi⟩
         · omega⟩
   left_inv σ := by
     apply lehmerCode_injective; rw [lehmerCode_lehmerCodeEquiv_symm]; ext i
@@ -346,18 +347,18 @@ noncomputable def codeSpectrumEquiv (n : ℕ) :
     · exact σ.count_codeSpectrum ⟨i.val, hi⟩
     · exact (σ.lehmerCode_eq_zero_of_eq_sub_one (by omega)).symm
   right_inv l := by
-    apply Subtype.ext; dsimp only; rw [codeSpectrum_eq_iff l.2.1]; intro i
+    apply Subtype.ext; dsimp only; rw [codeSpectrum_eq_iff l.property.1]; intro i
     rw [lehmerCode_lehmerCodeEquiv_symm]; simp [i.isLt]
 
 @[simp, grind =]
 theorem codeSpectrumEquiv_apply (σ : Perm (Fin n)) :
-    (codeSpectrumEquiv n σ).1 = σ.codeSpectrum := rfl
+    (codeSpectrumEquiv n σ).val = σ.codeSpectrum := rfl
 
 @[simp, grind =]
 theorem codeSpectrum_codeSpectrumEquiv_symm
     (l : { l : List (Fin (n - 1)) //
       l.Pairwise (· ≤ ·) ∧ ∀ i : Fin (n - 1), l.count i < n - i.val }) :
-    ((codeSpectrumEquiv n).symm l).codeSpectrum = l.1 :=
+    ((codeSpectrumEquiv n).symm l).codeSpectrum = l.val :=
   congrArg Subtype.val ((codeSpectrumEquiv n).apply_symm_apply l)
 
 end Equiv.Perm
@@ -848,7 +849,7 @@ theorem isMinimalCosetRep_simple_mul_simple_pred_mul_simple (Θ : Set (Fin (n - 
           (permCoxeterSystem n).simple j) ↔
       (i.val + 2 < j.val → i ∉ Θ) ∧ j ∉ Θ := by
   rw [isMinimalCosetRep_three_iff]
-  grind (splits := 25) [swapNat]
+  grind [swapNat]
 
 /-- For `i + 2 < j`, `s i * s (j - 1) * s j` is a minimal coset representative for `Θ` iff
 `i ∉ Θ ∧ j ∉ Θ`. -/
@@ -896,7 +897,7 @@ theorem isMinimalCosetRep_simple_succ_mul_simple_mul_simple (Θ : Set (Fin (n - 
   by_cases hki : k = ⟨i.val + 1, h⟩
   · subst hki; grind [swapNat]
   · have hne : k.val ≠ i.val + 1 := fun hv ↦ hki (Fin.ext (by dsimp; omega))
-    grind (splits := 25) [swapNat]
+    grind [swapNat]
 
 /-- For `i + 2 < n - 1`, `s (i + 2) * s (i + 1) * s i` is a minimal coset representative for `Θ`
 iff `i ∉ Θ`. -/
@@ -908,7 +909,7 @@ theorem isMinimalCosetRep_simple_add_two_mul_simple_succ_mul_simple (Θ : Set (F
           (permCoxeterSystem n).simple i) ↔
       i ∉ Θ := by
   rw [isMinimalCosetRep_three_iff]
-  grind (splits := 25) [swapNat]
+  grind [swapNat]
 
 end Equiv.Perm
 
@@ -941,50 +942,50 @@ theorem typeADynkinComponents_def {n : ℕ} (Θ : Finset (Fin (n - 1))) :
 private lemma reachable_induce_typeADynkinGraph_iff {m : ℕ} (Θ : Finset (Fin m))
     (x y : (Θ : Set (Fin m))) :
     ((typeADynkinGraph m).induce (Θ : Set (Fin m))).Reachable x y ↔
-      ∀ k : Fin m, min x.1 y.1 ≤ k → k ≤ max x.1 y.1 → k ∈ Θ := by
+      ∀ k : Fin m, min x.val y.val ≤ k → k ≤ max x.val y.val → k ∈ Θ := by
   set G := (typeADynkinGraph m).induce (Θ : Set (Fin m))
   constructor
   · rintro ⟨p⟩
     induction p with
     | @nil u =>
       intro k h1 h2; simp only [min_self, max_self] at h1 h2
-      exact (le_antisymm h2 h1) ▸ u.2
+      exact (le_antisymm h2 h1) ▸ u.property
     | @cons u v w huv p ih =>
       intro k h1 h2
-      rcases eq_or_ne k u.1 with rfl | hku
-      · exact u.2
-      · have hadj : u.1.val + 1 = v.1.val ∨ v.1.val + 1 = u.1.val :=
-          (typeADynkinGraph_adj u.1 v.1).mp huv
-        have hne : k.val ≠ u.1.val := fun hv ↦ hku (Fin.ext hv)
-        have h1' : u.1.val ≤ k.val ∨ w.1.val ≤ k.val := by
+      rcases eq_or_ne k u.val with rfl | hku
+      · exact u.property
+      · have hadj : u.val.val + 1 = v.val.val ∨ v.val.val + 1 = u.val.val :=
+          (typeADynkinGraph_adj u.val v.val).mp huv
+        have hne : k.val ≠ u.val.val := fun hv ↦ hku (Fin.ext hv)
+        have h1' : u.val.val ≤ k.val ∨ w.val.val ≤ k.val := by
           simpa only [min_le_iff, Fin.le_def] using h1
-        have h2' : k.val ≤ u.1.val ∨ k.val ≤ w.1.val := by
+        have h2' : k.val ≤ u.val.val ∨ k.val ≤ w.val.val := by
           simpa only [le_max_iff, Fin.le_def] using h2
         apply ih k
         · rw [min_le_iff, Fin.le_def, Fin.le_def]
           rcases h1' with h1' | h1' <;> rcases hadj with hadj | hadj <;> omega
         · rw [le_max_iff, Fin.le_def, Fin.le_def]
           rcases h2' with h2' | h2' <;> rcases hadj with hadj | hadj <;> omega
-  · suffices ∀ (a b : (Θ : Set (Fin m))), a.1 ≤ b.1 →
-        (∀ k : Fin m, a.1 ≤ k → k ≤ b.1 → k ∈ Θ) → G.Reachable a b by
+  · suffices ∀ (a b : (Θ : Set (Fin m))), a.val ≤ b.val →
+        (∀ k : Fin m, a.val ≤ k → k ≤ b.val → k ∈ Θ) → G.Reachable a b by
       intro h
-      rcases le_total x.1 y.1 with hxy | hyx
+      rcases le_total x.val y.val with hxy | hyx
       · exact this x y hxy fun k h1 h2 ↦
           h k (by rwa [min_eq_left hxy]) (by rwa [max_eq_right hxy])
       · exact (this y x hyx fun k h1 h2 ↦
           h k (by rwa [min_eq_right hyx]) (by rwa [max_eq_left hyx])).symm
     intro a b hab hmem
-    obtain ⟨d, hd⟩ : ∃ d : ℕ, b.1.val - a.1.val = d := ⟨_, rfl⟩
+    obtain ⟨d, hd⟩ : ∃ d : ℕ, b.val.val - a.val.val = d := ⟨_, rfl⟩
     induction d generalizing a with
     | zero =>
-      have : a = b := Subtype.ext (Fin.ext (by have : a.1.val ≤ b.1.val := hab; omega))
+      have : a = b := Subtype.ext (Fin.ext (by have : a.val.val ≤ b.val.val := hab; omega))
       subst this; exact SimpleGraph.Reachable.refl _
     | succ d ih =>
-      have hlt : a.1.val < b.1.val := by have : a.1.val ≤ b.1.val := hab; omega
-      let z : Fin m := ⟨a.1.val + 1, by omega⟩
+      have hlt : a.val.val < b.val.val := by have : a.val.val ≤ b.val.val := hab; omega
+      let z : Fin m := ⟨a.val.val + 1, by omega⟩
       have hz : z ∈ Θ := hmem z (Fin.le_def.mpr (by dsimp [z]; omega))
         (Fin.le_def.mpr (by dsimp [z]; omega))
-      have hadj : G.Adj a ⟨z, hz⟩ := (typeADynkinGraph_adj a.1 z).mpr (Or.inl rfl)
+      have hadj : G.Adj a ⟨z, hz⟩ := (typeADynkinGraph_adj a.val z).mpr (Or.inl rfl)
       exact hadj.reachable.trans (ih ⟨z, hz⟩ (Fin.le_def.mpr (by dsimp [z]; omega))
         (fun k h1 h2 ↦ hmem k (le_trans (Fin.le_def.mpr (by dsimp [z]; omega)) h1) h2)
         (by dsimp [z]; omega))
@@ -999,22 +1000,24 @@ theorem typeADynkinComponents_eq_card_leftEndpoints {n : ℕ} (Θ : Finset (Fin 
   set L : Finset (Fin (n - 1)) :=
     Θ.filter fun i ↦ ∀ h : 0 < i.val, ⟨i.val - 1, by omega⟩ ∉ Θ
   let φ : L → G.ConnectedComponent :=
-    fun x ↦ G.connectedComponentMk ⟨x.1, (Finset.mem_filter.mp x.2).1⟩
+    fun x ↦ G.connectedComponentMk ⟨x.val, (Finset.mem_filter.mp x.property).1⟩
   have hbij : Function.Bijective φ := by
     refine ⟨?_, ?_⟩
     · intro x y hxy
       have hreach := (reachable_induce_typeADynkinGraph_iff Θ _ _).mp
         (SimpleGraph.ConnectedComponent.exact hxy)
-      rcases lt_trichotomy x.1 y.1 with hlt | heq | hgt
-      · exact absurd (hreach ⟨y.1.val - 1, by omega⟩
-          (by rw [min_eq_left hlt.le, Fin.le_def]; have : x.1.val < y.1.val := hlt; dsimp; omega)
+      rcases lt_trichotomy x.val y.val with hlt | heq | hgt
+      · exact absurd (hreach ⟨y.val.val - 1, by omega⟩
+          (by rw [min_eq_left hlt.le, Fin.le_def]; have : x.val.val < y.val.val :=
+            hlt; dsimp; omega)
           (by rw [max_eq_right hlt.le, Fin.le_def]; dsimp; omega))
-          ((Finset.mem_filter.mp y.2).2 (by have : x.1.val < y.1.val := hlt; omega))
+          ((Finset.mem_filter.mp y.property).2 (by have : x.val.val < y.val.val := hlt; omega))
       · exact Subtype.ext heq
-      · exact absurd (hreach ⟨x.1.val - 1, by omega⟩
-          (by rw [min_eq_right hgt.le, Fin.le_def]; have : y.1.val < x.1.val := hgt; dsimp; omega)
+      · exact absurd (hreach ⟨x.val.val - 1, by omega⟩
+          (by rw [min_eq_right hgt.le, Fin.le_def]; have : y.val.val < x.val.val :=
+            hgt; dsimp; omega)
           (by rw [max_eq_left hgt.le, Fin.le_def]; dsimp; omega))
-          ((Finset.mem_filter.mp x.2).2 (by have : y.1.val < x.1.val := hgt; omega))
+          ((Finset.mem_filter.mp x.property).2 (by have : y.val.val < x.val.val := hgt; omega))
     · intro c
       obtain ⟨⟨x, hx⟩, rfl⟩ := c.exists_rep
       let S : Finset (Fin (n - 1)) :=

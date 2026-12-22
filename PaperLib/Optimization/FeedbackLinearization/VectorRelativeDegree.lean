@@ -10,8 +10,8 @@ import Mathlib.Topology.ContinuousOn
 # MIMO Vector Relative Degree and Input-Output Feedback Linearization
 
 Differential-geometric control infrastructure for square multi-input multi-output (MIMO)
-control-affine systems $\dot{x} = f(x) + \sum_{j : \mathrm{Fin}\, p} u_j g_j(x)$,
-$y_i = h_i(x)$ on real normed vector spaces `E : Type*`:
+control-affine systems $\dot{x} = f(x) + \sum_{j: \mathrm{Fin}\, p} u_j g_j(x)$,
+$y_i = h_i(x)$ on real normed vector spaces `E: Type*`:
 
 1. **Decoupling matrix and drift derivative vector (`Dynamics.decouplingMatrix`,
    `Dynamics.driftIteratedVector`)**: the $p \times p$ interaction matrix
@@ -54,18 +54,24 @@ $y_i = h_i(x)$ on real normed vector spaces `E : Type*`:
 
 * Following A. Isidori, *Nonlinear Control Systems*,
   3rd ed., Springer, 1995, Section 5.1 (Definition 5.1.1 and Proposition 5.1.2):
-  - `\label{def:fl-vector-relative-degree}`: `Dynamics.decouplingMatrix`,
+  - `Dynamics.decouplingMatrix`,
     `Dynamics.driftIteratedVector`, `Dynamics.HasVectorRelativeDegreeOn`,
     `Dynamics.mimoFeedbackLinearizingInput`.
-  - `\label{prop:fl-vector-rel-deg-properties}`: `Dynamics.HasVectorRelativeDegreeOn.mono`,
+  - `Dynamics.HasVectorRelativeDegreeOn.mono`,
     `Dynamics.HasVectorRelativeDegreeOn.unique`, `Dynamics.exists_isOpen_isUnit_decouplingMatrix`,
     `Dynamics.mimoFeedbackLinearizingInput_identity`.
-  - `\label{thm:fl-mimo-io-linearization}`:
+  -
     `Dynamics.iteratedDeriv_comp_eq_iteratedLieDeriv_of_hasVectorRelativeDegreeOn`,
     `Dynamics.iteratedDeriv_comp_last_of_hasVectorRelativeDegreeOn`,
     `Dynamics.iteratedDeriv_comp_mimoFeedbackLinearizing`.
-  - `\label{rem:fl-mimo-witnesses}`: `Dynamics.witnessMimo_hasVectorRelativeDegreeOn`,
+  - `Dynamics.witnessMimo_hasVectorRelativeDegreeOn`,
     `Dynamics.witnessMimo_linearizes`, `Dynamics.witnessMimoSharp_not_hasVectorRelativeDegreeOn`.
+
+## References
+
+* Mirko Mizzoni, Pieter van Goor, Antonio Franchi, *Unified Feedback Linearization for Nonlinear
+  Systems with Dexterous and Energy-Saving Modes*, arXiv:2502.20524 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

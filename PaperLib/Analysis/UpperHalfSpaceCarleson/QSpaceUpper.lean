@@ -8,7 +8,7 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 /-!
 # Forward `Q_β` → `ℋ^{-β, 2}` Poisson Carleson Bound
 
-This module proves the forward direction of Proposition `\label{prop:uhc-qspace-carleson}`(i)
+This module proves the forward direction of Proposition (i)
 (Lemma 7 / Eq. (32) of Xiao 2015) for `β ∈ (0, 1)` on an arbitrary nontrivial finite-dimensional
 real inner product space `E`: every `f ∈ Q_β(E)` satisfies
 `scaledHarmonicCarlesonSeminorm (-β) (poissonExtension f) ≤ C(E, β) * qSpaceSeminorm β f`.
@@ -286,7 +286,7 @@ private lemma grad_sq_pointwise_bound_of_memQSpace
         congr 2; push_cast; ring
       have hholder := ENNReal.lintegral_mul_le_Lp_mul_Lq (volume.restrict (ball x₀ (2 * r)))
         Real.HolderConjugate.two_two hu_m hv_m
-      have hsq := pow_le_pow_left' hholder 2
+      have hsq := pow_le_pow_left hholder 2
       rw [mul_pow, ennrpow_half_sq_qu, ennrpow_half_sq_qu] at hsq
       simp_rw [ENNReal.rpow_two] at hsq
       simp_rw [hprod_eq, ← hu_sq, ← hv_sq]
@@ -355,7 +355,7 @@ private lemma grad_sq_pointwise_bound_of_memQSpace
         · congr 1; dsimp [N₃]; rw [mul_pow, sq_abs]; ring
 
 /-- **Forward Gagliardo–Poisson Carleson bound for `Q_β`**
-(`\label{prop:uhc-qspace-carleson}`(i)): for `[Nontrivial E]` and `β ∈ (0, 1)`, there exists
+( (i)): for `[Nontrivial E]` and `β ∈ (0, 1)`, there exists
 `C > 0` depending only on `E` and `β` such that every `f ∈ Q_β(E)` satisfies
 `scaledHarmonicCarlesonSeminorm (-β) (poissonExtension f) ≤ ENNReal.ofReal C * qSpaceSeminorm β f`.
 -/

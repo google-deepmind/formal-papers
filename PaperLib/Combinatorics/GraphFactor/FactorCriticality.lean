@@ -41,6 +41,12 @@ concrete `[Nontrivial]` witnesses separating the two notions.
 - Concrete `[Nontrivial]` witnesses: `SimpleGraph.isKFactorCritical_top_fin_four`,
   `SimpleGraph.isFractionalKFactorCritical_join_one_two_triangles`,
   `SimpleGraph.not_isKFactorCritical_join_one_two_triangles`.
+
+## References
+
+* Jiaxu Zhong, Yong Lu, *Sufficient conditions for fractional $k$-factor-critical graphs with
+  minimum degree to be $k$-factor-critical*, arXiv:2605.27173 (2026) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -54,8 +60,8 @@ variable {V W : Type*}
 private def induceCongrIso (G : SimpleGraph V) {s₁ s₂ : Set V} (hs : s₁ = s₂) :
     G.induce s₁ ≃g G.induce s₂ where
   toEquiv :=
-    { toFun := fun x ↦ ⟨x.1, hs ▸ x.2⟩
-      invFun := fun y ↦ ⟨y.1, hs.symm ▸ y.2⟩
+    { toFun := fun x ↦ ⟨x.val, hs ▸ x.property⟩
+      invFun := fun y ↦ ⟨y.val, hs.symm ▸ y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   map_rel_iff' := Iff.rfl
@@ -64,17 +70,17 @@ private def induceComplFinsetIso {G : SimpleGraph V} {H : SimpleGraph W} (e : G 
     (S : Finset V) :
     G.induce (Sᶜ : Set V) ≃g H.induce ((S.map e.toEquiv.toEmbedding)ᶜ : Set W) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, by
+    { toFun := fun x ↦ ⟨e x.val, by
         simp only [Finset.coe_map, Equiv.coe_toEmbedding, Set.mem_compl_iff, Set.mem_image,
           Finset.mem_coe, not_exists, not_and]
         intro u hu heq
-        exact x.2 (e.injective heq ▸ hu)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        have hy := y.2
+        exact x.property (e.injective heq ▸ hu)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        have hy := y.property
         simp only [Finset.coe_map, Equiv.coe_toEmbedding, Set.mem_compl_iff, Set.mem_image,
           Finset.mem_coe, not_exists, not_and] at hy
         intro hmem
-        exact hy (e.symm y.1) hmem (e.apply_symm_apply y.1)⟩
+        exact hy (e.symm y.val) hmem (e.apply_symm_apply y.val)⟩
       left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (e.symm_apply_apply x)
       right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (e.apply_symm_apply y) }
   map_rel_iff' := e.map_rel_iff
@@ -272,10 +278,10 @@ private def deleteDeleteIso {G : SimpleGraph V} (T : Finset V) (U : Set (Tᶜ : 
     ((⊤ : (G.induce (Tᶜ : Set V)).Subgraph).deleteVerts U).coe ≃g
       ((⊤ : G.Subgraph).deleteVerts ((T : Set V) ∪ Subtype.val '' U)).coe where
   toEquiv :=
-    { toFun := fun x ↦ ⟨x.1.1, by
-        have hx1 : x.1.1 ∉ T := x.1.2
-        have hx2 : x.1 ∉ U := by
-          have hx := x.2
+    { toFun := fun x ↦ ⟨x.val.val, by
+        have hx1 : x.val.val ∉ T := x.val.property
+        have hx2 : x.val ∉ U := by
+          have hx := x.property
           simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, Set.mem_sdiff, Set.mem_univ,
             true_and] at hx
           exact hx
@@ -285,12 +291,12 @@ private def deleteDeleteIso {G : SimpleGraph V} (T : Finset V) (U : Set (Tᶜ : 
         refine ⟨hx1, ?_⟩
         rintro ⟨_, hU⟩
         exact hx2 hU⟩
-      invFun := fun y ↦ ⟨⟨y.1, by
-        have hy := y.2
+      invFun := fun y ↦ ⟨⟨y.val, by
+        have hy := y.property
         simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, Set.mem_sdiff, Set.mem_univ,
           true_and, Set.mem_union, Finset.mem_coe, not_or] at hy
         exact hy.1⟩, by
-        have hy := y.2
+        have hy := y.property
         simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, Set.mem_sdiff, Set.mem_univ,
           true_and, Set.mem_union, Finset.mem_coe, Set.mem_image, Subtype.exists, exists_and_right,
           exists_eq_right, not_or] at hy
@@ -302,8 +308,8 @@ private def deleteDeleteIso {G : SimpleGraph V} (T : Finset V) (U : Set (Tᶜ : 
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   map_rel_iff' := by
     intro a b
-    have haT : a.1.1 ∉ T := a.1.2
-    have hbT : b.1.1 ∉ T := b.1.2
+    have haT : a.val.val ∉ T := a.val.property
+    have hbT : b.val.val ∉ T := b.val.property
     simp only [Subgraph.coe_adj, Subgraph.deleteVerts_adj, Subgraph.top_adj, Set.mem_union,
       Finset.mem_coe, Set.mem_image, Subtype.exists, exists_and_right, exists_eq_right, not_or]
     tauto
@@ -313,19 +319,19 @@ private def induceInduceIso [DecidableEq V] {G : SimpleGraph V} (T : Finset V)
     (G.induce (Tᶜ : Set V)).induce (Uᶜ : Set (Tᶜ : Set V)) ≃g
       G.induce (((T ∪ U.map ⟨Subtype.val, Subtype.val_injective⟩ : Finset V) : Set V)ᶜ) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨x.1.1, by
-        have hx1 : x.1.1 ∉ T := x.1.2
-        have hx2 : x.1 ∉ U := x.2
+    { toFun := fun x ↦ ⟨x.val.val, by
+        have hx1 : x.val.val ∉ T := x.val.property
+        have hx2 : x.val ∉ U := x.property
         simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_union, Finset.mem_map,
           Function.Embedding.coeFn_mk, Subtype.exists, exists_and_right, exists_eq_right, not_or]
         refine ⟨hx1, ?_⟩
         rintro ⟨_, hU⟩
         exact hx2 hU⟩
-      invFun := fun y ↦ ⟨⟨y.1, by
-        have hy := y.2
+      invFun := fun y ↦ ⟨⟨y.val, by
+        have hy := y.property
         simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_union, not_or] at hy
         exact hy.1⟩, by
-        have hy := y.2
+        have hy := y.property
         simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_union, Finset.mem_map,
           Function.Embedding.coeFn_mk, Subtype.exists, exists_and_right, exists_eq_right, not_or]
           at hy
@@ -359,7 +365,7 @@ theorem isKFactorCritical_iff_forall_oddComponents_le [Fintype V]
     refine ⟨heven, fun S hS ↦ ?_⟩
     obtain ⟨T, hTS, hT⟩ := Finset.exists_subset_card_eq hS
     obtain ⟨M, hM⟩ := hfc T hT
-    let U : Set (Tᶜ : Set V) := {x : (Tᶜ : Set V) | x.1 ∈ S \ T}
+    let U : Set (Tᶜ : Set V) := {x : (Tᶜ : Set V) | x.val ∈ S \ T}
     have hnot_viol : ¬ (G.induce (Tᶜ : Set V)).IsTutteViolator U :=
       not_isTutteViolator_of_isPerfectMatching hM U
     simp only [IsTutteViolator, not_lt] at hnot_viol
@@ -392,7 +398,7 @@ theorem isKFactorCritical_iff_forall_oddComponents_le [Fintype V]
       rw [Finset.disjoint_left]
       intro v hvT hvU
       obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hvU
-      exact x.2 hvT
+      exact x.property hvT
     have hS_card : S.card = k + U.ncard := by
       rw [Finset.card_union_of_disjoint hdisj, hT, Finset.card_map, Set.ncard_eq_toFinset_card']
     have hset_eq : (T : Set V) ∪ Subtype.val '' U = (S : Set V) := by
@@ -418,7 +424,7 @@ theorem isFractionalKFactorCritical_iff_forall_isolatedVertsCard_le [Fintype V]
   · intro ⟨_, hfc⟩ S hS
     obtain ⟨T, hTS, hT⟩ := Finset.exists_subset_card_eq hS
     obtain ⟨h, hh⟩ := hfc T hT
-    let U : Finset (Tᶜ : Set V) := Finset.univ.filter fun x : (Tᶜ : Set V) ↦ x.1 ∈ S \ T
+    let U : Finset (Tᶜ : Set V) := Finset.univ.filter fun x : (Tᶜ : Set V) ↦ x.val ∈ S \ T
     have hU_card : U.card = S.card - k := by
       have himg : U.map ⟨Subtype.val, Subtype.val_injective⟩ = S \ T := by
         ext v
@@ -465,7 +471,7 @@ theorem isFractionalKFactorCritical_iff_forall_isolatedVertsCard_le [Fintype V]
       rw [Finset.disjoint_left]
       intro v hvT hvU
       obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hvU
-      exact x.2 hvT
+      exact x.property hvT
     have hS_card : S.card = k + U.card := by
       rw [Finset.card_union_of_disjoint hdisj, hT, Finset.card_map]
     have hiso' :
@@ -517,9 +523,9 @@ theorem isKFactorCritical_top_fin_four :
       edge_vert := fun _ ↦ trivial
       symm := ⟨fun _ _ h ↦ h.symm.imp And.symm And.symm⟩ }
   refine ⟨M, Subgraph.isPerfectMatching_iff.mpr fun x ↦ ?_⟩
-  have hxmem : x.1 ∈ ({a, b} : Finset (Fin 4)) := by
+  have hxmem : x.val ∈ ({a, b} : Finset (Fin 4)) := by
     rw [← hpair]
-    exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ x.1, x.2⟩
+    exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ x.val, x.property⟩
   simp only [Finset.mem_insert, Finset.mem_singleton] at hxmem
   rcases hxmem with hxa | hxb
   · have hxeq : x = va := Subtype.ext hxa
@@ -770,7 +776,7 @@ theorem not_isKFactorCritical_join_one_two_triangles :
           constructor
           · intro hreach
             have hwalk : ∀ z₁ z₂ : K.verts, H.Walk z₁ z₂ → z₂ = v₀ →
-                z₁.1.1 = 1 ∨ z₁.1.1 = 2 ∨ z₁.1.1 = 3 := by
+                z₁.val.val = 1 ∨ z₁.val.val = 2 ∨ z₁.val.val = 3 := by
               intro z₁ z₂ p
               induction p with
               | nil =>

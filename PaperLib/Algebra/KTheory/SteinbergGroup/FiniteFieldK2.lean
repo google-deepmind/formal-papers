@@ -35,7 +35,8 @@ field `F` (Steinberg 1962; Milnor 1971, §§8–9, Corollary 9.9), all under sta
   Théorie des Groupes Algébriques (Bruxelles, 1962), 113–127.
 * J. Milnor, *Introduction to Algebraic K-Theory*, Annals of Mathematics Studies 72, Princeton
   University Press, 1971, §§8–9, Corollary 9.9.
--/
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (CC BY 4.0). -/
 
 public section
 
@@ -374,13 +375,13 @@ def steinbergSymbol (u v : Fˣ) : AlgebraicK2 F :=
 
 /-- Explicit underlying Steinberg-group formula for `steinbergSymbol`. -/
 theorem steinbergSymbol_val (u v : Fˣ) :
-    (steinbergSymbol u v).1 =
+    (steinbergSymbol u v).val =
       ⁅steinbergDiag (show (0 : ℕ) ≠ 1 by decide) u,
         steinbergDiag (show (0 : ℕ) ≠ 2 by decide) v⁆ := (rfl)
 
 private lemma steinbergSymbol_val_mem_center (u v : Fˣ) :
-    (steinbergSymbol u v).1 ∈ Subgroup.center (SteinbergGroup F) :=
-  SteinbergGroup.ker_toStableGL_eq_center F ▸ (steinbergSymbol u v).2
+    (steinbergSymbol u v).val ∈ Subgroup.center (SteinbergGroup F) :=
+  SteinbergGroup.ker_toStableGL_eq_center F ▸ (steinbergSymbol u v).property
 private def symVal {i k : ℕ} (hik : i ≠ k) (u v : Fˣ) : SteinbergGroup F :=
   steinbergDiag hik (u * v) * (steinbergDiag hik u)⁻¹ * (steinbergDiag hik v)⁻¹
 private lemma symVal_mem_center {i k : ℕ} (hik : i ≠ k) (u v : Fˣ) :
@@ -403,7 +404,7 @@ private lemma symVal_eq_right {i j k : ℕ} (hij : i ≠ j) (hki : k ≠ i) (hkj
     by rw [hc, mul_inv_cancel_right]]
   simp only [symVal, conj_mul, conj_inv, weyl_neg_one_conj_diag_ki hij hki hkj]
 private lemma steinbergSymbol_val_eq_symVal {i k : ℕ} (hik : i ≠ k) (u v : Fˣ) :
-    (steinbergSymbol u v).1 = symVal hik u v := by
+    (steinbergSymbol u v).val = symVal hik u v := by
   rw [steinbergSymbol_val, commutator_diag_ik (show (0 : ℕ) ≠ 1 by decide)
     (show (0 : ℕ) ≠ 2 by decide) (show (1 : ℕ) ≠ 2 by decide)]
   let m := max (max 0 2) (max i k) + 1; let l := m + 1
@@ -414,11 +415,11 @@ private lemma steinbergSymbol_val_eq_symVal {i k : ℕ} (hik : i ≠ k) (u v : F
     _ = symVal hik u v := (symVal_eq_right (by omega) hik _ u v).symm
 private lemma commutator_diag_eq_steinbergSymbol {i j k : ℕ} (hij : i ≠ j) (hik : i ≠ k)
     (hjk : j ≠ k) (u v : Fˣ) :
-    ⁅steinbergDiag hij u, steinbergDiag hik v⁆ = (steinbergSymbol u v).1 := by
+    ⁅steinbergDiag hij u, steinbergDiag hik v⁆ = (steinbergSymbol u v).val := by
   rw [commutator_diag_ik hij hik hjk u v, steinbergSymbol_val_eq_symVal hik u v]; rfl
 private lemma diag_mul_eq_symbol {i j : ℕ} (hij : i ≠ j) (u v : Fˣ) :
     steinbergDiag hij (u * v) =
-      (steinbergSymbol u v).1 * steinbergDiag hij v * steinbergDiag hij u := by
+      (steinbergSymbol u v).val * steinbergDiag hij v * steinbergDiag hij u := by
   have h := steinbergSymbol_val_eq_symVal hij u v; simp only [symVal] at h; rw [h]; group
 private lemma commutator_mul_right_of_center {G : Type*} [Group G] {a b c z : G}
     (hz : z ∈ Subgroup.center G) (hcc : ⁅a, c⁆ ∈ Subgroup.center G) :
@@ -600,7 +601,7 @@ private def diagSubgroup (n : ℕ) : Subgroup (SteinbergGroup F) :=
   Subgroup.closure {x | ∃ (i j : ℕ) (hij : i ≠ j), i < n ∧ j < n ∧
     ∃ u : Fˣ, steinbergDiag hij u = x}
 private def symbolSubgroup : Subgroup (SteinbergGroup F) :=
-  Subgroup.closure {x | ∃ u v : Fˣ, (steinbergSymbol u v).1 = x}
+  Subgroup.closure {x | ∃ u v : Fˣ, (steinbergSymbol u v).val = x}
 private lemma gen_mem_upperTri {n i j : ℕ} (hij : i < j) (hj : j < n) (r : F) :
     gen hij.ne r ∈ upperTriSubgroup (F := F) n := Subgroup.subset_closure ⟨i, j, hij, hj, r, rfl⟩
 private lemma weyl_mem_monomial {n i j : ℕ} (hi : i < n) (hj : j < n) (hij : i ≠ j) (u : Fˣ) :
@@ -624,7 +625,7 @@ private lemma upperTri_le_lowerIndex (n : ℕ) :
   (Subgroup.closure_le _).mpr fun _ ⟨_, _, hij, hj, r, hx⟩ ↦
     hx ▸ SteinbergGroup.gen_mem_lowerIndexSubgroup (hij.trans hj) hj hij.ne r
 private lemma symbolSubgroup_le_ker : symbolSubgroup (F := F) ≤ (SteinbergGroup.toStableGL F).ker :=
-  (Subgroup.closure_le _).mpr fun _ ⟨u, v, hx⟩ ↦ hx ▸ (steinbergSymbol u v).2
+  (Subgroup.closure_le _).mpr fun _ ⟨u, v, hx⟩ ↦ hx ▸ (steinbergSymbol u v).property
 private lemma symbolSubgroup_le_center :
     symbolSubgroup (F := F) ≤ Subgroup.center (SteinbergGroup F) :=
   SteinbergGroup.ker_toStableGL_eq_center F ▸ symbolSubgroup_le_ker
@@ -664,7 +665,7 @@ private lemma isMonomialAction_weyl {n i j : ℕ} (hi : i < n) (hj : j < n) (hij
   refine ⟨toStableGL_weyl hi hj hij u, fun {p q} hpq r ↦ ?_⟩
   have hgen {a b a' b' : ℕ} (hab : a ≠ b) (hab' : a' ≠ b') (ha : a = a') (hb : b = b')
       {r₁ r₂ : F} (hr : r₁ = r₂) : gen hab r₁ = gen hab' r₂ := by subst ha; subst hb; subst hr; rfl
-  have hsw {x : Fin n} (h1 : x ≠ i') (h2 : x ≠ j') : (Equiv.swap i' j' x).1 = x.1 :=
+  have hsw {x : Fin n} (h1 : x ≠ i') (h2 : x ≠ j') : (Equiv.swap i' j' x).val = x.val :=
     congrArg Fin.val (Equiv.swap_apply_of_ne_of_ne h1 h2)
   rcases eq_or_ne p i' with rfl | hpi
   · rcases eq_or_ne q j' with rfl | hqj
@@ -946,7 +947,7 @@ private lemma isUpperUnitri_mul {n : ℕ} {A B : GL (Fin n) F}
     rw [hB.2 r q (lt_of_lt_of_le hqp (not_lt.mp hrp)), mul_zero]
 private lemma isUpperUnitri_inv {n : ℕ} {A : GL (Fin n) F} (hA : IsUpperUnitri A) :
     IsUpperUnitri A⁻¹ := by
-  have hmain : ∀ (k : ℕ) (q : Fin n), q.1 = k →
+  have hmain : ∀ (k : ℕ) (q : Fin n), q.val = k →
       (∀ p : Fin n, q < p → A⁻¹.val p q = 0) ∧ A⁻¹.val q q = 1 := by
     intro k; induction k using Nat.strong_induction_on with
     | ind k ih =>
@@ -957,12 +958,12 @@ private lemma isUpperUnitri_inv {n : ℕ} {A : GL (Fin n) F} (hA : IsUpperUnitri
         rw [Matrix.mul_apply, Finset.sum_eq_single q] at h
         · rwa [hA.1 q, mul_one] at h
         · intro r _ hr; rcases lt_or_gt_of_ne hr with hlt | hgt
-          · rw [(ih r.1 (by omega) r rfl).1 p (lt_of_lt_of_le hlt hqp), zero_mul]
+          · rw [(ih r.val (by omega) r rfl).1 p (lt_of_lt_of_le hlt hqp), zero_mul]
           · rw [hA.2 r q hgt, mul_zero]
         · exact fun h' ↦ False.elim (h' (Finset.mem_univ _))
       exact ⟨fun p hqp ↦ by simpa [Matrix.one_apply, hqp.ne'] using hterm p hqp.le,
         by simpa [Matrix.one_apply] using hterm q le_rfl⟩
-  exact ⟨fun p ↦ (hmain p.1 p rfl).2, fun p q hqp ↦ (hmain q.1 q rfl).1 p hqp⟩
+  exact ⟨fun p ↦ (hmain p.val p rfl).2, fun p q hqp ↦ (hmain q.val q rfl).1 p hqp⟩
 private lemma exists_upperUnitri_of_mem_upperTri {n : ℕ} {u : SteinbergGroup F}
     (hu : u ∈ upperTriSubgroup (F := F) n) :
     ∃ A : GL (Fin n) F, SteinbergGroup.toStableGL F u = StableGeneralLinearGroup.of F n A ∧
@@ -1156,7 +1157,7 @@ private lemma mem_diag_mul_monomial_mul_transversal (n : ℕ) {m : SteinbergGrou
             (Fin.ne_of_val_ne han : (⟨a, by omega⟩ : Fin (n + 1)) ≠
               ⟨n, Nat.lt_succ_self n⟩) (1 : Fˣ)
           let b : Fin (n + 1) := Equiv.swap (⟨i, hi⟩ : Fin (n + 1)) ⟨j, hj⟩ ⟨a, by omega⟩
-          have hb_lt : b.1 < n := by
+          have hb_lt : b.val < n := by
             simp only [b]; rcases eq_or_ne a i with rfl | hia
             · simp [show j < n by omega]
             · rcases eq_or_ne a j with rfl | hja
@@ -1164,17 +1165,17 @@ private lemma mem_diag_mul_monomial_mul_transversal (n : ℕ) {m : SteinbergGrou
               · rwa [Equiv.swap_apply_of_ne_of_ne (Fin.ne_of_val_ne hia) (Fin.ne_of_val_ne hja)]
           rw [weyl_congr rfl (congrArg Fin.val <| Equiv.swap_apply_of_ne_of_ne
             (Fin.ne_of_val_ne (Ne.symm hin)) (Fin.ne_of_val_ne (Ne.symm hjn)))
-            _ (show b.1 ≠ n by omega) rfl] at hwc
+            _ (show b.val ≠ n by omega) rfl] at hwc
           obtain ⟨u₀, hwc'⟩ : ∃ u₀ : Fˣ, steinbergWeyl hij (-1) * steinbergWeyl han 1 *
-              (steinbergWeyl hij (-1))⁻¹ = steinbergWeyl (show b.1 ≠ n by omega) u₀ := ⟨_, hwc⟩
+              (steinbergWeyl hij (-1))⁻¹ = steinbergWeyl (show b.val ≠ n by omega) u₀ := ⟨_, hwc⟩
           have hpush : steinbergWeyl han (1 : Fˣ) * steinbergWeyl hij 1 =
-              steinbergWeyl hij 1 * steinbergWeyl (show b.1 ≠ n by omega) u₀ := by
+              steinbergWeyl hij 1 * steinbergWeyl (show b.val ≠ n by omega) u₀ := by
             rw [← hwc', ← weyl_inv hij (1 : Fˣ)]; group
-          rw [mul_assoc, hpush, hweyl_u (show b.1 ≠ n by omega) u₀, ← mul_assoc, ← mul_assoc]
+          rw [mul_assoc, hpush, hweyl_u (show b.val ≠ n by omega) u₀, ← mul_assoc, ← mul_assoc]
           exact hK_mul_lt (hK_mul_diag ⟨h, hh, m₀ * steinbergWeyl hij 1,
             Subgroup.mul_mem _ hm₀ (weyl_mem_monomial (by omega) (by omega) hij 1),
               Or.inl (by group)⟩
-            (diag_mem_diag (by omega) (Nat.lt_succ_self n) (show b.1 ≠ n by omega) u₀)) hb_lt
+            (diag_mem_diag (by omega) (Nat.lt_succ_self n) (show b.val ≠ n by omega) u₀)) hb_lt
   have hK_mul_weyl {x : SteinbergGroup F} (hx : x ∈ K) {i j : ℕ} (hi : i < n + 1)
       (hj : j < n + 1) (hij : i ≠ j) (u : Fˣ) : x * steinbergWeyl hij u ∈ K := by
     rw [hweyl_u hij u, ← mul_assoc]
@@ -1276,7 +1277,7 @@ private lemma diag_eq_mul_zero {i j : ℕ} (hi : i ≠ 0) (hj : j ≠ 0) (hij : 
         steinbergWeyl h0i (-1) by group, h3, ← steinbergDiag_def]
   rw [← hstep, inv_mul_cancel_right]
 private lemma diag_inv_eq_sym_mul_diag {i j : ℕ} (hij : i ≠ j) (u : Fˣ) :
-    (steinbergDiag hij u)⁻¹ = (steinbergSymbol u u⁻¹).1 * steinbergDiag hij u⁻¹ := by
+    (steinbergDiag hij u)⁻¹ = (steinbergSymbol u u⁻¹).val * steinbergDiag hij u⁻¹ := by
   have h := diag_mul_eq_symbol hij u u⁻¹; rw [mul_inv_cancel, diag_one] at h
   exact (eq_inv_of_mul_eq_one_left h.symm).symm
 private def zeroDiagSubgroup (n : ℕ) : Subgroup (SteinbergGroup F) :=
@@ -1307,7 +1308,7 @@ private lemma mem_symbolSubgroup_of_mem_zeroDiag_of_ker :
         ∃ z ∈ symbolSubgroup, steinbergDiag h0n v * h₀ = z * h₀ * steinbergDiag h0n v := by
       refine Subgroup.closure_induction ?_ ⟨1, Subgroup.one_mem _, by simp⟩ ?_ ?_ hh₀
       · rintro _ ⟨k, hk0, hkle, w, rfl⟩
-        exact ⟨(steinbergSymbol v w).1, Subgroup.subset_closure ⟨v, w, rfl⟩, by
+        exact ⟨(steinbergSymbol v w).val, Subgroup.subset_closure ⟨v, w, rfl⟩, by
           rw [← commutator_diag_eq_steinbergSymbol h0n hk0 (by omega) v w, commutatorElement_def]
           group⟩
       · rintro a b _ _ ⟨z₁, hz₁, ha⟩ ⟨z₂, hz₂, hb⟩
@@ -1332,7 +1333,7 @@ private lemma mem_symbolSubgroup_of_mem_zeroDiag_of_ker :
         group⟩
     have hQ_top (v : Fˣ) {x : SteinbergGroup F} (hx : x ∈ Q) : steinbergDiag h0n v * x ∈ Q := by
       rcases hx with ⟨z, hz, h₀, hh₀, u, rfl⟩; obtain ⟨z', hz', hcomm⟩ := hcomm_prev v hh₀
-      let s := (steinbergSymbol u v).1
+      let s := (steinbergSymbol u v).val
       refine ⟨z * z' * s⁻¹, Subgroup.mul_mem _ (Subgroup.mul_mem _ hz hz')
         (Subgroup.inv_mem _ (Subgroup.subset_closure ⟨u, v, rfl⟩)), h₀, hh₀, u * v, ?_⟩
       have hdv : steinbergDiag h0n v * steinbergDiag h0n u = s⁻¹ * steinbergDiag h0n (u * v) := by
@@ -1353,7 +1354,7 @@ private lemma mem_symbolSubgroup_of_mem_zeroDiag_of_ker :
       · exact ⟨fun _ ↦ hQ_top u, fun _ hx ↦ by
           obtain ⟨z', hz', h₀, hh₀, w, heq⟩ := hQ_top u⁻¹ hx
           rw [diag_inv_eq_sym_mul_diag, mul_assoc, heq]
-          exact ⟨(steinbergSymbol u u⁻¹).1 * z',
+          exact ⟨(steinbergSymbol u u⁻¹).val * z',
             Subgroup.mul_mem _ (Subgroup.subset_closure ⟨u, u⁻¹, rfl⟩) hz', h₀, hh₀, w, by group⟩⟩
       · have hmem : steinbergDiag hk0 u ∈ zeroDiagSubgroup n :=
           Subgroup.subset_closure ⟨k, hk0, by omega, u, rfl⟩
@@ -1389,10 +1390,10 @@ private lemma mem_symbolSubgroup_of_mem_zeroDiag_of_ker :
 theorem closure_range_steinbergSymbol :
     Subgroup.closure (Set.range (Function.uncurry (steinbergSymbol (F := F)))) = ⊤ := by
   rw [eq_top_iff]; intro x _
-  obtain ⟨n, hn, hlow⟩ := SteinbergGroup.exists_gt_mem_lowerIndexSubgroup x.1 1
+  obtain ⟨n, hn, hlow⟩ := SteinbergGroup.exists_gt_mem_lowerIndexSubgroup x.val 1
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hker : SteinbergGroup.toStableGL F x.1 = 1 := MonoidHom.mem_ker.mp x.2
-  have hsym : x.1 ∈ symbolSubgroup := mem_symbolSubgroup_of_mem_zeroDiag_of_ker m
+  have hker : SteinbergGroup.toStableGL F x.val = 1 := MonoidHom.mem_ker.mp x.property
+  have hsym : x.val ∈ symbolSubgroup := mem_symbolSubgroup_of_mem_zeroDiag_of_ker m
     (diagSubgroup_le_zeroDiagSubgroup m <| mem_diag_of_mem_monomial_of_perm_one (m + 1)
       (mem_monomial_of_mem_lowerIndex_of_ker hlow hker)
       ⟨fun _ ↦ 1, by rw [hker, monomialUnit_one, map_one]⟩) hker
@@ -1459,7 +1460,8 @@ theorem subsingleton_algebraicK2_of_finite_field_proof (F : Type u) [Field F] [F
         by_contra hnone; push Not at hnone
         have hsub1 : ∀ a ∈ nsqSet, (1 : F) - (a : F) ≠ 0 := fun a ha h0 ↦
           (Finset.mem_filter.mp ha).2 <| (Units.ext (sub_eq_zero.mp h0).symm : a = 1) ▸ ⟨1, by simp⟩
-        let img : Finset Fˣ := nsqSet.attach.image fun a ↦ Units.mk0 (1 - (a.1 : F)) (hsub1 a.1 a.2)
+        let img : Finset Fˣ :=
+            nsqSet.attach.image fun a ↦ Units.mk0 (1 - (a.val : F)) (hsub1 a.val a.property)
         have himg_sub : img ⊆ sqSet := fun b hb ↦ by
           simp only [img, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at hb
           obtain ⟨a, ha, rfl⟩ := hb; refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
@@ -1480,8 +1482,8 @@ theorem subsingleton_algebraicK2_of_finite_field_proof (F : Type u) [Field F] [F
       obtain ⟨i, hi⟩ := hg a; dsimp only at hi; obtain ⟨m, rfl⟩ := hodd ha hi
       obtain ⟨j, hj⟩ := hg b; dsimp only at hj; obtain ⟨n, rfl⟩ := hodd hb hj
       have hs2 : s ^ (2 : ℤ) = 1 := by
-        rw [show (2 : ℤ) =
-          1 + 1 from rfl, zpow_add, zpow_one]; exact steinbergSymbol_self_mul_self g
+        rw [show (2 : ℤ) = 1 + 1 from rfl, zpow_add, zpow_one]
+        exact steinbergSymbol_self_mul_self g
       have hsym1 : steinbergSymbol a b = 1 := steinbergSymbol_eq_one_of_add_eq_one hab
       rwa [← hi, ← hj, hsym_zpow, show (2 * m + 1) * (2 * n + 1) = 2 * (2 * m * n + m + n) + 1 by
         ring, zpow_add, zpow_mul, hs2, one_zpow, one_mul, zpow_one] at hsym1
@@ -1491,7 +1493,6 @@ theorem subsingleton_algebraicK2_of_finite_field_proof (F : Type u) [Field F] [F
        rw [SetLike.mem_coe, Subgroup.mem_bot, Function.uncurry, hsym_zpow, hs_one, one_zpow]
   exact ⟨fun x y ↦ (Subgroup.mem_bot.mp (htop_bot ▸ Subgroup.mem_top x)).trans
     (Subgroup.mem_bot.mp (htop_bot ▸ Subgroup.mem_top y)).symm⟩
-
 end FiniteFieldVanishing
 end PaperLib.AlgebraicKTheory
 end

@@ -54,6 +54,11 @@ continuous functions on compact intervals.
 * J. M. Fraser, T. Orponen, and T. Sahlsten, *On Fourier analytic properties of graphs*,
   Int. Math. Res. Not. IMRN (2014), no. 10, 2730–2745.
 * P. Mattila, *Fourier Analysis and Hausdorff Dimension*, Cambridge Univ. Press (2015), §3.6.
+
+## References
+
+* Cheuk Yin Lee, Samy Tindel, *On the Fourier dimension of fractional Brownian graphs*,
+  arXiv:2510.09818 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1188,13 +1193,13 @@ private lemma anisotropic_gaussian_graph_lower_bound {a b : ℝ} (hab : a < b) {
   have hI_disj : Pairwise fun j k ↦ Disjoint (I j) (I k) := fun j k hjk ↦
     Set.disjoint_left.mpr fun t htj htk ↦ by
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hjk) with hlt | hgt
-      · have hj_ne : (j : ℕ) + 1 ≠ N := Nat.ne_of_lt (lt_of_le_of_lt hlt k.2)
+      · have hj_ne : (j : ℕ) + 1 ≠ N := Nat.ne_of_lt (lt_of_le_of_lt hlt k.isLt)
         dsimp only [I] at htj htk
         rw [ite_eq_right_iff.mpr fun h ↦ absurd h hj_ne] at htj
         have htk_lo : a + (k : ℝ) * δ₁ ≤ t := by split_ifs at htk <;> exact htk.1
         have hjk_le : (j : ℝ) + 1 ≤ k := by exact_mod_cast hlt
         linarith [htj.2, htk_lo, show a + ((j : ℝ) + 1) * δ₁ ≤ a + (k : ℝ) * δ₁ by gcongr]
-      · have hk_ne : (k : ℕ) + 1 ≠ N := Nat.ne_of_lt (lt_of_le_of_lt hgt j.2)
+      · have hk_ne : (k : ℕ) + 1 ≠ N := Nat.ne_of_lt (lt_of_le_of_lt hgt j.isLt)
         dsimp only [I] at htj htk
         rw [ite_eq_right_iff.mpr fun h ↦ absurd h hk_ne] at htk
         have htj_lo : a + (j : ℝ) * δ₁ ≤ t := by split_ifs at htj <;> exact htj.1

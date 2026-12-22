@@ -455,15 +455,15 @@ section InfiniteGrigorchuk
 private def grigorchukStabOneHom :
     ((levelStabilizer grigorchukGroup 1).subgroupOf grigorchukGroup) →* grigorchukGroup where
   toFun g :=
-    ⟨g.1.1.restrictLetter 1,
+    ⟨g.val.val.restrictLetter 1,
       (isSelfSimilar_iff_forall_restrictLetter grigorchukGroup).mp
-        isSelfSimilar_grigorchukGroup g.1.1 g.1.2 1⟩
+        isSelfSimilar_grigorchukGroup g.val.val g.val.property 1⟩
   map_one' := Subtype.ext (one_restrictLetter 1)
   map_mul' g₁ g₂ := Subtype.ext <| by
-    have hperm : g₂.1.1.firstLevelPerm = 1 :=
-      (mem_levelStabilizer_one_iff.mp g₂.2).2
-    change (g₁.1.1 * g₂.1.1).restrictLetter 1 =
-      g₁.1.1.restrictLetter 1 * g₂.1.1.restrictLetter 1
+    have hperm : g₂.val.val.firstLevelPerm = 1 :=
+      (mem_levelStabilizer_one_iff.mp g₂.property).2
+    change (g₁.val.val * g₂.val.val).restrictLetter 1 =
+      g₁.val.val.restrictLetter 1 * g₂.val.val.restrictLetter 1
     rw [restrictLetter_mul, hperm, Equiv.Perm.one_apply]
 
 private theorem grigorchukStabOneHom_surjective :

@@ -140,7 +140,7 @@ private lemma exists_continuousMap_eq_zero_on_finite_eq_one {F : Set X} (hF : F.
     ∃ g : C(X, ℝ), (∀ y ∈ F, g y = 0) ∧ g x₀ = 1 := by
   obtain ⟨φ, hφ_cont, hφx₀, hφF⟩ :=
     CompletelyRegularSpace.completely_regular x₀ F hF.isClosed hx₀
-  refine ⟨⟨fun x ↦ 1 - (φ x : ℝ), continuous_const.sub hφ_cont.subtype_val⟩, fun y hy ↦ ?_, ?_⟩
+  refine ⟨⟨fun x ↦ 1 - (φ x : ℝ), continuous_const.sub hφ_cont.subtypeVal⟩, fun y hy ↦ ?_, ?_⟩
   · have hy1 : φ y = 1 := hφF hy
     simp [hy1]
   · simp [hφx₀]

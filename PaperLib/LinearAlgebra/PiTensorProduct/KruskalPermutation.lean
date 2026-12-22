@@ -27,6 +27,11 @@ sharpness circuits in general and symmetric tensor products.
   `TensorProduct.exists_nontrivial_sylvester_tmulRank_eq_rat`,
   `TensorProduct.exists_hasTmulRankAtMost_rat_witnesses`,
   `PiTensorProduct.exists_nontrivial_vandermonde_circuit_rat`.
+
+## References
+
+* Benjamin Lovitz, Fedor Petrov, *A generalization of Kruskal's theorem on tensor
+  decomposition*, arXiv:2103.15633 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,7 +52,7 @@ private lemma exists_dual_ker_inf_eq_of_lt_finrank {K V : Type*} [Field K] [AddC
     [Module K V] {W B : Submodule K V} [FiniteDimensional K B]
     (hWB : W ≤ B) (hdim : Module.finrank K W + 1 = Module.finrank K B) :
     ∃ f : Module.Dual K V, W = LinearMap.ker f ⊓ B := by
-  obtain ⟨x, hxB, hxW⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne hWB fun h ↦ by subst h; omega)
+  obtain ⟨x, hxB, hxW⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hWB fun h ↦ by subst h; omega)
   obtain ⟨f, hfW, hfx⟩ := exists_dual_eq_zero_on_and_ne_zero hxW
   have hle : W ≤ LinearMap.ker f ⊓ B := fun w hw ↦ ⟨LinearMap.mem_ker.mpr (hfW w hw), hWB hw⟩
   have hnot_le : ¬ B ≤ LinearMap.ker f := fun h ↦ hfx (LinearMap.mem_ker.mp (h hxB))
@@ -567,15 +572,15 @@ theorem finrank_span_add_finrank_span_le_card_add_tmulRank {n : ℕ}
   have hS_coe : (S : Set (Fin n)) = S_set := by ext a; simp [S, S_set]
   rw [← hS_coe, Set.ncard_coe_finset]
   let g : Module.Dual K V₁ →ₗ[K] (S → K) :=
-    { toFun φ a := α a.1 * φ (x a.1)
+    { toFun φ a := α a.val * φ (x a.val)
       map_add' φ ψ := by ext a; simp [mul_add]
       map_smul' c φ := by ext a; simp [mul_left_comm] }
   let f : (S → K) →ₗ[K] V₂ :=
-    { toFun c := ∑ a : S, c a • y a.1
+    { toFun c := ∑ a : S, c a • y a.val
       map_add' _ _ := by simp [add_smul, Finset.sum_add_distrib]
       map_smul' _ _ := by simp [Finset.smul_sum, smul_smul] }
   have hcomp : f.comp g = dualEvalLeft K V₁ V₂ (∑ a : Fin n, α a • (x a ⊗ₜ[K] y a)) := by
-    ext φ; change (∑ a : S, (α a.1 * φ (x a.1)) • y a.1) =
+    ext φ; change (∑ a : S, (α a.val * φ (x a.val)) • y a.val) =
       TensorProduct.lid K V₂
         (TensorProduct.map φ LinearMap.id (∑ a : Fin n, α a • (x a ⊗ₜ[K] y a)))
     rw [map_sum, map_sum, Finset.univ_eq_attach,
@@ -588,16 +593,16 @@ theorem finrank_span_add_finrank_span_le_card_add_tmulRank {n : ℕ}
     exact hsplit.trans (Finset.sum_congr rfl fun i _ ↦ by simp)
   have hf_range : LinearMap.range f = Submodule.span K (y '' (S : Set (Fin n))) :=
     le_antisymm
-      (by rintro _ ⟨c, rfl⟩; change (∑ a : S, c a • y a.1) ∈ _
+      (by rintro _ ⟨c, rfl⟩; change (∑ a : S, c a • y a.val) ∈ _
           exact Submodule.sum_mem _ fun (a : S) _ ↦ Submodule.smul_mem _ _
-            (Submodule.subset_span (Set.mem_image_of_mem y (Finset.mem_coe.mpr a.2))))
+            (Submodule.subset_span (Set.mem_image_of_mem y (Finset.mem_coe.mpr a.property))))
       (Submodule.span_le.mpr (by rintro _ ⟨a, ha, rfl⟩; exact
         ⟨Pi.single (⟨a, Finset.mem_coe.mp ha⟩ : S) 1, by simp [f, Pi.single_apply]⟩))
   let X_S : Submodule K V₁ := Submodule.span K (x '' (S : Set (Fin n)))
   have : FiniteDimensional K X_S :=
     FiniteDimensional.span_of_finite K ((Finset.finite_toSet S).image x)
   let h_eval : Module.Dual K X_S →ₗ[K] (S → K) :=
-    { toFun ψ a := α a.1 * ψ ⟨x a.1, Submodule.subset_span (Set.mem_image_of_mem x a.2)⟩
+    { toFun ψ a := α a.val * ψ ⟨x a.val, Submodule.subset_span (Set.mem_image_of_mem x a.property)⟩
       map_add' _ _ := by ext a; simp [mul_add]
       map_smul' _ _ := by ext a; simp [mul_left_comm] }
   have hh_inj : Function.Injective h_eval := by
@@ -613,9 +618,10 @@ theorem finrank_span_add_finrank_span_le_card_add_tmulRank {n : ℕ}
   have hh_le_g : LinearMap.range h_eval ≤ LinearMap.range g := by
     rintro _ ⟨ψ, rfl⟩; obtain ⟨φ, hφ⟩ := LinearMap.exists_extend (p := X_S) ψ
     refine ⟨φ, funext fun a ↦ ?_⟩
-    have hφ_sub : φ (x a.1) = ψ ⟨x a.1, Submodule.subset_span (Set.mem_image_of_mem x a.2)⟩ := by
+    have hφ_sub : φ (x a.val) =
+        ψ ⟨x a.val, Submodule.subset_span (Set.mem_image_of_mem x a.property)⟩ := by
       simpa using LinearMap.congr_fun hφ
-        ⟨x a.1, Submodule.subset_span (Set.mem_image_of_mem x a.2)⟩
+        ⟨x a.val, Submodule.subset_span (Set.mem_image_of_mem x a.property)⟩
     simp only [g, h_eval, LinearMap.coe_mk, AddHom.coe_mk, hφ_sub]
   have : FiniteDimensional K (LinearMap.range g) :=
     Submodule.finiteDimensional_of_le (le_top : LinearMap.range g ≤ ⊤)
@@ -691,7 +697,7 @@ private lemma exists_fin_tuple_sum_eq {m : ℕ} (hm : 1 ≤ m) (d : Fin m → �
 private lemma vandermondeCircuitCore {K : Type*} [Field K] [Infinite K] {m : ℕ} (hm : 1 ≤ m)
     (d : Fin m → ℕ) (hd : ∀ j, 1 ≤ d j) :
     let n := (∑ j : Fin m, (d j - 1)) + 2
-    let t : Fin n → K := fun a ↦ Infinite.natEmbedding K a.1
+    let t : Fin n → K := fun a ↦ Infinite.natEmbedding K a.val
     let v : Fin n → ∀ j : Fin m, Fin (d j) → K := fun a j ↦ TauCeti.vandermondeVec (d j) (t a)
     let c : Fin n → K := fun a ↦ Lagrange.nodalWeight Finset.univ t a
     (∀ a, c a ≠ 0) ∧ (∀ a, v a ∈ PiTensorProduct.NonzeroFactors (fun j : Fin m ↦ Fin (d j) → K)) ∧
@@ -712,7 +718,7 @@ private lemma vandermondeCircuitCore {K : Type*} [Field K] [Infinite K] {m : ℕ
     fun a j hj ↦ by have h0 := congrFun hj ⟨0, hd j⟩; simp [v, TauCeti.vandermondeVec_apply] at h0
   have hdeg_le : ∀ p : (∀ j : Fin m, Fin (d j)), (∑ j : Fin m, (p j : ℕ)) ≤ n - 2 := fun p ↦ by
     have hsum : (∑ j : Fin m, (p j : ℕ)) ≤ ∑ j : Fin m, (d j - 1) :=
-      Finset.sum_le_sum fun j _ ↦ by have := (p j).2; omega
+      Finset.sum_le_sum fun j _ ↦ by have := (p j).isLt; omega
     omega
   have hsum_zero : (∑ a : Fin n, c a • (⨂ₜ[K] j, v a j)) = 0 := by
     apply (PiTensorProduct.piFunEquiv (R := K) (fun j : Fin m ↦ Fin (d j))).injective
@@ -727,10 +733,10 @@ private lemma vandermondeCircuitCore {K : Type*} [Field K] [Infinite K] {m : ℕ
     have hg_sum : ∑ a : Fin n, g' a • (⨂ₜ[K] j, v a j) = 0 := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a₀)]
       have herase : ∑ a ∈ Finset.univ.erase a₀, g' a • (⨂ₜ[K] j, v a j) =
-          ∑ x : ({a₀}ᶜ : Set (Fin n)), g x • (⨂ₜ[K] j, v x.1 j) :=
+          ∑ x : ({a₀}ᶜ : Set (Fin n)), g x • (⨂ₜ[K] j, v x.val j) :=
         Finset.sum_bij (fun a ha ↦ ⟨a, Finset.ne_of_mem_erase ha⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun b _ ↦ ⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩, rfl⟩)
+          (fun b _ ↦ ⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩, rfl⟩)
           (fun a ha ↦ by simp [g', Finset.ne_of_mem_erase ha])
       rw [herase, hg, add_zero]; simp [g']
     have hpow_sum : ∀ r : Fin (n - 1), ∑ a ∈ Finset.univ.erase a₀, g' a * t a ^ (r : ℕ) = 0 := by
@@ -744,25 +750,26 @@ private lemma vandermondeCircuitCore {K : Type*} [Field K] [Infinite K] {m : ℕ
       have hg0_a₀ : g' a₀ * t a₀ ^ r = 0 := by simp [g']
       rwa [hg0_a₀, zero_add] at heval
     let es : Fin (n - 1) ≃ ↥(Finset.univ.erase a₀) := (Fintype.equivFinOfCardEq (by simp)).symm
-    have hmat : ∀ r : Fin (n - 1), ∑ i : Fin (n - 1), g' (es i).1 * t (es i).1 ^ (r : ℕ) = 0 :=
+    have hmat : ∀ r : Fin (n - 1), ∑ i : Fin (n - 1), g' (es i).val * t (es i).val ^ (r : ℕ) = 0 :=
       fun r ↦ by
-        rw [es.sum_comp (fun x : ↥(Finset.univ.erase a₀) ↦ g' x.1 * t x.1 ^ (r : ℕ)),
+        rw [es.sum_comp (fun x : ↥(Finset.univ.erase a₀) ↦ g' x.val * t x.val ^ (r : ℕ)),
           Finset.univ_eq_attach,
           Finset.sum_attach (Finset.univ.erase a₀) (fun a ↦ g' a * t a ^ (r : ℕ))]
         exact hpow_sum r
     have hg0 := Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero
       (ht.comp (Subtype.val_injective.comp es.injective)) hmat
     intro x
-    have hx_eq := congrFun hg0 (es.symm ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩⟩)
+    have hx_eq := congrFun hg0
+        (es.symm ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩⟩)
     rw [Equiv.apply_symm_apply] at hx_eq
-    simp only [g', x.2, ↓reduceDIte, Pi.zero_apply] at hx_eq; exact hx_eq
+    simp only [g', x.property, ↓reduceDIte, Pi.zero_apply] at hx_eq; exact hx_eq
   have hcircuit_pure : ∀ S : Set (Fin n), S ≠ Set.univ →
       LinearIndepOn K (fun a : Fin n ↦ ⨂ₜ[K] j, v a j) S := fun S hS ↦ by
     obtain ⟨a₀, ha₀⟩ := Set.nonempty_compl.mpr hS
     exact (hcircuit_compl a₀).mono fun x hx hxa ↦ ha₀ (hxa ▸ hx)
   have hcircuit_smul : ∀ S : Set (Fin n), S ≠ Set.univ →
       LinearIndepOn K (fun a : Fin n ↦ c a • (⨂ₜ[K] j, v a j)) S := fun S hS ↦
-    (hcircuit_pure S hS).units_smul fun x ↦ Units.mk0 (c x.1) (hc_nz x.1)
+    (hcircuit_pure S hS).units_smul fun x ↦ Units.mk0 (c x.val) (hc_nz x.val)
   have hspan_dim : Module.finrank K
       (Submodule.span K (Set.range (fun a : Fin n ↦ ⨂ₜ[K] j, v a j))) = n - 1 := by
     let a₀ : Fin n := ⟨0, by omega⟩
@@ -784,7 +791,7 @@ private lemma vandermondeCircuitCore {K : Type*} [Field K] [Infinite K] {m : ℕ
         · subst ha; exact ha₀_mem
         · exact Submodule.subset_span ⟨a, ha, rfl⟩))
         (Submodule.span_mono (Set.image_subset_range _ _))
-    have hrng : F '' ({a₀}ᶜ : Set (Fin n)) = Set.range (fun x : ↥({a₀}ᶜ : Set (Fin n)) ↦ F x.1) :=
+    have hrng : F '' ({a₀}ᶜ : Set (Fin n)) = Set.range (fun x : ↥({a₀}ᶜ : Set (Fin n)) ↦ F x.val) :=
       by ext; simp
     have h1 : Fintype.card ↥({a₀} : Set (Fin n)) = 1 := Fintype.card_ofSubsingleton ⟨a₀, rfl⟩
     rw [hspan_eq, hrng, finrank_span_eq_card (hcircuit_compl a₀), Fintype.card_compl_set,
@@ -851,7 +858,7 @@ theorem exists_symmetric_vandermonde_circuit {K : Type*} [Field K] [Infinite K] 
   have hcore := vandermondeCircuitCore (K := K) hm (fun _ : Fin m ↦ d₀) (fun _ ↦ hd₀)
   have hsum_eq : (∑ _ : Fin m, (d₀ - 1)) + 2 = m * (d₀ - 1) + 2 := by simp
   let e : Fin (m * (d₀ - 1) + 2) ≃ Fin ((∑ _ : Fin m, (d₀ - 1)) + 2) := finCongr hsum_eq.symm
-  let t0 : Fin ((∑ _ : Fin m, (d₀ - 1)) + 2) → K := fun a ↦ Infinite.natEmbedding K a.1
+  let t0 : Fin ((∑ _ : Fin m, (d₀ - 1)) + 2) → K := fun a ↦ Infinite.natEmbedding K a.val
   let w0 : Fin ((∑ _ : Fin m, (d₀ - 1)) + 2) → Fin d₀ → K :=
     fun a ↦ TauCeti.vandermondeVec d₀ (t0 a)
   let c0 : Fin ((∑ _ : Fin m, (d₀ - 1)) + 2) → K := fun a ↦ Lagrange.nodalWeight Finset.univ t0 a
@@ -862,12 +869,12 @@ theorem exists_symmetric_vandermonde_circuit {K : Type*} [Field K] [Infinite K] 
     have hSe : e '' S ≠ Set.univ := fun heq ↦ hS <| Set.eq_univ_of_forall fun a ↦ by
       have : e a ∈ e '' S := heq.symm ▸ Set.mem_univ _
       rcases this with ⟨b, hb, hba⟩; exact e.injective hba ▸ hb
-    exact (hcirc_pure0 (e '' S) hSe).comp (fun x : S ↦ ⟨e x.1, ⟨x.1, x.2, rfl⟩⟩)
+    exact (hcirc_pure0 (e '' S) hSe).comp (fun x : S ↦ ⟨e x.val, ⟨x.val, x.property, rfl⟩⟩)
       (fun x y hxy ↦ Subtype.ext (e.injective (congrArg Subtype.val hxy)))
   refine ⟨w0 ∘ e, c0 ∘ e, fun a ↦ hc0 (e a), fun a ↦ hw0 (e a) j₀, ?_, ?_, hpure, ?_, ?_, ?_⟩
   · simpa [Function.comp_def, tprodPow_def] using
       (Equiv.sum_comp e fun a ↦ c0 a • tprodPow K m (w0 a)).trans hsum0
-  · exact fun S hS ↦ (hpure S hS).units_smul fun x ↦ Units.mk0 (c0 (e x.1)) (hc0 (e x.1))
+  · exact fun S hS ↦ (hpure S hS).units_smul fun x ↦ Units.mk0 (c0 (e x.val)) (hc0 (e x.val))
   · change Module.finrank K
       (Submodule.span K (Set.range ((fun b ↦ tprodPow K m (w0 b)) ∘ e))) = _
     rw [Set.range_comp, e.surjective.range_eq, Set.image_univ]

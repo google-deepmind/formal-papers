@@ -84,6 +84,8 @@ bridging to the complex logarithmic potential theory in
   Classics in Mathematics, Springer, 2001, DOI:10.1007/978-3-642-61798-0.
 * M. E. Taylor, *Partial Differential Equations I*, Applied Mathematical Sciences 115, Springer,
   2010, DOI:10.1007/978-1-4419-7055-8.
+* Ruy Coimbra Charão, Ryo Ikehata, *On the system of $2$-D elastic waves with critical space
+  dependent damping*, arXiv:2503.06854 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -523,9 +525,16 @@ theorem integral_annulus_grad_sq_planarVectorNewtonianPotential_le
     have hz_mem : 2 * L ≤ ‖z - 0‖ := hz.1
     rw [sub_zero] at hz_mem
     linarith
+  have hAC_closed : IsClosed AC :=
+    (isClosed_le continuous_const (continuous_norm.comp (continuous_id.sub continuous_const))).inter
+      (isClosed_le (continuous_norm.comp (continuous_id.sub continuous_const)) continuous_const)
+  have hAC_cpt : IsCompact AC :=
+    (isCompact_closedBall (0 : ℂ) R).of_isClosed_subset hAC_closed fun z hz ↦ by
+      simpa [mem_closedBall, dist_eq_norm] using hz.2
   have hpolar : ∫ z in AC, C * ‖z‖⁻¹ ^ 2 =
       ∫ r in (2 * L)..R, r • ∫ θ in -π..π, C * ‖circleMap 0 r θ‖⁻¹ ^ 2 :=
-    TauCeti.integral_annulus_eq_integral_circleMap (by linarith) hR hC_cont
+    TauCeti.integral_annulus_eq_integral_circleMap (by linarith) hR
+      (hC_cont.integrableOn_compact hAC_cpt)
   have hrad : ∫ r in (2 * L)..R, r • ∫ θ in -π..π, C * ‖circleMap 0 r θ‖⁻¹ ^ 2 =
       (4 / Real.pi) * (∫ y, ‖f y‖) ^ 2 * (Real.log R - Real.log (2 * L)) := by
     have hcongr : ∫ r in (2 * L)..R, r • ∫ θ in -π..π, C * ‖circleMap 0 r θ‖⁻¹ ^ 2 =

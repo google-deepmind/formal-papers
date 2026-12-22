@@ -1,22 +1,25 @@
 module
 
 public import PaperLib.Probability.ProbabilityMassFunction.Basic
-public import PaperLib.Statistics.Causal.DSeparation
+public import PaperLib.Statistics.Causal.StructuralCausalModel
 
 /-!
 # Recursive Structural Causal Models and Pearl Causal Hierarchy Valuations
 
 This module formalizes universe-polymorphic recursive structural causal models
-(`ProbabilityTheory.RecursiveSCM`), induced causal diagrams, canonical solutions by
-well-founded recursion, surgical $\mathrm{do}$-intervention submodels, potential outcomes, Pearl's
-consistency theorem, finite-exogenous associational, interventional, and counterfactual valuations
-of the Pearl Causal Hierarchy, and concrete two-variable Boolean models witnessing confounding
-separation and cross-world counterfactual non-factorization, proved under standard Lean axioms.
+(`ProbabilityTheory.RecursiveSCM`), induced causal diagrams, canonical solutions factored onto
+`ProbabilityTheory.CausalMechanism`, surgical $\mathrm{do}$-intervention submodels, potential
+outcomes, Pearl's consistency theorem, finite-exogenous associational, interventional, and
+counterfactual valuations of the Pearl Causal Hierarchy, and concrete two-variable Boolean models
+witnessing confounding separation and cross-world counterfactual non-factorization, proved under
+standard Lean axioms.
 
 ## Main declarations
 
-- `ProbabilityTheory.RecursiveSCM`: recursive structural causal model over an endogenous
-  index type `ι`, value family `Val : ι → Type*`, and exogenous background space `U`.
+- `ProbabilityTheory.RecursiveSCM`, `ProbabilityTheory.RecursiveSCM.toCausalMechanism`:
+  recursive structural causal model over an endogenous index type `ι`, value family
+  `Val : ι → Type*`, and exogenous background space `U`, with canonical embedding into
+  `CausalMechanism`.
 - `ProbabilityTheory.RecursiveSCM.causalDiagram`,
   `ProbabilityTheory.RecursiveSCM.isAcyclic_causalDiagram`,
   `ProbabilityTheory.RecursiveSCM.sol`,
@@ -39,6 +42,11 @@ separation and cross-world counterfactual non-factorization, proved under standa
   `ProbabilityTheory.exists_scm_counterfactual_ne_product`: concrete two-variable Boolean models
   separating interventional from associational valuations and joint counterfactual valuations from
   products of interventional marginals.
+
+## References
+
+* Heyang Gong, Chaochao Lu, Yu Zhang, *Distribution-consistency Structural Causal Models*,
+  arXiv:2401.15911 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +83,7 @@ theorem notMem_parents_self (M : RecursiveSCM ι Val U) (i : ι) :
 
 /-- The **causal diagram** induced by a recursive `RecursiveSCM`, with a directed edge
 $j \to i$ whenever $j \in \mathrm{Pa}_i$. -/
-def causalDiagram (M : RecursiveSCM ι Val U) : Digraph ι where
+@[expose] def causalDiagram (M : RecursiveSCM ι Val U) : Digraph ι where
   Adj j i := j ∈ M.parents i
 
 /-- Unfolding equation for `RecursiveSCM.causalDiagram`. -/
@@ -87,17 +95,23 @@ theorem causalDiagram_def (M : RecursiveSCM ι Val U) :
 theorem causalDiagram_adj (M : RecursiveSCM ι Val U) (j i : ι) :
     M.causalDiagram.Adj j i ↔ j ∈ M.parents i := by rfl
 
+/-- Canonical view of a `RecursiveSCM` as a `CausalMechanism` over `M.causalDiagram` with
+constant exogenous space family `fun _ ↦ U`. -/
+@[expose] def toCausalMechanism (M : RecursiveSCM ι Val U) :
+    CausalMechanism M.causalDiagram Val (fun _ ↦ U) where
+  mech i pa u := M.mech i (fun j hj ↦ pa ⟨j, hj⟩) u
+
 /-- The causal diagram `M.causalDiagram` of any recursive `RecursiveSCM` is directed
 acyclic (`Digraph.IsAcyclic`). -/
 theorem isAcyclic_causalDiagram (M : RecursiveSCM ι Val U) :
     M.causalDiagram.IsAcyclic :=
-  Digraph.isAcyclic_iff.mpr fun v hv ↦ (WellFounded.irrefl M.hwf.transGen).irrefl v hv
+  isAcyclic_of_wellFounded_adj M.hwf
 
 /-- The canonical endogenous solution $V^M(u) : \prod_{i : \iota} \mathrm{Val}_i$ of a recursive
-`RecursiveSCM` at exogenous instantiation $u \in U$, defined by well-founded recursion
+`RecursiveSCM` at exogenous instantiation $u \in U$, factored through `CausalMechanism.eval`
 along `M.hwf`. -/
 def sol (M : RecursiveSCM ι Val U) (u : U) : ∀ i : ι, Val i :=
-  M.hwf.fix (fun i rec ↦ M.mech i rec u)
+  M.toCausalMechanism.eval M.hwf (fun _ ↦ u)
 
 /-- Unfolding equation for `RecursiveSCM.sol`. -/
 theorem sol_def (M : RecursiveSCM ι Val U) (u : U) :
@@ -107,21 +121,15 @@ theorem sol_def (M : RecursiveSCM ι Val U) (u : U) :
 solution `M.sol u` satisfies the structural equation $v_i = f_i(\mathrm{pa}_i, u)$. -/
 theorem sol_eq (M : RecursiveSCM ι Val U) (u : U) (i : ι) :
     M.sol u i = M.mech i (fun j _ ↦ M.sol u j) u :=
-  M.hwf.fix_eq (fun i rec ↦ M.mech i rec u) i
+  M.toCausalMechanism.eval_eq M.hwf (fun _ ↦ u) i
 
 /-- **Uniqueness of the recursive SCM solution**: any endogenous profile
 $v : \prod_{i : \iota} \mathrm{Val}_i$ satisfying all structural equations
 $v_i = f_i(\mathrm{pa}_i, u)$ coincides with `M.sol u`. -/
 theorem sol_unique (M : RecursiveSCM ι Val U) (u : U) {v : ∀ i : ι, Val i}
     (hv : ∀ i, v i = M.mech i (fun j _ ↦ v j) u) :
-    v = M.sol u := by
-  funext i
-  induction i using M.hwf.induction with
-  | h i ih =>
-    rw [hv i, M.sol_eq u i]
-    congr 1
-    funext j hj
-    exact ih j hj
+    v = M.sol u :=
+  M.toCausalMechanism.eq_eval_of_isSolution M.hwf hv
 
 /-! ### 2. Surgical `do`-intervention submodels, potential outcomes, and consistency -/
 
@@ -182,14 +190,26 @@ theorem potentialOutcome_def (M : RecursiveSCM ι Val U)
     (X : Set ι) (x : ∀ i : ι, Val i) (u : U) :
     M.potentialOutcome X x u = (M.intervene X x).sol u := by rfl
 
+private lemma potentialOutcome_eq_eval_intervene (M : RecursiveSCM ι Val U)
+    (X : Set ι) (x : ∀ i : ι, Val i) (u : U) :
+    M.potentialOutcome X x u =
+      (M.toCausalMechanism.intervene X (fun v ↦ x v.val)).eval
+        (wellFounded_deleteInEdges M.hwf X) (fun _ ↦ u) := by
+  refine CausalMechanism.eq_eval_of_isSolution (wellFounded_deleteInEdges M.hwf X) fun i ↦ ?_
+  rw [potentialOutcome_def, sol_eq]
+  by_cases hi : i ∈ X
+  · simp [intervene, hi]
+  · simp [intervene, hi]
+    rfl
+
 /-- At any intervened variable $i \in X$, the potential outcome `M.potentialOutcome X x u i`
 evaluates to the prescribed interventional value $x_i$. -/
 @[simp, grind =]
 theorem potentialOutcome_of_mem (M : RecursiveSCM ι Val U)
     {X : Set ι} (x : ∀ i : ι, Val i) (u : U) {i : ι} (hi : i ∈ X) :
     M.potentialOutcome X x u i = x i := by
-  rw [potentialOutcome_def, sol_eq]
-  simp [intervene, hi]
+  rw [M.potentialOutcome_eq_eval_intervene X x u]
+  exact M.toCausalMechanism.eval_intervene_of_mem M.hwf (fun v ↦ x v.val) (fun _ ↦ u) hi
 
 /-- At any non-intervened variable $i \notin X$, the potential outcome
 `M.potentialOutcome X x u i` evaluates via the original mechanism `M.mech i` applied to the
@@ -198,8 +218,8 @@ theorem potentialOutcome_of_notMem (M : RecursiveSCM ι Val U)
     {X : Set ι} (x : ∀ i : ι, Val i) (u : U) {i : ι} (hi : i ∉ X) :
     M.potentialOutcome X x u i =
       M.mech i (fun j _ ↦ M.potentialOutcome X x u j) u := by
-  rw [potentialOutcome_def, sol_eq]
-  simp [intervene, hi]
+  rw [M.potentialOutcome_eq_eval_intervene X x u]
+  exact M.toCausalMechanism.eval_intervene_of_notMem M.hwf (fun v ↦ x v.val) (fun _ ↦ u) hi
 
 /-- **Pearl's SCM consistency theorem**: if the factual solution `M.sol u` agrees with the
 interventional assignment `x` on every variable $i \in X$, then the potential outcome
@@ -207,11 +227,9 @@ interventional assignment `x` on every variable $i \in X$, then the potential ou
 theorem potentialOutcome_eq_sol_of_eq (M : RecursiveSCM ι Val U)
     {X : Set ι} {x : ∀ i : ι, Val i} {u : U} (h : ∀ i ∈ X, M.sol u i = x i) :
     M.potentialOutcome X x u = M.sol u := by
-  symm
-  refine (M.intervene X x).sol_unique u fun i ↦ ?_
-  by_cases hi : i ∈ X
-  · simp [intervene, hi, h i hi]
-  · simp [intervene, hi, M.sol_eq u i]
+  rw [M.potentialOutcome_eq_eval_intervene X x u]
+  exact M.toCausalMechanism.eval_intervene_eq_eval_of_eq M.hwf X (fun v ↦ x v.val) (fun _ ↦ u)
+    fun v ↦ h v.val v.property
 
 /-- Intervening on the empty set $\emptyset$ leaves the factual solution `M.sol u` unchanged. -/
 @[simp, grind =]

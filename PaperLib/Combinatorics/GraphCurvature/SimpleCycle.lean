@@ -32,6 +32,11 @@ alignment, and the cycle-alignment count matrix $\Gamma_{\mathcal{C}}(e, e')$.
 - `SimpleGraph.cycleCountMatrix`, `SimpleGraph.cycleCountMatrix_add_symm_of_ne`,
   `SimpleGraph.abs_cycleCountMatrix_sub_eq_abs_sum`: the cycle-alignment count matrix
   $\Gamma_{\mathcal{C}}(e, e')$ and its symmetric sum and skew-difference identities.
+
+## References
+
+* Reza Jafarpour-Golzari, *Graphs whose all maximal induced forests are of the same order*,
+  arXiv:2105.14339 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,9 +79,9 @@ namespace SimpleCycle
 variable {G : SimpleGraph V}
 
 /-- Finite set of edges forming an unoriented simple cycle $\gamma$. -/
-def edges (γ : SimpleCycle G) : Finset (Sym2 V) := γ.1
+def edges (γ : SimpleCycle G) : Finset (Sym2 V) := γ.val
 
-lemma edges_def (γ : SimpleCycle G) : γ.edges = γ.1 := rfl
+lemma edges_def (γ : SimpleCycle G) : γ.edges = γ.val := rfl
 
 @[simp, defeq, grind =]
 lemma edges_mk (s : Finset (Sym2 V)) (hs : G.IsSimpleCycleEdgeSet s) :
@@ -94,7 +99,7 @@ lemma length_def (γ : SimpleCycle G) : γ.length = γ.edges.card := rfl
 lemma length_mk (s : Finset (Sym2 V)) (hs : G.IsSimpleCycleEdgeSet s) :
     length (⟨s, hs⟩ : SimpleCycle G) = s.card := rfl
 
-lemma isSimpleCycleEdgeSet (γ : SimpleCycle G) : G.IsSimpleCycleEdgeSet γ.edges := γ.2
+lemma isSimpleCycleEdgeSet (γ : SimpleCycle G) : G.IsSimpleCycleEdgeSet γ.edges := γ.property
 
 /-- Construct an unoriented `SimpleCycle G` from a closed cycle walk `c : G.Walk u u`. -/
 def ofWalk {u : V} (c : G.Walk u u) (hc : c.IsCycle) : SimpleCycle G :=

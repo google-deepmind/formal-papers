@@ -39,6 +39,11 @@ measurable spaces.
   `ProbabilityTheory.exists_nontrivial_parallelPi_witness`:
   concrete heterogeneous product witnesses demonstrating strict marginal-vs-product-vs-sum
   separation and non-constant parallel kernel contraction.
+
+## References
+
+* Aryeh Kontorovich, *On the tensorization of the variational distance*, arXiv:2409.10368 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

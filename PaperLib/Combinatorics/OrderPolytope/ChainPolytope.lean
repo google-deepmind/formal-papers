@@ -131,7 +131,7 @@ theorem isConvexPolyhedron_chainPolytope : TauCeti.IsConvexPolyhedron (chainPoly
   have := Fintype.ofFinite P
   have h1 := isConvexPolyhedron_forall_le (fun p : P ↦ -coordDual p) (fun _ ↦ 0)
   have h2 := isConvexPolyhedron_forall_le
-    (fun K : {K : Finset P // IsChain (· ≤ ·) (K : Set P)} ↦ ∑ p ∈ K.1, coordDual p) (fun _ ↦ 1)
+    (fun K : {K : Finset P // IsChain (· ≤ ·) (K : Set P)} ↦ ∑ p ∈ K.val, coordDual p) (fun _ ↦ 1)
   convert h1.inter h2 using 1
   ext x
   simp only [mem_chainPolytope, Set.mem_inter_iff, Set.mem_ofPred_eq, neg_apply,
@@ -157,7 +157,7 @@ theorem isConvexPolyhedron_orderPolytope : TauCeti.IsConvexPolyhedron (orderPoly
   have h1 := isConvexPolyhedron_forall_le (fun p : P ↦ -coordDual p) (fun _ ↦ 0)
   have h2 := isConvexPolyhedron_forall_le (fun p : P ↦ coordDual p) (fun _ ↦ 1)
   have h3 := isConvexPolyhedron_forall_le
-    (fun pq : {pq : P × P // pq.1 ≤ pq.2} ↦ coordDual pq.1.1 - coordDual pq.1.2) (fun _ ↦ 0)
+    (fun pq : {pq : P × P // pq.1 ≤ pq.2} ↦ coordDual pq.val.1 - coordDual pq.val.2) (fun _ ↦ 0)
   convert (h1.inter h2).inter h3 using 1
   ext x
   simp only [mem_orderPolytope, Set.mem_inter_iff, Set.mem_ofPred_eq, neg_apply, sub_apply,
@@ -615,7 +615,7 @@ noncomputable def Antichain.equivExtremePointsChainPolytope (P : Type*) [Partial
     [Finite P] : Antichain P ≃ (chainPolytope P).extremePoints ℝ where
   toFun A := ⟨A.charVec, A.charVec_mem_extremePoints_chainPolytope⟩
   invFun x :=
-    ⟨{p : P | x.1 p = 1}, by
+    ⟨{p : P | x.val p = 1}, by
       rintro p hp q hq hne hle
       classical
       have hK : IsChain (· ≤ ·) (({p, q} : Finset P) : Set P) := by
@@ -627,20 +627,20 @@ noncomputable def Antichain.equivExtremePointsChainPolytope (P : Type*) [Partial
         · exact Or.inl hle
         · exact Or.inr hle
         · exact Or.inl le_rfl
-      have hsum := x.2.1.2 ({p, q} : Finset P) hK
+      have hsum := x.property.1.2 ({p, q} : Finset P) hK
       rw [Finset.sum_pair hne, hp, hq] at hsum
       norm_num at hsum⟩
   left_inv A := by ext p; change A.charVec p = 1 ↔ p ∈ A; by_cases hp : p ∈ A <;> simp [hp]
   right_inv x := by
-    have hx : x.1 ∈ Set.range (Antichain.charVec (P := P)) := by
-      rw [← extremePoints_chainPolytope]; exact x.2
+    have hx : x.val ∈ Set.range (Antichain.charVec (P := P)) := by
+      rw [← extremePoints_chainPolytope]; exact x.property
     rcases hx with ⟨A, hA⟩
     ext p; dsimp only
     by_cases hp : p ∈ A
-    · have h1 : x.1 p = 1 := by rw [← hA, Antichain.charVec_apply_of_mem hp]
+    · have h1 : x.val p = 1 := by rw [← hA, Antichain.charVec_apply_of_mem hp]
       exact (Antichain.charVec_apply_of_mem (p := p) h1).trans h1.symm
-    · have h0 : x.1 p = 0 := by rw [← hA, Antichain.charVec_apply_of_notMem hp]
-      have hn1 : x.1 p ≠ 1 := by rw [h0]; exact zero_ne_one
+    · have h0 : x.val p = 0 := by rw [← hA, Antichain.charVec_apply_of_notMem hp]
+      have hn1 : x.val p ≠ 1 := by rw [h0]; exact zero_ne_one
       exact (Antichain.charVec_apply_of_notMem (p := p) hn1).trans h0.symm
 
 @[simp, grind =] lemma Antichain.equivExtremePointsChainPolytope_apply_coe
@@ -650,12 +650,12 @@ noncomputable def Antichain.equivExtremePointsChainPolytope (P : Type*) [Partial
 
 @[simp, grind =] lemma Antichain.charVec_equivExtremePointsChainPolytope_symm
     {P : Type*} [PartialOrder P] [Finite P] (x : (chainPolytope P).extremePoints ℝ) :
-    ((Antichain.equivExtremePointsChainPolytope P).symm x).charVec = x.1 :=
+    ((Antichain.equivExtremePointsChainPolytope P).symm x).charVec = x.val :=
   congrArg Subtype.val ((Antichain.equivExtremePointsChainPolytope P).apply_symm_apply x)
 
 @[simp] lemma Antichain.mem_equivExtremePointsChainPolytope_symm
     {P : Type*} [PartialOrder P] [Finite P] (x : (chainPolytope P).extremePoints ℝ) (p : P) :
-    p ∈ (Antichain.equivExtremePointsChainPolytope P).symm x ↔ x.1 p = 1 := Iff.rfl
+    p ∈ (Antichain.equivExtremePointsChainPolytope P).symm x ↔ x.val p = 1 := Iff.rfl
 
 /-- For every finite poset `P`, `Order.orderPolytope P` and `Order.chainPolytope P` have the same
 number of extreme points. -/
@@ -768,19 +768,19 @@ polyhedron. -/
 theorem isConvexPolyhedron_chainOrderPolytope (I : LowerSet P) :
     TauCeti.IsConvexPolyhedron (chainOrderPolytope P I) := by
   have := Fintype.ofFinite P
-  have h1 := isConvexPolyhedron_forall_le (fun p : {p : P // p ∈ I} ↦ -coordDual p.1) (fun _ ↦ 0)
-  have h2l := isConvexPolyhedron_forall_le (fun r : {r : P // r ∉ I} ↦ -coordDual r.1) (fun _ ↦ 0)
-  have h2u := isConvexPolyhedron_forall_le (fun r : {r : P // r ∉ I} ↦ coordDual r.1) (fun _ ↦ 1)
+  have h1 := isConvexPolyhedron_forall_le (fun p : {p : P // p ∈ I} ↦ -coordDual p.val) (fun _ ↦ 0)
+  have h2l := isConvexPolyhedron_forall_le (fun r : {r : P // r ∉ I} ↦ -coordDual r.val) (fun _ ↦ 0)
+  have h2u := isConvexPolyhedron_forall_le (fun r : {r : P // r ∉ I} ↦ coordDual r.val) (fun _ ↦ 1)
   have h3 := isConvexPolyhedron_forall_le
     (fun rr : {rr : P × P // rr.1 ∉ I ∧ rr.2 ∉ I ∧ rr.1 < rr.2} ↦
-      coordDual rr.1.1 - coordDual rr.1.2) (fun _ ↦ 0)
+      coordDual rr.val.1 - coordDual rr.val.2) (fun _ ↦ 0)
   have h4 := isConvexPolyhedron_forall_le
     (fun rK : {rK : P × Finset P // rK.1 ∉ I ∧ (∀ p ∈ rK.2, p ∈ I ∧ p < rK.1) ∧
         IsChain (· ≤ ·) (rK.2 : Set P)} ↦
-      (∑ p ∈ rK.1.2, coordDual p) - coordDual rK.1.1) (fun _ ↦ 0)
+      (∑ p ∈ rK.val.2, coordDual p) - coordDual rK.val.1) (fun _ ↦ 0)
   have h5 := isConvexPolyhedron_forall_le
     (fun K : {K : Finset P // (∀ p ∈ K, p ∈ I) ∧ IsChain (· ≤ ·) (K : Set P)} ↦
-      ∑ p ∈ K.1, coordDual p) (fun _ ↦ 1)
+      ∑ p ∈ K.val, coordDual p) (fun _ ↦ 1)
   convert (((h1.inter (h2l.inter h2u)).inter h3).inter h4).inter h5 using 1
   ext x
   simp only [mem_chainOrderPolytope, Set.mem_inter_iff, Set.mem_ofPred_eq, neg_apply, sub_apply,

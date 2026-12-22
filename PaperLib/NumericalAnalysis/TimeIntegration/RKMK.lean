@@ -45,6 +45,12 @@ Explicit Runge–Kutta–Munthe–Kaas (RKMK) methods for differential equations
 - `ButcherTableau.norm_rkmkExplicitStep_local_le`,
   `ButcherTableau.norm_rkmkExplicitRollout_sub_dysonSeries_le`: $O(h^3)$ local error and
   $O(h^2)$ global convergence against `LieGroup.dysonSeries`.
+
+## References
+
+* L. Blanco, F. Jiménez Alburquerque, J. de Lucas, C. Sardón, *Geometry preserving numerical
+  methods for physical systems with finite-dimensional Lie algebras*, arXiv:2308.00820 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,25 +73,25 @@ where `Θ_i = h • ∑ l < i, a_{il} • F_l`. -/
 def rkmkStagesF (T : ButcherTableau s) (j : ℕ) (A : ℝ → R) (t h : ℝ) : Fin s → R
   | i =>
     NumericalAnalysis.dexpInvTrunc j
-      (h • ∑ l : Fin s, if _ : l.1 < i.1 then T.matrix i l • T.rkmkStagesF j A t h l else 0)
+      (h • ∑ l : Fin s, if _ : l.val < i.val then T.matrix i l • T.rkmkStagesF j A t h l else 0)
       (A (t + h * T.nodes i))
-termination_by i => i.1
+termination_by i => i.val
 
 lemma rkmkStagesF_apply (T : ButcherTableau s) (j : ℕ) (A : ℝ → R) (t h : ℝ) (i : Fin s) :
     T.rkmkStagesF j A t h i =
       NumericalAnalysis.dexpInvTrunc j
-        (h • ∑ l : Fin s, if l.1 < i.1 then T.matrix i l • T.rkmkStagesF j A t h l else 0)
+        (h • ∑ l : Fin s, if l.val < i.val then T.matrix i l • T.rkmkStagesF j A t h l else 0)
         (A (t + h * T.nodes i)) := by
   conv_lhs => rw [rkmkStagesF]
   simp only [dite_eq_ite]
 
 /-- Stage Lie-algebra coordinate `Θ_i = h • ∑ l < i, a_{il} • F_l`. -/
 def rkmkTheta (T : ButcherTableau s) (j : ℕ) (A : ℝ → R) (t h : ℝ) (i : Fin s) : R :=
-  h • ∑ l : Fin s, if l.1 < i.1 then T.matrix i l • T.rkmkStagesF j A t h l else 0
+  h • ∑ l : Fin s, if l.val < i.val then T.matrix i l • T.rkmkStagesF j A t h l else 0
 
 lemma rkmkTheta_apply (T : ButcherTableau s) (j : ℕ) (A : ℝ → R) (t h : ℝ) (i : Fin s) :
     T.rkmkTheta j A t h i =
-      h • ∑ l : Fin s, if l.1 < i.1 then T.matrix i l • T.rkmkStagesF j A t h l else 0 := rfl
+      h • ∑ l : Fin s, if l.val < i.val then T.matrix i l • T.rkmkStagesF j A t h l else 0 := rfl
 
 lemma rkmkStagesF_eq_dexpInvTrunc (T : ButcherTableau s) (j : ℕ) (A : ℝ → R) (t h : ℝ)
     (i : Fin s) :
@@ -116,8 +122,8 @@ attribute [local instance 100] LieRing.ofAssociativeRing in
 theorem rkmkStagesF_mem (g : LieSubalgebra ℝ R) (T : ButcherTableau s) (j : ℕ) {A : ℝ → R}
     (hA : ∀ u : ℝ, A u ∈ g) (t h : ℝ) (i : Fin s) :
     T.rkmkStagesF j A t h i ∈ g := by
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → T.rkmkStagesF j A t h m ∈ g from
-    hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → T.rkmkStagesF j A t h m ∈ g from
+    hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -126,7 +132,7 @@ theorem rkmkStagesF_mem (g : LieSubalgebra ℝ R) (T : ButcherTableau s) (j : �
     refine NumericalAnalysis.dexpInvTrunc_mem g ?_ (hA _)
     refine g.smul_mem h (g.toSubmodule.sum_mem fun l _ ↦ ?_)
     split_ifs with hl
-    · exact g.smul_mem _ (ih l.1 (hm ▸ hl) l rfl)
+    · exact g.smul_mem _ (ih l.val (hm ▸ hl) l rfl)
     · exact g.zero_mem
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
@@ -147,8 +153,8 @@ theorem rkmkExplicitInc_eq_explicitStepNonauto (T : ButcherTableau s) (j : ℕ) 
   have hstages : ∀ i : Fin s,
       T.rkmkTheta j A t h i = T.explicitStagesNonauto g t h 0 i := by
     intro i
-    suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
-        T.rkmkTheta j A t h m = T.explicitStagesNonauto g t h 0 m from hrec i.1 i rfl
+    suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
+        T.rkmkTheta j A t h m = T.explicitStagesNonauto g t h 0 m from hrec i.val i rfl
     intro k
     induction k using Nat.strong_induction_on with
     | ind k ih =>
@@ -157,7 +163,7 @@ theorem rkmkExplicitInc_eq_explicitStepNonauto (T : ButcherTableau s) (j : ℕ) 
       congr 1
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       split_ifs with hl
-      · have ih' := ih l.1 (hm ▸ hl) l rfl
+      · have ih' := ih l.val (hm ▸ hl) l rfl
         rw [rkmkStagesF_eq_dexpInvTrunc, ih']
       · rfl
   rw [rkmkExplicitInc_def, T.explicitStepNonauto_eq_add_smul g t h 0, zero_add]
@@ -232,9 +238,9 @@ section CanonicalRKMKTableaus
 /-- Classical 2-stage explicit midpoint Butcher tableau
 (`c = (0, 1/2)`, `a₁₀ = 1/2`, `b = (0, 1)`). -/
 noncomputable def explicitMidpointTableau : ButcherTableau 2 where
-  matrix := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 2 | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 0 | _ => 1
-  nodes := fun i ↦ match i.1 with | 0 => 0 | _ => 1 / 2
+  matrix := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 2 | _, _ => 0
+  weights := fun i ↦ match i.val with | 0 => 0 | _ => 1
+  nodes := fun i ↦ match i.val with | 0 => 0 | _ => 1 / 2
 
 theorem explicitMidpointTableau_isExplicit : explicitMidpointTableau.IsExplicit := fun i j hij ↦ by
   fin_cases i <;> fin_cases j <;> simp_all [explicitMidpointTableau]
@@ -266,17 +272,17 @@ theorem rkmkExplicitInc_explicitMidpoint_one {R : Type*} [NormedRing R] [NormedA
 
 /-- Classical 4-stage fourth-order Runge–Kutta (RK4) Butcher tableau. -/
 noncomputable def classicalRK4Tableau : ButcherTableau 4 where
-  matrix := Matrix.of fun i j ↦ match i.1, j.1 with
+  matrix := Matrix.of fun i j ↦ match i.val, j.val with
     | 1, 0 => 1 / 2
     | 2, 1 => 1 / 2
     | 3, 2 => 1
     | _, _ => 0
-  weights := fun i ↦ match i.1 with
+  weights := fun i ↦ match i.val with
     | 0 => 1 / 6
     | 1 => 1 / 3
     | 2 => 1 / 3
     | _ => 1 / 6
-  nodes := fun i ↦ match i.1 with
+  nodes := fun i ↦ match i.val with
     | 0 => 0
     | 1 => 1 / 2
     | 2 => 1 / 2
@@ -531,24 +537,25 @@ private lemma norm_rkmkTheta_and_stagesF_le (T : ButcherTableau s) (j : ℕ) {A 
       ‖T.rkmkStagesF j A t h i‖ ≤ 2 * M₀ := by
   have hM₀_nn : 0 ≤ M₀ := (norm_nonneg _).trans (hM₀ 0 ⟨le_rfl, by linarith⟩)
   have hrow_nn : 0 ≤ T.rowSumNorm := T.rowSumNorm_nonneg
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
       ‖T.rkmkTheta j A t h m‖ ≤ h * T.rowSumNorm * (2 * M₀) ∧
-        ‖T.rkmkStagesF j A t h m‖ ≤ 2 * M₀ from fun i ↦ hrec i.1 i rfl
+        ‖T.rkmkStagesF j A t h m‖ ≤ 2 * M₀ from fun i ↦ hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro m hm
     have hθ : ‖T.rkmkTheta j A t h m‖ ≤ h * T.rowSumNorm * (2 * M₀) := by
       rw [rkmkTheta_apply, norm_smul, Real.norm_eq_abs, abs_of_nonneg hh]
-      have hsum : ‖∑ l : Fin s, if l.1 < m.1 then T.matrix m l • T.rkmkStagesF j A t h l else 0‖ ≤
+      have hsum : ‖∑ l : Fin s, if l.val < m.val then T.matrix m l • T.rkmkStagesF j A t h l else
+          0‖ ≤
           T.rowSumNorm * (2 * M₀) := by
         refine (norm_sum_le _ _).trans ?_
         have hterm : ∀ l : Fin s,
-            ‖if l.1 < m.1 then T.matrix m l • T.rkmkStagesF j A t h l else 0‖ ≤
+            ‖if l.val < m.val then T.matrix m l • T.rkmkStagesF j A t h l else 0‖ ≤
               ‖T.matrix m l‖ * (2 * M₀) := fun l ↦ by
           split_ifs with hl
           · rw [norm_smul]
-            exact mul_le_mul_of_nonneg_left (ih l.1 (hm ▸ hl) l rfl).2 (norm_nonneg _)
+            exact mul_le_mul_of_nonneg_left (ih l.val (hm ▸ hl) l rfl).2 (norm_nonneg _)
           · simp only [norm_zero]
             positivity
         refine (Finset.sum_le_sum fun l _ ↦ hterm l).trans ?_
@@ -623,9 +630,9 @@ private lemma norm_rkmkStagesF_sub_node_le (T : ButcherTableau s) {j : ℕ} (hj 
             ≤ (h * T.rowSumNorm * (2 * M₀)) ^ 2 * M₀ := by
               gcongr; exact hM₀ _ (hnode_mem i)
         _ = 4 * T.rowSumNorm ^ 2 * M₀ ^ 3 * h ^ 2 := by ring
-    let α : ℝ := ∑ l : Fin s, if l.1 < i.1 then T.matrix i l else 0
+    let α : ℝ := ∑ l : Fin s, if l.val < i.val then T.matrix i l else 0
     let δΘ : R := h • ∑ l : Fin s,
-      if l.1 < i.1 then T.matrix i l • (T.rkmkStagesF j A t h l - A t) else 0
+      if l.val < i.val then T.matrix i l • (T.rkmkStagesF j A t h l - A t) else 0
     let δA : R := A (t + h * T.nodes i) - A t
     have hΘ_split : T.rkmkTheta j A t h i = (h * α) • A t + δΘ := by
       rw [rkmkTheta_apply, mul_smul]
@@ -652,11 +659,11 @@ private lemma norm_rkmkStagesF_sub_node_le (T : ButcherTableau s) {j : ℕ} (hj 
       dsimp [δΘ]
       rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hh]
       have hsum : ‖∑ l : Fin s,
-            if l.1 < i.1 then T.matrix i l • (T.rkmkStagesF j A t h l - A t) else 0‖ ≤
+            if l.val < i.val then T.matrix i l • (T.rkmkStagesF j A t h l - A t) else 0‖ ≤
           T.rowSumNorm * ((4 * T.rowSumNorm * M₀ ^ 2 + M₁) * h) := by
         refine (norm_sum_le _ _).trans ?_
         have hterm : ∀ l : Fin s,
-            ‖if l.1 < i.1 then T.matrix i l • (T.rkmkStagesF j A t h l - A t) else 0‖ ≤
+            ‖if l.val < i.val then T.matrix i l • (T.rkmkStagesF j A t h l - A t) else 0‖ ≤
               ‖T.matrix i l‖ * ((4 * T.rowSumNorm * M₀ ^ 2 + M₁) * h) := fun l ↦ by
           split_ifs
           · rw [norm_smul]

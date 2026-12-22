@@ -41,6 +41,11 @@ We verify that both models satisfy `IsCoordIndependentDysonArray` /
   `IsJointCoordIndepDysonArray`, `IsJointDysonEntryArray`, `HasDysonEntryMoments`,
   `HasDysonFourthMoments`, `HasDysonCrossCovariances`, and
   `dysonOUArray_real_complex_quaternion_nonvacuity`.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,21 +335,21 @@ theorem ouStep_succ {k : ℕ} (θ : ℝ) (s : Fin k → ℝ) (ξ : Fin k → ℝ
 noncomputable def dysonOUArray (𝔽 : Type*) [DysonDivisionAlgebra 𝔽] {k : ℕ}
     (θ : Fin (dysonDim 𝔽) → ℝ) (s : Fin k → ℝ) (i : Fin k) (a b : ℕ)
     (ω : DysonOUArraySpace 𝔽 k) : 𝔽 :=
-  ∑ u : Fin (dysonDim 𝔽), ouStep (θ u) s (fun j ↦ ω (a, b, u, j)) i.1 i.2 • dysonBasis u
+  ∑ u : Fin (dysonDim 𝔽), ouStep (θ u) s (fun j ↦ ω (a, b, u, j)) i.val i.isLt • dysonBasis u
 
 theorem dysonOUArray_def (𝔽 : Type*) [DysonDivisionAlgebra 𝔽] {k : ℕ}
     (θ : Fin (dysonDim 𝔽) → ℝ) (s : Fin k → ℝ) (i : Fin k) (a b : ℕ)
     (ω : DysonOUArraySpace 𝔽 k) :
     dysonOUArray 𝔽 θ s i a b ω =
       ∑ u : Fin (dysonDim 𝔽),
-        ouStep (θ u) s (fun j ↦ ω (a, b, u, j)) i.1 i.2 • dysonBasis u := rfl
+        ouStep (θ u) s (fun j ↦ ω (a, b, u, j)) i.val i.isLt • dysonBasis u := rfl
 
 @[simp]
 theorem repr_dysonOUArray (𝔽 : Type*) [DysonDivisionAlgebra 𝔽] {k : ℕ}
     (θ : Fin (dysonDim 𝔽) → ℝ) (s : Fin k → ℝ) (i : Fin k) (a b : ℕ)
     (ω : DysonOUArraySpace 𝔽 k) (u : Fin (dysonDim 𝔽)) :
     dysonBasis.repr (dysonOUArray 𝔽 θ s i a b ω) u =
-      ouStep (θ u) s (fun j ↦ ω (a, b, u, j)) i.1 i.2 := by
+      ouStep (θ u) s (fun j ↦ ω (a, b, u, j)) i.val i.isLt := by
   simp [dysonOUArray_def, Pi.single_apply]
 
 private lemma measurable_ouStep {Ω : Type*} [MeasurableSpace Ω] {k : ℕ}
@@ -390,7 +395,7 @@ private lemma hasLaw_ouStep {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {
     have hdt : 0 ≤ dt := sub_nonneg.mpr (hs (Fin.mk_le_mk.mpr (Nat.le_succ j)))
     have h2 : Real.exp (-2 * θ * dt) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
     have hab : (Real.exp (-θ * dt)) ^ 2 + (Real.sqrt (1 - Real.exp (-2 * θ * dt))) ^ 2 = 1 := by
-      rw [Real.sq_sqrt (sub_nonneg.mpr h2), ← Real.exp_nat_mul]
+      rw [Real.sq_sqrt (sub_nonneg.mpr h2), ← Real.exp_natCast_mul]
       have harg : (2 : ℕ) * (-θ * dt) = -2 * θ * dt := by push_cast; ring
       rw [harg]; ring
     have hind_step : IndepFun (fun ω ↦ ouStep θ s (fun m ↦ ξ m ω) j hj') (ξ ⟨j + 1, hj⟩) P :=
@@ -457,7 +462,7 @@ theorem measurable_dysonOUArray (𝔽 : Type*) [DysonDivisionAlgebra 𝔽]
   measurable_sum_dyson Finset.univ fun u _ ↦
     measurable_smul_const_dyson
       (measurable_ouStep (θ u) s (fun j (ω : DysonOUArraySpace 𝔽 k) ↦ ω (a, b, u, j))
-        (fun j ↦ measurable_pi_apply (a, b, u, j)) i.1 i.2)
+        (fun j ↦ measurable_pi_apply (a, b, u, j)) i.val i.isLt)
       (dysonBasis u)
 
 theorem isJointCoordIndepDysonArray_dysonOUArray (𝔽 : Type*) [DysonDivisionAlgebra 𝔽]
@@ -496,8 +501,8 @@ theorem isJointCoordIndepDysonArray_dysonOUArray (𝔽 : Type*) [DysonDivisionAl
         (S := {p} ×ˢ Set.univ) (i := (p, ⟨n + 1, hn⟩)) (by simp)
       exact (hm1.const_mul _).add (hm2.const_mul _)
   have heq : (fun ω ↦ dysonBasis.repr (dysonOUArray 𝔽 θ s i p.1.1 p.1.2 ω) p.2) =
-      fun ω ↦ ouStep (θ p.2) s (fun j ↦ g (p, j) ω) i.1 i.2 := by ext1 ω; simp [g]
-  rw [heq]; exact hstep i.1 i.2
+      fun ω ↦ ouStep (θ p.2) s (fun j ↦ g (p, j) ω) i.val i.isLt := by ext1 ω; simp [g]
+  rw [heq]; exact hstep i.val i.isLt
 
 theorem isJointDysonEntryArray_dysonOUArray (𝔽 : Type*) [DysonDivisionAlgebra 𝔽]
     [MeasurableSpace 𝔽] [BorelSpace 𝔽] {k : ℕ} (θ : Fin (dysonDim 𝔽) → ℝ) (s : Fin k → ℝ) :
@@ -521,7 +526,8 @@ private lemma hasLaw_dysonOUArray_coord (𝔽 : Type*) [DysonDivisionAlgebra �
     ⟨(measurable_pi_apply _).aemeasurable, by
       rw [dysonOUMeasure_def]; exact Measure.infinitePi_map_eval _ _⟩
   simpa [repr_dysonOUArray] using
-    hasLaw_ouStep (hθ u) hs (hindAll.precomp hinj) (fun _ ↦ measurable_pi_apply _) hlaw_ξ i.1 i.2
+    hasLaw_ouStep (hθ u) hs (hindAll.precomp hinj)
+        (fun _ ↦ measurable_pi_apply _) hlaw_ξ i.val i.isLt
 
 theorem hasDysonEntryMoments_dysonOUArray (𝔽 : Type*) [DysonDivisionAlgebra 𝔽]
     [MeasurableSpace 𝔽] [BorelSpace 𝔽] {k : ℕ} {θ : Fin (dysonDim 𝔽) → ℝ}
@@ -549,21 +555,21 @@ private lemma ouStep_cross_moments {Ω : Type*} [MeasurableSpace Ω] {P : Measur
     {θ : ℝ} (hθ : 0 ≤ θ) {s : Fin k → ℝ} (hs : Monotone s) {v : ℝ≥0}
     {ξ : Fin k → Ω → ℝ} (hind : iIndepFun ξ P) (hmeas : ∀ j, Measurable (ξ j))
     (hlaw : ∀ j, HasLaw (ξ j) (gaussianReal 0 v) P) (i j : Fin k) :
-    let U := fun ω ↦ ouStep θ s (fun m ↦ ξ m ω) i.1 i.2
-    let V := fun ω ↦ ouStep θ s (fun m ↦ ξ m ω) j.1 j.2
+    let U := fun ω ↦ ouStep θ s (fun m ↦ ξ m ω) i.val i.isLt
+    let V := fun ω ↦ ouStep θ s (fun m ↦ ξ m ω) j.val j.isLt
     let a := Real.exp (-θ * |s i - s j|)
     Integrable (fun ω ↦ U ω * V ω) P ∧ ∫ ω, U ω * V ω ∂P = a * (v : ℝ) ∧
     Integrable (fun ω ↦ U ω ^ 2 * V ω ^ 2) P ∧
       ∫ ω, U ω ^ 2 * V ω ^ 2 ∂P = (1 + 2 * a ^ 2) * (v : ℝ) ^ 2 := by
   have hP := hind.isProbabilityMeasure
-  suffices hle : ∀ {i₁ j₁ : Fin k}, i₁.1 ≤ j₁.1 →
-      let U := fun ω ↦ ouStep θ s (fun m ↦ ξ m ω) i₁.1 i₁.2
-      let V := fun ω ↦ ouStep θ s (fun m ↦ ξ m ω) j₁.1 j₁.2
+  suffices hle : ∀ {i₁ j₁ : Fin k}, i₁.val ≤ j₁.val →
+      let U := fun ω ↦ ouStep θ s (fun m ↦ ξ m ω) i₁.val i₁.isLt
+      let V := fun ω ↦ ouStep θ s (fun m ↦ ξ m ω) j₁.val j₁.isLt
       let a := Real.exp (-θ * (s j₁ - s i₁))
       Integrable (fun ω ↦ U ω * V ω) P ∧ ∫ ω, U ω * V ω ∂P = a * (v : ℝ) ∧
       Integrable (fun ω ↦ U ω ^ 2 * V ω ^ 2) P ∧
         ∫ ω, U ω ^ 2 * V ω ^ 2 ∂P = (1 + 2 * a ^ 2) * (v : ℝ) ^ 2 by
-    rcases le_total i.1 j.1 with hij | hji
+    rcases le_total i.val j.val with hij | hji
     · have hsij : |s i - s j| = s j - s i := by
         rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (hs hij))]
       simpa only [hsij] using hle hij
@@ -573,10 +579,10 @@ private lemma ouStep_cross_moments {Ω : Type*} [MeasurableSpace Ω] {P : Measur
       exact ⟨by simpa only [mul_comm] using h.1, by simpa only [mul_comm] using h.2.1,
         by simpa only [mul_comm] using h.2.2.1, by simpa only [mul_comm] using h.2.2.2⟩
   intro i₁ j₁ hij U V a
-  have hmT := measurable_ouStep_sub_block θ s ξ i₁.1 j₁.1 hij j₁.2
+  have hmT := measurable_ouStep_sub_block θ s ξ i₁.val j₁.val hij j₁.isLt
   set T : Ω → ℝ := fun ω ↦ V ω - a * U ω
-  have hU_law := hasLaw_ouStep hθ hs hind hmeas hlaw i₁.1 i₁.2
-  have hV_law := hasLaw_ouStep hθ hs hind hmeas hlaw j₁.1 j₁.2
+  have hU_law := hasLaw_ouStep hθ hs hind hmeas hlaw i₁.val i₁.isLt
+  have hV_law := hasLaw_ouStep hθ hs hind hmeas hlaw j₁.val j₁.isLt
   have hU1_int : Integrable U P := by simpa using (gaussianReal_odd_moment hU_law 0).1
   have hU1_val : ∫ ω, U ω ∂P = 0 := by simpa using (gaussianReal_odd_moment hU_law 0).2
   have hU2_int : Integrable (fun ω ↦ U ω ^ 2) P := by
@@ -596,7 +602,7 @@ private lemma ouStep_cross_moments {Ω : Type*} [MeasurableSpace Ω] {P : Measur
     simpa using (gaussianReal_even_moment hV_law 1).1
   have hV2_val : ∫ ω, V ω ^ 2 ∂P = (v : ℝ) := by
     simpa [Nat.doubleFactorial] using (gaussianReal_even_moment hV_law 1).2
-  have hU_m : Measurable U := measurable_ouStep θ s ξ hmeas i₁.1 i₁.2
+  have hU_m : Measurable U := measurable_ouStep θ s ξ hmeas i₁.val i₁.isLt
   have hT_m : Measurable T :=
     hmT.mono (TauCeti.Probability.blockSigma_le _ fun m _ ↦ hmeas m) le_rfl
   have hT1 : Integrable T P := hV1_int.sub (hU1_int.const_mul a)
@@ -611,7 +617,7 @@ private lemma ouStep_cross_moments {Ω : Type*} [MeasurableSpace Ω] {P : Measur
       (Z := ξ) (S := Set.Iic i₁) (T := Set.Ioc i₁ j₁)
       (hind.precomp Subtype.val_injective) (fun m _ ↦ hmeas m)
       (Set.disjoint_left.mpr fun m hm1 hm2 ↦ not_le_of_gt hm2.1 hm1)
-      (measurable_ouStep_block θ s ξ i₁.1 i₁.2) hmT
+      (measurable_ouStep_block θ s ξ i₁.val i₁.isLt) hmT
   have hUT_int : Integrable (fun ω ↦ U ω * T ω) P := hind_UT.integrable_mul hU1_int hT1
   have hUT_val : ∫ ω, U ω * T ω ∂P = 0 := by
     rw [hind_UT.integral_fun_mul_eq_mul_integral hU_m.aestronglyMeasurable

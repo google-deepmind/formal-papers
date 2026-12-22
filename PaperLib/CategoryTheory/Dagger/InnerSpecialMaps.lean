@@ -27,6 +27,11 @@ and the containment relations `Hermitian ⊆ Normal` and `Unitary ⊆ Normal`.
   `CategoryTheory.isInnerNormal_iff_comm_innerAdjoint`,
   `CategoryTheory.IsInnerHermitian.isInnerNormal`,
   `CategoryTheory.IsInnerUnitary.isInnerNormal`: characterizations and containments.
+
+## References
+
+* Robin Cockett, Durgesh Kumar, Priyaa Varshinee Srinivasan, *Unitary, Inner product, and Dagger
+  categories*, arXiv:2603.27614 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

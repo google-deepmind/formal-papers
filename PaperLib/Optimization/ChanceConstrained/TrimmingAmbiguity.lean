@@ -65,6 +65,11 @@ trimmings-based 1-Wasserstein distributionally robust ambiguity sets built on
 - `ChanceConstrained.minTransportBudget_real_fin3_witness`,
   `ChanceConstrained.trimmingsWassersteinBall_real_fin3_empty_lt`,
   `ChanceConstrained.dirac_three_mem_trimmingsWassersteinBall_real_fin3`.
+
+## References
+
+* Adrián Esteban-Pérez, Juan M. Morales, *Distributionally Robust Optimal Power Flow with
+  Contextual Information*, arXiv:2109.07896 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,12 +115,12 @@ private lemma card_filter_fin_lt_local {N m : ℕ} (hm : m ≤ N) :
     (Finset.univ.filter fun k : Fin N ↦ (k : ℕ) < m).card = m := by
   have hbij : (Finset.univ.filter fun k : Fin N ↦ (k : ℕ) < m) =
       (Finset.range m).attach.map
-        ⟨fun k ↦ ⟨k.1, (Finset.mem_range.mp k.2).trans_le hm⟩,
+        ⟨fun k ↦ ⟨k.val, (Finset.mem_range.mp k.property).trans_le hm⟩,
           fun _ _ h ↦ Subtype.ext (by simpa [Fin.ext_iff] using h)⟩ := by
     ext k
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Finset.mem_attach, Subtype.exists, Finset.mem_range, Fin.ext_iff]
-    exact ⟨fun h ↦ ⟨k.1, h, rfl⟩, fun ⟨_, hk, heq⟩ ↦ heq ▸ hk⟩
+    exact ⟨fun h ↦ ⟨k.val, h, rfl⟩, fun ⟨_, hk, heq⟩ ↦ heq ▸ hk⟩
   rw [hbij, Finset.card_map, Finset.card_attach, Finset.card_range]
 
 private lemma wassersteinEDist_comm_general {Ξ : Type*} [MeasurableSpace Ξ] [PseudoEMetricSpace Ξ]

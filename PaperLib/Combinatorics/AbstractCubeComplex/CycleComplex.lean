@@ -31,6 +31,12 @@ and establishes their local `5`-largeness, separation properties (`NoIsolatedCor
 - `AbstractCubeComplex.cycleCubeComplex.nontrivial_singularCohomology_one_rat`,
   `AbstractCubeComplex.cycleCubeComplex.subsingleton_singularCohomology_of_ge_two_int`:
   cohomology of $|C_k|$.
+
+## References
+
+* Jean-Francois Lafont, Barry Minemyer, Gangotryi Sorcar, Matthew Stover, Joseph Wells, *High
+  dimensional hyperbolic Coxeter groups that virtually fiber*, arXiv:2502.12906 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +105,7 @@ private lemma zmod_two_ne_zero {k : ℕ} (hk : 3 ≤ k) : (2 : ZMod k) ≠ 0 := 
       · exact absurd h h1
       · have hne : i ≠ i + 1 := fun heq ↦ h1 ⟨i, by simp [heq.symm]⟩
         let e1 : ({i, i + 1} : Finset (ZMod k)) ≃ (Fin 1 → Bool) :=
-          { toFun := fun x _ ↦ decide (x.1 = i + 1)
+          { toFun := fun x _ ↦ decide (x.val = i + 1)
             invFun := fun g ↦ if g 0 then ⟨i + 1, by simp⟩ else ⟨i, by simp⟩
             left_inv := fun ⟨x, hx⟩ ↦ by
               simp only [Finset.mem_insert, Finset.mem_singleton] at hx
@@ -185,7 +191,7 @@ theorem cycleCubeComplex.isLocallyFiveLarge (k : ℕ) :
     have hle2 : σ.card ≤ 2 := by
       rcases hσ with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> [simp; exact Finset.card_le_two]
     have hnv : v ∉ ({a, b} : Finset _).image Subtype.val := fun hv ↦ by
-      obtain ⟨w, _, hw⟩ := Finset.mem_image.mp hv; exact w.2.ne hw.symm
+      obtain ⟨w, _, hw⟩ := Finset.mem_image.mp hv; exact w.property.ne hw.symm
     have hc : (insert v (({a, b} : Finset _).image Subtype.val)).card = 3 := by
       rw [Finset.card_insert_of_notMem hnv, Finset.card_image_of_injective _ Subtype.val_injective,
         Finset.card_pair hadj.ne]
@@ -306,7 +312,7 @@ private def cycleENode {k : ℕ} (i : ZMod k) :
 
 private lemma cycleVNode_ne_cycleENode {k : ℕ} (hk : 3 ≤ k) (i j : ZMod k) :
     cycleVNode i ≠ cycleENode j := fun h ↦ by
-  have hc := congrArg (fun s : { s : Finset (ZMod k) // s ∈ cycleCubeComplex k } ↦ s.1.card) h
+  have hc := congrArg (fun s : { s : Finset (ZMod k) // s ∈ cycleCubeComplex k } ↦ s.val.card) h
   have hne : j ≠ j + 1 := fun h1 ↦ zmod_one_ne_zero (by omega : 2 ≤ k) (by linear_combination -h1)
   simp [cycleVNode, cycleENode, Finset.card_pair hne] at hc
 
@@ -315,9 +321,9 @@ private lemma cycleVNode_inj {k : ℕ} {i j : ZMod k} (h : cycleVNode i = cycleV
 
 private lemma cycleENode_inj {k : ℕ} (hk : 3 ≤ k) {i j : ZMod k}
     (h : cycleENode i = cycleENode j) : i = j := by
-  have h1 : (cycleENode i).1 = (cycleENode j).1 := congrArg Subtype.val h
-  have hi : i ∈ (cycleENode j).1 := h1 ▸ by simp [cycleENode]
-  have hj : j ∈ (cycleENode i).1 := h1.symm ▸ by simp [cycleENode]
+  have h1 : (cycleENode i).val = (cycleENode j).val := congrArg Subtype.val h
+  have hi : i ∈ (cycleENode j).val := h1 ▸ by simp [cycleENode]
+  have hj : j ∈ (cycleENode i).val := h1.symm ▸ by simp [cycleENode]
   simp only [cycleENode, Finset.mem_insert, Finset.mem_singleton] at hi hj
   rcases hi with rfl | rfl
   · rfl
@@ -328,22 +334,23 @@ private lemma cycleENode_inj {k : ℕ} (hk : 3 ≤ k) {i j : ZMod k}
 private lemma cycle_lt_pair {k : ℕ}
     {a b : { s : Finset (ZMod k) // s ∈ cycleCubeComplex k }} (hle : a ≤ b) (hne : a ≠ b) :
     ∃ i j : ZMod k, a = cycleVNode i ∧ b = cycleENode j ∧ (i = j ∨ i = j + 1) := by
-  have hlt : a.1 ⊂ b.1 := ⟨hle, fun h ↦ hne (Subtype.ext (Finset.Subset.antisymm hle h))⟩
-  have hb_le2 : b.1.card ≤ 2 := by
-    rcases b.2 with ⟨_, hb1⟩ | ⟨_, hb1⟩
+  have hlt : a.val ⊂ b.val := ⟨hle, fun h ↦ hne (Subtype.ext (Finset.Subset.antisymm hle h))⟩
+  have hb_le2 : b.val.card ≤ 2 := by
+    rcases b.property with ⟨_, hb1⟩ | ⟨_, hb1⟩
     · rw [hb1, Finset.card_singleton]; decide
     · rw [hb1]; exact Finset.card_le_two
-  have ha1 : a.1.card = 1 := by
-    have hpos : 0 < a.1.card := Finset.card_pos.mpr ((cycleCubeComplex k).nonempty_of_mem a.2)
+  have ha1 : a.val.card = 1 := by
+    have hpos : 0 < a.val.card :=
+        Finset.card_pos.mpr ((cycleCubeComplex k).nonempty_of_mem a.property)
     have hltc := Finset.card_lt_card hlt
     omega
   obtain ⟨i, hi⟩ := Finset.card_eq_one.mp ha1
-  have hb2 : b.1.card = 2 := by
+  have hb2 : b.val.card = 2 := by
     have hltc := Finset.card_lt_card hlt
     omega
-  rcases b.2 with ⟨_, hj⟩ | ⟨j, hj⟩
+  rcases b.property with ⟨_, hj⟩ | ⟨j, hj⟩
   · exfalso; rw [hj, Finset.card_singleton] at hb2; omega
-  · have him : i ∈ b.1 := hle (hi ▸ Finset.mem_singleton_self i)
+  · have him : i ∈ b.val := hle (hi ▸ Finset.mem_singleton_self i)
     rw [hj] at him
     simp only [Finset.mem_insert, Finset.mem_singleton] at him
     exact ⟨i, j, Subtype.ext hi, Subtype.ext hj, him⟩
@@ -354,7 +361,7 @@ private lemma cycle_simplex_subset {k : ℕ} (hk : 3 ≤ k)
     ∃ i : ZMod k, S ⊆ {cycleVNode i, cycleENode i} ∨ S ⊆ {cycleVNode (i + 1), cycleENode i} := by
   classical
   obtain ⟨hSne, hchain⟩ := mem_barycentricSubdivision_iff.mp hS
-  obtain ⟨a, ha, ha_min⟩ := Finset.exists_min_image S (fun s ↦ s.1.card) hSne
+  obtain ⟨a, ha, ha_min⟩ := Finset.exists_min_image S (fun s ↦ s.val.card) hSne
   by_cases hlen : ∃ b ∈ S, b ≠ a
   · obtain ⟨b, hb, hne⟩ := hlen
     have hab : a ≤ b := (hchain.total ha hb).elim id fun h ↦
@@ -395,7 +402,7 @@ private lemma cycle_simplex_subset {k : ℕ} (hk : 3 ≤ k)
     · exact ⟨i, .inl hsub⟩
     · exact ⟨j, .inr hsub⟩
   · push Not at hlen
-    rcases a.2 with ⟨i, hi⟩ | ⟨i, hi⟩
+    rcases a.property with ⟨i, hi⟩ | ⟨i, hi⟩
     · have ha' : a = cycleVNode i := Subtype.ext hi
       exact ⟨i, .inl fun c hc ↦ by simp [hlen c hc, ha']⟩
     · have ha' : a = cycleENode i := Subtype.ext hi
@@ -417,55 +424,55 @@ private noncomputable def cycleToAddCircleFun (k : ℕ)
     (x : (cycleCubeComplex k).barycentricSubdivision.Realization) : AddCircle (k : ℝ) := by
   classical
   exact QuotientAddGroup.mk <|
-    if h : ∃ i : ZMod k, 0 < x.1 (cycleVNode i) then
-      (h.choose.val : ℝ) + (1 / 2 : ℝ) * x.1 (cycleENode h.choose) -
-        (1 / 2 : ℝ) * x.1 (cycleENode (h.choose - 1))
-    else if h' : ∃ i : ZMod k, x.1 (cycleENode i) = 1 then
+    if h : ∃ i : ZMod k, 0 < x.val (cycleVNode i) then
+      (h.choose.val : ℝ) + (1 / 2 : ℝ) * x.val (cycleENode h.choose) -
+        (1 / 2 : ℝ) * x.val (cycleENode (h.choose - 1))
+    else if h' : ∃ i : ZMod k, x.val (cycleENode i) = 1 then
       (h'.choose.val : ℝ) + (1 / 2 : ℝ)
     else 0
 
 private lemma cycleToAddCircleFun_eq_left {k : ℕ} (hk : 3 ≤ k)
     (x : (cycleCubeComplex k).barycentricSubdivision.Realization) (i : ZMod k)
-    (hsub : x.1.support ⊆ {cycleVNode i, cycleENode i}) :
+    (hsub : x.val.support ⊆ {cycleVNode i, cycleENode i}) :
     cycleToAddCircleFun k x =
-      QuotientAddGroup.mk ((i.val : ℝ) + (1 / 2 : ℝ) * x.1 (cycleENode i)) := by
+      QuotientAddGroup.mk ((i.val : ℝ) + (1 / 2 : ℝ) * x.val (cycleENode i)) := by
   classical
-  obtain ⟨hnn, hsum, _⟩ := TauCeti.mem_standardGeometricComplex_space_iff.mp x.2
-  have hzero : ∀ z, z ∉ ({cycleVNode i, cycleENode i} : Finset _) → x.1 z = 0 := fun z hz ↦
+  obtain ⟨hnn, hsum, _⟩ := TauCeti.mem_standardGeometricComplex_space_iff.mp x.property
+  have hzero : ∀ z, z ∉ ({cycleVNode i, cycleENode i} : Finset _) → x.val z = 0 := fun z hz ↦
     Finsupp.notMem_support_iff.mp fun h ↦ hz (hsub h)
-  have hxsum : x.1 (cycleVNode i) + x.1 (cycleENode i) = 1 := by
+  have hxsum : x.val (cycleVNode i) + x.val (cycleENode i) = 1 := by
     rw [← hsum, Finsupp.sum_of_support_subset _ hsub _ (fun _ _ ↦ rfl),
       Finset.sum_pair (cycleVNode_ne_cycleENode hk i i)]
-  have he1_zero : x.1 (cycleENode (i - 1)) = 0 := hzero _ (by
+  have he1_zero : x.val (cycleENode (i - 1)) = 0 := hzero _ (by
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
     refine ⟨(cycleVNode_ne_cycleENode hk i (i - 1)).symm, fun h ↦
       zmod_one_ne_zero (by omega : 2 ≤ k) ?_⟩
     have := cycleENode_inj hk h; linear_combination -this)
   dsimp only [cycleToAddCircleFun]
-  by_cases hvpos : 0 < x.1 (cycleVNode i)
-  · have hex : ∃ j : ZMod k, 0 < x.1 (cycleVNode j) := ⟨i, hvpos⟩
+  by_cases hvpos : 0 < x.val (cycleVNode i)
+  · have hex : ∃ j : ZMod k, 0 < x.val (cycleVNode j) := ⟨i, hvpos⟩
     have hch : hex.choose = i := by
       by_contra hne
-      have h0 : x.1 (cycleVNode hex.choose) = 0 := hzero _ (by
+      have h0 : x.val (cycleVNode hex.choose) = 0 := hzero _ (by
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
         exact ⟨fun h ↦ hne (cycleVNode_inj h), cycleVNode_ne_cycleENode hk _ _⟩)
       linarith [hex.choose_spec]
     split_ifs
     rw [hch, he1_zero]; simp
-  · have hv0 : x.1 (cycleVNode i) = 0 := le_antisymm (not_lt.mp hvpos) (hnn _)
-    have he1 : x.1 (cycleENode i) = 1 := by linarith
-    have hnex : ¬ ∃ j : ZMod k, 0 < x.1 (cycleVNode j) := by
+  · have hv0 : x.val (cycleVNode i) = 0 := le_antisymm (not_lt.mp hvpos) (hnn _)
+    have he1 : x.val (cycleENode i) = 1 := by linarith
+    have hnex : ¬ ∃ j : ZMod k, 0 < x.val (cycleVNode j) := by
       rintro ⟨j, hj⟩
       by_cases hji : j = i
       · subst hji; linarith
-      · have h0 : x.1 (cycleVNode j) = 0 := hzero _ (by
+      · have h0 : x.val (cycleVNode j) = 0 := hzero _ (by
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
           exact ⟨fun h ↦ hji (cycleVNode_inj h), cycleVNode_ne_cycleENode hk _ _⟩)
         linarith
-    have hex' : ∃ j : ZMod k, x.1 (cycleENode j) = 1 := ⟨i, he1⟩
+    have hex' : ∃ j : ZMod k, x.val (cycleENode j) = 1 := ⟨i, he1⟩
     have hch' : hex'.choose = i := by
       by_contra hne
-      have h0 : x.1 (cycleENode hex'.choose) = 0 := hzero _ (by
+      have h0 : x.val (cycleENode hex'.choose) = 0 := hzero _ (by
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
         exact ⟨(cycleVNode_ne_cycleENode hk _ _).symm, fun h ↦ hne (cycleENode_inj hk h)⟩)
       linarith [hex'.choose_spec]
@@ -474,48 +481,48 @@ private lemma cycleToAddCircleFun_eq_left {k : ℕ} (hk : 3 ≤ k)
 
 private lemma cycleToAddCircleFun_eq_right {k : ℕ} (hk : 3 ≤ k)
     (x : (cycleCubeComplex k).barycentricSubdivision.Realization) (i : ZMod k)
-    (hsub : x.1.support ⊆ {cycleVNode (i + 1), cycleENode i}) :
+    (hsub : x.val.support ⊆ {cycleVNode (i + 1), cycleENode i}) :
     cycleToAddCircleFun k x =
-      QuotientAddGroup.mk ((i.val : ℝ) + 1 - (1 / 2 : ℝ) * x.1 (cycleENode i)) := by
+      QuotientAddGroup.mk ((i.val : ℝ) + 1 - (1 / 2 : ℝ) * x.val (cycleENode i)) := by
   classical
-  obtain ⟨hnn, hsum, _⟩ := TauCeti.mem_standardGeometricComplex_space_iff.mp x.2
-  have hzero : ∀ z, z ∉ ({cycleVNode (i + 1), cycleENode i} : Finset _) → x.1 z = 0 := fun z hz ↦
+  obtain ⟨hnn, hsum, _⟩ := TauCeti.mem_standardGeometricComplex_space_iff.mp x.property
+  have hzero : ∀ z, z ∉ ({cycleVNode (i + 1), cycleENode i} : Finset _) → x.val z = 0 := fun z hz ↦
     Finsupp.notMem_support_iff.mp fun h ↦ hz (hsub h)
-  have hxsum : x.1 (cycleVNode (i + 1)) + x.1 (cycleENode i) = 1 := by
+  have hxsum : x.val (cycleVNode (i + 1)) + x.val (cycleENode i) = 1 := by
     rw [← hsum, Finsupp.sum_of_support_subset _ hsub _ (fun _ _ ↦ rfl),
       Finset.sum_pair (cycleVNode_ne_cycleENode hk (i + 1) i)]
-  have he1_zero : x.1 (cycleENode (i + 1)) = 0 := hzero _ (by
+  have he1_zero : x.val (cycleENode (i + 1)) = 0 := hzero _ (by
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
     refine ⟨(cycleVNode_ne_cycleENode hk _ _).symm, fun h ↦
       zmod_one_ne_zero (by omega : 2 ≤ k) ?_⟩
     have := cycleENode_inj hk h; linear_combination this)
   dsimp only [cycleToAddCircleFun]
-  by_cases hvpos : 0 < x.1 (cycleVNode (i + 1))
-  · have hex : ∃ j : ZMod k, 0 < x.1 (cycleVNode j) := ⟨i + 1, hvpos⟩
+  by_cases hvpos : 0 < x.val (cycleVNode (i + 1))
+  · have hex : ∃ j : ZMod k, 0 < x.val (cycleVNode j) := ⟨i + 1, hvpos⟩
     have hch : hex.choose = i + 1 := by
       by_contra hne
-      have h0 : x.1 (cycleVNode hex.choose) = 0 := hzero _ (by
+      have h0 : x.val (cycleVNode hex.choose) = 0 := hzero _ (by
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
         exact ⟨fun h ↦ hne (cycleVNode_inj h), cycleVNode_ne_cycleENode hk _ _⟩)
       linarith [hex.choose_spec]
     split_ifs
     rw [hch, he1_zero, mul_zero, add_zero, add_sub_cancel_right]
-    change QuotientAddGroup.mk (((i + 1).val : ℝ) - (1 / 2 : ℝ) * x.1 (cycleENode i)) = _
+    change QuotientAddGroup.mk (((i + 1).val : ℝ) - (1 / 2 : ℝ) * x.val (cycleENode i)) = _
     rw [QuotientAddGroup.mk_sub, zmod_coe_succ hk i, ← QuotientAddGroup.mk_sub]
-  · have hv0 : x.1 (cycleVNode (i + 1)) = 0 := le_antisymm (not_lt.mp hvpos) (hnn _)
-    have he1 : x.1 (cycleENode i) = 1 := by linarith
-    have hnex : ¬ ∃ j : ZMod k, 0 < x.1 (cycleVNode j) := by
+  · have hv0 : x.val (cycleVNode (i + 1)) = 0 := le_antisymm (not_lt.mp hvpos) (hnn _)
+    have he1 : x.val (cycleENode i) = 1 := by linarith
+    have hnex : ¬ ∃ j : ZMod k, 0 < x.val (cycleVNode j) := by
       rintro ⟨j, hj⟩
       by_cases hji : j = i + 1
       · subst hji; linarith
-      · have h0 : x.1 (cycleVNode j) = 0 := hzero _ (by
+      · have h0 : x.val (cycleVNode j) = 0 := hzero _ (by
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
           exact ⟨fun h ↦ hji (cycleVNode_inj h), cycleVNode_ne_cycleENode hk _ _⟩)
         linarith
-    have hex' : ∃ j : ZMod k, x.1 (cycleENode j) = 1 := ⟨i, he1⟩
+    have hex' : ∃ j : ZMod k, x.val (cycleENode j) = 1 := ⟨i, he1⟩
     have hch' : hex'.choose = i := by
       by_contra hne
-      have h0 : x.1 (cycleENode hex'.choose) = 0 := hzero _ (by
+      have h0 : x.val (cycleENode hex'.choose) = 0 := hzero _ (by
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
         exact ⟨(cycleVNode_ne_cycleENode hk _ _).symm, fun h ↦ hne (cycleENode_inj hk h)⟩)
       linarith [hex'.choose_spec]
@@ -526,12 +533,12 @@ private lemma cycleToAddCircleFun_continuous {k : ℕ} (hk : 3 ≤ k) :
     Continuous (cycleToAddCircleFun k) := by
   classical
   refine continuous_iff_faceInclusion.mpr fun S ↦ ?_
-  rcases cycle_simplex_subset hk S.2 with ⟨i, hi | hi⟩
+  rcases cycle_simplex_subset hk S.property with ⟨i, hi | hi⟩
   · have heq : cycleToAddCircleFun k ∘ (cycleCubeComplex k).barycentricSubdivision.faceInclusion S =
-        fun y ↦ QuotientAddGroup.mk ((i.val : ℝ) + (1 / 2 : ℝ) * y.1 (cycleENode i)) :=
+        fun y ↦ QuotientAddGroup.mk ((i.val : ℝ) + (1 / 2 : ℝ) * y.val (cycleENode i)) :=
       funext fun y ↦ by
         rw [Function.comp_apply, cycleToAddCircleFun_eq_left hk _ i (fun z hz ↦ by
-          change z ∈ (faceInclusion _ S y).1.support at hz; rw [faceInclusion_val] at hz
+          change z ∈ (faceInclusion _ S y).val.support at hz; rw [faceInclusion_val] at hz
           exact hi (StandardSimplex.support_subset _ hz))]
         simp
     rw [heq]
@@ -539,10 +546,10 @@ private lemma cycleToAddCircleFun_continuous {k : ℕ} (hk : 3 ≤ k) :
       (continuous_const.add (continuous_const.mul
         ((continuous_apply (cycleENode i)).comp continuous_induced_dom)))
   · have heq : cycleToAddCircleFun k ∘ (cycleCubeComplex k).barycentricSubdivision.faceInclusion S =
-        fun y ↦ QuotientAddGroup.mk ((i.val : ℝ) + 1 - (1 / 2 : ℝ) * y.1 (cycleENode i)) :=
+        fun y ↦ QuotientAddGroup.mk ((i.val : ℝ) + 1 - (1 / 2 : ℝ) * y.val (cycleENode i)) :=
       funext fun y ↦ by
         rw [Function.comp_apply, cycleToAddCircleFun_eq_right hk _ i (fun z hz ↦ by
-          change z ∈ (faceInclusion _ S y).1.support at hz; rw [faceInclusion_val] at hz
+          change z ∈ (faceInclusion _ S y).val.support at hz; rw [faceInclusion_val] at hz
           exact hi (StandardSimplex.support_subset _ hz))]
         simp
     rw [heq]
@@ -557,7 +564,7 @@ private noncomputable def addCircleToCycleFun (k : ℕ) (hk : 3 ≤ k) (z : AddC
   have : Fact ((0 : ℝ) < k) := ⟨by exact_mod_cast (by omega : 0 < k)⟩
   let t : ℝ := AddCircle.equivIco (k : ℝ) 0 z
   have ht : 0 ≤ t ∧ t < k := by
-    have hmem := (AddCircle.equivIco (k : ℝ) 0 z).2; simpa [zero_add] using hmem
+    have hmem := (AddCircle.equivIco (k : ℝ) 0 z).property; simpa [zero_add] using hmem
   let n : ℕ := Int.toNat ⌊t⌋
   have hn_coe : (n : ℝ) = (⌊t⌋ : ℝ) := by
     exact_mod_cast Int.toNat_of_nonneg (Int.floor_nonneg.mpr ht.1)
@@ -624,7 +631,7 @@ private noncomputable def addCircleToCycleFun (k : ℕ) (hk : 3 ≤ k) (z : AddC
       · exact .inl le_rfl
 
 private lemma addCircleToCycleFun_val {k : ℕ} (hk : 3 ≤ k) {t : ℝ} (ht : 0 ≤ t ∧ t < k) :
-    (addCircleToCycleFun k hk (QuotientAddGroup.mk t)).1 =
+    (addCircleToCycleFun k hk (QuotientAddGroup.mk t)).val =
       let n : ℕ := Int.toNat ⌊t⌋
       let r : ℝ := t - n
       let i : ZMod k := (n : ZMod k)
@@ -652,22 +659,22 @@ theorem cycleCubeComplex_realization_homeo_addCircle {k : ℕ} (hk : 3 ≤ k) :
       AddCircle.homeomorphCircle').isEmbedding.t2Space
   have hleft : Function.LeftInverse (addCircleToCycleFun k hk) (cycleToAddCircleFun k) := by
     intro x
-    obtain ⟨hnn, hsum, hsupp⟩ := TauCeti.mem_standardGeometricComplex_space_iff.mp x.2
+    obtain ⟨hnn, hsum, hsupp⟩ := TauCeti.mem_standardGeometricComplex_space_iff.mp x.property
     rcases cycle_simplex_subset hk hsupp with ⟨i, hi | hi⟩
-    · have hzero : ∀ z, z ∉ ({cycleVNode i, cycleENode i} : Finset _) → x.1 z = 0 := fun z hz ↦
+    · have hzero : ∀ z, z ∉ ({cycleVNode i, cycleENode i} : Finset _) → x.val z = 0 := fun z hz ↦
         Finsupp.notMem_support_iff.mp fun h ↦ hz (hi h)
-      have hxsum : x.1 (cycleVNode i) + x.1 (cycleENode i) = 1 := by
+      have hxsum : x.val (cycleVNode i) + x.val (cycleENode i) = 1 := by
         rw [← hsum, Finsupp.sum_of_support_subset _ hi _ (fun _ _ ↦ rfl),
           Finset.sum_pair (cycleVNode_ne_cycleENode hk i i)]
-      have ht_mem : (i.val : ℝ) + (1 / 2 : ℝ) * x.1 (cycleENode i) ∈ Set.Ico (0 : ℝ) (0 + k) :=
+      have ht_mem : (i.val : ℝ) + (1 / 2 : ℝ) * x.val (cycleENode i) ∈ Set.Ico (0 : ℝ) (0 + k) :=
         ⟨add_nonneg (Nat.cast_nonneg _) (mul_nonneg (by norm_num) (hnn _)), by
           have hlt : (i.val : ℝ) + 1 ≤ k := by
             exact_mod_cast Nat.succ_le_of_lt (ZMod.val_lt i)
           linarith [hnn (cycleVNode i)]⟩
       have heq_t : (AddCircle.equivIco (k : ℝ) 0 (cycleToAddCircleFun k x) : ℝ) =
-          (i.val : ℝ) + (1 / 2 : ℝ) * x.1 (cycleENode i) := by
+          (i.val : ℝ) + (1 / 2 : ℝ) * x.val (cycleENode i) := by
         rw [cycleToAddCircleFun_eq_left hk x i hi]; exact AddCircle.equivIco_coe_of_mem ht_mem
-      have hfl : ⌊(i.val : ℝ) + (1 / 2 : ℝ) * x.1 (cycleENode i)⌋ = (i.val : ℤ) := by
+      have hfl : ⌊(i.val : ℝ) + (1 / 2 : ℝ) * x.val (cycleENode i)⌋ = (i.val : ℤ) := by
         rw [Int.floor_eq_iff]; push_cast
         constructor <;> linarith [hnn (cycleVNode i), hnn (cycleENode i)]
       apply Subtype.ext; ext z; dsimp only [addCircleToCycleFun]
@@ -679,16 +686,16 @@ theorem cycleCubeComplex_realization_homeo_addCircle {k : ℕ} (hk : 3 ≤ k) :
           · subst hz2; simp [cycleVNode_ne_cycleENode hk i i]
           · simp [hz1, hz2, hzero z (by simp [hz1, hz2])]
       · exfalso; apply hif; linarith [hnn (cycleVNode i)]
-    · have hzero : ∀ z, z ∉ ({cycleVNode (i + 1), cycleENode i} : Finset _) → x.1 z = 0 :=
+    · have hzero : ∀ z, z ∉ ({cycleVNode (i + 1), cycleENode i} : Finset _) → x.val z = 0 :=
         fun z hz ↦ Finsupp.notMem_support_iff.mp fun h ↦ hz (hi h)
-      have hxsum : x.1 (cycleVNode (i + 1)) + x.1 (cycleENode i) = 1 := by
+      have hxsum : x.val (cycleVNode (i + 1)) + x.val (cycleENode i) = 1 := by
         rw [← hsum, Finsupp.sum_of_support_subset _ hi _ (fun _ _ ↦ rfl),
           Finset.sum_pair (cycleVNode_ne_cycleENode hk (i + 1) i)]
       have hval : cycleToAddCircleFun k x =
-          QuotientAddGroup.mk ((i.val : ℝ) + (1 + x.1 (cycleVNode (i + 1))) / 2) := by
+          QuotientAddGroup.mk ((i.val : ℝ) + (1 + x.val (cycleVNode (i + 1))) / 2) := by
         rw [cycleToAddCircleFun_eq_right hk x i hi]; congr 1; linarith
-      by_cases hv1 : x.1 (cycleVNode (i + 1)) = 1
-      · have he0 : x.1 (cycleENode i) = 0 := by linarith
+      by_cases hv1 : x.val (cycleVNode (i + 1)) = 1
+      · have he0 : x.val (cycleENode i) = 0 := by linarith
         have hval1 : cycleToAddCircleFun k x = QuotientAddGroup.mk ((i + 1).val : ℝ) := by
           rw [hval, hv1, QuotientAddGroup.mk_add, show ((1 + (1 : ℝ)) / 2 : ℝ) = 1 from by norm_num,
             ← QuotientAddGroup.mk_add, zmod_coe_succ hk i]
@@ -706,22 +713,23 @@ theorem cycleCubeComplex_realization_homeo_addCircle {k : ℕ} (hk : 3 ≤ k) :
             · subst hz2; simp [he0, cycleVNode_ne_cycleENode hk]
             · simp [hz1, hzero z (by simp [hz1, hz2])]
         · exfalso; apply hif; norm_num
-      · have hv_lt1 : x.1 (cycleVNode (i + 1)) < 1 :=
+      · have hv_lt1 : x.val (cycleVNode (i + 1)) < 1 :=
           lt_of_le_of_ne (by linarith [hnn (cycleENode i)]) hv1
-        have ht_mem : (i.val : ℝ) + (1 + x.1 (cycleVNode (i + 1))) / 2 ∈ Set.Ico (0 : ℝ) (0 + k) :=
+        have ht_mem : (i.val : ℝ) + (1 + x.val (cycleVNode (i + 1))) / 2 ∈ Set.Ico (0 : ℝ) (0 +
+            k) :=
           ⟨by linarith [hnn (cycleVNode (i + 1))], by
             have hlt : (i.val : ℝ) + 1 ≤ k := by
               exact_mod_cast Nat.succ_le_of_lt (ZMod.val_lt i)
             linarith⟩
         have heq_t : (AddCircle.equivIco (k : ℝ) 0 (cycleToAddCircleFun k x) : ℝ) =
-            (i.val : ℝ) + (1 + x.1 (cycleVNode (i + 1))) / 2 := by
+            (i.val : ℝ) + (1 + x.val (cycleVNode (i + 1))) / 2 := by
           rw [hval]; exact AddCircle.equivIco_coe_of_mem ht_mem
-        have hfl : ⌊(i.val : ℝ) + (1 + x.1 (cycleVNode (i + 1))) / 2⌋ = (i.val : ℤ) := by
+        have hfl : ⌊(i.val : ℝ) + (1 + x.val (cycleVNode (i + 1))) / 2⌋ = (i.val : ℤ) := by
           rw [Int.floor_eq_iff]; push_cast
           constructor <;> linarith [hnn (cycleVNode (i + 1))]
         apply Subtype.ext; ext z; dsimp only [addCircleToCycleFun]
         simp only [heq_t, hfl, Int.toNat_natCast, ZMod.natCast_zmod_val]
-        by_cases hpos : 0 < x.1 (cycleVNode (i + 1))
+        by_cases hpos : 0 < x.val (cycleVNode (i + 1))
         · split_ifs with hif
           · exfalso; linarith
           · by_cases hz1 : z = cycleVNode (i + 1)
@@ -729,12 +737,12 @@ theorem cycleCubeComplex_realization_homeo_addCircle {k : ℕ} (hk : 3 ≤ k) :
             · by_cases hz2 : z = cycleENode i
               · subst hz2; simp [(cycleVNode_ne_cycleENode hk (i + 1) i).symm]; linarith
               · simp [hz1, hz2, hzero z (by simp [hz1, hz2])]
-        · have hv0 : x.1 (cycleVNode (i + 1)) = 0 := le_antisymm (not_lt.mp hpos) (hnn _)
-          have he1 : x.1 (cycleENode i) = 1 := by linarith
+        · have hv0 : x.val (cycleVNode (i + 1)) = 0 := le_antisymm (not_lt.mp hpos) (hnn _)
+          have he1 : x.val (cycleENode i) = 1 := by linarith
           split_ifs with hif
           · by_cases hz1 : z = cycleENode i
             · subst hz1; simp [he1, hv0]
-            · have hz0 : x.1 z = 0 :=
+            · have hz0 : x.val z = 0 :=
                 if hz3 : z = cycleVNode (i + 1) then hz3 ▸ hv0 else hzero z (by simp [hz1, hz3])
               rw [hz0]
               by_cases hV : z = cycleVNode i
@@ -745,7 +753,7 @@ theorem cycleCubeComplex_realization_homeo_addCircle {k : ℕ} (hk : 3 ≤ k) :
     intro z
     let t : ℝ := AddCircle.equivIco (k : ℝ) 0 z
     have ht : 0 ≤ t ∧ t < k := by
-      have hmem := (AddCircle.equivIco (k : ℝ) 0 z).2; simpa [zero_add] using hmem
+      have hmem := (AddCircle.equivIco (k : ℝ) 0 z).property; simpa [zero_add] using hmem
     let n : ℕ := Int.toNat ⌊t⌋
     have hn_lt : n < k := by
       have hfl : ⌊t⌋ < (k : ℤ) := Int.floor_lt.mpr (by exact_mod_cast ht.2)
@@ -756,14 +764,14 @@ theorem cycleCubeComplex_realization_homeo_addCircle {k : ℕ} (hk : 3 ≤ k) :
     have hcoe_t : (QuotientAddGroup.mk t : AddCircle (k : ℝ)) = z := AddCircle.coe_equivIco
     rw [← hcoe_t]
     by_cases hr12 : r ≤ 1 / 2
-    · have hval : (addCircleToCycleFun k hk (QuotientAddGroup.mk t)).1 =
+    · have hval : (addCircleToCycleFun k hk (QuotientAddGroup.mk t)).val =
           (1 - 2 * r) • Finsupp.single (cycleVNode i) (1 : ℝ) +
             (2 * r) • Finsupp.single (cycleENode i) (1 : ℝ) := by
         rw [addCircleToCycleFun_val hk ht]
         change (if r ≤ 1 / 2 then (1 - 2 * r) • Finsupp.single (cycleVNode i) (1 : ℝ) +
           (2 * r) • Finsupp.single (cycleENode i) (1 : ℝ) else _) = _
         simp only [hr12, ↓reduceIte]
-      have hsub : (addCircleToCycleFun k hk (QuotientAddGroup.mk t)).1.support ⊆
+      have hsub : (addCircleToCycleFun k hk (QuotientAddGroup.mk t)).val.support ⊆
           {cycleVNode i, cycleENode i} := by
         rw [hval]
         exact Finsupp.support_add.trans (Finset.union_subset
@@ -772,11 +780,11 @@ theorem cycleCubeComplex_realization_homeo_addCircle {k : ℕ} (hk : 3 ≤ k) :
           (Finsupp.support_smul.trans (Finset.Subset.trans Finsupp.support_single_subset
             (by simp))))
       rw [cycleToAddCircleFun_eq_left hk _ i hsub, hval]
-      simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         Finsupp.single_eq_same, Finsupp.single_eq_of_ne (cycleVNode_ne_cycleENode hk i i).symm,
         mul_zero, mul_one, zero_add, hi_val]
       congr 1; dsimp only [r]; ring
-    · have hval : (addCircleToCycleFun k hk (QuotientAddGroup.mk t)).1 =
+    · have hval : (addCircleToCycleFun k hk (QuotientAddGroup.mk t)).val =
           (2 - 2 * r) • Finsupp.single (cycleENode i) (1 : ℝ) +
             (2 * r - 1) • Finsupp.single (cycleVNode (i + 1)) (1 : ℝ) := by
         rw [addCircleToCycleFun_val hk ht]
@@ -784,7 +792,7 @@ theorem cycleCubeComplex_realization_homeo_addCircle {k : ℕ} (hk : 3 ≤ k) :
           (2 - 2 * r) • Finsupp.single (cycleENode i) (1 : ℝ) +
             (2 * r - 1) • Finsupp.single (cycleVNode (i + 1)) (1 : ℝ)) = _
         simp only [hr12, ↓reduceIte]
-      have hsub : (addCircleToCycleFun k hk (QuotientAddGroup.mk t)).1.support ⊆
+      have hsub : (addCircleToCycleFun k hk (QuotientAddGroup.mk t)).val.support ⊆
           {cycleVNode (i + 1), cycleENode i} := by
         rw [hval]
         exact Finsupp.support_add.trans (Finset.union_subset
@@ -794,7 +802,7 @@ theorem cycleCubeComplex_realization_homeo_addCircle {k : ℕ} (hk : 3 ≤ k) :
             (by simp))))
       rw [cycleToAddCircleFun_eq_right hk _ i hsub, hval]
       have hne_ve : cycleVNode (i + 1) ≠ cycleENode i := cycleVNode_ne_cycleENode hk (i + 1) i
-      rw [Finsupp.coe_add, Pi.add_apply, Finsupp.coe_smul, Finsupp.coe_smul, Pi.smul_apply,
+      rw [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, FunLike.coe_smul, Pi.smul_apply,
         Pi.smul_apply, smul_eq_mul, smul_eq_mul, Finsupp.single_eq_same,
         Finsupp.single_eq_of_ne hne_ve.symm, mul_one, mul_zero, add_zero, hi_val]
       congr 1; dsimp only [r]; ring

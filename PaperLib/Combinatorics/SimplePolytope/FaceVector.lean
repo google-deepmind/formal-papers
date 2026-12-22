@@ -900,7 +900,7 @@ theorem IsSimpleCombPolytope.sum_fPoly_face_singleton [DecidableEq F] [Fintype F
     have hnot_map (α : Finset (FaceFacet P {f})) :
         f ∉ α.map (Function.Embedding.subtype _) := by
       simp only [Finset.mem_map, Function.Embedding.coe_subtype, not_exists, not_and]
-      intro x _ hx; exact x.2.1 (Finset.mem_singleton.mpr hx)
+      intro x _ hx; exact x.property.1 (Finset.mem_singleton.mpr hx)
     rw [fPoly_eq_sum_nerve (fun _ h ↦ hPf.card_le_dim h)]
     refine Finset.sum_bij (fun α _ ↦ insert f (α.map (Function.Embedding.subtype _)))
       (fun α hα ↦ by
@@ -920,7 +920,7 @@ theorem IsSimpleCombPolytope.sum_fPoly_face_singleton [DecidableEq F] [Fintype F
         isDownwardClosed_iff.mp hP.isDownwardClosed hσP (Finset.insert_subset_iff.mpr
           ⟨(Finset.mem_erase.mp hx).2, Finset.singleton_subset_iff.mpr hfσ⟩)⟩
     let emb : { y : F // y ∈ σ.erase f } ↪ FaceFacet P {f} :=
-      ⟨fun x ↦ ⟨x.1, hsub x.1 x.2⟩,
+      ⟨fun x ↦ ⟨x.val, hsub x.val x.property⟩,
         fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : FaceFacet P {f} → F) h)⟩
     let α : Finset (FaceFacet P {f}) := (σ.erase f).attach.map emb
     have hmap : α.map (Function.Embedding.subtype _) = σ.erase f := by

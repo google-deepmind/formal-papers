@@ -53,11 +53,11 @@ variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E]
   (F : Type*) [NormedAddCommGroup F] [NormedSpace ℂ F]
   (V : M → Type*) [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℂ (V x)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℂ F V]
 
 omit [IsManifold 𝓘(ℂ, E) ∞ M] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℂ (V x)] in
+  [∀ x, ContinuousSMul ℂ (V x)] in
 /-- A holomorphic vector bundle (`ContMDiffVectorBundle ∞ F V 𝓘(ℂ, E)`) is smooth as a real
 vector bundle over `𝓘(ℝ, E)`. -/
 theorem contMDiffVectorBundle_restrictScalars_real [VectorBundle ℝ F V]
@@ -108,7 +108,8 @@ theorem isZeroOneForm_holomorphicDbar (s : Π y : M, V y) (x : M) :
 theorem holomorphicDbar_eq_zero_of_mdifferentiableAt {s : Π y : M, V y} {x : M}
     (hs : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F))
       (fun y ↦ TotalSpace.mk' F y (s y)) x) : holomorphicDbar E F V s x = 0 := by
-  have hf := (mdifferentiableAt_section (IB := 𝓘(ℂ, E)) (F := F) (E := V) (s := s) (b₀ := x)).mp hs
+  have hf := (mdifferentiableAt_section_iff (IB := 𝓘(ℂ, E)) (F := F) (E := V) (s := s) (b₀ :=
+      x)).mp hs
   rw [holomorphicDbar,
     ← (SmoothAlmostComplexStructure.ofComplexManifold E M).isOneZeroForm_iff_zeroOnePart_eq_zero,
     SmoothAlmostComplexStructure.isOneZeroForm_iff]
@@ -116,7 +117,8 @@ theorem holomorphicDbar_eq_zero_of_mdifferentiableAt {s : Π y : M, V y} {x : M}
   have hℂ : mvfderiv 𝓘(ℝ, E) (fun y ↦ (trivializationAt F V x ⟨y, s y⟩).2) x
         (SmoothAlmostComplexStructure.ofComplexManifold E M x v) =
       Complex.I • mvfderiv 𝓘(ℝ, E) (fun y ↦ (trivializationAt F V x ⟨y, s y⟩).2) x v := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact ((isPseudoholomorphicAt_ofComplexManifold_iff.mpr hf).mfderiv_apply_commute v).trans
       (SmoothAlmostComplexStructure.ofComplexManifold_apply _ _)
   simp only [comp_apply, coe_restrictScalars', hℂ, map_smul]

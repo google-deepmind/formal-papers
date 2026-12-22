@@ -62,6 +62,11 @@ Pythagorean inequalities for Birkhoff--James orthogonal vectors:
   `BanachSpace.birkhoffOrthogonal_pythagorean_eq_of_innerProductSpace`,
   `BanachSpace.exists_birkhoffOrthogonal_pythagorean_eq_euclidean_fin_two`: concrete witnesses and
   Pythagorean sharpness in inner product spaces and `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Raymond Cheng, Christopher Felder, *On the geometry of the multiplier space of $\ell_A^p$*,
+  arXiv:2111.02558 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

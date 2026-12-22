@@ -56,6 +56,8 @@ one-step projective EPPF consistency, and converse measure reconstruction.
   Applications, Springer, New York, 2005. DOI: 10.1007/0-387-28861-9.
 - J. Pitman, *Combinatorial Stochastic Processes*, Lecture Notes in Mathematics 1875, Springer,
   Berlin, 2006. DOI: 10.1007/b11601500.
+* Theodore Zhu, *The distribution of the number of distinct values in a finite exchangeable
+  sequence*, arXiv:2103.07518 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -346,11 +348,11 @@ theorem toNatPartition_def {n : ℕ} (P : Finpartition (Finset.univ : Finset (Fi
 
 private lemma card_filter_parts_card_eq {α : Type*} [DecidableEq α] {s : Finset α}
     (P : Finpartition s) (k : ℕ) :
-    Fintype.card {C : P.parts // #C.1 = k} = (P.parts.val.map Finset.card).count k := by
+    Fintype.card {C : P.parts // #C.val = k} = (P.parts.val.map Finset.card).count k := by
   rw [Fintype.card_subtype]
-  have hbi : #{C : P.parts | #C.1 = k} = #{C ∈ P.parts | k = #C} :=
-    Finset.card_bij (fun C _ ↦ C.1)
-      (fun C hC ↦ Finset.mem_filter.mpr ⟨C.2, (Finset.mem_filter.mp hC).2.symm⟩)
+  have hbi : #{C : P.parts | #C.val = k} = #{C ∈ P.parts | k = #C} :=
+    Finset.card_bij (fun C _ ↦ C.val)
+      (fun C hC ↦ Finset.mem_filter.mpr ⟨C.property, (Finset.mem_filter.mp hC).2.symm⟩)
       (fun _ _ _ _ hC ↦ Subtype.ext hC)
       (fun C hC ↦ ⟨⟨C, (Finset.mem_filter.mp hC).1⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hC).2.symm⟩, rfl⟩)
@@ -363,41 +365,44 @@ theorem exists_perm_eq_of_toNatPartition_eq {n : ℕ}
     (h : toNatPartition P = toNatPartition Q) : ∃ σ : Equiv.Perm (Fin n), perm σ P = Q := by
   classical
   have hcount : ∀ k : ℕ,
-      Fintype.card {C : P.parts // #C.1 = k} = Fintype.card {D : Q.parts // #D.1 = k} := fun k ↦ by
+      Fintype.card {C : P.parts // #C.val = k} = Fintype.card {D : Q.parts // #D.val = k} :=
+        fun k ↦ by
     rw [card_filter_parts_card_eq, card_filter_parts_card_eq]
     exact congrArg (fun p : Nat.Partition n ↦ p.parts.count k) h
-  let ek : ∀ k : ℕ, {C : P.parts // #C.1 = k} ≃ {D : Q.parts // #D.1 = k} :=
+  let ek : ∀ k : ℕ, {C : P.parts // #C.val = k} ≃ {D : Q.parts // #D.val = k} :=
     fun k ↦ Fintype.equivOfCardEq (hcount k)
   let eParts : P.parts ≃ Q.parts :=
-    ((Equiv.sigmaFiberEquiv (fun C : P.parts ↦ #C.1)).symm.trans
-      (Equiv.sigmaCongrRight ek)).trans (Equiv.sigmaFiberEquiv (fun D : Q.parts ↦ #D.1))
-  have heCard : ∀ C : P.parts, #(eParts C).1 = #C.1 := fun C ↦ (ek (#C.1) ⟨C, rfl⟩).2
-  let g : ∀ C : P.parts, C.1 ≃ (eParts C).1 := fun C ↦
+    ((Equiv.sigmaFiberEquiv (fun C : P.parts ↦ #C.val)).symm.trans
+      (Equiv.sigmaCongrRight ek)).trans (Equiv.sigmaFiberEquiv (fun D : Q.parts ↦ #D.val))
+  have heCard : ∀ C : P.parts, #(eParts C).val = #C.val := fun C ↦ (ek (#C.val) ⟨C, rfl⟩).property
+  let g : ∀ C : P.parts, C.val ≃ (eParts C).val := fun C ↦
     Fintype.equivOfCardEq (by simp only [Fintype.card_coe, heCard C])
   let eFin : ↥(Finset.univ : Finset (Fin n)) ≃ Fin n :=
     ⟨Subtype.val, fun x ↦ ⟨x, Finset.mem_univ x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   let σ : Equiv.Perm (Fin n) :=
     (eFin.symm.trans (P.equivSigmaParts.trans (Equiv.sigmaCongr eParts g))).trans
       (Q.equivSigmaParts.symm.trans eFin)
-  have hmap_eq : ∀ C : P.parts, C.1.map σ.toEmbedding = (eParts C).1 := fun C ↦ by
+  have hmap_eq : ∀ C : P.parts, C.val.map σ.toEmbedding = (eParts C).val := fun C ↦ by
     refine Finset.eq_of_subset_of_card_le (fun y hy ↦ ?_) (by rw [Finset.card_map, heCard C])
     obtain ⟨x, hxC, rfl⟩ := Finset.mem_map.mp hy
-    have hpart := P.part_eq_of_mem C.2 hxC
+    have hpart := P.part_eq_of_mem C.property hxC
     have hP : P.equivSigmaParts ⟨x, Finset.mem_univ x⟩ = ⟨C, ⟨x, hxC⟩⟩ :=
       Sigma.ext (Subtype.ext hpart) ((Subtype.heq_iff_coe_eq fun z ↦ by
         simp [_root_.Finpartition.equivSigmaParts, hpart]).mpr rfl)
-    have hσx : σ x = (g C ⟨x, hxC⟩).1 := by
+    have hσx : σ x = (g C ⟨x, hxC⟩).val := by
       dsimp only [σ, Equiv.trans_apply]
       rw [show eFin.symm x = ⟨x, Finset.mem_univ x⟩ from rfl, hP]
       rfl
     dsimp only [Equiv.coe_toEmbedding]
     rw [hσx]
-    exact (g C ⟨x, hxC⟩).2
+    exact (g C ⟨x, hxC⟩).property
   refine ⟨σ, _root_.Finpartition.ext (Finset.ext fun D ↦ ?_)⟩
   rw [parts_perm, Finset.mem_map]
-  refine ⟨fun ⟨C, hC, hCD⟩ ↦ ?_, fun hD ↦ ⟨(eParts.symm ⟨D, hD⟩).1, (eParts.symm ⟨D, hD⟩).2, ?_⟩⟩
+  refine ⟨fun ⟨C, hC, hCD⟩ ↦ ?_, fun hD ↦ ⟨(eParts.symm ⟨D, hD⟩).val, (eParts.symm ⟨D,
+    hD⟩).property,
+    ?_⟩⟩
   · dsimp only [Function.Embedding.coeFn_mk] at hCD
-    rw [← hCD, hmap_eq ⟨C, hC⟩]; exact (eParts ⟨C, hC⟩).2
+    rw [← hCD, hmap_eq ⟨C, hC⟩]; exact (eParts ⟨C, hC⟩).property
   · dsimp only [Function.Embedding.coeFn_mk]
     rw [hmap_eq (eParts.symm ⟨D, hD⟩), eParts.apply_symm_apply]
 
@@ -608,16 +613,17 @@ private lemma card_filter_map_card_mul {α : Type*} [DecidableEq α] :
     have ha_le : a ≤ #s := by omega
     let F : Finset (Finpartition s) :=
       {P : Finpartition s | P.parts.val.map Finset.card = a ::ₘ m}
-    have hsigma_left : Fintype.card (Σ P : F, ↥(P.1.parts.filter fun A ↦ a = #A)) =
+    have hsigma_left : Fintype.card (Σ P : F, ↥(P.val.parts.filter fun A ↦ a = #A)) =
         #F * (m.count a + 1) := by
       rw [Fintype.card_sigma]
       have hconst : ∀ P : F,
-          Fintype.card ↥(P.1.parts.filter fun A ↦ a = #A) = m.count a + 1 := fun P ↦ by
+          Fintype.card ↥(P.val.parts.filter fun A ↦ a = #A) = m.count a + 1 := fun P ↦ by
         rw [Fintype.card_coe, ← Finset.card_val, Finset.filter_val, ← Multiset.count_map]
-        rw [(Finset.mem_filter.mp P.2).2, Multiset.count_cons_self]
+        rw [(Finset.mem_filter.mp P.property).2, Multiset.count_cons_self]
       simp_rw [hconst, Finset.sum_const, Finset.card_univ, Fintype.card_coe, smul_eq_mul]
-    let R := Σ A : s.powersetCard a, {Q : Finpartition (s \ A.1) // Q.parts.val.map Finset.card = m}
-    let eBij : (Σ P : F, ↥(P.1.parts.filter fun A ↦ a = #A)) ≃ R :=
+    let R := Σ A : s.powersetCard a, {Q : Finpartition (s \ A.val) // Q.parts.val.map Finset.card =
+      m}
+    let eBij : (Σ P : F, ↥(P.val.parts.filter fun A ↦ a = #A)) ≃ R :=
       { toFun := fun ⟨⟨P, hP⟩, ⟨A, hAf⟩⟩ ↦
           have hAP : A ∈ P.parts := (Finset.mem_filter.mp hAf).1
           have hAcard : #A = a := (Finset.mem_filter.mp hAf).2.symm
@@ -759,13 +765,13 @@ private def extendFinSuccSingleton {n : ℕ} (P : Finpartition (Finset.univ : Fi
   bot_notMem h := by
     rw [Finset.mem_insert, Finset.mem_map] at h
     rcases h with h0 | ⟨C, hC, hCe⟩
-    · exact Finset.singleton_ne_empty (Fin.last n) h0.symm
+    · exact (Finset.singleton_nonempty (Fin.last n)).ne_empty h0.symm
     · rw [Finset.bot_eq_empty] at hCe; exact P.ne_empty hC (Finset.map_eq_empty.mp hCe)
 
 private def adjoinFinLast {n : ℕ} (P : Finpartition (Finset.univ : Finset (Fin n))) (C : P.parts) :
     Finpartition (Finset.univ : Finset (Fin (n + 1))) where
-  parts := insert (insert (Fin.last n) (C.1.map Fin.castSuccEmb))
-    ((P.parts.erase C.1).map
+  parts := insert (insert (Fin.last n) (C.val.map Fin.castSuccEmb))
+    ((P.parts.erase C.val).map
       ⟨fun B ↦ B.map Fin.castSuccEmb, Finset.map_injective Fin.castSuccEmb⟩)
   supIndep := by
     rw [Finset.supIndep_iff_pairwiseDisjoint, Finset.coe_insert, Set.pairwiseDisjoint_insert]
@@ -778,12 +784,13 @@ private def adjoinFinLast {n : ℕ} (P : Finpartition (Finset.univ : Finset (Fin
     · obtain ⟨B, hB, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hA)
       obtain ⟨hBC, hBP⟩ := Finset.mem_erase.mp hB
       exact (Finset.disjoint_insert_right.mpr
-        ⟨last_notMem_map_castSucc B, map_castSucc_disjoint_of_ne (P.disjoint hBP C.2 hBC)⟩).symm
+        ⟨last_notMem_map_castSucc B,
+          map_castSucc_disjoint_of_ne (P.disjoint hBP C.property hBC)⟩).symm
   sup_parts := Finset.ext fun x ↦ by
     simp only [Finset.sup_insert, Finset.mem_union, Finset.mem_insert, Finset.mem_map, id_eq,
       Finset.mem_sup, Finset.mem_erase, Function.Embedding.coeFn_mk, Finset.mem_univ, iff_true]
     rcases Fin.eq_castSucc_or_eq_last x with ⟨i, rfl⟩ | rfl
-    · by_cases hiC : i ∈ C.1
+    · by_cases hiC : i ∈ C.val
       · exact Or.inl (Or.inr ⟨i, hiC, rfl⟩)
       · exact Or.inr ⟨(P.part i).map Fin.castSuccEmb,
           ⟨P.part i, ⟨fun hEq ↦ hiC (hEq ▸ P.mem_part (Finset.mem_univ i)),
@@ -793,7 +800,7 @@ private def adjoinFinLast {n : ℕ} (P : Finpartition (Finset.univ : Finset (Fin
   bot_notMem h := by
     rw [Finset.mem_insert, Finset.mem_map] at h
     rcases h with h0 | ⟨B, hB, hBe⟩
-    · exact Finset.insert_ne_empty _ _ h0.symm
+    · exact (Finset.insert_nonempty _ _).ne_empty h0.symm
     · rw [Finset.bot_eq_empty] at hBe
       exact P.ne_empty (Finset.mem_of_mem_erase hB) (Finset.map_eq_empty.mp hBe)
 
@@ -805,7 +812,7 @@ private lemma part_extendFinSuccSingleton_last {n : ℕ}
 
 private lemma part_adjoinFinLast_last {n : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin n))) (C : P.parts) :
-    (adjoinFinLast P C).part (Fin.last n) = insert (Fin.last n) (C.1.map Fin.castSuccEmb) :=
+    (adjoinFinLast P C).part (Fin.last n) = insert (Fin.last n) (C.val.map Fin.castSuccEmb) :=
   _root_.Finpartition.part_eq_of_mem _ (by simp [adjoinFinLast]) (Finset.mem_insert_self _ _)
 
 private lemma restrictFinLE_extendFinSuccSingleton {n : ℕ}
@@ -835,16 +842,16 @@ private lemma restrictFinLE_adjoinFinLast {n : ℕ}
       rcases hj with hjl | ⟨j', hj', hjj'⟩; · exact absurd hjl (Fin.castSucc_ne_last j)
       rcases hi with hil | ⟨i', hi', hii'⟩; · exact absurd hil (Fin.castSucc_ne_last i)
       rw [← Fin.castSuccEmb.injective hjj', ← Fin.castSuccEmb.injective hii']
-      exact P.mem_part_iff_exists.mpr ⟨C.1, C.2, hj', hi'⟩
+      exact P.mem_part_iff_exists.mpr ⟨C.val, C.property, hj', hi'⟩
     · obtain ⟨j', hj', hjj'⟩ := Finset.mem_map.mp hj; obtain ⟨i', hi', hii'⟩ := Finset.mem_map.mp hi
       rw [← Fin.castSuccEmb.injective hjj', ← Fin.castSuccEmb.injective hii']
       exact P.mem_part_iff_exists.mpr ⟨D, hDP, hj', hi'⟩
-  · intro hj; by_cases hiC : i ∈ C.1
-    · have hjC : j ∈ C.1 := (P.part_eq_of_mem C.2 hiC) ▸ hj
-      exact ⟨insert (Fin.last n) (C.1.map Fin.castSuccEmb), Or.inl rfl,
+  · intro hj; by_cases hiC : i ∈ C.val
+    · have hjC : j ∈ C.val := (P.part_eq_of_mem C.property hiC) ▸ hj
+      exact ⟨insert (Fin.last n) (C.val.map Fin.castSuccEmb), Or.inl rfl,
         Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨j, hjC, rfl⟩),
         Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨i, hiC, rfl⟩)⟩
-    · have hne : P.part i ≠ C.1 := fun hEq ↦ hiC (hEq ▸ P.mem_part (Finset.mem_univ i))
+    · have hne : P.part i ≠ C.val := fun hEq ↦ hiC (hEq ▸ P.mem_part (Finset.mem_univ i))
       exact ⟨(P.part i).map Fin.castSuccEmb,
         Or.inr ⟨P.part i, ⟨hne, P.part_mem.mpr (Finset.mem_univ i)⟩, rfl⟩,
         Finset.mem_map.mpr ⟨j, hj, rfl⟩,
@@ -866,21 +873,21 @@ private lemma toNatPartition_extendFinSuccSingleton {n : ℕ}
 
 private lemma toNatPartition_adjoinFinLast {n : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin n))) (C : P.parts) :
-    toNatPartition (adjoinFinLast P C) = Nat.Partition.succPart (toNatPartition P) (#C.1) := by
+    toNatPartition (adjoinFinLast P C) = Nat.Partition.succPart (toNatPartition P) (#C.val) := by
   refine _root_.Nat.Partition.ext ?_
-  have hmem : #C.1 ∈ (toNatPartition P).parts := Multiset.mem_map.mpr ⟨C.1, C.2, rfl⟩
-  have hnot : insert (Fin.last n) (C.1.map Fin.castSuccEmb) ∉ (P.parts.erase C.1).map
+  have hmem : #C.val ∈ (toNatPartition P).parts := Multiset.mem_map.mpr ⟨C.val, C.property, rfl⟩
+  have hnot : insert (Fin.last n) (C.val.map Fin.castSuccEmb) ∉ (P.parts.erase C.val).map
       ⟨fun B ↦ B.map Fin.castSuccEmb, Finset.map_injective Fin.castSuccEmb⟩ := by
     rw [Finset.mem_map]; rintro ⟨B, _, hBeq⟩
     exact last_notMem_map_castSucc B
       ((congrArg (Fin.last n ∈ ·) hBeq).mpr (Finset.mem_insert_self _ _))
-  have hcons : #C.1 ::ₘ (P.parts.erase C.1).val.map Finset.card = (toNatPartition P).parts := by
-    rw [parts_toNatPartition, ← Multiset.map_cons, Finset.erase_val, Multiset.cons_erase C.2]
+  have hcons : #C.val ::ₘ (P.parts.erase C.val).val.map Finset.card = (toNatPartition P).parts := by
+    rw [parts_toNatPartition, ← Multiset.map_cons, Finset.erase_val, Multiset.cons_erase C.property]
   have herase :
-      (P.parts.erase C.1).val.map Finset.card = (toNatPartition P).parts.erase (#C.1) := by
-    simpa [Multiset.erase_cons_head] using congrArg (Multiset.erase · (#C.1)) hcons
+      (P.parts.erase C.val).val.map Finset.card = (toNatPartition P).parts.erase (#C.val) := by
+    simpa [Multiset.erase_cons_head] using congrArg (Multiset.erase · (#C.val)) hcons
   rw [parts_toNatPartition, adjoinFinLast, Finset.insert_val_of_notMem hnot, Multiset.map_cons,
-    Finset.card_insert_of_notMem (last_notMem_map_castSucc C.1), Finset.card_map,
+    Finset.card_insert_of_notMem (last_notMem_map_castSucc C.val), Finset.card_map,
     Nat.Partition.parts_succPart_of_mem hmem, Finset.map_val, Multiset.map_map]
   congr 1; rw [← herase]; exact Multiset.map_congr rfl fun _ _ ↦ Finset.card_map Fin.castSuccEmb
 
@@ -889,8 +896,8 @@ private lemma extendFinSuccSingleton_ne_adjoinFinLast {n : ℕ}
     extendFinSuccSingleton P ≠ adjoinFinLast P C := by
   intro hEq; have hpart := congrArg (fun Q ↦ #(Q.part (Fin.last n))) hEq
   rw [part_extendFinSuccSingleton_last, part_adjoinFinLast_last, Finset.card_singleton,
-    Finset.card_insert_of_notMem (last_notMem_map_castSucc C.1), Finset.card_map] at hpart
-  have hCpos : 0 < #C.1 := (P.nonempty_of_mem_parts C.2).card_pos; omega
+    Finset.card_insert_of_notMem (last_notMem_map_castSucc C.val), Finset.card_map] at hpart
+  have hCpos : 0 < #C.val := (P.nonempty_of_mem_parts C.property).card_pos; omega
 
 private lemma adjoinFinLast_injective {n : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin n))) : Function.Injective (adjoinFinLast P) := by
@@ -902,7 +909,7 @@ private lemma adjoinFinLast_injective {n : ℕ}
     rw [Finset.mem_insert, Finset.mem_map]
     exact ⟨by rintro (h | ⟨j, hj, hj'⟩); exacts [absurd h (Fin.castSucc_ne_last i),
       Fin.castSuccEmb.injective hj' ▸ hj], fun hi ↦ Or.inr ⟨i, hi, rfl⟩⟩
-  rw [← hi_iff C₁.1, hpart, hi_iff C₂.1]
+  rw [← hi_iff C₁.val, hpart, hi_iff C₂.val]
 
 private lemma ext_restrictFinLE_succ {n : ℕ}
     {Q₁ Q₂ : Finpartition (Finset.univ : Finset (Fin (n + 1)))}
@@ -937,7 +944,7 @@ private lemma eq_extend_or_adjoin_of_restrictFinLE_succ {n : ℕ}
     rw [part_adjoinFinLast_last]; refine Finset.ext fun y ↦ ?_
     rw [Finset.mem_insert, Finset.mem_map]
     rcases Fin.eq_castSucc_or_eq_last y with ⟨j, rfl⟩ | rfl
-    · have hj : j ∈ C₀.1 ↔ j.castSucc ∈ Q.part (Fin.last n) := by
+    · have hj : j ∈ C₀.val ↔ j.castSucc ∈ Q.part (Fin.last n) := by
         change j ∈ P.part i₀ ↔ _; rw [← hQ, mem_part_restrictFinLE_succ_iff, ← hpart_i₀]
       exact ⟨fun hy ↦ Or.inr ⟨j, hj.mpr hy, rfl⟩, by
         rintro (hbad | ⟨k, hk, hkj⟩)
@@ -1173,7 +1180,7 @@ theorem eppf_consistency {n : ℕ}
     Finpartition.toNatPartition_extendFinSuccSingleton]
   congr 1
   have hterm : ∀ C : P.parts, μ.real {Finpartition.adjoinFinLast P C} =
-      finPartitionEPPF μ (Nat.Partition.succPart (Finpartition.toNatPartition P) (#C.1)) :=
+      finPartitionEPPF μ (Nat.Partition.succPart (Finpartition.toNatPartition P) (#C.val)) :=
     fun C ↦ by
       rw [measureReal_singleton_eq_finPartitionEPPF hμ, Finpartition.toNatPartition_adjoinFinLast]
   rw [Finset.sum_congr rfl fun C _ ↦ hterm C, Finset.sum_coe_sort P.parts

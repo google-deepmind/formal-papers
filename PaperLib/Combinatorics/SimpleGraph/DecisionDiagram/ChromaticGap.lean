@@ -59,6 +59,8 @@ fractional colorings via rank-nullity, and Lovász's logarithmic integrality gap
   Optimization*, Springer, 1993, DOI: `10.1007/978-3-642-78240-4`.
 - W.-J. van Hoeve, *Graph coloring with decision diagrams*, Math. Program. **192** (2021),
   631–674, DOI: `10.1007/s10107-021-01662-x`.
+* Timo Brand, Stephan Held, *Fractional Chromatic Numbers from Exact Decision Diagrams*,
+  arXiv:2411.03003 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -392,10 +394,10 @@ theorem exists_optimal_vclp (G : SimpleGraph V) :
 
 private lemma exists_ker_nonpos_sum [DecidableEq V]
     (M : Finset (Finset V)) (hlt : Fintype.card V < M.card) :
-    ∃ d : M → ℝ, d ≠ 0 ∧ (∀ v : V, (∑ S : M, if v ∈ S.1 then d S else 0) = 0) ∧
+    ∃ d : M → ℝ, d ≠ 0 ∧ (∀ v : V, (∑ S : M, if v ∈ S.val then d S else 0) = 0) ∧
       ∑ S : M, d S ≤ 0 := by
   let Φ : (M → ℝ) →ₗ[ℝ] (V → ℝ) :=
-    { toFun := fun d v ↦ ∑ S : M, if v ∈ S.1 then d S else 0
+    { toFun := fun d v ↦ ∑ S : M, if v ∈ S.val then d S else 0
       map_add' := fun d₁ d₂ ↦ by
         ext v; simp only [Pi.add_apply, ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun S _ ↦ by split_ifs <;> simp
@@ -442,14 +444,14 @@ private lemma exists_sparse_optimal_fractionalColoring_aux (G : SimpleGraph V) :
       let negM : Finset M := Finset.univ.filter (fun S : M ↦ d S < 0)
       obtain ⟨S_neg, hS_neg⟩ := hex_neg
       have hnegM_ne : negM.Nonempty := ⟨S_neg, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hS_neg⟩⟩
-      let ratios : Finset ℝ := negM.image (fun S : M ↦ z S.1 / (-d S))
+      let ratios : Finset ℝ := negM.image (fun S : M ↦ z S.val / (-d S))
       have hratios_ne : ratios.Nonempty := hnegM_ne.image _
       let t : ℝ := ratios.min' hratios_ne
       obtain ⟨S₀, hS₀_mem, hS₀_eq⟩ := Finset.mem_image.mp (Finset.min'_mem ratios hratios_ne)
       have hdS₀_neg : d S₀ < 0 := (Finset.mem_filter.mp hS₀_mem).2
-      have hzS₀_pos : 0 < z S₀.1 := (Finset.mem_filter.mp S₀.2).2
+      have hzS₀_pos : 0 < z S₀.val := (Finset.mem_filter.mp S₀.property).2
       have ht_pos : 0 < t := by
-        rw [show t = z S₀.1 / (-d S₀) from hS₀_eq.symm]
+        rw [show t = z S₀.val / (-d S₀) from hS₀_eq.symm]
         exact div_pos hzS₀_pos (neg_pos.mpr hdS₀_neg)
       let z' : Finset V → ℝ := fun S ↦ if hS : S ∈ M then z S + t * d ⟨S, hS⟩ else 0
       have hz'_eq : ∀ S ∈ G.indepSets, z' S = z S + if hS : S ∈ M then t * d ⟨S, hS⟩ else 0 := by
@@ -499,10 +501,10 @@ private lemma exists_sparse_optimal_fractionalColoring_aux (G : SimpleGraph V) :
             · simp only [hv, ↓reduceIte]
           have h2 :
               ∑ S ∈ M, (if v ∈ S then (if hS : S ∈ M then t * d ⟨S, hS⟩ else 0) else 0) =
-                t * ∑ S : M, if v ∈ S.1 then d S else 0 := by
+                t * ∑ S : M, if v ∈ S.val then d S else 0 := by
             rw [← Finset.sum_coe_sort M, Finset.mul_sum]
             refine Finset.sum_congr rfl fun S _ ↦ ?_
-            by_cases hv : v ∈ S.1 <;> simp [hv]
+            by_cases hv : v ∈ S.val <;> simp [hv]
           rw [h1, h2, hd_ker v, mul_zero]
         rw [hsum_split, hker_sum, add_zero]
         exact hz.one_le_vertexWeight v
@@ -525,25 +527,25 @@ private lemma exists_sparse_optimal_fractionalColoring_aux (G : SimpleGraph V) :
           rw [hsum_eq, hpert]
           linarith [mul_nonpos_of_nonneg_of_nonpos ht_pos.le hd_sum]
         exact le_antisymm (htot_le.trans_eq htot) (fractionalChromaticNumber_le_totalWeight hz'_fc)
-      have hz'S₀_zero : z' S₀.1 = 0 := by
-        change (if hS : S₀.1 ∈ M then z S₀.1 + t * d ⟨S₀.1, hS⟩ else 0) = 0
-        rw [dite_eq_left S₀.2, show t = z S₀.1 / (-d S₀) from hS₀_eq.symm]
+      have hz'S₀_zero : z' S₀.val = 0 := by
+        change (if hS : S₀.val ∈ M then z S₀.val + t * d ⟨S₀.val, hS⟩ else 0) = 0
+        rw [dite_eq_left S₀.property, show t = z S₀.val / (-d S₀) from hS₀_eq.symm]
         have hne : -d S₀ ≠ 0 := neg_ne_zero.mpr hdS₀_neg.ne
         field_simp [hne, hdS₀_neg.ne]
         ring
-      have hM'_sub : G.indepSets.filter (fun S ↦ 0 < z' S) ⊆ M.erase S₀.1 := by
+      have hM'_sub : G.indepSets.filter (fun S ↦ 0 < z' S) ⊆ M.erase S₀.val := by
         intro S hS
         rw [Finset.mem_filter] at hS
         have hSM : S ∈ M := by
           by_contra hnot
           have h0 : z' S = 0 := by simp [z', hnot]
           linarith [hS.2]
-        have hne : S ≠ S₀.1 := fun hEq ↦ by rw [hEq, hz'S₀_zero] at hS; exact lt_irrefl 0 hS.2
+        have hne : S ≠ S₀.val := fun hEq ↦ by rw [hEq, hz'S₀_zero] at hS; exact lt_irrefl 0 hS.2
         exact Finset.mem_erase.mpr ⟨hne, hSM⟩
       have hcard' : (G.indepSets.filter fun S ↦ 0 < z' S).card ≤ m := by
-        have h1 : (G.indepSets.filter fun S ↦ 0 < z' S).card ≤ (M.erase S₀.1).card :=
+        have h1 : (G.indepSets.filter fun S ↦ 0 < z' S).card ≤ (M.erase S₀.val).card :=
           Finset.card_le_card hM'_sub
-        rw [Finset.card_erase_of_mem S₀.2] at h1
+        rw [Finset.card_erase_of_mem S₀.property] at h1
         have hM_le : M.card ≤ m + 1 := hcard
         omega
       exact ih z' hz'_fc hz'_tot hcard'
@@ -701,7 +703,7 @@ theorem chromaticNumber_toNat_le_one_add_log_mul_fractionalChromaticNumber
         calc
           (1 - 1 / w) ^ k ≤ (Real.exp (-(1 / w))) ^ k :=
             pow_le_pow_left₀ hbase_nonneg (Real.one_sub_le_exp_neg (1 / w)) k
-          _ = Real.exp ((k : ℝ) * (-(1 / w))) := (Real.exp_nat_mul (-(1 / w)) k).symm
+          _ = Real.exp ((k : ℝ) * (-(1 / w))) := (Real.exp_natCast_mul k (-(1 / w))).symm
           _ = Real.exp (-(k : ℝ) / w) := by ring_nf
       have hk_gt : w * Real.log (Fintype.card V) < (k : ℝ) := by
         simpa [k, m₀] using Nat.lt_floor_add_one (w * Real.log (Fintype.card V))
@@ -735,7 +737,7 @@ theorem chromaticNumber_toNat_le_one_add_log_mul_fractionalChromaticNumber
         · exact Or.inr ⟨i, Nat.lt_succ_self i, hv_s⟩
         · exact Or.inl (Finset.mem_sdiff.mpr ⟨hv_rem, hv_s⟩)
       · exact Or.inr ⟨j, Nat.lt_succ_of_lt hj, hv_step⟩
-  have hcov : ∀ v : V, ∃ j : Fin k, v ∈ step (rem j.1) := by
+  have hcov : ∀ v : V, ∃ j : Fin k, v ∈ step (rem j.val) := by
     intro v
     rcases hcov_aux k v with hv_rem | ⟨j, hj, hv_step⟩
     · simp [hrem_empty] at hv_rem
@@ -746,8 +748,8 @@ theorem chromaticNumber_toNat_le_one_add_log_mul_fractionalChromaticNumber
       have hv := Classical.choose_spec (hcov v)
       rw [hEq] at hu
       have hind :
-          G.IsIndepSet ((step (rem (Classical.choose (hcov v)).1) : Finset V) : Set V) :=
-        mem_indepSets_iff.mp (hstep_spec (rem (Classical.choose (hcov v)).1)).1
+          G.IsIndepSet ((step (rem (Classical.choose (hcov v)).val) : Finset V) : Set V) :=
+        mem_indepSets_iff.mp (hstep_spec (rem (Classical.choose (hcov v)).val)).1
       exact hind hu hv hadj.ne hadj
   have hchi_le_k : (G.chromaticNumber.toNat : ℝ) ≤ (k : ℝ) := by
     have hcol : G.Colorable k := by simpa using C.colorable

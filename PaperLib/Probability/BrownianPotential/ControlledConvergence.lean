@@ -62,6 +62,11 @@ functions, proved under standard Lean axioms.
 * `InnerProductSpace.HarmonicOnNhd.eqOn_zero_of_tendstoControlled` and
   `InnerProductSpace.HarmonicOnNhd.eqOn_of_tendstoControlled`: uniqueness of harmonic solutions to
   the Dirichlet problem under superharmonic-controlled boundary convergence on bounded open sets.
+
+## References
+
+* Lucian Beznea, Alexandra Teodor, *Positive solutions to semilinear Dirichlet problems with
+  general boundary data*, arXiv:2312.00126 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

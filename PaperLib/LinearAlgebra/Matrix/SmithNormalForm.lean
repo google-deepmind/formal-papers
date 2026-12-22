@@ -376,18 +376,18 @@ theorem exists_mul_mul_eq_rectDiagonal {R : Type*} [CommRing R] [IsDomain R]
     ext i j
     rw [LinearMap.toMatrix_apply]
     by_cases hj : (j : ℕ) < r
-    · rw [hbM_lt j hj, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, bK.repr_self,
+    · rw [hbM_lt j hj, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, bK.repr_self,
         Finsupp.single_apply]
       by_cases hij : (i : ℕ) = (j : ℕ)
       · have hi : (i : ℕ) < r := hij ▸ hj
-        have hfin : Fin.castLE hrk ⟨j, hj⟩ = i := Fin.ext hij.symm
+        have hfin : i = Fin.castLE hrk ⟨j, hj⟩ := Fin.ext hij
         rw [ite_eq_left hfin, mul_one, rectDiagonal_apply_same k m snf.a i j hij hi]
         congr 1
         exact Fin.ext hij.symm
-      · have hfin : Fin.castLE hrk ⟨j, hj⟩ ≠ i := fun h ↦ hij (Fin.ext_iff.mp h).symm
+      · have hfin : i ≠ Fin.castLE hrk ⟨j, hj⟩ := fun h ↦ hij (Fin.ext_iff.mp h)
         rw [ite_eq_right hfin, mul_zero, rectDiagonal_apply_ne k m snf.a hij]
     · have hge : r ≤ (j : ℕ) := Nat.le_of_not_lt hj
-      rw [hbM_ge j hge, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+      rw [hbM_ge j hge, map_zero, FunLike.coe_zero, Pi.zero_apply]
       by_cases hij : (i : ℕ) = (j : ℕ)
       · rw [rectDiagonal_apply_of_ge k m snf.a (hij ▸ hge)]
       · rw [rectDiagonal_apply_ne k m snf.a hij]

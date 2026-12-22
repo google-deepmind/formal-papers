@@ -10,7 +10,7 @@ public import PaperLib.Analysis.Variational.MoreauDecomposition
 import PaperLib.Analysis.Convex.DirectionalDerivative
 import PaperLib.Analysis.Convex.FenchelRockafellar
 import Mathlib.Analysis.Convex.Continuous
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Max-Affine Envelopes, Shape-Constrained Subdifferentials, and Moreau Smoothing
@@ -758,11 +758,6 @@ end ShapeEuclidean
 
 section MoreauSmoothing
 
-private lemma convex_epigraph_coe_of_convexOn_univ {E : Type*} [AddCommMonoid E] [Module ℝ E]
-    {ψ : E → ℝ} (hψ : ConvexOn ℝ Set.univ ψ) :
-    Convex ℝ {p : E × ℝ | (ψ p.1 : EReal) ≤ p.2} := by
-  classical simpa only [Set.mem_univ, ↓reduceIte] using convexOn_iff_convex_epigraph_ite.1 hψ
-
 private lemma lowerSemicontinuous_coe_of_continuous {X : Type*} [TopologicalSpace X] {ψ : X → ℝ}
     (hcont : Continuous ψ) : LowerSemicontinuous (fun y ↦ (ψ y : EReal)) :=
   (continuous_coe_real_ereal.comp hcont).lowerSemicontinuous
@@ -818,7 +813,7 @@ theorem isLeast_moreauEnvelope_inv_coe {ψ : H → ℝ} (hψ : ConvexOn ℝ Set.
         (moreauEnvelope (fun y ↦ (ψ y : EReal)) τ⁻¹ x) ∧
       ∀ y : H, ψ y + (τ : ℝ) / 2 * ‖y - x‖ ^ 2 = moreauEnvelope (fun z ↦ (ψ z : EReal)) τ⁻¹ x ↔
         y = proximalMap (fun z ↦ (ψ z : EReal)) τ⁻¹ x := by
-  have hprop := isProper_coe ψ; have hconv := convex_epigraph_coe_of_convexOn_univ hψ
+  have hprop := isProper_coe ψ; have hconv := hψ.convex_epigraph_coe
   have hlsc := lowerSemicontinuous_coe_of_continuous hcont
   have hτ_inv : 0 < τ⁻¹ := inv_pos.2 hτ; have hτ' : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
   have hpen (a b : H) : ‖a - b‖ ^ 2 / (2 * ((τ⁻¹ : ℝ≥0) : ℝ)) = (τ : ℝ) / 2 * ‖b - a‖ ^ 2 := by
@@ -858,7 +853,7 @@ theorem isLeast_epigraph_moreauEnvelope_inv_coe {ψ : H → ℝ} (hψ : ConvexOn
 theorem convexOn_moreauEnvelope_inv_coe {ψ : H → ℝ} (hψ : ConvexOn ℝ Set.univ ψ)
     (hcont : Continuous ψ) {τ : ℝ≥0} (hτ : 0 < τ) :
     ConvexOn ℝ Set.univ (moreauEnvelope (fun y ↦ (ψ y : EReal)) τ⁻¹) :=
-  convexOn_moreauEnvelope (isProper_coe ψ) (convex_epigraph_coe_of_convexOn_univ hψ)
+  convexOn_moreauEnvelope (isProper_coe ψ) hψ.convex_epigraph_coe
     (lowerSemicontinuous_coe_of_continuous hcont) (inv_pos.2 hτ)
 
 theorem hasGradientAt_moreauEnvelope_inv_coe {ψ : H → ℝ} (hψ : ConvexOn ℝ Set.univ ψ)
@@ -866,7 +861,7 @@ theorem hasGradientAt_moreauEnvelope_inv_coe {ψ : H → ℝ} (hψ : ConvexOn �
     HasGradientAt (moreauEnvelope (fun y ↦ (ψ y : EReal)) τ⁻¹)
       ((τ : ℝ) • (x - proximalMap (fun y ↦ (ψ y : EReal)) τ⁻¹ x)) x := by
   simpa only [NNReal.coe_inv, inv_inv] using hasGradientAt_moreauEnvelope (isProper_coe ψ)
-    (convex_epigraph_coe_of_convexOn_univ hψ) (lowerSemicontinuous_coe_of_continuous hcont)
+    hψ.convex_epigraph_coe (lowerSemicontinuous_coe_of_continuous hcont)
     (inv_pos.2 hτ) x
 
 /-- **Beck–Teboulle smooth approximation sandwich for continuous convex `ψ : H → ℝ`.** -/
@@ -879,7 +874,7 @@ theorem sub_moreauEnvelope_inv_coe_sandwich {ψ : H → ℝ} (hψ : ConvexOn ℝ
         ψ x - moreauEnvelope (fun y ↦ (ψ y : EReal)) τ⁻¹ x ≤
           Metric.infDist 0 (subdifferential (innerₗ H) (fun y ↦ (ψ y : EReal)) x) ^ 2 /
             (2 * (τ : ℝ))) := by
-  have hprop := isProper_coe ψ; have hconv := convex_epigraph_coe_of_convexOn_univ hψ
+  have hprop := isProper_coe ψ; have hconv := hψ.convex_epigraph_coe
   have hlsc := lowerSemicontinuous_coe_of_continuous hcont; have hτ_inv : 0 < τ⁻¹ := inv_pos.2 hτ
   have hrew (a : ℝ) : ((τ⁻¹ : ℝ≥0) : ℝ) / 2 * a = a / (2 * (τ : ℝ)) := by rw [NNReal.coe_inv]; ring
   refine ⟨sub_nonneg.2 (by

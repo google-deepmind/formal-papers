@@ -45,9 +45,14 @@ isomorphism inversion, as well as right-additivity `(g₁ + g₂) ≫ f = g₁ �
 * `CategoryTheory.IsDiffLinear.zero_comp`, `CategoryTheory.IsDiffLinear.add_comp`,
   `CategoryTheory.IsDiffLinear.neg_comp`, `CategoryTheory.IsDiffLinear.sub_comp`: right-additivity
   of differential-linear morphisms.
+
+## References
+
+* Dan Shiebler, *Generalized Optimization: A First Step Towards Category Theoretic Learning
+  Theory*, arXiv:2109.10262 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe v u
 
@@ -179,6 +184,7 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
 
 /-- A morphism `f : A ⟶ B` in a Cartesian differential category is *differential-linear* if its
 forward derivative ignores the basepoint and equals `snd A A ≫ f`. -/
+@[expose]
 def IsDiffLinear {A B : C} (f : A ⟶ B) : Prop :=
   cartDeriv f = snd A A ≫ f
 
@@ -271,6 +277,102 @@ theorem tensorHom {A₁ B₁ A₂ B₂ : C} {f : A₁ ⟶ B₁} {g : A₂ ⟶ B�
     IsDiffLinear (f ⊗ₘ g) := by
   rw [← lift_fst_comp_snd_comp]
   exact ((fst A₁ A₂).comp hf).lift ((snd A₁ A₂).comp hg)
+
+/-- Natural scalar multiples of differential-linear morphisms are differential-linear. -/
+theorem nsmul {A B : C} (n : ℕ) {f : A ⟶ B} (hf : IsDiffLinear f) :
+    IsDiffLinear (n • f) :=
+  Nat.rec (by simp) (fun _ ih ↦ by rw [succ_nsmul]; exact ih.add hf) n
+
+/-- Left whiskerings `A ◁ g` of differential-linear morphisms are differential-linear. -/
+theorem whiskerLeft (A : C) {B₁ B₂ : C} {g : B₁ ⟶ B₂} (hg : IsDiffLinear g) :
+    IsDiffLinear (A ◁ g) := by
+  have h : A ◁ g =
+      CartesianMonoidalCategory.lift (CartesianMonoidalCategory.fst A B₁)
+        (CartesianMonoidalCategory.snd A B₁ ≫ g) := by
+    ext <;> simp
+  rw [h]
+  exact (fst A B₁).lift ((snd A B₁).comp hg)
+
+/-- Right whiskerings `f ▷ B` of differential-linear morphisms are differential-linear. -/
+theorem whiskerRight {A₁ A₂ : C} {f : A₁ ⟶ A₂} (hf : IsDiffLinear f) (B : C) :
+    IsDiffLinear (f ▷ B) := by
+  have h : f ▷ B =
+      CartesianMonoidalCategory.lift (CartesianMonoidalCategory.fst A₁ B ≫ f)
+        (CartesianMonoidalCategory.snd A₁ B) := by
+    ext <;> simp
+  rw [h]
+  exact ((fst A₁ B).comp hf).lift (snd A₁ B)
+
+/-- Forward associators `(α_ A B D).hom` are differential-linear. -/
+@[simp]
+theorem associator_hom (A B D : C) : IsDiffLinear (α_ A B D).hom := by
+  have h : (α_ A B D).hom =
+      CartesianMonoidalCategory.lift
+        (CartesianMonoidalCategory.fst (A ⊗ B) D ≫ CartesianMonoidalCategory.fst A B)
+        (CartesianMonoidalCategory.lift
+          (CartesianMonoidalCategory.fst (A ⊗ B) D ≫ CartesianMonoidalCategory.snd A B)
+          (CartesianMonoidalCategory.snd (A ⊗ B) D)) := by
+    ext <;> simp
+  rw [h]
+  exact ((fst (A ⊗ B) D).comp (fst A B)).lift
+    (((fst (A ⊗ B) D).comp (snd A B)).lift (snd (A ⊗ B) D))
+
+/-- Inverse associators `(α_ A B D).inv` are differential-linear. -/
+@[simp]
+theorem associator_inv (A B D : C) : IsDiffLinear (α_ A B D).inv := by
+  have h : (α_ A B D).inv =
+      CartesianMonoidalCategory.lift
+        (CartesianMonoidalCategory.lift (CartesianMonoidalCategory.fst A (B ⊗ D))
+          (CartesianMonoidalCategory.snd A (B ⊗ D) ≫ CartesianMonoidalCategory.fst B D))
+        (CartesianMonoidalCategory.snd A (B ⊗ D) ≫ CartesianMonoidalCategory.snd B D) := by
+    ext <;> simp
+  rw [h]
+  exact ((fst A (B ⊗ D)).lift ((snd A (B ⊗ D)).comp (fst B D))).lift
+    ((snd A (B ⊗ D)).comp (snd B D))
+
+/-- Forward left unitors `(λ_ A).hom` are differential-linear. -/
+@[simp]
+theorem leftUnitor_hom (A : C) : IsDiffLinear (λ_ A).hom := by
+  rw [CartesianMonoidalCategory.leftUnitor_hom]
+  exact snd (𝟙_ C) A
+
+/-- Inverse left unitors `(λ_ A).inv` are differential-linear. -/
+@[simp]
+theorem leftUnitor_inv (A : C) : IsDiffLinear (λ_ A).inv := by
+  have h : (λ_ A).inv = CartesianMonoidalCategory.lift (CartesianMonoidalCategory.toUnit A) (𝟙 A) :=
+    by ext; simp
+  rw [h]
+  exact (toUnit A).lift (id A)
+
+/-- Forward right unitors `(ρ_ A).hom` are differential-linear. -/
+@[simp]
+theorem rightUnitor_hom (A : C) : IsDiffLinear (ρ_ A).hom := by
+  rw [CartesianMonoidalCategory.rightUnitor_hom]
+  exact fst A (𝟙_ C)
+
+/-- Inverse right unitors `(ρ_ A).inv` are differential-linear. -/
+@[simp]
+theorem rightUnitor_inv (A : C) : IsDiffLinear (ρ_ A).inv := by
+  have h : (ρ_ A).inv = CartesianMonoidalCategory.lift (𝟙 A) (CartesianMonoidalCategory.toUnit A) :=
+    by ext; simp
+  rw [h]
+  exact (id A).lift (toUnit A)
+
+/-- Forward braidings `(β_ A B).hom` in a braided CDC are differential-linear. -/
+@[simp]
+theorem braiding_hom [BraidedCategory C] (A B : C) : IsDiffLinear (β_ A B).hom := by
+  rw [← CartesianMonoidalCategory.lift_snd_fst]
+  exact (snd A B).lift (fst A B)
+
+/-- Inverse braidings `(β_ A B).inv` in a braided CDC are differential-linear. -/
+@[simp]
+theorem braiding_inv [BraidedCategory C] (A B : C) : IsDiffLinear (β_ A B).inv := by
+  have h : (β_ A B).inv =
+      CartesianMonoidalCategory.lift (CartesianMonoidalCategory.snd B A)
+        (CartesianMonoidalCategory.fst B A) := by
+    ext <;> simp
+  rw [h]
+  exact (snd B A).lift (fst B A)
 
 /-- Differential-linear morphisms are closed under iterated Cartesian powers `homPow`. -/
 theorem homPow {A B : C} {f : A ⟶ B} (hf : IsDiffLinear f) :

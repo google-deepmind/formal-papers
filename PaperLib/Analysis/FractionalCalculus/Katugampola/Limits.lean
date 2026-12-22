@@ -49,6 +49,11 @@ All declarations below reside in `namespace MeasureTheory.Katugampola`:
   `MeasureTheory.Katugampola.tendsto_katugampolaIntegralRight_nhds_one_of_continuousOn`,
   `MeasureTheory.Katugampola.tendsto_katugampolaIntegral_nhdsGT_zero_of_continuousOn`,
   `MeasureTheory.Katugampola.tendsto_katugampolaIntegralRight_nhdsGT_zero_of_continuousOn`
+
+## References
+
+* Peter Olamide Olanipekun, *Fractional Integral Estimates of Hermite-Hadamard type in Global
+  Nonpositive Curvature Spaces*, arXiv:2404.09400 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

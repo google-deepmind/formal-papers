@@ -24,6 +24,11 @@ to the two-sided multiplicatively `2`-periodic factor `Nat.divisorChainPeriodicF
   `|θ| ≤ t * (Real.log (1 / t)) ^ (-(3 / 8))`.
 
 All proofs use standard Lean axioms.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,7 +131,7 @@ private lemma exists_norm_binaryPartitionGen_exp_sub_le_of_ge_half :
         linarith [Real.add_one_le_exp ((n : ℝ) / 8)]
       have hmul : (Real.exp (1 / 4)) ^ n * Real.exp ((n : ℝ) / 8) *
           (Real.exp (-(1 / 2 : ℝ))) ^ n = (Real.exp (-(1 / 8 : ℝ))) ^ n := by
-        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add,
+        rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add,
           ← Real.exp_add]; congr 1; ring
       exact le_trans (mul_le_mul (mul_le_mul (hbound n) hn_exp (Nat.cast_nonneg _) (by positivity))
         (le_refl _) (by positivity) (by positivity)) (by rw [← hmul]; ring_nf; rfl))
@@ -153,7 +158,7 @@ private lemma exists_norm_binaryPartitionGen_exp_sub_le_of_ge_half :
           (binaryPartition n : ℂ) * (Complex.exp (-(s : ℂ))) ^ n =
         (binaryPartition n : ℂ) * (Complex.exp (-(s : ℂ))) ^ n *
           (Complex.exp (Complex.I * (((n : ℝ) * psi : ℝ) : ℂ)) - 1) := by
-      rw [Complex.exp_add, mul_pow, ← Complex.exp_nat_mul (Complex.I * (psi : ℂ)),
+      rw [Complex.exp_add, mul_pow, ← Complex.exp_natCast_mul n (Complex.I * (psi : ℂ)),
         show (n : ℂ) * (Complex.I * (psi : ℂ)) = Complex.I * (((n : ℝ) * psi : ℝ) : ℂ) by
           push_cast; ring]
       ring
@@ -336,7 +341,8 @@ private lemma tsum_ite_gt_exp_le {t M : ℝ} (ht : 0 < t) (hM : 1 ≤ M) :
     rw [ite_eq_left_iff.mpr fun h ↦ absurd hgt h]
     have hexp_le : Real.exp (-(2 * ((2 : ℝ) ^ (k + R) * t))) ≤
         Real.exp (-(2 * (((k : ℝ) + 1) * M))) := Real.exp_le_exp.mpr (by linarith)
-    exact le_trans hexp_le (le_of_eq (by rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring))
+    exact le_trans hexp_le (le_of_eq
+        (by rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring))
   have hgeom := (summable_geometric_of_lt_one (Real.exp_pos _).le hlt_exp).mul_left
     (Real.exp (-(2 * M)))
   have hsum_shift := Summable.of_nonneg_of_le (fun _ ↦ by split_ifs <;> positivity) hshift_le hgeom
@@ -916,10 +922,10 @@ theorem tendsto_divisorChainRatio_main_arc :
         have h := (div_le_iff₀ hu_pos).mp (hv_abs.le.trans hα_le_sixth); linarith
       have hcTerm_eq : cTerm r = mainArcTerm u v := by
         have hz_r : z ^ (2 ^ r) = Complex.exp (-(u : ℂ) + Complex.I * (v : ℂ)) := by
-          dsimp [z, u, v]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+          dsimp [z, u, v]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
         have hz_r1 : z ^ (2 ^ (r + 1)) =
             Complex.exp (-((2 * u : ℝ) : ℂ) + Complex.I * ((2 * v : ℝ) : ℂ)) := by
-          dsimp [z, u, v]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+          dsimp [z, u, v]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
         dsimp [cTerm, mainArcTerm]; rw [hz_r, hz_r1]
       have hpTerm_eq : divisorChainPeriodicTerm t r = realArcTerm u := by
         rw [divisorChainPeriodicTerm_eq_realArcTerm]; dsimp [u]; rw [zpow_natCast]

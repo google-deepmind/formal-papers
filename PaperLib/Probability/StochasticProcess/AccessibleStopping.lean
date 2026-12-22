@@ -21,16 +21,16 @@ independent-coincidence corollary, and `Bool` / `Exp(1)` witnesses.
 
 ## Main declarations
 
-* `MeasureTheory.Filtration.strictlyPriorSigma`, `MeasureTheory.Filtration.predictable_mono`,
+* `MeasureTheory.Filtration.strictlyPriorSigma`,
   `MeasureTheory.IsPredictableStoppingTime.mono_filtration`.
 * `MeasureTheory.IsAccessibleStoppingTime`, `MeasureTheory.disjointifyStoppingSeq`,
   `MeasureTheory.IsAccessibleStoppingTime.exists_pairwiseDisjoint_enveloping`.
 * `MeasureTheory.IsTotallyInaccessibleStoppingTime`,
   `MeasureTheory.IsTotallyInaccessibleStoppingTime.measure_eq_of_indep`,
   `MeasureTheory.measure_eq_announced_of_martingale_compensatedDefaultProcess`,
-  `MeasureTheory.measure_eq_announced_join₂_of_indep`,
+  `MeasureTheory.measure_eq_announced_sup_of_indep`,
   `MeasureTheory.measure_eq_announced_of_martingale_withTop_compensated`,
-  `MeasureTheory.measure_eq_announced_join₂_withTop_of_indep`.
+  `MeasureTheory.measure_eq_announced_sup_withTop_of_indep`.
 * `MeasureTheory.IsStoppingTimeDecomp`,
   `MeasureTheory.IsStoppingTime.exists_isStoppingTimeDecomp`,
   `MeasureTheory.IsStoppingTimeDecomp.ae_eq_acc_of_indep`.
@@ -471,7 +471,7 @@ private lemma stoppedValue_withTop_compensated_spec {η : Ω → WithTop ℝ≥0
   let Mstop : ℝ≥0 → Ω → ℝ := fun t ω ↦ Morig (min t T) ω
   have hMstop : Martingale Mstop 𝒢 P := by
     refine ⟨fun t ↦ (hM.stronglyAdapted (min t T)).mono (𝒢.mono (min_le_left t T)),
-      fun s t hst ↦ ?_⟩
+      fun {s t} hst ↦ ?_⟩
     by_cases hsT : s ≤ T
     · simpa only [Mstop, Morig, min_eq_left hsT] using hM.condExp_ae_eq (min_le_min_right T hst)
     · push Not at hsT
@@ -736,27 +736,27 @@ theorem measure_eq_announced_of_martingale_compensatedDefaultProcess
         hτ hA_cont hA_mono hM hσ)
 
 /-- **Independent-join permanence (positive-time form)**: under `Indep (⨆ t, ℱ t) (⨆ t, ℋ t) P`, a
-continuous-compensator default time avoids every `(ℱ.join₂ ℋ)`-announced time on `{0 < τ}` a.s. -/
-theorem measure_eq_announced_join₂_of_pos_of_indep
+continuous-compensator default time avoids every `(ℱ ⊔ ℋ)`-announced time on `{0 < τ}` a.s. -/
+theorem measure_eq_announced_sup_of_pos_of_indep
     (hτ : IsStoppingTime ℱ (fun ω ↦ (τ ω : WithTop ℝ≥0)))
     (hA_cont : ∀ ω, Continuous (fun t ↦ A t ω)) (hA_mono : ∀ ω, Monotone (fun t ↦ A t ω))
     (hM : Martingale (compensatedDefaultProcess τ A) ℱ P)
-    (hInd : Indep (⨆ t, ℱ t) (⨆ t, ℋ t) P) (hσ : IsAnnouncedStoppingTime (ℱ.join₂ ℋ) σ) :
+    (hInd : Indep (⨆ t, ℱ t) (⨆ t, ℋ t) P) (hσ : IsAnnouncedStoppingTime (ℱ ⊔ ℋ) σ) :
     P {ω | (τ ω : WithTop ℝ≥0) = σ ω ∧ 0 < τ ω} = 0 :=
   measure_eq_announced_of_pos_of_martingale_compensatedDefaultProcess
-    (hτ.mono_filtration (ℱ.le_join₂_left ℋ)) hA_cont hA_mono (hM.join₂_left_of_indep hInd) hσ
+    (hτ.mono_filtration le_sup_left) hA_cont hA_mono (hM.sup_left_of_indep hInd) hσ
 
 /-- **Independent-join permanence**: under `P {ω | τ ω = 0} = 0` and
 `Indep (⨆ t, ℱ t) (⨆ t, ℋ t) P`, a continuous-compensator default time avoids every
-`(ℱ.join₂ ℋ)`-announced stopping time `P`-a.s. -/
-theorem measure_eq_announced_join₂_of_indep
+`(ℱ ⊔ ℋ)`-announced stopping time `P`-a.s. -/
+theorem measure_eq_announced_sup_of_indep
     (hτ : IsStoppingTime ℱ (fun ω ↦ (τ ω : WithTop ℝ≥0))) (hτ0 : P {ω | τ ω = 0} = 0)
     (hA_cont : ∀ ω, Continuous (fun t ↦ A t ω)) (hA_mono : ∀ ω, Monotone (fun t ↦ A t ω))
     (hM : Martingale (compensatedDefaultProcess τ A) ℱ P)
-    (hInd : Indep (⨆ t, ℱ t) (⨆ t, ℋ t) P) (hσ : IsAnnouncedStoppingTime (ℱ.join₂ ℋ) σ) :
+    (hInd : Indep (⨆ t, ℱ t) (⨆ t, ℋ t) P) (hσ : IsAnnouncedStoppingTime (ℱ ⊔ ℋ) σ) :
     P {ω | (τ ω : WithTop ℝ≥0) = σ ω} = 0 :=
   measure_eq_announced_of_martingale_compensatedDefaultProcess
-    (hτ.mono_filtration (ℱ.le_join₂_left ℋ)) hτ0 hA_cont hA_mono (hM.join₂_left_of_indep hInd) hσ
+    (hτ.mono_filtration le_sup_left) hτ0 hA_cont hA_mono (hM.sup_left_of_indep hInd) hσ
 
 /-- **Continuous-compensator criterion for `WithTop ℝ≥0` stopping times**: if `η : Ω → WithTop ℝ≥0`
 is a `𝒢`-stopping time with `P {ω | η ω = 0} = 0` whose stopped indicator
@@ -787,17 +787,17 @@ theorem measure_eq_announced_of_martingale_withTop_compensated
 /-- **Independent-join permanence for `WithTop ℝ≥0` stopping times**: under
 `Indep (⨆ t, ℱ t) (⨆ t, ℋ t) P`, a general `ℱ`-stopping time `η : Ω → WithTop ℝ≥0` with
 `P {η = 0} = 0` admitting a continuous monotone `(ℱ, P)`-compensator avoids every
-`(ℱ.join₂ ℋ)`-announced stopping time on `{η < ⊤}` `P`-a.s. -/
-theorem measure_eq_announced_join₂_withTop_of_indep
+`(ℱ ⊔ ℋ)`-announced stopping time on `{η < ⊤}` `P`-a.s. -/
+theorem measure_eq_announced_sup_withTop_of_indep
     {η : Ω → WithTop ℝ≥0} (hη : IsStoppingTime ℱ η)
     (hη0 : P {ω | η ω = ((0 : ℝ≥0) : WithTop ℝ≥0)} = 0)
     (hA_cont : ∀ ω, Continuous (fun t ↦ A t ω)) (hA_mono : ∀ ω, Monotone (fun t ↦ A t ω))
     (hM : Martingale (fun (t : ℝ≥0) ω ↦ (if η ω ≤ (t : WithTop ℝ≥0) then (1 : ℝ) else 0) -
       A (min (t : WithTop ℝ≥0) (η ω)).untopA ω) ℱ P)
-    (hInd : Indep (⨆ t, ℱ t) (⨆ t, ℋ t) P) (hσ : IsAnnouncedStoppingTime (ℱ.join₂ ℋ) σ) :
+    (hInd : Indep (⨆ t, ℱ t) (⨆ t, ℋ t) P) (hσ : IsAnnouncedStoppingTime (ℱ ⊔ ℋ) σ) :
     P {ω | η ω = σ ω ∧ η ω < ⊤} = 0 :=
   measure_eq_announced_of_martingale_withTop_compensated
-    (hη.mono_filtration (ℱ.le_join₂_left ℋ)) hη0 hA_cont hA_mono (hM.join₂_left_of_indep hInd) hσ
+    (hη.mono_filtration le_sup_left) hη0 hA_cont hA_mono (hM.sup_left_of_indep hInd) hσ
 end ContinuousCompensator
 end TotallyInaccessible
 

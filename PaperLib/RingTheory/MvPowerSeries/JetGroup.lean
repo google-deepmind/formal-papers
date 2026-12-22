@@ -57,6 +57,11 @@ witness at `(k, m) = (3, 1)`.
   `MvPowerSeries.CoordAuto.not_commute_relCongruenceKernel_three_one`,
   `MvPowerSeries.CoordAuto.not_isMulCommutative_relCongruenceKernel_three_one`: sharpness witness
   showing non-abelianness of `G_{3, 1}(σ, R)` whenever `2 ≤ Nat.card σ` and `R` is nontrivial.
+
+## References
+
+* Xue Zhang, *Periodic multivariate formal power series*, arXiv:2206.05525 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,9 +364,6 @@ theorem coe_truncPolyFamily_apply (k : ℕ) (f : σ → MvPowerSeries σ R) (i :
   funext i; ext d
   rw [truncPolyFamily_apply, ← MvPolynomial.coeff_coe, ← truncTotalFamily_apply,
     truncTotalFamily_X_of_pos hk, coeff_X, MvPolynomial.coeff_X]
-  by_cases hdi : d = Finsupp.single i 1
-  · simp [hdi]
-  · simp [hdi, ne_comm.mp hdi]
 
 end TruncPolyFamily
 
@@ -382,27 +384,30 @@ private noncomputable def bandLinearEquiv (σ R : Type*) [CommRing R] [Finite σ
   have hfin : Finite {d : σ →₀ ℕ // a ≤ d.degree ∧ d.degree ≤ b} := finite_degree_band σ a b
   let _ : Fintype {d : σ →₀ ℕ // a ≤ d.degree ∧ d.degree ≤ b} := Fintype.ofFinite _
   exact
-    { toFun := fun p id ↦ (p.1 id.1).coeff id.2.1
+    { toFun := fun p id ↦ (p.val id.1).coeff id.2.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun c ↦ ⟨fun i ↦ ∑ d : {d : σ →₀ ℕ // a ≤ d.degree ∧ d.degree ≤ b},
-        MvPolynomial.monomial d.1 (c (i, d)), (hS _).mpr fun i d hd ↦ by
+        MvPolynomial.monomial d.val (c (i, d)), (hS _).mpr fun i d hd ↦ by
           rw [MvPolynomial.coeff_sum]; exact Finset.sum_eq_zero fun e _ ↦ by
-            rw [MvPolynomial.coeff_monomial, ite_eq_right]; rintro rfl; exact hd e.2⟩
+            rw [MvPolynomial.coeff_monomial, ite_eq_right]; rintro rfl; exact hd e.property⟩
       left_inv := fun p ↦ Subtype.ext (funext fun i ↦ MvPolynomial.ext _ _ fun d ↦ by
         rw [MvPolynomial.coeff_sum]
         by_cases hd : a ≤ d.degree ∧ d.degree ≤ b
         · rw [Finset.sum_eq_single ⟨d, hd⟩]
           · simp
-          · intro e _ he; rw [MvPolynomial.coeff_monomial, ite_eq_right fun h ↦ he (Subtype.ext h)]
+          · intro e _ he
+            rw [MvPolynomial.coeff_monomial, ite_eq_right fun h ↦ he (Subtype.ext h.symm)]
           · intro hmem; exact absurd (Finset.mem_univ _) hmem
         · rw [Finset.sum_eq_zero]
-          · exact ((hS p.1).mp p.2 i d hd).symm
-          · intro e _; rw [MvPolynomial.coeff_monomial, ite_eq_right]; rintro rfl; exact hd e.2)
+          · exact ((hS p.val).mp p.property i d hd).symm
+          · intro e _; rw [MvPolynomial.coeff_monomial, ite_eq_right]; rintro rfl; exact hd
+              e.property)
       right_inv := fun c ↦ funext fun ⟨i, d⟩ ↦ by
         dsimp only; rw [MvPolynomial.coeff_sum, Finset.sum_eq_single d]
         · simp
-        · intro e _ he; rw [MvPolynomial.coeff_monomial, ite_eq_right fun h ↦ he (Subtype.ext h)]
+        · intro e _ he
+          rw [MvPolynomial.coeff_monomial, ite_eq_right fun h ↦ he (Subtype.ext h.symm)]
         · intro hmem; exact absurd (Finset.mem_univ _) hmem }
 
 /-- The `R`-submodule `V_k(σ, R)` of constant-free polynomial tuples of total degree at most `k`. -/
@@ -459,7 +464,7 @@ noncomputable def jetTruncSpaceEquivFun (σ R : Type*) [CommRing R] [Finite σ] 
 /-- Forward evaluation of `jetTruncSpaceEquivFun`. -/
 @[simp, grind =] theorem jetTruncSpaceEquivFun_apply (σ R : Type*) [CommRing R] [Finite σ] (k : ℕ)
     (p : jetTruncSpace σ R k) (idx : jetMonomialIdx σ k) :
-    jetTruncSpaceEquivFun σ R k p idx = (p.1 idx.1).coeff idx.2.1 := by
+    jetTruncSpaceEquivFun σ R k p idx = (p.val idx.1).coeff idx.2.val := by
   rfl
 
 /-- Inverse coefficient evaluation of `jetTruncSpaceEquivFun`. -/
@@ -475,11 +480,11 @@ noncomputable def jetTruncSpaceEquivFun (σ R : Type*) [CommRing R] [Finite σ] 
     simpa [jetTruncSpaceEquivFun_apply] using hcoeff
   · rw [dite_eq_right h]
     by_cases hk : k < d.degree
-    · exact (((jetTruncSpaceEquivFun σ R k).symm c).2 i).1 d hk
+    · exact (((jetTruncSpaceEquivFun σ R k).symm c).property i).1 d hk
     · have hdz : d = 0 := (Finsupp.degree_eq_zero_iff d).mp (by omega)
       subst hdz
       rw [← MvPolynomial.constantCoeff_eq]
-      exact (((jetTruncSpaceEquivFun σ R k).symm c).2 i).2
+      exact (((jetTruncSpaceEquivFun σ R k).symm c).property i).2
 
 /-- The affine subspace `⨁_{j=m+1}^k (R[X_σ]_j)^σ` parameterizing `G_{k, m}(σ, R)` for
 `1 ≤ m ≤ k`. -/
@@ -568,8 +573,8 @@ noncomputable def jetGroupEquivJetPoly (σ R : Type*) [CommRing R] [Fintype σ] 
       funext i; ext d
       have := congrArg (fun f : σ → MvPowerSeries σ R ↦ coeff d (f i)) hmk
       simpa [truncTotalFamily_apply, truncPolyFamily_apply, MvPolynomial.coeff_coe] using this)
-  invFun p := jetMk σ R k ⟨fun i ↦ (p.1 i : MvPowerSeries σ R),
-    isFormalCoordAuto_coe_of_mem_jetPolySet p.2⟩
+  invFun p := jetMk σ R k ⟨fun i ↦ (p.val i : MvPowerSeries σ R),
+    isFormalCoordAuto_coe_of_mem_jetPolySet p.property⟩
   left_inv x := by
     obtain ⟨φ, rfl⟩ := jetMk_surjective σ R k x
     rw [jetMk_eq_iff]
@@ -578,7 +583,7 @@ noncomputable def jetGroupEquivJetPoly (σ R : Type*) [CommRing R] [Fintype σ] 
       truncTotalFamily k (φ : σ → MvPowerSeries σ R)
     rw [coe_truncPolyFamily, truncTotalFamily_idem]
   right_inv p := Subtype.ext <|
-    truncPolyFamily_coe_of_mem_jetTruncSpace (mem_jetPolySet_iff.mp p.2).1
+    truncPolyFamily_coe_of_mem_jetTruncSpace (mem_jetPolySet_iff.mp p.property).1
 
 @[simp] theorem jetGroupEquivJetPoly_mk {σ R : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
     {k : ℕ} (hk : 1 ≤ k) (φ : CoordAuto σ R) :
@@ -588,8 +593,8 @@ noncomputable def jetGroupEquivJetPoly (σ R : Type*) [CommRing R] [Fintype σ] 
 theorem jetGroupEquivJetPoly_symm_mk {σ R : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
     {k : ℕ} (hk : 1 ≤ k) (p : jetPolySet σ R k) :
     (jetGroupEquivJetPoly σ R hk).symm p =
-      jetMk σ R k ⟨fun i ↦ (p.1 i : MvPowerSeries σ R),
-        isFormalCoordAuto_coe_of_mem_jetPolySet p.2⟩ := by rfl
+      jetMk σ R k ⟨fun i ↦ (p.val i : MvPowerSeries σ R),
+        isFormalCoordAuto_coe_of_mem_jetPolySet p.property⟩ := by rfl
 
 @[simp] theorem jetGroupEquivJetPoly_one {σ R : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
     {k : ℕ} (hk : 1 ≤ k) :
@@ -637,9 +642,9 @@ noncomputable def universalOriginJacobianDet (σ R : Type*) [CommRing R] [Fintyp
 `det J(p)`. -/
 theorem eval_universalOriginJacobianDet (σ R : Type*) [CommRing R] [Fintype σ] [DecidableEq σ]
     (k : ℕ) (hk : 1 ≤ k) (p : jetTruncSpace σ R k) :
-    MvPolynomial.eval (fun id ↦ (p.1 id.1).coeff id.2.1)
+    MvPolynomial.eval (fun id ↦ (p.val id.1).coeff id.2.val)
         (universalOriginJacobianDet σ R k hk) =
-      (originJacobian (fun i ↦ (p.1 i : MvPowerSeries σ R))).det := by
+      (originJacobian (fun i ↦ (p.val i : MvPowerSeries σ R))).det := by
   rw [universalOriginJacobianDet, RingHom.map_det]
   congr 1; ext i j
   simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, MvPolynomial.eval_X,
@@ -669,7 +674,7 @@ theorem add_X_mem_jetPolySet {σ R : Type*} [CommRing R] [Fintype σ] [Decidable
   have h1 : ∀ (i : σ) (d : σ →₀ ℕ), d.degree ≤ 1 → (p i).coeff d = 0 :=
     fun i d hd ↦ ((mem_jetRelAffineSpace_iff.mp hp) i).2 d (le_trans hd hm)
   refine ⟨fun i ↦ ⟨fun d hd ↦ ?_, ?_⟩, ?_⟩
-  · rw [Pi.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+  · rw [Pi.add_apply, AddMonoidAlgebra.coeff_add, add_apply,
       ((mem_jetRelAffineSpace_iff.mp hp) i).1 d hd, add_zero, MvPolynomial.coeff_X, ite_eq_right]
     rintro rfl; simp at hd; omega
   · rw [Pi.add_apply, map_add, MvPolynomial.constantCoeff_X, MvPolynomial.constantCoeff_eq,
@@ -686,32 +691,32 @@ theorem add_X_mem_jetPolySet {σ R : Type*} [CommRing R] [Fintype σ] [Decidable
 noncomputable def relCongruenceKernelEquivAffine (σ R : Type*) [CommRing R] [Fintype σ]
     [DecidableEq σ] {k m : ℕ} (hm : 1 ≤ m) (hmk : m ≤ k) :
     relCongruenceKernel σ R k m ≃ jetRelAffineSpace σ R k m where
-  toFun x := ⟨(jetGroupEquivJetPoly σ R (le_trans hm hmk) x.1 : σ → MvPolynomial σ R) -
+  toFun x := ⟨(jetGroupEquivJetPoly σ R (le_trans hm hmk) x.val : σ → MvPolynomial σ R) -
       MvPolynomial.X, by
-    obtain ⟨φ, hφ⟩ := jetMk_surjective σ R k x.1
-    have hφm := (mem_relCongruenceKernel_iff hmk φ).mp (hφ ▸ x.2)
+    obtain ⟨φ, hφ⟩ := jetMk_surjective σ R k x.val
+    have hφm := (mem_relCongruenceKernel_iff hmk φ).mp (hφ ▸ x.property)
     rw [← hφ, jetGroupEquivJetPoly_mk, mem_jetRelAffineSpace_iff]
     intro i; refine ⟨fun d hd ↦ ?_, fun d hd ↦ ?_⟩
-    · rw [Pi.sub_apply, MvPolynomial.coeff_sub,
+    · rw [Pi.sub_apply, AddMonoidAlgebra.coeff_sub_apply,
         ((truncPolyFamily_mem_jetTruncSpace k φ.constantCoeff_apply) i).1 d hd, zero_sub,
         neg_eq_zero, MvPolynomial.coeff_X, ite_eq_right]
       rintro rfl; simp at hd; omega
     · have hX := congrArg (fun f : σ → MvPowerSeries σ R ↦ coeff d (f i))
         ((mem_congruenceSubgroup_iff_of_pos hm).mp hφm)
       rw [coeff_truncTotalFamily, ite_eq_left hd] at hX
-      rw [Pi.sub_apply, MvPolynomial.coeff_sub, truncPolyFamily_apply,
+      rw [Pi.sub_apply, AddMonoidAlgebra.coeff_sub_apply, truncPolyFamily_apply,
         coeff_truncTotal_eq_ite, ite_eq_left (Nat.lt_succ_of_le (le_trans hd hmk)),
         ← MvPolynomial.coeff_coe, MvPolynomial.coe_X, hX, sub_self]⟩
   invFun p :=
-    let q := (MvPolynomial.X : σ → MvPolynomial σ R) + p.1
-    have hq := add_X_mem_jetPolySet (le_trans hm hmk) hm p.2
+    let q := (MvPolynomial.X : σ → MvPolynomial σ R) + p.val
+    have hq := add_X_mem_jetPolySet (le_trans hm hmk) hm p.property
     ⟨(jetGroupEquivJetPoly σ R (le_trans hm hmk)).symm ⟨q, hq⟩, by
       rw [jetGroupEquivJetPoly_symm_mk (le_trans hm hmk) ⟨q, hq⟩,
         mem_relCongruenceKernel_iff hmk, mem_congruenceSubgroup_iff_of_pos hm]
       funext i; ext d; rw [coeff_truncTotalFamily, coe_mk]
       split_ifs with hd
       · simp only [q, Pi.add_apply, MvPolynomial.coe_add, MvPolynomial.coe_X, map_add,
-          MvPolynomial.coeff_coe, (p.2 i).2 d hd, add_zero]
+          MvPolynomial.coeff_coe, (p.property i).2 d hd, add_zero]
       · rw [coeff_X, ite_eq_right]; rintro rfl; simp at hd; omega⟩
   left_inv x := Subtype.ext <| by
     dsimp only; rw [Equiv.symm_apply_eq]; apply Subtype.ext; funext i; simp
@@ -719,14 +724,14 @@ noncomputable def relCongruenceKernelEquivAffine (σ R : Type*) [CommRing R] [Fi
     dsimp only
     have hback := congrArg Subtype.val
       ((jetGroupEquivJetPoly σ R (le_trans hm hmk)).apply_symm_apply
-        ⟨MvPolynomial.X + p.1, add_X_mem_jetPolySet (le_trans hm hmk) hm p.2⟩)
+        ⟨MvPolynomial.X + p.val, add_X_mem_jetPolySet (le_trans hm hmk) hm p.property⟩)
     rw [hback, add_sub_cancel_left]
 
 /-- Forward evaluation of `relCongruenceKernelEquivAffine`. -/
 @[simp] theorem relCongruenceKernelEquivAffine_apply (σ R : Type*) [CommRing R] [Fintype σ]
     [DecidableEq σ] {k m : ℕ} (hm : 1 ≤ m) (hmk : m ≤ k) (x : relCongruenceKernel σ R k m) :
     (relCongruenceKernelEquivAffine σ R hm hmk x : σ → MvPolynomial σ R) =
-      (jetGroupEquivJetPoly σ R (le_trans hm hmk) x.1 : σ → MvPolynomial σ R) -
+      (jetGroupEquivJetPoly σ R (le_trans hm hmk) x.val : σ → MvPolynomial σ R) -
         MvPolynomial.X := by rfl
 
 /-- Inverse evaluation of `relCongruenceKernelEquivAffine`. -/
@@ -734,7 +739,7 @@ noncomputable def relCongruenceKernelEquivAffine (σ R : Type*) [CommRing R] [Fi
     [DecidableEq σ] {k m : ℕ} (hm : 1 ≤ m) (hmk : m ≤ k) (p : jetRelAffineSpace σ R k m) :
     ((relCongruenceKernelEquivAffine σ R hm hmk).symm p : JetGroup σ R k) =
       (jetGroupEquivJetPoly σ R (le_trans hm hmk)).symm
-        ⟨MvPolynomial.X + p.1, add_X_mem_jetPolySet (le_trans hm hmk) hm p.2⟩ := by rfl
+        ⟨MvPolynomial.X + p.val, add_X_mem_jetPolySet (le_trans hm hmk) hm p.property⟩ := by rfl
 
 end PolyLocus
 
@@ -754,21 +759,23 @@ private lemma card_degree_band (σ : Type*) [Fintype σ] (a b : ℕ) :
       ∑ j ∈ Finset.Icc a b, (Fintype.card σ + j - 1).choose j := by
   classical
   have hfinBand := finite_degree_band σ a b
-  have hfinDeg : ∀ j : Finset.Icc a b, Finite {d : σ →₀ ℕ // d.degree = j.1} := fun j ↦
-    (Finsupp.finite_of_degree_eq j.1 (σ := σ)).to_subtype
+  have hfinDeg : ∀ j : Finset.Icc a b, Finite {d : σ →₀ ℕ // d.degree = j.val} := fun j ↦
+    (Finsupp.finite_of_degree_eq j.val (σ := σ)).to_subtype
   let _ : Fintype {d : σ →₀ ℕ // a ≤ d.degree ∧ d.degree ≤ b} := Fintype.ofFinite _
-  let _ : ∀ j : Finset.Icc a b, Fintype {d : σ →₀ ℕ // d.degree = j.1} := fun j ↦ Fintype.ofFinite _
+  let _ : ∀ j : Finset.Icc a b, Fintype {d : σ →₀ ℕ // d.degree = j.val} :=
+      fun j ↦ Fintype.ofFinite _
   let f : {d : σ →₀ ℕ // a ≤ d.degree ∧ d.degree ≤ b} → Finset.Icc a b :=
-    fun d ↦ ⟨d.1.degree, Finset.mem_Icc.mpr d.2⟩
-  have hfib : (j : Finset.Icc a b) × {d : σ →₀ ℕ // d.degree = j.1} ≃
+    fun d ↦ ⟨d.val.degree, Finset.mem_Icc.mpr d.property⟩
+  have hfib : (j : Finset.Icc a b) × {d : σ →₀ ℕ // d.degree = j.val} ≃
       (j : Finset.Icc a b) × {d : {d : σ →₀ ℕ // a ≤ d.degree ∧ d.degree ≤ b} // f d = j} :=
     Equiv.sigmaCongrRight fun j ↦
-      { toFun := fun d ↦ ⟨⟨d.1, d.2.symm ▸ Finset.mem_Icc.mp j.2⟩, Subtype.ext d.2⟩
-        invFun := fun x ↦ ⟨x.1.1, congrArg Subtype.val x.2⟩
+      { toFun := fun d ↦ ⟨⟨d.val, d.property.symm ▸ Finset.mem_Icc.mp j.property⟩, Subtype.ext
+          d.property⟩
+        invFun := fun x ↦ ⟨x.val.val, congrArg Subtype.val x.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr ((Equiv.sigmaFiberEquiv f).symm.trans hfib.symm), Nat.card_eq_fintype_card,
     Fintype.card_sigma]
-  trans ∑ j : Finset.Icc a b, (Fintype.card σ + j.1 - 1).choose j.1
+  trans ∑ j : Finset.Icc a b, (Fintype.card σ + j.val - 1).choose j.val
   · exact Finset.sum_congr rfl fun j _ ↦ by rw [← Nat.card_eq_fintype_card, card_degree_eq]
   · exact Finset.sum_coe_sort (Finset.Icc a b) fun j ↦ (Fintype.card σ + j - 1).choose j
 
@@ -1062,15 +1069,15 @@ variable {σ R : Type*} [CommRing R]
 /-- Any direct sum of homogeneous components in degrees `m + 1 .. k` lies in
 `jetRelAffineSpace σ R k m`. -/
 theorem sum_homog_mem_jetRelAffineSpace {k m : ℕ}
-    (g : (j : Finset.Icc (m + 1) k) → (σ → MvPolynomial.homogeneousSubmodule σ R j.1)) :
+    (g : (j : Finset.Icc (m + 1) k) → (σ → MvPolynomial.homogeneousSubmodule σ R j.val)) :
     (fun i ↦ ∑ j : Finset.Icc (m + 1) k, (g j i : MvPolynomial σ R)) ∈
       jetRelAffineSpace σ R k m := by
   have hzero : ∀ (i : σ) (d : σ →₀ ℕ), ¬ (m + 1 ≤ d.degree ∧ d.degree ≤ k) →
       (∑ j : Finset.Icc (m + 1) k, (g j i : MvPolynomial σ R)).coeff d = 0 := fun i d hd ↦ by
     rw [MvPolynomial.coeff_sum]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj := Finset.mem_Icc.mp j.2
-    exact ((MvPolynomial.mem_homogeneousSubmodule _ _).mp (g j i).2).coeff_eq_zero (by omega)
+    have hj := Finset.mem_Icc.mp j.property
+    exact ((MvPolynomial.mem_homogeneousSubmodule _ _).mp (g j i).property).coeff_eq_zero (by omega)
   exact fun i ↦ ⟨fun d hd ↦ hzero i d (by omega), fun d hd ↦ hzero i d (by omega)⟩
 
 /-- A degree-`k` (`2 ≤ k`) homogeneous polynomial tuple lies in
@@ -1078,16 +1085,18 @@ theorem sum_homog_mem_jetRelAffineSpace {k m : ℕ}
 theorem homog_mem_jetRelAffineSpace {k : ℕ} (hk : 2 ≤ k)
     (p : σ → MvPolynomial.homogeneousSubmodule σ R k) :
     (fun i ↦ (p i : MvPolynomial σ R)) ∈ jetRelAffineSpace σ R k (k - 1) := fun i ↦
-  ⟨fun d hd ↦ ((MvPolynomial.mem_homogeneousSubmodule _ _).mp (p i).2).coeff_eq_zero (by omega),
-   fun d hd ↦ ((MvPolynomial.mem_homogeneousSubmodule _ _).mp (p i).2).coeff_eq_zero (by omega)⟩
+  ⟨fun d hd ↦ ((MvPolynomial.mem_homogeneousSubmodule _ _).mp (p i).property).coeff_eq_zero
+      (by omega),
+   fun d hd ↦ ((MvPolynomial.mem_homogeneousSubmodule _ _).mp (p i).property).coeff_eq_zero
+       (by omega)⟩
 
 private noncomputable def jetRelAffineSpace_to_directSum (k m : ℕ) :
     (jetRelAffineSpace σ R k m : Type _) ≃+
-      (⨁ j : Finset.Icc (m + 1) k, (σ → MvPolynomial.homogeneousSubmodule σ R j.1)) := by
+      (⨁ j : Finset.Icc (m + 1) k, (σ → MvPolynomial.homogeneousSubmodule σ R j.val)) := by
   classical
   let e1 : (jetRelAffineSpace σ R k m : Type _) ≃+
-      ((j : Finset.Icc (m + 1) k) → (σ → MvPolynomial.homogeneousSubmodule σ R j.1)) :=
-    { toFun := fun p j i ↦ ⟨MvPolynomial.homogeneousComponent j.1 (p.1 i),
+      ((j : Finset.Icc (m + 1) k) → (σ → MvPolynomial.homogeneousSubmodule σ R j.val)) :=
+    { toFun := fun p j i ↦ ⟨MvPolynomial.homogeneousComponent j.val (p.val i),
         MvPolynomial.homogeneousComponent_mem _ _⟩
       map_add' := fun _ _ ↦ funext fun _ ↦ funext fun _ ↦ Subtype.ext (map_add _ _ _)
       invFun := fun g ↦ ⟨_, sum_homog_mem_jetRelAffineSpace g⟩
@@ -1102,30 +1111,30 @@ private noncomputable def jetRelAffineSpace_to_directSum (k m : ℕ) :
         · rw [Finset.sum_eq_zero]
           · rw [Finset.mem_Icc] at hd
             rcases lt_or_ge k d.degree with hk | hk
-            · exact ((p.2 i).1 d hk).symm
-            · exact ((p.2 i).2 d (by omega)).symm
+            · exact ((p.property i).1 d hk).symm
+            · exact ((p.property i).2 d (by omega)).symm
           · intro j _; rw [MvPolynomial.coeff_homogeneousComponent, ite_eq_right]
-            intro heq; exact absurd (heq ▸ j.2) hd)
+            intro heq; exact absurd (heq ▸ j.property) hd)
       right_inv := fun g ↦ funext fun j ↦ funext fun i ↦ Subtype.ext (by
         dsimp only; rw [map_sum, Finset.sum_eq_single j]
-        · rw [MvPolynomial.homogeneousComponent_of_mem (g j i).2, ite_eq_left rfl]
-        · intro j' _ hj'; rw [MvPolynomial.homogeneousComponent_of_mem (g j' i).2,
+        · rw [MvPolynomial.homogeneousComponent_of_mem (g j i).property, ite_eq_left rfl]
+        · intro j' _ hj'; rw [MvPolynomial.homogeneousComponent_of_mem (g j' i).property,
             ite_eq_right fun h ↦ hj' (Subtype.ext h.symm)]
         · intro hmem; exact absurd (Finset.mem_univ _) hmem) }
   exact e1.trans (DirectSum.addEquivProd (fun j : Finset.Icc (m + 1) k ↦
-    (σ → MvPolynomial.homogeneousSubmodule σ R j.1))).symm
+    (σ → MvPolynomial.homogeneousSubmodule σ R j.val))).symm
 
 private lemma jetRelAffineSpace_to_directSum_apply (k m : ℕ) (p : jetRelAffineSpace σ R k m)
     (j : Finset.Icc (m + 1) k) (i : σ) :
     ((jetRelAffineSpace_to_directSum k m p) j i : MvPolynomial σ R) =
-      MvPolynomial.homogeneousComponent j.1 (p.1 i) := by
+      MvPolynomial.homogeneousComponent j.val (p.val i) := by
   classical
   unfold jetRelAffineSpace_to_directSum
   dsimp only [AddEquiv.trans_apply]
   exact congrArg (fun fn : ((j : Finset.Icc (m + 1) k) →
-      (σ → MvPolynomial.homogeneousSubmodule σ R j.1)) ↦ (fn j i : MvPolynomial σ R))
+      (σ → MvPolynomial.homogeneousSubmodule σ R j.val)) ↦ (fn j i : MvPolynomial σ R))
     ((DirectSum.addEquivProd _).apply_symm_apply
-      (fun j i ↦ ⟨MvPolynomial.homogeneousComponent j.1 (p.1 i),
+      (fun j i ↦ ⟨MvPolynomial.homogeneousComponent j.val (p.val i),
         MvPolynomial.homogeneousComponent_mem _ _⟩))
 
 variable [Fintype σ] [DecidableEq σ]
@@ -1137,8 +1146,8 @@ private lemma coeff_relCongruenceKernelEquivAffine {k m : ℕ} (hm : 1 ≤ m) (h
       σ → MvPolynomial σ R) i).coeff d =
       coeff d (truncTotalFamily k (γ : σ → MvPowerSeries σ R) i - X i) := by
   change (truncPolyFamily k (γ : _) i - MvPolynomial.X i).coeff d = _
-  rw [MvPolynomial.coeff_sub, map_sub, ← MvPolynomial.coeff_coe, coe_truncPolyFamily_apply,
-    ← MvPolynomial.coeff_coe, MvPolynomial.coe_X]
+  rw [AddMonoidAlgebra.coeff_sub_apply, map_sub, ← MvPolynomial.coeff_coe,
+    coe_truncPolyFamily_apply, ← MvPolynomial.coeff_coe, MvPolynomial.coe_X]
 
 /-- **Additive direct-sum isomorphism**: for `1 ≤ m ≤ k ≤ 2m`,
 `G_{k, m}(σ, R) ≃* Multiplicative (⨁ j : Icc (m + 1) k, (σ → R[X_σ]_j))`. -/
@@ -1146,30 +1155,31 @@ noncomputable def relCongruenceKernelEquivDirectSum {k m : ℕ}
     (hm : 1 ≤ m) (hmk : m ≤ k) (hk2m : k ≤ 2 * m) :
     relCongruenceKernel σ R k m ≃*
       Multiplicative (⨁ j : Finset.Icc (m + 1) k,
-        (σ → MvPolynomial.homogeneousSubmodule σ R j.1)) :=
+        (σ → MvPolynomial.homogeneousSubmodule σ R j.val)) :=
   let e : relCongruenceKernel σ R k m ≃* Multiplicative (jetRelAffineSpace σ R k m) :=
     { toEquiv := (relCongruenceKernelEquivAffine σ R hm hmk).trans Multiplicative.ofAdd
       map_mul' := fun x y ↦ by
-        obtain ⟨φ, hφeq⟩ := jetMk_surjective σ R k x.1
-        obtain ⟨ψ, hψeq⟩ := jetMk_surjective σ R k y.1
-        have hxmem : jetMk σ R k φ ∈ relCongruenceKernel σ R k m := hφeq ▸ x.2
-        have hymem : jetMk σ R k ψ ∈ relCongruenceKernel σ R k m := hψeq ▸ y.2
+        obtain ⟨φ, hφeq⟩ := jetMk_surjective σ R k x.val
+        obtain ⟨ψ, hψeq⟩ := jetMk_surjective σ R k y.val
+        have hxmem : jetMk σ R k φ ∈ relCongruenceKernel σ R k m := hφeq ▸ x.property
+        have hymem : jetMk σ R k ψ ∈ relCongruenceKernel σ R k m := hψeq ▸ y.property
         have hxymem : jetMk σ R k (φ * ψ) ∈ relCongruenceKernel σ R k m := by
-          rw [map_mul, hφeq, hψeq]; exact (relCongruenceKernel σ R k m).mul_mem x.2 y.2
+          rw [map_mul, hφeq, hψeq]; exact
+              (relCongruenceKernel σ R k m).mul_mem x.property y.property
         have hmul := truncTotalFamily_mul_of_mem_congruenceSubgroup_of_le hm (le_trans hm hmk) hk2m
           ((mem_relCongruenceKernel_iff hmk φ).mp hxmem)
           ((mem_relCongruenceKernel_iff hmk ψ).mp hymem)
         have hx : x = ⟨jetMk σ R k φ, hxmem⟩ := Subtype.ext hφeq.symm
         have hy : y = ⟨jetMk σ R k ψ, hymem⟩ := Subtype.ext hψeq.symm
         have hxy : x * y = ⟨jetMk σ R k (φ * ψ), hxymem⟩ := Subtype.ext (by
-          change x.1 * y.1 = jetMk σ R k (φ * ψ); rw [← hφeq, ← hψeq, map_mul])
+          change x.val * y.val = jetMk σ R k (φ * ψ); rw [← hφeq, ← hψeq, map_mul])
         apply Equiv.injective Multiplicative.toAdd; rw [toAdd_mul]; apply Subtype.ext
         funext i; ext d
         change ((relCongruenceKernelEquivAffine σ R hm hmk (x * y) :
             σ → MvPolynomial σ R) i).coeff d =
           ((relCongruenceKernelEquivAffine σ R hm hmk x : σ → MvPolynomial σ R) i +
             (relCongruenceKernelEquivAffine σ R hm hmk y : σ → MvPolynomial σ R) i).coeff d
-        rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hxy, hx, hy,
+        rw [AddMonoidAlgebra.coeff_add, add_apply, hxy, hx, hy,
           coeff_relCongruenceKernelEquivAffine hm hmk _ hxymem,
           coeff_relCongruenceKernelEquivAffine hm hmk _ hxmem,
           coeff_relCongruenceKernelEquivAffine hm hmk _ hymem, hmul]
@@ -1183,17 +1193,17 @@ noncomputable def relCongruenceKernelEquivHomog {k : ℕ} (hk : 2 ≤ k) :
       Multiplicative (σ → MvPolynomial.homogeneousSubmodule σ R k) :=
   let hkmem : k ∈ Finset.Icc (k - 1 + 1) k := Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩
   let eProd : ((j : Finset.Icc (k - 1 + 1) k) →
-        (σ → MvPolynomial.homogeneousSubmodule σ R j.1)) ≃+
+        (σ → MvPolynomial.homogeneousSubmodule σ R j.val)) ≃+
       (σ → MvPolynomial.homogeneousSubmodule σ R k) :=
     { toFun := fun g i ↦ g ⟨k, hkmem⟩ i
       map_add' := fun _ _ ↦ rfl
       invFun := fun f j i ↦ ⟨(f i : MvPolynomial σ R), by
-        have hj := Finset.mem_Icc.mp j.2
-        have heq : j.1 = k := by omega
-        exact heq.symm ▸ (f i).2⟩
+        have hj := Finset.mem_Icc.mp j.property
+        have heq : j.val = k := by omega
+        exact heq.symm ▸ (f i).property⟩
       left_inv := fun g ↦ funext fun j ↦ funext fun i ↦ Subtype.ext (by
-        have hj := Finset.mem_Icc.mp j.2
-        have hjk : j = ⟨k, hkmem⟩ := Subtype.ext (show j.1 = k by omega)
+        have hj := Finset.mem_Icc.mp j.property
+        have hjk : j = ⟨k, hkmem⟩ := Subtype.ext (show j.val = k by omega)
         rw [hjk])
       right_inv := fun _ ↦ funext fun _ ↦ Subtype.ext rfl }
   (relCongruenceKernelEquivDirectSum (by omega : 1 ≤ k - 1) (Nat.sub_le k 1)
@@ -1207,7 +1217,7 @@ noncomputable def relCongruenceKernelEquivHomog {k : ℕ} (hk : 2 ≤ k) :
     (Multiplicative.toAdd
         (relCongruenceKernelEquivDirectSum (σ := σ) (R := R) hm hmk hk2m x) j i :
         MvPolynomial σ R) =
-      MvPolynomial.homogeneousComponent j.1
+      MvPolynomial.homogeneousComponent j.val
         ((relCongruenceKernelEquivAffine σ R hm hmk x : σ → MvPolynomial σ R) i) := by
   unfold relCongruenceKernelEquivDirectSum
   exact jetRelAffineSpace_to_directSum_apply k m (relCongruenceKernelEquivAffine σ R hm hmk x) j i
@@ -1215,7 +1225,7 @@ noncomputable def relCongruenceKernelEquivHomog {k : ℕ} (hk : 2 ≤ k) :
 /-- Inverse evaluation of `relCongruenceKernelEquivDirectSum` on `Multiplicative.ofAdd g`. -/
 @[simp] theorem relCongruenceKernelEquivDirectSum_symm_ofAdd {k m : ℕ} (hm : 1 ≤ m) (hmk : m ≤ k)
     (hk2m : k ≤ 2 * m)
-    (g : ⨁ j : Finset.Icc (m + 1) k, (σ → MvPolynomial.homogeneousSubmodule σ R j.1)) :
+    (g : ⨁ j : Finset.Icc (m + 1) k, (σ → MvPolynomial.homogeneousSubmodule σ R j.val)) :
     ((relCongruenceKernelEquivDirectSum (σ := σ) (R := R) hm hmk hk2m).symm
         (Multiplicative.ofAdd g) : JetGroup σ R k) =
       (jetGroupEquivJetPoly σ R (le_trans hm hmk)).symm
@@ -1248,11 +1258,11 @@ noncomputable def relCongruenceKernelEquivHomog {k : ℕ} (hk : 2 ≤ k) :
   apply (jetGroupEquivJetPoly σ R (by omega : 1 ≤ k)).injective
   rw [Equiv.apply_symm_apply]
   let hkmem : k ∈ Finset.Icc (k - 1 + 1) k := Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩
-  let g : ⨁ j : Finset.Icc (k - 1 + 1) k, (σ → MvPolynomial.homogeneousSubmodule σ R j.1) :=
+  let g : ⨁ j : Finset.Icc (k - 1 + 1) k, (σ → MvPolynomial.homogeneousSubmodule σ R j.val) :=
     (DirectSum.addEquivProd _).symm fun j i ↦ ⟨(p i : MvPolynomial σ R), by
-      have hj := Finset.mem_Icc.mp j.2
-      rw [show j.1 = k by omega]
-      exact (p i).2⟩
+      have hj := Finset.mem_Icc.mp j.property
+      rw [show j.val = k by omega]
+      exact (p i).property⟩
   have hstep : ((relCongruenceKernelEquivHomog (σ := σ) (R := R) hk).symm
       (Multiplicative.ofAdd p) : JetGroup σ R k) =
       ((relCongruenceKernelEquivDirectSum (σ := σ) (R := R) (by omega : 1 ≤ k - 1)
@@ -1264,8 +1274,8 @@ noncomputable def relCongruenceKernelEquivHomog {k : ℕ} (hk : 2 ≤ k) :
   rw [Finset.sum_eq_single ⟨k, hkmem⟩]
   · simp [g, DirectSum.addEquivProd, DFinsupp.equivFunOnFintype]
   · intro j _ hjk
-    have hj := Finset.mem_Icc.mp j.2
-    have hjeq : j.1 = k := by omega
+    have hj := Finset.mem_Icc.mp j.property
+    have hjeq : j.val = k := by omega
     exact absurd (Subtype.ext hjeq) hjk
   · intro hmem; exact absurd (Finset.mem_univ _) hmem
 

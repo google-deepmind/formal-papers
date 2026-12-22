@@ -52,6 +52,11 @@ equilateral realizations:
 - `MetricGraph.completeTwoEquilateralCombIsoSegment`,
   `MetricGraph.exists_four_vertex_tree_equilateral_separation_witness`,
   `MetricGraph.exists_degree_two_sharpness_isometryEquiv_witness`
+
+## References
+
+* John Stewart Fabila-Carrasco, Fernando Lledó, Olaf Post, *Isospectral graphs via spectral
+  bracketing*, arXiv:2207.03924 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,19 +75,19 @@ variable {V : Type*} (G : SimpleGraph V) (L : ℝ) (hL : 0 < L)
 /-- Canonical rayless equilateral metric multigraph of uniform edge length `L > 0` associated with
 a simple graph `G`, on `(V, G.edgeSet, Empty)` with `(Quot.out e.1).1` and `(Quot.out e.1).2`. -/
 noncomputable def toEquilateralMetricGraph : MetricGraph V G.edgeSet Empty :=
-  MetricGraph.ofEdgeLen (fun e ↦ (Quot.out e.1).1) (fun e ↦ (Quot.out e.1).2)
+  MetricGraph.ofEdgeLen (fun e ↦ (Quot.out e.val).1) (fun e ↦ (Quot.out e.val).2)
     (fun _ ↦ L) (fun _ ↦ hL) Empty.elim
 
 lemma toEquilateralMetricGraph_def :
     G.toEquilateralMetricGraph L hL =
-      MetricGraph.ofEdgeLen (fun e ↦ (Quot.out e.1).1) (fun e ↦ (Quot.out e.1).2)
+      MetricGraph.ofEdgeLen (fun e ↦ (Quot.out e.val).1) (fun e ↦ (Quot.out e.val).2)
         (fun _ ↦ L) (fun _ ↦ hL) Empty.elim := rfl
 
 @[simp, grind =] lemma toEquilateralMetricGraph_src (e : G.edgeSet) :
-    (G.toEquilateralMetricGraph L hL).src e = (Quot.out e.1).1 := rfl
+    (G.toEquilateralMetricGraph L hL).src e = (Quot.out e.val).1 := rfl
 
 @[simp, grind =] lemma toEquilateralMetricGraph_tgt (e : G.edgeSet) :
-    (G.toEquilateralMetricGraph L hL).tgt e = (Quot.out e.1).2 := rfl
+    (G.toEquilateralMetricGraph L hL).tgt e = (Quot.out e.val).2 := rfl
 
 @[simp, grind =] lemma toEquilateralMetricGraph_edgeLen (e : G.edgeSet) :
     (G.toEquilateralMetricGraph L hL).edgeLen e = L := rfl
@@ -92,13 +97,13 @@ lemma toEquilateralMetricGraph_def :
 
 /-- The unordered endpoint pair of every edge `e` in `G.toEquilateralMetricGraph L hL` is `e.1`. -/
 @[grind =] theorem toEquilateralMetricGraph_endpoints (e : G.edgeSet) :
-    s((G.toEquilateralMetricGraph L hL).src e, (G.toEquilateralMetricGraph L hL).tgt e) = e.1 :=
-  Sym2.mk_fst_out_snd_out e.1
+    s((G.toEquilateralMetricGraph L hL).src e, (G.toEquilateralMetricGraph L hL).tgt e) = e.val :=
+  Sym2.mk_fst_out_snd_out e.val
 
 /-- For every edge `e : G.edgeSet`, `src e` and `tgt e` are adjacent in `G`. -/
 theorem toEquilateralMetricGraph_adj (e : G.edgeSet) :
     G.Adj ((G.toEquilateralMetricGraph L hL).src e) ((G.toEquilateralMetricGraph L hL).tgt e) := by
-  rw [← G.mem_edgeSet, G.toEquilateralMetricGraph_endpoints L hL e]; exact e.2
+  rw [← G.mem_edgeSet, G.toEquilateralMetricGraph_endpoints L hL e]; exact e.property
 
 /-- Every bounded edge of `G.toEquilateralMetricGraph L hL` has distinct endpoints. -/
 theorem toEquilateralMetricGraph_src_ne_tgt (e : G.edgeSet) :
@@ -182,7 +187,7 @@ theorem toEquilateralMetricGraph_isFiniteGraph_iff [Finite V] :
   refine ⟨fun h ↦ ?_, fun ⟨hG, hne⟩ ↦ toEquilateralMetricGraph_isFiniteGraph hG hne L hL⟩
   rw [MetricGraph.isFiniteGraph_iff_connected_and_finite_edges] at h
   rcases h with ⟨hconn, ⟨e | r⟩, -, -⟩
-  · exact ⟨(G.toEquilateralMetricGraph_isConnected_iff L hL).mp hconn, ⟨e.1, e.2⟩⟩
+  · exact ⟨(G.toEquilateralMetricGraph_isConnected_iff L hL).mp hconn, ⟨e.val, e.property⟩⟩
   · exact r.elim
 
 /-- On a finite nontrivial vertex type, every connected simple graph induces an `IsFiniteGraph`. -/
@@ -206,11 +211,11 @@ noncomputable def incidHalfEdgeToEquilateralEquiv (v : V) :
     | .ray r _ => r.elim
   invFun w := by
     classical
-    let e : G.edgeSet := ⟨s(v, w.1), G.mem_edgeSet.mpr w.2⟩
+    let e : G.edgeSet := ⟨s(v, w.val), G.mem_edgeSet.mpr w.property⟩
     exact if hs : (G.toEquilateralMetricGraph L hL).src e = v then .outEdge e hs
       else .inEdge e <| by
         have hend : s((G.toEquilateralMetricGraph L hL).src e,
-            (G.toEquilateralMetricGraph L hL).tgt e) = s(v, w.1) :=
+            (G.toEquilateralMetricGraph L hL).tgt e) = s(v, w.val) :=
           G.toEquilateralMetricGraph_endpoints L hL e
         exact ((Sym2.eq_iff.mp hend).resolve_left fun h ↦ hs h.1).2
   left_inv h := by
@@ -221,7 +226,7 @@ noncomputable def incidHalfEdgeToEquilateralEquiv (v : V) :
         set e' : G.edgeSet := ⟨s(v, (G.toEquilateralMetricGraph L hL).tgt e),
           G.mem_edgeSet.mpr (hs ▸ G.toEquilateralMetricGraph_adj L hL e)⟩
         have he' : e' = e := Subtype.ext <| by
-          change s(v, (G.toEquilateralMetricGraph L hL).tgt e) = e.1
+          change s(v, (G.toEquilateralMetricGraph L hL).tgt e) = e.val
           rw [← hs]; exact G.toEquilateralMetricGraph_endpoints L hL e
         split_ifs with hs'
         · have hcongr : ∀ e₀ (_ : e₀ = e)
@@ -236,7 +241,7 @@ noncomputable def incidHalfEdgeToEquilateralEquiv (v : V) :
         set e' : G.edgeSet := ⟨s(v, (G.toEquilateralMetricGraph L hL).src e),
           G.mem_edgeSet.mpr (ht ▸ (G.toEquilateralMetricGraph_adj L hL e).symm)⟩
         have he' : e' = e := Subtype.ext <| by
-          change s(v, (G.toEquilateralMetricGraph L hL).src e) = e.1
+          change s(v, (G.toEquilateralMetricGraph L hL).src e) = e.val
           rw [← ht, Sym2.eq_swap]; exact G.toEquilateralMetricGraph_endpoints L hL e
         split_ifs with hs'
         · exact absurd (((congrArg (G.toEquilateralMetricGraph L hL).src he').symm.trans hs'
@@ -250,13 +255,13 @@ noncomputable def incidHalfEdgeToEquilateralEquiv (v : V) :
     | ray r _ => exact r.elim
   right_inv w := by
     classical
-    let e : G.edgeSet := ⟨s(v, w.1), G.mem_edgeSet.mpr w.2⟩
+    let e : G.edgeSet := ⟨s(v, w.val), G.mem_edgeSet.mpr w.property⟩
     have hend := G.toEquilateralMetricGraph_endpoints L hL e
     dsimp only; split_ifs with hs
     · refine Subtype.ext ?_
       rcases Sym2.eq_iff.mp hend with ⟨_, htw⟩ | ⟨hsw, _⟩
       · exact htw
-      · exact absurd (hs.symm.trans hsw) w.2.ne
+      · exact absurd (hs.symm.trans hsw) w.property.ne
     · refine Subtype.ext ?_
       rcases Sym2.eq_iff.mp hend with ⟨hsv, _⟩ | ⟨hsw, _⟩
       · exact (hs hsv).elim
@@ -285,7 +290,7 @@ noncomputable def Iso.toEquilateralMetricGraphCombIso (φ : G₁ ≃g G₂) (L :
   edgeLen_eq _ := rfl
   endpoints_eq e := by
     rw [G₂.toEquilateralMetricGraph_endpoints L hL]
-    change Sym2.map φ e.1 = s(φ ((G₁.toEquilateralMetricGraph L hL).src e),
+    change Sym2.map φ e.val = s(φ ((G₁.toEquilateralMetricGraph L hL).src e),
       φ ((G₁.toEquilateralMetricGraph L hL).tgt e))
     rw [← G₁.toEquilateralMetricGraph_endpoints L hL e, Sym2.map_mk]
   rayOrigin_eq r := r.elim
@@ -412,14 +417,14 @@ private theorem HasBranchOrder.map_homeomorph {X Y : Type*} [TopologicalSpace X]
     obtain ⟨_, hcard⟩ := hU V (e.symm.isOpenMap V' hV'_open) ⟨e p, hpV', e.symm_apply_apply p⟩
       hVU (hV'_conn.image e.symm e.symm.continuous.continuousOn)
     let ψ : ↥(V \ {p}) ≃ₜ ↥(V' \ {e p}) :=
-      { toFun := fun x ↦ ⟨e x.1, ⟨by obtain ⟨y, hy, hyx⟩ := x.2.1; simpa [← hyx] using hy,
-          fun heq ↦ x.2.2 (by simpa using congrArg e.symm heq)⟩⟩
-        invFun := fun y ↦ ⟨e.symm y.1, ⟨mem_image_of_mem e.symm y.2.1,
-          fun heq ↦ y.2.2 (by simpa using congrArg e heq)⟩⟩
-        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-        continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-        continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _ }
+      { toFun := fun x ↦ ⟨e x.val, ⟨by obtain ⟨y, hy, hyx⟩ := x.property.1; simpa [← hyx] using hy,
+          fun heq ↦ x.property.2 (by simpa using congrArg e.symm heq)⟩⟩
+        invFun := fun y ↦ ⟨e.symm y.val, ⟨mem_image_of_mem e.symm y.property.1,
+          fun heq ↦ y.property.2 (by simpa using congrArg e heq)⟩⟩
+        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+        continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+        continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _ }
     let eqv := homeomorphConnectedComponents ψ
     exact ⟨Finite.of_equiv _ eqv, (Nat.card_congr eqv.symm).trans hcard⟩
 
@@ -435,43 +440,43 @@ theorem hasBranchOrder_iff_of_isometryEquiv {X Y : Type*} [PseudoMetricSpace X]
   hasBranchOrder_iff_of_homeomorph e.toHomeomorph p d
 
 private noncomputable def subtypeDiffHomeomorph {X : Type*} [TopologicalSpace X] {O : Set X}
-    (p : O) (V' : Set O) : ↥(V' \ {p}) ≃ₜ ↥((Subtype.val '' V') \ {p.1}) where
-  toFun z := ⟨z.1.1, ⟨⟨z.1, z.2.1, rfl⟩, fun heq ↦ z.2.2 (Subtype.ext heq)⟩⟩
+    (p : O) (V' : Set O) : ↥(V' \ {p}) ≃ₜ ↥((Subtype.val '' V') \ {p.val}) where
+  toFun z := ⟨z.val.val, ⟨⟨z.val, z.property.1, rfl⟩, fun heq ↦ z.property.2 (Subtype.ext heq)⟩⟩
   invFun z :=
-    ⟨⟨z.1, by obtain ⟨y, _, hyz⟩ := z.2.1; rw [← hyz]; exact y.2⟩,
-     ⟨by obtain ⟨y, hy, hyz⟩ := z.2.1
-         have hyz' : y = ⟨z.1, by rw [← hyz]; exact y.2⟩ := Subtype.ext hyz
+    ⟨⟨z.val, by obtain ⟨y, _, hyz⟩ := z.property.1; rw [← hyz]; exact y.property⟩,
+     ⟨by obtain ⟨y, hy, hyz⟩ := z.property.1
+         have hyz' : y = ⟨z.val, by rw [← hyz]; exact y.property⟩ := Subtype.ext hyz
          exact hyz' ▸ hy,
-      fun heq ↦ z.2.2 (congrArg Subtype.val heq)⟩⟩
+      fun heq ↦ z.property.2 (congrArg Subtype.val heq)⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((continuous_subtype_val).subtype_mk _).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((continuous_subtypeVal).subtype_mk _).subtype_mk _
 
 /-- Open-subspace locality for `HasBranchOrder`. -/
 theorem IsOpen.hasBranchOrder_iff {X : Type*} [TopologicalSpace X] {O : Set X} (hO : IsOpen O)
     {p : X} (hp : p ∈ O) (d : ℕ) : HasBranchOrder (⟨p, hp⟩ : O) d ↔ HasBranchOrder p d := by
   let p' : O := ⟨p, hp⟩
   refine ⟨fun ⟨hbasis', U', hU'_open, hpU', hU'⟩ ↦ ?_, fun ⟨hbasis, U, hU_open, hpU, hU⟩ ↦ ?_⟩
-  · refine ⟨fun W hW ↦ ?_, Subtype.val '' U', hO.isOpenMap_subtype_val U' hU'_open,
+  · refine ⟨fun W hW ↦ ?_, Subtype.val '' U', hO.isOpenMap_subtypeVal U' hU'_open,
       ⟨p', hpU', rfl⟩, fun V hV_open hpV hVU hV_conn ↦ ?_⟩
     · obtain ⟨V', hV'_open, hpV', hV'W, hV'_conn⟩ :=
-        hbasis' (Subtype.val ⁻¹' W) (continuous_subtype_val.continuousAt.preimage_mem_nhds hW)
-      exact ⟨Subtype.val '' V', hO.isOpenMap_subtype_val V' hV'_open, ⟨p', hpV', rfl⟩,
-        image_subset_iff.mpr hV'W, hV'_conn.image _ continuous_subtype_val.continuousOn⟩
+        hbasis' (Subtype.val ⁻¹' W) (continuous_subtypeVal.continuousAt.preimage_mem_nhds hW)
+      exact ⟨Subtype.val '' V', hO.isOpenMap_subtypeVal V' hV'_open, ⟨p', hpV', rfl⟩,
+        image_subset_iff.mpr hV'W, hV'_conn.image _ continuous_subtypeVal.continuousOn⟩
     · let V' : Set O := Subtype.val ⁻¹' V
       have himg : Subtype.val '' V' = V := (Subtype.image_preimage_coe O V).trans
         (inter_eq_right.mpr (hVU.trans (Subtype.coe_image_subset O U')))
       have hV'U' : V' ⊆ U' := fun y hy ↦ by
         obtain ⟨z, hz, hzy⟩ := hVU hy; exact Subtype.val_injective hzy ▸ hz
-      obtain ⟨_, hcard⟩ := hU' V' (hV_open.preimage continuous_subtype_val) hpV hV'U'
+      obtain ⟨_, hcard⟩ := hU' V' (hV_open.preimage continuous_subtypeVal) hpV hV'U'
         ((isConnected_subtype_image (s := V')).mp (by rw [himg]; exact hV_conn))
       let ψ : ↥(V' \ {p'}) ≃ₜ ↥(V \ {p}) :=
         (subtypeDiffHomeomorph p' V').trans (Homeomorph.setCongr (congrArg (· \ {p}) himg))
       let eqv := homeomorphConnectedComponents ψ
       exact ⟨Finite.of_equiv _ eqv, (Nat.card_congr eqv.symm).trans hcard⟩
   · refine ⟨fun W' hW' ↦ ?_, Subtype.val ⁻¹' (U ∩ O),
-      (hU_open.inter hO).preimage continuous_subtype_val, ⟨hpU, hp⟩,
+      (hU_open.inter hO).preimage continuous_subtypeVal, ⟨hpU, hp⟩,
       fun V' hV'_open hpV' hV'U hV'_conn ↦ ?_⟩
     · rw [nhds_induced, Filter.mem_comap] at hW'; obtain ⟨W, hW, hWW'⟩ := hW'
       obtain ⟨V, hV_open, hpV, hVW, hV_conn⟩ :=
@@ -479,12 +484,12 @@ theorem IsOpen.hasBranchOrder_iff {X : Type*} [TopologicalSpace X] {O : Set X} (
       let V'' : Set O := Subtype.val ⁻¹' V
       have himg : Subtype.val '' V'' = V :=
         (Subtype.image_preimage_coe O V).trans (inter_eq_right.mpr (hVW.trans inter_subset_right))
-      exact ⟨V'', hV_open.preimage continuous_subtype_val, hpV,
+      exact ⟨V'', hV_open.preimage continuous_subtypeVal, hpV,
         fun y hy ↦ hWW' ((hVW hy).1),
         (isConnected_subtype_image (s := V'')).mp (by rw [himg]; exact hV_conn)⟩
-    · obtain ⟨_, hcard⟩ := hU _ (hO.isOpenMap_subtype_val V' hV'_open) ⟨p', hpV', rfl⟩
+    · obtain ⟨_, hcard⟩ := hU _ (hO.isOpenMap_subtypeVal V' hV'_open) ⟨p', hpV', rfl⟩
         (by rintro _ ⟨y, hy, rfl⟩; exact (hV'U hy).1)
-        (hV'_conn.image _ continuous_subtype_val.continuousOn)
+        (hV'_conn.image _ continuous_subtypeVal.continuousOn)
       let eqv := homeomorphConnectedComponents (subtypeDiffHomeomorph p' V')
       exact ⟨Finite.of_equiv _ eqv.symm, (Nat.card_congr eqv).trans hcard⟩
 
@@ -511,8 +516,8 @@ theorem hasBranchOrder_real (x : ℝ) : HasBranchOrder x 2 := by
     let C : Bool → Set ↥(V \ {x}) := fun b ↦ Subtype.val ⁻¹' (if b then Ioi x else Iio x)
     have hopen : ∀ b, IsOpen (C b) := fun b ↦ by
       cases b
-      · exact isOpen_Iio.preimage continuous_subtype_val
-      · exact isOpen_Ioi.preimage continuous_subtype_val
+      · exact isOpen_Iio.preimage continuous_subtypeVal
+      · exact isOpen_Ioi.preimage continuous_subtypeVal
     have hdisj : Pairwise (onFun Disjoint C) := fun b₁ b₂ hb ↦ by
       cases b₁ <;> cases b₂
       · exact (hb rfl).elim
@@ -521,7 +526,7 @@ theorem hasBranchOrder_real (x : ℝ) : HasBranchOrder x 2 := by
       · exact (hb rfl).elim
     have hcov : (⋃ b, C b) = univ := by
       ext z; simp only [C, mem_iUnion, mem_preimage, mem_univ, iff_true]
-      exact (lt_or_gt_of_ne z.2.2).elim (fun h ↦ ⟨false, h⟩) (fun h ↦ ⟨true, h⟩)
+      exact (lt_or_gt_of_ne z.property.2).elim (fun h ↦ ⟨false, h⟩) (fun h ↦ ⟨true, h⟩)
     have hconn : ∀ b, _root_.IsConnected (C b) := fun b ↦ by
       cases b
       · have himg : Subtype.val '' C false = V ∩ Iio x := by
@@ -553,7 +558,7 @@ variable {V BEdge Ray : Type*}
 
 private lemma hasBranchOrder_two_of_isometry_ball_Ioo {X : Type*} [PseudoMetricSpace X]
     {p : X} {s ρ : ℝ} (hρ : 0 < ρ) (iso : ↥(Ioo (s - ρ) (s + ρ)) ≃ᵢ ↥(Metric.ball p ρ))
-    (hs : (iso ⟨s, ⟨by linarith, by linarith⟩⟩).1 = p) : HasBranchOrder p 2 := by
+    (hs : (iso ⟨s, ⟨by linarith, by linarith⟩⟩).val = p) : HasBranchOrder p 2 := by
   have hs_mem : s ∈ Ioo (s - ρ) (s + ρ) := ⟨by linarith, by linarith⟩
   have hp_ball : p ∈ Metric.ball p ρ := Metric.mem_ball_self hρ
   have h2 := (hasBranchOrder_iff_of_isometryEquiv iso ⟨s, hs_mem⟩ 2).mpr
@@ -563,31 +568,35 @@ private lemma hasBranchOrder_two_of_isometry_ball_Ioo {X : Type*} [PseudoMetricS
 
 private lemma edge_ball_mem_Ioo_of_dist_lt (Γ : MetricGraph V BEdge Ray) [Fact Γ.IsPreconnected]
     (e : BEdge) (s : Ioo (0 : ℝ) (Γ.edgeLen e)) {ρ : ℝ}
-    (hρ_le : ρ ≤ min s.1 (Γ.edgeLen e - s.1)) {y : Γ.Point}
+    (hρ_le : ρ ≤ min s.val (Γ.edgeLen e - s.val)) {y : Γ.Point}
     (hy : y ∈ Metric.ball (Point.edge e s : Γ.Point) ρ) :
-    ∃ u : Ioo (0 : ℝ) (Γ.edgeLen e), y = .edge e u ∧ |u.1 - s.1| < ρ := by
+    ∃ u : Ioo (0 : ℝ) (Γ.edgeLen e), y = .edge e u ∧ |u.val - s.val| < ρ := by
   rw [Metric.mem_ball, dist_comm] at hy
   have hy_mem : y ∈ Γ.openEdgeSet e := by
     by_contra hnot
     exact hy.not_ge (hρ_le.trans (Γ.min_le_dist_edge_of_notMem_openEdgeSet e s hnot))
   obtain ⟨u, rfl⟩ := hy_mem; refine ⟨u, rfl, ?_⟩
-  have hmin := (Γ.min_abs_sub_le_dist_edgeMap e ⟨s.2.1.le, s.2.2.le⟩ ⟨u.2.1.le, u.2.2.le⟩).trans_lt
+  have hmin := (Γ.min_abs_sub_le_dist_edgeMap e ⟨s.property.1.le, s.property.2.le⟩
+      ⟨u.property.1.le, u.property.2.le⟩).trans_lt
     (by simpa [Γ.edgeMap_coe_Ioo] using hy)
-  have hdetour : ρ < Γ.edgeLen e - |u.1 - s.1| := by
-    rcases le_or_gt s.1 u.1 with hsu | hus
-    · rw [abs_of_nonneg (sub_nonneg.mpr hsu)]; linarith [min_le_left s.1 (Γ.edgeLen e - s.1), u.2.2]
-    · rw [abs_of_neg (sub_neg.mpr hus)]; linarith [min_le_right s.1 (Γ.edgeLen e - s.1), u.2.1]
+  have hdetour : ρ < Γ.edgeLen e - |u.val - s.val| := by
+    rcases le_or_gt s.val u.val with hsu | hus
+    · rw [abs_of_nonneg (sub_nonneg.mpr hsu)]; linarith [min_le_left s.val (Γ.edgeLen e -
+        s.val), u.property.2]
+    · rw [abs_of_neg (sub_neg.mpr hus)]; linarith [min_le_right s.val (Γ.edgeLen e -
+        s.val), u.property.1]
   exact (min_lt_iff.mp hmin).resolve_right hdetour.not_gt
 
 private lemma ray_ball_mem_Ioi_of_dist_lt (Γ : MetricGraph V BEdge Ray) [Fact Γ.IsPreconnected]
-    (r : Ray) (s : Ioi (0 : ℝ)) {ρ : ℝ} (hρ_le : ρ ≤ s.1) {y : Γ.Point}
+    (r : Ray) (s : Ioi (0 : ℝ)) {ρ : ℝ} (hρ_le : ρ ≤ s.val) {y : Γ.Point}
     (hy : y ∈ Metric.ball (Point.ray r s : Γ.Point) ρ) :
-    ∃ u : Ioi (0 : ℝ), y = .ray r u ∧ |u.1 - s.1| < ρ := by
+    ∃ u : Ioi (0 : ℝ), y = .ray r u ∧ |u.val - s.val| < ρ := by
   rw [Metric.mem_ball, dist_comm] at hy
   have hy_mem : y ∈ Γ.openRaySet r := by
     by_contra hnot; exact hy.not_ge (hρ_le.trans (Γ.le_dist_ray_of_notMem_openRaySet r s hnot))
   obtain ⟨u, rfl⟩ := hy_mem
-  rw [← Γ.rayMap_coe_Ioi r s, ← Γ.rayMap_coe_Ioi r u, Γ.dist_rayMap_eq_abs_sub r s.2.le u.2.le]
+  rw [← Γ.rayMap_coe_Ioi r s, ← Γ.rayMap_coe_Ioi r u, Γ.dist_rayMap_eq_abs_sub r s.property.le
+      u.property.le]
     at hy
   exact ⟨u, rfl, hy⟩
 
@@ -596,66 +605,70 @@ local branch order `2`. -/
 theorem hasBranchOrder_edge (Γ : MetricGraph V BEdge Ray) [Fact Γ.IsPreconnected]
     (e : BEdge) (s : Ioo (0 : ℝ) (Γ.edgeLen e)) :
     HasBranchOrder (Point.edge e s : Γ.Point) 2 := by
-  set ρ := min (min s.1 (Γ.edgeLen e - s.1)) (Γ.edgeLen e / 4)
-  have hρ_pos : 0 < ρ := lt_min (lt_min s.2.1 (sub_pos.mpr s.2.2)) (by linarith [Γ.edgeLen_pos e])
-  have hρ_min : ρ ≤ min s.1 (Γ.edgeLen e - s.1) := min_le_left _ _
+  set ρ := min (min s.val (Γ.edgeLen e - s.val)) (Γ.edgeLen e / 4)
+  have hρ_pos : 0 < ρ :=
+      lt_min (lt_min s.property.1 (sub_pos.mpr s.property.2)) (by linarith [Γ.edgeLen_pos e])
+  have hρ_min : ρ ≤ min s.val (Γ.edgeLen e - s.val) := min_le_left _ _
   have hρ_qtr : ρ ≤ Γ.edgeLen e / 4 := min_le_right _ _
-  have htIoo {t : ℝ} (ht : t ∈ Ioo (s.1 - ρ) (s.1 + ρ)) : t ∈ Ioo 0 (Γ.edgeLen e) :=
-    ⟨by linarith [min_le_left s.1 (Γ.edgeLen e - s.1), hρ_min, ht.1],
-     by linarith [min_le_right s.1 (Γ.edgeLen e - s.1), hρ_min, ht.2]⟩
-  have hdist {t₁ t₂ : ℝ} (ht₁ : t₁ ∈ Ioo (s.1 - ρ) (s.1 + ρ))
-      (ht₂ : t₂ ∈ Ioo (s.1 - ρ) (s.1 + ρ)) : dist (Γ.edgeMap e t₁) (Γ.edgeMap e t₂) = |t₂ - t₁| :=
+  have htIoo {t : ℝ} (ht : t ∈ Ioo (s.val - ρ) (s.val + ρ)) : t ∈ Ioo 0 (Γ.edgeLen e) :=
+    ⟨by linarith [min_le_left s.val (Γ.edgeLen e - s.val), hρ_min, ht.1],
+     by linarith [min_le_right s.val (Γ.edgeLen e - s.val), hρ_min, ht.2]⟩
+  have hdist {t₁ t₂ : ℝ} (ht₁ : t₁ ∈ Ioo (s.val - ρ) (s.val + ρ))
+      (ht₂ : t₂ ∈ Ioo (s.val - ρ) (s.val +
+          ρ)) : dist (Γ.edgeMap e t₁) (Γ.edgeMap e t₂) = |t₂ - t₁| :=
     Γ.dist_edgeMap_eq_abs_sub_of_le_half e (Ioo_subset_Icc_self (htIoo ht₁))
       (Ioo_subset_Icc_self (htIoo ht₂))
       (abs_le.mpr ⟨by linarith [ht₁.2, ht₂.1, hρ_qtr], by linarith [ht₁.1, ht₂.2, hρ_qtr]⟩)
-  let iso : ↥(Ioo (s.1 - ρ) (s.1 + ρ)) ≃ᵢ ↥(Metric.ball (Point.edge e s : Γ.Point) ρ) :=
-    { toFun := fun t ↦ ⟨Γ.edgeMap e t.1, by
-        rw [Metric.mem_ball, ← Γ.edgeMap_coe_Ioo e s, hdist t.2 ⟨by linarith, by linarith⟩]
-        exact abs_lt.mpr ⟨by linarith [t.2.2], by linarith [t.2.1]⟩⟩
-      invFun := fun y ↦ let h := edge_ball_mem_Ioo_of_dist_lt Γ e s hρ_min y.2
-        ⟨h.choose.1, ⟨by linarith [(abs_lt.mp h.choose_spec.2).1],
+  let iso : ↥(Ioo (s.val - ρ) (s.val + ρ)) ≃ᵢ ↥(Metric.ball (Point.edge e s : Γ.Point) ρ) :=
+    { toFun := fun t ↦ ⟨Γ.edgeMap e t.val, by
+        rw [Metric.mem_ball, ← Γ.edgeMap_coe_Ioo e s, hdist t.property ⟨by linarith, by linarith⟩]
+        exact abs_lt.mpr ⟨by linarith [t.property.2], by linarith [t.property.1]⟩⟩
+      invFun := fun y ↦ let h := edge_ball_mem_Ioo_of_dist_lt Γ e s hρ_min y.property
+        ⟨h.choose.val, ⟨by linarith [(abs_lt.mp h.choose_spec.2).1],
           by linarith [(abs_lt.mp h.choose_spec.2).2]⟩⟩
       left_inv := fun t ↦ by
         dsimp only; generalize_proofs hp
-        have hL : Point.edge e ⟨t.1, htIoo t.2⟩ = Point.edge e hp.choose :=
-          (Γ.edgeMap_of_mem_Ioo e (htIoo t.2)).symm.trans hp.choose_spec.1
+        have hL : Point.edge e ⟨t.val, htIoo t.property⟩ = Point.edge e hp.choose :=
+          (Γ.edgeMap_of_mem_Ioo e (htIoo t.property)).symm.trans hp.choose_spec.1
         injection hL with _ hsub; exact Subtype.ext (congrArg Subtype.val hsub).symm
       right_inv := fun y ↦ by
         dsimp only; generalize_proofs hp
         exact Subtype.ext ((Γ.edgeMap_coe_Ioo e hp.choose).trans hp.choose_spec.1.symm)
       isometry_toFun := Isometry.of_dist_eq fun t₁ t₂ ↦ by
-        change dist (Γ.edgeMap e t₁.1) (Γ.edgeMap e t₂.1) = |t₁.1 - t₂.1|
-        rw [hdist t₁.2 t₂.2, abs_sub_comm] }
+        change dist (Γ.edgeMap e t₁.val) (Γ.edgeMap e t₂.val) = |t₁.val - t₂.val|
+        rw [hdist t₁.property t₂.property, abs_sub_comm] }
   exact hasBranchOrder_two_of_isometry_ball_Ioo hρ_pos iso (Γ.edgeMap_coe_Ioo e s)
 
 /-- Every interior ray point `.ray r s` on a walk-preconnected metric multigraph has local branch
 order `2`. -/
 theorem hasBranchOrder_ray (Γ : MetricGraph V BEdge Ray) [Fact Γ.IsPreconnected]
     (r : Ray) (s : Ioi (0 : ℝ)) : HasBranchOrder (Point.ray r s : Γ.Point) 2 := by
-  set ρ := s.1 / 2
-  have hρ_eq : ρ = s.1 / 2 := rfl
-  have hρ_pos : 0 < ρ := half_pos s.2
-  have ht_pos {t : ℝ} (ht : t ∈ Ioo (s.1 - ρ) (s.1 + ρ)) : 0 < t := by linarith [ht.1, hρ_eq, s.2]
-  let iso : ↥(Ioo (s.1 - ρ) (s.1 + ρ)) ≃ᵢ ↥(Metric.ball (Point.ray r s : Γ.Point) ρ) :=
-    { toFun := fun t ↦ ⟨Γ.rayMap r t.1, by
+  set ρ := s.val / 2
+  have hρ_eq : ρ = s.val / 2 := rfl
+  have hρ_pos : 0 < ρ := half_pos s.property
+  have ht_pos {t : ℝ} (ht : t ∈ Ioo (s.val - ρ) (s.val + ρ)) : 0 < t := by
+      linarith [ht.1, hρ_eq, s.property]
+  let iso : ↥(Ioo (s.val - ρ) (s.val + ρ)) ≃ᵢ ↥(Metric.ball (Point.ray r s : Γ.Point) ρ) :=
+    { toFun := fun t ↦ ⟨Γ.rayMap r t.val, by
         rw [Metric.mem_ball, ← Γ.rayMap_coe_Ioi r s,
-          Γ.dist_rayMap_eq_abs_sub r (ht_pos t.2).le s.2.le]
-        exact abs_lt.mpr ⟨by linarith [t.2.2], by linarith [t.2.1]⟩⟩
+          Γ.dist_rayMap_eq_abs_sub r (ht_pos t.property).le s.property.le]
+        exact abs_lt.mpr ⟨by linarith [t.property.2], by linarith [t.property.1]⟩⟩
       invFun := fun y ↦
-        let h := ray_ball_mem_Ioi_of_dist_lt Γ r s (by linarith [hρ_eq, s.2]) y.2
-        ⟨h.choose.1, ⟨by linarith [(abs_lt.mp h.choose_spec.2).1],
+        let h := ray_ball_mem_Ioi_of_dist_lt Γ r s (by linarith [hρ_eq, s.property]) y.property
+        ⟨h.choose.val, ⟨by linarith [(abs_lt.mp h.choose_spec.2).1],
           by linarith [(abs_lt.mp h.choose_spec.2).2]⟩⟩
       left_inv := fun t ↦ by
         dsimp only; generalize_proofs hp
-        have hL : Point.ray r ⟨t.1, ht_pos t.2⟩ = Point.ray r hp.choose :=
-          (Γ.rayMap_of_pos r (ht_pos t.2)).symm.trans hp.choose_spec.1
+        have hL : Point.ray r ⟨t.val, ht_pos t.property⟩ = Point.ray r hp.choose :=
+          (Γ.rayMap_of_pos r (ht_pos t.property)).symm.trans hp.choose_spec.1
         injection hL with _ hsub; exact Subtype.ext (congrArg Subtype.val hsub).symm
       right_inv := fun y ↦ by
         dsimp only; generalize_proofs hp
         exact Subtype.ext ((Γ.rayMap_coe_Ioi r hp.choose).trans hp.choose_spec.1.symm)
       isometry_toFun := Isometry.of_dist_eq fun t₁ t₂ ↦ by
-        change dist (Γ.rayMap r t₁.1) (Γ.rayMap r t₂.1) = |t₁.1 - t₂.1|
-        rw [Γ.dist_rayMap_eq_abs_sub r (ht_pos t₁.2).le (ht_pos t₂.2).le, abs_sub_comm] }
+        change dist (Γ.rayMap r t₁.val) (Γ.rayMap r t₂.val) = |t₁.val - t₂.val|
+        rw [Γ.dist_rayMap_eq_abs_sub r (ht_pos t₁.property).le
+            (ht_pos t₂.property).le, abs_sub_comm] }
   exact hasBranchOrder_two_of_isometry_ball_Ioo hρ_pos iso (Γ.rayMap_coe_Ioi r s)
 
 private noncomputable def halfEdgeParam (Γ : MetricGraph V BEdge Ray) {v : V}
@@ -717,7 +730,7 @@ private lemma isOpen_image_halfEdgeParam_Ioo (Γ : MetricGraph V BEdge Ray) [Fac
       have hy' : y ∈ Metric.ball (Point.edge e ⟨s, hsIoo⟩ : Γ.Point) δ := by
         simpa [halfEdgeParam, Γ.edgeMap_of_mem_Ioo e hsIoo] using hy
       obtain ⟨u, rfl, hu⟩ := edge_ball_mem_Ioo_of_dist_lt Γ e ⟨s, hsIoo⟩ hδ_le hy'
-      exact ⟨u.1, ⟨by linarith [(abs_lt.mp hu).1, hδ1], by linarith [(abs_lt.mp hu).2, hδ2]⟩,
+      exact ⟨u.val, ⟨by linarith [(abs_lt.mp hu).1, hδ1], by linarith [(abs_lt.mp hu).2, hδ2]⟩,
         Γ.edgeMap_coe_Ioo e u⟩
   | inEdge e _ =>
       have hlen := hℓ₀ e
@@ -728,9 +741,10 @@ private lemma isOpen_image_halfEdgeParam_Ioo (Γ : MetricGraph V BEdge Ray) [Fac
       have hy' : y ∈ Metric.ball (Point.edge e ⟨Γ.edgeLen e - s, hs'⟩ : Γ.Point) δ := by
         simpa [halfEdgeParam, Γ.edgeMap_of_mem_Ioo e hs'] using hy
       obtain ⟨u, rfl, hu⟩ := edge_ball_mem_Ioo_of_dist_lt Γ e ⟨Γ.edgeLen e - s, hs'⟩ hδ_le hy'
-      have habs : |(Γ.edgeLen e - u.1) - s| < δ := by
-        rw [show (Γ.edgeLen e - u.1) - s = -(u.1 - (Γ.edgeLen e - s)) by ring, abs_neg]; exact hu
-      refine ⟨Γ.edgeLen e - u.1,
+      have habs : |(Γ.edgeLen e - u.val) - s| < δ := by
+        rw [show (Γ.edgeLen e - u.val) - s =
+            -(u.val - (Γ.edgeLen e - s)) by ring, abs_neg]; exact hu
+      refine ⟨Γ.edgeLen e - u.val,
         ⟨by linarith [(abs_lt.mp habs).1, hδ1], by linarith [(abs_lt.mp habs).2, hδ2]⟩, ?_⟩
       simp [halfEdgeParam, sub_sub_cancel]
   | ray r _ =>
@@ -739,7 +753,7 @@ private lemma isOpen_image_halfEdgeParam_Ioo (Γ : MetricGraph V BEdge Ray) [Fac
         simpa [halfEdgeParam, Γ.rayMap_of_pos r hs_pos] using hy
       obtain ⟨u, rfl, hu⟩ :=
         ray_ball_mem_Ioi_of_dist_lt Γ r ⟨s, hs_pos⟩ (by linarith [ha, hδ1]) hy'
-      exact ⟨u.1, ⟨by linarith [(abs_lt.mp hu).1, hδ1], by linarith [(abs_lt.mp hu).2, hδ2]⟩,
+      exact ⟨u.val, ⟨by linarith [(abs_lt.mp hu).1, hδ1], by linarith [(abs_lt.mp hu).2, hδ2]⟩,
         Γ.rayMap_coe_Ioi r u⟩
 
 private lemma ball_vertex_eq_union_halfEdgeParam (Γ : MetricGraph V BEdge Ray)
@@ -799,20 +813,20 @@ private lemma ball_vertex_eq_union_halfEdgeParam (Γ : MetricGraph V BEdge Ray)
         by_cases hs : Γ.src e = v <;> by_cases ht : Γ.tgt e = v <;>
           simp only [hs, ht, ↓reduceIte] at hgy
         · rcases min_lt_iff.mp ((min_lt_iff.mp hgy).resolve_right (lt_irrefl ρ)) with h1 | h2
-          · exact Or.inr ⟨.outEdge e hs, u.1, ⟨u.2.1, h1⟩, Γ.edgeMap_coe_Ioo e u⟩
-          · exact Or.inr ⟨.inEdge e ht, Γ.edgeLen e - u.1, ⟨sub_pos.mpr u.2.2, h2⟩, by
+          · exact Or.inr ⟨.outEdge e hs, u.val, ⟨u.property.1, h1⟩, Γ.edgeMap_coe_Ioo e u⟩
+          · exact Or.inr ⟨.inEdge e ht, Γ.edgeLen e - u.val, ⟨sub_pos.mpr u.property.2, h2⟩, by
               simp [halfEdgeParam, sub_sub_cancel]⟩
-        · exact Or.inr ⟨.outEdge e hs, u.1,
-            ⟨u.2.1, (min_lt_iff.mp hgy).resolve_right (lt_irrefl ρ)⟩, Γ.edgeMap_coe_Ioo e u⟩
-        · exact Or.inr ⟨.inEdge e ht, Γ.edgeLen e - u.1,
-            ⟨sub_pos.mpr u.2.2, (min_lt_iff.mp hgy).resolve_right (lt_irrefl ρ)⟩, by
+        · exact Or.inr ⟨.outEdge e hs, u.val,
+            ⟨u.property.1, (min_lt_iff.mp hgy).resolve_right (lt_irrefl ρ)⟩, Γ.edgeMap_coe_Ioo e u⟩
+        · exact Or.inr ⟨.inEdge e ht, Γ.edgeLen e - u.val,
+            ⟨sub_pos.mpr u.property.2, (min_lt_iff.mp hgy).resolve_right (lt_irrefl ρ)⟩, by
               simp [halfEdgeParam, sub_sub_cancel]⟩
         · exact (lt_irrefl _ hgy).elim
     | ray r u =>
         simp only [mkFun_ray, uR] at hgy
         by_cases hr : Γ.rayOrigin r = v <;> simp only [hr, ↓reduceIte] at hgy
-        · exact Or.inr ⟨.ray r hr, u.1,
-            ⟨u.2, (min_lt_iff.mp hgy).resolve_right (lt_irrefl ρ)⟩, Γ.rayMap_coe_Ioi r u⟩
+        · exact Or.inr ⟨.ray r hr, u.val,
+            ⟨u.property, (min_lt_iff.mp hgy).resolve_right (lt_irrefl ρ)⟩, Γ.rayMap_coe_Ioi r u⟩
         · exact (lt_irrefl _ hgy).elim
   · rintro (rfl | ⟨h, t, ht, rfl⟩)
     · simpa using hρ_pos
@@ -930,12 +944,12 @@ private noncomputable def puncturedVertexComponentsEquiv (Γ : MetricGraph V BEd
     fun h₁ h₂ hne ↦ ((disjoint_halfEdgeParam_Ioo Γ hℓ₀ v) hne).preimage Subtype.val
   have hC_cov : (⋃ h, C h) = univ := by
     ext z; simp only [C, mem_iUnion, mem_preimage, mem_univ, iff_true]
-    have hzU := hWU z.2.1
+    have hzU := hWU z.property.1
     rw [ball_vertex_eq_union_halfEdgeParam Γ hℓ₀ v hr₀ le_rfl] at hzU
-    exact hzU.elim (fun h ↦ (z.2.2 h).elim) mem_iUnion.mp
+    exact hzU.elim (fun h ↦ (z.property.2 h).elim) mem_iUnion.mp
   have hC_clopen : ∀ h, IsClopen (C h) := isClopen_of_disjoint_isOpen_cover
     (fun h ↦ (isOpen_image_halfEdgeParam_Ioo Γ hℓ₀ h le_rfl hr₀_eq.le).preimage
-      continuous_subtype_val)
+      continuous_subtypeVal)
     hC_disj hC_cov
   have hC_conn : ∀ h, _root_.IsConnected (C h) := fun h ↦ by
     let I_h : Set ℝ := {t ∈ Ioo 0 r₀ | halfEdgeParam Γ h t ∈ W}
@@ -1042,8 +1056,9 @@ noncomputable def vertexDegreeSubtypeEquivHasBranchOrder (Γ : MetricGraph V BEd
     [Fact Γ.IsPreconnected] [Fact Γ.HasPosInfEdgeLen] [∀ v, Finite (Γ.IncidHalfEdge v)]
     {d : ℕ} (hd : d ≠ 2) :
     { v : V // Γ.vertexDegree v = d } ≃ { p : Γ.Point // HasBranchOrder p d } where
-  toFun v := ⟨.vertex v.1, by simpa [v.2] using hasBranchOrder_vertex Γ v.1⟩
-  invFun p := let h := (hasBranchOrder_point_iff_of_ne_two Γ hd).mp p.2; ⟨h.choose, h.choose_spec.2⟩
+  toFun v := ⟨.vertex v.val, by simpa [v.property] using hasBranchOrder_vertex Γ v.val⟩
+  invFun p := let h :=
+      (hasBranchOrder_point_iff_of_ne_two Γ hd).mp p.property; ⟨h.choose, h.choose_spec.2⟩
   left_inv v := by
     dsimp only; generalize_proofs hp; exact Subtype.ext (Point.vertex.inj hp.choose_spec.1).symm
   right_inv p := by
@@ -1066,9 +1081,9 @@ theorem ncard_degree_eq_of_homeomorph_toEquilateralMetricGraph {V₁ V₂ : Type
   have (w : V₂) : Finite (Γ₂.IncidHalfEdge w) :=
     Finite.of_equiv _ (G₂.incidHalfEdgeToEquilateralEquiv L₂ hL₂ w).symm
   let eqvPt : { p : Γ₁.Point // HasBranchOrder p d } ≃ { q : Γ₂.Point // HasBranchOrder q d } :=
-    ⟨fun p ↦ ⟨Φ p.1, (hasBranchOrder_iff_of_homeomorph Φ p.1 d).mpr p.2⟩,
-     fun q ↦ ⟨Φ.symm q.1, (hasBranchOrder_iff_of_homeomorph Φ.symm q.1 d).mpr q.2⟩,
-     fun p ↦ Subtype.ext (Φ.symm_apply_apply p.1), fun q ↦ Subtype.ext (Φ.apply_symm_apply q.1)⟩
+    ⟨fun p ↦ ⟨Φ p.val, (hasBranchOrder_iff_of_homeomorph Φ p.val d).mpr p.property⟩,
+     fun q ↦ ⟨Φ.symm q.val, (hasBranchOrder_iff_of_homeomorph Φ.symm q.val d).mpr q.property⟩,
+     fun p ↦ Subtype.ext (Φ.symm_apply_apply p.val), fun q ↦ Subtype.ext (Φ.apply_symm_apply q.val)⟩
   let eqvV : { v : V₁ | G₁.degree v = d } ≃ { w : V₂ | G₂.degree w = d } :=
     (Equiv.subtypeEquivRight fun v ↦
       (G₁.vertexDegree_toEquilateralMetricGraph L₁ hL₁ v).symm ▸ Iff.rfl).trans <|
@@ -1228,7 +1243,7 @@ theorem exists_degree_two_sharpness_isometryEquiv_witness :
         right_inv := fun i ↦ by fin_cases i <;> rfl }
     let eEq : SubdivideEdgeIdx ( () : PUnit.{1} ) ≃ P₃.edgeSet :=
       { toFun := fun | .inl ⟨(), h⟩ => (h rfl).elim | .inr false => e01 | .inr true => e12
-        invFun := fun e ↦ if e.1 = s(0, 1) then .inr false else .inr true
+        invFun := fun e ↦ if e.val = s(0, 1) then .inr false else .inr true
         left_inv := fun x ↦ by
           rcases x with ⟨⟨⟩, h⟩ | (false | true)
           · exact (h rfl).elim

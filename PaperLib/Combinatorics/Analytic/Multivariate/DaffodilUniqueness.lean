@@ -33,6 +33,12 @@ two-torus transfer of uniqueness, and sharpness counterexamples.
 - `MvPowerSeries.periodicCounterexample_not_unique_max`,
   `MvPowerSeries.rankDeficientCounterexample_not_posDef_and_not_unique_max`: sharpness
   counterexamples for aperiodicity and full support rank.
+
+## References
+
+* Emma Caizergues, François Durand, Marc Noy, Élie de Panafieu, Vlady Ravelomanana, *Probability
+  of a Condorcet Winner for Large Electorates: An Analytic Combinatorics Approach*,
+  arXiv:2505.06028 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +172,7 @@ private lemma coeff_X_inr_pow_mul {d : ℕ} {R : Type*} [CommSemiring R]
   · refine Finset.sum_eq_zero fun b hb ↦ ?_; rw [MvPowerSeries.coeff_X_pow]; split_ifs with hb1
     · exfalso; have hsum := congr_arg (fun f : (Fin d ⊕ Unit) →₀ ℕ ↦ f (Sum.inr ()))
         (Finset.mem_antidiagonal.mp hb)
-      simp only [Finsupp.add_apply, hb1, Finsupp.single_eq_same] at hsum; omega
+      simp only [add_apply, hb1, Finsupp.single_eq_same] at hsum; omega
     · exact zero_mul _
 
 /-- Bivariate factorization characterization of multivariate $q$-periodicity: a $d$-variate formal
@@ -320,7 +326,7 @@ private lemma phase_eq_of_norm_evalComplex_eq {d : ℕ} {B : MvPowerSeries (Fin 
         s.summable_compl_iff.mpr (hg_sum.congr fun k ↦ (hfg k).symm)
       have h2 : Summable (fun x : ↑(s : Set (Fin d →₀ ℕ))ᶜ ↦ g x) :=
         s.summable_compl_iff.mpr hg_sum
-      exact (norm_tsum_le_tsum_norm h1).trans (h1.tsum_le_tsum (fun x ↦ (hfg x.1).le) h2)
+      exact (norm_tsum_le_tsum_norm h1).trans (h1.tsum_le_tsum (fun x ↦ (hfg x.val).le) h2)
     have h_tri : ‖B.evalComplex z‖ ≤ ‖f n + f m‖ + ‖∑' x : ↑(s : Set (Fin d →₀ ℕ))ᶜ, f x‖ := by
       rw [← hf_split, Finset.sum_pair hnm]; exact norm_add_le _ _
     have h_s_le : ‖f n + f m‖ ≤ g n + g m := by
@@ -467,7 +473,7 @@ theorem eq_of_norm_evalComplex_eq_of_hasFullRank_of_isAperiodic {d : ℕ}
             _ = ∏ j : Fin d, Complex.exp (2 * Real.pi * Complex.I * (t j : ℂ)) ^ (k j) :=
                 Finset.prod_congr rfl fun j _ ↦ by rw [hw_exp j]
             _ = Complex.exp (∑ j : Fin d, (k j : ℂ) * (2 * Real.pi * Complex.I * (t j : ℂ))) := by
-                simp_rw [← Complex.exp_nat_mul, Complex.exp_sum]
+                simp_rw [← Complex.exp_natCast_mul, Complex.exp_sum]
             _ = _ := by
                 congr 1; push_cast; rw [Finset.mul_sum]
                 exact Finset.sum_congr rfl fun j _ ↦ by ring

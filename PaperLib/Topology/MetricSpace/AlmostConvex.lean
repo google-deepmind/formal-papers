@@ -54,6 +54,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Bull. Aust. Math. Soc. **35** (1987), 81–96, `doi:10.1017/s000497270001306x`.
 * Gerald Beer, *Topologies on Closed and Closed Convex Sets*, Mathematics and Its Applications,
   Kluwer Academic Publishers, 1993, `doi:10.1007/978-94-015-8149-3`.
+* Yogesh Agarwal, Varun Jindal, *Set Convergences via bornology*, arXiv:2405.07705 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -285,7 +287,7 @@ theorem _root_.Convex.isAlmostConvex {E : Type*} [SeminormedAddCommGroup E] [Nor
   have hb_pos : 0 < r / (ε + r) := div_pos hr hsum
   have hab : ε / (ε + r) + r / (ε + r) = 1 := by rw [← add_div, div_self hsum.ne']
   let z : C := ⟨(ε / (ε + r)) • (x : E) + (r / (ε + r)) • (y : E),
-    hC x.2 y.2 ha_pos.le hb_pos.le hab⟩
+    hC x.property y.property ha_pos.le hb_pos.le hab⟩
   have hdist : ‖(x : E) - (y : E)‖ < ε + r := by
     simpa only [Subtype.dist_eq, dist_eq_norm] using hxy
   refine ⟨z, ?_, ?_⟩
@@ -311,7 +313,7 @@ theorem not_isAlmostConvex_pair_zero_one : ¬ IsAlmostConvex ({0, 1} : Set ℝ) 
     simp only [Subtype.dist_eq, Real.dist_eq, x, y]
     norm_num
   obtain ⟨z, hxz, hzy⟩ := isAlmostConvex_iff_exists_dist_lt_lt.mp h one_pos one_pos hxy
-  rcases z.2 with hz0 | hz1
+  rcases z.property with hz0 | hz1
   · simp only [Subtype.dist_eq, Real.dist_eq, y, hz0] at hzy
     norm_num at hzy
   · rw [mem_singleton_iff] at hz1

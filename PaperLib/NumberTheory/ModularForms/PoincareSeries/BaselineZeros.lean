@@ -65,6 +65,11 @@ $r_k = k \bmod 4$ (`PaperLib.ModularForm.weightModFour`), this file develops:
   `PaperLib.ModularForm.poincareBaselineZero_lt_poincareSignPoint`,
   `PaperLib.ModularForm.disjoint_Ioo_poincareSignPoint`: alternating sign points
   $\beta_{k,m}^{(j)}$ and disjoint bracketing intervals.
+
+## References
+
+* Divyanshu Kala, *On the monomials of Poincaré Series of negative index*, arXiv:2609.28350
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

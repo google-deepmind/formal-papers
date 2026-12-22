@@ -40,6 +40,12 @@ The proof connects the 1D logarithmic tail regime to the triangular-array centra
   unconditional non-vacuity witness for i.i.d. draws from the symmetrized product of two unit
   Pareto laws ($\alpha = 1$, $s = \pi / 2$), invoking
   `MeasureTheory.Measure.tendsto_div_log_map_mul_Ioi_paretoMeasure_one`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -1231,21 +1237,15 @@ theorem tendstoInDistribution_inv_rpow_mul_log_symm_stable
       Measure.map_map equivEuc1.continuous.measurable equivEuc1.symm.continuous.measurable]
     have hcomp : (equivEuc1 ∘ equivEuc1.symm : ℝ → ℝ) = id := funext equivEuc1.apply_symm_apply
     rw [hcomp, Measure.map_id]
-  have hseq_eq : (fun m : ℕ ↦ (⟨(P m).map (fun ω : Ω m ↦
-        ((m : ℝ) * Real.log m) ^ (-(1 / α)) * ∑ i : Fin m, Z m i ω),
-      (Measure.isProbabilityMeasure_map_iff (hsum_meas m)).mpr inferInstance⟩ :
-        ProbabilityMeasure ℝ)) =
-      (fun m : ℕ ↦ (⟨(P m).map (equivEuc1 ∘ fun ω : Ω m ↦ ∑ i : Fin m, ξ m i ω),
-        (Measure.isProbabilityMeasure_map_iff (equivEuc1.continuous.measurable.comp_aemeasurable
-          (Finset.aemeasurable_fun_sum Finset.univ fun i _ ↦ hξ_meas m i))).mpr
-          inferInstance⟩ : ProbabilityMeasure ℝ)) :=
+  have hseq_eq : (fun m : ℕ ↦
+        ((P m).map (fun ω : Ω m ↦
+          ((m : ℝ) * Real.log m) ^ (-(1 / α)) * ∑ i : Fin m, Z m i ω)).toProbabilityMeasure) =
+      (fun m : ℕ ↦
+        ((P m).map (equivEuc1 ∘ fun ω : Ω m ↦ ∑ i : Fin m, ξ m i ω)).toProbabilityMeasure) :=
     funext fun m ↦ ProbabilityMeasure.toMeasure_injective (hmap_seq m)
   have hlim_eq :
-      (⟨P'.map W, (Measure.isProbabilityMeasure_map_iff hW.aemeasurable).mpr inferInstance⟩ :
-        ProbabilityMeasure ℝ) =
-      ⟨(infDivMeasure (symmStableChar1 α s)).map (equivEuc1 ∘ id),
-        (Measure.isProbabilityMeasure_map_iff
-          (equivEuc1.continuous.measurable.comp measurable_id).aemeasurable).mpr inferInstance⟩ :=
+      (P'.map W).toProbabilityMeasure =
+      ((infDivMeasure (symmStableChar1 α s)).map (equivEuc1 ∘ id)).toProbabilityMeasure :=
     ProbabilityMeasure.toMeasure_injective hmap_lim
   rw [hseq_eq, hlim_eq]; exact hpush.tendsto
 

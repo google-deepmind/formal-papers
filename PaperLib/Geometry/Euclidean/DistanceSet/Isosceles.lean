@@ -40,6 +40,8 @@ axioms.
 ## References
 
 * L. M. Kelly, *Isosceles $n$-points*, Amer. Math. Monthly **54** (1947), 227–229.
+* Zoltán Kovács, *A note on Erd\H{o}s's mysterious remark*, arXiv:2412.05190 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +154,7 @@ theorem IsIsoscelesSet.of_areSimilar {S : Set E} {T : Set F}
     huw (congrArg Subtype.val (e.symm.injective (Subtype.ext h)))
   have hv'w' : (v' : E) ≠ w' := fun h ↦
     hvw (congrArg Subtype.val (e.symm.injective (Subtype.ext h)))
-  have htri := hS u'.2 v'.2 w'.2 hu'v' hu'w' hv'w'
+  have htri := hS u'.property v'.property w'.property hu'v' hu'w' hv'w'
   rw [isIsoscelesTriple_iff] at htri ⊢
   rw [hscale ⟨u, hu⟩ ⟨v, hv⟩, hscale ⟨v, hv⟩ ⟨w, hw⟩, hscale ⟨w, hw⟩ ⟨u, hu⟩] at htri
   rcases htri with h | h | h

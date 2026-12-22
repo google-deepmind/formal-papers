@@ -199,25 +199,25 @@ lemma isOneSidedHolder_of_bounds {T : ι → ι → Prop} {ρ : ℝ} (hρ0 : 0 <
 lemma isClopen_oneSidedCylinder [TopologicalSpace ι] [DiscreteTopology ι]
     (T : ι → ι → Prop) {n : ℕ} (w : Fin n → ι) : IsClopen (oneSidedCylinder T w) := by
   rw [show oneSidedCylinder T w =
-      ⋂ j : Fin n, (fun x : OneSidedMarkovSpace T ↦ x.1 j.1) ⁻¹' {w j} by ext x; simp]
+      ⋂ j : Fin n, (fun x : OneSidedMarkovSpace T ↦ x.val j.val) ⁻¹' {w j} by ext x; simp]
   exact isClopen_iInter_of_finite fun j ↦
-    (isClopen_discrete {w j}).preimage ((continuous_apply j.1).comp continuous_subtype_val)
+    (isClopen_discrete {w j}).preimage ((continuous_apply j.val).comp continuous_subtypeVal)
 
 lemma isClopen_twoSidedSymmCylinder [TopologicalSpace ι] [DiscreteTopology ι]
     (T : ι → ι → Prop) (N : ℕ) (w : Fin (2 * N + 1) → ι) :
     IsClopen (twoSidedSymmCylinder T N w) := by
   rw [show twoSidedSymmCylinder T N w =
       ⋂ j : Fin (2 * N + 1),
-        (fun ω : TwoSidedMarkovSpace T ↦ ω.1 (-(N : ℤ) + (j.1 : ℤ))) ⁻¹' {w j} by ext ω; simp]
+        (fun ω : TwoSidedMarkovSpace T ↦ ω.val (-(N : ℤ) + (j.val : ℤ))) ⁻¹' {w j} by ext ω; simp]
   exact isClopen_iInter_of_finite fun j ↦
     (isClopen_discrete {w j}).preimage
-      ((continuous_apply (-(N : ℤ) + (j.1 : ℤ))).comp continuous_subtype_val)
+      ((continuous_apply (-(N : ℤ) + (j.val : ℤ))).comp continuous_subtypeVal)
 
 lemma isClopen_oneSidedBranchDomain [TopologicalSpace ι] [DiscreteTopology ι]
     (T : ι → ι → Prop) (a : ι) : IsClopen (oneSidedBranchDomain T a) := by
   rw [show oneSidedBranchDomain T a =
-      (fun x : OneSidedMarkovSpace T ↦ x.1 0) ⁻¹' {b : ι | T a b} by ext x; rfl]
-  exact (isClopen_discrete _).preimage ((continuous_apply 0).comp continuous_subtype_val)
+      (fun x : OneSidedMarkovSpace T ↦ x.val 0) ⁻¹' {b : ι | T a b} by ext x; rfl]
+  exact (isClopen_discrete _).preimage ((continuous_apply 0).comp continuous_subtypeVal)
 
 lemma continuous_oneSidedInverseBranch [TopologicalSpace ι] [DiscreteTopology ι]
     (T : ι → ι → Prop) (a : ι) : Continuous (oneSidedInverseBranch T a) := by
@@ -227,15 +227,15 @@ lemma continuous_oneSidedInverseBranch [TopologicalSpace ι] [DiscreteTopology �
   have hfr : frontier {x : OneSidedMarkovSpace T | x ∈ oneSidedBranchDomain T a} = ∅ :=
     hcl.frontier_eq
   have hite {f : OneSidedMarkovSpace T → ι} (hf : Continuous f)
-      (h : ∀ x ∈ oneSidedBranchDomain T a, (oneSidedInverseBranch T a x).1 n = f x) :
-      Continuous fun x : OneSidedMarkovSpace T ↦ (oneSidedInverseBranch T a x).1 n := by
-    rw [show (fun x ↦ (oneSidedInverseBranch T a x).1 n) = fun x ↦
-        if x ∈ oneSidedBranchDomain T a then f x else x.1 n from funext fun x ↦ by
+      (h : ∀ x ∈ oneSidedBranchDomain T a, (oneSidedInverseBranch T a x).val n = f x) :
+      Continuous fun x : OneSidedMarkovSpace T ↦ (oneSidedInverseBranch T a x).val n := by
+    rw [show (fun x ↦ (oneSidedInverseBranch T a x).val n) = fun x ↦
+        if x ∈ oneSidedBranchDomain T a then f x else x.val n from funext fun x ↦ by
       by_cases hx : x ∈ oneSidedBranchDomain T a
       · rw [ite_eq_left hx, h x hx]
       · rw [ite_eq_right hx, oneSidedInverseBranch_of_notMem hx]]
     refine continuous_if (fun x hx ↦ ?_) hf.continuousOn
-      ((continuous_apply n).comp continuous_subtype_val).continuousOn
+      ((continuous_apply n).comp continuous_subtypeVal).continuousOn
     rw [hfr] at hx
     exact False.elim hx
   cases n with
@@ -243,7 +243,7 @@ lemma continuous_oneSidedInverseBranch [TopologicalSpace ι] [DiscreteTopology �
     exact hite continuous_const fun _ hx ↦ by
       rw [oneSidedInverseBranch_of_mem hx, oneSidedMarkovCons_val_zero]
   | succ k =>
-    exact hite ((continuous_apply k).comp continuous_subtype_val) fun _ hx ↦ by
+    exact hite ((continuous_apply k).comp continuous_subtypeVal) fun _ hx ↦ by
       rw [oneSidedInverseBranch_of_mem hx, oneSidedMarkovCons_val_succ]; rfl
 
 lemma continuous_branchWeight [TopologicalSpace ι] [DiscreteTopology ι]
@@ -387,7 +387,7 @@ lemma oneSidedAgreesUpTo_oneSidedInverseBranch {T : ι → ι → Prop} {n : ℕ
     (hx : x ∈ oneSidedBranchDomain T a) :
     y ∈ oneSidedBranchDomain T a ∧
       OneSidedAgreesUpTo (n + 1) (oneSidedInverseBranch T a x) (oneSidedInverseBranch T a y) := by
-  have h0 : x.1 0 = y.1 0 := hxy 0 (by omega)
+  have h0 : x.val 0 = y.val 0 := hxy 0 (by omega)
   have hy : y ∈ oneSidedBranchDomain T a := by
     rw [mem_oneSidedBranchDomain_iff, ← h0]; exact mem_oneSidedBranchDomain_iff.mp hx
   refine ⟨hy, fun k hk ↦ ?_⟩
@@ -398,7 +398,7 @@ lemma oneSidedAgreesUpTo_oneSidedInverseBranch {T : ι → ι → Prop} {n : ℕ
 
 lemma exists_oneSided_val_zero [Finite ι] {T : ι → ι → Prop}
     (hirr : (Matrix.transitionMatrix ℝ T).IsIrreducible) (b : ι) :
-    ∃ z : OneSidedMarkovSpace T, z.1 0 = b := by
+    ∃ z : OneSidedMarkovSpace T, z.val 0 = b := by
   let _ : TopologicalSpace ι := ⊥
   obtain ⟨_, ω, _, _, hω⟩ := exists_isPeriodicPt_mem_markovWordCylinder_of_isIrreducible hirr 0
     (isMarkovWord_zero T (fun _ : Fin 1 ↦ b))
@@ -412,19 +412,19 @@ private lemma vecMul_transitionMatrix_nonneg [Fintype ι] (T : ι → ι → Pro
 lemma sftBranchTransferOp_iterate_vecMul_bounds [Fintype ι] [DecidableEq ι] {T : ι → ι → Prop}
     {ψ f : OneSidedMarkovSpace T → ℝ} {B : ℝ} (hB : ∀ y, |ψ y| ≤ B)
     {vlo vhi : ι → ℝ} (hvlo : ∀ b, 0 ≤ vlo b) (hvhi : ∀ b, 0 ≤ vhi b)
-    (hlo : ∀ y, vlo (y.1 0) ≤ f y) (hhi : ∀ y, f y ≤ vhi (y.1 0)) (k : ℕ)
+    (hlo : ∀ y, vlo (y.val 0) ≤ f y) (hhi : ∀ y, f y ≤ vhi (y.val 0)) (k : ℕ)
     (x : OneSidedMarkovSpace T) :
-    Real.exp (-(k : ℝ) * B) * (vlo ᵥ* Matrix.transitionMatrix ℝ T ^ k) (x.1 0) ≤
+    Real.exp (-(k : ℝ) * B) * (vlo ᵥ* Matrix.transitionMatrix ℝ T ^ k) (x.val 0) ≤
         (sftBranchTransferOp T (fun y ↦ Real.exp (ψ y)))^[k] f x ∧
       (sftBranchTransferOp T (fun y ↦ Real.exp (ψ y)))^[k] f x ≤
-        Real.exp ((k : ℝ) * B) * (vhi ᵥ* Matrix.transitionMatrix ℝ T ^ k) (x.1 0) := by
+        Real.exp ((k : ℝ) * B) * (vhi ᵥ* Matrix.transitionMatrix ℝ T ^ k) (x.val 0) := by
   classical
   let M := Matrix.transitionMatrix ℝ T
   let L := sftBranchTransferOp T (fun y ↦ Real.exp (ψ y))
   have hstep_lo : ∀ (g : OneSidedMarkovSpace T → ℝ) (u : ι → ℝ),
-      (∀ b, 0 ≤ u b) → (∀ y, u (y.1 0) ≤ g y) → ∀ z,
-        Real.exp (-B) * (u ᵥ* M) (z.1 0) ≤ L g z := fun g u hu hgu z ↦ by
-    rw [show (u ᵥ* M) (z.1 0) = ∑ a : ι, u a * Matrix.transitionMatrix ℝ T a (z.1 0) from rfl,
+      (∀ b, 0 ≤ u b) → (∀ y, u (y.val 0) ≤ g y) → ∀ z,
+        Real.exp (-B) * (u ᵥ* M) (z.val 0) ≤ L g z := fun g u hu hgu z ↦ by
+    rw [show (u ᵥ* M) (z.val 0) = ∑ a : ι, u a * Matrix.transitionMatrix ℝ T a (z.val 0) from rfl,
       Finset.mul_sum]
     simp only [L, sftBranchTransferOp_def]
     refine Finset.sum_le_sum fun a _ ↦ ?_
@@ -434,16 +434,16 @@ lemma sftBranchTransferOp_iterate_vecMul_bounds [Fintype ι] [DecidableEq ι] {T
       have hψlo : Real.exp (-B) ≤ Real.exp (ψ (oneSidedInverseBranch T a z)) :=
         Real.exp_le_exp.mpr (neg_le_of_abs_le (hB _))
       have hglo : u a ≤ g (oneSidedInverseBranch T a z) := by
-        have h0 : (oneSidedInverseBranch T a z).1 0 = a := by
+        have h0 : (oneSidedInverseBranch T a z).val 0 = a := by
           rw [oneSidedInverseBranch_of_mem hz, oneSidedMarkovCons_val_zero]
         simpa [h0] using hgu (oneSidedInverseBranch T a z)
       exact mul_le_mul hψlo hglo (hu a) (Real.exp_pos _).le
     · rw [branchWeight_of_notMem hz, zero_mul,
-        Matrix.transitionMatrix_apply_of_not ℝ (show ¬ T a (z.1 0) from hz), mul_zero, mul_zero]
+        Matrix.transitionMatrix_apply_of_not ℝ (show ¬ T a (z.val 0) from hz), mul_zero, mul_zero]
   have hstep_hi : ∀ (g : OneSidedMarkovSpace T → ℝ) (u : ι → ℝ),
-      (∀ b, 0 ≤ u b) → (∀ y, g y ≤ u (y.1 0)) → ∀ z,
-        L g z ≤ Real.exp B * (u ᵥ* M) (z.1 0) := fun g u hu hgu z ↦ by
-    rw [show (u ᵥ* M) (z.1 0) = ∑ a : ι, u a * Matrix.transitionMatrix ℝ T a (z.1 0) from rfl,
+      (∀ b, 0 ≤ u b) → (∀ y, g y ≤ u (y.val 0)) → ∀ z,
+        L g z ≤ Real.exp B * (u ᵥ* M) (z.val 0) := fun g u hu hgu z ↦ by
+    rw [show (u ᵥ* M) (z.val 0) = ∑ a : ι, u a * Matrix.transitionMatrix ℝ T a (z.val 0) from rfl,
       Finset.mul_sum]
     simp only [L, sftBranchTransferOp_def]
     refine Finset.sum_le_sum fun a _ ↦ ?_
@@ -453,13 +453,13 @@ lemma sftBranchTransferOp_iterate_vecMul_bounds [Fintype ι] [DecidableEq ι] {T
       have hψhi : Real.exp (ψ (oneSidedInverseBranch T a z)) ≤ Real.exp B :=
         Real.exp_le_exp.mpr ((le_abs_self _).trans (hB _))
       have hghi : g (oneSidedInverseBranch T a z) ≤ u a := by
-        have h0 : (oneSidedInverseBranch T a z).1 0 = a := by
+        have h0 : (oneSidedInverseBranch T a z).val 0 = a := by
           rw [oneSidedInverseBranch_of_mem hz, oneSidedMarkovCons_val_zero]
         simpa [h0] using hgu (oneSidedInverseBranch T a z)
       exact (mul_le_mul_of_nonneg_left hghi (Real.exp_pos _).le).trans
         (mul_le_mul_of_nonneg_right hψhi (hu a))
     · rw [branchWeight_of_notMem hz, zero_mul,
-        Matrix.transitionMatrix_apply_of_not ℝ (show ¬ T a (z.1 0) from hz), mul_zero, mul_zero]
+        Matrix.transitionMatrix_apply_of_not ℝ (show ¬ T a (z.val 0) from hz), mul_zero, mul_zero]
   have hpow_nn : ∀ {u : ι → ℝ}, (∀ b, 0 ≤ u b) → ∀ m b, 0 ≤ (u ᵥ* M ^ m) b := by
     intro u hu m
     induction m with

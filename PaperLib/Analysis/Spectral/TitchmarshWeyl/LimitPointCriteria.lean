@@ -43,6 +43,12 @@ the logarithmic-derivative identity and Riccati differential and integral equati
   `TitchmarshWeyl.riccati_integral_weylMPlus`, `TitchmarshWeyl.hasDerivAt_weylMPlus`:
   non-vanishing of Weyl solutions, $m_\\pm(x, \\lambda) = \\psi'_\\pm(x) / \\psi_\\pm(x)$, and the
   integral and differential Riccati equations in $x$.
+
+## References
+
+* Matthias Ehrhardt, Chunxiong Zheng, *Absorbing Boundary Conditions for Variable Potential
+  Schr\"odinger Equations via Titchmarsh-Weyl Theory*, arXiv:2408.00671 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -816,11 +822,11 @@ private lemma continuous_intervalIntegral_closedBall {E : Type*} [NormedAddCommG
   obtain ⟨C, hC⟩ := hdom lam₀
   have hcon : ContinuousOn (fun lam : ℂ ↦ ∫ t in a..b, F lam t) (Metric.closedBall lam₀ 1) := by
     rw [continuousOn_iff_continuous_domRestrict]
-    exact intervalIntegral.continuous_of_dominated_interval (fun lam ↦ hmeas lam.1)
+    exact intervalIntegral.continuous_of_dominated_interval (fun lam ↦ hmeas lam.val)
       (fun lam ↦ Eventually.of_forall fun t ht ↦ by
-        rw [uIoc_of_le hab] at ht; exact hC lam.1 lam.2 t ⟨ht.1.le, ht.2⟩)
+        rw [uIoc_of_le hab] at ht; exact hC lam.val lam.property t ⟨ht.1.le, ht.2⟩)
       (intervalIntegrable_const (c := C))
-      (Eventually.of_forall fun t _ ↦ (hcont t).comp continuous_subtype_val)
+      (Eventually.of_forall fun t _ ↦ (hcont t).comp continuous_subtypeVal)
   exact hcon.continuousAt (Metric.closedBall_mem_nhds lam₀ zero_lt_one)
 
 private lemma continuousOn_weylCenter_weylRadius {V : ℝ → ℝ}

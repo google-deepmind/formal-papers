@@ -6,7 +6,6 @@ public import Mathlib.Probability.Independence.InfinitePi
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Moments.Basic
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Moments.ConvolutionPower
 
@@ -35,6 +34,11 @@ and proves the second-moment survival lower bound and bounded-offspring exponent
   `ProbabilityTheory.gwTransitionMeasure_real_ge_le_exp`,
   `ProbabilityTheory.gwTreeMeasure_real_ulamHarrisGenSize_ge_le_exp`,
   `ProbabilityTheory.gwTreeMeasure_real_ulamHarrisBallSize_ge_le_exp`.
+
+## References
+
+* Ivan Kryven, Rik Versendaal, *Giant component in the configuration model under geometric
+  constraints*, arXiv:2108.04112 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,11 +244,13 @@ private lemma map_rootSubtreeCons_prod_infinitePi (μ₀ μ : Measure ℕ) [IsPr
       have hw' : i :: u ∈ sC := Finset.mem_erase.mpr ⟨List.cons_ne_nil i u, hw⟩
       exact hg i (Finset.mem_image.mpr ⟨i :: u, hw', rfl⟩) u (hJ.mpr hw')
   rw [Measure.map_apply measurable_rootSubtreeCons
-      (MeasurableSet.pi s.countable_toSet fun u _ ↦ ht u),
+      (MeasurableSet.pi s.countable_toSet fun u hu ↦ ht u hu),
     hpre, Measure.prod_prod,
-    Measure.infinitePi_pi _ fun i _ ↦ MeasurableSet.pi (J i).countable_toSet fun u _ ↦ ht (i :: u),
+    Measure.infinitePi_pi _ fun i _ ↦ MeasurableSet.pi (J i).countable_toSet
+      fun u hu ↦ ht (i :: u) (Finset.mem_of_mem_erase (hJ.mp hu)),
     gwTreeMeasure_def, Finset.prod_congr rfl fun i _ ↦
-      Measure.infinitePi_pi (fun _ : List ℕ ↦ μ) fun u _ ↦ ht (i :: u)]
+      Measure.infinitePi_pi (fun _ : List ℕ ↦ μ)
+        fun u hu ↦ ht (i :: u) (Finset.mem_of_mem_erase (hJ.mp hu))]
   have hU : sC = I.biUnion fun i ↦ (J i).image (fun u ↦ i :: u) := by
     ext w; simp only [Finset.mem_biUnion, Finset.mem_image, hJ]
     refine ⟨fun hw ↦ ?_, fun ⟨_, _, _, hu, hw⟩ ↦ hw ▸ hu⟩
@@ -357,19 +363,6 @@ private lemma measureReal_ulamHarrisGenSize_pos_eq (P : Measure (List ℕ → �
       (fun ω ↦ ulamHarrisGenSize ω n) ⁻¹' Ici 1 by ext ω; simp; omega,
     ← Measure.map_apply (measurable_ulamHarrisGenSize n) measurableSet_Ici]
 
-private lemma continuousOn_pgf_Icc' (μ : Measure ℕ) [IsFiniteMeasure μ] :
-    ContinuousOn (TauCeti.Probability.pgf id μ) (Icc (-1 : ℝ) 1) := by
-  have hsum : Summable (fun k : ℕ ↦ μ.real {k}) := by
-    simpa using summable_measureReal_mul_norm_of_integrable (integrable_const (μ := μ) (1 : ℝ))
-  have hunif : TendstoUniformlyOn (fun (s : Finset ℕ) (t : ℝ) ↦ ∑ k ∈ s, μ.real {k} * t ^ k)
-      (fun t : ℝ ↦ ∑' k : ℕ, μ.real {k} * t ^ k) atTop (Icc (-1 : ℝ) 1) :=
-    tendstoUniformlyOn_tsum hsum fun k t ht ↦ by
-      rw [norm_mul, Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg, norm_pow, Real.norm_eq_abs]
-      exact mul_le_of_le_one_right measureReal_nonneg (pow_le_one₀ (abs_nonneg t) (abs_le.mpr ht))
-  exact (hunif.continuousOn ((Eventually.of_forall fun s : Finset ℕ ↦
-    continuousOn_finsetSum s fun k _ ↦ continuousOn_const.mul (continuousOn_pow k)).frequently)
-    ).congr fun t ht ↦ TauCeti.Probability.pgf_eq_tsum μ (abs_le.mpr ht)
-
 /-- Infinite-ray survival probability bridge for `ProbabilityTheory.gwTreeMeasure`. -/
 theorem gwTreeMeasure_real_hasInfiniteUlamHarrisRay (μ : Measure ℕ) [IsProbabilityMeasure μ] :
     (gwTreeMeasure μ).real {ω | HasInfiniteUlamHarrisRay ω} = gwSurvivalProb μ := by
@@ -395,7 +388,7 @@ theorem gwTwoStageTreeMeasure_real_hasInfiniteUlamHarrisRay (μ₀ μ : Measure 
   have ht := (tendsto_add_atTop_iff_nat 1).mpr
     (tendsto_measureReal_ulamHarrisGenSize_pos (gwTwoStageTreeMeasure μ₀ μ))
   simp_rw [hstep] at ht
-  refine tendsto_nhds_unique ht (tendsto_const_nhds.sub (((continuousOn_pgf_Icc' μ₀)
+  refine tendsto_nhds_unique ht (tendsto_const_nhds.sub (((TauCeti.Probability.continuousOn_pgf μ₀)
     (gwExtinctionProb μ) (Icc_subset_Icc (by norm_num) le_rfl (gwExtinctionProb_mem_Icc μ))
     ).tendsto.comp (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
       (tendsto_iterate_pgf_zero μ) (Eventually.of_forall fun n ↦
@@ -472,8 +465,8 @@ theorem integrable_sq_compoundRandomSumMeasure (ν μ : Measure ℕ)
     [IsProbabilityMeasure μ] (hν2 : Integrable (fun k : ℕ ↦ (k : ℝ) ^ 2) ν)
     (hμ2 : Integrable (fun k : ℕ ↦ (k : ℝ) ^ 2) μ) :
     Integrable (fun k : ℕ ↦ (k : ℝ) ^ 2) (compoundRandomSumMeasure ν μ) := by
-  rw [compoundRandomSumMeasure_def, Measure.integrable_bind_iff (measurable_of_countable _)
-    (by fun_prop)]
+  rw [compoundRandomSumMeasure_def, Measure.integrable_bind_iff
+    (measurable_of_countable _).aemeasurable (by fun_prop)]
   refine ⟨Eventually.of_forall fun r ↦ integrable_sq_convolutionPower μ hμ2 r, ?_⟩
   have hnorm : (fun r : ℕ ↦ ∫ k : ℕ, ‖(k : ℝ) ^ 2‖ ∂μ.convolutionPower r) =
       fun r : ℕ ↦ (r : ℝ) * (∫ k : ℕ, ((k : ℝ) - offspringMean μ) ^ 2 ∂μ) +
@@ -669,7 +662,7 @@ private lemma one_add_inv_pow_le_three {n k : ℕ} (hn : 1 ≤ n) (hk : k ≤ n)
   calc (1 + 1 / (n : ℝ)) ^ k ≤ (1 + 1 / (n : ℝ)) ^ n :=
         pow_le_pow_right₀ (by linarith [one_div_pos.mpr hn_pos]) hk
     _ ≤ (Real.exp (1 / (n : ℝ))) ^ n := by gcongr; linarith [Real.add_one_le_exp (1 / (n : ℝ))]
-    _ = Real.exp 1 := by rw [← Real.exp_nat_mul, mul_one_div_cancel hn_pos.ne']
+    _ = Real.exp 1 := by rw [← Real.exp_natCast_mul, mul_one_div_cancel hn_pos.ne']
     _ ≤ 3 := by linarith [Real.exp_one_lt_d9]
 
 /-- **Bounded-offspring Galton–Watson MGF bound**: if $\mu((M, \infty)) = 0$ ($M \ge 1$) and
@@ -720,7 +713,7 @@ theorem integral_exp_mul_gwDescendantMeasure_le (μ : Measure ℕ) [IsProbabilit
         (hu_le.trans (h_aMs.trans ((div_le_one hn_pos).mpr (Nat.one_le_cast.mpr hn))))
       have hpow_le : (∫ z : ℕ, Real.exp (s * (z : ℝ)) ∂gwDescendantMeasure μ k) ^ r ≤ Real.exp u :=
         (pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) (ih hk_le) r).trans_eq
-          (by rw [← Real.exp_nat_mul]; dsimp [u]; ring_nf)
+          (by rw [← Real.exp_natCast_mul]; dsimp [u]; ring_nf)
       have hquad := (abs_le.mp (Real.abs_exp_sub_one_sub_id_le hu_abs)).2
       have hu_sq : u ^ 2 ≤ (1 / (n : ℝ)) * u := by
         rw [sq]; exact mul_le_mul_of_nonneg_right (hu_le.trans h_aMs) hu_nn
@@ -748,7 +741,7 @@ theorem integral_exp_mul_gwTransitionMeasure_le (μ : Measure ℕ) [IsProbabilit
           (Nat.castAddMonoidHom ℝ) (measurable_of_countable _) r s]
   exact (pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le)
     (integral_exp_mul_gwDescendantMeasure_le μ hM_pos hM hm_ge hm hn hk hs0 hs) r).trans_eq
-    (by rw [← Real.exp_nat_mul]; ring_nf)
+    (by rw [← Real.exp_natCast_mul]; ring_nf)
 
 /-- Exponential Chernoff upper-tail bound for `ProbabilityTheory.gwTransitionMeasure`. -/
 theorem gwTransitionMeasure_real_ge_le_exp (μ : Measure ℕ) [IsProbabilityMeasure μ]

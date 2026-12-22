@@ -22,6 +22,12 @@ Explicit-constant 1D and 2D dyadic chaining tail inequalities for almost-surely 
 centered Gaussian processes with Hölder incremental variance, exponential moment integrability,
 uniform exponential tail-integral bounds, one-step Gaussian orthogonalization supremum bounds
 on small 2D rectangles, and concrete witnesses/sharpness under standard Lean axioms.
+
+## References
+
+* Nikita Karagodin, Mikhail Lifshits, *On the distribution of the last exit time over a slowly
+  growing linear boundary for a Gaussian process*, arXiv:2012.03222 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +246,7 @@ private lemma tsum_pow_mul_exp_le {α B : ℝ} {d : ℕ} (hα : 0 < α) (hd : 1 
       rw [show ((((2 : ℝ) ^ d) ^ k)⁻¹) ^ 2 = Real.exp (-(2 * (d : ℝ) * (k : ℝ) * Real.log 2)) by
         rw [Real.exp_neg, show (2 : ℝ) * (d : ℝ) * (k : ℝ) * Real.log 2 =
           ((d * k * 2 : ℕ) : ℝ) * Real.log 2 by push_cast; ring,
-          Real.exp_nat_mul, Real.exp_log two_pos, pow_mul, pow_mul, inv_pow], ← Real.exp_add]
+          Real.exp_natCast_mul, Real.exp_log two_pos, pow_mul, pow_mul, inv_pow], ← Real.exp_add]
       exact Real.exp_le_exp.mpr (by linarith)
     refine (mul_le_mul_of_nonneg_left hexp_le (by positivity)).trans_eq ?_
     rw [show ((2 : ℝ) ^ d) ^ k * (Real.exp (-B) * ((((2 : ℝ) ^ d) ^ k)⁻¹) ^ 2) =
@@ -1349,7 +1355,7 @@ theorem brownian_dyadic_discretization_tail {P : Measure Ω} {B : ℝ≥0 → Ω
       hB.integral_eval, hB.integral_eval, sub_self]
   rw [show ∫ ω, (B s.toNNReal ω - B t.toNNReal ω) ^ 2 ∂P = Var[B s.toNNReal - B t.toNNReal; P]
     from (var_eq_integral_sq_of_mean_zero hmem hmean_sub).symm, ← variance_id_map hmem.aemeasurable,
-    hlaw.map_eq, variance_id_gaussianReal, coe_nndist, Real.dist_eq]
+    hlaw.map_eq, variance_id_gaussianReal, coe_nnDist, Real.dist_eq]
   simp [Real.coe_toNNReal s hs.1, Real.coe_toNNReal t ht.1]
 
 /-- **Unconditional 1D non-vacuity witness**: there exists a centered continuous Gaussian process
@@ -1406,9 +1412,9 @@ theorem exists_gaussian_rect_sup_witness_2d :
   have hcoord : IsGaussianProcess (fun b : Bool ↦ fun ω : ℝ × ℝ ↦ if b then ω.1 else ω.2) P :=
     ⟨fun I ↦ by
       set L : ℝ × ℝ →L[ℝ] (I → ℝ) := ContinuousLinearMap.pi fun i ↦
-        if i.1 then ContinuousLinearMap.fst ℝ ℝ ℝ else ContinuousLinearMap.snd ℝ ℝ ℝ
+        if i.val then ContinuousLinearMap.fst ℝ ℝ ℝ else ContinuousLinearMap.snd ℝ ℝ ℝ
       rw [show (fun ω : ℝ × ℝ ↦ I.restrict (fun x : Bool ↦ if x then ω.1 else ω.2)) =
-        L ∘ fun ω : ℝ × ℝ ↦ (ω.1, ω.2) by ext ω i; cases h : i.1 <;> simp [L, h]]
+        L ∘ fun ω : ℝ × ℝ ↦ (ω.1, ω.2) by ext ω i; cases h : i.val <;> simp [L, h]]
       exact (hind.hasGaussianLaw hZ1_law hZ2_law).map L⟩
   have hW : IsGaussianProcess W P := hcoord.of_isGaussianProcess fun p ↦
     ⟨{true, false}, Real.cos (p.1 + p.2) • ContinuousLinearMap.proj ⟨true, by simp⟩ +

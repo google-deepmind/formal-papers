@@ -48,6 +48,11 @@ satisfying `C₂.euclideanDual ≤ C₁`, acting on `EuclideanSpace ℂ (J → I
 5. **Concrete binary witnesses over `ZMod 2`**: the `[[4, 2, 2]]_2` binary CSS code from
    `singleParityCheckCode (ZMod 2) (Fin 4)` (`finrank ℂ = 4`, `[Nontrivial]`, `cssDistance = 2`)
    and a length-`3` binary repetition-code non-commuting / code-collapse witness.
+
+## References
+
+* Akanksha, Ritumoni Sarma, *Polycyclic Codes over the Product Ring $\mathbb{F}_q^l$ and their
+  Annihilator Dual*, arXiv:2412.19126 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,9 +311,9 @@ private lemma toEuclideanLin_unitary_inv {n : Type*} [Fintype n] [DecidableEq n]
     (hU : Matrix.toEuclideanLin (U : Matrix n n ℂ) ψ = ψ) :
     Matrix.toEuclideanLin ((U⁻¹ : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) ψ = ψ := by
   calc Matrix.toEuclideanLin ((U⁻¹ : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) ψ
-      = Matrix.toEuclideanLin (star U.1) (Matrix.toEuclideanLin U.1 ψ) := by
+      = Matrix.toEuclideanLin (star U.val) (Matrix.toEuclideanLin U.val ψ) := by
           rw [Matrix.UnitaryGroup.inv_val, hU]
-    _ = Matrix.toEuclideanLin (star U.1 * U.1) ψ := by
+    _ = Matrix.toEuclideanLin (star U.val * U.val) ψ := by
           rw [Matrix.toLpLin_mul_same, LinearMap.comp_apply]
     _ = ψ := by
           rw [Matrix.UnitaryGroup.star_mul_self, Matrix.toLpLin_one, LinearMap.id_apply]
@@ -613,19 +618,20 @@ theorem inner_cssCosetVector_self [Fintype F] (α : Module.Basis I (ZMod p) F)
   rw [PiLp.inner_apply, ← (wordCoordEquiv α J).sum_comp]
   let x₀ : C₁ := Quotient.out q
   have hx₀ : K.mkQ x₀ = q := Quotient.out_eq q
-  let f : C₂.euclideanDual → J → F := fun a ↦ x₀.1 + a.1
+  let f : C₂.euclideanDual → J → F := fun a ↦ x₀.val + a.val
   have hf_inj : Function.Injective f := fun a₁ a₂ h ↦ Subtype.ext (add_left_cancel h)
-  have hf_mem : ∀ a : C₂.euclideanDual, f a ∈ C₁ := fun a ↦ C₁.add_mem x₀.2 (hsub a.2)
+  have hf_mem : ∀ a : C₂.euclideanDual, f a ∈ C₁ := fun a ↦ C₁.add_mem x₀.property (hsub a.property)
   have hf_mk : ∀ a : C₂.euclideanDual, K.mkQ ⟨f a, hf_mem a⟩ = q := fun a ↦ by
-    have hsum : (⟨f a, hf_mem a⟩ : C₁) = x₀ + ⟨a.1, hsub a.2⟩ := rfl
-    have hker : K.mkQ ⟨a.1, hsub a.2⟩ = 0 := (Submodule.Quotient.mk_eq_zero _).mpr a.2
+    have hsum : (⟨f a, hf_mem a⟩ : C₁) = x₀ + ⟨a.val, hsub a.property⟩ := rfl
+    have hker : K.mkQ ⟨a.val, hsub a.property⟩ = 0 :=
+        (Submodule.Quotient.mk_eq_zero _).mpr a.property
     rw [hsum, map_add, hx₀, hker, add_zero]
   let _ := Fintype.ofFinite C₂.euclideanDual
   let s : Finset (J → F) := Finset.univ.image f
   have hs_mem : ∀ y : J → F, y ∈ s ↔ ∃ hy : y ∈ C₁, K.mkQ ⟨y, hy⟩ = q := fun y ↦ by
     simp only [s, Finset.mem_image, Finset.mem_univ, true_and]
     refine ⟨fun ⟨a, ha⟩ ↦ ha ▸ ⟨hf_mem a, hf_mk a⟩, fun ⟨hy, hmk⟩ ↦ ?_⟩
-    exact ⟨⟨y - x₀.1, (Submodule.Quotient.eq K).mp (hmk.trans hx₀.symm)⟩, by dsimp [f]; abel⟩
+    exact ⟨⟨y - x₀.val, (Submodule.Quotient.eq K).mp (hmk.trans hx₀.symm)⟩, by dsimp [f]; abel⟩
   rw [← Finset.sum_subset (Finset.subset_univ s)]
   · have h1 : ∀ y ∈ s,
         inner ℂ (cssCosetVector α C₁ C₂ q (wordCoordEquiv α J y))
@@ -695,22 +701,22 @@ private lemma top_le_span_cssCosetVector [Finite F]
   let v : (C₁ ⧸ K) → cssCodeSubspace α β C₁ C₂ :=
     fun q ↦ ⟨cssCosetVector α C₁ C₂ q, cssCosetVector_mem_cssCodeSubspace hαβ hsub q⟩
   rintro u -
-  have hu_eq : u = ∑ q : C₁ ⧸ K, u.1 (wordCoordEquiv α J (Quotient.out q : C₁).1) • v q := by
+  have hu_eq : u = ∑ q : C₁ ⧸ K, u.val (wordCoordEquiv α J (Quotient.out q : C₁).val) • v q := by
     apply Subtype.ext; ext σ
     obtain ⟨x, rfl⟩ := (wordCoordEquiv α J).surjective σ
     have hcoe : ((∑ q : C₁ ⧸ K,
-          u.1 (wordCoordEquiv α J (Quotient.out q : C₁).1) • v q :
+          u.val (wordCoordEquiv α J (Quotient.out q : C₁).val) • v q :
           cssCodeSubspace α β C₁ C₂) : EuclideanSpace ℂ (J → I → ZMod p)) =
-        ∑ q : C₁ ⧸ K, u.1 (wordCoordEquiv α J (Quotient.out q : C₁).1) •
+        ∑ q : C₁ ⧸ K, u.val (wordCoordEquiv α J (Quotient.out q : C₁).val) •
           cssCosetVector α C₁ C₂ q := by simp [v]
     rw [hcoe]
-    change u.1.ofLp (wordCoordEquiv α J x) =
+    change u.val.ofLp (wordCoordEquiv α J x) =
       (WithLp.ofLp (∑ q : C₁ ⧸ K,
-        u.1 (wordCoordEquiv α J (Quotient.out q : C₁).1) • cssCosetVector α C₁ C₂ q))
+        u.val (wordCoordEquiv α J (Quotient.out q : C₁).val) • cssCosetVector α C₁ C₂ q))
         (wordCoordEquiv α J x)
     rw [WithLp.ofLp_sum, Finset.sum_apply]
     simp_rw [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
-    obtain ⟨hsupp, hinv⟩ := (mem_cssCodeSubspace_iff_coord hαβ C₁ C₂ u.1).mp u.2
+    obtain ⟨hsupp, hinv⟩ := (mem_cssCodeSubspace_iff_coord hαβ C₁ C₂ u.val).mp u.property
     simp_rw [← wordCoordEquiv_apply α J] at hsupp hinv
     by_cases hx : x ∈ C₁
     · let q₀ : C₁ ⧸ K := K.mkQ ⟨x, hx⟩
@@ -718,9 +724,9 @@ private lemma top_le_span_cssCosetVector [Finite F]
       · rw [cssCosetVector_eval_of_mem α C₁ C₂ q₀ hx rfl, mul_one]
         have hdiff : (⟨x, hx⟩ : C₁) - Quotient.out q₀ ∈ K :=
           (Submodule.Quotient.eq K).mp (Quotient.out_eq q₀).symm
-        have hx_split : x = (Quotient.out q₀ : C₁).1 + (x - (Quotient.out q₀ : C₁).1) := by abel
+        have hx_split : x = (Quotient.out q₀ : C₁).val + (x - (Quotient.out q₀ : C₁).val) := by abel
         conv_lhs => rw [hx_split]
-        exact hinv (Quotient.out q₀ : C₁).1 (x - (Quotient.out q₀ : C₁).1) hdiff
+        exact hinv (Quotient.out q₀ : C₁).val (x - (Quotient.out q₀ : C₁).val) hdiff
       · intro q _ hne; rw [cssCosetVector_eval_of_mkQ_ne α C₁ C₂ q hx (Ne.symm hne), mul_zero]
       · intro h; exact (h (Finset.mem_univ _)).elim
     · rw [hsupp x hx]; symm
@@ -990,7 +996,7 @@ private lemma inner_cssCosetVector_toEuclideanLin_of_mem_eq
           (C₂.euclideanDual.comap C₁.subtype).mkQ ⟨a, ha⟩))
       (Matrix.toEuclideanLin (Matrix.quditPauli α β a b)
         (cssCosetVector α C₁ C₂ ((C₂.euclideanDual.comap C₁.subtype).mkQ x₂))) =
-      WeylHeisenberg.rootOfUnity (Matrix.quditSymplecticTrace p b x₂.1) *
+      WeylHeisenberg.rootOfUnity (Matrix.quditSymplecticTrace p b x₂.val) *
         (Nat.card F ^ (Fintype.card J - Module.finrank F C₂) : ℂ) := by
   classical
   let _ := Fintype.ofFinite F
@@ -1002,7 +1008,7 @@ private lemma inner_cssCosetVector_toEuclideanLin_of_mem_eq
       inner ℂ (cssCosetVector α C₁ C₂ (q₂ + qa) (wordCoordEquiv α J y))
         ((Matrix.toEuclideanLin (Matrix.quditPauli α β a b) (cssCosetVector α C₁ C₂ q₂))
           (wordCoordEquiv α J y)) =
-      WeylHeisenberg.rootOfUnity (Matrix.quditSymplecticTrace p b x₂.1) *
+      WeylHeisenberg.rootOfUnity (Matrix.quditSymplecticTrace p b x₂.val) *
         inner ℂ (cssCosetVector α C₁ C₂ (q₂ + qa) (wordCoordEquiv α J y))
           (cssCosetVector α C₁ C₂ (q₂ + qa) (wordCoordEquiv α J y)) := fun y ↦ by
     rw [toEuclideanLin_quditPauli_eval hαβ a b y]
@@ -1012,11 +1018,11 @@ private lemma inner_cssCosetVector_toEuclideanLin_of_mem_eq
       · have hmk' : K.mkQ ⟨y - a, hya⟩ = q₂ := by
           have hdiff : (⟨y - a, hya⟩ : C₁) = ⟨y, hy⟩ - ⟨a, ha⟩ := rfl
           rw [hdiff, map_sub, hmk, add_sub_cancel_right]
-        have hdot : b ⬝ᵥ (y - a - x₂.1) = 0 :=
+        have hdot : b ⬝ᵥ (y - a - x₂.val) = 0 :=
           Submodule.mem_euclideanDual.mp ((Submodule.Quotient.eq K).mp hmk') b hb
         have htr : Matrix.quditSymplecticTrace p b (y - a) =
-            Matrix.quditSymplecticTrace p b x₂.1 := by
-          have hsub_tr : Matrix.quditSymplecticTrace p b (y - a - x₂.1) = 0 := by
+            Matrix.quditSymplecticTrace p b x₂.val := by
+          have hsub_tr : Matrix.quditSymplecticTrace p b (y - a - x₂.val) = 0 := by
             rw [quditSymplecticTrace_eq_trace_dotProduct, hdot, map_zero]
           rw [Matrix.quditSymplecticTrace_sub_right] at hsub_tr
           exact sub_eq_zero.mp hsub_tr
@@ -1149,7 +1155,7 @@ theorem cssCodeSubspace_not_knill_laflamme_at_cssDistance [DecidableEq F]
         simpa [Algebra.traceForm_apply] using hall t)
     obtain ⟨t, ht⟩ := not_forall.mp hnd
     let x : C₁ := ⟨t • x₁, C₁.smul_mem t hx₁⟩
-    have htr_ne : Matrix.quditSymplecticTrace p w x.1 ≠ 0 := by
+    have htr_ne : Matrix.quditSymplecticTrace p w x.val ≠ 0 := by
       rw [quditSymplecticTrace_eq_trace_dotProduct, dotProduct_smul, smul_eq_mul, dotProduct_comm]
       exact ht
     have h0_add : K.mkQ 0 = K.mkQ 0 + K.mkQ ⟨0, C₁.zero_mem⟩ := by
@@ -1226,7 +1232,7 @@ theorem finrank_cssCodeSubspace_binary_four :
       (singleParityCheckCode (ZMod 2) (Fin 4)) (singleParityCheckCode (ZMod 2) (Fin 4))) = 4 := by
   rw [finrank_cssCodeSubspace isTraceDualBasis_binaryUnitBasis
     (le_of_lt euclideanDual_singleParityCheckCode_four_lt)]
-  simp [finrank_singleParityCheckCode_four]
+  simp
 
 /-- The `[[4, 2, 2]]_2` binary CSS code subspace is nontrivial. -/
 theorem nontrivial_cssCodeSubspace_binary_four :

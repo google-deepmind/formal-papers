@@ -46,6 +46,11 @@ $L^2(\nu_\psi)$.
   `MeasureTheory.potentialCarreDuChamp_stdGaussianPotential1D_id`,
   `MeasureTheory.variance_id_eq_integral_potentialCarreDuChamp_stdGaussianPotential1D`,
   `MeasureTheory.potentialHessian_const`, `MeasureTheory.not_injective_potentialHessian_const`.
+
+## References
+
+* Pierre Bizeul, *Optimal MM* bounds for convex bodies*, arXiv:2607.29458 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

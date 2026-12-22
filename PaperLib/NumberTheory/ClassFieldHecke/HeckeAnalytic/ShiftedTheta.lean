@@ -145,13 +145,13 @@ theorem realParityPoly_zero_of_nonempty {S : Finset {w : InfinitePlace K // w.Is
 @[simp]
 theorem realParityPoly_mixedSpaceOfRealSpace (S : Finset {w : InfinitePlace K // w.IsReal})
     (r : realSpace K) :
-    realParityPoly S (mixedSpaceOfRealSpace r) = ∏ w ∈ S, (r w.1 : ℂ) := by
+    realParityPoly S (mixedSpaceOfRealSpace r) = ∏ w ∈ S, (r w.val : ℂ) := by
   refine Finset.prod_congr rfl fun w _ ↦ by simp [mixedSpaceOfRealSpace_apply]
 
 theorem realParityPoly_unit_smul (S : Finset {w : InfinitePlace K // w.IsReal})
     (u : (𝓞 K)ˣ) (x : mixedSpace K) :
     realParityPoly S (u • x) =
-      (∏ w ∈ S, (embedding_of_isReal w.2 (u : K) : ℂ)) * realParityPoly S x := by
+      (∏ w ∈ S, (embedding_of_isReal w.property (u : K) : ℂ)) * realParityPoly S x := by
   rw [unitSMul_smul, realParityPoly_mul]
   congr 1
 
@@ -162,9 +162,10 @@ theorem realParityPoly_traceToEuclidean (S : Finset {w : InfinitePlace K // w.Is
   Finset.prod_congr rfl fun w _ ↦ by simp [traceToEuclidean_apply_isReal]
 
 theorem norm_realParityPoly (S : Finset {w : InfinitePlace K // w.IsReal}) (x : mixedSpace K) :
-    ‖realParityPoly S x‖ = ∏ w ∈ S, normAtPlace w.1 x := by
+    ‖realParityPoly S x‖ = ∏ w ∈ S, normAtPlace w.val x := by
   rw [realParityPoly_def, norm_prod]
-  exact Finset.prod_congr rfl fun w _ ↦ by rw [Complex.norm_real, normAtPlace_apply_of_isReal w.2]
+  exact Finset.prod_congr rfl fun w _ ↦ by rw [Complex.norm_real,
+    normAtPlace_apply_of_isReal w.property]
 
 @[fun_prop]
 theorem continuous_realParityPoly (S : Finset {w : InfinitePlace K // w.IsReal}) :
@@ -176,10 +177,10 @@ theorem continuous_realParityPoly (S : Finset {w : InfinitePlace K // w.IsReal})
 Multiplying `shiftedLatticeTheta` by this weight turns the theta transformation law into the
 pure `N(y)^(-1/2)` inversion law and makes the unit action act purely by real signs. -/
 def realParityWeight (S : Finset {w : InfinitePlace K // w.IsReal}) (y : realSpace K) : ℝ :=
-  ∏ w ∈ S, √(y w.1)
+  ∏ w ∈ S, √(y w.val)
 
 theorem realParityWeight_def (S : Finset {w : InfinitePlace K // w.IsReal}) (y : realSpace K) :
-    realParityWeight S y = ∏ w ∈ S, √(y w.1) := (rfl)
+    realParityWeight S y = ∏ w ∈ S, √(y w.val) := (rfl)
 
 @[simp]
 theorem realParityWeight_empty (y : realSpace K) :
@@ -197,7 +198,7 @@ theorem realParityWeight_nonneg (S : Finset {w : InfinitePlace K // w.IsReal}) (
 
 theorem realParityWeight_pos (S : Finset {w : InfinitePlace K // w.IsReal}) {y : realSpace K}
     (hy : ∀ w, 0 < y w) : 0 < realParityWeight S y :=
-  Finset.prod_pos fun w _ ↦ Real.sqrt_pos.mpr (hy w.1)
+  Finset.prod_pos fun w _ ↦ Real.sqrt_pos.mpr (hy w.val)
 
 theorem realParityWeight_inv (S : Finset {w : InfinitePlace K // w.IsReal}) (y : realSpace K) :
     realParityWeight S y⁻¹ = (realParityWeight S y)⁻¹ := by
@@ -205,26 +206,26 @@ theorem realParityWeight_inv (S : Finset {w : InfinitePlace K // w.IsReal}) (y :
 
 theorem realParityWeight_mul_prod_inv (S : Finset {w : InfinitePlace K // w.IsReal})
     {y : realSpace K} (hy : ∀ w, 0 < y w) :
-    (realParityWeight S y : ℂ) * (∏ w ∈ S, (y w.1 : ℂ)⁻¹) = (realParityWeight S y⁻¹ : ℂ) := by
+    (realParityWeight S y : ℂ) * (∏ w ∈ S, (y w.val : ℂ)⁻¹) = (realParityWeight S y⁻¹ : ℂ) := by
   rw [realParityWeight_def, realParityWeight_def, Complex.ofReal_prod, Complex.ofReal_prod,
     ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   rw [Pi.inv_apply, Real.sqrt_inv, ← Complex.ofReal_inv, ← Complex.ofReal_mul]
   congr 1
   exact eq_inv_of_mul_eq_one_left (by
-    rw [mul_right_comm, Real.mul_self_sqrt (hy w.1).le, mul_inv_cancel₀ (hy w.1).ne'])
+    rw [mul_right_comm, Real.mul_self_sqrt (hy w.val).le, mul_inv_cancel₀ (hy w.val).ne'])
 
 theorem realParityWeight_unitScale (S : Finset {w : InfinitePlace K // w.IsReal})
     (u : (𝓞 K)ˣ) (y : realSpace K) :
-    realParityWeight S (unitScale u y) = (∏ w ∈ S, w.1 (u : K)) * realParityWeight S y := by
+    realParityWeight S (unitScale u y) = (∏ w ∈ S, w.val (u : K)) * realParityWeight S y := by
   simp only [realParityWeight_def, unitScale_apply, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (apply_nonneg w.1 _)]
+  rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (apply_nonneg w.val _)]
 
 @[fun_prop]
 theorem continuous_realParityWeight (S : Finset {w : InfinitePlace K // w.IsReal}) :
     Continuous (realParityWeight S) :=
-  continuous_finsetProd S fun w _ ↦ Real.continuous_sqrt.comp (continuous_apply w.1)
+  continuous_finsetProd S fun w _ ↦ Real.continuous_sqrt.comp (continuous_apply w.val)
 
 end Field
 
@@ -233,8 +234,8 @@ variable {K : Type*} [Field K] [NumberField K]
 theorem norm_realParityPoly_le (S : Finset {w : InfinitePlace K // w.IsReal}) (x : mixedSpace K) :
     ‖realParityPoly S x‖ ≤ ‖x‖ ^ S.card := by
   rw [norm_realParityPoly, ← Finset.prod_const]
-  refine Finset.prod_le_prod₀ (fun w _ ↦ normAtPlace_nonneg w.1 x) fun w _ ↦ ?_
-  rw [normAtPlace_apply_of_isReal w.2]
+  refine Finset.prod_le_prod₀ (fun w _ ↦ normAtPlace_nonneg w.val x) fun w _ ↦ ?_
+  rw [normAtPlace_apply_of_isReal w.property]
   exact (norm_le_pi_norm x.1 w).trans (le_max_left _ _)
 
 theorem hasTemperateGrowth_realParityPoly (S : Finset {w : InfinitePlace K // w.IsReal}) :
@@ -257,8 +258,8 @@ theorem realParityWeight_surfaceScale (S : Finset {w : InfinitePlace K // w.IsRe
     realParityWeight S (surfaceScale x u) =
       realParityWeight S x * u ^ ((S.card : ℝ) / (2 * (Module.finrank ℚ K : ℝ))) := by
   simp only [realParityWeight_def, surfaceScale_apply]
-  have hprod : ∏ w ∈ S, √(x w.1 * u ^ (1 / (Module.finrank ℚ K : ℝ))) =
-      (∏ w ∈ S, √(x w.1)) * ∏ _w ∈ S, √(u ^ (1 / (Module.finrank ℚ K : ℝ))) := by
+  have hprod : ∏ w ∈ S, √(x w.val * u ^ (1 / (Module.finrank ℚ K : ℝ))) =
+      (∏ w ∈ S, √(x w.val)) * ∏ _w ∈ S, √(u ^ (1 / (Module.finrank ℚ K : ℝ))) := by
     rw [← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun w _ ↦ by
       rw [mul_comm, Real.sqrt_mul (Real.rpow_nonneg hu _), mul_comm]
@@ -298,7 +299,7 @@ theorem archGaussianOdd_neg (S : Finset {w : InfinitePlace K // w.IsReal})
 theorem archGaussianOdd_unit_smul (S : Finset {w : InfinitePlace K // w.IsReal})
     (u : (𝓞 K)ˣ) (y : realSpace K) (x : mixedSpace K) :
     archGaussianOdd S y (u • x) =
-      (∏ w ∈ S, (embedding_of_isReal w.2 (u : K) : ℂ)) *
+      (∏ w ∈ S, (embedding_of_isReal w.property (u : K) : ℂ)) *
         archGaussianOdd S (unitScale u y) x := by
   rw [archGaussianOdd_apply, realParityPoly_unit_smul, archGaussian_unit_smul,
     archGaussianOdd_apply, mul_assoc]
@@ -450,7 +451,7 @@ theorem mixedFourier_archGaussianOdd_one (S : Finset {w : InfinitePlace K // w.I
 theorem mixedFourier_archGaussianOdd (S : Finset {w : InfinitePlace K // w.IsReal})
     (y : realSpace K) (hy : ∀ w, 0 < y w) (ξ : mixedSpace K) :
     mixedFourier K (archGaussianOdd S y) ξ =
-      (-Complex.I) ^ S.card * (∏ w ∈ S, (y w.1 : ℂ)⁻¹) *
+      (-Complex.I) ^ S.card * (∏ w ∈ S, (y w.val : ℂ)⁻¹) *
         (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) * archGaussianOdd S y⁻¹ ξ := by
   have hy' : ∀ w, 0 < y⁻¹ w := fun w ↦ inv_pos.mpr (hy w)
   set c : mixedSpace K := mixedSpaceOfRealSpace fun w ↦ √(y w)
@@ -459,22 +460,20 @@ theorem mixedFourier_archGaussianOdd (S : Finset {w : InfinitePlace K // w.IsRea
     ext w <;> simp [c, c', mixedSpaceOfRealSpace_apply, (Real.sqrt_pos.mpr (hy _)).ne']
   have hc : mixedEmbedding.norm c = √(archNorm y) :=
     norm_mixedSpaceOfRealSpace_sqrt fun w ↦ (hy w).le
-  have hc0 : mixedEmbedding.norm c ≠ 0 := by
-    rw [hc]; exact (Real.sqrt_pos.mpr (archNorm_pos hy)).ne'
   have hscale (x : mixedSpace K) :
       archGaussianOdd S y x =
-        (∏ w ∈ S, ((√(y w.1) : ℂ)⁻¹)) * archGaussianOdd S 1 (c * x) := by
+        (∏ w ∈ S, ((√(y w.val) : ℂ)⁻¹)) * archGaussianOdd S 1 (c * x) := by
     rw [archGaussianOdd_apply, archGaussianOdd_apply, realParityPoly_mul,
       realParityPoly_mixedSpaceOfRealSpace, ← archGaussianDilation_apply y hy,
       archGaussian_one_archGaussianDilation y hy]
-    have hprod : (∏ w ∈ S, (√(y w.1) : ℂ)⁻¹) * (∏ w ∈ S, (√(y w.1) : ℂ)) = 1 := by
+    have hprod : (∏ w ∈ S, (√(y w.val) : ℂ)⁻¹) * (∏ w ∈ S, (√(y w.val) : ℂ)) = 1 := by
       rw [← Finset.prod_mul_distrib]
       exact Finset.prod_eq_one fun w _ ↦
-        inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (hy w.1)).ne')
+        inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (hy w.val)).ne')
     linear_combination -realParityPoly S x * archGaussian y x * hprod
   have hint (x : mixedSpace K) :
       𝐞 (-mixedInner K x ξ) • archGaussianOdd S y x =
-        (∏ w ∈ S, (√(y w.1) : ℂ)⁻¹) *
+        (∏ w ∈ S, (√(y w.val) : ℂ)⁻¹) *
           (𝐞 (-mixedInner K (c * x) (c' * ξ)) • archGaussianOdd S 1 (c * x)) := by
     rw [hscale x, mixedInner_mixedSpaceOfRealSpace_mul, ← mul_assoc, hcc', one_mul,
       Circle.smul_def, Circle.smul_def, smul_eq_mul, smul_eq_mul]
@@ -482,22 +481,22 @@ theorem mixedFourier_archGaussianOdd (S : Finset {w : InfinitePlace K // w.IsRea
   rw [mixedFourier_apply]
   simp_rw [hint]
   rw [integral_const_mul,
-    integral_comp_mul_left (fun z ↦ 𝐞 (-mixedInner K z (c' * ξ)) • archGaussianOdd S 1 z) hc0,
+    integral_comp_mul_left (fun z ↦ 𝐞 (-mixedInner K z (c' * ξ)) • archGaussianOdd S 1 z) c,
     ← mixedFourier_apply, mixedFourier_archGaussianOdd_one, hc, Complex.real_smul,
     ofReal_inv_sqrt_eq_cpow (archNorm_pos hy)]
   have hc'val : archGaussianOdd S 1 (c' * ξ) =
-      (∏ w ∈ S, (√(y w.1) : ℂ)⁻¹) * archGaussianOdd S y⁻¹ ξ := by
+      (∏ w ∈ S, (√(y w.val) : ℂ)⁻¹) * archGaussianOdd S y⁻¹ ξ := by
     rw [archGaussianOdd_apply, archGaussianOdd_apply, realParityPoly_mul,
       realParityPoly_mixedSpaceOfRealSpace, ← archGaussianDilation_apply y⁻¹ hy',
       archGaussian_one_archGaussianDilation y⁻¹ hy']
-    have hprod : ∏ w ∈ S, (√(y⁻¹ w.1) : ℂ) = ∏ w ∈ S, (√(y w.1) : ℂ)⁻¹ :=
+    have hprod : ∏ w ∈ S, (√(y⁻¹ w.val) : ℂ) = ∏ w ∈ S, (√(y w.val) : ℂ)⁻¹ :=
       Finset.prod_congr rfl fun w _ ↦ by rw [Pi.inv_apply, Real.sqrt_inv, Complex.ofReal_inv]
     rw [hprod]; ring
-  have hsq : (∏ w ∈ S, (√(y w.1) : ℂ)⁻¹) * (∏ w ∈ S, (√(y w.1) : ℂ)⁻¹) =
-      ∏ w ∈ S, (y w.1 : ℂ)⁻¹ := by
+  have hsq : (∏ w ∈ S, (√(y w.val) : ℂ)⁻¹) * (∏ w ∈ S, (√(y w.val) : ℂ)⁻¹) =
+      ∏ w ∈ S, (y w.val : ℂ)⁻¹ := by
     rw [← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun w _ ↦ by
-      rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (hy w.1).le]
+      rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (hy w.val).le]
   rw [hc'val]
   linear_combination (-Complex.I) ^ S.card * (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) *
     archGaussianOdd S y⁻¹ ξ * hsq
@@ -630,7 +629,7 @@ theorem shiftedLatticeTheta_sub_const (S : Finset {w : InfinitePlace K // w.IsRe
         archGaussianOdd S y ((v : mixedSpace K) + a)
   · rw [shiftedLatticeThetaConst_of_not_mem S L ha b, sub_zero, shiftedLatticeTheta_def]
     have hne : ∀ v : L, (v : mixedSpace K) + a ≠ 0 := fun v hv ↦
-      ha ((eq_neg_of_add_eq_zero_right hv) ▸ neg_mem v.2)
+      ha ((eq_neg_of_add_eq_zero_right hv) ▸ neg_mem v.property)
     let e : L ≃ {v : L // (v : mixedSpace K) + a ≠ 0} :=
       ⟨fun v ↦ ⟨v, hne v⟩, Subtype.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
     exact e.tsum_eq fun v ↦
@@ -679,7 +678,7 @@ theorem shiftedLatticeTheta_inv (S : Finset {w : InfinitePlace K // w.IsReal})
     (a b : mixedSpace K) (y : realSpace K) (hy : ∀ w, 0 < y w) :
     shiftedLatticeTheta S L a b y =
       (ZLattice.covolume L : ℂ)⁻¹ * (-Complex.I) ^ S.card *
-        (∏ w ∈ S, (y w.1 : ℂ)⁻¹) * (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) *
+        (∏ w ∈ S, (y w.val : ℂ)⁻¹) * (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) *
         Complex.exp (-2 * Real.pi * Complex.I * mixedInner K a b) *
         shiftedLatticeTheta S (mixedDual K L) (-b) a y⁻¹ := by
   let g : 𝓢(mixedSpace K, ℂ) :=
@@ -693,7 +692,7 @@ theorem shiftedLatticeTheta_inv (S : Finset {w : InfinitePlace K // w.IsReal})
       smul_eq_mul, archGaussianOddSchwartz_apply]
   have hF (m : mixedSpace K) :
       mixedFourier K g m =
-        (-Complex.I) ^ S.card * (∏ w ∈ S, (y w.1 : ℂ)⁻¹) *
+        (-Complex.I) ^ S.card * (∏ w ∈ S, (y w.val : ℂ)⁻¹) *
           (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) * archGaussianOdd S y⁻¹ (m + (-b)) := by
     rw [show (g : mixedSpace K → ℂ) = fun x ↦
         Complex.exp (2 * Real.pi * Complex.I * mixedInner K b x) * archGaussianOdd S y x
@@ -712,7 +711,7 @@ theorem shiftedLatticeTheta_inv (S : Finset {w : InfinitePlace K // w.IsReal})
     rw [hadd, Complex.ofReal_add, mul_add, Complex.exp_add]; ring
   have hRHS : ∑' m : mixedDual K L,
       mixedFourier K g m * Complex.exp (2 * Real.pi * Complex.I * mixedInner K a m) =
-        (-Complex.I) ^ S.card * (∏ w ∈ S, (y w.1 : ℂ)⁻¹) *
+        (-Complex.I) ^ S.card * (∏ w ∈ S, (y w.val : ℂ)⁻¹) *
           (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) *
           shiftedLatticeTheta S (mixedDual K L) (-b) a y⁻¹ := by
     rw [shiftedLatticeTheta_def, ← tsum_mul_left]
@@ -734,7 +733,7 @@ theorem shiftedLatticeTheta_inv_dual (S : Finset {w : InfinitePlace K // w.IsRea
     (a b : mixedSpace K) (y : realSpace K) (hy : ∀ w, 0 < y w) :
     shiftedLatticeTheta S L a b y =
       (ZLattice.covolume L : ℂ)⁻¹ * Complex.I ^ S.card *
-        (∏ w ∈ S, (y w.1 : ℂ)⁻¹) * (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) *
+        (∏ w ∈ S, (y w.val : ℂ)⁻¹) * (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) *
         Complex.exp (-2 * Real.pi * Complex.I * mixedInner K a b) *
         shiftedLatticeTheta S (mixedDual K L) b (-a) y⁻¹ := by
   have hneg := shiftedLatticeTheta_neg_neg S (mixedDual K L) (-b) a y⁻¹
@@ -745,7 +744,7 @@ theorem shiftedLatticeTheta_inv_dual (S : Finset {w : InfinitePlace K // w.IsRea
   have hI : (-Complex.I) ^ S.card * (-1 : ℂ) ^ S.card = Complex.I ^ S.card := by
     rw [← mul_pow]; simp
   rw [shiftedLatticeTheta_inv S L a b y hy, hneg']
-  linear_combination (ZLattice.covolume L : ℂ)⁻¹ * (∏ w ∈ S, (y w.1 : ℂ)⁻¹) *
+  linear_combination (ZLattice.covolume L : ℂ)⁻¹ * (∏ w ∈ S, (y w.val : ℂ)⁻¹) *
     (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) *
     Complex.exp (-2 * Real.pi * Complex.I * mixedInner K a b) *
     shiftedLatticeTheta S (mixedDual K L) b (-a) y⁻¹ * hI
@@ -778,22 +777,22 @@ theorem shiftedLatticeTheta_unitScale (S : Finset {w : InfinitePlace K // w.IsRe
     (hb : ∀ v ∈ L, ∃ n : ℤ, mixedInner K b (u • v - v) = n)
     (y : realSpace K) :
     shiftedLatticeTheta S L a b (unitScale u y) =
-      (∏ w ∈ S, (embedding_of_isReal w.2 (u : K) : ℂ))⁻¹ *
+      (∏ w ∈ S, (embedding_of_isReal w.property (u : K) : ℂ))⁻¹ *
         Complex.exp (-2 * Real.pi * Complex.I * mixedInner K b (u • a - a)) *
         shiftedLatticeTheta S L a b y := by
   have huK : (u : K) ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective (𝓞 K) K)).mpr (Units.ne_zero u)
-  have hu_ne : (∏ w ∈ S, (embedding_of_isReal w.2 (u : K) : ℂ)) ≠ 0 :=
+  have hu_ne : (∏ w ∈ S, (embedding_of_isReal w.property (u : K) : ℂ)) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun w _ ↦ Complex.ofReal_ne_zero.mpr
-      ((map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr huK)
+      ((map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr huK)
   let d : L := ⟨u • a - a, ha⟩
   have hL_inv : ∀ v : mixedSpace K, v ∈ L → u⁻¹ • v ∈ L := fun v hv ↦ by
     rw [← hL, smul_inv_smul]; exact hv
   let e : L ≃ L :=
     { toFun := fun v ↦ ⟨u • (v : mixedSpace K) + (d : mixedSpace K),
-        L.add_mem ((hL v).mpr v.2) d.2⟩
+        L.add_mem ((hL v).mpr v.property) d.property⟩
       invFun := fun v ↦ ⟨u⁻¹ • ((v : mixedSpace K) - (d : mixedSpace K)),
-        hL_inv _ (L.sub_mem v.2 d.2)⟩
+        hL_inv _ (L.sub_mem v.property d.property)⟩
       left_inv := fun v ↦ Subtype.ext (by
         change u⁻¹ • (u • (v : mixedSpace K) + (d : mixedSpace K) - (d : mixedSpace K)) = _
         rw [add_sub_cancel_right, inv_smul_smul])
@@ -808,13 +807,13 @@ theorem shiftedLatticeTheta_unitScale (S : Finset {w : InfinitePlace K // w.IsRe
     change u • (v : mixedSpace K) + (u • a - a) + a = u • ((v : mixedSpace K) + a)
     rw [add_assoc, sub_add_cancel, unitSMul_smul, unitSMul_smul, unitSMul_smul, mul_add]
   have hgauss : archGaussianOdd S (unitScale u y) ((v : mixedSpace K) + a) =
-      (∏ w ∈ S, (embedding_of_isReal w.2 (u : K) : ℂ))⁻¹ *
+      (∏ w ∈ S, (embedding_of_isReal w.property (u : K) : ℂ))⁻¹ *
         archGaussianOdd S y ((e v : mixedSpace K) + a) := by
     rw [hshift, archGaussianOdd_unit_smul, inv_mul_cancel_left₀ hu_ne]
   have hchar : Complex.exp (2 * Real.pi * Complex.I * mixedInner K b (v : mixedSpace K)) =
       Complex.exp (-2 * Real.pi * Complex.I * mixedInner K b (u • a - a)) *
         Complex.exp (2 * Real.pi * Complex.I * mixedInner K b (e v : mixedSpace K)) := by
-    obtain ⟨n, hn⟩ := hb (v : mixedSpace K) v.2
+    obtain ⟨n, hn⟩ := hb (v : mixedSpace K) v.property
     have hinner1 : mixedInner K b (u • (v : mixedSpace K)) =
         mixedInner K b (v : mixedSpace K) + (n : ℝ) := by
       have hsub : mixedInner K b (u • (v : mixedSpace K)) - mixedInner K b (v : mixedSpace K) =
@@ -847,21 +846,21 @@ theorem realParityWeight_mul_shiftedLatticeTheta_unitScale
     (hb : ∀ v ∈ L, ∃ n : ℤ, mixedInner K b (u • v - v) = n)
     (y : realSpace K) :
     (realParityWeight S (unitScale u y) : ℂ) * shiftedLatticeTheta S L a b (unitScale u y) =
-      (∏ w ∈ S, (Real.sign (embedding_of_isReal w.2 (u : K)) : ℂ)) *
+      (∏ w ∈ S, (Real.sign (embedding_of_isReal w.property (u : K)) : ℂ)) *
         Complex.exp (-2 * Real.pi * Complex.I * mixedInner K b (u • a - a)) *
         ((realParityWeight S y : ℂ) * shiftedLatticeTheta S L a b y) := by
   have huK : (u : K) ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective (𝓞 K) K)).mpr (Units.ne_zero u)
   rw [realParityWeight_unitScale, Complex.ofReal_mul, Complex.ofReal_prod,
     shiftedLatticeTheta_unitScale S L a b u hL ha hb y]
-  have hsign : (∏ w ∈ S, (w.1 (u : K) : ℂ)) *
-      (∏ w ∈ S, (embedding_of_isReal w.2 (u : K) : ℂ))⁻¹ =
-        ∏ w ∈ S, (Real.sign (embedding_of_isReal w.2 (u : K)) : ℂ) := by
+  have hsign : (∏ w ∈ S, (w.val (u : K) : ℂ)) *
+      (∏ w ∈ S, (embedding_of_isReal w.property (u : K) : ℂ))⁻¹ =
+        ∏ w ∈ S, (Real.sign (embedding_of_isReal w.property (u : K)) : ℂ) := by
     rw [← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun w _ ↦ ?_
-    have hr : embedding_of_isReal w.2 (u : K) ≠ 0 :=
-      (map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr huK
-    rw [← norm_embedding_of_isReal w.2 (u : K), Real.norm_eq_abs, ← Complex.ofReal_inv,
+    have hr : embedding_of_isReal w.property (u : K) ≠ 0 :=
+      (map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr huK
+    rw [← norm_embedding_of_isReal w.property (u : K), Real.norm_eq_abs, ← Complex.ofReal_inv,
       ← Complex.ofReal_mul, abs_mul_inv_eq_sign hr]
   linear_combination Complex.exp (-2 * Real.pi * Complex.I * mixedInner K b (u • a - a)) *
     ((realParityWeight S y : ℂ) * shiftedLatticeTheta S L a b y) * hsign
@@ -1003,7 +1002,7 @@ theorem exists_norm_shiftedLatticeTheta_sub_le (S : Finset {w : InfinitePlace K 
         C * Real.exp (-c * t) := by
   obtain ⟨δ, hδ, hL⟩ := exists_pos_le_mixedInner_add L a
   let maj : {v : L // (v : mixedSpace K) + a ≠ 0} → ℝ := fun v ↦
-    ‖archGaussianOdd S (fun _ ↦ t₀ / 2) ((v.1 : mixedSpace K) + a)‖
+    ‖archGaussianOdd S (fun _ ↦ t₀ / 2) ((v.val : mixedSpace K) + a)‖
   have hmaj : Summable maj :=
     (summable_norm_archGaussianOdd S L a (fun _ ↦ t₀ / 2) (fun _ ↦ half_pos ht₀)).subtype _
   refine ⟨Real.pi * δ / 2, by positivity, ∑' v, maj v, tsum_nonneg (fun _ ↦ norm_nonneg _),
@@ -1018,7 +1017,7 @@ theorem exists_norm_shiftedLatticeTheta_sub_le (S : Finset {w : InfinitePlace K 
             ‖Complex.exp (2 * Real.pi * Complex.I * mixedInner K b (v : mixedSpace K))‖ = 1 := by
           rw [Complex.norm_exp]; simp
         rw [norm_mul, hphase, one_mul]
-        exact norm_archGaussianOdd_le_exp_mul S (hL v.1 v.2) ht₀ ht hy
+        exact norm_archGaussianOdd_le_exp_mul S (hL v.val v.property) ht₀ ht hy
     _ = (∑' v, maj v) * Real.exp (-(Real.pi * δ / 2) * t) := by rw [tsum_mul_left, mul_comm]
 
 /-- **Uniform stretched-exponential decay** of `shiftedLatticeTheta - shiftedLatticeThetaConst`
@@ -1086,7 +1085,7 @@ theorem isBigO_realParityWeight_mul_shiftedLatticeTheta_surfaceScale_sub_rpow
   have hWx : realParityWeight S (x u) ≤ (√B) ^ S.card := by
     rw [realParityWeight_def, ← Finset.prod_const]
     exact Finset.prod_le_prod₀ (fun _ _ ↦ Real.sqrt_nonneg _)
-      fun w _ ↦ Real.sqrt_le_sqrt (hB (x u) hxu (hDS hxu) w.1).2
+      fun w _ ↦ Real.sqrt_le_sqrt (hB (x u) hxu (hDS hxu) w.val).2
   rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (realParityWeight_nonneg _ _),
     realParityWeight_surfaceScale S (x u) hu.le]
   have hrpow : u ^ α * ‖u ^ (r - α)‖ = ‖u ^ r‖ := by
@@ -1142,13 +1141,13 @@ private theorem prod_parityCoord (S : Finset {w : InfinitePlace K // w.IsReal})
     (x : mixedSpace K) :
     ∏ w : InfinitePlace K, parityCoord S x w = realParityPoly S x := by
   rw [prod_eq_prod_mul_prod, realParityPoly_def]
-  have hC : ∏ w : {w : InfinitePlace K // w.IsComplex}, parityCoord S x w.1 = 1 :=
+  have hC : ∏ w : {w : InfinitePlace K // w.IsComplex}, parityCoord S x w.val = 1 :=
     Finset.prod_eq_one fun w _ ↦ by
-      simp [parityCoord, not_isReal_iff_isComplex.mpr w.2]
+      simp [parityCoord, not_isReal_iff_isComplex.mpr w.property]
   rw [hC, mul_one]
-  have hR : ∏ w : {w : InfinitePlace K // w.IsReal}, parityCoord S x w.1 =
+  have hR : ∏ w : {w : InfinitePlace K // w.IsReal}, parityCoord S x w.val =
       ∏ w : {w : InfinitePlace K // w.IsReal}, if w ∈ S then (x.1 w : ℂ) else 1 :=
-    Finset.prod_congr rfl fun w _ ↦ by simp [parityCoord, w.2]
+    Finset.prod_congr rfl fun w _ ↦ by simp [parityCoord, w.property]
   rw [hR, Finset.prod_ite_mem, Finset.univ_inter]
 
 private theorem ofReal_prod_pow_mult_cpow' {b : InfinitePlace K → ℝ} (hb : ∀ w, 0 ≤ b w)
@@ -1168,17 +1167,17 @@ private theorem realParityWeight_mul_archGaussianOdd_mul_archNorm_cpow_eq_prod
       ∏ w : InfinitePlace K, (y w : ℂ) ^ ((parityShift S w : ℂ) / 2) := by
     rw [prod_eq_prod_mul_prod, realParityWeight_def, Complex.ofReal_prod]
     have hC : ∏ w : {w : InfinitePlace K // w.IsComplex},
-        (y w.1 : ℂ) ^ ((parityShift S w.1 : ℂ) / 2) = 1 :=
+        (y w.val : ℂ) ^ ((parityShift S w.val : ℂ) / 2) = 1 :=
       Finset.prod_eq_one fun w _ ↦ by
-        simp [parityShift, not_isReal_iff_isComplex.mpr w.2]
+        simp [parityShift, not_isReal_iff_isComplex.mpr w.property]
     rw [hC, mul_one]
     have hR : ∏ w : {w : InfinitePlace K // w.IsReal},
-        (y w.1 : ℂ) ^ ((parityShift S w.1 : ℂ) / 2) =
-        ∏ w : {w : InfinitePlace K // w.IsReal}, if w ∈ S then (√(y w.1) : ℂ) else 1 := by
+        (y w.val : ℂ) ^ ((parityShift S w.val : ℂ) / 2) =
+        ∏ w : {w : InfinitePlace K // w.IsReal}, if w ∈ S then (√(y w.val) : ℂ) else 1 := by
       refine Finset.prod_congr rfl fun w _ ↦ ?_
-      simp only [parityShift, w.2, dite_eq_left]
+      simp only [parityShift, w.property, dite_eq_left]
       split_ifs
-      · rw [Nat.cast_one, Real.sqrt_eq_rpow, Complex.ofReal_cpow (hy w.1).le]; norm_num
+      · rw [Nat.cast_one, Real.sqrt_eq_rpow, Complex.ofReal_cpow (hy w.val).le]; norm_num
       · simp
     rw [hR, Finset.prod_ite_mem, Finset.univ_inter]
   rw [archGaussianOdd_apply, ← prod_parityCoord S x, archGaussian_apply, archNorm_apply,
@@ -1294,16 +1293,16 @@ theorem integral_archGaussianOdd_mul_archNorm_cpow
       ∏ w ∈ S, (Real.sign (x.1 w) : ℂ) := by
     rw [prod_eq_prod_mul_prod]
     have hC : ∏ w : {w : InfinitePlace K // w.IsComplex},
-        (if hw : w.1.IsReal then if ⟨w.1, hw⟩ ∈ S then (Real.sign (x.1 ⟨w.1, hw⟩) : ℂ) else 1
+        (if hw : w.val.IsReal then if ⟨w.val, hw⟩ ∈ S then (Real.sign (x.1 ⟨w.val, hw⟩) : ℂ) else 1
           else 1) = 1 :=
-      Finset.prod_eq_one fun w _ ↦ dite_eq_right (not_isReal_iff_isComplex.mpr w.2)
+      Finset.prod_eq_one fun w _ ↦ dite_eq_right (not_isReal_iff_isComplex.mpr w.property)
     rw [hC, mul_one]
     have hR : ∏ w : {w : InfinitePlace K // w.IsReal},
-        (if hw : w.1.IsReal then if ⟨w.1, hw⟩ ∈ S then (Real.sign (x.1 ⟨w.1, hw⟩) : ℂ) else 1
+        (if hw : w.val.IsReal then if ⟨w.val, hw⟩ ∈ S then (Real.sign (x.1 ⟨w.val, hw⟩) : ℂ) else 1
           else 1) =
         ∏ w : {w : InfinitePlace K // w.IsReal},
           if w ∈ S then (Real.sign (x.1 w) : ℂ) else 1 :=
-      Finset.prod_congr rfl fun w _ ↦ dite_eq_left w.2
+      Finset.prod_congr rfl fun w _ ↦ dite_eq_left w.property
     rw [hR, Finset.prod_ite_mem, Finset.univ_inter]
   have hGammaProd : (∏ w : InfinitePlace K,
       Gammaℝ ((mult w : ℂ) * s + (parityShift S w : ℂ))) =
@@ -1312,19 +1311,19 @@ theorem integral_archGaussianOdd_mul_archNorm_cpow
         Gammaℝ (2 * s) ^ nrComplexPlaces K := by
     rw [prod_eq_prod_mul_prod]
     have hC : ∏ w : {w : InfinitePlace K // w.IsComplex},
-        Gammaℝ ((mult w.1 : ℂ) * s + (parityShift S w.1 : ℂ)) =
+        Gammaℝ ((mult w.val : ℂ) * s + (parityShift S w.val : ℂ)) =
         Gammaℝ (2 * s) ^ nrComplexPlaces K := by
       have hconst (w : {w : InfinitePlace K // w.IsComplex}) :
-          Gammaℝ ((mult w.1 : ℂ) * s + (parityShift S w.1 : ℂ)) = Gammaℝ (2 * s) := by
-        simp [mult_isComplex w, parityShift, not_isReal_iff_isComplex.mpr w.2]
+          Gammaℝ ((mult w.val : ℂ) * s + (parityShift S w.val : ℂ)) = Gammaℝ (2 * s) := by
+        simp [mult_isComplex w, parityShift, not_isReal_iff_isComplex.mpr w.property]
       simp_rw [hconst, Finset.prod_const, Finset.card_univ]
     have hR : ∏ w : {w : InfinitePlace K // w.IsReal},
-        Gammaℝ ((mult w.1 : ℂ) * s + (parityShift S w.1 : ℂ)) =
+        Gammaℝ ((mult w.val : ℂ) * s + (parityShift S w.val : ℂ)) =
         Gammaℝ s ^ (nrRealPlaces K - S.card) * Gammaℝ (s + 1) ^ S.card := by
       have hite (w : {w : InfinitePlace K // w.IsReal}) :
-          Gammaℝ ((mult w.1 : ℂ) * s + (parityShift S w.1 : ℂ)) =
+          Gammaℝ ((mult w.val : ℂ) * s + (parityShift S w.val : ℂ)) =
             if w ∈ S then Gammaℝ (s + 1) else Gammaℝ s := by
-        simp only [mult_isReal w, parityShift, w.2, dite_eq_left, Nat.cast_one, one_mul]
+        simp only [mult_isReal w, parityShift, w.property, dite_eq_left, Nat.cast_one, one_mul]
         split_ifs <;> simp
       simp_rw [hite, Finset.prod_ite, Finset.prod_const]
       have h1 : (Finset.univ.filter (· ∈ S)).card = S.card := by simp
@@ -1355,7 +1354,7 @@ theorem integral_archGaussianOdd_mul_archNorm_cpow_eq_Gammaℂ
   have hGamma2 : Gammaℝ (2 * s) = (2 : ℂ) ^ (s - 1) * Gammaℂ s := by
     rw [Gammaℝ_def, Gammaℂ_def]
     have h2pi : ((2 : ℂ) * (Real.pi : ℂ)) ^ (-s) = (2 : ℂ) ^ (-s) * (Real.pi : ℂ) ^ (-s) := by
-      simpa using ofReal_mul_cpow (r := (2 : ℝ)) (z := (Real.pi : ℂ)) two_pos.le (-s)
+      simpa using ofReal_mul_cpow (a := (2 : ℝ)) two_pos.le (Real.pi : ℂ) (-s)
     have hpow2 : (2 : ℂ) ^ (s - 1) * (2 : ℂ) * (2 : ℂ) ^ (-s) = 1 := by
       have h2ne : (2 : ℂ) ≠ 0 := two_ne_zero
       calc (2 : ℂ) ^ (s - 1) * (2 : ℂ) * (2 : ℂ) ^ (-s)

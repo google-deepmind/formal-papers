@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Large-Field Analytic-to-Partition Rank Bound via Affine Subspace Covering
@@ -32,6 +33,12 @@ Moshkovitz–Zhu large-field bound completely under standard Lean axioms, combin
 
 * `TensorRank.exists_affine_cover_density`
 * `TensorRank.partitionRank_le_of_largeField_analyticRank`
+
+## References
+
+* W. T. Gowers, Thomas Karam, *Equidistribution of high-rank polynomials with variables
+  restricted to subsets of $\mathbb{F}_p$*, arXiv:2209.04932 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -398,10 +405,10 @@ private lemma indVec_apply {d' : ℕ} (S : Finset (Fin d')) (i : Fin d') :
   induction S using Finset.induction_on with
   | empty => simp [indVec]
   | insert a s ha ih =>
-    rw [indVec, Finset.sum_insert ha, Finsupp.add_apply, Finsupp.single_apply, ← indVec, ih]
+    rw [indVec, Finset.sum_insert ha, add_apply, Finsupp.single_apply, ← indVec, ih]
     by_cases h : a = i
     · subst h; simp [ha]
-    · by_cases hs : i ∈ s <;> simp [h, hs, Ne.symm h]
+    · by_cases hs : i ∈ s <;> simp [hs, Ne.symm h]
 
 private lemma indVec_empty {d' : ℕ} : indVec (∅ : Finset (Fin d')) = 0 := by simp [indVec]
 
@@ -415,7 +422,7 @@ private lemma indVec_injective {d' : ℕ} : Function.Injective (indVec (d' := d'
 private lemma indVec_compl_add {d' : ℕ} (I : Finset (Fin d')) :
     indVec Iᶜ + indVec I = indVec (Finset.univ : Finset (Fin d')) := by
   ext i
-  simp only [Finsupp.add_apply, indVec_apply, Finset.mem_compl, Finset.mem_univ, ite_true]
+  simp only [add_apply, indVec_apply, Finset.mem_compl, Finset.mem_univ, ite_true]
   by_cases hi : i ∈ I <;> simp [hi]
 
 private lemma coeff_indVec_univ_mul {d' : ℕ} {E : Type u} [CommSemiring E]
@@ -433,11 +440,11 @@ private lemma coeff_indVec_univ_mul {d' : ℕ} {E : Type u} [CommSemiring E]
   refine ⟨Finset.univ.filter fun i ↦ p.2 i = 1, Finset.mem_univ _,
     Prod.ext (Finsupp.ext fun i ↦ ?_) (Finsupp.ext fun i ↦ ?_)⟩
   · have hsum : p.1 i + p.2 i = 1 := by
-      simpa [Finsupp.add_apply, indVec_apply] using congrArg (fun f : Fin d' →₀ ℕ ↦ f i) hp
+      simpa [add_apply, indVec_apply] using congrArg (fun f : Fin d' →₀ ℕ ↦ f i) hp
     simp only [indVec_apply, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and]
     by_cases h2 : p.2 i = 1 <;> simp [h2] <;> omega
   · have hsum : p.1 i + p.2 i = 1 := by
-      simpa [Finsupp.add_apply, indVec_apply] using congrArg (fun f : Fin d' →₀ ℕ ↦ f i) hp
+      simpa [add_apply, indVec_apply] using congrArg (fun f : Fin d' →₀ ℕ ↦ f i) hp
     simp only [indVec_apply, Finset.mem_filter, Finset.mem_univ, true_and]
     by_cases h2 : p.2 i = 1
     · simp [h2]
@@ -479,7 +486,7 @@ private lemma coeff_indVec_restrict {d' : ℕ} {E : Type u} [CommSemiring E]
       have := congrArg (fun f : Fin d' →₀ ℕ ↦ f i₀) heq
       rwa [indVec_apply, ite_eq_right_iff.mpr fun h ↦ absurd h hi₀_not] at this
     rw [hprod_zero, mul_zero, MvPolynomial.coeff_monomial,
-      ite_eq_right_iff.mpr fun h ↦ absurd h hne]
+      ite_eq_right_iff.mpr fun h ↦ absurd h.symm hne]
     rfl
 
 private lemma coeff_indVec_univ_prod_affine {d' : ℕ} {E : Type u} [CommSemiring E]
@@ -503,7 +510,7 @@ private lemma coeff_indVec_univ_prod_affine {d' : ℕ} {E : Type u} [CommSemirin
   · simp
   · intro S _ hSne
     refine ite_eq_right_iff.mpr fun heq ↦ absurd ?_ hSne
-    have hcompl : Sᶜ = Finset.univ := indVec_injective heq
+    have hcompl : Sᶜ = Finset.univ := indVec_injective heq.symm
     rw [← compl_compl S, hcompl, Finset.compl_univ]
   · intro h; exact absurd (Finset.mem_univ _) h
 
@@ -513,52 +520,12 @@ private lemma exists_nonsingular_submatrix_of_linearIndependent
     {E : Type u} [Field E] {α : Type v} [Finite α]
     {k : ℕ} (v : Fin k → α → E) (hli : LinearIndependent E v) :
     ∃ row : Fin k → α, (Matrix.of fun l m ↦ v m (row l)).det ≠ 0 := by
-  classical
-  let _ : Fintype α := Fintype.ofFinite α
-  let A : Matrix α (Fin k) E := Matrix.of fun a m ↦ v m a
-  have hinj : Function.Injective A.mulVecLin := by
-    rw [injective_iff_map_eq_zero]
-    intro c hc
-    refine funext (Fintype.linearIndependent_iff.mp hli c (funext fun a ↦ ?_))
-    simpa [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, A, mul_comm] using congrFun hc a
-  have hrankAT : Aᵀ.rank = k := by
-    rw [Matrix.rank_transpose, Matrix.rank, LinearMap.finrank_range_of_inj hinj,
-      Module.finrank_fin_fun]
-  have hrange : LinearMap.range Aᵀ.mulVecLin =
-      Submodule.span E (Set.range fun a : α ↦ fun m : Fin k ↦ v m a) := by
-    refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
-    · rintro _ ⟨u, rfl⟩
-      rw [show Aᵀ.mulVecLin u = ∑ a : α, u a • (fun m : Fin k ↦ v m a) from
-        funext fun m ↦ by simp [Matrix.mulVec, dotProduct, A, mul_comm]]
-      exact Submodule.sum_mem _ fun a _ ↦
-        Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)
-    · rintro _ ⟨a, rfl⟩
-      exact ⟨Pi.single a 1, funext fun m ↦ by simp [Matrix.mulVec, dotProduct, A, Pi.single_apply]⟩
-  have hspan_top :
-      Submodule.span E (Set.range fun a : α ↦ fun m : Fin k ↦ v m a) = ⊤ :=
-    Submodule.eq_top_of_finrank_eq
-      (by rw [← hrange]; exact hrankAT.trans (Module.finrank_fin_fun E).symm)
-  obtain ⟨s, hs_sub, hs_span, hs_li⟩ :=
-    exists_linearIndependent E (Set.range fun a : α ↦ fun m : Fin k ↦ v m a)
-  rw [hspan_top] at hs_span
-  let _ : Fintype s := ((Set.finite_range _).subset hs_sub).fintype
-  have hs_fin : Fintype.card s = k := by
-    have hfr := Module.finrank_eq_card_basis (Module.Basis.mk hs_li (by rw [Subtype.range_coe,
-      hs_span]))
-    rw [Module.finrank_fin_fun] at hfr
-    exact hfr.symm
-  let es : Fin k ≃ s := (Fintype.equivFinOfCardEq hs_fin).symm
-  choose row hrow using fun l : Fin k ↦ hs_sub (es l).2
-  refine ⟨row, fun hdet ↦ ?_⟩
-  have hrow_li : LinearIndependent E (fun l : Fin k ↦ fun m : Fin k ↦ v m (row l)) := by
-    rw [show (fun l : Fin k ↦ fun m : Fin k ↦ v m (row l)) = ((↑) : s → Fin k → E) ∘ es from
-      funext hrow]
-    exact hs_li.comp es es.injective
-  have hdetT : (Matrix.of fun l m ↦ v m (row l))ᵀ.det = 0 := by
-    rw [Matrix.det_transpose, hdet]
-  obtain ⟨c, hc_ne, hc_mul⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdetT
-  exact hc_ne (funext (Fintype.linearIndependent_iff.mp hrow_li c (funext fun m ↦ by
-    simpa [Matrix.mulVec, dotProduct, mul_comm] using congrFun hc_mul m)))
+  obtain ⟨e, hdet⟩ :=
+    Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero (A := Matrix.of v).mp hli
+  refine ⟨e, ?_⟩
+  rw [show (Matrix.of fun l m ↦ v m (e l)) = ((Matrix.of v).submatrix id e)ᵀ from rfl,
+    Matrix.det_transpose]
+  exact hdet
 
 private abbrev vIdx (d' t : ℕ) :=
   { α : Fin d' → Option (Fin t) // ∃ i : Fin d', (α i).isSome }
@@ -601,7 +568,7 @@ private noncomputable def tensorVPoly {d' t : ℕ} {E : Type u} [Field E]
   ∑ b : (∀ i : Fin d', X i.succ),
     MvPolynomial.C (T (Fin.cons a₀ b)) *
       ∏ i : Fin d',
-        match α.1 i with
+        match α.val i with
         | some c => MvPolynomial.C (w c i (b i))
         | none => MvPolynomial.X ⟨i, b i⟩
 
@@ -674,14 +641,14 @@ private lemma totalDegree_tensorVPoly_le {d' t : ℕ} {E : Type u} [Field E]
     (T : (∀ i : Fin (d' + 1), X i) → E)
     (w : Fin t → ∀ i : Fin d', X i.succ → E) (α : vIdx d' t) (a₀ : X 0) :
     (tensorVPoly T w α a₀).totalDegree ≤ d' - 1 := by
-  obtain ⟨i₀, hi₀⟩ := α.2
+  obtain ⟨i₀, hi₀⟩ := α.property
   obtain ⟨c₀, hc₀⟩ := Option.isSome_iff_exists.mp hi₀
   refine totalDegree_finset_sum_le _ _ _ fun b _ ↦
     (MvPolynomial.totalDegree_mul _ _).trans ?_
   rw [MvPolynomial.totalDegree_C, zero_add]
   refine (totalDegree_finset_prod_le _ _).trans ?_
   let g : Fin d' → ℕ := fun i ↦
-    (match α.1 i with
+    (match α.val i with
       | some c => MvPolynomial.C (w c i (b i))
       | none => (MvPolynomial.X ⟨i, b i⟩ : MvPolynomial (Σ i : Fin d', X i.succ) E)).totalDegree
   change ∑ i : Fin d', g i ≤ d' - 1
@@ -690,7 +657,7 @@ private lemma totalDegree_tensorVPoly_le {d' t : ℕ} {E : Type u} [Field E]
   calc ∑ i ∈ Finset.univ.erase i₀, g i
       ≤ ∑ _i ∈ Finset.univ.erase i₀, 1 := Finset.sum_le_sum fun i _ ↦ by
         simp only [g]
-        cases α.1 i with
+        cases α.val i with
         | some c => simp
         | none => exact le_of_eq (MvPolynomial.totalDegree_X _)
     _ = d' - 1 := by simp [Finset.card_erase_of_mem]
@@ -713,7 +680,7 @@ private lemma tensorMPoly_eval_mem_span_tensorVPoly {d' t : ℕ} {E : Type u} [F
       MvPolynomial.eval (ptEquiv x') (tensorMPoly T a₀) =
         MvPolynomial.eval (ptEquiv x) (tensorMPoly T a₀) +
           ∑ α : vIdx d' t,
-            coeffY α.1 * MvPolynomial.eval (ptEquiv x) (tensorVPoly T w α a₀) := by
+            coeffY α.val * MvPolynomial.eval (ptEquiv x) (tensorVPoly T w α a₀) := by
     have hcoord (i : Fin d') (b : X i.succ) :
         x' i b = ∑ o : Option (Fin t),
           match o with | none => x i b | some c => y c * w c i b := by
@@ -744,10 +711,10 @@ private lemma tensorMPoly_eval_mem_span_tensorVPoly {d' t : ℕ} {E : Type u} [F
     congr 1
     · simp [coeffY, α₀, tensorMPoly, ptEquiv]
     · symm
-      refine Finset.sum_bij (fun α _ ↦ α.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ ?_
+      refine Finset.sum_bij (fun α _ ↦ α.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ ?_
       · intro α _
         refine Finset.mem_erase.mpr ⟨fun heq ↦ ?_, Finset.mem_univ _⟩
-        obtain ⟨i, hi⟩ := α.2; rw [heq] at hi; simp [α₀] at hi
+        obtain ⟨i, hi⟩ := α.property; rw [heq] at hi; simp [α₀] at hi
       · intro α hα
         have hsome : ∃ i, (α i).isSome := by
           by_contra hall; push Not at hall; apply Finset.ne_of_mem_erase hα; funext i
@@ -759,10 +726,10 @@ private lemma tensorMPoly_eval_mem_span_tensorVPoly {d' t : ℕ} {E : Type u} [F
         congr 1
         simp only [tensorVPoly, map_sum, map_mul, MvPolynomial.eval_C, map_prod, ptEquiv]
         refine Finset.sum_congr rfl fun b _ ↦ congrArg _ (Finset.prod_congr rfl fun i _ ↦ ?_)
-        cases α.1 i <;> simp
+        cases α.val i <;> simp
   have hM_comb :
       (fun a₀ : X 0 ↦ MvPolynomial.eval (ptEquiv x) (tensorMPoly T a₀)) =
-        ∑ α : vIdx d' t, (-coeffY α.1) •
+        ∑ α : vIdx d' t, (-coeffY α.val) •
           (fun a₀ : X 0 ↦ MvPolynomial.eval (ptEquiv x) (tensorVPoly T w α a₀)) := by
     funext a₀
     have h0 := hy a₀
@@ -822,8 +789,8 @@ private lemma det_augPolyMatrix_eval_eq_zero {d' t k : ℕ} {E : Type u} [Field 
   rw [Fintype.linearIndependent_iff] at hnot_li
   push Not at hnot_li
   obtain ⟨c, hc_sum, j₀, hj₀⟩ := hnot_li
-  have hc_eval (a : X 0) : ∑ j : Fin (k + 1), c j * (cols j).1 a = 0 := by
-    simpa [Submodule.coe_sum, Finset.sum_apply] using congrArg (fun u : Ux ↦ u.1 a) hc_sum
+  have hc_eval (a : X 0) : ∑ j : Fin (k + 1), c j * (cols j).val a = 0 := by
+    simpa [Submodule.coe_sum, Finset.sum_apply] using congrArg (fun u : Ux ↦ u.val a) hc_sum
   refine Matrix.exists_mulVec_eq_zero_iff.mp ⟨c, fun h0 ↦ hj₀ (congrFun h0 j₀), funext fun i ↦ ?_⟩
   simp only [Matrix.mulVec, dotProduct, Pi.zero_apply]
   refine Fin.lastCases ?_ (fun l ↦ ?_) i
@@ -1028,7 +995,7 @@ private lemma coeff_indVec_univ_shiftEvalHom_tensorVPoly {d' t : ℕ} {E : Type 
     (α : vIdx d' t) (a₀ : X 0) (a' : ∀ i : Fin d', X i.succ) :
     (shiftEvalHom xStar a' (tensorVPoly T w α a₀)).coeff (indVec Finset.univ) = 0 := by
   classical
-  obtain ⟨i₀, hi₀⟩ := α.2
+  obtain ⟨i₀, hi₀⟩ := α.property
   obtain ⟨c₀, hc₀⟩ := Option.isSome_iff_exists.mp hi₀
   simp only [tensorVPoly, map_sum, map_mul, shiftEvalHom_C, map_prod, MvPolynomial.coeff_sum]
   refine Finset.sum_eq_zero fun b _ ↦ ?_
@@ -1036,17 +1003,17 @@ private lemma coeff_indVec_univ_shiftEvalHom_tensorVPoly {d' t : ℕ} {E : Type 
   have hrewrite :
       (∏ i : Fin d',
         shiftEvalHom xStar a'
-          (match α.1 i with
+          (match α.val i with
             | some c => MvPolynomial.C (w c i (b i))
             | none => MvPolynomial.X ⟨i, b i⟩)) =
       ∏ i : Fin d',
         (MvPolynomial.C
-            (match α.1 i with | some c => w c i (b i) | none => xStar i (b i)) +
+            (match α.val i with | some c => w c i (b i) | none => xStar i (b i)) +
           MvPolynomial.C
-            (match α.1 i with | some _ => (0 : E) | none => if b i = a' i then 1 else 0) *
+            (match α.val i with | some _ => (0 : E) | none => if b i = a' i then 1 else 0) *
             MvPolynomial.X i) :=
     Finset.prod_congr rfl fun i _ ↦ by
-      cases α.1 i with
+      cases α.val i with
       | some c => rw [shiftEvalHom_C]; simp
       | none => rw [shiftEvalHom_X]; split_ifs <;> simp
   rw [hrewrite, coeff_indVec_univ_prod_affine,
@@ -1075,9 +1042,9 @@ private lemma isPartitionRankOne_coeff_term {d' : ℕ} {E : Type u} [Field E]
     · exact hi₀ (Fin.succ_injective _ heq ▸ hi)
   rw [isPartitionRankOne_fin_iff]
   refine ⟨J, ⟨0, Finset.mem_insert_self 0 _⟩, hJ_ne_univ, ?_⟩
-  let extJ (y : ∀ j : J, X j.1) (i : Fin d') : X i.succ :=
+  let extJ (y : ∀ j : J, X j.val) (i : Fin d') : X i.succ :=
     if hi : i.succ ∈ J then y ⟨i.succ, hi⟩ else x₀ i.succ
-  let extJc (z : ∀ j : ↥Jᶜ, X j.1) (i : Fin d') : X i.succ :=
+  let extJc (z : ∀ j : ↥Jᶜ, X j.val) (i : Fin d') : X i.succ :=
     if hi : i.succ ∈ Jᶜ then z ⟨i.succ, hi⟩ else x₀ i.succ
   refine ⟨fun y ↦ (shiftEvalHom xStar (extJ y) (W (y ⟨0, Finset.mem_insert_self 0 _⟩))).coeff
       (indVec I),
@@ -1085,12 +1052,12 @@ private lemma isPartitionRankOne_coeff_term {d' : ℕ} {E : Type u} [Field E]
   rw [mul_comm]
   congr 1
   · refine coeff_indVec_shiftEvalHom_local xStar I (W (x 0)) (fun i ↦ x i.succ)
-      (extJ (fun j ↦ x j.1)) fun i hi ↦ ?_
+      (extJ (fun j ↦ x j.val)) fun i hi ↦ ?_
     have hmem : i.succ ∈ J := Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨i, hi, rfl⟩)
     simp [extJ, hmem]
   · congr 1
     refine coeff_indVec_shiftEvalHom_local xStar Iᶜ Q (fun i ↦ x i.succ)
-      (extJc (fun j ↦ x j.1)) fun i hi ↦ ?_
+      (extJc (fun j ↦ x j.val)) fun i hi ↦ ?_
     have hnot : i.succ ∉ J := by
       rw [Finset.mem_insert, Finset.mem_map]
       rintro (h0 | ⟨j, hj, heq⟩)
@@ -1174,7 +1141,7 @@ theorem partitionRank_le_of_largeField_analyticRank {d : ℕ} (hd : 2 ≤ d)
     rw [Subtype.range_coe, hs_span] at hfr
     exact hfr.symm
   let e_cols : Fin k ≃ s_cols := (Fintype.equivFinOfCardEq hs_card).symm
-  choose α_sel hα_sel using fun m : Fin k ↦ hs_sub (e_cols m).2
+  choose α_sel hα_sel using fun m : Fin k ↦ hs_sub (e_cols m).property
   have hα_li :
       LinearIndependent E (fun m : Fin k ↦
         fun a₀ : X 0 ↦ MvPolynomial.eval (ptEquiv xStar) (tensorVPoly T w (α_sel m) a₀)) := by
@@ -1246,7 +1213,7 @@ theorem partitionRank_le_of_largeField_analyticRank {d : ℕ} (hd : 2 ≤ d)
           (shiftEvalHom xStar a' 0).coeff (indVec Finset.univ) :=
       congrArg (fun f ↦ (shiftEvalHom xStar a' f).coeff (indVec Finset.univ))
         (laplace_identity_of_det_zero T w α_sel row_sel a₀ (hdet_zero a₀))
-    simp only [map_add, map_sum, map_mul, map_zero, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    simp only [map_add, map_sum, map_mul, map_zero, AddMonoidAlgebra.coeff_add, add_apply,
       MvPolynomial.coeff_sum, coeff_indVec_univ_mul] at h0
     rw [show (0 : MvPolynomial (Fin d') E).coeff (indVec Finset.univ) = 0 from rfl,
       ← Finset.add_sum_erase _ _ (Finset.mem_univ (Finset.univ : Finset (Fin d'))),

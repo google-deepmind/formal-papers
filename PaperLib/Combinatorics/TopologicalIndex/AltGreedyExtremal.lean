@@ -29,6 +29,12 @@ trees:
 - `SimpleGraph.isAltGreedyTree_edgeDegreeSum_le`
 - `SimpleGraph.altGreedyTree_edgeDegreeSum_le`
 - `SimpleGraph.isAltGreedyTree_edgeDegreeSum_le_of_sameDegreeSeq`
+
+## References
+
+* Ivan Damnjanović, Marko Milošević, Dragan Stevanović, *A note on extremal Sombor indices of
+  trees with a given degree sequence*, arXiv:2211.11920 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -513,7 +519,7 @@ private lemma altGreedyCore_le_edgeWeightSum :
     let L_B := T'.leaves.filter fun l ↦ l ∈ hT'.sector r u_B
     let lw_B := L_B.val.map w
     let B := hT'.splitTree u_B r
-    let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.1
+    let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.val
     obtain ⟨w_S, hw_S, hSB_le⟩ := ih d'.length hd'_len d' rfl hd'_seq hS hB_tree hB_card hB_has
       hbound_B hB_w hf
     have hdS : S.HasInternalDegSeq d' := by

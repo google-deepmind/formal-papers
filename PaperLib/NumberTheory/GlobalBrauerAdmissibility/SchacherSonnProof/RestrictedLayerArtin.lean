@@ -68,7 +68,7 @@ private theorem adicCompletion_algHom_ext_of_eq_on_field
   ext y
   obtain ⟨z, hz⟩ := AlgEquiv.surjective (v.adicCompletionSemilocalEquiv F (𝓞 E) E)
     (fun w' : {w' : HeightOneSpectrum (𝓞 E) // w'.asIdeal.LiesOver v.asIdeal} ↦
-      if h : w'.1 = w then h ▸ y else 0)
+      if h : w'.val = w then h ▸ y else 0)
   have hy : v.adicCompletionSemilocalEquiv F (𝓞 E) E z ⟨w, ‹_›⟩ = y := by
     have hfun := congrFun hz ⟨w, ‹_›⟩
     simpa using hfun
@@ -99,7 +99,7 @@ private theorem comap_fixingSubgroup_eq_fixingSubgroup_fieldRange
         SeparableClosure (v.adicCompletion F)).comp τ'
     have hφ : φ₁ = τ' := adicCompletion_algHom_ext_of_eq_on_field w φ₁ τ' fun x ↦ by
       have hcomm := TauCeti.absoluteGaloisGroupMap_commutes τ g x
-      have hgx : TauCeti.absoluteGaloisGroupMap τ g x = x := hg x x.2
+      have hgx : TauCeti.absoluteGaloisGroupMap τ g x = x := hg x x.property
       change g (τ' (algebraMap K (w.adicCompletion K) x)) =
         τ' (algebraMap K (w.adicCompletion K) x)
       rw [← hτ x, ← hcomm, hgx]
@@ -163,7 +163,7 @@ private theorem subgroupInvMap_explicitMap2_carry_congr
       (ContCohomology.explicitMap2 U (IdeleCoeff F) _ (UnitsCoeff (v.adicCompletion F))
         ((TauCeti.absoluteGaloisGroupMap τ₁).subgroupComap U) (ideleCoeffComponent τ₁)
         continuous_of_discreteTopology (fun y m ↦
-          ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.1 m)
+          ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.val m)
         (ContCohomology.characterCarryCocycle ψ hψ a₀ : ContCohomology.H2 U (IdeleCoeff F))) =
     subgroupInvMap (v.adicCompletion F)
       (U.comap (TauCeti.absoluteGaloisGroupMap τ :
@@ -172,7 +172,7 @@ private theorem subgroupInvMap_explicitMap2_carry_congr
       (ContCohomology.explicitMap2 U (IdeleCoeff F) _ (UnitsCoeff (v.adicCompletion F))
         ((TauCeti.absoluteGaloisGroupMap τ).subgroupComap U) (ideleCoeffComponent τ)
         continuous_of_discreteTopology (fun y m ↦
-          ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.1 m)
+          ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.val m)
         (ContCohomology.characterCarryCocycle ψ hψ a₀ :
           ContCohomology.H2 U (IdeleCoeff F))) := by
   subst h; rfl
@@ -199,7 +199,7 @@ private theorem invMap_ideleBrLocalization_explicitCor2_carry
       (ContCohomology.explicitMap2 U (IdeleCoeff F) _ (UnitsCoeff (v.adicCompletion F))
         ((TauCeti.absoluteGaloisGroupMap τ).subgroupComap U) (ideleCoeffComponent τ)
         continuous_of_discreteTopology (fun y m ↦
-          ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.1 m)
+          ContinuousMonoidHom.subgroupComap_smul _ U y m ▸ ideleCoeffComponent_smul _ y.val m)
         (ContCohomology.characterCarryCocycle ψ hψ a₀ :
           ContCohomology.H2 U (IdeleCoeff F))) := by
   classical
@@ -257,7 +257,7 @@ private theorem ideleSumLocalInv_eq_subgroupInvMap_of_infl_eq
           ((TauCeti.absoluteGaloisGroupMap τ).subgroupComap Lay.ground.toSubgroup)
           (ideleCoeffComponent τ)
           continuous_of_discreteTopology (fun y m ↦
-            ContinuousMonoidHom.subgroupComap_smul _ _ y m ▸ ideleCoeffComponent_smul _ y.1 m)
+            ContinuousMonoidHom.subgroupComap_smul _ _ y m ▸ ideleCoeffComponent_smul _ y.val m)
           (ContCohomology.characterCarryCocycle ψ hψ a₀ :
             ContCohomology.H2 Lay.ground.toSubgroup (IdeleCoeff F))) := by
   have hfin' (v' : HeightOneSpectrum (𝓞 F)) (hv' : v' ≠ v) :
@@ -434,7 +434,7 @@ private theorem explicitMap0_ideleCoeff_ofAdicCompletion_eq
       ((TauCeti.absoluteGaloisGroupMap τ).subgroupComap U)
       (ideleCoeffComponent τ)
       (fun y m ↦
-        ContinuousMonoidHom.subgroupComap_smul _ _ y m ▸ ideleCoeffComponent_smul _ y.1 m)
+        ContinuousMonoidHom.subgroupComap_smul _ _ y m ▸ ideleCoeffComponent_smul _ y.val m)
       a₀ = c := by
   apply Subtype.ext
   rw [ContCohomology.coe_explicitMap0, ha₀, hcb]
@@ -475,7 +475,7 @@ private theorem ideleLevelEquiv_artinCharacterCup_infl
     (ContCohomology.characterCarryCocycle ψ hψ
       ⟨ideleCoeffOfIntermediateField F K (.ofMul a_K),
         (FixedPoints.mem_addSubgroup _ _ _).2 fun u ↦
-          smul_ideleCoeffOfIntermediateField_of_mem_fixingSubgroup (hU_fix ▸ u.2) _⟩ :
+          smul_ideleCoeffOfIntermediateField_of_mem_fixingSubgroup (hU_fix ▸ u.property) _⟩ :
       ContCohomology.H2 Lay.ground.toSubgroup (IdeleCoeff F)) :=
   Lay.explicitInfl2_artinCharacterCup (ideleCoeffEquivIdeleFormation F)
     (ideleCoeffEquivIdeleFormation_smul F) (ideleLevelEquiv hK (.ofMul a_K)) χ' ψ hψ
@@ -522,7 +522,7 @@ private theorem ideleSumLocalInv_artinCharacterCup_ofAdicCompletion
   let a₀ : ContCohomology.H0 Lay.ground.toSubgroup (IdeleCoeff F) :=
     ⟨ideleCoeffOfIntermediateField F K (.ofMul (IdeleGroup.ofAdicCompletion (𝓞 K) K w b)),
       (FixedPoints.mem_addSubgroup _ _ _).2 fun u ↦
-        smul_ideleCoeffOfIntermediateField_of_mem_fixingSubgroup (hU_fix ▸ u.2) _⟩
+        smul_ideleCoeffOfIntermediateField_of_mem_fixingSubgroup (hU_fix ▸ u.property) _⟩
   have hsum := ideleSumLocalInv_eq_subgroupInvMap_of_infl_eq Lay ψ hψ a₀ τ
     (fun v' hv' τ₁ ↦
       ideleCoeffComponent_ofAdicCompletion_eq_zero_of_ne_under_any hv' w b τ₁)
@@ -558,9 +558,9 @@ private theorem local_subgroupInvMap_carry_eq_apply
       (ContCohomology.characterCarryCocycle ψ_H hψ_H c :
         ContCohomology.H2 H (UnitsCoeff E_v)) =
     ψ_H (.ofMul ⟨(absoluteGaloisGroupEquivFixingSubgroup E_v E_w τ'
-      (absoluteGaloisGroupRestrictEquiv E_w ρ)).1,
+      (absoluteGaloisGroupRestrictEquiv E_w ρ)).val,
       hH_eq ▸ (absoluteGaloisGroupEquivFixingSubgroup E_v E_w τ'
-        (absoluteGaloisGroupRestrictEquiv E_w ρ)).2⟩) := by
+        (absoluteGaloisGroupRestrictEquiv E_w ρ)).property⟩) := by
   subst hH_eq
   have hc_eq : c = embeddedUnitsInvariants E_v E_w τ' b :=
     Subtype.ext (hcb.trans (Additive.toMul.injective
@@ -577,13 +577,13 @@ private theorem unitsCoeff_mem_fixedPoints_of_fixingSubgroup
       FixedPoints.addSubgroup H (UnitsCoeff E_v) := by
   rw [FixedPoints.mem_addSubgroup]
   intro g
-  have hg : g.1 ∈ τ'.fieldRange.fixingSubgroup := hH_eq ▸ g.2
+  have hg : g.val ∈ τ'.fieldRange.fixingSubgroup := hH_eq ▸ g.property
   have hemb : (embeddedUnitsInvariants E_v E_w τ' b : UnitsCoeff E_v) =
       .ofMul (Units.map (τ'.toRingHom : E_w →* SeparableClosure E_v) b) :=
     Additive.toMul.injective
       (by rw [toMul_coe_embeddedUnitsInvariants, toMul_ofMul]; exact Units.ext rfl)
   have hfix := (FixedPoints.mem_addSubgroup _ _ _).1
-    (embeddedUnitsInvariants E_v E_w τ' b).2 ⟨g.1, hg⟩
+    (embeddedUnitsInvariants E_v E_w τ' b).property ⟨g.val, hg⟩
   rw [hemb] at hfix
   exact hfix
 
@@ -614,7 +614,7 @@ private theorem character_artinMap_ofAdicCompletion_eq_apply
     (u_F : Lay.ground)
     (hu_F : (u_F : AbsoluteGaloisGroup F) = TauCeti.absoluteGaloisGroupMap τ
       (absoluteGaloisGroupEquivFixingSubgroup (v.adicCompletion F) (w.adicCompletion K) τ'
-        (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).1)
+        (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).val)
     (χ' : Additive (Group.Abelianization Lay.Gal) →+ AddCircle (1 : ℚ)) :
     χ' ((globalClassFormation F).artinMap Lay
       (ideleClassLevelEquiv hK
@@ -635,9 +635,10 @@ private theorem character_artinMap_ofAdicCompletion_eq_apply
     (local_subgroupInvMap_carry_eq_apply _ _ τ' hH_eq _ _ c b rfl ρ hρ).trans ?_
   have hu_eq : ((TauCeti.absoluteGaloisGroupMap τ).subgroupComap Lay.ground.toSubgroup).toMonoidHom
       ⟨(absoluteGaloisGroupEquivFixingSubgroup (v.adicCompletion F) (w.adicCompletion K) τ'
-        (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).1,
+        (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).val,
       hH_eq.symm.le (absoluteGaloisGroupEquivFixingSubgroup (v.adicCompletion F)
-        (w.adicCompletion K) τ' (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).2⟩ =
+        (w.adicCompletion K) τ' (absoluteGaloisGroupRestrictEquiv
+          (w.adicCompletion K) ρ)).property⟩ =
       u_F :=
     Subtype.ext ((ContinuousMonoidHom.subgroupComap_apply_coe _ _ _).trans hu_F.symm)
   simp only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply,
@@ -656,7 +657,7 @@ private def localCompletionAlgHomOfIntermediateField
   { ((separableClosure _ (AlgebraicClosure (w.adicCompletion K))).val.toRingHom.comp
       (φ_sep.symm.toRingHom.comp (τ.comp L.val).toRingHom)) with
     commutes' := fun x ↦ by
-      have hx : ((algebraMap K L x : L) : SeparableClosure F) = x.1 :=
+      have hx : ((algebraMap K L x : L) : SeparableClosure F) = x.val :=
         (IsScalarTower.algebraMap_apply K L (SeparableClosure F) x).symm
       change ((φ_sep.symm (τ ((algebraMap K L x : L) : SeparableClosure F)) :
           SeparableClosure (w.adicCompletion K)) : AlgebraicClosure (w.adicCompletion K)) =
@@ -673,7 +674,7 @@ private theorem localCompletionAlgHomOfIntermediateField_apply
     (hτ : ∀ x : K, τ x = τ' (algebraMap K (w.adicCompletion K) x)) (z : L) :
     localCompletionAlgHomOfIntermediateField w τ' τ hτ z =
       (((TauCeti.separableClosureRingEquiv (v.adicCompletion F) (w.adicCompletion K) τ').symm
-          (τ z.1) : SeparableClosure (w.adicCompletion K)) :
+          (τ z.val) : SeparableClosure (w.adicCompletion K)) :
         AlgebraicClosure (w.adicCompletion K)) := (rfl)
 
 private theorem localArtinAt_eq_of_algHom_commutes
@@ -694,7 +695,7 @@ private theorem separableClosureRingEquiv_symm_extend_apply
     (ρ : Field.absoluteGaloisGroup E_w) (x : SeparableClosure E_v) :
     ((((TauCeti.separableClosureRingEquiv E_v E_w τ').symm
         ((absoluteGaloisGroupEquivFixingSubgroup E_v E_w τ'
-          (absoluteGaloisGroupRestrictEquiv E_w ρ)).1 x)) :
+          (absoluteGaloisGroupRestrictEquiv E_w ρ)).val x)) :
       SeparableClosure E_w) : AlgebraicClosure E_w) =
     ρ.toRingEquiv
       ((((TauCeti.separableClosureRingEquiv E_v E_w τ').symm x) : SeparableClosure E_w) :
@@ -715,19 +716,19 @@ private theorem localCompletionAlgHom_commutes_of_restrictedLayer
     (u_F : AbsoluteGaloisGroup F)
     (hu_F : u_F = TauCeti.absoluteGaloisGroupMap τ
       (absoluteGaloisGroupEquivFixingSubgroup (v.adicCompletion F) (w.adicCompletion K) τ'
-        (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).1)
-    (y z : L) (hz : z.1 = u_F y.1) :
+        (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).val)
+    (y z : L) (hz : z.val = u_F y.val) :
     localCompletionAlgHomOfIntermediateField w τ' τ hτ z =
       ρ.toRingEquiv (localCompletionAlgHomOfIntermediateField w τ' τ hτ y) := by
   have hj1 := localCompletionAlgHomOfIntermediateField_apply w τ' τ hτ z
   have hj2 := localCompletionAlgHomOfIntermediateField_apply w τ' τ hτ y
-  have htz : τ z.1 = (absoluteGaloisGroupEquivFixingSubgroup (v.adicCompletion F)
-      (w.adicCompletion K) τ' (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).1
-        (τ y.1) := by
+  have htz : τ z.val = (absoluteGaloisGroupEquivFixingSubgroup (v.adicCompletion F)
+      (w.adicCompletion K) τ' (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).val
+        (τ y.val) := by
     rw [hz, hu_F]
-    exact TauCeti.absoluteGaloisGroupMap_commutes τ _ y.1
+    exact TauCeti.absoluteGaloisGroupMap_commutes τ _ y.val
   rw [hj1, hj2, htz]
-  exact separableClosureRingEquiv_symm_extend_apply τ' ρ (τ y.1)
+  exact separableClosureRingEquiv_symm_extend_apply τ' ρ (τ y.val)
 
 private theorem of_ideleClassArtinMap_ofAdicCompletion
     {E M : Type} [Field E] [NumberField E] [Field M] [NumberField M]
@@ -753,7 +754,7 @@ private theorem artinMap_restrictedLayer_ofAdicCompletion_eq_of
     (u_F : Lay.ground)
     (hu_F : (u_F : AbsoluteGaloisGroup F) = TauCeti.absoluteGaloisGroupMap τ
       (absoluteGaloisGroupEquivFixingSubgroup (v.adicCompletion F) (w.adicCompletion K) τ'
-        (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).1) :
+        (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).val) :
     ((globalClassFormation F).artinMap Lay
       (ideleClassLevelEquiv hK
         (.ofMul (IdeleClassGroup.ofAdicCompletion (𝓞 K) K w b)))).toMul =
@@ -826,13 +827,13 @@ private theorem localArtinAt_eq_of_restrictedLayer_elem
     (u_F : Lay.ground)
     (hu_F : (u_F : AbsoluteGaloisGroup F) = TauCeti.absoluteGaloisGroupMap τ
       (absoluteGaloisGroupEquivFixingSubgroup (v.adicCompletion F) (w.adicCompletion K) τ'
-        (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).1) :
+        (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)).val) :
     localArtinAt K L w b =
       Group.Abelianization.of (Lay.galEquivOfFixedField hK hL (u_F : Lay.Gal)) :=
   localArtinAt_eq_of_algHom_commutes w b ρ hρ
     (localCompletionAlgHomOfIntermediateField w τ' τ hτ (L := L))
     (Lay.galEquivOfFixedField hK hL (u_F : Lay.Gal)) fun y ↦
-      localCompletionAlgHom_commutes_of_restrictedLayer w τ' τ hτ ρ u_F.1 hu_F y _
+      localCompletionAlgHom_commutes_of_restrictedLayer w τ' τ hτ ρ u_F.val hu_F y _
         (Lay.coe_galEquivOfFixedField_mk_apply hK hL u_F y)
 
 private theorem artinMap_restrictedLayer_ofAdicCompletion_under
@@ -850,11 +851,12 @@ private theorem artinMap_restrictedLayer_ofAdicCompletion_under
       (ideleClassArtinMap K L (IdeleClassGroup.ofAdicCompletion (𝓞 K) K w b)) := by
   obtain ⟨τ', τ, hτ⟩ := exists_tau_extending_adicCompletion w (v := v)
   obtain ⟨ρ, hρ⟩ := QuotientGroup.mk_surjective (artinMap (w.adicCompletion K) b)
-  let g_fix := absoluteGaloisGroupEquivFixingSubgroup (v.adicCompletion F)
-    (w.adicCompletion K) τ' (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)
+  let g_fix : τ'.fieldRange.fixingSubgroup :=
+    absoluteGaloisGroupEquivFixingSubgroup (v.adicCompletion F)
+      (w.adicCompletion K) τ' (absoluteGaloisGroupRestrictEquiv (w.adicCompletion K) ρ)
+  have hmem := mem_layerGround_of_fixingSubgroup Lay hK w τ' τ hτ
   let u_F : Lay.ground :=
-    ⟨TauCeti.absoluteGaloisGroupMap τ g_fix.1,
-      mem_layerGround_of_fixingSubgroup Lay hK w τ' τ hτ g_fix.1 g_fix.2⟩
+    ⟨TauCeti.absoluteGaloisGroupMap τ g_fix.val, hmem g_fix.val g_fix.property⟩
   rw [of_ideleClassArtinMap_ofAdicCompletion w b,
     artinMap_restrictedLayer_ofAdicCompletion_eq_of Lay hK w τ' τ hτ b ρ hρ u_F rfl,
     Group.abelianizationCongr_of]
@@ -930,13 +932,13 @@ theorem exists_intermediateField_normSubgroup_eq_of_open
         IdeleClassGroup (𝓞 L₀) L₀ →* IdeleClassGroup (𝓞 E) E).range = N := by
   let N_E : GlobalNormSubgroups E := ⟨⟨N, hopen⟩, hfin⟩
   let V₀ := globalClassField N_E
-  have _ : IsAbelianGalois E (classField E V₀.1) := isAbelianGalois_classField_iff.mpr V₀.2
-  have hnorm₀ : (ideleClassNormMap E (classField E V₀.1) :
-      IdeleClassGroup (𝓞 (classField E V₀.1)) (classField E V₀.1) →*
+  have _ : IsAbelianGalois E (classField E V₀.val) := isAbelianGalois_classField_iff.mpr V₀.property
+  have hnorm₀ : (ideleClassNormMap E (classField E V₀.val) :
+      IdeleClassGroup (𝓞 (classField E V₀.val)) (classField E V₀.val) →*
         IdeleClassGroup (𝓞 E) E).range = N := by
-    rw [← globalNormSubgroup_eq_range_classField E V₀.1]
+    rw [← globalNormSubgroup_eq_range_classField E V₀.val]
     exact globalClassField_normSubgroup N_E
-  let ι : classField E V₀.1 →ₐ[E] Ω := IsSepClosed.lift
+  let ι : classField E V₀.val →ₐ[E] Ω := IsSepClosed.lift
   have _ : FiniteDimensional E ι.fieldRange := ι.toLinearMap.finiteDimensional_range
   have _ : NumberField ι.fieldRange := .of_module_finite E _
   have _ : IsAbelianGalois E ι.fieldRange :=
@@ -988,11 +990,10 @@ private theorem isAbelianGalois_of_semilinear_ringEquiv
     IsAbelianGalois K L' := by
   let φ_aut : Gal(L'/K) →* Gal(L/K) :=
     { toFun := fun τ ↦
-        { (eL.trans (τ.toRingEquiv.trans eL.symm)) with
-          commutes' := fun x ↦ by
-            change eL.symm (τ (eL (algebraMap K L x))) = algebraMap K L x
-            rw [hcomm x, τ.commutes (eK x), ← hcomm x]
-            exact eL.symm_apply_apply _ }
+        AlgEquiv.ofCommutes (eL.trans (τ.toRingEquiv.trans eL.symm)) fun x ↦ by
+          change eL.symm (τ (eL (algebraMap K L x))) = algebraMap K L x
+          rw [hcomm x, τ.commutes (eK x), ← hcomm x]
+          exact eL.symm_apply_apply _
       map_one' := AlgEquiv.ext fun x ↦ eL.symm_apply_apply x
       map_mul' := fun τ₁ τ₂ ↦ AlgEquiv.ext fun x ↦ by
         change eL.symm (τ₁ (τ₂ (eL x))) = eL.symm (τ₁ (eL (eL.symm (τ₂ (eL x)))))
@@ -1044,7 +1045,7 @@ private theorem mem_of_algHom_subfield
   have hcomm' : ((τ_K.restrictNormal L (f ⟨y, hy⟩) : L) : SeparableClosure F) =
       τ_K (algebraMap L (SeparableClosure F) (f ⟨y, hy⟩)) := hcomm
   rw [hy_eq, ← hcomm']
-  exact (τ_K.restrictNormal L (f ⟨y, hy⟩)).2
+  exact (τ_K.restrictNormal L (f ⟨y, hy⟩)).property
 
 private theorem exists_conjugate_algHom
     {F : Type} [Field F] [NumberField F]
@@ -1053,8 +1054,9 @@ private theorem exists_conjugate_algHom
     [_root_.Algebra K L] [IsScalarTower K L (SeparableClosure F)]
     [IsAbelianGalois K L]
     (hinv : ∀ (σ : Gal(K/F)) (c : IdeleClassGroup (𝓞 K) K),
-      σ • c ∈ (ideleClassNormMap K L :
-        IdeleClassGroup (𝓞 L) L →* IdeleClassGroup (𝓞 K) K).range ↔
+      @HSMul.hSMul _ _ _ (@instHSMul _ _ (ideleClassMulDistribMulAction F K).toSMul) σ c ∈
+        (ideleClassNormMap K L :
+          IdeleClassGroup (𝓞 L) L →* IdeleClassGroup (𝓞 K) K).range ↔
       c ∈ (ideleClassNormMap K L :
         IdeleClassGroup (𝓞 L) L →* IdeleClassGroup (𝓞 K) K).range)
     (g : Gal(SeparableClosure F/F))
@@ -1071,10 +1073,10 @@ private theorem exists_conjugate_algHom
   have hcomm_K (x : K) : eLL' (algebraMap K L x) = algebraMap K L' (σ₀ x) := by
     subst hL'
     apply Subtype.ext
-    have hx1 : ((algebraMap K L x : L) : SeparableClosure F) = x.1 :=
+    have hx1 : ((algebraMap K L x : L) : SeparableClosure F) = x.val :=
       (IsScalarTower.algebraMap_apply K L (SeparableClosure F) x).symm
     have hx2 : ((algebraMap K (L.map g.toAlgHom) (σ₀ x) : L.map g.toAlgHom) :
-        SeparableClosure F) = (σ₀ x).1 :=
+        SeparableClosure F) = (σ₀ x).val :=
       (IsScalarTower.algebraMap_apply K (L.map g.toAlgHom) (SeparableClosure F) (σ₀ x)).symm
     change g ((algebraMap K L x : L) : SeparableClosure F) =
       ((algebraMap K (L.map g.toAlgHom) (σ₀ x) : L.map g.toAlgHom) : SeparableClosure F)
@@ -1085,6 +1087,7 @@ private theorem exists_conjugate_algHom
       (RingHom.ext fun x ↦ (hcomm_K x).symm)
   have _ : Algebra.IsSeparable K L' := Algebra.isSeparable_tower_top_of_isSeparable F K L'
   have _ : IsGalois K L' := ⟨⟩
+  let _ : SMul Gal(K/F) (IdeleClassGroup (𝓞 K) K) := (ideleClassMulDistribMulAction F K).toSMul
   have hsmul (d : IdeleClassGroup (𝓞 K) K) :
       ideleClassEquiv σ₀.toRingEquiv d = σ₀ • d := by
     induction d using QuotientGroup.induction_on with
@@ -1109,8 +1112,9 @@ theorem normal_of_galois_invariant_ideleClassNorm_range
     (hKL : K ≤ L) [_root_.Algebra K L] [IsScalarTower K L (SeparableClosure F)]
     [IsAbelianGalois K L]
     (hinv : ∀ (σ : Gal(K/F)) (c : IdeleClassGroup (𝓞 K) K),
-      σ • c ∈ (ideleClassNormMap K L :
-        IdeleClassGroup (𝓞 L) L →* IdeleClassGroup (𝓞 K) K).range ↔
+      @HSMul.hSMul _ _ _ (@instHSMul _ _ (ideleClassMulDistribMulAction F K).toSMul) σ c ∈
+        (ideleClassNormMap K L :
+          IdeleClassGroup (𝓞 L) L →* IdeleClassGroup (𝓞 K) K).range ↔
       c ∈ (ideleClassNormMap K L :
         IdeleClassGroup (𝓞 L) L →* IdeleClassGroup (𝓞 K) K).range) :
     Normal F L := by

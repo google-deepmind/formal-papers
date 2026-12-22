@@ -13,7 +13,11 @@ import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Probability.HasLaw
 import TauCeti.Probability.ConditionalProbability
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 import TauCeti.Probability.HasLaw
 
 /-!
@@ -67,6 +71,11 @@ so the ballot inequality in `Combinatorics.excursionEvent` runs over strict pref
   `Combinatorics.map_bfsChildCount_uniform_eq_cond_poisson`,
   `Combinatorics.map_occupationCount_uniformOn_parkingFunctions_eq_cond_poisson`,
   `Combinatorics.excursionEvent_witness_fin3`.
+
+## References
+
+* Etienne Bellin, *Asymptotic behaviour of the first positions of uniform parking functions*,
+  arXiv:2108.08661 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,7 +219,7 @@ private lemma idxOf_flatMap_lt_iff {α β : Type*} [DecidableEq α] [DecidableEq
 to the `k`-th vertex visited in BFS order. -/
 noncomputable def bfsPerm : Equiv.Perm (Fin (n + 1)) :=
   Equiv.ofBijective
-    (fun k : Fin (n + 1) ↦ (bfsList T hT)[k.1]'(by rw [bfsList_length]; exact k.2))
+    (fun k : Fin (n + 1) ↦ (bfsList T hT)[k.val]'(by rw [bfsList_length]; exact k.isLt))
     ((Fintype.bijective_iff_injective_and_card _).mpr ⟨fun _ _ hij ↦
       Fin.ext ((List.Nodup.getElem_inj_iff (bfsList_nodup T hT)).mp hij), rfl⟩)
 
@@ -220,7 +229,7 @@ noncomputable def bfsRank : Equiv.Perm (Fin (n + 1)) := (bfsPerm T hT).symm
 
 /-- Definitional characterization of `SimpleGraph.bfsPerm`. -/
 theorem bfsPerm_def (k : Fin (n + 1)) :
-    bfsPerm T hT k = (bfsList T hT)[k.1]'(by rw [bfsList_length]; exact k.2) := by rfl
+    bfsPerm T hT k = (bfsList T hT)[k.val]'(by rw [bfsList_length]; exact k.isLt) := by rfl
 
 /-- Definitional unfolding of `SimpleGraph.bfsRank`. -/
 theorem bfsRank_def : bfsRank T hT = (bfsPerm T hT).symm := by rfl
@@ -241,12 +250,13 @@ theorem bfsRank_def : bfsRank T hT = (bfsPerm T hT).symm := by rfl
 
 /-- Characterization of `(bfsRank T hT v).1` as the list index in `bfsList T hT`. -/
 theorem bfsRank_val_eq_idxOf (v : Fin (n + 1)) :
-    (bfsRank T hT v).1 = (bfsList T hT).idxOf v := by
-  have heq : (bfsList T hT)[(bfsRank T hT v).1]'(by rw [bfsList_length]; exact (bfsRank T hT v).2) =
+    (bfsRank T hT v).val = (bfsList T hT).idxOf v := by
+  have heq : (bfsList T hT)[(bfsRank T hT v).val]'(by rw [bfsList_length]; exact
+      (bfsRank T hT v).isLt) =
       v := by rw [← bfsPerm_def]; exact (bfsPerm T hT).apply_symm_apply v
   conv_rhs => rw [← heq]
-  exact ((bfsList_nodup T hT).idxOf_getElem (bfsRank T hT v).1
-    (by rw [bfsList_length]; exact (bfsRank T hT v).2)).symm
+  exact ((bfsList_nodup T hT).idxOf_getElem (bfsRank T hT v).val
+    (by rw [bfsList_length]; exact (bfsRank T hT v).isLt)).symm
 
 /-- For non-root vertices, `SimpleGraph.bfsRank` is strictly larger than `0`. -/
 theorem bfsRank_pos_of_ne_zero {v : Fin (n + 1)} (hv : v ≠ 0) : 0 < bfsRank T hT v :=
@@ -257,7 +267,7 @@ private lemma bfsList_idxOf_lt_iff {u v : Fin (n + 1)} :
       T.dist 0 u < T.dist 0 v ∨
         (T.dist 0 u = T.dist 0 v ∧
           (bfsLevel T hT (T.dist 0 u)).idxOf u < (bfsLevel T hT (T.dist 0 v)).idxOf v) := by
-  change (bfsRank T hT u).1 < (bfsRank T hT v).1 ↔ _
+  change (bfsRank T hT u).val < (bfsRank T hT v).val ↔ _
   rw [bfsRank_val_eq_idxOf, bfsRank_val_eq_idxOf]
   have hdu := Nat.lt_succ_of_le (dist_le_of_isTree hT u)
   have hdv := Nat.lt_succ_of_le (dist_le_of_isTree hT v)
@@ -423,39 +433,43 @@ private lemma permConsZero_bfsTailPerm {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
     rw [← bfsPerm_zero T hT] at h0; exact Fin.succ_ne_zero k ((bfsPerm T hT).injective h0)))
 
 private lemma bfsRank_treeParent_succ_lt {n : ℕ} (T : SimpleGraph (Fin (n + 1))) (hT : T.IsTree)
-    (j : Fin n) : (bfsRank T hT (hT.treeParent 0 j.succ)).1 < n :=
+    (j : Fin n) : (bfsRank T hT (hT.treeParent 0 j.succ)).val < n :=
   lt_of_lt_of_le (bfsRank_treeParent_lt T hT (Fin.succ_ne_zero j))
-    (Nat.le_of_lt_succ (bfsRank T hT j.succ).2)
+    (Nat.le_of_lt_succ (bfsRank T hT j.succ).isLt)
 
 /-- Forward Chassaing–Marckert map sending a labeled tree `T` on `Fin (n + 1)` rooted at `0` to
 the parking function `j ↦ bfsRank T (treeParent 0 j.succ)`. -/
 noncomputable def treeToParking {n : ℕ} (T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree}) :
     {x : Fin n → Fin n // IsParkingFunction x} :=
   ⟨fun j : Fin n ↦
-      ⟨(bfsRank T.1 T.2 (T.2.treeParent 0 j.succ)).1, bfsRank_treeParent_succ_lt T.1 T.2 j⟩,
+      ⟨(bfsRank T.val T.property
+          (T.property.treeParent 0 j.succ)).val, bfsRank_treeParent_succ_lt T.val T.property j⟩,
     (isParkingFunction_iff_exists_perm_le _).mpr
-      ⟨bfsTailPerm T.1 T.2, fun k ↦ by
-        have hlt := bfsRank_treeParent_lt T.1 T.2
-          (show (bfsTailPerm T.1 T.2 k).succ ≠ 0 from Fin.succ_ne_zero _)
-        have hk_rank : bfsRank T.1 T.2 (bfsTailPerm T.1 T.2 k).succ = k.succ := by
+      ⟨bfsTailPerm T.val T.property, fun k ↦ by
+        have hlt := bfsRank_treeParent_lt T.val T.property
+          (show (bfsTailPerm T.val T.property k).succ ≠ 0 from Fin.succ_ne_zero _)
+        have hk_rank : bfsRank T.val T.property (bfsTailPerm T.val T.property k).succ = k.succ := by
           rw [← permConsZero_succ, permConsZero_bfsTailPerm, bfsRank_def, Equiv.symm_apply_apply]
         rw [hk_rank] at hlt
-        change (bfsRank T.1 T.2 (T.2.treeParent 0 (bfsTailPerm T.1 T.2 k).succ)).1 ≤ k.1
-        have hlt' : (bfsRank T.1 T.2 (T.2.treeParent 0 (bfsTailPerm T.1 T.2 k).succ)).1 < k.1 + 1 :=
+        change (bfsRank T.val T.property (T.property.treeParent 0
+            (bfsTailPerm T.val T.property k).succ)).val ≤ k.val
+        have hlt' : (bfsRank T.val T.property (T.property.treeParent 0
+            (bfsTailPerm T.val T.property k).succ)).val < k.val + 1 :=
           hlt
         omega⟩⟩
 
 /-- Definitional unfolding of `Combinatorics.treeToParking`. -/
 theorem treeToParking_def {n : ℕ} (T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree}) :
-    (treeToParking T).1 = fun j : Fin n ↦
-      ⟨(bfsRank T.1 T.2 (T.2.treeParent 0 j.succ)).1,
-        lt_of_lt_of_le (bfsRank_treeParent_lt T.1 T.2 (Fin.succ_ne_zero j))
-          (Nat.le_of_lt_succ (bfsRank T.1 T.2 j.succ).2)⟩ := by rfl
+    (treeToParking T).val = fun j : Fin n ↦
+      ⟨(bfsRank T.val T.property (T.property.treeParent 0 j.succ)).val,
+        lt_of_lt_of_le (bfsRank_treeParent_lt T.val T.property (Fin.succ_ne_zero j))
+          (Nat.le_of_lt_succ (bfsRank T.val T.property j.succ).isLt)⟩ := by rfl
 
 /-- Coordinate evaluation of `Combinatorics.treeToParking`. -/
 @[simp, grind =] theorem treeToParking_apply_val {n : ℕ}
     (T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree}) (j : Fin n) :
-    ((treeToParking T).1 j).1 = (bfsRank T.1 T.2 (T.2.treeParent 0 j.succ)).1 := by rfl
+    ((treeToParking T).val j).val =
+        (bfsRank T.val T.property (T.property.treeParent 0 j.succ)).val := by rfl
 
 private def parkingParentRank {n : ℕ} (x : Fin n → Fin n) (j : Fin n) : Fin (n + 1) :=
   (x j).castSucc
@@ -504,26 +518,26 @@ private lemma parkingToGraph_isTree {n : ℕ} {x : Fin n → Fin n} (hx : IsPark
         let pr := parkingParentRank x (Tuple.sort x kf)
         have hstep : (parkingToGraph x).Adj (ord pr) (ord kf.succ) := by
           rw [permConsZero_succ]; exact (parkingToGraph_adj_parent hx (Tuple.sort x kf)).symm
-        exact (ih pr.1 (parkingParentRank_lt hx kf) pr.2).trans hstep.reachable
+        exact (ih pr.val (parkingParentRank_lt hx kf) pr.isLt).trans hstep.reachable
   have hconn : (parkingToGraph x).Connected := SimpleGraph.Connected.mk fun u v ↦ by
-    have hu := hreach_lt (ord.symm u).1 (ord.symm u).2
-    have hv := hreach_lt (ord.symm v).1 (ord.symm v).2
-    rw [show ord ⟨(ord.symm u).1, (ord.symm u).2⟩ = u by simp] at hu
-    rw [show ord ⟨(ord.symm v).1, (ord.symm v).2⟩ = v by simp] at hv
+    have hu := hreach_lt (ord.symm u).val (ord.symm u).isLt
+    have hv := hreach_lt (ord.symm v).val (ord.symm v).isLt
+    rw [show ord ⟨(ord.symm u).val, (ord.symm u).isLt⟩ = u by simp] at hu
+    rw [show ord ⟨(ord.symm v).val, (ord.symm v).isLt⟩ = v by simp] at hv
     exact hu.symm.trans hv
   refine ⟨hconn, fun v c hc ↦ ?_⟩
   obtain ⟨w, hw_fin, hw_max⟩ := Finset.exists_max_image c.support.toFinset
-    (fun z ↦ (ord.symm z).1) ⟨v, List.mem_toFinset.mpr c.start_mem_support⟩
+    (fun z ↦ (ord.symm z).val) ⟨v, List.mem_toFinset.mpr c.start_mem_support⟩
   have hw_mem : w ∈ c.support := List.mem_toFinset.mp hw_fin
-  have hw_pos : 0 < (ord.symm w).1 := by
-    by_contra h0; have h0' : (ord.symm w).1 = 0 := by omega
+  have hw_pos : 0 < (ord.symm w).val := by
+    by_contra h0; have h0' : (ord.symm w).val = 0 := by omega
     have hv0 : ord.symm v = 0 := Fin.ext (Nat.le_zero.mp
       (h0' ▸ hw_max v (List.mem_toFinset.mpr c.start_mem_support)))
     have hs0 : ord.symm c.snd = 0 := Fin.ext (Nat.le_zero.mp
       (h0' ▸ hw_max c.snd (List.mem_toFinset.mpr (c.getVert_mem_support 1))))
     exact (c.adj_snd hc.not_nil).ne (ord.symm.injective (hv0.trans hs0.symm))
   obtain ⟨k, hk⟩ : ∃ k : Fin n, ord.symm w = k.succ :=
-    ⟨⟨(ord.symm w).1 - 1, by omega⟩, Fin.ext (by simp; omega)⟩
+    ⟨⟨(ord.symm w).val - 1, by omega⟩, Fin.ext (by simp; omega)⟩
   have hw_eq' : w = (Tuple.sort x k).succ := by
     rw [← ord.apply_symm_apply w, hk, permConsZero_succ]
   let c' := c.rotate w hw_mem
@@ -544,7 +558,7 @@ private lemma parkingToGraph_isTree {n : ℕ} {x : Fin n → Fin n} (hx : IsPark
         rw [hlj, ord.symm_apply_apply]
       have hlt_j := parkingParentRank_lt hx ((Tuple.sort x).symm j)
       simp only [Equiv.apply_symm_apply] at hlt_j; rw [← hpr, hk] at hlt_j
-      have hlt_z : (ord.symm w).1 < (ord.symm z).1 := by rw [hk, hzk]; exact hlt_j
+      have hlt_z : (ord.symm w).val < (ord.symm z).val := by rw [hk, hzk]; exact hlt_j
       omega
   have hpen_mem : c'.penultimate ∈ c'.support := by
     dsimp [Walk.penultimate]; exact c'.getVert_mem_support (c'.length - 1)
@@ -556,26 +570,26 @@ private def parkingRankDepthNat {n : ℕ} {x : Fin n → Fin n} (hx : IsParkingF
   | 0 => 0
   | k + 1 =>
     if hk : k < n then
-      have hlt_pr : (parkingParentRank x (Tuple.sort x ⟨k, hk⟩)).1 < k + 1 :=
+      have hlt_pr : (parkingParentRank x (Tuple.sort x ⟨k, hk⟩)).val < k + 1 :=
         parkingParentRank_lt hx ⟨k, hk⟩
-      parkingRankDepthNat hx (parkingParentRank x (Tuple.sort x ⟨k, hk⟩)).1 + 1
+      parkingRankDepthNat hx (parkingParentRank x (Tuple.sort x ⟨k, hk⟩)).val + 1
     else 0
 termination_by m => m
 
 private lemma parkingRankDepthNat_succ {n : ℕ} {x : Fin n → Fin n} (hx : IsParkingFunction x)
     (k : Fin n) :
-    parkingRankDepthNat hx k.succ.1 =
-      parkingRankDepthNat hx (parkingParentRank x (Tuple.sort x k)).1 + 1 := by
-  rw [Fin.val_succ, parkingRankDepthNat, dite_eq_left_of_eq_true (eq_true k.2)]
+    parkingRankDepthNat hx k.succ.val =
+      parkingRankDepthNat hx (parkingParentRank x (Tuple.sort x k)).val + 1 := by
+  rw [Fin.val_succ, parkingRankDepthNat, dite_eq_left_of_eq_true (eq_true k.isLt)]
 
 private lemma dist_parkingToGraph_eq {n : ℕ} {x : Fin n → Fin n} (hx : IsParkingFunction x)
     (m : Fin (n + 1)) :
-    (parkingToGraph x).dist 0 (permConsZero (Tuple.sort x) m) = parkingRankDepthNat hx m.1 := by
+    (parkingToGraph x).dist 0 (permConsZero (Tuple.sort x) m) = parkingRankDepthNat hx m.val := by
   let hT := parkingToGraph_isTree hx; let ord := permConsZero (Tuple.sort x)
   suffices ∀ k : ℕ, ∀ hk : k < n + 1,
       ∃ p : (parkingToGraph x).Walk (ord ⟨k, hk⟩) 0,
         p.IsPath ∧ p.length = parkingRankDepthNat hx k ∧
-        ∀ z ∈ p.support, (ord.symm z).1 ≤ k by
+        ∀ z ∈ p.support, (ord.symm z).val ≤ k by
     obtain ⟨mv, hm⟩ := m; obtain ⟨p, hp, hlen, _⟩ := this mv hm
     rw [← hT.uniquePath_length_eq_dist, ← hT.uniquePath_eq_of_isPath hp.reverse,
       Walk.length_reverse, hlen]
@@ -613,13 +627,13 @@ private lemma dist_parkingToGraph_eq {n : ℕ} {x : Fin n → Fin n} (hx : IsPar
     | succ r =>
       let rf : Fin n := ⟨r, Nat.succ_lt_succ_iff.mp hk⟩
       let pr := parkingParentRank x (Tuple.sort x rf)
-      have hlt : pr.1 < r + 1 := parkingParentRank_lt hx rf
-      obtain ⟨sub, hsub_p, hsub_len, hsub_supp⟩ := ih pr.1 hlt (lt_trans hlt hk)
-      have hadj : (parkingToGraph x).Adj (ord rf.succ) (ord ⟨pr.1, lt_trans hlt hk⟩) := by
+      have hlt : pr.val < r + 1 := parkingParentRank_lt hx rf
+      obtain ⟨sub, hsub_p, hsub_len, hsub_supp⟩ := ih pr.val hlt (lt_trans hlt hk)
+      have hadj : (parkingToGraph x).Adj (ord rf.succ) (ord ⟨pr.val, lt_trans hlt hk⟩) := by
         rw [permConsZero_succ]; exact parkingToGraph_adj_parent hx (Tuple.sort x rf)
       have hnot : ord rf.succ ∉ sub.support := fun hmem ↦ by
         have hle := hsub_supp (ord rf.succ) hmem
-        simp only [ord.symm_apply_apply] at hle; change r + 1 ≤ pr.1 at hle; omega
+        simp only [ord.symm_apply_apply] at hle; change r + 1 ≤ pr.val at hle; omega
       refine ⟨Walk.cons hadj sub, (Walk.cons_isPath_iff hadj sub).mpr ⟨hsub_p, hnot⟩,
         by rw [Walk.length_cons, hsub_len]; exact (parkingRankDepthNat_succ hx rf).symm,
         fun z hz ↦ ?_⟩
@@ -644,7 +658,7 @@ private lemma bfsPerm_parkingToGraph {n : ℕ} {x : Fin n → Fin n} (hx : IsPar
   let hT := parkingToGraph_isTree hx; let ord := permConsZero (Tuple.sort x)
   have hstrict : StrictMono (fun m : Fin (n + 1) ↦ bfsRank (parkingToGraph x) hT (ord m)) := by
     have hlt_val : ∀ m₂ : ℕ, ∀ hm₂ : m₂ < n + 1, ∀ m₁ : Fin (n + 1),
-        m₁.1 < m₂ → bfsRank (parkingToGraph x) hT (ord m₁) <
+        m₁.val < m₂ → bfsRank (parkingToGraph x) hT (ord m₁) <
           bfsRank (parkingToGraph x) hT (ord ⟨m₂, hm₂⟩) := by
       intro m₂
       induction m₂ using Nat.strong_induction_on with
@@ -659,7 +673,7 @@ private lemma bfsPerm_parkingToGraph {n : ℕ} {x : Fin n → Fin n} (hx : IsPar
             exact bfsRank_pos_of_ne_zero _ hT
               (by change ord k₂f.succ ≠ 0; rw [permConsZero_succ]; exact Fin.succ_ne_zero _)
           · rw [Fin.val_succ] at hm
-            have hk : k₁ < k₂f := by change k₁.1 < k₂; omega
+            have hk : k₁ < k₂f := by change k₁.val < k₂; omega
             have hk1_ne : ord k₁.succ ≠ 0 := by rw [permConsZero_succ]; exact Fin.succ_ne_zero _
             have hk2_ne : ord k₂f.succ ≠ 0 := by rw [permConsZero_succ]; exact Fin.succ_ne_zero _
             change bfsRank (parkingToGraph x) hT (ord k₁.succ) <
@@ -676,10 +690,11 @@ private lemma bfsPerm_parkingToGraph {n : ℕ} {x : Fin n → Fin n} (hx : IsPar
               rw [permConsZero_succ, permConsZero_succ, Fin.succ_lt_succ_iff]
               exact lt_of_le_of_ne (Tuple.isStable_sort x hk.le heqx)
                 ((Tuple.sort x).injective.ne hk.ne)
-            · exact Or.inl (ih (parkingParentRank x (Tuple.sort x k₂f)).1 hlt2
-                (parkingParentRank x (Tuple.sort x k₂f)).2 _ hltx)
+            · exact Or.inl (ih (parkingParentRank x (Tuple.sort x k₂f)).val hlt2
+                (parkingParentRank x (Tuple.sort x k₂f)).isLt _ hltx)
     intro m₁ m₂ hm
-    exact (show (⟨m₂.1, m₂.2⟩ : Fin (n + 1)) = m₂ from Fin.ext rfl) ▸ hlt_val m₂.1 m₂.2 m₁ hm
+    exact (show (⟨m₂.val, m₂.isLt⟩ : Fin (n + 1)) =
+        m₂ from Fin.ext rfl) ▸ hlt_val m₂.val m₂.isLt m₁ hm
   have hperm : (bfsRank (parkingToGraph x) hT * ord : Equiv.Perm (Fin (n + 1))) = 1 :=
     (Equiv.Perm.monotone_iff _).mp hstrict.monotone
   ext m
@@ -689,57 +704,62 @@ private lemma bfsPerm_parkingToGraph {n : ℕ} {x : Fin n → Fin n} (hx : IsPar
 /-- Inverse Chassaing–Marckert map sending a parking function `x : Fin n → Fin n` to a labeled
 tree on `Fin (n + 1)` rooted at `0`. -/
 noncomputable def parkingToTree {n : ℕ} (x : {x : Fin n → Fin n // IsParkingFunction x}) :
-    {T : SimpleGraph (Fin (n + 1)) // T.IsTree} := ⟨parkingToGraph x.1, parkingToGraph_isTree x.2⟩
+    {T : SimpleGraph (Fin (n + 1)) // T.IsTree} :=
+        ⟨parkingToGraph x.val, parkingToGraph_isTree x.property⟩
 
 /-- Definitional characterization of the edge adjacency of `Combinatorics.parkingToTree`. -/
 theorem parkingToTree_def {n : ℕ} (x : {x : Fin n → Fin n // IsParkingFunction x}) :
-    (parkingToTree x).1 = SimpleGraph.fromEdgeSet
+    (parkingToTree x).val = SimpleGraph.fromEdgeSet
       (Set.range fun j : Fin n ↦
-        s(j.succ, Fin.cases 0 (fun k ↦ (Tuple.sort x.1 k).succ) (x.1 j).castSucc)) := by rfl
+        s(j.succ, Fin.cases 0 (fun k ↦ (Tuple.sort x.val k).succ) (x.val j).castSucc)) := by rfl
 
 private theorem treeToParking_parkingToTree {n : ℕ}
     (x : {x : Fin n → Fin n // IsParkingFunction x}) : treeToParking (parkingToTree x) = x := by
   ext j; rw [treeToParking_apply_val]
-  change (bfsRank (parkingToGraph x.1) (parkingToGraph_isTree x.2)
-    ((parkingToGraph_isTree x.2).treeParent 0 j.succ)).1 = (x.1 j).1
-  rw [treeParent_parkingToGraph x.2 j, ← bfsPerm_parkingToGraph x.2, bfsRank_def,
+  change (bfsRank (parkingToGraph x.val) (parkingToGraph_isTree x.property)
+    ((parkingToGraph_isTree x.property).treeParent 0 j.succ)).val = (x.val j).val
+  rw [treeParent_parkingToGraph x.property j, ← bfsPerm_parkingToGraph x.property, bfsRank_def,
     Equiv.symm_apply_apply]; rfl
 
 private theorem parkingToTree_treeToParking {n : ℕ}
     (T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree}) : parkingToTree (treeToParking T) = T := by
-  ext a b; rw [parkingToTree, parkingToGraph_adj_iff (treeToParking T).2]
-  let x := (treeToParking T).1
-  have hstrict : StrictMono (bfsTailPerm T.1 T.2 |>.trans <| Tuple.graphEquiv₁ x) := by
+  ext a b; rw [parkingToTree, parkingToGraph_adj_iff (treeToParking T).property]
+  let x := (treeToParking T).val
+  have hstrict : StrictMono (bfsTailPerm T.val T.property |>.trans <| Tuple.graphEquiv₁ x) := by
     intro k₁ k₂ hk
-    change toLex (x (bfsTailPerm T.1 T.2 k₁), bfsTailPerm T.1 T.2 k₁) <
-      toLex (x (bfsTailPerm T.1 T.2 k₂), bfsTailPerm T.1 T.2 k₂)
+    change toLex (x (bfsTailPerm T.val T.property k₁), bfsTailPerm T.val T.property k₁) <
+      toLex (x (bfsTailPerm T.val T.property k₂), bfsTailPerm T.val T.property k₂)
     rw [Prod.Lex.toLex_lt_toLex]
-    have hlt_ord : bfsRank T.1 T.2 (bfsTailPerm T.1 T.2 k₁).succ <
-        bfsRank T.1 T.2 (bfsTailPerm T.1 T.2 k₂).succ := by
+    have hlt_ord : bfsRank T.val T.property (bfsTailPerm T.val T.property k₁).succ <
+        bfsRank T.val T.property (bfsTailPerm T.val T.property k₂).succ := by
       rw [← permConsZero_succ, ← permConsZero_succ, permConsZero_bfsTailPerm, bfsRank_def,
         Equiv.symm_apply_apply, Equiv.symm_apply_apply]
       exact Fin.succ_lt_succ_iff.mpr hk
-    have hlex := (bfsRank_lt_iff_lex T.1 T.2 (Fin.succ_ne_zero _) (Fin.succ_ne_zero _)).mp hlt_ord
+    have hlex := (bfsRank_lt_iff_lex T.val T.property (Fin.succ_ne_zero _)
+        (Fin.succ_ne_zero _)).mp hlt_ord
     rw [Prod.Lex.toLex_lt_toLex] at hlex; dsimp only at hlex
     rcases hlex with hp | ⟨hp, hv⟩
     · exact Or.inl hp
     · refine Or.inr ⟨Fin.ext ?_, Fin.succ_lt_succ_iff.mp hv⟩
       rw [treeToParking_apply_val, treeToParking_apply_val]; exact congrArg Fin.val hp
-  have hord : permConsZero (Tuple.sort x) = bfsPerm T.1 T.2 := by
+  have hord : permConsZero (Tuple.sort x) = bfsPerm T.val T.property := by
     rw [(Tuple.eq_sort_iff'.mpr hstrict).symm, permConsZero_bfsTailPerm]
   have hpar : ∀ j : Fin n,
-      permConsZero (Tuple.sort x) (parkingParentRank x j) = T.2.treeParent 0 j.succ := fun j ↦ by
-    rw [hord, show parkingParentRank x j = bfsRank T.1 T.2 (T.2.treeParent 0 j.succ) from
+      permConsZero (Tuple.sort x) (parkingParentRank x j) = T.property.treeParent 0 j.succ :=
+          fun j ↦ by
+    rw [hord, show parkingParentRank x j =
+        bfsRank T.val T.property (T.property.treeParent 0 j.succ) from
       Fin.ext (treeToParking_apply_val T j), bfsRank_def, Equiv.apply_symm_apply]
   dsimp only [x] at hpar; simp_rw [hpar]
   refine ⟨fun ⟨j, hj⟩ ↦ (Sym2.eq_iff.mp hj).elim
-      (fun ⟨ha, hb⟩ ↦ by subst ha hb; exact (T.2.adj_treeParent (Fin.succ_ne_zero j)).symm)
-      (fun ⟨ha, hb⟩ ↦ by subst ha hb; exact T.2.adj_treeParent (Fin.succ_ne_zero j)),
+      (fun ⟨ha, hb⟩ ↦ by subst ha hb; exact (T.property.adj_treeParent (Fin.succ_ne_zero j)).symm)
+      (fun ⟨ha, hb⟩ ↦ by subst ha hb; exact T.property.adj_treeParent (Fin.succ_ne_zero j)),
     fun hadj ↦ ?_⟩
-  rcases (T.2.adj_iff_isChild_or_isChild (o := 0)).mp hadj with hc | hc
+  rcases (T.property.adj_iff_isChild_or_isChild (o := 0)).mp hadj with hc | hc
   · refine ⟨b.pred hc.ne_root, ?_⟩
-    rw [Fin.succ_pred, T.2.isAncestor_treeParent_of_isChild hc, Sym2.eq_swap]
-  · refine ⟨a.pred hc.ne_root, ?_⟩; rw [Fin.succ_pred, T.2.isAncestor_treeParent_of_isChild hc]
+    rw [Fin.succ_pred, T.property.isAncestor_treeParent_of_isChild hc, Sym2.eq_swap]
+  · refine ⟨a.pred hc.ne_root, ?_⟩; rw [Fin.succ_pred, T.property.isAncestor_treeParent_of_isChild
+      hc]
 
 /-- **Chassaing–Marckert rooted BFS bijection**: explicit equivalence between labeled trees on
 `Fin (n + 1)` (rooted at `0`) and parking functions of length `n`. -/
@@ -770,7 +790,7 @@ theorem treeBfsParkingEquiv_def (n : ℕ) :
 while `cycleGraph 3` is not a tree and `![1, 1]` is not a parking function. -/
 theorem treeBfsParkingEquiv_witness_fin3 :
     (treeBfsParkingEquiv 2 ⟨SimpleGraph.pathGraph 3,
-        SimpleGraph.isTree_pathGraph_add_one 2⟩).1 = ![0, 1] ∧
+        SimpleGraph.isTree_pathGraph_add_one 2⟩).val = ![0, 1] ∧
       (treeBfsParkingEquiv 2).symm ⟨![0, 1], isParkingFunction_witness_fin2⟩ =
         ⟨SimpleGraph.pathGraph 3, SimpleGraph.isTree_pathGraph_add_one 2⟩ ∧
       ¬ (SimpleGraph.cycleGraph 3).IsTree ∧ ¬ IsParkingFunction (![1, 1] : Fin 2 → Fin 2) := by
@@ -802,7 +822,7 @@ theorem treeBfsParkingEquiv_witness_fin3 :
       rw [bfsList_def, show List.range 3 = [0, 1, 2] by rfl]
       simp [bfsLevel_zero, bfsLevel_succ, hc0, hc1]
     exact (bfsPerm T hT).symm_apply_eq.mpr (by simpa [hlist] using (bfsPerm_def T hT 1).symm)
-  have hfwd : (treeBfsParkingEquiv 2 ⟨T, hT⟩).1 = ![0, 1] := by
+  have hfwd : (treeBfsParkingEquiv 2 ⟨T, hT⟩).val = ![0, 1] := by
     funext j; fin_cases j <;> ext <;> simp [hpar1, hpar2, hrank1]
   have hnot_cyc : ¬ (SimpleGraph.cycleGraph 3).IsTree := fun hc ↦
     (SimpleGraph.isAcyclic_iff_free_cycleGraph.mp hc.isAcyclic 3 le_rfl)
@@ -840,14 +860,14 @@ private lemma sum_filter_le_castSucc {n : ℕ} (f : Fin (n + 1) → ℕ) (k : Fi
 theorem bfsChildCount_castSucc_eq_occupationCount {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
     (hT : T.IsTree) (i : Fin n) :
     SimpleGraph.bfsChildCount T hT i.castSucc =
-      occupationCount (treeToParking ⟨T, hT⟩).1 i := by
+      occupationCount (treeToParking ⟨T, hT⟩).val i := by
   rw [SimpleGraph.bfsChildCount_eq_card_filter, occupationCount_apply]
   refine Finset.card_bij (fun j _ ↦ j) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ h) (fun j hj ↦ ?_)
   · rw [Finset.mem_filter] at hj ⊢
     refine ⟨Finset.mem_univ _, Fin.ext ?_⟩
     rw [treeToParking_apply_val, hj.2, bfsRank_def, Equiv.symm_apply_apply, Fin.val_castSucc]
   · refine ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
-    have hval : (bfsRank T hT (hT.treeParent 0 j.succ)).1 = i.1 := by
+    have hval : (bfsRank T hT (hT.treeParent 0 j.succ)).val = i.val := by
       simpa [treeToParking_apply_val] using congrArg Fin.val (Finset.mem_filter.mp hj).2
     exact (bfsPerm T hT).symm_apply_eq.mp (Fin.ext hval)
 
@@ -861,15 +881,15 @@ theorem bfsChildCount_castSucc_eq_occupationCount {n : ℕ} (T : SimpleGraph (Fi
 at least `k.1 + 1` children have already been discovered. -/
 theorem bfsChildCount_prefix_ge {n : ℕ} (T : SimpleGraph (Fin (n + 1))) (hT : T.IsTree)
     (k : Fin n) :
-    k.1 + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), SimpleGraph.bfsChildCount T hT i := by
-  have hpc := (isParkingCount_iff (c := occupationCount (treeToParking ⟨T, hT⟩).1)).mp
-    ((isParkingFunction_iff_isParkingCount _).mp (treeToParking ⟨T, hT⟩).2)
+    k.val + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), SimpleGraph.bfsChildCount T hT i := by
+  have hpc := (isParkingCount_iff (c := occupationCount (treeToParking ⟨T, hT⟩).val)).mp
+    ((isParkingFunction_iff_isParkingCount _).mp (treeToParking ⟨T, hT⟩).property)
   rw [sum_filter_le_castSucc]; simp_rw [bfsChildCount_castSucc_eq_occupationCount]; exact hpc.2 k
 
 /-- Any BFS child-count vector satisfying the strict-prefix ballot lower bounds and total sum `n`
 must vanish at `Fin.last n`. -/
 theorem last_eq_zero_of_excursion {n : ℕ} {c : Fin (n + 1) → ℕ}
-    (hbal : ∀ k : Fin n, k.1 + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i)
+    (hbal : ∀ k : Fin n, k.val + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i)
     (hsum : ∑ i : Fin (n + 1), c i = n) : c (Fin.last n) = 0 := by
   cases n with
   | zero => simpa using hsum
@@ -881,7 +901,7 @@ theorem last_eq_zero_of_excursion {n : ℕ} {c : Fin (n + 1) → ℕ}
     change m + 1 ≤ ∑ j : Fin (m + 1), c j.castSucc at hb; omega
 
 private lemma isParkingCount_castSucc_iff {n : ℕ} {c : Fin (n + 1) → ℕ} :
-    ((∀ k : Fin n, k.1 + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i) ∧
+    ((∀ k : Fin n, k.val + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i) ∧
         ∑ i : Fin (n + 1), c i = n) ↔
       c (Fin.last n) = 0 ∧
         IsParkingCount (Finsupp.equivFunOnFinite.symm fun i : Fin n ↦ c i.castSucc) := by
@@ -914,26 +934,27 @@ private lemma prod_factorial_castSucc_eq {n : ℕ} {c : Fin (n + 1) → ℕ}
 /-- Exact enumeration of trees on `Fin (n + 1)` with a prescribed BFS child-count vector `c`
 satisfying the strict-prefix ballot condition and total child sum `n` (product form). -/
 theorem card_filter_bfsChildCount_eq {n : ℕ} (c : Fin (n + 1) → ℕ)
-    (hbal : ∀ k : Fin n, k.1 + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i)
+    (hbal : ∀ k : Fin n, k.val + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i)
     (hsum : ∑ i : Fin (n + 1), c i = n)
     [Fintype {T : SimpleGraph (Fin (n + 1)) // T.IsTree}] :
     (Finset.univ.filter fun T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree} ↦
-        SimpleGraph.bfsChildCount T.1 T.2 = c).card *
+        SimpleGraph.bfsChildCount T.val T.property = c).card *
       ∏ i : Fin (n + 1), (c i).factorial = n.factorial := by
   obtain ⟨hlast, hpc⟩ := isParkingCount_castSucc_iff.mp ⟨hbal, hsum⟩
   let c' : Fin n →₀ ℕ := Finsupp.equivFunOnFinite.symm fun i : Fin n ↦ c i.castSucc
   have hcard : (Finset.univ.filter fun T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree} ↦
-        SimpleGraph.bfsChildCount T.1 T.2 = c).card =
+        SimpleGraph.bfsChildCount T.val T.property = c).card =
       (Finset.univ.filter fun x : Fin n → Fin n ↦ occupationCount x = c').card := by
-    refine Finset.card_bij (fun T _ ↦ (treeBfsParkingEquiv n T).1)
+    refine Finset.card_bij (fun T _ ↦ (treeBfsParkingEquiv n T).val)
       (fun T hT ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        ext i; rw [treeBfsParkingEquiv_apply, ← bfsChildCount_castSucc_eq_occupationCount T.1 T.2 i,
+        ext i; rw [treeBfsParkingEquiv_apply, ← bfsChildCount_castSucc_eq_occupationCount T.val
+            T.property i,
           (Finset.mem_filter.mp hT).2]; rfl⟩)
       (fun _ _ _ _ h ↦ (treeBfsParkingEquiv n).injective (Subtype.ext h)) (fun x hx ↦ ?_)
     have hxocc := (Finset.mem_filter.mp hx).2
     have hxpf : IsParkingFunction x := (isParkingFunction_iff_isParkingCount x).mpr (hxocc ▸ hpc)
     refine ⟨(treeBfsParkingEquiv n).symm ⟨x, hxpf⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
-      congrArg (fun p : {y // IsParkingFunction y} ↦ p.1)
+      congrArg (fun p : {y // IsParkingFunction y} ↦ p.val)
         ((treeBfsParkingEquiv n).apply_symm_apply ⟨x, hxpf⟩)⟩
     ext i
     refine Fin.lastCases (by rw [SimpleGraph.bfsChildCount_last, hlast]) (fun j ↦ ?_) i
@@ -947,11 +968,11 @@ theorem card_filter_bfsChildCount_eq {n : ℕ} (c : Fin (n + 1) → ℕ)
 /-- Exact multinomial division formula for the number of trees on `Fin (n + 1)` with BFS
 child-count vector `c`. -/
 theorem card_filter_bfsChildCount_eq_div {n : ℕ} (c : Fin (n + 1) → ℕ)
-    (hbal : ∀ k : Fin n, k.1 + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i)
+    (hbal : ∀ k : Fin n, k.val + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i)
     (hsum : ∑ i : Fin (n + 1), c i = n)
     [Fintype {T : SimpleGraph (Fin (n + 1)) // T.IsTree}] :
     (Finset.univ.filter fun T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree} ↦
-        SimpleGraph.bfsChildCount T.1 T.2 = c).card =
+        SimpleGraph.bfsChildCount T.val T.property = c).card =
       n.factorial / ∏ i : Fin (n + 1), (c i).factorial := by
   rw [← card_filter_bfsChildCount_eq c hbal hsum,
     Nat.mul_div_cancel _ (Finset.prod_pos fun i _ ↦ Nat.factorial_pos (c i))]
@@ -959,36 +980,36 @@ theorem card_filter_bfsChildCount_eq_div {n : ℕ} (c : Fin (n + 1) → ℕ)
 /-- No tree on `Fin (n + 1)` has BFS child-count vector `c` when `c` violates the excursion
 conditions. -/
 theorem card_filter_bfsChildCount_eq_zero {n : ℕ} (c : Fin (n + 1) → ℕ)
-    (hc : ¬ ((∀ k : Fin n, k.1 + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i) ∧
+    (hc : ¬ ((∀ k : Fin n, k.val + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i) ∧
       ∑ i : Fin (n + 1), c i = n))
     [Fintype {T : SimpleGraph (Fin (n + 1)) // T.IsTree}] :
     (Finset.univ.filter fun T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree} ↦
-        SimpleGraph.bfsChildCount T.1 T.2 = c).card = 0 := by
+        SimpleGraph.bfsChildCount T.val T.property = c).card = 0 := by
   rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
   rintro T _ rfl
-  exact hc ⟨bfsChildCount_prefix_ge T.1 T.2, sum_bfsChildCount T.1 T.2⟩
+  exact hc ⟨bfsChildCount_prefix_ge T.val T.property, sum_bfsChildCount T.val T.property⟩
 
 /-- The BFS excursion event for a sequence of `n + 1` nonnegative integer random variables: all
 strict prefixes satisfy the ballot lower bound `k.1 + 1 ≤ ∑ i ≤ k.castSucc, X i ω`, and the
 total sum equals `n`. -/
 def excursionEvent {Ω : Type*} {n : ℕ} (X : Fin (n + 1) → Ω → ℕ) : Set Ω :=
-  {ω | (∀ k : Fin n, k.1 + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), X i ω) ∧
+  {ω | (∀ k : Fin n, k.val + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), X i ω) ∧
     ∑ i : Fin (n + 1), X i ω = n}
 
 /-- Definitional unfolding of `Combinatorics.excursionEvent`. -/
 theorem excursionEvent_def {Ω : Type*} {n : ℕ} (X : Fin (n + 1) → Ω → ℕ) :
     excursionEvent X =
-      {ω | (∀ k : Fin n, k.1 + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), X i ω) ∧
+      {ω | (∀ k : Fin n, k.val + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), X i ω) ∧
         ∑ i : Fin (n + 1), X i ω = n} := by rfl
 
 /-- Membership characterization for `Combinatorics.excursionEvent`. -/
 @[simp, grind =] theorem mem_excursionEvent {Ω : Type*} {n : ℕ} {X : Fin (n + 1) → Ω → ℕ}
     {ω : Ω} : ω ∈ excursionEvent X ↔
-      (∀ k : Fin n, k.1 + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), X i ω) ∧
+      (∀ k : Fin n, k.val + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), X i ω) ∧
         ∑ i : Fin (n + 1), X i ω = n := by rfl
 
 private def excursionSet (n : ℕ) : Set (Fin (n + 1) → ℕ) :=
-  {c | (∀ k : Fin n, k.1 + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i) ∧
+  {c | (∀ k : Fin n, k.val + 1 ≤ ∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), c i) ∧
     ∑ i : Fin (n + 1), c i = n}
 
 private lemma excursionSet_finite (n : ℕ) : (excursionSet n).Finite := by
@@ -1005,7 +1026,7 @@ private lemma pi_poisson_real_singleton (n : ℕ) (c : Fin (n + 1) → ℕ) :
       Real.exp (-1) / ((c i).factorial : ℝ) := fun i ↦ by
     rw [poissonMeasure_singleton, ENNReal.toReal_ofReal (by positivity)]; simp
   simp_rw [hterm, Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    ← Real.exp_nat_mul]
+    ← Real.exp_natCast_mul]
   congr 2; ring
 
 private lemma borelWeight_eq_exp_mul_card_trees (n : ℕ)
@@ -1053,19 +1074,21 @@ private lemma pi_poisson_real_excursionSet (n : ℕ) :
   let _ : Fintype {T : SimpleGraph (Fin (n + 1)) // T.IsTree} := Fintype.ofFinite _
   have hfib : ∑ c ∈ E, ((n.factorial : ℝ) / ∏ i : Fin (n + 1), ((c i).factorial : ℝ)) =
       ∑ c ∈ E, ((Finset.univ.filter fun T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree} ↦
-        SimpleGraph.bfsChildCount T.1 T.2 = c).card : ℝ) :=
+        SimpleGraph.bfsChildCount T.val T.property = c).card : ℝ) :=
     Finset.sum_congr rfl fun c hc ↦ by
       have hc' : c ∈ excursionSet n := (Set.Finite.mem_toFinset _).mp hc
       have hprod0 : (∏ i : Fin (n + 1), ((c i).factorial : ℝ)) ≠ 0 := by
         exact_mod_cast (Finset.prod_pos fun i _ ↦ Nat.factorial_pos (c i)).ne'
       rw [div_eq_iff hprod0]; exact_mod_cast (card_filter_bfsChildCount_eq c hc'.1 hc'.2).symm
   have htot := Finset.card_eq_sum_card_fiberwise
-    (f := fun T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree} ↦ SimpleGraph.bfsChildCount T.1 T.2)
+    (f := fun T : {T : SimpleGraph (Fin (n +
+        1)) // T.IsTree} ↦ SimpleGraph.bfsChildCount T.val T.property)
     (s := Finset.univ) (t := E) fun T _ ↦
-      (Set.Finite.mem_toFinset _).mpr ⟨bfsChildCount_prefix_ge T.1 T.2, sum_bfsChildCount T.1 T.2⟩
+      (Set.Finite.mem_toFinset _).mpr ⟨bfsChildCount_prefix_ge T.val T.property, sum_bfsChildCount
+          T.val T.property⟩
   have hcard_sum : (∑ c ∈ E,
       ((Finset.univ.filter fun T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree} ↦
-        SimpleGraph.bfsChildCount T.1 T.2 = c).card : ℝ)) =
+        SimpleGraph.bfsChildCount T.val T.property = c).card : ℝ)) =
       (Fintype.card {T : SimpleGraph (Fin (n + 1)) // T.IsTree} : ℝ) := by
     exact_mod_cast (by simpa [Finset.card_univ] using htot.symm)
   rw [hfactor, hfib, hcard_sum, borelWeight_eq_exp_mul_card_trees]
@@ -1093,7 +1116,7 @@ theorem map_bfsChildCount_uniform_eq_cond_poisson {Ω : Type*} [MeasurableSpace 
     (hlaw : ∀ i, HasLaw (X i) (poissonMeasure 1) P) :
     let _ : MeasurableSpace {T : SimpleGraph (Fin (n + 1)) // T.IsTree} := ⊤
     (uniformOn (Set.univ : Set {T : SimpleGraph (Fin (n + 1)) // T.IsTree})).map
-        (fun T i ↦ SimpleGraph.bfsChildCount T.1 T.2 i) =
+        (fun T i ↦ SimpleGraph.bfsChildCount T.val T.property i) =
       (P[| excursionEvent X]).map (fun ω i ↦ X i ω) := by
   classical
   dsimp only
@@ -1116,18 +1139,18 @@ theorem map_bfsChildCount_uniform_eq_cond_poisson {Ω : Type*} [MeasurableSpace 
     isProbabilityMeasure_uniformOn Set.finite_univ hne_trees
   have hprob_unif : IsProbabilityMeasure
       ((uniformOn (Set.univ : Set {T : SimpleGraph (Fin (n + 1)) // T.IsTree})).map
-        (fun T i ↦ SimpleGraph.bfsChildCount T.1 T.2 i)) :=
+        (fun T i ↦ SimpleGraph.bfsChildCount T.val T.property i)) :=
     (Measure.isProbabilityMeasure_map_iff (Measurable.of_discrete.aemeasurable)).mpr inferInstance
   refine Measure.ext_of_measureReal_singleton fun c ↦ ?_
   have hLHS : ((uniformOn (Set.univ : Set {T : SimpleGraph (Fin (n + 1)) // T.IsTree})).map
-      (fun T i ↦ SimpleGraph.bfsChildCount T.1 T.2 i)).real {c} =
+      (fun T i ↦ SimpleGraph.bfsChildCount T.val T.property i)).real {c} =
       ((Finset.univ.filter fun T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree} ↦
-        SimpleGraph.bfsChildCount T.1 T.2 = c).card : ℝ) /
+        SimpleGraph.bfsChildCount T.val T.property = c).card : ℝ) /
         (Fintype.card {T : SimpleGraph (Fin (n + 1)) // T.IsTree} : ℝ) := by
     simpa [Finset.coe_univ, Set.mem_singleton_iff, Finset.card_univ] using
       Finset.measureReal_map_uniformOn_finset_apply
         (Finset.univ : Finset {T : SimpleGraph (Fin (n + 1)) // T.IsTree})
-        (fun T i ↦ SimpleGraph.bfsChildCount T.1 T.2 i) (measurableSet_singleton c)
+        (fun T i ↦ SimpleGraph.bfsChildCount T.val T.property i) (measurableSet_singleton c)
   rw [hLHS]
   by_cases hc : c ∈ excursionSet n
   · rw [cond_real_of_subset (measurableSet_singleton c) (Set.singleton_subset_iff.mpr hc),
@@ -1136,7 +1159,7 @@ theorem map_bfsChildCount_uniform_eq_cond_poisson {Ω : Type*} [MeasurableSpace 
     have hprod_ne : (∏ i : Fin (n + 1), ((c i).factorial : ℝ)) ≠ 0 := by
       exact_mod_cast (Finset.prod_pos fun i _ ↦ Nat.factorial_pos (c i)).ne'
     have hcnt : ((Finset.univ.filter fun T : {T : SimpleGraph (Fin (n + 1)) // T.IsTree} ↦
-        SimpleGraph.bfsChildCount T.1 T.2 = c).card : ℝ) =
+        SimpleGraph.bfsChildCount T.val T.property = c).card : ℝ) =
         (n.factorial : ℝ) / ∏ i : Fin (n + 1), ((c i).factorial : ℝ) := by
       rw [eq_div_iff hprod_ne]; exact_mod_cast card_filter_bfsChildCount_eq c hc.1 hc.2
     have hcard_ne : (Fintype.card {T : SimpleGraph (Fin (n + 1)) // T.IsTree} : ℝ) ≠ 0 := by
@@ -1177,23 +1200,23 @@ theorem map_occupationCount_uniformOn_parkingFunctions_eq_cond_poisson
       (P[| excursionEvent X]).map (fun ω (i : Fin n) ↦ X i.castSucc ω) :=
     AEMeasurable.map_map_of_aemeasurable hπ.aemeasurable hXae
   have hL1 : ((uniformOn (Set.univ : Set {T : SimpleGraph (Fin (n + 1)) // T.IsTree})).map
-        (fun T i ↦ SimpleGraph.bfsChildCount T.1 T.2 i)).map π =
+        (fun T i ↦ SimpleGraph.bfsChildCount T.val T.property i)).map π =
       (uniformOn (Set.univ : Set {T : SimpleGraph (Fin (n + 1)) // T.IsTree})).map
-        (fun T (i : Fin n) ↦ occupationCount (treeBfsParkingEquiv n T).1 i) := by
+        (fun T (i : Fin n) ↦ occupationCount (treeBfsParkingEquiv n T).val i) := by
     rw [Measure.map_map hπ .of_discrete]
-    congr 1; funext T i; exact bfsChildCount_castSucc_eq_occupationCount T.1 T.2 i
+    congr 1; funext T i; exact bfsChildCount_castSucc_eq_occupationCount T.val T.property i
   have hL2 : (uniformOn (Set.univ : Set {T : SimpleGraph (Fin (n + 1)) // T.IsTree})).map
-        (fun T (i : Fin n) ↦ occupationCount (treeBfsParkingEquiv n T).1 i) =
+        (fun T (i : Fin n) ↦ occupationCount (treeBfsParkingEquiv n T).val i) =
       (uniformOn (Set.univ : Set {x : Fin n → Fin n // IsParkingFunction x})).map
-        (fun x (i : Fin n) ↦ occupationCount x.1 i) := by
+        (fun x (i : Fin n) ↦ occupationCount x.val i) := by
     rw [← (treeBfsParkingEquiv n).map_uniformOn_univ, Measure.map_map .of_discrete .of_discrete]
     rfl
   have hbij : Set.BijOn (Subtype.val : {x : Fin n → Fin n // IsParkingFunction x} → Fin n → Fin n)
       Set.univ (parkingFunctions n : Set (Fin n → Fin n)) :=
-    ⟨fun x _ ↦ mem_parkingFunctions.mpr x.2, fun _ _ _ _ h ↦ Subtype.ext h,
+    ⟨fun x _ ↦ mem_parkingFunctions.mpr x.property, fun _ _ _ _ h ↦ Subtype.ext h,
       fun x hx ↦ ⟨⟨x, mem_parkingFunctions.mp hx⟩, Set.mem_univ _, rfl⟩⟩
   have hL3 : (uniformOn (Set.univ : Set {x : Fin n → Fin n // IsParkingFunction x})).map
-        (fun x (i : Fin n) ↦ occupationCount x.1 i) =
+        (fun x (i : Fin n) ↦ occupationCount x.val i) =
       (uniformOn (parkingFunctions n : Set (Fin n → Fin n))).map
         (fun x (i : Fin n) ↦ occupationCount x i) := by
     rw [← hbij.map_uniformOn, Measure.map_map .of_discrete .of_discrete]; rfl

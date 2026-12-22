@@ -187,7 +187,7 @@ theorem isClosedImmersion_mapOfIrrelevantLERadical_of_eventually_surjective
       HomogeneousIdeal.irrelevant_le_radical_map_of_eventually_surjective f d₀ hf) :
     IsClosedImmersion (mapOfIrrelevantLERadical f hrad) := by
   have hU : ⨆ s : Σ i : ℕ+, 𝒜 i, basicOpen 𝒜 (s.2 : A) = ⊤ :=
-    (iSup_congr fun s ↦ (opensRange_awayι 𝒜 _ s.2.2 s.1.pos).symm).trans
+    (iSup_congr fun s ↦ (opensRange_awayι 𝒜 _ s.2.property s.1.pos).symm).trans
       (affineOpenCover 𝒜).openCover.iSup_opensRange
   refine IsZariskiLocalAtTarget.of_iSup_eq_top _ hU fun ⟨i, s, hs⟩ ↦ ?_
   rw [← Scheme.Hom.resLE_eq_morphismRestrict,
@@ -222,7 +222,7 @@ theorem isIso_mapOfIrrelevantLERadical_of_eventually_bijective
         fun n hn ↦ (hf n hn).2) :
     IsIso (mapOfIrrelevantLERadical f hrad) := by
   have hU : ⨆ s : Σ i : ℕ+, 𝒜 i, basicOpen 𝒜 (s.2 : A) = ⊤ :=
-    (iSup_congr fun s ↦ (opensRange_awayι 𝒜 _ s.2.2 s.1.pos).symm).trans
+    (iSup_congr fun s ↦ (opensRange_awayι 𝒜 _ s.2.property s.1.pos).symm).trans
       (affineOpenCover 𝒜).openCover.iSup_opensRange
   change MorphismProperty.isomorphisms Scheme (mapOfIrrelevantLERadical f hrad)
   refine IsZariskiLocalAtTarget.of_iSup_eq_top _ hU fun ⟨i, s, hs⟩ ↦ ?_
@@ -367,7 +367,7 @@ theorem truncatedGrade_eq_bot_of_pos_of_lt (𝒜 : ℕ → σ) [GradedRing 𝒜]
   rw [mem_truncatedGrade_iff, AddSubgroup.mem_bot]
   refine ⟨fun hx ↦ Subtype.ext ?_, fun hx ↦ by rw [hx]; exact ZeroMemClass.zero_mem _⟩
   rw [← decompose_of_mem_same 𝒜 hx]
-  exact x.2 i hi0 hid
+  exact x.property i hi0 hid
 
 /-- Graded-monoid instance on `truncatedGrade 𝒜 d₀`. -/
 instance instGradedMonoidTruncatedGrade (𝒜 : ℕ → σ) [GradedRing 𝒜] (d₀ : ℕ) :
@@ -390,7 +390,7 @@ noncomputable instance instGradedRingTruncatedGrade (𝒜 : ℕ → σ) [GradedR
       (truncatedSubring 𝒜 d₀).subtype.toAddMonoidHom.toIntLinearMap Subtype.val_injective
       (fun _ _ ↦ Iff.rfl)
       (fun i x ↦ ⟨⟨(decompose 𝒜 (x : A) i : A),
-        isHomogeneous_truncatedSubring 𝒜 d₀ i x.2⟩, rfl⟩)
+        isHomogeneous_truncatedSubring 𝒜 d₀ i x.property⟩, rfl⟩)
   exact { hInt.chooseDecomposition with }
 
 /-- The canonical degree-preserving inclusion homomorphism `A_{≥ d₀}^• hookrightarrow A`. -/
@@ -423,16 +423,16 @@ theorem bijective_truncatedInclusion_gradedAddHom (𝒜 : ℕ → σ) [GradedRin
     {n : ℕ} (hn : d₀ ≤ n) :
     Function.Bijective ((truncatedInclusion 𝒜 d₀).gradedAddHom n) := by
   refine ⟨fun x y hxy ↦ ?_, fun y ↦ ?_⟩
-  · have hval : (x.1 : A) = (y.1 : A) := by simpa using congrArg Subtype.val hxy
+  · have hval : (x.val : A) = (y.val : A) := by simpa using congrArg Subtype.val hxy
     exact Subtype.ext (Subtype.ext hval)
-  · exact ⟨⟨⟨y.1, mem_truncatedSubring_of_mem_ge 𝒜 hn y.2⟩, y.2⟩, rfl⟩
+  · exact ⟨⟨⟨y.val, mem_truncatedSubring_of_mem_ge 𝒜 hn y.property⟩, y.property⟩, rfl⟩
 
 /-- The canonical ring isomorphism `(A_{≥ d₀}^•)_0 ≃+* A_0` on degree-zero components. -/
 @[expose]
 def truncatedZeroRingEquiv (𝒜 : ℕ → σ) [GradedRing 𝒜] (d₀ : ℕ) :
     truncatedGrade 𝒜 d₀ 0 ≃+* 𝒜 0 where
   toFun x := (truncatedInclusion 𝒜 d₀).gradedZeroRingHom x
-  invFun y := ⟨⟨y.1, mem_truncatedSubring_of_mem_zero 𝒜 d₀ y.2⟩, y.2⟩
+  invFun y := ⟨⟨y.val, mem_truncatedSubring_of_mem_zero 𝒜 d₀ y.property⟩, y.property⟩
   left_inv _ := Subtype.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext rfl
   map_mul' := map_mul _
@@ -447,13 +447,13 @@ theorem truncatedZeroRingEquiv_def (𝒜 : ℕ → σ) [GradedRing 𝒜] (d₀ :
 @[simp, grind =]
 theorem coe_truncatedZeroRingEquiv_apply (𝒜 : ℕ → σ) [GradedRing 𝒜] (d₀ : ℕ)
     (x : truncatedGrade 𝒜 d₀ 0) :
-    ((truncatedZeroRingEquiv 𝒜 d₀ x : 𝒜 0) : A) = (x.1 : A) := rfl
+    ((truncatedZeroRingEquiv 𝒜 d₀ x : 𝒜 0) : A) = (x.val : A) := rfl
 
 /-- Coercion of `(truncatedZeroRingEquiv 𝒜 d₀).symm y` to `A` equals `(y : A)`. -/
 @[simp, grind =]
 theorem coe_truncatedZeroRingEquiv_symm_apply (𝒜 : ℕ → σ) [GradedRing 𝒜] (d₀ : ℕ)
     (y : 𝒜 0) :
-    (((truncatedZeroRingEquiv 𝒜 d₀).symm y : truncatedGrade 𝒜 d₀ 0).1 : A) = (y : A) := rfl
+    (((truncatedZeroRingEquiv 𝒜 d₀).symm y : truncatedGrade 𝒜 d₀ 0).val : A) = (y : A) := rfl
 
 /-- The underlying ring homomorphism of `truncatedZeroRingEquiv` is
 `(truncatedInclusion 𝒜 d₀).gradedZeroRingHom`. -/

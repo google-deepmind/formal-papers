@@ -4,6 +4,7 @@ public import TauCeti.NumberTheory.Chebotarev.PrimeCounting.FrobeniusPrimeCount
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RingClass.Field
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Rat
 
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.PrimeCounting.Consistency
 
@@ -58,6 +59,11 @@ ideals across ray classes, ideal classes, narrow ideal classes, and order Picard
   density, natural density, infinitude, and `Li(x)` prime-counting asymptotics for ray classes,
   together with matching suites for `classGroupPrimeSet`, `narrowClassGroupPrimeSet`, and
   `picClassPrimeSet`.
+
+## References
+
+* Christine McMeekin, *On the Asymptotics of a Prime Spin Relation*, arXiv:1807.00892 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

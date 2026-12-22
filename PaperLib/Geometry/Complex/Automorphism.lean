@@ -275,9 +275,9 @@ $J_M$-pseudoholomorphic real smooth self-diffeomorphisms of $M_{\mathbb{R}}$. -/
 def toPseudoholomorphicMulEquiv :
     (M ≃ₘ^∞⟮𝓘(ℂ, E), 𝓘(ℂ, E)⟯ M) ≃* pseudoholomorphicSubgroup (ofComplexManifold E M) where
   toFun Φ := ⟨toRealDiffHom Φ, isPseudoholomorphic_toRealDiffHom Φ⟩
-  invFun ψ := ofIsPseudoholomorphic ψ.1 ψ.2
+  invFun ψ := ofIsPseudoholomorphic ψ.val ψ.property
   left_inv Φ := ofIsPseudoholomorphic_toRealDiffHom Φ
-  right_inv ψ := Subtype.ext (toRealDiffHom_ofIsPseudoholomorphic ψ.1 ψ.2)
+  right_inv ψ := Subtype.ext (toRealDiffHom_ofIsPseudoholomorphic ψ.val ψ.property)
   map_mul' _ _ := rfl
 
 /-- Underlying real diffeomorphism of `toPseudoholomorphicMulEquiv Φ`. -/
@@ -288,7 +288,7 @@ def toPseudoholomorphicMulEquiv :
 @[simp, grind =] theorem toPseudoholomorphicMulEquiv_symm_apply
     (ψ : pseudoholomorphicSubgroup (ofComplexManifold E M)) :
     toPseudoholomorphicMulEquiv.symm ψ =
-      ofIsPseudoholomorphic ψ.1 (mem_pseudoholomorphicSubgroup_iff.mp ψ.2) := by rfl
+      ofIsPseudoholomorphic ψ.val (mem_pseudoholomorphicSubgroup_iff.mp ψ.property) := by rfl
 
 end FiniteDimensional
 end PseudoholomorphicCharacterization
@@ -626,32 +626,35 @@ theorem IsRealHolomorphicField.mlieBracket {J : SmoothAlmostComplexStructure I M
 
 /-- Real-holomorphic vector fields form a Lie ring under the smooth vector-field Lie bracket. -/
 instance instLieRingRealHolomorphicFields : LieRing (realHolomorphicFields J) where
-  bracket V₁ V₂ := ⟨PaperLib.ContMDiffSection.mlieBracket V₁.1 V₂.1,
-    (mem_realHolomorphicFields_iff J).mpr (((mem_realHolomorphicFields_iff J).mp V₁.2).mlieBracket
-      ((mem_realHolomorphicFields_iff J).mp V₂.2))⟩
+  bracket V₁ V₂ := ⟨PaperLib.ContMDiffSection.mlieBracket V₁.val V₂.val,
+    (mem_realHolomorphicFields_iff J).mpr
+      (((mem_realHolomorphicFields_iff J).mp V₁.property).mlieBracket
+      ((mem_realHolomorphicFields_iff J).mp V₂.property))⟩
   add_lie V₁ V₂ _ := Subtype.ext <| _root_.ContMDiffSection.ext fun _ ↦ by
-    exact VectorField.mlieBracket_add_left V₁.1.mdifferentiableAt V₂.1.mdifferentiableAt
+    exact VectorField.mlieBracket_add_left V₁.val.mdifferentiableAt V₂.val.mdifferentiableAt
   lie_add _ W₁ W₂ := Subtype.ext <| _root_.ContMDiffSection.ext fun _ ↦ by
-    exact VectorField.mlieBracket_add_right W₁.1.mdifferentiableAt W₂.1.mdifferentiableAt
+    exact VectorField.mlieBracket_add_right W₁.val.mdifferentiableAt W₂.val.mdifferentiableAt
   lie_self V := Subtype.ext <| _root_.ContMDiffSection.ext fun x ↦ by
-    change VectorField.mlieBracket I V.1 V.1 x = 0; simp
+    change VectorField.mlieBracket I V.val V.val x = 0; simp
   leibniz_lie U V W := Subtype.ext <| _root_.ContMDiffSection.ext fun _ ↦ by
     have : IsManifold I (minSmoothness ℝ 3) M := IsManifold.of_le (n := ∞) (by simp)
     exact VectorField.leibniz_identity_mlieBracket_apply
-      ((U.1.contMDiff.of_le (by simp)).contMDiffAt) ((V.1.contMDiff.of_le (by simp)).contMDiffAt)
-      ((W.1.contMDiff.of_le (by simp)).contMDiffAt)
+      ((U.val.contMDiff.of_le (by simp)).contMDiffAt)
+        ((V.val.contMDiff.of_le (by simp)).contMDiffAt)
+      ((W.val.contMDiff.of_le (by simp)).contMDiffAt)
 
 /-- Underlying smooth vector field of the Lie bracket on `realHolomorphicFields J`. -/
 @[simp, grind =] theorem coe_lie_realHolomorphicFields (V₁ V₂ : realHolomorphicFields J) :
     ((⁅V₁, V₂⁆ : realHolomorphicFields J) : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) =
-      PaperLib.ContMDiffSection.mlieBracket V₁.1 V₂.1 := rfl
+      PaperLib.ContMDiffSection.mlieBracket V₁.val V₂.val := rfl
 
 /-- Real-holomorphic smooth vector fields form a real Lie algebra. -/
 instance instLieAlgebraRealRealHolomorphicFields :
     LieAlgebra ℝ (realHolomorphicFields J) where
   lie_smul c V W := Subtype.ext <| _root_.ContMDiffSection.ext fun x ↦ by
-    change VectorField.mlieBracket I V.1 (c • W.1) x = c • VectorField.mlieBracket I V.1 W.1 x
-    exact VectorField.mlieBracket_const_smul_right W.1.mdifferentiableAt
+    change VectorField.mlieBracket I V.val (c • W.val) x =
+      c • VectorField.mlieBracket I V.val W.val x
+    exact VectorField.mlieBracket_const_smul_right W.val.mdifferentiableAt
 
 end CompleteLieStructure
 
@@ -691,22 +694,22 @@ theorem isRealHolomorphicField_applyField_iff (hJ : J.nijenhuis = 0)
 when $J$ is integrable ($N_J = 0$). -/
 def applyRealHolomorphicFields (hJ : J.nijenhuis = 0) :
     Module.End ℝ (realHolomorphicFields J) where
-  toFun V := ⟨applyField J V.1, (mem_realHolomorphicFields_iff J).mpr
+  toFun V := ⟨applyField J V.val, (mem_realHolomorphicFields_iff J).mpr
     ((isRealHolomorphicField_applyField_iff J hJ).mpr
-      ((mem_realHolomorphicFields_iff J).mp V.2))⟩
-  map_add' V₁ V₂ := Subtype.ext (applyField_add J V₁.1 V₂.1)
-  map_smul' c V := Subtype.ext (applyField_smul J c V.1)
+      ((mem_realHolomorphicFields_iff J).mp V.property))⟩
+  map_add' V₁ V₂ := Subtype.ext (applyField_add J V₁.val V₂.val)
+  map_smul' c V := Subtype.ext (applyField_smul J c V.val)
 
 /-- Underlying smooth vector field of `applyRealHolomorphicFields J hJ V`. -/
 @[simp, grind =] theorem coe_applyRealHolomorphicFields (hJ : J.nijenhuis = 0)
     (V : realHolomorphicFields J) :
     (applyRealHolomorphicFields J hJ V : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) =
-      applyField J V.1 := by rfl
+      applyField J V.val := by rfl
 
 /-- The restricted endomorphism `applyRealHolomorphicFields` squares to $-1$. -/
 theorem applyRealHolomorphicFields_mul_self (hJ : J.nijenhuis = 0) :
     applyRealHolomorphicFields J hJ * applyRealHolomorphicFields J hJ = -1 := by
-  ext V : 1; exact Subtype.ext (applyField_applyField J V.1)
+  ext V : 1; exact Subtype.ext (applyField_applyField J V.val)
 
 /-- The $\mathbb{C}$-module structure $(a + i b) \cdot V = a V + b (J V)$ on
 $\mathfrak{aut}_{\mathbb{R}}(M, J)$ when $N_J = 0$. -/
@@ -720,14 +723,15 @@ $\mathfrak{aut}_{\mathbb{R}}(M, J)$ when $N_J = 0$. -/
 theorem coe_realHolomorphicFieldsModuleComplex_smul (hJ : J.nijenhuis = 0) (z : ℂ)
     (V : realHolomorphicFields J) :
     (@SMul.smul ℂ (realHolomorphicFields J) (realHolomorphicFieldsModuleComplex J hJ).toSMul z V :
-      Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) = z.re • V.1 + z.im • applyField J V.1 := by rfl
+      Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) = z.re • V.val + z.im • applyField J V.val := by
+        rfl
 
 /-- Explicit $(a + i b) \cdot V = a V + b (J V)$ formula for $a, b \in \mathbb{R}$. -/
 theorem coe_realHolomorphicFieldsModuleComplex_add_I_mul_smul (hJ : J.nijenhuis = 0) (a b : ℝ)
     (V : realHolomorphicFields J) :
     (@SMul.smul ℂ (realHolomorphicFields J) (realHolomorphicFieldsModuleComplex J hJ).toSMul
         ((a : ℂ) + _root_.Complex.I * (b : ℂ)) V :
-      Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) = a • V.1 + b • applyField J V.1 := by
+      Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) = a • V.val + b • applyField J V.val := by
   rw [coe_realHolomorphicFieldsModuleComplex_smul J hJ]; simp
 
 /-- The complex Lie algebra structure on $\mathfrak{aut}_{\mathbb{R}}(M, J)$ when $N_J = 0$. -/
@@ -735,15 +739,15 @@ theorem coe_realHolomorphicFieldsModuleComplex_add_I_mul_smul (hJ : J.nijenhuis 
     LieAlgebra ℂ (realHolomorphicFields J) where
   toModule := realHolomorphicFieldsModuleComplex J hJ
   lie_smul z V₁ V₂ := Subtype.ext <| _root_.ContMDiffSection.ext fun x ↦ by
-    change VectorField.mlieBracket I V₁.1 (⇑(z.re • V₂.1) + ⇑(z.im • applyField J V₂.1)) x =
-      z.re • VectorField.mlieBracket I V₁.1 V₂.1 x +
-        z.im • J x (VectorField.mlieBracket I V₁.1 V₂.1 x)
-    rw [VectorField.mlieBracket_add_right (z.re • V₂.1).mdifferentiableAt
-        (z.im • applyField J V₂.1).mdifferentiableAt,
+    change VectorField.mlieBracket I V₁.val (⇑(z.re • V₂.val) + ⇑(z.im • applyField J V₂.val)) x =
+      z.re • VectorField.mlieBracket I V₁.val V₂.val x +
+        z.im • J x (VectorField.mlieBracket I V₁.val V₂.val x)
+    rw [VectorField.mlieBracket_add_right (z.re • V₂.val).mdifferentiableAt
+        (z.im • applyField J V₂.val).mdifferentiableAt,
       _root_.ContMDiffSection.coe_smul, _root_.ContMDiffSection.coe_smul,
-      VectorField.mlieBracket_const_smul_right V₂.1.mdifferentiableAt,
-      VectorField.mlieBracket_const_smul_right (applyField J V₂.1).mdifferentiableAt,
-      ((mem_realHolomorphicFields_iff J).mp V₁.2) V₂.1 x]
+      VectorField.mlieBracket_const_smul_right V₂.val.mdifferentiableAt,
+      VectorField.mlieBracket_const_smul_right (applyField J V₂.val).mdifferentiableAt,
+      ((mem_realHolomorphicFields_iff J).mp V₁.property) V₂.val x]
 
 end IntegrableComplexLieAlgebra
 
@@ -859,7 +863,7 @@ theorem autIsometrySubgroup_def :
 /-- Canonical group homomorphism embedding $\mathrm{Aut}(M, g)$ into
 $\mathrm{Isom}(M_{\mathbb{R}}, g)$. -/
 def toIsomHom : autIsometrySubgroup E M →* TauCeti.Isom 𝓘(ℝ, E) M where
-  toFun Φ := { toDiffeomorph := toRealDiffHom Φ.1, inner_mfderiv' := Φ.2 }
+  toFun Φ := { toDiffeomorph := toRealDiffHom Φ.val, inner_mfderiv' := Φ.property }
   map_one' := RiemannianIsometry.ext fun _ ↦ by
     rw [RiemannianIsometry.one_apply, ← RiemannianIsometry.coe_toDiffeomorph]; rfl
   map_mul' _ _ := RiemannianIsometry.ext fun _ ↦ by

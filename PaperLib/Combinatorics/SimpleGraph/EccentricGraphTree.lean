@@ -4,7 +4,9 @@ public import PaperLib.Combinatorics.SimpleGraph.EccentricGraph
 public import PaperLib.Combinatorics.SimpleGraph.OddGirth
 
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
@@ -67,6 +69,11 @@ This module develops the tree, girth, bipartiteness, and sharpness theory for
   `SimpleGraph.girth_eccentricGraph_cycleGraph_five`,
   `SimpleGraph.not_connected_not_isBipartite_eccentricGraph_completeBipartite`,
   `SimpleGraph.eccentricGraph_boxProd_pathGraph_three_ne_tensorProd`
+
+## References
+
+* Anita Arora, Rajiv Mishra, *Eccentric graph of trees and their Cartesian products*,
+  arXiv:2309.06338 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -841,14 +848,14 @@ theorem not_connected_eccentricGraph_cycleGraph_four :
   intro hconn
   obtain ⟨w⟩ := hconn 0 1
   have hparity : ∀ {x y : Fin 4} (q : (cycleGraph 4).eccentricGraph.Walk x y),
-      (x.1 + y.1) % 2 = 0 := fun q ↦ by
+      (x.val + y.val) % 2 = 0 := fun q ↦ by
     induction q with
     | nil => omega
     | @cons a b c hab _ ih =>
       have hev := (eccentricGraph_cycleGraph_even_adj (k := 2) (by decide) a b).mp hab
-      have hba : (b.1 + c.1) % 2 = 0 := ih
-      have ha : a.1 < 4 := a.isLt
-      have hb : b.1 = (a.1 + 2) % 4 := by
+      have hba : (b.val + c.val) % 2 = 0 := ih
+      have ha : a.val < 4 := a.isLt
+      have hb : b.val = (a.val + 2) % 4 := by
         rw [hev]; simp [Fin.val_add]
       omega
   have hp := hparity w

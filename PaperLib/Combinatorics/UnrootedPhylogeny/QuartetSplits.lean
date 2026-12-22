@@ -38,6 +38,11 @@ phylogenetic `X`-trees on top of `PaperLib.Combinatorics.UnrootedPhylogeny.Sempl
   `SimpleGraph.IsTree.distinguishesEdge_ofFour_iff_mem_splitSide`,
   `SimpleGraph.IsTree.splitSide_three_partition`,
   `SimpleGraph.exists_distinguishesEdge_of_displaysQuartet`
+
+## References
+
+* Peng Li, Yangjing Long, *An Explicit $O(r\log r)$ Threshold for Attaining the Semple--Steel
+  Bound with $r$-State Characters*, arXiv:2606.06905 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,10 +201,10 @@ private theorem reachable_deleteEdges_in_pathSubgraph {T : SimpleGraph V} (hT : 
   refine ⟨w.map ⟨Subtype.val, fun {p q} hpq ↦ ?_⟩⟩
   rw [deleteEdges_adj, Set.mem_singleton_iff]
   refine ⟨(hT.pathSubgraph u v).adj_sub hpq, fun h ↦ ?_⟩
-  have hmem : b ∈ s(p.1, q.1) := h.symm ▸ Sym2.mem_mk_right a b
+  have hmem : b ∈ s(p.val, q.val) := h.symm ▸ Sym2.mem_mk_right a b
   rcases Sym2.mem_iff.mp hmem with rfl | rfl
-  · exact hb_not p.2
-  · exact hb_not q.2
+  · exact hb_not p.property
+  · exact hb_not q.property
 
 private theorem disjoint_pathSubgraph_semidyadic {T : SimpleGraph V} (hT : T.IsTree)
     {u v x w z : V}
@@ -487,12 +492,12 @@ theorem exists_distinguishesEdge_of_displaysQuartet {T : SimpleGraph V}
     obtain ⟨w_walk⟩ := (hT.isSubtree_pathSubgraph (leaf a) (leaf b)).connected
       ⟨u, hu_H₁⟩ ⟨w, hw⟩
     obtain ⟨x, y, -, -, hxy, hx, hy⟩ :=
-      walk_exists_adj_not_pred_pred w_walk (fun z : H₁.verts ↦ z.1 ∈ hT.splitSide v u)
+      walk_exists_adj_not_pred_pred w_walk (fun z : H₁.verts ↦ z.val ∈ hT.splitSide v u)
         (hT.notMem_splitSide_of_adj huv.symm) hw_not
-    have hxy' : T.Adj x.1 y.1 := H₁.adj_sub hxy
+    have hxy' : T.Adj x.val y.val := H₁.adj_sub hxy
     rw [← Set.mem_compl_iff, hT.compl_splitSide huv.symm] at hx
     obtain ⟨rfl, rfl⟩ := hT.eq_endpoints_of_adj_of_mem_splitSide huv hxy' hx hy
-    exact hv_nH₁ y.2
+    exact hv_nH₁ y.property
   have hv_mem_p : v ∈ p.support := by
     simpa [q_walk] using hv_q
   have hreach_uv := hT.reachable_deleteEdges_singleton_iff_mem_splitSide huv
@@ -503,12 +508,12 @@ theorem exists_distinguishesEdge_of_displaysQuartet {T : SimpleGraph V}
     intro hc_uv
     obtain ⟨w⟩ := ((hreach_uv _).1.mpr ha_side).symm.trans ((hreach_uv _).1.mpr hc_uv)
     let w' := w.toPath
-    have hp_eq : w'.1.map (Hom.ofLE (deleteEdges_le {s(u, v)})) = p :=
-      hT.uniquePath_eq_of_isPath (w'.2.map Function.injective_id)
-    have hv_w' : v ∈ w'.1.support := by
+    have hp_eq : w'.val.map (Hom.ofLE (deleteEdges_le {s(u, v)})) = p :=
+      hT.uniquePath_eq_of_isPath (w'.property.map Function.injective_id)
+    have hv_w' : v ∈ w'.val.support := by
       simpa [← hp_eq] using hv_mem_p
     have hv_reach : (T.deleteEdges {s(u, v)}).Reachable (leaf a) v :=
-      ⟨w'.1.takeUntil v hv_w'⟩
+      ⟨w'.val.takeUntil v hv_w'⟩
     exact hT.notMem_splitSide_of_adj huv
       ((hreach_uv _).1.mp (((hreach_uv _).1.mpr ha_side).trans hv_reach))
   have hu_nH₂ : u ∉ H₂.verts := fun hu₂ ↦ Set.disjoint_left.mp hdisj hu_H₁ hu₂
@@ -519,12 +524,12 @@ theorem exists_distinguishesEdge_of_displaysQuartet {T : SimpleGraph V}
     obtain ⟨w_walk⟩ := (hT.isSubtree_pathSubgraph (leaf c) (leaf d)).connected
       ⟨leaf c, hT.left_mem_verts_pathSubgraph _ _⟩ ⟨w, hw⟩
     obtain ⟨x, y, -, -, hxy, hx, hy⟩ :=
-      walk_exists_adj_not_pred_pred w_walk (fun z : H₂.verts ↦ z.1 ∈ hT.splitSide u v)
+      walk_exists_adj_not_pred_pred w_walk (fun z : H₂.verts ↦ z.val ∈ hT.splitSide u v)
         (fun hc_in ↦ Set.disjoint_left.mp (hT.disjoint_splitSide huv) hc_in hc_side) hw_not
-    have hxy' : T.Adj x.1 y.1 := H₂.adj_sub hxy
+    have hxy' : T.Adj x.val y.val := H₂.adj_sub hxy
     rw [← Set.mem_compl_iff, hT.compl_splitSide huv] at hx
     obtain ⟨rfl, rfl⟩ := hT.eq_endpoints_of_adj_of_mem_splitSide huv.symm hxy' hx hy
-    exact hu_nH₂ y.2
+    exact hu_nH₂ y.property
   have hd_side : leaf d ∈ hT.splitSide v u := hH₂_sub (hT.right_mem_verts_pathSubgraph _ _)
   have hdist : T.DistinguishesEdge leaf
       (Quartet.ofFour a b c d hab hcd hac had hbc hbd) s(u, v) :=

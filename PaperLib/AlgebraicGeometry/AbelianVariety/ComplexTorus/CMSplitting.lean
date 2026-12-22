@@ -52,6 +52,11 @@ complex tori, characterizes positive-dimensional complex tori attaining Shimizu'
   `PaperLib.AlgebraicGeometry.ComplexTorus.finrank_end_ofUpperHalfPlane_cbrt_two_mul_I`,
   `PaperLib.AlgebraicGeometry.ComplexTorus.finrank_end_pow_two_ofUpperHalfPlane_cbrt_two_mul_I`:
   concrete `2`-dimensional CM (`finrank = 8`) and non-CM (`finrank = 4`) upper-half-plane witnesses.
+
+## References
+
+* Robert Auffarth, Jorge Duque Franco, *On the Picard number and the extension degree of period
+  matrices of complex tori*, arXiv:2503.21642 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +77,7 @@ private lemma basis_repr_sum_smul {R M ι : Type*} [CommSemiring R] [AddCommMono
     [Fintype ι] (b : Module.Basis ι R M) (c : ι → R) (i : ι) :
     b.repr (∑ j : ι, c j • b j) i = c i := by
   classical
-  change Finsupp.lapply (R := R) i (b.repr (∑ j : ι, c j • b j)) = c i
+  change FunLike.evalLinearMap R _ i (b.repr (∑ j : ι, c j • b j)) = c i
   rw [map_sum, map_sum, Finset.sum_eq_single i]
   · simp
   · intro j _ hji; simp [hji]
@@ -173,7 +178,7 @@ private lemma mem_iff_ratBasisOfIntBasis_repr_int {W : Type*} [AddCommGroup W] [
       conv_lhs => rw [← bQ.sum_repr w]
       exact Finset.sum_congr rfl fun j _ ↦ by
         rw [hzi j, Int.cast_smul_eq_zsmul, ratBasisOfIntBasis_apply]
-    rw [hw]; exact sum_mem fun j _ ↦ M.smul_mem (z j) (bM j).2
+    rw [hw]; exact sum_mem fun j _ ↦ M.smul_mem (z j) (bM j).property
 
 /-- The **multiplier order** `{ α ∈ K | ∀ x ∈ L, α * x ∈ L }` of a `ℤ`-submodule `L` in a field
 `K`. -/
@@ -320,7 +325,7 @@ private lemma quadraticMultiplier_basis_and_inv {K : Type*} [Field K] [CharZero 
   let bL : Module.Basis (Fin 2) ℤ L := b₀.reindex (Fintype.equivFinOfCardEq hcard)
   let bQ : Module.Basis (Fin 2) ℚ K := ratBasisOfIntBasis L hL bL
   let α : K := bL 0; let β : K := bL 1
-  have hα_mem : α ∈ L := (bL 0).2; have hβ_mem : β ∈ L := (bL 1).2
+  have hα_mem : α ∈ L := (bL 0).property; have hβ_mem : β ∈ L := (bL 1).property
   have hL_mem : ∀ z : K, z ∈ L ↔ ∃ m n : ℤ, z = (m : K) * α + (n : K) * β := fun z ↦
     ⟨fun hz ↦ ⟨bL.repr ⟨z, hz⟩ 0, bL.repr ⟨z, hz⟩ 1, by
       have hrepr := submodule_basis_sum_repr bL hz; rw [Fin.sum_univ_two] at hrepr
@@ -598,9 +603,9 @@ private lemma exists_splitting_functional_and_vector {K : Type*} [Field K] [Char
   have hm₀_ne : (bM i₀ : W) ≠ 0 :=
     ratBasisOfIntBasis_apply M hM bM i₀ ▸ bQ.linearIndependent.ne_zero i₀
   let evalM₀ : R →ₗ[ℤ] M :=
-    { toFun α := ⟨α.1 • (bM i₀ : W), α.2 _ (bM i₀).2⟩,
-      map_add' α β := Subtype.ext (add_smul α.1 β.1 _),
-      map_smul' z α := Subtype.ext (smul_assoc z α.1 (bM i₀ : W)) }
+    { toFun α := ⟨α.val • (bM i₀ : W), α.property _ (bM i₀).property⟩,
+      map_add' α β := Subtype.ext (add_smul α.val β.val _),
+      map_smul' z α := Subtype.ext (smul_assoc z α.val (bM i₀ : W)) }
   have _ : Module.Finite ℤ R := Module.Finite.of_injective evalM₀ <|
     (injective_iff_map_eq_zero evalM₀).mpr fun α hα ↦
       Subtype.ext ((smul_eq_zero.mp (congrArg Subtype.val hα)).resolve_right hm₀_ne)
@@ -616,7 +621,7 @@ private lemma exists_splitting_functional_and_vector {K : Type*} [Field K] [Char
       add_mem' := fun h₁ h₂ m hm ↦ R.add_mem (h₁ m hm) (h₂ m hm),
       smul_mem' := fun z {Φ} hΦ m hm ↦ R.smul_mem z (hΦ m hm) }
   let liftCoord (i : Module.Free.ChooseBasisIndex ℤ M) : W →ₗ[K] K :=
-    let Li : W →ₗ[ℚ] ℚ := (Finsupp.lapply i).comp bQ.repr.toLinearMap
+    let Li : W →ₗ[ℚ] ℚ := (FunLike.evalLinearMap ℚ _ i).comp bQ.repr.toLinearMap
     have hη_comm : ∀ w : W,
         (((Li (η • (η • w)) - (t : ℚ) * Li (η • w) : ℚ) : K) + (Li (η • w) : ℚ) • η) =
           η * (((Li (η • w) - (t : ℚ) * Li w : ℚ) : K) + (Li w : ℚ) • η) := fun w ↦ by
@@ -676,11 +681,11 @@ private lemma exists_splitting_functional_and_vector {K : Type*} [Field K] [Char
       exact T_id.smul_mem z ih
   have hx₀_ne : liftCoord i₀ (bM i₀ : W) ≠ 0 := fun h0 ↦ by
     have h1 := hlift_repr1 i₀ (bM i₀ : W)
-    rw [h0, map_zero, Finsupp.zero_apply, ← ratBasisOfIntBasis_apply M hM bM i₀] at h1
+    rw [h0, map_zero, zero_apply, ← ratBasisOfIntBasis_apply M hM bM i₀] at h1
     have hself : bQ.repr (bQ i₀) i₀ = 1 := by simp [bQ.repr_self]
     linarith
   have hx₀_T : liftCoord i₀ (bM i₀ : W) ∈ T_id :=
-    Submodule.subset_span ⟨liftCoord i₀, hlift_H i₀, (bM i₀ : W), (bM i₀).2, rfl⟩
+    Submodule.subset_span ⟨liftCoord i₀, hlift_H i₀, (bM i₀ : W), (bM i₀).property, rfl⟩
   have hT_span : Submodule.span ℚ (T_id : Set K) = ⊤ :=
     span_rat_eq_top_of_ne_zero_mul hK hη_irr hx₀_T hx₀_ne (hT_mul η hη_R _ hx₀_T)
   obtain ⟨_, xT, yT, hxyT, hsumT⟩ := exists_quadratic_lattice_inv_sum_eq_one hK T_id hT_span
@@ -773,8 +778,8 @@ private lemma exists_splitting_functional_and_vector {K : Type*} [Field K] [Char
           m_of p hpP ∈ M ∧ ψ_of p hpP (m_of p hpP) ∉ maxIdeal p (c_of p hpP) :=
         fun p hpP ↦ (hex_p p hpP).choose_spec.choose_spec.choose_spec
       let wt (p : ℕ) : ℤ := ∏ q ∈ P.erase p, (q : ℤ)
-      let Φ : W →ₗ[K] K := ∑ p ∈ P.attach, wt p.1 • ψ_of p.1 p.2
-      have hΦ_H : Φ ∈ H := sum_mem fun p _ ↦ H.smul_mem (wt p.1) (hspec_of p.1 p.2).2.1
+      let Φ : W →ₗ[K] K := ∑ p ∈ P.attach, wt p.val • ψ_of p.val p.property
+      have hΦ_H : Φ ∈ H := sum_mem fun p _ ↦ H.smul_mem (wt p.val) (hspec_of p.val p.property).2.1
       have hΦ_not_max : ∀ (p : ℕ) (hpP : p ∈ P),
           Φ (m_of p hpP) ∉ maxIdeal p (c_of p hpP) := fun p hpP ↦ by
         have hBp := (hspec_of p hpP).1
@@ -788,19 +793,19 @@ private lemma exists_splitting_functional_and_vector {K : Type*} [Field K] [Char
         have hmain_not := hsmul_not_maxIdeal p (c_of p hpP) (wt p) (ψ_of p hpP (m_of p hpP))
           hBp.1 hndvd_wt ((hspec_of p hpP).2.1 _ (hspec_of p hpP).2.2.1) (hspec_of p hpP).2.2.2
         have hΦ_eval : Φ (m_of p hpP) = wt p • ψ_of p hpP (m_of p hpP) +
-            ∑ q ∈ P.attach.erase ⟨p, hpP⟩, wt q.1 • ψ_of q.1 q.2 (m_of p hpP) := by
+            ∑ q ∈ P.attach.erase ⟨p, hpP⟩, wt q.val • ψ_of q.val q.property (m_of p hpP) := by
           dsimp [Φ]
           rw [← Finset.add_sum_erase _ _ (Finset.mem_attach P ⟨p, hpP⟩), LinearMap.add_apply,
             LinearMap.smul_apply, LinearMap.sum_apply]; simp only [LinearMap.smul_apply]
         have hrest_mem : (∑ q ∈ P.attach.erase ⟨p, hpP⟩,
-            wt q.1 • ψ_of q.1 q.2 (m_of p hpP)) ∈ maxIdeal p (c_of p hpP) :=
+            wt q.val • ψ_of q.val q.property (m_of p hpP)) ∈ maxIdeal p (c_of p hpP) :=
           sum_mem fun q hq_er ↦ by
-            have hq_ne : q.1 ≠ p := fun heq ↦ (Finset.mem_erase.mp hq_er).1 (Subtype.ext heq)
+            have hq_ne : q.val ≠ p := fun heq ↦ (Finset.mem_erase.mp hq_er).1 (Subtype.ext heq)
             obtain ⟨k, hk⟩ := Finset.dvd_prod_of_mem (fun r : ℕ ↦ (r : ℤ))
               (Finset.mem_erase.mpr ⟨hq_ne.symm, hpP⟩)
-            rw [show wt q.1 = (p : ℤ) * k from hk, mul_smul]
+            rw [show wt q.val = (p : ℤ) * k from hk, mul_smul]
             exact hp_smul_mem_maxIdeal p (c_of p hpP) hBp.1 _
-              (R.smul_mem k ((hspec_of q.1 q.2).2.1 _ (hspec_of p hpP).2.2.1))
+              (R.smul_mem k ((hspec_of q.val q.property).2.1 _ (hspec_of p hpP).2.2.1))
         intro hΦ_in
         have hsub := (maxIdeal p (c_of p hpP)).sub_mem hΦ_in hrest_mem
         rw [hΦ_eval, add_sub_cancel_right] at hsub; exact hmain_not hsub
@@ -812,7 +817,7 @@ private lemma exists_splitting_functional_and_vector {K : Type*} [Field K] [Char
       exact ⟨m_of p hpP, (hspec_of p hpP).2.2.1, fun hmul_in ↦
         hΦ_not_max p hpP ⟨hΦ_H _ (hspec_of p hpP).2.2.1, hmul_in⟩⟩
     · rw [Finset.not_nonempty_iff_eq_empty] at hP
-      refine ⟨liftCoord i₀, hlift_H i₀, ⟨(bM i₀ : W), (bM i₀).2, hx₀_ne⟩, fun p c hBad ↦
+      refine ⟨liftCoord i₀, hlift_H i₀, ⟨(bM i₀ : W), (bM i₀).property, hx₀_ne⟩, fun p c hBad ↦
         absurd (hP ▸ Finset.mem_filter.mpr ⟨hBad_mem_factors p c hBad, ⟨c, hBad⟩⟩)
           (Finset.notMem_empty p)⟩
   obtain ⟨Φ, hΦ_H, ⟨m_nz, hm_nz, hΦ_nz⟩, hΦ_no_bad⟩ := hex_good_Φ
@@ -869,7 +874,7 @@ private lemma exists_quadratic_lattice_directSum_aux {K : Type*} [Field K] [Char
       rw [hsurj, finrank_top, Module.finrank_self K, hn] at hrn; dsimp only [W']; omega
     let M' : Submodule ℤ W' := M.comap (W'.subtype.restrictScalars ℤ)
     let inclM' : M' →ₗ[ℤ] M :=
-      { toFun x := ⟨x.1.1, x.2⟩, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+      { toFun x := ⟨x.val.val, x.property⟩, map_add' _ _ := rfl, map_smul' _ _ := rfl }
     have _ : Module.Finite ℤ M' := Module.Finite.of_injective inclM' fun _ _ h ↦
       Subtype.ext (Subtype.ext (congrArg (fun z : M ↦ (z : W)) h))
     let projW' : W →ₗ[K] W' :=
@@ -886,7 +891,7 @@ private lemma exists_quadratic_lattice_directSum_aux {K : Type*} [Field K] [Char
     have hM'_span : Submodule.span ℚ (M' : Set W') = ⊤ := eq_top_iff.mpr fun w' _ ↦ by
       rw [← show projW' (w' : W) = w' from Subtype.ext (by
         change (w' : W) - Φ (w' : W) • v₀ = (w' : W)
-        rw [show Φ (w' : W) = 0 from w'.2, zero_smul, sub_zero])]
+        rw [show Φ (w' : W) = 0 from w'.property, zero_smul, sub_zero])]
       have hmap : Submodule.map (projW'.restrictScalars ℚ) (Submodule.span ℚ (M : Set W)) ≤
           Submodule.span ℚ (M' : Set W') := by
         rw [Submodule.map_span]
@@ -906,7 +911,7 @@ private lemma exists_quadratic_lattice_directSum_aux {K : Type*} [Field K] [Char
         right_inv c := by
           ext i; let u' : W' := v'.repr.symm (Finsupp.equivFunOnFinite.symm (Fin.tail c))
           have hΦ_inv : Φ (c 0 • v₀ + (u' : W)) = c 0 := by
-            rw [map_add, map_smul, hΦv₀, show Φ (u' : W) = 0 from u'.2, smul_eq_mul, mul_one,
+            rw [map_add, map_smul, hΦv₀, show Φ (u' : W) = 0 from u'.property, smul_eq_mul, mul_one,
               add_zero]
           have hproj_inv : projW' (c 0 • v₀ + (u' : W)) = u' := Subtype.ext (by
             change (c 0 • v₀ + (u' : W)) - Φ (c 0 • v₀ + (u' : W)) • v₀ = (u' : W)
@@ -980,7 +985,7 @@ private lemma finiteDimensional_and_finrank_ratLattice (X : ComplexTorus.{u}) :
   let bZ := Module.Free.chooseBasis ℤ X.lattice
   let bR := bZ.ofZLatticeBasis ℝ X.lattice
   let vQ : Module.Free.ChooseBasisIndex ℤ X.lattice → ratLattice X :=
-    fun j ↦ ⟨(bZ j : X.space), Submodule.subset_span (bZ j).2⟩
+    fun j ↦ ⟨(bZ j : X.space), Submodule.subset_span (bZ j).property⟩
   have hli : LinearIndependent ℚ vQ := Fintype.linearIndependent_iff.mpr fun c hc j ↦ by
     have hcR : (∑ m, (c m : ℝ) • bR m) = 0 := by
       have hval : (∑ m, c m • (bZ m : X.space)) = 0 := by
@@ -997,7 +1002,7 @@ private lemma finiteDimensional_and_finrank_ratLattice (X : ComplexTorus.{u}) :
       rw [map_sum]
       refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans (submodule_basis_sum_repr bZ hx).symm
       change (c j : ℚ) • (bZ j : X.space) = c j • (bZ j : X.space); rw [Int.cast_smul_eq_zsmul]
-    obtain ⟨w, hw, hw_eq⟩ := Submodule.span_le.mpr hsub u.2
+    obtain ⟨w, hw, hw_eq⟩ := Submodule.span_le.mpr hsub u.property
     exact Subtype.ext hw_eq ▸ hw
   let bQ := Module.Basis.mk hli hspan
   exact ⟨Module.Finite.of_basis bQ, by
@@ -1079,15 +1084,15 @@ private lemma exists_quadratic_subfield_of_maximal_rank {X : ComplexTorus.{u}} (
         change (q • α) • b i₀ ∈ ratLattice X
         rw [Algebra.smul_def, mul_smul, algebraMap_smul]; exact (ratLattice X).smul_mem q hα }
   let eLat : ratLattice X ≃ₗ[ℚ] (Fin X.dim → S_rat) :=
-    { toFun v j := ⟨b.repr v.1 j, (hrat_iff v.1).mp v.2 j⟩
+    { toFun v j := ⟨b.repr v.val j, (hrat_iff v.val).mp v.property j⟩
       invFun c := ⟨∑ j, (c j : ℂ) • b j,
-        (hrat_iff _).mpr fun j ↦ by rw [basis_repr_sum_smul]; exact (c j).2⟩
-      left_inv v := Subtype.ext (b.sum_repr v.1)
+        (hrat_iff _).mpr fun j ↦ by rw [basis_repr_sum_smul]; exact (c j).property⟩
+      left_inv v := Subtype.ext (b.sum_repr v.val)
       right_inv c := funext fun j ↦ Subtype.ext (basis_repr_sum_smul b (fun m ↦ (c m : ℂ)) j)
       map_add' _ _ := funext fun _ ↦ Subtype.ext (by simp)
       map_smul' q v := funext fun j ↦ Subtype.ext (by
-        change b.repr (q • v.1) j = q • b.repr v.1 j
-        rw [← algebraMap_smul ℂ q v.1, map_smul, Finsupp.smul_apply]; simp [Algebra.smul_def]) }
+        change b.repr (q • v.val) j = q • b.repr v.val j
+        rw [← algebraMap_smul ℂ q v.val, map_smul, smul_apply]; simp [Algebra.smul_def]) }
   have _ : FiniteDimensional ℚ (Fin X.dim → S_rat) := Module.Finite.equiv eLat
   have _ : FiniteDimensional ℚ S_rat :=
     Module.Finite.of_surjective (LinearMap.proj i₀ : (Fin X.dim → S_rat) →ₗ[ℚ] S_rat)
@@ -1110,15 +1115,17 @@ private lemma exists_quadratic_subfield_of_maximal_rank {X : ComplexTorus.{u}} (
     by_cases hα0 : α = 0
     · subst hα0; simp [S_ring.zero_mem]
     · let mulL : S_rat →ₗ[ℚ] S_rat :=
-        { toFun x := ⟨α * x.1, hmul_S hα x.2⟩, map_add' x y := Subtype.ext (mul_add α x.1 y.1),
+        { toFun x := ⟨α * x.val, hmul_S hα x.property⟩, map_add' x y :=
+            Subtype.ext (mul_add α x.val y.val),
           map_smul' q x := Subtype.ext (by
-            change α * (q • x.1) = q • (α * x.1); rw [mul_smul_comm]) }
+            change α * (q • x.val) = q • (α * x.val); rw [mul_smul_comm]) }
       obtain ⟨y, hy⟩ := (LinearMap.injective_iff_surjective.mp fun _ _ h ↦
         Subtype.ext (mul_left_cancel₀ hα0 (congrArg Subtype.val h)) : Surjective mulL) ⟨1, h1_S⟩
-      exact (eq_inv_of_mul_eq_one_right (congrArg Subtype.val hy)) ▸ y.2
+      exact (eq_inv_of_mul_eq_one_right (congrArg Subtype.val hy)) ▸ y.property
   let K : Subfield ℂ := S_ring.toSubfield hinv_S
   let eKS : K ≃ₗ[ℚ] S_rat :=
-    { toFun x := ⟨x.1, x.2⟩, invFun x := ⟨x.1, x.2⟩, left_inv _ := rfl, right_inv _ := rfl,
+    { toFun x := ⟨x.val, x.property⟩, invFun x := ⟨x.val, x.property⟩, left_inv _ :=
+        rfl, right_inv _ := rfl,
       map_add' _ _ := rfl, map_smul' _ _ := rfl }
   have hK_im : ∃ α : K, (α : ℂ).im ≠ 0 := by
     by_contra hall_re; push Not at hall_re
@@ -1156,42 +1163,44 @@ private lemma exists_complexBasis_directSum_of_maximal_rank {X : ComplexTorus.{u
   let b := X.latticeComplexBasis
   have hK_smul : ∀ (c : K) {v : X.space}, v ∈ ratLattice X → (c : ℂ) • v ∈ ratLattice X :=
     fun c _ hv ↦ (hrat_iff _).mpr fun j ↦ by
-      rw [map_smul, Finsupp.smul_apply, smul_eq_mul]; exact K.mul_mem c.2 ((hrat_iff _).mp hv j)
-  let _ : SMul K (ratLattice X) := ⟨fun c v ↦ ⟨(c : ℂ) • v.1, hK_smul c v.2⟩⟩
+      rw [map_smul, smul_apply, smul_eq_mul]; exact K.mul_mem c.property
+          ((hrat_iff _).mp hv j)
+  let _ : SMul K (ratLattice X) := ⟨fun c v ↦ ⟨(c : ℂ) • v.val, hK_smul c v.property⟩⟩
   let _ : Module K (ratLattice X) :=
-    { one_smul := fun v ↦ Subtype.ext (one_smul ℂ v.1)
-      mul_smul := fun c₁ c₂ v ↦ Subtype.ext (mul_smul (c₁ : ℂ) (c₂ : ℂ) v.1)
+    { one_smul := fun v ↦ Subtype.ext (one_smul ℂ v.val)
+      mul_smul := fun c₁ c₂ v ↦ Subtype.ext (mul_smul (c₁ : ℂ) (c₂ : ℂ) v.val)
       smul_zero := fun c ↦ Subtype.ext (smul_zero (c : ℂ))
-      smul_add := fun c v₁ v₂ ↦ Subtype.ext (smul_add (c : ℂ) v₁.1 v₂.1)
-      add_smul := fun c₁ c₂ v ↦ Subtype.ext (add_smul (c₁ : ℂ) (c₂ : ℂ) v.1)
-      zero_smul := fun v ↦ Subtype.ext (zero_smul ℂ v.1) }
+      smul_add := fun c v₁ v₂ ↦ Subtype.ext (smul_add (c : ℂ) v₁.val v₂.val)
+      add_smul := fun c₁ c₂ v ↦ Subtype.ext (add_smul (c₁ : ℂ) (c₂ : ℂ) v.val)
+      zero_smul := fun v ↦ Subtype.ext (zero_smul ℂ v.val) }
   have _ : IsScalarTower ℚ K (ratLattice X) := ⟨fun q c v ↦ Subtype.ext (by
-    change (((q • c : K) : ℂ)) • v.1 = q • ((c : ℂ) • v.1)
+    change (((q • c : K) : ℂ)) • v.val = q • ((c : ℂ) • v.val)
     rw [show ((q • c : K) : ℂ) = (q : ℂ) * c by simp [Rat.smul_def], mul_smul,
       ← algebraMap_smul ℂ q]; rfl)⟩
   let bK : Module.Basis (Fin X.dim) K (ratLattice X) := Module.Basis.ofEquivFun
-    { toFun v j := ⟨b.repr v.1 j, (hrat_iff v.1).mp v.2 j⟩
+    { toFun v j := ⟨b.repr v.val j, (hrat_iff v.val).mp v.property j⟩
       invFun c := ⟨∑ j, (c j : ℂ) • b j,
-        (hrat_iff _).mpr fun j ↦ by rw [basis_repr_sum_smul]; exact (c j).2⟩
-      left_inv v := Subtype.ext (b.sum_repr v.1)
+        (hrat_iff _).mpr fun j ↦ by rw [basis_repr_sum_smul]; exact (c j).property⟩
+      left_inv v := Subtype.ext (b.sum_repr v.val)
       right_inv c := funext fun j ↦ Subtype.ext (basis_repr_sum_smul b (fun m ↦ (c m : ℂ)) j)
       map_add' _ _ := funext fun _ ↦ Subtype.ext (by simp)
       map_smul' c v := funext fun j ↦ Subtype.ext (by
-        change b.repr ((c : ℂ) • v.1) j = (c : ℂ) * b.repr v.1 j
-        rw [map_smul, Finsupp.smul_apply, smul_eq_mul]) }
+        change b.repr ((c : ℂ) • v.val) j = (c : ℂ) * b.repr v.val j
+        rw [map_smul, smul_apply, smul_eq_mul]) }
   have _ : FiniteDimensional K (ratLattice X) := Module.Finite.of_basis bK
   have hfr_K_lat : Module.finrank K (ratLattice X) = X.dim := by
     simpa using Module.finrank_eq_card_basis bK
   let M : Submodule ℤ (ratLattice X) := X.lattice.comap ((ratLattice X).subtype.restrictScalars ℤ)
   let eMLat : M ≃ₗ[ℤ] X.lattice :=
-    { toFun x := ⟨x.1.1, x.2⟩, invFun y := ⟨⟨y.1, Submodule.subset_span y.2⟩, y.2⟩,
+    { toFun x := ⟨x.val.val, x.property⟩, invFun y :=
+        ⟨⟨y.val, Submodule.subset_span y.property⟩, y.property⟩,
       left_inv _ := rfl, right_inv _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   have _ : Module.Finite ℤ M := Module.Finite.equiv eMLat.symm
   have hM_span : Submodule.span ℚ (M : Set (ratLattice X)) = ⊤ := eq_top_iff.mpr fun v _ ↦ by
     have hsub : (X.lattice : Set X.space) ⊆
         Submodule.map (ratLattice X).subtype (Submodule.span ℚ (M : Set (ratLattice X))) :=
       fun x hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, Submodule.subset_span hx, rfl⟩
-    obtain ⟨w, hw, hw_eq⟩ := Submodule.span_le.mpr hsub v.2; exact Subtype.ext hw_eq ▸ hw
+    obtain ⟨w, hw, hw_eq⟩ := Submodule.span_le.mpr hsub v.property; exact Subtype.ext hw_eq ▸ hw
   obtain ⟨wK₀, I₀, hI₀_props, hM_iff₀⟩ := exists_quadratic_lattice_directSum hfr_K M hM_span
   let wK : Module.Basis (Fin X.dim) K (ratLattice X) := wK₀.reindex (finCongr hfr_K_lat)
   let I : Fin X.dim → Submodule ℤ K := fun i ↦ I₀ ((finCongr hfr_K_lat).symm i)
@@ -1262,9 +1271,9 @@ private lemma exists_iso_finPi_cm_of_maximal_rank {X : ComplexTorus.{u}} (hX : 1
     fun i z ↦ by
       rw [heW_sub, hlat_iff]; refine ⟨fun h ↦ ?_, fun hz j ↦ ?_⟩
       · have hi := h i
-        rwa [map_smul, wC.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul,
+        rwa [map_smul, wC.repr_self, smul_apply, Finsupp.single_eq_same, smul_eq_mul,
           mul_one] at hi
-      · rw [map_smul, wC.repr_self, Finsupp.smul_apply, smul_eq_mul]
+      · rw [map_smul, wC.repr_self, smul_apply, smul_eq_mul]
         by_cases hji : j = i
         · subst hji; rwa [Finsupp.single_eq_same, mul_one]
         · rw [Finsupp.single_eq_of_ne hji, mul_zero]; exact (J j).zero_mem
@@ -1299,10 +1308,10 @@ private lemma exists_iso_finPi_cm_of_maximal_rank {X : ComplexTorus.{u}} (hX : 1
         rw [hsum_eq, basis_repr_sum_smul]; exact (eW i).apply_symm_apply (u i)
       map_add' v₁ v₂ := funext fun i ↦ by
         change eW i (wC.repr (v₁ + v₂) i) = eW i (wC.repr v₁ i) + eW i (wC.repr v₂ i)
-        rw [map_add, Finsupp.add_apply, map_add]
+        rw [map_add, add_apply, map_add]
       map_smul' c v := funext fun i ↦ by
         change eW i (wC.repr (c • v) i) = c • eW i (wC.repr v i)
-        rw [map_smul, Finsupp.smul_apply, map_smul] }
+        rw [map_smul, smul_apply, map_smul] }
   have hiso_fwd : ∀ v ∈ X.lattice, isoSpace v ∈ (finPi E).lattice := fun v hv i _ ↦
     (heW_mem_lat i _).mpr ((hlat_iff v).mp hv i)
   have hiso_bwd : ∀ u ∈ (finPi E).lattice, isoSpace.symm u ∈ X.lattice := fun u hu ↦ by

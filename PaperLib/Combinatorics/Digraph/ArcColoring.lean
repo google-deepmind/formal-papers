@@ -61,6 +61,8 @@ types, proved under standard Lean axioms:
   Appl. Math. Comput. **421** (2022), 126939.
 * R. Kalinowski, M. Pilśniak, and M. Prorok, *Distinguishing symmetric digraphs by proper
   arc-colourings of type I*, Discrete Math. (2026), DOI `10.1016/j.disc.2025.114816`.
+* Rafał Kalinowski, Monika Pilśniak, Magdalena Prorok, *Distinguishing symmetric digraphs by
+  proper arc-colourings of type I*, arXiv:2506.13979 (2025) (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -385,7 +387,7 @@ theorem DistTwoPathArcColorable.twoPathArcColorable {D : Digraph V} {k : ℕ}
 
 private def pullArcColoring {α : Type*} {D : Digraph V} {E : Digraph W} (ψ : D.Iso E)
     (c : E.arcSet → α) : D.arcSet → α :=
-  fun e ↦ c ⟨(ψ e.1.1, ψ e.1.2), ψ.map_rel_iff.mpr e.2⟩
+  fun e ↦ c ⟨(ψ e.val.1, ψ e.val.2), ψ.map_rel_iff.mpr e.property⟩
 
 private lemma pullArcColoring_isTypeI {α : Type*} {D : Digraph V} {E : Digraph W} (ψ : D.Iso E)
     {c : E.arcSet → α} (hc : E.IsTypeIArcColoring c) :
@@ -984,7 +986,7 @@ theorem Connected.exists_distTypeIArcColorable_toDigraph [Finite V] {G : SimpleG
   cases nonempty_fintype V
   by_cases hsub : Subsingleton V
   · refine ⟨0, Digraph.distTypeIArcColorable_zero_iff.mpr ⟨?_, hsub⟩⟩
-    exact ⟨fun e ↦ e.2.ne (hsub.elim e.1.1 e.1.2)⟩
+    exact ⟨fun e ↦ e.property.ne (hsub.elim e.val.1 e.val.2)⟩
   · have hnt : Nontrivial V := not_subsingleton_iff_nontrivial.mp hsub
     let e := Fintype.equivFin G.toDigraph.arcSet
     refine ⟨Fintype.card G.toDigraph.arcSet, e, ?_, ?_⟩
@@ -1105,16 +1107,16 @@ theorem typeIArcColorable_toDigraph_iff (G : SimpleGraph V) (k : ℕ) :
         exact ⟨v, huv, rfl⟩
       obtain ⟨w, hvw, heq⟩ := (mem_filter.mp (hsub hmem)).2
       exact hc huv hvw heq.symm
-    have hexC : ∀ v : V, ∃ C : 𝒞, outCols v ∈ C.1 := by
+    have hexC : ∀ v : V, ∃ C : 𝒞, outCols v ∈ C.val := by
       intro v
       have hmem : outCols v ∈ 𝒞.biUnion id := by
         rw [h𝒞_union]; exact mem_univ _
       obtain ⟨C, hC, hvC⟩ := mem_biUnion.mp hmem
       exact ⟨⟨C, hC⟩, hvC⟩
     let col : G.Coloring 𝒞 := Coloring.mk (fun v ↦ (hexC v).choose) fun {u v} huv heq ↦ by
-      have hu : outCols u ∈ (hexC u).choose.1 := (hexC u).choose_spec
-      have hv : outCols v ∈ (hexC u).choose.1 := heq ▸ (hexC v).choose_spec
-      have hchain := (h𝒞_chain _ (hexC u).choose.2).2.2
+      have hu : outCols u ∈ (hexC u).choose.val := (hexC u).choose_spec
+      have hv : outCols v ∈ (hexC u).choose.val := heq ▸ (hexC v).choose_spec
+      have hchain := (h𝒞_chain _ (hexC u).choose.property).2.2
       rcases hchain.total hu hv with hle | hle
       · exact hincomp huv hle
       · exact hincomp huv.symm hle
@@ -1126,18 +1128,18 @@ theorem typeIArcColorable_toDigraph_iff (G : SimpleGraph V) (k : ℕ) :
     have hcard : k.choose (k / 2) ≤ Fintype.card P := by
       simp [P]
     let L : G.Coloring P := hcol.toColoring hcard
-    have hex : ∀ e : G.toDigraph.arcSet, ((L e.1.2).1 \ (L e.1.1).1).Nonempty := by
+    have hex : ∀ e : G.toDigraph.arcSet, ((L e.val.2).val \ (L e.val.1).val).Nonempty := by
       intro e
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro hemp
-      have hsub : (L e.1.2).1 ⊆ (L e.1.1).1 := sdiff_eq_empty_iff_subset.mp hemp
-      have hc1 : #(L e.1.1).1 = k / 2 := (mem_powersetCard.mp (L e.1.1).2).2
-      have hc2 : #(L e.1.2).1 = k / 2 := (mem_powersetCard.mp (L e.1.2).2).2
-      have heq : (L e.1.2).1 = (L e.1.1).1 :=
+      have hsub : (L e.val.2).val ⊆ (L e.val.1).val := sdiff_eq_empty_iff_subset.mp hemp
+      have hc1 : #(L e.val.1).val = k / 2 := (mem_powersetCard.mp (L e.val.1).property).2
+      have hc2 : #(L e.val.2).val = k / 2 := (mem_powersetCard.mp (L e.val.2).property).2
+      have heq : (L e.val.2).val = (L e.val.1).val :=
         eq_of_subset_of_card_le hsub (hc1.trans hc2.symm).le
-      exact L.valid e.2.symm (Subtype.ext heq)
+      exact L.valid e.property.symm (Subtype.ext heq)
     refine ⟨fun e ↦ (hex e).choose,
-      toDigraph_isTypeIArcColoring_of_mem_sdiff G (fun v ↦ (L v).1) fun u v huv ↦ ?_⟩
+      toDigraph_isTypeIArcColoring_of_mem_sdiff G (fun v ↦ (L v).val) fun u v huv ↦ ?_⟩
     exact (hex ⟨(u, v), huv⟩).choose_spec
 
 private lemma le_centralBinom (n : ℕ) : n ≤ (2 * n).choose n := by
@@ -1231,7 +1233,7 @@ private lemma not_isEmpty_arcSet_completeGraph_fin_two :
 
 private lemma distTypeIArcColorable_completeGraph_fin_two :
     (completeGraph (Fin 2)).toDigraph.DistTypeIArcColorable 2 := by
-  refine ⟨fun e ↦ e.1.1, ?_, ?_⟩
+  refine ⟨fun e ↦ e.val.1, ?_, ?_⟩
   · rw [isTypeIArcColoring_iff]
     intro u v _ huv _
     exact huv

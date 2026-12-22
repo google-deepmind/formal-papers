@@ -25,6 +25,11 @@ convergence, Mackey–Cauchy sequences, and Kriegl–Michor convenient locally c
 - `MackeyTendsto`, `IsMackeyCauchySeq`, `ConvenientSpace`, `convenientSpace_tfae`,
   `convenientSpace_iff_completeSpace`, `finitelySupportedLp2`: Mackey convergence, convenient
   spaces, Kriegl–Michor characterizations, permanence, and separation witnesses.
+
+## References
+
+* Thomas E. Gilsdorf, *Valdivia's lifting theorem for non-metrizable spaces. Preprint*,
+  arXiv:2205.15497 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,7 +98,8 @@ class IsBoundedDisk (B : Set E) : Prop where
 /-- Characterization of `IsBoundedDisk`. -/
 @[simp, grind =] theorem isBoundedDisk_iff {B : Set E} :
     IsBoundedDisk B ↔ (0 : E) ∈ B ∧ Balanced ℝ B ∧ Convex ℝ B ∧ IsVonNBounded ℝ B :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h0, hb, hc, hv⟩ ↦ ⟨h0, hb, hc, hv⟩⟩
+  ⟨fun h ↦ ⟨h.zero_mem, h.balanced, h.convex, h.isVonNBounded⟩, fun ⟨h0, hb, hc, hv⟩ ↦ ⟨h0, hb, hc,
+    hv⟩⟩
 
 /-- A **closed bounded disk** (`IsClosedBoundedDisk B`) is a closed bounded disk in `E`. -/
 class IsClosedBoundedDisk (B : Set E) : Prop extends IsBoundedDisk B where
@@ -102,7 +108,8 @@ class IsClosedBoundedDisk (B : Set E) : Prop extends IsBoundedDisk B where
 /-- Equivalence characterizing `IsClosedBoundedDisk` as a closed `IsBoundedDisk`. -/
 @[grind =] theorem isClosedBoundedDisk_iff_isBoundedDisk {B : Set E} :
     IsClosedBoundedDisk B ↔ IsBoundedDisk B ∧ IsClosed B :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨hB, hc⟩ ↦ { toIsBoundedDisk := hB, isClosed := hc }⟩
+  ⟨fun h ↦ ⟨h.toIsBoundedDisk, h.isClosed⟩, fun ⟨hB, hc⟩ ↦ { toIsBoundedDisk := hB, isClosed :=
+    hc }⟩
 
 /-- Full characterization of `IsClosedBoundedDisk`. -/
 @[simp, grind =] theorem isClosedBoundedDisk_iff {B : Set E} :
@@ -161,13 +168,16 @@ end IsBoundedDisk
 namespace IsClosedBoundedDisk
 
 /-- Underlying bounded disk of a closed bounded disk. -/
-theorem isBoundedDisk {B : Set E} (hB : IsClosedBoundedDisk B) : IsBoundedDisk B := hB.1
+theorem isBoundedDisk {B : Set E} (hB : IsClosedBoundedDisk B) : IsBoundedDisk B :=
+    hB.toIsBoundedDisk
 
 /-- A closed bounded disk is nonempty. -/
-theorem nonempty {B : Set E} (hB : IsClosedBoundedDisk B) : B.Nonempty := hB.1.nonempty
+theorem nonempty {B : Set E} (hB : IsClosedBoundedDisk B) : B.Nonempty :=
+    hB.toIsBoundedDisk.nonempty
 
 /-- A closed bounded disk is absolutely convex over `ℝ`. -/
-theorem absConvex {B : Set E} (hB : IsClosedBoundedDisk B) : AbsConvex ℝ B := hB.1.absConvex
+theorem absConvex {B : Set E} (hB : IsClosedBoundedDisk B) : AbsConvex ℝ B :=
+    hB.toIsBoundedDisk.absConvex
 
 /-- Scaling a closed bounded disk by a nonzero real scalar yields a closed bounded disk. -/
 theorem smul_ne_zero [ContinuousSMul ℝ E] {B : Set E} (hB : IsClosedBoundedDisk B) {c : ℝ}
@@ -262,7 +272,7 @@ def inclusionLinear (B : Set E) : DiskSpan B →ₗ[ℝ] E :=
 
 /-- Every element of `DiskSpan B` belongs to `Submodule.span ℝ B`. -/
 theorem coe_mem (B : Set E) (x : DiskSpan B) : (x : E) ∈ Submodule.span ℝ B :=
-  (equivSubmodule B x).2
+  (equivSubmodule B x).property
 
 /-- Extensionality for `DiskSpan B` via coercion to the ambient space `E`. -/
 @[ext] theorem ext {B : Set E} {x y : DiskSpan B} (h : (x : E) = (y : E)) : x = y :=
@@ -315,7 +325,7 @@ private lemma absorbent_preimage_subtype_of_balanced_convex {B : Set E} (h0 : (0
     (hb : Balanced ℝ B) (hc : Convex ℝ B) :
     Absorbent ℝ ((Submodule.span ℝ B).subtype ⁻¹' B) := by
   intro x
-  rcases exists_pos_mem_smul_of_mem_span h0 hb hc x.2 with ⟨R, hR, b, hbB, hxb⟩
+  rcases exists_pos_mem_smul_of_mem_span h0 hb hc x.property with ⟨R, hR, b, hbB, hxb⟩
   have hbal : Balanced ℝ ((Submodule.span ℝ B).subtype ⁻¹' B) :=
     hb.mulActionHom_preimage (Submodule.span ℝ B).subtype.toMulActionHom
   refine Absorbs.of_norm ⟨R, fun a ha ↦ singleton_subset_iff.mpr ?_⟩
@@ -374,7 +384,7 @@ private lemma isVonNBounded_preimage_subtype {B : Set E} (hB : IsVonNBounded ℝ
   have hane : a ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans_le ((le_max_right r 1).trans ha))
   rcases hrV a ((le_max_left r 1).trans ha) hx with ⟨v, hvV, hxv⟩
   have hv_mem : v ∈ Submodule.span ℝ B := by
-    have hmem : a⁻¹ • (x : E) ∈ Submodule.span ℝ B := (Submodule.span ℝ B).smul_mem a⁻¹ x.2
+    have hmem : a⁻¹ • (x : E) ∈ Submodule.span ℝ B := (Submodule.span ℝ B).smul_mem a⁻¹ x.property
     change a • v = (x : E) at hxv; rwa [← hxv, inv_smul_smul₀ hane] at hmem
   exact ⟨⟨v, hv_mem⟩, hVU hvV, Subtype.ext hxv⟩
 
@@ -397,7 +407,7 @@ theorem norm_lt_imp_mem_smul {B : Set E} [hB : IsBoundedDisk B] {x : DiskSpan B}
   rcases exists_lt_of_gauge_lt (absorbent_preimage_subtype hB) hr with ⟨b, hb0, hbr, z, hzB, hxz⟩
   exact hB.balanced.smul_mono
     (by simp [Real.norm_eq_abs, abs_of_pos hb0, abs_of_pos hr_pos, hbr.le])
-    ⟨z.1, hzB, congrArg Subtype.val hxz⟩
+    ⟨z.val, hzB, congrArg Subtype.val hxz⟩
 
 /-- When `B` is a closed bounded disk in a real TVS with continuous scalar multiplication,
 `‖x‖ ≤ 1 ↔ (x : E) ∈ B` for all `x : DiskSpan B`. -/
@@ -406,7 +416,7 @@ theorem norm_le_one_iff_mem [ContinuousSMul ℝ E] {B : Set E} [hB : IsBoundedDi
   refine ⟨fun hx ↦ ?_, norm_le_one_of_mem⟩
   rw [norm_def, ← Submodule.coe_subtype, ← LinearMap.gauge_preimage] at hx
   have hcl : IsClosed ((Submodule.span ℝ B).subtype ⁻¹' B) :=
-    hB_closed.preimage continuous_subtype_val
+    hB_closed.preimage continuous_subtypeVal
   have hmem := mem_closure_of_gauge_le_one
     (hB.convex.linear_preimage (Submodule.span ℝ B).subtype)
     hB.zero_mem (absorbent_preimage_subtype hB) hx
@@ -503,14 +513,16 @@ class IsBanachDisk (B : Set E) : Prop extends IsBoundedDisk B where
 /-- Characterization of `IsBanachDisk`. -/
 @[simp, grind =] theorem isBanachDisk_iff {B : Set E} :
     IsBanachDisk B ↔ ∃ _ : IsBoundedDisk B, CompleteSpace (DiskSpan B) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨hB, hcomp⟩ ↦ { toIsBoundedDisk := hB, completeSpace := hcomp }⟩
+  ⟨fun h ↦ ⟨h.toIsBoundedDisk, h.completeSpace⟩,
+    fun ⟨hB, hcomp⟩ ↦ { toIsBoundedDisk := hB, completeSpace := hcomp }⟩
 
 /-- Underlying bounded disk of a Banach disk. -/
-theorem IsBanachDisk.isBoundedDisk {B : Set E} (hB : IsBanachDisk B) : IsBoundedDisk B := hB.1
+theorem IsBanachDisk.isBoundedDisk {B : Set E} (hB : IsBanachDisk B) : IsBoundedDisk B :=
+    hB.toIsBoundedDisk
 
 /-- `DiskSpan B` is a `CompleteSpace` whenever `B` is a Banach disk. -/
 instance DiskSpan.instCompleteSpace (B : Set E) [hB : IsBanachDisk B] :
-    CompleteSpace (DiskSpan B) := hB.2
+    CompleteSpace (DiskSpan B) := hB.completeSpace
 
 /-- A family `u : α → E` **Mackey-converges** to `x ∈ E` along `l` (`MackeyTendsto u l x`) if
 `u a - x ∈ lam a • B` eventually for some bounded disk `B ⊆ E` and `lam : α → ℝ` tending to `0`. -/
@@ -799,7 +811,7 @@ theorem ConvenientSpace.submodule_of_isClosed {E : Type*} [AddCommGroup E] [Modu
     ConvenientSpace M := by
   rw [convenientSpace_iff_forall_isMackeyCauchySeq_tendsto]; intro u hu
   obtain ⟨x, hx⟩ := convenientSpace_iff_forall_isMackeyCauchySeq_tendsto.mp hE _ (hu.map M.subtypeL)
-  exact ⟨⟨x, hM.mem_of_tendsto hx (Eventually.of_forall fun n ↦ (u n).2)⟩,
+  exact ⟨⟨x, hM.mem_of_tendsto hx (Eventually.of_forall fun n ↦ (u n).property)⟩,
     tendsto_subtype_rng.mpr hx⟩
 
 section NormedEquivalence
@@ -866,7 +878,7 @@ theorem single_mem_finitelySupportedLp2 (n : ℕ) (c : ℝ) :
 /-- `finitelySupportedLp2` is a `Nontrivial` real normed space. -/
 instance instNontrivialFinitelySupportedLp2 : Nontrivial finitelySupportedLp2 :=
   ⟨⟨0, finitelySupportedLp2.zero_mem⟩, ⟨lp.single 2 0 1, single_mem_finitelySupportedLp2 0 1⟩,
-    fun h ↦ by simpa using congr_arg (fun z : finitelySupportedLp2 ↦ (z.1 : ℕ → ℝ) 0) h⟩
+    fun h ↦ by simpa using congr_arg (fun z : finitelySupportedLp2 ↦ (z.val : ℕ → ℝ) 0) h⟩
 
 /-- `finitelySupportedLp2` is not complete under the `ℓ²` norm. -/
 theorem not_completeSpace_finitelySupportedLp2 : ¬ CompleteSpace finitelySupportedLp2 := by

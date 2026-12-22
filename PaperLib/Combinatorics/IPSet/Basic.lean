@@ -47,6 +47,11 @@ separation of $\mathrm{IP}^*$ from $\bigcup_{r \ge 1} \mathrm{IP}_r^*$:
 - `Set.isIPrStar_pnat_smul_univ`, `Set.not_isIPrStar_pnat_smul_univ_pred`,
   `Set.twoPowTwoValCompl`, `Set.not_isIPrStar_twoPowTwoValCompl`,
   `Set.isIPStar_twoPowTwoValCompl`, `Set.exists_isIPStar_forall_not_isIPrStar`.
+
+## References
+
+* Sayan Goswami, *Product of difference sets of set of primes*, arXiv:2211.08994 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -513,9 +518,9 @@ section Dilation
 private lemma exists_finsetSum_eq_mul_pnat (m : ℕ+) (w : Fin (m : ℕ) → ℕ+) :
     ∃ H : Finset (Fin (m : ℕ)), H.Nonempty ∧
       ∃ q : ℕ+, ∑ i ∈ H, (w i : ℕ) = (m : ℕ) * (q : ℕ) := by
-  have hm_pos : 0 < (m : ℕ) := m.2
+  have hm_pos : 0 < (m : ℕ) := m.property
   let pref : Fin ((m : ℕ) + 1) → ℕ :=
-    fun j ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin (m : ℕ) ↦ i.1 < j.1), (w i : ℕ)
+    fun j ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin (m : ℕ) ↦ i.val < j.val), (w i : ℕ)
   let res : Fin ((m : ℕ) + 1) → Fin (m : ℕ) :=
     fun j ↦ ⟨pref j % (m : ℕ), Nat.mod_lt _ hm_pos⟩
   have hcard : Fintype.card (Fin (m : ℕ)) < Fintype.card (Fin ((m : ℕ) + 1)) := by
@@ -526,13 +531,13 @@ private lemma exists_finsetSum_eq_mul_pnat (m : ℕ+) (w : Fin (m : ℕ) → ℕ
   · exact this j₂ j₁ hne.symm hres.symm hmod_eq.symm
       (lt_of_le_of_ne (le_of_not_gt hj) hne.symm)
   let H : Finset (Fin (m : ℕ)) :=
-    Finset.univ.filter fun i : Fin (m : ℕ) ↦ j₁.1 ≤ i.1 ∧ i.1 < j₂.1
+    Finset.univ.filter fun i : Fin (m : ℕ) ↦ j₁.val ≤ i.val ∧ i.val < j₂.val
   have hH_ne : H.Nonempty := by
-    have hj₁_lt : j₁.1 < (m : ℕ) := by omega
-    exact ⟨⟨j₁.1, hj₁_lt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_rfl, hj⟩⟩
+    have hj₁_lt : j₁.val < (m : ℕ) := by omega
+    exact ⟨⟨j₁.val, hj₁_lt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_rfl, hj⟩⟩
   have hsplit : pref j₁ + ∑ i ∈ H, (w i : ℕ) = pref j₂ := by
-    let F₁ := Finset.univ.filter (fun i : Fin (m : ℕ) ↦ i.1 < j₁.1)
-    let F₂ := Finset.univ.filter (fun i : Fin (m : ℕ) ↦ i.1 < j₂.1)
+    let F₁ := Finset.univ.filter (fun i : Fin (m : ℕ) ↦ i.val < j₁.val)
+    let F₂ := Finset.univ.filter (fun i : Fin (m : ℕ) ↦ i.val < j₂.val)
     have hdisj : Disjoint F₁ H := by
       rw [Finset.disjoint_left]
       intro i hi₁ hiH
@@ -541,13 +546,13 @@ private lemma exists_finsetSum_eq_mul_pnat (m : ℕ+) (w : Fin (m : ℕ) → ℕ
     have hunion : F₁ ∪ H = F₂ := by
       ext i
       simp only [F₁, F₂, H, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-      have : j₁.1 < j₂.1 := hj
+      have : j₁.val < j₂.val := hj
       omega
     dsimp only [pref]
     rw [← Finset.sum_union hdisj, hunion]
   have hsum_pos : 0 < ∑ i ∈ H, (w i : ℕ) := by
     obtain ⟨i₀, hi₀⟩ := hH_ne
-    exact lt_of_lt_of_le (w i₀).2
+    exact lt_of_lt_of_le (w i₀).property
       (Finset.single_le_sum (f := fun i : Fin (m : ℕ) ↦ (w i : ℕ)) (fun _ _ ↦ Nat.zero_le _) hi₀)
   have hdvd : (m : ℕ) ∣ ∑ i ∈ H, (w i : ℕ) := by
     refine ⟨pref j₂ / (m : ℕ) - pref j₁ / (m : ℕ), ?_⟩
@@ -571,15 +576,15 @@ then `m • A` is an `IP*`-set for every `m : ℕ+`. -/
 theorem IsIPStar.smul_pnat {A : Set ℕ+} (hA : A.IsIPStar) (m : ℕ+) : (m • A).IsIPStar := by
   rintro B ⟨x, hx⟩
   have hblock : ∀ k : ℕ, ∃ J : Finset (Fin (m : ℕ)), J.Nonempty ∧
-      ∃ q : ℕ+, ∑ i ∈ J, (x.get (k * (m : ℕ) + i.1) : ℕ) = (m : ℕ) * (q : ℕ) :=
-    fun k ↦ exists_finsetSum_eq_mul_pnat m (fun i ↦ x.get (k * (m : ℕ) + i.1))
+      ∃ q : ℕ+, ∑ i ∈ J, (x.get (k * (m : ℕ) + i.val) : ℕ) = (m : ℕ) * (q : ℕ) :=
+    fun k ↦ exists_finsetSum_eq_mul_pnat m (fun i ↦ x.get (k * (m : ℕ) + i.val))
   choose J hJ_ne y hy using hblock
   let yStream : Stream' ℕ+ := y
   obtain ⟨a, haA, haFS⟩ := hA (B := {s : ℕ+ | Hindman.FS yStream s}) ⟨yStream, fun _ hs ↦ hs⟩
   rw [Set.mem_ofPred_eq, Hindman.fs_pnat_iff_exists_finsetSum] at haFS
   obtain ⟨K, hK_ne, hK_sum⟩ := haFS
   let blockSet : ℕ → Finset ℕ := fun k ↦
-    (J k).map ⟨fun i : Fin (m : ℕ) ↦ k * (m : ℕ) + i.1,
+    (J k).map ⟨fun i : Fin (m : ℕ) ↦ k * (m : ℕ) + i.val,
       fun i₁ i₂ h ↦ Fin.ext (by dsimp at h; omega)⟩
   have hdisj : (K : Set ℕ).PairwiseDisjoint blockSet := by
     intro k₁ _ k₂ _ hne
@@ -589,9 +594,9 @@ theorem IsIPStar.smul_pnat {A : Set ℕ+} (hA : A.IsIPStar) (m : ℕ+) : (m • 
     simp only [blockSet, Finset.mem_map] at ht₁ ht₂
     obtain ⟨i₁, _, rfl⟩ := ht₁
     obtain ⟨i₂, _, heq⟩ := ht₂
-    change k₂ * (m : ℕ) + i₂.1 = k₁ * (m : ℕ) + i₁.1 at heq
-    have hi₁ := i₁.2
-    have hi₂ := i₂.2
+    change k₂ * (m : ℕ) + i₂.val = k₁ * (m : ℕ) + i₁.val at heq
+    have hi₁ := i₁.isLt
+    have hi₂ := i₂.isLt
     rcases lt_or_gt_of_ne hne with hk | hk
     · have hle := Nat.mul_le_mul_right (m : ℕ) (Nat.succ_le_of_lt hk)
       rw [Nat.succ_mul] at hle
@@ -603,7 +608,7 @@ theorem IsIPStar.smul_pnat {A : Set ℕ+} (hA : A.IsIPStar) (m : ℕ+) : (m • 
   have hH_ne : H.Nonempty := by
     obtain ⟨k₀, hk₀⟩ := hK_ne
     obtain ⟨i₀, hi₀⟩ := hJ_ne k₀
-    exact ⟨k₀ * (m : ℕ) + i₀.1,
+    exact ⟨k₀ * (m : ℕ) + i₀.val,
       Finset.mem_biUnion.mpr ⟨k₀, hk₀, Finset.mem_map.mpr ⟨i₀, hi₀, rfl⟩⟩⟩
   have hH_sum : ∑ t ∈ H, (x.get t : ℕ) = ((m • a : ℕ+) : ℕ) := by
     rw [Finset.sum_biUnion hdisj]
@@ -656,7 +661,7 @@ private lemma exists_smul_mem_fs_of_infinite_pos {A : Set ℤ} (hA : A.IsIPStar)
   let Spos : Set ℕ := {n : ℕ | 0 < x.get n}
   let e : ℕ ↪ Spos := Set.Infinite.natEmbedding Spos hinf
   let φ : ℕ ↪ ℕ := e.trans (Function.Embedding.subtype _)
-  have hφ_pos : ∀ k : ℕ, 0 < x.get (φ k) := fun k ↦ (e k).2
+  have hφ_pos : ∀ k : ℕ, 0 < x.get (φ k) := fun k ↦ (e k).property
   let y : Stream' ℕ+ := fun k ↦ ⟨(x.get (φ k)).toNat, by have := hφ_pos k; omega⟩
   have hy_coe : ∀ k : ℕ, ((y.get k : ℕ+) : ℤ) = x.get (φ k) := by
     intro k
@@ -755,7 +760,7 @@ theorem not_isIPrStar_pnat_smul_univ_pred {m : ℕ+} (hm : 2 ≤ (m : ℕ)) :
   have hcard_le : H.card ≤ (m : ℕ) - 1 := by simpa using H.card_le_univ
   have hsum_eq : ∑ t ∈ H, (x t : ℕ) = H.card := by simp [x]
   rw [hsum_eq] at hsum
-  have hm_le : (m : ℕ) ≤ (m : ℕ) * (q : ℕ) := Nat.le_mul_of_pos_right (m : ℕ) q.2
+  have hm_le : (m : ℕ) ≤ (m : ℕ) * (q : ℕ) := Nat.le_mul_of_pos_right (m : ℕ) q.property
   change H.card = (m : ℕ) * (q : ℕ) at hsum
   omega
 
@@ -777,7 +782,7 @@ private lemma factorization_two_pow_mul_of_odd {k q : ℕ} (hq : q % 2 = 1) :
   have hq0 : q ≠ 0 := by omega
   have hndvd : ¬ (2 ∣ q) := by omega
   have hpow0 : (2 : ℕ) ^ k ≠ 0 := pow_ne_zero k (by omega)
-  rw [Nat.factorization_mul hpow0 hq0, Finsupp.add_apply,
+  rw [Nat.factorization_mul hpow0 hq0, add_apply,
     Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
     Nat.factorization_eq_zero_of_not_dvd hndvd, add_zero]
 
@@ -793,7 +798,7 @@ theorem not_isIPrStar_twoPowTwoValCompl {r : ℕ} (hr : 1 ≤ r) :
   obtain ⟨r', rfl⟩ : ∃ r' : ℕ, r = r' + 1 := ⟨r - 1, by omega⟩
   intro h
   let x : Fin (r' + 1) → ℕ+ :=
-    fun i ↦ ⟨2 ^ ((r' + 1) + 1 + i.1), Nat.pos_of_ne_zero (pow_ne_zero _ (by omega))⟩
+    fun i ↦ ⟨2 ^ ((r' + 1) + 1 + i.val), Nat.pos_of_ne_zero (pow_ne_zero _ (by omega))⟩
   obtain ⟨s, hsW, hsFS⟩ := h (B := {s : ℕ+ | Hindman.FSFin x s}) ⟨x, fun _ hs ↦ hs⟩
   rw [mem_twoPowTwoValCompl_iff] at hsW
   rw [Set.mem_ofPred_eq, Hindman.fsFin_pnat_iff_exists_finsetSum] at hsFS
@@ -801,31 +806,31 @@ theorem not_isIPrStar_twoPowTwoValCompl {r : ℕ} (hr : 1 ≤ r) :
   let i₀ : Fin (r' + 1) := H.min' hH_ne
   have hi₀_mem : i₀ ∈ H := H.min'_mem hH_ne
   have hfactor : (s : ℕ) =
-      2 ^ ((r' + 1) + 1 + i₀.1) * (1 + ∑ i ∈ H.erase i₀, 2 ^ (i.1 - i₀.1)) := by
+      2 ^ ((r' + 1) + 1 + i₀.val) * (1 + ∑ i ∈ H.erase i₀, 2 ^ (i.val - i₀.val)) := by
     rw [← hsum, ← Finset.add_sum_erase _ _ hi₀_mem, mul_add, mul_one, Finset.mul_sum]
     congr 1
     refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hilt : i₀.1 < i.1 := Finset.min'_lt_of_mem_erase_min' H _ hi
-    have hexp : (r' + 1) + 1 + i.1 = ((r' + 1) + 1 + i₀.1) + (i.1 - i₀.1) := by omega
-    change 2 ^ ((r' + 1) + 1 + i.1) = 2 ^ ((r' + 1) + 1 + i₀.1) * 2 ^ (i.1 - i₀.1)
+    have hilt : i₀.val < i.val := Finset.min'_lt_of_mem_erase_min' H _ hi
+    have hexp : (r' + 1) + 1 + i.val = ((r' + 1) + 1 + i₀.val) + (i.val - i₀.val) := by omega
+    change 2 ^ ((r' + 1) + 1 + i.val) = 2 ^ ((r' + 1) + 1 + i₀.val) * 2 ^ (i.val - i₀.val)
     rw [← pow_add, hexp]
-  have hodd : (1 + ∑ i ∈ H.erase i₀, 2 ^ (i.1 - i₀.1)) % 2 = 1 := by
-    have hdiv : ∀ i ∈ H.erase i₀, 2 ^ (i.1 - i₀.1) % 2 = 0 := by
+  have hodd : (1 + ∑ i ∈ H.erase i₀, 2 ^ (i.val - i₀.val)) % 2 = 1 := by
+    have hdiv : ∀ i ∈ H.erase i₀, 2 ^ (i.val - i₀.val) % 2 = 0 := by
       intro i hi
-      have hilt : i₀.1 < i.1 := Finset.min'_lt_of_mem_erase_min' H _ hi
-      obtain ⟨c, hc⟩ := Nat.exists_eq_add_of_le (show 1 ≤ i.1 - i₀.1 by omega)
+      have hilt : i₀.val < i.val := Finset.min'_lt_of_mem_erase_min' H _ hi
+      obtain ⟨c, hc⟩ := Nat.exists_eq_add_of_le (show 1 ≤ i.val - i₀.val by omega)
       rw [hc, pow_add, pow_one]; omega
     rw [Nat.add_mod, Finset.sum_nat_mod, Finset.sum_congr rfl hdiv, Finset.sum_const_zero]
     rfl
-  have hval : (s : ℕ).factorization 2 = (r' + 1) + 1 + i₀.1 := by
+  have hval : (s : ℕ).factorization 2 = (r' + 1) + 1 + i₀.val := by
     rw [hfactor]; exact factorization_two_pow_mul_of_odd hodd
   have hs_lt : (s : ℕ) < 2 ^ (2 * (r' + 1) + 1) := by
-    have hle_univ : (s : ℕ) ≤ ∑ i : Fin (r' + 1), 2 ^ ((r' + 1) + 1 + i.1) := by
+    have hle_univ : (s : ℕ) ≤ ∑ i : Fin (r' + 1), 2 ^ ((r' + 1) + 1 + i.val) := by
       rw [← hsum]; exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _
-    have huniv_eq : (∑ i : Fin (r' + 1), 2 ^ ((r' + 1) + 1 + i.1)) =
+    have huniv_eq : (∑ i : Fin (r' + 1), 2 ^ ((r' + 1) + 1 + i.val)) =
         2 ^ ((r' + 1) + 1) * ∑ j ∈ Finset.range (r' + 1), 2 ^ j := by
       rw [Finset.mul_sum]
-      refine Finset.sum_bij (fun i _ ↦ i.1) (fun i _ ↦ Finset.mem_range.mpr i.2)
+      refine Finset.sum_bij (fun i _ ↦ i.val) (fun i _ ↦ Finset.mem_range.mpr i.isLt)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun j hj ↦ ⟨⟨j, Finset.mem_range.mp hj⟩, Finset.mem_univ _, rfl⟩) ?_
       intro i _; rw [← pow_add]
@@ -851,7 +856,7 @@ theorem isIPStar_twoPowTwoValCompl : Set.twoPowTwoValCompl.IsIPStar := by
     fun n ↦ (Nat.mul_div_cancel' (Nat.ordProj_dvd (y.get n : ℕ) 2)).symm
   have hq_odd : ∀ n : ℕ, q n % 2 = 1 := by
     intro n
-    have hndvd : ¬ (2 ∣ q n) := Nat.not_dvd_ordCompl Nat.prime_two (y.get n).2.ne'
+    have hndvd : ¬ (2 ∣ q n) := Nat.not_dvd_ordCompl Nat.prime_two (y.get n).property.ne'
     omega
   let a : ℕ := v 0
   let Shi : Set ℕ := {n : ℕ | 1 ≤ n ∧ a < v n}
@@ -865,9 +870,9 @@ theorem isIPStar_twoPowTwoValCompl : Set.twoPowTwoValCompl.IsIPStar := by
     have hK_ge : 2 ^ (2 * a) ≤ ∑ t ∈ K, (y.get t : ℕ) := by
       rw [← hKcard]
       calc K.card = ∑ _t ∈ K, 1 := by simp
-        _ ≤ ∑ t ∈ K, (y.get t : ℕ) := Finset.sum_le_sum fun t _ ↦ (y.get t).2
+        _ ≤ ∑ t ∈ K, (y.get t : ℕ) := Finset.sum_le_sum fun t _ ↦ (y.get t).property
     have hN_gt : 2 ^ (2 * a) < N :=
-      lt_of_le_of_lt hK_ge (by rw [hN_split]; exact Nat.lt_add_of_pos_left (y.get 0).2)
+      lt_of_le_of_lt hK_ge (by rw [hN_split]; exact Nat.lt_add_of_pos_left (y.get 0).property)
     have hN_pos : 0 < N := Nat.zero_lt_of_lt hN_gt
     have hdvd_K : 2 ^ (a + 1) ∣ ∑ t ∈ K, (y.get t : ℕ) := by
       refine Finset.dvd_sum fun t ht ↦ ?_
@@ -896,7 +901,7 @@ theorem isIPStar_twoPowTwoValCompl : Set.twoPowTwoValCompl.IsIPStar := by
         (fun k₁ k₂ h ↦ by have h' : M + k₁ = M + k₂ := congrArg Subtype.val h; omega)
     let cod : Type := {b : ℕ // b ≤ a}
     have hcod_fin : Finite cod := (Set.finite_Iic a).to_subtype
-    let f : dom → cod := fun n ↦ ⟨v n.1, hle_a n.1 n.2⟩
+    let f : dom → cod := fun n ↦ ⟨v n.val, hle_a n.val n.property⟩
     obtain ⟨⟨b, hb⟩, hfib⟩ := Finite.exists_infinite_fiber f
     let Fb : Set ℕ := {n : ℕ | M ≤ n ∧ v n = b}
     have hFb_inf : Fb.Infinite := by
@@ -909,7 +914,7 @@ theorem isIPStar_twoPowTwoValCompl : Set.twoPowTwoValCompl.IsIPStar := by
     let N : ℕ := ∑ t ∈ H, (y.get t : ℕ)
     have hN_ge : H.card ≤ N := by
       calc H.card = ∑ _t ∈ H, 1 := by simp
-        _ ≤ ∑ t ∈ H, (y.get t : ℕ) := Finset.sum_le_sum fun t _ ↦ (y.get t).2
+        _ ≤ ∑ t ∈ H, (y.get t : ℕ) := Finset.sum_le_sum fun t _ ↦ (y.get t).property
     have hN_gt : 2 ^ (2 * b) < N := by omega
     have hN_pos : 0 < N := Nat.zero_lt_of_lt hN_gt
     have hN_fac : N = 2 ^ b * ∑ t ∈ H, q t := by

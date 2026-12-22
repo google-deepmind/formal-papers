@@ -69,6 +69,12 @@ connecting the Beta--Binomial, Negative-Binomial, Logarithmic-Series, and Poisso
   `ProbabilityTheory.polyaUrnPairMeasure_correlation_one_one`,
   `ProbabilityTheory.not_tendsto_betaBinomialMeasure_real_singleton_of_const_one`,
   `ProbabilityTheory.not_tendsto_betaBinomialMeasure_real_singleton_of_const_trials`.
+
+## References
+
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

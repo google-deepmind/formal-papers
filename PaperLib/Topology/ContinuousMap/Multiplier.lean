@@ -2,7 +2,9 @@ module
 
 public import Mathlib.Topology.Compactification.StoneCech
 public import Mathlib.Topology.ContinuousMap.Compact
-public import TauCeti.Analysis.Normed.Algebra.DoubleCentralizer
+public import TauCeti.Analysis.Normed.Algebra.Multiplier.DoubleCentralizer
+public import TauCeti.Analysis.Normed.Group.Star
+public import TauCeti.RingTheory.TwoSidedIdeal.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 import PaperLib.Topology.ContinuousMap.Cocompact.Density
@@ -275,7 +277,7 @@ private noncomputable def stoneCechExtendBCF (f : X →ᵇ 𝕜) : C(StoneCech X
         closedBall (0 : 𝕜) ‖f‖)) :=
     Continuous.subtype_mk f.continuous _
   ⟨Subtype.val ∘ stoneCechExtend hg,
-    continuous_subtype_val.comp (continuous_stoneCechExtend hg)⟩
+    continuous_subtypeVal.comp (continuous_stoneCechExtend hg)⟩
 
 private theorem stoneCechExtendBCF_stoneCechUnit (f : X →ᵇ 𝕜) (x : X) :
     stoneCechExtendBCF f (stoneCechUnit x) = f x := by
@@ -344,7 +346,7 @@ theorem norm_stoneCechStarAlgEquiv (f : X →ᵇ 𝕜) :
         (⟨f y, mem_closedBall_zero_iff.mpr (f.norm_coe_le_norm y)⟩ :
           closedBall (0 : 𝕜) ‖f‖)) :=
       Continuous.subtype_mk f.continuous _
-    exact mem_closedBall_zero_iff.mp (stoneCechExtend hg z).2
+    exact mem_closedBall_zero_iff.mp (stoneCechExtend hg z).property
   · refine (BoundedContinuousFunction.norm_le
       (norm_nonneg (stoneCechStarAlgEquiv X 𝕜 f))).mpr fun x ↦ ?_
     rw [← stoneCechStarAlgEquiv_apply_stoneCechUnit f x]

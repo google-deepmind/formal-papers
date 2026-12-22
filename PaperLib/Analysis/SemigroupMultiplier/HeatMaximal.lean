@@ -50,22 +50,22 @@ variable {Y : Type*} [MeasurableSpace Y]
 /-- The maximal operator associated with a real kernel family `P : ℝ → Y → Y → ℝ`:
 `heatMaximalOp μ P f x = ⨆ t > 0, ‖∫ y, (P t x y : ℂ) * f y ∂μ‖ₑ`. -/
 def heatMaximalOp (μ : Measure Y) (P : ℝ → Y → Y → ℝ) (f : Y → ℂ) (x : Y) : ℝ≥0∞ :=
-  ⨆ t : Ioi (0 : ℝ), ‖∫ y, (P t.1 x y : ℂ) * f y ∂μ‖ₑ
+  ⨆ t : Ioi (0 : ℝ), ‖∫ y, (P t.val x y : ℂ) * f y ∂μ‖ₑ
 
 /-- Definitional unfolding of `MeasureTheory.heatMaximalOp`. -/
 theorem heatMaximalOp_def (μ : Measure Y) (P : ℝ → Y → Y → ℝ) (f : Y → ℂ) (x : Y) :
-    heatMaximalOp μ P f x = ⨆ t : Ioi (0 : ℝ), ‖∫ y, (P t.1 x y : ℂ) * f y ∂μ‖ₑ :=
+    heatMaximalOp μ P f x = ⨆ t : Ioi (0 : ℝ), ‖∫ y, (P t.val x y : ℂ) * f y ∂μ‖ₑ :=
   rfl
 
 theorem le_heatMaximalOp (μ : Measure Y) (P : ℝ → Y → Y → ℝ) (f : Y → ℂ) (x : Y) {t : ℝ}
     (ht : 0 < t) :
     ‖∫ y, (P t x y : ℂ) * f y ∂μ‖ₑ ≤ heatMaximalOp μ P f x :=
-  le_iSup (fun s : Ioi (0 : ℝ) ↦ ‖∫ y, (P s.1 x y : ℂ) * f y ∂μ‖ₑ) ⟨t, ht⟩
+  le_iSup (fun s : Ioi (0 : ℝ) ↦ ‖∫ y, (P s.val x y : ℂ) * f y ∂μ‖ₑ) ⟨t, ht⟩
 
 theorem heatMaximalOp_le {μ : Measure Y} {P : ℝ → Y → Y → ℝ} {f : Y → ℂ} {x : Y} {b : ℝ≥0∞}
     (hb : ∀ t : ℝ, 0 < t → ‖∫ y, (P t x y : ℂ) * f y ∂μ‖ₑ ≤ b) :
     heatMaximalOp μ P f x ≤ b :=
-  iSup_le fun s ↦ hb s.1 s.2
+  iSup_le fun s ↦ hb s.val s.property
 
 @[simp]
 theorem heatMaximalOp_zero (μ : Measure Y) (P : ℝ → Y → Y → ℝ) (x : Y) :

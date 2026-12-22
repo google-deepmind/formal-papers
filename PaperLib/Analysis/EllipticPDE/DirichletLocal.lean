@@ -274,10 +274,12 @@ theorem memLp_value_and_gradient_of_wkp2_top_subcritical
   have hBtop : closure B ⊆ ((⊤ : Opens E) : Set E) := subset_univ _
   obtain ⟨C, hC⟩ := W1p.exists_eLpNorm_value_le_of_subcritical_gain (μ := volume)
     (Ω := (⊤ : Opens E)) hps hgap hBc hBtop
+  have hs_pos : (0 : ℝ≥0∞) < s :=
+    lt_of_lt_of_le zero_lt_one ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans (ENNReal.coe_le_coe.2 hps))
   have hval : MemLp (Wkp.value 2 u) (s : ℝ≥0∞) (volume.restrict B) := by
     have hle := hC (Wkp.firstOrder 1 u)
     rw [Wkp.value_firstOrder] at hle
-    exact hle.trans_lt (by finiteness)
+    exact (memLp_iff_eLpNorm_of_pos hs_pos).2 (hle.trans_lt (by finiteness))
   let b := stdOrthonormalBasis ℝ E
   have hcoord : ∀ i, MemLp (fun x ↦ ⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x, b i⟫_ℝ)
       (s : ℝ≥0∞) (volume.restrict B) := fun i ↦ by
@@ -307,7 +309,7 @@ theorem memLp_value_and_gradient_of_wkp2_top_subcritical
       filter_upwards [ae_restrict_of_ae_restrict_of_subset (subset_univ B) htop] with x hx
       rw [W1p.value_mk, hx, innerSL_apply_apply, real_inner_comm]
     have hmem_gi : MemLp (W1p.value gi) (s : ℝ≥0∞) (volume.restrict B) :=
-      (hC gi).trans_lt (by finiteness)
+      (memLp_iff_eLpNorm_of_pos hs_pos).2 ((hC gi).trans_lt (by finiteness))
     exact hmem_gi.ae_eq hgi_ae
   have hsum_set : ∀ t : Finset (Fin (Module.finrank ℝ E)),
       MemLp (fun x ↦ ∑ i ∈ t, ⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x, b i⟫_ℝ • b i)
@@ -482,7 +484,7 @@ theorem memLp_leibniz_trace_rhs {s : ℝ≥0∞} {S : Set E}
     have hgζm := (hζ_cd.gradient_right (m := ∞) (by simp)).continuous.aestronglyMeasurable
       (μ := volume.restrict S)
     have hD2m := hD2_cont.aestronglyMeasurable (μ := volume.restrict S)
-    have hsmul_cont := (ContinuousLinearMap.smulRightL ℝ E E).isBoundedBilinearMap.continuous
+    have hsmul_cont := (isBoundedBilinearMap_smulRight (𝕜 := ℝ) (E := E) (F := E)).continuous
     have hR1 := hsmul_cont.comp_aestronglyMeasurable
       (((innerSL ℝ).continuous.comp_aestronglyMeasurable hgζm).prodMk hG.aestronglyMeasurable)
     have hR2 := hsmul_cont.comp_aestronglyMeasurable
@@ -721,7 +723,7 @@ private lemma memLp_leibniz_rhs_interior {n : ℕ} {p s : ℝ≥0}
       · have hxWη : x ∈ (Wη : Set (EuclideanSpace ℝ (Fin n))) := ⟨hη_one hxζ, hxB⟩
         have huηx : Wkp.value 2 u_η x = Wkp.value 2 u x := by
           rw [huη, indicator_of_mem hxΩ, (interior_subset hxWη.1 : η x = 1), one_mul]
-        rw [huηx, hgn hxWη]
+        rw [huηx, hgn hxWη, leibnizRemainder_def]
         congr 1; congr 1
         rw [ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_add,
           ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_smul,
@@ -734,10 +736,9 @@ private lemma memLp_leibniz_rhs_interior {n : ℕ} {p s : ℝ≥0}
           have hp := hpde hxΩ
           rw [strongNonDivergenceOp_apply] at hp
           linarith
-        rw [hprin, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_add, map_add, map_add]
-        ring
+        rw [hprin]
       · obtain ⟨hζ0, hgζ0, hD2ζ0⟩ := grad_and_hess_eq_zero_of_notMem_tsupport hxζ
-        simp [hζ0, hgζ0, hD2ζ0]
+        simp [hζ0, hgζ0, hD2ζ0, leibnizRemainder_eq_zero_of_notMem_tsupport hxζ]
     · have hxζ : x ∉ tsupport ζ := fun hx ↦ hxB (hζ_supp hx)
       rw [indicator_of_notMem hxB, indicator_of_notMem hxB, hval]
       by_cases hxΩ : x ∈ (Omega : Set (EuclideanSpace ℝ (Fin n)))
@@ -899,8 +900,8 @@ theorem exists_interior_bootstrap_step {n : ℕ} {p s : ℝ≥0}
     rw [h1x]
     by_cases hxΩ : x ∈ (Omega : Set (EuclideanSpace ℝ (Fin n)))
     · rw [indicator_of_mem hxΩ, h2x hxΩ]
-      obtain ⟨hζ0, hgζ0, hD2ζ0⟩ := grad_and_hess_eq_zero_of_notMem_tsupport hxK
-      simp [hζ0, hgζ0, hD2ζ0]
+      obtain ⟨hζ0, -, -⟩ := grad_and_hess_eq_zero_of_notMem_tsupport hxK
+      simp [hζ0, leibnizRemainder_eq_zero_of_notMem_tsupport hxK]
     · exact indicator_of_notMem hxΩ _
   have hh₁_ae : (h₁ : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume]
       fun x ↦ Wkp.value 2 w₁ x -
@@ -1023,7 +1024,7 @@ private lemma fin_prod_partition_sum {E : Type*} (m : ℕ) (φ : Fin m → E →
       · intro j₁ _ j₂ _ h; exact Fin.castSucc_injective m h
       · intro j hj
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj
-        exact ⟨⟨j.1, lt_trans hj k.isLt⟩,
+        exact ⟨⟨j.val, lt_trans hj k.isLt⟩,
           by simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]; exact hj,
           Fin.ext rfl⟩
       · intro j _; rfl
@@ -1036,7 +1037,7 @@ private lemma fin_prod_partition_sum {E : Type*} (m : ℕ) (φ : Fin m → E →
       · intro j₁ _ j₂ _ h; exact Fin.castSucc_injective m h
       · intro j hj
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj
-        exact ⟨⟨j.1, hj⟩, Finset.mem_univ _, Fin.ext rfl⟩
+        exact ⟨⟨j.val, hj⟩, Finset.mem_univ _, Fin.ext rfl⟩
       · intro j _; rfl
     simp_rw [hprev, hlast]
     rw [ih (fun j ↦ φ j.castSucc)]
@@ -1057,13 +1058,13 @@ theorem exists_smooth_partition_of_compact {E : Type*} [NormedAddCommGroup E]
     obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov hx)
     obtain ⟨r, hr, hbr⟩ := Metric.isOpen_iff.1 (U i).isOpen x hi
     exact ⟨i, r / 2, half_pos hr, (closedBall_subset_ball (half_lt_self hr)).trans hbr⟩
-  choose idx rad hrad hsub using fun x : K ↦ hex x.1 x.2
-  have hopen : K ⊆ ⋃ x : K, ball x.1 (rad x) := fun x hx ↦
+  choose idx rad hrad hsub using fun x : K ↦ hex x.val x.property
+  have hopen : K ⊆ ⋃ x : K, ball x.val (rad x) := fun x hx ↦
     mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self (hrad ⟨x, hx⟩)⟩
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (rad x))
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (rad x))
     (fun _ ↦ isOpen_ball) hopen
   let L : Fin m → Set E := fun i ↦
-    ⋃ x ∈ t.filter (fun y ↦ idx y = i), closedBall x.1 (rad x)
+    ⋃ x ∈ t.filter (fun y ↦ idx y = i), closedBall x.val (rad x)
   have hLcpt : ∀ i, IsCompact (L i) := fun i ↦
     (t.filter (fun y ↦ idx y = i)).isCompact_biUnion fun x _ ↦ isCompact_closedBall _ _
   have hLsub : ∀ i, L i ⊆ (U i : Set E) := fun i ↦

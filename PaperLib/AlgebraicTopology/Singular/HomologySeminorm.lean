@@ -204,7 +204,7 @@ theorem singularHomologyL1Seminorm_map (e : X ≃ₜ Y)
       (TopCat.of X)) :
     TopCat.singularHomologyL1Seminorm
         ((((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k V)).map
-          (TopCat.ofHom (e : C(X, Y)))).hom α) =
+          (TopCat.ofHom e.toContinuousMap)).hom α) =
       TopCat.singularHomologyL1Seminorm α :=
   e.toHomotopyEquiv.singularHomologyL1Seminorm_map α
 
@@ -380,8 +380,8 @@ theorem singularHomologyL1Seminorm_zero_eq_sum
         ∑ D ∈ f.support,
           (Finsupp.single (TopCat.toSSetObj₀Equiv.symm (rep D)) (f D))
             (TopCat.toSSetObj₀Equiv.symm (rep C)) := by
-      simpa only [Finsupp.lapply_apply] using
-        map_sum (Finsupp.lapply (TopCat.toSSetObj₀Equiv.symm (rep C)) (R := ℕ) (M := V))
+      simpa only [FunLike.evalLinearMap_apply] using
+        map_sum (FunLike.evalLinearMap ℕ _ (TopCat.toSSetObj₀Equiv.symm (rep C)))
           (fun D ↦ Finsupp.single (TopCat.toSSetObj₀Equiv.symm (rep D)) (f D)) f.support
     rw [happ, Finset.sum_eq_single C]
     · simp
@@ -510,8 +510,8 @@ theorem chainL1Norm_singularTransfer_f {k : Type*} [Ring k] {V : Type u}
     intro σ hσ τ hτ
     have hpτ : (TopCat.toSSet.map p).app (Opposite.op ⦋n⦌) τ = σ := by simpa using hτ
     have happ :=
-      congrArg (fun g : (TopCat.toSSet.obj E) _⦋n⦌ →₀ V ↦ Finsupp.lapply τ (R := ℕ) g) hfeq
-    simp only [map_sum, Finsupp.lapply_apply] at happ
+      congrArg (fun g : (TopCat.toSSet.obj E) _⦋n⦌ →₀ V ↦ FunLike.evalLinearMap ℕ _ τ g) hfeq
+    simp only [map_sum, FunLike.evalLinearMap_apply] at happ
     rw [happ, Finset.sum_eq_single σ]
     · rw [Finset.sum_eq_single τ]
       · simp

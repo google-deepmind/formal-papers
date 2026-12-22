@@ -17,7 +17,13 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -86,11 +92,7 @@ private lemma norm_compLp_lie {E F : Type*} [NormedAddCommGroup E] [NormedSpace 
     [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure ℝ}
     (e : E ≃ₗᵢ[ℝ] F) (f : Lp E 2 μ) :
     ‖e.toLinearIsometry.toContinuousLinearMap.compLp f‖ = ‖f‖ := by
-  have hsq : ‖e.toLinearIsometry.toContinuousLinearMap.compLp f‖ ^ 2 = ‖f‖ ^ 2 := by
-    rw [← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq]
-    exact integral_congr_ae
-      ((e.toLinearIsometry.toContinuousLinearMap.coeFn_compLp f).mono fun x hx ↦ by simp [hx])
-  nlinarith [norm_nonneg (e.toLinearIsometry.toContinuousLinearMap.compLp f), norm_nonneg f]
+  simp
 
 /-! ### 1. Spatial Weak Derivatives and Norm Decomposition on `W^{k,2}(ℝ)` -/
 
@@ -183,27 +185,28 @@ private def wkpDeriv1DSpec :
     let Lk := (iterGradInnerStepLIE k).toLinearIsometry.toContinuousLinearMap
     let L := (iterGradInnerStepLIE (k + 1)).toLinearIsometry.toContinuousLinearMap
     let D := L.compLp (Wkp.iteratedGradient (k + 2) u)
-    have hD : HasWeakFDerivOn (volume : Measure ℝ) ⊤ (Wkp.iteratedGradient k prev.1) D := by
-      have hprev : Wkp.iteratedGradient k prev.1 =
-          Lk.compLp (Wkp.iteratedGradient (k + 1) (Wkp.lowerOrder (k + 2) u)) := prev.2.2
+    have hD : HasWeakFDerivOn (volume : Measure ℝ) ⊤ (Wkp.iteratedGradient k prev.val) D := by
+      have hprev : Wkp.iteratedGradient k prev.val =
+          Lk.compLp (Wkp.iteratedGradient (k + 1) (Wkp.lowerOrder (k + 2) u)) := prev.property.2
       rw [hprev]
       refine (((Wkp.hasWeakFDerivOn_iteratedGradient (k + 1) u).clm_comp Lk).congr_ae
         (EventuallyEq.symm
           (Lk.coeFn_compLp (Wkp.iteratedGradient (k + 1) (Wkp.lowerOrder (k + 2) u))))
         ).congr_ae_deriv ((L.coeFn_compLp _).mono fun x hx ↦ by rw [hx]; rfl)
-    ⟨Wkp.mk k prev.1 D hD, ⟨by rw [Wkp.value_mk, prev.2.1, ← Wkp.firstOrder_succ],
-      Wkp.iteratedGradient_mk k prev.1 D hD⟩⟩
+    ⟨Wkp.mk k prev.val D hD, ⟨by rw [Wkp.value_mk, prev.property.1, ← Wkp.firstOrder_succ],
+      Wkp.iteratedGradient_mk k prev.val D hD⟩⟩
 
 private def wkpDeriv1DAux (k : ℕ) (u : Wkp (volume : Measure ℝ) ⊤ 2 (k + 1)) :
-    Wkp (volume : Measure ℝ) ⊤ 2 k := (wkpDeriv1DSpec k u).1
+    Wkp (volume : Measure ℝ) ⊤ 2 k := (wkpDeriv1DSpec k u).val
 
 private lemma value_wkpDeriv1DAux (k : ℕ) (u : Wkp (volume : Measure ℝ) ⊤ 2 (k + 1)) :
-    Wkp.value k (wkpDeriv1DAux k u) = W1p.gradient (Wkp.firstOrder k u) := (wkpDeriv1DSpec k u).2.1
+    Wkp.value k (wkpDeriv1DAux k u) = W1p.gradient (Wkp.firstOrder k u) :=
+      (wkpDeriv1DSpec k u).property.1
 
 private lemma iteratedGradient_wkpDeriv1DAux (k : ℕ) (u : Wkp (volume : Measure ℝ) ⊤ 2 (k + 2)) :
     Wkp.iteratedGradient k (wkpDeriv1DAux (k + 1) u) =
       (iterGradInnerStepLIE k).toLinearIsometry.toContinuousLinearMap.compLp
-        (Wkp.iteratedGradient (k + 1) u) := (wkpDeriv1DSpec (k + 1) u).2.2
+        (Wkp.iteratedGradient (k + 1) u) := (wkpDeriv1DSpec (k + 1) u).property.2
 
 private lemma hasWeakLineDerivOn_wkpDeriv1DAux (k : ℕ) (u : Wkp (volume : Measure ℝ) ⊤ 2 (k + 1)) :
     HasWeakLineDerivOn (volume : Measure ℝ) ⊤ (Wkp.value (k + 1) u)
@@ -342,7 +345,7 @@ theorem norm_wkpIterDeriv1D_self_eq_norm_iteratedGradient :
 `‖u‖² = ∑_{j : Fin (k + 1)} ‖∂_x^j u‖_{L²}²`. -/
 theorem norm_sq_wkp_eq_sum_iterDeriv1D :
     ∀ (k : ℕ) (u : Wkp (volume : Measure ℝ) ⊤ 2 k),
-      ‖u‖ ^ 2 = ∑ j : Fin (k + 1), ‖wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) u‖ ^ 2
+      ‖u‖ ^ 2 = ∑ j : Fin (k + 1), ‖wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) u‖ ^ 2
   | 0, u => by
       rw [Fin.sum_univ_one]
       change ‖u‖ ^ 2 = ‖wkpIterDeriv1D 0 0 le_rfl u‖ ^ 2
@@ -355,7 +358,8 @@ theorem norm_sq_wkp_eq_sum_iterDeriv1D :
       rw [Fin.sum_univ_castSucc]
       congr 1
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      change ‖wkpIterDeriv1D j.1 (k + 1) (Nat.le_succ_of_le (Nat.lt_succ_iff.mp j.2)) u‖ ^ 2 = _
+      change ‖wkpIterDeriv1D j.val (k + 1) (Nat.le_succ_of_le (Nat.lt_succ_iff.mp j.isLt)) u‖ ^ 2 =
+        _
       rw [wkpIterDeriv1D_lowerOrder]
 
 /-- Range-sum form of the exact squared-norm decomposition on `W^{k,2}(ℝ)`. -/
@@ -365,7 +369,7 @@ theorem norm_sq_wkp_eq_sum_range_iterDeriv1D (k : ℕ) (u : Wkp (volume : Measur
   rw [norm_sq_wkp_eq_sum_iterDeriv1D k u, ← Fin.sum_univ_eq_sum_range
     (fun j ↦ if h : j ≤ k then ‖wkpIterDeriv1D j k h u‖ ^ 2 else 0)]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hle : j.1 ≤ k := Nat.lt_succ_iff.mp j.2
+  have hle : j.val ≤ k := Nat.lt_succ_iff.mp j.isLt
   simp [hle]
 
 /-- Norm-squared decomposition on `W^{1,2}(ℝ)`. -/
@@ -637,14 +641,15 @@ private theorem fourier_ofReal_neg_ae (f : Lp ℝ 2 (volume : Measure ℝ)) :
       (isClosed_eq (negLpCLM.comp F).continuous (conjLpCLM.comp F).continuous) fun g ↦ ?_
     let gC : 𝓢(ℝ, ℂ) := g.postcompCLM Complex.ofRealCLM
     have hcomp : Complex.ofRealCLM.compLp (g.toLp 2) = gC.toLp 2 := Lp.ext (by
-      filter_upwards [Complex.ofRealCLM.coeFn_compLp (g.toLp 2), g.coeFn_toLp 2 volume,
-        gC.coeFn_toLp 2 volume] with x h1 h2 h3
+      filter_upwards [Complex.ofRealCLM.coeFn_compLp (g.toLp 2),
+        g.coeFn_toLp (p := 2) (by norm_num) volume,
+        gC.coeFn_toLp (p := 2) (by norm_num) volume] with x h1 h2 h3
       rw [h1, Complex.ofRealCLM_apply, h2, h3]; rfl)
     have hFg_eq : F (g.toLp 2) = (𝓕 gC).toLp 2 := by
       change 𝓕 (Complex.ofRealCLM.compLp (g.toLp 2)) = (𝓕 gC).toLp 2
       rw [hcomp, SchwartzMap.toLp_fourier_eq]
     have hFg : (F (g.toLp 2) : ℝ → ℂ) =ᵐ[volume] fun ξ ↦ (𝓕 gC : 𝓢(ℝ, ℂ)) ξ := by
-      rw [hFg_eq]; exact (𝓕 gC : 𝓢(ℝ, ℂ)).coeFn_toLp 2 volume
+      rw [hFg_eq]; exact (𝓕 gC : 𝓢(ℝ, ℂ)).coeFn_toLp (p := 2) (by norm_num) volume
     apply Lp.ext
     filter_upwards [coeFn_negLpCLM (F (g.toLp 2)), coeFn_conjLpCLM (F (g.toLp 2)),
       (Measure.measurePreserving_neg volume).quasiMeasurePreserving.ae_eq_comp hFg, hFg]
@@ -680,16 +685,17 @@ private theorem fourierInv_im_eq_zero_of_hermitian {g : Lp ℂ 2 (volume : Measu
       fun φ ↦ ?_
     let φC : 𝓢(ℝ, ℂ) := φ.postcompCLM Complex.conjCLE.toContinuousLinearMap
     have hconjφ : conjLpCLM (φ.toLp 2) = φC.toLp 2 := Lp.ext (by
-      filter_upwards [coeFn_conjLpCLM (φ.toLp 2), φ.coeFn_toLp 2 volume,
-        φC.coeFn_toLp 2 volume] with x h1 h2 h3; rw [h1, h2, h3]; rfl)
+      filter_upwards [coeFn_conjLpCLM (φ.toLp 2), φ.coeFn_toLp (p := 2) (by norm_num) volume,
+        φC.coeFn_toLp (p := 2) (by norm_num) volume] with x h1 h2 h3; rw [h1, h2, h3]; rfl)
     have hL1 : (FL.comp conjLpCLM) (φ.toLp 2) = (𝓕 φC).toLp 2 := by
       change 𝓕 (conjLpCLM (φ.toLp 2)) = (𝓕 φC).toLp 2; rw [hconjφ, SchwartzMap.toLp_fourier_eq]
     have hFφ : (FL (φ.toLp 2) : ℝ → ℂ) =ᵐ[volume] fun ξ ↦ (𝓕 φ : 𝓢(ℝ, ℂ)) ξ := by
       have h1 : FL (φ.toLp 2) = (𝓕 φ).toLp 2 := SchwartzMap.toLp_fourier_eq φ
-      rw [h1]; exact (𝓕 φ : 𝓢(ℝ, ℂ)).coeFn_toLp 2 volume
+      rw [h1]; exact (𝓕 φ : 𝓢(ℝ, ℂ)).coeFn_toLp (p := 2) (by norm_num) volume
     apply Lp.ext
     filter_upwards [EventuallyEq.of_eq (congrArg (fun u : Lp ℂ 2 volume ↦ (u : ℝ → ℂ)) hL1),
-      (𝓕 φC : 𝓢(ℝ, ℂ)).coeFn_toLp 2 volume, coeFn_conjLpCLM (negLpCLM (FL (φ.toLp 2))),
+      (𝓕 φC : 𝓢(ℝ, ℂ)).coeFn_toLp (p := 2) (by norm_num) volume,
+      coeFn_conjLpCLM (negLpCLM (FL (φ.toLp 2))),
       coeFn_negLpCLM (FL (φ.toLp 2)),
       (Measure.measurePreserving_neg volume).quasiMeasurePreserving.ae_eq_comp hFφ]
       with ξ h0 h1 h2 h3 h4
@@ -794,12 +800,12 @@ private lemma rpow_half_sq_eq_zpow {y : ℝ} (hy : 0 < y) (d : ℤ) :
     show (d : ℝ) / 2 * (2 : ℕ) = (d : ℝ) by push_cast; ring, Real.rpow_intCast]
 
 private lemma one_add_pow_le_two_pow_sum {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :
-    (1 + x) ^ k ≤ 2 ^ k * ∑ j : Fin (k + 1), x ^ j.1 := by
-  have h0 : (1 : ℝ) ≤ ∑ j : Fin (k + 1), x ^ j.1 := by
-    simpa using Finset.single_le_sum (f := fun j : Fin (k + 1) ↦ x ^ j.1)
+    (1 + x) ^ k ≤ 2 ^ k * ∑ j : Fin (k + 1), x ^ j.val := by
+  have h0 : (1 : ℝ) ≤ ∑ j : Fin (k + 1), x ^ j.val := by
+    simpa using Finset.single_le_sum (f := fun j : Fin (k + 1) ↦ x ^ j.val)
       (fun _ _ ↦ pow_nonneg hx _) (Finset.mem_univ ⟨0, Nat.zero_lt_succ k⟩)
-  have hk_le : x ^ k ≤ ∑ j : Fin (k + 1), x ^ j.1 :=
-    Finset.single_le_sum (f := fun j : Fin (k + 1) ↦ x ^ j.1)
+  have hk_le : x ^ k ≤ ∑ j : Fin (k + 1), x ^ j.val :=
+    Finset.single_le_sum (f := fun j : Fin (k + 1) ↦ x ^ j.val)
       (fun _ _ ↦ pow_nonneg hx _) (Finset.mem_univ ⟨k, Nat.lt_succ_self k⟩)
   rcases le_total 1 x with h | h
   · exact (pow_le_pow_left₀ (by positivity) (by linarith : 1 + x ≤ 2 * x) k).trans
@@ -809,45 +815,45 @@ private lemma one_add_pow_le_two_pow_sum {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :
 
 private lemma sum_pow_mul_zpow_le {k k' : ℕ} {d : ℤ} (hkk' : (k' : ℤ) + d ≤ (k : ℤ))
     {C x : ℝ} (hx : 0 ≤ x) :
-    (∑ j : Fin (k' + 1), x ^ j.1) * (C ^ 2 * (1 + x) ^ d) ≤
-      (C ^ 2 * ((k' + 1 : ℝ) * 2 ^ k)) * ∑ j : Fin (k + 1), x ^ j.1 := by
-  have hsum_k' : ∑ j : Fin (k' + 1), x ^ j.1 ≤ (k' + 1 : ℝ) * (1 + x) ^ k' := by
-    calc ∑ j : Fin (k' + 1), x ^ j.1
+    (∑ j : Fin (k' + 1), x ^ j.val) * (C ^ 2 * (1 + x) ^ d) ≤
+      (C ^ 2 * ((k' + 1 : ℝ) * 2 ^ k)) * ∑ j : Fin (k + 1), x ^ j.val := by
+  have hsum_k' : ∑ j : Fin (k' + 1), x ^ j.val ≤ (k' + 1 : ℝ) * (1 + x) ^ k' := by
+    calc ∑ j : Fin (k' + 1), x ^ j.val
         ≤ ∑ _j : Fin (k' + 1), (1 + x) ^ k' := Finset.sum_le_sum fun j _ ↦
           (pow_le_pow_left₀ hx (by linarith) _).trans
-            (pow_le_pow_right₀ (by linarith) (Nat.lt_succ_iff.mp j.2))
+            (pow_le_pow_right₀ (by linarith) (Nat.lt_succ_iff.mp j.isLt))
       _ = (k' + 1 : ℝ) * (1 + x) ^ k' := by simp
   have hpow_zpow : (1 + x) ^ k' * (1 + x) ^ d ≤ (1 + x) ^ k := by
     rw [← zpow_natCast (1 + x) k', ← zpow_add₀ (by positivity), ← zpow_natCast (1 + x) k]
     exact zpow_le_zpow_right₀ (by linarith) hkk'
   have h1x_le := one_add_pow_le_two_pow_sum hx k
-  calc (∑ j : Fin (k' + 1), x ^ j.1) * (C ^ 2 * (1 + x) ^ d)
+  calc (∑ j : Fin (k' + 1), x ^ j.val) * (C ^ 2 * (1 + x) ^ d)
       ≤ ((k' + 1 : ℝ) * (1 + x) ^ k') * (C ^ 2 * (1 + x) ^ d) := by gcongr
     _ = C ^ 2 * (k' + 1 : ℝ) * ((1 + x) ^ k' * (1 + x) ^ d) := by ring
     _ ≤ C ^ 2 * (k' + 1 : ℝ) * (1 + x) ^ k := by gcongr
-    _ ≤ C ^ 2 * (k' + 1 : ℝ) * (2 ^ k * ∑ j : Fin (k + 1), x ^ j.1) := by gcongr
-    _ = (C ^ 2 * ((k' + 1 : ℝ) * 2 ^ k)) * ∑ j : Fin (k + 1), x ^ j.1 := by ring
+    _ ≤ C ^ 2 * (k' + 1 : ℝ) * (2 ^ k * ∑ j : Fin (k + 1), x ^ j.val) := by gcongr
+    _ = (C ^ 2 * ((k' + 1 : ℝ) * 2 ^ k)) * ∑ j : Fin (k + 1), x ^ j.val := by ring
 
 private lemma integrable_sum_pow_mul_norm_wkpFourier1D_sq (k : ℕ)
     (u : Wkp (volume : Measure ℝ) ⊤ 2 k) :
     Integrable (fun ξ : ℝ ↦
-      (∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1) * ‖wkpFourier1D k u ξ‖ ^ 2) volume ∧
-    ∫ ξ : ℝ, (∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1) * ‖wkpFourier1D k u ξ‖ ^ 2 =
+      (∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val) * ‖wkpFourier1D k u ξ‖ ^ 2) volume ∧
+    ∫ ξ : ℝ, (∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val) * ‖wkpFourier1D k u ξ‖ ^ 2 =
       ‖u‖ ^ 2 := by
   have hint : ∀ j : Fin (k + 1), Integrable (fun ξ : ℝ ↦
-      ((2 * Real.pi * ξ) ^ 2) ^ j.1 * ‖wkpFourier1D k u ξ‖ ^ 2) volume := fun j ↦ by
+      ((2 * Real.pi * ξ) ^ 2) ^ j.val * ‖wkpFourier1D k u ξ‖ ^ 2) volume := fun j ↦ by
     have hL2 := Lp.memLp (Lp.fourierTransformₗᵢ ℝ ℂ
-      (Complex.ofRealCLM.compLp (wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) u)))
+      (Complex.ofRealCLM.compLp (wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) u)))
     refine ((memLp_two_iff_integrable_sq_norm hL2.aestronglyMeasurable).mp hL2).congr ?_
-    filter_upwards [fourier_wkpIterDeriv1D_ae j.1 k (Nat.lt_succ_iff.mp j.2) u] with ξ hξ
-    rw [hξ, norm_mul, norm_pow, mul_pow, norm_two_pi_I_mul, ← pow_mul, mul_comm j.1 2,
+    filter_upwards [fourier_wkpIterDeriv1D_ae j.val k (Nat.lt_succ_iff.mp j.isLt) u] with ξ hξ
+    rw [hξ, norm_mul, norm_pow, mul_pow, norm_two_pi_I_mul, ← pow_mul, mul_comm j.val 2,
       pow_mul, sq_abs]
   refine ⟨(integrable_finsetSum _ fun j _ ↦ hint j).congr
     (.of_forall fun _ ↦ (Finset.sum_mul ..).symm), ?_⟩
   simp_rw [Finset.sum_mul]
   rw [integral_finsetSum _ fun j _ ↦ hint j, norm_sq_wkp_eq_sum_iterDeriv1D k u]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [norm_sq_wkpIterDeriv1D_eq_integral j.1 k (Nat.lt_succ_iff.mp j.2) u]
+  rw [norm_sq_wkpIterDeriv1D_eq_integral j.val k (Nat.lt_succ_iff.mp j.isLt) u]
   exact integral_congr_ae (.of_forall fun ξ ↦ by dsimp only; rw [← pow_mul])
 
 private lemma sq_norm_symbol_le_ae {m : ℝ → ℂ} {C : ℝ} {d : ℤ}
@@ -872,9 +878,9 @@ private theorem existsUnique_wkpFourierMultiplier_apply {k k' : ℕ} {d : ℤ}
     refine (hu_int.const_mul (C ^ 2 * ((k' + 1 : ℝ) * 2 ^ k))).mono' (hprod_meas.norm.pow 2)
       (hm_sq_ae.mono fun ξ hmsq ↦ ?_)
     rw [Real.norm_of_nonneg (sq_nonneg _), norm_mul, mul_pow]
-    have h1 : (1 : ℝ) ≤ ∑ j : Fin (k' + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1 := by
+    have h1 : (1 : ℝ) ≤ ∑ j : Fin (k' + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val := by
       have h0 := Finset.single_le_sum
-        (f := fun j : Fin (k' + 1) ↦ ((2 * Real.pi * ξ) ^ 2) ^ j.1)
+        (f := fun j : Fin (k' + 1) ↦ ((2 * Real.pi * ξ) ^ 2) ^ j.val)
         (fun _ _ ↦ pow_nonneg (sq_nonneg _) _) (Finset.mem_univ ⟨0, Nat.zero_lt_succ k'⟩)
       simpa only [pow_zero] using h0
     have hstep := (le_mul_of_one_le_left (by positivity : 0 ≤ C ^ 2 *
@@ -883,7 +889,7 @@ private theorem existsUnique_wkpFourierMultiplier_apply {k k' : ℕ} {d : ℤ}
     calc ‖m ξ‖ ^ 2 * ‖wkpFourier1D k u ξ‖ ^ 2
         ≤ (C ^ 2 * (1 + (2 * Real.pi * ξ) ^ 2) ^ d) * ‖wkpFourier1D k u ξ‖ ^ 2 := by gcongr
       _ ≤ ((C ^ 2 * ((k' + 1 : ℝ) * 2 ^ k)) *
-            ∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1) * ‖wkpFourier1D k u ξ‖ ^ 2 :=
+            ∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val) * ‖wkpFourier1D k u ξ‖ ^ 2 :=
           mul_le_mul_of_nonneg_right hstep (sq_nonneg _)
       _ = _ := by ring
   set g : Lp ℂ 2 (volume : Measure ℝ) := hprod_memLp.toLp _
@@ -925,9 +931,9 @@ private theorem existsUnique_wkpFourierMultiplier_apply {k k' : ℕ} {d : ℤ}
       _ = C ^ 2 * ((1 + (2 * Real.pi * ξ) ^ 2) ^ k' * (1 + (2 * Real.pi * ξ) ^ 2) ^ d) *
             ‖wkpFourier1D k u ξ‖ ^ 2 := by ring
       _ ≤ C ^ 2 * (1 + (2 * Real.pi * ξ) ^ 2) ^ k * ‖wkpFourier1D k u ξ‖ ^ 2 := by gcongr
-      _ ≤ C ^ 2 * (2 ^ k * ∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1) *
+      _ ≤ C ^ 2 * (2 ^ k * ∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val) *
             ‖wkpFourier1D k u ξ‖ ^ 2 := by gcongr
-      _ = C ^ 2 * 2 ^ k * ((∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1) *
+      _ = C ^ 2 * 2 ^ k * ((∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val) *
             ‖wkpFourier1D k u ξ‖ ^ 2) := by ring
   obtain ⟨v, hv, hv_uniq⟩ := existsUnique_wkp_of_memLp_fourier_weight k' f hf_weight
   refine ⟨v, ?_, fun w hw ↦ hv_uniq w ?_⟩
@@ -1006,17 +1012,17 @@ private lemma norm_wkpFourierMultiplierFun_le {k k' : ℕ} {d : ℤ} (hkk' : (k'
       rw [hξ, norm_mul, mul_pow]
     rw [hvn]
     have hle := sum_pow_mul_zpow_le hkk' (C := C) (sq_nonneg (2 * Real.pi * ξ))
-    calc (∑ j : Fin (k' + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1) *
+    calc (∑ j : Fin (k' + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val) *
             (‖m ξ‖ ^ 2 * ‖wkpFourier1D k u ξ‖ ^ 2)
-        ≤ (∑ j : Fin (k' + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1) *
+        ≤ (∑ j : Fin (k' + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val) *
             ((C ^ 2 * (1 + (2 * Real.pi * ξ) ^ 2) ^ d) * ‖wkpFourier1D k u ξ‖ ^ 2) := by gcongr
-      _ = ((∑ j : Fin (k' + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1) *
+      _ = ((∑ j : Fin (k' + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val) *
             (C ^ 2 * (1 + (2 * Real.pi * ξ) ^ 2) ^ d)) * ‖wkpFourier1D k u ξ‖ ^ 2 := by ring
       _ ≤ ((C ^ 2 * ((k' + 1 : ℝ) * 2 ^ k)) *
-            ∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1) * ‖wkpFourier1D k u ξ‖ ^ 2 :=
+            ∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val) * ‖wkpFourier1D k u ξ‖ ^ 2 :=
           mul_le_mul_of_nonneg_right hle (sq_nonneg _)
       _ = C ^ 2 * ((k' + 1 : ℝ) * 2 ^ k) *
-            ((∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.1) * ‖wkpFourier1D k u ξ‖ ^ 2) := by
+            ((∑ j : Fin (k + 1), ((2 * Real.pi * ξ) ^ 2) ^ j.val) * ‖wkpFourier1D k u ξ‖ ^ 2) := by
           ring
   nlinarith [norm_nonneg v, show 0 ≤ C * Real.sqrt ((k' + 1 : ℝ) * 2 ^ k) * ‖u‖ by positivity]
 

@@ -30,6 +30,12 @@ Main dynamical, integrability, and analytic properties of `offShellBetheQKZ` and
 ## Formalization notes
 
 None.
+
+## References
+
+* Parameshwar R. Pasnoori, *Quantum Knizhnik-Zamolodchikov Equations and Integrability of
+  Quantum Field Theories with Time-dependent Interaction Strength*, arXiv:2510.14764 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,15 +175,15 @@ $Z_j(w; c) = \prod_{k > j}^{\longrightarrow} R_{j,k}(w_k - w_j + 1, c)\,
 \prod_{k < j}^{\longrightarrow} R_{j,k}(w_k - w_j, c)$. -/
 noncomputable def qkzTransportOp {N : ℕ} (w : Fin N → ℂ) (c : ℂ) (j : Fin N) :
     Module.End ℂ (QubitSpace N) :=
-  ((List.finRange N).drop (j.1 + 1)).foldl
+  ((List.finRange N).drop (j.val + 1)).foldl
       (fun T k ↦ T * xxxRMatrix (w k - w j + 1) c j k) 1 *
-    ((List.finRange N).take j.1).foldl (fun T k ↦ T * xxxRMatrix (w k - w j) c j k) 1
+    ((List.finRange N).take j.val).foldl (fun T k ↦ T * xxxRMatrix (w k - w j) c j k) 1
 
 lemma qkzTransportOp_def {N : ℕ} (w : Fin N → ℂ) (c : ℂ) (j : Fin N) :
     qkzTransportOp w c j =
-      ((List.finRange N).drop (j.1 + 1)).foldl
+      ((List.finRange N).drop (j.val + 1)).foldl
           (fun T k ↦ T * xxxRMatrix (w k - w j + 1) c j k) 1 *
-        ((List.finRange N).take j.1).foldl (fun T k ↦ T * xxxRMatrix (w k - w j) c j k) 1 := by
+        ((List.finRange N).take j.val).foldl (fun T k ↦ T * xxxRMatrix (w k - w j) c j k) 1 := by
   rfl
 
 private lemma rLegProd_comm_disjoint_map {N : ℕ} (c : ℂ) {j k : Fin N} (hjk : j ≠ k)
@@ -201,24 +207,25 @@ private lemma qkzTransportOp_comm_lt {N : ℕ} (w : Fin N → ℂ) (c : ℂ) {j 
     qkzTransportOp (Function.update w k (w k - 1)) c j * qkzTransportOp w c k =
       qkzTransportOp (Function.update w j (w j - 1)) c k * qkzTransportOp w c j := by
   have hjk := ne_of_lt hlt
-  let L := (List.finRange N).take j.1
-  let A := ((List.finRange N).take k.1).drop (j.1 + 1)
-  let U := (List.finRange N).drop (k.1 + 1)
+  let L := (List.finRange N).take j.val
+  let A := ((List.finRange N).take k.val).drop (j.val + 1)
+  let U := (List.finRange N).drop (k.val + 1)
   obtain ⟨hTk, hDj⟩ := finRange_split_lt hlt
   have hL_lt : ∀ m ∈ L, m < j := fun m hm ↦ by
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hm
     rw [List.length_take, List.length_finRange, Nat.min_eq_left j.isLt.le] at hi
-    rw [Fin.lt_def]; simp only [L, List.getElem_take, List.getElem_finRange]; change i < j.1; omega
+    rw [Fin.lt_def]; simp only [L, List.getElem_take, List.getElem_finRange]; change i < j.val;
+        omega
   have hA_bt : ∀ m ∈ A, j < m ∧ m < k := fun m hm ↦ by
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hm
     rw [List.length_drop, List.length_take, List.length_finRange, Nat.min_eq_left k.isLt.le] at hi
     rw [Fin.lt_def, Fin.lt_def]
     simp only [A, List.getElem_drop, List.getElem_take, List.getElem_finRange]
-    exact ⟨by change j.1 < j.1 + 1 + i; omega, by change j.1 + 1 + i < k.1; omega⟩
+    exact ⟨by change j.val < j.val + 1 + i; omega, by change j.val + 1 + i < k.val; omega⟩
   have hU_gt : ∀ m ∈ U, k < m := fun m hm ↦ by
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hm
     rw [List.length_drop, List.length_finRange] at hi; rw [Fin.lt_def]
-    simp only [U, List.getElem_drop, List.getElem_finRange]; change k.1 < k.1 + 1 + i; omega
+    simp only [U, List.getElem_drop, List.getElem_finRange]; change k.val < k.val + 1 + i; omega
   have hA_ne : ∀ m ∈ A, m ≠ j ∧ m ≠ k := fun m hm ↦
     ⟨ne_of_gt (hA_bt m hm).1, ne_of_lt (hA_bt m hm).2⟩
   have hUL_ne : ∀ m ∈ U ++ L, m ≠ j ∧ m ≠ k := fun m hm ↦ (List.mem_append.mp hm).elim
@@ -344,7 +351,7 @@ theorem qkzTransportOp_comm {N : ℕ} (w : Fin N → ℂ) (c : ℂ) {j k : Fin N
 
 private def shiftStepVec {N : ℕ} (w : Fin (N + 1) → ℂ) (m : ℕ) (hm : m ≤ N) :
     Fin (N + 1) → ℂ := fun i ↦
-  if h : i.1 < m then w ⟨i.1 + 1, by omega⟩ else if i.1 = m then w 0 - 1 else w i
+  if h : i.val < m then w ⟨i.val + 1, by omega⟩ else if i.val = m then w 0 - 1 else w i
 
 private lemma offShellBetheQKZ_solves_qkz_zero {N M : ℕ} (w : Fin (N + 1) → ℂ)
     (uTilde : Fin M → ℂ) (c : ℂ) (hc : c.re < 0) (hNM : 2 * (M - 1) < N + 1)
@@ -360,25 +367,25 @@ private lemma offShellBetheQKZ_solves_qkz_zero {N M : ℕ} (w : Fin (N + 1) → 
   have hstep_wu : ∀ (m : ℕ) (hm : m ≤ N) (i : Fin (N + 1)) (β : Fin M) (n : ℤ),
       shiftStepVec w m hm i - uTilde β + n ≠ 0 := fun m hm i β n ↦ by
     dsimp [shiftStepVec]; split_ifs
-    · exact hwu ⟨i.1 + 1, by omega⟩ β n
+    · exact hwu ⟨i.val + 1, by omega⟩ β n
     · rw [show w 0 - 1 - uTilde β + n = w 0 - uTilde β + ((n - 1 : ℤ) : ℂ) by push_cast; ring]
       exact hwu 0 β (n - 1)
     · exact hwu i β n
   have hstep_wuc : ∀ (m : ℕ) (hm : m ≤ N) (i : Fin (N + 1)) (β : Fin M) (n : ℤ),
       shiftStepVec w m hm i - uTilde β - c + n ≠ 0 := fun m hm i β n ↦ by
     dsimp [shiftStepVec]; split_ifs
-    · exact hwuc ⟨i.1 + 1, by omega⟩ β n
+    · exact hwuc ⟨i.val + 1, by omega⟩ β n
     · rw [show w 0 - 1 - uTilde β - c + n =
         w 0 - uTilde β - c + ((n - 1 : ℤ) : ℂ) by push_cast; ring]
       exact hwuc 0 β (n - 1)
     · exact hwuc i β n
-  have hslide : ∀ (r : ℕ) (hr : r ≤ N) (k : Fin (N + 1)), r < k.1 → ∀ u : ℂ,
+  have hslide : ∀ (r : ℕ) (hr : r ≤ N) (k : Fin (N + 1)), r < k.val → ∀ u : ℂ,
       ((List.finRange r).foldl (fun T (i : Fin r) ↦
-          T * siteSwapOp ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩) (1 : Module.End ℂ (QubitSpace (N +
+          T * siteSwapOp ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩) (1 : Module.End ℂ (QubitSpace (N +
             1)))) *
           xxxRMatrix u c ⟨r, by omega⟩ k =
         xxxRMatrix u c 0 k * ((List.finRange r).foldl (fun T (i : Fin r) ↦
-          T * siteSwapOp ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩) (1 : Module.End ℂ (QubitSpace (N +
+          T * siteSwapOp ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩) (1 : Module.End ℂ (QubitSpace (N +
             1)))) := by
     intro r hr k hrk u; induction r with
     | zero => simp
@@ -395,10 +402,10 @@ private lemma offShellBetheQKZ_solves_qkz_zero {N M : ℕ} (w : Fin (N + 1) → 
   have hmain : ∀ (m : ℕ) (hm : m ≤ N),
       offShellBetheQKZ (Function.update w 0 (w 0 - 1)) uTilde c =
         (((List.finRange m).foldl (fun T (i : Fin m) ↦
-            T * xxxRMatrix (w ⟨i.1 + 1, by omega⟩ - w 0 + 1) c 0 ⟨i.1 + 1, by omega⟩)
+            T * xxxRMatrix (w ⟨i.val + 1, by omega⟩ - w 0 + 1) c 0 ⟨i.val + 1, by omega⟩)
             (1 : Module.End ℂ (QubitSpace (N + 1)))) *
           ((List.finRange m).foldl (fun T (i : Fin m) ↦
-            T * siteSwapOp ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩)
+            T * siteSwapOp ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩)
             (1 : Module.End ℂ (QubitSpace (N + 1)))))
           (offShellBetheQKZ (shiftStepVec w m hm) uTilde c) := by
     intro m hm; induction m with
@@ -415,26 +422,26 @@ private lemma offShellBetheQKZ_solves_qkz_zero {N M : ℕ} (w : Fin (N + 1) → 
       have hk0 : k ≠ 0 := Fin.ne_of_val_ne (by dsimp [k]; omega)
       have hnext : shiftStepVec w (m + 1) hm = (shiftStepVec w m hm0) ∘ Equiv.swap i k := by
         ext x; dsimp [shiftStepVec, Function.comp_apply]
-        by_cases hx1 : x.1 < m
+        by_cases hx1 : x.val < m
         · rw [Equiv.swap_apply_of_ne_of_ne (Fin.ne_of_val_ne (by dsimp [i]; omega))
-            (Fin.ne_of_val_ne (by dsimp [k]; omega))]; simp [hx1, show x.1 < m + 1 by omega]
-        · by_cases hx2 : x.1 = m
+            (Fin.ne_of_val_ne (by dsimp [k]; omega))]; simp [hx1, show x.val < m + 1 by omega]
+        · by_cases hx2 : x.val = m
           · rw [show x = i from Fin.ext hx2, Equiv.swap_apply_left]
             simp [i, k, show ¬ m + 1 < m by omega]
-          · by_cases hx3 : x.1 = m + 1
+          · by_cases hx3 : x.val = m + 1
             · rw [show x = k from Fin.ext hx3, Equiv.swap_apply_right]; simp [i, k]
             · rw [Equiv.swap_apply_of_ne_of_ne (Fin.ne_of_val_ne (by dsimp [i]; omega))
                 (Fin.ne_of_val_ne (by dsimp [k]; omega))]
-              simp [hx1, hx2, hx3, show ¬ x.1 < m + 1 by omega]
+              simp [hx1, hx2, hx3, show ¬ x.val < m + 1 by omega]
       have hvi : shiftStepVec w m hm0 i = w 0 - 1 := by simp [shiftStepVec, i]
       have hvk : shiftStepVec w m hm0 k = w k := by simp [shiftStepVec, k]
       have hd1 : shiftStepVec w m hm0 i - shiftStepVec w m hm0 k ≠ c := by
         rw [hvi, hvk]; exact fun h ↦ (hw_diff k hk0).2 (by linear_combination -h)
-      have hi1 : i.1 + 1 < N + 1 := by dsimp [i]; omega
+      have hi1 : i.val + 1 < N + 1 := by dsimp [i]; omega
       have hsw := xxxRMatrix_mul_offShellBetheQKZ (shiftStepVec w m hm0) uTilde c i hi1
         hc hNM hd1 (hstep_wu m hm0) (hstep_wuc m hm0) huuc1 huuc2
       dsimp only at hsw
-      rw [show (⟨i.1 + 1, hi1⟩ : Fin (N + 1)) = k from rfl, hvi, hvk, ← hnext] at hsw
+      rw [show (⟨i.val + 1, hi1⟩ : Fin (N + 1)) = k from rfl, hvi, hvk, ← hnext] at hsw
       have hmul : offShellBetheQKZ (shiftStepVec w m hm0) uTilde c =
           (xxxRMatrix (w k - w 0 + 1) c i k * siteSwapOp i k)
             (offShellBetheQKZ (shiftStepVec w (m + 1) hm) uTilde c) := by
@@ -446,18 +453,18 @@ private lemma offShellBetheQKZ_solves_qkz_zero {N M : ℕ} (w : Fin (N + 1) → 
           LinearMap.id_apply] at h1; exact h1
       rw [ih hm0, hmul, ← LinearMap.comp_apply, ← Module.End.mul_eq_comp]; congr 1
       have hdrop_r : (List.finRange (m + 1)).foldl (fun T (x : Fin (m + 1)) ↦
-            T * xxxRMatrix (w ⟨x.1 + 1, by omega⟩ - w 0 + 1) c 0 ⟨x.1 + 1, by omega⟩)
+            T * xxxRMatrix (w ⟨x.val + 1, by omega⟩ - w 0 + 1) c 0 ⟨x.val + 1, by omega⟩)
             (1 : Module.End ℂ (QubitSpace (N + 1))) =
           (List.finRange m).foldl (fun T (x : Fin m) ↦
-            T * xxxRMatrix (w ⟨x.1 + 1, by omega⟩ - w 0 + 1) c 0 ⟨x.1 + 1, by omega⟩)
+            T * xxxRMatrix (w ⟨x.val + 1, by omega⟩ - w 0 + 1) c 0 ⟨x.val + 1, by omega⟩)
             (1 : Module.End ℂ (QubitSpace (N + 1))) * xxxRMatrix (w k - w 0 + 1) c 0 k := by
         rw [List.finRange_succ_last, List.foldl_append, List.foldl_cons, List.foldl_nil,
           List.foldl_map]; rfl
       have hdrop_s : (List.finRange (m + 1)).foldl (fun T (x : Fin (m + 1)) ↦
-            T * siteSwapOp ⟨x.1, by omega⟩ ⟨x.1 + 1, by omega⟩)
+            T * siteSwapOp ⟨x.val, by omega⟩ ⟨x.val + 1, by omega⟩)
             (1 : Module.End ℂ (QubitSpace (N + 1))) =
           (List.finRange m).foldl (fun T (x : Fin m) ↦
-            T * siteSwapOp ⟨x.1, by omega⟩ ⟨x.1 + 1, by omega⟩)
+            T * siteSwapOp ⟨x.val, by omega⟩ ⟨x.val + 1, by omega⟩)
             (1 : Module.End ℂ (QubitSpace (N + 1))) * siteSwapOp i k := by
         rw [List.finRange_succ_last, List.foldl_append, List.foldl_cons, List.foldl_nil,
           List.foldl_map]; rfl
@@ -465,10 +472,11 @@ private lemma offShellBetheQKZ_solves_qkz_zero {N M : ℕ} (w : Fin (N + 1) → 
       have hsl := hslide m hm0 k (by simp [k]) (w k - w 0 + 1)
       rw [show (⟨m, hm0.trans_lt (Nat.lt_succ_self N)⟩ : Fin (N + 1)) = i from rfl] at hsl
       let Fr := (List.finRange m).foldl (fun T (x : Fin m) ↦
-        T * xxxRMatrix (w ⟨x.1 + 1, by omega⟩ - w 0 + 1) c 0 ⟨x.1 + 1, by omega⟩)
+        T * xxxRMatrix (w ⟨x.val + 1, by omega⟩ - w 0 + 1) c 0 ⟨x.val + 1, by omega⟩)
         (1 : Module.End ℂ (QubitSpace (N + 1)))
       let Fs := (List.finRange m).foldl (fun T (x : Fin m) ↦
-        T * siteSwapOp ⟨x.1, by omega⟩ ⟨x.1 + 1, by omega⟩) (1 : Module.End ℂ (QubitSpace (N + 1)))
+        T * siteSwapOp ⟨x.val, by omega⟩ ⟨x.val +
+            1, by omega⟩) (1 : Module.End ℂ (QubitSpace (N + 1)))
       change Fr * Fs * (xxxRMatrix (w k - w 0 + 1) c i k * siteSwapOp i k) =
         (Fr * xxxRMatrix (w k - w 0 + 1) c 0 k) * (Fs * siteSwapOp i k)
       calc Fr * Fs * (xxxRMatrix (w k - w 0 + 1) c i k * siteSwapOp i k)
@@ -477,9 +485,9 @@ private lemma offShellBetheQKZ_solves_qkz_zero {N M : ℕ} (w : Fin (N + 1) → 
         _ = _ := by rw [hsl]; simp only [mul_assoc]; dsimp only [Fr, Fs]
   have hN := hmain N le_rfl
   have hcyc : ((List.finRange N).foldl (fun T (i : Fin N) ↦
-        T * siteSwapOp ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩)
+        T * siteSwapOp ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩)
         (1 : Module.End ℂ (QubitSpace (N + 1)))) = cycShiftRightOp (N + 1) := by
-    rw [show (fun T (i : Fin N) ↦ T * siteSwapOp ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩) =
+    rw [show (fun T (i : Fin N) ↦ T * siteSwapOp ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩) =
       (fun T (i : Fin N) ↦ T * siteSwapOp i.castSucc i.succ) from funext fun _ ↦ funext fun _ ↦ rfl,
       prod_adjacent_siteSwapOp_eq_cycShiftRightOp N]
   have hwrot : shiftStepVec w N le_rfl = Fin.snoc (fun k : Fin N ↦ w k.succ) (w 0 - 1) := by
@@ -487,7 +495,7 @@ private lemma offShellBetheQKZ_solves_qkz_zero {N M : ℕ} (w : Fin (N + 1) → 
       simp only [shiftStepVec, Fin.snoc_castSucc, Fin.val_castSucc, k.isLt, ↓reduceDIte]
       exact congrArg w (Fin.ext rfl)
   have hq : ((List.finRange N).foldl (fun T (i : Fin N) ↦
-        T * xxxRMatrix (w ⟨i.1 + 1, by omega⟩ - w 0 + 1) c 0 ⟨i.1 + 1, by omega⟩)
+        T * xxxRMatrix (w ⟨i.val + 1, by omega⟩ - w 0 + 1) c 0 ⟨i.val + 1, by omega⟩)
         (1 : Module.End ℂ (QubitSpace (N + 1)))) = qkzTransportOp w c 0 := by
     rw [qkzTransportOp_def, Fin.val_zero, List.take_zero, List.foldl_nil, mul_one,
       show (List.finRange (N + 1)).drop 1 = (List.finRange N).map Fin.succ by
@@ -518,13 +526,14 @@ theorem offShellBetheQKZ_solves_qkz {N M : ℕ} (w : Fin N → ℂ) (uTilde : Fi
   cases N with
   | zero => exact Fin.elim0 j
   | succ N =>
-    suffices hgen : ∀ (m : ℕ) (w : Fin (N + 1) → ℂ) (j : Fin (N + 1)), j.1 = m →
+    suffices hgen : ∀ (m : ℕ) (w : Fin (N + 1) → ℂ) (j : Fin (N + 1)), j.val = m →
         (∀ (i : Fin (N + 1)) (β : Fin M) (n : ℤ), w i - uTilde β + n ≠ 0) →
         (∀ (i : Fin (N + 1)) (β : Fin M) (n : ℤ), w i - uTilde β - c + n ≠ 0) →
         (∀ k : Fin (N + 1), k ≠ j →
           w k - w j ≠ c ∧ w k - w j ≠ -c ∧ w k - w j + 1 ≠ c ∧ w k - w j + 1 ≠ -c) →
         offShellBetheQKZ (Function.update w j (w j - 1)) uTilde c =
-          qkzTransportOp w c j (offShellBetheQKZ w uTilde c) from hgen j.1 w j rfl hwu hwuc hw_diff
+          qkzTransportOp w c j
+              (offShellBetheQKZ w uTilde c) from hgen j.val w j rfl hwu hwuc hw_diff
     intro m; induction m with
     | zero =>
       intro w j hj hwu' hwuc' hdiff'; have hj0 : j = 0 := Fin.ext hj; subst hj0
@@ -534,7 +543,7 @@ theorem offShellBetheQKZ_solves_qkz {N M : ℕ} (w : Fin N → ℂ) (uTilde : Fi
       intro w j hj hwu' hwuc' hdiff'
       let m' : Fin (N + 1) := ⟨m, by omega⟩
       have hmj : m' ≠ j := fun e ↦ by have := congrArg Fin.val e; simp [m'] at this; omega
-      have hj_eq : (⟨m'.1 + 1, by dsimp [m']; omega⟩ : Fin (N + 1)) = j := Fin.ext hj.symm
+      have hj_eq : (⟨m'.val + 1, by dsimp [m']; omega⟩ : Fin (N + 1)) = j := Fin.ext hj.symm
       let w' : Fin (N + 1) → ℂ := w ∘ Equiv.swap m' j
       have hwu_up : ∀ (i : Fin (N + 1)) (β : Fin M) (n : ℤ),
           Function.update w j (w j - 1) i - uTilde β + n ≠ 0 := fun i β n ↦ by
@@ -594,15 +603,15 @@ theorem offShellBetheQKZ_solves_qkz {N M : ℕ} (w : Fin N → ℂ) (uTilde : Fi
         rw [← LinearMap.comp_apply, ← Module.End.mul_eq_comp] at h2
         rw [← h1, hu_eq, hih, ← h2]; simp only [Module.End.mul_eq_comp, LinearMap.comp_apply]
       rw [hleft]; congr 1
-      have hdrop_m' : (List.finRange (N + 1)).drop (m'.1 + 1) =
-          j :: (List.finRange (N + 1)).drop (j.1 + 1) := by
-        have hmj1 : m'.1 + 1 = j.1 := by dsimp [m']; omega
-        rw [← hmj1, List.drop_eq_getElem_cons (i := m'.1 + 1) (l := List.finRange (N + 1)) (by
+      have hdrop_m' : (List.finRange (N + 1)).drop (m'.val + 1) =
+          j :: (List.finRange (N + 1)).drop (j.val + 1) := by
+        have hmj1 : m'.val + 1 = j.val := by dsimp [m']; omega
+        rw [← hmj1, List.drop_eq_getElem_cons (i := m'.val + 1) (l := List.finRange (N + 1)) (by
           simp only [List.length_finRange, m']; omega), List.getElem_finRange]
         exact congrArg (· :: _) (Fin.ext hmj1)
-      have htake_j : (List.finRange (N + 1)).take j.1 =
-          (List.finRange (N + 1)).take m'.1 ++ [m'] := by
-        rw [hj, show m + 1 = m'.1 + 1 by rfl,
+      have htake_j : (List.finRange (N + 1)).take j.val =
+          (List.finRange (N + 1)).take m'.val ++ [m'] := by
+        rw [hj, show m + 1 = m'.val + 1 by rfl,
           List.take_succ_eq_append_getElem (by simp only [List.length_finRange, m']; omega),
           List.getElem_finRange]; rfl
       have hD_conj : ∀ (ks : List (Fin (N + 1))) (_ : ∀ k ∈ ks, k ≠ m' ∧ k ≠ j) (f : Fin (N + 1) →
@@ -617,28 +626,28 @@ theorem offShellBetheQKZ_solves_qkz {N M : ℕ} (w : Fin N → ℂ) (uTilde : Fi
             List.foldl_cons, List.foldl_nil, ← mul_assoc,
             ih_ks (fun x hx ↦ hk_ne x (List.mem_append_left [k] hx)), mul_assoc,
             siteSwapOp_mul_xxxRMatrix hmj hkn.1.symm hkn.2.symm, ← mul_assoc]
-      have hD_ne : ∀ k ∈ (List.finRange (N + 1)).drop (j.1 + 1), k ≠ m' ∧ k ≠ j := fun k hk ↦ by
+      have hD_ne : ∀ k ∈ (List.finRange (N + 1)).drop (j.val + 1), k ≠ m' ∧ k ≠ j := fun k hk ↦ by
         obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hk
         simp only [List.length_drop, List.length_finRange] at hi
         simp only [List.getElem_drop, List.getElem_finRange]
-        exact ⟨fun e ↦ by have : j.1 + 1 + i = m := congrArg Fin.val e; omega,
-          fun e ↦ by have : j.1 + 1 + i = j.1 := congrArg Fin.val e; omega⟩
-      have hT_ne : ∀ k ∈ (List.finRange (N + 1)).take m'.1, k ≠ m' ∧ k ≠ j := fun k hk ↦ by
+        exact ⟨fun e ↦ by have : j.val + 1 + i = m := congrArg Fin.val e; omega,
+          fun e ↦ by have : j.val + 1 + i = j.val := congrArg Fin.val e; omega⟩
+      have hT_ne : ∀ k ∈ (List.finRange (N + 1)).take m'.val, k ≠ m' ∧ k ≠ j := fun k hk ↦ by
         obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hk
         rw [List.length_take, List.length_finRange, Nat.min_eq_left (by dsimp [m']; omega)] at hi
         simp only [List.getElem_take, List.getElem_finRange]
         exact ⟨fun e ↦ by have : i = m := congrArg Fin.val e; dsimp [m'] at hi; omega,
-          fun e ↦ by have : i = j.1 := congrArg Fin.val e; dsimp [m'] at hi; omega⟩
+          fun e ↦ by have : i = j.val := congrArg Fin.val e; dsimp [m'] at hi; omega⟩
       have hcongr_fold : ∀ (ks : List (Fin (N + 1))) (f g : Fin (N + 1) → ℂ),
           (∀ k ∈ ks, f k = g k) →
           ks.foldl (fun T k ↦ T * xxxRMatrix (f k) c m' k) 1 =
             ks.foldl (fun T k ↦ T * xxxRMatrix (g k) c m' k) 1 := fun ks f g hfg ↦ by
         have h := rLegProd_map_congr m' c (f := f) (g := g) ks hfg
         simpa only [rLegProd_def, List.foldl_map] using h
-      have hD_congr := hcongr_fold ((List.finRange (N + 1)).drop (j.1 + 1))
+      have hD_congr := hcongr_fold ((List.finRange (N + 1)).drop (j.val + 1))
         (fun k ↦ w' k - w' m' + 1) (fun k ↦ w k - w j + 1) fun k hk ↦ by
           have hne := hD_ne k hk; rw [hw'm]; simp [w', Equiv.swap_apply_of_ne_of_ne hne.1 hne.2]
-      have hT_congr := hcongr_fold ((List.finRange (N + 1)).take m'.1)
+      have hT_congr := hcongr_fold ((List.finRange (N + 1)).take m'.val)
         (fun k ↦ w' k - w' m') (fun k ↦ w k - w j) fun k hk ↦ by
           have hne := hT_ne k hk; rw [hw'm]; simp [w', Equiv.swap_apply_of_ne_of_ne hne.1 hne.2]
       have hunit : xxxRMatrix (w j - 1 - w m') c m' j * xxxRMatrix (w' j - w' m' + 1) c m' j =
@@ -649,13 +658,13 @@ theorem offShellBetheQKZ_solves_qkz {N M : ℕ} (w : Fin N → ℂ) (uTilde : Fi
           (fun h ↦ (hdiff' m' hmj).2.2.1 (by linear_combination -h)) m' j
       rw [qkzTransportOp_def, hdrop_m', List.foldl_cons, one_mul, list_foldl_mul_op, hD_congr,
         hT_congr, qkzTransportOp_def, htake_j, List.foldl_append, List.foldl_cons, List.foldl_nil]
-      let FD := ((List.finRange (N + 1)).drop (j.1 + 1)).foldl
+      let FD := ((List.finRange (N + 1)).drop (j.val + 1)).foldl
         (fun T k ↦ T * xxxRMatrix (w k - w j + 1) c m' k) 1
-      let FT := ((List.finRange (N + 1)).take m'.1).foldl
+      let FT := ((List.finRange (N + 1)).take m'.val).foldl
         (fun T k ↦ T * xxxRMatrix (w k - w j) c m' k) 1
-      let FD' := ((List.finRange (N + 1)).drop (j.1 + 1)).foldl
+      let FD' := ((List.finRange (N + 1)).drop (j.val + 1)).foldl
         (fun T k ↦ T * xxxRMatrix (w k - w j + 1) c j k) 1
-      let FT' := ((List.finRange (N + 1)).take m'.1).foldl
+      let FT' := ((List.finRange (N + 1)).take m'.val).foldl
         (fun T k ↦ T * xxxRMatrix (w k - w j) c j k) 1
       change siteSwapOp m' j * xxxRMatrix (w j - 1 - w m') c m' j *
           (xxxRMatrix (w' j - w' m' + 1) c m' j * FD * FT) *
@@ -767,15 +776,15 @@ gives the ordered product of $R$-matrices radiating from site $j$. -/
 theorem transferOp_eval_eq_prod_xxxRMatrix {N : ℕ} (w : Fin N → ℂ) (c : ℂ) (j : Fin N)
     (hc : c ≠ 0) :
     transferOp w (w j) c =
-      ((List.finRange N).drop (j.1 + 1)).foldl (fun T k ↦ T * xxxRMatrix (w k - w j) c j k) 1 *
-        ((List.finRange N).take j.1).foldl (fun T k ↦ T * xxxRMatrix (w k - w j) c j k) 1 := by
-  let ksT := (List.finRange N).take j.1
-  let ksD := (List.finRange N).drop (j.1 + 1)
+      ((List.finRange N).drop (j.val + 1)).foldl (fun T k ↦ T * xxxRMatrix (w k - w j) c j k) 1 *
+        ((List.finRange N).take j.val).foldl (fun T k ↦ T * xxxRMatrix (w k - w j) c j k) 1 := by
+  let ksT := (List.finRange N).take j.val
+  let ksD := (List.finRange N).drop (j.val + 1)
   have hfr : List.finRange N = ksT ++ j :: ksD := by
-    have ht := (List.take_append_drop j.1 (List.finRange N)).symm
-    have hd : (List.finRange N).drop j.1 = j :: ksD := by
+    have ht := (List.take_append_drop j.val (List.finRange N)).symm
+    have hd : (List.finRange N).drop j.val = j :: ksD := by
       simpa [ksD, List.getElem_finRange] using
-        List.drop_eq_getElem_cons (i := j.1) (l := List.finRange N) (by simp)
+        List.drop_eq_getElem_cons (i := j.val) (l := List.finRange N) (by simp)
     rwa [hd] at ht
   have hnd : (ksT ++ j :: ksD).Nodup := hfr ▸ List.nodup_finRange N
   rw [List.nodup_append, List.nodup_cons] at hnd

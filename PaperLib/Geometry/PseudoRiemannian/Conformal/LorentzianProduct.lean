@@ -4,7 +4,10 @@ public import PaperLib.Geometry.PseudoRiemannian.Conformal.LanczosIdentity
 public import PaperLib.Geometry.PseudoRiemannian.Conformal.WeylCurvature
 
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -54,6 +57,11 @@ on $\mathbb{R}^4$ (`EuclideanSpace ℝ (Fin 4)`):
   `Lorentzian.not_isEinstein_ads2H2Metric_two_one`,
   `Lorentzian.traceFreePart_ricci_ads2H2Metric_two_one_ne_zero`,
   `Lorentzian.weylQuadScalar_ads2H2Metric_two_one`.
+
+## References
+
+* Alfonso García-Parrado, *The $\mathcal{C}$-connection and the 4-dimensional Einstein spaces*,
+  arXiv:2409.17949 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

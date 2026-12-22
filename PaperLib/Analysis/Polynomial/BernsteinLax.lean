@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.Polynomial.Norm
 public import TauCeti.Algebra.Polynomial.ConjReciprocal
 
-import Mathlib.Analysis.Complex.Polynomial.GaussLucas
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # Conjugate-Reciprocal Reflection, Bernstein–Walsh Growth, and Bernstein–Lax–Malik Bounds
@@ -94,7 +94,7 @@ theorem conjReverse_def (n : ℕ) (p : ℂ[X]) : p.conjReverse n =
     (p.conjReverse n).coeff j = if j ≤ n then starRingEnd ℂ (p.coeff (n - j)) else 0 := by
   rw [conjReverse_def, finsetSum_coeff]; simp_rw [coeff_monomial_apply]
   by_cases hj : j ≤ n
-  · rw [Finset.sum_ite_eq' (Finset.range (n + 1)) j]; simp [hj, Nat.lt_succ_of_le hj]
+  · rw [Finset.sum_ite_eq (Finset.range (n + 1)) j]; simp [hj, Nat.lt_succ_of_le hj]
   · simp only [hj, ↓reduceIte]
     exact Finset.sum_eq_zero fun k hk ↦ ite_eq_right (by rw [Finset.mem_range] at hk; omega)
 
@@ -289,7 +289,7 @@ theorem mul_eval_derivative_conjReverse_of_norm_eq_one {n : ℕ} {p : ℂ[X]}
       have hq_eq : q = ∑ k ∈ Finset.range (n + 1), monomial k (q.coeff k) := by
         ext m; rw [finsetSum_coeff]; simp_rw [coeff_monomial_apply]
         by_cases hm : m ≤ n
-        · rw [Finset.sum_ite_eq' (Finset.range (n + 1)) m]; simp [Nat.lt_succ_of_le hm]
+        · rw [Finset.sum_ite_eq (Finset.range (n + 1)) m]; simp [Nat.lt_succ_of_le hm]
         · rw [hq m (by omega), Finset.sum_eq_zero fun k hk ↦
             ite_eq_right (by rw [Finset.mem_range] at hk; omega)]
       conv_lhs => rw [hq_eq]
@@ -606,11 +606,7 @@ private lemma norm_eval_derivative_le_mul_circleSupNorm_aux {n : ℕ} {p : ℂ[X
     simp only [F, coeff_sub, coeff_C_mul, coeff_X_pow_self, mul_one, sub_ne_zero]
     exact fun heq ↦ ((p.norm_coeff_le_circleSupNorm n).trans_lt hc_norm).ne (congrArg norm heq)
   have hF0 : F ≠ 0 := fun h0 ↦ hFn_ne (by simp [h0])
-  have hF_deg_pos : 0 < F.degree := natDegree_pos_iff_degree_pos.mp
-    ((Nat.pos_of_ne_zero hn0).trans_le (le_natDegree_of_ne_zero hFn_ne))
-  have hroots_ball : F.rootSet ℂ ⊆ Metric.ball 0 1 := by
-    intro w hw; rw [mem_rootSet_of_ne hF0, coe_aeval_eq_eval] at hw
-    rw [Metric.mem_ball, dist_zero_right]; by_contra! hw1
+  have hF_ne_zero : ∀ w : ℂ, 1 ≤ ‖w‖ → F.eval w ≠ 0 := fun w hw1 hw ↦ by
     have hp_w : ‖p.eval w‖ ≤ ‖w‖ ^ n * M := by
       simpa [max_eq_right hw1] using norm_eval_le_max_one_norm_pow_mul_circleSupNorm hdeg w
     have hFw : p.eval w = c * w ^ n := sub_eq_zero.mp (by simpa [F] using hw)
@@ -618,13 +614,44 @@ private lemma norm_eval_derivative_le_mul_circleSupNorm_aux {n : ℕ} {p : ℂ[X
       rw [norm_mul, norm_pow, mul_comm ‖c‖]
       exact mul_lt_mul_of_pos_left hc_norm (pow_pos (by linarith) n)
     linarith [hFw ▸ hp_w]
-  have hderiv_ne : F.derivative ≠ 0 := fun hd0 ↦
-    (natDegree_pos_iff_degree_pos.mpr hF_deg_pos).ne' (derivative_eq_zero.mp hd0)
-  have hz_mem : z ∈ F.derivative.rootSet ℂ := by
-    rw [mem_rootSet_of_ne hderiv_ne, coe_aeval_eq_eval]; exact hF_deriv_z
-  have hz_ball : z ∈ Metric.ball (0 : ℂ) 1 := (convex_ball (0 : ℂ) 1).convexHull_subset_iff.mpr
-    hroots_ball (rootSet_derivative_subset_convexHull_rootSet hF_deg_pos hz_mem)
-  rw [Metric.mem_ball, dist_zero_right, hz] at hz_ball; exact lt_irrefl 1 hz_ball
+  have hFz : F.eval z ≠ 0 := hF_ne_zero z hz.ge
+  have hsum_zero : (F.roots.map fun α ↦ (z / (z - α)).re).sum = 0 := by
+    have hre_sum : ∀ t : Multiset ℂ, t.sum.re = (t.map Complex.re).sum := fun t ↦ by
+      induction t using Multiset.induction_on with | empty => simp | cons a t ih => simp [ih]
+    have hs : (F.roots.map fun α ↦ z / (z - α)).sum = z * (F.derivative.eval z / F.eval z) := by
+      rw [(IsAlgClosed.splits F).eval_derivative_div_eval_of_ne_zero hFz,
+        ← Multiset.sum_map_mul_left]
+      exact congrArg Multiset.sum (Multiset.map_congr rfl fun α _ ↦ by ring)
+    have h := congrArg Complex.re hs
+    rw [hre_sum, Multiset.map_map, hF_deriv_z, zero_div, mul_zero, Complex.zero_re] at h
+    exact h
+  have hterm_pos : ∀ α ∈ F.roots, 0 < (z / (z - α)).re := fun α hα ↦ by
+    have hα_lt : ‖α‖ < 1 := by
+      by_contra! h1; exact hF_ne_zero α h1 ((mem_roots hF0).mp hα)
+    have hzα : z - α ≠ 0 :=
+      sub_ne_zero.mpr fun h ↦ by rw [← h, hz] at hα_lt; exact lt_irrefl 1 hα_lt
+    rw [Complex.div_re, ← add_div]
+    have hden : 0 < Complex.normSq (z - α) := Complex.normSq_pos.mpr hzα
+    have hnum : z.re * (z - α).re + z.im * (z - α).im = 1 - (z * starRingEnd ℂ α).re := by
+      have hnsq : z.re * z.re + z.im * z.im = 1 := by
+        rw [← Complex.normSq_apply, Complex.normSq_eq_norm_sq, hz, one_pow]
+      simp only [Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.conj_re, Complex.conj_im]
+      linarith
+    have hre_lt : (z * starRingEnd ℂ α).re < 1 :=
+      (Complex.re_le_norm _).trans_lt
+        (by rw [norm_mul, Complex.norm_conj, hz, one_mul]; exact hα_lt)
+    exact div_pos (by linarith) hden
+  have hcard_pos : 0 < F.roots.card := by
+    rw [IsAlgClosed.card_roots_eq_natDegree]
+    exact (Nat.pos_of_ne_zero hn0).trans_le (le_natDegree_of_ne_zero hFn_ne)
+  obtain ⟨α₀, hα₀⟩ := Multiset.card_pos_iff_exists_mem.mp hcard_pos
+  have hsum_pos : 0 < (F.roots.map fun α ↦ (z / (z - α)).re).sum := by
+    obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem hα₀
+    rw [ht, Multiset.map_cons, Multiset.sum_cons]
+    refine add_pos_of_pos_of_nonneg (hterm_pos α₀ hα₀) (Multiset.sum_nonneg fun r hr ↦ ?_)
+    obtain ⟨α, hα, rfl⟩ := Multiset.mem_map.mp hr
+    exact (hterm_pos α (ht ▸ Multiset.mem_cons_of_mem hα)).le
+  linarith
 
 /-- **Lax–de Bruijn derivative sum inequality**: if all coefficients of `p : ℂ[X]` above `n`
 vanish, then $|P'(z)| + |(P^{*,n})'(z)| \le n \|P\|_{\mathbb{T}}$ for every $z$ with `‖z‖ = 1`. -/
@@ -710,7 +737,7 @@ private lemma exists_unit_vector_re_pos {m : ℕ} (hm : 2 ≤ m) {z₀ W : ℂ} 
       rw [hprod, Complex.neg_re, Complex.exp_ofReal_mul_I_re]; linarith
     · have hpow : u ^ m * W = Complex.exp (((m * θ : ℝ) : ℂ) * Complex.I) * W' := by
         dsimp only [u, W']
-        rw [mul_pow, ← Complex.exp_nat_mul, show (m : ℂ) * ((θ : ℂ) * Complex.I) =
+        rw [mul_pow, ← Complex.exp_natCast_mul, show (m : ℂ) * ((θ : ℂ) * Complex.I) =
           ((m * θ : ℝ) : ℂ) * Complex.I by push_cast; ring]; ring
       rwa [hpow]
   by_cases hre : 0 < W'.re

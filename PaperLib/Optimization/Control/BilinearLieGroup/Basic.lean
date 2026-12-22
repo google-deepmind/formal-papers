@@ -31,6 +31,11 @@ for piecewise-constant finitely-supported controls $u : \iota \to_0 \mathbb{R}$.
   `Dynamics.isBilinearAccessible_iff_from_one`,
   `Dynamics.isBilinearControllable_iff_from_one`,
   `Dynamics.isBilinearControllable_of_isBilinearAccessible_driftless`.
+
+## References
+
+* A. Sanand Amita Dilip, Chirayu D. Athalye, *Structural Controllability of Bilinear Systems on
+  $\mathbb{SE(n)}$*, arXiv:2310.00589 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,7 +337,7 @@ theorem bilinearWord_mem_connectedComponent_one (k : ℕ)
               continuous_toFun := ?_ }, by simp, by simp⟩
     have hcont : Continuous (fun s : ℝ ↦ bilinearWord k X (s • t)) :=
       (contMDiff_bilinearWord k X).continuous.comp (continuous_id.smul continuous_const)
-    exact hcont.comp continuous_subtype_val
+    exact hcont.comp continuous_subtypeVal
   exact pathComponent_subset_component 1 (mem_pathComponent_iff.mpr hpath)
 
 /-- State $y \in G$ is attainable from $x_0 \in G$ at time $T \ge 0$ under piecewise-constant

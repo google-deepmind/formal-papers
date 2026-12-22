@@ -57,6 +57,11 @@ Sharpness of both cancellativity and commutativity is certified by explicit coun
   `Finset.addEnergy_pair_zero_one_nat`,
   `Finset.exists_not_mulEnergyFour_pow_four_le_int_mul`,
   `Finset.exists_not_mulEnergyFour_pow_four_le_perm_fin_three`.
+
+## References
+
+* Ali Mohammadi, Thang Pham, Yiting Wang, *An energy decomposition theorem for matrices and
+  related questions*, arXiv:2106.07328 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -48,6 +48,11 @@ in `PaperLib.Analysis.Complex.HardySobolev.Algebra`.
   `PaperLib.Complex.HardySobolevSpace.toHardyCLM`,
   `PaperLib.Complex.HardySobolevSpace.derivCLM`:
   Hilbert-space structure of $\mathcal{S}^2(\mathbb{D})$.
+
+## References
+
+* Željko Čučković, Bhupendra Paudyal, *Invariant subspaces of the shift plus complex Volterra
+  operator*, arXiv:1501.05985 (2015) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -95,15 +100,16 @@ theorem memℓp_volterraCoeff (f : HardySpace) : Memℓp (volterraCoeff f) 2 := 
 private lemma volterraCoeff_lp_norm_le (f : HardySpace) :
     ‖(⟨volterraCoeff f, memℓp_volterraCoeff f⟩ : lp (fun _ : ℕ ↦ ℂ) 2)‖ ≤ ‖f‖ := by
   set v : lp (fun _ : ℕ ↦ ℂ) 2 := ⟨volterraCoeff f, memℓp_volterraCoeff f⟩
+  have hv_apply (k : ℕ) : v k = volterraCoeff f k := by simp [v]
   have hv_sq : ‖v‖ ^ 2 = ∑' k : ℕ, ‖volterraCoeff f k‖ ^ 2 := by
     have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) v
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using h
+    simpa only [ENNReal.toReal_ofNat, Real.rpow_two, hv_apply] using h
   have hf_sq : ‖f‖ ^ 2 = ∑' n : ℕ, ‖hardyBasis.repr f n‖ ^ 2 := by
     have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) (hardyBasis.repr f)
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map] using h
   have hsum_v : Summable fun k : ℕ ↦ ‖volterraCoeff f k‖ ^ 2 := by
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
-      (lp.memℓp v).summable (by norm_num)
+      (memℓp_volterraCoeff f).summable (by norm_num)
   have hsum_f : Summable fun n : ℕ ↦ ‖hardyBasis.repr f n‖ ^ 2 := by
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
       (lp.memℓp (hardyBasis.repr f)).summable (by norm_num)
@@ -127,7 +133,7 @@ def volterraOp : HardySpace →L[ℂ] HardySpace :=
         rw [map_add, LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply,
           LinearIsometryEquiv.apply_symm_apply]
         ext k
-        rw [lp.coeFn_add, Pi.add_apply]
+        rw [FunLike.coe_add, Pi.add_apply]
         cases k with
         | zero => simp [volterraCoeff]
         | succ n => simp [volterraCoeff, add_div]
@@ -167,7 +173,8 @@ theorem volterraOp_hardyBasis (n : ℕ) :
     volterraOp (hardyBasis n) = (((n + 1 : ℕ) : ℂ)⁻¹) • hardyBasis (n + 1) := by
   apply hardyBasis.repr.injective
   ext k
-  rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self, lp.single_apply]
+  rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
+    lp.single_apply]
   cases k with
   | zero =>
     rw [hardyBasis_repr_volterraOp_zero, Pi.single_eq_of_ne (Nat.succ_ne_zero n).symm, mul_zero]
@@ -271,7 +278,8 @@ theorem volterraOp_diskFunction_eq_integral (f : HardySpace) {z : ℂ}
       exact (hle.trans_lt ENNReal.ofReal_lt_top).ne
   rw [hsum_int, diskFunction_def]
   have hsum_V : Summable fun n : ℕ ↦
-      fourierCoeff ((volterraOp f : HardySpace) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n *
+      AddCircle.fourierCoeff ((volterraOp f : HardySpace) : Lp ℂ 2 (AddCircle.haarAddCircle
+          (T := 1))) n *
         z ^ n :=
     ((volterraOp f).summable_norm_fourierCoeff_mul_pow hz1).of_norm
   rw [hsum_V.tsum_eq_zero_add, ← hardyBasis_repr, hardyBasis_repr_volterraOp_zero, zero_mul,
@@ -460,9 +468,10 @@ theorem hardyBasis_repr_deriv_eq {f g : HardySpace}
     hardyBasis.repr g n = ((n + 1 : ℕ) : ℂ) * hardyBasis.repr f (n + 1) := by
   have heq := congrArg (fun x : HardySpace ↦ hardyBasis.repr x (n + 1))
     (eq_const_add_volterraOp_of_deriv_eq hd)
-  rw [map_add, map_smul, lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-    HilbertBasis.repr_self, lp.single_apply, Pi.single_eq_of_ne (Nat.succ_ne_zero n), mul_zero,
-    zero_add, hardyBasis_repr_volterraOp_succ] at heq
+  rw [map_add hardyBasis.repr, map_smul hardyBasis.repr, FunLike.coe_add, Pi.add_apply,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self, lp.single_apply,
+    Pi.single_eq_of_ne (Nat.succ_ne_zero n), mul_zero, zero_add,
+    hardyBasis_repr_volterraOp_succ] at heq
   rw [heq, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n))]
 
 end Volterra

@@ -38,6 +38,12 @@ position quivers `V` under standard Lean axioms:
   `GameTheory.GraphicalGame.exists_isSink`, `GameTheory.GraphicalGame.exists_terminalOutcome`,
   `GameTheory.GraphicalGame.toSCC_play_eq_of_le`, `GameTheory.GraphicalGame.normalForm`,
   `GameTheory.GraphicalGame.terminalOutcomes`, `GameTheory.GraphicalGame.innerOutcomes`
+
+## References
+
+* Bogdan Butyrin, Vladimir Gurvich, Anton Lutsenko, Mariya Naumova, Maxim Peskin, *A
+  counterexample to conjecture "Catch 22"*, arXiv:2406.14587 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -148,7 +154,7 @@ theorem isPlayOnce_iff_subsingleton_owner (G : GraphicalGame ι V) :
         {v : {v : V // Nonempty (Σ w : V, v ⟶ w)} // G.playerOf v = i}) =
         ⟨⟨v, hv₁⟩, hv₂⟩ :=
       (h i).elim _ _
-    exact Subtype.ext (congrArg (fun z ↦ z.1.1) heq)
+    exact Subtype.ext (congrArg (fun z ↦ z.val.val) heq)
   · have hu : G.owner u = some i := G.owner_eq_some_iff.mpr ⟨hu, hu'⟩
     have hv : G.owner v = some i := G.owner_eq_some_iff.mpr ⟨hv, hv'⟩
     have heq : (⟨u, hu⟩ : {v : V // G.owner v = some i}) = ⟨v, hv⟩ :=
@@ -183,7 +189,7 @@ controlled by `i` (using `PSigma` so `u ⟶ v` may live in any universe `Sort uE
 `Prop`). -/
 abbrev Strategy (G : GraphicalGame ι V) (i : ι) : Type _ :=
   ∀ v : {v : {v : V // Nonempty (Σ w : V, v ⟶ w)} // G.playerOf v = i},
-    Σ' w : V, v.1.1 ⟶ w
+    Σ' w : V, v.val.val ⟶ w
 
 /-- Strategy profile (situation) assigning a pure stationary strategy to every player. -/
 abbrev StrategyProfile (G : GraphicalGame ι V) : Type _ :=
@@ -192,7 +198,7 @@ abbrev StrategyProfile (G : GraphicalGame ι V) : Type _ :=
 /-- Every player has at least one pure stationary strategy. -/
 noncomputable instance instNonemptyStrategy (G : GraphicalGame ι V) (i : ι) :
     Nonempty (G.Strategy i) :=
-  ⟨fun v ↦ ⟨v.1.2.some.1, v.1.2.some.2⟩⟩
+  ⟨fun v ↦ ⟨v.val.property.some.1, v.val.property.some.2⟩⟩
 
 /-- One-step deterministic state transition under strategy profile `x`. Non-terminal vertices
 follow the move selected by their controlling player; terminal vertices stay fixed. -/
@@ -349,29 +355,29 @@ instance instFiniteOutcome [Finite V] (G : GraphicalGame ι V) : Finite G.Outcom
 
 /-- An outcome `ω : G.Outcome` is terminal if its strongly connected component is a sink. -/
 def Outcome.IsTerminal {G : GraphicalGame ι V} (ω : G.Outcome) : Prop :=
-  ω.1.IsSink
+  ω.val.IsSink
 
 theorem Outcome.isTerminal_def {G : GraphicalGame ι V} (ω : G.Outcome) :
-    ω.IsTerminal = ω.1.IsSink := by
+    ω.IsTerminal = ω.val.IsSink := by
   rfl
 
 @[simp, grind =]
 theorem Outcome.isTerminal_iff {G : GraphicalGame ι V} {ω : G.Outcome} :
-    ω.IsTerminal ↔ ω.1.IsSink :=
+    ω.IsTerminal ↔ ω.val.IsSink :=
   Iff.rfl
 
 /-- An outcome `ω : G.Outcome` is inner (cyclic) if its strongly connected component is not a
 sink. -/
 def Outcome.IsInner {G : GraphicalGame ι V} (ω : G.Outcome) : Prop :=
-  ¬ ω.1.IsSink
+  ¬ ω.val.IsSink
 
 theorem Outcome.isInner_def {G : GraphicalGame ι V} (ω : G.Outcome) :
-    ω.IsInner = ¬ ω.1.IsSink := by
+    ω.IsInner = ¬ ω.val.IsSink := by
   rfl
 
 @[simp, grind =]
 theorem Outcome.isInner_iff {G : GraphicalGame ι V} {ω : G.Outcome} :
-    ω.IsInner ↔ ¬ ω.1.IsSink :=
+    ω.IsInner ↔ ¬ ω.val.IsSink :=
   Iff.rfl
 
 /-- Every outcome is either terminal or inner, and never both. -/
@@ -395,7 +401,7 @@ def toOutcomeOfTerminal (G : GraphicalGame ι V) (v : V) (hv : IsEmpty (Σ w : V
 
 @[simp]
 theorem toOutcomeOfTerminal_val (G : GraphicalGame ι V) (v : V) (hv : IsEmpty (Σ w : V, v ⟶ w)) :
-    (G.toOutcomeOfTerminal v hv).1 = G.toDigraph.toSCC v := by
+    (G.toOutcomeOfTerminal v hv).val = G.toDigraph.toSCC v := by
   rfl
 
 @[simp]
@@ -423,7 +429,7 @@ def toOutcomeOfIsSink (G : GraphicalGame ι V) (S : G.toDigraph.SCC) (hS : S.IsS
 
 @[simp]
 theorem toOutcomeOfIsSink_val (G : GraphicalGame ι V) (S : G.toDigraph.SCC) (hS : S.IsSink) :
-    (G.toOutcomeOfIsSink S hS).1 = S := by
+    (G.toOutcomeOfIsSink S hS).val = S := by
   rfl
 
 theorem toOutcomeOfIsSink_isTerminal (G : GraphicalGame ι V) (S : G.toDigraph.SCC)
@@ -449,7 +455,7 @@ private theorem iterate_periodic_of_fintype [Fintype V] (f : V → V) (s : V) :
   have hcard : Fintype.card V < Fintype.card (Fin (Fintype.card V + 1)) := by
     simp only [Fintype.card_fin, lt_add_iff_pos_right, zero_lt_one]
   obtain ⟨i, j, hij, heq⟩ :=
-    Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (Fintype.card V + 1) ↦ f^[k.1] s) hcard
+    Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (Fintype.card V + 1) ↦ f^[k.val] s) hcard
   have hstep : ∀ d m : ℕ, f^[m + d] s = f^[m] s → ∀ k : ℕ, f^[m + k] s = f^[m + k + d] s := by
     intro d m hm k
     induction k with
@@ -460,27 +466,29 @@ private theorem iterate_periodic_of_fintype [Fintype V] (f : V → V) (s : V) :
       congr 2
       omega
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hab | hba
-  · refine ⟨i.1, j.1 - i.1, Nat.lt_of_lt_of_le hab (Nat.lt_succ_iff.mp j.2),
+  · refine ⟨i.val, j.val - i.val, Nat.lt_of_lt_of_le hab (Nat.lt_succ_iff.mp j.isLt),
       Nat.sub_pos_of_lt hab, fun t q ht ↦ ?_⟩
     induction q with
     | zero => simp only [zero_mul, add_zero]
     | succ q ih =>
-      have hidx : t + (q + 1) * (j.1 - i.1) = t + q * (j.1 - i.1) + (j.1 - i.1) := by ring
+      have hidx : t + (q + 1) * (j.val - i.val) = t + q * (j.val - i.val) + (j.val - i.val) := by
+          ring
       rw [hidx]
-      have hle : i.1 ≤ t + q * (j.1 - i.1) := le_trans ht (Nat.le_add_right _ _)
+      have hle : i.val ≤ t + q * (j.val - i.val) := le_trans ht (Nat.le_add_right _ _)
       obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hle
-      rw [hk, ← hstep (j.1 - i.1) i.1
+      rw [hk, ← hstep (j.val - i.val) i.val
         (by rw [Nat.add_sub_cancel' (le_of_lt hab)]; exact heq.symm) k, ← hk, ih]
-  · refine ⟨j.1, i.1 - j.1, Nat.lt_of_lt_of_le hba (Nat.lt_succ_iff.mp i.2),
+  · refine ⟨j.val, i.val - j.val, Nat.lt_of_lt_of_le hba (Nat.lt_succ_iff.mp i.isLt),
       Nat.sub_pos_of_lt hba, fun t q ht ↦ ?_⟩
     induction q with
     | zero => simp only [zero_mul, add_zero]
     | succ q ih =>
-      have hidx : t + (q + 1) * (i.1 - j.1) = t + q * (i.1 - j.1) + (i.1 - j.1) := by ring
+      have hidx : t + (q + 1) * (i.val - j.val) = t + q * (i.val - j.val) + (i.val - j.val) := by
+          ring
       rw [hidx]
-      have hle : j.1 ≤ t + q * (i.1 - j.1) := le_trans ht (Nat.le_add_right _ _)
+      have hle : j.val ≤ t + q * (i.val - j.val) := le_trans ht (Nat.le_add_right _ _)
       obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hle
-      rw [hk, ← hstep (i.1 - j.1) j.1
+      rw [hk, ← hstep (i.val - j.val) j.val
         (by rw [Nat.add_sub_cancel' (le_of_lt hba)]; exact heq) k, ← hk, ih]
 
 /-- Along any play `G.play x`, all positions from time `Fintype.card V` onward lie in the same
@@ -534,13 +542,13 @@ noncomputable def normalForm [Fintype V] (G : GraphicalGame ι V) (x : G.Strateg
 
 @[simp]
 theorem normalForm_val [Fintype V] (G : GraphicalGame ι V) (x : G.StrategyProfile) :
-    (G.normalForm x).1 = G.toDigraph.toSCC (G.play x (Fintype.card V)) := by
+    (G.normalForm x).val = G.toDigraph.toSCC (G.play x (Fintype.card V)) := by
   rfl
 
 /-- If `G.play x t` enters a sink component `S`, then `G.normalForm x` equals `S`. -/
 theorem normalForm_eq_of_mem_sink [Fintype V] (G : GraphicalGame ι V) (x : G.StrategyProfile)
     {S : G.toDigraph.SCC} (hS : S.IsSink) {t : ℕ} (ht : G.play x t ∈ S.carrier) :
-    (G.normalForm x).1 = S := by
+    (G.normalForm x).val = S := by
   let t' := max t (Fintype.card V)
   have ht₁ : t ≤ t' := le_max_left _ _
   have ht₂ : Fintype.card V ≤ t' := le_max_right _ _
@@ -556,7 +564,7 @@ theorem normalForm_eq_of_mem_sink [Fintype V] (G : GraphicalGame ι V) (x : G.St
 `G.toDigraph.toSCC v`. -/
 theorem normalForm_eq_of_terminal [Fintype V] (G : GraphicalGame ι V) (x : G.StrategyProfile)
     {v : V} (hv : IsEmpty (Σ w : V, v ⟶ w)) {t : ℕ} (ht : G.play x t = v) :
-    (G.normalForm x).1 = G.toDigraph.toSCC v := by
+    (G.normalForm x).val = G.toDigraph.toSCC v := by
   let t' := max t (Fintype.card V)
   have ht₁ : t ≤ t' := le_max_left _ _
   have ht₂ : Fintype.card V ≤ t' := le_max_right _ _

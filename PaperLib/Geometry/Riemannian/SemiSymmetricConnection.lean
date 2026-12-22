@@ -15,7 +15,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Vect
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Affine
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -467,8 +470,8 @@ private theorem leviCivitaConnection_semiSymmetricOneForm
   rw [hfun]
   change cov ((fun y ↦ ⟪Z y, P y⟫_ℝ) • Y - (fun y ↦ ⟪Y y, Z y⟫_ℝ) • P) x (X x) - _ - _ = _
   rw [cov.isCovariantDerivativeOnUniv.sub (hf1.smul_section hYd) (hf2.smul_section hPd),
-    sub_apply, cov.covariantDerivative_smul_section_apply hf1 hYd (X x),
-    cov.covariantDerivative_smul_section_apply hf2 hPd (X x),
+    sub_apply, cov.isCovariantDerivativeOnUniv.leibniz_apply hYd hf1 (X x),
+    cov.isCovariantDerivativeOnUniv.leibniz_apply hPd hf2 (X x),
     (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq X hZd hPd,
     (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq X hYd hZd]
   simp only [semiSymmetricOneForm_apply, add_smul]

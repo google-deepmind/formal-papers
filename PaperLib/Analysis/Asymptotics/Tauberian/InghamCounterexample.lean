@@ -31,6 +31,11 @@ weakened to real-axis convergence.
 - `Asymptotics.isEquivalent_tsum_inghamCounterexample_exp_neg`: real-axis Laplace asymptotic
   equivalence as $y \to 0^+$.
 - `Asymptotics.not_isEquivalent_inghamCounterexample`: failure of Ingham's coefficient asymptotic.
+
+## References
+
+* Suverchla Arora, Meenakshi Rana, Shruti Sharma, Nilanjan Bag, *Colored Partitions and Minimal
+  Excludants*, arXiv:2610.34155 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set
@@ -106,7 +111,7 @@ public lemma summable_inghamCounterexample_mul_pow {r : ℝ} (hr : |r| < 1) :
       have hrc : |r| = Real.exp (-a) * c := by
         dsimp only [a]
         rw [neg_neg, Real.exp_log (div_pos hr_abs_pos hc_pos), div_mul_cancel₀ _ hc_pos.ne']
-      rw [hrc, mul_pow, ← Real.exp_nat_mul]
+      rw [hrc, mul_pow, ← Real.exp_natCast_mul]
       congr 2; ring
     have h_exp_bd : Real.exp (2 * (Nat.sqrt n : ℝ)) * |r| ^ n ≤ Real.exp (1 / a) * c ^ n := by
       rw [h_rc, ← mul_assoc, ← Real.exp_add]
@@ -221,7 +226,7 @@ private lemma block_sum_identity {y : ℝ} (hy : 0 < y) :
       rw [abs_of_pos (Real.exp_pos _), Real.exp_lt_one_iff]; linarith
     have hs := summable_inghamCounterexample_mul_pow hmem
     refine hs.of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
-    rw [← Real.exp_nat_mul, show (n : ℝ) * -y = -(n : ℝ) * y by ring, inghamCounterexample_def]
+    rw [← Real.exp_natCast_mul, show (n : ℝ) * -y = -(n : ℝ) * y by ring, inghamCounterexample_def]
     have hpow : (0 : ℝ) ≤ 1 - (1 / 2 : ℝ) ^ n :=
       sub_nonneg.mpr (pow_le_one₀ (by norm_num) (by norm_num))
     nlinarith [Real.exp_pos (-(n : ℝ) * y)]
@@ -539,7 +544,7 @@ private lemma ingham_laplace_split_eq {y : ℝ} (hy : 0 < y) :
   have hsum_err : Summable fun n : ℕ ↦ (1 - (1 / 2 : ℝ) ^ n) * Real.exp (-(n : ℝ) * y) := by
     have h_geom : Summable fun n : ℕ ↦ Real.exp (-(n : ℝ) * y) := by
       have h1 : (fun n : ℕ ↦ Real.exp (-(n : ℝ) * y)) = fun n : ℕ ↦ (Real.exp (-y)) ^ n :=
-        funext fun n ↦ by rw [← Real.exp_nat_mul]; congr 1; ring
+        funext fun n ↦ by rw [← Real.exp_natCast_mul]; congr 1; ring
       rw [h1]
       exact summable_geometric_of_lt_one (Real.exp_pos _).le
         (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hy))
@@ -688,7 +693,7 @@ private lemma tendsto_ingham_geom_err_div :
     have h_tsum_le : ∑' n : ℕ, (1 - (1 / 2 : ℝ) ^ n) * Real.exp (-(n : ℝ) * y) ≤ 1 + y⁻¹ := by
       have h_term : ∀ n : ℕ, (1 - (1 / 2 : ℝ) ^ n) * Real.exp (-(n : ℝ) * y) ≤
           (Real.exp (-y)) ^ n := fun n ↦ by
-        rw [← Real.exp_nat_mul, show (n : ℝ) * -y = -(n : ℝ) * y by ring]
+        rw [← Real.exp_natCast_mul, show (n : ℝ) * -y = -(n : ℝ) * y by ring]
         exact mul_le_of_le_one_left (Real.exp_pos _).le
           (by linarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) n])
       have h_sum1 : ∑' n : ℕ, (1 - (1 / 2 : ℝ) ^ n) * Real.exp (-(n : ℝ) * y) ≤

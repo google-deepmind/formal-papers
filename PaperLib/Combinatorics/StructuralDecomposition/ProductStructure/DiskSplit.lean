@@ -37,6 +37,8 @@ double-counting lemmas on a finite `SimpleGraph.PlanarMap`:
 * T. Ueckerdt, D. R. Wood, and W. Yi,
   "An improved planar graph product structure theorem",
   *Electron. J. Combin.* **29** (2022), no. 2, Paper No. 2.51.
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +96,7 @@ def faceOn (M : PlanarMap T) (K : Finset (Face M)) : Perm (DartIn M K) :=
 
 @[simp]
 theorem faceOn_apply_val (M : PlanarMap T) (K : Finset (Face M)) (a : DartIn M K) :
-    (faceOn M K a).1 = M.facePerm a.1 := by
+    (faceOn M K a).val = M.facePerm a.val := by
   unfold faceOn; rfl
 
 /-- Involution on `DartIn M K` swapping each interior dart with its reverse and fixing boundary
@@ -102,8 +104,8 @@ darts. -/
 noncomputable def intSwap (M : PlanarMap T) (K : Finset (Face M)) : Perm (DartIn M K) := by
   classical
   exact
-    { toFun := fun a ↦ if h : faceOf M a.1.symm ∈ K then ⟨a.1.symm, h⟩ else a
-      invFun := fun a ↦ if h : faceOf M a.1.symm ∈ K then ⟨a.1.symm, h⟩ else a
+    { toFun := fun a ↦ if h : faceOf M a.val.symm ∈ K then ⟨a.val.symm, h⟩ else a
+      invFun := fun a ↦ if h : faceOf M a.val.symm ∈ K then ⟨a.val.symm, h⟩ else a
       left_inv := fun a ↦ by
         rcases a with ⟨d, hd⟩
         by_cases h : faceOf M d.symm ∈ K
@@ -116,22 +118,22 @@ noncomputable def intSwap (M : PlanarMap T) (K : Finset (Face M)) : Perm (DartIn
         · simp [h]; rfl }
 
 theorem intSwap_apply_of_int (M : PlanarMap T) (K : Finset (Face M)) (a : DartIn M K)
-    (h : faceOf M a.1.symm ∈ K) : (intSwap M K a).1 = a.1.symm := by
+    (h : faceOf M a.val.symm ∈ K) : (intSwap M K a).val = a.val.symm := by
   classical
   simp [intSwap, h]
 
 theorem intSwap_apply_of_bdy (M : PlanarMap T) (K : Finset (Face M)) (a : DartIn M K)
-    (h : faceOf M a.1.symm ∉ K) : intSwap M K a = a := by
+    (h : faceOf M a.val.symm ∉ K) : intSwap M K a = a := by
   classical
   simp [intSwap, h]
 
 theorem intSwap_sq (M : PlanarMap T) (K : Finset (Face M)) :
     intSwap M K * intSwap M K = 1 := by
   ext a
-  by_cases h : faceOf M a.1.symm ∈ K
-  · have h1 : (intSwap M K a).1 = a.1.symm := intSwap_apply_of_int M K a h
-    have h2 : faceOf M (intSwap M K a).1.symm ∈ K := by
-      rw [h1, Dart.symm_symm]; exact a.2
+  by_cases h : faceOf M a.val.symm ∈ K
+  · have h1 : (intSwap M K a).val = a.val.symm := intSwap_apply_of_int M K a h
+    have h2 : faceOf M (intSwap M K a).val.symm ∈ K := by
+      rw [h1, Dart.symm_symm]; exact a.property
     rw [Perm.mul_apply, Perm.one_apply]
     exact Subtype.ext ((intSwap_apply_of_int M K (intSwap M K a) h2).trans (by rw [h1]; simp))
   · rw [Perm.mul_apply, intSwap_apply_of_bdy M K a h, intSwap_apply_of_bdy M K a h, Perm.one_apply]
@@ -146,12 +148,12 @@ theorem psi_eq_faceOn_mul_intSwap (M : PlanarMap T) (K : Finset (Face M)) :
   rfl
 
 theorem psi_apply_of_int (M : PlanarMap T) (K : Finset (Face M)) (a : DartIn M K)
-    (h : faceOf M a.1.symm ∈ K) : (psi M K a).1 = M.rot a.1 := by
+    (h : faceOf M a.val.symm ∈ K) : (psi M K a).val = M.rot a.val := by
   rw [psi, Perm.mul_apply, faceOn_apply_val, intSwap_apply_of_int M K a h]
   rw [M.facePerm_def, Perm.mul_apply, dartSymmPerm_apply, Dart.symm_symm]
 
 theorem psi_apply_of_bdy (M : PlanarMap T) (K : Finset (Face M)) (a : DartIn M K)
-    (h : faceOf M a.1.symm ∉ K) : (psi M K a).1 = M.facePerm a.1 := by
+    (h : faceOf M a.val.symm ∉ K) : (psi M K a).val = M.facePerm a.val := by
   rw [psi, Perm.mul_apply, intSwap_apply_of_bdy M K a h, faceOn_apply_val]
 
 end FaceBasic
@@ -276,7 +278,7 @@ structure Disk (M : PlanarMap T) where
   euler_eq_two : TauCeti.dartEulerChar (faceOn M faces) (intSwap M faces) = 2
   /-- All boundary darts belong to a single cycle of `psi M faces`. -/
   bdy_sameCycle : ∀ a b : DartIn M faces,
-    a.1 ∈ bdyDarts M faces → b.1 ∈ bdyDarts M faces → (psi M faces).SameCycle a b
+    a.val ∈ bdyDarts M faces → b.val ∈ bdyDarts M faces → (psi M faces).SameCycle a b
   /-- Distinct boundary darts have distinct tails (so the boundary is a simple cycle). -/
   bdy_fst_inj : ∀ d₁ d₂ : T.Dart,
     d₁ ∈ bdyDarts M faces → d₂ ∈ bdyDarts M faces → d₁.fst = d₂.fst → d₁ = d₂
@@ -343,43 +345,43 @@ theorem mem_intDarts_of_fst_intVerts {M : PlanarMap T} {K : Finset (Face M)}
 /-- On any strictly interior vertex `v ∈ intVerts M K`, `psi M K` preserves the fiber
 `{a : DartIn M K | a.1.fst = v}` and acts as a single transitive cycle on it. -/
 theorem psi_sameCycle_intVerts {M : PlanarMap T} {K : Finset (Face M)}
-    {a b : DartIn M K} (ha : a.1.fst ∈ intVerts M K) (hab : a.1.fst = b.1.fst) :
+    {a b : DartIn M K} (ha : a.val.fst ∈ intVerts M K) (hab : a.val.fst = b.val.fst) :
     (psi M K).SameCycle a b := by
-  have hpow : ∀ n : ℕ, ((psi M K ^ n) a).1 = (M.rot ^ n) a.1 := by
+  have hpow : ∀ n : ℕ, ((psi M K ^ n) a).val = (M.rot ^ n) a.val := by
     intro n
     induction n with
     | zero => simp
     | succ n ih =>
       rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply]
-      have hfst : ((psi M K ^ n) a).1.fst = a.1.fst := by
+      have hfst : ((psi M K ^ n) a).val.fst = a.val.fst := by
         rw [ih]
         clear ih
         induction n with
         | zero => simp
         | succ m ihm =>
           rw [pow_succ', Perm.mul_apply, M.rot_fst, ihm]
-      have hint : ((psi M K ^ n) a).1 ∈ intDarts M K :=
+      have hint : ((psi M K ^ n) a).val ∈ intDarts M K :=
         mem_intDarts_of_fst_intVerts (hfst ▸ ha)
       rw [psi_apply_of_int M K _ ((mem_intDarts_iff M K _).mp hint).2, ih]
-  obtain ⟨k, hk⟩ := (M.sameCycle_of_fst_eq a.1 b.1 hab).exists_nat_pow_eq
+  obtain ⟨k, hk⟩ := (M.sameCycle_of_fst_eq a.val b.val hab).exists_nat_pow_eq
   refine ⟨(k : ℤ), Subtype.ext ?_⟩
   rw [zpow_natCast, hpow k, hk]
 
 theorem psi_not_mem_bdy_of_intVerts {M : PlanarMap T} {K : Finset (Face M)}
-    {a b : DartIn M K} (ha : a.1.fst ∈ intVerts M K) (hsc : (psi M K).SameCycle a b) :
-    b.1.fst = a.1.fst ∧ b.1 ∉ bdyDarts M K := by
+    {a b : DartIn M K} (ha : a.val.fst ∈ intVerts M K) (hsc : (psi M K).SameCycle a b) :
+    b.val.fst = a.val.fst ∧ b.val ∉ bdyDarts M K := by
   obtain ⟨k, hk⟩ := hsc.exists_nat_pow_eq
-  have hpow : ∀ n : ℕ, ((psi M K ^ n) a).1.fst = a.1.fst := by
+  have hpow : ∀ n : ℕ, ((psi M K ^ n) a).val.fst = a.val.fst := by
     intro n
     induction n with
     | zero => simp
     | succ n ih =>
       rw [pow_succ', Perm.mul_apply]
-      have hint : ((psi M K ^ n) a).1 ∈ intDarts M K :=
+      have hint : ((psi M K ^ n) a).val ∈ intDarts M K :=
         mem_intDarts_of_fst_intVerts (ih ▸ ha)
       rw [psi_apply_of_int M K _ ((mem_intDarts_iff M K _).mp hint).2, M.rot_fst, ih]
-  have hfst : b.1.fst = a.1.fst := by rw [← hk]; exact hpow k
-  refine ⟨hfst, fun hb ↦ ha.2 ⟨b.1, hb, hfst⟩⟩
+  have hfst : b.val.fst = a.val.fst := by rw [← hk]; exact hpow k
+  refine ⟨hfst, fun hb ↦ ha.2 ⟨b.val, hb, hfst⟩⟩
 
 end Separation
 

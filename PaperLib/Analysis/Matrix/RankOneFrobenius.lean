@@ -44,6 +44,12 @@ and global minimizer characterizations for rank-one approximations of the identi
     `EuclideanSpace ℝ (Fin 2)` attaining minimum `1`.
   - `Matrix.rankOneFrobenius_empty_sharpness`: empty-index counterexample showing `[Nonempty ι]`
     cannot be omitted from the `IsMinOn` characterization.
+
+## References
+
+* Zhuojun Tian, Mehdi Bennis, *Compositional Distributed Learning for Multi-View Perception: A
+  Maximal Coding Rate Reduction Perspective*, arXiv:2511.08707 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

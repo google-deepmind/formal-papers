@@ -201,7 +201,7 @@ theorem continuous_boundaryMapOfQI {L C : ℝ} {Φ : ℍ → ℍ}
       have : 0 < Real.sinh (1 / 2) := Real.sinh_pos_iff.mpr (by norm_num)
       positivity
     have hcb : Continuous (fun ξ : OnePoint ℝ ↦ (cayleyBoundary ξ : ℂ)) :=
-      continuous_subtype_val.comp cayleyBoundary.continuous
+      continuous_subtypeVal.comp cayleyBoundary.continuous
     filter_upwards [Metric.tendsto_nhds.mp hcb.continuousAt.tendsto δ hδ] with ξ hξ
     rw [Complex.dist_eq] at hξ ⊢
     set z := geodesicLine (rayToward UpperHalfPlane.I (.inr ξ)) (N : ℝ)
@@ -269,7 +269,7 @@ theorem continuous_boundaryMapOfQI {L C : ℝ} {Φ : ℍ → ℍ}
       have heq : Real.sinh ((L + C) / 2) / (Real.exp ((L⁻¹ * (N : ℝ) - B₀) / 2) / 2) =
           A * q ^ N := by
         dsimp [A, q]
-        rw [← Real.exp_nat_mul, div_div_eq_mul_div, div_eq_mul_inv, ← Real.exp_neg]
+        rw [← Real.exp_natCast_mul, div_div_eq_mul_div, div_eq_mul_inv, ← Real.exp_neg]
         have hmul : Real.exp (-((L⁻¹ * (N : ℝ) - B₀) / 2)) =
             Real.exp (B₀ / 2) * Real.exp ((N : ℝ) * -(L⁻¹ / 2)) := by
           rw [← Real.exp_add]; congr 1; ring

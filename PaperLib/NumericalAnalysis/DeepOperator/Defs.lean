@@ -63,6 +63,11 @@ This module develops foundational domain-agnostic infrastructure for Deep Operat
   `DeepOperator.exists_nontrivial_deepONet`,
   `DeepOperator.exists_deepONet_nonconst_eval`,
   `DeepOperator.exists_uniform_deepONet_paramCount`.
+
+## References
+
+* Ottar Hellan, *Mesh motion in fluid-structure interaction with deep operator networks*,
+  arXiv:2402.00774 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

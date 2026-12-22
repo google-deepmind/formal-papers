@@ -74,6 +74,9 @@ quasi-rigidity, and their Baire-category equivalences for discrete systems $f : 
   University Press, Princeton, NJ, 1981, doi:10.1515/9781400855162.
 * E. Akin, *Recurrence in Topological Dynamics: Furstenberg Families and Ellis Actions*,
   University Series in Mathematics, Plenum Press, New York, 1997.
+* Illych Alvarez, Antoni López-Martínez, Alfred Peris, *Recurrence in collective dynamics: From
+  the hyperspace to fuzzy dynamical systems*, arXiv:2406.15826 (2025) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -441,11 +444,12 @@ private lemma polish_step_exists {X : Type*} [MetricSpace X] {f : X → X} (hf :
   intro U
   by_cases hinv : PolishInv U k s.2.1 s.2.2
   · -- Step 1: Apply topological recurrence on the `(k + 1)`-fold product box to get `m > s.1`.
-    let V : Fin (k + 1) → Set X := fun i ↦ Metric.ball (s.2.1 i.1) (s.2.2 i.1)
+    let V : Fin (k + 1) → Set X := fun i ↦ Metric.ball (s.2.1 i.val) (s.2.2 i.val)
     have hV_open : IsOpen (Set.pi Set.univ V) :=
       isOpen_set_pi finite_univ fun _ _ ↦ Metric.isOpen_ball
     have hV_ne : (Set.pi Set.univ V).Nonempty :=
-      ⟨fun i ↦ s.2.1 i.1, fun i _ ↦ Metric.mem_ball_self (hinv i.1 (Nat.lt_succ_iff.mp i.2)).1⟩
+      ⟨fun i ↦ s.2.1 i.val, fun i _ ↦ Metric.mem_ball_self (hinv i.val
+          (Nat.lt_succ_iff.mp i.isLt)).1⟩
     have hinf := (isTopologicallyRecurrent_iff_infinite (continuous_prodMap hf (k + 1))).mp
       (hrec (k + 1) (Nat.succ_pos k)) _ hV_open hV_ne
     obtain ⟨m, hm_hit, hmn⟩ := hinf.exists_notMem_finite (Set.finite_le_nat s.1)

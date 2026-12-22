@@ -42,6 +42,12 @@ $\delta I$ ($\delta > 0$).
   `Matrix.posDef_rexp_neg_mul_sq_norm_add_smul_one`,
   `Matrix.posDef_rexp_neg_mul_norm_add_smul_one`: diagonal-nugget strict positive definiteness.
 * Positive and negative kernel witnesses on `ℝ` and general nontrivial normed spaces.
+
+## References
+
+* Jonghyeon Lee, Boumediene Hamzi, Boya Hou, Houman Owhadi, Gabriele Santin, et al., *Kernel
+  Methods for the Approximation of the Eigenfunctions of the Koopman Operator*, arXiv:2412.16588
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

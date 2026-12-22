@@ -48,6 +48,11 @@ Affine orbit rigidity operators for gain multigraphs acting by Euclidean isometr
   `EuclideanGeometry.isOrbitMinimallyRigid_orderTwoLoopExample`,
   `EuclideanGeometry.not_isOrbitIndep_orderTwoLoopExample_one`,
   `EuclideanGeometry.not_isOrbitRigid_segmentExample_xAxisReflection`
+
+## References
+
+* Jack Esson, Eleftherios Kastis, Bernd Schulze, *Orientation-Reversing Crystallographic
+  Rigidity*, arXiv:2502.14392 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -186,17 +191,17 @@ theorem mem_symAffineVelocitySubmodule_iff {ι : Γ →* (V ≃ᵢ V)} {α' : Ty
 -/
 noncomputable def symAffineVelocityLinearEquiv (ι : Γ →* (V ≃ᵢ V)) (α' : Type*) :
     symAffineVelocitySubmodule ι α' ≃ₗ[ℝ] (α' → V) where
-  toFun u v := u.1 (v, 1)
+  toFun u v := u.val (v, 1)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun w := ⟨fun vg ↦ isometryLinearPart (ι vg.2) (w vg.1), fun v γ ↦ by simp [map_one]⟩
-  left_inv u := by ext ⟨v, γ⟩; exact (u.2 v γ).symm
+  left_inv u := by ext ⟨v, γ⟩; exact (u.property v γ).symm
   right_inv w := by ext v; simp [map_one]
 
 @[simp, grind =]
 theorem symAffineVelocityLinearEquiv_apply (ι : Γ →* (V ≃ᵢ V)) (α' : Type*)
     (u : symAffineVelocitySubmodule ι α') (v : α') :
-    symAffineVelocityLinearEquiv ι α' u v = u.1 (v, 1) := rfl
+    symAffineVelocityLinearEquiv ι α' u v = u.val (v, 1) := rfl
 
 @[simp, grind =]
 theorem symAffineVelocityLinearEquiv_symm_apply (ι : Γ →* (V ≃ᵢ V)) (α' : Type*)
@@ -295,37 +300,37 @@ noncomputable def kerDerivedFlexEquivKerAffineOrbit :
     ↥(infinitesimalFlexSubmodule M.derivedSimpleGraph (liftedAffineConfig ι p) ⊓
       symAffineVelocitySubmodule ι V(M.graph)) ≃ₗ[ℝ]
       ↥(LinearMap.ker (affineOrbitRigidityMap M ι p)) where
-  toFun u := ⟨fun v ↦ u.1 (v, 1), LinearMap.mem_ker.mpr <| funext fun e ↦ by
-    have h0 := (mem_infinitesimalFlexSubmodule_iff.mp u.2.1) _ _
+  toFun u := ⟨fun v ↦ u.val (v, 1), LinearMap.mem_ker.mpr <| funext fun e ↦ by
+    have h0 := (mem_infinitesimalFlexSubmodule_iff.mp u.property.1) _ _
       (M.derivedSimpleGraph_adj_tail_head e 1)
-    rw [lifted_strain_eq_of_mem_symAffineVelocity M ι p u.2.2 e 1] at h0; exact h0⟩
+    rw [lifted_strain_eq_of_mem_symAffineVelocity M ι p u.property.2 e 1] at h0; exact h0⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun w := ⟨fun vg ↦ isometryLinearPart (ι vg.2) (w.1 vg.1), by
-    have hsym : (fun vg : V(M.graph) × Γ ↦ isometryLinearPart (ι vg.2) (w.1 vg.1)) ∈
+  invFun w := ⟨fun vg ↦ isometryLinearPart (ι vg.2) (w.val vg.1), by
+    have hsym : (fun vg : V(M.graph) × Γ ↦ isometryLinearPart (ι vg.2) (w.val vg.1)) ∈
         symAffineVelocitySubmodule ι V(M.graph) := fun v γ ↦ by simp [map_one]
     refine ⟨mem_infinitesimalFlexSubmodule_iff.mpr ?_, hsym⟩
-    have hw1 : (fun v ↦ isometryLinearPart (ι 1) (w.1 v)) = w.1 := by ext v; simp [map_one]
+    have hw1 : (fun v ↦ isometryLinearPart (ι 1) (w.val v)) = w.val := by ext v; simp [map_one]
     rintro ⟨v₁, g₁⟩ ⟨v₂, g₂⟩ hadj
     rw [Graph.GainGraph.derivedSimpleGraph_adj] at hadj
     rcases hadj with ⟨e, ⟨rfl, rfl, hg⟩ | ⟨rfl, rfl, hg⟩⟩
     · have hg2 : g₂ = g₁ * M.gain e := by rw [← hg]; group
       subst hg2; rw [lifted_strain_eq_of_mem_symAffineVelocity M ι p hsym e g₁, hw1,
-        LinearMap.mem_ker.mp w.2, Pi.zero_apply]
+        LinearMap.mem_ker.mp w.property, Pi.zero_apply]
     · have hg1 : g₁ = g₂ * M.gain e := by rw [← hg]; group
       subst hg1
       rw [← neg_sub (liftedAffineConfig ι p (M.orient.tail e, g₂)),
-        ← neg_sub (isometryLinearPart (ι g₂) (w.1 (M.orient.tail e))),
+        ← neg_sub (isometryLinearPart (ι g₂) (w.val (M.orient.tail e))),
         inner_neg_left, inner_neg_right, neg_neg]
       change ⟪liftedAffineConfig ι p (M.orient.tail e, g₂) -
           liftedAffineConfig ι p (M.orient.head e, g₂ * M.gain e),
-        (fun vg : V(M.graph) × Γ ↦ isometryLinearPart (ι vg.2) (w.1 vg.1))
+        (fun vg : V(M.graph) × Γ ↦ isometryLinearPart (ι vg.2) (w.val vg.1))
           (M.orient.tail e, g₂) -
-        (fun vg : V(M.graph) × Γ ↦ isometryLinearPart (ι vg.2) (w.1 vg.1))
+        (fun vg : V(M.graph) × Γ ↦ isometryLinearPart (ι vg.2) (w.val vg.1))
           (M.orient.head e, g₂ * M.gain e)⟫_ℝ = 0
       rw [lifted_strain_eq_of_mem_symAffineVelocity M ι p hsym e g₂, hw1,
-        LinearMap.mem_ker.mp w.2, Pi.zero_apply]⟩
-  left_inv u := by ext ⟨v, γ⟩; exact (u.2.2 v γ).symm
+        LinearMap.mem_ker.mp w.property, Pi.zero_apply]⟩
+  left_inv u := by ext ⟨v, γ⟩; exact (u.property.2 v γ).symm
   right_inv w := by ext v; simp [map_one]
 
 @[simp, grind =]
@@ -1138,15 +1143,16 @@ theorem affineOrbitRigidityMatrix_mulVec_configToCoord {α β Γ : Type*} [Group
 /-- For finite `V(M.graph)` and `E(M.graph)`, `orbitRank M ι p` equals the matrix rank of
 `affineOrbitRigidityMatrix M ι p`. -/
 theorem orbitRank_eq_rank_affineOrbitRigidityMatrix {α β Γ : Type*} [Group Γ] {d : ℕ}
-    (M : Graph.GainGraph α β Γ) [Fintype V(M.graph)]
+    (M : Graph.GainGraph α β Γ) [Finite V(M.graph)]
     (ι : Γ →* (EuclideanSpace ℝ (Fin d) ≃ᵢ EuclideanSpace ℝ (Fin d)))
     (p : V(M.graph) → EuclideanSpace ℝ (Fin d)) :
     orbitRank M ι p = (affineOrbitRigidityMatrix M ι p).rank := by
+  have _ : Fintype V(M.graph) := Fintype.ofFinite V(M.graph)
   have hcomp : (affineOrbitRigidityMatrix M ι p).mulVecLin.comp
       (configCoordLinearEquiv V(M.graph) d).toLinearMap = affineOrbitRigidityMap M ι p :=
     LinearMap.ext fun u ↦ affineOrbitRigidityMatrix_mulVec_configToCoord M ι p u
   rw [orbitRank_def, ← hcomp, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top]
-  rfl
+  exact Matrix.finrank_range_mulVecLin _
 
 /-- **Genericity and polynomial non-vanishing**: for finite `V(M.graph)` and `E(M.graph)` and
 nonzero `P : MvPolynomial (V(M.graph) × Fin d) ℝ`, some orbit-generic `p` satisfies
@@ -1427,14 +1433,14 @@ theorem not_isOrbitRigid_segmentExample_xAxisReflection :
       add_mem' := fun h₁ h₂ v ↦ by simp [h₁ v, h₂ v]
       smul_mem' := fun c _ hu v ↦ by simp [hu v] }
   let eL : L ≃ₗ[ℝ] (V((Graph.GainGraph.segmentExample (1 : ℤˣ)).graph) → ℝ) :=
-    { toFun := fun u v ↦ u.1 v 0
+    { toFun := fun u v ↦ u.val v 0
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun f ↦ ⟨fun v ↦ !₂[f v, 0], fun v ↦ by simp⟩
       left_inv := fun u ↦ Subtype.ext <| funext fun v ↦ PiLp.ext fun i ↦ by
         fin_cases i
         · rfl
-        · exact (u.2 v).symm
+        · exact (u.property v).symm
       right_inv := fun f ↦ funext fun v ↦ by simp }
   have hL_dim : Module.finrank ℝ L ≤ 2 := by
     rw [eL.finrank_eq, Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul,

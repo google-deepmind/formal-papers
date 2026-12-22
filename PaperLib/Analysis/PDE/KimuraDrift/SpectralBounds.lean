@@ -24,6 +24,11 @@ Kimura eigenmodes.
 * `KimuraDrift.exists_iteratedDerivWithin_eigenAlpha_bound`,
   `KimuraDrift.exists_iteratedDerivWithin_eigenEta_bound`: polynomial $C^k([0, 1])$ bounds
   $|\alpha_j^{(k)}(x)|, |\eta_j^{(k)}(x)| \le C_k (1 + \lambda_j)^{k + 2}$.
+
+## References
+
+* Chenghua Duan, Chun Liu, Xingye Yue, *The Cumulative Distribution Function Based Method for
+  Random Drift Model*, arXiv:2310.17117 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -308,8 +313,8 @@ private theorem exists_greenH10 (η β : ℝ) {y : ℝ} (hy : y ∈ Ioo (0 : ℝ
       (kimuraContRep_eq_integral_gradient v (Ioo_subset_Icc_self hy)).symm
     have hv_right :
         ∫ x in y..(1 : ℝ), TauCeti.W1p.gradient (v : KimuraW12) x = -kimuraContRep v y := by
-      have htot :=
-        TauCeti.W1p.intervalIntegral_gradient_eq_zero_of_mem_w1p0Submodule zero_le_one v.2
+      have htot := TauCeti.W1p.intervalIntegral_gradient_eq_zero_of_mem_w1p0Submodule
+        zero_le_one v.property
       have hadd := intervalIntegral.integral_add_adjacent_intervals
         (hgrad_ii.mono_set (uIcc_subset_uIcc left_mem_uIcc hy_mem))
         (hgrad_ii.mono_set (uIcc_subset_uIcc hy_mem right_mem_uIcc))

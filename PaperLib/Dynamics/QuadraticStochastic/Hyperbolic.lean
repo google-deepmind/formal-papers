@@ -88,6 +88,11 @@ real coordinate spaces $\iota \to \mathbb{R}$:
   `Dynamics.isSpectralRepellingFixedPt_two_smul_finTwo`,
   `Dynamics.isSaddleFixedPt_diagHalfTwo_finTwo`,
   `Dynamics.not_isHyperbolicFixedPt_id_finTwo`.
+
+## References
+
+* S. K. Shoyimardonov, *A discrete-time epidemic SISI model*, arXiv:2111.13430 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +149,7 @@ theorem fderivMatrix_eq_of_hasFDerivAt {F : (ι → ℝ) → (ι → ℝ)} {J : 
     {p : ι → ℝ} (hF : HasFDerivAt F (Matrix.mulVecLin J).toContinuousLinearMap p) :
     fderivMatrix F p = J := by
   rw [fderivMatrix_of_hasFDerivAt hF]
-  exact LinearMap.toMatrix'_toLin' J
+  exact Matrix.toMatrix'_mulVecLin J
 
 /-- Bundled differentiability and Jacobian identification from
 `HasFDerivAt F (Matrix.mulVecLin J).toContinuousLinearMap p`. -/

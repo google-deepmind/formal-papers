@@ -27,6 +27,12 @@ Brownian local martingales (Jacod–Shiryaev / Revuz–Yor) under pure standard 
 
 * `ProbabilityTheory.tendstoStablyKernel_localItoIntegral_of_quadVar_covariation_tendsto`,
   `ProbabilityTheory.tendstoStablyKernel_itoIntegral_of_quadVar_covariation_tendsto`
+
+## References
+
+* David Nualart, Bhargobjyoti Saikia, *Error Distribution Of The Euler Approximation Scheme For
+  Stochastic Volterra Integral Equations*, arXiv:2203.02460 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -62,58 +68,6 @@ private lemma isFilteredIndepPreBrownian_unit {Ω : Type*} {mΩ : MeasurableSpac
       ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (Measurable.of_eval fun _ ↦ measurable_id).comap_le
 
-private lemma continuous_accumulatedEnergy_cutoff' {Ω : Type*} (h : ℝ≥0 → Ω → ℝ) (ω : Ω) :
-    Continuous (fun t ↦ nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff h) t ω) := by
-  let E₁ (t : ℝ≥0) : ℝ≥0∞ := nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff h) t ω
-  have hcut_le (u : ℝ≥0) : E₁ u ≤ nnvolume.accumulatedEnergy h u ω := by
-    simp only [E₁, Measure.accumulatedEnergy_def]
-    refine lintegral_mono fun s ↦ ?_
-    by_cases hs : nnvolume.accumulatedEnergy h s ω < ∞
-    · rw [Measure.finiteEnergyCutoff_of_lt_top hs]
-    · rw [Measure.finiteEnergyCutoff_of_eq_top (top_le_iff.mp (le_of_not_gt hs))]; simp
-  refine continuous_iff_continuousAt.mpr fun t ↦ continuousAt_iff_continuous_left_right.mpr
-    ⟨continuousWithinAt_Iio_iff_Iic.mp (nnvolume.isLeftContinuous_accumulatedEnergy _ ω t), ?_⟩
-  by_cases htop : E₁ t = ∞
-  · refine (tendsto_const_nhds (x := E₁ t)).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with s (hs : t ≤ s)
-    exact htop.trans (top_le_iff.mp (htop ▸ nnvolume.monotone_accumulatedEnergy _ ω hs)).symm
-  · have hdisj {s : ℝ≥0} : Disjoint (Set.Iic t) (Set.Ioc t s) :=
-      disjoint_left.mpr fun _ h1 h2 ↦ h1.not_gt h2.1
-    by_cases hex : ∃ u > t, nnvolume.accumulatedEnergy h u ω < ∞
-    · obtain ⟨u, htu, hu_fin⟩ := hex
-      have hdom :
-          ∫⁻ r, ‖nnvolume.finiteEnergyCutoff h r ω‖ₑ ^ 2 ∂(nnvolume.restrict (Set.Iic u)) ≠ ∞ := by
-        have hlt : E₁ u < ∞ := (hcut_le u).trans_lt hu_fin
-        dsimp only [E₁] at hlt; rw [Measure.accumulatedEnergy_def] at hlt; exact hlt.ne
-      have hsub : Tendsto (fun s : ℝ≥0 ↦ ((s - t : ℝ≥0) : ℝ≥0∞)) (𝓝[≥] t) (𝓝 0) := by
-        have hcont : Continuous (fun s : ℝ≥0 ↦ ((s - t : ℝ≥0) : ℝ≥0∞)) :=
-          ENNReal.continuous_coe.comp (continuous_id.sub continuous_const)
-        simpa only [tsub_self, ENNReal.coe_zero] using
-          (hcont.tendsto t).mono_left nhdsWithin_le_nhds
-      have hmeas_zero :
-          Tendsto ((nnvolume.restrict (Set.Iic u)) ∘ fun s ↦ Set.Ioc t s) (𝓝[≥] t) (𝓝 0) := by
-        refine hsub.congr' ?_
-        filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds htu)] with s (hsu : s < u)
-        dsimp only [Function.comp_apply]
-        rw [Measure.restrict_apply measurableSet_Ioc, Set.Ioc_inter_Iic, min_eq_left hsu.le,
-          nnvolume_Ioc]
-      refine ((by simpa using tendsto_const_nhds.add (tendsto_setLIntegral_zero hdom hmeas_zero) :
-          Tendsto (fun s ↦ E₁ t + ∫⁻ r in Set.Ioc t s,
-            ‖nnvolume.finiteEnergyCutoff h r ω‖ₑ ^ 2 ∂(nnvolume.restrict (Set.Iic u)))
-            (𝓝[≥] t) (𝓝 (E₁ t)))).congr' ?_
-      filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds htu)]
-        with s (hts : t ≤ s) (hsu : s < u)
-      dsimp only [E₁]; simp only [Measure.accumulatedEnergy_def]
-      rw [Measure.restrict_restrict measurableSet_Ioc, Set.Ioc_inter_Iic, min_eq_left hsu.le,
-        ← lintegral_union measurableSet_Ioc hdisj, Set.Iic_union_Ioc_eq_Iic hts]
-    · push Not at hex
-      refine (tendsto_const_nhds (x := E₁ t)).congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with s (hts : t ≤ s)
-      dsimp only [E₁]; simp only [Measure.accumulatedEnergy_def]
-      rw [← Set.Iic_union_Ioc_eq_Iic hts, lintegral_union measurableSet_Ioc hdisj,
-        setLIntegral_congr_fun measurableSet_Ioc (g := 0) fun r hr ↦ by
-          simp [Measure.finiteEnergyCutoff_of_eq_top (top_le_iff.mp (hex r hr.1))]]; simp
-
 private lemma exists_isStoppingTime_itoQuadVar_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {H : ℝ≥0 → Ω → ℝ}
     (hH : LocallyBrownianIntegrable ℱ P H) {R : ℝ} (hR : 0 < R) :
@@ -128,32 +82,26 @@ private lemma exists_isStoppingTime_itoQuadVar_le {Ω : Type*} {mΩ : Measurable
   let E : ℝ≥0 → Ω → ℝ≥0∞ := nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff H)
   have hcont_b (ω : Ω) :
       Continuous (fun t ↦ (ENNReal.orderIsoUnitIntervalBirational (E t ω) : ℝ)) :=
-    (continuous_subtype_val.comp ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous
-      ).comp (continuous_accumulatedEnergy_cutoff' H ω)
+    (continuous_subtypeVal.comp ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous
+      ).comp (nnvolume.continuous_accumulatedEnergy_finiteEnergyCutoff H ω)
   let R_enn : ℝ≥0∞ := ENNReal.ofReal R
   let birat : ℝ≥0 → Ω → ℝ := fun t ω ↦ ENNReal.orderIsoUnitIntervalBirational (E t ω)
-  let τ : Ω → WithTop ℝ≥0 :=
-    hittingAfter birat (Set.Ici (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ)) 0
+  let τ : Ω → WithTop ℝ≥0 := fun ω ↦
+    Function.hittingAfter (birat · ω)
+      (Set.Ici (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ)) 0
   have hτ_stop : IsStoppingTime ℱ τ :=
     Adapted.isStoppingTime_hittingAfter_of_isClosed
-      (fun t ↦ (continuous_subtype_val.comp
+      (fun t ↦ (continuous_subtypeVal.comp
         ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous).measurable.comp
         (((hH.isStronglyPredictable.finiteEnergyCutoff nnvolume).isStronglyProgressive
           |>.isStronglyPredictable_accumulatedEnergy nnvolume).stronglyAdapted.adapted t))
       hcont_b isClosed_Ici 0
   have hle_at_hit {ω : Ω} {u : ℝ≥0} (hu : (u : WithTop ℝ≥0) ≤ τ ω) : E u ω ≤ R_enn := by
-    by_contra hgt
-    have hu_pos : 0 < u := pos_iff_ne_zero.mpr fun h0 ↦ hgt (by simp [E, h0])
-    have : (𝓝[<] u).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hu_pos⟩
-    have hle_lt : ∀ᶠ s in 𝓝[<] u, birat s ω ≤
-        (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ) := by
-      filter_upwards [self_mem_nhdsWithin] with s (hsu : s < u)
-      by_contra hgt_s; push Not at hgt_s
-      exact (WithTop.coe_lt_coe.mpr hsu).not_ge (hu.trans (hittingAfter_le_of_mem bot_le hgt_s.le))
-    have hlim := le_of_tendsto
-      ((hcont_b ω).continuousAt.tendsto.mono_left nhdsWithin_le_nhds) hle_lt
-    change birat u ω ≤ (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ) at hlim
-    rw [Subtype.coe_le_coe, OrderIso.le_iff_le] at hlim; exact hgt hlim
+    have h0 : birat 0 ω ≤ (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ) := by
+      rw [Subtype.coe_le_coe, OrderIso.le_iff_le]
+      simp [E]
+    have hlim := (hcont_b ω).le_of_le_hittingAfter_Ici (ι := ℝ≥0) bot_le h0 hu
+    rwa [Subtype.coe_le_coe, OrderIso.le_iff_le] at hlim
   have hE_eq_Q (T : ℝ≥0) : ∀ᵐ ω ∂P, ∀ u ≤ T,
       E u ω = ENNReal.ofReal (itoQuadVar H u ω) := by
     filter_upwards [hH.ae_integrableOn_sq] with ω hsq u huT
@@ -186,7 +134,9 @@ private lemma exists_isStoppingTime_itoQuadVar_le {Ω : Type*} {mΩ : Measurable
         (ENNReal.ofReal_le_ofReal_iff hR.le).mp ((hEQ T le_rfl).symm.trans_le (hle_at_hit hT))
       exact (min_eq_left hQT).symm
     · have hlt := lt_of_not_ge hT
-      obtain ⟨u, hu_eq, _, hu_mem⟩ := isClosed_Ici.exists_hittingAfter_eq (hcont_b ω) hlt.ne_top
+      obtain ⟨u, hu_eq, _, hu_mem⟩ :=
+        isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous
+          (hcont_b ω).isRightContinuous hlt.ne_top
       have hu_eq' : τ ω = u := hu_eq
       have huT : u ≤ T := WithTop.coe_le_coe.mp (hu_eq' ▸ hlt.le)
       rw [stoppedProcess_eq_of_ge hlt.le, show (τ ω).untopA = u by rw [hu_eq']; rfl]
@@ -206,7 +156,8 @@ private lemma exists_isStoppingTime_itoQuadVar_le {Ω : Type*} {mΩ : Measurable
   filter_upwards [hE_eq_Q T] with ω hEQ hltR
   by_contra hge
   obtain ⟨u, hu_mem, hb_ge⟩ :=
-    (isClosed_Ici.hittingAfter_le_iff (hcont_b ω)).mp (le_of_not_gt hge)
+    (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+      (hcont_b ω).isRightContinuous).mp (le_of_not_gt hge)
   change (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ) ≤ birat u ω at hb_ge
   rw [Subtype.coe_le_coe, OrderIso.le_iff_le] at hb_ge
   exact ((hb_ge.trans (nnvolume.monotone_accumulatedEnergy _ ω hu_mem.2)).trans_eq
@@ -328,8 +279,8 @@ private lemma itoCovariation_finset_sum_left {ι' Ω : Type*} {mΩ : MeasurableS
   have hprod : ∀ᵐ ω ∂P, ∀ i ∈ s, ∀ t : ℝ≥0,
       IntegrableOn (fun u ↦ H i u ω * K u ω) (Set.Ioc 0 t) nnvolume := by
     have hall : ∀ᵐ ω ∂P, ∀ i : s, ∀ t : ℝ≥0,
-        IntegrableOn (fun u ↦ H i.1 u ω * K u ω) (Set.Ioc 0 t) nnvolume :=
-      ae_all_iff.mpr fun i ↦ (hH i.1 i.2).ae_integrableOn_mul hK
+        IntegrableOn (fun u ↦ H i.val u ω * K u ω) (Set.Ioc 0 t) nnvolume :=
+      ae_all_iff.mpr fun i ↦ (hH i.val i.property).ae_integrableOn_mul hK
     exact hall.mono fun ω hω i hi t ↦ hω ⟨i, hi⟩ t
   refine hprod.mono fun ω hω t ↦ ?_
   simp only [itoCovariation_apply, Finset.sum_mul]
@@ -579,7 +530,7 @@ private lemma tendstoInMeasure_itoCovariation_step_zero {Ω : Type*} {mΩ : Meas
     dsimp only [u]
     refine mul_le_of_le_one_left (by positivity) ?_
     rw [div_le_one (Nat.cast_pos.mpr hNpos_nat)]
-    exact Nat.cast_le.mpr (Nat.le_of_lt_succ m.2)
+    exact Nat.cast_le.mpr (Nat.le_of_lt_succ m.isLt)
   have hQ_tend := (tendstoInMeasure_iff_measureReal_norm.mp hQ) 1 zero_lt_one
   have hgrid_tend (m : Fin (N + 1)) :
       Tendsto (fun n ↦ P.real {ω | δ₁ / (2 * ((N : ℝ) + 1)) ≤ |itoCovariation (H n) 1 (u m) ω|})

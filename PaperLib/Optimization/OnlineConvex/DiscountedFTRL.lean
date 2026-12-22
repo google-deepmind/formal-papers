@@ -62,6 +62,11 @@ Leader (`Optimization.scaleFreeFTRL`) and exponentially discounted online linear
 - `Optimization.discountedFTRL_finTwo_witness`,
   `Optimization.exists_not_scaleFreeFTRL_regret_of_norm_gt`,
   `Optimization.exists_not_isMinOn_without_half_scaleFreeFTRL`.
+
+## References
+
+* Kwangjun Ahn, Ashok Cutkosky, *Adam with model exponential moving average is effective for
+  nonconvex optimization*, arXiv:2405.18199 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

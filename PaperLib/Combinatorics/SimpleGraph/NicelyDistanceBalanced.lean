@@ -75,6 +75,11 @@ on `SimpleGraph V`:
   `SimpleGraph.isNicelyDistanceBalancedWith_lineGraph_hypercubeGraph_three`,
   `SimpleGraph.diam_icosahedronGraph`,
   `SimpleGraph.isNicelyDistanceBalancedWith_icosahedronGraph`
+
+## References
+
+* Blas Fernandez, Štefko Miklavič, Safet Penjić, *On certain regular nicely distance-balanced
+  graphs*, arXiv:2105.10655 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -353,7 +358,7 @@ theorem isNicelyDistanceBalancedWith_of_isEdgeTransitive {G : SimpleGraph V} {γ
     G.IsNicelyDistanceBalancedWith γ := by
   have hed : 1 ≤ G.ediam := (edist_eq_one_iff_adj.mpr hu₀).symm.trans_le edist_le_ediam
   refine ⟨hconn, hγ, hed, fun x y hxy ↦ ?_⟩
-  obtain ⟨σ, hσ⟩ := (isEdgeTransitive_iff G).mp het hu₀ hxy
+  obtain ⟨σ, hσ⟩ := isEdgeTransitive_iff.mp het s(u₀, v₀) hu₀ s(x, y) hxy
   rcases Sym2.eq_iff.mp hσ with ⟨hx, hy⟩ | ⟨hx, hy⟩
   · rw [← hx, ← hy, σ.ncard_closerSet, hc₁]
   · rw [← hy, ← hx, σ.ncard_closerSet, hc₂]
@@ -518,33 +523,24 @@ end CompleteGraph
 
 section CycleGraph
 
-private def cycleShiftIso {n : ℕ} [NeZero n] (a : Fin n) : cycleGraph n ≃g cycleGraph n where
-  toFun z := z + a
-  invFun z := z - a
-  left_inv z := add_sub_cancel_right z a
-  right_inv z := sub_add_cancel z a
-  map_rel_iff' {x y} := by
-    by_cases hn1 : n = 1
-    · subst hn1; simp [cycleGraph_one_eq_bot]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by have := NeZero.ne n; omega⟩
-      simp only [Equiv.coe_fn_mk, cycleGraph_adj, add_sub_add_right_eq_sub]
-
 private lemma isEdgeTransitive_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
     (cycleGraph n).IsEdgeTransitive := by
   have : NeZero n := ⟨by omega⟩
   rw [isEdgeTransitive_iff]
-  intro u₁ v₁ u₂ v₂ h₁ h₂
+  intro e₁ h₁ e₂ h₂
+  induction e₁ using Sym2.ind with | _ u₁ v₁ =>
+  induction e₂ using Sym2.ind with | _ u₂ v₂ =>
   have to_base : ∀ x y : Fin n, (cycleGraph n).Adj x y →
       ∃ τ : cycleGraph n ≃g cycleGraph n, s(τ x, τ y) = s((0 : Fin n), 1) := by
     intro x y hxy
     rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hxy with rfl | rfl
-    · refine ⟨cycleShiftIso (-x), ?_⟩
-      change s(x + -x, x + 1 + -x) = s((0 : Fin n), 1)
+    · refine ⟨TauCeti.cycleGraphAddRightIso (-x), ?_⟩
+      simp only [TauCeti.cycleGraphAddRightIso_apply]
       have h0 : x + -x = 0 := add_neg_cancel x
       have h1 : x + 1 + -x = 1 := by abel
       rw [h0, h1]
-    · refine ⟨cycleShiftIso (-y), ?_⟩
-      change s(y + 1 + -y, y + -y) = s((0 : Fin n), 1)
+    · refine ⟨TauCeti.cycleGraphAddRightIso (-y), ?_⟩
+      simp only [TauCeti.cycleGraphAddRightIso_apply]
       have h0 : y + -y = 0 := add_neg_cancel y
       have h1 : y + 1 + -y = 1 := by abel
       rw [h0, h1, Sym2.eq_swap]

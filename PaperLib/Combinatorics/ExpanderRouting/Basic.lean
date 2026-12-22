@@ -558,7 +558,7 @@ private lemma sum_offDiag_finAntiDiagMatching_le_of_nonneg {V M : Type*} [Fintyp
         ⟨x, mem_finAntiDiagMatching_of_ne eV h⟩) ≤
       ∑ b : Bool, ∑ c : Fin n, ∑ p : finAntiDiagMatching eV b c, w b c p := by
   have hnonneg_ite : ∀ (b : Bool) (c : Fin n) (p : finAntiDiagMatching eV b c) (x : V × V),
-      0 ≤ (if p.1 = x then w b c p else 0) := fun b c p x ↦ by
+      0 ≤ (if p.val = x then w b c p else 0) := fun b c p x ↦ by
     split_ifs
     · exact hw b c p
     · exact le_rfl
@@ -566,7 +566,7 @@ private lemma sum_offDiag_finAntiDiagMatching_le_of_nonneg {V M : Type*} [Fintyp
       else w (decide (eV x.1 < eV x.2)) (eV x.1 + eV x.2)
         ⟨x, mem_finAntiDiagMatching_of_ne eV h⟩) ≤
       ∑ b : Bool, ∑ c : Fin n, ∑ p : finAntiDiagMatching eV b c,
-        if p.1 = x then w b c p else 0 := fun ⟨u, v⟩ ↦ by
+        if p.val = x then w b c p else 0 := fun ⟨u, v⟩ ↦ by
     split_ifs with h
     · exact Finset.sum_nonneg fun b _ ↦ Finset.sum_nonneg fun c _ ↦
         Finset.sum_nonneg fun p _ ↦ hnonneg_ite b c p (u, v)
@@ -574,19 +574,19 @@ private lemma sum_offDiag_finAntiDiagMatching_le_of_nonneg {V M : Type*} [Fintyp
       let c₀ := eV u + eV v
       let p₀ : finAntiDiagMatching eV b₀ c₀ := ⟨(u, v), mem_finAntiDiagMatching_of_ne eV h⟩
       calc
-        w b₀ c₀ p₀ = if p₀.1 = (u, v) then w b₀ c₀ p₀ else 0 := by simp [p₀]
-        _ ≤ ∑ p : finAntiDiagMatching eV b₀ c₀, if p.1 = (u, v) then w b₀ c₀ p else 0 :=
+        w b₀ c₀ p₀ = if p₀.val = (u, v) then w b₀ c₀ p₀ else 0 := by simp [p₀]
+        _ ≤ ∑ p : finAntiDiagMatching eV b₀ c₀, if p.val = (u, v) then w b₀ c₀ p else 0 :=
             single_le_sum (f := fun p : finAntiDiagMatching eV b₀ c₀ ↦
-              if p.1 = (u, v) then w b₀ c₀ p else 0)
+              if p.val = (u, v) then w b₀ c₀ p else 0)
               (fun p _ ↦ hnonneg_ite b₀ c₀ p (u, v)) (mem_univ p₀)
         _ ≤ ∑ c : Fin n, ∑ p : finAntiDiagMatching eV b₀ c,
-              if p.1 = (u, v) then w b₀ c p else 0 :=
+              if p.val = (u, v) then w b₀ c p else 0 :=
             single_le_sum (f := fun c : Fin n ↦ ∑ p : finAntiDiagMatching eV b₀ c,
-              if p.1 = (u, v) then w b₀ c p else 0)
+              if p.val = (u, v) then w b₀ c p else 0)
               (fun c _ ↦ Finset.sum_nonneg fun p _ ↦ hnonneg_ite b₀ c p (u, v)) (mem_univ c₀)
         _ ≤ _ :=
             single_le_sum (f := fun b : Bool ↦ ∑ c : Fin n,
-              ∑ p : finAntiDiagMatching eV b c, if p.1 = (u, v) then w b c p else 0)
+              ∑ p : finAntiDiagMatching eV b c, if p.val = (u, v) then w b c p else 0)
               (fun b _ ↦ Finset.sum_nonneg fun c _ ↦
                 Finset.sum_nonneg fun p _ ↦ hnonneg_ite b c p (u, v)) (mem_univ b₀)
   refine (Finset.sum_le_sum fun x _ ↦ hpair_le x).trans_eq ?_

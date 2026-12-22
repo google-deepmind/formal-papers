@@ -47,6 +47,11 @@ V. A. Markov's sharp individual monomial-coefficient bound for real polynomials 
   `Polynomial.Chebyshev.markovCoeff_witness_three_one`,
   `Polynomial.Chebyshev.not_abs_coeff_T_three_le_chebyshevTildeCoeff_two_one`,
   `Polynomial.Chebyshev.not_forall_abs_coeff_le_chebyshevTildeCoeff_without_degree`.
+
+## References
+
+* Alexandros Eskenazis, Haonan Zhang, *Approximation of polynomials from Walsh tail spaces*,
+  arXiv:2311.09021 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

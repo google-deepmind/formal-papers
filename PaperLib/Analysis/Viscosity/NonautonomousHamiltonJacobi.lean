@@ -41,6 +41,12 @@ predicates on space-time domains $I \times \Omega \subseteq \mathbb{R} \times E$
   `TauCeti.PDE.isBackwardHJSubsolutionOn_iff_strict`,
   `TauCeti.PDE.isBackwardHJSupersolutionOn_iff_strict`,
   `TauCeti.PDE.isBackwardHJSolutionOn_iff_classical`.
+
+## References
+
+* Prashant Solanki, Nikolaus Vertovec, Yannik Schnitzer, Jasper Van Beers, Coen de Visser, et
+  al., *Certified Approximate Reachability (CARe): Formal Error Bounds on Deep Learning of
+  Reachable Sets*, arXiv:2503.23912 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

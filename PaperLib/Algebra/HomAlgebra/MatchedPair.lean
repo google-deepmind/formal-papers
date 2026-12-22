@@ -39,6 +39,11 @@ reductions and nontrivial / hypothesis-sharpness witnesses.
   `LinearMap.isTransposedHomPoissonMatchedPair_witness`, `LinearMap.matchedWitness_nontrivial`,
   `LinearMap.thpMatchedNeg_not_isTransposedHomPoissonRep`: nontrivial matched-pair witness and
   sharpness counterexample for `IsTransposedHomPoissonRep`.
+
+## References
+
+* Ismail Laraiedh, Sergei Silvestrov, *Transposed Hom-Poisson and Hom-pre-Lie Poisson algebras
+  and bialgebras*, arXiv:2106.03277 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1229,20 +1234,20 @@ theorem isHomPreLiePoissonMatchedPair_witness :
       (homSemidirectAlpha (repWitnessAlpha R) (repWitnessAlpha R)) := by
     refine ⟨⟨fun p₁ p₂ ↦ ?_, fun p₁ p₂ p₃ ↦ ?_⟩, fun p₁ p₂ p₃ ↦ ?_, fun p₁ p₂ p₃ ↦ ?_,
         fun p₁ p₂ p₃ ↦ ?_⟩
-    · ext i <;> fin_cases i <;> first | (simp; done) | (simp; ring)
-    · ext i <;> fin_cases i <;> first | (simp; done) | (simp; ring)
+    · ext i <;> fin_cases i <;> (simp; ring)
+    · ext i <;> fin_cases i <;> (simp; ring)
     · ext i <;> fin_cases i <;> simp [homAssociator_apply]
-    · ext i <;> fin_cases i <;> first | (simp; done) | (simp; ring)
-    · ext i <;> fin_cases i <;> first | (simp; done) | (simp; ring)
+    · ext i <;> fin_cases i <;> simp <;> ring
+    · ext i <;> fin_cases i <;> simp <;> ring
   have hm : IsHomPreLiePoissonMatchedPair (repWitnessMul R) (repWitnessAst R)
       (repWitnessMul R) (repWitnessAst R) (repWitnessAlpha R) (repWitnessAlpha R)
       (matchedWitnessSA R) (matchedWitnessLA R) 0
       (matchedWitnessSB R) (matchedWitnessLB R) 0 :=
     (isHomPreLiePoisson_homBicrossed_iff hrep hrep
-      (fun x ↦ by ext a i; fin_cases i <;> first | (simp; done) | (simp; ring))
+      (fun x ↦ by ext a i; (fin_cases i <;> simp); ring)
       (fun x ↦ by ext a i; fin_cases i <;> simp)
       (fun _ ↦ by ext; simp)
-      (fun a ↦ by ext x i; fin_cases i <;> first | (simp; done) | (simp; ring))
+      (fun a ↦ by ext x i; (fin_cases i <;> simp); ring)
       (fun a ↦ by ext x i; fin_cases i <;> simp)
       (fun _ ↦ by ext; simp)).mp hbic
   exact ⟨hm, hbic⟩

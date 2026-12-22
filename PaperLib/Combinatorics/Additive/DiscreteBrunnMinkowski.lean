@@ -57,6 +57,11 @@ Brunn–Minkowski inequality `TauCeti.volume_real_rpow_add_volume_real_rpow_le`:
   `Finset.discrete_brunn_minkowski_fin_two_axis_witness`,
   `Finset.discrete_brunn_minkowski_cube_eq`,
   `Finset.discrete_brunn_minkowski_without_cube_counterexample`.
+
+## References
+
+* Jeck Lim, Akshat Mudgal, Cosmin Pohoata, Xuancheng Shao, *On exponential Freiman dimension*,
+  arXiv:2512.14403 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -59,6 +59,8 @@ axioms.
   26, Springer, 2002.
 - Gu, Gheorghiu, and Pym, *Proof-theoretic Semantics for the Logic of Bunched Implications*,
   Studia Logica, 2025, DOI `10.1007/s11225-025-10202-z`.
+* Alexander V. Gheorghiu, Tao Gu, David J. Pym, *Inferentialist Resource Semantics*,
+  arXiv:2402.09217 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -892,7 +894,7 @@ private lemma singleton_axiom_derives_mem [DecidableEq α] (P₀ : Bunch α) (q�
       BunchExt.leafFinset_subset (BunchExt.context_mono (BunchExt.add_left Q Q')) hmem) id ih
   | cont C Q _ ih =>
     simpa only [BunchContext.leafFinset_fill, Bunch.leafFinset_add,
-      Finset.union_idempotent] using ih
+      Finset.union_self] using ih
   | exch C _ heq ih => rwa [← BunchEquiv.leafFinset_eq (BunchEquiv.fill_congr heq)]
   | cut C T _ _ ih₁ ih₂ =>
     rcases ih₂ with hmem | rfl
@@ -1407,7 +1409,7 @@ private lemma empty_base_derives_mem_leafFinset [DecidableEq α] {R : Bunch α} 
     exact BunchExt.leafFinset_subset (BunchExt.context_mono (BunchExt.add_left Q Q')) ih
   | cont C Q _ ih =>
     simpa only [BunchContext.leafFinset_fill, Bunch.leafFinset_add,
-      Finset.union_idempotent] using ih
+      Finset.union_self] using ih
   | exch C _ heq ih => rwa [← BunchEquiv.leafFinset_eq (BunchEquiv.fill_congr heq)]
   | cut C T _ _ ih₁ ih₂ =>
     simp only [BunchContext.leafFinset_fill, Bunch.leafFinset_leaf, Finset.mem_union,

@@ -42,10 +42,10 @@ def Iso.lineGraphHom {V : Type*} (G : SimpleGraph V) :
     (G ≃g G) →* (G.lineGraph ≃g G.lineGraph) where
   toFun := Iso.lineGraph
   map_one' := RelIso.ext fun e ↦ Subtype.ext (by
-    change e.1.map (1 : G ≃g G) = e.1
+    change e.val.map (1 : G ≃g G) = e.val
     simp [RelIso.one_def])
   map_mul' φ ψ := RelIso.ext fun e ↦ Subtype.ext (by
-    change e.1.map (φ * ψ) = (e.1.map ψ).map φ
+    change e.val.map (φ * ψ) = (e.val.map ψ).map φ
     simp [RelIso.mul_def, Sym2.map_map])
 
 /-- Definitional unfolding of `Iso.lineGraphHom`. -/
@@ -56,12 +56,12 @@ theorem Iso.lineGraphHom_def {V : Type*} (G : SimpleGraph V) (φ : G ≃g G) :
 @[simp, grind =]
 theorem Iso.lineGraphHom_apply_val {V : Type*} (G : SimpleGraph V) (φ : G ≃g G)
     (e : G.edgeSet) :
-    ((Iso.lineGraphHom G φ) e).1 = e.1.map φ := rfl
+    ((Iso.lineGraphHom G φ) e).val = e.val.map φ := rfl
 
 /-- Evaluation of `(Iso.lineGraphHom G φ).symm` on an edge of `G`. -/
 theorem Iso.lineGraphHom_symm_apply_val {V : Type*} (G : SimpleGraph V) (φ : G ≃g G)
     (e : G.edgeSet) :
-    ((Iso.lineGraphHom G φ).symm e).1 = e.1.map φ.symm := rfl
+    ((Iso.lineGraphHom G φ).symm e).val = e.val.map φ.symm := rfl
 
 end LineGraphHom
 
@@ -86,7 +86,7 @@ private lemma eq_self_of_lineGraphHom_eq_one {V : Type*} {G : SimpleGraph V}
   classical
   have hedge : ∀ {u v : V}, G.Adj u v → (φ u = u ∧ φ v = v) ∨ (φ u = v ∧ φ v = u) := by
     intro u v huv
-    have hEq := congrArg (fun θ ↦ (θ ⟨s(u, v), huv⟩).1) hφ
+    have hEq := congrArg (fun θ ↦ (θ ⟨s(u, v), huv⟩).val) hφ
     simpa [Sym2.eq_iff] using hEq
   by_cases hxIso : G.IsIsolated x
   · have hφxIso : G.IsIsolated (φ x) := fun w hadj ↦ by
@@ -112,13 +112,13 @@ private lemma eq_self_of_lineGraphHom_eq_one {V : Type*} {G : SimpleGraph V}
         obtain ⟨p⟩ := G.reachable_comm.mp (ConnectedComponent.exact hv)
         exact walk_mem_pair_of_adj_eq hx_nb hy_nb p (Or.inl rfl)
       let f : Fin 2 → c.supp := fun | 0 => ⟨x, hx_supp⟩ | 1 => ⟨y, hy_supp⟩
-      let g : c.supp → Fin 2 := fun v ↦ if v.1 = x then 0 else 1
+      let g : c.supp → Fin 2 := fun v ↦ if v.val = x then 0 else 1
       let hfg : Equiv (Fin 2) c.supp :=
         { toFun := f
           invFun := g
           left_inv := fun i ↦ by fin_cases i <;> simp [f, g, hxy.ne.symm]
           right_inv := fun v ↦ by
-            rcases hc_sub v.1 v.2 with hvx | hvy
+            rcases hc_sub v.val v.property with hvx | hvy
             · exact Subtype.ext (by simp [f, g, hvx])
             · exact Subtype.ext (by simp [f, g, hvy, hxy.ne.symm]) }
       let ψ : (⊤ : SimpleGraph (Fin 2)) ≃g c.toSimpleGraph :=

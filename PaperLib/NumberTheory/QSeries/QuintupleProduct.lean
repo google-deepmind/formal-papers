@@ -36,6 +36,11 @@ coefficient rings `(LaurentPolynomial S)⟦X⟧` at the canonical unit `T = Laur
   `PowerSeries.hasProd_quintupleProduct`, `PowerSeries.quintupleProduct`,
   `PowerSeries.quintupleProduct_laurent`, `PowerSeries.coeff_zero_quintupleProduct_laurent_X`,
   `PowerSeries.coeff_one_quintupleProduct_laurent_X`.
+
+## References
+
+* James A. Sellers, Roberto Tauraso, *Arithmetic properties of MacMahon-type sums of divisors*,
+  arXiv:2411.11404 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

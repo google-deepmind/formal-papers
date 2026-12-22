@@ -36,6 +36,11 @@ infinitary `BoundedFormulaInf` support APIs.
   `FirstOrder.Language.twoUnaryPredEmptyStructure`,
   `FirstOrder.Language.exists_freeVarSet_locality_separation_fin_two`,
   `FirstOrder.Language.exists_symbol_locality_separation_fin_two`: nontrivial `Fin 2` witnesses.
+
+## References
+
+* Stefan Hetzl, Jannik Vierling, *Induction and Skolemization in saturation theorem proving*,
+  arXiv:2105.07734 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,15 +161,6 @@ theorem varSetLeft_relabel_sumMap (f : α → γ) (g : β → δ) (t : L.Term (�
 /-- Bound-index lifting `Term.liftAt` preserves the occurring function symbols of a term. -/
 @[simp, grind =] theorem functionsIn_liftAt {n : ℕ} (n' m : ℕ) (t : L.Term (α ⊕ Fin n)) :
     (t.liftAt n' m).functionsIn = t.functionsIn := t.functionsIn_relabel _
-
-/-- Occurring function symbols of a substituted term `t.subst σ`. -/
-@[simp, grind =] theorem functionsIn_subst (t : L.Term α) (σ : α → L.Term β) :
-    (t.subst σ).functionsIn = t.functionsIn ∪ ⋃ a ∈ t.varSet, (σ a).functionsIn := by
-  induction t with
-  | var _ => simp
-  | func _ _ ih =>
-    simp only [subst, functionsIn_func, varSet_func, ih, Set.iUnion_union_distrib, Set.union_assoc,
-      ← Set.biUnion_iUnion]
 
 /-- Free-variable valuation locality for terms (without `DecidableEq α`): if two valuations `v,
 v' : α → M` agree on `t.varSet`, then `t.realize v = t.realize v'`. -/
@@ -613,8 +609,10 @@ private lemma varSetLeft_subst_sumElim {k : ℕ} (σ : α → L.Term β) (t : L.
 private lemma functionsIn_subst_sumElim {k : ℕ} (σ : α → L.Term β) (t : L.Term (α ⊕ Fin k)) :
     (t.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))).functionsIn =
       t.functionsIn ∪ ⋃ a ∈ t.varSetLeft, (σ a).functionsIn := by
+  classical
   rw [Term.functionsIn_subst]; congr 1; ext s
-  simp only [Set.mem_iUnion, exists_prop, Term.mem_varSetLeft_iff]
+  simp only [Set.mem_iUnion, exists_prop, Term.mem_varSetLeft_iff, ← Finset.mem_coe,
+    Term.coe_varFinset]
   refine ⟨?_, fun ⟨a, ha, hs⟩ ↦ ⟨Sum.inl a, ha, by simpa using hs⟩⟩
   rintro ⟨a | _, hx, hs⟩
   · exact ⟨a, hx, by simpa using hs⟩
@@ -886,13 +884,15 @@ variable {L : Language.{u, v}} {F : Set (Σ k, L.Functions k)} {R : Set (Σ k, L
 /-- When `F` is finite, `symbSublang F R` has finitely many function symbols across all arities. -/
 instance instFiniteSigmaFunctionsSymbSublang [Finite F] :
     Finite (Σ k, (symbSublang F R).Functions k) :=
-  Finite.of_injective (fun s : Σ k, (symbSublang F R).Functions k ↦ (⟨⟨s.1, s.2.1⟩, s.2.2⟩ : F))
+  Finite.of_injective (fun s : Σ k, (symbSublang F R).Functions k ↦ (⟨⟨s.1, s.2.val⟩,
+    s.2.property⟩ : F))
     fun ⟨_, _, _⟩ ⟨_, _, _⟩ h ↦ by cases congrArg Subtype.val h; rfl
 
 /-- When `R` is finite, `symbSublang F R` has finitely many relation symbols across all arities. -/
 instance instFiniteSigmaRelationsSymbSublang [Finite R] :
     Finite (Σ k, (symbSublang F R).Relations k) :=
-  Finite.of_injective (fun s : Σ k, (symbSublang F R).Relations k ↦ (⟨⟨s.1, s.2.1⟩, s.2.2⟩ : R))
+  Finite.of_injective (fun s : Σ k, (symbSublang F R).Relations k ↦ (⟨⟨s.1, s.2.val⟩,
+    s.2.property⟩ : R))
     fun ⟨_, _, _⟩ ⟨_, _, _⟩ h ↦ by cases congrArg Subtype.val h; rfl
 
 namespace BoundedFormula

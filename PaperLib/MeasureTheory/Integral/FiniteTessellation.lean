@@ -56,6 +56,9 @@ rectangular boxes (`MeasureTheory.AxisBox`). All results hold under standard Lea
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61870-4.
 * P. Billingsley, *Convergence of Probability Measures*, 2nd ed., John Wiley & Sons, Inc.,
   New York, 1999, doi:10.1002/9780470316962, ISBN 0-471-19745-9.
+* Matteo Aldeghi, Florian Häse, Riley J. Hickman, Isaac Tamblyn, Alán Aspuru-Guzik, *Golem: An
+  algorithm for robust experiment and process optimization*, arXiv:2103.03716 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

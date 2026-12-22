@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Geometry.Lorentzian.WeylHodge
 public import Mathlib.LinearAlgebra.Trace
+public import TauCeti.Geometry.Manifold.Orientation.Euclidean
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinFour
@@ -19,6 +20,11 @@ Minkowski witnesses.
 ## Formalization notes
 
 None.
+
+## References
+
+* A. García-Parrado, *An ideal conformally covariant characterization of the Kerr conformal
+  structure*, arXiv:2308.04783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,11 +185,12 @@ private lemma finrank_ker_conj {V W : Type*} [AddCommMonoid V] [Module ℂ V]
     [AddCommMonoid W] [Module ℂ W] (B : V ≃ₗ[ℂ] W) (f : Module.End ℂ V) :
     Module.finrank ℂ (LinearMap.ker (B.conj f)) = Module.finrank ℂ (LinearMap.ker f) :=
   LinearEquiv.finrank_eq
-    ({ toFun := fun v ↦ ⟨B.symm v.1, LinearMap.mem_ker.mpr (B.injective <| by
-        simpa [LinearEquiv.conj_apply] using LinearMap.mem_ker.mp v.2)⟩
+    ({ toFun := fun v ↦ ⟨B.symm v.val, LinearMap.mem_ker.mpr (B.injective <| by
+        simpa [LinearEquiv.conj_apply] using LinearMap.mem_ker.mp v.property)⟩
        map_add' := fun _ _ ↦ by ext; simp
        map_smul' := fun _ _ ↦ by ext; simp
-       invFun := fun v ↦ ⟨B v.1, by simp [LinearEquiv.conj_apply, LinearMap.mem_ker.mp v.2]⟩
+       invFun := fun v ↦ ⟨B v.val, by simp [LinearEquiv.conj_apply, LinearMap.mem_ker.mp
+           v.property]⟩
        left_inv := fun _ ↦ by ext; simp
        right_inv := fun _ ↦ by ext; simp } : LinearMap.ker (B.conj f) ≃ₗ[ℂ] LinearMap.ker f)
 private lemma conj_poly {V W : Type*} [AddCommMonoid V] [Module ℂ V]
@@ -220,9 +227,9 @@ private lemma trace_pow_of_isCompl_ker {S : Module.End ℂ (Fin 3 → ℂ)} {r�
   rw [LinearMap.trace_eq_trace_restrict_add_trace_restrict
       ⟨disjoint_iff.mpr (ker_sub_smul_disjoint S hr), codisjoint_iff.mpr hsup⟩ (S ^ p) hi₁ hi₂,
     show (S ^ p).restrict hi₁ = (r₁ ^ p) • 1 from
-      LinearMap.ext fun v ↦ Subtype.ext (pow_apply_mem_ker v.2 p),
+      LinearMap.ext fun v ↦ Subtype.ext (pow_apply_mem_ker v.property p),
     show (S ^ p).restrict hi₂ = (r₂ ^ p) • 1 from
-      LinearMap.ext fun v ↦ Subtype.ext (pow_apply_mem_ker v.2 p)]; simp [mul_comm]
+      LinearMap.ext fun v ↦ Subtype.ext (pow_apply_mem_ker v.property p)]; simp [mul_comm]
 private lemma petrovTypeD_fin3_alg {S : Module.End ℂ (Fin 3 → ℂ)}
     (htr : LinearMap.trace ℂ (Fin 3 → ℂ) S = 0) :
     (∃ w : ℂ, w ≠ 0 ∧ Module.finrank ℂ (LinearMap.ker (S - w • 1)) = 2 ∧
@@ -344,19 +351,19 @@ private lemma exists_oriented_lorentzBasis_at
     simpa [b₁, ε₁, Equiv.apply_eq_iff_eq] using hb₀ (eqv.symm i) (eqv.symm j)
   let Sn := Finset.univ.filter (fun i : Fin 4 ↦ ε₁ i < 0)
   let Sp := Finset.univ.filter (fun i : Fin 4 ↦ 0 < ε₁ i)
-  have ho (S : Finset (Fin 4)) : (g x).toBilinForm.iIsOrtho (fun i : S ↦ b₁ i.1) :=
+  have ho (S : Finset (Fin 4)) : (g x).toBilinForm.iIsOrtho (fun i : S ↦ b₁ i.val) :=
     LinearMap.BilinForm.iIsOrtho_def.mpr fun i j h ↦ by
-      simpa [Subtype.coe_ne_coe.mpr h] using hb₁ i.1 j.1
+      simpa [Subtype.coe_ne_coe.mpr h] using hb₁ i.val j.val
   have hcP : Sp.card ≤ 3 := by
     simpa [← g.signature_fst x, hgx] using
       (g x).toBilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho (ho Sp) fun i ↦ by
-        simpa [hb₁] using (Finset.mem_filter.mp i.2).2
+        simpa [hb₁] using (Finset.mem_filter.mp i.property).2
   have hcpl : Sp = Snᶜ := by ext i; rcases hε₁ i with h | h <;> simp [Sn, Sp, h]; norm_num
   obtain ⟨i₀, hi₀_eq⟩ := Finset.card_eq_one.mp (by
     have hcN : Sn.card ≤ 1 := by
       simpa [← g.signature_snd x, hgx] using
         (g x).toBilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho (ho Sn) fun i ↦ by
-          simpa [hb₁] using (Finset.mem_filter.mp i.2).2
+          simpa [hb₁] using (Finset.mem_filter.mp i.property).2
     rw [hcpl, Finset.card_compl, Fintype.card_fin] at hcP; omega : Sn.card = 1)
   have hi₀ : ε₁ i₀ = -1 := (hε₁ i₀).resolve_left fun h ↦ by
     linarith [(Finset.mem_filter.mp (hi₀_eq ▸ Finset.mem_singleton_self i₀)).2]
@@ -498,11 +505,11 @@ private def fin3ToSelfDualBilin {V : Type*} [AddCommGroup V] [Module ℝ V]
       fin3ToSelfDualMat z i j)
     (fun _ _ _ ↦ by simp [add_mul, Finset.sum_add_distrib])
     (fun _ _ _ ↦ by
-      simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul,
+      simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul,
         Complex.real_smul, Finset.mul_sum]; exact sum2_congr fun _ _ ↦ by ring)
     (fun _ _ _ ↦ by simp [mul_add, add_mul, Finset.sum_add_distrib])
     (fun _ _ _ ↦ by
-      simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul,
+      simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul,
         Complex.real_smul, Finset.mul_sum]; exact sum2_congr fun _ _ ↦ by ring)
 private lemma fin3ToSelfDualBilin_basis {V : Type*} [AddCommGroup V] [Module ℝ V]
     (e : Module.Basis (Fin 4) ℝ V) (z : Fin 3 → ℂ) (a b : Fin 4) :
@@ -527,25 +534,25 @@ def selfDualBivectorEquivFin3 (x : M)
     (e : Module.Basis (Fin 4) ℝ (TangentSpace I x)) (hori : e.orientation = o.orientationAt x)
     (he : ∀ i j : Fin 4, g x (e i) (e j) = if i = j then lorentzSign4 i else 0) :
     SelfDualBivector g o x ≃ₗ[ℂ] (Fin 3 → ℂ) where
-  toFun Φ k := Φ.1 (e 0) (e k.succ)
+  toFun Φ k := Φ.val (e 0) (e k.succ)
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
   invFun z := ⟨fin3ToSelfDualBilin e z, fin3ToSelfDualBilin_mem g o x e hori he z⟩
   left_inv Φ := by
     refine Subtype.ext (e.ext fun a ↦ e.ext fun b ↦ ?_)
     have hstar (c d : Fin 4) :
-        dualClosedL (fun p q ↦ Φ.1 (e p) (e q)) c d = Complex.I * Φ.1 (e c) (e d) := by
-      rw [← bivectorHodgeStar_lorentzBasis g o e hori he Φ.2.1 c d, Φ.2.2]; simp
+        dualClosedL (fun p q ↦ Φ.val (e p) (e q)) c d = Complex.I * Φ.val (e c) (e d) := by
+      rw [← bivectorHodgeStar_lorentzBasis g o e hori he Φ.property.1 c d, Φ.property.2]; simp
     have h23 := hstar 0 1; have h13 := hstar 0 2; have h12 := hstar 0 3
     simp only [dualClosedL] at h23 h13 h12
-    have h13' : Φ.1 (e 1) (e 3) = -(Complex.I * Φ.1 (e 0) (e 2)) := by linear_combination -h13
-    have hanti (p q : Fin 4) := bilin_complex_antisymm_of_self Φ.2.1 (e p) (e q)
-    change fin3ToSelfDualBilin e (fun k ↦ Φ.1 (e 0) (e k.succ)) (e a) (e b) = Φ.1 (e a) (e b)
+    have h13' : Φ.val (e 1) (e 3) = -(Complex.I * Φ.val (e 0) (e 2)) := by linear_combination -h13
+    have hanti (p q : Fin 4) := bilin_complex_antisymm_of_self Φ.property.1 (e p) (e q)
+    change fin3ToSelfDualBilin e (fun k ↦ Φ.val (e 0) (e k.succ)) (e a) (e b) = Φ.val (e a) (e b)
     rw [fin3ToSelfDualBilin_basis]
     rcases fin4_cases a with rfl | rfl | rfl | rfl <;>
       rcases fin4_cases b with rfl | rfl | rfl | rfl <;>
       simp only [fin3ToSelfDualMat, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
-        show (2 : Fin 3).succ = 3 by rfl, Φ.2.1, hanti 1 0, hanti 2 0, hanti 3 0,
+        show (2 : Fin 3).succ = 3 by rfl, Φ.property.1, hanti 1 0, hanti 2 0, hanti 3 0,
         hanti 2 1, hanti 3 1, hanti 3 2, h23, h13', h12]; ring
   right_inv z := by
     ext k; rcases fin3_cases k with rfl | rfl | rfl <;>
@@ -554,12 +561,12 @@ def selfDualBivectorEquivFin3 (x : M)
     (e : Module.Basis (Fin 4) ℝ (TangentSpace I x)) (hori : e.orientation = o.orientationAt x)
     (he : ∀ i j : Fin 4, g x (e i) (e j) = if i = j then lorentzSign4 i else 0)
     (Φ : SelfDualBivector g o x) (k : Fin 3) :
-    selfDualBivectorEquivFin3 g o x e hori he Φ k = Φ.1 (e 0) (e k.succ) := by rfl
+    selfDualBivectorEquivFin3 g o x e hori he Φ k = Φ.val (e 0) (e k.succ) := by rfl
 @[simp, grind =] theorem selfDualBivectorEquivFin3_symm_apply_basis (x : M)
     (e : Module.Basis (Fin 4) ℝ (TangentSpace I x)) (hori : e.orientation = o.orientationAt x)
     (he : ∀ i j : Fin 4, g x (e i) (e j) = if i = j then lorentzSign4 i else 0)
     (z : Fin 3 → ℂ) (k : Fin 3) :
-    ((selfDualBivectorEquivFin3 g o x e hori he).symm z).1 (e 0) (e k.succ) = z k := by
+    ((selfDualBivectorEquivFin3 g o x e hori he).symm z).val (e 0) (e k.succ) = z k := by
   rcases fin3_cases k with rfl | rfl | rfl <;>
     simp [selfDualBivectorEquivFin3, fin3ToSelfDualBilin_basis, fin3ToSelfDualMat]
 
@@ -655,7 +662,7 @@ def selfDualProj (x : M) :
 /-- Evaluation of `selfDualProj` on a skew bilinear form at signature `(3, 1)`. -/
 theorem selfDualProj_apply_of_skew {x : M} (hgx : g.signature x = (3, 1))
     {Φ : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℂ} (hΦ : ∀ u, Φ u u = 0) :
-    (selfDualProj g o x Φ).1 = (1 / 2 : ℂ) • (Φ - Complex.I • bivectorHodgeStar g o x Φ) := by
+    (selfDualProj g o x Φ).val = (1 / 2 : ℂ) • (Φ - Complex.I • bivectorHodgeStar g o x Φ) := by
   have hfl : Φ - Φ.flip = (2 : ℂ) • Φ := by
     ext u v; simp only [LinearMap.sub_apply, LinearMap.flip_apply, LinearMap.smul_apply,
       smul_eq_mul, bilin_complex_antisymm_of_self hΦ v u]; ring
@@ -664,8 +671,8 @@ theorem selfDualProj_apply_of_skew {x : M} (hgx : g.signature x = (3, 1))
 
 /-- `selfDualProj` acts as the identity on `SelfDualBivector` at signature `(3, 1)`. -/
 theorem selfDualProj_apply_of_mem {x : M} (hgx : g.signature x = (3, 1))
-    (Φ : SelfDualBivector g o x) : selfDualProj g o x Φ.1 = Φ := by
-  refine Subtype.ext ?_; rw [selfDualProj_apply_of_skew g o hgx Φ.2.1, Φ.2.2]
+    (Φ : SelfDualBivector g o x) : selfDualProj g o x Φ.val = Φ := by
+  refine Subtype.ext ?_; rw [selfDualProj_apply_of_skew g o hgx Φ.property.1, Φ.property.2]
   ext; simp only [LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul]
   ring_nf; simp only [Complex.I_sq]; ring
 
@@ -720,7 +727,7 @@ theorem selfDualWeyl_mem_selfDualBivector {x : M} (hgx : g.signature x = (3, 1))
 def selfDualWeylEndo (x : M) : Module.End ℂ (SelfDualBivector g o x) where
   toFun Φ := let b := Module.finBasis ℝ (TangentSpace I x)
     let d := (g x).toBilinForm.dualBasis (g.nondegenerate x) b
-    selfDualProj g o x ((1 / 2 : ℂ) • ∑ p, ∑ q, Φ.1 (b p) (b q) • selfDualWeyl g o x (d p) (d q))
+    selfDualProj g o x ((1 / 2 : ℂ) • ∑ p, ∑ q, Φ.val (b p) (b q) • selfDualWeyl g o x (d p) (d q))
   map_add' _ _ := by simp [add_smul, Finset.sum_add_distrib, smul_add]
   map_smul' z Φ := by
     rw [← map_smul]; refine congrArg (selfDualProj g o x) ?_; ext a u
@@ -732,42 +739,42 @@ theorem selfDualWeylEndo_eq_zero_of_signature_ne {x : M} (hgx : g.signature x �
   ext; simp [selfDualWeylEndo, selfDualProj_eq_zero_of_signature_ne g o hgx]
 /-- Pointwise evaluation of `selfDualWeylEndo` at signature `(3, 1)`. -/
 theorem selfDualWeylEndo_apply {x : M} (hgx : g.signature x = (3, 1))
-    (Φ : SelfDualBivector g o x) (a u : TangentSpace I x) : (selfDualWeylEndo g o x Φ).1 a u =
+    (Φ : SelfDualBivector g o x) (a u : TangentSpace I x) : (selfDualWeylEndo g o x Φ).val a u =
       let b := Module.finBasis ℝ (TangentSpace I x)
       let d := (g x).toBilinForm.dualBasis (g.nondegenerate x) b
-      (1 / 2 : ℂ) * ∑ p, ∑ q, selfDualWeyl g o x a u (d p) (d q) * Φ.1 (b p) (b q) := by
+      (1 / 2 : ℂ) * ∑ p, ∑ q, selfDualWeyl g o x a u (d p) (d q) * Φ.val (b p) (b q) := by
   let b := Module.finBasis ℝ (TangentSpace I x)
   let d := (g x).toBilinForm.dualBasis (g.nondegenerate x) b
-  let Ψ := (1 / 2 : ℂ) • ∑ p, ∑ q, Φ.1 (b p) (b q) • selfDualWeyl g o x (d p) (d q)
+  let Ψ := (1 / 2 : ℂ) • ∑ p, ∑ q, Φ.val (b p) (b q) • selfDualWeyl g o x (d p) (d q)
   have hmem : Ψ ∈ SelfDualBivector g o x :=
     Submodule.smul_mem _ _ (Submodule.sum_mem _ fun _ _ ↦ Submodule.sum_mem _ fun _ _ ↦
       Submodule.smul_mem _ _ (selfDualWeyl_mem_selfDualBivector g o hgx _ _))
-  change (selfDualProj g o x Ψ).1 a u = _; rw [selfDualProj_apply_of_mem g o hgx ⟨Ψ, hmem⟩]
+  change (selfDualProj g o x Ψ).val a u = _; rw [selfDualProj_apply_of_mem g o hgx ⟨Ψ, hmem⟩]
   simp only [Ψ, LinearMap.smul_apply, LinearMap.sum_apply, smul_eq_mul]
   exact congrArg ((1 / 2 : ℂ) * ·) (sum2_congr fun _ _ ↦ by rw [selfDualWeyl_swap_pairs, mul_comm])
 
 /-- Arbitrary-basis expansion of `selfDualWeylEndo` at signature `(3, 1)`. -/
 theorem selfDualWeylEndo_eq_sum_dualBasis {ι : Type*} [Fintype ι] [DecidableEq ι] {x : M}
     (hgx : g.signature x = (3, 1)) (b : Module.Basis ι ℝ (TangentSpace I x))
-    (Φ : SelfDualBivector g o x) (a u : TangentSpace I x) : (selfDualWeylEndo g o x Φ).1 a u =
+    (Φ : SelfDualBivector g o x) (a u : TangentSpace I x) : (selfDualWeylEndo g o x Φ).val a u =
       (1 / 2 : ℂ) * ∑ p, ∑ q, selfDualWeyl g o x a u ((g x).toBilinForm.dualBasis
         (g.nondegenerate x) b p) ((g x).toBilinForm.dualBasis (g.nondegenerate x) b q) *
-          Φ.1 (b p) (b q) := by
+          Φ.val (b p) (b q) := by
   rw [selfDualWeylEndo_apply g o hgx]; dsimp only; congr 1
   exact sum_dualBasis₂_complex_eq (g x).toBilinForm (g.nondegenerate x)
-    (selfDualWeyl g o x a u) Φ.1 (Module.finBasis ℝ (TangentSpace I x)) b
+    (selfDualWeyl g o x a u) Φ.val (Module.finBasis ℝ (TangentSpace I x)) b
 
 /-- Lorentzian orthonormal-basis expansion of `selfDualWeylEndo` at signature `(3, 1)`. -/
 theorem selfDualWeylEndo_eq_sum_lorentzBasis {x : M} (hgx : g.signature x = (3, 1))
     (e : Module.Basis (Fin 4) ℝ (TangentSpace I x))
     (he : ∀ i j : Fin 4, g x (e i) (e j) = if i = j then lorentzSign4 i else 0)
-    (Φ : SelfDualBivector g o x) (a u : TangentSpace I x) : (selfDualWeylEndo g o x Φ).1 a u =
+    (Φ : SelfDualBivector g o x) (a u : TangentSpace I x) : (selfDualWeylEndo g o x Φ).val a u =
       (1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4, (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-        selfDualWeyl g o x a u (e p) (e q) * Φ.1 (e p) (e q) := by
+        selfDualWeyl g o x a u (e p) (e q) * Φ.val (e p) (e q) := by
   rw [selfDualWeylEndo_eq_sum_dualBasis g o hgx e]; congr 1
-  simpa only [mul_comm (selfDualWeyl g o x a u _ _) (Φ.1 _ _), mul_assoc] using
+  simpa only [mul_comm (selfDualWeyl g o x a u _ _) (Φ.val _ _), mul_assoc] using
     (sum2_congr fun _ _ ↦ mul_comm _ _).trans <|
-      (sum_lorentzBasis_dual (g x).toBilinForm (g.nondegenerate x) e he Φ.1
+      (sum_lorentzBasis_dual (g x).toBilinForm (g.nondegenerate x) e he Φ.val
         (selfDualWeyl g o x a u)).trans <| sum2_congr fun _ _ ↦ by ring
 
 omit [T2Space M] in
@@ -783,9 +790,9 @@ private lemma selfDual_lorentz_pairing {x : M}
   let u : Fin 3 → ℂ := fun k ↦ Ψ (e 0) (e k.succ)
   let v : Fin 3 → ℂ := fun k ↦ Φ (e 0) (e k.succ)
   have hB (X : SelfDualBivector g o x) (p q : Fin 4) :
-      X.1 (e p) (e q) = fin3ToSelfDualMat (fun k ↦ X.1 (e 0) (e k.succ)) p q := by
+      X.val (e p) (e q) = fin3ToSelfDualMat (fun k ↦ X.val (e 0) (e k.succ)) p q := by
     simpa [B, selfDualBivectorEquivFin3, fin3ToSelfDualBilin_basis] using
-      (congrArg (fun Y : SelfDualBivector g o x ↦ Y.1 (e p) (e q)) (B.left_inv X)).symm
+      (congrArg (fun Y : SelfDualBivector g o x ↦ Y.val (e p) (e q)) (B.left_inv X)).symm
   have hΨ' (p q) : Ψ (e p) (e q) = fin3ToSelfDualMat u p q := hB ⟨Ψ, hΨ⟩ p q
   have hΦ' (p q) : Φ (e p) (e q) = fin3ToSelfDualMat v p q := hB ⟨Φ, hΦ⟩ p q
   change _ = -4 * ∑ k : Fin 3, u k * v k
@@ -810,10 +817,10 @@ private lemma selfDualWeylEndo_toMatrix {x : M} (hgx : g.signature x = (3, 1))
       -2 * selfDualWeyl g o x (e 0) (e j.succ) (e 0) (e k.succ) := by
   let B := selfDualBivectorEquivFin3 g o x e hori he
   rw [LinearMap.toMatrix_apply, Pi.basisFun_repr, Pi.basisFun_apply, LinearEquiv.conj_apply]
-  change (selfDualWeylEndo g o x (B.symm (Pi.single k 1))).1 (e 0) (e j.succ) = _
+  change (selfDualWeylEndo g o x (B.symm (Pi.single k 1))).val (e 0) (e j.succ) = _
   rw [selfDualWeylEndo_eq_sum_lorentzBasis g o hgx e he,
     selfDual_lorentz_pairing g o e hori he (selfDualWeyl_mem_selfDualBivector g o hgx _ _)
-      (B.symm (Pi.single k 1)).2]
+      (B.symm (Pi.single k 1)).property]
   simp only [B, selfDualBivectorEquivFin3_symm_apply_basis, Pi.single_apply, mul_ite, mul_one,
     mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]; ring
 
@@ -971,7 +978,7 @@ private lemma selfDualMetricG_contract_eq_self {x : M} (hgx : g.signature x = (3
     (Φ : SelfDualBivector g o x) (a b : TangentSpace I x) :
     (1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4,
         (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-          selfDualMetricG g o x a b (e p) (e q) * Φ.1 (e p) (e q) = Φ.1 a b := by
+          selfDualMetricG g o x a b (e p) (e q) * Φ.val (e p) (e q) = Φ.val a b := by
   have hg_sym (p q : TangentSpace I x) : g x p q = g x q p := (g.symm x).eq p q
   have hsw (u v c d : TangentSpace I x) :
       selfDualMetricG g o x u v c d = selfDualMetricG g o x c d u v := by
@@ -980,18 +987,18 @@ private lemma selfDualMetricG_contract_eq_self {x : M} (hgx : g.signature x = (3
   let B := selfDualBivectorEquivFin3 g o x e hori he
   let L : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℂ :=
     (1 / 2 : ℂ) • ∑ p : Fin 4, ∑ q : Fin 4,
-      ((lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) * Φ.1 (e p) (e q)) •
+      ((lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) * Φ.val (e p) (e q)) •
         selfDualMetricG g o x (e p) (e q)
   have hL (u v : TangentSpace I x) : L u v = (1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4,
       (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-        selfDualMetricG g o x u v (e p) (e q) * Φ.1 (e p) (e q) := by
+        selfDualMetricG g o x u v (e p) (e q) * Φ.val (e p) (e q) := by
     simp only [L, LinearMap.smul_apply, LinearMap.sum_apply, smul_eq_mul]
     exact congrArg ((1 / 2 : ℂ) * ·) (sum2_congr fun _ _ ↦ by rw [hsw]; ring)
   rw [← hL a b]
   refine DFunLike.congr_fun (DFunLike.congr_fun (e.ext fun c ↦ e.ext fun d ↦ ?_) a) b
   rw [hL, selfDual_lorentz_pairing g o e hori he
-    (selfDualMetricG_mem_selfDualBivector g o hgx (e c) (e d)) Φ.2,
-    (congrArg (fun Y : SelfDualBivector g o x ↦ Y.1 (e c) (e d)) (B.left_inv Φ)).symm]
+    (selfDualMetricG_mem_selfDualBivector g o hgx (e c) (e d)) Φ.property,
+    (congrArg (fun Y : SelfDualBivector g o x ↦ Y.val (e c) (e d)) (B.left_inv Φ)).symm]
   simp only [B, selfDualBivectorEquivFin3, fin3ToSelfDualBilin_basis,
     selfDualMetricG_apply, lorentzianVolumeForm_eq_det_of_lorentzBasis g o x e hori he,
     basis_det_eq_delta e, Complex.ofReal_intCast, bivectorMetricG_apply, he, Fin.sum_univ_three]
@@ -1019,9 +1026,9 @@ theorem petrovTensorD_eq_zero_iff_selfDualWeylEndo {x : M} (hgx : g.signature x 
   obtain ⟨e, hori, he⟩ := exists_oriented_lorentzBasis_at g o hgx
   let S := selfDualWeylEndo g o x; let B := selfDualBivectorEquivFin3 g o x e hori he
   have hsq (Φ : SelfDualBivector g o x) (h e₀ : TangentSpace I x) :
-      ((S ^ 2) Φ).1 h e₀ = (1 / 4 : ℂ) * ∑ r : Fin 4, ∑ s : Fin 4,
+      ((S ^ 2) Φ).val h e₀ = (1 / 4 : ℂ) * ∑ r : Fin 4, ∑ s : Fin 4,
         (lorentzSign4 r : ℂ) * (lorentzSign4 s : ℂ) *
-          selfDualWeylCompose g o x h e₀ (e r) (e s) * Φ.1 (e r) (e s) := by
+          selfDualWeylCompose g o x h e₀ (e r) (e s) * Φ.val (e r) (e s) := by
     rw [sq, mul_apply_eq_comp]; dsimp only [S]
     simp_rw [selfDualWeylEndo_eq_sum_lorentzBasis g o hgx e he,
       selfDualWeylCompose_eq_sum_lorentzBasis g o x e he, Finset.mul_sum, Finset.sum_mul]
@@ -1031,15 +1038,15 @@ theorem petrovTensorD_eq_zero_iff_selfDualWeylEndo {x : M} (hgx : g.signature x 
     refine sum2_congr fun _ _ ↦ ?_; simp_rw [Finset.mul_sum]; exact sum2_congr fun _ _ ↦ by ring
   have hpoly (Φ : SelfDualBivector g o x) (h e₀ : TangentSpace I x) :
       ((S ^ 2 + (-(weylScalarA g o x / 12)) • (1 : Module.End ℂ (SelfDualBivector g o x)) +
-          (-(weylScalarB g o x / (2 * weylScalarA g o x))) • S) Φ).1 h e₀ =
-        -∑ k : Fin 3, petrovTensorD g o x h e₀ (e 0) (e k.succ) * Φ.1 (e 0) (e k.succ) := by
-    have hD : -∑ k : Fin 3, petrovTensorD g o x h e₀ (e 0) (e k.succ) * Φ.1 (e 0) (e k.succ) =
+          (-(weylScalarB g o x / (2 * weylScalarA g o x))) • S) Φ).val h e₀ =
+        -∑ k : Fin 3, petrovTensorD g o x h e₀ (e 0) (e k.succ) * Φ.val (e 0) (e k.succ) := by
+    have hD : -∑ k : Fin 3, petrovTensorD g o x h e₀ (e 0) (e k.succ) * Φ.val (e 0) (e k.succ) =
         (1 / 4 : ℂ) * ∑ r : Fin 4, ∑ s : Fin 4, (lorentzSign4 r : ℂ) * (lorentzSign4 s : ℂ) *
-          petrovTensorD g o x h e₀ (e r) (e s) * Φ.1 (e r) (e s) := by
+          petrovTensorD g o x h e₀ (e r) (e s) * Φ.val (e r) (e s) := by
       rw [selfDual_lorentz_pairing g o e hori he
-        (petrovTensorD_mem_selfDualBivector g o hgx h e₀) Φ.2]; ring
-    rw [hD]; change ((S ^ 2) Φ).1 h e₀ + -(weylScalarA g o x / 12) * Φ.1 h e₀ +
-      -(weylScalarB g o x / (2 * weylScalarA g o x)) * (S Φ).1 h e₀ = _
+        (petrovTensorD_mem_selfDualBivector g o hgx h e₀) Φ.property]; ring
+    rw [hD]; change ((S ^ 2) Φ).val h e₀ + -(weylScalarA g o x / 12) * Φ.val h e₀ +
+      -(weylScalarB g o x / (2 * weylScalarA g o x)) * (S Φ).val h e₀ = _
     rw [hsq Φ h e₀, ← selfDualMetricG_contract_eq_self g o hgx e hori he Φ h e₀]
     dsimp only [S]; rw [selfDualWeylEndo_eq_sum_lorentzBasis g o hgx e he]
     simp only [petrovTensorD_apply, sub_mul, mul_sub, Finset.sum_sub_distrib]
@@ -1294,8 +1301,8 @@ theorem isLocallyConformalToPetrovTypeDAt_iff (hg : IsLorentzianMetric 3 g) (x :
     refine ⟨U, hxs, g.restrictOpenTangentSpace U, fun _ ↦ 1, contMDiff_const,
       fun _ ↦ one_ne_zero, fun y ↦ ?_, (g.restrictOpenTangentSpace U).conformalScaleNeZero_one.symm⟩
     rw [isPetrovTypeDAt_restrictOpenTangentSpace_iff,
-      isPetrovTypeDAt_iff_of_isLorentzianMetric g o hg y.1]
-    exact hs y.1 y.2
+      isPetrovTypeDAt_iff_of_isLorentzianMetric g o hg y.val]
+    exact hs y.val y.property
 
 /-- **Global conformal Petrov type D characterization**. -/
 theorem isLocallyConformalToPetrovTypeD_iff (hg : IsLorentzianMetric 3 g) :
@@ -1312,22 +1319,13 @@ end PetrovTypeDCharacterization
 
 section Ads2H2Witnesses
 
-/-- The canonical global orientation on `EuclideanSpace ℝ (Fin 4)`. -/
-def euclideanOrientation4 :
-    TauCeti.Manifold.Orientation 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (EuclideanSpace ℝ (Fin 4))
-      (Fin 4) :=
-  TauCeti.Manifold.Orientation.model
-    (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis.orientation (by simp [finrank_euclideanSpace])
-@[simp] theorem orientationAt_euclideanOrientation4 (x : EuclideanSpace ℝ (Fin 4)) :
-    euclideanOrientation4.orientationAt x =
-      (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis.orientation := by
-  rw [euclideanOrientation4, TauCeti.Manifold.Orientation.orientationAt_model]
-
 private lemma ads2H2Basis_orientation (a b : ℝ) (x : EuclideanSpace ℝ (Fin 4)) :
-    (ads2H2Basis a b x).orientation = euclideanOrientation4.orientationAt x := by
+    (ads2H2Basis a b x).orientation =
+      (TauCeti.Manifold.Orientation.euclideanSpace 4).orientationAt x := by
   let b₀ : Module.Basis (Fin 4) ℝ (TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) x) :=
     (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis
-  rw [orientationAt_euclideanOrientation4]; change (ads2H2Basis a b x).orientation = b₀.orientation
+  rw [TauCeti.Manifold.Orientation.orientationAt_euclideanSpace]
+  change (ads2H2Basis a b x).orientation = b₀.orientation
   rw [eq_comm, b₀.orientation_eq_iff_det_pos, b₀.det_apply]
   let c : Fin 4 → ℝ := ![Real.exp (a * x 1), 1, Real.exp (b * x 3), 1]
   have hvec (j : Fin 4) : ads2H2Basis a b x j = c j • b₀ j := by
@@ -1339,9 +1337,9 @@ private lemma ads2H2Basis_orientation (a b : ℝ) (x : EuclideanSpace ℝ (Fin 4
         Matrix.cons_val_one, Matrix.cons_val] <;>
       first | rfl | exact (one_smul ℝ _).symm
   have hmat : b₀.toMatrix (ads2H2Basis a b x) = Matrix.diagonal c := by
-    ext i j; rw [Module.Basis.toMatrix_apply, hvec j, map_smul, Finsupp.smul_apply,
+    ext i j; rw [Module.Basis.toMatrix_apply, hvec j, map_smul, smul_apply,
       Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul, Matrix.diagonal_apply]
-    by_cases h : i = j <;> simp [h, eq_comm]
+    by_cases h : i = j <;> simp [h]
   rw [hmat, Matrix.det_diagonal, Fin.prod_univ_four]
   simp only [c, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; positivity
 private lemma ads2H2_signature (a b : ℝ) (x : EuclideanSpace ℝ (Fin 4)) :
@@ -1356,8 +1354,9 @@ private lemma ads2H2_penrose_zero_succ (a b : ℝ) (x : EuclideanSpace ℝ (Fin 
   rcases fin3_cases j with rfl | rfl | rfl <;> rcases fin3_cases k with rfl | rfl | rfl <;>
     simp [ads2H2RiemannFrame_def, ads2H2SchoutenDiag_def, Matrix.diagonal] <;> ring
 private lemma ads2H2_rightDual_zero_succ (a b : ℝ) (x : EuclideanSpace ℝ (Fin 4)) (j k : Fin 3) :
-    weylRightDual (ads2H2Metric a b) euclideanOrientation4 x (ads2H2Basis a b x 0)
-        (ads2H2Basis a b x j.succ) (ads2H2Basis a b x 0) (ads2H2Basis a b x k.succ) = 0 := by
+    weylRightDual (ads2H2Metric a b) (TauCeti.Manifold.Orientation.euclideanSpace 4) x
+        (ads2H2Basis a b x 0) (ads2H2Basis a b x j.succ) (ads2H2Basis a b x 0)
+        (ads2H2Basis a b x k.succ) = 0 := by
   set e := ads2H2Basis a b x
   rw [weylRightDual_eq_sum_lorentzBasis _ _ _ e (ads2H2Metric_basis a b x),
     lorentzianVolumeForm_eq_det_of_lorentzBasis _ _ _ e (ads2H2Basis_orientation a b x)
@@ -1370,10 +1369,12 @@ private lemma ads2H2_rightDual_zero_succ (a b : ℝ) (x : EuclideanSpace ℝ (Fi
       lorentzSign4_three]
 private lemma ads2H2_selfDualWeylEndo_toMatrix (a b : ℝ) (x : EuclideanSpace ℝ (Fin 4)) :
     LinearMap.toMatrix (Pi.basisFun ℂ (Fin 3)) (Pi.basisFun ℂ (Fin 3))
-        ((selfDualBivectorEquivFin3 (ads2H2Metric a b) euclideanOrientation4 x
+        ((selfDualBivectorEquivFin3 (ads2H2Metric a b)
+          (TauCeti.Manifold.Orientation.euclideanSpace 4) x
           (ads2H2Basis a b x) (ads2H2Basis_orientation a b x)
           (ads2H2Metric_basis a b x)).conj
-          (selfDualWeylEndo (ads2H2Metric a b) euclideanOrientation4 x)) =
+          (selfDualWeylEndo (ads2H2Metric a b)
+            (TauCeti.Manifold.Orientation.euclideanSpace 4) x)) =
       Matrix.diagonal ![-2 * (((a : ℂ) ^ 2 + (b : ℂ) ^ 2) / 6),
         ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) / 6, ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) / 6] := by
   ext j k
@@ -1383,30 +1384,34 @@ private lemma ads2H2_selfDualWeylEndo_toMatrix (a b : ℝ) (x : EuclideanSpace �
   rcases fin3_cases j with rfl | rfl | rfl <;> rcases fin3_cases k with rfl | rfl | rfl <;>
     simp [Matrix.diagonal] <;> ring
 private lemma ads2H2_trace_pow (a b : ℝ) (x : EuclideanSpace ℝ (Fin 4)) (p : ℕ) :
-    LinearMap.trace ℂ (SelfDualBivector (ads2H2Metric a b) euclideanOrientation4 x)
-        (selfDualWeylEndo (ads2H2Metric a b) euclideanOrientation4 x ^ p) =
+    LinearMap.trace ℂ
+        (SelfDualBivector (ads2H2Metric a b) (TauCeti.Manifold.Orientation.euclideanSpace 4) x)
+        (selfDualWeylEndo (ads2H2Metric a b)
+          (TauCeti.Manifold.Orientation.euclideanSpace 4) x ^ p) =
       (-2 * (((a : ℂ) ^ 2 + (b : ℂ) ^ 2) / 6)) ^ p +
         2 * ((((a : ℂ) ^ 2 + (b : ℂ) ^ 2) / 6) ^ p) := by
-  rw [trace_conj_fin3 (selfDualBivectorEquivFin3 (ads2H2Metric a b) euclideanOrientation4 x
+  rw [trace_conj_fin3 (selfDualBivectorEquivFin3 (ads2H2Metric a b)
+      (TauCeti.Manifold.Orientation.euclideanSpace 4) x
       (ads2H2Basis a b x) (ads2H2Basis_orientation a b x) (ads2H2Metric_basis a b x)),
     conj_pow_endo, ← LinearMap.toMatrix_pow, ads2H2_selfDualWeylEndo_toMatrix]
   simp [Matrix.diagonal_pow, Matrix.trace_diagonal, Fin.sum_univ_three]; ring
 
 /-- Exact quadratic complex Weyl scalar of `ads2H2Metric a b`. -/
 theorem weylScalarA_ads2H2Metric (a b : ℝ) (x : EuclideanSpace ℝ (Fin 4)) :
-    weylScalarA (ads2H2Metric a b) euclideanOrientation4 x =
+    weylScalarA (ads2H2Metric a b) (TauCeti.Manifold.Orientation.euclideanSpace 4) x =
       (2 / 3 : ℂ) * ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) ^ 2 := by
   rw [weylScalarA_eq_four_mul_trace_sq _ _ (ads2H2_signature a b x), ads2H2_trace_pow]; ring
 
 /-- Exact cubic complex Weyl scalar of `ads2H2Metric a b`. -/
 theorem weylScalarB_ads2H2Metric (a b : ℝ) (x : EuclideanSpace ℝ (Fin 4)) :
-    weylScalarB (ads2H2Metric a b) euclideanOrientation4 x =
+    weylScalarB (ads2H2Metric a b) (TauCeti.Manifold.Orientation.euclideanSpace 4) x =
       -(2 / 9 : ℂ) * ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) ^ 3 := by
   rw [weylScalarB_eq_eight_mul_trace_cube _ _ (ads2H2_signature a b x), ads2H2_trace_pow]; ring
 
 /-- Exact complex Weyl scalar `weylScalarW = (a² + b²) / 6` on non-flat `ads2H2Metric`. -/
 theorem weylScalarW_ads2H2Metric {a b : ℝ} (hab : a ≠ 0 ∨ b ≠ 0) (x : EuclideanSpace ℝ (Fin 4)) :
-    weylScalarW (ads2H2Metric a b) euclideanOrientation4 x = ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) / 6 := by
+    weylScalarW (ads2H2Metric a b) (TauCeti.Manifold.Orientation.euclideanSpace 4) x =
+      ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) / 6 := by
   have hr : (0 : ℝ) < a ^ 2 + b ^ 2 := by
     rcases hab with ha | hb
     · exact add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero ha) (sq_nonneg b)
@@ -1432,26 +1437,31 @@ private lemma fin3_diag_poly_eq_zero (c : ℂ) {S : Module.End ℂ (Fin 3 → �
 
 /-- The Ferrando--Sáez tensor `petrovTensorD` vanishes identically on `ads2H2Metric a b`. -/
 theorem petrovTensorD_ads2H2Metric_eq_zero (a b : ℝ) (x : EuclideanSpace ℝ (Fin 4)) :
-    petrovTensorD (ads2H2Metric a b) euclideanOrientation4 x = 0 := by
+    petrovTensorD (ads2H2Metric a b) (TauCeti.Manifold.Orientation.euclideanSpace 4) x = 0 := by
   rw [petrovTensorD_eq_zero_iff_selfDualWeylEndo _ _ (ads2H2_signature a b x)]
   set c : ℂ := ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) / 6
-  have ha : -(weylScalarA (ads2H2Metric a b) euclideanOrientation4 x / 12) = -(2 * c ^ 2) := by
+  have ha : -(weylScalarA (ads2H2Metric a b)
+      (TauCeti.Manifold.Orientation.euclideanSpace 4) x / 12) = -(2 * c ^ 2) := by
     rw [weylScalarA_ads2H2Metric]; dsimp only [c]; ring
-  have hb : -(weylScalarB (ads2H2Metric a b) euclideanOrientation4 x /
-      (2 * weylScalarA (ads2H2Metric a b) euclideanOrientation4 x)) = c := by
+  have hb : -(weylScalarB (ads2H2Metric a b)
+      (TauCeti.Manifold.Orientation.euclideanSpace 4) x /
+      (2 * weylScalarA (ads2H2Metric a b)
+        (TauCeti.Manifold.Orientation.euclideanSpace 4) x)) = c := by
     rw [weylScalarA_ads2H2Metric, weylScalarB_ads2H2Metric]; dsimp only [c]
     by_cases h : (a : ℂ) ^ 2 + (b : ℂ) ^ 2 = 0 <;> [simp [h]; (field_simp; ring)]
   rw [ha, hb]
-  let B := selfDualBivectorEquivFin3 (ads2H2Metric a b) euclideanOrientation4 x
+  let B := selfDualBivectorEquivFin3 (ads2H2Metric a b)
+    (TauCeti.Manifold.Orientation.euclideanSpace 4) x
     (ads2H2Basis a b x) (ads2H2Basis_orientation a b x) (ads2H2Metric_basis a b x)
   have hconj := fin3_diag_poly_eq_zero c (ads2H2_selfDualWeylEndo_toMatrix a b x)
-  rw [← conj_poly B (selfDualWeylEndo (ads2H2Metric a b) euclideanOrientation4 x)
-    (-(2 * c ^ 2)) c] at hconj
+  rw [← conj_poly B (selfDualWeylEndo (ads2H2Metric a b)
+    (TauCeti.Manifold.Orientation.euclideanSpace 4) x) (-(2 * c ^ 2)) c] at hconj
   exact B.conj.injective (hconj.trans (LinearEquiv.map_zero B.conj).symm)
 
 /-- Exact Petrov type D characterization of `ads2H2Metric a b`. -/
 theorem isPetrovTypeDAt_ads2H2Metric_iff (a b : ℝ) (x : EuclideanSpace ℝ (Fin 4)) :
-    IsPetrovTypeDAt (ads2H2Metric a b) euclideanOrientation4 x ↔ a ≠ 0 ∨ b ≠ 0 := by
+    IsPetrovTypeDAt (ads2H2Metric a b) (TauCeti.Manifold.Orientation.euclideanSpace 4) x ↔
+      a ≠ 0 ∨ b ≠ 0 := by
   rw [isPetrovTypeDAt_iff _ _ (ads2H2_signature a b x),
     and_iff_left (petrovTensorD_ads2H2Metric_eq_zero a b x), weylScalarA_ads2H2Metric,
     show (2 / 3 : ℂ) * ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) ^ 2 =
@@ -1464,12 +1474,12 @@ theorem isPetrovTypeDAt_ads2H2Metric_iff (a b : ℝ) (x : EuclideanSpace ℝ (Fi
 
 /-- **Curved Petrov type D witness**: `ads2H2Metric 1 1` is globally of Petrov type D. -/
 theorem isPetrovTypeD_ads2H2Metric_one_one :
-    IsPetrovTypeD (ads2H2Metric 1 1) euclideanOrientation4 := fun x ↦
+    IsPetrovTypeD (ads2H2Metric 1 1) (TauCeti.Manifold.Orientation.euclideanSpace 4) := fun x ↦
   (isPetrovTypeDAt_ads2H2Metric_iff 1 1 x).mpr (Or.inl one_ne_zero)
 
 /-- **Flat non-type-D witness**: Minkowski space `ads2H2Metric 0 0` is not of Petrov type D. -/
 theorem not_isPetrovTypeDAt_ads2H2Metric_zero_zero (x : EuclideanSpace ℝ (Fin 4)) :
-    ¬ IsPetrovTypeDAt (ads2H2Metric 0 0) euclideanOrientation4 x := by
+    ¬ IsPetrovTypeDAt (ads2H2Metric 0 0) (TauCeti.Manifold.Orientation.euclideanSpace 4) x := by
   rw [isPetrovTypeDAt_ads2H2Metric_iff]; simp
 
 end Ads2H2Witnesses

@@ -191,15 +191,15 @@ theorem HasCoordLocality.reindex [DecidableEq F] {C : LinearCode F ι} {i : ι} 
   have hiS' : e.symm i ∈ S' := Finset.mem_map.mpr ⟨i, hiS, rfl⟩
   have hS'card : S'.card ≤ r + δ - 1 := by simpa [S'] using hScard
   let eSub : ↥(S' : Set κ) ≃ ↥(S : Set ι) :=
-    { toFun := fun x ↦ ⟨e x.1, by
-        rcases Finset.mem_map.mp (Finset.mem_coe.mp x.2) with ⟨a, ha, hax⟩
+    { toFun := fun x ↦ ⟨e x.val, by
+        rcases Finset.mem_map.mp (Finset.mem_coe.mp x.property) with ⟨a, ha, hax⟩
         dsimp only [Equiv.toEmbedding_apply] at hax
         rw [← hax, e.apply_symm_apply]
         exact Finset.mem_coe.mpr ha⟩
-      invFun := fun y ↦ ⟨e.symm y.1, Finset.mem_coe.mpr
-        (Finset.mem_map.mpr ⟨y.1, Finset.mem_coe.mp y.2, rfl⟩)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+      invFun := fun y ↦ ⟨e.symm y.val, Finset.mem_coe.mpr
+        (Finset.mem_map.mpr ⟨y.val, Finset.mem_coe.mp y.property, rfl⟩)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   have hpunc : puncture (TauCeti.reindex C e) (S' : Set κ) =
       TauCeti.reindex (puncture C (S : Set ι)) eSub := by
     ext z
@@ -207,7 +207,7 @@ theorem HasCoordLocality.reindex [DecidableEq F] {C : LinearCode F ι} {i : ι} 
     constructor
     · rintro ⟨w, ⟨x, hxC, hxw⟩, hwz⟩
       refine ⟨(S : Set ι).domRestrict x, ⟨x, hxC, fun _ ↦ rfl⟩, fun j ↦ ?_⟩
-      simpa [Set.domRestrict, eSub, hxw j.1] using hwz j
+      simpa [Set.domRestrict, eSub, hxw j.val] using hwz j
     · rintro ⟨y, ⟨x, hxC, hxy⟩, hyz⟩
       refine ⟨x ∘ e, ⟨x, hxC, fun _ ↦ rfl⟩, fun j ↦ ?_⟩
       exact (hxy (eSub j)).trans (hyz j)
@@ -489,7 +489,7 @@ theorem ncard_diff_subcodeSupport_le_finrank_sup_sub [DecidableEq F]
     have hrange_top : LinearMap.range πT = ⊤ := by
       rw [eq_top_iff]
       intro g _
-      let g_sub : T_sub → F := fun x ↦ g ⟨x.1.1, x.2⟩
+      let g_sub : T_sub → F := fun x ↦ g ⟨x.val.val, x.property⟩
       have hg_mem : g_sub ∈ puncture (shorten (Submodule.euclideanDual C) (S : Set ι)) T_sub := by
         rw [hpunc_top]
         exact Submodule.mem_top
@@ -497,15 +497,15 @@ theorem ncard_diff_subcodeSupport_le_finrank_sup_sub [DecidableEq F]
       rcases mem_shorten.mp hy_sh with ⟨v, hv_dual, hv0, hvy⟩
       refine ⟨⟨v, mem_localParitySubcode.mpr ⟨hv_dual, hv0⟩⟩, ?_⟩
       ext x
-      have hxS : x.1 ∈ (S : Set ι) := hTS x.2
-      have h1 := hvy ⟨x.1, hxS⟩
-      have h2 := hyg ⟨⟨x.1, hxS⟩, x.2⟩
+      have hxS : x.val ∈ (S : Set ι) := hTS x.property
+      have h1 := hvy ⟨x.val, hxS⟩
+      have h2 := hyg ⟨⟨x.val, hxS⟩, x.property⟩
       simpa [πT, LinearMap.funLeft_apply, g_sub] using h1.trans h2
     have hker_ge : (W ⊓ V : LinearCode F ι) ≤ (LinearMap.ker πT).map V.subtype := by
       intro x hx
       refine ⟨⟨x, hx.2⟩, LinearMap.mem_ker.mpr ?_, rfl⟩
       ext t
-      have ht_not : t.1 ∉ subcodeSupport W := Set.disjoint_left.mp hdisj t.2
+      have ht_not : t.val ∉ subcodeSupport W := Set.disjoint_left.mp hdisj t.property
       by_contra hne
       exact ht_not (mem_subcodeSupport.mpr ⟨x, hx.1, hne⟩)
     have hrn := πT.finrank_range_add_finrank_ker
@@ -538,7 +538,7 @@ theorem ncard_diff_subcodeSupport_le_finrank_sup_sub [DecidableEq F]
 
 end LocalParitySubcode
 
-/-! ### Systematic parity-rank lemma (`\label{lem:parity_rank}`) -/
+/-! ### Systematic parity-rank lemma -/
 
 section ParityRank
 
@@ -559,7 +559,7 @@ theorem finrank_puncture_compl_eq_and_le_ncard_sub_of_isInformationSet
     · classical
       obtain ⟨c, hc_eq⟩ := hI.surjective (Pi.single ⟨i, hiI⟩ 1)
       have horth : (c : ι → F) ⬝ᵥ y = 0 :=
-        Submodule.mem_euclideanDual.mp (hPC hyP) (c : ι → F) c.2
+        Submodule.mem_euclideanDual.mp (hPC hyP) (c : ι → F) c.property
       have hsum : (c : ι → F) ⬝ᵥ y = y i := by
         simp only [dotProduct]
         have hsub : ∑ m : ι, (c : ι → F) m * y m = ∑ m ∈ I.toFinset, (c : ι → F) m * y m := by
@@ -568,22 +568,22 @@ theorem finrank_puncture_compl_eq_and_le_ncard_sub_of_isInformationSet
           simp [hy0 ⟨m, hmIc⟩]
         rw [hsub, ← Finset.sum_coe_sort I.toFinset]
         have hsingle : ∀ x : I.toFinset,
-            (c : ι → F) x.1 * y x.1 = if x.1 = i then y i else 0 := by
+            (c : ι → F) x.val * y x.val = if x.val = i then y i else 0 := by
           intro x
-          have hxI : x.1 ∈ I := Set.mem_toFinset.mp x.2
-          have hcx : (c : ι → F) x.1 = (Pi.single ⟨i, hiI⟩ (1 : F) : I → F) ⟨x.1, hxI⟩ :=
-            congrFun hc_eq ⟨x.1, hxI⟩
+          have hxI : x.val ∈ I := Set.mem_toFinset.mp x.property
+          have hcx : (c : ι → F) x.val = (Pi.single ⟨i, hiI⟩ (1 : F) : I → F) ⟨x.val, hxI⟩ :=
+            congrFun hc_eq ⟨x.val, hxI⟩
           rw [hcx, Pi.single_apply]
-          by_cases hxi : x.1 = i
+          by_cases hxi : x.val = i
           · subst hxi; simp
-          · have hne : (⟨x.1, hxI⟩ : I) ≠ ⟨i, hiI⟩ := fun h ↦ hxi (congrArg Subtype.val h)
+          · have hne : (⟨x.val, hxI⟩ : I) ≠ ⟨i, hiI⟩ := fun h ↦ hxi (congrArg Subtype.val h)
             simp [hne, hxi]
         simp_rw [hsingle]
         have hi_mem : i ∈ I.toFinset := Set.mem_toFinset.mpr hiI
         rw [Finset.sum_eq_single ⟨i, hi_mem⟩]
         · simp
         · intro b _ hb
-          have hb_ne : b.1 ≠ i := fun h ↦ hb (Subtype.ext h)
+          have hb_ne : b.val ≠ i := fun h ↦ hb (Subtype.ext h)
           simp [hb_ne]
         · intro hnot
           exact absurd (Finset.mem_univ _) hnot
@@ -599,10 +599,10 @@ theorem finrank_puncture_compl_eq_and_le_ncard_sub_of_isInformationSet
     intro y hy_ker
     rw [Submodule.mem_bot]
     apply Subtype.ext
-    refine hinj y.1 y.2 fun j ↦ ?_
-    by_cases hjS : j.1 ∈ S
-    · exact congrFun (LinearMap.mem_ker.mp hy_ker) ⟨j.1, hjS, j.2⟩
-    · exact subcodeSupport_subset_iff.mp hPS y.1 y.2 j.1 hjS
+    refine hinj y.val y.property fun j ↦ ?_
+    by_cases hjS : j.val ∈ S
+    · exact congrFun (LinearMap.mem_ker.mp hy_ker) ⟨j.val, hjS, j.property⟩
+    · exact subcodeSupport_subset_iff.mp hPS y.val y.property j.val hjS
   have hle_diff : Module.finrank F P ≤ (S \ I).ncard := by
     classical
     have h1 := LinearMap.finrank_le_finrank_of_injective hφ_inj
@@ -619,7 +619,7 @@ of a subcode $P \le C^{\perp}$ supported on $S \supseteq I$, its submatrix
 $B = Q|_{I^{\mathrm{c}}}$ outside the information set $I$ has full rank $p$ and satisfies
 $p \le |S| - \dim_F(C)$. -/
 theorem rank_submatrix_compl_eq_and_le_ncard_sub_of_isInformationSet
-    {ρ : Type*} [Fintype ρ] {C P : LinearCode F ι} {I S : Set ι} [Fintype ↥Iᶜ]
+    {ρ : Type*} [Fintype ρ] {C P : LinearCode F ι} {I S : Set ι}
     {Q : Matrix ρ ι F} (hI : IsInformationSet C I) (hIS : I ⊆ S)
     (hPC : P ≤ Submodule.euclideanDual C) (hPS : subcodeSupport P ⊆ S)
     (hQ : Q.generatedBy = P) :

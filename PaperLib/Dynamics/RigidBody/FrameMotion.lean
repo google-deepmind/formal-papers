@@ -6,7 +6,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Frame
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Geometry.Lie.Exponential.Matrix.SpecialOrthogonal
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Moving-Frame Kinematics on $\mathrm{SO}(3)$ and Relative Equilibria
@@ -74,6 +74,12 @@ $\mathbb{R}^3$, reusing `TauCeti.crossProductMatrix`, `Dynamics.skewAxialVec`, a
 - Witnesses: `Dynamics.isRigidMotion_and_isRelativeEquilibrium_exp`,
   `Dynamics.exists_isRelativeEquilibrium_nonconst`,
   `Dynamics.not_isRigidMotion_radialScaling`, `Dynamics.not_transpose_bodySkewMat_scaling`
+
+## References
+
+* Toshiaki Fujiwara, Ernesto Pérez-Chavela, Shuqiang Zhu, *Equivalence of Rigid Motions and
+  Relative Equilibria in the N-Body Problem on the Two-Sphere*, arXiv:2409.16545 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,13 +109,8 @@ theorem transpose_mem_specialOrthogonalGroup {n : Type*} [Fintype n] [DecidableE
 `R * û * Rᵀ = (R *ᵥ u)^`. -/
 theorem crossProductMatrix_conj_of_mem_specialOrthogonalGroup {R : Matrix (Fin 3) (Fin 3) S}
     (hR : R ∈ Matrix.specialOrthogonalGroup (Fin 3) S) (u : Fin 3 → S) :
-    R * TauCeti.crossProductMatrix S u * Rᵀ = TauCeti.crossProductMatrix S (R *ᵥ u) := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_)
-  have hRRt : R * Rᵀ = 1 := (Matrix.mem_orthogonalGroup_iff _ _).mp hR.1
-  simp only [Matrix.toLin'_apply, Matrix.mul_assoc, ← Matrix.mulVec_mulVec,
-    TauCeti.crossProductMatrix_mulVec]
-  rw [← Matrix.mulVec_cross_mulVec_of_mem_specialOrthogonalGroup hR,
-    Matrix.mulVec_mulVec, hRRt, Matrix.one_mulVec]
+    R * TauCeti.crossProductMatrix S u * Rᵀ = TauCeti.crossProductMatrix S (R *ᵥ u) :=
+  TauCeti.mul_crossProductMatrix_mul_transpose hR u
 
 /-- Inverse-oriented **hat-map conjugation under `SO(3)`**: `Rᵀ * û * R = (Rᵀ *ᵥ u)^`. -/
 theorem transpose_mul_crossProductMatrix_mul_of_mem_specialOrthogonalGroup

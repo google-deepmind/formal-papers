@@ -7,13 +7,12 @@ import PaperLib.AlgebraicGeometry.GoodQueryLocally.ZariskiLocal
 import TauCeti.AlgebraicGeometry.Normalization.IsIso
 
 /-!
-# Square Functoriality, Idempotence, and Integral Towers for Relative Normalization
+# Square Functoriality, Idempotence, and Affine Target Description for Relative Normalization
 
 Let $f : X \to Y$ be a quasi-compact and quasi-separated morphism of schemes, with relative
 normalization factorization $X \xrightarrow{\iota_f} Y^{\nu, f} \xrightarrow{\pi_f} Y$. This module
-develops the two-sided square functoriality, smooth base-change Cartesianness, idempotence,
-integral-tower invariance, affine coordinate-ring description, and dominant surjectivity of
-relative normalization:
+develops two-sided square functoriality, smooth base-change Cartesianness, idempotence, affine
+target coordinate-ring description, and dominant surjectivity of relative normalization:
 
 1. **Square functoriality (`SquareFunctoriality`)**: Given quasi-compact quasi-separated morphisms
    $f_1 : X_1 \to Y_1$ and $f_2 : X_2 \to Y_2$ and a commutative square $f_1 \gg b = a \gg f_2$,
@@ -24,19 +23,17 @@ relative normalization:
    Cartesian squares induce Cartesian squares on normalizations
    (`AlgebraicGeometry.Scheme.Hom.isPullback_normalizationMapSq_of_smooth`), and package arrow
    isomorphisms via `AlgebraicGeometry.Scheme.Hom.normalizationCongrIso`.
-2. **Idempotence and integral towers (`TowerAndIdempotence`)**: We prove that the relative
-   normalization of $Y^{\nu, f}$ along $\iota_f = f.\mathrm{toNormalization}$ has an isomorphism
-   as its structural projection
-   (`AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_toNormalization`,
-   `AlgebraicGeometry.Scheme.Hom.toNormalizationNormalizationIso`), and that post-composing $f$
-   with an integral morphism $g : Y \to Z$ leaves the relative normalization canonically unchanged
-   (`AlgebraicGeometry.Scheme.Hom.normalizationCompIsoOfIsIntegralHom`).
+2. **Idempotence (`TowerAndIdempotence`)**: We prove that the relative normalization of
+   $Y^{\nu, f}$ along $\iota_f = f.\mathrm{toNormalization}$ has an isomorphism as its structural
+   projection (`AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_toNormalization`,
+   `AlgebraicGeometry.Scheme.Hom.toNormalizationNormalizationIso`). Integral-tower invariance is
+   provided upstream by `AlgebraicGeometry.Scheme.Hom.normalizationCompIntegralIso`.
 3. **Affine description and dominant surjectivity (`AffineAndDominant`)**: We package the integral
    closure subring of a ring homomorphism $\varphi : A \to B$ (`RingHom.integralClosureRing`,
-   `RingHom.integralClosureValRingHom`, `RingHom.integralClosureAlgebraMap`), establish canonical
-   isomorphisms `AlgebraicGeometry.Scheme.Hom.normalizationToSpecIso` and
-   `AlgebraicGeometry.Scheme.Hom.normalizationSpecIso` over affine targets, prove that dominant
-   morphisms induce surjective (and dominant) normalization projections, and exhibit
+   `RingHom.integralClosureValRingHom`, `RingHom.integralClosureAlgebraMap`), establish the
+   canonical isomorphism `AlgebraicGeometry.Scheme.Hom.normalizationToSpecIso` over affine targets
+   (complementing upstream `TauCeti.AlgebraicGeometry.normalizationSpecIso` for affine sources),
+   prove that dominant morphisms induce surjective normalization projections, and exhibit
    domain-authentic nontrivial positive and negative witnesses on $\mathrm{Spec}(\mathbb{Z})$ and
    $\mathrm{Spec}(\mathbb{Q}[t])$.
 
@@ -46,14 +43,16 @@ relative normalization:
   `AlgebraicGeometry.Scheme.Hom.isPullback_normalizationMapSq_of_smooth`,
   `AlgebraicGeometry.Scheme.Hom.normalizationCongrIso`
 * `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_toNormalization`,
-  `AlgebraicGeometry.Scheme.Hom.toNormalizationNormalizationIso`,
-  `AlgebraicGeometry.Scheme.Hom.normalizationCompIsoOfIsIntegralHom`
+  `AlgebraicGeometry.Scheme.Hom.toNormalizationNormalizationIso`
 * `RingHom.integralClosureRing`, `RingHom.integralClosureValRingHom`,
   `RingHom.integralClosureAlgebraMap`
-* `AlgebraicGeometry.Scheme.Hom.normalizationToSpecIso`,
-  `AlgebraicGeometry.Scheme.Hom.normalizationSpecIso`
-* `AlgebraicGeometry.Scheme.Hom.isDominant_fromNormalization`,
-  `AlgebraicGeometry.Scheme.Hom.surjective_fromNormalization`
+* `AlgebraicGeometry.Scheme.Hom.normalizationToSpecIso`
+* `AlgebraicGeometry.Scheme.Hom.surjective_fromNormalization`
+
+## References
+
+* Paolo Dolce, Francesco Tropeano, *Relative monodromy of ramified sections on abelian schemes*,
+  arXiv:2407.19476 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +100,7 @@ theorem integralClosureValRingHom_def (φ : A →+* B) :
 /-- Applying `φ.integralClosureValRingHom` returns the underlying element in `B`. -/
 @[simp, grind =]
 theorem integralClosureValRingHom_apply (φ : A →+* B) (x : φ.integralClosureRing) :
-    φ.integralClosureValRingHom x = x.1 :=
+    φ.integralClosureValRingHom x = x.val :=
   rfl
 
 /-- The subring inclusion `φ.integralClosureValRingHom` is injective. -/
@@ -145,7 +144,7 @@ integral. -/
 theorem isIntegral_integralClosureAlgebraMap (φ : A →+* B) :
     φ.integralClosureAlgebraMap.IsIntegral := by
   intro x
-  obtain ⟨p, hp, hpe⟩ := x.2
+  obtain ⟨p, hp, hpe⟩ := x.property
   refine ⟨p, hp, ?_⟩
   apply φ.integralClosureValRingHom_injective
   rw [map_zero, Polynomial.hom_eval₂, integralClosureValRingHom_comp_integralClosureAlgebraMap,
@@ -442,88 +441,6 @@ theorem toNormalizationNormalizationIso_inv_fromNormalization (f : X ⟶ Y)
       𝟙 f.normalization :=
   f.toNormalizationNormalizationIso.inv_hom_id
 
-/-- In an integral tower `X ⟶ Y ⟶ Z` with `f : X ⟶ Y` quasi-compact quasi-separated and `g : Y ⟶ Z`
-integral, the canonical comparison morphism `(f ≫ g).normalization ⟶ f.normalization` induced by
-`f.toNormalization` and `f.fromNormalization ≫ g` is an isomorphism. -/
-instance isIso_normalizationDesc_comp_of_isIntegralHom (f : X ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] (g : Y ⟶ Z) [IsIntegralHom g] :
-    IsIso ((f ≫ g).normalizationDesc f.toNormalization (f.fromNormalization ≫ g)
-      (by rw [← Category.assoc, f.toNormalization_fromNormalization])) := by
-  rw [isIso_normalizationDesc_iff]
-  intro W hW
-  have hU : IsAffineOpen (g ⁻¹ᵁ W) := hW.preimage g
-  let algY : Algebra Γ(Y, g ⁻¹ᵁ W) Γ(X, f ⁻¹ᵁ g ⁻¹ᵁ W) := (f.app (g ⁻¹ᵁ W)).hom.toAlgebra
-  have hle : f ⁻¹ᵁ g ⁻¹ᵁ W ≤ f.toNormalization ⁻¹ᵁ f.fromNormalization ⁻¹ᵁ g ⁻¹ᵁ W := by
-    rw [← f.toNormalization.comp_preimage, f.toNormalization_fromNormalization]
-  have hval := f.normalizationObjIso_hom_val hU
-  have he : Function.Bijective (f.normalizationObjIso hU).hom.hom :=
-    ConcreteCategory.bijective_of_isIso (f.normalizationObjIso hU).hom
-  have happ : ((f ≫ g).app W).hom = (f.app (g ⁻¹ᵁ W)).hom.comp (g.app W).hom := by
-    rw [Scheme.Hom.comp_app]
-    rfl
-  change Function.Injective (f.toNormalization.appLE _ _ hle) ∧
-    ∀ s : Γ(X, f ⁻¹ᵁ g ⁻¹ᵁ W), ((f ≫ g).app W).hom.IsIntegralElem s →
-      s ∈ (f.toNormalization.appLE _ _ hle).hom.range
-  rw [← hval]
-  refine ⟨?_, fun s hs ↦ ?_⟩
-  · change Function.Injective
-      (Subtype.val ∘ (f.normalizationObjIso hU).hom.hom)
-    exact Subtype.val_injective.comp he.injective
-  · have hsY : _root_.IsIntegral Γ(Y, g ⁻¹ᵁ W) s := by
-      rw [happ] at hs
-      exact RingHom.isIntegralElem.of_comp (g.app W).hom (f.app (g ⁻¹ᵁ W)).hom hs
-    obtain ⟨t, ht⟩ := he.surjective ⟨s, hsY⟩
-    exact ⟨t, congrArg Subtype.val ht⟩
-
-/-- Integral-tower invariance of relative normalization: for a quasi-compact quasi-separated
-morphism `f : X ⟶ Y` and an integral morphism `g : Y ⟶ Z`, the relative normalization of `Z` in `X`
-along `f ≫ g` is canonically isomorphic to `f.normalization`. -/
-noncomputable def normalizationCompIsoOfIsIntegralHom (f : X ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] (g : Y ⟶ Z) [IsIntegralHom g] :
-    (f ≫ g).normalization ≅ f.normalization :=
-  asIso ((f ≫ g).normalizationDesc f.toNormalization (f.fromNormalization ≫ g)
-    (by rw [← Category.assoc, f.toNormalization_fromNormalization]))
-
-/-- Definitional unfolding of `AlgebraicGeometry.Scheme.Hom.normalizationCompIsoOfIsIntegralHom`. -/
-theorem normalizationCompIsoOfIsIntegralHom_def (f : X ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] (g : Y ⟶ Z) [IsIntegralHom g] :
-    normalizationCompIsoOfIsIntegralHom f g =
-      asIso ((f ≫ g).normalizationDesc f.toNormalization (f.fromNormalization ≫ g)
-        (by rw [← Category.assoc, f.toNormalization_fromNormalization])) :=
-  rfl
-
-/-- Compatibility of `(normalizationCompIsoOfIsIntegralHom f g).hom` with `toNormalization`. -/
-@[reassoc (attr := simp)]
-theorem toNormalization_normalizationCompIsoOfIsIntegralHom_hom (f : X ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] (g : Y ⟶ Z) [IsIntegralHom g] :
-    (f ≫ g).toNormalization ≫ (normalizationCompIsoOfIsIntegralHom f g).hom =
-      f.toNormalization := by
-  simp [normalizationCompIsoOfIsIntegralHom]
-
-/-- Compatibility of `(normalizationCompIsoOfIsIntegralHom f g).inv` with `toNormalization`. -/
-@[reassoc (attr := simp)]
-theorem toNormalization_normalizationCompIsoOfIsIntegralHom_inv (f : X ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] (g : Y ⟶ Z) [IsIntegralHom g] :
-    f.toNormalization ≫ (normalizationCompIsoOfIsIntegralHom f g).inv =
-      (f ≫ g).toNormalization := by
-  rw [Iso.comp_inv_eq, toNormalization_normalizationCompIsoOfIsIntegralHom_hom]
-
-/-- Compatibility of `(normalizationCompIsoOfIsIntegralHom f g).hom` with `fromNormalization`. -/
-@[reassoc (attr := simp)]
-theorem normalizationCompIsoOfIsIntegralHom_hom_fromNormalization_comp (f : X ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] (g : Y ⟶ Z) [IsIntegralHom g] :
-    (normalizationCompIsoOfIsIntegralHom f g).hom ≫ f.fromNormalization ≫ g =
-      (f ≫ g).fromNormalization := by
-  simp [normalizationCompIsoOfIsIntegralHom]
-
-/-- Compatibility of `(normalizationCompIsoOfIsIntegralHom f g).inv` with `fromNormalization`. -/
-@[reassoc (attr := simp)]
-theorem normalizationCompIsoOfIsIntegralHom_inv_fromNormalization (f : X ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] (g : Y ⟶ Z) [IsIntegralHom g] :
-    (normalizationCompIsoOfIsIntegralHom f g).inv ≫ (f ≫ g).fromNormalization =
-      f.fromNormalization ≫ g := by
-  rw [Iso.inv_comp_eq, normalizationCompIsoOfIsIntegralHom_hom_fromNormalization_comp]
-
 end TowerAndIdempotence
 
 section AffineAndDominant
@@ -699,151 +616,6 @@ theorem normalizationToSpecIso_inv_fromNormalization {R : Type u} [CommRing R]
         ((f.appTop.hom.comp (Scheme.ΓSpecIso (.of R)).inv.hom).integralClosureAlgebraMap)) := by
   rw [Iso.inv_comp_eq, normalizationToSpecIso_hom_specMap]
 
-/-- For a ring homomorphism `φ : A →+* B`, the canonical comparison morphism from the relative
-normalization of `Spec.map (CommRingCat.ofHom φ)` to `Spec (.of φ.integralClosureRing)` is an
-isomorphism. -/
-instance isIso_normalizationDesc_specMap {A B : Type u} [CommRing A] [CommRing B]
-    (φ : A →+* B) :
-    IsIso ((Spec.map (CommRingCat.ofHom φ)).normalizationDesc
-      (Spec.map (CommRingCat.ofHom φ.integralClosureValRingHom))
-      (Spec.map (CommRingCat.ofHom φ.integralClosureAlgebraMap))
-      (by rw [← Spec.map_comp, ← CommRingCat.ofHom_comp,
-        φ.integralClosureValRingHom_comp_integralClosureAlgebraMap])) := by
-  set f := Spec.map (CommRingCat.ofHom φ)
-  let q := Spec.map (CommRingCat.ofHom φ.integralClosureValRingHom)
-  have hfac : f = q ≫ Spec.map (CommRingCat.ofHom φ.integralClosureAlgebraMap) := by
-    dsimp only [f, q]
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp,
-      φ.integralClosureValRingHom_comp_integralClosureAlgebraMap]
-  let d := f.normalizationDesc q
-    (Spec.map (CommRingCat.ofHom φ.integralClosureAlgebraMap)) hfac
-  change IsIso d
-  have : IsAffine f.normalization := isAffine_of_isAffineHom f.fromNormalization
-  have hd : IsIso (d.app ⊤) := by
-    rw [show (⊤ : (Spec (.of φ.integralClosureRing)).Opens) =
-      Spec.map (CommRingCat.ofHom φ.integralClosureAlgebraMap) ⁻¹ᵁ ⊤ from rfl]
-    rw [f.isIso_normalizationDesc_app_iff q
-      (Spec.map (CommRingCat.ofHom φ.integralClosureAlgebraMap))
-      hfac (isAffineOpen_top (Spec (.of A)))]
-    have hle : f ⁻¹ᵁ ⊤ ≤ q ⁻¹ᵁ ⊤ := le_rfl
-    have happLE : q.appLE ⊤ (f ⁻¹ᵁ ⊤) hle =
-        (Scheme.ΓSpecIso (.of φ.integralClosureRing)).hom ≫
-          CommRingCat.ofHom φ.integralClosureValRingHom ≫
-          (Scheme.ΓSpecIso (.of B)).inv := by
-      have h1 : q.appLE ⊤ (q ⁻¹ᵁ ⊤) le_rfl = q.appTop := Scheme.Hom.appLE_eq_app q
-      have h2 : q.appTop = (Scheme.ΓSpecIso (.of φ.integralClosureRing)).hom ≫
-          CommRingCat.ofHom φ.integralClosureValRingHom ≫
-          (Scheme.ΓSpecIso (.of B)).inv := by
-        rw [← Iso.cancel_iso_hom_right _ _ (Scheme.ΓSpecIso (.of B)),
-          Scheme.ΓSpecIso_naturality, Category.assoc, Category.assoc,
-          Iso.inv_hom_id, Category.comp_id]
-      exact h1.trans h2
-    change Function.Injective (q.appLE ⊤ (f ⁻¹ᵁ ⊤) hle) ∧
-      ∀ s : Γ(Spec (.of B), ⊤), (f.app ⊤).hom.IsIntegralElem s →
-        s ∈ (q.appLE ⊤ (f ⁻¹ᵁ ⊤) hle).hom.range
-    rw [happLE]
-    have heC : Function.Bijective (Scheme.ΓSpecIso (.of φ.integralClosureRing)).hom.hom :=
-      ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of φ.integralClosureRing)).hom
-    have heB : Function.Bijective (Scheme.ΓSpecIso (.of B)).inv.hom :=
-      ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of B)).inv
-    refine ⟨?_, fun s hs ↦ ?_⟩
-    · change Function.Injective
-        ((Scheme.ΓSpecIso (.of B)).inv.hom ∘ φ.integralClosureValRingHom ∘
-          (Scheme.ΓSpecIso (.of φ.integralClosureRing)).hom.hom)
-      exact heB.injective.comp (φ.integralClosureValRingHom_injective.comp heC.injective)
-    · let b : B := (Scheme.ΓSpecIso (.of B)).hom s
-      have hb : φ.IsIntegralElem b := by
-        have hmap : ((Scheme.ΓSpecIso (.of B)).hom.hom).comp (f.app ⊤).hom =
-            φ.comp (Scheme.ΓSpecIso (.of A)).hom.hom := by
-          have hnat := Scheme.ΓSpecIso_naturality (CommRingCat.ofHom φ)
-          exact congrArg CommRingCat.Hom.hom hnat
-        have hsb : (((Scheme.ΓSpecIso (.of B)).hom.hom).comp (f.app ⊤).hom).IsIntegralElem b :=
-          hs.map (Scheme.ΓSpecIso (.of B)).hom.hom
-        rw [hmap] at hsb
-        obtain ⟨p, hp, hpe⟩ := hsb
-        refine ⟨p.map (Scheme.ΓSpecIso (.of A)).hom.hom, hp.map _, ?_⟩
-        rwa [Polynomial.eval₂_map]
-      obtain ⟨c, hc⟩ := heC.surjective ⟨b, hb⟩
-      refine ⟨c, ?_⟩
-      change (Scheme.ΓSpecIso (.of B)).inv (φ.integralClosureValRingHom
-        ((Scheme.ΓSpecIso (.of φ.integralClosureRing)).hom c)) = s
-      rw [hc, RingHom.integralClosureValRingHom_apply]
-      exact (Scheme.ΓSpecIso (.of B)).hom_inv_id_apply s
-  have hd_spec : IsIso (Spec.map d.appTop) := by
-    change IsIso (Scheme.Spec.map (d.app ⊤).op)
-    infer_instance
-  have hnat := Scheme.isoSpec_hom_naturality d
-  have : IsIso (d ≫ (Spec (.of φ.integralClosureRing)).isoSpec.hom) := by
-    rw [← hnat]
-    infer_instance
-  exact IsIso.of_isIso_comp_right d (Spec (.of φ.integralClosureRing)).isoSpec.hom
-
-/-- For any ring homomorphism `φ : A →+* B`, the relative normalization of
-`Spec.map (CommRingCat.ofHom φ) : Spec (.of B) ⟶ Spec (.of A)` is canonically isomorphic to
-`Spec (.of φ.integralClosureRing)`. -/
-noncomputable def normalizationSpecIso {A B : Type u} [CommRing A] [CommRing B]
-    (φ : A →+* B) :
-    (Spec.map (CommRingCat.ofHom φ)).normalization ≅ Spec (.of φ.integralClosureRing) :=
-  asIso ((Spec.map (CommRingCat.ofHom φ)).normalizationDesc
-    (Spec.map (CommRingCat.ofHom φ.integralClosureValRingHom))
-    (Spec.map (CommRingCat.ofHom φ.integralClosureAlgebraMap))
-    (by rw [← Spec.map_comp, ← CommRingCat.ofHom_comp,
-      φ.integralClosureValRingHom_comp_integralClosureAlgebraMap]))
-
-/-- Definitional unfolding of `AlgebraicGeometry.Scheme.Hom.normalizationSpecIso`. -/
-theorem normalizationSpecIso_def {A B : Type u} [CommRing A] [CommRing B]
-    (φ : A →+* B) :
-    normalizationSpecIso φ =
-      asIso ((Spec.map (CommRingCat.ofHom φ)).normalizationDesc
-        (Spec.map (CommRingCat.ofHom φ.integralClosureValRingHom))
-        (Spec.map (CommRingCat.ofHom φ.integralClosureAlgebraMap))
-        (by rw [← Spec.map_comp, ← CommRingCat.ofHom_comp,
-          φ.integralClosureValRingHom_comp_integralClosureAlgebraMap])) :=
-  rfl
-
-/-- Compatibility of `(normalizationSpecIso φ).hom` with `toNormalization`. -/
-@[reassoc (attr := simp)]
-theorem toNormalization_normalizationSpecIso_hom {A B : Type u} [CommRing A] [CommRing B]
-    (φ : A →+* B) :
-    (Spec.map (CommRingCat.ofHom φ)).toNormalization ≫ (normalizationSpecIso φ).hom =
-      Spec.map (CommRingCat.ofHom φ.integralClosureValRingHom) := by
-  simp [normalizationSpecIso]
-
-/-- Compatibility of `(normalizationSpecIso φ).inv` with `toNormalization`. -/
-@[reassoc (attr := simp)]
-theorem specMap_normalizationSpecIso_inv {A B : Type u} [CommRing A] [CommRing B]
-    (φ : A →+* B) :
-    Spec.map (CommRingCat.ofHom φ.integralClosureValRingHom) ≫ (normalizationSpecIso φ).inv =
-      (Spec.map (CommRingCat.ofHom φ)).toNormalization := by
-  rw [Iso.comp_inv_eq, toNormalization_normalizationSpecIso_hom]
-
-/-- Compatibility of `(normalizationSpecIso φ).hom` with `fromNormalization`. -/
-@[reassoc (attr := simp)]
-theorem normalizationSpecIso_hom_specMap {A B : Type u} [CommRing A] [CommRing B]
-    (φ : A →+* B) :
-    (normalizationSpecIso φ).hom ≫
-      Spec.map (CommRingCat.ofHom φ.integralClosureAlgebraMap) =
-      (Spec.map (CommRingCat.ofHom φ)).fromNormalization := by
-  simp [normalizationSpecIso]
-
-/-- Compatibility of `(normalizationSpecIso φ).inv` with `fromNormalization`. -/
-@[reassoc (attr := simp)]
-theorem normalizationSpecIso_inv_fromNormalization {A B : Type u} [CommRing A] [CommRing B]
-    (φ : A →+* B) :
-    (normalizationSpecIso φ).inv ≫ (Spec.map (CommRingCat.ofHom φ)).fromNormalization =
-      Spec.map (CommRingCat.ofHom φ.integralClosureAlgebraMap) := by
-  rw [Iso.inv_comp_eq, normalizationSpecIso_hom_specMap]
-
-/-- If `f : X ⟶ Y` is a dominant quasi-compact quasi-separated morphism of schemes, then the
-structural projection `f.fromNormalization : f.normalization ⟶ Y` is dominant. -/
-instance isDominant_fromNormalization (f : X ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] [IsDominant f] :
-    IsDominant f.fromNormalization := by
-  have : IsDominant (f.toNormalization ≫ f.fromNormalization) := by
-    rw [f.toNormalization_fromNormalization]
-    infer_instance
-  exact IsDominant.of_comp f.toNormalization f.fromNormalization
-
 /-- If `f : X ⟶ Y` is a dominant quasi-compact quasi-separated morphism of schemes, then the
 structural projection `f.fromNormalization : f.normalization ⟶ Y` is surjective (being both
 universally closed and dominant). -/
@@ -870,25 +642,32 @@ projection `(Spec.map (CommRingCat.ofHom (algebraMap ℤ ℚ))).fromNormalizatio
 is an isomorphism. -/
 theorem isIso_fromNormalization_spec_rat_int :
     IsIso (Spec.map (CommRingCat.ofHom (algebraMap ℤ ℚ))).fromNormalization := by
-  have htop : (algebraMap ℤ ℚ).integralClosureRing = ⊥ := by
-    ext x
-    simp only [RingHom.mem_integralClosureRing_iff, Subring.mem_bot]
-    exact ⟨fun hx ↦ IsIntegrallyClosed.isIntegral_iff.mp hx,
-      fun ⟨n, hn⟩ ↦ hn ▸ (algebraMap ℤ ℚ).isIntegralElem_map⟩
-  have hbij : Function.Bijective (algebraMap ℤ ℚ).integralClosureAlgebraMap := by
-    refine ⟨fun a b hab ↦ (FaithfulSMul.algebraMap_injective ℤ ℚ)
-      (congrArg Subtype.val hab), fun ⟨x, hx⟩ ↦ ?_⟩
-    rw [htop, Subring.mem_bot] at hx
-    obtain ⟨a, rfl⟩ := hx
-    exact ⟨a, rfl⟩
-  have hiso_map : IsIso (Spec.map (CommRingCat.ofHom
-      (algebraMap ℤ ℚ).integralClosureAlgebraMap)) := by
-    have : IsIso (CommRingCat.ofHom (algebraMap ℤ ℚ).integralClosureAlgebraMap) :=
+  set f := Spec.map (CommRingCat.ofHom (algebraMap ℤ ℚ))
+  set ψ : ℤ →+* Γ(Spec (.of ℚ), ⊤) := f.appTop.hom.comp (Scheme.ΓSpecIso (.of ℤ)).inv.hom
+  let eQ : Γ(Spec (.of ℚ), ⊤) ≃+* ℚ := (Scheme.ΓSpecIso (.of ℚ)).commRingCatIsoToRingEquiv
+  have heQ : eQ.toRingHom.comp ψ = algebraMap ℤ ℚ := by
+    have hnat : (Scheme.ΓSpecIso (.of ℤ)).inv ≫ f.appTop ≫ (Scheme.ΓSpecIso (.of ℚ)).hom =
+        CommRingCat.ofHom (algebraMap ℤ ℚ) := by
+      rw [Iso.inv_comp_eq]
+      exact Scheme.ΓSpecIso_naturality (CommRingCat.ofHom (algebraMap ℤ ℚ))
+    exact congrArg CommRingCat.Hom.hom hnat
+  have hbij : Function.Bijective ψ.integralClosureAlgebraMap := by
+    refine ⟨fun a b hab ↦ (FaithfulSMul.algebraMap_injective ℤ ℚ) ?_, fun ⟨x, hx⟩ ↦ ?_⟩
+    · have h1 : ψ a = ψ b := congrArg Subtype.val hab
+      have h2 := congrArg eQ h1
+      simpa [← RingHom.comp_apply, heQ] using h2
+    · have hxq : (algebraMap ℤ ℚ).IsIntegralElem (eQ x) := by
+        rw [← heQ]
+        exact hx.map eQ.toRingHom
+      obtain ⟨a, ha⟩ := IsIntegrallyClosed.isIntegral_iff.mp hxq
+      refine ⟨a, Subtype.ext (eQ.injective ?_)⟩
+      exact (RingHom.congr_fun heQ a).trans ha
+  have : IsIso (Spec.map (CommRingCat.ofHom ψ.integralClosureAlgebraMap)) := by
+    have : IsIso (CommRingCat.ofHom ψ.integralClosureAlgebraMap) :=
       (ConcreteCategory.isIso_iff_bijective _).mpr hbij
-    change IsIso (Scheme.Spec.map (CommRingCat.ofHom
-      (algebraMap ℤ ℚ).integralClosureAlgebraMap).op)
+    change IsIso (Scheme.Spec.map (CommRingCat.ofHom ψ.integralClosureAlgebraMap).op)
     infer_instance
-  rw [← normalizationSpecIso_hom_specMap (algebraMap ℤ ℚ)]
+  rw [← f.normalizationToSpecIso_hom_specMap]
   infer_instance
 
 /-- Non-vacuity witness: there exist schemes `X` and `Y` with nontrivial `Y` and a quasi-compact

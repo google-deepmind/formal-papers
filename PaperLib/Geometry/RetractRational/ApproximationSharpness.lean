@@ -80,6 +80,11 @@ real affine varieties:
 - `PaperLib.Geometry.RetractRational` sharpness existence witnesses
   (`exists_isRetractRational_not_isNonsingular_not_isUniformlyRetractRational`,
   `exists_isRationallyConnected_not_isZariskiIrreducible_not_curveApprox`)
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,7 +182,7 @@ regular retraction `R : W → Y` fixing every point of `Y ∩ W`. -/
 theorem IsUniformlyRetractRational.exists_ambient_zariskiOpen_retraction {σ : Type*} [Finite σ]
     {Y : Set (σ → ℝ)} (hY : IsUniformlyRetractRational Y) (y₀ : Y) :
     ∃ (W : Set (σ → ℝ)) (R : W → Y),
-      IsZariskiOpenIn W Set.univ ∧ y₀.1 ∈ W ∧ IsRegularMap R ∧
+      IsZariskiOpenIn W Set.univ ∧ y₀.val ∈ W ∧ IsRegularMap R ∧
         ∀ (y : σ → ℝ) (hyY : y ∈ Y) (hyW : y ∈ W), R ⟨y, hyW⟩ = ⟨y, hyY⟩ := by
   obtain ⟨_, hpt⟩ := isUniformlyRetractRational_iff.mp hY
   obtain ⟨n, U, V, i, r, hUopen, hy₀U, hVopen, hi, hr, hri⟩ := hpt y₀
@@ -186,9 +191,10 @@ theorem IsUniformlyRetractRational.exists_ambient_zariskiOpen_retraction {σ : T
   let W₀ : Set (σ → ℝ) := {z ∈ Set.univ | eval z (P_U * Q) ≠ 0}
   have hW₀_open : IsZariskiOpenIn W₀ Set.univ :=
     isZariskiOpenIn_iff_exists_eval_ne_zero.mpr ⟨P_U * Q, rfl⟩
-  have hW₀_Qne : ∀ z : W₀, eval z.1 Q ≠ 0 := fun z hz0 ↦ z.2.2 (by rw [map_mul, hz0, mul_zero])
+  have hW₀_Qne : ∀ z : W₀, eval z.val Q ≠ 0 :=
+      fun z hz0 ↦ z.property.2 (by rw [map_mul, hz0, mul_zero])
   let i_amb : W₀ → ↥(Set.univ : Set (Fin n → ℝ)) :=
-    fun z ↦ ⟨fun j ↦ eval z.1 (P j) / eval z.1 Q, mem_univ _⟩
+    fun z ↦ ⟨fun j ↦ eval z.val (P j) / eval z.val Q, mem_univ _⟩
   have hi_amb_reg : IsRegularMap i_amb := fun j ↦ IsRegularFunction.div_mvPolynomial hW₀_Qne
   let W : Set (σ → ℝ) := Subtype.val '' (i_amb ⁻¹' (Subtype.val ⁻¹' V))
   have hW_open : IsZariskiOpenIn W Set.univ :=
@@ -196,15 +202,16 @@ theorem IsUniformlyRetractRational.exists_ambient_zariskiOpen_retraction {σ : T
   have hU_sub_W₀ : U ⊆ W₀ := fun y hyU ↦ by
     have hy_mem : y ∈ Y ∧ eval y P_U ≠ 0 := by simpa [hU_eq] using hyU
     exact ⟨mem_univ y, by rw [map_mul]; exact mul_ne_zero hy_mem.2 (hQne ⟨y, hyU⟩)⟩
-  have hi_amb_eq : ∀ y : U, (i_amb ⟨y.1, hU_sub_W₀ y.2⟩).1 = (i y).1 := fun y ↦
+  have hi_amb_eq : ∀ y : U, (i_amb ⟨y.val, hU_sub_W₀ y.property⟩).val = (i y).val := fun y ↦
     funext fun j ↦ (hi_eq y j).symm
   have hU_sub_W : U ⊆ W := fun y hyU ↦ ⟨⟨y, hU_sub_W₀ hyU⟩, by
-    change (i_amb ⟨y, hU_sub_W₀ hyU⟩).1 ∈ V; rw [hi_amb_eq ⟨y, hyU⟩]; exact (i ⟨y, hyU⟩).2, rfl⟩
+    change (i_amb ⟨y, hU_sub_W₀ hyU⟩).val ∈ V; rw [hi_amb_eq ⟨y, hyU⟩]; exact
+        (i ⟨y, hyU⟩).property, rfl⟩
   have hW_in_W₀ : W ⊆ W₀ := (hi_amb_reg.preimage_isZariskiOpenIn hVopen).subset
-  have hW_mem_V : ∀ z : W, (i_amb ⟨z.1, hW_in_W₀ z.2⟩).1 ∈ V := fun z ↦ by
-    obtain ⟨z', hz'V, heq⟩ := z.2
-    exact (Subtype.ext heq : z' = ⟨z.1, hW_in_W₀ z.2⟩) ▸ hz'V
-  let i_W : W → V := fun z ↦ ⟨(i_amb ⟨z.1, hW_in_W₀ z.2⟩).1, hW_mem_V z⟩
+  have hW_mem_V : ∀ z : W, (i_amb ⟨z.val, hW_in_W₀ z.property⟩).val ∈ V := fun z ↦ by
+    obtain ⟨z', hz'V, heq⟩ := z.property
+    exact (Subtype.ext heq : z' = ⟨z.val, hW_in_W₀ z.property⟩) ▸ hz'V
+  let i_W : W → V := fun z ↦ ⟨(i_amb ⟨z.val, hW_in_W₀ z.property⟩).val, hW_mem_V z⟩
   have hi_W_reg : IsRegularMap i_W := (hi_amb_reg.restrict hW_in_W₀).codRestrict hW_mem_V
   let R : W → Y := Set.inclusion hUopen.subset ∘ r ∘ i_W
   refine ⟨W, R, hW_open, hU_sub_W hy₀U, (hr.comp hi_W_reg).comp_inclusion hUopen.subset,
@@ -223,19 +230,19 @@ section SingletonAffineBaseCase
 
 private lemma exists_mvPolynomial_dist_lt_of_isCompact {σ : Type*}
     {S : Set (σ → ℝ)} (hS : IsCompact S) (g : C(S, ℝ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ P : MvPolynomial σ ℝ, ∀ z : S, |eval z.1 P - g z| < ε := by
+    ∃ P : MvPolynomial σ ℝ, ∀ z : S, |eval z.val P - g z| < ε := by
   have : CompactSpace S := isCompact_iff_compactSpace.mp hS
   let evalAlgHom : MvPolynomial σ ℝ →ₐ[ℝ] C(S, ℝ) :=
-    { toFun := fun P ↦ ⟨fun z : S ↦ eval z.1 P, (continuous_eval P).comp continuous_subtype_val⟩
+    { toFun := fun P ↦ ⟨fun z : S ↦ eval z.val P, (continuous_eval P).comp continuous_subtypeVal⟩
       map_one' := by ext; simp
       map_mul' := fun _ _ ↦ by ext; simp
       map_zero' := by ext; simp
       map_add' := fun _ _ ↦ by ext; simp
       commutes' := fun _ ↦ by ext; simp }
   have hsep : evalAlgHom.range.SeparatesPoints := fun x y hxy ↦ by
-    obtain ⟨i, hi⟩ : ∃ i : σ, x.1 i ≠ y.1 i := by
+    obtain ⟨i, hi⟩ : ∃ i : σ, x.val i ≠ y.val i := by
       by_contra hall; push Not at hall; exact hxy (Subtype.ext (funext hall))
-    exact ⟨fun z : S ↦ z.1 i, ⟨evalAlgHom (X i), ⟨X i, rfl⟩, by ext z; simp [evalAlgHom]⟩, hi⟩
+    exact ⟨fun z : S ↦ z.val i, ⟨evalAlgHom (X i), ⟨X i, rfl⟩, by ext z; simp [evalAlgHom]⟩, hi⟩
   have hdense := ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints
     evalAlgHom.range hsep
   have hg_mem : g ∈ closure (evalAlgHom.range : Set C(S, ℝ)) :=
@@ -255,10 +262,10 @@ theorem exists_isRegularMap_homotopic_univ {σ : Type*} {X : Set (σ → ℝ)} {
   let g : X → (Set.univ : Set (Fin m → ℝ)) := fun _ ↦ ⟨0, mem_univ _⟩
   have hg : IsRegularMap g := IsRegularMap.const ⟨0, mem_univ _⟩
   have hH_cont : Continuous (fun p : unitInterval × X ↦
-      (⟨(1 - (p.1 : ℝ)) • (f p.2).1, mem_univ _⟩ : (Set.univ : Set (Fin m → ℝ)))) :=
+      (⟨(1 - (p.1 : ℝ)) • (f p.2).val, mem_univ _⟩ : (Set.univ : Set (Fin m → ℝ)))) :=
     Continuous.subtype_mk
-      ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-        (continuous_subtype_val.comp (f.continuous.comp continuous_snd))) _
+      ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+        (continuous_subtypeVal.comp (f.continuous.comp continuous_snd))) _
   exact ⟨g, hg, ⟨{
     toContinuousMap := ⟨_, hH_cont⟩
     map_zero_left := fun _ ↦ Subtype.ext (by simp)
@@ -267,10 +274,10 @@ theorem exists_isRegularMap_homotopic_univ {σ : Type*} {X : Set (σ → ℝ)} {
 /-- Restricting any map `f : X → Y` to a singleton `{x₀.1}` (`x₀ : X`) yields a regular map. -/
 theorem isRegularMap_restrict_singleton {σ τ : Type*} {X : Set (σ → ℝ)} (x₀ : X)
     {Y : Set (τ → ℝ)} (f : X → Y) :
-    IsRegularMap (fun z : ({x₀.1} : Set (σ → ℝ)) ↦
-      f ⟨z.1, (Set.mem_singleton_iff.mp z.2).symm ▸ x₀.2⟩) :=
+    IsRegularMap (fun z : ({x₀.val} : Set (σ → ℝ)) ↦
+      f ⟨z.val, (Set.mem_singleton_iff.mp z.property).symm ▸ x₀.property⟩) :=
   (IsRegularMap.const (f x₀)).congr fun z ↦
-    congrArg f (Subtype.ext (Set.mem_singleton_iff.mp z.2)).symm
+    congrArg f (Subtype.ext (Set.mem_singleton_iff.mp z.property)).symm
 
 /-- Given a compact subset `K ⊆ X`, a basepoint `x₀ : X`, `f : C(X, (Set.univ : Set (Fin m → ℝ)))`,
 and `ε > 0`, there exists a regular map `g : X → (Set.univ : Set (Fin m → ℝ))` with `g x₀ = f x₀`
@@ -281,36 +288,36 @@ theorem exists_isRegularMap_eq_at_point_dist_lt_univ {σ : Type*} {X : Set (σ �
     ∃ g : X → (Set.univ : Set (Fin m → ℝ)), IsRegularMap g ∧ g x₀ = f x₀ ∧
       ∀ x ∈ K, dist (g x) (f x) < ε := by
   let S : Set (σ → ℝ) := Subtype.val '' (K ∪ {x₀})
-  have hS_compact : IsCompact S := (hK.union isCompact_singleton).image continuous_subtype_val
-  have hS_sub : S ⊆ X := by rintro _ ⟨x, _, rfl⟩; exact x.2
-  have hx₀_S : x₀.1 ∈ S := ⟨x₀, Or.inr (mem_singleton x₀), rfl⟩
+  have hS_compact : IsCompact S := (hK.union isCompact_singleton).image continuous_subtypeVal
+  have hS_sub : S ⊆ X := by rintro _ ⟨x, _, rfl⟩; exact x.property
+  have hx₀_S : x₀.val ∈ S := ⟨x₀, Or.inr (mem_singleton x₀), rfl⟩
   have hcoord : ∀ j : Fin m, ∃ P : MvPolynomial σ ℝ,
-      ∀ z : S, |eval z.1 P - (f ⟨z.1, hS_sub z.2⟩).1 j| < ε / 2 := fun j ↦
+      ∀ z : S, |eval z.val P - (f ⟨z.val, hS_sub z.property⟩).val j| < ε / 2 := fun j ↦
     exists_mvPolynomial_dist_lt_of_isCompact hS_compact
-      ⟨fun z : S ↦ (f ⟨z.1, hS_sub z.2⟩).1 j, (continuous_apply j).comp
-        (continuous_subtype_val.comp (f.continuous.comp (continuous_inclusion hS_sub)))⟩
+      ⟨fun z : S ↦ (f ⟨z.val, hS_sub z.property⟩).val j, (continuous_apply j).comp
+        (continuous_subtypeVal.comp (f.continuous.comp (continuous_inclusion hS_sub)))⟩
       (half_pos hε)
   choose P hP using hcoord
-  let Q : Fin m → MvPolynomial σ ℝ := fun j ↦ P j + C ((f x₀).1 j - eval x₀.1 (P j))
-  let g : X → (Set.univ : Set (Fin m → ℝ)) := fun x ↦ ⟨fun j ↦ eval x.1 (Q j), mem_univ _⟩
+  let Q : Fin m → MvPolynomial σ ℝ := fun j ↦ P j + C ((f x₀).val j - eval x₀.val (P j))
+  let g : X → (Set.univ : Set (Fin m → ℝ)) := fun x ↦ ⟨fun j ↦ eval x.val (Q j), mem_univ _⟩
   have hg_reg : IsRegularMap g := fun j ↦ IsRegularFunction.eval_mvPolynomial (Q j)
   have hgx₀ : g x₀ = f x₀ := Subtype.ext <| funext fun j ↦ by
-    change eval x₀.1 (P j + C ((f x₀).1 j - eval x₀.1 (P j))) = (f x₀).1 j; simp
+    change eval x₀.val (P j + C ((f x₀).val j - eval x₀.val (P j))) = (f x₀).val j; simp
   refine ⟨g, hg_reg, hgx₀, fun x hxK ↦ ?_⟩
-  change dist (g x).1 (f x).1 < ε
+  change dist (g x).val (f x).val < ε
   rw [dist_pi_lt_iff hε]
   intro j
-  have hx_S : x.1 ∈ S := ⟨x, Or.inl hxK, rfl⟩
-  have h1 := hP j ⟨x.1, hx_S⟩
-  have h2 := hP j ⟨x₀.1, hx₀_S⟩
-  rw [show (⟨x.1, hS_sub hx_S⟩ : X) = x from Subtype.ext rfl] at h1
-  rw [show (⟨x₀.1, hS_sub hx₀_S⟩ : X) = x₀ from Subtype.ext rfl] at h2
-  have hgj : (g x).1 j = eval x.1 (P j) + ((f x₀).1 j - eval x₀.1 (P j)) := by simp [g, Q]
+  have hx_S : x.val ∈ S := ⟨x, Or.inl hxK, rfl⟩
+  have h1 := hP j ⟨x.val, hx_S⟩
+  have h2 := hP j ⟨x₀.val, hx₀_S⟩
+  rw [show (⟨x.val, hS_sub hx_S⟩ : X) = x from Subtype.ext rfl] at h1
+  rw [show (⟨x₀.val, hS_sub hx₀_S⟩ : X) = x₀ from Subtype.ext rfl] at h2
+  have hgj : (g x).val j = eval x.val (P j) + ((f x₀).val j - eval x₀.val (P j)) := by simp [g, Q]
   rw [Real.dist_eq, hgj]
   calc
-    |(eval x.1 (P j) + ((f x₀).1 j - eval x₀.1 (P j))) - (f x).1 j|
-      = |(eval x.1 (P j) - (f x).1 j) - (eval x₀.1 (P j) - (f x₀).1 j)| := by ring_nf
-    _ ≤ |eval x.1 (P j) - (f x).1 j| + |eval x₀.1 (P j) - (f x₀).1 j| := abs_sub _ _
+    |(eval x.val (P j) + ((f x₀).val j - eval x₀.val (P j))) - (f x).val j|
+      = |(eval x.val (P j) - (f x).val j) - (eval x₀.val (P j) - (f x₀).val j)| := by ring_nf
+    _ ≤ |eval x.val (P j) - (f x).val j| + |eval x₀.val (P j) - (f x₀).val j| := abs_sub _ _
     _ < ε / 2 + ε / 2 := add_lt_add h1 h2
     _ = ε := add_halves ε
 
@@ -323,30 +330,32 @@ spaces: for any `X ⊆ σ → ℝ`, `x₀ : X`, `m : ℕ`, and continuous map
    `f' x₀ = f x₀` form and in relative `Set.inclusion` form). -/
 theorem mem_closure_regularMap_singleton_univ {σ : Type*} {X : Set (σ → ℝ)}
     (x₀ : X) (m : ℕ) (f : C(X, (Set.univ : Set (Fin m → ℝ)))) :
-    let hZ : ({x₀.1} : Set (σ → ℝ)) ⊆ X := Set.singleton_subset_iff.mpr x₀.2
+    let hZ : ({x₀.val} : Set (σ → ℝ)) ⊆ X := Set.singleton_subset_iff.mpr x₀.property
     (∃ (g : X → (Set.univ : Set (Fin m → ℝ))) (hg : IsRegularMap g),
       f.Homotopic ⟨g, hg.continuous⟩) ∧
-    IsRegularMap (fun z : ({x₀.1} : Set (σ → ℝ)) ↦
-      f ⟨z.1, (Set.mem_singleton_iff.mp z.2).symm ▸ x₀.2⟩) ∧
+    IsRegularMap (fun z : ({x₀.val} : Set (σ → ℝ)) ↦
+      f ⟨z.val, (Set.mem_singleton_iff.mp z.property).symm ▸ x₀.property⟩) ∧
     f ∈ closure {f' : C(X, (Set.univ : Set (Fin m → ℝ))) | IsRegularMap f' ∧ f' x₀ = f x₀} ∧
     f ∈ closure {f' : C(X, (Set.univ : Set (Fin m → ℝ))) | IsRegularMap f' ∧
-      ∀ z : ({x₀.1} : Set (σ → ℝ)), f' (Set.inclusion hZ z) = f (Set.inclusion hZ z)} := by
+      ∀ z : ({x₀.val} : Set (σ → ℝ)), f' (Set.inclusion hZ z) = f (Set.inclusion hZ z)} := by
   intro hZ
   have hcl_rel : f ∈ closure {f' : C(X, (Set.univ : Set (Fin m → ℝ))) | IsRegularMap f' ∧
-      ∀ z : ({x₀.1} : Set (σ → ℝ)), f' (Set.inclusion hZ z) = f (Set.inclusion hZ z)} := by
+      ∀ z : ({x₀.val} : Set (σ → ℝ)), f' (Set.inclusion hZ z) = f (Set.inclusion hZ z)} := by
     rw [mem_closure_regularMap_eqOn_iff]
     intro K hK ε hε
     obtain ⟨g, hg, hgx₀, hdist⟩ := exists_isRegularMap_eq_at_point_dist_lt_univ x₀ f hK hε
     exact ⟨g, hg, fun z ↦ by
-      rw [show Set.inclusion hZ z = x₀ from Subtype.ext (Set.mem_singleton_iff.mp z.2), hgx₀],
+      rw [show Set.inclusion hZ z =
+          x₀ from Subtype.ext (Set.mem_singleton_iff.mp z.property), hgx₀],
       hdist⟩
   have hset_eq : {f' : C(X, (Set.univ : Set (Fin m → ℝ))) | IsRegularMap f' ∧ f' x₀ = f x₀} =
       {f' : C(X, (Set.univ : Set (Fin m → ℝ))) | IsRegularMap f' ∧
-        ∀ z : ({x₀.1} : Set (σ → ℝ)), f' (Set.inclusion hZ z) = f (Set.inclusion hZ z)} := by
+        ∀ z : ({x₀.val} : Set (σ → ℝ)), f' (Set.inclusion hZ z) = f (Set.inclusion hZ z)} := by
     ext f'
     refine ⟨fun ⟨hf', hpt⟩ ↦ ⟨hf', fun z ↦ ?_⟩,
-      fun ⟨hf', hall⟩ ↦ ⟨hf', by simpa [Set.inclusion] using hall ⟨x₀.1, Set.mem_singleton x₀.1⟩⟩⟩
-    rw [show Set.inclusion hZ z = x₀ from Subtype.ext (Set.mem_singleton_iff.mp z.2), hpt]
+      fun ⟨hf', hall⟩ ↦ ⟨hf', by simpa [Set.inclusion] using hall ⟨x₀.val, Set.mem_singleton
+          x₀.val⟩⟩⟩
+    rw [show Set.inclusion hZ z = x₀ from Subtype.ext (Set.mem_singleton_iff.mp z.property), hpt]
   exact ⟨exists_isRegularMap_homotopic_univ f, isRegularMap_restrict_singleton x₀ f,
     hset_eq ▸ hcl_rel, hcl_rel⟩
 
@@ -491,7 +500,7 @@ theorem isZariskiIrreducible_nodalIsolatedCubic : IsZariskiIrreducible nodalIsol
   rw [isZariskiIrreducible_def]
   refine ⟨⟨0, zero_mem_nodalIsolatedCubic⟩, fun W₁ W₂ hW₁ hW₂ hcov ↦ ?_⟩
   let γ : ↥(Set.univ : Set (Fin 1 → ℝ)) → nodalIsolatedCubic :=
-    fun t ↦ ⟨![t.1 0 ^ 2 + 1, t.1 0 * (t.1 0 ^ 2 + 1)], by
+    fun t ↦ ⟨![t.val 0 ^ 2 + 1, t.val 0 * (t.val 0 ^ 2 + 1)], by
       rw [mem_nodalIsolatedCubic_iff]; dsimp; ring⟩
   have hγ_reg : IsRegularMap γ := fun j ↦ by
     fin_cases j
@@ -548,12 +557,12 @@ theorem isZariskiIrreducible_nodalIsolatedCubic : IsZariskiIrreducible nodalIsol
     (hγ_reg.preimage_isZariskiClosedIn
       (isZariskiClosedIn_iff_exists_isAlgebraicSet.mpr ⟨W₂, hW₂, rfl⟩))
   have huniv_cov : (Set.univ : Set (Fin 1 → ℝ)) ⊆ A₁ ∪ A₂ := fun u hu ↦ by
-    rcases hcov (γ ⟨u, hu⟩).2 with h1 | h2
+    rcases hcov (γ ⟨u, hu⟩).property with h1 | h2
     · have hm : u ∈ Subtype.val '' (γ ⁻¹' (Subtype.val ⁻¹' (nodalIsolatedCubic ∩ W₁))) :=
-        ⟨⟨u, hu⟩, ⟨(γ ⟨u, hu⟩).2, h1⟩, rfl⟩
+        ⟨⟨u, hu⟩, ⟨(γ ⟨u, hu⟩).property, h1⟩, rfl⟩
       rw [hZ₁_eq] at hm; exact Or.inl hm.2
     · have hm : u ∈ Subtype.val '' (γ ⁻¹' (Subtype.val ⁻¹' (nodalIsolatedCubic ∩ W₂))) :=
-        ⟨⟨u, hu⟩, ⟨(γ ⟨u, hu⟩).2, h2⟩, rfl⟩
+        ⟨⟨u, hu⟩, ⟨(γ ⟨u, hu⟩).property, h2⟩, rfl⟩
       rw [hZ₂_eq] at hm; exact Or.inr hm.2
   rcases (isZariskiIrreducible_univ (K := ℝ) (σ := Fin 1)).2 A₁ A₂ hA₁ hA₂ huniv_cov with h1 | h2
   · left; refine hbranch W₁ hW₁ fun t ↦ ?_
@@ -562,14 +571,14 @@ theorem isZariskiIrreducible_nodalIsolatedCubic : IsZariskiIrreducible nodalIsol
       rw [hZ₁_eq]; exact ⟨mem_univ _, h1 (mem_univ _)⟩
     obtain ⟨u', hu', heq⟩ := hm
     exact (((Subtype.ext heq : u' = ⟨fun _ ↦ t, mem_univ _⟩) ▸ hu') :
-      (γ ⟨fun _ ↦ t, mem_univ _⟩).1 ∈ nodalIsolatedCubic ∩ W₁).2
+      (γ ⟨fun _ ↦ t, mem_univ _⟩).val ∈ nodalIsolatedCubic ∩ W₁).2
   · right; refine hbranch W₂ hW₂ fun t ↦ ?_
     have hm : (fun _ : Fin 1 ↦ t) ∈
         Subtype.val '' (γ ⁻¹' (Subtype.val ⁻¹' (nodalIsolatedCubic ∩ W₂))) := by
       rw [hZ₂_eq]; exact ⟨mem_univ _, h2 (mem_univ _)⟩
     obtain ⟨u', hu', heq⟩ := hm
     exact (((Subtype.ext heq : u' = ⟨fun _ ↦ t, mem_univ _⟩) ▸ hu') :
-      (γ ⟨fun _ ↦ t, mem_univ _⟩).1 ∈ nodalIsolatedCubic ∩ W₂).2
+      (γ ⟨fun _ ↦ t, mem_univ _⟩).val ∈ nodalIsolatedCubic ∩ W₂).2
 
 /-- The continuous indicator map `C(nodalIsolatedCubic, TauCeti.unitSphereLocus 0)` sending the
 isolated point `(0, 0)` (`x 0 < 1/2`) to `-e₀` (`-1`) and the smooth branch `{x 0 ≥ 1}` to `+e₀`
@@ -578,7 +587,7 @@ noncomputable def nodalIsolatedCubicIndicator :
     C(nodalIsolatedCubic, TauCeti.unitSphereLocus 0) where
   toFun x := by
     classical
-    exact if x.1 0 < 1 / 2 then
+    exact if x.val 0 < 1 / 2 then
       ⟨-TauCeti.northPoleVec 0, TauCeti.neg_northPoleVec_mem_unitSphereLocus 0⟩
     else
       ⟨TauCeti.northPoleVec 0, TauCeti.northPoleVec_mem_unitSphereLocus 0⟩
@@ -589,24 +598,24 @@ noncomputable def nodalIsolatedCubicIndicator :
       ⟨-TauCeti.northPoleVec 0, TauCeti.neg_northPoleVec_mem_unitSphereLocus 0⟩
     let posPole : TauCeti.unitSphereLocus 0 :=
       ⟨TauCeti.northPoleVec 0, TauCeti.northPoleVec_mem_unitSphereLocus 0⟩
-    rcases eq_zero_or_one_le_of_mem_nodalIsolatedCubic x.2 with hx0 | hx1
-    · have hlt : x.1 0 < (1 / 2 : ℝ) := by rw [hx0]; norm_num
-      have hopen : IsOpen {y : nodalIsolatedCubic | y.1 0 < (1 / 2 : ℝ)} :=
-        isOpen_lt ((continuous_apply 0).comp continuous_subtype_val) continuous_const
+    rcases eq_zero_or_one_le_of_mem_nodalIsolatedCubic x.property with hx0 | hx1
+    · have hlt : x.val 0 < (1 / 2 : ℝ) := by rw [hx0]; norm_num
+      have hopen : IsOpen {y : nodalIsolatedCubic | y.val 0 < (1 / 2 : ℝ)} :=
+        isOpen_lt ((continuous_apply 0).comp continuous_subtypeVal) continuous_const
       exact (continuousAt_const (y := negPole)).congr
-        (Eventually.mono (hopen.mem_nhds hlt) fun y (hy : y.1 0 < 1 / 2) ↦ (ite_eq_left hy).symm)
-    · have hgt : (1 / 2 : ℝ) < x.1 0 := by linarith
-      have hopen : IsOpen {y : nodalIsolatedCubic | (1 / 2 : ℝ) < y.1 0} :=
-        isOpen_lt continuous_const ((continuous_apply 0).comp continuous_subtype_val)
+        (Eventually.mono (hopen.mem_nhds hlt) fun y (hy : y.val 0 < 1 / 2) ↦ (ite_eq_left hy).symm)
+    · have hgt : (1 / 2 : ℝ) < x.val 0 := by linarith
+      have hopen : IsOpen {y : nodalIsolatedCubic | (1 / 2 : ℝ) < y.val 0} :=
+        isOpen_lt continuous_const ((continuous_apply 0).comp continuous_subtypeVal)
       exact (continuousAt_const (y := posPole)).congr
-        (Eventually.mono (hopen.mem_nhds hgt) fun y (hy : 1 / 2 < y.1 0) ↦
+        (Eventually.mono (hopen.mem_nhds hgt) fun y (hy : 1 / 2 < y.val 0) ↦
           (ite_eq_right (not_lt.mpr hy.le)).symm)
 
 /-- Explicit underlying formula for `MvPolynomial.nodalIsolatedCubicIndicator`. -/
 theorem nodalIsolatedCubicIndicator_def :
     ⇑nodalIsolatedCubicIndicator = fun x : nodalIsolatedCubic ↦ by
       classical
-      exact if x.1 0 < 1 / 2 then
+      exact if x.val 0 < 1 / 2 then
         (⟨-TauCeti.northPoleVec 0, TauCeti.neg_northPoleVec_mem_unitSphereLocus 0⟩ :
           TauCeti.unitSphereLocus 0)
       else
@@ -624,11 +633,11 @@ theorem nodalIsolatedCubicIndicator_zero :
 
 /-- Evaluation of `MvPolynomial.nodalIsolatedCubicIndicator` on the branch `1 ≤ x 0`. -/
 @[simp, grind =]
-theorem nodalIsolatedCubicIndicator_of_one_le {x : nodalIsolatedCubic} (hx : 1 ≤ x.1 0) :
+theorem nodalIsolatedCubicIndicator_of_one_le {x : nodalIsolatedCubic} (hx : 1 ≤ x.val 0) :
     nodalIsolatedCubicIndicator x =
       ⟨TauCeti.northPoleVec 0, TauCeti.northPoleVec_mem_unitSphereLocus 0⟩ := by
   classical
-  have hnlt : ¬ x.1 0 < 1 / 2 := by linarith
+  have hnlt : ¬ x.val 0 < 1 / 2 := by linarith
   rw [congrFun nodalIsolatedCubicIndicator_def x, ite_eq_right hnlt]
 
 private lemma mem_unitSphereLocus_zero_eq {z : Fin 1 → ℝ} (hz : z ∈ TauCeti.unitSphereLocus 0) :
@@ -651,22 +660,24 @@ private lemma isConstant_of_isRegularMap_to_unitSphereLocus_zero {σ : Type*} {X
     (hg.preimage_isZariskiClosedIn
       (isZariskiClosedIn_iff_exists_isAlgebraicSet.mpr ⟨{b}, isAlgebraicSet_singleton b, rfl⟩))
   have hXcov : X ⊆ A₁ ∪ A₂ := fun x hx ↦ by
-    rcases hS0_cov (g ⟨x, hx⟩).2 with ha | hb
+    rcases hS0_cov (g ⟨x, hx⟩).property with ha | hb
     · have hm : x ∈ Subtype.val '' (g ⁻¹' (Subtype.val ⁻¹' (TauCeti.unitSphereLocus 0 ∩ {a}))) :=
-        ⟨⟨x, hx⟩, ⟨(g ⟨x, hx⟩).2, ha⟩, rfl⟩
+        ⟨⟨x, hx⟩, ⟨(g ⟨x, hx⟩).property, ha⟩, rfl⟩
       rw [hZ₁_eq] at hm; exact Or.inl hm.2
     · have hm : x ∈ Subtype.val '' (g ⁻¹' (Subtype.val ⁻¹' (TauCeti.unitSphereLocus 0 ∩ {b}))) :=
-        ⟨⟨x, hx⟩, ⟨(g ⟨x, hx⟩).2, hb⟩, rfl⟩
+        ⟨⟨x, hx⟩, ⟨(g ⟨x, hx⟩).property, hb⟩, rfl⟩
       rw [hZ₂_eq] at hm; exact Or.inr hm.2
   rcases hX.2 A₁ A₂ hA₁ hA₂ hXcov with h1 | h2
   · refine ⟨⟨a, TauCeti.neg_northPoleVec_mem_unitSphereLocus 0⟩, fun x ↦ ?_⟩
-    have hm : x.1 ∈ Subtype.val '' (g ⁻¹' (Subtype.val ⁻¹' (TauCeti.unitSphereLocus 0 ∩ {a}))) := by
-      rw [hZ₁_eq]; exact ⟨x.2, h1 x.2⟩
+    have hm : x.val ∈ Subtype.val '' (g ⁻¹' (Subtype.val ⁻¹'
+        (TauCeti.unitSphereLocus 0 ∩ {a}))) := by
+      rw [hZ₁_eq]; exact ⟨x.property, h1 x.property⟩
     obtain ⟨x', hx', heq⟩ := hm
     exact Subtype.ext (mem_singleton_iff.mp (((Subtype.ext heq : x' = x) ▸ hx').2))
   · refine ⟨⟨b, TauCeti.northPoleVec_mem_unitSphereLocus 0⟩, fun x ↦ ?_⟩
-    have hm : x.1 ∈ Subtype.val '' (g ⁻¹' (Subtype.val ⁻¹' (TauCeti.unitSphereLocus 0 ∩ {b}))) := by
-      rw [hZ₂_eq]; exact ⟨x.2, h2 x.2⟩
+    have hm : x.val ∈ Subtype.val '' (g ⁻¹' (Subtype.val ⁻¹'
+        (TauCeti.unitSphereLocus 0 ∩ {b}))) := by
+      rw [hZ₂_eq]; exact ⟨x.property, h2 x.property⟩
     obtain ⟨x', hx', heq⟩ := hm
     exact Subtype.ext (mem_singleton_iff.mp (((Subtype.ext heq : x' = x) ▸ hx').2))
 
@@ -695,22 +706,22 @@ theorem not_mem_closure_regularMap_nodalIsolatedCubic :
       isConstant_of_isRegularMap_to_unitSphereLocus_zero isZariskiIrreducible_nodalIsolatedCubic hg
     let p₀ : nodalIsolatedCubic := ⟨0, zero_mem_nodalIsolatedCubic⟩
     let p₁ : nodalIsolatedCubic := ⟨![1, 0], one_zero_mem_nodalIsolatedCubic⟩
-    rcases mem_unitSphereLocus_zero_eq u.2 with hu1 | hu_neg1
+    rcases mem_unitSphereLocus_zero_eq u.property with hu1 | hu_neg1
     · refine ⟨p₀, Or.inl rfl, ?_⟩
-      have hd : dist (u.1 0) ((nodalIsolatedCubicIndicator p₀).1 0) ≤
+      have hd : dist (u.val 0) ((nodalIsolatedCubicIndicator p₀).val 0) ≤
           dist (g p₀) (nodalIsolatedCubicIndicator p₀) :=
-        hu p₀ ▸ dist_le_pi_dist u.1 (nodalIsolatedCubicIndicator p₀).1 0
-      have hval : dist (u.1 0) ((nodalIsolatedCubicIndicator p₀).1 0) = 2 := by
+        hu p₀ ▸ dist_le_pi_dist u.val (nodalIsolatedCubicIndicator p₀).val 0
+      have hval : dist (u.val 0) ((nodalIsolatedCubicIndicator p₀).val 0) = 2 := by
         simp [p₀, hu1, Real.dist_eq]; norm_num
       linarith
     · refine ⟨p₁, Or.inr (mem_singleton p₁), ?_⟩
-      have hd : dist (u.1 0) ((nodalIsolatedCubicIndicator p₁).1 0) ≤
+      have hd : dist (u.val 0) ((nodalIsolatedCubicIndicator p₁).val 0) ≤
           dist (g p₁) (nodalIsolatedCubicIndicator p₁) :=
-        hu p₁ ▸ dist_le_pi_dist u.1 (nodalIsolatedCubicIndicator p₁).1 0
+        hu p₁ ▸ dist_le_pi_dist u.val (nodalIsolatedCubicIndicator p₁).val 0
       have hp₁ : nodalIsolatedCubicIndicator p₁ =
           ⟨TauCeti.northPoleVec 0, TauCeti.northPoleVec_mem_unitSphereLocus 0⟩ :=
         nodalIsolatedCubicIndicator_of_one_le (by simp [p₁])
-      have hval : dist (u.1 0) ((nodalIsolatedCubicIndicator p₁).1 0) = 2 := by
+      have hval : dist (u.val 0) ((nodalIsolatedCubicIndicator p₁).val 0) = 2 := by
         rw [hp₁]; simp [hu_neg1, Real.dist_eq]; norm_num
       linarith
   refine ⟨isAlgebraicSet_nodalIsolatedCubic, isZariskiIrreducible_nodalIsolatedCubic,
@@ -736,7 +747,7 @@ compact-open closure of regular maps matching `f` on `Z`. -/
 theorem not_mem_closure_regularMap_eqOn_abs_unitSphereLocus_one :
     let X : Set (Fin 2 → ℝ) := TauCeti.unitSphereLocus 1
     let Y : Set (Fin 1 → ℝ) := Set.univ
-    let f : C(X, Y) := ⟨fun u ↦ ⟨fun _ ↦ |u.1 0|, mem_univ _⟩,
+    let f : C(X, Y) := ⟨fun u ↦ ⟨fun _ ↦ |u.val 0|, mem_univ _⟩,
       (continuous_pi fun _ ↦ continuous_abs_zero_unitSphereLocus_one).subtype_mk _⟩
     IsAlgebraicSet ℝ X ∧
     IsCompact X ∧
@@ -772,7 +783,7 @@ continuous map `φ : V → Z`, and continuous map `R : Z → Ybar` satisfying `R
 theorem not_exists_compact_extension_inv_punctured_line.{u} :
     let V : Set (Fin 1 → ℝ) := {x : Fin 1 → ℝ | x 0 ≠ 0}
     let Ybar : Set (Fin 1 → ℝ) := Set.univ
-    let r : V → Ybar := fun x ↦ ⟨fun _ ↦ (x.1 0)⁻¹, mem_univ _⟩
+    let r : V → Ybar := fun x ↦ ⟨fun _ ↦ (x.val 0)⁻¹, mem_univ _⟩
     IsZariskiOpenIn V Set.univ ∧
     V.Nonempty ∧
     IsAlgebraicSet ℝ Ybar ∧
@@ -785,18 +796,18 @@ theorem not_exists_compact_extension_inv_punctured_line.{u} :
   have hV_open : IsZariskiOpenIn V Set.univ :=
     isZariskiOpenIn_iff_exists_eval_ne_zero.mpr ⟨X 0, by ext x; simp [V]⟩
   have hr_reg : IsRegularMap r := fun j ↦ by
-    rw [Fin.eq_zero j]; exact ((IsRegularFunction.coord 0).inv fun x ↦ x.2).congr fun _ ↦ rfl
+    rw [Fin.eq_zero j]; exact ((IsRegularFunction.coord 0).inv fun x ↦ x.property).congr fun _ ↦ rfl
   refine ⟨hV_open, ⟨1, by simp [V]⟩, isAlgebraicSet_univ, isNonsingular_univ,
     isRationalVariety_univ, hr_reg, ?_⟩
   rintro ⟨Z, _, _, φ, R, _, hR_cont, hcomp⟩
-  have hK : IsCompact ((fun y : Ybar ↦ y.1 0) '' Set.range R) :=
-    (isCompact_range hR_cont).image ((continuous_apply 0).comp continuous_subtype_val)
+  have hK : IsCompact ((fun y : Ybar ↦ y.val 0) '' Set.range R) :=
+    (isCompact_range hR_cont).image ((continuous_apply 0).comp continuous_subtypeVal)
   obtain ⟨M, hM⟩ := hK.isBounded.subset_closedBall 0
   let v : V := ⟨fun _ ↦ (max M 0 + 1)⁻¹, inv_ne_zero (by positivity)⟩
-  have hv_le : |(r v).1 0| ≤ M := by
+  have hv_le : |(r v).val 0| ≤ M := by
     simpa [Metric.mem_closedBall, Real.dist_eq] using
       hM ⟨r v, ⟨φ v, congrFun hcomp v⟩, rfl⟩
-  have hv_val : (r v).1 0 = max M 0 + 1 := by simp [r, v]
+  have hv_val : (r v).val 0 = max M 0 + 1 := by simp [r, v]
   rw [hv_val, abs_of_pos (by positivity)] at hv_le
   linarith [le_max_left M 0]
 
@@ -1081,32 +1092,31 @@ theorem isZariskiIrreducible_twoOvalQuartic : IsZariskiIrreducible twoOvalQuarti
 private lemma rank_jacobiMatrixAt_twoOvalQuartic_eq_one (x : twoOvalQuartic) :
     (TauCeti.jacobiMatrixAt
       (fun _ : Fin 1 ↦ ((X 0 ^ 2 - C 2) ^ 2 + X 1 ^ 2 - 1 : MvPolynomial (Fin 2) ℝ))
-      x.1).rank = 1 := by
+      x.val).rank = 1 := by
   let f : Fin 1 → MvPolynomial (Fin 2) ℝ := fun _ ↦ (X 0 ^ 2 - C 2) ^ 2 + X 1 ^ 2 - 1
-  let J := TauCeti.jacobiMatrixAt f x.1
+  let J := TauCeti.jacobiMatrixAt f x.val
   have hle : J.rank ≤ 1 := (J.rank_le_height).trans (by simp)
   have hne_zero : J 0 0 ≠ 0 ∨ J 0 1 ≠ 0 := by
-    have hJ0 : J 0 0 = 4 * x.1 0 * (x.1 0 ^ 2 - 2) := by
+    have hJ0 : J 0 0 = 4 * x.val 0 * (x.val 0 ^ 2 - 2) := by
       simp [J, f, TauCeti.jacobiMatrixAt_apply, pderiv_X]; ring
-    have hJ1 : J 0 1 = 2 * x.1 1 := by simp [J, f, TauCeti.jacobiMatrixAt_apply, pderiv_X]
+    have hJ1 : J 0 1 = 2 * x.val 1 := by simp [J, f, TauCeti.jacobiMatrixAt_apply, pderiv_X]
     by_contra hall; push Not at hall
     rw [hJ0] at hall; rw [hJ1] at hall
-    have hy0 : x.1 1 = 0 := by linarith [hall.2]
-    obtain ⟨hx_ge1, _, _⟩ := bounds_of_mem_twoOvalQuartic x.2
-    have hx_ne0 : x.1 0 ≠ 0 := fun h0 ↦ by rw [h0] at hx_ge1; norm_num at hx_ge1
-    have hx2_eq2 : x.1 0 ^ 2 - 2 = 0 :=
+    have hy0 : x.val 1 = 0 := by linarith [hall.2]
+    obtain ⟨hx_ge1, _, _⟩ := bounds_of_mem_twoOvalQuartic x.property
+    have hx_ne0 : x.val 0 ≠ 0 := fun h0 ↦ by rw [h0] at hx_ge1; norm_num at hx_ge1
+    have hx2_eq2 : x.val 0 ^ 2 - 2 = 0 :=
       (mul_eq_zero.mp hall.1).resolve_left (mul_ne_zero four_ne_zero hx_ne0)
-    have hmem := mem_twoOvalQuartic_iff.mp x.2
+    have hmem := mem_twoOvalQuartic_iff.mp x.property
     rw [hx2_eq2, hy0] at hmem; norm_num at hmem
   have hpos : 1 ≤ J.rank := by
-    have hrng_nt : Nontrivial (LinearMap.range J.mulVecLin) := by
+    have hspan_nt : Nontrivial (Submodule.span ℝ (Set.range J.col)) := by
       rcases hne_zero with h0 | h1
-      · refine ⟨⟨0, ⟨J.mulVecLin ![1, 0], ⟨![1, 0], rfl⟩⟩, fun heq ↦ h0 ?_⟩⟩
-        simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_two] using
-          congrFun (congrArg Subtype.val heq.symm) 0
-      · refine ⟨⟨0, ⟨J.mulVecLin ![0, 1], ⟨![0, 1], rfl⟩⟩, fun heq ↦ h1 ?_⟩⟩
-        simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_two] using
-          congrFun (congrArg Subtype.val heq.symm) 0
+      · exact ⟨⟨0, ⟨J.col 0, Submodule.subset_span ⟨0, rfl⟩⟩,
+          fun heq ↦ h0 (congrFun (congrArg Subtype.val heq.symm) 0)⟩⟩
+      · exact ⟨⟨0, ⟨J.col 1, Submodule.subset_span ⟨1, rfl⟩⟩,
+          fun heq ↦ h1 (congrFun (congrArg Subtype.val heq.symm) 0)⟩⟩
+    rw [← Matrix.finrank_span_range_col]
     exact Module.finrank_pos
   exact le_antisymm hle hpos
 
@@ -1138,7 +1148,7 @@ theorem localKrullDim_twoOvalQuartic_eq_one (x : twoOvalQuartic) :
     have hbot : IsLocalRing.maximalIdeal (coordStalk ℝ twoOvalQuartic x) = ⊥ :=
       let _ : Field (coordStalk ℝ twoOvalQuartic x) := hfield.toField
       (IsLocalRing.eq_maximalIdeal Ideal.bot_isMaximal).symm
-    let p_lin : MvPolynomial (Fin 2) ℝ := X 0 - C (x.1 0)
+    let p_lin : MvPolynomial (Fin 2) ℝ := X 0 - C (x.val 0)
     let a : CoordinateRing ℝ twoOvalQuartic :=
       Ideal.Quotient.mk (vanishingIdeal ℝ twoOvalQuartic) p_lin
     have ha_mem : a ∈ coordMaximalIdeal ℝ twoOvalQuartic x := by
@@ -1177,7 +1187,7 @@ oval `{z 0 < 0}` to `-e₀` (`-1`) and the right oval `{z 0 > 0}` to `+e₀` (`+
 noncomputable def twoOvalQuarticSignMap : C(twoOvalQuartic, TauCeti.unitSphereLocus 0) where
   toFun z := by
     classical
-    exact if z.1 0 < 0 then
+    exact if z.val 0 < 0 then
       ⟨-TauCeti.northPoleVec 0, TauCeti.neg_northPoleVec_mem_unitSphereLocus 0⟩
     else
       ⟨TauCeti.northPoleVec 0, TauCeti.northPoleVec_mem_unitSphereLocus 0⟩
@@ -1188,24 +1198,24 @@ noncomputable def twoOvalQuarticSignMap : C(twoOvalQuartic, TauCeti.unitSphereLo
       ⟨-TauCeti.northPoleVec 0, TauCeti.neg_northPoleVec_mem_unitSphereLocus 0⟩
     let posPole : TauCeti.unitSphereLocus 0 :=
       ⟨TauCeti.northPoleVec 0, TauCeti.northPoleVec_mem_unitSphereLocus 0⟩
-    obtain ⟨hx_ge1, _, _⟩ := bounds_of_mem_twoOvalQuartic z.2
-    have hx_ne0 : z.1 0 ≠ 0 := fun h0 ↦ by rw [h0] at hx_ge1; norm_num at hx_ge1
+    obtain ⟨hx_ge1, _, _⟩ := bounds_of_mem_twoOvalQuartic z.property
+    have hx_ne0 : z.val 0 ≠ 0 := fun h0 ↦ by rw [h0] at hx_ge1; norm_num at hx_ge1
     rcases lt_or_gt_of_ne hx_ne0 with hneg | hpos
-    · have hopen : IsOpen {w : twoOvalQuartic | w.1 0 < 0} :=
-        isOpen_lt ((continuous_apply 0).comp continuous_subtype_val) continuous_const
+    · have hopen : IsOpen {w : twoOvalQuartic | w.val 0 < 0} :=
+        isOpen_lt ((continuous_apply 0).comp continuous_subtypeVal) continuous_const
       exact (continuousAt_const (y := negPole)).congr
-        (Eventually.mono (hopen.mem_nhds hneg) fun w (hw : w.1 0 < 0) ↦ (ite_eq_left hw).symm)
-    · have hopen : IsOpen {w : twoOvalQuartic | 0 < w.1 0} :=
-        isOpen_lt continuous_const ((continuous_apply 0).comp continuous_subtype_val)
+        (Eventually.mono (hopen.mem_nhds hneg) fun w (hw : w.val 0 < 0) ↦ (ite_eq_left hw).symm)
+    · have hopen : IsOpen {w : twoOvalQuartic | 0 < w.val 0} :=
+        isOpen_lt continuous_const ((continuous_apply 0).comp continuous_subtypeVal)
       exact (continuousAt_const (y := posPole)).congr
-        (Eventually.mono (hopen.mem_nhds hpos) fun w (hw : 0 < w.1 0) ↦
+        (Eventually.mono (hopen.mem_nhds hpos) fun w (hw : 0 < w.val 0) ↦
           (ite_eq_right (not_lt.mpr hw.le)).symm)
 
 /-- Explicit underlying formula for `MvPolynomial.twoOvalQuarticSignMap`. -/
 theorem twoOvalQuarticSignMap_def :
     ⇑twoOvalQuarticSignMap = fun z : twoOvalQuartic ↦ by
       classical
-      exact if z.1 0 < 0 then
+      exact if z.val 0 < 0 then
         (⟨-TauCeti.northPoleVec 0, TauCeti.neg_northPoleVec_mem_unitSphereLocus 0⟩ :
           TauCeti.unitSphereLocus 0)
       else
@@ -1213,7 +1223,7 @@ theorem twoOvalQuarticSignMap_def :
 
 /-- Evaluation of `MvPolynomial.twoOvalQuarticSignMap` on the left oval (`z 0 < 0`). -/
 @[simp, grind =]
-theorem twoOvalQuarticSignMap_of_neg {z : twoOvalQuartic} (hz : z.1 0 < 0) :
+theorem twoOvalQuarticSignMap_of_neg {z : twoOvalQuartic} (hz : z.val 0 < 0) :
     twoOvalQuarticSignMap z =
       ⟨-TauCeti.northPoleVec 0, TauCeti.neg_northPoleVec_mem_unitSphereLocus 0⟩ := by
   classical
@@ -1221,7 +1231,7 @@ theorem twoOvalQuarticSignMap_of_neg {z : twoOvalQuartic} (hz : z.1 0 < 0) :
 
 /-- Evaluation of `MvPolynomial.twoOvalQuarticSignMap` on the right oval (`0 ≤ z 0`). -/
 @[simp, grind =]
-theorem twoOvalQuarticSignMap_of_nonneg {z : twoOvalQuartic} (hz : 0 ≤ z.1 0) :
+theorem twoOvalQuarticSignMap_of_nonneg {z : twoOvalQuartic} (hz : 0 ≤ z.val 0) :
     twoOvalQuarticSignMap z =
       ⟨TauCeti.northPoleVec 0, TauCeti.northPoleVec_mem_unitSphereLocus 0⟩ := by
   classical
@@ -1240,23 +1250,23 @@ theorem not_exists_isRegularMap_dist_lt_twoOvalQuartic :
     isConstant_of_isRegularMap_to_unitSphereLocus_zero isZariskiIrreducible_twoOvalQuartic hg
   let q_neg : twoOvalQuartic := ⟨![-1, 0], neg_one_zero_mem_twoOvalQuartic⟩
   let q_pos : twoOvalQuartic := ⟨![1, 0], one_zero_mem_twoOvalQuartic⟩
-  rcases mem_unitSphereLocus_zero_eq u.2 with hu1 | hu_neg1
-  · have hd : dist (u.1 0) ((twoOvalQuarticSignMap q_neg).1 0) ≤
+  rcases mem_unitSphereLocus_zero_eq u.property with hu1 | hu_neg1
+  · have hd : dist (u.val 0) ((twoOvalQuarticSignMap q_neg).val 0) ≤
         dist (g q_neg) (twoOvalQuarticSignMap q_neg) :=
-      hu q_neg ▸ dist_le_pi_dist u.1 (twoOvalQuarticSignMap q_neg).1 0
+      hu q_neg ▸ dist_le_pi_dist u.val (twoOvalQuarticSignMap q_neg).val 0
     have hsign : twoOvalQuarticSignMap q_neg =
         ⟨-TauCeti.northPoleVec 0, TauCeti.neg_northPoleVec_mem_unitSphereLocus 0⟩ :=
       twoOvalQuarticSignMap_of_neg (by simp [q_neg])
-    have hval : dist (u.1 0) ((twoOvalQuarticSignMap q_neg).1 0) = 2 := by
+    have hval : dist (u.val 0) ((twoOvalQuarticSignMap q_neg).val 0) = 2 := by
       rw [hsign]; simp [hu1, Real.dist_eq]; norm_num
     linarith [hdist q_neg]
-  · have hd : dist (u.1 0) ((twoOvalQuarticSignMap q_pos).1 0) ≤
+  · have hd : dist (u.val 0) ((twoOvalQuarticSignMap q_pos).val 0) ≤
         dist (g q_pos) (twoOvalQuarticSignMap q_pos) :=
-      hu q_pos ▸ dist_le_pi_dist u.1 (twoOvalQuarticSignMap q_pos).1 0
+      hu q_pos ▸ dist_le_pi_dist u.val (twoOvalQuarticSignMap q_pos).val 0
     have hsign : twoOvalQuarticSignMap q_pos =
         ⟨TauCeti.northPoleVec 0, TauCeti.northPoleVec_mem_unitSphereLocus 0⟩ :=
       twoOvalQuarticSignMap_of_nonneg (by simp [q_pos])
-    have hval : dist (u.1 0) ((twoOvalQuarticSignMap q_pos).1 0) = 2 := by
+    have hval : dist (u.val 0) ((twoOvalQuarticSignMap q_pos).val 0) = 2 := by
       rw [hsign]; simp [hu_neg1, Real.dist_eq]; norm_num
     linarith [hdist q_pos]
 
@@ -1277,7 +1287,7 @@ end
 
 namespace PaperLib.Geometry.RetractRational
 
-open MvPolynomial
+open _root_.MvPolynomial
 
 /-- **Sharpness of nonsingularity**: the plane cuspidal cubic `{z : Fin 2 → ℝ | z 1 ^ 2 = z 0 ^ 3}`
 is retract rational, singular, and not uniformly retract rational. -/

@@ -7,7 +7,8 @@ public import Mathlib.Topology.Homotopy.Equiv
 /-!
 # Continuous Natural Transformations, Walking-Arrow Cylinders, and Nerve Products
 
-Develops continuous natural transformations (`CategoryTheory.NatTrans.IsTopologicallyContinuous`),
+Develops continuous natural transformations (`CategoryTheory.NatTrans.IsTopologicallyContinuous`,
+over `CategoryTheory.NatTrans.totalApp` from `TauCeti.CategoryTheory.Category.QuiverTotal`),
 the walking-arrow cylinder equivalence (`CategoryTheory.NatTrans.cylinderFunctor` on `C × Fin 2`),
 levelwise product and opposite nerve homeomorphisms
 (`CategoryTheory.ComposableArrows.prodHomeomorph`, `CategoryTheory.ComposableArrows.opHomeomorph`,
@@ -17,7 +18,7 @@ equivalences (`TauCeti.PairGroupoid.nerveHomeomorph`,
 
 ## Main declarations
 
-- `CategoryTheory.NatTrans.totalApp`, `CategoryTheory.NatTrans.IsTopologicallyContinuous`,
+- `CategoryTheory.NatTrans.IsTopologicallyContinuous`,
   `CategoryTheory.NatTrans.isTopologicallyContinuous_id`, `vcomp`, `whiskerLeft`, `whiskerRight`,
   `hcomp`, `isTopologicallyContinuous_inv_iff`.
 - `CategoryTheory.NatTrans.cylinderFunctor`,
@@ -84,53 +85,6 @@ theorem isTopologicallyContinuous_sectR {C D : Type*} [Category C] [Category D]
 end CategoryTheory.Functor
 
 namespace CategoryTheory.NatTrans
-
-section AlgebraicAPI
-
-variable {C D E : Type*} [Category C] [Category D] [Category E]
-
-/-- The total-arrow component map of a natural transformation `α : F ⟶ G`, sending each object
-`x : C` to the total arrow `⟨F.obj x, G.obj x, α.app x⟩` in `Quiver.Total D`. -/
-def totalApp {F G : C ⥤ D} (α : F ⟶ G) (x : C) : Quiver.Total D :=
-  ⟨F.obj x, G.obj x, α.app x⟩
-
-/-- Definitional unfolding of `CategoryTheory.NatTrans.totalApp`. -/
-theorem totalApp_def {F G : C ⥤ D} (α : F ⟶ G) (x : C) :
-    α.totalApp x = ⟨F.obj x, G.obj x, α.app x⟩ := rfl
-
-@[simp, grind =]
-theorem totalApp_left {F G : C ⥤ D} (α : F ⟶ G) (x : C) : (α.totalApp x).left = F.obj x := rfl
-
-@[simp, grind =]
-theorem totalApp_right {F G : C ⥤ D} (α : F ⟶ G) (x : C) : (α.totalApp x).right = G.obj x := rfl
-
-@[simp, grind =]
-theorem totalApp_hom {F G : C ⥤ D} (α : F ⟶ G) (x : C) : (α.totalApp x).hom = α.app x := rfl
-
-@[simp, grind =]
-theorem totalApp_id (F : C ⥤ D) (x : C) :
-    (𝟙 F : F ⟶ F).totalApp x = ⟨F.obj x, F.obj x, 𝟙 (F.obj x)⟩ := rfl
-
-@[simp, grind =]
-theorem totalApp_vcomp {F G H : C ⥤ D} (α : F ⟶ G) (β : G ⟶ H) (x : C) :
-    (α ≫ β).totalApp x = (α.totalApp x).comp (β.totalApp x) rfl := by
-  simp only [totalApp_def, comp_app, Quiver.Total.mk_comp_mk]
-
-@[simp, grind =]
-theorem totalApp_whiskerLeft (K : E ⥤ C) {F G : C ⥤ D} (α : F ⟶ G) (x : E) :
-    (Functor.whiskerLeft K α).totalApp x = α.totalApp (K.obj x) := rfl
-
-@[simp, grind =]
-theorem totalApp_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤ E) (x : C) :
-    (Functor.whiskerRight α H).totalApp x = H.toPrefunctor.mapTotal (α.totalApp x) := rfl
-
-/-- For a natural isomorphism `e : F ≅ G`, the total-arrow component of `e.inv` at `x` is the
-categorical inverse of the total-arrow component of `e.hom` at `x`. -/
-theorem totalApp_iso_inv {F G : C ⥤ D} (e : F ≅ G) (x : C) :
-    e.inv.totalApp x = ⟨G.obj x, F.obj x, inv (e.hom.app x)⟩ := by
-  rw [totalApp_def, IsIso.inv_eq_of_hom_inv_id (e.hom_inv_id_app x)]
-
-end AlgebraicAPI
 
 section ContinuityCalculus
 
@@ -204,10 +158,10 @@ continuous whenever `D` has continuous composition on composable pairs. -/
 theorem IsTopologicallyContinuous.vcomp_of_continuous_comp {F G H : C ⥤ D} {α : F ⟶ G}
     {β : G ⟶ H} (hα : α.IsTopologicallyContinuous) (hβ : β.IsTopologicallyContinuous)
     (hc : Continuous fun p : {p : Quiver.Total D × Quiver.Total D // p.1.right = p.2.left} ↦
-      p.1.1.comp p.1.2 p.2) :
+      p.val.1.comp p.val.2 p.property) :
     (α ≫ β).IsTopologicallyContinuous :=
   (hc.comp ((hα.continuous_totalApp.prodMk hβ.continuous_totalApp).subtype_mk fun _ ↦ rfl)).congr
-    fun x ↦ (totalApp_vcomp α β x).symm
+    fun x ↦ (comp_totalApp α β x).symm
 
 /-- Vertical composition of topologically continuous natural transformations valued in a
 topological category `D` is topologically continuous. -/
@@ -240,7 +194,7 @@ theorem IsTopologicallyContinuous.hcomp_of_continuous_comp [TopologicalSpace D]
     (hβ : β.IsTopologicallyContinuous) (hF : Continuous F.obj)
     (hG' : Continuous G'.toPrefunctor.mapTotal)
     (hc : Continuous fun p : {p : Quiver.Total E × Quiver.Total E // p.1.right = p.2.left} ↦
-      p.1.1.comp p.1.2 p.2) :
+      p.val.1.comp p.val.2 p.property) :
     (α ◫ β).IsTopologicallyContinuous := by
   have heq : Functor.whiskerLeft F β ≫ Functor.whiskerRight α G' = α ◫ β := by
     ext x; simp
@@ -264,7 +218,9 @@ theorem IsTopologicallyContinuous.iso_inv_of_continuous_inverse [IsGroupoid D] {
     {e : F ≅ G} (he : e.hom.IsTopologicallyContinuous)
     (hinv : Continuous fun a : Quiver.Total D ↦ (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total D)) :
     e.inv.IsTopologicallyContinuous :=
-  (hinv.comp he.continuous_totalApp).congr fun x ↦ (totalApp_iso_inv e x).symm
+  (hinv.comp he.continuous_totalApp).congr fun x ↦ by
+    rw [Function.comp_apply, ← IsIso.Iso.inv_hom e, inv_totalApp]
+    rfl
 
 /-- For a natural isomorphism `e : F ≅ G` valued in a topological groupoid `D`, `e.inv` is
 topologically continuous if and only if `e.hom` is topologically continuous. -/
@@ -356,7 +312,7 @@ theorem isTopologicallyContinuous_cylinderFunctor_iff_all
     (hs : Continuous (Quiver.Total.left : Quiver.Total C → C))
     (hu : Continuous fun x : C ↦ (⟨x, x, 𝟙 x⟩ : Quiver.Total C))
     (hc : Continuous fun p : {p : Quiver.Total D × Quiver.Total D // p.1.right = p.2.left} ↦
-      p.1.1.comp p.1.2 p.2)
+      p.val.1.comp p.val.2 p.property)
     {F G : C ⥤ D} (α : F ⟶ G) :
     α.cylinderFunctor.IsTopologicallyContinuous ↔
       F.IsTopologicallyContinuous ∧ G.IsTopologicallyContinuous ∧ α.IsTopologicallyContinuous := by
@@ -419,7 +375,7 @@ theorem isTopologicallyContinuous_cylinderFunctor_iff
     (hs : Continuous (Quiver.Total.left : Quiver.Total C → C))
     (hu : Continuous fun x : C ↦ (⟨x, x, 𝟙 x⟩ : Quiver.Total C))
     (hc : Continuous fun p : {p : Quiver.Total D × Quiver.Total D // p.1.right = p.2.left} ↦
-      p.1.1.comp p.1.2 p.2)
+      p.val.1.comp p.val.2 p.property)
     (α : F ⟶ G) :
     α.cylinderFunctor.IsTopologicallyContinuous ↔ α.IsTopologicallyContinuous :=
   (isTopologicallyContinuous_cylinderFunctor_iff_all hs hu hc α).trans
@@ -848,7 +804,7 @@ noncomputable def fatClassifyingSpaceHomotopyEquivModule (E : Type u) [AddCommGr
   fatClassifyingSpaceHomotopyEquivOfContraction (0 : E)
     { toFun p := (unitInterval.symm p.1 : ℝ) • p.2
       continuous_toFun :=
-        (continuous_subtype_val.comp (unitInterval.continuous_symm.comp continuous_fst)).smul
+        (continuous_subtypeVal.comp (unitInterval.continuous_symm.comp continuous_fst)).smul
           continuous_snd
       map_zero_left x := by simp
       map_one_left x := by simp }

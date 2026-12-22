@@ -7,7 +7,9 @@ public import TauCeti.Probability.BrownianMotion.Filtered
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Probability.BrownianMotion.Martingale
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Progressive
@@ -765,7 +767,7 @@ theorem isMartingaleProblemSolution_affine_preBrownian
     let : MeasurableSpace Ω := ℱ t
     exact (by fun_prop : Continuous (fun q : ℝ × ℝ ↦ x₀ + b₀ * q.1 + σ₀ * q.2))
       |>.comp_stronglyMeasurable (((NNReal.continuous_coe.measurable.comp
-        (measurable_subtype_coe.comp measurable_fst)).stronglyMeasurable).prodMk (hprog t))
+        (measurable_subtypeVal.comp measurable_fst)).stronglyMeasurable).prodMk (hprog t))
   have hX_adp : StronglyAdapted ℱ X := hX_prog.stronglyAdapted
   intro f hf; have hc_f : Continuous f := hf.continuous
   have hLf_cont : Continuous (L f) :=

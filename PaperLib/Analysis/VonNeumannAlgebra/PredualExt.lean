@@ -53,6 +53,11 @@ ultraweak continuity and complete additivity on projections for positive linear 
   `VonNeumannAlgebra.isUltraweakContinuousFunctional_iff_isCompletelyAdditiveOnProj`: complete
   additivity on pairwise orthogonal families of projections is equivalent to ultraweak continuity
   for positive linear functionals on `M`.
+
+## References
+
+* David P. Blecher, Ikhan Choi, *A solution to Haagerup's problem: Normality of weights is
+  commutatively determined*, arXiv:2610.35774 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -346,8 +351,9 @@ theorem conj_continuous (b : M) : Continuous (fun ω : NormalPositiveFunctional 
 noncomputable def vectorFunctional (M : VonNeumannAlgebra H) (ξ : H) :
     NormalPositiveFunctional M where
   toPositiveLinearMap := PositiveLinearMap.mk₀
-    { toFun := fun x ↦ ⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ,
-      map_add' := fun _ _ ↦ by simp, map_smul' := fun _ _ ↦ by simp }
+    { toFun := fun x ↦ ⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ
+      map_add' := fun _ _ ↦ by simp [inner_add_right]
+      map_smul' := fun _ _ ↦ by simp [inner_smul_right] }
     fun _ hx ↦ (ContinuousLinearMap.nonneg_iff_isPositive.mp
       (Subtype.coe_le_coe.mpr hx)).inner_nonneg_right ξ
   isUltraweakContinuous' := by
@@ -379,13 +385,13 @@ theorem preservesDirectedSuprema (ω : NormalPositiveFunctional M) :
       (tendsto_ultraweak_of_isLUB_directedOn ⟨s₀, hs₀⟩ hsa hdir hlub)
   have : Nonempty ↥S := ⟨⟨s₀, hs₀⟩⟩
   have : IsDirected ↥S (· ≤ ·) := ⟨fun a b ↦
-    let ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2; ⟨⟨c, hcS⟩, hac, hbc⟩⟩
-  have hmono : Monotone (fun s : ↥S ↦ ENNReal.ofReal (ω s.1).re) := fun _ _ hab ↦
+    let ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property; ⟨⟨c, hcS⟩, hac, hbc⟩⟩
+  have hmono : Monotone (fun s : ↥S ↦ ENNReal.ofReal (ω s.val).re) := fun _ _ hab ↦
     ENNReal.ofReal_le_ofReal (by
       rw [← sub_nonneg, ← Complex.sub_re, ← map_sub]
       exact ω.re_apply_nonneg (sub_nonneg.mpr hab))
-  have hinf (s : ↥S) : (⨅ (_ : 0 ≤ s.1), ENNReal.ofReal (ω s.1).re) =
-      ENNReal.ofReal (ω s.1).re := iInf_pos (hpos s.1 s.2)
+  have hinf (s : ↥S) : (⨅ (_ : 0 ≤ s.val), ENNReal.ofReal (ω s.val).re) =
+      ENNReal.ofReal (ω s.val).re := iInf_pos (hpos s.val s.property)
   dsimp only; rw [iInf_pos ((hpos s₀ hs₀).trans (hlub.1 hs₀))]; simp_rw [hinf]
   exact (isLUB_of_tendsto_atTop hmono htend).iSup_eq.symm
 
@@ -393,17 +399,17 @@ theorem preservesDirectedSuprema (ω : NormalPositiveFunctional M) :
 functional satisfies `(ω x).re = ⨆ s : S, (ω s.1).re`. -/
 theorem map_isLUB_of_directedOn (ω : NormalPositiveFunctional M) {S : Set M} {x : M}
     (hne : S.Nonempty) (hpos : ∀ s ∈ S, 0 ≤ s) (hdir : DirectedOn (· ≤ ·) S) (hlub : IsLUB S x) :
-    (ω x).re = ⨆ s : ↥S, (ω s.1).re := by
+    (ω x).re = ⨆ s : ↥S, (ω s.val).re := by
   obtain ⟨s₀, hs₀⟩ := hne
   have hpres := ω.preservesDirectedSuprema S x ⟨s₀, hs₀⟩ hpos hdir hlub
-  have hinf (s : ↥S) : (⨅ (_ : 0 ≤ s.1), ENNReal.ofReal (ω s.1).re) =
-      ENNReal.ofReal (ω s.1).re := iInf_pos (hpos s.1 s.2)
+  have hinf (s : ↥S) : (⨅ (_ : 0 ≤ s.val), ENNReal.ofReal (ω s.val).re) =
+      ENNReal.ofReal (ω s.val).re := iInf_pos (hpos s.val s.property)
   dsimp only at hpres; rw [iInf_pos ((hpos s₀ hs₀).trans (hlub.1 hs₀))] at hpres
   simp_rw [hinf] at hpres
-  have hle_x (s : ↥S) : (ω s.1).re ≤ (ω x).re := by
+  have hle_x (s : ↥S) : (ω s.val).re ≤ (ω x).re := by
     rw [← sub_nonneg, ← Complex.sub_re, ← map_sub]
-    exact ω.re_apply_nonneg (sub_nonneg.mpr (hlub.1 s.2))
-  have hbdd : BddAbove (Set.range fun s : ↥S ↦ (ω s.1).re) :=
+    exact ω.re_apply_nonneg (sub_nonneg.mpr (hlub.1 s.property))
+  have hbdd : BddAbove (Set.range fun s : ↥S ↦ (ω s.val).re) :=
     ⟨(ω x).re, by rintro _ ⟨s, rfl⟩; exact hle_x s⟩
   have : Nonempty ↥S := ⟨⟨s₀, hs₀⟩⟩
   refine le_antisymm ?_ (ciSup_le hle_x)
@@ -466,15 +472,15 @@ private lemma exists_dual_rep_of_norm_le {K M : Type*}
   classical
   have hwell : ∀ x y : M, v x = v y → f x = f y := fun x y hxy ↦ sub_eq_zero.mp
     (map_sub f x y ▸ norm_le_zero_iff.mp (by simpa [map_sub, hxy] using hf (x - y)))
-  let W := LinearMap.range v; let pre (u : W) : M := Classical.choose u.2
-  have hpre (u : W) : v (pre u) = u.1 := Classical.choose_spec u.2
+  let W := LinearMap.range v; let pre (u : W) : M := Classical.choose u.property
+  have hpre (u : W) : v (pre u) = u.val := Classical.choose_spec u.property
   let L₁ : StrongDual ℂ W := LinearMap.mkContinuous
     { toFun := fun u ↦ f (pre u)
       map_add' := fun u₁ u₂ ↦ (hwell _ _ (by
         rw [map_add, hpre (u₁ + u₂), hpre u₁, hpre u₂]; rfl)).trans (map_add f _ _)
       map_smul' := fun c u ↦ (hwell _ _ (by
         rw [hpre (c • u), Submodule.coe_smul, map_smul, hpre u])).trans (f.map_smul c (pre u)) }
-    D fun u ↦ by change ‖f (pre u)‖ ≤ D * ‖u.1‖; rw [← hpre u]; exact hf (pre u)
+    D fun u ↦ by change ‖f (pre u)‖ ≤ D * ‖u.val‖; rw [← hpre u]; exact hf (pre u)
   obtain ⟨L, hL_ext, -⟩ := exists_extension_norm_eq W L₁
   refine ⟨(InnerProductSpace.toDual ℂ K).symm L, fun x ↦ ?_⟩
   let y : W := ⟨v x, LinearMap.mem_range_self v x⟩
@@ -486,7 +492,9 @@ section PredualClosedness
 private noncomputable def elemDual {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (η ξ : H) : StrongDual ℂ (H →L[ℂ] H) :=
   LinearMap.mkContinuous
-    { toFun := fun T ↦ ⟪η, T ξ⟫_ℂ, map_add' := fun _ _ ↦ by simp, map_smul' := fun _ _ ↦ by simp }
+    { toFun := fun T ↦ ⟪η, T ξ⟫_ℂ
+      map_add' := fun _ _ ↦ by simp [inner_add_right]
+      map_smul' := fun _ _ ↦ by simp [inner_smul_right] }
     (‖η‖ * ‖ξ‖) fun T ↦ (norm_inner_le_norm _ _).trans
       ((mul_le_mul_of_nonneg_left (T.le_opNorm ξ) (norm_nonneg _)).trans_eq (by ring))
 
@@ -521,11 +529,11 @@ private lemma exists_fin_sum_of_mem_finiteRank {g₀ : StrongDual ℂ (H →L[�
   classical
   obtain ⟨c, hsupp, hsum⟩ := Submodule.mem_span_set.mp hg₀
   let e : Fin c.support.card ≃ c.support := (Fintype.equivFinOfCardEq (Fintype.card_coe _)).symm
-  choose ξ₀ η₀ hg_eq using fun g : c.support ↦ hsupp g.2
-  refine ⟨c.support.card, fun j ↦ ξ₀ (e j), fun j ↦ (star (c (e j).1)) • η₀ (e j), fun T ↦ ?_⟩
+  choose ξ₀ η₀ hg_eq using fun g : c.support ↦ hsupp g.property
+  refine ⟨c.support.card, fun j ↦ ξ₀ (e j), fun j ↦ (star (c (e j).val)) • η₀ (e j), fun T ↦ ?_⟩
   rw [← hsum, Finsupp.sum, sum_apply, ← Finset.sum_coe_sort c.support, ← Equiv.sum_comp e]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  change (c (e j).1 • (e j).1) T = ⟪(star (c (e j).1)) • η₀ (e j), T (ξ₀ (e j))⟫_ℂ
+  change (c (e j).val • (e j).val) T = ⟪(star (c (e j).val)) • η₀ (e j), T (ξ₀ (e j))⟫_ℂ
   rw [smul_apply, smul_eq_mul, hg_eq (e j), elemDual_apply, inner_smul_left,
     RCLike.star_def, starRingEnd_self_apply]
 
@@ -725,24 +733,25 @@ private noncomputable def restrictToM (M : VonNeumannAlgebra H) :
     { toFun := Subtype.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     1 fun _ ↦ by simp
   LinearMap.mkContinuous
-    { toFun := fun G ↦ G.1.comp incl, map_add' := fun _ _ ↦ by ext; rfl,
+    { toFun := fun G ↦ G.val.comp incl, map_add' := fun _ _ ↦ by ext; rfl,
       map_smul' := fun _ _ ↦ by ext; rfl } 1 fun G ↦ by
     rw [one_mul]; exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg G) fun _ ↦
-      G.1.le_opNorm _
+      G.val.le_opNorm _
 
 private lemma restrictToM_apply (M : VonNeumannAlgebra H) (G : nuclearDualSubmodule H) (x : M) :
-    restrictToM M G x = G.1 (x : H →L[ℂ] H) := rfl
+    restrictToM M G x = G.val (x : H →L[ℂ] H) := rfl
 
 private lemma restrictToM_norm_le (M : VonNeumannAlgebra H) : ‖restrictToM M‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun G ↦ by
     rw [one_mul]; exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg G) fun _ ↦
-      G.1.le_opNorm _
+      G.val.le_opNorm _
 
 private noncomputable def ampliationDual (u w : lp (fun _ : ℕ ↦ H) 2) :
     StrongDual ℂ (H →L[ℂ] H) :=
   LinearMap.mkContinuous
-    { toFun := fun T : H →L[ℂ] H ↦ ⟪w, lp.ampliation ℕ 2 T u⟫_ℂ,
-      map_add' := fun _ _ ↦ by simp [map_add], map_smul' := fun _ _ ↦ by simp [map_smul] }
+    { toFun := fun T : H →L[ℂ] H ↦ ⟪w, lp.ampliation ℕ 2 T u⟫_ℂ
+      map_add' := fun _ _ ↦ by simp [map_add, inner_add_right]
+      map_smul' := fun _ _ ↦ by simp [map_smul, inner_smul_right] }
     (‖w‖ * ‖u‖) fun T ↦ (norm_inner_le_norm w _).trans ((mul_le_mul_of_nonneg_left
       (((lp.ampliation ℕ 2 T).le_opNorm u).trans (mul_le_mul_of_nonneg_right
         (lp.norm_ampliation_le T) (norm_nonneg u))) (norm_nonneg w)).trans_eq (by ring))
@@ -755,7 +764,7 @@ private lemma ampliationDual_mem_nuclear (u w : lp (fun _ : ℕ ↦ H) 2) :
     ampliationDual u w ∈ nuclearDualSubmodule H := by
   have h2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
   have hmaj : Summable fun n : ℕ ↦ (‖w n‖ ^ 2 + ‖u n‖ ^ 2) / 2 := by
-    simpa [Real.rpow_two] using ((w.2.summable h2).add (u.2.summable h2)).div_const 2
+    simpa [Real.rpow_two] using ((w.memℓp.summable h2).add (u.memℓp.summable h2)).div_const 2
   have hsumm : Summable (fun n : ℕ ↦ elemDual (w n) (u n)) :=
     hmaj.of_norm_bounded fun n ↦
       (elemDual_norm_le (w n) (u n)).trans (by nlinarith [sq_nonneg (‖w n‖ - ‖u n‖)])
@@ -819,7 +828,7 @@ private lemma norm_quotient_le_norm_restrict (M : VonNeumannAlgebra H)
       exact (Complex.re_le_norm _).trans ((B.le_opNorm₂ (T_op ξ) ξ).trans
         (by gcongr; exact LinearMap.mkContinuous₂_norm_le _ zero_le_one _))
     nlinarith [norm_nonneg (T_op ξ), norm_nonneg ξ]
-  have hpsi_eq (F : nuclearDualSubmodule H) : psi F = F.1 T_op := by
+  have hpsi_eq (F : nuclearDualSubmodule H) : psi F = F.val T_op := by
     have hfin (g) (hg : g ∈ finiteRankDualSubmodule H) : psi ⟨g, subset_closure hg⟩ = g T_op := by
       induction hg using Submodule.span_induction with
       | mem _ hg => rcases hg with ⟨ξ, η, rfl⟩; rw [← hT_inner η ξ, elemDual_apply]
@@ -830,9 +839,9 @@ private lemma norm_quotient_le_norm_restrict (M : VonNeumannAlgebra H)
       | smul c g hg ih =>
         change psi (c • ⟨g, subset_closure hg⟩) = _
         rw [map_smul, smul_eq_mul, ih, smul_apply]; rfl
-    obtain ⟨g, hg_mem, hg_tend⟩ := mem_closure_iff_seq_limit.mp F.2
+    obtain ⟨g, hg_mem, hg_tend⟩ := mem_closure_iff_seq_limit.mp F.property
     exact tendsto_nhds_unique ((psi.continuous.tendsto F).comp (tendsto_subtype_rng.mpr hg_tend))
-      ((((ContinuousLinearMap.apply ℂ ℂ T_op).continuous.tendsto F.1).comp hg_tend).congr'
+      ((((ContinuousLinearMap.apply ℂ ℂ T_op).continuous.tendsto F.val).comp hg_tend).congr'
         (Eventually.of_forall fun n ↦ (hfin (g n) (hg_mem n)).symm))
   have hT_mem : T_op ∈ M := by
     rw [← M.commutant_commutant, mem_commutant_iff]; intro z hz; ext ξ
@@ -843,7 +852,7 @@ private lemma norm_quotient_le_norm_restrict (M : VonNeumannAlgebra H)
     have hg_ker : (⟨g, hg_mem⟩ : nuclearDualSubmodule H) ∈ K := by
       ext a; change ⟪η, (a : H →L[ℂ] H) (z ξ)⟫_ℂ - ⟪star z η, (a : H →L[ℂ] H) ξ⟫_ℂ = 0
       rw [← mul_apply_eq_comp,
-        congrArg (fun S : H →L[ℂ] H ↦ S ξ) (mem_commutant_iff.mp hz (a : H →L[ℂ] H) a.2),
+        congrArg (fun S : H →L[ℂ] H ↦ S ξ) (mem_commutant_iff.mp hz (a : H →L[ℂ] H) a.property),
         mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
         ContinuousLinearMap.adjoint_inner_left, sub_self]
     have h0 : psi ⟨g, hg_mem⟩ = 0 := by
@@ -870,12 +879,12 @@ private lemma exists_nuclear_of_isUltraweakContinuousFunctional {M : VonNeumannA
     ((normSeminorm ℂ ℂ).comp f_uw.toLinearMap) (continuous_norm.comp f_uw.continuous)
   let K := PiLp 2 (fun _ : s ↦ lp (fun _ : ℕ ↦ H) 2)
   let v : M →ₗ[ℂ] K :=
-    { toFun := fun x ↦ WithLp.toLp 2 (fun p : s ↦ lp.ampliation ℕ 2 (x : H →L[ℂ] H) p.1.1)
+    { toFun := fun x ↦ WithLp.toLp 2 (fun p : s ↦ lp.ampliation ℕ 2 (x : H →L[ℂ] H) p.val.1)
       map_add' := fun x y ↦ PiLp.ext fun p ↦ by
         rw [PiLp.add_apply]; change lp.ampliation ℕ 2 ((x : H →L[ℂ] H) + (y : H →L[ℂ] H)) _ = _
         rw [map_add]; rfl
       map_smul' := fun c x ↦ PiLp.ext fun p ↦ by
-        rw [PiLp.smul_apply]; change lp.ampliation ℕ 2 (c • (x : H →L[ℂ] H)) p.1.1 = _
+        rw [PiLp.smul_apply]; change lp.ampliation ℕ 2 (c • (x : H →L[ℂ] H)) p.val.1 = _
         rw [map_smul]; rfl }
   let D : ℝ := (C : ℝ) * ∑ p ∈ s, ‖p.2‖
   have hf_bound (x : M) : ‖f x‖ ≤ D * ‖v x‖ := by
@@ -890,11 +899,11 @@ private lemma exists_nuclear_of_isUltraweakContinuousFunctional {M : VonNeumannA
         (Finset.single_le_sum (fun q _ ↦ norm_nonneg q.2) hp) hp_norm (norm_nonneg _)
         (Finset.sum_nonneg fun q _ ↦ norm_nonneg q.2))
     exact (hC (Ultraweak.ofElem x)).trans
-      ((mul_le_mul_of_nonneg_left hsup_le C.2).trans_eq (by dsimp [D]; ring))
+      ((mul_le_mul_of_nonneg_left hsup_le C.val_nonneg).trans_eq (by dsimp [D]; ring))
   obtain ⟨ζ, hζ⟩ := exists_dual_rep_of_norm_le f.toLinearMap v D hf_bound
-  let G_clm : StrongDual ℂ (H →L[ℂ] H) := ∑ p : s, ampliationDual p.1.1 (ζ p)
+  let G_clm : StrongDual ℂ (H →L[ℂ] H) := ∑ p : s, ampliationDual p.val.1 (ζ p)
   refine ⟨⟨G_clm, (nuclearDualSubmodule H).sum_mem fun p _ ↦
-    ampliationDual_mem_nuclear p.1.1 (ζ p)⟩, ?_⟩
+    ampliationDual_mem_nuclear p.val.1 (ζ p)⟩, ?_⟩
   ext x; rw [restrictToM_apply]; change G_clm (x : H →L[ℂ] H) = f.toLinearMap x
   rw [hζ x, PiLp.inner_apply]; simp only [G_clm, sum_apply, ampliationDual_apply]; rfl
 
@@ -909,7 +918,7 @@ theorem isUltraweakContinuousFunctional_iff_exists_ampliation_inner {M : VonNeum
         f x = ⟪η, lp.ampliation ℕ 2 (x : H →L[ℂ] H) ξ⟫_ℂ := by
   constructor
   · intro hf; obtain ⟨G, hG⟩ := exists_nuclear_of_isUltraweakContinuousFunctional hf
-    obtain ⟨ξ, η, hG_rep⟩ := exists_ampliation_inner_of_mem_nuclear G.2
+    obtain ⟨ξ, η, hG_rep⟩ := exists_ampliation_inner_of_mem_nuclear G.property
     exact ⟨ξ, η, fun x ↦ by rw [← hG, restrictToM_apply, hG_rep (x : H →L[ℂ] H)]⟩
   · rintro ⟨ξ, η, hf⟩
     exact ((ContinuousLinearMapUltraweak.continuous_inner_ampliation_apply ξ η).comp
@@ -935,7 +944,7 @@ theorem isClosed_setOf_isUltraweakContinuousFunctional (M : VonNeumannAlgebra H)
   have hrange : Set.range Φ = {f : StrongDual ℂ M | M.IsUltraweakContinuousFunctional f} := by
     ext f; constructor
     · rintro ⟨q, rfl⟩; obtain ⟨G, rfl⟩ := K.mkQ_surjective q
-      obtain ⟨ξ, η, hG_rep⟩ := exists_ampliation_inner_of_mem_nuclear G.2
+      obtain ⟨ξ, η, hG_rep⟩ := exists_ampliation_inner_of_mem_nuclear G.property
       exact (isUltraweakContinuousFunctional_iff_exists_ampliation_inner _).mpr
         ⟨ξ, η, fun x ↦ hG_rep (x : H →L[ℂ] H)⟩
     · intro hf; obtain ⟨G, hG⟩ := exists_nuclear_of_isUltraweakContinuousFunctional hf
@@ -982,16 +991,16 @@ theorem IsCompletelyAdditiveOnProj.hasSum {ι : Type*} {M : VonNeumannAlgebra H}
     HasSum (fun i ↦ (ω (p i)).re) (ω (projSupFamily p)).re := by
   classical
   let S : Set M := {e : M | e ≠ 0 ∧ ∃ i : ι, p i = e}
-  have hq_proj (s : ↥S) : IsStarProjection s.1 := let ⟨_, i, hi⟩ := s.2; hi ▸ hp i
-  have hq_orth (s₁ s₂ : ↥S) (hne : s₁ ≠ s₂) : s₁.1 * s₂.1 = 0 := by
-    rcases s₁.2 with ⟨_, i₁, hi₁⟩; rcases s₂.2 with ⟨_, i₂, hi₂⟩
+  have hq_proj (s : ↥S) : IsStarProjection s.val := let ⟨_, i, hi⟩ := s.property; hi ▸ hp i
+  have hq_orth (s₁ s₂ : ↥S) (hne : s₁ ≠ s₂) : s₁.val * s₂.val = 0 := by
+    rcases s₁.property with ⟨_, i₁, hi₁⟩; rcases s₂.property with ⟨_, i₂, hi₂⟩
     exact hi₁ ▸ hi₂ ▸ horth i₁ i₂ fun h ↦ hne (Subtype.ext (hi₁.symm.trans (h ▸ hi₂)))
   have hsumS := hω (Subtype.val : ↥S → M) hq_proj hq_orth
   have hsup_eq : projSupFamily (Subtype.val : ↥S → M) = projSupFamily p :=
     StarProjection.ProjLe.antisymm (isStarProjection_projSupFamily _)
       (isStarProjection_projSupFamily _)
       (projSupFamily_projLe hq_proj (isStarProjection_projSupFamily p) fun s ↦
-        let ⟨_, i, hi⟩ := s.2; hi ▸ projLe_projSupFamily p hp i)
+        let ⟨_, i, hi⟩ := s.property; hi ▸ projLe_projSupFamily p hp i)
       (projSupFamily_projLe hp (isStarProjection_projSupFamily _) fun i ↦
         if hi0 : p i = 0 then hi0 ▸ StarProjection.projLe_zero_left _
         else projLe_projSupFamily (Subtype.val : ↥S → M) hq_proj ⟨p i, hi0, i, rfl⟩)
@@ -999,12 +1008,13 @@ theorem IsCompletelyAdditiveOnProj.hasSum {ι : Type*} {M : VonNeumannAlgebra H}
   have hinj {i₁ i₂ : ι} (h1 : p i₁ ≠ 0) (h12 : p i₁ = p i₂) : i₁ = i₂ := by_contra fun hne ↦ h1
     ((hp i₁).isIdempotentElem.eq.symm.trans ((congrArg (p i₁ * ·) h12).trans (horth i₁ i₂ hne)))
   let e : {i : ι // p i ≠ 0} ≃ ↥S :=
-    { toFun := fun i ↦ ⟨p i.1, i.2, i.1, rfl⟩
-      invFun := fun s ↦ ⟨Classical.choose s.2.2,
-        fun h0 ↦ s.2.1 (by rw [← Classical.choose_spec s.2.2, h0])⟩
+    { toFun := fun i ↦ ⟨p i.val, i.property, i.val, rfl⟩
+      invFun := fun s ↦ ⟨Classical.choose s.property.2,
+        fun h0 ↦ s.property.1 (by rw [← Classical.choose_spec s.property.2, h0])⟩
       left_inv := fun i ↦
-        Subtype.ext (hinj i.2 (Classical.choose_spec (⟨p i.1, i.2, i.1, rfl⟩ : ↥S).2.2).symm).symm
-      right_inv := fun s ↦ Subtype.ext (Classical.choose_spec s.2.2) }
+        Subtype.ext (hinj i.property (Classical.choose_spec
+            (⟨p i.val, i.property, i.val, rfl⟩ : ↥S).property.2).symm).symm
+      right_inv := fun s ↦ Subtype.ext (Classical.choose_spec s.property.2) }
   exact (hasSum_subtype_iff_of_support_subset (s := {i : ι | p i ≠ 0})
     fun i hi h0 ↦ hi (by simp [h0])).mp ((e.hasSum_iff).mpr hsumS)
 
@@ -1088,7 +1098,7 @@ private lemma isLUB_finset_sum_projSupFamily {M : VonNeumannAlgebra H} {ι : Typ
           one_apply_eq_self, map_sub]
         rw [show (Ps : H →L[ℂ] H) ((P : H →L[ℂ] H) ξ) = (Ps : H →L[ℂ] H) ξ from
           DFunLike.congr_fun (congrArg Subtype.val hPsP) ξ, hs, sub_self, sub_zero]
-      have hnorm1 : ‖((1 - Ps : M) : H →L[ℂ] H)‖ ≤ 1 := IsStarProjection.norm_le _
+      have hnorm1 : ‖((1 - Ps : M) : H →L[ℂ] H)‖ ≤ 1 := IsStarProjection.norm_le
         ⟨congrArg Subtype.val hPs.one_sub.isIdempotentElem.eq,
           congrArg Subtype.val hPs.one_sub.isSelfAdjoint.star_eq⟩
       have hdist : ‖(P : H →L[ℂ] H) ξ - (Ps : H →L[ℂ] H) ξ‖ <
@@ -1136,7 +1146,7 @@ theorem NormalPositiveFunctional.isCompletelyAdditiveOnProj {M : VonNeumannAlgeb
       ← sub_nonneg, ← Complex.sub_re, ← map_sub]
     exact ω.re_apply_nonneg (sub_nonneg.mpr (hlub.1 ⟨s, rfl⟩))
   rw [Metric.tendsto_atTop]; intro ε hε
-  obtain ⟨⟨_, s₀, rfl⟩, hs₀⟩ : ∃ t : ↥(Set.range q), L - ε < (ω t.1).re := by
+  obtain ⟨⟨_, s₀, rfl⟩, hs₀⟩ : ∃ t : ↥(Set.range q), L - ε < (ω t.val).re := by
     by_contra! h; linarith [hsup, ciSup_le h]
   refine ⟨s₀, fun s hs ↦ ?_⟩
   have hmono :=
@@ -1276,24 +1286,25 @@ private lemma exists_subproj_le_of_lt {M : VonNeumannAlgebra H} {ω : M →ₚ[�
   let P := projSupFamily (Subtype.val : ↥S → M)
   have hP := isStarProjection_projSupFamily (Subtype.val : ↥S → M)
   have hPe : StarProjection.ProjLe P e :=
-    projSupFamily_projLe (fun s ↦ (hS₁ s.1 s.2).2.1) he (fun s ↦ (hS₁ s.1 s.2).2.2.1)
+    projSupFamily_projLe (fun s ↦ (hS₁ s.val s.property).2.1) he (fun s ↦
+        (hS₁ s.val s.property).2.2.1)
   let q := e - P; have hq : IsStarProjection q := hPe.isStarProjection_sub hP he
   have hqe : StarProjection.ProjLe q e := by
     rw [StarProjection.projLe_iff, sub_mul, he.isIdempotentElem.eq, hPe.mul_eq]
   have hpq0 (p : M) (hp : p ∈ S) : p * q = 0 := by
     have hpP : p * P = p := (projLe_projSupFamily (Subtype.val : ↥S → M)
-      (fun s ↦ (hS₁ s.1 s.2).2.1) ⟨p, hp⟩).mul_eq
+      (fun s ↦ (hS₁ s.val s.property).2.1) ⟨p, hp⟩).mul_eq
     rw [← hpP, mul_assoc, hPe.mul_sub hP, mul_zero]
-  have hφ_sum : HasSum (fun s : ↥S ↦ (φ s.1).re) (φ P).re := by
+  have hφ_sum : HasSum (fun s : ↥S ↦ (φ s.val).re) (φ P).re := by
     simpa only [NormalPositiveFunctional.coe_toPositiveLinearMap] using
       IsCompletelyAdditiveOnProj.hasSum φ.isCompletelyAdditiveOnProj (Subtype.val : ↥S → M)
-        (fun s ↦ (hS₁ s.1 s.2).2.1)
-        fun s₁ s₂ hne ↦ hS₂ s₁.1 s₁.2 s₂.1 s₂.2 (fun h ↦ hne (Subtype.ext h))
+        (fun s ↦ (hS₁ s.val s.property).2.1)
+        fun s₁ s₂ hne ↦ hS₂ s₁.val s₁.property s₂.val s₂.property (fun h ↦ hne (Subtype.ext h))
   have hω_sum := IsCompletelyAdditiveOnProj.hasSum hω (Subtype.val : ↥S → M)
-    (fun s ↦ (hS₁ s.1 s.2).2.1)
-    fun s₁ s₂ hne ↦ hS₂ s₁.1 s₁.2 s₂.1 s₂.2 (fun h ↦ hne (Subtype.ext h))
+    (fun s ↦ (hS₁ s.val s.property).2.1)
+    fun s₁ s₂ hne ↦ hS₂ s₁.val s₁.property s₂.val s₂.property (fun h ↦ hne (Subtype.ext h))
   have hφP_le : (φ P).re ≤ (ω P).re := le_of_tendsto_of_tendsto' hφ_sum hω_sum
-    fun F ↦ Finset.sum_le_sum fun s _ ↦ (hS₁ s.1 s.2).2.2.2
+    fun F ↦ Finset.sum_le_sum fun s _ ↦ (hS₁ s.val s.property).2.2.2
   have hωq_lt : (ω q).re < (φ q).re := by
     have he_eq : e = P + q := ((add_comm P q).trans (sub_add_cancel e P)).symm
     have h1 : (ω e).re = (ω P).re + (ω q).re := by rw [he_eq, map_add, Complex.add_re]
@@ -1388,7 +1399,7 @@ theorem isUltraweakContinuousFunctional_of_completelyAdditive_proj {M : VonNeuma
     have he_ne : e ≠ 0 := fun h0 ↦ hne (sub_eq_zero.mp h0).symm
     have hpe0 (p : M) (hp : p ∈ S) : p * e = 0 := by
       have hpP : p * P = p := (projLe_projSupFamily (Subtype.val : ↥S → M)
-        (fun s ↦ (hS₁ s.1 s.2).2.1) ⟨p, hp⟩).mul_eq
+        (fun s ↦ (hS₁ s.val s.property).2.1) ⟨p, hp⟩).mul_eq
       rw [← hpP, mul_assoc, (StarProjection.projLe_one_right P).mul_sub hP, mul_zero]
     have hinsert {q : M} (hq_ne : q ≠ 0) (hq : IsStarProjection q)
         (hqe : StarProjection.ProjLe q e)
@@ -1420,34 +1431,34 @@ theorem isUltraweakContinuousFunctional_of_completelyAdditive_proj {M : VonNeuma
     · obtain ⟨q, hq_ne, hq, hqe, hq_cont⟩ :=
         exists_vector_eq_mul_proj_of_completelyAdditive hω he hpos
       exact hinsert hq_ne hq hqe hq_cont
-  have hsum : HasSum (fun p : ↥S ↦ (ω p.1).re) (ω 1).re := by
-    simpa [P, hP1] using hω.hasSum (Subtype.val : ↥S → M) (fun s ↦ (hS₁ s.1 s.2).2.1)
-      fun s₁ s₂ hne ↦ hS₂ s₁.1 s₁.2 s₂.1 s₂.2 (fun h ↦ hne (Subtype.ext h))
+  have hsum : HasSum (fun p : ↥S ↦ (ω p.val).re) (ω 1).re := by
+    simpa [P, hP1] using hω.hasSum (Subtype.val : ↥S → M) (fun s ↦ (hS₁ s.val s.property).2.1)
+      fun s₁ s₂ hne ↦ hS₂ s₁.val s₁.property s₂.val s₂.property (fun h ↦ hne (Subtype.ext h))
   let ωL : M →L[ℂ] ℂ := PositiveContinuousLinearMap.ofClass ω
   let mulProjDual (p : M) : StrongDual ℂ M := LinearMap.mkContinuous
     { toFun := fun x ↦ ω (x * p), map_add' := fun _ _ ↦ by simp [add_mul],
       map_smul' := fun _ _ ↦ by simp } (‖ωL‖ * ‖p‖) fun x ↦
     (ωL.le_opNorm (x * p)).trans ((mul_le_mul_of_nonneg_left (norm_mul_le _ _)
       (norm_nonneg _)).trans_eq (by ring))
-  let f : Finset ↥S → StrongDual ℂ M := fun F ↦ ∑ p ∈ F, mulProjDual p.1
+  let f : Finset ↥S → StrongDual ℂ M := fun F ↦ ∑ p ∈ F, mulProjDual p.val
   have hf_mem (F : Finset ↥S) :
       f F ∈ {g : StrongDual ℂ M | M.IsUltraweakContinuousFunctional g} := by
-    have hcont : Continuous fun x : Ultraweak M ↦ ∑ p ∈ F, ω (x.toElem * p.1) := by
+    have hcont : Continuous fun x : Ultraweak M ↦ ∑ p ∈ F, ω (x.toElem * p.val) := by
       induction F using Finset.induction_on with
       | empty => simpa using continuous_const
       | insert p F hp ih =>
-        simpa [Finset.sum_insert hp] using Continuous.fun_add (hS₁ p.1 p.2).2.2 ih
+        simpa [Finset.sum_insert hp] using Continuous.fun_add (hS₁ p.val p.property).2.2 ih
     change M.IsUltraweakContinuousFunctional (f F); rw [isUltraweakContinuousFunctional_iff]
     exact hcont.congr fun x ↦ by simp [f, mulProjDual]
   have hnorm_tend : Tendsto (fun F : Finset ↥S ↦ ‖ωL - f F‖) Filter.atTop (𝓝 0) := by
     have hbound (F : Finset ↥S) :
-        ‖ωL - f F‖ ≤ Real.sqrt (‖ωL‖ * ((ω 1).re - ∑ p ∈ F, (ω p.1).re)) := by
-      let pF := ∑ p ∈ F, p.1
-      have hpF : IsStarProjection pF := isStarProjection_finset_sum F (fun p ↦ p.1)
-        (fun p _ ↦ (hS₁ p.1 p.2).2.1)
-        fun p₁ _ p₂ _ hne ↦ hS₂ p₁.1 p₁.2 p₂.1 p₂.2 (fun h ↦ hne (Subtype.ext h))
+        ‖ωL - f F‖ ≤ Real.sqrt (‖ωL‖ * ((ω 1).re - ∑ p ∈ F, (ω p.val).re)) := by
+      let pF := ∑ p ∈ F, p.val
+      have hpF : IsStarProjection pF := isStarProjection_finset_sum F (fun p ↦ p.val)
+        (fun p _ ↦ (hS₁ p.val p.property).2.1)
+        fun p₁ _ p₂ _ hne ↦ hS₂ p₁.val p₁.property p₂.val p₂.property (fun h ↦ hne (Subtype.ext h))
       have hrF : IsStarProjection (1 - pF) := hpF.one_sub
-      have hre_rF : (ω (1 - pF)).re = (ω 1).re - ∑ p ∈ F, (ω p.1).re := by
+      have hre_rF : (ω (1 - pF)).re = (ω 1).re - ∑ p ∈ F, (ω p.val).re := by
         simp [pF, map_sub, map_sum, Complex.sub_re, Complex.re_sum]
       refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦ ?_
       have hcs' := PositiveLinearMap.norm_map_mul_star_sq_le ω x (1 - pF)

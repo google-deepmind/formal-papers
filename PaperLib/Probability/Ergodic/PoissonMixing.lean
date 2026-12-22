@@ -30,6 +30,8 @@ random measures on finite-dimensional real inner product spaces, with witnesses 
 
 * Daley and Vere-Jones, *An Introduction to the Theory of Point Processes*, Vol. II, 2008.
 * Last and Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018.
+* Thomas van der Jagt, Geurt Jongbloed, Martina Vittorietti, *Inverting Poisson-Laguerre
+  tessellations*, arXiv:2606.02065 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

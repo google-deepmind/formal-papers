@@ -43,6 +43,11 @@ harmonic Bergman reproducing formula under standard Lean axioms.
   closed-form rational identity, conjugation invariance, uniform interior norm bound,
   identification with `DiskMeasureHarmonicBergmanSpace.reproducingKernel` for constant weight `1`,
   and reproduction of all harmonic $L^1(\mathrm{d}A)$ functions on the open unit disc.
+
+## References
+
+* Zipeng Wang, Xianfeng Zhao, *Toeplitz operators on the weighted harmonic Bergman spaces*,
+  arXiv:1603.06085 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -278,7 +283,7 @@ private lemma integral_star_pow_mul_pow_standardRadialWeight (α : ℝ) [Fact (-
           have hexp : star (Complex.exp (θ * Complex.I)) = Complex.exp (-(θ * Complex.I)) := by
             rw [Complex.star_def, ← Complex.exp_conj]; simp
           simp only [circleMap, zero_add, mul_pow, star_mul', star_pow, hstar_r, hexp]
-          rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul,
+          rw [← exp_natCast_mul, ← exp_natCast_mul,
             show ((r : ℂ) ^ m * Complex.exp (m * -(θ * Complex.I))) *
                 ((r : ℂ) ^ n * Complex.exp (n * (θ * Complex.I))) =
               ((r : ℂ) ^ m * (r : ℂ) ^ n) *

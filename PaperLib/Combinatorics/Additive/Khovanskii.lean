@@ -53,6 +53,11 @@ on `PaperLib.Combinatorics.Additive.SumsetPolynomial`:
   `Finset.khovanskii_sumset_polynomial_growth`
 - `Finset.khovanskiiPoly_zero_two_three`, `Finset.khovanskiiPoly_zero_two`,
   `Finset.khovanskiiPoly_unitSimplex_fin_two`
+
+## References
+
+* Michael J. Curran, Leo Goldmakher, *Khovanskii's theorem and effective results on sumset
+  structure*, arXiv:2009.02140 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -259,7 +264,7 @@ private lemma exists_conductor_shift_forall_mem_nsmul {ι : Type*} [DecidableEq 
         _ = (∑ s ∈ F.erase r, q s) + p r := by abel
     rw [hqr]
     exact add_mem (sum_mem fun s _ ↦ hq s) (hp r)
-  choose k_fn hk_fn using fun r : F ↦ hmem_M (Q + r.1) (hQr_mem r.1 r.2)
+  choose k_fn hk_fn using fun r : F ↦ hmem_M (Q + r.val) (hQr_mem r.val r.property)
   let K : ℕ := F.attach.sup k_fn
   refine ⟨Q, K, fun r hr ↦ ?_⟩
   exact Finset.nsmul_subset_nsmul (Finset.Subset.refl B) h0
@@ -283,7 +288,7 @@ private lemma exists_shift_ehrCount_le_card_nsmul {ι : Type*} [Finite ι] [Deci
     add_left_cancel h)
   rw [Finset.mem_coe, hfin.mem_toFinset, mem_latticeSet] at hz
   have hweights : ∃ w : B → ℝ, (∀ v, 0 ≤ w v) ∧ ∑ v : B, w v = (m : ℝ) ∧
-      intCast z = ∑ v : B, w v • intCast v.1 := by
+      intCast z = ∑ v : B, w v • intCast v.val := by
     rcases m with _ | m
     · have hz0_set : intCast z ∈ (0 : ℝ) • latticePolytope B := by
         change (fun i ↦ (z i : ℝ)) ∈ ((0 : ℕ) : ℝ) • latticePolytope B at hz
@@ -309,7 +314,7 @@ private lemma exists_shift_ehrCount_le_card_nsmul {ι : Type*} [Finite ι] [Deci
         refine Finset.sum_congr rfl fun v _ ↦ by rw [smul_smul]
   obtain ⟨w, hw0, hwsum, hzw⟩ := hweights
   let n : B → ℕ := fun v ↦ Nat.floor (w v)
-  let zfl : ι → ℤ := ∑ v : B, n v • v.1
+  let zfl : ι → ℤ := ∑ v : B, n v • v.val
   have hn_le : ∀ v : B, (n v : ℝ) ≤ w v := fun v ↦ Nat.floor_le (hw0 v)
   have hsum_n_le : ∑ v : B, n v ≤ m := by
     have hR : ((∑ v : B, n v : ℕ) : ℝ) ≤ (m : ℝ) := by
@@ -319,33 +324,33 @@ private lemma exists_shift_ehrCount_le_card_nsmul {ι : Type*} [Finite ι] [Deci
         _ = (m : ℝ) := hwsum
     exact_mod_cast hR
   have hzfl_mem_sum : zfl ∈ (∑ v : B, n v) • B := by
-    have hsum_mem : ∀ (s : Finset B), (∑ v ∈ s, n v • v.1) ∈ (∑ v ∈ s, n v) • B := by
+    have hsum_mem : ∀ (s : Finset B), (∑ v ∈ s, n v • v.val) ∈ (∑ v ∈ s, n v) • B := by
       intro s
       induction s using Finset.induction_on with
       | empty => simp
       | insert v s hvs ih =>
         rw [Finset.sum_insert hvs, Finset.sum_insert hvs, add_nsmul]
-        exact Finset.add_mem_add (Finset.nsmul_mem_nsmul v.2) ih
+        exact Finset.add_mem_add (Finset.nsmul_mem_nsmul v.property) ih
     exact hsum_mem Finset.univ
   have hzfl_mem : zfl ∈ m • B :=
     Finset.nsmul_subset_nsmul (Finset.Subset.refl B) h0 hsum_n_le hzfl_mem_sum
   let r : ι → ℤ := z - zfl
   have hr_bound : ∀ i, |r i| ≤ R i := fun i ↦ by
-    have hri_real : (r i : ℝ) = ∑ v : B, (w v - (n v : ℝ)) * (v.1 i : ℝ) := by
-      have hzfl_cast : (intCast zfl) i = ∑ v : B, (n v : ℝ) * (v.1 i : ℝ) := by
+    have hri_real : (r i : ℝ) = ∑ v : B, (w v - (n v : ℝ)) * (v.val i : ℝ) := by
+      have hzfl_cast : (intCast zfl) i = ∑ v : B, (n v : ℝ) * (v.val i : ℝ) := by
         simp [zfl, intCast_apply]
       have hzw_i := congrFun hzw i
       simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hzw_i
       change ((z i - zfl i : ℤ) : ℝ) = _
-      rw [Int.cast_sub, show (z i : ℝ) = ∑ v : B, w v * (v.1 i : ℝ) from hzw_i,
-        show (zfl i : ℝ) = ∑ v : B, (n v : ℝ) * (v.1 i : ℝ) from hzfl_cast,
+      rw [Int.cast_sub, show (z i : ℝ) = ∑ v : B, w v * (v.val i : ℝ) from hzw_i,
+        show (zfl i : ℝ) = ∑ v : B, (n v : ℝ) * (v.val i : ℝ) from hzfl_cast,
         ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun v _ ↦ by ring
     have hle_real : |(r i : ℝ)| ≤ (R i : ℝ) := by
       calc
-        |(r i : ℝ)| = |∑ v : B, (w v - (n v : ℝ)) * (v.1 i : ℝ)| := by rw [hri_real]
-        _ ≤ ∑ v : B, |(w v - (n v : ℝ)) * (v.1 i : ℝ)| := Finset.abs_sum_le_sum_abs _ _
-        _ ≤ ∑ v : B, |(v.1 i : ℝ)| := by
+        |(r i : ℝ)| = |∑ v : B, (w v - (n v : ℝ)) * (v.val i : ℝ)| := by rw [hri_real]
+        _ ≤ ∑ v : B, |(w v - (n v : ℝ)) * (v.val i : ℝ)| := Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ v : B, |(v.val i : ℝ)| := by
           refine Finset.sum_le_sum fun v _ ↦ ?_
           rw [abs_mul]
           have hfrac_nonneg : 0 ≤ w v - (n v : ℝ) := sub_nonneg.mpr (hn_le v)
@@ -786,18 +791,18 @@ theorem khovanskiiPoly_zero_two :
       simp only [Set.mem_pi, Set.mem_univ, Set.mem_Icc, forall_const, Fin.forall_fin_one]
       constructor
       · rintro ⟨c, hc0, hcsum, rfl⟩
-        have hx0 : (∑ v : A, c v • intCast v.1) 0 = ∑ v : A, c v * (v.1 0 : ℝ) := by
+        have hx0 : (∑ v : A, c v • intCast v.val) 0 = ∑ v : A, c v * (v.val 0 : ℝ) := by
           simp [intCast_apply]
         rw [hx0]
         constructor
         · refine Finset.sum_nonneg fun v _ ↦ mul_nonneg (hc0 v) ?_
-          have hv := v.2
+          have hv := v.property
           simp only [A, Finset.mem_insert, Finset.mem_singleton] at hv
           rcases hv with hv | hv <;> simp [hv]
         · calc
-            ∑ v : A, c v * (v.1 0 : ℝ) ≤ ∑ v : A, c v * 2 := by
+            ∑ v : A, c v * (v.val 0 : ℝ) ≤ ∑ v : A, c v * 2 := by
               refine Finset.sum_le_sum fun v _ ↦ mul_le_mul_of_nonneg_left ?_ (hc0 v)
-              have hv := v.2
+              have hv := v.property
               simp only [A, Finset.mem_insert, Finset.mem_singleton] at hv
               rcases hv with hv | hv <;> simp [hv]
             _ = (∑ v : A, c v) * 2 := (Finset.sum_mul _ _ _).symm
@@ -806,11 +811,11 @@ theorem khovanskiiPoly_zero_two :
         let v₀ : A := ⟨![0], by simp [A]⟩
         let v₁ : A := ⟨![2], by simp [A]⟩
         have hv01 : v₀ ≠ v₁ := fun h ↦ by
-          have := congrArg (fun u : A ↦ u.1 0) h
+          have := congrArg (fun u : A ↦ u.val 0) h
           simp [v₀, v₁] at this
         have huniv : (Finset.univ : Finset A) = {v₀, v₁} := by
           ext v
-          have hv := v.2
+          have hv := v.property
           simp only [A, Finset.mem_insert, Finset.mem_singleton] at hv
           rcases hv with hv | hv <;> simp [v₀, v₁, Subtype.ext_iff, hv]
         refine ⟨fun v ↦ if v = v₁ then x 0 / 2 else 1 - x 0 / 2, fun v ↦ ?_, ?_, ?_⟩

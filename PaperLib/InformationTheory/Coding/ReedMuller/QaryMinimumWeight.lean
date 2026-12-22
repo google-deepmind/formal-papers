@@ -50,6 +50,12 @@ quaternary witnesses over $\mathbb{F}_3$ and $\mathbb{F}_4$.
   `CodingTheory.ReedMuller.hammingMinDist_reedMullerCode_of_card_four`,
   `CodingTheory.ReedMuller.hammingMinDist_reedMullerCode_galoisField_two_two`,
   `CodingTheory.ReedMuller.nontrivial_reedMullerCode_galoisField_two_two`.
+
+## References
+
+* Nishant Kumar, Palash Sarkar, Sudhan Majhi, *Construction of Spectrally-Null-Constrained
+  Zero-Correlation Zone Sequences with Flexible Support*, arXiv:2111.06675 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,7 +169,7 @@ section ReducedDegree
 /-- Evaluating the unique $q$-reduced polynomial representing `f` recovers `f`. -/
 theorem evalFuncLinearMap_reducedMvPolyEvalEquiv_symm (F : Type*) [Field F] [Fintype F]
     (m : ℕ) (f : (Fin m → F) → F) :
-    evalFuncLinearMap F m ((reducedMvPolyEvalEquiv F m).symm f).1 = f := by
+    evalFuncLinearMap F m ((reducedMvPolyEvalEquiv F m).symm f).val = f := by
   ext x
   rw [evalFuncLinearMap_apply, eval_reducedMvPolyEvalEquiv_symm]
 
@@ -172,20 +178,20 @@ unique $q$-reduced multivariate polynomial representative has total degree at mo
 theorem mem_reedMullerCode_iff_totalDegree_le (F : Type*) [Field F] [Fintype F]
     (r m : ℕ) (f : (Fin m → F) → F) :
     f ∈ reedMullerCode F (r : ℤ) m ↔
-      ((reducedMvPolyEvalEquiv F m).symm f).1.totalDegree ≤ r := by
+      ((reducedMvPolyEvalEquiv F m).symm f).val.totalDegree ≤ r := by
   constructor
   · intro hf
     let b := reedMullerCodeBasis F (r : ℤ) m
     let Q : MvPolynomial (Fin m) F :=
       ∑ i : {i // i ∈ reducedExponentsLE (Fintype.card F) (r : ℤ) m},
-        (b.repr ⟨f, hf⟩ i) • MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i.1) 1
+        (b.repr ⟨f, hf⟩ i) • MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i.val) 1
     have hQ_red : Q ∈ reducedMvPolySubmodule F m := by
       refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
       rw [mem_reducedMvPolySubmodule_iff]
       intro d hd j
       have hd' := Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hd)
       subst hd'
-      simpa using (mem_reducedExponentsLE_iff.mp i.2).1 j
+      simpa using (mem_reducedExponentsLE_iff.mp i.property).1 j
     have hQ_eval : evalFuncLinearMap F m Q = f := by
       have hf_repr : (⟨f, hf⟩ : reedMullerCode F (r : ℤ) m) =
           ∑ i : {i // i ∈ reducedExponentsLE (Fintype.card F) (r : ℤ) m},
@@ -198,7 +204,7 @@ theorem mem_reedMullerCode_iff_totalDegree_le (F : Type*) [Field F] [Fintype F]
       have hterm :
           ∀ i : {i // i ∈ reducedExponentsLE (Fintype.card F) (r : ℤ) m},
             evalFuncLinearMap F m
-                (MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i.1) (1 : F)) =
+                (MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i.val) (1 : F)) =
               ((b i : reedMullerCode F (r : ℤ) m) : (Fin m → F) → F) := by
         intro i
         rw [evalFuncLinearMap_monomial_one, coe_reedMullerCodeBasis_apply]
@@ -215,13 +221,13 @@ theorem mem_reedMullerCode_iff_totalDegree_le (F : Type*) [Field F] [Fintype F]
     refine (MvPolynomial.totalDegree_smul_le _ _).trans ?_
     refine (MvPolynomial.totalDegree_monomial_le _ _).trans ?_
     have hsum_eq :
-        ((Finsupp.equivFunOnFinite.symm i.1 : Fin m →₀ ℕ).sum fun _ ↦ id) =
-          ∑ j : Fin m, i.1 j := by
+        ((Finsupp.equivFunOnFinite.symm i.val : Fin m →₀ ℕ).sum fun _ ↦ id) =
+          ∑ j : Fin m, i.val j := by
       rw [Finsupp.sum_fintype]
       · simp
       · intro _; rfl
     rw [hsum_eq]
-    have hle := (mem_reducedExponentsLE_iff.mp i.2).2
+    have hle := (mem_reducedExponentsLE_iff.mp i.property).2
     rw [← Nat.cast_sum] at hle
     exact Int.ofNat_le.mp hle
   · intro hdeg
@@ -332,8 +338,8 @@ theorem le_hammingNorm_of_mem_reedMullerCode (F : Type*) [Field F] [Fintype F] [
     let q := Fintype.card F
     have hq2 : 2 ≤ q := Fintype.one_lt_card
     let P_sub := (reducedMvPolyEvalEquiv F (m + 1)).symm c
-    let P : MvPolynomial (Fin (m + 1)) F := P_sub.1
-    have hP_red : P ∈ reducedMvPolySubmodule F (m + 1) := P_sub.2
+    let P : MvPolynomial (Fin (m + 1)) F := P_sub.val
+    have hP_red : P ∈ reducedMvPolySubmodule F (m + 1) := P_sub.property
     have hP_deg : P.totalDegree ≤ r := (mem_reedMullerCode_iff_totalDegree_le F r (m + 1) c).mp hc
     have hP0 : P ≠ 0 := by
       intro h0
@@ -469,7 +475,7 @@ theorem exists_mem_reedMullerCode_hammingNorm_eq (F : Type*) [Field F] [Fintype 
       have hJc_eq : Jc = Finset.univ.image (Fin.castLE (by omega : Q + 1 ≤ m)) := by
         ext j
         simp only [Jc, Finset.mem_filter, Finset.mem_univ, true_and, not_lt, Finset.mem_image]
-        exact ⟨fun hj ↦ ⟨⟨j.val, by omega⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ Nat.lt_succ_iff.mp k.2⟩
+        exact ⟨fun hj ↦ ⟨⟨j.val, by omega⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ Nat.lt_succ_iff.mp k.isLt⟩
       have hJc_card : #Jc = Q + 1 := by
         rw [hJc_eq, Finset.card_image_of_injective _ (Fin.castLE_injective _),
           Finset.card_univ, Fintype.card_fin]
@@ -581,7 +587,7 @@ theorem exists_mem_reedMullerCode_hammingNorm_eq (F : Type*) [Field F] [Fintype 
             Finset.univ.image (Fin.castLE hQm) := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-        exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.2⟩
+        exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.isLt⟩
       rw [hflt, hflt_eq, Finset.card_image_of_injective _ (Fin.castLE_injective hQm),
         Finset.card_univ, Fintype.card_fin]
     have hc0 : c ≠ 0 := hammingNorm_pos_iff.mp (by rw [hc_norm]; positivity)

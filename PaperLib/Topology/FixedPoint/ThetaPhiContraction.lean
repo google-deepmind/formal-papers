@@ -4,6 +4,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.Topology.MetricSpace.Sequences
 
 /-!
@@ -69,6 +70,8 @@ bridge, and concrete models alongside separating counterexamples.
   1990, DOI `10.1017/cbo9780511526152`.
 - W. Kirk and N. Shahzad, *Fixed Point Theory in Distance Spaces*, Springer International
   Publishing, 2014, DOI `10.1007/978-3-319-10927-5`.
+* Mohamed Rossafi, Abdelkarim Kari, *Best proximity point of generalized $\theta-\phi-$proximal
+  non-self contractions*, arXiv:2309.08606 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 
 /-!
@@ -21,6 +22,11 @@ differentially transcendental over `ℂ(z)` on `{z : ℂ | 0 < z.re}` (and hence
 * `Complex.isDiffTransOn_Gamma_re_pos`, `Complex.not_isDiffAlgOn_Gamma_re_pos`,
   `Complex.isDiffTransOn_Gamma_univ`.
 * `Complex.isDiffTransOn_inv_Gamma_re_pos`, `Complex.isDiffTransOn_inv_Gamma`.
+
+## References
+
+* Sebastian Eterović, Adele Padgett, *Some equations involving the gamma function*,
+  arXiv:2310.01658 (2023) (source licensed under CC BY 4.0).
 -/
 public section
 open Filter Set Topology
@@ -144,12 +150,12 @@ private theorem exists_eq_C_of_ratShift_eq {a : RatFunc ℂ} (ha : ratShiftHom a
 
 private theorem not_ratShift_sub_eq_sum_inv_pow {m : ℕ} (a : RatFunc ℂ) (b : Fin (m + 1) → ℂ)
     (hb : ∃ j : Fin (m + 1), b j ≠ 0)
-    (heq : ratShiftHom a - a = ∑ j : Fin (m + 1), RatFunc.C (b j) / RatFunc.X ^ (j.1 + 1)) :
+    (heq : ratShiftHom a - a = ∑ j : Fin (m + 1), RatFunc.C (b j) / RatFunc.X ^ (j.val + 1)) :
     False := by
-  let R : Polynomial ℂ := ∑ j : Fin (m + 1), Polynomial.C (b j) * Polynomial.X ^ (m - j.1)
+  let R : Polynomial ℂ := ∑ j : Fin (m + 1), Polynomial.C (b j) * Polynomial.X ^ (m - j.val)
   have hR_ne : R ≠ 0 := by
     obtain ⟨j₀, hj₀⟩ := hb; intro h0
-    have hc := congrArg (fun p : Polynomial ℂ ↦ p.coeff (m - j₀.1)) h0
+    have hc := congrArg (fun p : Polynomial ℂ ↦ p.coeff (m - j₀.val)) h0
     rw [poly_coeff_finset_sum, Polynomial.coeff_zero, Finset.sum_eq_single j₀] at hc
     · simp [hj₀] at hc
     · intro j _ hjj₀; rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
@@ -157,16 +163,16 @@ private theorem not_ratShift_sub_eq_sum_inv_pow {m : ℕ} (a : RatFunc ℂ) (b :
     · intro h; exact False.elim (h (Finset.mem_univ j₀))
   have hR_deg : R.natDegree ≤ m := (Polynomial.natDegree_sum_le _ _).trans
     (Finset.sup_le fun _ _ ↦ (Polynomial.natDegree_C_mul_le _ _).trans (by simp))
-  have hrhs : (∑ j : Fin (m + 1), RatFunc.C (b j) / RatFunc.X ^ (j.1 + 1)) =
+  have hrhs : (∑ j : Fin (m + 1), RatFunc.C (b j) / RatFunc.X ^ (j.val + 1)) =
       algebraMap (Polynomial ℂ) (RatFunc ℂ) R /
         algebraMap (Polynomial ℂ) (RatFunc ℂ) (Polynomial.X ^ (m + 1)) := by
     rw [eq_div_iff (ratFunc_algebraMap_ne_zero (pow_ne_zero _ Polynomial.X_ne_zero)),
       Finset.sum_mul, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [map_mul, map_pow, map_pow, RatFunc.algebraMap_C, RatFunc.algebraMap_X,
-      show (RatFunc.X : RatFunc ℂ) ^ (m + 1) = RatFunc.X ^ (j.1 + 1) * RatFunc.X ^ (m - j.1) by
-        rw [← pow_add, show (j.1 + 1) + (m - j.1) = m + 1 by omega]]
-    field_simp [pow_ne_zero (j.1 + 1) (RatFunc.X_ne_zero : (RatFunc.X : RatFunc ℂ) ≠ 0)]
+      show (RatFunc.X : RatFunc ℂ) ^ (m + 1) = RatFunc.X ^ (j.val + 1) * RatFunc.X ^ (m - j.val) by
+        rw [← pow_add, show (j.val + 1) + (m - j.val) = m + 1 by omega]]
+    field_simp [pow_ne_zero (j.val + 1) (RatFunc.X_ne_zero : (RatFunc.X : RatFunc ℂ) ≠ 0)]
   rw [hrhs] at heq
   let u := a.num; let v := a.denom; have hv_ne : v ≠ 0 := RatFunc.denom_ne_zero a
   have hps_ne : polyShift v ≠ 0 := by rw [← map_zero polyShift]; exact polyShift.injective.ne hv_ne
@@ -204,7 +210,7 @@ private theorem not_ratShift_sub_eq_sum_inv_pow {m : ℕ} (a : RatFunc ℂ) (b :
     rw [Polynomial.natDegree_X_pow, hfac, Polynomial.natDegree_mul hR_ne hv_ne, hv_deg] at hdeg_lhs
     omega
   · obtain ⟨p, hpS, hp_max⟩ := v.roots.toFinset.exists_max_image Complex.re
-      (Finset.nonempty_iff_ne_empty.mpr fun h0 ↦ hroots (Multiset.toFinset_eq_empty.mp h0))
+      (Finset.ne_empty_iff_nonempty.mp fun h0 ↦ hroots (Multiset.toFinset_eq_empty.mp h0))
     obtain ⟨q, hqS, hq_min⟩ := v.roots.toFinset.exists_min_image Complex.re ⟨p, hpS⟩
     have hcop_eval (z : ℂ) (hz : v.eval z = 0) : u.eval z ≠ 0 := fun hu0 ↦ by
       obtain ⟨s, t, hst⟩ := RatFunc.isCoprime_num_denom a
@@ -234,7 +240,7 @@ private theorem not_ratShift_sub_eq_sum_inv_pow {m : ℕ} (a : RatFunc ℂ) (b :
     have hle : q.re ≤ p.re := hp_max q hqS; rw [hp0, hq1] at hle; simp at hle; linarith
 
 private noncomputable def shiftTerm {m : ℕ} (k : Fin (m + 1)) : RatFunc ℂ :=
-  RatFunc.C ((-1 : ℂ) ^ k.1 * (k.1.factorial : ℂ)) / RatFunc.X ^ (k.1 + 1)
+  RatFunc.C ((-1 : ℂ) ^ k.val * (k.val.factorial : ℂ)) / RatFunc.X ^ (k.val + 1)
 
 private noncomputable def shiftMvPoly (m : ℕ) :
     MvPolynomial (Fin (m + 1)) (RatFunc ℂ) →+* MvPolynomial (Fin (m + 1)) (RatFunc ℂ) :=
@@ -272,12 +278,12 @@ private theorem coeff_shiftMvPoly_monomial {m : ℕ} (M N : Fin (m + 1) →₀ �
   · rw [ite_eq_left hNM, Finset.sum_eq_single (fun j : Fin (m + 1) ↦ N j)]
     · rw [ite_eq_left (by ext j; rfl)]
     · intro f _ hf; refine ite_eq_right fun hEq ↦ hf ?_
-      funext j; simpa using congrArg (fun d : Fin (m + 1) →₀ ℕ ↦ d j) hEq
+      funext j; simpa using (congrArg (fun d : Fin (m + 1) →₀ ℕ ↦ d j) hEq).symm
     · intro h; exact False.elim (h (Fintype.mem_piFinset.mpr fun j ↦
         Finset.mem_range.mpr (Nat.lt_succ_of_le (hNM j))))
   · rw [ite_eq_right hNM, Finset.sum_eq_zero fun f hf ↦ ite_eq_right fun hEq ↦ hNM fun j ↦ ?_,
       mul_zero]
-    have hj : N j = f j := by simpa using (congrArg (fun d : Fin (m + 1) →₀ ℕ ↦ d j) hEq).symm
+    have hj : N j = f j := by simpa using congrArg (fun d : Fin (m + 1) →₀ ℕ ↦ d j) hEq
     have hlt := Finset.mem_range.mp (Fintype.mem_piFinset.mp hf j); omega
 
 private theorem coeff_shiftMvPoly_monomial_top {m : ℕ} {M N : Fin (m + 1) →₀ ℕ} {a : RatFunc ℂ}
@@ -384,48 +390,51 @@ private def regularAt (z : ℂ) : Subring (RatFunc ℂ) where
     (by rw [Polynomial.eval_mul]; exact mul_ne_zero ha hb) (ratFunc_mul_eq a b)).1
 
 private noncomputable def evalRegularAt (z : ℂ) : regularAt z →+* ℂ where
-  toFun r := RatFunc.eval (RingHom.id ℂ) z r.1
+  toFun r := RatFunc.eval (RingHom.id ℂ) z r.val
   map_one' := by simp
   map_zero' := by simp
   map_add' a b := by
-    have ha : a.1.denom.eval z ≠ 0 := a.2; have hb : b.1.denom.eval z ≠ 0 := b.2
+    have ha : a.val.denom.eval z ≠ 0 := a.property
+    have hb : b.val.denom.eval z ≠ 0 := b.property
     have h := (ratFunc_denom_eval_ne_zero_and_eval_eq
-      (by rw [Polynomial.eval_mul]; exact mul_ne_zero ha hb) (ratFunc_add_eq a.1 b.1)).2
-    change RatFunc.eval (RingHom.id ℂ) z (a.1 + b.1) =
-      a.1.num.eval z / a.1.denom.eval z + b.1.num.eval z / b.1.denom.eval z
+      (by rw [Polynomial.eval_mul]; exact mul_ne_zero ha hb) (ratFunc_add_eq a.val b.val)).2
+    change RatFunc.eval (RingHom.id ℂ) z (a.val + b.val) =
+      a.val.num.eval z / a.val.denom.eval z + b.val.num.eval z / b.val.denom.eval z
     rw [h, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_mul, Polynomial.eval_mul]
     field_simp [ha, hb]
   map_mul' a b := by
     have h := (ratFunc_denom_eval_ne_zero_and_eval_eq
-      (by rw [Polynomial.eval_mul]; exact mul_ne_zero a.2 b.2) (ratFunc_mul_eq a.1 b.1)).2
-    change RatFunc.eval (RingHom.id ℂ) z (a.1 * b.1) =
-      (a.1.num.eval z / a.1.denom.eval z) * (b.1.num.eval z / b.1.denom.eval z)
+      (by rw [Polynomial.eval_mul]; exact mul_ne_zero a.property b.property)
+      (ratFunc_mul_eq a.val b.val)).2
+    change RatFunc.eval (RingHom.id ℂ) z (a.val * b.val) =
+      (a.val.num.eval z / a.val.denom.eval z) * (b.val.num.eval z / b.val.denom.eval z)
     rw [h, Polynomial.eval_mul, Polynomial.eval_mul, div_mul_div_comm]
 
 private theorem ratShiftHom_regularAt {z : ℂ} (r : regularAt (z + 1)) :
-    ratShiftHom r.1 ∈ regularAt z ∧
-      RatFunc.eval (RingHom.id ℂ) z (ratShiftHom r.1) = evalRegularAt (z + 1) r := by
-  have hq : (polyShift r.1.denom).eval z ≠ 0 := by rw [polyShift_eval]; exact r.2
-  have heq : ratShiftHom r.1 = algebraMap (Polynomial ℂ) (RatFunc ℂ) (polyShift r.1.num) /
-      algebraMap (Polynomial ℂ) (RatFunc ℂ) (polyShift r.1.denom) := by
+    ratShiftHom r.val ∈ regularAt z ∧
+      RatFunc.eval (RingHom.id ℂ) z (ratShiftHom r.val) = evalRegularAt (z + 1) r := by
+  have hq : (polyShift r.val.denom).eval z ≠ 0 := by rw [polyShift_eval]; exact r.property
+  have heq : ratShiftHom r.val = algebraMap (Polynomial ℂ) (RatFunc ℂ) (polyShift r.val.num) /
+      algebraMap (Polynomial ℂ) (RatFunc ℂ) (polyShift r.val.denom) := by
     rw [← ratShiftHom_algebraMap, ← ratShiftHom_algebraMap, ← map_div₀, RatFunc.num_div_denom]
   obtain ⟨hden, hev⟩ := ratFunc_denom_eval_ne_zero_and_eval_eq hq heq
   exact ⟨hden, by rw [hev, polyShift_eval, polyShift_eval]; rfl⟩
 
 private noncomputable def ratShiftReg (z : ℂ) : regularAt (z + 1) →+* regularAt z where
-  toFun r := ⟨ratShiftHom r.1, (ratShiftHom_regularAt r).1⟩
+  toFun r := ⟨ratShiftHom r.val, (ratShiftHom_regularAt r).1⟩
   map_one' := Subtype.ext (map_one ratShiftHom); map_zero' := Subtype.ext (map_zero ratShiftHom)
-  map_mul' a b := Subtype.ext (map_mul ratShiftHom a.1 b.1)
-  map_add' a b := Subtype.ext (map_add ratShiftHom a.1 b.1)
+  map_mul' a b := Subtype.ext (map_mul ratShiftHom a.val b.val)
+  map_add' a b := Subtype.ext (map_add ratShiftHom a.val b.val)
 
 private theorem shiftTerm_regularAt {m : ℕ} {z : ℂ} (hz : z ≠ 0) (k : Fin (m + 1)) :
     shiftTerm k ∈ regularAt z ∧ RatFunc.eval (RingHom.id ℂ) z (shiftTerm k) =
-      (-1 : ℂ) ^ k.1 * (k.1.factorial : ℂ) / z ^ (k.1 + 1) := by
-  have hq : (Polynomial.X ^ (k.1 + 1) : Polynomial ℂ).eval z ≠ 0 := by
+      (-1 : ℂ) ^ k.val * (k.val.factorial : ℂ) / z ^ (k.val + 1) := by
+  have hq : (Polynomial.X ^ (k.val + 1) : Polynomial ℂ).eval z ≠ 0 := by
     rw [Polynomial.eval_pow, Polynomial.eval_X]; exact pow_ne_zero _ hz
   have heq : shiftTerm k =
-      algebraMap (Polynomial ℂ) (RatFunc ℂ) (Polynomial.C ((-1 : ℂ) ^ k.1 * (k.1.factorial : ℂ))) /
-        algebraMap (Polynomial ℂ) (RatFunc ℂ) (Polynomial.X ^ (k.1 + 1)) := by
+      algebraMap (Polynomial ℂ) (RatFunc ℂ)
+          (Polynomial.C ((-1 : ℂ) ^ k.val * (k.val.factorial : ℂ))) /
+        algebraMap (Polynomial ℂ) (RatFunc ℂ) (Polynomial.X ^ (k.val + 1)) := by
     rw [shiftTerm, RatFunc.algebraMap_C, map_pow, RatFunc.algebraMap_X]
   obtain ⟨hden, hev⟩ := ratFunc_denom_eval_ne_zero_and_eval_eq hq heq
   exact ⟨hden, by rw [hev, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]⟩
@@ -433,13 +442,13 @@ private theorem shiftTerm_regularAt {m : ℕ} {z : ℂ} (hz : z ≠ 0) (k : Fin 
 private noncomputable def evalDigammaAt {m : ℕ} (z : ℂ)
     (P : MvPolynomial (Fin (m + 1)) (RatFunc ℂ)) : ℂ :=
   ∑ d ∈ P.support, RatFunc.eval (RingHom.id ℂ) z (P.coeff d) *
-    d.prod (fun k e ↦ iteratedDeriv k.1 digamma z ^ e)
+    d.prod (fun k e ↦ iteratedDeriv k.val digamma z ^ e)
 
 private theorem evalDigammaAt_map_subtype {m : ℕ} (z : ℂ)
     (Q : MvPolynomial (Fin (m + 1)) (regularAt z)) :
     evalDigammaAt z (MvPolynomial.map (regularAt z).subtype Q) =
       MvPolynomial.eval₂ (evalRegularAt z)
-        (fun k : Fin (m + 1) ↦ iteratedDeriv k.1 digamma z) Q := by
+        (fun k : Fin (m + 1) ↦ iteratedDeriv k.val digamma z) Q := by
   rw [evalDigammaAt, MvPolynomial.eval₂_eq']
   have hsupp : (MvPolynomial.map (regularAt z).subtype Q).support = Q.support := by
     ext d; simp only [MvPolynomial.mem_support_iff, MvPolynomial.coeff_map, ne_eq]
@@ -457,9 +466,9 @@ private theorem exists_liftRegular {m : ℕ} {z : ℂ} (P : MvPolynomial (Fin (m
   ext d; rw [MvPolynomial.coeff_map, MvPolynomial.coeff_sum]
   simp only [MvPolynomial.coeff_monomial]
   by_cases hd : d ∈ P.support
-  · rw [Finset.sum_eq_single d (fun _ _ h ↦ ite_eq_right h) (fun h ↦ False.elim (h hd)),
+  · rw [Finset.sum_eq_single d (fun _ _ h ↦ ite_eq_right h.symm) (fun h ↦ False.elim (h hd)),
       ite_eq_left rfl, dite_eq_left hd]; rfl
-  · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right fun h : b = d ↦ hd (h ▸ hb), map_zero,
+  · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right fun h : d = b ↦ hd (h.symm ▸ hb), map_zero,
       MvPolynomial.notMem_support_iff.mp hd]
 
 private def VanishesOnDigamma {m : ℕ} (P : MvPolynomial (Fin (m + 1)) (RatFunc ℂ)) : Prop :=
@@ -532,9 +541,9 @@ private theorem VanishesOnDigamma.shift {m : ℕ} {P : MvPolynomial (Fin (m + 1)
         MvPolynomial.map_C]; rfl
   have hev (R : MvPolynomial (Fin (m + 1)) (regularAt (z + 1))) :
       MvPolynomial.eval₂ (evalRegularAt z)
-          (fun k : Fin (m + 1) ↦ iteratedDeriv k.1 digamma z) (shiftReg R) =
+          (fun k : Fin (m + 1) ↦ iteratedDeriv k.val digamma z) (shiftReg R) =
         MvPolynomial.eval₂ (evalRegularAt (z + 1))
-          (fun k : Fin (m + 1) ↦ iteratedDeriv k.1 digamma (z + 1)) R := by
+          (fun k : Fin (m + 1) ↦ iteratedDeriv k.val digamma (z + 1)) R := by
     induction R using MvPolynomial.induction_on with
     | C a =>
       simp only [shiftReg, MvPolynomial.eval₂Hom_C, RingHom.comp_apply, MvPolynomial.eval₂_C]
@@ -544,8 +553,8 @@ private theorem VanishesOnDigamma.shift {m : ℕ} {P : MvPolynomial (Fin (m + 1)
       rw [map_mul, MvPolynomial.eval₂_mul, MvPolynomial.eval₂_mul, MvPolynomial.eval₂_X, ha]
       congr 1; simp only [shiftReg, MvPolynomial.eval₂Hom_X', MvPolynomial.eval₂_add,
         MvPolynomial.eval₂_X, MvPolynomial.eval₂_C]
-      change iteratedDeriv k.1 digamma z + RatFunc.eval (RingHom.id ℂ) z (shiftTerm k) = _
-      rw [(shiftTerm_regularAt hz0 k).2, iteratedDeriv_digamma_add_one k.1 hz]
+      change iteratedDeriv k.val digamma z + RatFunc.eval (RingHom.id ℂ) z (shiftTerm k) = _
+      rw [(shiftTerm_regularAt hz0 k).2, iteratedDeriv_digamma_add_one k.val hz]
   rw [← hmap Q, evalDigammaAt_map_subtype, hev Q, ← evalDigammaAt_map_subtype]
   exact hS (z + 1) (by simp; linarith) (fun h ↦ hzn (Or.inl h)) hPreg
 
@@ -566,7 +575,7 @@ private theorem VanishesOnDigamma.eq_zero_of_C {m : ℕ} {a : RatFunc ℂ}
     fun d _ ↦ by
       by_cases hd0 : d = 0
       · subst hd0; rw [MvPolynomial.coeff_C, ite_eq_left rfl]; exact hdenz
-      · rw [MvPolynomial.coeff_C, ite_eq_right (Ne.symm hd0)]; exact (regularAt _).zero_mem
+      · rw [MvPolynomial.coeff_C, ite_eq_right hd0]; exact (regularAt _).zero_mem
   rw [show (MvPolynomial.C a : MvPolynomial (Fin (m + 1)) (RatFunc ℂ)) =
       MvPolynomial.map (regularAt ((n + 1 : ℕ) : ℂ)).subtype (MvPolynomial.C ⟨a, hdenz⟩) by
     rw [MvPolynomial.map_C]; rfl, evalDigammaAt_map_subtype, MvPolynomial.eval₂_C] at h0
@@ -596,7 +605,7 @@ private lemma coeff_shiftMvPoly_subtop {m d : ℕ}
     (hcj : ∀ j : Fin (m + 1), P.coeff (N + Finsupp.single j 1) = RatFunc.C (cj j)) :
     (shiftMvPoly m P).coeff N = ratShiftHom (P.coeff N) +
       ∑ j : Fin (m + 1), RatFunc.C (cj j * ((N j + 1 : ℕ) : ℂ) *
-        (-1 : ℂ) ^ j.1 * (j.1.factorial : ℂ)) / RatFunc.X ^ (j.1 + 1) := by
+        (-1 : ℂ) ^ j.val * (j.val.factorial : ℂ)) / RatFunc.X ^ (j.val + 1) := by
   classical
   conv_lhs => rw [P.as_sum, map_sum, MvPolynomial.coeff_sum]
   rw [← Finset.sum_filter_add_sum_filter_not P.support (fun M ↦ M.sum (fun _ k ↦ k) = d), add_comm]
@@ -622,7 +631,7 @@ private lemma coeff_shiftMvPoly_subtop {m d : ℕ}
         (fun h ↦ False.elim (h (Finset.mem_filter.mpr ⟨hmem, by
           rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl),
             Finsupp.sum_single_index rfl, hN_deg]⟩))), ite_eq_left rfl, hcj j, ratShiftHom_C]
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same, shiftTerm, map_mul, map_natCast,
+      simp only [add_apply, Finsupp.single_eq_same, shiftTerm, map_mul, map_natCast,
         mul_div_assoc', mul_assoc]
     · rw [Finset.sum_eq_zero fun M hM ↦ ite_eq_right fun hEq : M = N + Finsupp.single j 1 ↦
         hmem (hEq ▸ (Finset.mem_filter.mp hM).1)]
@@ -724,10 +733,10 @@ theorem isDiffTransOn_digamma_re_pos : IsDiffTransOn {z : ℂ | 0 < z.re} digamm
       hN_deg])
   have hcoeff_N : P.coeff N = ratShiftHom (P.coeff N) +
       ∑ j : Fin (m + 1), RatFunc.C (cj j * ((N j + 1 : ℕ) : ℂ) *
-        (-1 : ℂ) ^ j.1 * (j.1.factorial : ℂ)) / RatFunc.X ^ (j.1 + 1) := by
+        (-1 : ℂ) ^ j.val * (j.val.factorial : ℂ)) / RatFunc.X ^ (j.val + 1) := by
     rw [← coeff_shiftMvPoly_subtop hP_deg.le N hN_deg cj hcj, hshift_eq]
   refine not_ratShift_sub_eq_sum_inv_pow (-P.coeff N)
-    (fun j ↦ cj j * ((N j + 1 : ℕ) : ℂ) * (-1 : ℂ) ^ j.1 * (j.1.factorial : ℂ))
+    (fun j ↦ cj j * ((N j + 1 : ℕ) : ℂ) * (-1 : ℂ) ^ j.val * (j.val.factorial : ℂ))
     ⟨r, ?_⟩ (by rw [map_neg]; linear_combination hcoeff_N)
   have hcr : cj r = 1 := RatFunc.C_injective (by rw [← hcj r, hN_add, hP_M₀, map_one])
   rw [hcr, one_mul]

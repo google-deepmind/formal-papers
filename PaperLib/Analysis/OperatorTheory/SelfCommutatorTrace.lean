@@ -90,7 +90,7 @@ private lemma norm_starProjection_sq_eq_sum (M : Submodule 𝕜 H) [M.HasOrthogo
   have hp : ‖p‖ = ‖M.starProjection y‖ := rfl
   rw [← hp, ← hpar]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Submodule.coe_inner, inner_starProjection_right M (b j).2 y]
+  rw [Submodule.coe_inner, inner_starProjection_right M (b j).property y]
 
 end ProjectionHelpers
 
@@ -113,10 +113,10 @@ theorem IsPositive.sum_re_inner_starProjection_le_sum_basis {A : H →L[𝕜] H}
       map_smul' := fun c x ↦ Subtype.ext (by simp) }
   have hAM_inner_left : ∀ x y : M, ⟪AM x, y⟫_𝕜 = ⟪A (x : H), (y : H)⟫_𝕜 := fun x y ↦ by
     rw [Submodule.coe_inner]
-    exact inner_starProjection_left M (A (x : H)) y.2
+    exact inner_starProjection_left M (A (x : H)) y.property
   have hAM_inner_right : ∀ x y : M, ⟪x, AM y⟫_𝕜 = ⟪(x : H), A (y : H)⟫_𝕜 := fun x y ↦ by
     rw [Submodule.coe_inner]
-    exact inner_starProjection_right M x.2 (A (y : H))
+    exact inner_starProjection_right M x.property (A (y : H))
   have hAM : AM.IsSymmetric := fun x y ↦ by
     rw [hAM_inner_left, hAM_inner_right]
     exact hAsym (x : H) (y : H)
@@ -167,7 +167,7 @@ theorem IsPositive.sum_re_inner_starProjection_le_sum_basis {A : H →L[𝕜] H}
         change RCLike.re ⟪A (pk : H), (pk : H)⟫_𝕜 = _
         rw [hquad pk]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
-        rw [Submodule.coe_inner, inner_starProjection_right M (e r).2 (w k),
+        rw [Submodule.coe_inner, inner_starProjection_right M (e r).property (w k),
           ← inner_conj_symm (w k) (e r : H), RCLike.norm_conj]
       simp_rw [hterm]
       rw [Finset.sum_comm]
@@ -281,8 +281,8 @@ theorem IsHyponormal.sum_re_inner_selfCommutator_starProjection_le_of_codim_le_o
         · exact bO.orthonormal.1 j
       · rintro (i | j) (i' | j') hne'
         · exact bL.orthonormal.2 (fun h ↦ hne' (congrArg Sum.inl h))
-        · exact (bO j').2 (bL i : M) (bL i).2
-        · exact inner_eq_zero_symm.mp ((bO j).2 (bL i' : M) (bL i').2)
+        · exact (bO j').property (bL i : M) (bL i).property
+        · exact inner_eq_zero_symm.mp ((bO j).property (bL i' : M) (bL i').property)
         · exact bO.orthonormal.2 (fun h ↦ hne' (congrArg Sum.inr h))
     have hcard : Fintype.card (Fin n₁ ⊕ Fin n₂) = Module.finrank 𝕜 M := by
       simpa [Fintype.card_sum, Fintype.card_fin] using hsum_dim
@@ -318,7 +318,7 @@ theorem IsHyponormal.sum_re_inner_selfCommutator_starProjection_le_of_codim_le_o
           have hmemL : (b (Sum.inl i) : H) ∈ L := by
             have : b (Sum.inl i) = (bL i : M) := hb_apply (Sum.inl i)
             rw [this]
-            exact (bL i).2
+            exact (bL i).property
           have hmemM : T (b (Sum.inl i) : H) ∈ M := hmap _ hmemL
           rw [Submodule.starProjection_eq_self_iff.mpr hmemM, sub_self, norm_zero,
             zero_pow two_ne_zero]

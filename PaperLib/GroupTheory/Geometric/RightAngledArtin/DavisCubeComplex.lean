@@ -4,7 +4,8 @@ public import PaperLib.Combinatorics.AbstractCubeComplex.Links
 public import PaperLib.GroupTheory.Geometric.RightAngledArtin.DavisComplex
 
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
-import TauCeti.GroupTheory.Coxeter.Parabolic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 import TauCeti.GroupTheory.Coxeter.StrongExchange
 
 /-!
@@ -36,6 +37,12 @@ The quotient complex `D_Γ / Λ` and cohomological dimension bridges live in `Da
   `SimpleGraph.length_inv_mul_le_card_of_mem_davisCube`,
   `SimpleGraph.length_inv_mul_le_two_card_of_cubicalDist_le_two`.
 - **Witness**: `SimpleGraph.witness_davisCubeComplex_cycleGraph_four_not_isLocallyFiveLarge`.
+
+## References
+
+* Jean-Francois Lafont, Barry Minemyer, Gangotryi Sorcar, Matthew Stover, Joseph Wells, *High
+  dimensional hyperbolic Coxeter groups that virtually fiber*, arXiv:2502.12906 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,18 +167,18 @@ private def davisCubeBoolChart {σ : Finset Γ.RightAngledCoxeterGroup}
         Set Γ.RightAngledCoxeterGroup)) :
     σ ≃ (S → Bool) :=
   Equiv.ofBijective
-    (fun x s ↦ decide (Multiplicative.toAdd (Γ.racgAbelianization (w⁻¹ * x.1)) s.1 = 1))
+    (fun x s ↦ decide (Multiplicative.toAdd (Γ.racgAbelianization (w⁻¹ * x.val)) s.val = 1))
     ⟨by
       classical
       have hσ_cube := Γ.davisCube_eq_coset hS hσeq
       intro x y hxy
-      have hx_mem : x.1 ∈ Γ.davisCube w S hS := by rw [← hσ_cube]; exact x.2
-      have hy_mem : y.1 ∈ Γ.davisCube w S hS := by rw [← hσ_cube]; exact y.2
+      have hx_mem : x.val ∈ Γ.davisCube w S hS := by rw [← hσ_cube]; exact x.property
+      have hy_mem : y.val ∈ Γ.davisCube w S hS := by rw [← hσ_cube]; exact y.property
       have hx_par := (Γ.mem_davisCube_iff hS).mp hx_mem
       have hy_par := (Γ.mem_davisCube_iff hS).mp hy_mem
       obtain ⟨Tx, hxS, hTx, hxeq⟩ := exists_finset_prod_of_mem_parabolic Γ hS hx_par
       obtain ⟨Ty, hyS, hTy, hyeq⟩ := exists_finset_prod_of_mem_parabolic Γ hS hy_par
-      have hxy' : Γ.racgAbelianization (w⁻¹ * x.1) = Γ.racgAbelianization (w⁻¹ * y.1) := by
+      have hxy' : Γ.racgAbelianization (w⁻¹ * x.val) = Γ.racgAbelianization (w⁻¹ * y.val) := by
         apply Multiplicative.toAdd.injective; ext v
         by_cases hv : v ∈ S
         · have hdec := congr_fun hxy ⟨v, hv⟩; simp only [decide_eq_decide] at hdec
@@ -210,7 +217,7 @@ private lemma davisCubeBoolChart_apply {σ : Finset Γ.RightAngledCoxeterGroup}
         Set Γ.RightAngledCoxeterGroup))
     (x : σ) (s : S) :
     Γ.davisCubeBoolChart w hS hσeq x s =
-      decide (Multiplicative.toAdd (Γ.racgAbelianization (w⁻¹ * x.1)) s.1 = 1) :=
+      decide (Multiplicative.toAdd (Γ.racgAbelianization (w⁻¹ * x.val)) s.val = 1) :=
   rfl
 
 private lemma mem_davisCube_subset_coord_iff
@@ -221,7 +228,7 @@ private lemma mem_davisCube_subset_coord_iff
         Set Γ.RightAngledCoxeterGroup))
     {u x : Γ.RightAngledCoxeterGroup} (hu : u ∈ σ) (hx : x ∈ σ)
     {T : Finset V} (hT : Γ.IsClique (T : Set V)) :
-    x ∈ Γ.davisCube u T hT ↔ ∀ s : S, s.1 ∉ T →
+    x ∈ Γ.davisCube u T hT ↔ ∀ s : S, s.val ∉ T →
       Γ.davisCubeBoolChart w hS hσeq ⟨x, hx⟩ s =
         Γ.davisCubeBoolChart w hS hσeq ⟨u, hu⟩ s := by
   classical
@@ -236,14 +243,14 @@ private lemma mem_davisCube_subset_coord_iff
         Multiplicative.toAdd (Γ.racgAbelianization (u⁻¹ * x)) s := fun s ↦ by
     rw [show w⁻¹ * x = (w⁻¹ * u) * (u⁻¹ * x) by group, map_mul, toAdd_mul, Pi.add_apply]
   refine ⟨fun hxT s hsT ↦ ?_, fun hall ↦ ?_⟩
-  · have hsU : s.1 ∉ U := fun hsU ↦ by
+  · have hsU : s.val ∉ U := fun hsU ↦ by
       obtain ⟨U', hU'T, hU', hU'eq⟩ :=
         exists_finset_prod_of_mem_parabolic Γ hT ((Γ.mem_davisCube_iff hT).mp hxT)
       have := Γ.racgProd_inj hU hU' (hUeq.symm.trans hU'eq)
       subst this; exact hsT (hU'T hsU)
-    have h0 : Multiplicative.toAdd (Γ.racgAbelianization (u⁻¹ * x)) s.1 = 0 := by
+    have h0 : Multiplicative.toAdd (Γ.racgAbelianization (u⁻¹ * x)) s.val = 0 := by
       rw [hUeq, Γ.racgAbelianization_racgProd hU]; simp [hsU]
-    simp only [davisCubeBoolChart_apply, hux_diff s.1, h0, add_zero]
+    simp only [davisCubeBoolChart_apply, hux_diff s.val, h0, add_zero]
   · rw [Γ.mem_davisCube_iff hT, hUeq]
     refine Γ.racgProd_mem_parabolic hU (fun v hv ↦ ?_)
     by_contra hvT
@@ -289,10 +296,10 @@ private lemma davisCube_subcube_iff {σ : Finset Γ.RightAngledCoxeterGroup}
     obtain ⟨u, hu⟩ := Γ.nonempty_of_mem_davisCubes hτ
     obtain ⟨T, hT, _, rfl⟩ :=
       Γ.exists_subset_davisCube_of_subset hτ hS hu (hσ_cube ▸ hτσ)
-    refine ⟨fun i ↦ if (eS.symm i).1 ∈ T then none else some (e ⟨u, hτσ hu⟩ i),
+    refine ⟨fun i ↦ if (eS.symm i).val ∈ T then none else some (e ⟨u, hτσ hu⟩ i),
       Set.ext fun x ↦
         ⟨fun hx ↦ ⟨hτσ hx, fun i b hb ↦ ?_⟩, fun ⟨hxσ, hfx⟩ ↦ ?_⟩⟩
-    · by_cases hmem : (eS.symm i).1 ∈ T
+    · by_cases hmem : (eS.symm i).val ∈ T
       · simp [hmem] at hb
       · simp only [hmem, ↓reduceIte, Option.mem_def, Option.some.injEq] at hb
         simpa [← hb, e, davisCubeFinEquiv, eS] using
@@ -301,8 +308,8 @@ private lemma davisCube_subcube_iff {σ : Finset Γ.RightAngledCoxeterGroup}
     · exact (Γ.mem_davisCube_subset_coord_iff w hS hσeq (hτσ hu) hxσ hT).mpr fun s hsT ↦
         (he_iff (hτσ hu) hxσ s).mp (hfx (eS s) (e ⟨u, hτσ hu⟩ (eS s)) (by simp [hsT]))
   · rintro ⟨f, hf⟩
-    let u := (e.symm (fun i ↦ (f i).getD false)).1
-    have huσ : u ∈ σ := (e.symm _).2
+    let u := (e.symm (fun i ↦ (f i).getD false)).val
+    have huσ : u ∈ σ := (e.symm _).property
     have hu_mem : ∀ i, ∀ b ∈ f i, e ⟨u, huσ⟩ i = b := fun i b hb ↦ by
       have : (⟨u, huσ⟩ : σ) = e.symm (fun i ↦ (f i).getD false) := Subtype.ext rfl
       rw [this, e.apply_symm_apply, hb]; rfl
@@ -315,13 +322,13 @@ private lemma davisCube_subcube_iff {σ : Finset Γ.RightAngledCoxeterGroup}
           (Γ.mem_davisCube_subset_coord_iff w hS hσeq huσ hxσ hT).mpr
             fun s hsT ↦ (he_iff huσ hxσ s).mp ?_, fun hx ↦ ?_⟩
       · obtain ⟨b, hb⟩ := Option.ne_none_iff_exists'.mp fun hn ↦
-          hsT (Finset.mem_filter.mpr ⟨s.2, s.2, hn⟩)
+          hsT (Finset.mem_filter.mpr ⟨s.property, s.property, hn⟩)
         rw [hfx (eS s) b hb, hu_mem (eS s) b hb]
       · have hxσ : x ∈ σ := by
           rw [hσ_cube, (Γ.davisCube_eq_of_mem hS (hσ_cube ▸ huσ)).symm]
           exact (Γ.davisCube_subset_davisCube_iff hT hS).mpr hTS hx
         refine ⟨hxσ, fun i b hb ↦ ?_⟩
-        have hsT : (eS.symm i).1 ∉ T := fun hm ↦ by
+        have hsT : (eS.symm i).val ∉ T := fun hm ↦ by
           have : f i = none := by simpa using (Finset.mem_filter.mp hm).2.2
           simp [this] at hb
         have heq := (he_iff huσ hxσ (eS.symm i)).mpr
@@ -470,7 +477,7 @@ private lemma racgAbelianization_wordProd_eraseIdx [DecidableEq V] (l : List V)
     Multiplicative.toAdd (Γ.racgAbelianization (Γ.rightAngledCoxeterSystem.wordProd l)) v =
       Multiplicative.toAdd
         (Γ.racgAbelianization (Γ.rightAngledCoxeterSystem.wordProd (l.eraseIdx i))) v +
-        if v = l[i.1] then (1 : ZMod 2) else 0 := by
+        if v = l[i.val] then (1 : ZMod 2) else 0 := by
   induction l with
   | nil => exact Fin.elim0 i
   | cons a t ih =>
@@ -482,7 +489,7 @@ private lemma racgAbelianization_wordProd_eraseIdx [DecidableEq V] (l : List V)
     | succ j =>
       change _ = Multiplicative.toAdd
         (Γ.racgAbelianization (Γ.rightAngledCoxeterSystem.wordProd (a :: t.eraseIdx j))) v +
-        if v = t[j.1] then (1 : ZMod 2) else 0
+        if v = t[j.val] then (1 : ZMod 2) else 0
       rw [CoxeterSystem.wordProd_cons, ← Γ.racgSimple_def, map_mul, toAdd_mul, Pi.add_apply,
         Γ.racgAbelianization_racgSimple, ih j, CoxeterSystem.wordProd_cons, ← Γ.racgSimple_def,
         map_mul, toAdd_mul, Pi.add_apply, Γ.racgAbelianization_racgSimple]
@@ -897,8 +904,8 @@ theorem mem_cubicalBall_two_davisCubeComplex_iff {w₀ : Γ.RightAngledCoxeterGr
         (Γ.image_mul_mem_davisCubes w₀⁻¹ hσ) fun v hv ↦ ?_), fun h ↦ h.1⟩
   obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hv
   obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hu
-  have h2 := Γ.cubicalDist_davisCubeComplex_mul_left w₀ 1 (w₀⁻¹ * x.1)
-  rw [mul_one, mul_inv_cancel_left] at h2; exact h2 ▸ x.2.2
+  have h2 := Γ.cubicalDist_davisCubeComplex_mul_left w₀ 1 (w₀⁻¹ * x.val)
+  rw [mul_one, mul_inv_cancel_left] at h2; exact h2 ▸ x.property.2
 
 private lemma cubicalDist_le_two_of_mem_davisTwoNeighborhood {w₀ : Γ.RightAngledCoxeterGroup}
     {τ : Finset Γ.RightAngledCoxeterGroup} (hτ : τ ∈ Γ.davisTwoNeighborhood w₀)
@@ -935,33 +942,33 @@ def davisCubeComplexCubicalBallTwoOrderIso (w₀ : Γ.RightAngledCoxeterGroup) :
       Finset { u : Γ.RightAngledCoxeterGroup //
         Γ.davisCubeComplex.cubicalAdjGraph.Reachable w₀ u ∧
           Γ.davisCubeComplex.cubicalDist w₀ u ≤ 2 } :=
-    τ.1.attach.image fun x ↦
-      ⟨x.1, Γ.connected_cubicalAdjGraph_davisCubeComplex w₀ x.1,
-        Γ.cubicalDist_le_two_of_mem_davisTwoNeighborhood τ.2 x.2⟩
-  have himg : ∀ τ, (toBall τ).image Subtype.val = τ.1 := fun τ ↦ Finset.ext fun x ↦
+    τ.val.attach.image fun x ↦
+      ⟨x.val, Γ.connected_cubicalAdjGraph_davisCubeComplex w₀ x.val,
+        Γ.cubicalDist_le_two_of_mem_davisTwoNeighborhood τ.property x.property⟩
+  have himg : ∀ τ, (toBall τ).image Subtype.val = τ.val := fun τ ↦ Finset.ext fun x ↦
     ⟨fun h ↦ by
       obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp h
-      obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hy; exact hyx ▸ z.2,
+      obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hy; exact hyx ▸ z.property,
      fun hx ↦ Finset.mem_image.mpr
        ⟨⟨x, Γ.connected_cubicalAdjGraph_davisCubeComplex w₀ x,
-         Γ.cubicalDist_le_two_of_mem_davisTwoNeighborhood τ.2 hx⟩,
+         Γ.cubicalDist_le_two_of_mem_davisTwoNeighborhood τ.property hx⟩,
         Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩, rfl⟩⟩
   exact
     { toFun := fun σ ↦
-        ⟨σ.1.image Subtype.val, (Γ.mem_cubicalBall_two_davisCubeComplex_iff).mp σ.2⟩
+        ⟨σ.val.image Subtype.val, (Γ.mem_cubicalBall_two_davisCubeComplex_iff).mp σ.property⟩
       invFun := fun τ ↦
         ⟨toBall τ, (Γ.mem_cubicalBall_two_davisCubeComplex_iff).mpr
-          (by rw [himg]; exact τ.2)⟩
+          (by rw [himg]; exact τ.property)⟩
       left_inv := fun σ ↦ Subtype.ext (Finset.ext fun ⟨x, hx⟩ ↦
         ⟨fun h ↦ by
           obtain ⟨y, -, hyx⟩ := Finset.mem_image.mp h
-          obtain ⟨u, hu, huy⟩ := Finset.mem_image.mp y.2
+          obtain ⟨u, hu, huy⟩ := Finset.mem_image.mp y.property
           exact (Subtype.ext (huy.trans (congrArg Subtype.val hyx)) : u = ⟨x, hx⟩) ▸ hu,
          fun h ↦ Finset.mem_image.mpr
            ⟨⟨x, Finset.mem_image_of_mem _ h⟩, Finset.mem_attach _ _, rfl⟩⟩)
       right_inv := fun τ ↦ Subtype.ext (himg τ)
       map_rel_iff' := fun {σ₁ σ₂} ↦ by
-        change σ₁.1.image Subtype.val ⊆ σ₂.1.image Subtype.val ↔ σ₁.1 ⊆ σ₂.1
+        change σ₁.val.image Subtype.val ⊆ σ₂.val.image Subtype.val ↔ σ₁.val ⊆ σ₂.val
         exact ⟨fun h x hx ↦ by
           obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp (h (Finset.mem_image_of_mem _ hx))
           exact Subtype.ext hyx ▸ hy, Finset.image_subset_image⟩ }
@@ -1018,9 +1025,9 @@ theorem davisCubeComplex_noDisconnectingCubes
     have : Nonempty { v : Γ.RightAngledCoxeterGroup | v ∉ Γ.davisCube w S hS } :=
       ⟨⟨w * Γ.racgSimple t, hnot_mem⟩⟩
     refine ⟨fun a b ↦ ?_⟩
-    obtain ⟨γ, hγ⟩ := Γ.no_disconnecting_cubes_davisCubes hconn hσ a.2 b.2
+    obtain ⟨γ, hγ⟩ := Γ.no_disconnecting_cubes_davisCubes hconn hσ a.property b.property
     rw [oneSkeleton_davisCubeComplex]
-    exact exists_walk_induce_of_support γ a.2 b.2 hγ
+    exact exists_walk_induce_of_support γ a.property b.property hγ
 
 /-- For finite `V`, any two elements of a Davis cube differ by Coxeter length at most
 `Nat.card V`. -/

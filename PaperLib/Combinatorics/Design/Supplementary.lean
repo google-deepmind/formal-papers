@@ -62,6 +62,8 @@ All results are proved under standard Lean axioms.
 * C. J. Colbourn and J. H. Dinitz (eds.), *Handbook of Combinatorial Designs*, 2nd ed.,
   Chapman & Hall/CRC, 2007.
 * D. R. Stinson, *Combinatorial Designs: Constructions and Analysis*, Springer, 2004.
+* Qianqian Yan, Junling Zhou, *Infinite Families of Linear Codes Supporting More t-Designs*,
+  arXiv:2106.10903 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

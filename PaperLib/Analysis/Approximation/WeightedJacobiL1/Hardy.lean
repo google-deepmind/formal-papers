@@ -42,6 +42,8 @@ estimates on $[-1 + \delta, 1 - \delta]$ for functions in `MemWeightedSobolev`:
 * Z. Ditzian and V. Totik, *Moduli of Smoothness*, Springer, 1987.
 * G. H. Hardy, J. E. Littlewood, and G. Pólya, *Inequalities*, 2nd ed., Cambridge University
   Press, 1952.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

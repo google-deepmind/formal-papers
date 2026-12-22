@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Topology.Sets.Clopens
 public import PaperLib.Logic.NonClassical.ModalAlgebra
 public import PaperLib.Order.Lattice.FilterIdeal
 public import Mathlib.Topology.Homeomorph.Lemmas
@@ -36,13 +37,18 @@ and provides concrete nontrivial positive and separation witnesses.
 - `StoneSpectrum.clopensOrderIso`, `StoneSpectrum.setEmbedding`,
   `StoneSpectrum.setEmbedding_injective`: Stone's algebraic clopen representation and power-set
   embedding.
-- `TopologicalSpace.Clopens.comap`, `StoneSpectrum.comap`,
+- `TopologicalSpace.Clopens.comapHom`, `StoneSpectrum.comap`,
   `StoneSpectrum.surjective_comap_iff_injective`, `StoneSpectrum.injective_comap_iff_surjective`:
   contravariant clopen and spectral pullbacks and unconditional injective–surjective morphism
   duality.
 - `StoneSpectrum.evalPoint`, `StoneSpectrum.evalContinuousMap`, `StoneSpectrum.evalHomeomorph`,
   `StoneSpectrum.exists_nontrivial_compact_not_totallyDisconnected_not_injective_evalPoint`:
   spatial Stone duality and nontrivial separation witnesses.
+
+## References
+
+* Rafał Gruszczyński, *Mathematical methods in region-based theories of space: the case of
+  Whitehead points*, arXiv:2103.14446 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,14 +147,14 @@ lattice homomorphisms `BoundedLatticeHom B Bool`, sending `F` to `fun a ↦ deci
 noncomputable def primePFilterEquivBoolHom :
     {F : Order.PFilter B // F.IsPrime} ≃ BoundedLatticeHom B Bool where
   toFun F :=
-    { toFun := fun a ↦ @decide (a ∈ F.1) (Classical.propDecidable (a ∈ F.1))
+    { toFun := fun a ↦ @decide (a ∈ F.val) (Classical.propDecidable (a ∈ F.val))
       map_sup' := fun a b ↦ by
-        have : F.1.IsPrime := F.2
+        have : F.val.IsPrime := F.property
         classical simp [Order.PFilter.sup_mem_iff]
       map_inf' := fun a b ↦ by classical simp
       map_top' := by classical simp
       map_bot' := by
-        have : F.1.IsPrime := F.2
+        have : F.val.IsPrime := F.property
         classical simp }
   invFun φ :=
     ⟨Order.IsPFilter.toPFilter <|
@@ -169,7 +175,7 @@ noncomputable def primePFilterEquivBoolHom :
         · exact ha (show φ a = true from hmax.symm.trans hab)
         · exact hb (show φ b = true from hmax.symm.trans hab)⟩
   left_inv F := Subtype.ext <| SetLike.ext fun a ↦ by
-    classical change decide (a ∈ F.1) = true ↔ a ∈ F.1; simp
+    classical change decide (a ∈ F.val) = true ↔ a ∈ F.val; simp
   right_inv φ := BoundedLatticeHom.ext fun a ↦ Bool.eq_iff_iff.mpr <| by
     change @decide (φ a = true) (Classical.propDecidable _) = true ↔ φ a = true
     exact @decide_eq_true_iff (φ a = true) (Classical.propDecidable _)
@@ -178,12 +184,12 @@ noncomputable def primePFilterEquivBoolHom :
 @[simp, grind =] lemma primePFilterEquivBoolHom_apply
     (F : {F : Order.PFilter B // F.IsPrime}) (a : B) :
     primePFilterEquivBoolHom B F a =
-      @decide (a ∈ F.1) (Classical.propDecidable (a ∈ F.1)) := rfl
+      @decide (a ∈ F.val) (Classical.propDecidable (a ∈ F.val)) := rfl
 
 /-- Membership characterization for `(BooleanAlgebra.primePFilterEquivBoolHom B).symm`. -/
 @[simp, grind =] lemma mem_primePFilterEquivBoolHom_symm_apply
     (φ : BoundedLatticeHom B Bool) (a : B) :
-    a ∈ ((primePFilterEquivBoolHom B).symm φ).1 ↔ φ a = true := Iff.rfl
+    a ∈ ((primePFilterEquivBoolHom B).symm φ).val ↔ φ a = true := Iff.rfl
 
 end BoolHom
 
@@ -228,7 +234,7 @@ variable (B) in
 def equivSubtype :
     StoneSpectrum B ≃ {F : Order.PFilter B // F.IsPrime} where
   toFun U := ⟨U.toPFilter, U.isPrime⟩
-  invFun F := ⟨F.1, F.2⟩
+  invFun F := ⟨F.val, F.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -236,7 +242,7 @@ def equivSubtype :
     equivSubtype B U = ⟨U.toPFilter, U.isPrime⟩ := rfl
 
 @[simp, grind =] lemma equivSubtype_symm_apply (F : {F : Order.PFilter B // F.IsPrime}) :
-    (equivSubtype B).symm F = ⟨F.1, F.2⟩ := rfl
+    (equivSubtype B).symm F = ⟨F.val, F.property⟩ := rfl
 
 @[simp, grind =] lemma mem_mk {F : Order.PFilter B} {hF : F.IsPrime} {a : B} :
     a ∈ (⟨F, hF⟩ : StoneSpectrum B) ↔ a ∈ F := Iff.rfl
@@ -422,7 +428,7 @@ private lemma range_indicator_eq :
         map_top' := htop
         map_bot' := hbot }
     let F := (BooleanAlgebra.primePFilterEquivBoolHom B).symm φ
-    refine ⟨⟨F.1, F.2⟩, funext fun a ↦ Bool.eq_iff_iff.mpr ?_⟩
+    refine ⟨⟨F.val, F.property⟩, funext fun a ↦ Bool.eq_iff_iff.mpr ?_⟩
     rw [indicator_eq_true_iff, mem_mk]
     exact BooleanAlgebra.mem_primePFilterEquivBoolHom_symm_apply φ a
 
@@ -480,9 +486,9 @@ theorem basicClopen_injective : Function.Injective (basicClopen (B := B)) :=
 proved by extracting a finite basic-set subcover of any compact clopen set. -/
 theorem basicClopen_surjective : Function.Surjective (basicClopen (B := B)) := by
   intro K
-  have hbasis : ∀ u : K, ∃ a : B, u.1 ∈ basicSet a ∧ basicSet a ⊆ K := fun u ↦ by
+  have hbasis : ∀ u : K, ∃ a : B, u.val ∈ basicSet a ∧ basicSet a ⊆ K := fun u ↦ by
     obtain ⟨_, ⟨a, rfl⟩, hu, haK⟩ :=
-      isTopologicalBasis_range_basicSet.exists_subset_of_mem_open u.2 K.isOpen
+      isTopologicalBasis_range_basicSet.exists_subset_of_mem_open u.property K.isOpen
     exact ⟨a, hu, haK⟩
   choose a ha_mem ha_sub using hbasis
   obtain ⟨t, ht⟩ := K.isClosed.isCompact.elim_finite_subcover
@@ -538,40 +544,34 @@ end StoneSpectrum
 
 namespace TopologicalSpace.Clopens
 
-section Comap
+section ComapHom
 
 variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 
 /-- Contravariant clopen pullback bounded lattice homomorphism
-$g^* : \mathrm{Clopen}(Y) \to \mathrm{Clopen}(X)$ induced by a continuous map $g : C(X, Y)$. -/
-def comap (g : C(X, Y)) : BoundedLatticeHom (Clopens Y) (Clopens X) where
-  toFun V := ⟨g ⁻¹' V, V.isClopen.preimage g.continuous⟩
-  map_sup' _ _ := rfl
-  map_inf' _ _ := rfl
-  map_top' := rfl
-  map_bot' := rfl
-
-/-- Definitional unfolding of `TopologicalSpace.Clopens.comap`. -/
-lemma comap_def (g : C(X, Y)) (V : Clopens Y) :
-    comap g V = ⟨g ⁻¹' V, V.isClopen.preimage g.continuous⟩ := rfl
+$g^* : \mathrm{Clopen}(Y) \to \mathrm{Clopen}(X)$ induced by a continuous map $g : C(X, Y)$,
+bundling `TopologicalSpace.Clopens.comap g` as a `BoundedLatticeHom`. -/
+def comapHom (g : C(X, Y)) : BoundedLatticeHom (Clopens Y) (Clopens X) where
+  toFun := comap g
+  map_sup' := comap_sup g
+  map_inf' := comap_inf g
+  map_top' := comap_top g
+  map_bot' := comap_bot g
 
 @[simp, grind =]
-lemma coe_comap (g : C(X, Y)) (V : Clopens Y) : (comap g V : Set X) = g ⁻¹' V := rfl
+lemma comapHom_apply (g : C(X, Y)) (V : Clopens Y) : comapHom g V = comap g V := rfl
 
+/-- Clopen pullback homomorphism along the identity continuous map is the identity homomorphism. -/
 @[simp, grind =]
-lemma mem_comap {g : C(X, Y)} {V : Clopens Y} {x : X} : x ∈ comap g V ↔ g x ∈ V := Iff.rfl
+theorem comapHom_id : comapHom (ContinuousMap.id X) = BoundedLatticeHom.id (Clopens X) :=
+  BoundedLatticeHom.ext fun V ↦ comap_id V
 
-/-- Clopen pullback along the identity continuous map is the identity homomorphism. -/
-@[simp, grind =]
-theorem comap_id : comap (ContinuousMap.id X) = BoundedLatticeHom.id (Clopens X) := by
-  ext V x; rfl
+/-- Contravariant functoriality of `TopologicalSpace.Clopens.comapHom` under map composition. -/
+@[simp, grind =] theorem comapHom_comp (h : C(Y, Z)) (g : C(X, Y)) :
+    comapHom (h.comp g) = (comapHom g).comp (comapHom h) :=
+  BoundedLatticeHom.ext fun W ↦ comap_comp h g W
 
-/-- Contravariant functoriality of `TopologicalSpace.Clopens.comap` under map composition. -/
-@[simp, grind =] theorem comap_comp (h : C(Y, Z)) (g : C(X, Y)) :
-    comap (h.comp g) = (comap g).comp (comap h) := by
-  ext W x; rfl
-
-end Comap
+end ComapHom
 
 end TopologicalSpace.Clopens
 
@@ -629,7 +629,7 @@ theorem comap_id : comap (BoundedLatticeHom.id A) = ContinuousMap.id (StoneSpect
 @[simp, grind =] theorem clopens_comap_comap_basicClopen (f : BoundedLatticeHom A B) (a : A) :
     TopologicalSpace.Clopens.comap (comap f) (basicClopen a) = basicClopen (f a) := by
   ext U
-  exact mem_comap
+  simp
 
 /-- Naturality of Stone's clopen representation with respect to `StoneSpectrum.comap` and
 `TopologicalSpace.Clopens.comap`. -/
@@ -793,17 +793,18 @@ theorem evalPoint_surjective [CompactSpace X] :
   intro U
   let ι := {V : TopologicalSpace.Clopens X // V ∈ U}
   have _ : Nonempty ι := ⟨⟨⊤, U.top_mem⟩⟩
-  have hdir : Directed (· ≥ ·) (fun v : ι ↦ (v.1 : Set X)) := by
+  have hdir : Directed (· ≥ ·) (fun v : ι ↦ (v.val : Set X)) := by
     rintro ⟨V₁, hV₁⟩ ⟨V₂, hV₂⟩
     exact ⟨⟨V₁ ⊓ V₂, U.toPFilter.inf_mem hV₁ hV₂⟩, Set.inter_subset_left, Set.inter_subset_right⟩
-  have hne : ∀ v : ι, (v.1 : Set X).Nonempty := by
+  have hne : ∀ v : ι, (v.val : Set X).Nonempty := by
     rintro ⟨V, hV⟩
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     have hVbot : V = ⊥ := TopologicalSpace.Clopens.ext hemp
     exact U.bot_notMem (hVbot ▸ hV)
   obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-    (fun v : ι ↦ (v.1 : Set X)) hdir hne (fun v ↦ v.1.isClosed.isCompact) (fun v ↦ v.1.isClosed)
+    (fun v : ι ↦ (v.val : Set X)) hdir hne (fun v ↦ v.val.isClosed.isCompact)
+        (fun v ↦ v.val.isClosed)
   refine ⟨x, StoneSpectrum.ext ?_⟩
   exact (Order.PFilter.eq_of_le_of_isPrime U.isPrime (evalPoint X x).isPrime.isProper
     fun V hV ↦ mem_evalPoint.mpr (Set.mem_iInter.mp hx ⟨V, hV⟩)).symm

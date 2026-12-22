@@ -190,10 +190,10 @@ theorem exists_nuclear_proj {I : Type*} {w : I → PosReal}
     intro a
     change (∑' c : Fin d, a c • (b c : WeightedC0 p I w)) = _
     exact tsum_fintype _
-  let Cπ : ℝ := ∑ c : Fin d, ∑ r : Fin d, ‖M⁻¹ c r‖ * (w (idx r)).1⁻¹
+  let Cπ : ℝ := ∑ c : Fin d, ∑ r : Fin d, ‖M⁻¹ c r‖ * (w (idx r)).val⁻¹
   have hCπ_nn : 0 ≤ Cπ :=
     Finset.sum_nonneg fun c _ => Finset.sum_nonneg fun r _ =>
-      mul_nonneg (norm_nonneg _) (inv_nonneg.mpr (w (idx r)).2.le)
+      mul_nonneg (norm_nonneg _) (inv_nonneg.mpr (w (idx r)).property.le)
   let πLin : WeightedC0 p I w →ₗ[ℂ_[p]] WeightedC0 p (Fin d) (fun _ => PosReal.one) :=
     { toFun := fun x =>
         ⟨fun c => ∑ r : Fin d, M⁻¹ c r * x (idx r), by
@@ -218,19 +218,20 @@ theorem exists_nuclear_proj {I : Type*} {w : I → PosReal}
       refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
         (mul_nonneg hCπ_nn (norm_nonneg x)) fun r _ => ?_
       rw [norm_mul]
-      have hx : ‖x (idx r)‖ ≤ (w (idx r)).1⁻¹ * ‖x‖ := by
-        rw [inv_mul_eq_div, le_div_iff₀ (w (idx r)).2]
+      have hx : ‖x (idx r)‖ ≤ (w (idx r)).val⁻¹ * ‖x‖ := by
+        rw [inv_mul_eq_div, le_div_iff₀ (w (idx r)).property]
         exact WeightedC0.term_le_norm x (idx r)
-      have hterm : ‖M⁻¹ c r‖ * (w (idx r)).1⁻¹ ≤ Cπ :=
+      have hterm : ‖M⁻¹ c r‖ * (w (idx r)).val⁻¹ ≤ Cπ :=
         le_trans
           (Finset.single_le_sum (fun k _ => mul_nonneg (norm_nonneg _)
-            (inv_nonneg.mpr (w (idx k)).2.le)) (Finset.mem_univ r))
+            (inv_nonneg.mpr (w (idx k)).property.le)) (Finset.mem_univ r))
           (Finset.single_le_sum (fun k _ => Finset.sum_nonneg fun j _ =>
-            mul_nonneg (norm_nonneg _) (inv_nonneg.mpr (w (idx j)).2.le)) (Finset.mem_univ c))
+            mul_nonneg (norm_nonneg _) (inv_nonneg.mpr (w (idx j)).property.le))
+                (Finset.mem_univ c))
       calc
-        ‖M⁻¹ c r‖ * ‖x (idx r)‖ ≤ ‖M⁻¹ c r‖ * ((w (idx r)).1⁻¹ * ‖x‖) :=
+        ‖M⁻¹ c r‖ * ‖x (idx r)‖ ≤ ‖M⁻¹ c r‖ * ((w (idx r)).val⁻¹ * ‖x‖) :=
           mul_le_mul_of_nonneg_left hx (norm_nonneg _)
-        _ = (‖M⁻¹ c r‖ * (w (idx r)).1⁻¹) * ‖x‖ := by ring
+        _ = (‖M⁻¹ c r‖ * (w (idx r)).val⁻¹) * ‖x‖ := by ring
         _ ≤ Cπ * ‖x‖ := mul_le_mul_of_nonneg_right hterm (norm_nonneg x)
   have hπι : π.comp ι = ContinuousLinearMap.id ℂ_[p]
       (WeightedC0 p (Fin d) (fun _ => PosReal.one)) := by
@@ -269,7 +270,7 @@ theorem exists_nuclear_proj {I : Type*} {w : I → PosReal}
     intro x
     change ι (π x) ∈ E
     rw [hι_apply]
-    exact Submodule.sum_mem E fun c _ => Submodule.smul_mem E _ (b c).2
+    exact Submodule.sum_mem E fun c _ => Submodule.smul_mem E _ (b c).property
   have hP_fix : ∀ x ∈ E, P x = x := by
     intro x hx
     let xe : E := ⟨x, hx⟩
@@ -864,7 +865,7 @@ lemma finiteDimensional_genEigenspace_and_finrank_le {I : Type*} [DecidableEq I]
     intro v hv
     let S : Finset (WeightedC0 p I w) :=
       (Finset.univ : Finset (Fin (m + 1))).biUnion fun a =>
-        (Finset.range r).image fun j => (u ^ j) (v a).1
+        (Finset.range r).image fun j => (u ^ j) (v a).val
     let E : Submodule ℂ_[p] (WeightedC0 p I w) :=
       Submodule.span ℂ_[p] (S : Set (WeightedC0 p I w))
     have hE_fd : FiniteDimensional ℂ_[p] E :=
@@ -877,7 +878,7 @@ lemma finiteDimensional_genEigenspace_and_finrank_le {I : Type*} [DecidableEq I]
       obtain ⟨a, j, hj, rfl⟩ := hx
       clear hE_fd hj
       induction j with
-      | zero => rw [pow_zero]; exact (v a).2
+      | zero => rw [pow_zero]; exact (v a).property
       | succ j ihj =>
         rw [pow_succ']
         exact u_mem_genEigenspace u z r ihj
@@ -888,7 +889,7 @@ lemma finiteDimensional_genEigenspace_and_finrank_le {I : Type*} [DecidableEq I]
         simp only [Finset.mem_coe, S, Finset.mem_biUnion, Finset.mem_univ, true_and,
           Finset.mem_image, Finset.mem_range] at hy
         obtain ⟨a, j, hj, rfl⟩ := hy
-        have hstep : u ((u ^ j) (v a).1) = (u ^ (j + 1)) (v a).1 := by rw [pow_succ']; rfl
+        have hstep : u ((u ^ j) (v a).val) = (u ^ (j + 1)) (v a).val := by rw [pow_succ']; rfl
         rw [hstep]
         by_cases hj1 : j + 1 < r
         · refine Submodule.subset_span ?_
@@ -898,8 +899,8 @@ lemma finiteDimensional_genEigenspace_and_finrank_le {I : Type*} [DecidableEq I]
         · have hjeq : j + 1 = r := by omega
           rw [hjeq]
           have hnil :
-              ((ContinuousLinearMap.id ℂ_[p] (WeightedC0 p I w) - z • u) ^ r) (v a).1 = 0 :=
-            (v a).2
+              ((ContinuousLinearMap.id ℂ_[p] (WeightedC0 p I w) - z • u) ^ r) (v a).val = 0 :=
+            (v a).property
           let T0 : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w := -(z • u)
           have hcomm : Commute T0 (1 : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) :=
             Commute.one_right _
@@ -919,19 +920,19 @@ lemma finiteDimensional_genEigenspace_and_finrank_le {I : Type*} [DecidableEq I]
           rw [hbin, Finset.sum_range_succ] at hnil
           simp only [Nat.choose_self, Nat.cast_one, one_mul, add_apply,
             sum_apply, smul_apply] at hnil
-          have hpow_eq : (u ^ r) (v a).1 =
+          have hpow_eq : (u ^ r) (v a).val =
               -((-z) ^ r)⁻¹ • ∑ k ∈ Finset.range r,
-                ((r.choose k : ℂ_[p]) * (-z) ^ k) • (u ^ k) (v a).1 := by
+                ((r.choose k : ℂ_[p]) * (-z) ^ k) • (u ^ k) (v a).val := by
             have hnz : (-z) ^ r ≠ 0 := pow_ne_zero r (neg_ne_zero.mpr hz)
-            have h1 : (-z) ^ r • (u ^ r) (v a).1 =
+            have h1 : (-z) ^ r • (u ^ r) (v a).val =
                 -∑ k ∈ Finset.range r,
-                  ((r.choose k : ℂ_[p]) * (-z) ^ k) • (u ^ k) (v a).1 :=
+                  ((r.choose k : ℂ_[p]) * (-z) ^ k) • (u ^ k) (v a).val :=
               eq_neg_of_add_eq_zero_right hnil
             calc
-              (u ^ r) (v a).1 = ((-z) ^ r)⁻¹ • ((-z) ^ r • (u ^ r) (v a).1) := by
+              (u ^ r) (v a).val = ((-z) ^ r)⁻¹ • ((-z) ^ r • (u ^ r) (v a).val) := by
                 rw [smul_smul, inv_mul_cancel₀ hnz, one_smul]
               _ = -((-z) ^ r)⁻¹ • ∑ k ∈ Finset.range r,
-                    ((r.choose k : ℂ_[p]) * (-z) ^ k) • (u ^ k) (v a).1 := by
+                    ((r.choose k : ℂ_[p]) * (-z) ^ k) • (u ^ k) (v a).val := by
                 rw [h1, smul_neg, neg_smul]
           rw [hpow_eq]
           refine Submodule.smul_mem E _ (Submodule.sum_mem E fun k hk =>
@@ -943,18 +944,18 @@ lemma finiteDimensional_genEigenspace_and_finrank_le {I : Type*} [DecidableEq I]
         rw [Submodule.span_le]
         exact hgen
       exact hle hx
-    have hmem_v : ∀ a : Fin (m + 1), (v a).1 ∈ E := by
+    have hmem_v : ∀ a : Fin (m + 1), (v a).val ∈ E := by
       intro a
       cases r with
       | zero =>
-        have h0 : (v a).1 = 0 := (v a).2
+        have h0 : (v a).val = 0 := (v a).property
         rw [h0]; exact E.zero_mem
       | succ r' =>
         refine Submodule.subset_span ?_
         simp only [Finset.mem_coe, S, Finset.mem_biUnion, Finset.mem_univ, true_and,
           Finset.mem_image, Finset.mem_range]
         exact ⟨a, 0, Nat.zero_lt_succ r', rfl⟩
-    let wv : Fin (m + 1) → E := fun a => ⟨(v a).1, hmem_v a⟩
+    let wv : Fin (m + 1) → E := fun a => ⟨(v a).val, hmem_v a⟩
     have hwv_lin : LinearIndependent ℂ_[p] wv := by
       rw [linearIndependent_iff'] at hv ⊢
       intro s g hg a ha
@@ -1141,15 +1142,15 @@ theorem exists_intertwining_eigenvector_of_poly_mul_fredholmDet_eq
       rw [mul_comm z₀ q]
   let Lres : genEigenspace u (q * z₀) m₂ →ₗ[ℂ_[p]] genEigenspace u z₀ m₁ :=
     { toFun := fun v =>
-        ⟨L v.1, by
+        ⟨L v.val, by
           rw [← hstab₁ m₂ hm_lt.le, mem_genEigenspace]
-          refine (hL_pow m₂ v.1).trans ?_
+          refine (hL_pow m₂ v.val).trans ?_
           have hv2 :
-              ((ContinuousLinearMap.id ℂ_[p] (WeightedC0 p I w) - (q * z₀) • u) ^ m₂) v.1 = 0 :=
-            mem_genEigenspace.mp v.2
+              ((ContinuousLinearMap.id ℂ_[p] (WeightedC0 p I w) - (q * z₀) • u) ^ m₂) v.val = 0 :=
+            mem_genEigenspace.mp v.property
           rw [hv2, map_zero]⟩
-      map_add' := fun x y => Subtype.ext (map_add L x.1 y.1)
-      map_smul' := fun c x => Subtype.ext (map_smul L c x.1) }
+      map_add' := fun x y => Subtype.ext (map_add L x.val y.val)
+      map_smul' := fun c x => Subtype.ext (map_smul L c x.val) }
   have hnot_inj : ¬ Function.Injective Lres := by
     intro hinj
     have hle := LinearMap.finrank_le_finrank_of_injective hinj
@@ -1159,19 +1160,19 @@ theorem exists_intertwining_eigenvector_of_poly_mul_fredholmDet_eq
     intro hbot
     exact hnot_inj (LinearMap.ker_eq_bot.mp hbot)
   obtain ⟨v₀, hv₀_ker, hv₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-  have hLv₀ : L v₀.1 = 0 := congrArg Subtype.val hv₀_ker
-  have hv₀_val_ne : v₀.1 ≠ 0 := fun h => hv₀_ne (Subtype.ext h)
+  have hLv₀ : L v₀.val = 0 := congrArg Subtype.val hv₀_ker
+  have hv₀_val_ne : v₀.val ≠ 0 := fun h => hv₀_ne (Subtype.ext h)
   let T : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w := idW - (q * z₀) • u
-  have hTm₂ : (T ^ m₂) v₀.1 = 0 := v₀.2
-  let S : Finset ℕ := (Finset.range m₂).filter fun k => (T ^ k) v₀.1 ≠ 0
+  have hTm₂ : (T ^ m₂) v₀.val = 0 := v₀.property
+  let S : Finset ℕ := (Finset.range m₂).filter fun k => (T ^ k) v₀.val ≠ 0
   have h0S : 0 ∈ S := by
     rw [Finset.mem_filter, Finset.mem_range, pow_zero]
     exact ⟨by omega, hv₀_val_ne⟩
   let k : ℕ := S.max' ⟨0, h0S⟩
   have hkS : k ∈ S := Finset.max'_mem S ⟨0, h0S⟩
   have hk_lt : k < m₂ := Finset.mem_range.mp (Finset.mem_filter.mp hkS).1
-  have hTk_ne : (T ^ k) v₀.1 ≠ 0 := (Finset.mem_filter.mp hkS).2
-  have hTk1_zero : (T ^ (k + 1)) v₀.1 = 0 := by
+  have hTk_ne : (T ^ k) v₀.val ≠ 0 := (Finset.mem_filter.mp hkS).2
+  have hTk1_zero : (T ^ (k + 1)) v₀.val = 0 := by
     by_cases hkm : k + 1 < m₂
     · by_contra hne
       have hmem : k + 1 ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hkm, hne⟩
@@ -1179,13 +1180,13 @@ theorem exists_intertwining_eigenvector_of_poly_mul_fredholmDet_eq
       omega
     · have heq : k + 1 = m₂ := by omega
       rw [heq]; exact hTm₂
-  let v : WeightedC0 p I w := (T ^ k) v₀.1
+  let v : WeightedC0 p I w := (T ^ k) v₀.val
   refine ⟨v, hTk_ne, ?_, ?_⟩
-  · have h1 := hL_pow k v₀.1
+  · have h1 := hL_pow k v₀.val
     rw [hLv₀, map_zero] at h1
     exact h1.symm
   · have hTv : T v = 0 := by
-      have : T v = (T ^ (k + 1)) v₀.1 := by rw [pow_succ']; rfl
+      have : T v = (T ^ (k + 1)) v₀.val := by rw [pow_succ']; rfl
       rw [this]; exact hTk1_zero
     have hsub : v - (q * z₀) • u v = 0 := hTv
     have heq : (q * z₀) • u v = v := (sub_eq_zero.mp hsub).symm

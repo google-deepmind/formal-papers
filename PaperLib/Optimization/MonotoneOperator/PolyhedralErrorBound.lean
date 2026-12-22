@@ -22,6 +22,11 @@ inequalities over convex polyhedra in finite-dimensional real inner product spac
   `‖P_D(x - ρ⁻¹ • T x) - x‖ < ε`.
 * `MonotoneOperator.not_norm_lt_metricSubregular_cube_real`: cubic sharpness counterexample on `ℝ`
   showing failure of the small-residual bound for the non-polyhedral monotone operator `x ↦ {x^3}`.
+
+## References
+
+* Nguyen Nang Thieu, *Dynamical Systems and Nonconvex Quadratic Programs*, arXiv:2609.06088
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,14 +91,14 @@ private lemma exists_norm_snd_mul_ge_one_of_disjoint_zero {E G : Type*}
   have hsum : ∑ i : Fin m, (w (some i) : ℝ) * (⟪a₁ i, x⟫_ℝ + ⟪a₂ i, y⟫_ℝ) ≤
       ∑ i : Fin m, (w (some i) : ℝ) * b i := Finset.sum_le_sum fun i _ ↦
     mul_le_mul_of_nonneg_left (by simpa [WithLp.prod_inner_apply, a₁, a₂] using hxy₂ i)
-      (w (some i)).2
+      (w (some i)).val_nonneg
   have hlhs : ∑ i : Fin m, (w (some i) : ℝ) * (⟪a₁ i, x⟫_ℝ + ⟪a₂ i, y⟫_ℝ) = ⟪v, y⟫_ℝ := by
     simp only [mul_add, Finset.sum_add_distrib, v, sum_inner, real_inner_smul_left]
     have h0 := congrArg (fun u : E ↦ ⟪u, x⟫_ℝ) hw_fst
     simp only [sum_inner, real_inner_smul_left, inner_zero_left] at h0; rw [h0, zero_add]
   have hcs : -⟪v, y⟫_ℝ ≤ ‖v‖ * ‖y‖ := by
     simpa [inner_neg_left, norm_neg] using real_inner_le_norm (-v) y
-  linarith [(w none).2]
+  linarith [(w none).val_nonneg]
 
 /-- **Global small-residual Robinson error bound** for polyhedral multifunctions: if
 $F : E \to \mathcal{P}(G)$ is a polyhedral multifunction between finite-dimensional real inner

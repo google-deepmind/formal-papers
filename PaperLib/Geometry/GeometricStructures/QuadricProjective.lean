@@ -1,7 +1,28 @@
 module
 
 public import TauCeti.Geometry.Manifold.Complex.Orientation
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Basic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Chern
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Clutching
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Conjugation
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.FubiniStudy
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Generator
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Basic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Principal
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Kahler
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Basic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Class
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Contracted
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Incidence
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Map
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.SphereModuli
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Tangent
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.ThreePointed
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Unitary
 public import TauCeti.Topology.Algebra.Projectivization
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Exact
 
@@ -41,6 +62,11 @@ W. M. Goldman, *Geometric Structures on Manifolds* (AMS GSM 227, 2022), Chapter 
 - `Projectivization.cp1HomeomorphSphereTwo`
 - `Projectivization.simplyConnectedSpace_complex`
 - `Projectivization.complexProjectiveSpace_quotient_and_properties`
+
+## References
+
+* J. -F. Pommaret, *How Many Structure Constants Do Exist in Riemannian Geometry*,
+  arXiv:2105.15126 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,13 +137,13 @@ private noncomputable def unitVec {k : ℕ} (hk : 0 < k) : RealSphere k :=
 
 private lemma realSphere_eq_or_eq_neg {k : ℕ} (hk : 0 < k) (hk1 : k = 1) (u : RealSphere k) :
     u = unitVec hk ∨ u = -unitVec hk := by
-  have hu_norm : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
-  have hsq : (u.1 ⟨0, hk⟩) ^ 2 = 1 := by
-    have h1 : ‖u.1‖ ^ 2 = ∑ i : Fin k, (u.1 i) ^ 2 := by
+  have hu_norm : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
+  have hsq : (u.val ⟨0, hk⟩) ^ 2 = 1 := by
+    have h1 : ‖u.val‖ ^ 2 = ∑ i : Fin k, (u.val i) ^ 2 := by
       rw [PiLp.norm_sq_eq_of_L2]
       simp only [Real.norm_eq_abs, sq_abs]
     rw [hu_norm, one_pow] at h1
-    have hsum : ∑ i : Fin k, (u.1 i) ^ 2 = (u.1 ⟨0, hk⟩) ^ 2 := by
+    have hsum : ∑ i : Fin k, (u.val i) ^ 2 = (u.val ⟨0, hk⟩) ^ 2 := by
       refine Finset.sum_eq_single (⟨0, hk⟩ : Fin k) (fun j _ hj ↦ ?_)
         (fun h ↦ (h (Finset.mem_univ _)).elim)
       exfalso
@@ -163,17 +189,17 @@ private lemma quadricPos_nonempty_connected {W : Type*} [AddCommGroup W] [Module
     (quadricPos B).Nonempty ∧ IsConnected (quadricPos B) := by
   let v₀ : RealSphere q := unitVec hq
   let φ : EuclideanSpace ℝ (Fin p) × RealSphere q → W :=
-    fun ⟨x, v⟩ ↦ e.symm (x, Real.sqrt (1 + ‖x‖ ^ 2) • v.1)
+    fun ⟨x, v⟩ ↦ e.symm (x, Real.sqrt (1 + ‖x‖ ^ 2) • v.val)
   have hφ_cont : Continuous φ := by
     refine e.symm.continuous.comp (continuous_fst.prodMk ?_)
     exact (Real.continuous_sqrt.comp
       (continuous_const.add ((continuous_norm.comp continuous_fst).pow 2))).smul
-        (continuous_subtype_val.comp continuous_snd)
+        (continuous_subtypeVal.comp continuous_snd)
   have hφ_mem : ∀ z, B (φ z) (φ z) = 1 := by
     rintro ⟨x, v⟩
     rw [hB]
     simp only [φ, ContinuousLinearEquiv.apply_symm_apply, norm_smul, Real.norm_eq_abs,
-      mem_sphere_zero_iff_norm.mp v.2, mul_one, sq_abs,
+      mem_sphere_zero_iff_norm.mp v.property, mul_one, sq_abs,
       Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 1 + ‖x‖ ^ 2)]
     ring
   have hφ_ne : ∀ z, φ z ≠ 0 := fun z h0 ↦ by
@@ -259,19 +285,19 @@ private lemma quadricNull_sphere_param {W : Type*} [AddCommGroup W] [Module ℝ 
   have hB_symm : ∀ (x : EuclideanSpace ℝ (Fin p)) (y : EuclideanSpace ℝ (Fin q)),
       B (e.symm (x, y)) (e.symm (x, y)) = -‖x‖ ^ 2 + ‖y‖ ^ 2 := fun x y ↦ by
     rw [hB, ContinuousLinearEquiv.apply_symm_apply]
-  let φ : RealSphere p × RealSphere q → W := fun ⟨u, v⟩ ↦ e.symm (u.1, v.1)
+  let φ : RealSphere p × RealSphere q → W := fun ⟨u, v⟩ ↦ e.symm (u.val, v.val)
   have hφ_cont : Continuous φ :=
-    e.symm.continuous.comp (continuous_subtype_val.prodMap continuous_subtype_val)
+    e.symm.continuous.comp (continuous_subtypeVal.prodMap continuous_subtypeVal)
   have hφ_ne : ∀ z, φ z ≠ 0 := by
     rintro ⟨u, v⟩ h0
-    have heq : (u.1, v.1) = (0 : EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q)) := by
+    have heq : (u.val, v.val) = (0 : EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q)) := by
       simpa [φ] using congr_arg e h0
-    have hu0 : u.1 = 0 := congr_arg Prod.fst heq
-    have hu1 : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+    have hu0 : u.val = 0 := congr_arg Prod.fst heq
+    have hu1 : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
     rw [hu0, norm_zero] at hu1
     norm_num at hu1
   have hφ_zero : ∀ z, B (φ z) (φ z) = 0 := fun z ↦ by
-    rw [hB_symm, mem_sphere_zero_iff_norm.mp z.1.2, mem_sphere_zero_iff_norm.mp z.2.2]
+    rw [hB_symm, mem_sphere_zero_iff_norm.mp z.1.property, mem_sphere_zero_iff_norm.mp z.2.property]
     norm_num
   refine ⟨fun z ↦ mk ℝ (φ z) (hφ_ne z), continuous_mk hφ_cont hφ_ne, ?_, ?_⟩
   · ext x
@@ -305,14 +331,14 @@ private lemma quadricNull_sphere_param {W : Type*} [AddCommGroup W] [Module ℝ 
     simp only [mk_eq_mk_iff']
     constructor
     · rintro ⟨c, hc⟩
-      have heq : (z₁.1.1, z₁.2.1) = c • (z₂.1.1, z₂.2.1) := by
+      have heq : (z₁.1.val, z₁.2.val) = c • (z₂.1.val, z₂.2.val) := by
         simpa [φ, map_smul] using (congr_arg e hc).symm
-      have heq1 : z₁.1.1 = c • z₂.1.1 := congr_arg Prod.fst heq
-      have heq2 : z₁.2.1 = c • z₂.2.1 := congr_arg Prod.snd heq
+      have heq1 : z₁.1.val = c • z₂.1.val := congr_arg Prod.fst heq
+      have heq2 : z₁.2.val = c • z₂.2.val := congr_arg Prod.snd heq
       have hnorm : |c| = 1 := by
-        have h1 : ‖z₁.1.1‖ = ‖c • z₂.1.1‖ := congr_arg norm heq1
-        rw [mem_sphere_zero_iff_norm.mp z₁.1.2, norm_smul, Real.norm_eq_abs,
-          mem_sphere_zero_iff_norm.mp z₂.1.2, mul_one] at h1
+        have h1 : ‖z₁.1.val‖ = ‖c • z₂.1.val‖ := congr_arg norm heq1
+        rw [mem_sphere_zero_iff_norm.mp z₁.1.property, norm_smul, Real.norm_eq_abs,
+          mem_sphere_zero_iff_norm.mp z₂.1.property, mul_one] at h1
         exact h1.symm
       rcases (abs_eq zero_le_one).mp hnorm with rfl | rfl
       · left; exact Prod.ext (Subtype.ext (by simpa using heq1)) (Subtype.ext (by simpa using heq2))
@@ -352,10 +378,10 @@ private lemma quadricNull_properties {W : Type*} [AddCommGroup W] [Module ℝ W]
       · intro v₁ v₂ h
         rcases (hg_eq_iff (u₀, v₁) (u₀, v₂)).mp (congr_arg Subtype.val h) with heq | heq
         · exact congr_arg Prod.snd heq
-        · have hu : u₀.1 = -u₀.1 := congr_arg (fun z ↦ z.1.1) heq
-          have h0 : ‖u₀.1 + u₀.1‖ = 0 := by rw [← sub_neg_eq_add, sub_eq_zero.mpr hu, norm_zero]
-          rw [← two_smul ℝ u₀.1, norm_smul, Real.norm_eq_abs,
-            mem_sphere_zero_iff_norm.mp u₀.2] at h0
+        · have hu : u₀.val = -u₀.val := congr_arg (fun z ↦ z.1.val) heq
+          have h0 : ‖u₀.val + u₀.val‖ = 0 := by rw [← sub_neg_eq_add, sub_eq_zero.mpr hu, norm_zero]
+          rw [← two_smul ℝ u₀.val, norm_smul, Real.norm_eq_abs,
+            mem_sphere_zero_iff_norm.mp u₀.property] at h0
           norm_num at h0
       · rintro ⟨x, hx⟩
         rw [← hg_range] at hx
@@ -414,7 +440,7 @@ private lemma quadricNull_properties {W : Type*} [AddCommGroup W] [Module ℝ W]
       have : ConnectedSpace (RealSphere q) := realSphere_connectedSpace hq1
       obtain ⟨homeo⟩ := hp1_homeo hp_eq
       have hc : IsConnected (Set.range (Subtype.val ∘ homeo.symm)) :=
-        isConnected_range (continuous_subtype_val.comp homeo.symm.continuous)
+        isConnected_range (continuous_subtypeVal.comp homeo.symm.continuous)
       have hrange : Set.range (Subtype.val ∘ homeo.symm) = quadricNull B := by
         rw [Set.range_comp, homeo.symm.surjective.range_eq, Set.image_univ, Subtype.range_val]
       rwa [hrange] at hc
@@ -550,9 +576,9 @@ theorem projectivized_quadric_hypersurfaces
     let u₀ : RealSphere p := unitVec hp
     let v₀ : RealSphere q := unitVec hq
     have hindef : (∃ w : W, B w w < 0) ∧ (∃ w : W, 0 < B w w) := by
-      refine ⟨⟨e.symm (u₀.1, 0), ?_⟩, ⟨e.symm (0, v₀.1), ?_⟩⟩
-      · rw [hB]; simp [mem_sphere_zero_iff_norm.mp u₀.2]
-      · rw [hB]; simp [mem_sphere_zero_iff_norm.mp v₀.2]
+      refine ⟨⟨e.symm (u₀.val, 0), ?_⟩, ⟨e.symm (0, v₀.val), ?_⟩⟩
+      · rw [hB]; simp [mem_sphere_zero_iff_norm.mp u₀.property]
+      · rw [hB]; simp [mem_sphere_zero_iff_norm.mp v₀.property]
     obtain ⟨hnm, hcm⟩ := quadricNeg_nonempty_connected hp B e hB
     obtain ⟨hnp, hcp⟩ := quadricPos_nonempty_connected hq B e hB
     have : SeparatingDual ℝ W := ⟨fun {w} hw ↦ by
@@ -655,9 +681,10 @@ noncomputable def homeomorphComplexProjectiveSpace (d : ℕ) :
   let toFun : ℙ ℂ (EuclideanSpace ℂ (Fin (d + 1))) → TauCeti.ComplexProjectiveSpace d :=
     Quotient.lift
       (fun v : {v : EuclideanSpace ℂ (Fin (d + 1)) // v ≠ 0} ↦
-        TauCeti.ComplexProjectiveSpace.mk d ⟨((‖v.1‖ : ℝ) : ℂ)⁻¹ • v.1, by
+        TauCeti.ComplexProjectiveSpace.mk d ⟨((‖v.val‖ : ℝ) : ℂ)⁻¹ • v.val, by
           rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, Complex.norm_real,
-            Real.norm_of_nonneg (norm_nonneg _), inv_mul_cancel₀ (norm_ne_zero_iff.mpr v.2)]⟩)
+            Real.norm_of_nonneg (norm_nonneg _),
+              inv_mul_cancel₀ (norm_ne_zero_iff.mpr v.property)]⟩)
       (by
         rintro ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ ⟨c, hc⟩
         have hv₁_eq : v₁ = (c : ℂ) • v₂ := hc.symm
@@ -677,14 +704,14 @@ noncomputable def homeomorphComplexProjectiveSpace (d : ℕ) :
   let invFun : TauCeti.ComplexProjectiveSpace d → ℙ ℂ (EuclideanSpace ℂ (Fin (d + 1))) :=
     TauCeti.ComplexProjectiveSpace.lift d
       (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 ↦
-        mk ℂ x.1 (fun h ↦ by
-          have := mem_sphere_zero_iff_norm.mp x.2
+        mk ℂ x.val (fun h ↦ by
+          have := mem_sphere_zero_iff_norm.mp x.property
           rw [h, norm_zero] at this
           norm_num at this))
       (fun u x ↦ by
         rw [mk_eq_mk_iff]
         have hu_ne : (u : ℂ) ≠ 0 := fun h ↦ by
-          have := mem_sphere_zero_iff_norm.mp u.2
+          have := mem_sphere_zero_iff_norm.mp u.property
           rw [h, norm_zero] at this
           norm_num at this
         exact ⟨Units.mk0 (u : ℂ) hu_ne, rfl⟩)
@@ -693,20 +720,20 @@ noncomputable def homeomorphComplexProjectiveSpace (d : ℕ) :
     refine (TauCeti.ComplexProjectiveSpace.isOpenQuotientMap_mk d).continuous.comp ?_
     refine Continuous.subtype_mk ?_ _
     refine ((Complex.continuous_ofReal.comp
-      (continuous_norm.comp continuous_subtype_val)).inv₀ ?_).smul continuous_subtype_val
+      (continuous_norm.comp continuous_subtypeVal)).inv₀ ?_).smul continuous_subtypeVal
     intro v
-    exact Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr v.2)
+    exact Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr v.property)
   have hinv_cont : Continuous invFun := by
     rw [(TauCeti.ComplexProjectiveSpace.isOpenQuotientMap_mk d).isQuotientMap.continuous_iff]
     have hcomp : invFun ∘ TauCeti.ComplexProjectiveSpace.mk d =
         fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 ↦
-          mk ℂ x.1 (fun h ↦ by
-            have := mem_sphere_zero_iff_norm.mp x.2
+          mk ℂ x.val (fun h ↦ by
+            have := mem_sphere_zero_iff_norm.mp x.property
             rw [h, norm_zero] at this
             norm_num at this) :=
       funext fun x ↦ TauCeti.ComplexProjectiveSpace.lift_mk d _ _ x
     rw [hcomp]
-    exact continuous_mk continuous_subtype_val _
+    exact continuous_mk continuous_subtypeVal _
   have hleft : Function.LeftInverse invFun toFun := by
     intro p
     induction p using Projectivization.ind with | h v hv =>
@@ -720,11 +747,11 @@ noncomputable def homeomorphComplexProjectiveSpace (d : ℕ) :
     induction q using TauCeti.ComplexProjectiveSpace.inductionOn with | h x =>
     dsimp only [invFun]
     rw [TauCeti.ComplexProjectiveSpace.lift_mk]
-    change TauCeti.ComplexProjectiveSpace.mk d ⟨((‖x.1‖ : ℝ) : ℂ)⁻¹ • x.1, _⟩ =
+    change TauCeti.ComplexProjectiveSpace.mk d ⟨((‖x.val‖ : ℝ) : ℂ)⁻¹ • x.val, _⟩ =
       TauCeti.ComplexProjectiveSpace.mk d x
     congr 1
     apply Subtype.ext
-    simp [mem_sphere_zero_iff_norm.mp x.2]
+    simp [mem_sphere_zero_iff_norm.mp x.property]
   exact
     { toFun := toFun
       invFun := invFun
@@ -749,8 +776,8 @@ theorem homeomorphComplexProjectiveSpace_apply (d : ℕ)
 theorem homeomorphComplexProjectiveSpace_symm_apply (d : ℕ)
     (x : Metric.sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1) :
     (homeomorphComplexProjectiveSpace d).symm (TauCeti.ComplexProjectiveSpace.mk d x) =
-      mk ℂ x.1 (fun h ↦ by
-        have := mem_sphere_zero_iff_norm.mp x.2
+      mk ℂ x.val (fun h ↦ by
+        have := mem_sphere_zero_iff_norm.mp x.property
         rw [h, norm_zero] at this
         norm_num at this) :=
   TauCeti.ComplexProjectiveSpace.lift_mk d _ _ x
@@ -826,28 +853,29 @@ private lemma hopfToSphereTwoVec_smul (c : ℂ) (hc : c ≠ 0) (v : EuclideanSpa
 
 /-- The Hopf map `hopfToSphereTwoVec` is continuous on `ℂ² \ {0}`. -/
 lemma hopfToSphereTwoVec_continuous :
-    Continuous (fun v : {v : EuclideanSpace ℂ (Fin 2) // v ≠ 0} ↦ hopfToSphereTwoVec v.1) := by
+    Continuous (fun v : {v : EuclideanSpace ℂ (Fin 2) // v ≠ 0} ↦ hopfToSphereTwoVec v.val) := by
   have hr_cont : Continuous (fun v : {v : EuclideanSpace ℂ (Fin 2) // v ≠ 0} ↦
-      ‖v.1 0‖ ^ 2 + ‖v.1 1‖ ^ 2) :=
-    ((continuous_norm.comp ((PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val)).pow 2).add
-      ((continuous_norm.comp ((PiLp.continuous_apply 2 _ 1).comp continuous_subtype_val)).pow 2)
-  have hr_ne : ∀ v : {v : EuclideanSpace ℂ (Fin 2) // v ≠ 0}, ‖v.1 0‖ ^ 2 + ‖v.1 1‖ ^ 2 ≠ 0 := by
+      ‖v.val 0‖ ^ 2 + ‖v.val 1‖ ^ 2) :=
+    ((continuous_norm.comp ((PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal)).pow 2).add
+      ((continuous_norm.comp ((PiLp.continuous_apply 2 _ 1).comp continuous_subtypeVal)).pow 2)
+  have hr_ne : ∀ v : {v : EuclideanSpace ℂ (Fin 2) // v ≠ 0}, ‖v.val 0‖ ^ 2 + ‖v.val 1‖ ^ 2 ≠
+    0 := by
     intro v
-    have hpos : 0 < ‖v.1‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.mpr v.2)
+    have hpos : 0 < ‖v.val‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.mpr v.property)
     rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two] at hpos
     exact hpos.ne'
   have hprod_cont : Continuous (fun v : {v : EuclideanSpace ℂ (Fin 2) // v ≠ 0} ↦
-      v.1 0 * star (v.1 1)) :=
-    ((PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val).mul
-      (continuous_star.comp ((PiLp.continuous_apply 2 _ 1).comp continuous_subtype_val))
+      v.val 0 * star (v.val 1)) :=
+    ((PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal).mul
+      (continuous_star.comp ((PiLp.continuous_apply 2 _ 1).comp continuous_subtypeVal))
   refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
   fin_cases i
   · exact (continuous_const.mul (Complex.continuous_re.comp hprod_cont)).div hr_cont hr_ne
   · exact (continuous_const.mul (Complex.continuous_im.comp hprod_cont)).div hr_cont hr_ne
   · exact ((((continuous_norm.comp
-      ((PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val)).pow 2).sub
+      ((PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal)).pow 2).sub
       ((continuous_norm.comp ((PiLp.continuous_apply 2 _ 1).comp
-        continuous_subtype_val)).pow 2))).div hr_cont hr_ne
+        continuous_subtypeVal)).pow 2))).div hr_cont hr_ne
 
 /-- Two nonzero vectors in `ℂ²` with the same Hopf image in `S²` represent the same point of
 `ℂℙ¹`. -/
@@ -1004,9 +1032,9 @@ noncomputable def cp1HomeomorphSphereTwo :
   let f : ℙ ℂ (EuclideanSpace ℂ (Fin 2)) → Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
     Quotient.lift
       (fun v : {v : EuclideanSpace ℂ (Fin 2) // v ≠ 0} ↦
-        ⟨hopfToSphereTwoVec v.1, by
-          rw [mem_sphere_zero_iff_norm, ← sq_eq_one_iff.mp (hopfToSphereTwoVec_norm_sq v.2)
-            |>.resolve_right (by linarith [norm_nonneg (hopfToSphereTwoVec v.1)])]⟩)
+        ⟨hopfToSphereTwoVec v.val, by
+          rw [mem_sphere_zero_iff_norm, ← sq_eq_one_iff.mp (hopfToSphereTwoVec_norm_sq v.property)
+            |>.resolve_right (by linarith [norm_nonneg (hopfToSphereTwoVec v.val)])]⟩)
       (by
         rintro ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ ⟨c, hc⟩
         apply Subtype.ext
@@ -1036,7 +1064,7 @@ theorem cp1HomeomorphSphereTwo_apply (v : EuclideanSpace ℂ (Fin 2)) (hv : v �
 /-- Inverse formula for `cp1HomeomorphSphereTwo` at the north pole `(0, 0, 1) ∈ S²`: maps to
 `[1 : 0]`. -/
 theorem cp1HomeomorphSphereTwo_symm_northPole
-    (w : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hz : w.1 2 = 1) :
+    (w : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hz : w.val 2 = 1) :
     cp1HomeomorphSphereTwo.symm w =
       mk ℂ (WithLp.toLp 2 ![1, 0])
         (fun h ↦ one_ne_zero (congr_arg (fun u : EuclideanSpace ℂ (Fin 2) ↦ u 0) h)) := by
@@ -1044,48 +1072,48 @@ theorem cp1HomeomorphSphereTwo_symm_northPole
   rw [Homeomorph.apply_symm_apply]
   apply Subtype.ext
   rw [cp1HomeomorphSphereTwo_apply]
-  have hw_sq : (w.1 0) ^ 2 + (w.1 1) ^ 2 + (w.1 2) ^ 2 = 1 := by
-    have h1 : ‖w.1‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp w.2, one_pow]
+  have hw_sq : (w.val 0) ^ 2 + (w.val 1) ^ 2 + (w.val 2) ^ 2 = 1 := by
+    have h1 : ‖w.val‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp w.property, one_pow]
     rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_three] at h1
     simpa only [Real.norm_eq_abs, sq_abs] using h1
-  have hx0 : w.1 0 = 0 := by nlinarith
-  have hy0 : w.1 1 = 0 := by nlinarith
+  have hx0 : w.val 0 = 0 := by nlinarith
+  have hy0 : w.val 1 = 0 := by nlinarith
   ext i; fin_cases i <;> simp [hopfToSphereTwoVec, hx0, hy0, hz]
 
 /-- Inverse formula for `cp1HomeomorphSphereTwo` away from the north pole (`w₂ ≠ 1`): maps `w` to
 `[w₀ + i w₁ : 1 - w₂]`. -/
 theorem cp1HomeomorphSphereTwo_symm_of_ne_one
-    (w : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hz : w.1 2 ≠ 1) :
+    (w : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (hz : w.val 2 ≠ 1) :
     cp1HomeomorphSphereTwo.symm w =
-      mk ℂ (WithLp.toLp 2 ![⟨w.1 0, w.1 1⟩, ((1 - w.1 2 : ℝ) : ℂ)]) (fun h ↦ by
-        have h1 : ((1 - w.1 2 : ℝ) : ℂ) = 0 := by
+      mk ℂ (WithLp.toLp 2 ![⟨w.val 0, w.val 1⟩, ((1 - w.val 2 : ℝ) : ℂ)]) (fun h ↦ by
+        have h1 : ((1 - w.val 2 : ℝ) : ℂ) = 0 := by
           simpa using congr_arg (fun u : EuclideanSpace ℂ (Fin 2) ↦ u 1) h
         exact hz (sub_eq_zero.mp (Complex.ofReal_eq_zero.mp h1)).symm) := by
   apply cp1HomeomorphSphereTwo.injective
   rw [Homeomorph.apply_symm_apply]
   apply Subtype.ext
   rw [cp1HomeomorphSphereTwo_apply]
-  have hw_sq : (w.1 0) ^ 2 + (w.1 1) ^ 2 + (w.1 2) ^ 2 = 1 := by
-    have h1 : ‖w.1‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp w.2, one_pow]
+  have hw_sq : (w.val 0) ^ 2 + (w.val 1) ^ 2 + (w.val 2) ^ 2 = 1 := by
+    have h1 : ‖w.val‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp w.property, one_pow]
     rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_three] at h1
     simpa only [Real.norm_eq_abs, sq_abs] using h1
-  have hpos : 0 < 1 - w.1 2 := sub_pos.mpr (lt_of_le_of_ne (by nlinarith) hz)
-  let v : EuclideanSpace ℂ (Fin 2) := WithLp.toLp 2 ![⟨w.1 0, w.1 1⟩, ((1 - w.1 2 : ℝ) : ℂ)]
-  have hnv0 : ‖v 0‖ ^ 2 = (w.1 0) ^ 2 + (w.1 1) ^ 2 := by
+  have hpos : 0 < 1 - w.val 2 := sub_pos.mpr (lt_of_le_of_ne (by nlinarith) hz)
+  let v : EuclideanSpace ℂ (Fin 2) := WithLp.toLp 2 ![⟨w.val 0, w.val 1⟩, ((1 - w.val 2 : ℝ) : ℂ)]
+  have hnv0 : ‖v 0‖ ^ 2 = (w.val 0) ^ 2 + (w.val 1) ^ 2 := by
     simp only [v, Matrix.cons_val_zero, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
-  have hnv1 : ‖v 1‖ ^ 2 = (1 - w.1 2) ^ 2 := by
+  have hnv1 : ‖v 1‖ ^ 2 = (1 - w.val 2) ^ 2 := by
     simp only [v, Matrix.cons_val_one, Matrix.cons_val_fin_one,
       Complex.norm_real, Real.norm_eq_abs, sq_abs]
-  have hr : ‖v 0‖ ^ 2 + ‖v 1‖ ^ 2 = 2 * (1 - w.1 2) := by rw [hnv0, hnv1]; nlinarith
+  have hr : ‖v 0‖ ^ 2 + ‖v 1‖ ^ 2 = 2 * (1 - w.val 2) := by rw [hnv0, hnv1]; nlinarith
   symm
   ext i; fin_cases i
-  · change 2 * (v 0 * star (v 1)).re / (‖v 0‖ ^ 2 + ‖v 1‖ ^ 2) = w.1 0
-    rw [hr, show (v 0 * star (v 1)).re = w.1 0 * (1 - w.1 2) by simp [v]]
+  · change 2 * (v 0 * star (v 1)).re / (‖v 0‖ ^ 2 + ‖v 1‖ ^ 2) = w.val 0
+    rw [hr, show (v 0 * star (v 1)).re = w.val 0 * (1 - w.val 2) by simp [v]]
     field_simp [hpos.ne']
-  · change 2 * (v 0 * star (v 1)).im / (‖v 0‖ ^ 2 + ‖v 1‖ ^ 2) = w.1 1
-    rw [hr, show (v 0 * star (v 1)).im = w.1 1 * (1 - w.1 2) by simp [v]]
+  · change 2 * (v 0 * star (v 1)).im / (‖v 0‖ ^ 2 + ‖v 1‖ ^ 2) = w.val 1
+    rw [hr, show (v 0 * star (v 1)).im = w.val 1 * (1 - w.val 2) by simp [v]]
     field_simp [hpos.ne']
-  · change (‖v 0‖ ^ 2 - ‖v 1‖ ^ 2) / (‖v 0‖ ^ 2 + ‖v 1‖ ^ 2) = w.1 2
+  · change (‖v 0‖ ^ 2 - ‖v 1‖ ^ 2) / (‖v 0‖ ^ 2 + ‖v 1‖ ^ 2) = w.val 2
     rw [hr, hnv0, hnv1]; field_simp [hpos.ne']; nlinarith
 
 /-- Fundamental topological and differential-geometric properties of complex projective space

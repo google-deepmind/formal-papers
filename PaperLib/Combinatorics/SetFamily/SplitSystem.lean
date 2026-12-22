@@ -36,6 +36,11 @@ and the forbidden-configuration hierarchy of $k$-weakly compatible split systems
   `Finset.SplitSystem.isTwoWeaklyCompatible_of_card_lt_six`,
   `Finset.SplitSystem.isTwoWeaklyCompatible_of_forall_size_le_two`: base-case and separation
   witnesses.
+
+## References
+
+* Pei Wu, Stefan Grünewald, *On the maximum size of 2-weakly compatible split systems*,
+  arXiv:2608.23275 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Finset Function
@@ -59,10 +64,10 @@ section ForbiddenConfig
 compatibility: `{ {1,...,k} ∪ {i} | {k+1,...,2k+2} \ {i} : k + 1 ≤ i ≤ 2k + 2 }`. -/
 def kWeakForbidden (k : ℕ) : SplitSystem (Icc 1 (2 * k + 2)) :=
   (Icc (k + 1) (2 * k + 2)).attach.image fun i ↦
-    Split.ofSubset (Icc 1 (2 * k + 2)) (insert i.1 (Icc 1 k)) (by
+    Split.ofSubset (Icc 1 (2 * k + 2)) (insert i.val (Icc 1 k)) (by
       intro x hx
       rcases mem_insert.mp hx with rfl | hx
-      · have hi := mem_Icc.mp i.2
+      · have hi := mem_Icc.mp i.property
         exact mem_Icc.mpr ⟨by omega, hi.2⟩
       · have hxk := mem_Icc.mp hx
         exact mem_Icc.mpr ⟨hxk.1, by omega⟩)
@@ -70,10 +75,10 @@ def kWeakForbidden (k : ℕ) : SplitSystem (Icc 1 (2 * k + 2)) :=
 /-- Definitional unfolding of `Finset.kWeakForbidden`. -/
 lemma kWeakForbidden_def (k : ℕ) :
     kWeakForbidden k = (Icc (k + 1) (2 * k + 2)).attach.image fun i ↦
-      Split.ofSubset (Icc 1 (2 * k + 2)) (insert i.1 (Icc 1 k)) (by
+      Split.ofSubset (Icc 1 (2 * k + 2)) (insert i.val (Icc 1 k)) (by
         intro x hx
         rcases mem_insert.mp hx with rfl | hx
-        · have hi := mem_Icc.mp i.2; exact mem_Icc.mpr ⟨by omega, hi.2⟩
+        · have hi := mem_Icc.mp i.property; exact mem_Icc.mpr ⟨by omega, hi.2⟩
         · have hxk := mem_Icc.mp hx; exact mem_Icc.mpr ⟨hxk.1, by omega⟩) := by rfl
 
 end ForbiddenConfig
@@ -322,17 +327,17 @@ private lemma six_equiv_of_distinct {x₁ x₂ y₁ y₂ y₃ y₄ : α}
       e ⟨6, by simp⟩ = ⟨y₄, by simp [Y]⟩ := by
   intro Y
   let f : ↥(Icc 1 6) → ↥Y := fun n ↦
-    if n.1 = 1 then ⟨x₁, by simp [Y]⟩
-    else if n.1 = 2 then ⟨x₂, by simp [Y]⟩
-    else if n.1 = 3 then ⟨y₁, by simp [Y]⟩
-    else if n.1 = 4 then ⟨y₂, by simp [Y]⟩
-    else if n.1 = 5 then ⟨y₃, by simp [Y]⟩
+    if n.val = 1 then ⟨x₁, by simp [Y]⟩
+    else if n.val = 2 then ⟨x₂, by simp [Y]⟩
+    else if n.val = 3 then ⟨y₁, by simp [Y]⟩
+    else if n.val = 4 then ⟨y₂, by simp [Y]⟩
+    else if n.val = 5 then ⟨y₃, by simp [Y]⟩
     else ⟨y₄, by simp [Y]⟩
   have hfinj : Injective f := by
     rintro ⟨a, ha⟩ ⟨b, hb⟩ hab
     obtain ⟨ha1, ha6⟩ := mem_Icc.mp ha
     obtain ⟨hb1, hb6⟩ := mem_Icc.mp hb
-    have hval : (f ⟨a, ha⟩).1 = (f ⟨b, hb⟩).1 := congrArg Subtype.val hab
+    have hval : (f ⟨a, ha⟩).val = (f ⟨b, hb⟩).val := congrArg Subtype.val hab
     dsimp only [f] at hval
     interval_cases a <;> interval_cases b <;>
       first | rfl | exact absurd hval h12 | exact absurd hval.symm h12 |
@@ -366,15 +371,15 @@ private lemma transport_ofSubset_insert_Icc_two {Y : Finset α} (e : ↥(Icc 1 6
     {j : ℕ} (hj : j ∈ Icc 3 6)
     (hsub : insert j (Icc 1 2) ⊆ Icc 1 6) :
     (Split.ofSubset (Icc 1 6) (insert j (Icc 1 2)) hsub).transport e =
-      Split.ofSubset Y {(e ⟨1, by simp⟩).1, (e ⟨2, by simp⟩).1,
-        (e ⟨j, by obtain ⟨hj3, hj6⟩ := mem_Icc.mp hj; exact mem_Icc.mpr ⟨by omega, hj6⟩⟩).1} (by
+      Split.ofSubset Y {(e ⟨1, by simp⟩).val, (e ⟨2, by simp⟩).val,
+        (e ⟨j, by obtain ⟨hj3, hj6⟩ := mem_Icc.mp hj; exact mem_Icc.mpr ⟨by omega, hj6⟩⟩).val} (by
         intro z hz
         simp only [mem_insert, mem_singleton] at hz
         rcases hz with rfl | rfl | rfl
-        · exact (e ⟨1, by simp⟩).2
-        · exact (e ⟨2, by simp⟩).2
+        · exact (e ⟨1, by simp⟩).property
+        · exact (e ⟨2, by simp⟩).property
         · exact (e ⟨j, by
-            obtain ⟨hj3, hj6⟩ := mem_Icc.mp hj; exact mem_Icc.mpr ⟨by omega, hj6⟩⟩).2) := by
+            obtain ⟨hj3, hj6⟩ := mem_Icc.mp hj; exact mem_Icc.mpr ⟨by omega, hj6⟩⟩).property) := by
   rw [Split.transport_ofSubset]
   congr 1
   ext z
@@ -398,8 +403,8 @@ private lemma mem_restrict_of_eq {X Y₁ Y₂ : Finset α} {S : SplitSystem X}
     (e : ↥(Icc 1 6) ≃ ↥Y₁) (hinc : mapEquiv e (kWeakForbidden 2) ⊆ S.restrict hY₁)
     (j : ℕ) (hj : j ∈ Icc 3 6)
     (A : Finset α) (hA : A ⊆ Y₂)
-    (hAeq : A = {(e ⟨1, by simp⟩).1, (e ⟨2, by simp⟩).1,
-      (e ⟨j, by obtain ⟨hj3, hj6⟩ := mem_Icc.mp hj; exact mem_Icc.mpr ⟨by omega, hj6⟩⟩).1}) :
+    (hAeq : A = {(e ⟨1, by simp⟩).val, (e ⟨2, by simp⟩).val,
+      (e ⟨j, by obtain ⟨hj3, hj6⟩ := mem_Icc.mp hj; exact mem_Icc.mpr ⟨by omega, hj6⟩⟩).val}) :
     Split.ofSubset Y₂ A hA ∈ S.restrict hY₂ := by
   subst heq
   subst hAeq
@@ -410,8 +415,8 @@ private lemma mem_restrict_of_eq {X Y₁ Y₂ : Finset α} {S : SplitSystem X}
     · obtain ⟨hz1, hz2⟩ := mem_Icc.mp hz; exact mem_Icc.mpr ⟨hz1, by omega⟩
   have htrans := transport_ofSubset_insert_Icc_two e hj hsub
   have heq_split : Split.ofSubset Y₁
-      {(e ⟨1, by simp⟩).1, (e ⟨2, by simp⟩).1,
-        (e ⟨j, by obtain ⟨hj3, hj6⟩ := mem_Icc.mp hj; exact mem_Icc.mpr ⟨by omega, hj6⟩⟩).1} hA =
+      {(e ⟨1, by simp⟩).val, (e ⟨2, by simp⟩).val,
+        (e ⟨j, by obtain ⟨hj3, hj6⟩ := mem_Icc.mp hj; exact mem_Icc.mpr ⟨by omega, hj6⟩⟩).val} hA =
       (Split.ofSubset (Icc 1 6) (insert j (Icc 1 2)) hsub).transport e := htrans.symm
   rw [heq_split]
   apply hinc
@@ -470,32 +475,32 @@ theorem isTwoWeaklyCompatible_iff_not_exists_six {X : Finset α} (S : SplitSyste
         _ = (Split.ofSubset (Icc 1 6) (insert i (Icc 1 2)) hsub).transport e := by
           congr 1; exact hti.symm
     rw [hte, transport_ofSubset_insert_Icc_two e hi]
-    have he1v : (e ⟨1, by simp⟩).1 = x₁ := congrArg Subtype.val he1
-    have he2v : (e ⟨2, by simp⟩).1 = x₂ := congrArg Subtype.val he2
+    have he1v : (e ⟨1, by simp⟩).val = x₁ := congrArg Subtype.val he1
+    have he2v : (e ⟨2, by simp⟩).val = x₂ := congrArg Subtype.val he2
     interval_cases i
-    · have he3v : (e ⟨3, by simp⟩).1 = y₁ := congrArg Subtype.val he3
+    · have he3v : (e ⟨3, by simp⟩).val = y₁ := congrArg Subtype.val he3
       simpa only [he1v, he2v, he3v] using h1
-    · have he4v : (e ⟨4, by simp⟩).1 = y₂ := congrArg Subtype.val he4
+    · have he4v : (e ⟨4, by simp⟩).val = y₂ := congrArg Subtype.val he4
       simpa only [he1v, he2v, he4v] using h2
-    · have he5v : (e ⟨5, by simp⟩).1 = y₃ := congrArg Subtype.val he5
+    · have he5v : (e ⟨5, by simp⟩).val = y₃ := congrArg Subtype.val he5
       simpa only [he1v, he2v, he5v] using h3
-    · have he6v : (e ⟨6, by simp⟩).1 = y₄ := congrArg Subtype.val he6
+    · have he6v : (e ⟨6, by simp⟩).val = y₄ := congrArg Subtype.val he6
       simpa only [he1v, he2v, he6v] using h4
   · intro h ⟨Y, hY, e, hinc⟩
     apply h
-    let x₁ : α := (e ⟨1, by simp⟩).1
-    let x₂ : α := (e ⟨2, by simp⟩).1
-    let y₁ : α := (e ⟨3, by simp⟩).1
-    let y₂ : α := (e ⟨4, by simp⟩).1
-    let y₃ : α := (e ⟨5, by simp⟩).1
-    let y₄ : α := (e ⟨6, by simp⟩).1
+    let x₁ : α := (e ⟨1, by simp⟩).val
+    let x₂ : α := (e ⟨2, by simp⟩).val
+    let y₁ : α := (e ⟨3, by simp⟩).val
+    let y₂ : α := (e ⟨4, by simp⟩).val
+    let y₃ : α := (e ⟨5, by simp⟩).val
+    let y₄ : α := (e ⟨6, by simp⟩).val
     have hnd : [x₁, x₂, y₁, y₂, y₃, y₄].Nodup := by
-      have hinj : Injective (fun k : Fin 6 ↦ (e ⟨k.1 + 1, by simp; omega⟩).1) := by
+      have hinj : Injective (fun k : Fin 6 ↦ (e ⟨k.val + 1, by simp; omega⟩).val) := by
         intro a b hab
         have := e.injective (Subtype.ext hab)
         ext; exact Nat.succ.inj (congrArg Subtype.val this)
       rw [show [x₁, x₂, y₁, y₂, y₃, y₄] = List.ofFn (fun k : Fin 6 ↦
-        (e ⟨k.1 + 1, by simp; omega⟩).1) from rfl]
+        (e ⟨k.val + 1, by simp; omega⟩).val) from rfl]
       exact (List.nodup_ofFn).mpr hinj
     have hYeq : Y = ({x₁, x₂, y₁, y₂, y₃, y₄} : Finset α) := by
       ext z
@@ -504,7 +509,7 @@ theorem isTwoWeaklyCompatible_iff_not_exists_six {X : Finset α} (S : SplitSyste
       · intro hz
         obtain ⟨⟨k, hk⟩, hke⟩ := e.surjective ⟨z, hz⟩
         obtain ⟨hk1, hk6⟩ := mem_Icc.mp hk
-        have hval : (e ⟨k, hk⟩).1 = z := congrArg Subtype.val hke
+        have hval : (e ⟨k, hk⟩).val = z := congrArg Subtype.val hke
         interval_cases k
         · exact Or.inl hval.symm
         · exact Or.inr (Or.inl hval.symm)
@@ -513,18 +518,18 @@ theorem isTwoWeaklyCompatible_iff_not_exists_six {X : Finset α} (S : SplitSyste
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hval.symm))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hval.symm))))
       · rintro (rfl | rfl | rfl | rfl | rfl | rfl)
-        · exact (e ⟨1, by simp⟩).2
-        · exact (e ⟨2, by simp⟩).2
-        · exact (e ⟨3, by simp⟩).2
-        · exact (e ⟨4, by simp⟩).2
-        · exact (e ⟨5, by simp⟩).2
-        · exact (e ⟨6, by simp⟩).2
-    have hx₁ : x₁ ∈ X := hY (e ⟨1, by simp⟩).2
-    have hx₂ : x₂ ∈ X := hY (e ⟨2, by simp⟩).2
-    have hy₁ : y₁ ∈ X := hY (e ⟨3, by simp⟩).2
-    have hy₂ : y₂ ∈ X := hY (e ⟨4, by simp⟩).2
-    have hy₃ : y₃ ∈ X := hY (e ⟨5, by simp⟩).2
-    have hy₄ : y₄ ∈ X := hY (e ⟨6, by simp⟩).2
+        · exact (e ⟨1, by simp⟩).property
+        · exact (e ⟨2, by simp⟩).property
+        · exact (e ⟨3, by simp⟩).property
+        · exact (e ⟨4, by simp⟩).property
+        · exact (e ⟨5, by simp⟩).property
+        · exact (e ⟨6, by simp⟩).property
+    have hx₁ : x₁ ∈ X := hY (e ⟨1, by simp⟩).property
+    have hx₂ : x₂ ∈ X := hY (e ⟨2, by simp⟩).property
+    have hy₁ : y₁ ∈ X := hY (e ⟨3, by simp⟩).property
+    have hy₂ : y₂ ∈ X := hY (e ⟨4, by simp⟩).property
+    have hy₃ : y₃ ∈ X := hY (e ⟨5, by simp⟩).property
+    have hy₄ : y₄ ∈ X := hY (e ⟨6, by simp⟩).property
     refine ⟨x₁, x₂, y₁, y₂, y₃, y₄, hx₁, hx₂, hy₁, hy₂, hy₃, hy₄, hnd, ?_⟩
     exact ⟨mem_restrict_of_eq hYeq e hinc 3 (by simp) _ _ rfl,
       mem_restrict_of_eq hYeq e hinc 4 (by simp) _ _ rfl,

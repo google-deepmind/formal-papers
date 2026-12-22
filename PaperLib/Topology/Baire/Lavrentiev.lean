@@ -36,6 +36,11 @@ homeomorphism $G_\delta$-extension theorem via the zero-oscillation continuity l
   corollary for dense subsets.
 - `exists_strict_isGδ_homeomorph_extension_inv_rat`: nontrivial witness on `ℝ` extending rational
   inversion on `ℚ \ {0}` strictly beyond `ℚ \ {0}` while strictly omitting the pole at `0`.
+
+## References
+
+* Rafał Filipów, Adam Kwela, *Spaces not distinguishing ideal pointwise and $\sigma$-uniform
+  convergence*, arXiv:2308.09557 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,15 +88,15 @@ empty when `A = ∅`) extends to a continuous map `F : G → Y` on an intermedia
 theorem Continuous.exists_isGδ_subtype_extension [IsCompletelyMetrizableSpace Y]
     {A : Set X} (hAcl : IsGδ (closure A)) {f : A → Y} (hf : Continuous f) :
     ∃ (G : Set X) (hAG : A ⊆ G) (F : G → Y),
-      IsGδ G ∧ G ⊆ closure A ∧ Continuous F ∧ ∀ a : A, F ⟨a.1, hAG a.2⟩ = f a := by
+      IsGδ G ∧ G ⊆ closure A ∧ Continuous F ∧ ∀ a : A, F ⟨a.val, hAG a.property⟩ = f a := by
   rcases A.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
   · exact ⟨∅, Subset.rfl, IsEmpty.elim inferInstance, IsGδ.empty,
-      by simp, continuous_of_discreteTopology, fun a ↦ a.2.elim⟩
+      by simp, continuous_of_discreteTopology, fun a ↦ a.property.elim⟩
   · have : Nonempty Y := ⟨f ⟨x₀, hx₀⟩⟩
     obtain ⟨f₀, hf₀c, hf₀eq⟩ := hf.exists_continuousOn_eq
     obtain ⟨G, F, hG, hAG, hGcl, _, hFrest, hFeq⟩ := hf₀c.exists_isGδ_extension hAcl
     exact ⟨G, hAG, G.domRestrict F, hG, hGcl, hFrest,
-      fun a ↦ (hFeq a.1 a.2).trans (hf₀eq a)⟩
+      fun a ↦ (hFeq a.val a.property).trans (hf₀eq a)⟩
 
 private lemma isGδ_image_val_of_isGδ {Z : Type*} [TopologicalSpace Z] {G : Set Z}
     (hG : IsGδ G) {S : Set G} (hS : IsGδ S) : IsGδ (((↑) : G → Z) '' S) := by
@@ -120,8 +125,8 @@ private lemma isGδ_involution_locus {Z W : Type*} [TopologicalSpace Z] [Topolog
     rintro _ ⟨z, hz, rfl⟩
     exact hz
   have hHFc : ContinuousOn (H ∘ F) H₁ := hHc.comp (hFc.mono (image_val_subset ..)) hmap
-  let S₂ : Set H₁ := {w : H₁ | (H ∘ F) w.1 = w.1}
-  have hS₂c : IsClosed S₂ := isClosed_eq hHFc.domRestrict continuous_subtype_val
+  let S₂ : Set H₁ := {w : H₁ | (H ∘ F) w.val = w.val}
+  have hS₂c : IsClosed S₂ := isClosed_eq hHFc.domRestrict continuous_subtypeVal
   obtain ⟨C, hCc, hCS₂⟩ := isClosed_induced_iff.1 hS₂c
   have heq : {x ∈ G₁ | F x ∈ G₂ ∧ H (F x) = x} = H₁ ∩ C := by
     ext x
@@ -146,26 +151,27 @@ theorem exists_isGδ_homeomorph_extension
     {A : Set X} {B : Set Y} (e : A ≃ₜ B) :
     ∃ (U : Set X) (V : Set Y) (hAU : A ⊆ U) (hBV : B ⊆ V) (ehat : U ≃ₜ V),
       U ⊆ closure A ∧ V ⊆ closure B ∧ IsGδ U ∧ IsGδ V ∧
-      (∀ a : A, (ehat ⟨a.1, hAU a.2⟩ : Y) = e a) ∧
-      (∀ b : B, (ehat.symm ⟨b.1, hBV b.2⟩ : X) = e.symm b) := by
+      (∀ a : A, (ehat ⟨a.val, hAU a.property⟩ : Y) = e a) ∧
+      (∀ b : B, (ehat.symm ⟨b.val, hBV b.property⟩ : X) = e.symm b) := by
   rcases A.eq_empty_or_nonempty with rfl | ⟨a₀, ha₀⟩
   · have hB : B = ∅ := by
       ext y
       simp only [mem_empty_iff_false, iff_false]
       intro hy
-      exact (e.symm ⟨y, hy⟩).2
+      exact (e.symm ⟨y, hy⟩).property
     subst hB
     let eEmpty : (∅ : Set X) ≃ₜ (∅ : Set Y) :=
-      ⟨⟨fun a ↦ a.2.elim, fun b ↦ b.2.elim, fun a ↦ a.2.elim, fun b ↦ b.2.elim⟩,
+      ⟨⟨fun a ↦ a.property.elim, fun b ↦ b.property.elim, fun a ↦ a.property.elim,
+        fun b ↦ b.property.elim⟩,
         continuous_of_discreteTopology, continuous_of_discreteTopology⟩
     refine ⟨∅, ∅, Subset.rfl, Subset.rfl, eEmpty,
-      by simp, by simp, IsGδ.empty, IsGδ.empty, fun a ↦ a.2.elim, fun b ↦ b.2.elim⟩
+      by simp, by simp, IsGδ.empty, IsGδ.empty, fun a ↦ a.property.elim, fun b ↦ b.property.elim⟩
   · have : Nonempty X := ⟨a₀⟩
-    have : Nonempty Y := ⟨(e ⟨a₀, ha₀⟩).1⟩
+    have : Nonempty Y := ⟨(e ⟨a₀, ha₀⟩).val⟩
     obtain ⟨f₀, hf₀c, hf₀eq⟩ :=
-      (continuous_subtype_val.comp e.continuous).exists_continuousOn_eq
+      (continuous_subtypeVal.comp e.continuous).exists_continuousOn_eq
     obtain ⟨g₀, hg₀c, hg₀eq⟩ :=
-      (continuous_subtype_val.comp e.symm.continuous).exists_continuousOn_eq
+      (continuous_subtypeVal.comp e.symm.continuous).exists_continuousOn_eq
     obtain ⟨G₁, F, hG₁, hAG₁, hG₁cl, hFc, _, hFeq⟩ :=
       hf₀c.exists_isGδ_extension isClosed_closure.isGδ
     obtain ⟨G₂, H, hG₂, hBG₂, hG₂cl, hHc, _, hHeq⟩ :=
@@ -175,14 +181,14 @@ theorem exists_isGδ_homeomorph_extension
     have hAU : A ⊆ U := by
       intro x hx
       have hFx : F x = (e ⟨x, hx⟩ : Y) := (hFeq x hx).trans (hf₀eq ⟨x, hx⟩)
-      refine ⟨hAG₁ hx, hFx ▸ hBG₂ (e ⟨x, hx⟩).2, ?_⟩
-      rw [hFx, hHeq _ (e ⟨x, hx⟩).2, hg₀eq (e ⟨x, hx⟩)]
+      refine ⟨hAG₁ hx, hFx ▸ hBG₂ (e ⟨x, hx⟩).property, ?_⟩
+      rw [hFx, hHeq _ (e ⟨x, hx⟩).property, hg₀eq (e ⟨x, hx⟩)]
       simp
     have hBV : B ⊆ V := by
       intro y hy
       have hHy : H y = (e.symm ⟨y, hy⟩ : X) := (hHeq y hy).trans (hg₀eq ⟨y, hy⟩)
-      refine ⟨hBG₂ hy, hHy ▸ hAG₁ (e.symm ⟨y, hy⟩).2, ?_⟩
-      rw [hHy, hFeq _ (e.symm ⟨y, hy⟩).2, hf₀eq (e.symm ⟨y, hy⟩)]
+      refine ⟨hBG₂ hy, hHy ▸ hAG₁ (e.symm ⟨y, hy⟩).property, ?_⟩
+      rw [hHy, hFeq _ (e.symm ⟨y, hy⟩).property, hf₀eq (e.symm ⟨y, hy⟩)]
       simp
     have hFU : MapsTo F U V := fun x ⟨hxG₁, hFxG₂, hHFx⟩ ↦
       ⟨hFxG₂, hHFx.symm ▸ hxG₁, congrArg F hHFx⟩
@@ -201,8 +207,8 @@ theorem exists_isGδ_homeomorph_extension
       hUG₁.trans hG₁cl, hVG₂.trans hG₂cl,
       isGδ_involution_locus hG₁ hG₂ hFc hHc,
       isGδ_involution_locus hG₂ hG₁ hHc hFc,
-      fun a ↦ (hFeq a.1 a.2).trans (hf₀eq a),
-      fun b ↦ (hHeq b.1 b.2).trans (hg₀eq b)⟩
+      fun a ↦ (hFeq a.val a.property).trans (hf₀eq a),
+      fun b ↦ (hHeq b.val b.property).trans (hg₀eq b)⟩
 
 /-- **Lavrentiev's Theorem for dense subsets**: any homeomorphism `e : A ≃ₜ B` between dense
 subsets `A ⊆ X` and `B ⊆ Y` of completely metrizable spaces extends to a homeomorphism
@@ -212,8 +218,8 @@ theorem exists_dense_isGδ_homeomorph_extension
     {A : Set X} {B : Set Y} (hAd : Dense A) (hBd : Dense B) (e : A ≃ₜ B) :
     ∃ (U : Set X) (V : Set Y) (hAU : A ⊆ U) (hBV : B ⊆ V) (ehat : U ≃ₜ V),
       Dense U ∧ Dense V ∧ IsGδ U ∧ IsGδ V ∧ U ∈ residual X ∧ V ∈ residual Y ∧
-      (∀ a : A, (ehat ⟨a.1, hAU a.2⟩ : Y) = e a) ∧
-      (∀ b : B, (ehat.symm ⟨b.1, hBV b.2⟩ : X) = e.symm b) := by
+      (∀ a : A, (ehat ⟨a.val, hAU a.property⟩ : Y) = e a) ∧
+      (∀ b : B, (ehat.symm ⟨b.val, hBV b.property⟩ : X) = e.symm b) := by
   obtain ⟨U, V, hAU, hBV, ehat, _, _, hUG, hVG, hAeq, hBeq⟩ :=
     exists_isGδ_homeomorph_extension e
   have hUd : Dense U := hAd.mono hAU
@@ -236,18 +242,19 @@ theorem exists_strict_isGδ_homeomorph_extension_inv_rat :
       (_ : range ((↑) : ℚ → ℝ) \ {0} ⊆ V) (ehat : U ≃ₜ V),
       range ((↑) : ℚ → ℝ) \ {0} ⊂ U ∧ U ⊂ univ ∧
       Dense U ∧ Dense V ∧ IsGδ U ∧ IsGδ V ∧ U ∈ residual ℝ ∧ V ∈ residual ℝ ∧
-      ∀ a : ↑(range ((↑) : ℚ → ℝ) \ {(0 : ℝ)}), (ehat ⟨a.1, hAU a.2⟩ : ℝ) = a.1⁻¹ := by
+      ∀ a : ↑(range ((↑) : ℚ → ℝ) \ {(0 : ℝ)}), (ehat ⟨a.val, hAU a.property⟩ : ℝ) = a.val⁻¹ := by
   let A : Set ℝ := range ((↑) : ℚ → ℝ) \ {0}
   have hinv : ∀ x ∈ A, x⁻¹ ∈ A := by
     rintro _ ⟨⟨q, rfl⟩, hx0⟩
     exact ⟨⟨q⁻¹, Rat.cast_inv q⟩, inv_ne_zero hx0⟩
   let e : A ≃ₜ A :=
-    { toFun := fun a ↦ ⟨a.1⁻¹, hinv a.1 a.2⟩
-      invFun := fun a ↦ ⟨a.1⁻¹, hinv a.1 a.2⟩
-      left_inv := fun a ↦ Subtype.ext (inv_inv a.1)
-      right_inv := fun a ↦ Subtype.ext (inv_inv a.1)
-      continuous_toFun := Continuous.subtype_mk (continuous_subtype_val.inv₀ fun a ↦ a.2.2) _
-      continuous_invFun := Continuous.subtype_mk (continuous_subtype_val.inv₀ fun a ↦ a.2.2) _ }
+    { toFun := fun a ↦ ⟨a.val⁻¹, hinv a.val a.property⟩
+      invFun := fun a ↦ ⟨a.val⁻¹, hinv a.val a.property⟩
+      left_inv := fun a ↦ Subtype.ext (inv_inv a.val)
+      right_inv := fun a ↦ Subtype.ext (inv_inv a.val)
+      continuous_toFun := Continuous.subtype_mk (continuous_subtypeVal.inv₀ fun a ↦ a.property.2) _
+      continuous_invFun :=
+        Continuous.subtype_mk (continuous_subtypeVal.inv₀ fun a ↦ a.property.2) _ }
   have hAd : Dense A := by
     rw [Metric.dense_iff]
     intro x ε hε
@@ -293,7 +300,7 @@ theorem exists_strict_isGδ_homeomorph_extension_inv_rat :
       exact tendsto_inv_atTop_zero.comp
         (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
     have he_lim : Tendsto (fun n ↦ (ehat (u n) : ℝ)) atTop (𝓝 (ehat ⟨0, h0U⟩ : ℝ)) :=
-      ((continuous_subtype_val.comp ehat.continuous).tendsto ⟨0, h0U⟩).comp hu_lim
+      ((continuous_subtypeVal.comp ehat.continuous).tendsto ⟨0, h0U⟩).comp hu_lim
     have he_eq (n : ℕ) : (ehat (u n) : ℝ) = (n : ℝ) + 1 := by
       have h1 := hAeq ⟨((n : ℝ) + 1)⁻¹, hmem_n n⟩
       simpa [u, e, inv_inv] using h1

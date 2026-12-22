@@ -41,6 +41,11 @@ homomorphisms of the undeformed bracket yet produce non-abelian deformed bracket
   yielding non-abelian deformed brackets), whereas on the direct product
   `CanonicalThreeDim R × CanonicalThreeDim R` an explicit `R`-linear endomorphism fails the
   Nijenhuis identity over every nontrivial commutative ring `R`.
+
+## References
+
+* Shuai Hou, Yunhe Sheng, *Twisted Rota-Baxter operators on 3-Lie algebras and NS-3-Lie
+  algebras*, arXiv:2107.13950 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -339,17 +344,17 @@ theorem Equiv.isNijenhuisOp_conj_iff {L₂ : Type w} [Ring L₂] [Algebra R L₂
         e (deformedBracket R L N (e.symm a) (e.symm b) (e.symm c)) := by
     intro a b c
     rw [deformedBracket_def, deformedBracket_def]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Equiv.coe_toLinearEquiv,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Equiv.coe_toLinearEquiv,
       Equiv.symm_apply_apply, map_add, map_sub, Equiv.map_bracket, Equiv.apply_symm_apply]
   constructor
   · intro h x y z
     apply e.toLinearEquiv.injective
     have hxyz := h (e x) (e y) (e z)
-    simpa only [hbr, LinearMap.comp_apply, LinearEquiv.coe_coe, Equiv.coe_toLinearEquiv,
+    simpa only [hbr, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Equiv.coe_toLinearEquiv,
       Equiv.symm_apply_apply, e.map_bracket] using hxyz
   · intro h a b c
     rw [hbr]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Equiv.coe_toLinearEquiv,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Equiv.coe_toLinearEquiv,
       Equiv.symm_apply_apply, ← e.map_bracket, h (e.symm a) (e.symm b) (e.symm c)]
 
 end NijenhuisProperties

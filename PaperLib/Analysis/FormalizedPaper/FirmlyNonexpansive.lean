@@ -4,7 +4,10 @@ public import PaperLib.Analysis.FormalizedPaper.FejerMonotone
 
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Monotone, Cocoercive, Firmly Nonexpansive, and Averaged Operators
@@ -74,6 +77,11 @@ identity, and Groetsch's asymptotic regularity theorem for Krasnoselskii–Mann 
 - `isFirmlyNonexpansive_half_smul_id`, `lipschitzWith_one_neg_id`,
   `not_isFirmlyNonexpansive_neg_id`, `exists_nontrivial_isFirmlyNonexpansive`,
   `exists_nontrivial_lipschitzWith_one_and_not_isFirmlyNonexpansive`
+
+## References
+
+* Hui Ouyang, *Weak and Strong Convergence of Generalized Proximal Point Algorithms with Relaxed
+  Parameters*, arXiv:2110.07015 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

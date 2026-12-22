@@ -5,6 +5,7 @@ public import Mathlib.RingTheory.Polynomial.Chebyshev
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
 # Polynomial Smoothers, Horner/Richardson Recursions, and Shifted Chebyshev Residuals
@@ -41,6 +42,12 @@ product factorization and uniform minimax bound.
   `Polynomial.abs_eval_chebyshevResidualPoly_le`.
 - `Polynomial.chebyshevResidualPoly_deg_two_witness`,
   `Matrix.chebyshev_richardson_smoother_fin_two_witness`.
+
+## References
+
+* Anton Schiela, Matthias Stöcklein, Martin Weiser, *A primal dual projection algorithm for
+  efficient constraint preconditioning*, arXiv:2012.01848 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -666,9 +673,7 @@ theorem chebyshev_richardson_smoother_fin_two_witness :
   have hdiag : Polynomial.aeval A (Polynomial.chebyshevResidualPoly 2 1 3) =
       Matrix.diagonal
         (fun j : Fin 2 ↦ (Polynomial.chebyshevResidualPoly 2 1 3).eval (![1, 3] j)) := by
-    have hconj := aeval_conj_diagonal (I := Fin 2) (R := ℝ) (V := 1) (A := A) isUnit_one ![1, 3]
-      (by simp [A]) (Polynomial.chebyshevResidualPoly 2 1 3)
-    simpa using hconj
+    simp [A]
   rw [hdiag, mulVec_diagonal]
   have hu : u i = 1 := by fin_cases i <;> rfl
   rw [hu, mul_one]

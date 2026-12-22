@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import TauCeti.Topology.EMetricSpace.CurveLength
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.MeasureTheory.Function.AreaFormula.Curve
 
@@ -62,6 +63,8 @@ unconditionally under standard Lean axioms.
   `doi:10.1007/978-3-642-62010-2`.
 * L. C. Evans and R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, CRC Press,
   Boca Raton, FL, 2025, `doi:10.1201/9781003583004`.
+* Paata Ivanisvili, *The Hayman--Wu constant is $π^2$*, arXiv:2608.12844 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -123,9 +126,9 @@ theorem lipschitzOnWith_hausdorffMeasure_one_image_Icc
       have huniq : ∀ t ∈ Icc a b ∩ γ ⁻¹' {y}, t = t₀ := fun t ht ↦
         hinj (hsub_Ioo t ht) (hsub_Ioo t₀ ht₀_mem) (ht.2.trans ht₀_mem.2.symm)
       rw [tsum_eq_single (⟨t₀, ht₀_mem⟩ : ↥(Icc a b ∩ γ ⁻¹' {y}))
-          (fun t ht ↦ absurd (Subtype.ext (huniq t.1 t.2)) ht),
+          (fun t ht ↦ absurd (Subtype.ext (huniq t.val t.property)) ht),
         indicator_of_mem (⟨t₀, ht₀, hyt₀⟩ : y ∈ γ '' Icc a b), Pi.one_apply]
-    · have : IsEmpty ↥(Icc a b ∩ γ ⁻¹' {y}) := ⟨fun t ↦ hyI ⟨t.1, t.2.1, t.2.2⟩⟩
+    · have : IsEmpty ↥(Icc a b ∩ γ ⁻¹' {y}) := ⟨fun t ↦ hyI ⟨t.val, t.property.1, t.property.2⟩⟩
       rw [tsum_empty, indicator_of_notMem hyI]
   -- Step 3: Integrate the indicator of the compact (hence measurable) image `γ '' Icc a b`.
   have hmeas : MeasurableSet (γ '' Icc a b) :=
@@ -409,13 +412,13 @@ private lemma measurableSet_image_of_continuousOn_of_isOpen {f : ℝ → V} {C :
     obtain ⟨q, htq, hqv⟩ := exists_rat_btwn huv.2
     exact ⟨p, q, ⟨hpt, htq⟩, Icc_subset_Ioo hup hqv |>.trans hsub⟩
   let Q := { pq : ℚ × ℚ // Icc (pq.1 : ℝ) pq.2 ⊆ C }
-  have hcover : C = ⋃ pq : Q, Icc (pq.1.1 : ℝ) pq.1.2 := by
-    refine Subset.antisymm (fun t ht ↦ ?_) (iUnion_subset fun pq ↦ pq.2)
+  have hcover : C = ⋃ pq : Q, Icc (pq.val.1 : ℝ) pq.val.2 := by
+    refine Subset.antisymm (fun t ht ↦ ?_) (iUnion_subset fun pq ↦ pq.property)
     obtain ⟨p, q, htpq, hsub⟩ := hK t ht
     exact mem_iUnion.mpr ⟨⟨(p, q), hsub⟩, Ioo_subset_Icc_self htpq⟩
   rw [hcover, image_iUnion]
   exact MeasurableSet.iUnion fun pq ↦
-    (isCompact_Icc.image_of_continuousOn (hf.mono pq.2)).isClosed.measurableSet
+    (isCompact_Icc.image_of_continuousOn (hf.mono pq.property)).isClosed.measurableSet
 
 /-- **Arc-length formula on arbitrary open subsets of $\mathbb{R}$.** If $E \subseteq \mathbb{R}$
 is open and $\gamma : \mathbb{R} \to V$ is $C^1$ and injective on $E$, then the one-dimensional
@@ -428,16 +431,16 @@ theorem hausdorffMeasure_one_image_of_isOpen {E : Set ℝ} (hE : IsOpen E)
   let 𝒦 : Set (Set ℝ) := range fun q : Q ↦ connectedComponentIn E (q : ℝ)
   have h𝒦_countable : Countable 𝒦 := (countable_range _).to_subtype
   have h𝒦_sub (C : 𝒦) : (C : Set ℝ) ⊆ E := by
-    obtain ⟨q, hq⟩ := C.2
+    obtain ⟨q, hq⟩ := C.property
     simpa only [← hq] using connectedComponentIn_subset E (q : ℝ)
   have h𝒦_open (C : 𝒦) : IsOpen (C : Set ℝ) := by
-    obtain ⟨q, hq⟩ := C.2
+    obtain ⟨q, hq⟩ := C.property
     rw [← hq]
     exact hE.connectedComponentIn
   have h𝒦_conn (C : 𝒦) : IsConnected (C : Set ℝ) := by
-    obtain ⟨q, hq⟩ := C.2
+    obtain ⟨q, hq⟩ := C.property
     rw [← hq, isConnected_connectedComponentIn_iff]
-    exact q.2
+    exact q.property
   have hcover : ⋃ C : 𝒦, (C : Set ℝ) = E := by
     refine Subset.antisymm (iUnion_subset h𝒦_sub) fun x hx ↦ ?_
     have hCx_open : IsOpen (connectedComponentIn E x) := hE.connectedComponentIn
@@ -455,8 +458,8 @@ theorem hausdorffMeasure_one_image_of_isOpen {E : Set ℝ} (hE : IsOpen E)
     intro C₁ C₂ hne
     refine disjoint_left.mpr fun t ht₁ ht₂ ↦ ?_
     dsimp only at ht₁ ht₂
-    obtain ⟨q₁, hq₁⟩ := C₁.2
-    obtain ⟨q₂, hq₂⟩ := C₂.2
+    obtain ⟨q₁, hq₁⟩ := C₁.property
+    obtain ⟨q₂, hq₂⟩ := C₂.property
     rw [← hq₁] at ht₁
     rw [← hq₂] at ht₂
     exact hne (Subtype.ext (hq₁.symm.trans ((connectedComponentIn_eq ht₁).trans

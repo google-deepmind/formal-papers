@@ -84,8 +84,8 @@ private noncomputable def invMulEquivℤ : Multiplicative ℤ ≃* Multiplicativ
 private lemma toMultiplicative_comp_oppositeCocharacter {C : Type u} [Field C] (H : FTG C)
     (l : H.obj →ₐc[C] LaurentPolynomial C) : (toMult C).comp l.oppositeCocharacter =
       (MonoidAlgebra.domCongrBialgEquiv C C invMulEquivℤ).toBialgHom.comp ((toMult C).comp l) := by
-  apply BialgHom.ext; intro h; simp only [BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_coe,
-    BialgEquiv.coe_coe, BialgHom.oppositeCocharacter_apply]
+  apply BialgHom.ext; intro h; simp only [BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass,
+    BialgHom.coe_ofClass, BialgHom.oppositeCocharacter_apply]
   generalize l h = p; induction p using AddMonoidAlgebra.induction_linear with
   | zero => simp | add p₁ p₂ hp₁ hp₂ => simp only [map_add, hp₁, hp₂]
   | single n c =>
@@ -100,8 +100,7 @@ private lemma adjointWeightSpace_opposite {C : Type u} [Field C] (H : FTG C)
     adjointWeightSpace ((toMult C).comp l.oppositeCocharacter) (ofAdd n) =
       adjointWeightSpace ((toMult C).comp l) (ofAdd (-n)) := by
   have h := adjointWeightSpace_domCongr invMulEquivℤ ((toMult C).comp l) (ofAdd (-n))
-  rw [← toMultiplicative_comp_oppositeCocharacter H l] at h; simpa [invMulEquivℤ,
-    ← ofAdd_neg] using h
+  rw [← toMultiplicative_comp_oppositeCocharacter H l] at h; simp
 
 private lemma iSup_adjointWeightSpace_opposite {C : Type u} [Field C] (H : FTG C)
     (l : H.obj →ₐc[C] LaurentPolynomial C) (p q : ℤ → Prop) (hpq : ∀ n, p n ↔ q (-n)) :

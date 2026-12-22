@@ -40,6 +40,11 @@ $\mathrm{P} = \mathrm{NP}$ collapse criterion.
   Karp preorder laws, Boolean algebra closure of $\mathrm{P}$, $\mathrm{P} \subseteq \mathrm{NP}$,
   downward Karp closure of $\mathrm{P}$ and $\mathrm{NP}$, the Cook--Karp collapse criterion, and
   upward transfer of $\mathrm{NP}$-completeness.
+
+## References
+
+* Matteo Acclavio, Ross Horne, Lutz Straßburger, *An Analytic Propositional Proof System on
+  Graphs*, arXiv:2012.01102 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

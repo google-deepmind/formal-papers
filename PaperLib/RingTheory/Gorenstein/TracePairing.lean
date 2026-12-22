@@ -515,7 +515,7 @@ theorem associatedSubspace_def (V : Submodule R L) :
 theorem mem_associatedSubspace_iff {V : Submodule R L} {ψ : L →ₗ[A] MatlisDual R R A} :
     ψ ∈ associatedSubspace A V ↔ ∀ v ∈ V, equivLinearMap R R A (ψ v) 1 = 0 := by
   rw [associatedSubspace, Submodule.mem_comap, Submodule.mem_dualAnnihilator]
-  simp only [LinearEquiv.coe_coe, homAdjEquiv_apply]
+  simp only [LinearEquiv.coe_toLinearMap, homAdjEquiv_apply]
 
 /-- The associated submodule of `⊥` is `⊤`. -/
 @[simp, grind =]
@@ -539,28 +539,28 @@ variable (A) in
 `TauCeti.MatlisDual.homAdjEquiv`. -/
 def associatedSubspaceEquivDualAnnihilator (V : Submodule R L) :
     associatedSubspace A V ≃ₗ[R] V.dualAnnihilator where
-  toFun ψ := ⟨homAdjEquiv R R A L ψ.1, ψ.2⟩
+  toFun ψ := ⟨homAdjEquiv R R A L ψ.val, ψ.property⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
-  map_smul' r ψ := Subtype.ext (map_smul _ r ψ.1)
-  invFun φ := ⟨(homAdjEquiv R R A L).symm φ.1, by
-    rw [associatedSubspace, Submodule.mem_comap, LinearEquiv.coe_coe,
+  map_smul' r ψ := Subtype.ext (map_smul _ r ψ.val)
+  invFun φ := ⟨(homAdjEquiv R R A L).symm φ.val, by
+    rw [associatedSubspace, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
       (homAdjEquiv R R A L).apply_symm_apply]
-    exact φ.2⟩
-  left_inv ψ := Subtype.ext ((homAdjEquiv R R A L).symm_apply_apply ψ.1)
-  right_inv φ := Subtype.ext ((homAdjEquiv R R A L).apply_symm_apply φ.1)
+    exact φ.property⟩
+  left_inv ψ := Subtype.ext ((homAdjEquiv R R A L).symm_apply_apply ψ.val)
+  right_inv φ := Subtype.ext ((homAdjEquiv R R A L).apply_symm_apply φ.val)
 
 /-- The underlying linear map of `associatedSubspaceEquivDualAnnihilator A V ψ` is
 `homAdjEquiv R R A L ψ.1`. -/
 @[simp, grind =] theorem associatedSubspaceEquivDualAnnihilator_apply_val (V : Submodule R L)
     (ψ : associatedSubspace A V) :
-    (associatedSubspaceEquivDualAnnihilator A V ψ).1 = homAdjEquiv R R A L ψ.1 := rfl
+    (associatedSubspaceEquivDualAnnihilator A V ψ).val = homAdjEquiv R R A L ψ.val := rfl
 
 /-- The underlying `A`-linear map of `(associatedSubspaceEquivDualAnnihilator A V).symm φ` is
 `(homAdjEquiv R R A L).symm φ.1`. -/
 @[simp, grind =] theorem associatedSubspaceEquivDualAnnihilator_symm_apply_val (V : Submodule R L)
     (φ : V.dualAnnihilator) :
-    ((associatedSubspaceEquivDualAnnihilator A V).symm φ).1 =
-      (homAdjEquiv R R A L).symm φ.1 := rfl
+    ((associatedSubspaceEquivDualAnnihilator A V).symm φ).val =
+      (homAdjEquiv R R A L).symm φ.val := rfl
 
 variable (A) in
 /-- Canonical `R`-linear isomorphism `associatedSubspace A V ≃ₗ[R] ((L ⧸ V) →ₗ[R] R)`. -/
@@ -580,7 +580,7 @@ theorem associatedSubspaceEquivQuotientDual_def (V : Submodule R L) :
 @[simp, grind =] theorem associatedSubspaceEquivQuotientDual_apply_mk (V : Submodule R L)
     (ψ : associatedSubspace A V) (s : L) :
     associatedSubspaceEquivQuotientDual A V ψ (Submodule.Quotient.mk s) =
-      equivLinearMap R R A (ψ.1 s) 1 := by
+      equivLinearMap R R A (ψ.val s) 1 := by
   rw [associatedSubspaceEquivQuotientDual_def, LinearEquiv.trans_apply,
     Submodule.dualQuotEquivDualAnnihilator_symm_apply_mk]
   rfl
@@ -589,7 +589,7 @@ theorem associatedSubspaceEquivQuotientDual_def (V : Submodule R L) :
 `(homAdjEquiv R R A L).symm (φ.comp V.mkQ)`. -/
 @[simp, grind =] theorem associatedSubspaceEquivQuotientDual_symm_apply_val (V : Submodule R L)
     (φ : (L ⧸ V) →ₗ[R] R) :
-    ((associatedSubspaceEquivQuotientDual A V).symm φ).1 =
+    ((associatedSubspaceEquivQuotientDual A V).symm φ).val =
       (homAdjEquiv R R A L).symm (φ.comp V.mkQ) := by
   ext s a
   simp only [associatedSubspaceEquivQuotientDual_def, LinearEquiv.symm_trans_apply,
@@ -621,7 +621,7 @@ theorem associatedRestriction_def (V : Submodule R L) :
 /-- Evaluation of `associatedRestriction A V ψ` at `v : V` equals `ψ v.1 1`. -/
 @[simp, grind =] theorem associatedRestriction_apply (V : Submodule R L)
     (ψ : L →ₗ[A] MatlisDual R R A) (v : V) :
-    associatedRestriction A V ψ v = equivLinearMap R R A (ψ v.1) 1 := by
+    associatedRestriction A V ψ v = equivLinearMap R R A (ψ v.val) 1 := by
   simp [associatedRestriction]
 
 /-- The kernel of `associatedRestriction A V` is `associatedSubspace A V`. -/
@@ -635,7 +635,7 @@ theorem ker_associatedRestriction (V : Submodule R L) :
 /-- Given an `R`-linear retraction `π : L →ₗ[R] V` of `V.subtype`, `associatedRestriction A V` is
 surjective. -/
 theorem surjective_associatedRestriction (V : Submodule R L) (π : L →ₗ[R] V)
-    (hπ : ∀ v : V, π v.1 = v) :
+    (hπ : ∀ v : V, π v.val = v) :
     Function.Surjective (associatedRestriction A V) := fun φ ↦
   ⟨(homAdjEquiv R R A L).symm (φ.comp π), LinearMap.ext fun v ↦ by simp [hπ v]⟩
 
@@ -643,7 +643,7 @@ variable (A) in
 /-- Given an `R`-linear retraction `π : L →ₗ[R] V` (`∀ v : V, π v.1 = v`), restriction induces
 `((L →ₗ[A] MatlisDual R R A) ⧸ associatedSubspace A V) ≃ₗ[R] (V →ₗ[R] R)`. -/
 noncomputable def quotientAssociatedSubspaceEquivDual (V : Submodule R L) (π : L →ₗ[R] V)
-    (hπ : ∀ v : V, π v.1 = v) :
+    (hπ : ∀ v : V, π v.val = v) :
     ((L →ₗ[A] MatlisDual R R A) ⧸ associatedSubspace A V) ≃ₗ[R] (V →ₗ[R] R) :=
   (Submodule.quotEquivOfEq _ _ (ker_associatedRestriction V)).symm.trans
     ((associatedRestriction A V).quotKerEquivOfSurjective (surjective_associatedRestriction V π hπ))
@@ -651,7 +651,7 @@ noncomputable def quotientAssociatedSubspaceEquivDual (V : Submodule R L) (π : 
 variable (A) in
 /-- Definitional characterization of `quotientAssociatedSubspaceEquivDual A V π hπ`. -/
 theorem quotientAssociatedSubspaceEquivDual_def (V : Submodule R L) (π : L →ₗ[R] V)
-    (hπ : ∀ v : V, π v.1 = v) :
+    (hπ : ∀ v : V, π v.val = v) :
     quotientAssociatedSubspaceEquivDual A V π hπ =
       (Submodule.quotEquivOfEq _ _ (ker_associatedRestriction V)).symm.trans
         ((associatedRestriction A V).quotKerEquivOfSurjective
@@ -660,14 +660,14 @@ theorem quotientAssociatedSubspaceEquivDual_def (V : Submodule R L) (π : L →�
 /-- Evaluation of `quotientAssociatedSubspaceEquivDual A V π hπ` on a coset `mk ψ` at `v : V`. -/
 @[simp, grind =]
 theorem quotientAssociatedSubspaceEquivDual_apply_mk (V : Submodule R L) (π : L →ₗ[R] V)
-    (hπ : ∀ v : V, π v.1 = v) (ψ : L →ₗ[A] MatlisDual R R A) (v : V) :
+    (hπ : ∀ v : V, π v.val = v) (ψ : L →ₗ[A] MatlisDual R R A) (v : V) :
     quotientAssociatedSubspaceEquivDual A V π hπ (Submodule.Quotient.mk ψ) v =
-      equivLinearMap R R A (ψ v.1) 1 := rfl
+      equivLinearMap R R A (ψ v.val) 1 := rfl
 
 /-- Action of `(quotientAssociatedSubspaceEquivDual A V π hπ).symm` on `φ : V →ₗ[R] R`. -/
 @[simp, grind =]
 theorem quotientAssociatedSubspaceEquivDual_symm_apply (V : Submodule R L) (π : L →ₗ[R] V)
-    (hπ : ∀ v : V, π v.1 = v) (φ : V →ₗ[R] R) :
+    (hπ : ∀ v : V, π v.val = v) (φ : V →ₗ[R] R) :
     (quotientAssociatedSubspaceEquivDual A V π hπ).symm φ =
       Submodule.Quotient.mk ((homAdjEquiv R R A L).symm (φ.comp π)) :=
   (quotientAssociatedSubspaceEquivDual A V π hπ).injective (LinearMap.ext fun v ↦ by simp [hπ v])
@@ -699,30 +699,31 @@ theorem traceAssociatedSubspace_antitone (τ : A →ₗ[R] R) : Antitone (traceA
 noncomputable def traceAssociatedSubspaceEquivDualAnnihilator {τ : A →ₗ[R] R}
     (hτ : IsGorensteinTrace τ) (V : Submodule R A) :
     traceAssociatedSubspace τ V ≃ₗ[R] V.dualAnnihilator where
-  toFun b := ⟨gorensteinPairingEquiv hτ b.1,
-    (Submodule.mem_dualAnnihilator (gorensteinPairingEquiv hτ b.1)).mpr fun v hv ↦ by
-      rw [gorensteinPairingEquiv_apply, mul_comm]; exact b.2 v hv⟩
+  toFun b := ⟨gorensteinPairingEquiv hτ b.val,
+    (Submodule.mem_dualAnnihilator (gorensteinPairingEquiv hτ b.val)).mpr fun v hv ↦ by
+      rw [gorensteinPairingEquiv_apply, mul_comm]; exact b.property v hv⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
-  map_smul' r b := Subtype.ext (map_smul _ r b.1)
-  invFun φ := ⟨(gorensteinPairingEquiv hτ).symm φ.1, fun v hv ↦ by
-    have h := (Submodule.mem_dualAnnihilator φ.1).mp φ.2 v hv
-    rwa [← (gorensteinPairingEquiv hτ).apply_symm_apply φ.1, gorensteinPairingEquiv_apply,
+  map_smul' r b := Subtype.ext (map_smul _ r b.val)
+  invFun φ := ⟨(gorensteinPairingEquiv hτ).symm φ.val, fun v hv ↦ by
+    have h := (Submodule.mem_dualAnnihilator φ.val).mp φ.property v hv
+    rwa [← (gorensteinPairingEquiv hτ).apply_symm_apply φ.val, gorensteinPairingEquiv_apply,
       mul_comm] at h⟩
-  left_inv b := Subtype.ext ((gorensteinPairingEquiv hτ).symm_apply_apply b.1)
-  right_inv φ := Subtype.ext ((gorensteinPairingEquiv hτ).apply_symm_apply φ.1)
+  left_inv b := Subtype.ext ((gorensteinPairingEquiv hτ).symm_apply_apply b.val)
+  right_inv φ := Subtype.ext ((gorensteinPairingEquiv hτ).apply_symm_apply φ.val)
 
 /-- The underlying dual functional of `traceAssociatedSubspaceEquivDualAnnihilator hτ V b` is
 `gorensteinPairingEquiv hτ b.1`. -/
 @[simp, grind =] theorem traceAssociatedSubspaceEquivDualAnnihilator_apply_val {τ : A →ₗ[R] R}
     (hτ : IsGorensteinTrace τ) (V : Submodule R A) (b : traceAssociatedSubspace τ V) :
-    (traceAssociatedSubspaceEquivDualAnnihilator hτ V b).1 = gorensteinPairingEquiv hτ b.1 := rfl
+    (traceAssociatedSubspaceEquivDualAnnihilator hτ V b).val =
+        gorensteinPairingEquiv hτ b.val := rfl
 
 /-- The underlying element of `(traceAssociatedSubspaceEquivDualAnnihilator hτ V).symm φ` is
 `(gorensteinPairingEquiv hτ).symm φ.1`. -/
 @[simp, grind =] theorem traceAssociatedSubspaceEquivDualAnnihilator_symm_apply_val {τ : A →ₗ[R] R}
     (hτ : IsGorensteinTrace τ) (V : Submodule R A) (φ : V.dualAnnihilator) :
-    ((traceAssociatedSubspaceEquivDualAnnihilator hτ V).symm φ).1 =
-      (gorensteinPairingEquiv hτ).symm φ.1 := rfl
+    ((traceAssociatedSubspaceEquivDualAnnihilator hτ V).symm φ).val =
+      (gorensteinPairingEquiv hτ).symm φ.val := rfl
 
 /-- Under a Gorenstein trace `τ`, `traceAssociatedSubspace τ V` is `R`-linearly isomorphic to
 `associatedSubspace A V`. -/
@@ -743,16 +744,16 @@ theorem traceAssociatedSubspaceEquivAssociatedSubspace_def {τ : A →ₗ[R] R}
 `(homAdjEquiv R R A A).symm (gorensteinPairingEquiv hτ b.1)`. -/
 @[simp, grind =] theorem traceAssociatedSubspaceEquivAssociatedSubspace_apply_val {τ : A →ₗ[R] R}
     (hτ : IsGorensteinTrace τ) (V : Submodule R A) (b : traceAssociatedSubspace τ V) :
-    (traceAssociatedSubspaceEquivAssociatedSubspace hτ V b).1 =
-      (homAdjEquiv R R A A).symm (gorensteinPairingEquiv hτ b.1) := rfl
+    (traceAssociatedSubspaceEquivAssociatedSubspace hτ V b).val =
+      (homAdjEquiv R R A A).symm (gorensteinPairingEquiv hτ b.val) := rfl
 
 /-- The underlying element of `(traceAssociatedSubspaceEquivAssociatedSubspace hτ V).symm ψ` is
 `(gorensteinPairingEquiv hτ).symm (homAdjEquiv R R A A ψ.1)`. -/
 @[simp, grind =]
 theorem traceAssociatedSubspaceEquivAssociatedSubspace_symm_apply_val {τ : A →ₗ[R] R}
     (hτ : IsGorensteinTrace τ) (V : Submodule R A) (ψ : associatedSubspace A V) :
-    ((traceAssociatedSubspaceEquivAssociatedSubspace hτ V).symm ψ).1 =
-      (gorensteinPairingEquiv hτ).symm (homAdjEquiv R R A A ψ.1) := rfl
+    ((traceAssociatedSubspaceEquivAssociatedSubspace hτ V).symm ψ).val =
+      (gorensteinPairingEquiv hτ).symm (homAdjEquiv R R A A ψ.val) := rfl
 
 /-- For any `R`-linear map `f : W →ₗ[R] A`, the trace-associated submodule of `LinearMap.range f`
 equals `LinearMap.ker (f.dualMap.comp (gorensteinPairing τ))`. -/
@@ -821,7 +822,7 @@ theorem associatedSubspace_involutive (V : Submodule K M) :
   rw [hV]
   refine ⟨fun hm φ hφ ↦ ?_, fun hm ψ hψ ↦ hm (homAdjEquiv K K B M ψ) hψ⟩
   have hψ : (homAdjEquiv K K B M).symm φ ∈ associatedSubspace B V := by
-    rw [associatedSubspace, Submodule.mem_comap, LinearEquiv.coe_coe,
+    rw [associatedSubspace, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
       (homAdjEquiv K K B M).apply_symm_apply]
     exact hφ
   simpa using hm _ hψ

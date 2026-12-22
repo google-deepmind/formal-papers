@@ -75,8 +75,8 @@ private lemma dqmRemainderSq_map_measurableEquiv {Ω₁ Ω₂ : Type*} [Measurab
       (t / 2) * u x * √((P.rnDeriv μ x).toReal)) ^ 2 ∂μ
   rw [hmap_add, integral_map e.measurable.aemeasurable hf_meas]
   have hw_comp_P : (fun x ↦ w (e x)) =ᵐ[P] u := by
-    filter_upwards [(ae_map_iff e.measurable.aemeasurable (measurableSet_eq_fun w.1.measurable
-      (u.1.measurable.comp e.symm.measurable))).mp (Lp.coeFn_compMeasurePreserving u hmp)]
+    filter_upwards [(ae_map_iff e.measurable.aemeasurable (measurableSet_eq_fun w.val.measurable
+      (u.val.measurable.comp e.symm.measurable))).mp (Lp.coeFn_compMeasurePreserving u hmp)]
       with x hx; simpa using hx
   refine integral_congr_ae ?_
   filter_upwards [e.measurableEmbedding.rnDeriv_map P μ, e.measurableEmbedding.rnDeriv_map Q μ,
@@ -362,7 +362,7 @@ private lemma sq_fderiv_gaussian_ratio_le {κ : Type*} [Fintype κ]
     calc A ^ 2 ≤ (|t| * q ^ 2 * Real.exp |z|) ^ 2 :=
           (sq_abs A).symm.trans_le (pow_le_pow_left₀ (abs_nonneg _) hA_le 2)
       _ = t ^ 2 * q ^ 4 * Real.exp (2 * |z|) := by
-          rw [mul_pow, mul_pow, sq_abs, ← pow_mul, ← Real.exp_nat_mul]; ring_nf
+          rw [mul_pow, mul_pow, sq_abs, ← pow_mul, ← Real.exp_natCast_mul]; ring_nf
       _ ≤ 1 * R ^ 4 * (Real.exp (C₁ ^ 2) * Real.exp (C₁ * S)) := by
           have ht2 : t ^ 2 ≤ 1 := by nlinarith only [ht1, sq_abs t, abs_nonneg t]
           have hq4 : q ^ 4 ≤ R ^ 4 :=

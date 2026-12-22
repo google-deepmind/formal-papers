@@ -38,6 +38,11 @@ with tree-decomposition separator lifting and non-positivity sharpness witnesses
   `ProbabilityTheory.not_isLocalMarkov_diagTripleDist`,
   `ProbabilityTheory.not_isGlobalMarkov_diagTripleDist`,
   `ProbabilityTheory.exists_nontrivial_markov_witnesses`
+
+## References
+
+* Sagnik Bhattacharya, Prakash Narayan, *Shared Information for a Markov Chain on a Tree*,
+  arXiv:2307.15844 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,7 +142,7 @@ private lemma exists_fiberWalk_of_mem {G : SimpleGraph V} {T : SimpleGraph I} {X
   obtain ⟨q⟩ := hTD.preconnected_fiber v ⟨i, hi⟩ ⟨j, hj⟩
   let ι_hom : T.induce {t : I | v ∈ X t} →g T := { toFun := Subtype.val, map_rel' := id }
   refine ⟨q.map ι_hom, fun t ht ↦ ?_⟩
-  rw [Walk.support_map] at ht; rcases List.mem_map.mp ht with ⟨z, _, rfl⟩; exact z.2
+  rw [Walk.support_map] at ht; rcases List.mem_map.mp ht with ⟨z, _, rfl⟩; exact z.property
 
 private lemma exists_treeWalk_of_walk {G : SimpleGraph V} {T : SimpleGraph I} {X : I → Set V}
     (hTD : G.IsTreeDecomposition T X) {a b : V} (p : G.Walk a b) {i₀ j₀ : I}

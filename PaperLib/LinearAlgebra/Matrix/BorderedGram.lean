@@ -50,6 +50,12 @@ Linear-algebraic and Schur-complement inflation calculus for bordering a real de
   `Matrix.sq_dotProduct_col_le_collinearityCoeff`,
   `Matrix.trace_inv_borderedGram_sub_lt_of_collinearityCoeff_lt_half`,
   `Matrix.exists_borderedGram_witnesses`.
+
+## References
+
+* Carlos Caravaca Gallego, Pini Gurfil, Hector Rotstein, *Geometric Analysis of Doppler-Based
+  Navigation with Low Earth Orbit Satellites*, arXiv:2609.11296 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

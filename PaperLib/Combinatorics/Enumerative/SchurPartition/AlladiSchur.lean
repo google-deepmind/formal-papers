@@ -72,6 +72,8 @@ modulo `6` to Andrews' even and odd `q`-shift recurrences (`alladiSchurPoly_two_
   (1993), 113–126, `doi:10.1007/bf02568332`.
 - R. P. Stanley, *Enumerative Combinatorics, Vol. 1*, Cambridge University Press, 1997,
   `doi:10.1017/cbo9780511805967`.
+* Yazan Alamoudi, *On a nonnegativity conjecture of Andrews*, arXiv:2508.10871 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

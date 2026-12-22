@@ -1,7 +1,10 @@
 module
 
 public import TauCeti.AlgebraicTopology.Singular.SurfaceGenus
-public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.NielsenCore
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.FiniteHolomorphicMap
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
@@ -18,15 +21,12 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
-import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface
-import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.BoundarySphere
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Conj
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Degree
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Divisor
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.FreeLocus
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.RamificationDegree
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.RiemannHurwitz
-import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Cofinite
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Signature
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
@@ -46,17 +46,18 @@ import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 import TauCeti.Geometry.Manifold.Complex.FundamentalClass
-import TauCeti.Geometry.Manifold.Morse.CWModel
-import TauCeti.Geometry.Manifold.Triangulation.Puncture
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
 import TauCeti.NumberTheory.ModularForms.Fricke.Conjugation
 import TauCeti.NumberTheory.ModularForms.Fricke.Matrix
-import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 import TauCeti.Topology.Compactification.OnePoint.Nhds
-import TauCeti.Topology.Triangulable.Basic
 
 /-!
 # Algebraic Function Field, Places, Genus, and Canonical Divisor of $X_0(N)$
@@ -117,14 +118,6 @@ namespace PaperLib.ModularCurve
 abbrev X0 (N : ℕ) : Type :=
   ((Gamma0 N).map sl2zToPSL2R).CompactifiedQuotient
 
-/-- Scoped finite-index instance for $\Gamma_0(N)$ when $N \ge 1$. -/
-scoped instance finiteIndex_gamma0 (N : ℕ) [NeZero N] : (Gamma0 N).FiniteIndex :=
-  Subgroup.finiteIndex_of_le (Gamma_le_Gamma0 N)
-
-/-- Scoped compactness of $X_0(N)$ for $N \ge 1$. -/
-scoped instance compactSpace_X0 (N : ℕ) [NeZero N] : CompactSpace (X0 N) :=
-  (Gamma0 N).isCofinite_map_sl2zToPSL2R.compactSpace_compactifiedQuotient
-
 /-- The finite holomorphic covering map $j_{\Gamma_0(N)} : X_0(N) \to \widehat{\mathbb{C}}$
 factoring through $X(1) \xrightarrow{\sim} \widehat{\mathbb{C}}$. -/
 def jGamma0 (N : ℕ) [NeZero N] : FiniteHolomorphicMap (X0 N) (OnePoint ℂ) :=
@@ -140,7 +133,7 @@ theorem coe_jGamma0 (N : ℕ) [NeZero N] :
 theorem jGamma0_ofQuotient_mk (N : ℕ) [NeZero N] (z : ℍ) :
     jGamma0 N (.ofQuotient (Quotient.mk'' z)) = (ModularForm.j z : OnePoint ℂ) := by
   rw [coe_jGamma0, Function.comp_apply, compactifiedQuotientMap_ofQuotient,
-    Quotient.mk''_eq_mk, TauCeti.Setoid.map_of_le_mk, jSphere_ofQuotient, jQuotient_mk]
+    Quotient.mk''_eq_mk, TauCeti.Setoid.map_of_le_mk, jSphere_ofQuotient, ModularGroup.jQuotient_mk]
 
 @[simp]
 theorem jGamma0_ofCusp (N : ℕ) [NeZero N] (C : ((Gamma0 N).map sl2zToPSL2R).CuspOrbit) :
@@ -152,7 +145,7 @@ theorem jGamma0_eq_infty_iff (N : ℕ) [NeZero N] (x : X0 N) :
       ∃ C : ((Gamma0 N).map sl2zToPSL2R).CuspOrbit, x = .ofCusp C := by
   cases x with
   | ofQuotient p =>
-    induction p using Quotient.inductionOn' with
+    induction p using Quotient.inductionOn with
     | h z => simp
   | ofCusp C => simp
 
@@ -230,11 +223,11 @@ theorem degree_jGamma0 (N : ℕ) [NeZero N] :
 /-- The $\mathbb{C}$-algebra embedding $\mathbb{C}(j) \hookrightarrow \mathcal{M}(X_0(N))$
 induced by pulling back rational functions on $\widehat{\mathbb{C}}$ along `jGamma0 N`. -/
 def ratFuncHomX0 (N : ℕ) [NeZero N] : RatFunc ℂ →ₐ[ℂ] MeromorphicFunction (X0 N) :=
-  (MeromorphicFunction.comapₐ (jGamma0 N) (jGamma0 N).holomorphic
+  (MeromorphicFunction.comap (jGamma0 N) (jGamma0 N).holomorphic
     (jGamma0 N).nonconstant).comp MeromorphicFunction.ratFuncEquiv.toAlgHom
 
 theorem ratFuncHomX0_injective (N : ℕ) [NeZero N] : Function.Injective (ratFuncHomX0 N) :=
-  (MeromorphicFunction.comapₐ_injective _ _ _).comp
+  (MeromorphicFunction.comap_injective _ _ _).comp
     MeromorphicFunction.ratFuncEquiv.injective
 
 /-- Scoped $\mathbb{C}(j)$-algebra structure on $\mathcal{M}(X_0(N))$ induced by `jGamma0 N`. -/
@@ -261,8 +254,7 @@ theorem jFuncX0_apply (N : ℕ) [NeZero N] (x : X0 N) : jFuncX0 N x = jGamma0 N 
 
 theorem jFuncX0_eq_algebraMap_X (N : ℕ) [NeZero N] :
     jFuncX0 N = algebraMap (RatFunc ℂ) (MeromorphicFunction (X0 N)) RatFunc.X := by
-  simp [jFuncX0, algebraMap_ratFuncX0, ratFuncHomX0, MeromorphicFunction.comapₐ_apply,
-    MeromorphicFunction.ratFuncEquiv_X]
+  simp [jFuncX0, algebraMap_ratFuncX0, ratFuncHomX0]
 
 private lemma mapGL_mem_glPos (γ : SL(2, ℤ)) :
     Matrix.SpecialLinearGroup.mapGL ℝ γ ∈ Matrix.GLPos (Fin 2) ℝ := by
@@ -272,16 +264,16 @@ private lemma mapGL_mem_glPos (γ : SL(2, ℤ)) :
   exact zero_lt_one
 
 private lemma fricke_glPosToPSL2R_mapGL (γ : SL(2, ℤ)) :
-    glPosToPSL2R ⟨Matrix.SpecialLinearGroup.mapGL ℝ γ, mapGL_mem_glPos γ⟩ =
+    Matrix.GLPos.toPSL ⟨Matrix.SpecialLinearGroup.mapGL ℝ γ, mapGL_mem_glPos γ⟩ =
       sl2zToPSL2R γ :=
-  eq_of_smul_eq_smul (α := ℍ) fun τ ↦ by rw [glPosToPSL2R_smul, sl2zToPSL2R_smul]; rfl
+  eq_of_smul_eq_smul (α := ℍ) fun τ ↦ by rw [Matrix.GLPos.toPSL_smul, sl2zToPSL2R_smul]; rfl
 
 private def frickePSL2R (N : ℕ) [NeZero N] : PSL(2, ℝ) :=
-  glPosToPSL2R ⟨frickeGL ℝ N, (Matrix.mem_glpos _).mpr val_det_frickeGL_pos⟩
+  Matrix.GLPos.toPSL ⟨frickeGL ℝ N, (Matrix.mem_glpos _).mpr val_det_frickeGL_pos⟩
 
 private lemma frickePSL2R_smul (N : ℕ) [NeZero N] (τ : ℍ) :
     frickePSL2R N • τ = frickeGL ℝ N • τ :=
-  glPosToPSL2R_smul _ τ
+  Matrix.GLPos.toPSL_smul _ τ
 
 private lemma frickePSL2R_sq (N : ℕ) [NeZero N] : frickePSL2R N ^ 2 = 1 := by
   refine eq_of_smul_eq_smul (α := ℍ) fun τ ↦ ?_
@@ -302,7 +294,8 @@ private lemma conjAct_frickePSL2R_smul_map_Gamma0 (N : ℕ) [NeZero N] :
   have hmul (σ : ↥(Gamma0 N)) : frickePSL2R N * sl2zToPSL2R (σ : SL(2, ℤ)) =
       sl2zToPSL2R (frickeConjSL σ) * frickePSL2R N := by
     let w : GL(2, ℝ)⁺ := ⟨frickeGL ℝ N, (Matrix.mem_glpos _).mpr val_det_frickeGL_pos⟩
-    have hpsl := congrArg glPosToPSL2R (Subtype.ext (frickeGL_mul_mapGL ℝ σ) :
+    have hpsl := congrArg (Matrix.GLPos.toPSL (n := Fin 2))
+      (Subtype.ext (frickeGL_mul_mapGL ℝ σ) :
       w * ⟨Matrix.SpecialLinearGroup.mapGL ℝ (σ : SL(2, ℤ)), mapGL_mem_glPos _⟩ =
         ⟨Matrix.SpecialLinearGroup.mapGL ℝ (frickeConjSL σ), mapGL_mem_glPos _⟩ * w)
     rwa [map_mul, map_mul, fricke_glPosToPSL2R_mapGL, fricke_glPosToPSL2R_mapGL] at hpsl
@@ -417,7 +410,7 @@ theorem exists_unbranched_fiber_separated_X0 (N : ℕ) [NeZero N] :
       (Set.countable_iUnion fun p ↦ hbad_count p.1 p.2.1 p.2.2)
   have hre_count : ((fun z : ℍ ↦ (z : ℂ).re) '' B).Countable := hB_count.image _
   obtain ⟨t, ht⟩ : ((Set.univ : Set ℝ) \ ((fun z : ℍ ↦ (z : ℂ).re) '' B)).Nonempty :=
-    Set.nonempty_iff_ne_empty.2 fun h ↦ by
+    Set.ne_empty_iff_nonempty.1 fun h ↦ by
       have hu : (Set.univ : Set ℝ) ⊆ (fun z : ℍ ↦ (z : ℂ).re) '' B := Set.sdiff_eq_empty.1 h
       exact Set.not_countable_univ (hre_count.mono hu)
   let z₀ : ℍ := ⟨t + Complex.I, by simp⟩
@@ -448,9 +441,9 @@ theorem exists_unbranched_fiber_separated_X0 (N : ℕ) [NeZero N] :
         rw [Set.mem_preimage, Set.mem_singleton_iff, jGamma0_ofCusp] at hx₂
         exact OnePoint.coe_ne_infty _ hx₂.symm
       | ofQuotient p₂ =>
-        induction p₁ using Quotient.inductionOn' with
+        induction p₁ using Quotient.inductionOn with
         | h z₁ =>
-          induction p₂ using Quotient.inductionOn' with
+          induction p₂ using Quotient.inductionOn with
           | h z₂ =>
             rw [Set.mem_preimage, Set.mem_singleton_iff, jGamma0_ofQuotient_mk,
               OnePoint.coe_eq_coe] at hx₁ hx₂
@@ -660,10 +653,10 @@ private lemma order_unit_eq_zero {X : Type*} [TopologicalSpace X] [ChartedSpace 
     MeromorphicFunction.order x (v : MeromorphicFunction X) = 0 := by
   have hv_ne : (v : MeromorphicFunction X) ≠ 0 := fun h ↦ Units.ne_zero v (Subtype.ext h)
   have h1 : (0 : WithTop ℤ) ≤ MeromorphicFunction.order x (v : MeromorphicFunction X) := by
-    rw [MeromorphicFunction.order_nonneg_iff, ← hint]; exact v.1.2
+    rw [MeromorphicFunction.order_nonneg_iff, ← hint]; exact v.val.property
   have h2 : (0 : WithTop ℤ) ≤
       MeromorphicFunction.order x ((v⁻¹ : P.integersˣ) : MeromorphicFunction X) := by
-    rw [MeromorphicFunction.order_nonneg_iff, ← hint]; exact (v⁻¹).1.2
+    rw [MeromorphicFunction.order_nonneg_iff, ← hint]; exact (v⁻¹).val.property
   have hinv : ((v⁻¹ : P.integersˣ) : MeromorphicFunction X) = (v : MeromorphicFunction X)⁻¹ :=
     eq_inv_of_mul_eq_one_right (by exact_mod_cast v.mul_inv)
   rw [hinv, AddValuation.map_inv] at h2
@@ -778,11 +771,13 @@ theorem ord_spherePlace_eq_order (y : OnePoint ℂ) {r : RatFunc ℂ} (hr : r �
       0 := by
     have h1 : (0 : WithTop ℤ) ≤
         MeromorphicFunction.order y (MeromorphicFunction.ratFuncEquiv (u : RatFunc ℂ)) := by
-      rw [MeromorphicFunction.order_nonneg_iff, ← mem_integers_spherePlace_iff]; exact u.1.2
+      rw [MeromorphicFunction.order_nonneg_iff,
+        ← mem_integers_spherePlace_iff]; exact u.val.property
     have h2 : (0 : WithTop ℤ) ≤
         MeromorphicFunction.order y
           (MeromorphicFunction.ratFuncEquiv ((u⁻¹ : (spherePlace y).integersˣ) : RatFunc ℂ)) := by
-      rw [MeromorphicFunction.order_nonneg_iff, ← mem_integers_spherePlace_iff]; exact (u⁻¹).1.2
+      rw [MeromorphicFunction.order_nonneg_iff,
+        ← mem_integers_spherePlace_iff]; exact (u⁻¹).val.property
     have hinv : ((u⁻¹ : (spherePlace y).integersˣ) : RatFunc ℂ) = (u : RatFunc ℂ)⁻¹ :=
       eq_inv_of_mul_eq_one_right (by exact_mod_cast u.mul_inv)
     rw [hinv, map_inv₀, AddValuation.map_inv] at h2
@@ -841,9 +836,8 @@ private lemma regularSubringAt_ne_top (N : ℕ) [NeZero N] (x : X0 N) :
   obtain ⟨u, hu, hu0⟩ := MeromorphicFunction.exists_ne_zero_apply_eq_zero (jGamma0 N x)
   let g := MeromorphicFunction.comap (jGamma0 N) (jGamma0 N).holomorphic
     (jGamma0 N).nonconstant u
-  have hg0 : g ≠ 0 := fun h ↦ hu (MeromorphicFunction.comapₐ_injective (jGamma0 N)
-    (jGamma0 N).holomorphic (jGamma0 N).nonconstant
-    (by simpa [g, MeromorphicFunction.comapₐ_apply] using h))
+  have hg0 : g ≠ 0 := fun h ↦ hu (MeromorphicFunction.comap_injective (jGamma0 N)
+    (jGamma0 N).holomorphic (jGamma0 N).nonconstant (by simpa [g] using h))
   have hgx : g x = ((0 : ℂ) : OnePoint ℂ) := by rw [MeromorphicFunction.comap_apply, hu0]
   have hord : (0 : WithTop ℤ) < MeromorphicFunction.order x g :=
     MeromorphicFunction.order_pos_iff.mpr hgx
@@ -882,8 +876,7 @@ theorem placeOfPointX0_restrict_eq (N : ℕ) [NeZero N] (x : X0 N) :
   rw [TauCeti.Place.mem_integers_restrict_iff, integers_placeOfPointX0,
     mem_integers_spherePlace_iff, algebraMap_ratFuncX0]
   change (ratFuncHomX0 N r) x ≠ (∞ : OnePoint ℂ) ↔ _
-  rw [ratFuncHomX0, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
-    MeromorphicFunction.comapₐ_apply, MeromorphicFunction.comap_apply]
+  rw [ratFuncHomX0, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, MeromorphicFunction.comap_apply]
 
 private lemma order_uniformizer_eq_nat (N : ℕ) [NeZero N] (x : X0 N)
     {P : TauCeti.Place ℂ (MeromorphicFunction (X0 N))}
@@ -950,7 +943,7 @@ private lemma order_algebraMap_unif_mul (N : ℕ) [NeZero N] (x : X0 N)
     have hg_comap : g = MeromorphicFunction.comap (jGamma0 N) (jGamma0 N).holomorphic
         (jGamma0 N).nonconstant (MeromorphicFunction.ratFuncEquiv u) := by
       rw [show g = ratFuncHomX0 N u from rfl, ratFuncHomX0, AlgHom.comp_apply,
-        AlgEquiv.toAlgHom_apply, MeromorphicFunction.comapₐ_apply]
+        AlgEquiv.toAlgHom_apply]
     rw [hg_comap, MeromorphicFunction.order_apply,
       MeromorphicFunction.meromorphicOrderAt_finitePart_comap,
       ← MeromorphicFunction.order_apply, ← ord_spherePlace_eq_order y hu0, hu1, WithTop.coe_one,
@@ -1028,14 +1021,14 @@ private lemma exists_placeOfPointX0_eq_of_restrict_eq (N : ℕ) [NeZero N] (y : 
     rw [Multiset.prod_X_sub_C_coeff _ (hcard y' ▸ hi), hcard]
   have hmero (i : Fin n) (y' : OnePoint ℂ) :
       RiemannSurface.MeromorphicAt (fun w ↦ (Q w).coeff i) y' := by
-    rw [hQ i i.2.le]
+    rw [hQ i i.isLt.le]
     exact (RiemannSurface.meromorphicAt_const _ y').mul
       (MeromorphicFunction.meromorphicAt_esymm_map_finitePart_fiberMultiset (jGamma0 N) f _ y')
   set A : Fin n → MeromorphicFunction (OnePoint ℂ) :=
     fun i ↦ MeromorphicFunction.ofMeromorphic (hmero i)
   have hA_finite (i : Fin n) : A i y ≠ (∞ : OnePoint ℂ) := by
     have hcont : ContinuousAt (fun y' ↦ (Q y').coeff i) y := by
-      rw [hQ i i.2.le]
+      rw [hQ i i.isLt.le]
       exact continuousAt_const.mul (continuousAt_esymm_X0 N f hf_fib _)
     dsimp only [A]
     rw [MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _ hcont]
@@ -1049,7 +1042,7 @@ private lemma exists_placeOfPointX0_eq_of_restrict_eq (N : ℕ) [NeZero N] (y : 
       hcoeff_mem i⟩
   have hq_monic : q.Monic := TauCeti.Polynomial.monic_monicOfCoeff _
   have heval_zero : (TauCeti.Polynomial.monicOfCoeff A).eval₂
-      (MeromorphicFunction.comapₐ (jGamma0 N) (jGamma0 N).holomorphic
+      (MeromorphicFunction.comap (jGamma0 N) (jGamma0 N).holomorphic
         (jGamma0 N).nonconstant).toRingHom f = 0 := by
     refine MeromorphicFunction.eq_of_forall_apply_eq
       (p := fun x ↦ ∀ x' ∈ (jGamma0 N) ⁻¹' {jGamma0 N x}, f x' ≠ (∞ : OnePoint ℂ))
@@ -1061,12 +1054,11 @@ private lemma exists_placeOfPointX0_eq_of_restrict_eq (N : ℕ) [NeZero N] (y : 
         with x hx x' hx' hfx'
       exact hx ⟨x', hfx', hx'⟩
     · have hcoeff (i : ℕ) (hi : i ∈ Finset.range (n + 1)) :
-          (MeromorphicFunction.comapₐ (jGamma0 N) (jGamma0 N).holomorphic
+          (MeromorphicFunction.comap (jGamma0 N) (jGamma0 N).holomorphic
             (jGamma0 N).nonconstant).toRingHom
               ((TauCeti.Polynomial.monicOfCoeff A).coeff i) x = ↑((Q (jGamma0 N x)).coeff i) := by
         have hi' : i ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-        rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MeromorphicFunction.comapₐ_apply,
-          MeromorphicFunction.comap_apply]
+        rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MeromorphicFunction.comap_apply]
         rcases hi'.lt_or_eq with hin | rfl
         · have hA := TauCeti.Polynomial.coeff_monicOfCoeff A ⟨i, hin⟩
           rw [Fin.val_mk] at hA
@@ -1110,14 +1102,15 @@ private lemma exists_placeOfPointX0_eq_of_restrict_eq (N : ℕ) [NeZero N] (y : 
       rw [TauCeti.Polynomial.map_monicOfCoeff]
       simp
     have hcomp3 : algebraMap (RatFunc ℂ) (MeromorphicFunction (X0 N)) =
-        (MeromorphicFunction.comapₐ (jGamma0 N) (jGamma0 N).holomorphic
+        (MeromorphicFunction.comap (jGamma0 N) (jGamma0 N).holomorphic
           (jGamma0 N).nonconstant).toRingHom.comp MeromorphicFunction.ratFuncEquiv.toRingHom := by
       ext r
       simp [algebraMap_ratFuncX0, ratFuncHomX0]
     rw [hcomp3, ← _root_.Polynomial.eval₂_map, hmap2, heval_zero]
   have hf_mem := TauCeti.Place.mem_integers_of_isIntegral P
     (R := ↥(P.restrict ℂ (RatFunc ℂ)).integers)
-    (fun r ↦ (TauCeti.Place.mem_integers_restrict_iff ℂ (RatFunc ℂ) P (r : RatFunc ℂ)).mp r.2)
+    (fun r ↦
+      (TauCeti.Place.mem_integers_restrict_iff ℂ (RatFunc ℂ) P (r : RatFunc ℂ)).mp r.property)
     ⟨q, hq_monic, hq_eval⟩
   rw [TauCeti.Place.mem_integers_iff_ord_nonneg, hfP] at hf_mem
   omega
@@ -1322,27 +1315,6 @@ theorem different_X0_eq_pushforward_ramificationDivisor (N : ℕ) [NeZero N] :
   rw [TauCeti.Divisor.coeff_tameDifferent, coeff_pushforward_equiv, coeff_ramificationDivisor,
     ramificationIdx_placeEquivX0_eq_localMultiplicity]
 
-private theorem isTriangulable_onePoint_complex : IsTriangulable.{0} (OnePoint ℂ) :=
-  (((AbstractSimplicialComplex.realizationStandardSuccSimplexBoundaryHomeomorphSphere 2).trans
-    (onePointEquivSphereOfFinrankEq (ι := Fin 3) (V := ℂ)
-      (by rw [Complex.finrank_real_complex, Fintype.card_fin])).symm).isTriangulable_iff).mp
-    (AbstractSimplicialComplex.isTriangulable_realization _)
-
-private instance finiteCWType_X0 (N : ℕ) [NeZero N] : FiniteCWType (X0 N) :=
-  FiniteCWType.of_isManifold (I := 𝓘(ℝ, ℂ)) (M := X0 N)
-
-private instance finiteCWType_freeLocusQuotient_levelOne :
-    FiniteCWType (orbitRel.Quotient psl2zToPSL2R.range (freeLocus psl2zToPSL2R.range ℍ)) := by
-  have hdim : 1 < Module.rank ℝ ℂ := by
-    rw [← Module.finrank_eq_rank ℝ ℂ, Complex.finrank_real_complex]; norm_num
-  have hfin : (ofQuotient '' psl2zToPSL2R.range.ellipticOrbits ∪ range ofCusp).Finite :=
-    finite_ellipticOrbits_union_cusps (Γ := psl2zToPSL2R.range)
-  have htri : IsTriangulable.{0} psl2zToPSL2R.range.CompactifiedQuotient :=
-    jBiholomorph.toHomeomorph.symm.isTriangulable_iff.mp isTriangulable_onePoint_complex
-  have : FiniteCWType ↥(ofQuotient '' psl2zToPSL2R.range.ellipticOrbits ∪ range ofCusp)ᶜ :=
-    hfin.finiteCWType_compl_of_isTriangulable (E := ℂ) hdim htri
-  exact (freeLocusQuotientHomeomorph psl2zToPSL2R.range).finiteCWType
-
 private lemma index_subgroupOf_Gamma0 (N : ℕ) :
     (((Gamma0 N).map sl2zToPSL2R).subgroupOf psl2zToPSL2R.range).index = (Gamma0 N).index := by
   rw [← Subgroup.relIndex, Subgroup.relIndex_map_sl2zToPSL2R,
@@ -1408,9 +1380,9 @@ theorem twelve_mul_genus_meromorphicFunction_X0_sub_one (N : ℕ) [NeZero N] :
       {q | cardStabilizerOnOrbit q = 3}
     have hunion : ((Gamma0 N).map sl2zToPSL2R).ellipticOrbits = S₂ ∪ S₃ := by
       ext q
-      induction q using Quotient.inductionOn' with
+      induction q using Quotient.inductionOn with
       | h z =>
-        rw [Quotient.mk''_eq_mk, Subgroup.quotientMk_mem_ellipticOrbits_iff, Set.mem_union,
+        rw [Subgroup.quotientMk_mem_ellipticOrbits_iff, Set.mem_union,
           Set.mem_ofPred_eq, Set.mem_ofPred_eq, mem_freeLocus, ← Subgroup.card_eq_one,
           ← Quotient.mk''_eq_mk, cardStabilizerOnOrbit_mk]
         constructor
@@ -1463,7 +1435,7 @@ theorem weilDifferentialDivisor_cotrace_eq_pullback_sphereCoordinateDifferential
     TauCeti.weilDifferentialDivisor (isFunctionField_X0 N) (isIntegrallyClosedIn_X0 N)
         (TauCeti.weilDifferentialCotrace ℂ (MeromorphicFunction (X0 N))
           (IsFunctionField.ratFunc ℂ) (isFunctionField_X0 N)
-          ⟨TauCeti.ratFuncWeilDifferential ℂ, TauCeti.ratFuncWeilDifferential_mem ℂ⟩).2
+          ⟨TauCeti.ratFuncWeilDifferential ℂ, TauCeti.ratFuncWeilDifferential_mem ℂ⟩).property
         (TauCeti.weilDifferentialCotrace_ratFuncWeilDifferential_ne_zero (isFunctionField_X0 N)) =
       WeilDivisor.pushforward (placeEquivX0 N)
         (sphereCoordinateDifferential.pullback (jGamma0 N)).divisor := by
@@ -1476,8 +1448,7 @@ theorem weilDifferentialDivisor_cotrace_eq_pullback_sphereCoordinateDifferential
       meromorphicAt_sphereCoordinateDifferential order_sphereCoordinateDifferential_ne_top,
     divisor_sphereCoordinateDifferential, map_add, map_zsmul, map_zsmul,
     different_X0_eq_pushforward_ramificationDivisor N]
-  congr 1
-  congr 1
+  congr 1; congr 1
   apply WeilDivisor.ext
   intro P
   obtain ⟨x, rfl⟩ := (placeEquivX0 N).surjective P

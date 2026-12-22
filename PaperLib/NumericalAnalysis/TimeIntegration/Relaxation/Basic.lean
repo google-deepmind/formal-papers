@@ -38,6 +38,11 @@ autonomous affine, and space–time affine invariants.
   `NumericalAnalysis.EmbeddedButcherSet.mrrkUpdate_spaceTime_sub_eq`,
   `NumericalAnalysis.EmbeddedButcherSet.mrrkUpdate_preserves_spaceTime_iff`,
   `NumericalAnalysis.EmbeddedButcherSet.mrrkUpdate_preserves_spaceTime_iff_weightConsistent`.
+
+## References
+
+* Abhijit Biswas, David I. Ketcheson, *Multiple-Relaxation Runge Kutta Methods for Conservative
+  Dynamical Systems*, arXiv:2302.05235 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

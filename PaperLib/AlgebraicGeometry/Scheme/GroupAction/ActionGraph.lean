@@ -2,7 +2,8 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Closure
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Closure.Basic
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Closure.Bounds
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.Basic
 

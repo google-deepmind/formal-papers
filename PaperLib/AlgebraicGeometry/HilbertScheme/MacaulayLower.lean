@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 The PaperLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
 -/
 module
 
@@ -13,46 +14,77 @@ import PaperLib.AlgebraicGeometry.HilbertScheme.MacaulayBound.Compression
 # Lower Green and Dual-Lower Macaulay Operators and Strongly Stable Sets
 
 This module develops the combinatorial lower Macaulay operators and the strongly stable monomial
-compression estimate underlying Green's hyperplane restriction theorem:
+compression estimate underlying Green's hyperplane restriction theorem under standard Lean axioms
+(`propext`, `Classical.choice`, `Quot.sound`):
 
-1. **Green's lower operator and dual-lower Macaulay operator (`Nat`)**:
+1. **Green's lower operator and dual-lower Macaulay operator (`PaperLib.Nat`)**:
    the lower Green operator $c_{\langle d \rangle} = \sum_{i = 1}^d \binom{a_i - 1}{i}$
-   (`Nat.macaulayLowerGreen`) and the dual-lower operator
-   $A^{-\langle n \rangle} = \sum_{i = 2}^n \binom{b_i - 1}{i - 1}$ (`Nat.macaulayLowerDual`),
-   with full `@[simp, grind =]`, `_def`, `_mono`, `_choose`, and `_choose_add` APIs, the Gao--Ng
-   complementary binomial identity (`Nat.macaulayLowerDual_add_macaulayLowerGreen`), the Faran-type
-   inverse identity (`Nat.macaulayLowerDual_macaulayUpper`), unit-step growth
-   (`Nat.macaulayLowerGreen_succ_le`), the Green--Macaulay shift identities
-   (`Nat.add_macaulayUpper_macaulayLowerGreen`), and the sliced sum inequality
-   (`Nat.macaulaySumBound`).
-2. **Strongly stable monomial sets and combinatorial Green bound (`MvPolynomial`)**:
+   (`PaperLib.Nat.macaulayLowerGreen`) and the dual-lower operator
+   $A^{-\langle n \rangle} = \sum_{i = 2}^n \binom{b_i - 1}{i - 1}$
+   (`PaperLib.Nat.macaulayLowerDual`), with `@[simp, grind =]`, cascade-evaluation, monotonicity,
+   and Pascal-decomposition APIs, the Gao--Ng complementary binomial identity
+   (`PaperLib.Nat.macaulayLowerDual_add_macaulayLowerGreen`), the Faran-type inverse identity
+   (`PaperLib.Nat.macaulayLowerDual_macaulayUpper`), unit-step growth
+   (`PaperLib.Nat.macaulayLowerGreen_succ_le`), the Green--Macaulay shift identities
+   (`PaperLib.Nat.add_macaulayUpper_macaulayLowerGreen`), the sliced sum inequality
+   (`PaperLib.Nat.macaulaySumBound`), the upper-to-lower step identities
+   (`PaperLib.Nat.macaulayLowerGreen_macaulayUpper_add`,
+   `PaperLib.Nat.macaulayLowerGreen_macaulayUpper_succ`), and the Green--Macaulay inductive
+   numerical inequality (`PaperLib.Nat.le_macaulayLowerGreen_add`).
+2. **Strongly stable monomial sets and combinatorial Green bound (`PaperLib.MvPolynomial`)**:
    the strongly stable (characteristic-zero Borel-fixed) degree-`d` exponent-finset predicate
-   `MvPolynomial.IsStronglyStableExpFinset`, positive and negative non-vacuity witnesses
-   (`MvPolynomial.isStronglyStableExpFinset_monomialExpFinset`,
-   `MvPolynomial.isStronglyStableExpFinset_singleton_zero`,
-   `MvPolynomial.not_isStronglyStableExpFinset_singleton_last`), and the combinatorial Green bound
-   `MvPolynomial.card_sdiff_last_zero_le_macaulayLowerGreen`.
+   `PaperLib.MvPolynomial.IsStronglyStableExpFinset`, positive and negative non-vacuity examples
+   (`PaperLib.MvPolynomial.isStronglyStableExpFinset_monomialExpFinset`,
+   `PaperLib.MvPolynomial.isStronglyStableExpFinset_singleton_zero`,
+   `PaperLib.MvPolynomial.not_isStronglyStableExpFinset_singleton_last`), and the combinatorial
+   Green bound `PaperLib.MvPolynomial.card_sdiff_last_zero_le_macaulayLowerGreen`.
 
-## Main declarations
+## Main definitions
 
-* `Nat.macaulayLowerGreen`, `Nat.macaulayLowerGreen_def`, `Nat.macaulayLowerGreen_choose_add`,
-  `Nat.macaulayLowerGreen_choose`, `Nat.macaulayLowerGreen_mono`,
-  `Nat.macaulayLowerGreen_eq_zero_of_le`, `Nat.macaulayLowerGreen_succ_le`,
-  `Nat.add_macaulayUpper_macaulayLowerGreen`, `Nat.macaulaySumBound`
-* `Nat.macaulayLowerDual`, `Nat.macaulayLowerDual_def`, `Nat.macaulayLowerDual_choose_add`,
-  `Nat.macaulayLowerDual_choose`, `Nat.macaulayLowerDual_mono`,
-  `Nat.macaulayLowerDual_add_macaulayLowerGreen`, `Nat.macaulayLowerDual_macaulayUpper`
-* `MvPolynomial.IsStronglyStableExpFinset`, `MvPolynomial.isStronglyStableExpFinset_def`,
-  `MvPolynomial.isStronglyStableExpFinset_empty`,
-  `MvPolynomial.isStronglyStableExpFinset_monomialExpFinset`,
-  `MvPolynomial.isStronglyStableExpFinset_singleton_zero`,
-  `MvPolynomial.not_isStronglyStableExpFinset_singleton_last`,
-  `MvPolynomial.card_sdiff_last_zero_le_macaulayLowerGreen`
+* `PaperLib.Nat.macaulayLowerGreen`
+* `PaperLib.Nat.macaulayLowerDual`
+* `PaperLib.MvPolynomial.IsStronglyStableExpFinset`
+
+## Main results
+
+* `PaperLib.Nat.macaulayLowerGreen_macaulayBinomVal`,
+  `PaperLib.Nat.macaulayLowerGreen_choose_add`, `PaperLib.Nat.macaulayLowerGreen_choose`,
+  `PaperLib.Nat.macaulayLowerGreen_mono`, `PaperLib.Nat.macaulayLowerGreen_eq_zero_of_le`,
+  `PaperLib.Nat.macaulayLowerGreen_succ_le`, `PaperLib.Nat.add_macaulayUpper_macaulayLowerGreen`,
+  `PaperLib.Nat.macaulaySumBound`, `PaperLib.Nat.macaulayLowerGreen_macaulayUpper_add`,
+  `PaperLib.Nat.macaulayLowerGreen_macaulayUpper_succ`, `PaperLib.Nat.le_macaulayLowerGreen_add`
+* `PaperLib.Nat.macaulayLowerDual_macaulayBinomVal`,
+  `PaperLib.Nat.macaulayLowerDual_choose_add`, `PaperLib.Nat.macaulayLowerDual_choose`,
+  `PaperLib.Nat.macaulayLowerDual_mono`, `PaperLib.Nat.macaulayLowerDual_add_macaulayLowerGreen`,
+  `PaperLib.Nat.macaulayLowerDual_macaulayUpper`
+* `PaperLib.MvPolynomial.isStronglyStableExpFinset_empty`,
+  `PaperLib.MvPolynomial.isStronglyStableExpFinset_monomialExpFinset`,
+  `PaperLib.MvPolynomial.isStronglyStableExpFinset_singleton_zero`,
+  `PaperLib.MvPolynomial.not_isStronglyStableExpFinset_singleton_last`,
+  `PaperLib.MvPolynomial.card_sdiff_last_zero_le_macaulayLowerGreen`
+
+## References
+
+* F. S. Macaulay, *Some properties of enumeration in the theory of modular systems*, Proc. London
+  Math. Soc. (2) 26 (1927), 531–555, doi:10.1112/plms/s2-26.1.531.
+* M. Green, *Restrictions of linear series to hyperplanes, and some results of Macaulay and
+  Gotzmann*, Lecture Notes in Math. 1389, Springer, 1989, pp. 76–86, doi:10.1007/bfb0085925.
+* M. L. Green, *Generic initial ideals*, in *Six Lectures on Commutative Algebra*, Progr. Math.
+  166, Birkhäuser, 1998, pp. 119–186, doi:10.1007/978-3-0346-0329-4_2.
+* W. Bruns and J. Herzog, *Cohen–Macaulay Rings*, 2nd ed., Cambridge University Press, 1998,
+  doi:10.1017/cbo9780511608681.
+* J. Herzog and T. Hibi, *Monomial Ideals*, Graduate Texts in Mathematics 260, Springer, 2010,
+  doi:10.1007/978-0-85729-106-6.
+* Yun Gao, Sui-Chung Ng, *A hyperplane restriction theorem for holomorphic mappings and its
+  application for the gap conjecture*, arXiv:2110.07673 (2021) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
-namespace Nat
+namespace PaperLib.Nat
+
+open _root_.Nat
 
 /-! ### 1. Green's lower operator and the dual-lower Macaulay operator -/
 
@@ -106,9 +138,11 @@ private lemma card_filter_ge_fin (m t : ℕ) :
 def macaulayLowerGreen (d c : ℕ) : ℕ :=
   ∑ i : Fin d, (macaulayCascade d c i - 1).choose (i.val + 1)
 
-/-- Definitional expansion of `Nat.macaulayLowerGreen`. -/
-theorem macaulayLowerGreen_def (d c : ℕ) :
-    macaulayLowerGreen d c = ∑ i : Fin d, (macaulayCascade d c i - 1).choose (i.val + 1) := rfl
+/-- Evaluation of `macaulayLowerGreen` on a strictly increasing Macaulay `d`-cascade. -/
+theorem macaulayLowerGreen_macaulayBinomVal {d : ℕ} {a : Fin d → ℕ} (ha : StrictMono a) :
+    macaulayLowerGreen d (macaulayBinomVal d a) =
+      ∑ i : Fin d, (a i - 1).choose (i.val + 1) := by
+  rw [macaulayLowerGreen, eq_macaulayCascade_of_strictMono ha]
 
 /-- The degree-`0` Green lower operator of any `c` is `0`. -/
 @[simp, grind =] theorem macaulayLowerGreen_zero_left (c : ℕ) : macaulayLowerGreen 0 c = 0 := by
@@ -216,10 +250,11 @@ theorem macaulayLowerGreen_eq_zero_of_le {k B : ℕ} (hB : B ≤ k) :
 def macaulayLowerDual (n A : ℕ) : ℕ :=
   ∑ i : Fin n, if i.val = 0 then 0 else (macaulayCascade n A i - 1).choose i.val
 
-/-- Definitional expansion of `Nat.macaulayLowerDual`. -/
-theorem macaulayLowerDual_def (n A : ℕ) :
-    macaulayLowerDual n A =
-      ∑ i : Fin n, if i.val = 0 then 0 else (macaulayCascade n A i - 1).choose i.val := rfl
+/-- Evaluation of `macaulayLowerDual` on a strictly increasing Macaulay `n`-cascade. -/
+theorem macaulayLowerDual_macaulayBinomVal {n : ℕ} {a : Fin n → ℕ} (ha : StrictMono a) :
+    macaulayLowerDual n (macaulayBinomVal n a) =
+      ∑ i : Fin n, if i.val = 0 then 0 else (a i - 1).choose i.val := by
+  rw [macaulayLowerDual, eq_macaulayCascade_of_strictMono ha]
 
 /-- The `0`-dual-lower Macaulay operator of any `A` is `0`. -/
 @[simp, grind =] theorem macaulayLowerDual_zero_left (A : ℕ) : macaulayLowerDual 0 A = 0 := by
@@ -639,7 +674,7 @@ theorem add_macaulayUpper_macaulayLowerGreen :
 
 /-- **Macaulay sum bound**: if `b : Fin (d + 1) → ℕ` (`1 ≤ d`) satisfies `1 ≤ b (Fin.last d) →
 1 ≤ b 0` and `b e.succ ≤ Nat.macaulayUpper e.val (b e.castSucc)` for all `e : Fin d` with
-`1 ≤ e.val`, then `b (Fin.last d) ≤ Nat.macaulayLowerGreen d (∑ e, b e)`. -/
+`1 ≤ e.val`, then `b (Fin.last d) ≤ PaperLib.Nat.macaulayLowerGreen d (∑ e, b e)`. -/
 theorem macaulaySumBound {d : ℕ} (hd : 1 ≤ d) (b : Fin (d + 1) → ℕ)
     (h0 : 1 ≤ b (Fin.last d) → 1 ≤ b 0)
     (hstep : ∀ e : Fin d, 1 ≤ e.val → b e.succ ≤ macaulayUpper e.val (b e.castSucc)) :
@@ -679,28 +714,192 @@ theorem macaulaySumBound {d : ℕ} (hd : 1 ≤ d) (b : Fin (d + 1) → ℕ)
         change x ≤ macaulayLowerGreen (d'' + 2) (S + x)
         omega
 
-end Nat
+private lemma macaulayCascade_macaulayUpper (e y : ℕ) :
+    macaulayCascade (e + 1) (macaulayUpper e y) =
+      Fin.cons 0 (fun j : Fin e ↦ macaulayCascade e y j + 1) := by
+  let v : Fin (e + 1) → ℕ := Fin.cons 0 (fun j ↦ macaulayCascade e y j + 1)
+  have hv_mono : StrictMono v := by
+    intro i j hij
+    refine Fin.cases (fun hj ↦ ?_) (fun i' hi' ↦ ?_) i hij
+    · refine Fin.cases (fun h ↦ False.elim (lt_irrefl _ h)) (fun j' _ ↦ ?_) j hj
+      simp [v]
+    · refine Fin.cases (fun h ↦ False.elim ((Fin.zero_le _).not_gt h)) (fun j' hj ↦ ?_) j hi'
+      simp only [v, Fin.cons_succ]
+      exact Nat.add_lt_add_right (strictMono_macaulayCascade e y (Fin.succ_lt_succ_iff.mp hj)) 1
+  have hv_val : macaulayBinomVal (e + 1) v = macaulayUpper e y := by
+    rw [macaulayBinomVal_def, Fin.sum_univ_succ, macaulayUpper_def]
+    simp [v]
+  rw [← hv_val]
+  exact eq_macaulayCascade_of_strictMono hv_mono
 
-namespace MvPolynomial
+/-- For `1 ≤ e` and `y : ℕ`, `(y^{\langle e \rangle})_{\langle e + 1 \rangle} + y =
+y^{\langle e \rangle}`. -/
+theorem macaulayLowerGreen_macaulayUpper_add {e : ℕ} (he : 1 ≤ e) (y : ℕ) :
+    macaulayLowerGreen (e + 1) (macaulayUpper e y) + y = macaulayUpper e y := by
+  rw [macaulayLowerGreen, macaulayCascade_macaulayUpper, Fin.sum_univ_succ]
+  simp only [Fin.cons_zero, Nat.zero_sub, Fin.val_zero, Nat.choose_zero_succ, zero_add,
+    Fin.cons_succ, Nat.add_sub_cancel, Fin.val_succ]
+  conv_lhs => rhs; rw [← macaulayBinomVal_macaulayCascade he y, macaulayBinomVal_def]
+  rw [← Finset.sum_add_distrib, macaulayUpper_def]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Nat.choose_succ_succ, add_comm]
 
-open Finset
+/-- For all `e, y : ℕ`, incrementing `y^{\langle e \rangle}` by `1` leaves its
+`(e + 1)`-st Green lower operator unchanged:
+`(y^{\langle e \rangle} + 1)_{\langle e + 1 \rangle} =
+(y^{\langle e \rangle})_{\langle e + 1 \rangle}`. -/
+theorem macaulayLowerGreen_macaulayUpper_succ (e y : ℕ) :
+    macaulayLowerGreen (e + 1) (macaulayUpper e y + 1) =
+      macaulayLowerGreen (e + 1) (macaulayUpper e y) := by
+  classical
+  set M := macaulayUpper e y
+  set v : Fin (e + 1) → ℕ := macaulayCascade (e + 1) M
+  have hv_mono : StrictMono v := strictMono_macaulayCascade (e + 1) M
+  have hv0 : v 0 = 0 := by simp [v, M, macaulayCascade_macaulayUpper]
+  have hv_ge : ∀ i : Fin (e + 1), i.val ≤ v i := fun i ↦ by
+    have h0 := strictMono_le_sub_local hv_mono (Fin.zero_le i)
+    simp only [Fin.val_zero, Nat.sub_zero] at h0
+    omega
+  have hv_val : macaulayBinomVal (e + 1) v = M := macaulayBinomVal_macaulayCascade (by omega) M
+  set S : Finset (Fin (e + 1)) := Finset.univ.filter (fun i ↦ i.val + 1 ≤ v i)
+  have h0_not_mem : (0 : Fin (e + 1)) ∉ S := by
+    simp [S, hv0]
+  let j₀ : Fin (e + 1) :=
+    if hS : S.Nonempty then ⟨(S.min' hS).val - 1, by omega⟩ else Fin.last e
+  have hj₀_eq : ∀ i : Fin (e + 1), i ≤ j₀ → v i = i.val := by
+    intro i hi
+    have hi_not_mem : i ∉ S := by
+      by_cases hS : S.Nonempty
+      · intro hiS
+        have hmin : S.min' hS ≤ i := Finset.min'_le S i hiS
+        have hmin_pos : 1 ≤ (S.min' hS).val := by
+          by_contra h0
+          have h0eq : S.min' hS = 0 := Fin.ext (by simp only [Fin.val_zero]; omega)
+          exact h0_not_mem (h0eq ▸ Finset.min'_mem S hS)
+        have hle : i.val ≤ (S.min' hS).val - 1 := by simpa [j₀, hS, Fin.le_def] using hi
+        have hge : (S.min' hS).val ≤ i.val := hmin
+        omega
+      · intro hiS; exact hS ⟨i, hiS⟩
+    have hlt : v i < i.val + 1 := by simpa [S] using hi_not_mem
+    have hge := hv_ge i
+    omega
+  have hv_j₀ : v j₀ = j₀.val := hj₀_eq j₀ le_rfl
+  have hv_after : ∀ i : Fin e, i.castSucc = j₀ → i.succ.val + 1 ≤ v i.succ := by
+    intro i hi
+    by_cases hS : S.Nonempty
+    · have hmin_pos : 1 ≤ (S.min' hS).val := by
+        by_contra h0
+        have h0eq : S.min' hS = 0 := Fin.ext (by simp only [Fin.val_zero]; omega)
+        exact h0_not_mem (h0eq ▸ Finset.min'_mem S hS)
+      have hsucc_eq : i.succ = S.min' hS := by
+        ext
+        have hval : i.val = (S.min' hS).val - 1 := by
+          simpa [j₀, hS] using congrArg Fin.val hi
+        simp [hval]; omega
+      have hmem : i.succ ∈ S := hsucc_eq ▸ Finset.min'_mem S hS
+      simpa [S] using hmem
+    · have hval : i.val = e := by simpa [j₀, hS] using congrArg Fin.val hi
+      omega
+  let w : Fin (e + 1) → ℕ := Function.update v j₀ (j₀.val + 1)
+  have hw_mono : StrictMono w := by
+    refine Fin.strictMono_iff_lt_succ.mpr fun i ↦ ?_
+    by_cases h1 : i.succ = j₀
+    · have hne : i.castSucc ≠ j₀ := by
+        intro heq; have := congrArg Fin.val (heq.trans h1.symm); simp at this
+      have hle : i.castSucc ≤ j₀ := by rw [← h1]; exact Fin.castSucc_lt_succ.le
+      rw [show w i.castSucc = v i.castSucc from Function.update_of_ne hne _ _,
+        show w i.succ = j₀.val + 1 by rw [h1]; exact Function.update_self _ _ _,
+        hj₀_eq i.castSucc hle]
+      have hval : j₀.val = i.val + 1 := by simpa using congrArg Fin.val h1.symm
+      simp [hval]
+    · by_cases h2 : i.castSucc = j₀
+      · rw [show w i.castSucc = j₀.val + 1 by rw [h2]; exact Function.update_self _ _ _,
+          show w i.succ = v i.succ from Function.update_of_ne h1 _ _]
+        have hge := hv_after i h2
+        have hval : j₀.val = i.val := by simpa using congrArg Fin.val h2.symm
+        simp [hval] at hge ⊢
+        omega
+      · rw [show w i.castSucc = v i.castSucc from Function.update_of_ne h2 _ _,
+          show w i.succ = v i.succ from Function.update_of_ne h1 _ _]
+        exact hv_mono Fin.castSucc_lt_succ
+  have hw_val : macaulayBinomVal (e + 1) w = M + 1 := by
+    rw [macaulayBinomVal_def, ← Finset.add_sum_erase _ _ (Finset.mem_univ j₀), ← hv_val,
+      macaulayBinomVal_def, ← Finset.add_sum_erase _ _ (Finset.mem_univ j₀)]
+    have hrest :
+        ∑ x ∈ Finset.univ.erase j₀, (w x).choose (x.val + 1) =
+          ∑ x ∈ Finset.univ.erase j₀, (v x).choose (x.val + 1) := by
+      refine Finset.sum_congr rfl fun x hx ↦ ?_
+      rw [show w x = v x from Function.update_of_ne (Finset.ne_of_mem_erase hx) _ _]
+    rw [hrest, show w j₀ = j₀.val + 1 from Function.update_self _ _ _, hv_j₀,
+      Nat.choose_self, Nat.choose_eq_zero_of_lt (Nat.lt_succ_self _), zero_add, add_comm]
+  have hcas_w : macaulayCascade (e + 1) (M + 1) = w := by
+    rw [← hw_val]
+    exact eq_macaulayCascade_of_strictMono hw_mono
+  rw [macaulayLowerGreen, macaulayLowerGreen, hcas_w,
+    ← Finset.add_sum_erase _ _ (Finset.mem_univ j₀),
+    ← Finset.add_sum_erase _ _ (Finset.mem_univ j₀)]
+  have hrest :
+      ∑ x ∈ Finset.univ.erase j₀, (w x - 1).choose (x.val + 1) =
+        ∑ x ∈ Finset.univ.erase j₀, (v x - 1).choose (x.val + 1) := by
+    refine Finset.sum_congr rfl fun x hx ↦ ?_
+    rw [show w x = v x from Function.update_of_ne (Finset.ne_of_mem_erase hx) _ _]
+  rw [hrest, show w j₀ = j₀.val + 1 from Function.update_self _ _ _, Nat.add_sub_cancel,
+    show macaulayCascade (e + 1) M j₀ = j₀.val from hv_j₀,
+    Nat.choose_eq_zero_of_lt (Nat.lt_succ_self _),
+    Nat.choose_eq_zero_of_lt (by omega : j₀.val - 1 < j₀.val + 1)]
+
+/-- **Green--Macaulay inductive numerical inequality**: for `2 ≤ d` and `a, b : ℕ`, if
+`a ≤ a_{\langle d \rangle} + b_{\langle d - 1 \rangle}`, then `a ≤ (a + b)_{\langle d \rangle}`. -/
+theorem le_macaulayLowerGreen_add {d a b : ℕ} (hd : 2 ≤ d)
+    (h : a ≤ macaulayLowerGreen d a + macaulayLowerGreen (d - 1) b) :
+    a ≤ macaulayLowerGreen d (a + b) := by
+  obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
+  have he : 1 ≤ e := by omega
+  simp only [Nat.add_sub_cancel] at h
+  set y := macaulayLowerGreen e b
+  set M := macaulayUpper e y
+  have hadd_le : ∀ m k : ℕ,
+      macaulayLowerGreen (e + 1) (m + k) ≤ macaulayLowerGreen (e + 1) m + k := by
+    intro m k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [← add_assoc]
+      exact (macaulayLowerGreen_succ_le (by omega) _).trans (by omega)
+  have hle_self : ∀ k : ℕ, macaulayLowerGreen (e + 1) k ≤ k := fun k ↦ by
+    simpa using hadd_le 0 k
+  have ha_le_M : a ≤ M := by
+    by_contra hlt
+    have hM1 : M + 1 ≤ a := by omega
+    have hsub := hadd_le (M + 1) (a - (M + 1))
+    rw [Nat.add_sub_cancel' hM1, macaulayLowerGreen_macaulayUpper_succ e y] at hsub
+    have hMy := macaulayLowerGreen_macaulayUpper_add he y
+    have ha_self := hle_self a
+    omega
+  obtain ⟨hb_add, hb_lg⟩ := add_macaulayUpper_macaulayLowerGreen he b
+  change b + M = macaulayUpper e b at hb_add
+  change macaulayLowerGreen (e + 1) (macaulayUpper e b) = M at hb_lg
+  have hdiff := hadd_le (a + b) (M - a)
+  rw [show a + b + (M - a) = b + M by omega, hb_add, hb_lg] at hdiff
+  omega
+
+end PaperLib.Nat
+
+namespace PaperLib.MvPolynomial
+
+open _root_.MvPolynomial Finset
 
 /-! ### 3. Strongly stable monomial sets and combinatorial Green bound -/
 
 /-- A degree-`d` monomial exponent set `M ⊆ monomialExpFinset n d` is **strongly stable**
 (Borel-fixed in characteristic zero) if whenever `u ∈ M` and `i < j` with `1 ≤ u j`, the
 shifted exponent `u - Finsupp.single j 1 + Finsupp.single i 1` also belongs to `M`. -/
-def IsStronglyStableExpFinset (n d : ℕ) (M : Finset (Fin (n + 1) →₀ ℕ)) : Prop :=
-  M ⊆ monomialExpFinset n d ∧
-    ∀ u ∈ M, ∀ i j : Fin (n + 1), i < j → 1 ≤ u j →
-      u - Finsupp.single j 1 + Finsupp.single i 1 ∈ M
-
-/-- Definitional expansion of `MvPolynomial.IsStronglyStableExpFinset`. -/
-theorem isStronglyStableExpFinset_def (n d : ℕ) (M : Finset (Fin (n + 1) →₀ ℕ)) :
-    IsStronglyStableExpFinset n d M ↔
-      M ⊆ monomialExpFinset n d ∧
-        ∀ u ∈ M, ∀ i j : Fin (n + 1), i < j → 1 ≤ u j →
-          u - Finsupp.single j 1 + Finsupp.single i 1 ∈ M := Iff.rfl
+structure IsStronglyStableExpFinset (n d : ℕ) (M : Finset (Fin (n + 1) →₀ ℕ)) : Prop where
+  /-- Every exponent vector in `M` has total degree `d`. -/
+  subset : M ⊆ monomialExpFinset n d
+  /-- Shifting a unit of degree from a larger index `j` to a smaller index `i` stays in `M`. -/
+  shift_mem : ∀ u ∈ M, ∀ i j : Fin (n + 1), i < j → 1 ≤ u j →
+    u - Finsupp.single j 1 + Finsupp.single i 1 ∈ M
 
 /-- The empty exponent set is strongly stable. -/
 theorem isStronglyStableExpFinset_empty (n d : ℕ) : IsStronglyStableExpFinset n d ∅ :=
@@ -712,13 +911,13 @@ theorem isStronglyStableExpFinset_monomialExpFinset (n d : ℕ) :
   refine ⟨Subset.rfl, fun u hu i j _ huj ↦ ?_⟩
   rw [mem_monomialExpFinset] at hu ⊢
   have hsub : u - Finsupp.single j 1 + Finsupp.single j 1 = u := by
-    ext s; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+    ext s; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
     split_ifs with h <;> subst_vars <;> omega
   have hdeg := congrArg Finsupp.degree hsub
   rw [map_add, Finsupp.degree_single] at hdeg
   rw [map_add, Finsupp.degree_single]; omega
 
-/-- **Positive non-vacuity witness for `IsStronglyStableExpFinset`**: the singleton `{X_0^d}` is a
+/-- **Positive non-vacuity example for `IsStronglyStableExpFinset`**: the singleton `{X_0^d}` is a
 nonempty strongly stable set of degree-`d` exponents (and proper whenever `1 ≤ n` and `1 ≤ d`). -/
 theorem isStronglyStableExpFinset_singleton_zero (n d : ℕ) :
     IsStronglyStableExpFinset n d {Finsupp.single (0 : Fin (n + 1)) d} := by
@@ -729,14 +928,14 @@ theorem isStronglyStableExpFinset_singleton_zero (n d : ℕ) :
   have hj0 : (0 : Fin (n + 1)) ≠ j := (lt_of_le_of_lt (Fin.zero_le i) hij).ne
   simp [hj0] at huj
 
-/-- **Negative non-vacuity witness for `IsStronglyStableExpFinset`**: for `1 ≤ n` and `1 ≤ d`, the
+/-- **Negative non-vacuity example for `IsStronglyStableExpFinset`**: for `1 ≤ n` and `1 ≤ d`, the
 singleton `{X_n^d}` is not strongly stable because shifting `X_n` to `X_0` leaves the set. -/
 theorem not_isStronglyStableExpFinset_singleton_last {n d : ℕ} (hn : 1 ≤ n) (hd : 1 ≤ d) :
     ¬ IsStronglyStableExpFinset n d {Finsupp.single (Fin.last n) d} := by
   intro hss
   have hlt : (0 : Fin (n + 1)) < Fin.last n := Fin.lt_def.mpr (by simp; omega)
   have hlast : 1 ≤ (Finsupp.single (Fin.last n) d) (Fin.last n) := by simp; omega
-  have hmem := hss.2 _ (mem_singleton_self _) 0 (Fin.last n) hlt hlast
+  have hmem := hss.shift_mem _ (mem_singleton_self _) 0 (Fin.last n) hlt hlast
   rw [mem_singleton] at hmem
   have h0 := congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f 0) hmem
   simp [hlt.ne] at h0
@@ -747,9 +946,9 @@ private lemma finsuppSnoc_sub_add_eq {n' : ℕ} {v : Fin (n' + 1) →₀ ℕ} {i
       Finsupp.single i.castSucc 1 = finsuppSnoc v (m - 1) := by
   ext k
   refine Fin.lastCases (by simp [Fin.castSucc_ne_last]) (fun r ↦ ?_) k
-  simp only [Finsupp.add_apply, Finsupp.tsub_apply, finsuppSnoc_castSucc, Finsupp.single_apply,
-    (Fin.castSucc_ne_last r).symm, Fin.castSucc_inj, ↓reduceIte, Nat.sub_zero]
-  by_cases h : i = r
+  simp only [add_apply, Finsupp.tsub_apply, finsuppSnoc_castSucc, Finsupp.single_apply,
+    Fin.castSucc_inj]
+  by_cases h : r = i
   · subst h; simp; omega
   · simp [h]
 
@@ -762,7 +961,7 @@ private lemma mem_of_finsuppSnoc_zero_mem_of_isStronglyStable {n' d : ℕ}
     {M : Finset (Fin (n' + 2) →₀ ℕ)} (hM : IsStronglyStableExpFinset (n' + 1) d M)
     (h0 : finsuppSnoc (0 : Fin (n' + 1) →₀ ℕ) d ∈ M) :
     M = monomialExpFinset (n' + 1) d := by
-  refine Subset.antisymm hM.1 fun u hu ↦ ?_
+  refine Subset.antisymm hM.subset fun u hu ↦ ?_
   suffices ∀ k, ∀ w ∈ monomialExpFinset (n' + 1) d,
       (∑ i : Fin (n' + 1), w i.castSucc) = k → w ∈ M from this _ u hu rfl
   intro k
@@ -791,7 +990,7 @@ private lemma mem_of_finsuppSnoc_zero_mem_of_isStronglyStable {n' d : ℕ}
         have hw'0 : w'.degree + 1 = w.degree + 1 := by
           have := congrArg Finsupp.degree (show w - Finsupp.single i.castSucc 1 +
               Finsupp.single i.castSucc 1 = w by
-            ext r; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+            ext r; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
             split_ifs with h <;> subst_vars <;> omega)
           rw [map_add, Finsupp.degree_single] at this
           rw [map_add, Finsupp.degree_single]; omega
@@ -812,22 +1011,22 @@ private lemma mem_of_finsuppSnoc_zero_mem_of_isStronglyStable {n' d : ℕ}
     have hw_eq : w' - Finsupp.single (Fin.last (n' + 1)) 1 + Finsupp.single i.castSucc 1 = w := by
       ext r
       refine Fin.lastCases (by simp [w', Fin.castSucc_ne_last i]) (fun s ↦ ?_) r
-      simp only [w', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, Fin.castSucc_inj]
-      by_cases h : i = s
-      · subst h; simp [(Fin.castSucc_ne_last i).symm]; omega
-      · simp [h, (Fin.castSucc_ne_last s).symm]
+      simp only [w', add_apply, Finsupp.tsub_apply, Finsupp.single_apply, Fin.castSucc_inj]
+      by_cases h : s = i
+      · subst h; simp; omega
+      · simp [h]
     have hw'_last_pos : 1 ≤ w' (Fin.last (n' + 1)) := by simp [w', Fin.castSucc_ne_last i]
-    exact hw_eq ▸ hM.2 w' (ih w' hw'_mem hsum') i.castSucc (Fin.last (n' + 1))
+    exact hw_eq ▸ hM.shift_mem w' (ih w' hw'_mem hsum') i.castSucc (Fin.last (n' + 1))
       (Fin.castSucc_lt_last i) hw'_last_pos
 
 /-- **Combinatorial Green bound for strongly stable sets**: for `1 ≤ n`, `1 ≤ d`, and any
 strongly stable set `M` of degree-`d` exponents in `n + 1` variables,
 `#{u ∈ monomialExpFinset n d \ M | u (Fin.last n) = 0} ≤
-Nat.macaulayLowerGreen d #(monomialExpFinset n d \ M)`. -/
+PaperLib.Nat.macaulayLowerGreen d #(monomialExpFinset n d \ M)`. -/
 theorem card_sdiff_last_zero_le_macaulayLowerGreen {n d : ℕ} (hn : 1 ≤ n) (hd : 1 ≤ d)
     {M : Finset (Fin (n + 1) →₀ ℕ)} (hM : IsStronglyStableExpFinset n d M) :
     #{u ∈ monomialExpFinset n d \ M | u (Fin.last n) = 0} ≤
-      Nat.macaulayLowerGreen d #(monomialExpFinset n d \ M) := by
+      PaperLib.Nat.macaulayLowerGreen d #(monomialExpFinset n d \ M) := by
   classical
   obtain ⟨n', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   let C : Fin (d + 1) → Finset (Fin (n' + 1) →₀ ℕ) := fun e ↦
@@ -890,7 +1089,8 @@ theorem card_sdiff_last_zero_le_macaulayLowerGreen {n d : ℕ} (hn : 1 ≤ n) (h
     have hsdiff := sdiff_eq_empty_iff_subset.mpr
       (mem_of_finsuppSnoc_zero_mem_of_isStronglyStable hM h0_mem).ge
     rw [hsdiff, filter_empty, card_empty] at hlast_eq; omega
-  have hstep : ∀ e : Fin d, 1 ≤ e.val → b e.succ ≤ Nat.macaulayUpper e.val (b e.castSucc) := by
+  have hstep : ∀ e : Fin d, 1 ≤ e.val →
+      b e.succ ≤ _root_.Nat.macaulayUpper e.val (b e.castSucc) := by
     intro e he
     have hsub : C e.succ ⊆ expDownExt n' e.val (C e.castSucc) := by
       intro v hv; simp only [C, Fin.val_succ, mem_filter] at hv
@@ -899,17 +1099,17 @@ theorem card_sdiff_last_zero_le_macaulayLowerGreen {n d : ℕ} (hn : 1 ≤ n) (h
       refine ⟨?_, fun hmem ↦ hv.2 ?_⟩
       · have hdeg := congrArg Finsupp.degree
           (show v - Finsupp.single i 1 + Finsupp.single i 1 = v by
-            ext k; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+            ext k; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
             split_ifs with h <;> subst_vars <;> omega)
         rw [map_add, Finsupp.degree_single, mem_monomialExpFinset.mp hv.1] at hdeg; omega
       · have hlast_pos : 1 ≤ (finsuppSnoc (v - Finsupp.single i 1) (d - e.val))
             (Fin.last (n' + 1)) := by rw [finsuppSnoc_last]; have := e.isLt; omega
-        have hstep_M := hM.2 _ hmem i.castSucc (Fin.last (n' + 1))
+        have hstep_M := hM.shift_mem _ hmem i.castSucc (Fin.last (n' + 1))
           (Fin.castSucc_lt_last i) hlast_pos
         rwa [finsuppSnoc_sub_add_eq hi, show d - e.val - 1 = d - (e.val + 1) by omega] at hstep_M
     exact (card_le_card hsub).trans
       (card_expDownExt_le_macaulayUpper n' e.val he _ (filter_subset _ _))
   rw [← hlast_eq, ← hsum]
-  exact Nat.macaulaySumBound hd b h0 hstep
+  exact PaperLib.Nat.macaulaySumBound hd b h0 hstep
 
-end MvPolynomial
+end PaperLib.MvPolynomial

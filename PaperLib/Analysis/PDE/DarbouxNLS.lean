@@ -32,6 +32,11 @@ Akhmediev breather from plane-wave Lax eigenfunctions over the unit constant bac
   `PDE.isShiftedZSLaxEigenfunction_planeWaveSeedMinus`, `PDE.akhmedievDarbouxSeed`,
   `PDE.zsSpinorNormSq_akhmedievDarbouxSeed`, `PDE.zsDarbouxPotential_akhmedievDarbouxSeed`,
   `PDE.nlsPhaseGauge_zsDarbouxPotential_akhmedievDarbouxSeed`.
+
+## References
+
+* P. G. Grinevich, P. M. Santini, *The linear and nonlinear instability of the Akhmediev
+  breather*, arXiv:2011.11402 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -1208,11 +1213,12 @@ theorem isShiftedZSLaxEigenfunction_akhmedievDarbouxSeed (φ : ℝ) :
     IsShiftedZSLaxEigenfunction (fun _ _ ↦ 1) (Complex.I * Real.sin φ)
       (akhmedievDarbouxSeed φ) := by
   have hsM : Complex.exp (-Complex.I * φ / 2) ^ 2 = Real.cos φ - Complex.I * Real.sin φ := by
-    rw [← Complex.exp_nat_mul, show (2 : ℕ) * (-Complex.I * φ / 2) = ((-φ : ℝ) : ℂ) * Complex.I by
+    rw [← Complex.exp_natCast_mul, show (2 : ℕ) * (-Complex.I * φ / 2) =
+        ((-φ : ℝ) : ℂ) * Complex.I by
       push_cast; ring, Complex.exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg]
     simp only [Complex.ofReal_neg]; ring
   have hsP : Complex.exp (Complex.I * φ / 2) ^ 2 = Real.cos φ + Complex.I * Real.sin φ := by
-    rw [← Complex.exp_nat_mul, show (2 : ℕ) * (Complex.I * φ / 2) = (φ : ℂ) * Complex.I by
+    rw [← Complex.exp_natCast_mul, show (2 : ℕ) * (Complex.I * φ / 2) = (φ : ℂ) * Complex.I by
       push_cast; ring, Complex.exp_ofReal_mul_I]
     ring
   have hprod : Complex.exp (-Complex.I * φ / 2) * Complex.exp (Complex.I * φ / 2) = 1 := by

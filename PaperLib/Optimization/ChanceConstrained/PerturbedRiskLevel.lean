@@ -5,7 +5,7 @@ public import PaperLib.Optimization.ChanceConstrained.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
 # Perturbed Risk Levels and Relative Variation Distance
@@ -68,15 +68,14 @@ Reusable theory for distributionally robust chance-constrained optimization via
 
 ## Implementation notes
 
-Mathlib deprecates `NoAtoms` in favor of `NullSingletonClass`, which only asserts that singletons
-have measure zero (`∀ x, Phat {x} = 0`). On a general measurable space, `NullSingletonClass` alone
-does not preclude `0`-`1` valued measures without intermediate-mass subsets (e.g. on the
-countable/cocountable $\sigma$-algebra of an uncountable set). Accordingly,
-`isGreatest_prlSet_rvdAmbiguityBall` assumes `[StandardBorelSpace Ξ] [NullSingletonClass Phat]`
-(so Sierpiński's theorem applies via
+On a general measurable space, `NullSingletonClass` alone (`∀ x, Phat {x} = 0`) does not preclude
+`0`-`1` valued measures without intermediate-mass subsets (e.g. on the countable/cocountable
+$\sigma$-algebra of an uncountable set). Accordingly, `isGreatest_prlSet_rvdAmbiguityBall` assumes
+`[StandardBorelSpace Ξ] [NullSingletonClass Phat]` (applying Sierpiński's theorem via
 `MeasureTheory.Measure.exists_subset_measure_eq_of_nullSingleton`), while
-`isGreatest_prlSet_rvdAmbiguityBall_of_nonAtomic` establishes the same conclusion on an
-arbitrary measurable space under genuine measure non-atomicity.
+`isGreatest_prlSet_rvdAmbiguityBall_of_nonAtomic` establishes the same conclusion on an arbitrary
+measurable space under genuine measure non-atomicity (via `MeasureTheory.NoAtoms` and
+`MeasureTheory.NoAtoms.exists_measurable_subset_measure_eq`).
 -/
 
 @[expose] public section
@@ -617,17 +616,17 @@ theorem rvd_eq_iSup_of_countable [Countable Ξ] [MeasurableSingletonClass Ξ]
   · rw [rvd_def]
     refine sInf_le fun E _ ↦ ?_
     calc
-      P E = ∑' x : E, P {x.1} :=
+      P E = ∑' x : E, P {x.val} :=
         (tsum_measure_preimage_singleton (μ := P) E.to_countable
           (fun _ _ ↦ measurableSet_singleton _)).symm
-      _ ≤ ∑' x : E, (⨆ y : Ξ, P {y} / Phat {y}) * Phat {x.1} := by
+      _ ≤ ∑' x : E, (⨆ y : Ξ, P {y} / Phat {y}) * Phat {x.val} := by
         refine tsum_le_tsum fun x ↦ ?_
-        have hle := le_iSup (fun y : Ξ ↦ P {y} / Phat {y}) x.1
+        have hle := le_iSup (fun y : Ξ ↦ P {y} / Phat {y}) x.val
         calc
-          P {x.1} = (P {x.1} / Phat {x.1}) * Phat {x.1} :=
-            (ENNReal.div_mul_cancel (hpos x.1) (measure_ne_top Phat {x.1})).symm
-          _ ≤ (⨆ y : Ξ, P {y} / Phat {y}) * Phat {x.1} := by gcongr
-      _ = (⨆ y : Ξ, P {y} / Phat {y}) * ∑' x : E, Phat {x.1} := by
+          P {x.val} = (P {x.val} / Phat {x.val}) * Phat {x.val} :=
+            (ENNReal.div_mul_cancel (hpos x.val) (measure_ne_top Phat {x.val})).symm
+          _ ≤ (⨆ y : Ξ, P {y} / Phat {y}) * Phat {x.val} := by gcongr
+      _ = (⨆ y : Ξ, P {y} / Phat {y}) * ∑' x : E, Phat {x.val} := by
         rw [ENNReal.tsum_mul_left]
       _ = (⨆ y : Ξ, P {y} / Phat {y}) * Phat E := by
         congr 1
@@ -801,246 +800,6 @@ theorem perturbedRiskLevel_rvdAmbiguityBall (Phat : Measure Ξ) [IsProbabilityMe
     perturbedRiskLevel (rvdAmbiguityBall Phat M) Phat ε = ε / M :=
   (isGreatest_prlSet_rvdAmbiguityBall Phat hM hε).csSup_eq
 
-private lemma exists_subset_measure_le_half {μ : Measure Ξ}
-    (hnonatom : ∀ A : Set Ξ, MeasurableSet A → 0 < μ A →
-      ∃ B ⊆ A, MeasurableSet B ∧ 0 < μ B ∧ μ B < μ A)
-    {A : Set Ξ} (hA : MeasurableSet A) (hApos : 0 < μ A) :
-    ∃ B ⊆ A, MeasurableSet B ∧ 0 < μ B ∧ μ B ≤ μ A / 2 := by
-  obtain ⟨B₁, hB₁sub, hB₁m, hB₁pos, hB₁lt⟩ := hnonatom A hA hApos
-  let B₂ : Set Ξ := A \ B₁
-  have hB₂sub : B₂ ⊆ A := sdiff_subset
-  have hB₂m : MeasurableSet B₂ := hA.diff hB₁m
-  have hsum : μ B₁ + μ B₂ = μ A := by
-    have h := measure_inter_add_sdiff (μ := μ) A hB₁m
-    rwa [inter_eq_right.mpr hB₁sub] at h
-  have hB₂pos : 0 < μ B₂ := by
-    rw [pos_iff_ne_zero]
-    intro h0
-    rw [h0, add_zero] at hsum
-    exact hB₁lt.ne hsum
-  rcases le_or_gt (μ B₁) (μ A / 2) with h1 | h1
-  · exact ⟨B₁, hB₁sub, hB₁m, hB₁pos, h1⟩
-  · rcases le_or_gt (μ B₂) (μ A / 2) with h2 | h2
-    · exact ⟨B₂, hB₂sub, hB₂m, hB₂pos, h2⟩
-    · exfalso
-      have hlt : μ A < μ B₁ + μ B₂ := by
-        calc
-          μ A = μ A / 2 + μ A / 2 := (ENNReal.add_halves (μ A)).symm
-          _ < μ B₁ + μ B₂ := ENNReal.add_lt_add h1 h2
-      exact hlt.ne' hsum
-
-private lemma exists_subset_measure_lt_of_pos {μ : Measure Ξ} [IsFiniteMeasure μ]
-    (hnonatom : ∀ A : Set Ξ, MeasurableSet A → 0 < μ A →
-      ∃ B ⊆ A, MeasurableSet B ∧ 0 < μ B ∧ μ B < μ A)
-    {A : Set Ξ} (hA : MeasurableSet A) (hApos : 0 < μ A) {δ : ℝ≥0∞} (hδ : 0 < δ) :
-    ∃ B ⊆ A, MeasurableSet B ∧ 0 < μ B ∧ μ B < δ := by
-  have hpow : ∀ n : ℕ, ∃ B ⊆ A, MeasurableSet B ∧ 0 < μ B ∧ μ B ≤ μ A / 2 ^ n := by
-    intro n
-    induction n with
-    | zero => exact ⟨A, Subset.rfl, hA, hApos, by simp⟩
-    | succ n ih =>
-      obtain ⟨B, hBsub, hBm, hBpos, hBle⟩ := ih
-      obtain ⟨C, hCsub, hCm, hCpos, hCle⟩ :=
-        exists_subset_measure_le_half hnonatom hBm hBpos
-      refine ⟨C, hCsub.trans hBsub, hCm, hCpos, hCle.trans ?_⟩
-      calc
-        μ B / 2 ≤ (μ A / 2 ^ n) / 2 := ENNReal.div_le_div_right hBle 2
-        _ = μ A / 2 ^ (n + 1) := by
-          rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_assoc, pow_succ,
-            ENNReal.mul_inv (Or.inl (by simp)) (Or.inl (by simp))]
-  let t : ℝ≥0∞ := min δ 1
-  have ht_pos : 0 < t := lt_min hδ zero_lt_one
-  have ht_ne_top : t ≠ ⊤ := (min_le_right δ 1).trans_lt ENNReal.one_lt_top |>.ne
-  have ht_real_pos : 0 < t.toReal := ENNReal.toReal_pos ht_pos.ne' ht_ne_top
-  have htend : Tendsto (fun n : ℕ ↦ μ.real A * (1 / 2 : ℝ) ^ n) atTop (𝓝 0) := by
-    have hp := tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num) (by norm_num)
-    simpa using tendsto_const_nhds.mul hp
-  obtain ⟨n, hn⟩ := (htend.eventually (gt_mem_nhds ht_real_pos)).exists
-  obtain ⟨B, hBsub, hBm, hBpos, hBle⟩ := hpow n
-  refine ⟨B, hBsub, hBm, hBpos, hBle.trans_lt ?_⟩
-  have hdiv_eq : μ A / 2 ^ n = ENNReal.ofReal (μ.real A * (1 / 2 : ℝ) ^ n) := by
-    rw [div_eq_mul_inv, Measure.real, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal (measure_ne_top μ A), ENNReal.ofReal_pow (by norm_num),
-      one_div, ENNReal.ofReal_inv_of_pos zero_lt_two]
-    simp [ENNReal.inv_pow]
-  rw [hdiv_eq]
-  calc
-    ENNReal.ofReal (μ.real A * (1 / 2 : ℝ) ^ n) < ENNReal.ofReal t.toReal :=
-      ENNReal.ofReal_lt_ofReal_iff ht_real_pos |>.mpr hn
-    _ = t := ENNReal.ofReal_toReal ht_ne_top
-    _ ≤ δ := min_le_left _ _
-
-private noncomputable def candSup (μ : Measure Ξ) (R : Set Ξ) (rem : ℝ≥0∞) : ℝ≥0∞ :=
-  sSup {r | ∃ C ⊆ R, MeasurableSet C ∧ μ C ≤ rem ∧ r = μ C}
-
-private lemma exists_cand_gt_half {μ : Measure Ξ} {R : Set Ξ} {rem : ℝ≥0∞}
-    (hpos : 0 < candSup μ R rem) (hrem : rem ≠ ⊤) :
-    ∃ C ⊆ R, MeasurableSet C ∧ μ C ≤ rem ∧ candSup μ R rem / 2 < μ C := by
-  have hle : candSup μ R rem ≤ rem :=
-    sSup_le fun _ ⟨_, _, _, hle, hreq⟩ ↦ hreq ▸ hle
-  have hlt : candSup μ R rem / 2 < candSup μ R rem :=
-    ENNReal.half_lt_self hpos.ne' (ne_top_of_le_ne_top hrem hle)
-  obtain ⟨r, ⟨C, hCR, hCm, hCrem, rfl⟩, hr⟩ := lt_sSup_iff.mp hlt
-  exact ⟨C, hCR, hCm, hCrem, hr⟩
-
-private lemma exists_subset_measure_eq_of_nonAtomic {μ : Measure Ξ} [IsFiniteMeasure μ]
-    (hnonatom : ∀ A : Set Ξ, MeasurableSet A → 0 < μ A →
-      ∃ B ⊆ A, MeasurableSet B ∧ 0 < μ B ∧ μ B < μ A)
-    {A : Set Ξ} (hA : MeasurableSet A) {a : ℝ≥0∞} (ha : a ≤ μ A) :
-    ∃ B ⊆ A, MeasurableSet B ∧ μ B = a := by
-  classical
-  rcases eq_zero_or_pos a with rfl | ha_pos
-  · exact ⟨∅, empty_subset A, .empty, measure_empty⟩
-  rcases eq_or_lt_of_le ha with rfl | ha_lt
-  · exact ⟨A, Subset.rfl, hA, rfl⟩
-  have ha_ne_top : a ≠ ⊤ := ne_top_of_lt (ha_lt.trans (measure_lt_top μ A))
-  let step : Set Ξ → Set Ξ × Set Ξ := fun R ↦
-    let rem := a - μ (A \ R)
-    if h : 0 < candSup μ R rem ∧ rem ≠ ⊤ then
-      let C := (exists_cand_gt_half h.1 h.2).choose
-      (R \ C, C)
-    else (R, ∅)
-  let seq : ℕ → Set Ξ × Set Ξ := Nat.rec (A, ∅) (fun _ p ↦ step p.1)
-  let R : ℕ → Set Ξ := fun n ↦ (seq n).1
-  let B : ℕ → Set Ξ := fun n ↦ (step (R n)).2
-  have hR_prop : ∀ n : ℕ, R n ⊆ A ∧ MeasurableSet (R n) ∧ μ (A \ R n) ≤ a := by
-    intro n
-    induction n with
-    | zero => exact ⟨Subset.rfl, hA, by simp [R, seq]⟩
-    | succ n ih =>
-      obtain ⟨hRn_sub, hRn_m, hRn_le⟩ := ih
-      change (step (R n)).1 ⊆ A ∧ MeasurableSet (step (R n)).1 ∧ μ (A \ (step (R n)).1) ≤ a
-      dsimp only [step]
-      split_ifs with hcond
-      · set C := (exists_cand_gt_half hcond.1 hcond.2).choose
-        obtain ⟨hCR, hCm, hCrem, _⟩ := (exists_cand_gt_half hcond.1 hcond.2).choose_spec
-        refine ⟨sdiff_subset.trans hRn_sub, hRn_m.diff hCm, ?_⟩
-        have hdecomp : A \ (R n \ C) = (A \ R n) ∪ C := by
-          ext x
-          constructor
-          · rintro ⟨hxA, hx⟩
-            by_cases hxR : x ∈ R n
-            · right; exact by_contra fun hxC ↦ hx ⟨hxR, hxC⟩
-            · left; exact ⟨hxA, hxR⟩
-          · rintro (⟨hxA, hxR⟩ | hxC)
-            · exact ⟨hxA, fun h ↦ hxR h.1⟩
-            · exact ⟨hRn_sub (hCR hxC), fun h ↦ h.2 hxC⟩
-        have hdisj : Disjoint (A \ R n) C :=
-          Set.disjoint_left.mpr fun x hx1 hx2 ↦ hx1.2 (hCR hx2)
-        rw [hdecomp, measure_union hdisj hCm]
-        exact (add_le_add_right hCrem _).trans_eq (add_tsub_cancel_of_le hRn_le)
-      · exact ⟨hRn_sub, hRn_m, hRn_le⟩
-  have hB_prop : ∀ n : ℕ, B n ⊆ R n ∧ MeasurableSet (B n) ∧ R (n + 1) = R n \ B n := by
-    intro n
-    change (step (R n)).2 ⊆ R n ∧ MeasurableSet (step (R n)).2 ∧
-      (step (R n)).1 = R n \ (step (R n)).2
-    dsimp only [step]
-    split_ifs with hcond
-    · exact ⟨(exists_cand_gt_half hcond.1 hcond.2).choose_spec.1,
-        (exists_cand_gt_half hcond.1 hcond.2).choose_spec.2.1, rfl⟩
-    · exact ⟨empty_subset _, .empty, by simp⟩
-  have hR_anti : ∀ {i j : ℕ}, i ≤ j → R j ⊆ R i := by
-    intro i j hij
-    induction hij with
-    | refl => exact Subset.rfl
-    | step _ ih => exact ((hB_prop _).2.2 ▸ sdiff_subset).trans ih
-  have hB_disj : Pairwise (Function.onFun Disjoint B) := by
-    intro i j hij
-    wlog hlt : i < j generalizing i j
-    · exact (this hij.symm (lt_of_le_of_ne (not_lt.mp hlt) hij.symm)).symm
-    refine Set.disjoint_left.mpr fun x hxi hxj ↦ ?_
-    have hxRi1 : x ∈ R (i + 1) := hR_anti hlt ((hB_prop j).1 hxj)
-    rw [(hB_prop i).2.2] at hxRi1
-    exact hxRi1.2 hxi
-  have hdiff_eq : ∀ n : ℕ, A \ R n = ⋃ k ∈ Finset.range n, B k := by
-    intro n
-    induction n with
-    | zero => simp [R, seq]
-    | succ n ih =>
-      rw [(hB_prop n).2.2]
-      have hsucc : ⋃ k ∈ Finset.range (n + 1), B k = (⋃ k ∈ Finset.range n, B k) ∪ B n := by
-        ext x
-        simp only [mem_iUnion, Finset.mem_range, mem_union, Nat.lt_succ_iff_lt_or_eq]
-        constructor
-        · rintro ⟨k, hk | rfl, hxk⟩
-          · exact Or.inl ⟨k, hk, hxk⟩
-          · exact Or.inr hxk
-        · rintro (⟨k, hk, hxk⟩ | hxn)
-          · exact ⟨k, Or.inl hk, hxk⟩
-          · exact ⟨n, Or.inr rfl, hxn⟩
-      rw [hsucc, ← ih]
-      ext x
-      constructor
-      · rintro ⟨hxA, hx⟩
-        by_cases hxR : x ∈ R n
-        · right; exact by_contra fun hxB ↦ hx ⟨hxR, hxB⟩
-        · left; exact ⟨hxA, hxR⟩
-      · rintro (⟨hxA, hxR⟩ | hxB)
-        · exact ⟨hxA, fun h ↦ hxR h.1⟩
-        · exact ⟨(hR_prop n).1 ((hB_prop n).1 hxB), fun h ↦ h.2 hxB⟩
-  let U : Set Ξ := ⋃ n : ℕ, B n
-  have hU_sub : U ⊆ A := iUnion_subset fun n ↦ (hB_prop n).1.trans (hR_prop n).1
-  have hUm : MeasurableSet U := MeasurableSet.iUnion fun n ↦ (hB_prop n).2.1
-  have hsum_le : ∀ n : ℕ, ∑ k ∈ Finset.range n, μ (B k) ≤ a := fun n ↦ by
-    have hdisj_fin : Set.PairwiseDisjoint (↑(Finset.range n)) B :=
-      fun i _ j _ hij ↦ hB_disj hij
-    rw [← measure_biUnion_finset hdisj_fin fun k _ ↦ (hB_prop k).2.1, ← hdiff_eq n]
-    exact (hR_prop n).2.2
-  have hU_le : μ U ≤ a := by
-    rw [measure_iUnion hB_disj fun n ↦ (hB_prop n).2.1]
-    exact CompleteLattice.summable.tsum_le_of_sum_le fun s ↦ by
-      obtain ⟨n, hn⟩ := s.exists_nat_subset_range
-      exact (Finset.sum_le_sum_of_subset hn).trans (hsum_le n)
-  refine ⟨U, hU_sub, hUm, le_antisymm hU_le ?_⟩
-  by_contra hU_lt
-  push Not at hU_lt
-  have hrem_pos : 0 < a - μ U := tsub_pos_of_lt hU_lt
-  have hAU_pos : 0 < μ (A \ U) := by
-    have hsum : μ U + μ (A \ U) = μ A := by
-      have h := measure_inter_add_sdiff (μ := μ) A hUm
-      rwa [inter_eq_right.mpr hU_sub] at h
-    by_contra h0
-    have h0' : μ (A \ U) = 0 := nonpos_iff_eq_zero.mp (not_lt.mp h0)
-    rw [h0', add_zero] at hsum
-    exact (hU_lt.trans ha_lt).ne hsum
-  obtain ⟨C, hCA, hCm, hCpos, hClt⟩ :=
-    exists_subset_measure_lt_of_pos hnonatom (hA.diff hUm) hAU_pos hrem_pos
-  have hB_ge : ∀ n : ℕ, μ C / 2 ≤ μ (B n) := fun n ↦ by
-    have hCR : C ⊆ R n := fun x hx ↦ by
-      have hxAU := hCA hx
-      by_contra hxR
-      have hxU : x ∈ ⋃ k ∈ Finset.range n, B k := hdiff_eq n ▸ ⟨hxAU.1, hxR⟩
-      obtain ⟨k, _, hxk⟩ := by simpa only [mem_iUnion, exists_prop] using hxU
-      exact hxAU.2 (mem_iUnion.mpr ⟨k, hxk⟩)
-    have hCrem : μ C ≤ a - μ (A \ R n) := by
-      have hle_U : μ (A \ R n) ≤ μ U := measure_mono (by
-        rw [hdiff_eq n]
-        exact iUnion₂_subset fun k _ ↦ subset_iUnion B k)
-      exact hClt.le.trans (tsub_le_tsub_left hle_U a)
-    have hC_le_sup : μ C ≤ candSup μ (R n) (a - μ (A \ R n)) :=
-      le_sSup ⟨C, hCR, hCm, hCrem, rfl⟩
-    have hsup_pos : 0 < candSup μ (R n) (a - μ (A \ R n)) := hCpos.trans_le hC_le_sup
-    have hrem_ne_top : a - μ (A \ R n) ≠ ⊤ := ne_top_of_le_ne_top ha_ne_top tsub_le_self
-    dsimp only [B, step]
-    split_ifs with hcond
-    · exact (ENNReal.div_le_div_right hC_le_sup 2).trans
-        (exists_cand_gt_half hcond.1 hcond.2).choose_spec.2.2.2.le
-    · exact absurd ⟨hsup_pos, hrem_ne_top⟩ hcond
-  have hC_half_pos : 0 < μ C / 2 := ENNReal.div_pos hCpos.ne' (by norm_num)
-  have hC_half_ne_top : μ C / 2 ≠ ⊤ := ENNReal.div_ne_top (measure_ne_top μ C) (by norm_num)
-  obtain ⟨N, hN⟩ := exists_nat_gt (a.toReal / (μ C / 2).toReal)
-  have hN_mul : a.toReal < (N : ℝ) * (μ C / 2).toReal :=
-    (div_lt_iff₀ (ENNReal.toReal_pos hC_half_pos.ne' hC_half_ne_top)).mp hN
-  have hN_enn : (N : ℝ≥0∞) * (μ C / 2) ≤ a := by
-    calc
-      (N : ℝ≥0∞) * (μ C / 2) = ∑ _k ∈ Finset.range N, (μ C / 2) := by
-        simp [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ∑ k ∈ Finset.range N, μ (B k) := Finset.sum_le_sum fun k _ ↦ hB_ge k
-      _ ≤ a := hsum_le N
-  have hN_real : (N : ℝ) * (μ C / 2).toReal ≤ a.toReal := by
-    simpa [ENNReal.toReal_mul, ENNReal.toReal_natCast] using ENNReal.toReal_mono ha_ne_top hN_enn
-  exact hN_mul.not_ge hN_real
-
 /-- Exact optimality of `ε / M` for `rvdAmbiguityBall Phat M` on an arbitrary measurable space
 when `Phat` is genuinely non-atomic and `ε ∈ [0, 1)`. -/
 theorem isGreatest_prlSet_rvdAmbiguityBall_of_nonAtomic (Phat : Measure Ξ)
@@ -1058,8 +817,9 @@ theorem isGreatest_prlSet_rvdAmbiguityBall_of_nonAtomic (Phat : Measure Ξ)
   have hle : ENNReal.ofReal t ≤ Phat Set.univ := by
     rw [measure_univ]
     exact ENNReal.ofReal_le_one.mpr ht1
+  have : NoAtoms Phat := noAtoms_iff_forall_exists.mpr hnonatom
   obtain ⟨E, _, hEm, hPhatE⟩ :=
-    exists_subset_measure_eq_of_nonAtomic hnonatom MeasurableSet.univ hle
+    NoAtoms.exists_measurable_subset_measure_eq MeasurableSet.univ hle
   exact ⟨E, hEm, hPhatE⟩
 
 end RVDAmbiguityBall
@@ -1309,7 +1069,7 @@ theorem exists_atomic_prl_strict_gt_witness :
     refine ⟨⟨by norm_num, by norm_num⟩, fun E _ hE P _ ↦ ?_⟩
     have hE_empty : E = ∅ := by
       by_contra hne
-      obtain ⟨b, hb⟩ := nonempty_iff_ne_empty.mpr hne
+      obtain ⟨b, hb⟩ := ne_empty_iff_nonempty.mp hne
       have hb_ge : (1 / 3 : ℝ) ≤ Phat.real {b} := by
         cases b
         · simp only [Phat, Measure.real, add_apply, smul_apply, smul_eq_mul,

@@ -304,7 +304,7 @@ theorem exists_finite_subset_minimalObstructions_isForbiddenBasis {C : Set Q} (h
     ∃ F₀ : Set Q, F₀ ⊆ minimalObstructions C ∧ F₀.Finite ∧ IsForbiddenBasis C F₀ := by
   let π : Q → Antisymmetrization Q (· ≤ ·) := toAntisymmetrization (· ≤ ·)
   let M : Set (Antisymmetrization Q (· ≤ ·)) := π '' minimalObstructions C
-  choose rep hrep_mem hrep_eq using fun c : M ↦ c.2
+  choose rep hrep_mem hrep_eq using fun c : M ↦ c.property
   let F₀ : Set Q := Set.range rep
   have hF₀_sub : F₀ ⊆ minimalObstructions C := by
     rintro _ ⟨c, rfl⟩

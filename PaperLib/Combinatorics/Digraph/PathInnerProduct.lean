@@ -48,6 +48,11 @@ under standard Lean axioms:
   `PathHomology.normRegInnerCore_crossProduct_of_ne`,
   `PathHomology.normInnerStructure_chainCrossProduct_eq`,
   `PathHomology.normInnerStructure_chainCrossProduct_of_ne`
+
+## References
+
+* Alexander Grigor'yan, Yong Lin, Shing-Tung Yau, *Torsion of digraphs and path complexes*,
+  arXiv:2012.07302 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,9 +69,9 @@ noncomputable def regStdPairing (R : Type u) [CommRing R] (V : Type v) (p : ℕ)
     RegularPathSpace R V p →ₗ[R] RegularPathSpace R V p →ₗ[R] R where
   toFun u :=
     { toFun := fun v ↦ u.sum fun γ c ↦ c * v γ
-      map_add' := fun v₁ v₂ ↦ by simp_rw [Finsupp.add_apply, mul_add]; exact Finsupp.sum_add
+      map_add' := fun v₁ v₂ ↦ by simp_rw [add_apply, mul_add]; exact Finsupp.sum_add
       map_smul' := fun r v ↦ by
-        simp only [Finsupp.smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum, Finset.mul_sum]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum, Finset.mul_sum]
         exact Finset.sum_congr rfl fun γ _ ↦ by ring }
   map_add' u₁ u₂ := LinearMap.ext fun v ↦ by
     change (u₁ + u₂).sum (fun γ c ↦ c * v γ) =
@@ -135,7 +140,7 @@ form an orthonormal basis. -/
     change regStdPairing ℝ V p u u = 0 at hu
     rw [regStdPairing_apply] at hu
     change (∑ δ ∈ u.support, u δ * u δ) = 0 at hu
-    ext γ; simp only [Finsupp.coe_zero, Pi.zero_apply]; by_contra hne
+    ext γ; simp only [FunLike.coe_zero, Pi.zero_apply]; by_contra hne
     have hle : u γ * u γ ≤ ∑ δ ∈ u.support, u δ * u δ :=
       Finset.single_le_sum (fun δ _ ↦ mul_self_nonneg (u δ)) (Finsupp.mem_support_iff.mpr hne)
     linarith [mul_self_pos.mpr hne]
@@ -191,26 +196,26 @@ variable {V : Type v}
 @[instance_reducible] noncomputable def PathComplex.stdInnerStructure (P : PathComplex V) :
     ∀ i : ℤ, InnerProductSpace.Core ℝ ((P.chainComplex ℝ).X i)
   | Int.ofNat p =>
-    { inner := fun u v ↦ regStdPairing ℝ V p u.1 v.1
+    { inner := fun u v ↦ regStdPairing ℝ V p u.val v.val
       conj_inner_symm := fun u v ↦ by
-        change regStdPairing ℝ V p v.1 u.1 = regStdPairing ℝ V p u.1 v.1
-        exact regStdPairing_comm v.1 u.1
-      re_inner_nonneg := fun u ↦ (stdRegInnerCore V p).re_inner_nonneg u.1
+        change regStdPairing ℝ V p v.val u.val = regStdPairing ℝ V p u.val v.val
+        exact regStdPairing_comm v.val u.val
+      re_inner_nonneg := fun u ↦ (stdRegInnerCore V p).re_inner_nonneg u.val
       add_left := fun u₁ u₂ v ↦ by
         let u₁' : P.invariantSubmodule ℝ p := u₁
         let u₂' : P.invariantSubmodule ℝ p := u₂
         let v' : P.invariantSubmodule ℝ p := v
-        change regStdPairing ℝ V p (u₁' + u₂').1 v'.1 =
-          regStdPairing ℝ V p u₁'.1 v'.1 + regStdPairing ℝ V p u₂'.1 v'.1
+        change regStdPairing ℝ V p (u₁' + u₂').val v'.val =
+          regStdPairing ℝ V p u₁'.val v'.val + regStdPairing ℝ V p u₂'.val v'.val
         rw [Submodule.coe_add, map_add, LinearMap.add_apply]
       smul_left := fun u v r ↦ by
         let u' : P.invariantSubmodule ℝ p := u
         let v' : P.invariantSubmodule ℝ p := v
-        change regStdPairing ℝ V p (r • u').1 v'.1 = r * regStdPairing ℝ V p u'.1 v'.1
+        change regStdPairing ℝ V p (r • u').val v'.val = r * regStdPairing ℝ V p u'.val v'.val
         rw [Submodule.coe_smul, map_smul, LinearMap.smul_apply, smul_eq_mul]
       definite := fun u hu ↦ by
         let u' : P.invariantSubmodule ℝ p := u
-        exact Subtype.ext ((stdRegInnerCore V p).definite u'.1 hu) }
+        exact Subtype.ext ((stdRegInnerCore V p).definite u'.val hu) }
   | Int.negSucc k =>
     { inner := fun _ _ ↦ 0
       conj_inner_symm := fun _ _ ↦ by simp
@@ -223,7 +228,7 @@ variable {V : Type v}
 
 @[simp] theorem PathComplex.stdInnerStructure_ofNat_inner (P : PathComplex V) (p : ℕ)
     (u v : P.invariantSubmodule ℝ p) :
-    (P.stdInnerStructure (p : ℤ)).inner u v = regStdPairing ℝ V p u.1 v.1 := by rfl
+    (P.stdInnerStructure (p : ℤ)).inner u v = regStdPairing ℝ V p u.val v.val := by rfl
 
 @[simp] theorem PathComplex.stdInnerStructure_neg_inner (P : PathComplex V) {i : ℤ} (hi : i < 0)
     (u v : (P.chainComplex ℝ).X i) :
@@ -237,29 +242,29 @@ nonnegative degree `p`. -/
 @[instance_reducible] noncomputable def PathComplex.normInnerStructure (P : PathComplex V) :
     ∀ i : ℤ, InnerProductSpace.Core ℝ ((P.chainComplex ℝ).X i)
   | Int.ofNat p =>
-    { inner := fun u v ↦ (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u.1 v.1
+    { inner := fun u v ↦ (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u.val v.val
       conj_inner_symm := fun u v ↦ by
-        change (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p v.1 u.1 =
-          (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u.1 v.1
+        change (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p v.val u.val =
+          (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u.val v.val
         rw [regStdPairing_comm]
-      re_inner_nonneg := fun u ↦ (normRegInnerCore V p).re_inner_nonneg u.1
+      re_inner_nonneg := fun u ↦ (normRegInnerCore V p).re_inner_nonneg u.val
       add_left := fun u₁ u₂ v ↦ by
         let u₁' : P.invariantSubmodule ℝ p := u₁
         let u₂' : P.invariantSubmodule ℝ p := u₂
         let v' : P.invariantSubmodule ℝ p := v
-        change (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p (u₁' + u₂').1 v'.1 =
-          (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u₁'.1 v'.1 +
-            (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u₂'.1 v'.1
+        change (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p (u₁' + u₂').val v'.val =
+          (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u₁'.val v'.val +
+            (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u₂'.val v'.val
         rw [Submodule.coe_add, map_add, LinearMap.add_apply, mul_add]
       smul_left := fun u v r ↦ by
         let u' : P.invariantSubmodule ℝ p := u
         let v' : P.invariantSubmodule ℝ p := v
-        change (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p (r • u').1 v'.1 =
-          r * ((Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u'.1 v'.1)
+        change (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p (r • u').val v'.val =
+          r * ((Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u'.val v'.val)
         rw [Submodule.coe_smul, map_smul, LinearMap.smul_apply, smul_eq_mul]; ring
       definite := fun u hu ↦ by
         let u' : P.invariantSubmodule ℝ p := u
-        exact Subtype.ext ((normRegInnerCore V p).definite u'.1 hu) }
+        exact Subtype.ext ((normRegInnerCore V p).definite u'.val hu) }
   | Int.negSucc k =>
     { inner := fun _ _ ↦ 0
       conj_inner_symm := fun _ _ ↦ by simp
@@ -273,7 +278,7 @@ nonnegative degree `p`. -/
 @[simp] theorem PathComplex.normInnerStructure_ofNat_inner (P : PathComplex V) (p : ℕ)
     (u v : P.invariantSubmodule ℝ p) :
     (P.normInnerStructure (p : ℤ)).inner u v =
-      (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u.1 v.1 := by rfl
+      (Nat.factorial p : ℝ)⁻¹ * regStdPairing ℝ V p u.val v.val := by rfl
 
 @[simp] theorem PathComplex.normInnerStructure_neg_inner (P : PathComplex V) {i : ℤ} (hi : i < 0)
     (u v : (P.chainComplex ℝ).X i) :
@@ -500,7 +505,7 @@ theorem normInnerStructure_chainCrossProduct_eq (PX : PathComplex X) (PY : PathC
         PathComplex.normInnerStructure_ofNat_inner, PathComplex.normInnerStructure_ofNat_inner,
         PathComplex.normInnerStructure_ofNat_inner, invariantCrossProduct_coe,
         invariantCrossProduct_coe]
-      exact normRegInnerCore_crossProduct_eq p q u₁'.1 φ₁'.1 u₂'.1 φ₂'.1
+      exact normRegInnerCore_crossProduct_eq p q u₁'.val φ₁'.val u₂'.val φ₂'.val
 
 /-- Bidegree orthogonality of the normalized chain-complex inner product under
 `chainCrossProduct`. -/
@@ -551,7 +556,7 @@ theorem normInnerStructure_chainCrossProduct_of_ne (PX : PathComplex X) (PY : Pa
             (chainCrossProduct PX PY ℝ (p₂ : ℤ) (q₂ : ℤ) φ₁' φ₂') = 0
           rw [hcast, chainCrossProduct_ofNat, PathComplex.normInnerStructure_ofNat_inner,
             PathComplex.invariantCast_coe, invariantCrossProduct_coe, invariantCrossProduct_coe]
-          exact normRegInnerCore_crossProduct_of_ne hpq hp u₁'.1 u₂'.1 φ₁'.1 φ₂'.1
+          exact normRegInnerCore_crossProduct_of_ne hpq hp u₁'.val u₂'.val φ₁'.val φ₂'.val
 
 end CrossProductInnerProduct
 end PathHomology

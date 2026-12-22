@@ -2,8 +2,10 @@ module
 
 public import PaperLib.Combinatorics.NoncommSymmetricFunction.Duality
 public import PaperLib.Combinatorics.NoncommSymmetricFunction.Ribbon
+public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import Mathlib.RingTheory.MvPowerSeries.Rename
+public import TauCeti.RingTheory.MvPowerSeries.Symmetric
 
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Finsupp.Multiset
@@ -21,8 +23,7 @@ axioms.
 
 ## Main declarations
 
-- `NSym.monomialDeg`, `NSym.parikhComp`, `NSym.parikhComp_eq_iff`,
-  `NSym.parikhComp_eq_iff_exists_orderIso`.
+- `NSym.parikhComp`, `NSym.parikhComp_eq_iff`, `NSym.parikhComp_eq_iff_exists_orderIso`.
 - `NSym.bddPowerSeriesSubalgebra`, `NSym.IsQuasisymmetricSeries`, `NSym.qsymSeriesSubalgebra`,
   `NSym.QSymSeries`, `NSym.qsymMonomial`, `NSym.hasSum_qsymMonomial`, `NSym.qsymEquivSeries`,
   `NSym.basisQSymMonomial`, `NSym.symSeriesSubalgebra`, `NSym.completeHomogQSym`,
@@ -31,6 +32,11 @@ axioms.
 - `NSym.compPartialSums`, `NSym.compsOfWeightEquivPowerset`, `NSym.compPartialSums_coarsens_iff`,
   `NSym.compOmega`, `NSym.fundamentalQSymSeries`, `NSym.hasSum_fundamentalQSymSeries`,
   `NSym.qsymMonomial_eq_sum_fundamentalQSymSeries`, `NSym.basisQSymFundamental`.
+
+## References
+
+* Darij Grinberg, *Dual immaculate creation operators and a dendriform algebra structure on the
+  quasisymmetric functions*, arXiv:1410.0079 (2014) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -40,31 +46,7 @@ namespace NSym
 open Finset
 open scoped MvPowerSeries.WithPiTopology
 
-/-! ### 1. Monomial Degree and Parikh Composition on `ℕ+ →₀ ℕ` -/
-
-/-- Total degree $\sum_{i \in \mathbb{N}_+} m(i)$ of a multi-index `m : ℕ+ →₀ ℕ`. -/
-def monomialDeg (m : ℕ+ →₀ ℕ) : ℕ := m.sum fun _ c ↦ c
-
-theorem monomialDeg_def (m : ℕ+ →₀ ℕ) : monomialDeg m = m.sum fun _ c ↦ c := by rfl
-
-@[simp, grind =] theorem monomialDeg_zero : monomialDeg 0 = 0 := Finsupp.sum_zero_index
-
-@[simp, grind =] theorem monomialDeg_add (m₁ m₂ : ℕ+ →₀ ℕ) :
-    monomialDeg (m₁ + m₂) = monomialDeg m₁ + monomialDeg m₂ :=
-  Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)
-
-@[simp, grind =] theorem monomialDeg_single (i : ℕ+) (c : ℕ) :
-    monomialDeg (Finsupp.single i c) = c := Finsupp.sum_single_index rfl
-
-@[simp, grind =] theorem monomialDeg_eq_zero_iff {m : ℕ+ →₀ ℕ} : monomialDeg m = 0 ↔ m = 0 := by
-  rw [monomialDeg_def, Finsupp.sum, sum_eq_zero_iff]
-  exact ⟨fun h ↦ Finsupp.ext fun x ↦ if hx : x ∈ m.support then h x hx
-    else Finsupp.notMem_support_iff.mp hx, fun h ↦ by subst h; simp⟩
-
-private lemma monomialDeg_finset_sum {ι : Type*} (s : Finset ι) (g : ι → ℕ+ →₀ ℕ) :
-    monomialDeg (∑ i ∈ s, g i) = ∑ i ∈ s, monomialDeg (g i) := by
-  classical induction s using Finset.induction_on with
-  | empty => simp | insert a s ha ih => rw [sum_insert ha, monomialDeg_add, ih, sum_insert ha]
+/-! ### 1. Parikh Composition on `ℕ+ →₀ ℕ` -/
 
 /-- Parikh strong composition recording positive exponents of `m` along `m.support.sort (· ≤ ·)`. -/
 def parikhComp (m : ℕ+ →₀ ℕ) : List ℕ+ := (m.support.sort (· ≤ ·)).map fun x ↦ (m x).toPNat'
@@ -83,8 +65,8 @@ theorem parikhComp_def (m : ℕ+ →₀ ℕ) :
   rw [← List.length_eq_zero_iff, length_parikhComp, card_eq_zero, Finsupp.support_eq_empty]
 
 @[simp, grind =] theorem compWeight_parikhComp (m : ℕ+ →₀ ℕ) :
-    compWeight (parikhComp m) = monomialDeg m := by
-  rw [compWeight_def, parikhComp_def, monomialDeg_def, Finsupp.sum, ← Multiset.sum_coe,
+    compWeight (parikhComp m) = m.degree := by
+  rw [compWeight_def, parikhComp_def, Finsupp.degree_apply, ← Multiset.sum_coe,
     ← Multiset.map_coe, Finset.sort_eq, Finset.sum]
 
 private lemma getElem_parikhComp_val (m : ℕ+ →₀ ℕ) (k : ℕ) (hk : k < m.support.card) :
@@ -96,7 +78,7 @@ private lemma getElem_parikhComp_val (m : ℕ+ →₀ ℕ) (k : ℕ) (hk : k < m
 private lemma sum_single_apply_of_injective {ι : Type*} [Fintype ι] {f : ι → ℕ+}
     (hf : Function.Injective f) (c : ι → ℕ) (i : ι) :
     (∑ k : ι, Finsupp.single (f k) (c k)) (f i) = c i := by
-  rw [Finsupp.finsetSum_apply, sum_eq_single i (fun j _ hj ↦ Finsupp.single_eq_of_ne
+  rw [sum_apply, sum_eq_single i (fun j _ hj ↦ Finsupp.single_eq_of_ne
     (hf.ne hj.symm)) (fun h ↦ absurd (mem_univ i) h), Finsupp.single_eq_same]
 
 private lemma support_sum_single_pos {ι : Type*} [Fintype ι] {f : ι → ℕ+}
@@ -105,7 +87,7 @@ private lemma support_sum_single_pos {ι : Type*} [Fintype ι] {f : ι → ℕ+}
   ext x; simp only [Finsupp.mem_support_iff, mem_image, mem_univ, true_and]
   exact ⟨(fun hx ↦ by
       by_contra hne; push Not at hne
-      refine hx ?_; rw [Finsupp.finsetSum_apply]
+      refine hx ?_; rw [sum_apply]
       exact sum_eq_zero fun k _ ↦ Finsupp.single_eq_of_ne (hne k).symm),
     fun ⟨i, hi⟩ ↦ hi ▸ (sum_single_apply_of_injective hf c i).symm ▸ (hc i).ne'⟩
 
@@ -135,7 +117,7 @@ theorem existsUnique_orderEmb_of_parikhComp_eq {m : ℕ+ →₀ ℕ} {α : List 
     rw [← hk, sum_single_apply_of_injective (m.support.orderEmbOfFin hcard).injective]
     have hval := getElem_parikhComp_val m k.val (hcard.symm ▸ k.isLt)
     subst h; simpa [Finset.orderEmbOfFin_apply] using hval.symm
-  · rw [Finsupp.notMem_support_iff.mp hx, Finsupp.finsetSum_apply, eq_comm]
+  · rw [Finsupp.notMem_support_iff.mp hx, sum_apply, eq_comm]
     exact sum_eq_zero fun k _ ↦ Finsupp.single_eq_of_ne fun heq ↦ hx (heq ▸ by simp)
 
 theorem parikhComp_eq_iff (m : ℕ+ →₀ ℕ) (α : List ℕ+) :
@@ -151,7 +133,7 @@ theorem parikhComp_eq_of_orderIso {m₁ m₂ : ℕ+ →₀ ℕ} (e : ↥m₁.sup
   let f : Fin m₁.support.card ↪o ℕ+ :=
     ((m₁.support.orderIsoOfFin rfl).trans e).toOrderEmbedding.trans (OrderEmbedding.subtype _)
   have hf : f = m₂.support.orderEmbOfFin hcard :=
-    m₂.support.orderEmbOfFin_unique' hcard fun k ↦ (e (m₁.support.orderIsoOfFin rfl k)).2
+    m₂.support.orderEmbOfFin_unique' hcard fun k ↦ (e (m₁.support.orderIsoOfFin rfl k)).property
   refine List.ext_getElem (by simp [hcard]) fun k hk1 _ ↦ PNat.eq ?_
   have hk : k < m₁.support.card := by simpa using hk1
   rw [getElem_parikhComp_val m₁ k hk, getElem_parikhComp_val m₂ k (hcard.symm ▸ hk),
@@ -179,7 +161,7 @@ theorem parikhComp_eq_iff_exists_orderIso (m₁ m₂ : ℕ+ →₀ ℕ) :
 /-- The `R`-subalgebra of `MvPowerSeries ℕ+ R` of formal power series of bounded total degree. -/
 noncomputable def bddPowerSeriesSubalgebra (R : Type*) [CommSemiring R] :
     Subalgebra R (MvPowerSeries ℕ+ R) where
-  carrier := {f | ∃ N : ℕ, ∀ m : ℕ+ →₀ ℕ, N < monomialDeg m → MvPowerSeries.coeff m f = 0}
+  carrier := {f | ∃ N : ℕ, ∀ m : ℕ+ →₀ ℕ, N < m.degree → MvPowerSeries.coeff m f = 0}
   algebraMap_mem' r := ⟨0, fun m hm ↦ by
     have hm0 : m ≠ 0 := fun h ↦ by simp [h] at hm
     simp [MvPowerSeries.algebraMap_apply, MvPowerSeries.coeff_C, hm0]⟩
@@ -188,14 +170,14 @@ noncomputable def bddPowerSeriesSubalgebra (R : Type*) [CommSemiring R] :
       h₂ m (lt_of_le_of_lt (le_max_right _ _) hm), add_zero]⟩
   mul_mem' := fun ⟨N₁, h₁⟩ ⟨N₂, h₂⟩ ↦ ⟨N₁ + N₂, fun m hm ↦ by
     rw [MvPowerSeries.coeff_mul]; refine sum_eq_zero fun p hp ↦ ?_
-    have := monomialDeg_add p.1 p.2 ▸ congrArg monomialDeg (mem_antidiagonal.mp hp)
-    rcases (by omega : N₁ < monomialDeg p.1 ∨ N₂ < monomialDeg p.2) with h | h
+    have := map_add Finsupp.degree p.1 p.2 ▸ congrArg Finsupp.degree (mem_antidiagonal.mp hp)
+    rcases (by omega : N₁ < p.1.degree ∨ N₂ < p.2.degree) with h | h
     · rw [h₁ p.1 h, zero_mul]
     · rw [h₂ p.2 h, mul_zero]⟩
 
 @[simp, grind =] theorem mem_bddPowerSeriesSubalgebra_iff {R : Type*} [CommSemiring R]
     {f : MvPowerSeries ℕ+ R} : f ∈ bddPowerSeriesSubalgebra R ↔
-      ∃ N : ℕ, ∀ m : ℕ+ →₀ ℕ, N < monomialDeg m → MvPowerSeries.coeff (R := R) m f = 0 := Iff.rfl
+      ∃ N : ℕ, ∀ m : ℕ+ →₀ ℕ, N < m.degree → MvPowerSeries.coeff (R := R) m f = 0 := Iff.rfl
 
 /-- Predicate that `f : MvPowerSeries ℕ+ R` has coefficients depending only on `parikhComp`. -/
 def IsQuasisymmetricSeries {R : Type*} [CommSemiring R] (f : MvPowerSeries ℕ+ R) : Prop :=
@@ -214,7 +196,7 @@ private lemma exists_perm_of_parikhComp_eq {m₁ m₂ : ℕ+ →₀ ℕ}
         parikhComp (Finsupp.domCongr σ u) = parikhComp u := by
   obtain ⟨e, he⟩ := (parikhComp_eq_iff_exists_orderIso m₁ m₂).mp hm
   let σ : Equiv.Perm ℕ+ := e.toEquiv.extendSubtype
-  have hσ : ∀ {x : ℕ+} (hx : x ∈ m₁.support), σ x = (e ⟨x, hx⟩).1 :=
+  have hσ : ∀ {x : ℕ+} (hx : x ∈ m₁.support), σ x = (e ⟨x, hx⟩).val :=
     fun hx ↦ e.toEquiv.extendSubtype_apply_of_mem _ hx
   refine ⟨σ, ?_, fun u hu ↦ ?_⟩
   · ext y; obtain ⟨x, rfl⟩ := σ.surjective y
@@ -223,18 +205,19 @@ private lemma exists_perm_of_parikhComp_eq {m₁ m₂ : ℕ+ →₀ ℕ}
     · simpa [hσ hx] using (he ⟨x, hx⟩).symm
     · rw [Finsupp.notMem_support_iff.mp hx, eq_comm]
       by_contra hy; obtain ⟨z, hz⟩ := e.surjective ⟨σ x, Finsupp.mem_support_iff.mpr hy⟩
-      exact hx (σ.injective ((hσ z.2).trans (congrArg Subtype.val hz)) ▸ z.2)
+      exact hx (σ.injective ((hσ z.property).trans (congrArg Subtype.val hz)) ▸ z.property)
   · have hmem : ∀ x : ℕ+, x ∈ u.support ↔ σ x ∈ (Finsupp.domCongr σ u).support := fun x ↦ by
       simp [Finsupp.mem_support_iff, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply]
     let eu : ↥u.support ≃o ↥(Finsupp.domCongr σ u).support :=
-      StrictMono.orderIsoOfSurjective (fun x ↦ ⟨σ x.1, (hmem x.1).mp x.2⟩)
+      StrictMono.orderIsoOfSurjective (fun x ↦ ⟨σ x.val, (hmem x.val).mp x.property⟩)
         (fun a b hab ↦ by
-          change σ a.1 < σ b.1; rw [hσ (hu a.2), hσ (hu b.2)]
-          exact e.strictMono (show (⟨a.1, hu a.2⟩ : ↥m₁.support) < ⟨b.1, hu b.2⟩ from hab))
-        fun y ↦ ⟨⟨σ.symm y.1, (hmem _).mpr (by simpa using y.2)⟩,
-          Subtype.ext (σ.apply_symm_apply y.1)⟩
+          change σ a.val < σ b.val; rw [hσ (hu a.property), hσ (hu b.property)]
+          exact e.strictMono (show
+              (⟨a.val, hu a.property⟩ : ↥m₁.support) < ⟨b.val, hu b.property⟩ from hab))
+        fun y ↦ ⟨⟨σ.symm y.val, (hmem _).mpr (by simpa using y.property)⟩,
+          Subtype.ext (σ.apply_symm_apply y.val)⟩
     exact (parikhComp_eq_of_orderIso eu fun x ↦ by
-      change (Finsupp.domCongr σ u) (σ x.1) = u x.1
+      change (Finsupp.domCongr σ u) (σ x.val) = u x.val
       simp [Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply]).symm
 
 /-- The `R`-subalgebra of `MvPowerSeries ℕ+ R` of bounded-degree quasisymmetric power series. -/
@@ -337,10 +320,10 @@ private lemma parikhComp_repMonomial (α : List ℕ+) : parikhComp (repMonomial 
 
 private noncomputable def qsymSeriesToQSym (R : Type*) [CommSemiring R] (f : QSymSeries R) :
     QSym R :=
-  Finsupp.onFinset ((range (f.2.1.choose + 1)).biUnion compsOfWeight)
+  Finsupp.onFinset ((range (f.property.1.choose + 1)).biUnion compsOfWeight)
     (fun α ↦ MvPowerSeries.coeff (repMonomial α) (f : MvPowerSeries ℕ+ R)) fun α hα ↦
       mem_biUnion.mpr ⟨compWeight α, mem_range.mpr (by
-        by_contra hle; refine hα (f.2.1.choose_spec (repMonomial α) ?_)
+        by_contra hle; refine hα (f.property.1.choose_spec (repMonomial α) ?_)
         rw [← compWeight_parikhComp, parikhComp_repMonomial]; omega), mem_compsOfWeight_iff.mpr rfl⟩
 
 /-- Canonical `R`-linear equivalence `QSym R ≃ₗ[R] QSymSeries R`. -/
@@ -361,7 +344,7 @@ noncomputable def qsymEquivSeries (R : Type*) [CommSemiring R] : QSym R ≃ₗ[R
     ext m; simp only [Finsupp.linearCombination_apply, Finsupp.sum]
     rw [AddSubmonoidClass.coe_finsetSum, map_sum]
     simp_rw [Subalgebra.coe_smul, map_smul, coeff_qsymMonomial, smul_eq_mul]
-    have hrep := f.2.2 m _ (parikhComp_repMonomial (parikhComp m)).symm
+    have hrep := f.property.2 m _ (parikhComp_repMonomial (parikhComp m)).symm
     by_cases hα : parikhComp m ∈ (qsymSeriesToQSym R f).support
     · rw [sum_eq_single (parikhComp m) (fun β _ hne ↦ by simp [hne.symm]) (fun h ↦ absurd hα h)]
       simp [qsymSeriesToQSym, ← hrep]
@@ -383,21 +366,15 @@ noncomputable def basisQSymMonomial (R : Type*) [CommSemiring R] :
 @[simp] theorem basisQSymMonomial_apply (R : Type*) [CommSemiring R] (α : List ℕ+) :
     basisQSymMonomial R α = qsymMonomial R α := by simp [basisQSymMonomial]
 
-/-- The `R`-subalgebra of bounded-degree `Equiv.Perm ℕ+`-invariant formal power series. -/
+/-- The `R`-subalgebra of bounded-degree symmetric formal power series. -/
 noncomputable def symSeriesSubalgebra (R : Type*) [CommSemiring R] :
-    Subalgebra R (MvPowerSeries ℕ+ R) where
-  carrier := {f | f ∈ bddPowerSeriesSubalgebra R ∧
-    ∀ σ : Equiv.Perm ℕ+, MvPowerSeries.rename σ f = f}
-  algebraMap_mem' r := ⟨(bddPowerSeriesSubalgebra R).algebraMap_mem r,
-    fun σ ↦ (MvPowerSeries.rename (R := R) σ).commutes r⟩
-  add_mem' := fun hf hg ↦ ⟨(bddPowerSeriesSubalgebra R).add_mem hf.1 hg.1,
-    fun σ ↦ by rw [map_add, hf.2 σ, hg.2 σ]⟩
-  mul_mem' := fun hf hg ↦ ⟨(bddPowerSeriesSubalgebra R).mul_mem hf.1 hg.1,
-    fun σ ↦ by rw [map_mul, hf.2 σ, hg.2 σ]⟩
+    Subalgebra R (MvPowerSeries ℕ+ R) :=
+  bddPowerSeriesSubalgebra R ⊓ MvPowerSeries.symmetricSubalgebra ℕ+ R
 
 @[simp, grind =] theorem mem_symSeriesSubalgebra_iff {R : Type*} [CommSemiring R]
     {f : MvPowerSeries ℕ+ R} : f ∈ symSeriesSubalgebra R ↔
-      f ∈ bddPowerSeriesSubalgebra R ∧ ∀ σ : Equiv.Perm ℕ+, MvPowerSeries.rename σ f = f := Iff.rfl
+      f ∈ bddPowerSeriesSubalgebra R ∧ f.IsSymmetric := by
+  simp [symSeriesSubalgebra]
 
 private lemma embDomain_eq_domCongr (σ : Equiv.Perm ℕ+) (m : ℕ+ →₀ ℕ) :
     Finsupp.embDomain σ.toEmbedding m = Finsupp.domCongr σ m := by
@@ -406,12 +383,13 @@ private lemma embDomain_eq_domCongr (σ : Equiv.Perm ℕ+) (m : ℕ+ →₀ ℕ)
   rw [Finsupp.embDomain_apply_self, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply]; simp
 
 theorem symSeriesSubalgebra_le_qsymSeriesSubalgebra (R : Type*) [CommSemiring R] :
-    symSeriesSubalgebra R ≤ qsymSeriesSubalgebra R := fun f hf ↦
-  ⟨hf.1, fun m₁ m₂ hm ↦ by
-    obtain ⟨σ, hm₁₂, _⟩ := exists_perm_of_parikhComp_eq hm
-    have hren : MvPowerSeries.rename σ.toEmbedding f = f := hf.2 σ
-    rw [← hm₁₂, ← embDomain_eq_domCongr,
-      ← MvPowerSeries.coeff_embDomain_rename σ.toEmbedding f m₁, hren]⟩
+    symSeriesSubalgebra R ≤ qsymSeriesSubalgebra R := fun f hf ↦ by
+  rw [mem_symSeriesSubalgebra_iff] at hf
+  refine ⟨hf.1, fun m₁ m₂ hm ↦ ?_⟩
+  obtain ⟨σ, hm₁₂, _⟩ := exists_perm_of_parikhComp_eq hm
+  have hren : MvPowerSeries.rename σ.toEmbedding f = f := MvPowerSeries.isSymmetric_iff.mp hf.2 σ
+  rw [← hm₁₂, ← embDomain_eq_domCongr,
+    ← MvPowerSeries.coeff_embDomain_rename σ.toEmbedding f m₁, hren]
 
 /-- The $n$-th complete homogeneous symmetric series $h_n \in \mathrm{QSymSeries}(R)$. -/
 noncomputable def completeHomogQSym (R : Type*) [CommSemiring R] (n : ℕ) : QSymSeries R :=
@@ -422,9 +400,9 @@ theorem completeHomogQSym_def (R : Type*) [CommSemiring R] (n : ℕ) :
 
 @[simp, grind =] theorem coeff_completeHomogQSym (R : Type*) [CommSemiring R] (n : ℕ)
     (m : ℕ+ →₀ ℕ) : MvPowerSeries.coeff (R := R) m (completeHomogQSym R n : MvPowerSeries ℕ+ R) =
-      if monomialDeg m = n then 1 else 0 := by
+      if m.degree = n then 1 else 0 := by
   rw [completeHomogQSym_def, AddSubmonoidClass.coe_finsetSum, map_sum]; simp_rw [coeff_qsymMonomial]
-  by_cases hm : monomialDeg m = n
+  by_cases hm : m.degree = n
   · rw [sum_eq_single (parikhComp m) (fun _ _ hne ↦ by simp [hne.symm])
       (fun h ↦ absurd (mem_compsOfWeight_iff.mpr ((compWeight_parikhComp m).trans hm)) h)]
     simp [hm]
@@ -436,17 +414,13 @@ theorem completeHomogQSym_def (R : Type*) [CommSemiring R] (n : ℕ) :
   rw [completeHomogQSym_def, compsOfWeight_zero, sum_singleton, qsymMonomial_nil]
 
 theorem completeHomogQSym_mem_symSeriesSubalgebra (R : Type*) [CommSemiring R] (n : ℕ) :
-    (completeHomogQSym R n : MvPowerSeries ℕ+ R) ∈ symSeriesSubalgebra R := by
-  refine ⟨(completeHomogQSym R n).2.1, fun σ ↦ ?_⟩
-  change MvPowerSeries.rename σ.toEmbedding _ = _; ext m
-  have hm : Finsupp.embDomain σ.toEmbedding (Finsupp.domCongr σ.symm m) = m := by
-    rw [embDomain_eq_domCongr]; exact (Finsupp.domCongr σ).apply_symm_apply m
-  conv_lhs => rw [← hm]
-  rw [MvPowerSeries.coeff_embDomain_rename, ← hm, coeff_completeHomogQSym, coeff_completeHomogQSym]
-  simp [monomialDeg_def, Finsupp.sum_embDomain]
+    (completeHomogQSym R n : MvPowerSeries ℕ+ R) ∈ symSeriesSubalgebra R :=
+  mem_symSeriesSubalgebra_iff.mpr ⟨(completeHomogQSym R n).property.1,
+    MvPowerSeries.isSymmetric_iff_coeff_mapDomain.mpr fun σ m ↦ by
+      simp [Finsupp.degree_mapDomain]⟩
 
-private lemma existsUnique_monotone_tuple_of_deg {n : ℕ} {m : ℕ+ →₀ ℕ} (hm : monomialDeg m = n) :
-    ∃! f : {f : Fin n → ℕ+ // Monotone f}, ∑ k : Fin n, Finsupp.single (f.1 k) 1 = m := by
+private lemma existsUnique_monotone_tuple_of_deg {n : ℕ} {m : ℕ+ →₀ ℕ} (hm : m.degree = n) :
+    ∃! f : {f : Fin n → ℕ+ // Monotone f}, ∑ k : Fin n, Finsupp.single (f.val k) 1 = m := by
   let l := m.toMultiset.sort (· ≤ ·)
   have hlen : l.length = n := by rw [Multiset.length_sort, Finsupp.card_toMultiset]; exact hm
   let f₀ : Fin n → ℕ+ := fun k ↦ l[k.val]'(hlen ▸ k.isLt)
@@ -472,15 +446,15 @@ private lemma existsUnique_monotone_tuple_of_deg {n : ℕ} {m : ℕ+ →₀ ℕ}
 
 theorem hasSum_completeHomogQSym (R : Type*) [CommSemiring R] [TopologicalSpace R] (n : ℕ) :
     HasSum (fun f : {f : Fin n → ℕ+ // Monotone f} ↦
-        ∏ k : Fin n, (MvPowerSeries.X (f.1 k) : MvPowerSeries ℕ+ R))
+        ∏ k : Fin n, (MvPowerSeries.X (f.val k) : MvPowerSeries ℕ+ R))
       (completeHomogQSym R n : MvPowerSeries ℕ+ R) := by
   have hprod (f : Fin n → ℕ+) : (∏ k : Fin n, (MvPowerSeries.X (f k) : MvPowerSeries ℕ+ R)) =
       MvPowerSeries.monomial (∑ k : Fin n, Finsupp.single (f k) 1) 1 := by
     simpa using prod_X_pow_eq_monomial (R := R) univ f (fun _ ↦ 1)
   simp_rw [hprod]
-  exact hasSum_of_unique_monomial _ _ (fun m ↦ monomialDeg m = n) (coeff_completeHomogQSym R n)
+  exact hasSum_of_unique_monomial _ _ (fun m ↦ m.degree = n) (coeff_completeHomogQSym R n)
     (fun _ hm ↦ existsUnique_monotone_tuple_of_deg hm) fun _ ↦ by
-      rw [monomialDeg_finset_sum]; simp_rw [monomialDeg_single]; simp
+      rw [map_sum]; simp_rw [Finsupp.degree_single]; simp
 
 /-- The $n$-th elementary symmetric series $e_n = M_{(1^n)} \in \mathrm{QSymSeries}(R)$. -/
 noncomputable def elemSymmQSym (R : Type*) [CommSemiring R] (n : ℕ) : QSymSeries R :=
@@ -512,7 +486,8 @@ private lemma parikhComp_eq_replicate_one_iff (m : ℕ+ →₀ ℕ) (n : ℕ) :
 
 theorem elemSymmQSym_mem_symSeriesSubalgebra (R : Type*) [CommSemiring R] (n : ℕ) :
     (elemSymmQSym R n : MvPowerSeries ℕ+ R) ∈ symSeriesSubalgebra R := by
-  refine ⟨(elemSymmQSym R n).2.1, fun σ ↦ ?_⟩
+  refine mem_symSeriesSubalgebra_iff.mpr
+    ⟨(elemSymmQSym R n).property.1, MvPowerSeries.isSymmetric_iff.mpr fun σ ↦ ?_⟩
   change MvPowerSeries.rename σ.toEmbedding _ = _; ext m
   let m₀ := Finsupp.domCongr σ.symm m
   have hm : Finsupp.embDomain σ.toEmbedding m₀ = m := by
@@ -535,7 +510,8 @@ theorem qsymMonomial_one_two_notMem_symSeriesSubalgebra (R : Type*) [CommSemirin
   have hc := MvPowerSeries.coeff_embDomain_rename σ.toEmbedding
     (qsymMonomial R α₁ : MvPowerSeries ℕ+ R) m₁
   rw [show MvPowerSeries.rename σ.toEmbedding (qsymMonomial R α₁ : MvPowerSeries ℕ+ R) = _ from
-    hmem.2 σ, coeff_qsymMonomial, coeff_qsymMonomial, parikhComp_sum_single] at hc
+    MvPowerSeries.isSymmetric_iff.mp (mem_symSeriesSubalgebra_iff.mp hmem).2 σ,
+    coeff_qsymMonomial, coeff_qsymMonomial, parikhComp_sum_single] at hc
   have hm₂ : Finsupp.embDomain σ.toEmbedding m₁ =
       ∑ k : Fin α₂.length, Finsupp.single (f k) α₂[k.val].val := by
     have he₁ : m₁ = Finsupp.single 1 1 + Finsupp.single 2 2 :=
@@ -684,18 +660,18 @@ private lemma buildComp_spec : ∀ (k n : ℕ) {D : Finset ℕ}, n ≤ k → D �
 /-- Canonical bijection `{α : List ℕ+ // compWeight α = n} ≃ {D // D ∈ (Ico 1 n).powerset}`. -/
 def compsOfWeightEquivPowerset (n : ℕ) :
     {α : List ℕ+ // compWeight α = n} ≃ {D : Finset ℕ // D ∈ (Ico 1 n).powerset} where
-  toFun α := ⟨compPartialSums α.1, mem_powerset.mpr
-    ((compPartialSums_subset_Ico α.1).trans (by rw [α.2]))⟩
-  invFun D := ⟨buildComp n n D.1, (buildComp_spec n n le_rfl (mem_powerset.mp D.2)).1⟩
+  toFun α := ⟨compPartialSums α.val, mem_powerset.mpr
+    ((compPartialSums_subset_Ico α.val).trans (by rw [α.property]))⟩
+  invFun D := ⟨buildComp n n D.val, (buildComp_spec n n le_rfl (mem_powerset.mp D.property)).1⟩
   left_inv α := Subtype.ext <| by
     obtain ⟨hw, hd⟩ := buildComp_spec n n le_rfl
-      ((compPartialSums_subset_Ico α.1).trans (by rw [α.2]))
-    exact eq_of_compWeight_eq_of_compPartialSums_eq (hw.trans α.2.symm) hd
-  right_inv D := Subtype.ext (buildComp_spec n n le_rfl (mem_powerset.mp D.2)).2
+      ((compPartialSums_subset_Ico α.val).trans (by rw [α.property]))
+    exact eq_of_compWeight_eq_of_compPartialSums_eq (hw.trans α.property.symm) hd
+  right_inv D := Subtype.ext (buildComp_spec n n le_rfl (mem_powerset.mp D.property)).2
 
 @[simp] theorem compsOfWeightEquivPowerset_apply_coe (n : ℕ)
     (α : {α : List ℕ+ // compWeight α = n}) :
-    ((compsOfWeightEquivPowerset n α) : Finset ℕ) = compPartialSums α.1 := by rfl
+    ((compsOfWeightEquivPowerset n α) : Finset ℕ) = compPartialSums α.val := by rfl
 
 theorem compPartialSums_nearConcat (α β : List ℕ+) :
     compPartialSums (nearConcat α β) =
@@ -939,16 +915,16 @@ theorem fundamentalQSymSeries_def (R : Type*) [CommSemiring R] (α : List ℕ+)
 @[simp, grind =] theorem coeff_fundamentalQSymSeries (R : Type*) [CommSemiring R] (α : List ℕ+)
     (m : ℕ+ →₀ ℕ) :
     MvPowerSeries.coeff (R := R) m (fundamentalQSymSeries R α : MvPowerSeries ℕ+ R) =
-      if monomialDeg m = compWeight α ∧ compPartialSums α ⊆ compPartialSums (parikhComp m)
+      if m.degree = compWeight α ∧ compPartialSums α ⊆ compPartialSums (parikhComp m)
         then 1 else 0 := by
   classical
   rw [fundamentalQSymSeries_def, AddSubmonoidClass.coe_finsetSum, map_sum]
   simp_rw [coeff_qsymMonomial]
   have hmem : parikhComp m ∈ (compsOfWeight (compWeight α)).filter (Coarsens · α) ↔
-      monomialDeg m = compWeight α ∧ compPartialSums α ⊆ compPartialSums (parikhComp m) := by
+      m.degree = compWeight α ∧ compPartialSums α ⊆ compPartialSums (parikhComp m) := by
     rw [mem_filter, mem_compsOfWeight_iff, compPartialSums_coarsens_iff, compWeight_parikhComp]
     exact ⟨fun ⟨h1, _, h2⟩ ↦ ⟨h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h1, h2⟩⟩
-  by_cases h : monomialDeg m = compWeight α ∧ compPartialSums α ⊆ compPartialSums (parikhComp m)
+  by_cases h : m.degree = compWeight α ∧ compPartialSums α ⊆ compPartialSums (parikhComp m)
   · rw [sum_eq_single (parikhComp m)
       (fun _ _ hne ↦ ite_eq_right_iff.mpr fun e ↦ absurd e hne.symm)
       (fun hnot ↦ absurd (hmem.mpr h) hnot)]; simp [h]
@@ -956,7 +932,8 @@ theorem fundamentalQSymSeries_def (R : Type*) [CommSemiring R] (α : List ℕ+)
     exact sum_eq_zero fun γ hγ ↦ ite_eq_right_iff.mpr fun heq ↦ absurd (hmem.mp (heq.symm ▸ hγ)) h
 
 @[simp] theorem fundamentalQSymSeries_nil (R : Type*) [CommSemiring R] :
-    fundamentalQSymSeries R [] = 1 := by ext m; simp [MvPowerSeries.coeff_one]
+    fundamentalQSymSeries R [] = 1 := by
+  ext m; simp [MvPowerSeries.coeff_one, Finsupp.degree_eq_zero_iff]
 
 theorem fundamentalQSymSeries_singleton (R : Type*) [CommSemiring R] (m : ℕ+) :
     fundamentalQSymSeries R [m] = completeHomogQSym R m.val := by ext d; simp
@@ -1002,12 +979,12 @@ private lemma mem_compPartialSums_parikhComp_iff_lt {n : ℕ} {f : Fin n → ℕ
           fun hkj ↦ (hf (show k ≤ ⟨j, by omega⟩ by change k.val ≤ j; omega)).trans h1⟩,
         hclt (j + 1) hj.le]
   have hfk (k : Fin n) : f k ∈ m.support := by
-    rw [← hm, Finsupp.mem_support_iff, Finsupp.finsetSum_apply]
+    rw [← hm, Finsupp.mem_support_iff, sum_apply]
     intro hz; have := (sum_eq_zero_iff.mp hz) k (mem_univ k); simp at this
   have hS_sum (y : ℕ+) : (S y).card = ∑ z ∈ m.support.filter (· ≤ y), m z := by
     have h1 : ∑ z ∈ m.support.filter (· ≤ y), m z =
         ∑ k : Fin n, ∑ z ∈ m.support.filter (· ≤ y), Finsupp.single (f k) 1 z := by
-      conv_lhs => enter [2, z]; rw [← hm, Finsupp.finsetSum_apply]
+      conv_lhs => enter [2, z]; rw [← hm, sum_apply]
       exact sum_comm
     have h2 (k : Fin n) : (∑ z ∈ m.support.filter (· ≤ y), Finsupp.single (f k) 1 z) =
         if f k ≤ y then 1 else 0 := by
@@ -1056,7 +1033,7 @@ theorem hasSum_fundamentalQSymSeries (R : Type*) [CommSemiring R] [TopologicalSp
     HasSum (fun f : {f : Fin (compWeight α) → ℕ+ // Monotone f ∧
         ∀ (j : ℕ) (hj : j + 1 < compWeight α),
           j + 1 ∈ compPartialSums α → f ⟨j, by omega⟩ < f ⟨j + 1, hj⟩} ↦
-        ∏ k : Fin (compWeight α), (MvPowerSeries.X (f.1 k) : MvPowerSeries ℕ+ R))
+        ∏ k : Fin (compWeight α), (MvPowerSeries.X (f.val k) : MvPowerSeries ℕ+ R))
       (fundamentalQSymSeries R α : MvPowerSeries ℕ+ R) := by
   have hprod (f : Fin (compWeight α) → ℕ+) :
       (∏ k : Fin (compWeight α), (MvPowerSeries.X (f k) : MvPowerSeries ℕ+ R)) =
@@ -1064,18 +1041,19 @@ theorem hasSum_fundamentalQSymSeries (R : Type*) [CommSemiring R] [TopologicalSp
     simpa using prod_X_pow_eq_monomial (R := R) univ f (fun _ ↦ 1)
   simp_rw [hprod]
   refine hasSum_of_unique_monomial _ _
-    (fun m ↦ monomialDeg m = compWeight α ∧ compPartialSums α ⊆ compPartialSums (parikhComp m))
+    (fun m ↦ m.degree = compWeight α ∧ compPartialSums α ⊆ compPartialSums (parikhComp m))
     (coeff_fundamentalQSymSeries R α) (fun _ ⟨hd, hsub⟩ ↦ ?_) fun x ↦ ⟨?_, fun r hr ↦ ?_⟩
   · obtain ⟨⟨f₀, hm₀⟩, hf₀, hu⟩ := existsUnique_monotone_tuple_of_deg hd
     exact ⟨⟨f₀, hm₀, fun j hj hjα ↦
       (mem_compPartialSums_parikhComp_iff_lt hm₀ hf₀ hj).mp (hsub hjα)⟩, hf₀, fun x hx ↦
       Subtype.ext (congrArg (Subtype.val : {f : Fin (compWeight α) → ℕ+ // Monotone f} → _)
-        (hu ⟨x.1, x.2.1⟩ hx))⟩
-  · rw [monomialDeg_finset_sum]; simp_rw [monomialDeg_single]
+        (hu ⟨x.val, x.property.1⟩ hx))⟩
+  · rw [map_sum]; simp_rw [Finsupp.degree_single]
     rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_one]
   · have hrIco := mem_Ico.mp (compPartialSums_subset_Ico α hr)
     obtain ⟨j, rfl⟩ : ∃ j, r = j + 1 := ⟨r - 1, by omega⟩
-    exact (mem_compPartialSums_parikhComp_iff_lt x.2.1 rfl hrIco.2).mpr (x.2.2 j hrIco.2 hr)
+    exact (mem_compPartialSums_parikhComp_iff_lt x.property.1 rfl hrIco.2).mpr
+        (x.property.2 j hrIco.2 hr)
 
 private lemma sum_coarsenings_lower {R : Type*} [CommRing R] (δ α : List ℕ+)
     [DecidablePred (Coarsens · α)] :
@@ -1096,17 +1074,18 @@ private lemma sum_coarsenings_upper {R : Type*} [CommRing R] (δ α : List ℕ+)
     (∑ γ ∈ (coarsenings δ).filter (Coarsens · α), (-1 : R) ^ (δ.length - γ.length)) =
       if δ = α then 1 else 0 := by
   have h := congrArg (fun x ↦ (basisR R).repr x α) (RBasis_eq_sum_coarsenings (R := R) δ)
-  rw [← basisR_apply, Module.Basis.repr_self, Finsupp.single_apply, map_sum,
-    Finsupp.finsetSum_apply] at h
-  rw [h, sum_filter]; refine sum_congr rfl fun γ _ ↦ ?_
-  rw [map_smul, Finsupp.smul_apply, HBasis_eq_sum_coarsenings_RBasis, map_sum,
-    Finsupp.finsetSum_apply, smul_eq_mul]
+  rw [← basisR_apply, Module.Basis.repr_self, Finsupp.single_apply, map_sum, sum_apply] at h
+  rw [show (if δ = α then (1 : R) else 0) = if α = δ then 1 else 0 from
+      if_congr eq_comm rfl rfl, h, sum_filter]
+  refine sum_congr rfl fun γ _ ↦ ?_
+  rw [map_smul, smul_apply, HBasis_eq_sum_coarsenings_RBasis, map_sum,
+    sum_apply, smul_eq_mul]
   simp_rw [← basisR_apply, Module.Basis.repr_self, Finsupp.single_apply]
   by_cases hc : Coarsens γ α
-  · rw [sum_eq_single α (fun _ _ hne ↦ ite_eq_right_iff.mpr fun e ↦ absurd e hne)
+  · rw [sum_eq_single α (fun _ _ hne ↦ ite_eq_right_iff.mpr fun e ↦ absurd e.symm hne)
       (fun hn ↦ absurd (mem_coarsenings_iff.mpr hc) hn)]; simp [hc]
   · simp only [hc, ↓reduceIte]; symm; refine mul_eq_zero_of_right _ (sum_eq_zero fun β hβ ↦ ?_)
-    exact ite_eq_right_iff.mpr fun e ↦ absurd (e ▸ mem_coarsenings_iff.mp hβ) hc
+    exact ite_eq_right_iff.mpr fun e ↦ absurd (e.symm ▸ mem_coarsenings_iff.mp hβ) hc
 
 private lemma sum_refinements_smul {R : Type*} [CommRing R] [DecidableRel Coarsens] (α : List ℕ+)
     (c : List ℕ+ → List ℕ+ → R)

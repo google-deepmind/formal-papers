@@ -52,6 +52,11 @@ algebraic degree, and extended affine (EA) equivalence for Boolean and vectorial
   `BooleanFunction.vecAlgDeg_le_one_iff_forall_secondDeriv_eq_zero`,
   `BooleanFunction.walshHadamardInt_comp_linearEquiv_add`,
   `BooleanFunction.IsEAEquivalent.isBentZMod2_iff`.
+
+## References
+
+* Sadmir Kudin, Enes Pasalic, Alexandr Polujan, Fengrong Zhang, Haixia Zhao, *Almost
+  Maiorana-McFarland bent functions*, arXiv:2508.14265 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -945,7 +950,7 @@ theorem algDeg_eq_zero_iff_exists_const {p : ℕ} (g : (Fin p → ZMod 2) → ZM
     have hP : P = MvPolynomial.C (P.coeff 0) := by
       ext m; by_cases hm0 : m = 0
       · subst hm0; rw [MvPolynomial.coeff_C, ite_eq_left rfl]
-      · rw [MvPolynomial.coeff_C, ite_eq_right (Ne.symm hm0)]; by_contra hcoeff
+      · rw [MvPolynomial.coeff_C, ite_eq_right hm0]; by_contra hcoeff
         have hmem : m ∈ P.support := MvPolynomial.mem_support_iff.mpr hcoeff
         have hle : m.sum (fun _ e ↦ e) ≤ 0 :=
           (MvPolynomial.le_totalDegree hmem).trans (by simpa [P, algDeg_def] using hdeg.le)
@@ -969,19 +974,20 @@ theorem algDeg_le_one_iff_exists_dotProduct_add_const {p : ℕ}
   · intro hdeg; let P := anfPoly g
     let c : Fin p → ZMod 2 := fun i ↦ P.coeff (Finsupp.single i 1); let d : ZMod 2 := P.coeff 0
     have hP : P = (∑ i : Fin p, MvPolynomial.C (c i) * MvPolynomial.X i) + MvPolynomial.C d := by
-      ext m; rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_sum]
+      ext m; rw [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_sum]
       rcases le_or_gt (m.sum fun _ e ↦ e) 1 with hle | hgt
       · rcases finsupp_eq_zero_or_exists_single_one m hle with rfl | ⟨j, rfl⟩
         · have hsum0 : (∑ i : Fin p, (MvPolynomial.C (c i) * MvPolynomial.X i).coeff 0) = 0 :=
             Finset.sum_eq_zero fun i _ ↦ by simp
           rw [hsum0, zero_add, MvPolynomial.coeff_C, ite_eq_left rfl]
-        · have h0ne : (0 : Fin p →₀ ℕ) ≠ Finsupp.single j 1 := fun h ↦ by
+        · have h0ne : Finsupp.single j 1 ≠ (0 : Fin p →₀ ℕ) := fun h ↦ by
             simpa using congrArg (fun f ↦ f j) h
           rw [MvPolynomial.coeff_C, ite_eq_right h0ne, add_zero,
             Finset.sum_eq_single j
               (fun i _ hij ↦ by
                 rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
-                  ite_eq_right (Finsupp.single_left_inj (by decide : (1 : ℕ) ≠ 0) |>.not.mpr hij),
+                  ite_eq_right
+                    ((Finsupp.single_left_inj (by decide : (1 : ℕ) ≠ 0)).not.mpr hij.symm),
                   mul_zero])
               (fun h ↦ absurd (Finset.mem_univ j) h),
             MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X, ite_eq_left rfl, mul_one]
@@ -990,7 +996,7 @@ theorem algDeg_le_one_iff_exists_dotProduct_add_const {p : ℕ}
           have hmem : m ∈ P.support := MvPolynomial.mem_support_iff.mpr hcoeff
           have hle : m.sum (fun _ e ↦ e) ≤ 1 := (MvPolynomial.le_totalDegree hmem).trans hdeg
           omega
-        have h0ne : (0 : Fin p →₀ ℕ) ≠ m := fun h ↦ by subst h; simp at hgt
+        have h0ne : m ≠ (0 : Fin p →₀ ℕ) := fun h ↦ by subst h; simp at hgt
         have hsum0 : (∑ i : Fin p, (MvPolynomial.C (c i) * MvPolynomial.X i).coeff m) = 0 :=
           Finset.sum_eq_zero fun i _ ↦ by
             rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X, ite_eq_right ?_, mul_zero]
@@ -1110,7 +1116,8 @@ lemma dotProduct_apply_eq_dotProduct_dotProductAdjoint {n : ℕ}
     (dotProductDualEquiv n).apply_symm_apply _
   change dotProduct (A x) y = dotProductDualEquiv n
     ((dotProductDualEquiv n).symm (A.toLinearMap.dualMap (dotProductDualEquiv n y))) x
-  rw [h1, LinearMap.dualMap_apply, LinearEquiv.coe_coe, dotProductDualEquiv_apply, dotProduct_comm]
+  rw [h1, LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap, dotProductDualEquiv_apply,
+    dotProduct_comm]
 
 @[simp, grind =] lemma dotProductAdjoint_symm {n : ℕ}
     (A : (Fin n → ZMod 2) ≃ₗ[ZMod 2] (Fin n → ZMod 2)) :
@@ -1333,7 +1340,7 @@ theorem isBentZMod2_and_algDeg_and_noLinearStructures_mul_fin_two :
       rcases hsub with ⟨m₁, hm₁, m₂, hm₂, rfl⟩
       rw [MvPolynomial.X, MvPolynomial.support_monomial, ite_eq_right one_ne_zero,
         Finset.mem_singleton] at hm₁ hm₂
-      subst hm₁; subst hm₂; simp only [Finsupp.coe_add, Pi.add_apply]; fin_cases i <;> simp
+      subst hm₁; subst hm₂; simp only [FunLike.coe_add, Pi.add_apply]; fin_cases i <;> simp
     have hanf : anfPoly (fun x : Fin 2 → ZMod 2 ↦ x 0 * x 1) = Q := by
       have heval : (fun x : Fin 2 → ZMod 2 ↦ MvPolynomial.eval x Q) = fun x ↦ x 0 * x 1 := by
         ext x; simp [Q]

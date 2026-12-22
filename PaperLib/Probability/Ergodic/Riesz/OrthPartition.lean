@@ -42,6 +42,11 @@ lattices:
   `VectorLattice.eq_of_principalBandProj_partition_eq`,
   `VectorLattice.isLUB_principalBandProj_of_nonneg`,
   `VectorLattice.exists_glue_of_orthPartition`, `VectorLattice.exists_glue_of_partition`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -671,14 +676,14 @@ with `sec p ∈ principalBand p` glues to `u = latticeSup (Set.range sec)` satis
 `principalBandProj p u = sec p` for all `p ∈ P.carrier`. -/
 theorem exists_glue_of_orthPartition {e : E} (he : 0 ≤ e) (P : OrthPartition e)
     (sec : P.carrier → E) (h0 : ∀ p : P.carrier, 0 ≤ sec p)
-    (hmem : ∀ p : P.carrier, sec p ∈ principalBand p.1)
+    (hmem : ∀ p : P.carrier, sec p ∈ principalBand p.val)
     (hbdd : BddAbove (Set.range sec)) :
-    ∃ u : E, IsLUB (Set.range sec) u ∧ ∀ p : P.carrier, principalBandProj p.1 u = sec p := by
+    ∃ u : E, IsLUB (Set.range sec) u ∧ ∀ p : P.carrier, principalBandProj p.val u = sec p := by
   have : Nonempty P.carrier := P.nonempty.to_subtype
   exact ⟨latticeSup (Set.range sec),
     isLUB_latticeSup (IsDedekindComplete.exists_isLUB (Set.range_nonempty sec) hbdd),
-    principalBandProj_latticeSup_eq_of_disjoint (fun p ↦ P.nonneg he p.2) h0 hmem
-      (fun p q hpq ↦ P.pairwiseDisjoint p.2 q.2 (Subtype.coe_ne_coe.mpr hpq)) hbdd⟩
+    principalBandProj_latticeSup_eq_of_disjoint (fun p ↦ P.nonneg he p.property) h0 hmem
+      (fun p q hpq ↦ P.pairwiseDisjoint p.property q.property (Subtype.coe_ne_coe.mpr hpq)) hbdd⟩
 
 /-- Orthogonal gluing over `CountableOrthPartition e`: for `0 ≤ x n ∈ principalBand (P.seq n)`
 bounded above, the partial sums `∑ k ∈ Finset.range n, x k` converge to `u` with

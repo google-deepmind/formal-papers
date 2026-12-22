@@ -23,6 +23,11 @@ of binary words of equal length, together with concrete positive and negative wi
   binary words (`countTrue w₁ = countTrue w₂`).
 - `List.witness_binary_cyclic_equalizable`, `List.witness_binary_not_cyclic_equalizable`:
   concrete non-trivial positive and negative witnesses demonstrating sharpness.
+
+## References
+
+* Kazumasa Shinagawa, Koji Nuida, *Cyclic Equalizability of Words and Its Application to
+  Card-Based Cryptography*, arXiv:2507.04916 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,10 +80,10 @@ private lemma insertAtGaps_replicate_true :
 private lemma insertAtGaps_bool_eq_flatten_of_head_false :
     ∀ (n : ℕ) (w : List Bool) (hw : w.length = n) (hne : 0 < n)
       (h0 : w[0]'(by omega) = false) (g : Fin n → ℕ),
-      insertAtGaps (gapRep g true) (fun j : Fin n ↦ w[j.1]'(hw ▸ j.2)) =
+      insertAtGaps (gapRep g true) (fun j : Fin n ↦ w[j.val]'(hw ▸ j.isLt)) =
         (ofFn fun t : Fin (w.count false) ↦
           false :: replicate
-            ((∑ j : Fin n, if (w.take (j.1 + 1)).count false - 1 = t.1 then g j + 1 else 0) - 1)
+            ((∑ j : Fin n, if (w.take (j.val + 1)).count false - 1 = t.val then g j + 1 else 0) - 1)
             true).flatten := by
   intro n
   induction n using Nat.strongRecOn with
@@ -98,9 +103,9 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
           have := count_pos_iff.mpr hmem
           omega
         have hcount : (false :: rest).count false = 1 := by simp [hrest]
-        have htake1 : ∀ j : Fin n, ((false :: rest).take (j.1 + 1)).count false = 1 := fun j ↦ by
+        have htake1 : ∀ j : Fin n, ((false :: rest).take (j.val + 1)).count false = 1 := fun j ↦ by
           rw [take_succ_cons, count_cons]
-          have ht : (rest.take j.1).count false = 0 :=
+          have ht : (rest.take j.val).count false = 0 :=
             count_eq_zero.mpr fun hmem ↦ by
               rcases mem_iff_getElem.mp hmem with ⟨i, hi, hget⟩
               rw [getElem_take] at hget
@@ -108,15 +113,15 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
               rw [this] at hget; simp at hget
           simp [ht]
         have hLHS : insertAtGaps (gapRep g true)
-            (fun j : Fin n ↦ (false :: rest)[j.1]'(hw ▸ j.2)) =
+            (fun j : Fin n ↦ (false :: rest)[j.val]'(hw ▸ j.isLt)) =
             false :: replicate (rest.length + ∑ j : Fin n, g j) true := by
           have hn : n = rest.length + 1 := by simp at hw; omega
           subst hn
-          have hv : (fun j : Fin (rest.length + 1) ↦ (false :: rest)[j.1]'(by omega)) =
+          have hv : (fun j : Fin (rest.length + 1) ↦ (false :: rest)[j.val]'(by omega)) =
               Fin.cons false (fun _ : Fin rest.length ↦ true) := by
             ext j; cases j using Fin.cases with
             | zero => rfl
-            | succ k => simp [htrue k.1 k.2]
+            | succ k => simp [htrue k.val k.isLt]
           rw [hv, insertAtGaps_cons]
           have h0g : gapRep g true 0 = [] := rfl
           rw [h0g, nil_append]
@@ -136,7 +141,7 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
           subst hm; rfl
         have hRHS : (ofFn fun t : Fin ((false :: rest).count false) ↦
             false :: replicate
-              ((∑ j : Fin n, if ((false :: rest).take (j.1 + 1)).count false - 1 = t.1
+              ((∑ j : Fin n, if ((false :: rest).take (j.val + 1)).count false - 1 = t.val
                 then g j + 1 else 0) - 1) true).flatten =
             false :: replicate ((∑ j : Fin n, (g j + 1)) - 1) true := by
           rw [hcast _ 1 hcount]
@@ -171,13 +176,13 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
         have hrest2_lt : n2 < n := by simp only [length_cons] at hw; omega
         have hrest2_0 : rest2[0]'(by omega) = false := by
           simp [rest2, getElem_drop, ha_false]
-        let g1 : Fin n1 → ℕ := fun j ↦ g ⟨j.1, by omega⟩
-        let g2 : Fin n2 → ℕ := fun j ↦ g ⟨n1 + j.1, by omega⟩
+        let g1 : Fin n1 → ℕ := fun j ↦ g ⟨j.val, by omega⟩
+        let g2 : Fin n2 → ℕ := fun j ↦ g ⟨n1 + j.val, by omega⟩
         let u1 : Fin (n1 + 1) → List Bool := gapRep g1 true
         let u2 : Fin (n2 + 1) → List Bool := gapRep g2 true
-        let v1 : Fin n1 → Bool := fun j ↦ (false :: rest)[j.1]'(by omega)
-        let v2 : Fin n2 → Bool := fun j ↦ rest2[j.1]'(by omega)
-        have hsplit_v : (fun j : Fin n ↦ (false :: rest)[j.1]'(hw ▸ j.2)) ∘ Fin.cast hn_eq =
+        let v1 : Fin n1 → Bool := fun j ↦ (false :: rest)[j.val]'(by omega)
+        let v2 : Fin n2 → Bool := fun j ↦ rest2[j.val]'(by omega)
+        have hsplit_v : (fun j : Fin n ↦ (false :: rest)[j.val]'(hw ▸ j.isLt)) ∘ Fin.cast hn_eq =
             Fin.append v1 v2 := by
           ext j
           rw [Function.comp_apply]
@@ -186,7 +191,7 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
           | right r =>
             rw [Fin.append_right]
             simp only [Fin.val_cast, Fin.val_natAdd, v2, rest2, getElem_drop]
-            have h1 : n1 + r.1 = (a + r.1) + 1 := by omega
+            have h1 : n1 + r.val = (a + r.val) + 1 := by omega
             simp [h1]
         have hsplit_u : gapRep g true ∘ Fin.cast (congrArg (· + 1) hn_eq) = gapAppend u1 u2 := by
           funext j
@@ -199,11 +204,11 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
             simp only [Fin.val_succ]
             split_ifs with h1 h2
             · dsimp [gapRep, u1, g1]
-              rw [show (⟨j'.1 + 1, by omega⟩ : Fin (n1 + 1)) =
-                (⟨j'.1, by omega⟩ : Fin n1).succ by ext; rfl]
+              rw [show (⟨j'.val + 1, by omega⟩ : Fin (n1 + 1)) =
+                (⟨j'.val, by omega⟩ : Fin n1).succ by ext; rfl]
               simp only [Fin.cons_succ]
               congr 2
-            · have hj' : j'.1 = a := by omega
+            · have hj' : j'.val = a := by omega
               have hu20 : u2 0 = [] := rfl
               rw [hu20, append_nil]
               dsimp [gapRep, u1, g1]
@@ -211,14 +216,14 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
                 (⟨a, by omega⟩ : Fin n1).succ by ext; simp [n1]]
               simp only [Fin.cons_succ]
               congr 2; ext; exact hj'
-            · have hj' : j'.1 + 1 - n1 = (j'.1 - n1) + 1 := by omega
+            · have hj' : j'.val + 1 - n1 = (j'.val - n1) + 1 := by omega
               dsimp [gapRep, u2, g2]
-              rw [show (⟨j'.1 + 1 - n1, by omega⟩ : Fin (n2 + 1)) =
-                (⟨j'.1 - n1, by omega⟩ : Fin n2).succ by ext; exact hj']
+              rw [show (⟨j'.val + 1 - n1, by omega⟩ : Fin (n2 + 1)) =
+                (⟨j'.val - n1, by omega⟩ : Fin n2).succ by ext; exact hj']
               simp only [Fin.cons_succ]
               congr 2; ext; simp only [Fin.val_cast]; dsimp [n1]; omega
         have hcast_insert : insertAtGaps (gapRep g true)
-            (fun j : Fin n ↦ (false :: rest)[j.1]'(hw ▸ j.2)) =
+            (fun j : Fin n ↦ (false :: rest)[j.val]'(hw ▸ j.isLt)) =
             insertAtGaps u1 v1 ++ insertAtGaps u2 v2 := by
           rw [insertAtGaps_cast_left hn_eq.symm, hsplit_u, hsplit_v, insertAtGaps_gapAppend]
         have hleft : insertAtGaps u1 v1 =
@@ -226,7 +231,7 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
           have hv1 : v1 = Fin.cons false (fun _ : Fin a ↦ true) := by
             ext j; cases j using Fin.cases with
             | zero => rfl
-            | succ k => simp [v1, ha_true k.1 k.2]
+            | succ k => simp [v1, ha_true k.val k.isLt]
           rw [hv1, insertAtGaps_cons]
           have h0u : u1 0 = [] := rfl
           rw [h0u, nil_append]
@@ -280,25 +285,25 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
             · simp [rest2, show n1 + k - a = k + 1 by dsimp [n1]; omega]
           rw [htake_eq, count_cons, count_append, htake_pre_zero]
           simp [Nat.add_comm]
-        have hrest2_take_pos : ∀ j : Fin n2, 1 ≤ (rest2.take (j.1 + 1)).count false := fun j ↦ by
-          have hlt : 0 < (rest2.take (j.1 + 1)).length := by
+        have hrest2_take_pos : ∀ j : Fin n2, 1 ≤ (rest2.take (j.val + 1)).count false := fun j ↦ by
+          have hlt : 0 < (rest2.take (j.val + 1)).length := by
             rw [length_take]; exact Nat.lt_min.mpr ⟨by omega, hrest2_len ▸ hrest2_pos⟩
-          have hmem : false ∈ rest2.take (j.1 + 1) := by
+          have hmem : false ∈ rest2.take (j.val + 1) := by
             have := getElem_mem hlt
             rwa [getElem_take, hrest2_0] at this
           exact count_pos_iff.mpr hmem
         have hs_zero : (∑ j : Fin n,
-            if ((false :: rest).take (j.1 + 1)).count false - 1 = 0 then g j + 1 else 0) =
+            if ((false :: rest).take (j.val + 1)).count false - 1 = 0 then g j + 1 else 0) =
             ∑ j : Fin n1, (g1 j + 1) := by
           rw [sum_fin_cast hn_eq.symm, Fin.sum_univ_add]
           have hs1 : (∑ j : Fin n1,
-              if ((false :: rest).take ((Fin.cast hn_eq (Fin.castAdd n2 j)).1 + 1)).count
+              if ((false :: rest).take ((Fin.cast hn_eq (Fin.castAdd n2 j)).val + 1)).count
                 false - 1 = 0
               then g (Fin.cast hn_eq (Fin.castAdd n2 j)) + 1 else 0) =
               ∑ j : Fin n1, (g1 j + 1) := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             simp only [Fin.val_cast, Fin.val_castAdd]
-            have htk : (rest.take j.1).count false = 0 :=
+            have htk : (rest.take j.val).count false = 0 :=
               count_eq_zero.mpr fun hmem ↦ by
                 rcases mem_iff_getElem.mp hmem with ⟨i, hi, hget⟩
                 rw [getElem_take] at hget
@@ -307,20 +312,20 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
             simp [take_succ_cons, htk]
             rfl
           have hs2 : (∑ j : Fin n2,
-              if ((false :: rest).take ((Fin.cast hn_eq (Fin.natAdd n1 j)).1 + 1)).count
+              if ((false :: rest).take ((Fin.cast hn_eq (Fin.natAdd n1 j)).val + 1)).count
                 false - 1 = 0
               then g (Fin.cast hn_eq (Fin.natAdd n1 j)) + 1 else 0) = 0 := by
             refine Finset.sum_eq_zero fun j _ ↦ ?_
-            simp only [Fin.val_cast, Fin.val_natAdd, htake_split_rest2 j.1]
+            simp only [Fin.val_cast, Fin.val_natAdd, htake_split_rest2 j.val]
             have := hrest2_take_pos j
             rw [ite_eq_right_iff.mpr (fun h ↦ by omega)]
           rw [hs1, hs2, Nat.add_zero]
         have hsum_cast : (∑ j : Fin n,
-            if ((false :: rest).take (j.1 + 1)).count false - 1 =
-              (Fin.cast hcount_split.symm 0).1
+            if ((false :: rest).take (j.val + 1)).count false - 1 =
+              (Fin.cast hcount_split.symm 0).val
             then g j + 1 else 0) =
             ∑ j : Fin n,
-              if ((false :: rest).take (j.1 + 1)).count false - 1 = 0 then g j + 1 else 0 :=
+              if ((false :: rest).take (j.val + 1)).count false - 1 = 0 then g j + 1 else 0 :=
           Finset.sum_congr rfl fun j _ ↦ by simp
         congr 1
         · dsimp only [Function.comp_apply]
@@ -331,12 +336,12 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
           congr 3
           conv_rhs => rw [sum_fin_cast hn_eq.symm, Fin.sum_univ_add]
           have hs1 : (∑ j : Fin n1,
-              if ((false :: rest).take ((Fin.cast hn_eq (Fin.castAdd n2 j)).1 + 1)).count
-                false - 1 = t.1 + 1
+              if ((false :: rest).take ((Fin.cast hn_eq (Fin.castAdd n2 j)).val + 1)).count
+                false - 1 = t.val + 1
               then g (Fin.cast hn_eq (Fin.castAdd n2 j)) + 1 else 0) = 0 := by
             refine Finset.sum_eq_zero fun j _ ↦ ?_
             simp only [Fin.val_cast, Fin.val_castAdd]
-            have htk : (rest.take j.1).count false = 0 :=
+            have htk : (rest.take j.val).count false = 0 :=
               count_eq_zero.mpr fun hmem ↦ by
                 rcases mem_iff_getElem.mp hmem with ⟨i, hi, hget⟩
                 rw [getElem_take] at hget
@@ -344,13 +349,13 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
                 rw [this] at hget; simp at hget
             simp [take_succ_cons, htk]
           have hs2 : (∑ j : Fin n2,
-              if ((false :: rest).take ((Fin.cast hn_eq (Fin.natAdd n1 j)).1 + 1)).count
-                false - 1 = t.1 + 1
+              if ((false :: rest).take ((Fin.cast hn_eq (Fin.natAdd n1 j)).val + 1)).count
+                false - 1 = t.val + 1
               then g (Fin.cast hn_eq (Fin.natAdd n1 j)) + 1 else 0) =
-              ∑ j : Fin n2, if (rest2.take (j.1 + 1)).count false - 1 = t.1
+              ∑ j : Fin n2, if (rest2.take (j.val + 1)).count false - 1 = t.val
                 then g2 j + 1 else 0 := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
-            simp only [Fin.val_cast, Fin.val_natAdd, htake_split_rest2 j.1]
+            simp only [Fin.val_cast, Fin.val_natAdd, htake_split_rest2 j.val]
             have h1 := hrest2_take_pos j
             have hg2 : g (Fin.cast hn_eq (Fin.natAdd n1 j)) = g2 j := rfl
             rw [hg2]
@@ -361,27 +366,27 @@ private lemma insertAtGaps_bool_eq_flatten_of_head_false :
 
 private lemma insertAtGaps_gapRep_rotate {α : Type*} {n : ℕ} (hn : 0 < n) (v : Fin n → α)
     (g : Fin n → ℕ) (c : α) (r : Fin n) :
-    (insertAtGaps (gapRep g c) v).rotate (r.1 + ∑ j : Fin n, if j.1 < r.1 then g j else 0) =
-      insertAtGaps (gapRep (fun j : Fin n ↦ g ⟨(j.1 + r.1) % n, Nat.mod_lt _ hn⟩) c)
-        (fun j : Fin n ↦ v ⟨(j.1 + r.1) % n, Nat.mod_lt _ hn⟩) := by
-  by_cases hr0 : r.1 = 0
+    (insertAtGaps (gapRep g c) v).rotate (r.val + ∑ j : Fin n, if j.val < r.val then g j else 0) =
+      insertAtGaps (gapRep (fun j : Fin n ↦ g ⟨(j.val + r.val) % n, Nat.mod_lt _ hn⟩) c)
+        (fun j : Fin n ↦ v ⟨(j.val + r.val) % n, Nat.mod_lt _ hn⟩) := by
+  by_cases hr0 : r.val = 0
   · have hr_zero : r = ⟨0, hn⟩ := by ext; exact hr0
     subst hr_zero
     simp only [Nat.not_lt_zero, ↓reduceIte, Finset.sum_const_zero, Nat.add_zero, rotate_zero]
     congr 1
     · ext j; cases j using Fin.cases with
       | zero => rfl
-      | succ k => simp [gapRep, Nat.mod_eq_of_lt k.2]
-    · ext j; simp [Nat.mod_eq_of_lt j.2]
-  · let n1 : ℕ := r.1
-    let n2 : ℕ := n - r.1
+      | succ k => simp [gapRep, Nat.mod_eq_of_lt k.isLt]
+    · ext j; simp [Nat.mod_eq_of_lt j.isLt]
+  · let n1 : ℕ := r.val
+    let n2 : ℕ := n - r.val
     have hn1_pos : 0 < n1 := Nat.pos_of_ne_zero hr0
     have hn2_pos : 0 < n2 := by omega
     have hn_eq : n1 + n2 = n := by omega
-    let v1 : Fin n1 → α := fun j ↦ v ⟨j.1, by omega⟩
-    let v2 : Fin n2 → α := fun j ↦ v ⟨n1 + j.1, by omega⟩
-    let g1 : Fin n1 → ℕ := fun j ↦ g ⟨j.1, by omega⟩
-    let g2 : Fin n2 → ℕ := fun j ↦ g ⟨n1 + j.1, by omega⟩
+    let v1 : Fin n1 → α := fun j ↦ v ⟨j.val, by omega⟩
+    let v2 : Fin n2 → α := fun j ↦ v ⟨n1 + j.val, by omega⟩
+    let g1 : Fin n1 → ℕ := fun j ↦ g ⟨j.val, by omega⟩
+    let g2 : Fin n2 → ℕ := fun j ↦ g ⟨n1 + j.val, by omega⟩
     let u1 : Fin (n1 + 1) → List α := gapRep g1 c
     let u2 : Fin (n2 + 1) → List α := gapRep g2 c
     have hv_eq : v ∘ Fin.cast hn_eq = Fin.append v1 v2 := by
@@ -401,11 +406,11 @@ private lemma insertAtGaps_gapRep_rotate {α : Type*} {n : ℕ} (hn : 0 < n) (v 
         simp only [Fin.val_succ]
         split_ifs with h1 h2
         · dsimp [gapRep, u1, g1]
-          rw [show (⟨j'.1 + 1, by omega⟩ : Fin (n1 + 1)) =
-            (⟨j'.1, by omega⟩ : Fin n1).succ by ext; rfl]
+          rw [show (⟨j'.val + 1, by omega⟩ : Fin (n1 + 1)) =
+            (⟨j'.val, by omega⟩ : Fin n1).succ by ext; rfl]
           simp only [Fin.cons_succ]
           congr 2
-        · have hj' : j'.1 = n1 - 1 := by omega
+        · have hj' : j'.val = n1 - 1 := by omega
           have hu20 : u2 0 = [] := rfl
           rw [hu20, append_nil]
           dsimp [gapRep, u1, g1]
@@ -413,15 +418,16 @@ private lemma insertAtGaps_gapRep_rotate {α : Type*} {n : ℕ} (hn : 0 < n) (v 
             (⟨n1 - 1, by omega⟩ : Fin n1).succ by ext; simp; omega]
           simp only [Fin.cons_succ]
           congr 2; ext; exact hj'
-        · have hj' : j'.1 + 1 - n1 = (j'.1 - n1) + 1 := by omega
+        · have hj' : j'.val + 1 - n1 = (j'.val - n1) + 1 := by omega
           dsimp [gapRep, u2, g2]
-          rw [show (⟨j'.1 + 1 - n1, by omega⟩ : Fin (n2 + 1)) =
-            (⟨j'.1 - n1, by omega⟩ : Fin n2).succ by ext; exact hj']
+          rw [show (⟨j'.val + 1 - n1, by omega⟩ : Fin (n2 + 1)) =
+            (⟨j'.val - n1, by omega⟩ : Fin n2).succ by ext; exact hj']
           simp only [Fin.cons_succ]
           congr 2; ext; simp only [Fin.val_cast]; dsimp [n1]; omega
     have hsplit : insertAtGaps (gapRep g c) v = insertAtGaps u1 v1 ++ insertAtGaps u2 v2 := by
       rw [insertAtGaps_cast_left hn_eq.symm, hu_eq, hv_eq, insertAtGaps_gapAppend]
-    have hlen1 : (insertAtGaps u1 v1).length = r.1 + ∑ j : Fin n, if j.1 < r.1 then g j else 0 := by
+    have hlen1 : (insertAtGaps u1 v1).length =
+        r.val + ∑ j : Fin n, if j.val < r.val then g j else 0 := by
       rw [length_insertAtGaps]
       congr 1
       have hsum_u1 : (∑ j : Fin (n1 + 1), (u1 j).length) = ∑ j : Fin n1, g1 j := by
@@ -431,36 +437,36 @@ private lemma insertAtGaps_gapRep_rotate {α : Type*} {n : ℕ} (hn : 0 < n) (v 
         exact Finset.sum_congr rfl fun j _ ↦ by simp [u1, gapRep]
       rw [hsum_u1, sum_fin_cast hn_eq.symm, Fin.sum_univ_add]
       have hl : (∑ j : Fin n1,
-          if (Fin.cast hn_eq (Fin.castAdd n2 j)).1 < r.1
+          if (Fin.cast hn_eq (Fin.castAdd n2 j)).val < r.val
           then g (Fin.cast hn_eq (Fin.castAdd n2 j)) else 0) = ∑ j : Fin n1, g1 j := by
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        simp only [Fin.val_cast, Fin.val_castAdd, show j.1 < r.1 from j.2, ↓reduceIte]
+        simp only [Fin.val_cast, Fin.val_castAdd, show j.val < r.val from j.isLt, ↓reduceIte]
         rfl
       have hr : (∑ j : Fin n2,
-          if (Fin.cast hn_eq (Fin.natAdd n1 j)).1 < r.1
+          if (Fin.cast hn_eq (Fin.natAdd n1 j)).val < r.val
           then g (Fin.cast hn_eq (Fin.natAdd n1 j)) else 0) = 0 :=
         Finset.sum_eq_zero fun j _ ↦ by simp [n1]
       rw [hl, hr, Nat.add_zero]
     rw [hsplit, ← hlen1, rotate_append_length_eq]
     have hn_eq' : n2 + n1 = n := by omega
-    have hv_eq' : (fun j : Fin n ↦ v ⟨(j.1 + r.1) % n, Nat.mod_lt _ hn⟩) ∘ Fin.cast hn_eq' =
+    have hv_eq' : (fun j : Fin n ↦ v ⟨(j.val + r.val) % n, Nat.mod_lt _ hn⟩) ∘ Fin.cast hn_eq' =
         Fin.append v2 v1 := by
       ext j; cases j using Fin.addCases with
       | left l =>
-        have hl2 := l.2
+        have hl2 := l.isLt
         simp only [Function.comp_apply, Fin.val_cast, Fin.val_castAdd, Fin.append_left, v2]
         refine congrArg v (Fin.ext ?_)
         dsimp
         rw [Nat.mod_eq_of_lt (by dsimp [n2] at hl2; omega)]
         dsimp [n1]; omega
       | right k =>
-        have hk2 := k.2
+        have hk2 := k.isLt
         simp only [Function.comp_apply, Fin.val_cast, Fin.val_natAdd, Fin.append_right, v1]
-        have hmod : (n2 + k.1 + r.1) % n = k.1 := by
-          rw [show n2 + k.1 + r.1 = k.1 + n by dsimp [n2]; omega, Nat.add_mod_right,
+        have hmod : (n2 + k.val + r.val) % n = k.val := by
+          rw [show n2 + k.val + r.val = k.val + n by dsimp [n2]; omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by dsimp [n1] at hk2; omega)]
         exact congrArg v (Fin.ext hmod)
-    have hu_eq' : gapRep (fun j : Fin n ↦ g ⟨(j.1 + r.1) % n, Nat.mod_lt _ hn⟩) c ∘
+    have hu_eq' : gapRep (fun j : Fin n ↦ g ⟨(j.val + r.val) % n, Nat.mod_lt _ hn⟩) c ∘
         Fin.cast (congrArg (· + 1) hn_eq') = gapAppend u2 u1 := by
       funext j; rw [Function.comp_apply, gapAppend_def]; cases j using Fin.cases with
       | zero =>
@@ -470,13 +476,13 @@ private lemma insertAtGaps_gapRep_rotate {α : Type*} {n : ℕ} (hn : 0 < n) (v 
         simp only [Fin.val_succ]
         split_ifs with h1 h2
         · dsimp [gapRep, u2, g2]
-          rw [show (⟨j'.1 + 1, by omega⟩ : Fin (n2 + 1)) =
-            (⟨j'.1, by omega⟩ : Fin n2).succ by ext; rfl]
+          rw [show (⟨j'.val + 1, by omega⟩ : Fin (n2 + 1)) =
+            (⟨j'.val, by omega⟩ : Fin n2).succ by ext; rfl]
           simp only [Fin.cons_succ]
           congr 2; ext; dsimp
           rw [Nat.mod_eq_of_lt (by dsimp [n2] at h1; omega)]
           dsimp [n1]; omega
-        · have hj' : j'.1 = n2 - 1 := by omega
+        · have hj' : j'.val = n2 - 1 := by omega
           have hu10 : u1 0 = [] := rfl
           rw [hu10, append_nil]
           dsimp [gapRep, u2, g2]
@@ -486,15 +492,15 @@ private lemma insertAtGaps_gapRep_rotate {α : Type*} {n : ℕ} (hn : 0 < n) (v 
           congr 2; ext; dsimp
           rw [hj', Nat.mod_eq_of_lt (by dsimp [n2]; omega)]
           dsimp [n1]; omega
-        · have hj' : j'.1 + 1 - n2 = (j'.1 - n2) + 1 := by omega
+        · have hj' : j'.val + 1 - n2 = (j'.val - n2) + 1 := by omega
           dsimp [gapRep, u1, g1]
-          rw [show (⟨j'.1 + 1 - n2, by omega⟩ : Fin (n1 + 1)) =
-            (⟨j'.1 - n2, by omega⟩ : Fin n1).succ by ext; exact hj']
+          rw [show (⟨j'.val + 1 - n2, by omega⟩ : Fin (n1 + 1)) =
+            (⟨j'.val - n2, by omega⟩ : Fin n1).succ by ext; exact hj']
           simp only [Fin.cons_succ]
           congr 2; ext
-          have hj_lt := j'.2
+          have hj_lt := j'.isLt
           dsimp
-          rw [show j'.1 + r.1 = (j'.1 - n2) + n by dsimp [n2]; omega, Nat.add_mod_right,
+          rw [show j'.val + r.val = (j'.val - n2) + n by dsimp [n2]; omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by dsimp [n1, n2] at hj_lt ⊢; omega)]
     rw [insertAtGaps_cast_left hn_eq'.symm, hu_eq', hv_eq', insertAtGaps_gapAppend]
 
@@ -828,10 +834,10 @@ theorem two_binary_words_isCyclicallyEqualizable_iff {w₁ w₂ : List Bool}
           exact hper_U (lFun w₁ (t + 1) - 1)
       obtain ⟨s, hs_sc⟩ := CyclicEq.periodic_exists_shift_stronglyConnected hm_pos hper_AB
       have h0n : (0 : ℤ) < n := Int.natCast_pos.mpr hn_pos
-      let src : Fin n → Fin m := fun j ↦ ⟨((T (j.1 + 1)) % (m : ℤ)).toNat, Int.ofNat_lt.mp (by
+      let src : Fin n → Fin m := fun j ↦ ⟨((T (j.val + 1)) % (m : ℤ)).toNat, Int.ofNat_lt.mp (by
         rw [Int.toNat_of_nonneg (Int.emod_nonneg _ h0_pos.ne')]; exact Int.emod_lt_of_pos _ h0_pos)⟩
       let tgt : Fin n → Fin m := fun j ↦
-        ⟨((U (j.1 + 1) - s.1) % (m : ℤ)).toNat, Int.ofNat_lt.mp (by
+        ⟨((U (j.val + 1) - s.val) % (m : ℤ)).toNat, Int.ofNat_lt.mp (by
           rw [Int.toNat_of_nonneg (Int.emod_nonneg _ h0_pos.ne')]
           exact Int.emod_lt_of_pos _ h0_pos)⟩
       have hsc_edges : ∀ u v : Fin m,
@@ -839,8 +845,8 @@ theorem two_binary_words_isCyclicallyEqualizable_iff {w₁ w₂ : List Bool}
         intro u v
         refine Relation.TransGen.mono (fun a b hab ↦ ?_) u v (hs_sc u v)
         rcases CyclicEq.intervalEdge_iff.mp hab with ⟨k, hka, hkb, hmod⟩
-        have hU_surj : ∃ j : ℤ, l1 a.1 ≤ j ∧ j ≤ r1 a.1 ∧ U j = k := by
-          have ha_lt : l1 a.1 ≤ r1 a.1 := by dsimp [r1]; have := hl1_lt a.1; omega
+        have hU_surj : ∃ j : ℤ, l1 a.val ≤ j ∧ j ≤ r1 a.val ∧ U j = k := by
+          have ha_lt : l1 a.val ≤ r1 a.val := by dsimp [r1]; have := hl1_lt a.val; omega
           have hcont : ∀ (x y : ℤ), x ≤ y → ∀ z, U x ≤ z → z ≤ U y →
               ∃ j, x ≤ j ∧ j ≤ y ∧ U j = z := by
             intro x y hxy
@@ -864,16 +870,16 @@ theorem two_binary_words_isCyclicallyEqualizable_iff {w₁ w₂ : List Bool}
                 change U (x + d + 1) - U (x + d) = _ at hstep
                 have hzeq : z = U (x + d + 1) := by split_ifs at hstep <;> omega
                 exact ⟨x + d + 1, by omega, le_rfl, hzeq.symm⟩
-          exact hcont (l1 a.1) (r1 a.1) ha_lt k hka hkb
+          exact hcont (l1 a.val) (r1 a.val) ha_lt k hka hkb
         rcases hU_surj with ⟨j, hj1, hj2, hjU⟩
-        have hTj : T j = a.1 := by
-          have h1 := (hl_prop w₁ hn1 hm a.1).1
-          have h2 := (hl_prop w₁ hn1 hm (a.1 + 1)).2.1
+        have hTj : T j = a.val := by
+          have h1 := (hl_prop w₁ hn1 hm a.val).1
+          have h2 := (hl_prop w₁ hn1 hm (a.val + 1)).2.1
           have hle1 := hT_mono hj1
           have hle2 := hT_mono hj2
-          change T (l1 a.1) = a.1 at h1
-          change T (l1 (a.1 + 1) - 1) = a.1 + 1 - 1 at h2
-          have hr1_eq : r1 a.1 = l1 (a.1 + 1) - 1 := rfl
+          change T (l1 a.val) = a.val at h1
+          change T (l1 (a.val + 1) - 1) = a.val + 1 - 1 at h2
+          have hr1_eq : r1 a.val = l1 (a.val + 1) - 1 := rfl
           rw [hr1_eq] at hle2
           omega
         let eℤ : ℤ := (j - 1) % (n : ℤ)
@@ -881,35 +887,35 @@ theorem two_binary_words_isCyclicallyEqualizable_iff {w₁ w₂ : List Bool}
         have he_lt : eℤ < n := Int.emod_lt_of_pos _ h0n
         let e : Fin n :=
           ⟨eℤ.toNat, Int.ofNat_lt.mp (by rw [Int.toNat_of_nonneg he_nn]; exact he_lt)⟩
-        have he_val : (e.1 : ℤ) + 1 = j - (n : ℤ) * ((j - 1) / n) := by
+        have he_val : (e.val : ℤ) + 1 = j - (n : ℤ) * ((j - 1) / n) := by
           have hdiv := Int.emod_add_mul_ediv (j - 1) n
-          have he1 : (e.1 : ℤ) = eℤ := Int.toNat_of_nonneg he_nn
+          have he1 : (e.val : ℤ) = eℤ := Int.toNat_of_nonneg he_nn
           omega
         refine ⟨e, ?_, ?_⟩
         · ext
-          have hTe : T ((e.1 : ℤ) + 1) = T j - (m : ℤ) * ((j - 1) / n) := by
+          have hTe : T ((e.val : ℤ) + 1) = T j - (m : ℤ) * ((j - 1) / n) := by
             rw [he_val]
             exact periodic_step_sub_mul (cumFalse_add_len w₁ hn_pos m) ((j - 1) / n) j
-          have hmod_e : T ((e.1 : ℤ) + 1) % (m : ℤ) = a.1 := by
+          have hmod_e : T ((e.val : ℤ) + 1) % (m : ℤ) = a.val := by
             rw [hTe, hTj, Int.sub_emod, Int.mul_emod_right, Int.sub_zero, Int.emod_emod,
-              Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr a.2)]
+              Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr a.isLt)]
           simp [src, hmod_e]
         · ext
-          have hUe : U ((e.1 : ℤ) + 1) = U j - (m : ℤ) * ((j - 1) / n) := by
+          have hUe : U ((e.val : ℤ) + 1) = U j - (m : ℤ) * ((j - 1) / n) := by
             rw [he_val]
             exact periodic_step_sub_mul hper_U ((j - 1) / n) j
-          have hmod_e : (U ((e.1 : ℤ) + 1) - (s.1 : ℤ)) % (m : ℤ) = b.1 := by
+          have hmod_e : (U ((e.val : ℤ) + 1) - (s.val : ℤ)) % (m : ℤ) = b.val := by
             rw [hUe, hjU]
-            have hsub : k - (m : ℤ) * ((j - 1) / n) - s.1 =
-                (k - s.1) - (m : ℤ) * ((j - 1) / n) := by ring
+            have hsub : k - (m : ℤ) * ((j - 1) / n) - s.val =
+                (k - s.val) - (m : ℤ) * ((j - 1) / n) := by ring
             rw [hsub, Int.sub_emod, Int.mul_emod_right, Int.sub_zero, Int.emod_emod, hmod]
           simp [tgt, hmod_e]
       obtain ⟨y, hy_pos, hy_bal⟩ :=
         CyclicEq.exists_pos_circulation_of_stronglyConnected src tgt hsc_edges
       let g : Fin n → ℕ := fun j ↦ y j - 1
       let u : Fin (n + 1) → List Bool := gapRep g true
-      let v1 : Fin n → Bool := fun j ↦ w₁[j.1]'(by omega)
-      let v2 : Fin n → Bool := fun j ↦ w₂[j.1]'(by omega)
+      let v1 : Fin n → Bool := fun j ↦ w₁[j.val]'(by omega)
+      let v2 : Fin n → Bool := fun j ↦ w₂[j.val]'(by omega)
       let w1' : List Bool := insertAtGaps u v1
       let w2' : List Bool := insertAtGaps u v2
       refine isCyclicallyEqualizable_iff.mpr
@@ -926,35 +932,35 @@ theorem two_binary_words_isCyclicallyEqualizable_iff {w₁ w₂ : List Bool}
       · have hfind1 := hstart0 w₁ hm 1 le_rfl hm_pos
         have hr1_lt : start0 w₁ 1 - 1 < n := by omega
         let r_idx1 : Fin n := ⟨start0 w₁ 1 - 1, hr1_lt⟩
-        have hr1_false : w₁[r_idx1.1] = false := hfind1.2.2.2.2 r_idx1.2
-        let s2_r : ℕ := (1 + s.1 - 1) % m + 1
-        have hs2_le : s2_r ≤ m := by dsimp [s2_r]; have := Nat.mod_lt (1 + s.1 - 1) hm_pos; omega
+        have hr1_false : w₁[r_idx1.val] = false := hfind1.2.2.2.2 r_idx1.isLt
+        let s2_r : ℕ := (1 + s.val - 1) % m + 1
+        have hs2_le : s2_r ≤ m := by dsimp [s2_r]; have := Nat.mod_lt (1 + s.val - 1) hm_pos; omega
         have hfind2 := hstart0 w₂ hm2 s2_r (by omega) hs2_le
         have hr2_lt : start0 w₂ s2_r - 1 < n := by rw [← hn2]; omega
         let r_idx2 : Fin n := ⟨start0 w₂ s2_r - 1, hr2_lt⟩
-        have hr2_false : w₂[r_idx2.1]'(by omega) = false := hfind2.2.2.2.2 (by omega)
-        let g1_rot : Fin n → ℕ := fun j ↦ g ⟨(j.1 + r_idx1.1) % n, Nat.mod_lt _ hn_pos⟩
-        let w1_rot : List Bool := w₁.rotate r_idx1.1
+        have hr2_false : w₂[r_idx2.val]'(by omega) = false := hfind2.2.2.2.2 (by omega)
+        let g1_rot : Fin n → ℕ := fun j ↦ g ⟨(j.val + r_idx1.val) % n, Nat.mod_lt _ hn_pos⟩
+        let w1_rot : List Bool := w₁.rotate r_idx1.val
         have hw1_rot_len : w1_rot.length = n := by simp [w1_rot, hn1]
         have hw1_rot_0 : w1_rot[0]'(by omega) = false := by
-          simp only [w1_rot, getElem_rotate, Nat.zero_add, hn1, Nat.mod_eq_of_lt r_idx1.2]
+          simp only [w1_rot, getElem_rotate, Nat.zero_add, hn1, Nat.mod_eq_of_lt r_idx1.isLt]
           exact hr1_false
-        have hv1_eq : (fun j : Fin n ↦ v1 ⟨(j.1 + r_idx1.1) % n, Nat.mod_lt _ hn_pos⟩) =
-            fun j : Fin n ↦ w1_rot[j.1]'(by omega) := by
+        have hv1_eq : (fun j : Fin n ↦ v1 ⟨(j.val + r_idx1.val) % n, Nat.mod_lt _ hn_pos⟩) =
+            fun j : Fin n ↦ w1_rot[j.val]'(by omega) := by
           ext j; simp only [v1, w1_rot, getElem_rotate, hn1]
         have hw1_rot_cnt : w1_rot.count false = m :=
-          ((IsRotated.symm ⟨r_idx1.1, rfl⟩).perm.count_eq false).trans hm
-        let g2_rot : Fin n → ℕ := fun j ↦ g ⟨(j.1 + r_idx2.1) % n, Nat.mod_lt _ hn_pos⟩
-        let w2_rot : List Bool := w₂.rotate r_idx2.1
+          ((IsRotated.symm ⟨r_idx1.val, rfl⟩).perm.count_eq false).trans hm
+        let g2_rot : Fin n → ℕ := fun j ↦ g ⟨(j.val + r_idx2.val) % n, Nat.mod_lt _ hn_pos⟩
+        let w2_rot : List Bool := w₂.rotate r_idx2.val
         have hw2_rot_len : w2_rot.length = n := by simp [w2_rot, hn2]
         have hw2_rot_0 : w2_rot[0]'(by omega) = false := by
-          simp only [w2_rot, getElem_rotate, Nat.zero_add, hn2, Nat.mod_eq_of_lt r_idx2.2]
+          simp only [w2_rot, getElem_rotate, Nat.zero_add, hn2, Nat.mod_eq_of_lt r_idx2.isLt]
           exact hr2_false
-        have hv2_eq : (fun j : Fin n ↦ v2 ⟨(j.1 + r_idx2.1) % n, Nat.mod_lt _ hn_pos⟩) =
-            fun j : Fin n ↦ w2_rot[j.1]'(by omega) := by
+        have hv2_eq : (fun j : Fin n ↦ v2 ⟨(j.val + r_idx2.val) % n, Nat.mod_lt _ hn_pos⟩) =
+            fun j : Fin n ↦ w2_rot[j.val]'(by omega) := by
           ext j; simp only [v2, w2_rot, getElem_rotate, hn2]
         have hw2_rot_cnt : w2_rot.count false = m :=
-          ((IsRotated.symm ⟨r_idx2.1, rfl⟩).perm.count_eq false).trans hm2
+          ((IsRotated.symm ⟨r_idx2.val, rfl⟩).perm.count_eq false).trans hm2
         have hrot1 := insertAtGaps_gapRep_rotate hn_pos v1 g true r_idx1
         have hrot2 := insertAtGaps_gapRep_rotate hn_pos v2 g true r_idx2
         rw [hv1_eq] at hrot1
@@ -978,8 +984,9 @@ theorem two_binary_words_isCyclicallyEqualizable_iff {w₁ w₂ : List Bool}
             have hmod : (k : ℤ) % w.length = k :=
               Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr hlt)
             simp [cumFalse, hdiv, hmod]
-        have hperm_eq : w1'.rotate (r_idx1.1 + ∑ j : Fin n, if j.1 < r_idx1.1 then g j else 0) =
-            w2'.rotate (r_idx2.1 + ∑ j : Fin n, if j.1 < r_idx2.1 then g j else 0) := by
+        have hperm_eq : w1'.rotate (r_idx1.val +
+            ∑ j : Fin n, if j.val < r_idx1.val then g j else 0) =
+            w2'.rotate (r_idx2.val + ∑ j : Fin n, if j.val < r_idx2.val then g j else 0) := by
           change (insertAtGaps (gapRep g true) v1).rotate _ =
             (insertAtGaps (gapRep g true) v2).rotate _
           rw [hrot1, hrot2, hfl1, hfl2]
@@ -993,138 +1000,142 @@ theorem two_binary_words_isCyclicallyEqualizable_iff {w₁ w₂ : List Bool}
           simp only [Function.comp_apply, Fin.val_cast]
           congr 2
           have hblock_rot : ∀ (w : List Bool) (hwl : w.length = n) (hwm : w.count false = m)
-              (r : Fin n) (hrf : w[r.1]'(by omega) = false) (j : Fin n),
-              ((w.rotate r.1).take (j.1 + 1)).count false - 1 =
-                ((cumFalse w m (((j.1 + r.1) % n : ℕ) + 1) - cumFalse w m (r.1 + 1)) %
+              (r : Fin n) (hrf : w[r.val]'(by omega) = false) (j : Fin n),
+              ((w.rotate r.val).take (j.val + 1)).count false - 1 =
+                ((cumFalse w m (((j.val + r.val) % n : ℕ) + 1) - cumFalse w m (r.val + 1)) %
                   (m : ℤ)).toNat := by
             intro w hwl hwm r hrf j
-            have hj2 : j.1 < n := j.2
-            have hr2 : r.1 < n := r.2
-            have hr_succ_cnt : (w.take (r.1 + 1)).count false = (w.take r.1).count false + 1 := by
-              rw [count_false_take_succ (by omega : r.1 < w.length)]; simp [hrf]
-            have hcf_r : cumFalse w m ((r.1 : ℤ) + 1) = ((w.take (r.1 + 1)).count false : ℤ) := by
-              exact_mod_cast hcf_nat w hwl hwm (r.1 + 1) hr2
-            have hcf_k : cumFalse w m ((((j.1 + r.1) % n : ℕ) : ℤ) + 1) =
-                ((w.take ((j.1 + r.1) % n + 1)).count false : ℤ) := by
-              exact_mod_cast hcf_nat w hwl hwm ((j.1 + r.1) % n + 1) (Nat.mod_lt _ hn_pos)
-            have hrot_take : (w.rotate r.1).take (j.1 + 1) =
-                if j.1 + 1 ≤ n - r.1 then (w.drop r.1).take (j.1 + 1)
-                else w.drop r.1 ++ w.take (j.1 + 1 - (n - r.1)) := by
-              rw [rotate_eq_drop_append_take (by omega : r.1 ≤ w.length),
+            have hj2 : j.val < n := j.isLt
+            have hr2 : r.val < n := r.isLt
+            have hr_succ_cnt : (w.take (r.val + 1)).count false =
+                (w.take r.val).count false + 1 := by
+              rw [count_false_take_succ (by omega : r.val < w.length)]; simp [hrf]
+            have hcf_r : cumFalse w m ((r.val : ℤ) + 1) =
+                ((w.take (r.val + 1)).count false : ℤ) := by
+              exact_mod_cast hcf_nat w hwl hwm (r.val + 1) hr2
+            have hcf_k : cumFalse w m ((((j.val + r.val) % n : ℕ) : ℤ) + 1) =
+                ((w.take ((j.val + r.val) % n + 1)).count false : ℤ) := by
+              exact_mod_cast hcf_nat w hwl hwm ((j.val + r.val) % n + 1) (Nat.mod_lt _ hn_pos)
+            have hrot_take : (w.rotate r.val).take (j.val + 1) =
+                if j.val + 1 ≤ n - r.val then (w.drop r.val).take (j.val + 1)
+                else w.drop r.val ++ w.take (j.val + 1 - (n - r.val)) := by
+              rw [rotate_eq_drop_append_take (by omega : r.val ≤ w.length),
                 take_append, length_drop, hwl]
               split_ifs with hle
-              · have h0 : j.1 + 1 - (n - r.1) = 0 := by omega
+              · have h0 : j.val + 1 - (n - r.val) = 0 := by omega
                 simp [h0]
-              · have h1 : (w.drop r.1).take (j.1 + 1) = w.drop r.1 :=
+              · have h1 : (w.drop r.val).take (j.val + 1) = w.drop r.val :=
                   take_of_length_le (by rw [length_drop, hwl]; omega)
-                have h2 : (w.take r.1).take (j.1 + 1 - (n - r.1)) =
-                    w.take (j.1 + 1 - (n - r.1)) := by
+                have h2 : (w.take r.val).take (j.val + 1 - (n - r.val)) =
+                    w.take (j.val + 1 - (n - r.val)) := by
                   rw [take_take, Nat.min_eq_left (by omega)]
                 rw [h1, h2]
-            have hdrop_cnt : (w.drop r.1).count false + (w.take r.1).count false = m := by
-              have hsp := congrArg (List.count false) (take_append_drop r.1 w)
+            have hdrop_cnt : (w.drop r.val).count false + (w.take r.val).count false = m := by
+              have hsp := congrArg (List.count false) (take_append_drop r.val w)
               rw [count_append, Nat.add_comm, hwm] at hsp
               exact hsp
             rw [hrot_take, hcf_r, hcf_k]
             split_ifs with hle
-            · have hmod_eq : (j.1 + r.1) % n = j.1 + r.1 := Nat.mod_eq_of_lt (by omega)
-              rw [hmod_eq, take_drop, show r.1 + (j.1 + 1) = j.1 + r.1 + 1 by omega]
-              have hsp : w.take r.1 ++ (w.take (j.1 + r.1 + 1)).drop r.1 =
-                  w.take (j.1 + r.1 + 1) := by
-                have := take_append_drop r.1 (w.take (j.1 + r.1 + 1))
+            · have hmod_eq : (j.val + r.val) % n = j.val + r.val := Nat.mod_eq_of_lt (by omega)
+              rw [hmod_eq, take_drop, show r.val + (j.val + 1) = j.val + r.val + 1 by omega]
+              have hsp : w.take r.val ++ (w.take (j.val + r.val + 1)).drop r.val =
+                  w.take (j.val + r.val + 1) := by
+                have := take_append_drop r.val (w.take (j.val + r.val + 1))
                 rwa [take_take, Nat.min_eq_left (by omega)] at this
-              have hcnt_sp : ((w.take (j.1 + r.1 + 1)).drop r.1).count false +
-                  (w.take r.1).count false = (w.take (j.1 + r.1 + 1)).count false := by
+              have hcnt_sp : ((w.take (j.val + r.val + 1)).drop r.val).count false +
+                  (w.take r.val).count false = (w.take (j.val + r.val + 1)).count false := by
                 have h := congrArg (List.count false) hsp
                 rwa [count_append, Nat.add_comm] at h
-              have hle_cnt : (w.take (r.1 + 1)).count false ≤
-                  (w.take (j.1 + r.1 + 1)).count false := by
-                have htake_pre : w.take (r.1 + 1) =
-                    (w.take (j.1 + r.1 + 1)).take (r.1 + 1) := by
+              have hle_cnt : (w.take (r.val + 1)).count false ≤
+                  (w.take (j.val + r.val + 1)).count false := by
+                have htake_pre : w.take (r.val + 1) =
+                    (w.take (j.val + r.val + 1)).take (r.val + 1) := by
                   rw [take_take, Nat.min_eq_left (by omega)]
                 rw [htake_pre]
                 exact (take_sublist _ _).count_le false
-              have hbd : (w.take (j.1 + r.1 + 1)).count false ≤ m := by
+              have hbd : (w.take (j.val + r.val + 1)).count false ≤ m := by
                 rw [← hwm]; exact (take_sublist _ _).count_le false
-              have hdiff : ((w.take (j.1 + r.1 + 1)).count false : ℤ) -
-                  ((w.take (r.1 + 1)).count false : ℤ) =
-                  ((((w.take (j.1 + r.1 + 1)).drop r.1).count false - 1 : ℕ) : ℤ) := by
-                have : 1 ≤ ((w.take (j.1 + r.1 + 1)).drop r.1).count false := by omega
+              have hdiff : ((w.take (j.val + r.val + 1)).count false : ℤ) -
+                  ((w.take (r.val + 1)).count false : ℤ) =
+                  ((((w.take (j.val + r.val + 1)).drop r.val).count false - 1 : ℕ) : ℤ) := by
+                have : 1 ≤ ((w.take (j.val + r.val + 1)).drop r.val).count false := by omega
                 omega
               rw [hdiff, Int.emod_eq_of_lt (Int.natCast_nonneg _)
                 (Int.ofNat_lt.mpr (by omega)), Int.toNat_natCast]
-            · have hmod_eq : (j.1 + r.1) % n = j.1 + r.1 - n := by
-                conv_lhs => rw [show j.1 + r.1 = (j.1 + r.1 - n) + n by omega]
+            · have hmod_eq : (j.val + r.val) % n = j.val + r.val - n := by
+                conv_lhs => rw [show j.val + r.val = (j.val + r.val - n) + n by omega]
                 rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-              have hk_le : j.1 + 1 - (n - r.1) ≤ r.1 := by omega
-              have hcnt_le : (w.take (j.1 + 1 - (n - r.1))).count false ≤
-                  (w.take r.1).count false := by
-                rw [show w.take (j.1 + 1 - (n - r.1)) =
-                    (w.take r.1).take (j.1 + 1 - (n - r.1)) by
+              have hk_le : j.val + 1 - (n - r.val) ≤ r.val := by omega
+              have hcnt_le : (w.take (j.val + 1 - (n - r.val))).count false ≤
+                  (w.take r.val).count false := by
+                rw [show w.take (j.val + 1 - (n - r.val)) =
+                    (w.take r.val).take (j.val + 1 - (n - r.val)) by
                   rw [take_take, Nat.min_eq_left hk_le]]
                 exact (take_sublist _ _).count_le false
-              rw [hmod_eq, show j.1 + r.1 - n + 1 = j.1 + 1 - (n - r.1) by omega, count_append]
-              have hval_pos : 1 ≤ (w.drop r.1).count false := by
-                have hle_drop : (w.take (r.1 + 1)).count false ≤ m := by
+              rw [hmod_eq, show j.val + r.val - n + 1 =
+                  j.val + 1 - (n - r.val) by omega, count_append]
+              have hval_pos : 1 ≤ (w.drop r.val).count false := by
+                have hle_drop : (w.take (r.val + 1)).count false ≤ m := by
                   rw [← hwm]; exact (take_sublist _ _).count_le false
                 omega
-              have hdiff : ((w.take (j.1 + 1 - (n - r.1))).count false : ℤ) -
-                  ((w.take (r.1 + 1)).count false : ℤ) =
-                  (((w.drop r.1).count false +
-                    (w.take (j.1 + 1 - (n - r.1))).count false - 1 : ℕ) : ℤ) - m := by
+              have hdiff : ((w.take (j.val + 1 - (n - r.val))).count false : ℤ) -
+                  ((w.take (r.val + 1)).count false : ℤ) =
+                  (((w.drop r.val).count false +
+                    (w.take (j.val + 1 - (n - r.val))).count false - 1 : ℕ) : ℤ) - m := by
                 omega
               rw [hdiff, Int.sub_emod_right, Int.emod_eq_of_lt (Int.natCast_nonneg _)
                 (Int.ofNat_lt.mpr (by omega)), Int.toNat_natCast]
           let rotEquiv : Fin n → Fin n ≃ Fin n := fun r ↦
-            { toFun := fun j ↦ ⟨(j.1 + r.1) % n, Nat.mod_lt _ hn_pos⟩
-              invFun := fun k ↦ ⟨(k.1 + (n - r.1)) % n, Nat.mod_lt _ hn_pos⟩
+            { toFun := fun j ↦ ⟨(j.val + r.val) % n, Nat.mod_lt _ hn_pos⟩
+              invFun := fun k ↦ ⟨(k.val + (n - r.val)) % n, Nat.mod_lt _ hn_pos⟩
               left_inv := fun j ↦ by
-                have hj2 := j.2; have hr2 := r.2
+                have hj2 := j.isLt; have hr2 := r.isLt
                 ext; simp only []
-                by_cases hlt : j.1 + r.1 < n
-                · rw [Nat.mod_eq_of_lt hlt, show j.1 + r.1 + (n - r.1) = j.1 + n by omega,
+                by_cases hlt : j.val + r.val < n
+                · rw [Nat.mod_eq_of_lt hlt, show j.val + r.val + (n - r.val) = j.val + n by omega,
                     Nat.add_mod_right, Nat.mod_eq_of_lt hj2]
-                · have hm1 : (j.1 + r.1) % n = j.1 + r.1 - n := by
-                    conv_lhs => rw [show j.1 + r.1 = (j.1 + r.1 - n) + n by omega]
+                · have hm1 : (j.val + r.val) % n = j.val + r.val - n := by
+                    conv_lhs => rw [show j.val + r.val = (j.val + r.val - n) + n by omega]
                     rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-                  rw [hm1, show j.1 + r.1 - n + (n - r.1) = j.1 by omega, Nat.mod_eq_of_lt hj2]
+                  rw [hm1, show j.val + r.val - n + (n - r.val) =
+                      j.val by omega, Nat.mod_eq_of_lt hj2]
               right_inv := fun k ↦ by
-                have hk2 := k.2; have hr2 := r.2
+                have hk2 := k.isLt; have hr2 := r.isLt
                 ext; simp only []
-                by_cases hlt : k.1 < r.1
-                · rw [Nat.mod_eq_of_lt (by omega : k.1 + (n - r.1) < n),
-                    show k.1 + (n - r.1) + r.1 = k.1 + n by omega, Nat.add_mod_right,
+                by_cases hlt : k.val < r.val
+                · rw [Nat.mod_eq_of_lt (by omega : k.val + (n - r.val) < n),
+                    show k.val + (n - r.val) + r.val = k.val + n by omega, Nat.add_mod_right,
                     Nat.mod_eq_of_lt hk2]
-                · have hm1 : (k.1 + (n - r.1)) % n = k.1 - r.1 := by
-                    conv_lhs => rw [show k.1 + (n - r.1) = (k.1 - r.1) + n by omega]
+                · have hm1 : (k.val + (n - r.val)) % n = k.val - r.val := by
+                    conv_lhs => rw [show k.val + (n - r.val) = (k.val - r.val) + n by omega]
                     rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-                  rw [hm1, show k.1 - r.1 + r.1 = k.1 by omega, Nat.mod_eq_of_lt hk2] }
-          let t' : Fin m := ⟨(t.1 + 1) % m, Nat.mod_lt _ hm_pos⟩
-          have hT_r1 : T (r_idx1.1 + 1) = 1 := by
-            have hcf1 := hcf_nat w₁ hn1 hm (r_idx1.1 + 1) r_idx1.2
+                  rw [hm1, show k.val - r.val + r.val = k.val by omega, Nat.mod_eq_of_lt hk2] }
+          let t' : Fin m := ⟨(t.val + 1) % m, Nat.mod_lt _ hm_pos⟩
+          have hT_r1 : T (r_idx1.val + 1) = 1 := by
+            have hcf1 := hcf_nat w₁ hn1 hm (r_idx1.val + 1) r_idx1.isLt
             have h1_pos := hfind1.1
             have htk := hfind1.2.2.1
-            rw [show start0 w₁ 1 = r_idx1.1 + 1 by dsimp [r_idx1]; omega] at htk
+            rw [show start0 w₁ 1 = r_idx1.val + 1 by dsimp [r_idx1]; omega] at htk
             dsimp [T]
-            have hcf1' : cumFalse w₁ m ((r_idx1.1 : ℤ) + 1) =
-                ((w₁.take (r_idx1.1 + 1)).count false : ℤ) := by exact_mod_cast hcf1
+            have hcf1' : cumFalse w₁ m ((r_idx1.val : ℤ) + 1) =
+                ((w₁.take (r_idx1.val + 1)).count false : ℤ) := by exact_mod_cast hcf1
             rw [hcf1', htk]
             rfl
-          have hU_r2 : U (r_idx2.1 + 1) = s2_r := by
-            have hcf2 := hcf_nat w₂ hn2 hm2 (r_idx2.1 + 1) r_idx2.2
+          have hU_r2 : U (r_idx2.val + 1) = s2_r := by
+            have hcf2 := hcf_nat w₂ hn2 hm2 (r_idx2.val + 1) r_idx2.isLt
             have h2_pos := hfind2.1
             have htk := hfind2.2.2.1
-            rw [show start0 w₂ s2_r = r_idx2.1 + 1 by dsimp [r_idx2]; omega] at htk
+            rw [show start0 w₂ s2_r = r_idx2.val + 1 by dsimp [r_idx2]; omega] at htk
             dsimp [U]
-            have hcf2' : cumFalse w₂ m ((r_idx2.1 : ℤ) + 1) =
-                ((w₂.take (r_idx2.1 + 1)).count false : ℤ) := by exact_mod_cast hcf2
+            have hcf2' : cumFalse w₂ m ((r_idx2.val : ℤ) + 1) =
+                ((w₂.take (r_idx2.val + 1)).count false : ℤ) := by exact_mod_cast hcf2
             rw [hcf2', htk]
-          have hLHS_sum : (∑ j : Fin n, if (w1_rot.take (j.1 + 1)).count false - 1 = t.1
+          have hLHS_sum : (∑ j : Fin n, if (w1_rot.take (j.val + 1)).count false - 1 = t.val
               then g1_rot j + 1 else 0) = ∑ k : Fin n, if src k = t' then y k else 0 := by
-            have hrew : (∑ j : Fin n, if (w1_rot.take (j.1 + 1)).count false - 1 = t.1
+            have hrew : (∑ j : Fin n, if (w1_rot.take (j.val + 1)).count false - 1 = t.val
                 then g1_rot j + 1 else 0) =
                 ∑ j : Fin n, (fun k : Fin n ↦
-                  if ((T (k.1 + 1) - T (r_idx1.1 + 1)) % (m : ℤ)).toNat = t.1
+                  if ((T (k.val + 1) - T (r_idx1.val + 1)) % (m : ℤ)).toNat = t.val
                   then y k else 0) (rotEquiv r_idx1 j) := by
               refine Finset.sum_congr rfl fun j _ ↦ ?_
               rw [hblock_rot w₁ hn1 hm r_idx1 hr1_false j]
@@ -1135,53 +1146,55 @@ theorem two_binary_words_isCyclicallyEqualizable_iff {w₁ w₂ : List Bool}
               rfl
             have hcomp := Fintype.sum_equiv (rotEquiv r_idx1)
               (fun j : Fin n ↦ (fun k : Fin n ↦
-                if ((T (k.1 + 1) - T (r_idx1.1 + 1)) % (m : ℤ)).toNat = t.1
+                if ((T (k.val + 1) - T (r_idx1.val + 1)) % (m : ℤ)).toNat = t.val
                 then y k else 0) (rotEquiv r_idx1 j))
               (fun k : Fin n ↦
-                if ((T (k.1 + 1) - T (r_idx1.1 + 1)) % (m : ℤ)).toNat = t.1
+                if ((T (k.val + 1) - T (r_idx1.val + 1)) % (m : ℤ)).toNat = t.val
                 then y k else 0)
               (fun _ ↦ rfl)
             rw [hrew, hcomp]
             refine Finset.sum_congr rfl fun k _ ↦ ?_
-            have hiff : ((T (k.1 + 1) - T (r_idx1.1 + 1)) % (m : ℤ)).toNat = t.1 ↔
+            have hiff : ((T (k.val + 1) - T (r_idx1.val + 1)) % (m : ℤ)).toNat = t.val ↔
                 src k = t' := by
               rw [hT_r1]
-              have hnn : 0 ≤ (T (k.1 + 1) - 1) % (m : ℤ) := Int.emod_nonneg _ h0_pos.ne'
-              have hsrc_nn : 0 ≤ (T (k.1 + 1)) % (m : ℤ) := Int.emod_nonneg _ h0_pos.ne'
-              have ht_mod : (t.1 : ℤ) % (m : ℤ) = t.1 :=
-                Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr t.2)
-              have ht'_mod : (t'.1 : ℤ) = ((t.1 : ℤ) + 1) % (m : ℤ) := by
+              have hnn : 0 ≤ (T (k.val + 1) - 1) % (m : ℤ) := Int.emod_nonneg _ h0_pos.ne'
+              have hsrc_nn : 0 ≤ (T (k.val + 1)) % (m : ℤ) := Int.emod_nonneg _ h0_pos.ne'
+              have ht_mod : (t.val : ℤ) % (m : ℤ) = t.val :=
+                Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr t.isLt)
+              have ht'_mod : (t'.val : ℤ) = ((t.val : ℤ) + 1) % (m : ℤ) := by
                 simp only [t']; push_cast; rfl
               constructor
               · intro h
                 ext
-                have h1 : (T (k.1 + 1) - 1) % (m : ℤ) = (t.1 : ℤ) % (m : ℤ) := by
+                have h1 : (T (k.val + 1) - 1) % (m : ℤ) = (t.val : ℤ) % (m : ℤ) := by
                   have := congrArg (fun z : ℕ ↦ (z : ℤ)) h
                   rwa [Int.toNat_of_nonneg hnn, ← ht_mod] at this
-                have h0 : (T (k.1 + 1) - ((t.1 : ℤ) + 1)) % (m : ℤ) = 0 := by
-                  rw [show T (k.1 + 1) - ((t.1 : ℤ) + 1) = (T (k.1 + 1) - 1) - t.1 by ring]
+                have h0 : (T (k.val + 1) - ((t.val : ℤ) + 1)) % (m : ℤ) = 0 := by
+                  rw [show T (k.val + 1) - ((t.val : ℤ) + 1) = (T (k.val + 1) - 1) - t.val by ring]
                   exact Int.emod_eq_emod_iff_emod_sub_eq_zero.mp h1
-                have h2 : T (k.1 + 1) % (m : ℤ) = ((t.1 : ℤ) + 1) % (m : ℤ) :=
+                have h2 : T (k.val + 1) % (m : ℤ) = ((t.val : ℤ) + 1) % (m : ℤ) :=
                   Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr h0
                 simp only [src]
                 exact Nat.cast_inj.mp (by rw [Int.toNat_of_nonneg hsrc_nn, h2, ← ht'_mod])
               · intro h
-                have hv : ((src k).1 : ℤ) = (t'.1 : ℤ) := congrArg (fun x : Fin m ↦ (x.1 : ℤ)) h
+                have hv : ((src k).val : ℤ) = (t'.val : ℤ) :=
+                    congrArg (fun x : Fin m ↦ (x.val : ℤ)) h
                 simp only [src] at hv
                 rw [Int.toNat_of_nonneg hsrc_nn, ht'_mod] at hv
-                have h0 : (T (k.1 + 1) - 1 - (t.1 : ℤ)) % (m : ℤ) = 0 := by
-                  rw [show T (k.1 + 1) - 1 - (t.1 : ℤ) = T (k.1 + 1) - ((t.1 : ℤ) + 1) by ring]
+                have h0 : (T (k.val + 1) - 1 - (t.val : ℤ)) % (m : ℤ) = 0 := by
+                  rw [show T (k.val + 1) - 1 - (t.val : ℤ) =
+                      T (k.val + 1) - ((t.val : ℤ) + 1) by ring]
                   exact Int.emod_eq_emod_iff_emod_sub_eq_zero.mp hv
-                have hsub : (T (k.1 + 1) - 1) % (m : ℤ) = t.1 := by
+                have hsub : (T (k.val + 1) - 1) % (m : ℤ) = t.val := by
                   rw [← ht_mod]; exact Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr h0
                 exact Nat.cast_inj.mp (by rw [Int.toNat_of_nonneg hnn, hsub])
             simp [hiff]
-          have hRHS_sum : (∑ j : Fin n, if (w2_rot.take (j.1 + 1)).count false - 1 = t.1
+          have hRHS_sum : (∑ j : Fin n, if (w2_rot.take (j.val + 1)).count false - 1 = t.val
               then g2_rot j + 1 else 0) = ∑ k : Fin n, if tgt k = t' then y k else 0 := by
-            have hrew : (∑ j : Fin n, if (w2_rot.take (j.1 + 1)).count false - 1 = t.1
+            have hrew : (∑ j : Fin n, if (w2_rot.take (j.val + 1)).count false - 1 = t.val
                 then g2_rot j + 1 else 0) =
                 ∑ j : Fin n, (fun k : Fin n ↦
-                  if ((U (k.1 + 1) - U (r_idx2.1 + 1)) % (m : ℤ)).toNat = t.1
+                  if ((U (k.val + 1) - U (r_idx2.val + 1)) % (m : ℤ)).toNat = t.val
                   then y k else 0) (rotEquiv r_idx2 j) := by
               refine Finset.sum_congr rfl fun j _ ↦ ?_
               rw [hblock_rot w₂ hn2 hm2 r_idx2 hr2_false j]
@@ -1192,69 +1205,71 @@ theorem two_binary_words_isCyclicallyEqualizable_iff {w₁ w₂ : List Bool}
               rfl
             have hcomp := Fintype.sum_equiv (rotEquiv r_idx2)
               (fun j : Fin n ↦ (fun k : Fin n ↦
-                if ((U (k.1 + 1) - U (r_idx2.1 + 1)) % (m : ℤ)).toNat = t.1
+                if ((U (k.val + 1) - U (r_idx2.val + 1)) % (m : ℤ)).toNat = t.val
                 then y k else 0) (rotEquiv r_idx2 j))
               (fun k : Fin n ↦
-                if ((U (k.1 + 1) - U (r_idx2.1 + 1)) % (m : ℤ)).toNat = t.1
+                if ((U (k.val + 1) - U (r_idx2.val + 1)) % (m : ℤ)).toNat = t.val
                 then y k else 0)
               (fun _ ↦ rfl)
             rw [hrew, hcomp]
             refine Finset.sum_congr rfl fun k _ ↦ ?_
-            have hs2_mod : (s2_r : ℤ) % (m : ℤ) = (1 + (s.1 : ℤ)) % (m : ℤ) := by
-              have h1 : (s2_r : ℤ) = ((1 + s.1 - 1) % m : ℕ) + 1 := by simp [s2_r]
-              have h2 : (((1 + s.1 - 1) % m : ℕ) : ℤ) = (s.1 : ℤ) % (m : ℤ) := by
-                have : 1 + s.1 - 1 = s.1 := by omega
+            have hs2_mod : (s2_r : ℤ) % (m : ℤ) = (1 + (s.val : ℤ)) % (m : ℤ) := by
+              have h1 : (s2_r : ℤ) = ((1 + s.val - 1) % m : ℕ) + 1 := by simp [s2_r]
+              have h2 : (((1 + s.val - 1) % m : ℕ) : ℤ) = (s.val : ℤ) % (m : ℤ) := by
+                have : 1 + s.val - 1 = s.val := by omega
                 rw [this]; push_cast; rfl
-              rw [h1, h2, Int.add_emod, Int.emod_emod, ← Int.add_emod, Int.add_comm (s.1 : ℤ) 1]
-            have hs2_sub0 : ((s2_r : ℤ) - (1 + (s.1 : ℤ))) % (m : ℤ) = 0 :=
+              rw [h1, h2, Int.add_emod, Int.emod_emod, ← Int.add_emod, Int.add_comm (s.val : ℤ) 1]
+            have hs2_sub0 : ((s2_r : ℤ) - (1 + (s.val : ℤ))) % (m : ℤ) = 0 :=
               Int.emod_eq_emod_iff_emod_sub_eq_zero.mp hs2_mod
-            have hiff : ((U (k.1 + 1) - U (r_idx2.1 + 1)) % (m : ℤ)).toNat = t.1 ↔
+            have hiff : ((U (k.val + 1) - U (r_idx2.val + 1)) % (m : ℤ)).toNat = t.val ↔
                 tgt k = t' := by
               rw [hU_r2]
-              have hnn : 0 ≤ (U (k.1 + 1) - (s2_r : ℤ)) % (m : ℤ) := Int.emod_nonneg _ h0_pos.ne'
-              have htgt_nn : 0 ≤ (U (k.1 + 1) - (s.1 : ℤ)) % (m : ℤ) :=
+              have hnn : 0 ≤ (U (k.val + 1) - (s2_r : ℤ)) % (m : ℤ) := Int.emod_nonneg _ h0_pos.ne'
+              have htgt_nn : 0 ≤ (U (k.val + 1) - (s.val : ℤ)) % (m : ℤ) :=
                 Int.emod_nonneg _ h0_pos.ne'
-              have ht_mod : (t.1 : ℤ) % (m : ℤ) = t.1 :=
-                Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr t.2)
-              have ht'_mod : (t'.1 : ℤ) = ((t.1 : ℤ) + 1) % (m : ℤ) := by
+              have ht_mod : (t.val : ℤ) % (m : ℤ) = t.val :=
+                Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr t.isLt)
+              have ht'_mod : (t'.val : ℤ) = ((t.val : ℤ) + 1) % (m : ℤ) := by
                 simp only [t']; push_cast; rfl
               constructor
               · intro h
                 ext
-                have h1 : (U (k.1 + 1) - (s2_r : ℤ)) % (m : ℤ) = (t.1 : ℤ) % (m : ℤ) := by
+                have h1 : (U (k.val + 1) - (s2_r : ℤ)) % (m : ℤ) = (t.val : ℤ) % (m : ℤ) := by
                   have := congrArg (fun z : ℕ ↦ (z : ℤ)) h
                   rwa [Int.toNat_of_nonneg hnn, ← ht_mod] at this
-                have h0_a : (U (k.1 + 1) - (s2_r : ℤ) - t.1) % (m : ℤ) = 0 :=
+                have h0_a : (U (k.val + 1) - (s2_r : ℤ) - t.val) % (m : ℤ) = 0 :=
                   Int.emod_eq_emod_iff_emod_sub_eq_zero.mp h1
-                have h0_b : ((U (k.1 + 1) - (s.1 : ℤ)) - ((t.1 : ℤ) + 1)) % (m : ℤ) = 0 := by
-                  rw [show (U (k.1 + 1) - (s.1 : ℤ)) - ((t.1 : ℤ) + 1) =
-                      (U (k.1 + 1) - (s2_r : ℤ) - t.1) + ((s2_r : ℤ) - (1 + (s.1 : ℤ))) by ring,
+                have h0_b : ((U (k.val + 1) - (s.val : ℤ)) - ((t.val : ℤ) + 1)) % (m : ℤ) = 0 := by
+                  rw [show (U (k.val + 1) - (s.val : ℤ)) - ((t.val : ℤ) + 1) =
+                      (U (k.val + 1) - (s2_r : ℤ) - t.val) + ((s2_r : ℤ) - (1 +
+                          (s.val : ℤ))) by ring,
                     Int.add_emod, h0_a, hs2_sub0, Int.add_zero, Int.zero_emod]
-                have h2 : (U (k.1 + 1) - (s.1 : ℤ)) % (m : ℤ) = ((t.1 : ℤ) + 1) % (m : ℤ) :=
+                have h2 : (U (k.val + 1) - (s.val : ℤ)) % (m : ℤ) = ((t.val : ℤ) + 1) % (m : ℤ) :=
                   Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr h0_b
                 simp only [tgt]
                 exact Nat.cast_inj.mp (by rw [Int.toNat_of_nonneg htgt_nn, h2, ← ht'_mod])
               · intro h
-                have hv : ((tgt k).1 : ℤ) = (t'.1 : ℤ) := congrArg (fun x : Fin m ↦ (x.1 : ℤ)) h
+                have hv : ((tgt k).val : ℤ) = (t'.val : ℤ) :=
+                    congrArg (fun x : Fin m ↦ (x.val : ℤ)) h
                 simp only [tgt] at hv
                 rw [Int.toNat_of_nonneg htgt_nn, ht'_mod] at hv
-                have h0_b : ((U (k.1 + 1) - (s.1 : ℤ)) - ((t.1 : ℤ) + 1)) % (m : ℤ) = 0 :=
+                have h0_b : ((U (k.val + 1) - (s.val : ℤ)) - ((t.val : ℤ) + 1)) % (m : ℤ) = 0 :=
                   Int.emod_eq_emod_iff_emod_sub_eq_zero.mp hv
-                have h0_a : (U (k.1 + 1) - (s2_r : ℤ) - t.1) % (m : ℤ) = 0 := by
-                  rw [show U (k.1 + 1) - (s2_r : ℤ) - t.1 =
-                      ((U (k.1 + 1) - (s.1 : ℤ)) - ((t.1 : ℤ) + 1)) -
-                        ((s2_r : ℤ) - (1 + (s.1 : ℤ))) by ring,
+                have h0_a : (U (k.val + 1) - (s2_r : ℤ) - t.val) % (m : ℤ) = 0 := by
+                  rw [show U (k.val + 1) - (s2_r : ℤ) - t.val =
+                      ((U (k.val + 1) - (s.val : ℤ)) - ((t.val : ℤ) + 1)) -
+                        ((s2_r : ℤ) - (1 + (s.val : ℤ))) by ring,
                     Int.sub_emod, h0_b, hs2_sub0, Int.sub_zero, Int.zero_emod]
-                have hsub : (U (k.1 + 1) - (s2_r : ℤ)) % (m : ℤ) = t.1 := by
+                have hsub : (U (k.val + 1) - (s2_r : ℤ)) % (m : ℤ) = t.val := by
                   rw [← ht_mod]; exact Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr h0_a
                 exact Nat.cast_inj.mp (by rw [Int.toNat_of_nonneg hnn, hsub])
             simp [hiff]
           rw [hLHS_sum, hRHS_sum, hy_bal t']
         have hrot_12 : w1' ~r w2' := by
           have h1 : w1' ~r
-              w1'.rotate (r_idx1.1 + ∑ j : Fin n, if j.1 < r_idx1.1 then g j else 0) :=
+              w1'.rotate (r_idx1.val + ∑ j : Fin n, if j.val < r_idx1.val then g j else 0) :=
             ⟨_, rfl⟩
-          have h2 : w2'.rotate (r_idx2.1 + ∑ j : Fin n, if j.1 < r_idx2.1 then g j else 0) ~r
+          have h2 : w2'.rotate (r_idx2.val + ∑ j : Fin n, if j.val < r_idx2.val then g j else 0) ~r
               w2' :=
             IsRotated.symm ⟨_, rfl⟩
           exact h1.trans (hperm_eq ▸ h2)

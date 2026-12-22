@@ -33,6 +33,11 @@ Associated with Dissipative Systems*, Chapman & Hall/CRC, 1999): if `S` is a com
   `lp.sublinearDampedDiagSemigroup_isGevrey` — concrete infinite-dimensional contraction semigroup
   on `ℓ^2(ℕ, ℂ)` with eigenvalues `-(n + 1) ^ μ + i (n + 1)` (`0 < μ < 1`) inhabiting Taylor's
   hypotheses.
+
+## References
+
+* Matteo Caggio, Filippo Dell'Oro, *Gevrey regularity for the Euler-Bernoulli beam equation with
+  localized structural damping*, arXiv:2212.07110 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,7 +61,7 @@ private lemma pow_div_exp_le_factorial : ∀ n : ℕ, ((n : ℝ) / Real.exp 1) ^
       have h1 : (1 + 1 / (n : ℝ)) ^ n ≤ Real.exp 1 :=
         (pow_le_pow_left₀ (by positivity)
           ((Real.add_one_le_exp (1 / (n : ℝ))).trans_eq' (add_comm _ _)) n).trans_eq
-          (by rw [← Real.exp_nat_mul, mul_one_div_cancel hnp.ne'])
+          (by rw [← Real.exp_natCast_mul, mul_one_div_cancel hnp.ne'])
       have hstep : (((n + 1 : ℕ) : ℝ) / Real.exp 1) ^ (n + 1) =
           (((n + 1 : ℕ) : ℝ) / Real.exp 1) *
             ((1 + 1 / (n : ℝ)) ^ n * ((n : ℝ) / Real.exp 1) ^ n) := by
@@ -234,7 +239,7 @@ such that every `i b` with `|b| ≥ B₀` lies in `A.resolventSet` and satisfies
 theorem isGevrey_of_resolvent_imag_decay (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) {μ δ : ℝ} (hμ₀ : 0 < μ) (hμ₁ : μ < 1)
     (hdecay : ∃ B₀ ≥ (1 : ℝ), ∃ C₀ > (0 : ℝ), ∀ b : ℝ, B₀ ≤ |b| →
-      (b : ℂ) * Complex.I ∈ (S.complexGenerator hS).resolventSet ∧
+      (b : ℂ) * Complex.I ∈ (S.complexGenerator hS).continuousResolventSet ∧
         ‖LinearPMap.resolvent (S.complexGenerator hS) ((b : ℂ) * Complex.I)‖ ≤ C₀ / |b| ^ μ)
     (hδ : 1 / μ < δ) :
     S.IsGevrey δ := by
@@ -393,7 +398,7 @@ theorem sublinearDampedDiagSemigroup_resolvent_imag {μ : ℝ} (hμ₀ : 0 < μ)
     {b : ℝ} (hb : 1 ≤ |b|) :
     let S := (sublinearDampedDiagSemigroup μ hμ₀).toStronglyContinuousSemigroup
     let hS := sublinearDampedDiagSemigroup_isComplexLinear μ hμ₀
-    (b : ℂ) * Complex.I ∈ (S.complexGenerator hS).resolventSet ∧
+    (b : ℂ) * Complex.I ∈ (S.complexGenerator hS).continuousResolventSet ∧
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((b : ℂ) * Complex.I)‖ ≤ 4 / |b| ^ μ := by
   intro S hS; set A := S.complexGenerator hS
   set lam : ℕ → ℂ := fun n ↦ -(↑(((n : ℝ) + 1) ^ μ) : ℂ) + (((n : ℝ) + 1 : ℝ) : ℂ) * Complex.I
@@ -422,7 +427,8 @@ theorem sublinearDampedDiagSemigroup_resolvent_imag {μ : ℝ} (hμ₀ : 0 < μ)
   have hR_apply : ∀ (v : ℓ^2(ℕ, ℂ)) (n : ℕ), R v n = ((b : ℂ) * Complex.I - lam n)⁻¹ * v n :=
     fun v n ↦ lp.diagonalCLM_apply d_inv v n
   have hgb := (sublinearDampedDiagSemigroup μ hμ₀).hasGrowthBound
-  have h1_mem : (1 : ℂ) ∈ A.resolventSet := S.mem_resolventSet_complexGenerator hS hgb (by simp)
+  have h1_mem : (1 : ℂ) ∈ A.continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hgb (by simp)
   have hre1 : ∀ n : ℕ, 0 < ((1 : ℂ) - lam n).re := fun n ↦ by
     simp only [sub_re, one_re, lam, add_re, neg_re, ofReal_re, mul_re, I_re, mul_zero,
       ofReal_im, I_im, mul_one, sub_self, add_zero, sub_neg_eq_add]; positivity
@@ -462,21 +468,22 @@ theorem sublinearDampedDiagSemigroup_resolvent_imag {μ : ℝ} (hμ₀ : 0 < μ)
     rw [show R = (A.resolvent 1).comp
       (ContinuousLinearMap.id ℂ _ + ((1 : ℂ) - (b : ℂ) * Complex.I) • R) from by
         ext v n; simp only [ContinuousLinearMap.comp_apply, add_apply, ContinuousLinearMap.id_apply,
-          smul_apply, hR1_coord, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply,
-          smul_eq_mul, hR_apply]; have h1 := hne1 n; have h2 := hneb n; field_simp; ring]
+          smul_apply, hR1_coord, smul_eq_mul, hR_apply]
+        have h1 := hne1 n; have h2 := hneb n; field_simp; ring]
     exact LinearPMap.resolvent_mem_domain h1_mem _
   have hA_coord : ∀ (x : A.domain) (n : ℕ), A x n = lam n * (x : ℓ^2(ℕ, ℂ)) n := fun x n ↦ by
     have hcoord := congrArg (fun v : ℓ^2(ℕ, ℂ) ↦ v n) (LinearPMap.resolvent_smul_sub_apply h1_mem x)
-    rw [hR1_coord] at hcoord; simp only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply,
+    rw [hR1_coord] at hcoord
+    simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
       smul_eq_mul] at hcoord
     have hmul := congrArg (((1 : ℂ) - lam n) * ·) hcoord
     rw [← mul_assoc, mul_inv_cancel₀ (hne1 n), one_mul] at hmul; linear_combination -hmul
   have hisRes : LinearPMap.IsResolventAt A ((b : ℂ) * Complex.I) R := ⟨hmem_dom, fun y ↦ by
-    ext n; simp only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+    ext n; simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       hA_coord ⟨R y, hmem_dom y⟩ n, hR_apply]; have h2 := hneb n; field_simp, fun x ↦ by
-    ext n; simp only [hR_apply, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply,
+    ext n; simp only [hR_apply, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
       smul_eq_mul, hA_coord x n]; have h2 := hneb n; field_simp⟩
-  refine ⟨hisRes.mem_resolventSet, ?_⟩
+  refine ⟨hisRes.mem_continuousResolventSet, ?_⟩
   rw [LinearPMap.resolvent_eq_of_isResolventAt hisRes, lp.norm_diagonalCLM]
   exact lp.norm_le_of_forall_le (by positivity) hinv_le
 

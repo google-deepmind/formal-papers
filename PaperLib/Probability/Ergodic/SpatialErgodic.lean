@@ -25,6 +25,11 @@ Convex averaging sequences (`Convex.IsAveragingSeq`), spatial Birkhoff averages
 (`MeasureTheory.spatialBirkhoffAvg`), Tempelman transfer to finite-dimensional inner product spaces,
 Daley–Vere-Jones Proposition 13.4.I for stationary marked Poisson random measures with `SigmaFinite`
 mark measure `ν`, Matthes–Mecke marked Palm equivalence, and witnesses on `ℝ`, `ℝ²`.
+
+## References
+
+* Thomas van der Jagt, Geurt Jongbloed, Martina Vittorietti, *Inverting Poisson-Laguerre
+  tessellations*, arXiv:2606.02065 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -57,6 +57,8 @@ arbitrary universe-polymorphic vertex type `V`, proved unconditionally under sta
 
 * [R. Diestel, *Graph Theory*][diestel2025] (2025), Graduate Texts in Mathematics 173, Ch. 1 & Ch.
   10, doi:10.1007/978-3-662-70107-2.
+* Enrico Celestino Colón, John Urschel, *Hamilton Powers of Eulerian Digraphs*, arXiv:2210.10259
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

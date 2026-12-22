@@ -43,6 +43,12 @@ Reusable Riesz-space band, projection, and Archimedean atomicity theory built on
   `VectorLattice.hasPrincipalProjectionProperty_of_conditionallyCompleteLattice`,
   `VectorLattice.HasPrincipalProjectionProperty.hasCofinalProjectionBands`,
   `VectorLattice.IsAtomic.hasCofinalProjectionBands`
+
+## References
+
+* Mounsif Niouar, Tarik Boukara, Kawtar Ramdane, Youssef Bentaleb, *Decomposition of an $
+  L^{1}(T) $-bounded martingale and Applications in Riesz spaces*, arXiv:2406.19517 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

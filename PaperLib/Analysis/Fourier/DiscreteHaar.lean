@@ -45,6 +45,12 @@ with its canonical bridge to `Convexity.zeroSumHyperplane`:
 `haarIDWT2D`, `haarDWT2DLinearEquiv`, `haarDWT2DHomeomorph`, `haarDWT2DCoarse_eq_sum_div`,
 `haarDWT2DZeroSumLinearEquiv`, `haarDWT2DZeroSumHomeomorph`, `parseval_haarDWT2D`,
 `norm_haarDWT2DDetail_le`, `haarDetailIdx2DEquiv1D`.
+
+## References
+
+* Xun Tang, Lexing Ying, *Solving the Fokker-Planck equation of discretized Dean-Kawasaki models
+  with functional hierarchical tensor*, arXiv:2503.22816 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -59,12 +65,13 @@ namespace Fourier
 section HaarStep1D
 
 private def finTwoMulEquiv (m : ℕ) : Fin m × Fin 2 ≃ Fin (2 * m) where
-  toFun p := ⟨2 * p.1.1 + p.2.1, by omega⟩
-  invFun i := (⟨i.1 / 2, by omega⟩, ⟨i.1 % 2, by omega⟩)
+  toFun p := ⟨2 * p.1.val + p.2.val, by omega⟩
+  invFun i := (⟨i.val / 2, by omega⟩, ⟨i.val % 2, by omega⟩)
   left_inv p := by ext <;> simp <;> omega
   right_inv i := by ext; simp; omega
 private lemma sum_fin_two_mul {M : Type*} [AddCommMonoid M] (m : ℕ) (f : Fin (2 * m) → M) :
-    ∑ i : Fin (2 * m), f i = ∑ j : Fin m, (f ⟨2 * j.1, by omega⟩ + f ⟨2 * j.1 + 1, by omega⟩) := by
+    ∑ i : Fin (2 * m), f i =
+        ∑ j : Fin m, (f ⟨2 * j.val, by omega⟩ + f ⟨2 * j.val + 1, by omega⟩) := by
   rw [← (finTwoMulEquiv m).sum_comp, Fintype.sum_prod_type]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [Fin.sum_univ_two]; rfl
 private lemma sqrt_two_mul_self : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt zero_le_two
@@ -126,39 +133,42 @@ private lemma norm_inv_le_sqrt_mul_norm {ι α : Type*} [Fintype ι] [Fintype α
 
 /-- Single-step 1D Haar coarse (low-pass) filter: `j ↦ (s (2j) + s (2j + 1)) / √2`. -/
 noncomputable def haarStepCoarse {m : ℕ} (s : Fin (2 * m) → ℝ) : Fin m → ℝ :=
-  fun j ↦ (s ⟨2 * j.1, by omega⟩ + s ⟨2 * j.1 + 1, by omega⟩) / Real.sqrt 2
+  fun j ↦ (s ⟨2 * j.val, by omega⟩ + s ⟨2 * j.val + 1, by omega⟩) / Real.sqrt 2
 /-- Single-step 1D Haar detail (high-pass) filter: `j ↦ (s (2j) - s (2j + 1)) / √2`. -/
 noncomputable def haarStepDetail {m : ℕ} (s : Fin (2 * m) → ℝ) : Fin m → ℝ :=
-  fun j ↦ (s ⟨2 * j.1, by omega⟩ - s ⟨2 * j.1 + 1, by omega⟩) / Real.sqrt 2
+  fun j ↦ (s ⟨2 * j.val, by omega⟩ - s ⟨2 * j.val + 1, by omega⟩) / Real.sqrt 2
 /-- Single-step 1D inverse Haar filter bank reconstructing `Fin (2 * m) → ℝ` from `(y, c)`. -/
 noncomputable def haarStepInv {m : ℕ} (y c : Fin m → ℝ) : Fin (2 * m) → ℝ := fun i ↦
-  if i.1 % 2 = 0 then (y ⟨i.1 / 2, by omega⟩ + c ⟨i.1 / 2, by omega⟩) / Real.sqrt 2
-  else (y ⟨i.1 / 2, by omega⟩ - c ⟨i.1 / 2, by omega⟩) / Real.sqrt 2
+  if i.val % 2 = 0 then (y ⟨i.val / 2, by omega⟩ + c ⟨i.val / 2, by omega⟩) / Real.sqrt 2
+  else (y ⟨i.val / 2, by omega⟩ - c ⟨i.val / 2, by omega⟩) / Real.sqrt 2
 
 section
 variable {m : ℕ}
 lemma haarStepCoarse_def (s : Fin (2 * m) → ℝ) : haarStepCoarse s =
-    fun j ↦ (s ⟨2 * j.1, by omega⟩ + s ⟨2 * j.1 + 1, by omega⟩) / Real.sqrt 2 := rfl
+    fun j ↦ (s ⟨2 * j.val, by omega⟩ + s ⟨2 * j.val + 1, by omega⟩) / Real.sqrt 2 := rfl
 @[simp, grind =] lemma haarStepCoarse_apply (s : Fin (2 * m) → ℝ) (j : Fin m) :
-    haarStepCoarse s j = (s ⟨2 * j.1, by omega⟩ + s ⟨2 * j.1 + 1, by omega⟩) / Real.sqrt 2 := rfl
+    haarStepCoarse s j =
+        (s ⟨2 * j.val, by omega⟩ + s ⟨2 * j.val + 1, by omega⟩) / Real.sqrt 2 := rfl
 lemma haarStepDetail_def (s : Fin (2 * m) → ℝ) : haarStepDetail s =
-    fun j ↦ (s ⟨2 * j.1, by omega⟩ - s ⟨2 * j.1 + 1, by omega⟩) / Real.sqrt 2 := rfl
+    fun j ↦ (s ⟨2 * j.val, by omega⟩ - s ⟨2 * j.val + 1, by omega⟩) / Real.sqrt 2 := rfl
 @[simp, grind =] lemma haarStepDetail_apply (s : Fin (2 * m) → ℝ) (j : Fin m) :
-    haarStepDetail s j = (s ⟨2 * j.1, by omega⟩ - s ⟨2 * j.1 + 1, by omega⟩) / Real.sqrt 2 := rfl
+    haarStepDetail s j =
+        (s ⟨2 * j.val, by omega⟩ - s ⟨2 * j.val + 1, by omega⟩) / Real.sqrt 2 := rfl
 lemma haarStepInv_def (y c : Fin m → ℝ) : haarStepInv y c = fun i ↦
-    if i.1 % 2 = 0 then (y ⟨i.1 / 2, by omega⟩ + c ⟨i.1 / 2, by omega⟩) / Real.sqrt 2
-    else (y ⟨i.1 / 2, by omega⟩ - c ⟨i.1 / 2, by omega⟩) / Real.sqrt 2 := rfl
+    if i.val % 2 = 0 then (y ⟨i.val / 2, by omega⟩ + c ⟨i.val / 2, by omega⟩) / Real.sqrt 2
+    else (y ⟨i.val / 2, by omega⟩ - c ⟨i.val / 2, by omega⟩) / Real.sqrt 2 := rfl
 @[simp, grind =] lemma haarStepInv_apply (y c : Fin m → ℝ) (i : Fin (2 * m)) :
-    haarStepInv y c i = if i.1 % 2 = 0
-      then (y ⟨i.1 / 2, by omega⟩ + c ⟨i.1 / 2, by omega⟩) / Real.sqrt 2
-      else (y ⟨i.1 / 2, by omega⟩ - c ⟨i.1 / 2, by omega⟩) / Real.sqrt 2 := rfl
+    haarStepInv y c i = if i.val % 2 = 0
+      then (y ⟨i.val / 2, by omega⟩ + c ⟨i.val / 2, by omega⟩) / Real.sqrt 2
+      else (y ⟨i.val / 2, by omega⟩ - c ⟨i.val / 2, by omega⟩) / Real.sqrt 2 := rfl
 lemma haarStepInv_even (y c : Fin m → ℝ) (j : Fin m) :
-    haarStepInv y c ⟨2 * j.1, by omega⟩ = (y j + c j) / Real.sqrt 2 := by
-  have hj : (⟨2 * j.1 / 2, by have := j.2; omega⟩ : Fin m) = j := Fin.ext (by dsimp; omega)
+    haarStepInv y c ⟨2 * j.val, by omega⟩ = (y j + c j) / Real.sqrt 2 := by
+  have hj : (⟨2 * j.val / 2, by have := j.isLt; omega⟩ : Fin m) = j := Fin.ext (by dsimp; omega)
   rw [haarStepInv_apply, ite_eq_left (by simp), hj]
 lemma haarStepInv_odd (y c : Fin m → ℝ) (j : Fin m) :
-    haarStepInv y c ⟨2 * j.1 + 1, by omega⟩ = (y j - c j) / Real.sqrt 2 := by
-  have hj : (⟨(2 * j.1 + 1) / 2, by have := j.2; omega⟩ : Fin m) = j := Fin.ext (by dsimp; omega)
+    haarStepInv y c ⟨2 * j.val + 1, by omega⟩ = (y j - c j) / Real.sqrt 2 := by
+  have hj : (⟨(2 * j.val + 1) / 2, by have := j.isLt; omega⟩ : Fin m) = j :=
+      Fin.ext (by dsimp; omega)
   rw [haarStepInv_apply, ite_eq_right (by dsimp; omega), hj]
 @[simp] lemma haarStepCoarse_zero : haarStepCoarse (0 : Fin (2 * m) → ℝ) = 0 := by ext j; simp
 @[simp] lemma haarStepCoarse_add (s t : Fin (2 * m) → ℝ) :
@@ -189,10 +199,10 @@ theorem haarStepDetail_const (a : ℝ) :
 @[simp] theorem haarStepInv_haarStepCoarse_haarStepDetail (s : Fin (2 * m) → ℝ) :
     haarStepInv (haarStepCoarse s) (haarStepDetail s) = s := by
   ext i; rw [haarStepInv_apply]; split_ifs with hmod
-  · have hi : (⟨2 * (i.1 / 2), by have := i.2; omega⟩ : Fin (2 * m)) = i :=
+  · have hi : (⟨2 * (i.val / 2), by have := i.isLt; omega⟩ : Fin (2 * m)) = i :=
       Fin.ext (by dsimp; omega)
     rw [haarStepCoarse_apply, haarStepDetail_apply, ← add_div, div_div, sqrt_two_mul_self, hi]; ring
-  · have hi : (⟨2 * (i.1 / 2) + 1, by have := i.2; omega⟩ : Fin (2 * m)) = i :=
+  · have hi : (⟨2 * (i.val / 2) + 1, by have := i.isLt; omega⟩ : Fin (2 * m)) = i :=
       Fin.ext (by dsimp; omega)
     rw [haarStepCoarse_apply, haarStepDetail_apply, ← sub_div, div_div, sqrt_two_mul_self, hi]; ring
 /-- Right-inverse coarse projection for `Fourier.haarStepInv`. -/
@@ -234,7 +244,7 @@ theorem sum_sq_haarStepInv (y c : Fin m → ℝ) :
   simpa only [sq] using inner_haarStepInv y c y c
 /-- The single-step 1D Haar detail vanishes iff `s` is constant on adjacent pairs `(2j, 2j + 1)`. -/
 theorem haarStepDetail_eq_zero_iff (s : Fin (2 * m) → ℝ) :
-    haarStepDetail s = 0 ↔ ∀ j : Fin m, s ⟨2 * j.1, by omega⟩ = s ⟨2 * j.1 + 1, by omega⟩ := by
+    haarStepDetail s = 0 ↔ ∀ j : Fin m, s ⟨2 * j.val, by omega⟩ = s ⟨2 * j.val + 1, by omega⟩ := by
   refine ⟨fun h j ↦ ?_, fun h ↦ by ext j; simp [haarStepDetail_apply, h j]⟩
   have hj := congr_fun h j; rw [haarStepDetail_apply, Pi.zero_apply, div_eq_zero_iff] at hj
   exact hj.elim (fun hsub ↦ by linarith) fun hsq ↦ absurd hsq sqrt_two_ne_zero
@@ -271,7 +281,7 @@ end HaarStep1D
 section HaarDWT1D
 
 /-- Canonical dyadic detail index type for an `L`-level 1D discrete Haar wavelet transform. -/
-abbrev HaarDetailIdx (L : ℕ) : Type := Σ l : Fin L, Fin (2 ^ l.1)
+abbrev HaarDetailIdx (L : ℕ) : Type := Σ l : Fin L, Fin (2 ^ l.val)
 
 /-- For every `L : ℕ`, `Fourier.HaarDetailIdx L` has cardinality `2 ^ L - 1`. -/
 theorem card_haarDetailIdx (L : ℕ) : Fintype.card (HaarDetailIdx L) = 2 ^ L - 1 := by
@@ -323,7 +333,8 @@ noncomputable def haarDWT1DCoarse (L : ℕ) (s : Fin (2 ^ L) → ℝ) : ℝ :=
   haarScaling1D L s 0 (Nat.zero_le L) ⟨0, by simp⟩
 /-- Detail coefficients at all scales of the `L`-level 1D Haar transform. -/
 noncomputable def haarDWT1DDetail (L : ℕ) (s : Fin (2 ^ L) → ℝ) : HaarDetailIdx L → ℝ :=
-  fun ⟨l, k⟩ ↦ haarStepDetail (haarScaling1D L s (l.1 + 1) l.2 ∘ Fin.cast (pow_succ' 2 l.1).symm) k
+  fun ⟨l, k⟩ ↦ haarStepDetail (haarScaling1D L s (l.val +
+      1) l.isLt ∘ Fin.cast (pow_succ' 2 l.val).symm) k
 /-- Full `L`-level 1D discrete Haar wavelet transform. -/
 noncomputable def haarDWT1D (L : ℕ) (s : Fin (2 ^ L) → ℝ) : ℝ × (HaarDetailIdx L → ℝ) :=
   (haarDWT1DCoarse L s, haarDWT1DDetail L s)
@@ -337,7 +348,8 @@ noncomputable def haarIDWT1D : (L : ℕ) → ℝ × (HaarDetailIdx L → ℝ) �
 lemma haarDWT1DCoarse_def (L : ℕ) (s : Fin (2 ^ L) → ℝ) :
     haarDWT1DCoarse L s = haarScaling1D L s 0 (Nat.zero_le L) ⟨0, by simp⟩ := rfl
 lemma haarDWT1DDetail_def (L : ℕ) (s : Fin (2 ^ L) → ℝ) : haarDWT1DDetail L s = fun ⟨l, k⟩ ↦
-    haarStepDetail (haarScaling1D L s (l.1 + 1) l.2 ∘ Fin.cast (pow_succ' 2 l.1).symm) k := rfl
+    haarStepDetail (haarScaling1D L s (l.val +
+        1) l.isLt ∘ Fin.cast (pow_succ' 2 l.val).symm) k := rfl
 lemma haarDWT1D_def (L : ℕ) (s : Fin (2 ^ L) → ℝ) :
     haarDWT1D L s = (haarDWT1DCoarse L s, haarDWT1DDetail L s) := rfl
 @[simp] lemma haarDWT1DCoarse_zero (s : Fin (2 ^ 0) → ℝ) :
@@ -346,16 +358,16 @@ lemma haarDWT1DCoarse_succ {L : ℕ} (s : Fin (2 ^ (L + 1)) → ℝ) : haarDWT1D
     haarDWT1DCoarse L (haarStepCoarse (s ∘ Fin.cast (pow_succ' 2 L).symm)) := by
   rw [haarDWT1DCoarse_def, haarScaling1D_succ_level s (Nat.zero_le L), haarDWT1DCoarse_def]
 @[simp, grind =] lemma haarDWT1DDetail_castSucc {L : ℕ} (s : Fin (2 ^ (L + 1)) → ℝ) (l : Fin L)
-    (k : Fin (2 ^ l.1)) : haarDWT1DDetail (L + 1) s ⟨l.castSucc, k⟩ =
+    (k : Fin (2 ^ l.val)) : haarDWT1DDetail (L + 1) s ⟨l.castSucc, k⟩ =
       haarDWT1DDetail L (haarStepCoarse (s ∘ Fin.cast (pow_succ' 2 L).symm)) ⟨l, k⟩ := by
   rw [haarDWT1DDetail_def, haarDWT1DDetail_def]; dsimp only [Fin.val_castSucc]
-  rw [haarScaling1D_succ_level s l.2]
+  rw [haarScaling1D_succ_level s l.isLt]
 @[simp, grind =] lemma haarDWT1DDetail_last {L : ℕ} (s : Fin (2 ^ (L + 1)) → ℝ)
     (k : Fin (2 ^ L)) :
     haarDWT1DDetail (L + 1) s ⟨Fin.last L, k⟩ =
       haarStepDetail (s ∘ Fin.cast (pow_succ' 2 L).symm) k := by
   rw [haarDWT1DDetail_def]; dsimp only [Fin.val_last]
-  rw [show haarScaling1D (L + 1) s (L + 1) (Fin.last L).2 = s by
+  rw [show haarScaling1D (L + 1) s (L + 1) (Fin.last L).isLt = s by
     rw [haarScaling1D]; exact dite_eq_left rfl]
 @[simp] lemma haarIDWT1D_zero (y0 : ℝ) (c : HaarDetailIdx 0 → ℝ) :
     haarIDWT1D 0 (y0, c) = fun _ ↦ y0 := rfl
@@ -407,7 +419,7 @@ lemma haarIDWT1D_succ (L : ℕ) (y0 : ℝ) (c : HaarDetailIdx (L + 1) → ℝ) :
   induction L with
   | zero =>
       ext i; rw [haarDWT1D_def, haarIDWT1D_zero, haarDWT1DCoarse_zero]
-      exact congrArg s (Fin.ext (by have := i.2; simp at this; omega))
+      exact congrArg s (Fin.ext (by have := i.isLt; simp at this; omega))
   | succ L ih =>
       rw [haarDWT1D_def, haarIDWT1D_succ, haarDWT1DCoarse_succ]
       have hsub : (fun p : HaarDetailIdx L ↦ haarDWT1DDetail (L + 1) s ⟨p.1.castSucc, p.2⟩) =
@@ -515,18 +527,19 @@ theorem haarIDWT1D_zero_mem_zeroSumHyperplane (L : ℕ) (c : HaarDetailIdx L →
 `HaarDetailIdx L → ℝ`. -/
 noncomputable def haarDWT1DZeroSumLinearEquiv (L : ℕ) :
     Convexity.zeroSumHyperplane (Fin (2 ^ L)) ≃ₗ[ℝ] (HaarDetailIdx L → ℝ) where
-  toFun s := haarDWT1DDetail L s.1
-  map_add' s t := haarDWT1DDetail_add L s.1 t.1
-  map_smul' a s := haarDWT1DDetail_smul L a s.1
+  toFun s := haarDWT1DDetail L s.val
+  map_add' s t := haarDWT1DDetail_add L s.val t.val
+  map_smul' a s := haarDWT1DDetail_smul L a s.val
   invFun c := ⟨haarIDWT1D L (0, c), haarIDWT1D_zero_mem_zeroSumHyperplane L c⟩
   left_inv s := Subtype.ext <| by
     dsimp only
-    rw [← (haarDWT1DCoarse_eq_zero_iff_mem_zeroSumHyperplane L s.1).mpr s.2, ← haarDWT1D_def]
-    exact haarIDWT1D_haarDWT1D L s.1
+    rw [← (haarDWT1DCoarse_eq_zero_iff_mem_zeroSumHyperplane L s.val).mpr s.property, ←
+        haarDWT1D_def]
+    exact haarIDWT1D_haarDWT1D L s.val
   right_inv c := congrArg Prod.snd (haarDWT1D_haarIDWT1D L (0, c))
 @[simp, grind =] lemma haarDWT1DZeroSumLinearEquiv_apply (L : ℕ)
     (s : Convexity.zeroSumHyperplane (Fin (2 ^ L))) :
-    haarDWT1DZeroSumLinearEquiv L s = haarDWT1DDetail L s.1 := rfl
+    haarDWT1DZeroSumLinearEquiv L s = haarDWT1DDetail L s.val := rfl
 @[simp, grind =] lemma haarDWT1DZeroSumLinearEquiv_symm_apply (L : ℕ) (c : HaarDetailIdx L → ℝ) :
     ((haarDWT1DZeroSumLinearEquiv L).symm c : Fin (2 ^ L) → ℝ) = haarIDWT1D L (0, c) := rfl
 
@@ -540,7 +553,7 @@ noncomputable def haarDWT1DZeroSumHomeomorph (L : ℕ) :
     (haarDWT1DZeroSumLinearEquiv L).symm.toLinearMap.continuous_of_finiteDimensional
 @[simp, grind =] lemma haarDWT1DZeroSumHomeomorph_apply (L : ℕ)
     (s : Convexity.zeroSumHyperplane (Fin (2 ^ L))) :
-    haarDWT1DZeroSumHomeomorph L s = haarDWT1DDetail L s.1 := rfl
+    haarDWT1DZeroSumHomeomorph L s = haarDWT1DDetail L s.val := rfl
 @[simp, grind =] lemma haarDWT1DZeroSumHomeomorph_symm_apply (L : ℕ) (c : HaarDetailIdx L → ℝ) :
     ((haarDWT1DZeroSumHomeomorph L).symm c : Fin (2 ^ L) → ℝ) = haarIDWT1D L (0, c) := rfl
 
@@ -625,10 +638,10 @@ section HaarStep2D
 
 private lemma sum_prod_two_mul (m : ℕ) (f : Fin (2 * m) × Fin (2 * m) → ℝ) :
     ∑ p : Fin (2 * m) × Fin (2 * m), f p = ∑ i : Fin m, ∑ j : Fin m,
-      (f (⟨2 * i.1, by omega⟩, ⟨2 * j.1, by omega⟩) +
-        f (⟨2 * i.1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩) +
-        f (⟨2 * i.1 + 1, by omega⟩, ⟨2 * j.1, by omega⟩) +
-        f (⟨2 * i.1 + 1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩)) := by
+      (f (⟨2 * i.val, by omega⟩, ⟨2 * j.val, by omega⟩) +
+        f (⟨2 * i.val, by omega⟩, ⟨2 * j.val + 1, by omega⟩) +
+        f (⟨2 * i.val + 1, by omega⟩, ⟨2 * j.val, by omega⟩) +
+        f (⟨2 * i.val + 1, by omega⟩, ⟨2 * j.val + 1, by omega⟩)) := by
   rw [Fintype.sum_prod_type, sum_fin_two_mul]; refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [sum_fin_two_mul, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
@@ -668,33 +681,33 @@ lemma haarStepInv2D_def (ll : Fin m × Fin m → ℝ) (d : Fin 3 × Fin m × Fin
         (fun j ↦ haarStepInv (fun i ↦ d (0, i, j)) (fun i ↦ d (2, i, j)) p.1) p.2 := rfl
 
 @[simp, grind =] lemma haarStep2DCoarse_apply (s : Fin (2 * m) × Fin (2 * m) → ℝ) (i j : Fin m) :
-    haarStep2DCoarse s (i, j) = (s (⟨2 * i.1, by omega⟩, ⟨2 * j.1, by omega⟩) +
-      s (⟨2 * i.1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩) +
-      s (⟨2 * i.1 + 1, by omega⟩, ⟨2 * j.1, by omega⟩) +
-      s (⟨2 * i.1 + 1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩)) / 2 := by
+    haarStep2DCoarse s (i, j) = (s (⟨2 * i.val, by omega⟩, ⟨2 * j.val, by omega⟩) +
+      s (⟨2 * i.val, by omega⟩, ⟨2 * j.val + 1, by omega⟩) +
+      s (⟨2 * i.val + 1, by omega⟩, ⟨2 * j.val, by omega⟩) +
+      s (⟨2 * i.val + 1, by omega⟩, ⟨2 * j.val + 1, by omega⟩)) / 2 := by
   simp only [haarStep2DCoarse, haarStepCoarse_apply, ← add_div, div_div, sqrt_two_mul_self]; ring
 @[simp, grind =] lemma haarStep2DDetail_apply_zero (s : Fin (2 * m) × Fin (2 * m) → ℝ)
     (i j : Fin m) : haarStep2DDetail s (0, i, j) =
-      (s (⟨2 * i.1, by omega⟩, ⟨2 * j.1, by omega⟩) -
-        s (⟨2 * i.1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩) +
-        s (⟨2 * i.1 + 1, by omega⟩, ⟨2 * j.1, by omega⟩) -
-        s (⟨2 * i.1 + 1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩)) / 2 := by
+      (s (⟨2 * i.val, by omega⟩, ⟨2 * j.val, by omega⟩) -
+        s (⟨2 * i.val, by omega⟩, ⟨2 * j.val + 1, by omega⟩) +
+        s (⟨2 * i.val + 1, by omega⟩, ⟨2 * j.val, by omega⟩) -
+        s (⟨2 * i.val + 1, by omega⟩, ⟨2 * j.val + 1, by omega⟩)) / 2 := by
   simp only [haarStep2DDetail, ↓reduceIte, haarStepCoarse_apply, haarStepDetail_apply,
     ← add_div, div_div, sqrt_two_mul_self]; ring
 @[simp, grind =] lemma haarStep2DDetail_apply_one (s : Fin (2 * m) × Fin (2 * m) → ℝ)
     (i j : Fin m) : haarStep2DDetail s (1, i, j) =
-      (s (⟨2 * i.1, by omega⟩, ⟨2 * j.1, by omega⟩) +
-        s (⟨2 * i.1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩) -
-        s (⟨2 * i.1 + 1, by omega⟩, ⟨2 * j.1, by omega⟩) -
-        s (⟨2 * i.1 + 1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩)) / 2 := by
+      (s (⟨2 * i.val, by omega⟩, ⟨2 * j.val, by omega⟩) +
+        s (⟨2 * i.val, by omega⟩, ⟨2 * j.val + 1, by omega⟩) -
+        s (⟨2 * i.val + 1, by omega⟩, ⟨2 * j.val, by omega⟩) -
+        s (⟨2 * i.val + 1, by omega⟩, ⟨2 * j.val + 1, by omega⟩)) / 2 := by
   simp only [haarStep2DDetail, Fin.reduceEq, ↓reduceIte, haarStepDetail_apply, haarStepCoarse_apply,
     ← sub_div, div_div, sqrt_two_mul_self]; ring
 @[simp, grind =] lemma haarStep2DDetail_apply_two (s : Fin (2 * m) × Fin (2 * m) → ℝ)
     (i j : Fin m) : haarStep2DDetail s (2, i, j) =
-      (s (⟨2 * i.1, by omega⟩, ⟨2 * j.1, by omega⟩) -
-        s (⟨2 * i.1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩) -
-        s (⟨2 * i.1 + 1, by omega⟩, ⟨2 * j.1, by omega⟩) +
-        s (⟨2 * i.1 + 1, by omega⟩, ⟨2 * j.1 + 1, by omega⟩)) / 2 := by
+      (s (⟨2 * i.val, by omega⟩, ⟨2 * j.val, by omega⟩) -
+        s (⟨2 * i.val, by omega⟩, ⟨2 * j.val + 1, by omega⟩) -
+        s (⟨2 * i.val + 1, by omega⟩, ⟨2 * j.val, by omega⟩) +
+        s (⟨2 * i.val + 1, by omega⟩, ⟨2 * j.val + 1, by omega⟩)) / 2 := by
   simp only [haarStep2DDetail, Fin.reduceEq, ↓reduceIte, haarStepDetail_apply,
     ← sub_div, div_div, sqrt_two_mul_self]; ring
 @[simp] lemma haarStep2DCoarse_zero :
@@ -832,7 +845,7 @@ private lemma sum_prod_fin_cast_mul {a b : ℕ} (h : a = b) (f g : Fin b × Fin 
     (Fin.castOrderIso h).toEquiv) _ _ fun _ ↦ rfl
 
 /-- Canonical detail index type for a `k`-level 2D separable discrete Haar wavelet transform. -/
-abbrev HaarDetailIdx2D (k : ℕ) : Type := Σ l : Fin k, Fin 3 × Fin (2 ^ l.1) × Fin (2 ^ l.1)
+abbrev HaarDetailIdx2D (k : ℕ) : Type := Σ l : Fin k, Fin 3 × Fin (2 ^ l.val) × Fin (2 ^ l.val)
 
 /-- For every `k : ℕ`, `Fourier.HaarDetailIdx2D k` has cardinality `4 ^ k - 1`. -/
 theorem card_haarDetailIdx2D (k : ℕ) : Fintype.card (HaarDetailIdx2D k) = 4 ^ k - 1 := by
@@ -879,8 +892,8 @@ noncomputable def haarDWT2DCoarse (k : ℕ) (s : Fin (2 ^ k) × Fin (2 ^ k) → 
   haarScaling2D k s 0 (Nat.zero_le k) (⟨0, by simp⟩, ⟨0, by simp⟩)
 /-- Detail coefficients at all scales and bands of the `k`-level 2D Haar transform. -/
 noncomputable def haarDWT2DDetail (k : ℕ) (s : Fin (2 ^ k) × Fin (2 ^ k) → ℝ) :
-    HaarDetailIdx2D k → ℝ := fun ⟨l, q⟩ ↦ haarStep2DDetail (haarScaling2D k s (l.1 + 1) l.2 ∘
-  Prod.map (Fin.cast (pow_succ' 2 l.1).symm) (Fin.cast (pow_succ' 2 l.1).symm)) q
+    HaarDetailIdx2D k → ℝ := fun ⟨l, q⟩ ↦ haarStep2DDetail (haarScaling2D k s (l.val + 1) l.isLt ∘
+  Prod.map (Fin.cast (pow_succ' 2 l.val).symm) (Fin.cast (pow_succ' 2 l.val).symm)) q
 /-- Full `k`-level 2D separable discrete Haar wavelet transform. -/
 noncomputable def haarDWT2D (k : ℕ) (s : Fin (2 ^ k) × Fin (2 ^ k) → ℝ) :
     ℝ × (HaarDetailIdx2D k → ℝ) := (haarDWT2DCoarse k s, haarDWT2DDetail k s)
@@ -894,8 +907,8 @@ noncomputable def haarIDWT2D :
 lemma haarDWT2DCoarse_def (k : ℕ) (s : Fin (2 ^ k) × Fin (2 ^ k) → ℝ) :
     haarDWT2DCoarse k s = haarScaling2D k s 0 (Nat.zero_le k) (⟨0, by simp⟩, ⟨0, by simp⟩) := rfl
 lemma haarDWT2DDetail_def (k : ℕ) (s : Fin (2 ^ k) × Fin (2 ^ k) → ℝ) :
-    haarDWT2DDetail k s = fun ⟨l, q⟩ ↦ haarStep2DDetail (haarScaling2D k s (l.1 + 1) l.2 ∘
-      Prod.map (Fin.cast (pow_succ' 2 l.1).symm) (Fin.cast (pow_succ' 2 l.1).symm)) q := rfl
+    haarDWT2DDetail k s = fun ⟨l, q⟩ ↦ haarStep2DDetail (haarScaling2D k s (l.val + 1) l.isLt ∘
+      Prod.map (Fin.cast (pow_succ' 2 l.val).symm) (Fin.cast (pow_succ' 2 l.val).symm)) q := rfl
 lemma haarDWT2D_def (k : ℕ) (s : Fin (2 ^ k) × Fin (2 ^ k) → ℝ) :
     haarDWT2D k s = (haarDWT2DCoarse k s, haarDWT2DDetail k s) := rfl
 @[simp] lemma haarDWT2DCoarse_zero (s : Fin (2 ^ 0) × Fin (2 ^ 0) → ℝ) :
@@ -906,17 +919,17 @@ lemma haarDWT2DCoarse_succ {k : ℕ} (s : Fin (2 ^ (k + 1)) × Fin (2 ^ (k + 1))
   rw [haarDWT2DCoarse_def, haarScaling2D_succ_level s (Nat.zero_le k), haarDWT2DCoarse_def]
 @[simp, grind =] lemma haarDWT2DDetail_castSucc {k : ℕ}
     (s : Fin (2 ^ (k + 1)) × Fin (2 ^ (k + 1)) → ℝ) (l : Fin k)
-    (q : Fin 3 × Fin (2 ^ l.1) × Fin (2 ^ l.1)) :
+    (q : Fin 3 × Fin (2 ^ l.val) × Fin (2 ^ l.val)) :
     haarDWT2DDetail (k + 1) s ⟨l.castSucc, q⟩ = haarDWT2DDetail k (haarStep2DCoarse
       (s ∘ Prod.map (Fin.cast (pow_succ' 2 k).symm) (Fin.cast (pow_succ' 2 k).symm))) ⟨l, q⟩ := by
   rw [haarDWT2DDetail_def, haarDWT2DDetail_def]; dsimp only [Fin.val_castSucc]
-  rw [haarScaling2D_succ_level s l.2]
+  rw [haarScaling2D_succ_level s l.isLt]
 @[simp, grind =] lemma haarDWT2DDetail_last {k : ℕ}
     (s : Fin (2 ^ (k + 1)) × Fin (2 ^ (k + 1)) → ℝ) (q : Fin 3 × Fin (2 ^ k) × Fin (2 ^ k)) :
     haarDWT2DDetail (k + 1) s ⟨Fin.last k, q⟩ = haarStep2DDetail
       (s ∘ Prod.map (Fin.cast (pow_succ' 2 k).symm) (Fin.cast (pow_succ' 2 k).symm)) q := by
   rw [haarDWT2DDetail_def]; dsimp only [Fin.val_last]
-  rw [show haarScaling2D (k + 1) s (k + 1) (Fin.last k).2 = s by
+  rw [show haarScaling2D (k + 1) s (k + 1) (Fin.last k).isLt = s by
     rw [haarScaling2D]; exact dite_eq_left rfl]
 @[simp] lemma haarIDWT2D_zero (y0 : ℝ) (c : HaarDetailIdx2D 0 → ℝ) :
     haarIDWT2D 0 (y0, c) = fun _ ↦ y0 := rfl
@@ -970,8 +983,8 @@ lemma haarIDWT2D_succ (k : ℕ) (y0 : ℝ) (c : HaarDetailIdx2D (k + 1) → ℝ)
   induction k with
   | zero =>
       ext ⟨i, j⟩; rw [haarDWT2D_def, haarIDWT2D_zero, haarDWT2DCoarse_zero]
-      exact congrArg s (Prod.ext (Fin.ext (by have := i.2; simp at this; omega))
-        (Fin.ext (by have := j.2; simp at this; omega)))
+      exact congrArg s (Prod.ext (Fin.ext (by have := i.isLt; simp at this; omega))
+        (Fin.ext (by have := j.isLt; simp at this; omega)))
   | succ k ih =>
       rw [haarDWT2D_def, haarIDWT2D_succ, haarDWT2DCoarse_succ]
       have hsub : (fun p : HaarDetailIdx2D k ↦ haarDWT2DDetail (k + 1) s ⟨p.1.castSucc, p.2⟩) =
@@ -1076,18 +1089,19 @@ theorem haarIDWT2D_zero_mem_zeroSumHyperplane (k : ℕ) (c : HaarDetailIdx2D k �
 `HaarDetailIdx2D k → ℝ`. -/
 noncomputable def haarDWT2DZeroSumLinearEquiv (k : ℕ) :
     Convexity.zeroSumHyperplane (Fin (2 ^ k) × Fin (2 ^ k)) ≃ₗ[ℝ] (HaarDetailIdx2D k → ℝ) where
-  toFun s := haarDWT2DDetail k s.1
-  map_add' s t := haarDWT2DDetail_add k s.1 t.1
-  map_smul' a s := haarDWT2DDetail_smul k a s.1
+  toFun s := haarDWT2DDetail k s.val
+  map_add' s t := haarDWT2DDetail_add k s.val t.val
+  map_smul' a s := haarDWT2DDetail_smul k a s.val
   invFun c := ⟨haarIDWT2D k (0, c), haarIDWT2D_zero_mem_zeroSumHyperplane k c⟩
   left_inv s := Subtype.ext <| by
     dsimp only
-    rw [← (haarDWT2DCoarse_eq_zero_iff_mem_zeroSumHyperplane k s.1).mpr s.2, ← haarDWT2D_def]
-    exact haarIDWT2D_haarDWT2D k s.1
+    rw [← (haarDWT2DCoarse_eq_zero_iff_mem_zeroSumHyperplane k s.val).mpr s.property, ←
+        haarDWT2D_def]
+    exact haarIDWT2D_haarDWT2D k s.val
   right_inv c := congrArg Prod.snd (haarDWT2D_haarIDWT2D k (0, c))
 @[simp, grind =] lemma haarDWT2DZeroSumLinearEquiv_apply (k : ℕ)
     (s : Convexity.zeroSumHyperplane (Fin (2 ^ k) × Fin (2 ^ k))) :
-    haarDWT2DZeroSumLinearEquiv k s = haarDWT2DDetail k s.1 := rfl
+    haarDWT2DZeroSumLinearEquiv k s = haarDWT2DDetail k s.val := rfl
 @[simp, grind =] lemma haarDWT2DZeroSumLinearEquiv_symm_apply (k : ℕ) (c : HaarDetailIdx2D k → ℝ) :
     ((haarDWT2DZeroSumLinearEquiv k).symm c : Fin (2 ^ k) × Fin (2 ^ k) → ℝ) =
       haarIDWT2D k (0, c) := rfl
@@ -1102,7 +1116,7 @@ noncomputable def haarDWT2DZeroSumHomeomorph (k : ℕ) :
     (haarDWT2DZeroSumLinearEquiv k).symm.toLinearMap.continuous_of_finiteDimensional
 @[simp, grind =] lemma haarDWT2DZeroSumHomeomorph_apply (k : ℕ)
     (s : Convexity.zeroSumHyperplane (Fin (2 ^ k) × Fin (2 ^ k))) :
-    haarDWT2DZeroSumHomeomorph k s = haarDWT2DDetail k s.1 := rfl
+    haarDWT2DZeroSumHomeomorph k s = haarDWT2DDetail k s.val := rfl
 @[simp, grind =] lemma haarDWT2DZeroSumHomeomorph_symm_apply (k : ℕ) (c : HaarDetailIdx2D k → ℝ) :
     ((haarDWT2DZeroSumHomeomorph k).symm c : Fin (2 ^ k) × Fin (2 ^ k) → ℝ) =
       haarIDWT2D k (0, c) := rfl
@@ -1171,12 +1185,12 @@ end HaarDWT2D
 
 section HaarIdxEquiv2DTo1D
 
-private lemma sigma_fin_eq {L : ℕ} {a b : Fin L} {x : Fin (2 ^ a.1)} {y : Fin (2 ^ b.1)}
-    (hab : a.1 = b.1) (hxy : x.1 = y.1) : (⟨a, x⟩ : HaarDetailIdx L) = ⟨b, y⟩ := by
+private lemma sigma_fin_eq {L : ℕ} {a b : Fin L} {x : Fin (2 ^ a.val)} {y : Fin (2 ^ b.val)}
+    (hab : a.val = b.val) (hxy : x.val = y.val) : (⟨a, x⟩ : HaarDetailIdx L) = ⟨b, y⟩ := by
   obtain rfl : a = b := Fin.ext hab; exact congrArg (Sigma.mk a) (Fin.ext hxy)
 private lemma sigma_2d_eq {k : ℕ} {l₁ l₂ : Fin k} {b₁ b₂ : Fin 3}
-    {i₁ j₁ : Fin (2 ^ l₁.1)} {i₂ j₂ : Fin (2 ^ l₂.1)}
-    (hl : l₁.1 = l₂.1) (hb : b₁ = b₂) (hi : i₁.1 = i₂.1) (hj : j₁.1 = j₂.1) :
+    {i₁ j₁ : Fin (2 ^ l₁.val)} {i₂ j₂ : Fin (2 ^ l₂.val)}
+    (hl : l₁.val = l₂.val) (hb : b₁ = b₂) (hi : i₁.val = i₂.val) (hj : j₁.val = j₂.val) :
     (⟨l₁, b₁, i₁, j₁⟩ : HaarDetailIdx2D k) = ⟨l₂, b₂, i₂, j₂⟩ := by
   obtain rfl : l₁ = l₂ := Fin.ext hl; subst hb
   obtain rfl : i₁ = i₂ := Fin.ext hi; obtain rfl : j₁ = j₂ := Fin.ext hj; rfl
@@ -1185,93 +1199,98 @@ private lemma sigma_2d_eq {k : ℕ} {l₁ l₂ : Fin k} {b₁ b₂ : Fin 3}
 def haarDetailIdx2DEquiv1D (k : ℕ) : HaarDetailIdx2D k ≃ HaarDetailIdx (2 * k) where
   toFun p :=
     let l := p.1; let b := p.2.1; let i := p.2.2.1; let j := p.2.2.2
-    if b = 0 then ⟨⟨2 * l.1, by omega⟩, ⟨i.1 * 2 ^ l.1 + j.1, by
-      dsimp only; rw [two_mul, pow_add]; nlinarith [i.2, j.2]⟩⟩
-    else if b = 1 then ⟨⟨2 * l.1 + 1, by omega⟩, ⟨i.1 * 2 ^ l.1 + j.1, by
-      dsimp only; have hlt : i.1 * 2 ^ l.1 + j.1 < 2 ^ (2 * l.1) := by
-        rw [two_mul, pow_add]; nlinarith [i.2, j.2]
+    if b = 0 then ⟨⟨2 * l.val, by omega⟩, ⟨i.val * 2 ^ l.val + j.val, by
+      dsimp only; rw [two_mul, pow_add]; nlinarith [i.isLt, j.isLt]⟩⟩
+    else if b = 1 then ⟨⟨2 * l.val + 1, by omega⟩, ⟨i.val * 2 ^ l.val + j.val, by
+      dsimp only; have hlt : i.val * 2 ^ l.val + j.val < 2 ^ (2 * l.val) := by
+        rw [two_mul, pow_add]; nlinarith [i.isLt, j.isLt]
       rw [pow_succ']; omega⟩⟩
-    else ⟨⟨2 * l.1 + 1, by omega⟩, ⟨2 ^ (2 * l.1) + i.1 * 2 ^ l.1 + j.1, by
-      dsimp only; have hlt : i.1 * 2 ^ l.1 + j.1 < 2 ^ (2 * l.1) := by
-        rw [two_mul, pow_add]; nlinarith [i.2, j.2]
+    else ⟨⟨2 * l.val + 1, by omega⟩, ⟨2 ^ (2 * l.val) + i.val * 2 ^ l.val + j.val, by
+      dsimp only; have hlt : i.val * 2 ^ l.val + j.val < 2 ^ (2 * l.val) := by
+        rw [two_mul, pow_add]; nlinarith [i.isLt, j.isLt]
       rw [pow_succ']; omega⟩⟩
   invFun q :=
-    let m := q.1; let idx := q.2; let l : Fin k := ⟨m.1 / 2, by omega⟩
-    if hm : m.1 % 2 = 0 then ⟨l, 0,
-      ⟨idx.1 / 2 ^ l.1, Nat.div_lt_of_lt_mul (by
-        rw [← pow_add, ← two_mul, show 2 * l.1 = m.1 by dsimp [l]; omega]; exact idx.2)⟩,
-      ⟨idx.1 % 2 ^ l.1, Nat.mod_lt _ (Nat.two_pow_pos _)⟩⟩
-    else if hhalf : idx.1 < 2 ^ (2 * l.1) then ⟨l, 1,
-      ⟨idx.1 / 2 ^ l.1, Nat.div_lt_of_lt_mul (by rw [← pow_add, ← two_mul]; exact hhalf)⟩,
-      ⟨idx.1 % 2 ^ l.1, Nat.mod_lt _ (Nat.two_pow_pos _)⟩⟩
+    let m := q.1; let idx := q.2; let l : Fin k := ⟨m.val / 2, by omega⟩
+    if hm : m.val % 2 = 0 then ⟨l, 0,
+      ⟨idx.val / 2 ^ l.val, Nat.div_lt_of_lt_mul (by
+        rw [← pow_add, ← two_mul, show 2 * l.val = m.val by dsimp [l]; omega]; exact idx.isLt)⟩,
+      ⟨idx.val % 2 ^ l.val, Nat.mod_lt _ (Nat.two_pow_pos _)⟩⟩
+    else if hhalf : idx.val < 2 ^ (2 * l.val) then ⟨l, 1,
+      ⟨idx.val / 2 ^ l.val, Nat.div_lt_of_lt_mul (by rw [← pow_add, ← two_mul]; exact hhalf)⟩,
+      ⟨idx.val % 2 ^ l.val, Nat.mod_lt _ (Nat.two_pow_pos _)⟩⟩
     else ⟨l, 2,
-      ⟨(idx.1 - 2 ^ (2 * l.1)) / 2 ^ l.1, Nat.div_lt_of_lt_mul (by
-        have hm1 : m.1 = 2 * (m.1 / 2) + 1 := by omega
-        have h2 : idx.1 < 2 ^ (2 * (m.1 / 2) + 1) := by rw [← hm1]; exact idx.2
-        change idx.1 - 2 ^ (2 * (m.1 / 2)) < 2 ^ (m.1 / 2) * 2 ^ (m.1 / 2)
+      ⟨(idx.val - 2 ^ (2 * l.val)) / 2 ^ l.val, Nat.div_lt_of_lt_mul (by
+        have hm1 : m.val = 2 * (m.val / 2) + 1 := by omega
+        have h2 : idx.val < 2 ^ (2 * (m.val / 2) + 1) := by rw [← hm1]; exact idx.isLt
+        change idx.val - 2 ^ (2 * (m.val / 2)) < 2 ^ (m.val / 2) * 2 ^ (m.val / 2)
         rw [pow_succ'] at h2; rw [← pow_add, ← two_mul]; omega)⟩,
-      ⟨(idx.1 - 2 ^ (2 * l.1)) % 2 ^ l.1, Nat.mod_lt _ (Nat.two_pow_pos _)⟩⟩
+      ⟨(idx.val - 2 ^ (2 * l.val)) % 2 ^ l.val, Nat.mod_lt _ (Nat.two_pow_pos _)⟩⟩
   left_inv := by
     rintro ⟨l, b, i, j⟩
-    have hpos : 0 < 2 ^ l.1 := Nat.two_pow_pos l.1
-    have hlt : i.1 * 2 ^ l.1 + j.1 < 2 ^ (2 * l.1) := by rw [two_mul, pow_add]; nlinarith [i.2, j.2]
+    have hpos : 0 < 2 ^ l.val := Nat.two_pow_pos l.val
+    have hlt : i.val * 2 ^ l.val + j.val < 2 ^ (2 * l.val) := by
+        rw [two_mul, pow_add]; nlinarith [i.isLt, j.isLt]
     fin_cases b
     · dsimp only; rw [ite_eq_left (by decide)]; dsimp only; rw [dite_eq_left (by omega)]
       refine sigma_2d_eq (by dsimp; omega) rfl ?_ ?_ <;> dsimp only
-      · rw [show (2 * l.1) / 2 = l.1 by omega, mul_comm i.1, Nat.mul_add_div hpos,
-          Nat.div_eq_of_lt j.2, add_zero]
-      · rw [show (2 * l.1) / 2 = l.1 by omega, mul_comm i.1, Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
+      · rw [show (2 * l.val) / 2 = l.val by omega, mul_comm i.val, Nat.mul_add_div hpos,
+          Nat.div_eq_of_lt j.isLt, add_zero]
+      · rw [show (2 * l.val) / 2 =
+          l.val by omega, mul_comm i.val, Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
     · dsimp only; rw [ite_eq_right (by decide), ite_eq_left (by decide)]; dsimp only
-      have hl : (2 * l.1 + 1) / 2 = l.1 := by omega
+      have hl : (2 * l.val + 1) / 2 = l.val := by omega
       rw [dite_eq_right (by omega), dite_eq_left (by rw [hl]; exact hlt)]
       refine sigma_2d_eq (by dsimp; omega) rfl ?_ ?_ <;> dsimp only
-      · rw [hl, mul_comm i.1, Nat.mul_add_div hpos, Nat.div_eq_of_lt j.2, add_zero]
-      · rw [hl, mul_comm i.1, Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
+      · rw [hl, mul_comm i.val, Nat.mul_add_div hpos, Nat.div_eq_of_lt j.isLt, add_zero]
+      · rw [hl, mul_comm i.val, Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
     · dsimp only; rw [ite_eq_right (by decide), ite_eq_right (by decide)]; dsimp only
-      have hl : (2 * l.1 + 1) / 2 = l.1 := by omega
-      have hsub : 2 ^ (2 * l.1) + i.1 * 2 ^ l.1 + j.1 - 2 ^ (2 * ((2 * l.1 + 1) / 2)) =
-          i.1 * 2 ^ l.1 + j.1 := by rw [hl]; omega
+      have hl : (2 * l.val + 1) / 2 = l.val := by omega
+      have hsub : 2 ^ (2 * l.val) + i.val * 2 ^ l.val + j.val - 2 ^ (2 * ((2 * l.val + 1) / 2)) =
+          i.val * 2 ^ l.val + j.val := by rw [hl]; omega
       rw [dite_eq_right (by omega), dite_eq_right (by rw [hl]; omega)]
       refine sigma_2d_eq (by dsimp; omega) rfl ?_ ?_ <;> dsimp only
-      · rw [hsub, hl, mul_comm i.1, Nat.mul_add_div hpos, Nat.div_eq_of_lt j.2, add_zero]
-      · rw [hsub, hl, mul_comm i.1, Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
+      · rw [hsub, hl, mul_comm i.val, Nat.mul_add_div hpos, Nat.div_eq_of_lt j.isLt, add_zero]
+      · rw [hsub, hl, mul_comm i.val, Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
   right_inv := by
     rintro ⟨m, idx⟩; dsimp only
-    by_cases hm : m.1 % 2 = 0
+    by_cases hm : m.val % 2 = 0
     · rw [dite_eq_left hm]; dsimp only; rw [ite_eq_left rfl]
       refine sigma_fin_eq (by dsimp; omega) ?_; dsimp only
-      rw [mul_comm (idx.1 / _), Nat.div_add_mod]
+      rw [mul_comm (idx.val / _), Nat.div_add_mod]
     · rw [dite_eq_right hm]
-      by_cases hhalf : idx.1 < 2 ^ (2 * (m.1 / 2))
+      by_cases hhalf : idx.val < 2 ^ (2 * (m.val / 2))
       · rw [dite_eq_left hhalf]; dsimp only; rw [ite_eq_right (by decide), ite_eq_left (by decide)]
         refine sigma_fin_eq (by dsimp; omega) ?_; dsimp only
-        rw [mul_comm (idx.1 / _), Nat.div_add_mod]
+        rw [mul_comm (idx.val / _), Nat.div_add_mod]
       · rw [dite_eq_right hhalf]; dsimp only
         rw [ite_eq_right (by decide), ite_eq_right (by decide)]
         refine sigma_fin_eq (by dsimp; omega) ?_; dsimp only
-        rw [add_assoc, mul_comm ((idx.1 - _) / _), Nat.div_add_mod]; omega
+        rw [add_assoc, mul_comm ((idx.val - _) / _), Nat.div_add_mod]; omega
 
-@[simp, grind =] lemma haarDetailIdx2DEquiv1D_zero_fst {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.1)) :
-    (haarDetailIdx2DEquiv1D k ⟨l, 0, i, j⟩).1.1 = 2 * l.1 := by dsimp [haarDetailIdx2DEquiv1D]
-@[simp, grind =] lemma haarDetailIdx2DEquiv1D_zero_snd {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.1)) :
-    (haarDetailIdx2DEquiv1D k ⟨l, 0, i, j⟩).2.1 = i.1 * 2 ^ l.1 + j.1 := by
+@[simp, grind =] lemma haarDetailIdx2DEquiv1D_zero_fst {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.val)) :
+    (haarDetailIdx2DEquiv1D k ⟨l, 0, i, j⟩).1.val = 2 * l.val := by dsimp [haarDetailIdx2DEquiv1D]
+@[simp, grind =] lemma haarDetailIdx2DEquiv1D_zero_snd {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.val)) :
+    (haarDetailIdx2DEquiv1D k ⟨l, 0, i, j⟩).2.val = i.val * 2 ^ l.val + j.val := by
   dsimp [haarDetailIdx2DEquiv1D]
-@[simp, grind =] lemma haarDetailIdx2DEquiv1D_one_fst {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.1)) :
-    (haarDetailIdx2DEquiv1D k ⟨l, 1, i, j⟩).1.1 = 2 * l.1 + 1 := by dsimp [haarDetailIdx2DEquiv1D]
-@[simp, grind =] lemma haarDetailIdx2DEquiv1D_one_snd {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.1)) :
-    (haarDetailIdx2DEquiv1D k ⟨l, 1, i, j⟩).2.1 = i.1 * 2 ^ l.1 + j.1 := by
+@[simp, grind =] lemma haarDetailIdx2DEquiv1D_one_fst {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.val)) :
+    (haarDetailIdx2DEquiv1D k ⟨l, 1, i, j⟩).1.val = 2 * l.val + 1 := by
+        dsimp [haarDetailIdx2DEquiv1D]
+@[simp, grind =] lemma haarDetailIdx2DEquiv1D_one_snd {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.val)) :
+    (haarDetailIdx2DEquiv1D k ⟨l, 1, i, j⟩).2.val = i.val * 2 ^ l.val + j.val := by
   dsimp [haarDetailIdx2DEquiv1D]
-@[simp, grind =] lemma haarDetailIdx2DEquiv1D_two_fst {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.1)) :
-    (haarDetailIdx2DEquiv1D k ⟨l, 2, i, j⟩).1.1 = 2 * l.1 + 1 := by dsimp [haarDetailIdx2DEquiv1D]
-@[simp, grind =] lemma haarDetailIdx2DEquiv1D_two_snd {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.1)) :
-    (haarDetailIdx2DEquiv1D k ⟨l, 2, i, j⟩).2.1 = 2 ^ (2 * l.1) + i.1 * 2 ^ l.1 + j.1 := by
+@[simp, grind =] lemma haarDetailIdx2DEquiv1D_two_fst {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.val)) :
+    (haarDetailIdx2DEquiv1D k ⟨l, 2, i, j⟩).1.val = 2 * l.val + 1 := by
+        dsimp [haarDetailIdx2DEquiv1D]
+@[simp, grind =] lemma haarDetailIdx2DEquiv1D_two_snd {k : ℕ} (l : Fin k) (i j : Fin (2 ^ l.val)) :
+    (haarDetailIdx2DEquiv1D k ⟨l, 2, i, j⟩).2.val =
+        2 ^ (2 * l.val) + i.val * 2 ^ l.val + j.val := by
   dsimp [haarDetailIdx2DEquiv1D]
 @[simp, grind =] lemma haarDetailIdx2DEquiv1D_symm_even_fst {k : ℕ} (m : Fin (2 * k))
-    (idx : Fin (2 ^ m.1)) (hm : m.1 % 2 = 0) :
-    ((haarDetailIdx2DEquiv1D k).symm ⟨m, idx⟩).1.1 = m.1 / 2 := by
+    (idx : Fin (2 ^ m.val)) (hm : m.val % 2 = 0) :
+    ((haarDetailIdx2DEquiv1D k).symm ⟨m, idx⟩).1.val = m.val / 2 := by
   dsimp [haarDetailIdx2DEquiv1D]; rw [dite_eq_left hm]
 @[simp, grind =] lemma haarDetailIdx2DEquiv1D_symm_even_band {k : ℕ} (m : Fin (2 * k))
-    (idx : Fin (2 ^ m.1)) (hm : m.1 % 2 = 0) :
+    (idx : Fin (2 ^ m.val)) (hm : m.val % 2 = 0) :
     ((haarDetailIdx2DEquiv1D k).symm ⟨m, idx⟩).2.1 = 0 := by
   dsimp [haarDetailIdx2DEquiv1D]; rw [dite_eq_left hm]
 /-- Reindexing a finite sum over `HaarDetailIdx (2 * k)` along `Fourier.haarDetailIdx2DEquiv1D`. -/
@@ -1307,7 +1326,7 @@ theorem witness_haarDWT1D_fin2_zeroSum :
   · have hdet_eq : haarDWT1DDetail 1 s = fun _ ↦ Real.sqrt 2 := by
       ext ⟨l, k⟩; obtain rfl : l = 0 := Subsingleton.elim l 0
       have hk : k = ⟨0, by norm_num⟩ :=
-        Fin.ext (Nat.lt_one_iff.mp (Nat.lt_of_lt_of_eq k.2 (by simp)))
+        Fin.ext (Nat.lt_one_iff.mp (Nat.lt_of_lt_of_eq k.isLt (by simp)))
       subst hk; exact hdet
     rw [← hdet_eq, ← hcoarse, ← haarDWT1D_def, haarIDWT1D_haarDWT1D]
 
@@ -1395,9 +1414,9 @@ theorem witness_haarDWT2D_fin2_const :
     let s : Fin 2 × Fin 2 → ℝ := fun _ ↦ 1
     s ∉ Convexity.zeroSumHyperplane (Fin 2 × Fin 2) ∧ haarDWT2DCoarse 1 s = 2 ∧
       haarDWT2DCoarse 1 s ≠ 0 ∧ haarDWT2DDetail 1 s = 0 ∧
-      (haarDetailIdx2DEquiv1D 1 ⟨0, 0, ⟨0, by norm_num⟩, ⟨0, by norm_num⟩⟩).1.1 = 0 ∧
-      (haarDetailIdx2DEquiv1D 1 ⟨0, 1, ⟨0, by norm_num⟩, ⟨0, by norm_num⟩⟩).1.1 = 1 ∧
-      (haarDetailIdx2DEquiv1D 1 ⟨0, 2, ⟨0, by norm_num⟩, ⟨0, by norm_num⟩⟩).1.1 = 1 := by
+      (haarDetailIdx2DEquiv1D 1 ⟨0, 0, ⟨0, by norm_num⟩, ⟨0, by norm_num⟩⟩).1.val = 0 ∧
+      (haarDetailIdx2DEquiv1D 1 ⟨0, 1, ⟨0, by norm_num⟩, ⟨0, by norm_num⟩⟩).1.val = 1 ∧
+      (haarDetailIdx2DEquiv1D 1 ⟨0, 2, ⟨0, by norm_num⟩, ⟨0, by norm_num⟩⟩).1.val = 1 := by
   refine ⟨?_, ?_, ?_, haarDWT2DDetail_const 1 1, ?_, ?_, ?_⟩
   · rw [Convexity.mem_zeroSumHyperplane]; simp only [Fintype.sum_prod_type, Fin.sum_univ_two]
     norm_num

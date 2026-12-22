@@ -71,6 +71,12 @@ Slater-sharpness witnesses:
   `Matrix.complex_sLemma_inhomog_not_exists_lt_iff`.
 - `Matrix.exists_complex_sLemma_inhomog_witness_fin_two`,
   `Matrix.exists_complex_sLemma_inhomog_slater_sharpness_fin_one`.
+
+## References
+
+* Shuai Ma, Haihong Sheng, Ruixin Yang, Hang Li, Youlong Wu, et al., *Covert Beamforming Design
+  for Integrated Radar Sensing and Communication Systems*, arXiv:2208.05878 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

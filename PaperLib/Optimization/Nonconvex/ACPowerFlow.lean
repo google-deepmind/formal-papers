@@ -62,6 +62,12 @@ Domain-agnostic optimization infrastructure for single-phase balanced AC power n
 - `PaperLib.Optimization.ACPowerFlow.wlsObjective`,
   `PaperLib.Optimization.ACPowerFlow.wlsObjective_nonneg`,
   `PaperLib.Optimization.ACPowerFlow.wlsObjective_eq_zero_iff`
+
+## References
+
+* Diana Vieira Fernandes, Carlos Santos Silva, Soummya Kar, *Circuit-Embedded Feeder-State
+  Reconstruction for Low-Voltage Distribution Networks under Extreme Measurement Sparsity*,
+  arXiv:2609.10229 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -582,32 +588,32 @@ theorem existsUnique_coupledTerminalKCL_closedBall {z vPhys S : ℂ} (hz : z ≠
   have hK_lt : K < 1 := hk_lt
   have hcontract : ContractingWith K (hmaps.restrict (coupledMap z vPhys S) B B) := by
     refine ⟨hK_lt, LipschitzWith.of_dist_le_mul fun w₁ w₂ ↦ ?_⟩
-    have hw₁_lb : r ≤ ‖w₁.1‖ := hball_lb w₁.1 w₁.2
-    have hw₂_lb : r ≤ ‖w₂.1‖ := hball_lb w₂.1 w₂.2
-    have hw₁_ne : star w₁.1 ≠ 0 := star_ne_zero.mpr (hball_ne w₁.1 w₁.2)
-    have hw₂_ne : star w₂.1 ≠ 0 := star_ne_zero.mpr (hball_ne w₂.1 w₂.2)
-    have hdiff : coupledMap z vPhys S w₁.1 - coupledMap z vPhys S w₂.1 =
-        z * star S * (star w₁.1 - star w₂.1) / (star w₁.1 * star w₂.1) := by
+    have hw₁_lb : r ≤ ‖w₁.val‖ := hball_lb w₁.val w₁.property
+    have hw₂_lb : r ≤ ‖w₂.val‖ := hball_lb w₂.val w₂.property
+    have hw₁_ne : star w₁.val ≠ 0 := star_ne_zero.mpr (hball_ne w₁.val w₁.property)
+    have hw₂_ne : star w₂.val ≠ 0 := star_ne_zero.mpr (hball_ne w₂.val w₂.property)
+    have hdiff : coupledMap z vPhys S w₁.val - coupledMap z vPhys S w₂.val =
+        z * star S * (star w₁.val - star w₂.val) / (star w₁.val * star w₂.val) := by
       rw [coupledMap_apply, coupledMap_apply]
       field_simp [hw₁_ne, hw₂_ne]
       ring
-    change dist (coupledMap z vPhys S w₁.1) (coupledMap z vPhys S w₂.1) ≤
-      (K : ℝ) * dist w₁.1 w₂.1
+    change dist (coupledMap z vPhys S w₁.val) (coupledMap z vPhys S w₂.val) ≤
+      (K : ℝ) * dist w₁.val w₂.val
     rw [dist_eq_norm, dist_eq_norm, hdiff, norm_div, norm_mul, norm_mul, norm_mul,
       norm_star, norm_star, norm_star, ← star_sub, norm_star]
-    have hprod_ge : ‖vPhys‖ ^ 2 / 4 ≤ ‖w₁.1‖ * ‖w₂.1‖ := by
+    have hprod_ge : ‖vPhys‖ ^ 2 / 4 ≤ ‖w₁.val‖ * ‖w₂.val‖ := by
       have hr2 : ‖vPhys‖ ^ 2 / 4 = r * r := by dsimp [r]; ring
       rw [hr2]
       exact mul_le_mul hw₁_lb hw₂_lb hr_pos.le (norm_nonneg _)
-    have hinv : (‖w₁.1‖ * ‖w₂.1‖)⁻¹ ≤ (‖vPhys‖ ^ 2 / 4)⁻¹ :=
+    have hinv : (‖w₁.val‖ * ‖w₂.val‖)⁻¹ ≤ (‖vPhys‖ ^ 2 / 4)⁻¹ :=
       inv_anti₀ (by positivity) hprod_ge
     calc
-      ‖z‖ * ‖S‖ * ‖w₁.1 - w₂.1‖ / (‖w₁.1‖ * ‖w₂.1‖)
-        = (‖z‖ * ‖S‖ * ‖w₁.1 - w₂.1‖) * (‖w₁.1‖ * ‖w₂.1‖)⁻¹ := div_eq_mul_inv _ _
-      _ ≤ (‖z‖ * ‖S‖ * ‖w₁.1 - w₂.1‖) * (‖vPhys‖ ^ 2 / 4)⁻¹ :=
+      ‖z‖ * ‖S‖ * ‖w₁.val - w₂.val‖ / (‖w₁.val‖ * ‖w₂.val‖)
+        = (‖z‖ * ‖S‖ * ‖w₁.val - w₂.val‖) * (‖w₁.val‖ * ‖w₂.val‖)⁻¹ := div_eq_mul_inv _ _
+      _ ≤ (‖z‖ * ‖S‖ * ‖w₁.val - w₂.val‖) * (‖vPhys‖ ^ 2 / 4)⁻¹ :=
           mul_le_mul_of_nonneg_left hinv (by positivity)
-      _ = (K : ℝ) * ‖w₁.1 - w₂.1‖ := by
-          change _ = kReal * ‖w₁.1 - w₂.1‖
+      _ = (K : ℝ) * ‖w₁.val - w₂.val‖ := by
+          change _ = kReal * ‖w₁.val - w₂.val‖
           dsimp [kReal]
           ring
   obtain ⟨vFix, hvFix_mem, hvFix_fp, -, -⟩ := hcontract.exists_fixedPoint'

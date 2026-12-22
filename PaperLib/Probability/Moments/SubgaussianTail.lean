@@ -75,6 +75,11 @@ concentration:
 - `ProbabilityTheory.hasCenteredSubgaussianTail_id_gaussianReal_zero_one`,
   `ProbabilityTheory.not_hasCenteredSubgaussianTail_dirac_one`,
   `ProbabilityTheory.not_hasCenteredSubgaussianTail_const_of_ne_zero`.
+
+## References
+
+* Abhinav Chakraborty, Subha Maity, *The Statistical Cost of Adaptation in Multi-Source Transfer
+  Learning*, arXiv:2605.09471 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -517,16 +522,14 @@ theorem integral_sq_le [IsFiniteMeasure μ] (h : HasCenteredSubgaussianTail X C 
 /-- On a finite measure space, `HasCenteredSubgaussianTail X C σ μ` implies `MemLp X 4 μ`. -/
 theorem memLp_four [IsFiniteMeasure μ] (h : HasCenteredSubgaussianTail X C σ μ) :
     MemLp X 4 μ := by
-  rw [memLp_iff, eLpNorm_eq_eLpNorm' (by norm_num) (by norm_num) h.aestronglyMeasurable, eLpNorm']
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num) h.aestronglyMeasurable]
   simp only [ENNReal.toReal_ofNat]
-  have hfin : ∫⁻ ω, ‖X ω‖ₑ ^ (4 : ℝ) ∂μ < ⊤ := by
-    have heq : ∫⁻ ω, ‖X ω‖ₑ ^ (4 : ℝ) ∂μ = ∫⁻ ω, ENNReal.ofReal (X ω ^ 4) ∂μ :=
-      lintegral_congr fun ω ↦ by
-        rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) (by norm_num),
-          show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, (by decide : Even 4).pow_abs]
-    rw [heq]
-    exact (lintegral_pow_four_le_of_tail h).trans_lt ENNReal.ofReal_lt_top
-  exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) hfin.ne
+  have heq : ∫⁻ ω, ‖X ω‖ₑ ^ (4 : ℝ) ∂μ = ∫⁻ ω, ENNReal.ofReal (X ω ^ 4) ∂μ :=
+    lintegral_congr fun ω ↦ by
+      rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) (by norm_num),
+        show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, (by decide : Even 4).pow_abs]
+  rw [heq]
+  exact (lintegral_pow_four_le_of_tail h).trans_lt ENNReal.ofReal_lt_top
 
 /-- On a finite measure space, `HasCenteredSubgaussianTail X C σ μ` implies
 `Integrable (fun ω ↦ X ω ^ 4) μ`. -/
@@ -846,7 +849,7 @@ theorem HasCenteredSubgaussianTail.hasSubgaussianMGF {μ : Measure Ω} [IsProbab
         ((((continuous_id.div_const s).pow 2).div_const 2).comp_aestronglyMeasurable
           h.aestronglyMeasurable)
     have hf_sq : (fun ω ↦ f ω ^ 2) = fun ω ↦ Real.exp ((X ω / s) ^ 2) := by
-      ext ω; dsimp only [f]; rw [← Real.exp_nat_mul]; congr 1; ring
+      ext ω; dsimp only [f]; rw [← exp_natCast_mul]; congr 1; ring
     have hf_memLp : MemLp f 2 μ := (memLp_two_iff_integrable_sq hf_meas).mpr (hf_sq ▸ hint_sq)
     have hf_int_sq : (∫ ω, f ω ∂μ) ^ 2 ≤ 2 := by
       have hvar := variance_nonneg f μ

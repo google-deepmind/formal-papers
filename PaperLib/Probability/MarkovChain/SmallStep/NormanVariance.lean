@@ -29,6 +29,11 @@ $\kappa_\theta$ in a separable real Hilbert space $E$:
   assuming only Lipschitz continuity of $w$ on $I$.
 * `ProbabilityTheory.norman_variance_bound`: $O(\theta)$ scalar variance bound and convexity
   invariance of $\mu_n(x)$ under `(b.1)`–`(b.2)`.
+
+## References
+
+* Johann Bauer, Sheldon West, Eduardo Alonso, Mark Broom, *Mutation-Bias Learning in Games*,
+  arXiv:2405.18190 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

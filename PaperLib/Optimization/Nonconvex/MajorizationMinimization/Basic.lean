@@ -116,6 +116,12 @@ variational duality identities and MM majorization.
   `PaperLib.Optimization.boundary_stationarity_counterexample`,
   `PaperLib.Optimization.wmseLogb_two_inv_not_min`,
   `PaperLib.Optimization.wmseLogb_two_three_halves_lt_one`.
+
+## References
+
+* Chengcheng Xu, Bruno Clerckx, Jianyun Zhang, *Multi-Antenna Joint Radar and Communications:
+  Precoder Optimization and Weighted Sum-Rate vs Probing Power Tradeoff*, arXiv:2101.11957
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

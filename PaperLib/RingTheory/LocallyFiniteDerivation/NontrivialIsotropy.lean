@@ -29,6 +29,11 @@ This module constructs:
 - `Derivation.eigenspaceScaleAlgEquiv`, `Derivation.eigenspaceScaleAlgEquiv_apply_of_mem`,
   `Derivation.eigenspaceScaleAlgEquiv_mem_isotropySubgroup`.
 - `Derivation.exists_ne_one_mem_isotropySubgroup_of_finiteType`.
+
+## References
+
+* Luis Cid, Marcelo Veloso, *On isotropy group of locally finite derivations on
+  $\mathbb{K}[X,Y]$*, arXiv:2603.23709 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -317,7 +322,7 @@ theorem exists_ne_one_mem_isotropySubgroup_of_finiteType (D : Derivation K A A)
         iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ (Finset.mem_union_right s₁ hμ) le_rfl
       exact ⟨s₁ ∪ s₂, Submodule.add_mem _ (hle₁ hs₁) (hle₂ hs₂)⟩
     choose s_of hs_of using hfin
-    let Λ₀ : Finset K := S.attach.biUnion fun x ↦ s_of x.1 x.2
+    let Λ₀ : Finset K := S.attach.biUnion fun x ↦ s_of x.val x.property
     let Msub : Submodule ℤ K := Submodule.span ℤ (Λ₀ : Set K)
     let M : AddSubgroup K := Msub.toAddSubgroup
     have hM_span : ⨆ μ : M, Module.End.eigenspace D.toLinearMap (μ : K) = ⊤ := by
@@ -393,7 +398,7 @@ theorem exists_ne_one_mem_isotropySubgroup_of_finiteType (D : Derivation K A A)
       have hle_M : (⨆ μ : M, Module.End.eigenspace D.toLinearMap (μ : K)) ≤
           ⨆ μ ∈ (M : Set K), Module.End.eigenspace D.toLinearMap μ :=
         iSup_le fun μ ↦ le_iSup₂ (f := fun ν (_ : ν ∈ (M : Set K)) ↦
-          Module.End.eigenspace D.toLinearMap ν) (μ : K) μ.2
+          Module.End.eigenspace D.toLinearMap ν) (μ : K) μ.property
       have htop : (⨆ μ ∈ (M : Set K), Module.End.eigenspace D.toLinearMap μ) = ⊤ :=
         eq_top_iff.mpr (hM_span ▸ hle_M)
       rw [htop, disjoint_top] at hdisj
@@ -410,14 +415,15 @@ theorem exists_ne_one_mem_isotropySubgroup_of_finiteType (D : Derivation K A A)
       ext i
       simp [hall i]
     obtain ⟨i₀, hi0⟩ := hex_i0
-    let χ : M → Kˣ := fun μ ↦ (Units.mk0 (2 : K) (by norm_num)) ^ (b.repr ⟨μ.1, μ.2⟩ i₀)
+    let χ : M → Kˣ := fun μ ↦ (Units.mk0 (2 : K) (by norm_num)) ^ (b.repr ⟨μ.val, μ.property⟩ i₀)
     have hχ0 : χ 0 = 1 := by simp [χ]
     have hχadd : ∀ μ ν : M, χ (μ + ν) = χ μ * χ ν := fun μ ν ↦ by
       simp only [χ]
-      have hsum : b.repr (⟨(μ + ν : M).1, (μ + ν).2⟩ : Msub) i₀ =
-          b.repr (⟨μ.1, μ.2⟩ : Msub) i₀ + b.repr (⟨ν.1, ν.2⟩ : Msub) i₀ := by
-        have hadd' : (⟨(μ + ν : M).1, (μ + ν).2⟩ : Msub) = ⟨μ.1, μ.2⟩ + ⟨ν.1, ν.2⟩ := rfl
-        rw [hadd', map_add, Finsupp.add_apply]
+      have hsum : b.repr (⟨(μ + ν : M).val, (μ + ν).property⟩ : Msub) i₀ =
+          b.repr (⟨μ.val, μ.property⟩ : Msub) i₀ + b.repr (⟨ν.val, ν.property⟩ : Msub) i₀ := by
+        have hadd' : (⟨(μ + ν : M).val, (μ + ν).property⟩ : Msub) =
+            ⟨μ.val, μ.property⟩ + ⟨ν.val, ν.property⟩ := rfl
+        rw [hadd', map_add, add_apply]
       rw [hsum, zpow_add]
     let φ := D.eigenspaceScaleAlgEquiv M hM_span χ hχ0 hχadd
     refine ⟨φ, D.eigenspaceScaleAlgEquiv_mem_isotropySubgroup M hM_span χ hχ0 hχadd, ?_⟩

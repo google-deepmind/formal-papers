@@ -43,6 +43,11 @@ solvability, and two-point Green kernels are developed in
   `MetricGraph.isPiecewiseAffine_segmentCoord`,
   `MetricGraph.not_isPiecewiseAffine_segmentCoord_sq`,
   `MetricGraph.not_isPiecewiseIntegralAffine_half_segmentCoord`
+
+## References
+
+* JuAe Song, *$\boldsymbol{T}$-algebra homomorphisms between rational function semifields of
+  tropical curves*, arXiv:2304.03508 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -373,8 +378,8 @@ private lemma exists_partition_of_finset {a b : ℝ} (hab : a < b) (S : Finset �
   obtain ⟨j, rfl⟩ : x ∈ Set.range e := by
     rw [Finset.range_orderEmbOfFin]
     exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_coe.mp hxS))
-  have h1 : i.1 < j.1 := e.strictMono.lt_iff_lt.mp hxI.1
-  have h2 : j.1 < i.1 + 1 := e.strictMono.lt_iff_lt.mp hxI.2
+  have h1 : i.val < j.val := e.strictMono.lt_iff_lt.mp hxI.1
+  have h2 : j.val < i.val + 1 := e.strictMono.lt_iff_lt.mp hxI.2
   omega
 
 private lemma exists_interval_containing {n : ℕ} {p : Fin (n + 1) → ℝ}
@@ -386,15 +391,15 @@ private lemma exists_interval_containing {n : ℕ} {p : Fin (n + 1) → ℝ}
   have hs : s.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ 0, hu⟩⟩
   let j := s.max' hs
   have hju : p j ≤ u := (Finset.mem_filter.mp (s.max'_mem hs)).2
-  have hj_lt : j.1 < n := by
+  have hj_lt : j.val < n := by
     by_contra hge
-    have hjl : j = Fin.last n := Fin.ext (by have := j.2; simp only [Fin.val_last]; omega)
+    have hjl : j = Fin.last n := Fin.ext (by have := j.isLt; simp only [Fin.val_last]; omega)
     linarith [hjl ▸ hju]
-  let i : Fin n := ⟨j.1, hj_lt⟩
+  let i : Fin n := ⟨j.val, hj_lt⟩
   refine ⟨i, hju, ?_⟩
   have hnot_le : ¬ p i.succ ≤ u := fun hle ↦ by
-    have h1 : i.1 + 1 ≤ j.1 := s.le_max' i.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩)
-    have h2 : i.1 = j.1 := rfl; omega
+    have h1 : i.val + 1 ≤ j.val := s.le_max' i.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩)
+    have h2 : i.val = j.val := rfl; omega
   push Not at hnot_le; by_contra hlt; push Not at hlt; exact hnot i.succ ⟨hnot_le, hlt⟩
 
 theorem IsPiecewiseAffineOnIcc.posPart {a b : ℝ} {f : ℝ → ℝ}
@@ -865,7 +870,7 @@ theorem oneDim_pa_ibp {a b : ℝ} {f g : ℝ → ℝ} (hab : a < b)
     rw [hq0, hqn] at hq
     rw [← hq, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have h1 : i.1 ≤ n := i.2.le; have h2 : i.1 + 1 ≤ n := i.2
+    have h1 : i.val ≤ n := i.isLt.le; have h2 : i.val + 1 ≤ n := i.isLt
     simp only [q, h1, h2, ↓reduceDIte]; rfl
   have htele :
       rightSlopeOnIcc a b f a * g a - leftSlopeOnIcc a b f b * g b +
@@ -905,7 +910,7 @@ theorem oneDim_pa_ibp {a b : ℝ} {f g : ℝ → ℝ} (hab : a < b)
         Finset.sum_bij (fun i _ ↦ i.castSucc)
           (fun i _ ↦ Finset.mem_erase.mpr ⟨Fin.castSucc_ne_last i, Finset.mem_univ _⟩)
           (fun _ _ _ _ h ↦ Fin.castSucc_injective n h)
-          (fun j hj ↦ ⟨⟨j.1, lt_of_le_of_ne (Nat.lt_succ_iff.mp j.2)
+          (fun j hj ↦ ⟨⟨j.val, lt_of_le_of_ne (Nat.lt_succ_iff.mp j.isLt)
             (fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h))⟩, Finset.mem_univ _, Fin.ext rfl⟩)
           (fun _ _ ↦ rfl)
       have hsub : (Finset.univ.filter fun j : Fin (n + 1) ↦ j ≠ 0 ∧ j ≠ Fin.last n) =
@@ -928,8 +933,9 @@ theorem oneDim_pa_ibp {a b : ℝ} {f g : ℝ → ℝ} (hab : a < b)
           (fun i _ ↦ Finset.mem_erase.mpr ⟨Fin.succ_ne_zero i, Finset.mem_univ _⟩)
           (fun _ _ _ _ h ↦ Fin.succ_injective n h)
           (fun j hj ↦ by
-            have hj0 : 0 < j.1 := Nat.pos_of_ne_zero fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
-            exact ⟨⟨j.1 - 1, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩)
+            have hj0 : 0 < j.val :=
+                Nat.pos_of_ne_zero fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+            exact ⟨⟨j.val - 1, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩)
           (fun _ _ ↦ rfl)
       have hsub : (Finset.univ.filter fun j : Fin (n + 1) ↦ j ≠ 0 ∧ j ≠ Fin.last n) =
           (Finset.univ.erase 0).erase (Fin.last n) := by ext j; simp [and_comm]
@@ -998,7 +1004,7 @@ theorem IsPiecewiseAffineOnIcc.eq_const_of_integral_sq_eq_zero {a b : ℝ} {f : 
     rw [hq0, hqn, hint] at hq
     rw [← hq, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have h1 : i.1 ≤ n := i.2.le; have h2 : i.1 + 1 ≤ n := i.2
+    have h1 : i.val ≤ n := i.isLt.le; have h2 : i.val + 1 ≤ n := i.isLt
     simp only [q, h1, h2, ↓reduceDIte]; rfl
   have hseg_const : ∀ i : Fin n, ∀ t ∈ Set.Icc (p i.castSucc) (p i.succ),
       f t = f (p i.castSucc) := fun i ↦ by
@@ -1033,9 +1039,9 @@ theorem IsPiecewiseAffineOnIcc.eq_const_of_integral_sq_eq_zero {a b : ℝ} {f : 
       let i : Fin n := ⟨k, Nat.lt_of_succ_le hk⟩
       intro t ht
       rcases le_total t (p i.castSucc) with hle | hge
-      · exact ih i.2.le t ⟨ht.1, hle⟩
+      · exact ih i.isLt.le t ⟨ht.1, hle⟩
       · exact (hseg_const i t ⟨hge, ht.2⟩).trans
-          (ih i.2.le (p i.castSucc) ⟨hp0 ▸ hp_mono.monotone (Fin.zero_le _), le_rfl⟩)
+          (ih i.isLt.le (p i.castSucc) ⟨hp0 ▸ hp_mono.monotone (Fin.zero_le _), le_rfl⟩)
   intro t ht
   exact hind n le_rfl t (hplast.symm ▸ ht)
 
@@ -1185,11 +1191,11 @@ private lemma exists_lipschitz_on_Icc {a b : ℝ} {f : ℝ → ℝ} (hf : IsPiec
             |f v - f u| ≤ K * (v - u) := fun u v huv hu hv ↦ by
           rcases le_total v (p i.castSucc) with hv_le | hv_ge
           · simpa [abs_of_nonneg (sub_nonneg.mpr huv)] using
-              ih i.2.le u ⟨hu.1, huv.trans hv_le⟩ v ⟨hv.1, hv_le⟩
+              ih i.isLt.le u ⟨hu.1, huv.trans hv_le⟩ v ⟨hv.1, hv_le⟩
           · rcases le_total (p i.castSucc) u with hu_ge | hu_le
             · simpa [abs_of_nonneg (sub_nonneg.mpr huv)] using
                 hstep i u ⟨hu_ge, hu.2⟩ v ⟨hv_ge, hv.2⟩
-            · have h1 := ih i.2.le u ⟨hu.1, hu_le⟩ (p i.castSucc)
+            · have h1 := ih i.isLt.le u ⟨hu.1, hu_le⟩ (p i.castSucc)
                 ⟨hp0 ▸ hp_mono.monotone (Fin.zero_le _), le_rfl⟩
               have h2 := hstep i (p i.castSucc) ⟨le_rfl, (hp_mono i.castSucc_lt_succ).le⟩
                 v ⟨hv_ge, hv.2⟩

@@ -50,6 +50,11 @@ $F = H + \overline{G}$ and continuous open/injective maps on finite-dimensional 
   `Complex.half_mul_norm_sub_le_norm_add_conj_sub_closedBall`,
   `Complex.half_mul_norm_sub_le_norm_add_conj_sub_closedBall_of_le_div`: univalence and
   half-stretch corollaries on open and closed discs.
+
+## References
+
+* Vasudevarao Allu, Rohit Kumar, *Landau-Bloch type theorem for elliptic and $K$-quasiregular
+  harmonic mappings*, arXiv:2212.09021 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ theorem exists_open_connected_preimage_ball_of_continuousOn_of_injOn {E : Type*}
         exact e.symm_apply_apply ⟨z, hzU⟩
     rw [← himg_eq]
     exact (hB'_conn.image e.symm e.symm.continuous.continuousOn).image
-      ((↑) : U → E) continuous_subtype_val.continuousOn
+      ((↑) : U → E) continuous_subtypeVal.continuousOn
   exact ⟨hΩ_sub, hΩ_open, hΩ_conn, hΩ_inj, hΩ_img⟩
 
 end BoundaryBall

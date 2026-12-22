@@ -43,6 +43,8 @@ establishes the orthonormal-basis Dirichlet–Coulomb integration-by-parts ident
   Math. Soc. **70** (1951), 195–211.
 * E. H. Lieb and R. Seiringer, *The Stability of Matter in Quantum Mechanics*, Cambridge University
   Press (2010), Chapters 2–3.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -141,37 +143,39 @@ private lemma toLp_mem_antisymmetricSubspace {N q : ℕ} {Φ : ManyBodySpinConfi
 
 private def toAntisymLinear (N q : ℕ) :
     smoothCompactAntisymSubmodule N q →ₗ[ℂ] AntisymmetricSpace N q where
-  toFun Φ := ⟨(memLp_of_isSmoothCompactAntisym Φ.2).toLp Φ.1, toLp_mem_antisymmetricSubspace Φ.2⟩
+  toFun Φ := ⟨(memLp_of_isSmoothCompactAntisym Φ.property).toLp Φ.val,
+      toLp_mem_antisymmetricSubspace Φ.property⟩
   map_add' Φ Ψ := by
     apply Subtype.ext
-    change (memLp_of_isSmoothCompactAntisym (Φ + Ψ).2).toLp (Φ + Ψ).1 =
-      (memLp_of_isSmoothCompactAntisym Φ.2).toLp Φ.1 +
-        (memLp_of_isSmoothCompactAntisym Ψ.2).toLp Ψ.1
+    change (memLp_of_isSmoothCompactAntisym (Φ + Ψ).property).toLp (Φ + Ψ).val =
+      (memLp_of_isSmoothCompactAntisym Φ.property).toLp Φ.val +
+        (memLp_of_isSmoothCompactAntisym Ψ.property).toLp Ψ.val
     apply Lp.ext
-    filter_upwards [(memLp_of_isSmoothCompactAntisym (Φ + Ψ).2).coeFn_toLp,
-      Lp.coeFn_add ((memLp_of_isSmoothCompactAntisym Φ.2).toLp Φ.1)
-        ((memLp_of_isSmoothCompactAntisym Ψ.2).toLp Ψ.1),
-      (memLp_of_isSmoothCompactAntisym Φ.2).coeFn_toLp,
-      (memLp_of_isSmoothCompactAntisym Ψ.2).coeFn_toLp] with p hp1 hp2 hp3 hp4
+    filter_upwards [(memLp_of_isSmoothCompactAntisym (Φ + Ψ).property).coeFn_toLp,
+      Lp.coeFn_add ((memLp_of_isSmoothCompactAntisym Φ.property).toLp Φ.val)
+        ((memLp_of_isSmoothCompactAntisym Ψ.property).toLp Ψ.val),
+      (memLp_of_isSmoothCompactAntisym Φ.property).coeFn_toLp,
+      (memLp_of_isSmoothCompactAntisym Ψ.property).coeFn_toLp] with p hp1 hp2 hp3 hp4
     rw [hp1, Submodule.coe_add, Pi.add_apply, hp2, Pi.add_apply, hp3, hp4]
   map_smul' c Φ := by
     apply Subtype.ext
-    change (memLp_of_isSmoothCompactAntisym (c • Φ).2).toLp (c • Φ).1 =
-      c • (memLp_of_isSmoothCompactAntisym Φ.2).toLp Φ.1
+    change (memLp_of_isSmoothCompactAntisym (c • Φ).property).toLp (c • Φ).val =
+      c • (memLp_of_isSmoothCompactAntisym Φ.property).toLp Φ.val
     apply Lp.ext
-    filter_upwards [(memLp_of_isSmoothCompactAntisym (c • Φ).2).coeFn_toLp,
-      Lp.coeFn_smul c ((memLp_of_isSmoothCompactAntisym Φ.2).toLp Φ.1),
-      (memLp_of_isSmoothCompactAntisym Φ.2).coeFn_toLp] with p hp1 hp2 hp3
+    filter_upwards [(memLp_of_isSmoothCompactAntisym (c • Φ).property).coeFn_toLp,
+      Lp.coeFn_smul c ((memLp_of_isSmoothCompactAntisym Φ.property).toLp Φ.val),
+      (memLp_of_isSmoothCompactAntisym Φ.property).coeFn_toLp] with p hp1 hp2 hp3
     rw [hp1, Submodule.coe_smul, Pi.smul_apply, hp2, Pi.smul_apply, hp3]
 
 private lemma toAntisymLinear_injective (N q : ℕ) :
     Function.Injective (toAntisymLinear N q) := by
   rw [injective_iff_map_eq_zero]
   intro Φ hΦ0
-  have hΦ : IsSmoothCompactAntisym N q Φ.1 := Φ.2
-  have hlp0 : (memLp_of_isSmoothCompactAntisym Φ.2).toLp Φ.1 = 0 := congrArg Subtype.val hΦ0
-  have hae0 : Φ.1 =ᵐ[manyBodyMeasure N q] 0 :=
-    (memLp_of_isSmoothCompactAntisym Φ.2).coeFn_toLp.symm.trans
+  have hΦ : IsSmoothCompactAntisym N q Φ.val := Φ.property
+  have hlp0 : (memLp_of_isSmoothCompactAntisym Φ.property).toLp Φ.val = 0 :=
+      congrArg Subtype.val hΦ0
+  have hae0 : Φ.val =ᵐ[manyBodyMeasure N q] 0 :=
+    (memLp_of_isSmoothCompactAntisym Φ.property).coeFn_toLp.symm.trans
       (hlp0 ▸ Lp.coeFn_zero ℂ 2 (manyBodyMeasure N q))
   apply Subtype.ext; ext ⟨x, s⟩
   exact congrFun ((hΦ.1 s).continuous.ae_eq_iff_eq volume continuous_const
@@ -251,42 +255,43 @@ private lemma coreActionFun_mem_antisym {N q : ℕ} (Z : ℝ) {Φ : ManyBodySpin
 private def coreActionLinear (N q : ℕ) (Z : ℝ) :
     smoothCompactAntisymSubmodule N q →ₗ[ℂ] AntisymmetricSpace N q where
   toFun Φ :=
-    ⟨(memLp_coreActionFun Z Φ.2).toLp (coreActionFun N q Z Φ.1), coreActionFun_mem_antisym Z Φ.2⟩
+    ⟨(memLp_coreActionFun Z Φ.property).toLp
+        (coreActionFun N q Z Φ.val), coreActionFun_mem_antisym Z Φ.property⟩
   map_add' Φ Ψ := by
-    have hΦ : IsSmoothCompactAntisym N q Φ.1 := Φ.2
-    have hΨ : IsSmoothCompactAntisym N q Ψ.1 := Ψ.2
+    have hΦ : IsSmoothCompactAntisym N q Φ.val := Φ.property
+    have hΨ : IsSmoothCompactAntisym N q Ψ.val := Ψ.property
     apply Subtype.ext
-    change (memLp_coreActionFun Z (Φ + Ψ).2).toLp (coreActionFun N q Z (Φ + Ψ).1) =
-      (memLp_coreActionFun Z Φ.2).toLp (coreActionFun N q Z Φ.1) +
-        (memLp_coreActionFun Z Ψ.2).toLp (coreActionFun N q Z Ψ.1)
+    change (memLp_coreActionFun Z (Φ + Ψ).property).toLp (coreActionFun N q Z (Φ + Ψ).val) =
+      (memLp_coreActionFun Z Φ.property).toLp (coreActionFun N q Z Φ.val) +
+        (memLp_coreActionFun Z Ψ.property).toLp (coreActionFun N q Z Ψ.val)
     apply Lp.ext
-    filter_upwards [(memLp_coreActionFun Z (Φ + Ψ).2).coeFn_toLp,
-      Lp.coeFn_add ((memLp_coreActionFun Z Φ.2).toLp (coreActionFun N q Z Φ.1))
-        ((memLp_coreActionFun Z Ψ.2).toLp (coreActionFun N q Z Ψ.1)),
-      (memLp_coreActionFun Z Φ.2).coeFn_toLp,
-      (memLp_coreActionFun Z Ψ.2).coeFn_toLp] with p hp1 hp2 hp3 hp4
+    filter_upwards [(memLp_coreActionFun Z (Φ + Ψ).property).coeFn_toLp,
+      Lp.coeFn_add ((memLp_coreActionFun Z Φ.property).toLp (coreActionFun N q Z Φ.val))
+        ((memLp_coreActionFun Z Ψ.property).toLp (coreActionFun N q Z Ψ.val)),
+      (memLp_coreActionFun Z Φ.property).coeFn_toLp,
+      (memLp_coreActionFun Z Ψ.property).coeFn_toLp] with p hp1 hp2 hp3 hp4
     rw [hp1, hp2, Pi.add_apply, hp3, hp4]
     dsimp only [coreActionFun, Submodule.coe_add, Pi.add_apply]
     have hlap := ((hΦ.1 p.2).contDiffAt.of_le (by simp)).laplacian_add
       ((hΨ.1 p.2).contDiffAt.of_le (by simp)) (x := p.1)
-    change -(1 / 2 : ℂ) * Δ ((fun x ↦ Φ.1 (x, p.2)) + (fun x ↦ Ψ.1 (x, p.2))) p.1 +
-        (atomicCoulombPotential N Z p.1 : ℂ) * (Φ.1 p + Ψ.1 p) = _
+    change -(1 / 2 : ℂ) * Δ ((fun x ↦ Φ.val (x, p.2)) + (fun x ↦ Ψ.val (x, p.2))) p.1 +
+        (atomicCoulombPotential N Z p.1 : ℂ) * (Φ.val p + Ψ.val p) = _
     rw [hlap]; ring
   map_smul' c Φ := by
-    have hΦ : IsSmoothCompactAntisym N q Φ.1 := Φ.2
+    have hΦ : IsSmoothCompactAntisym N q Φ.val := Φ.property
     apply Subtype.ext
-    change (memLp_coreActionFun Z (c • Φ).2).toLp (coreActionFun N q Z (c • Φ).1) =
-      c • (memLp_coreActionFun Z Φ.2).toLp (coreActionFun N q Z Φ.1)
+    change (memLp_coreActionFun Z (c • Φ).property).toLp (coreActionFun N q Z (c • Φ).val) =
+      c • (memLp_coreActionFun Z Φ.property).toLp (coreActionFun N q Z Φ.val)
     apply Lp.ext
-    filter_upwards [(memLp_coreActionFun Z (c • Φ).2).coeFn_toLp,
-      Lp.coeFn_smul c ((memLp_coreActionFun Z Φ.2).toLp (coreActionFun N q Z Φ.1)),
-      (memLp_coreActionFun Z Φ.2).coeFn_toLp] with p hp1 hp2 hp3
+    filter_upwards [(memLp_coreActionFun Z (c • Φ).property).coeFn_toLp,
+      Lp.coeFn_smul c ((memLp_coreActionFun Z Φ.property).toLp (coreActionFun N q Z Φ.val)),
+      (memLp_coreActionFun Z Φ.property).coeFn_toLp] with p hp1 hp2 hp3
     rw [hp1, hp2, Pi.smul_apply, hp3, smul_eq_mul]
     dsimp only [coreActionFun, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
     have hlap := ((hΦ.1 p.2).contDiffAt.of_le (by simp)).laplacian_CLM_comp_left
       (l := ContinuousLinearMap.mul ℝ ℂ c) (x := p.1)
-    change -(1 / 2 : ℂ) * Δ ((ContinuousLinearMap.mul ℝ ℂ c) ∘ (fun x ↦ Φ.1 (x, p.2))) p.1 +
-        (atomicCoulombPotential N Z p.1 : ℂ) * (c * Φ.1 p) = _
+    change -(1 / 2 : ℂ) * Δ ((ContinuousLinearMap.mul ℝ ℂ c) ∘ (fun x ↦ Φ.val (x, p.2))) p.1 +
+        (atomicCoulombPotential N Z p.1 : ℂ) * (c * Φ.val p) = _
     rw [hlap]
     simp only [Function.comp_apply, ContinuousLinearMap.mul_apply']
     ring
@@ -328,7 +333,7 @@ theorem coe_atomicCore_apply_ae {N q : ℕ} {Z : ℝ} (ψ : (atomicCore N q Z).d
   have heq : toAntisymLinear N q ⟨Φ, hΦ⟩ = (ψ : AntisymmetricSpace N q) :=
     Subtype.ext (Lp.ext ((memLp_of_isSmoothCompactAntisym hΦ).coeFn_toLp.trans hψ.symm))
   let ψ' : LinearMap.range (toAntisymLinear N q) :=
-    ⟨(ψ : AntisymmetricSpace N q), by simpa only [atomicCore] using ψ.2⟩
+    ⟨(ψ : AntisymmetricSpace N q), by simpa only [atomicCore] using ψ.property⟩
   let e := LinearEquiv.ofInjective (toAntisymLinear N q) (toAntisymLinear_injective N q)
   have hsymm : e.symm ψ' = ⟨Φ, hΦ⟩ := by
     apply e.injective
@@ -505,7 +510,7 @@ theorem dense_atomicCore_domain (N q : ℕ) (Z : ℝ) :
     refine ⟨η, ?_, hη_mem⟩
     rw [mem_ball, dist_comm, dist_eq_norm]
     change ‖((ψ - η : AntisymmetricSpace N q) : ManyBodySpace N q)‖ < ε
-    rw [Submodule.coe_sub, hη_coe, ← antisymmetrizeCLM_eq_self ψ.2, ← map_sub]
+    rw [Submodule.coe_sub, hη_coe, ← antisymmetrizeCLM_eq_self ψ.property, ← map_sub]
     exact (norm_antisymmetrizeCLM_apply_le _).trans_lt hnorm_Φ₀
 
 /-! ### Dirichlet–Coulomb Sesquilinear Form Identity and Symmetry -/
@@ -634,8 +639,8 @@ theorem inner_atomicCore_eq_sum {N q : ℕ} {Z : ℝ} {ι : Type*} [Fintype ι]
 theorem isFormalAdjoint_atomicCore (N q : ℕ) (Z : ℝ) :
     (atomicCore N q Z).IsFormalAdjoint (atomicCore N q Z) := by
   intro ψ₁ ψ₂
-  obtain ⟨Φ₁, hΦ₁, hψ₁⟩ := mem_atomicCore_domain_iff.mp ψ₁.2
-  obtain ⟨Φ₂, hΦ₂, hψ₂⟩ := mem_atomicCore_domain_iff.mp ψ₂.2
+  obtain ⟨Φ₁, hΦ₁, hψ₁⟩ := mem_atomicCore_domain_iff.mp ψ₁.property
+  obtain ⟨Φ₂, hΦ₂, hψ₂⟩ := mem_atomicCore_domain_iff.mp ψ₂.property
   let b := stdOrthonormalBasis ℝ (CoulombEigenfunction.Config N)
   have h12 := inner_atomicCore_eq_sum b ψ₁ ψ₂ hΦ₁ hΦ₂ hψ₁ hψ₂
   have h21 := inner_atomicCore_eq_sum b ψ₂ ψ₁ hΦ₂ hΦ₁ hψ₂ hψ₁

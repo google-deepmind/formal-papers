@@ -38,6 +38,12 @@ approximations with one-sided cancellation laws. The exact fixed-rank TT unfoldi
 * `TensorTrain.exists_admitsTTWithRanks_one_fin_two`,
   `TensorTrain.not_admitsTTWithRanks_one_identity_fin_two`,
   `Matrix.exists_curApprox_eq_fin_two`, `Matrix.exists_curApprox_ne_fin_two`.
+
+## References
+
+* Behzad Ghahremani, Hessam Babaee, *Implicit Tensor-Train Cross Integration of High-Dimensional
+  Nonlinear PDEs via Fiber-Dependency Elimination*, arXiv:2607.23814 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -66,9 +72,9 @@ private lemma suffix_induction {d : ℕ} (P : (k : ℕ) → k ≤ d → Prop) (h
 
 private lemma cores_congr {d : ℕ} {n : Fin d → ℕ} {r : Fin (d + 1) → ℕ} {R : Type*}
     (T : TTDecomposition d n r R) {q₁ q₂ : Fin d} (hq : q₁ = q₂)
-    {a₁ : Fin (r q₁.castSucc)} {a₂ : Fin (r q₂.castSucc)} (ha : a₁.1 = a₂.1)
-    {s₁ : Fin (n q₁)} {s₂ : Fin (n q₂)} (hs : s₁.1 = s₂.1)
-    {b₁ : Fin (r q₁.succ)} {b₂ : Fin (r q₂.succ)} (hb : b₁.1 = b₂.1) :
+    {a₁ : Fin (r q₁.castSucc)} {a₂ : Fin (r q₂.castSucc)} (ha : a₁.val = a₂.val)
+    {s₁ : Fin (n q₁)} {s₂ : Fin (n q₂)} (hs : s₁.val = s₂.val)
+    {b₁ : Fin (r q₁.succ)} {b₂ : Fin (r q₂.succ)} (hb : b₁.val = b₂.val) :
     T.cores q₁ a₁ s₁ b₁ = T.cores q₂ a₂ s₂ b₂ := by
   subst hq; rw [Fin.ext ha, Fin.ext hs, Fin.ext hb]
 
@@ -79,7 +85,8 @@ variable {d : ℕ} {n : Fin d → ℕ} {r : Fin (d + 1) → ℕ} {R : Type*}
 
 /-- The `r_p × r_{p + 1}` lateral matrix slice `G_p[:, idx, :]` of core `p` at mode index `idx`. -/
 def slice (T : TTDecomposition d n r R) (p : Fin d) (idx : Fin (n p)) :
-    Matrix (Fin (r ⟨p.1, Nat.lt_succ_of_le p.2.le⟩)) (Fin (r ⟨p.1 + 1, Nat.succ_lt_succ p.2⟩)) R :=
+    Matrix (Fin (r ⟨p.val, Nat.lt_succ_of_le p.isLt.le⟩)) (Fin (r ⟨p.val +
+        1, Nat.succ_lt_succ p.isLt⟩)) R :=
   Matrix.of fun α β ↦ T.cores p α idx β
 
 /-- Definitional expansion of `TensorTrain.TTDecomposition.slice`. -/
@@ -88,7 +95,8 @@ theorem slice_def (T : TTDecomposition d n r R) (p : Fin d) (idx : Fin (n p)) :
 
 /-- Entrywise evaluation of a tensor-train core slice `T.slice p idx`. -/
 @[simp, grind =] theorem slice_apply (T : TTDecomposition d n r R) (p : Fin d) (idx : Fin (n p))
-    (α : Fin (r ⟨p.1, Nat.lt_succ_of_le p.2.le⟩)) (β : Fin (r ⟨p.1 + 1, Nat.succ_lt_succ p.2⟩)) :
+    (α : Fin (r ⟨p.val, Nat.lt_succ_of_le p.isLt.le⟩)) (β : Fin (r ⟨p.val +
+        1, Nat.succ_lt_succ p.isLt⟩)) :
     T.slice p idx α β = T.cores p α idx β := by rfl
 
 end Slice
@@ -118,7 +126,7 @@ def suffixMat (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d)
     (i : (p : Fin d) → Fin (n p)) :
     Matrix (Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) (Fin (r ⟨d, Nat.lt_succ_self d⟩)) R :=
   if hlt : k < d then T.slice ⟨k, hlt⟩ (i ⟨k, hlt⟩) * T.suffixMat (k + 1) hlt i
-  else Matrix.of fun α β ↦ if α.1 = β.1 then 1 else 0
+  else Matrix.of fun α β ↦ if α.val = β.val then 1 else 0
 termination_by d - k
 decreasing_by omega
 
@@ -144,13 +152,13 @@ theorem prefixMat_mul_suffixMat (T : TTDecomposition d n r R) (k : ℕ) (hk : k 
 /-- Single-core split contraction factorization isolating core `p` between prefix and suffix. -/
 theorem prefixMat_mul_slice_mul_suffixMat (T : TTDecomposition d n r R) (p : Fin d)
     (i : (q : Fin d) → Fin (n q)) :
-    T.prefixMat p.1 p.2.le i * T.slice p (i p) * T.suffixMat (p.1 + 1) p.2 i =
+    T.prefixMat p.val p.isLt.le i * T.slice p (i p) * T.suffixMat (p.val + 1) p.isLt i =
       T.prefixMat d le_rfl i := by
-  rw [← T.prefixMat_succ p.1 p.2 i]; exact T.prefixMat_mul_suffixMat (p.1 + 1) p.2 i
+  rw [← T.prefixMat_succ p.val p.isLt i]; exact T.prefixMat_mul_suffixMat (p.val + 1) p.isLt i
 
 /-- The `k`-th prefix matrix chain depends only on coordinates `q < k`. -/
 theorem prefixMat_eq_of_eq_lt (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d)
-    {i j : (p : Fin d) → Fin (n p)} (h : ∀ q : Fin d, q.1 < k → i q = j q) :
+    {i j : (p : Fin d) → Fin (n p)} (h : ∀ q : Fin d, q.val < k → i q = j q) :
     T.prefixMat k hk i = T.prefixMat k hk j := by
   induction k with
   | zero => rfl
@@ -161,23 +169,23 @@ theorem prefixMat_eq_of_eq_lt (T : TTDecomposition d n r R) (k : ℕ) (hk : k �
 
 /-- The `k`-th suffix matrix chain depends only on coordinates `q ≥ k`. -/
 theorem suffixMat_eq_of_eq_ge (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d)
-    {i j : (p : Fin d) → Fin (n p)} (h : ∀ q : Fin d, k ≤ q.1 → i q = j q) :
+    {i j : (p : Fin d) → Fin (n p)} (h : ∀ q : Fin d, k ≤ q.val → i q = j q) :
     T.suffixMat k hk i = T.suffixMat k hk j := by
-  refine suffix_induction (fun k hk ↦ (∀ q : Fin d, k ≤ q.1 → i q = j q) →
+  refine suffix_induction (fun k hk ↦ (∀ q : Fin d, k ≤ q.val → i q = j q) →
       T.suffixMat k hk i = T.suffixMat k hk j) (fun _ ↦ by simp) (fun k hlt ih h' ↦ ?_) k hk h
   rw [T.suffixMat_eq_slice_mul k hlt i, T.suffixMat_eq_slice_mul k hlt j, h' ⟨k, hlt⟩ le_rfl,
     ih (fun q hq ↦ h' q (Nat.le_of_succ_le hq))]
 
 /-- Updating a coordinate `p ≥ k` does not change the `k`-th prefix matrix chain. -/
 theorem prefixMat_update_of_ge (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d)
-    {p : Fin d} (hkp : k ≤ p.1) (i : (q : Fin d) → Fin (n q)) (s : Fin (n p)) :
+    {p : Fin d} (hkp : k ≤ p.val) (i : (q : Fin d) → Fin (n q)) (s : Fin (n p)) :
     T.prefixMat k hk (Function.update i p s) = T.prefixMat k hk i :=
   T.prefixMat_eq_of_eq_lt k hk fun q hq ↦ by
     simp [Function.update, show q ≠ p from fun h ↦ by subst h; omega]
 
 /-- Updating a coordinate `p < k` does not change the `k`-th suffix matrix chain. -/
 theorem suffixMat_update_of_lt (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d)
-    {p : Fin d} (hpk : p.1 < k) (i : (q : Fin d) → Fin (n q)) (s : Fin (n p)) :
+    {p : Fin d} (hpk : p.val < k) (i : (q : Fin d) → Fin (n q)) (s : Fin (n p)) :
     T.suffixMat k hk (Function.update i p s) = T.suffixMat k hk i :=
   T.suffixMat_eq_of_eq_ge k hk fun q hq ↦ by
     simp [Function.update, show q ≠ p from fun h ↦ by subst h; omega]
@@ -204,10 +212,10 @@ theorem eval_eq_prefixMat_mul_suffixMat [NeZero (r 0)] [NeZero (r (Fin.last d))]
 /-- Double-sum expansion of `T.eval i` isolating core `p` between prefix and suffix vectors. -/
 theorem eval_eq_sum_prefix_slice_suffix [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (T : TTDecomposition d n r R) (p : Fin d) (i : (q : Fin d) → Fin (n q)) :
-    T.eval i = ∑ α : Fin (r ⟨p.1, Nat.lt_succ_of_le p.2.le⟩),
-      ∑ β : Fin (r ⟨p.1 + 1, Nat.succ_lt_succ p.2⟩),
-        T.prefixMat p.1 p.2.le i ⟨0, NeZero.pos (r 0)⟩ α * T.cores p α (i p) β *
-          T.suffixMat (p.1 + 1) p.2 i β ⟨0, NeZero.pos (r (Fin.last d))⟩ := by
+    T.eval i = ∑ α : Fin (r ⟨p.val, Nat.lt_succ_of_le p.isLt.le⟩),
+      ∑ β : Fin (r ⟨p.val + 1, Nat.succ_lt_succ p.isLt⟩),
+        T.prefixMat p.val p.isLt.le i ⟨0, NeZero.pos (r 0)⟩ α * T.cores p α (i p) β *
+          T.suffixMat (p.val + 1) p.isLt i β ⟨0, NeZero.pos (r (Fin.last d))⟩ := by
   rw [eval_def, ← T.prefixMat_mul_slice_mul_suffixMat p i]
   simp only [Matrix.mul_apply, slice_apply, Finset.sum_mul]; rw [Finset.sum_comm]
 
@@ -260,23 +268,23 @@ def mapCore (T : TTDecomposition d n r R) (p : Fin d)
 
 /-- Prefix matrix chains up to `k ≤ p` are invariant under `T.mapCore p A`. -/
 theorem prefixMat_mapCore_of_le (T : TTDecomposition d n r R) (p : Fin d)
-    (A : Matrix (Fin (n p)) (Fin (n p)) R) (k : ℕ) (hk : k ≤ d) (hkp : k ≤ p.1)
+    (A : Matrix (Fin (n p)) (Fin (n p)) R) (k : ℕ) (hk : k ≤ d) (hkp : k ≤ p.val)
     (i : (q : Fin d) → Fin (n q)) : (T.mapCore p A).prefixMat k hk i = T.prefixMat k hk i := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    have hne : (⟨k, hk⟩ : Fin d) ≠ p := fun h ↦ by have hv : k = p.1 := congr_arg Fin.val h; omega
+    have hne : (⟨k, hk⟩ : Fin d) ≠ p := fun h ↦ by have hv : k = p.val := congr_arg Fin.val h; omega
     rw [prefixMat_succ, prefixMat_succ, ih (Nat.le_of_succ_le hk) (Nat.le_of_succ_le hkp),
       slice_mapCore_ne T hne]
 
 /-- Suffix matrix chains strictly past `p` (`p < k`) are invariant under `T.mapCore p A`. -/
 theorem suffixMat_mapCore_of_gt (T : TTDecomposition d n r R) (p : Fin d)
-    (A : Matrix (Fin (n p)) (Fin (n p)) R) (k : ℕ) (hk : k ≤ d) (hpk : p.1 < k)
+    (A : Matrix (Fin (n p)) (Fin (n p)) R) (k : ℕ) (hk : k ≤ d) (hpk : p.val < k)
     (i : (q : Fin d) → Fin (n q)) : (T.mapCore p A).suffixMat k hk i = T.suffixMat k hk i := by
-  refine suffix_induction (fun k hk ↦ p.1 < k →
+  refine suffix_induction (fun k hk ↦ p.val < k →
       (T.mapCore p A).suffixMat k hk i = T.suffixMat k hk i)
     (fun _ ↦ by simp) (fun k hlt ih hpk' ↦ ?_) k hk hpk
-  have hne : (⟨k, hlt⟩ : Fin d) ≠ p := fun h ↦ by have hv : k = p.1 := congr_arg Fin.val h; omega
+  have hne : (⟨k, hlt⟩ : Fin d) ≠ p := fun h ↦ by have hv : k = p.val := congr_arg Fin.val h; omega
   rw [suffixMat_eq_slice_mul _ k hlt, suffixMat_eq_slice_mul _ k hlt, slice_mapCore_ne T hne,
     ih (Nat.lt_succ_of_lt hpk')]
 
@@ -286,15 +294,15 @@ theorem eval_mapCore [NeZero (r 0)] [NeZero (r (Fin.last d))] (T : TTDecompositi
     (T.mapCore p A).eval = Matrix.modeEndo p A T.eval := by
   ext i
   rw [eval_def, ← (T.mapCore p A).prefixMat_mul_slice_mul_suffixMat p i,
-    T.prefixMat_mapCore_of_le p A p.1 p.2.le le_rfl i,
-    T.suffixMat_mapCore_of_gt p A (p.1 + 1) p.2 (Nat.lt_succ_self p.1) i,
+    T.prefixMat_mapCore_of_le p A p.val p.isLt.le le_rfl i,
+    T.suffixMat_mapCore_of_gt p A (p.val + 1) p.isLt (Nat.lt_succ_self p.val) i,
     T.slice_mapCore_same p A (i p), Matrix.mul_sum, Matrix.sum_mul, Matrix.sum_apply,
     Matrix.modeEndo_apply]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_apply, smul_eq_mul]; congr 1
   rw [eval_def, ← T.prefixMat_mul_slice_mul_suffixMat p (Function.update i p s),
-    T.prefixMat_update_of_ge p.1 p.2.le le_rfl i s,
-    T.suffixMat_update_of_lt (p.1 + 1) p.2 (Nat.lt_succ_self p.1) i s, Function.update_self]
+    T.prefixMat_update_of_ge p.val p.isLt.le le_rfl i s,
+    T.suffixMat_update_of_lt (p.val + 1) p.isLt (Nat.lt_succ_self p.val) i s, Function.update_self]
 
 end MapCore
 
@@ -313,26 +321,26 @@ theorem eval_ofOuterProd {d : ℕ} {n : Fin d → ℕ} {R : Type*} [CommSemiring
     (u : (p : Fin d) → Fin (n p) → R) : (ofOuterProd u).eval = Matrix.outerProd u := by
   have hpref : ∀ (k : ℕ) (hk : k ≤ d) (i : (p : Fin d) → Fin (n p)),
       (ofOuterProd u).prefixMat k hk i 0 0 =
-        ∏ p ∈ Finset.univ.filter (fun p : Fin d ↦ p.1 < k), u p (i p) := by
+        ∏ p ∈ Finset.univ.filter (fun p : Fin d ↦ p.val < k), u p (i p) := by
     intro k hk i; induction k with
     | zero => simp
     | succ k ih =>
-      have hfilt : Finset.univ.filter (fun p : Fin d ↦ p.1 < k + 1) =
-          insert ⟨k, hk⟩ (Finset.univ.filter (fun p : Fin d ↦ p.1 < k)) := by
+      have hfilt : Finset.univ.filter (fun p : Fin d ↦ p.val < k + 1) =
+          insert ⟨k, hk⟩ (Finset.univ.filter (fun p : Fin d ↦ p.val < k)) := by
         ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff]; omega
-      have hnot : (⟨k, hk⟩ : Fin d) ∉ Finset.univ.filter (fun p : Fin d ↦ p.1 < k) := by simp
+      have hnot : (⟨k, hk⟩ : Fin d) ∉ Finset.univ.filter (fun p : Fin d ↦ p.val < k) := by simp
       rw [prefixMat_succ, Matrix.mul_apply, Fin.sum_univ_one, slice_apply, cores_ofOuterProd,
         ih (Nat.le_of_succ_le hk), hfilt, Finset.prod_insert hnot, mul_comm]
   ext i
   rw [eval_def, show (⟨0, NeZero.pos 1⟩ : Fin 1) = 0 from rfl, hpref d le_rfl i,
-    Matrix.outerProd_apply, show Finset.univ.filter (fun p : Fin d ↦ p.1 < d) = Finset.univ by
+    Matrix.outerProd_apply, show Finset.univ.filter (fun p : Fin d ↦ p.val < d) = Finset.univ by
       ext p; simp]
 
 /-- Scalar multiplication of a tensor-train decomposition by scaling core `0`. -/
 def smul {d : ℕ} {n : Fin d → ℕ} {r : Fin (d + 1) → ℕ} {R : Type*} [Mul R]
     (c : R) (T : TTDecomposition d n r R) : TTDecomposition d n r R where
-  cores p α s β := if p.1 = 0 then c * T.cores p α s β else T.cores p α s β
+  cores p α s β := if p.val = 0 then c * T.cores p α s β else T.cores p α s β
 
 /-- Scaling core `0` via `TTDecomposition.smul` scales `T.eval` by `c` when `d > 0`. -/
 theorem eval_smul {d : ℕ} {n : Fin d → ℕ} {r : Fin (d + 1) → ℕ} {R : Type*} [CommSemiring R]
@@ -360,11 +368,11 @@ variable {d : ℕ} (r₁ r₂ : Fin (d + 1) → ℕ)
 
 /-- Bond-rank profile for the direct sum of two tensor-train decompositions with unit boundary
 ranks: `1` at boundaries `k = 0` and `k = d`, and `r₁ k + r₂ k` at interior bonds `0 < k < d`. -/
-def sumRank (k : Fin (d + 1)) : ℕ := if k.1 = 0 ∨ k.1 = d then 1 else r₁ k + r₂ k
+def sumRank (k : Fin (d + 1)) : ℕ := if k.val = 0 ∨ k.val = d then 1 else r₁ k + r₂ k
 
 /-- Definitional expansion of `TensorTrain.sumRank`. -/
 theorem sumRank_def (k : Fin (d + 1)) :
-    sumRank r₁ r₂ k = if k.1 = 0 ∨ k.1 = d then 1 else r₁ k + r₂ k := by rfl
+    sumRank r₁ r₂ k = if k.val = 0 ∨ k.val = d then 1 else r₁ k + r₂ k := by rfl
 
 /-- Left boundary value of `TensorTrain.sumRank` is `1`. -/
 @[simp, grind =] theorem sumRank_zero : sumRank r₁ r₂ 0 = 1 := by simp [sumRank]
@@ -373,7 +381,7 @@ theorem sumRank_def (k : Fin (d + 1)) :
 @[simp, grind =] theorem sumRank_last : sumRank r₁ r₂ (Fin.last d) = 1 := by simp [sumRank]
 
 /-- Interior value of `TensorTrain.sumRank` for `0 < k < d`. -/
-theorem sumRank_interior {k : Fin (d + 1)} (hk0 : k.1 ≠ 0) (hkd : k.1 ≠ d) :
+theorem sumRank_interior {k : Fin (d + 1)} (hk0 : k.val ≠ 0) (hkd : k.val ≠ d) :
     sumRank r₁ r₂ k = r₁ k + r₂ k := by simp [sumRank, hk0, hkd]
 
 /-- Left boundary rank of `TensorTrain.sumRank` is nonzero. -/
@@ -384,18 +392,18 @@ instance instNeZeroSumRankLast : NeZero (sumRank r₁ r₂ (Fin.last d)) := ⟨b
 
 private def bond1 (hr10 : r₁ 0 = 1) (hr1d : r₁ (Fin.last d) = 1) (k : Fin (d + 1))
     (x : Fin (sumRank r₁ r₂ k)) : Option (Fin (r₁ k)) :=
-  if h0 : k.1 = 0 then some ⟨0, by have hk : k = 0 := Fin.ext h0; rw [hk, hr10]; omega⟩
-  else if hd : k.1 = d then
+  if h0 : k.val = 0 then some ⟨0, by have hk : k = 0 := Fin.ext h0; rw [hk, hr10]; omega⟩
+  else if hd : k.val = d then
     some ⟨0, by have hk : k = Fin.last d := Fin.ext hd; rw [hk, hr1d]; omega⟩
-  else if hx : x.1 < r₁ k then some ⟨x.1, hx⟩ else none
+  else if hx : x.val < r₁ k then some ⟨x.val, hx⟩ else none
 
 private def bond2 (hr20 : r₂ 0 = 1) (hr2d : r₂ (Fin.last d) = 1) (k : Fin (d + 1))
     (x : Fin (sumRank r₁ r₂ k)) : Option (Fin (r₂ k)) :=
-  if h0 : k.1 = 0 then some ⟨0, by have hk : k = 0 := Fin.ext h0; rw [hk, hr20]; omega⟩
-  else if hd : k.1 = d then
+  if h0 : k.val = 0 then some ⟨0, by have hk : k = 0 := Fin.ext h0; rw [hk, hr20]; omega⟩
+  else if hd : k.val = d then
     some ⟨0, by have hk : k = Fin.last d := Fin.ext hd; rw [hk, hr2d]; omega⟩
-  else if hx : x.1 < r₁ k then none
-  else some ⟨x.1 - r₁ k, by have h := sumRank_interior r₁ r₂ h0 hd; have := x.2; omega⟩
+  else if hx : x.val < r₁ k then none
+  else some ⟨x.val - r₁ k, by have h := sumRank_interior r₁ r₂ h0 hd; have := x.isLt; omega⟩
 
 end SumRank
 
@@ -460,14 +468,14 @@ theorem TTDecomposition.eval_add {d : ℕ} {n : Fin d → ℕ} {r₁ r₂ : Fin 
               ((finCongr hrsum).symm (Fin.castAdd _ x)) = some x ∧
             bond2 r₁ r₂ hr20 hr2d (⟨k, hk⟩ : Fin d).castSucc
               ((finCongr hrsum).symm (Fin.castAdd _ x)) = none := fun x ↦
-          ⟨by simp [bond1, hk0, Nat.ne_of_lt hklt, x.2],
-           by simp [bond2, hk0, Nat.ne_of_lt hklt, x.2]⟩
+          ⟨by simp [bond1, hk0, Nat.ne_of_lt hklt, x.isLt],
+           by simp [bond2, hk0, Nat.ne_of_lt hklt, x.isLt]⟩
         have hright : ∀ y : Fin (r₂ ⟨k, Nat.lt_succ_of_le hklt.le⟩),
             bond1 r₁ r₂ hr10 hr1d (⟨k, hk⟩ : Fin d).castSucc
               ((finCongr hrsum).symm (Fin.natAdd _ y)) = none ∧
             bond2 r₁ r₂ hr20 hr2d (⟨k, hk⟩ : Fin d).castSucc
               ((finCongr hrsum).symm (Fin.natAdd _ y)) = some y := fun y ↦ by
-          have hnot : ¬ (r₁ ⟨k, Nat.lt_succ_of_le hklt.le⟩ + y.1 <
+          have hnot : ¬ (r₁ ⟨k, Nat.lt_succ_of_le hklt.le⟩ + y.val <
               r₁ ⟨k, Nat.lt_succ_of_le hklt.le⟩) := by omega
           exact ⟨by simp [bond1, hk0, Nat.ne_of_lt hklt, hnot],
             by simp [bond2, hk0, Nat.ne_of_lt hklt, hnot]⟩
@@ -545,7 +553,7 @@ theorem TTDecomposition.eval_reverse [CommSemiring R] [NeZero (r 0)] [NeZero (r 
     T.reverse.eval (fun p ↦ i p.rev) = T.eval i := by
   have hsuf_congr : ∀ {a b : ℕ} {ha : a ≤ d} {hb : b ≤ d} (_hab : a = b)
       {x : Fin (r ⟨a, Nat.lt_succ_of_le ha⟩)} {y : Fin (r ⟨b, Nat.lt_succ_of_le hb⟩)}
-      (_hxy : x.1 = y.1) {z₁ z₂ : Fin (r ⟨d, Nat.lt_succ_self d⟩)} (_hz : z₁.1 = z₂.1),
+      (_hxy : x.val = y.val) {z₁ z₂ : Fin (r ⟨d, Nat.lt_succ_self d⟩)} (_hz : z₁.val = z₂.val),
       T.suffixMat a ha i x z₁ = T.suffixMat b hb i y z₂ := by
     rintro a _ ha _ rfl x y hxy z₁ z₂ hz; rw [Fin.ext hxy, Fin.ext hz]
   have hpref : ∀ (k : ℕ) (hk : k ≤ d)
@@ -573,7 +581,7 @@ theorem TTDecomposition.eval_reverse [CommSemiring R] [NeZero (r 0)] [NeZero (r 
       refine Fintype.sum_equiv (finCongr hcast_eq) _ _ fun γ ↦ ?_
       rw [ih (Nat.le_of_succ_le hk) α γ, TTDecomposition.slice_apply, TTDecomposition.cores_reverse,
         TTDecomposition.slice_apply, mul_comm]
-      have hs_eq : (i (⟨k, hk⟩ : Fin d).rev).1 = (i ⟨d - (k + 1), hdk⟩).1 := by rw [hrev_eq]
+      have hs_eq : (i (⟨k, hk⟩ : Fin d).rev).val = (i ⟨d - (k + 1), hdk⟩).val := by rw [hrev_eq]
       exact congr_arg₂ (· * ·) (cores_congr T hrev_eq rfl hs_eq rfl)
         (hsuf_congr (show d - k = d - (k + 1) + 1 by omega) rfl rfl)
   rw [TTDecomposition.eval_def,
@@ -920,8 +928,8 @@ theorem eq_of_mul_eq_mul_of_exists_left_inv {m n p R : Type*} [Semiring R] [Fint
 theorem exists_curApprox_eq_fin_two :
     ∃ (A : Matrix (Fin 2) (Fin 2) ℝ) (I J : Fin 1 → Fin 2),
       A 1 1 ≠ 0 ∧ IsUnit (A.submatrix I J).det ∧ curApprox A I J = A := by
-  let U : Matrix (Fin 2) (Fin 1) ℝ := Matrix.of fun i _ ↦ (i.1 + 1 : ℝ)
-  let V : Matrix (Fin 1) (Fin 2) ℝ := Matrix.of fun _ j ↦ (j.1 + 1 : ℝ)
+  let U : Matrix (Fin 2) (Fin 1) ℝ := Matrix.of fun i _ ↦ (i.val + 1 : ℝ)
+  let V : Matrix (Fin 1) (Fin 2) ℝ := Matrix.of fun _ j ↦ (j.val + 1 : ℝ)
   let A : Matrix (Fin 2) (Fin 2) ℝ := U * V
   let I : Fin 1 → Fin 2 := fun _ ↦ 0; let J : Fin 1 → Fin 2 := fun _ ↦ 0
   have hdet : IsUnit (A.submatrix I J).det := by

@@ -66,6 +66,11 @@ Bargmann–Fock rotations, and fractional shift-invariant subspaces $V_s^\theta(
 - Witnesses (`Gabor`): `fractionalFourier_gaussianWindowLp`, `fractionalFourier_hermiteWindowOneLp`,
   `fractionalFourierShift_one_pi_div_two_gaussianWindowLp_ne`,
   `fractionalFourierShift_one_pi_div_two_ne_translateLp`.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *On foundational discretization barriers in STFT phase retrieval*,
+  arXiv:2111.02227 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,7 +156,7 @@ theorem fractionalFourier_twoPiHermiteFunctionLp (θ : ℝ) (n : ℕ) :
     fractionalFourier θ (TauCeti.twoPiHermiteFunctionLp ℂ n) =
       Complex.exp (-Complex.I * (θ : ℂ) * (n : ℂ)) • TauCeti.twoPiHermiteFunctionLp ℂ n := by
   refine (TauCeti.twoPiHermiteHilbertBasis ℂ).repr.injective (lp.ext (funext fun m ↦ ?_))
-  rw [repr_fractionalFourier, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  rw [repr_fractionalFourier, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     ← TauCeti.coe_twoPiHermiteHilbertBasis, HilbertBasis.repr_self]
   by_cases hmn : m = n
   · subst hmn; simp
@@ -193,7 +198,7 @@ theorem fractionalFourier_pi_div_two :
   congr 1
   rw [show -Complex.I * ((Real.pi / 2 : ℝ) : ℂ) * (n : ℂ) =
       (n : ℂ) * (-((Real.pi / 2 : ℂ) * Complex.I)) by push_cast; ring,
-    Complex.exp_nat_mul, Complex.exp_neg, Complex.exp_pi_div_two_mul_I, Complex.inv_I]
+    Complex.exp_natCast_mul, Complex.exp_neg, Complex.exp_pi_div_two_mul_I, Complex.inv_I]
 
 /-- At order `θ = -(π / 2)`, `fractionalFourier (-(π / 2))` coincides with the inverse `L²`
 Fourier transform. -/
@@ -233,7 +238,7 @@ theorem fractionalFourier_pi : fractionalFourier Real.pi = reflectLp := by
     inner_smul_left, ← TauCeti.coe_twoPiHermiteHilbertBasis, ← HilbertBasis.repr_apply_apply]
   have hexp : Complex.exp (-Complex.I * (Real.pi : ℂ) * (n : ℂ)) = (-1 : ℂ) ^ n := by
     rw [show -Complex.I * (Real.pi : ℂ) * (n : ℂ) = (n : ℂ) * (-(Real.pi * Complex.I)) by ring,
-      Complex.exp_nat_mul, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one]
+      Complex.exp_natCast_mul, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one]
   have hconj : starRingEnd ℂ ((-1 : ℂ) ^ n) = (-1 : ℂ) ^ n := by
     simp only [map_pow, map_neg, map_one]
   rw [hexp, hconj]
@@ -534,7 +539,7 @@ theorem bargmannTransformPi_fractionalFourier (θ : ℝ) (f : Lp ℂ 2 (volume :
       bargmannTransformPi_twoPiHermiteFunctionLp]
     ext z
     simp only [RKHS.coe_smul, Pi.smul_apply, smul_eq_mul, fockRotation_apply,
-      Complex.fockMonomial_apply, mul_pow, ← Complex.exp_nat_mul]
+      Complex.fockMonomial_apply, mul_pow, ← Complex.exp_natCast_mul]
     have hexp : (n : ℂ) * (-Complex.I * (θ : ℂ)) = -Complex.I * (θ : ℂ) * (n : ℂ) := by ring
     rw [hexp]
     ring

@@ -74,6 +74,8 @@ unit-horizon reductions and Picard existence of the auxiliary adjoint Itô diffu
   eq. (2.9), DOI `10.1023/A:1005801725093`.
 * A. Bain and D. Crisan, *Fundamentals of Stochastic Filtering*, Springer, 2009, Ch. 7,
   DOI `10.1007/978-0-387-76896-0`.
+* Alberto Lanconelli, Ramiro Scorolli, *A small time approximation for the solution to the Zakai
+  Equation*, arXiv:2105.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,7 +442,7 @@ theorem IsRegularZakaiData.exists_adjoint_isMultiItoSDESolution
   have hbi_bdd {H : ℝ≥0 → MultiWienerSpace (Fin d) → ℝ} (hH : IsStronglyPredictable ℱ H)
       (hbd : ∀ s ω, |H s ω| ≤ M) : BrownianIntegrable ℱ P H := by
     refine ⟨hH, fun T ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     exact MemLp.of_bound (hH.mono ℱ.predictable_le_prod).aestronglyMeasurable M
       (.of_forall fun p ↦ by simpa only [Function.uncurry, Real.norm_eq_abs] using hbd p.1 p.2)
   have hex (x : Euc(d)) : ∃ X : ℝ≥0 → MultiWienerSpace (Fin d) → Euc(d),
@@ -1300,10 +1302,10 @@ theorem isMeasurableZakaiSPDESolutionOn_zero_horizon
         simp [Function.uncurry, H, hp]
     have hH_bi : BrownianIntegrable ℱY P₁ H := by
       refine ⟨hH_pred, fun T ↦ ?_⟩
-      rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+      rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
       exact MemLp.zero.ae_eq (hH_zero T).symm
     refine ⟨hH_bi, fun t ht ↦ ?_⟩
-    rcases le_zero_iff.mp ht with rfl
+    rcases nonpos_iff_eq_zero.mp ht with rfl
     have h0_pred : IsStronglyPredictable ℱY (0 : ℝ≥0 → Ω → ℝ) := stronglyMeasurable_const
     have hcongr := (hY₁.itoIntegral_congr_indist hY_cont hH_bi h0_pred hH_zero).trans
       (hY₁.itoIntegral_zero_indist hY_cont)
@@ -1411,7 +1413,7 @@ private theorem exists_kunita_pardoux_benth_zakai_wellposed_witness :
         measurable_fst).aestronglyMeasurable⟩
     · simp only [u, integral_const, probReal_univ, one_smul]
       have hsq : Real.exp (t : ℝ) ^ 2 ≤ Real.exp 4 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         have ht' : (t : ℝ) ≤ 2 := by exact_mod_cast ht
         exact Real.exp_le_exp.mpr (by push_cast; linarith)
       exact hsq.trans (le_mul_of_one_le_right (Real.exp_pos 4).le (by linarith [sq_nonneg ‖x‖]))
@@ -1448,7 +1450,7 @@ private theorem exists_kunita_pardoux_benth_zakai_wellposed_witness :
         have hsub : Set.Ioc (0 : ℝ) t ⊆ Set.Ici (0 : ℝ) := fun _ hx ↦ Set.mem_Ici.mpr hx.1.le
         have hmap : (nnvolume.restrict (Set.Ioc 0 t)).map ((↑) : ℝ≥0 → ℝ) =
             volume.restrict (Set.Ioc (0 : ℝ) t) := by
-          rw [nnvolume_def, ← NNReal.comap_volume_restrict_Ioc,
+          rw [nnvolume_def, ← Measure.comap_coe_nnreal_restrict_Ioc, NNReal.coe_zero,
             NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe,
             Measure.restrict_restrict measurableSet_Ici, Set.inter_eq_right.mpr hsub]
         rw [← integral_map NNReal.continuous_coe.measurable.aemeasurable

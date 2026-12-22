@@ -49,6 +49,12 @@ $c \in \mathbb{R}^\mu$, following López de Medrano (2023), Propositions 4.1 and
   `Matrix.isConnected_coaxialQuadricSet_iff`,
   `Matrix.isPathConnected_coaxialQuadricSet_iff_isConnected`,
   `Matrix.isConnected_coaxialQuadricSet_iff_nonempty_deleteCol`.
+
+## References
+
+* Marco Nurisso, Pierrick Leroy, Giovanni Petri, Francesco Vaccarino, *Topology and Geometry of
+  the Learning Space of ReLU Networks: Connectivity and Singularities*, arXiv:2602.00693 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +134,7 @@ theorem columnCone_eq_pointedConeHull [Fintype ι] (A : Matrix μ ι ℝ) :
       ext r
       simp [mulVec, dotProduct, Pi.single_apply]
     · intro a _ _ hy
-      exact smul_mem_columnCone a.2 hy
+      exact smul_mem_columnCone a.val_nonneg hy
 
 /-- Farkas characterization of `Matrix.columnCone A` when the row index type `μ` is finite. -/
 theorem mem_columnCone_iff_farkas [Fintype μ] [Fintype ι] {A : Matrix μ ι ℝ} {c : μ → ℝ} :
@@ -220,7 +226,7 @@ theorem deleteCol_def (A : Matrix μ ι ℝ) (i : ι) :
 /-- Entrywise evaluation of `Matrix.deleteCol`. -/
 @[simp, grind =]
 theorem deleteCol_apply (A : Matrix μ ι ℝ) (i : ι) (r : μ) (j : {k : ι // k ≠ i}) :
-    deleteCol A i r j = A r j.1 := by
+    deleteCol A i r j = A r j.val := by
   rfl
 
 private lemma mulVec_deleteCol_eq [Fintype ι] [DecidableEq ι] (A : Matrix μ ι ℝ) (i : ι)
@@ -229,12 +235,12 @@ private lemma mulVec_deleteCol_eq [Fintype ι] [DecidableEq ι] (A : Matrix μ �
   ext r
   let f : ι → ℝ := fun j ↦ A r j * if hj : j = i then 0 else y ⟨j, hj⟩
   have hfi : f i = 0 := by simp [f]
-  have hsum : ∑ j : ι, f j = ∑ j : {j : ι // j ≠ i}, f j.1 := by
+  have hsum : ∑ j : ι, f j = ∑ j : {j : ι // j ≠ i}, f j.val := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hfi, zero_add]
     exact Finset.sum_subtype (Finset.univ.erase i) (p := (· ≠ i)) (fun x ↦ by simp) f
-  have hL : (deleteCol A i *ᵥ y) r = ∑ j : {j : ι // j ≠ i}, f j.1 := by
+  have hL : (deleteCol A i *ᵥ y) r = ∑ j : {j : ι // j ≠ i}, f j.val := by
     simp only [mulVec, dotProduct, deleteCol_apply, f]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp [j.2]
+    exact Finset.sum_congr rfl fun j _ ↦ by simp [j.property]
   have hR : (A *ᵥ (fun j ↦ if hj : j = i then 0 else y ⟨j, hj⟩)) r = ∑ j : ι, f j := rfl
   rw [hL, hR, hsum]
 
@@ -254,7 +260,7 @@ theorem mem_columnCone_deleteCol_iff [Fintype ι] [DecidableEq ι] {A : Matrix �
       · exact hy ⟨j, hj⟩
     · exact (mulVec_deleteCol_eq A i y).symm
   · rintro ⟨x, hx, hxi, rfl⟩
-    refine ⟨fun j ↦ x j.1, fun j ↦ hx j.1, ?_⟩
+    refine ⟨fun j ↦ x j.val, fun j ↦ hx j.val, ?_⟩
     rw [mulVec_deleteCol_eq]
     congr 1
     ext j
@@ -288,8 +294,8 @@ private lemma joinedIn_coaxialQuadricSet_of_nonneg [Fintype ι] {A : Matrix μ �
     Real.sqrt ((1 - (t : ℝ)) * a j ^ 2 + (t : ℝ) * b j ^ 2)
   have hcont : Continuous γFun := by
     refine continuous_pi fun j ↦ Continuous.sqrt ?_
-    exact ((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-      (continuous_subtype_val.mul continuous_const)
+    exact ((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+      (continuous_subtypeVal.mul continuous_const)
   have hmem : ∀ t : unitInterval, γFun t ∈ coaxialQuadricSet A c := by
     intro t
     rw [mem_coaxialQuadricSet_iff]
@@ -297,8 +303,8 @@ private lemma joinedIn_coaxialQuadricSet_of_nonneg [Fintype ι] {A : Matrix μ �
         (1 - (t : ℝ)) • (fun j ↦ a j ^ 2) + (t : ℝ) • (fun j ↦ b j ^ 2) := by
       ext j
       have hnonneg : 0 ≤ (1 - (t : ℝ)) * a j ^ 2 + (t : ℝ) * b j ^ 2 := by
-        have ht0 : 0 ≤ (t : ℝ) := t.2.1
-        have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+        have ht0 : 0 ≤ (t : ℝ) := t.property.1
+        have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
         exact add_nonneg (mul_nonneg ht1 (sq_nonneg _)) (mul_nonneg ht0 (sq_nonneg _))
       simpa [γFun] using Real.sq_sqrt hnonneg
     rw [hsq, mulVec_add, mulVec_smul, mulVec_smul,
@@ -322,8 +328,8 @@ private lemma joinedIn_step_zero_coord [Fintype ι] [DecidableEq ι] {A : Matrix
     sgn j * Real.sqrt ((1 - (t : ℝ)) * θ j ^ 2 + (t : ℝ) * y j)
   have hcont : Continuous γFun := by
     refine continuous_pi fun j ↦ continuous_const.mul (Continuous.sqrt ?_)
-    exact ((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-      (continuous_subtype_val.mul continuous_const)
+    exact ((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+      (continuous_subtypeVal.mul continuous_const)
   have hmem : ∀ t : unitInterval, γFun t ∈ coaxialQuadricSet A (A *ᵥ y) := by
     intro t
     rw [mem_coaxialQuadricSet_iff]
@@ -333,8 +339,8 @@ private lemma joinedIn_step_zero_coord [Fintype ι] [DecidableEq ι] {A : Matrix
       have hsgn : sgn j ^ 2 = 1 := by
         dsimp [sgn]; split_ifs <;> norm_num
       have hnonneg : 0 ≤ (1 - (t : ℝ)) * θ j ^ 2 + (t : ℝ) * y j :=
-        add_nonneg (mul_nonneg (sub_nonneg.mpr t.2.2) (sq_nonneg _))
-          (mul_nonneg t.2.1 (hy0 j))
+        add_nonneg (mul_nonneg (sub_nonneg.mpr t.property.2) (sq_nonneg _))
+          (mul_nonneg t.property.1 (hy0 j))
       calc γFun t j ^ 2
           = sgn j ^ 2 * Real.sqrt ((1 - (t : ℝ)) * θ j ^ 2 + (t : ℝ) * y j) ^ 2 := by
               dsimp [γFun]; ring

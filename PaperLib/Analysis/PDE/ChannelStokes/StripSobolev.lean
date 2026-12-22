@@ -3,19 +3,22 @@ module
 public import PaperLib.Analysis.Fourier.BochnerPlancherel
 public import PaperLib.Analysis.PDE.ChannelStokes.FourierMode
 public import PaperLib.Analysis.PDE.ChannelStokes.StripSpaces
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.SmoothMultiplication
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 
-import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
-import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.IntervalIndicator
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.RadonNikodym
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -29,8 +32,8 @@ and uniformly local solenoidal zero-wall velocity Banach spaces.
 
 ## Main declarations
 
-* `pt2D`, `eX`, `eY`, `wkpLineDerivL`, `partXL`, `partYL`, `weakDivL`: planar channel coordinates,
-  continuous directional and coordinate weak derivatives on `W^{k,2}(Ω)`, and weak divergence.
+* `pt2D`, `eX`, `eY`, `partXL`, `partYL`, `weakDivL`: planar channel coordinates, continuous
+  coordinate weak derivatives on `W^{k,2}(Ω)` (built on `Wkp.lineDerivL`), and weak divergence.
 * `horizCutoffSliceL`, `HasZeroWallTraceSlice`, `crossSectionFluxSliceL`,
   `crossSectionFluxSliceL_sub`, `crossSectionFluxStripL`, `crossSectionFluxULL`: horizontal smooth
   cutoffs, zero wall trace along `y = ±1`, vertical cross-section flux functionals, and the
@@ -42,6 +45,12 @@ and uniformly local solenoidal zero-wall velocity Banach spaces.
   `stripH2SolenoidalToUL`: automatic vanishing of cross-sectional flux in `H₀¹(S)`, invariance of
   zero flux in `𝕏²(S)`, and the continuous embedding
   `StripH2Solenoidal →L[ℝ] UniformLocalH2Solenoidal`.
+
+## References
+
+* Giovanni P. Galdi, Filippo Gazzola, Mikhail V. Korobkov, Xiao Ren, Gianmarco Sperone, *On the
+  uniqueness and structural stability of Couette-Poiseuille flow in a channel for arbitrary
+  values of the flux*, arXiv:2602.16460 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,14 +168,6 @@ private theorem clm_eq_of_contDiffOn {Omega : Opens (EuclideanSpace ℝ (Fin 2))
     (isClosed_eq Φ₁.continuous Φ₂.continuous)
     (Wkp.dense_contDiffOn_representatives (by norm_num) k u)
 
-private theorem restrictL_comp_eq {U V W : Opens (EuclideanSpace ℝ (Fin 2))}
-    (hUV : U ≤ V) (hVW : V ≤ W) (m : ℕ) (u : Wkp volume W 2 m) :
-    Wkp.restrictL hUV m (Wkp.restrictL hVW m u) = Wkp.restrictL (hUV.trans hVW) m u := by
-  apply Wkp.ext m; apply Lp.ext
-  exact EventuallyEq.trans (Wkp.value_restrictL_ae hUV m _)
-    (EventuallyEq.trans (ae_restrict_of_ae_restrict_of_subset hUV (Wkp.value_restrictL_ae hVW m u))
-      (Wkp.value_restrictL_ae (hUV.trans hVW) m u).symm)
-
 private def prodToE2 : ℝ × ℝ ≃ᵐ EuclideanSpace ℝ (Fin 2) :=
   MeasurableEquiv.finTwoArrow.symm.trans (MeasurableEquiv.toLp 2 (Fin 2 → ℝ))
 
@@ -217,133 +218,30 @@ private theorem setIntegral_channelSlice_eq_iterated {c d : ℝ} (hcd : c ≤ d)
   · rw [hbase, integral_prod _ hprod, intervalIntegral.integral_of_le hcd,
       integral_Ioc_eq_integral_Ioo]; simp_rw [hy]
 
-private def lineDerivAux {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
+theorem restrictL_lineDerivL {U Omega : Opens (EuclideanSpace ℝ (Fin 2))} (hU : U ≤ Omega)
     (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) (u : Wkp volume Omega 2 (k + 1)) :
-    Wkp volume Omega 2 k :=
-  (Wkp.exists_hasWeakLineDerivOn_value k u v).choose
+    Wkp.restrictL hU k (Wkp.lineDerivL v k u) =
+      Wkp.lineDerivL v k (Wkp.restrictL hU (k + 1) u) :=
+  (Wkp.lineDerivL_eq_of_hasWeakLineDerivOn <|
+    (((Wkp.hasWeakLineDerivOn_lineDerivL v k u).mono hU).congr_ae
+      (Wkp.value_restrictL_ae hU (k + 1) u).symm).congr_ae_deriv
+      (Wkp.value_restrictL_ae hU k _).symm).symm
 
-private theorem hasWeakLineDerivOn_lineDerivAux {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
-    (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) (u : Wkp volume Omega 2 (k + 1)) :
-    HasWeakLineDerivOn volume Omega (Wkp.value (k + 1) u)
-      (Wkp.value k (lineDerivAux v k u)) v :=
-  (Wkp.exists_hasWeakLineDerivOn_value k u v).choose_spec
-
-private theorem eq_of_hasWeakLineDerivOn_value {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
-    {v : EuclideanSpace ℝ (Fin 2)} {k : ℕ} {u : Wkp volume Omega 2 (k + 1)}
-    {d₁ d₂ : Wkp volume Omega 2 k}
-    (h₁ : HasWeakLineDerivOn volume Omega (Wkp.value (k + 1) u) (Wkp.value k d₁) v)
-    (h₂ : HasWeakLineDerivOn volume Omega (Wkp.value (k + 1) u) (Wkp.value k d₂) v) :
-    d₁ = d₂ :=
-  Wkp.ext k (Lp.ext (h₁.ae_eq h₂))
-
-private def lineDerivₗ {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
-    (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) :
-    Wkp volume Omega 2 (k + 1) →ₗ[ℝ] Wkp volume Omega 2 k where
-  toFun := lineDerivAux v k
-  map_add' u₁ u₂ := by
-    refine eq_of_hasWeakLineDerivOn_value (hasWeakLineDerivOn_lineDerivAux v k (u₁ + u₂)) ?_
-    rw [Wkp.value_add, Wkp.value_add]
-    exact (((hasWeakLineDerivOn_lineDerivAux v k u₁).add
-      (hasWeakLineDerivOn_lineDerivAux v k u₂)).congr_ae
-      (Lp.coeFn_add _ _).symm).congr_ae_deriv (Lp.coeFn_add _ _).symm
-  map_smul' c u := by
-    refine eq_of_hasWeakLineDerivOn_value (hasWeakLineDerivOn_lineDerivAux v k (c • u)) ?_
-    rw [RingHom.id_apply, Wkp.value_smul, Wkp.value_smul]
-    exact (((hasWeakLineDerivOn_lineDerivAux v k u).const_smul c).congr_ae
-      (Lp.coeFn_smul _ _).symm).congr_ae_deriv (Lp.coeFn_smul _ _).symm
-
-/-- Continuous directional weak derivative `∂_v : W^{k+1,2}(Ω) →L[ℝ] W^{k,2}(Ω)`. -/
-def wkpLineDerivL {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
-    (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) :
-    Wkp volume Omega 2 (k + 1) →L[ℝ] Wkp volume Omega 2 k where
-  toLinearMap := lineDerivₗ v k
-  cont := (lineDerivₗ v k).continuous_of_seq_closed_graph fun u x y hu hy ↦ by
-    refine (eq_of_hasWeakLineDerivOn_value (hasWeakLineDerivOn_lineDerivAux v k x) ?_).symm
-    refine hasWeakLineDerivOn_iff_testFunction.2 ⟨inferInstance,
-      Lp.locallyIntegrableOn _ one_le_two, Lp.locallyIntegrableOn _ one_le_two, fun φ ↦ ?_⟩
-    let ψ₁ : 𝓓(Omega, ℝ) := TestFunction.lineDerivCLM ℝ v φ
-    let tfLp (ψ : 𝓓(Omega, ℝ)) :
-        Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin 2)))) :=
-      testFunctionLp (mu := volume) (Omega := Omega) 2 ψ
-    let L (ψ : 𝓓(Omega, ℝ)) :
-        Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin 2)))) →L[ℝ] ℝ :=
-      innerSL ℝ (tfLp ψ)
-    have hL (ψ : 𝓓(Omega, ℝ))
-        (g : Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin 2))))) :
-        L ψ g = ∫ p, (ψ : _ → ℝ) p • g p := by
-      change ⟪tfLp ψ, g⟫_ℝ = _
-      rw [L2.inner_def]
-      symm
-      rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Omega : Set _)) fun p hp ↦ by
-        rw [image_eq_zero_of_notMem_tsupport fun hm ↦ hp (ψ.tsupport_subset hm), zero_smul]]
-      refine integral_congr_ae ?_
-      filter_upwards [testFunctionLp_apply_ae (mu := volume) 2 ψ] with p hp
-      simp [tfLp, hp, smul_eq_mul, mul_comm]
-    have hstep (n : ℕ) :
-        ((L ψ₁).comp (Wkp.valueL (k + 1))) (u n) =
-          -(((L φ).comp (Wkp.valueL k)) (lineDerivₗ v k (u n))) := by
-      simp only [ContinuousLinearMap.comp_apply]
-      rw [Wkp.valueL_apply (k + 1), Wkp.valueL_apply k, hL, hL]
-      dsimp only [lineDerivₗ, LinearMap.coe_mk, AddHom.coe_mk]
-      simpa only [ψ₁, TestFunction.coe_lineDerivCLM] using
-        (hasWeakLineDerivOn_lineDerivAux v k (u n)).integral_lineDeriv_smul_eq_neg_integral_smul φ
-    have ht₁ := (((L ψ₁).comp (Wkp.valueL (k + 1))).continuous.tendsto x).comp hu
-    have ht₂ := ((((L φ).comp (Wkp.valueL k)).continuous.tendsto y).comp hy).neg
-    have heq := tendsto_nhds_unique (ht₁.congr hstep) ht₂
-    simp only [ContinuousLinearMap.comp_apply] at heq
-    rw [Wkp.valueL_apply (k + 1), Wkp.valueL_apply k, hL, hL] at heq
-    simpa only [ψ₁, TestFunction.coe_lineDerivCLM] using heq
-
-theorem hasWeakLineDerivOn_wkpLineDerivL {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
-    (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) (u : Wkp volume Omega 2 (k + 1)) :
-    HasWeakLineDerivOn volume Omega (Wkp.value (k + 1) u)
-      (Wkp.value k (wkpLineDerivL v k u)) v :=
-  hasWeakLineDerivOn_lineDerivAux v k u
-
-theorem eq_wkpLineDerivL_iff {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
-    {v : EuclideanSpace ℝ (Fin 2)} {k : ℕ} {u : Wkp volume Omega 2 (k + 1)}
-    {d : Wkp volume Omega 2 k} :
-    d = wkpLineDerivL v k u ↔
-      HasWeakLineDerivOn volume Omega (Wkp.value (k + 1) u) (Wkp.value k d) v :=
-  ⟨fun h ↦ h ▸ hasWeakLineDerivOn_wkpLineDerivL v k u,
-   fun h ↦ eq_of_hasWeakLineDerivOn_value h (hasWeakLineDerivOn_wkpLineDerivL v k u)⟩
-
-theorem restrictL_wkpLineDerivL {U Omega : Opens (EuclideanSpace ℝ (Fin 2))} (hU : U ≤ Omega)
-    (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) (u : Wkp volume Omega 2 (k + 1)) :
-    Wkp.restrictL hU k (wkpLineDerivL v k u) = wkpLineDerivL v k (Wkp.restrictL hU (k + 1) u) :=
-  eq_wkpLineDerivL_iff.2 <| (((hasWeakLineDerivOn_wkpLineDerivL v k u).mono hU).congr_ae
-    (Wkp.value_restrictL_ae hU (k + 1) u).symm).congr_ae_deriv
-    (Wkp.value_restrictL_ae hU k _).symm
-
-theorem lowerOrder_wkpLineDerivL {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
-    (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) (u : Wkp volume Omega 2 (k + 2)) :
-    Wkp.lowerOrder k (wkpLineDerivL v (k + 1) u) =
-      wkpLineDerivL v k (Wkp.lowerOrder (k + 1) u) := by
-  refine eq_wkpLineDerivL_iff.2 ?_
-  rw [← Wkp.value_succ, ← Wkp.value_succ]
-  exact hasWeakLineDerivOn_wkpLineDerivL v (k + 1) u
-
-theorem wkpTranslateLIE_wkpLineDerivL {U V : Opens (EuclideanSpace ℝ (Fin 2))}
+theorem wkpTranslateLIE_lineDerivL {U V : Opens (EuclideanSpace ℝ (Fin 2))}
     {h : EuclideanSpace ℝ (Fin 2)} (hUV : (U : Set _) = (· + h) ⁻¹' (V : Set _))
     (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) (u : Wkp volume V 2 (k + 1)) :
-    wkpTranslateLIE hUV k (wkpLineDerivL v k u) =
-      wkpLineDerivL v k (wkpTranslateLIE hUV (k + 1) u) :=
-  eq_wkpLineDerivL_iff.2 <| (((hasWeakLineDerivOn_wkpLineDerivL v k u).comp_add_right
-    fun x hx ↦ by rwa [hUV] at hx).congr_ae (value_wkpTranslateLIE_ae hUV (k + 1) u).symm
-      |>.congr_ae_deriv (value_wkpTranslateLIE_ae hUV k _).symm)
+    wkpTranslateLIE hUV k (Wkp.lineDerivL v k u) =
+      Wkp.lineDerivL v k (wkpTranslateLIE hUV (k + 1) u) :=
+  (Wkp.lineDerivL_eq_of_hasWeakLineDerivOn <|
+    (((Wkp.hasWeakLineDerivOn_lineDerivL v k u).comp_add_right
+      fun x hx ↦ by rwa [hUV] at hx).congr_ae (value_wkpTranslateLIE_ae hUV (k + 1) u).symm
+        |>.congr_ae_deriv (value_wkpTranslateLIE_ae hUV k _).symm)).symm
 
-theorem wkpLineDerivL_comm {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
-    (v w : EuclideanSpace ℝ (Fin 2)) (k : ℕ) (u : Wkp volume Omega 2 (k + 2)) :
-    wkpLineDerivL v k (wkpLineDerivL w (k + 1) u) =
-      wkpLineDerivL w k (wkpLineDerivL v (k + 1) u) :=
-  eq_wkpLineDerivL_iff.2 <| (hasWeakLineDerivOn_wkpLineDerivL w (k + 1) u).comm
-    (hasWeakLineDerivOn_wkpLineDerivL v k _) (hasWeakLineDerivOn_wkpLineDerivL v (k + 1) u)
-
-theorem wkpLineDerivL_ofTestFunctionₗ {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
+theorem lineDerivL_ofTestFunctionₗ {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
     (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) (φ : 𝓓(Omega, ℝ)) :
-    wkpLineDerivL v k (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) (k + 1) φ) =
+    Wkp.lineDerivL v k (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) (k + 1) φ) =
       Wkp.ofTestFunctionₗ (mu := volume) (p := 2) k (TestFunction.lineDerivCLM ℝ v φ) := by
-  symm; refine eq_wkpLineDerivL_iff.2 ?_
+  refine Wkp.lineDerivL_eq_of_hasWeakLineDerivOn ?_
   rw [Wkp.value_ofTestFunctionₗ, Wkp.value_ofTestFunctionₗ]
   have hdiff : HasWeakLineDerivOn volume Omega (φ : _ → ℝ)
       (fun p ↦ lineDeriv ℝ (φ : _ → ℝ) p v) v :=
@@ -357,33 +255,33 @@ theorem wkpLineDerivL_ofTestFunctionₗ {Omega : Opens (EuclideanSpace ℝ (Fin 
     (by
       filter_upwards [testFunctionLp_apply_ae (mu := volume) 2
         (TestFunction.lineDerivCLM ℝ v φ)] with p hp
-      simpa only [TestFunction.coe_lineDerivCLM] using hp.symm)
+      simpa only [TestFunction.coe_lineDerivCLM φ (by simp) v] using hp.symm)
 
-theorem wkpLineDerivL_mem_wkp0Submodule {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
+theorem lineDerivL_mem_wkp0Submodule {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
     (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) {u : Wkp volume Omega 2 (k + 1)}
     (hu : u ∈ wkp0Submodule volume Omega 2 (k + 1)) :
-    wkpLineDerivL v k u ∈ wkp0Submodule volume Omega 2 k := by
+    Wkp.lineDerivL v k u ∈ wkp0Submodule volume Omega 2 k := by
   refine wkp0Submodule_subset_of_isClosed (k + 1)
-    ((wkp0Submodule volume Omega 2 k).isClosed.preimage (wkpLineDerivL v k).continuous)
+    ((wkp0Submodule volume Omega 2 k).isClosed.preimage (Wkp.lineDerivL v k).continuous)
     (fun φ ↦ ?_) hu
-  rw [mem_preimage, wkpLineDerivL_ofTestFunctionₗ]
+  rw [mem_preimage, lineDerivL_ofTestFunctionₗ]
   exact Wkp.ofTestFunctionₗ_mem_wkp0Submodule k _
 
 /-- Continuous horizontal weak derivative `∂_x : W^{k+1,2}(Ω) →L[ℝ] W^{k,2}(Ω)`. -/
 def partXL {Omega : Opens (EuclideanSpace ℝ (Fin 2))} (k : ℕ) :
     Wkp volume Omega 2 (k + 1) →L[ℝ] Wkp volume Omega 2 k :=
-  wkpLineDerivL eX k
+  Wkp.lineDerivL eX k
 
 /-- Continuous vertical weak derivative `∂_y : W^{k+1,2}(Ω) →L[ℝ] W^{k,2}(Ω)`. -/
 def partYL {Omega : Opens (EuclideanSpace ℝ (Fin 2))} (k : ℕ) :
     Wkp volume Omega 2 (k + 1) →L[ℝ] Wkp volume Omega 2 k :=
-  wkpLineDerivL eY k
+  Wkp.lineDerivL eY k
 
 theorem partXL_def {Omega : Opens (EuclideanSpace ℝ (Fin 2))} (k : ℕ) :
-    partXL (Omega := Omega) k = wkpLineDerivL eX k := by rfl
+    partXL (Omega := Omega) k = Wkp.lineDerivL eX k := by rfl
 
 theorem partYL_def {Omega : Opens (EuclideanSpace ℝ (Fin 2))} (k : ℕ) :
-    partYL (Omega := Omega) k = wkpLineDerivL eY k := by rfl
+    partYL (Omega := Omega) k = Wkp.lineDerivL eY k := by rfl
 
 /-- Continuous weak divergence `div v = ∂_x v₀ + ∂_y v₁` from `H¹(Ω; ℝ²)` to `L²(Ω)`. -/
 def weakDivL {Omega : Opens (EuclideanSpace ℝ (Fin 2))} :
@@ -399,23 +297,7 @@ theorem restrictL_weakDivL {U Omega : Opens (EuclideanSpace ℝ (Fin 2))} (hU : 
     (v : Fin 2 → Wkp volume Omega 2 1) :
     Wkp.restrictL hU 0 (weakDivL v) = weakDivL (fun i ↦ Wkp.restrictL hU 1 (v i)) := by
   rw [weakDivL_def, weakDivL_def, map_add, partXL_def, partYL_def,
-    restrictL_wkpLineDerivL, restrictL_wkpLineDerivL]; rfl
-
-theorem value_wkpLineDerivL_ae_of_contDiffOn {Omega : Opens (EuclideanSpace ℝ (Fin 2))}
-    (v : EuclideanSpace ℝ (Fin 2)) (k : ℕ) (u : Wkp volume Omega 2 (k + 1))
-    {f : EuclideanSpace ℝ (Fin 2) → ℝ} (hf : ContDiffOn ℝ ∞ f Omega)
-    (hu : (Wkp.value (k + 1) u : EuclideanSpace ℝ (Fin 2) → ℝ)
-      =ᵐ[volume.restrict (Omega : Set _)] f) :
-    (Wkp.value k (wkpLineDerivL v k u) : EuclideanSpace ℝ (Fin 2) → ℝ)
-      =ᵐ[volume.restrict (Omega : Set _)] fun p ↦ fderiv ℝ f p v := by
-  have hf1 : ContDiffOn ℝ 1 f Omega := hf.of_le (by simp)
-  have hclassic : HasWeakLineDerivOn volume Omega f (fun p ↦ fderiv ℝ f p v) v :=
-    (hasWeakFDerivOn_of_differentiableOn
-      ((hf1.continuousOn_fderiv_of_isOpen Omega.isOpen le_rfl).locallyIntegrableOn
-        Omega.isOpen.measurableSet)
-      (fun p hp ↦ (hf1.differentiableOn one_ne_zero p hp).differentiableAt
-        (Omega.isOpen.mem_nhds hp))).hasWeakLineDerivOn v
-  exact ((hasWeakLineDerivOn_wkpLineDerivL v k u).congr_ae hu).ae_eq hclassic
+    restrictL_lineDerivL, restrictL_lineDerivL]; rfl
 
 end CoordinatesAndDerivatives
 
@@ -580,7 +462,8 @@ theorem crossSectionFluxSliceL_eq_intervalIntegral (a : ℝ)
       ae_restrict_of_ae_restrict_of_subset hsub hu,
       ae_restrict_mem (measurableSet_channelSlice (a - 1 / 2) a)] with p h1 h2 h3 hp
     rw [h1, h2, h3, hg_eq (hsub_dom hp)]
-  have hdx_ae := value_wkpLineDerivL_ae_of_contDiffOn eX 0 w (hg_smooth.mono hsub_dom) hw_ae
+  have hdx_ae := Wkp.value_lineDerivL_ae_eq_of_contDiffOn 0 w eX
+    ((hg_smooth.mono hsub_dom).of_le (by simp)) hw_ae
   rw [Wkp.value_zero, ← partXL_def] at hdx_ae
   obtain ⟨hint_iter, hiter_eq, -⟩ := setIntegral_channelSlice_eq_iterated (by linarith)
     ((integrableOn_slice_of_lp (partXL 0 w)).congr hdx_ae)
@@ -684,8 +567,8 @@ theorem crossSectionFluxSliceL_sub {c d a b : ℝ}
       dsimp only [Ψ, ContinuousLinearMap.comp_apply]
       rw [hw_res]
       simp_rw [partYL_def]
-      rw [← restrictL_wkpLineDerivL, sliceSetIntegralL_apply]
-      have hae := Wkp.value_restrictL_ae hsub_ab 0 (wkpLineDerivL eY 0 (v 1))
+      rw [← restrictL_lineDerivL, sliceSetIntegralL_apply]
+      have hae := Wkp.value_restrictL_ae hsub_ab 0 (Wkp.lineDerivL eY 0 (v 1))
       rw [Wkp.value_zero, Wkp.value_zero] at hae
       exact (integral_congr_ae hae).symm
     rw [hΨ_eq]
@@ -693,7 +576,7 @@ theorem crossSectionFluxSliceL_sub {c d a b : ℝ}
       (isClosed_eq Ψ.continuous continuous_const) (fun φ ↦ ?_) hw_mem
     rw [mem_ofPred_eq]
     dsimp only [Ψ, ContinuousLinearMap.comp_apply]
-    rw [partYL_def, ← restrictL_wkpLineDerivL, wkpLineDerivL_ofTestFunctionₗ,
+    rw [partYL_def, ← restrictL_lineDerivL, lineDerivL_ofTestFunctionₗ,
       sliceSetIntegralL_apply]
     let dφ : 𝓓(channelSlice c d, ℝ) := TestFunction.lineDerivCLM ℝ eY φ
     have hae0 := Wkp.value_restrictL_ae hsub_ab 0
@@ -708,7 +591,7 @@ theorem crossSectionFluxSliceL_sub {c d a b : ℝ}
       have hd : ∀ y ∈ uIcc (-1 : ℝ) 1,
           HasDerivAt (fun t ↦ (φ : _ → ℝ) (pt2D x t)) ((dφ : _ → ℝ) (pt2D x y)) y := fun y _ ↦ by
         rw [show (dφ : _ → ℝ) (pt2D x y) = lineDeriv ℝ (φ : _ → ℝ) (pt2D x y) eY from
-            congrFun (TestFunction.coe_lineDerivCLM φ eY) (pt2D x y),
+            congrFun (TestFunction.coe_lineDerivCLM φ (by simp) eY) (pt2D x y),
           (φ.contDiff.differentiable (by simp) _).lineDeriv_eq_fderiv]
         exact hasDerivAt_pt2D_snd (φ.contDiff.differentiable (by simp) _)
       have hi : IntervalIntegrable (fun y ↦ (dφ : _ → ℝ) (pt2D x y)) volume (-1) 1 :=
@@ -756,7 +639,7 @@ theorem crossSectionFluxSliceL_sub {c d a b : ℝ}
   have hfa := crossSectionFluxSliceL_eq_intervalIntegral a
     (Wkp.restrictL hsub_a 1 u) (hf.mono hsub_a)
     ((Wkp.value_restrictL_ae hsub_a 1 u).trans (ae_restrict_of_ae_restrict_of_subset hsub_a huf))
-  have hdx_ae0 := value_wkpLineDerivL_ae_of_contDiffOn eX 0 u hf huf
+  have hdx_ae0 := Wkp.value_lineDerivL_ae_eq_of_contDiffOn 0 u eX (hf.of_le (by simp)) huf
   rw [Wkp.value_zero, ← partXL_def] at hdx_ae0
   have hdx_ae := ae_restrict_of_ae_restrict_of_subset hsub_ab hdx_ae0
   obtain ⟨_, hiter, -⟩ := setIntegral_channelSlice_eq_iterated hab
@@ -903,18 +786,19 @@ theorem mem_stripH2Solenoidal_iff {v : Fin 2 → Wkp volume channelStrip 2 2} :
 constant cross-sectional flux `c` across `a ∈ ℝ`, and square-integrability across integer slices
 forces `c = 0`. -/
 theorem crossSectionFluxStripL_eq_zero_of_solenoidal (v : StripH1Solenoidal) (a : ℝ) :
-    crossSectionFluxStripL a (v.1 0) = 0 := by
-  obtain ⟨hv₀, hdiv⟩ := mem_stripH1Solenoidal_iff.1 v.2
-  have hconst (x y : ℝ) : crossSectionFluxStripL x (v.1 0) = crossSectionFluxStripL y (v.1 0) := by
+    crossSectionFluxStripL a (v.val 0) = 0 := by
+  obtain ⟨hv₀, hdiv⟩ := mem_stripH1Solenoidal_iff.1 v.property
+  have hconst (x y : ℝ) :
+      crossSectionFluxStripL x (v.val 0) = crossSectionFluxStripL y (v.val 0) := by
     wlog hxy : x ≤ y generalizing x y
     · exact (this y x (le_of_not_ge hxy)).symm
     set c := x - 1; set d := y + 1
     let vSlice : Fin 2 → Wkp volume (channelSlice c d) 2 1 :=
-      fun i ↦ Wkp.restrictL (channelSlice_le_channelStrip c d) 1 (v.1 i)
+      fun i ↦ Wkp.restrictL (channelSlice_le_channelStrip c d) 1 (v.val i)
     have hsub_eq := crossSectionFluxSliceL_sub (c := c) (d := d) (a := x) (b := y)
       (by linarith) hxy (by linarith) vSlice (hasZeroWallTraceSlice_of_mem_wkp0Strip (hv₀ 1) c d)
     have hdiv0 : weakDivL vSlice = 0 := by rw [← restrictL_weakDivL, hdiv, map_zero]
-    rw [restrictL_comp_eq _ _ 1 (v.1 0), restrictL_comp_eq _ _ 1 (v.1 0), hdiv0] at hsub_eq
+    rw [Wkp.restrictL_restrictL, Wkp.restrictL_restrictL, hdiv0] at hsub_eq
     have hz : ∫ p in (channelSlice x y : Set _),
         (0 : Wkp volume (channelSlice c d) 2 0) p = 0 := by
       rw [integral_congr_ae (ae_restrict_of_ae_restrict_of_subset
@@ -923,8 +807,8 @@ theorem crossSectionFluxStripL_eq_zero_of_solenoidal (v : StripH1Solenoidal) (a 
     rw [hz] at hsub_eq
     exact (sub_eq_zero.1 hsub_eq).symm
   have hle_slice (n : ℤ) :
-      (crossSectionFluxStripL a (v.1 0)) ^ 2 ≤ ‖crossSectionFluxSliceL 0‖ ^ 2 *
-        ‖Wkp.restrictL (channelSlice_le_channelStrip (n : ℝ) ((n : ℝ) + 1)) 1 (v.1 0)‖ ^ 2 := by
+      (crossSectionFluxStripL a (v.val 0)) ^ 2 ≤ ‖crossSectionFluxSliceL 0‖ ^ 2 *
+        ‖Wkp.restrictL (channelSlice_le_channelStrip (n : ℝ) ((n : ℝ) + 1)) 1 (v.val 0)‖ ^ 2 := by
     set s : ℝ := (n : ℝ) + 1 / 2
     have hpre : (channelSlice ((0 : ℝ) - 1 / 2) ((0 : ℝ) + 1 / 2) : Set _) =
         (· + horizShift s) ⁻¹' (channelSlice (n : ℝ) ((n : ℝ) + 1) : Set _) := by
@@ -934,21 +818,21 @@ theorem crossSectionFluxStripL_eq_zero_of_solenoidal (v : StripH1Solenoidal) (a 
     have hsub_eq : channelSlice (s - 1 / 2) (s + 1 / 2) ≤ channelSlice (n : ℝ) ((n : ℝ) + 1) :=
       channelSlice_mono (by dsimp [s]; linarith) (by dsimp [s]; linarith)
     have htr := crossSectionFluxSliceL_translate_zero hpre hsub_eq
-      (Wkp.restrictL (channelSlice_le_channelStrip (n : ℝ) ((n : ℝ) + 1)) 1 (v.1 0))
-    rw [restrictL_comp_eq] at htr
-    have hval : crossSectionFluxStripL a (v.1 0) = crossSectionFluxSliceL 0
+      (Wkp.restrictL (channelSlice_le_channelStrip (n : ℝ) ((n : ℝ) + 1)) 1 (v.val 0))
+    rw [Wkp.restrictL_restrictL] at htr
+    have hval : crossSectionFluxStripL a (v.val 0) = crossSectionFluxSliceL 0
         (wkpTranslateLIE hpre 1
-          (Wkp.restrictL (channelSlice_le_channelStrip (n : ℝ) ((n : ℝ) + 1)) 1 (v.1 0))) := by
+          (Wkp.restrictL (channelSlice_le_channelStrip (n : ℝ) ((n : ℝ) + 1)) 1 (v.val 0))) := by
       rw [hconst a s, crossSectionFluxStripL_def, ContinuousLinearMap.comp_apply, htr]
-    have habs : |crossSectionFluxStripL a (v.1 0)| ≤ ‖crossSectionFluxSliceL 0‖ *
-        ‖Wkp.restrictL (channelSlice_le_channelStrip (n : ℝ) ((n : ℝ) + 1)) 1 (v.1 0)‖ := by
+    have habs : |crossSectionFluxStripL a (v.val 0)| ≤ ‖crossSectionFluxSliceL 0‖ *
+        ‖Wkp.restrictL (channelSlice_le_channelStrip (n : ℝ) ((n : ℝ) + 1)) 1 (v.val 0)‖ := by
       rw [hval, ← Real.norm_eq_abs]
       exact ((crossSectionFluxSliceL 0).le_opNorm _).trans_eq (by rw [LinearIsometryEquiv.norm_map])
-    rw [← sq_abs (crossSectionFluxStripL a (v.1 0)), ← mul_pow]
+    rw [← sq_abs (crossSectionFluxStripL a (v.val 0)), ← mul_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) habs 2
-  set c := crossSectionFluxStripL a (v.1 0)
+  set c := crossSectionFluxStripL a (v.val 0)
   have hsum_const : Summable (fun _ : ℤ ↦ c ^ 2) :=
-    ((tsum_norm_sq_intSlice 1 (v.1 0)).1.mul_left _).of_nonneg_of_le
+    ((tsum_norm_sq_intSlice 1 (v.val 0)).1.mul_left _).of_nonneg_of_le
       (fun _ ↦ sq_nonneg c) hle_slice
   exact sq_eq_zero_iff.1
     (tendsto_nhds_unique (tendsto_const_nhds (x := c ^ 2)) hsum_const.tendsto_cofinite_zero)
@@ -1000,21 +884,22 @@ theorem mem_uniformLocalH2Solenoidal_iff {v : UniformLocalSobolevVec 2} :
 /-- Invariant zero cross-sectional flux for `v ∈ UniformLocalH2Solenoidal`: vanishing flux at
 `x = 0` combined with zero wall trace and `div v = 0` implies vanishing flux at every `a ∈ ℝ`. -/
 theorem crossSectionFluxULL_eq_zero (v : UniformLocalH2Solenoidal) (a : ℝ) :
-    crossSectionFluxULL a (UniformLocalSobolev.lowerOrderL 1 (v.1 0)) = 0 := by
-  obtain ⟨hwall, hdiv, hflux0⟩ := mem_uniformLocalH2Solenoidal_iff.1 v.2
+    crossSectionFluxULL a (UniformLocalSobolev.lowerOrderL 1 (v.val 0)) = 0 := by
+  obtain ⟨hwall, hdiv, hflux0⟩ := mem_uniformLocalH2Solenoidal_iff.1 v.property
   have hdiff (x y : ℝ) (hxy : x ≤ y) :
-      crossSectionFluxULL y (UniformLocalSobolev.lowerOrderL 1 (v.1 0)) -
-        crossSectionFluxULL x (UniformLocalSobolev.lowerOrderL 1 (v.1 0)) = 0 := by
+      crossSectionFluxULL y (UniformLocalSobolev.lowerOrderL 1 (v.val 0)) -
+        crossSectionFluxULL x (UniformLocalSobolev.lowerOrderL 1 (v.val 0)) = 0 := by
     set c := x - 1; set d := y + 1
     let vSlice : Fin 2 → Wkp volume (channelSlice c d) 2 1 :=
-      fun i ↦ Wkp.lowerOrder 1 ((v.1 i).slice c d)
+      fun i ↦ Wkp.lowerOrder 1 ((v.val i).slice c d)
     have hsub_eq := crossSectionFluxSliceL_sub (c := c) (d := d) (a := x) (b := y)
       (by linarith) hxy (by linarith) vSlice (hwall c d 1)
     have hrestr (r : ℝ) (hcr : c ≤ r - 1 / 2) (hrd : r + 1 / 2 ≤ d) :
         Wkp.restrictL (channelSlice_mono hcr hrd) 1 (vSlice 0) =
-          (UniformLocalSobolev.lowerOrderL 1 (v.1 0)).slice (r - 1 / 2) (r + 1 / 2) := by
+          (UniformLocalSobolev.lowerOrderL 1 (v.val 0)).slice (r - 1 / 2) (r + 1 / 2) := by
       rw [UniformLocalSobolev.slice_lowerOrderL]
-      change Wkp.restrictL (channelSlice_mono hcr hrd) 1 (Wkp.lowerOrder 1 ((v.1 0).slice c d)) = _
+      change Wkp.restrictL (channelSlice_mono hcr hrd) 1
+        (Wkp.lowerOrder 1 ((v.val 0).slice c d)) = _
       rw [← Wkp.lowerOrder_restrictL, UniformLocalSobolev.restrictL_slice _ hcr hrd]
     rw [hrestr y (by linarith) (by linarith), hrestr x (by linarith) (by linarith),
       hdiv c d] at hsub_eq
@@ -1038,7 +923,7 @@ def stripH2SolenoidalToUL : StripH2Solenoidal →L[ℝ] UniformLocalH2Solenoidal
       (UniformLocalSobolev.ofWkpL 2).comp (ContinuousLinearMap.proj i)).comp
     stripH2SolenoidalSubmodule.toSubmodule.subtypeL).codRestrict
     uniformLocalH2SolenoidalSubmodule.toSubmodule fun v ↦ by
-      obtain ⟨hv₀, hdiv⟩ := mem_stripH2Solenoidal_iff.1 v.2
+      obtain ⟨hv₀, hdiv⟩ := mem_stripH2Solenoidal_iff.1 v.property
       refine mem_uniformLocalH2Solenoidal_iff.2 ⟨fun a b i ↦ ?_, fun a b ↦ ?_, ?_⟩
       · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply,
           ContinuousLinearMap.proj_apply, Submodule.subtypeL_apply]
@@ -1047,15 +932,15 @@ def stripH2SolenoidalToUL : StripH2Solenoidal →L[ℝ] UniformLocalH2Solenoidal
       · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply,
           ContinuousLinearMap.proj_apply, Submodule.subtypeL_apply]
         have hfn : (fun i : Fin 2 ↦ Wkp.lowerOrder 1
-            ((UniformLocalSobolev.ofWkpL 2 (v.1 i)).slice a b)) =
+            ((UniformLocalSobolev.ofWkpL 2 (v.val i)).slice a b)) =
             fun i ↦ Wkp.restrictL (channelSlice_le_channelStrip a b) 1
-              (Wkp.lowerOrder 1 (v.1 i)) := by
+              (Wkp.lowerOrder 1 (v.val i)) := by
           ext i; rw [UniformLocalSobolev.slice_ofWkpL, Wkp.lowerOrder_restrictL]
         rw [hfn, ← restrictL_weakDivL, hdiv, map_zero]
       · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply,
           ContinuousLinearMap.proj_apply, Submodule.subtypeL_apply]
-        have heq : UniformLocalSobolev.lowerOrderL 1 (UniformLocalSobolev.ofWkpL 2 (v.1 0)) =
-            UniformLocalSobolev.ofWkpL 1 (Wkp.lowerOrder 1 (v.1 0)) := by
+        have heq : UniformLocalSobolev.lowerOrderL 1 (UniformLocalSobolev.ofWkpL 2 (v.val 0)) =
+            UniformLocalSobolev.ofWkpL 1 (Wkp.lowerOrder 1 (v.val 0)) := by
           refine sub_eq_zero.1 (norm_le_zero_iff.1
             (UniformLocalSobolev.norm_le_of_forall_unitSlice fun a ↦ ?_))
           rw [UniformLocalSobolev.slice_sub, UniformLocalSobolev.slice_lowerOrderL,
@@ -1064,10 +949,10 @@ def stripH2SolenoidalToUL : StripH2Solenoidal →L[ℝ] UniformLocalH2Solenoidal
         rw [heq, crossSectionFluxULL_def, ContinuousLinearMap.comp_apply,
           UniformLocalSobolev.sliceL_apply, UniformLocalSobolev.slice_ofWkpL]
         exact crossSectionFluxStripL_eq_zero_of_solenoidal
-          ⟨fun i ↦ Wkp.lowerOrder 1 (v.1 i), mem_stripH1Solenoidal_iff.2 ⟨hv₀, hdiv⟩⟩ 0
+          ⟨fun i ↦ Wkp.lowerOrder 1 (v.val i), mem_stripH1Solenoidal_iff.2 ⟨hv₀, hdiv⟩⟩ 0
 
 @[simp] theorem coe_stripH2SolenoidalToUL (v : StripH2Solenoidal) (i : Fin 2) :
-    (stripH2SolenoidalToUL v).1 i = UniformLocalSobolev.ofWkpL 2 (v.1 i) := by rfl
+    (stripH2SolenoidalToUL v).val i = UniformLocalSobolev.ofWkpL 2 (v.val i) := by rfl
 
 end VelocitySpaces
 

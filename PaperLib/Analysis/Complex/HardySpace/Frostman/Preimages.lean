@@ -35,6 +35,11 @@ non-automorphic inner functions in `Complex.HInftyBanachAlg (ball (0 : ℂ) 1)`,
 - `Complex.ae_exists_ne_eq_of_isInnerElement`:
   every nonconstant inner element on $B(0, 1)$ that is not a holomorphic disc automorphism assumes
   area-almost every value $\zeta \in B(0, 1)$ at least twice in $B(0, 1)$.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,10 +82,10 @@ private lemma sphere_abs_subset_ball_Ioo {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
   rw [abs_of_pos hr0]; exact sphere_subset_ball hr1
 
 private lemma not_const_on_ball_of_mapsTo {φ : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hφ : IsInnerElement φ) (hmaps : MapsTo (bcfZeroExtend φ.1) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1))
-    {c : ℂ} (hc : ∀ z ∈ ball (0 : ℂ) 1, bcfZeroExtend φ.1 z = c) : False := by
+    (hφ : IsInnerElement φ) (hmaps : MapsTo (bcfZeroExtend φ.val) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1))
+    {c : ℂ} (hc : ∀ z ∈ ball (0 : ℂ) 1, bcfZeroExtend φ.val z = c) : False := by
   obtain ⟨t, ⟨L, hL, hL1⟩⟩ := (hφ.2).exists
-  have hc_lim : Tendsto (fun r : ℝ ↦ bcfZeroExtend φ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ)))
+  have hc_lim : Tendsto (fun r : ℝ ↦ bcfZeroExtend φ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ)))
       (𝓝[<] 1) (𝓝 c) :=
     tendsto_const_nhds.congr' (by
       filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r ⟨hr0, hr1⟩
@@ -134,8 +139,8 @@ private lemma lintegral_posLog_inv_norm_frostmanRatio {a : ℂ} (ha : ‖a‖ �
         Real.log_div (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hζa))
           (norm_ne_zero_iff.mpr (hden_ball ζ (hs_sub hζ)))]
       rfl
-    have hci1 : CircleIntegrable (fun ζ ↦ Real.log ‖ζ - a‖) 0 s :=
-      circleIntegrable_log_norm_sub_const s
+    have hci1 : CircleIntegrable (fun ζ ↦ Real.log ‖ζ - a‖) 0 s := by
+      fun_prop
     have hden_an : AnalyticOnNhd ℂ (fun ζ ↦ 1 - starRingEnd ℂ a * ζ) (ball (0 : ℂ) 1) :=
       analyticOnNhd_const.sub (analyticOnNhd_const.mul analyticOnNhd_id)
     have hci2 : CircleIntegrable (fun ζ ↦ Real.log ‖1 - starRingEnd ℂ a * ζ‖) 0 s :=
@@ -173,59 +178,61 @@ private lemma lintegral_posLog_inv_norm_frostmanShift_theta
     {φ : HInftyBanachAlg (ball (0 : ℂ) 1)} (hφ : IsInnerElement φ)
     {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) 1) :
     ∫⁻ θ in Ioc 0 (2 * π), ENNReal.ofReal
-      (Real.posLog ‖(bcfZeroExtend φ.1 (circleMap 0 r θ) - ζ) /
-        (1 - starRingEnd ℂ ζ * bcfZeroExtend φ.1 (circleMap 0 r θ))‖⁻¹) =
+      (Real.posLog ‖(bcfZeroExtend φ.val (circleMap 0 r θ) - ζ) /
+        (1 - starRingEnd ℂ ζ * bcfZeroExtend φ.val (circleMap 0 r θ))‖⁻¹) =
       ENNReal.ofReal (2 * π * (-Real.circleAverage
-        (fun z ↦ Real.log ‖bcfZeroExtend (frostmanShift ⟨ζ, hζ⟩ φ hφ.norm_le_one).1 z‖) 0 r)) := by
+        (fun z ↦ Real.log ‖bcfZeroExtend
+            (frostmanShift ⟨ζ, hζ⟩ φ hφ.norm_le_one).val z‖) 0 r)) := by
   let ψ := frostmanShift ⟨ζ, hζ⟩ φ hφ.norm_le_one
   have hr_sub := sphere_abs_subset_ball_Ioo hr0 hr1
   have hψ_mero := ((isBoundedHolomorphicOn_bcfZeroExtend ψ).1.analyticOnNhd isOpen_ball |>.mono
     hr_sub).meromorphicOn
-  have hpos_avg : Real.circleAverage (fun z ↦ Real.posLog ‖bcfZeroExtend ψ.1 z‖) 0 r = 0 := by
-    have heq : EqOn (fun z ↦ Real.posLog ‖bcfZeroExtend ψ.1 z‖) (fun _ ↦ (0 : ℝ))
+  have hpos_avg : Real.circleAverage (fun z ↦ Real.posLog ‖bcfZeroExtend ψ.val z‖) 0 r = 0 := by
+    have heq : EqOn (fun z ↦ Real.posLog ‖bcfZeroExtend ψ.val z‖) (fun _ ↦ (0 : ℝ))
         (sphere (0 : ℂ) |r|) := fun z _ ↦ (Real.posLog_eq_zero_iff _).mpr (by
       rw [abs_norm]
       exact (norm_bcfZeroExtend_le_norm ψ z).trans
         (norm_frostmanShift_le_one ⟨ζ, hζ⟩ φ hφ.norm_le_one))
     rw [Real.circleAverage_congr_sphere heq, Real.circleAverage_const]
   calc ∫⁻ θ in Ioc 0 (2 * π), ENNReal.ofReal
-        (Real.posLog ‖(bcfZeroExtend φ.1 (circleMap 0 r θ) - ζ) /
-          (1 - starRingEnd ℂ ζ * bcfZeroExtend φ.1 (circleMap 0 r θ))‖⁻¹)
+        (Real.posLog ‖(bcfZeroExtend φ.val (circleMap 0 r θ) - ζ) /
+          (1 - starRingEnd ℂ ζ * bcfZeroExtend φ.val (circleMap 0 r θ))‖⁻¹)
       = ∫⁻ θ in Ioc 0 (2 * π), ENNReal.ofReal
-          (Real.posLog ‖bcfZeroExtend ψ.1 (circleMap 0 r θ)‖⁻¹) := by
+          (Real.posLog ‖bcfZeroExtend ψ.val (circleMap 0 r θ)‖⁻¹) := by
           refine setLIntegral_congr_fun measurableSet_Ioc fun θ _ ↦ ?_
           have hmem : circleMap 0 r θ ∈ ball (0 : ℂ) 1 := by
             rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos hr0]; exact hr1
           rw [bcfZeroExtend_of_mem _ hmem, bcfZeroExtend_of_mem _ hmem]
-          change ENNReal.ofReal (Real.posLog ‖(φ.1 ⟨_, hmem⟩ - ζ) /
-            (1 - starRingEnd ℂ ζ * φ.1 ⟨_, hmem⟩)‖⁻¹) =
-            ENNReal.ofReal (Real.posLog ‖ψ.1 ⟨_, hmem⟩‖⁻¹)
+          change ENNReal.ofReal (Real.posLog ‖(φ.val ⟨_, hmem⟩ - ζ) /
+            (1 - starRingEnd ℂ ζ * φ.val ⟨_, hmem⟩)‖⁻¹) =
+            ENNReal.ofReal (Real.posLog ‖ψ.val ⟨_, hmem⟩‖⁻¹)
           rw [coe_frostmanShift_apply]
     _ = ENNReal.ofReal (2 * π *
-          (Real.circleAverage (fun z ↦ Real.posLog ‖bcfZeroExtend ψ.1 z‖) 0 r -
-            Real.circleAverage (fun z ↦ Real.log ‖bcfZeroExtend ψ.1 z‖) 0 r)) :=
+          (Real.circleAverage (fun z ↦ Real.posLog ‖bcfZeroExtend ψ.val z‖) 0 r -
+            Real.circleAverage (fun z ↦ Real.log ‖bcfZeroExtend ψ.val z‖) 0 r)) :=
           hψ_mero.lintegral_ofReal_posLog_inv_norm_circleMap
     _ = ENNReal.ofReal (2 * π * (-Real.circleAverage
-          (fun z ↦ Real.log ‖bcfZeroExtend ψ.1 z‖) 0 r)) := by rw [hpos_avg, zero_sub]
+          (fun z ↦ Real.log ‖bcfZeroExtend ψ.val z‖) 0 r)) := by rw [hpos_avg, zero_sub]
 
 private lemma measurable_bcfZeroExtend (φ : HInftyBanachAlg (ball (0 : ℂ) 1)) :
-    Measurable (bcfZeroExtend φ.1) := by
+    Measurable (bcfZeroExtend φ.val) := by
   classical
-  have hpiece : (ball (0 : ℂ) 1).piecewise (bcfZeroExtend φ.1) (fun _ ↦ 0) = bcfZeroExtend φ.1 := by
+  have hpiece : (ball (0 : ℂ) 1).piecewise (bcfZeroExtend φ.val) (fun _ ↦ 0) =
+      bcfZeroExtend φ.val := by
     ext z; by_cases hz : z ∈ ball (0 : ℂ) 1 <;> simp [Set.piecewise, hz, bcfZeroExtend_of_notMem]
   rw [← hpiece]
   exact ((isBoundedHolomorphicOn_bcfZeroExtend φ).1.continuousOn).measurable_piecewise
     continuousOn_const isOpen_ball.measurableSet
 
 private def frostmanKernel (φ : HInftyBanachAlg (ball (0 : ℂ) 1)) (ζ w : ℂ) : ℝ≥0∞ :=
-  ENNReal.ofReal (Real.posLog ‖(bcfZeroExtend φ.1 w - ζ) /
-    (1 - starRingEnd ℂ ζ * bcfZeroExtend φ.1 w)‖⁻¹)
+  ENNReal.ofReal (Real.posLog ‖(bcfZeroExtend φ.val w - ζ) /
+    (1 - starRingEnd ℂ ζ * bcfZeroExtend φ.val w)‖⁻¹)
 
 private lemma measurable_frostmanKernel_circle (φ : HInftyBanachAlg (ball (0 : ℂ) 1)) (s r' : ℝ) :
     Measurable (fun p : ℝ × ℝ ↦ frostmanKernel φ (circleMap 0 s p.1) (circleMap 0 r' p.2)) := by
   have hm_s : Measurable (fun p : ℝ × ℝ ↦ circleMap 0 s p.1) :=
     (continuous_circleMap (0 : ℂ) s).measurable.comp measurable_fst
-  have hm_r : Measurable (fun p : ℝ × ℝ ↦ bcfZeroExtend φ.1 (circleMap 0 r' p.2)) :=
+  have hm_r : Measurable (fun p : ℝ × ℝ ↦ bcfZeroExtend φ.val (circleMap 0 r' p.2)) :=
     (measurable_bcfZeroExtend φ).comp
       ((continuous_circleMap (0 : ℂ) r').measurable.comp measurable_snd)
   exact Measurable.ennreal_ofReal (Real.continuous_posLog.measurable.comp
@@ -234,7 +241,7 @@ private lemma measurable_frostmanKernel_circle (φ : HInftyBanachAlg (ball (0 : 
 
 private lemma measurable_frostmanKernel_disc (φ : HInftyBanachAlg (ball (0 : ℂ) 1)) (r' : ℝ) :
     Measurable (fun p : ℂ × ℝ ↦ frostmanKernel φ p.1 (circleMap 0 r' p.2)) := by
-  have hm_w : Measurable (fun p : ℂ × ℝ ↦ bcfZeroExtend φ.1 (circleMap 0 r' p.2)) :=
+  have hm_w : Measurable (fun p : ℂ × ℝ ↦ bcfZeroExtend φ.val (circleMap 0 r' p.2)) :=
     (measurable_bcfZeroExtend φ).comp
       ((continuous_circleMap (0 : ℂ) r').measurable.comp measurable_snd)
   exact Measurable.ennreal_ofReal (Real.continuous_posLog.measurable.comp
@@ -244,9 +251,9 @@ private lemma measurable_frostmanKernel_disc (φ : HInftyBanachAlg (ball (0 : �
 private lemma frostman_ae_norm_radial_one {φ : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hφ : IsInnerElement φ) :
     ∀ᵐ θ : ℝ ∂volume,
-      Tendsto (fun n ↦ ‖bcfZeroExtend φ.1 (circleMap 0 (radSeqP n) θ)‖) atTop (𝓝 1) := by
+      Tendsto (fun n ↦ ‖bcfZeroExtend φ.val (circleMap 0 (radSeqP n) θ)‖) atTop (𝓝 1) := by
   let S : Set UnitAddCircle := {t : UnitAddCircle | Tendsto (fun r' : ℝ ↦
-    ‖bcfZeroExtend φ.1 ((r' : ℂ) * (AddCircle.toCircle t : ℂ))‖) (𝓝[<] 1) (𝓝 1)}
+    ‖bcfZeroExtend φ.val ((r' : ℂ) * (AddCircle.toCircle t : ℂ))‖) (𝓝[<] 1) (𝓝 1)}
   obtain ⟨T, hST, hTm, hT0⟩ :=
     exists_measurable_superset_of_null (ae_iff.mp hφ.ae_tendsto_norm_radial_one)
   let T₀ : Set ℝ := ((↑) : ℝ → UnitAddCircle) ⁻¹' T ∩ Ioc 0 1
@@ -261,7 +268,7 @@ private lemma frostman_ae_norm_radial_one {φ : HInftyBanachAlg (ball (0 : ℂ) 
     rw [Real.volume_preimage_mul_left (inv_ne_zero Real.two_pi_pos.ne') T₀, hT₀0, mul_zero]
   have h_notU : ∀ᵐ θ : ℝ ∂volume, θ ∉ U := ae_iff.mpr (by simpa using hU0)
   have hae_Ioc : ∀ᵐ θ : ℝ ∂(volume.restrict (Ioc 0 (2 * π))),
-      Tendsto (fun n ↦ ‖bcfZeroExtend φ.1 (circleMap 0 (radSeqP n) θ)‖) atTop (𝓝 1) := by
+      Tendsto (fun n ↦ ‖bcfZeroExtend φ.val (circleMap 0 (radSeqP n) θ)‖) atTop (𝓝 1) := by
     rw [ae_restrict_iff' measurableSet_Ioc]
     refine h_notU.mono fun θ hθU hθIoc ↦ ?_
     have hx_Ioc : (2 * π)⁻¹ * θ ∈ Ioc 0 1 := ⟨mul_pos (inv_pos.mpr Real.two_pi_pos) hθIoc.1,
@@ -276,7 +283,7 @@ private lemma frostman_ae_norm_radial_one {φ : HInftyBanachAlg (ball (0 : ℂ) 
     exact (hx_S.comp tendsto_radSeqP_nhdsLT).congr fun n ↦ by
       dsimp only [Function.comp_apply]; rw [hcm (radSeqP n)]
   have hnull_Ioc : volume ({θ : ℝ | ¬ Tendsto (fun n ↦
-      ‖bcfZeroExtend φ.1 (circleMap 0 (radSeqP n) θ)‖) atTop (𝓝 1)} ∩
+      ‖bcfZeroExtend φ.val (circleMap 0 (radSeqP n) θ)‖) atTop (𝓝 1)} ∩
       Ioc 0 (0 + 2 * π)) = 0 := by
     rw [zero_add]
     simpa [ae_restrict_iff' measurableSet_Ioc] using ae_iff.mp hae_Ioc
@@ -298,7 +305,7 @@ private lemma frostman_integral_kernel_liminf_eq_zero_ae_Ioc
     ∀ᵐ α : ℝ ∂volume, ∃ hζ : circleMap 0 s α ∈ ball (0 : ℂ) 1,
       Filter.liminf (fun n ↦ ENNReal.ofReal (-Real.circleAverage
         (fun z ↦ Real.log ‖bcfZeroExtend
-          (frostmanShift ⟨circleMap 0 s α, hζ⟩ φ hφ.norm_le_one).1 z‖) 0 (radSeqP n)))
+          (frostmanShift ⟨circleMap 0 s α, hζ⟩ φ hφ.norm_le_one).val z‖) 0 (radSeqP n)))
         atTop = 0 := by
   let g : ℕ → ℝ → ℝ≥0∞ := fun n α ↦
     ∫⁻ θ in Ioc 0 (2 * π), frostmanKernel φ (circleMap 0 s α) (circleMap 0 (radSeqP n) θ)
@@ -308,7 +315,8 @@ private lemma frostman_integral_kernel_liminf_eq_zero_ae_Ioc
     rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos hs0]; exact hs1
   have hint_g : ∀ n, ∫⁻ α in Ioc 0 (2 * π), g n α =
       ∫⁻ θ in Ioc 0 (2 * π), ENNReal.ofReal
-        (2 * π * (-Real.log (max s ‖bcfZeroExtend φ.1 (circleMap 0 (radSeqP n) θ)‖))) := fun n ↦ by
+        (2 * π * (-Real.log (max s ‖bcfZeroExtend φ.val (circleMap 0 (radSeqP n) θ)‖))) :=
+            fun n ↦ by
     rw [← setLIntegral_prod (μ := volume) (ν := volume) (s := Ioc 0 (2 * π)) (t := Ioc 0 (2 * π))
         _ (measurable_frostmanKernel_circle φ s (radSeqP n)).aemeasurable,
       setLIntegral_prod_symm (μ := volume) (ν := volume) (s := Ioc 0 (2 * π)) (t := Ioc 0 (2 * π))
@@ -319,7 +327,7 @@ private lemma frostman_integral_kernel_liminf_eq_zero_ae_Ioc
       ((norm_bcfZeroExtend_le_norm φ _).trans hφ.norm_le_one) hs0 hs1
   have hbound_to_zero : Tendsto (fun n ↦ ∫⁻ α in Ioc 0 (2 * π), g n α) atTop (𝓝 0) := by
     have hcont_fn : ∀ n, Continuous fun θ ↦
-        2 * π * (-Real.log (max s ‖bcfZeroExtend φ.1 (circleMap 0 (radSeqP n) θ)‖)) := fun n ↦
+        2 * π * (-Real.log (max s ‖bcfZeroExtend φ.val (circleMap 0 (radSeqP n) θ)‖)) := fun n ↦
       continuous_const.mul (Continuous.neg (Continuous.log (continuous_const.max
         (((isBoundedHolomorphicOn_bcfZeroExtend φ).1.continuousOn).comp_continuous
           (continuous_circleMap 0 (radSeqP n)) fun _ ↦ by
@@ -327,18 +335,18 @@ private lemma frostman_integral_kernel_liminf_eq_zero_ae_Ioc
             exact radSeqP_lt_one n).norm)
         fun _ ↦ (lt_max_of_lt_left hs0).ne'))
     have hrhs_tend : Tendsto (fun n ↦ ∫ θ in 0..2 * π,
-        2 * π * (-Real.log (max s ‖bcfZeroExtend φ.1 (circleMap 0 (radSeqP n) θ)‖)))
+        2 * π * (-Real.log (max s ‖bcfZeroExtend φ.val (circleMap 0 (radSeqP n) θ)‖)))
         atTop (𝓝 (∫ _ in 0..2 * π, (0 : ℝ))) := by
       refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
         (fun _ ↦ 2 * π * (-Real.log s))
         (Eventually.of_forall fun n ↦ (hcont_fn n).aestronglyMeasurable)
         (Eventually.of_forall fun n ↦ Eventually.of_forall fun θ _ ↦ ?_) (by simp) ?_
-      · have hle1 : max s ‖bcfZeroExtend φ.1 (circleMap 0 (radSeqP n) θ)‖ ≤ 1 :=
+      · have hle1 : max s ‖bcfZeroExtend φ.val (circleMap 0 (radSeqP n) θ)‖ ≤ 1 :=
           max_le hs1.le ((norm_bcfZeroExtend_le_norm φ _).trans hφ.norm_le_one)
         rw [Real.norm_of_nonneg (mul_nonneg Real.two_pi_pos.le
           (by linarith [Real.log_nonpos (lt_max_of_lt_left hs0).le hle1]))]
         have hlog_le := Real.log_le_log hs0
-          (le_max_left s ‖bcfZeroExtend φ.1 (circleMap 0 (radSeqP n) θ)‖)
+          (le_max_left s ‖bcfZeroExtend φ.val (circleMap 0 (radSeqP n) θ)‖)
         exact mul_le_mul_of_nonneg_left (by linarith) Real.two_pi_pos.le
       · filter_upwards [frostman_ae_norm_radial_one hφ] with θ hθ _
         have hmax := (tendsto_const_nhds (x := s)).max hθ
@@ -353,7 +361,7 @@ private lemma frostman_integral_kernel_liminf_eq_zero_ae_Ioc
       ofReal_integral_eq_lintegral_ofReal
         ((hcont_fn n).continuousOn.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
         (Eventually.of_forall fun θ ↦ mul_nonneg Real.two_pi_pos.le (by
-          have hle1 : max s ‖bcfZeroExtend φ.1 (circleMap 0 (radSeqP n) θ)‖ ≤ 1 :=
+          have hle1 : max s ‖bcfZeroExtend φ.val (circleMap 0 (radSeqP n) θ)‖ ≤ 1 :=
             max_le hs1.le ((norm_bcfZeroExtend_le_norm φ _).trans hφ.norm_le_one)
           linarith [Real.log_nonpos (lt_max_of_lt_left hs0).le hle1]))]
   have hfatou : ∫⁻ α in Ioc 0 (2 * π), Filter.liminf (fun n ↦ g n α) atTop = 0 :=
@@ -378,7 +386,7 @@ private lemma frostman_integral_kernel_liminf_eq_zero_ae_Ioc
   refine ⟨hhs_ball α, ?_⟩
   have hg_mul : ∀ n, g n α = ENNReal.ofReal (2 * π) * ENNReal.ofReal (-Real.circleAverage
       (fun z ↦ Real.log ‖bcfZeroExtend
-        (frostmanShift ⟨circleMap 0 s α, hhs_ball α⟩ φ hφ.norm_le_one).1 z‖) 0 (radSeqP n)) :=
+        (frostmanShift ⟨circleMap 0 s α, hhs_ball α⟩ φ hφ.norm_le_one).val z‖) 0 (radSeqP n)) :=
     fun n ↦ by
       rw [← ENNReal.ofReal_mul Real.two_pi_pos.le]
       exact lintegral_posLog_inv_norm_frostmanShift_theta hφ (radSeqP_pos n) (radSeqP_lt_one n)
@@ -423,7 +431,7 @@ theorem ae_isBlaschkeElement_frostmanShift
     (measurable_frostmanKernel_disc φ (radSeqP n)).lintegral_prod_right'
   have hu_mul : ∀ n {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) 1), u n ζ = ENNReal.ofReal (2 * π) *
       ENNReal.ofReal (-Real.circleAverage (fun z ↦ Real.log ‖bcfZeroExtend
-        (frostmanShift ⟨ζ, hζ⟩ φ hφ.norm_le_one).1 z‖) 0 (radSeqP n)) := fun n ζ hζ ↦ by
+        (frostmanShift ⟨ζ, hζ⟩ φ hφ.norm_le_one).val z‖) 0 (radSeqP n)) := fun n ζ hζ ↦ by
     dsimp [u, frostmanKernel]
     rw [lintegral_posLog_inv_norm_frostmanShift_theta hφ (radSeqP_pos n) (radSeqP_lt_one n) hζ,
       ENNReal.ofReal_mul Real.two_pi_pos.le]
@@ -500,11 +508,11 @@ $B(0, 1)$. Then for area-almost every $\zeta \in B(0, 1)$, there exist distinct 
 $\alpha \ne \beta$ in $B(0, 1)$ with $\varphi(\alpha) = \varphi(\beta) = \zeta$. -/
 theorem ae_exists_ne_eq_of_isInnerElement
     {φ : HInftyBanachAlg (ball (0 : ℂ) 1)} (hφ : IsInnerElement φ)
-    (hmaps : MapsTo (bcfZeroExtend φ.1) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1))
-    (hnbij : ¬ BijOn (bcfZeroExtend φ.1) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1)) :
+    (hmaps : MapsTo (bcfZeroExtend φ.val) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1))
+    (hnbij : ¬ BijOn (bcfZeroExtend φ.val) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1)) :
     ∀ᵐ ζ : ℂ ∂(volume.restrict (ball (0 : ℂ) 1)),
-      ∃ α β : ball (0 : ℂ) 1, α ≠ β ∧ φ.1 α = ζ ∧ φ.1 β = ζ := by
-  let f : ℂ → ℂ := bcfZeroExtend φ.1
+      ∃ α β : ball (0 : ℂ) 1, α ≠ β ∧ φ.val α = ζ ∧ φ.val β = ζ := by
+  let f : ℂ → ℂ := bcfZeroExtend φ.val
   have hf_diff := (isBoundedHolomorphicOn_bcfZeroExtend φ).1
   have hf_an := hf_diff.analyticOnNhd isOpen_ball
   have hderiv_ne : ∃ z₀ ∈ ball (0 : ℂ) 1, deriv f z₀ ≠ 0 := by
@@ -534,12 +542,12 @@ theorem ae_exists_ne_eq_of_isInnerElement
     ae_restrict_of_ae (ae_iff.mpr (by simpa only [not_not, Set.ofPred_mem_eq] using hvol_img))
   filter_upwards [ae_isBlaschkeElement_frostmanShift hφ, hae_not_crit] with ζ ⟨hζ, hBζ⟩ hζ_nc
   let B := frostmanShift ⟨ζ, hζ⟩ φ hφ.norm_le_one
-  have hB_zero_iff : ∀ z : ball (0 : ℂ) 1, B.1 z = 0 ↔ φ.1 z = ζ := fun z ↦ by
-    have hden : 1 - starRingEnd ℂ ζ * φ.1 z ≠ 0 :=
+  have hB_zero_iff : ∀ z : ball (0 : ℂ) 1, B.val z = 0 ↔ φ.val z = ζ := fun z ↦ by
+    have hden : 1 - starRingEnd ℂ ζ * φ.val z ≠ 0 :=
       TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
-        ((BoundedContinuousFunction.norm_coe_le_norm φ.1 z).trans hφ.norm_le_one)
+        ((BoundedContinuousFunction.norm_coe_le_norm φ.val z).trans hφ.norm_le_one)
         (mem_ball_zero_iff.mp hζ)
-    change (frostmanShift ⟨ζ, hζ⟩ φ hφ.norm_le_one).1 z = 0 ↔ φ.1 z = ζ
+    change (frostmanShift ⟨ζ, hζ⟩ φ hφ.norm_le_one).val z = 0 ↔ φ.val z = ζ
     rw [coe_frostmanShift_apply, div_eq_zero_iff, or_iff_left hden, sub_eq_zero]
   rcases isBlaschkeElement_iff.mp hBζ with ⟨u, A, hA, hBeq⟩ | ⟨u, z, hz, hBeq⟩
   · have hBeq' : B = finiteBlaschkeHInfty u hA := hBeq
@@ -577,15 +585,15 @@ theorem ae_exists_ne_eq_of_isInnerElement
         refine hnbij ((bijOn_ball_iff_exists_unitDiscStandardAutomorphismEquiv hmaps).mpr
           ⟨u', a'', fun z ↦ ?_⟩)
         have hz_ball : (z : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr z.norm_lt_one
-        have hBz : B.1 ⟨z.1, hz_ball⟩ = (e₁ z : ℂ) := by
+        have hBz : B.val ⟨z.val, hz_ball⟩ = (e₁ z : ℂ) := by
           rw [hBeq', coe_finiteBlaschkeHInfty_apply, ha_eq, blaschkeProduct_def,
             Multiset.map_singleton, Multiset.prod_singleton, blaschkeFactor_def,
             TauCeti.coe_unitDiscStandardAutomorphismEquiv_apply]
           rfl
-        have hφz : φ.1 ⟨z.1, hz_ball⟩ = ((e₂ * e₁) z : ℂ) := by
+        have hφz : φ.val ⟨z.val, hz_ball⟩ = ((e₂ * e₁) z : ℂ) := by
           rw [← hφ_eq]
           change (frostmanShift ⟨-ζ, by simpa using hζ⟩ B
-            (norm_frostmanShift_le_one ⟨ζ, hζ⟩ φ hφ.norm_le_one)).1 ⟨z.1, hz_ball⟩ = _
+            (norm_frostmanShift_le_one ⟨ζ, hζ⟩ φ hφ.norm_le_one)).val ⟨z.val, hz_ball⟩ = _
           rw [coe_frostmanShift_apply, Equiv.Perm.mul_apply, TauCeti.unitDiscMoebiusEquiv_apply,
             TauCeti.coe_unitDiscMoebius, hBz]
           rfl
@@ -594,11 +602,11 @@ theorem ae_exists_ne_eq_of_isInnerElement
         · rcases hdist with ⟨α, hα, β, hβ, hab⟩
           have hα_ball := mem_ball_zero_iff.mpr (hA α hα)
           have hβ_ball := mem_ball_zero_iff.mpr (hA β hβ)
-          have hBα : B.1 ⟨α, hα_ball⟩ = 0 := by
+          have hBα : B.val ⟨α, hα_ball⟩ = 0 := by
             rw [hBeq', coe_finiteBlaschkeHInfty_apply]
             exact (blaschkeProduct_eq_zero_iff u
               (isUnitDiscBlaschkeZeros_iff.mpr hA) hα_ball).mpr hα
-          have hBβ : B.1 ⟨β, hβ_ball⟩ = 0 := by
+          have hBβ : B.val ⟨β, hβ_ball⟩ = 0 := by
             rw [hBeq', coe_finiteBlaschkeHInfty_apply]
             exact (blaschkeProduct_eq_zero_iff u
               (isUnitDiscBlaschkeZeros_iff.mpr hA) hβ_ball).mpr hβ
@@ -614,12 +622,12 @@ theorem ae_exists_ne_eq_of_isInnerElement
             omega
           have hdB := hasDerivAt_blaschkeProduct_zero_of_two_le_count u
             (isUnitDiscBlaschkeZeros_iff.mpr hA) hcount
-          have hBa : B.1 ⟨a, ha_ball⟩ = 0 := by
+          have hBa : B.val ⟨a, ha_ball⟩ = 0 := by
             rw [hBeq', coe_finiteBlaschkeHInfty_apply]
             exact (blaschkeProduct_eq_zero_iff u
               (isUnitDiscBlaschkeZeros_iff.mpr hA) ha_ball).mpr ha
           have hfa : f a = ζ := by
-            rw [show f a = φ.1 ⟨a, ha_ball⟩ from bcfZeroExtend_of_mem _ ha_ball]
+            rw [show f a = φ.val ⟨a, ha_ball⟩ from bcfZeroExtend_of_mem _ ha_ball]
             exact (hB_zero_iff _).mp hBa
           have hfa_diff := hf_diff.differentiableAt (isOpen_ball.mem_nhds ha_ball)
           have hden_a : 1 - starRingEnd ℂ ζ * f a ≠ 0 := by
@@ -631,13 +639,13 @@ theorem ae_exists_ne_eq_of_isInnerElement
           have hev : blaschkeProduct u A =ᶠ[𝓝 a]
               fun z ↦ (f z - ζ) / (1 - starRingEnd ℂ ζ * f z) := by
             filter_upwards [isOpen_ball.mem_nhds ha_ball] with z hz
-            have hBz : B.1 ⟨z, hz⟩ = blaschkeProduct u A z := by
+            have hBz : B.val ⟨z, hz⟩ = blaschkeProduct u A z := by
               rw [hBeq', coe_finiteBlaschkeHInfty_apply]
-            rw [← hBz]; change _ = (bcfZeroExtend φ.1 z - ζ) /
-              (1 - starRingEnd ℂ ζ * bcfZeroExtend φ.1 z)
+            rw [← hBz]; change _ = (bcfZeroExtend φ.val z - ζ) /
+              (1 - starRingEnd ℂ ζ * bcfZeroExtend φ.val z)
             rw [bcfZeroExtend_of_mem _ hz, coe_frostmanShift_apply]
           have hd_eq := (hd_quo.congr_of_eventuallyEq hev).unique hdB
-          have hfa' : bcfZeroExtend φ.1 a = ζ := hfa
+          have hfa' : bcfZeroExtend φ.val a = ζ := hfa
           simp only [Pi.sub_apply, hfa', sub_self, zero_mul, sub_zero,
             div_eq_zero_iff, mul_eq_zero, sq_eq_zero_iff] at hd_eq
           have hda0 : deriv f a = 0 := by

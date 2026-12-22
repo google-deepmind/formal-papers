@@ -79,6 +79,12 @@ distributed families of exponential random variables:
   `ProbabilityTheory.integral_finFamilyMax_expMeasure_one_witness`,
   `ProbabilityTheory.integral_finFamilyMax_expMeasure_two_witness`,
   `ProbabilityTheory.not_lt_const_mul_harmonic_log_eulerMascheroni_zero`
+
+## References
+
+* Jiancheng An, Qingqing Wu, Chau Yuen, *Scalable Channel Estimation and Reflection Optimization
+  for Reconfigurable Intelligent Surface-Enhanced OFDM Systems*, arXiv:2110.12799 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,7 +358,7 @@ private lemma cdf_renyiExpSum_succ {Ω : Type*} [MeasurableSpace Ω] {P : Measur
         rw [ih (t - y), ite_eq_left hty]
         have hexp1 : Real.exp (-(rY * y)) = Real.exp (-y) * (Real.exp (-y)) ^ (n + 1) := by
           have hpow : (Real.exp (-y)) ^ (n + 1) = Real.exp (-((n + 1 : ℕ) : ℝ) * y) := by
-            rw [← Real.exp_nat_mul]
+            rw [← exp_natCast_mul]
             ring_nf
           rw [hpow, ← Real.exp_add]
           congr 1

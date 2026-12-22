@@ -497,7 +497,7 @@ private lemma exists_leftInverse_of_norm_le_mul {𝕜 Y : Type*} [RCLike 𝕜]
   have hext (i : Fin n) : ∃ F : StrongDual 𝕜 Y, (∀ a, F (R a) = a i) ∧ ‖F‖ ≤ K := by
     let f₀ : E →ₗ[𝕜] 𝕜 := (LinearMap.proj i).comp e.symm.toLinearMap
     have hf₀_bdd (z : E) : ‖f₀ z‖ ≤ K * ‖z‖ := by
-      obtain ⟨a, ha⟩ := LinearMap.mem_range.1 z.2
+      obtain ⟨a, ha⟩ := LinearMap.mem_range.1 z.property
       rw [show z = ⟨R a, hmem a⟩ from Subtype.ext ha.symm]
       change ‖(e.symm ⟨R a, hmem a⟩) i‖ ≤ K * ‖R a‖
       rw [he_symm a]; exact (norm_le_pi_norm a i).trans (hlb a)

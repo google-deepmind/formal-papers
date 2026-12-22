@@ -76,6 +76,12 @@ This module builds on `TauCeti.tendsto_wassersteinEDist_empiricalMeasure_ae`,
   `MeasureTheory.not_tendsto_wassersteinSpace_top_empiricalMeasure_halfZeroOne`,
   `MeasureTheory.one_div_two_mul_card_le_wassersteinEDist_top_cond_volume_Icc_zero_one`,
   `MeasureTheory.exists_tendsto_wassersteinSpace_lt_top_not_tendsto_top_unitInterval`.
+
+## References
+
+* José Antonio Carrillo, Michel Chipot, Yanghong Huang, *On global minimizers of
+  repulsive-attractive power-law interaction energies*, arXiv:1403.7420 (2014) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section

@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.MeasureTheory.Measure.Support
-public import TauCeti.Analysis.Complex.Herglotz
+public import TauCeti.Analysis.Complex.Herglotz.Basic
+public import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 public import TauCeti.MeasureTheory.Group.Circle
 
 import PaperLib.Analysis.OrthogonalPolynomials.UnitCircle
@@ -35,6 +36,11 @@ basic `Circle` identities for the Poisson and Herglotz kernels.
 * Poisson kernel identities (`Complex`, `MeasureTheory`):
   `Complex.norm_circleExp_sub_one`, `Complex.poissonKernel_circle_eq_re_herglotz`,
   `Complex.norm_sub_r_smul_sq`, `MeasureTheory.integral_poissonKernel_circleLebesgueMeasure`.
+
+## References
+
+* Roman Bessonov, *On rate of convergence for universality limits*, arXiv:2306.13722 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

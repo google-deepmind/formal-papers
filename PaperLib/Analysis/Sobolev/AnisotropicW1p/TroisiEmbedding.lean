@@ -1157,7 +1157,9 @@ theorem MemAnisotropicW1p0.memLp_and_eLpNorm_le {N : ℕ} (hN : 2 ≤ N)
       rw [hE0, Measure.restrict_empty]
     have h0 : eLpNorm (W1p.value u : _ → ℝ) (ENNReal.ofReal q) (volume.restrict E) = 0 := by
       simp [hμ0]
-    exact ⟨memLp_iff.2 (h0.symm ▸ ENNReal.zero_lt_top), h0.symm ▸ bot_le⟩
+    exact ⟨(memLp_iff_eLpNorm_of_ne_zero
+      (ENNReal.ofReal_pos.mpr (zero_lt_one.trans_le hq)).ne').2
+      (h0.symm ▸ ENNReal.zero_lt_top), h0.symm ▸ bot_le⟩
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le' hN
   have hvol_pos : 0 < volume (E : Set (EuclideanSpace ℝ (Fin (d + 2)))) :=
     E.isOpen.measure_pos volume hEne
@@ -1251,7 +1253,8 @@ theorem MemAnisotropicW1p0.memLp_and_eLpNorm_le {N : ℕ} (hN : 2 ≤ N)
     · rw [lt_top_iff_ne_top]
       exact ENNReal.prod_ne_top fun i _ ↦ ENNReal.rpow_ne_top_of_nonneg (by positivity)
         (hu.memLp_partialDeriv i).eLpNorm_lt_top.ne
-  exact ⟨memLp_iff.2 (hnorm_le.trans_lt hBnd_lt_top), hnorm_le⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.mpr hq_pos).ne').2
+    (hnorm_le.trans_lt hBnd_lt_top), hnorm_le⟩
 
 /-- Critical-borderline integrability projection of
 `Sobolev.MemAnisotropicW1p0.memLp_and_eLpNorm_le`: every `u ∈ W^{1,p}_0(E)` belongs to `L^q(E)`

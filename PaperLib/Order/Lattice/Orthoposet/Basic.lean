@@ -62,6 +62,8 @@ their order-theoretic characterization, and `{0, 1}`-valued finitely additive st
   `doi:10.1016/s0304-0208(08)73817-9`.
 - A. Dvurečenskij and S. Pulmannová, *New Trends in Quantum Structures*,
   Kluwer Academic Publishers, 2000, `doi:10.1007/978-94-017-2422-7`.
+* Dominika Burešová, Pavel Pták, *On the Set-Representable Orthomodular Posets that are
+  Point-Distinguishing*, arXiv:2401.13798 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

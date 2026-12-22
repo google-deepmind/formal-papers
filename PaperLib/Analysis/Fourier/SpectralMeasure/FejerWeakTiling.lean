@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
 /-!
 # Fejér Spectral Measures, Fourier Tail Bounds, and Mollified Parseval Sums
@@ -28,9 +29,7 @@ pairs in `EuclideanSpace ℝ (Fin d)`:
    convolution-style decay of $(1 + \|t\|)^{-(d + 2)}$
    (`MeasureTheory.integrable_inv_one_add_norm_pow`, `MeasureTheory.inv_one_add_norm_pow_le`),
    uniform Fourier-shift $\ell^2(\Lambda)$ bounds for compactly supported $L^1 \cap L^2$ functions
-   (`MeasureTheory.exists_const_tsum_norm_sq_fourier_shift_le`), bounded-$L^1$ $L^2$-membership
-   helpers (`MeasureTheory.memLp_two_of_integrable_of_bound`,
-   `MeasureTheory.memLp_two_of_continuous_hasCompactSupport`), smooth symmetric $L^2$-normalized
+   (`MeasureTheory.exists_const_tsum_norm_sq_fourier_shift_le`), smooth symmetric $L^2$-normalized
    bump convolution pairs (`MeasureTheory.smooth_bump_conv_pair`), and the shifted-bump $L^2$
    Plancherel identity (`MeasureTheory.fourier_mul_shift_planch_z`).
 3. **Mollified spectral Parseval sums (`MollifiedParseval`)**: the exact Parseval identity along
@@ -53,11 +52,14 @@ pairs in `EuclideanSpace ℝ (Fin d)`:
 * `MeasureTheory.integrable_inv_one_add_norm_pow`
 * `MeasureTheory.inv_one_add_norm_pow_le`
 * `MeasureTheory.exists_const_tsum_norm_sq_fourier_shift_le`
-* `MeasureTheory.memLp_two_of_integrable_of_bound`
-* `MeasureTheory.memLp_two_of_continuous_hasCompactSupport`
 * `MeasureTheory.smooth_bump_conv_pair`
 * `MeasureTheory.fourier_mul_shift_planch_z`
 * `MeasureTheory.spectral_parseval_mollified_sum`
+
+## References
+
+* Aditya Ramabadran, Johannes van Vliet, *Spectrality of Product Sets with a Perturbed Interval
+  Factor*, arXiv:2508.15159 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,12 +79,12 @@ section FejerMeasures
 parameter `v`. -/
 def fejerDensity {d : ℕ} {Λ : Set (EuclideanSpace ℝ (Fin d))}
     (A : Finset Λ) (v : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  ((A.card : ℝ) * v)⁻¹ * ‖∑ l ∈ A, expChar (-l.1) x‖ ^ 2
+  ((A.card : ℝ) * v)⁻¹ * ‖∑ l ∈ A, expChar (-l.val) x‖ ^ 2
 
 /-- Definitional unfolding of `MeasureTheory.fejerDensity`. -/
 theorem fejerDensity_def {d : ℕ} {Λ : Set (EuclideanSpace ℝ (Fin d))}
     (A : Finset Λ) (v : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
-    fejerDensity A v x = ((A.card : ℝ) * v)⁻¹ * ‖∑ l ∈ A, expChar (-l.1) x‖ ^ 2 := by rfl
+    fejerDensity A v x = ((A.card : ℝ) * v)⁻¹ * ‖∑ l ∈ A, expChar (-l.val) x‖ ^ 2 := by rfl
 
 /-- Nonnegativity of `MeasureTheory.fejerDensity` for positive volume parameter `v`. -/
 theorem fejerDensity_nonneg {d : ℕ} {Λ : Set (EuclideanSpace ℝ (Fin d))}
@@ -94,9 +96,9 @@ theorem fejerDensity_nonneg {d : ℕ} {Λ : Set (EuclideanSpace ℝ (Fin d))}
 theorem continuous_fejerDensity {d : ℕ} {Λ : Set (EuclideanSpace ℝ (Fin d))}
     (A : Finset Λ) (v : ℝ) : Continuous (fejerDensity A v) := by
   rw [show fejerDensity A v = fun x ↦
-      ((A.card : ℝ) * v)⁻¹ * ‖∑ l ∈ A, expChar (-l.1) x‖ ^ 2 from funext (fejerDensity_def A v)]
+      ((A.card : ℝ) * v)⁻¹ * ‖∑ l ∈ A, expChar (-l.val) x‖ ^ 2 from funext (fejerDensity_def A v)]
   refine continuous_const.mul ((Continuous.norm ?_).pow 2)
-  exact continuous_finsetSum A fun l _ ↦ continuous_expChar (-l.1)
+  exact continuous_finsetSum A fun l _ ↦ continuous_expChar (-l.val)
 
 /-- Uniform pointwise upper bound `(A.card : ℝ) / v` on `MeasureTheory.fejerDensity`. -/
 theorem fejerDensity_le {d : ℕ} {Λ : Set (EuclideanSpace ℝ (Fin d))}
@@ -104,15 +106,15 @@ theorem fejerDensity_le {d : ℕ} {Λ : Set (EuclideanSpace ℝ (Fin d))}
     fejerDensity A v x ≤ (A.card : ℝ) / v := by
   by_cases hA : A.card = 0
   · rw [fejerDensity_def, hA]; simp
-  · have hnorm : ‖∑ l ∈ A, expChar (-l.1) x‖ ≤ A.card := by
-      calc ‖∑ l ∈ A, expChar (-l.1) x‖
-          ≤ ∑ l ∈ A, ‖expChar (-l.1) x‖ := norm_sum_le _ _
+  · have hnorm : ‖∑ l ∈ A, expChar (-l.val) x‖ ≤ A.card := by
+      calc ‖∑ l ∈ A, expChar (-l.val) x‖
+          ≤ ∑ l ∈ A, ‖expChar (-l.val) x‖ := norm_sum_le _ _
         _ = A.card := by simp [norm_expChar]
-    have hsq : ‖∑ l ∈ A, expChar (-l.1) x‖ ^ 2 ≤ (A.card : ℝ) ^ 2 := by
-      nlinarith [norm_nonneg (∑ l ∈ A, expChar (-l.1) x)]
+    have hsq : ‖∑ l ∈ A, expChar (-l.val) x‖ ^ 2 ≤ (A.card : ℝ) ^ 2 := by
+      nlinarith [norm_nonneg (∑ l ∈ A, expChar (-l.val) x)]
     have hpos : 0 < (A.card : ℝ) * v := by positivity
     calc fejerDensity A v x
-        = ((A.card : ℝ) * v)⁻¹ * ‖∑ l ∈ A, expChar (-l.1) x‖ ^ 2 := fejerDensity_def A v x
+        = ((A.card : ℝ) * v)⁻¹ * ‖∑ l ∈ A, expChar (-l.val) x‖ ^ 2 := fejerDensity_def A v x
       _ ≤ ((A.card : ℝ) * v)⁻¹ * (A.card : ℝ) ^ 2 := by gcongr
       _ = (A.card : ℝ) / v := by
           have hAc : (A.card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hA
@@ -160,39 +162,40 @@ theorem fejerMeasure_sub_mem_eq_one {d : ℕ}
   have hm_set : MeasurableSet {x : EuclideanSpace ℝ (Fin d) | y - x ∈ Ω} :=
     hmeas.preimage (measurable_const.sub measurable_id)
   have hint_exp : ∀ l₁ l₂ : Λ,
-      Integrable (fun z ↦ expChar (l₂.1 - l₁.1) z) (volume.restrict Ω) := fun l₁ l₂ ↦
+      Integrable (fun z ↦ expChar (l₂.val - l₁.val) z) (volume.restrict Ω) := fun l₁ l₂ ↦
     (integrableOn_const (C := (1 : ℝ)) (s := Ω) (μ := volume) hfin.ne).mono'
       ((measurable_expChar _).aestronglyMeasurable.restrict)
       (ae_of_all _ fun _ ↦ by simp [norm_expChar])
-  have hsum_int : ∫ z in Ω, ‖∑ l ∈ A, expChar (-l.1) (y - z)‖ ^ 2 ∂volume =
+  have hsum_int : ∫ z in Ω, ‖∑ l ∈ A, expChar (-l.val) (y - z)‖ ^ 2 ∂volume =
       (A.card : ℝ) * volume.real Ω := by
     have hsq_eq : ∀ z : EuclideanSpace ℝ (Fin d),
-        (‖∑ l ∈ A, expChar (-l.1) (y - z)‖ ^ 2 : ℂ) =
+        (‖∑ l ∈ A, expChar (-l.val) (y - z)‖ ^ 2 : ℂ) =
           ∑ l₁ ∈ A, ∑ l₂ ∈ A,
-            (star (expChar (-l₁.1) y) * expChar (-l₂.1) y) * expChar (l₂.1 - l₁.1) z := by
+            (star (expChar (-l₁.val) y) * expChar (-l₂.val) y) * expChar (l₂.val - l₁.val) z := by
       intro z
       rw [← Complex.conj_mul', map_sum, Finset.sum_mul]
       simp_rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun l₁ _ ↦ Finset.sum_congr rfl fun l₂ _ ↦ ?_
-      have h1 : (starRingEnd ℂ) (expChar (-l₁.1) (y - z)) =
-          star (expChar (-l₁.1) y) * star (expChar l₁.1 z) := by
+      have h1 : (starRingEnd ℂ) (expChar (-l₁.val) (y - z)) =
+          star (expChar (-l₁.val) y) * star (expChar l₁.val z) := by
         rw [sub_eq_add_neg, expChar_add_right, expChar_neg_right, star_expChar, neg_neg,
           map_mul, ← Complex.star_def]
-      have h2 : expChar (-l₂.1) (y - z) = expChar (-l₂.1) y * expChar l₂.1 z := by
+      have h2 : expChar (-l₂.val) (y - z) = expChar (-l₂.val) y * expChar l₂.val z := by
         rw [sub_eq_add_neg, expChar_add_right, expChar_neg_right, star_expChar, neg_neg]
-      rw [h1, h2, ← star_mul_expChar l₁.1 l₂.1 z]; ring
-    have hcomplex_int : ((∫ z in Ω, ‖∑ l ∈ A, expChar (-l.1) (y - z)‖ ^ 2 ∂volume : ℝ) : ℂ) =
+      rw [h1, h2, ← star_mul_expChar l₁.val l₂.val z]; ring
+    have hcomplex_int : ((∫ z in Ω, ‖∑ l ∈ A, expChar (-l.val) (y - z)‖ ^ 2 ∂volume : ℝ) : ℂ) =
         (((A.card : ℝ) * volume.real Ω : ℝ) : ℂ) := by
-      have hcoe : ((∫ z in Ω, ‖∑ l ∈ A, expChar (-l.1) (y - z)‖ ^ 2 ∂volume : ℝ) : ℂ) =
-          ∫ z in Ω, (‖∑ l ∈ A, expChar (-l.1) (y - z)‖ ^ 2 : ℂ) ∂volume := by
+      have hcoe : ((∫ z in Ω, ‖∑ l ∈ A, expChar (-l.val) (y - z)‖ ^ 2 ∂volume : ℝ) : ℂ) =
+          ∫ z in Ω, (‖∑ l ∈ A, expChar (-l.val) (y - z)‖ ^ 2 : ℂ) ∂volume := by
         simp_rw [← Complex.ofReal_pow]; exact integral_ofReal.symm
       rw [hcoe]
       simp_rw [hsq_eq]
       rw [integral_finsetSum _ fun l₁ _ ↦ integrable_finsetSum _ fun l₂ _ ↦
         (hint_exp l₁ l₂).const_mul _]
       have hterm : ∀ l₁ : Λ, ∫ z in Ω, (∑ l₂ ∈ A,
-          (star (expChar (-l₁.1) y) * expChar (-l₂.1) y) * expChar (l₂.1 - l₁.1) z) ∂volume =
-          ∑ l₂ ∈ A, (star (expChar (-l₁.1) y) * expChar (-l₂.1) y) *
+          (star (expChar (-l₁.val) y) * expChar (-l₂.val) y) *
+            expChar (l₂.val - l₁.val) z) ∂volume =
+          ∑ l₂ ∈ A, (star (expChar (-l₁.val) y) * expChar (-l₂.val) y) *
             (volume.real Ω * ⟪expCharLp σ l₁, expCharLp σ l₂⟫_ℂ) := by
         intro l₁
         rw [integral_finsetSum _ fun l₂ _ ↦ (hint_exp l₁ l₂).const_mul _]
@@ -200,43 +203,43 @@ theorem fejerMeasure_sub_mem_eq_one {d : ℕ}
         rw [integral_const_mul]
         congr 1
         have hinner : ⟪expCharLp σ l₁, expCharLp σ l₂⟫_ℂ =
-            (volume.real Ω)⁻¹ * ∫ z in Ω, expChar (l₂.1 - l₁.1) z ∂volume := by
+            (volume.real Ω)⁻¹ * ∫ z in Ω, expChar (l₂.val - l₁.val) z ∂volume := by
           rw [inner_expCharLp, fourierMeasure_def, integral_smul_measure]
           simp [ENNReal.toReal_inv, ← measureReal_def, Complex.real_smul]
         rw [hinner, ← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ hvol_pos.ne',
           Complex.ofReal_one, one_mul]
       simp_rw [hterm]
       have hfactor : ∀ l₁ : Λ, (∑ l₂ ∈ A,
-          (star (expChar (-l₁.1) y) * expChar (-l₂.1) y) *
+          (star (expChar (-l₁.val) y) * expChar (-l₂.val) y) *
             ((volume.real Ω : ℂ) * ⟪expCharLp σ l₁, expCharLp σ l₂⟫_ℂ)) =
           (volume.real Ω : ℂ) * ∑ l₂ ∈ A,
-            (star (expChar (-l₁.1) y) * expChar (-l₂.1) y) •
+            (star (expChar (-l₁.val) y) * expChar (-l₂.val) y) •
               ⟪expCharLp σ l₁, expCharLp σ l₂⟫_ℂ := fun l₁ ↦ by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun l₂ _ ↦ by simp [smul_eq_mul]; ring
       simp_rw [hfactor]
       rw [← Finset.mul_sum, Finset.sum_comm]
       have hdiag_sum : ∑ l₂ ∈ A, ∑ l₁ ∈ A,
-          (star (expChar (-l₁.1) y) * expChar (-l₂.1) y) •
+          (star (expChar (-l₁.val) y) * expChar (-l₂.val) y) •
             ⟪expCharLp σ l₁, expCharLp σ l₂⟫_ℂ =
-          ∑ k ∈ A, (star (expChar (-k.1) y) * expChar (-k.1) y) := by
+          ∑ k ∈ A, (star (expChar (-k.val) y) * expChar (-k.val) y) := by
         have h' := hpair.orthonormal.inner_left_right_finset (s := A)
-          (a := fun l₂ l₁ ↦ star (expChar (-l₁.1) y) * expChar (-l₂.1) y)
+          (a := fun l₂ l₁ ↦ star (expChar (-l₁.val) y) * expChar (-l₂.val) y)
         simpa using h'
       rw [hdiag_sum]
-      have hdiag : ∑ k ∈ A, star (expChar (-k.1) y) * expChar (-k.1) y = (A.card : ℂ) := by
-        have h1 : ∀ k : Λ, star (expChar (-k.1) y) * expChar (-k.1) y = 1 := fun k ↦ by
+      have hdiag : ∑ k ∈ A, star (expChar (-k.val) y) * expChar (-k.val) y = (A.card : ℂ) := by
+        have h1 : ∀ k : Λ, star (expChar (-k.val) y) * expChar (-k.val) y = 1 := fun k ↦ by
           rw [Complex.star_def, Complex.conj_mul', norm_expChar]; norm_num
         rw [Finset.sum_congr rfl fun k _ ↦ h1 k, Finset.sum_const, nsmul_eq_mul, mul_one]
       rw [hdiag]; push_cast; ring
     exact Complex.ofReal_inj.mp hcomplex_int
   have hreal_int : ∫ x in {x | y - x ∈ Ω}, fejerDensity A (volume.real Ω) x ∂volume = 1 := by
-    have htr : ∫ x in {x | y - x ∈ Ω}, ‖∑ l ∈ A, expChar (-l.1) x‖ ^ 2 ∂volume =
-        ∫ z in Ω, ‖∑ l ∈ A, expChar (-l.1) (y - z)‖ ^ 2 ∂volume := by
+    have htr : ∫ x in {x | y - x ∈ Ω}, ‖∑ l ∈ A, expChar (-l.val) x‖ ^ 2 ∂volume =
+        ∫ z in Ω, ‖∑ l ∈ A, expChar (-l.val) (y - z)‖ ^ 2 ∂volume := by
       rw [← integral_indicator hm_set, ← integral_indicator hmeas]
       have hfun : (fun x ↦ {x | y - x ∈ Ω}.indicator
-            (fun w ↦ ‖∑ l ∈ A, expChar (-l.1) w‖ ^ 2) x) =
-          fun x ↦ (fun z ↦ Ω.indicator (fun w ↦ ‖∑ l ∈ A, expChar (-l.1) (y - w)‖ ^ 2) z)
+            (fun w ↦ ‖∑ l ∈ A, expChar (-l.val) w‖ ^ 2) x) =
+          fun x ↦ (fun z ↦ Ω.indicator (fun w ↦ ‖∑ l ∈ A, expChar (-l.val) (y - w)‖ ^ 2) z)
             (y - x) := by
         ext x; by_cases hx : y - x ∈ Ω <;> simp [hx]
       rw [hfun]
@@ -421,8 +424,8 @@ theorem exists_const_tsum_norm_sq_fourier_shift_le {d : ℕ}
       Integrable v volume → MemLp v 2 volume →
       (∀ x, x ∉ closedBall 0 R_v → v x = 0) →
       ∀ η : EuclideanSpace ℝ (Fin d),
-        Summable (fun l : Λ ↦ ‖𝓕 v (l.1 + η)‖ ^ 2) ∧
-        ∑' l : Λ, ‖𝓕 v (l.1 + η)‖ ^ 2 ≤ C * ∫ x, ‖v x‖ ^ 2 ∂volume := by
+        Summable (fun l : Λ ↦ ‖𝓕 v (l.val + η)‖ ^ 2) ∧
+        ∑' l : Λ, ‖𝓕 v (l.val + η)‖ ^ 2 ≤ C * ∫ x, ‖v x‖ ^ 2 ∂volume := by
   classical
   let χ₀ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)) := ⟨R_v, R_v + 1, hR_v, by linarith⟩
   let χ : EuclideanSpace ℝ (Fin d) → ℂ := fun x ↦ (χ₀ x : ℂ)
@@ -581,28 +584,28 @@ theorem exists_const_tsum_norm_sq_fourier_shift_le {d : ℕ}
         ≤ C_χ ^ 2 * (∫ t, w t * ‖𝓕 v t‖ ∂volume) ^ 2 := hsq_le
       _ ≤ C_χ ^ 2 * (I_d * ∫ t, w t * ‖𝓕 v t‖ ^ 2 ∂volume) := by gcongr
       _ = C_χ ^ 2 * I_d * ∫ t, w t * ‖𝓕 v t‖ ^ 2 ∂volume := (mul_assoc _ _ _).symm
-  have hfin_le : ∀ F : Finset Λ, ∑ l ∈ F, ‖𝓕 v (l.1 + η)‖ ^ 2 ≤
+  have hfin_le : ∀ F : Finset Λ, ∑ l ∈ F, ‖𝓕 v (l.val + η)‖ ^ 2 ≤
       C_χ ^ 2 * I_d * C_ann * ∫ x, ‖v x‖ ^ 2 ∂volume := by
     intro F
     have hterm_int : ∀ l ∈ F,
-        Integrable (fun t ↦ (1 + ‖(l.1 + η) - t‖)⁻¹ ^ (d + 2) * ‖𝓕 v t‖ ^ 2) volume := by
+        Integrable (fun t ↦ (1 + ‖(l.val + η) - t‖)⁻¹ ^ (d + 2) * ‖𝓕 v t‖ ^ 2) volume := by
       intro l _
-      refine hFv2_int.mono' (((hw_int.comp_sub_left (l.1 + η)).aestronglyMeasurable).mul
+      refine hFv2_int.mono' (((hw_int.comp_sub_left (l.val + η)).aestronglyMeasurable).mul
         hFv2_int.aestronglyMeasurable) (ae_of_all _ fun t ↦ ?_)
-      have hw1 : (1 + ‖(l.1 + η) - t‖)⁻¹ ^ (d + 2) ≤ 1 :=
+      have hw1 : (1 + ‖(l.val + η) - t‖)⁻¹ ^ (d + 2) ≤ 1 :=
         pow_le_one₀ (by positivity)
-          ((inv_le_one_iff₀).mpr (Or.inr (by linarith [norm_nonneg ((l.1 + η) - t)])))
+          ((inv_le_one_iff₀).mpr (Or.inr (by linarith [norm_nonneg ((l.val + η) - t)])))
       rw [Real.norm_of_nonneg (by positivity)]
       exact mul_le_of_le_one_left (sq_nonneg _) hw1
-    calc ∑ l ∈ F, ‖𝓕 v (l.1 + η)‖ ^ 2
+    calc ∑ l ∈ F, ‖𝓕 v (l.val + η)‖ ^ 2
         ≤ ∑ l ∈ F, C_χ ^ 2 * I_d *
-            ∫ t, (1 + ‖(l.1 + η) - t‖)⁻¹ ^ (d + 2) * ‖𝓕 v t‖ ^ 2 ∂volume :=
-          Finset.sum_le_sum fun l _ ↦ hpoint_sq (l.1 + η)
+            ∫ t, (1 + ‖(l.val + η) - t‖)⁻¹ ^ (d + 2) * ‖𝓕 v t‖ ^ 2 ∂volume :=
+          Finset.sum_le_sum fun l _ ↦ hpoint_sq (l.val + η)
       _ = C_χ ^ 2 * I_d * ∑ l ∈ F,
-            ∫ t, (1 + ‖(l.1 + η) - t‖)⁻¹ ^ (d + 2) * ‖𝓕 v t‖ ^ 2 ∂volume :=
+            ∫ t, (1 + ‖(l.val + η) - t‖)⁻¹ ^ (d + 2) * ‖𝓕 v t‖ ^ 2 ∂volume :=
           (Finset.mul_sum _ _ _).symm
       _ = C_χ ^ 2 * I_d * ∫ t,
-            ∑ l ∈ F, (1 + ‖(l.1 + η) - t‖)⁻¹ ^ (d + 2) * ‖𝓕 v t‖ ^ 2 ∂volume := by
+            ∑ l ∈ F, (1 + ‖(l.val + η) - t‖)⁻¹ ^ (d + 2) * ‖𝓕 v t‖ ^ 2 ∂volume := by
           rw [integral_finsetSum F hterm_int]
       _ ≤ C_χ ^ 2 * I_d * ∫ t, C_ann * ‖𝓕 v t‖ ^ 2 ∂volume := by
           refine mul_le_mul_of_nonneg_left
@@ -611,44 +614,19 @@ theorem exists_const_tsum_norm_sq_fourier_shift_le {d : ℕ}
             (by positivity)
           rw [← Finset.sum_mul]
           refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-          have hrev : ∑ l ∈ F, (1 + ‖(l.1 + η) - t‖)⁻¹ ^ (d + 2) =
-              ∑ l ∈ F, (1 + ‖(t - η) - l.1‖)⁻¹ ^ (d + 2) :=
+          have hrev : ∑ l ∈ F, (1 + ‖(l.val + η) - t‖)⁻¹ ^ (d + 2) =
+              ∑ l ∈ F, (1 + ‖(t - η) - l.val‖)⁻¹ ^ (d + 2) :=
             Finset.sum_congr rfl fun l _ ↦ by
-              rw [show (l.1 + η) - t = -((t - η) - l.1) from by abel, norm_neg]
+              rw [show (l.val + η) - t = -((t - η) - l.val) from by abel, norm_neg]
           rw [hrev]
           exact ((h_ann (t - η)).1.sum_le_tsum F fun _ _ ↦ by positivity).trans
             (h_ann (t - η)).2
       _ = C_χ ^ 2 * I_d * C_ann * ∫ t, ‖𝓕 v t‖ ^ 2 ∂volume := by
           rw [integral_const_mul]; ring
       _ = C_χ ^ 2 * I_d * C_ann * ∫ x, ‖v x‖ ^ 2 ∂volume := by rw [hplanch]
-  have hsumm : Summable fun l : Λ ↦ ‖𝓕 v (l.1 + η)‖ ^ 2 :=
+  have hsumm : Summable fun l : Λ ↦ ‖𝓕 v (l.val + η)‖ ^ 2 :=
     summable_of_sum_le (fun _ ↦ sq_nonneg _) hfin_le
   exact ⟨hsumm, hsumm.tsum_le_of_sum_le hfin_le⟩
-
-/-- An integrable uniformly bounded function on `EuclideanSpace ℝ (Fin d)` lies in `L²`. -/
-theorem memLp_two_of_integrable_of_bound {d : ℕ} {F : Type*} [NormedAddCommGroup F]
-    {f : EuclideanSpace ℝ (Fin d) → F} (hf_int : Integrable f volume)
-    {M : ℝ} (hM : ∀ x, ‖f x‖ ≤ M) : MemLp f 2 volume := by
-  rw [MemLp, eLpNorm_eq_eLpNorm' (by norm_num) ENNReal.ofNat_ne_top hf_int.aestronglyMeasurable,
-    eLpNorm'_eq_lintegral_eNorm]
-  refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
-  have hle : ∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ) ∂volume ≤
-      ENNReal.ofReal (max M 0) * ∫⁻ x, ‖f x‖ₑ ∂volume := by
-    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine lintegral_mono fun x ↦ ?_
-    simp only [ENNReal.rpow_two]
-    rw [sq, ← ofReal_norm (f x)]
-    gcongr
-    exact (hM x).trans (le_max_left _ _)
-  exact (hle.trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf_int.hasFiniteIntegral)).ne
-
-/-- Every continuous compactly supported function on `EuclideanSpace ℝ (Fin d)` lies in `L²`. -/
-theorem memLp_two_of_continuous_hasCompactSupport {d : ℕ} {F : Type*}
-    [NormedAddCommGroup F] {f : EuclideanSpace ℝ (Fin d) → F}
-    (hf_cont : Continuous f) (hf_supp : HasCompactSupport f) : MemLp f 2 volume := by
-  obtain ⟨M, hM⟩ := hf_supp.exists_bound_of_continuous hf_cont
-  exact memLp_two_of_integrable_of_bound (hf_cont.integrable_of_hasCompactSupport hf_supp) hM
 
 /-- Construction of a smooth symmetric $L^2$-normalized bump `g` and its self-convolution
 `ψ = g ∗ g` supported in `closedBall 0 r` with `0 ≤ ψ ≤ 1`. -/
@@ -782,8 +760,10 @@ theorem fourier_mul_shift_planch_z {d : ℕ}
   have hconv_int : Integrable conv_a volume :=
     ha_int.integrable_convolution (ContinuousLinearMap.mul ℂ ℂ) hgℂ_int
   have hconv_mem : MemLp conv_a 2 volume := by
-    refine memLp_two_of_integrable_of_bound hconv_int
-      (M := max M_g 0 * ∫ x, ‖v x‖ ∂volume) fun z ↦ ?_
+    refine (memLp_one_iff_integrable.mpr hconv_int).of_le_of_le
+      (memLp_top_of_bound hconv_int.aestronglyMeasurable
+        (max M_g 0 * ∫ x, ‖v x‖ ∂volume) (ae_of_all _ fun z ↦ ?_))
+      one_ne_zero (by norm_num) le_top
     dsimp only [conv_a]; rw [convolution_def]
     calc ‖∫ t, a t * gℂ (z - t) ∂volume‖
         ≤ ∫ t, ‖a t * gℂ (z - t)‖ ∂volume := norm_integral_le_integral_norm _
@@ -834,13 +814,13 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
     (hψ_sub : ∀ x y, ψ (x - y) = ∫ z, g (x - z) * g (y - z) ∂volume) :
     (∀ l₁ : Λ, Summable (fun l₂ : Λ ↦
         ∫ z, ‖𝓕 (fun x ↦ Ω.indicator (fun _ ↦ (1 : ℂ)) x * (g (x - z) : ℂ))
-          (l₂.1 - l₁.1)‖ ^ 2 ∂volume) ∧
+          (l₂.val - l₁.val)‖ ^ 2 ∂volume) ∧
       ∑' l₂ : Λ, ∫ z, ‖𝓕 (fun x ↦ Ω.indicator (fun _ ↦ (1 : ℂ)) x * (g (x - z) : ℂ))
-          (l₂.1 - l₁.1)‖ ^ 2 ∂volume = volume.real Ω ^ 2) ∧
+          (l₂.val - l₁.val)‖ ^ 2 ∂volume = volume.real Ω ^ 2) ∧
     (∀ A : Finset Λ, 0 < A.card →
       ∑ l₁ ∈ A, ∑ l₂ ∈ A,
         ∫ z, ‖𝓕 (fun x ↦ Ω.indicator (fun _ ↦ (1 : ℂ)) x * (g (x - z) : ℂ))
-          (l₂.1 - l₁.1)‖ ^ 2 ∂volume ≤
+          (l₂.val - l₁.val)‖ ^ 2 ∂volume ≤
         (A.card : ℝ) * volume.real Ω ^ 2 * ∫ w, ψ w ∂(fejerMeasure A (volume.real Ω))) := by
   classical
   have : Countable Λ := hpair.countable.to_subtype
@@ -849,11 +829,8 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
   have hvol_pos : 0 < volume.real Ω := ENNReal.toReal_pos hpos.ne' hfin.ne
   let u : EuclideanSpace ℝ (Fin d) → ℂ := Ω.indicator fun _ ↦ 1
   have hu_int : Integrable u volume := (integrableOn_const hfin.ne).integrable_indicator hmeas
-  have hu_mem : MemLp u 2 volume := by
-    rw [MemLp, eLpNorm_indicator_eq_eLpNorm_restrict hmeas.nullMeasurableSet,
-      eLpNorm_const' (1 : ℂ) (by norm_num) ENNReal.ofNat_ne_top, eNorm_one, one_mul,
-      Measure.restrict_apply_univ]
-    exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin.ne
+  have hu_mem : MemLp u 2 volume :=
+    memLp_indicator_const 2 hmeas.nullMeasurableSet 1 (Or.inr hfin.ne)
   have hg2_int : Integrable (fun x ↦ g x ^ 2) volume :=
     ((continuous_pow 2).comp hg_cd.continuous).integrable_of_hasCompactSupport
       (hg_supp.comp_left (g := (· ^ 2)) (by norm_num))
@@ -876,12 +853,12 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
   let σ : Measure (EuclideanSpace ℝ (Fin d)) := (volume Ω)⁻¹ • volume.restrict Ω
   obtain ⟨b_spec, hb_spec⟩ := (isSpectralPair_iff_exists_hilbertBasis σ Λ).mp hpair
   refine ⟨fun l₁ ↦ ?_, fun A hA_pos ↦ ?_⟩
-  · have hpoint_z : ∀ z, Summable (fun l₂ : Λ ↦ ‖H (l₂.1 - l₁.1) z‖ ^ 2) ∧
-        ∑' l₂ : Λ, ‖H (l₂.1 - l₁.1) z‖ ^ 2 =
+  · have hpoint_z : ∀ z, Summable (fun l₂ : Λ ↦ ‖H (l₂.val - l₁.val) z‖ ^ 2) ∧
+        ∑' l₂ : Λ, ‖H (l₂.val - l₁.val) z‖ ^ 2 =
           volume.real Ω * ∫ x in Ω, g (x - z) ^ 2 ∂volume := by
       intro z
-      let fz : EuclideanSpace ℝ (Fin d) → ℂ := fun x ↦ expChar l₁.1 x * (g (x - z) : ℂ)
-      have hfz_cont : Continuous fz := (continuous_expChar l₁.1).mul
+      let fz : EuclideanSpace ℝ (Fin d) → ℂ := fun x ↦ expChar l₁.val x * (g (x - z) : ℂ)
+      have hfz_cont : Continuous fz := (continuous_expChar l₁.val).mul
         (Complex.continuous_ofReal.comp
           (hg_cd.continuous.comp (continuous_id.sub continuous_const)))
       have hfz_mem : MemLp fz 2 σ :=
@@ -889,15 +866,15 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
           rw [norm_mul, norm_expChar, one_mul]; exact hM_g' (x - z))
       let fzLp : Lp ℂ 2 σ := hfz_mem.toLp fz
       have hinner_eq : ∀ l₂ : Λ,
-          H (l₂.1 - l₁.1) z = volume.real Ω * star ⟪b_spec l₂, fzLp⟫_ℂ := by
+          H (l₂.val - l₁.val) z = volume.real Ω * star ⟪b_spec l₂, fzLp⟫_ℂ := by
         intro l₂
         have hip : ⟪b_spec l₂, fzLp⟫_ℂ =
             (volume.real Ω)⁻¹ *
-              ∫ x in Ω, expChar (l₁.1 - l₂.1) x * (g (x - z) : ℂ) ∂volume := by
+              ∫ x in Ω, expChar (l₁.val - l₂.val) x * (g (x - z) : ℂ) ∂volume := by
           rw [hb_spec l₂, L2.inner_def]
-          have hae : (fun x ↦ inner ℂ ((expCharLp σ l₂.1 : _ → ℂ) x) ((fzLp : _ → ℂ) x)) =ᵐ[σ]
-              fun x ↦ expChar (l₁.1 - l₂.1) x * (g (x - z) : ℂ) := by
-            filter_upwards [expCharLp_ae_eq σ l₂.1, hfz_mem.coeFn_toLp] with x hx1 hx2
+          have hae : (fun x ↦ inner ℂ ((expCharLp σ l₂.val : _ → ℂ) x) ((fzLp : _ → ℂ) x)) =ᵐ[σ]
+              fun x ↦ expChar (l₁.val - l₂.val) x * (g (x - z) : ℂ) := by
+            filter_upwards [expCharLp_ae_eq σ l₂.val, hfz_mem.coeFn_toLp] with x hx1 hx2
             rw [hx1, hx2, RCLike.inner_apply, ← Complex.star_def, star_expChar]
             dsimp only [fz]
             rw [mul_right_comm, ← expChar_add_left, ← sub_eq_add_neg]
@@ -905,13 +882,13 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
           simp [ENNReal.toReal_inv, ← measureReal_def, Complex.real_smul]
         rw [hip, star_mul, Complex.star_def, Complex.conj_ofReal, ← integral_conj]
         have hconj :
-            ∫ x in Ω, (starRingEnd ℂ) (expChar (l₁.1 - l₂.1) x * (g (x - z) : ℂ)) ∂volume =
-              H (l₂.1 - l₁.1) z := by
+            ∫ x in Ω, (starRingEnd ℂ) (expChar (l₁.val - l₂.val) x * (g (x - z) : ℂ)) ∂volume =
+              H (l₂.val - l₁.val) z := by
           rw [hHu_eq]
           refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
           dsimp only
           rw [map_mul, Complex.conj_ofReal, ← Complex.star_def, star_expChar, neg_sub]
-        rw [hconj, mul_comm (H (l₂.1 - l₁.1) z), ← mul_assoc, ← Complex.ofReal_mul,
+        rw [hconj, mul_comm (H (l₂.val - l₁.val) z), ← mul_assoc, ← Complex.ofReal_mul,
           mul_inv_cancel₀ hvol_pos.ne', Complex.ofReal_one, one_mul]
       have hparse := Complex.reCLM.hasSum (b_spec.hasSum_inner_mul_inner fzLp fzLp)
       have hterm_re : ∀ l₂ : Λ, (⟪fzLp, b_spec l₂⟫_ℂ * ⟪b_spec l₂, fzLp⟫_ℂ).re =
@@ -931,9 +908,9 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
             rw [hx, RCLike.inner_apply, ← Complex.star_def]
             dsimp only [fz]
             rw [star_mul, star_expChar, Complex.star_def, Complex.conj_ofReal]
-            calc (expChar l₁.1 x * (g (x - z) : ℂ)) *
-                  ((g (x - z) : ℂ) * expChar (-l₁.1) x)
-                = (g (x - z) : ℂ) ^ 2 * (expChar l₁.1 x * expChar (-l₁.1) x) := by ring
+            calc (expChar l₁.val x * (g (x - z) : ℂ)) *
+                  ((g (x - z) : ℂ) * expChar (-l₁.val) x)
+                = (g (x - z) : ℂ) ^ 2 * (expChar l₁.val x * expChar (-l₁.val) x) := by ring
               _ = ((g (x - z) ^ 2 : ℝ) : ℂ) := by
                   rw [← expChar_add_left, add_neg_cancel, expChar_zero_left, mul_one,
                     Complex.ofReal_pow]
@@ -942,7 +919,7 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
         have hint_r : ∫ x in Ω, ((g (x - z) ^ 2 : ℝ) : ℂ) ∂volume =
             ((∫ x in Ω, g (x - z) ^ 2 ∂volume : ℝ) : ℂ) := integral_ofReal
         rw [← hnorm_sq, h1, hint_r, ← Complex.ofReal_mul, Complex.ofReal_re]
-      have hnorm_term : ∀ l₂ : Λ, ‖H (l₂.1 - l₁.1) z‖ ^ 2 =
+      have hnorm_term : ∀ l₂ : Λ, ‖H (l₂.val - l₁.val) z‖ ^ 2 =
           volume.real Ω ^ 2 * ‖⟪b_spec l₂, fzLp⟫_ℂ‖ ^ 2 := fun l₂ ↦ by
         rw [hinner_eq l₂, norm_mul, Complex.norm_real, Real.norm_of_nonneg hvol_pos.le,
           norm_star, mul_pow]
@@ -950,14 +927,14 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
       simp_rw [hnorm_term]
       rw [tsum_mul_left, hparse.tsum_eq, hfz_norm]
       field_simp [hvol_pos.ne']
-    have hpoint_enn : ∀ z, ∑' l₂ : Λ, ‖H (l₂.1 - l₁.1) z‖ₑ ^ 2 =
+    have hpoint_enn : ∀ z, ∑' l₂ : Λ, ‖H (l₂.val - l₁.val) z‖ₑ ^ 2 =
         volume Ω * ∫⁻ x in Ω, ENNReal.ofReal (g (x - z) ^ 2) ∂volume := fun z ↦ by
       have hg2_cont_z : Continuous fun x ↦ g (x - z) ^ 2 :=
         (hg_cd.continuous.comp (continuous_id.sub continuous_const)).pow 2
       have hg2_int_z : IntegrableOn (fun x ↦ g (x - z) ^ 2) Ω volume :=
         (hg2_cont_z.continuousOn.integrableOn_compact
           (isCompact_closedBall 0 R₀)).mono_set hΩ_sub
-      have h_eq1 : (∑' l₂ : Λ, ‖H (l₂.1 - l₁.1) z‖ₑ ^ 2) =
+      have h_eq1 : (∑' l₂ : Λ, ‖H (l₂.val - l₁.val) z‖ₑ ^ 2) =
           ENNReal.ofReal (volume.real Ω * ∫ x in Ω, g (x - z) ^ 2 ∂volume) := by
         rw [← (hpoint_z z).2,
           ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) (hpoint_z z).1]
@@ -965,13 +942,13 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
       rw [h_eq1, ENNReal.ofReal_mul hvol_pos.le, measureReal_def, ENNReal.ofReal_toReal hfin.ne,
         ofReal_integral_eq_lintegral_ofReal hg2_int_z
           (ae_of_all _ fun _ ↦ sq_nonneg _)]
-    have hlhs_swap : ∑' l₂ : Λ, ∫⁻ z, ‖H (l₂.1 - l₁.1) z‖ₑ ^ 2 ∂volume =
-        ∫⁻ z, ∑' l₂ : Λ, ‖H (l₂.1 - l₁.1) z‖ₑ ^ 2 ∂volume := by
+    have hlhs_swap : ∑' l₂ : Λ, ∫⁻ z, ‖H (l₂.val - l₁.val) z‖ₑ ^ 2 ∂volume =
+        ∫⁻ z, ∑' l₂ : Λ, ‖H (l₂.val - l₁.val) z‖ₑ ^ 2 ∂volume := by
       symm
       refine lintegral_tsum fun l₂ ↦ ?_
-      have hcont : Continuous (H (l₂.1 - l₁.1)) := by
-        have hfun : H (l₂.1 - l₁.1) = fun z ↦
-            ∫ x in Ω, expChar (l₂.1 - l₁.1) x * (g (x - z) : ℂ) ∂volume :=
+      have hcont : Continuous (H (l₂.val - l₁.val)) := by
+        have hfun : H (l₂.val - l₁.val) = fun z ↦
+            ∫ x in Ω, expChar (l₂.val - l₁.val) x * (g (x - z) : ℂ) ∂volume :=
           funext fun z ↦ hHu_eq _ z
         rw [hfun]
         refine continuous_of_dominated (fun z ↦ ((measurable_expChar _).mul
@@ -998,23 +975,23 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
           ← ofReal_integral_eq_lintegral_ofReal hg2_int (ae_of_all _ fun _ ↦ sq_nonneg _),
           hg_norm, ENNReal.ofReal_one]
       simp_rw [hinner, setLIntegral_one]
-    have henn_eq : ∑' l₂ : Λ, ∫⁻ z, ‖H (l₂.1 - l₁.1) z‖ₑ ^ 2 ∂volume =
+    have henn_eq : ∑' l₂ : Λ, ∫⁻ z, ‖H (l₂.val - l₁.val) z‖ₑ ^ 2 ∂volume =
         ENNReal.ofReal (volume.real Ω ^ 2) := by
       rw [hlhs_swap]; simp_rw [hpoint_enn]
       rw [hrhs_swap, ← ENNReal.ofReal_toReal hfin.ne,
         ← ENNReal.ofReal_mul (ENNReal.toReal_nonneg), sq, ← measureReal_def]
-    have henn_term : ∀ l₂ : Λ, ∫⁻ z, ‖H (l₂.1 - l₁.1) z‖ₑ ^ 2 ∂volume =
-        ENNReal.ofReal (∫ z, ‖H (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) := fun l₂ ↦ by
+    have henn_term : ∀ l₂ : Λ, ∫⁻ z, ‖H (l₂.val - l₁.val) z‖ₑ ^ 2 ∂volume =
+        ENNReal.ofReal (∫ z, ‖H (l₂.val - l₁.val) z‖ ^ 2 ∂volume) := fun l₂ ↦ by
       rw [ofReal_integral_eq_lintegral_ofReal
-        (fourier_mul_shift_planch_z hg_cd hg_supp hg_neg hu_int hu_mem (l₂.1 - l₁.1)).1
+        (fourier_mul_shift_planch_z hg_cd hg_supp hg_neg hu_int hu_mem (l₂.val - l₁.val)).1
         (ae_of_all _ fun _ ↦ sq_nonneg _)]
       refine lintegral_congr fun z ↦ ?_
       rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
     simp_rw [henn_term] at henn_eq
-    have hsumm : Summable fun l₂ : Λ ↦ ∫ z, ‖H (l₂.1 - l₁.1) z‖ ^ 2 ∂volume := by
+    have hsumm : Summable fun l₂ : Λ ↦ ∫ z, ‖H (l₂.val - l₁.val) z‖ ^ 2 ∂volume := by
       refine summable_of_sum_le (c := volume.real Ω ^ 2)
         (fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _) fun F ↦ ?_
-      have hF : ENNReal.ofReal (∑ l₂ ∈ F, ∫ z, ‖H (l₂.1 - l₁.1) z‖ ^ 2 ∂volume) ≤
+      have hF : ENNReal.ofReal (∑ l₂ ∈ F, ∫ z, ‖H (l₂.val - l₁.val) z‖ ^ 2 ∂volume) ≤
           ENNReal.ofReal (volume.real Ω ^ 2) := by
         rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _, ← henn_eq]
         exact sum_le_tsum F
@@ -1109,14 +1086,14 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
           simp [hgt]
         rw [setIntegral_eq_integral_of_forall_compl_eq_zero hsupp_g, ← hψ_sub]
       exact integral_congr_ae hinner_p
-    have hc_sum : ((∑ l₁ ∈ A, ∑ l₂ ∈ A, ∫ z, ‖H (l₂.1 - l₁.1) z‖ ^ 2 ∂volume : ℝ) : ℂ) =
+    have hc_sum : ((∑ l₁ ∈ A, ∑ l₂ ∈ A, ∫ z, ‖H (l₂.val - l₁.val) z‖ ^ 2 ∂volume : ℝ) : ℂ) =
         ∫ p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d),
-          ((‖∑ l ∈ A, expChar (-l.1) (p.1 - p.2)‖ ^ 2 * ψ (p.1 - p.2) : ℝ) : ℂ)
+          ((‖∑ l ∈ A, expChar (-l.val) (p.1 - p.2)‖ ^ 2 * ψ (p.1 - p.2) : ℝ) : ℂ)
             ∂(ν_Ω.prod ν_Ω) := by
       push_cast; simp_rw [hsingle]
       have hint_term : ∀ l₁ l₂ : Λ,
           Integrable (fun p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) ↦
-            expChar (l₂.1 - l₁.1) (p.1 - p.2) * (ψ (p.1 - p.2) : ℂ)) (ν_Ω.prod ν_Ω) :=
+            expChar (l₂.val - l₁.val) (p.1 - p.2) * (ψ (p.1 - p.2) : ℂ)) (ν_Ω.prod ν_Ω) :=
         fun l₁ l₂ ↦ (integrable_const (1 : ℝ)).mono'
           (((continuous_expChar _).comp (continuous_fst.sub continuous_snd)).mul
             (Complex.continuous_ofReal.comp
@@ -1129,29 +1106,29 @@ theorem spectral_parseval_mollified_sum {d : ℕ}
       rw [← integral_finsetSum A
         fun l₁ _ ↦ integrable_finsetSum A fun l₂ _ ↦ hint_term l₁ l₂]
       refine integral_congr_ae (ae_of_all _ fun p ↦ ?_)
-      have hexp_sq : ∑ l₁ ∈ A, ∑ l₂ ∈ A, expChar (l₂.1 - l₁.1) (p.1 - p.2) =
-          ((‖∑ l ∈ A, expChar (-l.1) (p.1 - p.2)‖ ^ 2 : ℝ) : ℂ) := by
+      have hexp_sq : ∑ l₁ ∈ A, ∑ l₂ ∈ A, expChar (l₂.val - l₁.val) (p.1 - p.2) =
+          ((‖∑ l ∈ A, expChar (-l.val) (p.1 - p.2)‖ ^ 2 : ℝ) : ℂ) := by
         rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj, map_sum, Finset.sum_mul]
         simp_rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun l₁ _ ↦ Finset.sum_congr rfl fun l₂ _ ↦ ?_
         rw [← Complex.star_def, star_expChar, neg_neg, ← expChar_add_left, neg_add_eq_sub]
       dsimp only; simp_rw [← Finset.sum_mul]
       rw [hexp_sq]; push_cast; rfl
-    have hr_sum : ∑ l₁ ∈ A, ∑ l₂ ∈ A, ∫ z, ‖H (l₂.1 - l₁.1) z‖ ^ 2 ∂volume =
+    have hr_sum : ∑ l₁ ∈ A, ∑ l₂ ∈ A, ∫ z, ‖H (l₂.val - l₁.val) z‖ ^ 2 ∂volume =
         ∫ p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d),
-          ‖∑ l ∈ A, expChar (-l.1) (p.1 - p.2)‖ ^ 2 * ψ (p.1 - p.2) ∂(ν_Ω.prod ν_Ω) := by
-      have hcoe2 : ((∫ p, ‖∑ l ∈ A, expChar (-l.1) (p.1 - p.2)‖ ^ 2 * ψ (p.1 - p.2)
+          ‖∑ l ∈ A, expChar (-l.val) (p.1 - p.2)‖ ^ 2 * ψ (p.1 - p.2) ∂(ν_Ω.prod ν_Ω) := by
+      have hcoe2 : ((∫ p, ‖∑ l ∈ A, expChar (-l.val) (p.1 - p.2)‖ ^ 2 * ψ (p.1 - p.2)
             ∂(ν_Ω.prod ν_Ω) : ℝ) : ℂ) =
-          ∫ p, ((‖∑ l ∈ A, expChar (-l.1) (p.1 - p.2)‖ ^ 2 * ψ (p.1 - p.2) : ℝ) : ℂ)
+          ∫ p, ((‖∑ l ∈ A, expChar (-l.val) (p.1 - p.2)‖ ^ 2 * ψ (p.1 - p.2) : ℝ) : ℂ)
             ∂(ν_Ω.prod ν_Ω) := integral_ofReal.symm
       apply Complex.ofReal_inj.mp
       rw [hc_sum, ← hcoe2]
     rw [hr_sum]
-    let F : EuclideanSpace ℝ (Fin d) → ℝ := fun w ↦ ‖∑ l ∈ A, expChar (-l.1) w‖ ^ 2 * ψ w
+    let F : EuclideanSpace ℝ (Fin d) → ℝ := fun w ↦ ‖∑ l ∈ A, expChar (-l.val) w‖ ^ 2 * ψ w
     have hF_nn : ∀ w, 0 ≤ F w := fun w ↦ mul_nonneg (sq_nonneg _) (hψ_nn w)
     have hF_cont : Continuous F :=
       ((continuous_finsetSum A
-        fun l _ ↦ continuous_expChar (-l.1)).norm.pow 2).mul ψ.continuous
+        fun l _ ↦ continuous_expChar (-l.val)).norm.pow 2).mul ψ.continuous
     have hF_supp : HasCompactSupport F := ψ.hasCompactSupport.mul_left
     have hF_int : Integrable F volume := hF_cont.integrable_of_hasCompactSupport hF_supp
     have hF_prod_int : Integrable (fun p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) ↦

@@ -50,9 +50,15 @@ lattice difference operators in `PaperLib.DiscreteBox`
   `DiscreteBox.witness_latticeVertexBoundary_singleton_zero`,
   `DiscreteBox.witness_latticeDirichletEnergy_singleton_zero`,
   `DiscreteBox.witness_latticeGreen_singleton_zero`.
+
+## References
+
+* Bobo Hua, Genggeng Huang, Jiaxuan Wang, *The existence of topological solutions to the
+  Chern-Simons model on lattice graphs*, arXiv:2310.13905 (2023) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators
 
@@ -142,6 +148,7 @@ variable {d : ℕ}
 /-- The exterior vertex boundary of a finite lattice subset `Ω : Finset (Fin d → ℤ)`:
 all points outside `Ω` that are adjacent in `SimpleGraph.intLatticeGraph d` to some point
 of `Ω`. -/
+@[expose]
 def latticeVertexBoundary (Ω : Finset (Fin d → ℤ)) : Finset (Fin d → ℤ) :=
   (Ω.biUnion SimpleGraph.intLatticeNeighbors).filter (· ∉ Ω)
 
@@ -182,6 +189,7 @@ lemma latticeVertexBoundary_singleton (x : Fin d → ℤ) :
 
 /-- The closed lattice domain `Ω ∪ latticeVertexBoundary Ω` obtained by adjoining the exterior
 vertex boundary of `Ω`. -/
+@[expose]
 def latticeClosure (Ω : Finset (Fin d → ℤ)) : Finset (Fin d → ℤ) :=
   Ω ∪ latticeVertexBoundary Ω
 
@@ -221,6 +229,7 @@ lemma latticeClosure_empty :
 /-- The inner vertex boundary of a finite lattice subset `Ω : Finset (Fin d → ℤ)`:
 all points in `Ω` that are adjacent in `SimpleGraph.intLatticeGraph d` to at least one point
 of `latticeVertexBoundary Ω`. -/
+@[expose]
 def latticeInnerBoundary (Ω : Finset (Fin d → ℤ)) : Finset (Fin d → ℤ) :=
   Ω.filter fun x ↦ ∃ y ∈ latticeVertexBoundary Ω, (SimpleGraph.intLatticeGraph d).Adj x y
 
@@ -259,6 +268,7 @@ theorem latticeInnerBoundary_nonempty_of_nonempty (hd : 1 ≤ d) {Ω : Finset (F
   exact ⟨x, mem_latticeInnerBoundary.mpr ⟨hxΩ, y, hyb, hxy⟩⟩
 
 /-- Zero extension of a real-valued lattice function `u` outside a finite set `Ω`. -/
+@[expose]
 def latticeNullExt (Ω : Finset (Fin d → ℤ)) (u : (Fin d → ℤ) → ℝ) (x : Fin d → ℤ) : ℝ :=
   if x ∈ Ω then u x else 0
 
@@ -363,6 +373,7 @@ private lemma sum_intLatticeNeighbors_split {M : Type*} [AddCommMonoid M]
 /-- The discrete Dirichlet bilinear form on a finite lattice domain `Ω : Finset (Fin d → ℤ)`,
 summing `(f y - f x) * (g y - g x)` over undirected interior edges (with weight `1 / 2` on
 ordered interior pairs) and boundary-crossing edges from `Ω` to `latticeVertexBoundary Ω`. -/
+@[expose]
 noncomputable def latticeDirichletForm (Ω : Finset (Fin d → ℤ)) (f g : (Fin d → ℤ) → ℝ) : ℝ :=
   (1 / 2 : ℝ) *
     (∑ x ∈ Ω, ∑ y ∈ Ω.filter ((SimpleGraph.intLatticeGraph d).Adj x),
@@ -381,6 +392,7 @@ lemma latticeDirichletForm_def (Ω : Finset (Fin d → ℤ)) (f g : (Fin d → �
   rfl
 
 /-- The discrete Dirichlet energy of `f` on a finite lattice domain `Ω : Finset (Fin d → ℤ)`. -/
+@[expose]
 noncomputable def latticeDirichletEnergy (Ω : Finset (Fin d → ℤ)) (f : (Fin d → ℤ) → ℝ) : ℝ :=
   latticeDirichletForm Ω f f
 
@@ -390,6 +402,7 @@ lemma latticeDirichletEnergy_def (Ω : Finset (Fin d → ℤ)) (f : (Fin d → �
 
 /-- The discrete outer normal derivative of `f` at `x` with respect to a finite lattice domain
 `Ω : Finset (Fin d → ℤ)`: `∑ y ∈ Ω.filter (Adj x), (f x - f y)`. -/
+@[expose]
 def latticeNormalDeriv (Ω : Finset (Fin d → ℤ)) (f : (Fin d → ℤ) → ℝ) (x : Fin d → ℤ) : ℝ :=
   ∑ y ∈ Ω.filter ((SimpleGraph.intLatticeGraph d).Adj x), (f x - f y)
 

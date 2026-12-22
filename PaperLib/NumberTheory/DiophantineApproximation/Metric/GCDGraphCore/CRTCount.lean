@@ -700,7 +700,7 @@ theorem card_crt_global_le {v w : ℕ} (hv : 1 ≤ v) (hw : 1 ≤ w) (M : ℤ) :
     apply Nat.factorization_inj hprod_ne hn
     ext q
     rw [Nat.factorization_prod fun p hp ↦ pow_ne_zero _ (hP_primes p hp).ne_zero,
-      Finset.sum_apply']
+      sum_apply]
     have hsum : (∑ p ∈ P_all, (p ^ padicValNat p n).factorization q) =
         ∑ p ∈ P_all, (if p = q then padicValNat p n else 0) := by
       refine Finset.sum_congr rfl fun p hp ↦ ?_

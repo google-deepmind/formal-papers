@@ -33,6 +33,11 @@ for general $L_\infty$ algebras on `BVAlgebra R ν₀ ν₁`:
   `DifferentialGraded.bvBracket_bvActionLInfinityWeighted`,
   `DifferentialGraded.isClassicalMasterEquation_bvActionLInfinity_iff`,
   `DifferentialGraded.isClassicalMasterEquation_bvActionLInfinity_two_iff`.
+
+## References
+
+* Andrey Losev, Dmitrii Sheptunov, Xin Geng, *On induced L-infinity action of diffeomorphisms on
+  Cochains*, arXiv:2406.17922 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -646,11 +651,12 @@ theorem bvDerivCoord_sum_gradedSymm {n : ℕ} (u : ν₀ ⊕ ν₁) [Fintype ν�
           · simp [hx] }
     rw [← Fintype.sum_equiv e _ _ (fun _ ↦ rfl), Fintype.sum_sum_type]
     dsimp only [e, Equiv.coe_fn_mk, Sum.elim_inl, Sum.elim_inr]
-    have hkill : ∑ s : {x : Fin (n + 1) → ν₀ ⊕ ν₁ // x k ≠ u}, C s.1 •
+    have hkill : ∑ s : {x : Fin (n + 1) → ν₀ ⊕ ν₁ // x k ≠ u}, C s.val •
         ((koszulSign (bvCoordParity u)
-          (∑ j : Fin k.val, bvCoordParity (s.1 ⟨j.val, by omega⟩)) : ℤ) •
-          (bvDerivCoord (R := R) u (bvCoord (s.1 k)) * bvCoordMonomial (k.removeNth s.1))) = 0 :=
-      Finset.sum_eq_zero fun s _ ↦ by simp [s.2]
+          (∑ j : Fin k.val, bvCoordParity (s.val ⟨j.val, by omega⟩)) : ℤ) •
+          (bvDerivCoord (R :=
+              R) u (bvCoord (s.val k)) * bvCoordMonomial (k.removeNth s.val))) = 0 :=
+      Finset.sum_eq_zero fun s _ ↦ by simp [s.property]
     rw [hkill, add_zero]
     refine Finset.sum_congr rfl fun x' _ ↦ ?_
     rw [Fin.removeNth_insertNth, Fin.insertNth_apply_same (α := fun _ ↦ ν₀ ⊕ ν₁),

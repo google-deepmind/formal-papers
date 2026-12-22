@@ -40,6 +40,11 @@ exact equality characterizations and extremal witness triples.
   `x * y + y * z + z * x` and exact permutation characterization of both extrema.
 * `Real.barbara_lower_triplet`, `Real.barbara_upper_triplet`,
   `Real.barbara_strict_gap_witness`: canonical extremal triples and strict separation witness.
+
+## References
+
+* Doheon Kim, Myeong-Su Lee, Seok-Bae Yun, *Entropy production estimate for the ES-BGK model
+  with the correct Prandtl number*, arXiv:2104.14328 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

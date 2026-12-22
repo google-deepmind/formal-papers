@@ -71,6 +71,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   doi:10.1017/CBO9780511609589, ISBN 978-0-521-56069-6.
 * P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, Cambridge,
   2009, Chapter V, ISBN 978-0-521-89806-5.
+* Michal Jablonowski, *Squarefree Matrix Formulas for the CWR Invariant of Alternating Knots and
+  Links*, arXiv:2608.06372 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

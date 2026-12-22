@@ -88,6 +88,9 @@ generators on $[0, \infty)$:
   and Mathematical Physics (1967). DOI: `10.1016/0041-5553(67)90040-7`.
 - S. Amari and H. Nagaoka, *Methods of Information Geometry*, Translations of Mathematical
   Monographs, American Mathematical Society (2007). DOI: `10.1090/mmono/191`.
+* Vladimir Kostic, Saverio Salzo, Massimilano Pontil, *Convergence of Batch Greenkhorn for
+  Regularized Multimarginal Optimal Transport*, arXiv:2112.00838 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

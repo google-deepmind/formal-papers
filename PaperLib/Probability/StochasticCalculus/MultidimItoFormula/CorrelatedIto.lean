@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Probability.StochasticCalculus.MultidimItoFormula.TwoDimIto
+public import PaperLib.Probability.StochasticCalculus.MultidimItoFormula.OneDimIto
 
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Stopping
@@ -24,6 +24,12 @@ quadratic covariation `d⟨X, Y⟩_s = σX_s σY_s ds` contributes a mixed parti
 
 * `TauCeti.Probability.IsFilteredPreBrownianReal`:
   `ito_formula_contDiff_correlated`, `ito_formula_contDiff_correlated_zero_diffusion`.
+
+## References
+
+* Dimitra C. Antonopoulou, Marina Bitsaki, Georgia Karali, *The multi-dimensional Stochastic
+  Stefan Financial Model for a portfolio of assets*, arXiv:2012.13432 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -464,6 +470,51 @@ private lemma localItoIntegral_predictableLeftSample_bivariate_congr
       rw [predictableLeftSample_eq_of_continuous (X := fun u ω' ↦ g (X u ω', Y u ω'))
         (hg.comp (hcX.prodMk hcY)) s, predictableLeftSample_eq_of_continuous hcX s,
         predictableLeftSample_eq_of_continuous hcY s]
+
+private lemma locallyBrownianIntegrable_bivariate_continuous_mul
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
+    {X Y σ : ℝ≥0 → Ω → ℝ} {g : ℝ × ℝ → ℝ} (hg : Continuous g)
+    (hX_ad : Adapted ℱ X) (hX_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω))
+    (hY_ad : Adapted ℱ Y) (hY_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω))
+    (hσ : LocallyBrownianIntegrable ℱ P σ) :
+    LocallyBrownianIntegrable ℱ P
+      (fun s ω ↦ g (predictableLeftSample X s ω, predictableLeftSample Y s ω) * σ s ω) := by
+  have hpredX := isStronglyPredictable_predictableLeftSample fun t ↦ (hX_ad t).stronglyMeasurable
+  have hpredY := isStronglyPredictable_predictableLeftSample fun t ↦ (hY_ad t).stronglyMeasurable
+  have hg_pred : IsStronglyPredictable ℱ
+      (fun s ω ↦ g (predictableLeftSample X s ω, predictableLeftSample Y s ω)) := by
+    let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+    exact hg.stronglyMeasurable.comp_measurable (hpredX.measurable.prodMk hpredY.measurable)
+  exact hσ.mul_continuous_predictable hg_pred (by
+    filter_upwards [hX_cont, hY_cont] with ω hcX hcY
+    exact (hg.comp (hcX.prodMk hcY)).congr fun s ↦ by
+      dsimp only [Function.comp_apply]
+      rw [predictableLeftSample_eq_of_continuous hcX s,
+        predictableLeftSample_eq_of_continuous hcY s])
+
+private lemma locallyBrownianIntegrable_partial_fst_comp_mul
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
+    {X Y σ : ℝ≥0 → Ω → ℝ} {F : ℝ × ℝ → ℝ} (hF : ContDiff ℝ 2 F)
+    (hX_ad : Adapted ℱ X) (hX_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω))
+    (hY_ad : Adapted ℱ Y) (hY_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω))
+    (hσ : LocallyBrownianIntegrable ℱ P σ) :
+    LocallyBrownianIntegrable ℱ P
+      (fun s ω ↦ deriv (fun u ↦ F (u, predictableLeftSample Y s ω))
+        (predictableLeftSample X s ω) * σ s ω) :=
+  locallyBrownianIntegrable_bivariate_continuous_mul
+    (contDiff_partial1 (n := 1) hF).continuous hX_ad hX_cont hY_ad hY_cont hσ
+
+private lemma locallyBrownianIntegrable_partial_snd_comp_mul
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
+    {X Y σ : ℝ≥0 → Ω → ℝ} {F : ℝ × ℝ → ℝ} (hF : ContDiff ℝ 2 F)
+    (hX_ad : Adapted ℱ X) (hX_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω))
+    (hY_ad : Adapted ℱ Y) (hY_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω))
+    (hσ : LocallyBrownianIntegrable ℱ P σ) :
+    LocallyBrownianIntegrable ℱ P
+      (fun s ω ↦ deriv (fun v ↦ F (predictableLeftSample X s ω, v))
+        (predictableLeftSample Y s ω) * σ s ω) :=
+  locallyBrownianIntegrable_bivariate_continuous_mul
+    (contDiff_partial2 (n := 1) hF).continuous hX_ad hX_cont hY_ad hY_cont hσ
 
 private lemma pathwise_ito_2d_correlated_stopped {F : ℝ × ℝ → ℝ} (hF : ContDiff ℝ 2 F) {t : ℝ≥0}
     {X Y MX MY σX σY σX_R σY_R bX bY : ℝ≥0 → ℝ} (IX IY : ℝ)

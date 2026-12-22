@@ -28,6 +28,11 @@ point sets in Euclidean spaces:
   `EuclideanGeometry.IsAllEven.isLineAllEven`.
 * **Dimension monotonicity**: `EuclideanGeometry.exists_odd_planeProjectionCount_higher` ($d \ge 1$)
   and `EuclideanGeometry.exists_odd_lineProjectionCount_higher` ($d \ge 2$).
+
+## References
+
+* Daniel Kalmanovich, Gabriel Nivasch, *All-even sets in $\mathbb{R}^2$ and $\mathbb{R}^3$*,
+  arXiv:2610.38864 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,7 +50,8 @@ theorem ncard_image_eq_of_kernel_eq {α β γ : Type*} {s : Set α}
     (f '' s).ncard = (g '' s).ncard := by
   classical
   let φ : (f '' s) → (g '' s) := fun y ↦
-    ⟨g (Classical.choose y.2), ⟨Classical.choose y.2, (Classical.choose_spec y.2).1, rfl⟩⟩
+    ⟨g (Classical.choose y.property), ⟨Classical.choose y.property,
+        (Classical.choose_spec y.property).1, rfl⟩⟩
   have hinj : Function.Injective φ := by
     rintro ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩ h
     have hx₁ := Classical.choose_spec hy₁
@@ -118,7 +124,7 @@ private theorem exists_momentVec_notMem_of_finite_submodules {d : ℕ}
       by_contra hzero
       push Not at hzero
       exact hn_ne W hW (by ext i; exact hzero i)
-    let badRoots : Finset ℝ := F.attach.biUnion fun W ↦ (poly W.1 W.2).roots.toFinset
+    let badRoots : Finset ℝ := F.attach.biUnion fun W ↦ (poly W.val W.property).roots.toFinset
     obtain ⟨t, _, ht⟩ := Set.infinite_univ.exists_notMem_finset badRoots
     refine ⟨t, fun W hW hmem ↦ ?_⟩
     have hinner : ⟪n W hW, momentVec d t⟫ = 0 := by
@@ -147,7 +153,7 @@ theorem exists_planeProjectionCount_eq_card {d : ℕ} (hd : 1 ≤ d)
     ∃ ℓ : ℙ ℝ (EuclideanSpace ℝ (Fin d)), planeProjectionCount S ℓ = S.card := by
   classical
   let F : Finset (Submodule ℝ (EuclideanSpace ℝ (Fin d))) :=
-    S.offDiag.attach.image fun pq ↦ (ℝ ∙ (pq.1.2 - pq.1.1))ᗮ
+    S.offDiag.attach.image fun pq ↦ (ℝ ∙ (pq.val.2 - pq.val.1))ᗮ
   have hF : ∀ W ∈ F, W ≠ ⊤ := by
     intro W hW
     simp only [F, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists,
@@ -607,7 +613,7 @@ theorem exists_odd_planeProjectionCount_of_odd_lineProjectionCount_two_le
   let u : ℝ → EuclideanSpace ℝ (Fin d) := fun t ↦
     ∑ i : Fin m, t ^ (i : ℕ) • (b i : EuclideanSpace ℝ (Fin d))
   have hu_orth : ∀ t : ℝ, u t ∈ ℓ.submoduleᗮ := fun t ↦
-    Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b i).2
+    Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b i).property
   have hu_ne : ∀ t : ℝ, u t ≠ 0 := by
     intro t ht
     have hsub : (∑ i : Fin m, t ^ (i : ℕ) • b i) = 0 := by
@@ -646,7 +652,8 @@ theorem exists_odd_planeProjectionCount_of_odd_lineProjectionCount_two_le
   have hpoly_ne : ∀ pq hpq, poly pq hpq ≠ 0 := fun pq hpq ↦
     finset_sum_C_mul_X_pow_ne_zero
       (fun i ↦ ⟪pq.2 - pq.1, (b i : EuclideanSpace ℝ (Fin d))⟫) ⟨idx pq hpq, hidx pq hpq⟩
-  let badRoots : Finset ℝ := badPairs.attach.biUnion fun pq ↦ (poly pq.1 pq.2).roots.toFinset
+  let badRoots : Finset ℝ :=
+      badPairs.attach.biUnion fun pq ↦ (poly pq.val pq.property).roots.toFinset
   obtain ⟨t, _, ht⟩ := Set.infinite_univ.exists_notMem_finset badRoots
   refine ⟨Projectivization.mk ℝ (u t) (hu_ne t), ?_⟩
   rw [planeProjectionCount_mk]
@@ -834,7 +841,7 @@ private theorem exists_generic_stepProj {m : ℕ} (hm : 2 ≤ m)
   classical
   let F : Finset (Submodule ℝ (EuclideanSpace ℝ (Fin (m + 1)))) :=
     (S.offDiag ×ˢ S.offDiag).attach.image fun pqs ↦
-      Submodule.span ℝ ({pqs.1.1.2 - pqs.1.1.1, pqs.1.2.2 - pqs.1.2.1} :
+      Submodule.span ℝ ({pqs.val.1.2 - pqs.val.1.1, pqs.val.2.2 - pqs.val.2.1} :
         Set (EuclideanSpace ℝ (Fin (m + 1))))
   have hF : ∀ W ∈ F, W ≠ ⊤ := by
     intro W hW

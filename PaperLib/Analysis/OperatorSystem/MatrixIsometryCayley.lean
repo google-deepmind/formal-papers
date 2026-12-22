@@ -7,7 +7,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -32,6 +32,11 @@ $\varphi : \mathrm{Mat}_d(\mathbb{C}) \to \mathrm{Mat}_r(\mathbb{C})$ under stan
   $r \le 2d - 2$, there exists a unitary matrix $W \in \mathrm{U}(d)$ whose columns satisfy
   $\dim_{\mathbb{C}} \ker(I_r - \varphi(w_i w_i^*)) = 1$ for all $i$ and
   $\dim_{\mathbb{C}} \ker(I_r - \varphi(w_j w_j^* + w_k w_k^*)) = 2$ for all $j < k$.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,7 +220,7 @@ theorem IsHermitianOrderIso.exists_unit_mem_eigenspaceOne_vecMulVec {d r : ℕ}
       have hφP_eq : φ P = U * Matrix.diagonal (fun j ↦ (hφP.eigenvalues j : ℂ)) * Uᴴ := by
         simpa [U, Unitary.conjStarAlgAut_apply, Function.comp_def,
           Matrix.star_eq_conjTranspose] using hφP.spectral_theorem
-      have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hφP.eigenvectorUnitary.2
+      have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hφP.eigenvectorUnitary.property
       have hUμ : (μ : ℂ) • (1 : Matrix (Fin r) (Fin r) ℂ) = U * ((μ : ℂ) • 1) * Uᴴ := by
         rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hUU]
       rw [hφP_eq, hUμ, ← Matrix.sub_mul, ← Matrix.mul_sub,
@@ -274,8 +279,8 @@ private lemma finrank_eigenspaceOne_eq_card_zero_eigenvalues {r : ℕ}
   have hA_eq : A = U * D * Uᴴ := by
     simpa [U, D, Unitary.conjStarAlgAut_apply, Function.comp_def,
       Matrix.star_eq_conjTranspose] using hA.spectral_theorem
-  have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.2
-  have hUU' : Uᴴ * U = 1 := mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.2
+  have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.property
+  have hUU' : Uᴴ * U = 1 := mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.property
   let S := Finset.univ.filter fun i : Fin r ↦ hA.eigenvalues i = 0
   let f : (S → ℂ) →ₗ[ℂ] eigenspaceOne M :=
     { toFun := fun c ↦ ⟨WithLp.toLp 2 (U *ᵥ fun j ↦ if hj : j ∈ S then c ⟨j, hj⟩ else 0), by
@@ -296,19 +301,19 @@ private lemma finrank_eigenspaceOne_eq_card_zero_eigenvalues {r : ℕ}
         rw [← mulVec_smul]; congr 1; ext j; by_cases hj : j ∈ S <;> simp [hj] }
   let e : (S → ℂ) ≃ₗ[ℂ] eigenspaceOne M := LinearEquiv.ofBijective f ⟨fun c₁ c₂ hc ↦ by
       ext i
-      have hU := congrArg (fun x : eigenspaceOne M ↦ Uᴴ *ᵥ x.1.ofLp) hc
+      have hU := congrArg (fun x : eigenspaceOne M ↦ Uᴴ *ᵥ x.val.ofLp) hc
       simp only [f, LinearMap.coe_mk, AddHom.coe_mk, mulVec_mulVec, hUU', one_mulVec] at hU
-      simpa [i.2] using congrFun hU i.1,
+      simpa [i.property] using congrFun hU i.val,
     fun x ↦ by
-      refine ⟨fun i ↦ (Uᴴ *ᵥ x.1.ofLp) i.1, ?_⟩
-      have hx1 := mem_eigenspaceOne_iff.mp x.2
-      have hxA : A *ᵥ x.1.ofLp = 0 := by simp [A, sub_mulVec, one_mulVec, hx1]
-      have hDx : D *ᵥ (Uᴴ *ᵥ x.1.ofLp) = 0 := by
-        have h1 : U *ᵥ (D *ᵥ (Uᴴ *ᵥ x.1.ofLp)) = 0 := by
+      refine ⟨fun i ↦ (Uᴴ *ᵥ x.val.ofLp) i.val, ?_⟩
+      have hx1 := mem_eigenspaceOne_iff.mp x.property
+      have hxA : A *ᵥ x.val.ofLp = 0 := by simp [A, sub_mulVec, one_mulVec, hx1]
+      have hDx : D *ᵥ (Uᴴ *ᵥ x.val.ofLp) = 0 := by
+        have h1 : U *ᵥ (D *ᵥ (Uᴴ *ᵥ x.val.ofLp)) = 0 := by
           simpa [hA_eq, Matrix.mul_assoc, mulVec_mulVec] using hxA
         have h2 := congrArg (Uᴴ *ᵥ ·) h1
         rwa [mulVec_mulVec, hUU', one_mulVec, mulVec_zero] at h2
-      have hsupp : (fun j ↦ if hj : j ∈ S then (Uᴴ *ᵥ x.1.ofLp) j else 0) = Uᴴ *ᵥ x.1.ofLp := by
+      have hsupp : (fun j ↦ if hj : j ∈ S then (Uᴴ *ᵥ x.val.ofLp) j else 0) = Uᴴ *ᵥ x.val.ofLp := by
         ext j; by_cases hj : j ∈ S
         · simp [hj]
         · have hj0 := congrFun hDx j
@@ -316,7 +321,7 @@ private lemma finrank_eigenspaceOne_eq_card_zero_eigenvalues {r : ℕ}
           have hne : (hA.eigenvalues j : ℂ) ≠ 0 :=
             Complex.ofReal_ne_zero.mpr (by simpa [S] using hj)
           simp [hj, (mul_eq_zero.mp hj0).resolve_left hne]
-      ext a; change (U *ᵥ _) a = x.1.ofLp a
+      ext a; change (U *ᵥ _) a = x.val.ofLp a
       rw [hsupp, mulVec_mulVec, hUU, one_mulVec]⟩
   rw [← e.finrank_eq, Module.finrank_pi, Fintype.card_coe]
 
@@ -330,7 +335,7 @@ private lemma charpoly_one_sub_eq_prod {r : ℕ} {M : Matrix (Fin r) (Fin r) ℂ
   have hA_eq : A = U * D * Uᴴ := by
     simpa [U, D, Unitary.conjStarAlgAut_apply, Function.comp_def,
       Matrix.star_eq_conjTranspose] using hA.spectral_theorem
-  have hUU' : Uᴴ * U = 1 := mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.2
+  have hUU' : Uᴴ * U = 1 := mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.property
   calc
     A.charpoly = ((U * D) * Uᴴ).charpoly := by rw [hA_eq]
     _ = (Uᴴ * (U * D)).charpoly := Matrix.charpoly_mul_comm _ _
@@ -391,9 +396,9 @@ section RankAndPigeonhole
 variable {d r : ℕ} {φ : Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin r) (Fin r) ℂ}
 
 private lemma unitary_col_dotProduct {n : ℕ} (W : Matrix.unitaryGroup (Fin n) ℂ) (j k : Fin n) :
-    star (W.1.col j) ⬝ᵥ W.1.col k = if j = k then 1 else 0 := by
-  have hW := congrArg (fun M ↦ M j k) (mem_unitaryGroup_iff'.mp W.2)
-  change ∑ m : Fin n, star (W.1 m j) * W.1 m k = (1 : Matrix (Fin n) (Fin n) ℂ) j k at hW
+    star (W.val.col j) ⬝ᵥ W.val.col k = if j = k then 1 else 0 := by
+  have hW := congrArg (fun M ↦ M j k) (mem_unitaryGroup_iff'.mp W.property)
+  change ∑ m : Fin n, star (W.val m j) * W.val m k = (1 : Matrix (Fin n) (Fin n) ℂ) j k at hW
   simpa [dotProduct, Matrix.col_apply, Matrix.one_apply] using hW
 
 private lemma iSupIndep_of_pairwise_isOrtho {n r : ℕ}
@@ -432,14 +437,14 @@ private lemma exists_unit_finrank_eigenspaceOne_eq_one_of_le_two_mul_sub_two
     (hφ : IsHermitianOrderIso φ) (hd : 2 ≤ d) (hr : r ≤ 2 * d - 2)
     (W : Matrix.unitaryGroup (Fin d) ℂ) :
     ∃ k : Fin d,
-      Module.finrank ℂ (eigenspaceOne (φ (vecMulVec (W.1.col k) (star (W.1.col k))))) = 1 := by
-  have hcol_unit : ∀ k : Fin d, star (W.1.col k) ⬝ᵥ W.1.col k = 1 := fun k ↦ by
+      Module.finrank ℂ (eigenspaceOne (φ (vecMulVec (W.val.col k) (star (W.val.col k))))) = 1 := by
+  have hcol_unit : ∀ k : Fin d, star (W.val.col k) ⬝ᵥ W.val.col k = 1 := fun k ↦ by
     simpa using unitary_col_dotProduct W k k
-  have hcol_ortho : ∀ j k : Fin d, j ≠ k → star (W.1.col j) ⬝ᵥ W.1.col k = 0 := fun j k hjk ↦ by
+  have hcol_ortho : ∀ j k : Fin d, j ≠ k → star (W.val.col j) ⬝ᵥ W.val.col k = 0 := fun j k hjk ↦ by
     simpa [hjk] using unitary_col_dotProduct W j k
   by_contra hall; push Not at hall
   let E : Fin d → Submodule ℂ (EuclideanSpace ℂ (Fin r)) :=
-    fun k ↦ eigenspaceOne (φ (vecMulVec (W.1.col k) (star (W.1.col k))))
+    fun k ↦ eigenspaceOne (φ (vecMulVec (W.val.col k) (star (W.val.col k))))
   have hE_ge2 : ∀ k : Fin d, 2 ≤ Module.finrank ℂ (E k) := fun k ↦
     Nat.lt_of_le_of_ne (one_le_finrank_eigenspaceOne_vecMulVec hφ (hcol_unit k)) (Ne.symm (hall k))
   have hE_ortho : Pairwise fun j k ↦ E j ⟂ E k := fun j k hjk ↦
@@ -459,11 +464,11 @@ private lemma exists_pair_finrank_eigenspaceOne_eq_two_of_all_one
     (hφ : IsHermitianOrderIso φ) (hd : 2 ≤ d) (hr : r ≤ 2 * d - 2)
     (W : Matrix.unitaryGroup (Fin d) ℂ)
     (hall1 : ∀ k : Fin d,
-      Module.finrank ℂ (eigenspaceOne (φ (vecMulVec (W.1.col k) (star (W.1.col k))))) = 1) :
+      Module.finrank ℂ (eigenspaceOne (φ (vecMulVec (W.val.col k) (star (W.val.col k))))) = 1) :
     ∃ j k : Fin d, j < k ∧ Module.finrank ℂ (eigenspaceOne
-      (φ (vecMulVec (W.1.col j) (star (W.1.col j)) +
-        vecMulVec (W.1.col k) (star (W.1.col k))))) = 2 := by
-  let w : Fin d → (Fin d → ℂ) := fun k ↦ W.1.col k
+      (φ (vecMulVec (W.val.col j) (star (W.val.col j)) +
+        vecMulVec (W.val.col k) (star (W.val.col k))))) = 2 := by
+  let w : Fin d → (Fin d → ℂ) := fun k ↦ W.val.col k
   have hw_unit : ∀ k : Fin d, star (w k) ⬝ᵥ w k = 1 := fun k ↦ by
     simpa [w] using unitary_col_dotProduct W k k
   have hw_ortho : ∀ j k : Fin d, j ≠ k → star (w j) ⬝ᵥ w k = 0 := fun j k hjk ↦ by
@@ -471,7 +476,7 @@ private lemma exists_pair_finrank_eigenspaceOne_eq_two_of_all_one
   have hw_sum : ∑ k : Fin d, vecMulVec (w k) (star (w k)) = 1 := by
     ext a b
     simpa [w, Matrix.sum_apply, vecMulVec_apply, Matrix.mul_apply, conjTranspose_apply,
-      Matrix.col_apply] using congrArg (fun M ↦ M a b) (mem_unitaryGroup_iff.mp W.2)
+      Matrix.col_apply] using congrArg (fun M ↦ M a b) (mem_unitaryGroup_iff.mp W.property)
   let k₀ : Fin d := ⟨0, by omega⟩
   by_contra hno; push Not at hno
   let E : Fin d → Submodule ℂ (EuclideanSpace ℂ (Fin r)) :=
@@ -556,7 +561,7 @@ private lemma exists_pair_finrank_eigenspaceOne_eq_two_of_all_one
         exact (Submodule.isOrtho_iff_inner_eq.mp (hφ.eigenspaceOne_orthogonal
           ((posSemidef_vecMulVec_self' (w k₀)).add (posSemidef_vecMulVec_self' (w k))) h1sub3))
           y hm z hzFk
-  let idx : Fin (d - 1) → Fin d := fun i ↦ ⟨i.1 + 1, by omega⟩
+  let idx : Fin (d - 1) → Fin d := fun i ↦ ⟨i.val + 1, by omega⟩
   have hidx_ne : ∀ i : Fin (d - 1), idx i ≠ k₀ := fun i h ↦ by
     have := congrArg Fin.val h; simp [idx, k₀] at this
   have hidx_inj : Function.Injective idx := fun i j h ↦ by
@@ -639,7 +644,7 @@ private lemma det_one_add_I_smul_ne_zero {n : ℕ} {H : Matrix (Fin n) (Fin n) �
   have hH_eq : H = U * D * Uᴴ := by
     simpa [U, D, Unitary.conjStarAlgAut_apply, Function.comp_def,
       Matrix.star_eq_conjTranspose] using hH.spectral_theorem
-  have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.2
+  have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.property
   have hUdet : U.det * Uᴴ.det = 1 := by rw [← Matrix.det_mul, hUU, Matrix.det_one]
   have hplus : 1 + Complex.I • H = U * (1 + Complex.I • D) * Uᴴ := by
     rw [hH_eq, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hUU, Matrix.mul_smul,
@@ -683,17 +688,17 @@ private lemma cayleyOfHermitian_mem_unitaryGroup {n : ℕ} {H : Matrix (Fin n) (
 private lemma exists_unit_scalar_mul_eq_cayleyOfHermitian {n : ℕ}
     (W : Matrix.unitaryGroup (Fin n) ℂ) :
     ∃ (ζ : ℂ) (H : Matrix (Fin n) (Fin n) ℂ),
-      star ζ * ζ = 1 ∧ H.IsHermitian ∧ W.1 = ζ • cayleyOfHermitian H := by
+      star ζ * ζ = 1 ∧ H.IsHermitian ∧ W.val = ζ • cayleyOfHermitian H := by
   let M_poly : Matrix (Fin n) (Fin n) (Polynomial ℂ) := Matrix.of fun i j ↦
     (1 + Polynomial.C Complex.I * Polynomial.X) *
         Polynomial.C ((1 : Matrix (Fin n) (Fin n) ℂ) i j) +
-      (1 - Polynomial.C Complex.I * Polynomial.X) * Polynomial.C (W.1 i j)
+      (1 - Polynomial.C Complex.I * Polynomial.X) * Polynomial.C (W.val i j)
   let P : Polynomial ℂ := M_poly.det
   have hP_eval : ∀ z : ℂ, P.eval z =
       ((1 + Complex.I * z) • (1 : Matrix (Fin n) (Fin n) ℂ) +
-        (1 - Complex.I * z) • W.1).det := fun z ↦ by
+        (1 - Complex.I * z) • W.val).det := fun z ↦ by
     have hmap : M_poly.map (Polynomial.evalRingHom z) =
-        (1 + Complex.I * z) • (1 : Matrix (Fin n) (Fin n) ℂ) + (1 - Complex.I * z) • W.1 := by
+        (1 + Complex.I * z) • (1 : Matrix (Fin n) (Fin n) ℂ) + (1 - Complex.I * z) • W.val := by
       ext i j; simp [M_poly]
     calc P.eval z = ((Polynomial.evalRingHom z).mapMatrix M_poly).det :=
           RingHom.map_det (Polynomial.evalRingHom z) M_poly
@@ -704,8 +709,8 @@ private lemma exists_unit_scalar_mul_eq_cayleyOfHermitian {n : ℕ}
       show (1 : ℂ) - Complex.I * Complex.I = 2 by
         have := Complex.I_mul_I; linear_combination -this,
       zero_smul, zero_add, Matrix.det_smul, Fintype.card_fin] at hi
-    have hW_det : W.1.det ≠ 0 := fun hdet0 ↦ by
-      have h1 := congrArg Matrix.det (mem_unitaryGroup_iff.mp W.2)
+    have hW_det : W.val.det ≠ 0 := fun hdet0 ↦ by
+      have h1 := congrArg Matrix.det (mem_unitaryGroup_iff.mp W.property)
       rw [Matrix.det_mul, hdet0, zero_mul, Matrix.det_one] at h1; exact zero_ne_one h1
     exact mul_ne_zero (pow_ne_zero n (by norm_num)) hW_det hi.symm
   obtain ⟨_, ⟨t₀, rfl⟩, ht₀_notMem⟩ :=
@@ -721,20 +726,20 @@ private lemma exists_unit_scalar_mul_eq_cayleyOfHermitian {n : ℕ}
   let α : ℂ := c2 * c1⁻¹
   have hα_unit : star α * α = 1 := by
     simp only [α, star_mul, star_inv₀, hc1_star, hc2_star]; field_simp [hc1_ne, hc2_ne]
-  let V : Matrix (Fin n) (Fin n) ℂ := α • W.1
+  let V : Matrix (Fin n) (Fin n) ℂ := α • W.val
   have hVV : V * Vᴴ = 1 := by
-    calc V * Vᴴ = (star α * α) • (W.1 * star W.1) := by
+    calc V * Vᴴ = (star α * α) • (W.val * star W.val) := by
           simp only [V, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
             Matrix.star_eq_conjTranspose]
-      _ = 1 := by rw [hα_unit, mem_unitaryGroup_iff.mp W.2, one_smul]
+      _ = 1 := by rw [hα_unit, mem_unitaryGroup_iff.mp W.property, one_smul]
   have hVV' : Vᴴ * V = 1 := by
-    calc Vᴴ * V = (star α * α) • (star W.1 * W.1) := by
+    calc Vᴴ * V = (star α * α) • (star W.val * W.val) := by
           simp only [V, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
             mul_comm α, Matrix.star_eq_conjTranspose]
-      _ = 1 := by rw [hα_unit, mem_unitaryGroup_iff'.mp W.2, one_smul]
+      _ = 1 := by rw [hα_unit, mem_unitaryGroup_iff'.mp W.property, one_smul]
   have h1V_det : (1 + V).det ≠ 0 := fun h0 ↦ by
-    have hmul : c1 • (1 + V) = c1 • 1 + c2 • W.1 := by
-      rw [smul_add, show c1 • V = (c1 * (c2 * c1⁻¹)) • W.1 by simp [V, α, smul_smul],
+    have hmul : c1 • (1 + V) = c1 • 1 + c2 • W.val := by
+      rw [smul_add, show c1 • V = (c1 * (c2 * c1⁻¹)) • W.val by simp [V, α, smul_smul],
         mul_comm c1, mul_assoc, inv_mul_cancel₀ hc1_ne, mul_one]
     have hd := congrArg Matrix.det hmul
     rw [Matrix.det_smul, h0, mul_zero, ← hP_eval t₀] at hd; exact ht₀_ne hd.symm
@@ -784,7 +789,8 @@ private lemma exists_unit_scalar_mul_eq_cayleyOfHermitian {n : ℕ}
       one_smul, Matrix.mul_assoc, h1V_inv', Matrix.mul_one]
   refine ⟨star α, H, by simpa [mul_comm] using hα_unit,
     by rw [IsHermitian]; simp [H, conjTranspose_smul, hSh], ?_⟩
-  rw [hcayley, show star α • (α • W.1) = (star α * α) • W.1 by rw [smul_smul], hα_unit, one_smul]
+  rw [hcayley, show star α • (α • W.val) =
+      (star α * α) • W.val by rw [smul_smul], hα_unit, one_smul]
 
 private lemma smul_charpoly_coeff_ne_zero {n : ℕ} {α : ℂ} (hα : α ≠ 0)
     (B : Matrix (Fin n) (Fin n) ℂ) (m : ℕ) :
@@ -1032,16 +1038,16 @@ theorem IsHermitianOrderIso.exists_unitary_all_rankOne_and_rankTwo
     (hφ : IsHermitianOrderIso φ) (hd : 2 ≤ d) (hr : r ≤ 2 * d - 2) :
     ∃ W : Matrix.unitaryGroup (Fin d) ℂ,
       (∀ i : Fin d, Module.finrank ℂ
-        (eigenspaceOne (φ (vecMulVec (W.1.col i) (star (W.1.col i))))) = 1) ∧
+        (eigenspaceOne (φ (vecMulVec (W.val.col i) (star (W.val.col i))))) = 1) ∧
       (∀ j k : Fin d, j < k → Module.finrank ℂ
-        (eigenspaceOne (φ (vecMulVec (W.1.col j) (star (W.1.col j)) +
-          vecMulVec (W.1.col k) (star (W.1.col k))))) = 2) := by
+        (eigenspaceOne (φ (vecMulVec (W.val.col j) (star (W.val.col j)) +
+          vecMulVec (W.val.col k) (star (W.val.col k))))) = 2) := by
   let I_u : Matrix.unitaryGroup (Fin d) ℂ := 1
   obtain ⟨k₀, hk₀⟩ := exists_unit_finrank_eigenspaceOne_eq_one_of_le_two_mul_sub_two hφ hd hr I_u
   have hcol_unit : ∀ (W : Matrix.unitaryGroup (Fin d) ℂ) (i : Fin d),
-      star (W.1.col i) ⬝ᵥ W.1.col i = 1 := fun W i ↦ by simpa using unitary_col_dotProduct W i i
+      star (W.val.col i) ⬝ᵥ W.val.col i = 1 := fun W i ↦ by simpa using unitary_col_dotProduct W i i
   have hcol_ortho : ∀ (W : Matrix.unitaryGroup (Fin d) ℂ) (j k : Fin d), j ≠ k →
-      star (W.1.col j) ⬝ᵥ W.1.col k = 0 := fun W j k hjk ↦ by
+      star (W.val.col j) ⬝ᵥ W.val.col k = 0 := fun W j k hjk ↦ by
     simpa [hjk] using unitary_col_dotProduct W j k
   have h1_iff : ∀ (H : Matrix (Fin d) (Fin d) ℂ) (hH : H.IsHermitian) (i : Fin d),
       Module.finrank ℂ (eigenspaceOne (φ (cayleyColProj H i))) = 1 ↔
@@ -1063,10 +1069,10 @@ theorem IsHermitianOrderIso.exists_unitary_all_rankOne_and_rankTwo
       H.IsHermitian ∧ Module.finrank ℂ (eigenspaceOne (φ (cayleyColProj H i))) = 1 := fun i ↦ by
     let Pσ := permUnitary (Equiv.swap i k₀)
     obtain ⟨ζ, H, hζ, hH, hPσ⟩ := exists_unit_scalar_mul_eq_cayleyOfHermitian Pσ
-    have hcol : vecMulVec (Pσ.1.col i) (star (Pσ.1.col i)) = cayleyColProj H i := by
-      rw [show Pσ.1.col i = ζ • (cayleyOfHermitian H).col i by ext a; simp [hPσ],
+    have hcol : vecMulVec (Pσ.val.col i) (star (Pσ.val.col i)) = cayleyColProj H i := by
+      rw [show Pσ.val.col i = ζ • (cayleyOfHermitian H).col i by ext a; simp [hPσ],
         star_smul, smul_vecMulVec, vecMulVec_smul, smul_smul, mul_comm ζ, hζ, one_smul]; rfl
-    have hPcol : Pσ.1.col i = I_u.1.col k₀ := by
+    have hPcol : Pσ.val.col i = I_u.val.col k₀ := by
       ext a; simp [Pσ, permUnitary, I_u, Matrix.one_apply, eq_comm]
     refine ⟨H, hH, ?_⟩; rw [← hcol, hPcol]; exact hk₀
   have h_all1 : ∃ H : Matrix (Fin d) (Fin d) ℂ, H.IsHermitian ∧
@@ -1105,8 +1111,8 @@ theorem IsHermitianOrderIso.exists_unitary_all_rankOne_and_rankTwo
     have hσk : σ k = k₁ := by simp [σ]
     let W_prod : Matrix.unitaryGroup (Fin d) ℂ := W_base * permUnitary σ
     obtain ⟨ζ, H, hζ, hH, hW_prod⟩ := exists_unit_scalar_mul_eq_cayleyOfHermitian W_prod
-    have hcol_eq : ∀ x : Fin d, W_prod.1.col x = W_base.1.col (σ x) := fun x ↦ by
-      have hmul : W_prod.1 = W_base.1 * (permUnitary σ).1 := rfl
+    have hcol_eq : ∀ x : Fin d, W_prod.val.col x = W_base.val.col (σ x) := fun x ↦ by
+      have hmul : W_prod.val = W_base.val * (permUnitary σ).val := rfl
       ext a
       rw [Matrix.col_apply, Matrix.col_apply, hmul, Matrix.mul_apply,
         Finset.sum_eq_single (σ x)]
@@ -1114,8 +1120,8 @@ theorem IsHermitianOrderIso.exists_unitary_all_rankOne_and_rankTwo
       · intro b _ hb; simp [permUnitary, Ne.symm hb]
       · intro hx; exact False.elim (hx (Finset.mem_univ _))
     have hproj_eq : ∀ x : Fin d,
-        vecMulVec (W_prod.1.col x) (star (W_prod.1.col x)) = cayleyColProj H x := fun x ↦ by
-      rw [show W_prod.1.col x = ζ • (cayleyOfHermitian H).col x by ext a; simp [hW_prod],
+        vecMulVec (W_prod.val.col x) (star (W_prod.val.col x)) = cayleyColProj H x := fun x ↦ by
+      rw [show W_prod.val.col x = ζ • (cayleyOfHermitian H).col x by ext a; simp [hW_prod],
         star_smul, smul_vecMulVec, vecMulVec_smul, smul_smul, mul_comm ζ, hζ, one_smul]; rfl
     refine ⟨H, hH, ?_⟩; rw [← hproj_eq j, ← hproj_eq k, hcol_eq j, hcol_eq k, hσj, hσk]; exact hp₀
   let pairs : Finset (Fin d × Fin d) := Finset.univ.filter fun p : Fin d × Fin d ↦ p.1 < p.2
@@ -1161,10 +1167,10 @@ theorem exists_unitary_all_rankOne_and_rankTwo_id_two :
     IsHermitianOrderIso φ ∧ (2 : ℕ) ≤ 2 ∧ (2 : ℕ) ≤ 2 * 2 - 2 ∧
       ∃ W : Matrix.unitaryGroup (Fin 2) ℂ,
         (∀ i : Fin 2, Module.finrank ℂ
-          (eigenspaceOne (φ (vecMulVec (W.1.col i) (star (W.1.col i))))) = 1) ∧
+          (eigenspaceOne (φ (vecMulVec (W.val.col i) (star (W.val.col i))))) = 1) ∧
         (∀ j k : Fin 2, j < k → Module.finrank ℂ
-          (eigenspaceOne (φ (vecMulVec (W.1.col j) (star (W.1.col j)) +
-            vecMulVec (W.1.col k) (star (W.1.col k))))) = 2) :=
+          (eigenspaceOne (φ (vecMulVec (W.val.col j) (star (W.val.col j)) +
+            vecMulVec (W.val.col k) (star (W.val.col k))))) = 2) :=
   ⟨isHermitianOrderIso_id 2, by norm_num, by norm_num,
     (isHermitianOrderIso_id 2).exists_unitary_all_rankOne_and_rankTwo (by norm_num) (by norm_num)⟩
 

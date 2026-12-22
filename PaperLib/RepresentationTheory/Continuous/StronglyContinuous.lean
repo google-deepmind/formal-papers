@@ -40,6 +40,12 @@ separating topological irreducibility from algebraic irreducibility in infinite 
   $(\mathbb{Z}/2\mathbb{Z})^{\mathbb{Z}} \rtimes \mathbb{Z}$ and its strongly continuous unitary
   representation on $\ell^2(\mathbb{Z}, \mathbb{k})$, which is topologically irreducible yet not
   algebraically irreducible.
+
+## References
+
+* Jean-Pierre Gazeau, Mariano A. del Olmo, Hamed Pejhan, *Holomorphic Discrete Series of
+  SU(1,1): Orthogonality Relations, Character Formulas, and Multiplicities in Tensor Product
+  Decompositions*, arXiv:2504.03901 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +109,7 @@ theorem IsJointlyContinuous.subrepresentation {π : ContRepresentation R G E}
     (π.subrepresentation W hW).IsJointlyContinuous := by
   rw [isJointlyContinuous_iff (π := π.subrepresentation W hW),
     Topology.IsInducing.subtypeVal.continuous_iff]
-  exact (hπ.continuous_comp continuous_fst (continuous_subtype_val.comp continuous_snd)).congr
+  exact (hπ.continuous_comp continuous_fst (continuous_subtypeVal.comp continuous_snd)).congr
     fun p ↦ (coe_subrepresentation_apply p.1 p.2).symm
 
 /-- The trivial continuous representation of any topological monoid is strongly continuous. -/
@@ -325,10 +331,10 @@ theorem IsUnitary.exists_orbit_ball_iUnion_eq_univ [TopologicalSpace.SeparableSp
   have : Nonempty Orb := ⟨⟨η, 1, by simp⟩⟩
   have : TopologicalSpace.SeparableSpace Orb := Topology.IsEmbedding.subtypeVal.separableSpace
   obtain ⟨u, hu_dense⟩ := TopologicalSpace.exists_dense_seq Orb
-  choose s hs using fun n : ℕ ↦ (u n).2
+  choose s hs using fun n : ℕ ↦ (u n).property
   refine ⟨s, eq_univ_iff_forall.mpr fun g ↦ mem_iUnion.mpr ?_⟩
   have h_ball_open : IsOpen ((↑) ⁻¹' Metric.ball (π g η) r : Set Orb) :=
-    Metric.isOpen_ball.preimage continuous_subtype_val
+    Metric.isOpen_ball.preimage continuous_subtypeVal
   have h_ball_ne : ((↑) ⁻¹' Metric.ball (π g η) r : Set Orb).Nonempty :=
     ⟨⟨π g η, g, rfl⟩, Metric.mem_ball_self hr⟩
   obtain ⟨y, hy_ball, ⟨n, rfl⟩⟩ := hu_dense.inter_open_nonempty _ h_ball_open h_ball_ne
@@ -829,11 +835,11 @@ lemma mem_lpIntFiniteSupportSubmodule_iff {𝕜 : Type*} [RCLike 𝕜]
       refine (Set.finite_singleton n).subset fun m hm ↦ by_contra fun hmn ↦ ?_
       rw [Function.mem_support, lpIntBasisVec_apply] at hm
       exact hm (Pi.single_eq_of_ne hmn _)
-    · rw [lp.coeFn_zero]; simp
+    · rw [FunLike.coe_zero]; simp
     · intro x y _ _ hx hy
-      rw [lp.coeFn_add]; exact (hx.union hy).subset (Function.support_add _ _)
+      rw [FunLike.coe_add]; exact (hx.union hy).subset (Function.support_add _ _)
     · intro c x _ hx
-      rw [lp.coeFn_smul]; exact hx.subset (Function.support_const_smul_subset c _)
+      rw [FunLike.coe_smul]; exact hx.subset (Function.support_const_smul_subset c _)
   · intro hfin
     classical
     let S : Finset ℤ := hfin.toFinset
@@ -845,7 +851,7 @@ lemma mem_lpIntFiniteSupportSubmodule_iff {𝕜 : Type*} [RCLike 𝕜]
         induction T using Finset.induction_on with
         | empty => simp
         | insert a T ha ih =>
-          rw [Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply,
+          rw [Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply,
             smul_eq_mul, lpIntBasisVec_apply, ih, Finset.sum_insert ha]
       rw [hcoe S]
       by_cases hm : m ∈ S
@@ -891,7 +897,7 @@ noncomputable def lpIntHarmonicVec (𝕜 : Type*) [RCLike 𝕜] :
 lemma lpIntHarmonicVec_def (𝕜 : Type*) [RCLike 𝕜] :
     (lpIntHarmonicVec 𝕜 : ℤ → 𝕜) =
       fun n : ℤ ↦ RCLike.ofReal (K := 𝕜) (((n.natAbs : ℝ) + 1)⁻¹) := by
-  rw [lpIntHarmonicVec]
+  rw [lpIntHarmonicVec, lp.coe_mk]
 
 /-- Coordinate evaluation of `lpIntHarmonicVec 𝕜` at `n : ℤ`. -/
 @[simp, grind =]
@@ -974,7 +980,7 @@ noncomputable def cantorSignShiftRep (𝕜 : Type*) [RCLike 𝕜] :
         ext f n
         simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
           LinearIsometry.coe_toContinuousLinearMap, cantorSignShiftLinearIsometry,
-          LinearIsometry.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
+          LinearIsometry.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, lp.coe_mk,
           CantorSignShiftGroup.mul_sign, CantorSignShiftGroup.mul_shift]
         rw [show n - g.shift - h.shift = n - (g.shift + h.shift) by ring, ← mul_assoc]
         congr 1
@@ -1086,7 +1092,7 @@ theorem isTopIrreducible_cantorSignShiftRep (𝕜 : Type*) [RCLike 𝕜] :
         have hdiff_eq : u - cantorSignShiftRep 𝕜 flip_m u =
             lp.single (E := fun _ : ℤ ↦ 𝕜) 2 m ((2 : 𝕜) * (f : ℤ → 𝕜) m₀) := by
           ext n
-          rw [lp.coeFn_sub, Pi.sub_apply, cantorSignShiftRep_apply_apply, lp.single_apply]
+          rw [FunLike.coe_sub, Pi.sub_apply, cantorSignShiftRep_apply_apply, lp.single_apply]
           change (u : ℤ → 𝕜) n - (if decide (n = m) then (-1 : 𝕜) else 1) *
               (u : ℤ → 𝕜) (n - 0) =
             (Pi.single m ((2 : 𝕜) * (f : ℤ → 𝕜) m₀) : ℤ → 𝕜) n
@@ -1101,7 +1107,7 @@ theorem isTopIrreducible_cantorSignShiftRep (𝕜 : Type*) [RCLike 𝕜] :
             lp.single (E := fun _ : ℤ ↦ 𝕜) 2 m ((2 : 𝕜) * (f : ℤ → 𝕜) m₀) =
             lpIntBasisVec 𝕜 m := by
           ext n
-          rw [lp.coeFn_smul, Pi.smul_apply, lp.single_apply, lpIntBasisVec_apply]
+          rw [FunLike.coe_smul, Pi.smul_apply, lp.single_apply, lpIntBasisVec_apply]
           by_cases hnm : n = m
           · subst hnm; rw [Pi.single_eq_same, Pi.single_eq_same, smul_eq_mul, inv_mul_cancel₀ h2ne]
           · simp [Pi.single_eq_of_ne hnm]

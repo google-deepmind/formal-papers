@@ -31,6 +31,12 @@ delay differential equations $x'(t) = G(t, x_t)$, $x_0 = \Phi$.
   `ODE.existsUnique_isH1FDESolutionOn`.
 * Non-vacuity & sharpness witnesses: `ODE.not_isH1FDESolutionOn_const_of_ne`,
   `ODE.exists_ne_isH1FDESolutionOn_two_smul_sqrtEvalVec`.
+
+## References
+
+* Bernhard Aigner, Marcus Waurick, *A simple way to well-posedness in $H^{1}$ of a delay
+  differential equation from cell biology*, arXiv:2406.06630 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -126,15 +132,15 @@ theorem hasBoundedWeakDerivVec_restrictIntervalH1Vec {α : ℝ} (hbc : b ≤ c)
     (u : IntervalH1Vec ι a c) (t : Icc a b) :
     intervalH1VecRepL hab (restrictIntervalH1Vec hbc u) t =
       intervalH1VecRepL (hab.trans_le hbc) u
-        ⟨t.1, mem_Icc.mpr ⟨(mem_Icc.mp t.2).1, (mem_Icc.mp t.2).2.trans hbc⟩⟩ := by
+        ⟨t.val, mem_Icc.mpr ⟨(mem_Icc.mp t.property).1, (mem_Icc.mp t.property).2.trans hbc⟩⟩ := by
   have hac : a < c := hab.trans_le hbc
   ext i
   rw [intervalH1VecRepL_apply, restrictIntervalH1Vec_apply, intervalH1VecRepL_apply]
   let w : C(Icc a b, ℝ) :=
     ⟨fun s ↦ TauCeti.W1p.intervalRepresentativeL hac (u i)
-        ⟨s.1, mem_Icc.mpr ⟨(mem_Icc.mp s.2).1, (mem_Icc.mp s.2).2.trans hbc⟩⟩,
+        ⟨s.val, mem_Icc.mpr ⟨(mem_Icc.mp s.property).1, (mem_Icc.mp s.property).2.trans hbc⟩⟩,
       (TauCeti.W1p.intervalRepresentativeL hac (u i)).continuous.comp
-        (continuous_subtype_val.subtype_mk _)⟩
+        (continuous_subtypeVal.subtype_mk _)⟩
   have heq : TauCeti.W1p.intervalRepresentativeL hab
       (TauCeti.W1p.restrictL (SetLike.coe_subset_coe.mp (Ioo_subset_Ioo_right hbc)) (u i)) = w := by
     rw [TauCeti.W1p.intervalRepresentativeL_eq_iff]
@@ -272,10 +278,11 @@ theorem IsH1FDESolutionOn.rep_eq_add_integral (hneg : -h < 0) {hT₁ : 0 ≤ T�
     {Φ : IntervalH1Vec ι (-h) 0} {x : IntervalH1Vec ι (-h) T₁}
     (hx : IsH1FDESolutionOn hT₁ G Φ x) (t : Icc 0 T₁) (i : ι) :
     intervalH1VecRepL (hneg.trans_le hT₁) x
-        ⟨t.1, mem_Icc.mpr ⟨hneg.le.trans (mem_Icc.mp t.2).1, (mem_Icc.mp t.2).2⟩⟩ i =
+        ⟨t.val, mem_Icc.mpr ⟨hneg.le.trans (mem_Icc.mp t.property).1,
+          (mem_Icc.mp t.property).2⟩⟩ i =
       intervalH1VecRepL hneg Φ ⟨0, right_mem_Icc.mpr hneg.le⟩ i +
-        ∫ s in (0 : ℝ)..t.1,
-          G (projIcc 0 T₁ hT₁ s).1 (historyH1VecSegment x (projIcc 0 T₁ hT₁ s).2) i := by
+        ∫ s in (0 : ℝ)..t.val,
+          G (projIcc 0 T₁ hT₁ s).val (historyH1VecSegment x (projIcc 0 T₁ hT₁ s).property) i := by
   have hT₁' : -h < T₁ := hneg.trans_le hT₁
   have h0_eq : intervalH1VecRepL hT₁' x ⟨0, mem_Icc.mpr ⟨hneg.le, hT₁⟩⟩ =
       intervalH1VecRepL hneg Φ ⟨0, right_mem_Icc.mpr hneg.le⟩ := by
@@ -285,18 +292,18 @@ theorem IsH1FDESolutionOn.rep_eq_add_integral (hneg : -h < 0) {hT₁ : 0 ≤ T�
     simpa only [add_zero] using h0.symm
   have hftc := TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hT₁' (x i)
     ⟨0, mem_Icc.mpr ⟨hneg.le, hT₁⟩⟩
-    ⟨t.1, mem_Icc.mpr ⟨hneg.le.trans (mem_Icc.mp t.2).1, (mem_Icc.mp t.2).2⟩⟩
+    ⟨t.val, mem_Icc.mpr ⟨hneg.le.trans (mem_Icc.mp t.property).1, (mem_Icc.mp t.property).2⟩⟩
   rw [intervalH1VecRepL_apply, ← sub_add_cancel
       (TauCeti.W1p.intervalRepresentativeL hT₁' (x i) _)
       (TauCeti.W1p.intervalRepresentativeL hT₁' (x i) ⟨0, mem_Icc.mpr ⟨hneg.le, hT₁⟩⟩),
     ← hftc, add_comm]
   congr 1
   · simpa only [intervalH1VecRepL_apply] using congrFun h0_eq i
-  · rcases (mem_Icc.mp t.2).1.eq_or_lt with ht0 | ht_pos
+  · rcases (mem_Icc.mp t.property).1.eq_or_lt with ht0 | ht_pos
     · rw [← ht0, intervalIntegral.integral_same, intervalIntegral.integral_same]
     · rw [intervalIntegral.integral_of_le ht_pos.le, intervalIntegral.integral_of_le ht_pos.le,
         ← restrict_Ioo_eq_restrict_Ioc (μ := volume)]
-      have hsub : Ioo 0 t.1 ⊆ Ioo 0 T₁ := Ioo_subset_Ioo_right (mem_Icc.mp t.2).2
+      have hsub : Ioo 0 t.val ⊆ Ioo 0 T₁ := Ioo_subset_Ioo_right (mem_Icc.mp t.property).2
       refine integral_congr_ae ?_
       filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub (hx.2 i),
         ae_restrict_mem measurableSet_Ioo] with s hs hs_mem
@@ -306,7 +313,7 @@ theorem IsH1FDESolutionOn.rep_eq_add_integral (hneg : -h < 0) {hT₁ : 0 ≤ T�
 private lemma hasDerivWithinAt_of_continuous_rhs (hneg : -h < 0) (hT₁ : 0 ≤ T₁)
     {G : ℝ → IntervalH1Vec ι (-h) 0 → ι → ℝ} {Φ : IntervalH1Vec ι (-h) 0}
     {x : IntervalH1Vec ι (-h) T₁} (hx : IsH1FDESolutionOn hT₁ G Φ x)
-    (hcont : Continuous (fun t : Icc 0 T₁ ↦ G t.1 (historyH1VecSegment x t.2)))
+    (hcont : Continuous (fun t : Icc 0 T₁ ↦ G t.val (historyH1VecSegment x t.property)))
     {t : ℝ} (ht : t ∈ Icc 0 T₁) :
     HasDerivWithinAt
       (fun r ↦ intervalH1VecRepL (hneg.trans_le hT₁) x
@@ -314,7 +321,7 @@ private lemma hasDerivWithinAt_of_continuous_rhs (hneg : -h < 0) (hT₁ : 0 ≤ 
       (G t (historyH1VecSegment x ht)) (Icc 0 T₁) t := by
   rw [hasDerivWithinAt_pi]; intro i
   let g : ℝ → ℝ := fun s ↦
-    G (projIcc 0 T₁ hT₁ s).1 (historyH1VecSegment x (projIcc 0 T₁ hT₁ s).2) i
+    G (projIcc 0 T₁ hT₁ s).val (historyH1VecSegment x (projIcc 0 T₁ hT₁ s).property) i
   have hg_cont : Continuous g := ((continuous_apply i).comp hcont).comp continuous_projIcc
   let c₀ : ℝ := intervalH1VecRepL hneg Φ ⟨0, right_mem_Icc.mpr hneg.le⟩ i
   have hF_deriv : HasDerivWithinAt (fun r ↦ c₀ + ∫ s in (0 : ℝ)..r, g s) (g t) (Icc 0 T₁) t :=
@@ -344,16 +351,16 @@ theorem isH1FDESolutionOn_iff_hasDerivWithinAt (hneg : -h < 0) (hT₁ : 0 ≤ T�
     IsH1FDESolutionOn hT₁ G Φ x ↔
       (∀ s : Icc (-h) 0,
         intervalH1VecRepL (hneg.trans_le hT₁) x
-          ⟨s.1, mem_Icc.mpr ⟨(mem_Icc.mp s.2).1, (mem_Icc.mp s.2).2.trans hT₁⟩⟩ =
+          ⟨s.val, mem_Icc.mpr ⟨(mem_Icc.mp s.property).1, (mem_Icc.mp s.property).2.trans hT₁⟩⟩ =
           intervalH1VecRepL hneg Φ s) ∧
       ∀ (t : ℝ) (ht : t ∈ Icc 0 T₁),
         HasDerivWithinAt
           (fun r ↦ intervalH1VecRepL (hneg.trans_le hT₁) x
             (projIcc (-h) T₁ (hneg.trans_le hT₁).le r))
           (G t (historyH1VecSegment x ht)) (Icc 0 T₁) t := by
-  have hcont : Continuous (fun t : Icc 0 T₁ ↦ G t.1 (historyH1VecSegment x t.2)) :=
-    hG.comp_continuous (continuous_subtype_val.prodMk (continuous_historyH1VecSegment x))
-      fun t ↦ mk_mem_prod t.2 (mem_univ _)
+  have hcont : Continuous (fun t : Icc 0 T₁ ↦ G t.val (historyH1VecSegment x t.property)) :=
+    hG.comp_continuous (continuous_subtypeVal.prodMk (continuous_historyH1VecSegment x))
+      fun t ↦ mk_mem_prod t.property (mem_univ _)
   constructor
   · intro hx
     refine ⟨fun s ↦ ?_, fun t ht ↦ hasDerivWithinAt_of_continuous_rhs hneg hT₁ hx hcont ht⟩
@@ -426,10 +433,10 @@ theorem IsH1FDESolutionOn.contDiffOn (hneg : -h < 0) (hT₁ : 0 < T₁)
   rw [contDiffOn_one_iff_derivWithin huniq]
   refine ⟨fun t ht ↦ (hx.hasDerivWithinAt hneg hG ht).differentiableWithinAt, ?_⟩
   let g : ℝ → ι → ℝ := fun r ↦
-    G (projIcc 0 T₁ hT₁.le r).1 (historyH1VecSegment x (projIcc 0 T₁ hT₁.le r).2)
+    G (projIcc 0 T₁ hT₁.le r).val (historyH1VecSegment x (projIcc 0 T₁ hT₁.le r).property)
   have hg_cont : Continuous g :=
-    (hG.comp_continuous (continuous_subtype_val.prodMk (continuous_historyH1VecSegment x))
-      fun s ↦ mk_mem_prod s.2 (mem_univ _)).comp continuous_projIcc
+    (hG.comp_continuous (continuous_subtypeVal.prodMk (continuous_historyH1VecSegment x))
+      fun s ↦ mk_mem_prod s.property (mem_univ _)).comp continuous_projIcc
   refine hg_cont.continuousOn.congr fun t ht ↦ ?_
   rw [(hx.hasDerivWithinAt hneg hG ht).derivWithin (huniq t ht)]
   dsimp only [g]; simp only [projIcc_of_mem hT₁.le ht]
@@ -478,9 +485,9 @@ theorem IsH1FDESolutionOn.exists_hasBoundedWeakDerivVec {ι : Type*} [Finite ι]
     ∃ α : ℝ, 0 < α ∧ HasBoundedWeakDerivVec α x := by
   cases nonempty_fintype ι
   let g : C(Icc 0 T₁, ι → ℝ) :=
-    ⟨fun t ↦ G t.1 (historyH1VecSegment x t.2),
-      hG.comp_continuous (continuous_subtype_val.prodMk (continuous_historyH1VecSegment x))
-        fun t ↦ mk_mem_prod t.2 (hxU t.1 t.2)⟩
+    ⟨fun t ↦ G t.val (historyH1VecSegment x t.property),
+      hG.comp_continuous (continuous_subtypeVal.prodMk (continuous_historyH1VecSegment x))
+        fun t ↦ mk_mem_prod t.property (hxU t.val t.property)⟩
   have hbd := hasBoundedWeakDerivVec_of_solution_bound hneg hT₁ hΦ hx
     (fun t ht ↦ g.norm_coe_le_norm ⟨t, ht⟩)
   refine ⟨max 1 (max (max α₀ 0) (max ‖g‖ 0)), lt_of_lt_of_le zero_lt_one (le_max_left _ _), ?_⟩
@@ -543,13 +550,13 @@ theorem eq_of_isH1FDESolutionOn_on (hneg : -h < 0) (hT₂ : 0 ≤ T₂) {α₀ :
   have hy_bd : HasBoundedWeakDerivVec α y := hasBoundedWeakDerivVec_mono (le_max_right αx αy) hαy
   obtain ⟨L, hL⟩ := hG_lip α hα_pos
   let gx : C(Icc 0 T₂, ι → ℝ) :=
-    ⟨fun t ↦ G t.1 (historyH1VecSegment x t.2),
-      hG_cont.comp_continuous (continuous_subtype_val.prodMk (continuous_historyH1VecSegment x))
-        fun t ↦ mk_mem_prod t.2 (hxU t.1 t.2)⟩
+    ⟨fun t ↦ G t.val (historyH1VecSegment x t.property),
+      hG_cont.comp_continuous (continuous_subtypeVal.prodMk (continuous_historyH1VecSegment x))
+        fun t ↦ mk_mem_prod t.property (hxU t.val t.property)⟩
   let gy : C(Icc 0 T₂, ι → ℝ) :=
-    ⟨fun t ↦ G t.1 (historyH1VecSegment y t.2),
-      hG_cont.comp_continuous (continuous_subtype_val.prodMk (continuous_historyH1VecSegment y))
-        fun t ↦ mk_mem_prod t.2 (hyU t.1 t.2)⟩
+    ⟨fun t ↦ G t.val (historyH1VecSegment y t.property),
+      hG_cont.comp_continuous (continuous_subtypeVal.prodMk (continuous_historyH1VecSegment y))
+        fun t ↦ mk_mem_prod t.property (hyU t.val t.property)⟩
   let d : ℝ → ι → ℝ := fun r ↦ (gx - gy) (projIcc 0 T₂ hT₂ r)
   have hd_cont : Continuous d := (gx - gy).continuous.comp continuous_projIcc
   let ψ : ℝ → ℝ := fun r ↦ ‖d r‖ ^ 2
@@ -570,47 +577,50 @@ theorem eq_of_isH1FDESolutionOn_on (hneg : -h < 0) (hT₂ : 0 ≤ T₂) {α₀ :
     rw [PiLp.sub_apply, map_sub, hx0, hy0, sub_self, PiLp.zero_apply]
   have hw_rep_pos : ∀ (r : Icc 0 T₂) (i : ι),
       intervalH1VecRepL hT₂' w
-        ⟨r.1, mem_Icc.mpr ⟨hneg.le.trans (mem_Icc.mp r.2).1, (mem_Icc.mp r.2).2⟩⟩ i =
-        ∫ σ in (0 : ℝ)..r.1, d σ i := fun r i ↦ by
+        ⟨r.val, mem_Icc.mpr ⟨hneg.le.trans (mem_Icc.mp r.property).1,
+          (mem_Icc.mp r.property).2⟩⟩ i =
+        ∫ σ in (0 : ℝ)..r.val, d σ i := fun r i ↦ by
     let r' : Icc (-h) T₂ :=
-      ⟨r.1, mem_Icc.mpr ⟨hneg.le.trans (mem_Icc.mp r.2).1, (mem_Icc.mp r.2).2⟩⟩
+      ⟨r.val, mem_Icc.mpr ⟨hneg.le.trans (mem_Icc.mp r.property).1, (mem_Icc.mp r.property).2⟩⟩
     have hrx : intervalH1VecRepL hT₂' x r' i =
         intervalH1VecRepL hneg Φ ⟨0, right_mem_Icc.mpr hneg.le⟩ i +
-          ∫ σ in (0 : ℝ)..r.1, gx (projIcc 0 T₂ hT₂ σ) i := hx.rep_eq_add_integral hneg r i
+          ∫ σ in (0 : ℝ)..r.val, gx (projIcc 0 T₂ hT₂ σ) i := hx.rep_eq_add_integral hneg r i
     have hry : intervalH1VecRepL hT₂' y r' i =
         intervalH1VecRepL hneg Φ ⟨0, right_mem_Icc.mpr hneg.le⟩ i +
-          ∫ σ in (0 : ℝ)..r.1, gy (projIcc 0 T₂ hT₂ σ) i := hy.rep_eq_add_integral hneg r i
+          ∫ σ in (0 : ℝ)..r.val, gy (projIcc 0 T₂ hT₂ σ) i := hy.rep_eq_add_integral hneg r i
     have hw_sub : intervalH1VecRepL hT₂' w r' i =
         intervalH1VecRepL hT₂' x r' i - intervalH1VecRepL hT₂' y r' i := by
-      simp only [w, map_sub, ContinuousMap.sub_apply, Pi.sub_apply]
+      simp only [w, map_sub, sub_apply, Pi.sub_apply]
     have hgx_i : Continuous (fun σ ↦ gx (projIcc 0 T₂ hT₂ σ) i) :=
       ((continuous_apply i).comp gx.continuous).comp continuous_projIcc
     have hgy_i : Continuous (fun σ ↦ gy (projIcc 0 T₂ hT₂ σ) i) :=
       ((continuous_apply i).comp gy.continuous).comp continuous_projIcc
-    have hsub_int : (∫ σ in (0 : ℝ)..r.1, gx (projIcc 0 T₂ hT₂ σ) i) -
-        ∫ σ in (0 : ℝ)..r.1, gy (projIcc 0 T₂ hT₂ σ) i = ∫ σ in (0 : ℝ)..r.1, d σ i :=
-      (intervalIntegral.integral_sub (hgx_i.intervalIntegrable 0 r.1)
-        (hgy_i.intervalIntegrable 0 r.1)).symm
+    have hsub_int : (∫ σ in (0 : ℝ)..r.val, gx (projIcc 0 T₂ hT₂ σ) i) -
+        ∫ σ in (0 : ℝ)..r.val, gy (projIcc 0 T₂ hT₂ σ) i = ∫ σ in (0 : ℝ)..r.val, d σ i :=
+      (intervalIntegral.integral_sub (hgx_i.intervalIntegrable 0 r.val)
+        (hgy_i.intervalIntegrable 0 r.val)).symm
     change intervalH1VecRepL hT₂' w r' i = _
     linarith [hw_sub, hrx, hry, hsub_int]
   have hw_sq_pos : ∀ (r : Icc 0 T₂) (i : ι),
       intervalH1VecRepL hT₂' w
-        ⟨r.1, mem_Icc.mpr ⟨hneg.le.trans (mem_Icc.mp r.2).1, (mem_Icc.mp r.2).2⟩⟩ i ^ 2 ≤
-        T₂ * f r.1 := fun r i ↦ by
+        ⟨r.val, mem_Icc.mpr ⟨hneg.le.trans (mem_Icc.mp r.property).1,
+          (mem_Icc.mp r.property).2⟩⟩ i ^ 2 ≤
+        T₂ * f r.val := fun r i ↦ by
     rw [hw_rep_pos r i]
     have hdi_cont : Continuous (fun σ ↦ d σ i) := (continuous_apply i).comp hd_cont
     have hdi_le : ∀ σ, (d σ i) ^ 2 ≤ ψ σ := fun σ ↦ by
       have hpi : |d σ i| ≤ ‖d σ‖ := by simpa only [Real.norm_eq_abs] using norm_le_pi_norm (d σ) i
       simpa only [ψ, sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hpi 2
-    have hint_le : ∫ σ in (0 : ℝ)..r.1, d σ i ^ 2 ≤ f r.1 :=
-      intervalIntegral.integral_mono_on (mem_Icc.mp r.2).1
-        ((hdi_cont.pow 2).intervalIntegrable 0 r.1) (hψ_cont.intervalIntegrable 0 r.1)
+    have hint_le : ∫ σ in (0 : ℝ)..r.val, d σ i ^ 2 ≤ f r.val :=
+      intervalIntegral.integral_mono_on (mem_Icc.mp r.property).1
+        ((hdi_cont.pow 2).intervalIntegrable 0 r.val) (hψ_cont.intervalIntegrable 0 r.val)
         fun σ _ ↦ hdi_le σ
-    calc (∫ σ in (0 : ℝ)..r.1, d σ i) ^ 2
-        ≤ r.1 * ∫ σ in (0 : ℝ)..r.1, d σ i ^ 2 :=
-          sq_intervalIntegral_zero_le (mem_Icc.mp r.2).1 hdi_cont
-      _ ≤ r.1 * f r.1 := mul_le_mul_of_nonneg_left hint_le (mem_Icc.mp r.2).1
-      _ ≤ T₂ * f r.1 := mul_le_mul_of_nonneg_right (mem_Icc.mp r.2).2 (hf_nn (mem_Icc.mp r.2).1)
+    calc (∫ σ in (0 : ℝ)..r.val, d σ i) ^ 2
+        ≤ r.val * ∫ σ in (0 : ℝ)..r.val, d σ i ^ 2 :=
+          sq_intervalIntegral_zero_le (mem_Icc.mp r.property).1 hdi_cont
+      _ ≤ r.val * f r.val := mul_le_mul_of_nonneg_left hint_le (mem_Icc.mp r.property).1
+      _ ≤ T₂ * f r.val :=
+        mul_le_mul_of_nonneg_right (mem_Icc.mp r.property).2 (hf_nn (mem_Icc.mp r.property).1)
   have hseg_norm_sq : ∀ (t : ℝ) (ht : t ∈ Icc 0 T₂),
       ‖historyH1VecSegment w ht‖ ^ 2 ≤ (Fintype.card ι : ℝ) * (T₂ ^ 2 + 1) * f t := fun t ht ↦ by
     rw [norm_sq_intervalH1Vec]
@@ -653,8 +663,8 @@ theorem eq_of_isH1FDESolutionOn_on (hneg : -h < 0) (hT₂ : 0 ≤ T₂) {α₀ :
         have hg_res := TauCeti.W1p.gradient_restrictL_ae (U := ⟨Ioo (-h) 0, isOpen_Ioo⟩)
           (Omega := ⟨Ioo (-h) T₂, isOpen_Ioo⟩)
           (SetLike.coe_subset_coe.mp (Ioo_subset_Ioo_right hT₂)) (w i)
-        rw [hwi0, ← TauCeti.W1p.valueL_apply, map_zero] at hv_res
-        rw [hwi0, ← TauCeti.W1p.gradientL_apply, map_zero] at hg_res
+        rw [hwi0, map_zero] at hv_res
+        rw [hwi0, map_zero] at hg_res
         have hv0 :=
           Lp.coeFn_zero ℝ 2 (volume.restrict ((⟨Ioo (-h) 0, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ))
         simp only [Opens.coe_mk] at hv_res hg_res hv0
@@ -671,7 +681,7 @@ theorem eq_of_isH1FDESolutionOn_on (hneg : -h < 0) (hT₂ : 0 ≤ T₂) {α₀ :
             (Ioo_subset_Ioo_left hneg.le).trans (Ioo_subset_Ioo_right (mem_Icc.mp ht).2)
           have hgrad_sub : TauCeti.W1p.gradient (w i) =
               TauCeti.W1p.gradient (x i) - TauCeti.W1p.gradient (y i) := by
-            simp only [w, PiLp.sub_apply, TauCeti.W1p.gradient_sub]
+            simp only [w, PiLp.sub_apply, map_sub]
           have hcoe_sub := Lp.coeFn_sub (TauCeti.W1p.gradient (x i)) (TauCeti.W1p.gradient (y i))
           simp only [Opens.coe_mk] at hcoe_sub
           have hq_le_ae : ∀ᵐ r ∂(volume.restrict (Ioo 0 t)), q r ≤ T₂ * f t + ψ r := by
@@ -754,18 +764,18 @@ theorem eq_of_isH1FDESolutionOn_on (hneg : -h < 0) (hT₂ : 0 ≤ T₂) {α₀ :
   have hw_zero : w = 0 := by
     refine intervalH1VecRepL_injective hT₂' ?_
     ext s i
-    rw [map_zero, ContinuousMap.zero_apply, Pi.zero_apply]
-    rcases le_or_gt s.1 0 with hs0 | hs_pos
-    · have hs_neg : s.1 ∈ Icc (-h) 0 := mem_Icc.mpr ⟨(mem_Icc.mp s.2).1, hs0⟩
-      have hres := congrFun (intervalH1VecRepL_restrictIntervalH1Vec hneg hT₂ w ⟨s.1, hs_neg⟩) i
-      rw [hw_res0, map_zero, ContinuousMap.zero_apply, Pi.zero_apply] at hres
+    rw [map_zero, zero_apply, Pi.zero_apply]
+    rcases le_or_gt s.val 0 with hs0 | hs_pos
+    · have hs_neg : s.val ∈ Icc (-h) 0 := mem_Icc.mpr ⟨(mem_Icc.mp s.property).1, hs0⟩
+      have hres := congrFun (intervalH1VecRepL_restrictIntervalH1Vec hneg hT₂ w ⟨s.val, hs_neg⟩) i
+      rw [hw_res0, map_zero, zero_apply, Pi.zero_apply] at hres
       exact hres.symm
-    · have hs_cc : s.1 ∈ Icc 0 T₂ := mem_Icc.mpr ⟨hs_pos.le, (mem_Icc.mp s.2).2⟩
-      rw [hw_rep_pos ⟨s.1, hs_cc⟩ i]
-      have h0_on : EqOn (fun σ ↦ d σ i) 0 (uIcc 0 s.1) := fun σ hσ ↦ by
+    · have hs_cc : s.val ∈ Icc 0 T₂ := mem_Icc.mpr ⟨hs_pos.le, (mem_Icc.mp s.property).2⟩
+      rw [hw_rep_pos ⟨s.val, hs_cc⟩ i]
+      have h0_on : EqOn (fun σ ↦ d σ i) 0 (uIcc 0 s.val) := fun σ hσ ↦ by
         rw [uIcc_of_le hs_pos.le] at hσ
         exact congrFun (hd_zero σ (mem_Icc.mpr ⟨(mem_Icc.mp hσ).1,
-          (mem_Icc.mp hσ).2.trans (mem_Icc.mp s.2).2⟩)) i
+          (mem_Icc.mp hσ).2.trans (mem_Icc.mp s.property).2⟩)) i
       exact (intervalIntegral.integral_congr h0_on).trans intervalIntegral.integral_zero
   exact sub_eq_zero.mp hw_zero
 
@@ -854,7 +864,7 @@ private def rightIntegralH1Vec (hT₁ : 0 < T₁) (c₀ : ι → ℝ) (v : C(Icc
 private lemma rep_rightIntegralH1Vec (hT₁ : 0 < T₁) (c₀ : ι → ℝ) (v : C(Icc 0 T₁, ι → ℝ))
     (t : Icc 0 T₁) :
     intervalH1VecRepL hT₁ (rightIntegralH1Vec hT₁ c₀ v) t =
-      fun i ↦ c₀ i + ∫ s in (0 : ℝ)..t.1, v (projIcc 0 T₁ hT₁.le s) i :=
+      fun i ↦ c₀ i + ∫ s in (0 : ℝ)..t.val, v (projIcc 0 T₁ hT₁.le s) i :=
   (existsUnique_intervalH1VecRepL_eq hT₁ (rightIntegralFun_ac hT₁ c₀ v)
     (rightIntegralFun_memLp hT₁ c₀ v)).choose_spec.1 t
 
@@ -913,7 +923,7 @@ private lemma norm_rightIntegralH1Vec_sub_le (hT₁ : 0 < T₁) (c₀ : ι → �
           ((continuous_apply i).comp w.continuous).comp continuous_projIcc
         have hsub_i := intervalIntegral.integral_sub (hvi.intervalIntegrable (μ := volume) 0 s)
           (hwi.intervalIntegrable (μ := volume) 0 s)
-        simp only [d, map_sub, ContinuousMap.sub_apply, Pi.sub_apply]
+        simp only [d, map_sub, sub_apply, Pi.sub_apply]
         linarith [h1, h2, hsub_i]
       rw [hrep_d]
       have habs : |∫ r in (0 : ℝ)..s, (v - w) (projIcc 0 T₁ hT₁.le r) i| ≤ T₁ * ‖v - w‖ := by
@@ -940,7 +950,7 @@ private lemma norm_rightIntegralH1Vec_sub_le (hT₁ : 0 < T₁) (c₀ : ι → �
       have hgsub : TauCeti.W1p.gradient (d i) =
           TauCeti.W1p.gradient (rightIntegralH1Vec hT₁ c₀ v i) -
             TauCeti.W1p.gradient (rightIntegralH1Vec hT₁ c₀ w i) := by
-        simp only [d, PiLp.sub_apply, TauCeti.W1p.gradient_sub]
+        simp only [d, PiLp.sub_apply, map_sub]
       have hcoe := Lp.coeFn_sub (TauCeti.W1p.gradient (rightIntegralH1Vec hT₁ c₀ v i))
         (TauCeti.W1p.gradient (rightIntegralH1Vec hT₁ c₀ w i))
       simp only [Opens.coe_mk] at hcoe
@@ -949,7 +959,7 @@ private lemma norm_rightIntegralH1Vec_sub_le (hT₁ : 0 < T₁) (c₀ : ι → �
       rw [hgsub, hs, Pi.sub_apply, hgv, hgw]
       have hpi : |(v - w) (projIcc 0 T₁ hT₁.le s) i| ≤ ‖(v - w) (projIcc 0 T₁ hT₁.le s)‖ := by
         simpa only [Real.norm_eq_abs] using norm_le_pi_norm ((v - w) (projIcc 0 T₁ hT₁.le s)) i
-      simpa only [ContinuousMap.sub_apply, Pi.sub_apply, sq_abs] using
+      simpa only [sub_apply, Pi.sub_apply, sq_abs] using
         pow_le_pow_left₀ (abs_nonneg _) (hpi.trans ((v - w).norm_coe_le_norm _)) 2
     have hv_le :=
       (setIntegral_mono_ae_restrict hv_int (integrableOn_const hfin) hv_bd).trans_eq <| by
@@ -995,23 +1005,23 @@ private lemma norm_picardCurve_sub_le (hneg : -h < 0) (hT₁ : 0 < T₁)
   let u_w := rightIntegralH1Vec hT₁ c₀ w
   have hmatch0 : intervalH1VecRepL hneg (0 : IntervalH1Vec ι (-h) 0) ⟨0, right_mem_Icc.2 hneg.le⟩ =
       intervalH1VecRepL hT₁ (u_v - u_w) ⟨0, left_mem_Icc.2 hT₁.le⟩ := by
-    rw [map_zero, ContinuousMap.zero_apply, map_sub, ContinuousMap.sub_apply,
+    rw [map_zero, zero_apply, map_sub, sub_apply,
       ← match_rightIntegralH1Vec hneg hT₁ Φ v, ← match_rightIntegralH1Vec hneg hT₁ Φ w, sub_self]
   have hdiff_eq : picardCurve hneg hT₁ Φ v - picardCurve hneg hT₁ Φ w =
       glueIntervalH1Vec hneg hT₁ 0 (u_v - u_w) hmatch0 := by
     refine intervalH1VecRepL_injective (hneg.trans hT₁) ?_
-    ext s i; rw [map_sub, ContinuousMap.sub_apply, Pi.sub_apply]
-    rcases le_or_gt s.1 0 with hs0 | hs_pos
+    ext s i; rw [map_sub, sub_apply, Pi.sub_apply]
+    rcases le_or_gt s.val 0 with hs0 | hs_pos
     · rw [picardCurve, picardCurve,
         intervalH1VecRepL_glueIntervalH1Vec_of_le hneg hT₁ _ _ _ _ hs0,
         intervalH1VecRepL_glueIntervalH1Vec_of_le hneg hT₁ _ _ _ _ hs0,
         intervalH1VecRepL_glueIntervalH1Vec_of_le hneg hT₁ _ _ _ _ hs0,
-        sub_self, map_zero, ContinuousMap.zero_apply, Pi.zero_apply]
+        sub_self, map_zero, zero_apply, Pi.zero_apply]
     · rw [picardCurve, picardCurve,
         intervalH1VecRepL_glueIntervalH1Vec_of_ge hneg hT₁ _ _ _ _ hs_pos.le,
         intervalH1VecRepL_glueIntervalH1Vec_of_ge hneg hT₁ _ _ _ _ hs_pos.le,
         intervalH1VecRepL_glueIntervalH1Vec_of_ge hneg hT₁ _ _ _ _ hs_pos.le,
-        map_sub, ContinuousMap.sub_apply, Pi.sub_apply]
+        map_sub, sub_apply, Pi.sub_apply]
   have hnorm_eq : ‖picardCurve hneg hT₁ Φ v - picardCurve hneg hT₁ Φ w‖ = ‖u_v - u_w‖ := by
     have hsq : ‖picardCurve hneg hT₁ Φ v - picardCurve hneg hT₁ Φ w‖ ^ 2 = ‖u_v - u_w‖ ^ 2 := by
       rw [hdiff_eq, norm_sq_glueIntervalH1Vec, norm_zero, zero_pow two_ne_zero, zero_add]
@@ -1028,9 +1038,9 @@ theorem exists_isH1FDESolutionOn (hneg : -h < 0) (hT : 0 < T) {α₀ : ℝ}
       ∃ (α : ℝ) (x : IntervalH1Vec ι (-h) T₁),
         0 < α ∧ HasBoundedWeakDerivVec α x ∧ IsH1FDESolutionOn hT₁.le G Φ x := by
   let g₀ : C(Icc 0 T, ι → ℝ) :=
-    ⟨fun t ↦ G t.1 Φ,
-      hG.continuousOn.comp_continuous (continuous_subtype_val.prodMk continuous_const)
-        fun t ↦ mk_mem_prod t.2 (mem_univ Φ)⟩
+    ⟨fun t ↦ G t.val Φ,
+      hG.continuousOn.comp_continuous (continuous_subtypeVal.prodMk continuous_const)
+        fun t ↦ mk_mem_prod t.property (mem_univ Φ)⟩
   let M : ℝ := ‖g₀‖
   have hM_nn : 0 ≤ M := norm_nonneg g₀
   let α : ℝ := max (max α₀ 0) (M + 1)
@@ -1047,7 +1057,7 @@ theorem exists_isH1FDESolutionOn (hneg : -h < 0) (hT : 0 < T) {α₀ : ℝ}
   have hΦhat0 : historyH1VecSegment Φhat (left_mem_Icc.mpr hT.le) = Φ :=
     historyH1VecSegment_glue_zero hneg hT Φ (intervalH1VecConst c₀) hmatch_const
       (left_mem_Icc.mpr hT.le)
-  have hshift_cont : ContinuousAt (fun t : Icc 0 T ↦ historyH1VecSegment Φhat t.2)
+  have hshift_cont : ContinuousAt (fun t : Icc 0 T ↦ historyH1VecSegment Φhat t.property)
       ⟨0, left_mem_Icc.mpr hT.le⟩ := (continuous_historyH1VecSegment Φhat).continuousAt
   obtain ⟨δ₀, hδ₀_pos, hδ₀⟩ :=
     Metric.continuousAt_iff.mp hshift_cont _ (by positivity : 0 < (2 * ((L : ℝ) + 1))⁻¹)
@@ -1098,7 +1108,7 @@ theorem exists_isH1FDESolutionOn (hneg : -h < 0) (hT : 0 < T) {α₀ : ℝ}
     refine intervalH1VecRepL_injective (hneg.trans hT₁_pos) ?_
     ext s i
     rw [intervalH1VecRepL_restrictIntervalH1Vec (hneg.trans hT₁_pos) hT₁_le_T Φhat s]
-    rcases le_or_gt s.1 0 with hs0 | hs_pos
+    rcases le_or_gt s.val 0 with hs0 | hs_pos
     · rw [picardCurve, intervalH1VecRepL_glueIntervalH1Vec_of_le hneg hT₁_pos _ _ _ _ hs0,
         intervalH1VecRepL_glueIntervalH1Vec_of_le hneg hT _ _ _ _ hs0]
     · rw [picardCurve, intervalH1VecRepL_glueIntervalH1Vec_of_ge hneg hT₁_pos _ _ _ _ hs_pos.le,
@@ -1106,11 +1116,11 @@ theorem exists_isH1FDESolutionOn (hneg : -h < 0) (hT : 0 < T) {α₀ : ℝ}
         rep_rightIntegralH1Vec, intervalH1VecRepL_const]
       simp [c₀]
   let P : C(Icc 0 T₁, ι → ℝ) → C(Icc 0 T₁, ι → ℝ) := fun v ↦
-    ⟨fun t ↦ G t.1 (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2),
+    ⟨fun t ↦ G t.val (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property),
       hG.continuousOn.comp_continuous
-        (continuous_subtype_val.prodMk
+        (continuous_subtypeVal.prodMk
           (continuous_historyH1VecSegment (picardCurve hneg hT₁_pos Φ v)))
-        fun t ↦ mk_mem_prod (Icc_subset_Icc_right hT₁_le_T t.2) (mem_univ _)⟩
+        fun t ↦ mk_mem_prod (Icc_subset_Icc_right hT₁_le_T t.property) (mem_univ _)⟩
   let B : Set C(Icc 0 T₁, ι → ℝ) := Metric.closedBall 0 α
   have hB_complete : IsComplete B := Metric.isClosed_closedBall.isComplete
   have h0_mem : (0 : C(Icc 0 T₁, ι → ℝ)) ∈ B := Metric.mem_closedBall_self hα_pos.le
@@ -1123,19 +1133,19 @@ theorem exists_isH1FDESolutionOn (hneg : -h < 0) (hT : 0 < T) {α₀ : ℝ}
     have hv_norm : ‖v‖ ≤ α := by simpa only [B, Metric.mem_closedBall, dist_zero_right] using hv
     rw [Metric.mem_closedBall, dist_zero_right]
     refine (ContinuousMap.norm_le _ hα_pos.le).mpr fun t ↦ ?_
-    have ht_T : t.1 ∈ Icc 0 T := Icc_subset_Icc_right hT₁_le_T t.2
+    have ht_T : t.val ∈ Icc 0 T := Icc_subset_Icc_right hT₁_le_T t.property
     have hseg_v_bd : HasBoundedWeakDerivVec α
-        (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2) :=
-      hasBoundedWeakDerivVec_historyH1VecSegment (hcurve_bd hv) t.2
-    have hG_lip_t := (hL t.1 ht_T).norm_sub_le hseg_v_bd hΦ_α
-    have hG_Phi : ‖G t.1 Φ‖ ≤ M := g₀.norm_coe_le_norm ⟨t.1, ht_T⟩
-    have hseg0_eq : historyH1VecSegment (picardCurve hneg hT₁_pos Φ 0) t.2 =
+        (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property) :=
+      hasBoundedWeakDerivVec_historyH1VecSegment (hcurve_bd hv) t.property
+    have hG_lip_t := (hL t.val ht_T).norm_sub_le hseg_v_bd hΦ_α
+    have hG_Phi : ‖G t.val Φ‖ ≤ M := g₀.norm_coe_le_norm ⟨t.val, ht_T⟩
+    have hseg0_eq : historyH1VecSegment (picardCurve hneg hT₁_pos Φ 0) t.property =
         historyH1VecSegment Φhat ht_T := by
       rw [hpicard0_eq, historyH1VecSegment_restrictIntervalH1Vec]
     have hdist_0 : ‖historyH1VecSegment Φhat ht_T - Φ‖ < (2 * ((L : ℝ) + 1))⁻¹ := by
-      have hdt : dist (⟨t.1, ht_T⟩ : Icc 0 T) ⟨0, left_mem_Icc.mpr hT.le⟩ < δ₀ := by
-        rw [Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg (mem_Icc.mp t.2).1]
-        exact (mem_Icc.mp t.2).2.trans_lt hT₁_lt_δ₀
+      have hdt : dist (⟨t.val, ht_T⟩ : Icc 0 T) ⟨0, left_mem_Icc.mpr hT.le⟩ < δ₀ := by
+        rw [Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg (mem_Icc.mp t.property).1]
+        exact (mem_Icc.mp t.property).2.trans_lt hT₁_lt_δ₀
       have hd := hδ₀ hdt
       rwa [hΦhat0, dist_eq_norm] at hd
     have hL_shift : (L : ℝ) * ‖historyH1VecSegment Φhat ht_T - Φ‖ ≤ 1 / 2 := by
@@ -1145,18 +1155,18 @@ theorem exists_isH1FDESolutionOn (hneg : -h < 0) (hT : 0 < T) {α₀ : ℝ}
         _ = 1 / 2 := by
             have hne : (L : ℝ) + 1 ≠ 0 := by positivity
             rw [mul_inv, mul_left_comm, mul_inv_cancel₀ hne, mul_one, one_div]
-    have hseg_diff : ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2 - Φ‖ ≤
+    have hseg_diff : ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property - Φ‖ ≤
         Real.sqrt (C_card * T₁ * (1 + T₁ ^ 2)) * α +
           ‖historyH1VecSegment Φhat ht_T - Φ‖ := by
-      calc ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2 - Φ‖
-          ≤ ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2 -
-              historyH1VecSegment (picardCurve hneg hT₁_pos Φ 0) t.2‖ +
-            ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ 0) t.2 - Φ‖ :=
+      calc ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property - Φ‖
+          ≤ ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property -
+              historyH1VecSegment (picardCurve hneg hT₁_pos Φ 0) t.property‖ +
+            ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ 0) t.property - Φ‖ :=
             norm_sub_le_norm_sub_add_norm_sub _ _ _
         _ ≤ ‖picardCurve hneg hT₁_pos Φ v - picardCurve hneg hT₁_pos Φ 0‖ +
             ‖historyH1VecSegment Φhat ht_T - Φ‖ := by
             rw [← historyH1VecSegment_sub, hseg0_eq]
-            exact add_le_add (norm_historyH1VecSegment_le _ t.2) le_rfl
+            exact add_le_add (norm_historyH1VecSegment_le _ t.property) le_rfl
         _ ≤ Real.sqrt (C_card * T₁ * (1 + T₁ ^ 2)) * ‖v - 0‖ +
             ‖historyH1VecSegment Φhat ht_T - Φ‖ :=
             add_le_add (norm_picardCurve_sub_le hneg hT₁_pos Φ v 0) le_rfl
@@ -1164,8 +1174,9 @@ theorem exists_isH1FDESolutionOn (hneg : -h < 0) (hT : 0 < T) {α₀ : ℝ}
             ‖historyH1VecSegment Φhat ht_T - Φ‖ := by
             rw [sub_zero]
             exact add_le_add (mul_le_mul_of_nonneg_left hv_norm (Real.sqrt_nonneg _)) le_rfl
-    have hL_tot : (L : ℝ) * ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2 - Φ‖ ≤ 1 := by
-      calc (L : ℝ) * ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2 - Φ‖
+    have hL_tot : (L : ℝ) *
+        ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property - Φ‖ ≤ 1 := by
+      calc (L : ℝ) * ‖historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property - Φ‖
           ≤ (L : ℝ) * (Real.sqrt (C_card * T₁ * (1 + T₁ ^ 2)) * α +
               ‖historyH1VecSegment Φhat ht_T - Φ‖) :=
             mul_le_mul_of_nonneg_left hseg_diff (NNReal.coe_nonneg L)
@@ -1173,33 +1184,35 @@ theorem exists_isH1FDESolutionOn (hneg : -h < 0) (hT : 0 < T) {α₀ : ℝ}
               (L : ℝ) * ‖historyH1VecSegment Φhat ht_T - Φ‖ := by ring
         _ ≤ 1 / 2 + 1 / 2 := add_le_add hsqrt_bound hL_shift
         _ = 1 := by norm_num
-    have htri : ‖G t.1 (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2)‖ ≤
-        ‖G t.1 Φ‖ + ‖G t.1 (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2) - G t.1 Φ‖ := by
-      simpa only [add_sub_cancel] using norm_add_le (G t.1 Φ)
-        (G t.1 (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2) - G t.1 Φ)
+    have htri : ‖G t.val (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property)‖ ≤
+        ‖G t.val Φ‖ + ‖G t.val
+          (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property) - G t.val Φ‖ := by
+      simpa only [add_sub_cancel] using norm_add_le (G t.val Φ)
+        (G t.val (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property) - G t.val Φ)
     have hM1_le_α : M + 1 ≤ α := le_max_right _ _
-    change ‖G t.1 (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.2)‖ ≤ α
+    change ‖G t.val (historyH1VecSegment (picardCurve hneg hT₁_pos Φ v) t.property)‖ ≤ α
     linarith [htri, hG_Phi, hG_lip_t, hL_tot]
   have hcontr : ContractingWith (1 / 2) (hmaps.restrict P B B) := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
     rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
     push_cast
     refine (ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦ ?_
-    have ht_T : t.1 ∈ Icc 0 T := Icc_subset_Icc_right hT₁_le_T t.2
-    have hlip_t := (hL t.1 ht_T).norm_sub_le
-      (hasBoundedWeakDerivVec_historyH1VecSegment (hcurve_bd v.2) t.2)
-      (hasBoundedWeakDerivVec_historyH1VecSegment (hcurve_bd w.2) t.2)
+    have ht_T : t.val ∈ Icc 0 T := Icc_subset_Icc_right hT₁_le_T t.property
+    have hlip_t := (hL t.val ht_T).norm_sub_le
+      (hasBoundedWeakDerivVec_historyH1VecSegment (hcurve_bd v.property) t.property)
+      (hasBoundedWeakDerivVec_historyH1VecSegment (hcurve_bd w.property) t.property)
     rw [← historyH1VecSegment_sub] at hlip_t
-    calc ‖(P v.1 - P w.1) t‖
+    calc ‖(P v.val - P w.val) t‖
         ≤ (L : ℝ) * ‖historyH1VecSegment
-            (picardCurve hneg hT₁_pos Φ v.1 - picardCurve hneg hT₁_pos Φ w.1) t.2‖ := hlip_t
-      _ ≤ (L : ℝ) * ‖picardCurve hneg hT₁_pos Φ v.1 - picardCurve hneg hT₁_pos Φ w.1‖ :=
-          mul_le_mul_of_nonneg_left (norm_historyH1VecSegment_le _ t.2) (NNReal.coe_nonneg L)
-      _ ≤ (L : ℝ) * (Real.sqrt (C_card * T₁ * (1 + T₁ ^ 2)) * ‖v.1 - w.1‖) :=
-          mul_le_mul_of_nonneg_left (norm_picardCurve_sub_le hneg hT₁_pos Φ v.1 w.1)
+            (picardCurve hneg hT₁_pos Φ v.val - picardCurve hneg hT₁_pos Φ w.val)
+            t.property‖ := hlip_t
+      _ ≤ (L : ℝ) * ‖picardCurve hneg hT₁_pos Φ v.val - picardCurve hneg hT₁_pos Φ w.val‖ :=
+          mul_le_mul_of_nonneg_left (norm_historyH1VecSegment_le _ t.property) (NNReal.coe_nonneg L)
+      _ ≤ (L : ℝ) * (Real.sqrt (C_card * T₁ * (1 + T₁ ^ 2)) * ‖v.val - w.val‖) :=
+          mul_le_mul_of_nonneg_left (norm_picardCurve_sub_le hneg hT₁_pos Φ v.val w.val)
             (NNReal.coe_nonneg L)
-      _ = ((L : ℝ) * Real.sqrt (C_card * T₁ * (1 + T₁ ^ 2))) * ‖v.1 - w.1‖ := by ring
-      _ ≤ (1 / 2) * ‖v.1 - w.1‖ := mul_le_mul_of_nonneg_right hcontr_bound (norm_nonneg _)
+      _ = ((L : ℝ) * Real.sqrt (C_card * T₁ * (1 + T₁ ^ 2))) * ‖v.val - w.val‖ := by ring
+      _ ≤ (1 / 2) * ‖v.val - w.val‖ := mul_le_mul_of_nonneg_right hcontr_bound (norm_nonneg _)
   obtain ⟨v_star, hv_mem, hv_fix, -, -⟩ :=
     hcontr.exists_fixedPoint' hB_complete hmaps h0_mem (edist_ne_top _ _)
   let x := picardCurve hneg hT₁_pos Φ v_star
@@ -1273,13 +1286,13 @@ theorem exists_ne_isH1FDESolutionOn_two_smul_sqrtEvalVec {ι : Type*} [Finite ι
   cases nonempty_fintype ι
   have hneg : (-1 : ℝ) < 0 := by norm_num
   let v₂ : C(Icc (0 : ℝ) 1, ι → ℝ) :=
-    ⟨fun t _ ↦ 2 * t.1, continuous_pi fun _ ↦ continuous_const.mul continuous_subtype_val⟩
+    ⟨fun t _ ↦ 2 * t.val, continuous_pi fun _ ↦ continuous_const.mul continuous_subtypeVal⟩
   let x₂ : IntervalH1Vec ι (-1) 1 := picardCurve hneg zero_lt_one 0 v₂
   have hv₂_norm : ‖v₂‖ ≤ 2 := (ContinuousMap.norm_le _ (by norm_num)).mpr fun t ↦
     (pi_norm_le_iff_of_nonneg (by norm_num)).mpr fun _ ↦ by
       dsimp only [v₂, ContinuousMap.coe_mk]
-      rw [Real.norm_eq_abs, abs_of_nonneg (by linarith [(mem_Icc.mp t.2).1])]
-      linarith [(mem_Icc.mp t.2).2]
+      rw [Real.norm_eq_abs, abs_of_nonneg (by linarith [(mem_Icc.mp t.property).1])]
+      linarith [(mem_Icc.mp t.property).2]
   have hx₂_bd : HasBoundedWeakDerivVec 2 x₂ :=
     (hasBoundedWeakDerivVec_glueIntervalH1Vec_iff hneg zero_lt_one 0 _ _).mpr
       ⟨hasBoundedWeakDerivVec_zero (by norm_num),
@@ -1290,7 +1303,7 @@ theorem exists_ne_isH1FDESolutionOn_two_smul_sqrtEvalVec {ι : Type*} [Finite ι
     intro t ht i
     rw [show x₂ = picardCurve hneg zero_lt_one 0 v₂ from rfl, picardCurve,
       intervalH1VecRepL_glueIntervalH1Vec_of_ge hneg zero_lt_one _ _ _ _ (mem_Icc.mp ht).1,
-      rep_rightIntegralH1Vec, map_zero, ContinuousMap.zero_apply]
+      rep_rightIntegralH1Vec, map_zero, zero_apply]
     dsimp only
     rw [Pi.zero_apply, zero_add]
     have hcongr : ∫ s in (0 : ℝ)..t, v₂ (projIcc 0 1 zero_le_one s) i =
@@ -1310,11 +1323,11 @@ theorem exists_ne_isH1FDESolutionOn_two_smul_sqrtEvalVec {ι : Type*} [Finite ι
   refine ⟨0, x₂, ?_, hasBoundedWeakDerivVec_zero (by norm_num), hx₂_bd, ?_, ?_⟩
   · intro h0_eq
     have h1 := hx₂_rep_pos 1 (right_mem_Icc.2 zero_le_one) i₀
-    rw [← h0_eq, map_zero, ContinuousMap.zero_apply, Pi.zero_apply] at h1
+    rw [← h0_eq, map_zero, zero_apply, Pi.zero_apply] at h1
     norm_num at h1
   · refine ⟨(historyH1VecSegment_zero (left_mem_Icc.mpr zero_le_one)).trans rfl, fun i ↦ ?_⟩
     have hg0 : TauCeti.W1p.gradient ((0 : IntervalH1Vec ι (-1) 1) i) = 0 := by
-      rw [PiLp.zero_apply, ← TauCeti.W1p.gradientL_apply, map_zero]
+      rw [PiLp.zero_apply, map_zero]
     rw [hg0]
     filter_upwards [Lp.coeFn_zero ℝ 2
       (volume.restrict ((⟨Ioo (-1 : ℝ) 1, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ))
@@ -1322,7 +1335,7 @@ theorem exists_ne_isH1FDESolutionOn_two_smul_sqrtEvalVec {ι : Type*} [Finite ι
       with t ht _
     simp only [Opens.coe_mk, Pi.zero_apply] at ht
     simp only [ht, historyH1VecSegment_zero, Pi.smul_apply, sqrtEvalVec_apply, PiLp.zero_apply,
-      map_zero, ContinuousMap.zero_apply, abs_zero, Real.sqrt_zero, smul_eq_mul, mul_zero]
+      map_zero, zero_apply, abs_zero, Real.sqrt_zero, smul_eq_mul, mul_zero]
   · refine ⟨historyH1VecSegment_glue_zero hneg zero_lt_one 0 _ _ (left_mem_Icc.mpr zero_le_one),
       fun i ↦ ?_⟩
     have hgr_r := gradient_glueIntervalH1_ae_right hneg zero_lt_one ((0 : IntervalH1Vec ι (-1) 0) i)

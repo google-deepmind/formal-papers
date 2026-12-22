@@ -53,6 +53,12 @@ axioms:
   `Matrix.vecL2Norm_vecRestrict_mulVec_vecRestrict_le_avg_card_mul`,
   `Matrix.vecL2Norm_mulVec_const_fin2_eq`,
   `Matrix.exists_vecL2Norm_mulVec_eq_avg_card_mul_fin2`.
+
+## References
+
+* Yun-Bin Zhao, Zhong-Feng Sun, *Splitting Alternating Algorithms for Sparse Solutions of Linear
+  Systems with Concatenated Orthogonal Matrices*, arXiv:2509.24558 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -290,7 +296,7 @@ private lemma sum_sdiff_sq_le_of_isTopMagnitudeSupport {m : Type*} [Fintype m] [
   by_cases hemp : T \ S = ∅
   · rw [hemp, Finset.sum_empty]; exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   · obtain ⟨j₀, hj₀, hmax⟩ := Finset.exists_max_image (T \ S) (fun j ↦ z j ^ 2)
-      (Finset.nonempty_iff_ne_empty.mpr hemp)
+      (Finset.nonempty_of_ne_empty hemp)
     exact ((Finset.sum_le_card_nsmul _ _ _ hmax).trans
       (nsmul_le_nsmul_left (sq_nonneg (z j₀)) hcard_sdiff)).trans <|
       Finset.card_nsmul_le_sum (S \ T) (fun i ↦ z i ^ 2) (z j₀ ^ 2) fun i hi ↦ by

@@ -7,6 +7,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Virial Oscillatory Tightening of the Diagonal Sextic Bessel Integral
@@ -29,6 +30,11 @@ Virial identity on the Liouville–Green WKB system:
 * `Real.integral_Ioc_besselJ_pow_exp_le`: sub-turning `L^p` integral bound on `(0, n]`.
 * `Real.besselSexticDiag_self_le_tight`, `Real.besselSexticDiag_self_le`: Virial-tightened
   `O(n^{-2/3})` upper bound on `Real.besselSexticDiag n n n`.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +162,7 @@ theorem integral_Ioc_besselJ_pow_exp_le {n : ℕ} (hn : 8 ≤ n) (p : ℕ) {κ :
     have hpn : ((n : ℝ) ^ (-(1 : ℝ) / 3)) ^ p = (n : ℝ) ^ (-(p : ℝ) / 3) := by
       rw [← rpow_natCast ((n : ℝ) ^ _), ← rpow_mul hn_pos.le]; congr 1; ring
     have he : (exp (-(2 / (3 * √(n : ℝ))) * ((n : ℝ) - r) ^ ((3 : ℝ) / 2))) ^ p = f_exp r := by
-      rw [← exp_nat_mul]; dsimp only [f_exp]; congr 1; rw [hκ]
+      rw [← exp_natCast_mul]; dsimp only [f_exp]; congr 1; rw [hκ]
       field_simp [(sqrt_pos.mpr hn_pos).ne']
     exact hle.trans_eq (by rw [mul_pow, mul_pow, hpn, he])
   have hg_int : IntegrableOn (fun r ↦ besselJ (n : ℝ) r ^ p) (Ioc 0 (n : ℝ)) :=

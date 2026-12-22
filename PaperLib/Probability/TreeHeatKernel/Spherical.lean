@@ -6,7 +6,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Analysis.Normed.Group.Tannery
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import PaperLib.Probability.RandomWalk.LatticeWalk.HeatKernel
 
 /-!
@@ -38,6 +38,12 @@ ratio asymptotics, and CMS (i)–(iii) in both `Real.besselI` and 1D lattice hea
   `ProbabilityTheory.treeHeatKernelProfile_two_sided_bounds`,
   `ProbabilityTheory.treeHeatKernelProfile_two_sided_bounds_contSrw1D`,
   `ProbabilityTheory.treeHeatKernelProfile_pos`, `ProbabilityTheory.treeHeatKernelProfile_antitone`.
+
+## References
+
+* Edagardo Álvarez, Marina Murillo-Arcila, Rodrigo Ponce, Juan C. Pozo, *Logarithmic Bramson
+  correction for Fisher--KPP equations on homogeneous trees*, arXiv:2609.33805 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -890,7 +896,7 @@ theorem summable_treeHeatKernelProfile_series {q : ℕ} (hq : 2 ≤ q) {t : ℝ}
       (mul_nonneg (Real.rpow_nonneg (q_pos hq).le _) (by positivity))).trans_eq
       (by push_cast; ring))
 
-/-- **CMS (ii) Bessel difference series** (`\label{heatkernel}` (i)). -/
+/-- **CMS (ii) Bessel difference series** ( (i)). -/
 theorem treeHeatKernelProfile_eq_besselDiff {q : ℕ} (hq : 2 ≤ q) {t : ℝ} (ht : 0 < t) (n : ℕ) :
     treeHeatKernelProfile q t n = Real.exp (-t) * (q : ℝ) ^ (-(n : ℝ) / 2) *
       ∑' k : ℕ, (q : ℝ) ^ (-(k : ℝ)) *
@@ -906,7 +912,7 @@ theorem treeHeatKernelProfile_eq_besselDiff {q : ℕ} (hq : 2 ≤ q) {t : ℝ} (
     show ((n + 2 * k + 1 : ℕ) : ℝ) + 1 = ((n + 2 * k + 2 : ℕ) : ℝ) by push_cast; ring] at hrec
   rw [hrec]; ring
 
-/-- **CMS (i) 1D lattice heat kernel difference series** (`\label{heatkernel}` (i)), expressed via
+/-- **CMS (i) 1D lattice heat kernel difference series** ( (i)), expressed via
 `TauCeti.Probability.contSrw1D` (which coincides with `Lattice.heatKernel (1 / 2)`). -/
 theorem treeHeatKernelProfile_eq_contSrw1D_diff {q : ℕ} (hq : 2 ≤ q) {t : ℝ} (ht : 0 < t)
     (n : ℕ) :
@@ -920,7 +926,7 @@ theorem treeHeatKernelProfile_eq_contSrw1D_diff {q : ℕ} (hq : 2 ≤ q) {t : �
   rw [TauCeti.Probability.contSrw1D_eq_exp_mul_besselI,
     TauCeti.Probability.contSrw1D_eq_exp_mul_besselI]; simp only [Int.natAbs_natCast]; ring
 
-/-- **CMS (ii) 1D lattice heat kernel series** (`\label{heatkernel}` (ii)) in `contSrw1D` form. -/
+/-- **CMS (ii) 1D lattice heat kernel series** ( (ii)) in `contSrw1D` form. -/
 theorem treeHeatKernelProfile_eq_contSrw1D_series {q : ℕ} (hq : 2 ≤ q) {t : ℝ} (ht : 0 < t)
     (n : ℕ) :
     treeHeatKernelProfile q t n =
@@ -951,7 +957,7 @@ theorem treeHeatKernelProfile_pos {q : ℕ} (hq : 2 ≤ q) {t : ℝ} (ht : 0 < t
     mul_nonneg (mul_nonneg (Real.rpow_nonneg hq0.le _) (by positivity))
       (besselI_nat_nonneg _ hu.le))
 
-/-! ### CMS (i) Spectral Integral Representation (`\label{inversionT}`) -/
+/-! ### CMS (i) Spectral Integral Representation -/
 
 private lemma fourier_kernel_hasSum {q : ℕ} (hq : 2 ≤ q) (n : ℕ) (θ : ℝ) :
     HasSum (fun k : ℕ => (q : ℝ) ^ (-(k : ℝ)) *
@@ -970,7 +976,7 @@ private lemma fourier_kernel_hasSum {q : ℕ} (hq : 2 ≤ q) (n : ℕ) (θ : ℝ
   have hterm : ∀ k : ℕ, (q : ℝ) ^ (-(k : ℝ)) * (Real.cos (((n + 2 * k : ℕ) : ℝ) * θ) -
       Real.cos (((n + 2 * k + 2 : ℕ) : ℝ) * θ)) = (w * z ^ k).re := fun k => by
     have hzk : z ^ k = (((q : ℝ) ^ (-(k : ℝ)) : ℝ) : ℂ) * eI (((2 * k : ℕ) : ℝ) * θ) := by
-      rw [mul_pow, ← Complex.exp_nat_mul]; congr 1
+      rw [mul_pow, ← Complex.exp_natCast_mul]; congr 1
       · simp only [rC, ← Complex.ofReal_pow, q_rpow_neg_nat hq]
       · congr 1; push_cast; ring
     have hexpand : w * z ^ k = (((q : ℝ) ^ (-(k : ℝ)) : ℝ) : ℂ) *
@@ -1140,7 +1146,7 @@ private lemma spectral_integral_exp_eq_besselDiff {q : ℕ} (hq : 2 ≤ q) (u : 
   have hpow_ne : (q : ℝ) ^ ((n : ℝ) / 2) ≠ 0 := (Real.rpow_pos_of_pos hq0 _).ne'
   field_simp [hq0.ne', hlog.ne', hpi.ne', hq1.ne', hpow_ne]
 
-/-- **CMS (i) Exact spectral integral representation** (`\label{inversionT}`). -/
+/-- **CMS (i) Exact spectral integral representation**. -/
 theorem treeHeatKernelProfile_eq_spectralIntegral {q : ℕ} (hq : 2 ≤ q) {t : ℝ} (ht : 0 < t)
     (n : ℕ) :
     treeHeatKernelProfile q t n = ((q : ℝ) * Real.log q / (2 * Real.pi * (q + 1))) *
@@ -1164,7 +1170,7 @@ theorem treeHeatKernelProfile_eq_spectralIntegral {q : ℕ} (hq : 2 ≤ q) {t : 
 
 /-! ### CMS (iii) Two-Sided Upper and Lower Estimates -/
 
-/-- **CMS (iii) Two-sided estimates in `Real.besselI` form** (`\label{heatkernel}` (iii)). -/
+/-- **CMS (iii) Two-sided estimates in `Real.besselI` form** ( (iii)). -/
 theorem treeHeatKernelProfile_two_sided_bounds {q : ℕ} (hq : 2 ≤ q) {t : ℝ} (ht : 0 < t) (n : ℕ) :
     ((q + 1 : ℝ) / Real.sqrt q) * (Real.exp (-t) / t) * ((1 + (n : ℝ)) * (q : ℝ) ^ (-(n : ℝ) / 2)) *
         Real.besselI ((n + 1 : ℕ) : ℝ) (treeDiffusivity q t) ≤
@@ -1236,7 +1242,7 @@ theorem treeHeatKernelProfile_two_sided_bounds {q : ℕ} (hq : 2 ≤ q) {t : ℝ
     field_simp [hsq0.ne', hqm1.ne', ht.ne']
 
 /-- **CMS (iii) Two-sided estimates in 1D lattice heat kernel (`contSrw1D` /
-`Lattice.heatKernel (1 / 2)`) form** (`\label{heatkernel}` (iii) and `\cite[Prop. 2.5]{CMS}`). -/
+`Lattice.heatKernel (1 / 2)`) form** ( (iii) and `\cite[Prop. 2.5]{CMS}`). -/
 theorem treeHeatKernelProfile_two_sided_bounds_contSrw1D {q : ℕ} (hq : 2 ≤ q) {t : ℝ} (ht : 0 < t)
     (n : ℕ) :
     ((q + 1 : ℝ) / Real.sqrt q) * (Real.exp (-(1 - realSphericalEigenvalue q 0) * t) / t) *

@@ -7,12 +7,12 @@ import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Connection
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Contiguous
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Kummer
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Pfaff Transformation, Terminating Evaluation at `2`, and Gauss's Second Summation Theorem
@@ -39,6 +39,11 @@ clearing to general characteristic-zero topological fields `K`).
   `Real.ordinaryHypergeometric_gaussSecond_one_one`,
   `Real.ordinaryHypergeometric_gaussSecond_pole_sharpness`,
   `Complex.ordinaryHypergeometric_gaussSecond_I`.
+
+## References
+
+* Arjun K. Rathie, John M. Campbell, *Generalizations and variants of Knuth's old sum*,
+  arXiv:2205.05905 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,25 +57,11 @@ namespace Hypergeometric
 
 section TerminatingTwo
 
-private lemma ascPochhammer_two_mul_eval {K : Type*} [Field K] [CharZero K] (n : ℕ) (a : K) :
-    (ascPochhammer K (2 * n)).eval (2 * a) =
-      (2 : K) ^ (2 * n) * (ascPochhammer K n).eval a *
-        (ascPochhammer K n).eval (a + 1 / 2) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega, ascPochhammer_succ_eval,
-      ascPochhammer_succ_eval, ih, ascPochhammer_succ_eval, ascPochhammer_succ_eval, pow_add]
-    push_cast
-    have h2 : (2 : K) ≠ 0 := two_ne_zero
-    field_simp [h2]
-    ring
-
 /-- **Pochhammer duplication nonvanishing**: if `(2 * a)_{2n} ≠ 0`, then `(a + 1 / 2)_n ≠ 0`. -/
 theorem ascPochhammer_two_mul_ne_zero_imp {K : Type*} [Field K] [CharZero K] {n : ℕ} {a : K}
     (h : (ascPochhammer K (2 * n)).eval (2 * a) ≠ 0) :
     (ascPochhammer K n).eval (a + 1 / 2) ≠ 0 := by
-  rw [ascPochhammer_two_mul_eval] at h
+  rw [TauCeti.ascPochhammer_eval_two_mul] at h
   exact right_ne_zero_of_mul h
 
 /-- **Pfaff's linear transformation for terminating `₂F₁(-n, b; c; z)`**: whenever `z ≠ 1` and
@@ -116,22 +107,22 @@ theorem ordinaryHypergeometric_neg_natCast_pfaff {K : Type*} [Field K] [CharZero
   rw [sum_congr rfl hshift]; simp_rw [range_eq_Ico]; rw [sum_Ico_Ico_comm]; simp_rw [← range_eq_Ico]
   refine sum_congr rfl fun m hm ↦ ?_
   have hcm : (ascPochhammer K m).eval c ≠ 0 :=
-    ascPochhammer_eval_ne_zero_of_le (Nat.lt_succ_iff.mp (mem_range.mp hm)) hc
+    TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.lt_succ_iff.mp (mem_range.mp hm)) hc
   have hinner :
       ∑ k ∈ range (m + 1), (n.choose k : K) * ((n - k).choose (m - k) : K) * (-1 : K) ^ (m - k) *
           ((ascPochhammer K k).eval (c - b) / (ascPochhammer K k).eval c) * z ^ m =
         ((-1 : K) ^ m * (n.choose m : K) / (ascPochhammer K m).eval c * z ^ m) *
-          ∑ k ∈ range (m + 1), (m.choose k : K) * (-1 : K) ^ k *
+          ∑ k ∈ range (m + 1), (-1 : K) ^ k * (m.choose k : K) *
             (ascPochhammer K k).eval (c - b) * (ascPochhammer K (m - k)).eval (c + k) := by
     rw [mul_sum]; refine sum_congr rfl fun k hk ↦ ?_
     have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
-    have hck : (ascPochhammer K k).eval c ≠ 0 := ascPochhammer_eval_ne_zero_of_le hkm hcm
+    have hck : (ascPochhammer K k).eval c ≠ 0 := TauCeti.ascPochhammer_eval_ne_zero_of_le hkm hcm
     have hcomb : (n.choose k : K) * ((n - k).choose (m - k) : K) =
         (n.choose m : K) * (m.choose k : K) := by
       exact_mod_cast (Nat.choose_mul (n := n) (k := m) (s := k) hkm).symm
     have hpoch : (ascPochhammer K m).eval c =
         (ascPochhammer K k).eval c * (ascPochhammer K (m - k)).eval (c + k) := by
-      have h := ascPochhammer_eval_add (R := K) k (m - k) c; rwa [Nat.add_sub_of_le hkm] at h
+      have h := TauCeti.ascPochhammer_add_eval c k (m - k); rwa [Nat.add_sub_of_le hkm] at h
     have hsign : (-1 : K) ^ (m - k) = (-1 : K) ^ m * (-1 : K) ^ k := by
       calc (-1 : K) ^ (m - k) = (-1 : K) ^ (m - k) * ((-1 : K) ^ k * (-1 : K) ^ k) := by
             rw [← mul_pow]; norm_num
@@ -140,7 +131,7 @@ theorem ordinaryHypergeometric_neg_natCast_pfaff {K : Type*} [Field K] [CharZero
         (ascPochhammer K (m - k)).eval (c + k) / (ascPochhammer K m).eval c := by
       rw [eq_div_iff hcm, hpoch]; field_simp [hck]
     rw [hcomb, hsign, div_eq_mul_inv, hinv]; ring
-  rw [hinner, sum_choose_neg_one_pow_ascPochhammer]; ring
+  rw [hinner, TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer, sub_sub_cancel]; ring
 
 /-- **Odd-degree terminating Gauss second evaluation at `z = 2`**: for every `n : ℕ` and `a : K`
 with `(2 * a)_{2n + 1} ≠ 0`, `₂F₁(-(2n + 1), a; 2a; 2) = 0`. -/
@@ -185,7 +176,8 @@ private lemma wz_summand_telescope {K : Type*} [Field K] [CharZero K] [Topologic
     have hk_le : k ≤ 2 * n + 2 := Nat.lt_succ_iff.mp (mem_range.mp hk)
     have hk_fac : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
     have h2nk_fac : ((2 * n + 2 - k)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    have h2ak : (ascPochhammer K k).eval (2 * a) ≠ 0 := ascPochhammer_eval_ne_zero_of_le hk_le hc
+    have h2ak : (ascPochhammer K k).eval (2 * a) ≠ 0 :=
+      TauCeti.ascPochhammer_eval_ne_zero_of_le hk_le hc
     have hTn1_eq : T (n + 1) k = (2 * (n : K) + 2) * B k := by
       have hnat : ((2 * (n + 1)).choose k : K) * (((2 * n + 2 - k)! : K) * (k ! : K)) =
           (2 * (n : K) + 2) * ((2 * n + 1)! : K) := by
@@ -230,7 +222,7 @@ private lemma wz_summand_telescope {K : Type*} [Field K] [CharZero K] [Topologic
       by_cases hk2 : k = 2 * n + 2
       · subst hk2; simp [G]
       · have h2ak1_ne : (2 * a + (k : K)) ≠ 0 := by
-          have h := ascPochhammer_eval_ne_zero_of_le (by omega : k + 1 ≤ 2 * n + 2) hc
+          have h := TauCeti.ascPochhammer_eval_ne_zero_of_le (by omega : k + 1 ≤ 2 * n + 2) hc
           rw [ascPochhammer_succ_eval] at h; exact right_ne_zero_of_mul h
         have hsub : ((2 * n + 2 - k : ℕ) : K) = 2 * (n : K) + 2 - (k : K) := by
           rw [Nat.cast_sub (by omega)]; push_cast; ring
@@ -290,7 +282,7 @@ theorem ordinaryHypergeometric_neg_two_mul_two {K : Type*} [Field K] [CharZero K
   | zero => rw [mul_zero, ordinaryHypergeometric_neg_natCast_eq_sum_choose]; simp
   | succ n ih =>
     have hc_prev : (ascPochhammer K (2 * n)).eval (2 * a) ≠ 0 :=
-      ascPochhammer_eval_ne_zero_of_le (by omega : 2 * n ≤ 2 * (n + 1)) hc
+      TauCeti.ascPochhammer_eval_ne_zero_of_le (by omega : 2 * n ≤ 2 * (n + 1)) hc
     have h2an1_ne : (2 * a + 2 * (n : K) + 1) ≠ 0 := by
       have h := hc; rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega, ascPochhammer_succ_eval] at h
       exact fun h0 ↦ right_ne_zero_of_mul h (by push_cast; linear_combination h0)
@@ -534,11 +526,11 @@ private lemma ofReal_ordinaryHypergeometric (a b c x : ℝ) (hx : |x| < 1) :
       ordinaryHypergeometric (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ) := by
   have hxR : ‖x‖ < 1 := by simpa [Real.norm_eq_abs] using hx
   have hxC : ‖(x : ℂ)‖ < 1 := by simpa [Complex.norm_real, Real.norm_eq_abs] using hx
-  have hR := (hasSum_ordinaryHypergeometric a b c hxR).map Complex.ofRealCLM
+  have hR := (TauCeti.hasSum_ordinaryHypergeometric a b c hxR).map Complex.ofRealCLM
     Complex.continuous_ofReal
-  have hC := hasSum_ordinaryHypergeometric (a : ℂ) (b : ℂ) (c : ℂ) hxC
+  have hC := TauCeti.hasSum_ordinaryHypergeometric (a : ℂ) (b : ℂ) (c : ℂ) hxC
   refine hR.unique (hC.congr_fun fun n ↦ ?_)
-  simp only [Function.comp_apply, Complex.ofRealCLM_apply,
+  simp only [Function.comp_apply, Complex.ofRealCLM_apply, smul_eq_mul,
     ordinaryHypergeometricCoefficient, Complex.ofReal_mul, Complex.ofReal_inv,
     Complex.ofReal_natCast, Complex.ofReal_pow, ascPochhammer_eval_ofReal]
 
@@ -760,11 +752,11 @@ theorem ordinaryHypergeometric_gaussSecond (a b : ℂ)
         Complex.ofReal_one, Complex.ofReal_ofNat] using hcast) z
   have hsym := gaussSecond_complex_of_forall_real a (fun x hx ↦ by
     have h := h_real_right a x (fun k hk ↦ hx k (by linear_combination hk))
-    rw [ordinaryHypergeometric_symm,
+    rw [TauCeti.ordinaryHypergeometric_symm,
       show (a + (x : ℂ) + 1) / 2 = ((x : ℂ) + a + 1) / 2 by ring,
       mul_comm (Complex.Gamma ((a + 1) / 2)) (Complex.Gamma (((x : ℂ) + 1) / 2))] at h
     exact h) b (fun k hk ↦ hc k (by linear_combination hk))
-  rw [ordinaryHypergeometric_symm, show (a + b + 1) / 2 = (b + a + 1) / 2 by ring,
+  rw [TauCeti.ordinaryHypergeometric_symm, show (a + b + 1) / 2 = (b + a + 1) / 2 by ring,
     mul_comm (Complex.Gamma ((a + 1) / 2)) (Complex.Gamma ((b + 1) / 2))]
   exact hsym
 
@@ -787,12 +779,12 @@ private lemma ascPochhammer_two_mul_shift_eval {K : Type*} [Field K] [CharZero K
     (ascPochhammer K (2 * m)).eval ((b + 1) / 2 - (m : K)) =
       (-1 : K) ^ m * (ascPochhammer K m).eval ((1 - b) / 2) *
         (ascPochhammer K m).eval ((b + 1) / 2) := by
-  have hsplit := ascPochhammer_eval_add (R := K) m m ((b + 1) / 2 - (m : K))
+  have hsplit := TauCeti.ascPochhammer_add_eval ((b + 1) / 2 - (m : K)) m m
   rw [show m + m = 2 * m by omega,
     show (b + 1) / 2 - (m : K) + (m : K) = (b + 1) / 2 by ring] at hsplit
-  have href := ascPochhammer_eval_one_sub_sub_nat (R := K) m ((1 - b) / 2)
+  have href := TauCeti.ascPochhammer_eval_neg_sub_add_one ((1 - b) / 2) m
   have h2 : (2 : K) ≠ 0 := two_ne_zero
-  rw [show 1 - (1 - b) / 2 - (m : K) = (b + 1) / 2 - (m : K) by field_simp [h2]; ring] at href
+  rw [show -((1 - b) / 2) - (m : K) + 1 = (b + 1) / 2 - (m : K) by field_simp [h2]; ring] at href
   rw [hsplit, href]
 
 private lemma eval_poly_cleared_hypergeom {K : Type*} [Field K] [CharZero K]
@@ -807,10 +799,11 @@ private lemma eval_poly_cleared_hypergeom {K : Type*} [Field K] [CharZero K]
       map_sum (Polynomial.evalRingHom x) _ _]
   refine sum_congr rfl fun k hk ↦ ?_
   have hkm : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-  have hck : (ascPochhammer K k).eval (c.eval x) ≠ 0 := ascPochhammer_eval_ne_zero_of_le hkm hc
+  have hck : (ascPochhammer K k).eval (c.eval x) ≠ 0 :=
+    TauCeti.ascPochhammer_eval_ne_zero_of_le hkm hc
   have hsplit : (ascPochhammer K n).eval (c.eval x) = (ascPochhammer K k).eval (c.eval x) *
       (ascPochhammer K (n - k)).eval (c.eval x + (k : K)) := by
-    have h := ascPochhammer_eval_add (R := K) k (n - k) (c.eval x); rwa [Nat.add_sub_of_le hkm] at h
+    have h := TauCeti.ascPochhammer_add_eval (c.eval x) k (n - k); rwa [Nat.add_sub_of_le hkm] at h
   simp only [eval_mul, eval_C, eval_comp, eval_add, eval_X]; rw [hsplit]
   calc _ = (ascPochhammer K (n - k)).eval (c.eval x + (k : K)) *
           ((-1 : K) ^ k * (n.choose k : K) * (1 / 2 : K) ^ k *
@@ -845,7 +838,7 @@ private lemma rev_neg_two_mul_shift_eval {K : Type*} [Field K] [CharZero K]
     simpa using ascPochhammer_eval_natCast_add_ne_zero (K := K) N 0 n hN
   have hrev := ordinaryHypergeometric_neg_natCast_reversal (K := K) n (N : K) (2 * (N : K)) (2 : K)
     (by norm_num) h2N (by rwa [show 2 * (N : K) - (N : K) = (N : K) by ring])
-  rw [ordinaryHypergeometric_symm] at hrev
+  rw [TauCeti.ordinaryHypergeometric_symm] at hrev
   simpa only [show 2 * (N : K) - (N : K) = (N : K) by ring,
     show 1 + (N : K) - 2 * (N : K) - (n : K) = 1 - (N : K) - (n : K) by ring,
     show -((1 - (2 : K)) / (2 : K)) = (1 / 2 : K) by norm_num] using hrev
@@ -898,11 +891,12 @@ theorem ordinaryHypergeometric_neg_two_mul_half {K : Type*} [Field K] [CharZero 
       rw [hf_sub]; exact ascPochhammer_eval_neg_two_mul_add_ne_zero (2 * m) N hN
     have hsplit_N : (ascPochhammer K (2 * m)).eval (N : K) =
         (ascPochhammer K m).eval (N : K) * (ascPochhammer K m).eval ((N : K) + (m : K)) := by
-      simpa [two_mul] using ascPochhammer_eval_add (R := K) m m (N : K)
+      simpa [two_mul] using TauCeti.ascPochhammer_add_eval (N : K) m m
     have hrev := rev_neg_two_mul_shift_eval (2 * m) N hN h2N
     rw [ordinaryHypergeometric_neg_two_mul_two (K := K) m (N : K) h2N,
       show 1 - 2 * (N : K) - ((2 * m : ℕ) : K) = f j from rfl, ← hf_sub,
-      ascPochhammer_two_mul_eval, hsplit_N] at hrev
+      TauCeti.ascPochhammer_eval_two_mul,
+      show (4 : K) ^ m = (2 : K) ^ (2 * m) by rw [pow_mul]; norm_num, hsplit_N] at hrev
     have hcancel : (2 : K) ^ (2 * m) * ((ascPochhammer K m).eval (N : K) *
         (ascPochhammer K m).eval ((N : K) + (m : K)) / ((2 : K) ^ (2 * m) *
           (ascPochhammer K m).eval (N : K) * (ascPochhammer K m).eval ((N : K) + 1 / 2))) =

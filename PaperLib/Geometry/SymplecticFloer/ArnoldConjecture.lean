@@ -12,11 +12,13 @@ import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.AlgebraicTopology.Singular.Sphere
 import TauCeti.AlgebraicTopology.Singular.Torus.AddCircle
 import TauCeti.Geometry.Diffeomorphism.Sphere
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.Morse.Polynomial
 import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
 import TauCeti.Geometry.Symplectic.Flux.Hamiltonian
 import TauCeti.Geometry.Symplectic.Flux.Torus
 import TauCeti.Geometry.Symplectic.Hamiltonian.Arnold
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 import TauCeti.Geometry.Symplectic.Manifold.Surface
 
@@ -740,8 +742,8 @@ theorem not_isHamiltonianDiffeomorphism_torusIrrationalTranslation :
           (w, (0 : EuclideanSpace ℝ (Fin 1)))] i)) =
         (fun i : Fin 2 ↦ mfderiv I₂ Ipi e (φ_t x) (![X t (φ_t x), w'] i)) :=
       funext fun i ↦ by fin_cases i; exacts [hdt, hdw]
-    refine (congrArg (σT.1 (cyl q)) harg).trans <|
-      (mpullback_apply (I := I₂) (I' := Ipi) e σT.1 (φ_t x) ![X t (φ_t x), w']).symm.trans ?_
+    refine (congrArg (σT.val (cyl q)) harg).trans <|
+      (mpullback_apply (I := I₂) (I' := Ipi) e σT.val (φ_t x) ![X t (φ_t x), w']).symm.trans ?_
     rw [← SmoothForm.coe_mpullback e e.contMDiff σT, hσT_pull, ← SmoothBundleForm.eval₂_apply]
     exact (SmoothTwoForm.isHamiltonianVectorField_iff.1
       (hnd.isHamiltonianVectorField_hamiltonianVectorField (H t))) (φ_t x) _
@@ -754,10 +756,10 @@ theorem not_isHamiltonianDiffeomorphism_torusIrrationalTranslation :
     rw [hflow]; fin_cases i
     · rfl
     · change y 1 = y 1 + ((0 : ℝ) : AddCircle (1 : ℝ)); simp
-  have hσT_const (x : T2) : ((σT).1 x : (Fin 2 → ℝ) [⋀^Fin 2]→L[ℝ] ℝ) = (σT).1 0 :=
+  have hσT_const (x : T2) : (σT.val x : (Fin 2 → ℝ) [⋀^Fin 2]→L[ℝ] ℝ) = σT.val 0 :=
     congrArg ((1 : ℝ) • ·) (torusVolumeForm_apply_eq_apply_zero p x)
   set σTc : closedForms Ipi T2 2 := ⟨σT, mem_closedForms_of_finrank_le _ (by simp) _⟩
-  set stab := SmoothForm.diffeomorphStabilizer σTc.1
+  set stab := SmoothForm.diffeomorphStabilizer σTc.val
   have hΨ_stab : Ψ.final ∈ stab :=
     Diffeotopy.final_def Ψ ▸ timeSlice_torusTranslationDiffeotopy_mem_diffeomorphStabilizer
       p v hσT_const 1

@@ -41,6 +41,11 @@ orthogonal invariance, integral preservation, and dilation commutation laws.
   `TestFunction.radializeCLM_transport_linearIsometryEquiv`, `TestFunction.integral_radializeCLM`,
   `TestFunction.dilateCLM_radializeCLM`: continuous linear radialization `φ̃(x) = φ^o(‖x‖)`,
   idempotence, orthogonal invariance, integral preservation, and dilation commutation.
+
+## References
+
+* Ricardo Estrada, Kevin Kellinsky-Gonzalez, *Distributional point values and delta sequences*,
+  arXiv:2102.13641 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -103,7 +108,7 @@ private lemma integral_toSphere_comp_linearIsometryEquiv {E : Type*} [NormedAddC
   have hint : ∫ v : sphere (0 : E) 1, h (v : E) ∂(volume.toSphere.map g) =
       ∫ w : sphere (0 : E) 1, h (g w : E) ∂volume.toSphere :=
     integral_map hg_meas.aemeasurable
-      (hh.comp continuous_subtype_val).aestronglyMeasurable
+      (hh.comp continuous_subtypeVal).aestronglyMeasurable
   rw [hmap] at hint
   exact hint.symm
 
@@ -512,7 +517,7 @@ inner product space: `T.IsRadial` if and only if
 `T (U.toContinuousLinearEquiv.transportTestFunction _ φ) = T φ` for all `U` and `φ`. -/
 theorem isRadial_iff_apply [FiniteDimensional ℝ E] (T : 𝓓'((⊤ : Opens E), F)) :
     IsRadial T ↔ ∀ (U : E ≃ₗᵢ[ℝ] E) (φ : 𝓓((⊤ : Opens E), ℝ)),
-      T (U.toContinuousLinearEquiv.transportTestFunction (mapsTo_univ _ _) φ) = T φ := by
+      T (U.toContinuousLinearEquiv.transportTestFunction ℝ (mapsTo_univ _ _) φ) = T φ := by
   refine ⟨fun hT U φ ↦ ?_, fun hT U ↦ ?_⟩
   · have h := congrArg (fun S : 𝓓'((⊤ : Opens E), F) ↦ S φ) (hT U)
     rw [compCLMOfContinuousLinearEquiv_apply, abs_det_linearIsometryEquiv U, inv_one, one_smul] at h
@@ -560,10 +565,10 @@ theorem radialMeanFun_neg (φ : 𝓓((⊤ : Opens E), ℝ)) (r : ℝ) :
 /-- `TestFunction.radialMeanFun` is invariant under orthogonal transport of the test function. -/
 theorem radialMeanFun_transport_linearIsometryEquiv (U : E ≃ₗᵢ[ℝ] E)
     (φ : 𝓓((⊤ : Opens E), ℝ)) (r : ℝ) :
-    radialMeanFun (U.toContinuousLinearEquiv.transportTestFunction (mapsTo_univ _ _) φ) r =
+    radialMeanFun (U.toContinuousLinearEquiv.transportTestFunction ℝ (mapsTo_univ _ _) φ) r =
       radialMeanFun φ r := by
   let φU : 𝓓((⊤ : Opens E), ℝ) :=
-    U.toContinuousLinearEquiv.transportTestFunction (mapsTo_univ _ _) φ
+    U.toContinuousLinearEquiv.transportTestFunction ℝ (mapsTo_univ _ _) φ
   change radialMeanFun φU r = radialMeanFun φ r
   simp only [radialMeanFun_def]
   congr 1
@@ -597,7 +602,7 @@ private lemma integrable_sphere_comp_smul (φ : 𝓓((⊤ : Opens E), ℝ)) (r :
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     Integrable (fun w : sphere (0 : E) 1 ↦ φ (r • (w : E))) volume.toSphere :=
   (φ.contDiff.continuous.comp
-    (continuous_const.smul continuous_subtype_val)).integrable_of_hasCompactSupport
+    (continuous_const.smul continuous_subtypeVal)).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
 variable [Nontrivial E]
@@ -612,7 +617,7 @@ private lemma radialMeanFun_contDiff_and_bound (φ : 𝓓((⊤ : Opens E), ℝ))
   let L : E → (ℝ →L[ℝ] E) := fun w ↦
     ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) w
   have hL_cont : Continuous L :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ E (ContinuousLinearMap.id ℝ ℝ)).continuous
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ E (ContinuousLinearMap.id ℝ ℝ)).continuous
   have hfd_eq : ∀ (j : ℕ) (w : sphere (0 : E) 1) (s : ℝ),
       iteratedFDeriv ℝ j (f w) s =
         ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear ℝ
@@ -635,11 +640,11 @@ private lemma radialMeanFun_contDiff_and_bound (φ : 𝓓((⊤ : Opens E), ℝ))
             rw [one_mul]
             exact ContinuousMultilinearMap.norm_compContinuousLinearMapL_le
               (E := fun _ : Fin j ↦ ℝ) (E₁ := fun _ : Fin j ↦ E) (G := ℝ) g) |>.comp
-          (continuous_pi fun _ ↦ hL_cont.comp (continuous_subtype_val.comp continuous_fst))
+          (continuous_pi fun _ ↦ hL_cont.comp (continuous_subtypeVal.comp continuous_fst))
       have h2 : Continuous (fun p : sphere (0 : E) 1 × ℝ ↦
           iteratedFDeriv ℝ j (φ : E → ℝ) (p.2 • (p.1 : E))) :=
         (φ.contDiff.continuous_iteratedFDeriv (by simp)).comp
-          (continuous_snd.smul (continuous_subtype_val.comp continuous_fst))
+          (continuous_snd.smul (continuous_subtypeVal.comp continuous_fst))
       exact h1.clm_apply h2
     exact hcont.continuousOn
   have hcon := TauCeti.contDiffOn_integral_of_continuous_jets (μ := volume.toSphere)
@@ -768,7 +773,7 @@ theorem radialMean_neg (φ : 𝓓((⊤ : Opens E), ℝ)) (r : ℝ) :
 /-- `TestFunction.radialMean` is invariant under orthogonal transport of `φ`. -/
 theorem radialMean_transport_linearIsometryEquiv (U : E ≃ₗᵢ[ℝ] E)
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    radialMean (U.toContinuousLinearEquiv.transportTestFunction (mapsTo_univ _ _) φ) =
+    radialMean (U.toContinuousLinearEquiv.transportTestFunction ℝ (mapsTo_univ _ _) φ) =
       radialMean φ := by
   ext r
   exact radialMeanFun_transport_linearIsometryEquiv U φ r
@@ -951,7 +956,7 @@ theorem radializeCLM_comp_radializeCLM :
 /-- Transporting a radialized test function by a linear isometry equivalence leaves it unchanged. -/
 @[simp]
 theorem transportTestFunction_radializeCLM (U : E ≃ₗᵢ[ℝ] E) (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    U.toContinuousLinearEquiv.transportTestFunction (mapsTo_univ _ _) (radializeCLM φ) =
+    U.toContinuousLinearEquiv.transportTestFunction ℝ (mapsTo_univ _ _) (radializeCLM φ) =
       radializeCLM φ := by
   ext x
   rw [ContinuousLinearEquiv.transportTestFunction_apply]
@@ -962,7 +967,7 @@ theorem transportTestFunction_radializeCLM (U : E ≃ₗᵢ[ℝ] E) (φ : 𝓓((
 @[simp]
 theorem radializeCLM_transport_linearIsometryEquiv (U : E ≃ₗᵢ[ℝ] E)
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    radializeCLM (U.toContinuousLinearEquiv.transportTestFunction
+    radializeCLM (U.toContinuousLinearEquiv.transportTestFunction ℝ
         (mapsTo_univ (U.toContinuousLinearEquiv : E → E) ((⊤ : Opens E) : Set E)) φ) =
       radializeCLM φ := by
   ext x

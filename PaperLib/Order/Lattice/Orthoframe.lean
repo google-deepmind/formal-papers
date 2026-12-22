@@ -26,6 +26,11 @@ intersection, biorthogonally closed union `U ⊔ V = (U ∪ V)^{⊥⊥}`, polar 
   `Ortholattice.Orthoframe.macLarenPrincipal`: MacLaren's orthoframe on `A \ {⊥}`, discrete
   orthoframe `x ≠ y`, MacLaren's principal embedding, together with non-distributive and Boolean
   separation witnesses.
+
+## References
+
+* Joseph McDonald, *Orthogonality relations and operators on bounded quasi-implication
+  algebras*, arXiv:2507.17724 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,7 +384,8 @@ end Orthoframe
 /-- MacLaren's orthoframe on `A \ {⊥}` for any ortholattice `A`, with `x ⊥ y ↔ x ≤ yᶜ`. -/
 def macLarenOrthoframe (A : Type*) [Ortholattice A] : Orthoframe {x : A // x ≠ ⊥} where
   ortho x y := (x : A) ≤ (y : A)ᶜ
-  irrefl x h := x.2 (le_bot_iff.mp ((le_inf le_rfl h).trans (inf_compl_eq_bot (x : A)).le))
+  irrefl x h :=
+    x.property (le_bot_iff.mp ((le_inf le_rfl h).trans (inf_compl_eq_bot (x : A)).le))
   symm _ _ h := Ortholattice.le_compl_iff_le_compl.mp h
 
 /-- Characterization of orthogonality in `Ortholattice.macLarenOrthoframe A`. -/

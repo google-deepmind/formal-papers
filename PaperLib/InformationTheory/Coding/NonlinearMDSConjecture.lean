@@ -70,6 +70,11 @@ and unconditional length bounds at `k = 2` and `k = q`:
   `CodingTheory.isMDS_singleParityCheckCode_fin_succ`,
   `CodingTheory.not_nonlinearMDSConjectureAt_of_add_two_le`: unconditional Bush–Plotkin `k = 2`
   and linear `k = q` theorems, plus sharpness witnesses at `k = 1` and `k ≥ q + 1`.
+
+## References
+
+* Mira Gonen, Michael Langberg, Alex Sprintson, *Minimizing the alphabet size in codes with
+  restricted error sets*, arXiv:2102.02608 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,13 +128,14 @@ section NonlinearMDS
 `(|ι|, k)` MDS code** (`IsNonlinearMDS k C`) if `k ≤ Fintype.card ι` and coordinate restriction
 `C → (s → α)` is bijective for every `k`-element coordinate subset `s ⊆ ι`. -/
 def IsNonlinearMDS {ι α : Type*} [Fintype ι] (k : ℕ) (C : Set (ι → α)) : Prop :=
-  k ≤ Fintype.card ι ∧ ∀ s : Set ι, s.ncard = k → Function.Bijective (fun (x : C) (i : s) ↦ x.1 i.1)
+  k ≤ Fintype.card ι ∧ ∀ s : Set ι, s.ncard = k →
+      Function.Bijective (fun (x : C) (i : s) ↦ x.val i.val)
 
 /-- Defining conjunction for `IsNonlinearMDS`. -/
 theorem isNonlinearMDS_def {ι α : Type*} [Fintype ι] (k : ℕ) (C : Set (ι → α)) :
     IsNonlinearMDS k C ↔
       k ≤ Fintype.card ι ∧
-        ∀ s : Set ι, s.ncard = k → Function.Bijective (fun (x : C) (i : s) ↦ x.1 i.1) :=
+        ∀ s : Set ι, s.ncard = k → Function.Bijective (fun (x : C) (i : s) ↦ x.val i.val) :=
   Iff.rfl
 
 /-- Parameter bound `k ≤ Fintype.card ι` for a nonlinear MDS code. -/
@@ -139,7 +145,7 @@ theorem IsNonlinearMDS.le_card {ι α : Type*} [Fintype ι] {k : ℕ} {C : Set (
 /-- Coordinate-restriction bijectivity on any `k`-element subset for a nonlinear MDS code. -/
 theorem IsNonlinearMDS.bijective_restrict {ι α : Type*} [Fintype ι]
     {k : ℕ} {C : Set (ι → α)} (h : IsNonlinearMDS k C) {s : Set ι} (hs : s.ncard = k) :
-    Function.Bijective (fun (x : C) (i : s) ↦ x.1 i.1) :=
+    Function.Bijective (fun (x : C) (i : s) ↦ x.val i.val) :=
   h.2 s hs
 
 /-- Every nonlinear `(|ι|, k)` MDS code over `α` has exact cardinality `Fintype.card α ^ k`. -/
@@ -165,15 +171,15 @@ theorem IsNonlinearMDS.image_arrowCongr {ι κ α β : Type*}
   refine ⟨by rw [← Fintype.card_congr e]; exact h.le_card, fun t ht ↦ ?_⟩
   let s : Set ι := e ⁻¹' t
   let es : s ≃ t :=
-    { toFun := fun i ↦ ⟨e i.1, i.2⟩
-      invFun := fun j ↦ ⟨e.symm j.1, by simp [s, j.2]⟩
-      left_inv := fun i ↦ Subtype.ext (e.symm_apply_apply i.1)
-      right_inv := fun j ↦ Subtype.ext (e.apply_symm_apply j.1) }
+    { toFun := fun i ↦ ⟨e i.val, i.property⟩
+      invFun := fun j ↦ ⟨e.symm j.val, by simp [s, j.property]⟩
+      left_inv := fun i ↦ Subtype.ext (e.symm_apply_apply i.val)
+      right_inv := fun j ↦ Subtype.ext (e.apply_symm_apply j.val) }
   have hs : s.ncard = k := ht ▸ Nat.card_congr es
   let eC : C ≃ (φ '' C) := Equiv.Set.image φ C φ.injective
   let eSub : (s → α) ≃ (t → β) := Equiv.arrowCongr es σ
-  have hcomp : (fun (y : φ '' C) (j : t) ↦ y.1 j.1) =
-      (eSub ∘ (fun (x : C) (i : s) ↦ x.1 i.1) ∘ eC.symm) := by
+  have hcomp : (fun (y : φ '' C) (j : t) ↦ y.val j.val) =
+      (eSub ∘ (fun (x : C) (i : s) ↦ x.val i.val) ∘ eC.symm) := by
     ext ⟨yv, x, hx, rfl⟩ j
     have heC : eC.symm ⟨φ x, ⟨x, hx, rfl⟩⟩ = ⟨x, hx⟩ := eC.symm_apply_eq.mpr rfl
     simp [Function.comp_apply, heC, φ, eSub, es, Equiv.arrowCongr_apply]
@@ -244,7 +250,7 @@ theorem isNonlinearMDS_iff_card_and_le_hammingMinDist
     have hk_le_t : k ≤ t.ncard := by omega
     obtain ⟨s, hst, hs_card⟩ := Set.exists_subset_card_eq hk_le_t
     have heq_sub : (⟨x, hx⟩ : C) = ⟨y, hy⟩ :=
-      (h.bijective_restrict hs_card).1 (funext fun i ↦ hst i.2)
+      (h.bijective_restrict hs_card).1 (funext fun i ↦ hst i.property)
     exact hxy (congrArg Subtype.val heq_sub)
   · rintro ⟨hcard, hd⟩
     have hpow_le : Fintype.card α ^ k ≤ Fintype.card α ^ Fintype.card ι := by
@@ -518,20 +524,20 @@ theorem LinearMDSConjecture.card_le_of_isMDS
   obtain ⟨p, _, m, hp, hcardF⟩ := FiniteField.card' F
   have : Fact p.Prime := ⟨hp⟩
   let _ : Algebra (ZMod p) F := ZMod.algebra F p
-  let σ : F ≃+* GaloisField p m.1 :=
-    (GaloisField.algEquivGaloisFieldOfFintype p m.1 hcardF).toRingEquiv
-  let _ : Fintype (GaloisField p m.1) := Fintype.ofFinite (GaloisField p m.1)
+  let σ : F ≃+* GaloisField p m.val :=
+    (GaloisField.algEquivGaloisFieldOfFintype p m.val hcardF).toRingEquiv
+  let _ : Fintype (GaloisField p m.val) := Fintype.ofFinite (GaloisField p m.val)
   let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
-  let C₀ : LinearCode (GaloisField p m.1) (Fin (Fintype.card ι)) :=
+  let C₀ : LinearCode (GaloisField p m.val) (Fin (Fintype.card ι)) :=
     mapLinearCodeRingReindex σ e C
   have hnonlin : IsNonlinearMDS (Module.finrank F C)
-      (C₀ : Set (Fin (Fintype.card ι) → GaloisField p m.1)) := by
+      (C₀ : Set (Fin (Fintype.card ι) → GaloisField p m.val)) := by
     rw [coe_mapLinearCodeRingReindex]
     exact hmds.isNonlinearMDS.image_arrowCongr e.symm σ.toEquiv
   obtain ⟨hmds₀, hdim₀⟩ := (isNonlinearMDS_coe_iff (by omega)).mp hnonlin
-  have hcardK : Fintype.card (GaloisField p m.1) = Fintype.card F :=
+  have hcardK : Fintype.card (GaloisField p m.val) = Fintype.card F :=
     Fintype.card_congr σ.toEquiv.symm
-  have hub := h (GaloisField p m.1) (Fintype.card ι) C₀ hmds₀ (by omega) (by omega)
+  have hub := h (GaloisField p m.val) (Fintype.card ι) C₀ hmds₀ (by omega) (by omega)
   rwa [hcardK, hdim₀] at hub
 
 /-- Equivalence between the universe-monomorphic `LinearMDSConjecture` and its quantification over
@@ -563,10 +569,10 @@ theorem NonlinearMDSConjecture.linearMDSConjecture
     (h : NonlinearMDSConjecture) : LinearMDSConjecture := by
   intro F _ _ _ n C hmds hk2 hkq
   obtain ⟨p, _, m, hp, hcardF⟩ := FiniteField.card' F
-  have hpp : IsPrimePow (Fintype.card F) := ⟨p, (m : ℕ), hp.prime, m.2, hcardF.symm⟩
+  have hpp : IsPrimePow (Fintype.card F) := ⟨p, (m : ℕ), hp.prime, m.property, hcardF.symm⟩
   have hq6 : Fintype.card F ≠ 6 := fun h6 ↦ by
     have hpm : p ^ (m : ℕ) = 6 := hcardF.symm.trans h6
-    have hm_pos : 1 ≤ (m : ℕ) := m.2
+    have hm_pos : 1 ≤ (m : ℕ) := m.property
     have hp2 : 2 ≤ p := hp.two_le
     rcases eq_or_lt_of_le hm_pos with hm1 | h1lt
     · rw [← hm1, pow_one] at hpm; subst hpm; exact absurd hp (by decide)
@@ -661,7 +667,7 @@ theorem puncture {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι]
     (isMDS_iff_forall_isInformationSet h.ne_bot).mp h S₀ hS₀_card
   have hdim : Module.finrank F (TauCeti.puncture C J) = Module.finrank F C :=
     finrank_puncture_eq C J fun x hx hxJ ↦
-      congrArg Subtype.val (hS₀_info.ext fun i ↦ hxJ ⟨i.1, hS₀J i.2⟩ : (⟨x, hx⟩ : C) = 0)
+      congrArg Subtype.val (hS₀_info.ext fun i ↦ hxJ ⟨i.val, hS₀J i.property⟩ : (⟨x, hx⟩ : C) = 0)
   have hD_ne_bot : TauCeti.puncture C J ≠ ⊥ := fun hbot ↦ by
     have hnt : Nontrivial C := Submodule.nontrivial_iff_ne_bot.mpr h.ne_bot
     have hpos : 0 < Module.finrank F C := Module.finrank_pos
@@ -679,10 +685,10 @@ theorem puncture {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι]
     (LinearMap.funLeft F F (Subtype.val : s → J)).domRestrict (TauCeti.puncture C J)
   have hsurj : Function.Surjective res := fun z ↦ by
     obtain ⟨x, hx⟩ := hs'_info.surjective (z ∘ es.symm)
-    refine ⟨⟨fun j : J ↦ x.1 j.1, mem_puncture.mpr ⟨x.1, x.2, fun _ ↦ rfl⟩⟩, ?_⟩
+    refine ⟨⟨fun j : J ↦ x.val j.val, mem_puncture.mpr ⟨x.val, x.property, fun _ ↦ rfl⟩⟩, ?_⟩
     ext i
     have hi := congrFun hx (es i)
-    have hval : ((es i : s') : ι) = i.1 := rfl
+    have hval : ((es i : s') : ι) = i.val := rfl
     simpa only [res, LinearMap.domRestrict_apply, LinearMap.funLeft_apply, Function.comp_apply,
       Equiv.symm_apply_apply, hval] using hi
   have hfin : Module.finrank F (TauCeti.puncture C J) = Module.finrank F (s → F) := by
@@ -740,7 +746,7 @@ theorem not_nonlinearMDSConjectureAt_one (q : ℕ) : ¬ NonlinearMDSConjectureAt
   · have h0 : IsNonlinearMDS 1 (∅ : Set (Fin 2 → Fin 0)) := by
       refine ⟨by simp, fun s hs ↦ ?_⟩
       obtain ⟨i₀, rfl⟩ := Set.ncard_eq_one.mp hs
-      exact ⟨fun x ↦ False.elim x.2, fun f ↦ Fin.elim0 (f ⟨i₀, rfl⟩)⟩
+      exact ⟨fun x ↦ False.elim x.property, fun f ↦ Fin.elim0 (f ⟨i₀, rfl⟩)⟩
     have hle := h 2 ⟨∅, h0⟩
     omega
   · let C : Set (Fin (q + 2) → Fin q) := Set.range (Function.const (Fin (q + 2)))
@@ -809,13 +815,13 @@ theorem not_nonlinearMDSConjectureAt_of_add_two_le
     classical
     let _ := Fintype.ofFinite s
     have hsum_split (x : Fin (k + 1) → ZMod q) :
-        ∑ i, x i = x i₀ + ∑ j : s, x j.1 := by
+        ∑ i, x i = x i₀ + ∑ j : s, x j.val := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
       congr 1
       let eErase : s ≃ ↑(Finset.univ.erase i₀ : Finset (Fin (k + 1))) :=
         { toFun := fun j ↦
-            ⟨j.1, Finset.mem_erase.mpr ⟨fun heq ↦ hni₀ (heq ▸ j.2), Finset.mem_univ _⟩⟩
-          invFun := fun i ↦ ⟨i.1, his i.1 (Finset.mem_erase.mp i.2).1⟩
+            ⟨j.val, Finset.mem_erase.mpr ⟨fun heq ↦ hni₀ (heq ▸ j.property), Finset.mem_univ _⟩⟩
+          invFun := fun i ↦ ⟨i.val, his i.val (Finset.mem_erase.mp i.property).1⟩
           left_inv := fun _ ↦ Subtype.ext rfl
           right_inv := fun _ ↦ Subtype.ext rfl }
       rw [← Finset.sum_coe_sort (Finset.univ.erase i₀), ← eErase.sum_comp]
@@ -825,14 +831,16 @@ theorem not_nonlinearMDSConjectureAt_of_add_two_le
       apply Subtype.ext; ext i
       by_cases hii₀ : i = i₀
       · subst hii₀
-        have hx0 : x.1 i = - ∑ j : s, x.1 j.1 := eq_neg_of_add_eq_zero_left (hsum_split x.1 ▸ x.2)
-        have hy0 : y.1 i = - ∑ j : s, y.1 j.1 := eq_neg_of_add_eq_zero_left (hsum_split y.1 ▸ y.2)
+        have hx0 : x.val i = - ∑ j : s, x.val j.val :=
+            eq_neg_of_add_eq_zero_left (hsum_split x.val ▸ x.property)
+        have hy0 : y.val i = - ∑ j : s, y.val j.val :=
+            eq_neg_of_add_eq_zero_left (hsum_split y.val ▸ y.property)
         rw [hx0, hy0]
         exact congrArg Neg.neg (Finset.sum_congr rfl fun j _ ↦ congrFun hxy j)
       · exact congrFun hxy ⟨i, his i hii₀⟩
     · intro g
       let x : Fin (k + 1) → ZMod q := fun i ↦ if hi : i ∈ s then g ⟨i, hi⟩ else - ∑ j : s, g j
-      have hxs (j : s) : x j.1 = g j := by simp [x, j.2]
+      have hxs (j : s) : x j.val = g j := by simp [x, j.property]
       have hxi₀ : x i₀ = - ∑ j : s, g j := by simp [x, hni₀]
       refine ⟨⟨x, ?_⟩, funext hxs⟩
       change ∑ i, x i = 0

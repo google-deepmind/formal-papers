@@ -87,10 +87,10 @@ the Sylvester linear operator `X ↦ A * X - X * B` on `Matrix m n R` is the Syl
 theorem det_sylvesterMap_eq_resultant (A : Matrix m m R) (B : Matrix n n R) :
     LinearMap.det (A.sylvesterMap B) =
       A.charpoly.resultant B.charpoly (Fintype.card m) (Fintype.card n) := by
-  have hconj : LinearMap.det ((vecLinearEquiv R m n).conj (A.sylvesterMap B)) =
+  have hconj : LinearMap.det ((vecLinearEquiv R).conj (A.sylvesterMap B)) =
       LinearMap.det (A.sylvesterMap B) := by
     rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj]
-  rw [← hconj, conj_vecLinearEquiv_sylvesterMap, ← toLin'_apply', LinearMap.det_toLin',
+  rw [← hconj, conj_vecLinearEquiv_sylvesterMap, det_mulVecLin,
     ← det_reindex_self (Equiv.prodComm n m), reindex_prodComm_sub_kronecker_transpose,
     det_kronecker_sub_eq_resultant, charpoly_transpose]
 
@@ -110,7 +110,7 @@ theorem charpoly_sylvesterMap_eq_resultant (A : Matrix m m R) (B : Matrix n n R)
       (-1) ^ (Fintype.card m * Fintype.card n) *
         (A.charpoly.map C).resultant ((B.charpoly.map C).comp (X - C X))
           (Fintype.card m) (Fintype.card n) := by
-  rw [← (vecLinearEquiv R m n).charpoly_conj (A.sylvesterMap B),
+  rw [← (vecLinearEquiv R).charpoly_conj (A.sylvesterMap B),
     conj_vecLinearEquiv_sylvesterMap, charpoly_mulVecLin,
     ← charpoly_reindex (Equiv.prodComm n m), reindex_prodComm_sub_kronecker_transpose,
     charpoly_kronecker_sub_eq_resultant, charpoly_transpose]
@@ -423,7 +423,8 @@ theorem bijective_homSylvester_iff_isCoprime_charpoly (f : Module.End R M) (g : 
   have hbij : Function.Bijective (e.conj (homSylvester f g)) ↔
       Function.Bijective (homSylvester f g) := by
     rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.coe_comp, LinearMap.coe_comp,
-      LinearEquiv.coe_coe, LinearEquiv.coe_coe, Function.Bijective.of_comp_iff' e.bijective,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, Function.Bijective.of_comp_iff'
+          e.bijective,
       e.symm.bijective.of_comp_iff]
   rw [← hbij, conj_toMatrix_homSylvester, bijective_sylvesterMap_iff_isCoprime_charpoly,
     charpoly_toMatrix, charpoly_toMatrix]

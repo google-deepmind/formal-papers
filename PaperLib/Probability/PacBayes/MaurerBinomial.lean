@@ -58,6 +58,11 @@ All results are proved under standard Lean axioms.
 * `ProbabilityTheory.integral_exp_mul_binaryKL_pi_le_two_sqrt`: Maurer's `2 √m` exponential-moment
   bound for general i.i.d. `[0, 1]`-valued random variables.
 * `ProbabilityTheory.binomial_klDiv_mgf_one_eq_two`: sharpness witness at `m = 1`.
+
+## References
+
+* Matthias Frey, Jingge Zhu, Michael C. Gastpar, *Block-Sample MAC-Bayes Generalization Bounds*,
+  arXiv:2602.12605 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,8 +259,8 @@ theorem integral_convex_pi_le_bernoulli_pi {k : ℕ} {ν : Measure ℝ} [IsProba
       rw [← finCons_affine 1 a b hab y₁ y₂] at h1
       rw [← finCons_affine 0 a b hab y₁ y₂] at h0
       simp only [smul_eq_mul, g] at h1 h0 ⊢
-      have hp0 : (0 : ℝ) ≤ p := p.2.1
-      have hp1 : (0 : ℝ) ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.2.2
+      have hp0 : (0 : ℝ) ≤ p := p.property.1
+      have hp1 : (0 : ℝ) ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.property.2
       nlinarith
     have hg_cont : ContinuousOn g {y : Fin k → ℝ | ∀ i, y i ∈ Set.Icc (0 : ℝ) 1} :=
       (continuousOn_const.mul
@@ -557,9 +562,9 @@ private lemma summand_eq_maurer_term {m k : ℕ} (hm : 1 ≤ m) (hk : k ≤ m)
       rw [zero_div]; exact projIcc_eq_zero.mpr le_rfl
     rw [Nat.cast_zero, hproj, InformationTheory.binaryKL_zero_left hr1]
     have hnonneg : 0 ≤ -Real.log (1 - (r : ℝ)) :=
-      neg_nonneg.mpr (Real.log_nonpos h1r_pos.le (by linarith [r.2.1]))
+      neg_nonneg.mpr (Real.log_nonpos h1r_pos.le (by linarith [r.property.1]))
     rw [ENNReal.toReal_ofReal hnonneg, pow_zero, one_mul, Nat.sub_zero, zero_div, pow_zero,
-      one_mul, div_self hm_ne, one_pow, mul_neg, Real.exp_neg, Real.exp_nat_mul,
+      one_mul, div_self hm_ne, one_pow, mul_neg, Real.exp_neg, exp_natCast_mul,
       Real.exp_log h1r_pos]
     exact mul_inv_cancel₀ (pow_ne_zero m h1r_ne)
   · rcases hk.eq_or_lt with rfl | hk_lt
@@ -567,10 +572,10 @@ private lemma summand_eq_maurer_term {m k : ℕ} (hm : 1 ≤ m) (hk : k ≤ m)
         rw [div_self hm_ne]; exact projIcc_eq_one.mpr le_rfl
       rw [hproj, InformationTheory.binaryKL_one_left hr0]
       have hnonneg : 0 ≤ -Real.log (r : ℝ) :=
-        neg_nonneg.mpr (Real.log_nonpos hr0.le r.2.2)
+        neg_nonneg.mpr (Real.log_nonpos hr0.le r.property.2)
       rw [ENNReal.toReal_ofReal hnonneg, Nat.sub_self, pow_zero, mul_one, Nat.cast_zero,
         zero_div, pow_zero, mul_one, div_self hm_ne, one_pow, mul_neg, Real.exp_neg,
-        Real.exp_nat_mul, Real.exp_log hr0]
+        exp_natCast_mul, Real.exp_log hr0]
       exact mul_inv_cancel₀ (pow_ne_zero k hr0_ne)
     · set p : unitInterval := Set.projIcc (0 : ℝ) 1 zero_le_one ((k : ℝ) / m)
       have hp_val : (p : ℝ) = (k : ℝ) / m := by
@@ -594,7 +599,7 @@ private lemma summand_eq_maurer_term {m k : ℕ} (hm : 1 ≤ m) (hk : k ≤ m)
         have hm2 : (m : ℝ) * (1 - (p : ℝ)) = ((m - k : ℕ) : ℝ) := by
           rw [h1p_val]; exact mul_div_cancel₀ _ hm_ne
         rw [hm1, hm2]
-      rw [h_exp_arg, Real.exp_add, Real.exp_nat_mul, Real.exp_nat_mul,
+      rw [h_exp_arg, Real.exp_add, exp_natCast_mul, exp_natCast_mul,
         Real.exp_log (div_pos hp_pos hr0), Real.exp_log (div_pos h1p_pos h1r_pos),
         div_pow, div_pow, h1p_val, hp_val]
       field_simp
@@ -1039,14 +1044,14 @@ theorem binomial_klDiv_mgf_le_two_sqrt {m : ℕ} (hm : 1 ≤ m) (r : unitInterva
     have : (1 : ℝ) ≤ Real.sqrt m := by
       rw [Real.le_sqrt (by norm_num) (Nat.cast_nonneg m)]; exact_mod_cast hm
     linarith
-  rcases r.2.1.eq_or_lt with hr0 | hr0
+  rcases r.property.1.eq_or_lt with hr0 | hr0
   · have hr_eq : r = 0 := Subtype.ext hr0.symm
     subst hr_eq
     rw [binomial_prob_zero, integral_dirac]
     have hproj : Set.projIcc (0 : ℝ) 1 zero_le_one ((0 : ℝ) / m) = 0 := by
       rw [zero_div]; exact projIcc_eq_zero.mpr le_rfl
     simpa [hproj] using h1_le
-  · rcases r.2.2.eq_or_lt with hr1 | hr1
+  · rcases r.property.2.eq_or_lt with hr1 | hr1
     · have hr_eq : r = 1 := Subtype.ext hr1
       subst hr_eq
       rw [binomial_prob_one, integral_dirac]
@@ -1108,11 +1113,12 @@ private lemma binaryKL_toReal_eq_on_Icc {r : unitInterval} (hr0 : 0 < (r : ℝ))
   have h1r_pos : 0 < 1 - (r : ℝ) := sub_pos.mpr hr1
   rcases ht.1.eq_or_lt with rfl | ht0
   · rw [projIcc_eq_zero.mpr le_rfl, InformationTheory.binaryKL_zero_left hr1,
-      ENNReal.toReal_ofReal (neg_nonneg.mpr (Real.log_nonpos h1r_pos.le (by linarith [r.2.1])))]
+      ENNReal.toReal_ofReal (neg_nonneg.mpr (Real.log_nonpos h1r_pos.le (by linarith
+        [r.property.1])))]
     simp
   · rcases ht.2.eq_or_lt with rfl | ht1
     · rw [projIcc_eq_one.mpr le_rfl, InformationTheory.binaryKL_one_left hr0,
-        ENNReal.toReal_ofReal (neg_nonneg.mpr (Real.log_nonpos hr0.le r.2.2))]
+        ENNReal.toReal_ofReal (neg_nonneg.mpr (Real.log_nonpos hr0.le r.property.2))]
       simp
     · set p : unitInterval := Set.projIcc (0 : ℝ) 1 zero_le_one t
       have hp_val : (p : ℝ) = t := by simp [p, Set.projIcc_of_mem zero_le_one ht]
@@ -1235,7 +1241,7 @@ theorem integral_exp_mul_binaryKL_pi_le_two_sqrt {m : ℕ} (hm : 1 ≤ m)
     have : (1 : ℝ) ≤ Real.sqrt m := by
       rw [Real.le_sqrt (by norm_num) (Nat.cast_nonneg m)]; exact_mod_cast hm
     linarith
-  rcases p.2.1.eq_or_lt with hp0 | hp0
+  rcases p.property.1.eq_or_lt with hp0 | hp0
   · have hp_eq : p = 0 := Subtype.ext hp0.symm
     have h_ae_zero : ∀ᵐ t ∂ν, t = 0 :=
       (integral_eq_zero_iff_of_nonneg_ae (h_mem.mono fun _ ht ↦ ht.1)
@@ -1254,7 +1260,7 @@ theorem integral_exp_mul_binaryKL_pi_le_two_sqrt {m : ℕ} (hm : 1 ≤ m)
       simp [hsum, hp_eq]
     rw [integral_congr_ae h_congr, integral_const, probReal_univ, one_smul]
     exact h1_le
-  · rcases p.2.2.eq_or_lt with hp1 | hp1
+  · rcases p.property.2.eq_or_lt with hp1 | hp1
     · have hp_eq : p = 1 := Subtype.ext hp1
       have h_ae_one : ∀ᵐ t ∂ν, t = 1 := by
         have h0 : ∫ t, (1 - t) ∂ν = 0 := by

@@ -5,6 +5,8 @@ public import PaperLib.Analysis.PDE.LogarithmicLaplacian.Symbol
 public import PaperLib.Analysis.UnboundedOperator.Fredholm
 public import PaperLib.Analysis.UnboundedOperator.RealMultiplication
 
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
+
 /-!
 # Self-Adjoint Realization and Spectrum of the Logarithmic Laplacian on $L^2(E)$
 
@@ -24,7 +26,7 @@ $L^2(E, \mathbb{R})$ for any finite-dimensional real inner product space $E$:
    \mathbb{C})$ while $\sigma_p(\ln(-\Delta)) = \emptyset$.
 3. **Real-valued logarithmic Laplacian** (`PDE.realLogLaplacian`): domain
    `realLogLaplacianDomain E = {u : Lp ℝ 2 volume | ι u ∈ (logLaplacian E).domain}`, action
-   `reL2CLM volume (logLaplacian E (ofRealL2CLM volume u))`, exact intertwining
+   `Lp.reCLM ℂ 2 volume (logLaplacian E (Lp.ofRealLI ℂ 2 volume u))`, exact intertwining
    $\iota_{\mathbb{R}}(\ln(-\Delta)_{\mathbb{R}} u) = \ln(-\Delta)(\iota_{\mathbb{R}} u)$,
    symmetry, closed graph, density, real Schwartz inclusion, and nontrivial domain separation
    witnesses on $L^2(\mathbb{R}, \mathbb{R})$.
@@ -42,11 +44,17 @@ $L^2(E, \mathbb{R})$ for any finite-dimensional real inner product space $E$:
   `PDE.pointSpectrum_logLaplacian_eq_empty`, `PDE.essentialSpectrum_logLaplacian_eq_ofReal`:
   full real continuous and Fredholm essential spectrum and absence of eigenvalues when
   `[Nontrivial E]`.
-* `PDE.realLogLaplacianDomain`, `PDE.realLogLaplacian`, `PDE.ofRealL2CLM_realLogLaplacian`,
+* `PDE.realLogLaplacianDomain`, `PDE.realLogLaplacian`, `PDE.ofRealLI_realLogLaplacian`,
   `PDE.isFormalAdjoint_realLogLaplacian`, `PDE.isClosed_realLogLaplacian`,
   `PDE.schwartz_mem_realLogLaplacian_domain`, `PDE.dense_realLogLaplacian_domain`,
   `PDE.exists_realLogLaplacian_witness_and_improper`: real logarithmic Laplacian and nontrivial
   domain separation on $\mathbb{R}$.
+
+## References
+
+* Yuming Chen, Vitali Vougalter, *Existence of solutions for a class of integro-differential
+  equations with the logarithmic Laplacian and transport*, arXiv:2404.09019 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -69,14 +77,14 @@ variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 conjugating maximal real multiplication by `logLaplacianSymbol` along
 `(Lp.fourierTransformₗᵢ E ℂ).symm`. -/
 def logLaplacian : Lp ℂ 2 (volume : Measure E) →ₗ.[ℂ] Lp ℂ 2 (volume : Measure E) :=
-  LinearPMap.unitaryConj (Lp.fourierTransformₗᵢ E ℂ).symm
-    (mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E)))
+  (mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E))).conj
+    (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv.toLinearEquiv
 
 /-- Definitional unfolding of `logLaplacian`. -/
 theorem logLaplacian_def :
     logLaplacian E =
-      LinearPMap.unitaryConj (Lp.fourierTransformₗᵢ E ℂ).symm
-        (mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E))) := by rfl
+      (mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E))).conj
+        (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv.toLinearEquiv := by rfl
 
 end ComplexOperator
 
@@ -92,7 +100,7 @@ theorem mem_logLaplacian_domain_iff (u : Lp ℂ 2 (volume : Measure E)) :
     u ∈ (logLaplacian E).domain ↔
       MemLp (fun ξ : E ↦ (logLaplacianSymbol ξ : ℂ) *
         ((𝓕 u : Lp ℂ 2 (volume : Measure E)) : E → ℂ) ξ) 2 (volume : Measure E) := by
-  rw [logLaplacian_def, LinearPMap.mem_unitaryConj_domain_iff]
+  rw [logLaplacian_def, LinearPMap.mem_conj_domain_iff]
   change (𝓕 u : Lp ℂ 2 (volume : Measure E)) ∈
       (mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E))).domain ↔ _
   rw [mem_mulRealLp_domain_iff]
@@ -103,24 +111,16 @@ theorem fourier_logLaplacian_apply_ae (u : (logLaplacian E).domain) :
     ((𝓕 ((logLaplacian E) u) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
       fun ξ : E ↦ (logLaplacianSymbol ξ : ℂ) *
         ((𝓕 (u : Lp ℂ 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) ξ := by
-  have hu_eq : (logLaplacian E) u =
-      (Lp.fourierTransformₗᵢ E ℂ).symm
-        (mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E))
-          ⟨(Lp.fourierTransformₗᵢ E ℂ).symm.symm (u : Lp ℂ 2 (volume : Measure E)),
-            (LinearPMap.mem_unitaryConj_domain_iff
-              (U := (Lp.fourierTransformₗᵢ E ℂ).symm)
-              (A := mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E)))).mp
-              u.property⟩) :=
-    LinearPMap.unitaryConj_apply (Lp.fourierTransformₗᵢ E ℂ).symm
-      (mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E))) u
   have hF_eq : (𝓕 ((logLaplacian E) u) : Lp ℂ 2 (volume : Measure E)) =
       mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E))
-        ⟨(Lp.fourierTransformₗᵢ E ℂ).symm.symm (u : Lp ℂ 2 (volume : Measure E)),
-          (LinearPMap.mem_unitaryConj_domain_iff
-            (U := (Lp.fourierTransformₗᵢ E ℂ).symm)
-            (A := mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E)))).mp
-            u.property⟩ := by
-    rw [hu_eq]
+        ⟨(Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv.toLinearEquiv.symm
+            (u : Lp ℂ 2 (volume : Measure E)),
+          LinearPMap.mem_conj_domain_iff.mp u.property⟩ := by
+    change Lp.fourierTransformₗᵢ E ℂ
+      ((mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E))).conj
+        (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv.toLinearEquiv
+        ⟨(u : Lp ℂ 2 (volume : Measure E)), u.property⟩) = _
+    rw [LinearPMap.conj_apply]
     exact (Lp.fourierTransformₗᵢ E ℂ).apply_symm_apply _
   rw [hF_eq]
   exact coeFn_mulRealLp_apply (volume : Measure E) (logLaplacianSymbol (E := E)) _
@@ -128,18 +128,15 @@ theorem fourier_logLaplacian_apply_ae (u : (logLaplacian E).domain) :
 /-- $\mathcal{D}(\ln(-\Delta))$ is dense in $L^2(E, \mathbb{C})$. -/
 theorem dense_logLaplacian_domain :
     Dense ((logLaplacian E).domain : Set (Lp ℂ 2 (volume : Measure E))) := by
-  rw [logLaplacian_def]
-  exact LinearPMap.dense_unitaryConj_domain (Lp.fourierTransformₗᵢ E ℂ).symm
-    (mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E)))
-    (dense_mulRealLp_domain (volume : Measure E) (logLaplacianSymbol (E := E))
-      measurable_logLaplacianSymbol.aemeasurable)
+  rw [logLaplacian_def, LinearPMap.dense_conj_domain_iff]
+  exact dense_mulRealLp_domain (volume : Measure E) (logLaplacianSymbol (E := E))
+    measurable_logLaplacianSymbol.aemeasurable
 
 /-- $\ln(-\Delta)$ is self-adjoint on $L^2(E, \mathbb{C})$. -/
 theorem isSelfAdjoint_logLaplacian : IsSelfAdjoint (logLaplacian E) := by
   rw [logLaplacian_def]
-  exact LinearPMap.isSelfAdjoint_unitaryConj
-    (isSelfAdjoint_mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E))
-      measurable_logLaplacianSymbol.aemeasurable)
+  exact (isSelfAdjoint_mulRealLp (volume : Measure E) (logLaplacianSymbol (E := E))
+    measurable_logLaplacianSymbol.aemeasurable).conj (Lp.fourierTransformₗᵢ E ℂ).symm
 
 /-- $\ln(-\Delta)$ is a closed operator on $L^2(E, \mathbb{C})$. -/
 theorem isClosed_logLaplacian : (logLaplacian E).IsClosed := by
@@ -155,7 +152,7 @@ theorem schwartz_mem_logLaplacian_domain [Nontrivial E] (φ : 𝓢(E, ℂ)) :
   have hF : ((𝓕 (φ.toLp 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
       ((𝓕 φ : 𝓢(E, ℂ)) : E → ℂ) := by
     rw [SchwartzMap.toLp_fourier_eq]
-    exact (𝓕 φ : 𝓢(E, ℂ)).coeFn_toLp 2 volume
+    exact (𝓕 φ : 𝓢(E, ℂ)).coeFn_toLp two_ne_zero volume
   filter_upwards [hF] with ξ hξ
   rw [hξ]
 
@@ -168,7 +165,7 @@ theorem fourier_logLaplacian_schwartz [Nontrivial E] (φ : 𝓢(E, ℂ)) :
   have hF : ((𝓕 (φ.toLp 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
       ((𝓕 φ : 𝓢(E, ℂ)) : E → ℂ) := by
     rw [SchwartzMap.toLp_fourier_eq]
-    exact (𝓕 φ : 𝓢(E, ℂ)).coeFn_toLp 2 volume
+    exact (𝓕 φ : 𝓢(E, ℂ)).coeFn_toLp two_ne_zero volume
   filter_upwards [fourier_logLaplacian_apply_ae ⟨φ.toLp 2 (volume : Measure E),
     schwartz_mem_logLaplacian_domain φ⟩, hF] with ξ h1 h2
   rw [h1, h2]
@@ -220,9 +217,7 @@ private theorem measure_preimage_logLaplacianSymbol_singleton (r : ℝ) :
 theorem spectrum_logLaplacian_eq_ofReal :
     (logLaplacian E).spectrum = Set.range Complex.ofReal := by
   rw [logLaplacian_def,
-    LinearPMap.spectrum_eq_of_conj (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv
-      (LinearPMap.unitaryConj_domain_eq_map _ _)
-      (fun x ↦ LinearPMap.unitaryConj_apply_map _ _ x),
+    LinearPMap.spectrum_conj (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv _,
     spectrum_mulRealLp_eq_ofReal_essentialRange (volume : Measure E) (logLaplacianSymbol (E := E))
       measurable_logLaplacianSymbol.aemeasurable,
     essentialRange_logLaplacianSymbol, Set.image_univ]
@@ -233,15 +228,15 @@ theorem pointSpectrum_logLaplacian_eq_empty :
   rw [Set.eq_empty_iff_forall_notMem]
   intro z hz
   have hreal_mem : z ∈ (logLaplacian E).spectrum :=
-    LinearPMap.pointSpectrum_subset_spectrum _ hz
+    LinearPMap.pointSpectrum_subset_spectrum hz
   have him : z.im = 0 := (isSelfAdjoint_logLaplacian (E := E)).spectrum_subset_im_eq_zero hreal_mem
   have hcast : ((z.re : ℝ) : ℂ) = z := Complex.ext rfl him.symm
   rw [← hcast] at hz
   rw [logLaplacian_def,
     LinearPMap.pointSpectrum_eq_of_conj (Lp.fourierTransformₗᵢ E ℂ).symm.toContinuousLinearEquiv
-      (LinearPMap.unitaryConj_domain_eq_map _ _)
-      (fun x ↦ LinearPMap.unitaryConj_apply_map _ _ x),
-    LinearPMap.mem_pointSpectrum_iff] at hz
+      (LinearPMap.conj_domain _ _)
+      (fun x ↦ LinearPMap.conj_apply_map x),
+    LinearPMap.mem_pointSpectrum_iff_exists] at hz
   obtain ⟨x, hx0, hTx⟩ := hz
   exact hx0 (no_eigenvalue_of_measure_preimage_eq_zero (volume : Measure E)
     (logLaplacianSymbol (E := E)) (measure_preimage_logLaplacianSymbol_singleton z.re) x hTx)
@@ -250,7 +245,7 @@ theorem pointSpectrum_logLaplacian_eq_empty :
 `[Nontrivial E]`. -/
 theorem essentialSpectrum_logLaplacian_eq_ofReal :
     (logLaplacian E).essentialSpectrum = Set.range Complex.ofReal := by
-  rw [logLaplacian_def, LinearPMap.essentialSpectrum_unitaryConj]
+  rw [logLaplacian_def, LinearPMap.essentialSpectrum_conj]
   ext z
   rw [mem_essentialSpectrum_mulRealLp_iff_mem_spectrum (volume : Measure E)
       measurable_logLaplacianSymbol.aemeasurable
@@ -272,19 +267,19 @@ variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 functions whose complexification lies in $\mathcal{D}(\ln(-\Delta))$. -/
 def realLogLaplacianDomain : Submodule ℝ (Lp ℝ 2 (volume : Measure E)) :=
   ((logLaplacian E).domain.restrictScalars ℝ).comap
-    (Lp.ofRealL2CLM (volume : Measure E)).toLinearMap
+    (Lp.ofRealLI ℂ 2 (volume : Measure E)).toLinearMap
 
 /-- Definitional unfolding of `realLogLaplacianDomain`. -/
 theorem realLogLaplacianDomain_def :
     realLogLaplacianDomain E =
       ((logLaplacian E).domain.restrictScalars ℝ).comap
-        (Lp.ofRealL2CLM (volume : Measure E)).toLinearMap := by rfl
+        (Lp.ofRealLI ℂ 2 (volume : Measure E)).toLinearMap := by rfl
 
 /-- Membership criterion for `realLogLaplacianDomain`. -/
 @[simp, grind =]
 theorem mem_realLogLaplacianDomain_iff (u : Lp ℝ 2 (volume : Measure E)) :
     u ∈ realLogLaplacianDomain E ↔
-      Lp.ofRealL2CLM (volume : Measure E) u ∈ (logLaplacian E).domain := by
+      Lp.ofRealLI ℂ 2 (volume : Measure E) u ∈ (logLaplacian E).domain := by
   rfl
 
 /-- Closed symmetric realization $\ln(-\Delta)_{\mathbb{R}}$ of the logarithmic Laplacian on
@@ -293,34 +288,34 @@ def realLogLaplacian :
     Lp ℝ 2 (volume : Measure E) →ₗ.[ℝ] Lp ℝ 2 (volume : Measure E) where
   domain := realLogLaplacianDomain E
   toFun :=
-    { toFun := fun u ↦ Lp.reL2CLM (volume : Measure E)
-        ((logLaplacian E) ⟨Lp.ofRealL2CLM (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)),
-          u.property⟩)
+    { toFun := fun u ↦ Lp.reCLM ℂ 2 (volume : Measure E)
+        ((logLaplacian E)
+          ⟨Lp.ofRealLI ℂ 2 (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)), u.property⟩)
       map_add' := fun u v ↦ by
         have hsum :
-            (⟨Lp.ofRealL2CLM (volume : Measure E)
+            (⟨Lp.ofRealLI ℂ 2 (volume : Measure E)
                 ((u + v : realLogLaplacianDomain E) : Lp ℝ 2 (volume : Measure E)),
               (u + v).property⟩ : (logLaplacian E).domain) =
-            ⟨Lp.ofRealL2CLM (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)), u.property⟩ +
-              ⟨Lp.ofRealL2CLM (volume : Measure E) (v : Lp ℝ 2 (volume : Measure E)),
+            ⟨Lp.ofRealLI ℂ 2 (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)), u.property⟩ +
+              ⟨Lp.ofRealLI ℂ 2 (volume : Measure E) (v : Lp ℝ 2 (volume : Measure E)),
                 v.property⟩ := by
           ext1
           simp only [Submodule.coe_add, map_add]
-        rw [hsum, LinearPMap.map_add, (Lp.reL2CLM (volume : Measure E)).map_add]
+        rw [hsum, LinearPMap.map_add, (Lp.reCLM ℂ 2 (volume : Measure E)).map_add]
       map_smul' := fun c u ↦ by
         have hsm :
-            (⟨Lp.ofRealL2CLM (volume : Measure E)
+            (⟨Lp.ofRealLI ℂ 2 (volume : Measure E)
                 ((c • u : realLogLaplacianDomain E) : Lp ℝ 2 (volume : Measure E)),
               (c • u).property⟩ : (logLaplacian E).domain) =
-            (c : ℂ) • ⟨Lp.ofRealL2CLM (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)),
+            (c : ℂ) • ⟨Lp.ofRealLI ℂ 2 (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)),
               u.property⟩ := by
           refine Subtype.ext ?_
-          change Lp.ofRealL2CLM (volume : Measure E) (c • (u : Lp ℝ 2 (volume : Measure E))) =
-            (c : ℂ) • Lp.ofRealL2CLM (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E))
-          rw [(Lp.ofRealL2CLM (volume : Measure E)).map_smul]
+          change Lp.ofRealLI ℂ 2 (volume : Measure E) (c • (u : Lp ℝ 2 (volume : Measure E))) =
+            (c : ℂ) • Lp.ofRealLI ℂ 2 (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E))
+          rw [(Lp.ofRealLI ℂ 2 (volume : Measure E)).map_smul]
           rfl
         rw [hsm, (logLaplacian E).map_smul, show ((c : ℂ) • _) = c • _ from rfl,
-          (Lp.reL2CLM (volume : Measure E)).map_smul]
+          (Lp.reCLM ℂ 2 (volume : Measure E)).map_smul]
         rfl }
 
 /-- The domain of `realLogLaplacian E` is `realLogLaplacianDomain E`. -/
@@ -332,8 +327,8 @@ theorem realLogLaplacian_domain :
 @[simp, grind =]
 theorem realLogLaplacian_apply (u : (realLogLaplacian E).domain) :
     (realLogLaplacian E) u =
-      Lp.reL2CLM (volume : Measure E)
-        ((logLaplacian E) ⟨Lp.ofRealL2CLM (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)),
+      Lp.reCLM ℂ 2 (volume : Measure E)
+        ((logLaplacian E) ⟨Lp.ofRealLI ℂ 2 (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)),
           (mem_realLogLaplacianDomain_iff E _).mp (realLogLaplacian_domain E ▸ u.property)⟩) := by
   rfl
 
@@ -346,36 +341,36 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- Hermitian-symmetry intertwining $\iota_{\mathbb{R}}(\ln(-\Delta)_{\mathbb{R}} u) =
 \ln(-\Delta)(\iota_{\mathbb{R}} u)$ on $\mathcal{D}(\ln(-\Delta)_{\mathbb{R}})$. -/
-theorem ofRealL2CLM_realLogLaplacian (u : (realLogLaplacian E).domain) :
-    Lp.ofRealL2CLM (volume : Measure E) ((realLogLaplacian E) u) =
-      (logLaplacian E) ⟨Lp.ofRealL2CLM (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)),
+theorem ofRealLI_realLogLaplacian (u : (realLogLaplacian E).domain) :
+    Lp.ofRealLI ℂ 2 (volume : Measure E) ((realLogLaplacian E) u) =
+      (logLaplacian E) ⟨Lp.ofRealLI ℂ 2 (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)),
         (mem_realLogLaplacianDomain_iff E _).mp (realLogLaplacian_domain E ▸ u.property)⟩ := by
   have hF :
-      ((𝓕 ((logLaplacian E) ⟨Lp.ofRealL2CLM (volume : Measure E)
+      ((𝓕 ((logLaplacian E) ⟨Lp.ofRealLI ℂ 2 (volume : Measure E)
           (u : Lp ℝ 2 (volume : Measure E)), u.property⟩) :
         Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
       fun ξ : E ↦ (logLaplacianSymbol ξ : ℂ) *
-        ((𝓕 (Lp.ofRealL2CLM (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E))) :
+        ((𝓕 (Lp.ofRealLI ℂ 2 (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E))) :
           Lp ℂ 2 (volume : Measure E)) : E → ℂ) ξ :=
     fourier_logLaplacian_apply_ae
-      ⟨Lp.ofRealL2CLM (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)), u.property⟩
+      ⟨Lp.ofRealLI ℂ 2 (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)), u.property⟩
   have hm : ∀ᵐ ξ ∂(volume : Measure E),
       ((logLaplacianSymbol (-ξ) : ℝ) : ℂ) = star ((logLaplacianSymbol ξ : ℝ) : ℂ) :=
     ae_of_all _ fun ξ ↦ by simp
-  have him := Lp.ae_im_eq_zero_of_fourierInv_hermitian_mul hm hF
-  rw [FourierTransform.fourierInv_fourier_eq] at him
-  exact Lp.ofRealL2CLM_reL2CLM_of_ae_im_eq_zero him
+  have heq := Lp.ofRealLI_reCLM_fourierInv_hermitian_mul_eq hm hF
+  rw [FourierTransform.fourierInv_fourier_eq] at heq
+  exact heq
 
 /-- Fourier-side action formula for `realLogLaplacian`:
 $\mathcal{F}(\iota_{\mathbb{R}}(\ln(-\Delta)_{\mathbb{R}} u))(\xi) = \psi_{\ln}(\xi)
 \mathcal{F}(\iota_{\mathbb{R}} u)(\xi)$ a.e. -/
-theorem fourier_ofRealL2CLM_realLogLaplacian_ae (u : (realLogLaplacian E).domain) :
-    ((𝓕 (Lp.ofRealL2CLM (volume : Measure E) ((realLogLaplacian E) u)) :
+theorem fourier_ofRealLI_realLogLaplacian_ae (u : (realLogLaplacian E).domain) :
+    ((𝓕 (Lp.ofRealLI ℂ 2 (volume : Measure E) ((realLogLaplacian E) u)) :
         Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
       fun ξ : E ↦ (logLaplacianSymbol ξ : ℂ) *
-        ((𝓕 (Lp.ofRealL2CLM (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E))) :
+        ((𝓕 (Lp.ofRealLI ℂ 2 (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E))) :
           Lp ℂ 2 (volume : Measure E)) : E → ℂ) ξ := by
-  rw [ofRealL2CLM_realLogLaplacian]
+  rw [ofRealLI_realLogLaplacian]
   exact fourier_logLaplacian_apply_ae _
 
 /-- Symmetry of the real logarithmic Laplacian on $L^2(E, \mathbb{R})$. -/
@@ -383,21 +378,28 @@ theorem isFormalAdjoint_realLogLaplacian :
     (realLogLaplacian E).IsFormalAdjoint (realLogLaplacian E) := by
   intro u v
   apply Complex.ofReal_injective
-  rw [← Lp.inner_ofRealL2CLM, ← Lp.inner_ofRealL2CLM,
-    ofRealL2CLM_realLogLaplacian u, ofRealL2CLM_realLogLaplacian v]
+  have hinner (a b : Lp ℝ 2 (volume : Measure E)) :
+      (⟪a, b⟫_ℝ : ℂ) =
+        ⟪Lp.ofRealLI ℂ 2 (volume : Measure E) a, Lp.ofRealLI ℂ 2 (volume : Measure E) b⟫_ℂ := by
+    rw [L2.inner_def, L2.inner_def, ← Complex.ofRealLI_apply,
+      ← Complex.ofRealLI.integral_comp_comm]
+    refine integral_congr_ae ?_
+    filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) a, Lp.coeFn_ofRealLI (𝕜 := ℂ) b] with x ha hb
+    simp [ha, hb, Complex.ofRealLI_apply]
+  rw [hinner, hinner, ofRealLI_realLogLaplacian u, ofRealLI_realLogLaplacian v]
   exact (isSelfAdjoint_logLaplacian (E := E)).isFormalAdjoint
-    ⟨Lp.ofRealL2CLM (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)), u.property⟩
-    ⟨Lp.ofRealL2CLM (volume : Measure E) (v : Lp ℝ 2 (volume : Measure E)), v.property⟩
+    ⟨Lp.ofRealLI ℂ 2 (volume : Measure E) (u : Lp ℝ 2 (volume : Measure E)), u.property⟩
+    ⟨Lp.ofRealLI ℂ 2 (volume : Measure E) (v : Lp ℝ 2 (volume : Measure E)), v.property⟩
 
 /-- The graph of `realLogLaplacian E` is closed in
 $L^2(E, \mathbb{R}) \times L^2(E, \mathbb{R})$. -/
 theorem isClosed_realLogLaplacian : (realLogLaplacian E).IsClosed := by
   let emb : Lp ℝ 2 (volume : Measure E) × Lp ℝ 2 (volume : Measure E) →
       Lp ℂ 2 (volume : Measure E) × Lp ℂ 2 (volume : Measure E) :=
-    Prod.map (Lp.ofRealL2CLM (volume : Measure E)) (Lp.ofRealL2CLM (volume : Measure E))
+    Prod.map (Lp.ofRealLI ℂ 2 (volume : Measure E)) (Lp.ofRealLI ℂ 2 (volume : Measure E))
   have hemb_cont : Continuous emb :=
-    (Lp.ofRealL2CLM (volume : Measure E)).continuous.prodMap
-      (Lp.ofRealL2CLM (volume : Measure E)).continuous
+    (Lp.ofRealLI ℂ 2 (volume : Measure E)).continuous.prodMap
+      (Lp.ofRealLI ℂ 2 (volume : Measure E)).continuous
   have hpre :
       (((realLogLaplacian E).graph :
           Submodule ℝ (Lp ℝ 2 (volume : Measure E) × Lp ℝ 2 (volume : Measure E))) :
@@ -409,17 +411,18 @@ theorem isClosed_realLogLaplacian : (realLogLaplacian E).IsClosed := by
     simp only [SetLike.mem_coe, LinearPMap.mem_graph_iff, Set.mem_preimage, emb, Prod.map_apply]
     constructor
     · rintro ⟨u', rfl, rfl⟩
-      refine ⟨⟨Lp.ofRealL2CLM (volume : Measure E) (u' : Lp ℝ 2 (volume : Measure E)),
+      refine ⟨⟨Lp.ofRealLI ℂ 2 (volume : Measure E) (u' : Lp ℝ 2 (volume : Measure E)),
         u'.property⟩, rfl, ?_⟩
-      exact (ofRealL2CLM_realLogLaplacian u').symm
+      exact (ofRealLI_realLogLaplacian u').symm
     · rintro ⟨w', hw'1, hw'2⟩
       have hu : u ∈ realLogLaplacianDomain E := by
         rw [mem_realLogLaplacianDomain_iff, ← hw'1]
         exact w'.property
       refine ⟨⟨u, hu⟩, rfl, ?_⟩
-      apply Lp.ofRealL2CLM_injective
-      rw [ofRealL2CLM_realLogLaplacian ⟨u, hu⟩]
-      have hdom : (⟨Lp.ofRealL2CLM (volume : Measure E) u, hu⟩ : (logLaplacian E).domain) = w' :=
+      apply (Lp.ofRealLI ℂ 2 (volume : Measure E)).injective
+      rw [ofRealLI_realLogLaplacian ⟨u, hu⟩]
+      have hdom :
+          (⟨Lp.ofRealLI ℂ 2 (volume : Measure E) u, hu⟩ : (logLaplacian E).domain) = w' :=
         Subtype.ext hw'1.symm
       rw [hdom, hw'2]
   change _root_.IsClosed
@@ -434,13 +437,12 @@ $\mathcal{D}(\ln(-\Delta)_{\mathbb{R}})$ when `[Nontrivial E]`. -/
 theorem schwartz_mem_realLogLaplacian_domain [Nontrivial E] (φ : 𝓢(E, ℝ)) :
     φ.toLp 2 (volume : Measure E) ∈ (realLogLaplacian E).domain := by
   rw [realLogLaplacian_domain, mem_realLogLaplacianDomain_iff]
-  have heq : Lp.ofRealL2CLM (volume : Measure E) (φ.toLp 2 (volume : Measure E)) =
+  have heq : Lp.ofRealLI ℂ 2 (volume : Measure E) (φ.toLp 2 (volume : Measure E)) =
       (φ.postcompCLM Complex.ofRealCLM).toLp 2 (volume : Measure E) := by
     refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_ofRealL2CLM (μ := (volume : Measure E))
-        (φ.toLp 2 (volume : Measure E)),
-      φ.coeFn_toLp 2 volume,
-      (φ.postcompCLM Complex.ofRealCLM).coeFn_toLp 2 volume] with x h1 h2 h3
+    filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) (φ.toLp 2 (volume : Measure E)),
+      φ.coeFn_toLp two_ne_zero volume,
+      (φ.postcompCLM Complex.ofRealCLM).coeFn_toLp two_ne_zero volume] with x h1 h2 h3
     rw [h1, h2, h3]
     rfl
   rw [heq]
@@ -453,7 +455,7 @@ theorem dense_realLogLaplacian_domain :
   intro u r hr
   have hdense := dense_logLaplacian_domain (E := E)
   obtain ⟨w, hw_ball, hw_dom⟩ :=
-    Metric.dense_iff.mp hdense (Lp.ofRealL2CLM (volume : Measure E) u) r hr
+    Metric.dense_iff.mp hdense (Lp.ofRealLI ℂ 2 (volume : Measure E) u) r hr
   rw [SetLike.mem_coe] at hw_dom
   have hw_conj : star w ∈ (logLaplacian E).domain := by
     rw [mem_logLaplacian_domain_iff]
@@ -473,33 +475,33 @@ theorem dense_realLogLaplacian_domain :
   have hw_even_dom : w_even ∈ (logLaplacian E).domain :=
     (logLaplacian E).domain.smul_mem _ ((logLaplacian E).domain.add_mem hw_dom hw_conj)
   have hw_even_re :
-      Lp.ofRealL2CLM (volume : Measure E) (Lp.reL2CLM (volume : Measure E) w) = w_even := by
+      Lp.ofRealLI ℂ 2 (volume : Measure E) (Lp.reCLM ℂ 2 (volume : Measure E) w) = w_even := by
     refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_ofRealL2CLM (μ := (volume : Measure E))
-        (Lp.reL2CLM (volume : Measure E) w),
-      Lp.coeFn_reL2CLM (μ := (volume : Measure E)) w,
+    filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) (Lp.reCLM ℂ 2 (volume : Measure E) w),
+      Lp.coeFn_reCLM (𝕜 := ℂ) w,
       Lp.coeFn_smul ((2 : ℂ)⁻¹) (w + star w), Lp.coeFn_add w (star w), Lp.coeFn_star w]
       with x h1 h2 h3 h4 h5
     rw [h1, h2, h3, Pi.smul_apply, smul_eq_mul, h4, Pi.add_apply, h5, Pi.star_apply,
-      Complex.star_def, Complex.add_conj]
+      RCLike.re_to_complex, Complex.star_def, Complex.add_conj]
+    change ((w x).re : ℂ) = _
     push_cast
     ring
-  refine ⟨Lp.reL2CLM (volume : Measure E) w, ?_, ?_⟩
-  · change dist (Lp.reL2CLM (volume : Measure E) w) u < r
-    rw [dist_eq_norm, ← Lp.norm_ofRealL2CLM (Lp.reL2CLM (volume : Measure E) w - u)]
-    have hre_sub : Lp.reL2CLM (volume : Measure E) w - u =
-        Lp.reL2CLM (volume : Measure E) (w - Lp.ofRealL2CLM (volume : Measure E) u) := by
-      rw [map_sub, Lp.reL2CLM_ofRealL2CLM]
-    rw [hre_sub, Lp.norm_ofRealL2CLM]
+  refine ⟨Lp.reCLM ℂ 2 (volume : Measure E) w, ?_, ?_⟩
+  · change dist (Lp.reCLM ℂ 2 (volume : Measure E) w) u < r
+    rw [dist_eq_norm]
+    have hre_sub : Lp.reCLM ℂ 2 (volume : Measure E) w - u =
+        Lp.reCLM ℂ 2 (volume : Measure E) (w - Lp.ofRealLI ℂ 2 (volume : Measure E) u) := by
+      rw [map_sub, Lp.reCLM_ofRealLI]
+    rw [hre_sub]
     calc
-      ‖Lp.reL2CLM (volume : Measure E) (w - Lp.ofRealL2CLM (volume : Measure E) u)‖
-          ≤ ‖w - Lp.ofRealL2CLM (volume : Measure E) u‖ := by
+      ‖Lp.reCLM ℂ 2 (volume : Measure E) (w - Lp.ofRealLI ℂ 2 (volume : Measure E) u)‖
+          ≤ ‖w - Lp.ofRealLI ℂ 2 (volume : Measure E) u‖ := by
             rw [Lp.norm_def, Lp.norm_def]
             refine ENNReal.toReal_mono (Lp.eLpNorm_ne_top _) ?_
             refine eLpNorm_mono_ae (Lp.aestronglyMeasurable _) ?_
-            filter_upwards [Lp.coeFn_reL2CLM (μ := (volume : Measure E))
-              (w - Lp.ofRealL2CLM (volume : Measure E) u)] with x hx
-            rw [hx]
+            filter_upwards [Lp.coeFn_reCLM (𝕜 := ℂ)
+              (w - Lp.ofRealLI ℂ 2 (volume : Measure E) u)] with x hx
+            rw [hx, RCLike.re_to_complex]
             exact Complex.abs_re_le_norm _
       _ < r := by simpa [dist_eq_norm] using hw_ball
   · rw [SetLike.mem_coe, realLogLaplacian_domain, mem_realLogLaplacianDomain_iff, hw_even_re]
@@ -527,7 +529,7 @@ theorem exists_realLogLaplacian_witness_and_improper :
       intro h0
       change φ.toLp 2 (volume : Measure ℝ) = 0 at h0
       have hae : (φ : ℝ → ℝ) =ᵐ[volume] 0 :=
-        (φ.coeFn_toLp 2 (volume : Measure ℝ)).symm.trans
+        (φ.coeFn_toLp two_ne_zero (volume : Measure ℝ)).symm.trans
           (h0 ▸ Lp.coeFn_zero ℝ 2 (volume : Measure ℝ))
       have hEq : (φ : ℝ → ℝ) = 0 :=
         (Continuous.ae_eq_iff_eq volume φ.continuous continuous_zero).mp hae
@@ -538,14 +540,14 @@ theorem exists_realLogLaplacian_witness_and_improper :
     refine ⟨u, hu_ne, ?_⟩
     intro hTu
     have hcu :
-        (logLaplacian ℝ) ⟨Lp.ofRealL2CLM (volume : Measure ℝ) (u : Lp ℝ 2 (volume : Measure ℝ)),
-          u.property⟩ =
-        (0 : ℂ) • Lp.ofRealL2CLM (volume : Measure ℝ) (u : Lp ℝ 2 (volume : Measure ℝ)) := by
-      rw [← ofRealL2CLM_realLogLaplacian u, hTu, map_zero, zero_smul]
+        (logLaplacian ℝ)
+          ⟨Lp.ofRealLI ℂ 2 (volume : Measure ℝ) (u : Lp ℝ 2 (volume : Measure ℝ)), u.property⟩ =
+        (0 : ℂ) • Lp.ofRealLI ℂ 2 (volume : Measure ℝ) (u : Lp ℝ 2 (volume : Measure ℝ)) := by
+      rw [← ofRealLI_realLogLaplacian u, hTu, map_zero, zero_smul]
     have hmem0 : (0 : ℂ) ∈ (logLaplacian ℝ).pointSpectrum := by
-      rw [LinearPMap.mem_pointSpectrum_iff]
-      exact ⟨⟨Lp.ofRealL2CLM (volume : Measure ℝ) (u : Lp ℝ 2 (volume : Measure ℝ)), u.property⟩,
-        fun h ↦ hu_ne (Lp.ofRealL2CLM_injective (by simpa using h)), hcu⟩
+      rw [LinearPMap.mem_pointSpectrum_iff_exists]
+      exact ⟨⟨Lp.ofRealLI ℂ 2 (volume : Measure ℝ) (u : Lp ℝ 2 (volume : Measure ℝ)), u.property⟩,
+        fun h ↦ hu_ne ((Lp.ofRealLI ℂ 2 (volume : Measure ℝ)).injective (by simpa using h)), hcu⟩
     rw [pointSpectrum_logLaplacian_eq_empty] at hmem0
     exact hmem0
   · by_contra hall
@@ -553,30 +555,14 @@ theorem exists_realLogLaplacian_witness_and_improper :
     have htopC : (logLaplacian ℝ).domain = ⊤ := by
       rw [eq_top_iff]
       intro w _
-      have hre : Lp.reL2CLM (volume : Measure ℝ) w ∈ (realLogLaplacian ℝ).domain := hall _
-      have him : Lp.reL2CLM (volume : Measure ℝ) (-Complex.I • w) ∈
-          (realLogLaplacian ℝ).domain := hall _
+      have hre : Lp.reCLM ℂ 2 (volume : Measure ℝ) w ∈ (realLogLaplacian ℝ).domain := hall _
+      have him : Lp.imCLM ℂ 2 (volume : Measure ℝ) w ∈ (realLogLaplacian ℝ).domain := hall _
       rw [realLogLaplacian_domain, mem_realLogLaplacianDomain_iff] at hre him
       have hsplit : w =
-          Lp.ofRealL2CLM (volume : Measure ℝ) (Lp.reL2CLM (volume : Measure ℝ) w) +
-            Complex.I • Lp.ofRealL2CLM (volume : Measure ℝ)
-              (Lp.reL2CLM (volume : Measure ℝ) (-Complex.I • w)) := by
-        refine Lp.ext ?_
-        filter_upwards [Lp.coeFn_add
-            (Lp.ofRealL2CLM (volume : Measure ℝ) (Lp.reL2CLM (volume : Measure ℝ) w))
-            (Complex.I • Lp.ofRealL2CLM (volume : Measure ℝ)
-              (Lp.reL2CLM (volume : Measure ℝ) (-Complex.I • w))),
-          Lp.coeFn_ofRealL2CLM (μ := (volume : Measure ℝ)) (Lp.reL2CLM (volume : Measure ℝ) w),
-          Lp.coeFn_reL2CLM (μ := (volume : Measure ℝ)) w,
-          Lp.coeFn_smul Complex.I (Lp.ofRealL2CLM (volume : Measure ℝ)
-            (Lp.reL2CLM (volume : Measure ℝ) (-Complex.I • w))),
-          Lp.coeFn_ofRealL2CLM (μ := (volume : Measure ℝ))
-            (Lp.reL2CLM (volume : Measure ℝ) (-Complex.I • w)),
-          Lp.coeFn_reL2CLM (μ := (volume : Measure ℝ)) (-Complex.I • w),
-          Lp.coeFn_smul (-Complex.I) w] with x h1 h2 h3 h4 h5 h6 h7
-        rw [h1, Pi.add_apply, h2, h3, h4, Pi.smul_apply, smul_eq_mul, h5, h6, h7,
-          Pi.smul_apply, smul_eq_mul]
-        apply Complex.ext <;> simp
+          Lp.ofRealLI ℂ 2 (volume : Measure ℝ) (Lp.reCLM ℂ 2 (volume : Measure ℝ) w) +
+            Complex.I • Lp.ofRealLI ℂ 2 (volume : Measure ℝ)
+              (Lp.imCLM ℂ 2 (volume : Measure ℝ) w) :=
+        (Lp.ofRealLI_reCLM_add_I_smul_imCLM w).symm
       rw [hsplit]
       exact (logLaplacian ℝ).domain.add_mem hre ((logLaplacian ℝ).domain.smul_mem Complex.I him)
     let L : Lp ℂ 2 (volume : Measure ℝ) →ₗ[ℂ] Lp ℂ 2 (volume : Measure ℝ) :=
@@ -605,7 +591,7 @@ theorem exists_realLogLaplacian_witness_and_improper :
       LinearPMap.ext htopC.symm fun _ _ _ ↦ rfl
     have hspec_eq : (logLaplacian ℝ).spectrum = _root_.spectrum ℂ Tclm := by
       rw [← hPMap, Tclm.spectrum_toPMap_top]
-    obtain ⟨R, hR⟩ := (_root_.spectrum.isBounded Tclm).subset_closedBall (0 : ℂ)
+    obtain ⟨R, hR⟩ := (_root_.spectrum.isBounded ℂ Tclm).subset_closedBall (0 : ℂ)
     have hmem_spec : ((max R 0 + 1 : ℝ) : ℂ) ∈ _root_.spectrum ℂ Tclm := by
       rw [← hspec_eq, spectrum_logLaplacian_eq_ofReal]
       exact ⟨_, rfl⟩

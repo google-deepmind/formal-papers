@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.DSlope
 public import PaperLib.Analysis.Complex.AnalyticBesov.Basic
 
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -32,6 +33,11 @@ and Forelli–Rudin circle bounds on `Complex.DiskAnalyticBesovSpace`.
   Green's formula and Besov duality pairing bound.
 * `Complex.integral_inv_norm_one_sub_mul_exp_sq`, `forelliRudin_circle_integral_le`:
   Forelli–Rudin circle integral estimates.
+
+## References
+
+* Anton Baranov, Michael Hartz, Ilgiz Kayumov, Rachid Zarouf, *Analytic capacities in Besov
+  spaces*, arXiv:2401.00235 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,7 +65,7 @@ theorem one_sub_sq_mul_norm_deriv_le_of_top_top (f : DiskAnalyticBesovSpace ⊤ 
     have hbd : ENNReal.ofReal (1 - (1 / 2 : ℝ)) * radialSliceELpNorm ⊤ (deriv f) (1 / 2) ≤
         ENNReal.ofReal f.seminorm := by
       refine (le_iSup (fun s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1} ↦
-        ENNReal.ofReal (1 - s.1) * radialSliceELpNorm ⊤ (deriv f) s.1)
+        ENNReal.ofReal (1 - s.val) * radialSliceELpNorm ⊤ (deriv f) s.val)
         ⟨1 / 2, by norm_num⟩).trans ?_
       rw [← analyticBesovESeminorm_top, f.ofReal_seminorm]
     have h0_le : ‖deriv f 0‖ₑ ≤ radialSliceELpNorm ⊤ (deriv f) (1 / 2) :=
@@ -85,7 +91,7 @@ theorem one_sub_sq_mul_norm_deriv_le_of_top_top (f : DiskAnalyticBesovSpace ⊤ 
     have hbd : ENNReal.ofReal (1 - ‖z‖) * radialSliceELpNorm ⊤ (deriv f) ‖z‖ ≤
         ENNReal.ofReal f.seminorm := by
       refine (le_iSup (fun s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1} ↦
-        ENNReal.ofReal (1 - s.1) * radialSliceELpNorm ⊤ (deriv f) s.1)
+        ENNReal.ofReal (1 - s.val) * radialSliceELpNorm ⊤ (deriv f) s.val)
         ⟨‖z‖, ⟨hr0, hz1⟩⟩).trans ?_
       rw [← analyticBesovESeminorm_top, f.ofReal_seminorm]
     have hmul : ENNReal.ofReal (1 - ‖z‖) * ‖deriv f z‖ₑ ≤ ENNReal.ofReal f.seminorm :=
@@ -103,30 +109,31 @@ theorem analyticBesovESeminorm_top_top_le_bloch (g : DiskBlochSpace) :
     analyticBesovESeminorm ⊤ ⊤ g ≤ ENNReal.ofReal g.seminorm := by
   rw [analyticBesovESeminorm_top]
   refine iSup_le fun r ↦ ?_
-  have h1r : 0 ≤ 1 - r.1 := sub_nonneg.mpr r.2.2.le
-  have hslice : radialSliceELpNorm ⊤ (deriv g) r.1 ≤ ENNReal.ofReal (g.seminorm / (1 - r.1)) := by
+  have h1r : 0 ≤ 1 - r.val := sub_nonneg.mpr r.property.2.le
+  have hslice : radialSliceELpNorm ⊤ (deriv g) r.val ≤
+      ENNReal.ofReal (g.seminorm / (1 - r.val)) := by
     refine radialSliceELpNorm_top_le_of_forall (g.differentiableOn.deriv isOpen_ball).continuousOn
-      r.2.1.le r.2.2 fun θ ↦ ?_
+      r.property.1.le r.property.2 fun θ ↦ ?_
     rw [← ofReal_norm]
     refine ENNReal.ofReal_le_ofReal ?_
-    have hz : (r.1 : ℂ) * PolydiscHardyCore.circleChar θ ∈ ball (0 : ℂ) 1 := by
-      rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg r.2.1.le,
-        PolydiscHardyCore.norm_circleChar, mul_one]; exact r.2.2
+    have hz : (r.val : ℂ) * PolydiscHardyCore.circleChar θ ∈ ball (0 : ℂ) 1 := by
+      rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg r.property.1.le,
+        PolydiscHardyCore.norm_circleChar, mul_one]; exact r.property.2
     have hbl := g.one_sub_sq_mul_norm_deriv_le_seminorm hz
-    rw [norm_mul, Complex.norm_of_nonneg r.2.1.le, PolydiscHardyCore.norm_circleChar,
+    rw [norm_mul, Complex.norm_of_nonneg r.property.1.le, PolydiscHardyCore.norm_circleChar,
       mul_one] at hbl
-    rw [le_div_iff₀ (sub_pos.mpr r.2.2), mul_comm]
-    calc (1 - r.1) * ‖deriv g ((r.1 : ℂ) * PolydiscHardyCore.circleChar θ)‖
-        ≤ (1 + r.1) *
-            ((1 - r.1) * ‖deriv g ((r.1 : ℂ) * PolydiscHardyCore.circleChar θ)‖) :=
-          le_mul_of_one_le_left (mul_nonneg h1r (norm_nonneg _)) (by linarith [r.2.1])
-      _ = (1 - r.1 ^ 2) * ‖deriv g ((r.1 : ℂ) * PolydiscHardyCore.circleChar θ)‖ := by ring
+    rw [le_div_iff₀ (sub_pos.mpr r.property.2), mul_comm]
+    calc (1 - r.val) * ‖deriv g ((r.val : ℂ) * PolydiscHardyCore.circleChar θ)‖
+        ≤ (1 + r.val) *
+            ((1 - r.val) * ‖deriv g ((r.val : ℂ) * PolydiscHardyCore.circleChar θ)‖) :=
+          le_mul_of_one_le_left (mul_nonneg h1r (norm_nonneg _)) (by linarith [r.property.1])
+      _ = (1 - r.val ^ 2) * ‖deriv g ((r.val : ℂ) * PolydiscHardyCore.circleChar θ)‖ := by ring
       _ ≤ g.seminorm := hbl
-  calc ENNReal.ofReal (1 - r.1) * radialSliceELpNorm ⊤ (deriv g) r.1
-      ≤ ENNReal.ofReal (1 - r.1) * ENNReal.ofReal (g.seminorm / (1 - r.1)) :=
+  calc ENNReal.ofReal (1 - r.val) * radialSliceELpNorm ⊤ (deriv g) r.val
+      ≤ ENNReal.ofReal (1 - r.val) * ENNReal.ofReal (g.seminorm / (1 - r.val)) :=
         mul_le_mul_of_nonneg_left hslice zero_le
-    _ = ENNReal.ofReal ((1 - r.1) * (g.seminorm / (1 - r.1))) := (ENNReal.ofReal_mul h1r).symm
-    _ = ENNReal.ofReal g.seminorm := by rw [mul_div_cancel₀ _ (sub_pos.mpr r.2.2).ne']
+    _ = ENNReal.ofReal ((1 - r.val) * (g.seminorm / (1 - r.val))) := (ENNReal.ofReal_mul h1r).symm
+    _ = ENNReal.ofReal g.seminorm := by rw [mul_div_cancel₀ _ (sub_pos.mpr r.property.2).ne']
 
 /-- Continuous linear embedding `DiskAnalyticBesovSpace ⊤ ⊤ →L[ℂ] DiskBlochSpace`. -/
 def toDiskBlochSpace : DiskAnalyticBesovSpace ⊤ ⊤ →L[ℂ] DiskBlochSpace :=
@@ -361,16 +368,17 @@ theorem cauchyPairing_monomial (m n : ℕ) :
   rw [cauchyPairing_def, PolydiscHardyCore.unitCircleMeasure_def]
   have heq : (fun θ : AddCircle (1 : ℝ) ↦
         PolydiscHardyCore.circleChar θ ^ m * star (PolydiscHardyCore.circleChar θ ^ n)) =
-      fun θ ↦ (fourier (T := 1) ((m : ℤ) - (n : ℤ)) θ : ℂ) := funext fun θ ↦ by
+      fun θ ↦ (AddCircle.fourier (T := 1) ((m : ℤ) - (n : ℤ)) θ : ℂ) := funext fun θ ↦ by
     rw [PolydiscHardyCore.circleChar_pow, PolydiscHardyCore.circleChar_pow, Complex.star_def,
-      ← fourier_neg, sub_eq_add_neg, fourier_add]
+      ← AddCircle.fourier_neg, sub_eq_add_neg, AddCircle.fourier_add]
   rw [heq]
   by_cases hmn : m = n
-  · subst hmn; simp [MeasureTheory.probReal_univ]
-  · have hc := congrFun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-((m : ℤ) - (n : ℤ)))
+  · subst hmn; simp
+  · have hc := congrFun (AddCircle.fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-((m : ℤ) - (n : ℤ)))
     rw [Pi.single_eq_of_ne (by omega)] at hc
-    have h0 : ∫ θ : AddCircle (1 : ℝ), (fourier (T := 1) ((m : ℤ) - (n : ℤ)) θ : ℂ)
-        ∂AddCircle.haarAddCircle = 0 := by simpa [fourierCoeff, fourier_neg, smul_eq_mul] using hc
+    have h0 : ∫ θ : AddCircle (1 : ℝ), (AddCircle.fourier (T := 1) ((m : ℤ) - (n : ℤ)) θ : ℂ)
+        ∂AddCircle.haarAddCircle = 0 := by
+      simpa [AddCircle.fourierCoeff, AddCircle.fourier_neg, smul_eq_mul] using hc
     simpa [hmn] using h0
 
 /-- The normalized Bergman inner product
@@ -1043,7 +1051,7 @@ private lemma lintegral_one_sub_mul_radialSlice_le
         refine mul_le_mul_of_nonneg_left ?_ zero_le
         rw [analyticBesovESeminorm_top]
         exact le_iSup (fun s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1} ↦
-          ENNReal.ofReal (1 - s.1) * radialSliceELpNorm p' (deriv g) s.1) ⟨ρ, hρ⟩)).trans ?_
+          ENNReal.ofReal (1 - s.val) * radialSliceELpNorm p' (deriv g) s.val) ⟨ρ, hρ⟩)).trans ?_
     rw [lintegral_mul_const'' _ (aemeasurable_radialSliceELpNorm p (hf.deriv isOpen_ball))]
     gcongr; rw [analyticBesovESeminorm_of_ne_top p ENNReal.one_ne_top, ENNReal.toReal_one, sub_self,
       div_one, ENNReal.rpow_one]
@@ -1058,7 +1066,7 @@ private lemma lintegral_one_sub_mul_radialSlice_le
         refine mul_le_mul_of_nonneg_right ?_ zero_le
         rw [analyticBesovESeminorm_top]
         exact le_iSup (fun s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1} ↦
-          ENNReal.ofReal (1 - s.1) * radialSliceELpNorm p (deriv f) s.1) ⟨ρ, hρ⟩)).trans ?_
+          ENNReal.ofReal (1 - s.val) * radialSliceELpNorm p (deriv f) s.val) ⟨ρ, hρ⟩)).trans ?_
     rw [lintegral_const_mul'' _ (aemeasurable_radialSliceELpNorm p' (hg.deriv isOpen_ball))]
     gcongr; rw [analyticBesovESeminorm_of_ne_top p' ENNReal.one_ne_top, ENNReal.toReal_one,
       sub_self, div_one, ENNReal.rpow_one]
@@ -1146,7 +1154,7 @@ private lemma norm_bergmanPairing_backwardShift_deriv_le_radial {R : ℝ} (hR : 
     refine integral_congr_ae (Eventually.of_forall fun θ ↦ ?_)
     have hc : (ρ : ℂ) * (AddCircle.toCircle θ : ℂ) + 0 =
         (ρ : ℂ) * PolydiscHardyCore.circleChar θ := by
-      rw [add_zero, PolydiscHardyCore.circleChar_def, fourier_apply, one_zsmul]
+      rw [add_zero, PolydiscHardyCore.circleChar_def, AddCircle.fourier_apply, one_zsmul]
     dsimp only; rw [hc]
     simp only [norm_mul, norm_star, Complex.norm_of_nonneg hρ.1.le,
       PolydiscHardyCore.norm_circleChar, mul_one]; ring

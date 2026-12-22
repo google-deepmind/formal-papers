@@ -198,7 +198,7 @@ theorem extremalNumber_le_choose (r n : ℕ) (F : UniformHypergraph r W) :
   · refine csSup_le hne ?_
     rintro m ⟨H, -, rfl⟩
     simpa using H.card_edges_le
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty, Nat.bot_eq_zero]
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty, Nat.bot_eq_zero]
     exact Nat.zero_le _
 
 /-- **Katona–Nemetz–Simonovits averaging monotonicity**: for `r ≤ n`, the normalized extremal
@@ -253,7 +253,7 @@ theorem extremalNumber_div_choose_antitone_step {F : UniformHypergraph r W} (hrn
         ext m
         simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists, not_and]
         intro H hH; exact absurd ⟨H, hH⟩ hne
-      rw [hemp, csSup_empty, Nat.bot_eq_zero]
+      rw [hemp, sSup_empty, Nat.bot_eq_zero]
     rw [hzero, Nat.cast_zero, zero_div]; positivity
 
 /-- The normalized extremal numbers `ex(n, F) / C(n, r)` converge to `extremalDensity r F` as
@@ -475,27 +475,27 @@ theorem weight_lt_of_isWeightedFree [Fintype W] [Fintype V] {F : UniformHypergra
       (Fin.castLEEmb (by simpa only [Fintype.card_coe] using hcompl_card))).trans
         (Fintype.equivFin ↥(univ \ e)).symm.toEmbedding
   let ffun : W → V := fun x ↦
-    if hx : x ∈ e₀ then (φ ⟨x, hx⟩).1
-    else (ψ ⟨x, mem_sdiff.mpr ⟨mem_univ x, hx⟩⟩).1
+    if hx : x ∈ e₀ then (φ ⟨x, hx⟩).val
+    else (ψ ⟨x, mem_sdiff.mpr ⟨mem_univ x, hx⟩⟩).val
   have hfinj : Function.Injective ffun := by
     intro x y hxy
     dsimp only [ffun] at hxy
     split_ifs at hxy with hx hy hy
     · exact congrArg Subtype.val (φ.injective (Subtype.ext hxy))
-    · exact absurd (hxy ▸ (φ ⟨x, hx⟩).2)
-        (mem_sdiff.mp (ψ ⟨y, mem_sdiff.mpr ⟨mem_univ y, hy⟩⟩).2).2
-    · exact absurd (hxy.symm ▸ (φ ⟨y, hy⟩).2)
-        (mem_sdiff.mp (ψ ⟨x, mem_sdiff.mpr ⟨mem_univ x, hx⟩⟩).2).2
+    · exact absurd (hxy ▸ (φ ⟨x, hx⟩).property)
+        (mem_sdiff.mp (ψ ⟨y, mem_sdiff.mpr ⟨mem_univ y, hy⟩⟩).property).2
+    · exact absurd (hxy.symm ▸ (φ ⟨y, hy⟩).property)
+        (mem_sdiff.mp (ψ ⟨x, mem_sdiff.mpr ⟨mem_univ x, hx⟩⟩).property).2
     · exact congrArg Subtype.val (ψ.injective (Subtype.ext hxy))
   let f : W ↪ V := ⟨ffun, hfinj⟩
   have hmap : e₀.map f = e := by
     ext v; simp only [Finset.mem_map, f, ffun]
     refine ⟨fun ⟨x, hx, hEq⟩ ↦ ?_,
-      fun hv ↦ ⟨(φ.symm ⟨v, hv⟩).1, (φ.symm ⟨v, hv⟩).2, ?_⟩⟩
-    · subst hEq; change (if hx' : x ∈ e₀ then (φ ⟨x, hx'⟩).1 else _) ∈ e
-      split_ifs; exact (φ ⟨x, hx⟩).2
-    · change (if hx' : (φ.symm ⟨v, hv⟩).1 ∈ e₀ then (φ ⟨_, hx'⟩).1 else _) = v
-      have hmem := (φ.symm ⟨v, hv⟩).2; split_ifs
+      fun hv ↦ ⟨(φ.symm ⟨v, hv⟩).val, (φ.symm ⟨v, hv⟩).property, ?_⟩⟩
+    · subst hEq; change (if hx' : x ∈ e₀ then (φ ⟨x, hx'⟩).val else _) ∈ e
+      split_ifs; exact (φ ⟨x, hx⟩).property
+    · change (if hx' : (φ.symm ⟨v, hv⟩).val ∈ e₀ then (φ ⟨_, hx'⟩).val else _) = v
+      have hmem := (φ.symm ⟨v, hv⟩).property; split_ifs
       exact congrArg Subtype.val (φ.apply_symm_apply ⟨v, hv⟩)
   exact lt_of_le_of_lt
     (hmap ▸ single_le_sum (f := fun s ↦ w (s.map f)) (fun _ _ ↦ Nat.zero_le _) he₀) (hw f)

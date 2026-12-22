@@ -442,42 +442,42 @@ section SymmetryEquivs
 def avoids1432And1423Equiv2341And3241 (n : ℕ) :
     {w : Perm (Fin n) // w.AvoidsPattern perm1432 ∧ w.AvoidsPattern perm1423} ≃
       {w : Perm (Fin n) // w.AvoidsPattern perm2341 ∧ w.AvoidsPattern perm3241} where
-  toFun w := ⟨w.1 * Fin.revPerm, by
+  toFun w := ⟨w.val * Fin.revPerm, by
     rw [avoidsPattern_mul_revPerm_iff, avoidsPattern_mul_revPerm_iff,
-      reverse_perm2341, reverse_perm3241]; exact w.2⟩
-  invFun w := ⟨w.1 * Fin.revPerm, by
+      reverse_perm2341, reverse_perm3241]; exact w.property⟩
+  invFun w := ⟨w.val * Fin.revPerm, by
     rw [avoidsPattern_mul_revPerm_iff, avoidsPattern_mul_revPerm_iff,
-      reverse_perm1432, reverse_perm1423]; exact w.2⟩
+      reverse_perm1432, reverse_perm1423]; exact w.property⟩
   left_inv w := Subtype.ext (by ext i; simp [Fin.revPerm_apply])
   right_inv w := Subtype.ext (by ext i; simp [Fin.revPerm_apply])
 
 @[simp, grind =] theorem coe_avoids1432And1423Equiv2341And3241 (n : ℕ)
     (w : {w : Perm (Fin n) // w.AvoidsPattern perm1432 ∧ w.AvoidsPattern perm1423}) :
-    ((avoids1432And1423Equiv2341And3241 n w : Perm (Fin n))) = w.1 * Fin.revPerm := rfl
+    ((avoids1432And1423Equiv2341And3241 n w : Perm (Fin n))) = w.val * Fin.revPerm := rfl
 
 @[simp, grind =] theorem coe_avoids1432And1423Equiv2341And3241_symm (n : ℕ)
     (w : {w : Perm (Fin n) // w.AvoidsPattern perm2341 ∧ w.AvoidsPattern perm3241}) :
-    (((avoids1432And1423Equiv2341And3241 n).symm w : Perm (Fin n))) = w.1 * Fin.revPerm := rfl
+    (((avoids1432And1423Equiv2341And3241 n).symm w : Perm (Fin n))) = w.val * Fin.revPerm := rfl
 
 /-- Inversion (`w ↦ w⁻¹`) gives a bijection between `(2341, 3241)`-avoiding and
 `(4123, 4213)`-avoiding permutations of `Fin n`. -/
 def avoids2341And3241Equiv4123And4213 (n : ℕ) :
     {w : Perm (Fin n) // w.AvoidsPattern perm2341 ∧ w.AvoidsPattern perm3241} ≃
       {w : Perm (Fin n) // w.AvoidsPattern perm4123 ∧ w.AvoidsPattern perm4213} where
-  toFun w := ⟨w.1⁻¹, by
-    rw [avoidsPattern_inv_iff, avoidsPattern_inv_iff, inv_perm4123, inv_perm4213]; exact w.2⟩
-  invFun w := ⟨w.1⁻¹, by
-    rw [avoidsPattern_inv_iff, avoidsPattern_inv_iff, inv_perm2341, inv_perm3241]; exact w.2⟩
-  left_inv w := Subtype.ext (inv_inv w.1)
-  right_inv w := Subtype.ext (inv_inv w.1)
+  toFun w := ⟨w.val⁻¹, by
+    rw [avoidsPattern_inv_iff, avoidsPattern_inv_iff, inv_perm4123, inv_perm4213]; exact w.property⟩
+  invFun w := ⟨w.val⁻¹, by
+    rw [avoidsPattern_inv_iff, avoidsPattern_inv_iff, inv_perm2341, inv_perm3241]; exact w.property⟩
+  left_inv w := Subtype.ext (inv_inv w.val)
+  right_inv w := Subtype.ext (inv_inv w.val)
 
 @[simp, grind =] theorem coe_avoids2341And3241Equiv4123And4213 (n : ℕ)
     (w : {w : Perm (Fin n) // w.AvoidsPattern perm2341 ∧ w.AvoidsPattern perm3241}) :
-    ((avoids2341And3241Equiv4123And4213 n w : Perm (Fin n))) = w.1⁻¹ := rfl
+    ((avoids2341And3241Equiv4123And4213 n w : Perm (Fin n))) = w.val⁻¹ := rfl
 
 @[simp, grind =] theorem coe_avoids2341And3241Equiv4123And4213_symm (n : ℕ)
     (w : {w : Perm (Fin n) // w.AvoidsPattern perm4123 ∧ w.AvoidsPattern perm4213}) :
-    (((avoids2341And3241Equiv4123And4213 n).symm w : Perm (Fin n))) = w.1⁻¹ := rfl
+    (((avoids2341And3241Equiv4123And4213 n).symm w : Perm (Fin n))) = w.val⁻¹ := rfl
 
 /-- `(1432, 1423)`-avoiding and `(2341, 3241)`-avoiding permutations of `Fin n` are equinumerous. -/
 theorem card_avoids_perm1432_perm1423_eq_card_avoids_perm2341_perm3241 (n : ℕ) :

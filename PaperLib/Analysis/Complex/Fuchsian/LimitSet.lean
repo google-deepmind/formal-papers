@@ -57,6 +57,8 @@ convex hulls `PaperLib.Fuchsian.convexHullLimitSet Γ`, and convex-cocompactness
   Dynam. Systems 1 (1981), 337–360. DOI: `10.1017/s0143385700001280`.
 * J. P. Matelski (1976), *A compactness theorem for Fuchsian groups of the second kind*,
   Duke Math. J. 43 (1976), 829–840. DOI: `10.1215/s0012-7094-76-04364-7`.
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +97,7 @@ private lemma coe_cayleyBoundary_eq_onePointCayleyEquiv (ξ : OnePoint ℝ) :
   | coe x => rw [cayleyBoundary_coe, TauCeti.coe_boundaryCayley, coe_onePointCayleyEquiv_coe]
 
 private lemma norm_cayleyEmbed_lt_one (z : ℍ) : ‖cayleyEmbed z‖ < 1 :=
-  cayleyEmbed_apply z ▸ mem_ball_zero_iff.mp (cayleyBallHomeomorph z).2
+  cayleyEmbed_apply z ▸ mem_ball_zero_iff.mp (cayleyBallHomeomorph z).property
 
 private lemma cayleyEmbed_I : cayleyEmbed UpperHalfPlane.I = 0 := by
   rw [cayleyEmbed_eq_discCoordinate_I, discCoordinate_self]
@@ -203,8 +205,8 @@ private lemma min_norm_cayleySphereHomeo_sub_le (g : PSL(2, ℝ)) {p₁ p₂ : O
     rw [← coe_cayleyClosedBallHomeo_sphere (A : PSL(2, ℝ)) p]; rfl
   let w₁ : ℂ := (onePointCayleyEquiv p₁ : ℂ)
   let w₂ : ℂ := (onePointCayleyEquiv p₂ : ℂ)
-  have hw₁_norm : ‖w₁‖ = 1 := mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv p₁).2
-  have hw₂_norm : ‖w₂‖ = 1 := mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv p₂).2
+  have hw₁_norm : ‖w₁‖ = 1 := mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv p₁).property
+  have hw₂_norm : ‖w₂‖ = 1 := mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv p₂).property
   have hdiff_ne : ‖w₁ - w₂‖ ≠ 0 := norm_ne_zero_iff.mpr
     (sub_ne_zero.mpr fun heq ↦ hp (onePointCayleyEquiv.injective (Subtype.ext heq)))
   have h_formula : ∀ w : ℂ, ‖w‖ = 1 →
@@ -288,7 +290,7 @@ theorem mem_limitSet_iff {Γ : Subgroup PSL(2, ℝ)} {ξ : OnePoint ℝ} :
 
 /-- The limit set of any subgroup `Γ ≤ PSL(2, ℝ)` is closed in `OnePoint ℝ`. -/
 theorem isClosed_limitSet (Γ : Subgroup PSL(2, ℝ)) : IsClosed (limitSet Γ) :=
-  (isClosed_closure.preimage continuous_subtype_val).preimage onePointCayleyEquiv.continuous
+  (isClosed_closure.preimage continuous_subtypeVal).preimage onePointCayleyEquiv.continuous
 
 /-- Monotonicity of `PaperLib.Fuchsian.limitSet` with respect to subgroup inclusion. -/
 theorem limitSet_mono {Γ Δ : Subgroup PSL(2, ℝ)} (h : Γ ≤ Δ) : limitSet Γ ⊆ limitSet Δ := by
@@ -303,7 +305,7 @@ theorem limitSet_bot : limitSet (⊥ : Subgroup PSL(2, ℝ)) = ∅ := by
     ext z; simp [MulAction.mem_orbit_iff, eq_comm], Set.image_singleton, cayleyEmbed_I,
     closure_singleton, Set.mem_singleton_iff]
   intro heq
-  have h1 := mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv ξ).2
+  have h1 := mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv ξ).property
   rw [heq, norm_zero] at h1; norm_num at h1
 
 /-- The full group `PSL(2, ℝ)` has limit set equal to all of `OnePoint ℝ`. -/
@@ -315,7 +317,7 @@ theorem limitSet_top : limitSet (⊤ : Subgroup PSL(2, ℝ)) = Set.univ := by
       let ⟨g, hg⟩ := MulAction.exists_smul_eq PSL(2, ℝ) UpperHalfPlane.I z
       ⟨⟨g, Subgroup.mem_top g⟩, hg⟩
   rw [horb, Set.image_univ, cayleyEmbed_range, closure_ball 0 one_ne_zero]
-  exact Metric.sphere_subset_closedBall (onePointCayleyEquiv ξ).2
+  exact Metric.sphere_subset_closedBall (onePointCayleyEquiv ξ).property
 
 private lemma mem_closure_cayleyEmbed_smul_iff (g : PSL(2, ℝ)) (S : Set ℍ) (ξ : OnePoint ℝ) :
     (onePointCayleyEquiv (g • ξ) : ℂ) ∈ closure (cayleyEmbed '' (g • S)) ↔
@@ -338,7 +340,7 @@ private lemma mem_closure_cayleyEmbed_smul_iff (g : PSL(2, ℝ)) (S : Set ℍ) (
     · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
       exact ⟨e (pt z), ⟨pt z, ⟨z, hz, rfl⟩, rfl⟩, cayleyEmbed_smul_closedBallHomeo g z⟩
   let u : Metric.closedBall (0 : ℂ) 1 :=
-    ⟨(onePointCayleyEquiv ξ : ℂ), Metric.sphere_subset_closedBall (onePointCayleyEquiv ξ).2⟩
+    ⟨(onePointCayleyEquiv ξ : ℂ), Metric.sphere_subset_closedBall (onePointCayleyEquiv ξ).property⟩
   rw [← hA_img, ← heA, ← coe_cayleyClosedBallHomeo_sphere g ξ, hi.closure_image_eq,
     hi.closure_image_eq]
   change i (e u) ∈ i '' closure (e '' A) ↔ i u ∈ i '' closure A
@@ -368,7 +370,7 @@ theorem mem_limitSet_iff_mem_closure_orbit (Γ : Subgroup PSL(2, ℝ)) (z : ℍ)
       ha r (lt_min (half_pos hε) (sub_pos.mpr (Real.tanh_lt_one _)))
     have hnorm_ge : Real.tanh (R / 2) < ‖cayleyEmbed ((γ : PSL(2, ℝ)) • a)‖ := by
       have h1 : 1 = ‖(onePointCayleyEquiv ξ : ℂ)‖ :=
-        (mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv ξ).2).symm
+        (mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv ξ).property).symm
       have htri := norm_le_norm_sub_add (onePointCayleyEquiv ξ : ℂ)
         (cayleyEmbed ((γ : PSL(2, ℝ)) • a))
       rw [← Complex.dist_eq] at htri
@@ -481,7 +483,7 @@ theorem limitSet_eq_closure_hyperbolicFixedPoints {Γ : Subgroup PSL(2, ℝ)}
   obtain ⟨γ, hγ_lim⟩ := exists_cayleyEmbed_tendsto_of_mem_limitSet hξ
   have hnorm_lim : Tendsto (fun n ↦ ‖cayleyEmbed ((γ n : PSL(2, ℝ)) • UpperHalfPlane.I)‖)
       atTop (𝓝 1) := by
-    have hsp := mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv ξ).2
+    have hsp := mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv ξ).property
     simpa [hsp] using hγ_lim.norm
   have hev_ne : ∀ᶠ n in atTop, cayleyEmbed ((γ n : PSL(2, ℝ)) • UpperHalfPlane.I) ≠ 0 :=
     (hnorm_lim.eventually (eventually_gt_nhds (by norm_num : (1 / 2 : ℝ) < 1))).mono fun _ hn ↦
@@ -519,10 +521,10 @@ theorem limitSet_eq_closure_hyperbolicFixedPoints {Γ : Subgroup PSL(2, ℝ)}
         dist (onePointCayleyEquiv ξ) y < ε by
     rcases min_lt_iff.mp h2 with hleft | hright
     · exact hstep ((γ n : PSL(2, ℝ)) • p₁) ((γ n : PSL(2, ℝ)) * h * (γ n : PSL(2, ℝ))⁻¹)
-        (Γ.mul_mem (Γ.mul_mem (γ n).2 hh_mem) (Γ.inv_mem (γ n).2))
+        (Γ.mul_mem (Γ.mul_mem (γ n).property hh_mem) (Γ.inv_mem (γ n).property))
         ⟨isHyperbolic_conj _ hh_hyp, (attractingFixedPoint_conj _ hh_hyp).symm⟩ hleft
     · exact hstep ((γ n : PSL(2, ℝ)) • p₂) ((γ n : PSL(2, ℝ)) * h⁻¹ * (γ n : PSL(2, ℝ))⁻¹)
-        (Γ.mul_mem (Γ.mul_mem (γ n).2 (Γ.inv_mem hh_mem)) (Γ.inv_mem (γ n).2))
+        (Γ.mul_mem (Γ.mul_mem (γ n).property (Γ.inv_mem hh_mem)) (Γ.inv_mem (γ n).property))
         ⟨isHyperbolic_conj _ (isHyperbolic_inv_iff.mpr hh_hyp), by
           rw [attractingFixedPoint_conj _ (isHyperbolic_inv_iff.mpr hh_hyp),
             attractingFixedPoint_inv]⟩ hright
@@ -866,7 +868,7 @@ theorem smul_limitSet_eq_of_mem_autAxes {Γ : Subgroup PSL(2, ℝ)} (hΓ : IsNon
       have hcl : (onePointCayleyEquiv (a • attractingFixedPoint hh_hyp) : ℂ) ∈
           closure (cayleyEmbed '' Set.range (geodesicLine (hyperbolicAxis hh'_hyp))) ∩
             Metric.sphere (0 : ℂ) 1 := by
-        rw [← hL']; refine ⟨?_, (onePointCayleyEquiv _).2⟩
+        rw [← hL']; refine ⟨?_, (onePointCayleyEquiv _).property⟩
         have hmem_ax : (onePointCayleyEquiv (attractingFixedPoint hh_hyp) : ℂ) ∈
             closure (cayleyEmbed '' Set.range (geodesicLine (hyperbolicAxis hh_hyp))) ∩
               Metric.sphere (0 : ℂ) 1 := by
@@ -1114,7 +1116,7 @@ private lemma upperHalfPlane_I_mem_of_isClosed_isGeodesicallyConvex {C : Set ℍ
     simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two,
       Matrix.SpecialLinearGroup.coe_dilation, Matrix.of_apply, Fin.isValue,
       Matrix.cons_val_zero, Matrix.cons_val_one, mul_zero, add_zero, zero_add, mul_pow,
-      ← Real.exp_nat_mul, Nat.cast_ofNat] at hp hn
+      ← Real.exp_natCast_mul, Nat.cast_ofNat] at hp hn
     rw [show (2 : ℝ) * (s / 2) = s by ring, show (2 : ℝ) * -(s / 2) = -s by ring] at hp hn
     exact ⟨hp, hn⟩
   have hb'_sq : b' ^ 2 < r ^ 2 * S := by
@@ -1317,9 +1319,9 @@ private lemma false_of_upperRightHom_mem_of_cocompact {Γ' : Subgroup PSL(2, ℝ
         ⟨div_nonneg dist_nonneg zero_le_two, half_le_self dist_nonneg⟩, rfl⟩)
   have hm_im : ∀ n : ℕ, 1 ≤ n → (n : ℝ) * |w| / 2 ≤ (m n).im := fun n hn ↦ by
     have hz_re : (z n).re = z₀.re + (n : ℝ) * w := by
-      dsimp only [z]; rw [upperRightHom_smul, UpperHalfPlane.vadd_re]; ring
+      dsimp only [z]; rw [TauCeti.UpperHalfPlane.upperRightHom_smul, UpperHalfPlane.vadd_re]; ring
     have hz_im : (z n).im = z₀.im := by
-      dsimp only [z]; rw [upperRightHom_smul, UpperHalfPlane.vadd_im]
+      dsimp only [z]; rw [TauCeti.UpperHalfPlane.upperRightHom_smul, UpperHalfPlane.vadd_im]
     have hd0 : dist z₀ (m n) = dist z₀ (z n) / 2 := by
       conv_lhs => rw [← geodesicLine_geodesicBetween_zero z₀ (z n)]
       dsimp only [m]; rw [dist_geodesicLine, zero_sub, abs_neg,
@@ -1364,8 +1366,8 @@ private lemma false_of_upperRightHom_mem_of_cocompact {Γ' : Subgroup PSL(2, ℝ
       have hd_nn : 0 ≤ dist (upperRightHom w • m n) (m n) := dist_nonneg
       have hcosh : Real.cosh (dist (upperRightHom w • m n) (m n)) =
           1 + w ^ 2 / (2 * (m n).im ^ 2) := by
-        rw [UpperHalfPlane.cosh_dist', upperRightHom_smul, UpperHalfPlane.vadd_re,
-          UpperHalfPlane.vadd_im]; field_simp [(m n).im_pos.ne']; ring
+        rw [UpperHalfPlane.cosh_dist', TauCeti.UpperHalfPlane.upperRightHom_smul,
+          UpperHalfPlane.vadd_re, UpperHalfPlane.vadd_im]; field_simp [(m n).im_pos.ne']; ring
       have h2sinh : 2 * Real.sinh (dist (upperRightHom w • m n) (m n) / 2) ^ 2 =
           w ^ 2 / (2 * (m n).im ^ 2) := by
         have := Real.cosh_two_mul (dist (upperRightHom w • m n) (m n) / 2)
@@ -1434,7 +1436,8 @@ private lemma false_of_upperRightHom_mem_of_cocompact {Γ' : Subgroup PSL(2, ℝ
     change ((γ (φ k) : PSL(2, ℝ))⁻¹ * upperRightHom w * (γ (φ k) : PSL(2, ℝ))) • w₀ = w₀ at this
     rwa [mul_smul, mul_smul, inv_smul_eq_iff] at this
   have hre := congrArg UpperHalfPlane.re hfix
-  rw [upperRightHom_smul, UpperHalfPlane.vadd_re] at hre; exact hw (by linarith)
+  rw [TauCeti.UpperHalfPlane.upperRightHom_smul, UpperHalfPlane.vadd_re] at hre
+  exact hw (by linarith)
 
 /-- Conjugation invariance of `PaperLib.Fuchsian.IsConvexCocompact`. -/
 theorem isConvexCocompact_conj_iff (g : PSL(2, ℝ)) (Γ : Subgroup PSL(2, ℝ)) :
@@ -1485,7 +1488,8 @@ theorem isConvexCocompact_bot : IsConvexCocompact (⊥ : Subgroup PSL(2, ℝ)) :
   ⟨inferInstance, {UpperHalfPlane.I}, Set.singleton_nonempty _, isClosed_singleton,
     Metric.isGeodesicallyConvex_iff.mpr fun _ a b hγ ha hb _ ht ↦ by
       rw [Set.mem_singleton_iff] at ha hb ⊢; rw [ha, hb] at hγ
-      exact (dist_eq_zero.mp (by simpa [hγ.1] using hγ.3 0 ⟨le_rfl, zero_le_one⟩ _ ht)).symm,
+      exact (dist_eq_zero.mp
+          (by simpa [hγ.source] using hγ.dist_eq 0 ⟨le_rfl, zero_le_one⟩ _ ht)).symm,
     fun γ hγ ↦ by simp [Subgroup.mem_bot.mp hγ],
     {UpperHalfPlane.I}, isCompact_singleton, fun z hz ↦ Set.mem_iUnion.mpr ⟨1, by simpa using hz⟩⟩
 

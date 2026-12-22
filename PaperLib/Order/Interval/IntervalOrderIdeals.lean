@@ -5,7 +5,6 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Cslib.Foundations.Relation.Defs
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Order.Defs.LinearOrder
@@ -47,7 +46,7 @@ subsets) under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`
 ## Main results
 
 * `PaperLib.IntervalOrder.isIntervalOrder_precedes`: `precedes iv` satisfies
-  `Relation.IsIntervalOrder`.
+  `PaperLib.IntervalOrder.IsIntervalOrder`.
 * `PaperLib.IntervalOrder.ideal_eq_of_frontierOf_eq` and
   `PaperLib.IntervalOrder.card_frontiers_eq_card_ideals`: ideals of a finite strict partial order
   are uniquely determined by their frontiers.
@@ -110,10 +109,15 @@ theorem precedes_asymm [Preorder T] {iv : α → StrictInterval T} {x y : α}
     (hxy : precedes iv x y) : ¬ precedes iv y x :=
   fun hyx ↦ precedes_irrefl iv x (precedes_trans hxy hyx)
 
+/-- Fishburn's strict interval order condition: a strict partial order satisfying the
+`(2 + 2)`-free property `r a1 b1 ∧ r a2 b2 → r a1 b2 ∨ r a2 b1`. -/
+def IsIntervalOrder (r : α → α → Prop) : Prop :=
+  IsStrictOrder α r ∧ ∀ a1 b1 a2 b2, r a1 b1 ∧ r a2 b2 → r a1 b2 ∨ r a2 b1
+
 /-- Over any linearly ordered endpoint domain, `precedes iv` is an interval order in the sense of
-Fishburn (`Relation.IsIntervalOrder`). -/
+Fishburn (`PaperLib.IntervalOrder.IsIntervalOrder`). -/
 theorem isIntervalOrder_precedes [LinearOrder T] (iv : α → StrictInterval T) :
-    Relation.IsIntervalOrder (precedes iv) := by
+    IsIntervalOrder (precedes iv) := by
   refine ⟨{ irrefl := precedes_irrefl iv, trans := fun _ _ _ ↦ precedes_trans }, ?_⟩
   intro a1 b1 a2 b2 ⟨h1, h2⟩
   rcases le_or_gt (iv a2).hi (iv a1).hi with hle | hlt
@@ -388,7 +392,7 @@ theorem card_idealsFinset_le [DecidableEq P] {iv : α → StrictInterval T} {cha
   have hcover : nonEmptyIdeals ⊆ S.biUnion fiber := by
     intro I hI
     have hI_mem : I ∈ idealsFinset (precedes iv) S := Finset.mem_of_mem_erase hI
-    have hI_ne : I.Nonempty := Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hI)
+    have hI_ne : I.Nonempty := Finset.ne_empty_iff_nonempty.mp (Finset.ne_of_mem_erase hI)
     have hI_ideal : IsFinsetIdeal (precedes iv) S I := mem_idealsFinset.mp hI_mem
     let m : T ×ₗ ℕ := (I.image key).max' (hI_ne.image key)
     have hm_mem : m ∈ I.image key := Finset.max'_mem (I.image key) (hI_ne.image key)

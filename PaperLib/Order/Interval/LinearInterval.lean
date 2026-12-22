@@ -54,6 +54,8 @@ are nonempty (`a ≤ b`), totally ordered (`IsChain (· ≤ ·) (Set.Icc a b)`),
   `MR1902334`.
 * G. Grätzer, *Lattice Theory: Foundation*, Springer, Basel, 2011,
   `doi:10.1007/978-3-0348-0018-1`, `ISBN 978-3-0348-0018-1`, `MR2768581`.
+* Cesar Ceballos, Clément Chenevière, *On linear intervals in the alt $ν$-Tamari lattices*,
+  arXiv:2305.02250 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -324,8 +326,8 @@ theorem card_linearIntervalsFinset (α : Type*) [Fintype α] [PartialOrder α] [
       Nat.card {p : α × α // IsLinearInterval p.1 p.2 ℓ} := by
   rw [← Nat.card_eq_finsetCard]
   exact Nat.card_congr
-    { toFun p := ⟨p.1, mem_linearIntervalsFinset.mp p.2⟩
-      invFun p := ⟨p.1, mem_linearIntervalsFinset.mpr p.2⟩
+    { toFun p := ⟨p.val, mem_linearIntervalsFinset.mp p.property⟩
+      invFun p := ⟨p.val, mem_linearIntervalsFinset.mpr p.property⟩
       left_inv _ := rfl
       right_inv _ := rfl }
 
@@ -357,25 +359,25 @@ def _root_.OrderIso.linearIntervalsEquiv {α β : Type*} [PartialOrder α] [Part
     (e : α ≃o β) (ℓ : ℕ) :
     {p : α × α // IsLinearInterval p.1 p.2 ℓ} ≃
       {q : β × β // IsLinearInterval q.1 q.2 ℓ} where
-  toFun p := ⟨(e p.1.1, e p.1.2), (e.isLinearInterval_iff p.1.1 p.1.2 ℓ).mpr p.2⟩
-  invFun q := ⟨(e.symm q.1.1, e.symm q.1.2), by
-    refine (e.isLinearInterval_iff (e.symm q.1.1) (e.symm q.1.2) ℓ).mp ?_
+  toFun p := ⟨(e p.val.1, e p.val.2), (e.isLinearInterval_iff p.val.1 p.val.2 ℓ).mpr p.property⟩
+  invFun q := ⟨(e.symm q.val.1, e.symm q.val.2), by
+    refine (e.isLinearInterval_iff (e.symm q.val.1) (e.symm q.val.2) ℓ).mp ?_
     simp only [OrderIso.apply_symm_apply]
-    exact q.2⟩
-  left_inv p := Subtype.ext (Prod.ext (e.symm_apply_apply p.1.1) (e.symm_apply_apply p.1.2))
-  right_inv q := Subtype.ext (Prod.ext (e.apply_symm_apply q.1.1) (e.apply_symm_apply q.1.2))
+    exact q.property⟩
+  left_inv p := Subtype.ext (Prod.ext (e.symm_apply_apply p.val.1) (e.symm_apply_apply p.val.2))
+  right_inv q := Subtype.ext (Prod.ext (e.apply_symm_apply q.val.1) (e.apply_symm_apply q.val.2))
 
 /-- Forward evaluation of `OrderIso.linearIntervalsEquiv` on the underlying endpoint pair. -/
 @[simp, grind =] theorem _root_.OrderIso.linearIntervalsEquiv_apply {α β : Type*}
     [PartialOrder α] [PartialOrder β] (e : α ≃o β) (ℓ : ℕ)
     (p : {p : α × α // IsLinearInterval p.1 p.2 ℓ}) :
-    (e.linearIntervalsEquiv ℓ p).1 = (e p.1.1, e p.1.2) := rfl
+    (e.linearIntervalsEquiv ℓ p).val = (e p.val.1, e p.val.2) := rfl
 
 /-- Inverse evaluation of `OrderIso.linearIntervalsEquiv` on the underlying endpoint pair. -/
 @[simp, grind =] theorem _root_.OrderIso.linearIntervalsEquiv_symm_apply {α β : Type*}
     [PartialOrder α] [PartialOrder β] (e : α ≃o β) (ℓ : ℕ)
     (q : {q : β × β // IsLinearInterval q.1 q.2 ℓ}) :
-    ((e.linearIntervalsEquiv ℓ).symm q).1 = (e.symm q.1.1, e.symm q.1.2) := rfl
+    ((e.linearIntervalsEquiv ℓ).symm q).val = (e.symm q.val.1, e.symm q.val.2) := rfl
 
 /-- Order-isomorphic partial orders have the same `Nat.card` of linear intervals of length `ℓ`. -/
 theorem _root_.OrderIso.natCard_linearIntervals_eq {α β : Type*} [PartialOrder α] [PartialOrder β]

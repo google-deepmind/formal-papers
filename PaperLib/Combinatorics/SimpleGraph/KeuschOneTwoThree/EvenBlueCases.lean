@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
+/- References (source attribution):
    Adapted (AI-generated Lean 4 formalization) from: Ralph Keusch, "A solution to the 1-2-3
    conjecture", arXiv:2303.02611, https://arxiv.org/abs/2303.02611, DOI:
    https://doi.org/10.1016/j.jctb.2024.01.002. Original paper copyright (c) 2024 the author(s),
@@ -130,7 +130,7 @@ private lemma isGoodRBPartition_induce_insert_left [Finite V] {G : SimpleGraph V
     have hb₀_del : b₀ ∈ ({vDel}ᶜ : Set V) := hsub_compl hb₀_pair
     let H := (G.between (insert vIns R) B).induce ({vDel}ᶜ : Set V)
     let φ : (G.between R B).induce ({vDel, vIns}ᶜ : Set V) →g H :=
-      ⟨fun u ↦ ⟨u.1, hsub_compl u.2⟩, fun {u v} huv ↦ by
+      ⟨fun u ↦ ⟨u.val, hsub_compl u.property⟩, fun {u v} huv ↦ by
         refine ⟨huv.1, ?_⟩
         rcases huv.2 with ⟨huR, hvB⟩ | ⟨huB, hvR⟩
         · exact Or.inl ⟨Or.inr huR, hvB⟩
@@ -283,15 +283,15 @@ private lemma even_blue_case_two_d [Finite V] {G : SimpleGraph V} {x y : V} (hxy
   have hconn_tilde : (Gtilde.between R Btilde).Connected := by
     let φ : (G.between R B).induce ({x, y}ᶜ : Set V) →g Gtilde.between R Btilde :=
       ⟨Subtype.val, fun {u v} huv ↦ by
-        have hux : u.1 ≠ x := fun h ↦ u.2 (by simp [h])
-        have huy : u.1 ≠ y := fun h ↦ u.2 (by simp [h])
-        have hvx : v.1 ≠ x := fun h ↦ v.2 (by simp [h])
-        have hvy : v.1 ≠ y := fun h ↦ v.2 (by simp [h])
-        have hne_xy : s(u.1, v.1) ≠ s(x, y) := fun heq ↦ by
+        have hux : u.val ≠ x := fun h ↦ u.property (by simp [h])
+        have huy : u.val ≠ y := fun h ↦ u.property (by simp [h])
+        have hvx : v.val ≠ x := fun h ↦ v.property (by simp [h])
+        have hvy : v.val ≠ y := fun h ↦ v.property (by simp [h])
+        have hne_xy : s(u.val, v.val) ≠ s(x, y) := fun heq ↦ by
           rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨h1, _⟩
           · exact hux h1
           · exact huy h1
-        have hne_yz : s(u.1, v.1) ≠ s(y, z_y) := fun heq ↦ by
+        have hne_yz : s(u.val, v.val) ≠ s(y, z_y) := fun heq ↦ by
           rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨_, h2⟩
           · exact huy h1
           · exact hvy h2
@@ -347,7 +347,7 @@ private lemma even_blue_case_two_d [Finite V] {G : SimpleGraph V} {x y : V} (hxy
   obtain ⟨e_tilde, hy_mem_et, het_odd⟩ := hy_ne_empty
   let r_e : V := Sym2.Mem.other hy_mem_et
   have het_eq : (e_tilde : Sym2 V) = s(y, r_e) := (Sym2.other_spec hy_mem_et).symm
-  have hGt_y_re : Gtilde.Adj y r_e := Gtilde.mem_edgeSet.mp (het_eq ▸ e_tilde.2)
+  have hGt_y_re : Gtilde.Adj y r_e := Gtilde.mem_edgeSet.mp (het_eq ▸ e_tilde.property)
   have hre_props : G.Adj y r_e ∧ r_e ≠ x ∧ r_e ≠ z_y ∧ r_e ≠ y ∧ r_e ∈ R := by
     rcases hGt_y_re with ⟨hG, hne1, hne2⟩ | hadd
     · have hrex : r_e ≠ x := fun h ↦ hne1 (by rw [h, Sym2.eq_swap])
@@ -387,7 +387,7 @@ private lemma even_blue_case_two_d [Finite V] {G : SimpleGraph V} {x y : V} (hxy
     intro v
     by_cases hv : v = x ∨ v = z_y
     · rw [ite_eq_left_iff.mpr fun h ↦ absurd hv h]
-      have hfin : (Set.toFinite {e : G_add.edgeSet | e.1 ∈ G_add.incidenceSet v}).toFinset =
+      have hfin : (Set.toFinite {e : G_add.edgeSet | e.val ∈ G_add.incidenceSet v}).toFinset =
           {e_add} := by
         ext e; simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_singleton,
           G_add.edge_mem_incidenceSet_iff]
@@ -410,7 +410,7 @@ private lemma even_blue_case_two_d [Finite V] {G : SimpleGraph V} {x y : V} (hxy
       | _ u w => exact (G_rem.mem_edgeSet.mp he).imp Subtype.ext Subtype.ext
     by_cases hvy : v = y
     · rw [hvy, ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
-      have hfin : (Set.toFinite {e : G_rem.edgeSet | e.1 ∈ G_rem.incidenceSet y}).toFinset =
+      have hfin : (Set.toFinite {e : G_rem.edgeSet | e.val ∈ G_rem.incidenceSet y}).toFinset =
           {e₁, e₂} := by
         ext e; simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_insert,
           Finset.mem_singleton, G_rem.edge_mem_incidenceSet_iff]
@@ -419,7 +419,7 @@ private lemma even_blue_case_two_d [Finite V] {G : SimpleGraph V} {x y : V} (hxy
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hvy]
       by_cases hvx : v = x
       · rw [hvx, ite_eq_left_iff.mpr fun h ↦ absurd (Or.inl rfl) h]
-        have hfin : (Set.toFinite {e : G_rem.edgeSet | e.1 ∈ G_rem.incidenceSet x}).toFinset =
+        have hfin : (Set.toFinite {e : G_rem.edgeSet | e.val ∈ G_rem.incidenceSet x}).toFinset =
             {e₁} := by
           ext e; simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_singleton,
             G_rem.edge_mem_incidenceSet_iff]
@@ -430,7 +430,7 @@ private lemma even_blue_case_two_d [Finite V] {G : SimpleGraph V} {x y : V} (hxy
       · by_cases hvz : v = z_y
         · rw [hvz, ite_eq_left_iff.mpr fun h ↦ absurd (Or.inr rfl) h]
           have hfin : (Set.toFinite
-              {e : G_rem.edgeSet | e.1 ∈ G_rem.incidenceSet z_y}).toFinset = {e₂} := by
+              {e : G_rem.edgeSet | e.val ∈ G_rem.incidenceSet z_y}).toFinset = {e₂} := by
             ext e; simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_singleton,
               G_rem.edge_mem_incidenceSet_iff]
             refine ⟨fun hz ↦ (hmem_rem e).resolve_left ?_, by rintro rfl; simp [e₂]⟩
@@ -648,13 +648,13 @@ theorem exists_edgeWeighting_of_even_blue {V : Type*} [Finite V]
       let φ : (G.between R B).induce ({x, y}ᶜ : Set V) →g G.between (insert y R) B :=
         ⟨Subtype.val, fun {u v} huv ↦ ⟨huv.1, huv.2.imp (fun h ↦ ⟨Or.inr h.1, h.2⟩)
           (fun h ↦ ⟨h.1, Or.inr h.2⟩)⟩⟩
-      let p : (G.between (insert y R) B).Walk z_x z_x' := q.1.map φ
-      have hsupp_map : p.support = q.1.support.map Subtype.val := Walk.support_map φ q.1
+      let p : (G.between (insert y R) B).Walk z_x z_x' := q.val.map φ
+      have hsupp_map : p.support = q.val.support.map Subtype.val := Walk.support_map φ q.val
       have hp : p.IsPath := by
-        rw [Walk.isPath_def, hsupp_map]; exact q.2.support_nodup.map Subtype.val_injective
+        rw [Walk.isPath_def, hsupp_map]; exact q.property.support_nodup.map Subtype.val_injective
       have hy_not_p : y ∉ p.support := fun hmem ↦ by
         rw [hsupp_map, List.mem_map] at hmem
-        obtain ⟨u, _, hu⟩ := hmem; exact u.2 (by simp [hu])
+        obtain ⟨u, _, hu⟩ := hmem; exact u.property (by simp [hu])
       have hu₀ : G.neighborSet x ∩ insert y R = {y} := by
         ext u; simp only [Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
         refine ⟨fun ⟨huN, hu⟩ ↦ hu.resolve_right fun huR ↦ ?_, fun h ↦ ⟨h ▸ hxy, Or.inl h⟩⟩

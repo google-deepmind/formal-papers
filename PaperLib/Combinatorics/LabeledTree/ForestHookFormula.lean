@@ -54,6 +54,11 @@ All results are proved under standard Lean axioms.
   `SimpleGraph.sum_rootedForest_C_prod_inv_hookLength_mul_X_pow`:
   rising-factorial hook-length identity `∑ F, z ^ comp(F) * ∏ v, h_F(v)⁻¹ = ∏ j < |V|, (z + j)`,
   its `z = 1` specialization `|V|!`, and the corresponding identity in `Polynomial K`.
+
+## References
+
+* John Irving, Amarpreet Rattan, *$k$-Factorizations of the full cycle and generalized Mahonian
+  statistics on $k$-forests*, arXiv:2110.13906 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ noncomputable instance instFintypeRootedForest {V : Type*} [Fintype V] :
     Fintype (RootedForest V) := by
   classical
   let toPred : RootedForest V → (V → V → Bool) × (V → Bool) :=
-    fun F ↦ (fun x y ↦ decide (F.1.1.Adj x y), fun x ↦ decide (x ∈ F.1.2))
+    fun F ↦ (fun x y ↦ decide (F.val.1.Adj x y), fun x ↦ decide (x ∈ F.val.2))
   have hinj : Function.Injective toPred := by
     intro F₁ F₂ h
     apply Subtype.ext
@@ -92,10 +97,11 @@ connected components `F.ConnectedComponent`. -/
 noncomputable def IsRootedForest.rootsEquivConnectedComponent {V : Type*} {F : SimpleGraph V}
     {roots : Set V} (hF : F.IsRootedForest roots) :
     roots ≃ F.ConnectedComponent where
-  toFun r := F.connectedComponentMk r.1
+  toFun r := F.connectedComponentMk r.val
   invFun c := ⟨(hF.existsUnique_root c).choose, (hF.existsUnique_root c).choose_spec.1.1⟩
   left_inv r := Subtype.ext
-    ((hF.existsUnique_root (F.connectedComponentMk r.1)).choose_spec.2 r.1 ⟨r.2, rfl⟩).symm
+    ((hF.existsUnique_root
+        (F.connectedComponentMk r.val)).choose_spec.2 r.val ⟨r.property, rfl⟩).symm
   right_inv c := (hF.existsUnique_root c).choose_spec.1.2
 
 /-- The number of connected components (equivalently, chosen roots) of a finite rooted forest
@@ -103,12 +109,12 @@ noncomputable def IsRootedForest.rootsEquivConnectedComponent {V : Type*} {F : S
 noncomputable def RootedForest.numComponents {V : Type*} [Fintype V]
     (F : RootedForest V) : ℕ := by
   classical
-  exact (Finset.univ.filter (· ∈ F.1.2)).card
+  exact (Finset.univ.filter (· ∈ F.val.2)).card
 
 /-- Definitional characterization of `SimpleGraph.RootedForest.numComponents`. -/
 theorem RootedForest.numComponents_def {V : Type*} [Fintype V] (F : RootedForest V)
-    [DecidablePred (· ∈ F.1.2)] :
-    F.numComponents = (Finset.univ.filter (· ∈ F.1.2)).card := by
+    [DecidablePred (· ∈ F.val.2)] :
+    F.numComponents = (Finset.univ.filter (· ∈ F.val.2)).card := by
   unfold RootedForest.numComponents
   congr 1
   ext x
@@ -116,13 +122,13 @@ theorem RootedForest.numComponents_def {V : Type*} [Fintype V] (F : RootedForest
 
 /-- The component count `F.numComponents` equals `Fintype.card F.1.1.ConnectedComponent`. -/
 theorem RootedForest.numComponents_eq_card_connectedComponent {V : Type*} [Fintype V]
-    (F : RootedForest V) [Fintype F.1.1.ConnectedComponent] :
-    F.numComponents = Fintype.card F.1.1.ConnectedComponent := by
+    (F : RootedForest V) [Fintype F.val.1.ConnectedComponent] :
+    F.numComponents = Fintype.card F.val.1.ConnectedComponent := by
   classical
   rw [F.numComponents_def, ← Fintype.card_coe]
-  let eRoots : {x : V // x ∈ Finset.univ.filter (· ∈ F.1.2)} ≃ F.1.2 :=
+  let eRoots : {x : V // x ∈ Finset.univ.filter (· ∈ F.val.2)} ≃ F.val.2 :=
     Equiv.subtypeEquivRight (by simp)
-  exact Fintype.card_congr (eRoots.trans F.2.rootsEquivConnectedComponent)
+  exact Fintype.card_congr (eRoots.trans F.property.rootsEquivConnectedComponent)
 
 private def comapEquivIso {V₁ : Type u} {V₂ : Type v} (e : V₁ ≃ V₂) (G : SimpleGraph V₁) :
     G ≃g G.comap e.symm where
@@ -134,12 +140,12 @@ private def comapEquivIso {V₁ : Type u} {V₂ : Type v} (e : V₁ ≃ V₂) (G
 /-- Transport `SimpleGraph.RootedForest` along an equivalence of vertex types `e : V₁ ≃ V₂`. -/
 def RootedForest.equivCongr {V₁ : Type u} {V₂ : Type v} (e : V₁ ≃ V₂) :
     RootedForest V₁ ≃ RootedForest V₂ where
-  toFun F := ⟨(F.1.1.comap e.symm, {w : V₂ | e.symm w ∈ F.1.2}),
-    F.2.map_iso (comapEquivIso e F.1.1) (by
+  toFun F := ⟨(F.val.1.comap e.symm, {w : V₂ | e.symm w ∈ F.val.2}),
+    F.property.map_iso (comapEquivIso e F.val.1) (by
       ext w
       simp [comapEquivIso])⟩
-  invFun F := ⟨(F.1.1.comap e, {u : V₁ | e u ∈ F.1.2}),
-    F.2.map_iso (comapEquivIso e.symm F.1.1) (by
+  invFun F := ⟨(F.val.1.comap e, {u : V₁ | e u ∈ F.val.2}),
+    F.property.map_iso (comapEquivIso e.symm F.val.1) (by
       ext u
       simp [comapEquivIso])⟩
   left_inv F := by
@@ -160,27 +166,28 @@ def RootedForest.equivCongr {V₁ : Type u} {V₂ : Type v} (e : V₁ ≃ V₂) 
 @[simp]
 theorem RootedForest.equivCongr_graph {V₁ : Type u} {V₂ : Type v} (e : V₁ ≃ V₂)
     (F : RootedForest V₁) :
-    (RootedForest.equivCongr e F).1.1 = F.1.1.comap e.symm := by
+    (RootedForest.equivCongr e F).val.1 = F.val.1.comap e.symm := by
   unfold RootedForest.equivCongr
   rfl
 
 @[simp]
 theorem RootedForest.mem_equivCongr_roots {V₁ : Type u} {V₂ : Type v} (e : V₁ ≃ V₂)
     (F : RootedForest V₁) (w : V₂) :
-    w ∈ (RootedForest.equivCongr e F).1.2 ↔ e.symm w ∈ F.1.2 := by
+    w ∈ (RootedForest.equivCongr e F).val.2 ↔ e.symm w ∈ F.val.2 := by
   unfold RootedForest.equivCongr
   rfl
 
 private lemma reachable_equivCongr {V₁ : Type u} {V₂ : Type v} (e : V₁ ≃ V₂)
     (F : RootedForest V₁) (x y : V₂) :
-    (RootedForest.equivCongr e F).1.1.Reachable x y ↔ F.1.1.Reachable (e.symm x) (e.symm y) := by
+    (RootedForest.equivCongr e F).val.1.Reachable x y ↔
+        F.val.1.Reachable (e.symm x) (e.symm y) := by
   rw [RootedForest.equivCongr_graph]
   constructor
   · intro h
     exact h.map ⟨e.symm, fun hab ↦ hab⟩
   · intro h
-    have h1 := h.map (comapEquivIso e F.1.1).toHom
-    change (F.1.1.comap e.symm).Reachable (e (e.symm x)) (e (e.symm y)) at h1
+    have h1 := h.map (comapEquivIso e F.val.1).toHom
+    change (F.val.1.comap e.symm).Reachable (e (e.symm x)) (e (e.symm y)) at h1
     simpa only [Equiv.apply_symm_apply] using h1
 
 /-- `RootedForest.equivCongr` preserves `RootedForest.numComponents`. -/
@@ -195,8 +202,8 @@ theorem RootedForest.numComponents_equivCongr {V₁ : Type u} {V₂ : Type v}
 /-- `RootedForest.equivCongr` preserves hook lengths. -/
 theorem RootedForest.hookLength_equivCongr {V₁ : Type u} {V₂ : Type v}
     [Fintype V₁] [Fintype V₂] (e : V₁ ≃ V₂) (F : RootedForest V₁) (u : V₁) :
-    (RootedForest.equivCongr e F).2.hookLength (e u) = F.2.hookLength u :=
-  F.2.hookLength_iso (RootedForest.equivCongr e F).2
+    (RootedForest.equivCongr e F).property.hookLength (e u) = F.property.hookLength u :=
+  F.property.hookLength_iso (RootedForest.equivCongr e F).property
     { toEquiv := e
       map_rel_iff' := by
         intro a b
@@ -308,7 +315,7 @@ theorem IsRootedForest.sum {V : Type u} {W : Type v} {G₁ : SimpleGraph V} {G�
 `V ⊕ W`. -/
 def RootedForest.sum {V : Type u} {W : Type v} (F₁ : RootedForest V) (F₂ : RootedForest W) :
     RootedForest (V ⊕ W) :=
-  ⟨(F₁.1.1 ⊕g F₂.1.1, Sum.inl '' F₁.1.2 ∪ Sum.inr '' F₂.1.2), F₁.2.sum F₂.2⟩
+  ⟨(F₁.val.1 ⊕g F₂.val.1, Sum.inl '' F₁.val.2 ∪ Sum.inr '' F₂.val.2), F₁.property.sum F₂.property⟩
 
 private lemma forestParent_sum_inl {V : Type u} {W : Type v} {G₁ : SimpleGraph V}
     {G₂ : SimpleGraph W} {R₁ : Set V} {R₂ : Set W}
@@ -403,13 +410,13 @@ theorem RootedForest.numComponents_sum {V : Type u} {W : Type v} [Fintype V] [Fi
   rw [RootedForest.numComponents_def, RootedForest.numComponents_def,
     RootedForest.numComponents_def]
   have hmap :
-      (Finset.univ : Finset (V ⊕ W)).filter (· ∈ (F₁.sum F₂).1.2) =
-        ((Finset.univ.filter (· ∈ F₁.1.2)).map Function.Embedding.inl) ∪
-          ((Finset.univ.filter (· ∈ F₂.1.2)).map Function.Embedding.inr) := by
+      (Finset.univ : Finset (V ⊕ W)).filter (· ∈ (F₁.sum F₂).val.2) =
+        ((Finset.univ.filter (· ∈ F₁.val.2)).map Function.Embedding.inl) ∪
+          ((Finset.univ.filter (· ∈ F₂.val.2)).map Function.Embedding.inr) := by
     ext (a | b) <;> simp [RootedForest.sum]
   have hdisj :
-      Disjoint ((Finset.univ.filter (· ∈ F₁.1.2)).map Function.Embedding.inl)
-        ((Finset.univ.filter (· ∈ F₂.1.2)).map Function.Embedding.inr) := by
+      Disjoint ((Finset.univ.filter (· ∈ F₁.val.2)).map Function.Embedding.inl)
+        ((Finset.univ.filter (· ∈ F₂.val.2)).map Function.Embedding.inr) := by
     rw [Finset.disjoint_left]
     intro z hz₁ hz₂
     rcases Finset.mem_map.mp hz₁ with ⟨a, _, rfl⟩
@@ -435,7 +442,7 @@ private def optComplEquiv {V : Type u} [DecidableEq V] (r : V) :
     Option {v : V // v ≠ r} ≃ V where
   toFun
     | none => r
-    | some v => v.1
+    | some v => v.val
   invFun u := if h : u = r then none else some ⟨u, h⟩
   left_inv
     | none => by simp
@@ -459,24 +466,24 @@ private noncomputable def rootedForestComplEquivTree {V : Type u} [DecidableEq V
     RootedForest {v : V // v ≠ r} ≃ {T : SimpleGraph V // T.IsTree} :=
   rootedForestEquivTreeOption.trans
     { toFun := fun T ↦
-        ⟨T.1.comap (optComplEquiv r).symm, isTree_comap_equiv (optComplEquiv r) T.2⟩
+        ⟨T.val.comap (optComplEquiv r).symm, isTree_comap_equiv (optComplEquiv r) T.property⟩
       invFun := fun T ↦
-        ⟨T.1.comap (optComplEquiv r), isTree_comap_equiv (optComplEquiv r).symm T.2⟩
+        ⟨T.val.comap (optComplEquiv r), isTree_comap_equiv (optComplEquiv r).symm T.property⟩
       left_inv := fun T ↦ Subtype.ext (by ext a b; simp)
       right_inv := fun T ↦ Subtype.ext (by ext a b; simp) }
 
 private lemma sum_isTree_prod_inv_hookLength_root_eq {V : Type u} [Fintype V] [DecidableEq V]
     {K : Type*} [Field K] [Fintype {T : SimpleGraph V // T.IsTree}] (r : V) :
     ∑ T : {T : SimpleGraph V // T.IsTree},
-      ∏ v : V, ((T.2.isRootedForest_singleton r).hookLength v : K)⁻¹ =
+      ∏ v : V, ((T.property.isRootedForest_singleton r).hookLength v : K)⁻¹ =
     (Fintype.card V : K)⁻¹ *
       ∑ F' : RootedForest {v : V // v ≠ r},
-        ∏ x : {v : V // v ≠ r}, (F'.2.hookLength x : K)⁻¹ := by
+        ∏ x : {v : V // v ≠ r}, (F'.property.hookLength x : K)⁻¹ := by
   rw [← (rootedForestComplEquivTree r).sum_comp, Finset.mul_sum]
   refine Finset.sum_congr rfl fun F' _ ↦ ?_
   let T₀ := rootedForestEquivTreeOption F'
   let T := rootedForestComplEquivTree r F'
-  let φ : T₀.1 ≃g T.1 := comapEquivIso (optComplEquiv r) T₀.1
+  let φ : T₀.val ≃g T.val := comapEquivIso (optComplEquiv r) T₀.val
   have hroots : ∀ z : Option {v : V // v ≠ r},
       φ z ∈ ({r} : Set V) ↔ z ∈ ({none} : Set (Option {v : V // v ≠ r})) := by
     rintro (_ | ⟨v, hv⟩)
@@ -486,14 +493,14 @@ private lemma sum_isTree_prod_inv_hookLength_root_eq {V : Type u} [Fintype V] [D
       simp [h1, hv]
   rw [← (optComplEquiv r).prod_comp, Fintype.prod_option]
   have hnone :
-      (T.2.isRootedForest_singleton r).hookLength (optComplEquiv r none) = Fintype.card V :=
-    T.2.hookLength_singleton_root r
+      (T.property.isRootedForest_singleton r).hookLength (optComplEquiv r none) = Fintype.card V :=
+    T.property.hookLength_singleton_root r
   have hsome : ∀ x : {v : V // v ≠ r},
-      (T.2.isRootedForest_singleton r).hookLength (optComplEquiv r (some x)) =
-        F'.2.hookLength x := fun x ↦ by
-    have hiso := (T₀.2.isRootedForest_singleton none).hookLength_iso
-      (T.2.isRootedForest_singleton r) φ hroots (some x)
-    exact hiso.trans (F'.2.hookLength_optionTree_some x)
+      (T.property.isRootedForest_singleton r).hookLength (optComplEquiv r (some x)) =
+        F'.property.hookLength x := fun x ↦ by
+    have hiso := (T₀.property.isRootedForest_singleton none).hookLength_iso
+      (T.property.isRootedForest_singleton r) φ hroots (some x)
+    exact hiso.trans (F'.property.hookLength_optionTree_some x)
   rw [hnone]
   congr 1
   exact Finset.prod_congr rfl fun x _ ↦ by rw [hsome x]
@@ -528,30 +535,31 @@ private lemma reachable_sum_no_cross {A B : Type u} {G : SimpleGraph (A ⊕ B)}
 
 private noncomputable def sumCompInlEquiv {A B : Type u} (u₀ : A) :
     {F : RootedForest (A ⊕ B) //
-      ∀ z : A ⊕ B, F.1.1.Reachable (.inl u₀) z ↔ ∃ a : A, z = .inl a} ≃
+      ∀ z : A ⊕ B, F.val.1.Reachable (.inl u₀) z ↔ ∃ a : A, z = .inl a} ≃
     ({T : SimpleGraph A // T.IsTree} × A) × RootedForest B where
   toFun := fun ⟨F, hcomp⟩ ↦
-    have hcross : ∀ (a : A) (b : B), ¬ F.1.1.Adj (.inl a) (.inr b) := fun a b hadj ↦ by
-      have hr : F.1.1.Reachable (.inl u₀) (.inr b) :=
+    have hcross : ∀ (a : A) (b : B), ¬ F.val.1.Adj (.inl a) (.inr b) := fun a b hadj ↦ by
+      have hr : F.val.1.Reachable (.inl u₀) (.inr b) :=
         ((hcomp (.inl a)).mpr ⟨a, rfl⟩).trans hadj.reachable
       obtain ⟨a', ha'⟩ := (hcomp (.inr b)).mp hr
       cases ha'
-    have hT : (F.1.1.comap Sum.inl).IsTree := by
+    have hT : (F.val.1.comap Sum.inl).IsTree := by
       have _ : Nonempty A := ⟨u₀⟩
-      refine ⟨⟨fun a₁ a₂ ↦ ?_⟩, F.2.isAcyclic.of_comap ⟨Sum.inl, Sum.inl_injective⟩⟩
-      have hr : F.1.1.Reachable (.inl a₁) (.inl a₂) :=
+      refine ⟨⟨fun a₁ a₂ ↦ ?_⟩, F.property.isAcyclic.of_comap ⟨Sum.inl, Sum.inl_injective⟩⟩
+      have hr : F.val.1.Reachable (.inl a₁) (.inl a₂) :=
         ((hcomp (.inl a₁)).mpr ⟨a₁, rfl⟩).symm.trans ((hcomp (.inl a₂)).mpr ⟨a₂, rfl⟩)
       rcases reachable_sum_no_cross hcross hr with ⟨_, _, h1, h2, hrA⟩ | ⟨_, _, h1, _⟩
       · cases h1; cases h2; exact hrA
       · cases h1
-    have hrA_ex : ∃ r : A, F.2.rootOf (.inl u₀) = .inl r := by
-      obtain ⟨r, hr⟩ := (hcomp (F.2.rootOf (.inl u₀))).mp (F.2.reachable_rootOf (.inl u₀))
+    have hrA_ex : ∃ r : A, F.property.rootOf (.inl u₀) = .inl r := by
+      obtain ⟨r, hr⟩ :=
+          (hcomp (F.property.rootOf (.inl u₀))).mp (F.property.reachable_rootOf (.inl u₀))
       exact ⟨r, hr⟩
-    have hFB : (F.1.1.comap Sum.inr).IsRootedForest {b : B | .inr b ∈ F.1.2} := by
-      refine ⟨F.2.isAcyclic.of_comap ⟨Sum.inr, Sum.inr_injective⟩, fun c ↦ ?_⟩
+    have hFB : (F.val.1.comap Sum.inr).IsRootedForest {b : B | .inr b ∈ F.val.2} := by
+      refine ⟨F.property.isAcyclic.of_comap ⟨Sum.inr, Sum.inr_injective⟩, fun c ↦ ?_⟩
       obtain ⟨b, rfl⟩ := Quot.exists_rep c
       obtain ⟨r, ⟨hr_mem, hr_cc⟩, hr_uniq⟩ :=
-        F.2.existsUnique_root (F.1.1.connectedComponentMk (.inr b))
+        F.property.existsUnique_root (F.val.1.connectedComponentMk (.inr b))
       rcases r with a | rB
       · exfalso
         rcases reachable_sum_no_cross hcross (ConnectedComponent.exact hr_cc) with
@@ -563,27 +571,27 @@ private noncomputable def sumCompInlEquiv {A B : Type u} (u₀ : A) :
         · cases h1
         · cases h1; cases h2
           refine ⟨rB, ⟨hr_mem, ConnectedComponent.sound hrB⟩, fun y ⟨hy_mem, hy_cc⟩ ↦ ?_⟩
-          have hyF : F.1.1.Reachable (.inr y) (.inr b) :=
+          have hyF : F.val.1.Reachable (.inr y) (.inr b) :=
             (ConnectedComponent.exact hy_cc).map ⟨Sum.inr, fun h ↦ h⟩
           exact Sum.inr.inj (hr_uniq (.inr y) ⟨hy_mem, ConnectedComponent.sound hyF⟩)
-    ((⟨F.1.1.comap Sum.inl, hT⟩, hrA_ex.choose),
-      ⟨(F.1.1.comap Sum.inr, {b : B | .inr b ∈ F.1.2}), hFB⟩)
+    ((⟨F.val.1.comap Sum.inl, hT⟩, hrA_ex.choose),
+      ⟨(F.val.1.comap Sum.inr, {b : B | .inr b ∈ F.val.2}), hFB⟩)
   invFun := fun ⟨⟨T, rA⟩, FB⟩ ↦
-    ⟨RootedForest.sum ⟨(T.1, {rA}), T.2.isRootedForest_singleton rA⟩ FB, fun z ↦ by
+    ⟨RootedForest.sum ⟨(T.val, {rA}), T.property.isRootedForest_singleton rA⟩ FB, fun z ↦ by
       rcases z with a | b
       · refine ⟨fun _ ↦ ⟨a, rfl⟩, fun _ ↦ ?_⟩
-        exact (reachable_sum_inl_iff u₀ a).mpr (T.2.connected u₀ a)
+        exact (reachable_sum_inl_iff u₀ a).mpr (T.property.connected u₀ a)
       · refine ⟨fun hr ↦ (not_reachable_sum_inl_inr u₀ b hr).elim, ?_⟩
         rintro ⟨a, ha⟩
         cases ha⟩
   left_inv := fun ⟨F, hcomp⟩ ↦ by
-    have hcross : ∀ (a : A) (b : B), ¬ F.1.1.Adj (.inl a) (.inr b) := fun a b hadj ↦ by
+    have hcross : ∀ (a : A) (b : B), ¬ F.val.1.Adj (.inl a) (.inr b) := fun a b hadj ↦ by
       obtain ⟨a', ha'⟩ :=
         (hcomp (.inr b)).mp (((hcomp (.inl a)).mpr ⟨a, rfl⟩).trans hadj.reachable)
       cases ha'
-    have hrA_ex : ∃ r : A, F.2.rootOf (.inl u₀) = .inl r :=
-      (hcomp (F.2.rootOf (.inl u₀))).mp (F.2.reachable_rootOf (.inl u₀))
-    have hrA_spec : F.2.rootOf (.inl u₀) = .inl hrA_ex.choose := hrA_ex.choose_spec
+    have hrA_ex : ∃ r : A, F.property.rootOf (.inl u₀) = .inl r :=
+      (hcomp (F.property.rootOf (.inl u₀))).mp (F.property.reachable_rootOf (.inl u₀))
+    have hrA_spec : F.property.rootOf (.inl u₀) = .inl hrA_ex.choose := hrA_ex.choose_spec
     apply Subtype.ext
     apply Subtype.ext
     apply Prod.ext
@@ -598,11 +606,12 @@ private noncomputable def sumCompInlEquiv {A B : Type u} (u₀ : A) :
           Sum.inl.injEq, exists_eq_left, reduceCtorEq, and_false, exists_false, or_false]
         constructor
         · rintro rfl
-          exact hrA_spec ▸ F.2.rootOf_mem_roots (.inl u₀)
+          exact hrA_spec ▸ F.property.rootOf_mem_roots (.inl u₀)
         · intro ha_mem
-          have hr_a : F.1.1.Reachable (.inl a) (.inl u₀) :=
+          have hr_a : F.val.1.Reachable (.inl a) (.inl u₀) :=
             ((hcomp (.inl a)).mpr ⟨a, rfl⟩).symm
-          have h1 := (F.2.existsUnique_root (F.1.1.connectedComponentMk (.inl u₀))).choose_spec.2
+          have h1 := (F.property.existsUnique_root (F.val.1.connectedComponentMk
+              (.inl u₀))).choose_spec.2
             (.inl a) ⟨ha_mem, ConnectedComponent.sound hr_a⟩
           exact (Sum.inl.inj (h1.trans hrA_spec)).symm
       · simp [RootedForest.sum]
@@ -612,13 +621,13 @@ private noncomputable def sumCompInlEquiv {A B : Type u} (u₀ : A) :
       · apply Subtype.ext
         ext a₁ a₂
         simp [RootedForest.sum]
-      · let hS := (T.2.isRootedForest_singleton rA).sum FB.2
+      · let hS := (T.property.isRootedForest_singleton rA).sum FB.property
         have hr_eq : hS.rootOf (.inl u₀) = .inl rA := by
-          have hmem : (.inl rA : A ⊕ B) ∈ Sum.inl '' ({rA} : Set A) ∪ Sum.inr '' FB.1.2 :=
+          have hmem : (.inl rA : A ⊕ B) ∈ Sum.inl '' ({rA} : Set A) ∪ Sum.inr '' FB.val.2 :=
             Or.inl ⟨rA, rfl, rfl⟩
-          have hreach : (T.1 ⊕g FB.1.1).Reachable (.inl rA) (.inl u₀) :=
-            (reachable_sum_inl_iff rA u₀).mpr (T.2.connected rA u₀)
-          let cc := (T.1 ⊕g FB.1.1).connectedComponentMk (.inl u₀)
+          have hreach : (T.val ⊕g FB.val.1).Reachable (.inl rA) (.inl u₀) :=
+            (reachable_sum_inl_iff rA u₀).mpr (T.property.connected rA u₀)
+          let cc := (T.val ⊕g FB.val.1).connectedComponentMk (.inl u₀)
           exact ((hS.existsUnique_root cc).choose_spec.2
             (.inl rA) ⟨hmem, ConnectedComponent.sound hreach⟩).symm
         have hex : ∃ r : A, hS.rootOf (.inl u₀) = .inl r := ⟨rA, hr_eq⟩
@@ -650,25 +659,25 @@ private lemma forest_step_of_ih {K : Type*} [Field K] [CharZero K]
     (htree : ∀ (S : Finset V), v₀ ∈ S →
       ∀ [Fintype {T : SimpleGraph {x : V // x ∈ S} // T.IsTree}],
       ∑ T : {T : SimpleGraph {x : V // x ∈ S} // T.IsTree}, ∑ r : {x : V // x ∈ S},
-        ∏ x : {x : V // x ∈ S}, ((T.2.isRootedForest_singleton r).hookLength x : K)⁻¹ =
+        ∏ x : {x : V // x ∈ S}, ((T.property.isRootedForest_singleton r).hookLength x : K)⁻¹ =
       ((S.card - 1).factorial : K))
     (hforest : ∀ (S : Finset V), v₀ ∈ S →
       ∑ F' : RootedForest {y : V // y ∉ S},
-        z ^ F'.numComponents * ∏ y : {y : V // y ∉ S}, (F'.2.hookLength y : K)⁻¹ =
+        z ^ F'.numComponents * ∏ y : {y : V // y ∉ S}, (F'.property.hookLength y : K)⁻¹ =
       ∏ j ∈ Finset.range (Fintype.card {y : V // y ∉ S}), (z + (j : K))) :
-    ∑ F : RootedForest V, z ^ F.numComponents * ∏ v : V, (F.2.hookLength v : K)⁻¹ =
+    ∑ F : RootedForest V, z ^ F.numComponents * ∏ v : V, (F.property.hookLength v : K)⁻¹ =
       ∏ j ∈ Finset.range (Fintype.card V), (z + (j : K)) := by
   classical
   let compOf : RootedForest V → {S : Finset V // v₀ ∈ S} :=
-    fun F ↦ ⟨Finset.univ.filter (F.1.1.Reachable v₀), by simp⟩
+    fun F ↦ ⟨Finset.univ.filter (F.val.1.Reachable v₀), by simp⟩
   let weight : RootedForest V → K :=
-    fun F ↦ z ^ F.numComponents * ∏ v : V, (F.2.hookLength v : K)⁻¹
+    fun F ↦ z ^ F.numComponents * ∏ v : V, (F.property.hookLength v : K)⁻¹
   change ∑ F : RootedForest V, weight F = _
   rw [← (Equiv.sigmaFiberEquiv compOf).sum_comp, Fintype.sum_sigma]
   have hfiber : ∀ S : {S : Finset V // v₀ ∈ S},
-      ∑ F : {F : RootedForest V // compOf F = S}, weight F.1 =
-        z * ((S.1.card - 1).factorial : K) *
-          ∏ j ∈ Finset.range (Fintype.card V - S.1.card), (z + (j : K)) := by
+      ∑ F : {F : RootedForest V // compOf F = S}, weight F.val =
+        z * ((S.val.card - 1).factorial : K) *
+          ∏ j ∈ Finset.range (Fintype.card V - S.val.card), (z + (j : K)) := by
     intro ⟨S, hv₀⟩
     let A := {x : V // x ∈ S}
     let B := {y : V // y ∉ S}
@@ -676,19 +685,19 @@ private lemma forest_step_of_ih {K : Type*} [Field K] [CharZero K]
     let u₀ : A := ⟨v₀, hv₀⟩
     let fibEquiv1 : {F : RootedForest V // compOf F = ⟨S, hv₀⟩} ≃
         {F' : RootedForest (A ⊕ B) //
-          ∀ z' : A ⊕ B, F'.1.1.Reachable (.inl u₀) z' ↔ ∃ a : A, z' = .inl a} :=
+          ∀ z' : A ⊕ B, F'.val.1.Reachable (.inl u₀) z' ↔ ∃ a : A, z' = .inl a} :=
       { toFun := fun ⟨F, hF⟩ ↦ ⟨RootedForest.equivCongr eS.symm F, by
-          have hmem : ∀ w : V, F.1.1.Reachable v₀ w ↔ w ∈ S := fun w ↦ by
+          have hmem : ∀ w : V, F.val.1.Reachable v₀ w ↔ w ∈ S := fun w ↦ by
             have h1 := Finset.ext_iff.mp (congrArg Subtype.val hF) w
             dsimp only [compOf] at h1
             rwa [Finset.mem_filter, and_iff_right (Finset.mem_univ w)] at h1
           rintro (a | b)
           · refine ⟨fun _ ↦ ⟨a, rfl⟩, fun _ ↦ ?_⟩
             rw [reachable_equivCongr]
-            exact (hmem a.1).mpr a.2
+            exact (hmem a.val).mpr a.property
           · refine ⟨fun hr ↦ ?_, fun ⟨a, ha⟩ ↦ by cases ha⟩
             rw [reachable_equivCongr] at hr
-            exact (b.2 ((hmem b.1).mp hr)).elim⟩
+            exact (b.property ((hmem b.val).mp hr)).elim⟩
         invFun := fun ⟨F', hF'⟩ ↦ ⟨RootedForest.equivCongr eS F', by
           apply Subtype.ext
           ext w
@@ -700,7 +709,7 @@ private lemma forest_step_of_ih {K : Type*} [Field K] [CharZero K]
           · rintro ⟨a, ha⟩
             have hw : w = eS (.inl a) := by rw [← ha, eS.apply_symm_apply]
             rw [hw]
-            exact a.2
+            exact a.property
           · intro hw
             exact ⟨⟨w, hw⟩, eS.symm_apply_apply (.inl ⟨w, hw⟩)⟩⟩
         left_inv := fun ⟨F, _⟩ ↦ Subtype.ext ((RootedForest.equivCongr eS).right_inv F)
@@ -708,46 +717,46 @@ private lemma forest_step_of_ih {K : Type*} [Field K] [CharZero K]
     let fibEquiv := fibEquiv1.trans (sumCompInlEquiv u₀)
     rw [← fibEquiv.symm.sum_comp]
     have hterm : ∀ x : ({T : SimpleGraph A // T.IsTree} × A) × RootedForest B,
-        weight (fibEquiv.symm x).1 =
-          (∏ a : A, ((x.1.1.2.isRootedForest_singleton x.1.2).hookLength a : K)⁻¹) *
-            (z * (z ^ x.2.numComponents * ∏ b : B, (x.2.2.hookLength b : K)⁻¹)) := by
+        weight (fibEquiv.symm x).val =
+          (∏ a : A, ((x.1.1.property.isRootedForest_singleton x.1.2).hookLength a : K)⁻¹) *
+            (z * (z ^ x.2.numComponents * ∏ b : B, (x.2.property.hookLength b : K)⁻¹)) := by
       rintro ⟨⟨T, rA⟩, FB⟩
-      let FT : RootedForest A := ⟨(T.1, {rA}), T.2.isRootedForest_singleton rA⟩
+      let FT : RootedForest A := ⟨(T.val, {rA}), T.property.isRootedForest_singleton rA⟩
       let FS : RootedForest (A ⊕ B) := FT.sum FB
-      have hsymm : (fibEquiv.symm ((T, rA), FB)).1 = RootedForest.equivCongr eS FS := rfl
+      have hsymm : (fibEquiv.symm ((T, rA), FB)).val = RootedForest.equivCongr eS FS := rfl
       dsimp only [weight]
       rw [hsymm, RootedForest.numComponents_equivCongr, RootedForest.numComponents_sum]
       have hFT_comp : FT.numComponents = 1 := by
         rw [FT.numComponents_def]
-        have hf : (Finset.univ : Finset A).filter (· ∈ FT.1.2) = {rA} := by
+        have hf : (Finset.univ : Finset A).filter (· ∈ FT.val.2) = {rA} := by
           ext a
           dsimp only [FT]
           simp
         rw [hf, Finset.card_singleton]
       rw [hFT_comp, pow_add, pow_one, ← eS.prod_comp, Fintype.prod_sum_type]
       have hl : ∀ a : A,
-          ((RootedForest.equivCongr eS FS).2.hookLength (eS (.inl a)) : K) =
-            (FT.2.hookLength a : K) := fun a ↦ by
+          ((RootedForest.equivCongr eS FS).property.hookLength (eS (.inl a)) : K) =
+            (FT.property.hookLength a : K) := fun a ↦ by
         rw [RootedForest.hookLength_equivCongr eS FS (.inl a)]
-        exact congrArg Nat.cast (FT.2.hookLength_sum_inl FB.2 a)
+        exact congrArg Nat.cast (FT.property.hookLength_sum_inl FB.property a)
       have hr : ∀ b : B,
-          ((RootedForest.equivCongr eS FS).2.hookLength (eS (.inr b)) : K) =
-            (FB.2.hookLength b : K) := fun b ↦ by
+          ((RootedForest.equivCongr eS FS).property.hookLength (eS (.inr b)) : K) =
+            (FB.property.hookLength b : K) := fun b ↦ by
         rw [RootedForest.hookLength_equivCongr eS FS (.inr b)]
-        exact congrArg Nat.cast (FT.2.hookLength_sum_inr FB.2 b)
+        exact congrArg Nat.cast (FT.property.hookLength_sum_inr FB.property b)
       simp_rw [hl, hr]
       ring
     simp_rw [hterm]
     rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
     have hpull :
         (∑ x : {T : SimpleGraph A // T.IsTree}, ∑ y : A,
-            ∏ a : A, ((x.2.isRootedForest_singleton y).hookLength a : K)⁻¹) *
+            ∏ a : A, ((x.property.isRootedForest_singleton y).hookLength a : K)⁻¹) *
           (∑ x : RootedForest B,
-            z * (z ^ x.numComponents * ∏ b : B, (x.2.hookLength b : K)⁻¹)) =
+            z * (z ^ x.numComponents * ∏ b : B, (x.property.hookLength b : K)⁻¹)) =
         ∑ x : {T : SimpleGraph A // T.IsTree},
           ∑ y : A, ∑ x_1 : RootedForest B,
-            (∏ a : A, ((x.2.isRootedForest_singleton y).hookLength a : K)⁻¹) *
-              (z * (z ^ x_1.numComponents * ∏ b : B, (x_1.2.hookLength b : K)⁻¹)) := by
+            (∏ a : A, ((x.property.isRootedForest_singleton y).hookLength a : K)⁻¹) *
+              (z * (z ^ x_1.numComponents * ∏ b : B, (x_1.property.hookLength b : K)⁻¹)) := by
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun T _ ↦ ?_
       rw [Finset.sum_mul]
@@ -780,8 +789,8 @@ private lemma forest_step_of_ih {K : Type*} [Field K] [CharZero K]
   rw [← complEquiv.sum_comp]
   have hpow :
       ∑ U : {U : Finset V // U ∈ U₀.powerset},
-        z * ((((complEquiv U).1.card - 1).factorial : K)) *
-          (∏ j ∈ Finset.range (n - (complEquiv U).1.card), (z + (j : K))) =
+        z * ((((complEquiv U).val.card - 1).factorial : K)) *
+          (∏ j ∈ Finset.range (n - (complEquiv U).val.card), (z + (j : K))) =
       ∑ U ∈ U₀.powerset,
         z * (((n - U.card - 1).factorial : K)) *
           (∏ j ∈ Finset.range U.card, (z + (j : K))) := by
@@ -794,7 +803,7 @@ private lemma forest_step_of_ih {K : Type*} [Field K] [CharZero K]
     have hsub : n - (n - U.card) = U.card := by
       have hle : U.card ≤ n := Finset.card_le_univ U
       omega
-    have hval : (complEquiv ⟨U, hU⟩).1 = Finset.univ \ U := rfl
+    have hval : (complEquiv ⟨U, hU⟩).val = Finset.univ \ U := rfl
     rw [hval, hcard_sdiff, hsub]
   have hpart : U₀.powerset = (Finset.range (U₀.card + 1)).biUnion (Finset.powersetCard · U₀) := by
     ext U
@@ -854,7 +863,7 @@ private lemma prod_range_one_add_eq_factorial {K : Type*} [CommSemiring K] (n : 
 
 private theorem sum_rootedForest_strong_ind {K : Type*} [Field K] [CharZero K] :
     ∀ (n : ℕ) {V : Type u} [Fintype V], Fintype.card V = n → ∀ (z : K),
-      ∑ F : RootedForest V, z ^ F.numComponents * ∏ v : V, (F.2.hookLength v : K)⁻¹ =
+      ∑ F : RootedForest V, z ^ F.numComponents * ∏ v : V, (F.property.hookLength v : K)⁻¹ =
         ∏ j ∈ Finset.range n, (z + (j : K)) := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -871,10 +880,10 @@ private theorem sum_rootedForest_strong_ind {K : Type*} [Field K] [CharZero K] :
         · ext u; exact (hEmpty.false u).elim
       have hcomp0 : F₀.numComponents = 0 := by
         rw [F₀.numComponents_def]
-        have hf : (Finset.univ : Finset V).filter (· ∈ F₀.1.2) = ∅ := by
+        have hf : (Finset.univ : Finset V).filter (· ∈ F₀.val.2) = ∅ := by
           ext u; exact (hEmpty.false u).elim
         rw [hf, Finset.card_empty]
-      have hprod1 : (∏ v : V, (F₀.2.hookLength v : K)⁻¹) = 1 := by
+      have hprod1 : (∏ v : V, (F₀.property.hookLength v : K)⁻¹) = 1 := by
         have hu : (Finset.univ : Finset V) = ∅ := by ext u; exact (hEmpty.false u).elim
         rw [hu, Finset.prod_empty]
       rw [huniv, Finset.sum_singleton, hcomp0, hprod1]
@@ -892,7 +901,7 @@ private theorem sum_rootedForest_strong_ind {K : Type*} [Field K] [CharZero K] :
         have hr_sum : ∀ r : {x : V // x ∈ S},
             ∑ T : {T : SimpleGraph {x : V // x ∈ S} // T.IsTree},
               ∏ x : {x : V // x ∈ S},
-                ((T.2.isRootedForest_singleton r).hookLength x : K)⁻¹ =
+                ((T.property.isRootedForest_singleton r).hookLength x : K)⁻¹ =
             (S.card : K)⁻¹ * ((S.card - 1).factorial : K) := fun r ↦ by
           rw [sum_isTree_prod_inv_hookLength_root_eq r, hcardA]
           congr 1
@@ -919,7 +928,7 @@ over all rooted forests `F : RootedForest V` yields the rising factorial
 theorem sum_rootedForest_pow_numComponents_prod_inv_hookLength
     {V : Type*} [Fintype V] {K : Type*} [Field K] [CharZero K] (z : K) :
     ∑ F : RootedForest V,
-      z ^ F.numComponents * ∏ v : V, (F.2.hookLength v : K)⁻¹ =
+      z ^ F.numComponents * ∏ v : V, (F.property.hookLength v : K)⁻¹ =
     ∏ j ∈ Finset.range (Fintype.card V), (z + (j : K)) :=
   sum_rootedForest_strong_ind (Fintype.card V) rfl z
 
@@ -927,7 +936,7 @@ theorem sum_rootedForest_pow_numComponents_prod_inv_hookLength
 forests `F : RootedForest V` yields `(Fintype.card V)!`. -/
 theorem sum_rootedForest_prod_inv_hookLength
     {V : Type*} [Fintype V] {K : Type*} [Field K] [CharZero K] :
-    ∑ F : RootedForest V, ∏ v : V, (F.2.hookLength v : K)⁻¹ =
+    ∑ F : RootedForest V, ∏ v : V, (F.property.hookLength v : K)⁻¹ =
       ((Fintype.card V).factorial : K) := by
   have h := sum_rootedForest_pow_numComponents_prod_inv_hookLength (V := V) (1 : K)
   simp only [one_pow, one_mul] at h
@@ -939,7 +948,7 @@ type `V`, summing `∏ v, h_{(T, r)}(v)⁻¹` over all trees `T` on `V` gives
 theorem sum_isTree_prod_inv_hookLength_root {V : Type*} [Fintype V]
     {K : Type*} [Field K] [CharZero K] [Fintype {T : SimpleGraph V // T.IsTree}] (r : V) :
     ∑ T : {T : SimpleGraph V // T.IsTree},
-      ∏ v : V, ((T.2.isRootedForest_singleton r).hookLength v : K)⁻¹ =
+      ∏ v : V, ((T.property.isRootedForest_singleton r).hookLength v : K)⁻¹ =
     (Fintype.card V : K)⁻¹ * ((Fintype.card V - 1).factorial : K) := by
   classical
   rw [sum_isTree_prod_inv_hookLength_root_eq r, sum_rootedForest_prod_inv_hookLength]
@@ -953,7 +962,7 @@ theorem sum_isTree_prod_inv_hookLength_root {V : Type*} [Fintype V]
 theorem sum_isTree_prod_inv_hookLength {V : Type*} [Fintype V] [Nonempty V]
     {K : Type*} [Field K] [CharZero K] [Fintype {T : SimpleGraph V // T.IsTree}] :
     ∑ T : {T : SimpleGraph V // T.IsTree}, ∑ r : V,
-      ∏ v : V, ((T.2.isRootedForest_singleton r).hookLength v : K)⁻¹ =
+      ∏ v : V, ((T.property.isRootedForest_singleton r).hookLength v : K)⁻¹ =
     ((Fintype.card V - 1).factorial : K) := by
   rw [Finset.sum_comm]
   simp_rw [sum_isTree_prod_inv_hookLength_root]
@@ -966,7 +975,7 @@ characteristic zero, the component generating polynomial of inverse hook product
 theorem sum_rootedForest_C_prod_inv_hookLength_mul_X_pow
     {V : Type*} [Fintype V] {K : Type*} [Field K] [CharZero K] :
     ∑ F : RootedForest V,
-      Polynomial.C (∏ v : V, (F.2.hookLength v : K)⁻¹) * Polynomial.X ^ F.numComponents =
+      Polynomial.C (∏ v : V, (F.property.hookLength v : K)⁻¹) * Polynomial.X ^ F.numComponents =
     ∏ j ∈ Finset.range (Fintype.card V), (Polynomial.X + Polynomial.C (j : K)) := by
   have _ : Infinite K := Infinite.of_injective (fun n : ℕ ↦ (n : K)) Nat.cast_injective
   apply Polynomial.funext
@@ -998,7 +1007,7 @@ theorem card_rootedForest_fin_three : Fintype.card (RootedForest (Fin 3)) = 16 :
 theorem sum_rootedForest_pow_numComponents_prod_inv_hookLength_fin_two
     {K : Type*} [Field K] [CharZero K] (z : K) :
     ∑ F : RootedForest (Fin 2),
-      z ^ F.numComponents * ∏ v : Fin 2, (F.2.hookLength v : K)⁻¹ =
+      z ^ F.numComponents * ∏ v : Fin 2, (F.property.hookLength v : K)⁻¹ =
     z * (z + 1) := by
   rw [sum_rootedForest_pow_numComponents_prod_inv_hookLength z, Fintype.card_fin,
     Finset.prod_range_succ, Finset.prod_range_succ, Finset.prod_range_zero]
@@ -1009,7 +1018,7 @@ theorem sum_rootedForest_pow_numComponents_prod_inv_hookLength_fin_two
 theorem sum_rootedForest_pow_numComponents_prod_inv_hookLength_fin_three
     {K : Type*} [Field K] [CharZero K] (z : K) :
     ∑ F : RootedForest (Fin 3),
-      z ^ F.numComponents * ∏ v : Fin 3, (F.2.hookLength v : K)⁻¹ =
+      z ^ F.numComponents * ∏ v : Fin 3, (F.property.hookLength v : K)⁻¹ =
     z * (z + 1) * (z + 2) := by
   rw [sum_rootedForest_pow_numComponents_prod_inv_hookLength z, Fintype.card_fin,
     Finset.prod_range_succ, Finset.prod_range_succ, Finset.prod_range_succ,

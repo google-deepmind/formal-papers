@@ -78,7 +78,7 @@ canonically equivalent to `{f : V → W // PaperLib.SimpleGraph.IsRelHom G H.Adj
 @[expose] def homEquivIsRelHom (G : SimpleGraph V) (H : SimpleGraph W) :
     (G →g H) ≃ {f : V → W // IsRelHom G H.Adj f} where
   toFun φ := ⟨⇑φ, fun _ _ h ↦ φ.map_rel h⟩
-  invFun f := ⟨f.1, fun h ↦ f.2 h⟩
+  invFun f := ⟨f.val, fun h ↦ f.property h⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -86,7 +86,7 @@ canonically equivalent to `{f : V → W // PaperLib.SimpleGraph.IsRelHom G H.Adj
 theorem homEquivIsRelHom_def (G : SimpleGraph V) (H : SimpleGraph W) :
     homEquivIsRelHom G H =
       { toFun := fun φ ↦ ⟨⇑φ, fun _ _ h ↦ φ.map_rel h⟩
-        invFun := fun f ↦ ⟨f.1, fun h ↦ f.2 h⟩
+        invFun := fun f ↦ ⟨f.val, fun h ↦ f.property h⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl } :=
   rfl
@@ -94,14 +94,14 @@ theorem homEquivIsRelHom_def (G : SimpleGraph V) (H : SimpleGraph W) :
 /-- Underlying function of `PaperLib.SimpleGraph.homEquivIsRelHom`. -/
 @[simp, grind =]
 theorem coe_homEquivIsRelHom_apply (G : SimpleGraph V) (H : SimpleGraph W) (φ : G →g H) :
-    (homEquivIsRelHom G H φ).1 = (φ : V → W) := by
+    (homEquivIsRelHom G H φ).val = (φ : V → W) := by
   rfl
 
 /-- Pointwise evaluation of `PaperLib.SimpleGraph.homEquivIsRelHom.symm`. -/
 @[simp, grind =]
 theorem coe_homEquivIsRelHom_symm_apply (G : SimpleGraph V) (H : SimpleGraph W)
     (f : {f : V → W // IsRelHom G H.Adj f}) (v : V) :
-    ((homEquivIsRelHom G H).symm f) v = f.1 v :=
+    ((homEquivIsRelHom G H).symm f) v = f.val v :=
   rfl
 
 /-- Biweighted homomorphism partition function

@@ -294,30 +294,32 @@ defines a bijection `matrixAutSubgroup σ₂ ≃ matrixIntertwinerTorsor σ₁ �
 def matrixAutSubgroupEquivTorsor {σ₁ σ₂ : G →* Matrix.GeneralLinearGroup n R}
     {P₀ : Matrix.GeneralLinearGroup n R} (hP₀ : P₀ ∈ matrixIntertwinerTorsor σ₁ σ₂) :
     matrixAutSubgroup σ₂ ≃ matrixIntertwinerTorsor σ₁ σ₂ where
-  toFun Q := ⟨P₀ * Q.1, mul_mem_matrixIntertwinerTorsor hP₀ Q.2⟩
-  invFun P := ⟨P₀⁻¹ * P.1, mul_inv_mem_matrixAutSubgroup hP₀ P.2⟩
-  left_inv Q := Subtype.ext (inv_mul_cancel_left P₀ Q.1)
-  right_inv P := Subtype.ext (mul_inv_cancel_left P₀ P.1)
+  toFun Q := ⟨P₀ * Q.val, mul_mem_matrixIntertwinerTorsor hP₀ Q.property⟩
+  invFun P := ⟨P₀⁻¹ * P.val, mul_inv_mem_matrixAutSubgroup hP₀ P.property⟩
+  left_inv Q := Subtype.ext (inv_mul_cancel_left P₀ Q.val)
+  right_inv P := Subtype.ext (mul_inv_cancel_left P₀ P.val)
 
 /-- Definitional expansion of `Representation.matrixAutSubgroupEquivTorsor`. -/
 theorem matrixAutSubgroupEquivTorsor_def {σ₁ σ₂ : G →* Matrix.GeneralLinearGroup n R}
     {P₀ : Matrix.GeneralLinearGroup n R} (hP₀ : P₀ ∈ matrixIntertwinerTorsor σ₁ σ₂)
     (Q : matrixAutSubgroup σ₂) :
-    matrixAutSubgroupEquivTorsor hP₀ Q = ⟨P₀ * Q.1, mul_mem_matrixIntertwinerTorsor hP₀ Q.2⟩ := rfl
+    matrixAutSubgroupEquivTorsor hP₀ Q =
+      ⟨P₀ * Q.val, mul_mem_matrixIntertwinerTorsor hP₀ Q.property⟩ := rfl
 
 /-- Evaluation formula for `Representation.matrixAutSubgroupEquivTorsor`. -/
 @[simp]
 theorem matrixAutSubgroupEquivTorsor_apply {σ₁ σ₂ : G →* Matrix.GeneralLinearGroup n R}
     {P₀ : Matrix.GeneralLinearGroup n R} (hP₀ : P₀ ∈ matrixIntertwinerTorsor σ₁ σ₂)
     (Q : matrixAutSubgroup σ₂) :
-    (matrixAutSubgroupEquivTorsor hP₀ Q : Matrix.GeneralLinearGroup n R) = P₀ * Q.1 := rfl
+    (matrixAutSubgroupEquivTorsor hP₀ Q : Matrix.GeneralLinearGroup n R) = P₀ * Q.val := rfl
 
 /-- Evaluation formula for `(Representation.matrixAutSubgroupEquivTorsor hP₀).symm`. -/
 @[simp]
 theorem matrixAutSubgroupEquivTorsor_symm_apply {σ₁ σ₂ : G →* Matrix.GeneralLinearGroup n R}
     {P₀ : Matrix.GeneralLinearGroup n R} (hP₀ : P₀ ∈ matrixIntertwinerTorsor σ₁ σ₂)
     (P : matrixIntertwinerTorsor σ₁ σ₂) :
-    ((matrixAutSubgroupEquivTorsor hP₀).symm P : Matrix.GeneralLinearGroup n R) = P₀⁻¹ * P.1 := rfl
+    ((matrixAutSubgroupEquivTorsor hP₀).symm P : Matrix.GeneralLinearGroup n R) = P₀⁻¹ * P.val :=
+      rfl
 
 end SemiringTorsor
 
@@ -344,30 +346,30 @@ def matrixIntertwinerLinearEquiv (σ₁ : G →* Matrix.GeneralLinearGroup n R)
     matrixIntertwinerSubmodule σ₁ σ₂ ≃ₗ[R]
       (ofMatrixGL σ₁).IntertwiningMap (ofMatrixGL σ₂) where
   toFun T :=
-    { toLinearMap := Matrix.toLin' T.1
+    { toLinearMap := Matrix.toLin' T.val
       isIntertwining' g := by
-        rw [ofMatrixGL_apply, ofMatrixGL_apply, ← Matrix.toLin'_apply', ← Matrix.toLin'_apply',
-          ← Matrix.toLin'_mul, ← Matrix.toLin'_mul, T.2 g] }
-  map_add' S T := IntertwiningMap.ext (map_add Matrix.toLin' S.1 T.1)
-  map_smul' c T := IntertwiningMap.ext (map_smul Matrix.toLin' c T.1)
+        rw [ofMatrixGL_apply, ofMatrixGL_apply, Matrix.toLin'_apply', ← Matrix.mulVecLin_mul,
+          ← Matrix.mulVecLin_mul, T.property g] }
+  map_add' S T := IntertwiningMap.ext (map_add Matrix.toLin' S.val T.val)
+  map_smul' c T := IntertwiningMap.ext (map_smul Matrix.toLin' c T.val)
   invFun f := ⟨LinearMap.toMatrix' f.toLinearMap, fun g ↦ by
     apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, Matrix.toLin'_mul, Matrix.toLin'_toMatrix', Matrix.toLin'_apply',
-      Matrix.toLin'_apply']
+    rw [Matrix.toLin'_apply', Matrix.toLin'_apply', Matrix.mulVecLin_mul, Matrix.mulVecLin_mul,
+      LinearMap.mulVecLin_toMatrix']
     exact f.isIntertwining' g⟩
-  left_inv T := Subtype.ext (LinearMap.toMatrix'_toLin' T.1)
-  right_inv f := IntertwiningMap.ext (Matrix.toLin'_toMatrix' f.toLinearMap)
+  left_inv T := Subtype.ext (Matrix.toMatrix'_mulVecLin T.val)
+  right_inv f := IntertwiningMap.ext (LinearMap.mulVecLin_toMatrix' f.toLinearMap)
 
 /-- Underlying `LinearMap` of `Representation.matrixIntertwinerLinearEquiv`. -/
 theorem matrixIntertwinerLinearEquiv_def (σ₁ : G →* Matrix.GeneralLinearGroup n R)
     (σ₂ : G →* Matrix.GeneralLinearGroup m R) (T : matrixIntertwinerSubmodule σ₁ σ₂) :
-    (matrixIntertwinerLinearEquiv σ₁ σ₂ T).toLinearMap = Matrix.toLin' T.1 := rfl
+    (matrixIntertwinerLinearEquiv σ₁ σ₂ T).toLinearMap = Matrix.toLin' T.val := rfl
 
 /-- Evaluation formula for `Representation.matrixIntertwinerLinearEquiv`. -/
 @[simp]
 theorem matrixIntertwinerLinearEquiv_apply (σ₁ : G →* Matrix.GeneralLinearGroup n R)
     (σ₂ : G →* Matrix.GeneralLinearGroup m R) (T : matrixIntertwinerSubmodule σ₁ σ₂)
-    (v : n → R) : matrixIntertwinerLinearEquiv σ₁ σ₂ T v = T.1 *ᵥ v := rfl
+    (v : n → R) : matrixIntertwinerLinearEquiv σ₁ σ₂ T v = T.val *ᵥ v := rfl
 
 /-- Evaluation formula for `(Representation.matrixIntertwinerLinearEquiv σ₁ σ₂).symm`. -/
 @[simp]
@@ -383,19 +385,18 @@ def matrixIntertwinerAlgEquiv (σ : G →* Matrix.GeneralLinearGroup n R) :
     matrixIntertwinerSubalgebra σ ≃ₐ[R]
       (ofMatrixGL σ).IntertwiningMap (ofMatrixGL σ) :=
   AlgEquiv.ofLinearEquiv (matrixIntertwinerLinearEquiv σ σ)
-    (IntertwiningMap.ext Matrix.toLin'_one)
-    (fun S T ↦ IntertwiningMap.ext (Matrix.toLin'_mul S.1 T.1))
+    (fun S T ↦ IntertwiningMap.ext (Matrix.mulVecLin_mul S.val T.val))
 
 /-- Underlying `LinearMap` of `Representation.matrixIntertwinerAlgEquiv`. -/
 theorem matrixIntertwinerAlgEquiv_def (σ : G →* Matrix.GeneralLinearGroup n R)
     (T : matrixIntertwinerSubalgebra σ) :
-    (matrixIntertwinerAlgEquiv σ T).toLinearMap = Matrix.toLin' T.1 := rfl
+    (matrixIntertwinerAlgEquiv σ T).toLinearMap = Matrix.toLin' T.val := rfl
 
 /-- Evaluation formula for `Representation.matrixIntertwinerAlgEquiv`. -/
 @[simp]
 theorem matrixIntertwinerAlgEquiv_apply (σ : G →* Matrix.GeneralLinearGroup n R)
     (T : matrixIntertwinerSubalgebra σ) (v : n → R) :
-    matrixIntertwinerAlgEquiv σ T v = T.1 *ᵥ v := rfl
+    matrixIntertwinerAlgEquiv σ T v = T.val *ᵥ v := rfl
 
 /-- Evaluation formula for `(Representation.matrixIntertwinerAlgEquiv σ).symm`. -/
 @[simp]
@@ -411,15 +412,15 @@ def matrixIntertwinerEquivOfTorsor {σ₁ σ₂ : G →* Matrix.GeneralLinearGro
     {P₀ : Matrix.GeneralLinearGroup n R} (hP₀ : P₀ ∈ matrixIntertwinerTorsor σ₁ σ₂)
     (τ : G →* Matrix.GeneralLinearGroup m R) :
     matrixIntertwinerSubmodule τ σ₁ ≃ₗ[R] matrixIntertwinerSubmodule τ σ₂ where
-  toFun T := ⟨(↑P₀⁻¹ : Matrix n n R) * T.1,
+  toFun T := ⟨(↑P₀⁻¹ : Matrix n n R) * T.val,
     mul_mem_matrixIntertwinerSubmodule
       (mem_matrixIntertwinerTorsor_iff_val_mem_matrixIntertwinerSubmodule.mp
-        (inv_mem_matrixIntertwinerTorsor hP₀)) T.2⟩
-  map_add' S T := Subtype.ext (Matrix.mul_add (↑P₀⁻¹ : Matrix n n R) S.1 T.1)
-  map_smul' c T := Subtype.ext (Matrix.mul_smul (↑P₀⁻¹ : Matrix n n R) c T.1)
-  invFun T := ⟨(P₀ : Matrix n n R) * T.1,
+        (inv_mem_matrixIntertwinerTorsor hP₀)) T.property⟩
+  map_add' S T := Subtype.ext (Matrix.mul_add (↑P₀⁻¹ : Matrix n n R) S.val T.val)
+  map_smul' c T := Subtype.ext (Matrix.mul_smul (↑P₀⁻¹ : Matrix n n R) c T.val)
+  invFun T := ⟨(P₀ : Matrix n n R) * T.val,
     mul_mem_matrixIntertwinerSubmodule
-      (mem_matrixIntertwinerTorsor_iff_val_mem_matrixIntertwinerSubmodule.mp hP₀) T.2⟩
+      (mem_matrixIntertwinerTorsor_iff_val_mem_matrixIntertwinerSubmodule.mp hP₀) T.property⟩
   left_inv T := Subtype.ext <| by simp [← Matrix.mul_assoc]
   right_inv T := Subtype.ext <| by simp [← Matrix.mul_assoc]
 
@@ -428,14 +429,14 @@ def matrixIntertwinerEquivOfTorsor {σ₁ σ₂ : G →* Matrix.GeneralLinearGro
 theorem matrixIntertwinerEquivOfTorsor_apply {σ₁ σ₂ : G →* Matrix.GeneralLinearGroup n R}
     {P₀ : Matrix.GeneralLinearGroup n R} (hP₀ : P₀ ∈ matrixIntertwinerTorsor σ₁ σ₂)
     (τ : G →* Matrix.GeneralLinearGroup m R) (T : matrixIntertwinerSubmodule τ σ₁) :
-    (matrixIntertwinerEquivOfTorsor hP₀ τ T : Matrix n m R) = (↑P₀⁻¹ : Matrix n n R) * T.1 := rfl
+    (matrixIntertwinerEquivOfTorsor hP₀ τ T : Matrix n m R) = (↑P₀⁻¹ : Matrix n n R) * T.val := rfl
 
 /-- Underlying matrix formula for `(Representation.matrixIntertwinerEquivOfTorsor hP₀ τ).symm`. -/
 @[simp]
 theorem matrixIntertwinerEquivOfTorsor_symm_apply {σ₁ σ₂ : G →* Matrix.GeneralLinearGroup n R}
     {P₀ : Matrix.GeneralLinearGroup n R} (hP₀ : P₀ ∈ matrixIntertwinerTorsor σ₁ σ₂)
     (τ : G →* Matrix.GeneralLinearGroup m R) (T : matrixIntertwinerSubmodule τ σ₂) :
-    ((matrixIntertwinerEquivOfTorsor hP₀ τ).symm T : Matrix n m R) = (P₀ : Matrix n n R) * T.1 :=
+    ((matrixIntertwinerEquivOfTorsor hP₀ τ).symm T : Matrix n m R) = (P₀ : Matrix n n R) * T.val :=
   rfl
 
 end IntertwinerBridges
@@ -450,8 +451,8 @@ to a bijection between `matrixIntertwinerTorsor σ₁ σ₂` and `G`-equivariant
 `(ofMatrixGL σ₂).Equiv (ofMatrixGL σ₁)`. -/
 def matrixIntertwinerTorsorEquiv (σ₁ σ₂ : G →* Matrix.GeneralLinearGroup n R) :
     matrixIntertwinerTorsor σ₁ σ₂ ≃ (ofMatrixGL σ₂).Equiv (ofMatrixGL σ₁) where
-  toFun P := Equiv.mk (Matrix.GeneralLinearGroup.toLin P.1).toLinearEquiv fun g ↦ by
-    have hP := mem_matrixIntertwinerTorsor_iff_val_mem_matrixIntertwinerSubmodule.mp P.2 g
+  toFun P := Equiv.mk (Matrix.GeneralLinearGroup.toLin P.val).toLinearEquiv fun g ↦ by
+    have hP := mem_matrixIntertwinerTorsor_iff_val_mem_matrixIntertwinerSubmodule.mp P.property g
     apply LinearMap.ext
     intro v
     simpa [ofMatrixGL_apply, Matrix.mulVec_mulVec] using
@@ -466,14 +467,14 @@ def matrixIntertwinerTorsorEquiv (σ₁ σ₂ : G →* Matrix.GeneralLinearGroup
     intro v
     have hg := LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) v
     have hlin : (Matrix.GeneralLinearGroup.toLin.symm
-        (LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv) : Matrix n n R).toLin' =
+        (LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv) : Matrix n n R).mulVecLin =
         e.toLinearMap := by
       change (Matrix.GeneralLinearGroup.toLin (Matrix.GeneralLinearGroup.toLin.symm
         (LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv)) : (n → R) →ₗ[R] n → R) =
         e.toLinearMap
       rw [MulEquiv.apply_symm_apply]
       rfl
-    simpa [Matrix.toLin'_mul, hlin, ofMatrixGL_apply] using hg⟩
+    simpa [Matrix.toLin'_apply', Matrix.mulVecLin_mul, hlin, ofMatrixGL_apply] using hg⟩
   left_inv P := Subtype.ext <| by
     apply Matrix.GeneralLinearGroup.toLin.injective
     rw [MulEquiv.apply_symm_apply]
@@ -491,13 +492,13 @@ def matrixIntertwinerTorsorEquiv (σ₁ σ₂ : G →* Matrix.GeneralLinearGroup
 theorem matrixIntertwinerTorsorEquiv_def (σ₁ σ₂ : G →* Matrix.GeneralLinearGroup n R)
     (P : matrixIntertwinerTorsor σ₁ σ₂) :
     (matrixIntertwinerTorsorEquiv σ₁ σ₂ P).toLinearEquiv =
-      (Matrix.GeneralLinearGroup.toLin P.1).toLinearEquiv := rfl
+      (Matrix.GeneralLinearGroup.toLin P.val).toLinearEquiv := rfl
 
 /-- Evaluation formula for `Representation.matrixIntertwinerTorsorEquiv`. -/
 @[simp]
 theorem matrixIntertwinerTorsorEquiv_apply (σ₁ σ₂ : G →* Matrix.GeneralLinearGroup n R)
     (P : matrixIntertwinerTorsor σ₁ σ₂) (v : n → R) :
-    matrixIntertwinerTorsorEquiv σ₁ σ₂ P v = (P.1 : Matrix n n R) *ᵥ v := rfl
+    matrixIntertwinerTorsorEquiv σ₁ σ₂ P v = (P.val : Matrix n n R) *ᵥ v := rfl
 
 /-- Underlying matrix of `(Representation.matrixIntertwinerTorsorEquiv σ₁ σ₂).symm e`. -/
 @[simp]
@@ -506,12 +507,12 @@ theorem matrixIntertwinerTorsorEquiv_symm_apply (σ₁ σ₂ : G →* Matrix.Gen
     ((((matrixIntertwinerTorsorEquiv σ₁ σ₂).symm e : matrixIntertwinerTorsor σ₁ σ₂) :
       Matrix.GeneralLinearGroup n R) : Matrix n n R) = LinearMap.toMatrix' e.toLinearMap := by
   apply Matrix.toLin'.injective
-  rw [Matrix.toLin'_toMatrix']
+  rw [Matrix.toLin'_apply', Matrix.toLin'_apply', LinearMap.mulVecLin_toMatrix']
   have h : (((matrixIntertwinerTorsorEquiv σ₁ σ₂).symm e : matrixIntertwinerTorsor σ₁ σ₂) :
       Matrix.GeneralLinearGroup n R) =
       Matrix.GeneralLinearGroup.toLin.symm
         (LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv) := rfl
-  rw [h, Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin, MulEquiv.apply_symm_apply]
+  rw [h, ← Matrix.GeneralLinearGroup.coe_toLin, MulEquiv.apply_symm_apply]
   rfl
 
 /-! ### Artinian kernel stabilization of matrix intertwiner submodules -/
@@ -558,7 +559,7 @@ theorem exists_fin_matrixIntertwinerSubmodule_eq_iInf [IsArtinian R (Matrix m n 
   classical
   obtain ⟨t, ht⟩ := Finset.exists_inf_eq_iInf (matrixIntertwinerKerSubmodule σ₁ σ₂)
   let e : Fin t.card ≃ ↥t := t.equivFin.symm
-  refine ⟨t.card, fun s ↦ (e s).1, ?_⟩
+  refine ⟨t.card, fun s ↦ (e s).val, ?_⟩
   ext T
   have h1 : T ∈ matrixIntertwinerSubmodule σ₁ σ₂ ↔
       T ∈ ⨅ x : G, matrixIntertwinerKerSubmodule σ₁ σ₂ x := by
@@ -568,7 +569,7 @@ theorem exists_fin_matrixIntertwinerSubmodule_eq_iInf [IsArtinian R (Matrix m n 
       ∀ x ∈ t, T ∈ matrixIntertwinerKerSubmodule σ₁ σ₂ x := by
     simp [Submodule.mem_iInf]
   rw [h1, ← ht, Finset.inf_eq_iInf, h2, Submodule.mem_iInf]
-  exact ⟨fun h s ↦ h (e s).1 (e s).2, fun h x hx ↦ by simpa using h (e.symm ⟨x, hx⟩)⟩
+  exact ⟨fun h s ↦ h (e s).val (e s).property, fun h x hx ↦ by simpa using h (e.symm ⟨x, hx⟩)⟩
 
 /-- Over any Artinian commutative ring `R`, `matrixIntertwinerSubmodule σ₁ σ₂` equals a finite
 intersection over a tuple `g : Fin r → G` of single-element intertwiner kernels. -/
@@ -635,18 +636,18 @@ theorem mem_integralSubgroup_iff {M : Matrix.GeneralLinearGroup n E} :
 def equivIntegralSubgroup :
     Matrix.GeneralLinearGroup n O ≃* integralSubgroup n O where
   toFun N := ⟨Units.map (RingHom.mapMatrix O.subtype).toMonoidHom N,
-    ⟨fun i j ↦ by simp [((N : Matrix n n O) i j).2],
-      fun i j ↦ by rw [← map_inv]; simp [((↑N⁻¹ : Matrix n n O) i j).2]⟩⟩
+    ⟨fun i j ↦ by simp [((N : Matrix n n O) i j).property],
+      fun i j ↦ by rw [← map_inv]; simp [((↑N⁻¹ : Matrix n n O) i j).property]⟩⟩
   invFun M :=
-    let A : Matrix n n O := Matrix.of fun i j ↦ ⟨(M.1 : Matrix n n E) i j, M.2.1 i j⟩
-    let B : Matrix n n O := Matrix.of fun i j ↦ ⟨(↑M.1⁻¹ : Matrix n n E) i j, M.2.2 i j⟩
-    have hA : O.subtype.mapMatrix A = (M.1 : Matrix n n E) := Matrix.ext fun _ _ ↦ rfl
-    have hB : O.subtype.mapMatrix B = (↑M.1⁻¹ : Matrix n n E) := Matrix.ext fun _ _ ↦ rfl
+    let A : Matrix n n O := Matrix.of fun i j ↦ ⟨(M.val : Matrix n n E) i j, M.property.1 i j⟩
+    let B : Matrix n n O := Matrix.of fun i j ↦ ⟨(↑M.val⁻¹ : Matrix n n E) i j, M.property.2 i j⟩
+    have hA : O.subtype.mapMatrix A = (M.val : Matrix n n E) := Matrix.ext fun _ _ ↦ rfl
+    have hB : O.subtype.mapMatrix B = (↑M.val⁻¹ : Matrix n n E) := Matrix.ext fun _ _ ↦ rfl
     have hinj : Function.Injective (O.subtype.mapMatrix : Matrix n n O →+* Matrix n n E) :=
       fun P Q hPQ ↦ Matrix.ext fun i j ↦ Subtype.ext (congrArg (fun X ↦ X i j) hPQ)
     ⟨A, B,
-      hinj <| by rw [map_mul, map_one, hA, hB]; exact M.1.val_inv,
-      hinj <| by rw [map_mul, map_one, hB, hA]; exact M.1.inv_val⟩
+      hinj <| by rw [map_mul, map_one, hA, hB]; exact M.val.val_inv,
+      hinj <| by rw [map_mul, map_one, hB, hA]; exact M.val.inv_val⟩
   left_inv _ := Units.ext <| Matrix.ext fun _ _ ↦ Subtype.ext rfl
   right_inv _ := Subtype.ext <| Units.ext <| Matrix.ext fun _ _ ↦ rfl
   map_mul' N₁ N₂ := Subtype.ext <|
@@ -669,7 +670,7 @@ theorem equivIntegralSubgroup_apply_val (N : Matrix.GeneralLinearGroup n O) (i j
 @[simp]
 theorem equivIntegralSubgroup_symm_apply_val (M : integralSubgroup n O) (i j : n) :
     (((equivIntegralSubgroup n O).symm M : Matrix n n O) i j : E) =
-      (M.1 : Matrix n n E) i j :=
+      (M.val : Matrix n n E) i j :=
   rfl
 
 end IntegralSubgroup
@@ -689,8 +690,8 @@ variable {k G n : Type*} [Field k] [Monoid G] [Fintype n] [DecidableEq n]
 @[simp, grind =]
 theorem char_ofMatrixGL (σ : G →* Matrix.GeneralLinearGroup n k) (g : G) :
     (ofMatrixGL σ).character g = Matrix.trace (σ g : Matrix n n k) := by
-  rw [Representation.character, ofMatrixGL_apply, ← Matrix.toLin'_apply']
-  exact Matrix.trace_toLin'_eq (σ g : Matrix n n k)
+  rw [Representation.character, ofMatrixGL_apply]
+  exact Matrix.trace_mulVecLin_eq (σ g : Matrix n n k)
 
 /-- A matrix representation `σ : G →* Matrix.GeneralLinearGroup n k` over a field `k` is
 irreducible if its associated linear representation `ofMatrixGL σ` on `n → k` is irreducible. -/

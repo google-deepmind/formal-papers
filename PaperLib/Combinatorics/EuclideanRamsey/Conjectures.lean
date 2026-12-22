@@ -28,6 +28,11 @@ positive and negative benchmark witnesses.
   classification conjectures equating finite Euclidean Ramsey configurations with spherical (resp.
   subtransitive) configurations, together with conditional consequences and positive/negative
   witnesses.
+
+## References
+
+* Kenneth Moore, *A pyramid with a Ramsey base is Ramsey*, arXiv:2608.09649 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,16 +66,16 @@ private lemma exists_isometric_coord_of_finite {E : Type*}
     change x -ᵥ b₀ ∈ vectorSpan ℝ S
     rw [← direction_affineSpan ℝ S]
     exact AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ S hx) (subset_affineSpan ℝ S hb₀)
-  let emb : S → EuclideanSpace ℝ (Fin d) := fun x ↦ Φ ⟨x.1 - b₀, hmem_V x.1 x.2⟩
-  have hemb_dist : ∀ x y : S, dist x.1 y.1 = dist (emb x) (emb y) := by
+  let emb : S → EuclideanSpace ℝ (Fin d) := fun x ↦ Φ ⟨x.val - b₀, hmem_V x.val x.property⟩
+  have hemb_dist : ∀ x y : S, dist x.val y.val = dist (emb x) (emb y) := by
     intro x y
     rw [dist_eq_norm, dist_eq_norm, ← Φ.map_sub, Φ.norm_map]
-    change ‖x.1 - y.1‖ = ‖(((⟨x.1 - b₀, hmem_V x.1 x.2⟩ : V) -
-      ⟨y.1 - b₀, hmem_V y.1 y.2⟩ : V) : E)‖
+    change ‖x.val - y.val‖ = ‖(((⟨x.val - b₀, hmem_V x.val x.property⟩ : V) -
+      ⟨y.val - b₀, hmem_V y.val y.property⟩ : V) : E)‖
     rw [Submodule.coe_sub, sub_sub_sub_cancel_right]
   have hemb_inj : Function.Injective emb := by
     intro x y hxy
-    have h0 : dist x.1 y.1 = 0 := by rw [hemb_dist x y, hxy, dist_self]
+    have h0 : dist x.val y.val = 0 := by rw [hemb_dist x y, hxy, dist_self]
     exact Subtype.ext (dist_eq_zero.mp h0)
   let S₁ : Set (EuclideanSpace ℝ (Fin d)) := Set.range emb
   have hS₁_eq : S₁ = Φ '' {v : V | b₀ + (v : E) ∈ S} := by
@@ -130,7 +135,7 @@ theorem AreCongruent.isSpherical {E F : Type*}
     have hY_fin : Y.Finite := Set.toFinite Y
     have hY_ne : Y.Nonempty := by
       obtain ⟨x, hx⟩ := hX_ne
-      exact ⟨(e ⟨x, hx⟩).1, (e ⟨x, hx⟩).2⟩
+      exact ⟨(e ⟨x, hx⟩).val, (e ⟨x, hx⟩).property⟩
     obtain ⟨d₁, X₁, b₀, Φ₁, _, hmemX, hX₁_eq, hX_cong⟩ :=
       exists_isometric_coord_of_finite hX_fin hX_ne
     obtain ⟨d₂, Y₁, y₀, Φ₂, _, _, hY₁_eq, hY_cong⟩ :=
@@ -150,7 +155,7 @@ theorem AreCongruent.isSpherical {E F : Type*}
       have horth : ⟪(v : F) - (pV₂ : F), (cY - y₀) - (pV₂ : F)⟫ = 0 := by
         rw [real_inner_comm]
         exact Submodule.starProjection_inner_eq_zero (cY - y₀) ((v : F) - (pV₂ : F))
-          (V₂.sub_mem v.2 pV₂.2)
+          (V₂.sub_mem v.property pV₂.property)
       have hsq := norm_sub_sq_real ((v : F) - (pV₂ : F)) ((cY - y₀) - (pV₂ : F))
       have hsub : ((v : F) - (pV₂ : F)) - ((cY - y₀) - (pV₂ : F)) = (y₀ + (v : F)) - cY := by
         abel
@@ -188,7 +193,7 @@ theorem AreCongruent.isSpherical {E F : Type*}
       have hp₁ : p₁ ∈ Emb₁ '' X₁ := ⟨x₁, hx₁, rfl⟩
       have hfp₁ : f p₁ ∈ Emb₂ '' Y₁ := by
         rw [hf p₁ hp₁]
-        exact (eA ⟨p₁, hp₁⟩).2
+        exact (eA ⟨p₁, hp₁⟩).property
       rcases hfp₁ with ⟨y₁, hy₁, hy₁_eq⟩
       have hdist_eq : dist p₁ cAmb = dist (f p₁) (WithLp.toLp 2 (0, cY₁)) := by
         calc dist p₁ cAmb = dist (f p₁) (f cAmb) := (f.isometry.dist_eq p₁ cAmb).symm
@@ -261,7 +266,7 @@ theorem isMetricallyTransitive_iff {T : Set E} :
 /-- The empty set is metrically transitive. -/
 @[simp]
 theorem isMetricallyTransitive_empty : (∅ : Set E).IsMetricallyTransitive :=
-  fun x ↦ False.elim x.2
+  fun x ↦ False.elim x.property
 
 /-- Every singleton set `{x}` is metrically transitive. -/
 @[simp]
@@ -269,8 +274,8 @@ theorem isMetricallyTransitive_singleton (x : E) : ({x} : Set E).IsMetricallyTra
   intro a b
   refine ⟨Equiv.refl _, Congruent.refl _, ?_⟩
   apply Subtype.ext
-  have ha : (a : E) = x := a.2
-  have hb : (b : E) = x := b.2
+  have ha : (a : E) = x := a.property
+  have hb : (b : E) = x := b.property
   exact ha.trans hb.symm
 
 /-- Transport of `Set.IsMetricallyTransitive` along congruence. -/
@@ -281,10 +286,10 @@ theorem IsMetricallyTransitive.of_areCongruent {T₁ : Set E} {T₂ : Set F}
   obtain ⟨e, he, hex⟩ := h (φ.symm x) (φ.symm y)
   refine ⟨(φ.symm.trans e).trans φ, congruent_iff_dist_eq.mpr fun u v ↦ ?_, ?_⟩
   · calc dist (u : F) (v : F)
-        = dist (φ (φ.symm u)).1 (φ (φ.symm v)).1 := by simp
-      _ = dist (φ.symm u).1 (φ.symm v).1 := (hφ.dist_eq (φ.symm u) (φ.symm v)).symm
-      _ = dist (e (φ.symm u)).1 (e (φ.symm v)).1 := he.dist_eq (φ.symm u) (φ.symm v)
-      _ = dist (φ (e (φ.symm u))).1 (φ (e (φ.symm v))).1 :=
+        = dist (φ (φ.symm u)).val (φ (φ.symm v)).val := by simp
+      _ = dist (φ.symm u).val (φ.symm v).val := (hφ.dist_eq (φ.symm u) (φ.symm v)).symm
+      _ = dist (e (φ.symm u)).val (e (φ.symm v)).val := he.dist_eq (φ.symm u) (φ.symm v)
+      _ = dist (φ (e (φ.symm u))).val (φ (e (φ.symm v))).val :=
           hφ.dist_eq (e (φ.symm u)) (e (φ.symm v))
   · simp [hex]
 
@@ -323,15 +328,15 @@ theorem IsSubtransitive.finite {X : Set E} (h : X.IsSubtransitive) : X.Finite :=
 theorem IsSubtransitive.mono {X₁ X₂ : Set E} (hsub : X₁ ⊆ X₂) (h : X₂.IsSubtransitive) :
     X₁.IsSubtransitive := by
   rcases h with ⟨n, T, hT_fin, hT_tr, X', hX'sub, e, he⟩
-  let g : X₁ → EuclideanSpace ℝ (Fin n) := fun x ↦ (e ⟨x.1, hsub x.2⟩).1
+  let g : X₁ → EuclideanSpace ℝ (Fin n) := fun x ↦ (e ⟨x.val, hsub x.property⟩).val
   have hg_inj : Function.Injective g := fun a b hab ↦
     Subtype.ext (Subtype.mk.inj (e.injective (Subtype.ext hab)))
   let X₁' : Set (EuclideanSpace ℝ (Fin n)) := Set.range g
   have hX₁'sub : X₁' ⊆ T := by
     rintro _ ⟨x, rfl⟩
-    exact hX'sub (e ⟨x.1, hsub x.2⟩).2
+    exact hX'sub (e ⟨x.val, hsub x.property⟩).property
   refine ⟨n, T, hT_fin, hT_tr, X₁', hX₁'sub, Equiv.ofInjective g hg_inj, fun a b ↦ ?_⟩
-  exact he ⟨a.1, hsub a.2⟩ ⟨b.1, hsub b.2⟩
+  exact he ⟨a.val, hsub a.property⟩ ⟨b.val, hsub b.property⟩
 
 /-- Transport of `Set.IsSubtransitive` along congruence. -/
 theorem IsSubtransitive.of_areCongruent {X₁ : Set E} {X₂ : Set F}
@@ -348,7 +353,7 @@ theorem AreCongruent.isSubtransitive_iff {X₁ : Set E} {X₂ : Set F}
 @[simp]
 theorem isSubtransitive_empty : (∅ : Set E).IsSubtransitive :=
   ⟨0, ∅, Set.finite_empty, isMetricallyTransitive_empty, ∅, Set.Subset.rfl,
-    ⟨Equiv.equivOfIsEmpty _ _, congruent_iff_dist_eq.mpr fun x ↦ False.elim x.2⟩⟩
+    ⟨Equiv.equivOfIsEmpty _ _, congruent_iff_dist_eq.mpr fun x ↦ False.elim x.property⟩⟩
 
 end TransitiveAndSubtransitive
 
@@ -372,25 +377,25 @@ theorem isMetricallyTransitive_iff_forall_exists_affineIsometryEquiv {E : Type*}
       constructor
       · rintro ⟨w, hw, rfl⟩
         rw [hf w hw]
-        exact (e ⟨w, hw⟩).2
+        exact (e ⟨w, hw⟩).property
       · intro hz
-        refine ⟨(e.symm ⟨z, hz⟩).1, (e.symm ⟨z, hz⟩).2, ?_⟩
-        rw [hf _ (e.symm ⟨z, hz⟩).2]
+        refine ⟨(e.symm ⟨z, hz⟩).val, (e.symm ⟨z, hz⟩).property, ?_⟩
+        rw [hf _ (e.symm ⟨z, hz⟩).property]
         simp
     · simp [hf x hx, hex]
   · intro h ⟨x, hx⟩ ⟨y, hy⟩
     obtain ⟨f, hf_img, hf_xy⟩ := h x hx y hy
     let e : T ≃ T :=
-      { toFun := fun z ↦ ⟨f z.1, (Set.ext_iff.mp hf_img (f z.1)).mp ⟨z.1, z.2, rfl⟩⟩
-        invFun := fun z ↦ ⟨f.symm z.1, by
-          have hz : z.1 ∈ f '' T := by rw [hf_img]; exact z.2
+      { toFun := fun z ↦ ⟨f z.val, (Set.ext_iff.mp hf_img (f z.val)).mp ⟨z.val, z.property, rfl⟩⟩
+        invFun := fun z ↦ ⟨f.symm z.val, by
+          have hz : z.val ∈ f '' T := by rw [hf_img]; exact z.property
           rcases hz with ⟨w, hw, hwz⟩
           rw [← hwz]
           simpa using hw⟩
         left_inv := fun z ↦ Subtype.ext (by simp)
         right_inv := fun z ↦ Subtype.ext (by simp) }
     refine ⟨e, congruent_iff_dist_eq.mpr fun a b ↦ ?_, Subtype.ext hf_xy⟩
-    exact (f.isometry.dist_eq a.1 b.1).symm
+    exact (f.isometry.dist_eq a.val b.val).symm
 
 private lemma isSpherical_of_isMetricallyTransitive_finDim {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -457,7 +462,7 @@ theorem IsMetricallyTransitive.isSpherical_of_finite {E : Type*}
     have : Finite T₁ := Finite.of_equiv T e
     have hT₁_ne : T₁.Nonempty := by
       obtain ⟨x, hx⟩ := hT_ne
-      exact ⟨(e ⟨x, hx⟩).1, (e ⟨x, hx⟩).2⟩
+      exact ⟨(e ⟨x, hx⟩).val, (e ⟨x, hx⟩).property⟩
     have hT₁_sph : T₁.IsSpherical :=
       isSpherical_of_isMetricallyTransitive_finDim (Set.toFinite T₁) hT₁_ne
         (hT_tr.of_areCongruent hT_cong)
@@ -525,16 +530,16 @@ theorem isSubtransitive_pair {E : Type*} [MetricSpace E] (x y : E) :
     · subst hab; exact ⟨Equiv.refl _, Congruent.refl _, rfl⟩
     · refine ⟨Equiv.swap s₀ s₁, congruent_iff_dist_eq.mpr fun u v ↦ ?_, ?_⟩
       · have hswap : ∀ w : T, (Equiv.swap s₀ s₁ w : EuclideanSpace ℝ (Fin 1)) =
-            if w.1 = p₀ then p₁ else p₀ := by
+            if w.val = p₀ then p₁ else p₀ := by
           intro w
-          rcases w.2 with hw | hw
+          rcases w.property with hw | hw
           · have hws : w = s₀ := Subtype.ext hw
             simp [hws, s₀, s₁]
           · simp only [Set.mem_singleton_iff] at hw
             have hws : w = s₁ := Subtype.ext hw
             simp [hws, hp_ne.symm, s₀, s₁]
         rw [hswap u, hswap v]
-        rcases u.2 with hu | hu <;> rcases v.2 with hv | hv
+        rcases u.property with hu | hu <;> rcases v.property with hv | hv
         · rw [hu, hv]; simp
         · simp only [Set.mem_singleton_iff] at hv
           rw [hu, hv]; simp [hp_ne.symm, dist_comm]
@@ -542,7 +547,7 @@ theorem isSubtransitive_pair {E : Type*} [MetricSpace E] (x y : E) :
           rw [hu, hv]; simp [hp_ne.symm, dist_comm]
         · simp only [Set.mem_singleton_iff] at hu hv
           rw [hu, hv]; simp
-      · rcases a.2 with ha | ha <;> rcases b.2 with hb | hb
+      · rcases a.property with ha | ha <;> rcases b.property with hb | hb
         · exact False.elim (hab (Subtype.ext (ha.trans hb.symm)))
         · simp only [Set.mem_singleton_iff] at hb
           have has : a = s₀ := Subtype.ext ha
@@ -571,11 +576,11 @@ theorem isSubtransitive_pair {E : Type*} [MetricSpace E] (x y : E) :
       rw [hay, hby, dist_self, dist_self]
   have hcong : ({x, y} : Set E).AreCongruent T := by
     let e : ({x, y} : Set E) ≃ T :=
-      { toFun := fun z ↦ ⟨φ z.1, by
-          rcases z.2 with hz | hz
+      { toFun := fun z ↦ ⟨φ z.val, by
+          rcases z.property with hz | hz
           · rw [hz]; simp [φ, T]
           · simp only [Set.mem_singleton_iff] at hz; rw [hz]; simp [φ, T, Ne.symm hxy]⟩
-        invFun := fun w ↦ if w.1 = p₀ then ⟨x, Or.inl rfl⟩ else ⟨y, Or.inr rfl⟩
+        invFun := fun w ↦ if w.val = p₀ then ⟨x, Or.inl rfl⟩ else ⟨y, Or.inr rfl⟩
         left_inv := fun ⟨z, hz⟩ ↦ by
           rcases hz with hz | hz
           · simp [φ, hz]
@@ -587,7 +592,7 @@ theorem isSubtransitive_pair {E : Type*} [MetricSpace E] (x y : E) :
           · simp only [Set.mem_singleton_iff] at hw
             simp [φ, hw, Ne.symm hxy, hp_ne.symm] }
     refine ⟨e, congruent_iff_dist_eq.mpr fun a b ↦ ?_⟩
-    exact hdist_φ a.1 a.2 b.1 b.2
+    exact hdist_φ a.val a.property b.val b.property
   exact ⟨1, T, (Set.finite_singleton p₁).insert p₀, hT_tr, T, Set.Subset.rfl, hcong⟩
 
 /-- Adding a point outside the affine hull of a finite spherical subset of any real inner product

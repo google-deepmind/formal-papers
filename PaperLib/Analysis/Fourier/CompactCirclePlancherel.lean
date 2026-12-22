@@ -50,6 +50,11 @@ biduality (`PontryaginDual.dualMeasure_dualMeasure`), this module establishes:
 ## Formalization notes
 
 None.
+
+## References
+
+* Fatemeh Esmaeelzadeh, *The square integrable representations on generalized Weyl-Heisenberg
+  groups*, arXiv:2102.08719 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -421,7 +426,7 @@ private theorem integral_conj_mul_haarProb_eq_ite {G : Type*} [CommGroup G] [Top
     simp [h, h1]
 
 private lemma prod_fin_heq {d₁ d₂ : ℕ} (hd : d₁ = d₂) {a₁ b₁ : Fin d₁} {a₂ b₂ : Fin d₂}
-    (ha : a₁.1 = a₂.1) (hb : b₁.1 = b₂.1) :
+    (ha : a₁.val = a₂.val) (hb : b₁.val = b₂.val) :
     HEq (a₁, b₁) (a₂, b₂) := by
   subst hd
   exact heq_of_eq (Prod.ext (Fin.ext ha) (Fin.ext hb))
@@ -654,9 +659,9 @@ theorem dualMeasure_count_eq_haarProb (D : Type*) [CommGroup D] [TopologicalSpac
           (TauCeti.haarProb (PontryaginDual D)) := fun d₁ _ d₂ _ ↦
       Continuous.integrable_of_hasCompactSupport
         ((continuous_const.mul
-          (((continuous_star.comp (continuous_subtype_val.comp
+          (((continuous_star.comp (continuous_subtypeVal.comp
             (map_continuous (discreteEvalEquiv D d₂)))).mul
-            (continuous_subtype_val.comp
+            (continuous_subtypeVal.comp
               (map_continuous (discreteEvalEquiv D d₁)))))))
         (HasCompactSupport.of_compactSpace _)
     rw [integral_finsetSum _ fun d₁ hd₁ ↦
@@ -724,12 +729,12 @@ private theorem continuous_partial_l1FourierTransform {G₁ G₂ : Type*}
         f.continuous.comp (continuous_snd.prodMk continuous_const)
       have hc1 : Continuous fun q : (PontryaginDual G₁ × G₂) × G₁ ↦
           star ((q.1.1 q.2 : Circle) : ℂ) :=
-        continuous_star.comp (continuous_subtype_val.comp
+        continuous_star.comp (continuous_subtypeVal.comp
           ((continuous_eval (F := G₁ →ₜ* Circle)).comp
             ((continuous_fst.comp continuous_fst).prodMk continuous_snd)))
       have hc2 : Continuous fun q : (PontryaginDual G₁ × G₂) × G₁ ↦
           star ((p₀.1 q.2 : Circle) : ℂ) :=
-        continuous_star.comp (continuous_subtype_val.comp
+        continuous_star.comp (continuous_subtypeVal.comp
           ((map_continuous p₀.1).comp continuous_snd))
       exact ((hf1.mul hc1).sub (hf2.mul hc2)).norm
     have h0 : ‖f (x₁, p₀.2) * star (p₀.1 x₁ : ℂ) - f (x₁, p₀.2) * star (p₀.1 x₁ : ℂ)‖ < δ := by
@@ -746,7 +751,7 @@ private theorem continuous_partial_l1FourierTransform {G₁ G₂ : Type*}
         Integrable (fun x₁ : G₁ ↦ f (x₁, y.2) * star (y.1 x₁ : ℂ)) μ₁ := fun y ↦ by
       refine Continuous.integrable_of_hasCompactSupport ?_ ?_
       · exact (f.continuous.comp (continuous_id.prodMk continuous_const)).mul
-          (continuous_star.comp (continuous_subtype_val.comp (map_continuous y.1)))
+          (continuous_star.comp (continuous_subtypeVal.comp (map_continuous y.1)))
       · refine HasCompactSupport.of_support_subset_isCompact hK₁_comp fun x₁ hx₁ ↦ ?_
         by_contra hx₁'
         have hx₁_zero : f (x₁, y.2) = 0 := image_eq_zero_of_notMem_tsupport fun hmem ↦
@@ -771,7 +776,7 @@ private theorem continuous_partial_l1FourierTransform {G₁ G₂ : Type*}
           rw [← integral_sub]
           · exact Continuous.integrable_of_hasCompactSupport
               ((f.continuous.comp (continuous_id.prodMk continuous_const)).mul
-                (continuous_star.comp (continuous_subtype_val.comp (map_continuous p.1))))
+                (continuous_star.comp (continuous_subtypeVal.comp (map_continuous p.1))))
               (HasCompactSupport.of_support_subset_isCompact hK₁_comp fun x₁ hx₁ ↦ by
                 by_contra hx₁'
                 have hz : f (x₁, p.2) = 0 := image_eq_zero_of_notMem_tsupport fun hmem ↦
@@ -779,7 +784,7 @@ private theorem continuous_partial_l1FourierTransform {G₁ G₂ : Type*}
                 exact hx₁ (by simp [hz]))
           · exact Continuous.integrable_of_hasCompactSupport
               ((f.continuous.comp (continuous_id.prodMk continuous_const)).mul
-                (continuous_star.comp (continuous_subtype_val.comp (map_continuous p₀.1))))
+                (continuous_star.comp (continuous_subtypeVal.comp (map_continuous p₀.1))))
               (HasCompactSupport.of_support_subset_isCompact hK₁_comp fun x₁ hx₁ ↦ by
                 by_contra hx₁'
                 have hz : f (x₁, p₀.2) = 0 := image_eq_zero_of_notMem_tsupport fun hmem ↦
@@ -846,7 +851,7 @@ theorem dualMeasure_prod {G₁ G₂ : Type*}
     have hint_prod : Integrable (fun p : G₁ × G₂ ↦ f p * star (e (γ₁, γ₂) p : ℂ))
         (μ₁.prod μ₂) :=
       Continuous.integrable_of_hasCompactSupport
-        (f.continuous.mul (continuous_star.comp (continuous_subtype_val.comp
+        (f.continuous.mul (continuous_star.comp (continuous_subtypeVal.comp
           (map_continuous (e (γ₁, γ₂))))))
         f.hasCompactSupport.mul_right
     have hcongr : ∀ x₂ : G₂,

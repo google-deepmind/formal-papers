@@ -71,6 +71,12 @@ operator-ideal properties of canonical inclusions along the scale of sequence sp
 * **Strict singularity vs. compactness**:
   `lp.not_isCompactOperator_scaleInclusionCLM`, `lp.isStrictlySingular_scaleInclusionCLM`,
   `ContinuousLinearMap.isStrictlySingular_iff_isCompactOperator`.
+
+## References
+
+* Robert Plato, Bernd Hofmann, *Sparse variational regularization with oversmoothing penalty
+  term in the scale of sequence spaces **, arXiv:2510.16821 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -113,7 +119,7 @@ theorem exists_c0_apply_scaleInclusionCLM_eq {a : ℝ≥0∞} [Fact (1 ≤ a)] (
     ((ENNReal.HolderConjugate.lt_top_iff_one_lt _ a).2 ha1).ne
   let z : lp (fun _ : ι ↦ 𝕜) a.conjExponent := (lp.dualEquiv 𝕜 ι a.conjExponent a ha_top).symm φ
   let w : C₀(ι, 𝕜) :=
-    ZeroAtInftyContinuousMap.mkOfDiscrete z (tendsto_cofinite_of_memℓp ha'0 ha'_top z.2)
+    ZeroAtInftyContinuousMap.mkOfDiscrete z (tendsto_cofinite_of_memℓp ha'0 ha'_top z.memℓp)
   refine ⟨w, fun u ↦ ?_⟩
   let v : lp (fun _ : ι ↦ 𝕜) a := scaleInclusionCLM 𝕜 (fun _ : ι ↦ 𝕜) Fact.out u
   have hv_coord : ∀ i, v i = u i := fun i ↦ by simp [v]
@@ -134,7 +140,7 @@ theorem continuous_toWeakSpace_scaleInclusionCLM_of_weakDual {a : ℝ≥0∞} [F
           ((ZeroAtInftyContinuousMap.dualEquiv 𝕜 ι).symm (WeakDual.toStrongDual f))) := by
   refine WeakBilin.continuous_of_continuous_eval _ fun φ ↦ ?_
   obtain ⟨w, hw⟩ := exists_c0_apply_scaleInclusionCLM_eq ha1 ha_top φ
-  refine (WeakDual.eval_continuous w).congr fun f ↦ ?_
+  refine (WeakDual.continuous_eval continuous_id w).congr fun f ↦ ?_
   change f w = φ (scaleInclusionCLM 𝕜 (fun _ : ι ↦ 𝕜) Fact.out
     ((ZeroAtInftyContinuousMap.dualEquiv 𝕜 ι).symm (WeakDual.toStrongDual f)))
   rw [hw]
@@ -168,10 +174,11 @@ theorem tendsto_coord_of_tendsto_weakStar_one {l : Filter α}
     (i : ι) :
     Tendsto (fun n ↦ u n i) l (𝓝 (u₀ i)) := by
   classical
-  have heval := (WeakDual.eval_continuous (ZeroAtInftyContinuousMap.single i (1 : 𝕜)))
-    |>.tendsto (StrongDual.toWeakDual (ZeroAtInftyContinuousMap.dualEquiv 𝕜 ι u₀))
+  have heval :=
+    (WeakDual.continuous_eval continuous_id (ZeroAtInftyContinuousMap.single i (1 : 𝕜)))
+      |>.tendsto (StrongDual.toWeakDual (ZeroAtInftyContinuousMap.dualEquiv 𝕜 ι u₀))
   have hcomp := heval.comp hu
-  simpa only [Function.comp_def, StrongDual.toWeakDual_apply,
+  simpa only [Function.comp_def, id_eq, StrongDual.toWeakDual_apply,
     ZeroAtInftyContinuousMap.dualEquiv_apply_single, mul_one] using hcomp
 
 end WeakStarToWeak
@@ -198,7 +205,8 @@ theorem tendsto_apply_of_tendsto_toWeakSpace {l : Filter α}
       (𝓝 (toWeakSpace 𝕜 (lp (fun _ : ι ↦ 𝕜) a) u₀)))
     (i : ι) :
     Tendsto (fun n ↦ u n i) l (𝓝 (u₀ i)) :=
-  ((WeakBilin.eval_continuous (topDualPairing 𝕜 (lp (fun _ : ι ↦ 𝕜) a)).flip
+  ((LinearMap.IsWeak.continuous_eval
+    (WeakBilin.pairing (topDualPairing 𝕜 (lp (fun _ : ι ↦ 𝕜) a)).flip)
     (lp.evalCLM 𝕜 (fun _ : ι ↦ 𝕜) a i)).tendsto _).comp hu
 
 end CoordWeak
@@ -327,7 +335,8 @@ private lemma eventually_ne_zero_of_tendsto_weak {𝕜 ι : Type*} {E : ι → T
   have hφ_ne : φ (u₀ i) ≠ 0 := by
     rw [hφ]; exact RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hi)
   have htend : Tendsto (fun n ↦ φ (u n i)) atTop (𝓝 (φ (u₀ i))) :=
-    ((WeakBilin.eval_continuous (topDualPairing 𝕜 (E i)).flip φ).tendsto _).comp (hconv i)
+    ((LinearMap.IsWeak.continuous_eval
+      (WeakBilin.pairing (topDualPairing 𝕜 (E i)).flip) φ).tendsto _).comp (hconv i)
   exact (htend.eventually_ne hφ_ne).mono fun n hn hzero ↦ hn (by rw [hzero, map_zero])
 
 /-- If a sequence `u` in `lp E 0` with uniformly bounded `‖·‖_0` gauge converges coordinatewise
@@ -450,7 +459,7 @@ private lemma exists_mem_infinite_vanishing_prefix {r : ℝ≥0∞} [Fact (1 ≤
     {M : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) r)} (hM_inf : ¬ Module.Finite 𝕜 M) (N : ℕ) :
     ∃ u ∈ M, ‖u‖ = 1 ∧ ∀ j < N, u j = 0 := by
   let P : M →ₗ[𝕜] (Fin N → 𝕜) :=
-    { toFun := fun x j ↦ (x : lp (fun _ : ℕ ↦ 𝕜) r) j.1
+    { toFun := fun x j ↦ (x : lp (fun _ : ℕ ↦ 𝕜) r) j.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hker_ne : LinearMap.ker P ≠ ⊥ := fun hbot ↦
@@ -458,10 +467,11 @@ private lemma exists_mem_infinite_vanishing_prefix {r : ℝ≥0∞} [Fact (1 ≤
   obtain ⟨x, hx_ker, hx_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
   have hx_pos : 0 < ‖(x : lp (fun _ : ℕ ↦ 𝕜) r)‖ :=
     norm_pos_iff.mpr fun h ↦ hx_ne (Subtype.ext h)
-  let u : lp (fun _ : ℕ ↦ 𝕜) r := ((‖(x : lp (fun _ : ℕ ↦ 𝕜) r)‖⁻¹ : ℝ) : 𝕜) • x.1
-  refine ⟨u, M.smul_mem _ x.2, by simp [u, norm_smul, inv_mul_cancel₀ hx_pos.ne'], fun j hj ↦ ?_⟩
+  let u : lp (fun _ : ℕ ↦ 𝕜) r := ((‖(x : lp (fun _ : ℕ ↦ 𝕜) r)‖⁻¹ : ℝ) : 𝕜) • x.val
+  refine ⟨u, M.smul_mem _ x.property,
+    by simp [u, norm_smul, inv_mul_cancel₀ hx_pos.ne'], fun j hj ↦ ?_⟩
   have hPj : (x : lp (fun _ : ℕ ↦ 𝕜) r) j = 0 := congrFun (LinearMap.mem_ker.mp hx_ker) ⟨j, hj⟩
-  simp only [u, lp.coeFn_smul, Pi.smul_apply, hPj, smul_zero]
+  simp only [u, FunLike.coe_smul, Pi.smul_apply, hPj, smul_zero]
 
 private lemma exists_lp_tail_cutoff {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ ∞)
     (u : lp (fun _ : ℕ ↦ 𝕜) r) (N : ℕ) {ε : ℝ} (hε : 0 < ε) :
@@ -480,7 +490,7 @@ private lemma norm_rpow_add_of_disjoint {E : ℕ → Type*} [∀ i, NormedAddCom
     ‖u + v‖ ^ p.toReal = ‖u‖ ^ p.toReal + ‖v‖ ^ p.toReal := by
   refine (lp.hasSum_norm hp (u + v)).unique ?_
   refine ((lp.hasSum_norm hp u).add (lp.hasSum_norm hp v)).congr_fun fun i ↦ ?_
-  rw [lp.coeFn_add, Pi.add_apply]
+  rw [FunLike.coe_add, Pi.add_apply]
   rcases hdisj i with hu | hv
   · rw [hu, zero_add, _root_.norm_zero, Real.zero_rpow hp.ne', zero_add]
   · rw [hv, add_zero, _root_.norm_zero, Real.zero_rpow hp.ne', add_zero]
@@ -498,7 +508,7 @@ private lemma norm_rpow_sum_disjoint_blocks {E : ℕ → Type*} [∀ i, NormedAd
     by_cases hi : i < N m
     · exact Or.inr (hsupp m i (Or.inl hi))
     · refine Or.inl ?_
-      rw [lp.coeFn_sum, Finset.sum_apply]
+      rw [FunLike.coe_sum, Finset.sum_apply]
       refine Finset.sum_eq_zero fun k hk ↦ hsupp k i (Or.inr ?_)
       exact (hN (Finset.mem_range.mp hk)).trans (not_lt.mp hi)
 
@@ -533,7 +543,7 @@ theorem isStrictlySingular_scaleInclusionCLM {r a : ℝ≥0∞} [Fact (1 ≤ r)]
   let v : ℕ → lp (fun _ : ℕ ↦ 𝕜) r := fun k ↦ trunc (Nseq (k + 1)) (u k)
   have hv_supp : ∀ k i, (i < Nseq k ∨ Nseq (k + 1) ≤ i) → v k i = 0 := by
     intro k i hi
-    simp only [v, trunc, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
+    simp only [v, trunc, FunLike.coe_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
     rcases hi with hlt | hge
     · split_ifs with hmem
       · exact (hu_spec k).2.2.1 i hlt
@@ -715,7 +725,7 @@ theorem isStrictlySingular_iff_isCompactOperator [CompleteSpace X] [CompleteSpac
       (∀ i j : Fin n, i < j → ⟪u i, u j⟫_𝕜 = 0 ∧ ⟪T (u i), T (u j)⟫_𝕜 = 0) }
   have hinit : StepData 0 := ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
   have hnext : ∀ n (d : StepData n),
-      ∃ d' : StepData (n + 1), ∀ i : Fin n, d'.1 i.castSucc = d.1 i := by
+      ∃ d' : StepData (n + 1), ∀ i : Fin n, d'.val i.castSucc = d.val i := by
     intro n ⟨u, hu_norm, hu_ortho⟩
     let S : Set X := Set.range u ∪ Set.range (fun i : Fin n ↦ T.adjoint (T (u i)))
     let F : Submodule 𝕜 X := Submodule.span 𝕜 S
@@ -739,17 +749,18 @@ theorem isStrictlySingular_iff_isCompactOperator [CompleteSpace X] [CompleteSpac
           hu_ortho m k (Fin.castSucc_lt_castSucc_iff.mp hmk)
   let seq : ∀ n : ℕ, StepData n := fun n ↦
     Nat.recOn n hinit fun k prev ↦ Classical.choose (hnext k prev)
-  have hseq_ext : ∀ n (i : Fin n), (seq (n + 1)).1 i.castSucc = (seq n).1 i :=
+  have hseq_ext : ∀ n (i : Fin n), (seq (n + 1)).val i.castSucc = (seq n).val i :=
     fun n i ↦ Classical.choose_spec (hnext n (seq n)) i
-  let u : ℕ → X := fun k ↦ (seq (k + 1)).1 (Fin.last k)
-  have hu_agree : ∀ n (i : Fin n), (seq n).1 i = u i.1 := fun n ↦ by
+  let u : ℕ → X := fun k ↦ (seq (k + 1)).val (Fin.last k)
+  have hu_agree : ∀ n (i : Fin n), (seq n).val i = u i.val := fun n ↦ by
     induction n with
     | zero => exact fun i ↦ i.elim0
     | succ n ih => exact fun i ↦ Fin.lastCases rfl (fun j ↦ by rw [hseq_ext n j, ih j]; rfl) i
-  have hu_norm : ∀ k, ‖u k‖ = 1 := fun k ↦ ((seq (k + 1)).2.1 (Fin.last k)).1
-  have hu_T : ∀ k, δ < ‖T (u k)‖ := fun k ↦ ((seq (k + 1)).2.1 (Fin.last k)).2
+  have hu_norm : ∀ k, ‖u k‖ = 1 := fun k ↦ ((seq (k + 1)).property.1 (Fin.last k)).1
+  have hu_T : ∀ k, δ < ‖T (u k)‖ := fun k ↦ ((seq (k + 1)).property.1 (Fin.last k)).2
   have hu_lt : ∀ i j, i < j → ⟪u i, u j⟫_𝕜 = 0 ∧ ⟪T (u i), T (u j)⟫_𝕜 = 0 := fun i j hij ↦ by
-    have hpair := (seq (j + 1)).2.2 ⟨i, Nat.lt_succ_of_lt hij⟩ (Fin.last j) (Fin.lt_def.mpr hij)
+    have hpair :=
+      (seq (j + 1)).property.2 ⟨i, Nat.lt_succ_of_lt hij⟩ (Fin.last j) (Fin.lt_def.mpr hij)
     rwa [hu_agree (j + 1) ⟨i, Nat.lt_succ_of_lt hij⟩, hu_agree (j + 1) (Fin.last j)] at hpair
   have hu_ortho : Pairwise fun i j ↦ ⟪u i, u j⟫_𝕜 = 0 := fun i j hij ↦ by
     rcases lt_trichotomy i j with hlt | rfl | hgt

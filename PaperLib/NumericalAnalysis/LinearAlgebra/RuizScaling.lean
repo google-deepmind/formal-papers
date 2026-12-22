@@ -42,6 +42,12 @@ Ruiz convergence:
   `Matrix.rowInfNorm_symmRuizSeq_finTwo_contract`, `Matrix.tendsto_rowInfNorm_symmRuizSeq_finTwo`,
   `Matrix.PosDef.exists_rowInfNorm_symmRuizSeq_eq_one_finTwo`,
   `Matrix.exists_diagEquilibrate_suboptimal_fin_three`.
+
+## References
+
+* Xi Gao, Jinxin Xiong, Akang Wang, Qihong Duan, Jiang Xue, et al., *IPM-LSTM: A Learning-Based
+  Interior Point Method for Solving Nonlinear Programs*, arXiv:2410.15731 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

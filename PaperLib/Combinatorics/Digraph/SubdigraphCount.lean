@@ -55,6 +55,12 @@ two:
   `Digraph.IsOrientationOf.isConverseInvariant_of_maxDegree_le_two`,
   `Digraph.exists_fin_four_isConverseInvariant_and_isEmpty_antiAut`,
   `Digraph.not_isConverseInvariant_fin_four_outStar`
+
+## References
+
+* Jiangdong Ai, Gregory Gutin, Hui Lei, Anders Yeo, Yacong Zhou, *Number of Subgraphs and Their
+  Converses in Tournaments and New Digraph Polynomials*, arXiv:2407.17051 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +182,7 @@ theorem sum_pinnedIsmCount [Finite U] [Fintype W] (D : Digraph U) (T : Digraph W
 private def subgraphMapIso {T₁ : Digraph V} {T₂ : Digraph W} (ψ : T₁.Iso T₂)
     (H : T₁.Subgraph) : T₂.Subgraph where
   verts := ψ '' H.verts
-  Adj x y := H.Adj (ψ.symm x) (ψ.symm y)
+  arcs := {p | H.Adj (ψ.symm p.1) (ψ.symm p.2)}
   adj_sub h := ψ.symm.map_rel_iff.mp (H.adj_sub h)
   head_vert h := ⟨ψ.symm _, H.head_vert h, ψ.apply_symm_apply _⟩
   tail_vert h := ⟨ψ.symm _, H.tail_vert h, ψ.apply_symm_apply _⟩
@@ -191,12 +197,12 @@ private lemma subgraphMapIso_symm {T₁ : Digraph V} {T₂ : Digraph W} (ψ : T�
 private def subgraphCoeMapIso {T₁ : Digraph V} {T₂ : Digraph W} (ψ : T₁.Iso T₂)
     (H : T₁.Subgraph) : H.coe.Iso (subgraphMapIso ψ H).coe where
   toEquiv :=
-    { toFun := fun x ↦ ⟨ψ x.1, x.1, x.2, rfl⟩
-      invFun := fun y ↦ ⟨ψ.symm y.1, by obtain ⟨x, hx, hxy⟩ := y.2; simpa [← hxy] using hx⟩
-      left_inv := fun x ↦ Subtype.ext (ψ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (ψ.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨ψ x.val, x.val, x.property, rfl⟩
+      invFun := fun y ↦ ⟨ψ.symm y.val, by obtain ⟨x, hx, hxy⟩ := y.property; simpa [← hxy] using hx⟩
+      left_inv := fun x ↦ Subtype.ext (ψ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (ψ.apply_symm_apply y.val) }
   map_rel_iff' := fun {a b} ↦ by
-    change H.Adj (ψ.symm (ψ a.1)) (ψ.symm (ψ b.1)) ↔ H.Adj a.1 b.1
+    change H.Adj (ψ.symm (ψ a.val)) (ψ.symm (ψ b.val)) ↔ H.Adj a.val b.val
     simp
 
 /-- Reversing both pattern and host digraphs preserves the unlabeled subdigraph count. -/
@@ -235,26 +241,27 @@ theorem subdigraphCount_mul_autCount_eq_ismCount (D : Digraph U) (T : Digraph W)
     D.subdigraphCount T * D.autCount = D.ismCount T := by
   classical
   let SubT := { H : T.Subgraph // Nonempty (H.coe.Iso D) }
-  let ref : ∀ H : SubT, D.Iso H.1.coe := fun H ↦ H.2.some.symm
+  let ref : ∀ H : SubT, D.Iso H.val.coe := fun H ↦ H.property.some.symm
   let toFun : D.Copy T → SubT × D.Iso D := fun f ↦
     let H : SubT := ⟨f.toSubgraph, ⟨f.isoToSubgraphCoe.symm⟩⟩
     (H, f.isoToSubgraphCoe.trans (ref H).symm)
   let invFun : SubT × D.Iso D → D.Copy T := fun ⟨H, α⟩ ↦
-    H.1.toCopy.comp (Copy.ofIso (α.trans (ref H)))
-  have heq_sub (H : SubT) (α : D.Iso D) : (invFun (H, α)).toSubgraph = H.1 := by
-    refine Subgraph.ext (Set.ext fun x ↦ ⟨fun ⟨u, hu⟩ ↦ hu ▸ (α.trans (ref H) u).2, fun hx ↦
+    H.val.toCopy.comp (Copy.ofIso (α.trans (ref H)))
+  have heq_sub (H : SubT) (α : D.Iso D) : (invFun (H, α)).toSubgraph = H.val := by
+    refine Subgraph.ext (Set.ext fun x ↦ ⟨fun ⟨u, hu⟩ ↦ hu ▸ (α.trans (ref H) u).property, fun hx ↦
       ⟨(α.trans (ref H)).symm ⟨x, hx⟩,
         congrArg Subtype.val ((α.trans (ref H)).apply_symm_apply ⟨x, hx⟩)⟩⟩) ?_
     ext x y
     refine ⟨fun ⟨a, b, hab, hx, hy⟩ ↦ ?_, fun hxy ↦ ?_⟩
     · have hadj := (α.trans (ref H)).map_rel_iff.mpr hab
-      rw [Subgraph.coe_adj] at hadj; exact hx ▸ hy ▸ hadj
-    · refine ⟨(α.trans (ref H)).symm ⟨x, H.1.head_vert hxy⟩,
-        (α.trans (ref H)).symm ⟨y, H.1.tail_vert hxy⟩,
+      dsimp only at hx hy; rw [Subgraph.coe_adj] at hadj; exact hx ▸ hy ▸ hadj
+    · refine ⟨(α.trans (ref H)).symm ⟨x, H.val.head_vert hxy⟩,
+        (α.trans (ref H)).symm ⟨y, H.val.tail_vert hxy⟩,
         (α.trans (ref H)).map_rel_iff.mp (by rw [Subgraph.coe_adj]; simpa using hxy), ?_, ?_⟩
-      · exact congrArg Subtype.val ((α.trans (ref H)).apply_symm_apply ⟨x, H.1.head_vert hxy⟩)
-      · exact congrArg Subtype.val ((α.trans (ref H)).apply_symm_apply ⟨y, H.1.tail_vert hxy⟩)
-  have hcoe {H₁ H₂ : SubT} (h : H₁ = H₂) {a b : U} (hab : (ref H₁ a).1 = (ref H₂ b).1) : a = b :=
+      · exact congrArg Subtype.val ((α.trans (ref H)).apply_symm_apply ⟨x, H.val.head_vert hxy⟩)
+      · exact congrArg Subtype.val ((α.trans (ref H)).apply_symm_apply ⟨y, H.val.tail_vert hxy⟩)
+  have hcoe {H₁ H₂ : SubT} (h : H₁ = H₂) {a b : U} (hab : (ref H₁ a).val = (ref H₂ b).val) : a =
+      b :=
     by subst h; exact (ref H₁).injective (Subtype.ext hab)
   have e : D.Copy T ≃ SubT × D.Iso D :=
     { toFun := toFun
@@ -268,7 +275,7 @@ theorem subdigraphCount_mul_autCount_eq_ismCount (D : Digraph U) (T : Digraph W)
         have hH : H' = H := Subtype.ext (heq_sub H α)
         refine Prod.ext hH ?_; ext u
         refine hcoe hH ?_
-        change (ref H' ((ref H').symm (g.isoToSubgraphCoe u))).1 = ((α.trans (ref H)) u).1
+        change (ref H' ((ref H').symm (g.isoToSubgraphCoe u))).val = ((α.trans (ref H)) u).val
         simp only [RelIso.apply_symm_apply]; rfl }
   rw [subdigraphCount_def, autCount_def, ismCount_def, Nat.card_congr e, Nat.card_prod]
 
@@ -401,14 +408,14 @@ def Copy.sumEquiv (D₁ : Digraph U) (D₂ : Digraph V) (T : Digraph W) :
         injective' := fun {v₁ v₂} h ↦ Sum.inr_injective (f.injective (congrArg Subtype.val h)) }⟩
   invFun p :=
     { toHom :=
-        ⟨Sum.elim p.1 (fun v ↦ (p.2 v).1), fun {x y} hxy ↦ by
+        ⟨Sum.elim p.1 (fun v ↦ (p.2 v).val), fun {x y} hxy ↦ by
           cases x <;> cases y
           exacts [p.1.map_adj hxy, hxy.elim, hxy.elim, induce_adj.mp (p.2.map_adj hxy)]⟩
       injective' := fun {x y} hxy ↦ by
         rcases x with u₁ | v₁ <;> rcases y with u₂ | v₂
         · exact congrArg Sum.inl (p.1.injective hxy)
-        · exact ((p.2 v₂).2 ⟨u₁, hxy⟩).elim
-        · exact ((p.2 v₁).2 ⟨u₂, hxy.symm⟩).elim
+        · exact ((p.2 v₂).property ⟨u₁, hxy⟩).elim
+        · exact ((p.2 v₁).property ⟨u₂, hxy.symm⟩).elim
         · exact congrArg Sum.inr (p.2.injective (Subtype.ext hxy)) }
   left_inv f := Copy.ext fun x ↦ by cases x <;> rfl
   right_inv p := Sigma.ext (Copy.ext fun _ ↦ rfl) (heq_of_eqRec_eq rfl (Copy.ext fun _ ↦ rfl))
@@ -429,7 +436,7 @@ theorem Copy.sumEquiv_apply_fst (D₁ : Digraph U) (D₂ : Digraph V) (T : Digra
 
 @[simp] theorem Copy.sumEquiv_symm_apply_inr (D₁ : Digraph U) (D₂ : Digraph V) (T : Digraph W)
     (p : Σ f₁ : D₁.Copy T, D₂.Copy (T.induce (Set.range f₁)ᶜ)) (v : V) :
-    (Copy.sumEquiv D₁ D₂ T).symm p (.inr v) = (p.2 v).1 := rfl
+    (Copy.sumEquiv D₁ D₂ T).symm p (.inr v) = (p.2 v).val := rfl
 
 private lemma Copy.ismCount_sum_eq_sum [Finite V] [Finite W]
     (D₁ : Digraph U) (D₂ : Digraph V) (T : Digraph W) [Fintype (D₁.Copy T)] :
@@ -795,7 +802,7 @@ private lemma isOrientationOf_mapEquiv_simpleGraphIso {U V : Type*} {D : Digraph
 
 private lemma degree_induce_le {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (S : Set V) [Fintype S] [DecidableRel (G.induce S).Adj] (x : S) :
-    (G.induce S).degree x ≤ G.degree x.1 := by
+    (G.induce S).degree x ≤ G.degree x.val := by
   classical
   rw [← G.card_neighborFinset_eq_degree, ← (G.induce S).card_neighborFinset_eq_degree]
   refine Finset.card_le_card_of_injOn Subtype.val
@@ -810,7 +817,7 @@ private lemma card_edgeFinset_induce_le {V : Type*} [Fintype V] {G : SimpleGraph
   have hinj : Injective (Sym2.map (Subtype.val : S → V)) := Sym2.map.injective Subtype.val_injective
   refine Finset.card_le_card_of_injOn (Sym2.map Subtype.val) ?_ (fun _ _ _ _ h ↦ hinj h)
   intro e he
-  induction e with | h a b =>
+  induction e with | mk a b =>
   rw [Finset.mem_coe, SimpleGraph.mem_edgeFinset] at he ⊢
   exact he
 
@@ -826,7 +833,7 @@ private lemma card_edgeFinset_deleteEdges_lt {V : Type*} [Fintype V] {G : Simple
     [DecidableRel (G.deleteEdges {s(u, v)}).Adj] :
     #(G.deleteEdges {s(u, v)}).edgeFinset < #G.edgeFinset := by
   refine Finset.card_lt_card ⟨fun e he ↦ ?_, fun hsub ↦ ?_⟩
-  · induction e with | h a b =>
+  · induction e with | mk a b =>
     simp only [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet,
       SimpleGraph.deleteEdges_adj] at he ⊢
     exact he.1
@@ -1200,10 +1207,10 @@ private lemma isConverseInvariant_fin_ind (m : ℕ) :
               · simp [eSum]
               · simp only [sum_adj_inl_inr, Equiv.Set.sumCompl_apply_inl,
                   Equiv.Set.sumCompl_apply_inr, eSum, iff_false]
-                exact fun hadj ↦ b.2 ((hno_cross (hD.adj_of_adj hadj)).mp a.2)
+                exact fun hadj ↦ b.property ((hno_cross (hD.adj_of_adj hadj)).mp a.property)
               · simp only [sum_adj_inr_inl, Equiv.Set.sumCompl_apply_inr,
                   Equiv.Set.sumCompl_apply_inl, eSum, iff_false]
-                exact fun hadj ↦ a.2 ((hno_cross (hD.adj_of_adj hadj)).mpr b.2)
+                exact fun hadj ↦ a.property ((hno_cross (hD.adj_of_adj hadj)).mpr b.property)
               · simp [eSum] }
         exact φ.isConverseInvariant_iff.mp ((hci_side hlt1).sum (hci_side hlt2))
 

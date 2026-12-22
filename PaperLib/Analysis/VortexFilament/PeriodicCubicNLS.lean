@@ -333,13 +333,13 @@ private lemma exists_local_duhamel_h4 (L : ℝ) {R : ℝ} (hR : 0 ≤ R)
   have hext_cont (v : C(Set.Icc (0 : ℝ) δ, CircleSobolev 4 ℂ)) : Continuous (ext v) :=
     v.continuous.comp ((continuous_const.max (continuous_id.min continuous_const)).subtype_mk _)
   have hext_eq (v : C(Set.Icc (0 : ℝ) δ, CircleSobolev 4 ℂ)) (t : Set.Icc (0 : ℝ) δ) :
-      ext v t.1 = v t := by
+      ext v t.val = v t := by
     simp only [ext]; congr 1; apply Subtype.ext; dsimp only
-    rw [min_eq_left t.2.2, max_eq_right t.2.1]
+    rw [min_eq_left t.property.2, max_eq_right t.property.1]
   let Φ : C(Set.Icc (0 : ℝ) δ, CircleSobolev 4 ℂ) → C(Set.Icc (0 : ℝ) δ, CircleSobolev 4 ℂ) :=
     fun v ↦
-      ⟨fun t ↦ schrodingerGroup L 4 t.1
-          (u₀ + ∫ τ in (0 : ℝ)..t.1,
+      ⟨fun t ↦ schrodingerGroup L 4 t.val
+          (u₀ + ∫ τ in (0 : ℝ)..t.val,
             schrodingerGroup L 4 (-τ) (cubicNLSRHS (by norm_num : (1 / 2 : ℝ) < 4) (ext v τ))),
         continuousOn_iff_continuous_domRestrict.mp
           (continuousOn_duhamelMap L (by norm_num : (1 / 2 : ℝ) < 4) hδ.le u₀
@@ -348,72 +348,77 @@ private lemma exists_local_duhamel_h4 (L : ℝ) {R : ℝ} (hR : 0 ≤ R)
   have hmaps : Set.MapsTo Φ S S := by
     intro v hv; rw [Metric.mem_closedBall, dist_zero_right] at hv ⊢
     rw [ContinuousMap.norm_le _ hB.le]; intro t
-    change ‖schrodingerGroup L 4 t.1 (u₀ + _)‖ ≤ B; rw [LinearIsometryEquiv.norm_map]
-    have hbd : ∀ τ ∈ Set.uIoc (0 : ℝ) t.1,
+    change ‖schrodingerGroup L 4 t.val (u₀ + _)‖ ≤ B; rw [LinearIsometryEquiv.norm_map]
+    have hbd : ∀ τ ∈ Set.uIoc (0 : ℝ) t.val,
         ‖schrodingerGroup L 4 (-τ) (cubicNLSRHS (by norm_num : (1 / 2 : ℝ) < 4) (ext v τ))‖ ≤
           (1 / 2) * mulConst 4 ^ 2 * B ^ 3 := fun τ _ ↦ by
       rw [LinearIsometryEquiv.norm_map]
       have h2 : ‖ext v τ‖ ≤ B := (ContinuousMap.norm_coe_le_norm v _).trans hv
       exact (norm_cubicNLSRHS_le _ _).trans (by gcongr)
     have hint_le := intervalIntegral.norm_integral_le_of_norm_le_const hbd
-    rw [sub_zero, abs_of_nonneg t.2.1] at hint_le
-    have hterm : ((1 / 2) * mulConst 4 ^ 2 * B ^ 3) * t.1 ≤ B / 2 := by
-      calc (1 / 2) * mulConst 4 ^ 2 * B ^ 3 * t.1
-          ≤ (1 / 2) * mulConst 4 ^ 2 * B ^ 3 * δ := by gcongr; exact t.2.2
+    rw [sub_zero, abs_of_nonneg t.property.1] at hint_le
+    have hterm : ((1 / 2) * mulConst 4 ^ 2 * B ^ 3) * t.val ≤ B / 2 := by
+      calc (1 / 2) * mulConst 4 ^ 2 * B ^ 3 * t.val
+          ≤ (1 / 2) * mulConst 4 ^ 2 * B ^ 3 * δ := by gcongr; exact t.property.2
         _ = (1 / 8) * (4 * mulConst 4 ^ 2 * B ^ 2 * δ) * B := by ring
         _ ≤ (1 / 8) * 1 * B := by gcongr
         _ ≤ B / 2 := by linarith
-    calc ‖u₀ + ∫ τ in (0 : ℝ)..t.1, _‖ ≤ ‖u₀‖ + ‖∫ τ in (0 : ℝ)..t.1, _‖ := norm_add_le _ _
+    calc ‖u₀ + ∫ τ in (0 : ℝ)..t.val, _‖ ≤ ‖u₀‖ + ‖∫ τ in (0 : ℝ)..t.val, _‖ := norm_add_le _ _
       _ ≤ R + B / 2 := by linarith
       _ ≤ B := by simp only [B]; linarith
   have hlip : ContractingWith (1 / 2 : NNReal) (hmaps.restrict Φ S S) := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun v₁ v₂ ↦ ?_⟩
-    have hv₁ : ‖v₁.1‖ ≤ B := by simpa [dist_zero_right] using Metric.mem_closedBall.mp v₁.2
-    have hv₂ : ‖v₂.1‖ ≤ B := by simpa [dist_zero_right] using Metric.mem_closedBall.mp v₂.2
-    change dist (Φ v₁.1) (Φ v₂.1) ≤ (1 / 2 : ℝ) * dist v₁.1 v₂.1
+    have hv₁ : ‖v₁.val‖ ≤ B := by
+      simpa [dist_zero_right] using Metric.mem_closedBall.mp v₁.property
+    have hv₂ : ‖v₂.val‖ ≤ B := by
+      simpa [dist_zero_right] using Metric.mem_closedBall.mp v₂.property
+    change dist (Φ v₁.val) (Φ v₂.val) ≤ (1 / 2 : ℝ) * dist v₁.val v₂.val
     rw [dist_eq_norm, dist_eq_norm, ContinuousMap.norm_le _ (by positivity)]; intro t
-    change ‖Φ v₁.1 t - Φ v₂.1 t‖ ≤ (1 / 2 : ℝ) * ‖v₁.1 - v₂.1‖
+    change ‖Φ v₁.val t - Φ v₂.val t‖ ≤ (1 / 2 : ℝ) * ‖v₁.val - v₂.val‖
     have hint1 := intervalIntegrable_duhamelIntegrand L (by norm_num : (1 / 2 : ℝ) < 4)
-      (hext_cont v₁.1).continuousOn ⟨le_rfl, hδ.le⟩ t.2
+      (hext_cont v₁.val).continuousOn ⟨le_rfl, hδ.le⟩ t.property
     have hint2 := intervalIntegrable_duhamelIntegrand L (by norm_num : (1 / 2 : ℝ) < 4)
-      (hext_cont v₂.1).continuousOn ⟨le_rfl, hδ.le⟩ t.2
-    have hdiff : Φ v₁.1 t - Φ v₂.1 t = schrodingerGroup L 4 t.1
-        (∫ τ in (0 : ℝ)..t.1, schrodingerGroup L 4 (-τ)
-          (cubicNLSRHS (by norm_num : (1 / 2 : ℝ) < 4) (ext v₁.1 τ) -
-            cubicNLSRHS (by norm_num : (1 / 2 : ℝ) < 4) (ext v₂.1 τ))) := by
-      change schrodingerGroup L 4 t.1 (u₀ + _) - schrodingerGroup L 4 t.1 (u₀ + _) = _
+      (hext_cont v₂.val).continuousOn ⟨le_rfl, hδ.le⟩ t.property
+    have hdiff : Φ v₁.val t - Φ v₂.val t = schrodingerGroup L 4 t.val
+        (∫ τ in (0 : ℝ)..t.val, schrodingerGroup L 4 (-τ)
+          (cubicNLSRHS (by norm_num : (1 / 2 : ℝ) < 4) (ext v₁.val τ) -
+            cubicNLSRHS (by norm_num : (1 / 2 : ℝ) < 4) (ext v₂.val τ))) := by
+      change schrodingerGroup L 4 t.val (u₀ + _) - schrodingerGroup L 4 t.val (u₀ + _) = _
       rw [← map_sub, add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub hint1 hint2]
       congr 1; exact intervalIntegral.integral_congr fun τ _ ↦ (map_sub _ _ _).symm
     rw [hdiff, LinearIsometryEquiv.norm_map]
-    have hbd : ∀ τ ∈ Set.uIoc (0 : ℝ) t.1,
+    have hbd : ∀ τ ∈ Set.uIoc (0 : ℝ) t.val,
         ‖schrodingerGroup L 4 (-τ)
-          (cubicNLSRHS (by norm_num : (1 / 2 : ℝ) < 4) (ext v₁.1 τ) -
-            cubicNLSRHS (by norm_num : (1 / 2 : ℝ) < 4) (ext v₂.1 τ))‖ ≤
-          (3 / 2) * mulConst 4 ^ 2 * B ^ 2 * ‖v₁.1 - v₂.1‖ := fun τ _ ↦ by
+          (cubicNLSRHS (by norm_num : (1 / 2 : ℝ) < 4) (ext v₁.val τ) -
+            cubicNLSRHS (by norm_num : (1 / 2 : ℝ) < 4) (ext v₂.val τ))‖ ≤
+          (3 / 2) * mulConst 4 ^ 2 * B ^ 2 * ‖v₁.val - v₂.val‖ := fun τ _ ↦ by
       rw [LinearIsometryEquiv.norm_map]
-      have h1 : ‖ext v₁.1 τ‖ ≤ B := (ContinuousMap.norm_coe_le_norm v₁.1 _).trans hv₁
-      have h2 : ‖ext v₂.1 τ‖ ≤ B := (ContinuousMap.norm_coe_le_norm v₂.1 _).trans hv₂
-      have h3 : ‖ext v₁.1 τ - ext v₂.1 τ‖ ≤ ‖v₁.1 - v₂.1‖ :=
-        ContinuousMap.norm_coe_le_norm (v₁.1 - v₂.1) _
-      have hq : ‖ext v₁.1 τ‖ ^ 2 + ‖ext v₁.1 τ‖ * ‖ext v₂.1 τ‖ + ‖ext v₂.1 τ‖ ^ 2 ≤ 3 * B ^ 2 := by
-        nlinarith [norm_nonneg (ext v₁.1 τ), norm_nonneg (ext v₂.1 τ)]
-      calc ‖cubicNLSRHS _ (ext v₁.1 τ) - cubicNLSRHS _ (ext v₂.1 τ)‖
+      have h1 : ‖ext v₁.val τ‖ ≤ B := (ContinuousMap.norm_coe_le_norm v₁.val _).trans hv₁
+      have h2 : ‖ext v₂.val τ‖ ≤ B := (ContinuousMap.norm_coe_le_norm v₂.val _).trans hv₂
+      have h3 : ‖ext v₁.val τ - ext v₂.val τ‖ ≤ ‖v₁.val - v₂.val‖ :=
+        ContinuousMap.norm_coe_le_norm (v₁.val - v₂.val) _
+      have hq : ‖ext v₁.val τ‖ ^ 2 + ‖ext v₁.val τ‖ * ‖ext v₂.val τ‖ +
+          ‖ext v₂.val τ‖ ^ 2 ≤ 3 * B ^ 2 := by
+        nlinarith [norm_nonneg (ext v₁.val τ), norm_nonneg (ext v₂.val τ)]
+      calc ‖cubicNLSRHS _ (ext v₁.val τ) - cubicNLSRHS _ (ext v₂.val τ)‖
           ≤ (1 / 2) * mulConst 4 ^ 2 *
-              (‖ext v₁.1 τ‖ ^ 2 + ‖ext v₁.1 τ‖ * ‖ext v₂.1 τ‖ + ‖ext v₂.1 τ‖ ^ 2) *
-              ‖ext v₁.1 τ - ext v₂.1 τ‖ := norm_cubicNLSRHS_sub_le _ _ _
-        _ ≤ (1 / 2) * mulConst 4 ^ 2 * (3 * B ^ 2) * ‖v₁.1 - v₂.1‖ := by gcongr
-        _ = (3 / 2) * mulConst 4 ^ 2 * B ^ 2 * ‖v₁.1 - v₂.1‖ := by ring
+              (‖ext v₁.val τ‖ ^ 2 + ‖ext v₁.val τ‖ * ‖ext v₂.val τ‖ + ‖ext v₂.val τ‖ ^ 2) *
+              ‖ext v₁.val τ - ext v₂.val τ‖ := norm_cubicNLSRHS_sub_le _ _ _
+        _ ≤ (1 / 2) * mulConst 4 ^ 2 * (3 * B ^ 2) * ‖v₁.val - v₂.val‖ := by gcongr
+        _ = (3 / 2) * mulConst 4 ^ 2 * B ^ 2 * ‖v₁.val - v₂.val‖ := by ring
     have hint_le := intervalIntegral.norm_integral_le_of_norm_le_const hbd
-    rw [sub_zero, abs_of_nonneg t.2.1] at hint_le
-    calc ‖∫ τ in (0 : ℝ)..t.1, _‖
-        ≤ ((3 / 2) * mulConst 4 ^ 2 * B ^ 2 * ‖v₁.1 - v₂.1‖) * t.1 := hint_le
-      _ ≤ ((3 / 2) * mulConst 4 ^ 2 * B ^ 2 * ‖v₁.1 - v₂.1‖) * δ := by gcongr; exact t.2.2
-      _ = (3 / 8) * (4 * mulConst 4 ^ 2 * B ^ 2 * δ) * ‖v₁.1 - v₂.1‖ := by ring
-      _ ≤ (3 / 8) * 1 * ‖v₁.1 - v₂.1‖ := by gcongr
-      _ ≤ (1 / 2) * ‖v₁.1 - v₂.1‖ := by linarith [norm_nonneg (v₁.1 - v₂.1)]
+    rw [sub_zero, abs_of_nonneg t.property.1] at hint_le
+    calc ‖∫ τ in (0 : ℝ)..t.val, _‖
+        ≤ ((3 / 2) * mulConst 4 ^ 2 * B ^ 2 * ‖v₁.val - v₂.val‖) * t.val := hint_le
+      _ ≤ ((3 / 2) * mulConst 4 ^ 2 * B ^ 2 * ‖v₁.val - v₂.val‖) * δ := by
+          gcongr; exact t.property.2
+      _ = (3 / 8) * (4 * mulConst 4 ^ 2 * B ^ 2 * δ) * ‖v₁.val - v₂.val‖ := by ring
+      _ ≤ (3 / 8) * 1 * ‖v₁.val - v₂.val‖ := by gcongr
+      _ ≤ (1 / 2) * ‖v₁.val - v₂.val‖ := by linarith [norm_nonneg (v₁.val - v₂.val)]
   have : CompleteSpace S := Metric.isClosed_closedBall.completeSpace_coe
   have : Nonempty S := ⟨⟨0, by simp [S, Metric.mem_closedBall, hB.le]⟩⟩
-  let v : C(Set.Icc (0 : ℝ) δ, CircleSobolev 4 ℂ) := (hlip.fixedPoint (hmaps.restrict Φ S S)).1
+  let v : C(Set.Icc (0 : ℝ) δ, CircleSobolev 4 ℂ) :=
+    (hlip.fixedPoint (hmaps.restrict Φ S S)).val
   have hv_eq : Φ v = v := congrArg Subtype.val hlip.fixedPoint_isFixedPt
   refine ⟨ext v, (hext_cont v).continuousOn, fun t ht ↦ ?_⟩
   have hev := congrArg (fun f : C(Set.Icc (0 : ℝ) δ, CircleSobolev 4 ℂ) ↦ f ⟨t, ht⟩) hv_eq
@@ -578,7 +583,8 @@ private lemma l2Inner_eq_intervalIntegral_scalar (L : ℝ) [hL : Fact (0 < L)] {
   let F := toContinuousMap L hs u; let G := toContinuousMap L hs v
   let F₂ := ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := L)) ℂ F
   let G₂ := ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := L)) ℂ G
-  have hparseval := lp.hasSum_inner (𝕜 := ℂ) (fourierBasis.repr F₂) (fourierBasis.repr G₂)
+  have hparseval := lp.hasSum_inner (𝕜 := ℂ) (AddCircle.fourierBasis.repr F₂)
+    (AddCircle.fourierBasis.repr G₂)
   rw [LinearIsometryEquiv.inner_map_map] at hparseval
   have hint_eq : inner ℂ F₂ G₂ =
       ∫ θ : AddCircle L, inner ℂ (F θ) (G θ) ∂AddCircle.haarAddCircle := by
@@ -594,7 +600,8 @@ private lemma l2Inner_eq_intervalIntegral_scalar (L : ℝ) [hL : Fact (0 < L)] {
       ∫ θ : AddCircle L, inner ℂ (F θ) (G θ) ∂AddCircle.haarAddCircle := by
     refine (CircleSobolev.hasSum_inner _ _).unique (hparseval.congr_fun fun n ↦ ?_)
     simp only [mul_zero, weight_zero_left, Complex.ofReal_one, one_mul, coeff_inclusion,
-      fourierBasis_repr, fourierCoeff_toLp, fourierCoeff_toContinuousMap, F₂, G₂, F, G]
+      AddCircle.fourierBasis_repr, AddCircle.fourierCoeff_toLp, fourierCoeff_toContinuousMap,
+      F₂, G₂, F, G]
   rw [l2Inner_def, hinner_eq, AddCircle.integral_haarAddCircle, Complex.real_smul, ← mul_assoc,
     ← Complex.ofReal_mul, mul_inv_cancel₀ hL.out.ne', Complex.ofReal_one, one_mul,
     ← AddCircle.intervalIntegral_preimage L 0, zero_add]
@@ -861,8 +868,7 @@ private lemma energy_eq_of_isDuhamelSolution {L : ℝ} [hL : Fact (0 < L)]
         l2Inner_eq_intervalIntegral_scalar L (by norm_num : (1 / 2 : ℝ) < 2)]
       refine intervalIntegral.integral_congr fun x _ ↦ ?_
       rw [toContinuousMap_mul, toContinuousMap_mul, toContinuousMap_mul, toContinuousMap_mul,
-        ContinuousMap.mul_apply, ContinuousMap.mul_apply, ContinuousMap.mul_apply,
-        ContinuousMap.mul_apply, toContinuousMap_conjSobolev, RCLike.inner_apply,
+        mul_apply, mul_apply, mul_apply, mul_apply, toContinuousMap_conjSobolev, RCLike.inner_apply,
         RCLike.inner_apply]
       change _ * starRingEnd ℂ _ = _ * starRingEnd ℂ _
       simp only [map_mul, RingHomCompTriple.comp_apply, RingHom.id_apply]; ring

@@ -156,7 +156,7 @@ section TreePartition
 
 private lemma degree_induce_le {V : Type*} {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     (s : Set V) [Fintype s] (v : s) :
-    (G.induce s).degree v ≤ G.degree v.1 := by
+    (G.induce s).degree v ≤ G.degree v.val := by
   classical
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
   refine Finset.card_le_card_of_injOn Subtype.val ?_ ?_
@@ -170,16 +170,18 @@ private lemma connected_induce_map_val {V : Type*} {G : SimpleGraph V}
     {s : Set V} {B : Finset s} (hB : ((G.induce s).induce (B : Set s)).Connected) :
     (G.induce ((B.map ⟨Subtype.val, Subtype.val_injective⟩ : Finset V) : Set V)).Connected := by
   let e : (B : Set s) ≃ ((B.map ⟨Subtype.val, Subtype.val_injective⟩ : Finset V) : Set V) :=
-    { toFun := fun x ↦ ⟨x.1.1, by simp⟩
+    { toFun := fun x ↦ ⟨x.val.val, by simp⟩
       invFun := fun y ↦
-        have hy : ∃ x ∈ B, x.1 = y.1 := by simpa using y.2
+        have hy : ∃ x ∈ B, x.val = y.val := by simpa using y.property
         ⟨Classical.choose hy, (Classical.choose_spec hy).1⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
         apply Subtype.ext
-        exact (Classical.choose_spec (show ∃ z ∈ B, z.1 = x.1.1 by exact ⟨x.1, x.2, rfl⟩)).2
+        exact (Classical.choose_spec (show ∃ z ∈ B, z.val =
+            x.val.val by exact ⟨x.val, x.property, rfl⟩)).2
       right_inv := fun y ↦
-        Subtype.ext (Classical.choose_spec (show ∃ x ∈ B, x.1 = y.1 by simpa using y.2)).2 }
+        Subtype.ext (Classical.choose_spec (show ∃ x ∈ B, x.val =
+            y.val by simpa using y.property)).2 }
   have iso : (G.induce s).induce (B : Set s) ≃g
       G.induce ((B.map ⟨Subtype.val, Subtype.val_injective⟩ : Finset V) : Set V) :=
     { toEquiv := e
@@ -191,7 +193,7 @@ private lemma connected_induce_univ {V : Type*} [Fintype V] {G : SimpleGraph V}
     (G.induce ((Finset.univ : Finset V) : Set V)).Connected := by
   let e : V ≃ ((Finset.univ : Finset V) : Set V) :=
     { toFun := fun v ↦ ⟨v, by simp⟩
-      invFun := fun v ↦ v.1
+      invFun := fun v ↦ v.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   have iso : G ≃g G.induce ((Finset.univ : Finset V) : Set V) :=
@@ -289,11 +291,11 @@ private lemma exists_finpartition_insert_compl {V : Type*} [Fintype V] [Decidabl
     simp only [parts, Finset.mem_insert, Finset.mem_image, not_or, not_exists, not_and]
     refine ⟨hS.ne_empty.symm, fun B' hB' hmap ↦ ?_⟩
     obtain ⟨x, hx⟩ := P'.nonempty_of_mem_parts hB'
-    exact Finset.notMem_empty x.1 (hmap ▸ Finset.mem_map.mpr ⟨x, hx, rfl⟩)
+    exact Finset.notMem_empty x.val (hmap ▸ Finset.mem_map.mpr ⟨x, hx, rfl⟩)
   have hlift_notMem : ∀ B' : Finset ((S : Set V)ᶜ : Set V), ∀ x ∈ lift B', x ∉ S := by
     intro B' x hx hxS
     obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
-    exact y.2 hxS
+    exact y.property hxS
   have hparts_uniq : ∀ v ∈ (Finset.univ : Finset V), ∃! t ∈ parts, v ∈ t := by
     intro v _
     by_cases hv : v ∈ S
@@ -331,7 +333,7 @@ theorem IsTree.exists_finpartition_connected_card_between
     subst hn_eq
     by_cases hsmall : Fintype.card V ≤ d * ℓ
     · have huniv_ne : (Finset.univ : Finset V) ≠ ⊥ := by
-        rw [Finset.bot_eq_empty, ← Finset.nonempty_iff_ne_empty, Finset.univ_nonempty_iff]
+        rw [Finset.bot_eq_empty, Finset.ne_empty_iff_nonempty, Finset.univ_nonempty_iff]
         exact hT.connected.nonempty
       refine ⟨Finpartition.indiscrete huniv_ne, fun B hB ↦ ?_⟩
       rw [Finpartition.indiscrete_parts, Finset.mem_singleton] at hB
@@ -355,7 +357,7 @@ theorem IsTree.exists_finpartition_connected_card_between
         rw [hR_eq]
         exact hT.isTree_induce_compl_sector hu_ne_o
       have hdeg_R : ∀ v : R, (T.induce R).degree v ≤ d := fun v ↦
-        (degree_induce_le R v).trans (hdeg v.1)
+        (degree_induce_le R v).trans (hdeg v.val)
       obtain ⟨P', hP'⟩ := ih (Fintype.card R) hR_lt hT_R hR_ge hdeg_R rfl
       obtain ⟨P, hP_parts⟩ := exists_finpartition_insert_compl hS_ne P'
       refine ⟨P, fun B hB ↦ ?_⟩
@@ -380,10 +382,10 @@ private lemma two_mul_card_edgeFinset_induce [DecidableRel F.Adj] (S : Finset V)
     2 * #(F.induce (S : Set V)).edgeFinset = #(F.interedges S S) := by
   classical
   rw [(F.induce (S : Set V)).two_mul_card_edgeFinset]
-  refine Finset.card_bij (fun p _ ↦ (p.1.1, p.2.1)) ?_ ?_ ?_
+  refine Finset.card_bij (fun p _ ↦ (p.1.val, p.2.val)) ?_ ?_ ?_
   · intro p hp
     rw [Finset.mem_filter] at hp
-    exact (F.mk_mem_interedges_iff).mpr ⟨p.1.2, p.2.2, hp.2⟩
+    exact (F.mk_mem_interedges_iff).mpr ⟨p.1.property, p.2.property, hp.2⟩
   · intro p₁ _ p₂ _ h
     simp only [Prod.mk.injEq] at h
     exact Prod.ext (Subtype.ext h.1) (Subtype.ext h.2)
@@ -464,15 +466,15 @@ private lemma lift_finpartition_subtype {V : Type*} [DecidableEq V] {C : Finset 
     intro p hp x hx
     obtain ⟨B', _, rfl⟩ := Finset.mem_image.mp hp
     obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
-    exact y.2
+    exact y.property
   have hnot_empty : ∅ ∉ parts := by
     intro h
     obtain ⟨B', hB', hmap⟩ := Finset.mem_image.mp h
     obtain ⟨x, hx⟩ := P.nonempty_of_mem_parts hB'
-    have : x.1 ∈ (∅ : Finset V) := by
+    have : x.val ∈ (∅ : Finset V) := by
       rw [← hmap]
       exact Finset.mem_map.mpr ⟨x, hx, rfl⟩
-    exact Finset.notMem_empty x.1 this
+    exact Finset.notMem_empty x.val this
   have huniq : ∀ x ∈ C, ∃! t ∈ parts, x ∈ t := by
     intro x hx
     obtain ⟨B', ⟨hB'_mem, hxB'⟩, hB'_uniq⟩ := P.existsUnique_mem (Finset.mem_univ ⟨x, hx⟩)
@@ -521,7 +523,7 @@ private lemma exists_component_refined_finpartition [Fintype V] [DecidableEq V]
       obtain ⟨T, hT_le, hT_tree⟩ := hC_conn.exists_isTree_le
       have hT_deg : ∀ v : (C : Set V), T.degree v ≤ d := fun v ↦
         ((SimpleGraph.degree_le_of_le hT_le).trans (degree_induce_le (C : Set V) v)).trans
-          (hdeg v.1)
+          (hdeg v.val)
       have hcard_C : ℓ ≤ Fintype.card (C : Set V) := by simpa [Fintype.card_coe] using hlt
       obtain ⟨P_C, hP_C⟩ := hT_tree.exists_finpartition_connected_card_between
         hd hℓ hcard_C hT_deg

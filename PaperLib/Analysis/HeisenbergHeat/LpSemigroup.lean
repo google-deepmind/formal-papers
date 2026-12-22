@@ -48,6 +48,12 @@ smoothing, strong $L^p$ continuity ($p < \infty$), bundled `Lp` operators, and s
   `HeisenbergGroupN.heisenbergHeatSemigroupToLp`,
   `HeisenbergGroupN.tendsto_rpow_mul_eLpNorm_heisenbergHeatSemigroup_zero`,
   `HeisenbergGroupN.tendsto_rpow_mul_norm_heisenbergHeatSemigroupToLp_zero`
+
+## References
+
+* Zineb Sabbagh, Ahmad Z. Fino, Mokhtar Kirane, *The Fujita exponent for a heat equation with
+  mixed local and nonlocal nonlinearities on the Heisenberg group*, arXiv:2507.16411 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -339,7 +345,7 @@ namespace MeasureTheory
 theorem MemLp.heisenbergHeatSemigroup {n : ℕ} (hn : 1 ≤ n) {p : ℝ≥0∞} (hp : 1 ≤ p)
     {f : HeisenbergGroupN n → ℝ} (hf : MemLp f p volume) (t : ℝ) :
     MemLp (HeisenbergGroupN.heisenbergHeatSemigroup n t f) p volume :=
-  memLp_iff.mpr
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr
     ((HeisenbergGroupN.eLpNorm_heisenbergHeatSemigroup_le hn hp hf t).trans_lt hf.eLpNorm_lt_top)
 
 end MeasureTheory
@@ -477,7 +483,8 @@ theorem exists_eLpNorm_heisenbergHeatSemigroup_ennreal_le (hn : 1 ≤ n) :
       (by simpa using Real.rpow_le_rpow_of_exponent_le hC1 hθ.2) (by positivity)
   have hfin : ENNReal.ofReal A * eLpNorm f p volume ≠ ⊤ :=
     ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.eLpNorm_lt_top.ne
-  exact ⟨memLp_iff.mpr (hle_enn.trans_lt hfin.lt_top), hle_enn,
+  exact ⟨(memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le (hp.trans hpq))).mpr
+      (hle_enn.trans_lt hfin.lt_top), hle_enn,
     (ENNReal.toReal_mono hfin hle_enn).trans_eq
       (by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hA_nn])⟩
 

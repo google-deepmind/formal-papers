@@ -55,6 +55,8 @@ over fields.
   doi:10.1023/A:1013757217319.
 - C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in Math.
   **145**, AMS, 2013, ISBN 978-0-8218-9132-2.
+* Mee Seong Im, Clement Kam, Caden Pici, *Diagrammatics of information*, arXiv:2502.01983 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -416,26 +418,26 @@ dilogarithmic units of a commutative ring $R$. -/
 abbrev BlochFlat : Type _ := {x : R // IsDilogUnit R x}
 
 /-- Extract the unit $x \in R^\times$ from a dilogarithmic unit $x \in R^\flat$. -/
-noncomputable def unitOfBlochFlat (x : BlochFlat R) : Rˣ := x.2.isUnit.unit
+noncomputable def unitOfBlochFlat (x : BlochFlat R) : Rˣ := x.property.isUnit.unit
 
 /-- Definitional unfolding of `PaperLib.Ring.unitOfBlochFlat`. -/
-theorem unitOfBlochFlat_def (x : BlochFlat R) : unitOfBlochFlat x = x.2.isUnit.unit := by rfl
+theorem unitOfBlochFlat_def (x : BlochFlat R) : unitOfBlochFlat x = x.property.isUnit.unit := by rfl
 
 /-- Underlying value of `PaperLib.Ring.unitOfBlochFlat x` in $R$ is `x.1`. -/
 @[simp, grind =] theorem coe_unitOfBlochFlat (x : BlochFlat R) :
-    (unitOfBlochFlat x : R) = x.1 := IsUnit.unit_spec x.2.isUnit
+    (unitOfBlochFlat x : R) = x.val := IsUnit.unit_spec x.property.isUnit
 
 /-- Extract the complementary unit $1 - x \in R^\times$ from a dilogarithmic unit
 $x \in R^\flat$. -/
-noncomputable def oneSubUnitOfBlochFlat (x : BlochFlat R) : Rˣ := x.2.isUnit_one_sub.unit
+noncomputable def oneSubUnitOfBlochFlat (x : BlochFlat R) : Rˣ := x.property.isUnit_one_sub.unit
 
 /-- Definitional unfolding of `PaperLib.Ring.oneSubUnitOfBlochFlat`. -/
 theorem oneSubUnitOfBlochFlat_def (x : BlochFlat R) :
-    oneSubUnitOfBlochFlat x = x.2.isUnit_one_sub.unit := by rfl
+    oneSubUnitOfBlochFlat x = x.property.isUnit_one_sub.unit := by rfl
 
 /-- Underlying value of `PaperLib.Ring.oneSubUnitOfBlochFlat x` in $R$ is `1 - x.1`. -/
 @[simp, grind =] theorem coe_oneSubUnitOfBlochFlat (x : BlochFlat R) :
-    (oneSubUnitOfBlochFlat x : R) = 1 - x.1 := IsUnit.unit_spec x.2.isUnit_one_sub
+    (oneSubUnitOfBlochFlat x : R) = 1 - x.val := IsUnit.unit_spec x.property.isUnit_one_sub
 
 /-- For every $x \in R^\flat$, the extracted units $u(x)$ and $v(x) = 1 - x$ sum to $1$ in $R$. -/
 theorem unitOfBlochFlat_add_oneSubUnitOfBlochFlat (x : BlochFlat R) :
@@ -474,15 +476,15 @@ theorem BlochFlat.ofAddEqOne_def (u v : Rˣ) (h : (u : R) + (v : R) = 1) :
 /-- Pushforward of dilogarithmic units $R^\flat \to S^\flat$ along a ring homomorphism
 $f : R \to+* S$. -/
 def BlochFlat.map {S : Type*} [CommRing S] (f : R →+* S) (x : BlochFlat R) : BlochFlat S :=
-  ⟨f x.1, x.2.map f⟩
+  ⟨f x.val, x.property.map f⟩
 
 /-- Definitional unfolding of `PaperLib.Ring.BlochFlat.map`. -/
 theorem BlochFlat.map_def {S : Type*} [CommRing S] (f : R →+* S) (x : BlochFlat R) :
-    BlochFlat.map f x = ⟨f x.1, x.2.map f⟩ := by rfl
+    BlochFlat.map f x = ⟨f x.val, x.property.map f⟩ := by rfl
 
 /-- Underlying element of `PaperLib.Ring.BlochFlat.map f x` in $S$ is `f x.1`. -/
 @[simp, grind =] theorem BlochFlat.coe_map {S : Type*} [CommRing S] (f : R →+* S)
-    (x : BlochFlat R) : (BlochFlat.map f x : S) = f x.1 := by rfl
+    (x : BlochFlat R) : (BlochFlat.map f x : S) = f x.val := by rfl
 
 /-- `PaperLib.Ring.unitOfBlochFlat` commutes with pushforward along a ring homomorphism
 $f : R \to+* S$. -/
@@ -1128,7 +1130,7 @@ variable {R : Type*} [CommRing R]
 
 /-- First five-term quotient $y / x \in R^\flat$ for $x, y \in R^\flat$ with
 $x - y \in R^\times$. -/
-noncomputable def fiveTermQuot1 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) : BlochFlat R :=
+noncomputable def fiveTermQuot1 (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) : BlochFlat R :=
   BlochFlat.ofAddEqOne (unitOfBlochFlat y * (unitOfBlochFlat x)⁻¹)
     (hxy.unit * (unitOfBlochFlat x)⁻¹) <| by
     simp only [Units.val_mul, coe_unitOfBlochFlat, IsUnit.unit_spec]
@@ -1138,7 +1140,7 @@ noncomputable def fiveTermQuot1 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
 
 /-- Second five-term quotient $((1 - x) y) / (x (1 - y)) \in R^\flat$ for $x, y \in R^\flat$ with
 $x - y \in R^\times$. -/
-noncomputable def fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) : BlochFlat R :=
+noncomputable def fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) : BlochFlat R :=
   BlochFlat.ofAddEqOne
     (oneSubUnitOfBlochFlat x * unitOfBlochFlat y *
       (unitOfBlochFlat x * oneSubUnitOfBlochFlat y)⁻¹)
@@ -1150,7 +1152,7 @@ noncomputable def fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
 
 /-- Third five-term quotient $(1 - x) / (1 - y) \in R^\flat$ for $x, y \in R^\flat$ with
 $x - y \in R^\times$. -/
-noncomputable def fiveTermQuot3 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) : BlochFlat R :=
+noncomputable def fiveTermQuot3 (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) : BlochFlat R :=
   BlochFlat.ofAddEqOne (oneSubUnitOfBlochFlat x * (oneSubUnitOfBlochFlat y)⁻¹)
     (hxy.unit * (oneSubUnitOfBlochFlat y)⁻¹) <| by
     simp only [Units.val_mul, coe_oneSubUnitOfBlochFlat, IsUnit.unit_spec]
@@ -1159,26 +1161,27 @@ noncomputable def fiveTermQuot3 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
     linear_combination hy
 
 /-- Underlying element of `PaperLib.Ring.fiveTermQuot1 x y hxy` in $R$ is $y x^{-1}$. -/
-@[simp, grind =] theorem coe_fiveTermQuot1 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
-    (fiveTermQuot1 x y hxy : R) = y.1 * (↑(unitOfBlochFlat x)⁻¹ : R) := by
+@[simp, grind =] theorem coe_fiveTermQuot1 (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
+    (fiveTermQuot1 x y hxy : R) = y.val * (↑(unitOfBlochFlat x)⁻¹ : R) := by
   simp [fiveTermQuot1]
 
 /-- Underlying element of `PaperLib.Ring.fiveTermQuot2 x y hxy` in $R$ is
 $(1 - x) y (x^{-1} (1 - y)^{-1})$. -/
-@[simp, grind =] theorem coe_fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
+@[simp, grind =] theorem coe_fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
     (fiveTermQuot2 x y hxy : R) =
-      (1 - x.1) * y.1 * ((↑(unitOfBlochFlat x)⁻¹ : R) * (↑(oneSubUnitOfBlochFlat y)⁻¹ : R)) := by
+      (1 - x.val) * y.val *
+        ((↑(unitOfBlochFlat x)⁻¹ : R) * (↑(oneSubUnitOfBlochFlat y)⁻¹ : R)) := by
   simp [fiveTermQuot2, mul_comm]
 
 /-- Underlying element of `PaperLib.Ring.fiveTermQuot3 x y hxy` in $R$ is
 $(1 - x)(1 - y)^{-1}$. -/
-@[simp, grind =] theorem coe_fiveTermQuot3 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
-    (fiveTermQuot3 x y hxy : R) = (1 - x.1) * (↑(oneSubUnitOfBlochFlat y)⁻¹ : R) := by
+@[simp, grind =] theorem coe_fiveTermQuot3 (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
+    (fiveTermQuot3 x y hxy : R) = (1 - x.val) * (↑(oneSubUnitOfBlochFlat y)⁻¹ : R) := by
   simp [fiveTermQuot3]
 
 /-- Relation connecting `PaperLib.Ring.fiveTermQuot2` to $(1 - x^{-1}) / (1 - y^{-1})$:
 $q_2(x, y) (1 - y^{-1}) = 1 - x^{-1}$ in $R$. -/
-theorem fiveTermQuot2_eq_one_sub_inv (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
+theorem fiveTermQuot2_eq_one_sub_inv (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
     (fiveTermQuot2 x y hxy : R) * (1 - (↑(unitOfBlochFlat y)⁻¹ : R)) =
       1 - (↑(unitOfBlochFlat x)⁻¹ : R) := by
   rw [coe_fiveTermQuot2]
@@ -1188,24 +1191,24 @@ theorem fiveTermQuot2_eq_one_sub_inv (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.
   rw [coe_unitOfBlochFlat] at hx hy
   rw [coe_oneSubUnitOfBlochFlat] at h1y
   linear_combination
-    hx - (1 - x.1) * (↑(unitOfBlochFlat x)⁻¹ : R) * (↑(oneSubUnitOfBlochFlat y)⁻¹ : R) * hy -
-      (1 - x.1) * (↑(unitOfBlochFlat x)⁻¹ : R) * h1y
+    hx - (1 - x.val) * (↑(unitOfBlochFlat x)⁻¹ : R) * (↑(oneSubUnitOfBlochFlat y)⁻¹ : R) * hy -
+      (1 - x.val) * (↑(unitOfBlochFlat x)⁻¹ : R) * h1y
 
 /-- Extracted unit of `PaperLib.Ring.fiveTermQuot1 x y hxy` is $y x^{-1}$. -/
 @[simp, grind =] theorem unitOfBlochFlat_fiveTermQuot1 (x y : BlochFlat R)
-    (hxy : IsUnit (x.1 - y.1)) :
+    (hxy : IsUnit (x.val - y.val)) :
     unitOfBlochFlat (fiveTermQuot1 x y hxy) = unitOfBlochFlat y * (unitOfBlochFlat x)⁻¹ :=
   unitOfBlochFlat_ofAddEqOne _ _ _
 
 /-- Extracted complementary unit of `PaperLib.Ring.fiveTermQuot1 x y hxy` is $(x - y) x^{-1}$. -/
 @[simp, grind =] theorem oneSubUnitOfBlochFlat_fiveTermQuot1 (x y : BlochFlat R)
-    (hxy : IsUnit (x.1 - y.1)) :
+    (hxy : IsUnit (x.val - y.val)) :
     oneSubUnitOfBlochFlat (fiveTermQuot1 x y hxy) = hxy.unit * (unitOfBlochFlat x)⁻¹ :=
   oneSubUnitOfBlochFlat_ofAddEqOne _ _ _
 
 /-- Extracted unit of `PaperLib.Ring.fiveTermQuot2 x y hxy` is
 $(1 - x) y (x (1 - y))^{-1}$. -/
-theorem unitOfBlochFlat_fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
+theorem unitOfBlochFlat_fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
     unitOfBlochFlat (fiveTermQuot2 x y hxy) =
       oneSubUnitOfBlochFlat x * unitOfBlochFlat y *
         (unitOfBlochFlat x * oneSubUnitOfBlochFlat y)⁻¹ :=
@@ -1213,14 +1216,14 @@ theorem unitOfBlochFlat_fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y
 
 /-- Extracted complementary unit of `PaperLib.Ring.fiveTermQuot2 x y hxy` is
 $(x - y) (x (1 - y))^{-1}$. -/
-theorem oneSubUnitOfBlochFlat_fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
+theorem oneSubUnitOfBlochFlat_fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
     oneSubUnitOfBlochFlat (fiveTermQuot2 x y hxy) =
       hxy.unit * (unitOfBlochFlat x * oneSubUnitOfBlochFlat y)⁻¹ :=
   oneSubUnitOfBlochFlat_ofAddEqOne _ _ _
 
 /-- Extracted unit of `PaperLib.Ring.fiveTermQuot3 x y hxy` is $(1 - x)(1 - y)^{-1}$. -/
 @[simp, grind =] theorem unitOfBlochFlat_fiveTermQuot3 (x y : BlochFlat R)
-    (hxy : IsUnit (x.1 - y.1)) :
+    (hxy : IsUnit (x.val - y.val)) :
     unitOfBlochFlat (fiveTermQuot3 x y hxy) =
       oneSubUnitOfBlochFlat x * (oneSubUnitOfBlochFlat y)⁻¹ :=
   unitOfBlochFlat_ofAddEqOne _ _ _
@@ -1228,39 +1231,39 @@ theorem oneSubUnitOfBlochFlat_fiveTermQuot2 (x y : BlochFlat R) (hxy : IsUnit (x
 /-- Extracted complementary unit of `PaperLib.Ring.fiveTermQuot3 x y hxy` is
 $(x - y)(1 - y)^{-1}$. -/
 @[simp, grind =] theorem oneSubUnitOfBlochFlat_fiveTermQuot3 (x y : BlochFlat R)
-    (hxy : IsUnit (x.1 - y.1)) :
+    (hxy : IsUnit (x.val - y.val)) :
     oneSubUnitOfBlochFlat (fiveTermQuot3 x y hxy) = hxy.unit * (oneSubUnitOfBlochFlat y)⁻¹ :=
   oneSubUnitOfBlochFlat_ofAddEqOne _ _ _
 
 /-- Five-term Abel–Spence relation element
 $[x] - [y] + [y / x] - [((1 - x) y) / (x (1 - y))] + [(1 - x) / (1 - y)]$ in
 $\mathbb{Z}[R^\flat]$. -/
-noncomputable def fiveTermRel (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
-    FreeAbelianGroup (BlochFlat R) :=
-  FreeAbelianGroup.of x - FreeAbelianGroup.of y + FreeAbelianGroup.of (fiveTermQuot1 x y hxy) -
-    FreeAbelianGroup.of (fiveTermQuot2 x y hxy) + FreeAbelianGroup.of (fiveTermQuot3 x y hxy)
+noncomputable def fiveTermRel (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
+    FreeAddCommGroup (BlochFlat R) :=
+  FreeAddCommGroup.of x - FreeAddCommGroup.of y + FreeAddCommGroup.of (fiveTermQuot1 x y hxy) -
+    FreeAddCommGroup.of (fiveTermQuot2 x y hxy) + FreeAddCommGroup.of (fiveTermQuot3 x y hxy)
 
 variable (R) in
 /-- Subgroup of $\mathbb{Z}[R^\flat]$ generated by all five-term relations $r(x, y)$ with
 $x, y \in R^\flat$ and $x - y \in R^\times$. -/
-def preBlochRelSubgroup : AddSubgroup (FreeAbelianGroup (BlochFlat R)) :=
+def preBlochRelSubgroup : AddSubgroup (FreeAddCommGroup (BlochFlat R)) :=
   AddSubgroup.closure
-    { z | ∃ (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)), z = fiveTermRel x y hxy }
+    { z | ∃ (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)), z = fiveTermRel x y hxy }
 
 variable (R) in
 /-- Weight-$2$ pre-Bloch group $B_2(R) = \mathbb{Z}[R^\flat] / \langle r(x, y) \rangle$ of a
 commutative ring $R$. -/
 def PreBlochGroup : Type _ :=
-  FreeAbelianGroup (BlochFlat R) ⧸ preBlochRelSubgroup R
+  FreeAddCommGroup (BlochFlat R) ⧸ preBlochRelSubgroup R
 deriving AddCommGroup
 
 /-- Canonical generator $[x] \in B_2(R)$ associated to a dilogarithmic unit $x \in R^\flat$. -/
 def preBlochSym (x : BlochFlat R) : PreBlochGroup R :=
-  QuotientAddGroup.mk (FreeAbelianGroup.of x)
+  QuotientAddGroup.mk (FreeAddCommGroup.of x)
 
 /-- Five-term relation in the pre-Bloch group $B_2(R)$:
 $[x] - [y] + [y / x] - [((1 - x) y) / (x (1 - y))] + [(1 - x) / (1 - y)] = 0$. -/
-theorem preBlochSym_fiveTerm (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
+theorem preBlochSym_fiveTerm (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
     preBlochSym x - preBlochSym y + preBlochSym (fiveTermQuot1 x y hxy) -
       preBlochSym (fiveTermQuot2 x y hxy) + preBlochSym (fiveTermQuot3 x y hxy) = 0 := by
   change QuotientAddGroup.mk (fiveTermRel x y hxy) = (0 : PreBlochGroup R)
@@ -1269,25 +1272,25 @@ theorem preBlochSym_fiveTerm (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
 /-- Universal additive homomorphism $B_2(R) \to+ M$ induced by a map $\varphi : R^\flat \to M$
 annihilating every five-term relation. -/
 def PreBlochGroup.lift {M : Type*} [AddCommGroup M] (φ : BlochFlat R → M)
-    (hφ : ∀ (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)),
+    (hφ : ∀ (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)),
       φ x - φ y + φ (fiveTermQuot1 x y hxy) - φ (fiveTermQuot2 x y hxy) +
         φ (fiveTermQuot3 x y hxy) = 0) :
     PreBlochGroup R →+ M :=
-  QuotientAddGroup.lift (preBlochRelSubgroup R) (FreeAbelianGroup.lift φ)
+  QuotientAddGroup.lift (preBlochRelSubgroup R) (FreeAddCommGroup.lift φ)
     ((AddSubgroup.closure_le _).2 (by
       rintro _ ⟨x, y, hxy, rfl⟩
       simp only [SetLike.mem_coe, AddMonoidHom.mem_ker, fiveTermRel, map_add, map_sub,
-        FreeAbelianGroup.lift_apply_of]
+        FreeAddCommGroup.lift_apply_of]
       exact hφ x y hxy))
 
 /-- Evaluating `PaperLib.Ring.PreBlochGroup.lift φ hφ` on a generator $[x]$ yields `φ x`. -/
 @[simp, grind =] theorem PreBlochGroup.lift_sym {M : Type*} [AddCommGroup M] (φ : BlochFlat R → M)
-    (hφ : ∀ (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)),
+    (hφ : ∀ (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)),
       φ x - φ y + φ (fiveTermQuot1 x y hxy) - φ (fiveTermQuot2 x y hxy) +
         φ (fiveTermQuot3 x y hxy) = 0)
     (x : BlochFlat R) :
     PreBlochGroup.lift φ hφ (preBlochSym x) = φ x :=
-  FreeAbelianGroup.lift_apply_of φ x
+  FreeAddCommGroup.lift_apply_of φ x
 
 /-- Two additive homomorphisms out of $B_2(R)$ agree if and only if they agree on all generators
 $[x]$ ($x \in R^\flat$). -/
@@ -1299,7 +1302,7 @@ $[x]$ ($x \in R^\flat$). -/
 
 /-- Uniqueness of the universal lift out of $B_2(R)$. -/
 theorem PreBlochGroup.lift_unique {M : Type*} [AddCommGroup M] {φ : BlochFlat R → M}
-    (hφ : ∀ (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)),
+    (hφ : ∀ (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)),
       φ x - φ y + φ (fiveTermQuot1 x y hxy) - φ (fiveTermQuot2 x y hxy) +
         φ (fiveTermQuot3 x y hxy) = 0)
     {f : PreBlochGroup R →+ M} (hf : ∀ x : BlochFlat R, f (preBlochSym x) = φ x) :
@@ -1309,14 +1312,14 @@ theorem PreBlochGroup.lift_unique {M : Type*} [AddCommGroup M] {φ : BlochFlat R
 variable (R) in
 /-- Pre-differential $\tilde{\delta} : \mathbb{Z}[R^\flat] \to+ \Lambda^2 R^\times$ sending
 $[x] \mapsto (1 - x) \wedge x$. -/
-noncomputable def preBlochPreDiff : FreeAbelianGroup (BlochFlat R) →+ UnitWedge2 R :=
-  FreeAbelianGroup.lift fun x : BlochFlat R ↦ wedge2 (oneSubUnitOfBlochFlat x) (unitOfBlochFlat x)
+noncomputable def preBlochPreDiff : FreeAddCommGroup (BlochFlat R) →+ UnitWedge2 R :=
+  FreeAddCommGroup.lift fun x : BlochFlat R ↦ wedge2 (oneSubUnitOfBlochFlat x) (unitOfBlochFlat x)
 
 /-- The Bloch pre-differential $\tilde{\delta}$ vanishes on every five-term relation $r(x, y)$ in
 $\mathbb{Z}[R^\flat]$. -/
-theorem preBlochPreDiff_fiveTermRel (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
+theorem preBlochPreDiff_fiveTermRel (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
     preBlochPreDiff R (fiveTermRel x y hxy) = 0 := by
-  simp only [preBlochPreDiff, fiveTermRel, map_add, map_sub, FreeAbelianGroup.lift_apply_of,
+  simp only [preBlochPreDiff, fiveTermRel, map_add, map_sub, FreeAddCommGroup.lift_apply_of,
     unitOfBlochFlat_fiveTermQuot1, oneSubUnitOfBlochFlat_fiveTermQuot1,
     unitOfBlochFlat_fiveTermQuot2, oneSubUnitOfBlochFlat_fiveTermQuot2,
     unitOfBlochFlat_fiveTermQuot3, oneSubUnitOfBlochFlat_fiveTermQuot3]
@@ -1349,7 +1352,7 @@ $[x] \mapsto (1 - x) \wedge x$. -/
 noncomputable def blochDiff : PreBlochGroup R →+ UnitWedge2 R :=
   PreBlochGroup.lift (fun x : BlochFlat R ↦ wedge2 (oneSubUnitOfBlochFlat x) (unitOfBlochFlat x))
     fun x y hxy ↦ by
-      simpa [preBlochPreDiff, fiveTermRel, FreeAbelianGroup.lift_apply_of] using
+      simpa [preBlochPreDiff, fiveTermRel, FreeAddCommGroup.lift_apply_of] using
         preBlochPreDiff_fiveTermRel x y hxy
 
 /-- Evaluation of the Bloch differential on a generator $[x] \in B_2(R)$ yields
@@ -1360,7 +1363,7 @@ $(1 - x) \wedge x \in \Lambda^2 R^\times$. -/
 
 /-- Ring homomorphisms preserve the first five-term quotient. -/
 theorem BlochFlat.map_fiveTermQuot1 {S : Type*} [CommRing S] (f : R →+* S)
-    (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
+    (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
     BlochFlat.map f (fiveTermQuot1 x y hxy) =
       fiveTermQuot1 (BlochFlat.map f x) (BlochFlat.map f y)
         (by simpa [map_sub] using hxy.map f) := by
@@ -1369,7 +1372,7 @@ theorem BlochFlat.map_fiveTermQuot1 {S : Type*} [CommRing S] (f : R →+* S)
 
 /-- Ring homomorphisms preserve the second five-term quotient. -/
 theorem BlochFlat.map_fiveTermQuot2 {S : Type*} [CommRing S] (f : R →+* S)
-    (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
+    (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
     BlochFlat.map f (fiveTermQuot2 x y hxy) =
       fiveTermQuot2 (BlochFlat.map f x) (BlochFlat.map f y)
         (by simpa [map_sub] using hxy.map f) := by
@@ -1378,7 +1381,7 @@ theorem BlochFlat.map_fiveTermQuot2 {S : Type*} [CommRing S] (f : R →+* S)
 
 /-- Ring homomorphisms preserve the third five-term quotient. -/
 theorem BlochFlat.map_fiveTermQuot3 {S : Type*} [CommRing S] (f : R →+* S)
-    (x y : BlochFlat R) (hxy : IsUnit (x.1 - y.1)) :
+    (x y : BlochFlat R) (hxy : IsUnit (x.val - y.val)) :
     BlochFlat.map f (fiveTermQuot3 x y hxy) =
       fiveTermQuot3 (BlochFlat.map f x) (BlochFlat.map f y)
         (by simpa [map_sub] using hxy.map f) := by
@@ -1428,10 +1431,10 @@ noncomputable def infinitesimalRegulator (h2 : IsUnit (2 : R)) :
 characteristic-zero additive dilogarithm $\ell i_2(x)$. -/
 @[simp, grind =] theorem infinitesimalRegulator_preBlochSym (h2 : IsUnit (2 : R))
     (x : BlochFlat (AdjoinRoot ((X : R[X]) ^ 3))) :
-    infinitesimalRegulator R h2 (preBlochSym x) = additiveDilogGen h2 x.1 x.2 := by
+    infinitesimalRegulator R h2 (preBlochSym x) = additiveDilogGen h2 x.val x.property := by
   simp only [infinitesimalRegulator, AddMonoidHom.comp_apply, blochDiff_preBlochSym,
     unitOfBlochFlat_def, oneSubUnitOfBlochFlat_def]
-  exact ellWedgeHom_one_sub_self_eq_additiveDilogGen h2 x.1 x.2
+  exact ellWedgeHom_one_sub_self_eq_additiveDilogGen h2 x.val x.property
 
 /-- Over $\mathbb{Q}$, the infinitesimal regulator on $[1 / 2 + t] \in B_2(\mathbb{Q}[t]/(t^3))$
 evaluates to $-8$. -/

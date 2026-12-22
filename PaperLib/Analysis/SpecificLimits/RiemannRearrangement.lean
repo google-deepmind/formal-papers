@@ -65,6 +65,11 @@ bridge, and provides the alternating harmonic series as a canonical non-vacuity 
   `Filter.exists_isSeriesConvergent_not_summable`: conditional convergence of the alternating
   harmonic series `(-1)^n / (n + 1)` and strict separation between `Filter.IsSeriesConvergent` and
   `Summable`.
+
+## References
+
+* Shaocong Ma, Heng Huang, *On the Optimal Construction of Unbiased Gradient Estimators for
+  Zeroth-Order Optimization*, arXiv:2510.19953 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

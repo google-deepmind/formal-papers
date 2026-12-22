@@ -4,6 +4,7 @@ public import PaperLib.Analysis.SpecialFunctions.MittagLeffler
 public import Mathlib.Data.Nat.Choose.Multinomial
 
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Multivariate Mittag-Leffler Functions and Their Unilateral Laplace Transforms
@@ -58,6 +59,11 @@ convergence-abscissa sharpness witnesses.
   `Real.not_integrableOn_multiMittagLeffler_ones_counterexample`,
   `LaplaceTransform.realLaplaceTransform_multiMittagLeffler_ones_ne`: bivariate evaluation and
   convergence-abscissa sharpness witnesses.
+
+## References
+
+* Sachin Bhalekar, Madhuri Patil, *Can we split fractional derivative while analyzing fractional
+  differential equations?*, arXiv:1901.02189 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -394,12 +400,12 @@ private lemma eventually_pow_le_norm_Gamma_multi {n : ℕ} (hn : 0 < n) {a : Fin
   have hs_pos : 0 < s.re := lt_of_lt_of_le zero_lt_one (hr1.trans hs_re)
   have hs_ne : s ≠ 0 := fun h ↦ by simp [h] at hs_pos
   have hnorm1 : 1 ≤ ‖s‖ := (hr1.trans hs_re).trans (Complex.re_le_norm s)
-  have harg : |s.arg| ≤ π - π / 2 := by
-    linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hs_pos)]
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := s) (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg hs_ne
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have herr : 2 / ‖s‖ ≤ 2 := div_le_of_le_mul₀ (by positivity) (by positivity) (by linarith)
+  have hst : |Real.log ‖Complex.Gamma s‖ - ((s.re - 1 / 2) * Real.log ‖s‖ - s.im * s.arg - s.re +
+      Real.log (2 * π) / 2)| < 1 / (6 * ‖s‖) := by
+    rw [← TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl hs_pos))]
+    exact (Complex.abs_re_le_norm _).trans_lt
+      (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hs_pos.le hs_ne)
+  have herr : 1 / (6 * ‖s‖) ≤ 1 := div_le_one_of_le₀ (by linarith) (by positivity)
   have hsn_le : ‖s‖ ≤ (a_max + ‖b‖ + 1) * (k : ℝ) := by
     have hk_ge : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk1
     have hsum_norm : ‖∑ i : Fin n, a i * (l i : ℂ)‖ ≤ a_max * (k : ℝ) := by
@@ -432,7 +438,7 @@ private lemma eventually_pow_le_norm_Gamma_multi {n : ℕ} (hn : 0 < n) {a : Fin
       calc (π + 1) * ‖s‖ ≤ (π + 1) * ((a_max + ‖b‖ + 1) * (k : ℝ)) :=
             mul_le_mul_of_nonneg_left hsn_le (by positivity)
         _ = ((π + 1) * (a_max + ‖b‖ + 1)) * (k : ℝ) := (mul_assoc _ _ _).symm
-    have hlow := (abs_le.mp hst).1
+    have hlow := (abs_lt.mp hst).1
     have hre_le := Complex.re_le_norm s
     have hpi2 : π * ‖s‖ + s.re ≤ (π + 1) * ‖s‖ := by nlinarith
     dsimp only [K] at hmain

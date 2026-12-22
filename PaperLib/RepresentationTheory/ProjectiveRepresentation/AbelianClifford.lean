@@ -44,6 +44,11 @@ finite abelian groups along arbitrary subgroups `H ≤ G`:
   `ProjectiveRep.abelian_restriction_of_prime_sq_index`.
 * `ProjectiveRep.exists_nontrivial_kleinPauli_finiteAbelian_complex`,
   `ProjectiveRep.exists_nontrivial_abelian_clifford_prime_sq_branches_complex`.
+
+## References
+
+* Sumana Hatui, *On Projective representations of direct product of groups*, arXiv:2311.11049
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,13 +86,13 @@ private def idealAlgHom (k : Type*) {A : Type*} [CommSemiring k] [Ring A] [Algeb
     { toFun v := a • v
       map_add' x y := smul_add a x y
       map_smul' c x := Subtype.ext <| by
-        change a * (c • x.1) = c • (a * x.1); exact mul_smul_comm c a x.1 }
+        change a * (c • x.val) = c • (a * x.val); exact mul_smul_comm c a x.val }
   map_one' := LinearMap.ext fun x ↦ one_smul A x
   map_mul' a b := LinearMap.ext fun x ↦ mul_smul a b x
   map_zero' := LinearMap.ext fun x ↦ zero_smul A x
   map_add' a b := LinearMap.ext fun x ↦ add_smul a b x
   commutes' c := LinearMap.ext fun x ↦ Subtype.ext <| by
-    change algebraMap k A c * x.1 = c • x.1; exact (Algebra.smul_def c x.1).symm
+    change algebraMap k A c * x.val = c • x.val; exact (Algebra.smul_def c x.val).symm
 
 private noncomputable def idealProjectiveRep {k G : Type*} [Field k] [Group G]
     {α : G → G → kˣ} [IsFactorSet α]
@@ -162,7 +167,7 @@ private def orthoRadicalSubgroup {k G : Type*} [CommSemiring k] [CommGroup G]
     (α : G → G → kˣ) [IsFactorSet α] (H : Subgroup G) : Subgroup G where
   carrier := {x : G | ∀ r : H, r ∈ skewPairingRadical (fun a b : H ↦ α a b) → skewPairing α r x = 1}
   mul_mem' {x y} hx hy r hr := by rw [skewPairing_mul_right, hx r hr, hy r hr, mul_one]
-  one_mem' r _ := skewPairing_one_right r.1
+  one_mem' r _ := skewPairing_one_right r.val
   inv_mem' {x} hx r hr := by rw [skewPairing_inv_right, hx r hr, inv_one]
 
 private theorem mem_orthoRadicalSubgroup {k G : Type*} [CommSemiring k] [CommGroup G]
@@ -177,7 +182,8 @@ private theorem conjProjectiveRep_commGroup_intertwines
     (H : Subgroup G) (g : G) (x : H) (v : V) :
     ρ g (conjProjectiveRep α (fun h : H ↦ ρ h) g x v) = ρ (x : G) (ρ g v) := by
   let _ := hρ.isFactorSet
-  have hx' : (⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.1 x.2 g⟩ : H) = x := by
+  have hx' : (⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.val x.property g⟩ : H)
+      = x := by
     ext; simp [mul_comm g⁻¹ (x : G), mul_assoc]
   have hscal : conjProjectiveScalar α g (x : G) * α g (x : G) = α (x : G) g := by
     rw [conjProjectiveScalar_eq_mul_inv, show g⁻¹ * (x : G) * g = (x : G) by
@@ -190,7 +196,8 @@ private theorem conjProjectiveRep_commGroup_radical_apply_of_unit
     (H : Subgroup G) [AddCommMonoid V] [Module k V] {σ₀ : H → V ≃ₗ[k] V} (g : G) {r : H}
     {u₀ : kˣ} (hu₀ : ∀ w : V, σ₀ r w = (u₀ : k) • w) (v : V) :
     conjProjectiveRep α σ₀ g r v = ((skewPairing α (r : G) g * u₀ : kˣ) : k) • v := by
-  have hr' : (⟨g⁻¹ * (r : G) * g, Subgroup.Normal.conj_mem' inferInstance r.1 r.2 g⟩ : H) = r := by
+  have hr' : (⟨g⁻¹ * (r : G) * g, Subgroup.Normal.conj_mem' inferInstance r.val r.property g⟩ : H)
+      = r := by
     ext; simp [mul_comm g⁻¹ (r : G), mul_assoc]
   have hsc : conjProjectiveScalar α g (r : G) = skewPairing α (r : G) g := by
     rw [conjProjectiveScalar_eq_mul_inv, show g⁻¹ * (r : G) * g = (r : G) by
@@ -247,39 +254,40 @@ private theorem index_orthoRadicalSubgroup_eq_relIndex
     intro h0; obtain ⟨m, hm⟩ := hdvd; apply hchar; rw [hm, Nat.cast_mul, h0, zero_mul]
   let Φ : G →* ((Rβ ⧸ RαH) →* kˣ) :=
     { toFun g := QuotientGroup.lift RαH
-        { toFun r := skewPairing α r.1.1 g, map_one' := skewPairing_one_left g,
-          map_mul' r₁ r₂ := skewPairing_mul_left α r₁.1.1 r₂.1.1 g }
+        { toFun r := skewPairing α r.val.val g, map_one' := skewPairing_one_left g,
+          map_mul' r₁ r₂ := skewPairing_mul_left α r₁.val.val r₂.val.val g }
         fun r hr ↦ by
-          change skewPairing α r.1.1 g = 1; have hr' : r.1.1 ∈ skewPairingRadical α := hr
+          change skewPairing α r.val.val g = 1; have hr' : r.val.val ∈ skewPairingRadical α := hr
           rw [skewPairing_swap, mem_skewPairingRadical.mp hr' g, inv_one]
       map_one' := by ext r; simp
       map_mul' g₁ g₂ := by ext r; simp [skewPairing_mul_right] }
   have hkerΦ : Φ.ker = K := by
     ext g; simp only [MonoidHom.mem_ker, DFunLike.ext_iff, MonoidHom.one_apply, Φ]
     refine ⟨fun hg r hr ↦ by simpa using hg (QuotientGroup.mk ⟨r, hr⟩), fun hg q ↦ ?_⟩
-    induction q using QuotientGroup.induction_on with | H r => simpa using hg r.1 r.2
+    induction q using QuotientGroup.induction_on with | H r => simpa using hg r.val r.property
   have hle₁ : K.index ≤ ((skewPairingRadical α).subgroupOf H).relIndex Rβ := by
     rw [← hkerΦ, Subgroup.index_eq_card, Subgroup.relIndex, Subgroup.index_eq_card,
       ← natCard_monoidHom_units_eq_card hcharR]
     exact Nat.card_le_card_of_injective _ (QuotientGroup.kerLift_injective Φ)
   let Ψ : Rβ →* ((G ⧸ K) →* kˣ) :=
     { toFun r := QuotientGroup.lift K
-        { toFun g := skewPairing α r.1.1 g, map_one' := skewPairing_one_right r.1.1,
-          map_mul' g₁ g₂ := skewPairing_mul_right α r.1.1 g₁ g₂ }
-        fun g hg ↦ hg r.1 r.2
+        { toFun g := skewPairing α r.val.val g, map_one' := skewPairing_one_right r.val.val,
+          map_mul' g₁ g₂ := skewPairing_mul_right α r.val.val g₁ g₂ }
+        fun g hg ↦ hg r.val r.property
       map_one' := by ext g; simp
       map_mul' r₁ r₂ := MonoidHom.ext fun q ↦ QuotientGroup.induction_on q fun g ↦ by
-        change skewPairing α (r₁.1.1 * r₂.1.1) g = skewPairing α r₁.1.1 g * skewPairing α r₂.1.1 g
-        exact skewPairing_mul_left α r₁.1.1 r₂.1.1 g }
+        change skewPairing α (r₁.val.val * r₂.val.val) g =
+            skewPairing α r₁.val.val g * skewPairing α r₂.val.val g
+        exact skewPairing_mul_left α r₁.val.val r₂.val.val g }
   have hkerΨ : Ψ.ker = RαH := by
     ext r; rw [MonoidHom.mem_ker, DFunLike.ext_iff, Subgroup.mem_subgroupOf,
       Subgroup.mem_subgroupOf, mem_skewPairingRadical]
     refine ⟨fun hr g ↦ ?_, fun hr q ↦ ?_⟩
-    · have hg : skewPairing α r.1.1 g = 1 := hr (QuotientGroup.mk g)
+    · have hg : skewPairing α r.val.val g = 1 := hr (QuotientGroup.mk g)
       rw [skewPairing_swap] at hg
       exact inv_eq_one.mp hg
     · induction q using QuotientGroup.induction_on with | H g =>
-        change skewPairing α r.1.1 g = 1; rw [skewPairing_swap, hr g, inv_one]
+        change skewPairing α r.val.val g = 1; rw [skewPairing_swap, hr g, inv_one]
   have hle₂ : ((skewPairingRadical α).subgroupOf H).relIndex Rβ ≤ K.index := by
     have hcardR : Nat.card (Rβ ⧸ Ψ.ker) = ((skewPairingRadical α).subgroupOf H).relIndex Rβ := by
       rw [hkerΨ, Subgroup.relIndex, Subgroup.index_eq_card]
@@ -315,9 +323,10 @@ private noncomputable def idealLinearMapEquivIntertwiningAux {k G A V : Type*} [
   toFun f := ⟨f.restrictScalars k, mem_projectiveIntertwiningSubmodule.mpr <|
     isProjectiveIntertwining_iff.mpr fun g s ↦ by
       change f (ρS g s) = ρV g (f s); rw [hS g s, hV g (f s), f.map_smul]⟩
-  invFun f := idealLinearMapOfBasisIntertwining b S f.1 fun g s ↦ by
-    have hint := isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.2) g s
-    rw [← hS g s, ← hV g (f.1 s)]; exact hint
+  invFun f := idealLinearMapOfBasisIntertwining b S f.val fun g s ↦ by
+    have hint := isProjectiveIntertwining_iff.mp
+        (mem_projectiveIntertwiningSubmodule.mp f.property) g s
+    rw [← hS g s, ← hV g (f.val s)]; exact hint
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -346,44 +355,51 @@ private noncomputable def projectiveIntertwiningSubmoduleCongrLeft
     {ρ₁ : G → V₁ ≃ₗ[k] V₁} {ρ₂ : G → V₂ ≃ₗ[k] V₂} {ρ₃ : G → V₃ ≃ₗ[k] V₃}
     (e : ProjectiveLinearEquiv ρ₁ ρ₂) :
     projectiveIntertwiningSubmodule ρ₁ ρ₃ ≃ₗ[k] projectiveIntertwiningSubmodule ρ₂ ρ₃ where
-  toFun f := ⟨f.1.comp (e.symm.toLinearEquiv : V₂ →ₗ[k] V₁),
+  toFun f := ⟨f.val.comp (e.symm.toLinearEquiv : V₂ →ₗ[k] V₁),
     mem_projectiveIntertwiningSubmodule.mpr <| isProjectiveIntertwining_iff.mpr fun g v ↦ by
-      have hf := isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.2)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ProjectiveLinearEquiv.coe_toLinearEquiv]
+      have hf := isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.property)
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          ProjectiveLinearEquiv.coe_toLinearEquiv]
       rw [e.symm.map_apply, hf g]⟩
   map_add' _ _ := Subtype.ext (LinearMap.ext fun _ ↦ by simp)
   map_smul' _ _ := Subtype.ext (LinearMap.ext fun _ ↦ by simp)
-  invFun f := ⟨f.1.comp (e.toLinearEquiv : V₁ →ₗ[k] V₂),
+  invFun f := ⟨f.val.comp (e.toLinearEquiv : V₁ →ₗ[k] V₂),
     mem_projectiveIntertwiningSubmodule.mpr <| isProjectiveIntertwining_iff.mpr fun g v ↦ by
-      have hf := isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.2)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ProjectiveLinearEquiv.coe_toLinearEquiv]
+      have hf := isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.property)
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          ProjectiveLinearEquiv.coe_toLinearEquiv]
       rw [e.map_apply, hf g]⟩
-  left_inv f := Subtype.ext (LinearMap.ext fun x ↦ congrArg f.1 (e.symm_apply_apply x))
-  right_inv f := Subtype.ext (LinearMap.ext fun x ↦ congrArg f.1 (e.apply_symm_apply x))
+  left_inv f := Subtype.ext (LinearMap.ext fun x ↦ congrArg f.val (e.symm_apply_apply x))
+  right_inv f := Subtype.ext (LinearMap.ext fun x ↦ congrArg f.val (e.apply_symm_apply x))
 
 private noncomputable def projectiveIntertwiningEndEquiv
     {k G V₁ V₂ : Type*} [CommSemiring k] [AddCommMonoid V₁] [Module k V₁]
     [AddCommMonoid V₂] [Module k V₂] {ρ₁ : G → V₁ ≃ₗ[k] V₁} {ρ₂ : G → V₂ ≃ₗ[k] V₂}
     (e : ProjectiveLinearEquiv ρ₁ ρ₂) :
     projectiveIntertwiningSubmodule ρ₁ ρ₂ ≃ₗ[k] projectiveIntertwiningEndSubalgebra ρ₁ where
-  toFun f := ⟨(e.symm.toLinearEquiv : V₂ →ₗ[k] V₁).comp f.1,
+  toFun f := ⟨(e.symm.toLinearEquiv : V₂ →ₗ[k] V₁).comp f.val,
     mem_projectiveIntertwiningEndSubalgebra.mpr <| isProjectiveIntertwining_iff.mpr fun g v ↦ by
-      have hf := isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.2)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ProjectiveLinearEquiv.coe_toLinearEquiv]
+      have hf := isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.property)
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          ProjectiveLinearEquiv.coe_toLinearEquiv]
       rw [hf g, e.symm.map_apply]⟩
   map_add' _ _ := Subtype.ext (LinearMap.ext fun _ ↦ by simp)
   map_smul' _ _ := Subtype.ext (LinearMap.ext fun _ ↦ by simp)
-  invFun f := ⟨(e.toLinearEquiv : V₁ →ₗ[k] V₂).comp f.1,
+  invFun f := ⟨(e.toLinearEquiv : V₁ →ₗ[k] V₂).comp f.val,
     mem_projectiveIntertwiningSubmodule.mpr <| isProjectiveIntertwining_iff.mpr fun g v ↦ by
-      have hf := isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningEndSubalgebra.mp f.2)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ProjectiveLinearEquiv.coe_toLinearEquiv]
+      have hf := isProjectiveIntertwining_iff.mp
+          (mem_projectiveIntertwiningEndSubalgebra.mp f.property)
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          ProjectiveLinearEquiv.coe_toLinearEquiv]
       rw [hf g, e.map_apply]⟩
   left_inv f := Subtype.ext (LinearMap.ext fun x ↦ by
-    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ProjectiveLinearEquiv.coe_toLinearEquiv]
-    exact e.apply_symm_apply (f.1 x))
+    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        ProjectiveLinearEquiv.coe_toLinearEquiv]
+    exact e.apply_symm_apply (f.val x))
   right_inv f := Subtype.ext (LinearMap.ext fun x ↦ by
-    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ProjectiveLinearEquiv.coe_toLinearEquiv]
-    exact e.symm_apply_apply (f.1 x))
+    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        ProjectiveLinearEquiv.coe_toLinearEquiv]
+    exact e.symm_apply_apply (f.val x))
 
 private noncomputable def projectiveIntertwiningPiEquiv
     {k G V₁ ι : Type*} {V₂ : ι → Type*} [CommSemiring k] [AddCommMonoid V₁] [Module k V₁]
@@ -391,14 +407,15 @@ private noncomputable def projectiveIntertwiningPiEquiv
     (ρ₁ : G → V₁ ≃ₗ[k] V₁) (ρ₂ : ∀ i, G → V₂ i ≃ₗ[k] V₂ i) :
     projectiveIntertwiningSubmodule ρ₁ (fun g ↦ LinearEquiv.piCongrRight fun i ↦ ρ₂ i g) ≃ₗ[k]
       (∀ i : ι, projectiveIntertwiningSubmodule ρ₁ (ρ₂ i)) where
-  toFun f i := ⟨(LinearMap.proj i).comp f.1, mem_projectiveIntertwiningSubmodule.mpr <|
+  toFun f i := ⟨(LinearMap.proj i).comp f.val, mem_projectiveIntertwiningSubmodule.mpr <|
     isProjectiveIntertwining_iff.mpr fun h s ↦
-      congrFun (isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.2) h s) i⟩
+      congrFun (isProjectiveIntertwining_iff.mp
+          (mem_projectiveIntertwiningSubmodule.mp f.property) h s) i⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun φ := ⟨LinearMap.pi fun i ↦ (φ i).1, mem_projectiveIntertwiningSubmodule.mpr <|
+  invFun φ := ⟨LinearMap.pi fun i ↦ (φ i).val, mem_projectiveIntertwiningSubmodule.mpr <|
     isProjectiveIntertwining_iff.mpr fun h s ↦ funext fun i ↦
-      isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp (φ i).2) h s⟩
+      isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp (φ i).property) h s⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -407,10 +424,11 @@ private theorem isIrreducibleProjectiveRep_subrep_of_simpleSubmodule
     {ρ : G → V ≃ₗ[k] V} {α : G → G → kˣ} [IsFactorSet α] (hρ : IsProjectiveRep ρ α)
     (W₀_B : @Submodule (twistedMonoidAlgebra k G α) V _ _ hρ.toTwistedModule)
     (hW₀_B : let _ := hρ.toTwistedModule; IsSimpleModule (twistedMonoidAlgebra k G α) W₀_B) :
-    IsIrreducibleProjectiveRep (projectiveSubrep hρ (hρ.twistedSubmoduleOrderIso W₀_B).2) := by
+    IsIrreducibleProjectiveRep (projectiveSubrep hρ
+        (hρ.twistedSubmoduleOrderIso W₀_B).property) := by
   let _ := hρ.toTwistedModule
-  let W₀ : Submodule k V := (hρ.twistedSubmoduleOrderIso W₀_B).1
-  have hW₀ : IsProjectiveSubmodule ρ W₀ := (hρ.twistedSubmoduleOrderIso W₀_B).2
+  let W₀ : Submodule k V := (hρ.twistedSubmoduleOrderIso W₀_B).val
+  have hW₀ : IsProjectiveSubmodule ρ W₀ := (hρ.twistedSubmoduleOrderIso W₀_B).property
   have hatom :=
     (hρ.twistedSubmoduleOrderIso.isAtom_iff W₀_B).mpr (isSimpleModule_iff_isAtom.mp hW₀_B)
   have hne : W₀ ≠ ⊥ := fun hbot ↦ hatom.1 (Subtype.ext hbot)
@@ -426,7 +444,7 @@ private theorem isIrreducibleProjectiveRep_subrep_of_simpleSubmodule
     simpa using (eq_bot_iff.mp (congrArg Subtype.val hbot)) ⟨u, hu, rfl⟩
   · right; exact Submodule.eq_top_iff'.mpr fun u ↦ by
       have hW_eq : U.map W₀.subtype = W₀ := congrArg Subtype.val heq
-      have hu : (u : V) ∈ U.map W₀.subtype := hW_eq.symm ▸ u.2
+      have hu : (u : V) ∈ U.map W₀.subtype := hW_eq.symm ▸ u.property
       obtain ⟨y, hy, hyu⟩ := Submodule.mem_map.mp hu
       have hyeq : y = u := Subtype.ext (by simpa using hyu); exact hyeq ▸ hy
 
@@ -478,30 +496,32 @@ private noncomputable def conjIntertwiningEquiv
   let ρH : H → V ≃ₗ[k] V := fun h ↦ ρ h
   let hx_eqv : ProjectiveLinearEquiv (conjProjectiveRep α ρH x) ρH :=
     { toLinearEquiv := ρ x, map_apply' h v := conjProjectiveRep_commGroup_intertwines hρ H x h v }
-  { toFun f := ⟨(ρ x : V →ₗ[k] V).comp f.1, mem_projectiveIntertwiningSubmodule.mpr <|
+  { toFun f := ⟨(ρ x : V →ₗ[k] V).comp f.val, mem_projectiveIntertwiningSubmodule.mpr <|
       isProjectiveIntertwining_iff.mpr fun h w ↦ by
-        have hf := isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.2)
+        have hf := isProjectiveIntertwining_iff.mp
+            (mem_projectiveIntertwiningSubmodule.mp f.property)
         have hx' : (⟨x⁻¹ * (h : G) * x,
-            Subgroup.Normal.conj_mem' inferInstance h.1 h.2 x⟩ : H) = h := by
+            Subgroup.Normal.conj_mem' inferInstance h.val h.property x⟩ : H) = h := by
           ext; simp [mul_comm x⁻¹ (h : G), mul_assoc]
-        dsimp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-        calc ρ x (f.1 (conjProjectiveRep α σ₀ x h w))
-            = ρ x ((conjProjectiveScalar α x h : k) • f.1 (σ₀ h w)) := by
+        dsimp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+        calc ρ x (f.val (conjProjectiveRep α σ₀ x h w))
+            = ρ x ((conjProjectiveScalar α x h : k) • f.val (σ₀ h w)) := by
               rw [conjProjectiveRep_apply, hx', map_smul]
-          _ = ρ x ((conjProjectiveScalar α x h : k) • ρH h (f.1 w)) := by rw [hf h w]
-          _ = ρ x (conjProjectiveRep α ρH x h (f.1 w)) := by rw [conjProjectiveRep_apply, hx']
-          _ = ρH h (ρ x (f.1 w)) := hx_eqv.map_apply h (f.1 w)⟩
+          _ = ρ x ((conjProjectiveScalar α x h : k) • ρH h (f.val w)) := by rw [hf h w]
+          _ = ρ x (conjProjectiveRep α ρH x h (f.val w)) := by rw [conjProjectiveRep_apply, hx']
+          _ = ρH h (ρ x (f.val w)) := hx_eqv.map_apply h (f.val w)⟩
     map_add' _ _ := Subtype.ext (LinearMap.ext fun _ ↦ by simp)
     map_smul' _ _ := Subtype.ext (LinearMap.ext fun _ ↦ by simp)
-    invFun f := ⟨((ρ x).symm : V →ₗ[k] V).comp f.1, mem_projectiveIntertwiningSubmodule.mpr <|
+    invFun f := ⟨((ρ x).symm : V →ₗ[k] V).comp f.val, mem_projectiveIntertwiningSubmodule.mpr <|
       isProjectiveIntertwining_iff.mpr fun h w ↦ by
-        have hf := isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.2)
+        have hf := isProjectiveIntertwining_iff.mp
+            (mem_projectiveIntertwiningSubmodule.mp f.property)
         have hx' : (⟨x⁻¹ * (h : G) * x,
-            Subgroup.Normal.conj_mem' inferInstance h.1 h.2 x⟩ : H) = h := by
+            Subgroup.Normal.conj_mem' inferInstance h.val h.property x⟩ : H) = h := by
           ext; simp [mul_comm x⁻¹ (h : G), mul_assoc]
-        apply (ρ x).injective; dsimp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-        have hfx := hf h w; rw [conjProjectiveRep_apply, hx', f.1.map_smul] at hfx
-        have hint := (conjProjectiveRep_commGroup_intertwines hρ H x h ((ρ x).symm (f.1 w))).symm
+        apply (ρ x).injective; dsimp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+        have hfx := hf h w; rw [conjProjectiveRep_apply, hx', f.val.map_smul] at hfx
+        have hint := (conjProjectiveRep_commGroup_intertwines hρ H x h ((ρ x).symm (f.val w))).symm
         rw [conjProjectiveRep_apply, hx', map_smul, (ρ x).apply_symm_apply] at hint
         have heq := congrArg (fun z : V ↦ (((conjProjectiveScalar α x h)⁻¹ : kˣ) : k) • z)
           (hfx.trans hint)
@@ -627,7 +647,7 @@ private lemma exists_conjProjectiveRep_equiv_ideal
   have hmapX_int : IsProjectiveIntertwining (conjProjectiveRep α σ₀ x) ρS mapX := by
     rw [isProjectiveIntertwining_iff]; intro h u
     have hx' : (⟨x⁻¹ * (h : G) * x,
-        Subgroup.Normal.conj_mem' inferInstance h.1 h.2 x⟩ : H) = h := by
+        Subgroup.Normal.conj_mem' inferInstance h.val h.property x⟩ : H) = h := by
       ext; simp [mul_comm x⁻¹ (h : G), mul_assoc]
     have hint := conjProjectiveRep_commGroup_intertwines hρ H x h (u : V)
     have hcoe : ((σ₀ h u : W₀) : V) = ρH h (u : V) := coe_projectiveSubrep_apply hρH hW₀ h u
@@ -764,8 +784,8 @@ theorem exists_abelian_clifford_restriction
     let _ := hirr.nontrivial; obtain ⟨v, hv⟩ := exists_ne (0 : V)
     exact hv (eT.injective (Subsingleton.elim _ _))
   let W₀_B : Submodule B V := T ⟨0, hm_pos⟩
-  let W₀ : Submodule k V := (hρH.twistedSubmoduleOrderIso W₀_B).1
-  have hW₀ : IsProjectiveSubmodule ρH W₀ := (hρH.twistedSubmoduleOrderIso W₀_B).2
+  let W₀ : Submodule k V := (hρH.twistedSubmoduleOrderIso W₀_B).val
+  have hW₀ : IsProjectiveSubmodule ρH W₀ := (hρH.twistedSubmoduleOrderIso W₀_B).property
   let σ₀ := projectiveSubrep hρH hW₀; have hσ₀ : IsProjectiveRep σ₀ β := hρH.subrep hW₀
   have hirr_σ₀ : IsIrreducibleProjectiveRep σ₀ :=
     isIrreducibleProjectiveRep_subrep_of_simpleSubmodule hρH W₀_B (hT ⟨0, hm_pos⟩)
@@ -817,7 +837,7 @@ theorem exists_abelian_clifford_restriction
         simpa [hρ.map_one] using le_iSup (fun x : G ↦ W₀.map (ρ x : V →ₗ[k] V)) 1
       rw [hbot, le_bot_iff] at hW0_le
       let _ := hirr_σ₀.nontrivial; obtain ⟨w, hw⟩ := exists_ne (0 : W₀)
-      exact hw (Subtype.ext ((Submodule.mem_bot k).mp (hW0_le ▸ w.2)))
+      exact hw (Subtype.ext ((Submodule.mem_bot k).mp (hW0_le ▸ w.property)))
     exact (hirr.eq_bot_or_eq_top hU_inv).resolve_left hU_ne
   let M₂ := Fin e × Fin k_count → W₀
   let ρ₂ : H → (M₂ ≃ₗ[k] M₂) := fun h ↦
@@ -1322,7 +1342,7 @@ theorem exists_nontrivial_abelian_clifford_prime_sq_branches_complex :
           map_smul' _ _ := funext fun i ↦ by fin_cases i <;> rfl,
           invFun f := (f 0, f 1), left_inv _ := rfl,
           right_inv f := funext fun i ↦ by fin_cases i <;> rfl },
-      map_apply' h p := by have hp1 : h.1.1 = 1 := h.2.1; ext i; simp [hp1] }⟩,
+      map_apply' h p := by have hp1 : h.val.1 = 1 := h.property.1; ext i; simp [hp1] }⟩,
     hidx_split, hnot_le_split, ?_, hρ₂, hirr₂, hidx_four, hfin4, ?_⟩
   · obtain ⟨d_H, W₀, hW₀, _, _, _, hdimW, hd_sq, hcases⟩ :=
       abelian_restriction_of_prime_sq_index H_split hchar₁ hρ₁ hirr₁ Nat.prime_two hidx_split

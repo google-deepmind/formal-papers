@@ -23,6 +23,11 @@ Hausdorff dimension lower bound `ENNReal.ofReal (wangWuDim a t) ≤ dimH (B ∩ 
 - `MeasureTheory.hausdorffMeasure_euclidean_ball_inter_rectLimsup_eq_top`,
   `MeasureTheory.hausdorffMeasure_euclidean_ball_inter_rectLimsup_pos`,
   `MeasureTheory.le_dimH_euclidean_ball_inter_rectLimsup`
+
+## References
+
+* Gerardo González Robert, Mumtaz Hussain, Nikita Shulga, Benjamin Ward, *Approximation by
+  uniformly distributed sequences*, arXiv:2507.06583 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

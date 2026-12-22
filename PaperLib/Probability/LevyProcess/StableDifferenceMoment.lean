@@ -22,6 +22,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Independence.CharacteristicFunction
 import Mathlib.Probability.Independence.Integration
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Probability.Distributions.Levy.Gaussian
 import TauCeti.Probability.Distributions.Levy.Transforms
 import TauCeti.Probability.Moments.ComplexMGF
@@ -57,6 +58,11 @@ $\mathbb{E}[e^{-t Y_i}] = e^{-t^\alpha \ell_i}$ ($\ell_i > 0$).
   `ProbabilityTheory.not_integrable_abs_sub_rpow_neg_one`,
   `ProbabilityTheory.not_integrable_max_sub_zero_rpow_neg_one`:
   Gaussian $\alpha = 1/2$ non-vacuity witnesses, exact density at zero, and sharpness at $p = -1$.
+
+## References
+
+* Morris Ang, Xin Sun, Pu Yu, Zijie Zhuang, *Boundary touching probability and nested-path
+  exponent for non-simple CLE*, arXiv:2401.15904 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -399,77 +405,6 @@ private lemma norm_rpow_mul_cexp_neg {u s : ℝ} (hu : 0 ≤ u) (z : ℂ) :
   rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hu _), Complex.norm_exp]
   simp [neg_mul]
 
-/-- Complex Gamma--Laplace integral on the open right half-plane: for `a > 0` and `w : ℂ` with
-`0 < w.re`, `∫ u in Ioi 0, (u ^ (a - 1) : ℂ) * Complex.exp (-w * u) = Γ(a) * w ^ (-a)`. -/
-theorem integral_Ioi_rpow_mul_cexp_neg_mul {a : ℝ} (ha : 0 < a) {w : ℂ} (hw : 0 < w.re) :
-    ∫ u in Ioi (0 : ℝ), ((u ^ (a - 1) : ℝ) : ℂ) * Complex.exp (-w * (u : ℂ)) =
-      (Real.Gamma a : ℂ) * w ^ ((-a : ℝ) : ℂ) := by
-  let U : Set ℂ := {z : ℂ | 0 < z.re}
-  let F : ℂ → ℂ := fun z ↦ ∫ u in Ioi (0 : ℝ), ((u ^ (a - 1) : ℝ) : ℂ) * Complex.exp (-z * (u : ℂ))
-  let G : ℂ → ℂ := fun z ↦ (Real.Gamma a : ℂ) * z ^ ((-a : ℝ) : ℂ)
-  have hU_open : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
-  have hre_ball {z₀ z : ℂ} (hz : z ∈ Metric.ball z₀ (z₀.re / 2)) : z₀.re / 2 ≤ z.re := by
-    rw [Metric.mem_ball, Complex.dist_eq] at hz
-    linarith [(abs_lt.mp ((Complex.abs_re_le_norm (z - z₀)).trans_lt hz)).1, Complex.sub_re z z₀]
-  have hint_rpow (s r : ℝ) (hs : -1 < s) (hr : 0 < r) :
-      IntegrableOn (fun u : ℝ ↦ u ^ s * Real.exp (-r * u)) (Ioi (0 : ℝ)) volume := by
-    simpa [Real.rpow_one] using integrableOn_rpow_mul_exp_neg_mul_rpow hs one_pos hr
-  have hF_diff : DifferentiableOn ℂ F U := fun z₀ (hz₀ : 0 < z₀.re) ↦ by
-    have hderiv := hasDerivAt_integral_of_dominated_loc_of_deriv_le
-      (μ := volume.restrict (Ioi (0 : ℝ)))
-      (F := fun z (u : ℝ) ↦ ((u ^ (a - 1) : ℝ) : ℂ) * Complex.exp (-z * (u : ℂ)))
-      (F' := fun z (u : ℝ) ↦ -((u ^ a : ℝ) : ℂ) * Complex.exp (-z * (u : ℂ)))
-      (bound := fun u : ℝ ↦ u ^ a * Real.exp (-(z₀.re / 2) * u))
-      (Metric.ball_mem_nhds z₀ (half_pos hz₀))
-      (.of_forall fun _ ↦ (by fun_prop : Measurable _).aestronglyMeasurable)
-      ((hint_rpow (a - 1) z₀.re (by linarith) hz₀).mono'
-        (by fun_prop : Measurable _).aestronglyMeasurable (by
-        filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : 0 < u)
-        rw [norm_rpow_mul_cexp_neg hu.le]))
-      (by fun_prop : Measurable _).aestronglyMeasurable
-      (by
-        filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : 0 < u) z hz
-        rw [neg_mul, norm_neg, norm_rpow_mul_cexp_neg hu.le]
-        exact mul_le_mul_of_nonneg_left
-          (Real.exp_le_exp.mpr (by nlinarith [hre_ball hz])) (Real.rpow_nonneg hu.le _))
-      (hint_rpow a (z₀.re / 2) (by linarith) (half_pos hz₀))
-      (by
-        filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : 0 < u) z _
-        have hd1 : HasDerivAt (fun s : ℂ ↦ Complex.exp (-s * (u : ℂ)))
-            (-(u : ℂ) * Complex.exp (-z * (u : ℂ))) z := by
-          simpa [mul_comm] using ((hasDerivAt_id z).neg.mul_const (u : ℂ)).cexp
-        have hpow : ((u ^ (a - 1) : ℝ) : ℂ) * (u : ℂ) = ((u ^ a : ℝ) : ℂ) := by
-          rw [← Complex.ofReal_mul, ← Real.rpow_add_one hu.ne', sub_add_cancel]
-        convert hd1.const_mul ((u ^ (a - 1) : ℝ) : ℂ) using 1
-        rw [← hpow]; ring)
-    exact hderiv.2.differentiableAt.differentiableWithinAt
-  have hG_diff : DifferentiableOn ℂ G U := fun z (hz : 0 < z.re) ↦
-    ((differentiableAt_id.cpow_const (Complex.mem_slitPlane_iff.mpr (Or.inl hz))).const_mul _
-      |>.differentiableWithinAt)
-  have hreal : ∀ r : ℝ, 0 < r → F (r : ℂ) = G (r : ℂ) := fun r hr ↦ by
-    have hF_eq : F (r : ℂ) = ((∫ u in Ioi (0 : ℝ), u ^ (a - 1) * Real.exp (-(r * u)) : ℝ) : ℂ) := by
-      dsimp only [F]
-      rw [setIntegral_congr_fun measurableSet_Ioi
-        (g := fun u : ℝ ↦ ((u ^ (a - 1) * Real.exp (-(r * u)) : ℝ) : ℂ))
-        (fun u _ ↦ by simp [Complex.ofReal_exp, neg_mul])]
-      exact integral_ofReal (𝕜 := ℂ)
-    rw [hF_eq, Real.integral_rpow_mul_exp_neg_mul_Ioi ha hr]
-    simp only [G, ← Complex.ofReal_cpow hr.le, ← Complex.ofReal_mul, one_div,
-      Real.inv_rpow hr.le, ← Real.rpow_neg hr.le, mul_comm]
-  let seq : ℕ → ℝ := fun n ↦ 1 + ((n : ℝ) + 1)⁻¹
-  have hseq_tendsto : Tendsto (fun n : ℕ ↦ (seq n : ℂ)) atTop (𝓝[≠] (1 : ℂ)) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ (.of_forall fun n h1 ↦ ?_)
-    · have h0 : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
-        tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-      exact (Complex.continuous_ofReal.tendsto (1 : ℝ)).comp
-        (by simpa [seq] using (tendsto_const_nhds (x := (1 : ℝ))).add h0)
-    · have := Complex.ofReal_eq_one.mp h1; dsimp [seq] at this
-      linarith [show (0 : ℝ) < ((n : ℝ) + 1)⁻¹ by positivity]
-  exact ((hF_diff.analyticOnNhd hU_open).eqOn_of_preconnected_of_frequently_eq
-    (hG_diff.analyticOnNhd hU_open) (convex_halfSpace_re_gt 0).isPreconnected (by simp [U])
-    (hseq_tendsto.frequently (Eventually.of_forall fun n ↦
-      hreal (seq n) (by dsimp [seq]; positivity)).frequently)) hw
-
 /-- Complex power-exponential Gamma integral: for `α > 0`, `b > 0`, and `w : ℂ` with `0 < w.re`,
 `∫ u in Ioi 0, (u ^ (b - 1) : ℂ) * Complex.exp (-w * (u ^ α : ℂ)) = (Γ(b / α) / α) * w ^ (-b / α)`.
 -/
@@ -485,18 +420,19 @@ theorem integral_Ioi_rpow_mul_cexp_neg_mul_rpow {α b : ℝ} (hα : 0 < α) (hb 
       (α⁻¹ * v ^ (α⁻¹ - 1)) •
         ((((v ^ α⁻¹) ^ (b - 1) : ℝ) : ℂ) * Complex.exp (-w * (((v ^ α⁻¹) ^ α : ℝ) : ℂ))) =
       ((α⁻¹ : ℝ) : ℂ) * ∫ v in Ioi (0 : ℝ),
-        ((v ^ (b / α - 1) : ℝ) : ℂ) * Complex.exp (-w * (v : ℂ)) := by
+        (v : ℂ) ^ (((b / α : ℝ) : ℂ) - 1) * Complex.exp (-(w * (v : ℂ))) := by
     rw [← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_Ioi fun v (hv : 0 < v) ↦ ?_
     have hvα : (v ^ α⁻¹) ^ α = v := by
       rw [← Real.rpow_mul hv.le, inv_mul_cancel₀ hα.ne', Real.rpow_one]
-    rw [Complex.real_smul, hvα, ← Real.rpow_mul hv.le]
+    rw [Complex.real_smul, hvα, ← Real.rpow_mul hv.le, ← Complex.ofReal_one, ← Complex.ofReal_sub,
+      ← Complex.ofReal_cpow hv.le, neg_mul]
     push_cast; rw [← mul_assoc, ← mul_assoc]; congr 1
     rw [mul_assoc, ← Complex.ofReal_mul, ← Real.rpow_add hv]
     congr 2
     rw [div_eq_mul_inv]; ring_nf
-  rw [hcongr, integral_Ioi_rpow_mul_cexp_neg_mul (div_pos hb hα) hw, ← mul_assoc,
-    ← Complex.ofReal_mul, inv_mul_eq_div]
+  rw [hcongr, Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos (by simpa using div_pos hb hα) hw,
+    Complex.Gamma_ofReal, ← Complex.ofReal_neg, ← mul_assoc, ← Complex.ofReal_mul, inv_mul_eq_div]
 
 private lemma ibp_rpow_mul_cexp_Icc {a R : ℝ} {w : ℂ} (hw : w ≠ 0) (hR : 1 ≤ R) :
     ∫ v in (1 : ℝ)..R, ((v ^ (a - 1) : ℝ) : ℂ) * Complex.exp (-w * (v : ℂ)) =
@@ -647,7 +583,15 @@ private lemma gamma_ibp_eps {a ε : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) (hε : 0 <
   let w : ℂ := (ε : ℂ) + Complex.I
   have hw_re : 0 < w.re := by simp [w, hε]
   have hw_ne : w ≠ 0 := fun h ↦ by have := congrArg Complex.re h; simp [w] at this; linarith
-  rw [← integral_Ioi_rpow_mul_cexp_neg_mul ha.1 hw_re]
+  have hGamma : (Real.Gamma a : ℂ) * w ^ ((-a : ℝ) : ℂ) =
+      ∫ v in Ioi (0 : ℝ), ((v ^ (a - 1) : ℝ) : ℂ) * Complex.exp (-w * (v : ℂ)) := by
+    have h := Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos (s := (a : ℂ)) (z := w)
+      (by simpa using ha.1) hw_re
+    rw [Complex.Gamma_ofReal, ← Complex.ofReal_neg] at h
+    rw [← h]
+    refine setIntegral_congr_fun measurableSet_Ioi fun v (hv : 0 < v) ↦ ?_
+    rw [← Complex.ofReal_one, ← Complex.ofReal_sub, ← Complex.ofReal_cpow hv.le, neg_mul]
+  rw [hGamma]
   have hint_full : IntegrableOn (fun v : ℝ ↦ ((v ^ (a - 1) : ℝ) : ℂ) *
       Complex.exp (-w * (v : ℂ))) (Ioi (0 : ℝ)) volume := by
     have hr : IntegrableOn (fun v : ℝ ↦ v ^ (a - 1) * Real.exp (-ε * v)) (Ioi (0 : ℝ)) volume := by

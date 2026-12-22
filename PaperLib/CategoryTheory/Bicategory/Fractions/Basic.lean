@@ -33,6 +33,11 @@ cofinal subclasses of `1`-morphisms (`IsCofinalIn`, `IsLocallySmallClass`,
   `CategoryTheory.Bicategory.Fraction.isoOfPrecomp`:
   `1`-morphisms, `2`-cell representatives, Pronk's equivalence relation, the hom-category structure
   on `Fraction W x y`, and precomposition isomorphism of fractions.
+
+## References
+
+* David Michael Roberts, *On certain 2-categories admitting localisation by bicategories of
+  fractions*, arXiv:1402.7108 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -145,7 +150,7 @@ theorem IsLocallySmallClass.mono {A'' A' : MorphismProperty B} (hle : A'' ≤ A'
   intro y
   have : Small.{w'} (Σ z : B, { g : z ⟶ y // A' g }) := h y
   refine small_of_injective (f := fun p : Σ z : B, { g : z ⟶ y // A'' g } ↦
-    (⟨p.1, ⟨p.2.1, hle _ p.2.2⟩⟩ : Σ z : B, { g : z ⟶ y // A' g })) ?_
+    (⟨p.1, ⟨p.2.val, hle _ p.2.property⟩⟩ : Σ z : B, { g : z ⟶ y // A' g })) ?_
   rintro ⟨z₁, ⟨g₁, hg₁⟩⟩ ⟨z₂, ⟨g₂, hg₂⟩⟩ heq
   cases heq
   rfl
@@ -191,7 +196,7 @@ class HasBicategoryOfFractions (W : MorphismProperty B) : Prop where
     ∃ (p : B) (v : p ⟶ c) (g : p ⟶ a'), W v ∧ Nonempty (g ≫ w ≅ v ≫ f)
   /-- BF4: `2`-morphisms postcomposed with `w ∈ W` lift up to precomposition with `v ∈ W`,
   preserving invertibility and agreeing uniquely up to further precomposition and `2`-isomorphism.
-  -/
+-/
   bf4 : ∀ ⦃x y z : B⦄ (f g : x ⟶ y) (w : y ⟶ z) (_ : W w) (α : f ≫ w ⟶ g ≫ w),
     ∃ (t : B) (v : t ⟶ x) (β : v ≫ f ⟶ v ≫ g),
       W v ∧ (v ◁ α) = (α_ v f w).inv ≫ (β ▷ w) ≫ (α_ v g w).hom ∧

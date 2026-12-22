@@ -1,6 +1,7 @@
 module
 
-public import TauCeti.Geometry.Hodge.Dual
+public import TauCeti.Geometry.Hodge.Dual.Basic
+public import TauCeti.Geometry.Hodge.Dual.Polarization
 public import TauCeti.Geometry.Hodge.Prod
 public import TauCeti.Geometry.Hodge.Substructure
 public import TauCeti.Geometry.Hodge.Tate.Twist
@@ -17,9 +18,9 @@ level, and low-level rigidity for pure Hodge structures (`TauCeti.Hodge.HodgeStr
    finite-dimensionality), `hs.pieceGradedEquiv p` identifies $H^{p, n-p}$ $\mathbb{C}$-linearly
    with $\mathrm{gr}_F^p W = F^p / F^{p+1}$, with inverse induced by `hs.proj p`, naturality under
    `HodgeStructureOn.IsMorphism`, and dimension identities on `[FiniteDimensional ℂ W]`.
-2. **Hodge support and Hodge level**: `hs.hodgeSupport : Finset ℤ` collects `{p | hs.piece p ≠ ⊥}`
-   with symmetry `p ↦ n - p`, emptiness iff `Subsingleton W`, effectivity in `[0, n]`, and
-   `∑ p ∈ hs.hodgeSupport, hs.proj p x = x`. Deligne's Hodge level `hs.hodgeLevel : ℕ` is
+2. **Hodge support and Hodge level**: extending `hs.hodgeSupport : Finset ℤ` from
+   `TauCeti.Geometry.Hodge.Decomposition` with emptiness iff `Subsingleton W`, effectivity in
+   `[0, n]`, and filtration dimension sums, Deligne's Hodge level `hs.hodgeLevel : ℕ` is
    `sup_{p ∈ hodgeSupport} |2p - n|`, agreeing with `HodgeType.level` on `[FiniteDimensional ℂ W]`.
 3. **Functorial and monoidal calculus**: parity congruence modulo `2` on `[Nontrivial W]` (with
    sharpness on subsingleton odd-weight carriers), invariance under `comap`, Tate twists, and
@@ -33,7 +34,7 @@ level, and low-level rigidity for pure Hodge structures (`TauCeti.Hodge.HodgeStr
 
 ## Main declarations
 
-- `TauCeti.Hodge.HodgeStructureOn.pieceGradedEquiv`, `TauCeti.Hodge.HodgeStructureOn.hodgeSupport`,
+- `TauCeti.Hodge.HodgeStructureOn.pieceGradedEquiv`,
   `TauCeti.Hodge.HodgeStructureOn.hodgeLevel`, `TauCeti.Hodge.HodgeType.support`,
   `TauCeti.Hodge.HodgeType.level`, `TauCeti.Hodge.HodgeStructureOn.hodgeType_level`.
 - `TauCeti.Hodge.HodgeStructureOn.IsMorphism.pieceMap`,
@@ -122,12 +123,12 @@ noncomputable def pieceGradedEquiv (hs : HodgeStructureOn W ω n) (p : ℤ) :
   invFun := ((hs.F (p + 1)).submoduleOf (hs.F p)).liftQ
     ((hs.proj p).codRestrict (hs.piece p) (hs.proj_mem p) ∘ₗ (hs.F p).subtype)
     fun y hy ↦ LinearMap.mem_ker.mpr (Subtype.ext (hs.proj_eq_zero_of_mem_F_of_lt hy (by omega)))
-  left_inv x := Subtype.ext (hs.proj_apply_of_mem x.2)
+  left_inv x := Subtype.ext (hs.proj_apply_of_mem x.property)
   right_inv z := Submodule.Quotient.induction_on _ z fun y ↦ by
-    change Submodule.Quotient.mk ⟨hs.proj p y.1, hs.piece_le_F p (hs.proj_mem p y.1)⟩ =
+    change Submodule.Quotient.mk ⟨hs.proj p y.val, hs.piece_le_F p (hs.proj_mem p y.val)⟩ =
       Submodule.Quotient.mk y
-    rw [Submodule.Quotient.eq]; change hs.proj p y.1 - y.1 ∈ hs.F (p + 1)
-    simpa only [neg_sub] using (hs.F (p + 1)).neg_mem (hs.sub_proj_mem_F_succ y.2)
+    rw [Submodule.Quotient.eq]; change hs.proj p y.val - y.val ∈ hs.F (p + 1)
+    simpa only [neg_sub] using (hs.F (p + 1)).neg_mem (hs.sub_proj_mem_F_succ y.property)
 
 theorem pieceGradedEquiv_def (hs : HodgeStructureOn W ω n) (p : ℤ) :
     (hs.pieceGradedEquiv p).toLinearMap =
@@ -136,18 +137,18 @@ theorem pieceGradedEquiv_def (hs : HodgeStructureOn W ω n) (p : ℤ) :
 /-- Evaluation of `pieceGradedEquiv` sends `x : hs.piece p` to its coset in `F^p / F^{p+1}`. -/
 @[simp, grind =]
 theorem pieceGradedEquiv_apply (hs : HodgeStructureOn W ω n) (p : ℤ) (x : hs.piece p) :
-    hs.pieceGradedEquiv p x = Submodule.Quotient.mk ⟨x.1, hs.piece_le_F p x.2⟩ := by rfl
+    hs.pieceGradedEquiv p x = Submodule.Quotient.mk ⟨x.val, hs.piece_le_F p x.property⟩ := by rfl
 
 /-- The inverse of `pieceGradedEquiv` maps a coset in `F^p / F^{p+1}` to its `p`-th Hodge
 projection. -/
 theorem pieceGradedEquiv_symm_mk (hs : HodgeStructureOn W ω n) (p : ℤ) (y : hs.F p) :
     (hs.pieceGradedEquiv p).symm (Submodule.Quotient.mk y) =
-      ⟨hs.proj p y.1, hs.proj_mem p y.1⟩ := by rfl
+      ⟨hs.proj p y.val, hs.proj_mem p y.val⟩ := by rfl
 
 /-- Coercing `(hs.pieceGradedEquiv p).symm (Submodule.Quotient.mk y)` to `W` gives `hs.proj p y`. -/
 @[simp, grind =]
 theorem coe_pieceGradedEquiv_symm_mk (hs : HodgeStructureOn W ω n) (p : ℤ) (y : hs.F p) :
-    ((hs.pieceGradedEquiv p).symm (Submodule.Quotient.mk y) : W) = hs.proj p y.1 := by rfl
+    ((hs.pieceGradedEquiv p).symm (Submodule.Quotient.mk y) : W) = hs.proj p y.val := by rfl
 
 /-- The `finrank` of `F^p / F^{p+1}` equals the `p`-th Hodge number. -/
 theorem finrank_F_quotient_eq_hodgeNumber (hs : HodgeStructureOn W ω n) (p : ℤ) :
@@ -162,26 +163,13 @@ theorem finrank_F_eq_finrank_F_succ_add_hodgeNumber [FiniteDimensional ℂ W]
   have hsub := (Submodule.submoduleOfEquivOfLe (hs.F_antitone (by omega : p ≤ p + 1))).finrank_eq
   rw [hs.finrank_F_quotient_eq_hodgeNumber p, hsub, add_comm] at hquot; exact hquot.symm
 
-/-- Finite **Hodge support** `{p : ℤ | hs.piece p ≠ ⊥}` of a pure Hodge structure. -/
-noncomputable def hodgeSupport (hs : HodgeStructureOn W ω n) : Finset ℤ :=
-  hs.finite_setOf_piece_ne_bot.toFinset
-
-theorem hodgeSupport_def (hs : HodgeStructureOn W ω n) :
-    hs.hodgeSupport = hs.finite_setOf_piece_ne_bot.toFinset := by rfl
-
-/-- Membership in `hs.hodgeSupport` characterizes nonzero Hodge components `hs.piece p ≠ ⊥`. -/
-@[simp, grind =]
-theorem mem_hodgeSupport_iff (hs : HodgeStructureOn W ω n) {p : ℤ} :
-    p ∈ hs.hodgeSupport ↔ hs.piece p ≠ ⊥ := by simp [hodgeSupport_def]
-
 theorem notMem_hodgeSupport_iff (hs : HodgeStructureOn W ω n) {p : ℤ} :
-    p ∉ hs.hodgeSupport ↔ hs.piece p = ⊥ := by rw [mem_hodgeSupport_iff, not_ne_iff]
+    p ∉ hs.hodgeSupport ↔ hs.piece p = ⊥ := by rw [mem_hodgeSupport, not_ne_iff]
 
 /-- **Conjugation symmetry of Hodge support**: `n - p ∈ hs.hodgeSupport ↔ p ∈ hs.hodgeSupport`. -/
 theorem sub_mem_hodgeSupport_iff (hs : HodgeStructureOn W ω n) {p : ℤ} :
-    n - p ∈ hs.hodgeSupport ↔ p ∈ hs.hodgeSupport := by
-  rw [mem_hodgeSupport_iff, mem_hodgeSupport_iff, ne_eq, ne_eq, ← hs.conj_piece p,
-    map_semilinear_eq_bot_iff ω.toEquiv.injective]
+    n - p ∈ hs.hodgeSupport ↔ p ∈ hs.hodgeSupport :=
+  ⟨fun h ↦ by simpa only [sub_sub_cancel] using hs.sub_mem_hodgeSupport h, hs.sub_mem_hodgeSupport⟩
 
 /-- The Hodge support is empty if and only if the ambient vector space is subsingleton. -/
 @[simp, grind =]
@@ -196,19 +184,12 @@ theorem hodgeSupport_eq_empty_iff (hs : HodgeStructureOn W ω n) :
 /-- Every pure Hodge structure on a nontrivial carrier has nonempty Hodge support. -/
 theorem hodgeSupport_nonempty [Nontrivial W] (hs : HodgeStructureOn W ω n) :
     hs.hodgeSupport.Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty, ne_eq, hodgeSupport_eq_empty_iff]; exact not_subsingleton W
+  rw [← Finset.ne_empty_iff_nonempty, ne_eq, hodgeSupport_eq_empty_iff]; exact not_subsingleton W
 
 /-- **Effectivity via Hodge support**: `hs.IsEffective ↔ ∀ p ∈ hs.hodgeSupport, 0 ≤ p ∧ p ≤ n`. -/
 theorem isEffective_iff_hodgeSupport (hs : HodgeStructureOn W ω n) :
     hs.IsEffective ↔ ∀ p ∈ hs.hodgeSupport, 0 ≤ p ∧ p ≤ n := by
-  simp only [hs.isEffective_iff_piece_ne_bot, mem_hodgeSupport_iff, Set.mem_Icc]
-
-/-- Every vector equals the sum of its Hodge projections over `hs.hodgeSupport`. -/
-@[simp]
-theorem sum_hodgeSupport_proj (hs : HodgeStructureOn W ω n) (x : W) :
-    ∑ p ∈ hs.hodgeSupport, hs.proj p x = x :=
-  hs.sum_proj_eq x fun p hp ↦ by
-    have hmem := hs.proj_mem p x; rwa [hs.notMem_hodgeSupport_iff.mp hp, Submodule.mem_bot] at hmem
+  simp only [hs.isEffective_iff_piece_ne_bot, mem_hodgeSupport, Set.mem_Icc]
 
 /-- On `[FiniteDimensional ℂ W]`, `finrank ℂ (hs.F p)` sums `h^{q, n-q}` over `q ≥ p` in
 `hs.hodgeSupport`. -/
@@ -223,7 +204,7 @@ theorem finrank_F_eq_sum_hodgeSupport [FiniteDimensional ℂ W]
     ?_ (fun r _ hr ↦ ?_) p (le_max_left _ _)
   · have hempty : ({q ∈ hs.hodgeSupport | max p b ≤ q} : Finset ℤ) = ∅ :=
       Finset.eq_empty_iff_forall_notMem.mpr fun q hq ↦ by
-        rw [Finset.mem_filter, mem_hodgeSupport_iff] at hq
+        rw [Finset.mem_filter, mem_hodgeSupport] at hq
         exact hq.1 (hs.piece_eq_bot_of_F_eq_bot hc hq.2)
     rw [hc, finrank_bot, hempty, Finset.sum_empty]
   · have hstep := hs.finrank_F_eq_finrank_F_succ_add_hodgeNumber (r - 1)
@@ -256,7 +237,7 @@ theorem hodgeLevel_def (hs : HodgeStructureOn W ω n) :
 /-- Every nonzero piece `hs.piece p ≠ ⊥` satisfies `(2 * p - n).natAbs ≤ hs.hodgeLevel`. -/
 theorem natAbs_two_mul_sub_le_hodgeLevel (hs : HodgeStructureOn W ω n) {p : ℤ}
     (hp : hs.piece p ≠ ⊥) : (2 * p - n).natAbs ≤ hs.hodgeLevel :=
-  Finset.le_sup (f := fun q : ℤ ↦ (2 * q - n).natAbs) (hs.mem_hodgeSupport_iff.mpr hp)
+  Finset.le_sup (f := fun q : ℤ ↦ (2 * q - n).natAbs) (hs.mem_hodgeSupport.mpr hp)
 
 /-- Upper-bound characterization of `hs.hodgeLevel`: `hs.hodgeLevel ≤ k` iff every nonzero Hodge
 component `hs.piece p ≠ ⊥` satisfies `(2 * p - n).natAbs ≤ k`. -/
@@ -316,7 +297,7 @@ theorem not_even_hodgeLevel_iff_of_subsingleton_of_odd [Subsingleton W]
 
 theorem mem_hodgeSupport_tateTwist_iff (hs : HodgeStructureOn W ω n) (m : ℤ) {p : ℤ} :
     p ∈ (hs.tateTwist m).hodgeSupport ↔ p + m ∈ hs.hodgeSupport := by
-  simp only [mem_hodgeSupport_iff, tateTwist_piece]
+  simp only [mem_hodgeSupport, tateTwist_piece]
 
 /-- **Tate-twist invariance of Hodge level**: `(hs.tateTwist m).hodgeLevel = hs.hodgeLevel`. -/
 @[simp]
@@ -356,8 +337,8 @@ theorem hodgeLevel_dual (hs : HodgeStructureOn W ω n) : hs.dual.hodgeLevel = hs
 theorem hodgeLevel_eq_zero_iff (hs : HodgeStructureOn W ω n) :
     hs.hodgeLevel = 0 ↔ ∀ p ∈ hs.hodgeSupport, 2 * p = n := by
   rw [← Nat.le_zero, hodgeLevel_le_iff]
-  exact ⟨fun h p hp ↦ by have := h p (hs.mem_hodgeSupport_iff.mp hp); omega,
-    fun h p hp ↦ by have := h p (hs.mem_hodgeSupport_iff.mpr hp); omega⟩
+  exact ⟨fun h p hp ↦ by have := h p (hs.mem_hodgeSupport.mp hp); omega,
+    fun h p hp ↦ by have := h p (hs.mem_hodgeSupport.mpr hp); omega⟩
 
 /-- **Level-`0` classification (component form)**: on `[Nontrivial W]`, `hs.hodgeLevel = 0` iff
 `n = 2 * m` and `hs.piece m = ⊤`. -/
@@ -370,10 +351,10 @@ theorem hodgeLevel_eq_zero_iff_exists_piece_eq_top [Nontrivial W] (hs : HodgeStr
     have hsupp : hs.hodgeSupport = {m} := by
       ext p; simp only [Finset.mem_singleton]
       exact ⟨fun hp ↦ by have := h p hp; have := h m hm; omega, fun hp ↦ hp ▸ hm⟩
-    rw [← hs.sum_hodgeSupport_proj x, hsupp, Finset.sum_singleton]; exact hs.proj_mem m x
+    rw [← hs.sum_proj_hodgeSupport x, hsupp, Finset.sum_singleton]; exact hs.proj_mem m x
   · by_contra hpm
     have hp_ne : p ≠ m := fun heq ↦ hpm (by omega)
-    obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp (hs.mem_hodgeSupport_iff.mp hp)
+    obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp (hs.mem_hodgeSupport.mp hp)
     exact hx0 ((hs.proj_apply_of_mem (htop ▸ Submodule.mem_top : x ∈ hs.piece m)).symm.trans
       (hs.proj_apply_eq_zero_of_mem_of_ne hx hp_ne))
 
@@ -404,14 +385,14 @@ private theorem I_zpow_eq_one_iff (k : ℤ) : Complex.I ^ k = 1 ↔ 4 ∣ k := b
 theorem weilOperator_eq_id_iff (hs : HodgeStructureOn W ω n) :
     hs.weilOperator = LinearMap.id ↔ ∀ p ∈ hs.hodgeSupport, 4 ∣ 2 * p - n := by
   refine ⟨fun h p hp ↦ ?_, fun h ↦ (hs.weilOperator_unique LinearMap.id fun p x hx ↦ ?_).symm⟩
-  · obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp (hs.mem_hodgeSupport_iff.mp hp)
+  · obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp (hs.mem_hodgeSupport.mp hp)
     have hx' : hs.weilOperator x = x := by rw [h]; rfl
     rw [hs.weilOperator_apply_of_mem hx] at hx'
     have hsmul : (Complex.I ^ (2 * p - n) - 1) • x = 0 := by rw [sub_smul, hx', one_smul, sub_self]
     exact (I_zpow_eq_one_iff _).mp (sub_eq_zero.mp ((smul_eq_zero.mp hsmul).resolve_right hx0))
   · rcases eq_or_ne x 0 with rfl | hx0
     · simp
-    · have hp := hs.mem_hodgeSupport_iff.mpr ((Submodule.ne_bot_iff _).mpr ⟨x, hx, hx0⟩)
+    · have hp := hs.mem_hodgeSupport.mpr ((Submodule.ne_bot_iff _).mpr ⟨x, hx, hx0⟩)
       rw [(I_zpow_eq_one_iff _).mpr (h p hp), one_smul, LinearMap.id_apply]
 
 /-- Every pure Hodge structure of Hodge level `0` has trivial Weil operator. -/
@@ -425,8 +406,8 @@ theorem weilOperator_eq_id_of_hodgeLevel_eq_zero (hs : HodgeStructureOn W ω n)
 theorem hodgeLevel_le_one_iff_of_odd (hs : HodgeStructureOn W ω n) {m : ℤ} (hn : n = 2 * m + 1) :
     hs.hodgeLevel ≤ 1 ↔ ∀ p ∈ hs.hodgeSupport, p = m ∨ p = m + 1 := by
   rw [hodgeLevel_le_iff]
-  exact ⟨fun h p hp ↦ by have := h p (hs.mem_hodgeSupport_iff.mp hp); omega,
-    fun h p hp ↦ by have := h p (hs.mem_hodgeSupport_iff.mpr hp); omega⟩
+  exact ⟨fun h p hp ↦ by have := h p (hs.mem_hodgeSupport.mp hp); omega,
+    fun h p hp ↦ by have := h p (hs.mem_hodgeSupport.mpr hp); omega⟩
 
 /-- **Level-`1` classification via Tate twist**: for `n = 2 * m + 1`, `hs.hodgeLevel ≤ 1` iff
 `(hs.tateTwist m).IsEffective`. -/
@@ -483,7 +464,7 @@ theorem pieceMap_def (hg : IsMorphism hs₁ hs₂ g) (p : ℤ) :
 
 @[simp, grind =]
 theorem coe_pieceMap_apply (hg : IsMorphism hs₁ hs₂ g) (p : ℤ) (x : hs₁.piece p) :
-    (hg.pieceMap p x : W₂) = g x.1 := by rfl
+    (hg.pieceMap p x : W₂) = g x.val := by rfl
 
 @[simp]
 theorem pieceMap_id (hs : HodgeStructureOn W₁ ω₁ n) (p : ℤ) :
@@ -500,17 +481,17 @@ noncomputable def gradedMap (hg : IsMorphism hs₁ hs₂ g) (p : ℤ) :
       (hs₂.F p ⧸ (hs₂.F (p + 1)).submoduleOf (hs₂.F p)) :=
   Submodule.mapQ ((hs₁.F (p + 1)).submoduleOf (hs₁.F p)) ((hs₂.F (p + 1)).submoduleOf (hs₂.F p))
     (g.restrict fun x hx ↦ hg.map_F_le p ⟨x, hx, rfl⟩)
-    fun x hx ↦ hg.map_F_le (p + 1) ⟨x.1, hx, rfl⟩
+    fun x hx ↦ hg.map_F_le (p + 1) ⟨x.val, hx, rfl⟩
 
 theorem gradedMap_def (hg : IsMorphism hs₁ hs₂ g) (p : ℤ) :
     hg.gradedMap p = Submodule.mapQ ((hs₁.F (p + 1)).submoduleOf (hs₁.F p))
       ((hs₂.F (p + 1)).submoduleOf (hs₂.F p)) (g.restrict fun x hx ↦ hg.map_F_le p ⟨x, hx, rfl⟩)
-      fun x hx ↦ hg.map_F_le (p + 1) ⟨x.1, hx, rfl⟩ := by rfl
+      fun x hx ↦ hg.map_F_le (p + 1) ⟨x.val, hx, rfl⟩ := by rfl
 
 @[simp, grind =]
 theorem gradedMap_mk (hg : IsMorphism hs₁ hs₂ g) (p : ℤ) (x : hs₁.F p) :
     hg.gradedMap p (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨g x.1, hg.map_F_le p ⟨x.1, x.2, rfl⟩⟩ := by rfl
+      Submodule.Quotient.mk ⟨g x.val, hg.map_F_le p ⟨x.val, x.property, rfl⟩⟩ := by rfl
 
 @[simp]
 theorem gradedMap_id (hs : HodgeStructureOn W₁ ω₁ n) (p : ℤ) :
@@ -531,15 +512,16 @@ theorem pieceGradedEquiv_symm_comp_gradedMap (hg : IsMorphism hs₁ hs₂ g) (p 
     (hs₂.pieceGradedEquiv p).symm.toLinearMap ∘ₗ hg.gradedMap p =
       hg.pieceMap p ∘ₗ (hs₁.pieceGradedEquiv p).symm.toLinearMap := by
   refine LinearMap.ext fun z ↦ Submodule.Quotient.induction_on _ z fun x ↦ Subtype.ext ?_
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, gradedMap_mk, coe_pieceGradedEquiv_symm_mk,
-    coe_pieceMap_apply] using hg.proj_apply p x.1
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, gradedMap_mk,
+    coe_pieceGradedEquiv_symm_mk,
+    coe_pieceMap_apply] using hg.proj_apply p x.val
 
 /-- An injective morphism of pure Hodge structures does not increase Hodge level. -/
 theorem hodgeLevel_le_of_injective (hg : IsMorphism hs₁ hs₂ g) (hgi : Function.Injective g) :
     hs₁.hodgeLevel ≤ hs₂.hodgeLevel := by
   refine Finset.sup_mono fun p hp ↦ ?_
-  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp (hs₁.mem_hodgeSupport_iff.mp hp)
-  exact hs₂.mem_hodgeSupport_iff.mpr ((Submodule.ne_bot_iff _).mpr
+  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp (hs₁.mem_hodgeSupport.mp hp)
+  exact hs₂.mem_hodgeSupport.mpr ((Submodule.ne_bot_iff _).mpr
     ⟨g x, hg.map_piece_le p ⟨x, hx, rfl⟩, fun h0 ↦ hx0 (hgi (by simpa using h0))⟩)
 
 /-- A surjective morphism of pure Hodge structures does not increase Hodge level. -/
@@ -548,7 +530,7 @@ theorem hodgeLevel_le_of_surjective (hg : IsMorphism hs₁ hs₂ g) (hgs : Funct
   refine Finset.sup_mono fun p hp ↦ ?_
   have hpiece : hs₂.piece p = (hs₁.piece p).map g := by
     simpa only [LinearMap.range_eq_top.mpr hgs, top_inf_eq] using hg.range_inf_piece p
-  rw [mem_hodgeSupport_iff] at hp ⊢; exact fun hbot ↦ hp (by rw [hpiece, hbot, Submodule.map_bot])
+  rw [mem_hodgeSupport] at hp ⊢; exact fun hbot ↦ hp (by rw [hpiece, hbot, Submodule.map_bot])
 
 /-- A bijective morphism of pure Hodge structures preserves Hodge level. -/
 theorem hodgeLevel_eq_of_bijective (hg : IsMorphism hs₁ hs₂ g) (hgb : Function.Bijective g) :
@@ -564,17 +546,17 @@ of `U` and `W₁ ⧸ U`. -/
 theorem hodgeSupport_eq_union (hU : hs₁.IsSubstructure U) :
     hs₁.hodgeSupport = hU.hodgeStructure.hodgeSupport ∪ hU.quotient.hodgeSupport := by
   refine le_antisymm (fun p hp ↦ ?_) (Finset.union_subset (fun p hp ↦ ?_) fun p hp ↦ ?_)
-  · rw [Finset.mem_union, mem_hodgeSupport_iff, mem_hodgeSupport_iff, hU.hodgeStructure_piece,
+  · rw [Finset.mem_union, mem_hodgeSupport, mem_hodgeSupport, hU.hodgeStructure_piece,
       hU.quotient_piece]
-    obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp (hs₁.mem_hodgeSupport_iff.mp hp)
+    obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp (hs₁.mem_hodgeSupport.mp hp)
     by_cases hxU : x ∈ U
     · exact Or.inl ((Submodule.ne_bot_iff _).mpr ⟨⟨x, hxU⟩, hx, Subtype.coe_ne_coe.mp hx0⟩)
     · refine Or.inr ((Submodule.ne_bot_iff _).mpr ⟨U.mkQ x, Submodule.mem_map_of_mem hx, ?_⟩)
       rwa [Submodule.mkQ_apply, ne_eq, Submodule.Quotient.mk_eq_zero]
-  · rw [mem_hodgeSupport_iff, hU.hodgeStructure_piece] at hp
-    exact hs₁.mem_hodgeSupport_iff.mpr fun h ↦ hp (by rw [h, Submodule.comap_bot, U.ker_subtype])
-  · rw [mem_hodgeSupport_iff, hU.quotient_piece] at hp
-    exact hs₁.mem_hodgeSupport_iff.mpr fun h ↦ hp (by rw [h, Submodule.map_bot])
+  · rw [mem_hodgeSupport, hU.hodgeStructure_piece] at hp
+    exact hs₁.mem_hodgeSupport.mpr fun h ↦ hp (by rw [h, Submodule.comap_bot, U.ker_subtype])
+  · rw [mem_hodgeSupport, hU.quotient_piece] at hp
+    exact hs₁.mem_hodgeSupport.mpr fun h ↦ hp (by rw [h, Submodule.map_bot])
 
 /-- **Short-exact-sequence maximum formula**: `hs₁.hodgeLevel` is the maximum of the levels of `U`
 and `W₁ ⧸ U`. -/
@@ -599,7 +581,7 @@ end IsSubstructure
 theorem hodgeSupport_comap (e : W₁ ≃ₗ[ℂ] W₂)
     (he : ∀ x, e (ω₁.toEquiv x) = ω₂.toEquiv (e x)) (hs : HodgeStructureOn W₂ ω₂ n) :
     (hs.comap e he).hodgeSupport = hs.hodgeSupport := by
-  ext p; simp only [mem_hodgeSupport_iff, comap_piece, ne_eq, Submodule.comap_equiv_eq_map_symm,
+  ext p; simp only [mem_hodgeSupport, comap_piece, ne_eq, Submodule.comap_equiv_eq_map_symm,
     map_semilinear_eq_bot_iff e.symm.injective]
 
 /-- Pullback along a conjugation-equivariant linear equivalence preserves Hodge level. -/
@@ -623,7 +605,7 @@ private theorem prod_eq_bot_iff {A : Submodule ℂ W₁} {B : Submodule ℂ W₂
 theorem hodgeSupport_prod (hs : HodgeStructureOn W₁ ω₁ n) (hs' : HodgeStructureOn W₂ ω₂ n)
     (hΩ : ∀ x : W₁ × W₂, Ω.toEquiv x = (ω₁.toEquiv x.1, ω₂.toEquiv x.2)) :
     (hs.prod hs' hΩ).hodgeSupport = hs.hodgeSupport ∪ hs'.hodgeSupport := by
-  ext p; simp only [mem_hodgeSupport_iff, prod_piece, ne_eq, prod_eq_bot_iff, not_and_or,
+  ext p; simp only [mem_hodgeSupport, prod_piece, ne_eq, prod_eq_bot_iff, not_and_or,
     Finset.mem_union]
 
 /-- The Hodge level of a direct-sum pure Hodge structure is the maximum of the two levels. -/
@@ -647,16 +629,16 @@ theorem mem_hodgeSupport_tensorProduct_iff (hs₁ : HodgeStructureOn W₁ ω₁ 
     (hs₂ : HodgeStructureOn W₂ ω₂ n₂) {p : ℤ} :
     p ∈ (hs₁.tensorProduct hs₂).hodgeSupport ↔
       ∃ r ∈ hs₁.hodgeSupport, p - r ∈ hs₂.hodgeSupport := by
-  rw [mem_hodgeSupport_iff]
+  rw [mem_hodgeSupport]
   refine ⟨fun hp ↦ ?_, fun ⟨r, hr, hs⟩ ↦ ?_⟩
   · by_contra! hbot; refine hp (bot_unique ?_)
     rw [tensorProduct_piece_eq_iSup]; refine iSup_le fun r ↦ ?_
     by_cases hr : hs₁.piece r = ⊥
     · rw [hr, Submodule.map₂_bot_left]
-    · rw [hs₂.notMem_hodgeSupport_iff.mp (hbot r (hs₁.mem_hodgeSupport_iff.mpr hr)),
+    · rw [hs₂.notMem_hodgeSupport_iff.mp (hbot r (hs₁.mem_hodgeSupport.mpr hr)),
         Submodule.map₂_bot_right]
-  · obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp (hs₁.mem_hodgeSupport_iff.mp hr)
-    obtain ⟨y, hy, hy0⟩ := (Submodule.ne_bot_iff _).mp (hs₂.mem_hodgeSupport_iff.mp hs)
+  · obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp (hs₁.mem_hodgeSupport.mp hr)
+    obtain ⟨y, hy, hy0⟩ := (Submodule.ne_bot_iff _).mp (hs₂.mem_hodgeSupport.mp hs)
     refine (Submodule.ne_bot_iff _).mpr ⟨x ⊗ₜ[ℂ] y, ?_, tmul_ne_zero_of_ne_zero hx0 hy0⟩
     simpa only [add_sub_cancel] using hs₁.tmul_mem_tensorProduct hs₂ hx hy
 
@@ -666,11 +648,11 @@ theorem hodgeLevel_tensorProduct_le (hs₁ : HodgeStructureOn W₁ ω₁ n₁)
     (hs₁.tensorProduct hs₂).hodgeLevel ≤ hs₁.hodgeLevel + hs₂.hodgeLevel := by
   rw [hodgeLevel_le_iff]; intro p hp
   obtain ⟨r, hr, hs⟩ := (hs₁.mem_hodgeSupport_tensorProduct_iff hs₂).mp
-    ((hs₁.tensorProduct hs₂).mem_hodgeSupport_iff.mpr hp)
+    ((hs₁.tensorProduct hs₂).mem_hodgeSupport.mpr hp)
   rw [show 2 * p - (n₁ + n₂) = (2 * r - n₁) + (2 * (p - r) - n₂) by ring]
   exact (Int.natAbs_add_le _ _).trans
-    (Nat.add_le_add (hs₁.natAbs_two_mul_sub_le_hodgeLevel (hs₁.mem_hodgeSupport_iff.mp hr))
-      (hs₂.natAbs_two_mul_sub_le_hodgeLevel (hs₂.mem_hodgeSupport_iff.mp hs)))
+    (Nat.add_le_add (hs₁.natAbs_two_mul_sub_le_hodgeLevel (hs₁.mem_hodgeSupport.mp hr))
+      (hs₂.natAbs_two_mul_sub_le_hodgeLevel (hs₂.mem_hodgeSupport.mp hs)))
 
 /-- **Exact additivity of Hodge level under tensor product** on nontrivial carriers (without
 finite-dimensionality). -/
@@ -684,7 +666,7 @@ theorem hodgeLevel_tensorProduct [Nontrivial W₁] [Nontrivial W₂]
   have hmem : p₁ + p₂ ∈ (hs₁.tensorProduct hs₂).hodgeSupport :=
     (hs₁.mem_hodgeSupport_tensorProduct_iff hs₂).mpr ⟨p₁, hp₁, by simpa only [add_sub_cancel_left]⟩
   have hle := (hs₁.tensorProduct hs₂).natAbs_two_mul_sub_le_hodgeLevel
-    ((hs₁.tensorProduct hs₂).mem_hodgeSupport_iff.mp hmem)
+    ((hs₁.tensorProduct hs₂).mem_hodgeSupport.mp hmem)
   have hexp : 2 * (p₁ + p₂) - (n₁ + n₂) = (hs₁.hodgeLevel : ℤ) + (hs₂.hodgeLevel : ℤ) := by
     calc 2 * (p₁ + p₂) - (n₁ + n₂) = (2 * p₁ - n₁) + (2 * p₂ - n₂) := by ring
       _ = (hs₁.hodgeLevel : ℤ) + (hs₂.hodgeLevel : ℤ) := by rw [h₁, h₂]
@@ -838,7 +820,7 @@ theorem swapBidegree_piece_snd (p q n : ℤ) (hpq : p ≠ q) (hn : p + q = n) :
 theorem swapBidegree_hodgeSupport (p q n : ℤ) (hpq : p ≠ q) (hn : p + q = n) :
     (swapBidegree p q n hpq hn).hodgeSupport = {p, q} := by
   ext r
-  simp only [HodgeStructureOn.mem_hodgeSupport_iff, Finset.mem_insert, Finset.mem_singleton]
+  simp only [HodgeStructureOn.mem_hodgeSupport, Finset.mem_insert, Finset.mem_singleton]
   by_cases hrp : r = p
   · subst hrp; simp only [swapBidegree_piece_fst, true_or, iff_true]
     exact (Submodule.ne_bot_iff _).mpr ⟨(1, 0), by simp, by simp⟩

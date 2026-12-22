@@ -43,6 +43,11 @@ M-estimation for complex Hermitian scatter and covariance matrices on canonical 
   `Matrix.re_dotProduct_inv_mul_vecMulVec_mul_inv`,
   `ProbabilityTheory.hasDerivAt_scatterMObjective_add_smul_vecMulVec`,
   `ProbabilityTheory.jaffer_condition_of_isLocalMin`.
+
+## References
+
+* Christoph F. Mecklenbräuker, Peter Gerstoft, Esa Ollila, Yongsung Park, *Robust and Sparse
+  M-Estimation of DOA*, arXiv:2301.06213 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

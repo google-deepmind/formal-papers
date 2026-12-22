@@ -49,10 +49,10 @@ theorem weightedFracCumPastEntropy_empiricalCdfOfFintype_eq {n : ℕ} [NeZero n]
         (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) ψ γ s =
       (Real.Gamma (γ + 1))⁻¹ *
         ∑ l ∈ (Finset.Ico 1 n).attach,
-          ((l.1 : ℝ) / n) * (-Real.log ((l.1 : ℝ) / n)) ^ γ *
+          ((l.val : ℝ) / n) * (-Real.log ((l.val : ℝ) / n)) ^ γ *
             ∫ t in Set.Ioo
-              (x (Tuple.sort x ⟨l.1 - 1, by have := Finset.mem_Ico.mp l.2; omega⟩))
-              (x (Tuple.sort x ⟨l.1, (Finset.mem_Ico.mp l.2).2⟩)), ψ t := by
+              (x (Tuple.sort x ⟨l.val - 1, by have := Finset.mem_Ico.mp l.property; omega⟩))
+              (x (Tuple.sort x ⟨l.val, (Finset.mem_Ico.mp l.property).2⟩)), ψ t := by
   have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
   rw [weightedFracCumPastEntropy_def]
   congr 1
@@ -65,33 +65,33 @@ theorem weightedFracCumPastEntropy_empiricalCdfOfFintype_eq {n : ℕ} [NeZero n]
     congr 1
     simp [Set.indicator_apply]
   have hIoo_cdf : ∀ l : {l : ℕ // l ∈ Finset.Ico 1 n},
-      ∀ t ∈ Set.Ioo (sx ⟨l.1 - 1, by have := Finset.mem_Ico.mp l.2; omega⟩)
-        (sx ⟨l.1, (Finset.mem_Ico.mp l.2).2⟩),
-      cdf (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) t = (l.1 : ℝ) / n := by
+      ∀ t ∈ Set.Ioo (sx ⟨l.val - 1, by have := Finset.mem_Ico.mp l.property; omega⟩)
+        (sx ⟨l.val, (Finset.mem_Ico.mp l.property).2⟩),
+      cdf (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) t = (l.val : ℝ) / n := by
     intro l t ht
-    have hlt_n : l.1 < n := (Finset.mem_Ico.mp l.2).2
+    have hlt_n : l.val < n := (Finset.mem_Ico.mp l.property).2
     rw [hcdf_eq t, div_eq_inv_mul]
     congr 1
     have hcard_sort : #{j : Fin n | sx j ≤ t} = #{i : Fin n | x i ≤ t} :=
       Finset.card_equiv (Tuple.sort x) (by simp [sx])
     rw [← hcard_sort]
     have hfilter : Finset.univ.filter (fun j : Fin n ↦ sx j ≤ t) =
-        Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < l.1) := by
+        Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < l.val) := by
       ext j
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · intro hjt
         by_contra hge
-        have hle : (⟨l.1, hlt_n⟩ : Fin n) ≤ j := Fin.mk_le_mk.mpr (not_lt.mp hge)
+        have hle : (⟨l.val, hlt_n⟩ : Fin n) ≤ j := Fin.mk_le_mk.mpr (not_lt.mp hge)
         exact (ht.2.trans_le (hsx_mono hle)).not_ge hjt
       · intro hjl
-        have hle : j ≤ (⟨l.1 - 1, by have := Finset.mem_Ico.mp l.2; omega⟩ : Fin n) :=
+        have hle : j ≤ (⟨l.val - 1, by have := Finset.mem_Ico.mp l.property; omega⟩ : Fin n) :=
           Fin.mk_le_mk.mpr (by omega)
         exact ((hsx_mono hle).trans_lt ht.1).le
     rw [hfilter]
-    have hcard_lt : #{j : Fin n | (j : ℕ) < l.1} = l.1 := by
-      have himg : (Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < l.1)).image Fin.val =
-          Finset.range l.1 := by
+    have hcard_lt : #{j : Fin n | (j : ℕ) < l.val} = l.val := by
+      have himg : (Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < l.val)).image Fin.val =
+          Finset.range l.val := by
         ext k
         simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
           Finset.mem_range]
@@ -104,29 +104,29 @@ theorem weightedFracCumPastEntropy_empiricalCdfOfFintype_eq {n : ℕ} [NeZero n]
     ψ t * cdf (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) t *
       (-Real.log (cdf (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) t)) ^ γ
   let I : {l : ℕ // l ∈ Finset.Ico 1 n} → Set ℝ := fun l ↦
-    Set.Ioo (sx ⟨l.1 - 1, by have := Finset.mem_Ico.mp l.2; omega⟩)
-      (sx ⟨l.1, (Finset.mem_Ico.mp l.2).2⟩)
+    Set.Ioo (sx ⟨l.val - 1, by have := Finset.mem_Ico.mp l.property; omega⟩)
+      (sx ⟨l.val, (Finset.mem_Ico.mp l.property).2⟩)
   have hsub_s : ∀ l : {l : ℕ // l ∈ Finset.Ico 1 n}, I l ⊆ supportInterval s := by
     intro l t ht
-    have hlt_n : l.1 < n := (Finset.mem_Ico.mp l.2).2
-    have h0_le : 0 ≤ sx ⟨l.1 - 1, by have := Finset.mem_Ico.mp l.2; omega⟩ :=
-      hx0 (Tuple.sort x ⟨l.1 - 1, by have := Finset.mem_Ico.mp l.2; omega⟩)
+    have hlt_n : l.val < n := (Finset.mem_Ico.mp l.property).2
+    have h0_le : 0 ≤ sx ⟨l.val - 1, by have := Finset.mem_Ico.mp l.property; omega⟩ :=
+      hx0 (Tuple.sort x ⟨l.val - 1, by have := Finset.mem_Ico.mp l.property; omega⟩)
     exact ⟨h0_le.trans_lt ht.1,
       ((ENNReal.ofReal_lt_ofReal_iff ((h0_le.trans_lt ht.1).trans ht.2)).mpr ht.2).trans_le
-        (hxs (Tuple.sort x ⟨l.1, hlt_n⟩))⟩
+        (hxs (Tuple.sort x ⟨l.val, hlt_n⟩))⟩
   have hdisj :
       ((Finset.Ico 1 n).attach : Set {l : ℕ // l ∈ Finset.Ico 1 n}).PairwiseDisjoint I := by
     intro l₁ _ l₂ _ hne
     rw [Function.onFun, Set.disjoint_left]
     intro t ht₁ ht₂
-    have hne_val : l₁.1 ≠ l₂.1 := fun h ↦ hne (Subtype.ext h)
+    have hne_val : l₁.val ≠ l₂.val := fun h ↦ hne (Subtype.ext h)
     rcases lt_or_gt_of_ne hne_val with h12 | h21
-    · have hle : (⟨l₁.1, (Finset.mem_Ico.mp l₁.2).2⟩ : Fin n) ≤
-          ⟨l₂.1 - 1, by have := Finset.mem_Ico.mp l₂.2; omega⟩ :=
+    · have hle : (⟨l₁.val, (Finset.mem_Ico.mp l₁.property).2⟩ : Fin n) ≤
+          ⟨l₂.val - 1, by have := Finset.mem_Ico.mp l₂.property; omega⟩ :=
         Fin.mk_le_mk.mpr (by omega)
       exact (ht₁.2.trans_le (hsx_mono hle)).not_gt ht₂.1
-    · have hle : (⟨l₂.1, (Finset.mem_Ico.mp l₂.2).2⟩ : Fin n) ≤
-          ⟨l₁.1 - 1, by have := Finset.mem_Ico.mp l₁.2; omega⟩ :=
+    · have hle : (⟨l₂.val, (Finset.mem_Ico.mp l₂.property).2⟩ : Fin n) ≤
+          ⟨l₁.val - 1, by have := Finset.mem_Ico.mp l₁.property; omega⟩ :=
         Fin.mk_le_mk.mpr (by omega)
       exact (ht₂.2.trans_le (hsx_mono hle)).not_gt ht₁.1
   have hae : (supportInterval s).indicator f =ᵐ[volume]
@@ -151,7 +151,7 @@ theorem weightedFracCumPastEntropy_empiricalCdfOfFintype_eq {n : ℕ} [NeZero n]
         intro l _
         rw [Set.indicator_of_notMem]
         intro htl
-        exact (hlt0.trans_le (hsx_mono (Fin.mk_le_mk.mpr (Nat.zero_le (l.1 - 1))))).not_gt htl.1
+        exact (hlt0.trans_le (hsx_mono (Fin.mk_le_mk.mpr (Nat.zero_le (l.val - 1))))).not_gt htl.1
       · have hgt0 : sx ⟨0, hn⟩ < t := lt_of_le_of_ne (not_lt.mp hlt0) (hnot_mem ⟨0, hn⟩).symm
         by_cases hge_last : sx ⟨n - 1, by omega⟩ ≤ t
         · have hcdf1 : cdf (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) t = 1 := by
@@ -168,7 +168,7 @@ theorem weightedFracCumPastEntropy_empiricalCdfOfFintype_eq {n : ℕ} [NeZero n]
           intro l _
           rw [Set.indicator_of_notMem]
           intro htl
-          have hlt_n := (Finset.mem_Ico.mp l.2).2
+          have hlt_n := (Finset.mem_Ico.mp l.property).2
           exact ((hsx_mono (Fin.mk_le_mk.mpr (Nat.le_pred_of_lt hlt_n))).trans hge_last).not_gt
             htl.2
         · have hlt_last : t < sx ⟨n - 1, by omega⟩ := not_le.mp hge_last
@@ -210,13 +210,13 @@ theorem weightedFracCumPastEntropy_empiricalCdfOfFintype_eq {n : ℕ} [NeZero n]
   have hint_I : ∀ l ∈ (Finset.Ico 1 n).attach, Integrable ((I l).indicator f) volume := fun l _ ↦ by
     rw [integrable_indicator_iff measurableSet_Ioo]
     have hcongr : Set.EqOn f
-        (fun t ↦ ψ t * (((l.1 : ℝ) / n) * (-Real.log ((l.1 : ℝ) / n)) ^ γ)) (I l) := by
+        (fun t ↦ ψ t * (((l.val : ℝ) / n) * (-Real.log ((l.val : ℝ) / n)) ^ γ)) (I l) := by
       intro t ht
       dsimp only [f]
       rw [hIoo_cdf l t ht, mul_assoc]
     have hint_l : IntegrableOn
-        (fun t ↦ ψ t * (((l.1 : ℝ) / n) * (-Real.log ((l.1 : ℝ) / n)) ^ γ)) (I l) :=
-      (hψ_int l.1 l.2).mul_const _
+        (fun t ↦ ψ t * (((l.val : ℝ) / n) * (-Real.log ((l.val : ℝ) / n)) ^ γ)) (I l) :=
+      (hψ_int l.val l.property).mul_const _
     exact hint_l.congr_fun (fun t ht ↦ (hcongr ht).symm) measurableSet_Ioo
   have hsum_int : (∫ t, ∑ l ∈ (Finset.Ico 1 n).attach, (I l).indicator f t) =
       ∑ l ∈ (Finset.Ico 1 n).attach, ∫ t, (I l).indicator f t := by
@@ -244,11 +244,11 @@ theorem weightedFracCumPastEntropy_empiricalCdfOfFintype_eq {n : ℕ} [NeZero n]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   dsimp only [I]
   rw [integral_indicator measurableSet_Ioo]
-  have hcongr : ∫ t in Set.Ioo (sx ⟨l.1 - 1, by have := Finset.mem_Ico.mp l.2; omega⟩)
-      (sx ⟨l.1, (Finset.mem_Ico.mp l.2).2⟩), f t =
-      ∫ t in Set.Ioo (sx ⟨l.1 - 1, by have := Finset.mem_Ico.mp l.2; omega⟩)
-        (sx ⟨l.1, (Finset.mem_Ico.mp l.2).2⟩),
-        ψ t * (((l.1 : ℝ) / n) * (-Real.log ((l.1 : ℝ) / n)) ^ γ) := by
+  have hcongr : ∫ t in Set.Ioo (sx ⟨l.val - 1, by have := Finset.mem_Ico.mp l.property; omega⟩)
+      (sx ⟨l.val, (Finset.mem_Ico.mp l.property).2⟩), f t =
+      ∫ t in Set.Ioo (sx ⟨l.val - 1, by have := Finset.mem_Ico.mp l.property; omega⟩)
+        (sx ⟨l.val, (Finset.mem_Ico.mp l.property).2⟩),
+        ψ t * (((l.val : ℝ) / n) * (-Real.log ((l.val : ℝ) / n)) ^ γ) := by
     refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
     dsimp only [f]
     rw [hIoo_cdf l t ht, mul_assoc]

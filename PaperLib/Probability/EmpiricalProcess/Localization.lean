@@ -33,6 +33,11 @@ probability spaces, building on `PaperLib.Probability.EmpiricalProcess.StarHull`
 - `ProbabilityTheory.exists_bool_bernoulli_localized_witness`: concrete `[Nontrivial]`
   non-vacuity witness on `Bool` instantiating critical-radius existence and localized
   excess-risk concentration.
+
+## References
+
+* Zihao Li, Hui Lan, Vasilis Syrgkanis, Mengdi Wang, Masatoshi Uehara, *Regularized DeepIV with
+  Model Selection*, arXiv:2403.04236 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -152,18 +157,20 @@ private lemma bousquet_countable_class_tail_le {α : Type*} [MeasurableSpace α]
   let ι := ↥𝒟
   have _ : Countable ι := hcnt.to_subtype
   have _ : Nonempty ι := hne.to_subtype
-  let φ : ι → α → ℝ := fun j x ↦ j.1 x - ∫ y, j.1 y ∂μ
-  have hφ_meas : ∀ j : ι, Measurable (φ j) := fun j ↦ (hmeas j.1 j.2).sub measurable_const
-  have hint_j : ∀ j : ι, Integrable j.1 μ := fun j ↦
-    Integrable.of_bound (hmeas j.1 j.2).aestronglyMeasurable A
-      (ae_of_all μ fun x ↦ (Real.norm_eq_abs _).trans_le (hbdd j.1 j.2 x))
-  have hint_abs_le : ∀ j : ι, |∫ y, j.1 y ∂μ| ≤ A := fun j ↦ by
-    calc |∫ y, j.1 y ∂μ| ≤ ∫ y, |j.1 y| ∂μ := by
-          simpa [Real.norm_eq_abs] using norm_integral_le_integral_norm j.1
-      _ ≤ ∫ _ : α, A ∂μ := integral_mono (hint_j j).abs (integrable_const A) (hbdd j.1 j.2)
+  let φ : ι → α → ℝ := fun j x ↦ j.val x - ∫ y, j.val y ∂μ
+  have hφ_meas : ∀ j : ι, Measurable (φ j) :=
+    fun j ↦ (hmeas j.val j.property).sub measurable_const
+  have hint_j : ∀ j : ι, Integrable j.val μ := fun j ↦
+    Integrable.of_bound (hmeas j.val j.property).aestronglyMeasurable A
+      (ae_of_all μ fun x ↦ (Real.norm_eq_abs _).trans_le (hbdd j.val j.property x))
+  have hint_abs_le : ∀ j : ι, |∫ y, j.val y ∂μ| ≤ A := fun j ↦ by
+    calc |∫ y, j.val y ∂μ| ≤ ∫ y, |j.val y| ∂μ := by
+          simpa [Real.norm_eq_abs] using norm_integral_le_integral_norm j.val
+      _ ≤ ∫ _ : α, A ∂μ :=
+          integral_mono (hint_j j).abs (integrable_const A) (hbdd j.val j.property)
       _ = A := by simp
   have hφ_bdd : ∀ j : ι, ∀ x, |φ j x| ≤ 2 * A := fun j x ↦ by
-    linarith [abs_sub (j.1 x) (∫ y, j.1 y ∂μ), hbdd j.1 j.2 x, hint_abs_le j]
+    linarith [abs_sub (j.val x) (∫ y, j.val y ∂μ), hbdd j.val j.property x, hint_abs_le j]
   have hX_meas : ∀ i : Fin n, Measurable (fun ω : Fin n → α ↦ ω i) := fun i ↦ measurable_pi_apply i
   have hX_indep : iIndepFun (fun (i : Fin n) (ω : Fin n → α) ↦ ω i) Pn :=
     iIndepFun_pi (μ := fun _ : Fin n ↦ μ) (fun _ ↦ aemeasurable_id)
@@ -175,33 +182,35 @@ private lemma bousquet_countable_class_tail_le {α : Type*} [MeasurableSpace α]
   have hφ_var : ∀ (j : ι) (i : Fin n), ∫ ω, (φ j (ω i)) ^ 2 ∂Pn ≤ v := fun j i ↦ by
     rw [← integral_map (hX_meas i).aemeasurable ((hφ_meas j).pow_const 2).aestronglyMeasurable,
       hmap i]
-    exact (integral_sq_sub_mean_le μ (hmeas j.1 j.2) (hbdd j.1 j.2)).trans (hvar j.1 j.2)
+    exact (integral_sq_sub_mean_le μ (hmeas j.val j.property)
+      (hbdd j.val j.property)).trans (hvar j.val j.property)
   let Z : (Fin n → α) → ℝ := fun ω ↦ ⨆ j : ι, |∑ i : Fin n, φ j (ω i)|
   let σsq : ℝ := ⨆ j : ι, ∑ i : Fin n, ∫ ω, (φ j (ω i)) ^ 2 ∂Pn
   have hZ_eq : ∀ ω : Fin n → α, Z ω = (n : ℝ) * empiricalSupDiscrepancy μ 𝒟 ω := fun ω ↦ by
     have hterm : ∀ j : ι, |∑ i : Fin n, φ j (ω i)| =
-        (n : ℝ) * |empiricalExpectation ω j.1 - ∫ y, j.1 y ∂μ| := fun j ↦ by
+        (n : ℝ) * |empiricalExpectation ω j.val - ∫ y, j.val y ∂μ| := fun j ↦ by
       have hsum : ∑ i : Fin n, φ j (ω i) =
-          (n : ℝ) * (empiricalExpectation ω j.1 - ∫ y, j.1 y ∂μ) := by
+          (n : ℝ) * (empiricalExpectation ω j.val - ∫ y, j.val y ∂μ) := by
         simp only [φ, empiricalExpectation_def, Fintype.card_fin, Finset.sum_sub_distrib,
           Finset.sum_const, Finset.card_fin, nsmul_eq_mul]
         rw [mul_sub, mul_inv_cancel_left₀ hn_pos.ne']
       rw [hsum, abs_mul, abs_of_pos hn_pos]
     have hbdd_r : BddAbove (Set.range fun j : ι ↦
-        |empiricalExpectation ω j.1 - ∫ y, j.1 y ∂μ|) := by
+        |empiricalExpectation ω j.val - ∫ y, j.val y ∂μ|) := by
       refine ⟨2 * A, ?_⟩
       rintro _ ⟨j, rfl⟩
-      linarith [abs_sub (empiricalExpectation ω j.1) (∫ y, j.1 y ∂μ),
-        show |empiricalExpectation ω j.1| ≤ A by
+      linarith [abs_sub (empiricalExpectation ω j.val) (∫ y, j.val y ∂μ),
+        show |empiricalExpectation ω j.val| ≤ A by
           rw [empiricalExpectation_def, Fintype.card_fin, abs_mul,
             abs_of_pos (inv_pos.mpr hn_pos)]
           exact (mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-            ((Finset.sum_le_sum fun i _ ↦ hbdd j.1 j.2 (ω i)).trans_eq
+            ((Finset.sum_le_sum fun i _ ↦ hbdd j.val j.property (ω i)).trans_eq
               (by simp))) (inv_nonneg.mpr hn_pos.le)).trans_eq
             (inv_mul_cancel_left₀ hn_pos.ne' A),
         hint_abs_le j]
     have hrange : (fun h : α → ℝ ↦ |empiricalExpectation ω h - ∫ y, h y ∂μ|) '' 𝒟 =
-        Set.range (fun j : ι ↦ |empiricalExpectation ω j.1 - ∫ y, j.1 y ∂μ|) := by ext r; simp [ι]
+        Set.range (fun j : ι ↦ |empiricalExpectation ω j.val - ∫ y, j.val y ∂μ|) := by
+      ext r; simp [ι]
     simp_rw [Z, hterm, ← mul_ciSup_of_nonneg hn_pos.le _ hbdd_r,
       empiricalSupDiscrepancy_def, hrange]; rfl
   have hEZ_le : ∫ ω, Z ω ∂Pn ≤ (n : ℝ) * E := by
@@ -746,7 +755,7 @@ theorem measureReal_iSup_sq_localized_le {α : Type*} [MeasurableSpace α]
           ≤ Real.exp (-(x / 20) - Real.log 2 * (k : ℝ)) := Real.exp_le_exp.mpr harg
         _ = Real.exp (-(x / 20)) * (1 / 2 : ℝ) ^ k := by
             have h2k : Real.exp (-(Real.log 2 * (k : ℝ))) = (1 / 2 : ℝ) ^ k := by
-              rw [mul_comm (Real.log 2) (k : ℝ), Real.exp_neg, Real.exp_nat_mul,
+              rw [mul_comm (Real.log 2) (k : ℝ), Real.exp_neg, Real.exp_natCast_mul,
                 Real.exp_log zero_lt_two, ← inv_pow, ← one_div]
             rw [sub_eq_add_neg, Real.exp_add, h2k]
     have hsum : ∑' k : ℕ, ENNReal.ofReal (Real.exp (-(x / 20)) * (1 / 2 : ℝ) ^ k) ≤
@@ -1148,7 +1157,7 @@ private lemma lipschitz_peeling_series_le {α : Type*} [MeasurableSpace α] {n :
             Real.exp_le_exp.mpr (by rw [hneg_eq]; linarith)
         _ = Real.exp (-(y / 40)) * (1 / 3 : ℝ) ^ k := by
             have h3k : Real.exp (-(Real.log 3 * (k : ℝ))) = (1 / 3 : ℝ) ^ k := by
-              rw [mul_comm (Real.log 3) (k : ℝ), Real.exp_neg, Real.exp_nat_mul,
+              rw [mul_comm (Real.log 3) (k : ℝ), Real.exp_neg, Real.exp_natCast_mul,
                 Real.exp_log (by norm_num : (0 : ℝ) < 3), ← inv_pow, ← one_div]
             rw [Real.exp_add, h3k]
     · rw [measureReal_empty]; positivity
@@ -1209,7 +1218,7 @@ private lemma lipschitz_peeling_series_le {α : Type*} [MeasurableSpace α] {n :
         _ = (u ^ 6)⁻¹ * Real.exp (-(y / 40)) := by
             have hu6 : Real.exp (-(6 * Real.log u)) = (u ^ 6)⁻¹ := by
               rw [show 6 * Real.log u = ((6 : ℕ) : ℝ) * Real.log u by norm_num,
-                Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by linarith)]
+                Real.exp_neg, Real.exp_natCast_mul, Real.exp_log (by linarith)]
             rw [hu6]
     have hu5 : (32 : ℝ) ≤ u ^ 5 := by
       calc (32 : ℝ) = 2 ^ 5 := by norm_num

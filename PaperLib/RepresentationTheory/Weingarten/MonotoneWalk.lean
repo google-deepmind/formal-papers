@@ -42,6 +42,11 @@ transposition walks, and right-multiplication cut--join orbit alternation:
 - `Equiv.Perm.transpositionCayleyGraph_isRegularOfDegree`,
   `Equiv.Perm.transpositionCayleyGraph_connected`, `Equiv.Perm.transpositionCayleyGraph_dist`:
   regularity, connectedness, and geodesic distance on $\Gamma_d$.
+
+## References
+
+* Maciej Dołęga, Jonathan Novak, *Procesi's Conjecture on the Formanek-Weingarten Function is
+  False*, arXiv:2203.08714 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,7 +61,7 @@ namespace Equiv.Perm
 decided by `f.support.card = 2`. -/
 local instance instDecidablePredIsSwap {α : Type*} [Fintype α] [DecidableEq α] :
     DecidablePred (@Equiv.Perm.IsSwap α _) :=
-  fun f ↦ decidable_of_iff (f.support.card = 2) Equiv.Perm.card_support_eq_two
+  fun f ↦ decidable_of_iff (f.supportFinset.card = 2) card_supportFinset_eq_two
 
 private lemma inv_eq_self_of_isSwap {α : Type*} [DecidableEq α] {τ : Equiv.Perm α}
     (hτ : τ.IsSwap) : τ⁻¹ = τ := by rcases hτ with ⟨a, b, -, rfl⟩; exact Equiv.swap_inv a b
@@ -67,11 +72,11 @@ private lemma mul_self_of_isSwap {α : Type*} [DecidableEq α] {τ : Equiv.Perm 
 /-- The **Stanley--Biane label** $\eta(\tau) \in \mathbb{N}$ of a permutation
 $\tau \in \mathrm{Perm}(\mathrm{Fin}\, d)$, equal to the largest moved symbol in `τ.support`
 (and `0` when `τ = 1`). On a transposition $(i \; j)$ with $i < j$, this equals $j$. -/
-def stanleyBianeLabel {d : ℕ} (τ : Equiv.Perm (Fin d)) : ℕ := τ.support.sup Fin.val
+def stanleyBianeLabel {d : ℕ} (τ : Equiv.Perm (Fin d)) : ℕ := τ.supportFinset.sup Fin.val
 
 /-- Explicit `Finset.sup` formula for `Equiv.Perm.stanleyBianeLabel`. -/
 theorem stanleyBianeLabel_def {d : ℕ} (τ : Equiv.Perm (Fin d)) :
-    stanleyBianeLabel τ = τ.support.sup Fin.val := (rfl)
+    stanleyBianeLabel τ = τ.supportFinset.sup Fin.val := (rfl)
 
 @[simp, grind =]
 theorem stanleyBianeLabel_one {d : ℕ} : stanleyBianeLabel (1 : Equiv.Perm (Fin d)) = 0 := by
@@ -85,7 +90,7 @@ theorem stanleyBianeLabel_inv {d : ℕ} (τ : Equiv.Perm (Fin d)) :
 @[simp, grind =]
 theorem stanleyBianeLabel_swap {d : ℕ} {i j : Fin d} (hij : i ≠ j) :
     stanleyBianeLabel (Equiv.swap i j) = max i.val j.val := by
-  rw [stanleyBianeLabel_def, Equiv.Perm.support_swap hij, Finset.sup_insert, Finset.sup_singleton]
+  rw [stanleyBianeLabel_def, supportFinset_swap hij, Finset.sup_insert, Finset.sup_singleton]
 
 /-- On an ordered transposition `(i j)` with `i < j`, the Stanley--Biane label is `j.val`. -/
 theorem stanleyBianeLabel_swap_of_lt {d : ℕ} {i j : Fin d} (hij : i < j) :
@@ -140,7 +145,7 @@ instance instDecidableMemTranspositionSet (d : ℕ) : DecidablePred (· ∈ tran
   fun τ ↦ inferInstanceAs (Decidable τ.IsSwap)
 
 theorem one_notMem_transpositionSet (d : ℕ) : (1 : Equiv.Perm (Fin d)) ∉ transpositionSet d := by
-  rw [mem_transpositionSet_iff, ← Equiv.Perm.card_support_eq_two]; simp
+  rw [mem_transpositionSet_iff, ← card_supportFinset_eq_two]; simp
 
 @[grind =]
 theorem inv_mem_transpositionSet_iff {d : ℕ} {τ : Equiv.Perm (Fin d)} :
@@ -160,40 +165,40 @@ theorem swap_mem_transpositionSet_iff {d : ℕ} {i j : Fin d} :
 `Equiv.Perm.transpositionPairs d` onto `{τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d}`. -/
 def transpositionPairsEquiv (d : ℕ) :
     transpositionPairs d ≃ {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d} where
-  toFun p := ⟨Equiv.swap p.1.1 p.1.2,
-    swap_mem_transpositionSet (mem_transpositionPairs_iff.mp p.2).ne⟩
+  toFun p := ⟨Equiv.swap p.val.1 p.val.2,
+    swap_mem_transpositionSet (mem_transpositionPairs_iff.mp p.property).ne⟩
   invFun τ :=
-    let j : Fin d := ⟨stanleyBianeLabel τ.1,
-      stanleyBianeLabel_lt_of_isSwap (mem_transpositionSet_iff.mp τ.2)⟩
-    ⟨(τ.1 j, j), mem_transpositionPairs_iff.mpr <| by
+    let j : Fin d := ⟨stanleyBianeLabel τ.val,
+      stanleyBianeLabel_lt_of_isSwap (mem_transpositionSet_iff.mp τ.property)⟩
+    ⟨(τ.val j, j), mem_transpositionPairs_iff.mpr <| by
       obtain ⟨⟨u, v⟩, ⟨huv, hτ, hv⟩, -⟩ :=
-        existsUnique_lt_swap_eq_of_isSwap (mem_transpositionSet_iff.mp τ.2)
+        existsUnique_lt_swap_eq_of_isSwap (mem_transpositionSet_iff.mp τ.property)
       have hj : j = v := Fin.ext hv.symm
       rw [hj, hτ, Equiv.swap_apply_right]; exact huv⟩
   left_inv p := by
-    have hp : p.1.1 < p.1.2 := mem_transpositionPairs_iff.mp p.2
-    have hj : (⟨stanleyBianeLabel (Equiv.swap p.1.1 p.1.2),
+    have hp : p.val.1 < p.val.2 := mem_transpositionPairs_iff.mp p.property
+    have hj : (⟨stanleyBianeLabel (Equiv.swap p.val.1 p.val.2),
         stanleyBianeLabel_lt_of_isSwap
-          (Equiv.Perm.swap_isSwap_iff.mpr hp.ne)⟩ : Fin d) = p.1.2 :=
+          (Equiv.Perm.swap_isSwap_iff.mpr hp.ne)⟩ : Fin d) = p.val.2 :=
       Fin.ext (stanleyBianeLabel_swap_of_lt hp)
     exact Subtype.ext (Prod.ext (by simp [hj]) hj)
   right_inv τ := by
     obtain ⟨⟨u, v⟩, ⟨_, hτ, hv⟩, -⟩ :=
-      existsUnique_lt_swap_eq_of_isSwap (mem_transpositionSet_iff.mp τ.2)
-    have hj : (⟨stanleyBianeLabel τ.1,
-        stanleyBianeLabel_lt_of_isSwap (mem_transpositionSet_iff.mp τ.2)⟩ : Fin d) = v :=
+      existsUnique_lt_swap_eq_of_isSwap (mem_transpositionSet_iff.mp τ.property)
+    have hj : (⟨stanleyBianeLabel τ.val,
+        stanleyBianeLabel_lt_of_isSwap (mem_transpositionSet_iff.mp τ.property)⟩ : Fin d) = v :=
       Fin.ext hv.symm
     apply Subtype.ext; simp only [hj]; rw [hτ, Equiv.swap_apply_right]
 
 @[simp, grind =]
 theorem coe_transpositionPairsEquiv_apply {d : ℕ} (p : transpositionPairs d) :
     ((transpositionPairsEquiv d p : {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d}) :
-      Equiv.Perm (Fin d)) = Equiv.swap p.1.1 p.1.2 := (rfl)
+      Equiv.Perm (Fin d)) = Equiv.swap p.val.1 p.val.2 := (rfl)
 
 @[simp, grind =]
 theorem snd_val_transpositionPairsEquiv_symm_apply {d : ℕ}
     (τ : {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d}) :
-    ((transpositionPairsEquiv d).symm τ).1.2.val = stanleyBianeLabel τ.1 := (rfl)
+    ((transpositionPairsEquiv d).symm τ).val.2.val = stanleyBianeLabel τ.val := (rfl)
 
 /-- There are $\binom{d}{2}$ elements in `{τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d}`. -/
 @[grind =]
@@ -457,9 +462,9 @@ def cayleyWalkStepsEquiv {d : ℕ} (ρ σ : Equiv.Perm (Fin d)) :
     (transpositionCayleyGraph d).Walk ρ σ ≃
       {L : List (Equiv.Perm (Fin d)) // (∀ τ ∈ L, τ.IsSwap) ∧ ρ * L.prod = σ} where
   toFun w := ⟨cayleyWalkSteps w, isSwap_mem_cayleyWalkSteps w, mul_prod_cayleyWalkSteps w⟩
-  invFun L := walkOfSwapSteps L.1 ρ σ L.2.1 L.2.2
+  invFun L := walkOfSwapSteps L.val ρ σ L.property.1 L.property.2
   left_inv := walkOfSwapSteps_cayleyWalkSteps
-  right_inv L := Subtype.ext (cayleyWalkSteps_walkOfSwapSteps L.1 ρ σ L.2.1 L.2.2)
+  right_inv L := Subtype.ext (cayleyWalkSteps_walkOfSwapSteps L.val ρ σ L.property.1 L.property.2)
 
 @[simp, grind =]
 theorem coe_cayleyWalkStepsEquiv_apply {d : ℕ} {ρ σ : Equiv.Perm (Fin d)}
@@ -471,9 +476,9 @@ theorem coe_cayleyWalkStepsEquiv_apply {d : ℕ} {ρ σ : Equiv.Perm (Fin d)}
 @[simp, grind =]
 theorem length_cayleyWalkStepsEquiv_symm {d : ℕ} {ρ σ : Equiv.Perm (Fin d)}
     (L : {L : List (Equiv.Perm (Fin d)) // (∀ τ ∈ L, τ.IsSwap) ∧ ρ * L.prod = σ}) :
-    ((cayleyWalkStepsEquiv ρ σ).symm L).length = L.1.length := by
+    ((cayleyWalkStepsEquiv ρ σ).symm L).length = L.val.length := by
   rw [← length_cayleyWalkSteps]
-  exact congrArg List.length (cayleyWalkSteps_walkOfSwapSteps L.1 ρ σ L.2.1 L.2.2)
+  exact congrArg List.length (cayleyWalkSteps_walkOfSwapSteps L.val ρ σ L.property.1 L.property.2)
 
 /-- Equivalence between length-`r` monotone walks on `transpositionCayleyGraph d` from `ρ` to `σ`
 and length-`r` monotone transposition step lists `L` satisfying `ρ * L.prod = σ`. -/
@@ -481,16 +486,18 @@ def monotoneCayleyWalkEquivSwapSteps {d : ℕ} (r : ℕ) (ρ σ : Equiv.Perm (Fi
     {w : (transpositionCayleyGraph d).Walk ρ σ // w.length = r ∧ IsMonotoneCayleyWalk w} ≃
       {L : List (Equiv.Perm (Fin d)) //
         L.length = r ∧ IsMonotoneSwapSteps L ∧ ρ * L.prod = σ} where
-  toFun w := ⟨cayleyWalkSteps w.1, (length_cayleyWalkSteps w.1).trans w.2.1,
-    (isMonotoneSwapSteps_cayleyWalkSteps_iff w.1).mpr w.2.2, mul_prod_cayleyWalkSteps w.1⟩
+  toFun w := ⟨cayleyWalkSteps w.val, (length_cayleyWalkSteps w.val).trans w.property.1,
+    (isMonotoneSwapSteps_cayleyWalkSteps_iff w.val).mpr w.property.2, mul_prod_cayleyWalkSteps
+        w.val⟩
   invFun L :=
-    let w := walkOfSwapSteps L.1 ρ σ L.2.2.1.1 L.2.2.2
-    have hsteps : cayleyWalkSteps w = L.1 :=
-      cayleyWalkSteps_walkOfSwapSteps L.1 ρ σ L.2.2.1.1 L.2.2.2
-    ⟨w, (length_cayleyWalkSteps w).symm.trans ((congrArg List.length hsteps).trans L.2.1),
-      (isMonotoneSwapSteps_cayleyWalkSteps_iff w).mp (hsteps ▸ L.2.2.1)⟩
-  left_inv w := Subtype.ext (walkOfSwapSteps_cayleyWalkSteps w.1)
-  right_inv L := Subtype.ext (cayleyWalkSteps_walkOfSwapSteps L.1 ρ σ L.2.2.1.1 L.2.2.2)
+    let w := walkOfSwapSteps L.val ρ σ L.property.2.1.1 L.property.2.2
+    have hsteps : cayleyWalkSteps w = L.val :=
+      cayleyWalkSteps_walkOfSwapSteps L.val ρ σ L.property.2.1.1 L.property.2.2
+    ⟨w, (length_cayleyWalkSteps w).symm.trans ((congrArg List.length hsteps).trans L.property.1),
+      (isMonotoneSwapSteps_cayleyWalkSteps_iff w).mp (hsteps ▸ L.property.2.1)⟩
+  left_inv w := Subtype.ext (walkOfSwapSteps_cayleyWalkSteps w.val)
+  right_inv L := Subtype.ext
+      (cayleyWalkSteps_walkOfSwapSteps L.val ρ σ L.property.2.1.1 L.property.2.2)
 
 /-- Equivalence between length-`r` monotone transposition step lists `L` satisfying
 `ρ * L.prod = σ` and monotone transposition tuples `f : Fin r → {τ // τ ∈ transpositionSet d}`
@@ -499,27 +506,28 @@ def monotoneSwapStepsEquivTuple {d : ℕ} (r : ℕ) (ρ σ : Equiv.Perm (Fin d))
     {L : List (Equiv.Perm (Fin d)) //
         L.length = r ∧ IsMonotoneSwapSteps L ∧ ρ * L.prod = σ} ≃
       {f : Fin r → {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d} //
-        Monotone (fun s : Fin r ↦ stanleyBianeLabel (f s).1) ∧
-          ρ * (List.ofFn fun s : Fin r ↦ (f s).1).prod = σ} where
+        Monotone (fun s : Fin r ↦ stanleyBianeLabel (f s).val) ∧
+          ρ * (List.ofFn fun s : Fin r ↦ (f s).val).prod = σ} where
   toFun L :=
     let f : Fin r → {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d} := fun s ↦
-      ⟨L.1[s.val]'(s.isLt.trans_eq L.2.1.symm),
-        mem_transpositionSet_iff.mpr (L.2.2.1.1 _ (List.getElem_mem _))⟩
-    have hofFn : (List.ofFn fun s : Fin r ↦ (f s).1) = L.1 :=
-      List.ext_getElem (by simp [L.2.1]) fun i _ _ ↦ by simp [f]
+      ⟨L.val[s.val]'(s.isLt.trans_eq L.property.1.symm),
+        mem_transpositionSet_iff.mpr (L.property.2.1.1 _ (List.getElem_mem _))⟩
+    have hofFn : (List.ofFn fun s : Fin r ↦ (f s).val) = L.val :=
+      List.ext_getElem (by simp [L.property.1]) fun i _ _ ↦ by simp [f]
     ⟨f, ⟨fun a b hab ↦ by
         rcases eq_or_lt_of_le hab with rfl | hlt
         · exact le_rfl
-        · have hpair := L.2.2.1.2
+        · have hpair := L.property.2.1.2
           rw [← hofFn, List.map_ofFn, List.pairwise_ofFn] at hpair; exact hpair hlt,
-      hofFn.symm ▸ L.2.2.2⟩⟩
+      hofFn.symm ▸ L.property.2.2⟩⟩
   invFun f :=
-    ⟨List.ofFn fun s : Fin r ↦ (f.1 s).1, by simp,
+    ⟨List.ofFn fun s : Fin r ↦ (f.val s).val, by simp,
       ⟨fun τ hτ ↦ by
           obtain ⟨s, rfl⟩ := List.mem_ofFn.mp hτ
-          exact mem_transpositionSet_iff.mp (f.1 s).2,
-        by rw [List.map_ofFn, List.pairwise_ofFn]; exact fun {i j} hij ↦ f.2.1 hij.le⟩, f.2.2⟩
-  left_inv L := Subtype.ext <| List.ext_getElem (by simp [L.2.1]) fun _ _ _ ↦ by simp
+          exact mem_transpositionSet_iff.mp (f.val s).property,
+        by rw [List.map_ofFn, List.pairwise_ofFn]; exact fun {i j} hij ↦ f.property.1 hij.le⟩,
+            f.property.2⟩
+  left_inv L := Subtype.ext <| List.ext_getElem (by simp [L.property.1]) fun _ _ _ ↦ by simp
   right_inv f := Subtype.ext <| funext fun s ↦ Subtype.ext (by simp)
 
 /-- Composite equivalence between length-`r` monotone walks on `transpositionCayleyGraph d` from
@@ -528,8 +536,8 @@ multiplying from `ρ` to `σ`. -/
 def monotoneCayleyWalkEquivTuple {d : ℕ} (r : ℕ) (ρ σ : Equiv.Perm (Fin d)) :
     {w : (transpositionCayleyGraph d).Walk ρ σ // w.length = r ∧ IsMonotoneCayleyWalk w} ≃
       {f : Fin r → {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d} //
-        Monotone (fun s : Fin r ↦ stanleyBianeLabel (f s).1) ∧
-          ρ * (List.ofFn fun s : Fin r ↦ (f s).1).prod = σ} :=
+        Monotone (fun s : Fin r ↦ stanleyBianeLabel (f s).val) ∧
+          ρ * (List.ofFn fun s : Fin r ↦ (f s).val).prod = σ} :=
   (monotoneCayleyWalkEquivSwapSteps r ρ σ).trans (monotoneSwapStepsEquivTuple r ρ σ)
 
 /-- Last-step decomposition equivalence splitting an `(r + 1)`-step monotone transposition step
@@ -540,27 +548,27 @@ def monotoneSwapStepsSuccEquiv {d : ℕ} (r : ℕ) (σ : Equiv.Perm (Fin d)) :
       Σ τ : {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d},
         {L : List (Equiv.Perm (Fin d)) //
           L.length = r ∧ IsMonotoneSwapSteps L ∧
-            (∀ g ∈ L, stanleyBianeLabel g ≤ stanleyBianeLabel τ.1) ∧ L.prod = σ * τ.1} where
+            (∀ g ∈ L, stanleyBianeLabel g ≤ stanleyBianeLabel τ.val) ∧ L.prod = σ * τ.val} where
   toFun L :=
-    have hne : L.1 ≠ [] := fun h ↦ by have hl := L.2.1; simp [h] at hl
-    let τ : Equiv.Perm (Fin d) := L.1.getLast hne
-    let init : List (Equiv.Perm (Fin d)) := L.1.dropLast
-    have hconcat : init ++ [τ] = L.1 := List.dropLast_append_getLast hne
-    have hmono := isMonotoneSwapSteps_concat.mp (hconcat.symm ▸ L.2.2.1)
+    have hne : L.val ≠ [] := fun h ↦ by have hl := L.property.1; simp [h] at hl
+    let τ : Equiv.Perm (Fin d) := L.val.getLast hne
+    let init : List (Equiv.Perm (Fin d)) := L.val.dropLast
+    have hconcat : init ++ [τ] = L.val := List.dropLast_append_getLast hne
+    have hmono := isMonotoneSwapSteps_concat.mp (hconcat.symm ▸ L.property.2.1)
     have hprod : init.prod = σ * τ := by
       have hp : init.prod * τ = σ := by
-        simpa [List.prod_append] using (congrArg List.prod hconcat).trans L.2.2.2
+        simpa [List.prod_append] using (congrArg List.prod hconcat).trans L.property.2.2
       rw [← hp, mul_assoc, mul_self_of_isSwap hmono.2.1, mul_one]
     ⟨⟨τ, mem_transpositionSet_iff.mpr hmono.2.1⟩,
-      ⟨init, by simp [init, L.2.1], hmono.1, hmono.2.2, hprod⟩⟩
+      ⟨init, by simp [init, L.property.1], hmono.1, hmono.2.2, hprod⟩⟩
   invFun p :=
-    ⟨p.2.1 ++ [p.1.1], by simp [p.2.2.1],
+    ⟨p.2.val ++ [p.1.val], by simp [p.2.property.1],
       isMonotoneSwapSteps_concat.mpr
-        ⟨p.2.2.2.1, mem_transpositionSet_iff.mp p.1.2, p.2.2.2.2.1⟩,
-      by rw [List.prod_append, List.prod_singleton, p.2.2.2.2.2, mul_assoc,
-          mul_self_of_isSwap (mem_transpositionSet_iff.mp p.1.2), mul_one]⟩
+        ⟨p.2.property.2.1, mem_transpositionSet_iff.mp p.1.property, p.2.property.2.2.1⟩,
+      by rw [List.prod_append, List.prod_singleton, p.2.property.2.2.2, mul_assoc,
+          mul_self_of_isSwap (mem_transpositionSet_iff.mp p.1.property), mul_one]⟩
   left_inv L :=
-    Subtype.ext (List.dropLast_append_getLast (fun h ↦ by have hl := L.2.1; simp [h] at hl))
+    Subtype.ext (List.dropLast_append_getLast (fun h ↦ by have hl := L.property.1; simp [h] at hl))
   right_inv p := by rcases p with ⟨τ, ⟨init, _, _, _, _⟩⟩; ext <;> simp
 
 /-- Number $m^r(\rho, \sigma) \in \mathbb{N}$ of $r$-step monotone walks on
@@ -599,8 +607,8 @@ theorem monotoneWalkCount_eq_card_walk {d : ℕ} (r : ℕ) (ρ σ : Equiv.Perm (
 theorem monotoneWalkCount_eq_card_tuple {d : ℕ} (r : ℕ) (ρ σ : Equiv.Perm (Fin d)) :
     monotoneWalkCount r ρ σ = Fintype.card
       {f : Fin r → {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d} //
-        Monotone (fun s ↦ stanleyBianeLabel (f s).1) ∧
-          ρ * (List.ofFn fun s ↦ (f s).1).prod = σ} := by
+        Monotone (fun s ↦ stanleyBianeLabel (f s).val) ∧
+          ρ * (List.ofFn fun s ↦ (f s).val).prod = σ} := by
   rw [monotoneWalkCount_eq_card_walk]; exact Fintype.card_congr (monotoneCayleyWalkEquivTuple r ρ σ)
 
 /-- Step-list `Nat.card` characterization of `Equiv.Perm.monotoneWalkCount`. -/
@@ -624,8 +632,8 @@ theorem monotoneWalkCount_zero {d : ℕ} (ρ σ : Equiv.Perm (Fin d)) :
   split_ifs with h
   · subst h
     have : Unique {f : Fin 0 → {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d} //
-        Monotone (fun s ↦ stanleyBianeLabel (f s).1) ∧
-          ρ * (List.ofFn fun s ↦ (f s).1).prod = ρ} :=
+        Monotone (fun s ↦ stanleyBianeLabel (f s).val) ∧
+          ρ * (List.ofFn fun s ↦ (f s).val).prod = ρ} :=
       { default := ⟨Fin.elim0, fun a ↦ a.elim0, by simp⟩
         uniq := fun ⟨_, _⟩ ↦ Subtype.ext (funext fun s ↦ s.elim0) }
     exact Fintype.card_unique
@@ -855,10 +863,12 @@ at a vertex `ρ` of `transpositionCayleyGraph d`. -/
 def transpositionCayleyNeighborEquiv {d : ℕ} (ρ : Equiv.Perm (Fin d)) :
     {τ : Equiv.Perm (Fin d) // τ ∈ transpositionSet d} ≃
       (transpositionCayleyGraph d).neighborSet ρ where
-  toFun τ := ⟨ρ * τ.1, by simp [SimpleGraph.mem_neighborSet, mem_transpositionSet_iff.mp τ.2]⟩
-  invFun σ := ⟨ρ⁻¹ * σ.1, mem_transpositionSet_iff.mpr (transpositionCayleyGraph_adj.mp σ.2)⟩
-  left_inv τ := Subtype.ext (inv_mul_cancel_left ρ τ.1)
-  right_inv σ := Subtype.ext (mul_inv_cancel_left ρ σ.1)
+  toFun τ := ⟨ρ * τ.val, by simp [SimpleGraph.mem_neighborSet, mem_transpositionSet_iff.mp
+      τ.property]⟩
+  invFun σ := ⟨ρ⁻¹ * σ.val, mem_transpositionSet_iff.mpr
+      (transpositionCayleyGraph_adj.mp σ.property)⟩
+  left_inv τ := Subtype.ext (inv_mul_cancel_left ρ τ.val)
+  right_inv σ := Subtype.ext (mul_inv_cancel_left ρ σ.val)
 
 @[simp, grind =]
 theorem transpositionCayleyGraph_degree {d : ℕ} (ρ : Equiv.Perm (Fin d)) :

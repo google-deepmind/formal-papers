@@ -30,11 +30,14 @@ projection/embedding API, constructs the principal and composite imaginary units
 - `Multicomplex.equivComplex`, `Multicomplex.complexToMulticomplex`,
   `Multicomplex.instAlgebraComplex`, `Multicomplex.instIsScalarTowerRealComplex`,
   `Multicomplex.stepComplexHom`: real-to-complex specialization and `ℂ`-algebra structure.
-- `Multicomplex.bicomplex_real_witness`, `Multicomplex.bicomplex_int_witness`: concrete
-  non-degenerate witnesses over `ℝ` and `ℤ`.
+
+## References
+
+* Derek Courchesne, Sébastien Tremblay, *Multicomplex Ideals, Modules and Hilbert Spaces*,
+  arXiv:2405.04683 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe u
 
@@ -42,6 +45,7 @@ namespace Multicomplex
 
 /-- Recursive step bundle packaging the `n`-th multicomplex carrier, its `CommRing` structure,
 and its `R`-algebra structure. -/
+@[expose]
 def step (R : Type u) [CommRing R] : ℕ → Σ (A : Type u), Σ (_ : CommRing A), Algebra R A
   | 0 => ⟨R, inferInstance, inferInstance⟩
   | n + 1 =>
@@ -54,6 +58,7 @@ end Multicomplex
 
 /-- The `n`-th multicomplex algebra over a commutative ring `R`, constructed recursively by
 iterating `QuadraticAlgebra _ (-1) 0`. -/
+@[expose]
 def Multicomplex (R : Type u) [CommRing R] (n : ℕ) : Type u :=
   (Multicomplex.step R n).1
 
@@ -63,24 +68,84 @@ section InstancesAndEquivs
 
 variable (R : Type u) [CommRing R]
 
+/-- Componentwise recursive scalar action on `Multicomplex R n`, aligning `zsmul` with the
+algebra scalar action so `AddCommGroup.toIntModule` and `instModule ℤ n` agree definitionally. -/
+@[expose]
+def smulStep {S : Type*} {R : Type u} [CommRing R] [SMul S R] :
+    (n : ℕ) → S → Multicomplex R n → Multicomplex R n
+  | 0, s, x => @SMul.smul S R _ s x
+  | n + 1, s, x =>
+    let _ := (Multicomplex.step R n).2.1
+    let x' : QuadraticAlgebra (Multicomplex.step R n).1 (-1) 0 := x
+    QuadraticAlgebra.mk (smulStep n s x'.re) (smulStep n s x'.im)
+
+private theorem smulStep_zsmul {R : Type u} [CommRing R] (n : ℕ) (k : ℤ)
+    (x : Multicomplex R n) :
+    smulStep n k x = (Multicomplex.step R n).2.1.zsmul k x := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    let _ : CommRing (Multicomplex R n) := (Multicomplex.step R n).2.1
+    let x' : QuadraticAlgebra (Multicomplex R n) (-1) 0 := x
+    change QuadraticAlgebra.mk (smulStep n k x'.re) (smulStep n k x'.im) = k • x'
+    rw [ih x'.re, ih x'.im]
+    change QuadraticAlgebra.mk (k • x'.re) (k • x'.im) = k • x'
+    rw [zsmul_eq_mul, zsmul_eq_mul, zsmul_eq_mul,
+      ← QuadraticAlgebra.mk_eta x', QuadraticAlgebra.zsmul_val]
+
+private theorem smulStep_alg {R : Type u} [CommRing R] (n : ℕ) (r : R)
+    (x : Multicomplex R n) :
+    smulStep n r x = (Multicomplex.step R n).2.2.smul r x := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    let _ : CommRing (Multicomplex R n) := (Multicomplex.step R n).2.1
+    let _ : Algebra R (Multicomplex R n) := (Multicomplex.step R n).2.2
+    let x' : QuadraticAlgebra (Multicomplex R n) (-1) 0 := x
+    change QuadraticAlgebra.mk (smulStep n r x'.re) (smulStep n r x'.im) = r • x'
+    exact congrArg₂ QuadraticAlgebra.mk (ih x'.re) (ih x'.im)
+
 /-- Commutative ring structure on `Multicomplex R n`. -/
 instance instCommRing (n : ℕ) : CommRing (Multicomplex R n) :=
-  (Multicomplex.step R n).2.1
+  let cr : CommRing (Multicomplex R n) := (Multicomplex.step R n).2.1
+  { cr with
+    zsmul := smulStep n
+    zsmul_zero' := fun x ↦ by
+      change smulStep n (0 : ℤ) x = @Zero.zero _ cr.toZero
+      rw [smulStep_zsmul]
+      exact cr.zsmul_zero' x
+    zsmul_succ' := fun k x ↦ by
+      change smulStep n (Int.ofNat k.succ) x =
+        @HAdd.hAdd _ _ _ (@instHAdd _ cr.toAdd) (smulStep n (Int.ofNat k) x) x
+      rw [smulStep_zsmul, smulStep_zsmul]
+      exact cr.zsmul_succ' k x
+    zsmul_neg' := fun k x ↦ by
+      change smulStep n (Int.negSucc k) x = @Neg.neg _ cr.toNeg (smulStep n (Int.ofNat k.succ) x)
+      rw [smulStep_zsmul, smulStep_zsmul]
+      exact cr.zsmul_neg' k x }
 
 /-- Canonical `R`-algebra structure on `Multicomplex R n`. -/
 instance instAlgebra (n : ℕ) : Algebra R (Multicomplex R n) :=
-  (Multicomplex.step R n).2.2
+  let alg : Algebra R (Multicomplex R n) := (Multicomplex.step R n).2.2
+  { alg with
+    smul := smulStep n
+    smul_def' := fun r x ↦ by
+      change smulStep n r x = alg.algebraMap r * x
+      rw [smulStep_alg]
+      exact alg.smul_def' r x }
 
 /-- Canonical `R`-module structure on `Multicomplex R n`, compatible with `instAlgebra`. -/
-instance (priority := 1100) instModule (n : ℕ) : Module R (Multicomplex R n) :=
+instance instModule (n : ℕ) : Module R (Multicomplex R n) :=
   (instAlgebra R n).toModule
 
 /-- Canonical `R`-algebra equivalence identifying `Multicomplex R 0` with `R`. -/
+@[expose]
 def equivZero : Multicomplex R 0 ≃ₐ[R] R :=
   AlgEquiv.refl
 
 /-- Canonical `R`-algebra equivalence identifying `Multicomplex R (n + 1)` with
 `QuadraticAlgebra (Multicomplex R n) (-1) 0`. -/
+@[expose]
 def equivSucc (n : ℕ) :
     Multicomplex R (n + 1) ≃ₐ[R] QuadraticAlgebra (Multicomplex R n) (-1) 0 :=
   AlgEquiv.refl
@@ -135,29 +200,30 @@ instance instCharZero [CharZero R] (n : ℕ) : CharZero (Multicomplex R n) := by
     infer_instance
 
 /-- Forward evaluation of `equivZero R` on scalar elements `algebraMap R (Multicomplex R 0) r`. -/
-@[simp]
-theorem equivZero_apply (r : R) : equivZero R (algebraMap R (Multicomplex R 0) r) = r :=
+theorem equivZero_apply (r : R) : equivZero R (algebraMap R (Multicomplex R 0) r) = r := by
   rfl
 
 /-- Inverse evaluation of `equivZero R`. -/
 @[simp]
 theorem equivZero_symm_apply (r : R) :
-    (equivZero R).symm r = algebraMap R (Multicomplex R 0) r :=
+    (equivZero R).symm r = algebraMap R (Multicomplex R 0) r := by
   rfl
 
 /-- Applying `algebraMap R (Multicomplex R 0)` to `equivZero R x` recovers `x`. -/
 @[simp]
 theorem algebraMap_equivZero (x : Multicomplex R 0) :
-    algebraMap R (Multicomplex R 0) (equivZero R x) = x :=
+    algebraMap R (Multicomplex R 0) (equivZero R x) = x := by
   rfl
 
 /-- `R`-linear real-part projection from `Multicomplex R (n + 1)` to `Multicomplex R n`. -/
+@[expose]
 def reSucc {n : ℕ} : Multicomplex R (n + 1) →ₗ[R] Multicomplex R n where
   toFun x := (equivSucc R n x).re
   map_add' x y := by simp
   map_smul' r x := by simp
 
 /-- `R`-linear imaginary-part projection from `Multicomplex R (n + 1)` to `Multicomplex R n`. -/
+@[expose]
 def imSucc {n : ℕ} : Multicomplex R (n + 1) →ₗ[R] Multicomplex R n where
   toFun x := (equivSucc R n x).im
   map_add' x y := by simp
@@ -165,34 +231,35 @@ def imSucc {n : ℕ} : Multicomplex R (n + 1) →ₗ[R] Multicomplex R n where
 
 /-- Constructor forming `η₁ + ω_{n+1} * η₂` in `Multicomplex R (n + 1)` from two elements
 `η₁ η₂ : Multicomplex R n`. -/
+@[expose]
 def mkSucc {n : ℕ} (η₁ η₂ : Multicomplex R n) : Multicomplex R (n + 1) :=
   (equivSucc R n).symm ⟨η₁, η₂⟩
 
 /-- Definition of `reSucc` via `equivSucc`. -/
 theorem reSucc_def {n : ℕ} (x : Multicomplex R (n + 1)) :
-    x.reSucc = (equivSucc R n x).re :=
+    x.reSucc = (equivSucc R n x).re := by
   rfl
 
 /-- Definition of `imSucc` via `equivSucc`. -/
 theorem imSucc_def {n : ℕ} (x : Multicomplex R (n + 1)) :
-    x.imSucc = (equivSucc R n x).im :=
+    x.imSucc = (equivSucc R n x).im := by
   rfl
 
 /-- Definition of `mkSucc` via `equivSucc`. -/
 theorem mkSucc_def {n : ℕ} (η₁ η₂ : Multicomplex R n) :
-    mkSucc η₁ η₂ = (equivSucc R n).symm ⟨η₁, η₂⟩ :=
+    mkSucc η₁ η₂ = (equivSucc R n).symm ⟨η₁, η₂⟩ := by
   rfl
 
 /-- Real coordinate of `equivSucc R n x`. -/
 @[simp]
 theorem equivSucc_re {n : ℕ} (x : Multicomplex R (n + 1)) :
-    (equivSucc R n x).re = x.reSucc :=
+    (equivSucc R n x).re = x.reSucc := by
   rfl
 
 /-- Imaginary coordinate of `equivSucc R n x`. -/
 @[simp]
 theorem equivSucc_im {n : ℕ} (x : Multicomplex R (n + 1)) :
-    (equivSucc R n x).im = x.imSucc :=
+    (equivSucc R n x).im = x.imSucc := by
   rfl
 
 /-- Action of `equivSucc R n` on `mkSucc η₁ η₂`. -/
@@ -204,7 +271,7 @@ theorem equivSucc_mkSucc {n : ℕ} (η₁ η₂ : Multicomplex R n) :
 /-- Action of `(equivSucc R n).symm` on `⟨η₁, η₂⟩`. -/
 @[simp]
 theorem equivSucc_symm_mk {n : ℕ} (η₁ η₂ : Multicomplex R n) :
-    (equivSucc R n).symm ⟨η₁, η₂⟩ = mkSucc η₁ η₂ :=
+    (equivSucc R n).symm ⟨η₁, η₂⟩ = mkSucc η₁ η₂ := by
   rfl
 
 /-- Extensionality at step `n + 1` in terms of `reSucc` and `imSucc`. -/
@@ -318,7 +385,7 @@ theorem imSucc_algebraMap {n : ℕ} (r : R) :
   rfl
 
 /-- Explicit formula for `stepHom R n η`. -/
-theorem stepHom_apply {n : ℕ} (η : Multicomplex R n) : stepHom R n η = mkSucc η 0 :=
+theorem stepHom_apply {n : ℕ} (η : Multicomplex R n) : stepHom R n η = mkSucc η 0 := by
   rfl
 
 /-- Real part of `stepHom R n η`. -/
@@ -350,7 +417,7 @@ section Basic
 variable {R : Type u} [CommRing R]
 
 /-- Definition of `omegaSucc R n` via `mkSucc`. -/
-theorem omegaSucc_def (n : ℕ) : omegaSucc R n = mkSucc 0 1 :=
+theorem omegaSucc_def (n : ℕ) : omegaSucc R n = mkSucc 0 1 := by
   rfl
 
 /-- Real part of `omegaSucc R n`. -/
@@ -372,7 +439,7 @@ theorem equivSucc_omegaSucc (n : ℕ) :
 /-- Image of `QuadraticAlgebra.omega` under `(equivSucc R n).symm`. -/
 @[simp]
 theorem equivSucc_symm_omega (n : ℕ) :
-    (equivSucc R n).symm QuadraticAlgebra.omega = omegaSucc R n :=
+    (equivSucc R n).symm QuadraticAlgebra.omega = omegaSucc R n := by
   rfl
 
 /-- Self-multiplication of `omegaSucc R n`. -/
@@ -476,6 +543,7 @@ def prodUnit (n : ℕ) (s : Finset (Fin n)) : Multicomplex R n :=
 
 /-- `R`-linear equivalence identifying `Multicomplex R (n + 1)` with
 `Multicomplex R n × Multicomplex R n`. -/
+@[expose]
 def linearEquivProdSucc (n : ℕ) :
     Multicomplex R (n + 1) ≃ₗ[R] Multicomplex R n × Multicomplex R n where
   toFun x := (x.reSucc, x.imSucc)
@@ -489,6 +557,7 @@ end UnitsAndBasisDefs
 
 /-- Splitting equivalence `Finset (Fin (n + 1)) ≃ Finset (Fin n) ⊕ Finset (Fin n)` according to
 membership of `Fin.last n`. -/
+@[expose]
 def finsetSuccEquiv (n : ℕ) :
     Finset (Fin (n + 1)) ≃ Finset (Fin n) ⊕ Finset (Fin n) where
   toFun t :=
@@ -594,7 +663,7 @@ theorem embed_unit {m n : ℕ} (h : m ≤ n) (k : Fin m) :
 
 /-- Explicit product definition of `prodUnit`. -/
 theorem prodUnit_def (n : ℕ) (s : Finset (Fin n)) :
-    prodUnit R n s = ∏ k ∈ s, unit R n k :=
+    prodUnit R n s = ∏ k ∈ s, unit R n k := by
   rfl
 
 /-- The empty composite unit is `1`. -/
@@ -706,19 +775,19 @@ noncomputable def equivComplex : Multicomplex ℝ 1 ≃ₐ[ℝ] ℂ where
     refine Complex.ext ?_ ?_ <;> simp [sub_eq_add_neg]
   map_add' z w := by
     refine Complex.ext ?_ ?_ <;> simp [reSucc_add, imSucc_add]
-  commutes' r := by
+  map_smul' r z := by
     refine Complex.ext ?_ ?_ <;> simp
 
 /-- Real part of `equivComplex z`. -/
 @[simp]
 theorem equivComplex_apply_re (z : Multicomplex ℝ 1) :
-    (equivComplex z).re = equivZero ℝ z.reSucc :=
+    (equivComplex z).re = equivZero ℝ z.reSucc := by
   rfl
 
 /-- Imaginary part of `equivComplex z`. -/
 @[simp]
 theorem equivComplex_apply_im (z : Multicomplex ℝ 1) :
-    (equivComplex z).im = equivZero ℝ z.imSucc :=
+    (equivComplex z).im = equivZero ℝ z.imSucc := by
   rfl
 
 /-- Real coordinate of `equivComplex.symm c`. -/
@@ -822,7 +891,7 @@ noncomputable def stepComplexHom (n : ℕ) :
 /-- Evaluation of `stepComplexHom n`. -/
 @[simp]
 theorem stepComplexHom_apply (n : ℕ) (x : Multicomplex ℝ (n + 1)) :
-    stepComplexHom n x = stepHom ℝ (n + 1) x :=
+    stepComplexHom n x = stepHom ℝ (n + 1) x := by
   rfl
 
 /-- `stepComplexHom n` is injective. -/
@@ -832,7 +901,7 @@ theorem stepComplexHom_injective (n : ℕ) :
 
 /-- Concrete non-degenerate witness in the real bicomplex algebra `Multicomplex ℝ 2`:
 `ℝ`-dimension `4`, `(i_0 i_1)^2 = 1`, `i_0 ≠ i_1`, and scalar-tower consistency with `ℂ`. -/
-theorem bicomplex_real_witness :
+private theorem bicomplex_real_witness :
     Module.finrank ℝ (Multicomplex ℝ 2) = 4 ∧
       (unit ℝ 2 0 * unit ℝ 2 1) ^ 2 = 1 ∧
       unit ℝ 2 0 ≠ unit ℝ 2 1 ∧
@@ -856,7 +925,7 @@ theorem bicomplex_real_witness :
 /-- Concrete non-degenerate witness in the integral bicomplex ring `Multicomplex ℤ 2`:
 `ℤ`-rank `4`, `(i_0 i_1)^2 = 1`, `i_0 ≠ i_1`, and nontrivial zero-divisor relation
 `(1 + i_0 i_1)(1 - i_0 i_1) = 0`. -/
-theorem bicomplex_int_witness :
+private theorem bicomplex_int_witness :
     Module.finrank ℤ (Multicomplex ℤ 2) = 4 ∧
       (unit ℤ 2 0 * unit ℤ 2 1) ^ 2 = 1 ∧
       unit ℤ 2 0 ≠ unit ℤ 2 1 ∧

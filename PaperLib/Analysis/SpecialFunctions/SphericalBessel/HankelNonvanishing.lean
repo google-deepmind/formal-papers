@@ -27,6 +27,11 @@ at positive zeros while `Complex.sphericalHankel1` never vanishes on $\mathbb{R}
 * `Complex.sphericalBesselJ_sphericalBesselJZero_eq_zero`,
   `Complex.sphericalHankel1_sphericalBesselJZero_ne_zero`: sharpness witnesses contrasting real
   interior standing-wave zeros with outgoing spherical Hankel nonvanishing.
+
+## References
+
+* Rajavardhan Talashila, *Uniqueness Theorem: With Normal Components Specified on External
+  Spherical Surface*, arXiv:2512.18486 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

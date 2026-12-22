@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Combinatorics.Graph.Basic
-public import TauCeti.Combinatorics.Graph.Isomorphism
+public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
+public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 
 /-!
 # Two-Terminal Multigraphs and Series/Parallel Compositions
@@ -28,6 +29,12 @@ series (`+_S`) and parallel (`+_P`) compositions `Graph.TwoTerminal.seriesComp` 
 * `Graph.TwoTerminal.parallelSetoid`, `Graph.TwoTerminal.parallelComp`,
   `Graph.TwoTerminal.parallelComp_src`, `Graph.TwoTerminal.parallelComp_snk`,
   `Graph.TwoTerminal.mem_edgeSet_parallelComp_iff`.
+
+## References
+
+* Javiera Barrera, Eduardo Moreno, Gonzalo Muñoz, Pablo Romero, *Exact reliability optimization
+  for series-parallel graphs using convex envelopes*, arXiv:2107.13333 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,7 +100,7 @@ def Iso.refl (G : TwoTerminal α β) : G.Iso G where
 $G_1 +_S G_2$. -/
 def seriesSetoid (G₁ : TwoTerminal α β) (G₂ : TwoTerminal α' β') : Setoid (α ⊕ α') :=
   Setoid.mk (Relation.EqvGen fun x y ↦ x = Sum.inl G₁.snk ∧ y = Sum.inr G₂.src)
-    (Relation.EqvGen.is_equivalence _)
+    (Relation.EqvGen.equivalence _)
 
 private lemma sym2_eq_or_eq_of_eq {γ : Type*} {a b c d : γ} (h : s(a, b) = s(c, d)) :
     a = c ∨ a = d := by
@@ -179,7 +186,7 @@ theorem seriesComp_isLink_inr (G₁ : TwoTerminal α β) (G₂ : TwoTerminal α'
 def parallelSetoid (G₁ : TwoTerminal α β) (G₂ : TwoTerminal α' β') : Setoid (α ⊕ α') :=
   Setoid.mk (Relation.EqvGen fun x y ↦
     (x = Sum.inl G₁.src ∧ y = Sum.inr G₂.src) ∨ (x = Sum.inl G₁.snk ∧ y = Sum.inr G₂.snk))
-    (Relation.EqvGen.is_equivalence _)
+    (Relation.EqvGen.equivalence _)
 
 /-- Disjoint-union parallel composition $G_1 +_P G_2$ merging `G₁.src` with `G₂.src` and `G₁.snk`
 with `G₂.snk`. -/

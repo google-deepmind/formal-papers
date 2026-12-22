@@ -33,6 +33,11 @@ the comprehension paradox sentence (`comprehensionParadoxSentence`) and ground v
   `Forcing.SetFormula.infinitySentence`, `Forcing.SetFormula.inductionAxiom`,
   `Forcing.SetFormula.comprehensionParadoxSentence`,
   `Forcing.SetFormula.holdsZF0_infinitySentence`.
+
+## References
+
+* Aldo Figallo-Orellano, Juan Sebastián Slagter, *Paraconsistent models of Zermelo-Fraenkel set
+  theory*, arXiv:2210.08070 (2022) (source licensed under CC0 1.0).
 -/
 
 universe u v w

@@ -71,11 +71,12 @@ theorem norm_smoothSignature_le_of_deriv_le {z : ℝ → Fin d → ℝ} (hz : Co
 /-- Smooth signature $(p/k)$-variation bound by $C^k (t - s)^k$ on $[s, t] \subseteq [a, b]$. -/
 theorem pVarOn_smoothSignature_le_of_deriv_le {p : ℝ} (hp : 1 ≤ p) {z : ℝ → Fin d → ℝ}
     (hz : ContDiff ℝ 1 z) {a b C : ℝ} (hC : 0 ≤ C) (hbound : ∀ r ∈ Set.Icc a b, ‖deriv z r‖ ≤ C)
-    {k : Fin (N + 1)} (hk : 1 ≤ k.1) (_hkp : (k.1 : ℝ) ≤ p) {s t : ℝ}
+    {k : Fin (N + 1)} (hk : 1 ≤ k.val) (_hkp : (k.val : ℝ) ≤ p) {s t : ℝ}
     (has : a ≤ s) (hst : s ≤ t) (htb : t ≤ b) :
-    pVarOn (p / (k.1 : ℝ)) (fun u v ↦ smoothSignature N z u v k) s t ≤ C ^ k.1 * (t - s) ^ k.1 := by
-  have hk_pos : (0 : ℝ) < (k.1 : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hq_pos : 0 < p / (k.1 : ℝ) := div_pos (zero_lt_one.trans_le hp) hk_pos
+    pVarOn (p / (k.val : ℝ)) (fun u v ↦ smoothSignature N z u v k) s t ≤
+        C ^ k.val * (t - s) ^ k.val := by
+  have hk_pos : (0 : ℝ) < (k.val : ℝ) := Nat.cast_pos.mpr (by omega)
+  have hq_pos : 0 < p / (k.val : ℝ) := div_pos (zero_lt_one.trans_le hp) hk_pos
   let ω : ℝ → ℝ → ℝ := fun u v ↦ (v - u) ^ p
   have hω : IsControlOn ω a b := by
     refine ⟨fun r _ _ ↦ by simp [ω, Real.zero_rpow (zero_lt_one.trans_le hp).ne'],
@@ -109,31 +110,32 @@ theorem pVarOn_smoothSignature_le_of_deriv_le {p : ℝ} (hp : 1 ≤ p) {z : ℝ 
               rw [← Real.rpow_one_add' hpos.le (by linarith)]; congr 1; ring
     simpa only [sub_add_sub_cancel'] using h1
   have hbound' : ∀ u v, s ≤ u → u ≤ v → v ≤ t →
-      ‖smoothSignature N z u v k‖ ≤ C ^ k.1 * (ω u v) ^ (p / (k.1 : ℝ))⁻¹ :=
+      ‖smoothSignature N z u v k‖ ≤ C ^ k.val * (ω u v) ^ (p / (k.val : ℝ))⁻¹ :=
     fun u v hsu huv hvt ↦ by
-      have hpow : (ω u v) ^ (p / (k.1 : ℝ))⁻¹ = (v - u) ^ k.1 := by
+      have hpow : (ω u v) ^ (p / (k.val : ℝ))⁻¹ = (v - u) ^ k.val := by
         dsimp only [ω]
         rw [← Real.rpow_mul (sub_nonneg.mpr huv), inv_div,
           mul_div_cancel₀ _ (zero_lt_one.trans_le hp).ne', Real.rpow_natCast]
       rw [hpow]
-      exact norm_smoothSignature_le_of_deriv_le hz hC hbound k.1 (has.trans hsu) huv (hvt.trans htb)
-  have hres := pVarOn_le_of_control hq_pos (pow_nonneg hC k.1) hω has hst htb hbound'
-  have hpow : (ω s t) ^ (p / (k.1 : ℝ))⁻¹ = (t - s) ^ k.1 := by
+      exact norm_smoothSignature_le_of_deriv_le hz hC hbound k.val (has.trans hsu) huv
+          (hvt.trans htb)
+  have hres := pVarOn_le_of_control hq_pos (pow_nonneg hC k.val) hω has hst htb hbound'
+  have hpow : (ω s t) ^ (p / (k.val : ℝ))⁻¹ = (t - s) ^ k.val := by
     dsimp only [ω]
     rw [← Real.rpow_mul (sub_nonneg.mpr hst), inv_div,
       mul_div_cancel₀ _ (zero_lt_one.trans_le hp).ne', Real.rpow_natCast]
   rwa [hpow] at hres
 
 theorem ePVarOn_smoothSignature_ne_top {p : ℝ} (hp : 1 ≤ p) {z : ℝ → Fin d → ℝ}
-    (hz : ContDiff ℝ 1 z) {a b : ℝ} {k : Fin (N + 1)} (hk : 1 ≤ k.1) (_hkp : (k.1 : ℝ) ≤ p) :
-    ePVarOn (p / (k.1 : ℝ)) (fun u v ↦ smoothSignature N z u v k) a b ≠ ⊤ := by
+    (hz : ContDiff ℝ 1 z) {a b : ℝ} {k : Fin (N + 1)} (hk : 1 ≤ k.val) (_hkp : (k.val : ℝ) ≤ p) :
+    ePVarOn (p / (k.val : ℝ)) (fun u v ↦ smoothSignature N z u v k) a b ≠ ⊤ := by
   by_cases hab : a ≤ b
   · obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
       (hz.continuous_deriv le_rfl).continuousOn (s := Set.Icc a b)
     set C := max M 0
     have hC : 0 ≤ C := le_max_right M 0
     have hbound : ∀ r ∈ Set.Icc a b, ‖deriv z r‖ ≤ C := fun r hr ↦ (hM r hr).trans (le_max_left M 0)
-    have hq_pos : 0 < p / (k.1 : ℝ) := div_pos (zero_lt_one.trans_le hp)
+    have hq_pos : 0 < p / (k.val : ℝ) := div_pos (zero_lt_one.trans_le hp)
       (Nat.cast_pos.mpr (by omega))
     let ω : ℝ → ℝ → ℝ := fun u v ↦ (v - u) ^ p
     have hω : IsControlOn ω a b := by
@@ -168,20 +170,21 @@ theorem ePVarOn_smoothSignature_ne_top {p : ℝ} (hp : 1 ≤ p) {z : ℝ → Fin
                 rw [← Real.rpow_one_add' hpos.le (by linarith)]; congr 1; ring
       simpa only [sub_add_sub_cancel'] using h1
     refine ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      (ePVarOn_le_of_control hq_pos (pow_nonneg hC k.1) hω le_rfl hab le_rfl fun u v hu huv hv ↦ ?_)
-    have hpow : (ω u v) ^ (p / (k.1 : ℝ))⁻¹ = (v - u) ^ k.1 := by
+      (ePVarOn_le_of_control hq_pos
+          (pow_nonneg hC k.val) hω le_rfl hab le_rfl fun u v hu huv hv ↦ ?_)
+    have hpow : (ω u v) ^ (p / (k.val : ℝ))⁻¹ = (v - u) ^ k.val := by
       dsimp only [ω]
       rw [← Real.rpow_mul (sub_nonneg.mpr huv), inv_div,
         mul_div_cancel₀ _ (zero_lt_one.trans_le hp).ne', Real.rpow_natCast]
     rw [hpow]
-    exact norm_smoothSignature_le_of_deriv_le hz hC hbound k.1 hu huv hv
+    exact norm_smoothSignature_le_of_deriv_le hz hC hbound k.val hu huv hv
   · have hsup : (⨆ (m : ℕ) (u : Fin (m + 1) → ℝ) (_ : Monotone u) (_ : ∀ i, u i ∈ Set.Icc a b),
         ∑ i : Fin m,
-          (‖smoothSignature N z (u i.castSucc) (u i.succ) k‖ₑ) ^ (p / (k.1 : ℝ))) = 0 := by
+          (‖smoothSignature N z (u i.castSucc) (u i.succ) k‖ₑ) ^ (p / (k.val : ℝ))) = 0 := by
       refine le_antisymm (iSup_le fun m ↦ iSup_le fun u ↦ iSup_le fun _ ↦ iSup_le fun hm ↦ ?_)
         bot_le
       exact absurd ((hm 0).1.trans (hm 0).2) hab
-    have hq_pos : 0 < p / (k.1 : ℝ) := div_pos (zero_lt_one.trans_le hp)
+    have hq_pos : 0 < p / (k.val : ℝ) := div_pos (zero_lt_one.trans_le hp)
       (Nat.cast_pos.mpr (by omega))
     rw [ePVarOn_def, hsup, ENNReal.zero_rpow_of_pos (inv_pos.mpr hq_pos)]
     exact ENNReal.zero_ne_top
@@ -216,9 +219,9 @@ private lemma continuousOn_of_lip_nonneg {f : ℝ → ℝ} {s b L : ℝ} (hL : 0
 paths $z$. -/
 theorem continuousOn_pVarOn_smoothSignature {p : ℝ} (hp : 1 ≤ p) {z : ℝ → Fin d → ℝ}
     (hz : ContDiff ℝ 1 z) {a b s : ℝ} (has : a ≤ s) (_hsb : s ≤ b)
-    {k : Fin (N + 1)} (hk : 1 ≤ k.1) (hkp : (k.1 : ℝ) ≤ p)
+    {k : Fin (N + 1)} (hk : 1 ≤ k.val) (hkp : (k.val : ℝ) ≤ p)
     (hNp : (N : ℝ) ≤ p) :
-    ContinuousOn (fun t ↦ pVarOn (p / (k.1 : ℝ)) (fun u v ↦ smoothSignature N z u v k) s t)
+    ContinuousOn (fun t ↦ pVarOn (p / (k.val : ℝ)) (fun u v ↦ smoothSignature N z u v k) s t)
       (Set.Icc s b) := by
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (hz.continuous_deriv le_rfl).continuousOn (s := Set.Icc a b)
@@ -231,12 +234,13 @@ theorem continuousOn_pVarOn_smoothSignature {p : ℝ} (hp : 1 ≤ p) {z : ℝ �
   set L : ℝ := (N + 1 : ℕ) * ((C + 1) * D) ^ N * (C + 1) ^ N * D ^ N
   have hL : 0 ≤ L := by positivity
   refine continuousOn_of_lip_nonneg hL fun t₁ ht₁ t₂ ht₂ h12 ↦ ?_
-  have hq_pos : 0 < p / (k.1 : ℝ) := div_pos (zero_lt_one.trans_le hp)
+  have hq_pos : 0 < p / (k.val : ℝ) := div_pos (zero_lt_one.trans_le hp)
     (Nat.cast_pos.mpr (by omega))
-  have hfin_all : ∀ j : Fin (N + 1), 1 ≤ j.1 →
-      ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ smoothSignature N z u v j) a b ≠ ⊤ := fun j hj ↦
-    ePVarOn_smoothSignature_ne_top hp hz hj ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.2)).trans hNp)
-  have hfin_t₂ : ePVarOn (p / (k.1 : ℝ)) (fun u v ↦ smoothSignature N z u v k) s t₂ ≠ ⊤ :=
+  have hfin_all : ∀ j : Fin (N + 1), 1 ≤ j.val →
+      ePVarOn (p / (j.val : ℝ)) (fun u v ↦ smoothSignature N z u v j) a b ≠ ⊤ := fun j hj ↦
+    ePVarOn_smoothSignature_ne_top hp hz hj ((Nat.cast_le.mpr
+        (Nat.lt_succ_iff.mp j.isLt)).trans hNp)
+  have hfin_t₂ : ePVarOn (p / (k.val : ℝ)) (fun u v ↦ smoothSignature N z u v k) s t₂ ≠ ⊤ :=
     ne_top_of_le_ne_top (hfin_all k hk) (ePVarOn_mono_Icc hq_pos _ has ht₂.2)
   refine ⟨sub_nonneg.mpr (pVarOn_mono_Icc hq_pos hfin_t₂ le_rfl h12), ?_⟩
   have hchen : ∀ u v w, a ≤ u → u ≤ b → a ≤ v → v ≤ b → a ≤ w → w ≤ b →
@@ -262,62 +266,64 @@ theorem continuousOn_pVarOn_smoothSignature {p : ℝ} (hp : 1 ≤ p) {z : ℝ �
         = (C ^ m * (t₂ - t₁) ^ (m - 1)) * (t₂ - t₁) := by ring
       _ ≤ ((C + 1) ^ N * D ^ N) * (t₂ - t₁) := mul_le_mul_of_nonneg_right
           (mul_le_mul h1 h3 (by positivity) (by positivity)) (sub_nonneg.mpr h12)
-  have hterm_b : pVarOn (p / (k.1 : ℝ)) (fun u v ↦ smoothSignature N z u v k) t₁ t₂ ≤
+  have hterm_b : pVarOn (p / (k.val : ℝ)) (fun u v ↦ smoothSignature N z u v k) t₁ t₂ ≤
       ((C + 1) ^ N * D ^ N) * (t₂ - t₁) :=
     (pVarOn_smoothSignature_le_of_deriv_le hp hz hC hbound hk hkp (has.trans ht₁.1) h12 ht₂.2).trans
-      (hsmall_pow k.1 hk (Nat.lt_succ_iff.mp k.2))
-  have hterm_c : ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-      pVarOn (p / (j.1 : ℝ))
-        (fun u v ↦ smoothSignature N z u v ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩) s t₁ *
-      pVarOn (p / ((k.1 - j.1 : ℕ) : ℝ))
-        (fun u v ↦ smoothSignature N z u v ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩)
+      (hsmall_pow k.val hk (Nat.lt_succ_iff.mp k.isLt))
+  have hterm_c : ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+      pVarOn (p / (j.val : ℝ))
+        (fun u v ↦ smoothSignature N z u v ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩) s t₁ *
+      pVarOn (p / ((k.val - j.val : ℕ) : ℝ))
+        (fun u v ↦ smoothSignature N z u v ⟨k.val -
+            j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩)
         t₁ t₂ ≤
-      (k.1 : ℝ) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
-    have hcard : (Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1)).card ≤ k.1 := by
-      have hsub : Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1) ⊆
-          Finset.univ.erase (0 : Fin (k.1 + 1)) := fun j hj ↦
+      (k.val : ℝ) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
+    have hcard : (Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧
+        j.val < k.val)).card ≤ k.val := by
+      have hsub : Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val) ⊆
+          Finset.univ.erase (0 : Fin (k.val + 1)) := fun j hj ↦
         Finset.mem_erase.mpr ⟨fun h0 ↦ by
           have := (Finset.mem_filter.mp hj).2.1; rw [h0] at this; simp at this, Finset.mem_univ j⟩
       exact (Finset.card_le_card hsub).trans (by simp)
-    calc _ ≤ ∑ _j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
+    calc _ ≤ ∑ _j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
           (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
           refine Finset.sum_le_sum fun j hj ↦ ?_
           have hj' := (Finset.mem_filter.mp hj).2
           have h1 := pVarOn_smoothSignature_le_of_deriv_le (N := N) hp hz hC hbound
-            (k := ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩)
+            (k := ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩)
             hj'.1 ((Nat.cast_le.mpr hj'.2.le).trans hkp) has ht₁.1 (h12.trans ht₂.2)
-          have h1' : C ^ j.1 * (t₁ - s) ^ j.1 ≤ ((C + 1) * D) ^ N := by
+          have h1' : C ^ j.val * (t₁ - s) ^ j.val ≤ ((C + 1) * D) ^ N := by
             rw [← mul_pow]
             have hle : C * (t₁ - s) ≤ (C + 1) * D :=
               mul_le_mul (by linarith) ((by linarith [has, ht₁.2] : t₁ - s ≤ b - a).trans
                 (le_max_left _ _)) (sub_nonneg.mpr ht₁.1) (by linarith)
-            exact (pow_le_pow_left₀ (mul_nonneg hC (sub_nonneg.mpr ht₁.1)) hle j.1).trans
+            exact (pow_le_pow_left₀ (mul_nonneg hC (sub_nonneg.mpr ht₁.1)) hle j.val).trans
               (pow_le_pow_right₀ (by nlinarith) (by omega))
           have h2 := (pVarOn_smoothSignature_le_of_deriv_le (N := N) hp hz hC hbound
-            (k := ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩)
+            (k := ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩)
             (Nat.sub_pos_of_lt hj'.2)
             ((Nat.cast_le.mpr (Nat.sub_le _ _)).trans hkp) (has.trans ht₁.1) h12 ht₂.2).trans
-            (hsmall_pow (k.1 - j.1) (Nat.sub_pos_of_lt hj'.2) (by omega))
+            (hsmall_pow (k.val - j.val) (Nat.sub_pos_of_lt hj'.2) (by omega))
           exact mul_le_mul (h1.trans h1') h2 (pVarOn_nonneg ..) (by positivity)
-      _ = ((Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1)).card : ℝ) *
+      _ = ((Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val)).card : ℝ) *
           (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
           rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ (k.1 : ℝ) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) :=
+      _ ≤ (k.val : ℝ) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) :=
           mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (by positivity)
   have h1le : (1 : ℝ) ≤ ((C + 1) * D) ^ N := one_le_pow₀ (by nlinarith)
-  have hk_le : (k.1 : ℝ) + 1 ≤ (N + 1 : ℕ) := by
-    have : k.1 ≤ N := Nat.lt_succ_iff.mp k.2
+  have hk_le : (k.val : ℝ) + 1 ≤ (N + 1 : ℕ) := by
+    have : k.val ≤ N := Nat.lt_succ_iff.mp k.isLt
     push_cast; exact_mod_cast Nat.add_le_add_right this 1
   have hdt : 0 ≤ t₂ - t₁ := sub_nonneg.mpr h12
   have hbase : 0 ≤ ((C + 1) ^ N * D ^ N) * (t₂ - t₁) := by positivity
-  calc pVarOn (p / (k.1 : ℝ)) (fun u v ↦ smoothSignature N z u v k) s t₂ -
-        pVarOn (p / (k.1 : ℝ)) (fun u v ↦ smoothSignature N z u v k) s t₁
+  calc pVarOn (p / (k.val : ℝ)) (fun u v ↦ smoothSignature N z u v k) s t₂ -
+        pVarOn (p / (k.val : ℝ)) (fun u v ↦ smoothSignature N z u v k) s t₁
       ≤ ((C + 1) ^ N * D ^ N) * (t₂ - t₁) +
-        (k.1 : ℝ) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by linarith
+        (k.val : ℝ) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by linarith
     _ ≤ ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁)) +
-        (k.1 : ℝ) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
+        (k.val : ℝ) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
         nlinarith
-    _ = ((k.1 : ℝ) + 1) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by ring
+    _ = ((k.val : ℝ) + 1) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by ring
     _ ≤ ((N + 1 : ℕ) : ℝ) * (((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) :=
         mul_le_mul_of_nonneg_right hk_le (by positivity)
     _ = L * (t₂ - t₁) := by simp only [L]; ring
@@ -327,9 +333,9 @@ $[s, b]$ for $C^1$ paths $z_1, z_2$. -/
 theorem continuousOn_pVarOn_smoothSignature_sub {p : ℝ} (hp : 1 ≤ p)
     {z₁ z₂ : ℝ → Fin d → ℝ} (hz₁ : ContDiff ℝ 1 z₁) (hz₂ : ContDiff ℝ 1 z₂)
     {a b s : ℝ} (has : a ≤ s) (_hsb : s ≤ b)
-    {k : Fin (N + 1)} (hk : 1 ≤ k.1) (hkp : (k.1 : ℝ) ≤ p) (hNp : (N : ℝ) ≤ p) :
+    {k : Fin (N + 1)} (hk : 1 ≤ k.val) (hkp : (k.val : ℝ) ≤ p) (hNp : (N : ℝ) ≤ p) :
     ContinuousOn
-      (fun t ↦ pVarOn (p / (k.1 : ℝ))
+      (fun t ↦ pVarOn (p / (k.val : ℝ))
         (fun u v ↦ smoothSignature N z₁ u v k - smoothSignature N z₂ u v k) s t)
       (Set.Icc s b) := by
   obtain ⟨M₁, hM₁⟩ := isCompact_Icc.exists_bound_of_continuousOn
@@ -347,24 +353,26 @@ theorem continuousOn_pVarOn_smoothSignature_sub {p : ℝ} (hp : 1 ≤ p)
   set L : ℝ := 4 * (N + 1 : ℕ) * ((C + 1) * D) ^ N * (C + 1) ^ N * D ^ N
   have hL : 0 ≤ L := by positivity
   refine continuousOn_of_lip_nonneg hL fun t₁ ht₁ t₂ ht₂ h12 ↦ ?_
-  have hq_pos : 0 < p / (k.1 : ℝ) := div_pos (zero_lt_one.trans_le hp)
+  have hq_pos : 0 < p / (k.val : ℝ) := div_pos (zero_lt_one.trans_le hp)
     (Nat.cast_pos.mpr (by omega))
-  have hfin1 : ∀ j : Fin (N + 1), 1 ≤ j.1 →
-      ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ smoothSignature N z₁ u v j) a b ≠ ⊤ := fun j hj ↦
-    ePVarOn_smoothSignature_ne_top hp hz₁ hj ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.2)).trans hNp)
-  have hfin2 : ∀ j : Fin (N + 1), 1 ≤ j.1 →
-      ePVarOn (p / (j.1 : ℝ)) (fun u v ↦ smoothSignature N z₂ u v j) a b ≠ ⊤ := fun j hj ↦
-    ePVarOn_smoothSignature_ne_top hp hz₂ hj ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.2)).trans hNp)
-  have hfinD : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.1) {u v : ℝ}, a ≤ u → v ≤ b →
-      ePVarOn (p / (j.1 : ℝ))
+  have hfin1 : ∀ j : Fin (N + 1), 1 ≤ j.val →
+      ePVarOn (p / (j.val : ℝ)) (fun u v ↦ smoothSignature N z₁ u v j) a b ≠ ⊤ := fun j hj ↦
+    ePVarOn_smoothSignature_ne_top hp hz₁ hj ((Nat.cast_le.mpr
+        (Nat.lt_succ_iff.mp j.isLt)).trans hNp)
+  have hfin2 : ∀ j : Fin (N + 1), 1 ≤ j.val →
+      ePVarOn (p / (j.val : ℝ)) (fun u v ↦ smoothSignature N z₂ u v j) a b ≠ ⊤ := fun j hj ↦
+    ePVarOn_smoothSignature_ne_top hp hz₂ hj ((Nat.cast_le.mpr
+        (Nat.lt_succ_iff.mp j.isLt)).trans hNp)
+  have hfinD : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.val) {u v : ℝ}, a ≤ u → v ≤ b →
+      ePVarOn (p / (j.val : ℝ))
         (fun x y ↦ smoothSignature N z₁ x y j - smoothSignature N z₂ x y j) u v ≠ ⊤ :=
     fun j hj {u v} hu hv ↦ by
-      have hqj : 1 ≤ p / (j.1 : ℝ) := (one_le_div (Nat.cast_pos.mpr (by omega))).mpr
-        ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.2)).trans hNp)
-      have hle : ePVarOn (p / (j.1 : ℝ))
+      have hqj : 1 ≤ p / (j.val : ℝ) := (one_le_div (Nat.cast_pos.mpr (by omega))).mpr
+        ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)).trans hNp)
+      have hle : ePVarOn (p / (j.val : ℝ))
             (fun x y ↦ smoothSignature N z₁ x y j - smoothSignature N z₂ x y j) u v ≤
-          ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ smoothSignature N z₁ x y j) a b +
-          ePVarOn (p / (j.1 : ℝ)) (fun x y ↦ smoothSignature N z₂ x y j) a b := by
+          ePVarOn (p / (j.val : ℝ)) (fun x y ↦ smoothSignature N z₁ x y j) a b +
+          ePVarOn (p / (j.val : ℝ)) (fun x y ↦ smoothSignature N z₂ x y j) a b := by
         rw [show (fun x y ↦ smoothSignature N z₁ x y j - smoothSignature N z₂ x y j) =
             fun x y ↦ smoothSignature N z₁ x y j + -smoothSignature N z₂ x y j from
           funext fun _ ↦ funext fun _ ↦ sub_eq_add_neg _ _]
@@ -402,13 +410,13 @@ theorem continuousOn_pVarOn_smoothSignature_sub {p : ℝ} (hp : 1 ≤ p)
         = (C ^ m * (t₂ - t₁) ^ (m - 1)) * (t₂ - t₁) := by ring
       _ ≤ ((C + 1) ^ N * D ^ N) * (t₂ - t₁) := mul_le_mul_of_nonneg_right
           (mul_le_mul h1 h3 (by positivity) (by positivity)) (sub_nonneg.mpr h12)
-  have hdiff_le : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.1) {u v : ℝ}, a ≤ u → u ≤ v → v ≤ b →
-      pVarOn (p / (j.1 : ℝ))
+  have hdiff_le : ∀ (j : Fin (N + 1)) (hj : 1 ≤ j.val) {u v : ℝ}, a ≤ u → u ≤ v → v ≤ b →
+      pVarOn (p / (j.val : ℝ))
         (fun x y ↦ smoothSignature N z₁ x y j - smoothSignature N z₂ x y j) u v ≤
-      2 * (C ^ j.1 * (v - u) ^ j.1) := fun j hj {u v} hu huv hv ↦ by
-    have hqj : 1 ≤ p / (j.1 : ℝ) := (one_le_div (Nat.cast_pos.mpr (by omega))).mpr
-      ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.2)).trans hNp)
-    have hqjp : 0 < p / (j.1 : ℝ) := zero_lt_one.trans_le hqj
+      2 * (C ^ j.val * (v - u) ^ j.val) := fun j hj {u v} hu huv hv ↦ by
+    have hqj : 1 ≤ p / (j.val : ℝ) := (one_le_div (Nat.cast_pos.mpr (by omega))).mpr
+      ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)).trans hNp)
+    have hqjp : 0 < p / (j.val : ℝ) := zero_lt_one.trans_le hqj
     rw [show (fun x y ↦ smoothSignature N z₁ x y j - smoothSignature N z₂ x y j) =
         fun x y ↦ smoothSignature N z₁ x y j + -smoothSignature N z₂ x y j from
       funext fun _ ↦ funext fun _ ↦ sub_eq_add_neg _ _]
@@ -417,84 +425,87 @@ theorem continuousOn_pVarOn_smoothSignature_sub {p : ℝ} (hp : 1 ≤ p)
       (by rw [ePVarOn_neg]; exact ne_top_of_le_ne_top (hfin2 j hj) (ePVarOn_mono_Icc hqjp _ hu hv))
     rw [pVarOn_neg] at h1
     have h2 := pVarOn_smoothSignature_le_of_deriv_le (N := N) hp hz₁ hC hb₁ hj
-      ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.2)).trans hNp) hu huv hv
+      ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)).trans hNp) hu huv hv
     have h3 := pVarOn_smoothSignature_le_of_deriv_le (N := N) hp hz₂ hC hb₂ hj
-      ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.2)).trans hNp) hu huv hv
+      ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)).trans hNp) hu huv hv
     linarith
-  have hterm_b : pVarOn (p / (k.1 : ℝ))
+  have hterm_b : pVarOn (p / (k.val : ℝ))
       (fun u v ↦ smoothSignature N z₁ u v k - smoothSignature N z₂ u v k) t₁ t₂ ≤
       2 * (((C + 1) ^ N * D ^ N) * (t₂ - t₁)) :=
     (hdiff_le k hk (has.trans ht₁.1) h12 ht₂.2).trans
-      (mul_le_mul_of_nonneg_left (hsmall_pow k.1 hk (Nat.lt_succ_iff.mp k.2)) zero_le_two)
-  have hterm_c : ∑ j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
-      (pVarOn (p / (j.1 : ℝ))
-        (fun u v ↦ smoothSignature N z₁ u v ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ -
-          smoothSignature N z₂ u v ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩) s t₁ *
-       pVarOn (p / ((k.1 - j.1 : ℕ) : ℝ))
-        (fun u v ↦ smoothSignature N z₁ u v ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩)
+      (mul_le_mul_of_nonneg_left (hsmall_pow k.val hk (Nat.lt_succ_iff.mp k.isLt)) zero_le_two)
+  have hterm_c : ∑ j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
+      (pVarOn (p / (j.val : ℝ))
+        (fun u v ↦ smoothSignature N z₁ u v ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ -
+          smoothSignature N z₂ u v ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩) s t₁ *
+       pVarOn (p / ((k.val - j.val : ℕ) : ℝ))
+        (fun u v ↦ smoothSignature N z₁ u v ⟨k.val -
+            j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩)
         t₁ t₂ +
-       pVarOn (p / (j.1 : ℝ))
-        (fun u v ↦ smoothSignature N z₂ u v ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩) s t₁ *
-       pVarOn (p / ((k.1 - j.1 : ℕ) : ℝ))
-        (fun u v ↦ smoothSignature N z₁ u v ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩ -
-          smoothSignature N z₂ u v ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩)
+       pVarOn (p / (j.val : ℝ))
+        (fun u v ↦ smoothSignature N z₂ u v ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩) s t₁ *
+       pVarOn (p / ((k.val - j.val : ℕ) : ℝ))
+        (fun u v ↦ smoothSignature N z₁ u v ⟨k.val -
+            j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ -
+          smoothSignature N z₂ u v ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩)
         t₁ t₂) ≤
-      (k.1 : ℝ) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
-    have hcard : (Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1)).card ≤ k.1 := by
-      have hsub : Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1) ⊆
-          Finset.univ.erase (0 : Fin (k.1 + 1)) := fun j hj ↦
+      (k.val : ℝ) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
+    have hcard : (Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧
+        j.val < k.val)).card ≤ k.val := by
+      have hsub : Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val) ⊆
+          Finset.univ.erase (0 : Fin (k.val + 1)) := fun j hj ↦
         Finset.mem_erase.mpr ⟨fun h0 ↦ by
           have := (Finset.mem_filter.mp hj).2.1; rw [h0] at this; simp at this, Finset.mem_univ j⟩
       exact (Finset.card_le_card hsub).trans (by simp)
-    calc _ ≤ ∑ _j ∈ Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1),
+    calc _ ≤ ∑ _j ∈ Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val),
           (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
           refine Finset.sum_le_sum fun j hj ↦ ?_
           have hj' := (Finset.mem_filter.mp hj).2
-          have hbig : C ^ j.1 * (t₁ - s) ^ j.1 ≤ ((C + 1) * D) ^ N := by
+          have hbig : C ^ j.val * (t₁ - s) ^ j.val ≤ ((C + 1) * D) ^ N := by
             rw [← mul_pow]
             have hle : C * (t₁ - s) ≤ (C + 1) * D :=
               mul_le_mul (by linarith) ((by linarith [has, ht₁.2] : t₁ - s ≤ b - a).trans
                 (le_max_left _ _)) (sub_nonneg.mpr ht₁.1) (by linarith)
-            exact (pow_le_pow_left₀ (mul_nonneg hC (sub_nonneg.mpr ht₁.1)) hle j.1).trans
+            exact (pow_le_pow_left₀ (mul_nonneg hC (sub_nonneg.mpr ht₁.1)) hle j.val).trans
               (pow_le_pow_right₀ (by nlinarith) (by omega))
-          have h1 := (hdiff_le ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩ hj'.1 has ht₁.1
+          have h1 := (hdiff_le ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩ hj'.1 has ht₁.1
             (h12.trans ht₂.2)).trans (mul_le_mul_of_nonneg_left hbig zero_le_two)
           have h2 := (pVarOn_smoothSignature_le_of_deriv_le (N := N) hp hz₁ hC hb₁
-            (k := ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩)
+            (k := ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩)
             (Nat.sub_pos_of_lt hj'.2)
             ((Nat.cast_le.mpr (Nat.sub_le _ _)).trans hkp) (has.trans ht₁.1) h12 ht₂.2).trans
-            (hsmall_pow (k.1 - j.1) (Nat.sub_pos_of_lt hj'.2) (by omega))
+            (hsmall_pow (k.val - j.val) (Nat.sub_pos_of_lt hj'.2) (by omega))
           have h3 := (pVarOn_smoothSignature_le_of_deriv_le (N := N) hp hz₂ hC hb₂
-            (k := ⟨j.1, Nat.lt_of_lt_of_le j.2 k.2⟩)
+            (k := ⟨j.val, Nat.lt_of_lt_of_le j.isLt k.isLt⟩)
             hj'.1 ((Nat.cast_le.mpr hj'.2.le).trans hkp) has ht₁.1 (h12.trans ht₂.2)).trans hbig
-          have h4 := (hdiff_le ⟨k.1 - j.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.2⟩
+          have h4 := (hdiff_le ⟨k.val - j.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩
             (Nat.sub_pos_of_lt hj'.2) (has.trans ht₁.1) h12 ht₂.2).trans
             (mul_le_mul_of_nonneg_left
-              (hsmall_pow (k.1 - j.1) (Nat.sub_pos_of_lt hj'.2) (by omega)) zero_le_two)
+              (hsmall_pow (k.val - j.val) (Nat.sub_pos_of_lt hj'.2) (by omega)) zero_le_two)
           have hm1 := mul_le_mul h1 h2 (pVarOn_nonneg ..) (by positivity)
           have hm2 := mul_le_mul h3 h4 (pVarOn_nonneg ..) (by positivity)
           linarith
-      _ = ((Finset.univ.filter (fun j : Fin (k.1 + 1) ↦ 1 ≤ j.1 ∧ j.1 < k.1)).card : ℝ) *
+      _ = ((Finset.univ.filter (fun j : Fin (k.val + 1) ↦ 1 ≤ j.val ∧ j.val < k.val)).card : ℝ) *
           (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
           rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ (k.1 : ℝ) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) :=
+      _ ≤ (k.val : ℝ) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) :=
           mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (by positivity)
   have h1le : (1 : ℝ) ≤ ((C + 1) * D) ^ N := one_le_pow₀ (by nlinarith)
-  have hk_le : (k.1 : ℝ) + 1 ≤ (N + 1 : ℕ) := by
-    have : k.1 ≤ N := Nat.lt_succ_iff.mp k.2
+  have hk_le : (k.val : ℝ) + 1 ≤ (N + 1 : ℕ) := by
+    have : k.val ≤ N := Nat.lt_succ_iff.mp k.isLt
     push_cast; exact_mod_cast Nat.add_le_add_right this 1
   have hdt : 0 ≤ t₂ - t₁ := sub_nonneg.mpr h12
   have hbase : 0 ≤ ((C + 1) ^ N * D ^ N) * (t₂ - t₁) := by positivity
-  calc pVarOn (p / (k.1 : ℝ))
+  calc pVarOn (p / (k.val : ℝ))
         (fun u v ↦ smoothSignature N z₁ u v k - smoothSignature N z₂ u v k) s t₂ -
-      pVarOn (p / (k.1 : ℝ))
+      pVarOn (p / (k.val : ℝ))
         (fun u v ↦ smoothSignature N z₁ u v k - smoothSignature N z₂ u v k) s t₁
       ≤ 2 * (((C + 1) ^ N * D ^ N) * (t₂ - t₁)) +
-        (k.1 : ℝ) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by linarith
+        (k.val : ℝ) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by linarith
     _ ≤ 4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁)) +
-        (k.1 : ℝ) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
+        (k.val : ℝ) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by
         nlinarith
-    _ = ((k.1 : ℝ) + 1) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by ring
+    _ = ((k.val : ℝ) + 1) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) := by ring
     _ ≤ ((N + 1 : ℕ) : ℝ) * (4 * ((C + 1) * D) ^ N * (((C + 1) ^ N * D ^ N) * (t₂ - t₁))) :=
         mul_le_mul_of_nonneg_right hk_le (by positivity)
     _ = L * (t₂ - t₁) := by simp only [L]; ring
@@ -525,30 +536,30 @@ theorem pSeries_two_div_bound {θ : ℝ} (hθ : 1 < θ) :
 private lemma norm_triple_tensorMul_le {d N : ℕ} {U E V : TruncatedTensor d N}
     {BU BE BV : ℝ} (hBU : 0 ≤ BU) (hBE : 0 ≤ BE) (hBV : 0 ≤ BV)
     (hU : ∀ j : Fin (N + 1), ‖U j‖ ≤ BU)
-    (hE0 : E 0 = 0) (hE : ∀ j : Fin (N + 1), 1 ≤ j.1 → ‖E j‖ ≤ BE)
+    (hE0 : E 0 = 0) (hE : ∀ j : Fin (N + 1), 1 ≤ j.val → ‖E j‖ ≤ BE)
     (hV : ∀ j : Fin (N + 1), ‖V j‖ ≤ BV)
     (k : Fin (N + 1)) :
     ‖tensorMul (tensorMul U E) V k‖ ≤ ((N + 1 : ℕ) : ℝ) ^ 2 * BU * BE * BV := by
   have hUE : ∀ j : Fin (N + 1), ‖tensorMul U E j‖ ≤ ((N + 1 : ℕ) : ℝ) * BU * BE := fun j ↦ by
     refine (norm_tensorMul_apply_le U E j).trans ?_
-    have hcard : (j.1 + 1 : ℕ) ≤ N + 1 := Nat.succ_le_succ (Nat.lt_succ_iff.mp j.2)
-    calc ∑ i : Fin (j.1 + 1), ‖U ⟨i.1, by omega⟩‖ * ‖E ⟨j.1 - i.1, by omega⟩‖
-        ≤ ∑ _i : Fin (j.1 + 1), BU * BE := Finset.sum_le_sum fun i _ ↦ by
-          by_cases h0 : j.1 - i.1 = 0
-          · have hfin : (⟨j.1 - i.1, by omega⟩ : Fin (N + 1)) = 0 := Fin.ext h0
+    have hcard : (j.val + 1 : ℕ) ≤ N + 1 := Nat.succ_le_succ (Nat.lt_succ_iff.mp j.isLt)
+    calc ∑ i : Fin (j.val + 1), ‖U ⟨i.val, by omega⟩‖ * ‖E ⟨j.val - i.val, by omega⟩‖
+        ≤ ∑ _i : Fin (j.val + 1), BU * BE := Finset.sum_le_sum fun i _ ↦ by
+          by_cases h0 : j.val - i.val = 0
+          · have hfin : (⟨j.val - i.val, by omega⟩ : Fin (N + 1)) = 0 := Fin.ext h0
             rw [hfin, hE0, norm_zero, mul_zero]; positivity
-          · exact mul_le_mul (hU _) (hE ⟨j.1 - i.1, by omega⟩ (Nat.pos_of_ne_zero h0))
+          · exact mul_le_mul (hU _) (hE ⟨j.val - i.val, by omega⟩ (Nat.pos_of_ne_zero h0))
               (norm_nonneg _) hBU
-      _ = ((j.1 + 1 : ℕ) : ℝ) * (BU * BE) := by simp
+      _ = ((j.val + 1 : ℕ) : ℝ) * (BU * BE) := by simp
       _ ≤ ((N + 1 : ℕ) : ℝ) * (BU * BE) :=
           mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (mul_nonneg hBU hBE)
       _ = ((N + 1 : ℕ) : ℝ) * BU * BE := by ring
   refine (norm_tensorMul_apply_le (tensorMul U E) V k).trans ?_
-  have hcard : (k.1 + 1 : ℕ) ≤ N + 1 := Nat.succ_le_succ (Nat.lt_succ_iff.mp k.2)
-  calc ∑ i : Fin (k.1 + 1), ‖tensorMul U E ⟨i.1, by omega⟩‖ * ‖V ⟨k.1 - i.1, by omega⟩‖
-      ≤ ∑ _i : Fin (k.1 + 1), (((N + 1 : ℕ) : ℝ) * BU * BE) * BV :=
+  have hcard : (k.val + 1 : ℕ) ≤ N + 1 := Nat.succ_le_succ (Nat.lt_succ_iff.mp k.isLt)
+  calc ∑ i : Fin (k.val + 1), ‖tensorMul U E ⟨i.val, by omega⟩‖ * ‖V ⟨k.val - i.val, by omega⟩‖
+      ≤ ∑ _i : Fin (k.val + 1), (((N + 1 : ℕ) : ℝ) * BU * BE) * BV :=
         Finset.sum_le_sum fun i _ ↦ mul_le_mul (hUE _) (hV _) (norm_nonneg _) (by positivity)
-    _ = ((k.1 + 1 : ℕ) : ℝ) * ((((N + 1 : ℕ) : ℝ) * BU * BE) * BV) := by simp
+    _ = ((k.val + 1 : ℕ) : ℝ) * ((((N + 1 : ℕ) : ℝ) * BU * BE) * BV) := by simp
     _ ≤ ((N + 1 : ℕ) : ℝ) * ((((N + 1 : ℕ) : ℝ) * BU * BE) * BV) :=
         mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (by positivity)
     _ = ((N + 1 : ℕ) : ℝ) ^ 2 * BU * BE * BV := by ring
@@ -564,14 +575,14 @@ theorem multiplicative_coarsening_single {d N : ℕ} {p θ C₀ K S : ℝ}
     (hS_bound : ∀ m : ℕ, ∑ r ∈ Finset.Icc 1 m, (2 / (r : ℝ)) ^ θ ≤ S)
     (hω : IsControlOn ω a b) (hω_le1 : ω a b ≤ 1)
     (hA0 : ∀ s t, A s t 0 = fun _ ↦ 1)
-    (hA_bound : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.1 →
-      ‖A s t k‖ ≤ C₀ * (ω s t) ^ ((k.1 : ℝ) / p))
-    (hA_defect : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.1 →
+    (hA_bound : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.val →
+      ‖A s t k‖ ≤ C₀ * (ω s t) ^ ((k.val : ℝ) / p))
+    (hA_defect : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.val →
       ‖(tensorMul (A s u) (A u t) - A s t) k‖ ≤ K * (ω s t) ^ θ)
     (hsmall : ((N + 1 : ℕ) : ℝ) ^ 2 * (2 * C₀) ^ 2 * K * S * (ω a b) ^ (θ - 1) ≤ C₀) :
     ∀ (m : ℕ), 1 ≤ m → ∀ (y : ℕ → ℝ), MonotoneOn y (Set.Iic m) →
       (∀ i ≤ m, y i ∈ Set.Icc a b) →
-      ∀ k : Fin (N + 1), 1 ≤ k.1 →
+      ∀ k : Fin (N + 1), 1 ≤ k.val →
         ‖(tensorRangeProd A y m - A (y 0) (y m)) k‖ ≤
           ((N + 1 : ℕ) : ℝ) ^ 2 * (2 * C₀) ^ 2 * K * (ω (y 0) (y m)) ^ θ *
             ∑ r ∈ Finset.Icc 1 (m - 1), (2 / (r : ℝ)) ^ θ := by
@@ -581,19 +592,19 @@ theorem multiplicative_coarsening_single {d N : ℕ} {p θ C₀ K S : ℝ}
   have hMc_nn : 0 ≤ M_c := by positivity
   have hprod_bound : ∀ (m : ℕ) (y : ℕ → ℝ), MonotoneOn y (Set.Iic m) →
       (∀ i ≤ m, y i ∈ Set.Icc a b) →
-      (∀ k : Fin (N + 1), 1 ≤ k.1 →
+      (∀ k : Fin (N + 1), 1 ≤ k.val →
         ‖(tensorRangeProd A y m - A (y 0) (y m)) k‖ ≤
           M_c * (ω (y 0) (y m)) ^ θ * ∑ r ∈ Finset.Icc 1 (m - 1), (2 / (r : ℝ)) ^ θ) →
       ∀ k : Fin (N + 1), ‖tensorRangeProd A y m k‖ ≤ 2 * C₀ := by
     intro m y hy hmem hdiff k
-    by_cases hk : 1 ≤ k.1
+    by_cases hk : 1 ≤ k.val
     · have h0m : y 0 ≤ y m :=
         hy (Set.mem_Iic.mpr (Nat.zero_le m)) (Set.mem_Iic.mpr le_rfl) (Nat.zero_le m)
       have hω0m_nn := hω.nonneg (hmem 0 (Nat.zero_le m)).1 h0m (hmem m le_rfl).2
       have hω0m_le := hω.mono_Icc le_rfl (hmem 0 (Nat.zero_le m)).1 h0m (hmem m le_rfl).2 le_rfl
       have hω0m_le1 : ω (y 0) (y m) ≤ 1 := hω0m_le.trans hω_le1
-      have hkp : (k.1 : ℝ) / p ≤ 1 := (div_le_one hp_pos).mpr
-        ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp k.2)).trans hNp)
+      have hkp : (k.val : ℝ) / p ≤ 1 := (div_le_one hp_pos).mpr
+        ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp k.isLt)).trans hNp)
       have h1 : ‖A (y 0) (y m) k‖ ≤ C₀ :=
         (hA_bound _ _ (hmem 0 (Nat.zero_le m)).1 h0m (hmem m le_rfl).2 k hk).trans <|
           mul_le_of_le_one_right (by linarith)
@@ -690,7 +701,7 @@ theorem multiplicative_coarsening_single {d N : ℕ} {p θ C₀ K S : ℝ}
         hy (Set.mem_Iic.mpr (by omega)) (Set.mem_Iic.mpr (by omega)) (Nat.le_succ (j + 1))
       have hω0n_nn := hω.nonneg (hmem 0 (Nat.zero_le _)).1 hy0n (hmem (n + 2) le_rfl).2
       have hωj_nn := hω.nonneg (hmem j (by omega)).1 (hyj1.trans hyj2) (hmem (j + 2) (by omega)).2
-      have hE_bound : ∀ l : Fin (N + 1), 1 ≤ l.1 →
+      have hE_bound : ∀ l : Fin (N + 1), 1 ≤ l.val →
           ‖E l‖ ≤ K * (2 / ((n + 1 : ℕ) : ℝ)) ^ θ * (ω (y 0) (y (n + 2))) ^ θ := fun l hl ↦ by
         have h1 := hA_defect (y j) (y (j + 1)) (y (j + 2)) (hmem j (by omega)).1
           hyj1 hyj2 (hmem (j + 2) (by omega)).2 l hl
@@ -736,19 +747,19 @@ theorem multiplicative_coarsening_diff {d N : ℕ} {θ B₀ K₀ CΔ KΔ S : ℝ
       ∀ k : Fin (N + 1), ‖tensorRangeProd A₁ y m k‖ ≤ B₀)
     (hP₂ : ∀ (m : ℕ) (y : ℕ → ℝ), MonotoneOn y (Set.Iic m) → (∀ i ≤ m, y i ∈ Set.Icc a b) →
       ∀ k : Fin (N + 1), ‖tensorRangeProd A₂ y m k‖ ≤ B₀)
-    (hA_diff : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.1 →
+    (hA_diff : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.val →
       ‖(A₁ s t - A₂ s t) k‖ ≤ CΔ)
-    (hE₁ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.1 →
+    (hE₁ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.val →
       ‖(tensorMul (A₁ s u) (A₁ u t) - A₁ s t) k‖ ≤ K₀ * (ω s t) ^ θ)
-    (hE₂ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.1 →
+    (hE₂ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.val →
       ‖(tensorMul (A₂ s u) (A₂ u t) - A₂ s t) k‖ ≤ K₀ * (ω s t) ^ θ)
-    (hE_diff : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.1 →
+    (hE_diff : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ∀ k : Fin (N + 1), 1 ≤ k.val →
       ‖((tensorMul (A₁ s u) (A₁ u t) - A₁ s t) -
         (tensorMul (A₂ s u) (A₂ u t) - A₂ s t)) k‖ ≤ KΔ * (ω s t) ^ θ)
     (hsmall : ((N + 1 : ℕ) : ℝ) ^ 2 * (B₀ ^ 2 * KΔ + 4 * B₀ * CΔ * K₀) * S * (ω a b) ^ θ ≤ CΔ) :
     ∀ (m : ℕ), 1 ≤ m → ∀ (y : ℕ → ℝ), MonotoneOn y (Set.Iic m) →
       (∀ i ≤ m, y i ∈ Set.Icc a b) →
-      ∀ k : Fin (N + 1), 1 ≤ k.1 →
+      ∀ k : Fin (N + 1), 1 ≤ k.val →
         ‖((tensorRangeProd A₁ y m - A₁ (y 0) (y m)) -
           (tensorRangeProd A₂ y m - A₂ (y 0) (y m))) k‖ ≤
           ((N + 1 : ℕ) : ℝ) ^ 2 * (B₀ ^ 2 * KΔ + 4 * B₀ * CΔ * K₀) * (ω (y 0) (y m)) ^ θ *
@@ -758,7 +769,7 @@ theorem multiplicative_coarsening_diff {d N : ℕ} {θ B₀ K₀ CΔ KΔ S : ℝ
   have hMΔ_nn : 0 ≤ M_Δ := by positivity
   have hD_bound : ∀ (m : ℕ) (y : ℕ → ℝ), MonotoneOn y (Set.Iic m) →
       (∀ i ≤ m, y i ∈ Set.Icc a b) →
-      (1 ≤ m → ∀ k : Fin (N + 1), 1 ≤ k.1 →
+      (1 ≤ m → ∀ k : Fin (N + 1), 1 ≤ k.val →
         ‖((tensorRangeProd A₁ y m - A₁ (y 0) (y m)) -
           (tensorRangeProd A₂ y m - A₂ (y 0) (y m))) k‖ ≤
           M_Δ * (ω (y 0) (y m)) ^ θ * ∑ r ∈ Finset.Icc 1 (m - 1), (2 / (r : ℝ)) ^ θ) →
@@ -766,7 +777,7 @@ theorem multiplicative_coarsening_diff {d N : ℕ} {θ B₀ K₀ CΔ KΔ S : ℝ
     intro m y hy hmem hdiff k
     by_cases hm0 : m = 0
     · subst hm0; simp [hCΔ]
-    by_cases hk : 1 ≤ k.1
+    by_cases hk : 1 ≤ k.val
     · have h0m : y 0 ≤ y m :=
         hy (Set.mem_Iic.mpr (Nat.zero_le m)) (Set.mem_Iic.mpr le_rfl) (Nat.zero_le m)
       have hω0m_nn := hω.nonneg (hmem 0 (Nat.zero_le m)).1 h0m (hmem m le_rfl).2
@@ -866,15 +877,15 @@ theorem multiplicative_coarsening_diff {d N : ℕ} {θ B₀ K₀ CΔ KΔ S : ℝ
           (2 / ((n + 1 : ℕ) : ℝ)) ^ θ * (ω (y 0) (y (n + 2))) ^ θ := by
         rw [← Real.mul_rpow (by positivity) hω0n_nn]
         exact Real.rpow_le_rpow hωj_nn hj_span hθ_pos.le
-      have hE₁_b : ∀ l : Fin (N + 1), 1 ≤ l.1 →
+      have hE₁_b : ∀ l : Fin (N + 1), 1 ≤ l.val →
           ‖E₁ l‖ ≤ K₀ * ((2 / ((n + 1 : ℕ) : ℝ)) ^ θ * (ω (y 0) (y (n + 2))) ^ θ) := fun l hl ↦
         (hE₁ (y j) (y (j + 1)) (y (j + 2)) (hmem j (by omega)).1
           hyj1 hyj2 (hmem (j + 2) (by omega)).2 l hl).trans (mul_le_mul_of_nonneg_left hpow_le hK₀)
-      have hE₂_b : ∀ l : Fin (N + 1), 1 ≤ l.1 →
+      have hE₂_b : ∀ l : Fin (N + 1), 1 ≤ l.val →
           ‖E₂ l‖ ≤ K₀ * ((2 / ((n + 1 : ℕ) : ℝ)) ^ θ * (ω (y 0) (y (n + 2))) ^ θ) := fun l hl ↦
         (hE₂ (y j) (y (j + 1)) (y (j + 2)) (hmem j (by omega)).1
           hyj1 hyj2 (hmem (j + 2) (by omega)).2 l hl).trans (mul_le_mul_of_nonneg_left hpow_le hK₀)
-      have hEd_b : ∀ l : Fin (N + 1), 1 ≤ l.1 →
+      have hEd_b : ∀ l : Fin (N + 1), 1 ≤ l.val →
           ‖(E₁ - E₂) l‖ ≤ KΔ * ((2 / ((n + 1 : ℕ) : ℝ)) ^ θ * (ω (y 0) (y (n + 2))) ^ θ) :=
         fun l hl ↦
           (hE_diff (y j) (y (j + 1)) (y (j + 2)) (hmem j (by omega)).1

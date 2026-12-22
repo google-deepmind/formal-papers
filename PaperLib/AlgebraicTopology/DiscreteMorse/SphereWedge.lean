@@ -7,7 +7,7 @@ import Mathlib.Topology.CWComplex.Classical.Subcomplex
 import TauCeti.AlgebraicTopology.Sphere.Zero
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import TauCeti.Topology.CWComplex.Classical.Sphere.Basic
-import TauCeti.Topology.CWComplex.Classical.WedgeCircles
+import TauCeti.Topology.CWComplex.Classical.WedgeSum.Circles
 import TauCeti.Topology.CWComplex.Classical.Zero
 import TauCeti.Topology.Compactification.OnePoint.Sphere
 import TauCeti.Topology.Compactification.OnePoint.UnitBall
@@ -61,6 +61,12 @@ theory.
   `Topology.CWComplex.nonempty_sphere_homeomorph_sphereBouquet_one`,
   `Topology.CWComplex.nonempty_sphereOne_homeomorph_sphereBouquet_one_one`,
   `Topology.CWComplex.nonempty_wedgeCircles_homeomorph_sphereBouquet_two_one`.
+
+## References
+
+* Anupam Mondal, Pritam Chandra Pramanik, *A note on an application of discrete Morse theoretic
+  techniques on the complex of disconnected graphs*, arXiv:2305.08086 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -90,9 +96,9 @@ private lemma eq_basepoint_or_antipode (x : TopCat.sphere.{u} 0) :
     x = TopCat.sphereBasepoint.{u} 0 ∨ x = sphereZeroAntipode.{u} := by
   have hfin : Module.finrank ℝ (EuclideanSpace ℝ (Fin 1)) = 1 := by simp
   have hpair := TauCeti.sphere_eq_pair_of_finrank_eq_one hfin
-    (TopCat.sphereBasepoint.{u} 0).down.2
+    (TopCat.sphereBasepoint.{u} 0).down.property
   let v : EuclideanSpace ℝ (Fin 1) := x.down
-  have hv : v ∈ sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 := x.down.2
+  have hv : v ∈ sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 := x.down.property
   rw [hpair] at hv
   rcases hv with hv | hv
   · exact Or.inl (ULift.ext (Subtype.ext hv))
@@ -280,12 +286,12 @@ private lemma onePointHomeomorphTopCatSphere_infty (d : ℕ) :
 to `TopCat.sphereBasepoint.{u} d` and the open ball bijectively onto its complement. -/
 private def closedBallToTopCatSphere (d : ℕ) (x : closedBall (0 : Fin d → ℝ) 1) :
     TopCat.sphere.{u} d :=
-  onePointHomeomorphTopCatSphere.{u} d (TauCeti.unitBallToOnePoint x.1)
+  onePointHomeomorphTopCatSphere.{u} d (TauCeti.unitBallToOnePoint x.val)
 
 private lemma continuous_closedBallToTopCatSphere (d : ℕ) :
     Continuous (closedBallToTopCatSphere.{u} d) :=
   (onePointHomeomorphTopCatSphere.{u} d).continuous.comp
-    (TauCeti.continuous_unitBallToOnePoint.comp continuous_subtype_val)
+    (TauCeti.continuous_unitBallToOnePoint.comp continuous_subtypeVal)
 
 private lemma surjective_closedBallToTopCatSphere {d : ℕ} (hd : d ≠ 0) :
     Function.Surjective (closedBallToTopCatSphere.{u} d) := by
@@ -416,7 +422,7 @@ private lemma cellSphereFun_closedBallToTopCatSphere (hd : d ≠ 0)
   apply Subtype.ext
   rw [cellSphereFun, closedBallToTopCatSphere, Homeomorph.symm_apply_apply,
     TauCeti.coe_cellMap_apply]
-  rcases (mem_closedBall_zero_iff.1 x.2).lt_or_eq with hx | hx
+  rcases (mem_closedBall_zero_iff.1 x.property).lt_or_eq with hx | hx
   · rw [TauCeti.unitBallToOnePoint_apply_of_norm_lt hx]
     exact congrArg (map (C := C) d c)
       (OpenPartialHomeomorph.univUnitBall.right_inv (mem_ball_zero_iff.2 hx))
@@ -437,7 +443,7 @@ private lemma range_val_cellSphereMap (hd : d ≠ 0)
     range (fun s : TopCat.sphere.{u} d ↦ (cellSphereMap C hd hother c s : X)) =
       closedCell (C := C) d c := by
   have hcomp : (fun s ↦ (cellSphereMap C hd hother c s : X)) ∘
-      closedBallToTopCatSphere.{u} d = fun x ↦ map (C := C) d c x.1 := by
+      closedBallToTopCatSphere.{u} d = fun x ↦ map (C := C) d c x.val := by
     funext x
     change (cellSphereFun C c (closedBallToTopCatSphere.{u} d x) : X) = _
     rw [cellSphereFun_closedBallToTopCatSphere C hd hother c x, TauCeti.coe_cellMap_apply]
@@ -530,7 +536,7 @@ private lemma wedgeSumToSubspace_surjective (hd : d ≠ 0) {J : Type u} (e : cel
   intro y
   have hy : (y : X) ∈ ⋃ (p : ℕ) (c : cell C p), openCell (C := C) p c := by
     rw [CWComplex.iUnion_openCell_eq_complex]
-    exact y.2
+    exact y.property
   obtain ⟨p, c, hpc⟩ := mem_iUnion₂.1 hy
   by_cases hp0 : p = 0
   · subst hp0
@@ -591,7 +597,7 @@ private lemma isClosedMap_wedgeSumToSubspace (hd : d ≠ 0) {J : Type u} (e : ce
       have : CompactSpace (TopCat.sphere.{u} p) :=
         inferInstanceAs (CompactSpace (TopCat.diskBoundary.{u} (p + 1)))
       have hcomp_cont : Continuous (fun s : TopCat.sphere.{u} p ↦ (F (ιj s) : X)) :=
-        continuous_subtype_val.comp (F.continuous.comp ιj.continuous)
+        continuous_subtypeVal.comp (F.continuous.comp ιj.continuous)
       exact ((hA.preimage ιj.continuous).isCompact.image hcomp_cont).isClosed
     · exact (hother p hp0 hpd).elim c
 

@@ -55,6 +55,12 @@ public inputs over `ZMod 5`.
   vol. 7881, pp. 626--645, Springer, 2013.
 - J. Groth, "On the Size of Pairing-Based Non-interactive Arguments," *Advances in Cryptology --
   EUROCRYPT 2016*, Lecture Notes in Computer Science, vol. 9666, pp. 305--326, Springer, 2016.
+
+## References
+
+* Sriram Nagaraj, *Joint Lyapunov Certificates for K-Agent Generative AI Governance: Stochastic
+  Stability, Emergent Ensemble Risk, and Zero-Knowledge Governance Attestation*,
+  arXiv:2608.09087 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,24 +88,24 @@ structure RankOneCS (R : Type u) (m nPub nWit : ℕ) where
 namespace RankOneCS
 
 /-- Wire index in `Fin (1 + nPub + nWit)` corresponding to the `i`-th public input wire. -/
-def pubIdx {nPub nWit : ℕ} (i : Fin nPub) : Fin (1 + nPub + nWit) := ⟨1 + i.1, by omega⟩
+def pubIdx {nPub nWit : ℕ} (i : Fin nPub) : Fin (1 + nPub + nWit) := ⟨1 + i.val, by omega⟩
 
 /-- Wire index in `Fin (1 + nPub + nWit)` corresponding to the `j`-th private witness wire. -/
-def witIdx {nPub nWit : ℕ} (j : Fin nWit) : Fin (1 + nPub + nWit) := ⟨1 + nPub + j.1, by omega⟩
+def witIdx {nPub nWit : ℕ} (j : Fin nWit) : Fin (1 + nPub + nWit) := ⟨1 + nPub + j.val, by omega⟩
 
 theorem pubIdx_def {nPub nWit : ℕ} (i : Fin nPub) :
-    pubIdx (nWit := nWit) i = ⟨1 + i.1, by omega⟩ := by rfl
+    pubIdx (nWit := nWit) i = ⟨1 + i.val, by omega⟩ := by rfl
 
 theorem witIdx_def {nPub nWit : ℕ} (j : Fin nWit) :
-    witIdx (nPub := nPub) j = ⟨1 + nPub + j.1, by omega⟩ := by rfl
+    witIdx (nPub := nPub) j = ⟨1 + nPub + j.val, by omega⟩ := by rfl
 
 @[simp, grind =]
 theorem val_pubIdx {nPub nWit : ℕ} (i : Fin nPub) :
-    (pubIdx (nWit := nWit) i).1 = 1 + i.1 := by rfl
+    (pubIdx (nWit := nWit) i).val = 1 + i.val := by rfl
 
 @[simp, grind =]
 theorem val_witIdx {nPub nWit : ℕ} (j : Fin nWit) :
-    (witIdx (nPub := nPub) j).1 = 1 + nPub + j.1 := by rfl
+    (witIdx (nPub := nPub) j).val = 1 + nPub + j.val := by rfl
 
 /-- Public wire index embedding is injective. -/
 theorem pubIdx_injective {nPub nWit : ℕ} :
@@ -156,16 +162,16 @@ theorem witIdx_ne_pubIdx {nPub nWit : ℕ} (j : Fin nWit) (i : Fin nPub) :
 public inputs `x` on `pubIdx`, and witness entries `w` on `witIdx`. -/
 def fullVec {R : Type u} [One R] {nPub nWit : ℕ}
     (x : Fin nPub → R) (w : Fin nWit → R) (k : Fin (1 + nPub + nWit)) : R :=
-  if h0 : k.1 = 0 then 1
-  else if h1 : k.1 < 1 + nPub then x ⟨k.1 - 1, by omega⟩
-  else w ⟨k.1 - (1 + nPub), by omega⟩
+  if h0 : k.val = 0 then 1
+  else if h1 : k.val < 1 + nPub then x ⟨k.val - 1, by omega⟩
+  else w ⟨k.val - (1 + nPub), by omega⟩
 
 theorem fullVec_def {R : Type u} [One R] {nPub nWit : ℕ}
     (x : Fin nPub → R) (w : Fin nWit → R) :
     fullVec x w = fun k : Fin (1 + nPub + nWit) ↦
-      if h0 : k.1 = 0 then 1
-      else if h1 : k.1 < 1 + nPub then x ⟨k.1 - 1, by omega⟩
-      else w ⟨k.1 - (1 + nPub), by omega⟩ := by rfl
+      if h0 : k.val = 0 then 1
+      else if h1 : k.val < 1 + nPub then x ⟨k.val - 1, by omega⟩
+      else w ⟨k.val - (1 + nPub), by omega⟩ := by rfl
 
 @[simp, grind =]
 theorem fullVec_zero {R : Type u} [One R] {nPub nWit : ℕ}

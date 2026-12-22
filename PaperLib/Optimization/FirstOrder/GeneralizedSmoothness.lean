@@ -38,6 +38,11 @@ telescoping complexity splits.
   `Optimization.two_stage_small_exists`, `Optimization.two_stage_large_inf'`,
   `Optimization.two_stage_large_exists`, `Optimization.two_stage_additive_complexity`,
   `Optimization.two_stage_no_max_rate` (plus `p = 2 / 3`), and non-vacuity/sharpness witnesses.
+
+## References
+
+* Qi Zhang, Peiyao Xiao, Shaofeng Zou, Kaiyi Ji, *MGDA Converges under Generalized Smoothness,
+  Provably*, arXiv:2405.19440 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1089,7 +1094,7 @@ theorem two_stage_additive_complexity {ε : ℝ} (hp1 : p < 1) (hL0 : 0 ≤ L₀
     · have hL0' : (Lset.card : ℝ) = 0 := by simp [Finset.not_nonempty_iff_eq_empty.mp hLne]
       linarith [hS_lt hSne, show 0 ≤ 2 ^ (1 + p) * Lp * C / ε ^ (2 - p) by positivity]
   · have hSe : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hSne
-    have hLne : Lset.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hLe ↦ by
+    have hLne : Lset.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hLe ↦ by
       rw [hSe, hLe, Finset.card_empty] at hpart; omega
     have hS0' : (S.card : ℝ) = 0 := by simp [hSe]
     linarith [hL_lt hLne, show 0 ≤ 2 * L₀ * C / ε ^ 2 by positivity]

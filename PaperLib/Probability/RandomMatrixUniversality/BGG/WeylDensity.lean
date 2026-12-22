@@ -72,7 +72,7 @@ theorem continuous_realIncreasingEigenvalues (N : ℕ) :
       realIncreasingEigenvalues (realSymOfCoord c) (isHermitian_realSymOfCoord c) i) =
       (fun μ : Fin (Fintype.card (Fin N)) → ℝ ↦
         μ (i.rev.cast (Fintype.card_fin N).symm)) ∘
-      (fun A : {A : Matrix (Fin N) (Fin N) ℝ // A.IsHermitian} ↦ A.2.eigenvalues₀) ∘
+      (fun A : {A : Matrix (Fin N) (Fin N) ℝ // A.IsHermitian} ↦ A.property.eigenvalues₀) ∘
       (fun c ↦ ⟨realSymOfCoord c, isHermitian_realSymOfCoord c⟩) := by
     funext c
     rw [Function.comp_apply, Function.comp_apply, realIncreasingEigenvalues_def]
@@ -298,7 +298,7 @@ nondecreasing eigenvalues `realIncreasingEigenvalues A hA`. -/
 theorem exists_orthogonal_diag_realIncreasingEigenvalues {N : ℕ}
     (A : Matrix (Fin N) (Fin N) ℝ) (hA : A.IsHermitian) :
     ∃ V : Matrix.unitaryGroup (Fin N) ℝ,
-      A = V.1 * Matrix.diagonal (realIncreasingEigenvalues A hA) * V.1ᵀ := by
+      A = V.val * Matrix.diagonal (realIncreasingEigenvalues A hA) * V.valᵀ := by
   obtain ⟨e, he⟩ := realIncreasingEigenvalues_eq_eigenvalues_comp A hA
   let P : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun i k ↦ if i = e k then 1 else 0
   have hP_mem : P ∈ Matrix.unitaryGroup (Fin N) ℝ := by
@@ -318,8 +318,8 @@ theorem exists_orthogonal_diag_realIncreasingEigenvalues {N : ℕ}
     · intro h; exact absurd (Finset.mem_univ _) h
   let Pu : Matrix.unitaryGroup (Fin N) ℝ := ⟨P, hP_mem⟩
   refine ⟨hA.eigenvectorUnitary * Pu, ?_⟩
-  have hspec : A = hA.eigenvectorUnitary.1 * Matrix.diagonal hA.eigenvalues *
-      hA.eigenvectorUnitary.1ᵀ := by
+  have hspec : A = hA.eigenvectorUnitary.val * Matrix.diagonal hA.eigenvalues *
+      hA.eigenvectorUnitary.valᵀ := by
     have h := hA.spectral_theorem
     simpa [Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose,
       Matrix.conjTranspose_eq_transpose_of_trivial, Function.comp_def] using h
@@ -340,15 +340,15 @@ theorem exists_orthogonal_diag_realIncreasingEigenvalues {N : ℕ}
       have hne : i ≠ e k := fun h ↦ hk (by rw [h, Equiv.symm_apply_apply])
       simp [hne]
     · intro h; exact absurd (Finset.mem_univ _) h
-  change A = (hA.eigenvectorUnitary.1 * P) * Matrix.diagonal (realIncreasingEigenvalues A hA) *
-      (hA.eigenvectorUnitary.1 * P)ᵀ
+  change A = (hA.eigenvectorUnitary.val * P) * Matrix.diagonal (realIncreasingEigenvalues A hA) *
+      (hA.eigenvectorUnitary.val * P)ᵀ
   rw [Matrix.transpose_mul]
-  calc A = hA.eigenvectorUnitary.1 * Matrix.diagonal hA.eigenvalues *
-            hA.eigenvectorUnitary.1ᵀ := hspec
-    _ = hA.eigenvectorUnitary.1 * (P * Matrix.diagonal (realIncreasingEigenvalues A hA) * Pᵀ) *
-          hA.eigenvectorUnitary.1ᵀ := by rw [hPdiag]
-    _ = (hA.eigenvectorUnitary.1 * P) * Matrix.diagonal (realIncreasingEigenvalues A hA) *
-          (Pᵀ * hA.eigenvectorUnitary.1ᵀ) := by simp only [Matrix.mul_assoc]
+  calc A = hA.eigenvectorUnitary.val * Matrix.diagonal hA.eigenvalues *
+            hA.eigenvectorUnitary.valᵀ := hspec
+    _ = hA.eigenvectorUnitary.val * (P * Matrix.diagonal (realIncreasingEigenvalues A hA) * Pᵀ) *
+          hA.eigenvectorUnitary.valᵀ := by rw [hPdiag]
+    _ = (hA.eigenvectorUnitary.val * P) * Matrix.diagonal (realIncreasingEigenvalues A hA) *
+          (Pᵀ * hA.eigenvectorUnitary.valᵀ) := by simp only [Matrix.mul_assoc]
 
 /-- Image of the Weyl chamber times the Cayley box under the chart `weylChart U`. -/
 def weylChartImage {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℝ) :
@@ -390,12 +390,12 @@ private lemma continuous_adSym_inv_uncurry (N : ℕ) :
         adSymCLM p.1⁻¹ p.2) := by
   have hmat : Continuous (fun p : Matrix.unitaryGroup (Fin N) ℝ ×
       ((Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) ↦
-        p.1.1ᵀ * realSymOfCoord p.2 * p.1.1) := by
+        p.1.valᵀ * realSymOfCoord p.2 * p.1.val) := by
     have hU : Continuous (fun p : Matrix.unitaryGroup (Fin N) ℝ ×
-        ((Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) ↦ p.1.1) :=
-      continuous_subtype_val.comp continuous_fst
+        ((Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) ↦ p.1.val) :=
+      continuous_subtypeVal.comp continuous_fst
     have hUt : Continuous (fun p : Matrix.unitaryGroup (Fin N) ℝ ×
-        ((Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) ↦ p.1.1ᵀ) :=
+        ((Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) ↦ p.1.valᵀ) :=
       continuous_pi fun i ↦ continuous_pi fun j ↦
         (continuous_apply i).comp ((continuous_apply j).comp hU)
     have hA : Continuous (fun p : Matrix.unitaryGroup (Fin N) ℝ ×
@@ -406,20 +406,20 @@ private lemma continuous_adSym_inv_uncurry (N : ℕ) :
   have heq : (fun p : Matrix.unitaryGroup (Fin N) ℝ ×
       ((Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) ↦
         adSymCLM p.1⁻¹ p.2) =
-      fun p ↦ (fun i : Fin N ↦ (p.1.1ᵀ * realSymOfCoord p.2 * p.1.1) i i,
+      fun p ↦ (fun i : Fin N ↦ (p.1.valᵀ * realSymOfCoord p.2 * p.1.val) i i,
         fun q : {ij : Fin N × Fin N // ij.1 < ij.2} ↦
-          (p.1.1ᵀ * realSymOfCoord p.2 * p.1.1) q.1.1 q.1.2) := by
+          (p.1.valᵀ * realSymOfCoord p.2 * p.1.val) q.val.1 q.val.2) := by
     funext ⟨U, c⟩
     rw [adSymCLM_def, symCoordOfReal_def]
-    have hinv : (U⁻¹).1 = U.1ᵀ := by
-      change star U.1 = U.1ᵀ
+    have hinv : (U⁻¹).val = U.valᵀ := by
+      change star U.val = U.valᵀ
       rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial]
     rw [hinv, Matrix.transpose_transpose]
   rw [heq]
   exact (continuous_pi fun i ↦
       (continuous_apply i).comp ((continuous_apply i).comp hmat)).prodMk
     (continuous_pi fun q : {ij : Fin N × Fin N // ij.1 < ij.2} ↦
-      (continuous_apply q.1.2).comp ((continuous_apply q.1.1).comp hmat))
+      (continuous_apply q.val.2).comp ((continuous_apply q.val.1).comp hmat))
 
 private lemma measurableSet_weylChartImage_uncurry {N : ℕ} (hN : 1 ≤ N) :
     MeasurableSet {p : Matrix.unitaryGroup (Fin N) ℝ ×
@@ -490,58 +490,58 @@ theorem lintegral_haar_indicator_weylChartImage {N : ℕ} (hN : 1 ≤ N)
       set Q := cayleyUnitary k
       have hQ_mem : Q ∈ cayleyNbhd N := (cayleyUnitary_mem_cayleyNbhd_iff k).mpr hk
       set W : Matrix.unitaryGroup (Fin N) ℝ := V₀⁻¹ * (U * Q)
-      have hV0t : V₀.1ᵀ * V₀.1 = 1 := by
-        have h := Matrix.mem_unitaryGroup_iff'.mp V₀.2
+      have hV0t : V₀.valᵀ * V₀.val = 1 := by
+        have h := Matrix.mem_unitaryGroup_iff'.mp V₀.property
         simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-      have hUQt : (U * Q).1ᵀ * (U * Q).1 = 1 := by
-        have h := Matrix.mem_unitaryGroup_iff'.mp (U * Q).2
+      have hUQt : (U * Q).valᵀ * (U * Q).val = 1 := by
+        have h := Matrix.mem_unitaryGroup_iff'.mp (U * Q).property
         simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-      have hWval : W.1 = V₀.1ᵀ * (U * Q).1 := by
-        change (V₀⁻¹).1 * (U * Q).1 = _
-        have hinv : (V₀⁻¹).1 = V₀.1ᵀ := by
-          change star V₀.1 = V₀.1ᵀ
+      have hWval : W.val = V₀.valᵀ * (U * Q).val := by
+        change (V₀⁻¹).val * (U * Q).val = _
+        have hinv : (V₀⁻¹).val = V₀.valᵀ := by
+          change star V₀.val = V₀.valᵀ
           rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial]
         rw [hinv]
-      have hcomm : W.1 * Matrix.diagonal x = Matrix.diagonal x * W.1 := by
-        have hconj := congr_arg (fun M ↦ V₀.1ᵀ * M * (U * Q).1) (hmat.trans hV₀)
+      have hcomm : W.val * Matrix.diagonal x = Matrix.diagonal x * W.val := by
+        have hconj := congr_arg (fun M ↦ V₀.valᵀ * M * (U * Q).val) (hmat.trans hV₀)
         dsimp only at hconj
-        have hl : V₀.1ᵀ * ((U * Q).1 * Matrix.diagonal x * (U * Q).1ᵀ) * (U * Q).1 =
-            W.1 * Matrix.diagonal x := by
-          calc V₀.1ᵀ * ((U * Q).1 * Matrix.diagonal x * (U * Q).1ᵀ) * (U * Q).1
-              = (V₀.1ᵀ * (U * Q).1) * Matrix.diagonal x * ((U * Q).1ᵀ * (U * Q).1) := by
+        have hl : V₀.valᵀ * ((U * Q).val * Matrix.diagonal x * (U * Q).valᵀ) * (U * Q).val =
+            W.val * Matrix.diagonal x := by
+          calc V₀.valᵀ * ((U * Q).val * Matrix.diagonal x * (U * Q).valᵀ) * (U * Q).val
+              = (V₀.valᵀ * (U * Q).val) * Matrix.diagonal x * ((U * Q).valᵀ * (U * Q).val) := by
                 simp only [Matrix.mul_assoc]
-            _ = W.1 * Matrix.diagonal x := by rw [hUQt, Matrix.mul_one, hWval]
-        have hr : V₀.1ᵀ * (V₀.1 * Matrix.diagonal x * V₀.1ᵀ) * (U * Q).1 =
-            Matrix.diagonal x * W.1 := by
-          calc V₀.1ᵀ * (V₀.1 * Matrix.diagonal x * V₀.1ᵀ) * (U * Q).1
-              = (V₀.1ᵀ * V₀.1) * Matrix.diagonal x * (V₀.1ᵀ * (U * Q).1) := by
+            _ = W.val * Matrix.diagonal x := by rw [hUQt, Matrix.mul_one, hWval]
+        have hr : V₀.valᵀ * (V₀.val * Matrix.diagonal x * V₀.valᵀ) * (U * Q).val =
+            Matrix.diagonal x * W.val := by
+          calc V₀.valᵀ * (V₀.val * Matrix.diagonal x * V₀.valᵀ) * (U * Q).val
+              = (V₀.valᵀ * V₀.val) * Matrix.diagonal x * (V₀.valᵀ * (U * Q).val) := by
                 simp only [Matrix.mul_assoc]
-            _ = Matrix.diagonal x * W.1 := by rw [hV0t, one_mul, hWval]
+            _ = Matrix.diagonal x * W.val := by rw [hV0t, one_mul, hWval]
         rw [hl, hr] at hconj
         exact hconj
-      have hW_off : ∀ i j : Fin N, i ≠ j → W.1 i j = 0 := fun i j hij ↦ by
+      have hW_off : ∀ i j : Fin N, i ≠ j → W.val i j = 0 := fun i j hij ↦ by
         have h := congr_fun (congr_fun hcomm i) j
         simp only [Matrix.mul_diagonal, Matrix.diagonal_mul] at h
         have hne : x i - x j ≠ 0 :=
           sub_ne_zero.mpr ((mem_dysonWeylChamber_iff.mp hc).injective.ne hij)
-        have hmul : W.1 i j * (x j - x i) = 0 := by linarith
+        have hmul : W.val i j * (x j - x i) = 0 := by linarith
         rcases mul_eq_zero.mp hmul with h0 | h0
         · exact h0
         · exact absurd (by linarith) hne
-      have hW_diag : ∀ i : Fin N, W.1 i i = 1 ∨ W.1 i i = -1 := fun i ↦ by
-        have hWtW : W.1ᵀ * W.1 = 1 := by
-          have h := Matrix.mem_unitaryGroup_iff'.mp W.2
+      have hW_diag : ∀ i : Fin N, W.val i i = 1 ∨ W.val i i = -1 := fun i ↦ by
+        have hWtW : W.valᵀ * W.val = 1 := by
+          have h := Matrix.mem_unitaryGroup_iff'.mp W.property
           simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-        have hcol : ∑ l : Fin N, (W.1 l i) ^ 2 = 1 := by
+        have hcol : ∑ l : Fin N, (W.val l i) ^ 2 = 1 := by
           have h := congr_fun (congr_fun hWtW i) i
           simpa [Matrix.mul_apply, Matrix.transpose_apply, sq] using h
-        have hsum : ∑ l : Fin N, (W.1 l i) ^ 2 = (W.1 i i) ^ 2 := by
+        have hsum : ∑ l : Fin N, (W.val l i) ^ 2 = (W.val i i) ^ 2 := by
           rw [Finset.sum_eq_single i]
           · intro l _ hli; rw [hW_off l i hli]; ring
           · intro hi; exact absurd (Finset.mem_univ i) hi
         rw [hsum] at hcol
         exact sq_eq_one_iff.mp hcol
-      let s : Fin N → Bool := fun i ↦ decide (0 < W.1 i i)
+      let s : Fin N → Bool := fun i ↦ decide (0 < W.val i i)
       have hWs : W = diagSign s := by
         apply Subtype.ext
         ext i j
@@ -570,11 +570,11 @@ theorem lintegral_haar_indicator_weylChartImage {N : ℕ} (hN : 1 ≤ N)
       have hQ_mem : Q ∈ cayleyNbhd N := (inv_mem_cayleyNbhd_iff _).mpr hQ
       rw [cayleyNbhd_def] at hQ_mem
       let k : {ij : Fin N × Fin N // ij.1 < ij.2} → ℝ :=
-        fun p ↦ invCayleyMatrix Q.1 p.1.1 p.1.2
+        fun p ↦ invCayleyMatrix Q.val p.val.1 p.val.2
       have hk_mem : k ∈ cayleyBox N := by
         rw [cayleyBox_def]
         exact fun p ↦ hQ_mem.2 p
-      have hskew_eq : skewOfCoord k = invCayleyMatrix Q.1 := by
+      have hskew_eq : skewOfCoord k = invCayleyMatrix Q.val := by
         have hsk := (invCayleyMatrix_skew_and_transpose hQ_mem.1).1
         ext i j
         rw [skewOfCoord_def, Matrix.of_apply]
@@ -596,7 +596,7 @@ theorem lintegral_haar_indicator_weylChartImage {N : ℕ} (hN : 1 ≤ N)
         rw [hQk]
         change U * ((V₀ * diagSign s)⁻¹ * U)⁻¹ = V₀ * diagSign s
         group
-      have hds_diag : (diagSign s).1 * Matrix.diagonal x * (diagSign s).1ᵀ =
+      have hds_diag : (diagSign s).val * Matrix.diagonal x * (diagSign s).valᵀ =
           Matrix.diagonal x := by
         rw [diagSign_def, Matrix.diagonal_transpose, Matrix.diagonal_mul_diagonal,
           Matrix.diagonal_mul_diagonal]
@@ -605,12 +605,12 @@ theorem lintegral_haar_indicator_weylChartImage {N : ℕ} (hN : 1 ≤ N)
         cases s i <;> simp
       have hmat : realSymOfCoord (weylChart U (x, k)) = realSymOfCoord c := by
         rw [realSymOfCoord_weylChart, hUQ, hV₀]
-        change (V₀.1 * (diagSign s).1) * Matrix.diagonal x * (V₀.1 * (diagSign s).1)ᵀ = _
+        change (V₀.val * (diagSign s).val) * Matrix.diagonal x * (V₀.val * (diagSign s).val)ᵀ = _
         rw [Matrix.transpose_mul]
-        calc (V₀.1 * (diagSign s).1) * Matrix.diagonal x * ((diagSign s).1ᵀ * V₀.1ᵀ)
-            = V₀.1 * ((diagSign s).1 * Matrix.diagonal x * (diagSign s).1ᵀ) * V₀.1ᵀ := by
+        calc (V₀.val * (diagSign s).val) * Matrix.diagonal x * ((diagSign s).valᵀ * V₀.valᵀ)
+            = V₀.val * ((diagSign s).val * Matrix.diagonal x * (diagSign s).valᵀ) * V₀.valᵀ := by
               simp only [Matrix.mul_assoc]
-          _ = V₀.1 * Matrix.diagonal x * V₀.1ᵀ := by rw [hds_diag]
+          _ = V₀.val * Matrix.diagonal x * V₀.valᵀ := by rw [hds_diag]
       have := congr_arg symCoordOfReal hmat
       rwa [symCoordOfReal_realSymOfCoord, symCoordOfReal_realSymOfCoord] at this
   have hdisj : Pairwise (Disjoint on T) := by
@@ -715,27 +715,27 @@ theorem cayleyJacIntegral_pos_and_ne_top {N : ℕ} (hN : 1 ≤ N) :
 /-- GOE log-gas potential `H_N(x) = (N / 4) ∑ x_i^2 - ∑_{i < j} log(x_j - x_i)`. -/
 def goeWeylPotential (N : ℕ) (x : Fin N → ℝ) : ℝ :=
   (N : ℝ) / 4 * (∑ i : Fin N, (x i) ^ 2) -
-    ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, Real.log (x p.1.2 - x p.1.1)
+    ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, Real.log (x p.val.2 - x p.val.1)
 
 /-- Definitional expansion of `ProbabilityTheory.goeWeylPotential`. -/
 theorem goeWeylPotential_def (N : ℕ) (x : Fin N → ℝ) :
     goeWeylPotential N x =
       (N : ℝ) / 4 * (∑ i : Fin N, (x i) ^ 2) -
-        ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, Real.log (x p.1.2 - x p.1.1) := (rfl)
+        ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, Real.log (x p.val.2 - x p.val.1) := (rfl)
 
 /-- Unnormalized `GOE(N)` Weyl chamber weight
 `1_{𝒲_N}(x) * exp(-(N / 4) ∑ x_i^2) * ∏_{i < j} (x_j - x_i)`. -/
 def goeWeylWeight (N : ℕ) (x : Fin N → ℝ) : ℝ≥0∞ :=
   (dysonWeylChamber N).indicator
     (fun y ↦ ENNReal.ofReal (Real.exp (-(N : ℝ) / 4 * ∑ i : Fin N, (y i) ^ 2) *
-      ∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (y p.1.2 - y p.1.1))) x
+      ∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (y p.val.2 - y p.val.1))) x
 
 /-- Definitional expansion of `ProbabilityTheory.goeWeylWeight`. -/
 theorem goeWeylWeight_def (N : ℕ) (x : Fin N → ℝ) :
     goeWeylWeight N x =
       (dysonWeylChamber N).indicator
         (fun y ↦ ENNReal.ofReal (Real.exp (-(N : ℝ) / 4 * ∑ i : Fin N, (y i) ^ 2) *
-          ∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (y p.1.2 - y p.1.1))) x := (rfl)
+          ∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (y p.val.2 - y p.val.1))) x := (rfl)
 
 /-- Outside `dysonWeylChamber N`, `goeWeylWeight N` vanishes. -/
 @[simp] theorem goeWeylWeight_of_not_mem {N : ℕ} {x : Fin N → ℝ}
@@ -751,19 +751,19 @@ theorem goeWeylWeight_eq_exp_neg_potential {N : ℕ} {x : Fin N → ℝ}
   rw [goeWeylWeight_def, goeWeylPotential_def, Set.indicator_of_mem hx]
   congr 1
   have hsub : -((N : ℝ) / 4 * ∑ i : Fin N, (x i) ^ 2 -
-      ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, Real.log (x p.1.2 - x p.1.1)) =
+      ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, Real.log (x p.val.2 - x p.val.1)) =
       -(N : ℝ) / 4 * ∑ i : Fin N, (x i) ^ 2 +
-        ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, Real.log (x p.1.2 - x p.1.1) := by ring
+        ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, Real.log (x p.val.2 - x p.val.1) := by ring
   rw [hsub, Real.exp_add, Real.exp_sum]
   congr 1
   refine Finset.prod_congr rfl fun p _ ↦ ?_
-  exact (Real.exp_log (sub_pos.mpr (lt_of_mem_dysonWeylChamber hx p.2))).symm
+  exact (Real.exp_log (sub_pos.mpr (lt_of_mem_dysonWeylChamber hx p.property))).symm
 
 /-- Measurability of `goeWeylWeight N`. -/
 theorem measurable_goeWeylWeight (N : ℕ) : Measurable (goeWeylWeight N) := by
   have heq : goeWeylWeight N = (dysonWeylChamber N).indicator fun x ↦
       ENNReal.ofReal (Real.exp (-(N : ℝ) / 4 * ∑ i : Fin N, (x i) ^ 2) *
-        ∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (x p.1.2 - x p.1.1)) :=
+        ∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (x p.val.2 - x p.val.1)) :=
     funext fun x ↦ goeWeylWeight_def N x
   rw [heq]
   refine Measurable.indicator ?_ (isOpen_dysonWeylChamber N).measurableSet
@@ -773,8 +773,8 @@ theorem measurable_goeWeylWeight (N : ℕ) : Measurable (goeWeylWeight N) := by
     Real.continuous_exp.comp
       (continuous_const.mul (continuous_finsetSum _ fun i _ ↦ (continuous_apply i).pow 2))
   have h2 : Continuous (fun x : Fin N → ℝ ↦
-      ∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (x p.1.2 - x p.1.1)) :=
-    continuous_finsetProd _ fun p _ ↦ (continuous_apply p.1.2).sub (continuous_apply p.1.1)
+      ∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (x p.val.2 - x p.val.1)) :=
+    continuous_finsetProd _ fun p _ ↦ (continuous_apply p.val.2).sub (continuous_apply p.val.1)
   exact (h1.mul h2).measurable
 
 /-- Partition function `Z_N = ∫_{𝒲_N} goeWeylWeight N x dx` of the `GOE(N)` density. -/
@@ -912,16 +912,17 @@ theorem weylHaarFiberConst_mul_lintegral_goeCoord {N : ℕ} (hN : 1 ≤ N)
       have htr_val : (realSymOfCoord (weylChart U (x, k)) ^ 2).trace =
           ∑ i : Fin N, (x i) ^ 2 := by
         set Q := U * cayleyUnitary k
-        have hQtQ : Q.1ᵀ * Q.1 = 1 := by
-          have h := Matrix.mem_unitaryGroup_iff'.mp Q.2
+        have hQtQ : Q.valᵀ * Q.val = 1 := by
+          have h := Matrix.mem_unitaryGroup_iff'.mp Q.property
           simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
         rw [sq, realSymOfCoord_weylChart]
-        calc (Q.1 * Matrix.diagonal x * Q.1ᵀ * (Q.1 * Matrix.diagonal x * Q.1ᵀ)).trace
-            = (Q.1 * Matrix.diagonal x * (Q.1ᵀ * Q.1) * Matrix.diagonal x * Q.1ᵀ).trace := by
+        calc (Q.val * Matrix.diagonal x * Q.valᵀ * (Q.val * Matrix.diagonal x * Q.valᵀ)).trace
+            = (Q.val * Matrix.diagonal x *
+                (Q.valᵀ * Q.val) * Matrix.diagonal x * Q.valᵀ).trace := by
               simp only [Matrix.mul_assoc]
-          _ = (Q.1 * Matrix.diagonal x * Matrix.diagonal x * Q.1ᵀ).trace := by
+          _ = (Q.val * Matrix.diagonal x * Matrix.diagonal x * Q.valᵀ).trace := by
               rw [hQtQ, Matrix.mul_one]
-          _ = (Q.1ᵀ * Q.1 * Matrix.diagonal x * Matrix.diagonal x).trace := by
+          _ = (Q.valᵀ * Q.val * Matrix.diagonal x * Matrix.diagonal x).trace := by
               rw [Matrix.trace_mul_comm]; simp only [Matrix.mul_assoc]
           _ = (Matrix.diagonal x * Matrix.diagonal x).trace := by rw [hQtQ, one_mul]
           _ = ∑ i : Fin N, (x i) ^ 2 := by
@@ -929,8 +930,8 @@ theorem weylHaarFiberConst_mul_lintegral_goeCoord {N : ℕ} (hN : 1 ≤ N)
               refine Finset.sum_congr rfl fun i _ ↦ (sq (x i)).symm
       rw [abs_det_weylChartFDeriv U hx, heig_val, htr_val, goeWeylWeight_def,
         Set.indicator_of_mem hx]
-      have hprod_nn : 0 ≤ ∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (x p.1.2 - x p.1.1) :=
-        Finset.prod_nonneg fun p _ ↦ sub_nonneg.mpr (lt_of_mem_dysonWeylChamber hx p.2).le
+      have hprod_nn : 0 ≤ ∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (x p.val.2 - x p.val.1) :=
+        Finset.prod_nonneg fun p _ ↦ sub_nonneg.mpr (lt_of_mem_dysonWeylChamber hx p.property).le
       rw [ENNReal.ofReal_mul (abs_nonneg _),
         ENNReal.ofReal_mul (goeMatrixDensityConst_pos hN).le,
         ENNReal.ofReal_mul (Real.exp_pos _).le]

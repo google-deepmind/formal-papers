@@ -51,6 +51,12 @@ extension of Robinson's `robinsonQ`, and constructs Kreisel's false `IsArithSigm
   `FirstOrder.Arithmetic.not_realize_kreiselSentence`,
   `FirstOrder.Arithmetic.omegaConsistent_insert_kreiselSentence_peanoTheory`:
   Kreisel's $\Sigma_3$ sentence separating $\omega$-consistency from soundness.
+
+## References
+
+* Kaave Lajevardi, Saeed Salehi, *On a fallacy concerning I-am-unprovable sentences: what to
+  take home from Goedel's introduction*, arXiv:2311.06568 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

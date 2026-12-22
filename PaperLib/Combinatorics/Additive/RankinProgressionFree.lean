@@ -47,6 +47,11 @@ density lower bound for `k`-term arithmetic-progression-free subsets of `Finset.
 * `Finset.exists_avoidsPolyProg_base`
 * `Finset.exists_avoidsPolyProg_by_step`
 * `Finset.exists_rankin_arithProg_free`
+
+## References
+
+* Vojtech Rödl, Marcelo Sales, *A blurred view of Van der Waerden type theorems*,
+  arXiv:2102.04651 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -834,7 +839,7 @@ private theorem log_two_mul_shell_rpow_le {m d n r : ℕ} {L : ℝ} (hm : 1 ≤ 
   have hsq_le_exp : (d : ℝ) ^ 2 ≤ Real.exp (2 * (L / (n : ℝ))) := by
     calc
       (d : ℝ) ^ 2 ≤ (Real.exp (L / (n : ℝ))) ^ 2 := by gcongr
-      _ = Real.exp (2 * (L / (n : ℝ))) := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp (2 * (L / (n : ℝ))) := by rw [← Real.exp_natCast_mul]; norm_num
   have h2H_posR : (0 : ℝ) < ((2 * H : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
   have h2H_ge_oneR : (1 : ℝ) ≤ ((2 * H : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ 2 * H)
   have h2H_le_exp : ((2 * H : ℕ) : ℝ) ≤ Real.exp ((n : ℝ) + 2 * (L / (n : ℝ))) := by
@@ -912,7 +917,7 @@ private theorem rankin_step_density_bound {m d n N cardB cardS r : ℕ} {C_prev 
   have hdn_ge : (N : ℝ) * Real.exp (-(n : ℝ) * Real.log (2 * (m : ℝ))) ≤ (d : ℝ) ^ n := by
     have h2m_pos : (0 : ℝ) < 2 * (m : ℝ) := by positivity
     have h2m_pow : (2 * (m : ℝ)) ^ n = Real.exp ((n : ℝ) * Real.log (2 * (m : ℝ))) := by
-      rw [Real.exp_nat_mul, Real.exp_log h2m_pos]
+      rw [Real.exp_natCast_mul, Real.exp_log h2m_pos]
     calc
       (N : ℝ) * Real.exp (-(n : ℝ) * Real.log (2 * (m : ℝ)))
         = Real.exp L / Real.exp ((n : ℝ) * Real.log (2 * (m : ℝ))) := by
@@ -920,7 +925,7 @@ private theorem rankin_step_density_bound {m d n N cardB cardS r : ℕ} {C_prev 
       _ = Real.exp ((n : ℝ) * (L / (n : ℝ))) / (2 * (m : ℝ)) ^ n := by
           rw [mul_div_cancel₀ _ hn_pos.ne', h2m_pow]
       _ = (Real.exp (L / (n : ℝ))) ^ n / ((m : ℝ) * 2) ^ n := by
-          rw [Real.exp_nat_mul, mul_comm 2 (m : ℝ)]
+          rw [Real.exp_natCast_mul, mul_comm 2 (m : ℝ)]
       _ = (Real.exp (L / (n : ℝ)) / (m : ℝ) / 2) ^ n := by
           rw [← div_pow, div_div]
       _ ≤ (d : ℝ) ^ n := by gcongr
@@ -1101,7 +1106,7 @@ private theorem exists_avoidsPolyProg_step_large {D k N r : ℕ} {C_prev C : ℝ
         ((m : ℝ) * (d : ℝ)) ^ n ≤ ((m : ℝ) * x) ^ n := by gcongr
         _ = (Real.exp (L / (n : ℝ))) ^ n := by
           dsimp only [x]; rw [mul_div_cancel₀ _ hm_posR.ne']
-        _ = Real.exp ((n : ℝ) * (L / (n : ℝ))) := (Real.exp_nat_mul _ n).symm
+        _ = Real.exp ((n : ℝ) * (L / (n : ℝ))) := (Real.exp_natCast_mul n _).symm
         _ = Real.exp L := by rw [mul_div_cancel₀ _ hn_posR.ne']
         _ = (N : ℝ) := hexpL
     exact_mod_cast hpowR

@@ -75,6 +75,11 @@ covering maps, together with concrete positive and negative witnesses on `ℝ` a
   `not_isProperMap_subtypeVal_Ioo_zero_one`,
   `isLocalHomeomorph_and_not_isCoveringMap_subtypeVal_Ioo_zero_one`:
   concrete positive and negative witnesses on `ℝ` and `AddCircle (1 : ℝ)`.
+
+## References
+
+* Roman Prosanov, *Dual metrics on the boundary of strictly polyhedral hyperbolic 3-manifolds*,
+  arXiv:2203.16971 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -544,9 +549,9 @@ theorem IsCoveringMap.mem_range_of_joined {x₀ x₁ : X} (hp : IsCoveringMap p)
     (hjoin : Joined x₀ x₁) (hx₀ : x₀ ∈ Set.range p) : x₁ ∈ Set.range p := by
   obtain ⟨γ⟩ := hjoin
   obtain ⟨e₀, he₀⟩ := hx₀
-  have h0 : γ 0 = p e₀ := γ.source.trans he₀.symm
-  exact ⟨hp.liftPath γ e₀ h0 1,
-    (congr_fun (hp.liftPath_lifts γ e₀ h0) 1).trans γ.target⟩
+  have h0 : γ.toContinuousMap 0 = p e₀ := γ.source.trans he₀.symm
+  exact ⟨hp.liftPath γ.toContinuousMap e₀ h0 1,
+    (congr_fun (hp.liftPath_lifts γ.toContinuousMap e₀ h0) 1).trans γ.target⟩
 
 /-- Two path-joined points in the base of a covering map belong to `Set.range p` simultaneously. -/
 theorem IsCoveringMap.mem_range_iff_of_joined {x₀ x₁ : X} (hp : IsCoveringMap p)

@@ -32,6 +32,11 @@ optimal transport problems for `(x, y) ↦ h (x - y)` are attained by a measurab
 * `MeasureTheory.exists_unique_real_monge_minimizer_of_strictConvexOn`: Bochner-integral Monge
   minimization for general (not necessarily nonnegative) strictly convex displacement costs on
   compact supports.
+
+## References
+
+* Jacob Rubinstein, Gershon Wolansky, *Weighted least action principle for Maxwell equations*,
+  arXiv:2606.10745 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,50 +85,50 @@ private lemma locallyLipschitz_inf_sub_compact {h : E → ℝ} (hh : LocallyLips
   intro x₁ hx₁ x₂ hx₂
   have hb₁ : BddBelow (range fun y : K₂ ↦ h (x₁ - y) - ψ₀ y) := by
     have hcont : Continuous fun y : K₂ ↦ h (x₁ - y) :=
-      hh.continuous.comp (continuous_const.sub continuous_subtype_val)
+      hh.continuous.comp (continuous_const.sub continuous_subtypeVal)
     have : CompactSpace K₂ := isCompact_iff_compactSpace.1 hK₂
     obtain ⟨m, hm⟩ := (isCompact_univ.image hcont).bddBelow
     refine ⟨m - Cψ, ?_⟩
     rintro _ ⟨y, rfl⟩
-    exact sub_le_sub (hm ⟨y, mem_univ _, rfl⟩) (hCψ (mem_range_self y.1))
+    exact sub_le_sub (hm ⟨y, mem_univ _, rfl⟩) (hCψ (mem_range_self y.val))
   have hb₂ : BddBelow (range fun y : K₂ ↦ h (x₂ - y) - ψ₀ y) := by
     have hcont : Continuous fun y : K₂ ↦ h (x₂ - y) :=
-      hh.continuous.comp (continuous_const.sub continuous_subtype_val)
+      hh.continuous.comp (continuous_const.sub continuous_subtypeVal)
     have : CompactSpace K₂ := isCompact_iff_compactSpace.1 hK₂
     obtain ⟨m, hm⟩ := (isCompact_univ.image hcont).bddBelow
     refine ⟨m - Cψ, ?_⟩
     rintro _ ⟨y, rfl⟩
-    exact sub_le_sub (hm ⟨y, mem_univ _, rfl⟩) (hCψ (mem_range_self y.1))
+    exact sub_le_sub (hm ⟨y, mem_univ _, rfl⟩) (hCψ (mem_range_self y.val))
   have hbound : ∀ y : K₂,
       |((h (x₁ - y) - ψ₀ y) - (h (x₂ - y) - ψ₀ y))| ≤ (L₀ : ℝ) * dist x₁ x₂ := by
     intro y
-    have hycov := htcov y.2
+    have hycov := htcov y.property
     rw [mem_iUnion₂] at hycov
     obtain ⟨yᵢ, hyᵢt, hyᵢ⟩ := hycov
     have hδ_le : δ₀ ≤ r yᵢ := Finset.inf'_le r hyᵢt
     have hL_le : L yᵢ ≤ L₀ := Finset.le_sup' L hyᵢt
-    have h1 : x₁ - y.1 ∈ Metric.ball (x₀ - yᵢ) (2 * r yᵢ) := by
+    have h1 : x₁ - y.val ∈ Metric.ball (x₀ - yᵢ) (2 * r yᵢ) := by
       rw [Metric.mem_ball] at hx₁ hyᵢ ⊢
-      calc dist (x₁ - y.1) (x₀ - yᵢ)
-          = ‖(x₁ - x₀) + (yᵢ - y.1)‖ := by rw [dist_eq_norm]; congr 1; abel
-        _ ≤ ‖x₁ - x₀‖ + ‖yᵢ - y.1‖ := norm_add_le _ _
-        _ = dist x₁ x₀ + dist y.1 yᵢ := by rw [dist_eq_norm, dist_eq_norm, norm_sub_rev yᵢ y.1]
+      calc dist (x₁ - y.val) (x₀ - yᵢ)
+          = ‖(x₁ - x₀) + (yᵢ - y.val)‖ := by rw [dist_eq_norm]; congr 1; abel
+        _ ≤ ‖x₁ - x₀‖ + ‖yᵢ - y.val‖ := norm_add_le _ _
+        _ = dist x₁ x₀ + dist y.val yᵢ := by rw [dist_eq_norm, dist_eq_norm, norm_sub_rev yᵢ y.val]
         _ < δ₀ + r yᵢ := add_lt_add hx₁ hyᵢ
         _ ≤ r yᵢ + r yᵢ := by gcongr
         _ = 2 * r yᵢ := (two_mul _).symm
-    have h2 : x₂ - y.1 ∈ Metric.ball (x₀ - yᵢ) (2 * r yᵢ) := by
+    have h2 : x₂ - y.val ∈ Metric.ball (x₀ - yᵢ) (2 * r yᵢ) := by
       rw [Metric.mem_ball] at hx₂ hyᵢ ⊢
-      calc dist (x₂ - y.1) (x₀ - yᵢ)
-          = ‖(x₂ - x₀) + (yᵢ - y.1)‖ := by rw [dist_eq_norm]; congr 1; abel
-        _ ≤ ‖x₂ - x₀‖ + ‖yᵢ - y.1‖ := norm_add_le _ _
-        _ = dist x₂ x₀ + dist y.1 yᵢ := by rw [dist_eq_norm, dist_eq_norm, norm_sub_rev yᵢ y.1]
+      calc dist (x₂ - y.val) (x₀ - yᵢ)
+          = ‖(x₂ - x₀) + (yᵢ - y.val)‖ := by rw [dist_eq_norm]; congr 1; abel
+        _ ≤ ‖x₂ - x₀‖ + ‖yᵢ - y.val‖ := norm_add_le _ _
+        _ = dist x₂ x₀ + dist y.val yᵢ := by rw [dist_eq_norm, dist_eq_norm, norm_sub_rev yᵢ y.val]
         _ < δ₀ + r yᵢ := add_lt_add hx₂ hyᵢ
         _ ≤ r yᵢ + r yᵢ := by gcongr
         _ = 2 * r yᵢ := (two_mul _).symm
     have hlip := (hL yᵢ).dist_le_mul _ h1 _ h2
-    calc |(h (x₁ - y.1) - ψ₀ y.1) - (h (x₂ - y.1) - ψ₀ y.1)|
-        = dist (h (x₁ - y.1)) (h (x₂ - y.1)) := by rw [Real.dist_eq]; congr 1; ring
-      _ ≤ (L yᵢ : ℝ) * dist (x₁ - y.1) (x₂ - y.1) := hlip
+    calc |(h (x₁ - y.val) - ψ₀ y.val) - (h (x₂ - y.val) - ψ₀ y.val)|
+        = dist (h (x₁ - y.val)) (h (x₂ - y.val)) := by rw [Real.dist_eq]; congr 1; ring
+      _ ≤ (L yᵢ : ℝ) * dist (x₁ - y.val) (x₂ - y.val) := hlip
       _ ≤ (L₀ : ℝ) * dist x₁ x₂ := by
           rw [dist_sub_right]
           exact mul_le_mul_of_nonneg_right (by exact_mod_cast hL_le) dist_nonneg
@@ -266,8 +271,8 @@ private lemma exists_unique_optimal_prob_of_strictConvexOn {ρ : Measure E} [ρ.
     have hb : BddBelow (range fun y : K₂ ↦ h (x - y) - ψ₀ y) := by
       refine ⟨-Cψ, ?_⟩
       rintro _ ⟨y, rfl⟩
-      have hy := hCψ (mem_range_self y.1)
-      have hhxy := hh₀ (x - y.1)
+      have hy := hCψ (mem_range_self y.val)
+      have hhxy := hh₀ (x - y.val)
       linarith
     have : Nonempty K₂ := hK₂ne.to_subtype
     dsimp only [φ]
@@ -275,8 +280,8 @@ private lemma exists_unique_optimal_prob_of_strictConvexOn {ρ : Measure E} [ρ.
     refine le_antisymm ?_ ?_
     · rw [← ereal_iInf_coe_eq_coe_iInf _ hb]
       refine le_iInf fun y ↦ ?_
-      have hle := iInf_le (fun y' : E ↦ ((c₀ (x, y') : EReal) - ψ y')) y.1
-      simpa [ψ, y.2, c₀, ← EReal.coe_sub] using hle
+      have hle := iInf_le (fun y' : E ↦ ((c₀ (x, y') : EReal) - ψ y')) y.val
+      simpa [ψ, y.property, c₀, ← EReal.coe_sub] using hle
     · rw [le_iInf_iff]
       intro y
       by_cases hy : y ∈ K₂

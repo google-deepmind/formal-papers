@@ -76,6 +76,8 @@ symmetric $G$-metrics/$g$-metrics, and separating witnesses:
   (2014), no. 255, 113–124.
 - S. Sedghi, N. Shobe, and A. Aliouche, *A generalization of fixed point theorems in $S$-metric
   spaces*, Matematički Vesnik 64 (2012), no. 249, 258–266.
+* Rahul Mondal, Sukila Khatun, *Rough convergence of sequences in a S-metric space*,
+  arXiv:2204.04696 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

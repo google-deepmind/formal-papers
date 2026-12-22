@@ -33,6 +33,12 @@ Formalizes the $C^1$ closed-disk harmonic diffeomorphism theorem of G. Alessandr
   `Complex.isClosedBallC1DiffeomorphOn_iff_det_ne_zero_sphere`.
 * `Complex.isSensePreservingClosedBallC1DiffeomorphOn_id`,
   `Complex.isClosedBallC1DiffeomorphOn_conj_and_not_sensePreserving`.
+
+## References
+
+* Roua Rouatbi, Juan-Esteban Suarez Cardona, Ivo F. Sbalzarini, *The Push-Forward Transform for
+  Continuous and Robust Comparison of Dynamic Shapes*, arXiv:2608.02306 (2026) (source licensed
+  under CC BY 4.0).
 -/
 namespace Complex
 public section
@@ -210,14 +216,14 @@ private lemma exists_radius_det_pos_and_injOn_sphere {U : ℂ → ℂ} (hU_c1 : 
       lt_of_le_of_ne (mem_closedBall_zero_iff.mp hz.1) fun h1 ↦
         (not_lt_of_ge hz.2) (hdet_sph z (mem_sphere_zero_iff_norm.mpr h1))
   have hloc : ∀ ζ : uSph, ∃ δ > 0,
-      ∀ x ∈ cBall ∩ ball ζ.1 δ, ∀ y ∈ cBall ∩ ball ζ.1 δ, U x = U y → x = y := fun ⟨ζ, hζ⟩ ↦ by
+      ∀ x ∈ cBall ∩ ball ζ.val δ, ∀ y ∈ cBall ∩ ball ζ.val δ, U x = U y → x = y := fun ⟨ζ, hζ⟩ ↦ by
     have hdet' : ‖cbWirt U ζ‖ ^ 2 - ‖cbWirtBar U ζ‖ ^ 2 ≠ 0 :=
       closedBallJacobianDet_eq_cbWirt U ζ ▸ (hdet_sph ζ hζ).ne'
     obtain ⟨δ, hδ, hinj, -⟩ := exists_ball_mvt_equiv hU_c1 (sphere_subset_closedBall hζ)
       (planarRealLinearEquiv _ _ hdet') (eq_planarRealLinear _) zero_lt_one
     exact ⟨δ, hδ, hinj⟩
   choose δ hδ_pos hδ_inj using hloc
-  let V : Set (ℂ × ℂ) := ⋃ ζ : uSph, ball ζ.1 (δ ζ) ×ˢ ball ζ.1 (δ ζ)
+  let V : Set (ℂ × ℂ) := ⋃ ζ : uSph, ball ζ.val (δ ζ) ×ˢ ball ζ.val (δ ζ)
   let g : ℂ × ℂ → ℝ × ℂ := fun p ↦ (‖p.1‖ - ‖p.2‖, U p.1 - U p.2)
   have hg_cont : ContinuousOn g (cBall ×ˢ cBall) :=
     (continuous_fst.norm.sub continuous_snd.norm).continuousOn.prodMk
@@ -478,7 +484,7 @@ private lemma isLocalHomeomorph_ball_comp {U : ℂ → ℂ}
       (hf'.toOpenPartialHomeomorph_coe).symm⟩
   exact isLocalHomeomorph_iff_isLocalHomeomorphOn_univ.mpr <|
     hU_loc.comp isOpen_ball.isOpenEmbedding_subtypeVal.isLocalHomeomorph.isLocalHomeomorphOn
-      fun z _ ↦ z.2
+      fun z _ ↦ z.property
 
 private lemma image_ball_subset_jordan_inside {U : ℂ → ℂ} {S : Set ℂ}
     (hS_open : IsOpen S) (hS_bdd : Bornology.IsBounded S) (hU_cont : ContinuousOn U cBall)
@@ -525,7 +531,7 @@ private lemma bijOn_ball_of_localHomeomorph_jordan {U : ℂ → ℂ} {S : Set �
     TauCeti.riemannMapping_openPartialHomeomorph hS_open hJD.isSimplyConnected hJD.ne_univ
   let ψ : S ≃ₜ oBall := (Homeomorph.setCongr he_src.symm).trans
     (e_rm.toHomeomorphSourceTarget.trans (Homeomorph.setCongr he_tgt))
-  let fS : oBall → S := fun z ↦ ⟨U z.1, hU_maps z.2⟩; let fD : oBall → oBall := ψ ∘ fS
+  let fS : oBall → S := fun z ↦ ⟨U z.val, hU_maps z.property⟩; let fD : oBall → oBall := ψ ∘ fS
   have hfS_cont : Continuous fS := continuous_induced_rng.mpr hUiB_loc.continuous
   have hfD_loc : IsLocalHomeomorph fD := ψ.isLocalHomeomorph.comp <|
     (show IsLocalHomeomorph ((Subtype.val : S → ℂ) ∘ fS) from hUiB_loc).of_comp
@@ -537,13 +543,14 @@ private lemma bijOn_ball_of_localHomeomorph_jordan {U : ℂ → ℂ} {S : Set �
         ⟨fD ⟨w, hwB⟩, hwK, ψ.symm_apply_apply _⟩, rfl⟩, ?_⟩
       rintro ⟨hzCl, ⟨w, ⟨y, hyK, rfl⟩, hUw⟩⟩
       have hzD : z ∈ oBall := (eq_or_lt_of_le (mem_closedBall.mp hzCl)).elim
-        (fun hd ↦ False.elim (hU_sph_not_S z (mem_sphere.mpr hd) (hUw ▸ (ψ.symm y).2))) mem_ball.mpr
+        (fun hd ↦ False.elim (hU_sph_not_S z (mem_sphere.mpr hd) (hUw ▸
+            (ψ.symm y).property))) mem_ball.mpr
       have hfSz : fS ⟨z, hzD⟩ = ψ.symm y := Subtype.ext hUw.symm; refine ⟨⟨z, hzD⟩, ?_, rfl⟩
       change ψ (fS ⟨z, hzD⟩) ∈ K; rwa [hfSz, ψ.apply_symm_apply]
     rw [IsEmbedding.subtypeVal.isCompact_iff, hpre_eq]
     exact (isCompact_closedBall 0 1).of_isClosed_subset
       (hU_cont.preimage_isClosed_of_isClosed isClosed_closedBall
-        ((hK.image ψ.symm.continuous).image continuous_subtype_val).isClosed) inter_subset_left
+        ((hK.image ψ.symm.continuous).image continuous_subtypeVal).isClosed) inter_subset_left
   have : LocallyCompactSpace oBall := isOpen_ball.locallyCompactSpace
   have hfD_cov : IsCoveringMap fD := isCoveringMap_iff_isCoveringMapOn_univ.mpr
     (IsCoveringMapOn.of_isLocalHomeomorph_of_isCompact_preimage isOpen_univ
@@ -562,7 +569,8 @@ private lemma bijOn_ball_of_localHomeomorph_jordan {U : ℂ → ℂ} {S : Set �
   refine ⟨hU_maps, fun z₁ hz₁ z₂ hz₂ heq ↦ ?_, fun w hw ↦ ?_⟩
   · have heq' : fS ⟨z₁, hz₁⟩ = fS ⟨z₂, hz₂⟩ := Subtype.ext heq
     exact congrArg Subtype.val (hfD_bij.1 (congrArg ψ heq'))
-  · obtain ⟨z, hz⟩ := hfD_bij.2 (ψ ⟨w, hw⟩); exact ⟨z.1, z.2, congrArg Subtype.val (ψ.injective hz)⟩
+  · obtain ⟨z, hz⟩ :=
+      hfD_bij.2 (ψ ⟨w, hw⟩); exact ⟨z.val, z.property, congrArg Subtype.val (ψ.injective hz)⟩
 
 private lemma contDiffOn_invFunOn_closure_of_bijOn_det_ne_zero {U : ℂ → ℂ} {S : Set ℂ}
     (hU_c1 : ContDiffOn ℝ 1 U cBall) (hbij : Set.BijOn U cBall (closure S))
@@ -571,15 +579,15 @@ private lemma contDiffOn_invFunOn_closure_of_bijOn_det_ne_zero {U : ℂ → ℂ}
   let Φ := Function.invFunOn U cBall
   have : CompactSpace cBall := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 1)
   let e_homeo : cBall ≃ₜ closure S := (continuous_induced_rng.mpr
-    (hU_c1.continuousOn.comp_continuous continuous_subtype_val Subtype.prop) :
+    (hU_c1.continuousOn.comp_continuous continuous_subtypeVal Subtype.prop) :
       Continuous hbij.equiv).homeoOfEquivCompactToT2
   have hΦ_cont : ContinuousOn Φ (closure S) := by
     rw [continuousOn_iff_continuous_domRestrict,
       show (closure S).domRestrict Φ = fun w : closure S ↦ (e_homeo.symm w : ℂ) from funext fun w ↦
-        hbij.injOn (hbij.surjOn.mapsTo_invFunOn w.2) (e_homeo.symm w).2
-          ((hbij.invOn_invFunOn.2 w.2).trans
+        hbij.injOn (hbij.surjOn.mapsTo_invFunOn w.property) (e_homeo.symm w).property
+          ((hbij.invOn_invFunOn.2 w.property).trans
             (congrArg Subtype.val (e_homeo.apply_symm_apply w)).symm)]
-    exact continuous_subtype_val.comp e_homeo.symm.continuous
+    exact continuous_subtypeVal.comp e_homeo.symm.continuous
   let c₁ : ℂ → ℂ := fun z ↦ conj (cbWirt U z) / ((closedBallJacobianDet U z : ℝ) : ℂ)
   let c₂ : ℂ → ℂ := fun z ↦ -cbWirtBar U z / ((closedBallJacobianDet U z : ℝ) : ℂ)
   let f' : ℂ → ℂ →L[ℝ] ℂ :=

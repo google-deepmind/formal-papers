@@ -283,7 +283,7 @@ private lemma maurey_real_tail {V : Type*} [Fintype V] (p : V → ℝ)
     rw [h2] at h1
     have hpow := pow_le_pow_left₀
       (Finset.sum_nonneg fun v _ ↦ mul_nonneg (hp0 v) (Real.exp_pos _).le) h1 k
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     have h3 : (k : ℝ) * (2 * t ^ 2 * B ^ 2) = 2 * (k : ℝ) * t ^ 2 * B ^ 2 := by ring
     rwa [h3] at hpow
   let F := Finset.univ.filter (fun g : Fin k → V ↦ s ≤ ∑ a : Fin k, h (g a))
@@ -555,7 +555,9 @@ lemma rademacher_max_le {α : Type*} {m : ℕ} (A : Finset α) (hA : A.Nonempty)
         ∏ j : Fin m, (2 : ℝ)⁻¹ * ∑ b : Bool,
             Real.exp (lam * sgn * (if b then (1 : ℝ) else -1) * a g j)
           ≤ ∏ j : Fin m, Real.exp ((lam * a g j) ^ 2 / 2) := by
-            refine Finset.prod_le_prod₀ (fun j _ ↦ by positivity) fun j _ ↦ ?_
+            refine Finset.prod_le_prod₀
+              (fun j _ ↦ mul_nonneg (by positivity)
+                (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le)) fun j _ ↦ ?_
             have hbool : (2 : ℝ)⁻¹ * ∑ b : Bool,
                 Real.exp (lam * sgn * (if b then (1 : ℝ) else -1) * a g j) =
                 (Real.exp (lam * sgn * a g j) + Real.exp (-(lam * sgn * a g j))) / 2 := by

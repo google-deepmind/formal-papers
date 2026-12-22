@@ -47,6 +47,11 @@ matrix analyticity and `IsBigO`, Puiseux fractional-power `IsBigO` / `HasSum` br
   `Matrix.dvd_charpoly_of_mul_eq_mul_of_rank_eq_card`,
   `Matrix.exists_complementary_invariantBasis_of_isCoprime`: Bézout spectral projectors and
   complementary invariant-basis decompositions.
+
+## References
+
+* Hongguo Xu, *Invariant subspace perturbation of a matrix with Jordan blocks*, arXiv:2311.12219
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -216,7 +221,7 @@ theorem charpoly_cyclicBlockCompanion [Fintype m] [CommRing R] (ρ : ℕ) [NeZer
     rw [hU_bt.det]; refine Finset.prod_eq_one fun d _ ↦ ?_
     rw [show U.toSquareBlock (OrderDual.toDual ∘ Prod.fst) d = 1 from by
       ext ⟨⟨a, i⟩, ha⟩ ⟨⟨b, j⟩, hb⟩; have hab : a = b := ha.trans hb.symm; subst hab
-      by_cases hij : i = j <;> simp [U, Matrix.toSquareBlock_def, Matrix.one_apply, hij], det_one]
+      by_cases hij : i = j <;> simp [U, Matrix.one_apply, hij], det_one]
   have hA_eq (a c : Fin (k + 1)) (i j : m) :
       A (a, i) (c, j) = (if i = j then (if a = c then (Polynomial.X : R[X]) else 0) -
           (if (a : ℕ) + 1 = (c : ℕ) then 1 else 0) else 0) -
@@ -313,7 +318,7 @@ theorem charpoly_cyclicBlockCompanion [Fintype m] [CommRing R] (ρ : ℕ) [NeZer
           else (-1 : R[X]) ^ Fintype.card m := by
       intro d _
       let e_d : m ≃ { x : Fin (k + 1) × m // (OrderDual.toDual ∘ Prod.fst) x = d } :=
-        { toFun := fun i ↦ ⟨(OrderDual.ofDual d, i), rfl⟩, invFun := fun x ↦ x.1.2,
+        { toFun := fun i ↦ ⟨(OrderDual.ofDual d, i), rfl⟩, invFun := fun x ↦ x.val.2,
           left_inv := fun _ ↦ rfl, right_inv := fun ⟨⟨a, i⟩, ha⟩ ↦
             Subtype.ext (Prod.ext (congrArg OrderDual.ofDual ha.symm) rfl) }
       rw [← Matrix.det_submatrix_equiv_self e_d]
@@ -735,9 +740,7 @@ private lemma mulVecLin_injective_of_rank_eq_card {n r K : Type*} [Finite n] [Fi
     (hΦ₀ : Φ₀.rank = Fintype.card r) : Function.Injective Φ₀.mulVecLin := by
   have := Fintype.ofFinite n
   have hrk := LinearMap.finrank_range_add_finrank_ker Φ₀.mulVecLin
-  change Φ₀.rank + Module.finrank K (LinearMap.ker Φ₀.mulVecLin) =
-    Module.finrank K (r → K) at hrk
-  rw [hΦ₀, Module.finrank_fintype_fun_eq_card] at hrk
+  rw [Matrix.finrank_range_mulVecLin, hΦ₀, Module.finrank_fintype_fun_eq_card] at hrk
   exact LinearMap.ker_eq_bot.mp (Submodule.finrank_eq_zero.mp (by omega))
 
 private lemma invariant_subspace_toMatrix_blocks {n r K : Type*} [Fintype n] [Fintype r]
@@ -915,7 +918,7 @@ theorem exists_complementary_invariantBasis_of_isCoprime {n r K : Type*} [Fintyp
       zero_add]; rfl
   let eAll : (r ⊕ Fin d → K) ≃ₗ[K] (n → K) :=
     (bAll.equiv (Pi.basisFun K (r ⊕ Fin d)) (Equiv.refl _)).symm
-  have hbAll_eq : (fromCols Φ₀ Φc).toLin' = eAll.toLinearMap := by
+  have hbAll_eq : (fromCols Φ₀ Φc).mulVecLin = eAll.toLinearMap := by
     ext k i
     have hcol_k : (fromCols Φ₀ Φc) *ᵥ Pi.single k 1 = bAll k := by
       rcases k with k | k
@@ -926,18 +929,18 @@ theorem exists_complementary_invariantBasis_of_isCoprime {n r K : Type*} [Fintyp
       change (bAll.equiv (Pi.basisFun K (r ⊕ Fin d)) (Equiv.refl _)).symm (Pi.single k 1) = bAll k
       rw [← Pi.basisFun_apply K (r ⊕ Fin d) k, LinearEquiv.symm_apply_eq, Module.Basis.equiv_apply]
       simp [Pi.basisFun_apply]
-    change (fromCols Φ₀ Φc).toLin' (Pi.single k 1) i = eAll (Pi.single k 1) i
-    rw [Matrix.toLin'_apply, hcol_k, hek]
+    change (fromCols Φ₀ Φc).mulVecLin (Pi.single k 1) i = eAll (Pi.single k 1) i
+    rw [Matrix.mulVecLin_apply, hcol_k, hek]
   let Ψ : Matrix (r ⊕ Fin d) n K := LinearMap.toMatrix' eAll.symm.toLinearMap
   let Ψ₀ : Matrix r n K := Matrix.of fun i j ↦ Ψ (.inl i) j
   let Ψc : Matrix (Fin d) n K := Matrix.of fun i j ↦ Ψ (.inr i) j
   have hΨ_eq : Ψ = fromRows Ψ₀ Ψc := by ext (i | i) j <;> rfl
   have hΨ_left : Ψ * fromCols Φ₀ Φc = 1 := by
-    rw [← Matrix.toLin'.injective.eq_iff, Matrix.toLin'_mul, Matrix.toLin'_one,
-      Matrix.toLin'_toMatrix', hbAll_eq]; ext v; simp
+    rw [← Matrix.mulVecLin_inj, Matrix.mulVecLin_mul, Matrix.mulVecLin_one,
+      LinearMap.mulVecLin_toMatrix', hbAll_eq]; ext v; simp
   have hΨ_right : fromCols Φ₀ Φc * Ψ = 1 := by
-    rw [← Matrix.toLin'.injective.eq_iff, Matrix.toLin'_mul, Matrix.toLin'_one,
-      Matrix.toLin'_toMatrix', hbAll_eq]; ext v; simp
+    rw [← Matrix.mulVecLin_inj, Matrix.mulVecLin_mul, Matrix.mulVecLin_one,
+      LinearMap.mulVecLin_toMatrix', hbAll_eq]; ext v; simp
   have hΨ₀Φ₀ : Ψ₀ * Φ₀ = 1 := by
     ext i j; simpa [hΨ_eq, fromRows_mul_fromCols, Matrix.one_apply] using
       congrFun (congrFun hΨ_left (.inl i)) (.inl j)

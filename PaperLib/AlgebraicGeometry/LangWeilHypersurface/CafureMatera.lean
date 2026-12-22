@@ -23,7 +23,7 @@ the cubic lower bound $5 q^{d - 1} < 54 N_F(f)$, and the existence of at least t
 and a nonzero rational zero on geometrically irreducible general and homogeneous hypersurfaces of
 degree $\delta \ge 3$ in dimension $d \ge 2$ for $q > \delta^6$.
 
-## Proof architecture (`\label{rem:lw-cafure-matera-architecture}`)
+## Proof architecture
 
 In total degree $\delta = 1$, in dimension $d = 1$, and on the degree-$2$ plane parabola
 $X_0^2 - X_1$, the Cafure--Matera inequality holds unconditionally under standard Lean axioms via

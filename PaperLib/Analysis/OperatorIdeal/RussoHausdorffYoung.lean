@@ -47,6 +47,11 @@ $\|T\|_{\mathcal{S}_p} \le (\int |g(z)|^q \, |\Omega \cap (z - \Omega)|^{q / p} 
   Hankel-kernel Minkowski slice-measure bound and Schatten $p$-gauge corollaries.
 - `MeasureTheory.exists_unitIcc_rankOne_russo_sharp`:
   nontrivial rank-one integral operator on $(\mathbb{R}, \mathrm{volume})$ attaining sharpness.
+
+## References
+
+* Konstantinos Bampouras, *Nehari's Theorem and Hardy's inequality for Paley--Wiener spaces*,
+  arXiv:2504.05986 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,9 +242,9 @@ theorem gauge_schatten_le_of_forall_finiteDimensional_starProjection
   let C := W.orthogonalProjectionOnto ∘L T ∘L V.subtypeL
   have hfac : C = W.orthogonalProjectionOnto ∘L P_T ∘L V.subtypeL := by
     ext x
-    have hx : V.starProjection (x : H₁) = x := Submodule.starProjection_eq_self_iff.mpr x.2
+    have hx : V.starProjection (x : H₁) = x := Submodule.starProjection_eq_self_iff.mpr x.property
     have hTx : W.starProjection (T x) = T x :=
-      Submodule.starProjection_eq_self_iff.mpr (Submodule.mem_map_of_mem x.2)
+      Submodule.starProjection_eq_self_iff.mpr (Submodule.mem_map_of_mem x.property)
     simp [C, P_T, ContinuousLinearMap.comp_apply, hx, hTx,
       Submodule.coe_orthogonalProjectionOnto_apply]
   have hC_le : ∀ n, C.singularValue n ≤ P_T.singularValue n := fun n ↦ by
@@ -847,8 +852,8 @@ section IntegralOperatorRusso
 universe u_1 u_2
 open TauCeti.OperatorIdealFamily
 
-local instance {H I : Type*} [AddCommGroup H] [Module ℂ H] [Finite I] (f : I → H) :
-    FiniteDimensional ℂ (Submodule.span ℂ (Set.range f)) :=
+local instance instFiniteDimensionalSpanRange {H I : Type*} [AddCommGroup H] [Module ℂ H]
+    [Finite I] (f : I → H) : FiniteDimensional ℂ (Submodule.span ℂ (Set.range f)) :=
   FiniteDimensional.span_of_finite ℂ (Set.finite_range f)
 
 private lemma mul_inv_setLIntegral_rpow_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -1145,21 +1150,23 @@ private lemma exists_disjoint_indicator_span_approx
     exact ((measure_mono fun z hz ↦ by
         simp only [Set.mem_preimage, Set.mem_singleton_iff] at hz ⊢
         rw [← hG_apply z r₀, hz]).trans_lt <|
-      (SimpleFunc.memLp_iff (by norm_num) (by norm_num)).mp
+      (SimpleFunc.memLp_iff (by norm_num)).mp
         (Lp.simpleFunc.memLp (g r₀)) (w r₀) hr₀).ne
   let S₀ : Finset (Fin d → ℂ) := G.range.filter (· ≠ 0)
   let S : Finset (Fin d → ℂ) := G.range.filter fun w ↦ w ≠ 0 ∧ π (G ⁻¹' {w}) ≠ 0
-  let I : Type u_1 := ULift.{u_1} S; let A : I → Set Z := fun i ↦ G ⁻¹' {i.down.1}
-  have hA : ∀ i, MeasurableSet (A i) := fun i ↦ G.measurableSet_fiber i.down.1
-  have hA_pos : ∀ i, π (A i) ≠ 0 := fun i ↦ (Finset.mem_filter.mp i.down.2).2.2
-  have hA_fin : ∀ i, π (A i) ≠ ∞ := fun i ↦ hG_fin i.down.1 (Finset.mem_filter.mp i.down.2).2.1
+  let I : Type u_1 := ULift.{u_1} S; let A : I → Set Z := fun i ↦ G ⁻¹' {i.down.val}
+  have hA : ∀ i, MeasurableSet (A i) := fun i ↦ G.measurableSet_fiber i.down.val
+  have hA_pos : ∀ i, π (A i) ≠ 0 := fun i ↦ (Finset.mem_filter.mp i.down.property).2.2
+  have hA_fin : ∀ i, π (A i) ≠ ∞ :=
+    fun i ↦ hG_fin i.down.val (Finset.mem_filter.mp i.down.property).2.1
   refine ⟨I, inferInstance, A, hA, hA_fin, hA_pos, fun i₁ i₂ h12 ↦ Set.disjoint_left.mpr
     fun z hz1 hz2 ↦ h12 <| ULift.ext <| Subtype.ext <|
       (Set.mem_singleton_iff.mp hz1).symm.trans (Set.mem_singleton_iff.mp hz2), ?_⟩
   set U_A := Submodule.span ℂ (Set.range fun i : I ↦
     ((Real.sqrt (π.real (A i)))⁻¹ : ℂ) • indicatorConstLp 2 (hA i) (hA_fin i) (1 : ℂ))
   let Q : Lp ℂ 2 π →L[ℂ] Lp ℂ 2 π := 1 - U_A.starProjection
-  have hS₀_fin : ∀ w : S₀, π (G ⁻¹' {w.1}) ≠ ∞ := fun w ↦ hG_fin w.1 (Finset.mem_filter.mp w.2).2
+  have hS₀_fin : ∀ w : S₀, π (G ⁻¹' {w.val}) ≠ ∞ :=
+    fun w ↦ hG_fin w.val (Finset.mem_filter.mp w.property).2
   have hg_mem : ∀ r : Fin d, (g r : Lp ℂ 2 π) ∈ U_A := fun r ↦ by
     rw [TauCeti.eq_sum_indicatorConstLp_fiber (p := 2) (μ := π) (G := G) (φ := (· r)) (S := S₀)
       (fun z hz ↦ by
@@ -1169,19 +1176,19 @@ private lemma exists_disjoint_indicator_span_approx
       ((Lp.simpleFunc.toSimpleFunc_eq_toFun (g r)).symm.trans
         (Eventually.of_forall fun z ↦ (hG_apply z r).symm))]
     refine Submodule.sum_mem _ fun w _ ↦ ?_
-    by_cases hw0 : π (G ⁻¹' {w.1}) = 0
-    · rw [show indicatorConstLp 2 (G.measurableSet_fiber w.1) (hS₀_fin w) (w.1 r) = 0 by
+    by_cases hw0 : π (G ⁻¹' {w.val}) = 0
+    · rw [show indicatorConstLp 2 (G.measurableSet_fiber w.val) (hS₀_fin w) (w.val r) = 0 by
         rw [← norm_eq_zero, norm_indicatorConstLp (by norm_num) (by norm_num)]
         simp [Measure.real, hw0]]; exact U_A.zero_mem
-    · let i : I := ULift.up ⟨w.1, Finset.mem_filter.mpr
-        ⟨(Finset.mem_filter.mp w.2).1, (Finset.mem_filter.mp w.2).2, hw0⟩⟩
+    · let i : I := ULift.up ⟨w.val, Finset.mem_filter.mpr
+        ⟨(Finset.mem_filter.mp w.property).1, (Finset.mem_filter.mp w.property).2, hw0⟩⟩
       have h_pos : 0 < Real.sqrt (π.real (A i)) :=
         Real.sqrt_pos.mpr (ENNReal.toReal_pos (hA_pos i) (hA_fin i))
-      rw [show indicatorConstLp 2 (G.measurableSet_fiber w.1) (hS₀_fin w) (w.1 r) =
-          (i.down.1 r * (Real.sqrt (π.real (A i)) : ℂ)) •
+      rw [show indicatorConstLp 2 (G.measurableSet_fiber w.val) (hS₀_fin w) (w.val r) =
+          (i.down.val r * (Real.sqrt (π.real (A i)) : ℂ)) •
             (((Real.sqrt (π.real (A i)))⁻¹ : ℂ) • indicatorConstLp 2 (hA i) (hA_fin i) 1) by
-        change indicatorConstLp 2 (hA i) (hA_fin i) (i.down.1 r) = _
-        conv_lhs => rw [show i.down.1 r = (i.down.1 r : ℂ) • (1 : ℂ) from (mul_one _).symm]
+        change indicatorConstLp 2 (hA i) (hA_fin i) (i.down.val r) = _
+        conv_lhs => rw [show i.down.val r = (i.down.val r : ℂ) • (1 : ℂ) from (mul_one _).symm]
         rw [TauCeti.indicatorConstLp_smul, smul_smul, mul_assoc, ← Complex.ofReal_inv,
           ← Complex.ofReal_mul, mul_inv_cancel₀ h_pos.ne', Complex.ofReal_one, mul_one]]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
@@ -1199,7 +1206,8 @@ private lemma exists_disjoint_indicator_span_approx
       (b.sum_repr ⟨U.starProjection x, U.starProjection_apply_mem x⟩).symm
     rw [Submodule.coe_sum] at h_coe; refine h_coe.trans (Finset.sum_congr rfl fun r _ ↦ ?_)
     rw [Submodule.coe_smul, b.repr_apply_apply, Submodule.coe_inner,
-      ← U.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff.mpr (b r).2]
+      ← U.inner_starProjection_left_eq_right,
+        Submodule.starProjection_eq_self_iff.mpr (b r).property]
   change ‖Q (U.starProjection x)‖ ≤ δ * ‖x‖; rw [hU_sum, map_sum]
   calc ‖∑ r : Fin d, Q (⟪(b r : Lp ℂ 2 π), x⟫_ℂ • (b r : Lp ℂ 2 π))‖
       ≤ ∑ _r : Fin d, η * ‖x‖ := (norm_sum_le _ _).trans <| Finset.sum_le_sum fun r _ ↦ by

@@ -48,6 +48,11 @@ saturation and sharpness of the constant `κ⁻¹`.
   `MeasureTheory.hasQuadraticTransportEntropy_logConcaveMeasure_quadratic_iff`: exact quadratic
   Gaussian witness, shifted-quadratic equality saturation, and sharpness characterization
   `κ⁻¹ ≤ c` on every nontrivial space `E`.
+
+## References
+
+* Zhuoer Shen, *A statistical theory for blind denoising: minimax estimation of the noise level
+  from a single sample*, arXiv:2609.33008 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -551,7 +556,7 @@ theorem StrongConvexOn.wassersteinEDist_sq_le_renyiDiv_half {κ : ℝ} {V₁ V�
     exact ENNReal.ofReal_le_ofReal (by nlinarith [sq_nonneg (a.toReal - b.toReal)])
   calc TauCeti.wassersteinEDist 2 ρ₁ ρ₂ ^ 2
       ≤ (TauCeti.wassersteinEDist 2 γ ρ₁ + TauCeti.wassersteinEDist 2 γ ρ₂) ^ 2 :=
-        pow_le_pow_left' htri 2
+        pow_le_pow_left htri 2
     _ ≤ 2 * (TauCeti.wassersteinEDist 2 γ ρ₁ ^ 2 + TauCeti.wassersteinEDist 2 γ ρ₂ ^ 2) :=
         hsq_add _ _
     _ ≤ 2 * (ENNReal.ofReal (2 / κ) * klDiv γ ρ₁ + ENNReal.ofReal (2 / κ) * klDiv γ ρ₂) := by
@@ -767,7 +772,7 @@ theorem wassersteinEDist_sq_eq_klDiv_logConcaveMeasure_quadratic {κ : ℝ} (hκ
     · rw [htop]; exact le_top
     have : IsProbabilityMeasure π := hπ.isProbabilityMeasure
     have hmem : MemLp (fun z : E × E ↦ edist z.1 z.2) 2 π :=
-      memLp_iff.mpr (lt_top_iff_ne_top.mpr htop)
+      (memLp_iff_eLpNorm_of_pos zero_lt_two).mpr (lt_top_iff_ne_top.mpr htop)
     have hnorm_mem : MemLp (fun z : E × E ↦ ‖z.1 - z.2‖) 2 π :=
       hmem.congr_eNorm (by fun_prop) (ae_of_all _ fun z ↦ by
         simp [edist_dist, dist_eq_norm, Real.eNorm_of_nonneg (norm_nonneg _)])
@@ -828,7 +833,7 @@ theorem wassersteinEDist_sq_eq_klDiv_logConcaveMeasure_quadratic {κ : ℝ} (hκ
     simp_rw [← ENNReal.rpow_two] at hpow_le
     exact (ENNReal.rpow_le_rpow_iff zero_lt_two).mp hpow_le
   have hlower_sq : ENNReal.ofReal (‖m‖ ^ 2) ≤ TauCeti.wassersteinEDist 2 ρ₁ ρ₂ ^ 2 :=
-    (ENNReal.ofReal_pow (norm_nonneg m) 2).symm ▸ pow_le_pow_left' hlower 2
+    (ENNReal.ofReal_pow (norm_nonneg m) 2).symm ▸ pow_le_pow_left hlower 2
   rw [hrhs_eq]; exact le_antisymm hupper hlower_sq
 
 /-- **Sharpness of the Talagrand constant `κ⁻¹`**: on any nontrivial finite-dimensional real inner

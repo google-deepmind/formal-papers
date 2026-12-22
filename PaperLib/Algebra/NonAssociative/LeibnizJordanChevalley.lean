@@ -51,6 +51,8 @@ Leibniz derivations of nonassociative algebras.
   Graduate Texts in Mathematics 9, Springer, 1972, §4.2.
 - K. A. Zhevlakov, A. M. Slin'ko, I. P. Shestakov, and A. I. Shirshov,
   *Rings That Are Nearly Associative*, Academic Press, 1982.
+* Zeyu Hao, Liangyun Chen, *Local derivations is a Lie algebra*, arXiv:2609.09198 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -197,7 +199,7 @@ theorem isUnit_baseChange {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S
     [AddCommGroup M] [Module R M] {D : Module.End R M} (hD : IsUnit D) :
     IsUnit (D.baseChange S) := by
   obtain ⟨u, rfl⟩ := hD
-  refine isUnit_iff_exists.mpr ⟨(u⁻¹ : (Module.End R M)ˣ).1.baseChange S, ?_, ?_⟩
+  refine isUnit_iff_exists.mpr ⟨(u⁻¹ : (Module.End R M)ˣ).val.baseChange S, ?_, ?_⟩
   · rw [← LinearMap.baseChange_mul, Units.mul_inv]
     exact LinearMap.baseChange_one R M
   · rw [← LinearMap.baseChange_mul, Units.inv_mul]
@@ -468,7 +470,7 @@ private theorem isUnit_of_commute_of_isNilpotent_sub {K A : Type*} [Field K] [Ad
     have hdk : (D ^ k) x = 0 := by
       rw [hpow k, hk, LinearMap.zero_apply]
     obtain ⟨v, hv⟩ := hu.pow k
-    have hvx : (v⁻¹ : (Module.End K A)ˣ).1 ((v : Module.End K A) x) = x := by
+    have hvx : (v⁻¹ : (Module.End K A)ˣ).val ((v : Module.End K A) x) = x := by
       rw [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self]
     rw [← hvx, hv, hdk, map_zero]
   let e := LinearEquiv.ofInjectiveEndo S hinj
@@ -619,7 +621,7 @@ theorem isNilpotent_mulRight_of_mem_eigenspace_leftLeibnizDer {K A : Type*} [Fie
     rw [Module.End.mem_eigenspace_iff, zero_smul] at hx
     obtain ⟨u, hu_eq⟩ := hu
     have hx0 : x = 0 := by
-      have h1 : (u⁻¹ : (Module.End K A)ˣ).1 (S x) = 0 := by rw [hx, map_zero]
+      have h1 : (u⁻¹ : (Module.End K A)ˣ).val (S x) = 0 := by rw [hx, map_zero]
       rwa [← hu_eq, ← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self] at h1
     have hmul0 : LinearMap.mulRight K x = 0 := by
       ext y

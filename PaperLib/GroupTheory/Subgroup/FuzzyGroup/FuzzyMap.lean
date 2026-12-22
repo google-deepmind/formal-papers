@@ -35,6 +35,11 @@ Rosenfeld and Yao Bingxue's formulation over the unit interval $[0, 1]$ (`unitIn
 - `PaperLib.FuzzyMap.IsInjective`, `PaperLib.FuzzyMap.IsSurjective`,
   `PaperLib.FuzzyMap.IsBijective`, `PaperLib.FuzzyMap.invRel`, `PaperLib.FuzzyMap.inv`,
   `PaperLib.FuzzyMap.inv_comp_equiv`, `PaperLib.FuzzyMap.comp_inv_equiv`.
+
+## References
+
+* Shiv Narain, Sunil Kumar, Sandeep Kumar, Gaurav Mittal, *Fuzzy Generalizations Of Automorphism
+  and Inner Automorphism of Groups*, arXiv:1909.11184 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

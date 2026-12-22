@@ -57,6 +57,11 @@ maps use Mathlib's `L∞` operator norm (`open scoped Matrix.Norms.Operator`), m
   `InformationTheory.hasDerivAt_deriv_toReal_klDiv_multivariateGaussian_dir`: mixed second partial
   derivatives and second directional derivatives at the base parameter recover the entries and
   quadratic form of `gaussianFisherMatrix`.
+
+## References
+
+* Shourya Bose, Yu Zhang, *Load Restoration in Islanded Microgrids: Formulation and Solution
+  Strategies*, arXiv:2111.02054 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

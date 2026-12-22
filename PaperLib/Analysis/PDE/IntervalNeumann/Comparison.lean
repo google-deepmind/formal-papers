@@ -58,6 +58,12 @@ intervals `[a, b]` (`a < b`) with Neumann or oblique boundary conditions:
 * `PDE.interval_parabolic_neumann_constant_lower_bound`
 * `PDE.interval_parabolic_neumann_comparison_le`
 * `PDE.interval_parabolic_neumann_unique`
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

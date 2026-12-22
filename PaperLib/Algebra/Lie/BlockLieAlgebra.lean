@@ -4,8 +4,9 @@ public import Mathlib.Algebra.Lie.Solvable
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.LinearAlgebra.Basis.Basic
+public import PaperLib.Algebra.Lie.QuasiDerivation
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -31,15 +32,25 @@ proved under standard Lean axioms:
    defining bracket `LieAlgebra.BlockLie.lie_u_u`, and non-abelianity
    (`LieAlgebra.BlockLie.not_isLieAbelian`).
 3. **Concrete Block algebras $\mathcal{B}(q)$**: `LieAlgebra.BlockLie.blockG`,
-   `LieAlgebra.BlockLie.blockF`, `LieAlgebra.BlockLie.blockH`, and
-   `LieAlgebra.BlockLie.BAlg` on $\mathbb{Z} \times \mathbb{Z}$.
-4. **Center and derived ideal**: coordinate span membership
+   `LieAlgebra.BlockLie.blockF`, `LieAlgebra.BlockLie.blockH`, the commutative-ring Jacobi identity
+   `LieAlgebra.BlockLie.blockBracket_jacobi_blockG_blockF`, and `LieAlgebra.BlockLie.BAlg` on
+   $\mathbb{Z} \times \mathbb{Z}$.
+4. **Center, $\mathrm{Ann}^Q$, and derived ideal**: coordinate span membership
    (`LieAlgebra.BlockLie.mem_span_u_iff`), characterization of the center $Z(L)$
    (`LieAlgebra.BlockLie.center_toSubmodule_eq_of_g_eq_zero`,
    `LieAlgebra.BlockLie.center_toSubmodule_eq_of_g_ne_zero`), characterization of the derived
    ideal $[L, L]$ (`LieAlgebra.BlockLie.derivedSeries_one_toSubmodule_eq_of_g_eq_zero`,
-   `LieAlgebra.BlockLie.derivedSeries_one_toSubmodule_eq_of_g_ne_zero`), and witnesses on
-   $\mathcal{B}(q)$ over $\mathbb{Q}$.
+   `LieAlgebra.BlockLie.derivedSeries_one_toSubmodule_eq_of_g_ne_zero`), and the characteristic-zero
+   specializations on $\mathcal{B}(q)$ (`LieAlgebra.BlockLie.BAlg.coord_eq_zero_of_mem_center`,
+   `LieAlgebra.BlockLie.BAlg.center_eq_span_of_int`,
+   `LieAlgebra.BlockLie.BAlg.center_eq_bot_of_not_int`,
+   `LieAlgebra.BlockLie.BAlg.annQ_eq_bot_of_not_int`,
+   `LieAlgebra.BlockLie.BAlg.exists_lie_eq_u_of_ne`).
+
+## References
+
+* Ivan Kaygorodov, Mykola Khrypchenko, *Transposed Poisson structures on generalized Witt
+  algebras and Block Lie algebras*, arXiv:2302.00403 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -62,7 +73,7 @@ theorem isNondegenerate_def (f : A →+ A →+ F) :
     IsNondegenerate f = ∀ a : A, (∀ b : A, f a b = 0) ↔ a = 0 := rfl
 
 /-- Characterization of `LieAlgebra.BlockLie.IsNondegenerate`. -/
-@[simp, grind =] theorem isNondegenerate_iff {f : A →+ A →+ F} :
+@[grind =] theorem isNondegenerate_iff {f : A →+ A →+ F} :
     IsNondegenerate f ↔ ∀ a : A, (∀ b : A, f a b = 0) ↔ a = 0 := Iff.rfl
 
 /-- For a non-degenerate `f` and nonzero `a`, there exists `b` with `f a b ≠ 0`. -/
@@ -188,6 +199,39 @@ private lemma jacobi_add_combine {M : Type*} [AddCommGroup M]
   calc (a₁ + a₂) + (b₁ + b₂) + (c₁ + c₂) = (a₁ + b₁ + c₁) + (a₂ + b₂ + c₂) := by abel
     _ = 0 := by rw [h1, h2, add_zero]
 
+private lemma blockBracket_jacobi_of_single {F A : Type*} [CommRing F] [AddCommGroup A]
+    (g : A →+ F) (f : A →+ A →+ F)
+    (hsingle : ∀ a b c : A,
+      blockBracket g f (AddMonoidAlgebra.single a 1)
+          (blockBracket g f (AddMonoidAlgebra.single b 1) (AddMonoidAlgebra.single c 1)) +
+        blockBracket g f (AddMonoidAlgebra.single b 1)
+          (blockBracket g f (AddMonoidAlgebra.single c 1) (AddMonoidAlgebra.single a 1)) +
+        blockBracket g f (AddMonoidAlgebra.single c 1)
+          (blockBracket g f (AddMonoidAlgebra.single a 1) (AddMonoidAlgebra.single b 1)) = 0)
+    (x y z : AddMonoidAlgebra F A) :
+    blockBracket g f x (blockBracket g f y z) +
+      blockBracket g f y (blockBracket g f z x) +
+      blockBracket g f z (blockBracket g f x y) = 0 := by
+  induction x using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply]; exact jacobi_add_combine hx₁ hx₂
+  | single a r =>
+    induction y using AddMonoidAlgebra.induction_linear with
+    | zero => simp
+    | add y₁ y₂ hy₁ hy₂ =>
+      simp only [map_add, LinearMap.add_apply]; exact jacobi_add_combine hy₁ hy₂
+    | single b s =>
+      induction z using AddMonoidAlgebra.induction_linear with
+      | zero => simp
+      | add z₁ z₂ hz₁ hz₂ =>
+        simp only [map_add, LinearMap.add_apply]; exact jacobi_add_combine hz₁ hz₂
+      | single c t =>
+        rw [single_eq_smul_one a r, single_eq_smul_one b s, single_eq_smul_one c t]
+        simp only [map_smul, LinearMap.smul_apply, smul_smul]
+        have h123 : t * s * r = r * s * t ∧ r * t * s = r * s * t ∧ s * r * t = r * s * t :=
+          ⟨by ring, by ring, by ring⟩
+        rw [h123.1, h123.2.1, h123.2.2, ← smul_add, ← smul_add, hsingle a b c, smul_zero]
+
 /-- When `∀ a, f a a = 0` and either `g = 0` or `f a b = g a * h b - g b * h a`,
 `LieAlgebra.BlockLie.blockBracket g f` satisfies the cyclic Jacobi identity. -/
 theorem blockBracket_jacobi_of_cond (g : A →+ F) {f : A →+ A →+ F} (hf : ∀ a : A, f a a = 0)
@@ -196,39 +240,14 @@ theorem blockBracket_jacobi_of_cond (g : A →+ F) {f : A →+ A →+ F} (hf : �
     blockBracket g f x (blockBracket g f y z) +
       blockBracket g f y (blockBracket g f z x) +
       blockBracket g f z (blockBracket g f x y) = 0 := by
-  have hsingle : ∀ a b c : A,
-      blockBracket g f (AddMonoidAlgebra.single a 1)
-          (blockBracket g f (AddMonoidAlgebra.single b 1) (AddMonoidAlgebra.single c 1)) +
-        blockBracket g f (AddMonoidAlgebra.single b 1)
-          (blockBracket g f (AddMonoidAlgebra.single c 1) (AddMonoidAlgebra.single a 1)) +
-        blockBracket g f (AddMonoidAlgebra.single c 1)
-          (blockBracket g f (AddMonoidAlgebra.single a 1) (AddMonoidAlgebra.single b 1)) = 0 := by
-    intro a b c; rw [blockBracket_jacobi_single g hf a b c]
-    rcases hgf with rfl | ⟨h, hh⟩
-    · simp
-    · rw [hh b c, hh c a, hh a b]
-      have hcoef : -(g a * (g b * h c - g c * h b) + g b * (g c * h a - g a * h c) +
-          g c * (g a * h b - g b * h a)) = 0 := by ring
-      rw [hcoef, zero_smul]
-  induction x using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply]; exact jacobi_add_combine hx₁ hx₂
-  | single a r =>
-    induction y using AddMonoidAlgebra.induction_linear with
-    | zero => simp
-    | add y₁ y₂ hy₁ hy₂ => simp only [map_add,
-      LinearMap.add_apply]; exact jacobi_add_combine hy₁ hy₂
-    | single b s =>
-      induction z using AddMonoidAlgebra.induction_linear with
-      | zero => simp
-      | add z₁ z₂ hz₁ hz₂ => simp only [map_add,
-        LinearMap.add_apply]; exact jacobi_add_combine hz₁ hz₂
-      | single c t =>
-        rw [single_eq_smul_one a r, single_eq_smul_one b s, single_eq_smul_one c t]
-        simp only [map_smul, LinearMap.smul_apply, smul_smul]
-        have h123 : t * s * r = r * s * t ∧ r * t * s = r * s * t ∧ s * r * t = r * s * t :=
-          ⟨by ring, by ring, by ring⟩
-        rw [h123.1, h123.2.1, h123.2.2, ← smul_add, ← smul_add, hsingle a b c, smul_zero]
+  refine blockBracket_jacobi_of_single g f (fun a b c ↦ ?_) x y z
+  rw [blockBracket_jacobi_single g hf a b c]
+  rcases hgf with rfl | ⟨h, hh⟩
+  · simp
+  · rw [hh b c, hh c a, hh a b]
+    have hcoef : -(g a * (g b * h c - g c * h b) + g b * (g c * h a - g a * h c) +
+        g c * (g a * h b - g b * h a)) = 0 := by ring
+    rw [hcoef, zero_smul]
 end BlockBracket
 
 section LieCriterion
@@ -253,7 +272,7 @@ theorem isLieBracket_blockBracket_iff {F A : Type*} [Field F] [AddCommGroup A]
     have hj := congrArg (fun x : AddMonoidAlgebra F A ↦ x.coeff (a + b + c))
       (hJ (AddMonoidAlgebra.single a 1) (AddMonoidAlgebra.single b 1) (AddMonoidAlgebra.single c 1))
     rw [blockBracket_jacobi_single g hf a b c] at hj
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
+    simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply,
       AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one,
       AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same] at hj
     have hsum : g a * -f c b + g b * f c a + g c * f a b = 0 := by
@@ -261,7 +280,11 @@ theorem isLieBracket_blockBracket_iff {F A : Type*} [Field F] [AddCommGroup A]
     simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.coe_mulLeft]
     rw [← sub_eq_zero]
     calc f a b - (g a * ((g c)⁻¹ * f c b) - g b * ((g c)⁻¹ * f c a))
-        = (g c)⁻¹ * (g a * -f c b + g b * f c a + g c * f a b) := by field_simp [hc]; ring
+        = (g c)⁻¹ * (g c * f a b) - g a * ((g c)⁻¹ * f c b) + g b * ((g c)⁻¹ * f c a) := by
+          have hgc : (g c)⁻¹ * (g c * f a b) = f a b := by
+            rw [← mul_assoc, inv_mul_cancel₀ hc, one_mul]
+          rw [hgc]; ring
+      _ = (g c)⁻¹ * (g a * -f c b + g b * f c a + g c * f a b) := by ring
       _ = 0 := by rw [hsum, mul_zero]
 
 /-- Block's criterion for anti-symmetric biadditive maps over a field `F` with `2 ≠ 0`. -/
@@ -382,6 +405,15 @@ noncomputable def toFinsuppEquiv : BlockLie g f hf hgf ≃ₗ[F] (A →₀ F) wh
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- Coordinate function underlying `toFinsuppEquiv`. -/
+theorem toFinsuppEquiv_apply (x : BlockLie g f hf hgf) :
+    toFinsuppEquiv x = x.toAlg.coeff := by rfl
+
+/-- Inverse of `toFinsuppEquiv`. -/
+theorem toFinsuppEquiv_symm_apply (c : A →₀ F) :
+    (toFinsuppEquiv : BlockLie g f hf hgf ≃ₗ[F] (A →₀ F)).symm c =
+      ⟨AddMonoidAlgebra.ofCoeff c⟩ := by rfl
+
 /-- The canonical basis element `u_a` of `BlockLie g f hf hgf` indexed by `a : A`. -/
 @[expose] noncomputable def u (a : A) : BlockLie g f hf hgf := ⟨AddMonoidAlgebra.single a 1⟩
 
@@ -418,7 +450,7 @@ noncomputable def basis : Module.Basis A F (BlockLie g f hf hgf) :=
 theorem u_ne_zero [Nontrivial F] (a : A) : (u a : BlockLie g f hf hgf) ≠ 0 := by
   intro h
   have h1 := congrArg (fun x : BlockLie g f hf hgf ↦ toFinsuppEquiv x a) h
-  simp only [toFinsuppEquiv_u, Finsupp.single_eq_same, map_zero, Finsupp.coe_zero,
+  simp only [toFinsuppEquiv_u, Finsupp.single_eq_same, map_zero, FunLike.coe_zero,
     Pi.zero_apply] at h1
   exact one_ne_zero h1
 
@@ -455,8 +487,8 @@ theorem not_isLieAbelian [Nontrivial A] (hfnd : IsNondegenerate f) :
     have hlie : ⁅(u a : BlockLie g f hf hgf), (u b : BlockLie g f hf hgf)⁆ = 0 :=
       trivial_lie_zero _ _ _ _
     have hc := congrArg (fun x : BlockLie g f hf hgf ↦ toFinsuppEquiv x (a + b)) hlie
-    simp only [lie_u_u, map_smul, toFinsuppEquiv_u, Finsupp.coe_smul, Pi.smul_apply,
-      Finsupp.single_eq_same, smul_eq_mul, mul_one, map_zero, Finsupp.coe_zero,
+    simp only [lie_u_u, map_smul, toFinsuppEquiv_u, FunLike.coe_smul, Pi.smul_apply,
+      Finsupp.single_eq_same, smul_eq_mul, mul_one, map_zero, FunLike.coe_zero,
       Pi.zero_apply, hg, AddMonoidHom.zero_apply, add_zero] at hc
     exact hfab hc
   · obtain ⟨a, hga⟩ : ∃ a : A, g a ≠ 0 := by by_contra! h0; exact hg (DFunLike.ext _ _ h0)
@@ -464,8 +496,8 @@ theorem not_isLieAbelian [Nontrivial A] (hfnd : IsNondegenerate f) :
       trivial_lie_zero _ _ _ _
     have hc := congrArg (fun x : BlockLie g f hf hgf ↦ toFinsuppEquiv x a) hlie
     simp only [lie_u_u, add_zero, sub_zero, map_zero, zero_add, map_smul, toFinsuppEquiv_u,
-      Finsupp.coe_smul, Pi.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one,
-      Finsupp.coe_zero, Pi.zero_apply] at hc
+      FunLike.coe_smul, Pi.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one,
+      FunLike.coe_zero, Pi.zero_apply] at hc
     exact hga hc
 end Carrier
 
@@ -522,7 +554,35 @@ theorem isNondegenerate_blockF (F : Type*) [CommRing F] [CharZero F] :
 theorem blockF_eq_of_ne_zero {F : Type*} [Field F] {q : F} (hq : q ≠ 0) (a b : ℤ × ℤ) :
     blockF F a b = blockG q a * blockH q b - blockG q b * blockH q a := by
   rcases a with ⟨m, i⟩; rcases b with ⟨n, j⟩
-  simp only [blockF_apply, blockG_apply, blockH_apply]; field_simp [hq]; ring
+  simp only [blockF_apply, blockG_apply, blockH_apply]
+  have h1 : -q * (m : F) * ((j : F) / q) = -(m : F) * (j : F) := by
+    rw [neg_mul, neg_mul, mul_right_comm q (m : F) ((j : F) / q), mul_div_cancel₀ _ hq]; ring
+  have h2 : -q * (n : F) * ((i : F) / q) = -(n : F) * (i : F) := by
+    rw [neg_mul, neg_mul, mul_right_comm q (n : F) ((i : F) / q), mul_div_cancel₀ _ hq]; ring
+  rw [h1, h2]; ring
+
+/-- Structure coefficient identity `(n i - m j) + (-q)(m - n) = n(i + q) - m(j + q)`. -/
+theorem blockF_add_blockG_sub {F : Type*} [CommRing F] (q : F) (m i n j : ℤ) :
+    blockF F (m, i) (n, j) + blockG q ((m, i) - (n, j)) =
+      (n : F) * ((i : F) + q) - (m : F) * ((j : F) + q) := by
+  rw [Prod.mk_sub_mk, blockF_apply, blockG_apply, Int.cast_sub]
+  ring
+
+/-- Over any commutative ring `F`, `blockBracket (blockG q) (blockF F)` satisfies the cyclic Jacobi
+identity on `AddMonoidAlgebra F (ℤ × ℤ)`. -/
+theorem blockBracket_jacobi_blockG_blockF {F : Type*} [CommRing F] (q : F)
+    (x y z : AddMonoidAlgebra F (ℤ × ℤ)) :
+    blockBracket (blockG q) (blockF F) x (blockBracket (blockG q) (blockF F) y z) +
+      blockBracket (blockG q) (blockF F) y (blockBracket (blockG q) (blockF F) z x) +
+      blockBracket (blockG q) (blockF F) z (blockBracket (blockG q) (blockF F) x y) = 0 := by
+  refine blockBracket_jacobi_of_single (blockG q) (blockF F) (fun a b c ↦ ?_) x y z
+  rw [blockBracket_jacobi_single (blockG q) (blockF_self F) a b c]
+  rcases a with ⟨m₁, i₁⟩; rcases b with ⟨m₂, i₂⟩; rcases c with ⟨m₃, i₃⟩
+  have hcoef : -(blockG q (m₁, i₁) * blockF F (m₂, i₂) (m₃, i₃) +
+      blockG q (m₂, i₂) * blockF F (m₃, i₃) (m₁, i₁) +
+      blockG q (m₃, i₃) * blockF F (m₁, i₁) (m₂, i₂)) = 0 := by
+    simp only [blockG_apply, blockF_apply]; ring
+  rw [hcoef, zero_smul]
 
 /-- The concrete parameters `(blockG q, blockF F)` satisfy Block's Lie condition. -/
 theorem blockB_lieCond {F : Type*} [Field F] (q : F) :
@@ -540,8 +600,7 @@ abbrev BAlg (F : Type*) [Field F] (q : F) : Type _ :=
 theorem lie_u_u_BAlg {F : Type*} [Field F] (q : F) (m i n j : ℤ) :
     ⁅(u (m, i) : BAlg F q), (u (n, j) : BAlg F q)⁆ =
       ((n : F) * ((i : F) + q) - (m : F) * ((j : F) + q)) • u (m + n, i + j) := by
-  rw [lie_u_u, Prod.mk_sub_mk, Prod.mk_add_mk, blockF_apply, blockG_apply, Int.cast_sub]
-  congr 1; ring
+  rw [lie_u_u, Prod.mk_add_mk, blockF_add_blockG_sub]
 end ConcreteBAlg
 
 /-! ### 4. Center and Derived Ideal (`Z(L)` and `[L, L]`) -/
@@ -591,7 +650,7 @@ theorem toFinsuppEquiv_lie_u_right_add (x : BlockLie g f hf hgf) (a b : A) :
   change lhs x = rhs x
   have heq : lhs = rhs := linearMap_ext_u fun c ↦ by
     simp only [lhs, rhs, LinearMap.coe_mk, AddHom.coe_mk, lie_u_u, map_smul,
-      toFinsuppEquiv_u, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+      toFinsuppEquiv_u, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     by_cases hca : c = a
     · subst hca; simp
     · have hcab : c + b ≠ a + b := fun h ↦ hca (add_right_cancel h)
@@ -661,7 +720,7 @@ theorem center_toSubmodule_eq_of_g_eq_zero (hg : g = 0) (hfnd : IsNondegenerate 
   · by_contra ha; obtain ⟨b, hfab⟩ := hfnd.exists_apply_ne_zero ha
     have hc := toFinsuppEquiv_lie_u_right_add x a b
     have hg0 : g (a - b) = 0 := by rw [hg]; rfl
-    rw [lie_u_eq_zero hx b, map_zero, Finsupp.coe_zero, Pi.zero_apply, hg0, add_zero] at hc
+    rw [lie_u_eq_zero hx b, map_zero, FunLike.coe_zero, Pi.zero_apply, hg0, add_zero] at hc
     exact hfab ((mul_eq_zero.mp hc.symm).resolve_left hxa)
   · by_cases hcb : toFinsuppEquiv x (c - b) = 0
     · simp [hcb]
@@ -678,12 +737,12 @@ theorem center_toSubmodule_eq_of_g_ne_zero (hg : g ≠ 0) {h : A →+ F}
   rw [LieSubmodule.mem_toSubmodule, LieModule.mem_maxTrivSubmodule, mem_span_u_iff]
   refine ⟨fun hx a hxa ↦ ?_, fun hx ↦ mem_maxTriv_of_coord_eq_zero fun b c ↦ ?_⟩
   · have hc0 := toFinsuppEquiv_lie_u_right_add x a 0
-    rw [add_zero, sub_zero, lie_u_eq_zero hx 0, map_zero, Finsupp.coe_zero, Pi.zero_apply,
+    rw [add_zero, sub_zero, lie_u_eq_zero hx 0, map_zero, FunLike.coe_zero, Pi.zero_apply,
       map_zero, zero_add] at hc0
     have hga : g a = 0 := (mul_eq_zero.mp hc0.symm).resolve_left hxa
     obtain ⟨b, hgb⟩ : ∃ b : A, g b ≠ 0 := by by_contra! hzero; exact hg (DFunLike.ext _ _ hzero)
     have hcb := toFinsuppEquiv_lie_u_right_add x a b
-    rw [lie_u_eq_zero hx b, map_zero, Finsupp.coe_zero, Pi.zero_apply, hh a b, map_sub, hga,
+    rw [lie_u_eq_zero hx b, map_zero, FunLike.coe_zero, Pi.zero_apply, hh a b, map_sub, hga,
       zero_mul, zero_sub, zero_sub] at hcb
     have hmul : toFinsuppEquiv x a * (-g b * (h a + 1)) = 0 := by
       calc toFinsuppEquiv x a * (-g b * (h a + 1)) =
@@ -713,7 +772,7 @@ theorem derivedSeries_one_toSubmodule_eq_of_g_eq_zero (hg : g = 0)
     rw [mem_span_u_iff, lie_u_u]
     intro c hc0; simp only [Set.mem_ofPred_eq]; rintro rfl
     have hg0 : g (a - b) = 0 := by rw [hg]; rfl
-    simp only [map_smul, toFinsuppEquiv_u, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [map_smul, toFinsuppEquiv_u, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       hg0, add_zero] at hc0
     by_cases hab : a + b = 0
     · have hb : b = -a := eq_neg_of_add_eq_zero_right hab; subst hb; simp [hf a] at hc0
@@ -764,6 +823,147 @@ theorem derivedSeries_one_toSubmodule_eq_of_g_ne_zero (hg : g ≠ 0) {h : A →+
       u_add_mem_derivedSeries_one (g := g) (f := f) (hf := hf) (hgf := hgf) (a := a) (b := 0)
         hga (by simp)
 
+namespace BAlg
+
+/-- Every element `x ∈ center K (BAlg K q)` has `toFinsuppEquiv x (m, i) = 0` whenever
+`m ≠ 0` or `(i : K) + q ≠ 0`. -/
+theorem coord_eq_zero_of_mem_center {K : Type*} [Field K] [CharZero K] {q : K}
+    {x : BAlg K q} (hx : x ∈ center K (BAlg K q)) {m i : ℤ}
+    (hmi : m ≠ 0 ∨ (i : K) + q ≠ 0) :
+    toFinsuppEquiv x (m, i) = 0 := by
+  by_contra hnz
+  by_cases hq : q = 0
+  · subst hq
+    have hmem : x ∈ (center K (BAlg K 0)).toSubmodule := hx
+    rw [center_toSubmodule_eq_of_g_eq_zero (hf := blockF_self K) (hgf := blockB_lieCond 0)
+      (by ext ⟨a, b⟩; simp) (isNondegenerate_blockF K)] at hmem
+    have hset : ({(u (0 : ℤ × ℤ) : BAlg K 0)} : Set (BAlg K 0)) =
+        (u : ℤ × ℤ → BAlg K 0) '' {a | a = 0} := by ext; simp
+    rw [hset, mem_span_u_iff] at hmem
+    have h0 := hmem (m, i) hnz
+    rcases Prod.ext_iff.mp h0 with ⟨rfl, rfl⟩
+    simp at hmi
+  · have hg : blockG q ≠ 0 := fun h ↦ by
+      have h1 := DFunLike.congr_fun h (1, 0); simp [hq] at h1
+    have hmem : x ∈ (center K (BAlg K q)).toSubmodule := hx
+    rw [center_toSubmodule_eq_of_g_ne_zero hg (blockF_eq_of_ne_zero hq), mem_span_u_iff] at hmem
+    obtain ⟨hgm, hhi⟩ := hmem (m, i) hnz
+    simp only [blockG_apply, neg_mul, neg_eq_zero, mul_eq_zero, hq, false_or,
+      Int.cast_eq_zero] at hgm
+    have hi : (i : K) + q = 0 := by
+      calc (i : K) + q = ((i : K) / q + 1) * q := by rw [add_mul, div_mul_cancel₀ _ hq, one_mul]
+        _ = 0 := by rw [show (i : K) / q + 1 = 0 from hhi, zero_mul]
+    rcases hmi with hm | hne
+    · exact hm hgm
+    · exact hne hi
+
+/-- For `q₀ : ℤ`, the center $Z(\mathcal{B}_K(q_0))$ as a `K`-submodule equals
+$\langle u_{(0, -q_0)} \rangle$. -/
+theorem center_eq_span_of_int {K : Type*} [Field K] [CharZero K] (q₀ : ℤ) :
+    (center K (BAlg K (q₀ : K))).toSubmodule =
+      Submodule.span K {(u ((0 : ℤ), -q₀) : BAlg K (q₀ : K))} := by
+  by_cases hq : q₀ = 0
+  · subst hq
+    have h0 : ((0 : ℤ), -(0 : ℤ)) = (0 : ℤ × ℤ) := by ext <;> simp
+    have hg : blockG ((0 : ℤ) : K) = 0 := by ext ⟨a, b⟩; simp
+    have hc := center_toSubmodule_eq_of_g_eq_zero (hf := blockF_self K)
+      (hgf := blockB_lieCond ((0 : ℤ) : K)) hg (isNondegenerate_blockF K)
+    rw [h0]; exact hc
+  · have hq' : (q₀ : K) ≠ 0 := Int.cast_ne_zero.mpr hq
+    have hg : blockG (q₀ : K) ≠ 0 := fun h ↦ by
+      have h1 := DFunLike.congr_fun h (1, 0); simp [hq'] at h1
+    rw [center_toSubmodule_eq_of_g_ne_zero hg (blockF_eq_of_ne_zero hq')]
+    have hset : {(m, i) : ℤ × ℤ | blockG (q₀ : K) (m, i) = 0 ∧
+        blockH (q₀ : K) (m, i) + 1 = 0} = {(0, -q₀)} := by
+      ext ⟨m, i⟩
+      simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Prod.mk.injEq, blockG_apply,
+        blockH_apply, neg_mul, neg_eq_zero, mul_eq_zero, hq', false_or, Int.cast_eq_zero]
+      constructor
+      · rintro ⟨hm, hi⟩
+        refine ⟨hm, ?_⟩
+        have hsum : (i : K) + (q₀ : K) = 0 := by
+          calc (i : K) + (q₀ : K) = ((i : K) / (q₀ : K) + 1) * (q₀ : K) := by
+                rw [add_mul, div_mul_cancel₀ _ hq', one_mul]
+            _ = 0 := by rw [hi, zero_mul]
+        exact Int.cast_injective (by push_cast; linear_combination hsum)
+      · rintro ⟨rfl, rfl⟩
+        refine ⟨rfl, ?_⟩
+        push_cast
+        rw [neg_div, div_self hq', neg_add_cancel]
+    rw [hset, Set.image_singleton]
+
+/-- When `q ∉ Set.range Int.cast`, the center $Z(\mathcal{B}_F(q))$ is `⊥`. -/
+theorem center_eq_bot_of_not_int {F : Type*} [Field F] {q : F}
+    (hq : ∀ n : ℤ, q ≠ (n : F)) :
+    center F (BAlg F q) = ⊥ := by
+  have hq0 : q ≠ 0 := by simpa using hq 0
+  have hg : blockG q ≠ 0 := fun h ↦ by
+    have h1 := DFunLike.congr_fun h (1, 0); simp [hq0] at h1
+  rw [← LieSubmodule.toSubmodule_inj, LieSubmodule.bot_toSubmodule,
+    center_toSubmodule_eq_of_g_ne_zero hg (blockF_eq_of_ne_zero hq0)]
+  have hempty : {(m, i) : ℤ × ℤ | blockG q (m, i) = 0 ∧ blockH q (m, i) + 1 = 0} = ∅ := by
+    ext ⟨m, i⟩
+    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and, blockG_apply,
+      blockH_apply]
+    intro _ hzero
+    have hsum : (i : F) + q = 0 := by
+      calc (i : F) + q = ((i : F) / q + 1) * q := by rw [add_mul, div_mul_cancel₀ _ hq0, one_mul]
+        _ = 0 := by rw [hzero, zero_mul]
+    exact hq (-i) (by push_cast; linear_combination hsum)
+  rw [hempty, Set.image_empty, Submodule.span_empty]
+
+/-- When `q ∉ Set.range Int.cast`, $\mathrm{Ann}^Q(\mathcal{B}_F(q)) = \bot$. -/
+theorem annQ_eq_bot_of_not_int {F : Type*} [Field F] {q : F}
+    (hq : ∀ n : ℤ, q ≠ (n : F)) :
+    LieAlgebra.annQSubmodule F (BAlg F q) = ⊥ := by
+  rw [eq_bot_iff]
+  intro g hg
+  rw [mem_annQSubmodule_iff] at hg
+  have hg0 : g = 0 := LinearMap.ext fun x ↦ by
+    have hx := hg x
+    rwa [center_eq_bot_of_not_int hq, LieSubmodule.mem_bot] at hx
+  simp [hg0]
+
+private lemma exists_lie_eq_u_of_m_ne_zero {K : Type*} [Field K] [CharZero K] {q : K} {m : ℤ}
+    (hm : m ≠ 0) (i : ℤ) :
+    ∃ x y : BAlg K q, ⁅x, y⁆ = u (m, i) := by
+  have hm' : (m : K) ≠ 0 := Int.cast_ne_zero.mpr hm
+  by_cases hq0 : q = 0
+  · refine ⟨(m : K)⁻¹ • (u ((0 : ℤ), (1 : ℤ)) : BAlg K q), u (m, i - 1), ?_⟩
+    rw [smul_lie, lie_u_u_BAlg, zero_add, add_sub_cancel, smul_smul]
+    have hc : (m : K)⁻¹ * ((m : K) * (((1 : ℤ) : K) + q) - ((0 : ℤ) : K) *
+        (((i - 1 : ℤ) : K) + q)) = 1 := by
+      subst hq0; push_cast; rw [zero_mul, sub_zero, add_zero, mul_one, inv_mul_cancel₀ hm']
+    rw [hc, one_smul]
+  · refine ⟨((m : K) * q)⁻¹ • (u ((0 : ℤ), (0 : ℤ)) : BAlg K q), u (m, i), ?_⟩
+    rw [smul_lie, lie_u_u_BAlg, zero_add, zero_add, smul_smul]
+    have hmq : (m : K) * q ≠ 0 := mul_ne_zero hm' hq0
+    have hc : ((m : K) * q)⁻¹ *
+        ((m : K) * (((0 : ℤ) : K) + q) - ((0 : ℤ) : K) * ((i : K) + q)) = 1 := by
+      push_cast; rw [zero_add, zero_mul, sub_zero, inv_mul_cancel₀ hmq]
+    rw [hc, one_smul]
+
+/-- Every basis vector `u (m, i)` with `m ≠ 0` or `(i : K) + 2 * q ≠ 0` equals a single
+Lie bracket in `BAlg K q`. -/
+theorem exists_lie_eq_u_of_ne {K : Type*} [Field K] [CharZero K] {q : K} {m i : ℤ}
+    (h : m ≠ 0 ∨ (i : K) + 2 * q ≠ 0) :
+    ∃ x y : BAlg K q, ⁅x, y⁆ = u (m, i) := by
+  rcases h with hm | hi
+  · exact exists_lie_eq_u_of_m_ne_zero hm i
+  · by_cases hm : m = 0
+    · subst hm
+      refine ⟨((i : K) + 2 * q)⁻¹ • (u ((-1 : ℤ), (0 : ℤ)) : BAlg K q), u (1, i), ?_⟩
+      rw [smul_lie, lie_u_u_BAlg, neg_add_cancel, zero_add, smul_smul]
+      have hc : ((i : K) + 2 * q)⁻¹ *
+          ((1 : ℤ) * (((0 : ℤ) : K) + q) - (-1 : ℤ) * ((i : K) + q)) = 1 := by
+        have hsum : ((1 : ℤ) : K) * (((0 : ℤ) : K) + q) - ((-1 : ℤ) : K) * ((i : K) + q) =
+            (i : K) + 2 * q := by push_cast; ring
+        rw [hsum, inv_mul_cancel₀ hi]
+      rw [hc, one_smul]
+    · exact exists_lie_eq_u_of_m_ne_zero hm i
+
+end BAlg
+
 /-- `LieAlgebra.BlockLie.BAlg ℚ q` is non-abelian for every `q : ℚ`. -/
 theorem not_isLieAbelian_BAlg (q : ℚ) : ¬IsLieAbelian (BAlg ℚ q) :=
   not_isLieAbelian (isNondegenerate_blockF ℚ)
@@ -782,21 +982,11 @@ theorem mem_center_BAlg_one :
   simpa [ad_apply] using DFunLike.congr_fun hlin y
 
 /-- The center of `BAlg ℚ ((2 : ℚ)⁻¹)` is trivial (`⊥`). -/
-theorem center_BAlg_inv_two : center ℚ (BAlg ℚ ((2 : ℚ)⁻¹)) = ⊥ := by
-  have hg : blockG ((2 : ℚ)⁻¹) ≠ 0 := fun h ↦ by
-    have h1 := DFunLike.congr_fun h (1, 0); simp at h1
-  rw [← LieSubmodule.toSubmodule_inj, LieSubmodule.bot_toSubmodule,
-    center_toSubmodule_eq_of_g_ne_zero hg (blockF_eq_of_ne_zero (by norm_num))]
-  have hempty : {(m, i) : ℤ × ℤ | blockG ((2 : ℚ)⁻¹) (m, i) = 0 ∧
-      blockH ((2 : ℚ)⁻¹) (m, i) + 1 = 0} = ∅ := by
-    ext ⟨m, i⟩
-    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and, blockG_apply,
-      blockH_apply]
-    intro _ hzero
-    have hi : (2 : ℚ) * (i : ℚ) + 1 = 0 := by simpa [div_inv_eq_mul, mul_comm] using hzero
-    have hint : (2 : ℤ) * i + 1 = 0 := by exact_mod_cast hi
+theorem center_BAlg_inv_two : center ℚ (BAlg ℚ ((2 : ℚ)⁻¹)) = ⊥ :=
+  BAlg.center_eq_bot_of_not_int fun n hn ↦ by
+    have h2 : (2 : ℤ) * n = 1 := by
+      exact_mod_cast (by linear_combination -2 * hn : ((2 : ℤ) * n : ℚ) = 1)
     omega
-  rw [hempty, Set.image_empty, Submodule.span_empty]
 end FieldCenterAndDerived
 end CenterAndDerived
 end BlockLie

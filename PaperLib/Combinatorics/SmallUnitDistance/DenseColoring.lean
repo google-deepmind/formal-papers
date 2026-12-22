@@ -275,14 +275,14 @@ section CoverToPartition
 
 private noncomputable def buildDisjointPrefix {E : Type*}
     (S : ℕ → Set E) (hS : ∀ N : ℕ, (S N).Infinite) :
-    ∀ N : ℕ, {f : Fin N → E // Function.Injective f ∧ ∀ j : Fin N, f j ∈ S j.1}
+    ∀ N : ℕ, {f : Fin N → E // Function.Injective f ∧ ∀ j : Fin N, f j ∈ S j.val}
   | 0 => ⟨Fin.elim0, fun j ↦ Fin.elim0 j, fun j ↦ Fin.elim0 j⟩
   | N + 1 =>
       let prev := buildDisjointPrefix S hS N
-      let x : E := ((hS N).sdiff (Set.finite_range prev.1)).nonempty.some
-      have hx_mem : x ∈ S N \ Set.range prev.1 :=
-        ((hS N).sdiff (Set.finite_range prev.1)).nonempty.some_mem
-      ⟨Fin.snoc (α := fun _ ↦ E) prev.1 x, by
+      let x : E := ((hS N).sdiff (Set.finite_range prev.val)).nonempty.some
+      have hx_mem : x ∈ S N \ Set.range prev.val :=
+        ((hS N).sdiff (Set.finite_range prev.val)).nonempty.some_mem
+      ⟨Fin.snoc (α := fun _ ↦ E) prev.val x, by
         intro i j
         refine Fin.lastCases ?_ (fun i₀ ↦ ?_) i
         · refine Fin.lastCases (fun _ ↦ rfl) (fun j₀ hij' ↦ ?_) j
@@ -292,25 +292,25 @@ private noncomputable def buildDisjointPrefix {E : Type*}
           · rw [Fin.snoc_castSucc, Fin.snoc_last] at hij'
             exact absurd ⟨i₀, hij'⟩ hx_mem.2
           · rw [Fin.snoc_castSucc, Fin.snoc_castSucc] at hij'
-            exact congrArg Fin.castSucc (prev.2.1 hij'),
+            exact congrArg Fin.castSucc (prev.property.1 hij'),
         fun j ↦ by
           refine Fin.lastCases ?_ (fun j₀ ↦ ?_) j
           · rw [Fin.snoc_last, Fin.val_last]
             exact hx_mem.1
           · rw [Fin.snoc_castSucc, Fin.val_castSucc]
-            exact prev.2.2 j₀⟩
+            exact prev.property.2 j₀⟩
 
 private theorem buildDisjointPrefix_le {E : Type*}
     (S : ℕ → Set E) (hS : ∀ N : ℕ, (S N).Infinite) {M N : ℕ} (hMN : M ≤ N)
     (j : ℕ) (hjM : j < M) :
-    (buildDisjointPrefix S hS N).1 ⟨j, lt_of_lt_of_le hjM hMN⟩ =
-      (buildDisjointPrefix S hS M).1 ⟨j, hjM⟩ := by
+    (buildDisjointPrefix S hS N).val ⟨j, lt_of_lt_of_le hjM hMN⟩ =
+      (buildDisjointPrefix S hS M).val ⟨j, hjM⟩ := by
   induction hMN with
   | refl => rfl
   | @step K hMK ih =>
       have hjK : j < K := lt_of_lt_of_le hjM hMK
       have hcast : (⟨j, Nat.lt_succ_of_lt hjK⟩ : Fin (K + 1)) = (⟨j, hjK⟩ : Fin K).castSucc := rfl
-      change (Fin.snoc (α := fun _ ↦ E) (buildDisjointPrefix S hS K).1 _
+      change (Fin.snoc (α := fun _ ↦ E) (buildDisjointPrefix S hS K).val _
         ⟨j, Nat.lt_succ_of_lt hjK⟩) = _
       rw [hcast, Fin.snoc_castSucc, ih]
 
@@ -360,7 +360,7 @@ theorem exists_proper_everywhereDense_coloring_of_dense_cover
   have hW_mem : ∀ k : ℕ, W k ∈ b := fun k ↦ hW_eq ▸ Set.mem_range_self k
   have hW_open : ∀ k : ℕ, IsOpen (W k) := fun k ↦ hb_basis.isOpen (hW_mem k)
   have hW_nonempty : ∀ k : ℕ, (W k).Nonempty := fun k ↦
-    Set.nonempty_iff_ne_empty.mpr fun he ↦ hb_empty (he ▸ hW_mem k)
+    Set.ne_empty_iff_nonempty.mp fun he ↦ hb_empty (he ▸ hW_mem k)
   let decodePair : ℕ → ℕ × Fin m := fun N ↦ (N.unpair.1, Fin.ofNat m N.unpair.2)
   have hdecode_surj : Function.Surjective decodePair := by
     rintro ⟨k, i⟩
@@ -369,18 +369,18 @@ theorem exists_proper_everywhereDense_coloring_of_dense_cover
   let S : ℕ → Set E := fun N ↦ W (decodePair N).1 ∩ B (decodePair N).2
   have hS_inf : ∀ N : ℕ, (S N).Infinite := fun N ↦
     inter_infinite_of_isOpen_of_dense hinf (hW_open _) (hW_nonempty _) (hdense _)
-  let p : ℕ → E := fun N ↦ (buildDisjointPrefix S hS_inf (N + 1)).1 ⟨N, Nat.lt_succ_self N⟩
+  let p : ℕ → E := fun N ↦ (buildDisjointPrefix S hS_inf (N + 1)).val ⟨N, Nat.lt_succ_self N⟩
   have hp_mem : ∀ N : ℕ, p N ∈ S N := fun N ↦
-    (buildDisjointPrefix S hS_inf (N + 1)).2.2 ⟨N, Nat.lt_succ_self N⟩
+    (buildDisjointPrefix S hS_inf (N + 1)).property.2 ⟨N, Nat.lt_succ_self N⟩
   have hp_inj : Function.Injective p := by
     intro N₁ N₂ heq
     wlog hle : N₁ ≤ N₂ generalizing N₁ N₂
     · exact (this heq.symm (le_of_not_ge hle)).symm
     let pre := buildDisjointPrefix S hS_inf (N₂ + 1)
-    have h1 : pre.1 ⟨N₁, Nat.lt_succ_of_le hle⟩ = p N₁ :=
+    have h1 : pre.val ⟨N₁, Nat.lt_succ_of_le hle⟩ = p N₁ :=
       buildDisjointPrefix_le S hS_inf (Nat.succ_le_succ hle) N₁ (Nat.lt_succ_self N₁)
-    have h2 : pre.1 ⟨N₂, Nat.lt_succ_self N₂⟩ = p N₂ := rfl
-    have hinj := pre.2.1 (h1.trans (heq.trans h2.symm))
+    have h2 : pre.val ⟨N₂, Nat.lt_succ_self N₂⟩ = p N₂ := rfl
+    have hinj := pre.property.1 (h1.trans (heq.trans h2.symm))
     exact congrArg Fin.val hinj
   let fallback : E → Fin m := fun x ↦ (Set.mem_iUnion.mp (hcov ▸ Set.mem_univ x)).choose
   have hfallback : ∀ x : E, x ∈ B (fallback x) := fun x ↦

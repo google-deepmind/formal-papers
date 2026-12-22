@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.Index
 public import Mathlib.Order.LiminfLimsup
@@ -25,9 +26,10 @@ arbitrary commutative additive groups without decidable-equality assumptions:
 2. **Følner sequences and upper Banach density** (`AddCommGroup.IsFolnerSeq`,
    `AddCommGroup.folnerRelDensity`, `AddCommGroup.folnerUpperDensity`,
    `AddCommGroup.upperBanachDensity`): defined via `Set.ncard` so signatures carry zero
-   `DecidableEq` or `DecidablePred` binders, paired with `Finset` intersection and filter bridges,
-   monotonicity, finite subadditivity, subsequence stability, sequence-translation invariance,
-   cardinality divergence $|Φ_N| \to \infty$ in infinite groups, and translation invariance.
+   `DecidableEq` or `DecidablePred` binders, paired with `Finset` intersection and symmetric-
+   difference bridges, monotonicity, finite subadditivity, subsequence stability, sequence-
+   translation and isomorphism invariance, cardinality divergence $|Φ_N| \to \infty$ in infinite
+   groups, and translation invariance.
 3. **Existence, finite-index cosets, and convergent extraction**: existence of Følner sequences in
    every countable abelian group (`AddCommGroup.exists_isFolnerSeq`), convergence of coset relative
    densities to $1 / [G : H]$ (`AddCommGroup.IsFolnerSeq.tendsto_folnerRelDensity_coset`,
@@ -47,36 +49,61 @@ arbitrary commutative additive groups without decidable-equality assumptions:
   `AddCommGroup.folnerUpperDensity`, `AddCommGroup.folnerUpperDensity_def`,
   `AddCommGroup.upperBanachDensity`, `AddCommGroup.upperBanachDensity_def`,
   `AddCommGroup.ncard_inter_image_add_eq_card`, `AddCommGroup.isFolnerSeq_iff_card_inter_image`,
+  `AddCommGroup.isFolnerSeq_iff_ncard_symmDiff_sub`,
+  `AddCommGroup.isFolnerSeq_iff_ncard_symmDiff_vadd`,
+  `AddCommGroup.isFolnerSeq_iff_card_symmDiff_sub`,
+  `AddCommGroup.isFolnerSeq_iff_card_symmDiff_add`,
+  `AddCommGroup.isFolnerSeq_iff_card_inter_sub`, `AddCommGroup.isFolnerSeq_iff_card_inter_add`,
   `AddCommGroup.folnerRelDensity_eq_card_filter_div`.
 - `AddCommGroup.folnerRelDensity_nonneg`, `AddCommGroup.folnerRelDensity_le_one`,
   `AddCommGroup.folnerRelDensity_mono`, `AddCommGroup.folnerRelDensity_union_le`,
   `AddCommGroup.folnerRelDensity_empty`, `AddCommGroup.folnerRelDensity_univ`,
+  `AddCommGroup.folnerRelDensity_vadd`, `AddCommGroup.folnerRelDensity_sub_singleton`,
+  `AddCommGroup.folnerRelDensity_map_addEquiv`,
   `AddCommGroup.folnerUpperDensity_nonneg`, `AddCommGroup.folnerUpperDensity_le_one`,
   `AddCommGroup.folnerUpperDensity_mono`, `AddCommGroup.folnerUpperDensity_union_le`,
+  `AddCommGroup.folnerUpperDensity_union_eq_left_of_eq_zero`,
   `AddCommGroup.folnerUpperDensity_empty`, `AddCommGroup.folnerUpperDensity_univ`,
+  `AddCommGroup.folnerUpperDensity_univ_of_eventually_nonempty`,
+  `AddCommGroup.folnerUpperDensity_comp_le`, `AddCommGroup.folnerUpperDensity_shift_eq`,
+  `AddCommGroup.folnerUpperDensity_map_addEquiv`,
   `AddCommGroup.upperBanachDensity_nonneg`, `AddCommGroup.upperBanachDensity_le_one`,
   `AddCommGroup.folnerUpperDensity_le_upperBanachDensity`,
-  `AddCommGroup.upperBanachDensity_pos_iff`, `AddCommGroup.upperBanachDensity_mono`,
+  `AddCommGroup.upperBanachDensity_le_iff`, `AddCommGroup.upperBanachDensity_pos_iff`,
+  `AddCommGroup.nonempty_of_upperBanachDensity_pos`, `AddCommGroup.upperBanachDensity_mono`,
   `AddCommGroup.upperBanachDensity_union_le`, `AddCommGroup.upperBanachDensity_biUnion_le`,
   `AddCommGroup.upperBanachDensity_empty`.
-- `AddCommGroup.IsFolnerSeq.comp`, `AddCommGroup.IsFolnerSeq.map_addRight`,
-  `AddCommGroup.IsFolnerSeq.map_addLeft`, `AddCommGroup.IsFolnerSeq.image_add_left`,
-  `AddCommGroup.IsFolnerSeq.image_add_right`, `AddCommGroup.IsFolnerSeq.tendsto_card_atTop`,
+- `AddCommGroup.IsFolnerSeq.comp`, `AddCommGroup.IsFolnerSeq.comp_tendsto`,
+  `AddCommGroup.IsFolnerSeq.map_addRight`, `AddCommGroup.IsFolnerSeq.map_addLeft`,
+  `AddCommGroup.IsFolnerSeq.image_add_left`, `AddCommGroup.IsFolnerSeq.image_add_right`,
+  `AddCommGroup.IsFolnerSeq.map_addEquiv`, `AddCommGroup.isFolnerSeq_map_addEquiv_iff`,
+  `AddCommGroup.IsFolnerSeq.tendsto_card_atTop`,
   `AddCommGroup.IsFolnerSeq.folnerUpperDensity_image_add_left`,
   `AddCommGroup.IsFolnerSeq.folnerUpperDensity_image_sub_right`,
+  `AddCommGroup.IsFolnerSeq.folnerUpperDensity_vadd`,
+  `AddCommGroup.IsFolnerSeq.folnerUpperDensity_sub_singleton`,
   `AddCommGroup.upperBanachDensity_image_add_left`,
   `AddCommGroup.upperBanachDensity_image_add_right`,
-  `AddCommGroup.upperBanachDensity_image_sub_right`.
+  `AddCommGroup.upperBanachDensity_image_sub_right`,
+  `AddCommGroup.upperBanachDensity_vadd`, `AddCommGroup.upperBanachDensity_sub_singleton`,
+  `AddCommGroup.upperBanachDensity_map_addEquiv`,
+  `AddCommGroup.upperBanachDensity_preimage_addEquiv`.
 - `AddCommGroup.exists_isFolnerSeq`, `AddCommGroup.upperBanachDensity_univ`,
   `AddCommGroup.IsFolnerSeq.tendsto_folnerRelDensity_coset`,
   `AddCommGroup.upperBanachDensity_coset`,
   `AddCommGroup.exists_isFolnerSeq_tendsto_folnerRelDensity`.
+
+## References
+
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
-@[expose] public section
+public section
 
 open Filter
-open scoped Pointwise Topology
+open scoped Pointwise Topology symmDiff
 
 /-! ### Restricted sumsets -/
 
@@ -88,6 +115,7 @@ variable {G : Type*} [Add G]
 
 /-- The restricted sumset $B \oplus C := \{b + c : b \in B,\, c \in C,\, b \neq c\}$ of two subsets
 of an additive type. -/
+@[expose]
 def restrictedAdd (B C : Set G) : Set G :=
   {x : G | ∃ b ∈ B, ∃ c ∈ C, b ≠ c ∧ b + c = x}
 
@@ -174,6 +202,7 @@ section RelDensity
 variable {α : Type*}
 
 /-- Relative density $|A \cap F| / |F|$ of a set $A \subseteq \alpha$ inside a finite set $F$. -/
+@[expose]
 noncomputable def folnerRelDensity (F : Finset α) (A : Set α) : ℝ :=
   ((A ∩ (F : Set α)).ncard : ℝ) / (F.card : ℝ)
 
@@ -235,6 +264,32 @@ theorem folnerRelDensity_univ {F : Finset α} (hF : F.Nonempty) :
   have hpos : (0 : ℝ) < F.card := by exact_mod_cast hF.card_pos
   rw [folnerRelDensity_def, Set.univ_inter, Set.ncard_coe_finset, div_self hpos.ne']
 
+/-- Translating $A$ on the left by $g$ shifts the finite window $F$ by $-g$. -/
+theorem folnerRelDensity_vadd {G : Type*} [AddGroup G] (F : Finset G) (g : G) (A : Set G) :
+    folnerRelDensity F (g +ᵥ A) = folnerRelDensity (F.map (Equiv.addLeft (-g)).toEmbedding) A := by
+  rw [folnerRelDensity_def, folnerRelDensity_def, Finset.card_map]
+  have hinter : (g +ᵥ A) ∩ (F : Set G) =
+      (g + ·) '' (A ∩ ((F.map (Equiv.addLeft (-g)).toEmbedding : Finset G) : Set G)) := by
+    ext x
+    simp only [Set.mem_inter_iff, Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
+      Set.mem_image, Finset.coe_map, Equiv.coe_toEmbedding, Equiv.coe_addLeft, Finset.mem_coe]
+    constructor
+    · rintro ⟨hxA, hxF⟩
+      exact ⟨-g + x, ⟨hxA, x, hxF, rfl⟩, by simp⟩
+    · rintro ⟨y, ⟨hyA, z, hzF, hzy⟩, rfl⟩
+      subst hzy
+      exact ⟨by simpa [neg_add_cancel_left] using hyA, by simpa [add_neg_cancel_left] using hzF⟩
+  rw [hinter, Set.ncard_image_of_injective _ (add_right_injective g)]
+
+/-- Relative density is preserved under additive group isomorphisms. -/
+theorem folnerRelDensity_map_addEquiv {G H : Type*} [AddGroup G] [AddGroup H]
+    (e : G ≃+ H) (F : Finset G) (A : Set G) :
+    folnerRelDensity (F.map e.toEquiv.toEmbedding) (e '' A) = folnerRelDensity F A := by
+  rw [folnerRelDensity_def, folnerRelDensity_def, Finset.card_map]
+  have hcoe : ((F.map e.toEquiv.toEmbedding : Finset H) : Set H) = e '' (F : Set G) := by
+    ext y; simp
+  rw [hcoe, ← Set.image_inter e.injective, Set.ncard_image_of_injective _ e.injective]
+
 private lemma card_filter_le_add_sub {P Q : Finset α} [DecidableEq α] (C : Set α)
     [DecidablePred (· ∈ C)] :
     (P.filter (· ∈ C)).card ≤ (Q.filter (· ∈ C)).card + (P.card - (P ∩ Q).card) := by
@@ -253,12 +308,14 @@ variable {G : Type*}
 
 /-- Upper density $\overline{d}_\Phi(A) = \limsup_{N \to \infty} |A \cap \Phi_N| / |\Phi_N|$ of a
 set $A$ along a sequence $\Phi : \mathbb{N} \to \mathrm{Finset}\, G$. -/
+@[expose]
 noncomputable def folnerUpperDensity (Φ : ℕ → Finset G) (A : Set G) : ℝ :=
   Filter.limsup (fun N : ℕ ↦ folnerRelDensity (Φ N) A) Filter.atTop
 
 /-- Definitional unfolding of `AddCommGroup.folnerUpperDensity`. -/
 theorem folnerUpperDensity_def (Φ : ℕ → Finset G) (A : Set G) :
-    folnerUpperDensity Φ A = Filter.limsup (fun N : ℕ ↦ folnerRelDensity (Φ N) A) Filter.atTop :=
+    folnerUpperDensity Φ A =
+      Filter.limsup (fun N : ℕ ↦ folnerRelDensity (Φ N) A) Filter.atTop :=
   rfl
 
 private lemma isBoundedUnder_folnerRelDensity (Φ : ℕ → Finset G) (A : Set G) :
@@ -314,16 +371,61 @@ theorem folnerUpperDensity_union_le (Φ : ℕ → Finset G) (A B : Set G) :
   filter_upwards [hA, hB] with N hAN hBN
   linarith [folnerRelDensity_union_le (Φ N) A B]
 
+/-- Unioning with a set of zero upper density preserves `AddCommGroup.folnerUpperDensity`. -/
+theorem folnerUpperDensity_union_eq_left_of_eq_zero (Φ : ℕ → Finset G) (A : Set G)
+    {B : Set G} (hB : folnerUpperDensity Φ B = 0) :
+    folnerUpperDensity Φ (A ∪ B) = folnerUpperDensity Φ A :=
+  le_antisymm ((folnerUpperDensity_union_le Φ A B).trans_eq (by rw [hB, add_zero]))
+    (folnerUpperDensity_mono Φ Set.subset_union_left)
+
 /-- The empty set has upper density $0$ along every sequence of finite sets. -/
 @[simp]
 theorem folnerUpperDensity_empty (Φ : ℕ → Finset G) :
     folnerUpperDensity Φ (∅ : Set G) = 0 := by rw [folnerUpperDensity_def]; simp
 
+/-- `Set.univ` has upper density $1$ along every eventually nonempty sequence of finite sets. -/
+theorem folnerUpperDensity_univ_of_eventually_nonempty {Φ : ℕ → Finset G}
+    (hΦ : ∀ᶠ N in atTop, (Φ N).Nonempty) :
+    folnerUpperDensity Φ (Set.univ : Set G) = 1 := by
+  rw [folnerUpperDensity_def]
+  have hev : (fun N ↦ folnerRelDensity (Φ N) (Set.univ : Set G)) =ᶠ[atTop] fun _ ↦ (1 : ℝ) :=
+    hΦ.mono fun _ hN ↦ folnerRelDensity_univ hN
+  rw [limsup_congr hev, limsup_const]
+
 /-- `Set.univ` has upper density $1$ along every sequence of nonempty finite sets. -/
 theorem folnerUpperDensity_univ {Φ : ℕ → Finset G} (hΦ : ∀ N, (Φ N).Nonempty) :
-    folnerUpperDensity Φ (Set.univ : Set G) = 1 := by
-  apply folnerUpperDensity_eq_of_tendsto
-  simp_rw [folnerRelDensity_univ (hΦ _)]; exact tendsto_const_nhds
+    folnerUpperDensity Φ (Set.univ : Set G) = 1 :=
+  folnerUpperDensity_univ_of_eventually_nonempty (Eventually.of_forall hΦ)
+
+/-- Passing to any reindexing tending to infinity can only decrease
+`AddCommGroup.folnerUpperDensity`. -/
+theorem folnerUpperDensity_comp_le (Φ : ℕ → Finset G) (A : Set G) {φ : ℕ → ℕ}
+    (hφ : Tendsto φ atTop atTop) :
+    folnerUpperDensity (Φ ∘ φ) A ≤ folnerUpperDensity Φ A :=
+  limsup_le_limsup_of_le hφ (isCoboundedUnder_folnerRelDensity (Φ ∘ φ) A)
+    (isBoundedUnder_folnerRelDensity Φ A)
+
+/-- Shifting indices by a constant offset preserves `AddCommGroup.folnerUpperDensity`. -/
+theorem folnerUpperDensity_shift_eq (Φ : ℕ → Finset G) (A : Set G) (K : ℕ) :
+    folnerUpperDensity (fun N ↦ Φ (N + K)) A = folnerUpperDensity Φ A := by
+  refine le_antisymm (folnerUpperDensity_comp_le Φ A (tendsto_add_atTop_nat K)) ?_
+  let r : ℕ → ℝ := fun N ↦ folnerRelDensity (Φ N) A
+  have hev : r =ᶠ[atTop] fun N ↦ r ((N - K) + K) :=
+    (eventually_ge_atTop K).mono fun N hN ↦ by dsimp [r]; rw [Nat.sub_add_cancel hN]
+  have hsub : Tendsto (fun N : ℕ ↦ N - K) atTop atTop :=
+    tendsto_atTop_atTop.mpr fun b ↦ ⟨b + K, fun _ hn ↦ by omega⟩
+  rw [folnerUpperDensity_def, folnerUpperDensity_def, limsup_congr hev]
+  exact limsup_le_limsup_of_le hsub
+    (isCoboundedUnder_folnerRelDensity (fun N ↦ Φ (N - K + K)) A)
+    (isBoundedUnder_folnerRelDensity (fun N ↦ Φ (N + K)) A)
+
+/-- Upper density along a sequence of finite windows is preserved under additive group
+isomorphisms. -/
+theorem folnerUpperDensity_map_addEquiv {H : Type*} [AddGroup G] [AddGroup H]
+    (e : G ≃+ H) (Φ : ℕ → Finset G) (A : Set G) :
+    folnerUpperDensity (fun N ↦ (Φ N).map e.toEquiv.toEmbedding) (e '' A) =
+      folnerUpperDensity Φ A := by
+  simp only [folnerUpperDensity_def, folnerRelDensity_map_addEquiv]
 
 end UpperDensity
 
@@ -334,6 +436,7 @@ variable {G : Type*} [AddCommGroup G]
 /-- A discrete Følner sequence in an additive commutative group $G$: a sequence of nonempty finite
 subsets $\Phi_N \subseteq G$ such that $|\Phi_N \cap (g + \Phi_N)| / |\Phi_N| \to 1$ for every
 $g \in G$. -/
+@[expose]
 def IsFolnerSeq (Φ : ℕ → Finset G) : Prop :=
   (∀ N : ℕ, (Φ N).Nonempty) ∧ ∀ g : G,
     Filter.Tendsto (fun N : ℕ ↦
@@ -359,6 +462,10 @@ theorem isFolnerSeq_iff {Φ : ℕ → Finset G} :
 theorem IsFolnerSeq.nonempty {Φ : ℕ → Finset G} (hΦ : IsFolnerSeq Φ) (N : ℕ) : (Φ N).Nonempty :=
   hΦ.1 N
 
+/-- Every term of a Følner sequence has strictly positive cardinality. -/
+theorem IsFolnerSeq.card_pos {Φ : ℕ → Finset G} (hΦ : IsFolnerSeq Φ) (N : ℕ) :
+    0 < (Φ N).card := (hΦ.nonempty N).card_pos
+
 /-- Asymptotic invariance ratio $|\Phi_N \cap (g + \Phi_N)| / |\Phi_N| \to 1$ of a Følner
 sequence. -/
 theorem IsFolnerSeq.tendsto_inter_div {Φ : ℕ → Finset G} (hΦ : IsFolnerSeq Φ) (g : G) :
@@ -379,19 +486,151 @@ theorem isFolnerSeq_iff_card_inter_image [DecidableEq G] {Φ : ℕ → Finset G}
       Tendsto (fun N ↦ ((Φ N ∩ (Φ N).image (g + ·)).card : ℝ) / ((Φ N).card : ℝ))
         atTop (𝓝 1) := by simp_rw [isFolnerSeq_iff, ncard_inter_image_add_eq_card]
 
+omit [AddCommGroup G] in
+private lemma card_symmDiff_image_div_eq [DecidableEq G] {S : Finset G} (hS : S.Nonempty)
+    (f : G → G) (hf : Function.Injective f) :
+    (((S ∆ S.image f).card : ℝ) / (S.card : ℝ)) =
+      2 * (1 - (((S ∩ S.image f).card : ℝ) / (S.card : ℝ))) := by
+  let B := S.image f
+  have hB : B.card = S.card := Finset.card_image_of_injective S hf
+  have h1 := Finset.card_sdiff_add_card_inter S B
+  have h2 := Finset.card_sdiff_add_card_inter B S; rw [Finset.inter_comm B S] at h2
+  have hsd : (S ∆ B).card = (S \ B).card + (B \ S).card := by
+    rw [Finset.symmDiff_def, Finset.card_union_of_disjoint disjoint_sdiff_sdiff]
+  have hcard : (S ∆ S.image f).card = 2 * (S.card - (S ∩ S.image f).card) := by
+    change (S ∆ B).card = 2 * (S.card - (S ∩ B).card); omega
+  have hpos : (0 : ℝ) < (S.card : ℝ) := Nat.cast_pos.mpr hS.card_pos
+  have hle : (S ∩ S.image f).card ≤ S.card := Finset.card_le_card Finset.inter_subset_left
+  rw [hcard]; push_cast [Nat.cast_sub hle]; field_simp [hpos.ne']
+
+private lemma ncard_symmDiff_sub_eq_inter_add {S : Finset G} (hS : S.Nonempty) (g : G) :
+    (((S : Set G) ∆ ((· - g) '' (S : Set G))).ncard : ℝ) / (S.card : ℝ) =
+      2 * (1 - (((S : Set G) ∩ ((g + ·) '' (S : Set G))).ncard : ℝ) / (S.card : ℝ)) := by
+  classical
+  have himg_sub : ((· - g) '' (S : Set G)) = ((S.image (· - g) : Finset G) : Set G) := by
+    ext x; simp
+  have himg_add : ((g + ·) '' (S : Set G)) = ((S.image (g + ·) : Finset G) : Set G) := by
+    ext x; simp
+  have hinter : (S ∩ S.image (g + ·)).card = (S ∩ S.image (· - g)).card := by
+    refine Finset.card_bij (fun x _ ↦ x - g) ?_ (fun _ _ _ _ h ↦ sub_left_inj.mp h) ?_
+    · intro x hx; simp only [Finset.mem_inter, Finset.mem_image] at hx ⊢
+      rcases hx with ⟨hxS, _, hyS, hyx⟩
+      exact ⟨by rw [← hyx]; simpa using hyS, x, hxS, rfl⟩
+    · intro y hy; simp only [Finset.mem_inter, Finset.mem_image] at hy ⊢
+      rcases hy with ⟨hyS, x, hxS, hxy⟩
+      exact ⟨x, ⟨hxS, y, hyS, by rw [← hxy]; abel⟩, hxy⟩
+  rw [himg_sub, ← Finset.coe_symmDiff, Set.ncard_coe_finset, himg_add, ← Finset.coe_inter,
+    Set.ncard_coe_finset, hinter]
+  exact card_symmDiff_image_div_eq hS (· - g) (fun _ _ h ↦ sub_left_inj.mp h)
+
+private lemma tendsto_symmDiff_zero_iff_tendsto_inter_one {u v : ℕ → ℝ}
+    (huv : ∀ N, u N = 2 * (1 - v N)) :
+    Tendsto u atTop (𝓝 0) ↔ Tendsto v atTop (𝓝 1) := by
+  have hfn : u = fun N ↦ 2 * (1 - v N) := funext huv
+  rw [hfn]
+  constructor
+  · intro h
+    have h1 : Tendsto (fun N ↦ 1 - v N) atTop (𝓝 0) := by simpa using h.const_mul (1 / 2 : ℝ)
+    simpa only [sub_sub_cancel, sub_zero] using (tendsto_const_nhds (x := (1 : ℝ))).sub h1
+  · intro h; simpa using ((tendsto_const_nhds (x := (1 : ℝ))).sub h).const_mul (2 : ℝ)
+
+/-- Characterization of `AddCommGroup.IsFolnerSeq` via `Set.ncard` symmetric-difference decay
+under negative shifts `· - g`. -/
+theorem isFolnerSeq_iff_ncard_symmDiff_sub {Φ : ℕ → Finset G} :
+    IsFolnerSeq Φ ↔ (∀ N, (Φ N).Nonempty) ∧ ∀ g : G, Tendsto
+      (fun N ↦ ((((Φ N : Set G) ∆ ((· - g) '' (Φ N : Set G))).ncard : ℝ) / ((Φ N).card : ℝ)))
+      atTop (𝓝 0) := by
+  rw [isFolnerSeq_iff]
+  refine and_congr_right fun hne ↦ forall_congr' fun g ↦ ?_
+  exact (tendsto_symmDiff_zero_iff_tendsto_inter_one
+    (fun N ↦ ncard_symmDiff_sub_eq_inter_add (hne N) g)).symm
+
+/-- Characterization of `AddCommGroup.IsFolnerSeq` via `Set.ncard` symmetric-difference decay
+under left translations `g +ᵥ Φ_N`. -/
+theorem isFolnerSeq_iff_ncard_symmDiff_vadd {Φ : ℕ → Finset G} :
+    IsFolnerSeq Φ ↔ (∀ N, (Φ N).Nonempty) ∧ ∀ g : G, Tendsto
+      (fun N ↦ (((g +ᵥ (Φ N : Set G)) ∆ (Φ N : Set G)).ncard : ℝ) / ((Φ N).card : ℝ))
+      atTop (𝓝 0) := by
+  rw [isFolnerSeq_iff_ncard_symmDiff_sub]
+  refine and_congr_right fun _ ↦ ⟨fun h g ↦ ?_, fun h g ↦ ?_⟩
+  · refine (h (-g)).congr fun N ↦ ?_
+    have heq : g +ᵥ (Φ N : Set G) = (· - (-g)) '' (Φ N : Set G) := by
+      ext x
+      simp only [Set.mem_vadd_set_iff_neg_vadd_mem, Set.mem_image, Finset.mem_coe, vadd_eq_add]
+      exact ⟨fun hx ↦ ⟨-g + x, hx, by abel⟩,
+        fun ⟨y, hy, hyx⟩ ↦ by convert hy using 1; rw [← hyx]; abel⟩
+    rw [heq, symmDiff_comm]
+  · refine (h (-g)).congr fun N ↦ ?_
+    have heq : (· - g) '' (Φ N : Set G) = (-g) +ᵥ (Φ N : Set G) := by
+      ext x
+      simp only [Set.mem_image, Finset.mem_coe, Set.mem_vadd_set_iff_neg_vadd_mem,
+        vadd_eq_add, neg_neg]
+      exact ⟨fun ⟨y, hy, hyx⟩ ↦ by convert hy using 1; rw [← hyx]; abel,
+        fun hx ↦ ⟨g + x, hx, by abel⟩⟩
+    rw [heq, symmDiff_comm]
+
+/-- Characterization of `AddCommGroup.IsFolnerSeq` via `Finset` symmetric-difference decay under
+negative shifts `· - g`. -/
+theorem isFolnerSeq_iff_card_symmDiff_sub [DecidableEq G] {Φ : ℕ → Finset G} :
+    IsFolnerSeq Φ ↔ (∀ N, (Φ N).Nonempty) ∧ ∀ g : G, Tendsto
+      (fun N ↦ (((Φ N ∆ (Φ N).image (· - g)).card : ℝ) / ((Φ N).card : ℝ))) atTop (𝓝 0) := by
+  rw [isFolnerSeq_iff_ncard_symmDiff_sub]
+  refine and_congr_right fun _ ↦ forall_congr' fun g ↦ ?_
+  have hc : ∀ N, ((((Φ N : Set G) ∆ ((· - g) '' (Φ N : Set G))).ncard : ℝ) / ((Φ N).card : ℝ)) =
+      (((Φ N ∆ (Φ N).image (· - g)).card : ℝ) / ((Φ N).card : ℝ)) := fun N ↦ by
+    rw [← Finset.coe_image, ← Finset.coe_symmDiff, Set.ncard_coe_finset]
+  simp_rw [hc]
+
+/-- Characterization of `AddCommGroup.IsFolnerSeq` via `Finset` symmetric-difference decay under
+positive shifts `· + g`. -/
+theorem isFolnerSeq_iff_card_symmDiff_add [DecidableEq G] {Φ : ℕ → Finset G} :
+    IsFolnerSeq Φ ↔ (∀ N, (Φ N).Nonempty) ∧ ∀ g : G, Tendsto
+      (fun N ↦ (((Φ N ∆ (Φ N).image (· + g)).card : ℝ) / ((Φ N).card : ℝ))) atTop (𝓝 0) := by
+  rw [isFolnerSeq_iff_card_symmDiff_sub]
+  refine and_congr_right fun _ ↦ ⟨fun h g ↦ ?_, fun h g ↦ ?_⟩
+  · refine (h (-g)).congr fun N ↦ ?_
+    have himg : (Φ N).image (· - (-g)) = (Φ N).image (· + g) := by ext x; simp [sub_neg_eq_add]
+    rw [himg]
+  · refine (h (-g)).congr fun N ↦ ?_
+    have himg : (Φ N).image (· + (-g)) = (Φ N).image (· - g) := by ext x; simp [sub_eq_add_neg]
+    rw [himg]
+
+/-- Characterization of `AddCommGroup.IsFolnerSeq` via `Finset` intersection decay under negative
+shifts `· - g`. -/
+theorem isFolnerSeq_iff_card_inter_sub [DecidableEq G] {Φ : ℕ → Finset G} :
+    IsFolnerSeq Φ ↔ (∀ N, (Φ N).Nonempty) ∧ ∀ g : G, Tendsto
+      (fun N ↦ (((Φ N ∩ (Φ N).image (· - g)).card : ℝ) / ((Φ N).card : ℝ))) atTop (𝓝 1) := by
+  rw [isFolnerSeq_iff_card_symmDiff_sub]
+  refine and_congr_right fun hne ↦ forall_congr' fun g ↦ ?_
+  exact tendsto_symmDiff_zero_iff_tendsto_inter_one fun N ↦
+    card_symmDiff_image_div_eq (hne N) (· - g) (fun _ _ h ↦ sub_left_inj.mp h)
+
+/-- Characterization of `AddCommGroup.IsFolnerSeq` via `Finset` intersection decay under positive
+shifts `· + g`. -/
+theorem isFolnerSeq_iff_card_inter_add [DecidableEq G] {Φ : ℕ → Finset G} :
+    IsFolnerSeq Φ ↔ (∀ N, (Φ N).Nonempty) ∧ ∀ g : G, Tendsto
+      (fun N ↦ (((Φ N ∩ (Φ N).image (· + g)).card : ℝ) / ((Φ N).card : ℝ))) atTop (𝓝 1) := by
+  rw [isFolnerSeq_iff_card_inter_image]
+  refine and_congr_right fun _ ↦ forall_congr' fun g ↦ ?_
+  have heq : ∀ N, (Φ N).image (· + g) = (Φ N).image (g + ·) := fun N ↦ by
+    ext x; simp [add_comm]
+  simp_rw [heq]
+
 /-- Upper Banach density $d^*(A) = \sup_\Phi \overline{d}_\Phi(A)$, defined as the supremum of
 `AddCommGroup.folnerUpperDensity` over all Følner sequences in $G$. -/
+@[expose]
 noncomputable def upperBanachDensity (A : Set G) : ℝ :=
-  ⨆ Φ : {Φ : ℕ → Finset G // IsFolnerSeq Φ}, folnerUpperDensity Φ.1 A
+  ⨆ Φ : {Φ : ℕ → Finset G // IsFolnerSeq Φ}, folnerUpperDensity Φ.val A
 
 /-- Definitional unfolding of `AddCommGroup.upperBanachDensity`. -/
 theorem upperBanachDensity_def (A : Set G) :
-    upperBanachDensity A = ⨆ Φ : {Φ : ℕ → Finset G // IsFolnerSeq Φ}, folnerUpperDensity Φ.1 A :=
+    upperBanachDensity A =
+      ⨆ Φ : {Φ : ℕ → Finset G // IsFolnerSeq Φ}, folnerUpperDensity Φ.val A :=
   rfl
 
 private lemma bddAbove_folnerUpperDensity (A : Set G) :
     BddAbove
-      (Set.range fun Φ : {Φ : ℕ → Finset G // IsFolnerSeq Φ} ↦ folnerUpperDensity Φ.1 A) :=
+      (Set.range fun Φ : {Φ : ℕ → Finset G // IsFolnerSeq Φ} ↦ folnerUpperDensity Φ.val A) :=
   ⟨1, by rintro _ ⟨Φ, rfl⟩; exact folnerUpperDensity_le_one _ _⟩
 
 /-- Upper Banach density is nonnegative. -/
@@ -409,8 +648,15 @@ sequences. -/
 theorem upperBanachDensity_le_of_forall {A : Set G} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ Φ, IsFolnerSeq Φ → folnerUpperDensity Φ A ≤ c) : upperBanachDensity A ≤ c := by
   by_cases hne : Nonempty {Φ : ℕ → Finset G // IsFolnerSeq Φ}
-  · exact ciSup_le fun Φ ↦ h Φ.1 Φ.2
+  · exact ciSup_le fun Φ ↦ h Φ.val Φ.property
   · rw [not_nonempty_iff] at hne; simp only [upperBanachDensity, Real.iSup_of_isEmpty]; exact hc
+
+/-- Upper-bound characterization of `AddCommGroup.upperBanachDensity` for nonnegative
+thresholds. -/
+theorem upperBanachDensity_le_iff {A : Set G} {c : ℝ} (hc : 0 ≤ c) :
+    upperBanachDensity A ≤ c ↔ ∀ Φ, IsFolnerSeq Φ → folnerUpperDensity Φ A ≤ c :=
+  ⟨fun h _ hΦ ↦ (folnerUpperDensity_le_upperBanachDensity hΦ A).trans h,
+    upperBanachDensity_le_of_forall hc⟩
 
 /-- Upper Banach density is at most $1$. -/
 theorem upperBanachDensity_le_one (A : Set G) : upperBanachDensity A ≤ 1 :=
@@ -424,7 +670,7 @@ theorem upperBanachDensity_pos_iff (A : Set G) :
   · intro h
     by_cases hne : Nonempty {Φ : ℕ → Finset G // IsFolnerSeq Φ}
     · obtain ⟨Φ, hΦ⟩ := (lt_ciSup_iff (bddAbove_folnerUpperDensity A)).mp h
-      exact ⟨Φ.1, Φ.2, hΦ⟩
+      exact ⟨Φ.val, Φ.property, hΦ⟩
     · rw [not_nonempty_iff] at hne; simp [upperBanachDensity] at h
   · rintro ⟨Φ, hΦ, h⟩; exact h.trans_le (folnerUpperDensity_le_upperBanachDensity hΦ A)
 
@@ -461,12 +707,26 @@ theorem upperBanachDensity_empty : upperBanachDensity (∅ : Set G) = 0 :=
   le_antisymm (upperBanachDensity_le_of_forall le_rfl fun _ _ ↦ by simp)
     (upperBanachDensity_nonneg _)
 
+/-- Every set with strictly positive upper Banach density is nonempty. -/
+theorem nonempty_of_upperBanachDensity_pos {A : Set G} (hA : 0 < upperBanachDensity A) :
+    A.Nonempty := by
+  by_contra h
+  rw [Set.not_nonempty_iff_eq_empty] at h
+  rw [h, upperBanachDensity_empty] at hA
+  exact lt_irrefl 0 hA
+
 /-! ### Subsequences, sequence translations, cardinality growth, and translation invariance -/
+
+/-- Reindexing a discrete Følner sequence by any map tending to infinity preserves
+`AddCommGroup.IsFolnerSeq`. -/
+theorem IsFolnerSeq.comp_tendsto {Φ : ℕ → Finset G} (hΦ : IsFolnerSeq Φ) {φ : ℕ → ℕ}
+    (hφ : Tendsto φ atTop atTop) : IsFolnerSeq (Φ ∘ φ) :=
+  ⟨fun N ↦ hΦ.1 (φ N), fun g ↦ (hΦ.2 g).comp hφ⟩
 
 /-- Any strictly increasing subsequence of a Følner sequence is a Følner sequence. -/
 theorem IsFolnerSeq.comp {Φ : ℕ → Finset G} (hΦ : IsFolnerSeq Φ) {φ : ℕ → ℕ}
     (hφ : StrictMono φ) : IsFolnerSeq (Φ ∘ φ) :=
-  ⟨fun N ↦ hΦ.1 (φ N), fun g ↦ (hΦ.2 g).comp hφ.tendsto_atTop⟩
+  hΦ.comp_tendsto hφ.tendsto_atTop
 
 /-- Translating each term $\Phi_N$ on the right by an arbitrary group element $\tau_N$ via
 `Equiv.addRight` preserves the Følner property without requiring `DecidableEq G`. -/
@@ -538,6 +798,46 @@ theorem folnerRelDensity_map_addLeft (F : Finset G) (t : G) (A : Set G) :
     ext x; simp [add_comm]
   have hset : ((· - t) '' A) = ((-t) + ·) '' A := by ext x; simp [sub_eq_neg_add]
   rw [hmap, folnerRelDensity_map_addRight, hset]
+
+private lemma sub_singleton_eq_neg_vadd (A : Set G) (g : G) : A - ({g} : Set G) = (-g) +ᵥ A := by
+  ext x
+  simp only [Set.mem_sub, Set.mem_singleton_iff, Set.mem_vadd_set_iff_neg_vadd_mem,
+    vadd_eq_add, neg_neg]
+  exact ⟨fun ⟨y, hy, _, rfl, h⟩ ↦ by convert hy using 1; rw [← h]; abel,
+    fun hx ↦ ⟨g + x, hx, g, rfl, add_sub_cancel_left g x⟩⟩
+
+/-- Relative density of a difference-shifted set $A - \{g\}$ equals relative density of $A$ in the
+shifted window $g + F$. -/
+theorem folnerRelDensity_sub_singleton (F : Finset G) (g : G) (A : Set G) :
+    folnerRelDensity F (A - {g}) =
+      folnerRelDensity (F.map (Equiv.addLeft g).toEmbedding) A := by
+  rw [sub_singleton_eq_neg_vadd, folnerRelDensity_vadd, neg_neg]
+
+/-- Transport of a discrete Følner sequence along an additive group isomorphism `e : G ≃+ H`. -/
+theorem IsFolnerSeq.map_addEquiv {H : Type*} [AddCommGroup H] {Φ : ℕ → Finset G}
+    (hΦ : IsFolnerSeq Φ) (e : G ≃+ H) :
+    IsFolnerSeq (fun N ↦ (Φ N).map e.toEquiv.toEmbedding) := by
+  refine isFolnerSeq_iff.mpr ⟨fun N ↦ (hΦ.nonempty N).map, fun g' ↦ ?_⟩
+  refine (hΦ.tendsto_inter_div (e.symm g')).congr fun N ↦ ?_
+  rw [Finset.card_map]
+  have hcoe : (((Φ N).map e.toEquiv.toEmbedding : Finset H) : Set H) = e '' (Φ N : Set G) := by
+    ext y; simp
+  have himg : (g' + ·) '' (e '' (Φ N : Set G)) = e '' ((e.symm g' + ·) '' (Φ N : Set G)) := by
+    ext y; simp only [Set.mem_image]
+    constructor
+    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨e.symm g' + x, ⟨x, hx, rfl⟩, by simp⟩
+    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨e x, ⟨x, hx, rfl⟩, by simp⟩
+  rw [hcoe, himg, ← Set.image_inter e.injective, Set.ncard_image_of_injective _ e.injective]
+
+/-- Invariance of `AddCommGroup.IsFolnerSeq` under an additive group isomorphism `e : G ≃+ H`. -/
+theorem isFolnerSeq_map_addEquiv_iff {H : Type*} [AddCommGroup H] (e : G ≃+ H)
+    {Φ : ℕ → Finset G} :
+    IsFolnerSeq (fun N ↦ (Φ N).map e.toEquiv.toEmbedding) ↔ IsFolnerSeq Φ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map_addEquiv e⟩
+  have hinv := h.map_addEquiv e.symm
+  have heq : (fun N ↦ ((Φ N).map e.toEquiv.toEmbedding).map e.symm.toEquiv.toEmbedding) = Φ := by
+    funext N; ext x; simp
+  rwa [heq] at hinv
 
 /-- In an infinite abelian group, the cardinalities $|\Phi_N|$ of any Følner sequence tend to
 $\infty$. -/
@@ -648,10 +948,23 @@ theorem IsFolnerSeq.folnerUpperDensity_image_sub_right {Φ : ℕ → Finset G} (
   have heq : ((· - g) '' A) = ((-g) + ·) '' A := by ext x; simp [sub_eq_neg_add]
   rw [heq, hΦ.folnerUpperDensity_image_add_left]
 
+/-- Pointwise left-translation invariance of `AddCommGroup.folnerUpperDensity` along any Følner
+sequence. -/
+theorem IsFolnerSeq.folnerUpperDensity_vadd {Φ : ℕ → Finset G} (hΦ : IsFolnerSeq Φ)
+    (g : G) (A : Set G) : folnerUpperDensity Φ (g +ᵥ A) = folnerUpperDensity Φ A := by
+  have heq : g +ᵥ A = (g + ·) '' A := by
+    ext x; simp only [Set.mem_vadd_set, Set.mem_image, vadd_eq_add]
+  rw [heq, hΦ.folnerUpperDensity_image_add_left]
+
+/-- Difference-shift invariance of `AddCommGroup.folnerUpperDensity` along any Følner sequence. -/
+theorem IsFolnerSeq.folnerUpperDensity_sub_singleton {Φ : ℕ → Finset G} (hΦ : IsFolnerSeq Φ)
+    (g : G) (A : Set G) : folnerUpperDensity Φ (A - {g}) = folnerUpperDensity Φ A := by
+  rw [sub_singleton_eq_neg_vadd, hΦ.folnerUpperDensity_vadd]
+
 /-- Left-translation invariance of `AddCommGroup.upperBanachDensity`. -/
 theorem upperBanachDensity_image_add_left (g : G) (A : Set G) :
     upperBanachDensity ((g + ·) '' A) = upperBanachDensity A :=
-  iSup_congr fun Φ ↦ Φ.2.folnerUpperDensity_image_add_left g A
+  iSup_congr fun Φ ↦ Φ.property.folnerUpperDensity_image_add_left g A
 
 /-- Right-translation invariance of `AddCommGroup.upperBanachDensity`. -/
 theorem upperBanachDensity_image_add_right (g : G) (A : Set G) :
@@ -664,6 +977,40 @@ theorem upperBanachDensity_image_sub_right (g : G) (A : Set G) :
     upperBanachDensity ((· - g) '' A) = upperBanachDensity A := by
   have heq : ((· - g) '' A) = ((-g) + ·) '' A := by ext x; simp [sub_eq_neg_add]
   rw [heq, upperBanachDensity_image_add_left]
+
+/-- Pointwise left-translation invariance of `AddCommGroup.upperBanachDensity`. -/
+@[simp]
+theorem upperBanachDensity_vadd (g : G) (A : Set G) :
+    upperBanachDensity (g +ᵥ A) = upperBanachDensity A := by
+  have heq : g +ᵥ A = (g + ·) '' A := by
+    ext x; simp only [Set.mem_vadd_set, Set.mem_image, vadd_eq_add]
+  rw [heq, upperBanachDensity_image_add_left]
+
+/-- Difference-shift invariance of `AddCommGroup.upperBanachDensity`. -/
+theorem upperBanachDensity_sub_singleton (g : G) (A : Set G) :
+    upperBanachDensity (A - {g}) = upperBanachDensity A := by
+  rw [sub_singleton_eq_neg_vadd, upperBanachDensity_vadd]
+
+private lemma upperBanachDensity_le_map_addEquiv {H : Type*} [AddCommGroup H]
+    (e : G ≃+ H) (A : Set G) :
+    upperBanachDensity A ≤ upperBanachDensity (e '' A) := by
+  refine (upperBanachDensity_le_iff (upperBanachDensity_nonneg _)).mpr fun Φ hΦ ↦ ?_
+  rw [← folnerUpperDensity_map_addEquiv e Φ A]
+  exact folnerUpperDensity_le_upperBanachDensity (hΦ.map_addEquiv e) (e '' A)
+
+/-- Upper Banach density is invariant under image by an additive group isomorphism. -/
+theorem upperBanachDensity_map_addEquiv {H : Type*} [AddCommGroup H]
+    (e : G ≃+ H) (A : Set G) :
+    upperBanachDensity (e '' A) = upperBanachDensity A := by
+  refine le_antisymm ?_ (upperBanachDensity_le_map_addEquiv e A)
+  have hback := upperBanachDensity_le_map_addEquiv e.symm (e '' A)
+  rwa [← Set.image_comp, e.symm_comp_self, Set.image_id] at hback
+
+/-- Upper Banach density is invariant under preimage by an additive group isomorphism. -/
+theorem upperBanachDensity_preimage_addEquiv {H : Type*} [AddCommGroup H]
+    (e : G ≃+ H) (A' : Set H) :
+    upperBanachDensity (e ⁻¹' A') = upperBanachDensity A' := by
+  rw [← upperBanachDensity_map_addEquiv e (e ⁻¹' A'), Set.image_preimage_eq A' e.surjective]
 
 /-! ### Existence of Følner sequences in countable abelian groups -/
 
@@ -830,8 +1177,8 @@ theorem upperBanachDensity_coset [Countable G] (H : AddSubgroup G) [H.FiniteInde
   have hne : Nonempty {Φ : ℕ → Finset G // IsFolnerSeq Φ} := ⟨⟨Φ₀, hΦ₀⟩⟩
   rw [upperBanachDensity_def]
   have hconst : ∀ Φ : {Φ : ℕ → Finset G // IsFolnerSeq Φ},
-      folnerUpperDensity Φ.1 ((r + ·) '' (H : Set G)) = 1 / (H.index : ℝ) :=
-    fun Φ ↦ folnerUpperDensity_eq_of_tendsto (Φ.2.tendsto_folnerRelDensity_coset H r)
+      folnerUpperDensity Φ.val ((r + ·) '' (H : Set G)) = 1 / (H.index : ℝ) :=
+    fun Φ ↦ folnerUpperDensity_eq_of_tendsto (Φ.property.tendsto_folnerRelDensity_coset H r)
   simp_rw [hconst, ciSup_const]
 
 /-- If $A \subseteq G$ has strictly positive upper Banach density, there exist a Følner sequence

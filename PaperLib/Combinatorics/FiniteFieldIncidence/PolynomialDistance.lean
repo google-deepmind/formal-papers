@@ -42,6 +42,12 @@ standard Lean axioms.
     `H ⊆ Fin 3 → F` of size `|F|^2` whose unweighted degree-`1` distance set is `{0}`.
   - `FiniteFieldIncidence.witness_zmod5_cubic_genDistSet`: concrete proper subset of
     `Fin 2 → ZMod 5` witnessing Vinh's cubic bound (`s = 3`, `d = 2`).
+
+## References
+
+* Clément Francois, Hossein Nassajian Mojarrad, Duc Hiep Pham, Chun-Yen Shen, *On the
+  two-parameter Erdős-Falconer distance problem over finite fields*, arXiv:2101.10959 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

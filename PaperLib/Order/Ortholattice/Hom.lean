@@ -46,6 +46,11 @@ projection `S.toSubmodule.starProjection`.
   `ClosedSubmodule.sasakiProj_ofSubmodule_span_singleton`: finite-dimensional Hilbert subspace
   bridge identifying lattice-theoretic Sasaki projections with orthogonal projections onto closed
   subspaces.
+
+## References
+
+* Joaquim Reizi Higuchi, *A Countable Three-Generated Orthomodular Lattice with No $σ$-Complete
+  Embedding*, arXiv:2610.14859 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +85,7 @@ attribute [simp, grind =] HomClass.map_compl
 @[coe]
 def HomClass.toHom {F L M : Type*} [Ortholattice L] [Ortholattice M]
     [FunLike F L M] [HomClass F L M] (f : F) : Hom L M where
-  toBoundedLatticeHom := f
+  toBoundedLatticeHom := BoundedLatticeHom.ofClass f
   map_compl' := HomClass.map_compl f
 
 /-- Coercion from any `Ortholattice.HomClass F L M` to `Ortholattice.Hom L M`. -/
@@ -241,7 +246,7 @@ instance (priority := 100) IsoClass.toHomClass {F L M : Type*}
 @[coe]
 def Iso.ofClass {F L M : Type*} [Ortholattice L] [Ortholattice M] [EquivLike F L M]
     [IsoClass F L M] (f : F) : Iso L M where
-  toRelIso := f
+  toRelIso := OrderIso.ofClass f
   map_compl' := IsoClass.map_compl_iso f
 
 /-- Coercion from any `Ortholattice.IsoClass F L M` to `Ortholattice.Iso L M`. -/

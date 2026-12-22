@@ -8,7 +8,6 @@ import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Shifted Bilateral Lerch–Fourier Series and Periodic Bernoulli Fourier Analysis
@@ -44,6 +43,11 @@ pointwise convergence of $k = 1$ symmetric partial sums (`Bernoulli.lerchFourier
   `Bernoulli.scaled_integral_exp_mul_aeval_bernoulli_two_mul_one_sub`
 - `Bernoulli.lerchFourierSymmSum`, `Bernoulli.lerchFourierSymmSum_eq_sin_sum`,
   `Bernoulli.tendsto_lerchFourierSymmSum`
+
+## References
+
+* Serkan Araci, Mehmet Acikgoz, Aynur Gursul, *Analytic Continuation of weighted q-Genocchi
+  numbers and polynomials*, arXiv:1204.1996 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -65,7 +69,7 @@ theorem neg_one_cpow_neg_eq_exp (s : ℂ) : (-1 : ℂ) ^ (-s) = Complex.exp (-π
 theorem ofReal_neg_cpow_of_pos {x : ℝ} (hx : 0 < x) (s : ℂ) :
     ((-x : ℝ) : ℂ) ^ s = (x : ℂ) ^ s * (-1 : ℂ) ^ s := by
   rw [show ((-x : ℝ) : ℂ) = (x : ℂ) * (-1 : ℂ) by push_cast; ring,
-    TauCeti.ofReal_mul_cpow hx.le (-1 : ℂ) s]
+    Complex.ofReal_mul_cpow hx.le (-1 : ℂ) s]
 
 /-- For $x > 0$ in $\mathbb{R}$ and $s \in \mathbb{C}$, $1 / (-x)^s = (-1)^{-s} (1 / x^s)$. -/
 theorem one_div_ofReal_neg_cpow_of_pos {x : ℝ} (hx : 0 < x) (s : ℂ) :
@@ -120,13 +124,13 @@ theorem lerchFourierSeries_def (s : ℂ) (x c : ℝ) :
 /-- Subtype series bridge for `Bernoulli.lerchFourierSeries`. -/
 theorem tsum_subtype_eq_lerchFourierSeries (s : ℂ) (x c : ℝ) :
     (∑' n : {n : ℤ // (n : ℝ) + c ≠ 0},
-      Complex.exp (2 * (π : ℂ) * I * ((((n.1 : ℝ) + c) * x : ℝ) : ℂ)) /
-        (((n.1 : ℝ) + c : ℝ) : ℂ) ^ s) = lerchFourierSeries s x c := by
+      Complex.exp (2 * (π : ℂ) * I * ((((n.val : ℝ) + c) * x : ℝ) : ℂ)) /
+        (((n.val : ℝ) + c : ℝ) : ℂ) ^ s) = lerchFourierSeries s x c := by
   have h1 : (∑' n : {n : ℤ // (n : ℝ) + c ≠ 0},
-        Complex.exp (2 * (π : ℂ) * I * ((((n.1 : ℝ) + c) * x : ℝ) : ℂ)) /
-          (((n.1 : ℝ) + c : ℝ) : ℂ) ^ s) =
-      ∑' n : {n : ℤ | (n : ℝ) + c ≠ 0}, lerchFourierTerm s x c n.1 :=
-    tsum_congr fun n ↦ (lerchFourierTerm_of_add_ne_zero s x n.2).symm
+        Complex.exp (2 * (π : ℂ) * I * ((((n.val : ℝ) + c) * x : ℝ) : ℂ)) /
+          (((n.val : ℝ) + c : ℝ) : ℂ) ^ s) =
+      ∑' n : {n : ℤ | (n : ℝ) + c ≠ 0}, lerchFourierTerm s x c n.val :=
+    tsum_congr fun n ↦ (lerchFourierTerm_of_add_ne_zero s x n.property).symm
   rw [h1, tsum_subtype {n : ℤ | (n : ℝ) + c ≠ 0} (lerchFourierTerm s x c), lerchFourierSeries]
   refine tsum_congr fun n ↦ ?_
   by_cases hn : (n : ℝ) + c = 0
@@ -529,13 +533,13 @@ theorem integral_aeval_bernoulli_mul_exp {k : ℕ} (hk : k ≠ 0) (n : ℤ) :
       if n = 0 then 0 else -(k.factorial : ℂ) / (2 * (π : ℂ) * I * (n : ℂ)) ^ k := by
   have hcoeff := bernoulliFourierCoeff_eq hk n
   dsimp only [bernoulliFourierCoeff] at hcoeff
-  rw [fourierCoeffOn_eq_integral] at hcoeff
+  rw [AddCircle.fourierCoeffOn_eq_integral] at hcoeff
   simp only [sub_zero, one_div, inv_one, one_smul] at hcoeff
   have hint : (∫ x in (0 : ℝ)..1, Polynomial.aeval (x : ℂ) (Polynomial.bernoulli k) *
         Complex.exp (-2 * (π : ℂ) * I * (n : ℂ) * (x : ℂ))) =
       -(k.factorial : ℂ) / (2 * (π : ℂ) * I * (n : ℂ)) ^ k := by
     rw [← hcoeff]; refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    rw [← ofReal_bernoulliFun_eq_aeval, smul_eq_mul, mul_comm, fourier_coe_apply]
+    rw [← ofReal_bernoulliFun_eq_aeval, smul_eq_mul, mul_comm, AddCircle.fourier_coe_apply]
     congr 2; push_cast; simp only [sub_zero, div_one]; ring
   rw [hint]; split_ifs with hn; · subst hn; simp [zero_pow hk]
   · rfl
@@ -586,13 +590,13 @@ theorem hasSum_exp_div_intCast_pow {k : ℕ} (hk : 2 ≤ k) (x : ℝ) :
   have hmem : Int.fract x ∈ Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg x, (Int.fract_lt_one x).le⟩
   have hsum := hasSum_one_div_pow_mul_fourier_mul_bernoulliFun hk hmem
   have hsupp : Function.support
-      (fun n : ℤ ↦ 1 / (n : ℂ) ^ k * fourier n ((Int.fract x : ℝ) : UnitAddCircle)) ⊆
+      (fun n : ℤ ↦ 1 / (n : ℂ) ^ k * AddCircle.fourier n ((Int.fract x : ℝ) : UnitAddCircle)) ⊆
       {n : ℤ | n ≠ 0} := by
     intro n hn; rw [Set.mem_ofPred]; rintro rfl
     exact hn (by simp [zero_pow (by omega : k ≠ 0)])
   refine ((hasSum_subtype_iff_of_support_subset hsupp).mpr hsum).congr_fun fun n ↦ ?_
   dsimp only [Function.comp_apply]
-  rw [fourier_coe_apply, one_div_mul_eq_div]; simp only [ofReal_one, div_one]; congr 1
+  rw [AddCircle.fourier_coe_apply, one_div_mul_eq_div]; simp only [ofReal_one, div_one]; congr 1
   have hdecomp : (x : ℂ) = ((Int.fract x : ℝ) : ℂ) + (⌊x⌋ : ℂ) :=
     mod_cast (Int.fract_add_floor x).symm
   have hexp : 2 * (π : ℂ) * I * ((n : ℤ) : ℂ) * (x : ℂ) =

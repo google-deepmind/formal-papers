@@ -54,6 +54,12 @@ witnesses on `EuclideanSpace ℝ (Fin 2)`.
   `variationalTikhonov_stability_subseq`, `variationalTikhonov_stability_of_subseq`,
   `variationalTikhonov_stability_of_unique`, `exists_variationalTikhonov_finTwo_positive_witness`,
   `exists_variationalTikhonov_finTwo_noncoercive_witness`.
+
+## References
+
+* Davide Bianchi, Davide Evangelista, Stefano Aleotti, Marco Donatelli, Elena Loli Piccolomini,
+  et al., *A data-dependent regularization method based on the graph Laplacian*,
+  arXiv:2312.16936 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -263,7 +269,7 @@ theorem exists_pos_mul_norm_le_of_disjoint_ker (A : X →L[ℝ] W) {V : Submodul
     rw [Submodule.eq_bot_iff]
     intro v hv
     have hv_inf : (v : X) ∈ LinearMap.ker (A : X →ₗ[ℝ] W) ⊓ V :=
-      ⟨LinearMap.mem_ker.mp hv, v.2⟩
+      ⟨LinearMap.mem_ker.mp hv, v.property⟩
     rw [hker, Submodule.mem_bot] at hv_inf
     exact Subtype.ext hv_inf
   obtain ⟨c, hc_pos, hc⟩ := f.exists_antilipschitzWith hf_ker

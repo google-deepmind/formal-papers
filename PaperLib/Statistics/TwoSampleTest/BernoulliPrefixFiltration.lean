@@ -41,6 +41,11 @@ space `bernoulliHomMeasure (Fin N) ⟨p, hp0, hp1⟩`:
   `indep_comap_eval_bernoulliPrefixFiltration_of_le`, `condExp_bernoulliPrefixFiltration_mul`,
   `condExp_bernoulliPrefixFiltration_mul_centered_eq_zero`,
   `condExp_bernoulliPrefixFiltration_mul_centered_sq`.
+
+## References
+
+* Zexi Cai, Wenbo Fei, Doudou Zhou, *MATES: Multi-view Aggregated Two-Sample Test*,
+  arXiv:2412.16684 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

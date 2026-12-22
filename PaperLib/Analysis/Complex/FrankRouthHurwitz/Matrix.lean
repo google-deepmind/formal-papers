@@ -41,6 +41,12 @@ linear ODEs `x'(t) = M *ᵥ x(t) + u`, and explicit `2 × 2` and `3 × 3` comple
   `Matrix.isComplexHurwitzStable_fin_three_iff`: explicit `2 × 2` and `3 × 3` criteria.
 * `Matrix.exists_isComplexHurwitzStable_fin_three_witnesses`: positive coupled complex and
   sharpness counterexample witnesses on `Matrix (Fin 3) (Fin 3) ℂ`.
+
+## References
+
+* Anthony Hastir, Riccardo Muolo, *A generalized Routh-Hurwitz criterion for the stability
+  analysis of polynomials with complex coefficients: application to the PI-control of vibrating
+  structures*, arXiv:2307.02823 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

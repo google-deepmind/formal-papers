@@ -28,6 +28,11 @@ identifies $\tau^*(\mathcal{I}_n(\tau))$ with Njåstad's $\alpha$-topology.
   identification of $A^*(\mathcal{I}_n(\tau), \tau)$ with
   $\overline{\mathrm{Int}(\overline{A})}$ and of $\tau^*(\mathcal{I}_n(\tau))$ with Njåstad's
   $\alpha$-topology.
+
+## References
+
+* Vitalij A. Chatyrko, *On $\pi$-compatible topologies and their special cases*,
+  arXiv:2308.12799 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,7 +196,7 @@ theorem localFunction_nowhereDenseIdeal (A : Set X) :
   · intro hx U hU hxU
     have h_not_nwd : ¬IsNowhereDense (A ∩ U) := hx U hU hxU
     rw [IsNowhereDense] at h_not_nwd
-    obtain ⟨y, hy⟩ := nonempty_iff_ne_empty.mpr h_not_nwd
+    obtain ⟨y, hy⟩ := ne_empty_iff_nonempty.mp h_not_nwd
     have hy_cl_AU : y ∈ closure (A ∩ U) := interior_subset hy
     rw [mem_closure_iff] at hy_cl_AU
     obtain ⟨z, hz_int, hz_AU⟩ := hy_cl_AU _ isOpen_interior hy

@@ -32,6 +32,12 @@ explicit 3-vertex corolla 6-tube counterexample showing laminarity cannot be omi
   `OrderedTree.corollaThree`, `OrderedTree.corollaAllTubes`,
   `OrderedTree.corollaWitness_not_isLaminar`: laminar cardinality bound, maximal laminar
   characterization, and 3-vertex corolla counterexample.
+
+## References
+
+* Michael Borinsky, Gerald V. Dunne, Karen Yeats, *Tree-tubings and the combinatorics of
+  resurgent Dyson-Schwinger equations*, arXiv:2408.15883 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -129,7 +135,7 @@ theorem mem_binaryTubing_iff {t : OrderedTree α} {τ : t.BinaryTubing} {U : Fin
 powerset of `t.vertexFinset`. -/
 instance instFintypeBinaryTubing (t : OrderedTree α) : Fintype t.BinaryTubing where
   elems := (t.vertexFinset.powerset.powerset.filter t.IsBinaryTubing).attach.map
-    ⟨fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
+    ⟨fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩,
       fun x y h ↦ Subtype.ext (congrArg BinaryTubing.tubes h)⟩
   complete τ := by
     rw [Finset.mem_map]

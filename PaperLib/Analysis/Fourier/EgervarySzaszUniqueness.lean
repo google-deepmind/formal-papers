@@ -43,6 +43,11 @@ Fejér--Egerváry--Szász extremal problem:
 * `Real.eq_egervarySzaszCoeff_of_cos_eq`,
   `Real.eq_or_eq_neg_one_pow_egervarySzaszCoeff_of_abs_cos_eq`,
   `Real.abs_eq_egervarySzaszCoeff_of_abs_cos_eq`.
+
+## References
+
+* Dmitriy Dmitrishin, Daniel Gray, Alexander Stokolos, Iryna Tarasenko, *An extremal problem for
+  odd univalent polynomials*, arXiv:2208.02054 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -62,6 +62,12 @@ integration on closed and open horizontal analytic strips:
   `Sinc.norm_integral_sub_sincQuadTruncComplex_openStrip_le`,
   `Sinc.norm_integral_Iic_sub_sum_sinc_indef_openStrip_le`: open-strip limiting bounds.
 * `Sinc.inv_cosh_strip_cardinal_and_indef_bounds`: non-vacuity witness on $g(z) = (\cosh z)^{-1}$.
+
+## References
+
+* Tomoaki Okayama, *Improvement of Sinc-collocation methods for Volterra-Fredholm integral
+  equations of the second kind and their theoretical analysis*, arXiv:2503.11569 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +148,7 @@ private lemma tsum_exp_tail_le_div {α h : ℝ} (hα : 0 < α) (hh : 0 < h) (N :
   have hr_lt : r < 1 := Real.exp_lt_one_iff.mpr (by nlinarith)
   have hterm : (fun k : ℕ ↦ Real.exp (-α * ((k + N + 1 : ℕ) : ℝ) * h)) =
       fun k ↦ (Real.exp (-α * (N : ℝ) * h) * r) * r ^ k := by
-    ext k; dsimp [r]; rw [← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_add]
+    ext k; dsimp [r]; rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_add]
     congr 1; push_cast; ring
   rw [hterm, tsum_mul_left, tsum_geometric_of_lt_one hr_pos.le hr_lt, mul_assoc, ← div_eq_mul_inv]
   have h1mr : 0 < 1 - r := sub_pos.mpr hr_lt
@@ -714,7 +720,7 @@ private lemma norm_tsum_sub_sum_biExp_weighted_le {g : ℂ → ℂ} {y α_neg α
     ((summable_geometric_of_lt_one (Real.exp_pos (-α * h)).le
       (Real.exp_lt_one_iff.mpr (by nlinarith))).mul_left
       ((B * C) * Real.exp (-α * ((N + 1 : ℕ) : ℝ) * h))).congr fun k ↦ by
-        rw [mul_assoc, ← Real.exp_nat_mul, ← Real.exp_add]; congr 2; push_cast; ring
+        rw [mul_assoc, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 2; push_cast; ring
   have hsum_pos : Summable (fun k : ℕ ↦
       ‖g (((k + N + 1 : ℕ) : ℤ) * h) * w ((k + N + 1 : ℕ) : ℤ)‖) :=
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hpos_pt (hs_exp hα_pos)

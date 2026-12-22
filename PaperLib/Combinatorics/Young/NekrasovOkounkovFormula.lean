@@ -45,6 +45,11 @@ corollaries.
   `Nat.Partition.nekrasovOkounkovPoly_eq_sum_partitionMultichooseProd`,
   `Nat.Partition.eval_neg_one_nekrasovOkounkovPoly_eq_one_sub_one`: coefficientwise, scalar,
   generating-series, divisor-sum recurrence, partition-multichoose, and `z = -1` corollaries.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, with an appendix by Ken Ono, *Dominant Zeros of
+  Nekrasov--Okounkov Polynomials*, arXiv:2606.15394 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

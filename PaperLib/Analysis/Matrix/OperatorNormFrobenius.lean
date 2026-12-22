@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 
-import PaperLib.Analysis.BanachAlgebra.ExponentialLogarithm
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Matrix.Frobenius
@@ -46,6 +45,12 @@ and complex logarithmic determinant–trace identities for finite matrices over 
   `NormedSpace.log_smul_one_eq_smul_one`, `Complex.norm_exp_ofReal_mul_I_sub_one_le`,
   `Complex.normedSpaceLog_exp_ofReal_mul_I`, `Matrix.trace_log_exp_ofReal_mul_I_smul_one`.
 - `Matrix.l2_opNorm_lt_frobenius_norm_one_fin_two`, `Matrix.det_eq_exp_trace_log_witness_fin_two`.
+
+## References
+
+* Stéphane Chrétien, Andrew Thompson, Bogdan Toader, *The dual approach to non-negative
+  super-resolution: perturbation analysis and $\ell_1$ data fidelity*, arXiv:2007.02708 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,13 +74,14 @@ private lemma sum_col_norm_sq_le_l2_opNorm_sq {𝕜 m n : Type*} [RCLike 𝕜]
     [Fintype m] [Fintype n] [DecidableEq n] (A : Matrix m n 𝕜) (j : n) :
     ∑ i : m, ‖A i j‖ ^ 2 ≤ ‖A‖ ^ 2 := by
   have heq : ∑ i : m, ‖A i j‖ ^ 2 =
-      ‖(EuclideanSpace.equiv m 𝕜).symm (A *ᵥ PiLp.single 2 j (1 : 𝕜))‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq]
+      ‖WithLp.toLp 2 (A *ᵥ (PiLp.single 2 j (1 : 𝕜)).ofLp)‖ ^ 2 := by
+    rw [PiLp.norm_sq_eq_of_L2]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp [Matrix.mulVec_single]
   rw [heq]
-  have hle := A.l2_opNorm_mulVec (PiLp.single 2 j (1 : 𝕜))
-  simpa only [PiLp.norm_single, norm_one, mul_one] using pow_le_pow_left₀ (norm_nonneg _) hle 2
+  have hle := A.l2_opNorm_mulVec (PiLp.single 2 j (1 : 𝕜)).ofLp
+  simpa only [WithLp.toLp_ofLp, PiLp.norm_single, norm_one, mul_one] using
+    pow_le_pow_left₀ (norm_nonneg _) hle 2
 
 /-- Under `Matrix.Norms.L2Operator` on a nonempty index type, `‖(1 : Matrix n n 𝕜)‖ = 1`. -/
 @[simp]
@@ -148,7 +154,7 @@ theorem l2_opNorm_unitary_le_one {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [Dec
   have hsq : ‖(U : Matrix n n 𝕜)‖ * ‖(U : Matrix n n 𝕜)‖ ≤ 1 := by
     rw [← l2_opNorm_conjTranspose_mul_self (U : Matrix n n 𝕜)]
     have hU : (U : Matrix n n 𝕜)ᴴ * (U : Matrix n n 𝕜) = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
     rw [hU]
     exact l2_opNorm_one_le
   nlinarith [norm_nonneg (U : Matrix n n 𝕜)]
@@ -159,7 +165,7 @@ theorem l2_opNorm_unitary_eq_one {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [Dec
   have hsq : ‖(U : Matrix n n 𝕜)‖ * ‖(U : Matrix n n 𝕜)‖ = 1 := by
     rw [← l2_opNorm_conjTranspose_mul_self (U : Matrix n n 𝕜)]
     have hU : (U : Matrix n n 𝕜)ᴴ * (U : Matrix n n 𝕜) = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
     rw [hU, l2_opNorm_one]
   nlinarith [norm_nonneg (U : Matrix n n 𝕜)]
 
@@ -172,7 +178,7 @@ theorem l2_opNorm_unitary_mul {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Deci
       (mul_le_of_le_one_left (norm_nonneg A) (l2_opNorm_unitary_le_one U))
   have hge : ‖A‖ ≤ ‖(U : Matrix m m 𝕜) * A‖ := by
     have hU : ((star U : unitaryGroup m 𝕜) : Matrix m m 𝕜) * (U : Matrix m m 𝕜) = 1 :=
-      Unitary.star_mul_self_of_mem U.2
+      Unitary.star_mul_self_of_mem U.property
     calc
       ‖A‖ = ‖((star U : unitaryGroup m 𝕜) : Matrix m m 𝕜) * ((U : Matrix m m 𝕜) * A)‖ := by
             rw [← Matrix.mul_assoc, hU, Matrix.one_mul]
@@ -192,7 +198,7 @@ theorem l2_opNorm_mul_unitary {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fint
       (mul_le_of_le_one_right (norm_nonneg A) (l2_opNorm_unitary_le_one U))
   have hge : ‖A‖ ≤ ‖A * (U : Matrix n n 𝕜)‖ := by
     have hU : (U : Matrix n n 𝕜) * ((star U : unitaryGroup n 𝕜) : Matrix n n 𝕜) = 1 :=
-      Unitary.mul_star_self_of_mem U.2
+      Unitary.mul_star_self_of_mem U.property
     calc
       ‖A‖ = ‖(A * (U : Matrix n n 𝕜)) * ((star U : unitaryGroup n 𝕜) : Matrix n n 𝕜)‖ := by
             rw [Matrix.mul_assoc, hU, Matrix.mul_one]
@@ -224,7 +230,7 @@ theorem frobenius_norm_unitary_mul {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] 
   rw [norm_sq_eq_re_inner (𝕜 := 𝕜), norm_sq_eq_re_inner (𝕜 := 𝕜),
     frobenius_inner_eq_trace_conjTranspose_mul, frobenius_inner_eq_trace_conjTranspose_mul]
   have hU : (U : Matrix m m 𝕜)ᴴ * (U : Matrix m m 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (U : Matrix m m 𝕜)ᴴ, hU,
     Matrix.one_mul]
 
@@ -236,7 +242,7 @@ theorem frobenius_norm_mul_unitary {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m]
   rw [norm_sq_eq_re_inner (𝕜 := 𝕜), norm_sq_eq_re_inner (𝕜 := 𝕜),
     frobenius_inner_eq_trace_conjTranspose_mul, frobenius_inner_eq_trace_conjTranspose_mul]
   have hU : (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
   rw [conjTranspose_mul, Matrix.mul_assoc, trace_mul_comm (U : Matrix n n 𝕜)ᴴ,
     Matrix.mul_assoc Aᴴ, Matrix.mul_assoc A, hU, Matrix.mul_one]
 
@@ -412,11 +418,9 @@ theorem isUnit_and_l2_opNorm_inv_le_of_sub_lt {𝕜 n : Type*} [RCLike 𝕜] [Fi
 theorem det_eq_exp_trace_log_of_l2_opNorm_sub_one_lt_one {n : Type*} [Fintype n] [DecidableEq n]
     {M : Matrix n n ℂ} (hM : ‖M - 1‖ < 1) :
     M.det = Complex.exp (NormedSpace.log M).trace := by
-  let +nondep : NormedAlgebra ℚ (Matrix n n ℂ) := .restrictScalars ℚ ℂ (Matrix n n ℂ)
-  have hball : M ∈ Metric.ball (1 : Matrix n n ℂ) 1 := by
-    simpa only [Metric.mem_ball, dist_eq_norm] using hM
+  let +nondep : NormedAlgebra ℝ (Matrix n n ℂ) := Matrix.l2OpNormedAlgebraReal
   have hexp : NormedSpace.exp (NormedSpace.log M) = M :=
-    NormedSpace.exp_log_of_mem_ball hball
+    NormedSpace.exp_log_of_norm_sub_one_lt_one hM
   calc
     M.det = (NormedSpace.exp (NormedSpace.log M)).det := by rw [hexp]
     _ = NormedSpace.exp (NormedSpace.log M).trace := Matrix.det_exp _

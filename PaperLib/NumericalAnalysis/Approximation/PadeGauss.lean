@@ -4,6 +4,7 @@ public import PaperLib.NumericalAnalysis.Approximation.ExpRationalOrder
 public import PaperLib.NumericalAnalysis.TimeIntegration.AlgebraicStability
 public import PaperLib.NumericalAnalysis.TimeIntegration.GaussCollocation
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
@@ -30,6 +31,12 @@ unconditional $A$-stability and imaginary-axis unimodularity of diagonal Padé a
   `ButcherTableau.isAStable_gaussCollocation`, `Polynomial.isAStableAmplification_padeExp_diag`,
   `Polynomial.norm_aeval_padeExp_diag_imag`: closed left half-plane zero-freeness, $A$-stability,
   and imaginary-axis unimodularity $|p_{M,M}(iy) / q_{M,M}(iy)| = 1$.
+
+## References
+
+* Chongmin Song, Xiaoran Zhang, Sascha Eisenträger, Ankit Ankit, *High-order implicit time
+  integration scheme with controllable numerical dissipation based on mixed-order Padé
+  expansions*, arXiv:2206.04183 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

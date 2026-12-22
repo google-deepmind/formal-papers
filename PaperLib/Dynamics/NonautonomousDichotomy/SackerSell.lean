@@ -41,6 +41,11 @@ projections with sharp exponential block growth bounds.
 - `Dynamics.uniformDichotomySpectrum_expContractionEvol`, `Dynamics.diagEvol`,
   `Dynamics.uniformDichotomySpectrum_diagEvol_neg_one_two`: concrete `[Nontrivial]` witnesses
   showing spectra $\{-1\}$ on $\mathbb{R}$ and $\{-1, 2\}$ on $\mathbb{R} \times \mathbb{R}$.
+
+## References
+
+* Davor Dragicevic, Cesar M. Silva, *Nonuniform dichotomies via time rescaling*,
+  arXiv:2610.18329 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,22 +145,22 @@ theorem IsInvertibleWholeLineEvol.restrictsToKerEquiv {T : ℝ → ℝ → E →
     RestrictsToKerEquiv (T t s) (P s) (P t) := by
   have hcomm' := hT.comm_symm hcomm
   have hmap : ∀ {u v : ℝ} (hc : (T u v).comp (P v) = (P u).comp (T u v))
-      (x : LinearMap.ker (P v : E →ₗ[ℝ] E)), T u v x.1 ∈ LinearMap.ker (P u : E →ₗ[ℝ] E) := by
-    intro u v hc x; change P u (T u v x.1) = 0
-    have h1 := DFunLike.congr_fun hc.symm x.1
+      (x : LinearMap.ker (P v : E →ₗ[ℝ] E)), T u v x.val ∈ LinearMap.ker (P u : E →ₗ[ℝ] E) := by
+    intro u v hc x; change P u (T u v x.val) = 0
+    have h1 := DFunLike.congr_fun hc.symm x.val
     simp only [ContinuousLinearMap.comp_apply] at h1
-    have hx : P v x.1 = 0 := x.2
+    have hx : P v x.val = 0 := x.property
     rw [h1, hx, map_zero]
   exact ⟨{
-    toFun := fun v ↦ ⟨T t s v.1, hmap hcomm v⟩
-    map_add' := fun u v ↦ Subtype.ext (map_add (T t s) u.1 v.1)
-    map_smul' := fun c v ↦ Subtype.ext (map_smul (T t s) c v.1)
-    invFun := fun w ↦ ⟨T s t w.1, hmap hcomm' w⟩
-    left_inv := fun v ↦ Subtype.ext (hT.comp_symm_apply s t v.1)
-    right_inv := fun w ↦ Subtype.ext (hT.comp_symm_apply t s w.1)
-    continuous_toFun := ((T t s).continuous.comp continuous_subtype_val).subtype_mk (hmap hcomm)
+    toFun := fun v ↦ ⟨T t s v.val, hmap hcomm v⟩
+    map_add' := fun u v ↦ Subtype.ext (map_add (T t s) u.val v.val)
+    map_smul' := fun c v ↦ Subtype.ext (map_smul (T t s) c v.val)
+    invFun := fun w ↦ ⟨T s t w.val, hmap hcomm' w⟩
+    left_inv := fun v ↦ Subtype.ext (hT.comp_symm_apply s t v.val)
+    right_inv := fun w ↦ Subtype.ext (hT.comp_symm_apply t s w.val)
+    continuous_toFun := ((T t s).continuous.comp continuous_subtypeVal).subtype_mk (hmap hcomm)
     continuous_invFun :=
-      ((T s t).continuous.comp continuous_subtype_val).subtype_mk (hmap hcomm') },
+      ((T s t).continuous.comp continuous_subtypeVal).subtype_mk (hmap hcomm') },
     fun _ ↦ rfl⟩
 
 /-- Explicit formula for `contEvolBack` of an invertible whole-line evolution family:
@@ -622,21 +627,21 @@ theorem finrank_range_dichotomyProj_eq {T : ℝ → ℝ → E →L[ℝ] E}
     Module.finrank ℝ (LinearMap.range (P t : E →ₗ[ℝ] E)) =
       Module.finrank ℝ (LinearMap.range (P s : E →ₗ[ℝ] E)) := by
   have hmap : ∀ {u v : ℝ} (w : LinearMap.range (P v : E →ₗ[ℝ] E)),
-      T u v w.1 ∈ LinearMap.range (P u : E →ₗ[ℝ] E) := fun {u v} w ↦ by
-    obtain ⟨x, hx⟩ := w.2; refine ⟨T u v x, ?_⟩
-    change P u (T u v x) = T u v w.1
+      T u v w.val ∈ LinearMap.range (P u : E →ₗ[ℝ] E) := fun {u v} w ↦ by
+    obtain ⟨x, hx⟩ := w.property; refine ⟨T u v x, ?_⟩
+    change P u (T u v x) = T u v w.val
     have hc := DFunLike.congr_fun (h.comm_all hT u v) x
     simp only [ContinuousLinearMap.comp_apply] at hc
     rw [← hc]; exact congrArg (T u v) hx
   exact (LinearEquiv.ofLinearMap
-    { toFun := fun v ↦ ⟨T s t v.1, hmap v⟩
-      map_add' := fun u v ↦ Subtype.ext (map_add (T s t) u.1 v.1)
-      map_smul' := fun c v ↦ Subtype.ext (map_smul (T s t) c v.1) }
-    { toFun := fun w ↦ ⟨T t s w.1, hmap w⟩
-      map_add' := fun u v ↦ Subtype.ext (map_add (T t s) u.1 v.1)
-      map_smul' := fun c v ↦ Subtype.ext (map_smul (T t s) c v.1) }
-    (LinearMap.ext fun w ↦ Subtype.ext (hT.comp_symm_apply s t w.1))
-    (LinearMap.ext fun v ↦ Subtype.ext (hT.comp_symm_apply t s v.1))).finrank_eq
+    { toFun := fun v ↦ ⟨T s t v.val, hmap v⟩
+      map_add' := fun u v ↦ Subtype.ext (map_add (T s t) u.val v.val)
+      map_smul' := fun c v ↦ Subtype.ext (map_smul (T s t) c v.val) }
+    { toFun := fun w ↦ ⟨T t s w.val, hmap w⟩
+      map_add' := fun u v ↦ Subtype.ext (map_add (T t s) u.val v.val)
+      map_smul' := fun c v ↦ Subtype.ext (map_smul (T t s) c v.val) }
+    (LinearMap.ext fun w ↦ Subtype.ext (hT.comp_symm_apply s t w.val))
+    (LinearMap.ext fun v ↦ Subtype.ext (hT.comp_symm_apply t s v.val))).finrank_eq
 
 /-- Canonical dichotomy projection family at a resolvent parameter $\lambda \notin \Sigma$; returns
 the unique dichotomy projection of $T_\lambda$ when $\lambda \notin \Sigma$, and $0$ otherwise. -/
@@ -934,10 +939,10 @@ private lemma compl_iUnion_open_ordConnected {d : ℕ} (hd : 0 < d) {a : ℝ}
           ⟨Finset.mem_univ _, (hnot ⟨0, hn1⟩).resolve_left (not_lt.mpr hlt0)⟩⟩
         set i₀ := F.max' hFne
         have hi₀_gt : b_end i₀ < lam := (Finset.mem_filter.mp (Finset.max'_mem F hFne)).2
-        by_cases hlast : i₀.1 + 1 < n
-        · set i₁ : Fin n := ⟨i₀.1 + 1, hlast⟩
+        by_cases hlast : i₀.val + 1 < n
+        · set i₁ : Fin n := ⟨i₀.val + 1, hlast⟩
           have hi₁_not : ¬ b_end i₁ < lam := fun hlt ↦ by
-            have : i₀.1 + 1 ≤ i₀.1 :=
+            have : i₀.val + 1 ≤ i₀.val :=
               Finset.le_max' F i₁ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩)
             omega
           obtain ⟨x, hx, hxlam⟩ := (csInf_lt_iff (hbddB i₀) (hks_ne i₀.succ)).mp hi₀_gt
@@ -946,7 +951,7 @@ private lemma compl_iUnion_open_ordConnected {d : ℕ} (hd : 0 < d) {a : ℝ}
           rw [← (Fin.ext rfl : i₀.succ = i₁.castSucc)] at hy
           exact ((hconv (ks i₀.succ)).out hx hy ⟨hxlam.le, hlamy.le⟩).1
         · obtain ⟨x, hx, hxlam⟩ := (csInf_lt_iff (hbddB i₀) (hks_ne i₀.succ)).mp hi₀_gt
-          rw [show i₀.succ = Fin.last n from Fin.ext (by change i₀.1 + 1 = n; omega)] at hx
+          rw [show i₀.succ = Fin.last n from Fin.ext (by change i₀.val + 1 = n; omega)] at hx
           have hy : max (a + 1) (lam + 1) ∈ U (ks (Fin.last n)) := by
             rw [hks_last]; exact hIoi (lt_of_lt_of_le (by linarith) (le_max_left _ _))
           exact ((hconv (ks (Fin.last n))).out hx hy
@@ -963,7 +968,7 @@ private lemma compl_iUnion_open_ordConnected {d : ℕ} (hd : 0 < d) {a : ℝ}
             (hU_lt (ks.strictMono hlt) _ hplus y hy).le.trans (le_csSup (hbddA i) hy)
         linarith
       · have hij : i.succ ≤ j := by
-          have : i.1 < j.1 := not_le.mp hji; change i.1 + 1 ≤ j.1; omega
+          have : i.val < j.val := not_le.mp hji; change i.val + 1 ≤ j.val; omega
         have hge_b : b_end i ≤ lam - δ := hij.eq_or_lt.elim
           (fun h ↦ csInf_le (hbddB i) (h ▸ hminus)) fun hlt ↦
             let ⟨x, hx⟩ := hks_ne i.succ
@@ -1089,46 +1094,46 @@ private lemma exists_gap_points {n : ℕ} (hn : 1 ≤ n) (a : ℝ) {a_end b_end 
       γ 0 < -a ∧ a < γ (Fin.last n) ∧ StrictMono γ ∧
       (∀ i : Fin n, γ i.castSucc < a_end i) ∧ (∀ i : Fin n, b_end i < γ i.succ) := by
   let γ : Fin (n + 1) → ℝ := fun k ↦
-    if h0 : k.1 = 0 then min (-a) (a_end ⟨0, hn⟩) - 1
-    else if hlt : k.1 < n then (b_end ⟨k.1 - 1, by omega⟩ + a_end ⟨k.1, hlt⟩) / 2
+    if h0 : k.val = 0 then min (-a) (a_end ⟨0, hn⟩) - 1
+    else if hlt : k.val < n then (b_end ⟨k.val - 1, by omega⟩ + a_end ⟨k.val, hlt⟩) / 2
     else max a (b_end ⟨n - 1, by omega⟩) + 1
   have hγ0 : γ 0 = min (-a) (a_end ⟨0, hn⟩) - 1 := by simp [γ]
   have hγn : γ (Fin.last n) = max a (b_end ⟨n - 1, by omega⟩) + 1 := by
     have : n ≠ 0 := by omega
     simp [γ, this]
   have hlt_a : ∀ i : Fin n, γ i.castSucc < a_end i := fun i ↦ by
-    by_cases h0 : i.1 = 0
+    by_cases h0 : i.val = 0
     · have hi : i = ⟨0, hn⟩ := Fin.ext h0; subst hi
       change γ 0 < a_end ⟨0, hn⟩; rw [hγ0]; linarith [min_le_right (-a) (a_end ⟨0, hn⟩)]
-    · have hval : γ i.castSucc = (b_end ⟨i.1 - 1, by omega⟩ + a_end i) / 2 := by
+    · have hval : γ i.castSucc = (b_end ⟨i.val - 1, by omega⟩ + a_end i) / 2 := by
         dsimp only [γ]; split_ifs with h1 h2
         · exfalso; exact h0 (by simpa using h1)
         · rfl
-        · exfalso; exact h2 (by simp [i.2])
+        · exfalso; exact h2 (by simp [i.isLt])
       rw [hval]
-      linarith [hsep ⟨i.1 - 1, by omega⟩ i (by change i.1 - 1 < i.1; omega)]
+      linarith [hsep ⟨i.val - 1, by omega⟩ i (by change i.val - 1 < i.val; omega)]
   have hgt_b : ∀ i : Fin n, b_end i < γ i.succ := fun i ↦ by
-    by_cases hlt : i.1 + 1 < n
-    · have hval : γ i.succ = (b_end i + a_end ⟨i.1 + 1, hlt⟩) / 2 := by
+    by_cases hlt : i.val + 1 < n
+    · have hval : γ i.succ = (b_end i + a_end ⟨i.val + 1, hlt⟩) / 2 := by
         dsimp only [γ]; split_ifs with h1 h2
         · simp at h1
         · rfl
         · exfalso; exact h2 (by simpa using hlt)
       rw [hval]
-      linarith [hsep i ⟨i.1 + 1, hlt⟩ (Nat.lt_succ_self i.1)]
-    · have heq : i.succ = Fin.last n := Fin.ext (by change i.1 + 1 = n; omega)
-      have hi : i = ⟨n - 1, by omega⟩ := Fin.ext (by change i.1 = n - 1; omega)
+      linarith [hsep i ⟨i.val + 1, hlt⟩ (Nat.lt_succ_self i.val)]
+    · have heq : i.succ = Fin.last n := Fin.ext (by change i.val + 1 = n; omega)
+      have hi : i = ⟨n - 1, by omega⟩ := Fin.ext (by change i.val = n - 1; omega)
       rw [heq, hγn, hi]; linarith [le_max_right a (b_end ⟨n - 1, by omega⟩)]
   have hstrict : StrictMono γ := by
     have hstep : ∀ i : Fin n, γ i.castSucc < γ i.succ := fun i ↦
       (hlt_a i).trans ((hab i).trans_lt (hgt_b i))
     intro j₁ j₂ hlt
-    have hrec : ∀ m : ℕ, ∀ hjm : j₁.1 + m + 1 < n + 1, γ j₁ < γ ⟨j₁.1 + m + 1, hjm⟩ := by
+    have hrec : ∀ m : ℕ, ∀ hjm : j₁.val + m + 1 < n + 1, γ j₁ < γ ⟨j₁.val + m + 1, hjm⟩ := by
       intro m; induction m with
-      | zero => intro hjm; exact hstep ⟨j₁.1, by omega⟩
-      | succ m ih => intro hjm; exact (ih (by omega)).trans (hstep ⟨j₁.1 + m + 1, by omega⟩)
-    have hm : j₁.1 + (j₂.1 - j₁.1 - 1) + 1 = j₂.1 := by omega
-    simpa [hm] using hrec (j₂.1 - j₁.1 - 1) (by omega)
+      | zero => intro hjm; exact hstep ⟨j₁.val, by omega⟩
+      | succ m ih => intro hjm; exact (ih (by omega)).trans (hstep ⟨j₁.val + m + 1, by omega⟩)
+    have hm : j₁.val + (j₂.val - j₁.val - 1) + 1 = j₂.val := by omega
+    simpa [hm] using hrec (j₂.val - j₁.val - 1) (by omega)
   exact ⟨γ, by rw [hγ0]; linarith [min_le_left (-a) (a_end ⟨0, hn⟩)],
     by rw [hγn]; linarith [le_max_left a (b_end ⟨n - 1, by omega⟩)], hstrict, hlt_a, hgt_b⟩
 
@@ -1159,9 +1164,9 @@ theorem exists_sackerSell_spectralProjections {T : ℝ → ℝ → E →L[ℝ] E
   obtain ⟨γ, hγ0, hγn, hγ_strict, hγ_lt_a, hb_lt_γ⟩ := exists_gap_points hn a hab hsep
   have hγ_compl : ∀ k : Fin (n + 1), γ k ∉ uniformDichotomySpectrum univ T Real.exp := fun k ↦ by
     rw [hspec, mem_iUnion]; rintro ⟨i, ha_le, hb_le⟩
-    by_cases hki : k.1 ≤ i.1
+    by_cases hki : k.val ≤ i.val
     · linarith [(hγ_strict.monotone (show k ≤ i.castSucc from hki)).trans_lt (hγ_lt_a i)]
-    · have hge : i.succ ≤ k := by change i.1 + 1 ≤ k.1; omega
+    · have hge : i.succ ≤ k := by change i.val + 1 ≤ k.val; omega
       linarith [(hb_lt_γ i).trans_le (hγ_strict.monotone hge)]
   set P : Fin (n + 1) → ℝ → E →L[ℝ] E := fun k ↦ resolventProj T (γ k)
   have hP0 : P 0 = fun _ ↦ (0 : E →L[ℝ] E) :=

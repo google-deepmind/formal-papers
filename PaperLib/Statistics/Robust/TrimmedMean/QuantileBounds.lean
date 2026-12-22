@@ -9,7 +9,10 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Quantile
 
-import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.Bernstein.Basic
+import TauCeti.Probability.Moments.Bernstein.Freedman
+import TauCeti.Probability.Moments.Bernstein.Maximal
+import TauCeti.Probability.Moments.Bernstein.Moment
 import TauCeti.Probability.Moments.Chebyshev
 
 /-!
@@ -33,6 +36,11 @@ clipped i.i.d. observations.
   `ProbabilityTheory.integral_clipInterval_sub_sq_le`,
   `ProbabilityTheory.measureReal_abs_avg_clipInterval_sub_gt_le`: bias, variance, and Bernstein
   concentration bounds for empirical averages of interval-clipped i.i.d. random variables.
+
+## References
+
+* Sreejeet Maity, Aritra Mitra, *Corruption-Tolerant Asynchronous Q-Learning with Near-Optimal
+  Rates*, arXiv:2509.08933 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,7 +308,7 @@ private lemma chebyshev_tail_lt_quarter {Ω : Type*} [MeasurableSpace Ω]
   have hnorm_sq : Integrable (fun ω ↦ ‖X₀ ω - μ‖ ^ 2) P := by
     simpa only [Pi.sub_apply, Real.norm_eq_abs, sq_abs] using
       (hL2.sub (memLp_const μ)).integrable_sq
-  have hcheb := TauCeti.meas_ge_le_integral_norm_sq_div_sq hnorm_sq hc_pos
+  have hcheb := TauCeti.meas_ge_le_integral_sq_div_sq hnorm_sq hc_pos
   have hcheb_real : P.real {ω | c ≤ ‖X₀ ω - μ‖} ≤ (∫ ω, (X₀ ω - μ) ^ 2 ∂P) / c ^ 2 := by
     rw [measureReal_def]; refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
     simpa only [Real.norm_eq_abs, sq_abs] using hcheb

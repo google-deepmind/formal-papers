@@ -6,7 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Fourier.SpectralMeasure.FugledeExtension
-public import PaperLib.Analysis.UnboundedOperator.Multiplication
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Diagonal
 
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
@@ -49,6 +49,11 @@ commuting self-adjoint momentum extensions on open subsets $\Omega \subseteq \ma
   `MeasureTheory.lebesgueSpectrumEquivCommutingMomentumExtension`,
   `MeasureTheory.lebesgueSpectrumEquivJointSpectrum`,
   `MeasureTheory.topologicalClosure_iSup_jointEigenspace_eq_top`
+
+## References
+
+* Dorin Ervin Dutkay, Palle E. T. Jorgensen, *The momentum operator on a union of intervals and
+  the Fuglede conjecture*, arXiv:2301.11377 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +87,7 @@ theorem inner_coreMomentumOp_posExpCharLp {Ω : Set (EuclideanSpace ℝ (Fin d))
     ⟪coreMomentumOp Ω j u, posExpCharLp Ω lam⟫_ℂ =
       ⟪(u : Lp ℂ 2 (volume.restrict Ω)), (lam j : ℂ) • posExpCharLp Ω lam⟫_ℂ := by
   obtain ⟨φ, hφ_diff, hφ_comp, hφ_supp, hφ_ae⟩ :=
-    (mem_coreMomentumOp_domain_iff hopen j (u : _)).mp u.2
+    (mem_coreMomentumOp_domain_iff hopen j (u : _)).mp u.property
   obtain ⟨hf_d, hcore_ae⟩ := coreMomentumOp_apply_ae hopen j hφ_diff hφ_comp hφ_supp hφ_ae
   change ⟪coreMomentumOp Ω j ⟨(u : _), hf_d⟩, posExpCharLp Ω lam⟫_ℂ = _
   let v := EuclideanSpace.single j (1 : ℝ)
@@ -144,76 +149,31 @@ theorem inner_coreMomentumOp_posExpCharLp {Ω : Set (EuclideanSpace ℝ (Fin d))
   field_simp [mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
     Complex.I_ne_zero]
 
-private lemma unitaryConj_lpDiagonalOp_basis_eig {ι H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] (b : HilbertBasis ι ℂ H) (ev : ι → ℝ) (i : ι) :
-    ∃ h : b i ∈ (LinearPMap.unitaryConj b.repr.symm (lpDiagonalOp fun m ↦ (ev m : ℂ))).domain,
-      LinearPMap.unitaryConj b.repr.symm (lpDiagonalOp fun m ↦ (ev m : ℂ)) ⟨b i, h⟩ =
-        (ev i : ℂ) • b i := by
-  classical
-  let s : lp (fun _ : ι ↦ ℂ) 2 := lp.single 2 i 1
-  have hs_eq : b.repr.symm s = b i := by
-    apply b.repr.injective; ext m; rw [LinearIsometryEquiv.apply_symm_apply, HilbertBasis.repr_self]
-  have hs_mem : s ∈ (lpDiagonalOp fun m ↦ (ev m : ℂ)).domain := lpDiagonalOp_single_mem _ i 1
-  refine ⟨hs_eq ▸ LinearPMap.map_mem_unitaryConj_domain b.repr.symm _ ⟨s, hs_mem⟩, ?_⟩
-  have h1 := LinearPMap.unitaryConj_apply_map b.repr.symm
-    (lpDiagonalOp fun m ↦ (ev m : ℂ)) ⟨s, hs_mem⟩
-  rw [lpDiagonalOp_single, map_smul] at h1
-  exact (congrArg (LinearPMap.unitaryConj b.repr.symm (lpDiagonalOp fun m ↦ (ev m : ℂ)))
-    (Subtype.ext hs_eq.symm)).trans (h1.trans (congrArg ((ev i : ℂ) • ·) hs_eq))
-
-/-- Coordinate action of a Hilbert-basis conjugated `lpDiagonalOp`. -/
-theorem unitaryConj_lpDiagonalOp_apply_repr {ι H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] (b : HilbertBasis ι ℂ H) (ev : ι → ℝ)
-    (v : (LinearPMap.unitaryConj b.repr.symm (lpDiagonalOp fun m ↦ (ev m : ℂ))).domain) (i : ι) :
-    b.repr (LinearPMap.unitaryConj b.repr.symm (lpDiagonalOp fun m ↦ (ev m : ℂ)) v) i =
-      (ev i : ℂ) * b.repr (v : H) i := by
-  rw [LinearPMap.unitaryConj_apply, LinearIsometryEquiv.apply_symm_apply, lpDiagonalOp_apply]; rfl
-
 /-- Diagonal operators in a common Hilbert basis with real eigenvalues strongly commute. -/
-theorem stronglyCommute_unitaryConj_lpDiagonalOp {ι H : Type*} [NormedAddCommGroup H]
+theorem stronglyCommute_diagonalPMap {ι H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] (b : HilbertBasis ι ℂ H) (ev₁ ev₂ : ι → ℝ) :
-    (LinearPMap.unitaryConj b.repr.symm (lpDiagonalOp fun m ↦ (ev₁ m : ℂ))).StronglyCommute
-      (LinearPMap.unitaryConj b.repr.symm (lpDiagonalOp fun m ↦ (ev₂ m : ℂ))) := by
-  have h1 := isSelfAdjoint_unitaryConj_lpDiagonalOp_ofReal ev₁ b.repr.symm
-  have h2 := isSelfAdjoint_unitaryConj_lpDiagonalOp_ofReal ev₂ b.repr.symm
+    (b.diagonalPMap fun m ↦ (ev₁ m : ℂ)).StronglyCommute
+      (b.diagonalPMap fun m ↦ (ev₂ m : ℂ)) := by
+  have h1 := b.isSelfAdjoint_diagonalPMap (c := fun m ↦ (ev₁ m : ℂ))
+    (funext fun m ↦ Complex.conj_ofReal _)
+  have h2 := b.isSelfAdjoint_diagonalPMap (c := fun m ↦ (ev₂ m : ℂ))
+    (funext fun m ↦ Complex.conj_ofReal _)
   refine ((LinearPMap.stronglyCommute_tfae h1 h2).out 3 1).mp fun s t hs ht ↦ ?_
-  rw [LinearPMap.realSpectralPVM_eq_eigenbasisPVM h1 b (unitaryConj_lpDiagonalOp_basis_eig b ev₁),
-    LinearPMap.realSpectralPVM_eq_eigenbasisPVM h2 b (unitaryConj_lpDiagonalOp_basis_eig b ev₂)]
+  rw [LinearPMap.realSpectralPVM_eq_eigenbasisPVM h1 b
+      (fun i ↦ ⟨b.self_mem_diagonalPMap_domain _ i, b.diagonalPMap_apply_self _ i⟩),
+    LinearPMap.realSpectralPVM_eq_eigenbasisPVM h2 b
+      (fun i ↦ ⟨b.self_mem_diagonalPMap_domain _ i, b.diagonalPMap_apply_self _ i⟩)]
   refine ContinuousLinearMap.ext fun f ↦ b.repr.injective ?_
   ext i; rw [HilbertBasis.repr_apply_apply, HilbertBasis.repr_apply_apply]
   simp only [mul_apply_eq_comp, TauCeti.ProjValMeasure.inner_eigenbasis_eigenbasisPVM_proj]
   classical
   by_cases h1i : ev₁ i ∈ s <;> by_cases h2i : ev₂ i ∈ t <;> simp [h1i, h2i]
 
-private lemma selfAdjoint_eq_of_hilbertBasis_eigenvalues {ι H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    {A B : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
-    (b : HilbertBasis ι ℂ H) (lam : ι → ℝ)
-    (hAb : ∀ i, ∃ h : b i ∈ A.domain, A ⟨b i, h⟩ = (lam i : ℂ) • b i)
-    (hBb : ∀ i, ∃ h : b i ∈ B.domain, B ⟨b i, h⟩ = (lam i : ℂ) • b i) : A = B := by
-  have him : (-Complex.I).im ≠ 0 := by simp
-  have hR : A.resolvent (-Complex.I) = B.resolvent (-Complex.I) := by
-    rw [LinearPMap.resolvent_eq_integral_realSpectralPVM hA him,
-      LinearPMap.resolvent_eq_integral_realSpectralPVM hB him,
-      LinearPMap.realSpectralPVM_eq_eigenbasisPVM hA b hAb,
-      LinearPMap.realSpectralPVM_eq_eigenbasisPVM hB b hBb]
-  refine hA.eq_of_le hB ⟨fun x hx ↦ ?_, fun x y hxy ↦ ?_⟩
-  · have hy : B.resolvent (-Complex.I) ((-Complex.I) • x - A ⟨x, hx⟩) = x := by
-      rw [← hR]; exact LinearPMap.resolvent_smul_sub_apply hA.neg_I_mem_resolventSet ⟨x, hx⟩
-    rw [← hy]; exact LinearPMap.resolvent_mem_domain hB.neg_I_mem_resolventSet _
-  · let w : H := (-Complex.I) • (x : H) - A x
-    have hx_eq : B.resolvent (-Complex.I) w = (x : H) :=
-      hR ▸ LinearPMap.resolvent_smul_sub_apply hA.neg_I_mem_resolventSet x
-    have hBapp := LinearPMap.smul_sub_apply_resolvent hB.neg_I_mem_resolventSet w
-    rw [show (⟨B.resolvent (-Complex.I) w, _⟩ : B.domain) = y from Subtype.ext (hx_eq.trans hxy),
-      hx_eq] at hBapp
-    exact (sub_right_inj.mp hBapp).symm
-
 /-- Every Lebesgue spectrum `Λ` of `Ω` admits an orthonormal basis of normalized exponentials. -/
 theorem hasLebesgueSpectrum_exists_basis {Ω Λ : Set (EuclideanSpace ℝ (Fin d))}
     (hΛ : HasLebesgueSpectrum Ω Λ) :
     ∃ b : HilbertBasis Λ ℂ (Lp ℂ 2 (volume.restrict Ω)),
-      ∀ l : Λ, b l = ((volume.real Ω).sqrt : ℂ)⁻¹ • posExpCharLp Ω l.1 :=
+      ∀ l : Λ, b l = ((volume.real Ω).sqrt : ℂ)⁻¹ • posExpCharLp Ω l.val :=
   ((hasLebesgueSpectrum_def Ω Λ).mp hΛ).2.2.2
 
 /-- The commuting self-adjoint momentum extension constructed from a Lebesgue spectrum
@@ -222,8 +182,7 @@ exponential basis `{|Ω|^{-1/2} e_λ : λ ∈ Λ}`. -/
 def momentumExtensionOfSpectrum {Ω Λ : Set (EuclideanSpace ℝ (Fin d))}
     (hΛ : HasLebesgueSpectrum Ω Λ) (j : Fin d) :
     Lp ℂ 2 (volume.restrict Ω) →ₗ.[ℂ] Lp ℂ 2 (volume.restrict Ω) :=
-  LinearPMap.unitaryConj (Classical.choose (hasLebesgueSpectrum_exists_basis hΛ)).repr.symm
-    (lpDiagonalOp fun l : Λ ↦ (l.1 j : ℂ))
+  (Classical.choose (hasLebesgueSpectrum_exists_basis hΛ)).diagonalPMap fun l : Λ ↦ (l.val j : ℂ)
 
 /-- Every exponential `posExpCharLp Ω l` (`l ∈ Λ`) is a joint eigenvector of
 `momentumExtensionOfSpectrum hΛ` with eigenvalue `l`. -/
@@ -238,7 +197,7 @@ theorem posExpCharLp_mem_momentumExtensionOfSpectrum {Ω Λ : Set (EuclideanSpac
       smul_smul, mul_inv_cancel₀ hc_ne, one_smul]]
   exact (jointEigenspace (momentumExtensionOfSpectrum hΛ) lam).smul_mem _
     (mem_jointEigenspace_iff.mpr fun j ↦
-      unitaryConj_lpDiagonalOp_basis_eig b (fun l : Λ ↦ l.1 j) ⟨lam, hlam⟩)
+      ⟨b.self_mem_diagonalPMap_domain _ ⟨lam, hlam⟩, b.diagonalPMap_apply_self _ ⟨lam, hlam⟩⟩)
 
 /-- **Fuglede–Jorgensen–Pedersen (forward direction)**: on any open set $\Omega$ admitting a
 Lebesgue spectrum $\Lambda$ (without requiring connectedness), `momentumExtensionOfSpectrum hΛ`
@@ -249,26 +208,14 @@ theorem isCommutingMomentumExtension_momentumExtensionOfSpectrum
   let b := Classical.choose (hasLebesgueSpectrum_exists_basis hΛ)
   have hb := Classical.choose_spec (hasLebesgueSpectrum_exists_basis hΛ)
   rw [isCommutingMomentumExtension_def]
-  refine ⟨fun j ↦ isSelfAdjoint_unitaryConj_lpDiagonalOp_ofReal (fun l : Λ ↦ l.1 j) b.repr.symm,
-    fun j ↦ ?_,
-    fun j k ↦ stronglyCommute_unitaryConj_lpDiagonalOp b (fun l : Λ ↦ l.1 j) (fun l : Λ ↦ l.1 k)⟩
-  have hrepr (u : (coreMomentumOp Ω j).domain) (l : Λ) :
-      b.repr (coreMomentumOp Ω j u) l = (l.1 j : ℂ) * b.repr (u : _) l := by
-    rw [HilbertBasis.repr_apply_apply, HilbertBasis.repr_apply_apply, hb l,
-      inner_smul_left, inner_smul_left]
-    have hconj := congrArg (starRingEnd ℂ)
-      (inner_coreMomentumOp_posExpCharLp hopen hΛ.volume_lt_top l.1 j u)
-    rw [inner_conj_symm, inner_conj_symm, inner_smul_left, Complex.conj_ofReal] at hconj
-    rw [hconj]; ring
-  refine ⟨fun u hu ↦ ?_, fun u v huv ↦ ?_⟩
-  · rw [momentumExtensionOfSpectrum, LinearPMap.mem_unitaryConj_domain_iff,
-      LinearIsometryEquiv.symm_symm, lpDiagonalOp_domain, mem_lpDiagonalOpDomain_iff,
-      show (fun l : Λ ↦ (l.1 j : ℂ) * b.repr u l) = b.repr (coreMomentumOp Ω j ⟨u, hu⟩) from
-        funext fun l ↦ (hrepr ⟨u, hu⟩ l).symm]
-    exact lp.memℓp _
-  · apply b.repr.injective; ext l
-    exact (hrepr u l).trans <| huv ▸
-      (unitaryConj_lpDiagonalOp_apply_repr b (fun m : Λ ↦ m.1 j) v l).symm
+  refine ⟨fun j ↦ b.isSelfAdjoint_diagonalPMap (funext fun l ↦ Complex.conj_ofReal _),
+    fun j ↦ (b.le_diagonalPMap_iff _).mpr fun u l ↦ ?_,
+    fun j k ↦ stronglyCommute_diagonalPMap b (fun l : Λ ↦ l.val j) (fun l : Λ ↦ l.val k)⟩
+  rw [hb l, inner_smul_left, inner_smul_left]
+  have hconj := congrArg (starRingEnd ℂ)
+    (inner_coreMomentumOp_posExpCharLp hopen hΛ.volume_lt_top l.val j u)
+  rw [inner_conj_symm, inner_conj_symm, inner_smul_left, Complex.conj_ofReal] at hconj
+  rw [hconj]; ring
 
 /-- The joint eigenvalue spectrum of `momentumExtensionOfSpectrum hΛ` equals `Λ`. -/
 theorem jointEigenvalueSpectrum_momentumExtensionOfSpectrum
@@ -276,18 +223,19 @@ theorem jointEigenvalueSpectrum_momentumExtensionOfSpectrum
     jointEigenvalueSpectrum (momentumExtensionOfSpectrum hΛ) = Λ := by
   let b := Classical.choose (hasLebesgueSpectrum_exists_basis hΛ)
   have hb := Classical.choose_spec (hasLebesgueSpectrum_exists_basis hΛ)
-  have hSA j := isSelfAdjoint_unitaryConj_lpDiagonalOp_ofReal (fun l : Λ ↦ l.1 j) b.repr.symm
+  have hSA j := b.isSelfAdjoint_diagonalPMap (c := fun l : Λ ↦ (l.val j : ℂ))
+    (funext fun l ↦ Complex.conj_ofReal _)
   ext lam; rw [mem_jointEigenvalueSpectrum_iff]; constructor
   · intro hmem; by_contra hnot
     obtain ⟨f, hf_mem, hf_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hmem
     apply hf_ne; apply b.repr.injective; ext l
-    rw [map_zero, lp.coeFn_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply]
-    have hbl : b l ∈ jointEigenspace (momentumExtensionOfSpectrum hΛ) l.1 := by
-      rw [hb l]; exact (jointEigenspace _ l.1).smul_mem _
-        (posExpCharLp_mem_momentumExtensionOfSpectrum hΛ l.2)
+    rw [map_zero, FunLike.coe_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply]
+    have hbl : b l ∈ jointEigenspace (momentumExtensionOfSpectrum hΛ) l.val := by
+      rw [hb l]; exact (jointEigenspace _ l.val).smul_mem _
+        (posExpCharLp_mem_momentumExtensionOfSpectrum hΛ l.property)
     exact Submodule.isOrtho_iff_inner_eq.mp
       (jointEigenspace_orthogonal (fun j ↦ (hSA j).isFormalAdjoint)
-        (fun h : l.1 = lam ↦ hnot (h ▸ l.2))) _ hbl _ hf_mem
+        (fun h : l.val = lam ↦ hnot (h ▸ l.property))) _ hbl _ hf_mem
   · intro hlam hbot
     exact posExpCharLp_ne_zero hΛ.volume_pos hΛ.volume_lt_top lam
       (by simpa [hbot] using posExpCharLp_mem_momentumExtensionOfSpectrum hΛ hlam)
@@ -303,12 +251,12 @@ theorem eq_momentumExtensionOfSpectrum_of_eigenvalues {Ω Λ : Set (EuclideanSpa
     H = momentumExtensionOfSpectrum hΛ := by
   let b := Classical.choose (hasLebesgueSpectrum_exists_basis hΛ)
   have hb := Classical.choose_spec (hasLebesgueSpectrum_exists_basis hΛ)
-  have hM := isCommutingMomentumExtension_momentumExtensionOfSpectrum hopen hΛ
   funext j
-  refine selfAdjoint_eq_of_hilbertBasis_eigenvalues (hH.isSelfAdjoint j) (hM.isSelfAdjoint j) b
-    (fun l : Λ ↦ l.1 j) (fun l ↦ ?_) (fun l ↦ unitaryConj_lpDiagonalOp_basis_eig b _ l)
-  have hmem := (jointEigenspace H l.1).smul_mem ((volume.real Ω).sqrt : ℂ)⁻¹
-    ((posExpCharLp_mem_jointEigenspace_iff hopen hΛ.volume_lt_top hH l.1).mp (heig l.1 l.2))
+  refine (hH.isSelfAdjoint j).eq_diagonalPMap (b := b)
+    (lam := fun l : Λ ↦ (l.val j : ℂ)) fun l ↦ ?_
+  have hmem := (jointEigenspace H l.val).smul_mem ((volume.real Ω).sqrt : ℂ)⁻¹
+    ((posExpCharLp_mem_jointEigenspace_iff hopen hΛ.volume_lt_top hH l.val).mp
+        (heig l.val l.property))
   rw [← hb l] at hmem; exact (mem_jointEigenspace_iff.mp hmem) j
 
 /-- Every Lebesgue spectrum $\Lambda$ of an open set $\Omega$ uniquely determines a commuting
@@ -493,8 +441,8 @@ private lemma iSup_jointEigenspace_bounded_eq_top :
       rw [hc, hv, map_smul]
     let T' : Fin k → Eμ →ₗ[ℂ] Eμ := fun j ↦ (T j.succ).restrict (hinv j)
     have hIH := iSup_jointEigenspace_bounded_eq_top k T'
-      (fun j u v ↦ hsym j.succ u.1 v.1)
-      (fun j l ↦ by ext u; exact congrArg (fun L : W →ₗ[ℂ] W ↦ L u.1) (hcomm j.succ l.succ).eq)
+      (fun j u v ↦ hsym j.succ u.val v.val)
+      (fun j l ↦ by ext u; exact congrArg (fun L : W →ₗ[ℂ] W ↦ L u.val) (hcomm j.succ l.succ).eq)
     have hbr_mem : b r ∈ Eμ :=
       Module.End.mem_eigenspace_iff.mpr ((hsym 0).apply_eigenvectorBasis _ r)
     have hmap_le : Submodule.map Eμ.subtype
@@ -552,8 +500,8 @@ private lemma norm_integral_expISymbol_sub_one_le {E : Type*} [NormedAddCommGrou
           refine integral_mono_ae hint (integrable_const _) ?_
           filter_upwards [ae_iff.mpr hv] with lam hlam
           have hbd : ‖f lam‖ ≤ |s| * R := by
-            simp only [f, BoundedBorelFunction.sub_apply, BoundedBorelFunction.one_apply,
-              TauCeti.ProjValMeasure.expISymbol_apply, mul_assoc, ← Complex.ofReal_mul]
+            simp only [f, sub_apply, one_apply, TauCeti.ProjValMeasure.expISymbol_apply, mul_assoc,
+              ← Complex.ofReal_mul]
             exact (norm_exp_I_mul_sub_one_le _).trans <| by
               rw [abs_mul]; exact mul_le_mul_of_nonneg_left (abs_le.mpr hlam) (abs_nonneg s)
           exact pow_le_pow_left₀ (norm_nonneg _) hbd 2
@@ -755,7 +703,7 @@ private lemma exists_mollifier_avg_unit {Ω : Set (EuclideanSpace ℝ (Fin d))}
     (hQ_idem : Q * Q = Q)
     (hQ_comm_U : ∀ t, Commute Q (unitaryRepOfMomentumExtension hH t))
     (hdiag_compl : ∀ (j : Fin d) (v : LinearMap.range Q.toLinearMap),
-      (((H j).realSpectralPVM (hH.isSelfAdjoint j)).diag v.1) (Icc (-R) R)ᶜ = 0)
+      (((H j).realSpectralPVM (hH.isSelfAdjoint j)).diag v.val) (Icc (-R) R)ᶜ = 0)
     {η : EuclideanSpace ℝ (Fin d) → ℝ} (hη_cont : Continuous η) (hη_nn : ∀ t, 0 ≤ η t)
     (hη_comp : HasCompactSupport η)
     (hη_zero : ∀ {t}, t ∉ closedBall (0 : EuclideanSpace ℝ (Fin d)) δ → η t = 0)
@@ -765,7 +713,7 @@ private lemma exists_mollifier_avg_unit {Ω : Set (EuclideanSpace ℝ (Fin d))}
     let V : Submodule ℂ L2Ω := LinearMap.range Q.toLinearMap
     ∃ SVinv : V →L[ℂ] V,
       (∀ g : L2Ω, Integrable (fun t ↦ η t • U t g) volume) ∧
-      (∀ v : V, ∫ t, η t • U t (SVinv v).1 ∂volume = v.1) := by
+      (∀ v : V, ∫ t, η t • U t (SVinv v).val ∂volume = v.val) := by
   let L2Ω := Lp ℂ 2 (volume.restrict Ω)
   let U := unitaryRepOfMomentumExtension hH
   let hU := isEuclideanUnitaryRep_unitaryRepOfMomentumExtension hH
@@ -797,10 +745,11 @@ private lemma exists_mollifier_avg_unit {Ω : Set (EuclideanSpace ℝ (Fin d))}
         (congrArg (U t) ((hV_mem g).mp hg))
   let SV : V →L[ℂ] V := S.restrict hS_invV
   have hUt_est (v : V) (t : EuclideanSpace ℝ (Fin d)) (ht : t ∈ closedBall 0 δ) :
-      ‖U t v.1 - v.1‖ ≤ (1 / 2 : ℝ) * ‖v.1‖ := by
+      ‖U t v.val - v.val‖ ≤ (1 / 2 : ℝ) * ‖v.val‖ := by
     have hcoord_est (j : Fin d) :
-        ‖U (t j • EuclideanSpace.single j 1) v.1 - v.1‖ ≤ 2 * Real.pi * R * |t j| * ‖v.1‖ := by
-      change ‖unitaryRepOfMomentumExtension hH (t j • EuclideanSpace.single j 1) v.1 - v.1‖ ≤ _
+        ‖U (t j • EuclideanSpace.single j 1) v.val - v.val‖ ≤
+            2 * Real.pi * R * |t j| * ‖v.val‖ := by
+      change ‖unitaryRepOfMomentumExtension hH (t j • EuclideanSpace.single j 1) v.val - v.val‖ ≤ _
       rw [unitaryRepOfMomentumExtension_single hH j (t j)]
       refine (norm_integral_expISymbol_sub_one_le _ hR _ (hdiag_compl j v)).trans_eq ?_
       rw [abs_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2), abs_of_pos Real.pi_pos]; ring
@@ -813,31 +762,32 @@ private lemma exists_mollifier_avg_unit {Ω : Set (EuclideanSpace ℝ (Fin d))}
         rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
         simp [Real.norm_eq_abs]
       rwa [hnsq, Real.sqrt_sq (norm_nonneg t)] at hcs
-    calc ‖U t v.1 - v.1‖
+    calc ‖U t v.val - v.val‖
         ≤ ((List.finRange d).map fun j ↦
-            ‖U (t j • EuclideanSpace.single j 1) v.1 - v.1‖).sum := by
-          change ‖unitaryRepOfMomentumExtension hH t v.1 - v.1‖ ≤ _
+            ‖U (t j • EuclideanSpace.single j 1) v.val - v.val‖).sum := by
+          change ‖unitaryRepOfMomentumExtension hH t v.val - v.val‖ ≤ _
           rw [unitaryRep_eq_list_prod hU t]
-          exact norm_list_prod_sub_one_le _ (fun j ↦ hU.opNorm_le_one _) _ v.1
-      _ = ∑ j : Fin d, ‖U (t j • EuclideanSpace.single j 1) v.1 - v.1‖ := (Fin.sum_univ_def _).symm
-      _ ≤ ∑ j : Fin d, 2 * Real.pi * R * |t j| * ‖v.1‖ := Finset.sum_le_sum fun j _ ↦ hcoord_est j
-      _ = 2 * Real.pi * R * (∑ j : Fin d, |t j|) * ‖v.1‖ := by rw [Finset.mul_sum, Finset.sum_mul]
-      _ ≤ (2 * Real.pi * R * Real.sqrt d * δ) * ‖v.1‖ := by
+          exact norm_list_prod_sub_one_le _ (fun j ↦ hU.opNorm_le_one _) _ v.val
+      _ = ∑ j : Fin d, ‖U (t j • EuclideanSpace.single j 1) v.val - v.val‖ :=
+          (Fin.sum_univ_def _).symm
+      _ ≤ ∑ j : Fin d, 2 * Real.pi * R * |t j| * ‖v.val‖ := Finset.sum_le_sum fun j _ ↦ hcoord_est j
+      _ = 2 * Real.pi * R * (∑ j : Fin d, |t j|) * ‖v.val‖ := by rw [Finset.mul_sum, Finset.sum_mul]
+      _ ≤ (2 * Real.pi * R * Real.sqrt d * δ) * ‖v.val‖ := by
           have h1 := hsum_le.trans (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.mp ht)
             (Real.sqrt_nonneg _))
           linarith [mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1 (by positivity :
-            0 ≤ 2 * Real.pi * R)) (norm_nonneg v.1)]
-      _ ≤ (1 / 2 : ℝ) * ‖v.1‖ := mul_le_mul_of_nonneg_right hδ_C (norm_nonneg _)
+            0 ≤ 2 * Real.pi * R)) (norm_nonneg v.val)]
+      _ ≤ (1 / 2 : ℝ) * ‖v.val‖ := mul_le_mul_of_nonneg_right hδ_C (norm_nonneg _)
   have h1sub_norm : ‖(1 : V →L[ℂ] V) - SV‖ ≤ 1 / 2 := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun v ↦ ?_
-    change ‖v.1 - S v.1‖ ≤ (1 / 2) * ‖v.1‖
-    have hsub_eq : v.1 - S v.1 = ∫ t, η t • (v.1 - U t v.1) ∂volume := by
-      have h1 : v.1 - S v.1 = (∫ t, η t • v.1 ∂volume) - ∫ t, η t • U t v.1 ∂volume :=
-        congrArg (· - S v.1) (by rw [integral_smul_const, hη_sum, one_smul])
-      rw [h1, ← integral_sub (hη_int.smul_const v.1) (hU_int v.1)]
+    change ‖v.val - S v.val‖ ≤ (1 / 2) * ‖v.val‖
+    have hsub_eq : v.val - S v.val = ∫ t, η t • (v.val - U t v.val) ∂volume := by
+      have h1 : v.val - S v.val = (∫ t, η t • v.val ∂volume) - ∫ t, η t • U t v.val ∂volume :=
+        congrArg (· - S v.val) (by rw [integral_smul_const, hη_sum, one_smul])
+      rw [h1, ← integral_sub (hη_int.smul_const v.val) (hU_int v.val)]
       exact integral_congr_ae <| Eventually.of_forall fun t ↦ (smul_sub _ _ _).symm
-    have hint_diff : Integrable (fun t ↦ η t • (v.1 - U t v.1)) volume :=
-      ((hη_int.smul_const v.1).sub (hU_int v.1)).congr
+    have hint_diff : Integrable (fun t ↦ η t • (v.val - U t v.val)) volume :=
+      ((hη_int.smul_const v.val).sub (hU_int v.val)).congr
         (Eventually.of_forall fun t ↦ (smul_sub _ _ _).symm)
     rw [hsub_eq]
     refine (norm_integral_le_integral_norm _).trans
@@ -850,7 +800,7 @@ private lemma exists_mollifier_avg_unit {Ω : Set (EuclideanSpace ℝ (Fin d))}
   have hSV_unit : IsUnit SV := by
     simpa only [sub_sub_cancel] using
       isUnit_one_sub_of_norm_lt_one (lt_of_le_of_lt h1sub_norm (by norm_num))
-  exact ⟨↑hSV_unit.unit⁻¹, hU_int, fun v ↦ congrArg (fun M : V →L[ℂ] V ↦ (M v).1)
+  exact ⟨↑hSV_unit.unit⁻¹, hU_int, fun v ↦ congrArg (fun M : V →L[ℂ] V ↦ (M v).val)
     hSV_unit.unit.mul_inv⟩
 
 /-- Translation invariance of the local reproducing kernel on `ball x₀ δ`. -/
@@ -983,7 +933,7 @@ private lemma exists_local_rkhs_on_cutoff {Ω : Set (EuclideanSpace ℝ (Fin d))
     (hQ_sa : star Q = Q) (hQ_idem : Q * Q = Q)
     (hQ_comm_U : ∀ t, Commute Q (unitaryRepOfMomentumExtension hH t))
     (hdiag_compl : ∀ (j : Fin d) (v : LinearMap.range Q.toLinearMap),
-      (((H j).realSpectralPVM (hH.isSelfAdjoint j)).diag v.1) (Icc (-R) R)ᶜ = 0)
+      (((H j).realSpectralPVM (hH.isSelfAdjoint j)).diag v.val) (Icc (-R) R)ᶜ = 0)
     (x₀ : EuclideanSpace ℝ (Fin d)) (hx₀ : x₀ ∈ Ω) :
     ∃ r > 0, closedBall x₀ r ⊆ Ω ∧
       ∃ k : EuclideanSpace ℝ (Fin d) → Lp ℂ 2 (volume.restrict Ω),
@@ -1014,8 +964,8 @@ private lemma exists_local_rkhs_on_cutoff {Ω : Set (EuclideanSpace ℝ (Fin d))
   let Tinv : Lp ℂ 2 (volume.restrict Ω) →L[ℂ] Lp ℂ 2 (volume.restrict Ω) :=
     (LinearMap.range Q.toLinearMap).subtypeL.comp (SVinv.comp projQ)
   have hTinv_val (v : Lp ℂ 2 (volume.restrict Ω)) (hv : Q v = v) :
-      Tinv v = (SVinv ⟨v, (hV_mem v).mpr hv⟩).1 := by
-    change (SVinv ⟨Q v, ⟨v, rfl⟩⟩).1 = _
+      Tinv v = (SVinv ⟨v, (hV_mem v).mpr hv⟩).val := by
+    change (SVinv ⟨Q v, ⟨v, rfl⟩⟩).val = _
     congr 2; exact Subtype.ext hv
   have hχ_memLp (x : EuclideanSpace ℝ (Fin d)) :
       MemLp (fun y ↦ (η (y - x) : ℂ)) 2 (volume.restrict Ω) :=
@@ -1036,7 +986,7 @@ private lemma exists_local_rkhs_on_cutoff {Ω : Set (EuclideanSpace ℝ (Fin d))
       ∀ᵐ x ∂volume.restrict (ball x₀ (2 * δ)), (v : _ → ℂ) x = ⟪k x, v⟫_ℂ := by
     let vV : LinearMap.range Q.toLinearMap := ⟨v, (hV_mem v).mpr hv⟩
     filter_upwards [mollifier_avg_ae_eq_inner hopen hfin hH hδ hball3 hη_cont hη_comp hη_zero χ
-      hχ_cont (fun x ↦ (hχ_memLp x).coeFn_toLp) (SVinv vV).1 (hU_int (SVinv vV).1)] with x hx
+      hχ_cont (fun x ↦ (hχ_memLp x).coeFn_toLp) (SVinv vV).val (hU_int (SVinv vV).val)] with x hx
     rw [congrArg (fun u : Lp ℂ 2 (volume.restrict Ω) ↦ (u : _ → ℂ) x) (hSVinv_eq vV).symm, hx]
     rw [show ⟪k x, v⟫_ℂ = ⟪(star Tinv) (χ x), v⟫_ℂ by
         dsimp only [k]
@@ -1058,14 +1008,14 @@ private lemma finiteDimensional_of_local_rkhs {Ω : Set (EuclideanSpace ℝ (Fin
     (hRKHS_local : ∀ x₀ ∈ Ω, ∃ r > 0, closedBall x₀ r ⊆ Ω ∧
       ∃ k : EuclideanSpace ℝ (Fin d) → V,
         ContinuousOn k (ball x₀ r) ∧
-        (∀ v : V, ∀ᵐ x ∂volume.restrict (ball x₀ r), (v.1 : _ → ℂ) x = ⟪k x, v⟫_ℂ) ∧
+        (∀ v : V, ∀ᵐ x ∂volume.restrict (ball x₀ r), (v.val : _ → ℂ) x = ⟪k x, v⟫_ℂ) ∧
         (∀ x ∈ ball x₀ r, ‖k x‖ = ‖k x₀‖)) :
     FiniteDimensional ℂ V := by
   have hagree : ∀ {x₁ x₂ : EuclideanSpace ℝ (Fin d)} {r₁ r₂ : ℝ}
       {k₁ k₂ : EuclideanSpace ℝ (Fin d) → V},
       ContinuousOn k₁ (ball x₁ r₁) → ContinuousOn k₂ (ball x₂ r₂) →
-      (∀ v : V, ∀ᵐ x ∂volume.restrict (ball x₁ r₁), (v.1 : _ → ℂ) x = ⟪k₁ x, v⟫_ℂ) →
-      (∀ v : V, ∀ᵐ x ∂volume.restrict (ball x₂ r₂), (v.1 : _ → ℂ) x = ⟪k₂ x, v⟫_ℂ) →
+      (∀ v : V, ∀ᵐ x ∂volume.restrict (ball x₁ r₁), (v.val : _ → ℂ) x = ⟪k₁ x, v⟫_ℂ) →
+      (∀ v : V, ∀ᵐ x ∂volume.restrict (ball x₂ r₂), (v.val : _ → ℂ) x = ⟪k₂ x, v⟫_ℂ) →
       ∀ y ∈ ball x₁ r₁ ∩ ball x₂ r₂, k₁ y = k₂ y := by
     intro x₁ x₂ r₁ r₂ k₁ k₂ hc₁ hc₂ hae₁ hae₂ y hy
     refine ext_inner_right ℂ fun v ↦ ?_
@@ -1090,28 +1040,28 @@ private lemma finiteDimensional_of_local_rkhs {Ω : Set (EuclideanSpace ℝ (Fin
       rwa [Measure.restrict_apply' hW_open.measurableSet, inter_comm] at h0)
   obtain ⟨x_base, hx_base⟩ := hconn.nonempty
   let fnorm : Ω → ℝ := fun x ↦
-    ‖(Classical.choose (Classical.choose_spec (hRKHS_local x.1 x.2)).2.2) x.1‖
+    ‖(Classical.choose (Classical.choose_spec (hRKHS_local x.val x.property)).2.2) x.val‖
   let C : ℝ := fnorm ⟨x_base, hx_base⟩
   have hfnorm_eq (x : Ω) {r : ℝ} {k : EuclideanSpace ℝ (Fin d) → V}
-      (hr : 0 < r) (hc : ContinuousOn k (ball x.1 r))
-      (hae : ∀ v : V, ∀ᵐ y ∂volume.restrict (ball x.1 r), (v.1 : _ → ℂ) y = ⟪k y, v⟫_ℂ) :
-      fnorm x = ‖k x.1‖ := by
-    let hs := Classical.choose_spec (hRKHS_local x.1 x.2)
+      (hr : 0 < r) (hc : ContinuousOn k (ball x.val r))
+      (hae : ∀ v : V, ∀ᵐ y ∂volume.restrict (ball x.val r), (v.val : _ → ℂ) y = ⟪k y, v⟫_ℂ) :
+      fnorm x = ‖k x.val‖ := by
+    let hs := Classical.choose_spec (hRKHS_local x.val x.property)
     let hs2 := Classical.choose_spec hs.2.2
-    exact congrArg (‖·‖) (hagree hs2.1 hc hs2.2.1 hae x.1 ⟨mem_ball_self hs.1, mem_ball_self hr⟩)
+    exact congrArg (‖·‖) (hagree hs2.1 hc hs2.2.1 hae x.val ⟨mem_ball_self hs.1, mem_ball_self hr⟩)
   have hloc_const : IsLocallyConstant fnorm := by
     rw [IsLocallyConstant.iff_eventually_eq]; intro x
-    obtain ⟨r, hr, _, k, hc, hae, hkn⟩ := hRKHS_local x.1 x.2
-    filter_upwards [(isOpen_ball.preimage continuous_subtype_val).mem_nhds (mem_ball_self hr)]
+    obtain ⟨r, hr, _, k, hc, hae, hkn⟩ := hRKHS_local x.val x.property
+    filter_upwards [(isOpen_ball.preimage continuous_subtypeVal).mem_nhds (mem_ball_self hr)]
       with y hy
-    obtain ⟨ry, hry, hry_sub⟩ := Metric.isOpen_iff.mp isOpen_ball y.1 hy
+    obtain ⟨ry, hry, hry_sub⟩ := Metric.isOpen_iff.mp isOpen_ball y.val hy
     rw [hfnorm_eq y hry (hc.mono hry_sub)
         (fun v ↦ ae_restrict_of_ae_restrict_of_subset hry_sub (hae v)),
-      hfnorm_eq x hr hc hae, hkn y.1 hy]
+      hfnorm_eq x hr hc hae, hkn y.val hy]
   have : PreconnectedSpace Ω := isPreconnected_iff_preconnectedSpace.mp hconn.isPreconnected
   have hnorm_global (x : EuclideanSpace ℝ (Fin d)) (hx : x ∈ Ω) : ∃ r > 0, ball x r ⊆ Ω ∧
       ∃ k : EuclideanSpace ℝ (Fin d) → V,
-        (∀ v : V, ∀ᵐ y ∂volume.restrict (ball x r), (v.1 : _ → ℂ) y = ⟪k y, v⟫_ℂ) ∧
+        (∀ v : V, ∀ᵐ y ∂volume.restrict (ball x r), (v.val : _ → ℂ) y = ⟪k y, v⟫_ℂ) ∧
         ∀ y ∈ ball x r, ‖k y‖ = C := by
     obtain ⟨r, hr, hsub, k, hc, hae, hkn⟩ := hRKHS_local x hx
     exact ⟨r, hr, fun y hy ↦ hsub (ball_subset_closedBall hy), k, hae, fun y hy ↦ by
@@ -1119,26 +1069,28 @@ private lemma finiteDimensional_of_local_rkhs {Ω : Set (EuclideanSpace ℝ (Fin
         hloc_const.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨x_base, hx_base⟩]⟩
   refine finiteDimensional_of_bounded_orthonormal (M := Nat.floor (C ^ 2 * volume.real Ω))
     fun N e he ↦ ?_
-  have hpt_ae : ∀ᵐ y ∂volume.restrict Ω, ∑ i : Fin N, ‖((e i).1 : _ → ℂ) y‖ ^ 2 ≤ C ^ 2 := by
-    have hcov : Ω ⊆ ⋃ x : Ω, ball x.1 (Classical.choose (hnorm_global x.1 x.2)) := fun x hx ↦
+  have hpt_ae : ∀ᵐ y ∂volume.restrict Ω, ∑ i : Fin N, ‖((e i).val : _ → ℂ) y‖ ^ 2 ≤ C ^ 2 := by
+    have hcov : Ω ⊆ ⋃ x : Ω, ball x.val (Classical.choose (hnorm_global x.val x.property)) :=
+        fun x hx ↦
       mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (Classical.choose_spec (hnorm_global x hx)).1⟩
     obtain ⟨s, hs_count, hs_cov⟩ := TopologicalSpace.isOpen_iUnion_countable
-      (fun x : Ω ↦ ball x.1 (Classical.choose (hnorm_global x.1 x.2))) (fun _ ↦ isOpen_ball)
-    have hΩ_sub : Ω ⊆ ⋃ x ∈ s, ball x.1 (Classical.choose (hnorm_global x.1 x.2)) :=
+      (fun x : Ω ↦ ball x.val (Classical.choose (hnorm_global x.val x.property)))
+          (fun _ ↦ isOpen_ball)
+    have hΩ_sub : Ω ⊆ ⋃ x ∈ s, ball x.val (Classical.choose (hnorm_global x.val x.property)) :=
       hcov.trans (by rw [hs_cov])
     rw [ae_restrict_iff' hopen.measurableSet, ae_iff]
     let Nset (x : Ω) : Set (EuclideanSpace ℝ (Fin d)) :=
-      ball x.1 (Classical.choose (hnorm_global x.1 x.2)) ∩
-        {y | ¬ (∑ i : Fin N, ‖((e i).1 : _ → ℂ) y‖ ^ 2 ≤ C ^ 2)}
+      ball x.val (Classical.choose (hnorm_global x.val x.property)) ∩
+        {y | ¬ (∑ i : Fin N, ‖((e i).val : _ → ℂ) y‖ ^ 2 ≤ C ^ 2)}
     refine measure_mono_null (t := ⋃ x ∈ s, Nset x) (fun y hy ↦ ?_)
       ((measure_biUnion_null_iff hs_count).mpr fun x _ ↦ ?_)
-    · have hy' : y ∈ Ω ∧ ¬ (∑ i : Fin N, ‖((e i).1 : _ → ℂ) y‖ ^ 2 ≤ C ^ 2) := not_imp.mp hy
+    · have hy' : y ∈ Ω ∧ ¬ (∑ i : Fin N, ‖((e i).val : _ → ℂ) y‖ ^ 2 ≤ C ^ 2) := not_imp.mp hy
       obtain ⟨x, hxs, hyb⟩ := mem_iUnion₂.mp (hΩ_sub hy'.1)
       exact mem_biUnion hxs ⟨hyb, hy'.2⟩
-    · obtain ⟨k, hkae, hkn⟩ := (Classical.choose_spec (hnorm_global x.1 x.2)).2.2
+    · obtain ⟨k, hkae, hkn⟩ := (Classical.choose_spec (hnorm_global x.val x.property)).2.2
       have hball_ae : ∀ᵐ y ∂volume.restrict
-          (ball x.1 (Classical.choose (hnorm_global x.1 x.2))),
-          ∑ i : Fin N, ‖((e i).1 : _ → ℂ) y‖ ^ 2 ≤ C ^ 2 := by
+          (ball x.val (Classical.choose (hnorm_global x.val x.property))),
+          ∑ i : Fin N, ‖((e i).val : _ → ℂ) y‖ ^ 2 ≤ C ^ 2 := by
         filter_upwards [ae_all_iff.mpr fun i ↦ hkae (e i), ae_restrict_mem measurableSet_ball]
           with y hyi hyb
         simp_rw [hyi]
@@ -1149,21 +1101,21 @@ private lemma finiteDimensional_of_local_rkhs {Ω : Set (EuclideanSpace ℝ (Fin
           _ = C ^ 2 := by rw [hkn y hyb]
       have h0 := ae_iff.mp hball_ae
       rwa [Measure.restrict_apply' measurableSet_ball, inter_comm] at h0
-  have hint_e (i : Fin N) : Integrable (fun y ↦ ‖((e i).1 : _ → ℂ) y‖ ^ 2) (volume.restrict Ω) :=
-    (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable _)).mp (Lp.memLp (e i).1)
+  have hint_e (i : Fin N) : Integrable (fun y ↦ ‖((e i).val : _ → ℂ) y‖ ^ 2) (volume.restrict Ω) :=
+    (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable _)).mp (Lp.memLp (e i).val)
   have hsum_aux (s : Finset (Fin N)) :
-      Integrable (fun y ↦ ∑ i ∈ s, ‖((e i).1 : _ → ℂ) y‖ ^ 2) (volume.restrict Ω) ∧
-      ∫ y in Ω, (∑ i ∈ s, ‖((e i).1 : _ → ℂ) y‖ ^ 2) ∂volume = (s.card : ℝ) := by
+      Integrable (fun y ↦ ∑ i ∈ s, ‖((e i).val : _ → ℂ) y‖ ^ 2) (volume.restrict Ω) ∧
+      ∫ y in Ω, (∑ i ∈ s, ‖((e i).val : _ → ℂ) y‖ ^ 2) ∂volume = (s.card : ℝ) := by
     induction s using Finset.induction_on with
     | empty => simp
     | @insert i s hi ih =>
       simp_rw [Finset.sum_insert hi]
       refine ⟨(hint_e i).add ih.1, ?_⟩
       rw [integral_add (hint_e i) ih.1, ← l2_norm_sq_eq_integral,
-        show ‖(e i).1‖ = 1 from he.1 i, one_pow, ih.2, Finset.card_insert_of_notMem hi]
+        show ‖(e i).val‖ = 1 from he.1 i, one_pow, ih.2, Finset.card_insert_of_notMem hi]
       push_cast; ring
   refine Nat.le_floor <|
-    (show (N : ℝ) = ∫ y in Ω, (∑ i : Fin N, ‖((e i).1 : _ → ℂ) y‖ ^ 2) ∂volume by
+    (show (N : ℝ) = ∫ y in Ω, (∑ i : Fin N, ‖((e i).val : _ → ℂ) y‖ ^ 2) ∂volume by
       simpa using (hsum_aux Finset.univ).2.symm).trans_le <|
     (integral_mono_ae (hsum_aux Finset.univ).1 (integrableOn_const hfin.ne) hpt_ae).trans_eq <| by
       rw [setIntegral_const, smul_eq_mul, mul_comm]
@@ -1171,46 +1123,48 @@ private lemma finiteDimensional_of_local_rkhs {Ω : Set (EuclideanSpace ℝ (Fin
 private lemma commute_restrict_of_stronglyCommute {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] [CompleteSpace E] {A B : E →ₗ.[ℂ] E} (hA : IsSelfAdjoint A)
     (hB : IsSelfAdjoint B) (hAB : A.StronglyCommute B) {V : Submodule ℂ E}
-    (hA_dom : ∀ v : V, v.1 ∈ A.domain) (hB_dom : ∀ v : V, v.1 ∈ B.domain)
-    (TA TB : V →ₗ[ℂ] V) (hTA : ∀ v : V, (TA v).1 = A ⟨v.1, hA_dom v⟩)
-    (hTB : ∀ v : V, (TB v).1 = B ⟨v.1, hB_dom v⟩) : Commute TA TB := by
+    (hA_dom : ∀ v : V, v.val ∈ A.domain) (hB_dom : ∀ v : V, v.val ∈ B.domain)
+    (TA TB : V →ₗ[ℂ] V) (hTA : ∀ v : V, (TA v).val = A ⟨v.val, hA_dom v⟩)
+    (hTB : ∀ v : V, (TB v).val = B ⟨v.val, hB_dom v⟩) : Commute TA TB := by
   have hres_inv (C : E →ₗ.[ℂ] E) (hC : IsSelfAdjoint C) {w₁ w₂ : E}
       (h : C.resolvent (-Complex.I) w₁ = C.resolvent (-Complex.I) w₂) : w₁ = w₂ := by
-    have hm := hC.neg_I_mem_resolventSet
+    have hm := hC.neg_I_mem_continuousResolventSet
     rw [← LinearPMap.smul_sub_apply_resolvent hm w₁, ← LinearPMap.smul_sub_apply_resolvent hm w₂,
       show (⟨C.resolvent (-Complex.I) w₁, _⟩ : C.domain) = ⟨_, _⟩ from Subtype.ext h, h]
   have hRes_comm : Commute (A.resolvent (-Complex.I)) (B.resolvent (-Complex.I)) := by
     have hall : ∀ z w : ℂ, z.im ≠ 0 → w.im ≠ 0 → Commute (A.resolvent z) (B.resolvent w) :=
       ((LinearPMap.stronglyCommute_tfae hA hB).out 1 5).mp hAB
     exact hall (-Complex.I) (-Complex.I) (by simp) (by simp)
-  have hTA_res (v : V) : A.resolvent (-Complex.I) ((-Complex.I) • v.1 - (TA v).1) = v.1 := by
-    rw [hTA v]; exact LinearPMap.resolvent_smul_sub_apply hA.neg_I_mem_resolventSet ⟨v.1, hA_dom v⟩
-  have hTB_res (v : V) : B.resolvent (-Complex.I) ((-Complex.I) • v.1 - (TB v).1) = v.1 := by
-    rw [hTB v]; exact LinearPMap.resolvent_smul_sub_apply hB.neg_I_mem_resolventSet ⟨v.1, hB_dom v⟩
+  have hTA_res (v : V) : A.resolvent (-Complex.I) ((-Complex.I) • v.val - (TA v).val) = v.val := by
+    rw [hTA v]
+    exact LinearPMap.resolvent_smul_sub_apply hA.neg_I_mem_continuousResolventSet ⟨v.val, hA_dom v⟩
+  have hTB_res (v : V) : B.resolvent (-Complex.I) ((-Complex.I) • v.val - (TB v).val) = v.val := by
+    rw [hTB v]
+    exact LinearPMap.resolvent_smul_sub_apply hB.neg_I_mem_continuousResolventSet ⟨v.val, hB_dom v⟩
   refine LinearMap.ext fun v ↦ Subtype.ext ?_
   let SA : V →ₗ[ℂ] V := (-Complex.I) • LinearMap.id - TA
   let SB : V →ₗ[ℂ] V := (-Complex.I) • LinearMap.id - TB
-  have hEq : (SA (SB v)).1 = (SB (SA v)).1 := by
+  have hEq : (SA (SB v)).val = (SB (SA v)).val := by
     apply hres_inv B hB; apply hres_inv A hA
-    have hc := congrArg (fun M : E →L[ℂ] E ↦ M (SA (SB v)).1) hRes_comm.eq
-    change A.resolvent (-Complex.I) (B.resolvent (-Complex.I) (SA (SB v)).1) =
-      B.resolvent (-Complex.I) (A.resolvent (-Complex.I) (SA (SB v)).1) at hc
+    have hc := congrArg (fun M : E →L[ℂ] E ↦ M (SA (SB v)).val) hRes_comm.eq
+    change A.resolvent (-Complex.I) (B.resolvent (-Complex.I) (SA (SB v)).val) =
+      B.resolvent (-Complex.I) (A.resolvent (-Complex.I) (SA (SB v)).val) at hc
     rw [hc]
-    have hL : B.resolvent (-Complex.I) (A.resolvent (-Complex.I) (SA (SB v)).1) = v.1 :=
+    have hL : B.resolvent (-Complex.I) (A.resolvent (-Complex.I) (SA (SB v)).val) = v.val :=
       (congrArg _ (hTA_res (SB v))).trans (hTB_res v)
-    have hR : A.resolvent (-Complex.I) (B.resolvent (-Complex.I) (SB (SA v)).1) = v.1 :=
+    have hR : A.resolvent (-Complex.I) (B.resolvent (-Complex.I) (SB (SA v)).val) = v.val :=
       (congrArg _ (hTB_res (SA v))).trans (hTA_res v)
     exact hL.trans hR.symm
-  change (-Complex.I) • ((-Complex.I) • v.1 - (TB v).1) - (TA ((-Complex.I) • v - TB v)).1 =
-    (-Complex.I) • ((-Complex.I) • v.1 - (TA v).1) - (TB ((-Complex.I) • v - TA v)).1 at hEq
+  change (-Complex.I) • ((-Complex.I) • v.val - (TB v).val) - (TA ((-Complex.I) • v - TB v)).val =
+    (-Complex.I) • ((-Complex.I) • v.val - (TA v).val) - (TB ((-Complex.I) • v - TA v)).val at hEq
   simp only [smul_sub, map_sub, map_smul, Submodule.coe_sub, Submodule.coe_smul_of_tower] at hEq
-  change (TA (TB v)).1 = (TB (TA v)).1
-  exact add_right_cancel (b := (-Complex.I) • (-Complex.I) • v.1 - (-Complex.I) • (TB v).1 -
-    (-Complex.I) • (TA v).1) (by
-    calc _ = (-Complex.I) • (-Complex.I) • v.1 - (-Complex.I) • (TB v).1 -
-            ((-Complex.I) • (TA v).1 - (TA (TB v)).1) := by abel
-      _ = (-Complex.I) • (-Complex.I) • v.1 - (-Complex.I) • (TA v).1 -
-            ((-Complex.I) • (TB v).1 - (TB (TA v)).1) := hEq
+  change (TA (TB v)).val = (TB (TA v)).val
+  exact add_right_cancel (b := (-Complex.I) • (-Complex.I) • v.val - (-Complex.I) • (TB v).val -
+    (-Complex.I) • (TA v).val) (by
+    calc _ = (-Complex.I) • (-Complex.I) • v.val - (-Complex.I) • (TB v).val -
+            ((-Complex.I) • (TA v).val - (TA (TB v)).val) := by abel
+      _ = (-Complex.I) • (-Complex.I) • v.val - (-Complex.I) • (TA v).val -
+            ((-Complex.I) • (TB v).val - (TB (TA v)).val) := hEq
       _ = _ := by abel)
 
 /-- Each spectral cutoff projection `Q` on `[-R, R]^d` maps `L²(Ω)` into the algebraic span of
@@ -1228,60 +1182,62 @@ private lemma spectralCutoff_mem_span_posExpCharLp
     (hQ_comm_P : ∀ (j : Fin d) (s : Set ℝ) (hs : MeasurableSet s),
       Commute Q (((H j).realSpectralPVM (hH.isSelfAdjoint j)).proj s hs))
     (f : Lp ℂ 2 (volume.restrict Ω)) :
-    Q f ∈ Submodule.span ℂ (Set.range fun l : jointEigenvalueSpectrum H ↦ posExpCharLp Ω l.1) := by
+    Q f ∈ Submodule.span ℂ
+        (Set.range fun l : jointEigenvalueSpectrum H ↦ posExpCharLp Ω l.val) := by
   let L2Ω := Lp ℂ 2 (volume.restrict Ω)
   let P (j : Fin d) := (H j).realSpectralPVM (hH.isSelfAdjoint j)
   let V : Submodule ℂ L2Ω := LinearMap.range Q.toLinearMap
   have hV_mem (g : L2Ω) : g ∈ V ↔ Q g = g :=
     ⟨fun ⟨x, hx⟩ ↦ hx ▸ congrArg (fun M : L2Ω →L[ℂ] L2Ω ↦ M x) hQ_idem, fun hg ↦ ⟨g, hg⟩⟩
   have : CompleteSpace V := completeSpace_range_of_idem hQ_idem
-  have hdiag_compl (j : Fin d) (v : V) : ((P j).diag v.1) (Icc (-R) R)ᶜ = 0 := by
-    have hvP : (P j).proj (Icc (-R) R) measurableSet_Icc v.1 = v.1 := by
-      simpa only [mul_apply_eq_comp, (hV_mem v.1).mp v.2] using
-        congrArg (fun M : L2Ω →L[ℂ] L2Ω ↦ M v.1) (hQ_absorb j)
-    have htr := (P j).norm_sq_proj_apply (Icc (-R) R)ᶜ measurableSet_Icc.compl v.1
+  have hdiag_compl (j : Fin d) (v : V) : ((P j).diag v.val) (Icc (-R) R)ᶜ = 0 := by
+    have hvP : (P j).proj (Icc (-R) R) measurableSet_Icc v.val = v.val := by
+      simpa only [mul_apply_eq_comp, (hV_mem v.val).mp v.property] using
+        congrArg (fun M : L2Ω →L[ℂ] L2Ω ↦ M v.val) (hQ_absorb j)
+    have htr := (P j).norm_sq_proj_apply (Icc (-R) R)ᶜ measurableSet_Icc.compl v.val
     rw [(P j).proj_compl _ measurableSet_Icc] at htr
     simp only [sub_apply, ContinuousLinearMap.id_apply, hvP, sub_self, norm_zero,
       zero_pow two_ne_zero] at htr
     exact ((ENNReal.toReal_eq_zero_iff _).mp htr.symm).resolve_right (measure_ne_top _ _)
-  have hV_dom (j : Fin d) (v : V) : v.1 ∈ (H j).domain := by
+  have hV_dom (j : Fin d) (v : V) : v.val ∈ (H j).domain := by
     rw [LinearPMap.mem_domain_iff_integrable_sq_realSpectralPVM (hH.isSelfAdjoint j)]
     refine Integrable.mono' (integrable_const (R ^ 2))
       (by fun_prop : Continuous fun s : ℝ ↦ s ^ 2).aestronglyMeasurable ?_
     filter_upwards [ae_iff.mpr (hdiag_compl j v)] with s hs
     rw [Real.norm_of_nonneg (sq_nonneg _), sq_le_sq, abs_of_pos hR]; exact abs_le.mpr hs
-  have hV_inv (j : Fin d) (v : V) : H j ⟨v.1, hV_dom j v⟩ ∈ V := by
+  have hV_inv (j : Fin d) (v : V) : H j ⟨v.val, hV_dom j v⟩ ∈ V := by
     have hint := (LinearPMap.intertwines_iff_forall_commute_realSpectralPVM_proj
       (hH.isSelfAdjoint j) Q).mpr (hQ_comm_P j)
-    rw [hV_mem, hint.apply_eq ⟨v.1, hV_dom j v⟩]
-    exact congrArg (H j) (Subtype.ext ((hV_mem v.1).mp v.2))
+    rw [hV_mem, hint.apply_eq ⟨v.val, hV_dom j v⟩]
+    exact congrArg (H j) (Subtype.ext ((hV_mem v.val).mp v.property))
   have hV_fin : FiniteDimensional ℂ V :=
     finiteDimensional_of_local_rkhs hopen hconn hfin V fun x₀ hx₀ ↦ by
       obtain ⟨r, hr, hsub, k, hk_cont, hk_mem, hk_reprod, hk_norm⟩ :=
         exists_local_rkhs_on_cutoff hopen hpos hfin hH hR hQ_sa hQ_idem hQ_comm_U hdiag_compl x₀ hx₀
       exact ⟨r, hr, hsub, fun x ↦ ⟨k x, (hV_mem _).mpr (hk_mem x)⟩,
-        (hk_cont.subtype_mk _).continuousOn, fun v ↦ hk_reprod v.1 ((hV_mem v.1).mp v.2), hk_norm⟩
+        (hk_cont.subtype_mk _).continuousOn, fun v ↦ hk_reprod v.val
+            ((hV_mem v.val).mp v.property), hk_norm⟩
   let T (j : Fin d) : V →ₗ[ℂ] V :=
-    { toFun := fun v ↦ ⟨H j ⟨v.1, hV_dom j v⟩, hV_inv j v⟩
+    { toFun := fun v ↦ ⟨H j ⟨v.val, hV_dom j v⟩, hV_inv j v⟩
       map_add' := fun u v ↦ Subtype.ext <|
-        LinearPMap.map_add (H j) ⟨u.1, hV_dom j u⟩ ⟨v.1, hV_dom j v⟩
-      map_smul' := fun c v ↦ Subtype.ext (LinearPMap.map_smul (H j) c ⟨v.1, hV_dom j v⟩) }
+        LinearPMap.map_add (H j) ⟨u.val, hV_dom j u⟩ ⟨v.val, hV_dom j v⟩
+      map_smul' := fun c v ↦ Subtype.ext (LinearPMap.map_smul (H j) c ⟨v.val, hV_dom j v⟩) }
   have hT_sym (j : Fin d) : (T j).IsSymmetric := fun u v ↦
-    (hH.isSelfAdjoint j).isFormalAdjoint ⟨u.1, hV_dom j u⟩ ⟨v.1, hV_dom j v⟩
+    (hH.isSelfAdjoint j).isFormalAdjoint ⟨u.val, hV_dom j u⟩ ⟨v.val, hV_dom j v⟩
   have hT_comm (j k : Fin d) : Commute (T j) (T k) :=
     commute_restrict_of_stronglyCommute (hH.isSelfAdjoint j) (hH.isSelfAdjoint k)
       (hH.stronglyCommute j k) (hV_dom j) (hV_dom k) (T j) (T k) (fun _ ↦ rfl) (fun _ ↦ rfl)
   have hmap_le : Submodule.map V.subtype
       (⨆ (lam : Fin d → ℝ), ⨅ j : Fin d, Module.End.eigenspace (T j) (lam j : ℂ)) ≤
-      Submodule.span ℂ (Set.range fun l : jointEigenvalueSpectrum H ↦ posExpCharLp Ω l.1) := by
+      Submodule.span ℂ (Set.range fun l : jointEigenvalueSpectrum H ↦ posExpCharLp Ω l.val) := by
     rw [Submodule.map_iSup]; refine iSup_le fun lam ↦ ?_
     rintro _ ⟨v, hv, rfl⟩
     let lamE : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 lam
-    have hv_eig : v.1 ∈ jointEigenspace H lamE := mem_jointEigenspace_iff.mpr fun j ↦
+    have hv_eig : v.val ∈ jointEigenspace H lamE := mem_jointEigenspace_iff.mpr fun j ↦
       ⟨hV_dom j v, congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp
         ((Submodule.mem_iInf _).mp hv j))⟩
-    change v.1 ∈ _
-    by_cases hv0 : v.1 = 0
+    change v.val ∈ _
+    by_cases hv0 : v.val = 0
     · rw [hv0]; exact Submodule.zero_mem _
     · have hlam_mem : lamE ∈ jointEigenvalueSpectrum H :=
         mem_jointEigenvalueSpectrum_iff.mpr fun hbot ↦ hv0 (by simpa [hbot] using hv_eig)
@@ -1337,9 +1293,9 @@ theorem hasLebesgueSpectrum_jointEigenvalueSpectrum_of_isConnected
     (commute_list_prod_right _ fun k ↦ (hP_comm k j _ _ measurableSet_Icc hs).symm).symm
   rw [hasLebesgueSpectrum_iff_orthogonal]
   refine ⟨hopen.measurableSet, hpos, hfin, fun l₁ l₂ hne ↦ ?_, eq_top_iff.mpr fun f _ ↦ ?_⟩
-  · have hmem (l : jointEigenvalueSpectrum H) : posExpCharLp Ω l.1 ∈ jointEigenspace H l.1 :=
-      (posExpCharLp_mem_jointEigenspace_iff hopen hfin hH l.1).mp
-        ((mem_jointEigenvalueSpectrum_iff_mem_domain hopen hconn hpos hfin hH l.1).mp l.2)
+  · have hmem (l : jointEigenvalueSpectrum H) : posExpCharLp Ω l.val ∈ jointEigenspace H l.val :=
+      (posExpCharLp_mem_jointEigenspace_iff hopen hfin hH l.val).mp
+        ((mem_jointEigenvalueSpectrum_iff_mem_domain hopen hconn hpos hfin hH l.val).mp l.property)
     exact Submodule.isOrtho_iff_inner_eq.mp
       (jointEigenspace_orthogonal (fun j ↦ (hH.isSelfAdjoint j).isFormalAdjoint)
         fun h ↦ hne (Subtype.ext h)) _ (hmem l₁) _ (hmem l₂)
@@ -1352,17 +1308,17 @@ theorem hasLebesgueSpectrum_jointEigenvalueSpectrum_of_isConnected
       let F : ℕ → BoundedBorelFunction ℝ := fun n ↦
         BoundedBorelFunction.indicator (Icc (-((n : ℝ) + 1)) ((n : ℝ) + 1)) measurableSet_Icc 1
       have hconv := (P j).tendsto_integral_apply_filter_of_dominated_convergence
-        (F := F) (f := 1) (M := 1)
+        (F := F) (f := 1) (M := 1) v
         (Eventually.of_forall fun n ↦ Eventually.of_forall fun x ↦ by
           dsimp only [F]; rw [BoundedBorelFunction.indicator_apply]
           by_cases hx : x ∈ Icc (-((n : ℝ) + 1)) ((n : ℝ) + 1)
-          · rw [indicator_of_mem hx, BoundedBorelFunction.one_apply, norm_one]
+          · rw [indicator_of_mem hx, one_apply, norm_one]
           · rw [indicator_of_notMem hx, norm_zero]; exact zero_le_one)
         (Eventually.of_forall fun x ↦ tendsto_const_nhds.congr' <| by
           filter_upwards [eventually_ge_atTop (Nat.ceil |x|)] with n hn
           have hmem : x ∈ Icc (-((n : ℝ) + 1)) ((n : ℝ) + 1) :=
             abs_le.mp ((Nat.le_ceil |x|).trans (by exact_mod_cast hn.trans (Nat.le_succ n)))
-          dsimp only [F]; rw [BoundedBorelFunction.indicator_apply, indicator_of_mem hmem]) v
+          dsimp only [F]; rw [BoundedBorelFunction.indicator_apply, indicator_of_mem hmem])
       rw [map_one, one_apply_eq_self] at hconv
       exact hconv.congr fun n ↦ by
         dsimp only [F, Aproj]; rw [(P j).integral_indicator measurableSet_Icc]
@@ -1405,16 +1361,17 @@ commuting momentum extensions on $L^2(\Omega)$. -/
     {Λ : Set (EuclideanSpace ℝ (Fin d)) // HasLebesgueSpectrum Ω Λ} ≃
       {H : Fin d → Lp ℂ 2 (volume.restrict Ω) →ₗ.[ℂ] Lp ℂ 2 (volume.restrict Ω) //
         IsCommutingMomentumExtension Ω H} where
-  toFun Λ := ⟨momentumExtensionOfSpectrum Λ.2,
-    isCommutingMomentumExtension_momentumExtensionOfSpectrum hopen Λ.2⟩
-  invFun H := ⟨jointEigenvalueSpectrum H.1,
-    hasLebesgueSpectrum_jointEigenvalueSpectrum_of_isConnected hopen hconn hpos hfin H.2⟩
-  left_inv Λ := Subtype.ext (jointEigenvalueSpectrum_momentumExtensionOfSpectrum Λ.2)
+  toFun Λ := ⟨momentumExtensionOfSpectrum Λ.property,
+    isCommutingMomentumExtension_momentumExtensionOfSpectrum hopen Λ.property⟩
+  invFun H := ⟨jointEigenvalueSpectrum H.val,
+    hasLebesgueSpectrum_jointEigenvalueSpectrum_of_isConnected hopen hconn hpos hfin H.property⟩
+  left_inv Λ := Subtype.ext (jointEigenvalueSpectrum_momentumExtensionOfSpectrum Λ.property)
   right_inv H := Subtype.ext <|
     (eq_momentumExtensionOfSpectrum_of_eigenvalues hopen
-      (hasLebesgueSpectrum_jointEigenvalueSpectrum_of_isConnected hopen hconn hpos hfin H.2)
-      H.2 fun lam hlam ↦
-        (mem_jointEigenvalueSpectrum_iff_mem_domain hopen hconn hpos hfin H.2 lam).mp hlam).symm
+      (hasLebesgueSpectrum_jointEigenvalueSpectrum_of_isConnected hopen hconn hpos hfin H.property)
+      H.property fun lam hlam ↦
+        (mem_jointEigenvalueSpectrum_iff_mem_domain hopen hconn hpos hfin H.property lam).mp
+            hlam).symm
 
 /-- Canonical equivalence between `{Λ // HasLebesgueSpectrum Ω Λ}` and the subtype of joint
 eigenvalue spectra of commuting momentum extensions on $L^2(\Omega)$. -/
@@ -1440,17 +1397,17 @@ theorem topologicalClosure_iSup_jointEigenspace_eq_top {Ω : Set (EuclideanSpace
   have hdense := (hasLebesgueSpectrum_iff_orthogonal.mp hspec).2.2.2.2
   refine eq_top_iff.mpr (hdense ▸ Submodule.topologicalClosure_mono (Submodule.span_le.mpr ?_))
   rintro _ ⟨l, rfl⟩
-  refine Submodule.mem_iSup_of_mem l.1 (Submodule.mem_iSup_of_mem l.2 ?_)
-  exact (posExpCharLp_mem_jointEigenspace_iff hopen hfin hH l.1).mp
-    ((mem_jointEigenvalueSpectrum_iff_mem_domain hopen hconn hpos hfin hH l.1).mp l.2)
+  refine Submodule.mem_iSup_of_mem l.val (Submodule.mem_iSup_of_mem l.property ?_)
+  exact (posExpCharLp_mem_jointEigenspace_iff hopen hfin hH l.val).mp
+    ((mem_jointEigenvalueSpectrum_iff_mem_domain hopen hconn hpos hfin hH l.val).mp l.property)
 
 /-- Forward action of `lebesgueSpectrumEquivCommutingMomentumExtension`. -/
 @[simp] theorem lebesgueSpectrumEquivCommutingMomentumExtension_apply
     {Ω : Set (EuclideanSpace ℝ (Fin d))} (hopen : IsOpen Ω) (hconn : IsConnected Ω)
     (hpos : 0 < volume Ω) (hfin : volume Ω < ⊤)
     (Λ : {Λ : Set (EuclideanSpace ℝ (Fin d)) // HasLebesgueSpectrum Ω Λ}) :
-    (lebesgueSpectrumEquivCommutingMomentumExtension hopen hconn hpos hfin Λ).1 =
-      momentumExtensionOfSpectrum Λ.2 := rfl
+    (lebesgueSpectrumEquivCommutingMomentumExtension hopen hconn hpos hfin Λ).val =
+      momentumExtensionOfSpectrum Λ.property := rfl
 
 /-- Inverse action of `lebesgueSpectrumEquivCommutingMomentumExtension`. -/
 @[simp] theorem lebesgueSpectrumEquivCommutingMomentumExtension_symm_apply
@@ -1458,8 +1415,8 @@ theorem topologicalClosure_iSup_jointEigenspace_eq_top {Ω : Set (EuclideanSpace
     (hpos : 0 < volume Ω) (hfin : volume Ω < ⊤)
     (H : {H : Fin d → Lp ℂ 2 (volume.restrict Ω) →ₗ.[ℂ] Lp ℂ 2 (volume.restrict Ω) //
       IsCommutingMomentumExtension Ω H}) :
-    ((lebesgueSpectrumEquivCommutingMomentumExtension hopen hconn hpos hfin).symm H).1 =
-      jointEigenvalueSpectrum H.1 := rfl
+    ((lebesgueSpectrumEquivCommutingMomentumExtension hopen hconn hpos hfin).symm H).val =
+      jointEigenvalueSpectrum H.val := rfl
 
 end ConverseFJP
 

@@ -8,6 +8,7 @@ module
 public import PaperLib.Topology.UniformSpace.Premetric
 public import Mathlib.Topology.Separation.CompletelyRegular
 
+import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Topology.UniformSpace.OfCompactT2
 import Mathlib.Topology.UniformSpace.Uniformizable
 
@@ -71,6 +72,8 @@ standard Lean axioms.
 * R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, 1989, ISBN 3-88538-006-4.
 * J. R. Isbell, *Uniform Spaces*, Mathematical Surveys 12, American Mathematical Society, 1964,
   `doi:10.1090/surv/012`.
+* Ol'ga V. Sipacheva, Mikhail G. Tkachenko, *The completeness of free Boolean topological
+  groups*, arXiv:2507.12289 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,29 +226,30 @@ theorem mem_uniformity_fineUniformSpace_iff_exists_continuous_pseudometric {X : 
       exact ⟨hex.choose, hex.choose_spec⟩
     obtain ⟨V0, hV0u, hV0symm, hV0sub⟩ := @symm_of_uniformity X u U hUu
     let Vseq : ℕ → {V : SetRel X X // V ∈ 𝓤[u] ∧ SetRel.IsSymm V} := Nat.rec ⟨V0, hV0u, hV0symm⟩
-      fun _ p ↦ let q := hstep p.1 p.2.1; ⟨q.1, q.2.1, q.2.2.1⟩
-    have hV_comp : ∀ n : ℕ, (Vseq (n + 1)).1 ○ (Vseq (n + 1)).1 ⊆ (Vseq n).1 := fun n ↦
-      (hstep (Vseq n).1 (Vseq n).2.1).2.2.2
-    have hV_anti : Antitone (fun n : ℕ ↦ (Vseq n).1) := antitone_nat_of_succ_le fun n ↦
-      have := @isRefl_of_mem_uniformity X u (Vseq (n + 1)).1 (Vseq (n + 1)).2.1
+      fun _ p ↦ let q := hstep p.val p.property.1; ⟨q.val, q.property.1, q.property.2.1⟩
+    have hV_comp : ∀ n : ℕ, (Vseq (n + 1)).val ○ (Vseq (n + 1)).val ⊆ (Vseq n).val := fun n ↦
+      (hstep (Vseq n).val (Vseq n).property.1).property.2.2
+    have hV_anti : Antitone (fun n : ℕ ↦ (Vseq n).val) := antitone_nat_of_succ_le fun n ↦
+      have := @isRefl_of_mem_uniformity X u (Vseq (n + 1)).val (Vseq (n + 1)).property.1
       SetRel.left_subset_comp.trans (hV_comp n)
-    let F : Filter (X × X) := ⨅ n : ℕ, 𝓟 (Vseq n).1
-    have hF_basis : F.HasAntitoneBasis (fun n : ℕ ↦ (Vseq n).1) :=
+    let F : Filter (X × X) := ⨅ n : ℕ, 𝓟 (Vseq n).val
+    have hF_basis : F.HasAntitoneBasis (fun n : ℕ ↦ (Vseq n).val) :=
       Filter.HasAntitoneBasis.iInf_principal hV_anti
     let u' : UniformSpace X := UniformSpace.ofCore
       { uniformity := F
         refl := le_iInf fun n ↦ principal_mono.mpr
-          (SetRel.id_subset_iff.mpr ⟨fun x ↦ @refl_mem_uniformity X u x (Vseq n).1 (Vseq n).2.1⟩)
+          (SetRel.id_subset_iff.mpr ⟨fun x ↦ @refl_mem_uniformity X u x (Vseq n).val
+              (Vseq n).property.1⟩)
         symm := le_iInf fun n ↦ le_principal_iff.mpr <| by
-          have := (Vseq n).2.2; rw [Filter.mem_map, hF_basis.mem_iff]
-          exact ⟨n, fun _ hxy ↦ SetRel.symm (Vseq n).1 hxy⟩
+          have := (Vseq n).property.2; rw [Filter.mem_map, hF_basis.mem_iff]
+          exact ⟨n, fun _ hxy ↦ SetRel.symm (Vseq n).val hxy⟩
         comp := le_iInf fun n ↦ le_principal_iff.mpr <|
           Filter.mem_of_superset (Filter.mem_lift' (hF_basis.mem (n + 1))) (hV_comp n) }
     have htu' : t ≤ u'.toTopologicalSpace := hu.trans (UniformSpace.toTopologicalSpace_mono
-      (show 𝓤[u] ≤ F from le_iInf fun n ↦ le_principal_iff.mpr (Vseq n).2.1))
+      (show 𝓤[u] ≤ F from le_iInf fun n ↦ le_principal_iff.mpr (Vseq n).property.1))
     obtain ⟨P, hPu'⟩ := @UniformSpace.metrizable_uniformity X u' hF_basis.isCountablyGenerated
     obtain ⟨ε, hε, hεsub⟩ := (@Metric.uniformity_basis_dist X P).mem_iff.mp
-      (show (Vseq 0).1 ∈ 𝓤[P.toUniformSpace] from hPu' ▸ hF_basis.mem 0)
+      (show (Vseq 0).val ∈ 𝓤[P.toUniformSpace] from hPu' ▸ hF_basis.mem 0)
     let ϱ : X → X → ℝ := fun x y ↦ (1 / ε) * @dist X P.toDist x y
     have hϱ_ps : QuasiUniformity.IsPseudometric ϱ := isPseudometric_mk
       (fun _ _ ↦ mul_nonneg (by positivity) (@dist_nonneg X P _ _)) (fun x ↦ by simp [ϱ])
@@ -480,7 +484,7 @@ theorem exists_bounded_pseudometric_extension_of_comap_eq {X : Type u} [Topologi
       (∀ x₁ x₂ : X, ϱX x₁ x₂ ≤ M) ∧ (∀ a b : Y, ϱX a b = ϱ a b) := by
   rcases Y.eq_empty_or_nonempty with rfl | hY
   · exact ⟨fun _ _ ↦ 0, isPseudometric_zero, isContinuousPremetric_zero,
-      fun _ _ ↦ hM.le, fun a ↦ a.2.elim⟩
+      fun _ _ ↦ hM.le, fun a ↦ a.property.elim⟩
   · have hstep : ∀ k : ℕ, ∃ dk : X → X → ℝ, QuasiUniformity.IsPseudometric dk ∧
         QuasiUniformity.IsContinuousPremetric dk ∧
         ∀ a b : Y, dk a b < 1 → ϱ a b < M * (1 / 2 : ℝ) ^ (k + 1) := fun k ↦ by
@@ -555,7 +559,7 @@ theorem exists_continuous_nonneg_extension_of_comap_eq {X : Type u} [Topological
     {r : Y → ℝ} (hr_cont : Continuous r) (hr_nonneg : ∀ y : Y, 0 ≤ r y) :
     ∃ R : X → ℝ, Continuous R ∧ (∀ x : X, 0 ≤ R x) ∧ ∀ y : Y, R y = r y := by
   rcases Y.eq_empty_or_nonempty with rfl | hY
-  · exact ⟨fun _ ↦ 0, continuous_const, fun _ ↦ le_rfl, fun y ↦ y.2.elim⟩
+  · exact ⟨fun _ ↦ 0, continuous_const, fun _ ↦ le_rfl, fun y ↦ y.property.elim⟩
   · have : Nonempty Y := hY.to_subtype
     let w : Y → ℝ := fun y ↦ r y / (1 + r y)
     have hw_nn : ∀ y : Y, 0 ≤ w y := fun y ↦ div_nonneg (hr_nonneg y) (by linarith [hr_nonneg y])
@@ -794,7 +798,7 @@ theorem isPEmbedded_iff_comap_fineUniformSpace_eq {X : Type u} [TopologicalSpace
       exact continuous_iff_le_induced.mpr (induced_mono (le_toTopologicalSpace_fineUniformSpace X))
   · intro hcomap; rw [isPEmbedded_iff]; intro ϱ hϱ_ps hϱ_cont
     rcases Y.eq_empty_or_nonempty with rfl | hY
-    · exact ⟨fun _ _ ↦ 0, isPseudometric_zero, isContinuousPremetric_zero, fun a ↦ a.2.elim⟩
+    · exact ⟨fun _ _ ↦ 0, isPseudometric_zero, isContinuousPremetric_zero, fun a ↦ a.property.elim⟩
     · obtain ⟨σ, hσ_ps, hσ_cont, hdom⟩ :=
         exists_pseudometric_domination_of_comap_eq hY hcomap hϱ_ps hϱ_cont
       obtain ⟨ϱX, hϱX_ps, hϱX_cont, _, hϱX_eq⟩ :=
@@ -975,7 +979,7 @@ theorem not_isPEmbedded_Ioo_zero_one : ¬ IsPEmbedded (Set.Ioo (0 : ℝ) 1) := b
   let invY : Y → ℝ := fun a ↦ (a : ℝ)⁻¹
   let ϱ : Y → Y → ℝ := fun a b ↦ |invY a - invY b|
   obtain ⟨ϱX, hϱX_ps, hϱX_cont, hϱX_eq⟩ := hP ϱ (isPseudometric_abs_sub invY)
-    (isContinuousPremetric_abs_sub (continuous_subtype_val.inv₀ fun a ↦ ne_of_gt a.2.1))
+    (isContinuousPremetric_abs_sub (continuous_subtypeVal.inv₀ fun a ↦ ne_of_gt a.property.1))
   let b₀ : Y := ⟨1 / 2, by norm_num, by norm_num⟩
   obtain ⟨δ, hδ, hδ_ball⟩ := Metric.continuousAt_iff.mp
     (hϱX_cont.isSeparatelyContinuousPremetric.1 b₀).continuousAt 1 zero_lt_one

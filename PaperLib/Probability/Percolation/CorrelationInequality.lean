@@ -39,6 +39,12 @@ probability measures on Boolean configuration spaces $\iota \to \mathrm{Bool}$:
   `ProbabilityTheory.prod_one_sub_le_one_sub_bernoulliProdMeasure_biUnion_of_isUpperSet`,
   `ProbabilityTheory.one_sub_rpow_le_sup'_bernoulliProdMeasure_of_isUpperSet`: functional Harris
   inequality, countable Harris–FKG inequality, and the square-root trick.
+
+## References
+
+* Hesam Nikpey, Jungyeol Kim, Xingran Chen, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group
+  Testing With Correlation Under Edge-Faulty Graphs*, arXiv:2202.02467 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,8 +83,8 @@ theorem isProbabilityMeasure_bernoulliPairCoupling {a b : unitInterval} (hab : a
     mul_one]
   have hab' : (a : ℝ) ≤ (b : ℝ) := hab
   rw [ENNReal.coe_nnreal_eq, ENNReal.coe_nnreal_eq, coe_toNNReal, coe_toNNReal, coe_symm_eq,
-    ← ENNReal.ofReal_add a.2.1 (sub_nonneg.mpr hab'),
-    ← ENNReal.ofReal_add (by linarith [a.2.1]) (sub_nonneg.mpr b.2.2)]
+    ← ENNReal.ofReal_add a.property.1 (sub_nonneg.mpr hab'),
+    ← ENNReal.ofReal_add (by linarith [a.property.1]) (sub_nonneg.mpr b.property.2)]
   ring_nf
   exact ENNReal.ofReal_one
 
@@ -103,7 +109,7 @@ private lemma map_fst_bernoulliPairCoupling {a b : unitInterval} (hab : a ≤ b)
       Measure.dirac_apply' _ (hs.preimage measurable_fst), htt, hft, hff, smul_eq_mul, mul_zero,
       mul_one, zero_add]
     rw [ENNReal.coe_nnreal_eq, ENNReal.coe_nnreal_eq, coe_toNNReal, coe_toNNReal, coe_symm_eq,
-      coe_symm_eq, ← ENNReal.ofReal_add (sub_nonneg.mpr hab') (sub_nonneg.mpr b.2.2)]
+      coe_symm_eq, ← ENNReal.ofReal_add (sub_nonneg.mpr hab') (sub_nonneg.mpr b.property.2)]
     ring_nf
   · rw [Measure.map_apply measurable_fst hs, bernoulliPairCoupling_def]; simp [ht, hf]
 
@@ -127,7 +133,7 @@ private lemma map_snd_bernoulliPairCoupling {a b : unitInterval} (hab : a ≤ b)
       Measure.dirac_apply' _ (hs.preimage measurable_snd), htt, hft, hff, smul_eq_mul, mul_one,
       mul_zero, add_zero]
     rw [ENNReal.coe_nnreal_eq, ENNReal.coe_nnreal_eq, coe_toNNReal, coe_toNNReal,
-      ← ENNReal.ofReal_add a.2.1 (sub_nonneg.mpr hab')]
+      ← ENNReal.ofReal_add a.property.1 (sub_nonneg.mpr hab')]
     ring_nf
   · rw [Measure.map_apply measurable_snd hs, bernoulliPairCoupling_def]; simp [ht, hf]
   · rw [Measure.map_apply measurable_snd hs, bernoulliPairCoupling_def]; simp [ht, hf]
@@ -366,8 +372,8 @@ private lemma bernoulliMeasure_cov_of_monotone (p : unitInterval) {u v : Bool �
       ∫ b, u b * v b ∂bernoulliMeasure true false p := by
   rw [integral_bernoulliMeasure, integral_bernoulliMeasure, integral_bernoulliMeasure]
   simp only [smul_eq_mul]
-  have hp0 : 0 ≤ (p : ℝ) := p.2.1
-  have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.2.2
+  have hp0 : 0 ≤ (p : ℝ) := p.property.1
+  have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.property.2
   have huv : 0 ≤ (u true - u false) * (v true - v false) :=
     mul_nonneg (sub_nonneg.mpr (hu (by decide))) (sub_nonneg.mpr (hv (by decide)))
   have hdiff : ((p : ℝ) * (u true * v true) + (1 - (p : ℝ)) * (u false * v false)) -
@@ -645,7 +651,8 @@ private lemma bernoulliProdMeasure_nat_real_mul_le_inter_of_isUpperSet
       mono' := fun m n hmn ↦ by
         change MeasurableSpace.comap (πn m) MeasurableSpace.pi ≤
           MeasurableSpace.comap (πn n) MeasurableSpace.pi
-        have hcomp : πn m = (fun (x : Fin n → Bool) (i : Fin m) ↦ x ⟨i.1, lt_of_lt_of_le i.2 hmn⟩)
+        have hcomp : πn m = (fun (x : Fin n →
+          Bool) (i : Fin m) ↦ x ⟨i.val, lt_of_lt_of_le i.isLt hmn⟩)
             ∘ πn n := rfl
         rw [hcomp, ← MeasurableSpace.comap_comp]
         exact MeasurableSpace.comap_mono

@@ -43,31 +43,31 @@ and strict ordered semiring structures on `NatLevel w₀ n` canonically isomorph
 
 ## Source correspondence
 
-- `\label{prop:nat_level_iterated_exp}`: `Order.pow_injective`, `Order.pow_strictMono`,
+- `Order.pow_injective`, `Order.pow_strictMono`,
   `Order.iterate_pow_injective`, `Order.iterate_pow_strictMono`, `Order.iterate_log_iterate_pow`.
-- `\label{def:nat_level_set}`: `Order.natLevelSet`, `Order.natLevelSet_zero`,
+- `Order.natLevelSet`, `Order.natLevelSet_zero`,
   `Order.natLevelSet_succ`, `Order.mem_natLevelSet_iff`.
-- `\label{prop:nat_level_filtration}`: `Order.iterate_pow_mem_natLevelSet`,
+- `Order.iterate_pow_mem_natLevelSet`,
   `Order.pow_mem_natLevelSet_succ`, `Order.natLevelSet_succ_subset`,
   `Order.natLevelSet_subset_of_le`, `Order.log_mem_natLevelSet`, `Order.pow_log_eq_self`,
   `Order.pow_log_eq_self_of_succ`, `Order.iterate_pow_iterate_log_eq_self`,
   `Order.zero_mem_natLevelSet_zero`, `Order.zero_notMem_natLevelSet_succ`,
   `Order.iterate_pow_zero_notMem_succ`, `Order.natLevelSet_succ_ssubset`,
   `Order.natLevelSet_ssubset_of_lt`.
-- `\label{def:nat_level_carrier}`: `Order.NatLevel`, `Order.NatLevel.val_injective`,
+- `Order.NatLevel`, `Order.NatLevel.val_injective`,
   `Order.toNatLevel`, `Order.toNatLevel_val`, `Order.ofNatLevel`, `Order.ofNatLevel_def`,
   `Order.ofNatLevel_toNatLevel`, `Order.toNatLevel_ofNatLevel`, `Order.natLevelEquiv`,
   `Order.natLevelEquiv_apply`, `Order.natLevelEquiv_symm_apply`, `Order.NatLevel.stepE`,
   `Order.NatLevel.stepE_val`, `Order.NatLevel.stepE_toNatLevel`, `Order.NatLevel.stepL`,
   `Order.NatLevel.stepL_val`, `Order.NatLevel.stepL_stepE`, `Order.NatLevel.stepE_stepL`,
   `Order.NatLevel.castPred`, `Order.NatLevel.castPred_val`, `Order.NatLevel.castPred_injective`.
-- `\label{def:comm_hyperop}`: `Order.commHyperop`, `Order.commHyperop_zero`,
+- `Order.commHyperop`, `Order.commHyperop_zero`,
   `Order.commHyperop_one`, `Order.commHyperop_add_two`.
-- `\label{thm:comm_hyperop_transport}`: `Order.mul_eq_pow_log_add`,
+- `Order.mul_eq_pow_log_add`,
   `Order.commHyperop_succ_pow`, `Order.commHyperop_succ_step`, `Order.commHyperop_iterate_pow`,
   `Order.commHyperop_succ_iterate_pow`, `Order.commHyperop_mem_natLevelSet`,
   `Order.commHyperop_succ_mem_natLevelSet`.
-- `\label{thm:nat_level_semiring}`: `Order.instLinearOrderNatLevel`, `Order.NatLevel.le_iff`,
+- `Order.instLinearOrderNatLevel`, `Order.NatLevel.le_iff`,
   `Order.NatLevel.lt_iff`, `Order.instZeroNatLevel`, `Order.instOneNatLevel`,
   `Order.NatLevel.zero_val`, `Order.NatLevel.one_val`, `Order.toNatLevel_zero`,
   `Order.toNatLevel_one`, `Order.natLevel_one_eq_next_zero`, `Order.instAddNatLevel`,
@@ -77,7 +77,7 @@ and strict ordered semiring structures on `NatLevel w₀ n` canonically isomorph
   `Order.ofNatLevel_mul`, `Order.instCommSemiringNatLevel`, `Order.toNatLevel_nsmul`,
   `Order.toNatLevel_npow`, `Order.natLevelRingEquiv`, `Order.natLevelRingEquiv_apply`,
   `Order.natLevelRingEquiv_symm_apply`.
-- `\label{thm:nat_level_ordered_semiring}`: `Order.toNatLevel_strictMono`,
+- `Order.toNatLevel_strictMono`,
   `Order.toNatLevel_lt_iff`, `Order.toNatLevel_le_iff`, `Order.ofNatLevel_strictMono`,
   `Order.ofNatLevel_lt_iff`, `Order.ofNatLevel_le_iff`, `Order.instIsStrictOrderedRingNatLevel`,
   `Order.instIsCancelAddNatLevel`.

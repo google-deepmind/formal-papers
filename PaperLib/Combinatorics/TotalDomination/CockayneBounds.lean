@@ -31,6 +31,11 @@ and counterexample witnesses:
   `SimpleGraph.cycleGraph_five_attains_theorem_B`,
   `SimpleGraph.not_card_sub_one_le_maxDegree_of_disconnected`: sharpness and hypothesis-necessity
   witnesses.
+
+## References
+
+* Maryam Atapour, Nasrin Soltankhah, *On total dominating sets in graphs*, arXiv:0810.4667
+  (2008) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

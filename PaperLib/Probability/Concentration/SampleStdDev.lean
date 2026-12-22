@@ -462,8 +462,10 @@ private lemma integral_entropy_update_exp_le {n : ℕ} {ν : Measure ℝ}
         change ‖g x * Δ x‖ ≤ Real.exp (|c| * M) * b
         rw [Real.norm_of_nonneg (mul_nonneg (Real.exp_nonneg _) (hΔ_nn x))]
         exact mul_le_mul (hg_le x) (hΔ_le x) (hΔ_nn x) (Real.exp_nonneg _))
-  have hlhs_int := Measure.integrable_entropy_update_pi (fun _ : Fin n ↦ ν)
-    (fun _ ↦ (Real.exp_pos _).le) hg_int hglog_int k
+  have hlhs_int : Integrable (fun x ↦ ν.entropy (fun y ↦ g (Function.update x k y))) P :=
+    (TauCeti.integrable_entropyAlong (fun _ : Fin n ↦ ν)
+      hg_int.aestronglyMeasurable hglog_int k).congr
+      (ae_of_all _ fun x ↦ TauCeti.entropyAlong_def _ _ _ _)
   let H : (Fin n → ℝ) × ℝ → ℝ :=
     fun p ↦ g (Function.update p.1 k p.2) * Δ (Function.update p.1 k p.2)
   have hmp := TauCeti.measurePreserving_update_prod_pi (fun _ : Fin n ↦ ν) k
@@ -548,9 +550,10 @@ private lemma entropy_exp_clampedSS_le {n : ℕ} (hn : 2 ≤ n) {ν : Measure �
             dsimp only; rw [← Finset.mul_sum, hsum_Δ]; dsimp only [b]; ring)
       _ = (1 / b) * ∫ x, clampedSS n x * g x ∂P := integral_const_mul _ _
   calc P.entropy g
-      ≤ ∑ k : Fin n, ∫ x, ν.entropy (fun y ↦ g (Function.update x k y)) ∂P :=
-        Measure.entropy_pi_le (fun _ : Fin n ↦ ν)
-          (fun _ ↦ (Real.exp_pos _).le) hg_int hglog_int
+      ≤ ∑ k : Fin n, ∫ x, ν.entropy (fun y ↦ g (Function.update x k y)) ∂P := by
+        simpa only [TauCeti.entropyAlong_def] using
+          TauCeti.entropy_pi_le_sum_integral (fun _ : Fin n ↦ ν)
+            (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) hg_int.aestronglyMeasurable hglog_int
     _ ≤ ∑ k : Fin n, K * ∫ x, g x * Δ k x ∂P :=
         Finset.sum_le_sum fun k _ ↦ integral_entropy_update_exp_le k hWc_meas hWc_nn hWc_le
           (hW_loo_upd k) (hΔ_meas k) (fun x ↦ (hΔ_props k x).1) (fun x ↦ (hΔ_props k x).2.1)

@@ -30,6 +30,11 @@ counts at square-free moduli.
   $c^2 \equiv -1 \pmod{b} \implies s(c, b) = 0$.
 - `GaussSum.card_dedekindSum_eq_le_two_pow`: upper bound $N(c, b) \le 2^{\omega(b)}$ for
   square-free moduli $b$.
+
+## References
+
+* Kurt Girstmair, *On the equality of Dedekind sums*, arXiv:2102.06374 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -41,33 +46,33 @@ namespace GaussSum
 
 section PrivateHelpers
 
-private lemma sl_det_eq_one (A : SL(2, ℤ)) : A.1 0 0 * A.1 1 1 - A.1 0 1 * A.1 1 0 = 1 := by
-  rw [← Matrix.det_fin_two]; exact A.2
+private lemma sl_det_eq_one (A : SL(2, ℤ)) : A.val 0 0 * A.val 1 1 - A.val 0 1 * A.val 1 0 = 1 := by
+  rw [← Matrix.det_fin_two]; exact A.property
 
 private lemma mul_T_entries (A : SL(2, ℤ)) :
-    (A * ModularGroup.T : SL(2, ℤ)).1 0 0 = A.1 0 0 ∧
-      (A * ModularGroup.T : SL(2, ℤ)).1 0 1 = A.1 0 0 + A.1 0 1 ∧
-      (A * ModularGroup.T : SL(2, ℤ)).1 1 0 = A.1 1 0 ∧
-      (A * ModularGroup.T : SL(2, ℤ)).1 1 1 = A.1 1 0 + A.1 1 1 := by
+    (A * ModularGroup.T : SL(2, ℤ)).val 0 0 = A.val 0 0 ∧
+      (A * ModularGroup.T : SL(2, ℤ)).val 0 1 = A.val 0 0 + A.val 0 1 ∧
+      (A * ModularGroup.T : SL(2, ℤ)).val 1 0 = A.val 1 0 ∧
+      (A * ModularGroup.T : SL(2, ℤ)).val 1 1 = A.val 1 0 + A.val 1 1 := by
   simp [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.coe_T, Matrix.mul_apply, Fin.sum_univ_two]
 
 private lemma mul_T_inv_entries (A : SL(2, ℤ)) :
-    (A * ModularGroup.T⁻¹ : SL(2, ℤ)).1 0 0 = A.1 0 0 ∧
-      (A * ModularGroup.T⁻¹ : SL(2, ℤ)).1 0 1 = -A.1 0 0 + A.1 0 1 ∧
-      (A * ModularGroup.T⁻¹ : SL(2, ℤ)).1 1 0 = A.1 1 0 ∧
-      (A * ModularGroup.T⁻¹ : SL(2, ℤ)).1 1 1 = -A.1 1 0 + A.1 1 1 := by
+    (A * ModularGroup.T⁻¹ : SL(2, ℤ)).val 0 0 = A.val 0 0 ∧
+      (A * ModularGroup.T⁻¹ : SL(2, ℤ)).val 0 1 = -A.val 0 0 + A.val 0 1 ∧
+      (A * ModularGroup.T⁻¹ : SL(2, ℤ)).val 1 0 = A.val 1 0 ∧
+      (A * ModularGroup.T⁻¹ : SL(2, ℤ)).val 1 1 = -A.val 1 0 + A.val 1 1 := by
   simp [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
 
 private lemma mul_S_entries (A : SL(2, ℤ)) :
-    (A * ModularGroup.S : SL(2, ℤ)).1 0 0 = A.1 0 1 ∧
-      (A * ModularGroup.S : SL(2, ℤ)).1 0 1 = -A.1 0 0 ∧
-      (A * ModularGroup.S : SL(2, ℤ)).1 1 0 = A.1 1 1 ∧
-      (A * ModularGroup.S : SL(2, ℤ)).1 1 1 = -A.1 1 0 := by
+    (A * ModularGroup.S : SL(2, ℤ)).val 0 0 = A.val 0 1 ∧
+      (A * ModularGroup.S : SL(2, ℤ)).val 0 1 = -A.val 0 0 ∧
+      (A * ModularGroup.S : SL(2, ℤ)).val 1 0 = A.val 1 1 ∧
+      (A * ModularGroup.S : SL(2, ℤ)).val 1 1 = -A.val 1 0 := by
   simp [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.coe_S, Matrix.mul_apply, Fin.sum_univ_two]
 
 private lemma mul_entries (A B : SL(2, ℤ)) :
-    (A * B : SL(2, ℤ)).1 1 0 = A.1 1 0 * B.1 0 0 + A.1 1 1 * B.1 1 0 ∧
-      (A * B : SL(2, ℤ)).1 1 1 = A.1 1 0 * B.1 0 1 + A.1 1 1 * B.1 1 1 := by
+    (A * B : SL(2, ℤ)).val 1 0 = A.val 1 0 * B.val 0 0 + A.val 1 1 * B.val 1 0 ∧
+      (A * B : SL(2, ℤ)).val 1 1 = A.val 1 0 * B.val 0 1 + A.val 1 1 * B.val 1 1 := by
   simp [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
 
 private lemma sign_mul_sign_of_ne_zero {x : ℤ} (hx : x ≠ 0) :
@@ -159,19 +164,21 @@ $A \in \mathrm{SL}_2(\mathbb{Z})$. -/
 theorem rademacherPhi_mul_T (A : SL(2, ℤ)) :
     rademacherPhi (A * ModularGroup.T) = rademacherPhi A + 1 := by
   obtain ⟨h00, h01, h10, h11⟩ := mul_T_entries A
-  by_cases hc : A.1 1 0 = 0
-  · have hdet : A.1 0 0 * A.1 1 1 = 1 := by
+  by_cases hc : A.val 1 0 = 0
+  · have hdet : A.val 0 0 * A.val 1 1 = 1 := by
       have := sl_det_eq_one A; rw [hc, mul_zero, sub_zero] at this; exact this
-    have hcT : (A * ModularGroup.T : SL(2, ℤ)).1 1 0 = 0 := by rw [h10, hc]
+    have hcT : (A * ModularGroup.T : SL(2, ℤ)).val 1 0 = 0 := by rw [h10, hc]
     rw [rademacherPhi_of_eq_zero hcT, rademacherPhi_of_eq_zero hc, h01, h11, hc, zero_add]
     rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet with ⟨ha, hd⟩ | ⟨ha, hd⟩
     · rw [ha, hd]; push_cast; ring
     · rw [ha, hd]; push_cast; ring
-  · have hcT : (A * ModularGroup.T : SL(2, ℤ)).1 1 0 ≠ 0 := by rw [h10]; exact hc
+  · have hcT : (A * ModularGroup.T : SL(2, ℤ)).val 1 0 ≠ 0 := by rw [h10]; exact hc
+    have hcong : A.val 1 0 + A.val 1 1 ≡ A.val 1 1 [ZMOD ((A.val 1 0).natAbs : ℤ)] := by
+      rw [Int.modEq_iff_dvd]
+      exact ⟨-(A.val 1 0).sign, by linear_combination Int.sign_mul_natAbs (A.val 1 0)⟩
     rw [rademacherPhi_of_ne_zero hcT, rademacherPhi_of_ne_zero hc, h00, h10, h11,
-      add_comm (A.1 1 0) (A.1 1 1), show A.1 1 1 + A.1 1 0 = A.1 1 1 + 1 * A.1 1 0 by ring,
-      dedekindSum_add_mul]
-    have hcQ : (A.1 1 0 : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hc
+      TauCeti.dedekindSum_congr hcong]
+    have hcQ : (A.val 1 0 : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hc
     push_cast; field_simp; ring
 
 /-- Right multiplication by $T^{-1}$ shifts Rademacher's $\Phi$-function by $-1$:
@@ -187,51 +194,47 @@ $\Phi(A S) = \Phi(A) - 3\,\mathrm{sign}(c d)$ for every
 $A = \begin{pmatrix} a & b \\ c & d \end{pmatrix} \in \mathrm{SL}_2(\mathbb{Z})$. -/
 theorem rademacherPhi_mul_S (A : SL(2, ℤ)) :
     rademacherPhi (A * ModularGroup.S) =
-      rademacherPhi A - 3 * (((A.1 1 0 * A.1 1 1).sign : ℤ) : ℚ) := by
+      rademacherPhi A - 3 * (((A.val 1 0 * A.val 1 1).sign : ℤ) : ℚ) := by
   obtain ⟨h00, h01, h10, h11⟩ := mul_S_entries A
-  by_cases hc : A.1 1 0 = 0
-  · have hdet : A.1 0 0 * A.1 1 1 = 1 := by
+  by_cases hc : A.val 1 0 = 0
+  · have hdet : A.val 0 0 * A.val 1 1 = 1 := by
       have := sl_det_eq_one A; rw [hc, mul_zero, sub_zero] at this; exact this
-    have hcS : (A * ModularGroup.S : SL(2, ℤ)).1 1 0 ≠ 0 := by
+    have hcS : (A * ModularGroup.S : SL(2, ℤ)).val 1 0 ≠ 0 := by
       rw [h10]; rintro h0; simp [h0] at hdet
     rw [rademacherPhi_of_ne_zero hcS, rademacherPhi_of_eq_zero hc, h00, h10, h11, hc,
       neg_zero, Int.cast_zero, add_zero, zero_mul, Int.sign_zero, Int.cast_zero, mul_zero,
-      sub_zero, dedekindSum_zero_left, mul_zero, sub_zero]
-  by_cases hd : A.1 1 1 = 0
-  · have hdet : -(A.1 0 1 * A.1 1 0) = 1 := by
+      sub_zero, TauCeti.dedekindSum_zero_left, mul_zero, sub_zero]
+  by_cases hd : A.val 1 1 = 0
+  · have hdet : -(A.val 0 1 * A.val 1 0) = 1 := by
       have := sl_det_eq_one A; rw [hd, mul_zero, zero_sub] at this; exact this
-    have hcS : (A * ModularGroup.S : SL(2, ℤ)).1 1 0 = 0 := by rw [h10, hd]
+    have hcS : (A * ModularGroup.S : SL(2, ℤ)).val 1 0 = 0 := by rw [h10, hd]
     rw [rademacherPhi_of_eq_zero hcS, rademacherPhi_of_ne_zero hc, h01, h11, hd, Int.cast_zero,
-      add_zero, mul_zero, Int.sign_zero, Int.cast_zero, mul_zero, sub_zero, dedekindSum_zero_left,
-      mul_zero, sub_zero]
+      add_zero, mul_zero, Int.sign_zero, Int.cast_zero, mul_zero, sub_zero,
+      TauCeti.dedekindSum_zero_left, mul_zero, sub_zero]
     push_cast; ring
-  have hcS : (A * ModularGroup.S : SL(2, ℤ)).1 1 0 ≠ 0 := by rw [h10]; exact hd
+  have hcS : (A * ModularGroup.S : SL(2, ℤ)).val 1 0 ≠ 0 := by rw [h10]; exact hd
   rw [rademacherPhi_of_ne_zero hcS, rademacherPhi_of_ne_zero hc, h00, h10, h11,
-    dedekindSum_neg_left]
-  set c := A.1 1 0
-  set d := A.1 1 1
+    TauCeti.dedekindSum_neg]
+  set c := A.val 1 0
+  set d := A.val 1 1
   have hc_pos : 0 < c.natAbs := Int.natAbs_pos.mpr hc
   have hd_pos : 0 < d.natAbs := Int.natAbs_pos.mpr hd
   have hcop : Nat.Coprime c.natAbs d.natAbs := by
     rw [← Int.isCoprime_iff_nat_coprime]
-    exact ⟨-A.1 0 1, A.1 0 0, by linear_combination sl_det_eq_one A⟩
+    exact ⟨-A.val 0 1, A.val 0 0, by linear_combination sl_det_eq_one A⟩
   have hrec := dedekindSum_reciprocity_nat c.natAbs d.natAbs hc_pos hd_pos hcop
-  have hs_c : dedekindSum c d = (c.sign : ℚ) * dedekindSum (c.natAbs : ℤ) (d.natAbs : ℤ) := by
-    have h1 : dedekindSum c d = dedekindSum c (d.natAbs : ℤ) := by
-      rw [dedekindSum_def, dedekindSum_def, Int.natAbs_natCast]
-    rw [h1]
+  have hs_c : TauCeti.dedekindSum c (d.natAbs : ℤ) =
+      (c.sign : ℚ) * TauCeti.dedekindSum (c.natAbs : ℤ) (d.natAbs : ℤ) := by
     conv_lhs => rw [← Int.sign_mul_natAbs c]
     rcases lt_or_gt_of_ne hc with hlt | hgt
-    · rw [Int.sign_eq_neg_one_of_neg hlt, neg_one_mul, dedekindSum_neg_left, Int.cast_neg,
+    · rw [Int.sign_eq_neg_one_of_neg hlt, neg_one_mul, TauCeti.dedekindSum_neg, Int.cast_neg,
         Int.cast_one, neg_one_mul]
     · rw [Int.sign_eq_one_of_pos hgt, one_mul, Int.cast_one, one_mul]
-  have hs_d : dedekindSum d c = (d.sign : ℚ) * dedekindSum (d.natAbs : ℤ) (c.natAbs : ℤ) := by
-    have h1 : dedekindSum d c = dedekindSum d (c.natAbs : ℤ) := by
-      rw [dedekindSum_def, dedekindSum_def, Int.natAbs_natCast]
-    rw [h1]
+  have hs_d : TauCeti.dedekindSum d (c.natAbs : ℤ) =
+      (d.sign : ℚ) * TauCeti.dedekindSum (d.natAbs : ℤ) (c.natAbs : ℤ) := by
     conv_lhs => rw [← Int.sign_mul_natAbs d]
     rcases lt_or_gt_of_ne hd with hlt | hgt
-    · rw [Int.sign_eq_neg_one_of_neg hlt, neg_one_mul, dedekindSum_neg_left, Int.cast_neg,
+    · rw [Int.sign_eq_neg_one_of_neg hlt, neg_one_mul, TauCeti.dedekindSum_neg, Int.cast_neg,
         Int.cast_one, neg_one_mul]
     · rw [Int.sign_eq_one_of_pos hgt, one_mul, Int.cast_one, one_mul]
   have hsign_mul : ((c * d).sign : ℚ) = (c.sign : ℚ) * (d.sign : ℚ) := by
@@ -251,22 +254,16 @@ theorem rademacherPhi_mul_S (A : SL(2, ℤ)) :
   have hdQ : (d : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hd
   have hcaQ : (c.natAbs : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hc_pos.ne'
   have hdaQ : (d.natAbs : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd_pos.ne'
-  have hsum_rec : (c.sign : ℚ) * (d.sign : ℚ) *
-      (12 * (c.natAbs : ℚ) * (d.natAbs : ℚ) *
-        (dedekindSum (c.natAbs : ℤ) (d.natAbs : ℤ) +
-          dedekindSum (d.natAbs : ℤ) (c.natAbs : ℤ))) =
-      (c.sign : ℚ) * (d.sign : ℚ) *
-        ((c.natAbs : ℚ) ^ 2 + (d.natAbs : ℚ) ^ 2 + 1 - 3 * (c.natAbs : ℚ) * (d.natAbs : ℚ)) := by
-    rw [hrec]
-  have hsum_ded : 12 * (c : ℚ) * (d : ℚ) * ((d.sign : ℚ) * dedekindSum c d +
-      (c.sign : ℚ) * dedekindSum d c) =
+  have hsum_ded : 12 * (c : ℚ) * (d : ℚ) * ((d.sign : ℚ) * TauCeti.dedekindSum c (d.natAbs : ℤ) +
+      (c.sign : ℚ) * TauCeti.dedekindSum d (c.natAbs : ℤ)) =
       (c : ℚ) ^ 2 + (d : ℚ) ^ 2 + 1 - 3 * ((c.sign : ℚ) * (d.sign : ℚ)) * (c : ℚ) * (d : ℚ) := by
     have hsc_sq : (c.sign : ℚ) * (c.sign : ℚ) = 1 := sign_mul_sign_of_ne_zero hc
     have hsd_sq : (d.sign : ℚ) * (d.sign : ℚ) = 1 := sign_mul_sign_of_ne_zero hd
-    have hlhs : (d.sign : ℚ) * dedekindSum c d + (c.sign : ℚ) * dedekindSum d c =
+    have hlhs : (d.sign : ℚ) * TauCeti.dedekindSum c (d.natAbs : ℤ) +
+        (c.sign : ℚ) * TauCeti.dedekindSum d (c.natAbs : ℤ) =
         (c.sign : ℚ) * (d.sign : ℚ) *
-          (dedekindSum (c.natAbs : ℤ) (d.natAbs : ℤ) +
-            dedekindSum (d.natAbs : ℤ) (c.natAbs : ℤ)) := by
+          (TauCeti.dedekindSum (c.natAbs : ℤ) (d.natAbs : ℤ) +
+            TauCeti.dedekindSum (d.natAbs : ℤ) (c.natAbs : ℤ)) := by
       rw [hs_c, hs_d]; ring
     have hcd_abs : (c.natAbs : ℚ) * (d.natAbs : ℚ) =
         ((c.sign : ℚ) * (d.sign : ℚ)) * ((c : ℚ) * (d : ℚ)) := by
@@ -275,14 +272,14 @@ theorem rademacherPhi_mul_S (A : SL(2, ℤ)) :
               ((c.natAbs : ℚ) * (d.natAbs : ℚ)) := by rw [hsc_sq, hsd_sq, one_mul, one_mul]
         _ = ((c.sign : ℚ) * (d.sign : ℚ)) * ((c : ℚ) * (d : ℚ)) := by
             rw [hcd_eq]; ring
-    calc 12 * (c : ℚ) * (d : ℚ) * ((d.sign : ℚ) * dedekindSum c d +
-          (c.sign : ℚ) * dedekindSum d c)
-      _ = 12 * ((c : ℚ) * (d : ℚ)) * ((d.sign : ℚ) * dedekindSum c d +
-            (c.sign : ℚ) * dedekindSum d c) := by ring
+    calc 12 * (c : ℚ) * (d : ℚ) * ((d.sign : ℚ) * TauCeti.dedekindSum c (d.natAbs : ℤ) +
+          (c.sign : ℚ) * TauCeti.dedekindSum d (c.natAbs : ℤ))
+      _ = 12 * ((c : ℚ) * (d : ℚ)) * ((d.sign : ℚ) * TauCeti.dedekindSum c (d.natAbs : ℤ) +
+            (c.sign : ℚ) * TauCeti.dedekindSum d (c.natAbs : ℤ)) := by ring
       _ = ((c.sign : ℚ) * (c.sign : ℚ)) * ((d.sign : ℚ) * (d.sign : ℚ)) *
             (12 * (c.natAbs : ℚ) * (d.natAbs : ℚ) *
-              (dedekindSum (c.natAbs : ℤ) (d.natAbs : ℤ) +
-                dedekindSum (d.natAbs : ℤ) (c.natAbs : ℤ))) := by
+              (TauCeti.dedekindSum (c.natAbs : ℤ) (d.natAbs : ℤ) +
+                TauCeti.dedekindSum (d.natAbs : ℤ) (c.natAbs : ℤ))) := by
           rw [hlhs, hcd_eq]; ring
       _ = 1 * 1 * ((c.natAbs : ℚ) ^ 2 + (d.natAbs : ℚ) ^ 2 + 1 -
             3 * (c.natAbs : ℚ) * (d.natAbs : ℚ)) := by
@@ -294,41 +291,46 @@ theorem rademacherPhi_mul_S (A : SL(2, ℤ)) :
               3 * ((c.natAbs : ℚ) * (d.natAbs : ℚ)) by ring,
             hcd_abs]
           ring
-  have hdetQ : (A.1 0 0 : ℚ) * (d : ℚ) - (A.1 0 1 : ℚ) * (c : ℚ) = 1 := by
+  have hdetQ : (A.val 0 0 : ℚ) * (d : ℚ) - (A.val 0 1 : ℚ) * (c : ℚ) = 1 := by
     exact_mod_cast sl_det_eq_one A
-  have hmain : ((c : ℚ) * (d : ℚ)) * ((((A.1 0 1 : ℚ) + (-c : ℚ)) / (d : ℚ) -
-      12 * (d.sign : ℚ) * (-dedekindSum c d)) -
-      (((A.1 0 0 : ℚ) + (d : ℚ)) / (c : ℚ) - 12 * (c.sign : ℚ) * dedekindSum d c -
+  have hmain : ((c : ℚ) * (d : ℚ)) * ((((A.val 0 1 : ℚ) + (-c : ℚ)) / (d : ℚ) -
+      12 * (d.sign : ℚ) * (-TauCeti.dedekindSum c (d.natAbs : ℤ))) -
+      (((A.val 0 0 : ℚ) + (d : ℚ)) / (c : ℚ) -
+        12 * (c.sign : ℚ) * TauCeti.dedekindSum d (c.natAbs : ℤ) -
         3 * ((c.sign : ℚ) * (d.sign : ℚ)))) = 0 := by
-    have hsplit : ((c : ℚ) * (d : ℚ)) * ((((A.1 0 1 : ℚ) + (-c : ℚ)) / (d : ℚ) -
-        12 * (d.sign : ℚ) * (-dedekindSum c d)) -
-        (((A.1 0 0 : ℚ) + (d : ℚ)) / (c : ℚ) - 12 * (c.sign : ℚ) * dedekindSum d c -
+    have hsplit : ((c : ℚ) * (d : ℚ)) * ((((A.val 0 1 : ℚ) + (-c : ℚ)) / (d : ℚ) -
+        12 * (d.sign : ℚ) * (-TauCeti.dedekindSum c (d.natAbs : ℤ))) -
+        (((A.val 0 0 : ℚ) + (d : ℚ)) / (c : ℚ) -
+          12 * (c.sign : ℚ) * TauCeti.dedekindSum d (c.natAbs : ℤ) -
           3 * ((c.sign : ℚ) * (d.sign : ℚ)))) =
-        ((c : ℚ) * ((A.1 0 1 : ℚ) - (c : ℚ)) - (d : ℚ) * ((A.1 0 0 : ℚ) + (d : ℚ))) +
+        ((c : ℚ) * ((A.val 0 1 : ℚ) - (c : ℚ)) - (d : ℚ) * ((A.val 0 0 : ℚ) + (d : ℚ))) +
           12 * (c : ℚ) * (d : ℚ) *
-            ((d.sign : ℚ) * dedekindSum c d + (c.sign : ℚ) * dedekindSum d c) +
+            ((d.sign : ℚ) * TauCeti.dedekindSum c (d.natAbs : ℤ) +
+              (c.sign : ℚ) * TauCeti.dedekindSum d (c.natAbs : ℤ)) +
           3 * ((c.sign : ℚ) * (d.sign : ℚ)) * (c : ℚ) * (d : ℚ) := by
       field_simp; ring
     rw [hsplit, hsum_ded]
     linear_combination -hdetQ
-  have hsub0 : (((A.1 0 1 : ℚ) + (-c : ℚ)) / (d : ℚ) - 12 * (d.sign : ℚ) * (-dedekindSum c d)) -
-      (((A.1 0 0 : ℚ) + (d : ℚ)) / (c : ℚ) - 12 * (c.sign : ℚ) * dedekindSum d c -
+  have hsub0 : (((A.val 0 1 : ℚ) + (-c : ℚ)) / (d : ℚ) -
+        12 * (d.sign : ℚ) * (-TauCeti.dedekindSum c (d.natAbs : ℤ))) -
+      (((A.val 0 0 : ℚ) + (d : ℚ)) / (c : ℚ) -
+        12 * (c.sign : ℚ) * TauCeti.dedekindSum d (c.natAbs : ℤ) -
         3 * ((c.sign : ℚ) * (d.sign : ℚ))) = 0 :=
     mul_eq_zero.mp hmain |>.resolve_left (mul_ne_zero hcQ hdQ)
   rw [hsign_mul]
-  push_cast
+  push_cast at hsub0 ⊢
   linarith
 
 private lemma rademacherPhi_mul_S_inv (A : SL(2, ℤ)) :
     rademacherPhi (A * ModularGroup.S⁻¹) =
-      rademacherPhi A - 3 * (((A.1 1 0 * A.1 1 1).sign : ℤ) : ℚ) := by
+      rademacherPhi A - 3 * (((A.val 1 0 * A.val 1 1).sign : ℤ) : ℚ) := by
   have hSinv : (ModularGroup.S⁻¹ : SL(2, ℤ)) = -ModularGroup.S := by
     apply Subtype.ext; ext i j
     fin_cases i <;> fin_cases j <;>
       simp [Matrix.SpecialLinearGroup.coe_inv, ModularGroup.coe_S, Matrix.adjugate_fin_two]
   rw [hSinv, mul_neg, rademacherPhi_neg, rademacherPhi_mul_S]
 
-private lemma sl_row1_ne_zero (A : SL(2, ℤ)) : A.1 1 0 ≠ 0 ∨ A.1 1 1 ≠ 0 := by
+private lemma sl_row1_ne_zero (A : SL(2, ℤ)) : A.val 1 0 ≠ 0 ∨ A.val 1 1 ≠ 0 := by
   by_contra h
   push Not at h
   have hdet := sl_det_eq_one A
@@ -341,7 +343,7 @@ $\Phi(A B) = \Phi(A) + \Phi(B) - 3\,\mathrm{sign}\bigl(c(A)\,c(B)\,c(A B)\bigr)$
 where $c(M) = M_{1, 0}$. -/
 theorem rademacherPhi_mul (A B : SL(2, ℤ)) :
     rademacherPhi (A * B) = rademacherPhi A + rademacherPhi B -
-      3 * (((A.1 1 0 * B.1 1 0 * (A * B).1 1 0).sign : ℤ) : ℚ) := by
+      3 * (((A.val 1 0 * B.val 1 0 * (A * B).val 1 0).sign : ℤ) : ℚ) := by
   have hB : B ∈ Subgroup.closure {ModularGroup.S, ModularGroup.T} := by
     rw [SpecialLinearGroup.SL2Z_generators]; exact Subgroup.mem_top B
   have hSinv : (ModularGroup.S⁻¹ : SL(2, ℤ)) = -ModularGroup.S := by
@@ -355,25 +357,25 @@ theorem rademacherPhi_mul (A B : SL(2, ℤ)) :
     · rw [← mul_assoc, rademacherPhi_mul_S (A * x), rademacherPhi_mul_S x, ih]
       have hx_ne := sl_row1_ne_zero x
       have hAx_ne := sl_row1_ne_zero (A * x)
-      have hc1 : A.1 1 0 = x.1 1 1 * (A * x).1 1 0 - x.1 1 0 * (A * x).1 1 1 := by
+      have hc1 : A.val 1 0 = x.val 1 1 * (A * x).val 1 0 - x.val 1 0 * (A * x).val 1 1 := by
         obtain ⟨hc, hd⟩ := mul_entries A x
         have hdet := sl_det_eq_one x
-        linear_combination -(A.1 1 0) * hdet - x.1 1 1 * hc + x.1 1 0 * hd
+        linear_combination -(A.val 1 0) * hdet - x.val 1 1 * hc + x.val 1 0 * hd
       have hsign := sign_cocycle_identity hx_ne hAx_ne
       rw [← hc1] at hsign
-      have hsignQ : (((A.1 1 0 * x.1 1 0 * (A * x).1 1 0).sign : ℤ) : ℚ) +
-          (((A * x).1 1 0 * (A * x).1 1 1).sign : ℚ) -
-          ((x.1 1 0 * x.1 1 1).sign : ℚ) =
-          (((A.1 1 0 * x.1 1 1 * (A * x).1 1 1).sign : ℤ) : ℚ) := by
+      have hsignQ : (((A.val 1 0 * x.val 1 0 * (A * x).val 1 0).sign : ℤ) : ℚ) +
+          (((A * x).val 1 0 * (A * x).val 1 1).sign : ℚ) -
+          ((x.val 1 0 * x.val 1 1).sign : ℚ) =
+          (((A.val 1 0 * x.val 1 1 * (A * x).val 1 1).sign : ℤ) : ℚ) := by
         exact_mod_cast hsign
-      have h10x : (x * ModularGroup.S : SL(2, ℤ)).1 1 0 = x.1 1 1 := (mul_S_entries x).2.2.1
-      have h10Ax : (A * x * ModularGroup.S : SL(2, ℤ)).1 1 0 = (A * x).1 1 1 :=
+      have h10x : (x * ModularGroup.S : SL(2, ℤ)).val 1 0 = x.val 1 1 := (mul_S_entries x).2.2.1
+      have h10Ax : (A * x * ModularGroup.S : SL(2, ℤ)).val 1 0 = (A * x).val 1 1 :=
         (mul_S_entries (A * x)).2.2.1
       rw [h10x, h10Ax]
       linear_combination -3 * hsignQ
     · rw [← mul_assoc, rademacherPhi_mul_T (A * x), rademacherPhi_mul_T x, ih]
-      have h10x : (x * ModularGroup.T : SL(2, ℤ)).1 1 0 = x.1 1 0 := (mul_T_entries x).2.2.1
-      have h10Ax : (A * x * ModularGroup.T : SL(2, ℤ)).1 1 0 = (A * x).1 1 0 :=
+      have h10x : (x * ModularGroup.T : SL(2, ℤ)).val 1 0 = x.val 1 0 := (mul_T_entries x).2.2.1
+      have h10Ax : (A * x * ModularGroup.T : SL(2, ℤ)).val 1 0 = (A * x).val 1 0 :=
         (mul_T_entries (A * x)).2.2.1
       rw [h10x, h10Ax]
       ring
@@ -382,32 +384,32 @@ theorem rademacherPhi_mul (A B : SL(2, ℤ)) :
     · rw [← mul_assoc, rademacherPhi_mul_S_inv (A * x), rademacherPhi_mul_S_inv x, ih]
       have hx_ne := sl_row1_ne_zero x
       have hAx_ne := sl_row1_ne_zero (A * x)
-      have hc1 : A.1 1 0 = x.1 1 1 * (A * x).1 1 0 - x.1 1 0 * (A * x).1 1 1 := by
+      have hc1 : A.val 1 0 = x.val 1 1 * (A * x).val 1 0 - x.val 1 0 * (A * x).val 1 1 := by
         obtain ⟨hc, hd⟩ := mul_entries A x
         have hdet := sl_det_eq_one x
-        linear_combination -(A.1 1 0) * hdet - x.1 1 1 * hc + x.1 1 0 * hd
+        linear_combination -(A.val 1 0) * hdet - x.val 1 1 * hc + x.val 1 0 * hd
       have hsign := sign_cocycle_identity hx_ne hAx_ne
       rw [← hc1] at hsign
-      have hsignQ : (((A.1 1 0 * x.1 1 0 * (A * x).1 1 0).sign : ℤ) : ℚ) +
-          (((A * x).1 1 0 * (A * x).1 1 1).sign : ℚ) -
-          ((x.1 1 0 * x.1 1 1).sign : ℚ) =
-          (((A.1 1 0 * x.1 1 1 * (A * x).1 1 1).sign : ℤ) : ℚ) := by
+      have hsignQ : (((A.val 1 0 * x.val 1 0 * (A * x).val 1 0).sign : ℤ) : ℚ) +
+          (((A * x).val 1 0 * (A * x).val 1 1).sign : ℚ) -
+          ((x.val 1 0 * x.val 1 1).sign : ℚ) =
+          (((A.val 1 0 * x.val 1 1 * (A * x).val 1 1).sign : ℤ) : ℚ) := by
         exact_mod_cast hsign
-      have h10x : (x * ModularGroup.S⁻¹ : SL(2, ℤ)).1 1 0 = -x.1 1 1 := by
+      have h10x : (x * ModularGroup.S⁻¹ : SL(2, ℤ)).val 1 0 = -x.val 1 1 := by
         rw [hSinv, mul_neg]
-        change -(x * ModularGroup.S : SL(2, ℤ)).1 1 0 = -x.1 1 1
+        change -(x * ModularGroup.S : SL(2, ℤ)).val 1 0 = -x.val 1 1
         rw [(mul_S_entries x).2.2.1]
-      have h10Ax : (A * x * ModularGroup.S⁻¹ : SL(2, ℤ)).1 1 0 = -(A * x).1 1 1 := by
+      have h10Ax : (A * x * ModularGroup.S⁻¹ : SL(2, ℤ)).val 1 0 = -(A * x).val 1 1 := by
         rw [hSinv, mul_neg]
-        change -(A * x * ModularGroup.S : SL(2, ℤ)).1 1 0 = -(A * x).1 1 1
+        change -(A * x * ModularGroup.S : SL(2, ℤ)).val 1 0 = -(A * x).val 1 1
         rw [(mul_S_entries (A * x)).2.2.1]
-      rw [h10x, h10Ax, show A.1 1 0 * -x.1 1 1 * -(A * x).1 1 1 =
-        A.1 1 0 * x.1 1 1 * (A * x).1 1 1 by ring]
+      rw [h10x, h10Ax, show A.val 1 0 * -x.val 1 1 * -(A * x).val 1 1 =
+        A.val 1 0 * x.val 1 1 * (A * x).val 1 1 by ring]
       linear_combination -3 * hsignQ
     · rw [← mul_assoc, rademacherPhi_mul_T_inv (A * x), rademacherPhi_mul_T_inv x, ih]
-      have h10x : (x * ModularGroup.T⁻¹ : SL(2, ℤ)).1 1 0 = x.1 1 0 :=
+      have h10x : (x * ModularGroup.T⁻¹ : SL(2, ℤ)).val 1 0 = x.val 1 0 :=
         (mul_T_inv_entries x).2.2.1
-      have h10Ax : (A * x * ModularGroup.T⁻¹ : SL(2, ℤ)).1 1 0 = (A * x).1 1 0 :=
+      have h10Ax : (A * x * ModularGroup.T⁻¹ : SL(2, ℤ)).val 1 0 = (A * x).val 1 0 :=
         (mul_T_inv_entries (A * x)).2.2.1
       rw [h10x, h10Ax]
       ring
@@ -417,7 +419,7 @@ $\Phi_{\mathbb{Z}}(A B) = \Phi_{\mathbb{Z}}(A) + \Phi_{\mathbb{Z}}(B) -
 3\,\mathrm{sign}\bigl(c(A)\,c(B)\,c(A B)\bigr)$. -/
 theorem rademacherPhiInt_mul (A B : SL(2, ℤ)) :
     rademacherPhiInt (A * B) = rademacherPhiInt A + rademacherPhiInt B -
-      3 * (A.1 1 0 * B.1 1 0 * (A * B).1 1 0).sign := by
+      3 * (A.val 1 0 * B.val 1 0 * (A * B).val 1 0).sign := by
   apply Int.cast_injective (α := ℚ)
   push_cast
   rw [rademacherPhi_mul]
@@ -435,9 +437,9 @@ $12\,s(A, B) = 12\,s(C, D) + 12\,s(R, Q) + \frac{B^2 + D^2 + Q^2}{B D Q} - 3$. -
 theorem twelve_mul_dedekindSum_three_term {B D : ℕ} (hB : 0 < B) (hD : 0 < D) {A C j k : ℤ}
     (hAB : IsCoprime A (B : ℤ)) (hjk : -C * j + (D : ℤ) * k = 1)
     (hQ : 0 < A * (D : ℤ) - (B : ℤ) * C) :
-    12 * dedekindSum A (B : ℤ) =
-      12 * dedekindSum C (D : ℤ) +
-        12 * dedekindSum (A * j - (B : ℤ) * k) (A * (D : ℤ) - (B : ℤ) * C) +
+    12 * TauCeti.dedekindSum A (B : ℤ) =
+      12 * TauCeti.dedekindSum C (D : ℤ) +
+        12 * TauCeti.dedekindSum (A * j - (B : ℤ) * k) (A * (D : ℤ) - (B : ℤ) * C) +
         ((B : ℚ) ^ 2 + (D : ℚ) ^ 2 + ((A * (D : ℤ) - (B : ℤ) * C : ℤ) : ℚ) ^ 2) /
           ((B : ℚ) * (D : ℚ) * ((A * (D : ℤ) - (B : ℤ) * C : ℤ) : ℚ)) - 3 := by
   obtain ⟨y, x', hxy'⟩ := hAB
@@ -453,41 +455,42 @@ theorem twelve_mul_dedekindSum_three_term {B D : ℕ} (hB : 0 < B) (hD : 0 < D) 
     by simp [Matrix.det_fin_two]; linear_combination hjk⟩
   let M₃ : SL(2, ℤ) := M₁⁻¹ * M₂
   have hM₁_mul : M₁ * M₃ = M₂ := by simp [M₃]
-  have hM₁_inv : (M₁⁻¹ : SL(2, ℤ)).1 = adjugate M₁.1 := Matrix.SpecialLinearGroup.coe_inv M₁
-  have hM₃_coe : M₃.1 = (M₁⁻¹ : SL(2, ℤ)).1 * M₂.1 := Matrix.SpecialLinearGroup.coe_mul M₁⁻¹ M₂
-  have hM₃_10 : M₃.1 1 0 = Q := by
+  have hM₁_inv : (M₁⁻¹ : SL(2, ℤ)).val = adjugate M₁.val := Matrix.SpecialLinearGroup.coe_inv M₁
+  have hM₃_coe : M₃.val = (M₁⁻¹ : SL(2, ℤ)).val * M₂.val :=
+    Matrix.SpecialLinearGroup.coe_mul M₁⁻¹ M₂
+  have hM₃_10 : M₃.val 1 0 = Q := by
     rw [hM₃_coe, hM₁_inv]
     simp only [M₁, M₂, Matrix.adjugate_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one]
     ring
-  have hM₃_11 : M₃.1 1 1 = -R := by
+  have hM₃_11 : M₃.val 1 1 = -R := by
     rw [hM₃_coe, hM₁_inv]
     simp only [M₁, M₂, Matrix.adjugate_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one]
     ring
-  have hM₃_00 : M₃.1 0 0 = y * C - x * (D : ℤ) := by
+  have hM₃_00 : M₃.val 0 0 = y * C - x * (D : ℤ) := by
     rw [hM₃_coe, hM₁_inv]
     simp only [M₁, M₂, Matrix.adjugate_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one]
     ring
   have hcoc := rademacherPhi_mul M₁ M₃
   rw [hM₁_mul] at hcoc
-  have hM₁_pos : 0 < M₁.1 1 0 := Int.natCast_pos.mpr hB
-  have hM₂_pos : 0 < M₂.1 1 0 := Int.natCast_pos.mpr hD
-  have hM₃_pos : 0 < M₃.1 1 0 := by rw [hM₃_10]; exact hQ
+  have hM₁_pos : 0 < M₁.val 1 0 := Int.natCast_pos.mpr hB
+  have hM₂_pos : 0 < M₂.val 1 0 := Int.natCast_pos.mpr hD
+  have hM₃_pos : 0 < M₃.val 1 0 := by rw [hM₃_10]; exact hQ
   have hPhi₁ := rademacherPhi_of_pos_left hM₁_pos
   have hPhi₂ := rademacherPhi_of_pos_left hM₂_pos
   have hPhi₃ := rademacherPhi_of_pos hM₃_pos
-  have hM₁_00 : M₁.1 0 0 = A := rfl
-  have hM₁_10 : M₁.1 1 0 = (B : ℤ) := rfl
-  have hM₁_11 : M₁.1 1 1 = y := rfl
-  have hM₂_00 : M₂.1 0 0 = C := rfl
-  have hM₂_10 : M₂.1 1 0 = (D : ℤ) := rfl
-  have hM₂_11 : M₂.1 1 1 = -j := rfl
+  have hM₁_00 : M₁.val 0 0 = A := rfl
+  have hM₁_10 : M₁.val 1 0 = (B : ℤ) := rfl
+  have hM₁_11 : M₁.val 1 1 = y := rfl
+  have hM₂_00 : M₂.val 0 0 = C := rfl
+  have hM₂_10 : M₂.val 1 0 = (D : ℤ) := rfl
+  have hM₂_11 : M₂.val 1 1 = -j := rfl
   rw [hM₁_00, hM₁_10, hM₁_11] at hPhi₁
   rw [hM₂_00, hM₂_10, hM₂_11] at hPhi₂
-  rw [hM₃_00, hM₃_10, hM₃_11, dedekindSum_neg_left] at hPhi₃
-  have hsign : (M₁.1 1 0 * M₃.1 1 0 * M₂.1 1 0).sign = 1 := by
+  rw [hM₃_00, hM₃_10, hM₃_11, TauCeti.dedekindSum_neg] at hPhi₃
+  have hsign : (M₁.val 1 0 * M₃.val 1 0 * M₂.val 1 0).sign = 1 := by
     rw [hM₁_10, hM₃_10, hM₂_10]
     exact Int.sign_eq_one_of_pos (mul_pos (mul_pos (Int.natCast_pos.mpr hB) hQ)
       (Int.natCast_pos.mpr hD))
@@ -537,9 +540,10 @@ $Q = (AD - BC).\mathrm{natAbs}$). -/
 theorem twelve_mul_dedekindSum_three_term_natAbs {B D : ℕ} (hB : 0 < B) (hD : 0 < D)
     {A C j k : ℤ} (hAB : IsCoprime A (B : ℤ)) (hjk : -C * j + (D : ℤ) * k = 1)
     (hQ : 0 < A * (D : ℤ) - (B : ℤ) * C) :
-    12 * dedekindSum A (B : ℤ) =
-      12 * dedekindSum C (D : ℤ) +
-        12 * dedekindSum (A * j - (B : ℤ) * k) (((A * (D : ℤ) - (B : ℤ) * C).natAbs : ℕ) : ℤ) +
+    12 * TauCeti.dedekindSum A (B : ℤ) =
+      12 * TauCeti.dedekindSum C (D : ℤ) +
+        12 * TauCeti.dedekindSum (A * j - (B : ℤ) * k)
+          (((A * (D : ℤ) - (B : ℤ) * C).natAbs : ℕ) : ℤ) +
         ((B : ℚ) ^ 2 + (D : ℚ) ^ 2 +
             (((A * (D : ℤ) - (B : ℤ) * C).natAbs : ℕ) : ℚ) ^ 2) /
           ((B : ℚ) * (D : ℚ) * (((A * (D : ℤ) - (B : ℤ) * C).natAbs : ℕ) : ℚ)) - 3 := by
@@ -564,7 +568,8 @@ coprime to $b$, $12\,s(c, b) - 12\,s(d, b) \in \mathbb{Z}$ if and only if
 $b \mid (c - d)(c d - 1)$. -/
 theorem twelve_mul_dedekindSum_sub_mem_int_iff {b : ℕ} (hb : 0 < b) {c d : ℤ}
     (hc : IsCoprime c (b : ℤ)) (hd : IsCoprime d (b : ℤ)) :
-    (∃ m : ℤ, 12 * dedekindSum c (b : ℤ) - 12 * dedekindSum d (b : ℤ) = (m : ℚ)) ↔
+    (∃ m : ℤ,
+        12 * TauCeti.dedekindSum c (b : ℤ) - 12 * TauCeti.dedekindSum d (b : ℤ) = (m : ℚ)) ↔
       (b : ℤ) ∣ (c - d) * (c * d - 1) := by
   obtain ⟨c', u₁, hc'⟩ := hc
   obtain ⟨d', u₂, hd'⟩ := hd
@@ -573,10 +578,12 @@ theorem twelve_mul_dedekindSum_sub_mem_int_iff {b : ℕ} (hb : 0 < b) {c d : ℤ
   obtain ⟨mc, hmc⟩ := exists_intCast_eq_twelve_mul_dedekindSum_sub_div hb hcc'
   obtain ⟨md, hmd⟩ := exists_intCast_eq_twelve_mul_dedekindSum_sub_div hb hdd'
   have hbQ : (b : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
-  have hdiff : 12 * dedekindSum c (b : ℤ) - 12 * dedekindSum d (b : ℤ) =
+  have hdiff : 12 * TauCeti.dedekindSum c (b : ℤ) - 12 * TauCeti.dedekindSum d (b : ℤ) =
       (((c + c' - d - d' : ℤ) : ℚ) / (b : ℚ)) + ((mc - md : ℤ) : ℚ) := by
     rw [hmc, hmd]; push_cast; ring
-  have hrat_iff : (∃ m : ℤ, 12 * dedekindSum c (b : ℤ) - 12 * dedekindSum d (b : ℤ) = (m : ℚ)) ↔
+  have hrat_iff :
+      (∃ m : ℤ,
+          12 * TauCeti.dedekindSum c (b : ℤ) - 12 * TauCeti.dedekindSum d (b : ℤ) = (m : ℚ)) ↔
       (b : ℤ) ∣ (c + c' - d - d') := by
     constructor
     · rintro ⟨m, hm⟩
@@ -609,12 +616,12 @@ theorem twelve_mul_dedekindSum_sub_mem_int_iff {b : ℕ} (hb : 0 < b) {c d : ℤ
 
 /-- **Rademacher's vanishing lemma**: if $c^2 \equiv -1 \pmod{b}$, then $s(c, b) = 0$. -/
 theorem dedekindSum_eq_zero_of_sq_modEq_neg_one {b : ℕ} {c : ℤ} (hc : c ^ 2 ≡ -1 [ZMOD (b : ℤ)]) :
-    dedekindSum c (b : ℤ) = 0 := by
+    TauCeti.dedekindSum c (b : ℤ) = 0 := by
   have hinv : c * (-c) ≡ 1 [ZMOD (b : ℤ)] := by
     obtain ⟨k, hk⟩ := hc.symm.dvd
     exact Int.modEq_iff_dvd.mpr ⟨k, by linear_combination hk⟩
-  have heq := dedekindSum_eq_of_mul_modEq_one hinv
-  rw [dedekindSum_neg_left] at heq
+  have heq := TauCeti.dedekindSum_eq_of_mul_modEq_one hinv
+  rw [TauCeti.dedekindSum_neg] at heq
   linarith
 
 /-- **Girstmair's square-free upper bound**: for every square-free positive integer
@@ -622,16 +629,18 @@ $b = p_1 \cdots p_r$ and every $c \in \mathbb{Z}$, the number of coprime residue
 $d \in \{1, \dots, b - 1\}$ with $s(d, b) = s(c, b)$ is at most $2^r$. -/
 theorem card_dedekindSum_eq_le_two_pow {b : ℕ} (hb : Squarefree b) (c : ℤ) :
     ((Finset.Icc 1 (b - 1)).filter fun d : ℕ ↦
-        Nat.Coprime d b ∧ dedekindSum (d : ℤ) (b : ℤ) = dedekindSum c (b : ℤ)).card ≤
+        Nat.Coprime d b ∧
+          TauCeti.dedekindSum (d : ℤ) (b : ℤ) = TauCeti.dedekindSum c (b : ℤ)).card ≤
       2 ^ b.primeFactors.card := by
   set S := (Finset.Icc 1 (b - 1)).filter fun d : ℕ ↦
-    Nat.Coprime d b ∧ dedekindSum (d : ℤ) (b : ℤ) = dedekindSum c (b : ℤ)
+    Nat.Coprime d b ∧ TauCeti.dedekindSum (d : ℤ) (b : ℤ) = TauCeti.dedekindSum c (b : ℤ)
   rcases S.eq_empty_or_nonempty with hempty | ⟨d₀, hd₀⟩
   · rw [hempty, Finset.card_empty]; exact Nat.zero_le _
   have hb_pos : 0 < b := Nat.pos_of_ne_zero hb.ne_zero
   have hd₀_mem := Finset.mem_filter.mp hd₀
   have hd₀_cop : IsCoprime (d₀ : ℤ) (b : ℤ) := Nat.Coprime.isCoprime hd₀_mem.2.1
-  have hd₀_eq : dedekindSum (d₀ : ℤ) (b : ℤ) = dedekindSum c (b : ℤ) := hd₀_mem.2.2
+  have hd₀_eq : TauCeti.dedekindSum (d₀ : ℤ) (b : ℤ) = TauCeti.dedekindSum c (b : ℤ) :=
+    hd₀_mem.2.2
   have hb_prod : ∏ p ∈ b.primeFactors, p = b := by
     conv_rhs => rw [Nat.prod_primeFactors_pow_factorization hb.ne_zero]
     refine Finset.prod_congr rfl fun p hp ↦ ?_
@@ -641,7 +650,7 @@ theorem card_dedekindSum_eq_le_two_pow {b : ℕ} (hb : Squarefree b) (c : ℤ) :
         Finsupp.mem_support_iff.mp (Nat.support_factorization b ▸ hp)
       omega
     rw [hp1, pow_one]
-  let f : ℕ → ∀ p : b.primeFactors, ZMod p.1 := fun d p ↦ (d : ZMod p.1)
+  let f : ℕ → ∀ p : b.primeFactors, ZMod p.val := fun d p ↦ (d : ZMod p.val)
   have hf_inj : Set.InjOn f S := by
     intro d₁ hd₁ d₂ hd₂ hEq
     have h1 := Finset.mem_filter.mp hd₁
@@ -674,37 +683,38 @@ theorem card_dedekindSum_eq_le_two_pow {b : ℕ} (hb : Squarefree b) (c : ℤ) :
     exact Int.ofNat.inj hm
   have himg_sub : S.image f ⊆
       Fintype.piFinset fun p : b.primeFactors ↦
-        ({(d₀ : ZMod p.1), (d₀ : ZMod p.1)⁻¹} : Finset (ZMod p.1)) := by
+        ({(d₀ : ZMod p.val), (d₀ : ZMod p.val)⁻¹} : Finset (ZMod p.val)) := by
     intro g hg
     rcases Finset.mem_image.mp hg with ⟨d, hd, rfl⟩
     rw [Fintype.mem_piFinset]
     intro p
     have hd_mem := Finset.mem_filter.mp hd
     have hd_cop : IsCoprime (d : ℤ) (b : ℤ) := Nat.Coprime.isCoprime hd_mem.2.1
-    have hd_eq : dedekindSum (d : ℤ) (b : ℤ) = dedekindSum (d₀ : ℤ) (b : ℤ) :=
+    have hd_eq : TauCeti.dedekindSum (d : ℤ) (b : ℤ) = TauCeti.dedekindSum (d₀ : ℤ) (b : ℤ) :=
       hd_mem.2.2.trans hd₀_eq.symm
-    have hsub0 : (∃ m : ℤ, 12 * dedekindSum (d₀ : ℤ) (b : ℤ) -
-        12 * dedekindSum (d : ℤ) (b : ℤ) = (m : ℚ)) := ⟨0, by rw [hd_eq]; ring⟩
+    have hsub0 : (∃ m : ℤ, 12 * TauCeti.dedekindSum (d₀ : ℤ) (b : ℤ) -
+        12 * TauCeti.dedekindSum (d : ℤ) (b : ℤ) = (m : ℚ)) := ⟨0, by rw [hd_eq]; ring⟩
     have hb_dvd := (twelve_mul_dedekindSum_sub_mem_int_iff hb_pos hd₀_cop hd_cop).mp hsub0
-    have hp_dvd_b : (p.1 : ℤ) ∣ (b : ℤ) := mod_cast Nat.dvd_of_mem_primeFactors p.2
+    have hp_dvd_b : (p.val : ℤ) ∣ (b : ℤ) := mod_cast Nat.dvd_of_mem_primeFactors p.property
     have hp_dvd := dvd_trans hp_dvd_b hb_dvd
     have hzmod :
-        ((d₀ : ZMod p.1) - (d : ZMod p.1)) * ((d₀ : ZMod p.1) * (d : ZMod p.1) - 1) = 0 := by
-      simpa using (ZMod.intCast_zmod_eq_zero_iff_dvd _ p.1).mpr hp_dvd
-    let _ : Fact p.1.Prime := ⟨Nat.prime_of_mem_primeFactors p.2⟩
+        ((d₀ : ZMod p.val) - (d : ZMod p.val)) *
+          ((d₀ : ZMod p.val) * (d : ZMod p.val) - 1) = 0 := by
+      simpa using (ZMod.intCast_zmod_eq_zero_iff_dvd _ p.val).mpr hp_dvd
+    let _ : Fact p.val.Prime := ⟨Nat.prime_of_mem_primeFactors p.property⟩
     rw [Finset.mem_insert, Finset.mem_singleton]
     rcases mul_eq_zero.mp hzmod with h1 | h2
     · left; exact (sub_eq_zero.mp h1).symm
     · right
-      have hmul : (d₀ : ZMod p.1) * (d : ZMod p.1) = 1 := sub_eq_zero.mp h2
+      have hmul : (d₀ : ZMod p.val) * (d : ZMod p.val) = 1 := sub_eq_zero.mp h2
       exact eq_inv_of_mul_eq_one_right hmul
   calc S.card
     _ = (S.image f).card := (Finset.card_image_of_injOn hf_inj).symm
     _ ≤ (Fintype.piFinset fun p : b.primeFactors ↦
-          ({(d₀ : ZMod p.1), (d₀ : ZMod p.1)⁻¹} : Finset (ZMod p.1))).card :=
+          ({(d₀ : ZMod p.val), (d₀ : ZMod p.val)⁻¹} : Finset (ZMod p.val))).card :=
         Finset.card_le_card himg_sub
     _ = ∏ p : b.primeFactors,
-          ({(d₀ : ZMod p.1), (d₀ : ZMod p.1)⁻¹} : Finset (ZMod p.1)).card :=
+          ({(d₀ : ZMod p.val), (d₀ : ZMod p.val)⁻¹} : Finset (ZMod p.val)).card :=
         Fintype.card_piFinset _
     _ ≤ ∏ _p : b.primeFactors, 2 := by
         gcongr with p

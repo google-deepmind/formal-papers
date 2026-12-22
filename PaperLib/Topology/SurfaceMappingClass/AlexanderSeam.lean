@@ -104,7 +104,7 @@ theorem mem_relIsotopyIdentitySubgroup_closedBall
     f ∈ relIsotopyIdentitySubgroup (closedBall (0 : E) 1) (closedBallBoundarySphere E) := by
   rw [mem_relIsotopyIdentitySubgroup_iff, isRelIsotopic_one_left_iff_exists_ambientIsotopy]
   have hf : ∀ x : closedBall (0 : E) 1, ‖(x : E)‖ = 1 → (f : closedBall (0 : E) 1 ≃ₜ _) x = x :=
-    fun x hx ↦ (mem_fixingSubgroup_iff _).mp f.2 x hx
+    fun x hx ↦ (mem_fixingSubgroup_iff _).mp f.property x hx
   refine ⟨(f : closedBall (0 : E) 1 ≃ₜ _).alexanderIsotopyClosedBall hf, ?_, fun t a ha ↦ ?_⟩
   · ext x
     rw [TauCeti.AmbientIsotopy.finalHomeomorph_apply, alexanderIsotopyClosedBall_final]
@@ -131,22 +131,22 @@ interpolation of a strictly monotone continuous angle lift. -/
 theorem exists_ambientIsotopy_circle_of_circleOrientationHom_eq_one (h : Circle ≃ₜ Circle)
     (horient : circleOrientationHom h = 1) :
     ∃ Φ : TauCeti.AmbientIsotopy Circle, Φ.finalHomeomorph = h := by
-  obtain ⟨F, hF⟩ := (h : C(Circle, Circle)).exists_isCircleLift
+  obtain ⟨F, hF⟩ := h.toContinuousMap.exists_isCircleLift
   have hFmono : StrictMono F := (h.circleOrientationHom_eq_one_iff_strictMono hF).mp horient
-  have hd : (h : C(Circle, Circle)).circleDegree = 1 := by simpa using congrArg Units.val horient
+  have hd : h.toContinuousMap.circleDegree = 1 := by simpa using congrArg Units.val horient
   have hFper (x : ℝ) (k : ℤ) : F (x + k * (2 * π)) = F x + k * (2 * π) := by
     simpa [hd] using hF.add_int_mul_two_pi x k
   let L : I → ℝ → ℝ := fun t x ↦ (1 - (t : ℝ)) * x + (t : ℝ) * F x
   have hLcont : Continuous (fun p : I × ℝ ↦ L p.1 p.2) :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul continuous_snd).add
-      ((continuous_subtype_val.comp continuous_fst).mul (hF.continuous.comp continuous_snd))
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul continuous_snd).add
+      ((continuous_subtypeVal.comp continuous_fst).mul (hF.continuous.comp continuous_snd))
   have hLper (t : I) (x : ℝ) (k : ℤ) : L t (x + k * (2 * π)) = L t x + k * (2 * π) := by
     dsimp only [L]; rw [hFper]; ring
   have hLmono (t : I) : StrictMono (L t) := by
     intro x y hxy; dsimp only [L]
-    rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+    rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
     · rw [← ht0]; linarith
-    · linarith [mul_le_mul_of_nonneg_left hxy.le (sub_nonneg.mpr t.2.2),
+    · linarith [mul_le_mul_of_nonneg_left hxy.le (sub_nonneg.mpr t.property.2),
         mul_lt_mul_of_pos_left (hFmono hxy) ht0]
   have hLsurj (t : I) : Function.Surjective (L t) := fun y ↦ by
     have h2pi : (0 : ℝ) < 2 * π := by positivity
@@ -211,7 +211,7 @@ theorem exists_ambientIsotopy_circle_of_circleOrientationHom_eq_one (h : Circle 
 theorem exists_ambientIsotopy_circle_finalHomeomorph_iff {h : Circle ≃ₜ Circle} :
     (∃ Φ : TauCeti.AmbientIsotopy Circle, Φ.finalHomeomorph = h) ↔ circleOrientationHom h = 1 :=
   ⟨fun ⟨Φ, hΦ⟩ ↦ by
-    have hhom : (Homeomorph.refl Circle : C(Circle, Circle)).Homotopic (h : C(Circle, Circle)) :=
+    have hhom : (Homeomorph.refl Circle).toContinuousMap.Homotopic h.toContinuousMap :=
       homotopic_id_of_mem_isotopyIdentitySubgroup (mem_isotopyIdentitySubgroup_iff.mpr ⟨Φ, hΦ⟩)
     exact (homotopic_iff_circleOrientationHom_eq.mp hhom).symm.trans circleOrientationHom_refl,
     exists_ambientIsotopy_circle_of_circleOrientationHom_eq_one h⟩
@@ -368,19 +368,21 @@ private theorem convex_annulusStripSet : Convex ℝ annulusStripSet :=
 
 private noncomputable def annulusStripHomeoProd :
     annulusStripSet ≃ₜ ℝ × _root_.Set.Icc (0 : ℝ) 1 where
-  toFun v := ((v.1.1 + 1) / 2, ⟨(v.1.2 + 1) / 2, by linarith [v.2.2.1], by linarith [v.2.2.2]⟩)
+  toFun v := ((v.val.1 + 1) / 2, ⟨(v.val.2 +
+      1) / 2, by linarith [v.property.2.1], by linarith [v.property.2.2]⟩)
   invFun p :=
-    ⟨(2 * p.1 - 1, 2 * p.2.1 - 1), trivial, by linarith [p.2.2.1], by linarith [p.2.2.2]⟩
+    ⟨(2 * p.1 - 1, 2 * p.2.val -
+        1), trivial, by linarith [p.2.property.1], by linarith [p.2.property.2]⟩
   left_inv v := Subtype.ext (Prod.ext (by ring) (by ring))
   right_inv p := Prod.ext (by ring) (Subtype.ext (by ring))
   continuous_toFun :=
-    (((continuous_fst.comp continuous_subtype_val).add continuous_const).div_const 2).prodMk
+    (((continuous_fst.comp continuous_subtypeVal).add continuous_const).div_const 2).prodMk
       (Continuous.subtype_mk
-        (((continuous_snd.comp continuous_subtype_val).add continuous_const).div_const 2) _)
+        (((continuous_snd.comp continuous_subtypeVal).add continuous_const).div_const 2) _)
   continuous_invFun :=
     Continuous.subtype_mk
       (((continuous_const.mul continuous_fst).sub continuous_const).prodMk
-        ((continuous_const.mul (continuous_subtype_val.comp continuous_snd)).sub
+        ((continuous_const.mul (continuous_subtypeVal.comp continuous_snd)).sub
           continuous_const)) _
 
 private noncomputable def annulusStripCover : C(annulusStripSet, CompactAnnulus) :=
@@ -428,7 +430,7 @@ private theorem exists_annulusStrip_lift (h : CompactAnnulus ≃ₜ CompactAnnul
         ∀ v, annulusStripCover (G v) = h (annulusStripCover v) := by
   obtain ⟨G, ⟨hG₀, hG⟩, -⟩ :=
     isCoveringMap_annulusStripCover.existsUnique_continuousMap_lifts_of_convex
-      convex_annulusStripSet ((h : C(CompactAnnulus, CompactAnnulus)).comp annulusStripCover)
+      convex_annulusStripSet (h.toContinuousMap.comp annulusStripCover)
       annulusStripOrigin annulusStripOrigin (by simp [annulusStripCover_origin, h00])
   exact ⟨G, hG₀, fun v ↦ congrFun hG v⟩
 
@@ -436,7 +438,7 @@ private theorem annulusStrip_lift_apply_of_side {h : CompactAnnulus ≃ₜ Compa
     (hbd : ∀ p ∈ annulusBoundary ∪ annulusSeam, h p = p)
     {G : C(annulusStripSet, annulusStripSet)} (hG₀ : G annulusStripOrigin = annulusStripOrigin)
     (hG : ∀ v, annulusStripCover (G v) = h (annulusStripCover v)) {v : annulusStripSet}
-    (hv : v.1.1 = -1 ∨ v.1.1 = 1 ∨ v.1.2 = -1 ∨ v.1.2 = 1) : G v = v := by
+    (hv : v.val.1 = -1 ∨ v.val.1 = 1 ∨ v.val.2 = -1 ∨ v.val.2 = 1) : G v = v := by
   have hhor {c : ℝ} (hc : c = -1 ∨ c = 1) (hc_mem : c ∈ _root_.Set.Icc (-1 : ℝ) 1) (x : ℝ) :
       annulusStripCover (G ⟨(x, c), trivial, hc_mem⟩) =
         annulusStripCover ⟨(x, c), trivial, hc_mem⟩ := by
@@ -445,16 +447,16 @@ private theorem annulusStrip_lift_apply_of_side {h : CompactAnnulus ≃ₜ Compa
     · left; change (-1 + 1) / 2 = (0 : ℝ); norm_num
     · right; change (1 + 1) / 2 = (1 : ℝ); norm_num
   have hver {c : ℝ} (hc : c = -1 ∨ c = 1) (y : _root_.Set.Icc (-1 : ℝ) 1) :
-      annulusStripCover (G ⟨(c, y.1), trivial, y.2⟩) =
-        annulusStripCover ⟨(c, y.1), trivial, y.2⟩ := by
+      annulusStripCover (G ⟨(c, y.val), trivial, y.property⟩) =
+        annulusStripCover ⟨(c, y.val), trivial, y.property⟩ := by
     rw [hG]; exact hbd _ (Or.inr (mem_annulusSeam_iff.mpr (addCircle_half_add_one_eq_zero hc)))
   have hm1 : (-1 : ℝ) ∈ _root_.Set.Icc (-1 : ℝ) 1 := ⟨le_rfl, by norm_num⟩
   have hp1 : (1 : ℝ) ∈ _root_.Set.Icc (-1 : ℝ) 1 := ⟨by norm_num, le_rfl⟩
   let horEmb (c : ℝ) (hc : c ∈ _root_.Set.Icc (-1 : ℝ) 1) : C(ℝ, annulusStripSet) :=
     ⟨fun x ↦ ⟨(x, c), trivial, hc⟩, Continuous.subtype_mk (continuous_id.prodMk continuous_const) _⟩
   let verEmb (c : ℝ) : C(_root_.Set.Icc (-1 : ℝ) 1, annulusStripSet) :=
-    ⟨fun y ↦ ⟨(c, y.1), trivial, y.2⟩,
-      Continuous.subtype_mk (continuous_const.prodMk continuous_subtype_val) _⟩
+    ⟨fun y ↦ ⟨(c, y.val), trivial, y.property⟩,
+      Continuous.subtype_mk (continuous_const.prodMk continuous_subtypeVal) _⟩
   have hb (x : ℝ) : G (horEmb (-1) hm1 x) = horEmb (-1) hm1 x :=
     eq_of_annulusStripCover_eq (G.continuous.comp (horEmb (-1) hm1).continuous)
       (horEmb (-1) hm1).continuous (hhor (.inl rfl) hm1) (a₀ := -1) hG₀ x
@@ -470,25 +472,25 @@ private theorem annulusStrip_lift_apply_of_side {h : CompactAnnulus ≃ₜ Compa
     eq_of_annulusStripCover_eq (G.continuous.comp (verEmb 1).continuous)
       (verEmb 1).continuous (hver (.inr rfl)) (a₀ := ⟨-1, hm1⟩) (hb 1) y
   rcases hv with h1 | h1 | h2 | h2
-  · rw [show v = verEmb (-1) ⟨v.1.2, v.2.2⟩ from Subtype.ext (Prod.ext h1 rfl)]; exact hl _
-  · rw [show v = verEmb 1 ⟨v.1.2, v.2.2⟩ from Subtype.ext (Prod.ext h1 rfl)]; exact hr _
-  · rw [show v = horEmb (-1) hm1 v.1.1 from Subtype.ext (Prod.ext rfl h2)]; exact hb _
-  · rw [show v = horEmb 1 hp1 v.1.1 from Subtype.ext (Prod.ext rfl h2)]; exact ht _
+  · rw [show v = verEmb (-1) ⟨v.val.2, v.property.2⟩ from Subtype.ext (Prod.ext h1 rfl)]; exact hl _
+  · rw [show v = verEmb 1 ⟨v.val.2, v.property.2⟩ from Subtype.ext (Prod.ext h1 rfl)]; exact hr _
+  · rw [show v = horEmb (-1) hm1 v.val.1 from Subtype.ext (Prod.ext rfl h2)]; exact hb _
+  · rw [show v = horEmb 1 hp1 v.val.1 from Subtype.ext (Prod.ext rfl h2)]; exact ht _
 
 private theorem annulusStrip_abs_lift_lt_one {h : CompactAnnulus ≃ₜ CompactAnnulus}
     (hbd : ∀ p ∈ annulusBoundary ∪ annulusSeam, h p = p)
     {G : C(annulusStripSet, annulusStripSet)} (hG₀ : G annulusStripOrigin = annulusStripOrigin)
     (hG : ∀ v, annulusStripCover (G v) = h (annulusStripCover v)) {v : annulusStripSet}
-    (hv₁ : |v.1.1| < 1) (hv₂ : |v.1.2| < 1) : |(G v).1.1| < 1 ∧ |(G v).1.2| < 1 := by
-  have hnotMem : ∀ w : annulusStripSet, |w.1.1| < 1 → |w.1.2| < 1 →
-      ((G w).1.1 ≠ 1 ∧ (G w).1.1 ≠ -1) ∧ |(G w).1.2| < 1 := by
+    (hv₁ : |v.val.1| < 1) (hv₂ : |v.val.2| < 1) : |(G v).val.1| < 1 ∧ |(G v).val.2| < 1 := by
+  have hnotMem : ∀ w : annulusStripSet, |w.val.1| < 1 → |w.val.2| < 1 →
+      ((G w).val.1 ≠ 1 ∧ (G w).val.1 ≠ -1) ∧ |(G w).val.2| < 1 := by
     intro w hw₁ hw₂
     have hw_off : annulusStripCover w ∉ annulusBoundary ∪ annulusSeam := by
       rintro (hA | hS)
       · rw [mem_annulusBoundary_iff] at hA; have h2 := abs_lt.mp hw₂
         rcases hA with h0 | h1
-        · change (w.1.2 + 1) / 2 = 0 at h0; linarith
-        · change (w.1.2 + 1) / 2 = 1 at h1; linarith
+        · change (w.val.2 + 1) / 2 = 0 at h0; linarith
+        · change (w.val.2 + 1) / 2 = 1 at h1; linarith
       · exact addCircle_half_add_one_ne_zero hw₁ (mem_annulusSeam_iff.mp hS)
     have hhw_off : h (annulusStripCover w) ∉ annulusBoundary ∪ annulusSeam := fun hmem ↦
       hw_off (h.injective (hbd _ hmem) ▸ hmem)
@@ -497,43 +499,43 @@ private theorem annulusStrip_abs_lift_lt_one {h : CompactAnnulus ≃ₜ CompactA
         (addCircle_half_add_one_eq_zero (.inr he1)))),
       fun hem1 ↦ hhw_off (Or.inr (mem_annulusSeam_iff.mpr
         (addCircle_half_add_one_eq_zero (.inl hem1))))⟩, ?_⟩
-    have hGw2 := (G w).2.2
+    have hGw2 := (G w).property.2
     refine abs_lt.mpr ⟨lt_of_le_of_ne hGw2.1 fun heq ↦ hhw_off (Or.inl ?_),
       lt_of_le_of_ne hGw2.2 fun heq ↦ hhw_off (Or.inl ?_)⟩
-    · rw [mem_annulusBoundary_iff]; left; change ((G w).1.2 + 1) / 2 = 0; linarith
-    · rw [mem_annulusBoundary_iff]; right; change ((G w).1.2 + 1) / 2 = 1; linarith
+    · rw [mem_annulusBoundary_iff]; left; change ((G w).val.2 + 1) / 2 = 0; linarith
+    · rw [mem_annulusBoundary_iff]; right; change ((G w).val.2 + 1) / 2 = 1; linarith
   refine ⟨?_, (hnotMem v hv₁ hv₂).2⟩
   let clampStrip (q : ℝ × ℝ) : annulusStripSet :=
     ⟨(q.1, max (-1) (min q.2 1)), trivial, le_max_left _ _,
       max_le (by norm_num) (min_le_right _ _)⟩
-  let f : ℝ × ℝ → ℝ := fun q ↦ (G (clampStrip q)).1.1
+  let f : ℝ × ℝ → ℝ := fun q ↦ (G (clampStrip q)).val.1
   have hf : Continuous f :=
-    continuous_fst.comp (continuous_subtype_val.comp (G.continuous.comp
+    continuous_fst.comp (continuous_subtypeVal.comp (G.continuous.comp
       (Continuous.subtype_mk
         (continuous_fst.prodMk (continuous_const.max (continuous_snd.min continuous_const))) _)))
   let S : _root_.Set (ℝ × ℝ) := _root_.Set.Ioo (-1 : ℝ) 1 ×ˢ _root_.Set.Ico (-1 : ℝ) 1
   have hS : IsPreconnected S := isPreconnected_Ioo.prod isPreconnected_Ico
   have haS : ((0 : ℝ), (-1 : ℝ)) ∈ S := ⟨by norm_num, le_rfl, by norm_num⟩
-  have hvS : v.1 ∈ S := ⟨abs_lt.mp hv₁, (abs_lt.mp hv₂).1.le, (abs_lt.mp hv₂).2⟩
+  have hvS : v.val ∈ S := ⟨abs_lt.mp hv₁, (abs_lt.mp hv₂).1.le, (abs_lt.mp hv₂).2⟩
   have hfa : f (0, -1) = 0 := by
-    have hcl : (clampStrip (0, -1)).1.2 = -1 := by simp [clampStrip]
-    exact congrArg (fun z : annulusStripSet ↦ z.1.1)
+    have hcl : (clampStrip (0, -1)).val.2 = -1 := by simp [clampStrip]
+    exact congrArg (fun z : annulusStripSet ↦ z.val.1)
       (annulusStrip_lift_apply_of_side hbd hG₀ hG (.inr (.inr (.inl hcl))))
   have hneS : ∀ q ∈ S, f q ≠ 1 ∧ f q ≠ -1 := by
     intro q hq
     have hcl : max (-1 : ℝ) (min q.2 1) = q.2 :=
       (congrArg (max (-1 : ℝ)) (min_eq_left hq.2.2.le)).trans (max_eq_right hq.2.1)
-    change (G (clampStrip q)).1.1 ≠ 1 ∧ (G (clampStrip q)).1.1 ≠ -1
+    change (G (clampStrip q)).val.1 ≠ 1 ∧ (G (clampStrip q)).val.1 ≠ -1
     rcases eq_or_lt_of_le hq.2.1 with hq2 | hq2
-    · have hw_side : (clampStrip q).1.2 = -1 := by simp [clampStrip, ← hq2]
+    · have hw_side : (clampStrip q).val.2 = -1 := by simp [clampStrip, ← hq2]
       rw [annulusStrip_lift_apply_of_side hbd hG₀ hG (.inr (.inr (.inl hw_side)))]
       exact ⟨hq.1.2.ne, hq.1.1.ne'⟩
     · exact (hnotMem (clampStrip q) (abs_lt.mpr hq.1)
         (by simp only [clampStrip, hcl]; exact abs_lt.mpr ⟨hq2, hq.2.2⟩)).1
-  have hcl_v : clampStrip v.1 = v :=
+  have hcl_v : clampStrip v.val = v :=
     Subtype.ext (Prod.ext rfl
-      ((congrArg (max (-1 : ℝ)) (min_eq_left v.2.2.2)).trans (max_eq_right v.2.2.1)))
-  rw [← congrArg (fun w : annulusStripSet ↦ (G w).1.1) hcl_v]
+      ((congrArg (max (-1 : ℝ)) (min_eq_left v.property.2.2)).trans (max_eq_right v.property.2.1)))
+  rw [← congrArg (fun w : annulusStripSet ↦ (G w).val.1) hcl_v]
   refine abs_lt.mpr ⟨lt_of_not_ge fun hle ↦ ?_, lt_of_not_ge fun hle ↦ ?_⟩
   · obtain ⟨y, hy, hfy⟩ := hS.intermediate_value hvS haS hf.continuousOn ⟨hle, by linarith⟩
     exact (hneS y hy).2 hfy
@@ -541,13 +543,13 @@ private theorem annulusStrip_abs_lift_lt_one {h : CompactAnnulus ≃ₜ CompactA
     exact (hneS y hy).1 hfy
 
 private def ballToAnnulusStrip (x : closedBall (0 : ℝ × ℝ) 1) : annulusStripSet :=
-  ⟨x.1, trivial, by
-    have hx := mem_closedBall_zero_iff.mp x.2
+  ⟨x.val, trivial, by
+    have hx := mem_closedBall_zero_iff.mp x.property
     rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, max_le_iff] at hx
     exact abs_le.mp hx.2⟩
 
 private noncomputable def annulusBallCover : C(closedBall (0 : ℝ × ℝ) 1, CompactAnnulus) :=
-  annulusStripCover.comp ⟨ballToAnnulusStrip, Continuous.subtype_mk continuous_subtype_val _⟩
+  annulusStripCover.comp ⟨ballToAnnulusStrip, Continuous.subtype_mk continuous_subtypeVal _⟩
 
 private theorem exists_homeomorph_closedBall_annulus {h : CompactAnnulus ≃ₜ CompactAnnulus}
     (hbd : ∀ p ∈ annulusBoundary ∪ annulusSeam, h p = p) :
@@ -570,50 +572,52 @@ private theorem exists_homeomorph_closedBall_annulus {h : CompactAnnulus ≃ₜ 
     eq_of_annulusStripCover_eq (F := fun v ↦ G' (G v)) (F' := id) (G'.continuous.comp G.continuous)
       continuous_id (fun v ↦ by rw [hG', hG, h.symm_apply_apply, id_eq])
       (a₀ := annulusStripOrigin) (by rw [hG₀, hG'₀, id_eq]) v
-  have hGs (v : annulusStripSet) (hv : ‖v.1‖ = 1) : G v = v := by
+  have hGs (v : annulusStripSet) (hv : ‖v.val‖ = 1) : G v = v := by
     apply annulusStrip_lift_apply_of_side hbd hG₀ hG
     rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs] at hv
-    rcases max_choice |v.1.1| |v.1.2| with hm | hm <;> rw [hm, abs_eq zero_le_one] at hv <;>
+    rcases max_choice |v.val.1| |v.val.2| with hm | hm <;> rw [hm, abs_eq zero_le_one] at hv <;>
       rcases hv with hv | hv <;> simp [hv]
-  have hGs' (v : annulusStripSet) (hv : ‖v.1‖ = 1) : G' v = v := by
+  have hGs' (v : annulusStripSet) (hv : ‖v.val‖ = 1) : G' v = v := by
     conv_lhs => rw [← hGs v hv]; exact hinv₂ v
-  have hGb (v : annulusStripSet) (hv : ‖v.1‖ < 1) : ‖(G v).1‖ < 1 := by
+  have hGb (v : annulusStripSet) (hv : ‖v.val‖ < 1) : ‖(G v).val‖ < 1 := by
     rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, max_lt_iff] at hv ⊢
     exact annulusStrip_abs_lift_lt_one hbd hG₀ hG hv.1 hv.2
-  have hG'b (v : annulusStripSet) (hv : ‖v.1‖ < 1) : ‖(G' v).1‖ < 1 := by
+  have hG'b (v : annulusStripSet) (hv : ‖v.val‖ < 1) : ‖(G' v).val‖ < 1 := by
     rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, max_lt_iff] at hv ⊢
     exact annulusStrip_abs_lift_lt_one hbd_symm hG'₀ hG' hv.1 hv.2
   have hmaps (g : C(annulusStripSet, annulusStripSet))
-      (hgs : ∀ v : annulusStripSet, ‖v.1‖ = 1 → g v = v)
-      (hgb : ∀ v : annulusStripSet, ‖v.1‖ < 1 → ‖(g v).1‖ < 1) (x : closedBall (0 : ℝ × ℝ) 1) :
-      (g (ballToAnnulusStrip x)).1 ∈ closedBall (0 : ℝ × ℝ) 1 := by
+      (hgs : ∀ v : annulusStripSet, ‖v.val‖ = 1 → g v = v)
+      (hgb : ∀ v : annulusStripSet, ‖v.val‖ < 1 → ‖(g v).val‖ < 1) (x : closedBall (0 : ℝ × ℝ) 1) :
+      (g (ballToAnnulusStrip x)).val ∈ closedBall (0 : ℝ × ℝ) 1 := by
     rw [mem_closedBall_zero_iff]
-    rcases (mem_closedBall_zero_iff.mp x.2).lt_or_eq with hx | hx
+    rcases (mem_closedBall_zero_iff.mp x.property).lt_or_eq with hx | hx
     · exact (hgb (ballToAnnulusStrip x) hx).le
     · rw [hgs (ballToAnnulusStrip x) hx]; exact hx.le
   let f : closedBall (0 : ℝ × ℝ) 1 ≃ₜ closedBall (0 : ℝ × ℝ) 1 :=
-    { toFun := fun x ↦ ⟨(G (ballToAnnulusStrip x)).1, hmaps G hGs hGb x⟩
-      invFun := fun x ↦ ⟨(G' (ballToAnnulusStrip x)).1, hmaps G' hGs' hG'b x⟩
+    { toFun := fun x ↦ ⟨(G (ballToAnnulusStrip x)).val, hmaps G hGs hGb x⟩
+      invFun := fun x ↦ ⟨(G' (ballToAnnulusStrip x)).val, hmaps G' hGs' hG'b x⟩
       left_inv := fun x ↦ Subtype.ext <| by
-        have hs : ballToAnnulusStrip ⟨(G (ballToAnnulusStrip x)).1, hmaps G hGs hGb x⟩ =
+        have hs : ballToAnnulusStrip ⟨(G (ballToAnnulusStrip x)).val, hmaps G hGs hGb x⟩ =
             G (ballToAnnulusStrip x) := Subtype.ext rfl
-        change (G' (ballToAnnulusStrip ⟨(G (ballToAnnulusStrip x)).1, hmaps G hGs hGb x⟩)).1 = x.1
+        change (G' (ballToAnnulusStrip ⟨(G
+            (ballToAnnulusStrip x)).val, hmaps G hGs hGb x⟩)).val = x.val
         rw [hs, hinv₂]; rfl
       right_inv := fun x ↦ Subtype.ext <| by
-        have hs : ballToAnnulusStrip ⟨(G' (ballToAnnulusStrip x)).1, hmaps G' hGs' hG'b x⟩ =
+        have hs : ballToAnnulusStrip ⟨(G' (ballToAnnulusStrip x)).val, hmaps G' hGs' hG'b x⟩ =
             G' (ballToAnnulusStrip x) := Subtype.ext rfl
-        change (G (ballToAnnulusStrip ⟨(G' (ballToAnnulusStrip x)).1, hmaps G' hGs' hG'b x⟩)).1 =
-          x.1
+        change (G (ballToAnnulusStrip ⟨(G'
+            (ballToAnnulusStrip x)).val, hmaps G' hGs' hG'b x⟩)).val =
+          x.val
         rw [hs, hinv₁]; rfl
       continuous_toFun := Continuous.subtype_mk
-        (continuous_subtype_val.comp (G.continuous.comp
-          (Continuous.subtype_mk continuous_subtype_val _))) _
+        (continuous_subtypeVal.comp (G.continuous.comp
+          (Continuous.subtype_mk continuous_subtypeVal _))) _
       continuous_invFun := Continuous.subtype_mk
-        (continuous_subtype_val.comp (G'.continuous.comp
-          (Continuous.subtype_mk continuous_subtype_val _))) _ }
+        (continuous_subtypeVal.comp (G'.continuous.comp
+          (Continuous.subtype_mk continuous_subtypeVal _))) _ }
   refine ⟨f, fun x hx ↦ ?_, fun x ↦ ?_⟩
   · apply Subtype.ext
-    change (G (ballToAnnulusStrip x)).1 = x.1
+    change (G (ballToAnnulusStrip x)).val = x.val
     exact congrArg Subtype.val (hGs (ballToAnnulusStrip x) hx)
   · have heq : ballToAnnulusStrip (f x) = G (ballToAnnulusStrip x) := Subtype.ext rfl
     change annulusStripCover (ballToAnnulusStrip (f x)) =
@@ -623,39 +627,39 @@ private theorem exists_homeomorph_closedBall_annulus {h : CompactAnnulus ≃ₜ 
 private theorem exists_mem_closedBall_annulusBallCover_eq (p : CompactAnnulus) :
     ∃ x : closedBall (0 : ℝ × ℝ) 1, annulusBallCover x = p := by
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
-  let u := ((AddCircle.equivIco (1 : ℝ) 0) p.1).1
+  let u := ((AddCircle.equivIco (1 : ℝ) 0) p.1).val
   have hu_mem : 0 ≤ u ∧ u < 1 :=
-    ⟨((AddCircle.equivIco (1 : ℝ) 0) p.1).2.1,
-      by linarith [((AddCircle.equivIco (1 : ℝ) 0) p.1).2.2]⟩
+    ⟨((AddCircle.equivIco (1 : ℝ) 0) p.1).property.1,
+      by linarith [((AddCircle.equivIco (1 : ℝ) 0) p.1).property.2]⟩
   have hu_coe : (u : AddCircle (1 : ℝ)) = p.1 :=
     (AddCircle.equivIco (1 : ℝ) 0).symm_apply_apply p.1
-  let v : ℝ × ℝ := (2 * u - 1, 2 * p.2.1 - 1)
+  let v : ℝ × ℝ := (2 * u - 1, 2 * p.2.val - 1)
   have hv_norm : ‖v‖ ≤ 1 := by
     rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, max_le_iff]
     exact ⟨abs_le.mpr ⟨by linarith [hu_mem.1], by linarith [hu_mem.2]⟩,
-      abs_le.mpr ⟨by linarith [p.2.2.1], by linarith [p.2.2.2]⟩⟩
+      abs_le.mpr ⟨by linarith [p.2.property.1], by linarith [p.2.property.2]⟩⟩
   refine ⟨⟨v, mem_closedBall_zero_iff.mpr hv_norm⟩, ?_⟩
   ext
   · change ((((2 * u - 1 + 1) / 2 : ℝ)) : AddCircle (1 : ℝ)) = p.1
     rw [show (2 * u - 1 + 1) / 2 = u by ring, hu_coe]
-  · change (2 * p.2.1 - 1 + 1) / 2 = p.2.1; ring
+  · change (2 * p.2.val - 1 + 1) / 2 = p.2.val; ring
 
 private theorem norm_eq_one_of_annulusBallCover_eq {x y : closedBall (0 : ℝ × ℝ) 1}
     (hxy : annulusBallCover x = annulusBallCover y) (hne : x ≠ y) :
     ‖(x : ℝ × ℝ)‖ = 1 ∧ ‖(y : ℝ × ℝ)‖ = 1 := by
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
-  have hx := mem_closedBall_zero_iff.mp x.2; have hy := mem_closedBall_zero_iff.mp y.2
-  have hx_abs : |x.1.1| ≤ 1 ∧ |x.1.2| ≤ 1 := by
+  have hx := mem_closedBall_zero_iff.mp x.property; have hy := mem_closedBall_zero_iff.mp y.property
+  have hx_abs : |x.val.1| ≤ 1 ∧ |x.val.2| ≤ 1 := by
     rwa [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, max_le_iff] at hx
-  have hy_abs : |y.1.1| ≤ 1 ∧ |y.1.2| ≤ 1 := by
+  have hy_abs : |y.val.1| ≤ 1 ∧ |y.val.2| ≤ 1 := by
     rwa [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, max_le_iff] at hy
-  have h2 : (x.1.2 + 1) / 2 = (y.1.2 + 1) / 2 := congrArg (fun p : CompactAnnulus ↦ p.2.1) hxy
-  have hx1y1 : x.1.1 ≠ y.1.1 := fun h1 ↦ hne (Subtype.ext (Prod.ext h1 (by linarith)))
-  have h1 : ((((x.1.1 + 1) / 2 : ℝ)) : AddCircle (1 : ℝ)) = (((y.1.1 + 1) / 2 : ℝ)) :=
+  have h2 : (x.val.2 + 1) / 2 = (y.val.2 + 1) / 2 := congrArg (fun p : CompactAnnulus ↦ p.2.val) hxy
+  have hx1y1 : x.val.1 ≠ y.val.1 := fun h1 ↦ hne (Subtype.ext (Prod.ext h1 (by linarith)))
+  have h1 : ((((x.val.1 + 1) / 2 : ℝ)) : AddCircle (1 : ℝ)) = (((y.val.1 + 1) / 2 : ℝ)) :=
     congrArg Prod.fst hxy
   rw [← sub_eq_zero, ← QuotientAddGroup.mk_sub, AddCircle.coe_eq_zero_iff] at h1
   obtain ⟨m, hm⟩ := h1; rw [zsmul_eq_mul, mul_one] at hm
-  have hm' : x.1.1 = y.1.1 + 2 * m := by linarith
+  have hm' : x.val.1 = y.val.1 + 2 * m := by linarith
   obtain ⟨hx1l, hx1r⟩ := abs_le.mp hx_abs.1; obtain ⟨hy1l, hy1r⟩ := abs_le.mp hy_abs.1
   have hm_le : m ≤ 1 := by exact_mod_cast (show (m : ℝ) ≤ 1 by linarith)
   have hm_ge : -1 ≤ m := by exact_mod_cast (show (-1 : ℝ) ≤ m by linarith)
@@ -673,14 +677,14 @@ private theorem norm_eq_one_of_annulusBallCover_eq {x y : closedBall (0 : ℝ ×
 
 private theorem norm_eq_one_of_annulusBallCover_mem {x : closedBall (0 : ℝ × ℝ) 1}
     (hmem : annulusBallCover x ∈ annulusBoundary ∪ annulusSeam) : ‖(x : ℝ × ℝ)‖ = 1 := by
-  have hx := mem_closedBall_zero_iff.mp x.2
+  have hx := mem_closedBall_zero_iff.mp x.property
   refine hx.antisymm (le_of_not_gt fun hlt ↦ ?_)
   rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, max_lt_iff] at hlt
   rcases hmem with hA | hS
   · rw [mem_annulusBoundary_iff] at hA; have h2 := abs_lt.mp hlt.2
     rcases hA with h0 | h1
-    · change (x.1.2 + 1) / 2 = 0 at h0; linarith
-    · change (x.1.2 + 1) / 2 = 1 at h1; linarith
+    · change (x.val.2 + 1) / 2 = 0 at h0; linarith
+    · change (x.val.2 + 1) / 2 = 1 at h1; linarith
   · exact addCircle_half_add_one_ne_zero hlt.1 (mem_annulusSeam_iff.mp hS)
 
 private theorem annulusBallCover_apply_eq_iff
@@ -766,7 +770,7 @@ theorem mem_relIsotopyIdentitySubgroup_compactAnnulus_seam
     (h : fixingSubgroup (CompactAnnulus ≃ₜ CompactAnnulus) (annulusBoundary ∪ annulusSeam)) :
     h ∈ relIsotopyIdentitySubgroup CompactAnnulus (annulusBoundary ∪ annulusSeam) := by
   rw [mem_relIsotopyIdentitySubgroup_iff, isRelIsotopic_one_left_iff_exists_ambientIsotopy]
-  exact exists_ambientIsotopy_compactAnnulus_seam h.1 ((mem_fixingSubgroup_iff _).mp h.2)
+  exact exists_ambientIsotopy_compactAnnulus_seam h.val ((mem_fixingSubgroup_iff _).mp h.property)
 
 /-- Cutting `CompactAnnulus` along `annulusSeam` collapses `relIsotopyIdentitySubgroup` to `⊤`. -/
 @[simp]

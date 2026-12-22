@@ -27,6 +27,8 @@ proved under standard Lean axioms.
 - Y. Mibu, *On Baire functions on infinite product spaces*, Proc. Imp. Acad. Tokyo 20 (1944),
   661–663.
 - R. Engelking, *General Topology*, Heldermann Verlag, Berlin, 1989.
+* E. Shchepin, V. Valov, *On homogeneity of Cantor cubes*, arXiv:2109.07214 (2021) (source
+  licensed under CC0 1.0).
 
 ## Main declarations
 
@@ -117,7 +119,7 @@ private lemma exists_countable_factor_real_nonempty {A : Type*} {F : A → Type*
       S hsep φ (1 / (n + 1 : ℝ)) (by positivity)
   choose fn hfn using happrox
   have hfac : ∀ n : ℕ, ∃ (J : Finset A) (g : C(∀ j : J, F j, ℝ)),
-      ∀ x : X, (fn n : C(X, ℝ)) x = g (J.restrict x) := fun n ↦ (fn n).2
+      ∀ x : X, (fn n : C(X, ℝ)) x = g (J.restrict x) := fun n ↦ (fn n).property
   choose J g hg using hfac
   let B : Set A := ⋃ n : ℕ, (J n : Set A)
   have hBcnt : B.Countable := Set.countable_iUnion fun n ↦ (J n).finite_toSet.countable
@@ -132,11 +134,11 @@ private lemma exists_countable_factor_real_nonempty {A : Type*} {F : A → Type*
       have hfn_eq : (fn n : C(X, ℝ)) x = (fn n : C(X, ℝ)) y := by
         rw [hg n x, hg n y, hJn_eq]
       have hx_le : dist (φ x) ((fn n : C(X, ℝ)) x) < 1 / (n + 1 : ℝ) := by
-        rw [dist_comm, Real.dist_eq, ← ContinuousMap.sub_apply]
+        rw [dist_comm, Real.dist_eq, ← sub_apply]
         exact (abs_le.mpr ⟨by simpa using ((fn n : C(X, ℝ)) - φ).neg_norm_le_apply x,
           by simpa using ((fn n : C(X, ℝ)) - φ).apply_le_norm x⟩).trans_lt (hfn n)
       have hy_le : dist ((fn n : C(X, ℝ)) y) (φ y) < 1 / (n + 1 : ℝ) := by
-        rw [Real.dist_eq, ← ContinuousMap.sub_apply]
+        rw [Real.dist_eq, ← sub_apply]
         exact (abs_le.mpr ⟨by simpa using ((fn n : C(X, ℝ)) - φ).neg_norm_le_apply y,
           by simpa using ((fn n : C(X, ℝ)) - φ).apply_le_norm y⟩).trans_lt (hfn n)
       calc dist (φ x) (φ y)
@@ -180,14 +182,14 @@ private lemma exists_countable_factor_of_isClosed_real {A : Type*} {F : A → Ty
     [∀ a, TopologicalSpace (F a)] [∀ a, CompactSpace (F a)] [∀ a, T2Space (F a)]
     {P : Set (∀ a : A, F a)} (hP : IsClosed P) (φ : C(P, ℝ)) :
     ∃ B : Set A, B.Countable ∧ ∃ ψ : C(B.domRestrict '' P, ℝ),
-      ∀ x : P, φ x = ψ ⟨B.domRestrict x.1, ⟨x.1, x.2, rfl⟩⟩ := by
+      ∀ x : P, φ x = ψ ⟨B.domRestrict x.val, ⟨x.val, x.property, rfl⟩⟩ := by
   obtain ⟨Φ, hΦ⟩ := φ.exists_restrict_eq hP
   obtain ⟨B, hBcnt, Ψ, hΨ⟩ := exists_countable_factor_real Φ
-  refine ⟨B, hBcnt, Ψ.comp ⟨Subtype.val, continuous_subtype_val⟩, fun x ↦ ?_⟩
-  have h1 : φ x = Φ x.1 := by
+  refine ⟨B, hBcnt, Ψ.comp ⟨Subtype.val, continuous_subtypeVal⟩, fun x ↦ ?_⟩
+  have h1 : φ x = Φ x.val := by
     have := DFunLike.congr_fun hΦ x
     simpa [ContinuousMap.restrict_apply] using this.symm
-  rw [h1, hΨ x.1]
+  rw [h1, hΨ x.val]
   rfl
 
 /-- Countable coordinate factorization on closed subsets of compact Hausdorff products into
@@ -199,28 +201,28 @@ theorem exists_countable_factor_of_isClosed_metric {A : Type*} {F : A → Type*}
     {Y : Type*} [MetricSpace Y] [SeparableSpace Y]
     {P : Set (∀ a : A, F a)} (hP : IsClosed P) (φ : C(P, Y)) :
     ∃ B : Set A, B.Countable ∧ ∃ ψ : C(B.domRestrict '' P, Y),
-      ∀ x : P, φ x = ψ ⟨B.domRestrict x.1, ⟨x.1, x.2, rfl⟩⟩ := by
+      ∀ x : P, φ x = ψ ⟨B.domRestrict x.val, ⟨x.val, x.property, rfl⟩⟩ := by
   obtain ⟨D, hDcnt, hDdense⟩ := exists_countable_dense Y
   have : Countable ↥D := hDcnt.to_subtype
   have hfac : ∀ y : D, ∃ B : Set A, B.Countable ∧ ∃ ψ : C(B.domRestrict '' P, ℝ),
-      ∀ x : P, dist (φ x) y.1 = ψ ⟨B.domRestrict x.1, ⟨x.1, x.2, rfl⟩⟩ := fun y ↦
+      ∀ x : P, dist (φ x) y.val = ψ ⟨B.domRestrict x.val, ⟨x.val, x.property, rfl⟩⟩ := fun y ↦
     exists_countable_factor_of_isClosed_real hP
-      ⟨fun x ↦ dist (φ x) y.1, φ.continuous.dist continuous_const⟩
+      ⟨fun x ↦ dist (φ x) y.val, φ.continuous.dist continuous_const⟩
   choose B_of hB_cnt ψ_of hψ_of using hfac
   let B : Set A := ⋃ y : D, B_of y
   have hBcnt : B.Countable := Set.countable_iUnion hB_cnt
-  let π : P → (B.domRestrict '' P) := fun x ↦ ⟨B.domRestrict x.1, ⟨x.1, x.2, rfl⟩⟩
+  let π : P → (B.domRestrict '' P) := fun x ↦ ⟨B.domRestrict x.val, ⟨x.val, x.property, rfl⟩⟩
   have hπ_cont : Continuous π :=
-    Continuous.subtype_mk ((Pi.continuous_domRestrict B).comp continuous_subtype_val) _
+    Continuous.subtype_mk ((Pi.continuous_domRestrict B).comp continuous_subtypeVal) _
   have hπ_surj : Function.Surjective π := by
     rintro ⟨z, x, hx, rfl⟩
     exact ⟨⟨x, hx⟩, rfl⟩
   have hfib : ∀ x₁ x₂ : P, π x₁ = π x₂ → φ x₁ = φ x₂ := by
     intro x₁ x₂ hπeq
-    have hBeq : B.domRestrict x₁.1 = B.domRestrict x₂.1 := congrArg Subtype.val hπeq
-    have hdist_eq : ∀ y : D, dist (φ x₁) y.1 = dist (φ x₂) y.1 := by
+    have hBeq : B.domRestrict x₁.val = B.domRestrict x₂.val := congrArg Subtype.val hπeq
+    have hdist_eq : ∀ y : D, dist (φ x₁) y.val = dist (φ x₂) y.val := by
       intro y
-      have hBy_eq : (B_of y).domRestrict x₁.1 = (B_of y).domRestrict x₂.1 := by
+      have hBy_eq : (B_of y).domRestrict x₁.val = (B_of y).domRestrict x₂.val := by
         ext ⟨a, ha⟩
         exact congr_fun hBeq ⟨a, Set.mem_iUnion.mpr ⟨y, ha⟩⟩
       rw [hψ_of y x₁, hψ_of y x₂]
@@ -251,26 +253,26 @@ theorem exists_countable_factor_pi_countable {A : Type*} {F : A → Type*}
     {P : Set (∀ a : A, F a)} (hP : IsClosed P) {C : Set A} (hC : C.Countable)
     (φ : C(P, ∀ c : C, F c)) :
     ∃ B : Set A, B.Countable ∧ C ⊆ B ∧ ∃ ψ : C(B.domRestrict '' P, ∀ c : C, F c),
-      ∀ x : P, φ x = ψ ⟨B.domRestrict x.1, ⟨x.1, x.2, rfl⟩⟩ := by
+      ∀ x : P, φ x = ψ ⟨B.domRestrict x.val, ⟨x.val, x.property, rfl⟩⟩ := by
   have : Countable ↥C := hC.to_subtype
   have hfac : ∀ c : C, ∃ B : Set A, B.Countable ∧ ∃ ψ : C(B.domRestrict '' P, F c),
-      ∀ x : P, φ x c = ψ ⟨B.domRestrict x.1, ⟨x.1, x.2, rfl⟩⟩ := fun c ↦
+      ∀ x : P, φ x c = ψ ⟨B.domRestrict x.val, ⟨x.val, x.property, rfl⟩⟩ := fun c ↦
     exists_countable_factor_of_isClosed_metric hP
       ⟨fun x ↦ φ x c, (continuous_apply c).comp φ.continuous⟩
   choose B_of hB_cnt ψ_of hψ_of using hfac
   let B : Set A := C ∪ ⋃ c : C, B_of c
   have hBcnt : B.Countable := hC.union (Set.countable_iUnion hB_cnt)
-  let π : P → (B.domRestrict '' P) := fun x ↦ ⟨B.domRestrict x.1, ⟨x.1, x.2, rfl⟩⟩
+  let π : P → (B.domRestrict '' P) := fun x ↦ ⟨B.domRestrict x.val, ⟨x.val, x.property, rfl⟩⟩
   have hπ_cont : Continuous π :=
-    Continuous.subtype_mk ((Pi.continuous_domRestrict B).comp continuous_subtype_val) _
+    Continuous.subtype_mk ((Pi.continuous_domRestrict B).comp continuous_subtypeVal) _
   have hπ_surj : Function.Surjective π := by
     rintro ⟨z, x, hx, rfl⟩
     exact ⟨⟨x, hx⟩, rfl⟩
   have hfib : ∀ x₁ x₂ : P, π x₁ = π x₂ → φ x₁ = φ x₂ := by
     intro x₁ x₂ hπeq
-    have hBeq : B.domRestrict x₁.1 = B.domRestrict x₂.1 := congrArg Subtype.val hπeq
+    have hBeq : B.domRestrict x₁.val = B.domRestrict x₂.val := congrArg Subtype.val hπeq
     ext c
-    have hBc_eq : (B_of c).domRestrict x₁.1 = (B_of c).domRestrict x₂.1 := by
+    have hBc_eq : (B_of c).domRestrict x₁.val = (B_of c).domRestrict x₂.val := by
       ext ⟨a, ha⟩
       exact congr_fun hBeq ⟨a, Set.mem_union_right C (Set.mem_iUnion.mpr ⟨c, ha⟩)⟩
     rw [hψ_of c x₁, hψ_of c x₂]
@@ -297,7 +299,7 @@ theorem exists_nontrivial_countable_factor_witness :
     change (if false then (1 : ℝ) else 0) ≠ (if true then (1 : ℝ) else 0)
     norm_num
   have hBne : B.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     rintro rfl
     apply hne_val
     rw [hψ (fun _ ↦ false), hψ (fun _ ↦ true)]

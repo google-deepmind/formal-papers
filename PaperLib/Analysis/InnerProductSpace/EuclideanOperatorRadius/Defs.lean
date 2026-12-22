@@ -53,6 +53,11 @@ operator radius `w_e(T)` and Euclidean operator norm `‖T‖_e` of finite opera
   `ContinuousLinearMap.sum_norm_inner_sq_le_euclideanOpNorm_sq`,
   `ContinuousLinearMap.norm_inner_sq_add_le_euclideanOpNormPair_sq`: unit-sphere
   characterizations and bilinear scaling bounds for `euclideanOpNorm`.
+
+## References
+
+* Mohammad Sababheh, Hamid Reza Moradi, *Numerical Radius Bounds via the Euclidean Operator
+  Radius and Norm*, arXiv:2310.03966 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

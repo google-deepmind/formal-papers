@@ -14,7 +14,7 @@ import TauCeti.Algebra.Group.Subgroup.ModularLaw
 
 For any group $G$, arbitrary suprema (`sSup`, `⨆`) and arbitrary infima (`sInf`, `⨅`) of normal
 subgroups in `Subgroup G` remain normal, so the normal subgroups assemble into a complete
-sublattice `Subgroup.normalSublattice G : CompleteSublattice (Subgroup G)`. Because the subgroup
+sublattice `Subgroup.normalSublattice G: CompleteSublattice (Subgroup G)`. Because the subgroup
 join of two normal subgroups coincides with their pointwise set product, Dedekind's modular law
 makes `Subgroup.normalSublattice G` a modular lattice, canonically order-isomorphic to the lattice
 `Con G` of multiplicative congruence relations on $G$.
@@ -22,11 +22,11 @@ makes `Subgroup.normalSublattice G` a modular lattice, canonically order-isomorp
 The forgetful inclusion `Subgroup.normalSublattice G → Subgroup G` admits both a left adjoint
 (`Subgroup.normalClosureSubgroup`, forming a `GaloisInsertion`) and a right adjoint
 (`Subgroup.normalCoreSubgroup`, forming a `GaloisCoinsertion`), inducing the closure operator
-`Subgroup.normalClosureOperator G : ClosureOperator (Subgroup G)` whose closed elements are
+`Subgroup.normalClosureOperator G: ClosureOperator (Subgroup G)` whose closed elements are
 precisely the normal subgroups of $G$. Consequently, normal closure commutes with arbitrary joins
 and normal core commutes with arbitrary meets on `Subgroup G`.
 
-Along group homomorphisms $f : G \to G'$, normality reflects across saturated surjective images
+Along group homomorphisms $f: G \to G'$, normality reflects across saturated surjective images
 ($\ker f \le H$) and across injective images inside the range $f(G)$, surjective preimages and
 images commute with normal closure and normal core, preimage induces a contravariant `sInfHom`
 `Subgroup.normalSublatticeComap f`, and for any normal subgroup $N \trianglelefteq G$ the Fourth
@@ -67,7 +67,7 @@ principal filter of normal subgroups of $G$ containing $N$.
 
 ## Source correspondence
 
-- `\label{def:normal-sublattice-reflection}`:
+-
   `Subgroup.normalSublattice`, `Subgroup.normalSublattice_def`,
   `Subgroup.mem_normalSublattice_iff`, `Subgroup.instNormalCoeNormalSublattice`,
   `Subgroup.normalClosureSubgroup`, `Subgroup.normalClosureSubgroup_def`,
@@ -80,13 +80,13 @@ principal filter of normal subgroups of $G$ containing $N$.
   `Subgroup.mem_normalSublattice_ker_sign_fin_three`, `Subgroup.ker_sign_fin_three_ne_bot`,
   `Subgroup.ker_sign_fin_three_ne_top`, `Subgroup.exists_not_mem_normalSublattice_perm_fin_three`,
   `Subgroup.exists_proper_nontrivial_mem_normalSublattice_perm_fin_three`.
-- `\label{prop:normal-complete-modular-sublattice}`:
+-
   `Subgroup.normal_sInf` (together with Mathlib's `Subgroup.iSup_normal`,
   `Subgroup.biSup_normal`, `Subgroup.sSup_normal`, and `Subgroup.normal_iInf_normal`),
   `Subgroup.instIsModularLatticeNormalSublattice`, `Subgroup.normalSublatticeOrderIsoCon`,
   `Subgroup.normalSublatticeOrderIsoCon_def`, `Subgroup.normalSublatticeOrderIsoCon_apply`,
   `Subgroup.coe_normalSublatticeOrderIsoCon_symm_apply`.
-- `\label{thm:normal-closure-core-adjunctions}`:
+-
   `Subgroup.giNormalClosureSubgroup`, `Subgroup.normalClosureSubgroup_le_iff`,
   `Subgroup.normalClosureSubgroup_coe`, `Subgroup.gciNormalCoreSubgroup`,
   `Subgroup.coe_le_iff_le_normalCoreSubgroup`, `Subgroup.normalCoreSubgroup_coe`,
@@ -96,7 +96,7 @@ principal filter of normal subgroups of $G$ containing $N$.
   `Subgroup.normalCore_iInf`, `Subgroup.normalCore_sInf`, `Subgroup.normalCore_bot`,
   `Subgroup.normalCore_top`, `Subgroup.normalClosure_singleton_one`,
   `Subgroup.normalClosure_univ`, `Subgroup.normalClosure_bot`, `Subgroup.normalClosure_top`.
-- `\label{prop:hom-normality-reflection}`:
+-
   `Subgroup.normal_map_iff_of_surjective_of_ker_le`,
   `Subgroup.normal_subgroupOf_range_map_iff_of_injective`,
   `Subgroup.comap_normalCore_of_surjective`,
@@ -105,12 +105,17 @@ principal filter of normal subgroups of $G$ containing $N$.
   `Subgroup.normalSublatticeComap`, `Subgroup.normalSublatticeComap_def`,
   `Subgroup.coe_normalSublatticeComap_apply`, `Subgroup.normalSublatticeComap_id`,
   `Subgroup.normalSublatticeComap_comp`.
-- `\label{thm:quotient-normal-lattice-correspondence}`:
+-
   `QuotientGroup.normalSublatticeOrderIsoIci`, `QuotientGroup.normalSublatticeOrderIsoIci_def`,
   `QuotientGroup.coe_normalSublatticeOrderIsoIci_apply`,
   `QuotientGroup.coe_normalSublatticeOrderIsoIci_symm_apply`,
   `QuotientGroup.comap_mk'_normalCore`, `QuotientGroup.map_mk'_normalClosure`,
   `QuotientGroup.comap_mk'_normalClosure`.
+
+## References
+
+* Sekhar Jyoti Baishya, *On Leinster groups of order pqrs*, arXiv:1911.04829 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -127,7 +132,7 @@ variable {G : Type*} [Group G]
 theorem normal_sInf {S : Set (Subgroup G)} (hS : ∀ H ∈ S, H.Normal) :
     (sInf S).Normal := by
   rw [sInf_eq_iInf']
-  exact normal_iInf_normal fun H ↦ hS H.1 H.2
+  exact normal_iInf_normal fun H ↦ hS H.val H.property
 
 variable (G) in
 /-- The complete sublattice of `Subgroup G` consisting of all normal subgroups of `G`. -/
@@ -154,7 +159,7 @@ theorem mem_normalSublattice_iff {N : Subgroup G} :
 
 /-- Every element of `Subgroup.normalSublattice G` coerces to a normal subgroup of `G`. -/
 instance instNormalCoeNormalSublattice (N : normalSublattice G) : (N : Subgroup G).Normal :=
-  mem_normalSublattice_iff.mp N.2
+  mem_normalSublattice_iff.mp N.property
 
 /-- The complete sublattice `Subgroup.normalSublattice G` of normal subgroups of `G` is modular:
 whenever `x ≤ z` in `Subgroup.normalSublattice G`, `(x ⊔ y) ⊓ z ≤ x ⊔ (y ⊓ z)`. -/
@@ -175,7 +180,7 @@ congruences on `G`. -/
 def normalSublatticeOrderIsoCon : normalSublattice G ≃o Con G where
   toFun N := Subgroup.orderIsoCon ⟨(N : Subgroup G), inferInstance⟩
   invFun c := ⟨(Subgroup.orderIsoCon.symm c : Subgroup G),
-    mem_normalSublattice_iff.mpr (Subgroup.orderIsoCon.symm c).2⟩
+    mem_normalSublattice_iff.mpr (Subgroup.orderIsoCon.symm c).property⟩
   left_inv N := Subtype.ext <| congrArg Subtype.val
     (Subgroup.orderIsoCon.left_inv ⟨(N : Subgroup G), inferInstance⟩)
   right_inv c := Subgroup.orderIsoCon.right_inv c
@@ -638,13 +643,13 @@ def normalSublatticeOrderIsoIci (N : Subgroup G) [N.Normal] :
         Subgroup.mem_normalSublattice_iff.mpr (Subgroup.normal_comap (mk' N))⟩,
       Set.mem_Ici.mpr (le_comap_mk' N (K : Subgroup (G ⧸ N)))⟩
   invFun M :=
-    ⟨(M.1 : Subgroup G).map (mk' N),
+    ⟨(M.val : Subgroup G).map (mk' N),
       Subgroup.mem_normalSublattice_iff.mpr
         (Subgroup.Normal.map inferInstance (mk' N) (mk'_surjective N))⟩
   left_inv K := Subtype.ext <| Subgroup.map_comap_eq_self_of_surjective (mk'_surjective N) _
   right_inv M := Subtype.ext <| Subtype.ext <| by
-    change Subgroup.comap (mk' N) (Subgroup.map (mk' N) (M.1 : Subgroup G)) = (M.1 : Subgroup G)
-    have hNM : N ≤ (M.1 : Subgroup G) := Set.mem_Ici.mp M.2
+    change Subgroup.comap (mk' N) (Subgroup.map (mk' N) (M.val : Subgroup G)) = (M.val : Subgroup G)
+    have hNM : N ≤ (M.val : Subgroup G) := Set.mem_Ici.mp M.property
     rw [comap_map_mk', sup_eq_right.mpr hNM]
   map_rel_iff' := Subgroup.comap_le_comap_of_surjective (mk'_surjective N)
 

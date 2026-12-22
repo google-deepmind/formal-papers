@@ -83,6 +83,12 @@ martingale-difference noise, stochastic difference equations, and linear-quadrat
   `Matrix.quadForm_nonneg_of_schur`.
 - `MeasureTheory.hasUnitCondVar_rademacherBool`,
   `MeasureTheory.condExp_rademacherBool_bot`, `MeasureTheory.not_hasUnitCondVar_zero_bool`.
+
+## References
+
+* Yiwei Wu, Xun Li, Qingxin Meng, *Discrete-Time LQ Stochastic Two-Person Nonzero-Sum Difference
+  Games with Random Coefficients: Open-Loop Nash Equilibrium*, arXiv:2410.01741 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -117,7 +123,8 @@ private theorem exists_ae_norm_le_of_memLp_top {μ : Measure Ω}
     {E : Type*} [NormedAddCommGroup E] {f : Ω → E} (hf : MemLp f ∞ μ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ᵐ ω ∂μ, ‖f ω‖ ≤ C := by
   have hlt : eLpNormEssSup f μ < ∞ := by
-    rwa [← eLpNorm_exponent_top hf.aestronglyMeasurable]
+    rw [← eLpNorm_exponent_top hf.aestronglyMeasurable]
+    exact hf.eLpNorm_lt_top
   refine ⟨(eLpNormEssSup f μ).toReal, ENNReal.toReal_nonneg, ?_⟩
   filter_upwards [ae_le_eLpNormEssSup (f := f) (μ := μ)] with ω hω
   exact ENNReal.toReal_mono hlt.ne hω
@@ -212,7 +219,7 @@ theorem memLp_two_smul [IsFiniteMeasure μ] (hm : m ≤ mΩ) (hw : HasUnitCondVa
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {Z : Ω → E} (hZ : StronglyMeasurable[m] Z) (hZ2 : MemLp Z 2 μ) :
     MemLp (fun ω ↦ w ω • Z ω) 2 μ := by
-  rw [memLp_iff, hw.eLpNorm_two_smul_eq hm hZ]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, hw.eLpNorm_two_smul_eq hm hZ]
   exact hZ2.eLpNorm_lt_top
 
 /-- Weighting an `m`-strongly measurable integrable random vector by `w²` preserves integrability.
@@ -401,7 +408,7 @@ belongs to `L²(μ)`. -/
 theorem memLp_two_condExp_mul [IsFiniteMeasure μ] (hm : m ≤ mΩ) (hw : HasUnitCondVar μ m w)
     {Y : Ω → ℝ} (hY : MemLp Y 2 μ) :
     MemLp (μ[fun ω ↦ w ω * Y ω | m]) 2 μ := by
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
   exact (hw.eLpNorm_two_condExp_mul_le hm hY).trans_lt hY.eLpNorm_lt_top
 
 /-- The conditional expectation of `|w|` is bounded almost everywhere by `1`. -/

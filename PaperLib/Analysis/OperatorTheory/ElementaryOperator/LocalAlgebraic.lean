@@ -218,11 +218,11 @@ private lemma finiteDimensional_ker_mul {S₁ S₂ : Module.End K V}
     (h₂ : FiniteDimensional K (LinearMap.ker S₂)) :
     FiniteDimensional K (LinearMap.ker (S₁ * S₂)) := by
   let f : LinearMap.ker (S₁ * S₂) →ₗ[K] LinearMap.ker S₁ :=
-    { toFun := fun x ↦ ⟨S₂ x.1, x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add S₂ x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul S₂ c x.1) }
+    { toFun := fun x ↦ ⟨S₂ x.val, x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add S₂ x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul S₂ c x.val) }
   let g : LinearMap.ker f →ₗ[K] LinearMap.ker S₂ :=
-    { toFun := fun x ↦ ⟨x.1.1, Subtype.ext_iff.mp x.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, Subtype.ext_iff.mp x.property⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hfin_ker : FiniteDimensional K (LinearMap.ker f) := FiniteDimensional.of_injective g
     fun _ _ hab ↦ Subtype.ext (Subtype.ext (by simpa [g] using congrArg Subtype.val hab))
@@ -429,7 +429,7 @@ theorem not_finiteDimensional_strongDual (hE : ¬ FiniteDimensional 𝕜 E) :
 theorem finiteDimensional_of_isClosed_of_isCompactOperator_subtypeL {V : Submodule 𝕜 E}
     (hV : IsClosed (V : Set E)) (hcomp : IsCompactOperator V.subtypeL) :
     FiniteDimensional 𝕜 V :=
-  FiniteDimensional.of_isCompactOperator_id (hcomp.codRestrict (fun x : V ↦ x.2) hV)
+  FiniteDimensional.of_isCompactOperator_id (hcomp.codRestrict (fun x : V ↦ x.property) hV)
 
 end HahnBanachAndCompact
 

@@ -73,6 +73,9 @@ and asymptotic regularity in real inner product spaces.
 - D. Ariza-Ruiz, G. López-Acedo, and A. Nicolae, *The Asymptotic Behavior of the Composition of
   Firmly Nonexpansive Mappings*, Journal of Optimization Theory and Applications 167 (2015),
   no. 2, 409–429. DOI: 10.1007/s10957-015-0710-3.
+* Kay Barshad, Aviv Gibali, Simeon Reich, *Unrestricted Douglas-Rachford algorithms for solving
+  convex feasibility problems in Hilbert space*, arXiv:2204.00275 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

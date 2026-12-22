@@ -4,6 +4,7 @@ public import TauCeti.Algebra.Algebra.CyclicQuotient
 public import TauCeti.Algebra.Homology.DG.Algebra.Defs
 public import TauCeti.Algebra.Homology.DG.Coalgebra.Defs
 
+import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
@@ -111,7 +112,7 @@ theorem gradedCommutator_of_mem_left {𝒜 : ℤ → Submodule R A} [DirectSum.D
     {p : ℤ} {a : A} (ha : a ∈ 𝒜 p) (b : A) :
     gradedCommutator 𝒜 a b =
       a * b - (InternalGrading.ofDecomposition 𝒜).koszulTwist p b * a := by
-  rw [gradedCommutator_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [gradedCommutator_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem (ℳ := 𝒜) ha,
     ← DirectSum.lof_eq_of R ℤ (fun i : ℤ ↦ 𝒜 i), DirectSum.toModule_lof]
   simp
@@ -240,7 +241,7 @@ theorem gradedCommutator_one_left {𝒜 : ℤ → Submodule R A} [DirectSum.Deco
   | zero => simp
   | add x y hx hy => rw [map_add, hx, hy, add_zero]
   | @homogeneous q b =>
-    rw [gradedCommutator_of_mem (SetLike.one_mem_graded 𝒜) b.2, zero_mul, Int.negOnePow_zero,
+    rw [gradedCommutator_of_mem (SetLike.one_mem_graded 𝒜) b.property, zero_mul, Int.negOnePow_zero,
       one_smul, one_mul, mul_one, sub_self]
 
 /-- The graded commutator with `1` on the right vanishes identically. -/
@@ -251,7 +252,7 @@ theorem gradedCommutator_one_right {𝒜 : ℤ → Submodule R A} [DirectSum.Dec
   | zero => simp
   | add x y hx hy => rw [map_add, LinearMap.add_apply, hx, hy, add_zero]
   | @homogeneous p a =>
-    rw [gradedCommutator_of_mem a.2 (SetLike.one_mem_graded 𝒜), mul_zero, Int.negOnePow_zero,
+    rw [gradedCommutator_of_mem a.property (SetLike.one_mem_graded 𝒜), mul_zero, Int.negOnePow_zero,
       one_smul, mul_one, one_mul, sub_self]
 
 /-- The graded commutator with a scalar `algebraMap R A r` on the left vanishes identically. -/
@@ -375,7 +376,7 @@ theorem jacobi_of_decomposition [DirectSum.Decomposition ℒ] (hL : IsGradedLieA
   | add u v hu hv =>
     simp only [map_add, smul_add, hu, hv]
     abel
-  | @homogeneous r z => exact hL.jacobi hx hy z.2
+  | @homogeneous r z => exact hL.jacobi hx hy z.property
 
 end IsGradedLieAlgebra
 
@@ -431,7 +432,7 @@ theorem leibniz_of_map_eq_zero [DirectSum.Decomposition ℒ] (hL : IsDGLieAlgebr
   | zero => simp
   | add u v hu hv =>
     simp only [map_add, LinearMap.add_apply, hu, hv]
-  | @homogeneous p x => simp [hL.leibniz x.2 y, hy]
+  | @homogeneous p x => simp [hL.leibniz x.property y, hy]
 
 /-- Cycles `ker d` in a DG Lie algebra are closed under the Lie bracket. -/
 theorem bracket_mem_ker [DirectSum.Decomposition ℒ] (hL : IsDGLieAlgebra ℒ s bracket d)
@@ -455,13 +456,13 @@ theorem bracket_mem_range_right [DirectSum.Decomposition ℒ] (hL : IsDGLieAlgeb
   obtain ⟨v, rfl⟩ := hy
   rw [← DirectSum.sum_support_decompose ℒ x, map_sum, LinearMap.sum_apply]
   refine Submodule.sum_mem _ fun p _ ↦ ?_
-  have hxp : (DirectSum.decompose ℒ x p : L) ∈ ℒ p := (DirectSum.decompose ℒ x p).2
+  have hxp : (DirectSum.decompose ℒ x p : L) ∈ ℒ p := (DirectSum.decompose ℒ x p).property
   have hdx : d (DirectSum.decompose ℒ x p : L) = 0 := by
     rw [hL.isHomogeneous_d.map_decompose p x, _root_.LinearMap.mem_ker.mp hx]
     simp
   refine ⟨(p + s).negOnePow • bracket (DirectSum.decompose ℒ x p : L) v, ?_⟩
   rw [LinearMap.map_smul_of_tower, hL.leibniz hxp v, hdx, map_zero, LinearMap.zero_apply,
-    zero_add, negOnePow_smul_negOnePow_smul]
+    zero_add, Int.negOnePow_smul_negOnePow_smul]
 
 end IsDGLieAlgebra
 
@@ -549,7 +550,7 @@ theorem IsGradedLieModule.lie_act_of_decomposition {ℒ : ℤ → Submodule R L}
   | add u v hu hv =>
     simp only [map_add, smul_add, hu, hv]
     abel
-  | @homogeneous r m => exact hM.lie_act hx hy m.2
+  | @homogeneous r m => exact hM.lie_act hx hy m.property
 
 /-- Every graded Lie algebra of degree `s` acts on itself via the adjoint action `bracket`. -/
 theorem IsGradedLieAlgebra.isGradedLieModule_adjoint {ℒ : ℤ → Submodule R L} {s : ℤ}
@@ -607,7 +608,7 @@ theorem IsDGLieModule.act_mem_ker {ℒ : ℤ → Submodule R L} [DirectSum.Decom
     induction u using DirectSum.Decomposition.inductionOn ℒ with
     | zero => simp
     | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
-    | @homogeneous p a => simp [hM.leibniz a.2 m, _root_.LinearMap.mem_ker.mp hm]
+    | @homogeneous p a => simp [hM.leibniz a.property m, _root_.LinearMap.mem_ker.mp hm]
   rw [_root_.LinearMap.mem_ker, hleib x, _root_.LinearMap.mem_ker.mp hx, map_zero,
     LinearMap.zero_apply]
 
@@ -679,8 +680,8 @@ theorem gradedCommutatorSpan_le_ker_iff_homogeneous {𝒜 : ℤ → Submodule R 
       | zero => simp
       | add u v hu hv => simp [hu, hv]
       | @homogeneous q b =>
-        rw [gradedCommutator_of_mem a.2 b.2, map_sub, Units.smul_def, map_zsmul,
-          ← Units.smul_def, h a.2 b.2, sub_self]
+        rw [gradedCommutator_of_mem a.property b.property, map_sub, Units.smul_def, map_zsmul,
+          ← Units.smul_def, h a.property b.property, sub_self]
 
 /-- `gradedCommutatorSpan 𝒜` coincides with the `R`-span of homogeneous Koszul commutators. -/
 theorem gradedCommutatorSpan_eq_span_homogeneous (𝒜 : ℤ → Submodule R A)
@@ -700,8 +701,8 @@ theorem gradedCommutatorSpan_eq_span_homogeneous (𝒜 : ℤ → Submodule R A)
       | zero => simp
       | add u v hu hv => rw [map_add]; exact add_mem hu hv
       | @homogeneous q b =>
-        rw [gradedCommutator_of_mem a.2 b.2]
-        exact Submodule.subset_span ⟨p, q, a, b, a.2, b.2, rfl⟩
+        rw [gradedCommutator_of_mem a.property b.property]
+        exact Submodule.subset_span ⟨p, q, a, b, a.property, b.property, rfl⟩
   · rw [Submodule.span_le]
     rintro _ ⟨p, q, a, b, ha, hb, rfl⟩
     exact mul_sub_negOnePow_mem_gradedCommutatorSpan ha hb
@@ -927,7 +928,7 @@ theorem IsDGAlgebra.map_mem_gradedCommutatorSpan {𝒜 : ℤ → Submodule R A} 
     | zero => simp
     | add x y hx hy => rw [map_add, LinearMap.add_apply, map_add]; exact add_mem hx hy
     | @homogeneous p a =>
-      rw [hA.leibniz_gradedCommutator a.2 b, Units.smul_def]
+      rw [hA.leibniz_gradedCommutator a.property b, Units.smul_def]
       exact add_mem (gradedCommutator_mem_span (d (a : A)) b)
         (zsmul_mem (gradedCommutator_mem_span (a : A) (d b)) _)
   | zero => simp
@@ -1127,9 +1128,10 @@ theorem IsCyclicAlgebraPairing.map_gradedCommutator_one {G : InternalGrading R A
     | zero => simp
     | add u v hu hv => simp [hu, hv]
     | @homogeneous q b =>
-      rw [gradedCommutator_of_mem a.2 b.2, map_sub, LinearMap.sub_apply, Units.smul_def,
+      rw [gradedCommutator_of_mem a.property b.property, map_sub, LinearMap.sub_apply,
+        Units.smul_def,
         map_zsmul, LinearMap.smul_apply, ← Units.smul_def, hB.assoc, mul_one, hB.assoc, mul_one,
-        hB.symm a.2 b.2, negOnePow_smul_negOnePow_smul, sub_self]
+        hB.symm a.property b.property, Int.negOnePow_smul_negOnePow_smul, sub_self]
 
 end CyclicAlgebraPairing
 
@@ -1404,12 +1406,12 @@ theorem witness_isDGPairing_odd_degree :
         | zero => simp
         | of p y =>
           rw [DirectSum.coeAddMonoidHom_of]
-          rcases hmem y.2 with ⟨rfl, hy2⟩ | ⟨rfl, hy1⟩ | hy0
-          · have h0 : in0 y.1 = 0 := Subtype.ext (Prod.ext rfl hy2)
-            have h1 : in1 y.1 = y := Subtype.ext (Prod.ext rfl hy2.symm)
+          rcases hmem y.property with ⟨rfl, hy2⟩ | ⟨rfl, hy1⟩ | hy0
+          · have h0 : in0 y.val = 0 := Subtype.ext (Prod.ext rfl hy2)
+            have h1 : in1 y.val = y := Subtype.ext (Prod.ext rfl hy2.symm)
             simp [dec, h0, h1]
-          · have h1 : in1 y.1 = 0 := Subtype.ext (Prod.ext hy1 rfl)
-            have h0 : in0 y.1 = y := Subtype.ext (Prod.ext hy1.symm rfl)
+          · have h1 : in1 y.val = 0 := Subtype.ext (Prod.ext hy1 rfl)
+            have h0 : in0 y.val = y := Subtype.ext (Prod.ext hy1.symm rfl)
             simp [dec, h1, h0]
           · have hy : y = 0 := Subtype.ext hy0; subst hy; simp
         | add x y hx hy => simp [map_add, hx, hy] }

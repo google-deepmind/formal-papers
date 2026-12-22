@@ -1,11 +1,18 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+
+import Mathlib.Analysis.Analytic.Uniqueness
 /-!
 # Hankel Keyhole Contours and the Reciprocal Gamma Representation
 Three-rectangle stadium keyhole machinery for the Selberg–Delange method (Tenenbaum, GSM 163,
 Ch. II.5, §5.2–5.3; Titchmarsh, *The Theory of the Riemann Zeta-Function*, Ch. III).
-Formalizes `\label{def:sd-stadium-keyhole}`–`\label{thm:sd-slit-deform}`.
+Formalizes –.
+
+## References
+
+* Nicolas Robles, *Heath-Brown identities for fractional powers of $ζ$*, arXiv:2608.07198 (2026)
+  (source licensed under CC BY 4.0).
 -/
 public section
 namespace AnalyticNumberTheory
@@ -495,8 +502,8 @@ theorem differentiable_hankelGammaIntegral : Differentiable ℂ hankelGammaInteg
 
 /-- **Hankel's reciprocal Gamma representation**: `hankelGammaIntegral z = (Complex.Gamma z)⁻¹`. -/
 theorem hankelGammaIntegral_eq_inv_Gamma (z : ℂ) : hankelGammaIntegral z = (Gamma z)⁻¹ :=
-  (analyticOnNhd_univ_iff_differentiable.mpr differentiable_hankelGammaIntegral
-    ).eqOn_of_preconnected_of_eventuallyEq
+  AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
+    (analyticOnNhd_univ_iff_differentiable.mpr differentiable_hankelGammaIntegral)
     (analyticOnNhd_univ_iff_differentiable.mpr differentiable_one_div_Gamma)
     isPreconnected_univ (mem_univ (-1 / 2 : ℂ)) (by
       filter_upwards [((isOpen_lt continuous_const Complex.continuous_re).inter
@@ -627,9 +634,9 @@ theorem slitKeyholeIntegral_sub_one_pow {r ρ x : ℝ} (hρ : 0 < ρ) (hx : 1 < 
   have hpt : ∀ {s : ℂ}, s - 1 ≠ 0 → f s = (x : ℂ) ^ 2 * ((L : ℂ) ^ (w - (k : ℂ))) *
       hankelIntegrand (w - (k : ℂ)) ((s - 1) * (L : ℂ)) := fun {s} hs ↦ by
     have hlog : log ((s - 1) * (L : ℂ)) = log (s - 1) + log (L : ℂ) := by
-      rw [Complex.log, Complex.log, mul_comm (s - 1), arg_real_mul (s - 1) hL, norm_mul, norm_real,
-        Real.norm_eq_abs, abs_of_pos hL, Real.log_mul hL.ne' (norm_ne_zero_iff.mpr hs), ofReal_add,
-        ← ofReal_log hL.le]; ring
+      rw [Complex.log, Complex.log, mul_comm (s - 1), arg_ofReal_mul hL (s - 1), norm_mul,
+        norm_real, Real.norm_eq_abs, abs_of_pos hL,
+        Real.log_mul hL.ne' (norm_ne_zero_iff.mpr hs), ofReal_add, ← ofReal_log hL.le]; ring
     simp only [f, hankelIntegrand_def]
     rw [show s + 1 = 2 + (s - 1) by ring, cpow_add _ _ hxC, cpow_ofNat, cpow_def_of_ne_zero hxC,
       ← ofReal_log hx0.le, ← cpow_natCast (s - 1) k, ← cpow_add _ _ hs, cpow_def_of_ne_zero hs,

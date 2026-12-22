@@ -36,6 +36,11 @@ and deduce separability and infinite-dimensionality of `Lp ℂ 2 (bernoulliNoise
 * `ProbabilityTheory.separableSpace_bernoulliLp`,
   `ProbabilityTheory.not_finiteDimensional_bernoulliLp`: separability and infinite-dimensionality
   of `Lp ℂ 2 (bernoulliNoiseMeasure p hp)`.
+
+## References
+
+* Ce Wang, *The uniform measure for quantum walk on hypercube: A quantum Bernoulli noises
+  approach*, arXiv:2211.07948 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,7 +128,7 @@ private lemma integral_bernoulliChaosFun_mul
   let J : Finset ℕ := σ ∪ τ
   let g : ℕ → ℂ → ℂ := fun j z ↦ (if j ∈ σ then z else 1) * (if j ∈ τ then z else 1)
   have hprod : ∀ ω, bernoulliChaosFun p σ ω * bernoulliChaosFun p τ ω =
-      ∏ i : J, g i.1 (bernoulliStdVar p i.1 ω) := fun ω ↦ by
+      ∏ i : J, g i.val (bernoulliStdVar p i.val ω) := fun ω ↦ by
     rw [Finset.prod_coe_sort J (fun j ↦ g j (bernoulliStdVar p j ω)), Finset.prod_mul_distrib]
     have hσ : (∏ j ∈ J, if j ∈ σ then bernoulliStdVar p j ω else 1) = bernoulliChaosFun p σ ω := by
       rw [Finset.prod_ite_mem, Finset.inter_eq_right.mpr Finset.subset_union_left,
@@ -133,10 +138,10 @@ private lemma integral_bernoulliChaosFun_mul
         bernoulliChaosFun_def]
     rw [hσ, hτ]
   simp_rw [hprod]
-  have hind : iIndepFun (fun i : J ↦ bernoulliStdVar p i.1) μ :=
+  have hind : iIndepFun (fun i : J ↦ bernoulliStdVar p i.val) μ :=
     (iIndepFun_bernoulliStdVar p hp).precomp Subtype.val_injective
-  have hg_meas : ∀ i : J, Measurable (g i.1) := fun i ↦ by dsimp [g]; fun_prop
-  rw [hind.integral_fun_prod_comp (fun i ↦ (measurable_bernoulliStdVar p i.1).aemeasurable)
+  have hg_meas : ∀ i : J, Measurable (g i.val) := fun i ↦ by dsimp [g]; fun_prop
+  rw [hind.integral_fun_prod_comp (fun i ↦ (measurable_bernoulliStdVar p i.val).aemeasurable)
     (fun i ↦ (hg_meas i).aestronglyMeasurable),
     Finset.prod_coe_sort J (fun j ↦ ∫ ω, g j (bernoulliStdVar p j ω) ∂μ)]
   split_ifs with hστ

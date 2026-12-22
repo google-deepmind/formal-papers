@@ -46,6 +46,11 @@ seamlessly to `[Fintype V]`), guarding empty and small vertex sets cleanly in `�
   `maximalTwoDensity_pathGraph_three`, `isStrictlyTwoBalanced_completeGraph_fin_three`,
   `isStrictlyTwoBalanced_cycleGraph_four`, `isStrictlyTwoBalanced_completeGraph_fin_four`,
   `not_isStrictlyTwoBalanced_pathGraph_four`
+
+## References
+
+* Micha Christoph, Anders Martinsson, Raphael Steiner, Yuval Wigderson, *Resolution of the
+  Kohayakawa-Kreuter conjecture*, arXiv:2402.03045 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,7 +92,7 @@ private lemma ncard_edgeSet_induce_le_map [Finite V] {H : SimpleGraph W}
     (H.induce (S : Set W)).edgeSet.ncard ≤
       (G.induce ((S.map f.toEmbedding : Finset V) : Set V)).edgeSet.ncard :=
   ncard_edgeSet_le_of_copy
-    ⟨⟨fun x ↦ ⟨f x.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem f.toEmbedding x.2)⟩,
+    ⟨⟨fun x ↦ ⟨f x.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem f.toEmbedding x.property)⟩,
       fun hadj ↦ f.toHom.map_rel hadj⟩,
       fun _ _ h ↦ Subtype.ext (f.injective (congrArg Subtype.val h))⟩
 
@@ -116,20 +121,20 @@ private lemma ncard_edgeSet_induce_univ [Fintype V] (G : SimpleGraph V) :
 
 private lemma nonempty_iso_subgraph_induce (G : SimpleGraph V) (s : Set V) :
     Nonempty (((⊤ : G.Subgraph).induce s).coe ≃g G.induce s) :=
-  ⟨⟨Equiv.refl _, fun {a b} ↦ ⟨fun h ↦ ⟨a.2, b.2, h⟩, fun h ↦ h.2.2⟩⟩⟩
+  ⟨⟨Equiv.refl _, fun {a b} ↦ ⟨fun h ↦ ⟨a.property, b.property, h⟩, fun h ↦ h.2.2⟩⟩⟩
 
 private lemma nonempty_iso_map_of_injective {G : SimpleGraph V} {H : SimpleGraph W}
     (f : G →g H) (hf : Function.Injective f) (K : G.Subgraph) :
     Nonempty (K.coe ≃g (K.map f).coe) :=
   ⟨{ toEquiv :=
-      { toFun := fun x ↦ ⟨f x.1, ⟨x.1, x.2, rfl⟩⟩
-        invFun := fun y ↦ ⟨Classical.choose y.2, (Classical.choose_spec y.2).1⟩
+      { toFun := fun x ↦ ⟨f x.val, ⟨x.val, x.property, rfl⟩⟩
+        invFun := fun y ↦ ⟨Classical.choose y.property, (Classical.choose_spec y.property).1⟩
         left_inv := fun x ↦ Subtype.ext (hf (Classical.choose_spec
-          (show f x.1 ∈ (K.map f).verts from ⟨x.1, x.2, rfl⟩)).2)
-        right_inv := fun y ↦ Subtype.ext (Classical.choose_spec y.2).2 }
+          (show f x.val ∈ (K.map f).verts from ⟨x.val, x.property, rfl⟩)).2)
+        right_inv := fun y ↦ Subtype.ext (Classical.choose_spec y.property).2 }
      map_rel_iff' := fun {x y} ↦
-      ⟨fun ⟨_, _, hab, ha, hb⟩ ↦ by change K.Adj x.1 y.1; rw [← hf ha, ← hf hb]; exact hab,
-       fun hxy ↦ ⟨x.1, y.1, hxy, rfl, rfl⟩⟩ }⟩
+      ⟨fun ⟨_, _, hab, ha, hb⟩ ↦ by change K.Adj x.val y.val; rw [← hf ha, ← hf hb]; exact hab,
+       fun hxy ↦ ⟨x.val, y.val, hxy, rfl, rfl⟩⟩ }⟩
 
 private lemma ncard_edgeSet_subgraph_induce [Finite V] (G : SimpleGraph V) (s : Set V) :
     ((⊤ : G.Subgraph).induce s).coe.edgeSet.ncard = (G.induce s).edgeSet.ncard :=
@@ -139,8 +144,8 @@ private lemma ncard_edgeSet_subgraph_le_toFinset [Fintype V] (G : SimpleGraph V)
     [DecidablePred (· ∈ J.verts)] :
     J.coe.edgeSet.ncard ≤ (G.induce (J.verts.toFinset : Set V)).edgeSet.ncard :=
   ncard_edgeSet_le_of_copy
-    ⟨⟨fun x ↦ ⟨x.1, by simp⟩, fun hadj ↦ J.adj_sub hadj⟩,
-      fun _ _ h ↦ Subtype.ext (congrArg (fun z : (J.verts.toFinset : Set V) ↦ z.1) h)⟩
+    ⟨⟨fun x ↦ ⟨x.val, by simp⟩, fun hadj ↦ J.adj_sub hadj⟩,
+      fun _ _ h ↦ Subtype.ext (congrArg (fun z : (J.verts.toFinset : Set V) ↦ z.val) h)⟩
 
 private lemma three_le_natCard_of_two_le_ncard_edgeSet [Finite V] {G : SimpleGraph V}
     (h : 2 ≤ G.edgeSet.ncard) : 3 ≤ Nat.card V := by
@@ -171,7 +176,7 @@ private lemma subgraph_eq_top_of_verts_eq_univ_of_ncard_edgeSet_eq [Finite V] {G
     rw [Subgraph.top_adj] at hxy
     obtain ⟨e', he', heq⟩ := Finset.mem_image.mp (hEq ▸ (mem_edgeFinset.mpr hxy : s(x, y) ∈ _))
     induction e' using Sym2.ind with | _ a b =>
-    have hab : J.Adj a.1 b.1 := mem_edgeFinset.mp he'
+    have hab : J.Adj a.val b.val := mem_edgeFinset.mp he'
     rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact hab
     · exact J.adj_symm hab
@@ -188,9 +193,9 @@ private lemma twice_card_edgeFinset_induce (G : SimpleGraph V) [DecidableRel G.A
     2 * #(G.induce (S : Set V)).edgeFinset = ∑ u ∈ S, #(S.filter (G.Adj u)) := by
   rw [← (G.induce (S : Set V)).sum_degrees_eq_twice_card_edges, ← Finset.sum_coe_sort S]
   refine Finset.sum_congr rfl fun u _ ↦ ?_; rw [← card_neighborFinset_eq_degree]
-  exact Finset.card_bij (fun w _ ↦ w.1)
+  exact Finset.card_bij (fun w _ ↦ w.val)
     (fun w hw ↦ Finset.mem_filter.mpr
-      ⟨Finset.mem_coe.mp w.2, (mem_neighborFinset (G.induce (S : Set V)) u w).mp hw⟩)
+      ⟨Finset.mem_coe.mp w.property, (mem_neighborFinset (G.induce (S : Set V)) u w).mp hw⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun w hw ↦ ⟨⟨w, (Finset.mem_filter.mp hw).1⟩,
       (mem_neighborFinset (G.induce (S : Set V)) u ⟨w, (Finset.mem_filter.mp hw).1⟩).mpr
@@ -879,11 +884,11 @@ private lemma isAcyclic_subgraph_of_ne_top_cycleGraph {n : ℕ} (hn : 3 ≤ n)
   have hsub_T : ∀ x ∈ T, ∀ y, (cycleGraph (m + 3)).Adj x y → J.Adj x y ∧ y ∈ T := by
     rintro _ ⟨x, hx, rfl⟩ y hadj
     obtain ⟨u₁, u₂, hne12, hu₁, hu₂, h1, h2⟩ := cycle_two_neighbors_in_support hc hx
-    have hcardC : ((cycleGraph (m + 3)).neighborSet x.1).ncard = 2 := by
+    have hcardC : ((cycleGraph (m + 3)).neighborSet x.val).ncard = 2 := by
       rw [← coe_neighborFinset, Set.ncard_coe_finset, card_neighborFinset_eq_degree]
-      exact cycleGraph_degree_three_le (n := m) (v := x.1)
+      exact cycleGraph_degree_three_le (n := m) (v := x.val)
     have hpair_eq := Set.eq_of_subset_of_ncard_le
-      (show ({u₁.1, u₂.1} : Set (Fin (m + 3))) ⊆ (cycleGraph (m + 3)).neighborSet x.1 by
+      (show ({u₁.val, u₂.val} : Set (Fin (m + 3))) ⊆ (cycleGraph (m + 3)).neighborSet x.val by
         rintro z (rfl | rfl) <;> exact J.adj_sub (by assumption))
       (by rw [Set.ncard_pair (fun h ↦ hne12 (Subtype.ext h)), hcardC]) (Set.toFinite _)
     exact (hpair_eq.symm.subset hadj).elim (fun h ↦ h ▸ ⟨h1, ⟨u₁, hu₁, rfl⟩⟩)
@@ -893,10 +898,10 @@ private lemma isAcyclic_subgraph_of_ne_top_cycleGraph {n : ℕ} (hn : 3 ≤ n)
       intro a b p; induction p with
       | nil => exact id
       | @cons u w _ huw _ ih => intro hu; exact ih (hsub_T u hu w huw).2
-    obtain ⟨p⟩ := preconnected_cycleGraph (n := m + 3) v.1 y
+    obtain ⟨p⟩ := preconnected_cycleGraph (n := m + 3) v.val y
     exact hwalk p ⟨v, Walk.start_mem_support c, rfl⟩
   apply hJ; ext x y
-  · exact ⟨fun _ ↦ trivial, fun _ ↦ let ⟨x', _, hx'⟩ := hTuniv x; hx' ▸ x'.2⟩
+  · exact ⟨fun _ ↦ trivial, fun _ ↦ let ⟨x', _, hx'⟩ := hTuniv x; hx' ▸ x'.property⟩
   · exact ⟨fun hxy ↦ J.adj_sub hxy, fun hxy ↦ (hsub_T x (hTuniv x) y hxy).1⟩
 
 private lemma maximalTwoDensity_le_one_of_isAcyclic [Finite V] {G : SimpleGraph V}
@@ -1218,15 +1223,15 @@ theorem exists_isStrictlyTwoBalanced_subgraph [Finite V] (G : SimpleGraph V) :
   have hs_ne : s.Nonempty := ⟨⊤, (Subgraph.topIso (G := G)).maximalTwoDensity_eq⟩
   obtain ⟨H, hHmem, hHmin⟩ := Set.Finite.exists_minimal (Set.toFinite s) hs_ne
   refine ⟨H, ?_, hHmem⟩; intro K hKne; let K' : G.Subgraph := K.map H.hom
-  have hK'le : K' ≤ H := ⟨fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2, fun _ _ ⟨_, _, hxy, ha, hb⟩ ↦
+  have hK'le : K' ≤ H := ⟨fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property, fun _ _ ⟨_, _, hxy, ha, hb⟩ ↦
     ha ▸ hb ▸ K.adj_sub hxy⟩
   have hK'ne : K' ≠ H := fun heq ↦ hKne (by
     ext x y
     · exact ⟨fun _ ↦ trivial, fun _ ↦
-        let ⟨_, hz, hzx⟩ := show x.1 ∈ K'.verts by rw [heq]; exact x.2
+        let ⟨_, hz, hzx⟩ := show x.val ∈ K'.verts by rw [heq]; exact x.property
         (Subtype.ext hzx) ▸ hz⟩
     · exact ⟨fun hxy ↦ K.adj_sub hxy, fun hxy ↦
-        let ⟨_, _, hab, ha, hb⟩ := show K'.Adj x.1 y.1 by rw [heq]; exact hxy
+        let ⟨_, _, hab, ha, hb⟩ := show K'.Adj x.val y.val by rw [heq]; exact hxy
         (Subtype.ext ha) ▸ (Subtype.ext hb) ▸ hab⟩)
   obtain ⟨hiso⟩ := nonempty_iso_map_of_injective H.hom Subtype.val_injective K
   refine lt_of_le_of_ne (maximalTwoDensity_le_of_isContained K.coe_isContained) fun heq ↦ ?_
@@ -1452,7 +1457,7 @@ theorem not_isStrictlyTwoBalanced_pathGraph_four : ¬ (pathGraph 4).IsStrictlyTw
         simp only [Subgraph.coe_adj, J, Subgraph.induce_adj, Subgraph.top_adj]
         refine ⟨by change a.val < 3; omega, by change b.val < 3; omega, ?_⟩
         fin_cases a <;> fin_cases b <;> simp_all [pathGraph_adj]⟩,
-      fun _ _ h ↦ Fin.ext (congrArg (fun x : J.verts ↦ x.1.val) h)⟩⟩
+      fun _ _ h ↦ Fin.ext (congrArg (fun x : J.verts ↦ x.val.val) h)⟩⟩
   have hge1 : 1 ≤ J.coe.maximalTwoDensity := by
     rw [← maximalTwoDensity_pathGraph_three]; exact maximalTwoDensity_le_of_isContained hP3
   linarith

@@ -70,11 +70,11 @@ theorem mixedVolume_eq_convex_mixedVolume {n : ℕ}
 def consBody {n : ℕ} (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
     Fin n → ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-  fun r ↦ if hr : r.1 = 0 then K else C ⟨r.1 - 1, by omega⟩
+  fun r ↦ if hr : r.val = 0 then K else C ⟨r.val - 1, by omega⟩
 
 theorem consBody_def {n : ℕ} (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
-    consBody K C = fun r ↦ if hr : r.1 = 0 then K else C ⟨r.1 - 1, by omega⟩ := (rfl)
+    consBody K C = fun r ↦ if hr : r.val = 0 then K else C ⟨r.val - 1, by omega⟩ := (rfl)
 
 @[simp, grind =]
 theorem consBody_zero {n : ℕ} (hn : 1 ≤ n) (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
@@ -84,7 +84,7 @@ theorem consBody_zero {n : ℕ} (hn : 1 ≤ n) (K : ConvexBody (EuclideanSpace �
 @[simp, grind =]
 theorem consBody_add_one {n : ℕ} (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) (i : Fin (n - 1)) :
-    consBody K C ⟨i.1 + 1, by omega⟩ = C i := by simp [consBody_def]
+    consBody K C ⟨i.val + 1, by omega⟩ = C i := by simp [consBody_def]
 
 @[simp, grind =]
 theorem consBody_tailIdx {n : ℕ} (hn : 1 ≤ n) (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
@@ -98,10 +98,10 @@ theorem consBody_tailIdx {n : ℕ} (hn : 1 ≤ n) (K : ConvexBody (EuclideanSpac
 theorem consBody_eq_finCons_comp {n : ℕ} (hn : 1 ≤ n) (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
     consBody K C = Fin.cons K C ∘ finCongr (show n = n - 1 + 1 by omega) := by
-  funext r; rw [Function.comp_apply]; by_cases hr : r.1 = 0
+  funext r; rw [Function.comp_apply]; by_cases hr : r.val = 0
   · rw [show finCongr (show n = n - 1 + 1 by omega) r = 0 from Fin.ext hr, Fin.cons_zero]
     simp [consBody_def, hr]
-  · let j : Fin (n - 1) := ⟨r.1 - 1, by omega⟩
+  · let j : Fin (n - 1) := ⟨r.val - 1, by omega⟩
     rw [show finCongr (show n = n - 1 + 1 by omega) r = j.succ from Fin.ext (by dsimp [j]; omega),
       Fin.cons_succ]
     simp [consBody_def, hr, j]
@@ -116,11 +116,11 @@ theorem consBody_eq_finCons {m : ℕ} (K : ConvexBody (EuclideanSpace ℝ (Fin (
 def consTail {n : ℕ} (L : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
     Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-  fun i ↦ if hi : i.1 = 0 then L else A ⟨i.1 - 1, by omega⟩
+  fun i ↦ if hi : i.val = 0 then L else A ⟨i.val - 1, by omega⟩
 
 theorem consTail_def {n : ℕ} (L : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
-    consTail L A = fun i ↦ if hi : i.1 = 0 then L else A ⟨i.1 - 1, by omega⟩ := (rfl)
+    consTail L A = fun i ↦ if hi : i.val = 0 then L else A ⟨i.val - 1, by omega⟩ := (rfl)
 
 @[simp, grind =]
 theorem consTail_zero {n : ℕ} (hn : 2 ≤ n) (L : ConvexBody (EuclideanSpace ℝ (Fin n)))
@@ -130,7 +130,7 @@ theorem consTail_zero {n : ℕ} (hn : 2 ≤ n) (L : ConvexBody (EuclideanSpace �
 @[simp, grind =]
 theorem consTail_add_one {n : ℕ} (L : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n))) (j : Fin (n - 2)) :
-    consTail L A ⟨j.1 + 1, by omega⟩ = A j := by simp [consTail_def]
+    consTail L A ⟨j.val + 1, by omega⟩ = A j := by simp [consTail_def]
 
 @[simp, grind =]
 theorem consBody_consTail {n : ℕ} (K L : ConvexBody (EuclideanSpace ℝ (Fin n)))
@@ -147,8 +147,8 @@ private lemma consBody_eq_update_zero {n : ℕ} (hn : 1 ≤ n)
 private lemma consBody_update_tail {n : ℕ} (K X : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) (i : Fin (n - 1)) :
     consBody K (Function.update C i X) =
-      Function.update (consBody K C) ⟨i.1 + 1, by omega⟩ X := by
-  funext r; by_cases hr : r = ⟨i.1 + 1, by omega⟩
+      Function.update (consBody K C) ⟨i.val + 1, by omega⟩ X := by
+  funext r; by_cases hr : r = ⟨i.val + 1, by omega⟩
   · subst hr; simp
   · rw [Function.update_of_ne hr]; rcases r with ⟨_ | m, hm⟩
     · simp
@@ -168,25 +168,25 @@ private lemma sphere_val_ne_zero {E : Type*} [NormedAddCommGroup E] (u : Metric.
 /-- Continuous restriction of a convex body's inner support function to the unit sphere. -/
 def innerSupportFunOnSphere {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] (K : ConvexBody E) : C(Metric.sphere (0 : E) 1, ℝ) where
-  toFun u := K.innerSupportFun u.1
+  toFun u := K.innerSupportFun u.val
   continuous_toFun := (K.continuous_supportFun_closedBall.comp
-    (Continuous.subtype_mk ((InnerProductSpace.toDual ℝ E).continuous.comp continuous_subtype_val)
+    (Continuous.subtype_mk ((InnerProductSpace.toDual ℝ E).continuous.comp continuous_subtypeVal)
       fun u ↦ by simp [norm_eq_of_mem_sphere u])).congr fun u ↦
-    (K.innerSupportFun_eq_supportFun_toDual u.1).symm
+    (K.innerSupportFun_eq_supportFun_toDual u.val).symm
 
 theorem innerSupportFunOnSphere_def {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] (K : ConvexBody E) :
-    (innerSupportFunOnSphere K : Metric.sphere (0 : E) 1 → ℝ) = fun u ↦ K.innerSupportFun u.1 :=
+    (innerSupportFunOnSphere K : Metric.sphere (0 : E) 1 → ℝ) = fun u ↦ K.innerSupportFun u.val :=
   (rfl)
 
 @[simp, grind =]
 theorem innerSupportFunOnSphere_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] (K : ConvexBody E) (u : Metric.sphere (0 : E) 1) :
-    (innerSupportFunOnSphere K : Metric.sphere (0 : E) 1 → ℝ) u = K.innerSupportFun u.1 := (rfl)
+    (innerSupportFunOnSphere K : Metric.sphere (0 : E) 1 → ℝ) u = K.innerSupportFun u.val := (rfl)
 
 theorem le_iff_forall_innerSupportFun_sphere_le {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {K L : ConvexBody E} :
-    K ≤ L ↔ ∀ u : Metric.sphere (0 : E) 1, K.innerSupportFun u.1 ≤ L.innerSupportFun u.1 := by
+    K ≤ L ↔ ∀ u : Metric.sphere (0 : E) 1, K.innerSupportFun u.val ≤ L.innerSupportFun u.val := by
   refine ⟨fun hKL u ↦ ?_, fun hle ↦ le_iff_forall_supportFun_le.mpr fun φ ↦ ?_⟩
   · simp_rw [innerSupportFun_eq_supportFun_toDual]; exact le_iff_forall_supportFun_le.mp hKL _
   · set v : E := (InnerProductSpace.toDual ℝ E).symm φ
@@ -196,13 +196,14 @@ theorem le_iff_forall_innerSupportFun_sphere_le {E : Type*} [NormedAddCommGroup 
     · simp [hv, innerSupportFun_zero]
     · have hpos : 0 < ‖v‖ := norm_pos_iff.mpr hv
       let u : Metric.sphere (0 : E) 1 := ⟨‖v‖⁻¹ • v, by simp [norm_smul, inv_mul_cancel₀ hpos.ne']⟩
-      rw [show v = ‖v‖ • u.1 by simp [u, smul_smul, mul_inv_cancel₀ hpos.ne'],
-        K.innerSupportFun_smul_of_nonneg u.1 hpos.le, L.innerSupportFun_smul_of_nonneg u.1 hpos.le]
+      rw [show v = ‖v‖ • u.val by simp [u, smul_smul, mul_inv_cancel₀ hpos.ne'],
+        K.innerSupportFun_smul_of_nonneg u.val hpos.le, L.innerSupportFun_smul_of_nonneg u.val
+            hpos.le]
       exact mul_le_mul_of_nonneg_left (hle u) hpos.le
 
 theorem eq_iff_forall_innerSupportFun_sphere_eq {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {K L : ConvexBody E} :
-    K = L ↔ ∀ u : Metric.sphere (0 : E) 1, K.innerSupportFun u.1 = L.innerSupportFun u.1 :=
+    K = L ↔ ∀ u : Metric.sphere (0 : E) 1, K.innerSupportFun u.val = L.innerSupportFun u.val :=
   ⟨fun h _ ↦ h ▸ rfl, fun h ↦ le_antisymm
     (le_iff_forall_innerSupportFun_sphere_le.mpr fun u ↦ (h u).le)
     (le_iff_forall_innerSupportFun_sphere_le.mpr fun u ↦ (h u).ge)⟩
@@ -210,7 +211,7 @@ theorem eq_iff_forall_innerSupportFun_sphere_eq {E : Type*} [NormedAddCommGroup 
 theorem abs_innerSupportFun_sphere_sub_le_dist {n : ℕ}
     (K L : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    |K.innerSupportFun u.1 - L.innerSupportFun u.1| ≤ dist K L := by
+    |K.innerSupportFun u.val - L.innerSupportFun u.val| ≤ dist K L := by
   let E := EuclideanSpace ℝ (Fin n)
   rw [dist_eq_sSup_closedBall_abs_supportFun_sub, innerSupportFun_eq_supportFun_toDual,
     innerSupportFun_eq_supportFun_toDual]
@@ -218,7 +219,7 @@ theorem abs_innerSupportFun_sphere_sub_le_dist {n : ℕ}
     (LipschitzWith.of_dist_le_mul (K := ⟨_, M.sSup_norm_image_nonneg⟩) fun g₁ g₂ ↦ by
       rw [Real.dist_eq, dist_eq_norm]; exact M.abs_supportFun_sub_le g₁ g₂).continuous
   exact le_csSup ((isCompact_closedBall (0 : StrongDual ℝ E) 1).image
-    ((hlip K).sub (hlip L)).abs).bddAbove ⟨InnerProductSpace.toDual ℝ E u.1,
+    ((hlip K).sub (hlip L)).abs).bddAbove ⟨InnerProductSpace.toDual ℝ E u.val,
     by simp [norm_eq_of_mem_sphere u], rfl⟩
 
 /-- Positively `1`-homogeneous functions `EuclideanSpace ℝ (Fin n) → ℝ` that are `C²` on `{0}ᶜ`. -/
@@ -243,8 +244,8 @@ theorem IsC2Plus.innerSupportFun_mem_homogC2Submodule {n : ℕ}
   ⟨(isC2Plus_iff.mp hK).1, fun x _ hc ↦ K.innerSupportFun_smul_of_nonneg x hc⟩
 
 theorem unitBall_innerSupportFun_mem_homogC2Submodule (n : ℕ) :
-    (unitBall n).innerSupportFun ∈ homogC2Submodule n :=
-  (isC2Plus_unitBall n).innerSupportFun_mem_homogC2Submodule
+    (closedUnitBall (EuclideanSpace ℝ (Fin n))).innerSupportFun ∈ homogC2Submodule n :=
+  (isC2Plus_closedUnitBall n).innerSupportFun_mem_homogC2Submodule
 
 theorem inner_left_mem_homogC2Submodule {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) :
     (fun x ↦ ⟪v, x⟫) ∈ homogC2Submodule n :=
@@ -252,28 +253,31 @@ theorem inner_left_mem_homogC2Submodule {n : ℕ} (v : EuclideanSpace ℝ (Fin n
     fun x c _ ↦ real_inner_smul_right v x c⟩
 
 theorem homogC2Submodule_ext_sphere {n : ℕ} {f g : homogC2Submodule n}
-    (h : ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, f.1 u.1 = g.1 u.1) : f = g := by
+    (h : ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, f.val u.val = g.val u.val) : f =
+        g := by
   ext x; by_cases hx : x = 0
-  · subst hx; rw [apply_zero_of_mem_homogC2Submodule f.2, apply_zero_of_mem_homogC2Submodule g.2]
+  · subst hx; rw [apply_zero_of_mem_homogC2Submodule f.property,
+      apply_zero_of_mem_homogC2Submodule g.property]
   · have hpos : 0 < ‖x‖ := norm_pos_iff.mpr hx
     let u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
       ⟨‖x‖⁻¹ • x, by simp [norm_smul, inv_mul_cancel₀ hpos.ne']⟩
-    rw [show x = ‖x‖ • u.1 by simp [u, smul_smul, mul_inv_cancel₀ hpos.ne'],
-      f.2.2 u.1 ‖x‖ hpos.le, g.2.2 u.1 ‖x‖ hpos.le, h u]
+    rw [show x = ‖x‖ • u.val by simp [u, smul_smul, mul_inv_cancel₀ hpos.ne'],
+      f.property.2 u.val ‖x‖ hpos.le, g.property.2 u.val ‖x‖ hpos.le, h u]
 
 theorem nontrivial_homogC2Submodule {n : ℕ} (hn : 1 ≤ n) : Nontrivial (homogC2Submodule n) := by
-  refine ⟨⟨(unitBall n).innerSupportFun, unitBall_innerSupportFun_mem_homogC2Submodule n⟩, 0, ?_⟩
+  refine ⟨⟨(closedUnitBall (EuclideanSpace ℝ (Fin n))).innerSupportFun,
+    unitBall_innerSupportFun_mem_homogC2Submodule n⟩, 0, ?_⟩
   intro h; have hv := congrFun (congrArg Subtype.val h) (EuclideanSpace.single ⟨0, hn⟩ 1)
-  simp [PiLp.norm_single] at hv
+  simp at hv
 
 theorem exists_isC2Plus_innerSupportFun_eq_add_smul {n : ℕ} {f : EuclideanSpace ℝ (Fin n) → ℝ}
     (hf : f ∈ homogC2Submodule n) :
     ∃ δ > 0, ∀ t : ℝ, |t| < δ →
       ∃ K : ConvexBody (EuclideanSpace ℝ (Fin n)),
-        K.IsC2Plus ∧ K.innerSupportFun = (unitBall n).innerSupportFun + t • f :=
+        K.IsC2Plus ∧ K.innerSupportFun = (closedUnitBall _).innerSupportFun + t • f :=
   let ⟨δ, hδ, hpert⟩ := exists_pos_isC2Plus_norm_add_smul hf.1 hf.2
   ⟨δ, hδ, fun t ht ↦ let ⟨K, hK, hK_eq⟩ := hpert t ht
-    ⟨K, hK, by ext x; simp [hK_eq, innerSupportFun_unitBall]⟩⟩
+    ⟨K, hK, by ext x; simp [hK_eq, innerSupportFun_closedUnitBall]⟩⟩
 
 theorem exists_isC2Plus_sub_of_mem_homogC2Submodule {n : ℕ} {f : EuclideanSpace ℝ (Fin n) → ℝ}
     (hf : f ∈ homogC2Submodule n) :
@@ -284,15 +288,15 @@ theorem exists_isC2Plus_sub_of_mem_homogC2Submodule {n : ℕ} {f : EuclideanSpac
 /-- Linear restriction map from `homogC2Submodule n` to `C(S^{n-1}, ℝ)`. -/
 def homogC2RestrictSphere (n : ℕ) :
     homogC2Submodule n →ₗ[ℝ] C(Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ℝ) where
-  toFun f := { toFun := fun u ↦ f.1 u.1, continuous_toFun :=
-    f.2.1.continuousOn.comp_continuous continuous_subtype_val sphere_val_ne_zero }
+  toFun f := { toFun := fun u ↦ f.val u.val, continuous_toFun :=
+    f.property.1.continuousOn.comp_continuous continuous_subtypeVal sphere_val_ne_zero }
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 @[simp, grind =]
 theorem homogC2RestrictSphere_apply {n : ℕ} (f : homogC2Submodule n)
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    homogC2RestrictSphere n f u = f.1 u.1 := (rfl)
+    homogC2RestrictSphere n f u = f.val u.val := (rfl)
 
 theorem homogC2RestrictSphere_injective (n : ℕ) :
     Function.Injective (homogC2RestrictSphere n) := fun _ _ h ↦
@@ -325,26 +329,26 @@ private lemma sup_mem_sphereSupportDiffSubmodule {n : ℕ}
       ((A.innerSupportFun_add_le x y).trans (add_le_add (le_max_left _ _) (le_max_left _ _)))
       ((B.innerSupportFun_add_le x y).trans (add_le_add (le_max_right _ _) (le_max_right _ _)))),
     L₁ + L₂, ?_⟩
-  ext u; simp only [ContinuousMap.sup_apply, ContinuousMap.coe_sub, Pi.sub_apply,
+  ext u; simp only [ContinuousMap.sup_apply, FunLike.coe_sub, Pi.sub_apply,
     innerSupportFunOnSphere_apply, innerSupportFun_ofInnerSupportFun, h, A, B, innerSupportFun_add]
-  have hmax : max (K₁.innerSupportFun u.1 + L₂.innerSupportFun u.1)
-        (K₂.innerSupportFun u.1 + L₁.innerSupportFun u.1) =
-      max (K₁.innerSupportFun u.1 - L₁.innerSupportFun u.1)
-        (K₂.innerSupportFun u.1 - L₂.innerSupportFun u.1) +
-      (L₁.innerSupportFun u.1 + L₂.innerSupportFun u.1) := by rw [sup_add]; congr 1 <;> ring
+  have hmax : max (K₁.innerSupportFun u.val + L₂.innerSupportFun u.val)
+        (K₂.innerSupportFun u.val + L₁.innerSupportFun u.val) =
+      max (K₁.innerSupportFun u.val - L₁.innerSupportFun u.val)
+        (K₂.innerSupportFun u.val - L₂.innerSupportFun u.val) +
+      (L₁.innerSupportFun u.val + L₂.innerSupportFun u.val) := by rw [sup_add]; congr 1 <;> ring
   linarith
 
 private lemma one_eq_sphereSupportDiff (n : ℕ) :
     (1 : C(Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ℝ)) =
-      innerSupportFunOnSphere (unitBall n) - innerSupportFunOnSphere 0 := by
-  ext u; change 1 = (unitBall n).innerSupportFun u.1 -
-    (0 : ConvexBody (EuclideanSpace ℝ (Fin n))).innerSupportFun u.1
-  rw [innerSupportFun_unitBall, norm_eq_of_mem_sphere u,
+      innerSupportFunOnSphere (closedUnitBall _) - innerSupportFunOnSphere 0 := by
+  ext u; change 1 = (closedUnitBall (EuclideanSpace ℝ (Fin n))).innerSupportFun u.val -
+    (0 : ConvexBody (EuclideanSpace ℝ (Fin n))).innerSupportFun u.val
+  rw [innerSupportFun_closedUnitBall, norm_eq_of_mem_sphere u,
     innerSupportFun_eq_supportFun_toDual, supportFun_zero, sub_zero]
 
 private lemma one_mem_sphereSupportDiffSubmodule (n : ℕ) :
     (1 : C(Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ℝ)) ∈
-      sphereSupportDiffSubmodule n := ⟨unitBall n, 0, one_eq_sphereSupportDiff n⟩
+      sphereSupportDiffSubmodule n := ⟨closedUnitBall _, 0, one_eq_sphereSupportDiff n⟩
 
 /-- Uniform density of `homogC2RestrictSphere n` in `C(S^{n-1}, ℝ)`. -/
 theorem dense_range_homogC2RestrictSphere (n : ℕ) :
@@ -356,7 +360,7 @@ theorem dense_range_homogC2RestrictSphere (n : ℕ) :
     have h := (sphereSupportDiffSubmodule n).neg_mem (sup_mem_sphereSupportDiffSubmodule
       ((sphereSupportDiffSubmodule n).neg_mem hφ) ((sphereSupportDiffSubmodule n).neg_mem hψ))
     rwa [show -((-φ) ⊔ (-ψ)) = φ ⊓ ψ from by
-      ext u; simp only [ContinuousMap.neg_apply, ContinuousMap.sup_apply, ContinuousMap.inf_apply]
+      ext u; simp only [neg_apply, ContinuousMap.sup_apply, ContinuousMap.inf_apply]
       rcases le_total (φ u) (ψ u) with hle | hle <;> simp [hle]] at h
   have hD_dense : closure D = ⊤ := by
     refine ContinuousMap.sublattice_closure_eq_top D ⟨1, one_mem_sphereSupportDiffSubmodule n⟩
@@ -364,25 +368,27 @@ theorem dense_range_homogC2RestrictSphere (n : ℕ) :
     by_cases hxy : x = y
     · subst hxy; exact ⟨v x • 1, (sphereSupportDiffSubmodule n).smul_mem (v x)
         (one_mem_sphereSupportDiffSubmodule n), by simp, by simp⟩
-    · have hne : ⟪x.1 - y.1, x.1⟫ ≠ ⟪x.1 - y.1, y.1⟫ := fun heq ↦ hxy (Subtype.ext (sub_eq_zero.mp
-        ((@inner_self_eq_zero ℝ E _ _ _ (x.1 - y.1)).mp (by rw [inner_sub_right, heq, sub_self]))))
-      let w : E := x.1 - y.1; let c : ℝ := (v x - v y) / (⟪w, x.1⟫ - ⟪w, y.1⟫)
-      let d : ℝ := v y - c * ⟪w, y.1⟫
+    · have hne : ⟪x.val - y.val, x.val⟫ ≠ ⟪x.val - y.val, y.val⟫ :=
+        fun heq ↦ hxy (Subtype.ext (sub_eq_zero.mp
+        ((@inner_self_eq_zero ℝ E _ _ _ (x.val -
+            y.val)).mp (by rw [inner_sub_right, heq, sub_self]))))
+      let w : E := x.val - y.val; let c : ℝ := (v x - v y) / (⟪w, x.val⟫ - ⟪w, y.val⟫)
+      let d : ℝ := v y - c * ⟪w, y.val⟫
       let F : homogC2Submodule n := ⟨fun z ↦ c * ⟪w, z⟫ + d * ‖z‖,
         (homogC2Submodule n).add_mem
           ((homogC2Submodule n).smul_mem c (inner_left_mem_homogC2Submodule w))
           ((homogC2Submodule n).smul_mem d (by
-            simpa [funext (innerSupportFun_unitBall n)] using
+            simpa [funext innerSupportFun_closedUnitBall] using
               unitBall_innerSupportFun_mem_homogC2Submodule n))⟩
-      obtain ⟨K, L, _, _, hKL⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule F.2
+      obtain ⟨K, L, _, _, hKL⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule F.property
       have hKL_pt (z : E) : K.innerSupportFun z - L.innerSupportFun z = c * ⟪w, z⟫ + d * ‖z‖ :=
         (congrFun hKL z).symm
       refine ⟨innerSupportFunOnSphere K - innerSupportFunOnSphere L, ⟨K, L, rfl⟩, ?_, ?_⟩
-      · change K.innerSupportFun x.1 - L.innerSupportFun x.1 = v x
-        rw [hKL_pt x.1, norm_eq_of_mem_sphere x, mul_one]; dsimp only [c, d]
+      · change K.innerSupportFun x.val - L.innerSupportFun x.val = v x
+        rw [hKL_pt x.val, norm_eq_of_mem_sphere x, mul_one]; dsimp only [c, d]
         linarith [div_mul_cancel₀ (v x - v y) (sub_ne_zero.mpr hne)]
-      · change K.innerSupportFun y.1 - L.innerSupportFun y.1 = v y
-        rw [hKL_pt y.1, norm_eq_of_mem_sphere y, mul_one]; dsimp only [d]; ring
+      · change K.innerSupportFun y.val - L.innerSupportFun y.val = v y
+        rw [hKL_pt y.val, norm_eq_of_mem_sphere y, mul_one]; dsimp only [d]; ring
   rw [Metric.dense_iff]; intro f ε hε
   obtain ⟨φ, ⟨K, L, rfl⟩, hφ_dist⟩ :=
     Metric.mem_closure_iff.mp (by rw [hD_dense]; trivial : f ∈ closure D) (ε / 2) (half_pos hε)
@@ -397,16 +403,16 @@ theorem dense_range_homogC2RestrictSphere (n : ℕ) :
   refine add_lt_add ((ContinuousMap.dist_lt_iff (half_pos hε)).mpr fun u ↦ ?_) (by rwa [dist_comm])
   rw [Real.dist_eq]
   have hb (X Y : ConvexBody E) (hXY : dist X Y < ε / 4) :
-      |X.innerSupportFun u.1 - Y.innerSupportFun u.1| < ε / 4 :=
+      |X.innerSupportFun u.val - Y.innerSupportFun u.val| < ε / 4 :=
     (abs_innerSupportFun_sphere_sub_le_dist X Y u).trans_lt hXY
-  change |(K'.innerSupportFun u.1 - L'.innerSupportFun u.1) -
-    (K.innerSupportFun u.1 - L.innerSupportFun u.1)| < ε / 2
-  calc |(K'.innerSupportFun u.1 - L'.innerSupportFun u.1) -
-          (K.innerSupportFun u.1 - L.innerSupportFun u.1)|
-      = |(K'.innerSupportFun u.1 - K.innerSupportFun u.1) -
-          (L'.innerSupportFun u.1 - L.innerSupportFun u.1)| := by ring_nf
-    _ ≤ |K'.innerSupportFun u.1 - K.innerSupportFun u.1| +
-          |L'.innerSupportFun u.1 - L.innerSupportFun u.1| := abs_sub _ _
+  change |(K'.innerSupportFun u.val - L'.innerSupportFun u.val) -
+    (K.innerSupportFun u.val - L.innerSupportFun u.val)| < ε / 2
+  calc |(K'.innerSupportFun u.val - L'.innerSupportFun u.val) -
+          (K.innerSupportFun u.val - L.innerSupportFun u.val)|
+      = |(K'.innerSupportFun u.val - K.innerSupportFun u.val) -
+          (L'.innerSupportFun u.val - L.innerSupportFun u.val)| := by ring_nf
+    _ ≤ |K'.innerSupportFun u.val - K.innerSupportFun u.val| +
+          |L'.innerSupportFun u.val - L.innerSupportFun u.val| := abs_sub _ _
     _ < ε / 4 + ε / 4 := add_lt_add (hb K' K hK'_dist) (hb L' L hL'_dist)
     _ = ε / 2 := by ring
 
@@ -414,8 +420,8 @@ private lemma dense_sphereSupportDiffSubmodule (n : ℕ) :
     Dense (sphereSupportDiffSubmodule n :
       Set C(Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ℝ)) := by
   refine (dense_range_homogC2RestrictSphere n).mono ?_; rintro _ ⟨f, rfl⟩
-  obtain ⟨K, L, _, _, hKL⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule f.2
-  exact ⟨K, L, by ext u; exact congrFun hKL u.1⟩
+  obtain ⟨K, L, _, _, hKL⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule f.property
+  exact ⟨K, L, by ext u; exact congrFun hKL u.val⟩
 
 end HomogC2Submodule
 
@@ -434,7 +440,8 @@ private lemma continuous_integrable_sphere {n : ℕ}
 private lemma innerSupportFun_integrable_sphere {n : ℕ}
     (μ : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)) [IsFiniteMeasure μ]
     (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
-    Integrable (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ K.innerSupportFun u.1) μ :=
+    Integrable (fun u : Metric.sphere (0 : EuclideanSpace ℝ
+        (Fin n)) 1 ↦ K.innerSupportFun u.val) μ :=
   continuous_integrable_sphere μ (innerSupportFunOnSphere K).continuous
 
 private lemma dist_integral_continuousMap_sphere_le {n : ℕ}
@@ -477,8 +484,8 @@ private lemma mixedVolume_consBody_sub_eq_of_sphere_sub_eq {n : ℕ} (hn : 1 ≤
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n)))
     {A₁ B₁ A₂ B₂ : ConvexBody (EuclideanSpace ℝ (Fin n))}
     (h : ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      A₁.innerSupportFun u.1 - B₁.innerSupportFun u.1 =
-        A₂.innerSupportFun u.1 - B₂.innerSupportFun u.1) :
+      A₁.innerSupportFun u.val - B₁.innerSupportFun u.val =
+        A₂.innerSupportFun u.val - B₂.innerSupportFun u.val) :
     mixedVolume (consBody A₁ C) - mixedVolume (consBody B₁ C) =
       mixedVolume (consBody A₂ C) - mixedVolume (consBody B₂ C) := by
   have hbody : A₁ + B₂ = A₂ + B₁ := eq_iff_forall_innerSupportFun_sphere_eq.mpr fun u ↦ by
@@ -491,23 +498,23 @@ private def mixedAreaSubmoduleLinearMap {n : ℕ} (hn : 1 ≤ n)
     sphereSupportDiffSubmodule n →ₗ[ℝ] ℝ := by
   let E := EuclideanSpace ℝ (Fin n); let S := Metric.sphere (0 : E) 1
   let toFun : sphereSupportDiffSubmodule n → ℝ := fun f ↦
-    (n : ℝ) * (mixedVolume (consBody f.2.choose C) -
-      mixedVolume (consBody f.2.choose_spec.choose C))
+    (n : ℝ) * (mixedVolume (consBody f.property.choose C) -
+      mixedVolume (consBody f.property.choose_spec.choose C))
   have htoFun (f : sphereSupportDiffSubmodule n) (A B : ConvexBody E)
       (h : (f : C(S, ℝ)) = innerSupportFunOnSphere A - innerSupportFunOnSphere B) :
       toFun f = (n : ℝ) * (mixedVolume (consBody A C) - mixedVolume (consBody B C)) :=
     congrArg ((n : ℝ) * ·) (mixedVolume_consBody_sub_eq_of_sphere_sub_eq hn C fun u ↦
-      congrArg (fun φ : C(S, ℝ) ↦ φ u) (f.2.choose_spec.choose_spec.symm.trans h))
+      congrArg (fun φ : C(S, ℝ) ↦ φ u) (f.property.choose_spec.choose_spec.symm.trans h))
   exact
     { toFun := toFun
       map_add' := fun f g ↦ by
-        rcases f.2 with ⟨A₁, B₁, hf⟩; rcases g.2 with ⟨A₂, B₂, hg⟩
+        rcases f.property with ⟨A₁, B₁, hf⟩; rcases g.property with ⟨A₂, B₂, hg⟩
         rw [htoFun _ (A₁ + A₂) (B₁ + B₂) (by
             ext u; simp [congrArg (· u) hf, congrArg (· u) hg, innerSupportFun_add]; ring),
           htoFun _ _ _ hf, htoFun _ _ _ hg,
           mixedVolume_consBody_add hn, mixedVolume_consBody_add hn]; ring
       map_smul' := fun c f ↦ by
-        rcases f.2 with ⟨A, B, hf⟩; rw [RingHom.id_apply, smul_eq_mul, htoFun f A B hf]
+        rcases f.property with ⟨A, B, hf⟩; rw [RingHom.id_apply, smul_eq_mul, htoFun f A B hf]
         rcases le_total 0 c with hc | hc
         · rw [htoFun _ (c • A) (c • B) (by
               ext u; simp [congrArg (· u) hf, innerSupportFun_smul hc]; ring),
@@ -525,13 +532,13 @@ private lemma mixedAreaSubmoduleLinearMap_apply {n : ℕ} (hn : 1 ≤ n)
     mixedAreaSubmoduleLinearMap hn C f =
       (n : ℝ) * (mixedVolume (consBody A C) - mixedVolume (consBody B C)) :=
   congrArg ((n : ℝ) * ·) (mixedVolume_consBody_sub_eq_of_sphere_sub_eq hn C fun u ↦
-    congrArg (fun φ : C(_, ℝ) ↦ φ u) (f.2.choose_spec.choose_spec.symm.trans hf))
+    congrArg (fun φ : C(_, ℝ) ↦ φ u) (f.property.choose_spec.choose_spec.symm.trans hf))
 
 private lemma mixedAreaSubmoduleLinearMap_nonneg {n : ℕ} (hn : 1 ≤ n)
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) (f : sphereSupportDiffSubmodule n)
     (hf : 0 ≤ (f : C(Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ℝ))) :
     0 ≤ mixedAreaSubmoduleLinearMap hn C f := by
-  rcases f.2 with ⟨A, B, hAB⟩; rw [mixedAreaSubmoduleLinearMap_apply hn C f A B hAB]
+  rcases f.property with ⟨A, B, hAB⟩; rw [mixedAreaSubmoduleLinearMap_apply hn C f A B hAB]
   refine mul_nonneg (by positivity) (sub_nonneg.mpr (mixedVolume_consBody_mono
     (le_iff_forall_innerSupportFun_sphere_le.mpr fun u ↦ ?_) C))
   have hu : 0 ≤ (f : C(_, ℝ)) u := hf u; rw [hAB] at hu; exact sub_nonneg.mp hu
@@ -539,14 +546,14 @@ private lemma mixedAreaSubmoduleLinearMap_nonneg {n : ℕ} (hn : 1 ≤ n)
 private lemma norm_mixedAreaSubmoduleLinearMap_le {n : ℕ} (hn : 1 ≤ n)
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) (f : sphereSupportDiffSubmodule n) :
     ‖mixedAreaSubmoduleLinearMap hn C f‖ ≤
-      ((n : ℝ) * mixedVolume (consBody (unitBall n) C)) *
+      ((n : ℝ) * mixedVolume (consBody (closedUnitBall (EuclideanSpace ℝ (Fin n))) C)) *
         ‖(f : C(Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ℝ))‖ := by
   let S := Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1
   let oneSub : sphereSupportDiffSubmodule n := ⟨1, one_mem_sphereSupportDiffSubmodule n⟩
   have hone : mixedAreaSubmoduleLinearMap hn C oneSub =
-      (n : ℝ) * mixedVolume (consBody (unitBall n) C) := by
-    rw [mixedAreaSubmoduleLinearMap_apply hn C oneSub (unitBall n) 0 (one_eq_sphereSupportDiff n),
-      mixedVolume_consBody_zero hn, sub_zero]
+      (n : ℝ) * mixedVolume (consBody (closedUnitBall (EuclideanSpace ℝ (Fin n))) C) := by
+    rw [mixedAreaSubmoduleLinearMap_apply hn C oneSub (closedUnitBall _) 0
+        (one_eq_sphereSupportDiff n), mixedVolume_consBody_zero hn, sub_zero]
   set r : ℝ := ‖(f : C(S, ℝ))‖
   have hbound (u : S) : |(f : C(S, ℝ)) u| ≤ r := by
     simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm (f : C(S, ℝ)) u
@@ -598,7 +605,7 @@ private lemma mixedAreaCLM_nonneg {n : ℕ} (hn : 1 ≤ n)
     rw [dist_comm, ContinuousMap.dist_lt_iff hε] at hg₀_dist
     refine (ContinuousMap.dist_lt_iff hε).mpr fun u ↦ ?_
     have hgu := hg₀_dist u; rw [Real.dist_eq] at hgu ⊢
-    simp only [ContinuousMap.sup_apply, ContinuousMap.zero_apply]
+    simp only [ContinuousMap.sup_apply, zero_apply]
     rcases le_total (g₀ u) 0 with h | h
     · have hfu : 0 ≤ f u := hf u
       rw [max_eq_right h, zero_sub, abs_neg, abs_of_nonneg hfu]; linarith [(abs_lt.mp hgu).1]
@@ -663,7 +670,7 @@ theorem mixedVolume_eq_inv_mul_integral_mixedAreaMeasure {n : ℕ} (hn : 1 ≤ n
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
     mixedVolume (consBody K C) = (n : ℝ)⁻¹ *
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        K.innerSupportFun u.1 ∂mixedAreaMeasure C := by
+        K.innerSupportFun u.val ∂mixedAreaMeasure C := by
   have hint := integral_continuousMap_mixedAreaMeasure hn C (innerSupportFunOnSphere K)
   rw [mixedAreaCLM_innerSupportFunOnSphere hn C K] at hint
   change _ = (n : ℝ)⁻¹ * ∫ u, innerSupportFunOnSphere K u ∂mixedAreaMeasure C
@@ -674,14 +681,14 @@ theorem mixedVolume_finCons_eq_inv_mul_integral_mixedAreaMeasure {n : ℕ} (hn :
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
     mixedVolume (Fin.cons K C ∘ finCongr (show n = n - 1 + 1 by omega)) = (n : ℝ)⁻¹ *
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        K.innerSupportFun u.1 ∂mixedAreaMeasure C := by
+        K.innerSupportFun u.val ∂mixedAreaMeasure C := by
   rw [← consBody_eq_finCons_comp hn K C, mixedVolume_eq_inv_mul_integral_mixedAreaMeasure hn]
 
 theorem integral_innerSupportFun_mixedAreaMeasure {n : ℕ} (hn : 1 ≤ n)
     (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
     ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        K.innerSupportFun u.1 ∂mixedAreaMeasure C = (n : ℝ) * mixedVolume (consBody K C) := by
+        K.innerSupportFun u.val ∂mixedAreaMeasure C = (n : ℝ) * mixedVolume (consBody K C) := by
   rw [mixedVolume_eq_inv_mul_integral_mixedAreaMeasure hn K C,
     mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr (by omega))]
 
@@ -703,16 +710,16 @@ theorem measure_eq_of_integral_innerSupportFun_eq {n : ℕ}
     {μ ν : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)}
     [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : ∀ L : ConvexBody (EuclideanSpace ℝ (Fin n)),
-      ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, L.innerSupportFun u.1 ∂μ =
-        ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, L.innerSupportFun u.1 ∂ν) :
+      ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, L.innerSupportFun u.val ∂μ =
+        ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, L.innerSupportFun u.val ∂ν) :
     μ = ν := by
   have _ : μ.Regular := inferInstance; have _ : ν.Regular := inferInstance
   refine Measure.ext_of_integral_eq_on_compactlySupported fun fc ↦ ?_
   change ∫ u, fc.toContinuousMap u ∂μ = ∫ u, fc.toContinuousMap u ∂ν
   exact Dense.induction (dense_sphereSupportDiffSubmodule n) (fun g hg ↦ by
     rcases hg with ⟨A, B, rfl⟩
-    change ∫ u, (A.innerSupportFun u.1 - B.innerSupportFun u.1) ∂μ =
-      ∫ u, (A.innerSupportFun u.1 - B.innerSupportFun u.1) ∂ν
+    change ∫ u, (A.innerSupportFun u.val - B.innerSupportFun u.val) ∂μ =
+      ∫ u, (A.innerSupportFun u.val - B.innerSupportFun u.val) ∂ν
     rw [integral_sub (innerSupportFun_integrable_sphere μ A)
         (innerSupportFun_integrable_sphere μ B),
       integral_sub (innerSupportFun_integrable_sphere ν A)
@@ -726,7 +733,7 @@ theorem mixedAreaMeasure_unique {n : ℕ} (hn : 1 ≤ n)
     (μ : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)) [IsFiniteMeasure μ]
     (hμ : ∀ L : ConvexBody (EuclideanSpace ℝ (Fin n)),
       mixedVolume (consBody L C) = (n : ℝ)⁻¹ *
-        ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, L.innerSupportFun u.1 ∂μ) :
+        ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, L.innerSupportFun u.val ∂μ) :
     μ = mixedAreaMeasure C :=
   measure_eq_of_integral_innerSupportFun_eq fun L ↦ mul_left_cancel₀
     (inv_ne_zero (Nat.cast_ne_zero.mpr (by omega)))
@@ -739,9 +746,10 @@ theorem mixedAreaMeasure_comp_perm {n : ℕ}
   refine mixedAreaMeasure_unique hn C (mixedAreaMeasure (C ∘ σ)) fun L ↦ ?_
   rw [← mixedVolume_eq_inv_mul_integral_mixedAreaMeasure hn L (C ∘ σ)]
   let τ : Equiv.Perm (Fin n) :=
-    { toFun := fun r ↦ if hr : r.1 = 0 then ⟨0, hn⟩ else ⟨(σ ⟨r.1 - 1, by omega⟩).1 + 1, by omega⟩
+    { toFun := fun r ↦ if hr : r.val =
+        0 then ⟨0, hn⟩ else ⟨(σ ⟨r.val - 1, by omega⟩).val + 1, by omega⟩
       invFun := fun r ↦
-        if hr : r.1 = 0 then ⟨0, hn⟩ else ⟨(σ.symm ⟨r.1 - 1, by omega⟩).1 + 1, by omega⟩
+        if hr : r.val = 0 then ⟨0, hn⟩ else ⟨(σ.symm ⟨r.val - 1, by omega⟩).val + 1, by omega⟩
       left_inv := fun r ↦ by rcases r with ⟨_ | m, hm⟩ <;> simp
       right_inv := fun r ↦ by rcases r with ⟨_ | m, hm⟩ <;> simp }
   rw [← mixedVolume_comp_perm (consBody L C) τ]
@@ -754,7 +762,7 @@ theorem mixedAreaMeasure_comp_perm {n : ℕ}
   refine mixedAreaMeasure_unique hn C _ fun L ↦ ?_
   rw [← mixedVolume_eq_inv_mul_integral_mixedAreaMeasure hn L]
   have hv : consBody L (fun i ↦ x i +ᵥ C i) =
-      fun r ↦ (if hr : r.1 = 0 then 0 else x ⟨r.1 - 1, by omega⟩) +ᵥ consBody L C r := by
+      fun r ↦ (if hr : r.val = 0 then 0 else x ⟨r.val - 1, by omega⟩) +ᵥ consBody L C r := by
     funext r; rcases r with ⟨_ | m, hm⟩ <;> simp [consBody_def]
   rw [hv, mixedVolume_vadd]
 
@@ -769,34 +777,35 @@ theorem mixedAreaMeasure_map_linearIsometryEquiv {n : ℕ}
     (U : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
     Measure.map (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-        (⟨U u.1, by rw [mem_sphere_zero_iff_norm, U.norm_map, mem_sphere_zero_iff_norm.mp u.2]⟩ :
+        (⟨U u.val, by rw [mem_sphere_zero_iff_norm, U.norm_map, mem_sphere_zero_iff_norm.mp
+            u.property]⟩ :
           Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)) (mixedAreaMeasure C) =
       mixedAreaMeasure (fun i ↦ (C i).map U.toLinearIsometry.toContinuousLinearMap) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn; · simp
   let E := EuclideanSpace ℝ (Fin n); let S := Metric.sphere (0 : E) 1
-  let fU : S → S := fun u ↦ ⟨U u.1, by
-    rw [mem_sphere_zero_iff_norm, U.norm_map, mem_sphere_zero_iff_norm.mp u.2]⟩
+  let fU : S → S := fun u ↦ ⟨U u.val, by
+    rw [mem_sphere_zero_iff_norm, U.norm_map, mem_sphere_zero_iff_norm.mp u.property]⟩
   have hfU_cont : Continuous fU :=
-    Continuous.subtype_mk (U.continuous.comp continuous_subtype_val) _
+    Continuous.subtype_mk (U.continuous.comp continuous_subtypeVal) _
   have : IsFiniteMeasure (Measure.map fU (mixedAreaMeasure C)) :=
     Measure.isFiniteMeasure_map (mixedAreaMeasure C) fU
   refine mixedAreaMeasure_unique hn _ (Measure.map fU (mixedAreaMeasure C)) fun L ↦ ?_
-  have hint_map : ∫ u : S, L.innerSupportFun u.1 ∂(Measure.map fU (mixedAreaMeasure C)) =
-      ∫ u : S, (L.map U.symm.toLinearIsometry.toContinuousLinearMap).innerSupportFun u.1
+  have hint_map : ∫ u : S, L.innerSupportFun u.val ∂(Measure.map fU (mixedAreaMeasure C)) =
+      ∫ u : S, (L.map U.symm.toLinearIsometry.toContinuousLinearMap).innerSupportFun u.val
         ∂mixedAreaMeasure C := by
     change ∫ u : S, innerSupportFunOnSphere L u ∂(Measure.map fU (mixedAreaMeasure C)) = _
     rw [integral_map hfU_cont.aemeasurable
       (innerSupportFunOnSphere L).continuous.aestronglyMeasurable]
     refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
-    change L.innerSupportFun (U u.1) =
-      (L.map U.symm.toLinearIsometry.toContinuousLinearMap).innerSupportFun u.1
+    change L.innerSupportFun (U u.val) =
+      (L.map U.symm.toLinearIsometry.toContinuousLinearMap).innerSupportFun u.val
     rw [innerSupportFun_def, innerSupportFun_def, coe_map]; congr 1; ext r
     simp only [Set.mem_image]
     exact ⟨fun ⟨x, hx, hr⟩ ↦ ⟨U.symm x, ⟨x, hx, rfl⟩, by
         simpa [LinearIsometryEquiv.apply_symm_apply, ← hr] using
-          (U.inner_map_map (U.symm x) u.1).symm⟩,
+          (U.inner_map_map (U.symm x) u.val).symm⟩,
       fun ⟨_, ⟨x, hx, rfl⟩, hr⟩ ↦ ⟨x, hx, by
-        simpa [LinearIsometryEquiv.apply_symm_apply, ← hr] using U.inner_map_map (U.symm x) u.1⟩⟩
+        simpa [LinearIsometryEquiv.apply_symm_apply, ← hr] using U.inner_map_map (U.symm x) u.val⟩⟩
   rw [hint_map, ← mixedVolume_eq_inv_mul_integral_mixedAreaMeasure hn _ C,
     ← mixedVolume_linearIsometryEquiv U
       (consBody (L.map U.symm.toLinearIsometry.toContinuousLinearMap) C)]
@@ -809,7 +818,7 @@ theorem mixedAreaMeasure_update_add {n : ℕ}
     (A B : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     mixedAreaMeasure (Function.update C i (A + B)) =
       mixedAreaMeasure (Function.update C i A) + mixedAreaMeasure (Function.update C i B) := by
-  have hn : 1 ≤ n := by have := i.2; omega
+  have hn : 1 ≤ n := by have := i.isLt; omega
   refine (mixedAreaMeasure_unique hn (Function.update C i (A + B)) _ fun L ↦ ?_).symm
   rw [integral_add_measure (innerSupportFun_integrable_sphere _ L)
       (innerSupportFun_integrable_sphere _ L), mul_add,
@@ -823,7 +832,7 @@ theorem mixedAreaMeasure_update_smul {n : ℕ}
     {c : ℝ} (hc : 0 ≤ c) (A : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     mixedAreaMeasure (Function.update C i (c • A)) =
       ENNReal.ofReal c • mixedAreaMeasure (Function.update C i A) := by
-  have hn : 1 ≤ n := by have := i.2; omega
+  have hn : 1 ≤ n := by have := i.isLt; omega
   have : IsFiniteMeasure (ENNReal.ofReal c • mixedAreaMeasure (Function.update C i A)) :=
     Measure.smul_finite _ ENNReal.ofReal_ne_top
   refine (mixedAreaMeasure_unique hn (Function.update C i (c • A)) _ fun L ↦ ?_).symm
@@ -835,13 +844,13 @@ theorem mixedAreaMeasure_update_smul {n : ℕ}
 
 theorem mixedAreaMeasure_real_univ {n : ℕ}
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
-    (mixedAreaMeasure C).real Set.univ = (n : ℝ) * mixedVolume (consBody (unitBall n) C) := by
+    (mixedAreaMeasure C).real Set.univ = (n : ℝ) * mixedVolume (consBody (closedUnitBall _) C) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn; · simp
   have h1 (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-      (unitBall n).innerSupportFun u.1 = 1 := by
-    simp [innerSupportFun_unitBall, norm_eq_of_mem_sphere u]
+      (closedUnitBall (EuclideanSpace ℝ (Fin n))).innerSupportFun u.val = 1 := by
+    simp [innerSupportFun_closedUnitBall]
   simpa only [h1, integral_const, smul_eq_mul, mul_one] using
-    integral_innerSupportFun_mixedAreaMeasure hn (unitBall n) C
+    integral_innerSupportFun_mixedAreaMeasure hn (closedUnitBall (EuclideanSpace ℝ (Fin n))) C
 
 theorem mixedAreaMeasure_real_univ_pos_of_nonempty_interior {n : ℕ} (hn : 1 ≤ n)
     {C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))}
@@ -850,12 +859,12 @@ theorem mixedAreaMeasure_real_univ_pos_of_nonempty_interior {n : ℕ} (hn : 1 �
   rw [mixedAreaMeasure_real_univ]
   refine mul_pos (Nat.cast_pos.mpr hn) (mixedVolume_pos_of_nonempty_interior fun r ↦ ?_)
   rcases r with ⟨_ | m, hm⟩
-  · simpa [consBody_def] using interior_unitBall_nonempty n
+  · simpa [consBody_def] using interior_closedUnitBall_nonempty (E := EuclideanSpace ℝ (Fin n))
   · simp [consBody_def, hC]
 
 theorem integral_inner_mixedAreaMeasure_eq_zero {n : ℕ}
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) (v : EuclideanSpace ℝ (Fin n)) :
-    ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪v, u.1⟫ ∂mixedAreaMeasure C = 0 := by
+    ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪v, u.val⟫ ∂mixedAreaMeasure C = 0 := by
   rcases Nat.eq_zero_or_pos n with rfl | hn; · simp
   let E := EuclideanSpace ℝ (Fin n)
   have h0 := integral_innerSupportFun_mixedAreaMeasure hn (v +ᵥ (0 : ConvexBody E)) C
@@ -864,7 +873,7 @@ theorem integral_inner_mixedAreaMeasure_eq_zero {n : ℕ}
     exact (mixedVolume_update_vadd (consBody (0 : ConvexBody E) C) ⟨0, hn⟩ v).trans
       (mixedVolume_consBody_zero hn C)
   have hsupp (u : Metric.sphere (0 : E) 1) :
-      (v +ᵥ (0 : ConvexBody E)).innerSupportFun u.1 = ⟪v, u.1⟫ := by
+      (v +ᵥ (0 : ConvexBody E)).innerSupportFun u.val = ⟪v, u.val⟫ := by
     rw [innerSupportFun_vadd, innerSupportFun_eq_supportFun_toDual, supportFun_zero, add_zero]
   simpa [hvadd, hsupp] using h0
 
@@ -878,7 +887,7 @@ theorem integral_coe_mixedAreaMeasure_eq_zero {n : ℕ}
     isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   have hint : Integrable (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       (u : EuclideanSpace ℝ (Fin n))) (mixedAreaMeasure C) :=
-    continuous_subtype_val.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    continuous_subtypeVal.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   simpa [innerSL_apply_apply] using
     ((innerSL ℝ v).integral_comp_comm hint).symm.trans (integral_inner_mixedAreaMeasure_eq_zero C v)
 
@@ -898,7 +907,7 @@ theorem continuous_integral_mixedAreaMeasure {n : ℕ}
   have hmass_cont : Continuous (fun C : Fin (n - 1) → ConvexBody E ↦
       (mixedAreaMeasure C).real Set.univ) := by
     simp_rw [mixedAreaMeasure_real_univ]
-    exact continuous_const.mul (continuous_mixedVolume.comp (hcb (unitBall n)))
+    exact continuous_const.mul (continuous_mixedVolume.comp (hcb (closedUnitBall E)))
   obtain ⟨δ₁, hδ₁, hM_near⟩ := Metric.continuousAt_iff.mp hmass_cont.continuousAt 1 zero_lt_one
   set M : ℝ := (mixedAreaMeasure C₀).real Set.univ + 2
   have hM_pos : 0 < M := by linarith [measureReal_nonneg (μ := mixedAreaMeasure C₀) (s := Set.univ)]
@@ -910,7 +919,7 @@ theorem continuous_integral_mixedAreaMeasure {n : ℕ}
     have hsub (C : Fin (n - 1) → ConvexBody E) :
         (∫ u : S, (innerSupportFunOnSphere A - innerSupportFunOnSphere B) u ∂mixedAreaMeasure C) =
           (n : ℝ) * mixedVolume (consBody A C) - (n : ℝ) * mixedVolume (consBody B C) := by
-      change ∫ u : S, (A.innerSupportFun u.1 - B.innerSupportFun u.1) ∂mixedAreaMeasure C = _
+      change ∫ u : S, (A.innerSupportFun u.val - B.innerSupportFun u.val) ∂mixedAreaMeasure C = _
       rw [integral_sub (innerSupportFun_integrable_sphere _ A)
           (innerSupportFun_integrable_sphere _ B),
         integral_innerSupportFun_mixedAreaMeasure hn A C,
@@ -943,10 +952,10 @@ private lemma isC2Plus_density_cont_nonneg {n : ℕ} (hn : 1 ≤ n)
     {C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))} (hC : ∀ i, (C i).IsC2Plus) :
     Continuous (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
         LinearMap.mixedDiscriminant (fun j ↦ tangentialHessian
-          (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.1)) ∧
+          (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.val)) ∧
       ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         0 ≤ LinearMap.mixedDiscriminant (fun j ↦ tangentialHessian
-          (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.1) := by
+          (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.val) := by
   refine ⟨continuous_mixedDiscriminant_tangentialHessian hn
     (F := fun i ↦ (C i).innerSupportFun) (fun i ↦ (isC2Plus_iff.mp (hC i)).1)
     (fun i x c hc ↦ (C i).innerSupportFun_smul_of_nonneg x hc), fun u ↦ ?_⟩
@@ -962,12 +971,13 @@ theorem mixedAreaMeasure_eq_withDensity_of_isC2Plus {n : ℕ} (hn : 1 ≤ n)
     mixedAreaMeasure C =
       (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere.withDensity
         (fun u ↦ ENNReal.ofReal (LinearMap.mixedDiscriminant (fun j ↦ tangentialHessian
-          (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.1))) := by
+          (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.val))) := by
   let S := Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1
   let σ : Measure S := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
   obtain ⟨hD_cont, hD_nn⟩ := isC2Plus_density_cont_nonneg hn hC
   let D_fn : S → ℝ := fun u ↦ LinearMap.mixedDiscriminant
-    (fun j ↦ tangentialHessian (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.1)
+    (fun j ↦ tangentialHessian (C (finCongr
+        (finrank_orth_span_sphere hn u) j)).innerSupportFun u.val)
   have : IsFiniteMeasure (σ.withDensity (fun u ↦ ENNReal.ofReal (D_fn u))) :=
     isFiniteMeasure_withDensity_ofReal (continuous_integrable_sphere σ hD_cont).2
   symm; refine mixedAreaMeasure_unique hn C _ fun L ↦ ?_
@@ -976,7 +986,7 @@ theorem mixedAreaMeasure_eq_withDensity_of_isC2Plus {n : ℕ} (hn : 1 ≤ n)
   congr 1
   have hw := integral_withDensity_eq_integral_toReal_smul (μ := σ)
     (f := fun u ↦ ENNReal.ofReal (D_fn u)) (ENNReal.measurable_ofReal.comp hD_cont.measurable)
-    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) (fun u : S ↦ L.innerSupportFun u.1)
+    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) (fun u : S ↦ L.innerSupportFun u.val)
   rw [hw]; exact integral_congr_ae (ae_of_all _ fun u ↦ by
     simp only [consBody_zero hn, consBody_tailIdx hn, ENNReal.toReal_ofReal (hD_nn u),
       smul_eq_mul, mul_comm (D_fn u), D_fn])
@@ -987,38 +997,41 @@ theorem integral_mixedAreaMeasure_eq_integral_of_isC2Plus {n : ℕ} (hn : 1 ≤ 
     (f : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ) :
     ∫ u, f u ∂mixedAreaMeasure C =
       ∫ u, f u * LinearMap.mixedDiscriminant (fun j ↦ tangentialHessian
-          (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.1)
+          (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   let S := Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1
   let σ : Measure S := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
   obtain ⟨hD_cont, hD_nn⟩ := isC2Plus_density_cont_nonneg hn hC
   let D_fn : S → ℝ := fun u ↦ LinearMap.mixedDiscriminant
-    (fun j ↦ tangentialHessian (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.1)
+    (fun j ↦ tangentialHessian (C (finCongr
+        (finrank_orth_span_sphere hn u) j)).innerSupportFun u.val)
   rw [mixedAreaMeasure_eq_withDensity_of_isC2Plus hn hC]
   have hw := integral_withDensity_eq_integral_toReal_smul (μ := σ)
     (f := fun u ↦ ENNReal.ofReal (D_fn u)) (ENNReal.measurable_ofReal.comp hD_cont.measurable)
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) f
   rw [show (fun u : S ↦ ENNReal.ofReal (LinearMap.mixedDiscriminant (fun j ↦ tangentialHessian
-      (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.1))) =
+      (C (finCongr (finrank_orth_span_sphere hn u) j)).innerSupportFun u.val))) =
     (fun u ↦ ENNReal.ofReal (D_fn u)) from rfl, hw]
   exact integral_congr_ae (ae_of_all _ fun u ↦ by
     dsimp only; rw [smul_eq_mul, ENNReal.toReal_ofReal (hD_nn u), mul_comm])
 
 @[simp] theorem mixedAreaMeasure_unitBall {n : ℕ} (hn : 1 ≤ n) :
-    mixedAreaMeasure (fun _ : Fin (n - 1) ↦ unitBall n) =
+    mixedAreaMeasure (fun _ : Fin (n - 1) ↦ closedUnitBall _) =
       (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
-  rw [mixedAreaMeasure_eq_withDensity_of_isC2Plus hn (fun _ ↦ isC2Plus_unitBall n)]
-  simp only [tangentialHessian_unitBall, LinearMap.mixedDiscriminant_id, ENNReal.ofReal_one]
+  rw [mixedAreaMeasure_eq_withDensity_of_isC2Plus hn (fun _ ↦ isC2Plus_closedUnitBall n)]
+  simp only [tangentialHessian_closedUnitBall, LinearMap.mixedDiscriminant_id, ENNReal.ofReal_one]
   exact withDensity_one
 
 /-- The $k$-th **area measure** $S_k(K, \cdot) = S(K[k], B[n - 1 - k], \cdot)$ of `K`. -/
 def areaMeasure {n : ℕ} (k : ℕ) (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :=
-  mixedAreaMeasure (fun i : Fin (n - 1) ↦ if i.1 < k then K else unitBall n)
+  mixedAreaMeasure (fun i : Fin (n - 1) ↦
+    if i.val < k then K else closedUnitBall (EuclideanSpace ℝ (Fin n)))
 
 theorem areaMeasure_def {n : ℕ} (k : ℕ) (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     areaMeasure k K =
-      mixedAreaMeasure (fun i : Fin (n - 1) ↦ if i.1 < k then K else unitBall n) := (rfl)
+      mixedAreaMeasure (fun i : Fin (n - 1) ↦
+        if i.val < k then K else closedUnitBall (EuclideanSpace ℝ (Fin n))) := (rfl)
 
 instance instIsFiniteMeasureAreaMeasure {n : ℕ} (k : ℕ)
     (K : ConvexBody (EuclideanSpace ℝ (Fin n))) : IsFiniteMeasure (areaMeasure k K) := by
@@ -1035,41 +1048,45 @@ instance instRegularAreaMeasure {n : ℕ} (k : ℕ)
 @[simp, grind =] theorem areaMeasure_vadd {n : ℕ} (k : ℕ)
     (x : EuclideanSpace ℝ (Fin n)) (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     areaMeasure k (x +ᵥ K) = areaMeasure k K := by
+  let B := closedUnitBall (EuclideanSpace ℝ (Fin n))
   rw [areaMeasure_def, areaMeasure_def,
-    show (fun i : Fin (n - 1) ↦ if i.1 < k then x +ᵥ K else unitBall n) =
-      fun i : Fin (n - 1) ↦ (if i.1 < k then x else 0) +ᵥ (if i.1 < k then K else unitBall n)
-      from funext fun i ↦ by by_cases hi : i.1 < k <;> simp [hi],
-    mixedAreaMeasure_vadd]
+    show (fun i : Fin (n - 1) ↦ if i.val < k then x +ᵥ K else B) =
+      fun i : Fin (n - 1) ↦ (if i.val < k then x else 0) +ᵥ (if i.val < k then K else B) from
+      funext fun i ↦ by by_cases hi : i.val < k <;> simp [hi], mixedAreaMeasure_vadd]
 
 @[simp] theorem areaMeasure_unitBall {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
-    areaMeasure k (unitBall n) = (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
+    areaMeasure k (closedUnitBall _) = (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   simp [areaMeasure_def, mixedAreaMeasure_unitBall hn]
 
 private lemma mixedQuermassintegral_eq_consBody_areaTuple {n i : ℕ} (hi1 : 1 ≤ i) (hin : i ≤ n)
     (K L : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     mixedQuermassintegral (n - i) K L =
-      mixedVolume (consBody L (fun j : Fin (n - 1) ↦ if j.1 < i - 1 then K else unitBall n)) := by
+      mixedVolume (consBody L (fun j : Fin (n - 1) ↦
+        if j.val < i - 1 then K else closedUnitBall (EuclideanSpace ℝ (Fin n)))) := by
   have hn : 1 ≤ n := le_trans hi1 hin
+  let B := closedUnitBall (EuclideanSpace ℝ (Fin n))
   let idxL : Fin n := ⟨i - 1, by omega⟩
   rw [mixedQuermassintegral_def, ← mixedVolume_comp_perm _ (Equiv.swap ⟨0, hn⟩ idxL)]
   congr 1; funext r; rw [Function.comp_apply]
   by_cases h0 : r = ⟨0, hn⟩
   · subst h0; rw [Equiv.swap_apply_left, consBody_zero hn,
-      show idxL.1 + (n - i) + 1 = n by dsimp [idxL]; omega]; simp
-  · have hr0 : r.1 ≠ 0 := fun h ↦ h0 (Fin.ext h)
-    rw [show consBody L (fun j : Fin (n - 1) ↦ if j.1 < i - 1 then K else unitBall n) r =
-        if r.1 - 1 < i - 1 then K else unitBall n by simp [consBody_def, hr0]]
+      show idxL.val + (n - i) + 1 = n by dsimp [idxL]; omega]; simp
+  · have hr0 : r.val ≠ 0 := fun h ↦ h0 (Fin.ext h)
+    rw [show consBody L (fun j : Fin (n - 1) ↦ if j.val < i - 1 then K else B) r =
+        if r.val - 1 < i - 1 then K else B by simp [consBody_def, hr0]]
     by_cases hrL : r = idxL
     · subst hrL
       have hi2 : 2 ≤ i := by by_contra hnot; exact hr0 (by dsimp [idxL]; omega)
       rw [Equiv.swap_apply_right]; simp only [show (0 : ℕ) + (n - i) + 1 < n by omega,
-        show idxL.1 - 1 < i - 1 by dsimp [idxL]; omega, ↓reduceIte]
+        show idxL.val - 1 < i - 1 by dsimp [idxL]; omega, ↓reduceIte]
     · rw [Equiv.swap_apply_of_ne_of_ne h0 hrL]
-      have hne : r.1 + (n - i) + 1 ≠ n := fun h ↦ hrL (Fin.ext (by dsimp [idxL]; omega))
-      by_cases hlt : r.1 < i - 1
-      · simp only [show r.1 + (n - i) + 1 < n by omega, show r.1 - 1 < i - 1 by omega, ↓reduceIte]
-      · simp only [show ¬(r.1 + (n - i) + 1 < n) by omega, hne,
-          show ¬(r.1 - 1 < i - 1) by omega, ↓reduceIte]
+      have hne : r.val + (n - i) + 1 ≠ n := fun h ↦ hrL (Fin.ext (by dsimp [idxL]; omega))
+      by_cases hlt : r.val < i - 1
+      · simp only [show r.val + (n - i) + 1 < n by omega,
+          show r.val - 1 < i - 1 by omega, ↓reduceIte]
+      · simp only [show ¬(r.val + (n - i) + 1 < n) by omega, hne,
+          show ¬(r.val - 1 < i - 1) by omega, ↓reduceIte]
+        rfl
 
 /-- **Integral representation of mixed quermassintegrals via `areaMeasure`** (`1 ≤ i ≤ n`):
 $$W_{n - i}(K, L) = \frac{1}{n} \int_{S^{n-1}} h_L(u)\, dS_{i - 1}(K, u).$$ -/
@@ -1077,26 +1094,25 @@ theorem mixedQuermassintegral_eq_inv_mul_integral_areaMeasure {n i : ℕ}
     (hi1 : 1 ≤ i) (hin : i ≤ n) (K L : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     mixedQuermassintegral (n - i) K L = (n : ℝ)⁻¹ *
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        L.innerSupportFun u.1 ∂areaMeasure (i - 1) K := by
+        L.innerSupportFun u.val ∂areaMeasure (i - 1) K := by
   rw [mixedQuermassintegral_eq_consBody_areaTuple hi1 hin K L,
     mixedVolume_eq_inv_mul_integral_mixedAreaMeasure (le_trans hi1 hin) L, areaMeasure_def]
 
 theorem areaMeasure_real_univ {n k : ℕ} (hn : 1 ≤ n) (hk : k ≤ n - 1)
     (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     (areaMeasure k K).real Set.univ = (n : ℝ) * quermassintegralMixed (n - k) K := by
-  have h1 (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-      (unitBall n).innerSupportFun u.1 = 1 := by
-    simp [innerSupportFun_unitBall, norm_eq_of_mem_sphere u]
-  have hmq := mixedQuermassintegral_eq_inv_mul_integral_areaMeasure
-    (n := n) (i := k + 1) (by omega) (by omega) K (unitBall n)
+  let B := closedUnitBall (EuclideanSpace ℝ (Fin n))
+  have h1 (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : B.innerSupportFun u.val = 1 := by
+    simp [B, innerSupportFun_closedUnitBall]
+  have hmq := mixedQuermassintegral_eq_inv_mul_integral_areaMeasure (n := n) (i := k + 1)
+    (by omega) (by omega) K B
   simp only [Nat.add_sub_cancel, h1, integral_const, smul_eq_mul, mul_one] at hmq
-  rw [show (areaMeasure k K).real Set.univ =
-      (n : ℝ) * mixedQuermassintegral (n - (k + 1)) K (unitBall n) by
+  rw [show (areaMeasure k K).real Set.univ = (n : ℝ) * mixedQuermassintegral (n - (k + 1)) K B by
     rw [hmq, mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr (by omega))]]
   congr 1; rw [mixedQuermassintegral_def, quermassintegralMixed_def]; congr 1; funext r
-  by_cases hlt : r.1 + (n - (k + 1)) + 1 < n
-  · simp [hlt, show r.1 + (n - k) < n by omega]
-  · simp [hlt, show ¬(r.1 + (n - k) < n) by omega]
+  by_cases hlt : r.val + (n - (k + 1)) + 1 < n
+  · simp [hlt, show r.val + (n - k) < n by omega]
+  · simp [hlt, show ¬(r.val + (n - k) < n) by omega, B]
 
 theorem areaMeasure_real_univ_pos_of_nonempty_interior {n i : ℕ}
     (hi1 : 1 ≤ i) (hin : i ≤ n) {K : ConvexBody (EuclideanSpace ℝ (Fin n))}
@@ -1128,7 +1144,7 @@ theorem funMixedVolume_def {n : ℕ} (f : Metric.sphere (0 : EuclideanSpace ℝ 
 @[simp] theorem funMixedVolume_innerSupportFun {n : ℕ} (hn : 1 ≤ n)
     (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
-    funMixedVolume (fun u ↦ K.innerSupportFun u.1) C = mixedVolume (consBody K C) :=
+    funMixedVolume (fun u ↦ K.innerSupportFun u.val) C = mixedVolume (consBody K C) :=
   (mixedVolume_eq_inv_mul_integral_mixedAreaMeasure hn K C).symm
 
 @[simp] theorem funMixedVolume_zero {n : ℕ}
@@ -1137,7 +1153,7 @@ theorem funMixedVolume_def {n : ℕ} (f : Metric.sphere (0 : EuclideanSpace ℝ 
 
 theorem funMixedVolume_const {n : ℕ} (hn : 1 ≤ n) (c : ℝ)
     (C : Fin (n - 1) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
-    funMixedVolume (fun _ ↦ c) C = c * mixedVolume (consBody (unitBall n) C) := by
+    funMixedVolume (fun _ ↦ c) C = c * mixedVolume (consBody (closedUnitBall _) C) := by
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   rw [funMixedVolume_def, integral_const, smul_eq_mul, mixedAreaMeasure_real_univ]; field_simp [hn0]
 
@@ -1304,7 +1320,7 @@ private lemma funMixedVolume_consTail_sub_eq {n : ℕ} (hn : 2 ≤ n)
     funMixedVolume f (consTail L₁ A) - funMixedVolume f (consTail M₁ A) =
       funMixedVolume f (consTail L₂ A) - funMixedVolume f (consTail M₂ A) := by
   have hbody : L₁ + M₂ = L₂ + M₁ := eq_iff_forall_innerSupportFun_sphere_eq.mpr fun u ↦ by
-    have hu := congrFun h u.1; simp only [Pi.sub_apply] at hu
+    have hu := congrFun h u.val; simp only [Pi.sub_apply] at hu
     rw [innerSupportFun_add, innerSupportFun_add]; linarith
   have hmv := congrArg (fun X ↦ funMixedVolume f (consTail X A)) hbody
   rw [funMixedVolume_consTail_add hn hf, funMixedVolume_consTail_add hn hf] at hmv; linarith
@@ -1325,38 +1341,39 @@ def mixedC2BilinForm {n : ℕ} (hn : 2 ≤ n)
     LinearMap.BilinForm ℝ (homogC2Submodule n) := by
   let E := EuclideanSpace ℝ (Fin n)
   let evalRight (f g : homogC2Submodule n) : ℝ :=
-    let hdecomp := exists_isC2Plus_sub_of_mem_homogC2Submodule g.2
+    let hdecomp := exists_isC2Plus_sub_of_mem_homogC2Submodule g.property
     funMixedVolume (homogC2RestrictSphere n f) (consTail hdecomp.choose A) -
       funMixedVolume (homogC2RestrictSphere n f) (consTail hdecomp.choose_spec.choose A)
   have heval (f g : homogC2Submodule n) (L₁ L₂ : ConvexBody E)
-      (hg : g.1 = L₁.innerSupportFun - L₂.innerSupportFun) :
+      (hg : g.val = L₁.innerSupportFun - L₂.innerSupportFun) :
       evalRight f g = funMixedVolume (homogC2RestrictSphere n f) (consTail L₁ A) -
         funMixedVolume (homogC2RestrictSphere n f) (consTail L₂ A) :=
     funMixedVolume_consTail_sub_eq hn (homogC2RestrictSphere n f).continuous A
-      ((exists_isC2Plus_sub_of_mem_homogC2Submodule g.2).choose_spec.choose_spec.2.2.symm.trans hg)
+      ((exists_isC2Plus_sub_of_mem_homogC2Submodule
+          g.property).choose_spec.choose_spec.2.2.symm.trans hg)
   exact LinearMap.mk₂ ℝ evalRight
     (fun f₁ f₂ g ↦ by
-      obtain ⟨L₁, L₂, _, _, hg⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g.2
+      obtain ⟨L₁, L₂, _, _, hg⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g.property
       have hInt (f : homogC2Submodule n) (L : ConvexBody E) :=
         continuous_integrable_sphere (mixedAreaMeasure (consTail L A))
           (homogC2RestrictSphere n f).continuous
       rw [heval (f₁ + f₂) g L₁ L₂ hg, heval f₁ g L₁ L₂ hg, heval f₂ g L₁ L₂ hg, map_add,
-        ContinuousMap.coe_add, funMixedVolume_add (hInt f₁ L₁) (hInt f₂ L₁),
+        FunLike.coe_add, funMixedVolume_add (hInt f₁ L₁) (hInt f₂ L₁),
         funMixedVolume_add (hInt f₁ L₂) (hInt f₂ L₂)]; ring)
     (fun c f g ↦ by
-      obtain ⟨L₁, L₂, _, _, hg⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g.2
-      rw [heval (c • f) g L₁ L₂ hg, heval f g L₁ L₂ hg, map_smul, ContinuousMap.coe_smul,
+      obtain ⟨L₁, L₂, _, _, hg⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g.property
+      rw [heval (c • f) g L₁ L₂ hg, heval f g L₁ L₂ hg, map_smul, FunLike.coe_smul,
         funMixedVolume_smul, funMixedVolume_smul]; ring)
     (fun f g₁ g₂ ↦ by
-      obtain ⟨L₁, M₁, _, _, hg₁⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g₁.2
-      obtain ⟨L₂, M₂, _, _, hg₂⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g₂.2
+      obtain ⟨L₁, M₁, _, _, hg₁⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g₁.property
+      obtain ⟨L₂, M₂, _, _, hg₂⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g₂.property
       rw [heval f (g₁ + g₂) (L₁ + L₂) (M₁ + M₂) (by
           ext x; simp [hg₁, hg₂, innerSupportFun_add]; ring),
         heval f g₁ L₁ M₁ hg₁, heval f g₂ L₂ M₂ hg₂,
         funMixedVolume_consTail_add hn (homogC2RestrictSphere n f).continuous,
         funMixedVolume_consTail_add hn (homogC2RestrictSphere n f).continuous]; ring)
     (fun c f g ↦ by
-      obtain ⟨L, M, _, _, hg⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g.2
+      obtain ⟨L, M, _, _, hg⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g.property
       rw [heval f g L M hg]
       rcases le_total 0 c with hc | hc
       · rw [heval f (c • g) (c • L) (c • M) (by
@@ -1370,24 +1387,25 @@ def mixedC2BilinForm {n : ℕ} (hn : 2 ≤ n)
 theorem mixedC2BilinForm_apply_right_sub {n : ℕ} (hn : 2 ≤ n)
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n)))
     (f g : homogC2Submodule n) (L₁ L₂ : ConvexBody (EuclideanSpace ℝ (Fin n)))
-    (hg : g.1 = L₁.innerSupportFun - L₂.innerSupportFun) :
-    mixedC2BilinForm hn A f g = funMixedVolume (fun u ↦ f.1 u.1) (consTail L₁ A) -
-      funMixedVolume (fun u ↦ f.1 u.1) (consTail L₂ A) :=
+    (hg : g.val = L₁.innerSupportFun - L₂.innerSupportFun) :
+    mixedC2BilinForm hn A f g = funMixedVolume (fun u ↦ f.val u.val) (consTail L₁ A) -
+      funMixedVolume (fun u ↦ f.val u.val) (consTail L₂ A) :=
   funMixedVolume_consTail_sub_eq hn (homogC2RestrictSphere n f).continuous A
-    ((exists_isC2Plus_sub_of_mem_homogC2Submodule g.2).choose_spec.choose_spec.2.2.symm.trans hg)
+    ((exists_isC2Plus_sub_of_mem_homogC2Submodule
+        g.property).choose_spec.choose_spec.2.2.symm.trans hg)
 
 theorem mixedC2BilinForm_apply_sub_sub {n : ℕ} (hn : 2 ≤ n)
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n)))
     (f g : homogC2Submodule n) (K₁ K₂ L₁ L₂ : ConvexBody (EuclideanSpace ℝ (Fin n)))
-    (hf : f.1 = K₁.innerSupportFun - K₂.innerSupportFun)
-    (hg : g.1 = L₁.innerSupportFun - L₂.innerSupportFun) :
+    (hf : f.val = K₁.innerSupportFun - K₂.innerSupportFun)
+    (hg : g.val = L₁.innerSupportFun - L₂.innerSupportFun) :
     mixedC2BilinForm hn A f g = mixedVolume (afTuple K₁ L₁ A) - mixedVolume (afTuple K₂ L₁ A) -
       (mixedVolume (afTuple K₁ L₂ A) - mixedVolume (afTuple K₂ L₂ A)) := by
   have hn1 : 1 ≤ n := by omega
   rw [mixedC2BilinForm_apply_right_sub hn A f g L₁ L₂ hg,
-    show (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ f.1 u.1) =
-      (fun u ↦ K₁.innerSupportFun u.1) - (fun u ↦ K₂.innerSupportFun u.1) from
-      funext fun u ↦ congrFun hf u.1,
+    show (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ f.val u.val) =
+      (fun u ↦ K₁.innerSupportFun u.val) - (fun u ↦ K₂.innerSupportFun u.val) from
+      funext fun u ↦ congrFun hf u.val,
     funMixedVolume_sub (innerSupportFun_integrable_sphere _ K₁)
       (innerSupportFun_integrable_sphere _ K₂),
     funMixedVolume_sub (innerSupportFun_integrable_sphere _ K₁)
@@ -1400,8 +1418,8 @@ theorem mixedC2BilinForm_isSymm {n : ℕ} (hn : 2 ≤ n)
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
     (mixedC2BilinForm hn A).IsSymm := by
   refine ⟨fun f g ↦ ?_⟩
-  obtain ⟨K₁, K₂, _, _, hf⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule f.2
-  obtain ⟨L₁, L₂, _, _, hg⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g.2
+  obtain ⟨K₁, K₂, _, _, hf⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule f.property
+  obtain ⟨L₁, L₂, _, _, hg⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g.property
   rw [mixedC2BilinForm_apply_sub_sub hn A f g K₁ K₂ L₁ L₂ hf hg,
     mixedC2BilinForm_apply_sub_sub hn A g f L₁ L₂ K₁ K₂ hg hf,
     mixedVolume_afTuple_swap hn K₁ L₁ A, mixedVolume_afTuple_swap hn K₂ L₁ A,
@@ -1411,11 +1429,11 @@ theorem mixedC2BilinForm_apply_right_innerSupportFun {n : ℕ} (hn : 2 ≤ n)
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n)))
     (f : homogC2Submodule n) {L : ConvexBody (EuclideanSpace ℝ (Fin n))} (hL : L.IsC2Plus) :
     mixedC2BilinForm hn A f ⟨L.innerSupportFun, hL.innerSupportFun_mem_homogC2Submodule⟩ =
-      funMixedVolume (fun u ↦ f.1 u.1) (consTail L A) := by
+      funMixedVolume (fun u ↦ f.val u.val) (consTail L A) := by
   have h0 : (0 : ConvexBody (EuclideanSpace ℝ (Fin n))).innerSupportFun = 0 := by
     ext x; simp [innerSupportFun_eq_supportFun_toDual]
-  have hzero_fmv : funMixedVolume (fun u ↦ f.1 u.1) (consTail 0 A) = 0 := by
-    have hz := funMixedVolume_consTail_smul hn (fun u ↦ f.1 u.1) le_rfl
+  have hzero_fmv : funMixedVolume (fun u ↦ f.val u.val) (consTail 0 A) = 0 := by
+    have hz := funMixedVolume_consTail_smul hn (fun u ↦ f.val u.val) le_rfl
       (0 : ConvexBody (EuclideanSpace ℝ (Fin n))) A
     rwa [show (0 : ℝ) • (0 : ConvexBody (EuclideanSpace ℝ (Fin n))) = 0 from
       SetLike.coe_injective (by simp), zero_mul] at hz
@@ -1425,7 +1443,7 @@ theorem mixedC2BilinForm_apply_left_innerSupportFun {n : ℕ} (hn : 2 ≤ n)
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n)))
     {K : ConvexBody (EuclideanSpace ℝ (Fin n))} (hK : K.IsC2Plus) (g : homogC2Submodule n) :
     mixedC2BilinForm hn A ⟨K.innerSupportFun, hK.innerSupportFun_mem_homogC2Submodule⟩ g =
-      funMixedVolume (fun u ↦ g.1 u.1) (consTail K A) := by
+      funMixedVolume (fun u ↦ g.val u.val) (consTail K A) := by
   rw [(mixedC2BilinForm_isSymm hn A).eq, mixedC2BilinForm_apply_right_innerSupportFun hn A g hK]
 
 theorem mixedC2BilinForm_apply_innerSupportFun {n : ℕ} (hn : 2 ≤ n)
@@ -1440,7 +1458,7 @@ theorem mixedC2BilinForm_apply_innerSupportFun {n : ℕ} (hn : 2 ≤ n)
 theorem continuous_mixedC2BilinForm_apply {n : ℕ} (hn : 2 ≤ n) (f g : homogC2Submodule n) :
     Continuous (fun A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n)) ↦
       mixedC2BilinForm hn A f g) := by
-  obtain ⟨L₁, L₂, _, _, hg⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g.2
+  obtain ⟨L₁, L₂, _, _, hg⟩ := exists_isC2Plus_sub_of_mem_homogC2Submodule g.property
   have hct (L : ConvexBody (EuclideanSpace ℝ (Fin n))) :
       Continuous (fun A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n)) ↦ consTail L A) :=
     continuous_pi fun i ↦ by
@@ -1458,21 +1476,21 @@ theorem continuous_mixedC2BilinForm_apply {n : ℕ} (hn : 2 ≤ n) (f g : homogC
     ENNReal.ofReal_one, one_pow, one_mul, ENNReal.toReal_ofReal (by positivity)]; ring
 
 theorem areaMeasure_two_unitBall_three_real_univ :
-    (areaMeasure 2 (unitBall 3)).real Set.univ = 4 * Real.pi := by
+    (areaMeasure 2 (closedUnitBall (EuclideanSpace ℝ (Fin 3)))).real Set.univ = 4 * Real.pi := by
   rw [areaMeasure_real_univ (by decide : 1 ≤ 3) (by decide : 2 ≤ 3 - 1),
     quermassintegralMixed_unitBall, unitBallVol_three]; ring
 
 theorem mixedC2BilinForm_unitBall_three :
-    mixedC2BilinForm (by decide : 2 ≤ 3) (fun _ ↦ unitBall 3)
-        ⟨(unitBall 3).innerSupportFun, unitBall_innerSupportFun_mem_homogC2Submodule 3⟩
-        ⟨(unitBall 3).innerSupportFun, unitBall_innerSupportFun_mem_homogC2Submodule 3⟩ =
+    mixedC2BilinForm (by decide : 2 ≤ 3) (fun _ ↦ closedUnitBall _)
+        ⟨(closedUnitBall _).innerSupportFun, unitBall_innerSupportFun_mem_homogC2Submodule 3⟩
+        ⟨(closedUnitBall _).innerSupportFun, unitBall_innerSupportFun_mem_homogC2Submodule 3⟩ =
       4 / 3 * Real.pi := by
+  let B := closedUnitBall (EuclideanSpace ℝ (Fin 3))
   rw [mixedC2BilinForm_apply_innerSupportFun (by decide : 2 ≤ 3) _
-    (isC2Plus_unitBall 3) (isC2Plus_unitBall 3),
-    show afTuple (unitBall 3) (unitBall 3) (fun _ : Fin (3 - 2) ↦ unitBall 3) =
-      fun _ : Fin 3 ↦ unitBall 3 from funext fun r ↦ by
-        rcases r with ⟨_ | _ | m, hm⟩ <;> simp [afTuple_def],
-    mixedVolume_const (by decide : 1 ≤ 3), volume_real_unitBall_eq, unitBallVol_three]
+    (isC2Plus_closedUnitBall 3) (isC2Plus_closedUnitBall 3),
+    show afTuple B B (fun _ : Fin (3 - 2) ↦ B) = fun _ : Fin 3 ↦ B from funext fun r ↦ by
+      rcases r with ⟨_ | _ | m, hm⟩ <;> simp [afTuple_def],
+    mixedVolume_const (by decide : 1 ≤ 3), volume_real_closedUnitBall_eq, unitBallVol_three]
 
 end FunMixedVolumeAndBilinForm
 

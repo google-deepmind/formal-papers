@@ -83,7 +83,7 @@ private lemma lindelofDegree_le_of_homeomorph {X Y : Type u} [TopologicalSpace X
   rw [lindelofDegree_le_iff]
   intro 𝒰 h𝒰
   obtain ⟨𝒱', h𝒱'sub, h𝒱'card, h𝒱'univ⟩ := lindelofDegree_spec (h𝒰.preimage e.symm.continuous)
-  choose f hf𝒰 hfeq using fun V : 𝒱' ↦ h𝒱'sub V.2
+  choose f hf𝒰 hfeq using fun V : 𝒱' ↦ h𝒱'sub V.property
   refine ⟨Set.range f, by rintro _ ⟨V, rfl⟩; exact hf𝒰 V,
     Cardinal.mk_range_le.trans h𝒱'card, ?_⟩
   ext x; simp only [Set.mem_sUnion, Set.mem_univ, iff_true]
@@ -202,14 +202,14 @@ theorem le_hereditaryDensity_of_isLeftSeparatedSeq_Iio {X : Type u} [Topological
   by_contra hlt; push Not at hlt
   obtain ⟨U, hU, hsep⟩ := hx
   obtain ⟨D, hDdense, hDcard⟩ := exists_dense_card_eq_topologicalDensity ↥(Set.range x)
-  choose α hα using fun d : D ↦ d.1.2
+  choose α hα using fun d : D ↦ d.val.property
   have hDlt : #D < μ.ord.cof := by rw [hDcard, hμ.cof_ord]; exact hlt
   let γ : Set.Iio μ.ord :=
-    ⟨⨆ d : D, (α d).1 + 1, Ordinal.iSup_add_one_lt_of_lt_cof hDlt fun d ↦ (α d).2⟩
+    ⟨⨆ d : D, (α d).val + 1, Ordinal.iSup_add_one_lt_of_lt_cof hDlt fun d ↦ (α d).property⟩
   obtain ⟨y, hyU, hyD⟩ := hDdense.inter_open_nonempty (Subtype.val ⁻¹' U γ)
-    ((hU γ).1.preimage continuous_subtype_val) ⟨⟨x γ, ⟨γ, rfl⟩⟩, (hU γ).2⟩
-  have hαlt : α ⟨y, hyD⟩ < γ := Ordinal.lt_iSup_add_one (fun d : D ↦ (α d).1) ⟨y, hyD⟩
-  exact hsep hαlt ((hα ⟨y, hyD⟩).symm ▸ (hyU : y.1 ∈ U γ))
+    ((hU γ).1.preimage continuous_subtypeVal) ⟨⟨x γ, ⟨γ, rfl⟩⟩, (hU γ).2⟩
+  have hαlt : α ⟨y, hyD⟩ < γ := Ordinal.lt_iSup_add_one (fun d : D ↦ (α d).val) ⟨y, hyD⟩
+  exact hsep hαlt ((hα ⟨y, hyD⟩).symm ▸ (hyU : y.val ∈ U γ))
 
 /-- For any regular cardinal $\mu$ and arbitrary space $X$, if $X$ admits a right-separated sequence
 indexed by $[0, \mathrm{ord}(\mu))$, then $\mu \le hl(X)$. -/
@@ -220,19 +220,19 @@ theorem le_hereditaryLindelofDegree_of_isRightSeparatedSeq_Iio {X : Type u} [Top
   by_contra hlt; push Not at hlt
   obtain ⟨U, hU, hsep⟩ := hx
   let 𝒰 : Set (Set ↥(Set.range x)) := Set.range fun α : Set.Iio μ.ord ↦ Subtype.val ⁻¹' U α
-  have h𝒰 : 𝒰.IsOpenCover := ⟨by rintro _ ⟨α, rfl⟩; exact (hU α).1.preimage continuous_subtype_val,
+  have h𝒰 : 𝒰.IsOpenCover := ⟨by rintro _ ⟨α, rfl⟩; exact (hU α).1.preimage continuous_subtypeVal,
     by ext ⟨_, α, rfl⟩; simp only [Set.mem_sUnion, Set.mem_univ, iff_true]
        exact ⟨Subtype.val ⁻¹' U α, ⟨α, rfl⟩, (hU α).2⟩⟩
   obtain ⟨𝒱, h𝒱sub, h𝒱card, h𝒱univ⟩ := lindelofDegree_spec h𝒰
-  choose α hα using fun V : 𝒱 ↦ h𝒱sub V.2
+  choose α hα using fun V : 𝒱 ↦ h𝒱sub V.property
   have h𝒱lt : #𝒱 < μ.ord.cof := by rw [hμ.cof_ord]; exact h𝒱card.trans_lt hlt
   let γ : Set.Iio μ.ord :=
-    ⟨⨆ V : 𝒱, (α V).1 + 1, Ordinal.iSup_add_one_lt_of_lt_cof h𝒱lt fun V ↦ (α V).2⟩
+    ⟨⨆ V : 𝒱, (α V).val + 1, Ordinal.iSup_add_one_lt_of_lt_cof h𝒱lt fun V ↦ (α V).property⟩
   obtain ⟨V, hV, hxV⟩ := Set.mem_sUnion.mp
     (h𝒱univ.symm ▸ Set.mem_univ (⟨x γ, ⟨γ, rfl⟩⟩ : ↥(Set.range x)))
   have hVeq : (Subtype.val ⁻¹' U (α ⟨V, hV⟩) : Set ↥(Set.range x)) = V := hα ⟨V, hV⟩
   rw [← hVeq] at hxV
-  exact hsep (Ordinal.lt_iSup_add_one (fun W : 𝒱 ↦ (α W).1) ⟨V, hV⟩) hxV
+  exact hsep (Ordinal.lt_iSup_add_one (fun W : 𝒱 ↦ (α W).val) ⟨V, hV⟩) hxV
 
 private lemma exists_strictMono_Iio_ord_of_le_card {ι : Type u} [LinearOrder ι] [WellFoundedLT ι]
     {μ : Cardinal.{u}} (hμ : μ ≤ #ι) : ∃ g : Set.Iio μ.ord → ι, StrictMono g := by
@@ -240,7 +240,7 @@ private lemma exists_strictMono_Iio_ord_of_le_card {ι : Type u} [LinearOrder ι
     (Cardinal.ord_le_ord.mpr hμ).trans
       ((Ordinal.card_type ((· < ·) : ι → ι → Prop)).symm ▸ Cardinal.ord_card_le _)
   let e := Ordinal.enum ((· < ·) : ι → ι → Prop)
-  exact ⟨fun α ↦ e ⟨α.1, lt_of_lt_of_le α.2 hord⟩, fun _ _ hlt ↦ e.map_rel_iff.mpr hlt⟩
+  exact ⟨fun α ↦ e ⟨α.val, lt_of_lt_of_le α.property hord⟩, fun _ _ hlt ↦ e.map_rel_iff.mpr hlt⟩
 
 private lemma card_le_of_regular_le {ι : Type u} {κ : Cardinal.{u}}
     (hinf : Cardinal.aleph0 ≤ #ι) (hreg : ∀ μ : Cardinal.{u}, μ.IsRegular → μ ≤ #ι → μ ≤ κ) :
@@ -263,7 +263,7 @@ private lemma card_le_hereditaryLindelofDegree_of_isRightSeparatedSeq_of_aleph0_
 private lemma card_le_topologicalSpread_of_finite_injective {ι X : Type u} [TopologicalSpace X]
     [T1Space X] {x : ι → X} (hfin : ¬ Cardinal.aleph0 ≤ #ι) (hinj : Function.Injective x) :
     #ι ≤ topologicalSpread X := by
-  have : Finite ι := Cardinal.lt_aleph0_iff_finite.mp (lt_of_not_ge hfin)
+  have : Finite ι := mk_lt_aleph0_iff.mp (lt_of_not_ge hfin)
   have hRfin : Finite ↥(Set.range x) := (Set.finite_range x).to_subtype
   rw [← Cardinal.mk_range_eq x hinj]
   exact card_le_topologicalSpread_of_discreteTopology (@Finite.instDiscreteTopology _ _ _ hRfin)
@@ -302,15 +302,15 @@ theorem card_le_hereditaryLindelofDegree_of_isRightSeparatedSpace {X : Type u} [
 
 private lemma mk_range_lt_succ_ord_le {κ : Cardinal.{u}} {S : Type u}
     (α : Set.Iio (Order.succ κ).ord) (f : ∀ β : Set.Iio (Order.succ κ).ord, β < α → S) :
-    #(Set.range fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦ f p.1 p.2) ≤ κ := by
+    #(Set.range fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦ f p.val p.property) ≤ κ := by
   have hinj : Function.Injective (fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦
-      (⟨p.1.1, p.2⟩ : Set.Iio α.1)) :=
-    fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun q : Set.Iio α.1 ↦ q.1) h))
+      (⟨p.val.val, p.property⟩ : Set.Iio α.val)) :=
+    fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun q : Set.Iio α.val ↦ q.val) h))
   have hdom : #{β : Set.Iio (Order.succ κ).ord // β < α} ≤ Cardinal.lift.{u + 1} κ :=
-    (Cardinal.mk_le_of_injective hinj).trans <| (Ordinal.cardinalMk_Iio α.1).trans_le <|
-      Cardinal.lift_le.mpr (Order.lt_succ_iff.mp (Cardinal.lt_ord.mp α.2))
+    (Cardinal.mk_le_of_injective hinj).trans <| (Ordinal.cardinalMk_Iio α.val).trans_le <|
+      Cardinal.lift_le.mpr (Order.lt_succ_iff.mp (Cardinal.lt_ord.mp α.property))
   have hrng := Cardinal.mk_range_le_lift
-    (f := fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦ f p.1 p.2)
+    (f := fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦ f p.val p.property)
   exact Cardinal.lift_le.mp (hrng.trans
     ((Cardinal.lift_le.{u}.mpr hdom).trans_eq (Cardinal.lift_lift κ)))
 
@@ -326,18 +326,18 @@ theorem exists_isLeftSeparatedSeq_succ_of_lt_hereditaryDensity {X : Type u} [Top
   have hstep : ∀ (α : Set.Iio (Order.succ κ).ord)
       (f : ∀ β : Set.Iio (Order.succ κ).ord, β < α → ↥S),
       ∃ y : ↥S, y ∉ closure (Set.range fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦
-        f p.1 p.2) := fun α f ↦ by
+        f p.val p.property) := fun α f ↦ by
     by_contra hall; push Not at hall
     exact not_le_of_gt hS
       ((topologicalDensity_le_card_of_dense hall).trans (mk_range_lt_succ_ord_le α f))
   let g : Set.Iio (Order.succ κ).ord → ↥S := wellFounded_lt.fix fun α f ↦ (hstep α f).choose
   have hg : IsLeftSeparatedSeq g := isLeftSeparatedSeq_iff_notMem_closure_Iio.mpr fun α ↦ by
     have hmem : g α ∉ closure (Set.range fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦
-        g p.1) := by
+        g p.val) := by
       rw [show g α = (hstep α fun β _ ↦ g β).choose from WellFounded.fix_eq _ _ α]
       exact (hstep α fun β _ ↦ g β).choose_spec
     have heq : g '' Set.Iio α =
-        Set.range fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦ g p.1 := by
+        Set.range fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦ g p.val := by
       ext y; simp only [Set.mem_image, Set.mem_Iio, Set.mem_range, Subtype.exists, exists_prop]
     exact heq ▸ hmem
   exact ⟨Subtype.val ∘ g, hg.comp_subtypeVal⟩
@@ -356,24 +356,26 @@ theorem exists_isRightSeparatedSeq_succ_of_lt_hereditaryLindelofDegree {X : Type
   classical
   have hstep : ∀ (α : Set.Iio (Order.succ κ).ord)
       (f : ∀ β : Set.Iio (Order.succ κ).ord, β < α → ↥S × ↥𝒰),
-      ∃ p : ↥S × ↥𝒰, p.1 ∈ p.2.1 ∧ ∀ (β : Set.Iio (Order.succ κ).ord) (h : β < α),
-        p.1 ∉ (f β h).2.1 := fun α f ↦ by
+      ∃ p : ↥S × ↥𝒰, p.1 ∈ p.2.val ∧ ∀ (β : Set.Iio (Order.succ κ).ord) (h : β < α),
+        p.1 ∉ (f β h).2.val := fun α f ↦ by
     let 𝒱 : Set (Set ↥S) :=
-      Set.range fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦ (f p.1 p.2).2.1
-    have hne : ⋃₀ 𝒱 ≠ Set.univ := hno 𝒱 (by rintro _ ⟨p, rfl⟩; exact (f p.1 p.2).2.2)
-      (mk_range_lt_succ_ord_le α fun β h ↦ (f β h).2.1)
+      Set.range fun p : {β : Set.Iio (Order.succ κ).ord // β < α} ↦ (f p.val p.property).2.val
+    have hne : ⋃₀ 𝒱 ≠ Set.univ :=
+        hno 𝒱 (by rintro _ ⟨p, rfl⟩; exact (f p.val p.property).2.property)
+      (mk_range_lt_succ_ord_le α fun β h ↦ (f β h).2.val)
     have hy : ∃ y : ↥S, y ∉ ⋃₀ 𝒱 := by
       by_contra hall; push Not at hall; exact hne (Set.eq_univ_iff_forall.mpr hall)
     obtain ⟨y, hy⟩ := hy
     obtain ⟨U, hU, hyU⟩ := h𝒰.exists_mem y
-    exact ⟨(y, ⟨U, hU⟩), hyU, fun β hβ hyβ ↦ hy ⟨(f β hβ).2.1, ⟨⟨β, hβ⟩, rfl⟩, hyβ⟩⟩
+    exact ⟨(y, ⟨U, hU⟩), hyU, fun β hβ hyβ ↦ hy ⟨(f β hβ).2.val, ⟨⟨β, hβ⟩, rfl⟩, hyβ⟩⟩
   let p : Set.Iio (Order.succ κ).ord → ↥S × ↥𝒰 := wellFounded_lt.fix fun α f ↦ (hstep α f).choose
-  have hp : ∀ α, (p α).1 ∈ (p α).2.1 ∧ ∀ β < α, (p α).1 ∉ (p β).2.1 := fun α ↦ by
+  have hp : ∀ α, (p α).1 ∈ (p α).2.val ∧ ∀ β < α, (p α).1 ∉ (p β).2.val := fun α ↦ by
     rw [show p α = (hstep α fun β _ ↦ p β).choose from WellFounded.fix_eq _ _ α]
     exact (hstep α fun β _ ↦ p β).choose_spec
   exact ⟨Subtype.val ∘ fun α ↦ (p α).1,
     IsRightSeparatedSeq.comp_subtypeVal
-      ⟨fun α ↦ (p α).2.1, fun α ↦ ⟨h𝒰.isOpen (p α).2.2, (hp α).1⟩, fun β α hlt ↦ (hp α).2 β hlt⟩⟩
+      ⟨fun α ↦ (p α).2.val, fun α ↦ ⟨h𝒰.isOpen (p α).2.property, (hp α).1⟩, fun β α hlt ↦
+          (hp α).2 β hlt⟩⟩
 
 private lemma eq_sSup_of_le_and_succ_mem {c : Cardinal.{u}} {S : Set Cardinal.{u}}
     (hne : S.Nonempty) (hle : ∀ μ ∈ S, μ ≤ c) (hsucc : ∀ κ < c, Order.succ κ ∈ S) :
@@ -383,7 +385,7 @@ private lemma eq_sSup_of_le_and_succ_mem {c : Cardinal.{u}} {S : Set Cardinal.{u
   exact not_le_of_gt (Order.lt_succ (sSup S)) (le_csSup ⟨c, hle⟩ (hsucc (sSup S) hlt))
 
 private lemma isEmpty_Iio_zero_ord : IsEmpty (Set.Iio (0 : Cardinal.{u}).ord) :=
-  ⟨fun α ↦ by simpa using α.2⟩
+  ⟨fun α ↦ by simpa using α.property⟩
 
 /-- In a $T_1$ topological space $X$, the hereditary density $hd(X)$ equals the supremum of
 $\#\iota$ over all well-ordered left-separated sequences $(x_i)_{i \in \iota}$ in $X$. -/
@@ -469,31 +471,31 @@ private lemma lift_card_le_mul_iSup_of_sum_le {ι : Type v} {c : Cardinal.{u}}
 
 private def iUnionSlice {ι : Type v} {X : Type u} (A : ι → Set X) (S : Set ↥(⋃ i, A i))
     (i : ι) : Set ↥(A i) :=
-  {y : ↥(A i) | (⟨y.1, Set.mem_iUnion.mpr ⟨i, y.2⟩⟩ : ↥(⋃ j, A j)) ∈ S}
+  {y : ↥(A i) | (⟨y.val, Set.mem_iUnion.mpr ⟨i, y.property⟩⟩ : ↥(⋃ j, A j)) ∈ S}
 
 private def iUnionSliceIncl {ι : Type v} {X : Type u} {A : ι → Set X} {S : Set ↥(⋃ i, A i)}
     (i : ι) : ↥(iUnionSlice A S i) → ↥S :=
-  fun y ↦ ⟨⟨y.1.1, Set.mem_iUnion.mpr ⟨i, y.1.2⟩⟩, y.2⟩
+  fun y ↦ ⟨⟨y.val.val, Set.mem_iUnion.mpr ⟨i, y.val.property⟩⟩, y.property⟩
 
 private lemma isEmbedding_iUnionSliceIncl {ι : Type v} {X : Type u} [TopologicalSpace X]
     {A : ι → Set X} {S : Set ↥(⋃ i, A i)} (i : ι) :
     IsEmbedding (iUnionSliceIncl (A := A) (S := S) i) := by
   have hcont : Continuous (iUnionSliceIncl (A := A) (S := S) i) :=
-    ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _).subtype_mk _
+    ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _
   have hind : IsInducing (iUnionSliceIncl (A := A) (S := S) i) :=
-    IsInducing.of_comp hcont (continuous_subtype_val.comp continuous_subtype_val)
+    IsInducing.of_comp hcont (continuous_subtypeVal.comp continuous_subtypeVal)
       (show IsInducing ((Subtype.val : ↥(A i) → X) ∘ Subtype.val : ↥(iUnionSlice A S i) → X) from
         IsInducing.subtypeVal.comp IsInducing.subtypeVal)
-  exact ⟨hind, fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : ↥S ↦ z.1.1) h))⟩
+  exact ⟨hind, fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : ↥S ↦ z.val.val) h))⟩
 
 private lemma topologicalSpread_iUnion_bound {ι : Type v} {X : Type u} [TopologicalSpace X]
     (A : ι → Set X) (S : Set ↥(⋃ i, A i)) (hS : DiscreteTopology ↥S) :
     Cardinal.lift.{v} #S ≤
       Cardinal.lift.{u} #ι * Cardinal.lift.{v} (⨆ i, topologicalSpread ↥(A i)) := by
-  choose idx hidx using fun s : ↥S ↦ Set.mem_iUnion.mp s.1.2
-  let φ : ↥S → Σ i : ι, ↥(iUnionSlice A S i) := fun s ↦ ⟨idx s, ⟨⟨s.1.1, hidx s⟩, s.2⟩⟩
+  choose idx hidx using fun s : ↥S ↦ Set.mem_iUnion.mp s.val.property
+  let φ : ↥S → Σ i : ι, ↥(iUnionSlice A S i) := fun s ↦ ⟨idx s, ⟨⟨s.val.val, hidx s⟩, s.property⟩⟩
   have hφinj : Function.Injective φ := fun _ _ h ↦
-    Subtype.ext (Subtype.ext (congrArg (fun p : Σ i : ι, ↥(iUnionSlice A S i) ↦ p.2.1.1) h))
+    Subtype.ext (Subtype.ext (congrArg (fun p : Σ i : ι, ↥(iUnionSlice A S i) ↦ p.2.val.val) h))
   have hcard : Cardinal.lift.{v} #S ≤ Cardinal.sum (fun i : ι ↦ #(iUnionSlice A S i)) := by
     rw [← Cardinal.mk_sigma]
     exact Cardinal.mk_le_of_injective (f := fun s : ULift.{v} ↥S ↦ φ s.down)
@@ -532,11 +534,11 @@ private lemma hereditaryDensity_iUnion_bound {ι : Type v} {X : Type u} [Topolog
       Cardinal.lift.{u} #ι * Cardinal.lift.{v} (⨆ i, hereditaryDensity ↥(A i)) := by
   choose D hDdense hDcard using fun i : ι ↦
     exists_dense_card_eq_topologicalDensity ↥(iUnionSlice A S i)
-  let f : ∀ i : ι, ↥(D i) → ↥S := fun i z ↦ iUnionSliceIncl i z.1
+  let f : ∀ i : ι, ↥(D i) → ↥S := fun i z ↦ iUnionSliceIncl i z.val
   have hDtot : Dense (⋃ i : ι, Set.range (f i)) := dense_iff_inter_open.mpr fun U hUo ⟨s, hsU⟩ ↦ by
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp s.1.2
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp s.val.property
     obtain ⟨z, hzU, hzD⟩ := (hDdense i).inter_open_nonempty (iUnionSliceIncl i ⁻¹' U)
-      (hUo.preimage (isEmbedding_iUnionSliceIncl i).continuous) ⟨⟨⟨s.1.1, hi⟩, s.2⟩, hsU⟩
+      (hUo.preimage (isEmbedding_iUnionSliceIncl i).continuous) ⟨⟨⟨s.val.val, hi⟩, s.property⟩, hsU⟩
     exact ⟨f i ⟨z, hzD⟩, hzU, Set.mem_iUnion.mpr ⟨i, ⟨⟨z, hzD⟩, rfl⟩⟩⟩
   exact (Cardinal.lift_le.mpr (topologicalDensity_le_card_of_dense hDtot)).trans <|
     lift_card_le_mul_iSup_of_sum_le (lift_card_iUnion_range_le_sum f)
@@ -563,7 +565,7 @@ private lemma hereditaryLindelofDegree_iUnion_bound {ι : Type v} {X : Type u} [
       ⋃₀ 𝒱 = Set.univ := by
   choose 𝒱 h𝒱sub h𝒱card h𝒱univ using fun i : ι ↦
     lindelofDegree_spec (h𝒰.preimage (isEmbedding_iUnionSliceIncl (A := A) (S := S) i).continuous)
-  choose φ hφ𝒰 hφeq using fun (i : ι) (V : ↥(𝒱 i)) ↦ h𝒱sub i V.2
+  choose φ hφ𝒰 hφeq using fun (i : ι) (V : ↥(𝒱 i)) ↦ h𝒱sub i V.property
   refine ⟨⋃ i : ι, Set.range (φ i),
     by rintro U hU; obtain ⟨i, V, rfl⟩ := Set.mem_iUnion.mp hU; exact hφ𝒰 i V,
     lift_card_le_mul_iSup_of_sum_le (lift_card_iUnion_range_le_sum φ)
@@ -572,9 +574,9 @@ private lemma hereditaryLindelofDegree_iUnion_bound {ι : Type v} {X : Type u} [
       ⟨hereditaryLindelofDegree X,
         by rintro _ ⟨i, rfl⟩; exact hereditaryLindelofDegree_subtype_le X (A i)⟩, ?_⟩
   ext s; simp only [Set.mem_sUnion, Set.mem_univ, iff_true]
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp s.1.2
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp s.val.property
   obtain ⟨V, hV, hyV⟩ := Set.mem_sUnion.mp
-    ((h𝒱univ i).symm ▸ Set.mem_univ (⟨⟨s.1.1, hi⟩, s.2⟩ : ↥(iUnionSlice A S i)))
+    ((h𝒱univ i).symm ▸ Set.mem_univ (⟨⟨s.val.val, hi⟩, s.property⟩ : ↥(iUnionSlice A S i)))
   have hVeq : iUnionSliceIncl (A := A) (S := S) i ⁻¹' φ i ⟨V, hV⟩ = V := hφeq i ⟨V, hV⟩
   rw [← hVeq] at hyV
   exact ⟨φ i ⟨V, hV⟩, Set.mem_iUnion.mpr ⟨i, ⟨⟨V, hV⟩, rfl⟩⟩, hyV⟩
@@ -599,14 +601,14 @@ theorem hereditaryLindelofDegree_iUnion_nat_le {X : Type u} [TopologicalSpace X]
 private lemma isEmbedding_fin_to_nat_pi {Z : Type u} [TopologicalSpace Z] (z₀ : Z) (n : ℕ) :
     IsEmbedding (fun (f : Fin n → Z) (k : ℕ) ↦ if h : k < n then f ⟨k, h⟩ else z₀) := by
   let emb : (Fin n → Z) → (ℕ → Z) := fun f k ↦ if h : k < n then f ⟨k, h⟩ else z₀
-  let proj : (ℕ → Z) → (Fin n → Z) := fun g i ↦ g i.1
-  have hleft : Function.LeftInverse proj emb := fun f ↦ by ext i; simp [proj, emb, i.2]
+  let proj : (ℕ → Z) → (Fin n → Z) := fun g i ↦ g i.val
+  have hleft : Function.LeftInverse proj emb := fun f ↦ by ext i; simp [proj, emb, i.isLt]
   have hemb_cont : Continuous emb := continuous_pi fun k ↦ by
     by_cases h : k < n
     · simpa [emb, h] using continuous_apply (⟨k, h⟩ : Fin n)
     · simpa [emb, h] using continuous_const
   have hcomp : IsInducing (proj ∘ emb) := by rw [hleft.comp_eq_id]; exact IsInducing.id
-  exact ⟨IsInducing.of_comp hemb_cont (continuous_pi fun i : Fin n ↦ continuous_apply i.1) hcomp,
+  exact ⟨IsInducing.of_comp hemb_cont (continuous_pi fun i : Fin n ↦ continuous_apply i.val) hcomp,
     hleft.injective⟩
 
 /-- For every nonempty $T_1$ topological space $Z$,
@@ -650,30 +652,31 @@ theorem hereditaryDensity_fun_nat_eq_iSup_fin (Z : Type u) [TopologicalSpace Z] 
     let x : κ.ord.ToType → (ℕ → Z) := x₀ ∘ (Ordinal.ToType.mk (o := κ.ord)).symm
     obtain ⟨U, hU, hsep⟩ := hx₀.comp_strictMono (Ordinal.ToType.mk (o := κ.ord)).symm.strictMono
     have hcyl : ∀ α : κ.ord.ToType, ∃ (N : ℕ) (W : Set (Fin N → Z)),
-        IsOpen W ∧ (fun i : Fin N ↦ x α i.1) ∈ W ∧
-        ∀ g : ℕ → Z, (fun i : Fin N ↦ g i.1) ∈ W → g ∈ U α := fun α ↦ by
+        IsOpen W ∧ (fun i : Fin N ↦ x α i.val) ∈ W ∧
+        ∀ g : ℕ → Z, (fun i : Fin N ↦ g i.val) ∈ W → g ∈ U α := fun α ↦ by
       obtain ⟨I, V, hV, hsubU⟩ := isOpen_pi_iff.mp (hU α).1 (x α) (hU α).2
       classical
       let N : ℕ := I.sup id + 1
       let W : Set (Fin N → Z) :=
-        Set.pi Set.univ fun i : Fin N ↦ if i.1 ∈ I then V i.1 else Set.univ
+        Set.pi Set.univ fun i : Fin N ↦ if i.val ∈ I then V i.val else Set.univ
       refine ⟨N, W, isOpen_set_pi Set.finite_univ fun i _ ↦
-          if hi : i.1 ∈ I then by simpa [hi] using (hV i.1 hi).1 else by simp [hi, isOpen_univ],
-        fun i _ ↦ if hi : i.1 ∈ I then by simpa [hi] using (hV i.1 hi).2 else by simp [hi],
+          if hi : i.val ∈ I then by simpa [hi] using (hV i.val hi).1 else by simp [hi, isOpen_univ],
+        fun i _ ↦ if hi : i.val ∈ I then by simpa [hi] using (hV i.val hi).2 else by simp [hi],
         fun g hgW ↦ hsubU fun k hk ↦ ?_⟩
       have hmem := hgW ⟨k, Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)⟩ (Set.mem_univ _)
       exact (by simpa using hmem : k ∈ I → g k ∈ V k) hk
     choose N W hWo hxW hWU using hcyl
     let F : ℕ → Set κ.ord.ToType := fun m ↦ {α : κ.ord.ToType | N α = m}
     have hF_le : ∀ m : ℕ, #(F m) ≤ σ := fun m ↦ by
-      let y : ↥(F m) → (Fin m → Z) := fun α i ↦ x α.1 i.1
+      let y : ↥(F m) → (Fin m → Z) := fun α i ↦ x α.val i.val
       have hy : IsLeftSeparatedSeq y :=
-        ⟨fun α ↦ (fun f : Fin m → Z ↦ fun i : Fin (N α.1) ↦ f (Fin.cast α.2 i)) ⁻¹' W α.1,
-          fun α ↦ ⟨(hWo α.1).preimage (continuous_pi fun i ↦ continuous_apply _), hxW α.1⟩,
-          fun β α hlt hmem ↦ hsep hlt (hWU α.1 (x β.1) hmem)⟩
+        ⟨fun α ↦ (fun f : Fin m →
+            Z ↦ fun i : Fin (N α.val) ↦ f (Fin.cast α.property i)) ⁻¹' W α.val,
+          fun α ↦ ⟨(hWo α.val).preimage (continuous_pi fun i ↦ continuous_apply _), hxW α.val⟩,
+          fun β α hlt hmem ↦ hsep hlt (hWU α.val (x β.val) hmem)⟩
       exact (card_le_hereditaryDensity_of_isLeftSeparatedSeq hy).trans (le_ciSup hbdd m)
     have hκ_le : κ ≤ Cardinal.aleph0 * σ := by
-      let φ : (Σ m : ℕ, ↥(F m)) → κ.ord.ToType := fun p ↦ p.2.1
+      let φ : (Σ m : ℕ, ↥(F m)) → κ.ord.ToType := fun p ↦ p.2.val
       have h1 : κ ≤ Cardinal.sum (fun m : ℕ ↦ #(F m)) :=
         calc κ = #κ.ord.ToType := (Cardinal.mk_ord_toType κ).symm
           _ ≤ #(Σ m : ℕ, ↥(F m)) :=
@@ -711,7 +714,7 @@ theorem erdos_rado_pair_two {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
   let μ : Cardinal.{u} := Order.succ κ
   let I : Type u := μ.ord.ToType
   let restrict : ∀ {γ δ : I}, (Set.Iio γ → Bool) → δ < γ → (Set.Iio δ → Bool) :=
-    fun t h ε ↦ t ⟨ε.1, ε.2.trans h⟩
+    fun t h ε ↦ t ⟨ε.val, ε.property.trans h⟩
   let step : ∀ γ : I, (∀ δ : I, δ < γ → (Set.Iio δ → Bool) → Option T) →
       (Set.Iio γ → Bool) → Option T := fun γ rec t ↦
     let S : Set T := {x : T | ∀ (δ : I) (h : δ < γ),
@@ -728,16 +731,17 @@ theorem erdos_rado_pair_two {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
   have hIio_le : ∀ γ : I, #(Set.Iio γ) ≤ κ := fun γ ↦ by
     let e := (Ordinal.ToType.mk (o := μ.ord)).symm
     have hinj : Function.Injective (fun p : ULift.{u + 1} (Set.Iio γ) ↦
-        (⟨(e p.down.1).1, e.strictMono p.down.2⟩ : Set.Iio (e γ).1)) := fun _ _ h ↦
+        (⟨(e p.down.val).val, e.strictMono p.down.property⟩ : Set.Iio (e γ).val)) := fun _ _ h ↦
       ULift.ext (Subtype.ext (e.injective (Subtype.ext
-        (congrArg (fun q : Set.Iio (e γ).1 ↦ q.1) h))))
+        (congrArg (fun q : Set.Iio (e γ).val ↦ q.val) h))))
     exact Cardinal.lift_le.mp <| (Cardinal.mk_le_of_injective hinj).trans <|
-      (Ordinal.cardinalMk_Iio (e γ).1).trans_le <|
-        Cardinal.lift_le.mpr (Order.lt_succ_iff.mp (Cardinal.lt_ord.mp (e γ).2))
+      (Ordinal.cardinalMk_Iio (e γ).val).trans_le <|
+        Cardinal.lift_le.mpr (Order.lt_succ_iff.mp (Cardinal.lt_ord.mp (e γ).property))
   have hV_le : #V ≤ 2 ^ κ := by
     let nodes : Set (Σ γ : I, Set.Iio γ → Bool) := {p | (v p.1 p.2).isSome}
     let proj : ↥nodes → ↥V := fun p ↦
-      ⟨Option.get (v p.1.1 p.1.2) p.2, p.1.1, p.1.2, (Option.some_get p.2).symm⟩
+      ⟨Option.get (v p.val.1 p.val.2) p.property, p.val.1, p.val.2,
+          (Option.some_get p.property).symm⟩
     have hprojsurj : Function.Surjective proj := by
       rintro ⟨x, γ, t, hvt⟩
       have hsome : (v γ t).isSome := by simp [hvt]
@@ -761,15 +765,15 @@ theorem erdos_rado_pair_two {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
       (hT.trans (by simpa [Set.eq_univ_iff_forall.mpr hall] using hV_le))
   obtain ⟨xstar, hxstar⟩ := hxstar
   let tstar : I → Bool := wellFounded_lt.fix fun γ rec ↦
-    match v γ (fun δ ↦ rec δ.1 δ.2) with | some y => c y xstar | none => false
-  have htstar_eq : ∀ γ : I, tstar γ = match v γ (fun δ ↦ tstar δ.1) with
+    match v γ (fun δ ↦ rec δ.val δ.property) with | some y => c y xstar | none => false
+  have htstar_eq : ∀ γ : I, tstar γ = match v γ (fun δ ↦ tstar δ.val) with
       | some y => c y xstar | none => false := fun γ ↦ WellFounded.fix_eq _ _ γ
   have hbranch : ∀ γ : I,
-      ∃ y : T, v γ (fun δ ↦ tstar δ.1) = some y ∧ y < xstar ∧ tstar γ = c y xstar := fun γ ↦
+      ∃ y : T, v γ (fun δ ↦ tstar δ.val) = some y ∧ y < xstar ∧ tstar γ = c y xstar := fun γ ↦
     wellFounded_lt.induction
-      (C := fun γ ↦ ∃ y : T, v γ (fun δ ↦ tstar δ.1) = some y ∧ y < xstar ∧ tstar γ = c y xstar)
+      (C := fun γ ↦ ∃ y : T, v γ (fun δ ↦ tstar δ.val) = some y ∧ y < xstar ∧ tstar γ = c y xstar)
       γ fun γ ih ↦ by
-      let t : Set.Iio γ → Bool := fun δ ↦ tstar δ.1
+      let t : Set.Iio γ → Bool := fun δ ↦ tstar δ.val
       have hcand : xstar ∈ cand γ t := fun δ hδ ↦
         let ⟨y, hvy, hylt, hty⟩ := ih δ hδ; ⟨y, hvy, hylt, hty.symm⟩
       have hne : (cand γ t).Nonempty := ⟨xstar, hcand⟩
@@ -779,7 +783,7 @@ theorem erdos_rado_pair_two {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
         (fun heq ↦ hxstar ⟨γ, t, heq ▸ hvy₀⟩), by rw [htstar_eq, hvy₀]⟩
   choose y hvy _ _ using hbranch
   have hy_prop : ∀ {δ γ : I}, δ < γ → y δ < y γ ∧ c (y δ) (y γ) = tstar δ := fun {δ γ} hlt ↦ by
-    let t : Set.Iio γ → Bool := fun ε ↦ tstar ε.1
+    let t : Set.Iio γ → Bool := fun ε ↦ tstar ε.val
     have hne : (cand γ t).Nonempty := by
       by_contra h
       have hcontra : (none : Option T) = some (y γ) :=
@@ -807,10 +811,10 @@ theorem erdos_rado_pair_two {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     (Cardinal.ord_le_ord.mpr hb).trans
       ((Ordinal.card_type ((· < ·) : ↥B → ↥B → Prop)).symm ▸ Cardinal.ord_card_le _)
   let eB := Ordinal.enum ((· < ·) : ↥B → ↥B → Prop)
-  let g : Set.Iio μ.ord → ↥B := fun ξ ↦ eB ⟨ξ.1, lt_of_lt_of_le ξ.2 hord⟩
+  let g : Set.Iio μ.ord → ↥B := fun ξ ↦ eB ⟨ξ.val, lt_of_lt_of_le ξ.property hord⟩
   have hg : StrictMono g := fun _ _ hlt ↦ eB.map_rel_iff.mpr hlt
-  exact ⟨b, fun ξ ↦ y (g ξ).1, fun _ _ hlt ↦ (hy_prop (hg hlt)).1,
-    fun ξ _ hlt ↦ (hy_prop (hg hlt)).2.trans (g ξ).2⟩
+  exact ⟨b, fun ξ ↦ y (g ξ).val, fun _ _ hlt ↦ (hy_prop (hg hlt)).1,
+    fun ξ _ hlt ↦ (hy_prop (hg hlt)).2.trans (g ξ).property⟩
 
 end ErdosRado
 

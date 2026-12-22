@@ -81,7 +81,7 @@ private lemma dense_toeplitzNormalForm {H A : Type*}
   intro x ε hε
   let k : HilbertSeq H →L[ℂ] HilbertSeq H :=
     PVToeplitz.op π α x - pvToeplitzSection π α (PVToeplitz.sym π α x)
-  have hk_mem : k ∈ compactSubalgebra (toNonUnitalRep π) := x.2
+  have hk_mem : k ∈ compactSubalgebra (toNonUnitalRep π) := x.property
   obtain ⟨b, hb_ball, ⟨c, rfl⟩⟩ := Metric.dense_iff.mp (CrossedProductZ.dense_range_poly π α)
     (PVToeplitz.sym π α x) (ε / 3) (by positivity)
   have hb_norm : ‖CrossedProductZ.poly π α c - PVToeplitz.sym π α x‖ < ε / 3 := by
@@ -162,10 +162,10 @@ private lemma smul_toeplitzPoly {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
   rw [toeplitzPoly_def, toeplitzPoly_def, Finsupp.sum, Finsupp.sum, Finset.smul_sum]
   have hsub : (z • c).support ⊆ c.support := Finsupp.support_smul
   rw [← Finset.sum_subset hsub]
-  · refine Finset.sum_congr rfl fun k _ ↦ by rw [Finsupp.smul_apply, map_smul, mul_smul_comm]
+  · refine Finset.sum_congr rfl fun k _ ↦ by rw [smul_apply, map_smul, mul_smul_comm]
   · intro k _ hnot
     have h0 : (z • c) k = 0 := Finsupp.notMem_support_iff.mp hnot
-    rw [Finsupp.smul_apply] at h0
+    rw [smul_apply] at h0
     rw [← mul_smul_comm, ← map_smul, h0, map_zero, mul_zero]
 
 private lemma smul_toeplitzCompact {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
@@ -180,40 +180,40 @@ private lemma toeplitzPoly_add {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
   exact (Finsupp.sum_add_index' (fun _ ↦ by simp) (fun _ _ _ ↦ by rw [map_add, mul_add])).symm
 
 private lemma sum_fin_pad {B : Type*} [AddCommMonoid B] {K N : ℕ} (hKN : K ≤ N)
-    (f : Fin N → B) (hf : ∀ i : Fin N, ¬ i.1 < K → f i = 0) :
-    ∑ i : Fin K, f ⟨i.1, lt_of_lt_of_le i.2 hKN⟩ = ∑ i : Fin N, f i := by
+    (f : Fin N → B) (hf : ∀ i : Fin N, ¬ i.val < K → f i = 0) :
+    ∑ i : Fin K, f ⟨i.val, lt_of_lt_of_le i.isLt hKN⟩ = ∑ i : Fin N, f i := by
   cases K with
   | zero =>
     simp only [Finset.univ_eq_empty, Finset.sum_empty]
     exact (Finset.sum_eq_zero fun i _ ↦ hf i (Nat.not_lt_zero _)).symm
   | succ K =>
-    rw [← Finset.sum_subset (Finset.filter_subset (fun i : Fin N ↦ i.1 < K + 1) Finset.univ)
+    rw [← Finset.sum_subset (Finset.filter_subset (fun i : Fin N ↦ i.val < K + 1) Finset.univ)
       (fun i _ hi ↦ hf i fun h ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩))]
-    refine Finset.sum_nbij' (fun i : Fin (K + 1) ↦ ⟨i.1, lt_of_lt_of_le i.2 hKN⟩)
-      (fun i : Fin N ↦ if hi : i.1 < K + 1 then ⟨i.1, hi⟩ else ⟨0, Nat.zero_lt_succ K⟩)
-      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+    refine Finset.sum_nbij' (fun i : Fin (K + 1) ↦ ⟨i.val, lt_of_lt_of_le i.isLt hKN⟩)
+      (fun i : Fin N ↦ if hi : i.val < K + 1 then ⟨i.val, hi⟩ else ⟨0, Nat.zero_lt_succ K⟩)
+      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
       (fun _ _ ↦ Finset.mem_univ _)
-      (fun i _ ↦ by ext; simp [i.2])
+      (fun i _ ↦ by ext; simp [i.isLt])
       (fun i hi ↦ by have h := (Finset.mem_filter.mp hi).2; ext; simp [h])
       (fun _ _ ↦ rfl)
 
 private lemma toeplitzCompact_pad {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
     (ρ : A →⋆ₐ[ℂ] B) (W : B) {K N : ℕ} (hKN : K ≤ N) (M₀ : Fin K → Fin K → A) :
     toeplitzCompact ρ W K M₀ = toeplitzCompact ρ W N (fun i j ↦
-      if hi : i.1 < K then if hj : j.1 < K then M₀ ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) := by
+      if hi : i.val < K then if hj : j.val < K then M₀ ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0) := by
   simp only [toeplitzCompact_def]
   rw [← sum_fin_pad hKN
-    (fun i : Fin N ↦ ∑ j : Fin N, W ^ i.1 *
-      ρ (if hi : i.1 < K then if hj : j.1 < K then M₀ ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) *
-      (1 - W * star W) * star W ^ j.1)
+    (fun i : Fin N ↦ ∑ j : Fin N, W ^ i.val *
+      ρ (if hi : i.val < K then if hj : j.val < K then M₀ ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0) *
+      (1 - W * star W) * star W ^ j.val)
     (fun i hi ↦ Finset.sum_eq_zero fun j _ ↦ by simp [hi])]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← sum_fin_pad hKN
-    (fun j : Fin N ↦ W ^ i.1 *
-      ρ (if hi : i.1 < K then if hj : j.1 < K then M₀ ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) *
-      (1 - W * star W) * star W ^ j.1)
-    (fun j hj ↦ by simp [i.2, hj])]
-  refine Finset.sum_congr rfl fun j _ ↦ by simp [i.2, j.2]
+    (fun j : Fin N ↦ W ^ i.val *
+      ρ (if hi : i.val < K then if hj : j.val < K then M₀ ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0) *
+      (1 - W * star W) * star W ^ j.val)
+    (fun j hj ↦ by simp [i.isLt, hj])]
+  refine Finset.sum_congr rfl fun j _ ↦ by simp [i.isLt, j.isLt]
 
 private lemma mul_base_toeplitzElem {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
     (α : A ≃⋆ₐ[ℂ] A) (ρ : A →⋆ₐ[ℂ] B) (W : B) (hcov : ∀ x, W * ρ x = ρ (α x) * W)
@@ -222,7 +222,7 @@ private lemma mul_base_toeplitzElem {A B : Type*} [CStarAlgebra A] [CStarAlgebra
       toeplitzPoly ρ W (Finsupp.onFinset c.support (fun k ↦ autZp α (-k) a * c k) fun k hk ↦ by
           by_contra hnot
           exact hk (by rw [Finsupp.notMem_support_iff.mp hnot, mul_zero])) +
-        toeplitzCompact ρ W N (fun i j ↦ autZp α (-(i.1 : ℤ)) a * M i j) := by
+        toeplitzCompact ρ W N (fun i j ↦ autZp α (-(i.val : ℤ)) a * M i j) := by
   let c' : ℤ →₀ A := Finsupp.onFinset c.support (fun k ↦ autZp α (-k) a * c k) fun k hk ↦ by
     by_contra hnot
     exact hk (by rw [Finsupp.notMem_support_iff.mp hnot, mul_zero])
@@ -248,42 +248,42 @@ private lemma mul_base_toeplitzElem {A B : Type*} [CStarAlgebra A] [CStarAlgebra
       rw [h0, map_zero, mul_zero]
   · simp only [toeplitzCompact_def, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    have hswap : ρ a * W ^ i.1 = W ^ i.1 * ρ (autZp α (-(i.1 : ℤ)) a) := by
-      have h := covariant_isoPow_mul α ρ W hcov (i.1 : ℤ) (autZp α (-(i.1 : ℤ)) a)
+    have hswap : ρ a * W ^ i.val = W ^ i.val * ρ (autZp α (-(i.val : ℤ)) a) := by
+      have h := covariant_isoPow_mul α ρ W hcov (i.val : ℤ) (autZp α (-(i.val : ℤ)) a)
       simp only [isoPow_ofNat, ← autZp_add, add_neg_cancel, autPow_zero_apply] at h
       exact h.symm
-    calc ρ a * (W ^ i.1 * ρ (M i j) * (1 - W * star W) * star W ^ j.1)
-        = (ρ a * W ^ i.1) * ρ (M i j) * (1 - W * star W) * star W ^ j.1 := by noncomm_ring
-      _ = W ^ i.1 * (ρ (autZp α (-(i.1 : ℤ)) a) * ρ (M i j)) *
-            (1 - W * star W) * star W ^ j.1 := by rw [hswap]; noncomm_ring
-      _ = W ^ i.1 * ρ (autZp α (-(i.1 : ℤ)) a * M i j) *
-            (1 - W * star W) * star W ^ j.1 := by rw [← map_mul]
+    calc ρ a * (W ^ i.val * ρ (M i j) * (1 - W * star W) * star W ^ j.val)
+        = (ρ a * W ^ i.val) * ρ (M i j) * (1 - W * star W) * star W ^ j.val := by noncomm_ring
+      _ = W ^ i.val * (ρ (autZp α (-(i.val : ℤ)) a) * ρ (M i j)) *
+            (1 - W * star W) * star W ^ j.val := by rw [hswap]; noncomm_ring
+      _ = W ^ i.val * ρ (autZp α (-(i.val : ℤ)) a * M i j) *
+            (1 - W * star W) * star W ^ j.val := by rw [← map_mul]
 
 private lemma mul_iso_toeplitzCompact {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
     (ρ : A →⋆ₐ[ℂ] B) (W : B) (N : ℕ) (M : Fin N → Fin N → A) :
     W * toeplitzCompact ρ W N M =
       toeplitzPoly ρ W 0 + toeplitzCompact ρ W (N + 1) (fun i j ↦
-        if hi : 0 < i.1 then
-          if hj : j.1 < N then M ⟨i.1 - 1, by omega⟩ ⟨j.1, hj⟩ else 0
+        if hi : 0 < i.val then
+          if hj : j.val < N then M ⟨i.val - 1, by omega⟩ ⟨j.val, hj⟩ else 0
         else 0) := by
   let M' : Fin (N + 1) → Fin (N + 1) → A := fun i j ↦
-    if hi : 0 < i.1 then if hj : j.1 < N then M ⟨i.1 - 1, by omega⟩ ⟨j.1, hj⟩ else 0 else 0
+    if hi : 0 < i.val then if hj : j.val < N then M ⟨i.val - 1, by omega⟩ ⟨j.val, hj⟩ else 0 else 0
   change W * toeplitzCompact ρ W N M = toeplitzPoly ρ W 0 + toeplitzCompact ρ W (N + 1) M'
   rw [toeplitzPoly_def, Finsupp.sum_zero_index, zero_add]
   simp only [toeplitzCompact_def, Finset.mul_sum]
   rw [Fin.sum_univ_succ]
   have h0 : ∑ j : Fin (N + 1),
-      W ^ (0 : Fin (N + 1)).1 * ρ (M' 0 j) * (1 - W * star W) * star W ^ j.1 = 0 :=
+      W ^ (0 : Fin (N + 1)).val * ρ (M' 0 j) * (1 - W * star W) * star W ^ j.val = 0 :=
     Finset.sum_eq_zero fun j _ ↦ by simp [M']
   rw [h0, zero_add]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Fin.sum_univ_castSucc]
-  have hlast : W ^ i.succ.1 * ρ (M' i.succ (Fin.last N)) * (1 - W * star W) *
-      star W ^ (Fin.last N).1 = 0 := by
+  have hlast : W ^ i.succ.val * ρ (M' i.succ (Fin.last N)) * (1 - W * star W) *
+      star W ^ (Fin.last N).val = 0 := by
     simp [M']
   rw [hlast, add_zero]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hM' : M' i.succ j.castSucc = M i j := by simp [M', j.2]
+  have hM' : M' i.succ j.castSucc = M i j := by simp [M', j.isLt]
   rw [hM', Fin.val_succ, Fin.val_castSucc, pow_succ']
   noncomm_ring
 
@@ -336,8 +336,8 @@ private lemma mul_star_iso_toeplitzCompact {A B : Type*} [CStarAlgebra A] [CStar
     (hcov : ∀ x, W * ρ x = ρ (α x) * W) (N : ℕ) (M : Fin N → Fin N → A) :
     star W * toeplitzCompact ρ W N M =
       toeplitzPoly ρ W 0 + toeplitzCompact ρ W N (fun i j ↦
-        if hi : i.1 + 1 < N then M ⟨i.1 + 1, hi⟩ j else 0) := by
-  let M' : Fin N → Fin N → A := fun i j ↦ if hi : i.1 + 1 < N then M ⟨i.1 + 1, hi⟩ j else 0
+        if hi : i.val + 1 < N then M ⟨i.val + 1, hi⟩ j else 0) := by
+  let M' : Fin N → Fin N → A := fun i j ↦ if hi : i.val + 1 < N then M ⟨i.val + 1, hi⟩ j else 0
   change star W * toeplitzCompact ρ W N M = toeplitzPoly ρ W 0 + toeplitzCompact ρ W N M'
   rw [toeplitzPoly_def, Finsupp.sum_zero_index, zero_add]
   cases N with
@@ -347,28 +347,28 @@ private lemma mul_star_iso_toeplitzCompact {A B : Type*} [CStarAlgebra A] [CStar
     conv_lhs => rw [Fin.sum_univ_succ]
     conv_rhs => rw [Fin.sum_univ_castSucc]
     have h0 : ∑ j : Fin (n + 1),
-        star W * (W ^ (0 : Fin (n + 1)).1 * ρ (M 0 j) * (1 - W * star W) * star W ^ j.1) = 0 :=
+        star W * (W ^ (0 : Fin (n + 1)).val * ρ (M 0 j) * (1 - W * star W) * star W ^ j.val) = 0 :=
       Finset.sum_eq_zero fun j _ ↦ by
         have hstP : star W * (1 - W * star W) = 0 := by
           rw [mul_sub, mul_one, ← mul_assoc, hW, one_mul, sub_self]
-        calc star W * (W ^ (0 : Fin (n + 1)).1 * ρ (M 0 j) * (1 - W * star W) * star W ^ j.1)
-            = (star W * ρ (M 0 j)) * (1 - W * star W) * star W ^ j.1 := by
+        calc star W * (W ^ (0 : Fin (n + 1)).val * ρ (M 0 j) * (1 - W * star W) * star W ^ j.val)
+            = (star W * ρ (M 0 j)) * (1 - W * star W) * star W ^ j.val := by
                 simp only [Fin.coe_ofNat_eq_mod, Nat.zero_mod, pow_zero, one_mul]
                 noncomm_ring
-          _ = ρ (α.symm (M 0 j)) * (star W * (1 - W * star W)) * star W ^ j.1 := by
+          _ = ρ (α.symm (M 0 j)) * (star W * (1 - W * star W)) * star W ^ j.val := by
               rw [covariant_star_iso α ρ W hcov]; noncomm_ring
           _ = 0 := by rw [hstP, mul_zero, zero_mul]
     have hlast : ∑ j : Fin (n + 1),
-        W ^ (Fin.last n).1 * ρ (M' (Fin.last n) j) * (1 - W * star W) * star W ^ j.1 = 0 :=
+        W ^ (Fin.last n).val * ρ (M' (Fin.last n) j) * (1 - W * star W) * star W ^ j.val = 0 :=
       Finset.sum_eq_zero fun j _ ↦ by simp [M']
     rw [h0, zero_add, hlast, add_zero]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    have hM' : M' i.castSucc j = M i.succ j := by simp [M', i.2]; rfl
+    have hM' : M' i.castSucc j = M i.succ j := by simp [M', i.isLt]; rfl
     rw [hM', Fin.val_succ, Fin.val_castSucc, pow_succ']
-    calc star W * (W * W ^ i.1 * ρ (M i.succ j) * (1 - W * star W) * star W ^ j.1)
-        = (star W * W) * W ^ i.1 * ρ (M i.succ j) * (1 - W * star W) * star W ^ j.1 := by
+    calc star W * (W * W ^ i.val * ρ (M i.succ j) * (1 - W * star W) * star W ^ j.val)
+        = (star W * W) * W ^ i.val * ρ (M i.succ j) * (1 - W * star W) * star W ^ j.val := by
             noncomm_ring
-      _ = W ^ i.1 * ρ (M i.succ j) * (1 - W * star W) * star W ^ j.1 := by rw [hW, one_mul]
+      _ = W ^ i.val * ρ (M i.succ j) * (1 - W * star W) * star W ^ j.val := by rw [hW, one_mul]
 
 private lemma mul_star_iso_monomial {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
     (ρ : A →⋆ₐ[ℂ] B) (W : B) (hW : star W * W = 1) (k : ℤ) (a : A) :
@@ -422,8 +422,8 @@ private lemma toeplitzNormalForm_closed_left_mul {A B₁ B₂ : Type*}
     rintro _ _ ⟨c₁, N₁, M₁, rfl⟩ ⟨c₂, N₂, M₂, rfl⟩
     let N := max N₁ N₂
     let M : Fin N → Fin N → A := fun i j ↦
-      (if hi : i.1 < N₁ then if hj : j.1 < N₁ then M₁ ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) +
-      (if hi : i.1 < N₂ then if hj : j.1 < N₂ then M₂ ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0)
+      (if hi : i.val < N₁ then if hj : j.val < N₁ then M₁ ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0) +
+      (if hi : i.val < N₂ then if hj : j.val < N₂ then M₂ ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0)
     refine ⟨c₁ + c₂, N, M, ?_⟩
     ext
     · change (toeplitzPoly ρ₁ W₁ c₁ + toeplitzCompact ρ₁ W₁ N₁ M₁) +
@@ -447,7 +447,7 @@ private lemma toeplitzNormalForm_closed_left_mul {A B₁ B₂ : Type*}
     let c' : ℤ →₀ A := Finsupp.onFinset c.support (fun k ↦ autZp α (-k) a * c k) fun k hk ↦ by
       by_contra hnot
       exact hk (by rw [Finsupp.notMem_support_iff.mp hnot, mul_zero])
-    refine ⟨c', N, fun i j ↦ autZp α (-(i.1 : ℤ)) a * M i j, ?_⟩
+    refine ⟨c', N, fun i j ↦ autZp α (-(i.val : ℤ)) a * M i j, ?_⟩
     ext
     · exact mul_base_toeplitzElem α ρ₁ W₁ hcov₁ a c N M
     · exact mul_base_toeplitzElem α ρ₂ W₂ hcov₂ a c N M
@@ -455,8 +455,8 @@ private lemma toeplitzNormalForm_closed_left_mul {A B₁ B₂ : Type*}
     rintro _ ⟨c, N, M, rfl⟩
     have hcomp_W : (W₁ * toeplitzCompact ρ₁ W₁ N M, W₂ * toeplitzCompact ρ₂ W₂ N M) ∈ S := by
       let M' : Fin (N + 1) → Fin (N + 1) → A := fun i j ↦
-        if hi : 0 < i.1 then
-          if hj : j.1 < N then M ⟨i.1 - 1, by omega⟩ ⟨j.1, hj⟩ else 0
+        if hi : 0 < i.val then
+          if hj : j.val < N then M ⟨i.val - 1, by omega⟩ ⟨j.val, hj⟩ else 0
         else 0
       refine ⟨0, N + 1, M', ?_⟩
       ext
@@ -504,7 +504,7 @@ private lemma toeplitzNormalForm_closed_left_mul {A B₁ B₂ : Type*}
     have hcomp_sW : (star W₁ * toeplitzCompact ρ₁ W₁ N M,
         star W₂ * toeplitzCompact ρ₂ W₂ N M) ∈ S := by
       let M' : Fin N → Fin N → A := fun i j ↦
-        if hi : i.1 + 1 < N then M ⟨i.1 + 1, hi⟩ j else 0
+        if hi : i.val + 1 < N then M ⟨i.val + 1, hi⟩ j else 0
       refine ⟨0, N, M', ?_⟩
       ext
       · exact mul_star_iso_toeplitzCompact α ρ₁ W₁ hW₁ hcov₁ N M
@@ -653,15 +653,15 @@ private lemma liftRep_graph_fst_dense {H K A : Type*}
         toeplitzCompact ρ W N M) ∈ Γ := by
       simp only [toeplitzCompact_def]
       let f : Fin N → Fin N → PVToeplitz π α := fun i j ↦
-        PVToeplitz.iso π α ^ i.1 * PVToeplitz.baseIncl π α (M i j) *
-          (1 - PVToeplitz.iso π α * star (PVToeplitz.iso π α)) * star (PVToeplitz.iso π α) ^ j.1
+        PVToeplitz.iso π α ^ i.val * PVToeplitz.baseIncl π α (M i j) *
+          (1 - PVToeplitz.iso π α * star (PVToeplitz.iso π α)) * star (PVToeplitz.iso π α) ^ j.val
       let g : Fin N → Fin N → (K →L[ℂ] K) := fun i j ↦
-        W ^ i.1 * ρ (M i j) * (1 - W * star W) * star W ^ j.1
+        W ^ i.val * ρ (M i j) * (1 - W * star W) * star W ^ j.val
       change (∑ i : Fin N, ∑ j : Fin N, f i j, ∑ i : Fin N, ∑ j : Fin N, g i j) ∈ Γ
       exact hsum_pair Finset.univ (fun i ↦ ∑ j : Fin N, f i j) (fun i ↦ ∑ j : Fin N, g i j)
         fun i _ ↦ hsum_pair Finset.univ (f i) (g i) fun j _ ↦
-          hpair_mul (hpair_mul (hpair_mul (hpair_pow i.1 hiso_mem) (hbase_mem (M i j))) hP)
-            (hpair_pow j.1 (hpair_star hiso_mem))
+          hpair_mul (hpair_mul (hpair_mul (hpair_pow i.val hiso_mem) (hbase_mem (M i j))) hP)
+            (hpair_pow j.val (hpair_star hiso_mem))
     exact hpair_add hpoly_mem hcomp_mem
   exact (dense_toeplitzNormalForm π α).mono hsub
 
@@ -996,7 +996,7 @@ theorem PVToeplitz.continuous_lift {H A B X : Type*}
         toeplitzCompact (PVToeplitz.baseIncl π α) (PVToeplitz.iso π α) N M)) =
         fun t ↦ (∑ k ∈ c.support, isoPow (W t) k * ρ t (c k)) +
           ∑ i : Fin N, ∑ j : Fin N,
-            W t ^ i.1 * ρ t (M i j) * (1 - W t * star (W t)) * star (W t) ^ j.1 := by
+            W t ^ i.val * ρ t (M i j) * (1 - W t * star (W t)) * star (W t) ^ j.val := by
       funext t
       rw [map_add, toeplitzPoly_def, Finsupp.sum, map_sum, toeplitzCompact_def, map_sum]
       congr 1
@@ -1011,9 +1011,9 @@ theorem PVToeplitz.continuous_lift {H A B X : Type*}
     refine Continuous.add
       (continuous_sum_finset_pv _ _ fun k _ ↦ (hWpow_cont k).mul (hρ_cont (c k))) ?_
     exact continuous_sum_finset_pv _ _ fun i _ ↦ continuous_sum_finset_pv _ _ fun j _ ↦
-      (((hW_cont.pow i.1).mul (hρ_cont (M i j))).mul
+      (((hW_cont.pow i.val).mul (hρ_cont (M i j))).mul
         (continuous_const.sub (hW_cont.mul (continuous_star.comp hW_cont)))).mul
-        ((continuous_star.comp hW_cont).pow j.1)
+        ((continuous_star.comp hW_cont).pow j.val)
   rw [continuous_iff_continuousAt]
   intro t₀
   rw [Metric.continuousAt_iff']
@@ -1104,7 +1104,7 @@ lemma PVToeplitz.sym_beta1 {H A : Type*}
         change PVToeplitz.sym π α
           (PVToeplitz.iso π α * PVToeplitz.shiftAut hπ α 1 * star (PVToeplitz.iso π α)) = 1
         simp only [map_one, mul_one, PVToeplitz.sym_mul, PVToeplitz.sym_star, PVToeplitz.sym_iso,
-          Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).2]
+          Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).property]
       map_mul' := fun y z ↦ by rw [map_mul, PVToeplitz.sym_mul]
       map_zero' := by rw [map_zero, PVToeplitz.sym_zero]
       map_add' := fun y z ↦ by rw [map_add, PVToeplitz.sym_add]
@@ -1113,7 +1113,7 @@ lemma PVToeplitz.sym_beta1 {H A : Type*}
         change c • PVToeplitz.sym π α
           (PVToeplitz.iso π α * PVToeplitz.shiftAut hπ α 1 * star (PVToeplitz.iso π α)) = _
         simp only [map_one, mul_one, PVToeplitz.sym_mul, PVToeplitz.sym_star, PVToeplitz.sym_iso,
-          Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).2,
+          Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).property,
           Algebra.algebraMap_eq_smul_one]
       map_star' := fun y ↦ by rw [map_star, PVToeplitz.sym_star] }
   have h : ψ = PVToeplitz.symHom π α := PVToeplitz.ext_of_generators π α
@@ -1124,14 +1124,14 @@ lemma PVToeplitz.sym_beta1 {H A : Type*}
       rw [PVToeplitz.shiftAut_baseIncl, PVToeplitz.iso_mul_baseIncl, α.apply_symm_apply]
       simp only [PVToeplitz.sym_mul, PVToeplitz.sym_star, PVToeplitz.sym_baseIncl,
         PVToeplitz.sym_iso, mul_assoc,
-        Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).2, mul_one])
+        Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).property, mul_one])
     (by
       change PVToeplitz.sym π α
         (PVToeplitz.iso π α * PVToeplitz.shiftAut hπ α (PVToeplitz.iso π α) *
           star (PVToeplitz.iso π α)) = (CrossedProductZ.shift π α : CrossedProductZ π α)
       rw [PVToeplitz.shiftAut_iso]
       simp only [PVToeplitz.sym_mul, PVToeplitz.sym_star, PVToeplitz.sym_iso, mul_assoc,
-        Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).2, mul_one])
+        Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).property, mul_one])
   exact DFunLike.congr_fun h x
 
 /-- Orthogonal decomposition of `PVToeplitz.baseIncl π α a` into the top-left compact corner plus

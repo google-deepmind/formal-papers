@@ -25,6 +25,11 @@ concrete witnesses on `completeGraph (Fin 3)` and `cycleGraph 4`.
 * `SimpleGraph.chromaticPolynomial_eq_finsum_isBrokenCircuitFree`,
   `SimpleGraph.bcfPolynomial_eq_forestPolynomial`,
   `SimpleGraph.forestPolynomial_contractEdge_eq_finsum_isBrokenCircuitFree_mem`.
+
+## References
+
+* Ferenc Bencs, Guus Regts, *Improved bounds on the zeros of the chromatic polynomial of graphs
+  and claw-free graphs*, arXiv:2505.04366 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,13 +76,13 @@ theorem comapEdgeLinearOrder_lt_iff {V W : Type*} (ord : LinearOrder (Sym2 V)) (
 theorem comapEdgeLinearOrder_subtype_mk_le_iff {V : Type*} (ord : LinearOrder (Sym2 V))
     {S : Set V} (a b c d : S) :
     (comapEdgeLinearOrder ord (Function.Embedding.subtype (· ∈ S))).le s(a, b) s(c, d) ↔
-      ord.le s(a.1, b.1) s(c.1, d.1) := Iff.rfl
+      ord.le s(a.val, b.val) s(c.val, d.val) := Iff.rfl
 
 /-- `lt` on `comapEdgeLinearOrder` for `Function.Embedding.subtype (· ∈ S)` on pairs. -/
 theorem comapEdgeLinearOrder_subtype_mk_lt_iff {V : Type*} (ord : LinearOrder (Sym2 V))
     {S : Set V} (a b c d : S) :
     (comapEdgeLinearOrder ord (Function.Embedding.subtype (· ∈ S))).lt s(a, b) s(c, d) ↔
-      ord.lt s(a.1, b.1) s(c.1, d.1) := Iff.rfl
+      ord.lt s(a.val, b.val) s(c.val, d.val) := Iff.rfl
 
 variable {V : Type*}
 
@@ -290,7 +295,7 @@ theorem isBrokenCircuitFree_iff_isAcyclic_and_path (G : SimpleGraph V)
     have he_notF : e ∉ F := fun heF ↦ not_edges_subset_of_isAcyclic_fromEdgeSet hAcyc γ fun f hf ↦
       (hsub hf).elim id fun hfe ↦ hfe ▸ heF
     induction e with
-    | h x y =>
+    | mk x y =>
       obtain ⟨pG, hpG, _, hsub_pG⟩ := exists_isPath_subset_sdiff_of_mem_edges γ heγ
       have hpG_mem : ∀ f, f ∈ pG.edges → f ∈ (SimpleGraph.fromEdgeSet F).edgeSet := fun f hf ↦ by
         obtain ⟨hfγ, hfne⟩ := hsub_pG f hf; rw [edgeSet_fromEdgeSet]
@@ -344,7 +349,7 @@ theorem IsBrokenCircuitFree.induce {G : SimpleGraph V} {ord : LinearOrder (Sym2 
   let emb := Function.Embedding.subtype (· ∈ S)
   rw [isBrokenCircuitFree_iff_forall_not_isBrokenCircuit] at hF ⊢
   refine ⟨fun e he ↦ ?_, fun B hB hsub ↦ ?_⟩
-  · induction e with | h a b => exact (G.induce S).mem_edgeSet.mpr (G.mem_edgeSet.mp (hF.1 he))
+  · induction e with | mk a b => exact (G.induce S).mem_edgeSet.mpr (G.mem_edgeSet.mp (hF.1 he))
   · rcases hB with ⟨γ, e, he, hmax, rfl⟩; obtain ⟨u, c, hc, rfl⟩ := γ.exists_ofWalk_eq
     let cG := c.map (Embedding.induce (G := G) S).toHom
     let γG : G.SimpleCycle := SimpleCycle.ofWalk cG (hc.map (Embedding.induce (G := G) S).injective)
@@ -419,7 +424,7 @@ theorem isBrokenCircuitFree_iff_induce_and_induce_compl (G : SimpleGraph V)
   rw [isBrokenCircuitFree_iff_forall_not_isBrokenCircuit]
   refine ⟨fun e he ↦ ?_, fun B hB hBF ↦ ?_⟩
   · induction e with
-    | h u v =>
+    | mk u v =>
       rcases hsplit s(u, v) he with h1 | h2
       · exact G.mem_edgeSet.mpr ((G.induce S).mem_edgeSet.mp
           (hS.subset_edgeSet (show s(⟨u, h1 u (Sym2.mem_mk_left u v)⟩,
@@ -428,7 +433,7 @@ theorem isBrokenCircuitFree_iff_induce_and_induce_compl (G : SimpleGraph V)
           (hSc.subset_edgeSet (show s(⟨u, h2 u (Sym2.mem_mk_left u v)⟩,
             ⟨v, h2 v (Sym2.mem_mk_right u v)⟩) ∈ Sym2.map embSc ⁻¹' F from he)))
   · rcases hB with ⟨γ, e_max, he_max, hmax, rfl⟩; induction e_max with
-    | h x y =>
+    | mk x y =>
       have hadj : G.Adj x y := G.mem_edgeSet.mp (γ.edges_subset_edgeSet he_max)
       obtain ⟨p, hp, hnot_p, hsub_p⟩ := exists_isPath_subset_sdiff_of_mem_edges γ he_max
       have hpF : ∀ f ∈ p.edges, f ∈ F := fun f hf ↦ hBF (hsub_p f hf)
@@ -452,7 +457,9 @@ theorem isBrokenCircuitFree_iff_induce_of_forall_mem (G : SimpleGraph V)
   rw [isBrokenCircuitFree_iff_induce_and_induce_compl G ord (fun e he ↦ Or.inl (hS e he))]
   have hempty : Sym2.map (Function.Embedding.subtype (· ∈ Sᶜ)) ⁻¹' F = ∅ := by
     ext e; induction e with
-    | h a b => exact ⟨fun hm ↦ (a.2 (hS _ hm a.1 (Sym2.mem_mk_left a.1 b.1))).elim, False.elim⟩
+    | mk a b =>
+      exact ⟨fun hm ↦ (a.property (hS _ hm a.val (Sym2.mem_mk_left a.val b.val))).elim,
+        False.elim⟩
   rw [hempty, and_iff_left (isBrokenCircuitFree_empty _ _)]
 
 /-- Pushing `F₀ : Set (Sym2 S)` forward to `Sym2 V` preserves `IsBrokenCircuitFree`. -/
@@ -464,7 +471,8 @@ theorem isBrokenCircuitFree_image_subtype_iff (G : SimpleGraph V) (ord : LinearO
   let emb := Function.Embedding.subtype (· ∈ S)
   have hS : ∀ e ∈ Sym2.map emb '' F₀, ∀ x ∈ e, x ∈ S := by
     rintro _ ⟨e₀, _, rfl⟩ x hx
-    induction e₀ with | h a b => exact (Sym2.mem_iff.mp hx).elim (· ▸ a.2) (· ▸ b.2)
+    induction e₀ with
+    | mk a b => exact (Sym2.mem_iff.mp hx).elim (· ▸ a.property) (· ▸ b.property)
   rw [isBrokenCircuitFree_iff_induce_of_forall_mem G ord hS,
     Set.preimage_image_eq F₀ (Sym2.map.injective emb.injective)]
 
@@ -530,7 +538,7 @@ theorem isBrokenCircuitFree_insert_iff_of_max {G : SimpleGraph V} {ord : LinearO
     G.IsBrokenCircuitFree ord (insert e_max F) ↔ G.IsBrokenCircuitFree ord F := by
   refine ⟨fun h ↦ h.mono_subset (Set.subset_insert _ _), fun hBCF ↦ ?_⟩; by_cases hm : e_max ∈ F
   · rwa [Set.insert_eq_of_mem hm]
-  · induction e_max with | h u v =>
+  · induction e_max with | mk u v =>
       obtain ⟨hdel, hnreach⟩ :=
         (isBrokenCircuitFree_iff_deleteEdges_of_max (G.mem_edgeSet.mp he_max) hmax hm).mp hBCF
       exact isBrokenCircuitFree_insert_of_deleteEdges_max (G.mem_edgeSet.mp he_max) hmax hdel
@@ -565,17 +573,19 @@ private lemma finsum_subtype_edgeSet_eq_sum {M : Type*} [AddCommMonoid M] [Finty
     (G : SimpleGraph V) [DecidableRel G.Adj] {P : Set (Sym2 V) → Prop}
     (hP : ∀ {F}, P F → F ⊆ G.edgeSet)
     [DecidablePred fun s : Finset (Sym2 V) ↦ P (s : Set (Sym2 V))] (φ : Set (Sym2 V) → M) :
-    (∑ᶠ F : {F : Set (Sym2 V) // P F}, φ F.1) =
+    (∑ᶠ F : {F : Set (Sym2 V) // P F}, φ F.val) =
       ∑ s ∈ G.edgeFinset.powerset.filter (fun s : Finset (Sym2 V) ↦ P (s : Set (Sym2 V))),
         φ (s : Set (Sym2 V)) := by
   classical
   let s₀ := G.edgeFinset.powerset.filter fun s : Finset (Sym2 V) ↦ P (s : Set (Sym2 V))
   let eqv : {s : Finset (Sym2 V) // s ∈ s₀} ≃ {F : Set (Sym2 V) // P F} :=
-    { toFun := fun s ↦ ⟨(s.1 : Set (Sym2 V)), (Finset.mem_filter.mp s.2).2⟩
-      invFun := fun F ↦ ⟨F.1.toFinset, Finset.mem_filter.mpr
-        ⟨Finset.mem_powerset.mpr fun _ hx ↦ G.mem_edgeFinset.mpr (hP F.2 (Set.mem_toFinset.mp hx)),
-          by simpa [Set.coe_toFinset] using F.2⟩⟩
-      left_inv := fun _ ↦ Subtype.ext (by simp), right_inv := fun F ↦ Subtype.ext F.1.coe_toFinset }
+    { toFun := fun s ↦ ⟨(s.val : Set (Sym2 V)), (Finset.mem_filter.mp s.property).2⟩
+      invFun := fun F ↦ ⟨F.val.toFinset, Finset.mem_filter.mpr
+        ⟨Finset.mem_powerset.mpr fun _ hx ↦
+          G.mem_edgeFinset.mpr (hP F.property (Set.mem_toFinset.mp hx)),
+          by simpa [Set.coe_toFinset] using F.property⟩⟩
+      left_inv := fun _ ↦ Subtype.ext (by simp)
+      right_inv := fun F ↦ Subtype.ext F.val.coe_toFinset }
   let _ : Fintype {F : Set (Sym2 V) // P F} := Fintype.ofEquiv _ eqv
   rw [finsum_eq_sum_of_fintype, ← eqv.sum_comp, Finset.univ_eq_attach]
   exact Finset.sum_attach s₀ fun s ↦ φ (s : Set (Sym2 V))
@@ -586,7 +596,7 @@ private lemma natCard_connectedComponent_insert_of_mem_cycle {G : SimpleGraph V}
     Nat.card (SimpleGraph.fromEdgeSet (insert e₀ B)).ConnectedComponent =
       Nat.card (SimpleGraph.fromEdgeSet B).ConnectedComponent := by
   induction e₀ with
-  | h x y =>
+  | mk x y =>
     obtain ⟨pG, _, _, hsub_pG⟩ := exists_isPath_subset_sdiff_of_mem_edges γ he₀
     have hreach_xy : (SimpleGraph.fromEdgeSet B).Reachable x y :=
       ⟨pG.transfer _ fun f hf ↦ (edgeSet_fromEdgeSet (s := B)).symm ▸
@@ -612,7 +622,8 @@ and for any explicit linear order `ord` on `Sym2 V`, `G.chromaticPolynomial` equ
 $\sum_{F \in \mathcal{F}_G(<)} (-1)^{|F|} X^{|V| - |F|}$. -/
 theorem chromaticPolynomial_eq_finsum_isBrokenCircuitFree [Finite V] (G : SimpleGraph V)
     (ord : LinearOrder (Sym2 V)) :
-    G.chromaticPolynomial = ∑ᶠ F : {F : Set (Sym2 V) // G.IsBrokenCircuitFree ord F},
+    (PaperLib.Combinatorics.chromaticPolynomial G) = ∑ᶠ F : {F : Set
+      (Sym2 V) // G.IsBrokenCircuitFree ord F},
       (-1 : Polynomial ℤ) ^ (F : Set (Sym2 V)).ncard *
         Polynomial.X ^ (Nat.card V - (F : Set (Sym2 V)).ncard) := by
   classical
@@ -747,7 +758,7 @@ theorem coeff_bcfPolynomial [Finite V] (G : SimpleGraph V) (ord : LinearOrder (S
 /-- Signed coefficient interpretation of `G.chromaticPolynomial` via `k`-edge BCF forests. -/
 theorem coeff_chromaticPolynomial_eq_signed_ncard_bcf [Finite V] (G : SimpleGraph V)
     (ord : LinearOrder (Sym2 V)) {k : ℕ} (hk : k ≤ Nat.card V) :
-    G.chromaticPolynomial.coeff (Nat.card V - k) = (-1 : ℤ) ^ k *
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Nat.card V - k) = (-1 : ℤ) ^ k *
       ({F : Set (Sym2 V) | G.IsBrokenCircuitFree ord F ∧ F.ncard = k}.ncard : ℤ) := by
   classical
   cases nonempty_fintype V
@@ -803,7 +814,7 @@ theorem ncard_isBrokenCircuitFree_eq [Finite V] (G : SimpleGraph V)
 /-- Reciprocal field evaluation of `G.chromaticPolynomial` in terms of `G.bcfPolynomial ord`. -/
 theorem aeval_chromaticPolynomial_eq_pow_mul_bcfPolynomial {K : Type*} [Finite V] [Field K]
     (G : SimpleGraph V) (ord : LinearOrder (Sym2 V)) {x : K} (hx : x ≠ 0) :
-    Polynomial.aeval x G.chromaticPolynomial =
+    Polynomial.aeval x (PaperLib.Combinatorics.chromaticPolynomial G) =
       x ^ Nat.card V * Polynomial.aeval (-1 / x) (G.bcfPolynomial ord) := by
   rw [G.bcfPolynomial_eq_forestPolynomial ord,
     G.aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial hx]
@@ -863,7 +874,7 @@ private lemma isBrokenCircuitFree_singleton {V : Type*} {G : SimpleGraph V}
 private lemma lex_le_of_forall {n : ℕ} {G : SimpleGraph (Fin n)} {e : Sym2 (Fin n)}
     (h : ∀ a b : Fin n, G.Adj a b → (edgeLexLinearOrder (Fin n)).le s(a, b) e) :
     ∀ f ∈ G.edgeSet, (edgeLexLinearOrder (Fin n)).le f e := by
-  intro f hf; induction f with | h a b => exact h a b (G.mem_edgeSet.mp hf)
+  intro f hf; induction f with | mk a b => exact h a b (G.mem_edgeSet.mp hf)
 
 /-- `{s(0, 1), s(0, 2)}` is a broken circuit of `completeGraph (Fin 3)`. -/
 theorem isBrokenCircuit_completeGraph_fin_three :
@@ -876,7 +887,7 @@ theorem isBrokenCircuit_completeGraph_fin_three :
   let γ := cycleOfIsPath (by decide : (completeGraph (Fin 3)).Adj 1 2) hp hnot
   refine ⟨γ, s(1, 2), (mem_edges_cycleOfIsPath_iff _ hp hnot _).mpr (Or.inl rfl),
     fun f hf ↦ lex_le_of_forall (by decide) f (γ.edges_subset_edgeSet hf), ?_⟩
-  ext e; induction e with | h a b => fin_cases a <;> fin_cases b <;> simp [γ, p]
+  ext e; induction e with | mk a b => fin_cases a <;> fin_cases b <;> simp [γ, p]
 
 /-- `{s(0, 1), s(1, 2)}` is a BCF spanning tree of `completeGraph (Fin 3)`. -/
 theorem isBrokenCircuitFree_completeGraph_fin_three :
@@ -917,7 +928,7 @@ theorem isBrokenCircuit_cycleGraph_four :
   let γ := cycleOfIsPath (by decide : (cycleGraph 4).Adj 2 3) hp hnot
   refine ⟨γ, s(2, 3), (mem_edges_cycleOfIsPath_iff _ hp hnot _).mpr (Or.inl rfl),
     fun f hf ↦ lex_le_of_forall (by decide) f (γ.edges_subset_edgeSet hf), ?_⟩
-  ext e; induction e with | h a b => fin_cases a <;> fin_cases b <;> simp [γ, p]
+  ext e; induction e with | mk a b => fin_cases a <;> fin_cases b <;> simp [γ, p]
 
 /-- `{s(0, 1), s(1, 2), s(2, 3)}` is a BCF spanning path of `cycleGraph 4`. -/
 theorem isBrokenCircuitFree_cycleGraph_four :

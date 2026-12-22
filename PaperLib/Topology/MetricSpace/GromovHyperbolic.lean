@@ -48,7 +48,7 @@ plane $\mathbb{R} \times \mathbb{R}$ and the Euclidean plane $\mathbb{R}^2$.
 
 ## Source correspondence
 
-- `\label{sec:gromov_hyperbolic_spaces}`:
+-
   `Metric.IsGromovHyperbolicWith`,
   `Metric.IsGromovHyperbolic`,
   `Metric.isGromovHyperbolicWith_iff_four_point`,
@@ -57,7 +57,7 @@ plane $\mathbb{R} \times \mathbb{R}$ and the Euclidean plane $\mathbb{R}^2$.
   `Metric.isGromovHyperbolicWith_zero_real`,
   `Metric.not_isGromovHyperbolic_prod_real`,
   `Metric.not_isGromovHyperbolic_euclideanSpace_fin_two`
-- `\label{def:gromov_hyperbolic}`:
+-
   `Metric.IsGromovHyperbolicWith`,
   `Metric.IsGromovHyperbolic`,
   `Metric.isGromovHyperbolicWith_def`,
@@ -67,11 +67,11 @@ plane $\mathbb{R} \times \mathbb{R}$ and the Euclidean plane $\mathbb{R}^2$.
   `Metric.IsGromovHyperbolicWith.le_gromovProduct`,
   `Metric.IsGromovHyperbolicWith.isGromovHyperbolic`,
   `Metric.not_isGromovHyperbolicWith_of_lt_zero`
-- `\label{thm:four_point_and_basepoint_reduction}`:
+-
   `Metric.isGromovHyperbolicWith_iff_four_point`,
   `Metric.IsGromovHyperbolicWith.dist_add_dist_le`,
   `Metric.IsGromovHyperbolicWith.of_basepoint`
-- `\label{thm:gromov_hyperbolic_examples_and_obstructions}`:
+-
   `Metric.IsGromovHyperbolicWith.mono`,
   `Isometry.gromovProduct_eq`,
   `Isometry.isGromovHyperbolicWith`,
@@ -91,6 +91,11 @@ plane $\mathbb{R} \times \mathbb{R}$ and the Euclidean plane $\mathbb{R}^2$.
   `Metric.not_isGromovHyperbolic_prod_real`,
   `Metric.not_isGromovHyperbolicWith_euclideanSpace_fin_two`,
   `Metric.not_isGromovHyperbolic_euclideanSpace_fin_two`
+
+## References
+
+* Sarang Patil, Zeyong Zhang, Yiran Huang, Tengfei Ma, Mengjia Xu, *Hyperbolic Large Language
+  Models*, arXiv:2509.05757 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -311,12 +316,12 @@ theorem _root_.IsometryEquiv.isGromovHyperbolic_iff (e : X ≃ᵢ Y) :
 /-- Every subspace of a $\delta$-hyperbolic pseudometric space is $\delta$-hyperbolic. -/
 theorem IsGromovHyperbolicWith.subtype (h : IsGromovHyperbolicWith δ X) (p : X → Prop) :
     IsGromovHyperbolicWith δ (Subtype p) :=
-  isometry_subtype_coe.isGromovHyperbolicWith h
+  isometry_subtypeVal.isGromovHyperbolicWith h
 
 /-- Every subspace of a Gromov hyperbolic pseudometric space is Gromov hyperbolic. -/
 instance _root_.Subtype.instIsGromovHyperbolic [IsGromovHyperbolic X] (p : X → Prop) :
     IsGromovHyperbolic (Subtype p) :=
-  isometry_subtype_coe.isGromovHyperbolic
+  isometry_subtypeVal.isGromovHyperbolic
 
 /-- Every bounded pseudometric space $X$ is $\mathrm{diam}(X)$-hyperbolic. -/
 theorem isGromovHyperbolicWith_diam_of_boundedSpace [BoundedSpace X] :

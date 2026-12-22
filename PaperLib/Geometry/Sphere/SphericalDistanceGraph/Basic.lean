@@ -37,6 +37,8 @@ distance graph `PaperLib.SimpleGraph.sphericalDistanceGraph E t` connects distin
   `doi:10.1007/s00039-009-0013-7`.
 * A. M. Raigorodskii, *On the chromatic numbers of spheres in `ℝⁿ`*, Combinatorica **32** (2012),
   no. 1, 111–123, `doi:10.1007/s00493-012-2709-9`.
+* K. Castillo, *A proof of the Szegő conjecture on Jacobi extrema*, arXiv:2608.01404 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -141,8 +143,8 @@ theorem isClosed_edgeSet_sphericalDistanceGraph {t : ℝ} (ht : t < 1) :
   rw [show {p : sphere (0 : E) 1 × sphere (0 : E) 1 | (sphericalDistanceGraph E t).Adj p.1 p.2} =
     {p : sphere (0 : E) 1 × sphere (0 : E) 1 | ⟪(p.1 : E), (p.2 : E)⟫_ℝ = t} by
       ext p; exact sphericalDistanceGraph_adj_iff_of_lt_one ht p.1 p.2]
-  exact isClosed_eq (continuous_inner.comp ((continuous_subtype_val.comp continuous_fst).prodMk
-    (continuous_subtype_val.comp continuous_snd))) continuous_const
+  exact isClosed_eq (continuous_inner.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
+    (continuous_subtypeVal.comp continuous_snd))) continuous_const
 
 /-- Whenever `1 < |t|`, `sphericalDistanceGraph E t` is the edgeless graph `⊥`. -/
 theorem sphericalDistanceGraph_eq_bot_of_one_lt_abs {t : ℝ} (ht : 1 < |t|) :

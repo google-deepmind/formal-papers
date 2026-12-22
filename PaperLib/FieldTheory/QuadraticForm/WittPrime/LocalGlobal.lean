@@ -40,6 +40,11 @@ fields by torsion-freeness of `WittRing K`, odd-degree conservation of `Ring.stu
 * `TauCeti.WittRing.exists_ne_zero_mem_ker_totalSignature_rat`,
   `TauCeti.WittRing.not_injective_totalSignature_rat`,
   `TauCeti.WittRing.injective_totalSignature_real`: concrete separating witnesses on `ℚ` and `ℝ`.
+
+## References
+
+* Przemysław Koprowski, *Solving sums of squares in global fields*, arXiv:2111.08558 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,8 +74,8 @@ private theorem equivalent_weightedSumSquares_iff_matrix {F : Type*} [Field F] [
         QuadraticMap.weightedSumSquares F u := QuadraticMap.ext fun x ↦ e.map_app x
     refine ⟨M, ?_, ?_⟩
     · rw [LinearMap.det_toMatrix', ← LinearEquiv.coe_det]; exact Units.ne_zero _
-    · simpa only [M, QuadraticForm.toMatrix'_comp, QuadraticForm.toMatrix'_weightedSumSquares] using
-        congrArg QuadraticForm.toMatrix' hcomp
+    · simpa only [M, QuadraticForm.toMatrix'_comp, QuadraticForm.toMatrix'_weightedSumSquares,
+        smul_eq_mul, mul_one] using congrArg QuadraticForm.toMatrix' hcomp
   · rintro ⟨M, hdet, hmat⟩
     have heq := Matrix.isometryEquivCongr (Matrix.det_transpose M ▸ Ne.isUnit hdet)
       (Matrix.diagonal v)
@@ -118,7 +123,7 @@ private theorem baseChange_eq_zero_sSup_chain {L : Type*} [Field L] [Algebra K L
     have hs : (s : Set L) ⊆ ⋃ E ∈ c, (E : Set L) := by
       rintro x hx
       obtain ⟨ij, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
-      have hm : (M ij.1 ij.2 : L) ∈ (sSup c).toSubfield := (M ij.1 ij.2).2
+      have hm : (M ij.1 ij.2 : L) ∈ (sSup c).toSubfield := (M ij.1 ij.2).property
       rw [IntermediateField.sSup_toSubfield c hne,
         Subfield.mem_sSup_of_directedOn (hne.image _) hdir_sub] at hm
       rcases hm with ⟨_, ⟨E, hEc, rfl⟩, hijE⟩
@@ -196,15 +201,15 @@ theorem exists_two_pow_nsmul_eq_zero_of_mem_ker_totalSignature {x : WittRing K}
     obtain ⟨k, hk⟩ := hnotS
     let _ : Invertible (2 : M) := invertibleTwoOfBaseField E M
     let e : E' →+* M :=
-      { toFun := fun z ↦ ⟨z.1, z.2⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl,
+      { toFun := fun z ↦ ⟨z.val, z.property⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl,
         map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
     let _ : Algebra E' M := e.toAlgebra
     have : IsScalarTower K E' M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
     have hfin : Module.finrank E M = 2 :=
-      E.finrank_adjoin_simple_eq_two_of_sq_mem_notMem (by rw [hr]; exact (u : E).2) hr_not
+      E.finrank_adjoin_simple_eq_two_of_sq_mem_notMem (by rw [hr]; exact (u : E).property) hr_not
     let xr : M := ⟨r, hr_mem⟩
     have hxr_not : xr ∉ Set.range (algebraMap E M) := by
-      rintro ⟨c, hc⟩; exact hr_not (show (xr : L) ∈ E from (congrArg Subtype.val hc) ▸ c.2)
+      rintro ⟨c, hc⟩; exact hr_not (show (xr : L) ∈ E from (congrArg Subtype.val hc) ▸ c.property)
     have hzM : WittRing.baseChange (L := M) ((2 ^ k : ℕ) • WittRing.baseChange (L := E) x) = 0 := by
       rw [map_nsmul, WittRing.baseChange_baseChange_apply,
         ← WittRing.baseChange_baseChange_apply (L := E') (M := M), ← map_nsmul, hk, map_zero]
@@ -566,8 +571,8 @@ private lemma three_notMem_sumSqBounded_two_rat : (3 : ℚ) ∉ Ring.sumSqBounde
   have huv_ne : u ^ 2 ≠ 0 ∧ v ≠ 0 := mul_ne_zero_iff.mp (huv ▸ hne)
   have hfac := congrArg (fun n : ℕ ↦ n.factorization 3) huv
   simp only [Nat.factorization_mul (by omega : 3 ≠ 0) (by positivity : d ^ 2 ≠ 0),
-    Nat.factorization_mul huv_ne.1 huv_ne.2, Nat.factorization_pow, Finsupp.add_apply,
-    Finsupp.smul_apply, smul_eq_mul, Nat.Prime.factorization_self Nat.prime_three] at hfac
+    Nat.factorization_mul huv_ne.1 huv_ne.2, Nat.factorization_pow, add_apply,
+    smul_apply, smul_eq_mul, Nat.Prime.factorization_self Nat.prime_three] at hfac
   have hv3 : 3 ∈ v.primeFactors := by
     rw [← Nat.support_factorization, Finsupp.mem_support_iff]; omega
   exact Nat.mod_four_ne_three_of_mem_primeFactors_of_isSquare_neg_one hv3 hsq rfl

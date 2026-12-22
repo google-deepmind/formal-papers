@@ -80,6 +80,11 @@ Unless prefixed by a root namespace, declarations live in namespace `MonotoneOpe
   `exists_isQuasiNonexpansive_and_not_isStronglyQuasiNonexpansive`,
   `exists_isWeaklyDemiclosedAtZero_and_not_isWeaklyDemiclosedAtZero`,
   `exists_isStrictlyLowerTriangular_and_not_isStrictlyLowerTriangular`
+
+## References
+
+* Ali Gholami, Silvia Gazzola, *Automatic balancing parameter selection for Tikhonov-TV
+  regularization*, arXiv:2206.14446 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

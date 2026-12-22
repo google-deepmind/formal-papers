@@ -57,6 +57,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   (2006), 404–431.
 * J. Backelin, J. West, and G. Xin, *Wilf-equivalence for singleton classes*, Adv. in Appl. Math.
   38 (2007), 133–148.
+* Miklós Bóna, *Long increasing subsequences and non-algebraicity*, arXiv:2310.13649 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,11 +74,11 @@ variable {α : Type*} [DecidableEq α]
 /-- Replace a permutation `ω : Perm α` on a finite subset `S : Finset α` by a bijection
 `f : S ≃ S.image ω`, leaving `ω` unchanged outside `S`. -/
 def replaceSubset (ω : Perm α) (S : Finset α) (f : S ≃ S.image ω) : Perm α where
-  toFun x := if hx : x ∈ S then (f ⟨x, hx⟩).1 else ω x
-  invFun y := if hy : y ∈ S.image ω then (f.symm ⟨y, hy⟩).1 else ω.symm y
+  toFun x := if hx : x ∈ S then (f ⟨x, hx⟩).val else ω x
+  invFun y := if hy : y ∈ S.image ω then (f.symm ⟨y, hy⟩).val else ω.symm y
   left_inv x := by
     by_cases hx : x ∈ S
-    · have hfx : (f ⟨x, hx⟩).1 ∈ S.image ω := (f ⟨x, hx⟩).2
+    · have hfx : (f ⟨x, hx⟩).val ∈ S.image ω := (f ⟨x, hx⟩).property
       simp only [hx, ↓reduceDIte, hfx, Subtype.coe_eta, f.symm_apply_apply]
     · have hωx : ω x ∉ S.image ω := by
         simp only [Finset.mem_image, not_exists, not_and]
@@ -85,7 +87,7 @@ def replaceSubset (ω : Perm α) (S : Finset α) (f : S ≃ S.image ω) : Perm �
       simp only [hx, ↓reduceDIte, hωx, ω.symm_apply_apply]
   right_inv y := by
     by_cases hy : y ∈ S.image ω
-    · have hfy : (f.symm ⟨y, hy⟩).1 ∈ S := (f.symm ⟨y, hy⟩).2
+    · have hfy : (f.symm ⟨y, hy⟩).val ∈ S := (f.symm ⟨y, hy⟩).property
       simp only [hy, ↓reduceDIte, hfy, Subtype.coe_eta, f.apply_symm_apply]
     · have hωy : ω.symm y ∉ S := fun h ↦
         hy (Finset.mem_image.mpr ⟨ω.symm y, h, ω.apply_symm_apply y⟩)
@@ -93,11 +95,11 @@ def replaceSubset (ω : Perm α) (S : Finset α) (f : S ≃ S.image ω) : Perm �
 
 /-- Defining formula for `Equiv.Perm.replaceSubset`. -/
 theorem replaceSubset_def (ω : Perm α) (S : Finset α) (f : S ≃ S.image ω) (x : α) :
-    replaceSubset ω S f x = if hx : x ∈ S then (f ⟨x, hx⟩).1 else ω x := by rfl
+    replaceSubset ω S f x = if hx : x ∈ S then (f ⟨x, hx⟩).val else ω x := by rfl
 
 /-- On `x ∈ S`, `replaceSubset ω S f` evaluates to `(f ⟨x, hx⟩).1`. -/
 @[simp] theorem replaceSubset_apply_mem (ω : Perm α) (S : Finset α) (f : S ≃ S.image ω)
-    {x : α} (hx : x ∈ S) : replaceSubset ω S f x = (f ⟨x, hx⟩).1 := by
+    {x : α} (hx : x ∈ S) : replaceSubset ω S f x = (f ⟨x, hx⟩).val := by
   rw [replaceSubset_def, dite_eq_left hx]
 
 /-- Outside `S`, `replaceSubset ω S f` agrees with `ω`. -/
@@ -108,15 +110,15 @@ theorem replaceSubset_def (ω : Perm α) (S : Finset α) (f : S ≃ S.image ω) 
 /-- On `y ∈ S.image ω`, `(replaceSubset ω S f).symm` evaluates to `(f.symm ⟨y, hy⟩).1`. -/
 @[simp] theorem replaceSubset_symm_apply_mem (ω : Perm α) (S : Finset α) (f : S ≃ S.image ω)
     {y : α} (hy : y ∈ S.image ω) :
-    (replaceSubset ω S f).symm y = (f.symm ⟨y, hy⟩).1 := by
-  change (if h : y ∈ S.image ω then (f.symm ⟨y, h⟩).1 else ω.symm y) = (f.symm ⟨y, hy⟩).1
+    (replaceSubset ω S f).symm y = (f.symm ⟨y, hy⟩).val := by
+  change (if h : y ∈ S.image ω then (f.symm ⟨y, h⟩).val else ω.symm y) = (f.symm ⟨y, hy⟩).val
   rw [dite_eq_left hy]
 
 /-- Outside `S.image ω`, `(replaceSubset ω S f).symm` agrees with `ω.symm`. -/
 @[simp] theorem replaceSubset_symm_apply_notMem (ω : Perm α) (S : Finset α) (f : S ≃ S.image ω)
     {y : α} (hy : y ∉ S.image ω) :
     (replaceSubset ω S f).symm y = ω.symm y := by
-  change (if h : y ∈ S.image ω then (f.symm ⟨y, h⟩).1 else ω.symm y) = ω.symm y
+  change (if h : y ∈ S.image ω then (f.symm ⟨y, h⟩).val else ω.symm y) = ω.symm y
   rw [dite_eq_right hy]
 
 end ReplaceSubset
@@ -197,14 +199,15 @@ theorem card_boardDualDiagram_neBoundary {n : ℕ} {F : Fin n → Fin n → Prop
 /-- The dual boolean bit produced by `YoungDiagram.fominBackward` at cell `(i, k)` of `F`. -/
 noncomputable def boardDualBit {n : ℕ} (F : Fin n → Fin n → Prop) (ω : Perm (Fin n))
     (i k : Fin n) (_h : F i k) : Bool :=
-  (YoungDiagram.fominBackward (boardDualDiagram F ω (i.1 + 1) k.1)
-    (boardDualDiagram F ω i.1 (k.1 + 1)) (boardDualDiagram F ω (i.1 + 1) (k.1 + 1))).2
+  (YoungDiagram.fominBackward (boardDualDiagram F ω (i.val + 1) k.val)
+    (boardDualDiagram F ω i.val (k.val + 1)) (boardDualDiagram F ω (i.val + 1) (k.val + 1))).2
 
 /-- Defining formula for `Equiv.Perm.boardDualBit`. -/
 theorem boardDualBit_def {n : ℕ} (F : Fin n → Fin n → Prop) (ω : Perm (Fin n))
     (i k : Fin n) (h : F i k) :
-    boardDualBit F ω i k h = (YoungDiagram.fominBackward (boardDualDiagram F ω (i.1 + 1) k.1)
-      (boardDualDiagram F ω i.1 (k.1 + 1)) (boardDualDiagram F ω (i.1 + 1) (k.1 + 1))).2 := by rfl
+    boardDualBit F ω i k h = (YoungDiagram.fominBackward (boardDualDiagram F ω (i.val + 1) k.val)
+      (boardDualDiagram F ω i.val (k.val + 1)) (boardDualDiagram F ω (i.val + 1) (k.val +
+          1))).2 := by rfl
 
 private lemma not_mem_board_succ_left {n : ℕ} {F : Fin n → Fin n → Prop} (hF : IsFerrersBoard F)
     {i k : ℕ} (h : ¬ ∃ (hi : i < n) (hk : k < n), F ⟨i, hi⟩ ⟨k, hk⟩) :
@@ -357,7 +360,7 @@ private lemma colHeight_le {n : ℕ} (F : Fin n → Fin n → Prop) (i : Fin n) 
   exact (Finset.card_filter_le _ _).trans (by simp)
 
 private lemma mem_iff_lt_colHeight {n : ℕ} {F : Fin n → Fin n → Prop} (hF : IsFerrersBoard F)
-    (i k : Fin n) : F i k ↔ k.1 < colHeight F i := by
+    (i k : Fin n) : F i k ↔ k.val < colHeight F i := by
   classical
   constructor
   · intro hik
@@ -381,7 +384,7 @@ private lemma rowWidth_le {n : ℕ} (F : Fin n → Fin n → Prop) (k : Fin n) :
   exact (Finset.card_filter_le _ _).trans (by simp)
 
 private lemma mem_iff_lt_rowWidth {n : ℕ} {F : Fin n → Fin n → Prop} (hF : IsFerrersBoard F)
-    (i k : Fin n) : F i k ↔ i.1 < rowWidth F k := by
+    (i k : Fin n) : F i k ↔ i.val < rowWidth F k := by
   classical
   constructor
   · intro hik
@@ -405,7 +408,7 @@ private lemma sum_boardDualBit_range_col {n : ℕ} {F : Fin n → Fin n → Prop
         @dite ℕ (F i ⟨k, hk⟩) (Classical.propDecidable _)
           (fun h ↦ if boardDualBit F ω i ⟨k, hk⟩ h then 1 else 0) (fun _ ↦ 0)
       else 0) =
-      (boardDualDiagram F ω (i.1 + 1) m).card - (boardDualDiagram F ω i.1 m).card := by
+      (boardDualDiagram F ω (i.val + 1) m).card - (boardDualDiagram F ω i.val m).card := by
   classical
   induction m with
   | zero => simp [boardDualDiagram_zero_right hF]
@@ -414,7 +417,7 @@ private lemma sum_boardDualBit_range_col {n : ℕ} {F : Fin n → Fin n → Prop
     have hFim : F i ⟨m, hm_n⟩ := (mem_iff_lt_colHeight hF i ⟨m, hm_n⟩).mpr hm
     rw [Finset.sum_range_succ, ih (Nat.le_of_succ_le hm), dite_eq_left hm_n, dite_eq_left hFim]
     have hcons := YoungDiagram.fominBackward_card_sub_tl
-      (isFominBackwardSquare_boardDualDiagram hF ω i.1 m)
+      (isFominBackwardSquare_boardDualDiagram hF ω i.val m)
     rw [boardDualDiagram_of_mem ω ⟨i.isLt, hm_n, hFim⟩, boardDualBit_def]
     exact hcons.symm
 
@@ -425,7 +428,7 @@ private lemma sum_boardDualBit_range_row {n : ℕ} {F : Fin n → Fin n → Prop
         @dite ℕ (F ⟨i, hi⟩ k) (Classical.propDecidable _)
           (fun h ↦ if boardDualBit F ω ⟨i, hi⟩ k h then 1 else 0) (fun _ ↦ 0)
       else 0) =
-      (boardDualDiagram F ω m (k.1 + 1)).card - (boardDualDiagram F ω m k.1).card := by
+      (boardDualDiagram F ω m (k.val + 1)).card - (boardDualDiagram F ω m k.val).card := by
   classical
   induction m with
   | zero => simp [boardDualDiagram_zero_left hF]
@@ -434,29 +437,29 @@ private lemma sum_boardDualBit_range_row {n : ℕ} {F : Fin n → Fin n → Prop
     have hFmk : F ⟨m, hm_n⟩ k := (mem_iff_lt_rowWidth hF ⟨m, hm_n⟩ k).mpr hm
     rw [Finset.sum_range_succ, ih (Nat.le_of_succ_le hm), dite_eq_left hm_n, dite_eq_left hFmk]
     have hcons := YoungDiagram.fominBackward_card_sub_br
-      (isFominBackwardSquare_boardDualDiagram hF ω m k.1)
+      (isFominBackwardSquare_boardDualDiagram hF ω m k.val)
     rw [boardDualDiagram_of_mem ω ⟨hm_n, k.isLt, hFmk⟩, boardDualBit_def]
     exact hcons.symm
 
 private lemma card_growthDiagram_succ_left_sub {n : ℕ} (ω : Perm (Fin n)) (i : Fin n) (k : ℕ) :
-    (growthDiagram ω (i.1 + 1) k).card - (growthDiagram ω i.1 k).card =
-      if (ω i).1 < k then 1 else 0 := by
+    (growthDiagram ω (i.val + 1) k).card - (growthDiagram ω i.val k).card =
+      if (ω i).val < k then 1 else 0 := by
   rw [card_growthDiagram_eq_finset, card_growthDiagram_eq_finset]
-  have hsub : (Finset.univ.filter fun a : Fin n ↦ a.1 < i.1 ∧ (ω a).1 < k) ⊆
-      Finset.univ.filter fun a : Fin n ↦ a.1 < i.1 + 1 ∧ (ω a).1 < k := fun a ha ↦ by
+  have hsub : (Finset.univ.filter fun a : Fin n ↦ a.val < i.val ∧ (ω a).val < k) ⊆
+      Finset.univ.filter fun a : Fin n ↦ a.val < i.val + 1 ∧ (ω a).val < k := fun a ha ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
     exact ⟨Nat.lt_succ_of_lt ha.1, ha.2⟩
   rw [← Finset.card_sdiff_of_subset hsub]
-  by_cases hω : (ω i).1 < k
-  · have hsdiff : (Finset.univ.filter fun a : Fin n ↦ a.1 < i.1 + 1 ∧ (ω a).1 < k) \
-        (Finset.univ.filter fun a : Fin n ↦ a.1 < i.1 ∧ (ω a).1 < k) = {i} := by
+  by_cases hω : (ω i).val < k
+  · have hsdiff : (Finset.univ.filter fun a : Fin n ↦ a.val < i.val + 1 ∧ (ω a).val < k) \
+        (Finset.univ.filter fun a : Fin n ↦ a.val < i.val ∧ (ω a).val < k) = {i} := by
       ext a; simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_singleton]
       exact ⟨fun ⟨⟨ha1, ha2⟩, hnot⟩ ↦ Fin.ext (by by_contra hne; exact hnot ⟨by omega, ha2⟩),
         fun h ↦ h.symm ▸ ⟨⟨Nat.lt_succ_self _, hω⟩, fun h' ↦ lt_irrefl _ h'.1⟩⟩
     rw [hsdiff]; simp [hω]
-  · have hsdiff : (Finset.univ.filter fun a : Fin n ↦ a.1 < i.1 + 1 ∧ (ω a).1 < k) \
-        (Finset.univ.filter fun a : Fin n ↦ a.1 < i.1 ∧ (ω a).1 < k) = ∅ := by
+  · have hsdiff : (Finset.univ.filter fun a : Fin n ↦ a.val < i.val + 1 ∧ (ω a).val < k) \
+        (Finset.univ.filter fun a : Fin n ↦ a.val < i.val ∧ (ω a).val < k) = ∅ := by
       ext a; simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.notMem_empty, iff_false]
       rintro ⟨⟨ha1, ha2⟩, hnot⟩
@@ -465,17 +468,17 @@ private lemma card_growthDiagram_succ_left_sub {n : ℕ} (ω : Perm (Fin n)) (i 
     rw [hsdiff]; simp [hω]
 
 private lemma card_growthDiagram_succ_right_sub {n : ℕ} (ω : Perm (Fin n)) (i : ℕ) (k : Fin n) :
-    (growthDiagram ω i (k.1 + 1)).card - (growthDiagram ω i k.1).card =
-      if (ω.symm k).1 < i then 1 else 0 := by
+    (growthDiagram ω i (k.val + 1)).card - (growthDiagram ω i k.val).card =
+      if (ω.symm k).val < i then 1 else 0 := by
   rw [card_growthDiagram_eq_finset, card_growthDiagram_eq_finset]
-  have hsub : (Finset.univ.filter fun a : Fin n ↦ a.1 < i ∧ (ω a).1 < k.1) ⊆
-      Finset.univ.filter fun a : Fin n ↦ a.1 < i ∧ (ω a).1 < k.1 + 1 := fun a ha ↦ by
+  have hsub : (Finset.univ.filter fun a : Fin n ↦ a.val < i ∧ (ω a).val < k.val) ⊆
+      Finset.univ.filter fun a : Fin n ↦ a.val < i ∧ (ω a).val < k.val + 1 := fun a ha ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
     exact ⟨ha.1, Nat.lt_succ_of_lt ha.2⟩
   rw [← Finset.card_sdiff_of_subset hsub]
-  by_cases hω : (ω.symm k).1 < i
-  · have hsdiff : (Finset.univ.filter fun a : Fin n ↦ a.1 < i ∧ (ω a).1 < k.1 + 1) \
-        (Finset.univ.filter fun a : Fin n ↦ a.1 < i ∧ (ω a).1 < k.1) = {ω.symm k} := by
+  by_cases hω : (ω.symm k).val < i
+  · have hsdiff : (Finset.univ.filter fun a : Fin n ↦ a.val < i ∧ (ω a).val < k.val + 1) \
+        (Finset.univ.filter fun a : Fin n ↦ a.val < i ∧ (ω a).val < k.val) = {ω.symm k} := by
       ext a; simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_singleton]
       refine ⟨fun ⟨⟨ha1, ha2⟩, hnot⟩ ↦ ?_, ?_⟩
@@ -485,8 +488,8 @@ private lemma card_growthDiagram_succ_right_sub {n : ℕ} (ω : Perm (Fin n)) (i
       · rintro rfl; simp only [Equiv.apply_symm_apply]
         exact ⟨⟨hω, Nat.lt_succ_self _⟩, fun h ↦ lt_irrefl _ h.2⟩
     rw [hsdiff]; simp [hω]
-  · have hsdiff : (Finset.univ.filter fun a : Fin n ↦ a.1 < i ∧ (ω a).1 < k.1 + 1) \
-        (Finset.univ.filter fun a : Fin n ↦ a.1 < i ∧ (ω a).1 < k.1) = ∅ := by
+  · have hsdiff : (Finset.univ.filter fun a : Fin n ↦ a.val < i ∧ (ω a).val < k.val + 1) \
+        (Finset.univ.filter fun a : Fin n ↦ a.val < i ∧ (ω a).val < k.val) = ∅ := by
       ext a; simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.notMem_empty, iff_false]
       rintro ⟨⟨ha1, ha2⟩, hnot⟩
@@ -495,7 +498,7 @@ private lemma card_growthDiagram_succ_right_sub {n : ℕ} (ω : Perm (Fin n)) (i
     rw [hsdiff]; simp [hω]
 
 private lemma sum_range_eq_sum_univ_of_le {n m : ℕ} (hm : m ≤ n) (f : Fin n → ℕ)
-    (hf : ∀ k : Fin n, ¬ k.1 < m → f k = 0) :
+    (hf : ∀ k : Fin n, ¬ k.val < m → f k = 0) :
     (∑ k ∈ Finset.range m, if hk : k < n then f ⟨k, hk⟩ else 0) = ∑ k : Fin n, f k := by
   have hfin : (∑ k : Fin n, f k) =
       ∑ k ∈ Finset.range n, if hk : k < n then f ⟨k, hk⟩ else 0 := by
@@ -514,10 +517,10 @@ theorem sum_boardDualBit_col {n : ℕ} {F : Fin n → Fin n → Prop} (hF : IsFe
       if i ∈ boardActive F ω then 1 else 0 := by
   classical
   have hcol := sum_boardDualBit_range_col hF ω i (colHeight F i) le_rfl
-  have hnot : ¬ ∃ (hi : i.1 < n) (hk : colHeight F i < n),
-      F ⟨i.1, hi⟩ ⟨colHeight F i, hk⟩ := by
+  have hnot : ¬ ∃ (hi : i.val < n) (hk : colHeight F i < n),
+      F ⟨i.val, hi⟩ ⟨colHeight F i, hk⟩ := by
     rintro ⟨hi, hk, hmem⟩
-    have hlt := (mem_iff_lt_colHeight hF ⟨i.1, hi⟩ ⟨colHeight F i, hk⟩).mp hmem; simp at hlt
+    have hlt := (mem_iff_lt_colHeight hF ⟨i.val, hi⟩ ⟨colHeight F i, hk⟩).mp hmem; simp at hlt
   rw [boardDualDiagram_of_notMem ω hnot,
     boardDualDiagram_of_notMem ω (not_mem_board_succ_left hF hnot),
     YoungDiagram.card_transpose, YoungDiagram.card_transpose,
@@ -537,10 +540,10 @@ theorem sum_boardDualBit_row {n : ℕ} {F : Fin n → Fin n → Prop} (hF : IsFe
       if k ∈ (boardActive F ω).image ω then 1 else 0 := by
   classical
   have hrow := sum_boardDualBit_range_row hF ω k (rowWidth F k) le_rfl
-  have hnot : ¬ ∃ (hi : rowWidth F k < n) (hk : k.1 < n),
-      F ⟨rowWidth F k, hi⟩ ⟨k.1, hk⟩ := by
+  have hnot : ¬ ∃ (hi : rowWidth F k < n) (hk : k.val < n),
+      F ⟨rowWidth F k, hi⟩ ⟨k.val, hk⟩ := by
     rintro ⟨hi, hk, hmem⟩
-    have hlt := (mem_iff_lt_rowWidth hF ⟨rowWidth F k, hi⟩ ⟨k.1, hk⟩).mp hmem; simp at hlt
+    have hlt := (mem_iff_lt_rowWidth hF ⟨rowWidth F k, hi⟩ ⟨k.val, hk⟩).mp hmem; simp at hlt
   rw [boardDualDiagram_of_notMem ω hnot,
     boardDualDiagram_of_notMem ω (not_mem_board_succ_right hF hnot),
     YoungDiagram.card_transpose, YoungDiagram.card_transpose,
@@ -647,20 +650,20 @@ private lemma mem_boardActive_of_boardDualBit_true {n : ℕ} {F : Fin n → Fin 
 noncomputable def boardDualTransversal {n : ℕ} {F : Fin n → Fin n → Prop} (hF : IsFerrersBoard F)
     (ω : Perm (Fin n)) : boardActive F ω ≃ (boardActive F ω).image ω where
   toFun x :=
-    let k := Classical.choose (existsUnique_boardDualBit_col hF ω x.2).exists
-    have hk := Classical.choose_spec (existsUnique_boardDualBit_col hF ω x.2).exists
+    let k := Classical.choose (existsUnique_boardDualBit_col hF ω x.property).exists
+    have hk := Classical.choose_spec (existsUnique_boardDualBit_col hF ω x.property).exists
     ⟨k, mem_image_of_boardDualBit_true hF ω hk.2⟩
   invFun y :=
-    let i := Classical.choose (existsUnique_boardDualBit_row hF ω y.2).exists
-    have hi := Classical.choose_spec (existsUnique_boardDualBit_row hF ω y.2).exists
+    let i := Classical.choose (existsUnique_boardDualBit_row hF ω y.property).exists
+    have hi := Classical.choose_spec (existsUnique_boardDualBit_row hF ω y.property).exists
     ⟨i, mem_boardActive_of_boardDualBit_true hF ω hi.2⟩
   left_inv x := Subtype.ext <| by
-    have hk := Classical.choose_spec (existsUnique_boardDualBit_col hF ω x.2).exists
+    have hk := Classical.choose_spec (existsUnique_boardDualBit_col hF ω x.property).exists
     have hy := mem_image_of_boardDualBit_true hF ω hk.2
     exact (existsUnique_boardDualBit_row hF ω hy).unique
       (Classical.choose_spec (existsUnique_boardDualBit_row hF ω hy).exists) hk
   right_inv y := Subtype.ext <| by
-    have hi := Classical.choose_spec (existsUnique_boardDualBit_row hF ω y.2).exists
+    have hi := Classical.choose_spec (existsUnique_boardDualBit_row hF ω y.property).exists
     have hx := mem_boardActive_of_boardDualBit_true hF ω hi.2
     exact (existsUnique_boardDualBit_col hF ω hx).unique
       (Classical.choose_spec (existsUnique_boardDualBit_col hF ω hx).exists) hi
@@ -669,21 +672,22 @@ noncomputable def boardDualTransversal {n : ℕ} {F : Fin n → Fin n → Prop} 
 theorem isBoardTransversal_boardDualTransversal {n : ℕ} {F : Fin n → Fin n → Prop}
     (hF : IsFerrersBoard F) (ω : Perm (Fin n)) :
     IsBoardTransversal F (boardDualTransversal hF ω) := fun x ↦
-  (Classical.choose_spec (existsUnique_boardDualBit_col hF ω x.2).exists).1
+  (Classical.choose_spec (existsUnique_boardDualBit_col hF ω x.property).exists).1
 
 /-- Pointwise characterization of `(boardDualTransversal hF ω x).1 = k`. -/
 theorem boardDualTransversal_apply_eq_iff {n : ℕ} {F : Fin n → Fin n → Prop}
     (hF : IsFerrersBoard F) (ω : Perm (Fin n)) (x : boardActive F ω) (k : Fin n) :
-    (boardDualTransversal hF ω x).1 = k ↔
-      ∃ h : F x.1 k, boardDualBit F ω x.1 k h = true := by
-  have hspec := Classical.choose_spec (existsUnique_boardDualBit_col hF ω x.2).exists
-  exact ⟨fun heq ↦ heq ▸ hspec, fun hk ↦ (existsUnique_boardDualBit_col hF ω x.2).unique hspec hk⟩
+    (boardDualTransversal hF ω x).val = k ↔
+      ∃ h : F x.val k, boardDualBit F ω x.val k h = true := by
+  have hspec := Classical.choose_spec (existsUnique_boardDualBit_col hF ω x.property).exists
+  exact ⟨fun heq ↦ heq ▸ hspec, fun hk ↦
+      (existsUnique_boardDualBit_col hF ω x.property).unique hspec hk⟩
 
 /-- Exact characterization of `boardDualBit F ω i k h = true`. -/
 theorem boardDualBit_eq_true_iff {n : ℕ} {F : Fin n → Fin n → Prop} (hF : IsFerrersBoard F)
     (ω : Perm (Fin n)) {i k : Fin n} (h : F i k) :
     boardDualBit F ω i k h = true ↔
-      ∃ hi : i ∈ boardActive F ω, (boardDualTransversal hF ω ⟨i, hi⟩).1 = k :=
+      ∃ hi : i ∈ boardActive F ω, (boardDualTransversal hF ω ⟨i, hi⟩).val = k :=
   ⟨fun hb ↦ let hi := mem_boardActive_of_boardDualBit_true hF ω hb
     ⟨hi, (boardDualTransversal_apply_eq_iff hF ω ⟨i, hi⟩ k).mpr ⟨h, hb⟩⟩,
    fun ⟨hi, heq⟩ ↦ ((boardDualTransversal_apply_eq_iff hF ω ⟨i, hi⟩ k).mp heq).2⟩
@@ -872,7 +876,7 @@ theorem isFerrersBoard_hasUpperRightPattern {n : ℕ} (q : PatternPerm) (ω : Pe
 private noncomputable def embOfCardFinset {n m : ℕ} (S : Finset (Fin n)) (hS : S.card = m) :
     Fin m ↪o Fin n :=
   OrderEmbedding.ofStrictMono
-    (fun r ↦ ((S.orderIsoOfFin hS) r).1)
+    (fun r ↦ ((S.orderIsoOfFin hS) r).val)
     (fun _ _ hr ↦ (S.orderIsoOfFin hS).strictMono hr)
 
 private lemma embOfCardFinset_map_univ {n m : ℕ} (e : Fin m ↪o Fin n) :
@@ -884,7 +888,7 @@ private lemma embOfCardFinset_map_univ {n m : ℕ} (e : Fin m ↪o Fin n) :
   have hg : StrictMono g := fun _ _ hr ↦
     (S.orderIsoOfFin hS).symm.strictMono (show (⟨e _, _⟩ : S) < ⟨e _, _⟩ from e.strictMono hr)
   refine DFunLike.ext _ _ fun r ↦ ?_
-  have hr := congrArg (fun x : Fin m ↦ ((S.orderIsoOfFin hS) x).1) (congrFun hg.eq_id r)
+  have hr := congrArg (fun x : Fin m ↦ ((S.orderIsoOfFin hS) x).val) (congrFun hg.eq_id r)
   dsimp only [g] at hr
   rw [OrderIso.apply_symm_apply] at hr
   exact hr.symm
@@ -928,7 +932,7 @@ theorem exists_white_hasUpperRightPattern {n : ℕ} (q : PatternPerm) (ω : Perm
   have hS'_mem : S' ∈ valid := by
     refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hS'⟩, ?_⟩
     rw [dite_eq_left hS', embOfCardFinset_map_univ e']
-    exact ⟨hie.trans ((e.monotone (Fin.le_def.mpr (Nat.zero_le r₀.1))).trans_lt he'0), he'iso,
+    exact ⟨hie.trans ((e.monotone (Fin.le_def.mpr (Nat.zero_le r₀.val))).trans_lt he'0), he'iso,
       fun r ↦ (hye r₀).trans (he'y r)⟩
   have hle := hSmax S' hS'_mem
   have hminS : minVal S ≤ ω (e r₀) := by
@@ -1016,11 +1020,11 @@ private lemma containsPattern_directSum_iff {n : ℕ} (ρ q : PatternPerm) (ω :
         Nat.add_lt_add_iff_left, Nat.add_sub_cancel_left]
   · rintro ⟨e₁, e₂, hpos, hval, hiso₁, hiso₂⟩
     let f : Fin (ρ.directSum q).size → Fin n := fun x ↦
-      if hx : x.1 < ρ.size then e₁ ⟨x.1, hx⟩
-      else e₂ ⟨x.1 - ρ.size, by have hxlt : x.1 < ρ.size + q.size :=
+      if hx : x.val < ρ.size then e₁ ⟨x.val, hx⟩
+      else e₂ ⟨x.val - ρ.size, by have hxlt : x.val < ρ.size + q.size :=
         PatternPerm.size_directSum ρ q ▸ x.isLt; omega⟩
     have hf : StrictMono f := fun a b hab ↦ by
-      have hab' : a.1 < b.1 := hab
+      have hab' : a.val < b.val := hab
       dsimp only [f]
       split_ifs with ha hb hb
       · exact e₁.strictMono (Fin.lt_def.mpr hab')
@@ -1033,19 +1037,19 @@ private lemma containsPattern_directSum_iff {n : ℕ} (ρ q : PatternPerm) (ω :
       PatternPerm.val_perm_directSum]
     dsimp only [f]
     split_ifs with ha hb hb
-    · rw [← Fin.lt_def]; exact hiso₁ ⟨a.1, ha⟩ ⟨b.1, hb⟩
-    · refine iff_of_true (hval _ _) ?_; have := (ρ.perm ⟨a.1, ha⟩).isLt; omega
-    · refine iff_of_false (hval ⟨b.1, hb⟩ _).not_gt ?_; have := (ρ.perm ⟨b.1, hb⟩).isLt; omega
+    · rw [← Fin.lt_def]; exact hiso₁ ⟨a.val, ha⟩ ⟨b.val, hb⟩
+    · refine iff_of_true (hval _ _) ?_; have := (ρ.perm ⟨a.val, ha⟩).isLt; omega
+    · refine iff_of_false (hval ⟨b.val, hb⟩ _).not_gt ?_; have := (ρ.perm ⟨b.val, hb⟩).isLt; omega
     · rw [Nat.add_lt_add_iff_left, ← Fin.lt_def]; exact hiso₂ _ _
 
 private lemma sublist_take_of_orderEmb {n m i : ℕ} (ω : Perm (Fin n)) (hi : i ≤ n)
-    (e : Fin m ↪o Fin n) (he : ∀ t : Fin m, (e t).1 < i) :
+    (e : Fin m ↪o Fin n) (he : ∀ t : Fin m, (e t).val < i) :
     List.Sublist (List.ofFn (fun t : Fin m ↦ ω (e t))) ((List.ofFn ω).take i) := by
   rw [List.sublist_iff_exists_fin_orderEmbedding_get_eq]
   have hlen : ((List.ofFn ω).take i).length = i := by simp [hi]
   let f : Fin (List.ofFn fun t : Fin m ↦ ω (e t)).length ↪o Fin ((List.ofFn ω).take i).length :=
     OrderEmbedding.ofStrictMono
-      (fun t ↦ ⟨(e ⟨t.1, by simpa using t.isLt⟩).1, by rw [hlen]; exact he _⟩)
+      (fun t ↦ ⟨(e ⟨t.val, by simpa using t.isLt⟩).val, by rw [hlen]; exact he _⟩)
       (fun a b hab ↦ Fin.mk_lt_mk.mpr (e.strictMono (Fin.mk_lt_mk.mpr hab)))
   refine ⟨f, fun t ↦ ?_⟩
   rw [List.get_eq_getElem, List.get_eq_getElem, List.getElem_take, List.getElem_ofFn,
@@ -1063,34 +1067,34 @@ private lemma sublist_filter_of_forall {α : Type*} {s w : List α} (p : α → 
 
 private lemma orderEmb_of_sublist_take {n m i k : ℕ} (ω : Perm (Fin n)) (hi : i ≤ n)
     {s : List (Fin n)}
-    (hs : List.Sublist s (((List.ofFn ω).take i).filter fun x : Fin n ↦ decide (x.1 < k)))
+    (hs : List.Sublist s (((List.ofFn ω).take i).filter fun x : Fin n ↦ decide (x.val < k)))
     (hlen : s.length = m) :
     ∃ e : Fin m ↪o Fin n,
-      (∀ t : Fin m, (e t).1 < i) ∧ (∀ t : Fin m, (ω (e t)).1 < k) ∧
-      (∀ t : Fin m, ω (e t) = s[t.1]'(by omega)) := by
+      (∀ t : Fin m, (e t).val < i) ∧ (∀ t : Fin m, (ω (e t)).val < k) ∧
+      (∀ t : Fin m, ω (e t) = s[t.val]'(by omega)) := by
   have hsub := hs.trans List.filter_sublist
   rw [List.sublist_iff_exists_fin_orderEmbedding_get_eq] at hsub
   obtain ⟨f, hf⟩ := hsub
   have htake : ((List.ofFn ω).take i).length = i := by simp [hi]
   let e : Fin m ↪o Fin n := OrderEmbedding.ofStrictMono
-    (fun t ↦ ⟨(f ⟨t.1, by omega⟩).1,
-      lt_of_lt_of_le (lt_of_lt_of_eq (f ⟨t.1, by omega⟩).isLt htake) hi⟩)
+    (fun t ↦ ⟨(f ⟨t.val, by omega⟩).val,
+      lt_of_lt_of_le (lt_of_lt_of_eq (f ⟨t.val, by omega⟩).isLt htake) hi⟩)
     (fun a b hab ↦ Fin.mk_lt_mk.mpr (f.strictMono (Fin.mk_lt_mk.mpr hab)))
-  have he_val : ∀ t : Fin m, ω (e t) = s[t.1]'(by omega) := fun t ↦ by
-    have h1 := hf ⟨t.1, by omega⟩
+  have he_val : ∀ t : Fin m, ω (e t) = s[t.val]'(by omega) := fun t ↦ by
+    have h1 := hf ⟨t.val, by omega⟩
     rw [List.get_eq_getElem, List.get_eq_getElem, List.getElem_take, List.getElem_ofFn] at h1
     exact Eq.trans (congrArg ω (Fin.ext rfl)) h1.symm
-  refine ⟨e, fun t ↦ lt_of_lt_of_eq (f ⟨t.1, by omega⟩).isLt htake, fun t ↦ ?_, he_val⟩
+  refine ⟨e, fun t ↦ lt_of_lt_of_eq (f ⟨t.val, by omega⟩).isLt htake, fun t ↦ ?_, he_val⟩
   rw [he_val t]
   exact of_decide_eq_true (List.mem_filter.mp (hs.subset (List.getElem_mem (by omega)))).2
 
 private lemma rowLen_zero_growthDiagram {n : ℕ} (ω : Perm (Fin n)) (i k : ℕ) :
     (growthDiagram ω i k).rowLen 0 =
       ((TauCeti.robinsonSchensted
-        (((List.ofFn ω).take i).filter fun x : Fin n ↦ decide (x.1 < k))).1.headD []).length := by
+        (((List.ofFn ω).take i).filter fun x : Fin n ↦ decide (x.val < k))).1.headD []).length := by
   rw [rowLen_growthDiagram]
   cases ((TauCeti.robinsonSchensted
-    (((List.ofFn ω).take i).filter fun x : Fin n ↦ decide (x.1 < k))).1) <;> rfl
+    (((List.ofFn ω).take i).filter fun x : Fin n ↦ decide (x.val < k))).1) <;> rfl
 
 private lemma colLen_zero_le_of_le {μ ν : YoungDiagram} (h : μ ≤ ν) :
     μ.colLen 0 ≤ ν.colLen 0 := by
@@ -1114,8 +1118,8 @@ private lemma neBoundary_of_growthDiagram_ne_bot {n : ℕ} {F : Fin n → Fin n 
 
 private lemma directSum_orderEmb_pair {n i k : ℕ} {ρ q : PatternPerm} {ω : Perm (Fin n)}
     (e₁ : Fin ρ.size ↪o Fin n) (e₂ : Fin q.size ↪o Fin n)
-    (he₁_i : ∀ t, (e₁ t).1 < i) (he₂_i : i - 1 < (e₂ ⟨0, q.size_pos⟩).1)
-    (he₁_k : ∀ t, (ω (e₁ t)).1 < k) (he₂_y : ∀ r, k - 1 < (ω (e₂ r)).1)
+    (he₁_i : ∀ t, (e₁ t).val < i) (he₂_i : i - 1 < (e₂ ⟨0, q.size_pos⟩).val)
+    (he₁_k : ∀ t, (ω (e₁ t)).val < k) (he₂_y : ∀ r, k - 1 < (ω (e₂ r)).val)
     (hiso₁ : IsOrderIsomorphic (fun t ↦ ω (e₁ t)) ρ.perm)
     (hiso₂ : IsOrderIsomorphic (fun r ↦ ω (e₂ r)) q.perm) :
     ∃ (f₁ : Fin ρ.size ↪o Fin n) (f₂ : Fin q.size ↪o Fin n),
@@ -1123,12 +1127,12 @@ private lemma directSum_orderEmb_pair {n i k : ℕ} {ρ q : PatternPerm} {ω : P
       IsOrderIsomorphic (fun t ↦ ω (f₁ t)) ρ.perm ∧
       IsOrderIsomorphic (fun r ↦ ω (f₂ r)) q.perm := by
   refine ⟨e₁, e₂, fun t r ↦ ?_, fun t r ↦ ?_, hiso₁, hiso₂⟩
-  · have h1 : (⟨0, q.size_pos⟩ : Fin q.size) ≤ r := Fin.le_def.mpr (Nat.zero_le r.1)
-    have h2 : (e₂ ⟨0, q.size_pos⟩).1 ≤ (e₂ r).1 := e₂.monotone h1
-    have h3 : (e₁ t).1 < i := he₁_i t
+  · have h1 : (⟨0, q.size_pos⟩ : Fin q.size) ≤ r := Fin.le_def.mpr (Nat.zero_le r.val)
+    have h2 : (e₂ ⟨0, q.size_pos⟩).val ≤ (e₂ r).val := e₂.monotone h1
+    have h3 : (e₁ t).val < i := he₁_i t
     exact Fin.lt_def.mpr (by omega)
-  · have h1 : (ω (e₁ t)).1 < k := he₁_k t
-    have h2 : k - 1 < (ω (e₂ r)).1 := he₂_y r
+  · have h1 : (ω (e₁ t)).val < k := he₁_k t
+    have h2 : k - 1 < (ω (e₂ r)).val := he₂_y r
     exact Fin.lt_def.mpr (by omega)
 
 private lemma containsPattern_directSum_increasingPerm_iff {n m : ℕ} (hm : 1 ≤ m)
@@ -1141,8 +1145,8 @@ private lemma containsPattern_directSum_increasingPerm_iff {n m : ℕ} (hm : 1 �
   · rintro ⟨e₁, e₂, hpos, hval, hiso₁, hiso₂⟩
     let t₀ : Fin (PatternPerm.increasingPerm m hm).size :=
       ⟨m - 1, by rw [PatternPerm.size_increasingPerm]; omega⟩
-    let i₀ : ℕ := (e₁ t₀).1 + 1
-    let k₀ : ℕ := (ω (e₁ t₀)).1 + 1
+    let i₀ : ℕ := (e₁ t₀).val + 1
+    let k₀ : ℕ := (ω (e₁ t₀)).val + 1
     have hsm₁ : StrictMono (fun t ↦ ω (e₁ t)) := fun a b hab ↦
       (hiso₁ a b).mpr (by
         rw [PatternPerm.perm_increasingPerm, Equiv.Perm.one_apply, Equiv.Perm.one_apply]
@@ -1155,7 +1159,7 @@ private lemma containsPattern_directSum_increasingPerm_iff {n m : ℕ} (hm : 1 �
       (isBoardVertex_iff _ _ _).mpr ⟨(e₁ t₀).isLt, (ω (e₁ t₀)).isLt, fun a ha b hb ↦
         ⟨e₂, lt_of_le_of_lt (Fin.le_def.mpr (Nat.lt_succ_iff.mp ha)) (hpos t₀ ⟨0, q.size_pos⟩),
          hiso₂, fun r ↦ lt_of_le_of_lt (Fin.le_def.mpr (Nat.lt_succ_iff.mp hb)) (hval t₀ r)⟩⟩
-    let w := ((List.ofFn ω).take i₀).filter fun x : Fin n ↦ decide (x.1 < k₀)
+    let w := ((List.ofFn ω).take i₀).filter fun x : Fin n ↦ decide (x.val < k₀)
     have hw_nodup : w.Nodup :=
       ((List.nodup_ofFn.mpr ω.injective).sublist (List.take_sublist _ _)).filter _
     let s := List.ofFn fun t : Fin (PatternPerm.increasingPerm m hm).size ↦ ω (e₁ t)
@@ -1175,7 +1179,7 @@ private lemma containsPattern_directSum_increasingPerm_iff {n m : ℕ} (hm : 1 �
     have hne_bot : growthDiagram ω i k ≠ ⊥ := fun h0 ↦ by simp [h0] at hrow; omega
     obtain ⟨hin, _, _, _, e₂, he₂_i, hiso₂, he₂_y⟩ :=
       neBoundary_of_growthDiagram_ne_bot hne hne_bot
-    let w := ((List.ofFn ω).take i).filter fun x : Fin n ↦ decide (x.1 < k)
+    let w := ((List.ofFn ω).take i).filter fun x : Fin n ↦ decide (x.val < k)
     have hw_nodup : w.Nodup :=
       ((List.nodup_ofFn.mpr ω.injective).sublist (List.take_sublist _ _)).filter _
     rw [rowLen_zero_growthDiagram] at hrow
@@ -1190,8 +1194,8 @@ private lemma containsPattern_directSum_increasingPerm_iff {n m : ℕ} (hm : 1 �
       intro a b; dsimp only
       rw [PatternPerm.perm_increasingPerm, Equiv.Perm.one_apply, Equiv.Perm.one_apply,
         he₁_val a, he₁_val b]
-      change s.get ⟨a.1, by omega⟩ < s.get ⟨b.1, by omega⟩ ↔ a < b
-      exact (hsm_s.lt_iff_lt (a := ⟨a.1, by omega⟩) (b := ⟨b.1, by omega⟩)).trans
+      change s.get ⟨a.val, by omega⟩ < s.get ⟨b.val, by omega⟩ ↔ a < b
+      exact (hsm_s.lt_iff_lt (a := ⟨a.val, by omega⟩) (b := ⟨b.val, by omega⟩)).trans
         (Fin.mk_lt_mk.trans Fin.lt_def.symm)
     exact directSum_orderEmb_pair e₁ e₂ he₁_i he₂_i he₁_k he₂_y hiso₁ hiso₂
 
@@ -1207,8 +1211,8 @@ private lemma containsPattern_directSum_decreasingPerm_iff {n m : ℕ} (hm : 1 �
       ⟨0, by rw [PatternPerm.size_decreasingPerm]; omega⟩
     let t₁ : Fin (PatternPerm.decreasingPerm m hm).size :=
       ⟨m - 1, by rw [PatternPerm.size_decreasingPerm]; omega⟩
-    let i₀ : ℕ := (e₁ t₁).1 + 1
-    let k₀ : ℕ := (ω (e₁ t₀)).1 + 1
+    let i₀ : ℕ := (e₁ t₁).val + 1
+    let k₀ : ℕ := (ω (e₁ t₀)).val + 1
     have hsa₁ : StrictAnti (fun t ↦ ω (e₁ t)) := fun a b hab ↦
       (hiso₁ b a).mpr (by
         rw [PatternPerm.perm_decreasingPerm, Fin.revPerm_apply, Fin.revPerm_apply, Fin.rev_lt_rev]
@@ -1216,12 +1220,12 @@ private lemma containsPattern_directSum_decreasingPerm_iff {n m : ℕ} (hm : 1 �
     have hle_e₁ : ∀ t, e₁ t ≤ e₁ t₁ := fun t ↦ e₁.monotone (Fin.le_def.mpr (by
       have ht := lt_of_lt_of_eq t.isLt (PatternPerm.size_decreasingPerm m hm); dsimp [t₁]; omega))
     have hle_ω₁ : ∀ t, ω (e₁ t) ≤ ω (e₁ t₀) := fun t ↦
-      hsa₁.antitone (Fin.le_def.mpr (Nat.zero_le t.1))
+      hsa₁.antitone (Fin.le_def.mpr (Nat.zero_le t.val))
     have hvert : IsBoardVertex (hasUpperRightPattern q ω) i₀ k₀ :=
       (isBoardVertex_iff _ _ _).mpr ⟨(e₁ t₁).isLt, (ω (e₁ t₀)).isLt, fun a ha b hb ↦
         ⟨e₂, lt_of_le_of_lt (Fin.le_def.mpr (Nat.lt_succ_iff.mp ha)) (hpos t₁ ⟨0, q.size_pos⟩),
          hiso₂, fun r ↦ lt_of_le_of_lt (Fin.le_def.mpr (Nat.lt_succ_iff.mp hb)) (hval t₀ r)⟩⟩
-    let w := ((List.ofFn ω).take i₀).filter fun x : Fin n ↦ decide (x.1 < k₀)
+    let w := ((List.ofFn ω).take i₀).filter fun x : Fin n ↦ decide (x.val < k₀)
     let s := List.ofFn fun t : Fin (PatternPerm.decreasingPerm m hm).size ↦ ω (e₁ t)
     have hs_sub : List.Sublist s w := sublist_filter_of_forall _
       (sublist_take_of_orderEmb ω (e₁ t₁).isLt e₁ fun t ↦ Nat.lt_succ_of_le (hle_e₁ t))
@@ -1250,8 +1254,8 @@ private lemma containsPattern_directSum_decreasingPerm_iff {n m : ℕ} (hm : 1 �
       intro a b; dsimp only
       rw [PatternPerm.perm_decreasingPerm, Fin.revPerm_apply, Fin.revPerm_apply,
         he₁_val a, he₁_val b, Fin.rev_lt_rev]
-      change s.get ⟨a.1, by omega⟩ < s.get ⟨b.1, by omega⟩ ↔ b < a
-      exact (hsa_s.lt_iff_gt (a := ⟨a.1, by omega⟩) (b := ⟨b.1, by omega⟩)).trans
+      change s.get ⟨a.val, by omega⟩ < s.get ⟨b.val, by omega⟩ ↔ b < a
+      exact (hsa_s.lt_iff_gt (a := ⟨a.val, by omega⟩) (b := ⟨b.val, by omega⟩)).trans
         (Fin.mk_lt_mk.trans Fin.lt_def.symm)
     exact directSum_orderEmb_pair e₁ e₂ he₁_i he₂_i he₁_k he₂_y hiso₁ hiso₂
 
@@ -1336,29 +1340,31 @@ noncomputable def avoidsDirectSumIncDecEquiv (m : ℕ) (hm : 1 ≤ m) (q : Patte
     avoidsFinset n ((PatternPerm.increasingPerm m hm).directSum q) ≃
       avoidsFinset n ((PatternPerm.decreasingPerm m hm).directSum q) where
   toFun x :=
-    ⟨boardDualPerm (hasUpperRightPattern q x.1) (isFerrersBoard_hasUpperRightPattern q x.1) x.1,
+    ⟨boardDualPerm (hasUpperRightPattern q x.val)
+        (isFerrersBoard_hasUpperRightPattern q x.val) x.val,
       mem_avoidsFinset.mpr
-        ((avoids_directSum_inc_iff_dual_dec hm q x.1).mp (mem_avoidsFinset.mp x.2))⟩
+        ((avoids_directSum_inc_iff_dual_dec hm q x.val).mp (mem_avoidsFinset.mp x.property))⟩
   invFun y :=
-    ⟨boardDualPerm (hasUpperRightPattern q y.1) (isFerrersBoard_hasUpperRightPattern q y.1) y.1,
+    ⟨boardDualPerm (hasUpperRightPattern q y.val)
+        (isFerrersBoard_hasUpperRightPattern q y.val) y.val,
       mem_avoidsFinset.mpr
-        ((avoids_directSum_dec_iff_dual_inc hm q y.1).mp (mem_avoidsFinset.mp y.2))⟩
-  left_inv x := Subtype.ext (boardDualPerm_hasUpperRightPattern_involutive q x.1)
-  right_inv y := Subtype.ext (boardDualPerm_hasUpperRightPattern_involutive q y.1)
+        ((avoids_directSum_dec_iff_dual_inc hm q y.val).mp (mem_avoidsFinset.mp y.property))⟩
+  left_inv x := Subtype.ext (boardDualPerm_hasUpperRightPattern_involutive q x.val)
+  right_inv y := Subtype.ext (boardDualPerm_hasUpperRightPattern_involutive q y.val)
 
 /-- Pointwise action of `avoidsDirectSumIncDecEquiv` on `Perm (Fin n)`. -/
 @[simp] theorem avoidsDirectSumIncDecEquiv_apply (m : ℕ) (hm : 1 ≤ m) (q : PatternPerm) (n : ℕ)
     (x : avoidsFinset n ((PatternPerm.increasingPerm m hm).directSum q)) :
     ((avoidsDirectSumIncDecEquiv m hm q n x : Perm (Fin n))) =
-      boardDualPerm (hasUpperRightPattern q x.1)
-        (isFerrersBoard_hasUpperRightPattern q x.1) x.1 := by rfl
+      boardDualPerm (hasUpperRightPattern q x.val)
+        (isFerrersBoard_hasUpperRightPattern q x.val) x.val := by rfl
 
 /-- Pointwise action of `(avoidsDirectSumIncDecEquiv m hm q n).symm` on `Perm (Fin n)`. -/
 @[simp] theorem avoidsDirectSumIncDecEquiv_symm_apply (m : ℕ) (hm : 1 ≤ m) (q : PatternPerm)
     (n : ℕ) (y : avoidsFinset n ((PatternPerm.decreasingPerm m hm).directSum q)) :
     (((avoidsDirectSumIncDecEquiv m hm q n).symm y : Perm (Fin n))) =
-      boardDualPerm (hasUpperRightPattern q y.1)
-        (isFerrersBoard_hasUpperRightPattern q y.1) y.1 := by rfl
+      boardDualPerm (hasUpperRightPattern q y.val)
+        (isFerrersBoard_hasUpperRightPattern q y.val) y.val := by rfl
 
 /-- Cardinality equality `|S_n(12...m ⊕ q)| = |S_n(m...21 ⊕ q)|` for all `m ≥ 1`, `q`, and
 `n`. -/
@@ -1403,31 +1409,32 @@ theorem shapeWilf_witness_fin3 :
       (Equiv.Perm.avoidsFinset 3
         ((PatternPerm.decreasingPerm 2 (by decide)).directSum PatternPerm.perm1)).card = 5 ∧
       (Equiv.Perm.avoidsDirectSumIncDecEquiv 2 (by decide) PatternPerm.perm1 3
-        ⟨Equiv.swap (0 : Fin 3) 1, Equiv.Perm.mem_avoidsFinset.mpr (by decide)⟩).1 = 1 := by
+        ⟨Equiv.swap (0 : Fin 3) 1, Equiv.Perm.mem_avoidsFinset.mpr (by decide)⟩).val = 1 := by
   have h213 : (PatternPerm.decreasingPerm 2 (by decide)).directSum PatternPerm.perm1 =
       PatternPerm.perm213 := by decide
   refine ⟨by decide, h213, by decide, by decide, ?_⟩
   let ω : Equiv.Perm (Fin 3) := Equiv.swap (0 : Fin 3) 1
   let res := Equiv.Perm.avoidsDirectSumIncDecEquiv 2 (by decide) PatternPerm.perm1 3
     ⟨ω, Equiv.Perm.mem_avoidsFinset.mpr (by decide)⟩
-  have hres_av : res.1.AvoidsPattern PatternPerm.perm213 :=
-    h213 ▸ (Equiv.Perm.mem_avoidsFinset.mp res.2)
+  have hres_av : res.val.AvoidsPattern PatternPerm.perm213 :=
+    h213 ▸ (Equiv.Perm.mem_avoidsFinset.mp res.property)
   have h2not : (2 : Fin 3) ∉ Equiv.Perm.boardActive
       (Equiv.Perm.hasUpperRightPattern PatternPerm.perm1 ω) ω := by
     rw [Equiv.Perm.mem_boardActive_iff]; rintro ⟨e, he, _, _⟩
     have hlt : (2 : Fin 3) < e ⟨0, PatternPerm.perm1.size_pos⟩ := he; omega
-  have hres2 : res.1 2 = 2 := by
+  have hres2 : res.val 2 = 2 := by
     change Equiv.Perm.boardDualPerm _ _ ω 2 = 2
     rw [Equiv.Perm.boardDualPerm_def, Equiv.Perm.replaceSubset_apply_notMem _ _ _ h2not]; decide
-  have h01 : res.1 0 ≠ 2 := fun h ↦ absurd (res.1.injective (h.trans hres2.symm)) (by decide)
-  have h11 : res.1 1 ≠ 2 := fun h ↦ absurd (res.1.injective (h.trans hres2.symm)) (by decide)
-  have hne01 : res.1 1 ≠ res.1 0 := fun h ↦ absurd (res.1.injective h) (by decide)
-  have h0_zero : res.1 0 = 0 := by
+  have h01 : res.val 0 ≠ 2 := fun h ↦ absurd (res.val.injective (h.trans hres2.symm)) (by decide)
+  have h11 : res.val 1 ≠ 2 := fun h ↦ absurd (res.val.injective (h.trans hres2.symm)) (by decide)
+  have hne01 : res.val 1 ≠ res.val 0 := fun h ↦ absurd (res.val.injective h) (by decide)
+  have h0_zero : res.val 0 = 0 := by
     by_contra h0ne
-    exact (Equiv.Perm.avoidsPattern_perm213_iff res.1).mp hres_av 0 1 2
-      (by decide) (by decide) ⟨by rw [show res.1 0 = 1 by omega, show res.1 1 = 0 by omega]; decide,
-        by rw [show res.1 0 = 1 by omega, hres2]; decide⟩
-  have h1_one : res.1 1 = 1 := by omega
+    exact (Equiv.Perm.avoidsPattern_perm213_iff res.val).mp hres_av 0 1 2
+      (by decide) (by decide)
+      ⟨by rw [show res.val 0 = 1 by omega, show res.val 1 = 0 by omega]; decide,
+       by rw [show res.val 0 = 1 by omega, hres2]; decide⟩
+  have h1_one : res.val 1 = 1 := by omega
   refine Equiv.ext fun i ↦ ?_
   fin_cases i <;> simpa using ‹_›
 

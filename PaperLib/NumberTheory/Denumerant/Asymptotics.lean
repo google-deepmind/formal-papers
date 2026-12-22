@@ -29,6 +29,11 @@ positivity, and low-dimensional examples for `Nat.linearDenumerant`.
 - `Nat.denumerantQuasiPoly_two_three`, `Nat.linearDenumerant_two_three_six_mul_add_one`,
   `Nat.denumerantQuasiPoly_one_two_three`, `Nat.linearDenumerant_one_two_three_six_mul`: concrete
   evaluations for `(2, 3)` and `(1, 2, 3)`.
+
+## References
+
+* Eteri Samsonadze, *On the number of integer non-negative solutions of a linear Diophantine
+  equation*, arXiv:2108.04756 (2021) (source licensed under CC BY 4.0).
 -/
 
 namespace Nat

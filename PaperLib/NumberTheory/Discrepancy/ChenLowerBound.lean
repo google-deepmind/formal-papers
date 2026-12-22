@@ -31,6 +31,11 @@ on which the normalized $\mu$-discrepancy is at least $c_\mu \sqrt{\log N} / N$.
   there exists $c > 0$ such that for every $N \ge 1$ and every $P : \mathrm{Fin}\, N \to
   \mathbb{R}^2$, $D^*(\mu_{\mathcal{P}}, \mu) > \frac{c \sqrt{\log N}}{N}$ (and some $t \in
   [0, 1]^2$ achieves closed-box discrepancy $\ge \frac{c \sqrt{\log N}}{N}$).
+
+## References
+
+* Balázs Maga, *On the approximation of permutons*, arXiv:2605.02298 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

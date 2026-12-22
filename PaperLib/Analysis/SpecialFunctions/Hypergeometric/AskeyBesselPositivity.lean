@@ -3,7 +3,22 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.GeneralizedOneTwo
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Balance
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CubeArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.ProductZeroOne
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -77,13 +92,13 @@ private lemma chu_vandermonde_div {K : Type*} [Field K] [CharZero K]
   refine sum_congr rfl fun r hr ↦ ?_
   have hrM : r ≤ M := Nat.lt_succ_iff.mp (mem_range.mp hr)
   have hrf : (r ! : K) ≠ 0 := Nat.cast_ne_zero.mpr r.factorial_ne_zero
-  have hcr : (ascPochhammer K r).eval c ≠ 0 := ascPochhammer_eval_ne_zero_of_le hrM hc
+  have hcr : (ascPochhammer K r).eval c ≠ 0 := TauCeti.ascPochhammer_eval_ne_zero_of_le hrM hc
   have hneg : (ascPochhammer K r).eval (-(M : K)) / (r ! : K) =
       (-1 : K) ^ r * (M.choose r : K) :=
     ascPochhammer_eval_neg_natCast_div_factorial M r
   have hsplit : (ascPochhammer K M).eval c =
       (ascPochhammer K r).eval c * (ascPochhammer K (M - r)).eval (c + r) := by
-    conv_lhs => rw [← Nat.add_sub_of_le hrM, ascPochhammer_eval_add]
+    conv_lhs => rw [← Nat.add_sub_of_le hrM, TauCeti.ascPochhammer_add_eval]
   rw [hsplit]
   calc ((ascPochhammer K r).eval (-(M : K)) * (ascPochhammer K r).eval a) /
           ((r ! : K) * (ascPochhammer K r).eval c) *
@@ -123,15 +138,15 @@ private lemma hahn_diag_cancel {K : Type*} [Field K] [CharZero K]
   · simp [hu0]
   · have h2n_left : (ascPochhammer K (2 * (m + 1))).eval u =
         u * (ascPochhammer K (2 * m + 1)).eval (u + 1) := by
-      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, ascPochhammer_eval_succ_left]
+      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, TauCeti.ascPochhammer_succ_eval_left]
     have h2n_split : (ascPochhammer K (m + 1)).eval (u + 1) *
         (ascPochhammer K (m + 1)).eval (u + 1 + (m + 1 : ℕ)) =
         (ascPochhammer K (2 * m + 1)).eval (u + 1) * (u + 2 * ((m + 1 : ℕ) : K)) := by
       have h1 : (ascPochhammer K (m + 1)).eval (u + 1) *
           (ascPochhammer K (m + 1)).eval (u + 1 + (m + 1 : ℕ)) =
           (ascPochhammer K (2 * (m + 1))).eval (u + 1) := by
-        rw [← ascPochhammer_eval_add (m + 1) (m + 1) (u + 1), show (m + 1) + (m + 1) = 2 * (m + 1)
-          by omega]
+        rw [← TauCeti.ascPochhammer_add_eval (u + 1) (m + 1) (m + 1),
+          show (m + 1) + (m + 1) = 2 * (m + 1) by omega]
       rw [h1, show 2 * (m + 1) = (2 * m + 1) + 1 by omega, ascPochhammer_succ_eval]
       have harg : u + 1 + ((2 * m + 1 : ℕ) : K) = u + 2 * ((m + 1 : ℕ) : K) := by
         push_cast; ring
@@ -194,7 +209,7 @@ private lemma hahn_offdiag_sum_zero {K : Type*} [Field K] [CharZero K]
     ring
   have hwN_step : (ascPochhammer K (M + 1)).eval (w + ((M + 1 : ℕ) : K) + 1) =
       (w + ((M + 1 : ℕ) : K) + 1) * (ascPochhammer K M).eval (w + ((M + 1 : ℕ) : K) + 2) := by
-    rw [ascPochhammer_eval_succ_left]
+    rw [TauCeti.ascPochhammer_succ_eval_left]
     ring_nf
   have hwN0 : w + ((M + 1 : ℕ) : K) + 1 ≠ 0 :=
     left_ne_zero_of_mul (hwN_step ▸ hwN)
@@ -228,20 +243,20 @@ private lemma hahn_offdiag_sum_zero {K : Type*} [Field K] [CharZero K]
         rw [Nat.factorial_succ]; push_cast; ring
       have hneg_s : (ascPochhammer K (s + 1)).eval (-((M + 1 : ℕ) : K)) =
           -((M + 1 : ℕ) : K) * (ascPochhammer K s).eval (-(M : K)) := by
-        rw [ascPochhammer_eval_succ_left]
+        rw [TauCeti.ascPochhammer_succ_eval_left]
         congr 2
         push_cast
         ring
       have hw_s : (ascPochhammer K (s + 1)).eval w = w * (ascPochhammer K s).eval (w + 1) :=
-        ascPochhammer_eval_succ_left s w
+        TauCeti.ascPochhammer_succ_eval_left s w
       have hden_s : (ascPochhammer K (s + 1)).eval (w + ((M + 1 : ℕ) : K) + 1) =
           (w + ((M + 1 : ℕ) : K) + 1) *
             (ascPochhammer K s).eval (w + ((M + 1 : ℕ) : K) + 2) := by
-        rw [ascPochhammer_eval_succ_left]
+        rw [TauCeti.ascPochhammer_succ_eval_left]
         congr 2
         ring
       have hds : (ascPochhammer K s).eval (w + ((M + 1 : ℕ) : K) + 2) ≠ 0 :=
-        ascPochhammer_eval_ne_zero_of_le (Nat.lt_succ_iff.mp (mem_range.mp hs)) hwN2
+        TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.lt_succ_iff.mp (mem_range.mp hs)) hwN2
       rw [hfac, hneg_s, hw_s, hden_s]
       push_cast
       field_simp [hs1_ne, hsf_ne, hwN0, hds]
@@ -324,7 +339,7 @@ theorem sum_discrete_hahn_inversion {K : Type*} [Field K] [CharZero K] (n : ℕ)
       have hjrf : ((j + r)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (j + r).factorial_ne_zero
       have hneg_nr : (ascPochhammer K (j + r)).eval (-(n : K)) =
           (ascPochhammer K j).eval (-(n : K)) * (ascPochhammer K r).eval (-(N : K)) := by
-        rw [ascPochhammer_eval_add]
+        rw [TauCeti.ascPochhammer_add_eval]
         congr 2
         rw [Nat.cast_sub hjn]
         ring
@@ -332,17 +347,18 @@ theorem sum_discrete_hahn_inversion {K : Type*} [Field K] [CharZero K] (n : ℕ)
           (ascPochhammer K j).eval (u + ((j + r : ℕ) : K)) =
           (ascPochhammer K (2 * j)).eval u * (ascPochhammer K r).eval w := by
         calc (ascPochhammer K (j + r)).eval u * (ascPochhammer K j).eval (u + ((j + r : ℕ) : K))
-            = (ascPochhammer K (j + r + j)).eval u := (ascPochhammer_eval_add (j + r) j u).symm
+            = (ascPochhammer K (j + r + j)).eval u :=
+              (TauCeti.ascPochhammer_add_eval u (j + r) j).symm
           _ = (ascPochhammer K (2 * j + r)).eval u := by rw [show j + r + j = 2 * j + r by omega]
           _ = (ascPochhammer K (2 * j)).eval u * (ascPochhammer K r).eval w := by
-              rw [ascPochhammer_eval_add (2 * j) r u]
+              rw [TauCeti.ascPochhammer_add_eval u (2 * j) r]
               congr 2
               dsimp only [w]
               push_cast
               ring
       have hden_split : (ascPochhammer K (j + r)).eval (u + 1 + n) =
           (ascPochhammer K j).eval (u + 1 + n) * (ascPochhammer K r).eval (w + N + 1) := by
-        rw [ascPochhammer_eval_add]
+        rw [TauCeti.ascPochhammer_add_eval]
         congr 2
         have hNcast : (N : K) = (n : K) - (j : K) := Nat.cast_sub hjn
         dsimp only [w]
@@ -526,7 +542,7 @@ theorem askeyWendlandCoeff_le (m k : ℕ) : askeyWendlandCoeff m k ≤ (2 : ℝ)
     one_le_ascPochhammer_eval (by linarith [Nat.cast_nonneg (α := ℝ) k]) k
   have hp4 : (ascPochhammer ℝ k).eval (2 * (m : ℝ) + 3) ≤
       (ascPochhammer ℝ (2 * k)).eval (2 * (m : ℝ) + 4) := by
-    rw [show 2 * k = k + k by omega, ascPochhammer_eval_add]
+    rw [show 2 * k = k + k by omega, TauCeti.ascPochhammer_add_eval]
     calc (ascPochhammer ℝ k).eval (2 * (m : ℝ) + 3)
         ≤ (ascPochhammer ℝ k).eval (2 * (m : ℝ) + 4) * 1 := by linarith
       _ ≤ (ascPochhammer ℝ k).eval (2 * (m : ℝ) + 4) *
@@ -597,17 +613,6 @@ theorem askeyWendlandCoeff_le (m k : ℕ) : askeyWendlandCoeff m k ≤ (2 : ℝ)
 
 /-! ### 3. Bessel-Square Series Identity and `₁F₂` Nonnegativity -/
 
-private lemma ascPochhammer_two_mul_real (j : ℕ) (s : ℝ) :
-    (ascPochhammer ℝ (2 * j)).eval (2 * s) =
-      (4 : ℝ) ^ j * (ascPochhammer ℝ j).eval s * (ascPochhammer ℝ j).eval (s + 1 / 2) := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [Nat.mul_succ, ascPochhammer_succ_eval, ascPochhammer_succ_eval, ih, pow_succ,
-      ascPochhammer_succ_eval, ascPochhammer_succ_eval]
-    push_cast
-    ring
-
 /-- Legendre-duplicated Cauchy-product series representation for the square of the regularized
 `₀F₁` Bessel function:
 `∑' j, ((m + k + 2)_j / (j! * (m + k + 5/2)_j * (2m + 2k + 4)_j)) * (-t²)ʲ =`
@@ -650,7 +655,8 @@ theorem hasSum_regularizedHGFun_zero_singleton_sq (m k : ℕ) (t : ℝ) :
     linarith
   have hdup : (ascPochhammer ℝ j).eval (2 * s) * (ascPochhammer ℝ j).eval (2 * s + j) =
       (4 : ℝ) ^ j * (ascPochhammer ℝ j).eval s * (ascPochhammer ℝ j).eval α := by
-    rw [← ascPochhammer_eval_add j j (2 * s), ← Nat.two_mul, ascPochhammer_two_mul_real, ← hα_eq]
+    rw [← TauCeti.ascPochhammer_add_eval (2 * s) j j, ← Nat.two_mul,
+      TauCeti.ascPochhammer_eval_two_mul, ← hα_eq]
   have harg : α + α + (j : ℝ) - 1 = 2 * s + (j : ℝ) := by dsimp only [α, s]; ring
   have hpow : (-(t ^ 2) / 4) ^ j = (-(t ^ 2)) ^ j / (4 : ℝ) ^ j := div_pow (-(t ^ 2)) 4 j
   rw [harg, hΓ_rel, hpow, ← h2s_eq]
@@ -761,11 +767,11 @@ private lemma wendland_diag_sum_eq (m n : ℕ) (t : ℝ) :
     have h3m7_pos : 0 < (ascPochhammer ℝ k).eval ((3 * (m : ℝ) + 7) / 2) :=
       ascPochhammer_pos k _ (by positivity)
     have hEAB_eq : (3 * (m : ℝ) + 6) / 2 - (2 * (m : ℝ) + 3 + (k : ℝ)) - ((m : ℝ) + 5 / 2) =
-        1 - (3 * (m : ℝ) + 7) / 2 - (k : ℝ) := by ring
+        -((3 * (m : ℝ) + 7) / 2) - (k : ℝ) + 1 := by ring
     have hEAB_refl : (ascPochhammer ℝ k).eval
         ((3 * (m : ℝ) + 6) / 2 - (2 * (m : ℝ) + 3 + (k : ℝ)) - ((m : ℝ) + 5 / 2)) =
         (-1 : ℝ) ^ k * (ascPochhammer ℝ k).eval ((3 * (m : ℝ) + 7) / 2) := by
-      rw [hEAB_eq, ascPochhammer_eval_one_sub_sub_nat]
+      rw [hEAB_eq, TauCeti.ascPochhammer_eval_neg_sub_add_one]
     have hEAB_ne : (ascPochhammer ℝ k).eval
         ((3 * (m : ℝ) + 6) / 2 - (2 * (m : ℝ) + 3 + (k : ℝ)) - ((m : ℝ) + 5 / 2)) ≠ 0 := by
       rw [hEAB_refl]
@@ -806,11 +812,11 @@ private lemma wendland_diag_sum_eq (m n : ℕ) (t : ℝ) :
       field_simp [hjf, hu1_pos.ne', h36, h37]
     rw [hLHS, hps, hEAB_refl]
     have hEA_eq : (3 * (m : ℝ) + 6) / 2 - (2 * (m : ℝ) + 3 + (k : ℝ)) =
-        1 - ((m : ℝ) / 2 + 1) - (k : ℝ) := by ring
+        -((m : ℝ) / 2 + 1) - (k : ℝ) + 1 := by ring
     have hEA_refl : (ascPochhammer ℝ k).eval
         ((3 * (m : ℝ) + 6) / 2 - (2 * (m : ℝ) + 3 + (k : ℝ))) =
         (-1 : ℝ) ^ k * (ascPochhammer ℝ k).eval ((m : ℝ) / 2 + 1) := by
-      rw [hEA_eq, ascPochhammer_eval_one_sub_sub_nat]
+      rw [hEA_eq, TauCeti.ascPochhammer_eval_neg_sub_add_one]
     have hEB_eq : (3 * (m : ℝ) + 6) / 2 - ((m : ℝ) + 5 / 2) = ((m : ℝ) + 1) / 2 := by ring
     rw [hEA_refl, hEB_eq]
     have hsign : (-1 : ℝ) ^ k ≠ 0 := pow_ne_zero k (by norm_num)
@@ -878,12 +884,12 @@ private lemma wendland_diag_sum_eq (m n : ℕ) (t : ℝ) :
   have hm2_split : (ascPochhammer ℝ n).eval ((m : ℝ) + 2) =
       (ascPochhammer ℝ k).eval ((m : ℝ) + 2) *
         (ascPochhammer ℝ (n - k)).eval ((m : ℝ) + k + 2) := by
-    conv_lhs => rw [← Nat.add_sub_of_le hkn, ascPochhammer_eval_add]
+    conv_lhs => rw [← Nat.add_sub_of_le hkn, TauCeti.ascPochhammer_add_eval]
     ring_nf
   have hm52_split : (ascPochhammer ℝ n).eval ((m : ℝ) + 5 / 2) =
       (ascPochhammer ℝ k).eval ((m : ℝ) + 5 / 2) *
         (ascPochhammer ℝ (n - k)).eval ((m : ℝ) + k + 5 / 2) := by
-    conv_lhs => rw [← Nat.add_sub_of_le hkn, ascPochhammer_eval_add]
+    conv_lhs => rw [← Nat.add_sub_of_le hkn, TauCeti.ascPochhammer_add_eval]
     congr 2
     ring
   have h2m4_split : (ascPochhammer ℝ n).eval (2 * (m : ℝ) + 4) *
@@ -891,8 +897,8 @@ private lemma wendland_diag_sum_eq (m n : ℕ) (t : ℝ) :
       (ascPochhammer ℝ (2 * k)).eval (2 * (m : ℝ) + 4) *
         (ascPochhammer ℝ (n - k)).eval (2 * (m : ℝ) + 2 * (k : ℝ) + 4) := by
     have hu1n : u + 1 + (n : ℝ) = 2 * (m : ℝ) + 4 + (n : ℝ) := by dsimp only [u]; ring
-    rw [hu1n, ← ascPochhammer_eval_add n k (2 * (m : ℝ) + 4), show n + k = 2 * k + (n - k) by omega,
-      ascPochhammer_eval_add]
+    rw [hu1n, ← TauCeti.ascPochhammer_add_eval (2 * (m : ℝ) + 4) n k,
+      show n + k = 2 * k + (n - k) by omega, TauCeti.ascPochhammer_add_eval]
     congr 2
     push_cast
     ring

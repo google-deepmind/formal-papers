@@ -221,7 +221,7 @@ lemma det_bounds_of_mem_shearBox {d : ℕ} (hd : 0 < d) {M : Matrix (Fin d) (Fin
       calc
         (1 + shearDelta d) ^ d ≤ (Real.exp (shearDelta d)) ^ d :=
           pow_le_pow_left₀ (by linarith) h1 d
-        _ = Real.exp ((d : ℝ) * shearDelta d) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((d : ℝ) * shearDelta d) := by rw [← Real.exp_natCast_mul]
     have hlin := exp_le_one_add_two_mul (by positivity) hdδ
     linarith
   have h1p_le_2 : ∀ k ≤ d, (1 + shearDelta d) ^ k ≤ 2 := by
@@ -271,7 +271,7 @@ lemma det_bounds_of_mem_shearBox {d : ℕ} (hd : 0 < d) {M : Matrix (Fin d) (Fin
         calc
           (1 + shearDelta d) ^ d ≤ (Real.exp (shearDelta d)) ^ d :=
             pow_le_pow_left₀ (by linarith) h1 d
-          _ = Real.exp ((d : ℝ) * shearDelta d) := by rw [← Real.exp_nat_mul]
+          _ = Real.exp ((d : ℝ) * shearDelta d) := by rw [← Real.exp_natCast_mul]
       have hlin := exp_le_one_add_two_mul (by positivity) hdδ
       linarith
     exact abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
@@ -546,8 +546,8 @@ private lemma lintegral_shearBox_single_k {d : ℕ} (hd : 0 < d) {B : Set (Fin d
     Set.pi Set.univ fun i : Fin d ↦
       Set.Icc ((if i = j then (1 : ℝ) else 0) - shearDelta d)
         ((if i = j then (1 : ℝ) else 0) + shearDelta d)
-  let S1 : Set ({j : Fin d // p j} → Fin d → ℝ) := Set.pi Set.univ fun j ↦ Cbox j.1
-  let S2 : Set ({j : Fin d // ¬ p j} → Fin d → ℝ) := Set.pi Set.univ fun j ↦ Cbox j.1
+  let S1 : Set ({j : Fin d // p j} → Fin d → ℝ) := Set.pi Set.univ fun j ↦ Cbox j.val
+  let S2 : Set ({j : Fin d // ¬ p j} → Fin d → ℝ) := Set.pi Set.univ fun j ↦ Cbox j.val
   have hS1_meas : MeasurableSet S1 :=
     MeasurableSet.univ_pi fun _ ↦ MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc
   have hS2_meas : MeasurableSet S2 :=
@@ -557,7 +557,7 @@ private lemma lintegral_shearBox_single_k {d : ℕ} (hd : 0 < d) {B : Set (Fin d
     simp only [shearBox, Set.mem_preimage, Set.mem_prod, S1, S2, Cbox, Set.mem_univ_pi]
     constructor
     · intro hM
-      exact ⟨fun j ↦ hM j.1, fun j ↦ hM j.1⟩
+      exact ⟨fun j ↦ hM j.val, fun j ↦ hM j.val⟩
     · intro ⟨h1, h2⟩ j
       by_cases hj : p j
       · exact h1 ⟨j, hj⟩
@@ -725,19 +725,19 @@ private lemma lintegral_shearBox_single_k {d : ℕ} (hd : 0 < d) {B : Set (Fin d
         rw [Fintype.card_subtype]
       rw [h1, Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ j₀), Finset.card_univ,
         Fintype.card_fin]
-    have hcol : ∀ j : {j : Fin d // ¬ p j}, volume (Cbox j.1) =
+    have hcol : ∀ j : {j : Fin d // ¬ p j}, volume (Cbox j.val) =
         (ENNReal.ofReal (2 * shearDelta d)) ^ d := by
       intro j
       rw [MeasureTheory.volume_pi, Measure.pi_pi]
       have hterm : ∀ i : Fin d,
-          volume (Set.Icc ((if i = j.1 then (1 : ℝ) else 0) - shearDelta d)
-            ((if i = j.1 then (1 : ℝ) else 0) + shearDelta d)) =
+          volume (Set.Icc ((if i = j.val then (1 : ℝ) else 0) - shearDelta d)
+            ((if i = j.val then (1 : ℝ) else 0) + shearDelta d)) =
             ENNReal.ofReal (2 * shearDelta d) := by
         intro i; rw [Real.volume_Icc]; congr 1; ring
       simp [hterm]
     unfold S2
     rw [MeasureTheory.volume_pi, Measure.pi_pi]
-    have hprod : (∏ j : {j : Fin d // ¬ p j}, volume (Cbox j.1)) =
+    have hprod : (∏ j : {j : Fin d // ¬ p j}, volume (Cbox j.val)) =
         ∏ _j : {j : Fin d // ¬ p j}, (ENNReal.ofReal (2 * shearDelta d)) ^ d :=
       Finset.prod_congr rfl fun j _ ↦ hcol j
     rw [hprod, Finset.prod_const, Finset.card_univ, hcard_notp, ← pow_mul]

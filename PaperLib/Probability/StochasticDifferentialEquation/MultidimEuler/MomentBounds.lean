@@ -28,6 +28,11 @@ All results are proved under standard Lean axioms.
 - `ProbabilityTheory.integral_rpow_norm_matrixEulerCont_le`: mesh-independent uniform $L^p$
   moment bound on `[0, T]` via the monotone bounded integral Grönwall inequality and the vector
   $L^p$ Burkholder–Davis–Gundy inequality.
+
+## References
+
+* Paweł Przybyłowicz, Michał Sobieraj, *On the randomized Euler scheme for SDEs with
+  integral-form drift*, arXiv:2405.20481 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,16 +178,11 @@ theorem stronglyMeasurable_matrixEulerGrid {d m N k : ℕ}
     exact (hXr.add (haX.const_smul ((τ (r + 1) : ℝ) - (τ r : ℝ)))).add hdiff
 
 private lemma memLp_sub_preBrownian {W : ℝ≥0 → Ω → ℝ}
-    (hW : IsFilteredPreBrownianReal ℱ W P) {s t : ℝ≥0} (hst : s ≤ t)
-    {p : ℝ} (hp : 0 < p) :
+    (hW : IsFilteredPreBrownianReal ℱ W P) {s t : ℝ≥0} (hst : s ≤ t) (p : ℝ) :
     MemLp (fun ω ↦ W t ω - W s ω) (ENNReal.ofReal p) P := by
   have hlaw := hW.hasLaw_sub_of_le hst
-  have hmem_gauss : MemLp (id : ℝ → ℝ) (ENNReal.ofReal p) (gaussianReal 0 (t - s)) := by
-    have h : ENNReal.ofReal p = ((p.toNNReal : ℝ≥0) : ℝ≥0∞) := by
-      rw [ENNReal.ofReal_eq_coe_nnreal hp.le]
-      exact congrArg ((↑) : ℝ≥0 → ℝ≥0∞) (Subtype.ext (Real.coe_toNNReal p hp.le).symm)
-    rw [h]
-    exact memLp_id_gaussianReal (p.toNNReal)
+  have hmem_gauss : MemLp (id : ℝ → ℝ) (ENNReal.ofReal p) (gaussianReal 0 (t - s)) :=
+    memLp_id_gaussianReal p.toNNReal
   rw [← hlaw.map_eq] at hmem_gauss
   exact (memLp_map_measure_iff hmem_gauss.aestronglyMeasurable hlaw.aemeasurable).mp hmem_gauss
 
@@ -193,7 +193,7 @@ private lemma memLp_mul_of_indepFun_past {W : ℝ≥0 → Ω → ℝ}
     MemLp (fun ω ↦ U ω * (W t ω - W s ω)) (ENNReal.ofReal p) P := by
   have hP := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hV_lp : MemLp (fun ω ↦ W t ω - W s ω) (ENNReal.ofReal p) P :=
-    memLp_sub_preBrownian hW hst hp
+    memLp_sub_preBrownian hW hst p
   have hindep : IndepFun U (fun ω ↦ W t ω - W s ω) P :=
     (IndepFun_iff_Indep _ _ _).mpr
       (indep_of_indep_of_le_left (hW.indep_sub hst).symm hU_meas.measurable.comap_le)
@@ -215,7 +215,7 @@ private lemma memLp_mul_of_indepFun_past {W : ℝ≥0 → Ω → ℝ}
     exact hindep_pow.integrable_mul hUp hVp
   have hprod_aem : AEStronglyMeasurable (fun ω ↦ U ω * (W t ω - W s ω)) P :=
     hU_lp.aestronglyMeasurable.mul hV_lp.aestronglyMeasurable
-  rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp_ne ENNReal.ofReal_ne_top
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp_ne ENNReal.ofReal_ne_top
     hprod_aem, ENNReal.toReal_ofReal hp.le]
   have hcongr : (fun ω ↦ ‖U ω * (W t ω - W s ω)‖ₑ ^ p) =
       fun ω ↦ ENNReal.ofReal (|U ω * (W t ω - W s ω)| ^ p) := by

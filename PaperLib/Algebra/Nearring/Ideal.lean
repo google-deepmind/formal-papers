@@ -164,8 +164,8 @@ end GeneralNearring
 and bundled normal subgroups `{H : AddSubgroup N // H.Normal}`. -/
 @[expose] def normalAddSubgroupOrderIso (N : Type*) [Nearring N] :
     {S : Set N // IsNormalAddSubgroup S} ≃o {H : AddSubgroup N // H.Normal} where
-  toFun S := ⟨S.2.isAddSubgroupSet.toAddSubgroup, S.2.normal⟩
-  invFun H := ⟨(H.1 : Set N), @isNormalAddSubgroup_carrier N _ H.1 H.2⟩
+  toFun S := ⟨S.property.isAddSubgroupSet.toAddSubgroup, S.property.normal⟩
+  invFun H := ⟨(H.val : Set N), @isNormalAddSubgroup_carrier N _ H.val H.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := Iff.rfl
@@ -177,25 +177,26 @@ variable {N : Type*} [Nearring N]
 /-- Applying `normalAddSubgroupOrderIso N` bundles `S` as a normal `AddSubgroup N`. -/
 @[simp, grind =]
 theorem normalAddSubgroupOrderIso_apply (S : {S : Set N // IsNormalAddSubgroup S}) :
-    normalAddSubgroupOrderIso N S = ⟨S.2.isAddSubgroupSet.toAddSubgroup, S.2.normal⟩ := rfl
+    normalAddSubgroupOrderIso N S =
+        ⟨S.property.isAddSubgroupSet.toAddSubgroup, S.property.normal⟩ := rfl
 
 /-- The underlying `AddSubgroup N` of `normalAddSubgroupOrderIso N S` is
 `S.2.isAddSubgroupSet.toAddSubgroup`. -/
 @[grind =]
 theorem coe_normalAddSubgroupOrderIso_apply (S : {S : Set N // IsNormalAddSubgroup S}) :
-    (normalAddSubgroupOrderIso N S).1 = S.2.isAddSubgroupSet.toAddSubgroup := rfl
+    (normalAddSubgroupOrderIso N S).val = S.property.isAddSubgroupSet.toAddSubgroup := rfl
 
 /-- Applying `(normalAddSubgroupOrderIso N).symm` wraps a normal subgroup `H` as a normal additive
 subgroup subset. -/
 @[simp, grind =]
 theorem normalAddSubgroupOrderIso_symm_apply (H : {H : AddSubgroup N // H.Normal}) :
     (normalAddSubgroupOrderIso N).symm H =
-      ⟨(H.1 : Set N), @isNormalAddSubgroup_carrier N _ H.1 H.2⟩ := rfl
+      ⟨(H.val : Set N), @isNormalAddSubgroup_carrier N _ H.val H.property⟩ := rfl
 
 /-- The underlying set of `(normalAddSubgroupOrderIso N).symm H` is `(H.1 : Set N)`. -/
 @[grind =]
 theorem coe_normalAddSubgroupOrderIso_symm_apply (H : {H : AddSubgroup N // H.Normal}) :
-    ((normalAddSubgroupOrderIso N).symm H : Set N) = (H.1 : Set N) := rfl
+    ((normalAddSubgroupOrderIso N).symm H : Set N) = (H.val : Set N) := rfl
 
 /-- A subset `S ⊆ N` satisfies `PaperLib.Nearring.IsNormalAddSubgroup` if and only if it is the
 underlying carrier of some normal `H : AddSubgroup N`. -/

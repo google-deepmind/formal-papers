@@ -65,11 +65,11 @@ section CycleExtraction
 theorem exists_isCycle_of_prime_dvd_card_gt_half {α : Type*} [Fintype α] [DecidableEq α]
     {H : Subgroup (Perm α)} {p : ℕ} (hp : p.Prime) (hcard : Fintype.card α < 2 * p)
     (hdvd : p ∣ Nat.card H) :
-    ∃ g ∈ H, g.IsCycle ∧ g.support.card = p := by
+    ∃ g ∈ H, g.IsCycle ∧ g.supportFinset.card = p := by
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨⟨g, hgH⟩, hord⟩ := exists_prime_orderOf_dvd_card' p hdvd
   have hord' : orderOf g = p := by simpa [Subgroup.orderOf_coe] using hord
-  have hlt : g.support.card < 2 * p := lt_of_le_of_lt (card_le_univ _) hcard
+  have hlt : g.supportFinset.card < 2 * p := lt_of_le_of_lt (card_le_univ _) hcard
   have hcyc : g.IsCycle := isCycle_of_prime_order (hord' ▸ hp) (by rwa [hord'])
   refine ⟨g, hgH, hcyc, ?_⟩
   rw [← hcyc.orderOf, hord']
@@ -130,7 +130,7 @@ a `p`-cycle. -/
 theorem exists_isCycle_of_sq_prime_dvd_card {α : Type*} [Fintype α] [DecidableEq α]
     {H : Subgroup (Perm α)} {p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p)
     (hcard : Fintype.card α < 3 * p) (hdvd : p ^ 2 ∣ Nat.card H) :
-    ∃ g ∈ H, g.IsCycle ∧ g.support.card = p := by
+    ∃ g ∈ H, g.IsCycle ∧ g.supportFinset.card = p := by
   have hH_dvd : Nat.card H ∣ (Fintype.card α).factorial := by
     have h1 : Nat.card H ∣ Nat.card (Perm α) := Subgroup.card_subgroup_dvd_card H
     rw [Nat.card_perm, Nat.card_eq_fintype_card (α := α)] at h1
@@ -150,9 +150,9 @@ theorem exists_isCycle_of_sq_prime_dvd_card {α : Type*} [Fintype α] [Decidable
     omega
   let e : Fin (Fintype.card α) ≃ α := (Fintype.equivFin α).symm
   let f₁ : Fin p ↪ Fin (Fintype.card α) :=
-    ⟨fun i ↦ ⟨i.1, by omega⟩, fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
+    ⟨fun i ↦ ⟨i.val, by omega⟩, fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
   let f₂ : Fin p ↪ Fin (Fintype.card α) :=
-    ⟨fun i ↦ ⟨i.1 + p, by omega⟩, fun a b h ↦ Fin.ext (by
+    ⟨fun i ↦ ⟨i.val + p, by omega⟩, fun a b h ↦ Fin.ext (by
       have := congrArg Fin.val h; dsimp at this; omega)⟩
   let s₁ : Finset α := univ.map (f₁.trans e.toEmbedding)
   let s₂ : Finset α := univ.map (f₂.trans e.toEmbedding)
@@ -171,14 +171,14 @@ theorem exists_isCycle_of_sq_prime_dvd_card {α : Type*} [Fintype α] [Decidable
       true_and] at hx1 hx2
     obtain ⟨i, rfl⟩ := hx1
     obtain ⟨j, hj⟩ := hx2
-    have hval : j.1 + p = i.1 := congrArg Fin.val (e.injective hj)
+    have hval : j.val + p = i.val := congrArg Fin.val (e.injective hj)
     omega
   have hσ₁_cyc : σ₁.IsCycle := (isCycle_finRotate_of_le hp.two_le).extendDomain e₁
   have hσ₂_cyc : σ₂.IsCycle := (isCycle_finRotate_of_le hp.two_le).extendDomain e₂
   have hσ₁_ord : orderOf σ₁ = p := by
-    have hsupp : σ₁.support = s₁ := by
+    have hsupp : σ₁.supportFinset = s₁ := by
       ext x
-      simp only [mem_support]
+      simp only [mem_supportFinset_iff]
       by_cases hx : x ∈ s₁
       · refine ⟨fun _ ↦ hx, fun _ hfix ↦ ?_⟩
         have h1 := extendDomain_apply_subtype (finRotate p) e₁ hx
@@ -186,16 +186,16 @@ theorem exists_isCycle_of_sq_prime_dvd_card {α : Type*} [Fintype α] [Decidable
         have h2 : finRotate p (e₁.symm ⟨x, hx⟩) = e₁.symm ⟨x, hx⟩ := by
           apply e₁.injective
           exact Subtype.ext (by rw [e₁.apply_symm_apply]; exact h1.symm)
-        have hmem : e₁.symm ⟨x, hx⟩ ∈ (finRotate p).support := by
-          rw [support_finRotate_of_le hp.two_le]; exact mem_univ _
-        exact (mem_support.mp hmem) h2
+        have hmem : e₁.symm ⟨x, hx⟩ ∈ (finRotate p).supportFinset := by
+          rw [supportFinset_finRotate_of_le hp.two_le]; exact mem_univ _
+        exact (mem_supportFinset_iff.mp hmem) h2
       · exact ⟨fun h ↦ (h (extendDomain_apply_not_subtype (finRotate p) e₁ hx)).elim,
           fun h ↦ (hx h).elim⟩
     rw [hσ₁_cyc.orderOf, hsupp, card_map, card_univ, Fintype.card_fin]
   have hσ₂_ord : orderOf σ₂ = p := by
-    have hsupp : σ₂.support = s₂ := by
+    have hsupp : σ₂.supportFinset = s₂ := by
       ext x
-      simp only [mem_support]
+      simp only [mem_supportFinset_iff]
       by_cases hx : x ∈ s₂
       · refine ⟨fun _ ↦ hx, fun _ hfix ↦ ?_⟩
         have h1 := extendDomain_apply_subtype (finRotate p) e₂ hx
@@ -203,9 +203,9 @@ theorem exists_isCycle_of_sq_prime_dvd_card {α : Type*} [Fintype α] [Decidable
         have h2 : finRotate p (e₂.symm ⟨x, hx⟩) = e₂.symm ⟨x, hx⟩ := by
           apply e₂.injective
           exact Subtype.ext (by rw [e₂.apply_symm_apply]; exact h1.symm)
-        have hmem : e₂.symm ⟨x, hx⟩ ∈ (finRotate p).support := by
-          rw [support_finRotate_of_le hp.two_le]; exact mem_univ _
-        exact (mem_support.mp hmem) h2
+        have hmem : e₂.symm ⟨x, hx⟩ ∈ (finRotate p).supportFinset := by
+          rw [supportFinset_finRotate_of_le hp.two_le]; exact mem_univ _
+        exact (mem_supportFinset_iff.mp hmem) h2
       · exact ⟨fun h ↦ (h (extendDomain_apply_not_subtype (finRotate p) e₂ hx)).elim,
           fun h ↦ (hx h).elim⟩
     rw [hσ₂_cyc.orderOf, hsupp, card_map, card_univ, Fintype.card_fin]
@@ -308,7 +308,7 @@ theorem exists_isSwap_of_sixteen_dvd_card_six {α : Type*} [Fintype α] [Decidab
       hQ0_card]
   have hfac : (Fintype.card α).factorial.factorization 2 = 4 := by
     rw [hα, show (6 : ℕ).factorial = 2 ^ 4 * 45 by decide,
-      Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+      Nat.factorization_mul (by decide) (by decide), add_apply,
       Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
       Nat.factorization_eq_zero_of_not_dvd (by decide), add_zero]
   have ht_val : ψ (DihedralGroup.r 0, Multiplicative.ofAdd (1 : ZMod 2)) = swap 4 5 := by decide
@@ -399,7 +399,7 @@ theorem isPreprimitive_of_prime_dvd_card_gt_half {α : Type*} [Fintype α]
 def restrictStabHom {α : Type*} (s : Finset α)
     (H : Subgroup (Perm α)) (hstab : ∀ g ∈ H, ∀ x, x ∈ s ↔ g x ∈ s) :
     H →* Perm s where
-  toFun g := g.1.subtypePerm (fun x ↦ (hstab g.1 g.2 x).symm)
+  toFun g := g.val.subtypePerm (fun x ↦ (hstab g.val g.property x).symm)
   map_one' := by ext ⟨x, hx⟩; rfl
   map_mul' g₁ g₂ := by ext ⟨x, hx⟩; rfl
 
@@ -409,7 +409,7 @@ def restrictStabHom {α : Type*} (s : Finset α)
 lemma restrictStabHom_apply {α : Type*} (s : Finset α)
     (H : Subgroup (Perm α)) (hstab : ∀ g ∈ H, ∀ x, x ∈ s ↔ g x ∈ s)
     (g : H) (x : s) :
-    (restrictStabHom s H hstab g x : α) = g.1 x.1 := rfl
+    (restrictStabHom s H hstab g x : α) = g.val x.val := rfl
 
 /-- If a prime `p` satisfies `Fintype.card α < 2 * p` and `p ∣ Nat.card H`, then `H` has an orbit
 `Δ : Finset α` with `p ≤ Δ.card` on which `H` acts primitively with restricted order divisible by
@@ -435,10 +435,10 @@ theorem exists_orbit_primitive_of_prime_dvd_card_gt_half {α : Type*} [Fintype �
         rw [mul_smul, ha]
         change h⁻¹ (h x) = x
         exact h.symm_apply_apply x⟩⟩
-  have hsupp_sub : g.support ⊆ Δ := by
+  have hsupp_sub : g.supportFinset ⊆ Δ := by
     intro y hy
     rw [hmemΔ]
-    obtain ⟨k, hk⟩ := hgc.sameCycle (mem_support.mp hx₀) (mem_support.mp hy)
+    obtain ⟨k, hk⟩ := hgc.sameCycle (mem_supportFinset_iff.mp hx₀) (mem_supportFinset_iff.mp hy)
     exact ⟨⟨g ^ k, zpow_mem hgH k⟩, hk⟩
   have hp_le : p ≤ Δ.card := hgsupp ▸ Finset.card_le_card hsupp_sub
   let φ := restrictStabHom Δ H hstab
@@ -464,7 +464,7 @@ theorem exists_orbit_primitive_of_prime_dvd_card_gt_half {α : Type*} [Fintype �
         have hx₀Δ : x₀ ∈ Δ := hsupp_sub hx₀
         have := Equiv.Perm.congr_fun hφ1 ⟨x₀, hx₀Δ⟩
         have hfix : g x₀ = x₀ := congrArg Subtype.val this
-        exact (mem_support.mp hx₀) hfix
+        exact (mem_supportFinset_iff.mp hx₀) hfix
       · exact hp_eq
     have hmem_ran : φ ⟨g, hgH⟩ ∈ φ.range := ⟨⟨g, hgH⟩, rfl⟩
     rw [← hord_g]
@@ -502,7 +502,7 @@ theorem alternating_fixer_le_of_restrict_ge {α : Type*} [Fintype α] [Decidable
     constructor
     intro a ha b
     change (b : Perm ↥(Sᶜ)) * (a : Perm ↥(Sᶜ)) * (b : Perm ↥(Sᶜ))⁻¹ ∈ N
-    obtain ⟨kb, hkb⟩ := hA b.2
+    obtain ⟨kb, hkb⟩ := hA b.property
     obtain ⟨ka, hka_ker, hka_eq⟩ := ha
     refine ⟨kb * ka * kb⁻¹, ?_, by rw [map_mul, map_mul, map_inv, hkb, hka_eq]; rfl⟩
     exact MonoidHom.mem_ker.mpr (by
@@ -530,13 +530,15 @@ theorem alternating_fixer_le_of_restrict_ge {α : Type*} [Fintype α] [Decidable
     have hL_inj : Function.Injective (φS.comp L.subtype) := by
       rw [injective_iff_map_eq_one]
       intro x hx
-      have hx_mem : (x : K) ∈ L ⊓ φS.ker := ⟨x.2, hx⟩
+      have hx_mem : (x : K) ∈ L ⊓ φS.ker := ⟨x.property, hx⟩
       rw [hker_bot, Subgroup.mem_bot] at hx_mem
       exact Subtype.ext hx_mem
-    have hL_surj : Function.Surjective (fun x : L ↦ (⟨φC x.1, x.2⟩ : alternatingGroup ↥(Sᶜ))) := by
+    have hL_surj : Function.Surjective (fun x : L ↦
+        (⟨φC x.val, x.property⟩ : alternatingGroup ↥(Sᶜ))) := by
       intro y
-      obtain ⟨k, hk⟩ := hA y.2
-      exact ⟨⟨k, by change φC k ∈ alternatingGroup ↥(Sᶜ); rw [hk]; exact y.2⟩, Subtype.ext hk⟩
+      obtain ⟨k, hk⟩ := hA y.property
+      exact ⟨⟨k, by change φC k ∈ alternatingGroup ↥(Sᶜ); rw [hk]; exact y.property⟩, Subtype.ext
+          hk⟩
     have hcard_le1 : Nat.card (alternatingGroup ↥(Sᶜ)) ≤ Nat.card L :=
       Nat.card_le_card_of_surjective _ hL_surj
     have hcard_le2 : Nat.card L ≤ Nat.card (Perm S) :=
@@ -602,12 +604,12 @@ theorem exists_perm_image_eq_initial {n k : ℕ} (S : Finset (Fin n)) (hS : S.ca
   have hkn : k ≤ n := hS ▸ (card_le_univ S).trans (by simp)
   have hTcard : T.card = k := by
     let f : Fin k ↪ Fin n :=
-      ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 hkn⟩,
+      ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt hkn⟩,
         fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
     have hTeq : T = univ.map f := by
       ext i
       simp only [T, mem_filter, mem_univ, true_and, mem_map, f]
-      exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [hTeq, card_map, card_univ, Fintype.card_fin]
   have hS_eq : Fintype.card S = Fintype.card T := by
     rw [Fintype.card_coe, Fintype.card_coe, hS, hTcard]
@@ -621,12 +623,12 @@ theorem exists_perm_image_eq_initial {n k : ℕ} (S : Finset (Fin n)) (hS : S.ca
     (Equiv.sumCompl (· ∈ S)).symm.trans ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ T)))
   refine ⟨π, fun i ↦ ?_⟩
   by_cases hi : i ∈ S
-  · have hπi : π i = (e₁ ⟨i, hi⟩).1 := by simp [π, hi]
-    have hmemT : π i ∈ T := hπi ▸ (e₁ ⟨i, hi⟩).2
+  · have hπi : π i = (e₁ ⟨i, hi⟩).val := by simp [π, hi]
+    have hmemT : π i ∈ T := hπi ▸ (e₁ ⟨i, hi⟩).property
     simp only [T, mem_filter, mem_univ, true_and] at hmemT
     exact ⟨fun _ ↦ hmemT, fun _ ↦ hi⟩
-  · have hπi : π i = (e₂ ⟨i, hi⟩).1 := by simp [π, hi]
-    have hnotT : π i ∉ T := hπi ▸ (e₂ ⟨i, hi⟩).2
+  · have hπi : π i = (e₂ ⟨i, hi⟩).val := by simp [π, hi]
+    have hnotT : π i ∉ T := hπi ▸ (e₂ ⟨i, hi⟩).property
     simp only [T, mem_filter, mem_univ, true_and] at hnotT
     exact ⟨fun h ↦ (hi h).elim, fun h ↦ (hnotT h).elim⟩
 
@@ -658,11 +660,11 @@ theorem isKHomogeneous_of_stabilizes_of_factorization {n k : ℕ} (hn : 3 ≤ n)
       simp only [mem_image]
       constructor
       · rintro ⟨x, hx, rfl⟩
-        have : π x = (e₁ ⟨x, hx⟩).1 := by simp [π, hx]
-        exact this ▸ (e₁ ⟨x, hx⟩).2
+        have : π x = (e₁ ⟨x, hx⟩).val := by simp [π, hx]
+        exact this ▸ (e₁ ⟨x, hx⟩).property
       · intro hy
-        refine ⟨(e₁.symm ⟨y, hy⟩).1, (e₁.symm ⟨y, hy⟩).2, ?_⟩
-        have hmem := (e₁.symm ⟨y, hy⟩).2
+        refine ⟨(e₁.symm ⟨y, hy⟩).val, (e₁.symm ⟨y, hy⟩).property, ?_⟩
+        have hmem := (e₁.symm ⟨y, hy⟩).property
         simp [π, hmem]
     by_cases hsign : sign π = 1
     · exact ⟨π, hAG (mem_alternatingGroup.mpr hsign), hπimg⟩
@@ -803,7 +805,7 @@ theorem alternatingGroup_le_range_restrictStabHom_finsetStab {α : Type*} [Finty
     by_cases hx : x ∈ S
     · exact ⟨fun _ ↦ by
         have : σ x = (τ ⟨x, hx⟩ : α) := Equiv.Perm.ofSubtype_apply_of_mem τ hx
-        exact this ▸ (τ ⟨x, hx⟩).2, fun _ ↦ hx⟩
+        exact this ▸ (τ ⟨x, hx⟩).property, fun _ ↦ hx⟩
     · have : σ x = x := Equiv.Perm.ofSubtype_apply_of_not_mem τ hx
       rw [this]
   refine ⟨⟨σ, hAG hσA, hσS⟩, ?_⟩

@@ -41,6 +41,11 @@ $\le d$-component) subset $s \subseteq E$ is a convex combination of at most $d$
   `Convex.not_exists_finset_card_le_one_zero_mem_convexHull_pair`,
   `Convex.exists_centered_simplex_sharpness`,
   `Convex.not_exists_finset_card_le_finrank_mem_convexHull_finZero`.
+
+## References
+
+* Renjie Chen, Nanxi Zhang, Bo Jiang, *Tensor nuclear norm minimization with linear
+  constraints*, arXiv:2609.33219 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,12 +154,12 @@ private lemma notMem_connectedComponentIn_zero_of_minimal {s : Set E}
         _ = (d - 1) + 1 := by rw [hcard_erase]
         _ = d := Nat.sub_add_cancel hd
     let ι := Option ↥(Finset.univ.erase k)
-    let pt : ι → E := Option.elim' x (fun m ↦ b m.1)
-    let wt : ι → ℝ := Option.elim' 1 (fun m ↦ -φ x m.1)
+    let pt : ι → E := Option.elim' x (fun m ↦ b m.val)
+    let wt : ι → ℝ := Option.elim' 1 (fun m ↦ -φ x m.val)
     have hwt_nn : ∀ a : ι, 0 ≤ wt a := by
       rintro (_ | m)
       · exact zero_le_one
-      · exact neg_nonneg.mpr (hle m.1)
+      · exact neg_nonneg.mpr (hle m.val)
     let M : ℝ := ∑ a : ι, wt a
     have hM_pos : 0 < M := by
       have h1 : (1 : ℝ) ≤ M := by
@@ -165,7 +170,7 @@ private lemma notMem_connectedComponentIn_zero_of_minimal {s : Set E}
     have hsum_zero : ∑ a : ι, wt a • pt a = 0 := by
       rw [Fintype.sum_option]
       simp only [wt, pt, Option.elim'_none, Option.elim'_some, one_smul]
-      have hsum_erase : ∑ m : ↥(Finset.univ.erase k), (-φ x m.1) • b m.1 =
+      have hsum_erase : ∑ m : ↥(Finset.univ.erase k), (-φ x m.val) • b m.val =
           ∑ m ∈ Finset.univ.erase k, (-φ x m) • b m :=
         Finset.sum_coe_sort (Finset.univ.erase k) (fun m ↦ (-φ x m) • b m)
       rw [hsum_erase]
@@ -189,7 +194,7 @@ private lemma notMem_connectedComponentIn_zero_of_minimal {s : Set E}
       · rcases a with _ | m
         · exact Finset.mem_coe.mpr (Finset.mem_insert_self _ _)
         · refine Finset.mem_coe.mpr (Finset.mem_insert_of_mem ?_)
-          exact Finset.mem_image_of_mem b m.2
+          exact Finset.mem_image_of_mem b m.property
       · simp_rw [div_eq_inv_mul, mul_smul, ← Finset.smul_sum, hsum_zero, smul_zero]
     exact hmin t ht_sub ht_card h0_mem
   have hcomp_sub_U : connectedComponentIn s (v 0) ⊆ U :=
@@ -391,7 +396,8 @@ theorem exists_fin_le_finrank_convex_combination_of_isPreconnected [Nontrivial E
   let e : Fin t.card ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
   let v : Fin t.card → E := fun i ↦ (e i : E)
   let w : Fin t.card → ℝ := fun i ↦ w₀ (v i)
-  refine ⟨t.card, ht_card, v, w, fun i ↦ ht_sub (e i).2, fun i ↦ hw₀_nn _ (e i).2, ?_, ?_⟩
+  refine ⟨t.card, ht_card, v, w, fun i ↦ ht_sub (e i).property, fun i ↦ hw₀_nn _
+      (e i).property, ?_, ?_⟩
   · calc
       ∑ i : Fin t.card, w i = ∑ x : t, w₀ x := Equiv.sum_comp e (fun x : t ↦ w₀ x)
       _ = ∑ x ∈ t, w₀ x := Finset.sum_coe_sort t w₀

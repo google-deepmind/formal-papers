@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
 # Weighted Hessian Estimates and Not-Case-A `L²` Gradient Excess

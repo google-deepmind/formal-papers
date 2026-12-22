@@ -67,6 +67,12 @@ selection (`Matrix.sOptIndices`), this module establishes:
   `Matrix.sOptScore_strict_between_witness_fin_two`,
   `Matrix.sOptScore_eq_one_nonunit_witness_fin_two`, `Matrix.sOptScore_eq_zero_witness_fin_two`,
   `Matrix.gappyPod_oversampled_pythagorean_witness`.
+
+## References
+
+* Jessica T. Lauzon, Siu Wun Cheung, Yeonjong Shin, Youngsoo Choi, Dylan Matthew Copeland, et
+  al., *S-OPT: A Points Selection Algorithm for Hyper-Reduction in Reduced Order Models*,
+  arXiv:2203.16494 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -630,80 +636,15 @@ pairwise orthogonal. -/
 theorem det_transpose_mul_self_eq_prod_colNorm_sq_iff (A : Matrix ι κ ℝ) :
     (Aᵀ * A).det = ∏ j : κ, colNorm A j ^ 2 ↔
       (∃ j : κ, A.col j = 0) ∨ Pairwise fun i j ↦ dotProduct (A.col i) (A.col j) = 0 := by
-  refine ⟨fun hdet ↦ ?_, fun h ↦ ?_⟩
-  · by_cases hex : ∃ j : κ, A.col j = 0
-    · exact Or.inl hex
-    · right; push Not at hex
-      have hpos : ∀ j : κ, 0 < colNorm A j := fun j ↦ colNorm_pos_iff.mpr (hex j)
-      let d : κ → ℝ := fun j ↦ (colNorm A j)⁻¹
-      let B : Matrix ι κ ℝ := A * Matrix.diagonal d
-      let C : Matrix κ κ ℝ := Bᵀ * B
-      have hC_psd : C.PosSemidef := by
-        simpa only [C, conjTranspose_eq_transpose_of_trivial] using
-          posSemidef_conjTranspose_mul_self B
-      have hB_apply : ∀ r k, B r k = A r k * d k := fun r k ↦ by simp [B, Matrix.mul_diagonal]
-      have hC_apply : ∀ i j : κ, C i j = d i * dotProduct (A.col i) (A.col j) * d j := fun i j ↦ by
-        rw [show C = Bᵀ * B from rfl, Matrix.mul_apply]
-        simp only [transpose_apply, hB_apply, dotProduct, col_apply]
-        calc ∑ r : ι, A r i * d i * (A r j * d j)
-            = ∑ r : ι, d i * (A r i * A r j) * d j := Finset.sum_congr rfl fun r _ ↦ by ring
-          _ = d i * (∑ r : ι, A r i * A r j) * d j := by rw [Finset.mul_sum, Finset.sum_mul]
-      have hC_diag : ∀ j : κ, C j j = 1 := fun j ↦ by
-        rw [hC_apply, ← colNorm_sq]; have hne := (hpos j).ne'; dsimp only [d]; field_simp [hne]
-      have hC_trace : C.trace = Fintype.card κ := by simp [Matrix.trace, hC_diag]
-      have hC_det : C.det = 1 := by
-        have hC_eq : C = Matrix.diagonal d * (Aᵀ * A) * Matrix.diagonal d := by
-          simp only [C, B, transpose_mul, diagonal_transpose, Matrix.mul_assoc]
-        have hprod_ne : ∏ j : κ, colNorm A j ≠ 0 :=
-          Finset.prod_ne_zero_iff.mpr fun j _ ↦ (hpos j).ne'
-        have hd_prod : ∏ i : κ, d i = (∏ j : κ, colNorm A j)⁻¹ := by
-          dsimp only [d]; rw [Finset.prod_inv_distrib]
-        rw [hC_eq, det_mul, det_mul, det_diagonal, hdet, hd_prod, Finset.prod_pow]
-        field_simp [hprod_ne]
-      let μ : κ → ℝ := hC_psd.isHermitian.eigenvalues
-      have hμ_prod : ∏ j : κ, μ j = 1 := by
-        simpa only [RCLike.ofReal_real_eq_id, id_eq, hC_det] using
-          hC_psd.isHermitian.det_eq_prod_eigenvalues.symm
-      have hμ_pos : ∀ j : κ, 0 < μ j := fun j ↦
-        lt_of_le_of_ne (hC_psd.eigenvalues_nonneg j) fun h0 ↦
-          one_ne_zero (hμ_prod.symm.trans (Finset.prod_eq_zero (Finset.mem_univ j) h0.symm))
-      have hμ_sum : ∑ j : κ, μ j = Fintype.card κ := by
-        simpa only [RCLike.ofReal_real_eq_id, id_eq, hC_trace] using
-          hC_psd.isHermitian.trace_eq_sum_eigenvalues.symm
-      have hlog_sum : ∑ j : κ, Real.log (μ j) = 0 := by
-        rw [← Real.log_prod (fun j _ ↦ (hμ_pos j).ne'), hμ_prod, Real.log_one]
-      have hgap_sum : ∑ j : κ, (μ j - 1 - Real.log (μ j)) = 0 := by
-        rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, hμ_sum, hlog_sum]; simp
-      have hgap_nn : ∀ j ∈ (Finset.univ : Finset κ), 0 ≤ μ j - 1 - Real.log (μ j) := fun j _ ↦ by
-        linarith [Real.log_le_sub_one_of_pos (hμ_pos j)]
-      have hμ_one : ∀ j : κ, μ j = 1 := fun j ↦ by
-        have hj0 := (Finset.sum_eq_zero_iff_of_nonneg hgap_nn).mp hgap_sum j (Finset.mem_univ j)
-        by_contra hj_ne; linarith [Real.log_lt_sub_one_of_pos (hμ_pos j) hj_ne]
-      have hdiag_one : Matrix.diagonal (RCLike.ofReal ∘ hC_psd.isHermitian.eigenvalues) =
-          (1 : Matrix κ κ ℝ) := by
-        ext i j; by_cases hij : i = j
-        · subst hij
-          simp only [diagonal_apply_eq, Function.comp_apply, RCLike.ofReal_real_eq_id, id_eq,
-            one_apply_eq]; exact hμ_one i
-        · simp [hij]
-      have hC_one : C = 1 := by rw [hC_psd.isHermitian.spectral_theorem, hdiag_one, map_one]
-      intro i j hij
-      have h0 : C i j = 0 := by rw [hC_one, Matrix.one_apply_ne hij]
-      rw [hC_apply] at h0
-      exact mul_eq_zero.mp (mul_eq_zero.mp h0 |>.resolve_right (inv_ne_zero (hpos j).ne'))
-        |>.resolve_left (inv_ne_zero (hpos i).ne')
-  · rcases h with ⟨j₀, hj₀⟩ | horth
-    · have hprod0 : ∏ j : κ, colNorm A j ^ 2 = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ j₀)
-          (by rw [colNorm_eq_zero_iff.mpr hj₀, zero_pow two_ne_zero])
-      rw [hprod0]
-      exact le_antisymm (hprod0 ▸ det_transpose_mul_self_le_prod_colNorm_sq A)
-        (det_transpose_mul_self_nonneg A)
-    · have hdiag : Aᵀ * A = Matrix.diagonal (fun j : κ ↦ colNorm A j ^ 2) := by
-        ext i j; by_cases hij : i = j
-        · subst hij; simp [Matrix.mul_apply, colNorm_sq, dotProduct]
-        · simpa [Matrix.mul_apply, dotProduct, hij] using horth hij
-      rw [hdiag, det_diagonal]
+  have h := Matrix.re_det_gram_eq_prod_norm_sq_iff (𝕜 := ℝ) (fun j : κ ↦ WithLp.toLp 2 (A.col j))
+  have h0 : ∀ j : κ, WithLp.toLp 2 (A.col j) = 0 ↔ A.col j = 0 :=
+    fun j ↦ ⟨fun hj ↦ congrArg WithLp.ofLp hj, fun hj ↦ WithLp.ofLp_injective 2 hj⟩
+  have hinner : ∀ i j : κ,
+      ⟪WithLp.toLp 2 (A.col i), WithLp.toLp 2 (A.col j)⟫_ℝ =
+        dotProduct (A.col i) (A.col j) := fun i j ↦ by
+    rw [PiLp.inner_apply]; exact Finset.sum_congr rfl fun r _ ↦ by simp [mul_comm]
+  simpa only [← transpose_mul_self_eq_gram, RCLike.re_to_real, ← colNorm_eq_norm_toLp,
+    h0, hinner] using h
 
 /-- Shin--Xiu's (2016) determinant-based **S-optimality score**
 $\mathcal{S}(A) = \bigl(\sqrt{\det(A^{\mathsf{T}} A)} /
@@ -808,7 +749,7 @@ theorem sOptScore_eq_one_iff_pairwise_orthogonal [Nonempty κ] {A : Matrix ι κ
 theorem det_transpose_mul_self_add_vecMulVec {B : Matrix ι κ ℝ} (hB : IsUnit (Bᵀ * B))
     (v : κ → ℝ) :
     (Bᵀ * B + vecMulVec v v).det = (Bᵀ * B).det * (1 + dotProduct v ((Bᵀ * B)⁻¹ *ᵥ v)) :=
-  det_add_vecMulVec hB v v
+  det_add_vecMulVec_eq_mul hB v v
 end HadamardAndSOpt
 
 /-! ### 4. Greedy S-Optimal Sensor Selection (`Matrix.sOptIndices`) -/

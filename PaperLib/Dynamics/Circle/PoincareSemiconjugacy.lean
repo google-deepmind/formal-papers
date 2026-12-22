@@ -53,6 +53,11 @@ corollary for periodic-point-free orientation-preserving circle homeomorphisms.
   `Dynamics.HasDegPosOneLift.isTopologicallyConjugate_addLeft_of_nonwanderingSet_eq_univ`:
   Poincaré's conjugacy dichotomy and nonwandering-set conjugacy theorem for periodic-point-free
   orientation-preserving circle homeomorphisms.
+
+## References
+
+* S. Bautista, W. Jung, C. A. Morales, *Characterizing expansivity through $C^*$-algebras*,
+  arXiv:2510.17255 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

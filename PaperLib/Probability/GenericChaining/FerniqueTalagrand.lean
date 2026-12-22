@@ -24,14 +24,12 @@ import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.Probability.Distributions.Gaussian.Basic
-import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Concentration
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
-import TauCeti.Probability.Distributions.Gaussian.L2
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 import TauCeti.Probability.Distributions.Gaussian.Maximum
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Fernique–Talagrand Majorizing Measure Theorem
@@ -42,16 +40,21 @@ canonical Gaussian processes on any finite-dimensional real inner product space 
 
 ## Main declarations
 
-* **Gaussian width & Borell–TIS concentration**: `gaussianWidthFinset`, `gaussianLogSumExp`,
+* **Gaussian width & Borell–TIS concentration**: `gaussianWidthFinset`,
   `hasSubgaussianMGF_sup'_inner_sub_integral`, `integral_sup'_gaussianWidthFinset_sub_le`.
 * **Sudakov–Fernique & Sudakov minoration**: `sudakov_fernique_le`,
-  `const_mul_sqrt_log_le_integral_sup'_pi_gaussian`, `sudakov_minoration_inner`.
+  `sudakov_minoration_inner`.
 * **Fernique–Talagrand & convex-hull invariance**: `ferniqueTalagrandUpperConst`,
   `ferniqueTalagrandLowerConst`, `gamma2_le_const_mul_gaussianWidthFinset`,
   `gaussianWidthFinset_le_six_mul_gamma2`, `fernique_talagrand_two_sided`,
   `ennrealGamma2_convexHull_le_const_mul_ennrealGamma2`,
   `gamma2_convexHull_set_le_const_mul_gamma2`, `gamma2_convexHull_le_const_mul_gamma2`,
   `gamma2_le_const_mul_gamma2_of_subset_convexHull`, `exists_fernique_talagrand_witness_fin_two`.
+
+## References
+
+* Shih-Yu Chang, *Geometric Approach For Majorizing Measures on Hadamard Manifolds*,
+  arXiv:2208.03400 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,7 +66,7 @@ open scoped BigOperators ENNReal NNReal Topology RealInnerProductSpace
 
 namespace ProbabilityTheory
 
-/-! ### 1. Canonical Gaussian Width and Smooth Log-Sum-Exp Concentration -/
+/-! ### 1. Canonical Gaussian Width and Borell–TIS Concentration -/
 
 section GaussianWidth
 
@@ -93,9 +96,6 @@ private lemma integrable_sup'_inner_stdGaussian {ι : Type*} {s : Finset ι} (hs
     (a : ι → E) : Integrable (fun g ↦ s.sup' hs (fun i ↦ ⟪a i, g⟫)) (stdGaussian E) :=
   integrable_finset_sup' hs fun i _ ↦ integrable_inner_stdGaussian (a i)
 
-private lemma integral_inner_stdGaussian (x : E) : ∫ g, ⟪x, g⟫ ∂stdGaussian E = 0 := by
-  simpa [innerSL_apply_apply] using integral_strongDual_stdGaussian (innerSL ℝ x)
-
 private lemma integral_add_const_prob {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {f : Ω → ℝ} (hf : Integrable f μ) (c : ℝ) :
     ∫ x, (f x + c) ∂μ = (∫ x, f x ∂μ) + c := by
@@ -104,7 +104,7 @@ private lemma integral_add_const_prob {Ω : Type*} [MeasurableSpace Ω] {μ : Me
 @[simp, grind =] theorem gaussianWidthFinset_singleton (x : E) :
     gaussianWidthFinset ({x} : Finset E) = 0 := by
   rw [gaussianWidthFinset_of_nonempty (Finset.singleton_nonempty x)]
-  simpa using integral_inner_stdGaussian x
+  simp [TauCeti.Probability.integral_inner_stdGaussian]
 
 /-- Translation invariance of `gaussianWidthFinset`. -/
 theorem gaussianWidthFinset_shift (A : Finset E) (x₀ : E) (hA : A.Nonempty) :
@@ -118,8 +118,8 @@ theorem gaussianWidthFinset_shift (A : Finset E) (x₀ : E) (hA : A.Nonempty) :
         fun t ht ↦ sub_le_iff_le_add.mp (Finset.le_sup' (fun s ↦ ⟪s, g⟫ - ⟪x₀, g⟫) ht))
   have hsup : Integrable (fun g ↦ A.sup' hA (fun t ↦ ⟪t, g⟫)) (stdGaussian E) :=
     integrable_sup'_inner_stdGaussian hA id
-  rw [hfun, integral_sub hsup (integrable_inner_stdGaussian x₀), integral_inner_stdGaussian,
-    sub_zero]
+  rw [hfun, integral_sub hsup (integrable_inner_stdGaussian x₀),
+    TauCeti.Probability.integral_inner_stdGaussian, sub_zero]
 
 /-- Nonnegativity of `gaussianWidthFinset`. -/
 theorem gaussianWidthFinset_nonneg (A : Finset E) : 0 ≤ gaussianWidthFinset A := by
@@ -160,169 +160,23 @@ theorem gaussianWidthFinset_le_of_subset_convexHull {A B : Finset E}
 
 end GaussianWidth
 
-section LogSumExp
-
-private lemma lse_bounds_finset {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
-    {β : ℝ} (hβ : 0 < β) (f : ι → ℝ) :
-    s.sup' hs f ≤ β⁻¹ * Real.log (∑ i ∈ s, Real.exp (β * f i)) ∧
-    β⁻¹ * Real.log (∑ i ∈ s, Real.exp (β * f i)) ≤ s.sup' hs f + β⁻¹ * Real.log s.card := by
-  have hcard : (0 : ℝ) < s.card := by exact_mod_cast hs.card_pos
-  have hSpos : 0 < ∑ i ∈ s, Real.exp (β * f i) := Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hs
-  refine ⟨?_, ?_⟩
-  · obtain ⟨i₀, hi₀, heq⟩ := Finset.exists_mem_eq_sup' hs f
-    rw [heq, ← mul_le_mul_iff_right₀ hβ, mul_inv_cancel_left₀ hβ.ne']
-    exact Real.log_exp (β * f i₀) ▸ Real.log_le_log (Real.exp_pos _)
-      (Finset.single_le_sum (f := fun i ↦ Real.exp (β * f i)) (fun _ _ ↦ (Real.exp_pos _).le) hi₀)
-  · have h1 : ∑ i ∈ s, Real.exp (β * f i) ≤ ∑ _i ∈ s, Real.exp (β * s.sup' hs f) :=
-      Finset.sum_le_sum fun i hi ↦ Real.exp_le_exp.mpr
-        (mul_le_mul_of_nonneg_left (Finset.le_sup' (f := f) hi) hβ.le)
-    exact (mul_le_mul_of_nonneg_left ((Real.log_le_log hSpos (by simpa using h1)).trans_eq
-      (by rw [Real.log_mul hcard.ne' (Real.exp_pos _).ne', Real.log_exp]))
-        (inv_pos.mpr hβ).le).trans_eq (by field_simp [hβ.ne']; ring)
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- Smooth log-sum-exp approximation of `max_{t ∈ A} ⟪t, g⟫` at inverse temperature `β`. -/
-def gaussianLogSumExp (β : ℝ) (A : Finset E) (g : E) : ℝ :=
-  β⁻¹ * Real.log (∑ t ∈ A, Real.exp (β * ⟪t, g⟫))
-
-lemma gaussianLogSumExp_def (β : ℝ) (A : Finset E) (g : E) :
-    gaussianLogSumExp β A g = β⁻¹ * Real.log (∑ t ∈ A, Real.exp (β * ⟪t, g⟫)) := rfl
-
-theorem sup'_le_gaussianLogSumExp {β : ℝ} (hβ : 0 < β) {A : Finset E} (hA : A.Nonempty) (g : E) :
-    A.sup' hA (fun t ↦ ⟪t, g⟫) ≤ gaussianLogSumExp β A g :=
-  (lse_bounds_finset hA hβ (fun t ↦ ⟪t, g⟫)).1
-
-theorem gaussianLogSumExp_le_sup'_add {β : ℝ} (hβ : 0 < β) {A : Finset E} (hA : A.Nonempty)
-    (g : E) : gaussianLogSumExp β A g ≤ A.sup' hA (fun t ↦ ⟪t, g⟫) + β⁻¹ * Real.log A.card :=
-  (lse_bounds_finset hA hβ (fun t ↦ ⟪t, g⟫)).2
-
-theorem contDiff_gaussianLogSumExp (β : ℝ) {A : Finset E} (hA : A.Nonempty) :
-    ContDiff ℝ 1 (gaussianLogSumExp β A) :=
-  contDiff_const.mul <| (ContDiff.sum fun t _ ↦
-    (contDiff_const.mul (innerSL ℝ t).contDiff).exp).log fun _ ↦
-      (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hA).ne'
-
-/-- Operator-norm bound on `fderiv ℝ (gaussianLogSumExp β A) g` when `∀ t ∈ A, ‖t‖ ≤ σ`. -/
-theorem norm_fderiv_gaussianLogSumExp_le {β : ℝ} (hβ : 0 < β) {A : Finset E} (hA : A.Nonempty)
-    {σ : ℝ} (hσ : ∀ t ∈ A, ‖t‖ ≤ σ) (g : E) : ‖fderiv ℝ (gaussianLogSumExp β A) g‖ ≤ σ := by
-  let S : E → ℝ := fun x ↦ ∑ t ∈ A, Real.exp (β * ⟪t, x⟫)
-  have hSpos : 0 < S g := Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hA
-  have hS : HasFDerivAt S (∑ t ∈ A, (Real.exp (β * ⟪t, g⟫) * β) • innerSL ℝ t) g :=
-    HasFDerivAt.fun_sum fun t _ ↦ by
-      have h1 : HasFDerivAt (fun x : E ↦ β * ⟪t, x⟫) (β • innerSL ℝ t) g :=
-        (innerSL ℝ t).hasFDerivAt.const_mul β
-      convert h1.exp using 1; ext v; simp [innerSL_apply_apply]; ring
-  have hlse : HasFDerivAt (gaussianLogSumExp β A)
-      (β⁻¹ • ((S g)⁻¹ • ∑ t ∈ A, (Real.exp (β * ⟪t, g⟫) * β) • innerSL ℝ t)) g :=
-    (hS.log hSpos.ne').const_mul β⁻¹
-  rw [hlse.fderiv, show β⁻¹ • ((S g)⁻¹ • ∑ t ∈ A, (Real.exp (β * ⟪t, g⟫) * β) • innerSL ℝ t) =
-      ∑ t ∈ A, (Real.exp (β * ⟪t, g⟫) / S g) • innerSL ℝ t by
-    ext v; simp only [smul_apply, FunLike.coe_sum, Finset.sum_apply, smul_eq_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun t _ ↦ by field_simp [hβ.ne', hSpos.ne']]
-  calc ‖∑ t ∈ A, (Real.exp (β * ⟪t, g⟫) / S g) • innerSL ℝ t‖
-      ≤ ∑ t ∈ A, (Real.exp (β * ⟪t, g⟫) / S g) * σ := (norm_sum_le _ _).trans <|
-        Finset.sum_le_sum fun t ht ↦ by
-          rw [norm_smul, Real.norm_of_nonneg (div_nonneg (Real.exp_pos _).le hSpos.le),
-            innerSL_apply_norm]
-          exact mul_le_mul_of_nonneg_left (hσ t ht) (div_nonneg (Real.exp_pos _).le hSpos.le)
-    _ = σ := by rw [← Finset.sum_mul, ← Finset.sum_div, div_self hSpos.ne', one_mul]
-
-end LogSumExp
-
 section BorellTIS
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-private lemma integrable_lse_inner {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
-    {β : ℝ} (hβ : 0 < β) (a : ι → E) :
-    Integrable (fun g ↦ β⁻¹ * Real.log (∑ i ∈ s, Real.exp (β * ⟪a i, g⟫))) (stdGaussian E) := by
-  have herr : 0 ≤ β⁻¹ * Real.log s.card :=
-    mul_nonneg (inv_pos.mpr hβ).le (Real.log_nonneg (by exact_mod_cast hs.card_pos))
-  refine ((integrable_sup'_inner_stdGaussian hs a).abs.add
-    (integrable_const (β⁻¹ * Real.log s.card))).mono'
-    (continuous_const.mul ((continuous_finsetSum _ fun i _ ↦ by fun_prop).log
-      fun _ ↦ (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hs).ne')).aestronglyMeasurable
-    (ae_of_all _ fun g ↦ ?_)
-  have ⟨hlo, hhi⟩ := lse_bounds_finset hs hβ (fun i ↦ ⟪a i, g⟫)
-  rw [Real.norm_eq_abs, abs_le]; simp only [Pi.add_apply]
-  constructor <;> linarith [neg_abs_le (s.sup' hs (fun i ↦ ⟪a i, g⟫)),
-    le_abs_self (s.sup' hs (fun i ↦ ⟪a i, g⟫))]
 
 /-- **Borell–TIS sub-Gaussian concentration for finite Gaussian suprema.** -/
 theorem hasSubgaussianMGF_sup'_inner_sub_integral {A : Finset E} (hA : A.Nonempty) (x₀ : E)
     {σ : ℝ≥0} (hσ : ∀ t ∈ A, ‖t - x₀‖ ≤ σ) :
     HasSubgaussianMGF (fun g ↦ A.sup' hA (fun t ↦ ⟪t - x₀, g⟫) - gaussianWidthFinset A)
       (NNReal.pi ^ 2 / 4 * σ ^ 2) (stdGaussian E) := by
-  classical
-  let B : Finset E := A.image (fun t ↦ t - x₀); have hB : B.Nonempty := hA.image _
-  have hsup_eq : ∀ g, A.sup' hA (fun t ↦ ⟪t - x₀, g⟫) = B.sup' hB (fun u ↦ ⟪u, g⟫) := fun g ↦
-    (Finset.sup'_image (s := A) (f := fun t ↦ t - x₀) (g := fun u ↦ ⟪u, g⟫) hB).symm
-  have hwidth_eq : gaussianWidthFinset A = gaussianWidthFinset B :=
-    (gaussianWidthFinset_shift A x₀ hA).symm.trans <| (gaussianWidthFinset_of_nonempty hB).symm ▸
-      integral_congr_ae (ae_of_all _ hsup_eq)
-  have hsub_β : ∀ β : ℝ, 0 < β → HasSubgaussianMGF
-      (fun g ↦ gaussianLogSumExp β B g - ∫ y, gaussianLogSumExp β B y ∂stdGaussian E)
-      (NNReal.pi ^ 2 / 4 * σ ^ 2) (stdGaussian E) := fun β hβ ↦
-    TauCeti.Probability.hasSubgaussianMGF_stdGaussian_sub_integral
-      (contDiff_gaussianLogSumExp β hB) (norm_fderiv_gaussianLogSumExp_le hβ hB fun u hu ↦ by
-        obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hu; exact hσ t ht)
-  have hpt_exp : ∀ (β : ℝ), 0 < β → ∀ (t : ℝ) (g : E),
-      Real.exp (t * (B.sup' hB (fun u ↦ ⟪u, g⟫) - gaussianWidthFinset B)) ≤
-        Real.exp (|t| * (2 * β⁻¹ * Real.log B.card)) * Real.exp
-          (t * (gaussianLogSumExp β B g - ∫ y, gaussianLogSumExp β B y ∂stdGaussian E)) :=
-    fun β hβ t g ↦ by
-      have hsup : Integrable (fun g ↦ B.sup' hB (fun u ↦ ⟪u, g⟫)) (stdGaussian E) :=
-        integrable_sup'_inner_stdGaussian hB id
-      have hlse : Integrable (gaussianLogSumExp β B) (stdGaussian E) :=
-        integrable_lse_inner hB hβ id
-      have hm_lo : gaussianWidthFinset B ≤ ∫ y, gaussianLogSumExp β B y ∂stdGaussian E :=
-        gaussianWidthFinset_of_nonempty hB ▸
-          integral_mono hsup hlse (sup'_le_gaussianLogSumExp hβ hB)
-      have hm_hi : ∫ y, gaussianLogSumExp β B y ∂stdGaussian E ≤
-          gaussianWidthFinset B + β⁻¹ * Real.log B.card :=
-        (gaussianWidthFinset_of_nonempty hB ▸
-          integral_add_const_prob hsup (β⁻¹ * Real.log B.card)) ▸
-          integral_mono hlse (hsup.add (integrable_const _)) (gaussianLogSumExp_le_sup'_add hβ hB)
-      have habs : |B.sup' hB (fun u ↦ ⟪u, g⟫) - gaussianWidthFinset B -
-          (gaussianLogSumExp β B g - ∫ y, gaussianLogSumExp β B y ∂stdGaussian E)| ≤
-            2 * β⁻¹ * Real.log B.card := abs_le.mpr
-        ⟨by linarith [gaussianLogSumExp_le_sup'_add hβ hB g],
-         by linarith [sup'_le_gaussianLogSumExp hβ hB g]⟩
-      rw [← Real.exp_add]; refine Real.exp_le_exp.mpr ?_
-      have hmul := (le_abs_self (t * (B.sup' hB (fun u ↦ ⟪u, g⟫) - gaussianWidthFinset B -
-        (gaussianLogSumExp β B g - ∫ y, gaussianLogSumExp β B y ∂stdGaussian E)))).trans <|
-          abs_mul t _ ▸ mul_le_mul_of_nonneg_left habs (abs_nonneg t)
-      linarith
-  have hexp_int : ∀ t : ℝ, Integrable (fun g ↦
-      Real.exp (t * (B.sup' hB (fun u ↦ ⟪u, g⟫) - gaussianWidthFinset B))) (stdGaussian E) :=
-    fun t ↦ (((hsub_β 1 zero_lt_one).integrable_exp_mul t).const_mul _).mono'
-      (Real.continuous_exp.comp (continuous_const.mul <| (Continuous.finset_sup'_apply hB
-        (f := fun u g ↦ ⟪u, g⟫) fun _ _ ↦ by fun_prop).sub continuous_const)).aestronglyMeasurable
-      (ae_of_all _ fun g ↦ by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hpt_exp 1 zero_lt_one t g)
-  refine ⟨fun t ↦ (hexp_int t).congr (ae_of_all _ fun g ↦ by dsimp only; rw [hsup_eq g, hwidth_eq]),
-    fun t ↦ ?_⟩
-  rw [show mgf (fun g ↦ A.sup' hA (fun t ↦ ⟪t - x₀, g⟫) - gaussianWidthFinset A)
-        (stdGaussian E) t =
-      mgf (fun g ↦ B.sup' hB (fun u ↦ ⟪u, g⟫) - gaussianWidthFinset B) (stdGaussian E) t from
-    integral_congr_ae (ae_of_all _ fun g ↦ by dsimp only; rw [hsup_eq g, hwidth_eq])]
-  set c : ℝ := ((NNReal.pi ^ 2 / 4 * σ ^ 2 : ℝ≥0) : ℝ) * t ^ 2 / 2
-  refine ge_of_tendsto' (by simpa using (Real.continuous_exp.continuousAt.tendsto.comp
-    (((tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-      ).const_mul 2 |>.mul_const (Real.log B.card)).const_mul |t|)).mul_const (Real.exp c) :
-    Tendsto (fun n : ℕ ↦ Real.exp (|t| * (2 * ((n + 1 : ℝ)⁻¹) * Real.log B.card)) * Real.exp c)
-      atTop (𝓝 (Real.exp c))) fun n ↦ ?_
-  have hβ : (0 : ℝ) < n + 1 := by positivity
-  exact ((show mgf (fun g ↦ B.sup' hB (fun u ↦ ⟪u, g⟫) - gaussianWidthFinset B) (stdGaussian E) t ≤
-      Real.exp (|t| * (2 * (n + 1 : ℝ)⁻¹ * Real.log B.card)) * mgf (fun g ↦
-        gaussianLogSumExp (n + 1) B g - ∫ y, gaussianLogSumExp (n + 1) B y ∂stdGaussian E)
-          (stdGaussian E) t by
-    rw [mgf, mgf, ← integral_const_mul]
-    exact integral_mono (hexp_int t)
-      (((hsub_β (n + 1) hβ).integrable_exp_mul t).const_mul _) (hpt_exp (n + 1) hβ t)).trans
-    (mul_le_mul_of_nonneg_left ((hsub_β (n + 1) hβ).mgf_le t) (Real.exp_pos _).le))
+  have hlip : LipschitzWith σ (fun g : E ↦ A.sup' hA (fun t ↦ ⟪t - x₀, g⟫)) :=
+    (TauCeti.lipschitzWith_finset_sup'_apply (K := fun _ ↦ σ) hA fun t ht ↦
+      (innerSL ℝ (t - x₀)).lipschitzWith.weaken <| by
+        rw [← NNReal.coe_le_coe, coe_nnNorm, innerSL_apply_norm]
+        exact hσ t ht).weaken (Finset.sup_le fun _ _ ↦ le_rfl)
+  simpa [gaussianWidthFinset_shift A x₀ hA] using
+    hlip.hasSubgaussianMGF_stdGaussian_sub_integral
 
 /-- Uniform expected lower-tail deviation bound across `m` subsets of radius `σ`. -/
 theorem integral_sup'_gaussianWidthFinset_sub_le {m : ℕ} [NeZero m]
@@ -397,6 +251,41 @@ end BorellTIS
 
 section SudakovFernique
 
+private lemma lse_bounds_finset {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
+    {β : ℝ} (hβ : 0 < β) (f : ι → ℝ) :
+    s.sup' hs f ≤ β⁻¹ * Real.log (∑ i ∈ s, Real.exp (β * f i)) ∧
+    β⁻¹ * Real.log (∑ i ∈ s, Real.exp (β * f i)) ≤ s.sup' hs f + β⁻¹ * Real.log s.card := by
+  have hcard : (0 : ℝ) < s.card := by exact_mod_cast hs.card_pos
+  have hSpos : 0 < ∑ i ∈ s, Real.exp (β * f i) := Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hs
+  refine ⟨?_, ?_⟩
+  · obtain ⟨i₀, hi₀, heq⟩ := Finset.exists_mem_eq_sup' hs f
+    rw [heq, ← mul_le_mul_iff_right₀ hβ, mul_inv_cancel_left₀ hβ.ne']
+    exact Real.log_exp (β * f i₀) ▸ Real.log_le_log (Real.exp_pos _)
+      (Finset.single_le_sum (f := fun i ↦ Real.exp (β * f i)) (fun _ _ ↦ (Real.exp_pos _).le) hi₀)
+  · have h1 : ∑ i ∈ s, Real.exp (β * f i) ≤ ∑ _i ∈ s, Real.exp (β * s.sup' hs f) :=
+      Finset.sum_le_sum fun i hi ↦ Real.exp_le_exp.mpr
+        (mul_le_mul_of_nonneg_left (Finset.le_sup' (f := f) hi) hβ.le)
+    exact (mul_le_mul_of_nonneg_left ((Real.log_le_log hSpos (by simpa using h1)).trans_eq
+      (by rw [Real.log_mul hcard.ne' (Real.exp_pos _).ne', Real.log_exp]))
+        (inv_pos.mpr hβ).le).trans_eq (by field_simp [hβ.ne']; ring)
+
+private lemma integrable_lse_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
+    {β : ℝ} (hβ : 0 < β) (a : ι → E) :
+    Integrable (fun g ↦ β⁻¹ * Real.log (∑ i ∈ s, Real.exp (β * ⟪a i, g⟫))) (stdGaussian E) := by
+  have herr : 0 ≤ β⁻¹ * Real.log s.card :=
+    mul_nonneg (inv_pos.mpr hβ).le (Real.log_nonneg (by exact_mod_cast hs.card_pos))
+  refine ((integrable_sup'_inner_stdGaussian hs a).abs.add
+    (integrable_const (β⁻¹ * Real.log s.card))).mono'
+    (continuous_const.mul ((continuous_finsetSum _ fun i _ ↦ by fun_prop).log
+      fun _ ↦ (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hs).ne')).aestronglyMeasurable
+    (ae_of_all _ fun g ↦ ?_)
+  have ⟨hlo, hhi⟩ := lse_bounds_finset hs hβ (fun i ↦ ⟪a i, g⟫)
+  rw [Real.norm_eq_abs, abs_le]; simp only [Pi.add_apply]
+  constructor <;> linarith [neg_abs_le (s.sup' hs (fun i ↦ ⟪a i, g⟫)),
+    le_abs_self (s.sup' hs (fun i ↦ ⟪a i, g⟫))]
+
 private lemma integral_inner_mul_eq_integral_fderiv_stdGaussian
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {f : E → ℝ} {M D : ℝ}
@@ -412,10 +301,10 @@ private lemma integral_inner_mul_eq_integral_fderiv_stdGaussian
     obtain ⟨b, hb0⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq
       (𝕜 := ℝ) (E := E) (ι := Fin (Module.finrank ℝ E)) (by simp) (v := fun _ ↦ u) (s := {i0})
       (orthonormal_iff_ite.mpr fun x y ↦ by
-        have hxy : x = y := Subtype.ext ((Set.mem_singleton_iff.mp x.2).trans
-          (Set.mem_singleton_iff.mp y.2).symm)
+        have hxy : x = y := Subtype.ext ((Set.mem_singleton_iff.mp x.property).trans
+          (Set.mem_singleton_iff.mp y.property).symm)
         subst hxy; simp [hu_norm])
-    obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt i0.2)
+    obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt i0.isLt)
     let b' : OrthonormalBasis (Fin (d + 1)) ℝ E := b.reindex (finCongr hd)
     have hb0' : b' 0 = u := by
       simp only [b', OrthonormalBasis.reindex_apply]
@@ -805,163 +694,15 @@ private lemma gaussianWidthFinset_pair {E : Type*} [NormedAddCommGroup E] [Inner
     rcases le_total ⟪x, g⟫ ⟪y, g⟫ with h | h
     · rw [max_eq_right h, abs_of_nonpos (sub_nonpos.mpr h)]; ring
     · rw [max_eq_left h, abs_of_nonneg (sub_nonneg.mpr h)]; ring
-  have habs_int : ∫ g, |⟪x - y, g⟫| ∂stdGaussian E = ‖x - y‖ * Real.sqrt (2 / Real.pi) := by
-    let L : StrongDual ℝ E := innerSL ℝ (x - y)
-    have hmap : (stdGaussian E).map L = gaussianReal 0 (‖x - y‖₊ ^ 2) := by
-      rw [IsGaussian.map_eq_gaussianReal L, integral_strongDual_stdGaussian,
-        variance_dual_stdGaussian, innerSL_apply_norm]; congr 1; ext; simp [NNReal.coe_pow]
-    have h1 := integral_map (μ := stdGaussian E) L.continuous.measurable.aemeasurable
-      (f := fun r : ℝ ↦ |r|) continuous_abs.aestronglyMeasurable
-    rw [hmap, TauCeti.Probability.integral_abs_gaussianReal] at h1
-    change ∫ g, |L g| ∂stdGaussian E = _; rw [← h1]
-    simp only [NNReal.coe_pow, coe_nnNorm, mul_div_assoc, Real.sqrt_mul zero_le_two,
-      Real.sqrt_div (sq_nonneg _), Real.sqrt_sq (norm_nonneg _), Real.sqrt_div zero_le_two]; ring
   have hsum : Integrable (fun g ↦ ⟪x, g⟫ + ⟪y, g⟫) (stdGaussian E) :=
     (integrable_inner_stdGaussian x).add (integrable_inner_stdGaussian y)
   rw [hfun, integral_div, integral_add hsum (integrable_inner_stdGaussian (x - y)).abs,
     integral_add (integrable_inner_stdGaussian x) (integrable_inner_stdGaussian y),
-    integral_inner_stdGaussian, integral_inner_stdGaussian, zero_add, zero_add, habs_int,
-    dist_eq_norm, Real.sqrt_div zero_le_two, Real.sqrt_mul zero_le_two]
+    TauCeti.Probability.integral_inner_stdGaussian, TauCeti.Probability.integral_inner_stdGaussian,
+    zero_add, zero_add, TauCeti.Probability.integral_abs_inner_stdGaussian, dist_eq_norm,
+    Real.sqrt_div zero_le_two, Real.sqrt_mul zero_le_two]
   field_simp [(Real.sqrt_pos.mpr zero_lt_two).ne', (Real.sqrt_pos.mpr Real.pi_pos).ne']
-  rw [Real.sq_sqrt zero_le_two]
-
-/-- Lower bound on the expected maximum of `m ≥ 2` i.i.d. standard Gaussians. -/
-theorem const_mul_sqrt_log_le_integral_sup'_pi_gaussian {m : ℕ} (hm : 2 ≤ m) :
-    (1 / 256 : ℝ) * Real.sqrt (Real.log m) ≤
-      ∫ g : EuclideanSpace ℝ (Fin m),
-        Finset.univ.sup' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩) (fun i ↦ g i)
-        ∂stdGaussian (EuclideanSpace ℝ (Fin m)) := by
-  let _ : NeZero m := ⟨by omega⟩
-  let μ : Measure (Fin m → ℝ) := Measure.pi fun _ : Fin m ↦ gaussianReal 0 1
-  have hstd : stdGaussian (EuclideanSpace ℝ (Fin m)) = μ.map (WithLp.toLp 2) :=
-    (map_pi_eq_stdGaussian (ι := Fin m)).symm
-  rw [hstd, integral_map (WithLp.measurable_toLp 2 _).aemeasurable
-    (hstd ▸ (Continuous.finset_sup'_apply Finset.univ_nonempty
-      (f := fun i (g : EuclideanSpace ℝ (Fin m)) ↦ g.ofLp i)
-      fun i _ ↦ (EuclideanSpace.proj i).continuous).aestronglyMeasurable)]
-  rcases eq_or_lt_of_le hm with rfl | hm3
-  · let e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 (1 : ℝ)
-    let e₁ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 (1 : ℝ)
-    have hne : ({e₀, e₁} : Finset (EuclideanSpace ℝ (Fin 2))).Nonempty := ⟨e₀, by simp⟩
-    have hpair := gaussianWidthFinset_pair e₀ e₁
-    have hdist : dist e₀ e₁ = Real.sqrt 2 := by
-      rw [dist_eq_norm, ← Real.sqrt_sq (norm_nonneg _), norm_sub_sq_real]
-      simp [e₀, e₁, EuclideanSpace.inner_single_left]; norm_num
-    rw [gaussianWidthFinset_of_nonempty hne, hdist, Real.sqrt_mul zero_le_two,
-      div_mul_eq_div_div, div_self (Real.sqrt_pos.mpr zero_lt_two).ne', hstd,
-      integral_map (WithLp.measurable_toLp 2 _).aemeasurable (hstd ▸ (Continuous.finset_sup'_apply
-        hne (f := fun t (g : EuclideanSpace ℝ (Fin 2)) ↦ ⟪t, g⟫)
-        fun _ _ ↦ by fun_prop).aestronglyMeasurable)] at hpair
-    have heq : ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i : Fin 2 ↦ x i) ∂μ =
-        1 / Real.sqrt Real.pi := (integral_congr_ae (ae_of_all _ fun x ↦ by
-      refine le_antisymm (Finset.sup'_le _ _ fun i _ ↦ ?_) (Finset.sup'_le _ _ fun t ht ↦ ?_)
-      · fin_cases i
-        · simp [e₀, EuclideanSpace.inner_single_left]
-        · simp [e₁, EuclideanSpace.inner_single_left]
-      · rcases Finset.mem_insert.mp ht with rfl | ht
-        · simp [e₀, EuclideanSpace.inner_single_left]
-        · rw [Finset.mem_singleton.mp ht]
-          simp [e₁, EuclideanSpace.inner_single_left])).trans hpair
-    have hpi : 1 / 2 ≤ 1 / Real.sqrt Real.pi := by
-      rw [one_div_le_one_div zero_lt_two (Real.sqrt_pos.mpr Real.pi_pos)]
-      exact (Real.sqrt_le_sqrt (by linarith [Real.pi_lt_four] : Real.pi ≤ 4)).trans_eq
-        (by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two])
-    have hlog2 : Real.sqrt (Real.log 2) ≤ 1 :=
-      Real.sqrt_le_one.mpr (by linarith [Real.log_two_lt_d9])
-    rw [heq]; change (1 / 256 : ℝ) * Real.sqrt (Real.log 2) ≤ 1 / Real.sqrt Real.pi; linarith
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
-    have hk2 : 2 ≤ k := by omega
-    let _ : NeZero k := ⟨by omega⟩
-    let ν : Measure (Fin k → ℝ) := Measure.pi fun _ : Fin k ↦ gaussianReal 0 1
-    let M : (Fin (k + 1) → ℝ) → ℝ := fun x ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ x i)
-    let M' : (Fin k → ℝ) → ℝ := fun y ↦ Finset.univ.sup' Finset.univ_nonempty (fun j ↦ y j)
-    have hci : ∀ {n : ℕ} (i : Fin n), Integrable (fun x : Fin n → ℝ ↦ x i)
-        (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) := fun i ↦
-      (MeasureTheory.measurePreserving_eval (fun _ ↦ gaussianReal 0 1)
-        i).integrable_comp_of_integrable IsGaussian.integrable_id
-    have hM_int : Integrable M μ := integrable_finset_sup' _ fun i _ ↦ hci i
-    have hM'_pos : Integrable (fun y ↦ max (M' y) 0) ν :=
-      (integrable_finset_sup' _ fun j _ ↦ hci j).sup (integrable_const 0)
-    let e := (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 1) ↦ ℝ) 0).symm
-    have hmp : MeasurePreserving e ((gaussianReal 0 1).prod ν) μ :=
-      (measurePreserving_piFinSuccAbove (fun _ : Fin (k + 1) ↦ gaussianReal 0 1) 0).symm
-    have hsub_eq : ∫ x, M x ∂μ = ∫ x, (M x - x 0) ∂μ := by
-      have h0 : ∫ x, x (0 : Fin (k + 1)) ∂μ = 0 := by
-        rw [← hmp.integral_comp' (g := fun x : Fin (k + 1) → ℝ ↦ x 0)]
-        simpa [e] using integral_fun_fst (μ := gaussianReal 0 1) (ν := ν) id
-      rw [integral_sub hM_int (hci 0), h0, sub_zero]
-    have hsplit : (1 / 2 : ℝ) * ∫ y, max (M' y) 0 ∂ν ≤ ∫ x, M x ∂μ := by
-      have hind : ∫ r, (Iic (0 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) r ∂gaussianReal 0 1 = 1 / 2 := by
-        rw [integral_indicator measurableSet_Iic, setIntegral_const, smul_eq_mul, mul_one,
-          ← cdf_eq_real, TauCeti.Probability.cdf_gaussianReal_self 0 one_ne_zero]
-      rw [hsub_eq, ← hmp.integral_comp' (g := fun x ↦ M x - x 0), ← hind, ← integral_prod_mul]
-      refine integral_mono (((integrable_const (1 : ℝ)).indicator measurableSet_Iic).mul_prod
-          hM'_pos) ((hmp.integrable_comp_emb e.measurableEmbedding).mpr
-          (hM_int.sub (hci 0) : Integrable (fun x ↦ M x - x 0) μ)) fun ⟨r, y⟩ ↦ ?_
-      have h0le : 0 ≤ M (e (r, y)) - e (r, y) 0 :=
-        sub_nonneg.mpr (Finset.le_sup' (fun i ↦ e (r, y) i) (Finset.mem_univ 0))
-      by_cases hr : r ≤ 0
-      · rw [Set.indicator_of_mem (show r ∈ Iic 0 from hr), one_mul]
-        refine max_le (Finset.sup'_le _ _ fun j _ ↦ ?_) h0le
-        have hle := Finset.le_sup' (fun i ↦ e (r, y) i) (Finset.mem_univ j.succ)
-        have he0 : e (r, y) 0 = r := by simp [e]
-        have hej : e (r, y) j.succ = y j := by simp [e]
-        linarith
-      · rw [Set.indicator_of_notMem (by simpa using hr), zero_mul]; exact h0le
-    have habs_lb := TauCeti.Probability.sqrt_log_card_div_le_integral_sup'_abs
-      (iIndepFun_pi (X := fun _ : Fin k ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id)
-      (fun j ↦ ⟨(measurable_pi_apply j).aemeasurable,
-        (MeasureTheory.measurePreserving_eval (fun _ : Fin k ↦ gaussianReal 0 1) j).map_eq⟩)
-    simp only [Fintype.card_fin, id_eq] at habs_lb
-    let eneg : (Fin k → ℝ) ≃ᵐ (Fin k → ℝ) := MeasurableEquiv.neg (Fin k → ℝ)
-    have hmp_neg : MeasurePreserving eneg ν ν :=
-      MeasureTheory.measurePreserving_pi (fun _ : Fin k ↦ gaussianReal 0 1)
-        (fun _ : Fin k ↦ gaussianReal 0 1) fun _ ↦ (⟨measurable_neg,
-          by rw [gaussianReal_map_neg, neg_zero]⟩ :
-            MeasurePreserving (fun r : ℝ ↦ -r) (gaussianReal 0 1) (gaussianReal 0 1))
-    have hpos_symm : ∫ y, max (Finset.univ.sup' Finset.univ_nonempty (fun j ↦ -y j)) 0 ∂ν =
-        ∫ y, max (M' y) 0 ∂ν := by
-      simpa [M', eneg] using hmp_neg.integral_comp' (g := fun y ↦ max (M' y) 0)
-    have hM'_neg : Integrable (fun y ↦
-        max (Finset.univ.sup' Finset.univ_nonempty (fun j ↦ -y j)) 0) ν :=
-      (integrable_finset_sup' _ fun j _ ↦ (hci j).neg).sup (integrable_const 0)
-    have hpos_lb : Real.sqrt (Real.log k) / 64 ≤ ∫ y, max (M' y) 0 ∂ν := by
-      have h1 : ∫ y, Finset.univ.sup' Finset.univ_nonempty (fun j ↦ |y j|) ∂ν ≤
-          2 * ∫ y, max (M' y) 0 ∂ν := by
-        have hadd : Integrable (fun y ↦ max (M' y) 0 +
-            max (Finset.univ.sup' Finset.univ_nonempty (fun j ↦ -y j)) 0) ν :=
-          hM'_pos.add hM'_neg
-        refine (integral_mono (integrable_finset_sup' _ fun j _ ↦ (hci j).abs) hadd
-          fun y ↦ Finset.sup'_le _ _ fun j _ ↦ ?_).trans_eq
-          (by rw [integral_add hM'_pos hM'_neg, hpos_symm]; ring)
-        rcases le_total 0 (y j) with h | h
-        · rw [abs_of_nonneg h]
-          have hle1 : y j ≤ max (M' y) 0 :=
-            (Finset.le_sup' (fun l ↦ y l) (Finset.mem_univ j)).trans (le_max_left _ 0)
-          have hle2 : 0 ≤ max (Finset.univ.sup' Finset.univ_nonempty (fun l ↦ -y l)) 0 :=
-            le_max_right _ 0
-          linarith
-        · rw [abs_of_nonpos h]
-          have hle1 : -y j ≤ max (Finset.univ.sup' Finset.univ_nonempty (fun l ↦ -y l)) 0 :=
-            (Finset.le_sup' (fun l ↦ -y l) (Finset.mem_univ j)).trans (le_max_left _ 0)
-          have hle2 : 0 ≤ max (M' y) 0 := le_max_right _ 0
-          linarith
-      change Real.sqrt (Real.log k) / 32 ≤ _ at habs_lb; linarith
-    have hlog_k : Real.sqrt (Real.log (k + 1 : ℕ)) / 2 ≤ Real.sqrt (Real.log k) := by
-      have hsq : Real.log (k + 1 : ℕ) ≤ 4 * Real.log k := by
-        have hle : ((k + 1 : ℕ) : ℝ) ≤ (k : ℝ) ^ 2 := by
-          have : k + 1 ≤ k * k := by nlinarith
-          exact_mod_cast (by rwa [sq])
-        have h2 : Real.log ((k + 1 : ℕ) : ℝ) ≤ 2 * Real.log (k : ℝ) :=
-          (Real.log_le_log (by positivity) hle).trans_eq (by rw [Real.log_pow]; norm_num)
-        have hlognn : 0 ≤ Real.log (k : ℝ) :=
-          Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ k) : (1 : ℝ) ≤ k)
-        linarith
-      have h2 := Real.sqrt_le_sqrt hsq
-      rw [Real.sqrt_mul (by norm_num), show Real.sqrt 4 = 2 by
-        rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]] at h2
-      linarith
-    change (1 / 256 : ℝ) * Real.sqrt (Real.log (k + 1 : ℕ)) ≤ ∫ x, M x ∂μ; linarith
+  rw [Real.sq_sqrt zero_le_two, mul_comm]
 
 /-- **Sudakov minoration** on finite-dimensional real inner product spaces. -/
 theorem sudakov_minoration_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -993,12 +734,19 @@ theorem sudakov_minoration_inner {E : Type*} [NormedAddCommGroup E] [InnerProduc
       (Finset.le_sup' (fun j ↦ g j) hi) (by positivity)) ?_
     obtain ⟨i, hi, heq⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun j ↦ g j)
     exact heq ▸ Finset.le_sup' (fun j ↦ (a / Real.sqrt 2) * g j) hi
+  have hpi : (1 / 256 : ℝ) * Real.sqrt (Real.log m) ≤
+      ∫ g : EuclideanSpace ℝ (Fin m), Finset.univ.sup' Finset.univ_nonempty (fun i ↦ g i)
+        ∂stdGaussian (EuclideanSpace ℝ (Fin m)) :=
+    (by
+      have hnn : 0 ≤ Real.sqrt (Real.log m) := Real.sqrt_nonneg _
+      linarith : (1 / 256 : ℝ) * Real.sqrt (Real.log m) ≤ Real.sqrt (Real.log m) / 110).trans
+      (by simpa [Fintype.card_fin] using
+        TauCeti.Probability.sqrt_log_card_div_le_integral_sup'_stdGaussian (ι := Fin m))
   calc (1 / (256 * Real.sqrt 2)) * a * Real.sqrt (Real.log m)
       = (a / Real.sqrt 2) * ((1 / 256 : ℝ) * Real.sqrt (Real.log m)) := by ring
     _ ≤ ∫ g, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ⟪y i, g⟫)
           ∂stdGaussian (EuclideanSpace ℝ (Fin m)) :=
-        hy_eval ▸ mul_le_mul_of_nonneg_left
-          (const_mul_sqrt_log_le_integral_sup'_pi_gaussian hm) (by positivity)
+        hy_eval ▸ mul_le_mul_of_nonneg_left hpi (by positivity)
     _ ≤ ∫ g, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ⟪x i, g⟫) ∂stdGaussian E :=
         sudakov_fernique_le y x hcomp
 
@@ -1259,7 +1007,7 @@ theorem gaussianWidthFinset_le_six_mul_gamma2 (T : Finset E) :
         rwa [show ‖x - y‖₊ ^ 2 = (dist x y).toNNReal ^ 2 by ext; simp [dist_eq_norm]] at hsub
     exact integral_sup'_le_six_mul_gamma2_of_centered ⟨x₀, hx₀⟩ hx₀
       (fun t _ ↦ (innerSL ℝ t).continuous.measurable.aemeasurable)
-      (integrable_inner_stdGaussian x₀) (integral_inner_stdGaussian x₀) htail
+      (integrable_inner_stdGaussian x₀) (TauCeti.Probability.integral_inner_stdGaussian x₀) htail
       (isPseudoQuasiMetric_dist.ennrealGamma2_lt_top_of_finite T.finite_toSet).ne
   · rw [gaussianWidthFinset_def, dite_eq_right hT]
     exact mul_nonneg (by norm_num) (gamma2_nonneg _ _)
@@ -1293,9 +1041,9 @@ theorem ennrealGamma2_convexHull_le_const_mul_ennrealGamma2 (T : Set E) :
       linarith [norm_sub_norm_le x x₀, dist_eq_norm x x₀]
   have hfin_sub : ∀ B : Finset E, (B : Set E) ⊆ convexHull ℝ T →
       gaussianWidthFinset B ≤ 6 * gamma2 T (dist : E → E → ℝ) := fun B hB ↦ by
-    have hex : ∀ b : B, ∃ F : Finset E, (F : Set E) ⊆ T ∧ b.1 ∈ convexHull ℝ (F : Set E) :=
+    have hex : ∀ b : B, ∃ F : Finset E, (F : Set E) ⊆ T ∧ b.val ∈ convexHull ℝ (F : Set E) :=
       fun b ↦ by
-        have hb := convexHull_eq_union_convexHull_finite_subsets (R := ℝ) T ▸ hB b.2
+        have hb := convexHull_eq_union_convexHull_finite_subsets (R := ℝ) T ▸ hB b.property
         obtain ⟨F, hFT, hmem⟩ := mem_iUnion₂.mp hb
         exact ⟨F, hFT, hmem⟩
     choose F hFT hbF using hex

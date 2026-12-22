@@ -35,6 +35,11 @@ leading-digits bridge, all proved under standard Lean axioms:
   $\log_g a_n$ modulo one.
 - `Nat.leadingDigits_eq_iff_mantissa_mem`: equivalence between matching leading base-$g$ digits
   and base-$g$ mantissa membership.
+
+## References
+
+* Kübra Benli, Cécile Dartyge, Charlotte Dombrowsky, Paul Pollack, Lola Thompson, *On the digits
+  of the sum of proper divisors*, arXiv:2607.18981 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,13 +442,13 @@ private lemma norm_logExpAvg_int_eq_natAbs (s : ℕ → ℝ) (l : ℤ) (N : ℕ)
     rw [star_div₀, CircleMethod.star_stdExp, neg_mul, neg_neg, star_natCast]
 
 private lemma fourier_unitAddCircle_coe_apply (k : ℤ) (x : ℝ) :
-    @fourier (1 : ℝ) k (x : UnitAddCircle) = CircleMethod.stdExp ((k : ℝ) * x) := by
-  rw [fourier_coe_apply, CircleMethod.stdExp_def]; congr 1; push_cast; ring
+    @AddCircle.fourier (1 : ℝ) k (x : UnitAddCircle) = CircleMethod.stdExp ((k : ℝ) * x) := by
+  rw [AddCircle.fourier_coe_apply, CircleMethod.stdExp_def]; congr 1; push_cast; ring
 
 private lemma integral_fourier_unitAddCircle_eq_zero {k : ℤ} (hk : k ≠ 0) :
-    (∫ t : UnitAddCircle, @fourier (1 : ℝ) k t ∂AddCircle.haarAddCircle) = 0 := by
-  simpa [fourierCoeff, fourier_zero, neg_eq_zero, hk] using
-    congr_fun (fourierCoeff_fourier (T := (1 : ℝ)) 0) (-k)
+    (∫ t : UnitAddCircle, @AddCircle.fourier (1 : ℝ) k t ∂AddCircle.haarAddCircle) = 0 := by
+  simpa [AddCircle.fourierCoeff, AddCircle.fourier_zero, neg_eq_zero, hk] using
+    congr_fun (AddCircle.fourierCoeff_fourier (T := (1 : ℝ)) 0) (-k)
 
 private noncomputable def liftPeriodic (f : ℝ → ℝ) (hf : Continuous f)
     (hper : Function.Periodic f 1) : C(UnitAddCircle, ℂ) :=
@@ -478,12 +483,12 @@ private lemma integral_sub_unitAddCircle (f g : C(UnitAddCircle, ℂ)) :
     (∫ t : UnitAddCircle, (f - g) t ∂AddCircle.haarAddCircle) =
       (∫ t : UnitAddCircle, f t ∂AddCircle.haarAddCircle) -
         ∫ t : UnitAddCircle, g t ∂AddCircle.haarAddCircle := by
-  simpa only [ContinuousMap.sub_apply] using
+  simpa only [sub_apply] using
     MeasureTheory.integral_sub (integrable_unitAddCircle f) (integrable_unitAddCircle g)
 
 private lemma logCircleAvg_sub (s : ℕ → ℝ) (f g : C(UnitAddCircle, ℂ)) (N : ℕ) :
     logCircleAvg s (f - g) N = logCircleAvg s f N - logCircleAvg s g N := by
-  simp only [logCircleAvg, ContinuousMap.sub_apply, sub_div, Finset.sum_sub_distrib, mul_sub]
+  simp only [logCircleAvg, sub_apply, sub_div, Finset.sum_sub_distrib, mul_sub]
 
 private lemma logCircleAvg_discrepancy_decomp (s : ℕ → ℝ) (f g : C(UnitAddCircle, ℂ)) (N : ℕ) :
     logCircleAvg s f N - ∫ t : UnitAddCircle, f t ∂AddCircle.haarAddCircle =
@@ -518,7 +523,7 @@ private lemma norm_logCircleAvg_sub_integral_le {s : ℕ → ℝ} (f : C(UnitAdd
 private lemma tendsto_logCircleAvg_span {s : ℕ → ℝ}
     (hWeyl : ∀ l : ℕ, 1 ≤ l → Filter.Tendsto (logExpAvg s (l : ℝ)) Filter.atTop (nhds 0))
     {g : C(UnitAddCircle, ℂ)}
-    (hg : g ∈ Submodule.span ℂ (Set.range (@fourier (1 : ℝ)))) :
+    (hg : g ∈ Submodule.span ℂ (Set.range (@AddCircle.fourier (1 : ℝ)))) :
     Filter.Tendsto (logCircleAvg s g) Filter.atTop
       (nhds (∫ t : UnitAddCircle, g t ∂AddCircle.haarAddCircle)) := by
   refine Submodule.span_induction ?_ ?_ ?_ ?_ hg
@@ -528,14 +533,15 @@ private lemma tendsto_logCircleAvg_span {s : ℕ → ℝ}
           (((Real.log (N : ℝ))⁻¹ * ∑ n ∈ Finset.Icc 1 N, (n : ℝ)⁻¹ : ℝ) : ℂ))
           Filter.atTop (nhds (1 : ℂ)) :=
         Complex.continuous_ofReal.continuousAt.tendsto.comp harmonicRatio_tendsto_one
-      have hconst : (∫ t : UnitAddCircle, @fourier (1 : ℝ) 0 t ∂AddCircle.haarAddCircle) = 1 :=
-        by simp
+      have hconst :
+          (∫ t : UnitAddCircle, @AddCircle.fourier (1 : ℝ) 0 t ∂AddCircle.haarAddCircle) = 1 := by
+        simp
       rw [hconst]
       refine h1.congr fun N ↦ ?_
-      simp only [logCircleAvg, fourier_zero, one_div, Complex.ofReal_mul, Complex.ofReal_inv,
-        Complex.ofReal_sum, Complex.ofReal_natCast]
+      simp only [logCircleAvg, AddCircle.fourier_zero, one_div, Complex.ofReal_mul,
+        Complex.ofReal_inv, Complex.ofReal_sum, Complex.ofReal_natCast]
     · rw [integral_fourier_unitAddCircle_eq_zero hk]
-      have heq : logCircleAvg s (@fourier (1 : ℝ) k) = logExpAvg s (k : ℝ) := by
+      have heq : logCircleAvg s (@AddCircle.fourier (1 : ℝ) k) = logExpAvg s (k : ℝ) := by
         ext N; simp only [logCircleAvg, logExpAvg, fourier_unitAddCircle_coe_apply]
       rw [heq, tendsto_zero_iff_norm_tendsto_zero]
       simp_rw [norm_logExpAvg_int_eq_natAbs, ← tendsto_zero_iff_norm_tendsto_zero]
@@ -547,31 +553,31 @@ private lemma tendsto_logCircleAvg_span {s : ℕ → ℝ}
     exact tendsto_const_nhds
   · intro g₁ g₂ _ _ ih₁ ih₂
     have heq : logCircleAvg s (g₁ + g₂) = fun N ↦ logCircleAvg s g₁ N + logCircleAvg s g₂ N := by
-      ext N; simp only [logCircleAvg, ContinuousMap.add_apply, add_div, Finset.sum_add_distrib,
+      ext N; simp only [logCircleAvg, add_apply, add_div, Finset.sum_add_distrib,
         mul_add]
     have hint_add : (∫ t : UnitAddCircle, (g₁ + g₂) t ∂AddCircle.haarAddCircle) =
         (∫ t : UnitAddCircle, g₁ t ∂AddCircle.haarAddCircle) +
           ∫ t : UnitAddCircle, g₂ t ∂AddCircle.haarAddCircle := by
-      simpa only [ContinuousMap.add_apply] using
+      simpa only [add_apply] using
         MeasureTheory.integral_add (integrable_unitAddCircle g₁) (integrable_unitAddCircle g₂)
     rw [heq, hint_add]
     exact ih₁.add ih₂
   · intro c g₁ _ ih₁
     have heq : logCircleAvg s (c • g₁) = fun N ↦ c * logCircleAvg s g₁ N := by
-      ext N; simp only [logCircleAvg, ContinuousMap.smul_apply, smul_eq_mul, mul_div_assoc,
+      ext N; simp only [logCircleAvg, smul_apply, smul_eq_mul, mul_div_assoc,
         ← Finset.mul_sum]; ring
     have hint_smul : (∫ t : UnitAddCircle, (c • g₁) t ∂AddCircle.haarAddCircle) =
         c * ∫ t : UnitAddCircle, g₁ t ∂AddCircle.haarAddCircle := by
-      simpa only [ContinuousMap.smul_apply, smul_eq_mul] using
+      simpa only [smul_apply, smul_eq_mul] using
         MeasureTheory.integral_const_mul c g₁
     rw [heq, hint_smul]
     exact ih₁.const_mul c
 
 private lemma exists_fourier_span_norm_sub_lt (f : C(UnitAddCircle, ℂ)) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ g ∈ Submodule.span ℂ (Set.range (@fourier (1 : ℝ))), ‖f - g‖ < δ := by
-  have hmem : f ∈ closure (Submodule.span ℂ (Set.range (@fourier (1 : ℝ))) :
+    ∃ g ∈ Submodule.span ℂ (Set.range (@AddCircle.fourier (1 : ℝ))), ‖f - g‖ < δ := by
+  have hmem : f ∈ closure (Submodule.span ℂ (Set.range (@AddCircle.fourier (1 : ℝ))) :
       Set C(UnitAddCircle, ℂ)) := by
-    rw [← Submodule.topologicalClosure_coe, span_fourier_closure_eq_top]; trivial
+    rw [← Submodule.topologicalClosure_coe, AddCircle.span_fourier_closure_eq_top]; trivial
   obtain ⟨g, hg, hfg⟩ := Metric.mem_closure_iff.mp hmem δ hδ
   exact ⟨g, hg, by rwa [dist_eq_norm] at hfg⟩
 
@@ -837,7 +843,7 @@ theorem isLogEquidistributedModOne_iff_forall_continuousMap (s : ℕ → ℝ) :
   refine ⟨fun hWeyl f ↦ tendsto_logCircleAvg_of_tendsto_stdExp hWeyl f, fun hcont l hl ↦ ?_⟩
   have hk : (l : ℤ) ≠ 0 := by omega
   simpa only [integral_fourier_unitAddCircle_eq_zero hk, fourier_unitAddCircle_coe_apply,
-    Int.cast_natCast] using hcont (@fourier (1 : ℝ) (l : ℤ))
+    Int.cast_natCast] using hcont (@AddCircle.fourier (1 : ℝ) (l : ℤ))
 
 /-- Continuous $1$-periodic characterization of logarithmic equidistribution modulo $1$. -/
 theorem isLogEquidistributedModOne_iff_forall_periodic (s : ℕ → ℝ) :

@@ -68,6 +68,9 @@ future stopping horizon `K`.
   `doi:10.1007/s10107-019-01431-x`.
 * Y. Drori and A. Taylor, *On the oracle complexity of smooth strongly convex minimization*,
   J. Complexity **68** (2021), 101590, `doi:10.1016/j.jco.2021.101590`.
+* Jelena Diakonikolas, Puqian Wang, *Potential Function-based Framework for Making the Gradients
+  Small in Convex and Min-Max Optimization*, arXiv:2101.12101 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -87,9 +90,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 `g : E → E` and step-weight matrix `β : ℕ → ℕ → ℝ`, satisfying
 `x_k = x₀ - ∑ i ∈ Finset.range k, β i k • g x_i` for all `k : ℕ`. -/
 def spanFirstOrderIter (g : E → E) (β : ℕ → ℕ → ℝ) (x₀ : E) (k : ℕ) : E :=
-  x₀ - ∑ i ∈ (Finset.range k).attach, β i.1 k • g (spanFirstOrderIter g β x₀ i.1)
+  x₀ - ∑ i ∈ (Finset.range k).attach, β i.val k • g (spanFirstOrderIter g β x₀ i.val)
 termination_by k
-decreasing_by exact Finset.mem_range.mp i.2
+decreasing_by exact Finset.mem_range.mp i.property
 
 /-- Explicit finite-sum unfolding of `PaperLib.Optimization.spanFirstOrderIter` at iterate `k`. -/
 theorem spanFirstOrderIter_apply (g : E → E) (β : ℕ → ℕ → ℝ) (x₀ : E) (k : ℕ) :

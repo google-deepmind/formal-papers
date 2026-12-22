@@ -46,6 +46,11 @@ axioms, following Bousquet-Mélou, Claesson, Dukes, and Kitaev (2010) and Duncan
   `Combinatorics.card_ascentSequence_zero`, `Combinatorics.card_ascentSequence_one`,
   `Combinatorics.card_ascentSequence_two`, `Combinatorics.card_ascentSequence_three`,
   `Combinatorics.isAscentSequence_witness_not_avoids210`.
+
+## References
+
+* Sherry H. F. Yan, *Ascent sequences and 3-nonnesting set partitions*, arXiv:1208.1915 (2012)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -509,7 +514,7 @@ theorem avoidsWordPattern_twoOneZero_iff_avoids210 {α : Type*} [LinearOrder α]
     let i2 : Fin ([2, 1, 0] : List ℕ).length := ⟨2, by decide⟩
     have h21 : w.get (f i2) < w.get (f i1) := (hlt i2 i1).mpr (by decide)
     have h10 : w.get (f i1) < w.get (f i0) := (hlt i1 i0).mpr (by decide)
-    exact hw ⟨(f i0).1, (f i1).1, (f i2).1, (f i0).isLt, (f i1).isLt, (f i2).isLt,
+    exact hw ⟨(f i0).val, (f i1).val, (f i2).val, (f i0).isLt, (f i1).isLt, (f i2).isLt,
       f.strictMono (by decide : i0 < i1), f.strictMono (by decide : i1 < i2),
       by simpa [get_eq_getElem] using h21, by simpa [get_eq_getElem] using h10⟩
 
@@ -705,7 +710,7 @@ theorem ascentCount_expandRunsFin {α : Type*} [Preorder α] [DecidableLT α] {k
   exact hc i
 
 private theorem sum_Iio_eq_sum_take_ofFn {k : ℕ} (c : Fin k → ℕ) (m : Fin k) :
-    (∑ j < m, c j) = ((List.ofFn c).take m.1).sum := by
+    (∑ j < m, c j) = ((List.ofFn c).take m.val).sum := by
   induction k with
   | zero => exact m.elim0
   | succ n ih =>
@@ -892,7 +897,7 @@ namespace AscentSequence
 
 /-- Coercion of `AscentSequence n` to functions `Fin n → ℕ` via list indexing. -/
 instance instFunLike (n : ℕ) : FunLike (AscentSequence n) (Fin n) ℕ where
-  coe x i := x.toList[i.1]'(i.2.trans_eq x.length_toList.symm)
+  coe x i := x.toList[i.val]'(i.isLt.trans_eq x.length_toList.symm)
   coe_injective x y h := by
     cases x with
     | mk lx hlx _ =>
@@ -903,7 +908,7 @@ instance instFunLike (n : ℕ) : FunLike (AscentSequence n) (Fin n) ℕ where
 
 /-- Evaluation of `x : AscentSequence n` at `i : Fin n`. -/
 theorem apply_eq_getElem {n : ℕ} (x : AscentSequence n) (i : Fin n) :
-    x i = x.toList[i.1]'(i.2.trans_eq x.length_toList.symm) := by rfl
+    x i = x.toList[i.val]'(i.isLt.trans_eq x.length_toList.symm) := by rfl
 
 /-- Indexing `x.toList` agrees with function application on `Fin n`. -/
 theorem getElem_toList {n : ℕ} (x : AscentSequence n) (i : ℕ) (hi : i < x.toList.length) :
@@ -935,12 +940,12 @@ instance instFintype (n : ℕ) : Fintype (AscentSequence n) :=
       invFun := fun x ↦
         ⟨fun i ↦
           ⟨x i, by
-            have hi : i.1 < x.toList.length := i.2.trans_eq x.length_toList.symm
+            have hi : i.val < x.toList.length := i.isLt.trans_eq x.length_toList.symm
             have h1 := x.isAscentSequence.getElem_le_ascentCount_take_succ hi
-            have h2 := List.ascentCount_le_pred_length (x.toList.take (i.1 + 1))
-            have h3 : (x.toList.take (i.1 + 1)).length ≤ i.1 + 1 := List.length_take_le _ _
-            have h4 : x i = x.toList[i.1] := apply_eq_getElem x i
-            have h5 : i.1 < n := i.2
+            have h2 := List.ascentCount_le_pred_length (x.toList.take (i.val + 1))
+            have h3 : (x.toList.take (i.val + 1)).length ≤ i.val + 1 := List.length_take_le _ _
+            have h4 : x i = x.toList[i.val] := apply_eq_getElem x i
+            have h5 : i.val < n := i.isLt
             omega⟩,
           by rw [ofFn_apply]; exact x.isAscentSequence⟩
       left_inv := fun ⟨f, _⟩ ↦ by ext i; simp [apply_eq_getElem]
@@ -1164,7 +1169,7 @@ private theorem runCompress_expandRunList {α : Type*} [DecidableEq α] {xs : Li
       rw [runCompress_replicate_succ_append m a _ hne, ih hlen hchain.tail hcs]
 
 private theorem ofFn_getElem_eq {α : Type*} (l : List α) {m : ℕ} (hm : l.length = m) :
-    (List.ofFn fun i : Fin m ↦ l[i.1]'(i.2.trans_eq hm.symm)) = l := by
+    (List.ofFn fun i : Fin m ↦ l[i.val]'(i.isLt.trans_eq hm.symm)) = l := by
   subst hm; simp
 
 private theorem sigma_prim_ext {k₁ k₂ : ℕ}
@@ -1189,12 +1194,12 @@ private def packAscentRuns {n : ℕ} (x : AscentSequence (n + 1)) :
     have hpos : 0 < runs.length := List.length_pos_iff.mpr hruns_ne; omega
   let v := runs.map Prod.fst
   let cs := runs.map Prod.snd
-  let xf : Fin (k + 1) → ℕ := fun i ↦ v[i.1]'(i.2.trans_eq (by simp [v, hk]))
-  let cf : Fin (k + 1) → ℕ := fun i ↦ cs[i.1]'(i.2.trans_eq (by simp [cs, hk]))
+  let xf : Fin (k + 1) → ℕ := fun i ↦ v[i.val]'(i.isLt.trans_eq (by simp [v, hk]))
+  let cf : Fin (k + 1) → ℕ := fun i ↦ cs[i.val]'(i.isLt.trans_eq (by simp [cs, hk]))
   have hof_x : List.ofFn xf = v := ofFn_getElem_eq v (by simp [v, hk])
   have hof_c : List.ofFn cf = cs := ofFn_getElem_eq cs (by simp [cs, hk])
   have hc_pos : ∀ i : Fin (k + 1), 1 ≤ cf i := fun i ↦ by
-    have hmem : runs[i.1]'(i.2.trans_eq hk.symm) ∈ runs := List.getElem_mem _
+    have hmem : runs[i.val]'(i.isLt.trans_eq hk.symm) ∈ runs := List.getElem_mem _
     simpa [cf, cs] using pos_of_mem_runCompress hmem
   have hexp : expandRunsFin xf cf = x.toList := by
     rw [expandRunsFin_eq_expandRunList, hof_x, hof_c, expandRunList_runCompress]
@@ -1206,13 +1211,13 @@ private def packAscentRuns {n : ℕ} (x : AscentSequence (n + 1)) :
   ⟨⟨k, ⟨⟨v, by simp [v, hk], hv_asc⟩, isChain_fst_runCompress x.toList⟩, cf⟩, hc_pos, hc_sum⟩
 
 private theorem packAscentRuns_fst {n : ℕ} (x : AscentSequence (n + 1)) :
-    (packAscentRuns x).1.1 = (runCompress x.toList).length - 1 := rfl
+    (packAscentRuns x).val.1 = (runCompress x.toList).length - 1 := rfl
 
 private theorem packAscentRuns_toList {n : ℕ} (x : AscentSequence (n + 1)) :
-    (packAscentRuns x).1.2.1.toList = (runCompress x.toList).map Prod.fst := rfl
+    (packAscentRuns x).val.2.1.toList = (runCompress x.toList).map Prod.fst := rfl
 
 private theorem ofFn_packAscentRuns_snd {n : ℕ} (x : AscentSequence (n + 1)) :
-    List.ofFn (packAscentRuns x).1.2.2 = (runCompress x.toList).map Prod.snd := by
+    List.ofFn (packAscentRuns x).val.2.2 = (runCompress x.toList).map Prod.snd := by
   have hne : runCompress x.toList ≠ [] := fun h ↦ by
     have hx_nil := runCompress_eq_nil_iff.mp h
     have hlen := x.length_toList; simp [hx_nil] at hlen
@@ -1229,13 +1234,13 @@ def ascentSequenceRunEquiv (n : ℕ) :
         (∀ i, 1 ≤ p.2.2 i) ∧ ∑ i, p.2.2 i = n + 1} where
   toFun := packAscentRuns
   invFun p :=
-    ⟨expandRunsFin p.1.2.1 p.1.2.2, by rw [length_expandRunsFin, p.2.2], by
-      rw [isAscentSequence_expandRunsFin_iff p.1.2.1 p.1.2.2 p.2.1,
+    ⟨expandRunsFin p.val.2.1 p.val.2.2, by rw [length_expandRunsFin, p.property.2], by
+      rw [isAscentSequence_expandRunsFin_iff p.val.2.1 p.val.2.2 p.property.1,
         ← PrimitiveAscentSequence.coe_toAscentSequence, AscentSequence.ofFn_apply]
-      exact p.1.2.1.isAscentSequence⟩
+      exact p.val.2.1.isAscentSequence⟩
   left_inv x := by
     apply AscentSequence.ext_toList
-    change expandRunsFin (packAscentRuns x).1.2.1 (packAscentRuns x).1.2.2 = x.toList
+    change expandRunsFin (packAscentRuns x).val.2.1 (packAscentRuns x).val.2.2 = x.toList
     rw [expandRunsFin_eq_expandRunList, ← PrimitiveAscentSequence.coe_toAscentSequence,
       AscentSequence.ofFn_apply, packAscentRuns_toList, ofFn_packAscentRuns_snd,
       expandRunList_runCompress]
@@ -1247,7 +1252,7 @@ def ascentSequenceRunEquiv (n : ℕ) :
         rw [isAscentSequence_expandRunsFin_iff prim cf hc_pos,
           ← PrimitiveAscentSequence.coe_toAscentSequence, AscentSequence.ofFn_apply]
         exact prim.isAscentSequence⟩
-    change (packAscentRuns y).1 = ⟨k, prim, cf⟩
+    change (packAscentRuns y).val = ⟨k, prim, cf⟩
     have hrc : runCompress y.toList = prim.toList.zip (List.ofFn cf) := by
       change runCompress (expandRunsFin prim cf) = prim.toList.zip (List.ofFn cf)
       rw [expandRunsFin_eq_expandRunList, ← PrimitiveAscentSequence.coe_toAscentSequence,
@@ -1266,28 +1271,28 @@ def ascentSequenceRunEquiv (n : ℕ) :
 /-- Under `ascentSequenceRunEquiv`, $210$-avoidance on a nonempty ascent sequence is equivalent
 to $210$-avoidance on its underlying primitive ascent sequence. -/
 theorem avoids210_ascentSequenceRunEquiv_iff (n : ℕ) (x : AscentSequence (n + 1)) :
-    (ascentSequenceRunEquiv n x).1.2.1.Avoids210 ↔ x.Avoids210 := by
+    (ascentSequenceRunEquiv n x).val.2.1.Avoids210 ↔ x.Avoids210 := by
   rw [PrimitiveAscentSequence.avoids210_iff, AscentSequence.avoids210_iff]
-  have hlist : (ascentSequenceRunEquiv n x).1.2.1.toList =
-      List.ofFn ⇑(packAscentRuns x).1.2.1 := by
+  have hlist : (ascentSequenceRunEquiv n x).val.2.1.toList =
+      List.ofFn ⇑(packAscentRuns x).val.2.1 := by
     rw [← PrimitiveAscentSequence.coe_toAscentSequence, AscentSequence.ofFn_apply]
     rfl
-  have hexp : expandRunsFin (packAscentRuns x).1.2.1 (packAscentRuns x).1.2.2 = x.toList :=
+  have hexp : expandRunsFin (packAscentRuns x).val.2.1 (packAscentRuns x).val.2.2 = x.toList :=
     congrArg AscentSequence.toList ((ascentSequenceRunEquiv n).left_inv x)
-  rw [hlist, ← avoids210_expandRunsFin_iff _ _ (packAscentRuns x).2.1, hexp]
+  rw [hlist, ← avoids210_expandRunsFin_iff _ _ (packAscentRuns x).property.1, hexp]
 
 /-- Underlying list of `(ascentSequenceRunEquiv n).symm p` is `expandRunsFin`. -/
 @[simp]
 theorem ascentSequenceRunEquiv_symm_toList (n : ℕ)
     (p : {p : Σ k : ℕ, PrimitiveAscentSequence (k + 1) × (Fin (k + 1) → ℕ) //
       (∀ i, 1 ≤ p.2.2 i) ∧ ∑ i, p.2.2 i = n + 1}) :
-    ((ascentSequenceRunEquiv n).symm p).toList = expandRunsFin p.1.2.1 p.1.2.2 := by
+    ((ascentSequenceRunEquiv n).symm p).toList = expandRunsFin p.val.2.1 p.val.2.2 := by
   rfl
 
 /-- Expanding the run decomposition `(ascentSequenceRunEquiv n x)` recovers `x.toList`. -/
 @[simp]
 theorem expandRunsFin_ascentSequenceRunEquiv (n : ℕ) (x : AscentSequence (n + 1)) :
-    expandRunsFin (ascentSequenceRunEquiv n x).1.2.1 (ascentSequenceRunEquiv n x).1.2.2 =
+    expandRunsFin (ascentSequenceRunEquiv n x).val.2.1 (ascentSequenceRunEquiv n x).val.2.2 =
       x.toList :=
   congrArg AscentSequence.toList ((ascentSequenceRunEquiv n).left_inv x)
 

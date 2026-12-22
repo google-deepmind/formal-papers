@@ -63,6 +63,11 @@ real-valued functions `MeasureTheory.BoundedBorelMap X ℝ` and Markov kernels
   `MeasureTheory.BoundedBorelMap.exists_pos_norm_le_one_op_const_iInf`.
 - `MeasureTheory.BoundedBorelMap.exists_kernelCLM_witness_bool`,
   `MeasureTheory.BoundedBorelMap.exists_pos_norm_le_one_functional_iSup_witness_bool`.
+
+## References
+
+* Jongmin Lee, Ernest K. Ryu, *Accelerating Value Iteration with Anchoring*, arXiv:2305.16569
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

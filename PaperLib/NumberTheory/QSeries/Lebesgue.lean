@@ -29,6 +29,11 @@ coefficient-extraction bridges for `pentagonalSeries`, `signedPentagonalSeries`,
   `PowerSeries.coeff_mul_expand_two_ramanujanPhi`,
   `PowerSeries.coeff_mul_expand_two_rescale_neg_one_ramanujanPhi`: instantiated finite-support
   `finsum` coefficient formulas.
+
+## References
+
+* M. J. Kronenburg, *Computation of $P(n,m)$, the Number of Integer Partitions of $n$ into
+  Exactly $m$ Parts*, arXiv:2205.04988 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

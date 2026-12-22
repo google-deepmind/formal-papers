@@ -35,6 +35,12 @@ on the edge-bundle combinatorics and Dirichlet environment laws of
   `length_reverseArrowWalk`, `reverseArrowWalk_reverseArrowWalk`, `walkProd`,
   `walkProd_timeRevEnv_reverseArrowWalk`, `walkProd_timeRevEnv_reverseArrowWalk_eq`,
   `bidirCycleFin3`, `bidirCycleEnvFin3`, `bidirCycleFin3_timeRevEnv_witness`.
+
+## References
+
+* Alejandro F. Ramírez, Santiago Saglietti, Lingyun Shao, *A non-oriented first passage
+  percolation model and statistical invariance by time reversal*, arXiv:2310.17123 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,7 +74,7 @@ private lemma measurable_treeWeightSum (r : V) :
   have heq : (fun P : Matrix V V ℝ ↦ P.treeWeightSum r) =
       let _ := Classical.decPred (Matrix.IsInArborescence r)
       fun P ↦ ∑ f : {f : V → V // Matrix.IsInArborescence r f},
-        ∏ x ∈ univ.erase r, P x (f.1 x) := by
+        ∏ x ∈ univ.erase r, P x (f.val x) := by
     ext P; rw [Matrix.treeWeightSum_def]; simp_rw [Matrix.arborescenceWeight_def]
   rw [heq]
   exact Finset.measurable_sum _ fun f _ ↦
@@ -136,21 +142,21 @@ $\check{\omega}(y, \check{e}) = (\pi^\omega(x) / \pi^\omega(y)) \, \omega(x, e)$
 outgoing edge $\check{e} = (y, x)$ leaving $y$. -/
 noncomputable def timeRevEnv (G : Digraph V) [DecidableRel G.Adj] (ω : Env G) : Env G.reverse :=
   fun y ↦ WithLp.toLp 2 fun er ↦
-    (stationaryVec (envMatrix G ω) er.1.1.2 / stationaryVec (envMatrix G ω) y) *
-      ω er.1.1.2 ⟨⟨(er.1.1.2, y), G.adj_of_reverse_outEdge er⟩, rfl⟩
+    (stationaryVec (envMatrix G ω) er.val.val.2 / stationaryVec (envMatrix G ω) y) *
+      ω er.val.val.2 ⟨⟨(er.val.val.2, y), G.adj_of_reverse_outEdge er⟩, rfl⟩
 
 /-- Definitional unfolding of `ProbabilityTheory.timeRevEnv`. -/
 lemma timeRevEnv_def (G : Digraph V) [DecidableRel G.Adj] (ω : Env G) :
     timeRevEnv G ω = fun y ↦ WithLp.toLp 2 fun er ↦
-      (stationaryVec (envMatrix G ω) er.1.1.2 / stationaryVec (envMatrix G ω) y) *
-        ω er.1.1.2 ⟨⟨(er.1.1.2, y), G.adj_of_reverse_outEdge er⟩, rfl⟩ := rfl
+      (stationaryVec (envMatrix G ω) er.val.val.2 / stationaryVec (envMatrix G ω) y) *
+        ω er.val.val.2 ⟨⟨(er.val.val.2, y), G.adj_of_reverse_outEdge er⟩, rfl⟩ := rfl
 
 /-- Coordinate evaluation of `timeRevEnv G ω` at vertex `y` and reversed outgoing edge `er`. -/
 @[simp, grind =] theorem timeRevEnv_apply (G : Digraph V) [DecidableRel G.Adj] (ω : Env G) (y : V)
     (er : G.reverse.OutEdge y) :
     timeRevEnv G ω y er =
-      (stationaryVec (envMatrix G ω) er.1.1.2 / stationaryVec (envMatrix G ω) y) *
-        ω er.1.1.2 ⟨⟨(er.1.1.2, y), G.adj_of_reverse_outEdge er⟩, rfl⟩ := rfl
+      (stationaryVec (envMatrix G ω) er.val.val.2 / stationaryVec (envMatrix G ω) y) *
+        ω er.val.val.2 ⟨⟨(er.val.val.2, y), G.adj_of_reverse_outEdge er⟩, rfl⟩ := rfl
 
 /-- Transition-matrix entries of the time-reversed environment satisfy
 `envMatrix G.reverse (timeRevEnv G ω) y x = (π(x) / π(y)) * envMatrix G ω x y`. -/
@@ -172,11 +178,12 @@ lemma timeRevEnv_def (G : Digraph V) [DecidableRel G.Adj] (ω : Env G) :
   refine measurable_pi_iff.mpr fun er ↦ ?_
   have hstat (z : V) : Measurable fun ω : Env G ↦ stationaryVec (envMatrix G ω) z :=
     (measurable_stationaryVec_apply z).comp (measurable_envMatrix G)
-  let e : G.OutEdge er.1.1.2 := ⟨⟨(er.1.1.2, y), G.adj_of_reverse_outEdge er⟩, rfl⟩
-  have heval : Measurable fun ω : Env G ↦ ω er.1.1.2 e :=
+  let e : G.OutEdge er.val.val.2 := ⟨⟨(er.val.val.2, y), G.adj_of_reverse_outEdge er⟩, rfl⟩
+  have heval : Measurable fun ω : Env G ↦ ω er.val.val.2 e :=
     ((measurable_pi_apply e).comp
-      (WithLp.measurable_ofLp 2 (G.OutEdge er.1.1.2 → ℝ))).comp (measurable_pi_apply er.1.1.2)
-  exact ((hstat er.1.1.2).div (hstat y)).mul heval
+      (WithLp.measurable_ofLp 2 (G.OutEdge er.val.val.2 →
+          ℝ))).comp (measurable_pi_apply er.val.val.2)
+  exact ((hstat er.val.val.2).div (hstat y)).mul heval
 
 /-- On a nonempty strongly connected digraph `G`, `timeRevEnv G` maps `posSimplexEnv G` into
 `posSimplexEnv G.reverse`. -/
@@ -186,7 +193,7 @@ theorem timeRevEnv_mem_posSimplexEnv [Nonempty V] {G : Digraph V} [DecidableRel 
   have hpos := stationaryVec_envMatrix_pos hconn hω
   have hstat := (isStationaryMeasure_iff _ _).mp (isStationaryMeasure_stationaryVec_envMatrix hω)
   refine ⟨fun y er ↦ ?_, fun y ↦ ?_⟩
-  · rw [timeRevEnv_apply]; exact mul_pos (div_pos (hpos er.1.1.2) (hpos y)) (hω.1 _ _)
+  · rw [timeRevEnv_apply]; exact mul_pos (div_pos (hpos er.val.val.2) (hpos y)) (hω.1 _ _)
   · rw [← sum_envMatrix_row G.reverse (timeRevEnv G ω) y]
     simp_rw [envMatrix_timeRevEnv, div_mul_eq_mul_div, ← Finset.sum_div]
     rw [show (∑ x : V, stationaryVec (envMatrix G ω) x * envMatrix G ω x y) =
@@ -232,12 +239,12 @@ theorem timeRevEnv_timeRevEnv_apply [Nonempty V] {G : Digraph V} [DecidableRel G
     (hconn : ∀ x y : V, TransGen G.Adj x y) {ω : Env G} (hω : ω ∈ posSimplexEnv G)
     (x : V) (e : G.OutEdge x) :
     (timeRevEnv G.reverse (timeRevEnv G ω) : Env G) x e = ω x e := by
-  have hadj : G.Adj x e.1.1.2 := Digraph.OutEdge.adj_target e
-  have hadjrr : G.reverse.reverse.Adj x e.1.1.2 := hadj
-  have hmat : envMatrix G.reverse.reverse (timeRevEnv G.reverse (timeRevEnv G ω)) x e.1.1.2 =
-      envMatrix G ω x e.1.1.2 := by rw [envMatrix_timeRevEnv_timeRevEnv hconn hω]
+  have hadj : G.Adj x e.val.val.2 := Digraph.OutEdge.adj_target e
+  have hadjrr : G.reverse.reverse.Adj x e.val.val.2 := hadj
+  have hmat : envMatrix G.reverse.reverse (timeRevEnv G.reverse (timeRevEnv G ω)) x e.val.val.2 =
+      envMatrix G ω x e.val.val.2 := by rw [envMatrix_timeRevEnv_timeRevEnv hconn hω]
   rw [envMatrix_apply_of_adj G.reverse.reverse _ hadjrr, envMatrix_apply_of_adj G _ hadj] at hmat
-  have he : (⟨⟨(x, e.1.1.2), hadj⟩, rfl⟩ : G.OutEdge x) = e := by
+  have he : (⟨⟨(x, e.val.val.2), hadj⟩, rfl⟩ : G.OutEdge x) = e := by
     rcases e with ⟨⟨⟨_, _⟩, _⟩, rfl⟩; rfl
   exact he ▸ hmat
 
@@ -412,16 +419,16 @@ lemma bidirCycleFin3_def : bidirCycleFin3 = ⟨fun i j : Fin 3 ↦ i ≠ j⟩ :=
 /-- Asymmetric environment on `bidirCycleFin3` assigning probability `2 / 3` to each clockwise step
 `i → i + 1` and `1 / 3` to each counterclockwise step `i → i + 2`. -/
 noncomputable def bidirCycleEnvFin3 : Env bidirCycleFin3 :=
-  fun x ↦ WithLp.toLp 2 fun e ↦ if e.1.1.2 = x + 1 then (2 / 3 : ℝ) else (1 / 3 : ℝ)
+  fun x ↦ WithLp.toLp 2 fun e ↦ if e.val.val.2 = x + 1 then (2 / 3 : ℝ) else (1 / 3 : ℝ)
 
 /-- Definitional unfolding of `ProbabilityTheory.bidirCycleEnvFin3`. -/
 lemma bidirCycleEnvFin3_def :
     bidirCycleEnvFin3 = fun x ↦
-      WithLp.toLp 2 fun e ↦ if e.1.1.2 = x + 1 then (2 / 3 : ℝ) else (1 / 3 : ℝ) := rfl
+      WithLp.toLp 2 fun e ↦ if e.val.val.2 = x + 1 then (2 / 3 : ℝ) else (1 / 3 : ℝ) := rfl
 
 /-- Pointwise evaluation of `bidirCycleEnvFin3`. -/
 @[simp] theorem bidirCycleEnvFin3_apply (x : Fin 3) (e : bidirCycleFin3.OutEdge x) :
-    bidirCycleEnvFin3 x e = if e.1.1.2 = x + 1 then (2 / 3 : ℝ) else (1 / 3 : ℝ) := rfl
+    bidirCycleEnvFin3 x e = if e.val.val.2 = x + 1 then (2 / 3 : ℝ) else (1 / 3 : ℝ) := rfl
 
 private lemma transGen_bidirCycleFin3 (x y : Fin 3) : TransGen bidirCycleFin3.Adj x y := by
   by_cases hxy : x = y
@@ -458,7 +465,7 @@ theorem bidirCycleFin3_timeRevEnv_witness :
     fin_cases x <;> simp [Fin.sum_univ_three, Digraph.weightMatrix_def]
   have hdiv_ne : ∃ a : bidirCycleFin3.Edge → ℝ, ∃ x : Fin 3,
       bidirCycleFin3.divergence a x ≠ 0 := by
-    refine ⟨fun e ↦ if e.1 = (0, 1) then 1 else 0, 0, ?_⟩
+    refine ⟨fun e ↦ if e.val = (0, 1) then 1 else 0, 0, ?_⟩
     rw [Digraph.divergence_def, ← Digraph.outWeight_weightMatrix, ← Digraph.inWeight_weightMatrix,
       Matrix.outWeight_def, Matrix.inWeight_def]
     simp [Fin.sum_univ_three, Digraph.weightMatrix_def]

@@ -45,17 +45,17 @@ characterization of weak mixing, and strong mixing of one-sided Bernoulli shifts
 
 ## Source correspondence
 
-- `\label{sec:mixing}`:
+-
   `MeasureTheory.IsStronglyMixing.prod`, `MeasureTheory.IsWeaklyMixing.prod`,
   `MeasureTheory.MeasurePreserving.isWeaklyMixing_iff_ergodic_prod_self`,
   `MeasureTheory.MeasurePreserving.isWeaklyMixing_prod_self_tfae`,
   `MeasureTheory.Measure.isStronglyMixing_shift_infinitePi_const`.
-- `\label{subsec:mixing_products}`, `\label{thm:mixing_products}`:
+-:
   `MeasureTheory.IsStronglyMixing.prod`, `MeasureTheory.IsWeaklyMixing.prod`,
   `MeasureTheory.MeasurePreserving.isWeaklyMixing_iff_ergodic_prod_self`,
   `MeasureTheory.MeasurePreserving.isWeaklyMixing_iff_isWeaklyMixing_prod_self`,
   `MeasureTheory.MeasurePreserving.isWeaklyMixing_prod_self_tfae`.
-- `\label{subsec:bernoulli_and_separation}`, `\label{thm:bernoulli_shift_mixing_and_separation}`:
+-:
   `MeasureTheory.Measure.isStronglyMixing_shift_of_iIndepFun`,
   `MeasureTheory.Measure.isStronglyMixing_shift_infinitePi_const`,
   `MeasureTheory.Measure.isWeaklyMixing_shift_infinitePi_const`,
@@ -63,6 +63,11 @@ characterization of weak mixing, and strong mixing of one-sided Bernoulli shifts
   `MeasureTheory.not_isStronglyMixing_not_uniformBoolMeasure`,
   `MeasureTheory.exists_nontrivial_isStronglyMixing`,
   `MeasureTheory.exists_nontrivial_ergodic_and_not_isWeaklyMixing`.
+
+## References
+
+* Mark Holmes, Thomas S. Salisbury, *The velocity is deterministic in random walk in 2-valued
+  i.i.d. random environment*, arXiv:2610.40464 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -378,12 +383,12 @@ theorem isStronglyMixing_shift_of_iIndepFun (m : Measure (ℕ → α)) [IsProbab
   have hA_meas : MeasurableSet[TauCeti.Probability.blockSigma Z ↑(I.image (· + n))]
       ((TauCeti.Probability.shift α)^[n] ⁻¹' cylinder I S) := by
     have hmap : Measurable[TauCeti.Probability.blockSigma Z ↑(I.image (· + n))]
-        (fun x : ℕ → α ↦ fun i : I ↦ Z (i.1 + n) x) :=
+        (fun x : ℕ → α ↦ fun i : I ↦ Z (i.val + n) x) :=
       @Measurable.of_eval _ _ _ (TauCeti.Probability.blockSigma Z ↑(I.image (· + n))) _ _
         fun i ↦ TauCeti.Probability.measurable_blockSigma_of_mem (Z := Z)
-          (Finset.mem_coe.mpr (Finset.mem_image_of_mem (· + n) i.2))
+          (Finset.mem_coe.mpr (Finset.mem_image_of_mem (· + n) i.property))
     have hpre : (TauCeti.Probability.shift α)^[n] ⁻¹' cylinder I S =
-        (fun x : ℕ → α ↦ fun i : I ↦ Z (i.1 + n) x) ⁻¹' S := by
+        (fun x : ℕ → α ↦ fun i : I ↦ Z (i.val + n) x) ⁻¹' S := by
       ext x
       simp [cylinder, Finset.restrict_def, Z, TauCeti.Probability.shift_iterate_apply]
     rw [hpre]

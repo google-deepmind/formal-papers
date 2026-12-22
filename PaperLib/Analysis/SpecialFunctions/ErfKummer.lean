@@ -36,6 +36,11 @@ function `₁F₁ (1 / 2) (3 / 2)`, and the regularized Gaussian error factors
   `Real.strictMonoOn_one_add_two_mul_exp_mul_gaussianErfFactor`,
   `Real.one_add_two_mul_exp_mul_gaussianErfFactor_pos`: Gaussian error factors, piecewise
   links, regularity, ODE, monotonicity, and weighted positivity.
+
+## References
+
+* Philip J. Morrison, Yoshifumi Kimura, *A Hamiltonian description of finite-time singularity in
+  Euler's fluid equations*, arXiv:2011.10864 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

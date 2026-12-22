@@ -104,6 +104,8 @@ standard Lean axioms:
   Algebr. Represent. Theory (2012), `doi:10.1007/s10468-011-9330-2`.
 * M. Lanzilotta and G. Mata, *Igusa–Todorov functions for Artin algebras*, J. Pure Appl. Algebra
   (2017), `doi:10.1016/j.jpaa.2017.03.012`.
+* Xiaojin Zhang, Panyue Zhou, *Igusa--Todorov Algebras and the Auslander--Reiten Conjecture*,
+  arXiv:2609.14453 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +241,7 @@ private theorem isProjectiveCover_of_equiv {P P' M M' : Type*}
     have hker : LinearMap.ker ((eM : M →ₗ[A] M') ∘ₗ f ∘ₗ (eP : P' →ₗ[A] P)) =
         (LinearMap.ker f).map (eP.symm : P →ₗ[A] P') := by
       ext x
-      simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         map_eq_zero_iff _ eM.injective, Submodule.mem_map]
       constructor
       · intro hx
@@ -355,7 +357,7 @@ theorem isProjectiveCover_biprod {P₁ P₂ M₁ M₂ : ModuleCat.{u} A}
         (eP : (P₁ ⊞ P₂ : ModuleCat.{u} A) →ₗ[A] (∀ b, P b)) := by
     ext x
     apply eM.symm.injective
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, eM.symm_apply_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, eM.symm_apply_apply]
     ext b
     cases b
     · have h2 : (eM.symm ((biprod.map f₁ f₂) x)) false =
@@ -439,7 +441,7 @@ def syzygyIsoKer (M : ModuleCat.{u} A) :
 theorem syzygyIncl_comp_syzygyCoverHom (M : ModuleCat.{u} A) :
     syzygyIncl M ≫ syzygyCoverHom M = 0 := by
   ext x
-  exact x.2
+  exact x.property
 
 /-- The inclusion `syzygyIncl M` equals `(syzygyIsoKer M).hom` followed by the kernel subtype. -/
 theorem syzygyIncl_eq_syzygyIsoKer (M : ModuleCat.{u} A) :
@@ -659,10 +661,10 @@ private theorem nonempty_iso_syzygy_biproduct_type0 {ι : Type} [Finite ι]
           have := eM.injective (hx.trans eM.map_zero.symm)
           exact congrFun this i⟩
       invFun := fun y ↦
-        ⟨eP.symm fun i ↦ (y i).1, by
-          change eM (g_pi (eP (eP.symm fun i ↦ (y i).1))) = 0
+        ⟨eP.symm fun i ↦ (y i).val, by
+          change eM (g_pi (eP (eP.symm fun i ↦ (y i).val))) = 0
           rw [eP.apply_symm_apply]
-          have h0 : g_pi (fun i ↦ (y i).1) = 0 := by ext i; exact (y i).2
+          have h0 : g_pi (fun i ↦ (y i).val) = 0 := by ext i; exact (y i).property
           rw [h0, eM.map_zero]⟩
       left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext (eP.symm_apply_apply x)
       right_inv := fun y ↦ funext fun i ↦ Subtype.ext (congrFun (eP.apply_symm_apply _) i)
@@ -900,21 +902,21 @@ theorem exists_basic_nonprojective_decomposition [IsArtinianRing A]
       ((ModuleCat.epi_iff_surjective _).mp inferInstance)
   let S := { x : Skeleton (NonprojectiveIndec A).FullSubcategory //
     additiveClosure V ((fromSkeleton _).obj x).obj }
-  have hS_inj : ∀ x : S, ∃ i : Fin nV, Nonempty (((fromSkeleton _).obj x.1).obj ≅ RV i) := by
+  have hS_inj : ∀ x : S, ∃ i : Fin nV, Nonempty (((fromSkeleton _).obj x.val).obj ≅ RV i) := by
     intro x
-    obtain ⟨k, ⟨rk⟩⟩ := additiveClosure_iff.mp x.2
+    obtain ⟨k, ⟨rk⟩⟩ := additiveClosure_iff.mp x.property
     let fam : Fin k × Fin nV → ModuleCat.{u} A := fun p ↦ RV p.2
     let iso_k : (⨁ fun _ : Fin k ↦ V) ≅ ⨁ fam :=
       (biproduct.mapIso fun _ ↦ eV) ≪≫ (biproductProdIso fam).symm
     obtain ⟨⟨_, i⟩, hi⟩ := retract_biproduct_indecomposable
-      ((fromSkeleton _).obj x.1).property.2.1 (fun p : Fin k × Fin nV ↦ ⟨hRVfin p.2, hRVind p.2⟩)
+      ((fromSkeleton _).obj x.val).property.2.1 (fun p : Fin k × Fin nV ↦ ⟨hRVfin p.2, hRVind p.2⟩)
       (rk.trans iso_k.retract)
     exact ⟨i, hi⟩
   choose g hg using hS_inj
   have hg_inj : Function.Injective g := by
     intro x y hxy
     apply Subtype.ext
-    have hiso : Nonempty (((fromSkeleton _).obj x.1).obj ≅ ((fromSkeleton _).obj y.1).obj) :=
+    have hiso : Nonempty (((fromSkeleton _).obj x.val).obj ≅ ((fromSkeleton _).obj y.val).obj) :=
       ⟨(hg x).some ≪≫ eqToIso (congrArg RV hxy) ≪≫ (hg y).some.symm⟩
     exact skeleton_skeletal _
       ⟨(fromSkeleton _).preimageIso ((NonprojectiveIndec A).fullyFaithfulι.preimageIso hiso.some)⟩
@@ -924,9 +926,9 @@ theorem exists_basic_nonprojective_decomposition [IsArtinianRing A]
     rw [nonprojectiveSupportCard_def, Nat.card_eq_fintype_card]
   let equivFin : Fin (nonprojectiveSupportCard V) ≃ S := (Fintype.equivFinOfCardEq hcard).symm
   let U : Fin (nonprojectiveSupportCard V) → ModuleCat.{u} A :=
-    fun α ↦ ((fromSkeleton _).obj (equivFin α).1).obj
-  refine ⟨U, fun α ↦ ((fromSkeleton _).obj (equivFin α).1).property, fun α β hab ⟨e⟩ ↦ ?_,
-    fun α ↦ (equivFin α).2, fun M hM ↦ ?_⟩
+    fun α ↦ ((fromSkeleton _).obj (equivFin α).val).obj
+  refine ⟨U, fun α ↦ ((fromSkeleton _).obj (equivFin α).val).property, fun α β hab ⟨e⟩ ↦ ?_,
+    fun α ↦ (equivFin α).property, fun M hM ↦ ?_⟩
   · apply hab
     apply equivFin.injective
     apply Subtype.ext
@@ -950,16 +952,16 @@ theorem exists_basic_nonprojective_decomposition [IsArtinianRing A]
       (additiveClosure V).prop_of_retract
         ⟨biproduct.ι RM i ≫ eM.inv, eM.hom ≫ biproduct.π RM i, by simp⟩ hM
     let isProj (i : Fin nM) : Prop := Projective (RM i)
-    let P := ⨁ fun i : { i : Fin nM // isProj i } ↦ RM i.1
+    let P := ⨁ fun i : { i : Fin nM // isProj i } ↦ RM i.val
     have hPfin : Module.Finite A P :=
-      moduleCat_finite_biproduct _ fun i ↦ hRMfin i.1
-    have hPproj : Projective P := projective_biproduct _ fun i ↦ i.2
+      moduleCat_finite_biproduct _ fun i ↦ hRMfin i.val
+    have hPproj : Projective P := projective_biproduct _ fun i ↦ i.property
     have hNP (i : { i : Fin nM // ¬ isProj i }) :
-        ∃ α : Fin (nonprojectiveSupportCard V), Nonempty (RM i.1 ≅ U α) := by
+        ∃ α : Fin (nonprojectiveSupportCard V), Nonempty (RM i.val ≅ U α) := by
       let Y : (NonprojectiveIndec A).FullSubcategory :=
-        ⟨RM i.1, hRMfin i.1, hRMind i.1, i.2⟩
+        ⟨RM i.val, hRMfin i.val, hRMind i.val, i.property⟩
       let y : S := ⟨toSkeleton Y, (additiveClosure V).prop_of_iso
-        ((NonprojectiveIndec A).ι.mapIso (fromSkeletonToSkeletonIso Y).symm) (hRM_add i.1)⟩
+        ((NonprojectiveIndec A).ι.mapIso (fromSkeletonToSkeletonIso Y).symm) (hRM_add i.val)⟩
       refine ⟨equivFin.symm y, ⟨((NonprojectiveIndec A).ι.mapIso
         (fromSkeletonToSkeletonIso Y)).symm.trans ?_⟩⟩
       change ((fromSkeleton _).obj (toSkeleton Y)).obj ≅ U (equivFin.symm y)
@@ -984,26 +986,26 @@ theorem exists_basic_nonprojective_decomposition [IsArtinianRing A]
       eSum.trans (Equiv.sumCongr (Equiv.refl _) eFibFin)
     let rhsFam : { i : Fin nM // isProj i } ⊕
         (Σ α : Fin (nonprojectiveSupportCard V), Fin (m α)) → ModuleCat.{u} A :=
-      Sum.elim (fun i ↦ RM i.1) (fun p ↦ U p.1)
+      Sum.elim (fun i ↦ RM i.val) (fun p ↦ U p.1)
     have hwhisker : ∀ x : { i : Fin nM // isProj i } ⊕
         (Σ α : Fin (nonprojectiveSupportCard V), Fin (m α)),
         Nonempty (RM (equivIdx.symm x) ≅ rhsFam x) := by
       rintro (i | ⟨α, k⟩)
-      · have heq : equivIdx.symm (.inl i) = i.1 := by
+      · have heq : equivIdx.symm (.inl i) = i.val := by
           simp [equivIdx, eSum]
         rw [heq]
         exact ⟨Iso.refl _⟩
-      · have heq : equivIdx.symm (.inr ⟨α, k⟩) = ((hfin_np α).symm k).1.1 := by
+      · have heq : equivIdx.symm (.inr ⟨α, k⟩) = ((hfin_np α).symm k).val.val := by
           dsimp [equivIdx, eSum, eFibFin, eFib]
           simp only [Equiv.sigmaFiberEquiv]
           rfl
         rw [heq]
-        have hidx_eq : idx ((hfin_np α).symm k).1 = α := ((hfin_np α).symm k).2
-        exact ⟨(hidx ((hfin_np α).symm k).1).some ≪≫ eqToIso (by simp [rhsFam, hidx_eq])⟩
+        have hidx_eq : idx ((hfin_np α).symm k).val = α := ((hfin_np α).symm k).property
+        exact ⟨(hidx ((hfin_np α).symm k).val).some ≪≫ eqToIso (by simp [rhsFam, hidx_eq])⟩
     let iso1 : (⨁ RM) ≅ ⨁ rhsFam :=
       (biproduct.whiskerEquiv equivIdx.symm fun x ↦ (hwhisker x).some).symm
     let iso2 : (⨁ rhsFam) ≅ P ⊞ ⨁ fun p : Σ α, Fin (m α) ↦ U p.1 :=
-      biproductSumIso (fun i : { i : Fin nM // isProj i } ↦ RM i.1)
+      biproductSumIso (fun i : { i : Fin nM // isProj i } ↦ RM i.val)
         (fun p : Σ α, Fin (m α) ↦ U p.1)
     let iso3 : (⨁ fun p : Σ α, Fin (m α) ↦ U p.1) ≅
         ⨁ fun α ↦ ⨁ fun _ : Fin (m α) ↦ U α :=

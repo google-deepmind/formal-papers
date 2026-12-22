@@ -94,7 +94,8 @@ deriving DecidableEq
 instance instFintypeBarySimplex {V : Type*} [Fintype V]
     {P : Finset V → Prop} [DecidablePred P] : Fintype (BarySimplex P) :=
   Fintype.ofEquiv { s : Finset V // s.Nonempty ∧ P s }
-    { toFun := fun s ↦ ⟨s.1, s.2.1, s.2.2⟩, invFun := fun s ↦ ⟨s.carrier, s.nonempty, s.valid⟩,
+    { toFun := fun s ↦ ⟨s.val, s.property.1, s.property.2⟩, invFun :=
+      fun s ↦ ⟨s.carrier, s.nonempty, s.valid⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- A `(k + 1)`-tuple of vertices in `V` whose image satisfies the simplicial predicate `P`. -/
@@ -114,7 +115,7 @@ instance instDecidableEqChainSimplex {V : Type*} [DecidableEq V] {P : Finset V �
 instance instFintypeChainSimplex {V : Type*} [Fintype V] [DecidableEq V]
     {P : Finset V → Prop} [DecidablePred P] (k : ℕ) : Fintype (ChainSimplex P k) :=
   Fintype.ofEquiv { v : Fin (k + 1) → V // P (Finset.univ.image v) }
-    { toFun := fun v ↦ ⟨v.1, v.2⟩, invFun := fun v ↦ ⟨v.tuple, v.valid⟩,
+    { toFun := fun v ↦ ⟨v.val, v.property⟩, invFun := fun v ↦ ⟨v.tuple, v.valid⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- Specialization of `ZpJoin.ChainSimplex` to `Fin n × ZMod p` join simplices. -/
@@ -268,7 +269,7 @@ private lemma hered_isInclusionChain {V : Type*} {P : Finset V → Prop} :
 
 private lemma succAbove_succAbove_le {k : ℕ} {i j : Fin (k + 2)} (hij : i ≤ j) (r : Fin (k + 1)) :
     i.castSucc.succAbove (j.succAbove r) = j.succ.succAbove (i.succAbove r) := by
-  have hij_val : i.1 ≤ j.1 := hij
+  have hij_val : i.val ≤ j.val := hij
   ext
   simp only [Fin.succAbove, Fin.lt_def]
   split_ifs <;> simp only [Fin.val_castSucc, Fin.val_succ, not_lt] at * <;> omega
@@ -459,7 +460,7 @@ private lemma abstractBoundary_abstractBoundary {T : ℕ → Type*} [∀ k, Fint
     ext ⟨a, b⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Function.Embedding.coeFn_mk, S, embL]
-    exact ⟨fun hab ↦ ⟨(⟨a.1, lt_of_le_of_lt hab b.isLt⟩, b), hab, Prod.ext (Fin.ext rfl) rfl⟩,
+    exact ⟨fun hab ↦ ⟨(⟨a.val, lt_of_le_of_lt hab b.isLt⟩, b), hab, Prod.ext (Fin.ext rfl) rfl⟩,
       fun ⟨⟨i, j⟩, hij, heq⟩ ↦ by obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp heq; exact hij⟩
   have hR : (Finset.univ.filter fun p : Fin (k + 3) × Fin (k + 2) ↦ ¬ p.1 ≤ p.2.castSucc) =
       S.map embR := by
@@ -606,10 +607,10 @@ private lemma flagTuple_face_succ_mul_swap {V : Type*} [DecidableEq V]
       faceTuple hered_isInclusionChain r.succ (flagTuple hP v π) := by
   ext t x
   let t' := r.succ.succAbove t
-  have ht' : t'.1 ≠ r.1 + 1 := fun hv ↦ Fin.succAbove_ne r.succ t (Fin.ext hv)
+  have ht' : t'.val ≠ r.val + 1 := fun hv ↦ Fin.succAbove_ne r.succ t (Fin.ext hv)
   change x ∈ (Finset.Ici t').image (v.tuple ∘ (π * Equiv.swap r.castSucc r.succ)) ↔
     x ∈ (Finset.Ici t').image (v.tuple ∘ π)
-  have hlt_cs : r.castSucc ≤ r.succ := Fin.le_iff_val_le_val.mpr (Nat.le_succ r.1)
+  have hlt_cs : r.castSucc ≤ r.succ := Fin.le_iff_val_le_val.mpr (Nat.le_succ r.val)
   have hmem_iff (s : Fin (k + 2)) :
       t' ≤ s ↔ t' ≤ Equiv.swap r.castSucc r.succ s := by
     by_cases hs1 : s = r.castSucc
@@ -617,14 +618,14 @@ private lemma flagTuple_face_succ_mul_swap {V : Type*} [DecidableEq V]
       rw [Equiv.swap_apply_left]
       refine ⟨fun h ↦ h.trans hlt_cs, fun h ↦ Fin.le_iff_val_le_val.mpr ?_⟩
       rw [Fin.val_castSucc]
-      have hv : t'.1 ≤ r.1 + 1 := h
+      have hv : t'.val ≤ r.val + 1 := h
       omega
     · by_cases hs2 : s = r.succ
       · subst hs2
         rw [Equiv.swap_apply_right]
         refine ⟨fun h ↦ Fin.le_iff_val_le_val.mpr ?_, fun h ↦ h.trans hlt_cs⟩
         rw [Fin.val_castSucc]
-        have hv : t'.1 ≤ r.1 + 1 := h
+        have hv : t'.val ≤ r.val + 1 := h
         omega
       · rw [Equiv.swap_apply_of_ne_of_ne hs1 hs2]
   simp only [Finset.mem_image, Finset.mem_Ici, Function.comp_apply, Equiv.Perm.mul_apply]
@@ -866,7 +867,7 @@ deriving DecidableEq
 instance instFintypeOrderedJoinSimplex (p m k : ℕ) [NeZero p] :
     Fintype (OrderedJoinSimplex p m k) :=
   Fintype.ofEquiv { s : Fin (k + 1) → Fin m × ZMod p // StrictMono (Prod.fst ∘ s) }
-    { toFun := fun s ↦ ⟨s.1, s.2⟩, invFun := fun s ↦ ⟨s.tuple, s.strictMono⟩,
+    { toFun := fun s ↦ ⟨s.val, s.property⟩, invFun := fun s ↦ ⟨s.tuple, s.strictMono⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- Cyclic `ZMod p`-shift on `ZpJoin.OrderedJoinSimplex p m k`. -/
@@ -953,14 +954,14 @@ theorem orderedJoinBoundary_shift {p m k : ℕ} [NeZero p] (g : ZMod p)
 private lemma strictMono_fin_eq_of_range_eq {n m : ℕ} {f g : Fin n → Fin m}
     (hf : StrictMono f) (hg : StrictMono g) (hrange : Set.range f = Set.range g) :
     f = g := by
-  have hcard_iic (k : Fin n) : Fintype.card {x : Fin n // x ≤ k} = k.1 + 1 := by
-    rw [← Fintype.card_fin (k.1 + 1)]
+  have hcard_iic (k : Fin n) : Fintype.card {x : Fin n // x ≤ k} = k.val + 1 := by
+    rw [← Fintype.card_fin (k.val + 1)]
     exact Fintype.card_eq.mpr ⟨{
       toFun := fun (x : {x : Fin n // x ≤ k}) ↦
-        ⟨x.1.1, Nat.lt_succ_of_le (Fin.le_iff_val_le_val.mp x.2)⟩
-      invFun := fun (y : Fin (k.1 + 1)) ↦
-        have hy : y.1 ≤ k.1 := Nat.le_of_lt_succ y.isLt
-        ⟨⟨y.1, lt_of_le_of_lt hy k.isLt⟩, Fin.le_iff_val_le_val.mpr hy⟩
+        ⟨x.val.val, Nat.lt_succ_of_le (Fin.le_iff_val_le_val.mp x.property)⟩
+      invFun := fun (y : Fin (k.val + 1)) ↦
+        have hy : y.val ≤ k.val := Nat.le_of_lt_succ y.isLt
+        ⟨⟨y.val, lt_of_le_of_lt hy k.isLt⟩, Fin.le_iff_val_le_val.mpr hy⟩
       left_inv := fun _ ↦ Subtype.ext (Fin.ext rfl)
       right_inv := fun _ ↦ Fin.ext rfl }⟩
   suffices hle : ∀ (f' g' : Fin n → Fin m),
@@ -971,11 +972,11 @@ private lemma strictMono_fin_eq_of_range_eq {n m : ℕ} {f g : Fin n → Fin m}
   obtain ⟨r, hr⟩ := hsub ⟨k, rfl⟩
   have hkr : k ≤ r := by
     let emb : {x : Fin n // x ≤ k} ↪ {y : Fin n // y ≤ r} :=
-      ⟨fun x ↦ ⟨(hsub ⟨x.1, rfl⟩).choose, hg'.le_iff_le.mp (by
-          rw [(hsub ⟨x.1, rfl⟩).choose_spec, hr]; exact hf'.monotone x.2)⟩,
+      ⟨fun x ↦ ⟨(hsub ⟨x.val, rfl⟩).choose, hg'.le_iff_le.mp (by
+          rw [(hsub ⟨x.val, rfl⟩).choose_spec, hr]; exact hf'.monotone x.property)⟩,
         fun x₁ x₂ hx ↦ Subtype.ext (hf'.injective (by
-          rw [← (hsub ⟨x₁.1, rfl⟩).choose_spec, Subtype.mk.inj hx,
-            (hsub ⟨x₂.1, rfl⟩).choose_spec]))⟩
+          rw [← (hsub ⟨x₁.val, rfl⟩).choose_spec, Subtype.mk.inj hx,
+            (hsub ⟨x₂.val, rfl⟩).choose_spec]))⟩
     have hcard := Fintype.card_le_of_embedding emb
     rw [hcard_iic k, hcard_iic r] at hcard
     exact Fin.le_iff_val_le_val.mpr (by omega)

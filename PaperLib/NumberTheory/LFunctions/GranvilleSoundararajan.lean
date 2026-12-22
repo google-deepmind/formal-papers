@@ -39,6 +39,11 @@ $$\left|\sum_{\substack{p \le x \text{ prime} \\ (r/p) = \omega(r)\ \forall r \l
   `DirichletCharacter.filter_legendreSym_ten_two_eq`: proved under standard Lean axioms, `d = 1`
   reduction and concrete
   `x = 10, d = 2` evaluation witnesses.
+
+## References
+
+* Péter P. Varjú, Max Wenqiang Xu, *A random polynomial with multiplicative coefficients is
+  almost surely irreducible*, arXiv:2511.04240 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +107,7 @@ private lemma log_four_le_two : Real.log 4 ≤ 2 := by
 private lemma two_le_log_of_sixteen_le {x : ℝ} (hx : 16 ≤ x) : 2 ≤ Real.log x := by
   have h1 : Real.exp 1 ≤ 3 := by linarith [Real.exp_one_lt_d9]
   have h1_nn : 0 ≤ Real.exp 1 := (Real.exp_pos 1).le
-  have h2 : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+  have h2 : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
   exact (Real.log_exp 2).symm.trans_le (Real.log_le_log (Real.exp_pos 2) (by nlinarith))
 
 namespace Chebyshev
@@ -804,7 +809,7 @@ theorem legendreProdChar_ne_one {S : Finset ℕ} (hS : ∀ r ∈ S, Nat.Prime r)
     have h5prod : (∏ r ∈ S, legendreFactor S r) (5 : ℕ) = (-1 : ℤ) := by
       rw [hS2, Finset.prod_singleton]; rw [← hS2, legendreFactor_of_eq_two h2, hc5]; decide
     rw [h5prod] at hval; omega
-  · obtain ⟨r₀, hr₀_mem⟩ := Finset.nonempty_iff_ne_empty.mpr her
+  · obtain ⟨r₀, hr₀_mem⟩ := Finset.ne_empty_iff_nonempty.mp her
     have hr₀_ne2 : r₀ ≠ 2 := (Finset.mem_erase.mp hr₀_mem).1
     have hr₀_S : r₀ ∈ S := (Finset.mem_erase.mp hr₀_mem).2
     have hr₀_p : Nat.Prime r₀ := hS r₀ hr₀_S
@@ -1147,7 +1152,7 @@ theorem exists_sum_log_prime_legendreSym_eq_le :
       have hS_ne_bd : ∀ S ∈ P_d.powerset.erase ∅, |g_pow S| ≤
           (25 * C_ch + 6) * (x : ℝ) ^ (1 / 2 : ℝ) * ((d : ℝ) + Real.log (x : ℝ)) ^ 2 := by
         intro S hS_mem
-        have hSne := Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hS_mem).1
+        have hSne := Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hS_mem).1
         have hSP := Finset.mem_powerset.mp (Finset.mem_erase.mp hS_mem).2
         have hω_abs : |∏ r ∈ S, (ω r : ℝ)| = 1 := by
           rw [Finset.abs_prod]; refine Finset.prod_eq_one fun r hr ↦ ?_

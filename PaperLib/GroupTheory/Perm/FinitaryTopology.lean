@@ -66,6 +66,11 @@ groups `Equiv.Perm α`, building directly on `TauCeti.Algebra.GroupAction.Finite
   `Equiv.Perm.commute_finRotate_iff`, `Equiv.Perm.centralizerFinRotateEquivFin`,
   `Equiv.Perm.card_centralizerFinRotate`, `Equiv.Perm.card_approxCentralizerFinRotate_le_pow`:
   exact and approximate centralizers of `finRotate n`.
+
+## References
+
+* S. Bardyla, L. Elliott, J. D. Mitchell, Y. Péresse, *A note on intrinsic topologies of
+  groups*, arXiv:2506.11500 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,11 +125,11 @@ theorem mem_finitary_iff_finite_setOf_ne {σ : Perm α} :
 /-- On a finite decidable type, every permutation belongs to `Equiv.Perm.finitary` (its moved-point
 set is `σ.support`). -/
 theorem mem_finitary_finset_iff [Fintype α] [DecidableEq α] (σ : Perm α) :
-    σ ∈ finitary α ↔ (σ.support : _root_.Set α).Finite := by
+    σ ∈ finitary α ↔ (σ.supportFinset : _root_.Set α).Finite := by
   rw [mem_finitary_iff_finite_setOf_ne]
-  have heq : {x : α | σ x ≠ x} = (σ.support : _root_.Set α) := by
+  have heq : {x : α | σ x ≠ x} = (σ.supportFinset : _root_.Set α) := by
     ext x
-    simp [mem_support]
+    simp [mem_supportFinset_iff]
   rw [heq]
 
 /-- The finitary symmetric subgroup `Equiv.Perm.finitary α` is a normal subgroup of
@@ -398,16 +403,16 @@ section HammingBalls
 $\{\sigma \in \mathrm{Perm}(\alpha) \mid |\mathrm{supp}(\sigma)| \le k\}$ of radius
 $k \in \mathbb{N}$ on a finite decidable type $\alpha$. -/
 def supportBall (α : Type*) [Fintype α] [DecidableEq α] (k : ℕ) : Finset (Perm α) :=
-  Finset.univ.filter fun σ : Perm α ↦ σ.support.card ≤ k
+  Finset.univ.filter fun σ : Perm α ↦ σ.supportFinset.card ≤ k
 
 /-- Definitional unfolding of `Equiv.Perm.supportBall`. -/
 theorem supportBall_def (α : Type*) [Fintype α] [DecidableEq α] (k : ℕ) :
-    supportBall α k = Finset.univ.filter (fun σ : Perm α ↦ σ.support.card ≤ k) := rfl
+    supportBall α k = Finset.univ.filter (fun σ : Perm α ↦ σ.supportFinset.card ≤ k) := rfl
 
 /-- Membership characterization for `Equiv.Perm.supportBall`. -/
 @[simp, grind =]
 theorem mem_supportBall {α : Type*} [Fintype α] [DecidableEq α] {k : ℕ} {σ : Perm α} :
-    σ ∈ supportBall α k ↔ σ.support.card ≤ k := by simp [supportBall]
+    σ ∈ supportBall α k ↔ σ.supportFinset.card ≤ k := by simp [supportBall]
 
 /-- The closed unnormalized Hamming ball
 $\{\tau \in \mathrm{Perm}(\alpha) \mid d_H(\sigma_0, \tau) \le k\}$ around $\sigma_0$. -/
@@ -427,7 +432,7 @@ theorem mem_hammingBall {α : Type*} [Fintype α] [DecidableEq α] {σ₀ τ : P
 of `σ₀⁻¹ * τ`. -/
 theorem hammingDist_eq_card_support_inv_mul {α : Type*} [Fintype α] [DecidableEq α]
     (σ₀ τ : Perm α) :
-    hammingDist ⇑σ₀ ⇑τ = (σ₀⁻¹ * τ).support.card := by
+    hammingDist ⇑σ₀ ⇑τ = (σ₀⁻¹ * τ).supportFinset.card := by
   exact_mod_cast (hammingDist_eq_movedNorm σ₀ τ).trans (movedNorm_apply (σ₀⁻¹ * τ))
 
 /-- Left translation `σ ↦ σ₀ * σ` maps `supportBall α k` bijectively onto `hammingBall σ₀ k`. -/
@@ -458,7 +463,7 @@ theorem supportBall_one (α : Type*) [Fintype α] [DecidableEq α] :
   simp only [mem_supportBall, Finset.mem_singleton]
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   by_contra hne
-  have htwo : 2 ≤ σ.support.card := one_lt_card_support_of_ne_one hne
+  have htwo : 2 ≤ σ.supportFinset.card := one_lt_card_supportFinset_of_ne_one hne
   omega
 
 /-- If `k < n`, encoding each `σ ∈ supportBall (Fin n) k` along a `k`-element superset
@@ -468,11 +473,11 @@ private theorem exists_injective_supportBall_encoding {n k : ℕ} (hkn : k < n) 
     ∃ enc : {σ // σ ∈ supportBall (Fin n) k} → (Fin k → Fin n),
       Function.Injective enc ∧ ∀ x, Function.Injective (enc x) := by
   have hexists_sup : ∀ σ ∈ supportBall (Fin n) k,
-      ∃ S : Finset (Fin n), σ.support ⊆ S ∧ S.card = k := by
+      ∃ S : Finset (Fin n), σ.supportFinset ⊆ S ∧ S.card = k := by
     intro σ hσ
     exact Finset.exists_superset_card_eq (mem_supportBall.mp hσ) (by simp [hkn.le])
   choose S hS_sub hS_card using hexists_sup
-  refine ⟨fun x i ↦ x.1 ((S x.1 x.2).orderEmbOfFin (hS_card x.1 x.2) i), ?_, ?_⟩
+  refine ⟨fun x i ↦ x.val ((S x.val x.property).orderEmbOfFin (hS_card x.val x.property) i), ?_, ?_⟩
   · rintro ⟨σ₁, hσ₁⟩ ⟨σ₂, hσ₂⟩ heq
     apply Subtype.ext
     have himg : ∀ (σ : Perm (Fin n)) (hσ : σ ∈ supportBall (Fin n) k),
@@ -485,16 +490,16 @@ private theorem exists_injective_supportBall_encoding {n k : ℕ} (hkn : k < n) 
       · rintro ⟨i, rfl⟩
         set a := (S σ hσ).orderEmbOfFin (hS_card σ hσ) i
         have haS : a ∈ S σ hσ := (S σ hσ).orderEmbOfFin_mem (hS_card σ hσ) i
-        by_cases ha_supp : a ∈ σ.support
-        · have hσa_ne : σ (σ a) ≠ σ a := fun h ↦ (mem_support.mp ha_supp) (σ.injective h)
-          exact hS_sub σ hσ (mem_support.mpr hσa_ne)
-        · have hfix : σ a = a := notMem_support.mp ha_supp
+        by_cases ha_supp : a ∈ σ.supportFinset
+        · have hσa_ne : σ (σ a) ≠ σ a := fun h ↦ (mem_supportFinset_iff.mp ha_supp) (σ.injective h)
+          exact hS_sub σ hσ (mem_supportFinset_iff.mpr hσa_ne)
+        · have hfix : σ a = a := notMem_supportFinset_iff.mp ha_supp
           simpa [hfix] using haS
       · intro hyS
         have hyinvS : σ⁻¹ y ∈ S σ hσ := by
-          by_cases hysupp : σ⁻¹ y ∈ σ.support
+          by_cases hysupp : σ⁻¹ y ∈ σ.supportFinset
           · exact hS_sub σ hσ hysupp
-          · have hfix_inv : σ (σ⁻¹ y) = σ⁻¹ y := notMem_support.mp hysupp
+          · have hfix_inv : σ (σ⁻¹ y) = σ⁻¹ y := notMem_supportFinset_iff.mp hysupp
             have hfix : σ⁻¹ y = y := by simpa using hfix_inv.symm
             simpa [hfix] using hyS
         have hyrange : σ⁻¹ y ∈ _root_.Set.range ((S σ hσ).orderEmbOfFin (hS_card σ hσ)) := by
@@ -526,11 +531,12 @@ private theorem exists_injective_supportBall_encoding {n k : ℕ} (hkn : k < n) 
       have hEqPerm : σ₁ x = σ₂ x := by
         rw [harg, hval, ← hemb_eq i]
       exact congrArg Fin.val hEqPerm
-    · have hx1 : σ₁ x = x := notMem_support.mp fun h ↦ hx (hS_sub σ₁ hσ₁ h)
-      have hx2 : σ₂ x = x := notMem_support.mp fun h ↦ hx (hS_eq ▸ hS_sub σ₂ hσ₂ h)
+    · have hx1 : σ₁ x = x := notMem_supportFinset_iff.mp fun h ↦ hx (hS_sub σ₁ hσ₁ h)
+      have hx2 : σ₂ x = x := notMem_supportFinset_iff.mp fun h ↦ hx (hS_eq ▸ hS_sub σ₂ hσ₂ h)
       rw [hx1, hx2]
   · intro x i₁ i₂ h
-    exact ((S x.1 x.2).orderEmbOfFin (hS_card x.1 x.2)).injective (x.1.injective h)
+    exact ((S x.val x.property).orderEmbOfFin (hS_card x.val x.property)).injective
+        (x.val.injective h)
 
 /-- Auxiliary support-ball bound on `Fin n`: for `k = 0 ∨ 1 ≤ n`,
 `#(supportBall (Fin n) k) ≤ n ^ k`, and strictly `< n ^ k` whenever `2 ≤ n` and `1 ≤ k`. -/
@@ -550,9 +556,9 @@ private theorem card_supportBall_fin_le_and_lt {n k : ℕ} :
         intro σ₁ σ₂ h
         apply Equiv.ext
         intro x
-        have hx : (x : ℕ) < k := lt_of_lt_of_le x.2 hkn_ge
-        have heval := congrFun h ⟨x.1, hx⟩
-        simpa [enc, x.2] using heval
+        have hx : (x : ℕ) < k := lt_of_lt_of_le x.isLt hkn_ge
+        have heval := congrFun h ⟨x.val, hx⟩
+        simpa [enc, x.isLt] using heval
       calc
         (supportBall (Fin n) k).card ≤ Fintype.card (Perm (Fin n)) := Finset.card_le_univ _
         _ ≤ Fintype.card (Fin k → Fin n) := Fintype.card_le_of_injective enc henc
@@ -576,9 +582,9 @@ private theorem card_supportBall_fin_le_and_lt {n k : ℕ} :
         intro σ₁ σ₂ h
         apply Equiv.ext
         intro x
-        have hx : (x : ℕ) < k := lt_of_lt_of_le x.2 hkn_ge
-        have heval := congrFun h ⟨x.1, hx⟩
-        simpa [enc, x.2] using heval
+        have hx : (x : ℕ) < k := lt_of_lt_of_le x.isLt hkn_ge
+        have heval := congrFun h ⟨x.val, hx⟩
+        simpa [enc, x.isLt] using heval
       have hnot_surj : ¬ Function.Surjective enc := by
         rintro hsurj
         rcases hsurj (fun _ ↦ z0) with ⟨σ, hσ⟩
@@ -778,17 +784,17 @@ theorem commute_finRotate_iff {n : ℕ} [NeZero n] {y : Perm (Fin n)} :
 `y 0` and `k : Fin n` to `(finRotate n) ^ k.val`. -/
 def centralizerFinRotateEquivFin (n : ℕ) [NeZero n] :
     {y : Perm (Fin n) // y ∈ centralizerFinRotate n} ≃ Fin n where
-  toFun y := y.1 0
+  toFun y := y.val 0
   invFun k := ⟨(finRotate n) ^ k.val,
     mem_centralizerFinRotate.mpr (by rw [← pow_succ', ← pow_succ])⟩
-  left_inv y := Subtype.ext (commute_finRotate_iff.mp (mem_centralizerFinRotate.mp y.2)).symm
+  left_inv y := Subtype.ext (commute_finRotate_iff.mp (mem_centralizerFinRotate.mp y.property)).symm
   right_inv k := Fin.ext (by simp [Fin.coe_finRotate_pow, Nat.mod_eq_of_lt k.isLt])
 
 /-- Forward evaluation of `Equiv.Perm.centralizerFinRotateEquivFin`. -/
 @[simp, grind =]
 theorem centralizerFinRotateEquivFin_apply {n : ℕ} [NeZero n]
     (y : {y : Perm (Fin n) // y ∈ centralizerFinRotate n}) :
-    centralizerFinRotateEquivFin n y = y.1 0 := rfl
+    centralizerFinRotateEquivFin n y = y.val 0 := rfl
 
 /-- Inverse evaluation of `Equiv.Perm.centralizerFinRotateEquivFin`. -/
 @[simp, grind =]
@@ -840,9 +846,9 @@ theorem card_approxCentralizerFinRotate_le_pow {n : ℕ} (hn : 1 ≤ n) {ε : �
     rw [← normHammingDist_mul_left (γ * y)⁻¹, inv_mul_cancel, hmul]
   let enc : {y // y ∈ approxCentralizerFinRotate n ε} →
       Fin n × {z // z ∈ openNormHammingBall (1 : Perm (Fin n)) ε} := fun y ↦
-    ⟨y.1 0, ⟨y.1⁻¹ * γ⁻¹ * y.1 * γ, by
+    ⟨y.val 0, ⟨y.val⁻¹ * γ⁻¹ * y.val * γ, by
       rw [mem_openNormHammingBall, ← hnorm_comm]
-      exact mem_approxCentralizerFinRotate.mp y.2⟩⟩
+      exact mem_approxCentralizerFinRotate.mp y.property⟩⟩
   have henc_inj : Function.Injective enc := by
     rintro ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩ heq
     apply Subtype.ext

@@ -12,7 +12,10 @@ import TauCeti.Topology.Covering.Clopen
 import TauCeti.Topology.Covering.Proper
 import TauCeti.Topology.Covering.Pullback
 import TauCeti.Topology.Covering.Quotient
-import TauCeti.Topology.IsLocalHomeomorph
+import TauCeti.Topology.IsLocalHomeomorph.Basic
+import TauCeti.Topology.IsLocalHomeomorph.CompactLifting
+import TauCeti.Topology.IsLocalHomeomorph.Lifting
+import TauCeti.Topology.IsLocalHomeomorph.PuncturedNhds
 import TauCeti.Topology.Separation.OpenEmbedding
 
 /-!
@@ -74,6 +77,11 @@ non-Hausdorff base.
   `secondCountableTopology_puncturedPlaneQuotient`, `puncturedPlaneQuotientMk_one_zero_ne_zero_one`,
   `not_exists_isOpen_disjoint_puncturedPlaneQuotientMk`, `not_t2Space_puncturedPlaneQuotient`,
   `exists_surjective_isCoveringMap_t2Space_not_t2Space`.
+
+## References
+
+* Jean-Pierre Gazeau, Tomoi Koide, Romain Murenzi, Aidan Zlotak, *A purely geometrical
+  Aharonov-Bohm effect*, arXiv:2412.13919 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +111,7 @@ theorem IsCoveringMap.t0Space_of_surjective [T0Space E] (hp : IsCoveringMap p)
   refine (t0Space_iff_inseparable X).mpr fun x₁ x₂ hins ↦ ?_
   obtain ⟨e₁, rfl⟩ := hsurj x₁
   obtain ⟨U, V, h, _, hVo, he₁, hcomm⟩ := exists_localChart hp e₁
-  have hx₁ : p e₁ ∈ V := hcomm ⟨e₁, he₁⟩ ▸ (h ⟨e₁, he₁⟩).2
+  have hx₁ : p e₁ ∈ V := hcomm ⟨e₁, he₁⟩ ▸ (h ⟨e₁, he₁⟩).property
   have hins_sub : Inseparable (⟨p e₁, hx₁⟩ : V) ⟨x₂, (hins.mem_open_iff hVo).mp hx₁⟩ :=
     IsInducing.subtypeVal.inseparable_iff.mp hins
   exact congrArg Subtype.val (h.symm.injective (hins_sub.map h.symm.continuous).eq)
@@ -142,7 +150,7 @@ theorem IsCoveringMap.isLocallyHausdorff [IsLocallyHausdorff X] (hp : IsCovering
   obtain ⟨U, _, h, hUo, _, he, _⟩ := exists_localChart hp e
   obtain ⟨W, hWo, heW, _⟩ := (isLocallyHausdorff_iff U).mp
     (IsLocallyHausdorff.of_isEmbedding h.isEmbedding) ⟨e, he⟩
-  exact ⟨Subtype.val '' W, hUo.isOpenMap_subtype_val W hWo, ⟨⟨e, he⟩, heW, rfl⟩,
+  exact ⟨Subtype.val '' W, hUo.isOpenMap_subtypeVal W hWo, ⟨⟨e, he⟩, heW, rfl⟩,
     (IsEmbedding.subtypeVal.homeomorphImage W).symm.isEmbedding.t2Space⟩
 
 /-- Any surjective covering map from a locally Hausdorff space has a locally Hausdorff base. -/
@@ -152,7 +160,7 @@ theorem IsCoveringMap.isLocallyHausdorff_of_surjective [IsLocallyHausdorff E]
   obtain ⟨_, V, h, _, hVo, he, hcomm⟩ := exists_localChart hp e
   obtain ⟨W, hWo, hxW, _⟩ := (isLocallyHausdorff_iff V).mp
     (IsLocallyHausdorff.of_isEmbedding h.symm.isEmbedding) (h ⟨e, he⟩)
-  exact ⟨Subtype.val '' W, hVo.isOpenMap_subtype_val W hWo, ⟨h ⟨e, he⟩, hxW, hcomm ⟨e, he⟩⟩,
+  exact ⟨Subtype.val '' W, hVo.isOpenMap_subtypeVal W hWo, ⟨h ⟨e, he⟩, hxW, hcomm ⟨e, he⟩⟩,
     (IsEmbedding.subtypeVal.homeomorphImage W).symm.isEmbedding.t2Space⟩
 
 /-- For a surjective covering map `p : E → X`, `E` is locally Hausdorff iff `X` is. -/
@@ -169,9 +177,9 @@ theorem IsCoveringMap.regularSpace [RegularSpace X] (hp : IsCoveringMap p) : Reg
   let i₀ : p ⁻¹' {p e} := (H ⟨e, hxU⟩).2
   let S : Set E := Subtype.val '' (Prod.snd ∘ H ⁻¹' {i₀})
   let O : Set E := Subtype.val '' (Prod.snd ∘ H ⁻¹' ({i₀}ᶜ))
-  have hSo : IsOpen S := hpUo.isOpenMap_subtype_val _
+  have hSo : IsOpen S := hpUo.isOpenMap_subtypeVal _
     ((isOpen_discrete {i₀}).preimage (continuous_snd.comp H.continuous))
-  have hOo : IsOpen O := hpUo.isOpenMap_subtype_val _
+  have hOo : IsOpen O := hpUo.isOpenMap_subtypeVal _
     ((isOpen_discrete ({i₀}ᶜ)).preimage (continuous_snd.comp H.continuous))
   obtain ⟨W₀, hW₀sub, hW₀o, heW₀⟩ :=
     mem_nhds_iff.mp (Filter.inter_mem hW (hSo.mem_nhds ⟨⟨e, hxU⟩, rfl, rfl⟩))
@@ -207,12 +215,13 @@ theorem TauCeti.IsFiniteCover.t2Space_iff (hp : TauCeti.IsFiniteCover p) :
 
 /-- Every finite cover `p : E → X` out of a regular space has a regular base space. -/
 theorem TauCeti.IsFiniteCover.regularSpace_of_domain [RegularSpace E]
-    (hp : TauCeti.IsFiniteCover p) : RegularSpace X := (hp.1.isProperMap hp.3).regularSpace hp.2
+    (hp : TauCeti.IsFiniteCover p) : RegularSpace X :=
+        (hp.isCoveringMap.isProperMap hp.finite_fiber).regularSpace hp.surjective
 
 /-- For a finite cover `p : E → X`, `E` is regular iff `X` is regular. -/
 theorem TauCeti.IsFiniteCover.regularSpace_iff (hp : TauCeti.IsFiniteCover p) :
     RegularSpace E ↔ RegularSpace X :=
-  ⟨fun _ ↦ hp.regularSpace_of_domain, fun _ ↦ hp.1.regularSpace⟩
+  ⟨fun _ ↦ hp.regularSpace_of_domain, fun _ ↦ hp.isCoveringMap.regularSpace⟩
 
 /-- Every finite cover `p : E → X` out of a $T_3$-space has a $T_3$ base space. -/
 theorem TauCeti.IsFiniteCover.t3Space_of_domain [T3Space E] (hp : TauCeti.IsFiniteCover p) :
@@ -224,7 +233,8 @@ theorem TauCeti.IsFiniteCover.t3Space_iff (hp : TauCeti.IsFiniteCover p) :
 
 /-- Every finite cover `p : E → X` out of a normal space has a normal base space. -/
 theorem TauCeti.IsFiniteCover.normalSpace_of_domain [NormalSpace E]
-    (hp : TauCeti.IsFiniteCover p) : NormalSpace X := (hp.1.isProperMap hp.3).normalSpace hp.2
+    (hp : TauCeti.IsFiniteCover p) : NormalSpace X :=
+        (hp.isCoveringMap.isProperMap hp.finite_fiber).normalSpace hp.surjective
 
 /-- Every finite cover `p : E → X` out of a $T_4$-space has a $T_4$ base space. -/
 theorem TauCeti.IsFiniteCover.t4Space_of_domain [T4Space E] (hp : TauCeti.IsFiniteCover p) :
@@ -238,12 +248,13 @@ variable {E X : Type*} [TopologicalSpace E] [TopologicalSpace X] {p : E → X}
 
 /-- The total space of a finite cover over a compact base space is compact. -/
 theorem TauCeti.IsFiniteCover.compactSpace_of_base [CompactSpace X] (hp : TauCeti.IsFiniteCover p) :
-    CompactSpace E := ⟨by simpa using (hp.1.isProperMap hp.3).isCompact_preimage isCompact_univ⟩
+    CompactSpace E :=
+  hp.isCoveringMap.compactSpace hp.finite_fiber
 
 /-- The base space of a finite cover out of a compact total space is compact. -/
 theorem TauCeti.IsFiniteCover.compactSpace_of_domain [CompactSpace E]
     (hp : TauCeti.IsFiniteCover p) : CompactSpace X :=
-  ⟨hp.2.range_eq ▸ isCompact_range hp.1.continuous⟩
+  ⟨hp.surjective.range_eq ▸ isCompact_range hp.isCoveringMap.continuous⟩
 
 /-- For a finite cover `p : E → X`, `E` is compact iff `X` is compact. -/
 theorem TauCeti.IsFiniteCover.compactSpace_iff (hp : TauCeti.IsFiniteCover p) :
@@ -259,9 +270,9 @@ theorem IsCoveringMap.locallyConnectedSpace [LocallyConnectedSpace X] (hp : IsCo
     φ.toHomeomorphSourceTarget.isOpenEmbedding).locallyConnectedSpace
   obtain ⟨W, hWU, hWo, heW, hWc⟩ :=
     locallyConnectedSpace_iff_subsets_isOpen_isConnected.mp hlc ⟨e, he⟩ _
-      (continuous_subtype_val.continuousAt.preimage_mem_nhds hU)
-  exact ⟨Subtype.val '' W, image_subset_iff.mpr hWU, φ.open_source.isOpenMap_subtype_val W hWo,
-    ⟨⟨e, he⟩, heW, rfl⟩, hWc.image _ continuous_subtype_val.continuousOn⟩
+      (continuous_subtypeVal.continuousAt.preimage_mem_nhds hU)
+  exact ⟨Subtype.val '' W, image_subset_iff.mpr hWU, φ.open_source.isOpenMap_subtypeVal W hWo,
+    ⟨⟨e, he⟩, heW, rfl⟩, hWc.image _ continuous_subtypeVal.continuousOn⟩
 
 /-- Any surjective covering map from a locally connected space has a locally connected base. -/
 theorem IsCoveringMap.locallyConnectedSpace_of_surjective [LocallyConnectedSpace E]
@@ -359,12 +370,12 @@ theorem IsCoveringMap.secondCountableTopology_of_countable_fiber [SecondCountabl
   obtain ⟨S, hSc, hScov⟩ :=
     TopologicalSpace.countable_cover_nhds fun x ↦ (hUo x).mem_nhds (hxU x)
   have : Countable S := hSc.to_subtype
-  have hcov : (⋃ s : S, p ⁻¹' U s.1) = univ := by
+  have hcov : (⋃ s : S, p ⁻¹' U s.val) = univ := by
     ext e; simp only [mem_iUnion, mem_preimage, mem_univ, iff_true, Subtype.exists]
     simpa only [mem_iUnion, exists_prop] using (hScov.symm ▸ mem_univ (p e) : p e ∈ ⋃ x ∈ S, U x)
-  have (s : S) : SecondCountableTopology (p ⁻¹' U s.1) := by
-    let _ := hd s.1; have := hcnt s.1; exact (H s.1).isEmbedding.secondCountableTopology
-  exact TopologicalSpace.secondCountableTopology_of_countable_cover (fun s : S ↦ hpUo s.1) hcov
+  have (s : S) : SecondCountableTopology (p ⁻¹' U s.val) := by
+    let _ := hd s.val; have := hcnt s.val; exact (H s.val).isEmbedding.secondCountableTopology
+  exact TopologicalSpace.secondCountableTopology_of_countable_cover (fun s : S ↦ hpUo s.val) hcov
 
 /-- Surjective covering maps descend `SecondCountableTopology` to the base. -/
 theorem IsCoveringMap.secondCountableTopology_of_surjective [SecondCountableTopology E]
@@ -406,17 +417,22 @@ theorem IsCoveringMap.metrizableSpace_of_separableSpace [SeparableSpace X] [Metr
 theorem TauCeti.IsFiniteCover.secondCountable_and_metrizableSpace_iff
     (hp : TauCeti.IsFiniteCover p) :
     SecondCountableTopology E ∧ MetrizableSpace E ↔ SecondCountableTopology X ∧ MetrizableSpace X :=
-  ⟨fun ⟨_, _⟩ ↦ ⟨hp.1.secondCountableTopology_of_surjective hp.2,
-      (hp.1.isProperMap hp.3).metrizableSpace hp.2⟩,
+  ⟨fun ⟨_, _⟩ ↦ ⟨hp.isCoveringMap.secondCountableTopology_of_surjective hp.surjective,
+      (hp.isCoveringMap.isProperMap hp.finite_fiber).metrizableSpace hp.surjective⟩,
     fun ⟨_, _⟩ ↦ ⟨hp.secondCountableTopology_iff.mpr ‹_›,
-      hp.1.metrizableSpace_of_secondCountable fun x ↦ have := hp.3 x; inferInstance⟩⟩
+      hp.isCoveringMap.metrizableSpace_of_secondCountable fun x ↦
+        have := hp.finite_fiber x
+        inferInstance⟩⟩
 
 /-- For a finite cover `p : E → X`, `E` is separable and metrizable iff `X` is. -/
 theorem TauCeti.IsFiniteCover.separable_and_metrizableSpace_iff (hp : TauCeti.IsFiniteCover p) :
     SeparableSpace E ∧ MetrizableSpace E ↔ SeparableSpace X ∧ MetrizableSpace X :=
-  ⟨fun ⟨_, _⟩ ↦ ⟨(hp.1.isQuotientMap hp.2).separableSpace,
-      (hp.1.isProperMap hp.3).metrizableSpace_of_separableSpace hp.2⟩,
-    fun ⟨_, _⟩ ↦ hp.1.metrizableSpace_of_separableSpace fun x ↦ have := hp.3 x; inferInstance⟩
+  ⟨fun ⟨_, _⟩ ↦ ⟨(hp.isCoveringMap.isQuotientMap hp.surjective).separableSpace,
+      (hp.isCoveringMap.isProperMap hp.finite_fiber).metrizableSpace_of_separableSpace
+          hp.surjective⟩,
+    fun ⟨_, _⟩ ↦ hp.isCoveringMap.metrizableSpace_of_separableSpace fun x ↦
+      have := hp.finite_fiber x
+      inferInstance⟩
 
 end CompactnessCountabilityMetrizability
 
@@ -427,35 +443,36 @@ variable {E X F Y : Type*}
 /-- Canonical equivalence between `Prod.map f g ⁻¹' {(x, y)}` and `f ⁻¹' {x} × g ⁻¹' {y}`. -/
 def prodMapFiberEquiv (f : E → X) (g : F → Y) (x : X) (y : Y) :
     Prod.map f g ⁻¹' {(x, y)} ≃ f ⁻¹' {x} × g ⁻¹' {y} where
-  toFun ef := (⟨ef.1.1, (Prod.mk.inj ef.2).1⟩, ⟨ef.1.2, (Prod.mk.inj ef.2).2⟩)
-  invFun ef := ⟨(ef.1.1, ef.2.1), Prod.ext ef.1.2 ef.2.2⟩
+  toFun ef := (⟨ef.val.1, (Prod.mk.inj ef.property).1⟩, ⟨ef.val.2, (Prod.mk.inj ef.property).2⟩)
+  invFun ef := ⟨(ef.1.val, ef.2.val), Prod.ext ef.1.property ef.2.property⟩
   left_inv _ := Subtype.ext (Prod.ext rfl rfl)
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
 
 /-- Definitional formula for `prodMapFiberEquiv`. -/
 lemma prodMapFiberEquiv_def (f : E → X) (g : F → Y) (x : X) (y : Y) :
     prodMapFiberEquiv f g x y =
-      { toFun := fun ef ↦ (⟨ef.1.1, (Prod.mk.inj ef.2).1⟩, ⟨ef.1.2, (Prod.mk.inj ef.2).2⟩)
-        invFun := fun ef ↦ ⟨(ef.1.1, ef.2.1), Prod.ext ef.1.2 ef.2.2⟩
+      { toFun := fun ef ↦ (⟨ef.val.1, (Prod.mk.inj ef.property).1⟩, ⟨ef.val.2,
+          (Prod.mk.inj ef.property).2⟩)
+        invFun := fun ef ↦ ⟨(ef.1.val, ef.2.val), Prod.ext ef.1.property ef.2.property⟩
         left_inv := fun _ ↦ Subtype.ext (Prod.ext rfl rfl)
         right_inv := fun _ ↦ Prod.ext (Subtype.ext rfl) (Subtype.ext rfl) } := rfl
 
 /-- Forward evaluation of `prodMapFiberEquiv`. -/
 @[simp, grind =] lemma prodMapFiberEquiv_apply (f : E → X) (g : F → Y) (x : X) (y : Y)
     (ef : Prod.map f g ⁻¹' {(x, y)}) : prodMapFiberEquiv f g x y ef =
-      (⟨ef.1.1, (Prod.mk.inj ef.2).1⟩, ⟨ef.1.2, (Prod.mk.inj ef.2).2⟩) := rfl
+      (⟨ef.val.1, (Prod.mk.inj ef.property).1⟩, ⟨ef.val.2, (Prod.mk.inj ef.property).2⟩) := rfl
 
 /-- Inverse evaluation of `prodMapFiberEquiv`. -/
 @[simp, grind =] lemma prodMapFiberEquiv_symm_apply (f : E → X) (g : F → Y) (x : X) (y : Y)
     (ef : f ⁻¹' {x} × g ⁻¹' {y}) :
-    ((prodMapFiberEquiv f g x y).symm ef : E × F) = (ef.1.1, ef.2.1) := rfl
+    ((prodMapFiberEquiv f g x y).symm ef : E × F) = (ef.1.val, ef.2.val) := rfl
 
 variable [TopologicalSpace E] [TopologicalSpace F]
 
 /-- Canonical group homomorphism `deck f × deck g →* deck (Prod.map f g)` acting componentwise. -/
 def deckProdMapHom (f : E → X) (g : F → Y) : deck f × deck g →* deck (Prod.map f g) where
   toFun φ := ⟨(φ.1 : E ≃ₜ E).prodCongr (φ.2 : F ≃ₜ F), by
-    ext ⟨e, z⟩ <;> [exact congrFun φ.1.2 e; exact congrFun φ.2.2 z]⟩
+    ext ⟨e, z⟩ <;> [exact congrFun φ.1.property e; exact congrFun φ.2.property z]⟩
   map_one' := by ext ⟨_, _⟩ <;> rfl
   map_mul' _ _ := by ext ⟨_, _⟩ <;> rfl
 
@@ -463,7 +480,7 @@ def deckProdMapHom (f : E → X) (g : F → Y) : deck f × deck g →* deck (Pro
 lemma deckProdMapHom_def (f : E → X) (g : F → Y) :
     deckProdMapHom f g =
       { toFun := fun φ ↦ ⟨(φ.1 : E ≃ₜ E).prodCongr (φ.2 : F ≃ₜ F), by
-          ext ⟨e, z⟩ <;> [exact congrFun φ.1.2 e; exact congrFun φ.2.2 z]⟩
+          ext ⟨e, z⟩ <;> [exact congrFun φ.1.property e; exact congrFun φ.2.property z]⟩
         map_one' := by ext ⟨_, _⟩ <;> rfl
         map_mul' := fun _ _ ↦ by ext ⟨_, _⟩ <;> rfl } := rfl
 
@@ -496,8 +513,8 @@ theorem IsCoveringMap.degree_prodMap (hf : IsCoveringMap f) (hg : IsCoveringMap 
 /-- The Cartesian product `Prod.map f g` of two finite covers is a finite cover. -/
 theorem TauCeti.IsFiniteCover.prodMap (hf : TauCeti.IsFiniteCover f)
     (hg : TauCeti.IsFiniteCover g) : TauCeti.IsFiniteCover (Prod.map f g) :=
-  ⟨hf.1.prodMap hg.1, hf.2.prodMap hg.2, fun xy ↦ by
-    have := hf.3 xy.1; have := hg.3 xy.2
+  ⟨hf.isCoveringMap.prodMap hg.isCoveringMap, hf.surjective.prodMap hg.surjective, fun xy ↦ by
+    have := hf.finite_fiber xy.1; have := hg.finite_fiber xy.2
     exact Finite.of_equiv _ (prodMapFiberEquiv f g xy.1 xy.2).symm⟩
 
 /-- Left factor converse: if `Prod.map f g` is a finite cover and `F` is nonempty, so is `f`. -/
@@ -509,7 +526,7 @@ theorem TauCeti.IsFiniteCover.of_prodMap_left [Nonempty F]
   have hfin (x : X) : Finite (f ⁻¹' {x}) := by
     have := hfg.finite_fiber (x, g z₀)
     exact Finite.of_injective
-      (fun e : f ⁻¹' {x} ↦ (⟨(e.1, z₀), Prod.ext e.2 rfl⟩ : Prod.map f g ⁻¹' {(x, g z₀)}))
+      (fun e : f ⁻¹' {x} ↦ (⟨(e.val, z₀), Prod.ext e.property rfl⟩ : Prod.map f g ⁻¹' {(x, g z₀)}))
       fun _ _ hab ↦ Subtype.ext (Prod.mk.inj (congrArg Subtype.val hab)).1
   by_cases hE : IsEmpty E
   · exact ⟨IsCoveringMap.of_isEmpty f, hsurj, hfin⟩
@@ -522,31 +539,33 @@ theorem TauCeti.IsFiniteCover.of_prodMap_left [Nonempty F]
       have := hfg.finite_fiber (x, g z₀)
       exact Set.finite_coe_iff.mp <| Finite.of_injective
         (fun w : (Pullback.fst ⁻¹' ({x} : Set X) : Set (j.Pullback (Prod.map f g))) ↦
-          (⟨w.1.snd, w.1.2.symm.trans (Prod.ext w.2 rfl)⟩ : Prod.map f g ⁻¹' {(x, g z₀)}))
+          (⟨w.val.snd, w.val.property.symm.trans
+              (Prod.ext w.property rfl)⟩ : Prod.map f g ⁻¹' {(x, g z₀)}))
         fun a b hab ↦ Subtype.ext <| Subtype.ext <| Prod.ext
-          (a.2.trans b.2.symm) (congrArg Subtype.val hab)
+          (a.property.trans b.property.symm) (congrArg Subtype.val hab)
     have _ : DiscreteTopology (g ⁻¹' {g z₀}) := by
       let _ := (hfg.isCoveringMap (f e₀, g z₀)).discreteTopology_fiber
       exact (IsEmbedding.of_comp
-        (((continuous_const (y := e₀)).prodMk continuous_subtype_val).subtype_mk
-          (p := (· ∈ Prod.map f g ⁻¹' {(f e₀, g z₀)})) fun z : g ⁻¹' {g z₀} ↦ Prod.ext rfl z.2)
-        (continuous_snd.comp continuous_subtype_val) IsEmbedding.subtypeVal).discreteTopology
+        (((continuous_const (y := e₀)).prodMk continuous_subtypeVal).subtype_mk
+          (p := (· ∈ Prod.map f g ⁻¹' {(f e₀, g z₀)})) fun z : g ⁻¹' {g z₀} ↦ Prod.ext rfl
+              z.property)
+        (continuous_snd.comp continuous_subtypeVal) IsEmbedding.subtypeVal).discreteTopology
     let φ : j.Pullback (Prod.map f g) → g ⁻¹' {g z₀} :=
-      fun w ↦ ⟨w.snd.2, (Prod.mk.inj w.2).2.symm⟩
+      fun w ↦ ⟨w.snd.2, (Prod.mk.inj w.property).2.symm⟩
     let T : Set (j.Pullback (Prod.map f g)) := φ ⁻¹' {⟨z₀, rfl⟩}
     have hT : IsClopen T := (isClopen_discrete ({⟨z₀, rfl⟩} : Set (g ⁻¹' {g z₀}))).preimage
       ((continuous_snd.comp Pullback.continuous_snd).subtype_mk _)
     have hf_cont : Continuous f := continuous_fst.comp
-      (hfg.1.continuous.comp (continuous_id.prodMk (continuous_const (y := z₀))))
+      (hfg.isCoveringMap.continuous.comp (continuous_id.prodMk (continuous_const (y := z₀))))
     let hE_iso : E ≃ₜ T :=
-      { toFun := fun e ↦ ⟨⟨(f e, (e, z₀)), rfl⟩, rfl⟩, invFun := fun w ↦ w.1.snd.1
+      { toFun := fun e ↦ ⟨⟨(f e, (e, z₀)), rfl⟩, rfl⟩, invFun := fun w ↦ w.val.snd.1
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨⟨⟨_, ⟨_, _⟩⟩, hw⟩, hT⟩ ↦ Subtype.ext <| Subtype.ext <|
           Prod.ext (Prod.mk.inj hw).1.symm (Prod.ext rfl (congrArg Subtype.val hT).symm)
         continuous_toFun := ((hf_cont.prodMk
           (continuous_id.prodMk (continuous_const (y := z₀)))).subtype_mk _).subtype_mk _
         continuous_invFun := continuous_fst.comp
-          (Pullback.continuous_snd.comp continuous_subtype_val) }
+          (Pullback.continuous_snd.comp continuous_subtypeVal) }
     have hf_eq : f = T.domRestrict Pullback.fst ∘ hE_iso := rfl
     exact ⟨hf_eq ▸ (hpb.domRestrict_of_isClopen hpb_fin hT).comp_homeomorph hE_iso, hsurj, hfin⟩
 
@@ -585,18 +604,18 @@ variable {E₁ E₂ X₁ X₂ : Type*}
 /-- Canonical equivalence between `Sum.map f₁ f₂ ⁻¹' {Sum.inl x₁}` and `f₁ ⁻¹' {x₁}`. -/
 def sumMapInlFiberEquiv (f₁ : E₁ → X₁) (f₂ : E₂ → X₂) (x₁ : X₁) :
     Sum.map f₁ f₂ ⁻¹' {Sum.inl x₁} ≃ f₁ ⁻¹' {x₁} where
-  toFun s := match s.1, s.2 with
+  toFun s := match s.val, s.property with
     | Sum.inl e₁, hs => ⟨e₁, Sum.inl.inj hs⟩ | Sum.inr _, hs => False.elim (by cases hs)
-  invFun e₁ := ⟨Sum.inl e₁.1, congrArg Sum.inl e₁.2⟩
+  invFun e₁ := ⟨Sum.inl e₁.val, congrArg Sum.inl e₁.property⟩
   left_inv := fun ⟨s, hs⟩ ↦ by rcases s with _ | _ <;> [exact Subtype.ext rfl; cases hs]
   right_inv _ := Subtype.ext rfl
 
 /-- Definitional formula for `sumMapInlFiberEquiv`. -/
 lemma sumMapInlFiberEquiv_def (f₁ : E₁ → X₁) (f₂ : E₂ → X₂) (x₁ : X₁) :
     sumMapInlFiberEquiv f₁ f₂ x₁ =
-      { toFun := fun s ↦ match s.1, s.2 with
+      { toFun := fun s ↦ match s.val, s.property with
           | Sum.inl e₁, hs => ⟨e₁, Sum.inl.inj hs⟩ | Sum.inr _, hs => False.elim (by cases hs)
-        invFun := fun e₁ ↦ ⟨Sum.inl e₁.1, congrArg Sum.inl e₁.2⟩
+        invFun := fun e₁ ↦ ⟨Sum.inl e₁.val, congrArg Sum.inl e₁.property⟩
         left_inv := fun ⟨s, hs⟩ ↦ by rcases s with _ | _ <;> [exact Subtype.ext rfl; cases hs]
         right_inv := fun _ ↦ Subtype.ext rfl } := rfl
 
@@ -607,23 +626,23 @@ lemma sumMapInlFiberEquiv_def (f₁ : E₁ → X₁) (f₂ : E₂ → X₂) (x�
 
 /-- Inverse evaluation of `sumMapInlFiberEquiv`. -/
 @[simp, grind =] lemma sumMapInlFiberEquiv_symm_apply (f₁ : E₁ → X₁) (f₂ : E₂ → X₂) (x₁ : X₁)
-    (e₁ : f₁ ⁻¹' {x₁}) : ((sumMapInlFiberEquiv f₁ f₂ x₁).symm e₁ : E₁ ⊕ E₂) = Sum.inl e₁.1 := rfl
+    (e₁ : f₁ ⁻¹' {x₁}) : ((sumMapInlFiberEquiv f₁ f₂ x₁).symm e₁ : E₁ ⊕ E₂) = Sum.inl e₁.val := rfl
 
 /-- Canonical equivalence between `Sum.map f₁ f₂ ⁻¹' {Sum.inr x₂}` and `f₂ ⁻¹' {x₂}`. -/
 def sumMapInrFiberEquiv (f₁ : E₁ → X₁) (f₂ : E₂ → X₂) (x₂ : X₂) :
     Sum.map f₁ f₂ ⁻¹' {Sum.inr x₂} ≃ f₂ ⁻¹' {x₂} where
-  toFun s := match s.1, s.2 with
+  toFun s := match s.val, s.property with
     | Sum.inl _, hs => False.elim (by cases hs) | Sum.inr e₂, hs => ⟨e₂, Sum.inr.inj hs⟩
-  invFun e₂ := ⟨Sum.inr e₂.1, congrArg Sum.inr e₂.2⟩
+  invFun e₂ := ⟨Sum.inr e₂.val, congrArg Sum.inr e₂.property⟩
   left_inv := fun ⟨s, hs⟩ ↦ by rcases s with _ | _ <;> [cases hs; exact Subtype.ext rfl]
   right_inv _ := Subtype.ext rfl
 
 /-- Definitional formula for `sumMapInrFiberEquiv`. -/
 lemma sumMapInrFiberEquiv_def (f₁ : E₁ → X₁) (f₂ : E₂ → X₂) (x₂ : X₂) :
     sumMapInrFiberEquiv f₁ f₂ x₂ =
-      { toFun := fun s ↦ match s.1, s.2 with
+      { toFun := fun s ↦ match s.val, s.property with
           | Sum.inl _, hs => False.elim (by cases hs) | Sum.inr e₂, hs => ⟨e₂, Sum.inr.inj hs⟩
-        invFun := fun e₂ ↦ ⟨Sum.inr e₂.1, congrArg Sum.inr e₂.2⟩
+        invFun := fun e₂ ↦ ⟨Sum.inr e₂.val, congrArg Sum.inr e₂.property⟩
         left_inv := fun ⟨s, hs⟩ ↦ by rcases s with _ | _ <;> [cases hs; exact Subtype.ext rfl]
         right_inv := fun _ ↦ Subtype.ext rfl } := rfl
 
@@ -634,7 +653,7 @@ lemma sumMapInrFiberEquiv_def (f₁ : E₁ → X₁) (f₂ : E₂ → X₂) (x�
 
 /-- Inverse evaluation of `sumMapInrFiberEquiv`. -/
 @[simp, grind =] lemma sumMapInrFiberEquiv_symm_apply (f₁ : E₁ → X₁) (f₂ : E₂ → X₂) (x₂ : X₂)
-    (e₂ : f₂ ⁻¹' {x₂}) : ((sumMapInrFiberEquiv f₁ f₂ x₂).symm e₂ : E₁ ⊕ E₂) = Sum.inr e₂.1 := rfl
+    (e₂ : f₂ ⁻¹' {x₂}) : ((sumMapInrFiberEquiv f₁ f₂ x₂).symm e₂ : E₁ ⊕ E₂) = Sum.inr e₂.val := rfl
 
 private lemma sumMap_preimage_range_inl (f₁ : E₁ → X₁) (f₂ : E₂ → X₂) :
     Sum.map f₁ f₂ ⁻¹' range (Sum.inl : X₁ → X₁ ⊕ X₂) = range Sum.inl := by ext (_ | _) <;> simp
@@ -718,7 +737,7 @@ theorem TauCeti.IsFiniteCover.sumMap_iff :
   · have := h.finite_fiber (Sum.inl x₁); exact Finite.of_equiv _ (sumMapInlFiberEquiv f₁ f₂ x₁)
   · obtain ⟨_ | e₂, hs⟩ := h.surjective (Sum.inr x₂) <;> [cases hs; exact ⟨e₂, Sum.inr.inj hs⟩]
   · have := h.finite_fiber (Sum.inr x₂); exact Finite.of_equiv _ (sumMapInrFiberEquiv f₁ f₂ x₂)
-  · rintro (x₁ | x₂) <;> [have := hf₁.3 x₁; have := hf₂.3 x₂]
+  · rintro (x₁ | x₂) <;> [have := hf₁.finite_fiber x₁; have := hf₂.finite_fiber x₂]
     · exact Finite.of_equiv _ (sumMapInlFiberEquiv f₁ f₂ x₁).symm
     · exact Finite.of_equiv _ (sumMapInrFiberEquiv f₁ f₂ x₂).symm
 
@@ -772,7 +791,8 @@ theorem TauCeti.isFiniteCover_sigmaMap_iff {f : ∀ i, E i → X i} :
     exact ⟨e, eq_of_heq (Sigma.ext_iff.mp hje).2⟩
   · have := h.finite_fiber ⟨i, x⟩; exact Finite.of_equiv _ (TauCeti.sigmaMapFiberEquiv f i x).symm
   · rintro ⟨i, x⟩; obtain ⟨e, rfl⟩ := (hf i).surjective x; exact ⟨⟨i, e⟩, rfl⟩
-  · exact fun ⟨i, x⟩ ↦ have := (hf i).3 x; Finite.of_equiv _ (TauCeti.sigmaMapFiberEquiv f i x)
+  · exact fun ⟨i, x⟩ ↦ have :=
+      (hf i).finite_fiber x; Finite.of_equiv _ (TauCeti.sigmaMapFiberEquiv f i x)
 
 /-- `Sigma.map id f` is a double cover iff every summand `f i` is a double cover. -/
 theorem IsDoubleCover.sigmaMap_iff {f : ∀ i, E i → X i} :
@@ -803,40 +823,41 @@ instance instNontrivial : Nontrivial PuncturedPlane :=
 
 /-- Scalar action `n • v = ((2 : ℝ) ^ n * v.1.1, (2 : ℝ) ^ (-n) * v.1.2)` on `PuncturedPlane`. -/
 noncomputable instance instSMulInt : SMul ℤ PuncturedPlane where
-  smul n v := ⟨((2 : ℝ) ^ n * v.1.1, (2 : ℝ) ^ (-n) * v.1.2), fun h ↦
-    v.2 (Prod.ext ((mul_eq_zero.mp (Prod.mk.inj h).1).resolve_left (zpow_ne_zero n two_ne_zero))
+  smul n v := ⟨((2 : ℝ) ^ n * v.val.1, (2 : ℝ) ^ (-n) * v.val.2), fun h ↦
+    v.property (Prod.ext ((mul_eq_zero.mp (Prod.mk.inj h).1).resolve_left
+        (zpow_ne_zero n two_ne_zero))
       ((mul_eq_zero.mp (Prod.mk.inj h).2).resolve_left (zpow_ne_zero (-n) two_ne_zero)))⟩
 
 /-- Additive action of `ℤ` on `PuncturedPlane` via `n +ᵥ v = n • v`. -/
 noncomputable instance instAddActionInt : AddAction ℤ PuncturedPlane where
   vadd n v := n • v
-  zero_vadd v := Subtype.ext <| Prod.ext (by change (2 : ℝ) ^ (0 : ℤ) * v.1.1 = v.1.1; simp)
-    (by change (2 : ℝ) ^ (-(0 : ℤ)) * v.1.2 = v.1.2; simp)
+  zero_vadd v := Subtype.ext <| Prod.ext (by change (2 : ℝ) ^ (0 : ℤ) * v.val.1 = v.val.1; simp)
+    (by change (2 : ℝ) ^ (-(0 : ℤ)) * v.val.2 = v.val.2; simp)
   add_vadd m n v := Subtype.ext <| Prod.ext
-    (by change (2 : ℝ) ^ (m + n) * v.1.1 = (2 : ℝ) ^ m * ((2 : ℝ) ^ n * v.1.1)
+    (by change (2 : ℝ) ^ (m + n) * v.val.1 = (2 : ℝ) ^ m * ((2 : ℝ) ^ n * v.val.1)
         rw [zpow_add₀ two_ne_zero, mul_assoc])
-    (by change (2 : ℝ) ^ (-(m + n)) * v.1.2 = (2 : ℝ) ^ (-m) * ((2 : ℝ) ^ (-n) * v.1.2)
+    (by change (2 : ℝ) ^ (-(m + n)) * v.val.2 = (2 : ℝ) ^ (-m) * ((2 : ℝ) ^ (-n) * v.val.2)
         rw [neg_add_rev, add_comm, zpow_add₀ two_ne_zero, mul_assoc])
 
 /-- Multiplicative group action of `Multiplicative ℤ` on `PuncturedPlane`. -/
 noncomputable instance instMulActionMultiplicativeInt :
     MulAction (Multiplicative ℤ) PuncturedPlane where
   smul g v := Multiplicative.toAdd g • v
-  one_smul v := Subtype.ext <| Prod.ext (by change (2 : ℝ) ^ (0 : ℤ) * v.1.1 = v.1.1; simp)
-    (by change (2 : ℝ) ^ (-(0 : ℤ)) * v.1.2 = v.1.2; simp)
+  one_smul v := Subtype.ext <| Prod.ext (by change (2 : ℝ) ^ (0 : ℤ) * v.val.1 = v.val.1; simp)
+    (by change (2 : ℝ) ^ (-(0 : ℤ)) * v.val.2 = v.val.2; simp)
   mul_smul g₁ g₂ v := Subtype.ext <| Prod.ext
-    (by change (2 : ℝ) ^ (Multiplicative.toAdd g₁ + Multiplicative.toAdd g₂) * v.1.1 =
-          (2 : ℝ) ^ Multiplicative.toAdd g₁ * ((2 : ℝ) ^ Multiplicative.toAdd g₂ * v.1.1)
+    (by change (2 : ℝ) ^ (Multiplicative.toAdd g₁ + Multiplicative.toAdd g₂) * v.val.1 =
+          (2 : ℝ) ^ Multiplicative.toAdd g₁ * ((2 : ℝ) ^ Multiplicative.toAdd g₂ * v.val.1)
         rw [zpow_add₀ two_ne_zero, mul_assoc])
-    (by change (2 : ℝ) ^ (-(Multiplicative.toAdd g₁ + Multiplicative.toAdd g₂)) * v.1.2 =
-          (2 : ℝ) ^ (-Multiplicative.toAdd g₁) * ((2 : ℝ) ^ (-Multiplicative.toAdd g₂) * v.1.2)
+    (by change (2 : ℝ) ^ (-(Multiplicative.toAdd g₁ + Multiplicative.toAdd g₂)) * v.val.2 =
+          (2 : ℝ) ^ (-Multiplicative.toAdd g₁) * ((2 : ℝ) ^ (-Multiplicative.toAdd g₂) * v.val.2)
         rw [neg_add_rev, add_comm, zpow_add₀ two_ne_zero, mul_assoc])
 
 /-- Continuous scalar action of `ℤ` on `PuncturedPlane`. -/
 instance instContinuousConstSMulInt : ContinuousConstSMul ℤ PuncturedPlane where
   continuous_const_smul _ := Continuous.subtype_mk
-    ((continuous_const.mul (continuous_fst.comp continuous_subtype_val)).prodMk
-      (continuous_const.mul (continuous_snd.comp continuous_subtype_val))) _
+    ((continuous_const.mul (continuous_fst.comp continuous_subtypeVal)).prodMk
+      (continuous_const.mul (continuous_snd.comp continuous_subtypeVal))) _
 
 /-- Continuous `Multiplicative ℤ` action on `PuncturedPlane`. -/
 instance instContinuousConstSMulMultiplicativeInt :
@@ -848,11 +869,11 @@ end PuncturedPlane
 
 /-- First coordinate of the hyperbolic `ℤ`-action on `PuncturedPlane`. -/
 @[simp, grind =] lemma puncturedPlane_smul_fst (n : ℤ) (v : PuncturedPlane) :
-    (n • v).1.1 = (2 : ℝ) ^ n * v.1.1 := rfl
+    (n • v).val.1 = (2 : ℝ) ^ n * v.val.1 := rfl
 
 /-- Second coordinate of the hyperbolic `ℤ`-action on `PuncturedPlane`. -/
 @[simp, grind =] lemma puncturedPlane_smul_snd (n : ℤ) (v : PuncturedPlane) :
-    (n • v).1.2 = (2 : ℝ) ^ (-n) * v.1.2 := rfl
+    (n • v).val.2 = (2 : ℝ) ^ (-n) * v.val.2 := rfl
 
 private lemma strip_disjoint_zpow {c x : ℝ} {n : ℤ} (hc : 0 < c)
     (hx : |x| ∈ Ioo (3 / 4 * c) (4 / 3 * c))
@@ -894,19 +915,19 @@ theorem isQuotientCoveringMap_puncturedPlaneQuotient :
   continuous_const_smul := continuous_const_smul
   apply_eq_iff_mem_orbit := Quotient.eq
   disjoint v := by
-    by_cases hx : v.1.1 ≠ 0
-    · have hc : 0 < |v.1.1| := abs_pos.mpr hx
-      let U : Set PuncturedPlane := {w | |w.1.1| ∈ Ioo (3 / 4 * |v.1.1|) (4 / 3 * |v.1.1|)}
+    by_cases hx : v.val.1 ≠ 0
+    · have hc : 0 < |v.val.1| := abs_pos.mpr hx
+      let U : Set PuncturedPlane := {w | |w.val.1| ∈ Ioo (3 / 4 * |v.val.1|) (4 / 3 * |v.val.1|)}
       exact ⟨U, (isOpen_Ioo.preimage
-          (continuous_abs.comp (continuous_fst.comp continuous_subtype_val))).mem_nhds
+          (continuous_abs.comp (continuous_fst.comp continuous_subtypeVal))).mem_nhds
           (show v ∈ U from ⟨by linarith, by linarith⟩),
         fun g ⟨_, ⟨w, hwU, rfl⟩, hgwU⟩ ↦
           Multiplicative.toAdd.injective (strip_disjoint_zpow hc hwU hgwU)⟩
     · push Not at hx
-      have hc : 0 < |v.1.2| := abs_pos.mpr fun hy0 ↦ v.2 (Prod.ext hx hy0)
-      let U : Set PuncturedPlane := {w | |w.1.2| ∈ Ioo (3 / 4 * |v.1.2|) (4 / 3 * |v.1.2|)}
+      have hc : 0 < |v.val.2| := abs_pos.mpr fun hy0 ↦ v.property (Prod.ext hx hy0)
+      let U : Set PuncturedPlane := {w | |w.val.2| ∈ Ioo (3 / 4 * |v.val.2|) (4 / 3 * |v.val.2|)}
       exact ⟨U, (isOpen_Ioo.preimage
-          (continuous_abs.comp (continuous_snd.comp continuous_subtype_val))).mem_nhds
+          (continuous_abs.comp (continuous_snd.comp continuous_subtypeVal))).mem_nhds
           (show v ∈ U from ⟨by linarith, by linarith⟩),
         fun g ⟨_, ⟨w, hwU, rfl⟩, hgwU⟩ ↦
           Multiplicative.toAdd.injective (neg_eq_zero.mp (strip_disjoint_zpow hc hwU hgwU))⟩
@@ -975,7 +996,7 @@ theorem puncturedPlaneQuotientMk_one_zero_ne_zero_one :
   obtain ⟨g, hg⟩ :=
     (Quotient.eq (r := MulAction.orbitRel (Multiplicative ℤ) PuncturedPlane)).mp heq.symm
   have hfst : (2 : ℝ) ^ Multiplicative.toAdd g * 1 = 0 :=
-    congrArg (fun w : PuncturedPlane ↦ w.1.1) hg
+    congrArg (fun w : PuncturedPlane ↦ w.val.1) hg
   rw [mul_one] at hfst; exact zpow_ne_zero (Multiplicative.toAdd g) two_ne_zero hfst
 
 namespace PuncturedPlaneQuotient

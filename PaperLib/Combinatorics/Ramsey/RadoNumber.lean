@@ -28,6 +28,12 @@ and canonical single-equation and strict-inequality solution sets over `ℕ+`.
   `Combinatorics.admitsEGZ_reindex_iff`, `Combinatorics.radoNumber_two_le_zeroSumRadoNumber`,
   `Combinatorics.zeroSumRadoNumber_le_radoNumber`, `Combinatorics.admitsEGZ_iff_exists_nat`.
 - `Combinatorics.linearEqSolSet`, `Combinatorics.linearStrictIneqSolSet`.
+
+## References
+
+* Mario Huicochea, Amanda Montejano, *Erd\H{o}s-Ginzburg-Ziv type generalizations for linear
+  equations and linear inequalities in three variables*, arXiv:2109.07539 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -41,15 +47,15 @@ section Tuples
 /-- Canonical inclusion of an interval-valued tuple `x : ι → {m : ℕ // 1 ≤ m ∧ m ≤ n}` into
 `ι → ℕ+`. -/
 def toPNatVec {ι : Type*} {n : ℕ} (x : ι → {m : ℕ // 1 ≤ m ∧ m ≤ n}) : ι → ℕ+ :=
-  fun i ↦ ⟨(x i).1, (x i).2.1⟩
+  fun i ↦ ⟨(x i).val, (x i).property.1⟩
 
 /-- Definitional unfolding of `Combinatorics.toPNatVec`. -/
 lemma toPNatVec_def {ι : Type*} {n : ℕ} (x : ι → {m : ℕ // 1 ≤ m ∧ m ≤ n}) :
-    toPNatVec x = fun i ↦ ⟨(x i).1, (x i).2.1⟩ := by rfl
+    toPNatVec x = fun i ↦ ⟨(x i).val, (x i).property.1⟩ := by rfl
 
 @[simp, grind =]
 lemma coe_toPNatVec_apply {ι : Type*} {n : ℕ} (x : ι → {m : ℕ // 1 ≤ m ∧ m ≤ n}) (i : ι) :
-    ((toPNatVec x i : ℕ+) : ℕ) = (x i).1 := by rfl
+    ((toPNatVec x i : ℕ+) : ℕ) = (x i).val := by rfl
 
 /-- Positive-integer solution set of the single linear equation `∑ i, c i * x i = d`. -/
 def linearEqSolSet {ι : Type*} [Fintype ι] (c : ι → ℤ) (d : ℤ) : Set (ι → ℕ+) :=
@@ -122,20 +128,20 @@ lemma isRainbowTuple_iff {ι α κ : Type*} {χ : α → κ} {x : ι → α} :
 /-- A tuple `x : ι → α` is zero-sum modulo `r` under an `r`-coloring `χ : α → Fin r` if the sum of
 the integer color values `(χ (x i)).1` is divisible by `r`. -/
 def IsZeroSumTuple {ι α : Type*} [Fintype ι] (r : ℕ) (χ : α → Fin r) (x : ι → α) : Prop :=
-  (∑ i : ι, (χ (x i)).1) % r = 0
+  (∑ i : ι, (χ (x i)).val) % r = 0
 
 /-- Definitional equality for `Combinatorics.IsZeroSumTuple`. -/
 lemma isZeroSumTuple_def {ι α : Type*} [Fintype ι] (r : ℕ) (χ : α → Fin r) (x : ι → α) :
-    IsZeroSumTuple r χ x = ((∑ i : ι, (χ (x i)).1) % r = 0) := by rfl
+    IsZeroSumTuple r χ x = ((∑ i : ι, (χ (x i)).val) % r = 0) := by rfl
 
 @[simp, grind =]
 lemma isZeroSumTuple_iff {ι α : Type*} [Fintype ι] {r : ℕ} {χ : α → Fin r} {x : ι → α} :
-    IsZeroSumTuple r χ x ↔ (∑ i : ι, (χ (x i)).1) % r = 0 := by rfl
+    IsZeroSumTuple r χ x ↔ (∑ i : ι, (χ (x i)).val) % r = 0 := by rfl
 
 /-- Equivalence between `IsZeroSumTuple r χ x` and vanishing of the sum in `ZMod r`. -/
 theorem isZeroSumTuple_iff_sum_zmod_eq_zero {ι α : Type*} [Fintype ι] {r : ℕ}
     {χ : α → Fin r} {x : ι → α} :
-    IsZeroSumTuple r χ x ↔ (∑ i : ι, ((χ (x i)).1 : ZMod r)) = 0 := by
+    IsZeroSumTuple r χ x ↔ (∑ i : ι, ((χ (x i)).val : ZMod r)) = 0 := by
   rw [isZeroSumTuple_iff, ← Nat.cast_sum, ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero]
 
 /-- In a `k`-coloring where `r = Fintype.card ι`, every monochromatic tuple is zero-sum modulo `r`.
@@ -145,11 +151,12 @@ theorem IsZeroSumTuple.of_isMonoTuple {ι α : Type*} [Fintype ι] {r : ℕ} {χ
     IsZeroSumTuple r χ x := by
   obtain ⟨c, hc⟩ := hmono
   rw [isZeroSumTuple_iff]
-  have hsum : ∑ i : ι, (χ (x i)).1 = r * c.1 := by
+  have hsum : ∑ i : ι, (χ (x i)).val = r * c.val := by
     calc
-      ∑ i : ι, (χ (x i)).1 = ∑ _ : ι, c.1 := Finset.sum_congr rfl fun i _ ↦ congrArg Fin.val (hc i)
-      _ = Fintype.card ι * c.1 := by simp
-      _ = r * c.1 := by rw [hr]
+      ∑ i : ι, (χ (x i)).val = ∑ _ : ι, c.val :=
+        Finset.sum_congr rfl fun i _ ↦ congrArg Fin.val (hc i)
+      _ = Fintype.card ι * c.val := by simp
+      _ = r * c.val := by rw [hr]
   rw [hsum, Nat.mul_mod_right]
 
 /-- Any `2`-colored tuple embedded into `Fin k` (`2 ≤ k = Fintype.card ι`) whose color sum vanishes
@@ -157,24 +164,25 @@ modulo `k` is monochromatic. -/
 theorem isMonoTuple_of_isZeroSumTuple_two {ι α : Type*} [Fintype ι] {χ : α → Fin 2} {x : ι → α}
     (hk : 2 ≤ Fintype.card ι)
     (hz : IsZeroSumTuple (Fintype.card ι)
-      (fun a ↦ ⟨(χ a).1, lt_of_lt_of_le (χ a).2 hk⟩) x) :
+      (fun a ↦ ⟨(χ a).val, lt_of_lt_of_le (χ a).isLt hk⟩) x) :
     IsMonoTuple χ x := by
   rw [isZeroSumTuple_iff] at hz
   rw [isMonoTuple_iff]
-  have hle : ∑ i : ι, (χ (x i)).1 ≤ Fintype.card ι := by
+  have hle : ∑ i : ι, (χ (x i)).val ≤ Fintype.card ι := by
     calc
-      ∑ i : ι, (χ (x i)).1 ≤ ∑ _ : ι, 1 := Finset.sum_le_sum fun i _ ↦ Nat.le_of_lt_succ (χ (x i)).2
+      ∑ i : ι, (χ (x i)).val ≤ ∑ _ : ι, 1 :=
+        Finset.sum_le_sum fun i _ ↦ Nat.le_of_lt_succ (χ (x i)).isLt
       _ = Fintype.card ι := by simp
-  rcases Nat.eq_zero_or_pos (∑ i : ι, (χ (x i)).1) with h0 | hpos
+  rcases Nat.eq_zero_or_pos (∑ i : ι, (χ (x i)).val) with h0 | hpos
   · rw [Finset.sum_eq_zero_iff] at h0
     refine ⟨0, fun i ↦ Fin.ext ?_⟩
     exact h0 i (Finset.mem_univ i)
-  · have hge : Fintype.card ι ≤ ∑ i : ι, (χ (x i)).1 :=
+  · have hge : Fintype.card ι ≤ ∑ i : ι, (χ (x i)).val :=
       Nat.le_of_dvd hpos (Nat.dvd_of_mod_eq_zero hz)
-    have heq : ∑ i : ι, (χ (x i)).1 = ∑ _ : ι, 1 := by
+    have heq : ∑ i : ι, (χ (x i)).val = ∑ _ : ι, 1 := by
       simp [le_antisymm hle hge]
-    have hall : ∀ i ∈ (Finset.univ : Finset ι), (χ (x i)).1 = 1 :=
-      (Finset.sum_eq_sum_iff_of_le fun i _ ↦ Nat.le_of_lt_succ (χ (x i)).2).mp heq
+    have hall : ∀ i ∈ (Finset.univ : Finset ι), (χ (x i)).val = 1 :=
+      (Finset.sum_eq_sum_iff_of_le fun i _ ↦ Nat.le_of_lt_succ (χ (x i)).isLt).mp heq
     exact ⟨1, fun i ↦ Fin.ext (hall i (Finset.mem_univ i))⟩
 
 /-- For triples under a `3`-coloring `χ : α → Fin 3`, being zero-sum modulo `3` is equivalent to
@@ -183,9 +191,9 @@ theorem isZeroSumTuple_three_iff_isMonoTuple_or_isRainbowTuple {α : Type*}
     {χ : α → Fin 3} {x : Fin 3 → α} :
     IsZeroSumTuple 3 χ x ↔ IsMonoTuple χ x ∨ IsRainbowTuple χ x := by
   rw [isZeroSumTuple_iff, Fin.sum_univ_three, isMonoTuple_iff, isRainbowTuple_iff]
-  have h0 : (χ (x 0)).1 < 3 := (χ (x 0)).2
-  have h1 : (χ (x 1)).1 < 3 := (χ (x 1)).2
-  have h2 : (χ (x 2)).1 < 3 := (χ (x 2)).2
+  have h0 : (χ (x 0)).val < 3 := (χ (x 0)).isLt
+  have h1 : (χ (x 1)).val < 3 := (χ (x 1)).isLt
+  have h2 : (χ (x 2)).val < 3 := (χ (x 2)).isLt
   constructor
   · intro hmod
     by_cases h01 : χ (x 0) = χ (x 1)
@@ -196,17 +204,17 @@ theorem isZeroSumTuple_three_iff_isMonoTuple_or_isRainbowTuple {α : Type*}
       · exact h01.symm
       · change χ (x 2) = χ (x 0)
         apply Fin.ext
-        have hv01 : (χ (x 0)).1 = (χ (x 1)).1 := congrArg Fin.val h01
+        have hv01 : (χ (x 0)).val = (χ (x 1)).val := congrArg Fin.val h01
         omega
     · by_cases h02 : χ (x 0) = χ (x 2)
       · exfalso
-        have hv01 : (χ (x 0)).1 ≠ (χ (x 1)).1 := fun h ↦ h01 (Fin.ext h)
-        have hv02 : (χ (x 0)).1 = (χ (x 2)).1 := congrArg Fin.val h02
+        have hv01 : (χ (x 0)).val ≠ (χ (x 1)).val := fun h ↦ h01 (Fin.ext h)
+        have hv02 : (χ (x 0)).val = (χ (x 2)).val := congrArg Fin.val h02
         omega
       · by_cases h12 : χ (x 1) = χ (x 2)
         · exfalso
-          have hv01 : (χ (x 0)).1 ≠ (χ (x 1)).1 := fun h ↦ h01 (Fin.ext h)
-          have hv12 : (χ (x 1)).1 = (χ (x 2)).1 := congrArg Fin.val h12
+          have hv01 : (χ (x 0)).val ≠ (χ (x 1)).val := fun h ↦ h01 (Fin.ext h)
+          have hv12 : (χ (x 1)).val = (χ (x 2)).val := congrArg Fin.val h12
           omega
         · right
           intro i j hij
@@ -221,9 +229,9 @@ theorem isZeroSumTuple_three_iff_isMonoTuple_or_isRainbowTuple {α : Type*}
           · exact absurd hij.symm h12
           · rfl
   · rintro (⟨c, hc⟩ | hinj)
-    · have hc0 : (χ (x 0)).1 = c.1 := congrArg Fin.val (hc 0)
-      have hc1 : (χ (x 1)).1 = c.1 := congrArg Fin.val (hc 1)
-      have hc2 : (χ (x 2)).1 = c.1 := congrArg Fin.val (hc 2)
+    · have hc0 : (χ (x 0)).val = c.val := congrArg Fin.val (hc 0)
+      have hc1 : (χ (x 1)).val = c.val := congrArg Fin.val (hc 1)
+      have hc2 : (χ (x 2)).val = c.val := congrArg Fin.val (hc 2)
       omega
     · have h01 : χ (x 0) ≠ χ (x 1) := fun h ↦ absurd (hinj h) (by decide)
       have h02 : χ (x 0) ≠ χ (x 2) := fun h ↦ absurd (hinj h) (by decide)
@@ -240,21 +248,21 @@ theorem exists_equiv_fin_three_preserving_isZeroSumTuple {α : Type*}
     (χ : α → Fin 3) {p q : α} (hpq : χ p ≠ χ q) :
     ∃ σ : Fin 3 ≃ Fin 3, σ (χ p) = 0 ∧ σ (χ q) = 1 ∧
       ∀ x : Fin 3 → α, IsZeroSumTuple 3 (σ ∘ χ) x ↔ IsZeroSumTuple 3 χ x := by
-  let r : Fin 3 := ⟨(6 - (χ p).1 - (χ q).1) % 3, by omega⟩
+  let r : Fin 3 := ⟨(6 - (χ p).val - (χ q).val) % 3, by omega⟩
   have hpr : r ≠ χ p := by
     intro h
     have hv := congrArg Fin.val h
-    have hp := (χ p).2
-    have hq := (χ q).2
-    have hpq' : (χ p).1 ≠ (χ q).1 := fun e ↦ hpq (Fin.ext e)
+    have hp := (χ p).isLt
+    have hq := (χ q).isLt
+    have hpq' : (χ p).val ≠ (χ q).val := fun e ↦ hpq (Fin.ext e)
     dsimp [r] at hv
     omega
   have hqr : r ≠ χ q := by
     intro h
     have hv := congrArg Fin.val h
-    have hp := (χ p).2
-    have hq := (χ q).2
-    have hpq' : (χ p).1 ≠ (χ q).1 := fun e ↦ hpq (Fin.ext e)
+    have hp := (χ p).isLt
+    have hq := (χ q).isLt
+    have hpq' : (χ p).val ≠ (χ q).val := fun e ↦ hpq (Fin.ext e)
     dsimp [r] at hv
     omega
   let f : Fin 3 → Fin 3 := fun c ↦ if c = χ p then 0 else if c = χ q then 1 else 2
@@ -273,11 +281,11 @@ theorem exists_equiv_fin_three_preserving_isZeroSumTuple {α : Type*}
       · subst hcq; simp [f, g, hcp]
       · have hcr : c = r := by
           apply Fin.ext
-          have hc := c.2
-          have hp := (χ p).2
-          have hq := (χ q).2
-          have hcp' : c.1 ≠ (χ p).1 := fun e ↦ hcp (Fin.ext e)
-          have hcq' : c.1 ≠ (χ q).1 := fun e ↦ hcq (Fin.ext e)
+          have hc := c.isLt
+          have hp := (χ p).isLt
+          have hq := (χ q).isLt
+          have hcp' : c.val ≠ (χ p).val := fun e ↦ hcp (Fin.ext e)
+          have hcq' : c.val ≠ (χ q).val := fun e ↦ hcq (Fin.ext e)
           dsimp [r]
           omega
         subst hcr
@@ -370,11 +378,12 @@ theorem HasMonoSolAt.mono_nat {ι : Type*} {S : Set (ι → ℕ+)} {r m n : ℕ}
     (hmn : m ≤ n) (hm : HasMonoSolAt S r m) : HasMonoSolAt S r n := by
   rw [hasMonoSolAt_iff] at hm ⊢
   refine ⟨hm.1.trans hmn, fun χ ↦ ?_⟩
-  obtain ⟨x, hxS, hxc⟩ := hm.2 fun y ↦ χ ⟨y.1, y.2.1, y.2.2.trans hmn⟩
+  obtain ⟨x, hxS, hxc⟩ := hm.2 fun y ↦ χ ⟨y.val, y.property.1, y.property.2.trans hmn⟩
   rw [isMonoTuple_iff] at hxc
   obtain ⟨c, hxc⟩ := hxc
-  refine ⟨fun i ↦ ⟨(x i).1, (x i).2.1, (x i).2.2.trans hmn⟩, ?_, isMonoTuple_iff.mpr ⟨c, hxc⟩⟩
-  have heq : toPNatVec (fun i ↦ (⟨(x i).1, (x i).2.1, (x i).2.2.trans hmn⟩ :
+  refine ⟨fun i ↦ ⟨(x i).val, (x i).property.1, (x i).property.2.trans hmn⟩, ?_,
+    isMonoTuple_iff.mpr ⟨c, hxc⟩⟩
+  have heq : toPNatVec (fun i ↦ (⟨(x i).val, (x i).property.1, (x i).property.2.trans hmn⟩ :
       {k : ℕ // 1 ≤ k ∧ k ≤ n})) = toPNatVec x := by
     ext i
     exact PNat.eq (by simp [toPNatVec_def])
@@ -385,10 +394,11 @@ theorem HasZeroSumSolAt.mono_nat {ι : Type*} [Fintype ι] {S : Set (ι → ℕ+
     (hmn : m ≤ n) (hm : HasZeroSumSolAt S r m) : HasZeroSumSolAt S r n := by
   rw [hasZeroSumSolAt_iff] at hm ⊢
   refine ⟨hm.1.trans hmn, fun χ ↦ ?_⟩
-  obtain ⟨x, hxS, hxz⟩ := hm.2 fun y ↦ χ ⟨y.1, y.2.1, y.2.2.trans hmn⟩
+  obtain ⟨x, hxS, hxz⟩ := hm.2 fun y ↦ χ ⟨y.val, y.property.1, y.property.2.trans hmn⟩
   rw [isZeroSumTuple_iff] at hxz
-  refine ⟨fun i ↦ ⟨(x i).1, (x i).2.1, (x i).2.2.trans hmn⟩, ?_, isZeroSumTuple_iff.mpr hxz⟩
-  have heq : toPNatVec (fun i ↦ (⟨(x i).1, (x i).2.1, (x i).2.2.trans hmn⟩ :
+  refine ⟨fun i ↦ ⟨(x i).val, (x i).property.1, (x i).property.2.trans hmn⟩, ?_,
+    isZeroSumTuple_iff.mpr hxz⟩
+  have heq : toPNatVec (fun i ↦ (⟨(x i).val, (x i).property.1, (x i).property.2.trans hmn⟩ :
       {k : ℕ // 1 ≤ k ∧ k ≤ n})) = toPNatVec x := by
     ext i
     exact PNat.eq (by simp [toPNatVec_def])
@@ -539,7 +549,7 @@ theorem radoNumber_reindex {ι ι' : Type*} (e : ι' ≃ ι) (S : Set (ι → �
       have : toPNatVec (x ∘ e) ∘ e.symm = toPNatVec x := by
         ext i
         apply PNat.eq
-        change (x (e (e.symm i))).1 = (x i).1
+        change (x (e (e.symm i))).val = (x i).val
         rw [e.apply_symm_apply]
       rwa [this]
   simp only [radoNumber_def, hequiv]
@@ -559,8 +569,8 @@ theorem zeroSumRadoNumber_reindex {ι ι' : Type*} [Fintype ι] [Fintype ι'] (e
           ext i; exact PNat.eq rfl
         rwa [this]
       · rw [isZeroSumTuple_iff] at hyZ ⊢
-        have hsum : (∑ i : ι, (χ ((y ∘ e.symm) i)).1) = ∑ i : ι', (χ (y i)).1 :=
-          e.symm.sum_comp (fun i : ι' ↦ (χ (y i)).1)
+        have hsum : (∑ i : ι, (χ ((y ∘ e.symm) i)).val) = ∑ i : ι', (χ (y i)).val :=
+          e.symm.sum_comp (fun i : ι' ↦ (χ (y i)).val)
         rwa [hsum]
     · obtain ⟨x, hxS, hxZ⟩ := h χ
       refine ⟨x ∘ e, ?_, ?_⟩
@@ -568,12 +578,12 @@ theorem zeroSumRadoNumber_reindex {ι ι' : Type*} [Fintype ι] [Fintype ι'] (e
         have : toPNatVec (x ∘ e) ∘ e.symm = toPNatVec x := by
           ext i
           apply PNat.eq
-          change (x (e (e.symm i))).1 = (x i).1
+          change (x (e (e.symm i))).val = (x i).val
           rw [e.apply_symm_apply]
         rwa [this]
       · rw [isZeroSumTuple_iff] at hxZ ⊢
-        have hsum : (∑ i : ι', (χ ((x ∘ e) i)).1) = ∑ i : ι, (χ (x i)).1 :=
-          e.sum_comp (fun i : ι ↦ (χ (x i)).1)
+        have hsum : (∑ i : ι', (χ ((x ∘ e) i)).val) = ∑ i : ι, (χ (x i)).val :=
+          e.sum_comp (fun i : ι ↦ (χ (x i)).val)
         rwa [hsum]
   simp only [zeroSumRadoNumber_def, hequiv]
 
@@ -602,13 +612,13 @@ theorem radoNumber_mono_right {ι : Type*} (S : Set (ι → ℕ+)) {r₁ r₂ : 
   rintro _ ⟨n, hn, rfl⟩
   rw [hasMonoSolAt_iff] at hn
   refine radoNumber_le_iff.mpr (hasMonoSolAt_iff.mpr ⟨hn.1, fun χ ↦ ?_⟩)
-  obtain ⟨x, hxS, hxc⟩ := hn.2 fun m ↦ ⟨(χ m).1, lt_of_lt_of_le (χ m).2 hr⟩
+  obtain ⟨x, hxS, hxc⟩ := hn.2 fun m ↦ ⟨(χ m).val, lt_of_lt_of_le (χ m).isLt hr⟩
   rw [isMonoTuple_iff] at hxc
   obtain ⟨c, hxc⟩ := hxc
-  let c₀ : Fin r₁ := if hc : c.1 < r₁ then ⟨c.1, hc⟩ else ⟨0, hr₁⟩
+  let c₀ : Fin r₁ := if hc : c.val < r₁ then ⟨c.val, hc⟩ else ⟨0, hr₁⟩
   refine ⟨x, hxS, isMonoTuple_iff.mpr ⟨c₀, fun i ↦ ?_⟩⟩
-  have hci : (χ (x i)).1 = c.1 := congrArg Fin.val (hxc i)
-  have hlt : c.1 < r₁ := hci ▸ (χ (x i)).2
+  have hci : (χ (x i)).val = c.val := congrArg Fin.val (hxc i)
+  have hlt : c.val < r₁ := hci ▸ (χ (x i)).isLt
   apply Fin.ext
   simp [c₀, hlt, hci]
 
@@ -624,7 +634,7 @@ theorem radoNumber_two_le_zeroSumRadoNumber {ι : Type*} [Fintype ι] [Nonempty 
   refine radoNumber_le_iff.mpr (hasMonoSolAt_iff.mpr ⟨hn.1, fun χ ↦ ?_⟩)
   by_cases hk : 2 ≤ Fintype.card ι
   · obtain ⟨x, hxS, hxZ⟩ :=
-      hn.2 fun m ↦ ⟨(χ m).1, lt_of_lt_of_le (χ m).2 hk⟩
+      hn.2 fun m ↦ ⟨(χ m).val, lt_of_lt_of_le (χ m).isLt hk⟩
     exact ⟨x, hxS, isMonoTuple_of_isZeroSumTuple_two hk hxZ⟩
   · have hk1 : Fintype.card ι = 1 := by
       have hpos : 0 < Fintype.card ι := Fintype.card_pos

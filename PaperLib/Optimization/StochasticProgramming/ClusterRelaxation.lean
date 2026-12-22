@@ -69,6 +69,12 @@ stochastic programs over `ℝ`, built on `Optimization.IsProbWeights`
 - **Witnesses**: `exists_nontrivial_isProbWeights_and_disjointCover`,
   `exists_binary_twoStage_waitAndSee_strict_gap`,
   `exists_negative_inactive_cost_clusterLB_gt_optVal`.
+
+## References
+
+* Laureano F. Escudero, M. Araceli Garín, Aitziber Unzueta, *A methodology for the cross-dock
+  door platforms design under uncertainty*, arXiv:2403.03686 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -270,7 +276,7 @@ theorem exists_bounded_card_chunk_partition {Ω : Type*} (S : Finset Ω) {κ : �
   let e : {ω // ω ∈ S} ≃ Fin S.card := Fintype.equivFinOfCardEq (Fintype.card_coe S)
   let m : ℕ := blockCount S.card κ
   let toΩ : Fin S.card ↪ Ω :=
-    ⟨fun k ↦ (e.symm k).1, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
+    ⟨fun k ↦ (e.symm k).val, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
   let blocks : Fin m → Finset Ω := fun i ↦ (consecBlock S.card κ i).map toΩ
   have hPart := isScenarioPartition_consecBlock S.card hκ
   refine ⟨m, blocks, ?_, ?_, ?_, ?_, ?_⟩
@@ -291,7 +297,7 @@ theorem exists_bounded_card_chunk_partition {Ω : Type*} (S : Finset Ω) {κ : �
       exact congrArg Subtype.val (e.symm_apply_apply ⟨ω, hω⟩)
     · rintro ⟨i, hi⟩
       obtain ⟨k, _, rfl⟩ := Finset.mem_map.mp hi
-      exact (e.symm k).2
+      exact (e.symm k).property
   · intro i hi
     exact (Finset.card_map _).trans (card_consecBlock_eq_of_lt hi)
   · intro hm
@@ -323,25 +329,25 @@ theorem exists_twoStep_bounded_scenario_partition {Ω α : Type*} [Finite Ω] (i
   have hChunk : ∀ a : invSet, ∃ (k : ℕ) (blk : Fin k → Finset Ω),
       Pairwise (fun i j ↦ Disjoint (blk i) (blk j)) ∧
       (∀ i : Fin k, (blk i).Nonempty ∧ (blk i).card ≤ κ) ∧
-      (∀ ω : Ω, ω ∈ fiberClusters inv a.1 ↔ ∃ i : Fin k, ω ∈ blk i) := by
+      (∀ ω : Ω, ω ∈ fiberClusters inv a.val ↔ ∃ i : Fin k, ω ∈ blk i) := by
     intro a
     obtain ⟨k, blk, hd, hne, hcov, _, _⟩ :=
-      exists_bounded_card_chunk_partition (fiberClusters inv a.1) hκ
+      exists_bounded_card_chunk_partition (fiberClusters inv a.val) hκ
     exact ⟨k, blk, hd, hne, hcov⟩
   let kOf : invSet → ℕ := fun a ↦ (hChunk a).choose
   let blkOf : ∀ a : invSet, Fin (kOf a) → Finset Ω := fun a ↦ (hChunk a).choose_spec.choose
   have hBlkSpec : ∀ a : invSet,
       Pairwise (fun i j ↦ Disjoint (blkOf a i) (blkOf a j)) ∧
       (∀ i : Fin (kOf a), (blkOf a i).Nonempty ∧ (blkOf a i).card ≤ κ) ∧
-      (∀ ω : Ω, ω ∈ fiberClusters inv a.1 ↔ ∃ i : Fin (kOf a), ω ∈ blkOf a i) :=
+      (∀ ω : Ω, ω ∈ fiberClusters inv a.val ↔ ∃ i : Fin (kOf a), ω ∈ blkOf a i) :=
     fun a ↦ (hChunk a).choose_spec.choose_spec
   let idxType := Σ a : invSet, Fin (kOf a)
   let m : ℕ := Fintype.card idxType
   let e : idxType ≃ Fin m := Fintype.equivFin idxType
   let clusters : Fin m → Finset Ω := fun c ↦ blkOf (e.symm c).1 (e.symm c).2
   have hMemFiber : ∀ (a : invSet) (i : Fin (kOf a)) (ω : Ω),
-      ω ∈ blkOf a i → inv ω = a.1 :=
-    fun a i ω hω ↦ (mem_fiberClusters_iff inv a.1 ω).mp (((hBlkSpec a).2.2 ω).mpr ⟨i, hω⟩)
+      ω ∈ blkOf a i → inv ω = a.val :=
+    fun a i ω hω ↦ (mem_fiberClusters_iff inv a.val ω).mp (((hBlkSpec a).2.2 ω).mpr ⟨i, hω⟩)
   refine ⟨m, clusters, ⟨?_, ?_⟩, ?_, ?_⟩
   · intro c₁ c₂ hne
     rcases hp₁ : e.symm c₁ with ⟨a₁, i₁⟩

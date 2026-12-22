@@ -118,13 +118,13 @@ public theorem containsBerge_cycleGraph_of_isCycle {H : UniformHypergraph r V}
   have : NeZero m := ⟨by omega⟩
   have hdlen : c.darts.length = m := by rw [Walk.length_darts, hlen]
   have helen : (c.darts.map (dartEdgeWitness hlin)).length = m := by rw [List.length_map, hdlen]
-  have hvinj : Function.Injective (fun i : Fin m ↦ c.getVert i.1) := by
+  have hvinj : Function.Injective (fun i : Fin m ↦ c.getVert i.val) := by
     intro i j hij
     ext
-    exact hc.getVert_injOn' (by simp [Set.mem_ofPred_eq, hlen]; omega)
-      (by simp [Set.mem_ofPred_eq, hlen]; omega) hij
+    exact hc.getVert_injOn' (by simp [hlen])
+      (by simp [hlen]) hij
   have hex_idx : ∀ e : (cycleGraph m).edgeSet,
-      ∃ i : Fin m, e.1 = s(i, i + 1) := by
+      ∃ i : Fin m, e.val = s(i, i + 1) := by
     rintro ⟨e, he⟩
     refine Sym2.ind (fun a b hab ↦ ?_) e he
     have hadj : (cycleGraph m).Adj a b := (cycleGraph m).mem_edgeSet.mp hab
@@ -137,33 +137,33 @@ public theorem containsBerge_cycleGraph_of_isCycle {H : UniformHypergraph r V}
     apply Subtype.ext
     rw [hidx e₁, hidx e₂, hEq]
   have hdart_verts : ∀ i : Fin m,
-      (c.darts[i.1]'(by omega)).fst = c.getVert i.1 ∧
-      (c.darts[i.1]'(by omega)).snd = c.getVert ((i + 1 : Fin m).1) := by
+      (c.darts[i.val]'(by omega)).fst = c.getVert i.val ∧
+      (c.darts[i.val]'(by omega)).snd = c.getVert ((i + 1 : Fin m).val) := by
     intro i
-    have hi_lt : i.1 < c.darts.length := by omega
-    have hfst : (c.darts[i.1]'hi_lt).fst = c.getVert i.1 := by
+    have hi_lt : i.val < c.darts.length := by omega
+    have hfst : (c.darts[i.val]'hi_lt).fst = c.getVert i.val := by
       rw [Walk.fst_darts_getElem hi_lt, List.getElem_dropLast, Walk.getVert_eq_support_getElem]
       omega
-    have hsnd : (c.darts[i.1]'hi_lt).snd = c.getVert (i.1 + 1) := by
+    have hsnd : (c.darts[i.val]'hi_lt).snd = c.getVert (i.val + 1) := by
       rw [Walk.snd_darts_getElem hi_lt, List.getElem_tail, Walk.getVert_eq_support_getElem]
       omega
     refine ⟨hfst, hsnd.trans ?_⟩
-    by_cases hlast : i.1 + 1 = m
-    · have h1 : (i + 1 : Fin m).1 = 0 := by
+    by_cases hlast : i.val + 1 = m
+    · have h1 : (i + 1 : Fin m).val = 0 := by
         rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < m), hlast, Nat.mod_self]
       rw [h1, Walk.getVert_zero, hlast, ← hlen, Walk.getVert_length]
-    · have hlt' : i.1 + 1 < m := by omega
-      have h1 : (i + 1 : Fin m).1 = i.1 + 1 := Fin.val_add_one_of_lt' hlt'
+    · have hlt' : i.val + 1 < m := by omega
+      have h1 : (i + 1 : Fin m).val = i.val + 1 := Fin.val_add_one_of_lt' hlt'
       rw [h1]
   refine containsBerge_iff.mpr ⟨{
-    toVert := ⟨fun i : Fin m ↦ c.getVert i.1, hvinj⟩
-    toEdge := ⟨fun e ↦ ⟨dartEdgeWitness hlin (c.darts[(idx e).1]'(by omega)),
+    toVert := ⟨fun i : Fin m ↦ c.getVert i.val, hvinj⟩
+    toEdge := ⟨fun e ↦ ⟨dartEdgeWitness hlin (c.darts[(idx e).val]'(by omega)),
         dartEdgeWitness_mem hlin _⟩,
       fun e₁ e₂ hEq ↦ by
-        let f₁ : Fin (c.darts.map (dartEdgeWitness hlin)).length := ⟨(idx e₁).1, by omega⟩
-        let f₂ : Fin (c.darts.map (dartEdgeWitness hlin)).length := ⟨(idx e₂).1, by omega⟩
-        have hval : (c.darts.map (dartEdgeWitness hlin))[f₁.1] =
-            (c.darts.map (dartEdgeWitness hlin))[f₂.1] := by
+        let f₁ : Fin (c.darts.map (dartEdgeWitness hlin)).length := ⟨(idx e₁).val, by omega⟩
+        let f₂ : Fin (c.darts.map (dartEdgeWitness hlin)).length := ⟨(idx e₂).val, by omega⟩
+        have hval : (c.darts.map (dartEdgeWitness hlin))[f₁.val] =
+            (c.darts.map (dartEdgeWitness hlin))[f₂.val] := by
           simpa [f₁, f₂] using Subtype.mk.inj hEq
         have hfEq : f₁ = f₂ := (List.nodup_iff_injective_getElem.mp hrainbow) hval
         exact hidx_inj (Fin.ext (Fin.mk.inj hfEq))⟩
@@ -171,7 +171,7 @@ public theorem containsBerge_cycleGraph_of_isCycle {H : UniformHypergraph r V}
       dsimp only [Function.Embedding.coeFn_mk]
       rw [hidx e] at hw
       rcases hdart_verts (idx e) with ⟨hfst, hsnd⟩
-      let d := c.darts[(idx e).1]'(by omega)
+      let d := c.darts[(idx e).val]'(by omega)
       rcases Sym2.mem_iff.mp hw with rfl | rfl
       · rw [← hfst]
         exact hlin.left_mem_uniqueEdge d.adj
@@ -191,12 +191,12 @@ preimages under `Subtype.val` of hyperedges of `H` contained in `S`. -/
 public def induceSub [DecidableEq V] (H : UniformHypergraph r V) (S : Finset V) :
     UniformHypergraph r S where
   edges := (H.induce S).edges.attach.image fun e ↦
-    S.attach.filter fun x ↦ x.1 ∈ e.1
+    S.attach.filter fun x ↦ x.val ∈ e.val
   edge_card f hf := by
     rcases mem_image.mp hf with ⟨⟨e, he⟩, _, rfl⟩
     rcases mem_induce_edges_iff.mp he with ⟨heH, heS⟩
-    have hbij : #(S.attach.filter fun x ↦ x.1 ∈ e) = #e :=
-      card_bij (fun x _ ↦ x.1)
+    have hbij : #(S.attach.filter fun x ↦ x.val ∈ e) = #e :=
+      card_bij (fun x _ ↦ x.val)
         (fun x hx ↦ (mem_filter.mp hx).2)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun v hv ↦ ⟨⟨v, heS hv⟩, mem_filter.mpr ⟨mem_attach _ _, hv⟩, rfl⟩)
@@ -207,13 +207,13 @@ public def induceSub [DecidableEq V] (H : UniformHypergraph r V) (S : Finset V) 
 @[simp]
 public theorem mapEmb_subtype_induceSub [DecidableEq V] (H : UniformHypergraph r V)
     (S : Finset V) :
-    (induceSub H S).mapEmb (Function.Embedding.subtype (· ∈ S)) = H.induce S := by
+    (induceSub H S).map (Function.Embedding.subtype (· ∈ S)) = H.induce S := by
   ext e
-  simp only [mem_mapEmb_edges_iff, induceSub, mem_image, mem_attach, true_and, Subtype.exists]
+  simp only [mem_map_edges, induceSub, mem_image, mem_attach, true_and, Subtype.exists]
   constructor
   · rintro ⟨_, ⟨e', he', rfl⟩, rfl⟩
     rcases mem_induce_edges_iff.mp he' with ⟨heH, heS⟩
-    suffices hEq : (S.attach.filter fun x ↦ x.1 ∈ e').map
+    suffices hEq : (S.attach.filter fun x ↦ x.val ∈ e').map
         (Function.Embedding.subtype (· ∈ S)) = e' by
       rwa [hEq]
     ext v
@@ -221,7 +221,7 @@ public theorem mapEmb_subtype_induceSub [DecidableEq V] (H : UniformHypergraph r
       Subtype.exists]
     exact ⟨fun ⟨_, _, hv, rfl⟩ ↦ hv, fun hv ↦ ⟨v, heS hv, hv, rfl⟩⟩
   · intro he
-    refine ⟨S.attach.filter fun x ↦ x.1 ∈ e, ⟨e, he, rfl⟩, ?_⟩
+    refine ⟨S.attach.filter fun x ↦ x.val ∈ e, ⟨e, he, rfl⟩, ?_⟩
     rcases mem_induce_edges_iff.mp he with ⟨_, heS⟩
     ext v
     simp only [mem_map, mem_filter, mem_attach, true_and, Function.Embedding.coe_subtype,
@@ -232,7 +232,7 @@ public theorem mapEmb_subtype_induceSub [DecidableEq V] (H : UniformHypergraph r
 @[simp]
 public theorem card_edges_induceSub [DecidableEq V] (H : UniformHypergraph r V) (S : Finset V) :
     #(induceSub H S).edges = #(H.induce S).edges := by
-  rw [← card_edges_mapEmb (f := Function.Embedding.subtype (· ∈ S)), mapEmb_subtype_induceSub]
+  rw [← card_edges_map (Function.Embedding.subtype (· ∈ S)), mapEmb_subtype_induceSub]
 
 /-- Linearity is preserved by `induceSub`. -/
 public theorem isLinear_induceSub [DecidableEq V] {H : UniformHypergraph r V} (hlin : H.IsLinear)
@@ -240,11 +240,11 @@ public theorem isLinear_induceSub [DecidableEq V] {H : UniformHypergraph r V} (h
   rw [isLinear_iff_forall_ne_not_mem_both]
   intro e₁ he₁ e₂ he₂ hne u v huv hboth
   let ι : S ↪ V := Function.Embedding.subtype (· ∈ S)
-  have hlin' : ((induceSub H S).mapEmb ι).IsLinear := by
+  have hlin' : ((induceSub H S).map ι).IsLinear := by
     rw [mapEmb_subtype_induceSub]; exact hlin.induce S
   exact isLinear_iff_forall_ne_not_mem_both.mp hlin'
-    (mem_mapEmb_edges_iff.mpr ⟨e₁, he₁, rfl⟩)
-    (mem_mapEmb_edges_iff.mpr ⟨e₂, he₂, rfl⟩)
+    (mem_map_edges.mpr ⟨e₁, he₁, rfl⟩)
+    (mem_map_edges.mpr ⟨e₂, he₂, rfl⟩)
     (fun hEq ↦ hne (Finset.map_injective ι hEq))
     (fun hEq ↦ huv (ι.injective hEq))
     ⟨mem_map_of_mem ι hboth.1, mem_map_of_mem ι hboth.2.1,
@@ -266,28 +266,28 @@ public theorem isBergeFree_induceSub [DecidableEq V] {H : UniformHypergraph r V}
 @[simp]
 public theorem degree_induceSub [DecidableEq V] (H : UniformHypergraph r V) (S : Finset V)
     (x : S) :
-    (induceSub H S).degree x = (H.induce S).degree x.1 := by
+    (induceSub H S).degree x = (H.induce S).degree x.val := by
   let ι : S ↪ V := Function.Embedding.subtype (· ∈ S)
   have hmap := mapEmb_subtype_induceSub H S
   rw [degree_def, degree_def, ← hmap]
   refine card_bij (fun e _ ↦ e.map ι) ?_ ?_ ?_
   · intro e he
     rcases mem_incEdges_iff.mp he with ⟨heE, hx⟩
-    exact mem_incEdges_iff.mpr ⟨mem_mapEmb_edges_iff.mpr ⟨e, heE, rfl⟩, mem_map_of_mem ι hx⟩
+    exact mem_incEdges_iff.mpr ⟨mem_map_edges.mpr ⟨e, heE, rfl⟩, mem_map_of_mem ι hx⟩
   · intro _ _ _ _ hEq
     exact Finset.map_injective ι hEq
   · intro e he
     rcases mem_incEdges_iff.mp he with ⟨heM, hx⟩
-    rcases mem_mapEmb_edges_iff.mp heM with ⟨e₀, he₀, rfl⟩
+    rcases mem_map_edges.mp heM with ⟨e₀, he₀, rfl⟩
     exact ⟨e₀, mem_incEdges_iff.mpr ⟨he₀, (mem_map' ι).mp hx⟩, rfl⟩
 
 /-- Primal adjacency in `induceSub H S` coincides with adjacency in `(H.induce S).primalGraph`. -/
 public theorem primalGraph_induceSub_adj [DecidableEq V] (H : UniformHypergraph r V)
     (S : Finset V) (x y : S) :
-    (induceSub H S).primalGraph.Adj x y ↔ (H.induce S).primalGraph.Adj x.1 y.1 := by
+    (induceSub H S).primalGraph.Adj x y ↔ (H.induce S).primalGraph.Adj x.val y.val := by
   let ι : S ↪ V := Function.Embedding.subtype (· ∈ S)
   rw [← mapEmb_subtype_induceSub H S]
-  simp only [primalGraph_adj, ne_eq, Subtype.ext_iff, mem_mapEmb_edges_iff]
+  simp only [primalGraph_adj, ne_eq, Subtype.ext_iff, mem_map_edges]
   refine and_congr_right' ⟨?_, ?_⟩
   · rintro ⟨e, he, hx, hy⟩
     exact ⟨e.map ι, ⟨e, he, rfl⟩, mem_map_of_mem ι hx, mem_map_of_mem ι hy⟩
@@ -806,7 +806,7 @@ public noncomputable def bfsTreeEdges [Fintype V] {r : ℕ} {H : UniformHypergra
     (hlin : H.IsLinear) (hconn : H.primalGraph.Connected) (r₀ : V) : Finset (Finset V) := by
   classical
   exact (univ.erase r₀).attach.image fun x ↦
-    hlin.uniqueEdge (bfsParent_adj_of_ne hconn (ne_of_mem_erase x.2))
+    hlin.uniqueEdge (bfsParent_adj_of_ne hconn (ne_of_mem_erase x.property))
 
 /-- Membership characterization of `bfsTreeEdges hlin hconn r₀`. -/
 public theorem mem_bfsTreeEdges_iff [Fintype V] {r : ℕ} {H : UniformHypergraph r V}

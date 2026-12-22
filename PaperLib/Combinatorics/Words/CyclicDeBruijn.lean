@@ -50,6 +50,11 @@ cycles in `Digraph V` and with the `k`-dimensional de Bruijn digraph `deBruijnDi
   `Digraph.exists_fin_two_cyclicDeBruijn_witnesses`:
   canonical bijection between directed circuits of length `n` in `deBruijnDigraph α (l - 1)` and
   multiplicity-`≤ 1` cyclic words of length `n`, together with binary witnesses.
+
+## References
+
+* Matthew Baker, Bhumika Mittal, Haran Mouli, Eric Tang, *On the existence of balanced
+  generalized de Bruijn sequences*, arXiv:2201.11863 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,27 +96,32 @@ theorem pairs_coe (l : List α) : (l : Cycle α).pairs = ↑(l.zip (l.rotate 1))
 /-- `c.pairs` has the same length as `c`. -/
 @[simp]
 theorem length_pairs (c : Cycle α) : c.pairs.length = c.length :=
-  Quotient.inductionOn' c fun l ↦ by simp [Cycle.mk''_eq_coe]
+  Quotient.inductionOn c fun l ↦ by simp [Cycle.mk''_eq_coe]
+
+@[elab_as_elim]
+private theorem inductionOn_coe {motive : Cycle α → Prop} (c : Cycle α)
+    (h : ∀ l : List α, motive (l : Cycle α)) : motive c :=
+  Quotient.inductionOn c h
 
 /-- Projecting first coordinates of `c.pairs` recovers `c`. -/
 @[simp]
 theorem map_fst_pairs (c : Cycle α) : c.pairs.map Prod.fst = c :=
-  Quotient.inductionOn' c fun l ↦ by
-    rw [Cycle.mk''_eq_coe, pairs_coe, Cycle.map_coe, List.map_fst_zip (by simp)]
+  inductionOn_coe c fun l ↦ by
+    rw [pairs_coe, Cycle.map_coe, List.map_fst_zip (by simp)]
 
 /-- Projecting second coordinates of `c.pairs` recovers `c`. -/
 @[simp]
 theorem map_snd_pairs (c : Cycle α) : c.pairs.map Prod.snd = c :=
-  Quotient.inductionOn' c fun l ↦ by
-    rw [Cycle.mk''_eq_coe, pairs_coe, Cycle.map_coe, List.map_snd_zip (by simp)]
+  inductionOn_coe c fun l ↦ by
+    rw [pairs_coe, Cycle.map_coe, List.map_snd_zip (by simp)]
     exact (Cycle.coe_eq_coe.mpr ⟨1, rfl⟩).symm
 
 /-- A cycle `c` forms an `R`-chain if and only if every pair `p ∈ c.pairs` satisfies `R p.1 p.2`. -/
 theorem chain_iff_forall_pairs {R : α → α → Prop} {c : Cycle α} :
     c.Chain R ↔ ∀ p ∈ c.pairs, R p.1 p.2 := by
-  induction c using Quotient.inductionOn' with
+  induction c using inductionOn_coe with
   | _ l =>
-    rw [Cycle.mk''_eq_coe, pairs_coe]
+    rw [pairs_coe]
     rcases l with _ | ⟨a, xs⟩
     · simp
     · rw [Cycle.chain_coe_cons]
@@ -254,7 +264,7 @@ structure IsCircuit (D : Digraph V) (C : Cycle V) : Prop where
 @[grind =]
 theorem isCircuit_iff {D : Digraph V} {C : Cycle V} :
     D.IsCircuit C ↔ C ≠ Cycle.nil ∧ C.Chain D.Adj ∧ C.pairs.Nodup :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.ne_nil, h.chain, h.nodup_pairs⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- A nonempty cyclic vertex sequence `C : Cycle V` is a **directed simple cycle** in `D` if
 consecutive vertices form a `D.Adj`-chain and no vertex is repeated around `C`. -/
@@ -270,17 +280,17 @@ structure IsSimpleCycle (D : Digraph V) (C : Cycle V) : Prop where
 @[grind =]
 theorem isSimpleCycle_iff {D : Digraph V} {C : Cycle V} :
     D.IsSimpleCycle C ↔ C ≠ Cycle.nil ∧ C.Chain D.Adj ∧ C.Nodup :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.ne_nil, h.chain, h.nodup⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Every directed simple cycle in `D` is a directed circuit. -/
 theorem IsSimpleCycle.isCircuit {D : Digraph V} {C : Cycle V} (hC : D.IsSimpleCycle C) :
     D.IsCircuit C := by
   refine ⟨hC.ne_nil, hC.chain, ?_⟩
   have hnd := hC.nodup
-  induction C using Quotient.inductionOn' with
+  induction C using Cycle.inductionOn_coe with
   | _ l =>
-    rw [Cycle.mk''_eq_coe, Cycle.pairs_coe, Cycle.nodup_coe_iff]
-    rw [Cycle.mk''_eq_coe, Cycle.nodup_coe_iff] at hnd
+    rw [Cycle.pairs_coe, Cycle.nodup_coe_iff]
+    rw [Cycle.nodup_coe_iff] at hnd
     rw [← List.map_fst_zip (by simp : l.length ≤ (l.rotate 1).length)] at hnd
     exact List.Nodup.of_map Prod.fst hnd
 
@@ -325,7 +335,7 @@ theorem hasEulerianCircuit_deBruijnDigraph (α : Type*) [Finite α] [Nonempty α
 given by reading the terminal letter `w.val[k - 1]`. -/
 def deBruijnOutNeighborEquiv {k : ℕ} (hk : 1 ≤ k) (v : DeBruijnVertex α k) :
     {w : DeBruijnVertex α k // DeBruijnAdj v w} ≃ α where
-  toFun w := w.1.val[k - 1]'(by rw [w.1.length_val]; omega)
+  toFun w := w.val.val[k - 1]'(by rw [w.val.length_val]; omega)
   invFun b :=
     ⟨DeBruijnVertex.mk (v.val.drop 1 ++ [b])
       (by simp only [List.length_append, List.length_drop, List.length_singleton, v.length_val]
@@ -334,12 +344,12 @@ def deBruijnOutNeighborEquiv {k : ℕ} (hk : 1 ≤ k) (v : DeBruijnVertex α k) 
          exact (List.take_left' (by simp [v.length_val])).symm⟩
   left_inv w := by
     apply Subtype.ext; apply DeBruijnVertex.ext
-    have hadj := (deBruijnAdj_iff_drop_eq_take hk).mp w.2
-    have hdrop_len : (w.1.val.drop (k - 1)).length = 1 := by
-      simp only [List.length_drop, w.1.length_val]; omega
+    have hadj := (deBruijnAdj_iff_drop_eq_take hk).mp w.property
+    have hdrop_len : (w.val.val.drop (k - 1)).length = 1 := by
+      simp only [List.length_drop, w.val.length_val]; omega
     obtain ⟨b, hb⟩ := List.length_eq_one_iff.mp hdrop_len
-    have hb' : w.1.val[k - 1]'(by rw [w.1.length_val]; omega) = b := by
-      have hget : (w.1.val.drop (k - 1))[0]'(by rw [hb]; simp) = b := by simp [hb]
+    have hb' : w.val.val[k - 1]'(by rw [w.val.length_val]; omega) = b := by
+      have hget : (w.val.val.drop (k - 1))[0]'(by rw [hb]; simp) = b := by simp [hb]
       simpa only [List.getElem_drop, Nat.add_zero] using hget
     simp only [DeBruijnVertex.val_mk, hadj, hb', ← hb, List.take_append_drop]
   right_inv b := by
@@ -349,13 +359,13 @@ def deBruijnOutNeighborEquiv {k : ℕ} (hk : 1 ≤ k) (v : DeBruijnVertex α k) 
 @[simp, grind =]
 theorem deBruijnOutNeighborEquiv_apply {k : ℕ} (hk : 1 ≤ k) (v : DeBruijnVertex α k)
     (w : {w : DeBruijnVertex α k // DeBruijnAdj v w}) :
-    deBruijnOutNeighborEquiv hk v w = w.1.val[k - 1]'(by rw [w.1.length_val]; omega) := rfl
+    deBruijnOutNeighborEquiv hk v w = w.val.val[k - 1]'(by rw [w.val.length_val]; omega) := rfl
 
 /-- Bijection between in-neighbors of `v` in `deBruijnDigraph α k` (`1 ≤ k`) and letters of `α`,
 given by reading the initial letter `u.val[0]`. -/
 def deBruijnInNeighborEquiv {k : ℕ} (hk : 1 ≤ k) (v : DeBruijnVertex α k) :
     {u : DeBruijnVertex α k // DeBruijnAdj u v} ≃ α where
-  toFun u := u.1.val[0]'(by rw [u.1.length_val]; omega)
+  toFun u := u.val.val[0]'(by rw [u.val.length_val]; omega)
   invFun a :=
     ⟨DeBruijnVertex.mk (a :: v.val.take (k - 1))
       (by rw [List.length_cons, List.length_take_of_le (by rw [v.length_val]; omega)]; omega),
@@ -363,9 +373,9 @@ def deBruijnInNeighborEquiv {k : ℕ} (hk : 1 ≤ k) (v : DeBruijnVertex α k) :
            List.drop_zero]⟩
   left_inv u := by
     apply Subtype.ext; apply DeBruijnVertex.ext
-    have hadj := (deBruijnAdj_iff_drop_eq_take hk).mp u.2
-    rcases hu_eq : u.1.val with _ | ⟨a, rest⟩
-    · have hlen := u.1.length_val; rw [hu_eq, List.length_nil] at hlen; omega
+    have hadj := (deBruijnAdj_iff_drop_eq_take hk).mp u.property
+    rcases hu_eq : u.val.val with _ | ⟨a, rest⟩
+    · have hlen := u.val.length_val; rw [hu_eq, List.length_nil] at hlen; omega
     · simp only [DeBruijnVertex.val_mk]
       rw [hu_eq, List.drop_succ_cons, List.drop_zero] at hadj
       rw [← hadj]
@@ -376,7 +386,7 @@ def deBruijnInNeighborEquiv {k : ℕ} (hk : 1 ≤ k) (v : DeBruijnVertex α k) :
 @[simp, grind =]
 theorem deBruijnInNeighborEquiv_apply {k : ℕ} (hk : 1 ≤ k) (v : DeBruijnVertex α k)
     (u : {u : DeBruijnVertex α k // DeBruijnAdj u v}) :
-    deBruijnInNeighborEquiv hk v u = u.1.val[0]'(by rw [u.1.length_val]; omega) := rfl
+    deBruijnInNeighborEquiv hk v u = u.val.val[0]'(by rw [u.val.length_val]; omega) := rfl
 
 /-- Length-`(k + 1)` vertex `p.1.val.take 1 ++ p.2.val` formed by prepending the initial letter of
 `p.1` to `p.2` (`1 ≤ k`), agreeing with `deBruijnDigraphSuccIsoLineDigraph` on adjacent pairs. -/
@@ -454,22 +464,22 @@ theorem IsCircuit.deBruijnLift {k : ℕ} {C : Cycle (DeBruijnVertex α k)}
     rw [ne_eq, Cycle.map_eq_nil]
     intro hnil
     have hlen : C.length = 0 := by rw [← Cycle.length_pairs, hnil, Cycle.length_nil]
-    exact hC.ne_nil (Quotient.inductionOn' C
+    exact hC.ne_nil (Quotient.inductionOn C
       (fun w hw ↦ by simpa [Cycle.mk''_eq_coe, Cycle.coe_eq_nil] using hw) hlen)
   have hchain : (C.pairs.map (deBruijnPairToVertex hk)).Chain
       (deBruijnDigraph α (k + 1)).Adj := by
     rw [Cycle.chain_map, Cycle.chain_iff_forall_pairs]
     have hpair_snd_fst : ∀ q ∈ C.pairs.pairs, q.1.2 = q.2.1 ∧ q.1 ∈ C.pairs ∧ q.2 ∈ C.pairs := by
       have hC' := hC.ne_nil
-      induction C using Quotient.inductionOn' with
+      induction C using Cycle.inductionOn_coe with
       | _ l =>
-        rw [Cycle.mk''_eq_coe, Cycle.pairs_coe, Cycle.pairs_coe]
+        rw [Cycle.pairs_coe, Cycle.pairs_coe]
         intro q hq
         rw [Cycle.mem_coe_iff] at hq
         obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hq
         have hl_pos : 0 < l.length := by
           rcases l with _ | ⟨_, _⟩
-          · rw [Cycle.mk''_eq_coe] at hC'; exact False.elim (hC' rfl)
+          · exact False.elim (hC' rfl)
           · simp
         have hil : i < l.length := by simpa using hi
         rw [List.getElem_zip]
@@ -490,9 +500,9 @@ theorem IsCircuit.deBruijnLift {k : ℕ} {C : Cycle (DeBruijnVertex α k)}
     have hnd_pairs := hC.nodup_pairs
     revert hmem_adj hnd_pairs
     generalize C.pairs = P
-    induction P using Quotient.inductionOn' with
+    induction P using Cycle.inductionOn_coe with
     | _ ps =>
-      rw [Cycle.mk''_eq_coe, Cycle.map_coe, Cycle.nodup_coe_iff, Cycle.nodup_coe_iff]
+      rw [Cycle.map_coe, Cycle.nodup_coe_iff, Cycle.nodup_coe_iff]
       intro hmem hps_nd
       induction ps with
       | nil => simp
@@ -509,7 +519,7 @@ theorem IsCircuit.deBruijnLift {k : ℕ} {C : Cycle (DeBruijnVertex α k)}
   have hlen : (C.pairs.map (deBruijnPairToVertex hk)).length = C.length := by
     calc
       (C.pairs.map (deBruijnPairToVertex hk)).length = C.pairs.length :=
-        Quotient.inductionOn' C.pairs fun _ ↦ by simp
+        Quotient.inductionOn C.pairs fun _ ↦ by simp
       _ = C.length := Cycle.length_pairs C
   have hproj₁ : (C.pairs.map (deBruijnPairToVertex hk)).map
       (fun w ↦ DeBruijnVertex.mk (w.val.take k)
@@ -518,10 +528,10 @@ theorem IsCircuit.deBruijnLift {k : ℕ} {C : Cycle (DeBruijnVertex α k)}
       (C.pairs.map (deBruijnPairToVertex hk)).map _ = C.pairs.map Prod.fst := by
         revert hmem_adj
         generalize C.pairs = P
-        induction P using Quotient.inductionOn' with
+        induction P using Cycle.inductionOn_coe with
         | _ ps =>
           intro hmem
-          rw [Cycle.mk''_eq_coe, Cycle.map_coe, Cycle.map_coe, Cycle.map_coe, List.map_map]
+          rw [Cycle.map_coe, Cycle.map_coe, Cycle.map_coe, List.map_map]
           congr 1
           refine List.map_congr_left fun p hp ↦ DeBruijnVertex.ext ?_
           simp only [Function.comp_apply, DeBruijnVertex.val_mk]
@@ -531,8 +541,8 @@ theorem IsCircuit.deBruijnLift {k : ℕ} {C : Cycle (DeBruijnVertex α k)}
       (fun w ↦ DeBruijnVertex.mk (w.val.drop 1) (by simp [w.length_val])) = C := by
     calc
       (C.pairs.map (deBruijnPairToVertex hk)).map _ = C.pairs.map Prod.snd :=
-        Quotient.inductionOn' C.pairs fun ps ↦ by
-          rw [Cycle.mk''_eq_coe, Cycle.map_coe, Cycle.map_coe, Cycle.map_coe, List.map_map]
+        Cycle.inductionOn_coe C.pairs fun ps ↦ by
+          rw [Cycle.map_coe, Cycle.map_coe, Cycle.map_coe, List.map_map]
           congr 1
           refine List.map_congr_left fun p _ ↦ DeBruijnVertex.ext ?_
           exact drop_one_deBruijnPairToVertex hk p.1 p.2
@@ -666,15 +676,15 @@ theorem cyclicWordToVertices_coe (l : ℕ) (w : List α) :
 @[simp]
 theorem length_cyclicWordToVertices (l : ℕ) (s : Cycle α) :
     (s.cyclicWordToVertices l).length = s.length :=
-  Quotient.inductionOn' s fun w ↦ by simp [Cycle.mk''_eq_coe]
+  Quotient.inductionOn s fun w ↦ by simp [Cycle.mk''_eq_coe]
 
 /-- Reading the initial letter `v.val[0]` of each vertex around `s.cyclicWordToVertices l`
 (`1 ≤ l`) recovers `s`. -/
 theorem map_head_cyclicWordToVertices {l : ℕ} (hl : 1 ≤ l) (s : Cycle α) :
     (s.cyclicWordToVertices l).map (fun v ↦ v.val[0]'(by rw [v.length_val]; exact hl)) = s := by
-  induction s using Quotient.inductionOn' with
+  induction s using inductionOn_coe with
   | _ w =>
-    rw [Cycle.mk''_eq_coe, cyclicWordToVertices_coe, Cycle.map_coe]
+    rw [cyclicWordToVertices_coe, Cycle.map_coe]
     congr 1
     rcases w with _ | ⟨a, xs⟩
     · rfl
@@ -714,9 +724,9 @@ theorem card_cyclicSubwords (l : ℕ) (s : Cycle α) :
 /-- Length-`1` cyclic subwords of `s` are the singleton vertices formed from `s.toMultiset`. -/
 theorem cyclicSubwords_one_map (s : Cycle α) :
     s.cyclicSubwords 1 = s.toMultiset.map (fun a ↦ DeBruijnVertex.mk [a] rfl) := by
-  induction s using Quotient.inductionOn' with
+  induction s using inductionOn_coe with
   | _ w =>
-    rw [Cycle.mk''_eq_coe, cyclicSubwords_coe, Cycle.coe_toMultiset, Multiset.map_coe]
+    rw [cyclicSubwords_coe, Cycle.coe_toMultiset, Multiset.map_coe]
     congr 1
     rcases w with _ | ⟨a, xs⟩
     · rfl
@@ -841,19 +851,19 @@ def cyclicDeBruijnCircuitEquivWord (α : Type*) [DecidableEq α] {l n : ℕ} (hl
     { s : Cycle α //
         s.length = n ∧ ∀ w : DeBruijnVertex α l, (s.cyclicSubwords l).count w ≤ 1 } where
   toFun C :=
-    ⟨C.1.map (fun v ↦ v.val[0]'(by rw [v.length_val]; omega)), by
-      have hchain := C.2.1.chain
-      have hnd_pairs := C.2.1.nodup_pairs
-      have hlen := C.2.2
-      have hs_len : (C.1.map (fun v : DeBruijnVertex α (l - 1) ↦
+    ⟨C.val.map (fun v ↦ v.val[0]'(by rw [v.length_val]; omega)), by
+      have hchain := C.property.1.chain
+      have hnd_pairs := C.property.1.nodup_pairs
+      have hlen := C.property.2
+      have hs_len : (C.val.map (fun v : DeBruijnVertex α (l - 1) ↦
           v.val[0]'(by rw [v.length_val]; omega))).length = n := by
-        have hm : (C.1.map (fun v : DeBruijnVertex α (l - 1) ↦
-            v.val[0]'(by rw [v.length_val]; omega))).length = C.1.length :=
-          Quotient.inductionOn' C.1 fun _ ↦ by simp
+        have hm : (C.val.map (fun v : DeBruijnVertex α (l - 1) ↦
+            v.val[0]'(by rw [v.length_val]; omega))).length = C.val.length :=
+          Quotient.inductionOn C.val fun _ ↦ by simp
         exact hm.trans hlen
       refine ⟨hs_len, ?_⟩
-      obtain ⟨W, hW_rep⟩ := Quotient.exists_rep C.1
-      have hW_coe : (W : Cycle _) = C.1 := hW_rep
+      obtain ⟨W, hW_rep⟩ := Quotient.exists_rep C.val
+      have hW_coe : (W : Cycle _) = C.val := hW_rep
       rw [← hW_coe] at hchain hnd_pairs hlen ⊢
       have hW_len : W.length = n := by simpa using hlen
       have hW_pos : 0 < W.length := hW_len ▸ hn
@@ -912,15 +922,15 @@ def cyclicDeBruijnCircuitEquivWord (α : Type*) [DecidableEq α] {l n : ℕ} (hl
         hmap_eq ▸ hnd_lifted.map (fun _ _ h ↦ DeBruijnVertex.ext h)
       exact List.Nodup.of_map DeBruijnVertex.val hnd_val⟩
   invFun s :=
-    ⟨s.1.cyclicWordToVertices (l - 1), by
-      have hs_len := s.2.1
-      have hs_cnt := s.2.2
-      have hC_len : (s.1.cyclicWordToVertices (l - 1)).length = n :=
-        (Cycle.length_cyclicWordToVertices (l - 1) s.1).trans hs_len
-      have hne : s.1.cyclicWordToVertices (l - 1) ≠ Cycle.nil := by
+    ⟨s.val.cyclicWordToVertices (l - 1), by
+      have hs_len := s.property.1
+      have hs_cnt := s.property.2
+      have hC_len : (s.val.cyclicWordToVertices (l - 1)).length = n :=
+        (Cycle.length_cyclicWordToVertices (l - 1) s.val).trans hs_len
+      have hne : s.val.cyclicWordToVertices (l - 1) ≠ Cycle.nil := by
         intro hnil; rw [hnil, Cycle.length_nil] at hC_len; omega
-      obtain ⟨u, hu_rep⟩ := Quotient.exists_rep s.1
-      have hu_coe : (u : Cycle α) = s.1 := hu_rep
+      obtain ⟨u, hu_rep⟩ := Quotient.exists_rep s.val
+      have hu_coe : (u : Cycle α) = s.val := hu_rep
       rw [← hu_coe] at hs_len hs_cnt hC_len hne ⊢
       have hu_len : u.length = n := by simpa using hs_len
       have hu_pos : 0 < u.length := hu_len ▸ hn
@@ -997,7 +1007,7 @@ def cyclicDeBruijnCircuitEquivWord (α : Type*) [DecidableEq α] {l n : ℕ} (hl
   right_inv s := by
     apply Subtype.ext
     dsimp only
-    exact Cycle.map_head_cyclicWordToVertices (by omega : 1 ≤ l - 1) s.1
+    exact Cycle.map_head_cyclicWordToVertices (by omega : 1 ≤ l - 1) s.val
 
 /-- Forward evaluation of `Digraph.cyclicDeBruijnCircuitEquivWord`. -/
 @[simp, grind =]
@@ -1005,8 +1015,8 @@ theorem cyclicDeBruijnCircuitEquivWord_apply_coe (α : Type*) [DecidableEq α] {
     (hl : 2 ≤ l) (hn : 0 < n)
     (C : { C : Cycle (DeBruijnVertex α (l - 1)) //
       (deBruijnDigraph α (l - 1)).IsCircuit C ∧ C.length = n }) :
-    (cyclicDeBruijnCircuitEquivWord α hl hn C).1 =
-      C.1.map (fun v ↦ v.val[0]'(by rw [v.length_val]; omega)) := rfl
+    (cyclicDeBruijnCircuitEquivWord α hl hn C).val =
+      C.val.map (fun v ↦ v.val[0]'(by rw [v.length_val]; omega)) := rfl
 
 /-- Inverse evaluation of `Digraph.cyclicDeBruijnCircuitEquivWord`. -/
 @[simp, grind =]
@@ -1014,7 +1024,8 @@ theorem cyclicDeBruijnCircuitEquivWord_symm_apply_coe (α : Type*) [DecidableEq 
     (hl : 2 ≤ l) (hn : 0 < n)
     (s : { s : Cycle α //
       s.length = n ∧ ∀ w : DeBruijnVertex α l, (s.cyclicSubwords l).count w ≤ 1 }) :
-    ((cyclicDeBruijnCircuitEquivWord α hl hn).symm s).1 = s.1.cyclicWordToVertices (l - 1) := rfl
+    ((cyclicDeBruijnCircuitEquivWord α hl hn).symm s).val =
+        s.val.cyclicWordToVertices (l - 1) := rfl
 
 /-- Along any length-`n` directed circuit `C` in `deBruijnDigraph α (l - 1)` (`2 ≤ l`, `0 < n`),
 the multiset of terminal letters `v.val[l - 2]` coincides with the letter multiset of the
@@ -1023,11 +1034,11 @@ theorem cyclicDeBruijnCircuitEquivWord_toMultiset (α : Type*) [DecidableEq α] 
     (hl : 2 ≤ l) (hn : 0 < n)
     (C : { C : Cycle (DeBruijnVertex α (l - 1)) //
       (deBruijnDigraph α (l - 1)).IsCircuit C ∧ C.length = n }) :
-    (C.1.map (fun v ↦ v.val[l - 2]'(by rw [v.length_val]; omega))).toMultiset =
-      (cyclicDeBruijnCircuitEquivWord α hl hn C).1.toMultiset := by
+    (C.val.map (fun v ↦ v.val[l - 2]'(by rw [v.length_val]; omega))).toMultiset =
+      (cyclicDeBruijnCircuitEquivWord α hl hn C).val.toMultiset := by
   suffices hcyc :
-      C.1.map (fun v ↦ v.val[l - 2]'(by rw [v.length_val]; omega)) =
-        C.1.map (fun v ↦ v.val[0]'(by rw [v.length_val]; omega)) by
+      C.val.map (fun v ↦ v.val[l - 2]'(by rw [v.length_val]; omega)) =
+        C.val.map (fun v ↦ v.val[0]'(by rw [v.length_val]; omega)) by
     rw [cyclicDeBruijnCircuitEquivWord_apply_coe, hcyc]
   rcases C with ⟨C, ⟨_, hchain, _⟩, hlen⟩
   obtain ⟨W, hW_rep⟩ := Quotient.exists_rep C

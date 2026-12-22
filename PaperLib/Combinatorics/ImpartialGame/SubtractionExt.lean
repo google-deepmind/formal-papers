@@ -75,6 +75,11 @@ directed graphs (`Digraph`) under standard Lean axioms, building on
   `Digraph.finite_misereQuotient_subtractionGame_Icc`,
   `Digraph.finite_misereQuotient_boundedSubtractionGame_Icc`,
   `Digraph.subtractionGame_pair_one_four_isMiserePPosition_iff`
+
+## References
+
+* Arnav Garg, *Impartial Combinatorial Games and the Nuclear Escalation Ladder*,
+  arXiv:2606.29015 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,24 +160,24 @@ theorem subtractionGame_mem_Iic_of_adj {S : Set ℕ} {N r r' : ℕ}
 step set `S : Set ℕ`, where `r → r'` holds iff `r'.1 = r.1 - d` for some `d ∈ S` with
 `1 ≤ d ≤ r.1`. -/
 def boundedSubtractionGame (S : Set ℕ) (N : ℕ) : Digraph (Fin (N + 1)) where
-  Adj r r' := ∃ d ∈ S, 1 ≤ d ∧ d ≤ r.1 ∧ r'.1 = r.1 - d
+  Adj r r' := ∃ d ∈ S, 1 ≤ d ∧ d ≤ r.val ∧ r'.val = r.val - d
 
 /-- Definitional unfolding of `Digraph.boundedSubtractionGame`. -/
 lemma boundedSubtractionGame_def (S : Set ℕ) (N : ℕ) :
     boundedSubtractionGame S N =
-      ⟨fun r r' ↦ ∃ d ∈ S, 1 ≤ d ∧ d ≤ r.1 ∧ r'.1 = r.1 - d⟩ := rfl
+      ⟨fun r r' ↦ ∃ d ∈ S, 1 ≤ d ∧ d ≤ r.val ∧ r'.val = r.val - d⟩ := rfl
 
 /-- Adjacency characterization in `Digraph.boundedSubtractionGame`. -/
 @[simp, grind =]
 theorem boundedSubtractionGame_adj_iff {S : Set ℕ} {N : ℕ} {r r' : Fin (N + 1)} :
     (boundedSubtractionGame S N).Adj r r' ↔
-      ∃ d ∈ S, 1 ≤ d ∧ d ≤ r.1 ∧ r'.1 = r.1 - d := .rfl
+      ∃ d ∈ S, 1 ≤ d ∧ d ≤ r.val ∧ r'.val = r.val - d := .rfl
 
 /-- Every move in `boundedSubtractionGame S N` strictly decreases the underlying heap size. -/
 theorem boundedSubtractionGame_lt_of_adj {S : Set ℕ} {N : ℕ} {r r' : Fin (N + 1)}
     (h : (boundedSubtractionGame S N).Adj r r') : r' < r := by
   obtain ⟨d, _, hd1, hdr, heq⟩ := boundedSubtractionGame_adj_iff.mp h
-  change r'.1 < r.1
+  change r'.val < r.val
   omega
 
 /-- `boundedSubtractionGame S N` has well-founded reverse move relation. -/
@@ -190,18 +195,18 @@ theorem boundedSubtractionGame_isOutLocallyFinite {S : Set ℕ} {N : ℕ} :
 theorem boundedSubtractionGame_isSink_zero {S : Set ℕ} {N : ℕ} :
     (boundedSubtractionGame S N).IsSink 0 := by
   intro r' hr'
-  have hlt : r'.1 < (0 : Fin (N + 1)).1 := boundedSubtractionGame_lt_of_adj hr'
-  exact Nat.not_lt_zero r'.1 hlt
+  have hlt : r'.val < (0 : Fin (N + 1)).val := boundedSubtractionGame_lt_of_adj hr'
+  exact Nat.not_lt_zero r'.val hlt
 
 /-- Characterization of sinks in `boundedSubtractionGame S N`. -/
 theorem boundedSubtractionGame_isSink_iff {S : Set ℕ} {N : ℕ} {r : Fin (N + 1)} :
-    (boundedSubtractionGame S N).IsSink r ↔ ∀ d ∈ S, 1 ≤ d → r.1 < d := by
+    (boundedSubtractionGame S N).IsSink r ↔ ∀ d ∈ S, 1 ≤ d → r.val < d := by
   rw [isSink_iff]
   constructor
   · intro hs d hdS hd1
     by_contra hle
-    have hdr : d ≤ r.1 := Nat.le_of_not_lt hle
-    exact hs ⟨r.1 - d, by omega⟩ ⟨d, hdS, hd1, hdr, rfl⟩
+    have hdr : d ≤ r.val := Nat.le_of_not_lt hle
+    exact hs ⟨r.val - d, by omega⟩ ⟨d, hdS, hd1, hdr, rfl⟩
   · intro h r' ⟨d, hdS, hd1, hdr, _⟩
     exact (h d hdS hd1).not_ge hdr
 
@@ -209,8 +214,8 @@ theorem boundedSubtractionGame_isSink_iff {S : Set ℕ} {N : ℕ} {r : Fin (N + 
 induced subdigraph `(subtractionGame S).induce (Set.Iic N)`. -/
 def boundedSubtractionGameIsoInduce (S : Set ℕ) (N : ℕ) :
     (boundedSubtractionGame S N).Iso ((subtractionGame S).induce (Set.Iic N)) where
-  toFun r := ⟨r.1, Nat.le_of_lt_succ r.2⟩
-  invFun x := ⟨x.1, Nat.lt_succ_of_le x.2⟩
+  toFun r := ⟨r.val, Nat.le_of_lt_succ r.isLt⟩
+  invFun x := ⟨x.val, Nat.lt_succ_of_le x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by
@@ -221,12 +226,12 @@ def boundedSubtractionGameIsoInduce (S : Set ℕ) (N : ℕ) :
 /-- Forward evaluation of `boundedSubtractionGameIsoInduce`. -/
 @[simp]
 theorem boundedSubtractionGameIsoInduce_apply (S : Set ℕ) (N : ℕ) (r : Fin (N + 1)) :
-    boundedSubtractionGameIsoInduce S N r = ⟨r.1, Nat.le_of_lt_succ r.2⟩ := rfl
+    boundedSubtractionGameIsoInduce S N r = ⟨r.val, Nat.le_of_lt_succ r.isLt⟩ := rfl
 
 /-- Inverse evaluation of `boundedSubtractionGameIsoInduce`. -/
 @[simp]
 theorem boundedSubtractionGameIsoInduce_symm_apply (S : Set ℕ) (N : ℕ) (x : Set.Iic N) :
-    (boundedSubtractionGameIsoInduce S N).symm x = ⟨x.1, Nat.lt_succ_of_le x.2⟩ := rfl
+    (boundedSubtractionGameIsoInduce S N).symm x = ⟨x.val, Nat.lt_succ_of_le x.property⟩ := rfl
 
 /-- The Grundy value of `r : Fin (N + 1)` in `boundedSubtractionGame S N` agrees with the Grundy
 value of `r.1` in `subtractionGame S`. -/
@@ -235,7 +240,7 @@ theorem boundedSubtractionGame_grundy_eq {S : Set ℕ} {N : ℕ} (r : Fin (N + 1
     (boundedSubtractionGame S N).grundy boundedSubtractionGame_wellFounded_flip
         boundedSubtractionGame_isOutLocallyFinite r =
       (subtractionGame S).grundy subtractionGame_wellFounded_flip
-        subtractionGame_isOutLocallyFinite r.1 := by
+        subtractionGame_isOutLocallyFinite r.val := by
   let hwfI := Induce.wellFounded_flip (subtractionGame_wellFounded_flip (S := S)) (Set.Iic N)
   let hfinI := Induce.isOutLocallyFinite (subtractionGame_isOutLocallyFinite (S := S)) (Set.Iic N)
   rw [← (boundedSubtractionGameIsoInduce S N).grundy_eq
@@ -248,7 +253,7 @@ theorem boundedSubtractionGame_grundy_eq {S : Set ℕ} {N : ℕ} (r : Fin (N + 1
 @[simp, grind =]
 theorem boundedSubtractionGame_isPPosition_iff {S : Set ℕ} {N : ℕ} (r : Fin (N + 1)) :
     (boundedSubtractionGame S N).IsPPosition boundedSubtractionGame_wellFounded_flip r ↔
-      (subtractionGame S).IsPPosition subtractionGame_wellFounded_flip r.1 := by
+      (subtractionGame S).IsPPosition subtractionGame_wellFounded_flip r.val := by
   let hwfI := Induce.wellFounded_flip (subtractionGame_wellFounded_flip (S := S)) (Set.Iic N)
   rw [← (boundedSubtractionGameIsoInduce S N).isPPosition_iff
     boundedSubtractionGame_wellFounded_flip hwfI r]
@@ -260,7 +265,7 @@ theorem boundedSubtractionGame_isPPosition_iff {S : Set ℕ} {N : ℕ} (r : Fin 
 @[simp, grind =]
 theorem boundedSubtractionGame_isNPosition_iff {S : Set ℕ} {N : ℕ} (r : Fin (N + 1)) :
     (boundedSubtractionGame S N).IsNPosition boundedSubtractionGame_wellFounded_flip r ↔
-      (subtractionGame S).IsNPosition subtractionGame_wellFounded_flip r.1 := by
+      (subtractionGame S).IsNPosition subtractionGame_wellFounded_flip r.val := by
   rw [isNPosition_iff_not_isPPosition, isNPosition_iff_not_isPPosition,
     boundedSubtractionGame_isPPosition_iff]
 
@@ -268,7 +273,7 @@ theorem boundedSubtractionGame_isNPosition_iff {S : Set ℕ} {N : ℕ} (r : Fin 
 @[simp, grind =]
 theorem boundedSubtractionGame_isMiserePPosition_iff {S : Set ℕ} {N : ℕ} (r : Fin (N + 1)) :
     (boundedSubtractionGame S N).IsMiserePPosition boundedSubtractionGame_wellFounded_flip r ↔
-      (subtractionGame S).IsMiserePPosition subtractionGame_wellFounded_flip r.1 := by
+      (subtractionGame S).IsMiserePPosition subtractionGame_wellFounded_flip r.val := by
   let hwfI := Induce.wellFounded_flip (subtractionGame_wellFounded_flip (S := S)) (Set.Iic N)
   rw [← (boundedSubtractionGameIsoInduce S N).isMiserePPosition_iff
     boundedSubtractionGame_wellFounded_flip hwfI r]
@@ -279,7 +284,7 @@ theorem boundedSubtractionGame_isMiserePPosition_iff {S : Set ℕ} {N : ℕ} (r 
 @[grind =]
 theorem boundedSubtractionGame_isMisereNPosition_iff {S : Set ℕ} {N : ℕ} (r : Fin (N + 1)) :
     (boundedSubtractionGame S N).IsMisereNPosition boundedSubtractionGame_wellFounded_flip r ↔
-      (subtractionGame S).IsMisereNPosition subtractionGame_wellFounded_flip r.1 := by
+      (subtractionGame S).IsMisereNPosition subtractionGame_wellFounded_flip r.val := by
   rw [isMisereNPosition_iff_not_isMiserePPosition, isMisereNPosition_iff_not_isMiserePPosition,
     boundedSubtractionGame_isMiserePPosition_iff]
 
@@ -296,7 +301,7 @@ theorem boundedSubtractionGame_isMisereTame_iff {S : Set ℕ} {N : ℕ} :
             subtractionGame_isOutLocallyFinite r' = 1 := by
   let φ := boundedSubtractionGameIsoInduce S N
   have hsink : ∀ r : Fin (N + 1),
-      (boundedSubtractionGame S N).IsSink r ↔ (subtractionGame S).IsSink r.1 := fun r ↦
+      (boundedSubtractionGame S N).IsSink r ↔ (subtractionGame S).IsSink r.val := fun r ↦
     φ.isSink_iff.symm.trans
       (Induce.isSink_iff (fun {_ _} ↦ subtractionGame_mem_Iic_of_adj) (φ r))
   rw [isMisereTame_iff]
@@ -310,13 +315,13 @@ theorem boundedSubtractionGame_isMisereTame_iff {S : Set ℕ} {N : ℕ} :
     obtain ⟨t, hxt, hgt⟩ := htame hnsx hgx0
     rw [boundedSubtractionGame_grundy_eq] at hgt
     obtain ⟨d, hdS, hd1, hdr, heq⟩ := boundedSubtractionGame_adj_iff.mp hxt
-    exact ⟨t.1, ⟨d, hdS, hd1, hdr, heq⟩, hgt⟩
+    exact ⟨t.val, ⟨d, hdS, hd1, hdr, heq⟩, hgt⟩
   · intro h x hns hgx0
     rw [hsink x] at hns
     rw [boundedSubtractionGame_grundy_eq] at hgx0
-    obtain ⟨r', hxr', hgr'⟩ := h (Nat.le_of_lt_succ x.2) hns hgx0
+    obtain ⟨r', hxr', hgr'⟩ := h (Nat.le_of_lt_succ x.isLt) hns hgx0
     have hr'N : r' ≤ N :=
-      subtractionGame_mem_Iic_of_adj (Nat.le_of_lt_succ x.2) hxr'
+      subtractionGame_mem_Iic_of_adj (Nat.le_of_lt_succ x.isLt) hxr'
     obtain ⟨d, hdS, hd1, hdr, heq⟩ := subtractionGame_adj_iff.mp hxr'
     exact ⟨⟨r', Nat.lt_succ_of_le hr'N⟩, ⟨d, hdS, hd1, hdr, heq⟩,
       by simpa using hgr'⟩
@@ -388,24 +393,24 @@ theorem stateSubtractionGame_mem_Iic_of_adj {S : ℕ → Set ℕ} {N r r' : ℕ}
 /-- The **bounded state-dependent subtraction game digraph** $G_{\mathrm{sd}}^{\le N}(S)$ on
 `Fin (N + 1)` for a state-dependent step rule `S : ℕ → Set ℕ`. -/
 def boundedStateSubtractionGame (S : ℕ → Set ℕ) (N : ℕ) : Digraph (Fin (N + 1)) where
-  Adj r r' := ∃ d ∈ S r.1, 1 ≤ d ∧ d ≤ r.1 ∧ r'.1 = r.1 - d
+  Adj r r' := ∃ d ∈ S r.val, 1 ≤ d ∧ d ≤ r.val ∧ r'.val = r.val - d
 
 /-- Definitional unfolding of `Digraph.boundedStateSubtractionGame`. -/
 lemma boundedStateSubtractionGame_def (S : ℕ → Set ℕ) (N : ℕ) :
     boundedStateSubtractionGame S N =
-      ⟨fun r r' ↦ ∃ d ∈ S r.1, 1 ≤ d ∧ d ≤ r.1 ∧ r'.1 = r.1 - d⟩ := rfl
+      ⟨fun r r' ↦ ∃ d ∈ S r.val, 1 ≤ d ∧ d ≤ r.val ∧ r'.val = r.val - d⟩ := rfl
 
 /-- Adjacency characterization in `Digraph.boundedStateSubtractionGame`. -/
 @[simp, grind =]
 theorem boundedStateSubtractionGame_adj_iff {S : ℕ → Set ℕ} {N : ℕ} {r r' : Fin (N + 1)} :
     (boundedStateSubtractionGame S N).Adj r r' ↔
-      ∃ d ∈ S r.1, 1 ≤ d ∧ d ≤ r.1 ∧ r'.1 = r.1 - d := .rfl
+      ∃ d ∈ S r.val, 1 ≤ d ∧ d ≤ r.val ∧ r'.val = r.val - d := .rfl
 
 /-- Every move in `boundedStateSubtractionGame S N` strictly decreases the underlying heap size. -/
 theorem boundedStateSubtractionGame_lt_of_adj {S : ℕ → Set ℕ} {N : ℕ} {r r' : Fin (N + 1)}
     (h : (boundedStateSubtractionGame S N).Adj r r') : r' < r := by
   obtain ⟨d, _, hd1, hdr, heq⟩ := boundedStateSubtractionGame_adj_iff.mp h
-  change r'.1 < r.1
+  change r'.val < r.val
   omega
 
 /-- `boundedStateSubtractionGame S N` has well-founded reverse move relation. -/
@@ -423,18 +428,18 @@ theorem boundedStateSubtractionGame_isOutLocallyFinite {S : ℕ → Set ℕ} {N 
 theorem boundedStateSubtractionGame_isSink_zero {S : ℕ → Set ℕ} {N : ℕ} :
     (boundedStateSubtractionGame S N).IsSink 0 := by
   intro r' hr'
-  have hlt : r'.1 < (0 : Fin (N + 1)).1 := boundedStateSubtractionGame_lt_of_adj hr'
-  exact Nat.not_lt_zero r'.1 hlt
+  have hlt : r'.val < (0 : Fin (N + 1)).val := boundedStateSubtractionGame_lt_of_adj hr'
+  exact Nat.not_lt_zero r'.val hlt
 
 /-- Characterization of sinks in `boundedStateSubtractionGame S N`. -/
 theorem boundedStateSubtractionGame_isSink_iff {S : ℕ → Set ℕ} {N : ℕ} {r : Fin (N + 1)} :
-    (boundedStateSubtractionGame S N).IsSink r ↔ ∀ d ∈ S r.1, 1 ≤ d → r.1 < d := by
+    (boundedStateSubtractionGame S N).IsSink r ↔ ∀ d ∈ S r.val, 1 ≤ d → r.val < d := by
   rw [isSink_iff]
   constructor
   · intro hs d hdS hd1
     by_contra hle
-    have hdr : d ≤ r.1 := Nat.le_of_not_lt hle
-    exact hs ⟨r.1 - d, by omega⟩ ⟨d, hdS, hd1, hdr, rfl⟩
+    have hdr : d ≤ r.val := Nat.le_of_not_lt hle
+    exact hs ⟨r.val - d, by omega⟩ ⟨d, hdS, hd1, hdr, rfl⟩
   · intro h r' ⟨d, hdS, hd1, hdr, _⟩
     exact (h d hdS hd1).not_ge hdr
 
@@ -442,8 +447,8 @@ theorem boundedStateSubtractionGame_isSink_iff {S : ℕ → Set ℕ} {N : ℕ} {
 `(stateSubtractionGame S).induce (Set.Iic N)`. -/
 def boundedStateSubtractionGameIsoInduce (S : ℕ → Set ℕ) (N : ℕ) :
     (boundedStateSubtractionGame S N).Iso ((stateSubtractionGame S).induce (Set.Iic N)) where
-  toFun r := ⟨r.1, Nat.le_of_lt_succ r.2⟩
-  invFun x := ⟨x.1, Nat.lt_succ_of_le x.2⟩
+  toFun r := ⟨r.val, Nat.le_of_lt_succ r.isLt⟩
+  invFun x := ⟨x.val, Nat.lt_succ_of_le x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by
@@ -454,12 +459,12 @@ def boundedStateSubtractionGameIsoInduce (S : ℕ → Set ℕ) (N : ℕ) :
 /-- Forward evaluation of `boundedStateSubtractionGameIsoInduce`. -/
 @[simp]
 theorem boundedStateSubtractionGameIsoInduce_apply (S : ℕ → Set ℕ) (N : ℕ) (r : Fin (N + 1)) :
-    boundedStateSubtractionGameIsoInduce S N r = ⟨r.1, Nat.le_of_lt_succ r.2⟩ := rfl
+    boundedStateSubtractionGameIsoInduce S N r = ⟨r.val, Nat.le_of_lt_succ r.isLt⟩ := rfl
 
 /-- Inverse evaluation of `boundedStateSubtractionGameIsoInduce`. -/
 @[simp]
 theorem boundedStateSubtractionGameIsoInduce_symm_apply (S : ℕ → Set ℕ) (N : ℕ) (x : Set.Iic N) :
-    (boundedStateSubtractionGameIsoInduce S N).symm x = ⟨x.1, Nat.lt_succ_of_le x.2⟩ := rfl
+    (boundedStateSubtractionGameIsoInduce S N).symm x = ⟨x.val, Nat.lt_succ_of_le x.property⟩ := rfl
 
 /-- Grundy values in `boundedStateSubtractionGame S N` agree with those in `stateSubtractionGame S`.
 -/
@@ -468,7 +473,7 @@ theorem boundedStateSubtractionGame_grundy_eq {S : ℕ → Set ℕ} {N : ℕ} (r
     (boundedStateSubtractionGame S N).grundy boundedStateSubtractionGame_wellFounded_flip
         boundedStateSubtractionGame_isOutLocallyFinite r =
       (stateSubtractionGame S).grundy stateSubtractionGame_wellFounded_flip
-        stateSubtractionGame_isOutLocallyFinite r.1 := by
+        stateSubtractionGame_isOutLocallyFinite r.val := by
   let hwfI := Induce.wellFounded_flip (stateSubtractionGame_wellFounded_flip (S := S)) (Set.Iic N)
   let hfinI :=
     Induce.isOutLocallyFinite (stateSubtractionGame_isOutLocallyFinite (S := S)) (Set.Iic N)
@@ -484,7 +489,7 @@ theorem boundedStateSubtractionGame_grundy_eq {S : ℕ → Set ℕ} {N : ℕ} (r
 @[simp, grind =]
 theorem boundedStateSubtractionGame_isPPosition_iff {S : ℕ → Set ℕ} {N : ℕ} (r : Fin (N + 1)) :
     (boundedStateSubtractionGame S N).IsPPosition boundedStateSubtractionGame_wellFounded_flip r ↔
-      (stateSubtractionGame S).IsPPosition stateSubtractionGame_wellFounded_flip r.1 := by
+      (stateSubtractionGame S).IsPPosition stateSubtractionGame_wellFounded_flip r.val := by
   let hwfI := Induce.wellFounded_flip (stateSubtractionGame_wellFounded_flip (S := S)) (Set.Iic N)
   rw [← (boundedStateSubtractionGameIsoInduce S N).isPPosition_iff
     boundedStateSubtractionGame_wellFounded_flip hwfI r]
@@ -497,7 +502,7 @@ theorem boundedStateSubtractionGame_isPPosition_iff {S : ℕ → Set ℕ} {N : �
 @[simp, grind =]
 theorem boundedStateSubtractionGame_isNPosition_iff {S : ℕ → Set ℕ} {N : ℕ} (r : Fin (N + 1)) :
     (boundedStateSubtractionGame S N).IsNPosition boundedStateSubtractionGame_wellFounded_flip r ↔
-      (stateSubtractionGame S).IsNPosition stateSubtractionGame_wellFounded_flip r.1 := by
+      (stateSubtractionGame S).IsNPosition stateSubtractionGame_wellFounded_flip r.val := by
   rw [isNPosition_iff_not_isPPosition, isNPosition_iff_not_isPPosition,
     boundedStateSubtractionGame_isPPosition_iff]
 
@@ -508,7 +513,7 @@ theorem boundedStateSubtractionGame_isMiserePPosition_iff {S : ℕ → Set ℕ} 
     (r : Fin (N + 1)) :
     (boundedStateSubtractionGame S N).IsMiserePPosition
         boundedStateSubtractionGame_wellFounded_flip r ↔
-      (stateSubtractionGame S).IsMiserePPosition stateSubtractionGame_wellFounded_flip r.1 := by
+      (stateSubtractionGame S).IsMiserePPosition stateSubtractionGame_wellFounded_flip r.val := by
   let hwfI := Induce.wellFounded_flip (stateSubtractionGame_wellFounded_flip (S := S)) (Set.Iic N)
   rw [← (boundedStateSubtractionGameIsoInduce S N).isMiserePPosition_iff
     boundedStateSubtractionGame_wellFounded_flip hwfI r]
@@ -523,7 +528,7 @@ theorem boundedStateSubtractionGame_isMisereNPosition_iff {S : ℕ → Set ℕ} 
     (r : Fin (N + 1)) :
     (boundedStateSubtractionGame S N).IsMisereNPosition
         boundedStateSubtractionGame_wellFounded_flip r ↔
-      (stateSubtractionGame S).IsMisereNPosition stateSubtractionGame_wellFounded_flip r.1 := by
+      (stateSubtractionGame S).IsMisereNPosition stateSubtractionGame_wellFounded_flip r.val := by
   rw [isMisereNPosition_iff_not_isMiserePPosition, isMisereNPosition_iff_not_isMiserePPosition,
     boundedStateSubtractionGame_isMiserePPosition_iff]
 
@@ -605,18 +610,18 @@ theorem exists_grundy_periodic_subtractionGame_of_bdd_le {S : Set ℕ} {M : ℕ}
     rw [grundy_eq_zero_of_isSink (hsink (r + 1)), grundy_eq_zero_of_isSink (hsink r)]
   · have hMpos : 1 ≤ M := Nat.pos_of_ne_zero hM
     let W : ℕ → (Fin M → Fin (M + 1)) := fun n i ↦
-      ⟨g (n + i.1), Nat.lt_succ_of_le (subtractionGame_grundy_le_of_bdd hS (n + i.1))⟩
+      ⟨g (n + i.val), Nat.lt_succ_of_le (subtractionGame_grundy_le_of_bdd hS (n + i.val))⟩
     have hcard : Fintype.card (Fin M → Fin (M + 1)) < Fintype.card (Fin ((M + 1) ^ M + 1)) := by
       simp [Fintype.card_pi, Fintype.card_fin]
     obtain ⟨a, b, hab, hWab⟩ :=
-      Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin ((M + 1) ^ M + 1) ↦ W k.1) hcard
+      Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin ((M + 1) ^ M + 1) ↦ W k.val) hcard
     have hex : ∃ n₀ p : ℕ, 1 ≤ p ∧ n₀ + p ≤ (M + 1) ^ M ∧ W (n₀ + p) = W n₀ := by
-      have ha : a.1 ≤ (M + 1) ^ M := Nat.le_of_lt_succ a.2
-      have hb : b.1 ≤ (M + 1) ^ M := Nat.le_of_lt_succ b.2
+      have ha : a.val ≤ (M + 1) ^ M := Nat.le_of_lt_succ a.isLt
+      have hb : b.val ≤ (M + 1) ^ M := Nat.le_of_lt_succ b.isLt
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab) with hlt | hgt
-      · exact ⟨a.1, b.1 - a.1, by omega, by omega,
+      · exact ⟨a.val, b.val - a.val, by omega, by omega,
           by rw [Nat.add_sub_of_le (le_of_lt hlt)]; exact hWab.symm⟩
-      · exact ⟨b.1, a.1 - b.1, by omega, by omega,
+      · exact ⟨b.val, a.val - b.val, by omega, by omega,
           by rw [Nat.add_sub_of_le (le_of_lt hgt)]; exact hWab⟩
     obtain ⟨n₀, p, hp, hnp, hW0⟩ := hex
     have hstep : ∀ {u v : ℕ}, W u = W v → g (u + M) = g (v + M) := by
@@ -629,18 +634,18 @@ theorem exists_grundy_periodic_subtractionGame_of_bdd_le {S : Set ℕ} {M : ℕ}
         · rintro ⟨_, ⟨d, hdS, hd1, _, rfl⟩, rfl⟩
           have hdM : d ≤ M := hS hdS (by omega)
           let idx : Fin M := ⟨M - d, by omega⟩
-          have hval : g (u + idx.1) = g (v + idx.1) := congrArg (fun f ↦ (f idx).1) huv
+          have hval : g (u + idx.val) = g (v + idx.val) := congrArg (fun f ↦ (f idx).val) huv
           refine ⟨v + M - d, ⟨d, hdS, hd1, by omega, rfl⟩, ?_⟩
-          have hu : u + M - d = u + idx.1 := by dsimp [idx]; omega
-          have hv : v + M - d = v + idx.1 := by dsimp [idx]; omega
+          have hu : u + M - d = u + idx.val := by dsimp [idx]; omega
+          have hv : v + M - d = v + idx.val := by dsimp [idx]; omega
           rw [hu, hv, hval]
         · rintro ⟨_, ⟨d, hdS, hd1, _, rfl⟩, rfl⟩
           have hdM : d ≤ M := hS hdS (by omega)
           let idx : Fin M := ⟨M - d, by omega⟩
-          have hval : g (u + idx.1) = g (v + idx.1) := congrArg (fun f ↦ (f idx).1) huv
+          have hval : g (u + idx.val) = g (v + idx.val) := congrArg (fun f ↦ (f idx).val) huv
           refine ⟨u + M - d, ⟨d, hdS, hd1, by omega, rfl⟩, ?_⟩
-          have hu : u + M - d = u + idx.1 := by dsimp [idx]; omega
-          have hv : v + M - d = v + idx.1 := by dsimp [idx]; omega
+          have hu : u + M - d = u + idx.val := by dsimp [idx]; omega
+          have hv : v + M - d = v + idx.val := by dsimp [idx]; omega
           rw [hu, hv, hval]
       change (subtractionGame S).grundy _ _ (u + M) = (subtractionGame S).grundy _ _ (v + M)
       rw [grundy_def, grundy_def]
@@ -651,22 +656,22 @@ theorem exists_grundy_periodic_subtractionGame_of_bdd_le {S : Set ℕ} {M : ℕ}
       | zero => simpa using hW0
       | succ k ih =>
         ext i
-        by_cases hi : i.1 + 1 < M
-        · let j : Fin M := ⟨i.1 + 1, hi⟩
-          have hj := congrArg (fun f ↦ (f j).1) ih
+        by_cases hi : i.val + 1 < M
+        · let j : Fin M := ⟨i.val + 1, hi⟩
+          have hj := congrArg (fun f ↦ (f j).val) ih
           dsimp only [W, j] at hj ⊢
-          have h1 : n₀ + (k + 1) + p + i.1 = n₀ + k + p + (i.1 + 1) := by omega
-          have h2 : n₀ + (k + 1) + i.1 = n₀ + k + (i.1 + 1) := by omega
+          have h1 : n₀ + (k + 1) + p + i.val = n₀ + k + p + (i.val + 1) := by omega
+          have h2 : n₀ + (k + 1) + i.val = n₀ + k + (i.val + 1) := by omega
           rw [h1, h2, hj]
-        · have hiM : i.1 + 1 = M := by omega
+        · have hiM : i.val + 1 = M := by omega
           have htop := hstep ih
           dsimp only [W]
-          have h1 : n₀ + (k + 1) + p + i.1 = n₀ + k + p + M := by omega
-          have h2 : n₀ + (k + 1) + i.1 = n₀ + k + M := by omega
+          have h1 : n₀ + (k + 1) + p + i.val = n₀ + k + p + M := by omega
+          have h2 : n₀ + (k + 1) + i.val = n₀ + k + M := by omega
           rw [h1, h2, htop]
     refine ⟨n₀, p, hp, hnp, fun r hr ↦ ?_⟩
     let z : Fin M := ⟨0, hMpos⟩
-    have hz := congrArg (fun f ↦ (f z).1) (hW_shift (r - n₀))
+    have hz := congrArg (fun f ↦ (f z).val) (hW_shift (r - n₀))
     dsimp only [W, z] at hz
     have h1 : n₀ + (r - n₀) + p + 0 = r + p := by omega
     have h2 : n₀ + (r - n₀) + 0 = r := by omega
@@ -700,18 +705,18 @@ theorem exists_isMiserePPosition_periodic_subtractionGame_of_bdd_le {S : Set ℕ
   · obtain ⟨d₀, hd₀S, hd₀1⟩ := hpos
     have hd₀M : d₀ ≤ M := hS hd₀S (by omega)
     have hMpos : 1 ≤ M := le_trans hd₀1 hd₀M
-    let W : ℕ → (Fin M → Bool) := fun n i ↦ decide (P (n + i.1))
+    let W : ℕ → (Fin M → Bool) := fun n i ↦ decide (P (n + i.val))
     have hcard : Fintype.card (Fin M → Bool) < Fintype.card (Fin (2 ^ M + 1)) := by
       simp [Fintype.card_pi, Fintype.card_fin]
     obtain ⟨a, b, hab, hWab⟩ :=
-      Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (2 ^ M + 1) ↦ W k.1) hcard
+      Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (2 ^ M + 1) ↦ W k.val) hcard
     have hex : ∃ m₀ q : ℕ, 1 ≤ q ∧ m₀ + q ≤ 2 ^ M ∧ W (m₀ + q) = W m₀ := by
-      have ha : a.1 ≤ 2 ^ M := Nat.le_of_lt_succ a.2
-      have hb : b.1 ≤ 2 ^ M := Nat.le_of_lt_succ b.2
+      have ha : a.val ≤ 2 ^ M := Nat.le_of_lt_succ a.isLt
+      have hb : b.val ≤ 2 ^ M := Nat.le_of_lt_succ b.isLt
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab) with hlt | hgt
-      · exact ⟨a.1, b.1 - a.1, by omega, by omega,
+      · exact ⟨a.val, b.val - a.val, by omega, by omega,
           by rw [Nat.add_sub_of_le (le_of_lt hlt)]; exact hWab.symm⟩
-      · exact ⟨b.1, a.1 - b.1, by omega, by omega,
+      · exact ⟨b.val, a.val - b.val, by omega, by omega,
           by rw [Nat.add_sub_of_le (le_of_lt hgt)]; exact hWab⟩
     obtain ⟨m₀, q, hq, hmq, hW0⟩ := hex
     have hstep : ∀ {u v : ℕ}, W u = W v → (P (u + M) ↔ P (v + M)) := by
@@ -727,20 +732,20 @@ theorem exists_isMiserePPosition_periodic_subtractionGame_of_bdd_le {S : Set ℕ
       · obtain ⟨d, hdS, hd1, _, rfl⟩ := subtractionGame_adj_iff.mp hvt
         have hdM : d ≤ M := hS hdS (by omega)
         let idx : Fin M := ⟨M - d, by omega⟩
-        have hiff : P (u + idx.1) ↔ P (v + idx.1) :=
+        have hiff : P (u + idx.val) ↔ P (v + idx.val) :=
           decide_eq_decide.mp (congrFun huv idx)
-        have hu : u + M - d = u + idx.1 := by dsimp [idx]; omega
-        have hv : v + M - d = v + idx.1 := by dsimp [idx]; omega
+        have hu : u + M - d = u + idx.val := by dsimp [idx]; omega
+        have hv : v + M - d = v + idx.val := by dsimp [idx]; omega
         change ¬ P (v + M - d)
         rw [hv, ← hiff, ← hu]
         exact hall (u + M - d) ⟨d, hdS, hd1, by omega, rfl⟩
       · obtain ⟨d, hdS, hd1, _, rfl⟩ := subtractionGame_adj_iff.mp hut
         have hdM : d ≤ M := hS hdS (by omega)
         let idx : Fin M := ⟨M - d, by omega⟩
-        have hiff : P (u + idx.1) ↔ P (v + idx.1) :=
+        have hiff : P (u + idx.val) ↔ P (v + idx.val) :=
           decide_eq_decide.mp (congrFun huv idx)
-        have hu : u + M - d = u + idx.1 := by dsimp [idx]; omega
-        have hv : v + M - d = v + idx.1 := by dsimp [idx]; omega
+        have hu : u + M - d = u + idx.val := by dsimp [idx]; omega
+        have hv : v + M - d = v + idx.val := by dsimp [idx]; omega
         change ¬ P (u + M - d)
         rw [hu, hiff, ← hv]
         exact hall (v + M - d) ⟨d, hdS, hd1, by omega, rfl⟩
@@ -750,19 +755,19 @@ theorem exists_isMiserePPosition_periodic_subtractionGame_of_bdd_le {S : Set ℕ
       | zero => simpa using hW0
       | succ k ih =>
         ext i
-        by_cases hi : i.1 + 1 < M
-        · let j : Fin M := ⟨i.1 + 1, hi⟩
+        by_cases hi : i.val + 1 < M
+        · let j : Fin M := ⟨i.val + 1, hi⟩
           have hj := congrFun ih j
           dsimp only [W, j] at hj ⊢
-          have h1 : m₀ + (k + 1) + q + i.1 = m₀ + k + q + (i.1 + 1) := by omega
-          have h2 : m₀ + (k + 1) + i.1 = m₀ + k + (i.1 + 1) := by omega
+          have h1 : m₀ + (k + 1) + q + i.val = m₀ + k + q + (i.val + 1) := by omega
+          have h2 : m₀ + (k + 1) + i.val = m₀ + k + (i.val + 1) := by omega
           rw [h1, h2, hj]
-        · have hiM : i.1 + 1 = M := by omega
+        · have hiM : i.val + 1 = M := by omega
           have htop : decide (P (m₀ + k + q + M)) = decide (P (m₀ + k + M)) :=
             decide_eq_decide.mpr (hstep ih)
           dsimp only [W]
-          have h1 : m₀ + (k + 1) + q + i.1 = m₀ + k + q + M := by omega
-          have h2 : m₀ + (k + 1) + i.1 = m₀ + k + M := by omega
+          have h1 : m₀ + (k + 1) + q + i.val = m₀ + k + q + M := by omega
+          have h2 : m₀ + (k + 1) + i.val = m₀ + k + M := by omega
           rw [h1, h2, htop]
     refine ⟨m₀, q, hq, hmq, fun r hr ↦ ?_⟩
     let z : Fin M := ⟨0, hMpos⟩
@@ -872,7 +877,7 @@ theorem subtractionGame_Icc_grundy_ne_of_adj {m r r' : ℕ}
 are distinct. -/
 theorem boundedSubtractionGame_Icc_grundy_ne_of_adj {m N : ℕ} {r r' : Fin (N + 1)}
     (hadj : (boundedSubtractionGame (Set.Icc 1 m) N).Adj r r') :
-    r'.1 % (m + 1) ≠ r.1 % (m + 1) := by
+    r'.val % (m + 1) ≠ r.val % (m + 1) := by
   obtain ⟨d, hd, hd1, hdr, heq⟩ := boundedSubtractionGame_adj_iff.mp hadj
   rw [heq]
   exact subtractionGame_Icc_grundy_ne_of_adj ⟨d, hd, hd1, hdr, rfl⟩
@@ -894,13 +899,13 @@ theorem subtractionGame_Icc_exists_adj_grundy_eq {m r b : ℕ} (hb : b < r % (m 
 /-- Every target residue `b < r.1 % (m + 1)` is reachable in one move of
 `boundedSubtractionGame (Set.Icc 1 m) N`. -/
 theorem boundedSubtractionGame_Icc_exists_adj_grundy_eq {m N : ℕ} {r : Fin (N + 1)} {b : ℕ}
-    (hb : b < r.1 % (m + 1)) :
+    (hb : b < r.val % (m + 1)) :
     ∃ r' : Fin (N + 1), (boundedSubtractionGame (Set.Icc 1 m) N).Adj r r' ∧
-      r'.1 % (m + 1) = b := by
+      r'.val % (m + 1) = b := by
   obtain ⟨r', hadj, hmod⟩ := subtractionGame_Icc_exists_adj_grundy_eq hb
-  have hlt : r' < r.1 := subtractionGame_lt_of_adj hadj
+  have hlt : r' < r.val := subtractionGame_lt_of_adj hadj
   obtain ⟨d, hd, hd1, hdr, heq⟩ := subtractionGame_adj_iff.mp hadj
-  exact ⟨⟨r', lt_trans hlt r.2⟩, ⟨d, hd, hd1, hdr, heq⟩, hmod⟩
+  exact ⟨⟨r', lt_trans hlt r.isLt⟩, ⟨d, hd, hd1, hdr, heq⟩, hmod⟩
 
 /-- **Grundy Formula for Contiguous Subtraction Games.** For all `m r : ℕ`, the Grundy value of `r`
 in `subtractionGame (Set.Icc 1 m)` equals `r % (m + 1)`. -/
@@ -922,7 +927,7 @@ theorem subtractionGame_Icc_grundy (m r : ℕ) :
 @[grind =]
 theorem boundedSubtractionGame_Icc_grundy (m N : ℕ) (r : Fin (N + 1)) :
     (boundedSubtractionGame (Set.Icc 1 m) N).grundy boundedSubtractionGame_wellFounded_flip
-        boundedSubtractionGame_isOutLocallyFinite r = r.1 % (m + 1) := by
+        boundedSubtractionGame_isOutLocallyFinite r = r.val % (m + 1) := by
   rw [boundedSubtractionGame_grundy_eq, subtractionGame_Icc_grundy]
 
 /-- **Normal-Play P-Positions of Contiguous Subtraction Games (`ModEq` Form).** A heap size `r : ℕ`
@@ -945,7 +950,7 @@ theorem subtractionGame_Icc_isPPosition_iff_mod_eq_zero (m r : ℕ) :
 only if `r.1 ≡ 0 [MOD m + 1]`. -/
 theorem boundedSubtractionGame_Icc_isPPosition_iff (m N : ℕ) (r : Fin (N + 1)) :
     (boundedSubtractionGame (Set.Icc 1 m) N).IsPPosition boundedSubtractionGame_wellFounded_flip
-        r ↔ r.1 ≡ 0 [MOD m + 1] := by
+        r ↔ r.val ≡ 0 [MOD m + 1] := by
   rw [boundedSubtractionGame_isPPosition_iff, subtractionGame_Icc_isPPosition_iff]
 
 /-- For `1 ≤ m`, `0` is the unique sink of `subtractionGame (Set.Icc 1 m)`. -/
@@ -1004,7 +1009,7 @@ is a misère P-position of `boundedSubtractionGame (Set.Icc 1 m) N` if and only 
 theorem boundedSubtractionGame_Icc_isMiserePPosition_iff {m N : ℕ} (hm : 1 ≤ m)
     (r : Fin (N + 1)) :
     (boundedSubtractionGame (Set.Icc 1 m) N).IsMiserePPosition
-        boundedSubtractionGame_wellFounded_flip r ↔ r.1 ≡ 1 [MOD m + 1] := by
+        boundedSubtractionGame_wellFounded_flip r ↔ r.val ≡ 1 [MOD m + 1] := by
   rw [boundedSubtractionGame_isMiserePPosition_iff, subtractionGame_Icc_isMiserePPosition_iff hm]
 
 /-- **Misère-Tameness of Contiguous Subtraction Games.** For every `m : ℕ` (including the empty-step
@@ -1058,7 +1063,7 @@ theorem finite_misereQuotient_boundedSubtractionGame_Icc (m N : ℕ) :
   finite_misereQuotient_of_isMisereTame (boundedSubtractionGame_Icc_isMisereTame m N)
     ⟨m, fun s ↦ by
       rw [boundedSubtractionGame_Icc_grundy]
-      exact Nat.le_of_lt_succ (Nat.mod_lt s.1 (Nat.succ_pos m))⟩
+      exact Nat.le_of_lt_succ (Nat.mod_lt s.val (Nat.succ_pos m))⟩
 
 /-- **Non-Contiguous Subtraction Benchmark (`S = {1, 4}`).** In `subtractionGame {1, 4}`, a heap
 size `r : ℕ` is a misère P-position if and only if `r % 5 = 1 ∨ r % 5 = 3`, exhibiting exact period

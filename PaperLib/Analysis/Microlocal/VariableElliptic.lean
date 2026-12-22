@@ -44,8 +44,7 @@ characteristic-jump witnesses on `ℝ²`.
   Hörmander's variable-coefficient non-characteristic microlocal regularity theorem.
 * `PaperLib.Distribution.waveFrontSet_varDiffOp_eq`,
   `PaperLib.Distribution.singularSupport_varDiffOp_eq`,
-  `PaperLib.Distribution.IsSmoothNear.of_varDiffOp`,
-  `PaperLib.Distribution.IsSmoothNear.of_hasSmoothRepOn_varDiffOp`,
+  `PaperLib.Distribution.exists_contDiffOn_apply_eq_integral_of_varDiffOp`,
   `PaperLib.Distribution.varDiffCharSet_lineDeriv`,
   `PaperLib.Distribution.waveFrontSet_subset_lineDerivOp_union_orthogonal`:
   variable-coefficient elliptic wavefront equality, hypoellipticity, and directional-derivative
@@ -56,6 +55,11 @@ characteristic-jump witnesses on `ℝ²`.
   `PaperLib.Distribution.varDiffCharSet_mulCoord_lineDeriv_e0`,
   `PaperLib.Distribution.not_isVarDiffEllipticOn_mulCoord_lineDeriv_e0`:
   non-constant elliptic and degenerate characteristic-jump witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Brian Sherson, *Wavefront sets of convolutions of distributions with (weighted) line integral
+  distributions*, arXiv:1507.06704 (2015) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -102,18 +106,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 `P(x, D) T = ∑ i ∈ s, c_i(x) ∂^{v_i} T` on `𝓓'(Ω, ℂ)`. -/
 @[expose] def varDiffOp {Ω : Opens E} {ι : Type*} {k : ι → ℕ} (s : Finset ι)
     (v : ∀ i, Fin (k i) → E) {c : ι → E → ℂ} (hc : ∀ i ∈ s, ContDiffOn ℝ ∞ (c i) Ω)
-    (T : 𝓓'(Ω, ℂ)) : 𝓓'(Ω, ℂ) := ∑ i ∈ s.attach, smulLeftOnCLM (hc i.1 i.2) (∂^{v i.1} T)
+    (T : 𝓓'(Ω, ℂ)) : 𝓓'(Ω, ℂ) :=
+  ∑ i ∈ s.attach, smulLeftOnCLM (hc i.val i.property) (∂^{v i.val} T)
 
 /-- Definitional equation for `PaperLib.Distribution.varDiffOp`. -/
 theorem varDiffOp_def {Ω : Opens E} {ι : Type*} {k : ι → ℕ} (s : Finset ι)
     (v : ∀ i, Fin (k i) → E) {c : ι → E → ℂ} (hc : ∀ i ∈ s, ContDiffOn ℝ ∞ (c i) Ω) :
-    varDiffOp s v hc = fun T ↦ ∑ i ∈ s.attach, smulLeftOnCLM (hc i.1 i.2) (∂^{v i.1} T) := rfl
+    varDiffOp s v hc =
+      fun T ↦ ∑ i ∈ s.attach, smulLeftOnCLM (hc i.val i.property) (∂^{v i.val} T) := rfl
 
 /-- Evaluation of `varDiffOp s v hc` on a distribution `T : 𝓓'(Ω, ℂ)`. -/
 @[simp, grind =] theorem varDiffOp_apply {Ω : Opens E} {ι : Type*} {k : ι → ℕ} (s : Finset ι)
     (v : ∀ i, Fin (k i) → E) {c : ι → E → ℂ} (hc : ∀ i ∈ s, ContDiffOn ℝ ∞ (c i) Ω)
     (T : 𝓓'(Ω, ℂ)) :
-    varDiffOp s v hc T = ∑ i ∈ s.attach, smulLeftOnCLM (hc i.1 i.2) (∂^{v i.1} T) := rfl
+    varDiffOp s v hc T =
+      ∑ i ∈ s.attach, smulLeftOnCLM (hc i.val i.property) (∂^{v i.val} T) := rfl
 
 private theorem smulLeftOnCLM_smul_dist {Ω : Opens E} {g : E → ℂ}
     (hg : ContDiffOn ℝ ∞ g Ω) (a : ℂ) (T : 𝓓'(Ω, ℂ)) :
@@ -162,8 +169,8 @@ theorem varDiffOp_const [FiniteDimensional ℝ E] {Ω : Opens E} {ι : Type*} {k
     varDiffOp s v hc T = constDiffOp s v c₀ T := by
   rw [varDiffOp_apply, constDiffOp_apply, ← Finset.sum_attach s]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  ext φ; rw [smulLeftOnCLM_def (hc i.1 i.2) (∂^{v i.1} T) φ
-    (c₀ i.1 • postcompCLM (𝕜 := ℝ) ofRealCLM φ) (fun _ ↦ rfl),
+  ext φ; rw [smulLeftOnCLM_def (hc i.val i.property) (∂^{v i.val} T) φ
+    (c₀ i.val • postcompCLM (𝕜 := ℝ) ofRealCLM φ) (fun _ ↦ rfl),
     map_smul, complexPairing_postcompCLM_ofRealCLM]; rfl
 
 /-- The **principal symbol of formal order `m : ℕ`** of a variable-coefficient linear partial
@@ -555,7 +562,7 @@ private theorem exists_monomial_sum_family_bound {α : Type*} (A : Finset α)
       _ ≤ P_a * C_ih * ((1 + ‖η‖) ^ m * (1 + ‖η‖) ^ M₀) := by
           have := hcard a ha; gcongr; linarith [norm_nonneg η]
       _ = P_a * C_ih * (1 + ‖η‖) ^ (M₀ + m) := by rw [← pow_add, add_comm m M₀]
-  choose B hB0 hB using fun a : A ↦ h_each a.1 a.2
+  choose B hB0 hB using fun a : A ↦ h_each a.val a.property
   refine ⟨∑ a : A, B a, Finset.sum_nonneg fun a _ ↦ hB0 a, fun η hη ↦ ?_⟩
   rw [Finset.sum_mul]
   refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans ?_
@@ -655,7 +662,7 @@ private theorem exists_uniform_rapidDecay_family_localFourier (S : 𝓓'(Ω, ℂ
   have hhasSum (u η : E) : HasSum (fun m : Ldual ↦ a u m * S.localFourier χ₀ (η - m))
       (S.localFourier (sliceTestFun hK₁ hK₁Ω hΨ u) η) := by
     have hexp := ContDiffMapSupportedIn.hasSum_fourier_smul_modulate L (f u) χ
-      (fun x hx ℓ h ↦ Subtype.ext (hL x hx ℓ ℓ.2 h)) fun x hx ↦ by
+      (fun x hx ℓ h ↦ Subtype.ext (hL x hx ℓ ℓ.property h)) fun x hx ↦ by
         have hx_χ₀ := hK₁_χ₀ ((hΨ.2 u) (subset_tsupport _
           (by simpa [f, ContDiffMapSupportedIn.coe_of_support_subset] using hx)))
         change (χ : E → ℂ) x = 1; rw [hχ_coe, interior_subset (hχ₂1 hx_χ₀), ofReal_one]
@@ -788,7 +795,7 @@ private theorem bootstrap_varDiffOp_localFourier {ι : Type*} {k : ι → ℕ} {
                 T.localFourier (sliceTestFun hK₁ hK₁Ω (hΨ_rem i J) u) η := by
         rw [varDiffOp_apply, localFourier_sum_dist, ← Finset.sum_add_distrib, ← Finset.sum_attach s]
         exact Finset.sum_congr rfl fun i _ ↦ by
-          rw [localFourier_smulLeftOnCLM, hsmul_slice i.1 i.2, hrem_eq i.1 T u η]
+          rw [localFourier_smulLeftOnCLM, hsmul_slice i.val i.property, hrem_eq i.val T u η]
       have htop : ∑ i ∈ s.filter (fun i ↦ k i = m),
           (∏ j : Fin (k i), (2 * Real.pi * Complex.I * (⟪v i j, η⟫ : ℂ))) *
             T.localFourier (sliceTestFun hK₁ hK₁Ω (hΦ_mul i) u) η =
@@ -846,7 +853,7 @@ private theorem bootstrap_varDiffOp_localFourier {ι : Type*} {k : ι → ℕ} {
         have hJn := Finset.Nonempty.card_pos (Finset.mem_filter.1 hJ).2
         have : J.card + Jᶜ.card = k i := by simp
         have := hm i hi; omega) hK₁ hK₁Ω (hΨ_rem i) ih
-    choose B_rem hB_rem0 hB_rem using fun i : s ↦ hrem_i i.1 i.2
+    choose B_rem hB_rem0 hB_rem using fun i : s ↦ hrem_i i.val i.property
     let C_rem : ℝ := ∑ i : s, B_rem i
     have hC_rem0 : 0 ≤ C_rem := Finset.sum_nonneg fun i _ ↦ hB_rem0 i
     have hC_rem (η : E) (hη : η ∈ Γ) : (1 + ‖η‖) ^ (d + 1) *
@@ -918,8 +925,8 @@ theorem waveFrontSet_varDiffOp_subset {ι : Type*} {k : ι → ℕ} (s : Finset 
     (T : 𝓓'(Ω, ℂ)) : (varDiffOp s v hc T).waveFrontSet ⊆ T.waveFrontSet := by
   rw [varDiffOp_apply]
   exact (waveFrontSet_sum_subset s.attach _).trans <| iUnion₂_subset fun i _ ↦
-    (waveFrontSet_smulLeftOnCLM_subset (∂^{v i.1} T) (hc i.1 i.2)).trans <|
-      inter_subset_left.trans (waveFrontSet_iteratedLineDerivOp_subset T (v i.1))
+    (waveFrontSet_smulLeftOnCLM_subset (∂^{v i.val} T) (hc i.val i.property)).trans <|
+      inter_subset_left.trans (waveFrontSet_iteratedLineDerivOp_subset T (v i.val))
 
 /-- **Hörmander's Variable-Coefficient Non-Characteristic Microlocal Regularity Theorem.**
 For every variable-coefficient linear partial differential operator `P(x, D) = varDiffOp s v hc`
@@ -1041,11 +1048,9 @@ theorem waveFrontSet_subset_varDiffOp_union_charSet {ι : Type*} {k : ι → ℕ
     exists_uniform_rapidDecay_family_localFourier (varDiffOp s v hc T) hK₁ hK₁Ω hK_u hχ₀_one
       hc_cone (fun η hη ↦ (hΓ_ball₁ η hη).trans hΓ₁_sub_Γ₀) (hPT_decay χ₀ hχ₀_U) hΨ N
   obtain ⟨φ, hφ_supp, hφx₀⟩ := TestFunction.exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (Metric.ball_mem_nhds x₀ (half_pos hr_pos)) (Ω.isOpen.mem_nhds hx₀))
-    inter_subset_right (1 : ℂ)
+    (Metric.ball_mem_nhds x₀ (half_pos hr_pos)) hx₀ (1 : ℂ)
   have hΦ₀ : IsSmoothCutoffFamily K₁ (fun p : E × E ↦ φ p.1) :=
-    ⟨φ.contDiff.comp contDiff_fst, fun _ ↦ (hφ_supp.trans inter_subset_left).trans
-      ball_subset_closedBall⟩
+    ⟨φ.contDiff.comp contDiff_fst, fun _ ↦ hφ_supp.trans ball_subset_closedBall⟩
   have hslice_Φ₀ (u : E) : sliceTestFun hK₁ hK₁Ω hΦ₀ u = φ := by ext x; rfl
   refine hT_ns (isMicrolocallySmoothAt_iff.2
     ⟨φ, by simp [hφx₀], Γ, hΓ_open, hξ₀_Γ, hΓ_cone, fun N ↦ ?_⟩)
@@ -1089,8 +1094,8 @@ theorem singularSupport_varDiffOp_subset {ι : Type*} {k : ι → ℕ} (s : Fins
     (T : 𝓓'(Ω, ℂ)) : (varDiffOp s v hc T).singularSupport ⊆ T.singularSupport := by
   rw [varDiffOp_apply]
   exact (singularSupport_sum_subset s.attach _).trans <| iUnion₂_subset fun i _ ↦
-    (singularSupport_smulLeftOnCLM_subset (∂^{v i.1} T) (hc i.1 i.2)).trans <|
-      inter_subset_right.trans (singularSupport_iteratedLineDerivOp_subset T (v i.1))
+    (singularSupport_smulLeftOnCLM_subset (∂^{v i.val} T) (hc i.val i.property)).trans <|
+      inter_subset_right.trans (singularSupport_iteratedLineDerivOp_subset T (v i.val))
 
 /-- **Hypoellipticity of variable-coefficient elliptic differential operators:**
 `singsupp(P(x, D) T) = singsupp(T)`. -/
@@ -1100,27 +1105,22 @@ theorem singularSupport_varDiffOp_eq {ι : Type*} {k : ι → ℕ} {m : ℕ} {s 
     (varDiffOp s v hc T).singularSupport = T.singularSupport := by
   rw [← fst_image_waveFrontSet, ← fst_image_waveFrontSet, waveFrontSet_varDiffOp_eq hc hm hell T]
 
-/-- If `P(x, D)` is elliptic of order `m` on `Ω` and `P(x, D) T` is smooth near `x`, then `T` is
-smooth near `x`. -/
-theorem IsSmoothNear.of_varDiffOp {ι : Type*} {k : ι → ℕ} {m : ℕ} {s : Finset ι}
-    {v : ∀ i, Fin (k i) → E} {c : ι → E → ℂ} (hc : ∀ i ∈ s, ContDiffOn ℝ ∞ (c i) Ω)
-    (hm : ∀ i ∈ s, k i ≤ m) (hell : IsVarDiffEllipticOn m s v c Ω) {T : 𝓓'(Ω, ℂ)} {x : E}
-    (hPT : (varDiffOp s v hc T).IsSmoothNear x) : T.IsSmoothNear x := by
-  have hxΩ : x ∈ Ω := let ⟨_, _, hUΩ, hxU, _⟩ := hPT; hUΩ hxU
-  by_contra hns
-  have hx_mem : x ∈ T.singularSupport := mem_singularSupport_iff_not_isSmoothNear.2 ⟨hxΩ, hns⟩
-  rw [← singularSupport_varDiffOp_eq hc hm hell T] at hx_mem
-  exact (mem_singularSupport_iff_not_isSmoothNear.1 hx_mem).2 hPT
-
-/-- If `P(x, D)` is elliptic of order `m` on `Ω` and `P(x, D) T` admits a smooth representation on
-an open subset `U ⊆ Ω`, then `T` is smooth near every point of `U`. -/
-theorem IsSmoothNear.of_hasSmoothRepOn_varDiffOp {ι : Type*} {k : ι → ℕ} {m : ℕ}
+/-- If `P(x, D)` is elliptic of order `m` on `Ω` and `P(x, D) T` is represented by a `C^∞`
+function `g` on an open subset `U ⊆ Ω`, then `T` is represented by a `C^∞` function `f` on `U`. -/
+theorem exists_contDiffOn_apply_eq_integral_of_varDiffOp {ι : Type*} {k : ι → ℕ} {m : ℕ}
     {s : Finset ι} {v : ∀ i, Fin (k i) → E} {c : ι → E → ℂ}
     (hc : ∀ i ∈ s, ContDiffOn ℝ ∞ (c i) Ω) (hm : ∀ i ∈ s, k i ≤ m)
     (hell : IsVarDiffEllipticOn m s v c Ω) {T : 𝓓'(Ω, ℂ)} {U : Set E} (hUo : IsOpen U)
-    (hUΩ : U ⊆ Ω) (hrep : (varDiffOp s v hc T).HasSmoothRepOn U) {x : E} (hxU : x ∈ U) :
-    T.IsSmoothNear x :=
-  IsSmoothNear.of_varDiffOp hc hm hell ⟨U, hUo, hUΩ, hxU, hrep⟩
+    (hUΩ : U ⊆ Ω) {g : E → ℂ} (hg : ContDiffOn ℝ ∞ g U)
+    (hrep : ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → varDiffOp s v hc T φ = ∫ y, φ y • g y) :
+    ∃ f : E → ℂ, ContDiffOn ℝ ∞ f U ∧
+      ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → T φ = ∫ y, φ y • f y := by
+  have hU_sub : U ⊆ (Ω : Set E) \ T.singularSupport := fun x hx ↦ by
+    refine ⟨hUΩ hx, ?_⟩
+    rw [← singularSupport_varDiffOp_eq hc hm hell T, notMem_singularSupport_iff (hUΩ hx)]
+    exact ⟨U, hUo, hx, g, hg, hrep⟩
+  obtain ⟨f, hf, hT⟩ := exists_contDiffOn_apply_eq_integral T
+  exact ⟨f, hf.mono hU_sub, fun φ hφ ↦ hT φ (hφ.trans hU_sub)⟩
 end MainTheorems
 end VarDiffRegularity
 

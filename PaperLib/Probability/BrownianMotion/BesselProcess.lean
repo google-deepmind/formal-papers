@@ -3,14 +3,12 @@ module
 public import PaperLib.Probability.FunctionalLimit.Donsker
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import TauCeti.Probability.BrownianMotion.Filtered
+public import TauCeti.Probability.BrownianMotion.Vector.Basic
 public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Basic
 
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
-import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Probability.BrownianMotion.Martingale
@@ -20,42 +18,35 @@ import TauCeti.Probability.Distributions.NoncentralChiSquared.Moments
 import TauCeti.Probability.Martingale.Basic
 
 /-!
-# Multidimensional Brownian Motion, Euclidean Bessel Processes, and Radial Martingales
+# Multidimensional Filtered Brownian Motion, Euclidean Bessel Processes, and Radial Martingales
 
-This module develops finite-dimensional families of mutually independent real Brownian motions,
-their rotational invariance under Euclidean linear isometries, the marginal distributions and
-moments of Euclidean Bessel and squared Bessel processes, compensated squared-Bessel and
-cross-product martingales, and the dimension-dependent Euclidean Laplacian of radial power and
-logarithmic potentials on $\ell^2(\iota) \setminus \{0\}$.
+This module builds on `TauCeti.Probability.IsPreBrownianVector` and
+`TauCeti.Probability.IsBrownianVector` to develop filtered independent pre-Brownian motions, the
+marginal distributions and moments of Euclidean Bessel and squared Bessel processes, compensated
+squared-Bessel and cross-product martingales, and the dimension-dependent Euclidean Laplacian of
+radial power and logarithmic potentials on $\ell^2(\iota) \setminus \{0\}$.
 
 ## Main declarations
 
-* `ProbabilityTheory.IsIndepPreBrownian`, `ProbabilityTheory.IsIndepBrownian`,
-  `ProbabilityTheory.IsFilteredIndepPreBrownian`: multidimensional independent and filtered
-  pre-Brownian and Brownian predicates on $\iota \to \mathbb{R}_{\ge 0} \to \Omega \to \mathbb{R}$.
-* `ProbabilityTheory.directionalBrownianProj`,
-  `ProbabilityTheory.IsIndepPreBrownian.isPreBrownianReal_directionalBrownianProj`,
-  `ProbabilityTheory.IsIndepBrownian.isBrownianReal_directionalBrownianProj`: unit-vector
-  projections into one-dimensional Brownian motions.
-* `ProbabilityTheory.orthRotatedProcess`,
-  `ProbabilityTheory.IsIndepPreBrownian.orthRotatedProcess`,
-  `ProbabilityTheory.IsIndepBrownian.orthRotatedProcess`: invariance under orthogonal linear
-  isometries of `EuclideanSpace ℝ ι`.
+* `ProbabilityTheory.IsFilteredIndepPreBrownian`: filtered multidimensional independent
+  pre-Brownian predicate on $\iota \to \mathbb{R}_{\ge 0} \to \Omega \to \mathbb{R}$, together with
+  `TauCeti.Probability.IsPreBrownianVector.isFilteredIndepPreBrownian_natural` and
+  `ProbabilityTheory.IsFilteredIndepPreBrownian.martingale_mul_of_ne`.
 * `ProbabilityTheory.euclideanDisplacedProcess`, `ProbabilityTheory.squaredBesselProcess`,
   `ProbabilityTheory.besselProcess`,
-  `ProbabilityTheory.IsIndepPreBrownian.hasLaw_div_squaredBesselProcess`,
-  `ProbabilityTheory.IsIndepPreBrownian.hasLaw_div_squaredBesselProcess_zero`,
-  `ProbabilityTheory.IsIndepPreBrownian.hasLaw_besselProcess_zero`,
-  `ProbabilityTheory.IsIndepPreBrownian.memLp_squaredBesselProcess`,
-  `ProbabilityTheory.IsIndepPreBrownian.integrable_squaredBesselProcess`,
-  `ProbabilityTheory.IsIndepPreBrownian.integral_squaredBesselProcess`,
-  `ProbabilityTheory.IsIndepPreBrownian.variance_squaredBesselProcess`: Bessel and squared-Bessel
+  `TauCeti.Probability.IsPreBrownianVector.hasLaw_div_squaredBesselProcess`,
+  `TauCeti.Probability.IsPreBrownianVector.hasLaw_div_squaredBesselProcess_zero`,
+  `TauCeti.Probability.IsPreBrownianVector.hasLaw_besselProcess_zero`,
+  `TauCeti.Probability.IsPreBrownianVector.memLp_squaredBesselProcess`,
+  `TauCeti.Probability.IsPreBrownianVector.integrable_squaredBesselProcess`,
+  `TauCeti.Probability.IsPreBrownianVector.integral_squaredBesselProcess`,
+  `TauCeti.Probability.IsPreBrownianVector.variance_squaredBesselProcess`: Bessel and squared-Bessel
   marginal laws, finite-$L^p$ moments, expectations, and variances.
-* `ProbabilityTheory.IsFilteredIndepPreBrownian.martingale_mul_of_ne`,
-  `ProbabilityTheory.IsFilteredIndepPreBrownian.martingale_squaredBesselProcess_sub`,
+* `ProbabilityTheory.IsFilteredIndepPreBrownian.martingale_squaredBesselProcess_sub`,
   `ProbabilityTheory.IsFilteredIndepPreBrownian.submartingale_squaredBesselProcess`,
-  `ProbabilityTheory.IsFilteredIndepPreBrownian.submartingale_besselProcess`: cross-variation zero,
-  compensated squared-Bessel martingales, and radial submartingales.
+  `ProbabilityTheory.IsFilteredIndepPreBrownian.martingale_euclideanDisplacedProcess`,
+  `ProbabilityTheory.IsFilteredIndepPreBrownian.submartingale_besselProcess`: compensated
+  squared-Bessel martingales and radial submartingales.
 * `EuclideanSpace.coordUpdateSlice`,
   `EuclideanSpace.laplacian_eq_sum_deriv_deriv_coordUpdateSlice`,
   `EuclideanSpace.half_laplacian_norm_rpow`,
@@ -68,14 +59,19 @@ logarithmic potentials on $\ell^2(\iota) \setminus \{0\}$.
   `EuclideanSpace.laplacian_log_norm_eq_zero_iff`: Euclidean coordinate-slice bridge to `Δ` and
   dimension-dependent radial power and logarithmic potentials.
 * `ProbabilityTheory.piGluedWienerMeasure`, `ProbabilityTheory.piGluedWienerProcess`,
-  `ProbabilityTheory.isIndepPreBrownian_piGluedWienerProcess`,
-  `ProbabilityTheory.isIndepBrownian_piGluedWienerProcess`,
+  `ProbabilityTheory.isPreBrownianVector_piGluedWienerProcess`,
+  `ProbabilityTheory.isBrownianVector_piGluedWienerProcess`,
   `ProbabilityTheory.isFilteredIndepPreBrownian_piGluedWienerProcess`,
-  `ProbabilityTheory.not_isIndepPreBrownian_diag_gluedWienerProcess`,
-  `ProbabilityTheory.not_isIndepBrownian_diag_gluedWienerProcess`,
+  `ProbabilityTheory.not_isPreBrownianVector_diag_gluedWienerProcess`,
+  `ProbabilityTheory.not_isBrownianVector_diag_gluedWienerProcess`,
   `ProbabilityTheory.not_isFilteredIndepPreBrownian_diag_gluedWienerProcess`,
-  `ProbabilityTheory.exists_nontrivial_indepBrownian_and_neg_witness`: active `[Nontrivial]`
+  `ProbabilityTheory.exists_nontrivial_brownianVector_and_neg_witness`: active `[Nontrivial]`
   positive and negative witnesses.
+
+## References
+
+* Marcus Michelen, Julian Sahasrabudhe, *Anti-concentration of random variables from zero-free
+  regions*, arXiv:2102.07699 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,33 +81,11 @@ open scoped ENNReal NNReal RealInnerProductSpace Topology
 
 namespace ProbabilityTheory
 
-/-! ### Multidimensional independent and filtered pre-Brownian motions -/
+/-! ### Filtered multidimensional independent pre-Brownian motions -/
 
-section MultidimensionalBrownianDefs
+section FilteredMultidimensionalBrownian
 
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω}
-
-/-- `IsIndepPreBrownian W P` states that `P` is a probability measure on `Ω`, each coordinate `W i`
-is a pre-Brownian motion under `P`, and the coordinate processes are mutually independent. -/
-def IsIndepPreBrownian (W : ι → ℝ≥0 → Ω → ℝ) (P : Measure Ω := by volume_tac) : Prop :=
-  IsProbabilityMeasure P ∧ (∀ i, IsPreBrownianReal (W i) P) ∧ iIndepFun (fun i ω t ↦ W i t ω) P
-
-/-- Unfolding equivalence for `IsIndepPreBrownian W P`. -/
-@[simp low, grind =]
-theorem isIndepPreBrownian_iff {W : ι → ℝ≥0 → Ω → ℝ} {P : Measure Ω} :
-    IsIndepPreBrownian W P ↔
-      IsProbabilityMeasure P ∧ (∀ i, IsPreBrownianReal (W i) P) ∧
-        iIndepFun (fun i ω t ↦ W i t ω) P := Iff.rfl
-
-/-- `IsIndepBrownian W P` states that `W` is an `ι`-indexed independent pre-Brownian motion under
-`P` with `P`-almost surely continuous coordinate sample paths. -/
-def IsIndepBrownian (W : ι → ℝ≥0 → Ω → ℝ) (P : Measure Ω := by volume_tac) : Prop :=
-  IsIndepPreBrownian W P ∧ ∀ i, ∀ᵐ ω ∂P, Continuous (W i · ω)
-
-/-- Unfolding equivalence for `IsIndepBrownian W P`. -/
-@[simp low, grind =]
-theorem isIndepBrownian_iff {W : ι → ℝ≥0 → Ω → ℝ} {P : Measure Ω} :
-    IsIndepBrownian W P ↔ IsIndepPreBrownian W P ∧ ∀ i, ∀ᵐ ω ∂P, Continuous (W i · ω) := Iff.rfl
 
 /-- `IsFilteredIndepPreBrownian ℱ W P` states that `P` is a probability measure, each coordinate
 `W i` is a pre-Brownian motion adapted to `ℱ`, and for `s ≤ t` the increment vector
@@ -134,75 +108,7 @@ theorem isFilteredIndepPreBrownian_iff {ℱ : Filtration ℝ≥0 mΩ} {W : ι �
             Indep (MeasurableSpace.comap (fun ω i ↦ W i t ω - W i s ω) inferInstance)
               (ℱ s) P := Iff.rfl
 
-end MultidimensionalBrownianDefs
-
-section BasicProjectionsAndJointGaussian
-
-variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
-
-/-- Probability-measure projection from `IsIndepPreBrownian W P`. -/
-protected theorem IsIndepPreBrownian.isProbabilityMeasure (hW : IsIndepPreBrownian W P) :
-    IsProbabilityMeasure P := hW.1
-
-/-- Each coordinate of `IsIndepPreBrownian W P` is a one-dimensional pre-Brownian motion. -/
-theorem IsIndepPreBrownian.coord (hW : IsIndepPreBrownian W P) (i : ι) :
-    IsPreBrownianReal (W i) P := hW.2.1 i
-
-/-- Mutual independence of the coordinate processes under `IsIndepPreBrownian W P`. -/
-protected theorem IsIndepPreBrownian.iIndepFun (hW : IsIndepPreBrownian W P) :
-    iIndepFun (fun i ω t ↦ W i t ω) P := hW.2.2
-
-/-- Fixed-time coordinate evaluations `ω ↦ W i t ω` are mutually independent under `P`. -/
-theorem IsIndepPreBrownian.iIndepFun_eval (hW : IsIndepPreBrownian W P) (t : ℝ≥0) :
-    iIndepFun (fun i ω ↦ W i t ω) P :=
-  hW.iIndepFun.comp (fun _ f ↦ f t) (fun _ ↦ measurable_pi_apply t)
-
-/-- Coordinate increments `W i t - W i s` are mutually independent under `P`. -/
-theorem IsIndepPreBrownian.iIndepFun_sub (hW : IsIndepPreBrownian W P) (s t : ℝ≥0) :
-    iIndepFun (fun i ω ↦ W i t ω - W i s ω) P :=
-  hW.iIndepFun.comp (fun _ f ↦ f t - f s)
-    (fun _ ↦ (measurable_pi_apply t).sub (measurable_pi_apply s))
-
-/-- Underlying `IsIndepPreBrownian` projection of an `IsIndepBrownian` family. -/
-theorem IsIndepBrownian.toIsIndepPreBrownian (hW : IsIndepBrownian W P) :
-    IsIndepPreBrownian W P := hW.1
-
-/-- Almost-sure path continuity of each coordinate of `IsIndepBrownian W P`. -/
-theorem IsIndepBrownian.ae_continuous (hW : IsIndepBrownian W P) (i : ι) :
-    ∀ᵐ ω ∂P, Continuous (W i · ω) := hW.2 i
-
-/-- Each coordinate of `IsIndepBrownian W P` is a one-dimensional Brownian motion. -/
-theorem IsIndepBrownian.coord_isBrownianReal (hW : IsIndepBrownian W P) (i : ι) :
-    IsBrownianReal (W i) P := ⟨hW.1.coord i, hW.2 i⟩
-
-/-- Under `IsIndepPreBrownian W P`, the uncurried space-time family `(i, t) ↦ W i t` is a joint
-Gaussian process under `P`. -/
-theorem IsIndepPreBrownian.isGaussianProcess_uncurry (hW : IsIndepPreBrownian W P) :
-    IsGaussianProcess (fun (p : ι × ℝ≥0) ω ↦ W p.1 p.2 ω) P where
-  hasGaussianLaw J := by
-    have := hW.isProbabilityMeasure
-    classical
-    let I : Finset ι := J.image Prod.fst
-    let T : Finset ℝ≥0 := J.image Prod.snd
-    have hcomp : ∀ i : I, HasGaussianLaw (fun ω (t : T) ↦ W i.1 t.1 ω) P :=
-      fun i ↦ (hW.coord i.1).isGaussianProcess.hasGaussianLaw T
-    have hindI : iIndepFun (fun (i : I) ω (t : T) ↦ W i.1 t.1 ω) P :=
-      (hW.iIndepFun.precomp Subtype.val_injective).comp
-        (fun _ f (t : T) ↦ f t.1) (fun _ ↦ by fun_prop)
-    let L : ((i : I) → T → ℝ) →L[ℝ] (J → ℝ) :=
-      { toFun f p := f ⟨p.1.1, Finset.mem_image_of_mem _ p.2⟩
-          ⟨p.1.2, Finset.mem_image_of_mem _ p.2⟩
-        map_add' _ _ := by ext; simp
-        map_smul' _ _ := by ext; simp }
-    exact (hindI.hasGaussianLaw hcomp).map L
-
-/-- Cross-covariance of distinct coordinates vanishes at all times under `IsIndepPreBrownian`. -/
-theorem IsIndepPreBrownian.covariance_eval_of_ne (hW : IsIndepPreBrownian W P)
-    {i j : ι} (hij : i ≠ j) (s t : ℝ≥0) : cov[W i s, W j t; P] = 0 := by
-  have := hW.isProbabilityMeasure
-  exact ((hW.iIndepFun.indepFun hij).comp (measurable_pi_apply s)
-    (measurable_pi_apply t)).covariance_eq_zero
-    ((hW.coord i).memLp_eval s (by simp)) ((hW.coord j).memLp_eval t (by simp))
+variable {P : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
 
 /-- Probability-measure projection from `IsFilteredIndepPreBrownian`. -/
 protected theorem IsFilteredIndepPreBrownian.isProbabilityMeasure {ℱ : Filtration ℝ≥0 mΩ}
@@ -220,44 +126,6 @@ theorem IsFilteredIndepPreBrownian.coord_isFilteredPreBrownianReal {ℱ : Filtra
       ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (measurable_pi_apply i).comap_le
 
-/-- An `ι`-indexed independent pre-Brownian motion on a countable index type `ι` with strongly
-measurable evaluations is filtered independent pre-Brownian on its joint natural filtration. -/
-theorem IsIndepPreBrownian.isFilteredIndepPreBrownian_natural [Countable ι]
-    (hW : IsIndepPreBrownian W P) (hmeas : ∀ t, StronglyMeasurable (fun ω i ↦ W i t ω)) :
-    IsFilteredIndepPreBrownian (Filtration.natural (fun u ω i ↦ W i u ω) hmeas) W P := by
-  have := hW.isProbabilityMeasure
-  refine ⟨this, hW.coord,
-    fun i t ↦ (measurable_pi_apply i).comp (Filtration.stronglyAdapted_natural hmeas t).measurable,
-    fun s t hst ↦ ⟨hW.iIndepFun_sub s t, ?_⟩⟩
-  rw [Filtration.natural_eq_comap]
-  refine (IndepFun_iff_Indep _ _ P).mp ?_
-  have hind : IndepFun (fun ω i ↦ W i t ω - W i s ω)
-      (fun ω (q : ι × Set.Iic s) ↦ W q.1 q.2.1 ω) P := by
-    apply IsGaussianProcess.indepFun_of_covariance_eq_zero
-    · refine hW.isGaussianProcess_uncurry.of_isGaussianProcess (Sum.rec (fun i ↦ ?_) fun q ↦ ?_)
-      · classical
-        exact ⟨{(i, t), (i, s)},
-          { toFun x := x ⟨(i, t), by simp⟩ - x ⟨(i, s), by simp⟩
-            map_add' _ _ := by simp; abel
-            map_smul' _ _ := by simp; ring }, fun _ ↦ by simp⟩
-      · exact ⟨{(q.1, q.2.1)},
-          { toFun x := x ⟨(q.1, q.2.1), by simp⟩
-            map_add' _ _ := by simp
-            map_smul' _ _ := by simp }, fun _ ↦ by simp⟩
-    · exact fun i ↦ (((measurable_pi_apply i).comp (hmeas t).measurable).sub
-        ((measurable_pi_apply i).comp (hmeas s).measurable)).aemeasurable
-    · exact fun q ↦ ((measurable_pi_apply q.1).comp (hmeas q.2.1).measurable).aemeasurable
-    · intro i q
-      rw [covariance_fun_sub_left ((hW.coord i).memLp_eval t (by simp))
-        ((hW.coord i).memLp_eval s (by simp)) ((hW.coord q.1).memLp_eval q.2.1 (by simp))]
-      by_cases hij : i = q.1
-      · have hqs : q.2.1 ≤ s := q.2.2
-        rw [hij, (hW.coord q.1).covariance_eval, (hW.coord q.1).covariance_eval,
-          min_eq_right (hqs.trans hst), min_eq_right hqs, sub_self]
-      · rw [hW.covariance_eval_of_ne hij, hW.covariance_eval_of_ne hij, sub_self]
-  exact hind.comp measurable_id
-    (Measurable.of_eval fun u ↦ Measurable.of_eval fun j ↦ measurable_pi_apply (j, u))
-
 /-- **Cross-product martingale (zero cross-variation)**: for distinct coordinates `i ≠ j` of a
 filtered independent pre-Brownian motion `W`, `t ↦ W i t ω * W j t ω` is an `ℱ`-martingale. -/
 theorem IsFilteredIndepPreBrownian.martingale_mul_of_ne {ℱ : Filtration ℝ≥0 mΩ}
@@ -266,7 +134,7 @@ theorem IsFilteredIndepPreBrownian.martingale_mul_of_ne {ℱ : Filtration ℝ≥
   have := hW.isProbabilityMeasure
   have hi := hW.coord_isFilteredPreBrownianReal i
   have hj := hW.coord_isFilteredPreBrownianReal j
-  refine ⟨fun t ↦ ((hi.adapted t).mul (hj.adapted t)).stronglyMeasurable, fun s t hst ↦ ?_⟩
+  refine ⟨fun t ↦ ((hi.adapted t).mul (hj.adapted t)).stronglyMeasurable, fun {s t} hst ↦ ?_⟩
   let Di : Ω → ℝ := W i t - W i s
   let Dj : Ω → ℝ := W j t - W j s
   have hWi2 : MemLp (W i s) 2 P := hi.memLp_eval s (by simp)
@@ -300,7 +168,7 @@ theorem IsFilteredIndepPreBrownian.martingale_mul_of_ne {ℱ : Filtration ℝ≥
   have hdecomp : (fun ω ↦ W i t ω * W j t ω) =
       (W i s * W j s + W i s * Dj) + (W j s * Di + Di * Dj) := by
     ext ω; simp only [Di, Dj, Pi.add_apply, Pi.mul_apply, Pi.sub_apply]; ring
-  dsimp only; rw [hdecomp]
+  rw [hdecomp]
   have hself := condExp_of_stronglyMeasurable (ℱ.le s)
     ((hi.adapted s).mul (hj.adapted s)).stronglyMeasurable hInt_ss
   filter_upwards [condExp_add (m := ℱ s) (hInt_ss.add hInt_sd) (hInt_ds.add hInt_dd),
@@ -314,188 +182,45 @@ theorem IsFilteredIndepPreBrownian.martingale_mul_of_ne {ℱ : Filtration ℝ≥
   rw [h1, h2, h3, hself, hp1, hp2, hz_j, hz_i, hdd, hint_dd]
   simp only [Pi.mul_apply]; ring
 
-end BasicProjectionsAndJointGaussian
+end FilteredMultidimensionalBrownian
 
-/-! ### Directional projections and orthogonal rotational invariance -/
+end ProbabilityTheory
 
-section ProjectionsAndRotations
+namespace TauCeti.Probability.IsPreBrownianVector
 
-variable {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  {W : ι → ℝ≥0 → Ω → ℝ}
+open ProbabilityTheory
 
-/-- Scalar projection process $W^u_t(\omega) = \sum_{i \in \iota} u_i W_{i, t}(\omega)$ along
-`u : EuclideanSpace ℝ ι`. -/
-noncomputable def directionalBrownianProj (u : EuclideanSpace ℝ ι)
-    (W : ι → ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) : ℝ := ∑ i : ι, u i * W i t ω
+variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
 
-/-- Definitional unfolding of `directionalBrownianProj`. -/
-theorem directionalBrownianProj_def (u : EuclideanSpace ℝ ι) (W : ι → ℝ≥0 → Ω → ℝ) :
-    directionalBrownianProj u W = fun t ω ↦ ∑ i : ι, u i * W i t ω := rfl
+/-- Fixed-time coordinate evaluations `ω ↦ W i t ω` are mutually independent under `P`. -/
+theorem iIndepFun_eval (hW : IsPreBrownianVector W P) (t : ℝ≥0) :
+    ProbabilityTheory.iIndepFun (fun i ω ↦ W i t ω) P :=
+  hW.iIndepFun.comp (fun _ f ↦ f t) (fun _ ↦ measurable_pi_apply t)
 
-/-- Pointwise evaluation `directionalBrownianProj u W t ω = ∑ i : ι, u i * W i t ω`. -/
-@[simp, grind =]
-theorem directionalBrownianProj_apply (u : EuclideanSpace ℝ ι) (W : ι → ℝ≥0 → Ω → ℝ)
-    (t : ℝ≥0) (ω : Ω) : directionalBrownianProj u W t ω = ∑ i : ι, u i * W i t ω := rfl
+/-- Coordinate increments `W i t - W i s` are mutually independent under `P`. -/
+theorem iIndepFun_sub (hW : IsPreBrownianVector W P) (s t : ℝ≥0) :
+    ProbabilityTheory.iIndepFun (fun i ω ↦ W i t ω - W i s ω) P :=
+  hW.iIndepFun.comp (fun _ f ↦ f t - f s)
+    (fun _ ↦ (measurable_pi_apply t).sub (measurable_pi_apply s))
 
-/-- Projection along the zero vector vanishes identically. -/
-theorem directionalBrownianProj_zero (W : ι → ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) :
-    directionalBrownianProj (0 : EuclideanSpace ℝ ι) W t ω = 0 := by
-  simp [directionalBrownianProj_apply]
-
-/-- `directionalBrownianProj u W` is a Gaussian process under `P` whenever `IsIndepPreBrownian`. -/
-theorem IsIndepPreBrownian.isGaussianProcess_directionalBrownianProj
-    (hW : IsIndepPreBrownian W P) (u : EuclideanSpace ℝ ι) :
-    IsGaussianProcess (directionalBrownianProj u W) P := by
-  classical
-  refine hW.isGaussianProcess_uncurry.of_isGaussianProcess fun t ↦ ⟨Finset.univ.product {t},
-    { toFun x := ∑ i : ι, u i * x ⟨(i, t), by simp⟩
-      map_add' _ _ := by simp [mul_add, Finset.sum_add_distrib]
-      map_smul' _ _ := by
-        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun _ _ ↦ by ring },
-    fun _ ↦ by simp [directionalBrownianProj_apply]⟩
-
-/-- Covariance of two directional projections equals `⟪u, v⟫ * min s t`. -/
-theorem IsIndepPreBrownian.covariance_directionalBrownianProj
-    (hW : IsIndepPreBrownian W P) (u v : EuclideanSpace ℝ ι) (s t : ℝ≥0) :
-    cov[directionalBrownianProj u W s, directionalBrownianProj v W t; P] =
-      ⟪u, v⟫ * min (s : ℝ) (t : ℝ) := by
+/-- An `ι`-indexed independent pre-Brownian motion on a countable index type `ι` with strongly
+measurable evaluations is filtered independent pre-Brownian on its joint natural filtration. -/
+theorem isFilteredIndepPreBrownian_natural [Countable ι] (hW : IsPreBrownianVector W P)
+    (hmeas : ∀ t, StronglyMeasurable (fun ω i ↦ W i t ω)) :
+    IsFilteredIndepPreBrownian (Filtration.natural (fun u ω i ↦ W i u ω) hmeas) W P := by
   have := hW.isProbabilityMeasure
-  have heq_u : directionalBrownianProj u W s = ∑ i ∈ Finset.univ, fun ω ↦ u i * W i s ω := by
-    ext ω; simp [directionalBrownianProj_apply]
-  have heq_v : directionalBrownianProj v W t = ∑ j ∈ Finset.univ, fun ω ↦ v j * W j t ω := by
-    ext ω; simp [directionalBrownianProj_apply]
-  rw [heq_u, heq_v, covariance_sum_sum
-    (fun i ↦ ((hW.coord i).memLp_eval s (by simp)).const_mul (u i))
-    (fun j ↦ ((hW.coord j).memLp_eval t (by simp)).const_mul (v j))]
-  calc
-    (∑ i : ι, ∑ j : ι, cov[fun ω ↦ u i * W i s ω, fun ω ↦ v j * W j t ω; P])
-        = ∑ i : ι, u i * v i * min (s : ℝ) (t : ℝ) :=
-          Finset.sum_congr rfl fun i _ ↦ by
-            rw [Finset.sum_eq_single i]
-            · rw [covariance_const_mul_left, covariance_const_mul_right,
-                (hW.coord i).covariance_eval, NNReal.coe_min]; ring
-            · intro j _ hji
-              rw [covariance_const_mul_left, covariance_const_mul_right,
-                hW.covariance_eval_of_ne hji.symm]; simp
-            · exact fun hi ↦ absurd (Finset.mem_univ i) hi
-    _ = ⟪u, v⟫ * min (s : ℝ) (t : ℝ) := by
-          rw [← Finset.sum_mul, PiLp.inner_apply]
-          exact congrArg (· * min (s : ℝ) (t : ℝ))
-            (Finset.sum_congr rfl fun _ _ ↦ by simp [mul_comm])
+  refine ⟨this, hW.isPreBrownianReal,
+    fun i t ↦ (measurable_pi_apply i).comp (Filtration.stronglyAdapted_natural hmeas t).measurable,
+    fun s t hst ↦ ⟨hW.iIndepFun_sub s t, ?_⟩⟩
+  rw [Filtration.natural_eq_comap]
+  refine (IndepFun_iff_Indep _ _ P).mp ?_
+  exact (hW.indepFun_sub_past hst).comp measurable_id
+    (Measurable.of_eval fun u ↦ Measurable.of_eval fun j ↦
+      (measurable_pi_apply u).comp (measurable_pi_apply j))
 
-/-- **Unit-vector projection theorem**: for every unit vector `u : EuclideanSpace ℝ ι` (`‖u‖ = 1`),
-`directionalBrownianProj u W` is a one-dimensional pre-Brownian motion under `P`. -/
-theorem IsIndepPreBrownian.isPreBrownianReal_directionalBrownianProj
-    (hW : IsIndepPreBrownian W P) {u : EuclideanSpace ℝ ι} (hu : ‖u‖ = 1) :
-    IsPreBrownianReal (directionalBrownianProj u W) P := by
-  have := hW.isProbabilityMeasure
-  refine (hW.isGaussianProcess_directionalBrownianProj u).isPreBrownianReal_of_covariance
-    (fun t ↦ ?_) (fun s t hst ↦ ?_)
-  · simp_rw [directionalBrownianProj_apply]
-    rw [integral_finsetSum _ (fun i _ ↦ ((hW.coord i).integrable_eval t).const_mul _)]
-    exact Finset.sum_eq_zero fun i _ ↦ by
-      rw [integral_const_mul, (hW.coord i).integral_eval, mul_zero]
-  · rw [hW.covariance_directionalBrownianProj u u s t, real_inner_self_eq_norm_sq, hu, one_pow,
-      one_mul, min_eq_left (by exact_mod_cast hst)]
+end TauCeti.Probability.IsPreBrownianVector
 
-/-- For every unit vector `u : EuclideanSpace ℝ ι` (`‖u‖ = 1`), `directionalBrownianProj u W` is a
-one-dimensional Brownian motion whenever `IsIndepBrownian W P`. -/
-theorem IsIndepBrownian.isBrownianReal_directionalBrownianProj
-    (hW : IsIndepBrownian W P) {u : EuclideanSpace ℝ ι} (hu : ‖u‖ = 1) :
-    IsBrownianReal (directionalBrownianProj u W) P where
-  toIsPreBrownianReal := hW.toIsIndepPreBrownian.isPreBrownianReal_directionalBrownianProj hu
-  cont := by
-    filter_upwards [ae_all_iff.mpr hW.ae_continuous] with ω hω
-    exact continuous_finsetSum Finset.univ fun i _ ↦ continuous_const.mul (hω i)
-
-/-- Coordinate family `(U W)_{i, t}(ω) = (U (W_t(ω)))_i` obtained by applying an orthogonal linear
-isometry `U : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι` at each time `t`. -/
-noncomputable def orthRotatedProcess (U : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι)
-    (W : ι → ℝ≥0 → Ω → ℝ) (i : ι) (t : ℝ≥0) (ω : Ω) : ℝ :=
-  U (WithLp.toLp 2 (fun k ↦ W k t ω)) i
-
-/-- Definitional unfolding of `orthRotatedProcess`. -/
-theorem orthRotatedProcess_def (U : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι)
-    (W : ι → ℝ≥0 → Ω → ℝ) :
-    orthRotatedProcess U W = fun i t ω ↦ U (WithLp.toLp 2 (fun k ↦ W k t ω)) i := rfl
-
-/-- Pointwise evaluation of `orthRotatedProcess U W` at coordinate `i`, time `t`, and `ω`. -/
-@[simp, grind =]
-theorem orthRotatedProcess_apply (U : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι)
-    (W : ι → ℝ≥0 → Ω → ℝ) (i : ι) (t : ℝ≥0) (ω : Ω) :
-    orthRotatedProcess U W i t ω = U (WithLp.toLp 2 (fun k ↦ W k t ω)) i := rfl
-
-/-- Rotating by the identity linear isometry leaves `W` unchanged. -/
-@[simp]
-theorem orthRotatedProcess_id (W : ι → ℝ≥0 → Ω → ℝ) :
-    orthRotatedProcess LinearIsometry.id W = W := rfl
-
-/-- Rotating by a composition `U.comp V` agrees with applying `V` followed by `U`. -/
-@[simp]
-theorem orthRotatedProcess_comp (U V : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι)
-    (W : ι → ℝ≥0 → Ω → ℝ) :
-    orthRotatedProcess (U.comp V) W = orthRotatedProcess U (orthRotatedProcess V W) := rfl
-
-private lemma orthRotatedProcess_eq_directionalBrownianProj [DecidableEq ι]
-    (U : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι) (W : ι → ℝ≥0 → Ω → ℝ) (i : ι) :
-    orthRotatedProcess U W i =
-      directionalBrownianProj
-        ((U.toLinearIsometryEquiv rfl).symm (EuclideanSpace.single i 1)) W := by
-  let e : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι := U.toLinearIsometryEquiv rfl
-  ext t ω
-  let ei : EuclideanSpace ℝ ι := EuclideanSpace.single i 1
-  let v : EuclideanSpace ℝ ι := WithLp.toLp 2 (fun k ↦ W k t ω)
-  have h1 : e v i = ⟪ei, e v⟫ := by rw [EuclideanSpace.inner_single_left]; simp
-  have h2 : ⟪ei, e v⟫ = ⟪e.symm ei, v⟫ := by
-    rw [← e.inner_map_map (e.symm ei) v, e.apply_symm_apply]
-  change e v i = directionalBrownianProj (e.symm ei) W t ω
-  rw [directionalBrownianProj_apply, h1, h2, PiLp.inner_apply]
-  exact Finset.sum_congr rfl fun _ _ ↦ by simp [ei, v, mul_comm]
-
-/-- **Orthogonal rotational invariance of independent pre-Brownian motion**: any linear isometry
-`U : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι` preserves `IsIndepPreBrownian`. -/
-protected theorem IsIndepPreBrownian.orthRotatedProcess (hW : IsIndepPreBrownian W P)
-    (U : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι) :
-    IsIndepPreBrownian (orthRotatedProcess U W) P := by
-  classical
-  have := hW.isProbabilityMeasure
-  let e : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι := U.toLinearIsometryEquiv rfl
-  have hnorm : ∀ i : ι, ‖e.symm (EuclideanSpace.single i (1 : ℝ))‖ = 1 := fun i ↦ by
-    rw [e.symm.norm_map, (EuclideanSpace.orthonormal_single (𝕜 := ℝ)).1 i]
-  have hcoord : ∀ i : ι, IsPreBrownianReal (orthRotatedProcess U W i) P := fun i ↦ by
-    rw [orthRotatedProcess_eq_directionalBrownianProj]
-    exact hW.isPreBrownianReal_directionalBrownianProj (hnorm i)
-  have hjoint : IsGaussianProcess
-      (fun (p : (i : ι) × ℝ≥0) ω ↦ orthRotatedProcess U W p.1 p.2 ω) P :=
-    hW.isGaussianProcess_uncurry.of_isGaussianProcess fun p ↦ ⟨Finset.univ.product {p.2},
-      { toFun x := ∑ k : ι, e.symm (EuclideanSpace.single p.1 1) k * x ⟨(k, p.2), by simp⟩
-        map_add' _ _ := by simp [mul_add, Finset.sum_add_distrib]
-        map_smul' _ _ := by
-          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-          exact Finset.sum_congr rfl fun _ _ ↦ by ring }, fun _ ↦ by
-      rw [orthRotatedProcess_eq_directionalBrownianProj]; simp [e, directionalBrownianProj_apply]⟩
-  refine ⟨this, hcoord,
-    hjoint.iIndepFun_of_covariance_eq_zero (fun i t ↦ (hcoord i).aemeasurable t)
-      fun i j hij s t ↦ ?_⟩
-  rw [orthRotatedProcess_eq_directionalBrownianProj,
-    orthRotatedProcess_eq_directionalBrownianProj, hW.covariance_directionalBrownianProj,
-    e.symm.inner_map_map, (EuclideanSpace.orthonormal_single (𝕜 := ℝ)).2 hij, zero_mul]
-
-/-- Any orthogonal linear isometry `U : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι` preserves
-`IsIndepBrownian`. -/
-protected theorem IsIndepBrownian.orthRotatedProcess (hW : IsIndepBrownian W P)
-    (U : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι) :
-    IsIndepBrownian (orthRotatedProcess U W) P := by
-  classical
-  refine ⟨hW.toIsIndepPreBrownian.orthRotatedProcess U, fun i ↦ ?_⟩
-  let e : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι := U.toLinearIsometryEquiv rfl
-  have hnorm : ‖e.symm (EuclideanSpace.single i (1 : ℝ))‖ = 1 := by
-    rw [e.symm.norm_map, (EuclideanSpace.orthonormal_single (𝕜 := ℝ)).1 i]
-  rw [orthRotatedProcess_eq_directionalBrownianProj]
-  exact (hW.isBrownianReal_directionalBrownianProj hnorm).cont
-
-end ProjectionsAndRotations
+namespace ProbabilityTheory
 
 /-! ### Euclidean Bessel and squared Bessel processes, marginal laws, and martingales -/
 
@@ -577,20 +302,31 @@ theorem sq_besselProcess (x : EuclideanSpace ℝ ι) (W : ι → ℝ≥0 → Ω 
     besselProcess x W t ω ^ 2 = squaredBesselProcess x W t ω :=
   Real.sq_sqrt (squaredBesselProcess_nonneg x W t ω)
 
+end BesselProcessesAndMartingales
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability.IsPreBrownianVector
+
+open ProbabilityTheory
+
+variable {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  {W : ι → ℝ≥0 → Ω → ℝ}
+
 /-- For `t > 0`, `Q^x(W)_t / t` has the noncentral chi-squared distribution with `Fintype.card ι`
 degrees of freedom and noncentrality `‖x‖₊ ^ 2 / t`. -/
-theorem IsIndepPreBrownian.hasLaw_div_squaredBesselProcess (hW : IsIndepPreBrownian W P)
+theorem hasLaw_div_squaredBesselProcess (hW : IsPreBrownianVector W P)
     (x : EuclideanSpace ℝ ι) {t : ℝ≥0} (ht : 0 < t) :
     HasLaw (fun ω ↦ squaredBesselProcess x W t ω / (t : ℝ))
       (noncentralChiSquaredMeasure (Fintype.card ι) (‖x‖₊ ^ 2 / t)) P := by
   have := hW.isProbabilityMeasure
   have hrt : 0 < Real.sqrt (t : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast ht)
   let Z : ι → Ω → ℝ := fun i ω ↦ (x i + W i t ω) / Real.sqrt (t : ℝ)
-  have hindZ : iIndepFun Z P :=
+  have hindZ : ProbabilityTheory.iIndepFun Z P :=
     (hW.iIndepFun_eval t).comp (fun i y ↦ (x i + y) / Real.sqrt (t : ℝ)) (fun _ ↦ by fun_prop)
   have hlawZ : ∀ i : ι, HasLaw (Z i) (gaussianReal (x i / Real.sqrt (t : ℝ)) 1) P := fun i ↦ by
     have hadd : HasLaw (fun ω ↦ x i + W i t ω) (gaussianReal (x i) t) P := by
-      simpa [zero_add] using gaussianReal_const_add ((hW.coord i).hasLaw_eval t) (x i)
+      simpa [zero_add] using gaussianReal_const_add ((hW.isPreBrownianReal i).hasLaw_eval t) (x i)
     have hdiv := gaussianReal_div_const hadd (Real.sqrt (t : ℝ))
     have hvar : t / NNReal.mk (Real.sqrt (t : ℝ) ^ 2) (sq_nonneg _) = 1 := by
       ext; simp only [NNReal.coe_div, NNReal.coe_mk, NNReal.coe_one]
@@ -607,44 +343,44 @@ theorem IsIndepPreBrownian.hasLaw_div_squaredBesselProcess (hW : IsIndepPreBrown
       Finset.sum_div])
 
 /-- For `t > 0`, `Q^0(W)_t / t` has the central chi-squared law `chiSquaredMeasure d`. -/
-theorem IsIndepPreBrownian.hasLaw_div_squaredBesselProcess_zero (hW : IsIndepPreBrownian W P)
+theorem hasLaw_div_squaredBesselProcess_zero (hW : IsPreBrownianVector W P)
     {t : ℝ≥0} (ht : 0 < t) :
     HasLaw (fun ω ↦ squaredBesselProcess 0 W t ω / (t : ℝ))
       (chiSquaredMeasure (Fintype.card ι)) P := by
   simpa using hW.hasLaw_div_squaredBesselProcess 0 ht
 
 /-- For `t > 0`, `R^0(W)_t` has the scaled chi distribution `chiMeasure (Fintype.card ι) √t`. -/
-theorem IsIndepPreBrownian.hasLaw_besselProcess_zero (hW : IsIndepPreBrownian W P)
+theorem hasLaw_besselProcess_zero (hW : IsPreBrownianVector W P)
     {t : ℝ≥0} (ht : 0 < t) :
     HasLaw (besselProcess 0 W t) (chiMeasure (Fintype.card ι) (Real.sqrt (t : ℝ))) P := by
   have := hW.isProbabilityMeasure
   refine ((hW.iIndepFun_eval t).hasLaw_norm_gaussianReal ht.ne'
-    fun i ↦ (hW.coord i).hasLaw_eval t).congr (Eventually.of_forall fun ω ↦ ?_)
+    fun i ↦ (hW.isPreBrownianReal i).hasLaw_eval t).congr (Eventually.of_forall fun ω ↦ ?_)
   rw [← norm_euclideanDisplacedProcess]; congr 1; ext i; simp
 
 /-- `squaredBesselProcess x W t` belongs to `L^p(P)` for every finite `p ≠ ∞` and `t ≥ 0`. -/
-theorem IsIndepPreBrownian.memLp_squaredBesselProcess (hW : IsIndepPreBrownian W P)
+theorem memLp_squaredBesselProcess (hW : IsPreBrownianVector W P)
     (x : EuclideanSpace ℝ ι) (t : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (squaredBesselProcess x W t) p P := by
   have := hW.isProbabilityMeasure
   refine memLp_finsetSum Finset.univ fun i _ ↦ ?_
   have hm : MemLp (fun ω ↦ x i + W i t ω) (p * 2) P :=
-    (memLp_const (x i)).add ((hW.coord i).memLp_eval t (by finiteness))
+    (memLp_const (x i)).add ((hW.isPreBrownianReal i).memLp_eval t (by finiteness))
   simpa [ENNReal.mul_div_cancel_right, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
-    hm.norm_rpow_div 2
+    hm.norm_rpow_div (q := 2) (by simp) (by simp)
 
 /-- `squaredBesselProcess x W t` is integrable at every time `t : ℝ≥0`. -/
-theorem IsIndepPreBrownian.integrable_squaredBesselProcess (hW : IsIndepPreBrownian W P)
+theorem integrable_squaredBesselProcess (hW : IsPreBrownianVector W P)
     (x : EuclideanSpace ℝ ι) (t : ℝ≥0) : Integrable (squaredBesselProcess x W t) P :=
   memLp_one_iff_integrable.mp (hW.memLp_squaredBesselProcess x t (by simp))
 
-private lemma IsIndepPreBrownian.squaredBesselProcess_zero_ae_eq (hW : IsIndepPreBrownian W P)
+private lemma squaredBesselProcess_zero_ae_eq (hW : IsPreBrownianVector W P)
     (x : EuclideanSpace ℝ ι) : squaredBesselProcess x W 0 =ᵐ[P] fun _ ↦ ‖x‖ ^ 2 := by
-  filter_upwards [ae_all_iff.mpr fun i ↦ (hW.coord i).eval_zero_ae_eq_zero] with ω hω
+  filter_upwards [ae_all_iff.mpr fun i ↦ (hW.isPreBrownianReal i).eval_zero_ae_eq_zero] with ω hω
   simp [squaredBesselProcess_apply, hω, EuclideanSpace.norm_sq_eq]
 
 /-- Exact expectation `𝔼[Q^x(W)_t] = ‖x‖^2 + d * t` for all `x` and `t ≥ 0`. -/
-theorem IsIndepPreBrownian.integral_squaredBesselProcess (hW : IsIndepPreBrownian W P)
+theorem integral_squaredBesselProcess (hW : IsPreBrownianVector W P)
     (x : EuclideanSpace ℝ ι) (t : ℝ≥0) :
     ∫ ω, squaredBesselProcess x W t ω ∂P = ‖x‖ ^ 2 + (Fintype.card ι : ℝ) * (t : ℝ) := by
   have := hW.isProbabilityMeasure
@@ -660,7 +396,7 @@ theorem IsIndepPreBrownian.integral_squaredBesselProcess (hW : IsIndepPreBrownia
     field_simp [show (t : ℝ) ≠ 0 by exact_mod_cast ht.ne']; ring
 
 /-- Exact variance `Var(Q^x(W)_t) = 2 * d * t^2 + 4 * t * ‖x‖^2` for all `x` and `t ≥ 0`. -/
-theorem IsIndepPreBrownian.variance_squaredBesselProcess (hW : IsIndepPreBrownian W P)
+theorem variance_squaredBesselProcess (hW : IsPreBrownianVector W P)
     (x : EuclideanSpace ℝ ι) (t : ℝ≥0) :
     variance (squaredBesselProcess x W t) P =
       2 * (Fintype.card ι : ℝ) * (t : ℝ) ^ 2 + 4 * (t : ℝ) * ‖x‖ ^ 2 := by
@@ -677,6 +413,15 @@ theorem IsIndepPreBrownian.variance_squaredBesselProcess (hW : IsIndepPreBrownia
     rw [hmul, variance_smul, hv]
     simp only [NNReal.coe_div, NNReal.coe_pow, coe_nnNorm]
     field_simp [show (t : ℝ) ≠ 0 by exact_mod_cast ht.ne']; ring
+
+end TauCeti.Probability.IsPreBrownianVector
+
+namespace ProbabilityTheory
+
+section BesselMartingales
+
+variable {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  {W : ι → ℝ≥0 → Ω → ℝ}
 
 private lemma martingale_finsetSum {κ E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {ℱ : Filtration ℝ≥0 mΩ} (s : Finset κ) {f : κ → ℝ≥0 → Ω → E}
@@ -721,7 +466,7 @@ theorem IsFilteredIndepPreBrownian.submartingale_squaredBesselProcess {ℱ : Fil
   have := hW.isProbabilityMeasure
   have hm := (hW.martingale_squaredBesselProcess_sub x).submartingale
   have hd : Submartingale (fun (t : ℝ≥0) (_ : Ω) ↦ (Fintype.card ι : ℝ) * (t : ℝ)) ℱ P :=
-    ⟨fun _ ↦ stronglyMeasurable_const, fun s _ hst ↦ by
+    ⟨fun _ ↦ stronglyMeasurable_const, fun {s _} hst ↦ by
       rw [condExp_const (ℱ.le s)]
       exact Eventually.of_forall fun _ ↦
         mul_le_mul_of_nonneg_left (by exact_mod_cast hst) (Nat.cast_nonneg _),
@@ -746,10 +491,7 @@ theorem IsFilteredIndepPreBrownian.martingale_euclideanDisplacedProcess {ℱ : F
       (martingale_const ℱ P (x i)).add (hW.coord_isFilteredPreBrownianReal i).martingale
     let L : ℝ →L[ℝ] EuclideanSpace ℝ ι :=
       ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (EuclideanSpace.single i (1 : ℝ))
-    refine ⟨fun t ↦ (hXi.stronglyAdapted t).smul_const _, fun s t hst ↦ ?_⟩
-    change P[fun ω ↦ L (x i + W i t ω) | ℱ s] =ᵐ[P] fun ω ↦ L (x i + W i s ω)
-    refine (L.comp_condExp_comm (hXi.integrable t)).symm.trans ?_
-    filter_upwards [hXi.condExp_ae_eq hst] with ω hω; simp [L, hω]
+    simpa [L] using L.martingale_comp hXi
   have hsum_eq : ∀ t : ℝ≥0,
       (∑ i ∈ Finset.univ, fun t' ω ↦ (x i + W i t' ω) • EuclideanSpace.single i (1 : ℝ)) t =
         euclideanDisplacedProcess x W t := fun t ↦ by
@@ -769,7 +511,7 @@ theorem IsFilteredIndepPreBrownian.submartingale_besselProcess {ℱ : Filtration
     ext t ω; exact norm_euclideanDisplacedProcess x W t ω
   rwa [heq] at hnorm
 
-end BesselProcessesAndMartingales
+end BesselMartingales
 
 end ProbabilityTheory
 
@@ -964,24 +706,15 @@ theorem piGluedWienerProcess_apply (ι : Type*) (i : ι) (t : ℝ≥0)
 
 /-- Positive witness: `piGluedWienerProcess ι` is an `ι`-dimensional independent Brownian motion
 under `piGluedWienerMeasure ι` on `[Nontrivial]` path space (when `Nonempty ι`). -/
-theorem isIndepBrownian_piGluedWienerProcess (ι : Type*) [Fintype ι] :
-    IsIndepBrownian (piGluedWienerProcess ι) (piGluedWienerMeasure ι) := by
-  refine ⟨⟨inferInstance, fun i ↦ ?_, ?_⟩,
-    fun i ↦ Eventually.of_forall fun ω ↦ continuous_gluedWienerProcess (ω i)⟩
-  · have hmp : MeasurePreserving (Function.eval i)
-        (piGluedWienerMeasure ι) stdWienerInfinitePi := by
-      rw [piGluedWienerMeasure_def]; exact measurePreserving_eval _ i
-    exact ⟨fun I ↦ (isPreBrownianReal_gluedWienerProcess.hasLaw I).comp hmp.hasLaw⟩
-  · rw [piGluedWienerMeasure_def]
-    exact (iIndepFun_pi fun _ ↦ aemeasurable_id).comp
-      (fun _ path t ↦ gluedWienerProcess t path)
-      (fun _ ↦ Measurable.of_eval fun t ↦ measurable_gluedWienerProcess t)
+theorem isBrownianVector_piGluedWienerProcess (ι : Type*) [Fintype ι] :
+    IsBrownianVector (piGluedWienerProcess ι) (piGluedWienerMeasure ι) :=
+  isBrownianVector_pi fun _ ↦ isBrownianReal_gluedWienerProcess
 
 /-- Positive pre-Brownian witness: `piGluedWienerProcess ι` is an `ι`-dimensional independent
 pre-Brownian motion under `piGluedWienerMeasure ι`. -/
-theorem isIndepPreBrownian_piGluedWienerProcess (ι : Type*) [Fintype ι] :
-    IsIndepPreBrownian (piGluedWienerProcess ι) (piGluedWienerMeasure ι) :=
-  (isIndepBrownian_piGluedWienerProcess ι).toIsIndepPreBrownian
+theorem isPreBrownianVector_piGluedWienerProcess (ι : Type*) [Fintype ι] :
+    IsPreBrownianVector (piGluedWienerProcess ι) (piGluedWienerMeasure ι) :=
+  (isBrownianVector_piGluedWienerProcess ι).toIsPreBrownianVector
 
 /-- Positive filtered witness: `piGluedWienerProcess ι` is filtered independent pre-Brownian
 relative to its joint natural filtration under `piGluedWienerMeasure ι`. -/
@@ -991,22 +724,23 @@ theorem isFilteredIndepPreBrownian_piGluedWienerProcess (ι : Type*) [Fintype ι
         (Measurable.of_eval fun i ↦
           (measurable_gluedWienerProcess u).comp (measurable_pi_apply i)).stronglyMeasurable)
       (piGluedWienerProcess ι) (piGluedWienerMeasure ι) :=
-  (isIndepPreBrownian_piGluedWienerProcess ι).isFilteredIndepPreBrownian_natural _
+  (isPreBrownianVector_piGluedWienerProcess ι).isFilteredIndepPreBrownian_natural _
 
 /-- Negative witness on a `[Nontrivial]` space: duplicating `gluedWienerProcess` across `Fin 2`
-fails `IsIndepPreBrownian` under `stdWienerInfinitePi`. -/
-theorem not_isIndepPreBrownian_diag_gluedWienerProcess :
-    ¬ IsIndepPreBrownian (fun (_ : Fin 2) ↦ gluedWienerProcess) stdWienerInfinitePi := by
+fails `IsPreBrownianVector` under `stdWienerInfinitePi`. -/
+theorem not_isPreBrownianVector_diag_gluedWienerProcess :
+    ¬ IsPreBrownianVector (fun (_ : Fin 2) ↦ gluedWienerProcess) stdWienerInfinitePi := by
   intro h
-  have hcov0 := h.covariance_eval_of_ne (show (0 : Fin 2) ≠ 1 by decide) 1 1
+  have hcov0 := h.covariance_eval (0 : Fin 2) 1 1 1
+  simp only [show (0 : Fin 2) ≠ 1 by decide, ↓reduceIte] at hcov0
   have hcov1 := isPreBrownianReal_gluedWienerProcess.covariance_eval 1 1
   rw [min_self, NNReal.coe_one] at hcov1
   exact one_ne_zero (hcov1.symm.trans hcov0)
 
-/-- Negative witness for `IsIndepBrownian` on `ℕ → C(unitInterval, ℝ)`. -/
-theorem not_isIndepBrownian_diag_gluedWienerProcess :
-    ¬ IsIndepBrownian (fun (_ : Fin 2) ↦ gluedWienerProcess) stdWienerInfinitePi :=
-  fun h ↦ not_isIndepPreBrownian_diag_gluedWienerProcess h.toIsIndepPreBrownian
+/-- Negative witness for `IsBrownianVector` on `ℕ → C(unitInterval, ℝ)`. -/
+theorem not_isBrownianVector_diag_gluedWienerProcess :
+    ¬ IsBrownianVector (fun (_ : Fin 2) ↦ gluedWienerProcess) stdWienerInfinitePi :=
+  fun h ↦ not_isPreBrownianVector_diag_gluedWienerProcess h.toIsPreBrownianVector
 
 /-- Negative witness for `IsFilteredIndepPreBrownian` on `ℕ → C(unitInterval, ℝ)`. -/
 theorem not_isFilteredIndepPreBrownian_diag_gluedWienerProcess
@@ -1025,27 +759,27 @@ theorem not_isFilteredIndepPreBrownian_diag_gluedWienerProcess
   rw [covariance_self hL2.aemeasurable, hlaw.variance_eq, variance_id_gaussianReal] at hcov0
   exact (one_ne_zero : (1 : ℝ) ≠ 0) (by simpa using hcov0.symm)
 
-/-- Combined domain-authentic `[Nontrivial]` positive and negative witness for `IsIndepPreBrownian`,
-`IsIndepBrownian`, and `IsFilteredIndepPreBrownian` on `Fin 2`-indexed canonical Wiener path
-spaces. -/
-theorem exists_nontrivial_indepBrownian_and_neg_witness :
+/-- Combined domain-authentic `[Nontrivial]` positive and negative witness for
+`IsPreBrownianVector`, `IsBrownianVector`, and `IsFilteredIndepPreBrownian` on `Fin 2`-indexed
+canonical Wiener path spaces. -/
+theorem exists_nontrivial_brownianVector_and_neg_witness :
     Nontrivial (Fin 2 → ℕ → C(unitInterval, ℝ)) ∧
-      IsIndepPreBrownian (piGluedWienerProcess (Fin 2)) (piGluedWienerMeasure (Fin 2)) ∧
-      IsIndepBrownian (piGluedWienerProcess (Fin 2)) (piGluedWienerMeasure (Fin 2)) ∧
+      IsPreBrownianVector (piGluedWienerProcess (Fin 2)) (piGluedWienerMeasure (Fin 2)) ∧
+      IsBrownianVector (piGluedWienerProcess (Fin 2)) (piGluedWienerMeasure (Fin 2)) ∧
       (∃ ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Fin 2 → ℕ → C(unitInterval, ℝ))),
         IsFilteredIndepPreBrownian ℱ (piGluedWienerProcess (Fin 2))
           (piGluedWienerMeasure (Fin 2))) ∧
       Nontrivial (ℕ → C(unitInterval, ℝ)) ∧
-      ¬ IsIndepPreBrownian (fun (_ : Fin 2) ↦ gluedWienerProcess) stdWienerInfinitePi ∧
-      ¬ IsIndepBrownian (fun (_ : Fin 2) ↦ gluedWienerProcess) stdWienerInfinitePi ∧
+      ¬ IsPreBrownianVector (fun (_ : Fin 2) ↦ gluedWienerProcess) stdWienerInfinitePi ∧
+      ¬ IsBrownianVector (fun (_ : Fin 2) ↦ gluedWienerProcess) stdWienerInfinitePi ∧
       ∀ ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (ℕ → C(unitInterval, ℝ))),
         ¬ IsFilteredIndepPreBrownian ℱ (fun (_ : Fin 2) ↦ gluedWienerProcess)
           stdWienerInfinitePi :=
-  ⟨inferInstance, isIndepPreBrownian_piGluedWienerProcess (Fin 2),
-    isIndepBrownian_piGluedWienerProcess (Fin 2),
+  ⟨inferInstance, isPreBrownianVector_piGluedWienerProcess (Fin 2),
+    isBrownianVector_piGluedWienerProcess (Fin 2),
     ⟨_, isFilteredIndepPreBrownian_piGluedWienerProcess (Fin 2)⟩, inferInstance,
-    not_isIndepPreBrownian_diag_gluedWienerProcess,
-    not_isIndepBrownian_diag_gluedWienerProcess,
+    not_isPreBrownianVector_diag_gluedWienerProcess,
+    not_isBrownianVector_diag_gluedWienerProcess,
     not_isFilteredIndepPreBrownian_diag_gluedWienerProcess⟩
 
 end Witnesses

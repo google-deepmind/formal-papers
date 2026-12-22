@@ -15,6 +15,11 @@ Develops the Haagerup tensor product $X \otimes_{\mathrm{h}} Y$ of subspaces `X 
 `Y : Set (β → ℂ)` and its isometric connection with discrete Schur multipliers
 (Aleksandrov--Peller, *Operator Lipschitz functions*, Russian Math. Surveys 71 (2016), Theorem
 2.2.3; Pisier, *Similarity Problems and Completely Bounded Maps*, LNM 1618, 2001).
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -179,13 +184,13 @@ private lemma summable_and_tsum_mul_le_sqrt {a b : ℕ → ℝ} (ha0 : ∀ n, 0 
     (hb0 : ∀ n, 0 ≤ b n) (ha : Summable fun n ↦ a n ^ 2) (hb : Summable fun n ↦ b n ^ 2) :
     Summable (fun n ↦ a n * b n) ∧ (∑' n, a n * b n) ≤ √(∑' n, a n ^ 2) * √(∑' n, b n ^ 2) := by
   have hfin (s : Finset ℕ) : ∑ n ∈ s, a n * b n ≤ √(∑' n, a n ^ 2) * √(∑' n, b n ^ 2) := by
-    let u : EuclideanSpace ℝ s := WithLp.toLp 2 fun i : s ↦ a i.1
-    let v : EuclideanSpace ℝ s := WithLp.toLp 2 fun i : s ↦ b i.1
+    let u : EuclideanSpace ℝ s := WithLp.toLp 2 fun i : s ↦ a i.val
+    let v : EuclideanSpace ℝ s := WithLp.toLp 2 fun i : s ↦ b i.val
     have hin : ⟪u, v⟫_ℝ = ∑ n ∈ s, a n * b n := by
       rw [PiLp.inner_apply, ← Finset.sum_coe_sort s fun n ↦ a n * b n]
-      exact Finset.sum_congr rfl fun i _ ↦ mul_comm (b i.1) (a i.1)
+      exact Finset.sum_congr rfl fun i _ ↦ mul_comm (b i.val) (a i.val)
     have hnorm {c : ℕ → ℝ} (hc : Summable fun n ↦ c n ^ 2) :
-        ‖(WithLp.toLp 2 fun i : s ↦ c i.1 : EuclideanSpace ℝ s)‖ ≤ √(∑' n, c n ^ 2) := by
+        ‖(WithLp.toLp 2 fun i : s ↦ c i.val : EuclideanSpace ℝ s)‖ ≤ √(∑' n, c n ^ 2) := by
       rw [EuclideanSpace.norm_eq, Finset.sum_coe_sort s fun n ↦ ‖c n‖ ^ 2]
       simpa only [Real.norm_eq_abs, sq_abs] using
         Real.sqrt_le_sqrt (hc.sum_le_tsum s fun _ _ ↦ sq_nonneg _)
@@ -455,7 +460,7 @@ private lemma exists_lp_inner_of_isHaagerupRepresentation {φ : ℕ → α → �
         lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal) w
     exact (sq_le_sq₀ (norm_nonneg _) hM).mp (hsq ▸ hle)
   refine ⟨u, v, fun x y ↦ ?_, fun x ↦ hnorm (seqSquareNorm_nonneg φ)
-    (by simpa only [u, norm_star] using h.2.2.1.tsum_norm_sq_le_seqSquareNorm_sq x),
+    (by simpa only [u, lp.coe_mk, norm_star] using h.2.2.1.tsum_norm_sq_le_seqSquareNorm_sq x),
     fun y ↦ hnorm (seqSquareNorm_nonneg ψ) (h.2.2.2.1.tsum_norm_sq_le_seqSquareNorm_sq y)⟩
   rw [lp.inner_eq_tsum, show (fun n : ℕ ↦ ⟪(u x) n, (v y) n⟫_ℂ) = fun n ↦ φ n x * ψ n y from
     funext fun n ↦ by simp [u, v, mul_comm], h.tsum_eq x y]
@@ -1061,8 +1066,8 @@ theorem not_exists_finset_sum_kroneckerDelta_nat :
         ∀ i j : ℕ, (if i = j then (1 : ℂ) else 0) = ∑ k ∈ s, φ k i * ψ k j := by
   rintro ⟨s, φ, ψ, h_eq⟩
   refine not_exists_finiteDimensional_inner_eq_kroneckerDelta (ι := ℕ) (E := EuclideanSpace ℂ s)
-    ⟨fun i ↦ WithLp.toLp 2 (fun k : s ↦ star (φ k.1 i)),
-      fun j ↦ WithLp.toLp 2 (fun k : s ↦ ψ k.1 j), fun i j ↦ ?_⟩
+    ⟨fun i ↦ WithLp.toLp 2 (fun k : s ↦ star (φ k.val i)),
+      fun j ↦ WithLp.toLp 2 (fun k : s ↦ ψ k.val j), fun i j ↦ ?_⟩
   rw [h_eq i j, PiLp.inner_apply, ← Finset.sum_coe_sort s fun k ↦ φ k i * ψ k j]
   exact Finset.sum_congr rfl fun k _ ↦ by simp [mul_comm]
 

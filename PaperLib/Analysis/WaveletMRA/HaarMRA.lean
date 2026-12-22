@@ -44,6 +44,12 @@ Haar wavelet Hilbert basis of $L^2(\mathbb{R}, \mathbb{C})$.
   `MeasureTheory.coe_haarWaveletHilbertBasis`, `MeasureTheory.haarScalingLp_mem_haarMRASpace_zero`,
   `MeasureTheory.mallatMotherWavelet_haarMRA_ne_zero`:
   Haar wavelet Hilbert basis of $L^2(\mathbb{R}, \mathbb{C})$ and concrete non-vacuity checks.
+
+## References
+
+* Vikash K. Sahu, Waseem Z. Lone, Amit K. Verma, *Special-Affine Wavelets: Multi-Resolution
+  Analysis and Function Approximation in L^2(R)*, arXiv:2510.09612 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -560,15 +566,16 @@ theorem closure_iUnion_haarMRASpace_eq_univ :
   dsimp only [SchwartzMap.toLpCLM_apply] at hdist₀
   let B : ℕ → Set ℝ := fun M ↦ Set.Ico (-((2 : ℝ) ^ M)) ((2 : ℝ) ^ M)
   let φTrunc : ℕ → Lp ℂ 2 (volume : Measure ℝ) := fun M ↦
-    ((φ.memLp 2 volume).indicator measurableSet_Ico.nullMeasurableSet).toLp
+    ((φ.memLp 2 two_ne_zero volume).indicator measurableSet_Ico.nullMeasurableSet).toLp
       ((B M).indicator (φ : ℝ → ℂ))
   have hnorm_trunc : ∀ M : ℕ, ‖φ.toLp 2 volume - φTrunc M‖ ^ 2 =
       ∫ x : ℝ, ‖(φ : ℝ → ℂ) x - (B M).indicator (φ : ℝ → ℂ) x‖ ^ 2 := fun M ↦ by
     rw [lp_norm_sq_eq_integral_norm_sq]
     refine integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_sub (φ.toLp 2 volume) (φTrunc M), φ.coeFn_toLp 2 volume,
-      ((φ.memLp 2 volume).indicator measurableSet_Ico.nullMeasurableSet).coeFn_toLp] with
-      x h1 h2 h3
+    filter_upwards [Lp.coeFn_sub (φ.toLp 2 volume) (φTrunc M),
+      φ.coeFn_toLp (p := 2) two_ne_zero volume,
+      ((φ.memLp 2 two_ne_zero volume).indicator measurableSet_Ico.nullMeasurableSet).coeFn_toLp]
+      with x h1 h2 h3
     rw [h1, Pi.sub_apply, h2, h3]
   have htend_trunc : Tendsto (fun M : ℕ ↦ ‖φ.toLp 2 volume - φTrunc M‖ ^ 2) atTop (𝓝 0) := by
     simp_rw [hnorm_trunc]
@@ -576,7 +583,7 @@ theorem closure_iUnion_haarMRASpace_eq_univ :
     refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖(φ : ℝ → ℂ) x‖ ^ 2)
       (fun M ↦ ((φ.continuous.aestronglyMeasurable.sub
         (φ.continuous.aestronglyMeasurable.indicator measurableSet_Ico)).norm.pow 2))
-      (φ.memLp 2 volume).norm.integrable_sq
+      (φ.memLp 2 two_ne_zero volume).norm.integrable_sq
       (fun M ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ ?_)
     · rw [Real.norm_of_nonneg (sq_nonneg _)]
       by_cases hmem : x ∈ B M
@@ -676,7 +683,7 @@ theorem closure_iUnion_haarMRASpace_eq_univ :
       rw [← integral_indicator measurableSet_Ico]
       refine integral_congr_ae ?_
       filter_upwards [Lp.coeFn_sub (φTrunc M) g,
-        ((φ.memLp 2 volume).indicator measurableSet_Ico.nullMeasurableSet).coeFn_toLp,
+        ((φ.memLp 2 two_ne_zero volume).indicator measurableSet_Ico.nullMeasurableSet).coeFn_toLp,
         hg_ae] with x h1 h2 h3
       rw [h1, Pi.sub_apply, h2, h3]
       by_cases hxB : x ∈ B M
@@ -790,7 +797,7 @@ theorem haarMRA_isComplexDyadicMRA : IsComplexDyadicMRA haarMRASpace haarScaling
         closure (Submodule.span ℂ (Set.range (dyadicAtomLp haarScalingLp 0)) :
           Set (Lp ℂ 2 (volume : Measure ℝ))) := by
       rw [← Submodule.topologicalClosure_coe, ← haarMRASpace_def]
-      exact f.2
+      exact f.property
     have hself : ⟪(f : Lp ℂ 2 (volume : Measure ℝ)), (f : Lp ℂ 2 (volume : Measure ℝ))⟫_ℂ = 0 :=
       hcl_sub hf_mem
     ext1

@@ -71,6 +71,8 @@ the rank lower bound for off-diagonal all-ones (`J - I`) matrices and concrete w
   doi:10.1017/s0963548307008917.
 * Richard P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge University Press, 1999,
   ISBN 978-0-521-56069-6, doi:10.1017/cbo9780511609589.
+* Sidhant Saraogi, *Improved Subexponential Upper Bounds for $3$-Restricted Matching Vector
+  Families*, arXiv:2608.27859 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +141,7 @@ theorem hadamardProd_insert {M N R : Type*} [CommSemiring R] {d : ℕ}
 
 /-- **Hadamard-product rank inequality**: if `(B h).rank ≤ n` for every `h ∈ T`, then
 `(hadamardProd B T).rank ≤ n ^ T.card`. -/
-theorem rank_hadamardProd_le {M N F : Type*} [Field F] [Fintype N] {d n : ℕ}
+theorem rank_hadamardProd_le {M N F : Type*} [Field F] [Finite N] {d n : ℕ}
     (B : Fin d → Matrix M N F) (T : Finset (Fin d)) (hB : ∀ h ∈ T, (B h).rank ≤ n) :
     (hadamardProd B T).rank ≤ n ^ T.card := by
   induction T using Finset.induction_on with
@@ -175,7 +177,7 @@ theorem evalMatrix_eq_sum_hadamardProd_of_mem_restrictDegree {M N R : Type*} [Co
     MvPolynomial.eval_eq_sum_subsets_of_mem_restrictDegree_one hf (fun h ↦ B h i j)]
   simp [Matrix.sum_apply]
 
-private theorem rank_smul_le {M N F : Type*} [Field F] [Fintype N]
+private theorem rank_smul_le {M N F : Type*} [Field F] [Finite N]
     (c : F) (A : Matrix M N F) :
     (c • A).rank ≤ A.rank := by
   by_cases hc : c = 0
@@ -183,7 +185,7 @@ private theorem rank_smul_le {M N F : Type*} [Field F] [Fintype N]
     simp
   · rw [Matrix.rank_smul_of_mem_nonZeroDivisors A (mem_nonZeroDivisors_of_ne_zero hc)]
 
-private theorem rank_sum_le {ι M N F : Type*} [Field F] [Fintype N]
+private theorem rank_sum_le {ι M N F : Type*} [Field F] [Finite N]
     (s : Finset ι) (A : ι → Matrix M N F) :
     (∑ i ∈ s, A i).rank ≤ ∑ i ∈ s, (A i).rank := by
   classical
@@ -204,7 +206,7 @@ private theorem sum_pow_card_subsets (d n : ℕ) :
 /-- **Multilinear matrix polynomial rank bound**: if `B : Fin d → Matrix M N F` satisfies
 `(B h).rank ≤ n` for all `h : Fin d` and `f ∈ MvPolynomial.restrictDegree (Fin d) F 1`, then
 `(evalMatrix f B).rank ≤ (n + 1) ^ d`. -/
-theorem rank_evalMatrix_multilinear_le {M N F : Type*} [Field F] [Fintype N] {d n : ℕ}
+theorem rank_evalMatrix_multilinear_le {M N F : Type*} [Field F] [Finite N] {d n : ℕ}
     (B : Fin d → Matrix M N F) (hB : ∀ h : Fin d, (B h).rank ≤ n)
     {f : MvPolynomial (Fin d) F} (hf : f ∈ MvPolynomial.restrictDegree (Fin d) F 1) :
     (evalMatrix f B).rank ≤ (n + 1) ^ d := by
@@ -350,11 +352,11 @@ theorem not_rank_evalMatrix_le_of_non_multilinear_witness :
         MvPolynomial.monomial m 1 := by
       rw [MvPolynomial.X_pow_eq_monomial]
     have hcoeff : f.coeff m = 1 := by
-      have hm0 : (0 : Fin 1 →₀ ℕ) ≠ m := by
+      have hm0 : m ≠ 0 := by
         intro h
         have h0 := congrArg (fun g : Fin 1 →₀ ℕ ↦ g 0) h
         simp [m] at h0
-      have hm1 : Finsupp.single (0 : Fin 1) 1 ≠ m := by
+      have hm1 : m ≠ Finsupp.single (0 : Fin 1) 1 := by
         intro h
         have h0 := congrArg (fun g : Fin 1 →₀ ℕ ↦ g 0) h
         simp [m] at h0

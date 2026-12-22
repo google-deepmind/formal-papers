@@ -40,6 +40,11 @@ from `[0, b]` to `ℝ`.
   `SineCollocation.smoothCutoff_eq_zero_of_ge`, `SineCollocation.oddPeriodicExtend`,
   `SineCollocation.periodic_oddPeriodicExtend`, `SineCollocation.oddPeriodicExtend_eq_of_mem_Icc`,
   `SineCollocation.odd_oddPeriodicExtend`.
+
+## References
+
+* Xiaorong Zou, *Trigonometric Interpolation Based Approach for Second Order ODE with Mixed
+  Boundary Conditions*, arXiv:2505.07183 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -341,32 +346,32 @@ section OddSineInterp
 
 /-- Sine trigonometric polynomial `∑_{j = 0}^{M - 2} c_j sin((j + 1) π x / b)` on `[-b, b]`. -/
 noncomputable def sinePoly (b : ℝ) (M : ℕ) (c : Fin (M - 1) → ℝ) (x : ℝ) : ℝ :=
-  ∑ j : Fin (M - 1), c j * Real.sin (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b)
+  ∑ j : Fin (M - 1), c j * Real.sin (((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b)
 
 theorem sinePoly_def (b : ℝ) (M : ℕ) (c : Fin (M - 1) → ℝ) :
     sinePoly b M c =
-      fun x ↦ ∑ j : Fin (M - 1), c j * Real.sin (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
+      fun x ↦ ∑ j : Fin (M - 1), c j * Real.sin (((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
 
 @[simp, grind =]
 theorem sinePoly_apply (b : ℝ) (M : ℕ) (c : Fin (M - 1) → ℝ) (x : ℝ) :
     sinePoly b M c x =
-      ∑ j : Fin (M - 1), c j * Real.sin (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
+      ∑ j : Fin (M - 1), c j * Real.sin (((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
 
 /-- Every sine trigonometric polynomial `sinePoly b M c` is odd on `ℝ`. -/
 theorem odd_sinePoly (b : ℝ) (M : ℕ) (c : Fin (M - 1) → ℝ) :
     Function.Odd (sinePoly b M c) := fun x ↦ by
   simp only [sinePoly_apply, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [show ((j.1 + 1 : ℕ) : ℝ) * Real.pi * (-x) / b =
-    -(((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b) by ring, Real.sin_neg]; ring
+  rw [show ((j.val + 1 : ℕ) : ℝ) * Real.pi * (-x) / b =
+    -(((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b) by ring, Real.sin_neg]; ring
 
 /-- Every sine trigonometric polynomial `sinePoly b M c` is `2 * b`-periodic when `b ≠ 0`. -/
 theorem periodic_sinePoly {b : ℝ} (hb : b ≠ 0) (M : ℕ) (c : Fin (M - 1) → ℝ) :
     Function.Periodic (sinePoly b M c) (2 * b) := fun x ↦ by
   simp only [sinePoly_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [show ((j.1 + 1 : ℕ) : ℝ) * Real.pi * (x + 2 * b) / b =
-    ((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b + ((j.1 + 1 : ℕ) : ℝ) * (2 * Real.pi) by field_simp,
+  rw [show ((j.val + 1 : ℕ) : ℝ) * Real.pi * (x + 2 * b) / b =
+    ((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b + ((j.val + 1 : ℕ) : ℝ) * (2 * Real.pi) by field_simp,
     Real.sin_add_nat_mul_two_pi]
 
 /-- Every sine trigonometric polynomial `sinePoly b M c` is `C^n` on `ℝ`. -/
@@ -391,18 +396,18 @@ theorem oddPeriodicGridNode_apply (b : ℝ) (M : ℕ) (k : ℕ) :
 noncomputable def oddSineInterpCoeff (M : ℕ) (y : Fin (2 * M) → ℝ) (j : Fin (M - 1)) : ℝ :=
   (2 / (2 * (M : ℝ))) *
     ∑ k : Fin (2 * M),
-      if 0 < k.1 then
-        (-1 : ℝ) ^ (j.1 + 1) * y k *
-          Real.sin (2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * (k.1 : ℝ) / (2 * (M : ℝ)))
+      if 0 < k.val then
+        (-1 : ℝ) ^ (j.val + 1) * y k *
+          Real.sin (2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * (k.val : ℝ) / (2 * (M : ℝ)))
       else 0
 
 theorem oddSineInterpCoeff_def (M : ℕ) (y : Fin (2 * M) → ℝ) (j : Fin (M - 1)) :
     oddSineInterpCoeff M y j =
       (2 / (2 * (M : ℝ))) *
         ∑ k : Fin (2 * M),
-          if 0 < k.1 then
-            (-1 : ℝ) ^ (j.1 + 1) * y k *
-              Real.sin (2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * (k.1 : ℝ) / (2 * (M : ℝ)))
+          if 0 < k.val then
+            (-1 : ℝ) ^ (j.val + 1) * y k *
+              Real.sin (2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * (k.val : ℝ) / (2 * (M : ℝ)))
           else 0 := rfl
 
 @[simp, grind =]
@@ -410,9 +415,9 @@ theorem oddSineInterpCoeff_apply (M : ℕ) (y : Fin (2 * M) → ℝ) (j : Fin (M
     oddSineInterpCoeff M y j =
       (2 / (2 * (M : ℝ))) *
         ∑ k : Fin (2 * M),
-          if 0 < k.1 then
-            (-1 : ℝ) ^ (j.1 + 1) * y k *
-              Real.sin (2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * (k.1 : ℝ) / (2 * (M : ℝ)))
+          if 0 < k.val then
+            (-1 : ℝ) ^ (j.val + 1) * y k *
+              Real.sin (2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * (k.val : ℝ) / (2 * (M : ℝ)))
           else 0 := rfl
 
 /-- Unconditional full-grid sum representation of `oddSineInterpCoeff`, since `sin 0 = 0`. -/
@@ -420,14 +425,14 @@ theorem oddSineInterpCoeff_eq_sum_univ (M : ℕ) (y : Fin (2 * M) → ℝ) (j : 
     oddSineInterpCoeff M y j =
       (2 / (2 * (M : ℝ))) *
         ∑ k : Fin (2 * M),
-          (-1 : ℝ) ^ (j.1 + 1) * y k *
-            Real.sin (2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * (k.1 : ℝ) / (2 * (M : ℝ))) := by
+          (-1 : ℝ) ^ (j.val + 1) * y k *
+            Real.sin (2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * (k.val : ℝ) / (2 * (M : ℝ))) := by
   rw [oddSineInterpCoeff_def]
   congr 1
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  by_cases hk : 0 < k.1
+  by_cases hk : 0 < k.val
   · rw [ite_eq_left hk]
-  · rw [ite_eq_right hk, show k.1 = 0 by omega, Nat.cast_zero, mul_zero, zero_div, Real.sin_zero,
+  · rw [ite_eq_right hk, show k.val = 0 by omega, Nat.cast_zero, mul_zero, zero_div, Real.sin_zero,
       mul_zero]
 
 private lemma odd_periodic_eval_at_end {b : ℝ} {f : ℝ → ℝ}
@@ -440,18 +445,18 @@ private lemma odd_periodic_eval_at_end {b : ℝ} {f : ℝ → ℝ}
 /-- Half-grid reduction of `oddSineInterpCoeff` over `1 ≤ r < M` on `[-b, 0)` for odd `f`. -/
 theorem oddSineInterpCoeff_eq_halfGrid {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 1 ≤ M)
     {f : ℝ → ℝ} (hodd : Function.Odd f) (j : Fin (M - 1)) :
-    oddSineInterpCoeff M (fun k ↦ f (oddPeriodicGridNode b M k.1)) j =
+    oddSineInterpCoeff M (fun k ↦ f (oddPeriodicGridNode b M k.val)) j =
       (2 / (M : ℝ)) *
         ∑ r ∈ Finset.Ico 1 M,
-          (-1 : ℝ) ^ (j.1 + 1) * f (oddPeriodicGridNode b M r) *
-            Real.sin (Real.pi * ((j.1 + 1 : ℕ) : ℝ) * (r : ℝ) / (M : ℝ)) := by
+          (-1 : ℝ) ^ (j.val + 1) * f (oddPeriodicGridNode b M r) *
+            Real.sin (Real.pi * ((j.val + 1 : ℕ) : ℝ) * (r : ℝ) / (M : ℝ)) := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hM).ne'
   rw [oddSineInterpCoeff_eq_sum_univ]
-  let g : ℕ → ℝ := fun k ↦ (-1 : ℝ) ^ (j.1 + 1) * f (oddPeriodicGridNode b M k) *
-    Real.sin (2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * (k : ℝ) / (2 * (M : ℝ)))
-  have hfin : (∑ k : Fin (2 * M), g k.1) = ∑ k ∈ Finset.range (2 * M), g k :=
+  let g : ℕ → ℝ := fun k ↦ (-1 : ℝ) ^ (j.val + 1) * f (oddPeriodicGridNode b M k) *
+    Real.sin (2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * (k : ℝ) / (2 * (M : ℝ)))
+  have hfin : (∑ k : Fin (2 * M), g k.val) = ∑ k ∈ Finset.range (2 * M), g k :=
     Fin.sum_univ_eq_sum_range g (2 * M)
-  change (2 / (2 * (M : ℝ))) * (∑ k : Fin (2 * M), g k.1) = _
+  change (2 / (2 * (M : ℝ))) * (∑ k : Fin (2 * M), g k.val) = _
   rw [hfin, show 2 * M = M + M by omega, Finset.sum_range_add]
   have hsplit : Finset.range M = insert 0 (Finset.Ico 1 M) := by
     ext r; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
@@ -459,8 +464,8 @@ theorem oddSineInterpCoeff_eq_halfGrid {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 
     rw [hsplit, Finset.sum_insert (by simp)]; simp [g]
   have hgM : g M = 0 := by
     dsimp [g]
-    rw [show 2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * (M : ℝ) / (2 * (M : ℝ)) =
-      ((j.1 + 1 : ℕ) : ℝ) * Real.pi by field_simp, Real.sin_nat_mul_pi, mul_zero]
+    rw [show 2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * (M : ℝ) / (2 * (M : ℝ)) =
+      ((j.val + 1 : ℕ) : ℝ) * Real.pi by field_simp, Real.sin_nat_mul_pi, mul_zero]
   have hsumR : (∑ k ∈ Finset.range M, g (M + k)) = ∑ r ∈ Finset.Ico 1 M, g r := by
     rw [hsplit, Finset.sum_insert (by simp), add_zero, hgM, zero_add]
     refine Finset.sum_bij (fun r _ ↦ M - r)
@@ -474,17 +479,17 @@ theorem oddSineInterpCoeff_eq_halfGrid {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 
       rw [Nat.cast_add, Nat.cast_sub hrM.le]; ring
     have hnode : oddPeriodicGridNode b M (M + r) = -oddPeriodicGridNode b M (M - r) := by
       simp only [oddPeriodicGridNode_apply, hcast]; field_simp [hb, hM_ne]; ring
-    have hsin : Real.sin (2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * ((M + r : ℕ) : ℝ) /
+    have hsin : Real.sin (2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * ((M + r : ℕ) : ℝ) /
         (2 * (M : ℝ))) =
-        -Real.sin (2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * ((M - r : ℕ) : ℝ) / (2 * (M : ℝ))) := by
-      rw [show 2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * ((M + r : ℕ) : ℝ) / (2 * (M : ℝ)) =
-        -(2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * ((M - r : ℕ) : ℝ) / (2 * (M : ℝ))) +
-          ((j.1 + 1 : ℕ) : ℝ) * (2 * Real.pi) by rw [hcast]; field_simp; ring,
+        -Real.sin (2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * ((M - r : ℕ) : ℝ) / (2 * (M : ℝ))) := by
+      rw [show 2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * ((M + r : ℕ) : ℝ) / (2 * (M : ℝ)) =
+        -(2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * ((M - r : ℕ) : ℝ) / (2 * (M : ℝ))) +
+          ((j.val + 1 : ℕ) : ℝ) * (2 * Real.pi) by rw [hcast]; field_simp; ring,
         Real.sin_add_nat_mul_two_pi, Real.sin_neg]
-    change (-1 : ℝ) ^ (j.1 + 1) * f (oddPeriodicGridNode b M (M + r)) *
-        Real.sin (2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * ((M + r : ℕ) : ℝ) / (2 * (M : ℝ))) =
-      (-1 : ℝ) ^ (j.1 + 1) * f (oddPeriodicGridNode b M (M - r)) *
-        Real.sin (2 * Real.pi * ((j.1 + 1 : ℕ) : ℝ) * ((M - r : ℕ) : ℝ) / (2 * (M : ℝ)))
+    change (-1 : ℝ) ^ (j.val + 1) * f (oddPeriodicGridNode b M (M + r)) *
+        Real.sin (2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * ((M + r : ℕ) : ℝ) / (2 * (M : ℝ))) =
+      (-1 : ℝ) ^ (j.val + 1) * f (oddPeriodicGridNode b M (M - r)) *
+        Real.sin (2 * Real.pi * ((j.val + 1 : ℕ) : ℝ) * ((M - r : ℕ) : ℝ) / (2 * (M : ℝ)))
     rw [hnode, hodd, hsin]; ring
   rw [hsumL, hsumR, show (2 / (2 * (M : ℝ))) * ((∑ r ∈ Finset.Ico 1 M, g r) +
       ∑ r ∈ Finset.Ico 1 M, g r) = (2 / (M : ℝ)) * ∑ r ∈ Finset.Ico 1 M, g r by
@@ -496,51 +501,52 @@ theorem oddSineInterpCoeff_eq_halfGrid {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 
 /-- Positive half-grid `(0, b)` reduction of `oddSineInterpCoeff` via `Matrix.discreteSineMode`. -/
 theorem oddSineInterpCoeff_eq_posHalfGrid {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 1 ≤ M)
     {f : ℝ → ℝ} (hodd : Function.Odd f) (j : Fin (M - 1)) :
-    oddSineInterpCoeff M (fun k ↦ f (oddPeriodicGridNode b M k.1)) j =
+    oddSineInterpCoeff M (fun k ↦ f (oddPeriodicGridNode b M k.val)) j =
       (2 / (M : ℝ)) *
         ∑ i : Fin (M - 1),
-          f (((i.1 + 1 : ℕ) : ℝ) * (b / (M : ℝ))) * Matrix.discreteSineMode (M - 1) j i := by
+          f (((i.val + 1 : ℕ) : ℝ) * (b / (M : ℝ))) * Matrix.discreteSineMode (M - 1) j i := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hM).ne'
   have hm1 : ((M - 1 : ℕ) : ℝ) + 1 = (M : ℝ) := by exact_mod_cast Nat.sub_add_cancel hM
   rw [oddSineInterpCoeff_eq_halfGrid hb hM hodd]
   congr 1
-  refine (Finset.sum_bij (fun (i : Fin (M - 1)) _ ↦ M - (i.1 + 1))
+  refine (Finset.sum_bij (fun (i : Fin (M - 1)) _ ↦ M - (i.val + 1))
     (fun i _ ↦ Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
     (fun i₁ _ i₂ _ h ↦ Fin.ext (by omega))
     (fun r hr ↦ ⟨⟨M - r - 1, by rw [Finset.mem_Ico] at hr; omega⟩, Finset.mem_univ _,
       by rw [Finset.mem_Ico] at hr; dsimp; omega⟩) (fun i _ ↦ ?_)).symm
-  have hsub : ((M - (i.1 + 1) : ℕ) : ℝ) = (M : ℝ) - ((i.1 + 1 : ℕ) : ℝ) := Nat.cast_sub (by omega)
-  have hnode : oddPeriodicGridNode b M (M - (i.1 + 1)) =
-      -(((i.1 + 1 : ℕ) : ℝ) * (b / (M : ℝ))) := by
+  have hsub : ((M - (i.val + 1) : ℕ) : ℝ) = (M : ℝ) - ((i.val + 1 : ℕ) : ℝ) :=
+      Nat.cast_sub (by omega)
+  have hnode : oddPeriodicGridNode b M (M - (i.val + 1)) =
+      -(((i.val + 1 : ℕ) : ℝ) * (b / (M : ℝ))) := by
     simp only [oddPeriodicGridNode_apply, hsub]; field_simp [hM_ne]; ring
-  have hsin : Real.sin (Real.pi * ((j.1 + 1 : ℕ) : ℝ) * ((M - (i.1 + 1) : ℕ) : ℝ) / (M : ℝ)) =
-      -((-1 : ℝ) ^ (j.1 + 1) * Matrix.discreteSineMode (M - 1) j i) := by
+  have hsin : Real.sin (Real.pi * ((j.val + 1 : ℕ) : ℝ) * ((M - (i.val + 1) : ℕ) : ℝ) / (M : ℝ)) =
+      -((-1 : ℝ) ^ (j.val + 1) * Matrix.discreteSineMode (M - 1) j i) := by
     rw [Matrix.discreteSineMode_apply,
-      show Real.pi * ((j.1 + 1 : ℕ) : ℝ) * ((M - (i.1 + 1) : ℕ) : ℝ) / (M : ℝ) =
-        ((j.1 + 1 : ℕ) : ℝ) * Real.pi -
-          ((((i.1 + 1) * (j.1 + 1) : ℕ) : ℝ) * Real.pi / (((M - 1 : ℕ) : ℝ) + 1)) by
+      show Real.pi * ((j.val + 1 : ℕ) : ℝ) * ((M - (i.val + 1) : ℕ) : ℝ) / (M : ℝ) =
+        ((j.val + 1 : ℕ) : ℝ) * Real.pi -
+          ((((i.val + 1) * (j.val + 1) : ℕ) : ℝ) * Real.pi / (((M - 1 : ℕ) : ℝ) + 1)) by
         rw [hsub, hm1]; push_cast; field_simp,
       Real.sin_sub, Real.sin_nat_mul_pi, Real.cos_nat_mul_pi]; ring
-  have hpow : (-1 : ℝ) ^ (j.1 + 1) * (-1 : ℝ) ^ (j.1 + 1) = 1 := by
-    rw [← pow_add, ← two_mul]; exact (even_two_mul (j.1 + 1)).neg_one_pow
+  have hpow : (-1 : ℝ) ^ (j.val + 1) * (-1 : ℝ) ^ (j.val + 1) = 1 := by
+    rw [← pow_add, ← two_mul]; exact (even_two_mul (j.val + 1)).neg_one_pow
   rw [hnode, hodd, hsin]
   linear_combination
-    -f (((i.1 + 1 : ℕ) : ℝ) * (b / (M : ℝ))) * Matrix.discreteSineMode (M - 1) j i * hpow
+    -f (((i.val + 1 : ℕ) : ℝ) * (b / (M : ℝ))) * Matrix.discreteSineMode (M - 1) j i * hpow
 
 private lemma sinePoly_eq_at_all_nodes_iff {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 1 ≤ M)
     {f : ℝ → ℝ} (hodd : Function.Odd f) (hper : Function.Periodic f (2 * b))
     (c : Fin (M - 1) → ℝ) :
     (∀ k : Fin (2 * M),
-      sinePoly b M c (oddPeriodicGridNode b M k.1) = f (oddPeriodicGridNode b M k.1)) ↔
+      sinePoly b M c (oddPeriodicGridNode b M k.val) = f (oddPeriodicGridNode b M k.val)) ↔
     ∀ i : Fin (M - 1),
       (∑ j : Fin (M - 1), Matrix.discreteSineMode (M - 1) j i * c j) =
-        f (((i.1 + 1 : ℕ) : ℝ) * (b / (M : ℝ))) := by
+        f (((i.val + 1 : ℕ) : ℝ) * (b / (M : ℝ))) := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hM).ne'
   have hm1 : ((M - 1 : ℕ) : ℝ) + 1 = (M : ℝ) := by exact_mod_cast Nat.sub_add_cancel hM
   have hp_odd := odd_sinePoly b M c
   have hp_per := periodic_sinePoly hb M c
   have h_eval_pos : ∀ i : Fin (M - 1),
-      sinePoly b M c (((i.1 + 1 : ℕ) : ℝ) * (b / (M : ℝ))) =
+      sinePoly b M c (((i.val + 1 : ℕ) : ℝ) * (b / (M : ℝ))) =
         ∑ j : Fin (M - 1), Matrix.discreteSineMode (M - 1) j i * c j := fun i ↦ by
     rw [sinePoly_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -548,26 +554,26 @@ private lemma sinePoly_eq_at_all_nodes_iff {b : ℝ} (hb : b ≠ 0) {M : ℕ} (h
     congr 2; push_cast; field_simp [hb, hM_ne]
   constructor
   · intro hall i
-    let k : Fin (2 * M) := ⟨M + (i.1 + 1), by omega⟩
-    have hnode : oddPeriodicGridNode b M k.1 = ((i.1 + 1 : ℕ) : ℝ) * (b / (M : ℝ)) := by
+    let k : Fin (2 * M) := ⟨M + (i.val + 1), by omega⟩
+    have hnode : oddPeriodicGridNode b M k.val = ((i.val + 1 : ℕ) : ℝ) * (b / (M : ℝ)) := by
       rw [oddPeriodicGridNode_apply]; dsimp [k]; push_cast; field_simp [hM_ne]; ring
     have hk := hall k; rwa [hnode, h_eval_pos i] at hk
   · intro hhalf k
-    rcases eq_or_ne k.1 0 with hk0 | hk0
-    · rw [show oddPeriodicGridNode b M k.1 = -b by simp [oddPeriodicGridNode_apply, hk0],
+    rcases eq_or_ne k.val 0 with hk0 | hk0
+    · rw [show oddPeriodicGridNode b M k.val = -b by simp [oddPeriodicGridNode_apply, hk0],
         (odd_periodic_eval_at_end hp_odd hp_per).2, (odd_periodic_eval_at_end hodd hper).2]
-    · rcases lt_trichotomy k.1 M with hlt | hkeq | hgt
-      · let i : Fin (M - 1) := ⟨M - k.1 - 1, by omega⟩
-        have hnode : oddPeriodicGridNode b M k.1 = -(((i.1 + 1 : ℕ) : ℝ) * (b / (M : ℝ))) := by
-          rw [show k.1 = M - (i.1 + 1) by dsimp [i]; omega, oddPeriodicGridNode_apply,
+    · rcases lt_trichotomy k.val M with hlt | hkeq | hgt
+      · let i : Fin (M - 1) := ⟨M - k.val - 1, by omega⟩
+        have hnode : oddPeriodicGridNode b M k.val = -(((i.val + 1 : ℕ) : ℝ) * (b / (M : ℝ))) := by
+          rw [show k.val = M - (i.val + 1) by dsimp [i]; omega, oddPeriodicGridNode_apply,
             Nat.cast_sub (by omega)]; field_simp [hM_ne]; ring
         rw [hnode, hp_odd, hodd, h_eval_pos i, hhalf i]
-      · rw [show oddPeriodicGridNode b M k.1 = 0 by
+      · rw [show oddPeriodicGridNode b M k.val = 0 by
             rw [hkeq, oddPeriodicGridNode_apply]; field_simp [hM_ne]; ring,
           hp_odd.map_zero, hodd.map_zero]
-      · let i : Fin (M - 1) := ⟨k.1 - M - 1, by omega⟩
-        have hnode : oddPeriodicGridNode b M k.1 = ((i.1 + 1 : ℕ) : ℝ) * (b / (M : ℝ)) := by
-          rw [show k.1 = M + (i.1 + 1) by dsimp [i]; omega, oddPeriodicGridNode_apply]
+      · let i : Fin (M - 1) := ⟨k.val - M - 1, by omega⟩
+        have hnode : oddPeriodicGridNode b M k.val = ((i.val + 1 : ℕ) : ℝ) * (b / (M : ℝ)) := by
+          rw [show k.val = M + (i.val + 1) by dsimp [i]; omega, oddPeriodicGridNode_apply]
           push_cast; field_simp [hM_ne]; ring
         rw [hnode, h_eval_pos i, hhalf i]
 
@@ -576,22 +582,22 @@ function `f` at all `2 * M` equispaced grid nodes on `[-b, b)`. -/
 theorem sinePoly_oddSineInterpCoeff_eq {b : ℝ} (hb : 0 < b) {M : ℕ} (hM : 1 ≤ M)
     {f : ℝ → ℝ} (hodd : Function.Odd f) (hper : Function.Periodic f (2 * b))
     (k : Fin (2 * M)) :
-    sinePoly b M (oddSineInterpCoeff M (fun r ↦ f (oddPeriodicGridNode b M r.1)))
-      (oddPeriodicGridNode b M k.1) = f (oddPeriodicGridNode b M k.1) := by
+    sinePoly b M (oddSineInterpCoeff M (fun r ↦ f (oddPeriodicGridNode b M r.val)))
+      (oddPeriodicGridNode b M k.val) = f (oddPeriodicGridNode b M k.val) := by
   refine (sinePoly_eq_at_all_nodes_iff hb.ne' hM hodd hper _).mpr (fun i ↦ ?_) k
-  let w : Fin (M - 1) → ℝ := fun r ↦ f (((r.1 + 1 : ℕ) : ℝ) * (b / (M : ℝ)))
+  let w : Fin (M - 1) → ℝ := fun r ↦ f (((r.val + 1 : ℕ) : ℝ) * (b / (M : ℝ)))
   have hm1 : ((M - 1 : ℕ) : ℝ) + 1 = (M : ℝ) := by exact_mod_cast Nat.sub_add_cancel hM
   have hsq : Real.sqrt (2 / (((M - 1 : ℕ) : ℝ) + 1)) *
       Real.sqrt (2 / (((M - 1 : ℕ) : ℝ) + 1)) = 2 / (M : ℝ) := by
     rw [Real.mul_self_sqrt (by positivity), hm1]
   have hcoeff : ∀ j : Fin (M - 1),
-      oddSineInterpCoeff M (fun r ↦ f (oddPeriodicGridNode b M r.1)) j =
+      oddSineInterpCoeff M (fun r ↦ f (oddPeriodicGridNode b M r.val)) j =
         Real.sqrt (2 / (((M - 1 : ℕ) : ℝ) + 1)) * (Matrix.dstOneMatrix (M - 1) *ᵥ w) j := fun j ↦ by
     rw [oddSineInterpCoeff_eq_posHalfGrid hb.ne' hM hodd j, ← hsq]
     simp only [Matrix.mulVec, dotProduct, Matrix.dstOneMatrix_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     have hcomm : Matrix.discreteSineMode (M - 1) r j = Matrix.discreteSineMode (M - 1) j r := by
-      simp only [Matrix.discreteSineMode_apply, mul_comm (j.1 + 1)]
+      simp only [Matrix.discreteSineMode_apply, mul_comm (j.val + 1)]
     rw [hcomm]; dsimp [w]; ring
   simp_rw [hcoeff]
   have hlhs : (∑ j : Fin (M - 1),
@@ -607,10 +613,10 @@ theorem existsUnique_sinePoly_interp_of_odd_periodic {b : ℝ} {M : ℕ} (hb : 0
     {f : ℝ → ℝ} (hodd : Function.Odd f) (hper : Function.Periodic f (2 * b)) :
     ∃! c : Fin (M - 1) → ℝ,
       ∀ k : Fin (2 * M),
-        sinePoly b M c (oddPeriodicGridNode b M k.1) = f (oddPeriodicGridNode b M k.1) := by
-  refine ⟨oddSineInterpCoeff M (fun r ↦ f (oddPeriodicGridNode b M r.1)),
+        sinePoly b M c (oddPeriodicGridNode b M k.val) = f (oddPeriodicGridNode b M k.val) := by
+  refine ⟨oddSineInterpCoeff M (fun r ↦ f (oddPeriodicGridNode b M r.val)),
     sinePoly_oddSineInterpCoeff_eq hb hM hodd hper, fun c hc ↦ ?_⟩
-  let a := oddSineInterpCoeff M (fun r ↦ f (oddPeriodicGridNode b M r.1))
+  let a := oddSineInterpCoeff M (fun r ↦ f (oddPeriodicGridNode b M r.val))
   have ha := (sinePoly_eq_at_all_nodes_iff hb.ne' hM hodd hper a).mp
     (sinePoly_oddSineInterpCoeff_eq hb hM hodd hper)
   have hc' := (sinePoly_eq_at_all_nodes_iff hb.ne' hM hodd hper c).mp hc

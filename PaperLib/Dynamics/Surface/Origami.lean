@@ -371,7 +371,7 @@ private lemma card_filter_vertexMk_eq (O : Origami Sq) [DecidableEq O.Vertices] 
     ← Fintype.card_coe]
   refine Fintype.card_of_bijective
     (f := fun (s : Finset.univ.filter (fun s : Sq ↦ O.vertexMk s = O.vertexMk x)) ↦
-      (⟨s.1, ((O.vertexMk_eq_iff s.1 x).mp (Finset.mem_filter.mp s.2).2).symm⟩ :
+      (⟨s.val, ((O.vertexMk_eq_iff s.val x).mp (Finset.mem_filter.mp s.property).2).symm⟩ :
         O.cornerPerm.orbitSet x))
     ⟨fun a b hab ↦ Subtype.ext (Subtype.mk.inj hab),
       fun ⟨s, hs⟩ ↦ ⟨⟨s, Finset.mem_filter.mpr ⟨Finset.mem_univ s,
@@ -708,11 +708,11 @@ an origami covering $p : O_1 \to O_2$ over a connected base origami $O_2$. -/
 noncomputable def IsCovering.fiberEquiv {O₁ : Origami Sq₁} {O₂ : Origami Sq₂} {p : Sq₁ → Sq₂}
     (hp : IsCovering O₁ O₂ p) (hconn : O₂.IsConnected) (t₁ t₂ : Sq₂) :
     {s : Sq₁ // p s = t₁} ≃ {s : Sq₁ // p s = t₂} where
-  toFun x := ⟨hp.fiberTransportPerm hconn t₁ t₂ x.1,
-    (hp.map_fiberTransportPerm_iff hconn t₁ t₂ x.1).mp x.2⟩
-  invFun y := ⟨(hp.fiberTransportPerm hconn t₁ t₂)⁻¹ y.1,
+  toFun x := ⟨hp.fiberTransportPerm hconn t₁ t₂ x.val,
+    (hp.map_fiberTransportPerm_iff hconn t₁ t₂ x.val).mp x.property⟩
+  invFun y := ⟨(hp.fiberTransportPerm hconn t₁ t₂)⁻¹ y.val,
     (hp.map_fiberTransportPerm_iff hconn t₁ t₂
-      ((hp.fiberTransportPerm hconn t₁ t₂)⁻¹ y.1)).mpr (by simp [y.2])⟩
+      ((hp.fiberTransportPerm hconn t₁ t₂)⁻¹ y.val)).mpr (by simp [y.property])⟩
   left_inv x := Subtype.ext (by simp)
   right_inv y := Subtype.ext (by simp)
 
@@ -720,11 +720,11 @@ noncomputable def IsCovering.fiberEquiv {O₁ : Origami Sq₁} {O₂ : Origami S
 lemma IsCovering.fiberEquiv_def {O₁ : Origami Sq₁} {O₂ : Origami Sq₂} {p : Sq₁ → Sq₂}
     (hp : IsCovering O₁ O₂ p) (hconn : O₂.IsConnected) (t₁ t₂ : Sq₂) :
     hp.fiberEquiv hconn t₁ t₂ =
-      { toFun := fun x ↦ ⟨hp.fiberTransportPerm hconn t₁ t₂ x.1,
-          (hp.map_fiberTransportPerm_iff hconn t₁ t₂ x.1).mp x.2⟩
-        invFun := fun y ↦ ⟨(hp.fiberTransportPerm hconn t₁ t₂)⁻¹ y.1,
+      { toFun := fun x ↦ ⟨hp.fiberTransportPerm hconn t₁ t₂ x.val,
+          (hp.map_fiberTransportPerm_iff hconn t₁ t₂ x.val).mp x.property⟩
+        invFun := fun y ↦ ⟨(hp.fiberTransportPerm hconn t₁ t₂)⁻¹ y.val,
           (hp.map_fiberTransportPerm_iff hconn t₁ t₂
-            ((hp.fiberTransportPerm hconn t₁ t₂)⁻¹ y.1)).mpr (by simp [y.2])⟩
+            ((hp.fiberTransportPerm hconn t₁ t₂)⁻¹ y.val)).mpr (by simp [y.property])⟩
         left_inv := fun x ↦ Subtype.ext (by simp)
         right_inv := fun y ↦ Subtype.ext (by simp) } := rfl
 
@@ -733,7 +733,7 @@ lemma IsCovering.fiberEquiv_def {O₁ : Origami Sq₁} {O₂ : Origami Sq₂} {p
 lemma IsCovering.fiberEquiv_apply_coe {O₁ : Origami Sq₁} {O₂ : Origami Sq₂} {p : Sq₁ → Sq₂}
     (hp : IsCovering O₁ O₂ p) (hconn : O₂.IsConnected) (t₁ t₂ : Sq₂)
     (x : {s : Sq₁ // p s = t₁}) :
-    (hp.fiberEquiv hconn t₁ t₂ x : Sq₁) = hp.fiberTransportPerm hconn t₁ t₂ x.1 := rfl
+    (hp.fiberEquiv hconn t₁ t₂ x : Sq₁) = hp.fiberTransportPerm hconn t₁ t₂ x.val := rfl
 
 /-- Underlying square evaluation of `(hp.fiberEquiv hconn t₁ t₂).symm`. -/
 @[simp, grind =]
@@ -741,7 +741,7 @@ lemma IsCovering.fiberEquiv_symm_apply_coe {O₁ : Origami Sq₁} {O₂ : Origam
     (hp : IsCovering O₁ O₂ p) (hconn : O₂.IsConnected) (t₁ t₂ : Sq₂)
     (y : {s : Sq₁ // p s = t₂}) :
     ((hp.fiberEquiv hconn t₁ t₂).symm y : Sq₁) =
-      (hp.fiberTransportPerm hconn t₁ t₂)⁻¹ y.1 := rfl
+      (hp.fiberTransportPerm hconn t₁ t₂)⁻¹ y.val := rfl
 
 /-- Every origami covering from a nonempty origami $O_1$ to a connected origami $O_2$ is
 surjective on squares. -/
@@ -749,8 +749,8 @@ theorem IsCovering.surjective [Nonempty Sq₁] {O₁ : Origami Sq₁} {O₂ : Or
     {p : Sq₁ → Sq₂} (hp : IsCovering O₁ O₂ p) (hconn : O₂.IsConnected) :
     Function.Surjective p := by
   obtain ⟨s₀⟩ := ‹Nonempty Sq₁›
-  exact fun t ↦ ⟨(hp.fiberEquiv hconn (p s₀) t ⟨s₀, rfl⟩).1,
-    (hp.fiberEquiv hconn (p s₀) t ⟨s₀, rfl⟩).2⟩
+  exact fun t ↦ ⟨(hp.fiberEquiv hconn (p s₀) t ⟨s₀, rfl⟩).val,
+    (hp.fiberEquiv hconn (p s₀) t ⟨s₀, rfl⟩).property⟩
 
 /-- If $O_1$ is connected and $p : \mathrm{Sq}_1 \to \mathrm{Sq}_2$ is a surjective origami
 covering from $O_1$ to $O_2$, then $O_2$ is connected. -/
@@ -833,7 +833,7 @@ theorem IsCovering.card_eq_card_mul_fiber_card
     Fintype.card Sq₁ = Fintype.card Sq₂ * Fintype.card {s : Sq₁ // p s = t₀} := by
   have hsigma : Sq₁ ≃ Σ t : Sq₂, {s : Sq₁ // p s = t} :=
     { toFun := fun s ↦ ⟨p s, ⟨s, rfl⟩⟩
-      invFun := fun x ↦ x.2.1
+      invFun := fun x ↦ x.2.val
       left_inv := congrFun rfl
       right_inv := fun ⟨t, s, h⟩ ↦ by subst h; rfl }
   rw [Fintype.card_congr hsigma, Fintype.card_sigma]

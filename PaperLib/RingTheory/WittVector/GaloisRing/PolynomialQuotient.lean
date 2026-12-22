@@ -7,6 +7,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.WittVector.Frobenius
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Polynomial-Quotient Realization of Galois Rings
@@ -53,6 +54,12 @@ and Frobenius (`σ ξ = ξ ^ p`) properties of the adjoined root.
 * `PaperLib.Polynomial.exists_isBasicPrimitive_dvd_X_pow_sub_one`,
   `PaperLib.Polynomial.exists_isBasicIrreducible`:
   existence of monic basic primitive polynomials of degree `s ≥ 1` dividing `X ^ (p ^ s - 1) - 1`.
+
+## References
+
+* Deng-Ming Xu, Chen Meng, Gang Wang, Fang-Wei Fu, *The Jacobi sums over Galois rings of
+  arbitrary characters and their applications in constructing asymptotically optimal codebooks*,
+  arXiv:2105.14177 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,12 +384,12 @@ private theorem truncate_succ_surjective (m : ℕ) :
 
 /-- **Hensel existence for simple roots in `TruncatedWittVector p n k`**: for `n ≠ 0` and any
 polynomial `g : Polynomial (TruncatedWittVector p n k)`, every simple root `α₀ : k` of the
-residue polynomial `g.map (constantCoeff p n k)` lifts to a root `ξ : TruncatedWittVector p n k`
+residue polynomial `g.map constantCoeff` lifts to a root `ξ : TruncatedWittVector p n k`
 with `ξ.coeff 0 = α₀` and `g.eval ξ = 0`. -/
 theorem exists_root_of_simple_residue_root [NeZero n]
     (g : Polynomial (TruncatedWittVector p n k)) (α₀ : k)
-    (hα₀ : (g.map (constantCoeff p n k)).eval α₀ = 0)
-    (hderiv : (g.map (constantCoeff p n k)).derivative.eval α₀ ≠ 0) :
+    (hα₀ : (g.map constantCoeff).eval α₀ = 0)
+    (hderiv : (g.map constantCoeff).derivative.eval α₀ ≠ 0) :
     ∃ ξ : TruncatedWittVector p n k, ξ.coeff 0 = α₀ ∧ g.eval ξ = 0 := by
   have hn : 1 ≤ n := NeZero.one_le
   have hlift : ∀ m : ℕ, (hm1 : 1 ≤ m) → (hm : m ≤ n) →
@@ -392,25 +399,25 @@ theorem exists_root_of_simple_residue_root [NeZero n]
     induction m, hm1 using Nat.le_induction with
     | base =>
       intro h1n
-      let ξ₁ : TruncatedWittVector p 1 k := lengthOneRingEquiv.symm α₀
-      have hξ₁0 : ξ₁.coeff ⟨0, Nat.zero_lt_one⟩ = α₀ := by
-        simp [ξ₁]
+      let ξ₁ : TruncatedWittVector p 1 k := (oneEquiv p k).symm α₀
+      have hξ₁0 : ξ₁.coeff ⟨0, Nat.zero_lt_one⟩ = α₀ :=
+        oneEquiv_symm_apply_coeff α₀
       have hcomp :
-          lengthOneRingEquiv.toRingHom.comp (truncate (p := p) (R := k) h1n) =
-            constantCoeff p n k := by
+          (oneEquiv p k).toRingHom.comp (truncate (p := p) (R := k) h1n) =
+            constantCoeff := by
         ext x
-        rw [RingHom.comp_apply, lengthOneRingEquiv_def, constantCoeff_apply,
+        rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, oneEquiv_apply,
           constantCoeff_apply]
         change (truncate h1n x).coeff ⟨0, Nat.zero_lt_one⟩ = x.coeff ⟨0, NeZero.pos n⟩
         rw [coeff_truncate]
         rfl
       refine ⟨ξ₁, hξ₁0, ?_⟩
-      apply lengthOneRingEquiv.injective
-      have harg : lengthOneRingEquiv ξ₁ = α₀ := lengthOneRingEquiv.apply_symm_apply α₀
+      apply (oneEquiv p k).injective
+      have harg : oneEquiv p k ξ₁ = α₀ := (oneEquiv p k).apply_symm_apply α₀
       rw [map_zero]
-      change lengthOneRingEquiv.toRingHom ((g.map (truncate h1n)).eval ξ₁) = 0
+      change (oneEquiv p k).toRingHom ((g.map (truncate h1n)).eval ξ₁) = 0
       rw [← eval_map_ringHom, Polynomial.map_map, hcomp]
-      change Polynomial.eval (lengthOneRingEquiv ξ₁) (Polynomial.map (constantCoeff p n k) g) = 0
+      change Polynomial.eval (oneEquiv p k ξ₁) (Polynomial.map constantCoeff g) = 0
       rw [harg]
       exact hα₀
     | succ m hm1 ih =>
@@ -436,15 +443,16 @@ theorem exists_root_of_simple_residue_root [NeZero n]
         rw [← eval_map_ringHom, Polynomial.map_map, htr_comp, hy_trunc]
         exact hξm_eval
       have hcomp_m1 :
-          (constantCoeff p (m + 1) k).comp (truncate (p := p) (R := k) hm_succ) =
-            constantCoeff p n k := by
+          (constantCoeff (p := p) (A := k) (n := m + 1)).comp
+              (truncate (p := p) (R := k) hm_succ) =
+            constantCoeff := by
         ext x
         rw [RingHom.comp_apply, constantCoeff_apply, constantCoeff_apply]
         exact coeff_zero_truncate_of_le hm_succ x
       let d := gm.derivative.eval y
       have hd_unit : IsUnit d := by
         rw [isUnit_iff_isUnit_coeff_zero, isUnit_iff_ne_zero]
-        have hd0 : d.coeff 0 = (g.map (constantCoeff p n k)).derivative.eval α₀ := by
+        have hd0 : d.coeff 0 = (g.map constantCoeff).derivative.eval α₀ := by
           dsimp only [d, gm]
           rw [← constantCoeff_apply, ← eval_map_ringHom, ← Polynomial.derivative_map,
             Polynomial.map_map, hcomp_m1, Polynomial.derivative_map, constantCoeff_apply, hy0]
@@ -476,19 +484,19 @@ theorem exists_root_of_simple_residue_root [NeZero n]
   have hmap_id : g.map (truncate (p := p) (R := k) (le_refl n)) = g := by
     refine AddMonoidAlgebra.ext (Finsupp.ext fun i ↦ ?_)
     ext j
-    simp [coeff_truncate]
+    simp
   rw [hmap_id] at hξ_eval
   refine ⟨ξ, ?_, hξ_eval⟩
   exact (congrArg (fun i ↦ ξ.coeff i) (Fin.ext rfl)).trans hξ0
 
 /-- **Unique Hensel lifting of simple roots in `TruncatedWittVector p n k`**: for `n ≠ 0` and any
 polynomial `g : Polynomial (TruncatedWittVector p n k)`, every simple root `α₀ : k` of
-`g.map (constantCoeff p n k)` lifts uniquely to a root `ξ : TruncatedWittVector p n k` with
+`g.map constantCoeff` lifts uniquely to a root `ξ : TruncatedWittVector p n k` with
 `ξ.coeff 0 = α₀` and `g.eval ξ = 0`. -/
 theorem existsUnique_root_of_simple_residue_root [NeZero n]
     (g : Polynomial (TruncatedWittVector p n k)) (α₀ : k)
-    (hα₀ : (g.map (constantCoeff p n k)).eval α₀ = 0)
-    (hderiv : (g.map (constantCoeff p n k)).derivative.eval α₀ ≠ 0) :
+    (hα₀ : (g.map constantCoeff).eval α₀ = 0)
+    (hderiv : (g.map constantCoeff).derivative.eval α₀ ≠ 0) :
     ∃! ξ : TruncatedWittVector p n k, ξ.coeff 0 = α₀ ∧ g.eval ξ = 0 := by
   obtain ⟨ξ, hξ0, hξ_eval⟩ := exists_root_of_simple_residue_root g α₀ hα₀ hderiv
   refine ⟨ξ, ⟨hξ0, hξ_eval⟩, fun η ⟨hη0, hη_eval⟩ ↦ ?_⟩
@@ -511,7 +519,7 @@ private theorem zmod_ringHom_ext {M : ℕ} [NeZero M] {R : Type*} [NonAssocSemir
 
 private theorem constantCoeff_comp_primeWittHom {p n : ℕ} [hp : Fact p.Prime] [NeZero n]
     (R : Type*) [CommRing R] [CharP R p] [Algebra (ZMod p) R] :
-    (constantCoeff p n R).comp (primeWittHom p n R) =
+    (constantCoeff (p := p) (A := R) (n := n)).comp (primeWittHom p n R) =
       (algebraMap (ZMod p) R).comp (ZMod.castHom (dvd_pow_self p (NeZero.ne n)) (ZMod p)) := by
   have : NeZero (p ^ n) := ⟨pow_ne_zero n hp.out.ne_zero⟩
   exact zmod_ringHom_ext _ _
@@ -564,13 +572,13 @@ theorem exists_root_of_isBasicIrreducible {p n : ℕ} [hp : Fact p.Prime] (hn : 
       exact dvd_add (dvd_mul_left hbar u) (dvd_trans hdvd (dvd_mul_left hbar.derivative v))
     exact hbar_irred.not_isUnit (isUnit_of_dvd_one hdvd1)
   let g := h.map (primeWittHom p n k)
-  have hg_map : g.map (constantCoeff p n k) = hbar.map (algebraMap (ZMod p) k) := by
+  have hg_map : g.map constantCoeff = hbar.map (algebraMap (ZMod p) k) := by
     dsimp only [g, hbar]
     rw [Polynomial.map_map, Polynomial.map_map, constantCoeff_comp_primeWittHom k]
-  have hg_α₀ : (g.map (constantCoeff p n k)).eval α₀ = 0 := by
+  have hg_α₀ : (g.map constantCoeff).eval α₀ = 0 := by
     rw [hg_map, Polynomial.eval_map, ← Polynomial.aeval_def]
     exact hα₀
-  have hg_deriv : (g.map (constantCoeff p n k)).derivative.eval α₀ ≠ 0 := by
+  have hg_deriv : (g.map constantCoeff).derivative.eval α₀ ≠ 0 := by
     rw [hg_map, Polynomial.derivative_map, Polynomial.eval_map, ← Polynomial.aeval_def]
     exact hderiv
   obtain ⟨ξ, _, hξ_eval⟩ := exists_root_of_simple_residue_root g α₀ hg_α₀ hg_deriv
@@ -597,9 +605,9 @@ private theorem coeff_zero_surjective_of_root {p n : ℕ} [hp : Fact p.Prime] (h
   have : Fact (Irreducible hbar) := ⟨hbar_irred⟩
   let α₀ : k := ξ.coeff ⟨0, hn⟩
   have hα₀ : Polynomial.aeval α₀ hbar = 0 := by
-    have h0 := congrArg (constantCoeff p n k) hξ
+    have h0 := congrArg (constantCoeff (p := p) (A := k) (n := n)) hξ
     rw [map_zero, Polynomial.hom_eval₂, constantCoeff_comp_primeWittHom k,
-      ← Polynomial.eval₂_map, ← Polynomial.aeval_def] at h0
+      ← Polynomial.eval₂_map, ← Polynomial.aeval_def, constantCoeff_apply] at h0
     exact h0
   let e₀ : AdjoinRoot hbar →ₐ[ZMod p] k :=
     AdjoinRoot.liftAlgHom hbar (Algebra.ofId (ZMod p) k) α₀ hα₀
@@ -628,20 +636,20 @@ private theorem coeff_zero_surjective_of_root {p n : ℕ} [hp : Fact p.Prime] (h
   change (AdjoinRoot.lift (primeWittHom p n k) ξ hξ (AdjoinRoot.mk h G)).coeff 0 = _
   rw [AdjoinRoot.lift_mk, ← constantCoeff_apply, Polynomial.hom_eval₂,
     constantCoeff_comp_primeWittHom k, ← Polynomial.eval₂_map, ← Polynomial.aeval_def,
-    he₀_mk]
+    he₀_mk, constantCoeff_apply]
   rfl
 
 private theorem exists_p_mul_of_coeff_zero_eq_zero {p n : ℕ} [Fact p.Prime] [NeZero n]
     {k : Type*} [Field k] [CharP k p] [PerfectRing k p] (z : TruncatedWittVector p n k)
     (hz : z.coeff 0 = 0) :
     ∃ w : TruncatedWittVector p n k, z = (p : TruncatedWittVector p n k) * w := by
-  obtain ⟨u, hu⟩ := WittVector.exists_eq_teichmuller_add_verschiebung z.out
+  have hu := WittVector.eq_teichmuller_add_verschiebung_shift z.out
   have hu0 : z.out.coeff 0 = 0 := by
     rw [← Fin.val_zero (n := n), coeff_out]
     exact hz
   rw [hu0, WittVector.teichmuller_zero, zero_add] at hu
-  obtain ⟨v, rfl⟩ := (WittVector.frobenius_bijective p k).surjective u
-  rw [WittVector.verschiebung_frobenius] at hu
+  obtain ⟨v, hv⟩ := (WittVector.frobenius_bijective p k).surjective (z.out.shift 1)
+  rw [← hv, WittVector.verschiebung_frobenius] at hu
   refine ⟨WittVector.truncate n v, ?_⟩
   have htr : WittVector.truncate n z.out = WittVector.truncate n (v * (p : WittVector p k)) :=
     congrArg (WittVector.truncate n) hu
@@ -700,14 +708,14 @@ theorem lift_bijective_of_root {p n : ℕ} [hp : Fact p.Prime] (hn : 1 ≤ n)
   let instF_adj : Fintype (AdjoinRoot h) := Fintype.ofFinite _
   let instF_k : Fintype k := Fintype.ofFinite k
   let instF_witt : Fintype (TruncatedWittVector p n k) :=
-    @TruncatedWittVector.instFintype p n k instF_k
+    @TruncatedWittVector.instFintype p hp n k instF_k _
   have hcard : @Fintype.card (AdjoinRoot h) instF_adj =
       @Fintype.card (TruncatedWittVector p n k) instF_witt := by
     have h1 : @Fintype.card (AdjoinRoot h) instF_adj = (p ^ n) ^ s := by
       rw [← @Nat.card_eq_fintype_card (AdjoinRoot h) instF_adj, Nat.card_congr e_fin,
         Nat.card_fun, Nat.card_zmod, Nat.card_fin, AdjoinRoot.powerBasis'_dim]
     have h2 : @Fintype.card (TruncatedWittVector p n k) instF_witt = (p ^ s) ^ n := by
-      rw [@TruncatedWittVector.card p n k instF_k,
+      rw [@TruncatedWittVector.card p hp n k instF_k _,
         ← @Nat.card_eq_fintype_card k instF_k, GaloisField.card p s (Nat.ne_of_gt hs)]
     rw [h1, h2, ← pow_mul, ← pow_mul, mul_comm]
   exact (@Fintype.bijective_iff_surjective_and_card _ _ instF_adj instF_witt _).mpr
@@ -861,9 +869,9 @@ private theorem aeval_coeff_zero_map_castHom {p n : ℕ} [Fact p.Prime] (hn : 1 
     Polynomial.aeval (ξ.coeff ⟨0, hn⟩)
       (h.map (ZMod.castHom (dvd_pow_self p (Nat.ne_of_gt hn)) (ZMod p))) = 0 := by
   have : NeZero n := ⟨Nat.ne_of_gt hn⟩
-  have h0 := congrArg (constantCoeff p n (GaloisField p h.natDegree)) hξ
+  have h0 := congrArg (constantCoeff (p := p) (A := GaloisField p h.natDegree) (n := n)) hξ
   rw [map_zero, Polynomial.hom_eval₂, constantCoeff_comp_primeWittHom,
-    ← Polynomial.eval₂_map, ← Polynomial.aeval_def] at h0
+    ← Polynomial.eval₂_map, ← Polynomial.aeval_def, constantCoeff_apply] at h0
   exact h0
 
 private theorem pow_sub_one_eq_one_of_dvd_of_eval₂_eq_zero {p n : ℕ} [Fact p.Prime]
@@ -918,7 +926,8 @@ theorem orderOf_unit_of_eval₂_eq_zero {p n : ℕ} [Fact p.Prime] (hn : 1 ≤ n
     rw [← hord0]
     refine orderOf_dvd_of_pow_eq_one ?_
     have hmap_unit :
-        Units.map (constantCoeff p n k).toMonoidHom hξ_unit.unit = Units.mk0 (ξ.coeff 0) hξ0 := by
+        Units.map (constantCoeff (p := p) (A := k) (n := n)).toMonoidHom hξ_unit.unit =
+          Units.mk0 (ξ.coeff 0) hξ0 := by
       ext
       simp [constantCoeff_apply]
     rw [← hmap_unit, ← map_pow, pow_orderOf_eq_one, map_one]
@@ -946,7 +955,7 @@ theorem eq_teichmuller_of_eval₂_eq_zero {p n : ℕ} [hp : Fact p.Prime] (hn : 
     simp [g, hpow]
   have hgη : g.eval (teichmuller (ξ.coeff 0)) = 0 := by
     have hα_pow : (ξ.coeff 0) ^ (p ^ s - 1) = 1 := by
-      have h0 := congrArg (constantCoeff p n k) hpow
+      have h0 := congrArg (constantCoeff (p := p) (A := k) (n := n)) hpow
       rw [map_pow, map_one, constantCoeff_apply] at h0
       exact h0
     simp only [g, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one]
@@ -1230,7 +1239,7 @@ theorem exists_isBasicPrimitive_dvd_X_pow_sub_one {p : ℕ} [hp : Fact p.Prime] 
         · intro j _ hji
           rw [coeff_monomial_apply]
           split_ifs with h1
-          · exact absurd h1 hji
+          · exact absurd h1.symm hji
           · rfl
         · intro hnot
           exact absurd (Finset.mem_range.mpr hi) hnot
@@ -1261,7 +1270,7 @@ theorem exists_isBasicPrimitive_dvd_X_pow_sub_one {p : ℕ} [hp : Fact p.Prime] 
       exact hHW_deg.symm
     rw [hc, hlead, hHW_monic.leadingCoeff, map_one]
   let π₀ := ZMod.castHom (dvd_pow_self p (Nat.ne_of_gt hn)) (ZMod p)
-  have hcomp : (TruncatedWittVector.constantCoeff p n k).comp ι =
+  have hcomp : (TruncatedWittVector.constantCoeff (p := p) (A := k) (n := n)).comp ι =
       (algebraMap (ZMod p) k).comp π₀ := by
     ext x
     obtain ⟨m, rfl⟩ := ZMod.natCast_zmod_surjective x
@@ -1270,7 +1279,8 @@ theorem exists_isBasicPrimitive_dvd_X_pow_sub_one {p : ℕ} [hp : Fact p.Prime] 
     apply Polynomial.map_injective (algebraMap (ZMod p) k) (algebraMap (ZMod p) k).injective
     have h1 : (h.map π₀).map (algebraMap (ZMod p) k) =
         ∏ j ∈ Finset.range s, (X - C (α₀ ^ (p ^ j))) := by
-      have hc := congrArg (Polynomial.map (TruncatedWittVector.constantCoeff p n k)) hh_map
+      have hc := congrArg
+        (Polynomial.map (TruncatedWittVector.constantCoeff (p := p) (A := k) (n := n))) hh_map
       rw [Polynomial.map_map, hcomp, ← Polynomial.map_map] at hc
       rw [hc]
       dsimp only [HW]
@@ -1324,8 +1334,9 @@ theorem exists_isBasicPrimitive_dvd_X_pow_sub_one {p : ℕ} [hp : Fact p.Prime] 
     exact hord_u
   have hh_dvd : h ∣ X ^ (p ^ s - 1) - 1 := by
     have hsub_coeff : ∀ u v : TruncatedWittVector p n k,
-        (u - v).coeff 0 = u.coeff 0 - v.coeff 0 :=
-      fun u v ↦ map_sub (TruncatedWittVector.constantCoeff p n k) u v
+        (u - v).coeff 0 = u.coeff 0 - v.coeff 0 := fun u v ↦ by
+      rw [← TruncatedWittVector.constantCoeff_apply, map_sub,
+        TruncatedWittVector.constantCoeff_apply, TruncatedWittVector.constantCoeff_apply]
     have hHW_dvd : HW ∣ (X ^ (p ^ s - 1) - 1 : Polynomial (TruncatedWittVector p n k)) := by
       refine Finset.prod_dvd_of_coprime ?_ fun j _ ↦ ?_
       · intro i hi j hj hij

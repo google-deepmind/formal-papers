@@ -32,6 +32,11 @@ witnesses, and the Banach space structure on `DiscreteCubeMorreySpace d p q`.
   the exact 1D-cube bridge (`MeasureTheory.discreteMorreyENorm_eq_cube`), diagonal
   identification with unweighted `discreteWeightedLpENorm`
   (`MeasureTheory.discreteMorreyENorm_diag_eq_weightedLp`), and witnesses.
+
+## References
+
+* Xuebing Hao, Shuai Yang, Baode Li, *The Hardy-Littlewood Maximal Operator on Discrete Weighted
+  Morrey Spaces*, arXiv:2309.00804 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

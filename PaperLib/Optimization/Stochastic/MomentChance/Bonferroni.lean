@@ -54,6 +54,9 @@ individual chance constraints (ICCs), and additive risk-budget allocations:
 - Steve Zymler, Daniel Kuhn, and Berç Rustem, "Distributionally robust joint chance constraints
   with second-order moment information", *Mathematical Programming*, 2011,
   DOI `10.1007/s10107-011-0494-7`.
+* Yoshihiro Kanno, *Structural reliability under uncertainty in moments: distributionally-robust
+  reliability-based design optimization*, arXiv:2106.08490 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

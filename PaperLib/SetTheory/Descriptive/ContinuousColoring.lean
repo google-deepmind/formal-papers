@@ -66,6 +66,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - O. Pikhurko, *Borel combinatorics of locally finite graphs*, in *Surveys in Combinatorics 2021*,
   London Mathematical Society Lecture Note Series 470, Cambridge University Press (2021),
   `doi:10.1017/9781009036214.008`.
+* Su Gao, Ruijun Wang, Tianhao Wang, *Continuous Edge Chromatic Numbers of Abelian Group
+  Actions*, arXiv:2406.02825 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -147,20 +149,20 @@ simple graph `G` if it is a proper edge coloring and the induced map on ordered 
 @[expose]
 def IsContinuousProperEdgeColoring (G : SimpleGraph V) (c : G.EdgeLabeling K) : Prop :=
   G.IsProperEdgeColoring c ∧
-    Continuous (fun p : {p : V × V // G.Adj p.1 p.2} ↦ c ⟨s(p.1.1, p.1.2), p.2⟩)
+    Continuous (fun p : {p : V × V // G.Adj p.1 p.2} ↦ c ⟨s(p.val.1, p.val.2), p.property⟩)
 
 /-- Definitional expansion of `PaperLib.SimpleGraph.IsContinuousProperEdgeColoring`. -/
 lemma isContinuousProperEdgeColoring_def (G : SimpleGraph V) (c : G.EdgeLabeling K) :
     IsContinuousProperEdgeColoring G c ↔
       G.IsProperEdgeColoring c ∧
-        Continuous (fun p : {p : V × V // G.Adj p.1 p.2} ↦ c ⟨s(p.1.1, p.1.2), p.2⟩) :=
+        Continuous (fun p : {p : V × V // G.Adj p.1 p.2} ↦ c ⟨s(p.val.1, p.val.2), p.property⟩) :=
   Iff.rfl
 
 /-- Characterization of `PaperLib.SimpleGraph.IsContinuousProperEdgeColoring`. -/
 theorem isContinuousProperEdgeColoring_iff {G : SimpleGraph V} {c : G.EdgeLabeling K} :
     IsContinuousProperEdgeColoring G c ↔
       G.IsProperEdgeColoring c ∧
-        Continuous (fun p : {p : V × V // G.Adj p.1 p.2} ↦ c ⟨s(p.1.1, p.1.2), p.2⟩) :=
+        Continuous (fun p : {p : V × V // G.Adj p.1 p.2} ↦ c ⟨s(p.val.1, p.val.2), p.property⟩) :=
   Iff.rfl
 
 /-- Every continuous proper edge coloring is a proper edge coloring. -/
@@ -172,7 +174,7 @@ lemma IsContinuousProperEdgeColoring.isProperEdgeColoring {G : SimpleGraph V}
 /-- Every continuous proper edge coloring is continuous on ordered adjacent vertex pairs. -/
 lemma IsContinuousProperEdgeColoring.continuous_prod {G : SimpleGraph V}
     {c : G.EdgeLabeling K} (hc : IsContinuousProperEdgeColoring G c) :
-    Continuous (fun p : {p : V × V // G.Adj p.1 p.2} ↦ c ⟨s(p.1.1, p.1.2), p.2⟩) :=
+    Continuous (fun p : {p : V × V // G.Adj p.1 p.2} ↦ c ⟨s(p.val.1, p.val.2), p.property⟩) :=
   hc.2
 
 /-- Pulling back a continuous proper edge coloring along a continuous injective graph homomorphism
@@ -183,10 +185,10 @@ theorem IsContinuousProperEdgeColoring.pullback_of_injective {G : SimpleGraph V}
     IsContinuousProperEdgeColoring G' (c.pullback f) := by
   refine ⟨hc.1.pullback_of_injective f hf_inj, ?_⟩
   let φ : {p : W × W // G'.Adj p.1 p.2} → {p : V × V // G.Adj p.1 p.2} :=
-    fun p ↦ ⟨(f p.1.1, f p.1.2), f.map_rel p.2⟩
+    fun p ↦ ⟨(f p.val.1, f p.val.2), f.map_rel p.property⟩
   have hφ : Continuous φ :=
-    ((hf_cont.comp (continuous_fst.comp continuous_subtype_val)).prodMk
-      (hf_cont.comp (continuous_snd.comp continuous_subtype_val))).subtype_mk _
+    ((hf_cont.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
+      (hf_cont.comp (continuous_snd.comp continuous_subtypeVal))).subtype_mk _
   exact hc.2.comp hφ
 
 /-- Restricting a continuous proper edge coloring of `G` to a subgraph `H ≤ G` yields a continuous
@@ -211,7 +213,7 @@ theorem isQuotientMap_sym2EdgeMk (G : SimpleGraph V) :
       TopologicalSpace.coinduced (fun p : V × V ↦ s(p.1, p.2)) inferInstance
     let τEdge : TopologicalSpace G.edgeSet := TopologicalSpace.induced Subtype.val τ
     @Topology.IsQuotientMap {p : V × V // G.Adj p.1 p.2} G.edgeSet inferInstance τEdge
-      (fun p ↦ ⟨s(p.1.1, p.1.2), p.2⟩) := by
+      (fun p ↦ ⟨s(p.val.1, p.val.2), p.property⟩) := by
   intro τ τEdge
   let q : V × V → Sym2 V := fun p ↦ s(p.1, p.2)
   have hq_surj : Function.Surjective q := fun e ↦ by
@@ -236,7 +238,7 @@ theorem isQuotientMap_sym2EdgeMk (G : SimpleGraph V) :
   have hq_oqm : @IsOpenQuotientMap (V × V) (Sym2 V) inferInstance τ q :=
     ⟨hq_surj, continuous_iff_coinduced_le.mpr le_rfl, hq_open⟩
   have hp_surj : Function.Surjective
-      (fun p : {p : V × V // G.Adj p.1 p.2} ↦ (⟨s(p.1.1, p.1.2), p.2⟩ : G.edgeSet)) := by
+      (fun p : {p : V × V // G.Adj p.1 p.2} ↦ (⟨s(p.val.1, p.val.2), p.property⟩ : G.edgeSet)) := by
     rintro ⟨e, he⟩
     induction e using Sym2.ind with | _ a b => exact ⟨⟨(a, b), he⟩, rfl⟩
   have hsat : q ⁻¹' (q '' Set.range (Subtype.val : {p : V × V // G.Adj p.1 p.2} → V × V)) ⊆
@@ -249,7 +251,7 @@ theorem isQuotientMap_sym2EdgeMk (G : SimpleGraph V) :
   exact @isQuotientMap_of_isOpenQuotientMap_of_isInducing
     {p : V × V // G.Adj p.1 p.2} (V × V) G.edgeSet (Sym2 V)
     inferInstance inferInstance τEdge τ
-    Subtype.val Subtype.val (fun p ↦ ⟨s(p.1.1, p.1.2), p.2⟩) q
+    Subtype.val Subtype.val (fun p ↦ ⟨s(p.val.1, p.val.2), p.property⟩) q
     rfl ⟨rfl⟩ hp_surj hq_oqm
     (@Topology.IsEmbedding.mk G.edgeSet (Sym2 V) τEdge τ Subtype.val ⟨rfl⟩ Subtype.val_injective)
     hsat
@@ -266,7 +268,7 @@ theorem isContinuousProperEdgeColoring_iff_quotient_sym2 (G : SimpleGraph V)
       G.IsProperEdgeColoring c ∧ @Continuous G.edgeSet K τEdge inferInstance c := by
   intro τ τEdge
   have hq : @Topology.IsQuotientMap {p : V × V // G.Adj p.1 p.2} G.edgeSet inferInstance τEdge
-      (fun p ↦ ⟨s(p.1.1, p.1.2), p.2⟩) := isQuotientMap_sym2EdgeMk G
+      (fun p ↦ ⟨s(p.val.1, p.val.2), p.property⟩) := isQuotientMap_sym2EdgeMk G
   rw [isContinuousProperEdgeColoring_iff]
   refine and_congr_right fun _ ↦ ?_
   exact hq.continuous_iff.symm
@@ -407,9 +409,9 @@ theorem contEdgeChromaticNumber_bot {V : Type*} [TopologicalSpace V] :
     contEdgeChromaticNumber (⊥ : SimpleGraph V) = 0 := by
   refine le_antisymm ?_ bot_le
   have hempty : IsEmpty {p : V × V // (⊥ : SimpleGraph V).Adj p.1 p.2} :=
-    ⟨fun p ↦ by simpa using p.2⟩
+    ⟨fun p ↦ by simpa using p.property⟩
   have hc : IsContinuousProperEdgeColoring (⊥ : SimpleGraph V)
-      (fun e : (⊥ : SimpleGraph V).edgeSet ↦ False.elim (by simpa using e.2) :
+      (fun e : (⊥ : SimpleGraph V).edgeSet ↦ False.elim (by simpa using e.property) :
         (⊥ : SimpleGraph V).EdgeLabeling (Fin 0)) :=
     ⟨isProperEdgeColoring_bot _, continuous_of_discreteTopology⟩
   simpa using contEdgeChromaticNumber_le_of_isContinuousProperEdgeColoring hc
@@ -575,7 +577,7 @@ theorem schreierGraph_isContinuousProperEdgeColoring_iff [TopologicalSpace A] [T
     let W : Set {p : addFreePart A (Fin n → ℤ) × addFreePart A (Fin n → ℤ) // G.Adj p.1 p.2} :=
       Subtype.val ⁻¹' (U ∩ Prod.fst ⁻¹' V)
     have hW_open : IsOpen W :=
-      (hU_open.inter (hV_open.preimage continuous_fst)).preimage continuous_subtype_val
+      (hU_open.inter (hV_open.preimage continuous_fst)).preimage continuous_subtypeVal
     intro T hT
     rw [mem_nhds_discrete] at hT
     have hp₀W : (⟨(x₀, y₀), hadj₀⟩ :
@@ -709,7 +711,7 @@ theorem chromaticNumber_lineGraph_schreierGraph_le (S : Finset (Fin n → ℤ))
     exact freeShift_eq_iff_eq.mp (h1.trans (by rw [freeShift_add, (horbRep_same x).choose_spec]))
   -- Step 3: Color each edge by its unique `s ∈ Spos` and the parity of `zmultiplesCosetIdx`.
   have hedge_dir : ∀ {x y : addFreePart A (Fin n → ℤ)}, G.Adj x y →
-      ∃ s : ↥Spos, freeShift s.1 x = y ∨ freeShift s.1 y = x := by
+      ∃ s : ↥Spos, freeShift s.val x = y ∨ freeShift s.val y = x := by
     intro x y hadj
     rcases (schreierGraph_adj_iff.mp hadj).2 with ⟨s, hs, hxy | hxy⟩
     · rcases lt_or_gt_of_ne (fun h ↦ hne_neg s hs (hemb h)) with hlt | hgt
@@ -722,36 +724,36 @@ theorem chromaticNumber_lineGraph_schreierGraph_le (S : Finset (Fin n → ℤ))
       · exact ⟨⟨-s, Finset.mem_filter.mpr ⟨hSymm s hs, by simpa using hgt⟩⟩, Or.inl hxy⟩
   let rawColor (x y : addFreePart A (Fin n → ℤ)) (h : G.Adj x y) : ↥Spos × Bool :=
     let s : ↥Spos := (hedge_dir h).choose
-    if freeShift s.1 x = y then (s, decide (Even (zmultiplesCosetIdx s.1 (coord x))))
-    else (s, decide (Even (zmultiplesCosetIdx s.1 (coord y))))
+    if freeShift s.val x = y then (s, decide (Even (zmultiplesCosetIdx s.val (coord x))))
+    else (s, decide (Even (zmultiplesCosetIdx s.val (coord y))))
   have hrawColor_eq : ∀ {x y : addFreePart A (Fin n → ℤ)} (h : G.Adj x y) (s : ↥Spos),
-      (freeShift s.1 x = y →
-        rawColor x y h = (s, decide (Even (zmultiplesCosetIdx s.1 (coord x))))) ∧
-      (freeShift s.1 y = x →
-        rawColor x y h = (s, decide (Even (zmultiplesCosetIdx s.1 (coord y))))) := by
+      (freeShift s.val x = y →
+        rawColor x y h = (s, decide (Even (zmultiplesCosetIdx s.val (coord x))))) ∧
+      (freeShift s.val y = x →
+        rawColor x y h = (s, decide (Even (zmultiplesCosetIdx s.val (coord y))))) := by
     intro x y h s
     have hspec := (hedge_dir h).choose_spec
     set t : ↥Spos := (hedge_dir h).choose
-    have htlt : emb t.1 < emb (-t.1) := (Finset.mem_filter.mp t.2).2
-    have hslt : emb s.1 < emb (-s.1) := (Finset.mem_filter.mp s.2).2
+    have htlt : emb t.val < emb (-t.val) := (Finset.mem_filter.mp t.property).2
+    have hslt : emb s.val < emb (-s.val) := (Finset.mem_filter.mp s.property).2
     constructor
     · intro hsxy
       have hteq : t = s := by
         rcases hspec with htxy | htyx
         · exact Subtype.ext (freeShift_eq_iff_eq.mp (htxy.trans hsxy.symm))
-        · have htyx' : freeShift (-t.1) x = y := by rw [← htyx, freeShift_neg_add]
-          have heq : -t.1 = s.1 := freeShift_eq_iff_eq.mp (htyx'.trans hsxy.symm)
+        · have htyx' : freeShift (-t.val) x = y := by rw [← htyx, freeShift_neg_add]
+          have heq : -t.val = s.val := freeShift_eq_iff_eq.mp (htyx'.trans hsxy.symm)
           rw [← heq, neg_neg] at hslt; omega
       simp only [rawColor, show (hedge_dir h).choose = t from rfl, hteq, hsxy, ↓reduceIte]
     · intro hsyx
       have hteq : t = s := by
         rcases hspec with htxy | htyx
-        · have htxy' : freeShift (-t.1) y = x := by rw [← htxy, freeShift_neg_add]
-          have heq : -t.1 = s.1 := freeShift_eq_iff_eq.mp (htxy'.trans hsyx.symm)
+        · have htxy' : freeShift (-t.val) y = x := by rw [← htxy, freeShift_neg_add]
+          have heq : -t.val = s.val := freeShift_eq_iff_eq.mp (htxy'.trans hsyx.symm)
           rw [← heq, neg_neg] at hslt; omega
         · exact Subtype.ext (freeShift_eq_iff_eq.mp (htyx.trans hsyx.symm))
-      have hnot : freeShift s.1 x ≠ y := fun hsxy ↦
-        hne_neg s.1 (Finset.mem_filter.mp s.2).1
+      have hnot : freeShift s.val x ≠ y := fun hsxy ↦
+        hne_neg s.val (Finset.mem_filter.mp s.property).1
           (eq_neg_of_add_eq_zero_left
             (eq_zero_of_freeShift_eq (by rw [freeShift_add, hsyx, hsxy])))
       simp only [rawColor, show (hedge_dir h).choose = t from rfl, hteq, hnot, ↓reduceIte]
@@ -771,22 +773,22 @@ theorem chromaticNumber_lineGraph_schreierGraph_le (S : Finset (Fin n → ℤ))
       rw [← hs₁, ← hs₂, hs]
     · rw [(hrawColor_eq h₁ s₁).1 hs₁, (hrawColor_eq h₂ s₂).2 hs₂] at hcol
       obtain ⟨rfl, hbool⟩ := Prod.mk.inj hcol
-      have hev : Even (zmultiplesCosetIdx s₁.1 (coord v)) ↔
-          Even (zmultiplesCosetIdx s₁.1 (coord w₂)) := by simpa using hbool
-      have hs₁0 : s₁.1 ≠ 0 := fun h0' ↦ h0 (h0' ▸ (Finset.mem_filter.mp s₁.2).1)
+      have hev : Even (zmultiplesCosetIdx s₁.val (coord v)) ↔
+          Even (zmultiplesCosetIdx s₁.val (coord w₂)) := by simpa using hbool
+      have hs₁0 : s₁.val ≠ 0 := fun h0' ↦ h0 (h0' ▸ (Finset.mem_filter.mp s₁.property).1)
       rw [← hs₂, hcoord_freeShift, add_comm] at hev
       exact False.elim (not_even_iff_zmultiplesCosetIdx_add hs₁0 hev)
     · rw [(hrawColor_eq h₁ s₁).2 hs₁, (hrawColor_eq h₂ s₂).1 hs₂] at hcol
       obtain ⟨rfl, hbool⟩ := Prod.mk.inj hcol
-      have hev : Even (zmultiplesCosetIdx s₁.1 (coord w₁)) ↔
-          Even (zmultiplesCosetIdx s₁.1 (coord v)) := by simpa using hbool
-      have hs₁0 : s₁.1 ≠ 0 := fun h0' ↦ h0 (h0' ▸ (Finset.mem_filter.mp s₁.2).1)
+      have hev : Even (zmultiplesCosetIdx s₁.val (coord w₁)) ↔
+          Even (zmultiplesCosetIdx s₁.val (coord v)) := by simpa using hbool
+      have hs₁0 : s₁.val ≠ 0 := fun h0' ↦ h0 (h0' ▸ (Finset.mem_filter.mp s₁.property).1)
       rw [← hs₁, hcoord_freeShift, add_comm] at hev
       exact False.elim (not_even_iff_zmultiplesCosetIdx_add hs₁0 hev.symm)
     · rw [(hrawColor_eq h₁ s₁).2 hs₁, (hrawColor_eq h₂ s₂).2 hs₂] at hcol
       have hs : s₁ = s₂ := congrArg Prod.fst hcol
       rw [hs] at hs₁
-      exact freeShift_injective s₂.1 (hs₁.trans hs₂.symm)
+      exact freeShift_injective s₂.val (hs₁.trans hs₂.symm)
   let eFin : (↥Spos × Bool) ≃ Fin S.card := Fintype.equivFinOfCardEq hcard_eq
   exact (_root_.SimpleGraph.colorable_lineGraph_iff_exists_isProperEdgeColoring.mpr
     ⟨c.compRight eFin, hc_proper.compRight_of_injective eFin.injective⟩).chromaticNumber_le
@@ -833,47 +835,51 @@ theorem exists_isContinuousPerfectMatching_of_continuousEdgeColorable [Topologic
   let k₀ : Fin S.card := ⟨0, Finset.card_pos.mpr hSne⟩
   -- Step 1: At each vertex `x`, extract the unique generator `dir x ∈ S` of color `k₀`.
   have hex_uniq : ∀ x : addFreePart A (Fin n → ℤ),
-      ∃! s : ↥S, c.get x (freeShift s.1 x) (schreierGraph_adj_freeShift h0 s.2 x) = k₀ := by
+      ∃! s : ↥S, c.get x (freeShift s.val x) (schreierGraph_adj_freeShift h0 s.property x) =
+          k₀ := by
     intro x
     let f : ↥S → Fin S.card :=
-      fun s ↦ c.get x (freeShift s.1 x) (schreierGraph_adj_freeShift h0 s.2 x)
+      fun s ↦ c.get x (freeShift s.val x) (schreierGraph_adj_freeShift h0 s.property x)
     have hf_inj : Function.Injective f := fun s₁ s₂ hfeq ↦
       Subtype.ext (freeShift_eq_iff_eq.mp
         (_root_.SimpleGraph.isProperEdgeColoring_iff_forall_adj.mp hc.1 x
-          (freeShift s₁.1 x) (freeShift s₂.1 x)
-          (schreierGraph_adj_freeShift h0 s₁.2 x) (schreierGraph_adj_freeShift h0 s₂.2 x) hfeq))
+          (freeShift s₁.val x) (freeShift s₂.val x)
+          (schreierGraph_adj_freeShift h0 s₁.property x)
+              (schreierGraph_adj_freeShift h0 s₂.property x) hfeq))
     have hf_bij : Function.Bijective f := (Fintype.bijective_iff_injective_and_card f).mpr
       ⟨hf_inj, by rw [Fintype.card_coe, Fintype.card_fin]⟩
     rcases hf_bij.2 k₀ with ⟨s, hs⟩
     exact ⟨s, hs, fun t ht ↦ hf_inj (ht.trans hs.symm)⟩
   let dir (x : addFreePart A (Fin n → ℤ)) : ↥S := (hex_uniq x).choose
   have hdir_spec : ∀ x,
-      c.get x (freeShift (dir x).1 x) (schreierGraph_adj_freeShift h0 (dir x).2 x) = k₀ :=
+      c.get x (freeShift (dir x).val x) (schreierGraph_adj_freeShift h0 (dir x).property x) = k₀ :=
     fun x ↦ (hex_uniq x).choose_spec.1
   have hdir_uniq : ∀ x (s : ↥S),
-      c.get x (freeShift s.1 x) (schreierGraph_adj_freeShift h0 s.2 x) = k₀ → s = dir x :=
+      c.get x (freeShift s.val x) (schreierGraph_adj_freeShift h0 s.property x) = k₀ → s = dir x :=
     fun x s hs ↦ (hex_uniq x).choose_spec.2 s hs
   -- Step 2: Define `μ x = dir x · x` and verify continuity, adjacency, and involutivity.
-  let μ (x : addFreePart A (Fin n → ℤ)) : addFreePart A (Fin n → ℤ) := freeShift (dir x).1 x
-  refine ⟨μ, ?_, fun x ↦ schreierGraph_adj_freeShift h0 (dir x).2 x, fun x ↦ ?_⟩
+  let μ (x : addFreePart A (Fin n → ℤ)) : addFreePart A (Fin n → ℤ) := freeShift (dir x).val x
+  refine ⟨μ, ?_, fun x ↦ schreierGraph_adj_freeShift h0 (dir x).property x, fun x ↦ ?_⟩
   · rw [continuous_iff_continuousAt]
     intro x₀
     let s₀ : ↥S := dir x₀
     let U : Set (addFreePart A (Fin n → ℤ)) :=
-      (fun x ↦ c.get x (freeShift s₀.1 x) (schreierGraph_adj_freeShift h0 s₀.2 x)) ⁻¹' {k₀}
-    have hU_open : IsOpen U := (isOpen_discrete _).preimage (hgen_cont s₀.1 s₀.2)
-    exact (continuous_freeShift s₀.1).continuousAt.congr
+      (fun x ↦ c.get x (freeShift s₀.val x) (schreierGraph_adj_freeShift h0 s₀.property x)) ⁻¹' {k₀}
+    have hU_open : IsOpen U := (isOpen_discrete _).preimage (hgen_cont s₀.val s₀.property)
+    exact (continuous_freeShift s₀.val).continuousAt.congr
       (Filter.mem_of_superset (hU_open.mem_nhds (hdir_spec x₀)) fun x hx ↦ by
         have hdx : s₀ = dir x := hdir_uniq x s₀ hx
-        change freeShift s₀.1 x = freeShift (dir x).1 x
+        change freeShift s₀.val x = freeShift (dir x).val x
         rw [hdx])
   · let s : ↥S := dir x
-    let ns : ↥S := ⟨-s.1, hSymm s.1 s.2⟩
-    have hback : freeShift ns.1 (μ x) = x := by simp only [μ, ns, s, freeShift_neg_add]
+    let ns : ↥S := ⟨-s.val, hSymm s.val s.property⟩
+    have hback : freeShift ns.val (μ x) = x := by simp only [μ, ns, s, freeShift_neg_add]
     have hcol_back :
-        c.get (μ x) (freeShift ns.1 (μ x)) (schreierGraph_adj_freeShift h0 ns.2 (μ x)) = k₀ := by
-      have hget : c.get (μ x) (freeShift ns.1 (μ x)) (schreierGraph_adj_freeShift h0 ns.2 (μ x)) =
-          c.get x (freeShift s.1 x) (schreierGraph_adj_freeShift h0 s.2 x) := by
+        c.get (μ x) (freeShift ns.val (μ x)) (schreierGraph_adj_freeShift h0 ns.property
+            (μ x)) = k₀ := by
+      have hget : c.get (μ x) (freeShift ns.val (μ x))
+          (schreierGraph_adj_freeShift h0 ns.property (μ x)) =
+          c.get x (freeShift s.val x) (schreierGraph_adj_freeShift h0 s.property x) := by
         simp only [_root_.SimpleGraph.EdgeLabeling.get_eq, hback, μ, s, Sym2.eq_swap]
       rw [hget]
       exact hdir_spec x
@@ -889,7 +895,7 @@ private def diracFreeOne : addFreePart Bool (Fin 1 → ℤ) :=
     simp [SymbolicDynamics.FullShift.shift_apply, neg_ne_zero.mpr hg] at hval⟩
 
 private lemma exists_outside_orbit_in_cylinder (N : ℕ) :
-    ∃ y ∈ freeCylinder (supBallFinset 1 N) diracFreeOne.1, ¬ SameOrbit diracFreeOne y := by
+    ∃ y ∈ freeCylinder (supBallFinset 1 N) diracFreeOne.val, ¬ SameOrbit diracFreeOne y := by
   let w : Fin 1 → ℤ := fun _ ↦ (N : ℤ) + 2
   have hy_mem : (fun h : Fin 1 → ℤ ↦ decide (h = 0 ∨ h = w)) ∈ addFreePart Bool (Fin 1 → ℤ) := by
     intro g hg heq

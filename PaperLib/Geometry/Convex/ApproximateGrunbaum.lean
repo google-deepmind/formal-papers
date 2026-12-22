@@ -62,6 +62,12 @@ for hyperplane and near-centroid halfspace sections of full-dimensional convex b
 - `Convex.width_Icc`, `Convex.witness_approx_grunbaum_Icc`,
   `Convex.witness_volumeReal_inter_halfspace_add_closedBall_le_closedBall`: concrete Euclidean
   witnesses.
+
+## References
+
+* Sreenivas Gollapudi, Guru Guruganesh, Kostas Kollias, Pasin Manurangsi, Renato Paes Leme, et
+  al., *Contextual Recommendations and Low-Regret Cutting-Plane Algorithms*, arXiv:2106.04819
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

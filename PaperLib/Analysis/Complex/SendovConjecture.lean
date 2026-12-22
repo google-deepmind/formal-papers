@@ -65,6 +65,11 @@ axioms:
   `Polynomial.sendovRadius_le_two_of_hasUnitDiskRoots`,
   `Polynomial.satisfiesSendovBound_one_of_natDegree_eq_two`, `Polynomial.sendovConjectureAt_two`,
   `Polynomial.sendovRadius_X_pow_sub_one`, `Polynomial.sendovRadius_X_pow`.
+
+## References
+
+* Daebeom Choi, Seewoo Lee, *Non-archimedean Sendov's Conjecture*, arXiv:2106.11155 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

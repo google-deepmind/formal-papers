@@ -40,6 +40,12 @@ permutation-equivariant and $C^1$ on `S^ι` for an open convex set `S ⊆ ℝ`:
   `Matrix.inner_spectralLiftDerivCLM`
 - `Matrix.hasFDerivAt_spectralLiftSymm`, `Matrix.fderiv_spectralLiftSymm`,
   `Matrix.contDiffOn_spectralLiftSymm`
+
+## References
+
+* Marco Valerio d'Agostino, Sebastian Holthausen, Davide Bernardini, Adam Sky, Ionel-Dumitrel
+  Ghiba, et al., *A constitutive condition for idealized isotropic Cauchy elasticity involving
+  the logarithmic strain*, arXiv:2409.01811 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -450,7 +456,7 @@ private lemma contDiff_spectralLiftSymm_of_mvPolynomial {n : ℕ}
     rw [SymmFrobenius.toMatrix_ofIsSymm, toMatrix_spectralLiftSymm,
       spectralLift_eq_orthogonal_conj (f := fun x i ↦ MvPolynomial.eval x (p i)) (S := Set.univ)
         (fun σ x _ ↦ by ext r; simp [← MvPolynomial.eval_rename, hp σ r])
-        A.isHermitian_toMatrix.eigenvectorUnitary.2 (spectral_decomp A.isSymm_toMatrix)
+        A.isHermitian_toMatrix.eigenvectorUnitary.property (spectral_decomp A.isSymm_toMatrix)
         fun _ ↦ Set.mem_univ _]
     let hA := A.isHermitian_toMatrix; let U : Matrix (Fin n) (Fin n) ℝ := hA.eigenvectorUnitary
     let d := hA.eigenvalues
@@ -478,13 +484,14 @@ private lemma contDiff_spectralLiftSymm_of_mvPolynomial {n : ℕ}
       have hA_eq : A.toMatrix = U * diagonal d * Uᵀ := spectral_decomp A.isSymm_toMatrix
       induction (k : ℕ) with
       | zero =>
-        rw [pow_zero, pow_zero, Matrix.mul_one, unitary_mul_transpose' hA.eigenvectorUnitary.2]
+        rw [pow_zero, pow_zero, Matrix.mul_one,
+          unitary_mul_transpose' hA.eigenvectorUnitary.property]
       | succ m ih =>
         calc U * diagonal d ^ (m + 1) * Uᵀ
             = U * (diagonal d ^ m * diagonal d) * Uᵀ := by rw [pow_succ]
           _ = U * (diagonal d ^ m * (1 * diagonal d)) * Uᵀ := by rw [Matrix.one_mul]
           _ = U * (diagonal d ^ m * ((Uᵀ * U) * diagonal d)) * Uᵀ := by
-              rw [unitary_transpose_mul' hA.eigenvectorUnitary.2]
+              rw [unitary_transpose_mul' hA.eigenvectorUnitary.property]
           _ = (U * diagonal d ^ m * Uᵀ) * (U * diagonal d * Uᵀ) := by
               simp only [Matrix.mul_assoc]
           _ = A.toMatrix ^ (m + 1) := by rw [ih, ← hA_eq, pow_succ]
@@ -1139,13 +1146,13 @@ private lemma hasFDerivAt_and_contOn_fin {n : ℕ} {f : (Fin n → ℝ) → (Fin
         have hval : L (f hX'.eigenvalues) = spectralLiftSymm f X := by
           ext r c; simp only [L, toMatrix_diagConjCLM, toMatrix_spectralLiftSymm]
           exact congrFun (congrFun (spectralLift_eq_orthogonal_conj hf_eq
-            hX'.eigenvectorUnitary.2 (spectral_decomp X.isSymm_toMatrix)
+            hX'.eigenvectorUnitary.property (spectral_decomp X.isSymm_toMatrix)
             fun i ↦ hIcc_sub (mem_boxIcc.mp hd_box i)).symm r) c
         rw [hval] at hcomp; refine hcomp.congr' (Eventually.of_forall fun m ↦ ?_)
         ext r c; simp only [Function.comp_apply, L, toMatrix_diagConjCLM,
           toMatrix_spectralLiftSymm]
         exact congrFun (congrFun (spectralLift_eq_orthogonal_conj (hp_eq m)
-          hX'.eigenvectorUnitary.2 (spectral_decomp X.isSymm_toMatrix)
+          hX'.eigenvectorUnitary.property (spectral_decomp X.isSymm_toMatrix)
           fun _ ↦ Set.mem_univ _).symm r) c
       have hfd_unif : TendstoUniformlyOn (fun m x ↦ fderiv ℝ (p m) x)
           (fderiv ℝ f) atTop (boxIcc n a b) := fun u hu ↦
@@ -1187,7 +1194,7 @@ private lemma hasFDerivAt_and_contOn_fin {n : ℕ} {f : (Fin n → ℝ) → (Fin
           mem_boxIcc.mpr fun i ↦
             Set.Ioo_subset_Icc_self (mem_spectralDomain_iff_eigenvalues.mp hX i)
         rw [dist_comm]
-        refine (hbound hδ.le hX'.eigenvectorUnitary.2 (spectral_decomp X.isSymm_toMatrix)
+        refine (hbound hδ.le hX'.eigenvectorUnitary.property (spectral_decomp X.isSymm_toMatrix)
           hd_box fun x hx ↦ ?_).trans_lt ?_
         · rw [dist_comm]; exact hm x hx
         · have hδ_eq : ((n : ℝ) + 2) * δ = ε / 2 := by dsimp [δ]; field_simp
@@ -1219,7 +1226,7 @@ private lemma hasFDerivAt_and_contOn_fin {n : ℕ} {f : (Fin n → ℝ) → (Fin
         exact spectrum_diagonal_subset' hd
       exact ((hbox_deriv A hA_mem).choose_spec.2.2.2 _ _ hU hA hd).1
     · exact ((hbox_deriv A hA).choose_spec.2.2.2 _ A.isHermitian_toMatrix.eigenvalues
-        A.isHermitian_toMatrix.eigenvectorUnitary.2 (spectral_decomp A.isSymm_toMatrix)
+        A.isHermitian_toMatrix.eigenvectorUnitary.property (spectral_decomp A.isSymm_toMatrix)
         (mem_spectralDomain_iff_eigenvalues.mp hA)).2.continuousWithinAt
 
 private noncomputable def reindexSymm {ι : Type*} {n : ℕ} [Fintype ι] (e : ι ≃ Fin n) :
@@ -1286,10 +1293,10 @@ private lemma reindex_spectralLiftSymm_eq {ι : Type*} {n : ℕ} [Fintype ι] [D
   let hX' := X.isHermitian_toMatrix; let dX := hX'.eigenvalues
   have hdX : ∀ k, dX k ∈ S := fun k ↦ mem_spectralDomain_iff_eigenvalues.mp hX k
   have hspec_fin := spectralLift_eq_orthogonal_conj (isPermEquivariantOn_reindex e hf_eq)
-    (reindex_mem_unitaryGroup e hX'.eigenvectorUnitary.2)
+    (reindex_mem_unitaryGroup e hX'.eigenvectorUnitary.property)
     (reindex_conj_diagonal e (spectral_decomp X.isSymm_toMatrix))
     fun k ↦ by simpa using hdX (e.symm k)
-  have hspec_X := spectralLift_eq_orthogonal_conj hf_eq hX'.eigenvectorUnitary.2
+  have hspec_X := spectralLift_eq_orthogonal_conj hf_eq hX'.eigenvectorUnitary.property
     (spectral_decomp X.isSymm_toMatrix) hdX
   have hd_eq : (hX'.eigenvalues ∘ e.symm) ∘ e = hX'.eigenvalues :=
     funext fun a ↦ congrArg hX'.eigenvalues (e.symm_apply_apply a)
@@ -1419,7 +1426,7 @@ theorem contDiffOn_spectralLiftSymm {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hdom_open : IsOpen (spectralDomain ι S) := isOpen_spectralDomain hS_open
   rw [show (1 : ℕ∞ω) = 0 + 1 from rfl, contDiffOn_succ_iff_fderiv_of_isOpen hdom_open]
   refine ⟨fun A hA ↦ (hasFDerivAt_spectralLiftSymm hS_open hS_conv hf_equiv hf_c1
-    A.isHermitian_toMatrix.eigenvectorUnitary.2 (spectral_decomp A.isSymm_toMatrix)
+    A.isHermitian_toMatrix.eigenvectorUnitary.property (spectral_decomp A.isSymm_toMatrix)
     (mem_spectralDomain_iff_eigenvalues.mp hA)).differentiableAt.differentiableWithinAt,
     by simp, ?_⟩
   rw [contDiffOn_zero]
@@ -1432,7 +1439,7 @@ theorem contDiffOn_spectralLiftSymm {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hR_dom : ∀ A ∈ spectralDomain ι S, R A ∈ spectralDomain (Fin n) S := fun A hA ↦ by
     rw [mem_spectralDomain]; intro x hx
     rw [reindex_conj_diagonal e (spectral_decomp A.isSymm_toMatrix), spectrum_conj_orthogonal
-      (reindex_mem_unitaryGroup e A.isHermitian_toMatrix.eigenvectorUnitary.2),
+      (reindex_mem_unitaryGroup e A.isHermitian_toMatrix.eigenvectorUnitary.property),
       _root_.spectrum_diagonal] at hx
     rcases hx with ⟨k, rfl⟩; exact mem_spectralDomain_iff_eigenvalues.mp hA (e.symm k)
   let postCLM : (SymmFrobenius (Fin n) →L[ℝ] SymmFrobenius (Fin n)) →L[ℝ]
@@ -1448,7 +1455,8 @@ theorem contDiffOn_spectralLiftSymm {ι : Type*} [Fintype ι] [DecidableEq ι]
       (reindex_spectralLiftSymm_eq e hf_equiv hX).symm
   have hdiff_RA : DifferentiableAt ℝ (spectralLiftSymm f_fin) (R A) :=
     ((hasFDerivAt_and_contOn_fin hS_open hS_conv hf_fin_eq hf_fin_c1).1
-      (R A).isHermitian_toMatrix.eigenvectorUnitary.2 (spectral_decomp (R A).isSymm_toMatrix)
+      (R A).isHermitian_toMatrix.eigenvectorUnitary.property
+      (spectral_decomp (R A).isSymm_toMatrix)
       (mem_spectralDomain_iff_eigenvalues.mp (hR_dom A hA))).differentiableAt
   rw [(hconj.hasFDerivAt_iff.mpr (R.symm.hasFDerivAt.comp A
     (hdiff_RA.hasFDerivAt.comp A R.hasFDerivAt))).fderiv]

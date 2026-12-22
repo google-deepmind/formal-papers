@@ -637,7 +637,8 @@ theorem iteratedDeriv_arctan_eq_sin_mul_pi_div_two_sub_arctan {m : ℕ} (hm : 1 
     push_cast; field_simp [hrne]; ring
   apply Complex.ofReal_injective
   rw [iteratedDeriv_arctan_eq_complex hm t, hadd, hsub, mul_inv, mul_inv, mul_pow, mul_pow,
-    ← Complex.exp_neg, neg_neg, ← Complex.exp_neg, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+    ← Complex.exp_neg, neg_neg, ← Complex.exp_neg, ← Complex.exp_natCast_mul,
+      ← Complex.exp_natCast_mul]
   have hsinC : Complex.exp ((m : ℂ) * ((theta : ℂ) * Complex.I)) -
       Complex.exp ((m : ℂ) * -((theta : ℂ) * Complex.I)) =
       2 * Complex.I * Complex.sin ((m : ℂ) * (theta : ℂ)) := by

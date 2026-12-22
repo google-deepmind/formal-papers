@@ -80,6 +80,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   *Mathematical Structures in Computer Science* **30**(5), 458–510.
 * J. M. E. Hyland, P. T. Johnstone, and A. M. Pitts (1980), *Tripos theory*, *Math. Proc.
   Cambridge Philos. Soc.* **88**, 205–232.
+* Alexandre Miquel, *Implicative algebras II: completeness w.r.t. Set-based triposes*,
+  arXiv:2011.09085 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 

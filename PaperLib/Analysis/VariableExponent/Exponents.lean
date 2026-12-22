@@ -66,6 +66,12 @@ in `PaperLib.Analysis.VariableExponent.Lebesgue`, this module develops:
 * `MeasureTheory.benchmarkVarExp`, `MeasureTheory.isVariableExponent_benchmarkVarExp`,
   `MeasureTheory.varExpMin_benchmarkVarExp`, `MeasureTheory.varExpMax_benchmarkVarExp`,
   `MeasureTheory.exists_memVarLp_and_not_memVarLp_benchmarkVarExp`: non-vacuity witnesses on `ℝ`.
+
+## References
+
+* Ferit Gurbuz, *The boundedness of rough generalized commutators with Lipschitz functions on
+  homogeneous variable exponent Herz type spaces*, arXiv:2506.12164 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -515,7 +521,8 @@ theorem eVarLpNorm_eq_sInf [SeminormedAddCommGroup E] (p : α → ℝ) (u : α �
   rw [zero_add, enormVarLpNorm_eq_sInf]
   exact sInf_le ⟨ENNReal.coe_pos.mpr hε, ENNReal.coe_lt_top, by simp⟩
 
-@[simp, grind =] theorem eVarLpNorm_zero_measure [SeminormedAddCommGroup E]
+@[simp, grind =, nolint simpNF]
+theorem eVarLpNorm_zero_measure [SeminormedAddCommGroup E]
     (p : α → ℝ) (u : α → E) : eVarLpNorm p u (0 : Measure α) = 0 := by
   rw [← enormVarLpNorm_eq_eVarLpNorm, enormVarLpNorm_zero_measure]
 

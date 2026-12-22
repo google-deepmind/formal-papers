@@ -1124,13 +1124,13 @@ theorem multilinearKakeya_transversal {d : ℕ} (hd : 2 ≤ d) {ν ε r : ℝ}
       simp_rw [hpart]
       have h1 : ∏ j : Fin d, ∑ u ∈ U, ∑ p ∈ Tsub j u,
             hitsIndicator r (a j p) (v j p) (fun i ↦ (k i : ℤ)) (w j p) =
-          ∏ j : Fin d, ∑ u : {x // x ∈ U}, ∑ p ∈ Tsub j u.1,
+          ∏ j : Fin d, ∑ u : {x // x ∈ U}, ∑ p ∈ Tsub j u.val,
             hitsIndicator r (a j p) (v j p) (fun i ↦ (k i : ℤ)) (w j p) := by
         refine Finset.prod_congr rfl fun j _ ↦ ?_
         rw [← Finset.sum_coe_sort U]
       rw [h1, Fintype.prod_sum]
-      refine Finset.sum_bij (fun f _ j ↦ (f j).1)
-        (fun f _ ↦ Fintype.mem_piFinset.mpr fun j ↦ (f j).2)
+      refine Finset.sum_bij (fun f _ j ↦ (f j).val)
+        (fun f _ ↦ Fintype.mem_piFinset.mpr fun j ↦ (f j).property)
         (fun f₁ _ f₂ _ h ↦ funext fun j ↦ Subtype.ext (congr_fun h j))
         (fun u hu ↦ ⟨fun j ↦ ⟨u j, Fintype.mem_piFinset.mp hu j⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)

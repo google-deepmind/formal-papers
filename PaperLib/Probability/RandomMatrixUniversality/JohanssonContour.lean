@@ -2,7 +2,7 @@ module
 public import PaperLib.Probability.RandomMatrixUniversality.JohanssonPhase
 public import PaperLib.Probability.RandomMatrixUniversality.AiryIntegral
 import PaperLib.Analysis.Calculus.HermiteGenocchi.DividedDifference
-import PaperLib.Analysis.Calculus.HermiteGenocchi.Regularity
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -434,13 +434,13 @@ private lemma periodic_homotopy_const {a b : ℝ} (hab : a ≤ b) {F F' G : ℝ 
   have hI_cont : ContinuousOn I (Set.Icc a b) := by
     rw [continuousOn_iff_continuous_domRestrict]
     refine intervalIntegral.continuous_of_dominated_interval
-      (F := fun s : Set.Icc a b ↦ F s.1) (bound := fun _ ↦ M₀)
-      (fun s ↦ ((hF_slice s.1 s.2).mono
+      (F := fun s : Set.Icc a b ↦ F s.val) (bound := fun _ ↦ M₀)
+      (fun s ↦ ((hF_slice s.val s.property).mono
         (by rw [Set.uIoc_of_le hpi]; exact Set.Ioc_subset_Icc_self)).aestronglyMeasurable
         measurableSet_uIoc)
       (fun s ↦ ae_of_all _ fun θ hθ ↦ by
         rw [Set.uIoc_of_le hpi] at hθ
-        exact hM₀ (s.1, θ) ⟨s.2, Set.Ioc_subset_Icc_self hθ⟩)
+        exact hM₀ (s.val, θ) ⟨s.property, Set.Ioc_subset_Icc_self hθ⟩)
       intervalIntegrable_const
       (ae_of_all _ fun θ hθ ↦ by
         rw [Set.uIoc_of_le hpi] at hθ

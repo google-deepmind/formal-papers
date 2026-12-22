@@ -251,7 +251,7 @@ theorem exists_innermost_vertTorus_bigon {x₀ : ℝ} {γ : ℝ → ℂ} (hγ : 
     ext z; simp only [mem_range, mem_image, mem_Icc]; constructor
     · rintro ⟨s, rfl⟩
       exact ⟨(1 - (s : ℝ)) * a₀ + (s : ℝ) * b₀,
-        ⟨by nlinarith [s.2.1, s.2.2], by nlinarith [s.2.1, s.2.2]⟩, rfl⟩
+        ⟨by nlinarith [s.property.1, s.property.2], by nlinarith [s.property.1, s.property.2]⟩, rfl⟩
     · rintro ⟨t, ⟨ht1, ht2⟩, rfl⟩
       refine ⟨⟨(t - a₀) / (b₀ - a₀), div_nonneg (by linarith) (by linarith),
         (div_le_one (by linarith)).mpr (by linarith)⟩, ?_⟩
@@ -271,7 +271,7 @@ theorem exists_innermost_vertTorus_bigon {x₀ : ℝ} {γ : ℝ → ℂ} (hγ : 
         target' := by simp }
     have hsegP_range : range segP = segment ℝ pa pb := by
       rw [segment_eq_image]; ext z; simp only [mem_range, mem_image, segP, Path.coe_mk_mk]
-      exact ⟨by rintro ⟨s, rfl⟩; exact ⟨(s : ℝ), s.2, rfl⟩,
+      exact ⟨by rintro ⟨s, rfl⟩; exact ⟨(s : ℝ), s.property, rfl⟩,
         by rintro ⟨u, hu, rfl⟩; exact ⟨⟨u, hu⟩, rfl⟩⟩
     have hsegP_inj : Injective segP := fun s₁ s₂ h ↦ Subtype.ext <| by
       have hdiff : (((s₁ : ℝ) - (s₂ : ℝ) : ℝ) : ℂ) * (pb - pa) = 0 := by

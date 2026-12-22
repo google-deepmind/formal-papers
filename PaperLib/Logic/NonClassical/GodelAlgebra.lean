@@ -44,6 +44,22 @@ duality with forest posets:
   `LowerSet.orderIsoSpectrumDual`: finite Gödel–forest duality.
 - `HeytingAlgebra.exists_nontrivial_isGodelAlgebra_not_boolean`,
   `HeytingAlgebra.not_isGodelAlgebra_lowerSet_bool_prod`: positive and negative witnesses.
+
+## References
+
+* Jónsson, B. & Tarski, A. (1951–1952), Boolean Algebras with Operators I & II, Amer. J. Math.
+* Blackburn, P., de Rijke, M., & Venema, Y. (2001), Modal Logic, Cambridge Univ. Press — missing
+  textbook reference for Kripke complex algebras, ultrafilter frames, and T/K4/B/S5
+  correspondence in ModalAlgebra.lean.
+* Fischer Servi, G. (1977/1984) & Dunn, J. M. (1995), Positive Modal Logic, Studia Logica —
+  missing classical references for HK-algebras, IsDunn, and IsFischerServi in
+  HeytingModalAlgebra.lean.
+* Horn, A. (1969), Logic with truth values in a linearly ordered Heyting algebra, J. Symbolic
+  Logic; Esakia, L. (1974/2019), Heyting Algebras: Duality Theory — missing classical references
+  for Gödel algebras and finite forest poset duality in GodelAlgebra.lean.
+* Tommaso Flaminio, Lluis Godo, Paula Menchón, Ricardo O. Rodriguez, *Algebras and relational
+  frames for G\"{o}del modal logic and some of its extensions*, arXiv:2110.02528 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -313,8 +329,8 @@ theorem toLowerSetSpectrum_surjective {A : Type*} [HeytingAlgebra A] [Finite A] 
   intro s
   have hsep : ∀ P : {P : HeytingSpectrum A // OrderDual.toDual P ∈ s},
       ∀ Q : {Q : HeytingSpectrum A // OrderDual.toDual Q ∉ s},
-        ∃ a : A, a ∈ P.1 ∧ a ∉ Q.1 := fun P Q ↦ by
-    have hnot : ¬ P.1 ≤ Q.1 := fun hPQ ↦ Q.2 (s.lower hPQ P.2)
+        ∃ a : A, a ∈ P.val ∧ a ∉ Q.val := fun P Q ↦ by
+    have hnot : ¬ P.val ≤ Q.val := fun hPQ ↦ Q.property (s.lower hPQ P.property)
     by_contra! hall
     exact hnot hall
   choose a haP haQ using hsep
@@ -355,7 +371,7 @@ lemma mem_lowerSetReprOrderIso_iff {a : A} {P : (HeytingSpectrum A)ᵒᵈ} :
 /-- `HeytingAlgebra.lowerSetReprOrderIso A` as a bundled `HeytingHom`. -/
 noncomputable def lowerSetReprHeytingHom :
     HeytingHom A (LowerSet (HeytingSpectrum A)ᵒᵈ) :=
-  (lowerSetReprOrderIso A : HeytingHom A (LowerSet (HeytingSpectrum A)ᵒᵈ))
+  (lowerSetReprOrderIso A).toHeytingHom
 
 /-- Evaluation of `HeytingAlgebra.lowerSetReprHeytingHom A`. -/
 @[simp, grind =]

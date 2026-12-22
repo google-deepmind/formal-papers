@@ -3,7 +3,8 @@ module
 public import TauCeti.Analysis.CStarAlgebra.State.Space
 
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
-import TauCeti.Analysis.Normed.Module.Annihilator
+import TauCeti.Analysis.CStarAlgebra.State.Spectrum
+import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 
 /-!
 # Extended Lip-Seminorms and Rieffel's Compact Quantum Metric Spaces
@@ -22,95 +23,24 @@ compact quantum metric space criterion.
   `ExtendedLipSeminorm.lipschitzNonUnitalStarSubalgebra`,
   `ExtendedLipSeminorm.lipschitzStarSubalgebra`, `ExtendedLipSeminorm.lipGraphNNNorm`: Leibniz
   Lip-seminorms, $*$-subalgebras, and submultiplicative graph norm $\|a\|_L = \|a\| + L(a)$.
-* `ExtendedLipSeminorm.mongeKantorovichEDist`, `ExtendedLipSeminorm.stateSpacePseudoEMetric`,
-  `ExtendedLipSeminorm.stateSpaceEMetric`, `ExtendedLipSeminorm.stateSpaceMetricTopology`,
-  `ExtendedLipSeminorm.IsCompactQuantumMetric`: Monge–Kantorovich extended pseudometric $\rho_L$,
-  state-space metric topology, and compact quantum metric predicate.
-* `CStarAlgebra.norm_eq_sSup_stateSpace_of_isSelfAdjoint`,
+* `ExtendedLipSeminorm.mongeKantorovichEDist`, `ExtendedLipSeminorm.mongeKantorovichDist`,
+  `ExtendedLipSeminorm.stateSpacePseudoEMetric`, `ExtendedLipSeminorm.stateSpaceEMetric`,
+  `ExtendedLipSeminorm.stateSpaceMetricTopology`, `ExtendedLipSeminorm.stateSpaceMetricSpace`,
+  `ExtendedLipSeminorm.IsCompactQuantumMetric`: Monge–Kantorovich extended and real-valued
+  metrics $\rho_L$, state-space metric topology, and compact quantum metric predicate.
+* `ExtendedLipSeminorm.mongeKantorovichEDist_lt_top_of_stateSpaceMetricTopology`,
   `ExtendedLipSeminorm.isCompactQuantumMetric_iff_totallyBounded`,
-  `CStarAlgebra.twoPointLipSeminorm`, `CStarAlgebra.sumTwoPointLipSeminorm`: isometric state-norm
-  formula, Rieffel's compact quantum metric space criterion, and `ℂ × ℂ` positive and negative
-  witnesses.
+  `CStarAlgebra.twoPointLipSeminorm`, `CStarAlgebra.sumTwoPointLipSeminorm`: automatic finiteness,
+  Rieffel's compact quantum metric space criterion, and `ℂ × ℂ` positive and negative witnesses.
 -/
 
-@[expose] public section
+public section
 noncomputable section
 open Set Filter WeakDual
 open scoped ENNReal NNReal Topology Uniformity BoundedContinuousFunction ComplexOrder
   ComplexStarModule
 
 namespace CStarAlgebra
-
-section StateNorm
-private lemma exists_state_apply_eq_zero_of_infDist_ge_one {A : Type*}
-    [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] [Nontrivial A]
-    (M : Submodule ℂ A) {b : A} (hb : b ∈ M) (hd : 1 ≤ Metric.infDist (1 : A) (M : Set A)) :
-    ∃ φ ∈ TauCeti.stateSpace A, φ b = 0 := by
-  set d := Metric.infDist (1 : A) (M : Set A)
-  have hd_pos : 0 < d := zero_lt_one.trans_le hd
-  have hd_ne : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hd_pos.ne'
-  obtain ⟨f, hfM, hfn, hf1⟩ := M.exists_dual_eq_infDist (1 : A)
-  let φ : WeakDual ℂ A := StrongDual.toWeakDual ((d : ℂ)⁻¹ • f)
-  have hφ1 : φ 1 = 1 := by change ((d : ℂ)⁻¹ • f) 1 = 1; simp [hf1, d, inv_mul_cancel₀ hd_ne]
-  have hle : ‖toStrongDual φ‖ ≤ 1 := by
-    simp only [φ, StrongDual.toStrongDual_toWeakDual, norm_smul, norm_inv, Complex.norm_real,
-      Real.norm_of_nonneg hd_pos.le]
-    exact (mul_le_mul_of_nonneg_left hfn (inv_nonneg.mpr hd_pos.le)).trans
-      ((mul_one d⁻¹).trans_le (inv_le_one_of_one_le₀ hd))
-  have hge : 1 ≤ ‖toStrongDual φ‖ := by simpa [hφ1] using (toStrongDual φ).le_opNorm (1 : A)
-  refine ⟨φ, TauCeti.mem_stateSpace_iff_norm_eq_one_and_map_one.mpr ⟨le_antisymm hle hge, hφ1⟩, ?_⟩
-  change ((d : ℂ)⁻¹ • f) b = 0; simp [hfM b hb]
-
-/-- For every spectral value `μ ∈ spectrum ℂ a` of an element `a` in a nontrivial unital
-$C^*$-algebra `A`, there exists a state `φ ∈ TauCeti.stateSpace A` with `φ a = μ`. -/
-theorem exists_mem_stateSpace_apply_eq_of_mem_spectrum {A : Type*}
-    [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] [Nontrivial A]
-    {a : A} {μ : ℂ} (hμ : μ ∈ spectrum ℂ a) : ∃ φ ∈ TauCeti.stateSpace A, φ a = μ := by
-  rw [spectrum.mem_iff, ← IsUnit.neg_iff, neg_sub] at hμ
-  set b : A := a - algebraMap ℂ A μ
-  let L : Submodule ℂ A := LinearMap.range (LinearMap.mulRight ℂ b)
-  let R : Submodule ℂ A := LinearMap.range (LinearMap.mulLeft ℂ b)
-  have hLR : 1 ≤ Metric.infDist (1 : A) (L : Set A) ∨ 1 ≤ Metric.infDist (1 : A) (R : Set A) := by
-    by_contra! hlt
-    obtain ⟨_, ⟨x, rfl⟩, hx⟩ := (Metric.infDist_lt_iff L.nonempty).mp hlt.1
-    obtain ⟨_, ⟨z, rfl⟩, hz⟩ := (Metric.infDist_lt_iff R.nonempty).mp hlt.2
-    rw [dist_eq_norm] at hx hz
-    obtain ⟨u, hu⟩ := (show IsUnit (x * b) by
-      simpa [sub_sub_self] using isUnit_one_sub_of_norm_lt_one hx).exists_left_inv
-    obtain ⟨v, hv⟩ := (show IsUnit (b * z) by
-      simpa [sub_sub_self] using isUnit_one_sub_of_norm_lt_one hz).exists_right_inv
-    exact hμ (isUnit_iff_exists_and_exists.mpr
-      ⟨⟨z * v, by rwa [← mul_assoc]⟩, ⟨u * x, by rwa [mul_assoc]⟩⟩)
-  obtain ⟨φ, hφ, hφb⟩ :=
-    hLR.elim (exists_state_apply_eq_zero_of_infDist_ge_one L ⟨1, one_mul b⟩)
-      (exists_state_apply_eq_zero_of_infDist_ge_one R ⟨1, mul_one b⟩)
-  have h1 : (toStrongDual φ) b = 0 := hφb
-  simp only [b, map_sub, Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul] at h1
-  change φ a - μ * φ 1 = 0 at h1
-  exact ⟨φ, hφ, by rwa [TauCeti.map_one_of_mem_stateSpace hφ, mul_one, sub_eq_zero] at h1⟩
-
-/-- Isometric state-norm formula: for every self-adjoint element `x` of a unital $C^*$-algebra `A`,
-`‖x‖ = sup_{φ ∈ S(A)} ‖φ x‖`. -/
-theorem norm_eq_sSup_stateSpace_of_isSelfAdjoint {A : Type*}
-    [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] {x : A} (hx : IsSelfAdjoint x) :
-    ‖x‖ = sSup ((fun φ : WeakDual ℂ A ↦ ‖φ x‖) '' TauCeti.stateSpace A) := by
-  rcases subsingleton_or_nontrivial A with hA | hA
-  · have hemp : TauCeti.stateSpace A = ∅ := by
-      ext φ; simp [TauCeti.mem_stateSpace_iff, Subsingleton.elim (toStrongDual φ) 0]
-    simp [Subsingleton.elim x 0, hemp]
-  · obtain ⟨μ, hμ, hμr⟩ := spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty
-      (spectrum.nonempty x)
-    have hμn : ‖μ‖ = ‖x‖ :=
-      congrArg NNReal.toReal (ENNReal.coe_injective (hμr.trans hx.spectralRadius_eq_nnNorm))
-    obtain ⟨φ₀, hφ₀, hφ₀x⟩ := exists_mem_stateSpace_apply_eq_of_mem_spectrum hμ
-    refine le_antisymm ?_ (csSup_le ⟨‖φ₀ x‖, φ₀, hφ₀, rfl⟩ ?_)
-    · rw [← hμn, ← hφ₀x]
-      exact le_csSup
-        ⟨‖x‖, by rintro _ ⟨φ, hφ, rfl⟩; exact TauCeti.norm_apply_le_of_mem_stateSpace hφ x⟩
-        ⟨φ₀, hφ₀, rfl⟩
-    · rintro _ ⟨φ, hφ, rfl⟩; exact TauCeti.norm_apply_le_of_mem_stateSpace hφ x
-
-end StateNorm
 
 /-- An **extended Lip-seminorm** on a $\mathbb{C}$-module with involution and seminormed ring
 structure: `L : A → ℝ≥0∞` satisfying `L 0 = 0`, subadditivity, complex scalar homogeneity, and
@@ -187,6 +117,7 @@ instance instInhabited : Inhabited (ExtendedLipSeminorm A) := ⟨0⟩
 
 /-- The **Lipschitz domain** $\mathcal{A}_L = \{a \in A : L(a) < \infty\}$ as a
 $\mathbb{C}$-submodule. -/
+@[expose]
 def lipschitzSubmodule (L : ExtendedLipSeminorm A) : Submodule ℂ A where
   carrier := {a : A | L a < ⊤}
   zero_mem' := by simp
@@ -207,6 +138,7 @@ theorem lipschitzSubmodule_def (L : ExtendedLipSeminorm A) :
     star a ∈ L.lipschitzSubmodule ↔ a ∈ L.lipschitzSubmodule := by simp
 
 /-- The **closed Lip-unit ball** $\mathcal{B}_L = \{a \in A : L(a) \le 1\}$. -/
+@[expose]
 def closedUnitBall (L : ExtendedLipSeminorm A) : Set A := {a : A | L a ≤ 1}
 
 /-- Definitional characterization of `L.closedUnitBall`. -/
@@ -228,6 +160,7 @@ theorem closedUnitBall_subset_lipschitzSubmodule (L : ExtendedLipSeminorm A) :
 
 /-- The **self-adjoint Lip-unit ball**
 $\mathcal{B}_L^{\mathrm{sa}} = \{a \in A : a^* = a,\; L(a) \le 1\}$. -/
+@[expose]
 def selfAdjointUnitBall (L : ExtendedLipSeminorm A) : Set A := {a : A | IsSelfAdjoint a ∧ L a ≤ 1}
 
 /-- Definitional characterization of `L.selfAdjointUnitBall`. -/
@@ -240,6 +173,7 @@ theorem selfAdjointUnitBall_def (L : ExtendedLipSeminorm A) :
 
 /-- The **state-centered self-adjoint Lip-unit ball**
 $\mathcal{B}_{L,\mu}^{\mathrm{sa}} = \{a - \mu(a) 1_A : a \in \mathcal{B}_L^{\mathrm{sa}}\}$. -/
+@[expose]
 def centeredSelfAdjointUnitBall [One A] (L : ExtendedLipSeminorm A) (μ : WeakDual ℂ A) : Set A :=
   (fun a : A ↦ a - μ a • (1 : A)) '' L.selfAdjointUnitBall
 
@@ -252,10 +186,11 @@ theorem centeredSelfAdjointUnitBall_def [One A] (L : ExtendedLipSeminorm A) (μ 
 @[grind =] theorem mem_centeredSelfAdjointUnitBall_iff [One A] {L : ExtendedLipSeminorm A}
     {μ : WeakDual ℂ A} {b : A} :
     b ∈ L.centeredSelfAdjointUnitBall μ ↔
-      ∃ a ∈ L.selfAdjointUnitBall, a - μ a • (1 : A) = b := Iff.rfl
+      ∃ a ∈ L.selfAdjointUnitBall, a - μ a • (1 : A) = b := by rfl
 
 /-- An extended Lip-seminorm `L` satisfies the **Leibniz inequality** if
 `L (a * b) ≤ ‖a‖₊ * L b + L a * ‖b‖₊` for all `a, b : A`. -/
+@[expose]
 def IsLeibniz (L : ExtendedLipSeminorm A) : Prop :=
   ∀ a b : A, L (a * b) ≤ (‖a‖₊ : ℝ≥0∞) * L b + L a * (‖b‖₊ : ℝ≥0∞)
 
@@ -268,6 +203,7 @@ theorem isLeibniz_def (L : ExtendedLipSeminorm A) :
     L.IsLeibniz ↔ ∀ a b : A, L (a * b) ≤ (‖a‖₊ : ℝ≥0∞) * L b + L a * (‖b‖₊ : ℝ≥0∞) := Iff.rfl
 
 /-- An extended Lip-seminorm on a unital carrier **vanishes on scalars** if `L 1 = 0`. -/
+@[expose]
 def VanishesOnScalars [One A] (L : ExtendedLipSeminorm A) : Prop := L 1 = 0
 
 /-- Definitional characterization of `L.VanishesOnScalars`. -/
@@ -300,7 +236,7 @@ def lipGraphNNNorm (L : ExtendedLipSeminorm A) (a : A) : ℝ≥0∞ := (‖a‖�
 
 /-- Evaluation formula for the extended graph Lip-norm `L.lipGraphNNNorm a`. -/
 @[simp, grind =] theorem lipGraphNNNorm_apply (L : ExtendedLipSeminorm A) (a : A) :
-    L.lipGraphNNNorm a = (‖a‖₊ : ℝ≥0∞) + L a := rfl
+    L.lipGraphNNNorm a = (‖a‖₊ : ℝ≥0∞) + L a := by rfl
 
 /-- Under the Leibniz inequality, the graph Lip-norm `‖a‖_L = ‖a‖₊ + L a` is submultiplicative. -/
 theorem lipGraphNNNorm_mul_le {L : ExtendedLipSeminorm A} (hL : L.IsLeibniz) (a b : A) :
@@ -396,7 +332,7 @@ def mongeKantorovichEDist (L : ExtendedLipSeminorm A) (φ ψ : WeakDual ℂ A) :
 /-- Definitional characterization of `L.mongeKantorovichEDist φ ψ`. -/
 theorem mongeKantorovichEDist_def (L : ExtendedLipSeminorm A) (φ ψ : WeakDual ℂ A) :
     L.mongeKantorovichEDist φ ψ =
-      sSup ((fun a : A ↦ (‖φ a - ψ a‖₊ : ℝ≥0∞)) '' L.closedUnitBall) := rfl
+      sSup ((fun a : A ↦ (‖φ a - ψ a‖₊ : ℝ≥0∞)) '' L.closedUnitBall) := by rfl
 
 /-- Evaluation differences on `L.closedUnitBall` are bounded by `L.mongeKantorovichEDist`. -/
 theorem nnnorm_sub_apply_le_mongeKantorovichEDist {L : ExtendedLipSeminorm A}
@@ -460,13 +396,13 @@ theorem mongeKantorovichEDist_smul (L : ExtendedLipSeminorm A) (c : ℂ) (φ ψ 
 theorem lowerSemicontinuous_mongeKantorovichEDist (L : ExtendedLipSeminorm A) :
     LowerSemicontinuous fun p : WeakDual ℂ A × WeakDual ℂ A ↦ L.mongeKantorovichEDist p.1 p.2 := by
   have heq : (fun p : WeakDual ℂ A × WeakDual ℂ A ↦ L.mongeKantorovichEDist p.1 p.2) =
-      fun p ↦ ⨆ x : L.closedUnitBall, (‖p.1 x.1 - p.2 x.1‖₊ : ℝ≥0∞) := by
+      fun p ↦ ⨆ x : L.closedUnitBall, (‖p.1 x.val - p.2 x.val‖₊ : ℝ≥0∞) := by
     ext p; rw [mongeKantorovichEDist_def, sSup_image, iSup_subtype']
   rw [heq]
   refine lowerSemicontinuous_iSup fun x ↦ Continuous.lowerSemicontinuous ?_
   exact ENNReal.continuous_coe.comp <| continuous_nnNorm.comp <|
-    ((WeakDual.eval_continuous x.1).comp continuous_fst).sub
-      ((WeakDual.eval_continuous x.1).comp continuous_snd)
+    (WeakDual.continuous_eval continuous_fst x.val).sub
+      (WeakDual.continuous_eval continuous_snd x.val)
 
 /-- Dual Lipschitz pairing bound: for every `a` with `0 < L a < ⊤`,
 `‖φ a - ψ a‖₊ ≤ L a * ρ_L(φ, ψ)`. -/
@@ -531,24 +467,24 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
 /-- The Monge–Kantorovich extended pseudometric space structure on `TauCeti.stateSpace A`
 (defined as a reducible `def` rather than a global `instance` to avoid a topology diamond with the
 relative weak-$*$ topology). -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def stateSpacePseudoEMetric (L : ExtendedLipSeminorm A) :
     PseudoEMetricSpace (TauCeti.stateSpace A) :=
-  PseudoEMetricSpace.ofEDist (fun φ ψ ↦ L.mongeKantorovichEDist φ.1 ψ.1)
-    (fun φ ↦ L.mongeKantorovichEDist_self φ.1)
-    (fun φ ψ ↦ L.mongeKantorovichEDist_comm φ.1 ψ.1)
-    (fun φ ψ χ ↦ L.mongeKantorovichEDist_triangle φ.1 ψ.1 χ.1)
+  PseudoEMetricSpace.ofEDist (fun φ ψ ↦ L.mongeKantorovichEDist φ.val ψ.val)
+    (fun φ ↦ L.mongeKantorovichEDist_self φ.val)
+    (fun φ ψ ↦ L.mongeKantorovichEDist_comm φ.val ψ.val)
+    (fun φ ψ χ ↦ L.mongeKantorovichEDist_triangle φ.val ψ.val χ.val)
 
 /-- When the Lipschitz domain $\mathcal{A}_L$ is norm-dense in `A`, the Monge–Kantorovich extended
 pseudometric defines an `EMetricSpace` structure on `TauCeti.stateSpace A`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def stateSpaceEMetric {L : ExtendedLipSeminorm A}
     (hdense : Dense (L.lipschitzSubmodule : Set A)) : EMetricSpace (TauCeti.stateSpace A) :=
   { L.stateSpacePseudoEMetric with
     eq_of_edist_eq_zero := fun h ↦ Subtype.ext ((L.mongeKantorovichEDist_eq_zero_iff hdense).mp h) }
 
 /-- The topology on `TauCeti.stateSpace A` induced by `L.mongeKantorovichEDist`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def stateSpaceMetricTopology (L : ExtendedLipSeminorm A) :
     TopologicalSpace (TauCeti.stateSpace A) :=
   L.stateSpacePseudoEMetric.toUniformSpace.toTopologicalSpace
@@ -556,6 +492,7 @@ def stateSpaceMetricTopology (L : ExtendedLipSeminorm A) :
 /-- An extended Lip-seminorm `L` makes $(A, L)$ a **compact quantum metric space** in Rieffel's
 sense if `L.mongeKantorovichEDist` is finite on `TauCeti.stateSpace A × TauCeti.stateSpace A` and
 induces the relative weak-$*$ topology on `TauCeti.stateSpace A`. -/
+@[expose]
 def IsCompactQuantumMetric (L : ExtendedLipSeminorm A) : Prop :=
   (∀ φ ∈ TauCeti.stateSpace A, ∀ ψ ∈ TauCeti.stateSpace A,
     L.mongeKantorovichEDist φ ψ < ⊤) ∧
@@ -566,7 +503,8 @@ theorem isCompactQuantumMetric_def (L : ExtendedLipSeminorm A) :
     L.IsCompactQuantumMetric =
       ((∀ φ ∈ TauCeti.stateSpace A, ∀ ψ ∈ TauCeti.stateSpace A,
         L.mongeKantorovichEDist φ ψ < ⊤) ∧
-        L.stateSpaceMetricTopology = (inferInstance : TopologicalSpace (TauCeti.stateSpace A))) :=
+        L.stateSpaceMetricTopology =
+          (inferInstance : TopologicalSpace (TauCeti.stateSpace A))) := by
   rfl
 
 /-- Equivalence unfolding `L.IsCompactQuantumMetric` to finiteness of `L.mongeKantorovichEDist` on
@@ -575,30 +513,185 @@ theorem isCompactQuantumMetric_def (L : ExtendedLipSeminorm A) :
     L.IsCompactQuantumMetric ↔
       (∀ φ ∈ TauCeti.stateSpace A, ∀ ψ ∈ TauCeti.stateSpace A,
         L.mongeKantorovichEDist φ ψ < ⊤) ∧
-        L.stateSpaceMetricTopology = (inferInstance : TopologicalSpace (TauCeti.stateSpace A)) :=
-  Iff.rfl
+        L.stateSpaceMetricTopology =
+          (inferInstance : TopologicalSpace (TauCeti.stateSpace A)) := by
+  rfl
+
+/-- The real-valued Monge–Kantorovich distance `(L.mongeKantorovichEDist φ.1 ψ.1).toReal` on
+`TauCeti.stateSpace A`. -/
+@[expose]
+def mongeKantorovichDist (L : ExtendedLipSeminorm A) (φ ψ : TauCeti.stateSpace A) : ℝ :=
+  (L.mongeKantorovichEDist φ.val ψ.val).toReal
+
+/-- Definitional unfolding of `ExtendedLipSeminorm.mongeKantorovichDist`. -/
+theorem mongeKantorovichDist_def (L : ExtendedLipSeminorm A) (φ ψ : TauCeti.stateSpace A) :
+    L.mongeKantorovichDist φ ψ = (L.mongeKantorovichEDist φ.val ψ.val).toReal := rfl
+
+/-- Reflexivity of the real-valued Monge–Kantorovich distance on states. -/
+@[simp]
+theorem mongeKantorovichDist_self (L : ExtendedLipSeminorm A) (φ : TauCeti.stateSpace A) :
+    L.mongeKantorovichDist φ φ = 0 := by
+  simp [mongeKantorovichDist_def]
+
+/-- Symmetry of the real-valued Monge–Kantorovich distance on states. -/
+theorem mongeKantorovichDist_comm (L : ExtendedLipSeminorm A) (φ ψ : TauCeti.stateSpace A) :
+    L.mongeKantorovichDist φ ψ = L.mongeKantorovichDist ψ φ := by
+  simp only [mongeKantorovichDist_def, L.mongeKantorovichEDist_comm]
+
+/-- Nonnegativity of the real-valued Monge–Kantorovich distance on states. -/
+theorem mongeKantorovichDist_nonneg (L : ExtendedLipSeminorm A) (φ ψ : TauCeti.stateSpace A) :
+    0 ≤ L.mongeKantorovichDist φ ψ :=
+  ENNReal.toReal_nonneg
+
+/-- Real-valued supremum formula for `L.mongeKantorovichDist φ ψ` when `L.mongeKantorovichEDist`
+is finite at `(φ, ψ)`. -/
+theorem mongeKantorovichDist_eq_sSup (L : ExtendedLipSeminorm A) {φ ψ : TauCeti.stateSpace A}
+    (hlt : L.mongeKantorovichEDist φ.val ψ.val < ⊤) :
+    BddAbove {r : ℝ | ∃ a : A, L a ≤ 1 ∧
+        r = ‖(φ.val : WeakDual ℂ A) a - (ψ.val : WeakDual ℂ A) a‖} ∧
+      L.mongeKantorovichDist φ ψ =
+        sSup {r : ℝ | ∃ a : A, L a ≤ 1 ∧
+          r = ‖(φ.val : WeakDual ℂ A) a - (ψ.val : WeakDual ℂ A) a‖} := by
+  have hbdd : BddAbove {r : ℝ | ∃ a : A, L a ≤ 1 ∧
+      r = ‖(φ.val : WeakDual ℂ A) a - (ψ.val : WeakDual ℂ A) a‖} := by
+    refine ⟨L.mongeKantorovichDist φ ψ, ?_⟩
+    rintro r ⟨a, ha, rfl⟩
+    have hle : (‖(φ.val : WeakDual ℂ A) a - (ψ.val : WeakDual ℂ A) a‖₊ : ℝ≥0∞) ≤
+        L.mongeKantorovichEDist φ.val ψ.val :=
+      L.nnnorm_sub_apply_le_mongeKantorovichEDist ha
+    rw [mongeKantorovichDist_def, ← ENNReal.ofReal_le_iff_le_toReal hlt.ne]
+    simpa [ENNReal.coe_nnreal_eq] using hle
+  refine ⟨hbdd, le_antisymm ?_ ?_⟩
+  · have hle_e : L.mongeKantorovichEDist φ.val ψ.val ≤
+        ENNReal.ofReal (sSup {r : ℝ | ∃ a : A, L a ≤ 1 ∧
+          r = ‖(φ.val : WeakDual ℂ A) a - (ψ.val : WeakDual ℂ A) a‖}) := by
+      rw [L.mongeKantorovichEDist_def]
+      refine sSup_le ?_
+      rintro _ ⟨a, ha, rfl⟩
+      have hmem : ‖(φ.val : WeakDual ℂ A) a - (ψ.val : WeakDual ℂ A) a‖ ∈
+          {r : ℝ | ∃ b : A, L b ≤ 1 ∧ r = ‖(φ.val : WeakDual ℂ A) b - (ψ.val : WeakDual ℂ A) b‖} :=
+        ⟨a, ha, rfl⟩
+      have hreal : ‖(φ.val : WeakDual ℂ A) a - (ψ.val : WeakDual ℂ A) a‖ ≤
+          sSup {r : ℝ | ∃ b : A, L b ≤ 1 ∧
+            r = ‖(φ.val : WeakDual ℂ A) b - (ψ.val : WeakDual ℂ A) b‖} :=
+        le_csSup hbdd hmem
+      simpa [ENNReal.coe_nnreal_eq] using ENNReal.ofReal_le_ofReal hreal
+    rw [mongeKantorovichDist_def]
+    exact ENNReal.toReal_le_of_le_ofReal
+      (Real.sSup_nonneg (by rintro r ⟨a, _, rfl⟩; exact norm_nonneg _)) hle_e
+  · refine csSup_le ⟨0, ⟨0, by simp, by simp⟩⟩ ?_
+    rintro r ⟨a, ha, rfl⟩
+    have hle : (‖(φ.val : WeakDual ℂ A) a - (ψ.val : WeakDual ℂ A) a‖₊ : ℝ≥0∞) ≤
+        L.mongeKantorovichEDist φ.val ψ.val :=
+      L.nnnorm_sub_apply_le_mongeKantorovichEDist ha
+    rw [mongeKantorovichDist_def, ← ENNReal.ofReal_le_iff_le_toReal hlt.ne]
+    simpa [ENNReal.coe_nnreal_eq] using hle
+
+/-- Whenever the Monge–Kantorovich topology on `TauCeti.stateSpace A` equals the weak-$*$
+topology, `L.mongeKantorovichEDist` is automatically finite on all pairs of states (since
+`TauCeti.stateSpace A` is convex, hence connected). -/
+theorem mongeKantorovichEDist_lt_top_of_stateSpaceMetricTopology [StarOrderedRing A]
+    (L : ExtendedLipSeminorm A)
+    (htop :
+      L.stateSpaceMetricTopology = (inferInstance : TopologicalSpace (TauCeti.stateSpace A)))
+    (φ ψ : TauCeti.stateSpace A) :
+    L.mongeKantorovichEDist φ.val ψ.val < ⊤ := by
+  let S : Set (TauCeti.stateSpace A) := {χ | L.mongeKantorovichEDist φ.val χ.val < ⊤}
+  have hopen_S : @IsOpen _ L.stateSpaceMetricTopology S := by
+    rw [@EMetric.isOpen_iff (TauCeti.stateSpace A) S L.stateSpacePseudoEMetric]
+    intro χ hχ
+    refine ⟨1, zero_lt_one, fun ω hω ↦ ?_⟩
+    have hω' : L.mongeKantorovichEDist χ.val ω.val < 1 :=
+      L.mongeKantorovichEDist_comm ω.val χ.val ▸
+        (@Metric.mem_eball _ L.stateSpacePseudoEMetric.toEDist χ ω 1).mp hω
+    exact (L.mongeKantorovichEDist_triangle φ.val χ.val ω.val).trans_lt
+      (ENNReal.add_lt_top.mpr ⟨hχ, hω'.trans ENNReal.one_lt_top⟩)
+  have hopen_Sc : @IsOpen _ L.stateSpaceMetricTopology Sᶜ := by
+    rw [@EMetric.isOpen_iff (TauCeti.stateSpace A) Sᶜ L.stateSpacePseudoEMetric]
+    intro χ hχ
+    refine ⟨1, zero_lt_one, fun ω hω ↦ ?_⟩
+    intro hlt
+    apply hχ
+    have hω' : L.mongeKantorovichEDist ω.val χ.val < 1 :=
+      (@Metric.mem_eball _ L.stateSpacePseudoEMetric.toEDist χ ω 1).mp hω
+    have htri : L.mongeKantorovichEDist φ.val χ.val ≤
+        L.mongeKantorovichEDist φ.val ω.val + L.mongeKantorovichEDist ω.val χ.val :=
+      L.mongeKantorovichEDist_triangle φ.val ω.val χ.val
+    exact htri.trans_lt (ENNReal.add_lt_top.mpr ⟨hlt, hω'.trans ENNReal.one_lt_top⟩)
+  have hclopen_m : @IsClopen (TauCeti.stateSpace A) L.stateSpaceMetricTopology S :=
+    ⟨@IsClosed.mk _ L.stateSpaceMetricTopology S hopen_Sc, hopen_S⟩
+  have hclopen : IsClopen S :=
+    @Eq.ndrec (TopologicalSpace (TauCeti.stateSpace A)) L.stateSpaceMetricTopology
+      (fun t ↦ @IsClopen (TauCeti.stateSpace A) t S) hclopen_m _ htop
+  let γ : Set.Icc (0 : ℝ) 1 → TauCeti.stateSpace A := fun t ↦
+    ⟨(1 - (t : ℝ)) • φ.val + (t : ℝ) • ψ.val,
+      TauCeti.convex_stateSpace φ.property ψ.property (sub_nonneg.mpr t.property.2) t.property.1
+        (sub_add_cancel 1 (t : ℝ))⟩
+  have hγ_cont : Continuous γ := by
+    refine Continuous.subtype_mk ?_ _
+    have hfn : (fun t : Set.Icc (0 : ℝ) 1 ↦ (1 - (t : ℝ)) • φ.val + (t : ℝ) • ψ.val) =
+        fun t : Set.Icc (0 : ℝ) 1 ↦
+          ((1 - (t : ℝ) : ℝ) : ℂ) • φ.val + ((t : ℝ) : ℂ) • ψ.val := by
+      funext t
+      exact congrArg₂ (· + ·) (WeakDual.real_smul_eq_coe_smul _ _)
+        (WeakDual.real_smul_eq_coe_smul _ _)
+    rw [hfn]
+    fun_prop
+  have h0_mem : ⟨(0 : ℝ), le_rfl, zero_le_one⟩ ∈ γ ⁻¹' S := by
+    have hγ0 : γ ⟨(0 : ℝ), le_rfl, zero_le_one⟩ = φ := by
+      refine Subtype.ext (DFunLike.ext _ _ fun a ↦ ?_)
+      change (((1 - (0 : ℝ)) • φ.val + (0 : ℝ) • ψ.val) a) = φ.val a
+      simp
+    rw [Set.mem_preimage, hγ0]
+    simp [S]
+  have hsub : γ ⁻¹' S = Set.univ := (hclopen.preimage hγ_cont).eq_univ ⟨_, h0_mem⟩
+  have h1_mem : ⟨(1 : ℝ), zero_le_one, le_rfl⟩ ∈ γ ⁻¹' S := hsub ▸ Set.mem_univ _
+  have hγ1 : γ ⟨(1 : ℝ), zero_le_one, le_rfl⟩ = ψ := by
+    refine Subtype.ext (DFunLike.ext _ _ fun a ↦ ?_)
+    change (((1 - (1 : ℝ)) • φ.val + (1 : ℝ) • ψ.val) a) = ψ.val a
+    simp
+  rw [Set.mem_preimage, hγ1] at h1_mem
+  exact h1_mem
+
+/-- The genuine `MetricSpace` on `TauCeti.stateSpace A` induced by `L.mongeKantorovichEDist`
+when `L.IsCompactQuantumMetric` holds and `L.lipschitzSubmodule` is norm-dense in `A`
+(exposed as a reducible definition to avoid a topology diamond with the subtype weak-$*$
+topology). -/
+@[expose, instance_reducible]
+def stateSpaceMetricSpace (L : ExtendedLipSeminorm A)
+    (hcqms : L.IsCompactQuantumMetric) (hdense : Dense (L.lipschitzSubmodule : Set A)) :
+    MetricSpace (TauCeti.stateSpace A) :=
+  @EMetricSpace.toMetricSpace (TauCeti.stateSpace A)
+    (L.stateSpaceEMetric hdense)
+    fun φ ψ ↦ (hcqms.1 φ.val φ.property ψ.val ψ.property).ne
+
+/-- Distance formula for `ExtendedLipSeminorm.stateSpaceMetricSpace`. -/
+@[simp]
+theorem stateSpaceMetricSpace_dist (L : ExtendedLipSeminorm A)
+    (hcqms : L.IsCompactQuantumMetric) (hdense : Dense (L.lipschitzSubmodule : Set A))
+    (φ ψ : TauCeti.stateSpace A) :
+    @dist _ (L.stateSpaceMetricSpace hcqms hdense).toDist φ ψ = L.mongeKantorovichDist φ ψ := rfl
+
+/-- The `MetricSpace` `L.stateSpaceMetricSpace` induces the weak-$*$ subspace topology on
+`TauCeti.stateSpace A`. -/
+theorem stateSpaceMetricSpace_topologicalSpace_eq (L : ExtendedLipSeminorm A)
+    (hcqms : L.IsCompactQuantumMetric) (hdense : Dense (L.lipschitzSubmodule : Set A)) :
+    (L.stateSpaceMetricSpace hcqms hdense).toUniformSpace.toTopologicalSpace =
+      (inferInstance : TopologicalSpace (TauCeti.stateSpace A)) :=
+  hcqms.2
 
 end StateSpaceTopology
 
 section RieffelCriterion
 variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-private lemma map_star_of_mem_stateSpace {φ : WeakDual ℂ A}
-    (hφ : φ ∈ TauCeti.stateSpace A) (a : A) : φ (star a) = star (φ a) :=
-  StarHomClass.map_star
-    (PositiveLinearMap.mk₀ (toStrongDual φ : A →ₗ[ℂ] ℂ) fun _ ↦
-      TauCeti.map_nonneg_of_mem_stateSpace hφ) a
+private lemma apply_eq_re_of_mem_stateSpace {φ : WeakDual ℂ A}
+    (hφ : φ ∈ TauCeti.stateSpace A) {x : A} (hx : IsSelfAdjoint x) : φ x = ((φ x).re : ℂ) :=
+  (Complex.conj_eq_iff_re.mp (TauCeti.isSelfAdjoint_apply_of_mem_stateSpace hφ hx)).symm
 
 private lemma apply_realPart_of_mem_stateSpace {φ : WeakDual ℂ A}
     (hφ : φ ∈ TauCeti.stateSpace A) (x : A) : φ (ℜ x : A) = ((φ x).re : ℂ) := by
-  have h1 : (ℜ x : A) = ((2 : ℂ)⁻¹) • (x + star x) := by
-    rw [realPart_apply_coe, ← Complex.coe_smul]; push_cast; rfl
-  rw [h1, _root_.map_smul, smul_eq_mul, map_add, map_star_of_mem_stateSpace hφ x,
-    Complex.re_eq_add_conj, Complex.star_def]
-  ring
-
-private lemma apply_eq_re_of_mem_stateSpace {φ : WeakDual ℂ A}
-    (hφ : φ ∈ TauCeti.stateSpace A) {x : A} (hx : IsSelfAdjoint x) : φ x = ((φ x).re : ℂ) := by
-  simpa [hx.coe_realPart] using apply_realPart_of_mem_stateSpace hφ x
+  rw [apply_eq_re_of_mem_stateSpace hφ (ℜ x).property,
+    TauCeti.re_apply_realPart_of_mem_stateSpace hφ x]
 
 private lemma sub_apply_sub_smul_one {φ ψ : WeakDual ℂ A}
     (hφ : φ ∈ TauCeti.stateSpace A) (hψ : ψ ∈ TauCeti.stateSpace A) (a : A) (c : ℂ) :
@@ -623,12 +716,12 @@ theorem mongeKantorovichEDist_eq_sSup_selfAdjointUnitBall
   · rw [hz0]; simp
   · let u : ℂ := star z / ((‖z‖ : ℝ) : ℂ)
     have hnorm_z : ((‖z‖ : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hzne)
-    have hu_nnnorm : (‖u‖₊ : ℝ≥0∞) = 1 := by
-      exact_mod_cast Subtype.ext (show ‖u‖ = 1 by simp [u, div_self (norm_ne_zero_iff.mpr hzne)])
+    have hu_nnnorm : (‖u‖₊ : ℝ≥0∞) = 1 :=
+      ENNReal.coe_eq_one.mpr <| NNReal.eq (by simp [u, div_self (norm_ne_zero_iff.mpr hzne)])
     have huz : u * z = ((‖z‖ : ℝ) : ℂ) := by
       dsimp [u]; rw [div_mul_eq_mul_div, Complex.conj_mul', sq, mul_div_cancel_right₀ _ hnorm_z]
     let b : A := (ℜ (u • a) : A)
-    have hb_mem : b ∈ L.selfAdjointUnitBall := ⟨(ℜ (u • a)).2,
+    have hb_mem : b ∈ L.selfAdjointUnitBall := ⟨(ℜ (u • a)).property,
       (L.map_realPart_le (u • a)).trans
         ((L.map_smul u a).trans_le (by simpa [hu_nnnorm] using ha))⟩
     have hval : φ b - ψ b = ((‖z‖ : ℝ) : ℂ) := by
@@ -676,12 +769,12 @@ private lemma metricTopology_le_weakStar (L : ExtendedLipSeminorm A)
       L.mongeKantorovichEDist φ ψ < ⊤) :
     L.stateSpaceMetricTopology ≤ (inferInstance : TopologicalSpace (TauCeti.stateSpace A)) := by
   have hev : ∀ x : A, @Continuous (TauCeti.stateSpace A) ℂ L.stateSpaceMetricTopology _
-      (fun φ ↦ φ.1 x) := by
+      (fun φ ↦ φ.val x) := by
     intro x
     rw [@continuous_iff_continuousAt (TauCeti.stateSpace A) ℂ L.stateSpaceMetricTopology _]
     intro φ
-    change Tendsto (fun ψ : TauCeti.stateSpace A ↦ ψ.1 x)
-      (@nhds (TauCeti.stateSpace A) L.stateSpaceMetricTopology φ) (𝓝 (φ.1 x))
+    change Tendsto (fun ψ : TauCeti.stateSpace A ↦ ψ.val x)
+      (@nhds (TauCeti.stateSpace A) L.stateSpaceMetricTopology φ) (𝓝 (φ.val x))
     rw [(@Metric.nhds_basis_eball (TauCeti.stateSpace A) φ L.stateSpacePseudoEMetric).tendsto_iff
       Metric.nhds_basis_ball]
     intro ε hε
@@ -692,29 +785,30 @@ private lemma metricTopology_le_weakStar (L : ExtendedLipSeminorm A)
     have ha_lt : L a < ⊤ := ha_mem
     rcases eq_zero_or_pos (L a) with ha0 | hapos
     · refine ⟨1, one_pos, fun ψ _ ↦ ?_⟩
-      rw [Metric.mem_ball, dist_eq_norm, show ψ.1 x - φ.1 x = ψ.1 (x - a) - φ.1 (x - a) by
-        rw [map_sub, map_sub, apply_eq_of_map_eq_zero L (hfin ψ.1 ψ.2 φ.1 φ.2) ha0]; ring]
-      calc ‖ψ.1 (x - a) - φ.1 (x - a)‖ ≤ ‖ψ.1 (x - a)‖ + ‖φ.1 (x - a)‖ := norm_sub_le _ _
-        _ ≤ ‖x - a‖ + ‖x - a‖ := add_le_add (TauCeti.norm_apply_le_of_mem_stateSpace ψ.2 _)
-            (TauCeti.norm_apply_le_of_mem_stateSpace φ.2 _)
+      rw [Metric.mem_ball, dist_eq_norm, show ψ.val x - φ.val x = ψ.val (x - a) - φ.val (x - a) by
+        rw [map_sub, map_sub,
+          apply_eq_of_map_eq_zero L (hfin ψ.val ψ.property φ.val φ.property) ha0]; ring]
+      calc ‖ψ.val (x - a) - φ.val (x - a)‖ ≤ ‖ψ.val (x - a)‖ + ‖φ.val (x - a)‖ := norm_sub_le _ _
+        _ ≤ ‖x - a‖ + ‖x - a‖ := add_le_add (TauCeti.norm_apply_le_of_mem_stateSpace ψ.property _)
+            (TauCeti.norm_apply_le_of_mem_stateSpace φ.property _)
         _ < ε / 3 + ε / 3 := add_lt_add hax hax
         _ < ε := by linarith
     · let δ : ℝ≥0∞ := ENNReal.ofReal (ε / 3) / L a
       refine ⟨δ, ENNReal.div_pos (ENNReal.ofReal_pos.mpr (by positivity)).ne' ha_lt.ne,
         fun ψ hψ ↦ ?_⟩
-      have hmul_lt : L a * L.mongeKantorovichEDist ψ.1 φ.1 < ENNReal.ofReal (ε / 3) :=
+      have hmul_lt : L a * L.mongeKantorovichEDist ψ.val φ.val < ENNReal.ofReal (ε / 3) :=
         (ENNReal.mul_lt_mul_right hapos.ne' ha_lt.ne hψ).trans_eq
           (ENNReal.mul_div_cancel hapos.ne' ha_lt.ne)
       have ha_diff_enn :=
-        (nnnorm_sub_apply_le_mul_mongeKantorovichEDist L ψ.1 φ.1 hapos ha_lt).trans_lt hmul_lt
+        (nnnorm_sub_apply_le_mul_mongeKantorovichEDist L ψ.val φ.val hapos ha_lt).trans_lt hmul_lt
       rw [ENNReal.coe_nnreal_eq, coe_nnNorm] at ha_diff_enn
       have ha_diff := (ENNReal.ofReal_lt_ofReal_iff (by positivity)).mp ha_diff_enn
       rw [Metric.mem_ball, dist_eq_norm,
-        show ψ.1 x - φ.1 x = ψ.1 (x - a) + (ψ.1 a - φ.1 a) - φ.1 (x - a) by
+        show ψ.val x - φ.val x = ψ.val (x - a) + (ψ.val a - φ.val a) - φ.val (x - a) by
           rw [map_sub, map_sub]; ring]
-      have h1 := (TauCeti.norm_apply_le_of_mem_stateSpace ψ.2 (x - a)).trans_lt hax
-      have h3 := (TauCeti.norm_apply_le_of_mem_stateSpace φ.2 (x - a)).trans_lt hax
-      have h4 := (norm_sub_le (ψ.1 (x - a) + (ψ.1 a - φ.1 a)) (φ.1 (x - a))).trans
+      have h1 := (TauCeti.norm_apply_le_of_mem_stateSpace ψ.property (x - a)).trans_lt hax
+      have h3 := (TauCeti.norm_apply_le_of_mem_stateSpace φ.property (x - a)).trans_lt hax
+      have h4 := (norm_sub_le (ψ.val (x - a) + (ψ.val a - φ.val a)) (φ.val (x - a))).trans
         (add_le_add (norm_add_le _ _) le_rfl)
       linarith
   have hval : @Continuous (TauCeti.stateSpace A) (WeakDual ℂ A) L.stateSpaceMetricTopology _
@@ -768,29 +862,29 @@ theorem isCompactQuantumMetric_of_totallyBounded
   have hr_pos : (0 : ℝ) < r := NNReal.coe_pos.mpr (ENNReal.coe_pos.mp hr0)
   have hr3_pos : (0 : ℝ) < (r : ℝ) / 3 := by positivity
   obtain ⟨t, ht_fin, ht_cov⟩ := Metric.totallyBounded_iff.mp htb (r / 3) hr3_pos
-  have hnhds : ∀ᶠ ψ : TauCeti.stateSpace A in 𝓝 φ, ∀ b ∈ t, ‖ψ.1 b - φ.1 b‖ < (r : ℝ) / 3 := by
+  have hnhds : ∀ᶠ ψ : TauCeti.stateSpace A in 𝓝 φ, ∀ b ∈ t, ‖ψ.val b - φ.val b‖ < (r : ℝ) / 3 := by
     rw [ht_fin.eventually_all]
     intro b _
-    exact (continuous_norm.comp (((WeakDual.eval_continuous b).comp continuous_subtype_val).sub
+    exact (continuous_norm.comp ((WeakDual.continuous_eval continuous_subtypeVal b).sub
       continuous_const)).tendsto φ (gt_mem_nhds (by simpa using hr3_pos))
   filter_upwards [hnhds] with ψ hψ
   refine hεs (lt_of_le_of_lt ?_ hrε)
-  change L.mongeKantorovichEDist ψ.1 φ.1 ≤ r
-  rw [mongeKantorovichEDist_eq_sSup_selfAdjointUnitBall L ψ.2 φ.2]
+  change L.mongeKantorovichEDist ψ.val φ.val ≤ r
+  rw [mongeKantorovichEDist_eq_sSup_selfAdjointUnitBall L ψ.property φ.property]
   refine sSup_le ?_
   rintro _ ⟨a, ha, rfl⟩; dsimp only
   let b : A := a - μ a • (1 : A)
   obtain ⟨b₀, hb₀t, hdist_b⟩ := mem_iUnion₂.mp (ht_cov ⟨a, ha, rfl⟩)
   rw [Metric.mem_ball, dist_eq_norm] at hdist_b
   refine ENNReal.coe_le_coe.mpr ?_
-  change ‖ψ.1 a - φ.1 a‖ ≤ r
-  rw [← sub_apply_sub_smul_one ψ.2 φ.2 a (μ a),
-    show ψ.1 b - φ.1 b = ψ.1 (b - b₀) + (ψ.1 b₀ - φ.1 b₀) - φ.1 (b - b₀) by
-      rw [map_sub ψ.1 b b₀, map_sub φ.1 b b₀]; ring]
-  have h1 := (TauCeti.norm_apply_le_of_mem_stateSpace ψ.2 (b - b₀)).trans hdist_b.le
+  change ‖ψ.val a - φ.val a‖ ≤ r
+  rw [← sub_apply_sub_smul_one ψ.property φ.property a (μ a),
+    show ψ.val b - φ.val b = ψ.val (b - b₀) + (ψ.val b₀ - φ.val b₀) - φ.val (b - b₀) by
+      rw [map_sub ψ.val b b₀, map_sub φ.val b b₀]; ring]
+  have h1 := (TauCeti.norm_apply_le_of_mem_stateSpace ψ.property (b - b₀)).trans hdist_b.le
   have h2 := (hψ b₀ hb₀t).le
-  have h3 := (TauCeti.norm_apply_le_of_mem_stateSpace φ.2 (b - b₀)).trans hdist_b.le
-  have h4 := (norm_sub_le (ψ.1 (b - b₀) + (ψ.1 b₀ - φ.1 b₀)) (φ.1 (b - b₀))).trans
+  have h3 := (TauCeti.norm_apply_le_of_mem_stateSpace φ.property (b - b₀)).trans hdist_b.le
+  have h4 := (norm_sub_le (ψ.val (b - b₀) + (ψ.val b₀ - φ.val b₀)) (φ.val (b - b₀))).trans
     (add_le_add (norm_add_le _ _) le_rfl)
   linarith
 
@@ -809,59 +903,53 @@ theorem totallyBounded_of_isCompactQuantumMetric
   let S : Set A := L.centeredSelfAdjointUnitBall ν
   have hS_sa : ∀ b ∈ S, IsSelfAdjoint b := by
     rintro _ ⟨a, ⟨ha_sa, _⟩, rfl⟩
-    have hνa : IsSelfAdjoint (ν a) := by
-      rw [IsSelfAdjoint, ← map_star_of_mem_stateSpace hν a, ha_sa.star_eq]
+    have hνa : IsSelfAdjoint (ν a) := TauCeti.isSelfAdjoint_apply_of_mem_stateSpace hν ha_sa
     exact ha_sa.sub (by rw [IsSelfAdjoint, star_smul, star_one, hνa.star_eq])
   have hS0 : ∀ b ∈ S, (ν b).re = 0 := by
     rintro _ ⟨a, _, rfl⟩
     rw [map_sub, _root_.map_smul, smul_eq_mul, TauCeti.map_one_of_mem_stateSpace hν,
       mul_one, sub_self, Complex.zero_re]
   have hSlip : ∀ b ∈ S, ∀ φ ψ : TauCeti.stateSpace A,
-      ENNReal.ofReal |(φ.1 b).re - (ψ.1 b).re| ≤ L.mongeKantorovichEDist φ.1 ψ.1 := by
+      ENNReal.ofReal |(φ.val b).re - (ψ.val b).re| ≤ L.mongeKantorovichEDist φ.val ψ.val := by
     rintro _ ⟨a, ⟨_, ha_le⟩, rfl⟩ φ ψ
-    rw [← Complex.sub_re, sub_apply_sub_smul_one φ.2 ψ.2 a (ν a)]
-    calc ENNReal.ofReal |(φ.1 a - ψ.1 a).re|
-        ≤ ENNReal.ofReal ‖φ.1 a - ψ.1 a‖ := ENNReal.ofReal_le_ofReal (Complex.abs_re_le_norm _)
-      _ = (‖φ.1 a - ψ.1 a‖₊ : ℝ≥0∞) := by rw [ENNReal.coe_nnreal_eq, coe_nnNorm]
-      _ ≤ L.mongeKantorovichEDist φ.1 ψ.1 := nnnorm_sub_apply_le_mongeKantorovichEDist ha_le
+    rw [← Complex.sub_re, sub_apply_sub_smul_one φ.property ψ.property a (ν a)]
+    calc ENNReal.ofReal |(φ.val a - ψ.val a).re|
+        ≤ ENNReal.ofReal ‖φ.val a - ψ.val a‖ := ENNReal.ofReal_le_ofReal (Complex.abs_re_le_norm _)
+      _ = (‖φ.val a - ψ.val a‖₊ : ℝ≥0∞) := by rw [ENNReal.coe_nnreal_eq, coe_nnNorm]
+      _ ≤ L.mongeKantorovichEDist φ.val ψ.val := nnnorm_sub_apply_le_mongeKantorovichEDist ha_le
   let Φ : A → ((TauCeti.stateSpace A) →ᵇ ℝ) := fun x ↦
     BoundedContinuousFunction.mkOfCompact
-      ⟨fun φ ↦ (φ.1 x).re,
-        Complex.continuous_re.comp ((WeakDual.eval_continuous x).comp continuous_subtype_val)⟩
-  have hΦ_apply : ∀ (x : A) (φ : TauCeti.stateSpace A), Φ x φ = (φ.1 x).re := fun _ _ ↦ rfl
+      ⟨fun φ ↦ (φ.val x).re,
+        Complex.continuous_re.comp (WeakDual.continuous_eval continuous_subtypeVal x)⟩
+  have hΦ_apply : ∀ (x : A) (φ : TauCeti.stateSpace A), Φ x φ = (φ.val x).re := fun _ _ ↦ rfl
   have hΦ_dist : ∀ b₁ ∈ S, ∀ b₂ ∈ S, dist (Φ b₁) (Φ b₂) = dist b₁ b₂ := by
     intro b₁ hb₁ b₂ hb₂
     have hsub_sa : IsSelfAdjoint (b₁ - b₂) := (hS_sa b₁ hb₁).sub (hS_sa b₂ hb₂)
+    have : IsStarNormal (b₁ - b₂) := hsub_sa.isStarNormal
     rw [dist_eq_norm b₁ b₂]
     refine le_antisymm ?_ ?_
-    · rw [norm_eq_sSup_stateSpace_of_isSelfAdjoint hsub_sa]
-      have h0 : 0 ≤ sSup ((fun φ : WeakDual ℂ A ↦ ‖φ (b₁ - b₂)‖) '' TauCeti.stateSpace A) := by
-        rw [← norm_eq_sSup_stateSpace_of_isSelfAdjoint hsub_sa]; exact norm_nonneg _
-      refine (BoundedContinuousFunction.dist_le (f := Φ b₁) (g := Φ b₂) h0).mpr fun φ ↦ ?_
+    · refine (BoundedContinuousFunction.dist_le (norm_nonneg (b₁ - b₂))).mpr fun φ ↦ ?_
       rw [hΦ_apply, hΦ_apply, Real.dist_eq, ← Complex.sub_re, ← map_sub]
-      have habs : |(φ.1 (b₁ - b₂)).re| = ‖φ.1 (b₁ - b₂)‖ := by
-        conv_rhs => rw [apply_eq_re_of_mem_stateSpace φ.2 hsub_sa, Complex.norm_real,
+      have habs : |(φ.val (b₁ - b₂)).re| = ‖φ.val (b₁ - b₂)‖ := by
+        conv_rhs => rw [apply_eq_re_of_mem_stateSpace φ.property hsub_sa, Complex.norm_real,
           Real.norm_eq_abs]
       rw [habs]
-      exact le_csSup
-        ⟨‖b₁ - b₂‖, by rintro _ ⟨ψ, hψ, rfl⟩; exact TauCeti.norm_apply_le_of_mem_stateSpace hψ _⟩
-        ⟨φ.1, φ.2, rfl⟩
-    · rw [norm_eq_sSup_stateSpace_of_isSelfAdjoint hsub_sa]
-      refine csSup_le ⟨‖ν (b₁ - b₂)‖, ν, hν, rfl⟩ ?_
-      rintro _ ⟨φ, hφ, rfl⟩; dsimp only
-      let φ' : TauCeti.stateSpace A := ⟨φ, hφ⟩
-      have habs : ‖φ (b₁ - b₂)‖ = dist (Φ b₁ φ') (Φ b₂ φ') := by
+      exact TauCeti.norm_apply_le_of_mem_stateSpace φ.property _
+    · rw [TauCeti.norm_eq_iSup_norm_apply_stateSpace_of_isStarNormal (b₁ - b₂)]
+      have : Nonempty (TauCeti.stateSpace A) := ⟨⟨ν, hν⟩⟩
+      refine ciSup_le fun φ ↦ ?_
+      have habs : ‖φ.val (b₁ - b₂)‖ = dist (Φ b₁ φ) (Φ b₂ φ) := by
         rw [hΦ_apply, hΦ_apply, Real.dist_eq, ← Complex.sub_re, ← map_sub]
-        conv_lhs => rw [apply_eq_re_of_mem_stateSpace hφ hsub_sa, Complex.norm_real,
+        conv_lhs => rw [apply_eq_re_of_mem_stateSpace φ.property hsub_sa, Complex.norm_real,
           Real.norm_eq_abs]
-      rw [habs]; exact BoundedContinuousFunction.dist_coe_le_dist φ'
+      rw [habs]; exact BoundedContinuousFunction.dist_coe_le_dist φ
   have hopen_ball : ∀ (φ : TauCeti.stateSpace A) (ε : ℝ≥0∞),
-      IsOpen {ψ : TauCeti.stateSpace A | L.mongeKantorovichEDist φ.1 ψ.1 < ε} := by
+      IsOpen {ψ : TauCeti.stateSpace A | L.mongeKantorovichEDist φ.val ψ.val < ε} := by
     intro φ ε
-    have heq : {ψ : TauCeti.stateSpace A | L.mongeKantorovichEDist φ.1 ψ.1 < ε} =
+    have heq : {ψ : TauCeti.stateSpace A | L.mongeKantorovichEDist φ.val ψ.val < ε} =
         @Metric.eball (TauCeti.stateSpace A) pm.toEDist φ ε := by
       ext ψ; simp only [Set.mem_ofPred_eq, Metric.mem_eball]
-      change L.mongeKantorovichEDist φ.1 ψ.1 < ε ↔ L.mongeKantorovichEDist ψ.1 φ.1 < ε
+      change L.mongeKantorovichEDist φ.val ψ.val < ε ↔ L.mongeKantorovichEDist ψ.val φ.val < ε
       rw [L.mongeKantorovichEDist_comm]
     rw [heq]
     exact @Eq.ndrec (TopologicalSpace (TauCeti.stateSpace A)) L.stateSpaceMetricTopology
@@ -871,41 +959,42 @@ theorem totallyBounded_of_isCompactQuantumMetric
       (inferInstance : TopologicalSpace (TauCeti.stateSpace A)) htop
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
     (fun φ : TauCeti.stateSpace A ↦
-      {ψ : TauCeti.stateSpace A | L.mongeKantorovichEDist φ.1 ψ.1 < 1})
+      {ψ : TauCeti.stateSpace A | L.mongeKantorovichEDist φ.val ψ.val < 1})
     (fun φ ↦ hopen_ball φ 1) fun φ _ ↦ mem_iUnion.mpr ⟨φ, by simp⟩
-  let fsup : TauCeti.stateSpace A → ℝ≥0∞ := fun ω ↦ L.mongeKantorovichEDist ω.1 ν
+  let fsup : TauCeti.stateSpace A → ℝ≥0∞ := fun ω ↦ L.mongeKantorovichEDist ω.val ν
   let D : ℝ≥0∞ := t.sup fsup + 1
   have hD_lt : D < ⊤ := ENNReal.add_lt_top.mpr
     ⟨(Finset.sup_lt_iff (bot_lt_iff_ne_bot.mpr ENNReal.top_ne_zero)).mpr fun φ _ ↦
-      hfin φ.1 φ.2 ν hν, ENNReal.one_lt_top⟩
+      hfin φ.val φ.property ν hν, ENNReal.one_lt_top⟩
   let M : ℝ := D.toReal
-  have hD_le : ∀ φ : TauCeti.stateSpace A, L.mongeKantorovichEDist φ.1 ν ≤ ENNReal.ofReal M := by
+  have hD_le : ∀ φ : TauCeti.stateSpace A, L.mongeKantorovichEDist φ.val ν ≤ ENNReal.ofReal M := by
     intro φ; rw [ENNReal.ofReal_toReal hD_lt.ne]
     obtain ⟨χ, hχt, hχφ⟩ := mem_iUnion₂.mp (ht (mem_univ φ))
-    calc L.mongeKantorovichEDist φ.1 ν
-        ≤ L.mongeKantorovichEDist φ.1 χ.1 + L.mongeKantorovichEDist χ.1 ν :=
-          L.mongeKantorovichEDist_triangle φ.1 χ.1 ν
-      _ = L.mongeKantorovichEDist χ.1 φ.1 + fsup χ := by rw [L.mongeKantorovichEDist_comm]
+    calc L.mongeKantorovichEDist φ.val ν
+        ≤ L.mongeKantorovichEDist φ.val χ.val + L.mongeKantorovichEDist χ.val ν :=
+          L.mongeKantorovichEDist_triangle φ.val χ.val ν
+      _ = L.mongeKantorovichEDist χ.val φ.val + fsup χ := by rw [L.mongeKantorovichEDist_comm]
       _ ≤ 1 + t.sup fsup := add_le_add (le_of_lt hχφ) (Finset.le_sup hχt)
       _ = D := add_comm _ _
   have hin_s : ∀ (f : (TauCeti.stateSpace A) →ᵇ ℝ) (φ : TauCeti.stateSpace A),
       f ∈ Φ '' S → f φ ∈ Metric.closedBall (0 : ℝ) M := by
     rintro _ φ ⟨b, hb, rfl⟩
     rw [Metric.mem_closedBall, Real.dist_eq, sub_zero, hΦ_apply,
-      ← sub_zero (φ.1 b).re, ← hS0 b hb]
+      ← sub_zero (φ.val b).re, ← hS0 b hb]
     exact (ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg).mp
       ((hSlip b hb φ ⟨ν, hν⟩).trans (hD_le φ))
   have hequi : Equicontinuous ((↑) : (Φ '' S) → TauCeti.stateSpace A → ℝ) := by
     intro φ; rw [Metric.equicontinuousAt_iff_pair]; intro ε hε
-    refine ⟨{ψ : TauCeti.stateSpace A | L.mongeKantorovichEDist φ.1 ψ.1 < ENNReal.ofReal (ε / 3)},
+    refine ⟨{ψ : TauCeti.stateSpace A | L.mongeKantorovichEDist φ.val ψ.val < ENNReal.ofReal
+      (ε / 3)},
       IsOpen.mem_nhds (hopen_ball φ _) (by simp [hε]), ?_⟩
     rintro ψ₁ hψ₁ ψ₂ hψ₂ ⟨_, ⟨b, hb, rfl⟩⟩
-    have hd12 : L.mongeKantorovichEDist ψ₁.1 ψ₂.1 < ENNReal.ofReal (2 * ε / 3) := by
-      calc L.mongeKantorovichEDist ψ₁.1 ψ₂.1
-          ≤ L.mongeKantorovichEDist ψ₁.1 φ.1 + L.mongeKantorovichEDist φ.1 ψ₂.1 :=
+    have hd12 : L.mongeKantorovichEDist ψ₁.val ψ₂.val < ENNReal.ofReal (2 * ε / 3) := by
+      calc L.mongeKantorovichEDist ψ₁.val ψ₂.val
+          ≤ L.mongeKantorovichEDist ψ₁.val φ.val + L.mongeKantorovichEDist φ.val ψ₂.val :=
             L.mongeKantorovichEDist_triangle _ _ _
-        _ = L.mongeKantorovichEDist φ.1 ψ₁.1 + L.mongeKantorovichEDist φ.1 ψ₂.1 := by
-            rw [L.mongeKantorovichEDist_comm ψ₁.1 φ.1]
+        _ = L.mongeKantorovichEDist φ.val ψ₁.val + L.mongeKantorovichEDist φ.val ψ₂.val := by
+            rw [L.mongeKantorovichEDist_comm ψ₁.val φ.val]
         _ < ENNReal.ofReal (ε / 3) + ENNReal.ofReal (ε / 3) := ENNReal.add_lt_add hψ₁ hψ₂
         _ = ENNReal.ofReal (2 * ε / 3) := by
             rw [← ENNReal.ofReal_add (by positivity) (by positivity)]; ring_nf
@@ -917,12 +1006,12 @@ theorem totallyBounded_of_isCompactQuantumMetric
     BoundedContinuousFunction.arzela_ascoli (Metric.closedBall (0 : ℝ) M)
       (isCompact_closedBall 0 M) (Φ '' S) hin_s hequi
   have hΦ_iso : Isometry (S.domRestrict Φ) :=
-    Isometry.of_dist_eq fun b₁ b₂ ↦ hΦ_dist b₁ b₁.2 b₂ b₂.2
+    Isometry.of_dist_eq fun b₁ b₂ ↦ hΦ_dist b₁ b₁.property b₂ b₂.property
   have htb_univ : TotallyBounded (univ : Set S) :=
     (totallyBounded_image_iff hΦ_iso.isUniformInducing).mp (by
       rw [image_univ, range_domRestrict]
       exact totallyBounded_closure.mp hcomp_cl.totallyBounded)
-  simpa using htb_univ.image isUniformEmbedding_subtype_val.uniformContinuous
+  simpa using htb_univ.image isUniformEmbedding_subtypeVal.uniformContinuous
 
 /-- **Rieffel's Compact Quantum Metric Space Criterion**: for an extended Lip-seminorm `L` on a
 unital $C^*$-algebra `A` with norm-dense Lipschitz domain and a base state
@@ -943,6 +1032,7 @@ section TwoPointWitness
 
 /-- The discrete two-point Lip-seminorm `L (z, w) = ‖z - w‖₊` on the unital $C^*$-algebra
 `ℂ × ℂ`. -/
+@[expose]
 def twoPointLipSeminorm : ExtendedLipSeminorm (ℂ × ℂ) where
   toFun p := (‖p.1 - p.2‖₊ : ℝ≥0∞)
   map_zero' := by simp
@@ -984,10 +1074,10 @@ def fstTwoPointState : WeakDual ℂ (ℂ × ℂ) := StrongDual.toWeakDual (.fst 
 def sndTwoPointState : WeakDual ℂ (ℂ × ℂ) := StrongDual.toWeakDual (.snd ℂ ℂ ℂ)
 
 /-- Evaluation formula for `fstTwoPointState`. -/
-@[simp, grind =] theorem fstTwoPointState_apply (p : ℂ × ℂ) : fstTwoPointState p = p.1 := rfl
+@[simp, grind =] theorem fstTwoPointState_apply (p : ℂ × ℂ) : fstTwoPointState p = p.1 := by rfl
 
 /-- Evaluation formula for `sndTwoPointState`. -/
-@[simp, grind =] theorem sndTwoPointState_apply (p : ℂ × ℂ) : sndTwoPointState p = p.2 := rfl
+@[simp, grind =] theorem sndTwoPointState_apply (p : ℂ × ℂ) : sndTwoPointState p = p.2 := by rfl
 
 /-- `fstTwoPointState` belongs to `TauCeti.stateSpace (ℂ × ℂ)`. -/
 theorem fstTwoPointState_mem_stateSpace : fstTwoPointState ∈ TauCeti.stateSpace (ℂ × ℂ) :=
@@ -1052,7 +1142,7 @@ def sumTwoPointLipSeminorm : ExtendedLipSeminorm (ℂ × ℂ) where
 /-- Evaluation formula for `sumTwoPointLipSeminorm`. -/
 @[simp, grind =]
 theorem sumTwoPointLipSeminorm_apply (p : ℂ × ℂ) :
-    sumTwoPointLipSeminorm p = (‖p.1 + p.2‖₊ : ℝ≥0∞) := rfl
+    sumTwoPointLipSeminorm p = (‖p.1 + p.2‖₊ : ℝ≥0∞) := by rfl
 
 /-- `sumTwoPointLipSeminorm` does **not** satisfy the Leibniz inequality on `ℂ × ℂ`, evaluated at
 `a = b = (1, -1)` (negative witness). -/

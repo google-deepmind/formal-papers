@@ -32,6 +32,11 @@ Lean axioms):
 - `PaperLib.PDE.exists_volterraPair_horizon`,
   `PaperLib.PDE.exists_isOnePhaseStefanSolution_normalized`.
 
+## References
+
+* Shumon Koga, Cenk Demir, Miroslav Krstic, *Event-Triggered Safe Stabilizing Boundary Control
+  for the Stefan PDE System with Actuator Dynamics*, arXiv:2210.01454 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

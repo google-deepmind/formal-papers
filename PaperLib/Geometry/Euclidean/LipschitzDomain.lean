@@ -43,6 +43,11 @@ positive (open balls) and negative (planar quadratic cusp) witnesses.
   `MeasureTheory.IsBoundedLipschitzDomain.euclideanHasLipschitzBoundary`: bridges from upstream
   Sobolev and Maxwell boundary-chart Lipschitz domain predicates to
   `EuclideanGeometry.HasLipschitzBoundary`.
+
+## References
+
+* Gennaro Auricchio, Marco Veneroni, *On the Structure of Optimal Transportation Plans between
+  Discrete Measures*, arXiv:2104.13106 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,7 +211,7 @@ theorem HasLipschitzBoundary.hasUniformConeProperty
   · refine ⟨Real.pi / 4, 1, hasUniformConeProperty_iff.mpr
       ⟨by positivity, by linarith [Real.pi_pos], zero_lt_one, fun y hy ↦ ?_⟩⟩
     simp [hfr_empty] at hy
-  · have hfr_ne : (frontier Ω).Nonempty := Set.nonempty_iff_ne_empty.mpr hfr_empty
+  · have hfr_ne : (frontier Ω).Nonempty := Set.ne_empty_iff_nonempty.mp hfr_empty
     have hfr_sub : frontier Ω ⊆ closure Ω := by
       rw [hΩ_open.frontier_eq]
       exact Set.sdiff_subset
@@ -216,17 +221,17 @@ theorem HasLipschitzBoundary.hasUniformConeProperty
         ∃ (u : V) (_ : ‖u‖ = 1) (r h : ℝ) (_ : 0 < r) (_ : 0 < h)
           (M : ℝ≥0) (γ : V → ℝ),
           LipschitzWith M γ ∧
-          ∀ y : V, ‖orthComplProj u (y - z.1)‖ < r → |⟪u, y - z.1⟫_ℝ| < h →
-            (y ∈ Ω ↔ γ (orthComplProj u (y - z.1)) < ⟪u, y - z.1⟫_ℝ) :=
-      fun z ↦ hΩ_lip.exists_chart z.2
+          ∀ y : V, ‖orthComplProj u (y - z.val)‖ < r → |⟪u, y - z.val⟫_ℝ| < h →
+            (y ∈ Ω ↔ γ (orthComplProj u (y - z.val)) < ⟪u, y - z.val⟫_ℝ) :=
+      fun z ↦ hΩ_lip.exists_chart z.property
     classical
     choose u hu r h hr hh M γ hγ hchart using hcharts_sub
     let ρ : frontier Ω → ℝ := fun z ↦ min (r z / 2) (h z / 2)
     have hρ_pos : ∀ z : frontier Ω, 0 < ρ z := fun z ↦ lt_min (half_pos (hr z)) (half_pos (hh z))
-    have hcov : frontier Ω ⊆ ⋃ z : frontier Ω, Metric.ball z.1 (ρ z / 2) := fun y hy ↦
+    have hcov : frontier Ω ⊆ ⋃ z : frontier Ω, Metric.ball z.val (ρ z / 2) := fun y hy ↦
       Set.mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (half_pos (hρ_pos ⟨y, hy⟩))⟩
     obtain ⟨t, ht_cov⟩ := hfr_compact.elim_finite_subcover
-      (fun z : frontier Ω ↦ Metric.ball z.1 (ρ z / 2)) (fun _ ↦ Metric.isOpen_ball) hcov
+      (fun z : frontier Ω ↦ Metric.ball z.val (ρ z / 2)) (fun _ ↦ Metric.isOpen_ball) hcov
     have ht_ne : t.Nonempty := by
       rcases hfr_ne with ⟨y₀, hy₀⟩
       have hy₀_mem := ht_cov hy₀
@@ -238,7 +243,7 @@ theorem HasLipschitzBoundary.hasUniformConeProperty
       rw [← Real.arctan_zero]
       exact Real.arctan_strictMono (by positivity)
     have hθ_lt : θ < Real.pi / 2 := Real.arctan_lt_pi_div_two _
-    have ht_cov' : frontier Ω ⊆ ⋃ z : t, Metric.ball z.1.1 (ρ z.1 / 2) := by
+    have ht_cov' : frontier Ω ⊆ ⋃ z : t, Metric.ball z.val.val (ρ z.val / 2) := by
       intro y hy
       have hy' := ht_cov hy
       simp only [Set.mem_iUnion, exists_prop] at hy' ⊢
@@ -250,7 +255,7 @@ theorem HasLipschitzBoundary.hasUniformConeProperty
     have hε_pos : 0 < ε := half_pos hε_cov_pos
     refine ⟨θ, ε, hasUniformConeProperty_iff.mpr ⟨hθ_pos, hθ_lt, hε_pos, fun y hy ↦ ?_⟩⟩
     obtain ⟨⟨z, hzt⟩, hball_cov⟩ := hleb y hy
-    have hball_sub : Metric.ball y (2 * ε) ⊆ Metric.ball z.1 (ρ z) := by
+    have hball_sub : Metric.ball y (2 * ε) ⊆ Metric.ball z.val (ρ z) := by
       have h2ε : 2 * ε = ε_cov := by dsimp [ε]; ring
       rw [h2ε]
       exact hball_cov.trans (Metric.ball_subset_ball (half_le_self (hρ_pos z).le))
@@ -913,17 +918,17 @@ theorem exists_tubeChain_of_hasUniformConeProperty
     set r_coeff : ℝ := min (1 / 2) ((1 / 2) * Real.sin θ)
     have hr_coeff_pos : 0 < r_coeff := lt_min (by norm_num) (mul_pos (by norm_num) hsin_pos)
     have hcl_compact : IsCompact (closure Ω) := hΩ_bdd.isCompact_closure
-    have hcov : closure Ω ⊆ ⋃ z : closure Ω, Metric.ball z.1 (δ₀ / 2) := fun x hx ↦
+    have hcov : closure Ω ⊆ ⋃ z : closure Ω, Metric.ball z.val (δ₀ / 2) := fun x hx ↦
       Set.mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (half_pos hδ₀_pos)⟩
     obtain ⟨t, ht_cov⟩ := hcl_compact.elim_finite_subcover
-      (fun z : closure Ω ↦ Metric.ball z.1 (δ₀ / 2)) (fun _ ↦ Metric.isOpen_ball) hcov
+      (fun z : closure Ω ↦ Metric.ball z.val (δ₀ / 2)) (fun _ ↦ Metric.isOpen_ball) hcov
     have ht_ne : t.Nonempty := by
       obtain ⟨w, hw⟩ := hΩ_conn.nonempty
       have hw' := ht_cov (subset_closure hw)
       simp only [Set.mem_iUnion, exists_prop] at hw'
       exact ⟨hw'.choose, hw'.choose_spec.1⟩
     have hanchor_exists : ∀ z : t,
-        ∃ p ∈ Ω, ∀ ⦃x₀ : V⦄, x₀ ∈ closure Ω → x₀ ∈ Metric.ball z.1.1 (δ₀ / 2) →
+        ∃ p ∈ Ω, ∀ ⦃x₀ : V⦄, x₀ ∈ closure Ω → x₀ ∈ Metric.ball z.val.val (δ₀ / 2) →
           ∀ ⦃α : ℝ⦄, 0 < α → α ≤ 1 →
             ∃ (m : ℕ) (q : Fin (m + 1) → V),
               1 ≤ m ∧ m ≤ 2 ∧
@@ -934,7 +939,7 @@ theorem exists_tubeChain_of_hasUniformConeProperty
                 Metric.ball ((1 - t) • q k.castSucc + t • q k.succ)
                   (r_coeff * α * δ₀) ⊆ Ω :=
       fun z ↦ exists_anchor_tube_of_mem_closure hΩ_open hΩ_ne hcone hδ₀_pos
-        (min_le_left _ _) z.1.2
+        (min_le_left _ _) z.val.property
     choose p hp_mem hanchor using hanchor_exists
     have hmid_exists : ∀ ij : t × t,
         ∃ (m : ℕ) (γ : Fin (m + 1) → V) (r : ℝ),

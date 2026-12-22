@@ -325,7 +325,7 @@ private lemma tangentialTrace_eq_sum_stdOrthonormalBasis {n : ℕ}
         x - inner ℝ u x • u := by
       rw [← hrep]; refine Finset.sum_congr rfl fun j _ ↦ congrArg (· • (b j : Euc[n + 1])) ?_
       rw [inner_sub_right, real_inner_smul_right,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b j).2, mul_zero, sub_zero]
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b j).property, mul_zero, sub_zero]
     rw [hrep', add_sub_cancel]
   have hterm : ∀ i : Fin (n + 1), inner ℝ (L e[i]) e[i] = inner ℝ (L (inner ℝ u e[i] • e[i])) u +
       ∑ j, inner ℝ (L (inner ℝ (b j : Euc[n + 1]) e[i] • e[i])) (b j) := fun i ↦ by
@@ -351,7 +351,8 @@ private lemma tangentialTrace_congr_orth {n : ℕ} {L₁ L₂ : Euc[n + 1] →L[
     tangentialTrace_eq_sum_stdOrthonormalBasis L₂ hu]
   exact Finset.sum_congr rfl fun j _ ↦ by
     rw [horth _ (real_inner_comm _ u ▸
-      Submodule.mem_orthogonal_singleton_iff_inner_left.mp (stdOrthonormalBasis ℝ (ℝ ∙ u)ᗮ j).2)]
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp (stdOrthonormalBasis ℝ
+          (ℝ ∙ u)ᗮ j).property)]
 
 private lemma fderiv_ext_eq_on_orth {n : ℕ} {Ω W₁ W₂ : Set Euc[n + 1]} {x : Euc[n + 1]}
     {ν νExt₁ νExt₂ : Euc[n + 1] → Euc[n + 1]} (hν : IsOutwardUnitNormal Ω ν) (hx : x ∈ frontier Ω)
@@ -615,7 +616,8 @@ theorem IsC2BoundedOpen.enclosing_sphere_meanCurvature_ge {n : ℕ} {Ω : Set Eu
           nsmul_eq_mul]
     _ ≤ ∑ j, inner ℝ (fderiv ℝ ν₀ x₀ (b j)) (b j) := Finset.sum_le_sum fun j _ ↦
         hfderiv_ν₀ (b j) ((Submodule.norm_coe (b j)).trans (b.orthonormal.1 j))
-          (real_inner_comm _ u₀ ▸ Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b j).2)
+          (real_inner_comm _ u₀ ▸ Submodule.mem_orthogonal_singleton_iff_inner_left.mp
+              (b j).property)
 
 /-- Every `C^2` bounded nonempty open set `Ω ⊆ ℝ^{n+1}` (`n ≥ 1`) has `x ∈ ∂Ω` with `H x > 0`. -/
 theorem IsC2BoundedOpen.exists_pos_meanCurvature {n : ℕ} (hn : 1 ≤ n) {Ω : Set Euc[n + 1]}

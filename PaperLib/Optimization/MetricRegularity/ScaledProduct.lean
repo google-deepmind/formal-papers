@@ -561,9 +561,9 @@ theorem exists_ekeland_on_complete_graph_scaledProdDist
   have : CompleteSpace {p : ScaledProd ξ X Y // (p.fst, p.snd) ∈ SetValuedMap.graph F} :=
     completeSpace_scaledProd_subtype_of_isComplete hF
   let φ : {p : ScaledProd ξ X Y // (p.fst, p.snd) ∈ SetValuedMap.graph F} → ℝ :=
-    fun p ↦ dist p.1.snd y
+    fun p ↦ dist p.val.snd y
   have hφ_cont : Continuous φ :=
-    (ScaledProd.continuous_snd.comp continuous_subtype_val).dist continuous_const
+    (ScaledProd.continuous_snd.comp continuous_subtypeVal).dist continuous_const
   have hφ_bdd : BddBelow (Set.range φ) := ⟨0, by rintro _ ⟨p, rfl⟩; exact dist_nonneg⟩
   have : Nonempty {p : ScaledProd ξ X Y // (p.fst, p.snd) ∈ SetValuedMap.graph F} :=
     ⟨⟨⟨x₀, v₀⟩, hx₀⟩⟩

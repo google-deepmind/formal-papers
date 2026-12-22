@@ -50,6 +50,11 @@ This module develops first-order variational analysis at infinity in real inner 
   `VariationalAnalysis.horizonSubdiffAtInfinity_charIndicator`.
 - `VariationalAnalysis.IsLipschitzAtInfinity`, `VariationalAnalysis.isLipschitzAtInfinity_def`,
   `VariationalAnalysis.isLipschitzAtInfinity_iff`.
+
+## References
+
+* Nguyen Van Tuyen, *On error bounds and optimality conditions at infinity*, arXiv:2311.01758
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

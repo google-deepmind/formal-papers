@@ -1,7 +1,9 @@
 module
 
-public import CslibFrontier.Computability.DecisionTree.Composition
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Nat.Log
+import Mathlib.Data.Fintype.Card
 
 /-!
 # Black-Box Total Search Complexity Classes $\mathsf{TFNP}^{\mathrm{dt}}$ and
@@ -9,7 +11,7 @@ $\mathsf{FP}^{\mathrm{dt}}$
 
 This module develops batch tuple-query combinators, polylogarithmic depth-combination bounds, and
 the black-box decision-tree total search complexity classes $\mathsf{TFNP}^{\mathrm{dt}}$ and
-$\mathsf{FP}^{\mathrm{dt}}$ over `Cslib.DecisionTree` under standard Lean axioms.
+$\mathsf{FP}^{\mathrm{dt}}$ over `DecisionTree` under standard Lean axioms.
 
 Given an instance index type `ι`, an indexed black-box Boolean search problem
 `SearchProblem ι` specifies for each `i : ι` an input bitstring length `inputLen i : ℕ`, a
@@ -23,7 +25,7 @@ polylogarithmic in `inputLen i`.
 ## Main definitions
 
 * `PaperLib.QueryComplexity.queryVec`: non-adaptive batch decision tree reading `m` specified
-  coordinates from a Boolean oracle `ι → Bool` via `Cslib.DecisionTree.seqFin`.
+  coordinates from a Boolean oracle `ι → Bool` via `DecisionTree.seqFin`.
 * `PaperLib.QueryComplexity.SearchProblem`: indexed black-box Boolean search problem family.
 * `PaperLib.QueryComplexity.SearchProblem.IsTotal`,
   `PaperLib.QueryComplexity.SearchProblem.InTFNPdt`,
@@ -67,20 +69,205 @@ public section
 
 namespace PaperLib.QueryComplexity
 
+/-- Deterministic Boolean-oracle decision tree querying indices `ι` and returning outputs in `β`. -/
+inductive DecisionTree (ι β : Type*) where
+  /-- Leaf returning a constant output value `o`. -/
+  | leaf (o : β) : DecisionTree ι β
+  /-- Internal node querying index `i`, branching to `lo` on `false` and `hi` on `true`. -/
+  | node (i : ι) (lo hi : DecisionTree ι β) : DecisionTree ι β
+
+namespace DecisionTree
+
+/-- Evaluate a decision tree on a Boolean oracle `x : ι → Bool`. -/
+@[expose] def eval {ι β : Type*} : DecisionTree ι β → (ι → Bool) → β
+  | .leaf o, _ => o
+  | .node i lo hi, x => if x i then hi.eval x else lo.eval x
+
+@[simp] theorem eval_leaf {ι β : Type*} (o : β) (x : ι → Bool) :
+    (DecisionTree.leaf o : DecisionTree ι β).eval x = o := rfl
+
+@[simp] theorem eval_node {ι β : Type*} (i : ι) (lo hi : DecisionTree ι β) (x : ι → Bool) :
+    (DecisionTree.node i lo hi).eval x = if x i then hi.eval x else lo.eval x := rfl
+
+/-- Worst-case depth (query count) of a decision tree. -/
+@[expose] def depth {ι β : Type*} : DecisionTree ι β → ℕ
+  | .leaf _ => 0
+  | .node _ lo hi => max lo.depth hi.depth + 1
+
+@[simp] theorem depth_leaf {ι β : Type*} (o : β) :
+    (DecisionTree.leaf o : DecisionTree ι β).depth = 0 := rfl
+
+@[simp] theorem depth_node {ι β : Type*} (i : ι) (lo hi : DecisionTree ι β) :
+    (DecisionTree.node i lo hi).depth = max lo.depth hi.depth + 1 := rfl
+
+/-- Weighted query cost along the execution path on oracle `x`. -/
+@[expose] def weightedCost {ι β : Type*} : DecisionTree ι β → (ι → ℕ) → (ι → Bool) → ℕ
+  | .leaf _, _, _ => 0
+  | .node i lo hi, w, x => w i + if x i then hi.weightedCost w x else lo.weightedCost w x
+
+@[simp] theorem weightedCost_leaf {ι β : Type*} (o : β) (w : ι → ℕ) (x : ι → Bool) :
+    (DecisionTree.leaf o : DecisionTree ι β).weightedCost w x = 0 := rfl
+
+@[simp] theorem weightedCost_node {ι β : Type*} (i : ι) (lo hi : DecisionTree ι β)
+    (w : ι → ℕ) (x : ι → Bool) :
+    (DecisionTree.node i lo hi).weightedCost w x =
+      w i + if x i then hi.weightedCost w x else lo.weightedCost w x := rfl
+
+/-- Unweighted executed path query cost on oracle `x`. -/
+@[expose] def cost {ι β : Type*} (t : DecisionTree ι β) (x : ι → Bool) : ℕ :=
+  t.weightedCost (fun _ ↦ 1) x
+
+theorem cost_le_depth {ι β : Type*} (t : DecisionTree ι β) (x : ι → Bool) :
+    t.cost x ≤ t.depth := by
+  induction t with
+  | leaf _ => exact Nat.zero_le _
+  | node i lo hi ihlo ihhi =>
+    simp only [cost, weightedCost_node, depth_node] at ihlo ihhi ⊢
+    split_ifs <;> omega
+
+/-- Worst-case weighted depth of a decision tree. -/
+@[expose] def weightedDepth {ι β : Type*} : DecisionTree ι β → (ι → ℕ) → ℕ
+  | .leaf _, _ => 0
+  | .node i lo hi, w => w i + max (lo.weightedDepth w) (hi.weightedDepth w)
+
+theorem weightedDepth_le_depth_mul {ι β : Type*} (t : DecisionTree ι β) {w : ι → ℕ} {d : ℕ}
+    (hw : ∀ i, w i ≤ d) : t.weightedDepth w ≤ t.depth * d := by
+  induction t with
+  | leaf _ => simp [weightedDepth]
+  | node i lo hi ihlo ihhi =>
+    simp only [weightedDepth, depth_node, Nat.add_mul, Nat.one_mul]
+    have h1 := hw i
+    have h2 : max (lo.weightedDepth w) (hi.weightedDepth w) ≤ max lo.depth hi.depth * d :=
+      max_le (ihlo.trans (Nat.mul_le_mul_right d (le_max_left _ _)))
+        (ihhi.trans (Nat.mul_le_mul_right d (le_max_right _ _)))
+    omega
+
+/-- Finite set of coordinates queried on oracle `x`. -/
+@[expose] def queries {ι β : Type*} [DecidableEq ι] : DecisionTree ι β → (ι → Bool) → Finset ι
+  | .leaf _, _ => ∅
+  | .node i lo hi, x => insert i (if x i then hi.queries x else lo.queries x)
+
+theorem card_queries_le_depth {ι β : Type*} [DecidableEq ι] (t : DecisionTree ι β) (x : ι → Bool) :
+    (t.queries x).card ≤ t.depth := by
+  induction t with
+  | leaf _ => rw [queries]; exact Nat.zero_le _
+  | node i lo hi ihlo ihhi =>
+    rw [queries, depth_node]
+    have hcard := Finset.card_insert_le i (if x i then hi.queries x else lo.queries x)
+    split_ifs at hcard ⊢ <;> omega
+
+theorem eval_eq_of_forall_mem_queries {ι β : Type*} [DecidableEq ι] (t : DecisionTree ι β)
+    {x y : ι → Bool} (h : ∀ i ∈ t.queries x, y i = x i) : t.eval y = t.eval x := by
+  induction t with
+  | leaf _ => rfl
+  | node i lo hi ihlo ihhi =>
+    have hi_eq : y i = x i := h i (by simp [queries])
+    simp only [eval_node, hi_eq]
+    split_ifs with hx
+    · exact ihhi fun j hj ↦ h j (by simp [queries, hx, hj])
+    · exact ihlo fun j hj ↦ h j (by simp [queries, hx, hj])
+
+/-- Monadic continuation (sequential composition) of decision trees. -/
+@[expose] def bind {ι β γ : Type*} : DecisionTree ι β → (β → DecisionTree ι γ) → DecisionTree ι γ
+  | .leaf o, f => f o
+  | .node i lo hi, f => .node i (lo.bind f) (hi.bind f)
+
+@[simp] theorem eval_bind {ι β γ : Type*} (t : DecisionTree ι β) (f : β → DecisionTree ι γ)
+    (x : ι → Bool) : (t.bind f).eval x = (f (t.eval x)).eval x := by
+  induction t with
+  | leaf _ => rfl
+  | node i lo hi ihlo ihhi =>
+    simp only [bind, eval_node]
+    split_ifs <;> assumption
+
+theorem weightedCost_bind {ι β γ : Type*} (t : DecisionTree ι β) (f : β → DecisionTree ι γ)
+    (w : ι → ℕ) (x : ι → Bool) :
+    (t.bind f).weightedCost w x = t.weightedCost w x + (f (t.eval x)).weightedCost w x := by
+  induction t with
+  | leaf _ => simp [bind]
+  | node i lo hi ihlo ihhi =>
+    simp only [bind, weightedCost_node, eval_node]
+    split_ifs
+    · rw [ihhi, Nat.add_assoc]
+    · rw [ihlo, Nat.add_assoc]
+
+theorem depth_bind_le {ι β γ : Type*} (t : DecisionTree ι β) (f : β → DecisionTree ι γ) {d : ℕ}
+    (hf : ∀ o, (f o).depth ≤ d) : (t.bind f).depth ≤ t.depth + d := by
+  induction t with
+  | leaf o => simpa [bind] using hf o
+  | node i lo hi ihlo ihhi =>
+    simp only [bind, depth_node]
+    omega
+
+/-- Substitute each Boolean query `i : ι` by a Boolean subroutine decision tree `sub i`. -/
+@[expose] def substitute {ι κ β : Type*} :
+    DecisionTree ι β → (ι → DecisionTree κ Bool) → DecisionTree κ β
+  | .leaf o, _ => .leaf o
+  | .node i lo hi, sub => (sub i).bind fun b ↦ if b then hi.substitute sub else lo.substitute sub
+
+theorem depth_substitute_le {ι κ β : Type*} (t : DecisionTree ι β)
+    (sub : ι → DecisionTree κ Bool) :
+    (t.substitute sub).depth ≤ t.weightedDepth (fun i ↦ (sub i).depth) := by
+  induction t with
+  | leaf _ => simp [substitute, weightedDepth]
+  | node i lo hi ihlo ihhi =>
+    simp only [substitute, weightedDepth]
+    refine (sub i).depth_bind_le _ fun b ↦ ?_
+    cases b
+    · exact ihlo.trans (le_max_left _ _)
+    · exact ihhi.trans (le_max_right _ _)
+
+/-- Sequentially execute `m` decision trees and collect their outputs into a `Fin m` tuple. -/
+@[expose] def seqFin {ι β : Type*} : {m : ℕ} → (Fin m → DecisionTree ι β) → DecisionTree ι (Fin m →
+  β)
+  | 0, _ => .leaf Fin.elim0
+  | _ + 1, ts => (ts 0).bind fun b ↦
+      (seqFin fun j ↦ ts j.succ).bind fun rest ↦ .leaf (Fin.cons b rest)
+
+theorem eval_seqFin {ι β : Type*} :
+    ∀ {m : ℕ} (ts : Fin m → DecisionTree ι β) (x : ι → Bool),
+      (seqFin ts).eval x = fun k ↦ (ts k).eval x
+  | 0, _, _ => funext fun k ↦ k.elim0
+  | _ + 1, ts, x => by
+    have ih := eval_seqFin (fun j ↦ ts j.succ) x
+    simp only [seqFin, eval_bind, eval_leaf, ih]
+    funext k
+    refine Fin.cases rfl (fun _ ↦ rfl) k
+
+theorem depth_seqFin_le {ι β : Type*} :
+    ∀ {m : ℕ} (ts : Fin m → DecisionTree ι β) {d : ℕ},
+      (∀ k, (ts k).depth ≤ d) → (seqFin ts).depth ≤ m * d
+  | 0, _, _, _ => by simp [seqFin]
+  | m + 1, ts, d, hts => by
+    have htail : (seqFin fun j : Fin m ↦ ts j.succ).depth ≤ m * d :=
+      depth_seqFin_le (fun j ↦ ts j.succ) fun j ↦ hts j.succ
+    have h2 : (seqFin ts).depth ≤ (ts 0).depth + m * d := by
+      refine (ts 0).depth_bind_le _ fun b ↦ ?_
+      have hb : ((seqFin fun j : Fin m ↦ ts j.succ).bind fun rest ↦
+          DecisionTree.leaf (Fin.cons (α := fun _ ↦ β) b rest)).depth ≤
+          (seqFin fun j : Fin m ↦ ts j.succ).depth + 0 :=
+        (seqFin fun j : Fin m ↦ ts j.succ).depth_bind_le _ (fun _ ↦ le_rfl)
+      omega
+    have h0 := hts 0
+    rw [Nat.succ_mul]
+    omega
+
+end DecisionTree
+
 section BatchQuery
 
 variable {ι : Type*}
 
 /-- Non-adaptive tuple batch query decision tree reading `idx 0, ..., idx (m - 1)` in sequence
 from a Boolean oracle `x : ι → Bool` and returning `fun k ↦ x (idx k)`. -/
-def queryVec (m : ℕ) (idx : Fin m → ι) : Cslib.DecisionTree ι (Fin m → Bool) :=
-  Cslib.DecisionTree.seqFin fun k ↦ .node (idx k) (.leaf false) (.leaf true)
+def queryVec (m : ℕ) (idx : Fin m → ι) : DecisionTree ι (Fin m → Bool) :=
+  DecisionTree.seqFin fun k ↦ .node (idx k) (.leaf false) (.leaf true)
 
 /-- Evaluating `queryVec m idx` on oracle `x` returns the tuple `fun k ↦ x (idx k)`. -/
 @[simp]
 theorem eval_queryVec (m : ℕ) (idx : Fin m → ι) (x : ι → Bool) :
     (queryVec m idx).eval x = fun k ↦ x (idx k) := by
-  rw [queryVec, Cslib.DecisionTree.eval_seqFin]
+  rw [queryVec, DecisionTree.eval_seqFin]
   funext k
   cases hx : x (idx k) <;> simp [hx]
 
@@ -92,13 +279,13 @@ theorem cost_queryVec (m : ℕ) (idx : Fin m → ι) (x : ι → Bool) :
   induction m with
   | zero => rfl
   | succ m ih =>
-    simp only [Cslib.DecisionTree.seqFin, Cslib.DecisionTree.cost,
-      Cslib.DecisionTree.weightedCost_bind, Cslib.DecisionTree.weightedCost_leaf, Nat.add_zero]
-    have hhead : (Cslib.DecisionTree.node (idx 0) (.leaf false) (.leaf true)).weightedCost
+    simp only [DecisionTree.seqFin, DecisionTree.cost,
+      DecisionTree.weightedCost_bind, DecisionTree.weightedCost_leaf, Nat.add_zero]
+    have hhead : (DecisionTree.node (idx 0) (.leaf false) (.leaf true)).weightedCost
         (fun _ ↦ 1) x = 1 := by
       cases hx : x (idx 0) <;> simp [hx]
-    have htail : (Cslib.DecisionTree.seqFin fun j : Fin m ↦
-        Cslib.DecisionTree.node (idx j.succ) (.leaf false) (.leaf true)).weightedCost
+    have htail : (DecisionTree.seqFin fun j : Fin m ↦
+        DecisionTree.node (idx j.succ) (.leaf false) (.leaf true)).weightedCost
           (fun _ ↦ 1) x = m :=
       ih (fun j ↦ idx j.succ)
     rw [hhead, htail, Nat.add_comm]
@@ -107,8 +294,8 @@ theorem cost_queryVec (m : ℕ) (idx : Fin m → ι) (x : ι → Bool) :
 theorem depth_queryVec_le (m : ℕ) (idx : Fin m → ι) :
     (queryVec m idx).depth ≤ m := by
   simpa only [queryVec, Nat.mul_one] using
-    Cslib.DecisionTree.depth_seqFin_le
-      (fun k ↦ Cslib.DecisionTree.node (idx k) (.leaf false) (.leaf true))
+    DecisionTree.depth_seqFin_le
+      (fun k ↦ DecisionTree.node (idx k) (.leaf false) (.leaf true))
       (d := 1) (fun _ ↦ le_rfl)
 
 /-- The worst-case depth of `queryVec m idx` is exactly `m`. -/
@@ -183,18 +370,18 @@ theorem log_mul_add_one_le (a b : ℕ) :
     exact Nat.mul_lt_mul'' ha hb
   exact Nat.log_lt_of_lt_pow' (by omega) hab
 
-/-- Polylogarithmic depth bound for `Cslib.DecisionTree.bind`. -/
+/-- Polylogarithmic depth bound for `DecisionTree.bind`. -/
 theorem depth_bind_polylog_le {ι β γ : Type*}
-    (tree : Cslib.DecisionTree ι β) (f : β → Cslib.DecisionTree ι γ) {C₁ k₁ C₂ k₂ N : ℕ}
+    (tree : DecisionTree ι β) (f : β → DecisionTree ι γ) {C₁ k₁ C₂ k₂ N : ℕ}
     (htree : tree.depth ≤ C₁ * (Nat.log 2 N + 1) ^ k₁)
     (hf : ∀ o, (f o).depth ≤ C₂ * (Nat.log 2 N + 1) ^ k₂) :
     (tree.bind f).depth ≤ (C₁ + C₂) * (Nat.log 2 N + 1) ^ max k₁ k₂ :=
   (tree.depth_bind_le f hf).trans (polylog_add_le htree le_rfl)
 
 /-- Polylogarithmic depth bound for Boolean subroutine substitution
-`Cslib.DecisionTree.substitute`. -/
+`DecisionTree.substitute`. -/
 theorem depth_substitute_polylog_le {ι κ β : Type*}
-    (outer : Cslib.DecisionTree ι β) (sub : ι → Cslib.DecisionTree κ Bool)
+    (outer : DecisionTree ι β) (sub : ι → DecisionTree κ Bool)
     {C₁ k₁ C₂ k₂ N : ℕ}
     (houter : outer.depth ≤ C₁ * (Nat.log 2 N + 1) ^ k₁)
     (hsub : ∀ j, (sub j).depth ≤ C₂ * (Nat.log 2 N + 1) ^ k₂) :
@@ -249,7 +436,7 @@ of depth at most `C * (Nat.log 2 (P.inputLen i) + 1) ^ k` deciding `P.Rel i w o`
 def SearchProblem.InTFNPdt (P : SearchProblem ι) : Prop :=
   P.IsTotal ∧
     ∃ C k : ℕ, ∀ (i : ι) (o : P.Output i),
-      ∃ V : Cslib.DecisionTree (Fin (P.inputLen i)) Bool,
+      ∃ V : DecisionTree (Fin (P.inputLen i)) Bool,
         V.depth ≤ C * (Nat.log 2 (P.inputLen i) + 1) ^ k ∧
         ∀ w : Fin (P.inputLen i) → Bool, V.eval w = true ↔ P.Rel i w o
 
@@ -258,7 +445,7 @@ theorem SearchProblem.inTFNPdt_iff {P : SearchProblem ι} :
     P.InTFNPdt ↔
       P.IsTotal ∧
         ∃ C k : ℕ, ∀ (i : ι) (o : P.Output i),
-          ∃ V : Cslib.DecisionTree (Fin (P.inputLen i)) Bool,
+          ∃ V : DecisionTree (Fin (P.inputLen i)) Bool,
             V.depth ≤ C * (Nat.log 2 (P.inputLen i) + 1) ^ k ∧
             ∀ w : Fin (P.inputLen i) → Bool, V.eval w = true ↔ P.Rel i w o :=
   Iff.rfl
@@ -274,7 +461,7 @@ solution `T.eval w`. -/
 def SearchProblem.InFPdt (P : SearchProblem ι) : Prop :=
   P.InTFNPdt ∧
     ∃ C k : ℕ, ∀ i : ι,
-      ∃ T : Cslib.DecisionTree (Fin (P.inputLen i)) (P.Output i),
+      ∃ T : DecisionTree (Fin (P.inputLen i)) (P.Output i),
         T.depth ≤ C * (Nat.log 2 (P.inputLen i) + 1) ^ k ∧
         ∀ w : Fin (P.inputLen i) → Bool, P.Rel i w (T.eval w)
 
@@ -283,7 +470,7 @@ theorem SearchProblem.inFPdt_iff {P : SearchProblem ι} :
     P.InFPdt ↔
       P.InTFNPdt ∧
         ∃ C k : ℕ, ∀ i : ι,
-          ∃ T : Cslib.DecisionTree (Fin (P.inputLen i)) (P.Output i),
+          ∃ T : DecisionTree (Fin (P.inputLen i)) (P.Output i),
             T.depth ≤ C * (Nat.log 2 (P.inputLen i) + 1) ^ k ∧
             ∀ w : Fin (P.inputLen i) → Bool, P.Rel i w (T.eval w) :=
   Iff.rfl
@@ -327,11 +514,11 @@ together with polylogarithmic-depth deterministic solvers automatically establis
 yield `P.InFPdt`. -/
 theorem SearchProblem.inFPdt_of_verifier_of_solver {P : SearchProblem ι}
     (hV : ∃ C₁ k₁ : ℕ, ∀ (i : ι) (o : P.Output i),
-      ∃ V : Cslib.DecisionTree (Fin (P.inputLen i)) Bool,
+      ∃ V : DecisionTree (Fin (P.inputLen i)) Bool,
         V.depth ≤ C₁ * (Nat.log 2 (P.inputLen i) + 1) ^ k₁ ∧
         ∀ w : Fin (P.inputLen i) → Bool, V.eval w = true ↔ P.Rel i w o)
     (hT : ∃ C₂ k₂ : ℕ, ∀ i : ι,
-      ∃ T : Cslib.DecisionTree (Fin (P.inputLen i)) (P.Output i),
+      ∃ T : DecisionTree (Fin (P.inputLen i)) (P.Output i),
         T.depth ≤ C₂ * (Nat.log 2 (P.inputLen i) + 1) ^ k₂ ∧
         ∀ w : Fin (P.inputLen i) → Bool, P.Rel i w (T.eval w)) :
     P.InFPdt := by

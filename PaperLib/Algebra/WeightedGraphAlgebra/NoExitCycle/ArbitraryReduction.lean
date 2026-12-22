@@ -43,6 +43,11 @@ together with homomorphic injectivity criteria and concrete infinite-emitter wit
   `Quiver.RowFiniteLeavittPathAlgebra.infiniteEmitterTwoQuiver_defect_reduction`,
   `Quiver.RowFiniteLeavittPathAlgebra.infiniteEmitterTwoQuiver_defect_ne_zero`,
   `Quiver.RowFiniteLeavittPathAlgebra.exists_vertex_reduction_infiniteEmitterTwo`.
+
+## References
+
+* Shigeru Kuroda, Tran Giang Nam, *Anick type automorphisms and new irreducible representations
+  of Leavitt path algebras*, arXiv:2103.00698 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,7 +317,7 @@ private theorem eq_zero_of_mem_ghostDegSpan_zero_of_mul_arrow_eq_zero
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hay_mem
   rw [Finsupp.sum] at hc
   have hc_ne : c.support.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     rw [hemp, Finset.sum_empty] at hc
     exact ha_ne hc.symm
@@ -370,7 +375,7 @@ private theorem real_combo_reduction_aux :
     intro u v S c hcard hx
     by_cases hS0 : S = ∅
     · subst hS0; simp at hx
-    · have hSne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS0
+    · have hSne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hS0
       by_cases hzero : ∃ p ∈ S, c p = 0
       · obtain ⟨p, hpS, hcp⟩ := hzero
         have heq : ∑ q ∈ S, c q • realPath (k := K) q =
@@ -411,7 +416,7 @@ private theorem real_combo_reduction_aux :
           change ((c p₀)⁻¹ • ghostPath p₀) * x * vertex v = vertex v
           rw [smul_mul_assoc, show ghostPath p₀ * x = y from rfl, hy_filt, smul_smul,
             inv_mul_cancel₀ hcp₀, one_smul, vertex_mul_self]
-        · have hTne : T_src.Nonempty := Finset.nonempty_iff_ne_empty.mpr hT0
+        · have hTne : T_src.Nonempty := Finset.ne_empty_iff_nonempty.mp hT0
           let toTail (p : Path u v) : Path v v :=
             if h : isExt p then h.choose else Path.nil
           have htoTail_eq : ∀ p ∈ T_src, p = p₀.comp (toTail p) := fun p hp ↦ by

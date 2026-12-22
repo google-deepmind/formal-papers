@@ -46,6 +46,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   doi:10.1007/bf00563524.
 * P. C. Fishburn and W. T. Trotter, *Geometric containment orders: a survey*, Order **15** (1998),
   167–182, doi:10.1023/a:1006110326269.
+* Kira Adaricheva, Arav Agarwal, Na'ama Nevo, *Representation of convex geometries of convex
+  dimension 3 by spheres*, arXiv:2308.07384 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -80,7 +80,8 @@ def compsOfWeight : ℕ → Finset (List ℕ+)
   | 0 => {[]}
   | n + 1 =>
     Finset.univ.biUnion fun i : Fin (n + 1) ↦
-      (compsOfWeight i.1).image (fun α ↦ Nat.toPNat (n + 1 - i.1) (Nat.sub_pos_of_lt i.2) :: α)
+      (compsOfWeight i.val).image (fun α ↦ Nat.toPNat (n +
+        1 - i.val) (Nat.sub_pos_of_lt i.isLt) :: α)
 
 /-- The only strong composition of weight $0$ is the empty composition. -/
 @[simp] theorem compsOfWeight_zero : compsOfWeight 0 = {[]} := by rw [compsOfWeight]
@@ -89,8 +90,8 @@ def compsOfWeight : ℕ → Finset (List ℕ+)
 theorem compsOfWeight_succ (n : ℕ) :
     compsOfWeight (n + 1) =
       Finset.univ.biUnion fun i : Fin (n + 1) ↦
-        (compsOfWeight i.1).image
-          (fun α ↦ Nat.toPNat (n + 1 - i.1) (Nat.sub_pos_of_lt i.2) :: α) := by
+        (compsOfWeight i.val).image
+          (fun α ↦ Nat.toPNat (n + 1 - i.val) (Nat.sub_pos_of_lt i.isLt) :: α) := by
   rw [compsOfWeight]
 
 /-- A list of positive integers belongs to `NSym.compsOfWeight n` if and only if its weight is
@@ -107,7 +108,7 @@ $n$. -/
       · rintro ⟨i, -, hα⟩
         rw [Finset.mem_image] at hα
         rcases hα with ⟨β, hβ, rfl⟩
-        have hβw : compWeight β = i.1 := (ih i.1 i.2).mp hβ
+        have hβw : compWeight β = i.val := (ih i.val i.isLt).mp hβ
         rw [compWeight_cons, Nat.toPNat, PNat.mk_coe, hβw]; omega
       · intro hw
         cases α with
@@ -122,7 +123,7 @@ $n$. -/
           change n + 1 - compWeight β = (a : ℕ); omega
 
 private theorem card_compsOfWeight_succ_eq_sum (n : ℕ) :
-    (compsOfWeight (n + 1)).card = ∑ i : Fin (n + 1), (compsOfWeight i.1).card := by
+    (compsOfWeight (n + 1)).card = ∑ i : Fin (n + 1), (compsOfWeight i.val).card := by
   rw [compsOfWeight_succ, Finset.card_biUnion]
   · exact Finset.sum_congr rfl fun i _ ↦ Finset.card_image_of_injective _ fun _ _ h ↦
       (List.cons.inj h).2
@@ -133,7 +134,7 @@ private theorem card_compsOfWeight_succ_eq_sum (n : ℕ) :
     rw [Finset.mem_image] at hi hj
     rcases hi with ⟨_, _, rfl⟩
     rcases hj with ⟨_, _, hEq⟩
-    have hval : n + 1 - j.1 = n + 1 - i.1 := congrArg PNat.val (List.cons.inj hEq).1
+    have hval : n + 1 - j.val = n + 1 - i.val := congrArg PNat.val (List.cons.inj hEq).1
     exact hij (Fin.ext (by omega))
 
 /-- For every $n \in \mathbb{N}$, there are $2^n$ strong compositions of $n + 1$. -/
@@ -301,9 +302,9 @@ theorem coeffH_def (α : List ℕ+) (f : NSym R) : coeffH α f = f.coeff (FreeMo
     coeffH α (HBasis β : NSym R) = if β = α then 1 else 0 := by
   classical
   rw [coeffH_def, HBasis_def, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  have hiff : FreeMonoid.ofList β = FreeMonoid.ofList α ↔ β = α :=
-    ⟨congrArg FreeMonoid.toList, congrArg FreeMonoid.ofList⟩
-  simp [hiff]
+  exact if_congr
+    ⟨fun h ↦ (congrArg FreeMonoid.toList h).symm, fun h ↦ congrArg FreeMonoid.ofList h.symm⟩
+    rfl rfl
 
 @[simp] theorem coeffH_one (α : List ℕ+) :
     coeffH α (1 : NSym R) = if [] = α then 1 else 0 := by

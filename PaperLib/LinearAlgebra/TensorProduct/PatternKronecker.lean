@@ -44,6 +44,11 @@ lateral-slice isometry bridges at order `3` and general multilevel order `L + 2`
   `Matrix.exists_not_isFrobOrthonormal_fin_two`,
   `Matrix.exists_unit_norm_not_isFrobOrthonormal_fin_two`: concrete `2 × 2` positive and negative
   witnesses.
+
+## References
+
+* Misha E. Kilmer, Arvind K. Saibaba, *Structured Matrix Approximations via Tensor
+  Decompositions*, arXiv:2105.01170 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

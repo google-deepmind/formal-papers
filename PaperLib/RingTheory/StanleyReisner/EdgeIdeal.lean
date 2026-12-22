@@ -425,20 +425,20 @@ on `V`, sending `G` to `⟨G.cliqueComplex, G.isFlag_cliqueComplex⟩` and `K` t
 def cliqueComplexOrderIso :
     SimpleGraph V ≃o {K : AbstractSimplicialComplex V // K.IsFlag} where
   toFun G := ⟨G.cliqueComplex, G.isFlag_cliqueComplex⟩
-  invFun K := K.1.oneSkeleton
+  invFun K := K.val.oneSkeleton
   left_inv := oneSkeleton_cliqueComplex
   right_inv K := Subtype.ext
-    (AbstractSimplicialComplex.isFlag_iff_cliqueComplex_oneSkeleton_eq_self.mp K.2)
+    (AbstractSimplicialComplex.isFlag_iff_cliqueComplex_oneSkeleton_eq_self.mp K.property)
   map_rel_iff' := cliqueComplex_le_cliqueComplex_iff
 
 /-- Definitional formula for `SimpleGraph.cliqueComplexOrderIso`. -/
 lemma cliqueComplexOrderIso_def :
     (cliqueComplexOrderIso (V := V)) =
       { toFun := fun G ↦ ⟨G.cliqueComplex, G.isFlag_cliqueComplex⟩
-        invFun := fun K ↦ K.1.oneSkeleton
+        invFun := fun K ↦ K.val.oneSkeleton
         left_inv := oneSkeleton_cliqueComplex
         right_inv := fun K ↦ Subtype.ext
-          (AbstractSimplicialComplex.isFlag_iff_cliqueComplex_oneSkeleton_eq_self.mp K.2)
+          (AbstractSimplicialComplex.isFlag_iff_cliqueComplex_oneSkeleton_eq_self.mp K.property)
         map_rel_iff' := cliqueComplex_le_cliqueComplex_iff } := (rfl)
 
 /-- Underlying complex of `SimpleGraph.cliqueComplexOrderIso G` is `G.cliqueComplex`. -/
@@ -448,7 +448,7 @@ lemma cliqueComplexOrderIso_def :
 /-- Inverse evaluation of `SimpleGraph.cliqueComplexOrderIso` returns the 1-skeleton. -/
 @[simp, grind =] lemma cliqueComplexOrderIso_symm_apply
     (K : {K : AbstractSimplicialComplex V // K.IsFlag}) :
-    cliqueComplexOrderIso.symm K = K.1.oneSkeleton := (rfl)
+    cliqueComplexOrderIso.symm K = K.val.oneSkeleton := (rfl)
 
 end CliqueComplexOrderIso
 

@@ -50,22 +50,22 @@ theorem exists_isZFBijection_of_card_eq {x y : ZFSet.{u}} (h : x.card = y.card) 
       cardinalMk_coe_sort, cardinalMk_coe_sort, h]
   obtain ⟨e⟩ := Cardinal.eq.mp hmk
   let e' : x ≃ y := (equivShrink.{u} x).trans (e.trans (equivShrink.{u} y).symm)
-  let f : ZFSet.{u} := iUnion fun a : x ↦ {pair a.1 (e' a).1}
+  let f : ZFSet.{u} := iUnion fun a : x ↦ {pair a.val (e' a).val}
   refine ⟨f, isZFBijection_iff.mpr ⟨⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩,
     fun a₁ ha₁ a₂ ha₂ b hp₁ hp₂ ↦ ?_, fun b hb ↦ ?_⟩⟩
   · obtain ⟨a, rfl⟩ := by simpa only [f, mem_iUnion, mem_singleton] using hp
-    exact pair_mem_prod.mpr ⟨a.2, (e' a).2⟩
-  · refine ⟨(e' ⟨a, ha⟩).1, by simpa only [f, mem_iUnion, mem_singleton] using ⟨⟨a, ha⟩, rfl⟩,
+    exact pair_mem_prod.mpr ⟨a.property, (e' a).property⟩
+  · refine ⟨(e' ⟨a, ha⟩).val, by simpa only [f, mem_iUnion, mem_singleton] using ⟨⟨a, ha⟩, rfl⟩,
       fun c hc ↦ ?_⟩
     obtain ⟨a', hEq⟩ := by simpa only [f, mem_iUnion, mem_singleton] using hc
     obtain ⟨h1, h2⟩ := pair_injective hEq
-    exact h2.trans (congrArg (fun z : x ↦ (e' z).1) (Subtype.ext h1.symm))
+    exact h2.trans (congrArg (fun z : x ↦ (e' z).val) (Subtype.ext h1.symm))
   · obtain ⟨a₁', hEq₁⟩ := by simpa only [f, mem_iUnion, mem_singleton] using hp₁
     obtain ⟨a₂', hEq₂⟩ := by simpa only [f, mem_iUnion, mem_singleton] using hp₂
     obtain ⟨h1, h1'⟩ := pair_injective hEq₁; obtain ⟨h2, h2'⟩ := pair_injective hEq₂
     exact h1.trans ((congrArg Subtype.val (e'.injective (Subtype.ext (h1'.symm.trans h2')))).trans
       h2.symm)
-  · refine ⟨(e'.symm ⟨b, hb⟩).1, (e'.symm ⟨b, hb⟩).2, ?_⟩
+  · refine ⟨(e'.symm ⟨b, hb⟩).val, (e'.symm ⟨b, hb⟩).property, ?_⟩
     simpa only [f, mem_iUnion, mem_singleton] using
       ⟨e'.symm ⟨b, hb⟩, by simp only [Equiv.apply_symm_apply]⟩
 
@@ -77,16 +77,16 @@ namespace ZFClass
 @[simp] theorem satisfiesChoice_univ : SatisfiesChoice (Set.univ : ZFClass.{u}) := by
   classical
   refine satisfiesChoice_iff.mpr fun x _ hne ↦ ?_
-  have hex : ∀ a : x, ∃ y, y ∈ a.1 := fun a ↦ by
+  have hex : ∀ a : x, ∃ y, y ∈ a.val := fun a ↦ by
     by_contra! h
-    have ha0 : a.1 = ∅ := ZFSet.ext fun y ↦ ⟨fun hy ↦ (h y hy).elim,
+    have ha0 : a.val = ∅ := ZFSet.ext fun y ↦ ⟨fun hy ↦ (h y hy).elim,
       fun hy ↦ (ZFSet.notMem_empty y hy).elim⟩
-    exact hne (ha0 ▸ a.2)
-  let c : ZFSet.{u} := ZFSet.iUnion fun a : x ↦ {ZFSet.pair a.1 (Classical.choose (hex a))}
+    exact hne (ha0 ▸ a.property)
+  let c : ZFSet.{u} := ZFSet.iUnion fun a : x ↦ {ZFSet.pair a.val (Classical.choose (hex a))}
   refine ⟨c, trivial, ⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩, fun a ha y hp ↦ ?_⟩
   · obtain ⟨a, rfl⟩ := by simpa only [c, ZFSet.mem_iUnion, ZFSet.mem_singleton] using hp
     exact ZFSet.pair_mem_prod.mpr
-      ⟨a.2, ZFSet.mem_sUnion.mpr ⟨a.1, a.2, Classical.choose_spec (hex a)⟩⟩
+      ⟨a.property, ZFSet.mem_sUnion.mpr ⟨a.val, a.property, Classical.choose_spec (hex a)⟩⟩
   · refine ⟨Classical.choose (hex ⟨a, ha⟩),
       by simpa only [c, ZFSet.mem_iUnion, ZFSet.mem_singleton] using ⟨⟨a, ha⟩, rfl⟩,
       fun b hb ↦ ?_⟩
@@ -141,45 +141,46 @@ theorem isInnerModelRegularCardinal_univ_iff {α : Ordinal.{u}} :
     obtain ⟨e⟩ := Cardinal.eq.mp hmk
     let e' : α.cof.ord.toZFSet ≃ S := (equivShrink.{u} _).trans e
     let g : ZFSet.{u} := ZFSet.iUnion fun a : α.cof.ord.toZFSet ↦
-      {ZFSet.pair a.1 ((Ordinal.ToType.mk (o := α)).symm (e' a).1).1.toZFSet}
+      {ZFSet.pair a.val ((Ordinal.ToType.mk (o := α)).symm (e' a).val).val.toZFSet}
     refine hcof α.cof.ord hγlt ⟨g, trivial, ⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩, fun b hb ↦ ?_⟩
     · obtain ⟨a, rfl⟩ := by simpa only [g, ZFSet.mem_iUnion, ZFSet.mem_singleton] using hp
       exact ZFSet.pair_mem_prod.mpr
-        ⟨a.2, Ordinal.toZFSet_mem_toZFSet_iff.mpr ((Ordinal.ToType.mk (o := α)).symm (e' a).1).2⟩
-    · refine ⟨((Ordinal.ToType.mk (o := α)).symm (e' ⟨a, ha⟩).1).1.toZFSet,
+        ⟨a.property, Ordinal.toZFSet_mem_toZFSet_iff.mpr ((Ordinal.ToType.mk (o :=
+            α)).symm (e' a).val).property⟩
+    · refine ⟨((Ordinal.ToType.mk (o := α)).symm (e' ⟨a, ha⟩).val).val.toZFSet,
         by simpa only [g, ZFSet.mem_iUnion, ZFSet.mem_singleton] using ⟨⟨a, ha⟩, rfl⟩,
         fun c hc ↦ ?_⟩
       obtain ⟨a', hEq⟩ := by simpa only [g, ZFSet.mem_iUnion, ZFSet.mem_singleton] using hc
       obtain ⟨h1, h2⟩ := ZFSet.pair_injective hEq
       exact h2.trans (congrArg
-        (fun z : α.cof.ord.toZFSet ↦ ((Ordinal.ToType.mk (o := α)).symm (e' z).1).1.toZFSet)
+        (fun z : α.cof.ord.toZFSet ↦ ((Ordinal.ToType.mk (o := α)).symm (e' z).val).val.toZFSet)
         (Subtype.ext h1.symm))
     · obtain ⟨β, hβα, rfl⟩ := Ordinal.mem_toZFSet_iff.mp hb
       obtain ⟨c, hcS, hβc⟩ := hScof (Ordinal.ToType.mk ⟨β, hβα⟩)
       let a := e'.symm ⟨c, hcS⟩
-      let δ := ((Ordinal.ToType.mk (o := α)).symm c).1
-      have hδα : δ < α := ((Ordinal.ToType.mk (o := α)).symm c).2
+      let δ := ((Ordinal.ToType.mk (o := α)).symm c).val
+      have hδα : δ < α := ((Ordinal.ToType.mk (o := α)).symm c).property
       have hβδ : β ≤ δ := by
         have hm := (Ordinal.ToType.mk (o := α)).symm.monotone hβc
         rw [OrderIso.symm_apply_apply] at hm
         exact hm
-      refine ⟨a.1, a.2, δ.toZFSet, Ordinal.toZFSet_mem_toZFSet_iff.mpr hδα, ?_, ?_⟩
+      refine ⟨a.val, a.property, δ.toZFSet, Ordinal.toZFSet_mem_toZFSet_iff.mpr hδα, ?_, ?_⟩
       · simpa only [g, ZFSet.mem_iUnion, ZFSet.mem_singleton] using
           ⟨a, by simp only [a, δ, Equiv.apply_symm_apply]⟩
       · exact (eq_or_lt_of_le hβδ).imp (congrArg Ordinal.toZFSet)
           Ordinal.toZFSet_mem_toZFSet_iff.mpr
   · classical
-    have hval : ∀ a : γ.toZFSet, ∃ c : Ordinal.{u}, c < α ∧ ZFSet.pair a.1 c.toZFSet ∈ f :=
+    have hval : ∀ a : γ.toZFSet, ∃ c : Ordinal.{u}, c < α ∧ ZFSet.pair a.val c.toZFSet ∈ f :=
       fun a ↦
-        let ⟨c, hac, _⟩ := hf.2 a.1 a.2
+        let ⟨c, hac, _⟩ := hf.2 a.val a.property
         let ⟨ξ, hξ, hEq⟩ := Ordinal.mem_toZFSet_iff.mp (ZFSet.pair_mem_prod.mp (hf.1 hac)).2
         ⟨ξ, hξ, hEq ▸ hac⟩
     let val : Shrink.{u} γ.toZFSet → α.ToType := fun s ↦
       let a := (equivShrink.{u} γ.toZFSet).symm s
       Ordinal.ToType.mk ⟨Classical.choose (hval a), (Classical.choose_spec (hval a)).1⟩
     have hcofR : IsCofinal (Set.range val) := fun x ↦ by
-      let β := ((Ordinal.ToType.mk (o := α)).symm x).1
-      have hβα : β < α := ((Ordinal.ToType.mk (o := α)).symm x).2
+      let β := ((Ordinal.ToType.mk (o := α)).symm x).val
+      have hβα : β < α := ((Ordinal.ToType.mk (o := α)).symm x).property
       obtain ⟨a, ha, c, hcα, hac, hβc⟩ := hb β.toZFSet (Ordinal.toZFSet_mem_toZFSet_iff.mpr hβα)
       obtain ⟨ξ, hξ, rfl⟩ := Ordinal.mem_toZFSet_iff.mp hcα
       have hEq : ξ = Classical.choose (hval ⟨a, ha⟩) :=
@@ -321,7 +322,8 @@ private lemma IsElementarySelfEmbedding.realize_delta0_iff {M : ZFClass.{u}}
   obtain ⟨hmap, helem⟩ := hj
   let ys : Fin n → M := fun i ↦ ⟨xs i, hxs i⟩
   have h1 := hφ.realize_subtype_iff hM Empty.elim ys
-  have h2 := hφ.realize_subtype_iff hM Empty.elim (fun i ↦ (⟨j (ys i).1, hmap _ (ys i).2⟩ : M))
+  have h2 := hφ.realize_subtype_iff hM Empty.elim (fun i ↦ (⟨j (ys i).val, hmap _
+      (ys i).property⟩ : M))
   have he1 : Subtype.val ∘ (Empty.elim : Empty → M) = Empty.elim := funext fun e ↦ e.elim
   rw [he1] at h1 h2
   exact h1.trans ((helem φ ys).trans h2.symm)
@@ -713,25 +715,25 @@ theorem HasDiamondOn.two_powerlt_eq {κ : Cardinal.{u}} {S : Set κ.ord.ToType}
     ⟨dirSupClosed_iff_of_linearOrder.mpr fun _ hd ⟨b, hb⟩ _ hx ↦ (hd hb).trans (hx.1 hb),
      fun a ↦ ⟨max a γ, Set.mem_Ici.mpr (le_max_right a γ), le_max_left a γ⟩⟩
   have hex : ∀ Y : Set (Set.Iio γ),
-      ∃ α : S, γ ≤ α.1 ∧ Subtype.val ⁻¹' (Subtype.val '' Y) = A α.1 := fun Y ↦ by
+      ∃ α : S, γ ≤ α.val ∧ Subtype.val ⁻¹' (Subtype.val '' Y) = A α.val := fun Y ↦ by
     obtain ⟨α, ⟨hαS, hαA⟩, hγα⟩ := hA (Subtype.val '' Y) hIci
     exact ⟨⟨α, hαS⟩, hγα, hαA⟩
   let pick : Set (Set.Iio γ) → S := fun Y ↦ Classical.choose (hex Y)
   have hinj : Function.Injective pick := fun Y₁ Y₂ hEq ↦ by
     have h1 := Classical.choose_spec (hex Y₁)
     have h2 := Classical.choose_spec (hex Y₂)
-    have hEq' : (pick Y₁).1 = (pick Y₂).1 := congrArg Subtype.val hEq
+    have hEq' : (pick Y₁).val = (pick Y₂).val := congrArg Subtype.val hEq
     have hAeq : ∀ {a b : κ.ord.ToType} (hab : a = b) (z : κ.ord.ToType) (hz : z < a),
         (⟨z, hz⟩ : Set.Iio a) ∈ A a ↔ (⟨z, hab ▸ hz⟩ : Set.Iio b) ∈ A b := by
       rintro _ _ rfl _ _; rfl
     ext x
-    have hx : x.1 < (pick Y₁).1 := x.2.trans_le h1.1
-    have hiff1 := Set.ext_iff.mp h1.2 ⟨x.1, hx⟩
-    have hiff2 := Set.ext_iff.mp h2.2 ⟨x.1, hEq' ▸ hx⟩
-    have hiff := hiff1.trans ((hAeq hEq' x.1 hx).trans hiff2.symm)
+    have hx : x.val < (pick Y₁).val := x.property.trans_le h1.1
+    have hiff1 := Set.ext_iff.mp h1.2 ⟨x.val, hx⟩
+    have hiff2 := Set.ext_iff.mp h2.2 ⟨x.val, hEq' ▸ hx⟩
+    have hiff := hiff1.trans ((hAeq hEq' x.val hx).trans hiff2.symm)
     simp only [Set.mem_preimage, Set.mem_image, Subtype.exists, Set.mem_Iio, exists_and_right,
       exists_eq_right] at hiff
-    exact ⟨fun hx1 ↦ (hiff.mp ⟨x.2, hx1⟩).2, fun hx2 ↦ (hiff.mpr ⟨x.2, hx2⟩).2⟩
+    exact ⟨fun hx1 ↦ (hiff.mp ⟨x.property, hx1⟩).2, fun hx2 ↦ (hiff.mpr ⟨x.property, hx2⟩).2⟩
   calc (2 : Cardinal.{u}) ^ μ = #(Set (Set.Iio γ)) := by rw [mk_set, hIio]
     _ ≤ #S := mk_le_of_injective hinj
     _ ≤ #κ.ord.ToType := mk_set_le S
@@ -757,14 +759,15 @@ theorem not_hasDiamondOn_aleph0 : ¬ HasDiamondOn (ℵ₀ : Cardinal.{u}) Set.un
   classical
   rw [hasDiamondOn_univ_iff, Cardinal.ord_aleph0]
   let mkω := Ordinal.ToType.mk (o := Ordinal.omega0)
-  let toNat : Ordinal.omega0.ToType → ℕ := fun x ↦ (Ordinal.lt_omega0.mp (mkω.symm x).2).choose
-  have htoNat : ∀ x, ((toNat x : ℕ) : Ordinal.{u}) = (mkω.symm x).1 := fun x ↦
-    (Ordinal.lt_omega0.mp (mkω.symm x).2).choose_spec.symm
+  let toNat : Ordinal.omega0.ToType → ℕ :=
+      fun x ↦ (Ordinal.lt_omega0.mp (mkω.symm x).property).choose
+  have htoNat : ∀ x, ((toNat x : ℕ) : Ordinal.{u}) = (mkω.symm x).val := fun x ↦
+    (Ordinal.lt_omega0.mp (mkω.symm x).property).choose_spec.symm
   let he : Ordinal.omega0.ToType ≃o ULift.{u} ℕ :=
     { toFun := fun x ↦ ULift.up (toNat x)
       invFun := fun n ↦ mkω ⟨(n.down : Ordinal.{u}), Ordinal.natCast_lt_omega0 n.down⟩
       left_inv := fun x ↦ by
-        have h : ((toNat x : ℕ) : Ordinal.{u}) = (mkω.symm x).1 := htoNat x
+        have h : ((toNat x : ℕ) : Ordinal.{u}) = (mkω.symm x).val := htoNat x
         change mkω ⟨((toNat x : ℕ) : Ordinal.{u}), _⟩ = x
         conv_rhs => rw [← mkω.apply_symm_apply x]
         exact congrArg mkω (Subtype.ext h)
@@ -781,17 +784,17 @@ theorem not_hasDiamondOn_aleph0 : ¬ HasDiamondOn (ℵ₀ : Cardinal.{u}) Set.un
   have hnat : Order.HasDiamond ℕ := by
     obtain ⟨S, hS⟩ := Order.hasDiamond_iff.mp ((he.hasDiamond_iff).mp h)
     refine Order.hasDiamond_iff.mpr ⟨fun n ↦
-      (fun x : Set.Iio n ↦ ⟨ULift.up x.1, x.2⟩) ⁻¹' S (ULift.up n), fun A ↦ ?_⟩
+      (fun x : Set.Iio n ↦ ⟨ULift.up x.val, x.property⟩) ⁻¹' S (ULift.up n), fun A ↦ ?_⟩
     have hstat := hS (ULift.down ⁻¹' A)
     intro C hC
     have hC' : IsClub (ULift.down ⁻¹' C : Set (ULift.{u} ℕ)) := by
       refine ⟨dirSupClosed_iff_of_linearOrder.mpr fun d hd hd₀ x hx ↦ ?_,
-        fun a ↦ let ⟨c, hc, hac⟩ := hC.2 a.down; ⟨ULift.up c, hc, hac⟩⟩
+        fun a ↦ let ⟨c, hc, hac⟩ := hC.isCofinal a.down; ⟨ULift.up c, hc, hac⟩⟩
       refine hC.isLUB_mem (Set.image_subset_iff.mpr hd) (hd₀.image ULift.down)
         ⟨by rintro _ ⟨y, hy, rfl⟩; exact hx.1 hy, fun b hb ↦ hx.2 fun y hy ↦ hb ⟨y, hy, rfl⟩⟩
     obtain ⟨c, hcS, hcC⟩ := hstat hC'
     refine ⟨c.down, ?_, hcC⟩
-    ext x; exact Set.ext_iff.mp hcS ⟨ULift.up x.1, x.2⟩
+    ext x; exact Set.ext_iff.mp hcS ⟨ULift.up x.val, x.property⟩
   exact Order.not_hasDiamond_nat hnat
 
 /-- Sharpness witness: if $2^{\aleph_0} = 2^{\aleph_1}$, then $\Diamond_{\omega_1}(\omega_1)$
@@ -1004,20 +1007,20 @@ theorem satisfiesSquare_univ_iff {μ : Cardinal.{u}} :
   obtain ⟨C, hC⟩ := Cardinal.hasSquare_iff.mp h
   let cZF : Ordinal.{u} → ZFSet.{u} := fun α ↦ α.toZFSet.sep fun z ↦ z.rank ∈ C α
   let Cgraph : ZFSet.{u} :=
-    ZFSet.iUnion fun α : Set.Iio (Order.succ μ).ord ↦ {ZFSet.pair α.1.toZFSet (cZF α.1)}
+    ZFSet.iUnion fun α : Set.Iio (Order.succ μ).ord ↦ {ZFSet.pair α.val.toZFSet (cZF α.val)}
   have hmem : ∀ {γ : Ordinal.{u}} {c : ZFSet.{u}},
       ZFSet.pair γ.toZFSet c ∈ Cgraph ↔ γ < (Order.succ μ).ord ∧ c = cZF γ := fun {γ c} ↦ by
     simp only [Cgraph, ZFSet.mem_iUnion, ZFSet.mem_singleton]
     refine ⟨fun ⟨α, hEq⟩ ↦ ?_, fun ⟨hγ, hEq⟩ ↦ ⟨⟨γ, hγ⟩, hEq ▸ rfl⟩⟩
     obtain ⟨h1, h2⟩ := ZFSet.pair_injective hEq
-    have hαγ : γ = α.1 := Ordinal.toZFSet_injective h1
-    exact ⟨hαγ ▸ α.2, hαγ ▸ h2⟩
+    have hαγ : γ = α.val := Ordinal.toZFSet_injective h1
+    exact ⟨hαγ ▸ α.property, hαγ ▸ h2⟩
   refine satisfiesSquare_iff.mpr ⟨Cgraph, trivial, fun γ c₁ c₂ hp₁ hp₂ ↦ ?_,
     fun α h1 h2 hlim ↦ ?_⟩
   · obtain ⟨α₁, hEq₁⟩ := by simpa only [Cgraph, ZFSet.mem_iUnion, ZFSet.mem_singleton] using hp₁
     obtain ⟨α₂, hEq₂⟩ := by simpa only [Cgraph, ZFSet.mem_iUnion, ZFSet.mem_singleton] using hp₂
     obtain ⟨h1, h1'⟩ := ZFSet.pair_injective hEq₁; obtain ⟨h2, h2'⟩ := ZFSet.pair_injective hEq₂
-    have hαEq : α₁.1 = α₂.1 := Ordinal.toZFSet_injective (h1.symm.trans h2)
+    have hαEq : α₁.val = α₂.val := Ordinal.toZFSet_injective (h1.symm.trans h2)
     exact h1'.trans (hαEq ▸ h2'.symm)
   · rw [innerModelOrdSucc_univ_eq, Cardinal.card_ord] at h2
     obtain ⟨hsub, hcof, hcl, hotp, hcoh⟩ := hC α h1 h2 hlim

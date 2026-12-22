@@ -43,6 +43,11 @@ basis sum identities in `namespace Quaternion`.
   `existsUnique_aut_map_triple`, `exists_cdTriple_of_orthonormal_pair`,
   `exists_aut_map_orthonormal_pair`, `exists_orthonormal_pair_of_unit_imaginary`,
   `exists_aut_map_unit_imaginary`.
+
+## References
+
+* Sergey Grigorian, *The two-step spectral locus of the octonionic structure operator*,
+  arXiv:2610.26613 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -256,11 +261,11 @@ noncomputable def imaginaryIsometry :
 
 /-- Underlying value of `imaginaryIsometry g x`. -/
 @[simp, grind =] theorem imaginaryIsometry_apply (x : CayleyDickson.imaginary ℝ) :
-    (imaginaryIsometry g x).1 = g x.1 := by rfl
+    (imaginaryIsometry g x).val = g x.val := by rfl
 
 /-- Underlying value of `(imaginaryIsometry g).symm x`. -/
 @[simp, grind =] theorem imaginaryIsometry_symm_apply (x : CayleyDickson.imaginary ℝ) :
-    ((imaginaryIsometry g).symm x).1 = g.symm x.1 := by rfl
+    ((imaginaryIsometry g).symm x).val = g.symm x.val := by rfl
 
 /-- `imaginaryIsometry` sends `1` to `LinearIsometryEquiv.refl`. -/
 @[simp, grind =] theorem imaginaryIsometry_one :

@@ -93,10 +93,10 @@ private lemma integrable_weight_norm_wkpFourier1D_sq {j k : ℕ} (hjk : j ≤ k)
 
 private lemma norm_sq_wkp_eq_sum_integral_fourier (k : ℕ) (u : Wkp (volume : Measure ℝ) ⊤ 2 k) :
     ‖u‖ ^ 2 = ∑ j : Fin (k + 1),
-      ∫ ξ : ℝ, (2 * Real.pi * ξ) ^ (2 * j.1) * ‖wkpFourier1D k u ξ‖ ^ 2 := by
+      ∫ ξ : ℝ, (2 * Real.pi * ξ) ^ (2 * j.val) * ‖wkpFourier1D k u ξ‖ ^ 2 := by
   rw [norm_sq_wkp_eq_sum_iterDeriv1D k u]
   exact Finset.sum_congr rfl fun j _ ↦
-    norm_sq_wkpIterDeriv1D_eq_integral j.1 k (Nat.lt_succ_iff.mp j.2) u
+    norm_sq_wkpIterDeriv1D_eq_integral j.val k (Nat.lt_succ_iff.mp j.isLt) u
 
 private lemma norm_le_of_wkpFourier1D_mul_ae {k : ℕ} {u v : Wkp (volume : Measure ℝ) ⊤ 2 k}
     {m : ℝ → ℂ} {M : ℝ} (hM : 0 ≤ M)
@@ -107,11 +107,11 @@ private lemma norm_le_of_wkpFourier1D_mul_ae {k : ℕ} {u v : Wkp (volume : Meas
       Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
     rw [← integral_const_mul]
-    refine integral_mono_ae (integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.2) v)
-      ((integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.2) u).const_mul (M ^ 2)) ?_
+    refine integral_mono_ae (integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.isLt) v)
+      ((integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.isLt) u).const_mul (M ^ 2)) ?_
     filter_upwards [hv, hm] with ξ hξ hbm
     rw [hξ, norm_mul, mul_pow ‖m ξ‖]
-    have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.1) := by rw [pow_mul]; positivity
+    have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.val) := by rw [pow_mul]; positivity
     have hmsq : ‖m ξ‖ ^ 2 ≤ M ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hbm 2
     nlinarith [mul_le_mul_of_nonneg_left hmsq hpow, sq_nonneg ‖wkpFourier1D k u ξ‖]
   nlinarith [norm_nonneg v, mul_nonneg hM (norm_nonneg u)]
@@ -133,21 +133,21 @@ private lemma tendsto_wkp_of_wkpFourier1D_mul_ae {ι : Type*} {l : Filter ι}
     (hv : ∀ i, (wkpFourier1D k' (v i) : ℝ → ℂ) =ᵐ[volume] fun ξ ↦ m i ξ * wkpFourier1D k u ξ)
     (hv₀ : (wkpFourier1D k' v₀ : ℝ → ℂ) =ᵐ[volume] fun ξ ↦ m₀ ξ * wkpFourier1D k u ξ)
     (hbound_int : ∀ j : Fin (k' + 1),
-      Integrable (fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.1) * bound ξ) volume)
+      Integrable (fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.val) * bound ξ) volume)
     (hdom : ∀ᶠ i in l, ∀ᵐ ξ ∂volume, ‖m i ξ - m₀ ξ‖ ^ 2 * ‖wkpFourier1D k u ξ‖ ^ 2 ≤ bound ξ)
     (hlim : ∀ᵐ ξ ∂volume, Tendsto (fun i ↦ m i ξ) l (𝓝 (m₀ ξ))) :
     Tendsto v l (𝓝 v₀) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
   have hdiff_ae (i : ι) (j : Fin (k' + 1)) :
-      (fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.1) * ‖wkpFourier1D k' (v i - v₀) ξ‖ ^ 2) =ᵐ[volume]
-        fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.1) *
+      (fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.val) * ‖wkpFourier1D k' (v i - v₀) ξ‖ ^ 2) =ᵐ[volume]
+        fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.val) *
           (‖m i ξ - m₀ ξ‖ ^ 2 * ‖wkpFourier1D k u ξ‖ ^ 2) := by
     filter_upwards [Lp.coeFn_sub (wkpFourier1D k' (v i)) (wkpFourier1D k' v₀), hv i, hv₀]
       with ξ hsub h1 h2
     rw [map_sub, hsub, Pi.sub_apply, h1, h2, ← sub_mul, norm_mul, mul_pow ‖m i ξ - m₀ ξ‖]
   have hsq_lim : Tendsto (fun i ↦ ‖v i - v₀‖ ^ 2) l (𝓝 0) := by
     have heq : (fun i ↦ ‖v i - v₀‖ ^ 2) = fun i ↦ ∑ j : Fin (k' + 1), ∫ ξ : ℝ,
-        (2 * Real.pi * ξ) ^ (2 * j.1) * (‖m i ξ - m₀ ξ‖ ^ 2 * ‖wkpFourier1D k u ξ‖ ^ 2) := by
+        (2 * Real.pi * ξ) ^ (2 * j.val) * (‖m i ξ - m₀ ξ‖ ^ 2 * ‖wkpFourier1D k u ξ‖ ^ 2) := by
       ext i
       rw [norm_sq_wkp_eq_sum_integral_fourier k' (v i - v₀)]
       exact Finset.sum_congr rfl fun j _ ↦ integral_congr_ae (hdiff_ae i j)
@@ -155,11 +155,11 @@ private lemma tendsto_wkp_of_wkpFourier1D_mul_ae {ι : Type*} {l : Filter ι}
     refine tendsto_sum_zero fun j _ ↦ ?_
     rw [show (0 : ℝ) = ∫ _ξ : ℝ, (0 : ℝ) by simp]
     refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence
-      (fun ξ ↦ (2 * Real.pi * ξ) ^ (2 * j.1) * bound ξ)
-      (.of_forall fun i ↦ (integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.2)
+      (fun ξ ↦ (2 * Real.pi * ξ) ^ (2 * j.val) * bound ξ)
+      (.of_forall fun i ↦ (integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.isLt)
         (v i - v₀)).aestronglyMeasurable.congr (hdiff_ae i j)) ?_ (hbound_int j) ?_
     · filter_upwards [hdom] with i hi; filter_upwards [hi] with ξ hbi
-      have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.1) := by rw [pow_mul]; positivity
+      have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.val) := by rw [pow_mul]; positivity
       rw [Real.norm_of_nonneg (mul_nonneg hpow (mul_nonneg (sq_nonneg _) (sq_nonneg _)))]
       exact mul_le_mul_of_nonneg_left hbi hpow
     · filter_upwards [hlim] with ξ hξ
@@ -571,7 +571,7 @@ theorem continuous_pseudoParabolicSemigroup1D_apply (k : ℕ)
     (bound := fun ξ ↦ 4 * ‖wkpFourier1D k u ξ‖ ^ 2)
     (fun t ↦ wkpFourier1D_pseudoParabolicSemigroup1D_ae α hα β hβ γ hγ δ k t u)
     (wkpFourier1D_pseudoParabolicSemigroup1D_ae α hα β hβ γ hγ δ k t₀ u)
-    (fun j ↦ ((integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.2) u).const_mul 4
+    (fun j ↦ ((integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.isLt) u).const_mul 4
       ).congr (.of_forall fun ξ ↦ by ring))
     (.of_forall fun t ↦ .of_forall fun ξ ↦ by
       have h1 : ‖pseudoParabolicSemigroupSymbol α β γ δ t ξ -
@@ -721,7 +721,7 @@ private lemma hasDerivWithinAt_semigroup_general {α β γ : ℝ} (hα : 0 < α)
       fun ξ ↦ (-pseudoParabolicSymbol α β γ δ ξ *
         pseudoParabolicSemigroupSymbol α β γ δ t ξ) * wkpFourier1D k u ξ)
     (hdom_int : ∀ j : Fin (k' + 1),
-      Integrable (fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.1) *
+      Integrable (fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.val) *
         (4 * ‖pseudoParabolicSymbol α β γ δ ξ‖ ^ 2 * ‖wkpFourier1D k u ξ‖ ^ 2)) volume) :
     HasDerivWithinAt F G (Set.Ici 0) t := by
   rw [hasDerivWithinAt_iff_tendsto_slope]
@@ -780,12 +780,12 @@ theorem hasDerivWithinAt_pseudoParabolicSemigroup1D_zero_disp (k : ℕ)
       simp [pseudoParabolicSymbol]
     rw [heq, Complex.norm_real, Real.norm_of_nonneg (div_nonneg hnum hd.le), div_le_div_iff₀ hd hα]
     nlinarith [sq_nonneg (2 * Real.pi * ξ)]
-  refine ((integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.2) u).const_mul
+  refine ((integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.isLt) u).const_mul
     (4 * (β / α) ^ 2)).mono' (AEStronglyMeasurable.mul (by fun_prop)
       ((((continuous_pseudoParabolicSymbol hα β 0 0).norm.pow 2).const_mul 4
         ).aestronglyMeasurable.mul ((Lp.aestronglyMeasurable _).norm.pow 2)))
     (.of_forall fun ξ ↦ ?_)
-  have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.1) := by rw [pow_mul]; positivity
+  have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.val) := by rw [pow_mul]; positivity
   rw [Real.norm_of_nonneg (by positivity)]
   nlinarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hbd ξ) 2) hpow,
     sq_nonneg ‖wkpFourier1D k u ξ‖]
@@ -894,20 +894,20 @@ theorem hasDerivWithinAt_lowerOrder_pseudoParabolicSemigroup1D (α : ℝ) (hα :
         wkpFourier1D_pseudoParabolicSemigroup1D_ae α hα β hβ γ hγ δ (k + 2) t u] with ξ h1 h2
         rw [h1, h2]; ring) fun j ↦ ?_
   set C : ℝ := (|β| + |δ| + |γ|) * max 1 α⁻¹
-  refine (((integrable_weight_norm_wkpFourier1D_sq (j := j.1) (by omega) u).add
-    (integrable_weight_norm_wkpFourier1D_sq (j := j.1 + 2) (by omega) u)).const_mul
+  refine (((integrable_weight_norm_wkpFourier1D_sq (j := j.val) (by omega) u).add
+    (integrable_weight_norm_wkpFourier1D_sq (j := j.val + 2) (by omega) u)).const_mul
       (8 * C ^ 2)).mono' (AEStronglyMeasurable.mul (by fun_prop)
       ((((continuous_pseudoParabolicSymbol hα β γ δ).norm.pow 2).const_mul 4
         ).aestronglyMeasurable.mul ((Lp.aestronglyMeasurable _).norm.pow 2)))
     (.of_forall fun ξ ↦ ?_)
-  have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.1) := by rw [pow_mul]; positivity
+  have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.val) := by rw [pow_mul]; positivity
   rw [Real.norm_of_nonneg (by positivity)]
   have hsym := pow_le_pow_left₀ (norm_nonneg _) (norm_pseudoParabolicSymbol_le hα β γ δ ξ) 2
   have hsq1 : (1 + (2 * Real.pi * ξ) ^ 2) ^ 2 ≤ 2 * (1 + (2 * Real.pi * ξ) ^ 4) := by
     nlinarith [sq_nonneg ((2 * Real.pi * ξ) ^ 2 - 1)]
-  have h4 : (2 * Real.pi * ξ) ^ (2 * j.1) * (2 * Real.pi * ξ) ^ 4 =
-      (2 * Real.pi * ξ) ^ (2 * (j.1 + 2)) := by
-    rw [← pow_add, show 2 * j.1 + 4 = 2 * (j.1 + 2) by omega]
+  have h4 : (2 * Real.pi * ξ) ^ (2 * j.val) * (2 * Real.pi * ξ) ^ 4 =
+      (2 * Real.pi * ξ) ^ (2 * (j.val + 2)) := by
+    rw [← pow_add, show 2 * j.val + 4 = 2 * (j.val + 2) by omega]
   have hmul : 4 * ‖pseudoParabolicSymbol α β γ δ ξ‖ ^ 2 ≤
       8 * C ^ 2 * (1 + (2 * Real.pi * ξ) ^ 4) := by
     nlinarith [show (C * (1 + (2 * Real.pi * ξ) ^ 2)) ^ 2 =
@@ -915,9 +915,9 @@ theorem hasDerivWithinAt_lowerOrder_pseudoParabolicSemigroup1D (α : ℝ) (hα :
   have hle := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hmul hpow)
     (sq_nonneg ‖wkpFourier1D (k + 2) u ξ‖)
   dsimp only [Pi.add_apply]
-  linarith [show (2 * Real.pi * ξ) ^ (2 * j.1) * (8 * C ^ 2 * (1 + (2 * Real.pi * ξ) ^ 4)) *
-      ‖wkpFourier1D (k + 2) u ξ‖ ^ 2 = 8 * C ^ 2 * ((2 * Real.pi * ξ) ^ (2 * j.1) *
-      ‖wkpFourier1D (k + 2) u ξ‖ ^ 2 + (2 * Real.pi * ξ) ^ (2 * (j.1 + 2)) *
+  linarith [show (2 * Real.pi * ξ) ^ (2 * j.val) * (8 * C ^ 2 * (1 + (2 * Real.pi * ξ) ^ 4)) *
+      ‖wkpFourier1D (k + 2) u ξ‖ ^ 2 = 8 * C ^ 2 * ((2 * Real.pi * ξ) ^ (2 * j.val) *
+      ‖wkpFourier1D (k + 2) u ξ‖ ^ 2 + (2 * Real.pi * ξ) ^ (2 * (j.val + 2)) *
       ‖wkpFourier1D (k + 2) u ξ‖ ^ 2) by rw [← h4]; ring]
 
 theorem hasDerivAt_lowerOrder_pseudoParabolicSemigroup1D (α : ℝ) (hα : 0 < α) (β : ℝ) (hβ : 0 ≤ β)
@@ -1002,7 +1002,8 @@ private lemma pow_half_mul_exp_neg_le (m : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     rwa [div_le_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos m)), mul_comm] at h
   refine Real.le_sqrt_of_sq_le ?_
   rw [mul_pow, ← Real.rpow_natCast _ 2, ← Real.rpow_mul hx,
-    show (m : ℝ) / 2 * (2 : ℕ) = (m : ℝ) by push_cast; ring, Real.rpow_natCast, ← Real.exp_nat_mul]
+    show (m : ℝ) / 2 * (2 : ℕ) =
+        (m : ℝ) by push_cast; ring, Real.rpow_natCast, ← Real.exp_natCast_mul]
   have hexp : Real.exp ((2 : ℕ) * -x) ≤ Real.exp (-x) :=
     Real.exp_le_exp.mpr (by push_cast; linarith)
   calc x ^ m * Real.exp ((2 : ℕ) * -x)
@@ -1207,21 +1208,21 @@ theorem integral_norm_sq_pseudoParabolicSemigroup1DDeriv_le (k : ℕ) {T : ℝ} 
         (T + (1 + α) / (2 * γ)) * ‖u‖ ^ 2 := by
   set μT : Measure ℝ := volume.restrict (Set.Ioc 0 T)
   let Φ : Fin (k + 1) → ℝ × ℝ → ℝ := fun j p ↦
-    (2 * Real.pi * p.2) ^ (2 * j.1) * ((2 * Real.pi * p.2) ^ 2 *
+    (2 * Real.pi * p.2) ^ (2 * j.val) * ((2 * Real.pi * p.2) ^ 2 *
       Real.exp (-2 * p.1 * (pseudoParabolicSymbol α β γ δ p.2).re) * ‖wkpFourier1D k u p.2‖ ^ 2)
   have hslice (j : Fin (k + 1)) (ξ : ℝ) :
       Integrable (fun t : ℝ ↦ Φ j (t, ξ)) μT ∧ ∫ t : ℝ, Φ j (t, ξ) ∂μT ≤
-        (T + (1 + α) / (2 * γ)) * ((2 * Real.pi * ξ) ^ (2 * j.1) * ‖wkpFourier1D k u ξ‖ ^ 2) := by
+        (T + (1 + α) / (2 * γ)) * ((2 * Real.pi * ξ) ^ (2 * j.val) * ‖wkpFourier1D k u ξ‖ ^ 2) := by
     refine ⟨(by dsimp only [Φ]; fun_prop : Continuous fun t ↦ Φ j (t, ξ)).continuousOn
       |>.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self, ?_⟩
     change ∫ t in Set.Ioc (0 : ℝ) T, Φ j (t, ξ) ≤ _
     rw [← intervalIntegral.integral_of_le hT, show ∫ t in (0 : ℝ)..T, Φ j (t, ξ) =
         (∫ t in (0 : ℝ)..T, (2 * Real.pi * ξ) ^ 2 *
           Real.exp (-2 * t * (pseudoParabolicSymbol α β γ δ ξ).re)) *
-          ((2 * Real.pi * ξ) ^ (2 * j.1) * ‖wkpFourier1D k u ξ‖ ^ 2) by
+          ((2 * Real.pi * ξ) ^ (2 * j.val) * ‖wkpFourier1D k u ξ‖ ^ 2) by
         rw [← intervalIntegral.integral_mul_const]
         exact intervalIntegral.integral_congr fun t _ ↦ by dsimp only [Φ]; ring]
-    have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.1) := by rw [pow_mul]; positivity
+    have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.val) := by rw [pow_mul]; positivity
     refine mul_le_mul_of_nonneg_right ?_ (by positivity)
     have hint1 : IntervalIntegrable (fun t : ℝ ↦ (2 * Real.pi * ξ) ^ 2 *
         Real.exp (-2 * t * (pseudoParabolicSymbol α β γ δ ξ).re)) volume 0 T :=
@@ -1251,7 +1252,7 @@ theorem integral_norm_sq_pseudoParabolicSemigroup1DDeriv_le (k : ℕ) {T : ℝ} 
       linarith [mul_le_mul_of_nonneg_left (integral_exp_decay_le c T)
         (by positivity : 0 ≤ (1 + α) / (2 * γ))]
   have hmeas (j : Fin (k + 1)) : AEStronglyMeasurable (Φ j) (μT.prod volume) := by
-    have hc : Continuous fun p : ℝ × ℝ ↦ (2 * Real.pi * p.2) ^ (2 * j.1) *
+    have hc : Continuous fun p : ℝ × ℝ ↦ (2 * Real.pi * p.2) ^ (2 * j.val) *
         ((2 * Real.pi * p.2) ^ 2 *
           Real.exp (-2 * p.1 * (pseudoParabolicSymbol α β γ δ p.2).re)) :=
       ((continuous_const.mul continuous_snd).pow _).mul
@@ -1265,12 +1266,12 @@ theorem integral_norm_sq_pseudoParabolicSemigroup1DDeriv_le (k : ℕ) {T : ℝ} 
   have hprod_int (j : Fin (k + 1)) : Integrable (Φ j) (μT.prod volume) := by
     rw [integrable_prod_iff' (hmeas j)]
     refine ⟨.of_forall fun ξ ↦ (hslice j ξ).1,
-      ((integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.2) u).const_mul
+      ((integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.isLt) u).const_mul
         (T + (1 + α) / (2 * γ))).mono' ((hmeas j).norm.comp_quasiMeasurePreserving
           Measure.measurePreserving_swap.quasiMeasurePreserving).integral_prod_right'
         (.of_forall fun ξ ↦ ?_)⟩
     have hΦ_nn (t : ℝ) : 0 ≤ Φ j (t, ξ) := by
-      have : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.1) := by rw [pow_mul]; positivity
+      have : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.val) := by rw [pow_mul]; positivity
       dsimp only [Φ]; positivity
     rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _),
       integral_congr_ae (.of_forall fun t ↦ Real.norm_of_nonneg (hΦ_nn t))]
@@ -1287,7 +1288,7 @@ theorem integral_norm_sq_pseudoParabolicSemigroup1DDeriv_le (k : ℕ) {T : ℝ} 
       norm_mul (pseudoParabolicSemigroupSymbol α β γ δ t ξ),
       mul_pow ‖2 * Real.pi * Complex.I * (ξ : ℂ)‖,
       mul_pow ‖pseudoParabolicSemigroupSymbol α β γ δ t ξ‖, norm_two_pi_I_mul, sq_abs,
-      norm_pseudoParabolicSemigroupSymbol, max_eq_left ht.1.le, ← Real.exp_nat_mul]
+      norm_pseudoParabolicSemigroupSymbol, max_eq_left ht.1.le, ← Real.exp_natCast_mul]
     rw [show (2 : ℕ) * (-t * (pseudoParabolicSymbol α β γ δ ξ).re) =
       -2 * t * (pseudoParabolicSymbol α β γ δ ξ).re by push_cast; ring]
     dsimp only [Φ]; ring
@@ -1302,9 +1303,9 @@ theorem integral_norm_sq_pseudoParabolicSemigroup1DDeriv_le (k : ℕ) {T : ℝ} 
       = ∑ j : Fin (k + 1), ∫ ξ : ℝ, (∫ t : ℝ, Φ j (t, ξ) ∂μT) :=
         Finset.sum_congr rfl fun j _ ↦ integral_integral_swap (hprod_int j)
     _ ≤ ∑ j : Fin (k + 1), ∫ ξ : ℝ, (T + (1 + α) / (2 * γ)) *
-          ((2 * Real.pi * ξ) ^ (2 * j.1) * ‖wkpFourier1D k u ξ‖ ^ 2) :=
+          ((2 * Real.pi * ξ) ^ (2 * j.val) * ‖wkpFourier1D k u ξ‖ ^ 2) :=
         Finset.sum_le_sum fun j _ ↦ integral_mono_ae (hprod_int j).integral_prod_right
-          ((integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.2) u).const_mul _)
+          ((integrable_weight_norm_wkpFourier1D_sq (Nat.lt_succ_iff.mp j.isLt) u).const_mul _)
           (.of_forall fun ξ ↦ (hslice j ξ).2)
     _ = (T + (1 + α) / (2 * γ)) * ‖u‖ ^ 2 := by
         simp_rw [integral_const_mul, ← Finset.mul_sum, ← norm_sq_wkp_eq_sum_integral_fourier k u]

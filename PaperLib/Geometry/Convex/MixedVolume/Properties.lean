@@ -166,9 +166,9 @@ private lemma exists_isC2Plus_seq_tendsto {n : ℕ}
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at this
   exact this.le
 
-/-- **Minkowski's Polynomial Theorem** (`\label{thm:mv-basic-properties}` (ii)):
-for `1 ≤ n`, any `m` convex bodies `K : Fin m → ConvexBody (EuclideanSpace ℝ (Fin n))`, and
-nonnegative scalars `t : Fin m → ℝ`,
+/-- **Minkowski's Polynomial Theorem** ( (ii)):
+for `1 ≤ n`, any `m` convex bodies `K: Fin m → ConvexBody (EuclideanSpace ℝ (Fin n))`, and
+nonnegative scalars `t: Fin m → ℝ`,
 $$\mathrm{vol}_n\left(\sum_{r=1}^m t_r K_r\right) =
   \sum_{j \in \{1, \dots, m\}^n} V(K_{j_1}, \dots, K_{j_n})\, t_{j_1} \cdots t_{j_n}.$$ -/
 theorem volume_sum_smul_eq_sum_mixedVolume {n m : ℕ} (hn : 1 ≤ n)
@@ -228,10 +228,10 @@ private lemma mixedVolume_update_eq_swap_zero {n : ℕ} (hn : 1 ≤ n)
     (K : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n))) (i : Fin n)
     (X : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     mixedVolume (Function.update K i X) =
-      mixedVolume (fun r ↦ if r.1 = 0 then X else (K ∘ Equiv.swap ⟨0, hn⟩ i) r) := by
+      mixedVolume (fun r ↦ if r.val = 0 then X else (K ∘ Equiv.swap ⟨0, hn⟩ i) r) := by
   rw [← mixedVolume_comp_perm (Function.update K i X) (Equiv.swap ⟨0, hn⟩ i)]
   congr 1; funext r; rw [Function.comp_apply]
-  by_cases hr0 : r.1 = 0
+  by_cases hr0 : r.val = 0
   · have hr : r = ⟨0, hn⟩ := Fin.ext hr0; subst hr
     simp
   · have hr_ne : r ≠ ⟨0, hn⟩ := fun h ↦ hr0 (congrArg Fin.val h)
@@ -244,7 +244,7 @@ private lemma exists_tail_isC2Plus_approx {n : ℕ} (hn : 1 ≤ n)
     (K : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n))) (i : Fin n) :
     ∃ G : ConvexBody (EuclideanSpace ℝ (Fin n)) → ℕ → Fin n →
         ConvexBody (EuclideanSpace ℝ (Fin n)),
-      (∀ X k, ∀ r : Fin n, r.1 ≠ 0 → (G X k r).IsC2Plus) ∧
+      (∀ X k, ∀ r : Fin n, r.val ≠ 0 → (G X k r).IsC2Plus) ∧
       (∀ X k, G X k ⟨0, hn⟩ = X) ∧
       (∀ X₁ X₂ k (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
           (j : Fin (Module.finrank ℝ (ℝ ∙ (u : EuclideanSpace ℝ (Fin n)))ᗮ)),
@@ -256,12 +256,12 @@ private lemma exists_tail_isC2Plus_approx {n : ℕ} (hn : 1 ≤ n)
   have hex (r : Fin n) := exists_isC2Plus_seq_tendsto (T r)
   choose S hS_c2 hS_lim using hex
   let G (X : ConvexBody E) (k : ℕ) (r : Fin n) : ConvexBody E :=
-    if r.1 = 0 then X else S r k
+    if r.val = 0 then X else S r k
   refine ⟨G, fun X k r hr ↦ ?_, fun X k ↦ by simp [G], fun X₁ X₂ k u j ↦ ?_, fun X ↦ ?_⟩
   · dsimp only [G]; rw [ite_eq_right_iff.mpr fun h ↦ (hr h).elim]; exact hS_c2 r k
   · simp [G, val_tailIdx]
   · rw [mixedVolume_update_eq_swap_zero hn K i X]
-    have hlim : Tendsto (G X) atTop (𝓝 fun r : Fin n ↦ if r.1 = 0 then X else T r) := by
+    have hlim : Tendsto (G X) atTop (𝓝 fun r : Fin n ↦ if r.val = 0 then X else T r) := by
       rw [tendsto_pi_nhds]; intro r; dsimp only [G]
       split_ifs with hr
       · exact tendsto_const_nhds
@@ -274,7 +274,7 @@ theorem mixedVolume_update_add {n : ℕ}
     (A B : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     mixedVolume (Function.update K i (A + B)) =
       mixedVolume (Function.update K i A) + mixedVolume (Function.update K i B) := by
-  have hn : 1 ≤ n := by have := i.2; omega
+  have hn : 1 ≤ n := by have := i.isLt; omega
   obtain ⟨G, hG_c2, hG0, hG_tail, hG_lim⟩ := exists_tail_isC2Plus_approx hn K i
   refine tendsto_nhds_unique (hG_lim (A + B)) (((hG_lim A).add (hG_lim B)).congr fun k ↦ ?_)
   rw [mixedVolume_eq_integral_of_isC2Plus hn (hG_c2 (A + B) k),
@@ -302,7 +302,7 @@ theorem mixedVolume_update_smul {n : ℕ}
     {c : ℝ} (hc : 0 ≤ c) (A : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     mixedVolume (Function.update K i (c • A)) =
       c * mixedVolume (Function.update K i A) := by
-  have hn : 1 ≤ n := by have := i.2; omega
+  have hn : 1 ≤ n := by have := i.isLt; omega
   obtain ⟨G, hG_c2, hG0, hG_tail, hG_lim⟩ := exists_tail_isC2Plus_approx hn K i
   refine tendsto_nhds_unique (hG_lim (c • A)) (((hG_lim A).const_mul c).congr fun k ↦ ?_)
   rw [mixedVolume_eq_integral_of_isC2Plus hn (hG_c2 (c • A) k),
@@ -352,7 +352,7 @@ private lemma mixedVolume_mono_update {n : ℕ}
     {A B : ConvexBody (EuclideanSpace ℝ (Fin n))} (hAB : A ≤ B) :
     mixedVolume (Function.update K i A) ≤ mixedVolume (Function.update K i B) := by
   let E := EuclideanSpace ℝ (Fin n)
-  have hn : 1 ≤ n := by have := i.2; omega
+  have hn : 1 ≤ n := by have := i.isLt; omega
   obtain ⟨G, hG_c2, hG0, hG_tail, hG_lim⟩ := exists_tail_isC2Plus_approx hn K i
   refine le_of_tendsto_of_tendsto (hG_lim A) (hG_lim B) (Filter.Eventually.of_forall fun k ↦ ?_)
   dsimp only
@@ -442,11 +442,11 @@ theorem mixedVolume_pos_of_nonempty_interior {n : ℕ}
   · rw [mixedVolume_fin_zero]; exact zero_lt_one
   · have hball (i : Fin n) :
         ∃ (x : EuclideanSpace ℝ (Fin n)) (r : ℝ),
-          0 < r ∧ x +ᵥ (r • unitBall n) ≤ K i := by
+          0 < r ∧ x +ᵥ (r • closedUnitBall (EuclideanSpace ℝ (Fin n))) ≤ K i := by
       obtain ⟨x, hx⟩ := hK i
       obtain ⟨ε, hε, hsub⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
       refine ⟨x, ε / 2, half_pos hε, SetLike.coe_subset_coe.mp fun z hz ↦ hsub ?_⟩
-      rw [coe_vadd, coe_smul, coe_unitBall, Set.mem_vadd_set] at hz
+      rw [coe_vadd, coe_smul, coe_closedUnitBall, Set.mem_vadd_set] at hz
       rcases hz with ⟨y, hy, rfl⟩
       rw [Set.mem_smul_set] at hy
       rcases hy with ⟨w, hw, rfl⟩
@@ -459,7 +459,7 @@ theorem mixedVolume_pos_of_nonempty_interior {n : ℕ}
     choose x r hr_pos hr_le using hball
     have hmono := mixedVolume_mono hr_le
     rw [mixedVolume_vadd, mixedVolume_smul _ (fun i ↦ (hr_pos i).le),
-      mixedVolume_const hn, volume_real_unitBall_eq] at hmono
+      mixedVolume_const hn, volume_real_closedUnitBall_eq] at hmono
     exact lt_of_lt_of_le
       (mul_pos (Finset.prod_pos fun i _ ↦ hr_pos i) (unitBallVol_pos n)) hmono
 
@@ -471,18 +471,20 @@ section QuermassintegralsAndIntrinsicVolumes
 
 /-- The $k$-th mixed-volume quermassintegral
 $$W_k(K) = V(K[n - k], B[k])$$
-of a convex body `K` in `EuclideanSpace ℝ (Fin n)` (`\label{def:mv-mixed-volume}`). For `k ≥ n` all
-slots are `unitBall n`. Note `ConvexBody.quermassintegral` in
+of a convex body `K` in `EuclideanSpace ℝ (Fin n)`. For `k ≥ n` all
+slots are `closedUnitBall (EuclideanSpace ℝ (Fin n))`. Note `ConvexBody.quermassintegral` in
 `PaperLib.Geometry.Convex.Quermassintegral` denotes $W_{n-k}(K)$ via Kubota's formula. -/
 def quermassintegralMixed {n : ℕ} (k : ℕ)
     (K : ConvexBody (EuclideanSpace ℝ (Fin n))) : ℝ :=
-  mixedVolume (fun r : Fin n ↦ if r.1 + k < n then K else unitBall n)
+  mixedVolume (fun r : Fin n ↦
+    if r.val + k < n then K else closedUnitBall (EuclideanSpace ℝ (Fin n)))
 
 /-- Definitional unfolding of `ConvexBody.quermassintegralMixed`. -/
 theorem quermassintegralMixed_def {n : ℕ} (k : ℕ)
     (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     quermassintegralMixed k K =
-      mixedVolume (fun r : Fin n ↦ if r.1 + k < n then K else unitBall n) := (rfl)
+      mixedVolume (fun r : Fin n ↦
+        if r.val + k < n then K else closedUnitBall (EuclideanSpace ℝ (Fin n))) := (rfl)
 
 /-- For `1 ≤ n`, the `0`-th quermassintegral $W_0(K)$ equals `volume.real K`. -/
 @[simp]
@@ -492,8 +494,10 @@ theorem quermassintegralMixed_zero {n : ℕ} (hn : 1 ≤ n)
       (volume : Measure (EuclideanSpace ℝ (Fin n))).real
         (K : Set (EuclideanSpace ℝ (Fin n))) := by
   rw [quermassintegralMixed_def]
-  have heq : (fun r : Fin n ↦ if r.1 + 0 < n then K else unitBall n) = fun _ ↦ K := by
-    funext r; simp [r.2]
+  have heq : (fun r : Fin n ↦
+        if r.val + 0 < n then K else closedUnitBall (EuclideanSpace ℝ (Fin n))) =
+      fun _ ↦ K := by
+    funext r; simp [r.isLt]
   rw [heq, mixedVolume_const hn]
 
 /-- The $n$-th quermassintegral $W_n(K)$ equals the unit-ball volume $\kappa_n$. -/
@@ -504,21 +508,25 @@ theorem quermassintegralMixed_self {n : ℕ}
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rw [quermassintegralMixed_def, mixedVolume_fin_zero, unitBallVol_zero]
   · rw [quermassintegralMixed_def]
-    have heq : (fun r : Fin n ↦ if r.1 + n < n then K else unitBall n) = fun _ ↦ unitBall n := by
-      funext r; have : ¬(r.1 + n < n) := by omega
+    have heq : (fun r : Fin n ↦
+          if r.val + n < n then K else closedUnitBall (EuclideanSpace ℝ (Fin n))) =
+        fun _ ↦ closedUnitBall (EuclideanSpace ℝ (Fin n)) := by
+      funext r; have : ¬(r.val + n < n) := by omega
       simp [this]
-    rw [heq, mixedVolume_const hn, volume_real_unitBall_eq]
+    rw [heq, mixedVolume_const hn, volume_real_closedUnitBall_eq]
 
 /-- Every quermassintegral $W_k(B)$ of the Euclidean unit ball equals $\kappa_n$. -/
 @[simp]
 theorem quermassintegralMixed_unitBall {n : ℕ} (k : ℕ) :
-    quermassintegralMixed k (unitBall n) = unitBallVol n := by
+    quermassintegralMixed k (closedUnitBall (EuclideanSpace ℝ (Fin n))) = unitBallVol n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rw [quermassintegralMixed_def, mixedVolume_fin_zero, unitBallVol_zero]
   · rw [quermassintegralMixed_def]
-    have heq : (fun r : Fin n ↦ if r.1 + k < n then unitBall n else unitBall n) =
-        fun _ ↦ unitBall n := by funext r; simp
-    rw [heq, mixedVolume_const hn, volume_real_unitBall_eq]
+    have heq : (fun r : Fin n ↦
+          if r.val + k < n then closedUnitBall (EuclideanSpace ℝ (Fin n))
+          else closedUnitBall (EuclideanSpace ℝ (Fin n))) =
+        fun _ ↦ closedUnitBall (EuclideanSpace ℝ (Fin n)) := by funext r; simp
+    rw [heq, mixedVolume_const hn, volume_real_closedUnitBall_eq]
 
 /-- Homogeneous scaling of degree `n - k` for `ConvexBody.quermassintegralMixed` (`k ≤ n`,
 `0 ≤ c`). -/
@@ -526,24 +534,25 @@ theorem quermassintegralMixed_smul {n k : ℕ} (hk : k ≤ n) {c : ℝ} (hc : 0 
     (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     quermassintegralMixed k (c • K) = c ^ (n - k) * quermassintegralMixed k K := by
   rw [quermassintegralMixed_def, quermassintegralMixed_def]
-  have heq : (fun r : Fin n ↦ if r.1 + k < n then c • K else unitBall n) =
-      fun r : Fin n ↦ (if r.1 + k < n then c else 1) •
-        (if r.1 + k < n then K else unitBall n) := by
-    funext r; by_cases hr : r.1 + k < n
+  have heq : (fun r : Fin n ↦
+        if r.val + k < n then c • K else closedUnitBall (EuclideanSpace ℝ (Fin n))) =
+      fun r : Fin n ↦ (if r.val + k < n then c else 1) •
+        (if r.val + k < n then K else closedUnitBall (EuclideanSpace ℝ (Fin n))) := by
+    funext r; by_cases hr : r.val + k < n
     · simp [hr]
     · simp only [hr, ↓reduceIte]
       exact SetLike.coe_injective (by rw [coe_smul, one_smul])
   rw [heq, mixedVolume_smul _ fun r ↦ by split_ifs <;> linarith]
   congr 1
   rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
-  have hcard : (Finset.univ.filter (fun r : Fin n ↦ r.1 + k < n)).card = n - k := by
-    have hbij : (Finset.univ.filter (fun r : Fin n ↦ r.1 + k < n)).card =
+  have hcard : (Finset.univ.filter (fun r : Fin n ↦ r.val + k < n)).card = n - k := by
+    have hbij : (Finset.univ.filter (fun r : Fin n ↦ r.val + k < n)).card =
         (Finset.univ : Finset (Fin (n - k))).card :=
       Finset.card_bij
-        (fun r hr ↦ (⟨r.1, by have := (Finset.mem_filter.mp hr).2; omega⟩ : Fin (n - k)))
+        (fun r hr ↦ (⟨r.val, by have := (Finset.mem_filter.mp hr).2; omega⟩ : Fin (n - k)))
         (fun _ _ ↦ Finset.mem_univ _)
         (fun r₁ _ r₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-        (fun j _ ↦ ⟨⟨j.1, by have := j.2; omega⟩,
+        (fun j _ ↦ ⟨⟨j.val, by have := j.isLt; omega⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩, rfl⟩)
     rw [hbij, Finset.card_univ, Fintype.card_fin]
   rw [hcard]
@@ -554,17 +563,19 @@ theorem quermassintegralMixed_vadd {n : ℕ} (k : ℕ)
     (x : EuclideanSpace ℝ (Fin n)) (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     quermassintegralMixed k (x +ᵥ K) = quermassintegralMixed k K := by
   rw [quermassintegralMixed_def, quermassintegralMixed_def]
-  have heq : (fun r : Fin n ↦ if r.1 + k < n then x +ᵥ K else unitBall n) =
-      fun r : Fin n ↦ (if r.1 + k < n then x else 0) +ᵥ
-        (if r.1 + k < n then K else unitBall n) := by
-    funext r; by_cases hr : r.1 + k < n <;> simp [hr]
+  have heq : (fun r : Fin n ↦
+        if r.val + k < n then x +ᵥ K else closedUnitBall (EuclideanSpace ℝ (Fin n))) =
+      fun r : Fin n ↦ (if r.val + k < n then x else 0) +ᵥ
+        (if r.val + k < n then K else closedUnitBall (EuclideanSpace ℝ (Fin n))) := by
+    funext r; by_cases hr : r.val + k < n <;> simp [hr]
   rw [heq, mixedVolume_vadd]
 
-private lemma map_unitBall_linearIsometryEquiv {n : ℕ}
+private lemma map_closedUnitBall_linearIsometryEquiv {n : ℕ}
     (U : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) :
-    (unitBall n).map U.toLinearIsometry.toContinuousLinearMap = unitBall n := by
+    (closedUnitBall (EuclideanSpace ℝ (Fin n))).map U.toLinearIsometry.toContinuousLinearMap =
+      closedUnitBall (EuclideanSpace ℝ (Fin n)) := by
   apply SetLike.coe_injective
-  ext y; rw [coe_map, coe_unitBall]
+  ext y; rw [coe_map, coe_closedUnitBall]
   simp only [Set.mem_image, mem_closedBall_zero_iff]
   refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hy ↦ ⟨U.symm y, ?_, U.apply_symm_apply y⟩⟩
   · rw [← hxy]; exact (U.norm_map x).trans_le hx
@@ -577,13 +588,15 @@ theorem quermassintegralMixed_linearIsometryEquiv {n : ℕ} (k : ℕ)
     quermassintegralMixed k (K.map U.toLinearIsometry.toContinuousLinearMap) =
       quermassintegralMixed k K := by
   rw [quermassintegralMixed_def, quermassintegralMixed_def]
-  have heq : (fun r : Fin n ↦ if r.1 + k < n
-        then K.map U.toLinearIsometry.toContinuousLinearMap else unitBall n) =
-      fun r : Fin n ↦ (if r.1 + k < n then K else unitBall n).map
-        U.toLinearIsometry.toContinuousLinearMap := by
-    funext r; by_cases hr : r.1 + k < n
+  have heq : (fun r : Fin n ↦ if r.val + k < n
+        then K.map U.toLinearIsometry.toContinuousLinearMap
+        else closedUnitBall (EuclideanSpace ℝ (Fin n))) =
+      fun r : Fin n ↦
+        (if r.val + k < n then K else closedUnitBall (EuclideanSpace ℝ (Fin n))).map
+          U.toLinearIsometry.toContinuousLinearMap := by
+    funext r; by_cases hr : r.val + k < n
     · simp [hr]
-    · simp [hr, map_unitBall_linearIsometryEquiv U]
+    · simp [hr, map_closedUnitBall_linearIsometryEquiv U]
   rw [heq, mixedVolume_linearIsometryEquiv]
 
 /-- Nonnegativity of `ConvexBody.quermassintegralMixed`. -/
@@ -604,7 +617,7 @@ theorem quermassintegralMixed_pos_of_nonempty_interior {n : ℕ} (k : ℕ)
     (hK : (interior (K : Set (EuclideanSpace ℝ (Fin n)))).Nonempty) :
     0 < quermassintegralMixed k K :=
   mixedVolume_pos_of_nonempty_interior fun r ↦ by
-    split_ifs; exacts [hK, interior_unitBall_nonempty n]
+    split_ifs; exacts [hK, interior_closedUnitBall_nonempty]
 
 /-- **Mean-Width Spherical Integral Formula for $W_{n-1}(K)$**:
 for `1 ≤ n` and every convex body `K` in `EuclideanSpace ℝ (Fin n)`,
@@ -618,29 +631,31 @@ theorem quermassintegralMixed_pred_eq_integral {n : ℕ} (hn : 1 ≤ n)
           ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   rw [quermassintegralMixed_def,
     mixedVolume_eq_integral_of_isC2Plus hn fun r hr ↦ by
-      have : ¬(r.1 + (n - 1) < n) := by omega
-      simp only [this, ↓reduceIte]; exact isC2Plus_unitBall n]
+      have : ¬(r.val + (n - 1) < n) := by omega
+      simp only [this, ↓reduceIte]; exact isC2Plus_closedUnitBall n]
   congr 1; refine integral_congr_ae (ae_of_all _ fun u ↦ ?_); dsimp only
   have h0 : (0 : ℕ) + (n - 1) < n := by omega
   have htail (j : Fin (Module.finrank ℝ (ℝ ∙ (u : EuclideanSpace ℝ (Fin n)))ᗮ)) :
-      ¬((tailIdx hn u j).1 + (n - 1) < n) := by rw [val_tailIdx]; omega
-  simp only [h0, ↓reduceIte, htail, tangentialHessian_unitBall, LinearMap.mixedDiscriminant_id,
-    mul_one]
+      ¬((tailIdx hn u j).val + (n - 1) < n) := by rw [val_tailIdx]; omega
+  simp only [h0, ↓reduceIte, htail, tangentialHessian_closedUnitBall,
+    LinearMap.mixedDiscriminant_id, mul_one]
 
 /-- The $k$-th mixed quermassintegral
 $$W_k(K, L) = V(K[n - k - 1], L, B[k])$$
-of convex bodies `K, L` in `EuclideanSpace ℝ (Fin n)` (`\label{def:mv-mixed-volume}`). -/
+of convex bodies `K, L` in `EuclideanSpace ℝ (Fin n)`. -/
 def mixedQuermassintegral {n : ℕ} (k : ℕ)
     (K L : ConvexBody (EuclideanSpace ℝ (Fin n))) : ℝ :=
   mixedVolume (fun r : Fin n ↦
-    if r.1 + k + 1 < n then K else if r.1 + k + 1 = n then L else unitBall n)
+    if r.val + k + 1 < n then K
+    else if r.val + k + 1 = n then L else closedUnitBall (EuclideanSpace ℝ (Fin n)))
 
 /-- Definitional unfolding of `ConvexBody.mixedQuermassintegral`. -/
 theorem mixedQuermassintegral_def {n : ℕ} (k : ℕ)
     (K L : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     mixedQuermassintegral k K L =
       mixedVolume (fun r : Fin n ↦
-        if r.1 + k + 1 < n then K else if r.1 + k + 1 = n then L else unitBall n) := (rfl)
+        if r.val + k + 1 < n then K
+        else if r.val + k + 1 = n then L else closedUnitBall (EuclideanSpace ℝ (Fin n))) := (rfl)
 
 /-- Diagonal specialization: for every `k`, $W_k(K, K) = W_k(K)$ (`k < n` is the nondegenerate
 range, and the equality in fact holds for all `k : ℕ`). -/
@@ -650,29 +665,31 @@ theorem mixedQuermassintegral_self {n : ℕ} (k : ℕ)
     mixedQuermassintegral k K K = quermassintegralMixed k K := by
   rw [mixedQuermassintegral_def, quermassintegralMixed_def]
   congr 1; funext r
-  by_cases h1 : r.1 + k + 1 < n
-  · have h2 : r.1 + k < n := by omega
+  by_cases h1 : r.val + k + 1 < n
+  · have h2 : r.val + k < n := by omega
     simp [h1, h2]
-  · by_cases h2 : r.1 + k + 1 = n
-    · have h3 : r.1 + k < n := by omega
+  · by_cases h2 : r.val + k + 1 = n
+    · have h3 : r.val + k < n := by omega
       simp [h2, h3]
-    · have h3 : ¬(r.1 + k < n) := by omega
+    · have h3 : ¬(r.val + k < n) := by omega
       simp [h1, h2, h3]
 
 private lemma mixedQuermassTuple_eq_update {n k : ℕ} (hk : k < n)
     (K X : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     (fun r : Fin n ↦
-        if r.1 + k + 1 < n then K else if r.1 + k + 1 = n then X else unitBall n) =
-      Function.update (fun r : Fin n ↦ if r.1 + k + 1 < n then K else unitBall n)
+        if r.val + k + 1 < n then K
+        else if r.val + k + 1 = n then X else closedUnitBall (EuclideanSpace ℝ (Fin n))) =
+      Function.update
+        (fun r : Fin n ↦ if r.val + k + 1 < n then K else closedUnitBall (EuclideanSpace ℝ (Fin n)))
         ⟨n - 1 - k, by omega⟩ X := by
   let i₀ : Fin n := ⟨n - 1 - k, by omega⟩
   funext r; by_cases hr : r = i₀
   · subst hr
-    have h2 : i₀.1 + k + 1 = n := by dsimp [i₀]; omega
+    have h2 : i₀.val + k + 1 = n := by dsimp [i₀]; omega
     simp [h2, i₀]
   · rw [Function.update_of_ne hr]
-    have hne : r.1 + k + 1 ≠ n := fun h ↦ hr (Fin.ext (by dsimp [i₀]; omega))
-    by_cases hlt : r.1 + k + 1 < n <;> simp [hlt, hne]
+    have hne : r.val + k + 1 ≠ n := fun h ↦ hr (Fin.ext (by dsimp [i₀]; omega))
+    by_cases hlt : r.val + k + 1 < n <;> simp [hlt, hne]
 
 /-- Minkowski additivity of `ConvexBody.mixedQuermassintegral` in its second body argument `L`
 (`k < n`). -/
@@ -704,11 +721,12 @@ theorem mixedQuermassintegral_vadd {n : ℕ} (k : ℕ)
     mixedQuermassintegral k (x +ᵥ K) (y +ᵥ L) = mixedQuermassintegral k K L := by
   rw [mixedQuermassintegral_def, mixedQuermassintegral_def]
   have heq : (fun r : Fin n ↦
-        if r.1 + k + 1 < n then x +ᵥ K
-        else if r.1 + k + 1 = n then y +ᵥ L else unitBall n) =
+        if r.val + k + 1 < n then x +ᵥ K
+        else if r.val + k + 1 = n then y +ᵥ L else closedUnitBall (EuclideanSpace ℝ (Fin n))) =
       fun r : Fin n ↦
-        (if r.1 + k + 1 < n then x else if r.1 + k + 1 = n then y else 0) +ᵥ
-          (if r.1 + k + 1 < n then K else if r.1 + k + 1 = n then L else unitBall n) := by
+        (if r.val + k + 1 < n then x else if r.val + k + 1 = n then y else 0) +ᵥ
+          (if r.val + k + 1 < n then K
+           else if r.val + k + 1 = n then L else closedUnitBall (EuclideanSpace ℝ (Fin n))) := by
     funext r; split_ifs <;> simp
   rw [heq, mixedVolume_vadd]
 
@@ -722,13 +740,14 @@ theorem mixedQuermassintegral_linearIsometryEquiv {n : ℕ} (k : ℕ)
       mixedQuermassintegral k K L := by
   rw [mixedQuermassintegral_def, mixedQuermassintegral_def]
   have heq : (fun r : Fin n ↦
-        if r.1 + k + 1 < n then K.map U.toLinearIsometry.toContinuousLinearMap
-        else if r.1 + k + 1 = n then L.map U.toLinearIsometry.toContinuousLinearMap
-        else unitBall n) =
+        if r.val + k + 1 < n then K.map U.toLinearIsometry.toContinuousLinearMap
+        else if r.val + k + 1 = n then L.map U.toLinearIsometry.toContinuousLinearMap
+        else closedUnitBall (EuclideanSpace ℝ (Fin n))) =
       fun r : Fin n ↦
-        (if r.1 + k + 1 < n then K else if r.1 + k + 1 = n then L else unitBall n).map
+        (if r.val + k + 1 < n then K
+         else if r.val + k + 1 = n then L else closedUnitBall (EuclideanSpace ℝ (Fin n))).map
           U.toLinearIsometry.toContinuousLinearMap := by
-    funext r; split_ifs <;> simp [map_unitBall_linearIsometryEquiv U]
+    funext r; split_ifs <;> simp [map_closedUnitBall_linearIsometryEquiv U]
   rw [heq, mixedVolume_linearIsometryEquiv]
 
 /-- Nonnegativity of `ConvexBody.mixedQuermassintegral`. -/
@@ -752,12 +771,12 @@ theorem mixedQuermassintegral_pos_of_nonempty_interior {n : ℕ} (k : ℕ)
     (hL : (interior (L : Set (EuclideanSpace ℝ (Fin n)))).Nonempty) :
     0 < mixedQuermassintegral k K L :=
   mixedVolume_pos_of_nonempty_interior fun r ↦ by
-    split_ifs; exacts [hK, hL, interior_unitBall_nonempty n]
+    split_ifs; exacts [hK, hL, interior_closedUnitBall_nonempty]
 
 /-- The $i$-th intrinsic volume
 $$V_i(K) = \frac{\binom{n}{i}}{\kappa_{n - i}}\, W_{n - i}(K)$$
-of a convex body `K` in `EuclideanSpace ℝ (Fin n)` (`\label{def:mv-mixed-volume}`). Note that the
-denominator `unitBallVol (n - i)` is strictly positive for all `n, i : ℕ` by `unitBallVol_pos`. -/
+of a convex body `K` in `EuclideanSpace ℝ (Fin n)`. Note that the
+denominator `unitBallVol (n - i)` is strictly positive for all `n, i: ℕ` by `unitBallVol_pos`. -/
 def intrinsicVolume {n : ℕ} (i : ℕ)
     (K : ConvexBody (EuclideanSpace ℝ (Fin n))) : ℝ :=
   ((Nat.choose n i : ℝ) / unitBallVol (n - i)) * quermassintegralMixed (n - i) K
@@ -852,20 +871,21 @@ section Witnesses
 /-- Concrete planar witness: the first quermassintegral $W_1(B^2)$ of the unit disk in `ℝ²` equals
 $\pi$. -/
 theorem quermassintegralMixed_one_unitBall_fin_two :
-    quermassintegralMixed 1 (unitBall 2) = Real.pi := by
+    quermassintegralMixed 1 (closedUnitBall (EuclideanSpace ℝ (Fin 2))) = Real.pi := by
   rw [quermassintegralMixed_unitBall, unitBallVol_two]
 
 /-- Concrete planar witness: the `0`-th mixed quermassintegral $W_0(B^2, (2 : ℝ) • B^2)$ in `ℝ²`
 equals $2 \pi$. -/
 theorem mixedQuermassintegral_zero_unitBall_fin_two :
-    mixedQuermassintegral 0 (unitBall 2) ((2 : ℝ) • unitBall 2) = 2 * Real.pi := by
+    mixedQuermassintegral 0 (closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+      ((2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 2))) = 2 * Real.pi := by
   rw [mixedQuermassintegral_smul_right (by omega) (by norm_num),
     mixedQuermassintegral_self, quermassintegralMixed_unitBall, unitBallVol_two]
 
 /-- Concrete planar witness: the first intrinsic volume (half-perimeter) $V_1(B^2)$ of the unit
 disk in `ℝ²` equals $\pi$. -/
 theorem intrinsicVolume_one_unitBall_fin_two :
-    intrinsicVolume 1 (unitBall 2) = Real.pi := by
+    intrinsicVolume 1 (closedUnitBall (EuclideanSpace ℝ (Fin 2))) = Real.pi := by
   rw [intrinsicVolume_def, show 2 - 1 = 1 from rfl, quermassintegralMixed_unitBall,
     unitBallVol_two, unitBallVol_one, show Nat.choose 2 1 = 2 from rfl]
   norm_num

@@ -32,6 +32,11 @@ hierarchy $\mathcal{P}^{\mathrm{Oka}}_d(K) \subseteq \mathcal{P}^g_d(K) \subsete
   `Complex.isPolynomiallyConvexDeg_of_finite_ncard_le`, `Complex.mem_polyHullDeg_image_affine`:
   monotonicity, antitonicity in degree, inclusion hierarchy, finite-set interpolation, and
   affine invariance.
+
+## References
+
+* Marko Slapar, *Polynomial convexity with degree bounds*, arXiv:2403.14529 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -412,12 +417,12 @@ theorem isPolynomiallyConvexDeg_of_finite_ncard_le {d : ℕ} {K : Set (ι → �
   let s : Finset (ι → ℂ) := hK.toFinset
   have hs_card : s.card ≤ d := by rwa [← Set.ncard_coe_finset, hK.coe_toFinset]
   choose coord hcoord using fun w : {w // w ∈ s} ↦
-    Function.ne_iff.mp (show z₀ ≠ w.1 from fun heq ↦ hzK (heq ▸ hK.mem_toFinset.mp w.2))
-  let P : MvPolynomial ι ℂ := ∏ w ∈ s.attach, (X (coord w) - C (w.1 (coord w)))
+    Function.ne_iff.mp (show z₀ ≠ w.val from fun heq ↦ hzK (heq ▸ hK.mem_toFinset.mp w.property))
+  let P : MvPolynomial ι ℂ := ∏ w ∈ s.attach, (X (coord w) - C (w.val (coord w)))
   have hP_deg : P.totalDegree ≤ d := by
-    have h1 : P.totalDegree ≤ ∑ w ∈ s.attach, (X (coord w) - C (w.1 (coord w))).totalDegree :=
+    have h1 : P.totalDegree ≤ ∑ w ∈ s.attach, (X (coord w) - C (w.val (coord w))).totalDegree :=
       MvPolynomial.totalDegree_finsetProd _ _
-    have h2 : ∑ w ∈ s.attach, (X (coord w) - C (w.1 (coord w))).totalDegree ≤
+    have h2 : ∑ w ∈ s.attach, (X (coord w) - C (w.val (coord w))).totalDegree ≤
         ∑ _w ∈ s.attach, 1 := by
       refine Finset.sum_le_sum fun w _ ↦ ?_
       exact (MvPolynomial.totalDegree_sub _ _).trans (max_le (by simp) (by simp))
@@ -438,12 +443,12 @@ theorem isPolynomiallyConvexDeg_of_finite_ncard_le {d : ℕ} {K : Set (ι → �
 
 /-! ### Section 3: Affine Equivariance -/
 
-private lemma totalDegree_bind₁_le_of_le_one (P : MvPolynomial ι ℂ) (f : ι → MvPolynomial ι ℂ)
-    (hf : ∀ i, (f i).totalDegree ≤ 1) : (P.bind₁ f).totalDegree ≤ P.totalDegree := by
+private lemma totalDegree_aeval_le_of_le_one (P : MvPolynomial ι ℂ) (f : ι → MvPolynomial ι ℂ)
+    (hf : ∀ i, (f i).totalDegree ≤ 1) : (MvPolynomial.aeval f P).totalDegree ≤ P.totalDegree := by
   classical
   conv_lhs => rw [P.as_sum, map_sum]
   refine MvPolynomial.totalDegree_finsetSum_le fun m hm ↦ ?_
-  rw [MvPolynomial.bind₁_monomial]
+  rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
   refine (MvPolynomial.totalDegree_mul _ _).trans ?_
   rw [MvPolynomial.totalDegree_C, zero_add]
   refine (MvPolynomial.totalDegree_finsetProd _ _).trans ?_
@@ -454,12 +459,12 @@ private lemma totalDegree_bind₁_le_of_le_one (P : MvPolynomial ι ℂ) (f : ι
     _ = m.sum (fun _ e ↦ e) := by simp [Finsupp.sum]
     _ ≤ P.totalDegree := MvPolynomial.le_totalDegree hm
 
-private lemma eval_bind₁_eq (f : ι → MvPolynomial ι ℂ) (P : MvPolynomial ι ℂ) (w : ι → ℂ) :
-    eval w (P.bind₁ f) = eval (fun i ↦ eval w (f i)) P := by
+private lemma eval_aeval_eq (f : ι → MvPolynomial ι ℂ) (P : MvPolynomial ι ℂ) (w : ι → ℂ) :
+    eval w (MvPolynomial.aeval f P) = eval (fun i ↦ eval w (f i)) P := by
   induction P using MvPolynomial.induction_on with
   | C a => simp
   | add p q hp hq => simp [hp, hq]
-  | mul_X p i hp => simp [hp, MvPolynomial.bind₁_X_right]
+  | mul_X p i hp => simp [hp, MvPolynomial.aeval_X]
 
 theorem mem_polyHullDeg_image_affine {d : ℕ∞} {K : Set (ι → ℂ)} {a : ℂ} (ha : a ≠ 0)
     (b : ι → ℂ) {z : ι → ℂ} :
@@ -468,16 +473,16 @@ theorem mem_polyHullDeg_image_affine {d : ℕ∞} {K : Set (ι → ℂ)} {a : �
   constructor
   · intro hz P hP c hc
     let f : ι → MvPolynomial ι ℂ := fun i ↦ C a⁻¹ * (X i - C (b i))
-    let P' : MvPolynomial ι ℂ := P.bind₁ f
+    let P' : MvPolynomial ι ℂ := MvPolynomial.aeval f P
     have hf : ∀ i, (f i).totalDegree ≤ 1 := fun i ↦ by
       refine (MvPolynomial.totalDegree_mul _ _).trans ?_
       rw [MvPolynomial.totalDegree_C, zero_add]
       exact (MvPolynomial.totalDegree_sub _ _).trans (max_le (by simp) (by simp))
     have hP'_deg : (P'.totalDegree : ℕ∞) ≤ d :=
-      le_trans (Nat.cast_le.mpr (totalDegree_bind₁_le_of_le_one P f hf)) hP
+      le_trans (Nat.cast_le.mpr (totalDegree_aeval_le_of_le_one P f hf)) hP
     have heval : ∀ w : ι → ℂ, eval (fun i ↦ a * w i + b i) P' = eval w P := fun w ↦ by
       dsimp [P']
-      rw [eval_bind₁_eq]
+      rw [eval_aeval_eq]
       have harg : (fun i ↦ eval (fun j ↦ a * w j + b j) (f i)) = w := by
         ext i; simp [f, ha]
       rw [harg]
@@ -489,16 +494,16 @@ theorem mem_polyHullDeg_image_affine {d : ℕ∞} {K : Set (ι → ℂ)} {a : �
     rwa [heval z] at hres
   · intro hz P hP c hc
     let f : ι → MvPolynomial ι ℂ := fun i ↦ C a * X i + C (b i)
-    let P' : MvPolynomial ι ℂ := P.bind₁ f
+    let P' : MvPolynomial ι ℂ := MvPolynomial.aeval f P
     have hf : ∀ i, (f i).totalDegree ≤ 1 := fun i ↦ by
       refine (MvPolynomial.totalDegree_add _ _).trans (max_le ?_ (by simp))
       refine (MvPolynomial.totalDegree_mul _ _).trans ?_
       simp
     have hP'_deg : (P'.totalDegree : ℕ∞) ≤ d :=
-      le_trans (Nat.cast_le.mpr (totalDegree_bind₁_le_of_le_one P f hf)) hP
+      le_trans (Nat.cast_le.mpr (totalDegree_aeval_le_of_le_one P f hf)) hP
     have heval : ∀ w : ι → ℂ, eval w P' = eval (fun i ↦ a * w i + b i) P := fun w ↦ by
       dsimp [P']
-      rw [eval_bind₁_eq]
+      rw [eval_aeval_eq]
       have harg : (fun i ↦ eval w (f i)) = fun i ↦ a * w i + b i := by
         ext i; simp [f]
       rw [harg]

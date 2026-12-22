@@ -39,6 +39,11 @@ edge-connectivity dichotomy, and provides concrete separation witnesses.
   `SimpleGraph.isCoUnipolar_completeBipartite_three_three`,
   `SimpleGraph.not_isUnipolar_completeBipartite_three_three`,
   `SimpleGraph.not_isGeneralizedSplit_cycleGraph_five`
+
+## References
+
+* Márton Marits, *Cover numbers by certain graph families*, arXiv:2412.08980 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,7 +239,8 @@ theorem Embedding.isUnipolarPartition (f : H ↪g G) {A B : Set V}
   · rw [← Set.preimage_union, h.union_eq_univ, Set.preimage_univ]
   · exact fun x hx y hy hne ↦ f.map_adj_iff.mp (h.isClique hx hy (f.injective.ne hne))
   · let fB : H.induce (f ⁻¹' B) ↪g G.induce B :=
-      ⟨⟨fun x ↦ ⟨f x.1, x.2⟩, fun _ _ hxy ↦ Subtype.ext (f.injective (Subtype.mk.inj hxy))⟩,
+      ⟨⟨fun x ↦ ⟨f x.val, x.property⟩, fun _ _ hxy ↦ Subtype.ext (f.injective
+          (Subtype.mk.inj hxy))⟩,
         fun {_ _} ↦ f.map_adj_iff⟩
     exact h.isClusterGraph_induce.comap fB
 
@@ -455,20 +461,20 @@ private lemma exists_cluster_coloring [Finite V] {G : SimpleGraph V} {A B : Set 
         Fin G.cliqueNum,
       Function.Injective ψ ∧
         ∀ (b : {b : B // Quotient.mk hAB.isClusterGraph_induce.sameClusterSetoid b = c})
-          (a : A), G.Adj b.1.1 a.1 → ψ b ≠ φA a := by
+          (a : A), G.Adj b.val.val a.val → ψ b ≠ φA a := by
   classical
   have hfinV : Fintype V := Fintype.ofFinite V
   let S := hAB.isClusterGraph_induce.sameClusterSetoid
   let C := {b : B // Quotient.mk S b = c}
   let t : C → Finset (Fin G.cliqueNum) :=
-    fun b ↦ Finset.univ.filter fun k ↦ ∀ a : A, G.Adj b.1.1 a.1 → φA a ≠ k
+    fun b ↦ Finset.univ.filter fun k ↦ ∀ a : A, G.Adj b.val.val a.val → φA a ≠ k
   suffices hhall : ∀ s : Finset C, s.card ≤ (s.biUnion t).card by
     obtain ⟨ψ, hψ_inj, hψ_mem⟩ := (Finset.all_card_le_biUnion_card_iff_exists_injective t).mp hhall
     exact ⟨ψ, hψ_inj, fun b a hba ↦ ((Finset.mem_filter.mp (hψ_mem b)).2 a hba).symm⟩
   intro s
   by_cases hs : s.Nonempty
   · obtain ⟨b₀, hb₀⟩ := hs
-    let T : Finset A := Finset.univ.filter fun a : A ↦ ∀ b ∈ s, G.Adj b.1.1 a.1
+    let T : Finset A := Finset.univ.filter fun a : A ↦ ∀ b ∈ s, G.Adj b.val.val a.val
     have hsub : Finset.univ \ s.biUnion t ⊆ T.image φA := by
       intro k hk
       rw [Finset.mem_sdiff, Finset.mem_biUnion] at hk
@@ -489,8 +495,8 @@ private lemma exists_cluster_coloring [Finite V] {G : SimpleGraph V} {A B : Set 
         rw [Finset.card_sdiff_add_card_eq_card (Finset.subset_univ _), Finset.card_univ,
           Fintype.card_fin]
       omega
-    let sV : Finset V := s.image fun b : C ↦ b.1.1
-    let TV : Finset V := T.image fun a : A ↦ a.1
+    let sV : Finset V := s.image fun b : C ↦ b.val.val
+    let TV : Finset V := T.image fun a : A ↦ a.val
     have hsV_card : sV.card = s.card :=
       Finset.card_image_of_injective s fun _ _ h ↦ Subtype.ext (Subtype.ext h)
     have hTV_card : TV.card = T.card :=
@@ -500,18 +506,18 @@ private lemma exists_cluster_coloring [Finite V] {G : SimpleGraph V} {A B : Set 
       rintro v hv1 hv2
       obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hv1
       obtain ⟨a, _, ha⟩ := Finset.mem_image.mp hv2
-      exact hAB.disjoint.le_bot ⟨ha ▸ a.2, b.1.2⟩
+      exact hAB.disjoint.le_bot ⟨ha ▸ a.property, b.val.property⟩
     have hcl : G.IsClique ((sV ∪ TV : Finset V) : Set V) := by
       intro x hx y hy hxy
       simp only [Finset.coe_union, Set.mem_union, Finset.mem_coe, sV, TV,
         Finset.mem_image] at hx hy
       rcases hx with ⟨b₁, hb₁, rfl⟩ | ⟨a₁, ha₁, rfl⟩ <;>
         rcases hy with ⟨b₂, hb₂, rfl⟩ | ⟨a₂, ha₂, rfl⟩
-      · have hrel : S.r b₁.1 b₂.1 := Quotient.exact (b₁.2.trans b₂.2.symm)
+      · have hrel : S.r b₁.val b₂.val := Quotient.exact (b₁.property.trans b₂.property.symm)
         exact hrel.resolve_left fun h ↦ hxy (congrArg Subtype.val h)
       · exact (Finset.mem_filter.mp ha₂).2 b₁ hb₁
       · exact ((Finset.mem_filter.mp ha₁).2 b₂ hb₂).symm
-      · exact hAB.isClique a₁.2 a₂.2 hxy
+      · exact hAB.isClique a₁.property a₂.property hxy
     have hcl_le : s.card + T.card ≤ G.cliqueNum := by
       simpa [Finset.card_union_of_disjoint hdisj, hsV_card, hTV_card] using hcl.card_le_cliqueNum
     omega
@@ -528,12 +534,12 @@ theorem IsUnipolar.chromaticNumber_eq_cliqueNum [Finite V] (hG : G.IsUnipolar) :
   rw [chromaticNumber_le_iff_colorable]
   obtain ⟨A, B, hAB⟩ := isUnipolar_iff.mp hG
   have hA_card : Fintype.card A ≤ G.cliqueNum := by
-    let Af : Finset V := Finset.univ.image fun a : A ↦ a.1
+    let Af : Finset V := Finset.univ.image fun a : A ↦ a.val
     have hcl : G.IsClique (Af : Set V) := fun x hx y hy hxy ↦ by
       simp only [Af, Finset.coe_image, Finset.coe_univ, Set.image_univ, Set.mem_range] at hx hy
       obtain ⟨a₁, rfl⟩ := hx
       obtain ⟨a₂, rfl⟩ := hy
-      exact hAB.isClique a₁.2 a₂.2 hxy
+      exact hAB.isClique a₁.property a₂.property hxy
     have hcard : Af.card = Fintype.card A := by
       rw [Finset.card_image_of_injective _ Subtype.val_injective, Finset.card_univ]
     exact hcard ▸ hcl.card_le_cliqueNum
@@ -546,7 +552,7 @@ theorem IsUnipolar.chromaticNumber_eq_cliqueNum [Finite V] (hG : G.IsUnipolar) :
   have hψ_inj : ∀ c, Function.Injective (ψ c) :=
     fun c ↦ (exists_cluster_coloring hAB φA c).choose_spec.1
   have hψ_adj : ∀ c (b : {b : B // Quotient.mk S b = c}) (a : A),
-      G.Adj b.1.1 a.1 → ψ c b ≠ φA a :=
+      G.Adj b.val.val a.val → ψ c b ≠ φA a :=
     fun c ↦ (exists_cluster_coloring hAB φA c).choose_spec.2
   have transport : ∀ {c₁ c₂ : Quotient S} (hc : c₁ = c₂) (b : B) (hb₁ : Quotient.mk S b = c₁),
       ψ c₁ ⟨b, hb₁⟩ = ψ c₂ ⟨b, hb₁.trans hc⟩ := fun hc _ _ ↦ by subst hc; rfl
@@ -588,26 +594,26 @@ theorem IsCoUnipolar.chromaticNumber_eq_cliqueNum [Finite V] (hG : G.IsCoUnipola
   have hA_indep : G.IsIndepSet A := G.isClique_compl.mp hAB.isClique
   have hB_cm : (G.induce B).IsCompleteMultipartite := by
     have hc := hAB.isClusterGraph_induce
-    rwa [← compl_induce, compl_isClusterGraph_iff] at hc
+    rwa [induce_compl, compl_isClusterGraph_iff] at hc
   let S := hB_cm.setoid
   let Q := Quotient S
   have hfinQ : Finite Q := Quotient.finite S
   have hftQ : Fintype Q := Fintype.ofFinite Q
   let k := Fintype.card Q
   have hmem_or : ∀ v : V, v ∈ A ∨ v ∈ B := hAB.mem_or_mem
-  by_cases hex : ∃ a : A, ∀ q : Q, ∃ b : B, Quotient.mk S b = q ∧ G.Adj a.1 b.1
+  by_cases hex : ∃ a : A, ∀ q : Q, ∃ b : B, Quotient.mk S b = q ∧ G.Adj a.val b.val
   · obtain ⟨a, ha⟩ := hex
     let bq : Q → B := fun q ↦ (ha q).choose
     have hbq_mk : ∀ q : Q, Quotient.mk S (bq q) = q := fun q ↦ (ha q).choose_spec.1
-    have hbq_adj : ∀ q : Q, G.Adj a.1 (bq q).1 := fun q ↦ (ha q).choose_spec.2
-    let KB : Finset V := Finset.univ.image fun q : Q ↦ (bq q).1
-    have hbq_inj : Function.Injective (fun q : Q ↦ (bq q).1) := fun q₁ q₂ h ↦ by
+    have hbq_adj : ∀ q : Q, G.Adj a.val (bq q).val := fun q ↦ (ha q).choose_spec.2
+    let KB : Finset V := Finset.univ.image fun q : Q ↦ (bq q).val
+    have hbq_inj : Function.Injective (fun q : Q ↦ (bq q).val) := fun q₁ q₂ h ↦ by
       have hb_eq : bq q₁ = bq q₂ := Subtype.ext h
       rw [← hbq_mk q₁, ← hbq_mk q₂, hb_eq]
-    have ha_not : a.1 ∉ KB := fun hmem ↦ by
+    have ha_not : a.val ∉ KB := fun hmem ↦ by
       obtain ⟨q, _, hqa⟩ := Finset.mem_image.mp hmem
-      exact hAB.disjoint.le_bot ⟨a.2, hqa ▸ (bq q).2⟩
-    have hK_cl : G.IsClique ((insert a.1 KB : Finset V) : Set V) := by
+      exact hAB.disjoint.le_bot ⟨a.property, hqa ▸ (bq q).property⟩
+    have hK_cl : G.IsClique ((insert a.val KB : Finset V) : Set V) := by
       intro x hx y hy hxy
       simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe, KB,
         Finset.mem_image] at hx hy
@@ -615,12 +621,12 @@ theorem IsCoUnipolar.chromaticNumber_eq_cliqueNum [Finite V] (hG : G.IsCoUnipola
       · exact (hxy rfl).elim
       · exact hbq_adj q₂
       · exact (hbq_adj q₁).symm
-      · have hqne : q₁ ≠ q₂ := fun h ↦ hxy (congrArg (fun q ↦ (bq q).1) h)
+      · have hqne : q₁ ≠ q₂ := fun h ↦ hxy (congrArg (fun q ↦ (bq q).val) h)
         have hnr : ¬ S.r (bq q₁) (bq q₂) := fun hr ↦ hqne
           ((hbq_mk q₁).symm.trans ((Quotient.sound hr).trans (hbq_mk q₂)))
         change ¬ ¬ (G.induce B).Adj (bq q₁) (bq q₂) at hnr
         rwa [not_not] at hnr
-    have hK_card : (insert a.1 KB).card = k + 1 := by
+    have hK_card : (insert a.val KB).card = k + 1 := by
       rw [Finset.card_insert_of_notMem ha_not, Finset.card_image_of_injective _ hbq_inj,
         Finset.card_univ]
     have hk1_le : k + 1 ≤ G.cliqueNum := hK_card ▸ hK_cl.card_le_cliqueNum
@@ -644,10 +650,10 @@ theorem IsCoUnipolar.chromaticNumber_eq_cliqueNum [Finite V] (hG : G.IsCoUnipola
     exact hcol.mono hk1_le
   · push Not at hex
     let qa : A → Q := fun a ↦ (hex a).choose
-    have hqa : ∀ (a : A) (b : B), Quotient.mk S b = qa a → ¬ G.Adj a.1 b.1 :=
+    have hqa : ∀ (a : A) (b : B), Quotient.mk S b = qa a → ¬ G.Adj a.val b.val :=
       fun a ↦ (hex a).choose_spec
-    let KB : Finset V := Finset.univ.image fun q : Q ↦ (Quotient.out q).1
-    have hout_inj : Function.Injective (fun q : Q ↦ (Quotient.out q).1) := fun q₁ q₂ h ↦ by
+    let KB : Finset V := Finset.univ.image fun q : Q ↦ (Quotient.out q).val
+    have hout_inj : Function.Injective (fun q : Q ↦ (Quotient.out q).val) := fun q₁ q₂ h ↦ by
       have hout : Quotient.out q₁ = Quotient.out q₂ := Subtype.ext h
       rw [← Quotient.out_eq q₁, ← Quotient.out_eq q₂, hout]
     have hKB_cl : G.IsClique (KB : Set V) := by
@@ -655,7 +661,7 @@ theorem IsCoUnipolar.chromaticNumber_eq_cliqueNum [Finite V] (hG : G.IsCoUnipola
       simp only [KB, Finset.coe_image, Finset.coe_univ, Set.image_univ, Set.mem_range] at hx hy
       obtain ⟨q₁, rfl⟩ := hx
       obtain ⟨q₂, rfl⟩ := hy
-      have hqne : q₁ ≠ q₂ := fun h ↦ hxy (congrArg (fun q ↦ (Quotient.out q).1) h)
+      have hqne : q₁ ≠ q₂ := fun h ↦ hxy (congrArg (fun q ↦ (Quotient.out q).val) h)
       have hnr : ¬ S.r (Quotient.out q₁) (Quotient.out q₂) := fun hr ↦ hqne
         ((Quotient.out_eq q₁).symm.trans ((Quotient.sound hr).trans (Quotient.out_eq q₂)))
       change ¬ ¬ (G.induce B).Adj (Quotient.out q₁) (Quotient.out q₂) at hnr
@@ -715,7 +721,7 @@ theorem IsCoUnipolar.isBipartite_or_forall_adj_reachable (hG : G.IsCoUnipolar) :
   have hA_indep : G.IsIndepSet A := G.isClique_compl.mp hAB.isClique
   have hB_cm : (G.induce B).IsCompleteMultipartite := by
     have hc := hAB.isClusterGraph_induce
-    rwa [← compl_induce, compl_isClusterGraph_iff] at hc
+    rwa [induce_compl, compl_isClusterGraph_iff] at hc
   by_cases hB_edge : ∃ x₀ y₀ : B, (G.induce B).Adj x₀ y₀
   · right
     obtain ⟨x₀, y₀, hx₀y₀⟩ := hB_edge

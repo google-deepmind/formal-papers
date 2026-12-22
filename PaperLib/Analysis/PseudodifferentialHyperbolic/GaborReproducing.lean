@@ -192,20 +192,20 @@ theorem continuous_wignerTau_gaborAtom_uncurry {n : ℕ} (τ : ℝ) :
   have hc1 : Continuous
       (fun p : CoordinateSpace (n + n) × (CoordinateSpace (n + n) × CoordinateSpace (n + n)) ↦
         (𝐞 (⟪phaseFst p.2.2, phaseSnd (p.2.1 - p.2.2)⟫) : ℂ)) :=
-    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       ((continuous_phaseFst.comp (continuous_snd.comp continuous_snd)).inner
         (continuous_phaseSnd.comp hd)))
   have hc2 : Continuous
       (fun p : CoordinateSpace (n + n) × (CoordinateSpace (n + n) × CoordinateSpace (n + n)) ↦
         (𝐞 ((1 - τ) * ⟪phaseFst (p.2.1 - p.2.2), phaseSnd (p.2.1 - p.2.2)⟫) : ℂ)) :=
-    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_const.mul ((continuous_phaseFst.comp hd).inner
         (continuous_phaseSnd.comp hd))))
   have hc3 : Continuous
       (fun p : CoordinateSpace (n + n) × (CoordinateSpace (n + n) × CoordinateSpace (n + n)) ↦
         (𝐞 (-⟪p.1 - p.2.2 - phaseJoin n ((1 - τ) • phaseFst (p.2.1 - p.2.2),
           τ • phaseSnd (p.2.1 - p.2.2)), sympJ n (p.2.1 - p.2.2)⟫) : ℂ)) :=
-    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       ((hz.inner ((sympJ n).continuous.comp hd)).neg))
   exact hc1.mul ((hc2.mul hc3).mul
     ((continuous_wignerTau τ (gaborWindow n) (gaborWindow n)).comp hz))
@@ -300,11 +300,11 @@ theorem continuous_quadTau_gaborAtom_uncurry {n : ℕ} (τ : ℝ)
         ((continuous_phaseSnd.comp hd).const_smul τ)))
   have hp1 : Continuous (fun q : CoordinateSpace (n + n) × CoordinateSpace (n + n) ↦
       (𝐞 (⟪phaseFst q.2, phaseSnd (q.1 - q.2)⟫) : ℂ)) :=
-    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       ((continuous_phaseFst.comp continuous_snd).inner (continuous_phaseSnd.comp hd)))
   have hp2 : Continuous (fun q : CoordinateSpace (n + n) × CoordinateSpace (n + n) ↦
       (𝐞 ((1 - τ) * ⟪phaseFst (q.1 - q.2), phaseSnd (q.1 - q.2)⟫) : ℂ)) :=
-    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_const.mul ((continuous_phaseFst.comp hd).inner
         (continuous_phaseSnd.comp hd))))
   have hint : Continuous (fun q : CoordinateSpace (n + n) × CoordinateSpace (n + n) ↦
@@ -316,7 +316,7 @@ theorem continuous_quadTau_gaborAtom_uncurry {n : ℕ} (τ : ℝ)
     refine continuous_of_dominated (bound := fun z : CoordinateSpace (n + n) ↦
       B' * ‖wignerTau τ (gaborWindow n) (gaborWindow n) z‖) ?_ ?_ ?_ ?_
     · intro q
-      exact ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      exact ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         ((continuous_id.inner continuous_const).neg))).mul
         ((hf_cont.comp (continuous_id.add continuous_const)).mul
           (continuous_wignerTau τ (gaborWindow n) (gaborWindow n)))).aestronglyMeasurable
@@ -326,7 +326,7 @@ theorem continuous_quadTau_gaborAtom_uncurry {n : ℕ} (τ : ℝ)
       exact mul_le_mul_of_nonneg_right ((hf_bd _).trans (le_max_left _ _)) (norm_nonneg _)
     · exact (integrable_wignerTau τ (gaborWindow n) (gaborWindow n)).norm.const_mul B'
     · refine .of_forall fun z ↦ ?_
-      exact ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      exact ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         ((continuous_const.inner ((sympJ n).continuous.comp hd)).neg))).mul
         ((hf_cont.comp (continuous_const.add hc)).mul continuous_const))
   exact (hp1.mul hp2).mul hint
@@ -654,7 +654,7 @@ private theorem continuous_gaborAtom_uncurry (n : ℕ) :
       fun p ↦ (𝐞 (⟪p.2, phaseSnd p.1⟫) : ℂ) * gaborWindow n (p.2 - phaseFst p.1) := by
     funext ⟨w, y⟩; exact gaborAtom_apply w y
   rw [heq]
-  exact (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+  exact (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
     (continuous_snd.inner (continuous_phaseSnd.comp continuous_fst)))).mul
     ((gaborWindow n).continuous.comp
       (continuous_snd.sub (continuous_phaseFst.comp continuous_fst)))
@@ -897,7 +897,7 @@ theorem wignerTau_eq_double_integral_gabor {n : ℕ} (τ : ℝ)
       (continuous_gaborAtom_uncurry n).comp
         ((continuous_snd.comp continuous_snd).prodMk
           (continuous_const.sub (continuous_fst.const_smul (1 - τ))))
-    exact (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    exact (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       ((continuous_fst.inner continuous_const).neg))).mul
       ((((continuous_gaborTransform u).comp (continuous_fst.comp continuous_snd)).mul hga1).mul
         (continuous_conj.comp (((continuous_gaborTransform v).comp

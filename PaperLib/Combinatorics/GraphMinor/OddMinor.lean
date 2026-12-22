@@ -73,6 +73,11 @@ base cases:
   `SimpleGraph.exists_isOddMinorModel_non_bipartite_induce`,
   `SimpleGraph.hasOddCliqueMinor_zero`, `SimpleGraph.hasOddCliqueMinor_one_iff`,
   `SimpleGraph.hasOddCliqueMinor_two_iff`, and `SimpleGraph.hasOddCliqueMinor_two_iff_ne_bot`.
+
+## References
+
+* Raphael Steiner, *Hadwiger's conjecture and topological bounds*, arXiv:2312.17130 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,7 +199,7 @@ theorem IsOddMinorModel.of_proper_on_branch {H : SimpleGraph W} {G : SimpleGraph
   refine ⟨hne, fun u ↦ ?_, hdisj, hmono⟩
   let f : G.induce (B u) →g (G.cutSubgraph c).induce (B u) :=
     { toFun := id
-      map_rel' := fun {a b} hadj ↦ ⟨hadj, hprop u a.2 b.2 hadj⟩ }
+      map_rel' := fun {a b} hadj ↦ ⟨hadj, hprop u a.property b.property hadj⟩ }
   exact connected_of_surjective_hom (hconn u) f Function.surjective_id
 
 /-- Every odd minor model forgets the coloring to yield an ordinary connected branch-set minor
@@ -268,8 +273,8 @@ theorem IsOddMinor.of_embedding {H : SimpleGraph U} {G₁ : SimpleGraph W} {G₂
       { toEquiv := Equiv.Set.image e (B u) e.injective
         map_rel_iff' := by
           intro a b
-          change (G₂.Adj (e a.1) (e b.1) ∧ c₂ (e a.1) ≠ c₂ (e b.1)) ↔
-            (G₁.Adj a.1 b.1 ∧ c a.1 ≠ c b.1)
+          change (G₂.Adj (e a.val) (e b.val) ∧ c₂ (e a.val) ≠ c₂ (e b.val)) ↔
+            (G₁.Adj a.val b.val ∧ c a.val ≠ c b.val)
           rw [e.map_rel_iff, hc₂, hc₂] }
     exact ψ.connected_iff.mp (hB.cut_connected u)
   · obtain ⟨x₀, hx₀, y₀, hy₀, hxy, hc⟩ := hB.exists_adj_mono hadj
@@ -314,8 +319,8 @@ private lemma isOddMinor_of_iso_right {H : SimpleGraph U} {G₁ : SimpleGraph W}
       { toEquiv := Equiv.Set.image φ (B u) φ.injective
         map_rel_iff' := by
           intro a b
-          change (G₂.Adj (φ a.1) (φ b.1) ∧ c (φ.symm (φ a.1)) ≠ c (φ.symm (φ b.1))) ↔
-            (G₁.Adj a.1 b.1 ∧ c a.1 ≠ c b.1)
+          change (G₂.Adj (φ a.val) (φ b.val) ∧ c (φ.symm (φ a.val)) ≠ c (φ.symm (φ b.val))) ↔
+            (G₁.Adj a.val b.val ∧ c a.val ≠ c b.val)
           simp only [φ.map_rel_iff, φ.symm_apply_apply] }
     exact ψ.connected_iff.mp (hB.cut_connected u)
   · obtain ⟨x₀, hx₀, y₀, hy₀, hxy, hc⟩ := hB.exists_adj_mono hadj
@@ -366,7 +371,7 @@ $s$-classes is monochromatic under $\mathrm{cut}$, every edge of $G'$ inside an 
 bichromatic under $\mathrm{cut}$, and $H \simeq_g G' / s$. -/
 def IsEdgeCutOddMinor (H : SimpleGraph W) (G : SimpleGraph V) : Prop :=
   ∃ (U : Set V) (G' : SimpleGraph U) (cut : U → Bool) (s : Setoid U),
-    (∀ x y : U, G'.Adj x y → G.Adj x.1 y.1) ∧
+    (∀ x y : U, G'.Adj x y → G.Adj x.val y.val) ∧
     (G'.cutSubgraph cut).IsConnectedSetoid s ∧
     (∀ x y : U, G'.Adj x y → ¬ s.r x y → cut x = cut y) ∧
     (∀ x y : U, s.r x y → G'.Adj x y → cut x ≠ cut y) ∧
@@ -376,7 +381,7 @@ def IsEdgeCutOddMinor (H : SimpleGraph W) (G : SimpleGraph V) : Prop :=
 lemma isEdgeCutOddMinor_def (H : SimpleGraph W) (G : SimpleGraph V) :
     IsEdgeCutOddMinor H G =
       ∃ (U : Set V) (G' : SimpleGraph U) (cut : U → Bool) (s : Setoid U),
-        (∀ x y : U, G'.Adj x y → G.Adj x.1 y.1) ∧
+        (∀ x y : U, G'.Adj x y → G.Adj x.val y.val) ∧
         (G'.cutSubgraph cut).IsConnectedSetoid s ∧
         (∀ x y : U, G'.Adj x y → ¬ s.r x y → cut x = cut y) ∧
         (∀ x y : U, s.r x y → G'.Adj x y → cut x ≠ cut y) ∧
@@ -387,7 +392,7 @@ lemma isEdgeCutOddMinor_def (H : SimpleGraph W) (G : SimpleGraph V) :
 lemma isEdgeCutOddMinor_iff (H : SimpleGraph W) (G : SimpleGraph V) :
     IsEdgeCutOddMinor H G ↔
       ∃ (U : Set V) (G' : SimpleGraph U) (cut : U → Bool) (s : Setoid U),
-        (∀ x y : U, G'.Adj x y → G.Adj x.1 y.1) ∧
+        (∀ x y : U, G'.Adj x y → G.Adj x.val y.val) ∧
         (G'.cutSubgraph cut).IsConnectedSetoid s ∧
         (∀ x y : U, G'.Adj x y → ¬ s.r x y → cut x = cut y) ∧
         (∀ x y : U, s.r x y → G'.Adj x y → cut x ≠ cut y) ∧
@@ -404,30 +409,31 @@ theorem isOddMinor_iff_isEdgeCutOddMinor {H : SimpleGraph W} {G : SimpleGraph V}
     have huniq : ∀ {u₁ u₂ : W} {x : V}, x ∈ B u₁ → x ∈ B u₂ → u₁ = u₂ := fun hx₁ hx₂ ↦ by
       by_contra hne
       exact Set.disjoint_left.mp (hB.disjoint hne) hx₁ hx₂
-    let ρ : U → W := fun x ↦ (mem_minorModelSupp_iff.mp x.2).choose
-    have hρ_mem : ∀ x : U, x.1 ∈ B (ρ x) := fun x ↦ (mem_minorModelSupp_iff.mp x.2).choose_spec
-    have hρ_eq : ∀ {x : U} {u : W}, x.1 ∈ B u → ρ x = u := fun hx ↦ huniq (hρ_mem _) hx
+    let ρ : U → W := fun x ↦ (mem_minorModelSupp_iff.mp x.property).choose
+    have hρ_mem : ∀ x : U, x.val ∈ B (ρ x) :=
+        fun x ↦ (mem_minorModelSupp_iff.mp x.property).choose_spec
+    have hρ_eq : ∀ {x : U} {u : W}, x.val ∈ B u → ρ x = u := fun hx ↦ huniq (hρ_mem _) hx
     let s : Setoid U := Setoid.ker ρ
     let G' : SimpleGraph U :=
-      { Adj := fun x y ↦ G.Adj x.1 y.1 ∧
-          ((ρ x = ρ y ∧ c x.1 ≠ c y.1) ∨ (H.Adj (ρ x) (ρ y) ∧ c x.1 = c y.1))
+      { Adj := fun x y ↦ G.Adj x.val y.val ∧
+          ((ρ x = ρ y ∧ c x.val ≠ c y.val) ∨ (H.Adj (ρ x) (ρ y) ∧ c x.val = c y.val))
         symm := ⟨fun _ _ ⟨hadj, h⟩ ↦ ⟨hadj.symm, h.elim
           (fun ⟨hρ, hc⟩ ↦ Or.inl ⟨hρ.symm, hc.symm⟩)
           fun ⟨hH, hc⟩ ↦ Or.inr ⟨hH.symm, hc.symm⟩⟩⟩
-        loopless := ⟨fun x ⟨hadj, _⟩ ↦ G.loopless.irrefl x.1 hadj⟩ }
-    let cut : U → Bool := fun x ↦ c x.1
+        loopless := ⟨fun x ⟨hadj, _⟩ ↦ G.loopless.irrefl x.val hadj⟩ }
+    let cut : U → Bool := fun x ↦ c x.val
     refine ⟨U, G', cut, s, fun _ _ h ↦ h.1, isConnectedSetoid_iff _ _ |>.mpr fun v ↦ ?_,
       fun _ _ ⟨_, h⟩ hne ↦ h.elim (fun ⟨hρ, _⟩ ↦ False.elim (hne hρ)) fun ⟨_, hc⟩ ↦ hc,
       fun _ _ hsr ⟨_, h⟩ ↦ h.elim (fun ⟨_, hc⟩ ↦ hc)
         fun ⟨hH, _⟩ ↦ False.elim (H.loopless.irrefl _ (hsr ▸ hH)), ?_⟩
     · let u := ρ v
-      have hmem_of : ∀ {z : U}, s.r z v → z.1 ∈ B u := fun {z} hz ↦ by
+      have hmem_of : ∀ {z : U}, s.r z v → z.val ∈ B u := fun {z} hz ↦ by
         have hzu : ρ z = u := hz
         exact hzu ▸ hρ_mem z
       let e : {x : U | s.r x v} ≃ B u :=
-        { toFun := fun z ↦ ⟨z.1.1, hmem_of z.2⟩
-          invFun := fun y ↦ ⟨⟨y.1, mem_minorModelSupp_iff.mpr ⟨u, y.2⟩⟩,
-            hρ_eq (x := ⟨y.1, mem_minorModelSupp_iff.mpr ⟨u, y.2⟩⟩) y.2⟩
+        { toFun := fun z ↦ ⟨z.val.val, hmem_of z.property⟩
+          invFun := fun y ↦ ⟨⟨y.val, mem_minorModelSupp_iff.mpr ⟨u, y.property⟩⟩,
+            hρ_eq (x := ⟨y.val, mem_minorModelSupp_iff.mpr ⟨u, y.property⟩⟩) y.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       let φ : ((G'.cutSubgraph cut).induce {x : U | s.r x v}) ≃g
@@ -435,12 +441,12 @@ theorem isOddMinor_iff_isEdgeCutOddMinor {H : SimpleGraph W} {G : SimpleGraph V}
         { toEquiv := e
           map_rel_iff' := by
             intro a b
-            change (G.Adj a.1.1 b.1.1 ∧ c a.1.1 ≠ c b.1.1) ↔
-              (G.Adj a.1.1 b.1.1 ∧
-                ((ρ a.1 = ρ b.1 ∧ c a.1.1 ≠ c b.1.1) ∨
-                  (H.Adj (ρ a.1) (ρ b.1) ∧ c a.1.1 = c b.1.1))) ∧
-              c a.1.1 ≠ c b.1.1
-            have hab : ρ a.1 = ρ b.1 := a.2.trans b.2.symm
+            change (G.Adj a.val.val b.val.val ∧ c a.val.val ≠ c b.val.val) ↔
+              (G.Adj a.val.val b.val.val ∧
+                ((ρ a.val = ρ b.val ∧ c a.val.val ≠ c b.val.val) ∨
+                  (H.Adj (ρ a.val) (ρ b.val) ∧ c a.val.val = c b.val.val))) ∧
+              c a.val.val ≠ c b.val.val
+            have hab : ρ a.val = ρ b.val := a.property.trans b.property.symm
             exact ⟨fun ⟨hadj, hc⟩ ↦ ⟨⟨hadj, Or.inl ⟨hab, hc⟩⟩, hc⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩ }
       exact φ.symm.connected_iff.mp (hB.cut_connected u)
     · let rep : W → U := fun u ↦
@@ -477,14 +483,14 @@ theorem isOddMinor_iff_isEdgeCutOddMinor {H : SimpleGraph W} {G : SimpleGraph V}
     refine iso.isOddMinor_congr_left.mpr ?_
     let B₀ : Quotient s → Set V := fun q ↦ Subtype.val '' (Quotient.mk s ⁻¹' {q})
     let c : V → Bool := fun v ↦ if hv : v ∈ U then cut ⟨v, hv⟩ else false
-    have hc_val : ∀ x : U, c x.1 = cut x := fun x ↦ by simp [c]
+    have hc_val : ∀ x : U, c x.val = cut x := fun x ↦ by simp [c]
     refine ⟨B₀, c, fun q ↦ ?_, fun q ↦ ?_, fun q₁ q₂ hne ↦ ?_, fun q₁ q₂ hadj ↦ ?_⟩
     · obtain ⟨u, rfl⟩ := Quotient.exists_rep q
-      exact ⟨u.1, u, rfl, rfl⟩
+      exact ⟨u.val, u, rfl, rfl⟩
     · obtain ⟨v, rfl⟩ := Quotient.exists_rep q
       let f : ((G'.cutSubgraph cut).induce {x : U | s.r x v}) →g
           ((G.cutSubgraph c).induce (B₀ (Quotient.mk s v))) :=
-        { toFun := fun z ↦ ⟨z.1.1, z.1, Quotient.sound z.2, rfl⟩
+        { toFun := fun z ↦ ⟨z.val.val, z.val, Quotient.sound z.property, rfl⟩
           map_rel' := fun {a b} hadj ↦ ⟨hG' _ _ hadj.1, by simpa [hc_val] using hadj.2⟩ }
       refine connected_of_surjective_hom (hs_conn v) f ?_
       rintro ⟨_, x, hx, rfl⟩
@@ -496,7 +502,7 @@ theorem isOddMinor_iff_isEdgeCutOddMinor {H : SimpleGraph W} {G : SimpleGraph V}
       exact hne (h₁.symm.trans (heq ▸ h₂))
     · obtain ⟨hne, u₁, u₂, hu, h₁, h₂⟩ := quotientGraph_adj_iff.mp hadj
       have hnsr : ¬ s.r u₁ u₂ := fun hsr ↦ hne (h₁.symm.trans ((Quotient.sound hsr).trans h₂))
-      refine ⟨u₁.1, ⟨u₁, h₁, rfl⟩, u₂.1, ⟨u₂, h₂, rfl⟩, hG' u₁ u₂ hu, ?_⟩
+      refine ⟨u₁.val, ⟨u₁, h₁, rfl⟩, u₂.val, ⟨u₂, h₂, rfl⟩, hG' u₁ u₂ hu, ?_⟩
       rw [hc_val, hc_val]
       exact h_inter u₁ u₂ hu hnsr
 
@@ -515,9 +521,9 @@ def IsOddCliqueExpansion (G : SimpleGraph V) (k : ℕ) (T : Fin k → Set V)
     (T_graph : ∀ i, SimpleGraph (T i)) (c : V → Bool) : Prop :=
   (∀ i, (T i).Nonempty) ∧
     (∀ i, (T_graph i).IsTree) ∧
-    (∀ i (u v : T i), (T_graph i).Adj u v → G.Adj u.1 v.1) ∧
+    (∀ i (u v : T i), (T_graph i).Adj u v → G.Adj u.val v.val) ∧
     Pairwise (fun i j ↦ Disjoint (T i) (T j)) ∧
-    (∀ i (u v : T i), (T_graph i).Adj u v → c u.1 ≠ c v.1) ∧
+    (∀ i (u v : T i), (T_graph i).Adj u v → c u.val ≠ c v.val) ∧
     (∀ ⦃i j : Fin k⦄, i ≠ j → ∃ x ∈ T i, ∃ y ∈ T j, G.Adj x y ∧ c x = c y)
 
 /-- Definitional expansion of `SimpleGraph.IsOddCliqueExpansion`. -/
@@ -526,9 +532,9 @@ lemma isOddCliqueExpansion_def (G : SimpleGraph V) (k : ℕ) (T : Fin k → Set 
     IsOddCliqueExpansion G k T T_graph c =
       ((∀ i, (T i).Nonempty) ∧
         (∀ i, (T_graph i).IsTree) ∧
-        (∀ i (u v : T i), (T_graph i).Adj u v → G.Adj u.1 v.1) ∧
+        (∀ i (u v : T i), (T_graph i).Adj u v → G.Adj u.val v.val) ∧
         Pairwise (fun i j ↦ Disjoint (T i) (T j)) ∧
-        (∀ i (u v : T i), (T_graph i).Adj u v → c u.1 ≠ c v.1) ∧
+        (∀ i (u v : T i), (T_graph i).Adj u v → c u.val ≠ c v.val) ∧
         (∀ ⦃i j : Fin k⦄, i ≠ j → ∃ x ∈ T i, ∃ y ∈ T j, G.Adj x y ∧ c x = c y)) := rfl
 
 /-- Unfolding characterization of `SimpleGraph.IsOddCliqueExpansion`. -/
@@ -538,9 +544,9 @@ lemma isOddCliqueExpansion_iff (G : SimpleGraph V) (k : ℕ) (T : Fin k → Set 
     IsOddCliqueExpansion G k T T_graph c ↔
       (∀ i, (T i).Nonempty) ∧
         (∀ i, (T_graph i).IsTree) ∧
-        (∀ i (u v : T i), (T_graph i).Adj u v → G.Adj u.1 v.1) ∧
+        (∀ i (u v : T i), (T_graph i).Adj u v → G.Adj u.val v.val) ∧
         Pairwise (fun i j ↦ Disjoint (T i) (T j)) ∧
-        (∀ i (u v : T i), (T_graph i).Adj u v → c u.1 ≠ c v.1) ∧
+        (∀ i (u v : T i), (T_graph i).Adj u v → c u.val ≠ c v.val) ∧
         (∀ ⦃i j : Fin k⦄, i ≠ j → ∃ x ∈ T i, ∃ y ∈ T j, G.Adj x y ∧ c x = c y) := Iff.rfl
 
 /-- Sufficient criterion for an odd $K_k$-expansion when `c` is proper on every induced subgraph
@@ -549,12 +555,12 @@ theorem IsOddCliqueExpansion.of_proper_on_branch {G : SimpleGraph V} {k : ℕ} {
     {T_graph : ∀ i, SimpleGraph (T i)} {c : V → Bool}
     (hne : ∀ i, (T i).Nonempty)
     (htree : ∀ i, (T_graph i).IsTree)
-    (hsub : ∀ i (u v : T i), (T_graph i).Adj u v → G.Adj u.1 v.1)
+    (hsub : ∀ i (u v : T i), (T_graph i).Adj u v → G.Adj u.val v.val)
     (hdisj : Pairwise (fun i j ↦ Disjoint (T i) (T j)))
     (hprop : ∀ i, ∀ ⦃x y : V⦄, x ∈ T i → y ∈ T i → G.Adj x y → c x ≠ c y)
     (hmono : ∀ ⦃i j : Fin k⦄, i ≠ j → ∃ x ∈ T i, ∃ y ∈ T j, G.Adj x y ∧ c x = c y) :
     IsOddCliqueExpansion G k T T_graph c :=
-  ⟨hne, htree, hsub, hdisj, fun i u v hadj ↦ hprop i u.2 v.2 (hsub i u v hadj), hmono⟩
+  ⟨hne, htree, hsub, hdisj, fun i u v hadj ↦ hprop i u.property v.property (hsub i u v hadj), hmono⟩
 
 /-- Characterization of odd $K_k$-minors via spanning-tree odd clique expansions. -/
 theorem hasOddCliqueMinor_iff_exists_isOddCliqueExpansion (G : SimpleGraph V) (k : ℕ) :
@@ -587,17 +593,18 @@ private lemma parity_eq_iff_of_walk {G : SimpleGraph V} {S : Set V}
     (hf : ∀ ⦃x y : V⦄, G.Adj x y → f x ≠ f y)
     (hg : ∀ x : V, g x = if c x then 1 else 0)
     {u v : S} (p : ((G.cutSubgraph c).induce S).Walk u v) :
-    (f u.1 = g u.1) ↔ (f v.1 = g v.1) := by
+    (f u.val = g u.val) ↔ (f v.val = g v.val) := by
   induction p with
   | nil => exact Iff.rfl
   | @cons a b _ hadj _ ih =>
-    have hfa : (f a.1).1 ≠ (f b.1).1 := Fin.val_ne_of_ne (hf hadj.1)
-    have hc : c a.1 ≠ c b.1 := hadj.2
-    have hga : (g a.1).1 ≠ (g b.1).1 := by
-      rw [hg a.1, hg b.1]
-      cases hca : c a.1 <;> cases hcb : c b.1 <;> simp_all
-    have h1 := (f a.1).2; have h2 := (g a.1).2; have h3 := (f b.1).2; have h4 := (g b.1).2
-    have step : (f a.1 = g a.1) ↔ (f b.1 = g b.1) := by
+    have hfa : (f a.val).val ≠ (f b.val).val := Fin.val_ne_of_ne (hf hadj.1)
+    have hc : c a.val ≠ c b.val := hadj.2
+    have hga : (g a.val).val ≠ (g b.val).val := by
+      rw [hg a.val, hg b.val]
+      cases hca : c a.val <;> cases hcb : c b.val <;> simp_all
+    have h1 := (f a.val).isLt; have h2 := (g a.val).isLt; have h3 := (f b.val).isLt; have h4 :=
+        (g b.val).isLt
+    have step : (f a.val = g a.val) ↔ (f b.val = g b.val) := by
       simp only [Fin.ext_iff]
       omega
     exact step.trans ih
@@ -634,8 +641,8 @@ theorem IsBipartite.not_hasOddCliqueMinor_three {G : SimpleGraph V} (hG : G.IsBi
       obtain ⟨x₀, hx₀, hfx₀⟩ := hP.mpr ⟨y, hy, hfy⟩
       exact (hinv i hx₀ hx).mp hfx₀
   have hgx : g x = g y := by simp [g, hc]
-  have hfxy : (f x).1 ≠ (f y).1 := Fin.val_ne_of_ne (f.valid hadj)
-  have h1 := (f x).2; have h2 := (f y).2; have h3 := (g y).2
+  have hfxy : (f x).val ≠ (f y).val := Fin.val_ne_of_ne (f.valid hadj)
+  have h1 := (f x).isLt; have h2 := (f y).isLt; have h3 := (g y).isLt
   rw [hgx, Fin.ext_iff, Fin.ext_iff] at hfg
   omega
 

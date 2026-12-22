@@ -36,6 +36,12 @@ monotonicity, and Gaussian specialization.
 `ProbabilityTheory.strictMono_cdf_betaNormalMeasure`,
 `ProbabilityTheory.hasDerivAt_cdf_betaNormalMeasure`,
 `ProbabilityTheory.hasLaw_quantile_gaussianReal_betaMeasure`.
+
+## References
+
+* Andrius Grigutis, *Probabilistic Overview of Probabilities of Default for Low Default
+  Portfolios by K. Pluto and D. Tasche*, arXiv:2303.06148 (2023) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section

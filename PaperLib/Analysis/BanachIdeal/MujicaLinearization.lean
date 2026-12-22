@@ -59,6 +59,9 @@ geometric predual $\mathcal{G}^\infty(U)$ (`Muj-91, Thm. 2.1`; `JimRuiSep-22, §
   Soc. 324 (1991), 867–887.
 * A. Jiménez-Vargas, D. Ruiz-Casternado, and J. M. Sepulcre, *On holomorphic mappings with
   compact type range*, Bull. Malays. Math. Sci. Soc. 46 (2023), Paper No. 20.
+* M. G. Cabrera-Padilla, A. Jiménez-Vargas, D. Ruiz-Casternado, *On composition ideals and dual
+  ideals of bounded holomorphic mappings*, arXiv:2209.02956 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -199,21 +202,21 @@ def compHolomorphic {V : Opens H} {U : Opens E} (h : H → E) (hh : Differentiab
     { toFun f := of V (extend f ∘ h) ((differentiableOn_extend f).comp hh hUV) ‖f‖
         fun z _ ↦ norm_extend_apply_le f (h z)
       map_add' f₁ f₂ := Subtype.ext (BoundedContinuousFunction.ext fun z ↦ by
-        simp [of_apply, extend_apply _ ⟨h z.1, hUV z.2⟩])
+        simp [of_apply, extend_apply _ ⟨h z.val, hUV z.property⟩])
       map_smul' c f := Subtype.ext (BoundedContinuousFunction.ext fun z ↦ by
-        simp [of_apply, extend_apply _ ⟨h z.1, hUV z.2⟩]) }
+        simp [of_apply, extend_apply _ ⟨h z.val, hUV z.property⟩]) }
     1 fun f ↦ by
       rw [one_mul, LinearMap.coe_mk, AddHom.coe_mk, ← Submodule.norm_coe]
       refine (BoundedContinuousFunction.norm_le (norm_nonneg f)).2 fun z ↦ ?_
       rw [of_apply, Function.comp_apply]
-      exact norm_extend_apply_le f (h z.1)
+      exact norm_extend_apply_le f (h z.val)
 
 @[simp]
 theorem compHolomorphic_apply {V : Opens H} {U : Opens E} {h : H → E}
     (hh : DifferentiableOn ℂ h V) (hUV : Set.MapsTo h V U)
     (f : boundedHolomorphicFunctions F U) (z : V) :
-    (compHolomorphic h hh hUV f : V →ᵇ F) z = (f : U →ᵇ F) ⟨h z.1, hUV z.2⟩ := by
-  simp [compHolomorphic, of_apply, extend_apply f ⟨h z.1, hUV z.2⟩]
+    (compHolomorphic h hh hUV f : V →ᵇ F) z = (f : U →ᵇ F) ⟨h z.val, hUV z.property⟩ := by
+  simp [compHolomorphic, of_apply, extend_apply f ⟨h z.val, hUV z.property⟩]
 
 /-- Pullback along a holomorphic map has operator norm at most one. -/
 theorem norm_compHolomorphic_le {V : Opens H} {U : Opens E} (h : H → E)
@@ -538,7 +541,7 @@ private lemma differentiableOn_mujicaAmbient (U : Opens E) :
       rw [Subtype.val_injective.extend_apply _ _ ⟨x, hx⟩,
         Subtype.val_injective.extend_apply _ _ ⟨x, hx⟩]
       rfl
-    · have hn : ¬ ∃ y : U, (y : E) = x := fun ⟨y, hy⟩ ↦ hx (hy ▸ y.2)
+    · have hn : ¬ ∃ y : U, (y : E) = x := fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
       simp only [mujicaAmb, evalAmb]
       rw [Function.extend_apply' _ _ _ hn, Function.extend_apply' _ _ _ hn]
       rfl
@@ -652,19 +655,19 @@ variable {E F G : Type*}
 private def predualDualCLM (U : Opens E) (f : boundedHolomorphicFunctions ℂ U) :
     StrongDual ℂ (geometricPredual U) :=
   LinearMap.mkContinuous
-    { toFun γ := γ.1 f
+    { toFun γ := γ.val f
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
     ‖f‖ fun γ ↦ by
       rw [LinearMap.coe_mk, AddHom.coe_mk, mul_comm ‖f‖]
-      exact γ.1.le_opNorm f
+      exact γ.val.le_opNorm f
 
 private lemma norm_predualDualCLM_le (U : Opens E) (f : boundedHolomorphicFunctions ℂ U) :
     ‖predualDualCLM U f‖ ≤ ‖f‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg f) fun γ ↦ by
-    change ‖γ.1 f‖ ≤ ‖f‖ * ‖γ‖
+    change ‖γ.val f‖ ≤ ‖f‖ * ‖γ‖
     rw [mul_comm ‖f‖]
-    exact γ.1.le_opNorm f
+    exact γ.val.le_opNorm f
 
 private lemma norm_predualDualCLM_eq (U : Opens E) (f : boundedHolomorphicFunctions ℂ U) :
     ‖predualDualCLM U f‖ = ‖f‖ := by
@@ -702,7 +705,7 @@ def predualDualEquiv (U : Opens E) :
 
 @[simp]
 theorem predualDualEquiv_apply (U : Opens E) (f : boundedHolomorphicFunctions ℂ U)
-    (γ : geometricPredual U) : predualDualEquiv U f γ = γ.1 f := by
+    (γ : geometricPredual U) : predualDualEquiv U f γ = γ.val f := by
   simp [predualDualEquiv, predualDualLinearIsometry, predualDualCLM]
 
 @[simp]
@@ -918,7 +921,7 @@ def predualMap {V : Opens H} {U : Opens E} (h : H → E) (hh : DifferentiableOn 
 theorem predualMap_apply_mujicaMap {V : Opens H} {U : Opens E} (h : H → E)
     (hh : DifferentiableOn ℂ h V) (hUV : Set.MapsTo h V U) (x : V) :
     predualMap h hh hUV ((mujicaMap V : V →ᵇ geometricPredual V) x) =
-      (mujicaMap U : U →ᵇ geometricPredual U) ⟨h x.1, hUV x.2⟩ := by
+      (mujicaMap U : U →ᵇ geometricPredual U) ⟨h x.val, hUV x.property⟩ := by
   simp [predualMap]
 
 /-- The predual pullback $\widehat{h}$ is contractive: $\|\widehat{h}\| \le 1$. -/
@@ -1193,7 +1196,7 @@ theorem linearization_image_closedBall_subset_closure_complexAbsConvexHull_inser
   rcases (U : Set E).eq_empty_or_nonempty with hU | hU
   · rintro _ ⟨γ, _, rfl⟩
     have hsub : IsEmpty U := ⟨fun x ↦ by
-      have hx : (x : E) ∈ (U : Set E) := x.2
+      have hx : (x : E) ∈ (U : Set E) := x.property
       rw [hU] at hx
       exact hx⟩
     have hdom : Subsingleton (geometricPredual U) := by
@@ -1403,10 +1406,7 @@ theorem id_ball_lp_two_linearization_witness :
     (linearization f).IsRosenthalOperator ∧
     (linearization f).IsAsplundOperator ∧
     ¬ IsCompactOperator (linearization f) := by
-  let H := lp (fun _ : ℕ ↦ ℂ) 2
-  let B : Opens H := ⟨Metric.ball 0 1, Metric.isOpen_ball⟩
-  let f : boundedHolomorphicFunctions H B :=
-    of B id differentiableOn_id 1 (fun _ hz ↦ (mem_ball_zero_iff.1 hz).le)
+  intro H B f
   have hf_range : Set.range (f : B →ᵇ H) = Metric.ball (0 : H) 1 := by
     ext z
     refine ⟨?_, fun hz ↦ ⟨⟨z, hz⟩, ?_⟩⟩
@@ -1418,7 +1418,7 @@ theorem id_ball_lp_two_linearization_witness :
     rw [← Submodule.norm_coe]
     refine le_antisymm ((BoundedContinuousFunction.norm_le zero_le_one).2 fun z ↦ ?_) ?_
     · rw [of_apply, id_eq]
-      exact (mem_ball_zero_iff.1 z.2).le
+      exact (mem_ball_zero_iff.1 z.property).le
     · refine le_of_forall_pos_le_add fun ε hε ↦ ?_
       obtain ⟨δ, hδ0, hδ1, hδε⟩ : ∃ δ : ℝ, 0 ≤ δ ∧ δ < 1 ∧ 1 ≤ δ + ε := by
         rcases le_or_gt 1 ε with _ | _

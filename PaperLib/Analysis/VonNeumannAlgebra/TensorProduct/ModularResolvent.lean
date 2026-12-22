@@ -43,6 +43,12 @@ modular unitary group. All results are proved under standard Lean axioms.
   `VonNeumannAlgebra.weakFourierModIntegral`,
   `VonNeumannAlgebra.inner_weakFourierModIntegral_apply`: strong continuity of the tensor modular
   unitary group and Riesz representation of the weak Fourier modular integral.
+
+## References
+
+* Laurens T. Ligthart, David Gross, *The inflation hierarchy and the polarization hierarchy are
+  complete for the quantum bilocal scenario*, arXiv:2212.11299 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -143,9 +149,9 @@ theorem isCyclicVector_adjoin_compressOp_cyclicSubspace (M : VonNeumannAlgebra H
     exact N.apply_mem_cyclicSubspace (VonNeumannAlgebra.subset_adjoin _ ⟨a, ha, rfl⟩) ξ₀
   have hcl : (M.cyclicSubspace ξ : Set H) ⊆ W := by
     rw [M.coe_cyclicSubspace ξ]; exact hW_closed.closure_subset_iff.mpr hsub
-  have hx_mem : x.1 ∈ M.cyclicSubspace ξ :=
-    Submodule.starProjection_eq_self_iff.mp (mem_cornerSubspace_iff.mp x.2)
-  have hproj : (cornerSubspace p').orthogonalProjectionOnto x.1 ∈ N.cyclicSubspace ξ₀ :=
+  have hx_mem : x.val ∈ M.cyclicSubspace ξ :=
+    Submodule.starProjection_eq_self_iff.mp (mem_cornerSubspace_iff.mp x.property)
+  have hproj : (cornerSubspace p').orthogonalProjectionOnto x.val ∈ N.cyclicSubspace ξ₀ :=
     hcl hx_mem
   rwa [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self x] at hproj
 
@@ -185,7 +191,7 @@ theorem isSeparatingVector_adjoin_compressOp_cyclicSubspace {M : VonNeumannAlgeb
   have hcl : (Set.univ : Set H) ⊆ W := by
     rw [← Submodule.top_coe (R := ℂ), ← hcyc', M.commutant.coe_cyclicSubspace ξ]
     exact hW_closed.closure_subset_iff.mpr hsub
-  have hproj : (cornerSubspace p').orthogonalProjectionOnto x.1 ∈ K' := hcl (Set.mem_univ x.1)
+  have hproj : (cornerSubspace p').orthogonalProjectionOnto x.val ∈ K' := hcl (Set.mem_univ x.val)
   rwa [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self x] at hproj
 
 end CornerCommutant

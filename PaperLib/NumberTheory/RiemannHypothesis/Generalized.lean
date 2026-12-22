@@ -5,7 +5,8 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Basic
 import TauCeti.NumberTheory.LSeries.Quadratic.Character
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
 # The Generalized Riemann Hypothesis for Dirichlet L-Functions
@@ -24,7 +25,6 @@ pattern; every theorem in this file is proved unconditionally under standard Lea
 ## Main declarations
 
 - `DirichletCharacter.LFunction_eq_zero_iff_completedLFunction_eq_zero`,
-  `DirichletCharacter.LFunction_primitiveCharacter_eq_zero_iff`,
   `DirichletCharacter.LFunction_one_sub_eq_zero_iff`,
   `DirichletCharacter.LFunction_one_sub_conj_eq_zero_iff`,
   `riemannZeta_one_sub_eq_zero_iff`, `riemannZeta_one_sub_conj_eq_zero_iff`:
@@ -66,6 +66,11 @@ pattern; every theorem in this file is proved unconditionally under standard Lea
   `riemannZeta_ne_zero_of_real_mem_Ioo`:
   unconditional imaginary-axis zeros of the imprimitive principal character modulo $2$ and
   nonvanishing of $\zeta(\sigma)$ for real $0 < \sigma < 1$.
+
+## References
+
+* William Banks, *The Generalized Riemann Hypothesis from zeros of the zeta function*,
+  arXiv:2303.09510 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,21 +90,6 @@ theorem LFunction_eq_zero_iff_completedLFunction_eq_zero {N : ℕ} [NeZero N]
   have hs₀ : s ≠ 0 := fun h ↦ by simp [h] at hs
   rw [LFunction_eq_completed_div_gammaFactor χ s (.inl hs₀), div_eq_zero_iff,
     or_iff_left (χ.gammaFactor_ne_zero_of_re_pos hs)]
-
-/-- On the open right half-plane $\mathrm{Re}(s) > 0$ (away from $s = 1$ when $\chi$ is principal),
-a Dirichlet $L$-function has the same zeros as the $L$-function of its associated primitive
-character. -/
-theorem LFunction_primitiveCharacter_eq_zero_iff {N : ℕ} [NeZero N]
-    (χ : DirichletCharacter ℂ N) {s : ℂ} (hs : 0 < s.re) (h : χ ≠ 1 ∨ s ≠ 1) :
-    χ.LFunction s = 0 ↔
-      @LFunction _ ⟨χ.conductor_ne_zero⟩ χ.primitiveCharacter s = 0 := by
-  have : NeZero χ.conductor := ⟨χ.conductor_ne_zero⟩
-  have h' : χ.primitiveCharacter ≠ 1 ∨ s ≠ 1 :=
-    h.imp_left fun hχ h1 ↦ hχ (by
-      rw [← χ.changeLevel_primitiveCharacter]
-      exact (changeLevel_eq_one_iff χ.conductor_dvd_level).mpr h1)
-  conv_lhs => rw [← χ.changeLevel_primitiveCharacter]
-  exact LFunction_changeLevel_eq_zero_iff χ.primitiveCharacter χ.conductor_dvd_level hs h'
 
 private lemma LFunction_one_sub_eq_zero_iff_of_isPrimitive {N : ℕ} [NeZero N]
     {χ : DirichletCharacter ℂ N} (hχ : χ.IsPrimitive) {s : ℂ}
@@ -133,9 +123,9 @@ theorem LFunction_one_sub_eq_zero_iff {N : ℕ} [NeZero N] (χ : DirichletCharac
     linarith
   have hinv : changeLevel χ.conductor_dvd_level χ.primitiveCharacter⁻¹ = χ⁻¹ := by
     rw [map_inv, χ.changeLevel_primitiveCharacter]
-  rw [LFunction_primitiveCharacter_eq_zero_iff χ h1s_pos (.inr h1s_ne),
+  rw [← LFunction_primitiveCharacter_eq_zero_iff χ h1s_pos (.inr h1s_ne),
     LFunction_one_sub_eq_zero_iff_of_isPrimitive χ.primitiveCharacter_isPrimitive hs₀ hs₁,
-    ← LFunction_changeLevel_eq_zero_iff χ.primitiveCharacter⁻¹ χ.conductor_dvd_level hs₀
+    ← LFunction_changeLevel_eq_zero_iff χ.primitiveCharacter⁻¹ χ.conductor_dvd_level hs₀.ne'
       (.inr hs_ne),
     hinv]
 
@@ -291,9 +281,9 @@ theorem riemannHypothesis_changeLevel_iff {M N : ℕ} [NeZero M] [NeZero N]
     (changeLevel hMN χ).RiemannHypothesis ↔ χ.RiemannHypothesis := by
   refine ⟨fun h s hs₀ hs₁ hL ↦ ?_, fun h s hs₀ hs₁ hL ↦ ?_⟩
   · have hs_ne : s ≠ 1 := fun hs ↦ by simp [hs] at hs₁
-    exact h s hs₀ hs₁ ((LFunction_changeLevel_eq_zero_iff χ hMN hs₀ (.inr hs_ne)).mpr hL)
+    exact h s hs₀ hs₁ ((LFunction_changeLevel_eq_zero_iff χ hMN hs₀.ne' (.inr hs_ne)).mpr hL)
   · have hs_ne : s ≠ 1 := fun hs ↦ by simp [hs] at hs₁
-    exact h s hs₀ hs₁ ((LFunction_changeLevel_eq_zero_iff χ hMN hs₀ (.inr hs_ne)).mp hL)
+    exact h s hs₀ hs₁ ((LFunction_changeLevel_eq_zero_iff χ hMN hs₀.ne' (.inr hs_ne)).mp hL)
 
 /-- A Dirichlet character satisfies the Riemann hypothesis if and only if its associated primitive
 character does. -/

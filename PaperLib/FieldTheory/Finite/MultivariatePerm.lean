@@ -38,8 +38,9 @@ in `PaperLib.FieldTheory.Finite.PermutationPolynomial`:
      univariate PP (`isPermutation_eval₂_C_iff`, `isLocalPermutation_eval₂_C_iff`) and when $g$ is
      an LPP (`isPermutation_eval₂_C_of_isLocalPermutation`,
      `isLocalPermutation_eval₂_C_of_isLocalPermutation`).
-   - Inner coordinate composition $g(h_1(x_1), \dots, h_k(x_k))$ (`g.bind₁ ...`) when each $h_i$ is
-     a univariate PP (`isPermutation_bind₁_aeval_iff`, `isLocalPermutation_bind₁_aeval_iff`).
+   - Inner coordinate composition $g(h_1(x_1), \dots, h_k(x_k))$ (`MvPolynomial.aeval ... g`) when
+     each $h_i$ is a univariate PP (`isPermutation_bind₁_aeval_iff`,
+     `isLocalPermutation_bind₁_aeval_iff`).
    - Direct-sum split for LPPs (`isLocalPermutation_rename_inl_add_rename_inr_iff` and
      `isLocalPermutation_rename_castAdd_add_rename_natAdd_iff`).
    - Direct-sum split for PPs (`isPermutation_rename_inl_add_rename_inr_of_or`,
@@ -66,6 +67,11 @@ in `PaperLib.FieldTheory.Finite.PermutationPolynomial`:
 - `MvPolynomial.isLocalPermutation_rename_inl_add_rename_inr_iff`,
   `MvPolynomial.isPermutation_rename_inl_add_rename_inr_of_or`,
   `MvPolynomial.isPermutation_rename_inl_add_rename_inr_iff_of_prime`
+
+## References
+
+* Neranga Fernando, Bhitali Kousik, *A further study of polynomial $g_{n,q}$ over finite
+  fields*, arXiv:2606.01037 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,7 +160,8 @@ theorem isPermutation_uniqueAlgEquiv_iff [Unique σ] (f : MvPolynomial σ R) :
   rw [heq, Nat.card_eq_one_iff_unique]
   constructor
   · rintro ⟨r, hr, huniq⟩
-    refine ⟨⟨fun y₁ y₂ ↦ Subtype.ext ((huniq y₁.1 y₁.2).trans (huniq y₂.1 y₂.2).symm)⟩,
+    refine ⟨⟨fun y₁ y₂ ↦ Subtype.ext ((huniq y₁.val y₁.property).trans
+        (huniq y₂.val y₂.property).symm)⟩,
       ⟨⟨r, hr⟩⟩⟩
   · rintro ⟨hsub, ⟨r, hr⟩⟩
     exact ⟨r, hr, fun y hy ↦ congrArg Subtype.val (hsub.elim ⟨y, hy⟩ ⟨r, hr⟩)⟩
@@ -312,7 +319,7 @@ theorem IsLocalPermutation.isPermutation [Nonempty σ] [Finite σ]
   obtain ⟨i₀⟩ := ‹Nonempty σ›
   let τ := {j : σ // j ≠ i₀}
   let e : (σ → R) ≃ (τ → R) × R :=
-    { toFun := fun x ↦ (fun j ↦ x j.1, x i₀)
+    { toFun := fun x ↦ (fun j ↦ x j.val, x i₀)
       invFun := fun p j ↦ if h : j = i₀ then p.2 else p.1 ⟨j, h⟩
       left_inv := fun x ↦ _root_.funext fun j ↦ by
         dsimp only
@@ -320,7 +327,7 @@ theorem IsLocalPermutation.isPermutation [Nonempty σ] [Finite σ]
         · exact congrArg x h.symm
         · rfl
       right_inv := fun ⟨y, r⟩ ↦
-        Prod.ext (_root_.funext fun j ↦ dite_eq_right j.2) (dite_eq_left rfl) }
+        Prod.ext (_root_.funext fun j ↦ dite_eq_right j.property) (dite_eq_left rfl) }
   let base : (τ → R) → (σ → R) := fun y j ↦ if h : j = i₀ then 0 else y ⟨j, h⟩
   have heval : ∀ (y : τ → R) (r : R),
       MvPolynomial.eval (e.symm (y, r)) f = (slicePoly f i₀ (base y)).eval r := fun y r ↦ by
@@ -352,7 +359,7 @@ theorem IsLocalPermutation.isPermutation [Nonempty σ] [Finite σ]
   have hopt : Option τ ≃ σ :=
     { toFun := fun o ↦ o.elim i₀ Subtype.val
       invFun := fun j ↦ if h : j = i₀ then none else some ⟨j, h⟩
-      left_inv := fun o ↦ by cases o with | none => simp | some j => simp [j.2]
+      left_inv := fun o ↦ by cases o with | none => simp | some j => simp [j.property]
       right_inv := fun j ↦ by by_cases h : j = i₀ <;> simp [h] }
   let _ := Fintype.ofFinite σ
   let _ := Fintype.ofFinite τ
@@ -481,10 +488,11 @@ theorem isLocalPermutation_eval₂_C_of_isLocalPermutation [Nonempty σ]
   exact h1.comp h2.toEquiv.symm.bijective
 
 /-- Evaluating the inner coordinate substitution
-`g.bind₁ fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)` at $x$ equals
+`MvPolynomial.aeval (fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)) g` at $x$ equals
 `MvPolynomial.eval (fun i ↦ (h i).eval (x i)) g`. -/
 theorem eval_bind₁_aeval (x : σ → R) (g : MvPolynomial σ R) (h : σ → R[X]) :
-    MvPolynomial.eval x (g.bind₁ fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)) =
+    MvPolynomial.eval x
+        (MvPolynomial.aeval (fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)) g) =
       MvPolynomial.eval (fun i ↦ (h i).eval (x i)) g := by
   let φ : MvPolynomial σ R →+* R := MvPolynomial.eval₂Hom (RingHom.id R) x
   have hring : φ.comp MvPolynomial.C = RingHom.id R := by ext r; simp [φ]
@@ -513,13 +521,13 @@ private lemma slicePoly_aeval_X [DecidableEq σ] (p : R[X]) (i j : σ) (a : σ �
   · simp only [hij, ↓reduceIte, φ, MvPolynomial.eval₂Hom_X']
     exact (Polynomial.hom_eval₂ (f := RingHom.id R) (g := Polynomial.C) (p := p) (x := a i)).symm
 
-/-- Slicing `g.bind₁ fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)` at coordinate $j$ and
-base point $a$ yields `(slicePoly g j fun i ↦ (h i).eval (a i)).comp (h j)`. -/
+/-- Slicing `MvPolynomial.aeval (fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)) g` at
+coordinate $j$ and base point $a$ yields `(slicePoly g j fun i ↦ (h i).eval (a i)).comp (h j)`. -/
 theorem slicePoly_bind₁_aeval (g : MvPolynomial σ R) (h : σ → R[X]) (j : σ) (a : σ → R) :
-    slicePoly (g.bind₁ fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)) j a =
+    slicePoly (MvPolynomial.aeval (fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)) g) j a =
       (slicePoly g j fun i ↦ (h i).eval (a i)).comp (h j) := by
   classical
-  rw [slicePoly_def, slicePoly_def, MvPolynomial.bind₁]
+  rw [slicePoly_def, slicePoly_def]
   let φ₁ : MvPolynomial σ R →+* R[X] := MvPolynomial.eval₂Hom Polynomial.C
     (fun k ↦ if k = j then Polynomial.X else Polynomial.C (a k))
   let φ₂ : R[X] →+* R[X] := Polynomial.eval₂RingHom Polynomial.C (h j)
@@ -541,12 +549,14 @@ theorem slicePoly_bind₁_aeval (g : MvPolynomial σ R) (h : σ → R[X]) (j : �
 `MvPolynomial.IsPermutation`. -/
 theorem isPermutation_bind₁_aeval_iff (g : MvPolynomial σ R) (h : σ → R[X])
     (hh : ∀ i, (h i).IsPermutation) :
-    (g.bind₁ fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)).IsPermutation ↔
+    IsPermutation
+        (MvPolynomial.aeval (fun i ↦ Polynomial.aeval (MvPolynomial.X (R := R) i) (h i)) g) ↔
       g.IsPermutation := by
   let Φ : (σ → R) ≃ (σ → R) := Equiv.piCongrRight fun i ↦ (hh i).toEquiv
   have hcard : ∀ α : R,
       Nat.card {x : σ → R //
-        MvPolynomial.eval x (g.bind₁ fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)) = α} =
+        MvPolynomial.eval x
+          (MvPolynomial.aeval (fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)) g) = α} =
         Nat.card {y : σ → R // MvPolynomial.eval y g = α} := fun α ↦
     Nat.card_congr
       { toFun := fun ⟨x, hx⟩ ↦ ⟨Φ x, by rw [eval_bind₁_aeval] at hx; exact hx⟩
@@ -560,7 +570,8 @@ theorem isPermutation_bind₁_aeval_iff (g : MvPolynomial σ R) (h : σ → R[X]
 `MvPolynomial.IsLocalPermutation`. -/
 theorem isLocalPermutation_bind₁_aeval_iff (g : MvPolynomial σ R) (h : σ → R[X])
     (hh : ∀ i, (h i).IsPermutation) :
-    (g.bind₁ fun i ↦ Polynomial.aeval (MvPolynomial.X i) (h i)).IsLocalPermutation ↔
+    IsLocalPermutation
+        (MvPolynomial.aeval (fun i ↦ Polynomial.aeval (MvPolynomial.X (R := R) i) (h i)) g) ↔
       g.IsLocalPermutation := by
   rw [isLocalPermutation_iff, isLocalPermutation_iff]
   simp_rw [slicePoly_bind₁_aeval]
@@ -1042,7 +1053,7 @@ theorem exists_isPermutation_sum_of_not_isPermutation_galoisField :
         MvPolynomial.eval z (MvPolynomial.rename Sum.inl g + MvPolynomial.rename Sum.inr h) = α} ≃
         ZMod 2 × ZMod 2 :=
       { toFun := fun z ↦
-          ((e.symm (z.1 (Sum.inl 0))).1, (e.symm (z.1 (Sum.inr 0))).1)
+          ((e.symm (z.val (Sum.inl 0))).1, (e.symm (z.val (Sum.inr 0))).1)
         invFun := fun ⟨a, c⟩ ↦
           ⟨Sum.elim (fun _ ↦ e (a, u)) (fun _ ↦ e (c, v)), by
             rw [eval_sum_elim, hg_eval a u, hh_eval c v,

@@ -33,6 +33,11 @@ center.
   `NonAssocRing.noZeroDivisors_centralQuotient`, `NonAssocRing.not_associative_centralQuotient`,
   `NonAssocRing.two_ne_zero_centralQuotient`, `NonAssocRing.two_ne_zero_centralFractionRing`, and
   concrete witnesses on `TauCeti.CayleyDickson ℍ[ℤ]`.
+
+## References
+
+* Erwin Kleinfeld, Yoav Segev, *A short characterization of the Octonions*, arXiv:2102.09800
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -47,19 +52,21 @@ section CentralRegular
 variable {R : Type*} [NonUnitalNonAssocRing R]
 
 private lemma coe_assocCenter_comm (c : assocCenter R) (x : R) : (c : R) * x = x * (c : R) :=
-  (mem_assocCenter_iff.mp c.2).2 x
+  (mem_assocCenter_iff.mp c.property).2 x
 
 private lemma coe_assocCenter_left_assoc (c : assocCenter R) (x y : R) :
     (c : R) * x * y = (c : R) * (x * y) :=
-  mem_leftNucleus_iff_mul_assoc.mp (mem_nucleus_iff.mp (mem_assocCenter_iff.mp c.2).1).1 x y
+  mem_leftNucleus_iff_mul_assoc.mp (mem_nucleus_iff.mp (mem_assocCenter_iff.mp c.property).1).1 x y
 
 private lemma coe_assocCenter_mid_assoc (c : assocCenter R) (x y : R) :
     x * (c : R) * y = x * ((c : R) * y) :=
-  mem_middleNucleus_iff_mul_assoc.mp (mem_nucleus_iff.mp (mem_assocCenter_iff.mp c.2).1).2.1 x y
+  mem_middleNucleus_iff_mul_assoc.mp (mem_nucleus_iff.mp
+      (mem_assocCenter_iff.mp c.property).1).2.1 x y
 
 private lemma coe_assocCenter_right_assoc (c : assocCenter R) (x y : R) :
     x * y * (c : R) = x * (y * (c : R)) :=
-  mem_rightNucleus_iff_mul_assoc.mp (mem_nucleus_iff.mp (mem_assocCenter_iff.mp c.2).1).2.2 x y
+  mem_rightNucleus_iff_mul_assoc.mp (mem_nucleus_iff.mp
+      (mem_assocCenter_iff.mp c.property).1).2.2 x y
 
 private lemma mul_coe_assocCenter_left (x y : R) (c : assocCenter R) :
     x * (c : R) * y = x * y * (c : R) := by
@@ -184,7 +191,8 @@ abbrev CentralQuotientRaw : Type _ :=
     p.2 ∈ centralRegular R ∨ (p.1 = 0 ∧ p.2 = 0 ∧ IsEmpty (centralRegular R))}
 
 private lemma raw_snd_mem {p : CentralQuotientRaw R} (h : Nonempty (centralRegular R)) :
-    p.1.2 ∈ centralRegular R := p.2.resolve_right fun ⟨_, _, he⟩ ↦ not_isEmpty_of_nonempty _ he
+    p.val.2 ∈ centralRegular R :=
+        p.property.resolve_right fun ⟨_, _, he⟩ ↦ not_isEmpty_of_nonempty _ he
 
 private lemma raw_eq_zero_of_isEmpty (he : IsEmpty (centralRegular R))
     (p : CentralQuotientRaw R) : p = ⟨(0, 0), Or.inr ⟨rfl, rfl, he⟩⟩ := by
@@ -195,17 +203,20 @@ private lemma raw_eq_zero_of_isEmpty (he : IsEmpty (centralRegular R))
 variable (R) in
 /-- Setoid on `CentralQuotientRaw R` identifying `(r₁, c₁) ≈ (r₂, c₂)` iff `r₁ * c₂ = r₂ * c₁`. -/
 instance centralQuotientSetoid : Setoid (CentralQuotientRaw R) where
-  r p q := p.1.1 * (q.1.2 : R) = q.1.1 * (p.1.2 : R)
+  r p q := p.val.1 * (q.val.2 : R) = q.val.1 * (p.val.2 : R)
   iseqv := by
     refine ⟨fun _ ↦ rfl, fun h ↦ h.symm, fun {p q s} hpq hqs ↦ ?_⟩
     by_cases hne : Nonempty (centralRegular R)
     · refine mul_right_cancel_of_mem_centralRegular (raw_snd_mem (p := q) hne) ?_
-      calc p.1.1 * (s.1.2 : R) * (q.1.2 : R)
-          = p.1.1 * (q.1.2 : R) * (s.1.2 : R) := mul_coe_assocCenter_swap p.1.1 s.1.2 q.1.2
-        _ = q.1.1 * (p.1.2 : R) * (s.1.2 : R) := by rw [hpq]
-        _ = q.1.1 * (s.1.2 : R) * (p.1.2 : R) := mul_coe_assocCenter_swap q.1.1 p.1.2 s.1.2
-        _ = s.1.1 * (q.1.2 : R) * (p.1.2 : R) := by rw [hqs]
-        _ = s.1.1 * (p.1.2 : R) * (q.1.2 : R) := mul_coe_assocCenter_swap s.1.1 q.1.2 p.1.2
+      calc p.val.1 * (s.val.2 : R) * (q.val.2 : R)
+          = p.val.1 * (q.val.2 : R) * (s.val.2 : R) :=
+              mul_coe_assocCenter_swap p.val.1 s.val.2 q.val.2
+        _ = q.val.1 * (p.val.2 : R) * (s.val.2 : R) := by rw [hpq]
+        _ = q.val.1 * (s.val.2 : R) * (p.val.2 : R) :=
+            mul_coe_assocCenter_swap q.val.1 p.val.2 s.val.2
+        _ = s.val.1 * (q.val.2 : R) * (p.val.2 : R) := by rw [hqs]
+        _ = s.val.1 * (p.val.2 : R) * (q.val.2 : R) :=
+            mul_coe_assocCenter_swap s.val.1 q.val.2 p.val.2
     · have he := not_nonempty_iff.mp hne
       rw [raw_eq_zero_of_isEmpty he p, raw_eq_zero_of_isEmpty he s]
 
@@ -237,7 +248,7 @@ theorem subsingleton_of_isEmpty (he : IsEmpty (centralRegular R)) :
 /-- Every element of `CentralQuotient R` is `mk r c hc` when `centralRegular R` is nonempty. -/
 theorem exists_mk_of_nonempty [h : Nonempty (centralRegular R)] (z : CentralQuotient R) :
     ∃ (r : R) (c : assocCenter R) (hc : c ∈ centralRegular R), z = mk r c hc :=
-  Quotient.inductionOn z fun p ↦ ⟨p.1.1, p.1.2, raw_snd_mem h, rfl⟩
+  Quotient.inductionOn z fun p ↦ ⟨p.val.1, p.val.2, raw_snd_mem h, rfl⟩
 
 @[simp, grind =] theorem mk_mul_cancel_right (r : R) {c d : assocCenter R}
     (hc : c ∈ centralRegular R) (hd : d ∈ centralRegular R) :
@@ -276,57 +287,61 @@ theorem exists_common_denom₃ [Nonempty (centralRegular R)] (z₁ z₂ z₃ : C
 noncomputable instance instZero : Zero (CentralQuotient R) :=
   ⟨Quotient.mk (centralQuotientSetoid R) <| by
     classical exact if h : Nonempty (centralRegular R) then
-      ⟨(0, (Classical.choice h).1), Or.inl (Classical.choice h).2⟩
+      ⟨(0, (Classical.choice h).val), Or.inl (Classical.choice h).property⟩
     else ⟨(0, 0), Or.inr ⟨rfl, rfl, not_nonempty_iff.mp h⟩⟩⟩
 
 /-- Multiplicative identity of `CentralQuotient R`. -/
 noncomputable instance instOne : One (CentralQuotient R) :=
   ⟨Quotient.mk (centralQuotientSetoid R) <| by
     classical exact if h : Nonempty (centralRegular R) then
-      ⟨(((Classical.choice h).1 : R), (Classical.choice h).1), Or.inl (Classical.choice h).2⟩
+      ⟨(((Classical.choice h).val : R), (Classical.choice h).val), Or.inl
+          (Classical.choice h).property⟩
     else ⟨(0, 0), Or.inr ⟨rfl, rfl, not_nonempty_iff.mp h⟩⟩⟩
 
 /-- Negation on `CentralQuotient R`. -/
 instance instNeg : Neg (CentralQuotient R) :=
   ⟨Quotient.map
-    (fun p ↦ ⟨(-p.1.1, p.1.2), p.2.imp id fun ⟨h1, h2, he⟩ ↦ ⟨by rw [h1, neg_zero], h2, he⟩⟩)
-    fun p p' (hp : p.1.1 * (p'.1.2 : R) = p'.1.1 * (p.1.2 : R)) ↦ by
-      change (-p.1.1) * (p'.1.2 : R) = (-p'.1.1) * (p.1.2 : R); rw [neg_mul, neg_mul, hp]⟩
+    (fun p ↦ ⟨(-p.val.1, p.val.2), p.property.imp id fun ⟨h1, h2, he⟩ ↦ ⟨by rw [h1, neg_zero], h2,
+        he⟩⟩)
+    fun p p' (hp : p.val.1 * (p'.val.2 : R) = p'.val.1 * (p.val.2 : R)) ↦ by
+      change (-p.val.1) * (p'.val.2 : R) = (-p'.val.1) * (p.val.2 : R); rw [neg_mul, neg_mul, hp]⟩
 
 /-- Addition on `CentralQuotient R`. -/
 instance instAdd : Add (CentralQuotient R) :=
   ⟨Quotient.map₂
-    (fun p q ↦ ⟨(p.1.1 * (q.1.2 : R) + q.1.1 * (p.1.2 : R), p.1.2 * q.1.2), by
-      rcases p.2 with hp | ⟨hp1, hp2, he⟩
+    (fun p q ↦ ⟨(p.val.1 * (q.val.2 : R) + q.val.1 * (p.val.2 : R), p.val.2 * q.val.2), by
+      rcases p.property with hp | ⟨hp1, hp2, he⟩
       · exact Or.inl (mul_mem_centralRegular hp
-          (q.2.resolve_right fun ⟨_, _, he⟩ ↦ he.false ⟨p.1.2, hp⟩))
+          (q.property.resolve_right fun ⟨_, _, he⟩ ↦ he.false ⟨p.val.2, hp⟩))
       · refine Or.inr ⟨?_, by rw [hp2, zero_mul], he⟩
         rw [hp1, hp2, ZeroMemClass.coe_zero, zero_mul, mul_zero, add_zero]⟩)
-    fun p p' (hp : p.1.1 * (p'.1.2 : R) = p'.1.1 * (p.1.2 : R))
-        q q' (hq : q.1.1 * (q'.1.2 : R) = q'.1.1 * (q.1.2 : R)) ↦ by
-      change (p.1.1 * (q.1.2 : R) + q.1.1 * (p.1.2 : R)) * ((p'.1.2 * q'.1.2 : assocCenter R) : R) =
-        (p'.1.1 * (q'.1.2 : R) + q'.1.1 * (p'.1.2 : R)) * ((p.1.2 * q.1.2 : assocCenter R) : R)
+    fun p p' (hp : p.val.1 * (p'.val.2 : R) = p'.val.1 * (p.val.2 : R))
+        q q' (hq : q.val.1 * (q'.val.2 : R) = q'.val.1 * (q.val.2 : R)) ↦ by
+      change (p.val.1 * (q.val.2 : R) +
+          q.val.1 * (p.val.2 : R)) * ((p'.val.2 * q'.val.2 : assocCenter R) : R) =
+        (p'.val.1 * (q'.val.2 : R) +
+            q'.val.1 * (p'.val.2 : R)) * ((p.val.2 * q.val.2 : assocCenter R) : R)
       rw [add_mul, add_mul]; congr 1
-      · rw [mul_coe_mul, mul_left_comm q.1.2 p'.1.2 q'.1.2, ← mul_coe_mul, hp, mul_coe_mul,
-          show p.1.2 * (q.1.2 * q'.1.2) = q'.1.2 * (p.1.2 * q.1.2) by
+      · rw [mul_coe_mul, mul_left_comm q.val.2 p'.val.2 q'.val.2, ← mul_coe_mul, hp, mul_coe_mul,
+          show p.val.2 * (q.val.2 * q'.val.2) = q'.val.2 * (p.val.2 * q.val.2) by
             simp only [mul_left_comm, mul_comm], ← mul_coe_mul]
-      · rw [mul_coe_mul, show p.1.2 * (p'.1.2 * q'.1.2) = q'.1.2 * (p.1.2 * p'.1.2) by
+      · rw [mul_coe_mul, show p.val.2 * (p'.val.2 * q'.val.2) = q'.val.2 * (p.val.2 * p'.val.2) by
             simp only [mul_left_comm, mul_comm], ← mul_coe_mul, hq, mul_coe_mul,
-          show q.1.2 * (p.1.2 * p'.1.2) = p'.1.2 * (p.1.2 * q.1.2) by
+          show q.val.2 * (p.val.2 * p'.val.2) = p'.val.2 * (p.val.2 * q.val.2) by
             simp only [mul_left_comm, mul_comm], ← mul_coe_mul]⟩
 
 /-- Multiplication on `CentralQuotient R`. -/
 instance instMul : Mul (CentralQuotient R) :=
   ⟨Quotient.map₂
-    (fun p q ↦ ⟨(p.1.1 * q.1.1, p.1.2 * q.1.2), by
-      rcases p.2 with hp | ⟨hp1, hp2, he⟩
+    (fun p q ↦ ⟨(p.val.1 * q.val.1, p.val.2 * q.val.2), by
+      rcases p.property with hp | ⟨hp1, hp2, he⟩
       · exact Or.inl (mul_mem_centralRegular hp
-          (q.2.resolve_right fun ⟨_, _, he⟩ ↦ he.false ⟨p.1.2, hp⟩))
+          (q.property.resolve_right fun ⟨_, _, he⟩ ↦ he.false ⟨p.val.2, hp⟩))
       · exact Or.inr ⟨by rw [hp1, zero_mul], by rw [hp2, zero_mul], he⟩⟩)
-    fun p p' (hp : p.1.1 * (p'.1.2 : R) = p'.1.1 * (p.1.2 : R))
-        q q' (hq : q.1.1 * (q'.1.2 : R) = q'.1.1 * (q.1.2 : R)) ↦ by
-      change (p.1.1 * q.1.1) * ((p'.1.2 * q'.1.2 : assocCenter R) : R) =
-        (p'.1.1 * q'.1.1) * ((p.1.2 * q.1.2 : assocCenter R) : R)
+    fun p p' (hp : p.val.1 * (p'.val.2 : R) = p'.val.1 * (p.val.2 : R))
+        q q' (hq : q.val.1 * (q'.val.2 : R) = q'.val.1 * (q.val.2 : R)) ↦ by
+      change (p.val.1 * q.val.1) * ((p'.val.2 * q'.val.2 : assocCenter R) : R) =
+        (p'.val.1 * q'.val.1) * ((p.val.2 * q.val.2 : assocCenter R) : R)
       rw [← mul_mul_coe_assocCenter, hp, hq, mul_mul_coe_assocCenter]⟩
 
 @[simp, grind =] theorem mk_zero (c : assocCenter R) (hc : c ∈ centralRegular R) :
@@ -341,7 +356,7 @@ instance instMul : Mul (CentralQuotient R) :=
   classical
   have hne : Nonempty (centralRegular R) := ⟨⟨c, hc⟩⟩
   change (c : R) * _ = _ * (c : R); split_ifs
-  exact coe_assocCenter_comm c ((Classical.choice hne).1 : R)
+  exact coe_assocCenter_comm c ((Classical.choice hne).val : R)
 
 @[simp, grind =] theorem mk_add (r₁ r₂ : R) {c₁ c₂ : assocCenter R}
     (hc₁ : c₁ ∈ centralRegular R) (hc₂ : c₂ ∈ centralRegular R) :
@@ -426,7 +441,8 @@ noncomputable instance instNonAssocRingCentralQuotient : NonAssocRing (CentralQu
 noncomputable def toCentralQuotientFun (r : R) : CentralQuotient R :=
   Quotient.mk (centralQuotientSetoid R) <| by
     classical exact if h : Nonempty (centralRegular R) then
-      ⟨(r * ((Classical.choice h).1 : R), (Classical.choice h).1), Or.inl (Classical.choice h).2⟩
+      ⟨(r * ((Classical.choice h).val : R), (Classical.choice h).val), Or.inl
+          (Classical.choice h).property⟩
     else ⟨(0, 0), Or.inr ⟨rfl, rfl, not_nonempty_iff.mp h⟩⟩
 
 private lemma toCentralQuotientFun_eq_mk_mul (r : R) {c : assocCenter R}
@@ -435,7 +451,7 @@ private lemma toCentralQuotientFun_eq_mk_mul (r : R) {c : assocCenter R}
   classical
   have hne : Nonempty (centralRegular R) := ⟨⟨c, hc⟩⟩
   change _ * (c : R) = (r * (c : R)) * _; split_ifs
-  exact mul_coe_assocCenter_swap r (Classical.choice hne).1 c
+  exact mul_coe_assocCenter_swap r (Classical.choice hne).val c
 
 variable (R) in
 /-- Canonical non-unital ring homomorphism `R →ₙ+* CentralQuotient R`. -/
@@ -514,18 +530,18 @@ abbrev CentralFractionRingRaw : Type _ :=
 
 /-- Inclusion of raw central fractions into `CentralQuotientRaw R`. -/
 def rawFractionToQuotient (p : CentralFractionRingRaw R) : CentralQuotientRaw R :=
-  ⟨((p.1.1 : R), p.1.2), p.2.imp id fun ⟨h1, h2, he⟩ ↦
+  ⟨((p.val.1 : R), p.val.2), p.property.imp id fun ⟨h1, h2, he⟩ ↦
     ⟨by rw [h1, ZeroMemClass.coe_zero], h2, he⟩⟩
 
 private lemma centralFractionRel_iff_raw (p q : CentralFractionRingRaw R) :
-    p.1.1 * q.1.2 = q.1.1 * p.1.2 ↔
+    p.val.1 * q.val.2 = q.val.1 * p.val.2 ↔
       (centralQuotientSetoid R) (rawFractionToQuotient p) (rawFractionToQuotient q) :=
   Subtype.ext_iff
 
 variable (R) in
 /-- Setoid on `CentralFractionRingRaw R` with `(a₁, c₁) ≈ (a₂, c₂)` iff `a₁ * c₂ = a₂ * c₁`. -/
 instance centralFractionRingSetoid : Setoid (CentralFractionRingRaw R) where
-  r p q := p.1.1 * q.1.2 = q.1.1 * p.1.2
+  r p q := p.val.1 * q.val.2 = q.val.1 * p.val.2
   iseqv := by
     refine ⟨fun _ ↦ rfl, fun h ↦ h.symm, fun {p q s} hpq hqs ↦ ?_⟩
     exact (centralFractionRel_iff_raw p s).mpr <| (centralQuotientSetoid R).iseqv.trans
@@ -556,59 +572,66 @@ theorem mk_inj_left {a₁ a₂ c : assocCenter R} (hc : c ∈ centralRegular R) 
 theorem exists_mk_of_nonempty [h : Nonempty (centralRegular R)] (x : CentralFractionRing R) :
     ∃ (a c : assocCenter R) (hc : c ∈ centralRegular R), x = mk a c hc :=
   Quotient.inductionOn x fun p ↦
-    ⟨p.1.1, p.1.2, p.2.resolve_right fun ⟨_, _, he⟩ ↦ not_isEmpty_of_nonempty _ he, rfl⟩
+    ⟨p.val.1, p.val.2, p.property.resolve_right fun ⟨_, _, he⟩ ↦ not_isEmpty_of_nonempty _ he, rfl⟩
 
 /-- Zero element of `CentralFractionRing R`. -/
 noncomputable instance instZero : Zero (CentralFractionRing R) :=
   ⟨Quotient.mk (centralFractionRingSetoid R) <| by
     classical exact if h : Nonempty (centralRegular R) then
-      ⟨(0, (Classical.choice h).1), Or.inl (Classical.choice h).2⟩
+      ⟨(0, (Classical.choice h).val), Or.inl (Classical.choice h).property⟩
     else ⟨(0, 0), Or.inr ⟨rfl, rfl, not_nonempty_iff.mp h⟩⟩⟩
 
 /-- Multiplicative identity of `CentralFractionRing R`. -/
 noncomputable instance instOne : One (CentralFractionRing R) :=
   ⟨Quotient.mk (centralFractionRingSetoid R) <| by
     classical exact if h : Nonempty (centralRegular R) then
-      ⟨((Classical.choice h).1, (Classical.choice h).1), Or.inl (Classical.choice h).2⟩
+      ⟨((Classical.choice h).val, (Classical.choice h).val), Or.inl (Classical.choice h).property⟩
     else ⟨(0, 0), Or.inr ⟨rfl, rfl, not_nonempty_iff.mp h⟩⟩⟩
 
 /-- Negation on `CentralFractionRing R`. -/
 instance instNeg : Neg (CentralFractionRing R) :=
   ⟨Quotient.map
-    (fun p ↦ ⟨(-p.1.1, p.1.2), p.2.imp id fun ⟨h1, h2, he⟩ ↦ ⟨by rw [h1, neg_zero], h2, he⟩⟩)
-    fun p p' (hp : p.1.1 * p'.1.2 = p'.1.1 * p.1.2) ↦ by
-      change (-p.1.1) * p'.1.2 = (-p'.1.1) * p.1.2; rw [neg_mul, neg_mul, hp]⟩
+    (fun p ↦ ⟨(-p.val.1, p.val.2), p.property.imp id fun ⟨h1, h2, he⟩ ↦ ⟨by rw [h1, neg_zero], h2,
+        he⟩⟩)
+    fun p p' (hp : p.val.1 * p'.val.2 = p'.val.1 * p.val.2) ↦ by
+      change (-p.val.1) * p'.val.2 = (-p'.val.1) * p.val.2; rw [neg_mul, neg_mul, hp]⟩
 
 /-- Addition on `CentralFractionRing R`. -/
 instance instAdd : Add (CentralFractionRing R) :=
   ⟨Quotient.map₂
-    (fun p q ↦ ⟨(p.1.1 * q.1.2 + q.1.1 * p.1.2, p.1.2 * q.1.2), by
-      rcases p.2 with hp | ⟨hp1, hp2, he⟩
+    (fun p q ↦ ⟨(p.val.1 * q.val.2 + q.val.1 * p.val.2, p.val.2 * q.val.2), by
+      rcases p.property with hp | ⟨hp1, hp2, he⟩
       · exact Or.inl (mul_mem_centralRegular hp
-          (q.2.resolve_right fun ⟨_, _, he⟩ ↦ he.false ⟨p.1.2, hp⟩))
-      · rcases q.2 with hq | ⟨hq1, _, _⟩
-        · exact False.elim (he.false ⟨q.1.2, hq⟩)
+          (q.property.resolve_right fun ⟨_, _, he⟩ ↦ he.false ⟨p.val.2, hp⟩))
+      · rcases q.property with hq | ⟨hq1, _, _⟩
+        · exact False.elim (he.false ⟨q.val.2, hq⟩)
         · exact Or.inr ⟨by rw [hp1, hq1, zero_mul, zero_mul, add_zero], by rw [hp2, zero_mul], he⟩⟩)
-    fun p p' (hp : p.1.1 * p'.1.2 = p'.1.1 * p.1.2) q q' (hq : q.1.1 * q'.1.2 = q'.1.1 * q.1.2) ↦ by
-      change (p.1.1 * q.1.2 + q.1.1 * p.1.2) * (p'.1.2 * q'.1.2) =
-        (p'.1.1 * q'.1.2 + q'.1.1 * p'.1.2) * (p.1.2 * q.1.2)
+    fun p p' (hp : p.val.1 * p'.val.2 = p'.val.1 * p.val.2) q q' (hq : q.val.1 * q'.val.2 =
+        q'.val.1 * q.val.2) ↦ by
+      change (p.val.1 * q.val.2 + q.val.1 * p.val.2) * (p'.val.2 * q'.val.2) =
+        (p'.val.1 * q'.val.2 + q'.val.1 * p'.val.2) * (p.val.2 * q.val.2)
       rw [add_mul, add_mul]; congr 1
-      · rw [show p.1.1 * q.1.2 * (p'.1.2 * q'.1.2) = p.1.1 * p'.1.2 * (q.1.2 * q'.1.2) by
+      · rw [show p.val.1 * q.val.2 * (p'.val.2 * q'.val.2) =
+          p.val.1 * p'.val.2 * (q.val.2 * q'.val.2) by
           simp only [mul_left_comm, mul_comm], hp]; simp only [mul_left_comm, mul_comm]
-      · rw [show q.1.1 * p.1.2 * (p'.1.2 * q'.1.2) = q.1.1 * q'.1.2 * (p.1.2 * p'.1.2) by
+      · rw [show q.val.1 * p.val.2 * (p'.val.2 * q'.val.2) =
+          q.val.1 * q'.val.2 * (p.val.2 * p'.val.2) by
           simp only [mul_left_comm, mul_comm], hq]; simp only [mul_left_comm, mul_comm]⟩
 
 /-- Multiplication on `CentralFractionRing R`. -/
 instance instMul : Mul (CentralFractionRing R) :=
   ⟨Quotient.map₂
-    (fun p q ↦ ⟨(p.1.1 * q.1.1, p.1.2 * q.1.2), by
-      rcases p.2 with hp | ⟨hp1, hp2, he⟩
+    (fun p q ↦ ⟨(p.val.1 * q.val.1, p.val.2 * q.val.2), by
+      rcases p.property with hp | ⟨hp1, hp2, he⟩
       · exact Or.inl (mul_mem_centralRegular hp
-          (q.2.resolve_right fun ⟨_, _, he⟩ ↦ he.false ⟨p.1.2, hp⟩))
+          (q.property.resolve_right fun ⟨_, _, he⟩ ↦ he.false ⟨p.val.2, hp⟩))
       · exact Or.inr ⟨by rw [hp1, zero_mul], by rw [hp2, zero_mul], he⟩⟩)
-    fun p p' (hp : p.1.1 * p'.1.2 = p'.1.1 * p.1.2) q q' (hq : q.1.1 * q'.1.2 = q'.1.1 * q.1.2) ↦ by
-      change (p.1.1 * q.1.1) * (p'.1.2 * q'.1.2) = (p'.1.1 * q'.1.1) * (p.1.2 * q.1.2)
-      rw [show p.1.1 * q.1.1 * (p'.1.2 * q'.1.2) = p.1.1 * p'.1.2 * (q.1.1 * q'.1.2) by
+    fun p p' (hp : p.val.1 * p'.val.2 = p'.val.1 * p.val.2) q q' (hq : q.val.1 * q'.val.2 =
+        q'.val.1 * q.val.2) ↦ by
+      change (p.val.1 * q.val.1) * (p'.val.2 * q'.val.2) =
+          (p'.val.1 * q'.val.1) * (p.val.2 * q.val.2)
+      rw [show p.val.1 * q.val.1 * (p'.val.2 * q'.val.2) =
+          p.val.1 * p'.val.2 * (q.val.1 * q'.val.2) by
         simp only [mul_left_comm, mul_comm], hp, hq]; simp only [mul_left_comm, mul_comm]⟩
 
 end CentralFractionRing
@@ -656,12 +679,12 @@ noncomputable instance instCommRingCentralFractionRing : CommRing (CentralFracti
   one_mul a := by apply cf_inj; rw [cf_mul, cf_one, one_mul]
   mul_one a := by apply cf_inj; rw [cf_mul, cf_one, mul_one]
   mul_assoc a b c := Quotient.inductionOn₃ a b c fun p q s ↦ Quotient.sound <| by
-    change p.1.1 * q.1.1 * s.1.1 * (p.1.2 * (q.1.2 * s.1.2)) =
-      p.1.1 * (q.1.1 * s.1.1) * (p.1.2 * q.1.2 * s.1.2)
-    rw [mul_assoc p.1.1 q.1.1 s.1.1, mul_assoc p.1.2 q.1.2 s.1.2]
+    change p.val.1 * q.val.1 * s.val.1 * (p.val.2 * (q.val.2 * s.val.2)) =
+      p.val.1 * (q.val.1 * s.val.1) * (p.val.2 * q.val.2 * s.val.2)
+    rw [mul_assoc p.val.1 q.val.1 s.val.1, mul_assoc p.val.2 q.val.2 s.val.2]
   mul_comm a b := Quotient.inductionOn₂ a b fun p q ↦ Quotient.sound <| by
-    change p.1.1 * q.1.1 * (q.1.2 * p.1.2) = q.1.1 * p.1.1 * (p.1.2 * q.1.2)
-    rw [mul_comm p.1.1 q.1.1, mul_comm q.1.2 p.1.2]
+    change p.val.1 * q.val.1 * (q.val.2 * p.val.2) = q.val.1 * p.val.1 * (p.val.2 * q.val.2)
+    rw [mul_comm p.val.1 q.val.1, mul_comm q.val.2 p.val.2]
 
 variable (R) in
 /-- Canonical injective unital ring homomorphism `CentralFractionRing R →+* CentralQuotient R`. -/
@@ -734,7 +757,8 @@ end CentralFractionRing
 noncomputable def toCentralFractionRingFun (a : assocCenter R) : CentralFractionRing R :=
   Quotient.mk (centralFractionRingSetoid R) <| by
     classical exact if h : Nonempty (centralRegular R) then
-      ⟨(a * (Classical.choice h).1, (Classical.choice h).1), Or.inl (Classical.choice h).2⟩
+      ⟨(a * (Classical.choice h).val, (Classical.choice h).val), Or.inl
+          (Classical.choice h).property⟩
     else ⟨(0, 0), Or.inr ⟨rfl, rfl, not_nonempty_iff.mp h⟩⟩
 
 private lemma cf_toCentralFractionRingFun (a : assocCenter R) :
@@ -787,19 +811,20 @@ variable [NoZeroDivisors R] [Nontrivial (assocCenter R)]
 noncomputable instance instInvCentralFractionRing : Inv (CentralFractionRing R) :=
   ⟨Quotient.map
     (fun p : CentralFractionRingRaw R ↦ by
-      classical exact if ha : p.1.1 = 0 then
-        ⟨(0, (Classical.choice (inferInstance : Nonempty (centralRegular R))).1),
-          Or.inl (Classical.choice (inferInstance : Nonempty (centralRegular R))).2⟩
-      else ⟨(p.1.2, p.1.1), Or.inl (mem_centralRegular_iff_ne_zero.mpr ha)⟩)
-    fun p q (hpq : p.1.1 * q.1.2 = q.1.1 * p.1.2) ↦ by
+      classical exact if ha : p.val.1 = 0 then
+        ⟨(0, (Classical.choice (inferInstance : Nonempty (centralRegular R))).val),
+          Or.inl (Classical.choice (inferInstance : Nonempty (centralRegular R))).property⟩
+      else ⟨(p.val.2, p.val.1), Or.inl (mem_centralRegular_iff_ne_zero.mpr ha)⟩)
+    fun p q (hpq : p.val.1 * q.val.2 = q.val.1 * p.val.2) ↦ by
       classical
-      have hp2 := p.2.resolve_right fun ⟨_, _, he⟩ ↦ not_isEmpty_of_nonempty _ he
-      have hq2 := q.2.resolve_right fun ⟨_, _, he⟩ ↦ not_isEmpty_of_nonempty _ he
+      have hp2 := p.property.resolve_right fun ⟨_, _, he⟩ ↦ not_isEmpty_of_nonempty _ he
+      have hq2 := q.property.resolve_right fun ⟨_, _, he⟩ ↦ not_isEmpty_of_nonempty _ he
       split_ifs with hp0 hq0 hq0
       · exact Setoid.refl _
       · exact False.elim (hq0 (eq_zero_of_mul_centralRegular hp2 (by rw [← hpq, hp0, zero_mul])))
       · exact False.elim (hp0 (eq_zero_of_mul_centralRegular hq2 (by rw [hpq, hq0, zero_mul])))
-      · change p.1.2 * q.1.1 = q.1.2 * p.1.1; rw [mul_comm p.1.2 q.1.1, mul_comm q.1.2 p.1.1, hpq]⟩
+      · change p.val.2 * q.val.1 =
+          q.val.2 * p.val.1; rw [mul_comm p.val.2 q.val.1, mul_comm q.val.2 p.val.1, hpq]⟩
 
 @[simp, grind =] theorem CentralFractionRing.inv_mk_of_ne_zero {a c : assocCenter R}
     (hc : c ∈ centralRegular R) (ha : a ≠ 0) :
@@ -965,8 +990,9 @@ noncomputable def assocCenterCentralQuotientEquiv :
           CentralQuotient.smul_def, mul_one] using congrArg Subtype.val h,
       fun w ↦ by
         by_cases h : Nonempty (centralRegular R)
-        · obtain ⟨a, c, hc, hw⟩ := CentralQuotient.exists_mk_of_nonempty w.1
-          refine ⟨CentralFractionRing.mk ⟨a, numerator_mem_assocCenter_of_mk_mem hc (hw ▸ w.2)⟩
+        · obtain ⟨a, c, hc, hw⟩ := CentralQuotient.exists_mk_of_nonempty w.val
+          refine ⟨CentralFractionRing.mk ⟨a, numerator_mem_assocCenter_of_mk_mem hc
+              (hw ▸ w.property)⟩
             c hc, Subtype.ext ?_⟩
           simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, CentralQuotient.smul_def,
             mul_one, CentralFractionRing.centralFractionToQuotient_mk, hw]

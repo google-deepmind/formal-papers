@@ -69,6 +69,11 @@ structural classification of trivial versus nontrivial monads on `Type u`.
   `CategoryTheory.Monad.isNontrivialMonad_endomorphismTypeMonad_iff`,
   `CategoryTheory.Monad.isNontrivialMonad_endomorphismTypeMonad`,
   `CategoryTheory.Monad.isTrivialMonad_endomorphismTypeMonad`.
+
+## References
+
+* David I. Spivak, *Kleisli Database Instances*, arXiv:1209.1011 (2012) (source licensed under
+  CC BY 3.0).
 -/
 
 @[expose] public section
@@ -276,7 +281,7 @@ and monad morphisms `T ⟶ endomorphismTypeMonad A`. -/
 def algebraStructureEquivEndomorphismMonadHom (T : Monad (Type u)) (A : Type u) :
     { a : T.obj A ⟶ A // T.η.app A ≫ a = 𝟙 A ∧ T.μ.app A ≫ a = T.map a ≫ a } ≃
       (T ⟶ endomorphismTypeMonad A) where
-  toFun s := Algebra.toEndomorphismMonadHom ⟨A, s.1, s.2.1, s.2.2⟩
+  toFun s := Algebra.toEndomorphismMonadHom ⟨A, s.val, s.property.1, s.property.2⟩
   invFun φ :=
     ⟨(algebraOfEndomorphismMonadHom φ).a,
      (algebraOfEndomorphismMonadHom φ).unit,
@@ -284,7 +289,7 @@ def algebraStructureEquivEndomorphismMonadHom (T : Monad (Type u)) (A : Type u) 
   left_inv s := by
     apply Subtype.ext
     apply TypeCat.Hom.ext; apply TypeCat.Fun.ext; funext t
-    exact Algebra.evalOp_id ⟨A, s.1, s.2.1, s.2.2⟩ t
+    exact Algebra.evalOp_id ⟨A, s.val, s.property.1, s.property.2⟩ t
   right_inv φ := toEndomorphismMonadHom_algebraOfEndomorphismMonadHom φ
 
 /-- Forward evaluation of `algebraStructureEquivEndomorphismMonadHom`. -/
@@ -292,13 +297,13 @@ def algebraStructureEquivEndomorphismMonadHom (T : Monad (Type u)) (A : Type u) 
     (A : Type u)
     (s : { a : T.obj A ⟶ A // T.η.app A ≫ a = 𝟙 A ∧ T.μ.app A ≫ a = T.map a ≫ a })
     (X : Type u) (θ : T.obj X) (v : X → A) :
-    (dsimp% (algebraStructureEquivEndomorphismMonadHom T A s).app X θ) v = s.1 (T.map (↾v) θ) :=
+    (dsimp% (algebraStructureEquivEndomorphismMonadHom T A s).app X θ) v = s.val (T.map (↾v) θ) :=
   rfl
 
 /-- Inverse evaluation of `algebraStructureEquivEndomorphismMonadHom`. -/
 @[simp, grind =] lemma algebraStructureEquivEndomorphismMonadHom_symm_apply (T : Monad (Type u))
     (A : Type u) (φ : T ⟶ endomorphismTypeMonad A) (t : T.obj A) :
-    ((algebraStructureEquivEndomorphismMonadHom T A).symm φ).1 t = (dsimp% φ.app A t) _root_.id :=
+    ((algebraStructureEquivEndomorphismMonadHom T A).symm φ).val t = (dsimp% φ.app A t) _root_.id :=
   rfl
 
 /-- Restriction of algebras along a monad morphism `π : T ⟶ S` pulls back derived operations by

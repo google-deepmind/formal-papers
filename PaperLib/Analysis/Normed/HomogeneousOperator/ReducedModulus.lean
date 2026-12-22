@@ -59,6 +59,11 @@ This module develops two quantitative operator-theoretic pillars over `ℝ` or `
   `ContinuousLinearMap.exists_banach_injective_reducedMinModulus_eq_zero`,
   `ContinuousLinearMap.real_three_halves_casazza_christensen_witness`: concrete witnesses on
   `EuclideanSpace ℝ (Fin 2)`, `C₀(ℕ, ℝ)`, and `ℝ`.
+
+## References
+
+* Jianbing Cao, Yifeng Xue, *Perturbation analysis of bounded homogeneous generalized inverses
+  on Banach spaces*, arXiv:1302.3965 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

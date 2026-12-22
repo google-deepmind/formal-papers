@@ -7,11 +7,15 @@ public import PaperLib.Optimization.VariationalAnalysis.ProximalAverage
 public import PaperLib.Optimization.VariationalStability.GraphicalConvergence
 
 import PaperLib.Optimization.VariationalAnalysis.LojasiewiczExponent
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Automatic Minorants, Wijsman Conjugate Duality, and Attouch Subdifferential Stability
@@ -26,9 +30,7 @@ normal-cone graphical convergence theorems.
 
 - `VariationalAnalysis.tendstoMosco_congr`, `VariationalAnalysis.tendstoMosco_congr_iff`,
   `VariationalAnalysis.tendstoMosco_const_of_convex_epigraph`,
-  `VariationalAnalysis.InGamma0.tendstoMosco_const`,
-  `VariationalAnalysis.exists_tendstoMosco_nontrivial_witness`,
-  `VariationalAnalysis.exists_not_tendstoMosco_nontrivial_witness`.
+  `VariationalAnalysis.InGamma0.tendstoMosco_const`.
 - `VariationalAnalysis.exists_uniform_radial_minorant_of_tendstoMosco`,
   `VariationalAnalysis.tendsto_moreauYosida_of_tendstoMosco`,
   `VariationalAnalysis.tendsto_toReal_moreauYosida_of_tendstoMosco`,
@@ -46,9 +48,14 @@ normal-cone graphical convergence theorems.
   `TopologicalSpace.TendstoPK.tendstoGraphical_innerLimitingSubdiff_charIndicator`,
   `TopologicalSpace.TendstoPK.tendstoGraphical_convexNormalCone`,
   `TopologicalSpace.TendstoPK.tendstoGraphical_innerLimitingNormalCone`.
+
+## References
+
+* Johannes O. Royset, *Consistent approximations in composite optimization*, arXiv:2201.05250
+  (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -80,7 +87,7 @@ Mosco-converges along the constant sequence to itself. -/
 theorem tendstoMosco_const_of_convex_epigraph {f : E → EReal}
     (hlsc : LowerSemicontinuous f) (hconv : Convex ℝ {p : E × ℝ | f p.1 ≤ (p.2 : EReal)}) :
     TendstoMosco (fun _ : ℕ ↦ f) f :=
-  tendstoMosco_const_iff.2 (hlsc.isWeakSeqLowerSemicontinuous_of_convex_epigraph hconv)
+  tendstoMosco_const_iff.2 (hlsc.seqLowerSemicontinuous_toWeakSpace_of_convex_epigraph hconv)
 end SeminormedPermanence
 
 /-- Every functional `f` in `VariationalAnalysis.InGamma0` on a real seminormed space
@@ -90,11 +97,10 @@ theorem InGamma0.tendstoMosco_const {E : Type*} [SeminormedAddCommGroup E] [Norm
   tendstoMosco_const_of_convex_epigraph hf.lowerSemicontinuous hf.convex_epigraph
 
 section NormedWitnesses
-/-- Positive non-constant witness for `TauCeti.TendstoMosco` on any nontrivial real normed space
-`E`: shifting `VariationalAnalysis.halfNormSq` by `(n + 1)⁻¹` yields distinct functionals in
-$\Gamma_0(E)$ Mosco-converging to `halfNormSq`. -/
-theorem exists_tendstoMosco_nontrivial_witness (E : Type*) [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [Nontrivial E] :
+-- Positive non-constant witness for `TauCeti.TendstoMosco` on any nontrivial real normed space
+-- `E`: shifting `VariationalAnalysis.halfNormSq` by `(n + 1)⁻¹` yields distinct functionals in
+-- $\Gamma_0(E)$ Mosco-converging to `halfNormSq`.
+example (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] :
     ∃ (F : ℕ → E → EReal) (f : E → EReal) (v₀ : E),
       v₀ ≠ 0 ∧ f 0 ≠ f v₀ ∧ (∀ n, F n ≠ f) ∧ (∀ n, InGamma0 (F n)) ∧ InGamma0 f ∧
         TendstoMosco F f := by
@@ -132,11 +138,10 @@ theorem exists_tendstoMosco_nontrivial_witness (E : Type*) [NormedAddCommGroup E
     exact (inv_pos.2 (by positivity : (0 : ℝ) < (n : ℝ) + 1)).ne' h0
   exact ⟨F, f, v₀, hv₀, hfv₀, hF_ne, fun n ↦ hf_g.add_const _, hf_g, hM⟩
 
-/-- Negative witness for `TauCeti.TendstoMosco` on any nontrivial real normed space `E`: an
-alternating sequence of singleton indicators in $\Gamma_0(E)$ fails to Mosco-converge to any
-functional, and a non-lower-semicontinuous point spike fails constant Mosco convergence. -/
-theorem exists_not_tendstoMosco_nontrivial_witness (E : Type*) [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [Nontrivial E] :
+-- Negative witness for `TauCeti.TendstoMosco` on any nontrivial real normed space `E`: an
+-- alternating sequence of singleton indicators in $\Gamma_0(E)$ fails to Mosco-converge to any
+-- functional, and a non-lower-semicontinuous point spike fails constant Mosco convergence.
+example (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] :
     (∃ F : ℕ → E → EReal, (∀ n, InGamma0 (F n)) ∧ ∀ g : E → EReal, ¬ TendstoMosco F g) ∧
       ∃ g : E → EReal, ¬ TendstoMosco (fun _ : ℕ ↦ g) g := by
   classical
@@ -318,7 +323,7 @@ private lemma exists_tail_radial_minorant {F : ℕ → H → EReal} {f : H → E
     isBounded_iff_forall_norm_le.2 ⟨C₀, fun _ ⟨k, hk⟩ ↦ hk ▸ hz_norm k⟩
   obtain ⟨zbar, ψ, hψ_strict, hzbar_weak⟩ := tendsto_subseq_toWeakSpace_of_isCompact_closure
     (isCompact_closure_toWeakSpace_of_isBounded
-      surjective_inclusionInDoubleDual_of_innerProductSpace hz_bdd)
+      (surjective_inclusionInDoubleDual_of_innerProductSpace (𝕜 := ℝ)) hz_bdd)
     (fun k ↦ mem_range_self k)
   have hf_liminf : f zbar ≤ liminf (fun j ↦ F (φ (ψ j)) (z (ψ j))) atTop :=
     (hM.comp (hφ_strict.comp hψ_strict).tendsto_atTop).le_liminf hzbar_weak
@@ -786,7 +791,8 @@ theorem innerLimitingSubdiff_eq_subdifferential_of_convex_epigraph {g : H → ER
   rw [mem_innerLimitingSubdiff_iff, limitingSubdiff_eq_subdifferential_of_convex_epigraph hg,
     TauCeti.mem_subdifferential_iff, TauCeti.mem_subdifferential_iff]
   refine and_congr_right' (and_congr_right' (forall_congr' fun z ↦ ?_))
-  rw [evalPairing_apply, innerSL_apply_apply, innerₗ_apply_apply, real_inner_comm]
+  rw [LinearMap.flip_apply, topDualPairing_apply, innerSL_apply_apply, innerₗ_apply_apply,
+    real_inner_comm]
 
 /-- For any `g ∈ Γ₀(H)` on a real inner product space `H`, `innerLimitingSubdiff g x` equals
 `TauCeti.subdifferential (innerₗ H) g x`. -/

@@ -61,6 +61,11 @@ linear order:
 - **Binomial ratio helpers**: `Finset.card_cyclicallyStableFinsets_ge_eighty_div_eighty_one`,
   `Finset.card_cyclicallyStableSubsets_ge_eighty_div_eighty_one`,
   `Finset.eighty_one_mul_div_forty_mul_choose_div_le`.
+
+## References
+
+* Ishay Haviv, *Fixed-Parameter Algorithms for the Kneser and Schrijver Problems*,
+  arXiv:2204.09009 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1000,9 +1005,9 @@ theorem card_cyclicallyStableSubsets_containing_pair_le {α : Type*} [LinearOrde
         simp only [mem_filter, mem_map]
         constructor
         · rintro ⟨hF, hiF, hjF⟩
-          let B := (cyclicallyStableSubsetsEquiv X k ⟨F, hF⟩).1
+          let B := (cyclicallyStableSubsetsEquiv X k ⟨F, hF⟩).val
           have hBmem : B ∈ cyclicallyStableFinsets X.card k :=
-            (cyclicallyStableSubsetsEquiv X k ⟨F, hF⟩).2
+            (cyclicallyStableSubsetsEquiv X k ⟨F, hF⟩).property
           have hBF : B.map e.toEmbedding = F := by
             rw [← cyclicallyStableSubsetsEquiv_symm_apply_val X k
               (cyclicallyStableSubsetsEquiv X k ⟨F, hF⟩), Equiv.symm_apply_apply]
@@ -1016,7 +1021,7 @@ theorem card_cyclicallyStableSubsets_containing_pair_le {α : Type*} [LinearOrde
         · rintro ⟨B, ⟨hB, haB, hbB⟩, rfl⟩
           dsimp only [emb]
           refine ⟨?_, mem_map.mpr ⟨a, haB, ha⟩, mem_map.mpr ⟨b, hbB, hb⟩⟩
-          exact ((cyclicallyStableSubsetsEquiv X k).symm ⟨B, hB⟩).2
+          exact ((cyclicallyStableSubsetsEquiv X k).symm ⟨B, hB⟩).property
       rw [hmap, card_map]
       exact card_cyclicallyStableFinsets_containing_pair_le hk hn hab
     · have hempty : (cyclicallyStableSubsets X k).filter (fun F ↦ i ∈ F ∧ j ∈ F) = ∅ := by

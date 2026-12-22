@@ -49,6 +49,11 @@ M-estimators.
   `ProbabilityTheory.trace_smoothedJacobianMatrix_ge`.
 - `ProbabilityTheory.norm_ridgeMEstimator_le_of_bounded_deriv`,
   `ProbabilityTheory.locallyLipschitz_ridgeMEstimator`.
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -57,6 +57,11 @@ and its Fourier coefficient embedding into `VanishingAtInfinitySection E` ($C_0(
 * `CStarAlgebra.EtaleGroupoid.fourierCoeff`, `CStarAlgebra.EtaleGroupoid.fourierCoeff_injective`,
   `CStarAlgebra.EtaleGroupoid.sectionOpenSupport`, `CStarAlgebra.EtaleGroupoid.openSupport`,
   `CStarAlgebra.EtaleGroupoid.sectionsSupportedIn`.
+
+## References
+
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ variable {G : Type*} [Category G] [IsGroupoid G] [TopologicalSpace G]
 /-- The fiber Hilbert space $\ell^2(\Sigma_x; G_x)$ of square-summable sections of `E` along the
 source fiber $G_x$. -/
 abbrev FiberL2 (E : Twist G) (x : G) : Type _ :=
-  lp (fun η : SourceFiber G x ↦ LineFiber E η.1) 2
+  lp (fun η : SourceFiber G x ↦ LineFiber E η.val) 2
 
 /-- The direct-sum Hilbert space $\bigoplus_{x \in G^{(0)}}^2 \ell^2(\Sigma_x; G_x)$ carrying the
 direct sum of all left regular fiber representations. -/
@@ -83,40 +88,40 @@ abbrev GroupoidL2 (E : Twist G) : Type _ :=
 
 /-- Single-arrow vector in `FiberL2 E x`. -/
 noncomputable def fiberSingle (E : Twist G) {x : G} (η : SourceFiber G x)
-    (v : LineFiber E η.1) : FiberL2 E x := by
-  classical exact lp.single (E := fun η : SourceFiber G x ↦ LineFiber E η.1) 2 η v
+    (v : LineFiber E η.val) : FiberL2 E x := by
+  classical exact lp.single (E := fun η : SourceFiber G x ↦ LineFiber E η.val) 2 η v
 
 @[simp] theorem fiberSingle_apply_self (E : Twist G) {x : G} (η : SourceFiber G x)
-    (v : LineFiber E η.1) : fiberSingle E η v η = v := by
-  classical exact lp.single_apply_self (E := fun η : SourceFiber G x ↦ LineFiber E η.1) 2 η v
+    (v : LineFiber E η.val) : fiberSingle E η v η = v := by
+  classical exact lp.single_apply_self (E := fun η : SourceFiber G x ↦ LineFiber E η.val) 2 η v
 
 theorem fiberSingle_apply_ne (E : Twist G) {x : G} {η₁ η₂ : SourceFiber G x}
-    (h : η₂ ≠ η₁) (v : LineFiber E η₁.1) : fiberSingle E η₁ v η₂ = 0 := by
-  classical exact lp.single_apply_ne (E := fun η : SourceFiber G x ↦ LineFiber E η.1) 2 η₁ v h
+    (h : η₂ ≠ η₁) (v : LineFiber E η₁.val) : fiberSingle E η₁ v η₂ = 0 := by
+  classical exact lp.single_apply_ne (E := fun η : SourceFiber G x ↦ LineFiber E η.val) 2 η₁ v h
 
 @[simp] theorem norm_fiberSingle (E : Twist G) {x : G} (η : SourceFiber G x)
-    (v : LineFiber E η.1) : ‖fiberSingle E η v‖ = ‖v‖ := by
+    (v : LineFiber E η.val) : ‖fiberSingle E η v‖ = ‖v‖ := by
   classical
-  exact lp.norm_single (p := (2 : ENNReal)) (E := fun η : SourceFiber G x ↦ LineFiber E η.1)
+  exact lp.norm_single (p := (2 : ENNReal)) (E := fun η : SourceFiber G x ↦ LineFiber E η.val)
     (by norm_num) η v
 
 theorem inner_fiberSingle_left (E : Twist G) {x : G} (η : SourceFiber G x)
-    (v : LineFiber E η.1) (ξ : FiberL2 E x) :
+    (v : LineFiber E η.val) (ξ : FiberL2 E x) :
     ⟪fiberSingle E η v, ξ⟫_ℂ = ⟪v, ξ η⟫_ℂ := by
-  classical exact lp.inner_single_left (G := fun η : SourceFiber G x ↦ LineFiber E η.1) η v ξ
+  classical exact lp.inner_single_left (G := fun η : SourceFiber G x ↦ LineFiber E η.val) η v ξ
 
 theorem inner_fiberSingle_right (E : Twist G) {x : G} (η : SourceFiber G x)
-    (ξ : FiberL2 E x) (v : LineFiber E η.1) :
+    (ξ : FiberL2 E x) (v : LineFiber E η.val) :
     ⟪ξ, fiberSingle E η v⟫_ℂ = ⟪ξ η, v⟫_ℂ := by
   rw [← inner_conj_symm, inner_fiberSingle_left, inner_conj_symm]
 
 /-- Matrix-element extensionality for bounded operators on `FiberL2 E x`. -/
 theorem fiberL2_ext_op {E : Twist G} {x : G} {A B : FiberL2 E x →L[ℂ] FiberL2 E x}
-    (h : ∀ (η₁ η₂ : SourceFiber G x) (v₁ : LineFiber E η₁.1) (v₂ : LineFiber E η₂.1),
+    (h : ∀ (η₁ η₂ : SourceFiber G x) (v₁ : LineFiber E η₁.val) (v₂ : LineFiber E η₂.val),
       ⟪fiberSingle E η₁ v₁, A (fiberSingle E η₂ v₂)⟫_ℂ =
         ⟪fiberSingle E η₁ v₁, B (fiberSingle E η₂ v₂)⟫_ℂ) :
     A = B := by
-  have hsingle : ∀ (η₂ : SourceFiber G x) (v₂ : LineFiber E η₂.1),
+  have hsingle : ∀ (η₂ : SourceFiber G x) (v₂ : LineFiber E η₂.val),
       A (fiberSingle E η₂ v₂) = B (fiberSingle E η₂ v₂) := by
     intro η₂ v₂
     refine lp.ext (funext fun η₁ ↦ ?_)
@@ -184,33 +189,33 @@ variable {G : Type*} [Category G] [IsGroupoid G] [TopologicalSpace G]
 
 /-- Pointwise formula for the left regular representation `(π_x(f) ξ)(γ)` on `SourceFiber G x`. -/
 noncomputable def fiberRepFun (f : CompactlySupportedSection E) (x : G) (ξ : FiberL2 E x)
-    (γ : SourceFiber G x) : LineFiber E γ.1 :=
-  ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f γ.1.right,
-    LineFiber.fiberCast (gmul_gmul_ginv_left α.2)
-      (LineFiber.fiberMul (by rw [gmul_right, ginv_right]) (f α.1)
-        (ξ ⟨gmul (ginv α.1) γ.1 (by rw [ginv_left]; exact α.2),
-          by rw [gmul_left]; exact γ.2⟩))
+    (γ : SourceFiber G x) : LineFiber E γ.val :=
+  ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f γ.val.right,
+    LineFiber.fiberCast (gmul_gmul_ginv_left α.property)
+      (LineFiber.fiberMul (by rw [gmul_right, ginv_right]) (f α.val)
+        (ξ ⟨gmul (ginv α.val) γ.val (by rw [ginv_left]; exact α.property),
+          by rw [gmul_left]; exact γ.property⟩))
 
 /-- Definitional formula for `fiberRepFun`. -/
 theorem fiberRepFun_def (f : CompactlySupportedSection E) (x : G) (ξ : FiberL2 E x)
     (γ : SourceFiber G x) :
     fiberRepFun f x ξ γ =
-      ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f γ.1.right,
-        LineFiber.fiberCast (gmul_gmul_ginv_left α.2)
-          (LineFiber.fiberMul (by rw [gmul_right, ginv_right]) (f α.1)
-            (ξ ⟨gmul (ginv α.1) γ.1 (by rw [ginv_left]; exact α.2),
-              by rw [gmul_left]; exact γ.2⟩)) := rfl
+      ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f γ.val.right,
+        LineFiber.fiberCast (gmul_gmul_ginv_left α.property)
+          (LineFiber.fiberMul (by rw [gmul_right, ginv_right]) (f α.val)
+            (ξ ⟨gmul (ginv α.val) γ.val (by rw [ginv_left]; exact α.property),
+              by rw [gmul_left]; exact γ.property⟩)) := rfl
 
 theorem fiberRepFun_eq_sum_of_subset (f : CompactlySupportedSection E) (x : G) (ξ : FiberL2 E x)
-    (γ : SourceFiber G x) {F : Finset (RangeFiber G γ.1.right)}
-    (hF : CompactlySupportedSection.rangeSupportFinset f γ.1.right ⊆ F) :
+    (γ : SourceFiber G x) {F : Finset (RangeFiber G γ.val.right)}
+    (hF : CompactlySupportedSection.rangeSupportFinset f γ.val.right ⊆ F) :
     fiberRepFun f x ξ γ =
-      ∑ α ∈ F, LineFiber.fiberCast (gmul_gmul_ginv_left α.2)
-        (LineFiber.fiberMul (by rw [gmul_right, ginv_right]) (f α.1)
-          (ξ ⟨gmul (ginv α.1) γ.1 (by rw [ginv_left]; exact α.2),
-            by rw [gmul_left]; exact γ.2⟩)) := by
+      ∑ α ∈ F, LineFiber.fiberCast (gmul_gmul_ginv_left α.property)
+        (LineFiber.fiberMul (by rw [gmul_right, ginv_right]) (f α.val)
+          (ξ ⟨gmul (ginv α.val) γ.val (by rw [ginv_left]; exact α.property),
+            by rw [gmul_left]; exact γ.property⟩)) := by
   refine Finset.sum_subset hF fun α _ hαF ↦ ?_
-  have hf0 : f α.1 = 0 := by
+  have hf0 : f α.val = 0 := by
     by_contra hne
     exact hαF (CompactlySupportedSection.mem_rangeSupportFinset_of_apply_ne_zero hne)
   simp [hf0]
@@ -218,16 +223,16 @@ theorem fiberRepFun_eq_sum_of_subset (f : CompactlySupportedSection E) (x : G) (
 private lemma norm_fiberRepFun_sq_le (f : CompactlySupportedSection E) (x : G) (ξ : FiberL2 E x)
     (γ : SourceFiber G x) :
     ‖fiberRepFun f x ξ γ‖ ^ 2 ≤
-      f.iNorm * ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f γ.1.right,
-        ‖f α.1‖ *
-          ‖ξ ⟨gmul (ginv α.1) γ.1 (by rw [ginv_left]; exact α.2),
-            by rw [gmul_left]; exact γ.2⟩‖ ^ 2 := by
-  let F := CompactlySupportedSection.rangeSupportFinset f γ.1.right
-  let a : RangeFiber G γ.1.right → ℝ := fun α ↦ Real.sqrt ‖f α.1‖
-  let b : RangeFiber G γ.1.right → ℝ := fun α ↦
-    Real.sqrt ‖f α.1‖ *
-      ‖ξ ⟨gmul (ginv α.1) γ.1 (by rw [ginv_left]; exact α.2),
-        by rw [gmul_left]; exact γ.2⟩‖
+      f.iNorm * ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f γ.val.right,
+        ‖f α.val‖ *
+          ‖ξ ⟨gmul (ginv α.val) γ.val (by rw [ginv_left]; exact α.property),
+            by rw [gmul_left]; exact γ.property⟩‖ ^ 2 := by
+  let F := CompactlySupportedSection.rangeSupportFinset f γ.val.right
+  let a : RangeFiber G γ.val.right → ℝ := fun α ↦ Real.sqrt ‖f α.val‖
+  let b : RangeFiber G γ.val.right → ℝ := fun α ↦
+    Real.sqrt ‖f α.val‖ *
+      ‖ξ ⟨gmul (ginv α.val) γ.val (by rw [ginv_left]; exact α.property),
+        by rw [gmul_left]; exact γ.property⟩‖
   have hnorm_le : ‖fiberRepFun f x ξ γ‖ ≤ ∑ α ∈ F, a α * b α := by
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun α _ ↦ ?_)
     rw [LineFiber.norm_fiberCast, LineFiber.norm_fiberMul]
@@ -236,14 +241,14 @@ private lemma norm_fiberRepFun_sq_le (f : CompactlySupportedSection E) (x : G) (
   have hcs : (∑ α ∈ F, a α * b α) ^ 2 ≤ (∑ α ∈ F, a α ^ 2) * (∑ α ∈ F, b α ^ 2) :=
     Finset.sum_mul_sq_le_sq_mul_sq F a b
   have ha_sum : ∑ α ∈ F, a α ^ 2 ≤ f.iNorm := by
-    have heq : ∑ α ∈ F, a α ^ 2 = CompactlySupportedSection.rangeL1Norm f γ.1.right :=
+    have heq : ∑ α ∈ F, a α ^ 2 = CompactlySupportedSection.rangeL1Norm f γ.val.right :=
       Finset.sum_congr rfl fun α _ ↦ Real.sq_sqrt (norm_nonneg _)
     rw [heq]
-    exact CompactlySupportedSection.rangeL1Norm_le_iNorm f γ.1.right
+    exact CompactlySupportedSection.rangeL1Norm_le_iNorm f γ.val.right
   have hb_sum : ∑ α ∈ F, b α ^ 2 =
-      ∑ α ∈ F, ‖f α.1‖ *
-        ‖ξ ⟨gmul (ginv α.1) γ.1 (by rw [ginv_left]; exact α.2),
-          by rw [gmul_left]; exact γ.2⟩‖ ^ 2 := by
+      ∑ α ∈ F, ‖f α.val‖ *
+        ‖ξ ⟨gmul (ginv α.val) γ.val (by rw [ginv_left]; exact α.property),
+          by rw [gmul_left]; exact γ.property⟩‖ ^ 2 := by
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     dsimp [b]
     rw [mul_pow, Real.sq_sqrt (norm_nonneg _)]
@@ -254,9 +259,9 @@ private lemma norm_fiberRepFun_sq_le (f : CompactlySupportedSection E) (x : G) (
     _ ≤ f.iNorm * ∑ α ∈ F, b α ^ 2 :=
         mul_le_mul_of_nonneg_right ha_sum (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
     _ = f.iNorm * ∑ α ∈ F,
-          ‖f α.1‖ *
-            ‖ξ ⟨gmul (ginv α.1) γ.1 (by rw [ginv_left]; exact α.2),
-              by rw [gmul_left]; exact γ.2⟩‖ ^ 2 := by
+          ‖f α.val‖ *
+            ‖ξ ⟨gmul (ginv α.val) γ.val (by rw [ginv_left]; exact α.property),
+              by rw [gmul_left]; exact γ.property⟩‖ ^ 2 := by
         rw [hb_sum]
 
 /-- Square-summability and $I$-norm bound for `fiberRepFun`. -/
@@ -267,26 +272,26 @@ theorem memℓp_fiberRepFun (f : CompactlySupportedSection E) (x : G) (ξ : Fibe
   have hfin : ∀ s : Finset (SourceFiber G x),
       ∑ γ ∈ s, ‖fiberRepFun f x ξ γ‖ ^ 2 ≤ (f.iNorm * ‖ξ‖) ^ 2 := by
     intro s
-    let sPair : Finset (Σ γ : SourceFiber G x, RangeFiber G γ.1.right) :=
-      s.sigma fun γ ↦ CompactlySupportedSection.rangeSupportFinset f γ.1.right
-    let φ : (Σ γ : SourceFiber G x, RangeFiber G γ.1.right) →
-        (Σ η : SourceFiber G x, SourceFiber G η.1.right) := fun p ↦
-      ⟨⟨gmul (ginv p.2.1) p.1.1 (by rw [ginv_left]; exact p.2.2),
-        by rw [gmul_left]; exact p.1.2⟩,
-       ⟨p.2.1, by simp⟩⟩
+    let sPair : Finset (Σ γ : SourceFiber G x, RangeFiber G γ.val.right) :=
+      s.sigma fun γ ↦ CompactlySupportedSection.rangeSupportFinset f γ.val.right
+    let φ : (Σ γ : SourceFiber G x, RangeFiber G γ.val.right) →
+        (Σ η : SourceFiber G x, SourceFiber G η.val.right) := fun p ↦
+      ⟨⟨gmul (ginv p.2.val) p.1.val (by rw [ginv_left]; exact p.2.property),
+        by rw [gmul_left]; exact p.1.property⟩,
+       ⟨p.2.val, by simp⟩⟩
     have hφ_inj : Function.Injective φ := by
       rintro ⟨γ₁, α₁⟩ ⟨γ₂, α₂⟩ h
-      have hα : α₁.1 = α₂.1 := congrArg (fun q ↦ q.2.1) h
-      have hη : gmul (ginv α₁.1) γ₁.1 (by rw [ginv_left]; exact α₁.2) =
-          gmul (ginv α₂.1) γ₂.1 (by rw [ginv_left]; exact α₂.2) :=
-        congrArg (fun q ↦ q.1.1) h
-      have h1 : gmul α₁.1 (gmul (ginv α₁.1) γ₁.1 (by rw [ginv_left]; exact α₁.2))
+      have hα : α₁.val = α₂.val := congrArg (fun q ↦ q.2.val) h
+      have hη : gmul (ginv α₁.val) γ₁.val (by rw [ginv_left]; exact α₁.property) =
+          gmul (ginv α₂.val) γ₂.val (by rw [ginv_left]; exact α₂.property) :=
+        congrArg (fun q ↦ q.1.val) h
+      have h1 : gmul α₁.val (gmul (ginv α₁.val) γ₁.val (by rw [ginv_left]; exact α₁.property))
           (by rw [gmul_right, ginv_right]) =
-          gmul α₂.1 (gmul (ginv α₂.1) γ₂.1 (by rw [ginv_left]; exact α₂.2))
+          gmul α₂.val (gmul (ginv α₂.val) γ₂.val (by rw [ginv_left]; exact α₂.property))
           (by rw [gmul_right, ginv_right]) :=
         gmul_congr hα hη (by rw [gmul_right, ginv_right]) (by rw [gmul_right, ginv_right])
-      have hγ : γ₁.1 = γ₂.1 :=
-        (gmul_gmul_ginv_left α₁.2).symm.trans (h1.trans (gmul_gmul_ginv_left α₂.2))
+      have hγ : γ₁.val = γ₂.val :=
+        (gmul_gmul_ginv_left α₁.property).symm.trans (h1.trans (gmul_gmul_ginv_left α₂.property))
       have hγ' : γ₁ = γ₂ := Subtype.ext hγ
       subst hγ'
       have hα' : α₁ = α₂ := Subtype.ext hα
@@ -294,10 +299,10 @@ theorem memℓp_fiberRepFun (f : CompactlySupportedSection E) (x : G) (ξ : Fibe
       rfl
     let sEta : Finset (SourceFiber G x) :=
       sPair.image fun p ↦
-        ⟨gmul (ginv p.2.1) p.1.1 (by rw [ginv_left]; exact p.2.2),
-          by rw [gmul_left]; exact p.1.2⟩
-    let sTarget : Finset (Σ η : SourceFiber G x, SourceFiber G η.1.right) :=
-      sEta.sigma fun η ↦ CompactlySupportedSection.sourceSupportFinset f η.1.right
+        ⟨gmul (ginv p.2.val) p.1.val (by rw [ginv_left]; exact p.2.property),
+          by rw [gmul_left]; exact p.1.property⟩
+    let sTarget : Finset (Σ η : SourceFiber G x, SourceFiber G η.val.right) :=
+      sEta.sigma fun η ↦ CompactlySupportedSection.sourceSupportFinset f η.val.right
     have hsub : sPair.map ⟨φ, hφ_inj⟩ ⊆ sTarget := by
       intro q hq
       rcases Finset.mem_map.mp hq with ⟨⟨γ, α⟩, hp, rfl⟩
@@ -308,24 +313,24 @@ theorem memℓp_fiberRepFun (f : CompactlySupportedSection E) (x : G) (ξ : Fibe
       exact hα_supp
     calc ∑ γ ∈ s, ‖fiberRepFun f x ξ γ‖ ^ 2
         ≤ ∑ γ ∈ s, f.iNorm *
-            ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f γ.1.right,
-              ‖f α.1‖ *
-                ‖ξ ⟨gmul (ginv α.1) γ.1 (by rw [ginv_left]; exact α.2),
-                  by rw [gmul_left]; exact γ.2⟩‖ ^ 2 :=
+            ∑ α ∈ CompactlySupportedSection.rangeSupportFinset f γ.val.right,
+              ‖f α.val‖ *
+                ‖ξ ⟨gmul (ginv α.val) γ.val (by rw [ginv_left]; exact α.property),
+                  by rw [gmul_left]; exact γ.property⟩‖ ^ 2 :=
           Finset.sum_le_sum fun γ _ ↦ norm_fiberRepFun_sq_le f x ξ γ
       _ = f.iNorm * ∑ p ∈ sPair,
-            ‖f p.2.1‖ *
-              ‖ξ ⟨gmul (ginv p.2.1) p.1.1 (by rw [ginv_left]; exact p.2.2),
-                by rw [gmul_left]; exact p.1.2⟩‖ ^ 2 := by
+            ‖f p.2.val‖ *
+              ‖ξ ⟨gmul (ginv p.2.val) p.1.val (by rw [ginv_left]; exact p.2.property),
+                by rw [gmul_left]; exact p.1.property⟩‖ ^ 2 := by
           rw [← Finset.mul_sum, Finset.sum_sigma]
-      _ = f.iNorm * ∑ q ∈ sPair.map ⟨φ, hφ_inj⟩, ‖f q.2.1‖ * ‖ξ q.1‖ ^ 2 := by
+      _ = f.iNorm * ∑ q ∈ sPair.map ⟨φ, hφ_inj⟩, ‖f q.2.val‖ * ‖ξ q.1‖ ^ 2 := by
           rw [Finset.sum_map]
           rfl
-      _ ≤ f.iNorm * ∑ q ∈ sTarget, ‖f q.2.1‖ * ‖ξ q.1‖ ^ 2 := by
+      _ ≤ f.iNorm * ∑ q ∈ sTarget, ‖f q.2.val‖ * ‖ξ q.1‖ ^ 2 := by
           refine mul_le_mul_of_nonneg_left ?_ f.iNorm_nonneg
           exact Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ by positivity
       _ = f.iNorm * ∑ η ∈ sEta, ‖ξ η‖ ^ 2 *
-            CompactlySupportedSection.sourceL1Norm f η.1.right := by
+            CompactlySupportedSection.sourceL1Norm f η.val.right := by
           congr 1
           rw [Finset.sum_sigma]
           refine Finset.sum_congr rfl fun η _ ↦ ?_
@@ -352,19 +357,21 @@ noncomputable def fiberRepCLM (f : CompactlySupportedSection E) (x : G) :
   LinearMap.mkContinuous
     { toFun := fun ξ ↦ ⟨fiberRepFun f x ξ, (memℓp_fiberRepFun f x ξ).1⟩
       map_add' := fun ξ₁ ξ₂ ↦ lp.ext (funext fun γ ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, fiberRepFun]
+        change fiberRepFun f x (ξ₁ + ξ₂) γ = fiberRepFun f x ξ₁ γ + fiberRepFun f x ξ₂ γ
+        simp only [fiberRepFun, add_apply]
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         rw [LineFiber.fiberMul_add_right, LineFiber.fiberCast_add])
       map_smul' := fun c ξ ↦ lp.ext (funext fun γ ↦ by
-        simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, fiberRepFun]
+        change fiberRepFun f x (c • ξ) γ = c • fiberRepFun f x ξ γ
+        simp only [fiberRepFun, smul_apply]
         rw [Finset.smul_sum]
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         rw [LineFiber.fiberMul_smul_right, LineFiber.fiberCast_smul]) }
     f.iNorm
     fun ξ ↦ by
       have hpos : 0 < (2 : ENNReal).toReal := by norm_num
-      let ψ : lp (fun η : SourceFiber G x ↦ LineFiber E η.1) 2 :=
+      let ψ : lp (fun η : SourceFiber G x ↦ LineFiber E η.val) 2 :=
         ⟨fiberRepFun f x ξ, (memℓp_fiberRepFun f x ξ).1⟩
       have hsq : ‖ψ‖ ^ (2 : ENNReal).toReal ≤ (f.iNorm * ‖ξ‖) ^ (2 : ENNReal).toReal := by
         rw [lp.norm_rpow_eq_tsum hpos]
@@ -386,82 +393,87 @@ theorem fiberRepCLM_add (f g : CompactlySupportedSection E) (x : G) :
   classical
   ext ξ γ
   simp only [add_apply, fiberRepCLM_apply]
-  let F := CompactlySupportedSection.rangeSupportFinset f γ.1.right ∪
-    CompactlySupportedSection.rangeSupportFinset g γ.1.right
-  have hsub : CompactlySupportedSection.rangeSupportFinset (f + g) γ.1.right ⊆ F := by
+  let F := CompactlySupportedSection.rangeSupportFinset f γ.val.right ∪
+    CompactlySupportedSection.rangeSupportFinset g γ.val.right
+  have hsub : CompactlySupportedSection.rangeSupportFinset (f + g) γ.val.right ⊆ F := by
     intro α hα
     simp only [F, Finset.mem_union, CompactlySupportedSection.mem_rangeSupportFinset_iff] at hα ⊢
     exact CompactlySupportedSection.sectionSupport_add_subset f g hα
   rw [fiberRepFun_eq_sum_of_subset (f + g) x ξ γ hsub]
-  change ∑ α ∈ F, LineFiber.fiberCast (gmul_gmul_ginv_left α.2)
-      (LineFiber.fiberMul (by rw [gmul_right, ginv_right]) ((f + g) α.1)
-        (ξ ⟨gmul (ginv α.1) γ.1 (by rw [ginv_left]; exact α.2),
-          by rw [gmul_left]; exact γ.2⟩)) =
+  change ∑ α ∈ F, LineFiber.fiberCast (gmul_gmul_ginv_left α.property)
+      (LineFiber.fiberMul (by rw [gmul_right, ginv_right]) ((f + g) α.val)
+        (ξ ⟨gmul (ginv α.val) γ.val (by rw [ginv_left]; exact α.property),
+          by rw [gmul_left]; exact γ.property⟩)) =
     fiberRepFun f x ξ γ + fiberRepFun g x ξ γ
   rw [fiberRepFun_eq_sum_of_subset f x ξ γ Finset.subset_union_left,
     fiberRepFun_eq_sum_of_subset g x ξ γ Finset.subset_union_right,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  change LineFiber.fiberCast _ (LineFiber.fiberMul _ (f α.1 + g α.1) _) = _
+  change LineFiber.fiberCast _ (LineFiber.fiberMul _ (f α.val + g α.val) _) = _
   rw [LineFiber.fiberMul_add_left, LineFiber.fiberCast_add]
 
 theorem fiberRepCLM_smul (c : ℂ) (f : CompactlySupportedSection E) (x : G) :
     fiberRepCLM (c • f) x = c • fiberRepCLM f x := by
   ext ξ γ
-  simp only [smul_apply, lp.coeFn_smul, Pi.smul_apply, fiberRepCLM_apply]
-  have hsub : CompactlySupportedSection.rangeSupportFinset (c • f) γ.1.right ⊆
-      CompactlySupportedSection.rangeSupportFinset f γ.1.right := by
+  simp only [smul_apply, fiberRepCLM_apply]
+  have hsub : CompactlySupportedSection.rangeSupportFinset (c • f) γ.val.right ⊆
+      CompactlySupportedSection.rangeSupportFinset f γ.val.right := by
     intro α hα
     rw [CompactlySupportedSection.mem_rangeSupportFinset_iff] at hα ⊢
     exact CompactlySupportedSection.sectionSupport_smul_subset c f hα
   rw [fiberRepFun_eq_sum_of_subset (c • f) x ξ γ hsub, fiberRepFun, Finset.smul_sum]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  change LineFiber.fiberCast _ (LineFiber.fiberMul _ (c • f α.1) _) = _
+  change LineFiber.fiberCast _ (LineFiber.fiberMul _ (c • f α.val) _) = _
   rw [LineFiber.fiberMul_smul_left, LineFiber.fiberCast_smul]
 
 omit [IsEtaleGroupoid G] in
 private lemma fiberSingle_apply_of_eq (E : Twist G) {x : G} {η₁ η₂ : SourceFiber G x}
-    (h : η₁ = η₂) (v : LineFiber E η₂.1) :
+    (h : η₁ = η₂) (v : LineFiber E η₂.val) :
     fiberSingle E η₂ v η₁ = LineFiber.fiberCast (congrArg Subtype.val h.symm) v := by
   subst h
   exact fiberSingle_apply_self E _ v
 
 theorem inner_fiberRepCLM_single (f : CompactlySupportedSection E) (x : G)
-    (η₁ η₂ : SourceFiber G x) (v₁ : LineFiber E η₁.1) (v₂ : LineFiber E η₂.1) :
+    (η₁ η₂ : SourceFiber G x) (v₁ : LineFiber E η₁.val) (v₂ : LineFiber E η₂.val) :
     ⟪fiberSingle E η₁ v₁, fiberRepCLM f x (fiberSingle E η₂ v₂)⟫_ℂ =
-      ⟪v₁, LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right (η₁.2.trans η₂.2.symm))
+      ⟪v₁, LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right (η₁.property.trans η₂.property.symm))
         (LineFiber.fiberMul (by simp)
-          (f (gmul η₁.1 (ginv η₂.1) (by rw [ginv_right, η₁.2, η₂.2]))) v₂)⟫_ℂ := by
+          (f (gmul η₁.val (ginv η₂.val)
+              (by rw [ginv_right, η₁.property, η₂.property]))) v₂)⟫_ℂ := by
   classical
   rw [inner_fiberSingle_left, fiberRepCLM_apply]
-  let α₀ : RangeFiber G η₁.1.right :=
-    ⟨gmul η₁.1 (ginv η₂.1) (by rw [ginv_right, η₁.2, η₂.2]), by simp⟩
+  let α₀ : RangeFiber G η₁.val.right :=
+    ⟨gmul η₁.val (ginv η₂.val) (by rw [ginv_right, η₁.property, η₂.property]), by simp⟩
   rw [fiberRepFun_eq_sum_of_subset f x (fiberSingle E η₂ v₂) η₁ (Finset.subset_insert _ _),
     Finset.sum_eq_single α₀]
   · have harg :
-        (⟨gmul (ginv α₀.1) η₁.1 (by simp [α₀.2]), by simp [η₁.2]⟩ : SourceFiber G x) = η₂ := by
+        (⟨gmul (ginv α₀.val) η₁.val
+            (by simp [α₀.property]), by simp [η₁.property]⟩ : SourceFiber G x) = η₂ := by
       apply Subtype.ext
-      exact LineFiber.gmul_ginv_gmul_left (η₁.2.trans η₂.2.symm)
+      exact LineFiber.gmul_ginv_gmul_left (η₁.property.trans η₂.property.symm)
     rw [fiberSingle_apply_of_eq E harg v₂]
     congr 1
-    induction f α₀.1 using LineFiber.ind with
+    induction f α₀.val using LineFiber.ind with
     | h z₁ σ₁ =>
       induction v₂ using LineFiber.ind with
       | h z₂ σ₂ =>
         simp only [LineFiber.fiberCast_mk, LineFiber.fiberMul_mk]
   · intro α _ hα0
     have hne :
-        (⟨gmul (ginv α.1) η₁.1 (by simp [α.2]), by simp [η₁.2]⟩ : SourceFiber G x) ≠ η₂ := by
+        (⟨gmul (ginv α.val) η₁.val
+            (by simp [α.property]), by simp [η₁.property]⟩ : SourceFiber G x) ≠ η₂ := by
       intro heq
       apply hα0
       apply Subtype.ext
-      have heq' : gmul (ginv α.1) η₁.1 (by simp [α.2]) = η₂.1 := congrArg Subtype.val heq
-      have h1 : gmul α.1 η₂.1
-          (by rw [← congrArg Quiver.Total.right heq', gmul_right, ginv_right]) = η₁.1 := by
-        calc gmul α.1 η₂.1 _
-            = gmul α.1 (gmul (ginv α.1) η₁.1 (by simp [α.2])) (by rw [gmul_right, ginv_right]) :=
+      have heq' : gmul (ginv α.val) η₁.val (by simp [α.property]) = η₂.val :=
+          congrArg Subtype.val heq
+      have h1 : gmul α.val η₂.val
+          (by rw [← congrArg Quiver.Total.right heq', gmul_right, ginv_right]) = η₁.val := by
+        calc gmul α.val η₂.val _
+            = gmul α.val (gmul (ginv α.val) η₁.val (by simp [α.property]))
+                (by rw [gmul_right, ginv_right]) :=
               gmul_congr rfl heq'.symm _ _
-          _ = η₁.1 := gmul_gmul_ginv_left α.2
+          _ = η₁.val := gmul_gmul_ginv_left α.property
       exact gmul_eq_cancel_right h1
     rw [fiberSingle_apply_ne E hne v₂]
     simp
@@ -474,19 +486,19 @@ theorem fiberRepCLM_star (f : CompactlySupportedSection E) (x : G) :
   rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
     inner_fiberRepCLM_single, ← inner_conj_symm (y := fiberSingle E η₂ v₂),
     inner_fiberRepCLM_single,
-    LineFiber.inner_fiberMul_eq_inner_fiberStar (η₁.2.trans η₂.2.symm),
+    LineFiber.inner_fiberMul_eq_inner_fiberStar (η₁.property.trans η₂.property.symm),
     ← inner_conj_symm (y := v₂)]
   congr 1
-  have harg : ginv (gmul η₁.1 (ginv η₂.1) (by rw [ginv_right, η₁.2, η₂.2])) =
-      gmul η₂.1 (ginv η₁.1) (by rw [ginv_right, η₁.2, η₂.2]) :=
-    (ginv_gmul η₁.1 (ginv η₂.1) _).trans
-      (gmul_congr (ginv_ginv η₂.1) rfl _ _)
+  have harg : ginv (gmul η₁.val (ginv η₂.val) (by rw [ginv_right, η₁.property, η₂.property])) =
+      gmul η₂.val (ginv η₁.val) (by rw [ginv_right, η₁.property, η₂.property]) :=
+    (ginv_gmul η₁.val (ginv η₂.val) _).trans
+      (gmul_congr (ginv_ginv η₂.val) rfl _ _)
   have hf_congr : LineFiber.fiberCast harg
-      (f (ginv (gmul η₁.1 (ginv η₂.1) (by rw [ginv_right, η₁.2, η₂.2])))) =
-      f (gmul η₂.1 (ginv η₁.1) (by rw [ginv_right, η₁.2, η₂.2])) :=
+      (f (ginv (gmul η₁.val (ginv η₂.val) (by rw [ginv_right, η₁.property, η₂.property])))) =
+      f (gmul η₂.val (ginv η₁.val) (by rw [ginv_right, η₁.property, η₂.property])) :=
     LineFiber.fiberCast_apply f.toFun harg
   dsimp [CompactlySupportedSection.star_apply]
-  let α₂ := ginv (gmul η₁.1 (ginv η₂.1) (by rw [ginv_right, η₁.2, η₂.2]))
+  let α₂ := ginv (gmul η₁.val (ginv η₂.val) (by rw [ginv_right, η₁.property, η₂.property]))
   rw [← hf_congr]
   induction f α₂ using LineFiber.ind with
   | h z₁ σ₁ =>
@@ -503,19 +515,20 @@ theorem fiberRepCLM_mul [T2Space (Quiver.Total G)] [LocallyCompactSpace (Quiver.
   rw [ContinuousLinearMap.comp_apply,
     ← ContinuousLinearMap.adjoint_inner_left (A := fiberRepCLM f x),
     ← ContinuousLinearMap.star_eq_adjoint, ← fiberRepCLM_star]
-  let φ : SourceFiber G η₂.1.right ↪ SourceFiber G x :=
-    ⟨fun β ↦ ⟨gmul β.1 η₂.1 (by simp [β.2]), by simp [η₂.2]⟩, fun β₁ β₂ h ↦ by
+  let φ : SourceFiber G η₂.val.right ↪ SourceFiber G x :=
+    ⟨fun β ↦ ⟨gmul β.val η₂.val (by simp [β.property]), by simp [η₂.property]⟩, fun β₁ β₂ h ↦ by
       have h1 := congrArg
-        (fun ζ : SourceFiber G x ↦ gmul ζ.1 (ginv η₂.1) (by rw [ginv_right, ζ.2, η₂.2])) h
+        (fun ζ : SourceFiber G x ↦ gmul ζ.val (ginv η₂.val)
+            (by rw [ginv_right, ζ.property, η₂.property])) h
       dsimp only at h1
-      have hL : β₁.1 = gmul (gmul β₁.1 η₂.1 (by simp [β₁.2])) (ginv η₂.1)
-          (by rw [ginv_right, gmul_left, η₂.2]) :=
+      have hL : β₁.val = gmul (gmul β₁.val η₂.val (by simp [β₁.property])) (ginv η₂.val)
+          (by rw [ginv_right, gmul_left, η₂.property]) :=
         gmul_eq_cancel_right rfl
-      have hR : gmul (gmul β₂.1 η₂.1 (by simp [β₂.2])) (ginv η₂.1)
-          (by rw [ginv_right, gmul_left, η₂.2]) = β₂.1 :=
+      have hR : gmul (gmul β₂.val η₂.val (by simp [β₂.property])) (ginv η₂.val)
+          (by rw [ginv_right, gmul_left, η₂.property]) = β₂.val :=
         (gmul_eq_cancel_right rfl).symm
       exact Subtype.ext (hL.trans (h1.trans hR))⟩
-  let F_g := CompactlySupportedSection.sourceSupportFinset g η₂.1.right
+  let F_g := CompactlySupportedSection.sourceSupportFinset g η₂.val.right
   have htsum :
       ⟪fiberRepCLM (star f) x (fiberSingle E η₁ v₁),
           fiberRepCLM g x (fiberSingle E η₂ v₂)⟫_ℂ =
@@ -526,34 +539,35 @@ theorem fiberRepCLM_mul [T2Space (Quiver.Total G)] [LocallyCompactSpace (Quiver.
     refine tsum_eq_sum fun ζ hζ ↦ ?_
     have hg0 : fiberRepCLM g x (fiberSingle E η₂ v₂) ζ = 0 := by
       rw [← inner_self_eq_zero (𝕜 := ℂ), ← inner_fiberSingle_left, inner_fiberRepCLM_single]
-      have hgb : g (gmul ζ.1 (ginv η₂.1) (by rw [ginv_right, ζ.2, η₂.2])) = 0 := by
+      have hgb : g (gmul ζ.val (ginv η₂.val) (by rw [ginv_right, ζ.property, η₂.property])) =
+          0 := by
         by_contra hne
-        let β : SourceFiber G η₂.1.right :=
-          ⟨gmul ζ.1 (ginv η₂.1) (by rw [ginv_right, ζ.2, η₂.2]), by simp⟩
+        let β : SourceFiber G η₂.val.right :=
+          ⟨gmul ζ.val (ginv η₂.val) (by rw [ginv_right, ζ.property, η₂.property]), by simp⟩
         have hβ : β ∈ F_g :=
           CompactlySupportedSection.mem_sourceSupportFinset_of_apply_ne_zero (η := β) hne
         apply hζ
         refine Finset.mem_map.mpr ⟨β, hβ, Subtype.ext ?_⟩
-        exact LineFiber.gmul_ginv_gmul_right (ζ.2.trans η₂.2.symm)
+        exact LineFiber.gmul_ginv_gmul_right (ζ.property.trans η₂.property.symm)
       rw [hgb, LineFiber.zero_fiberMul,
         ← LineFiber.mk_zero (Classical.arbitrary (E.Fiber _)),
         LineFiber.fiberCast_mk, LineFiber.mk_zero, inner_zero_right]
     rw [hg0, inner_zero_right]
   rw [htsum, Finset.sum_map, inner_fiberRepCLM_single,
-    LineFiber.inner_fiberMul_eq_inner_fiberStar (η₁.2.trans η₂.2.symm),
+    LineFiber.inner_fiberMul_eq_inner_fiberStar (η₁.property.trans η₂.property.symm),
     ← inner_conj_symm (y := v₂)]
-  let γ₀ := gmul η₁.1 (ginv η₂.1) (by rw [ginv_right, η₁.2, η₂.2])
-  have hγ₀_left : γ₀.left = η₂.1.right := by simp [γ₀]
+  let γ₀ := gmul η₁.val (ginv η₂.val) (by rw [ginv_right, η₁.property, η₂.property])
+  have hγ₀_left : γ₀.left = η₂.val.right := by simp [γ₀]
   rw [CompactlySupportedSection.mul_apply,
     CompactlySupportedSection.convFun_eq_sum_of_subset
       (Finset.Subset.refl (CompactlySupportedSection.sourceSupportFinset g γ₀.left))]
   have hsum_comm :
-      LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_left (η₁.2.trans η₂.2.symm))
+      LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_left (η₁.property.trans η₂.property.symm))
         (LineFiber.fiberMul (by simp)
           (∑ β ∈ CompactlySupportedSection.sourceSupportFinset g γ₀.left,
             f.convTerm g γ₀ β).fiberStar v₁) =
       ∑ β ∈ CompactlySupportedSection.sourceSupportFinset g γ₀.left,
-        LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_left (η₁.2.trans η₂.2.symm))
+        LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_left (η₁.property.trans η₂.property.symm))
           (LineFiber.fiberMul (by simp) (f.convTerm g γ₀ β).fiberStar v₁) := by
     induction CompactlySupportedSection.sourceSupportFinset g γ₀.left using Finset.induction_on with
     | empty => simp [LineFiber.fiberStar_zero, LineFiber.zero_fiberMul]
@@ -561,16 +575,16 @@ theorem fiberRepCLM_mul [T2Space (Quiver.Total G)] [LocallyCompactSpace (Quiver.
       rw [Finset.sum_insert ha, Finset.sum_insert ha, LineFiber.fiberStar_add,
         LineFiber.fiberMul_add_left, LineFiber.fiberCast_add, ih]
   rw [hsum_comm, inner_sum, map_sum]
-  let e : SourceFiber G γ₀.left ≃ SourceFiber G η₂.1.right :=
-    { toFun := fun β ↦ ⟨β.1, β.2.trans hγ₀_left⟩
-      invFun := fun β' ↦ ⟨β'.1, β'.2.trans hγ₀_left.symm⟩
+  let e : SourceFiber G γ₀.left ≃ SourceFiber G η₂.val.right :=
+    { toFun := fun β ↦ ⟨β.val, β.property.trans hγ₀_left⟩
+      invFun := fun β' ↦ ⟨β'.val, β'.property.trans hγ₀_left.symm⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   refine Finset.sum_equiv e (s := g.sourceSupportFinset γ₀.left) (t := F_g)
     (fun β ↦ by simp [F_g, CompactlySupportedSection.mem_sourceSupportFinset_iff, e])
     fun β _ ↦ ?_
   rcases β with ⟨β_val, hβ⟩
-  let β : SourceFiber G η₂.1.right := ⟨β_val, hβ.trans hγ₀_left⟩
+  let β : SourceFiber G η₂.val.right := ⟨β_val, hβ.trans hγ₀_left⟩
   change _ = ⟪((fiberRepCLM (star f) x) (fiberSingle E η₁ v₁)) (φ β),
     ((fiberRepCLM g x) (fiberSingle E η₂ v₂)) (φ β)⟫_ℂ
   rw [← inner_fiberSingle_left, inner_fiberRepCLM_single]
@@ -578,45 +592,48 @@ theorem fiberRepCLM_mul [T2Space (Quiver.Total G)] [LocallyCompactSpace (Quiver.
     rw [← inner_conj_symm, ← inner_fiberSingle_left, inner_fiberRepCLM_single]
   congr 1
   rw [CompactlySupportedSection.convTerm_def]
-  have harg_g : gmul (φ β).1 (ginv η₂.1) (by rw [ginv_right, (φ β).2, η₂.2]) = β.1 := by
-    have hL : β.1 = gmul (gmul β.1 η₂.1 (by simp [β.2])) (ginv η₂.1)
-        (by rw [ginv_right, gmul_left, η₂.2]) :=
+  have harg_g : gmul (φ β).val (ginv η₂.val) (by rw [ginv_right, (φ β).property, η₂.property]) =
+      β.val := by
+    have hL : β.val = gmul (gmul β.val η₂.val (by simp [β.property])) (ginv η₂.val)
+        (by rw [ginv_right, gmul_left, η₂.property]) :=
       gmul_eq_cancel_right rfl
     exact hL.symm
   have hg_congr : LineFiber.fiberCast harg_g
-      (g (gmul (φ β).1 (ginv η₂.1) (by rw [ginv_right, (φ β).2, η₂.2]))) = g β.1 :=
+      (g (gmul (φ β).val (ginv η₂.val) (by rw [ginv_right, (φ β).property, η₂.property]))) =
+          g β.val :=
     LineFiber.fiberCast_apply g.toFun harg_g
-  have harg_f : ginv (gmul (φ β).1 (ginv η₁.1) (by rw [ginv_right, (φ β).2, η₁.2])) =
-      gmul γ₀ (ginv β.1) (by simp [γ₀, β.2]) := by
-    have h1 : gmul (φ β).1 (ginv η₁.1) (by rw [ginv_right, (φ β).2, η₁.2]) =
-        gmul β.1 (ginv γ₀) (by simp [γ₀, β.2]) := by
+  have harg_f : ginv (gmul (φ β).val (ginv η₁.val) (by rw [ginv_right,
+      (φ β).property, η₁.property])) =
+      gmul γ₀ (ginv β.val) (by simp [γ₀, β.property]) := by
+    have h1 : gmul (φ β).val (ginv η₁.val) (by rw [ginv_right, (φ β).property, η₁.property]) =
+        gmul β.val (ginv γ₀) (by simp [γ₀, β.property]) := by
       dsimp [φ, γ₀]
-      have hinv : ginv (gmul η₁.1 (ginv η₂.1) (by rw [ginv_right, η₁.2, η₂.2])) =
-          gmul η₂.1 (ginv η₁.1) (by rw [ginv_right, η₁.2, η₂.2]) :=
-        (ginv_gmul η₁.1 (ginv η₂.1) _).trans
-          (gmul_congr (ginv_ginv η₂.1) rfl _ _)
-      exact (gmul_assoc β.1 η₂.1 (ginv η₁.1) (by simp [β.2])
-          (by rw [ginv_right, η₁.2, η₂.2])).trans
+      have hinv : ginv (gmul η₁.val (ginv η₂.val) (by rw [ginv_right, η₁.property, η₂.property])) =
+          gmul η₂.val (ginv η₁.val) (by rw [ginv_right, η₁.property, η₂.property]) :=
+        (ginv_gmul η₁.val (ginv η₂.val) _).trans
+          (gmul_congr (ginv_ginv η₂.val) rfl _ _)
+      exact (gmul_assoc β.val η₂.val (ginv η₁.val) (by simp [β.property])
+          (by rw [ginv_right, η₁.property, η₂.property])).trans
         (gmul_congr rfl hinv.symm _ _)
     exact (congrArg ginv h1).trans
-      ((ginv_gmul β.1 (ginv γ₀) _).trans (gmul_congr (ginv_ginv γ₀) rfl _ _))
+      ((ginv_gmul β.val (ginv γ₀) _).trans (gmul_congr (ginv_ginv γ₀) rfl _ _))
   have hf_congr : LineFiber.fiberCast harg_f
-      (f (ginv (gmul (φ β).1 (ginv η₁.1) (by rw [ginv_right, (φ β).2, η₁.2])))) =
-      f (gmul γ₀ (ginv β.1) (by simp [γ₀, β.2])) :=
+      (f (ginv (gmul (φ β).val (ginv η₁.val) (by rw [ginv_right, (φ β).property, η₁.property])))) =
+      f (gmul γ₀ (ginv β.val) (by simp [γ₀, β.property])) :=
     LineFiber.fiberCast_apply f.toFun harg_f
-  let α_f := ginv (gmul (φ β).1 (ginv η₁.1) (by rw [ginv_right, (φ β).2, η₁.2]))
-  let α_g := gmul (φ β).1 (ginv η₂.1) (by rw [ginv_right, (φ β).2, η₂.2])
+  let α_f := ginv (gmul (φ β).val (ginv η₁.val) (by rw [ginv_right, (φ β).property, η₁.property]))
+  let α_g := gmul (φ β).val (ginv η₂.val) (by rw [ginv_right, (φ β).property, η₂.property])
   rw [CompactlySupportedSection.star_apply, ← hf_congr, ← hg_congr]
-  have h_outer : gmul (ginv γ₀) η₁.1 (by simp [γ₀]) = η₂.1 :=
+  have h_outer : gmul (ginv γ₀) η₁.val (by simp [γ₀]) = η₂.val :=
     (gmul_congr
-      ((ginv_gmul η₁.1 (ginv η₂.1) _).trans (gmul_congr (ginv_ginv η₂.1) rfl _ _))
-      rfl _ _).trans (LineFiber.gmul_ginv_gmul_right (η₂.2.trans η₁.2.symm))
-  have h_rhs_f : ginv (gmul γ₀ (ginv β.1) (by simp [γ₀, β.2])) =
-      gmul (φ β).1 (ginv η₁.1) (by rw [ginv_right, (φ β).2, η₁.2]) :=
+      ((ginv_gmul η₁.val (ginv η₂.val) _).trans (gmul_congr (ginv_ginv η₂.val) rfl _ _))
+      rfl _ _).trans (LineFiber.gmul_ginv_gmul_right (η₂.property.trans η₁.property.symm))
+  have h_rhs_f : ginv (gmul γ₀ (ginv β.val) (by simp [γ₀, β.property])) =
+      gmul (φ β).val (ginv η₁.val) (by rw [ginv_right, (φ β).property, η₁.property]) :=
     (congrArg ginv harg_f).symm.trans (ginv_ginv _)
   conv_rhs =>
     rw [← inner_conj_symm,
-      LineFiber.inner_fiberMul_eq_inner_fiberStar ((φ β).2.trans η₂.2.symm),
+      LineFiber.inner_fiberMul_eq_inner_fiberStar ((φ β).property.trans η₂.property.symm),
       inner_conj_symm]
   congr 1
   induction f α_f using LineFiber.ind with
@@ -630,12 +647,12 @@ theorem fiberRepCLM_mul [T2Space (Quiver.Total G)] [LocallyCompactSpace (Quiver.
         congr 1
         · ring
         · apply Subtype.ext
-          calc E.mul (E.inv (E.mul σ₁.1 σ₂.1 _)) τ₁.1 _
-              = E.mul (E.mul (E.inv σ₂.1) (E.inv σ₁.1) _) τ₁.1 _ := by
+          calc E.mul (E.inv (E.mul σ₁.val σ₂.val _)) τ₁.val _
+              = E.mul (E.mul (E.inv σ₂.val) (E.inv σ₁.val) _) τ₁.val _ := by
                 congr 1
-                exact E.inv_mul σ₁.1 σ₂.1 _
-            _ = E.mul (E.inv σ₂.1) (E.mul (E.inv σ₁.1) τ₁.1 _) _ :=
-                E.mul_assoc (E.inv σ₂.1) (E.inv σ₁.1) τ₁.1 _ _
+                exact E.inv_mul σ₁.val σ₂.val _
+            _ = E.mul (E.inv σ₂.val) (E.mul (E.inv σ₁.val) τ₁.val _) _ :=
+                E.mul_assoc (E.inv σ₂.val) (E.inv σ₁.val) τ₁.val _ _
 
 end LeftRegularRepresentation
 
@@ -720,10 +737,10 @@ noncomputable def directSumRepAlgHom (E : Twist G) :
   toFun := directSumRepCLM
   map_zero' := by
     ext Ξ x η
-    simp only [directSumRepCLM_apply, fiberRepCLM_apply, zero_apply, lp.coeFn_zero, Pi.zero_apply]
+    simp only [directSumRepCLM_apply, fiberRepCLM_apply, zero_apply]
     unfold fiberRepFun
     refine Finset.sum_eq_zero fun α _ ↦ ?_
-    have h0 : (0 : CompactlySupportedSection E) α.1 = 0 := rfl
+    have h0 : (0 : CompactlySupportedSection E) α.val = 0 := rfl
     rw [h0, LineFiber.zero_fiberMul, ← LineFiber.mk_zero (Classical.arbitrary (E.Fiber _)),
       LineFiber.fiberCast_mk, LineFiber.mk_zero]
   map_add' f g := by ext Ξ x; simp [fiberRepCLM_add]
@@ -751,7 +768,7 @@ def ReducedGroupoidCStar (E : Twist G) : Type _ :=
 
 instance instCoeOutReducedGroupoidCStar (E : Twist G) :
     CoeOut (ReducedGroupoidCStar E) (GroupoidL2 E →L[ℂ] GroupoidL2 E) where
-  coe a := a.1
+  coe a := a.val
 
 instance instIsClosedReducedGroupoidCStarSubalgebraClosure (E : Twist G) :
     IsClosed ((reducedGroupoidCStarSubalgebra E).topologicalClosure :
@@ -770,15 +787,15 @@ noncomputable instance instNormedSpaceRealReducedGroupoidCStar (E : Twist G) :
 
 instance instIsScalarTowerRealComplexReducedGroupoidCStar (E : Twist G) :
     IsScalarTower ℝ ℂ (ReducedGroupoidCStar E) where
-  smul_assoc r c a := Subtype.ext (smul_assoc r c a.1)
+  smul_assoc r c a := Subtype.ext (smul_assoc r c a.val)
 
 instance instIsScalarTowerRealReducedGroupoidCStar (E : Twist G) :
     IsScalarTower ℝ (ReducedGroupoidCStar E) (ReducedGroupoidCStar E) where
-  smul_assoc r a b := Subtype.ext (smul_assoc r a.1 b.1)
+  smul_assoc r a b := Subtype.ext (smul_assoc r a.val b.val)
 
 instance instSMulCommClassRealReducedGroupoidCStar (E : Twist G) :
     SMulCommClass ℝ (ReducedGroupoidCStar E) (ReducedGroupoidCStar E) where
-  smul_comm r a b := Subtype.ext (smul_comm r a.1 b.1)
+  smul_comm r a b := Subtype.ext (smul_comm r a.val b.val)
 
 instance instStarModuleRealReducedGroupoidCStar (E : Twist G) :
     StarModule ℝ (ReducedGroupoidCStar E) where
@@ -845,7 +862,7 @@ theorem denseRange_toReducedGroupoidCStar (E : Twist G) :
   rw [mem_closure_iff_nhds]
   intro U hU
   rcases Metric.mem_nhds_iff.mp hU with ⟨ε, hε, hball⟩
-  rcases Metric.mem_closure_iff.mp a.2 ε hε with ⟨_, ⟨f, rfl⟩, hdist⟩
+  rcases Metric.mem_closure_iff.mp a.property ε hε with ⟨_, ⟨f, rfl⟩, hdist⟩
   rw [dist_comm] at hdist
   exact ⟨toReducedGroupoidCStar E f, hball hdist, ⟨f, rfl⟩⟩
 
@@ -915,7 +932,7 @@ theorem coe_reducedGroupoidCStar_apply (a : ReducedGroupoidCStar E)
   let d : ReducedGroupoidCStar E := a - toReducedGroupoidCStar E f
   have hsplit : (a : GroupoidL2 E →L[ℂ] GroupoidL2 E) Ξ x - fiberRepOfCStar E x a (Ξ x) =
       (d : GroupoidL2 E →L[ℂ] GroupoidL2 E) Ξ x - fiberRepOfCStar E x d (Ξ x) := by
-    simp only [d, ReducedGroupoidCStar.coe_sub, sub_apply, lp.coeFn_sub, Pi.sub_apply, map_sub,
+    simp only [d, ReducedGroupoidCStar.coe_sub, sub_apply, map_sub,
       fiberRepOfCStar_toReducedGroupoidCStar, coe_toReducedGroupoidCStar, directSumRepCLM_apply]
     abel
   rw [hsplit]
@@ -1093,12 +1110,12 @@ private lemma mk_mul_unitEmbed_one (E : Twist G) {γ₁ γ₂ u : Quiver.Total G
   rw [LineFiber.fiberMul_mk, LineFiber.fiberCast_mk, LineFiber.fiberCast_mk, mul_one]
   congr 1
   apply Subtype.ext
-  have hl : γ₁.left = (E.proj τ.1).left := congrArg Quiver.Total.left τ.2.symm
-  calc E.mul τ.1 (E.unitEmbed 1 γ₁.left) (by rw [τ.2, E.proj_unitEmbed]; rfl)
-      = E.mul τ.1 (E.unitEmbed 1 (E.proj τ.1).left) (by rw [E.proj_unitEmbed]; rfl) := by
+  have hl : γ₁.left = (E.proj τ.val).left := congrArg Quiver.Total.left τ.property.symm
+  calc E.mul τ.val (E.unitEmbed 1 γ₁.left) (by rw [τ.property, E.proj_unitEmbed]; rfl)
+      = E.mul τ.val (E.unitEmbed 1 (E.proj τ.val).left) (by rw [E.proj_unitEmbed]; rfl) := by
         congr 1
         exact congrArg (E.unitEmbed 1) hl
-    _ = τ.1 := E.mul_unitEmbed_one τ.1
+    _ = τ.val := E.mul_unitEmbed_one τ.val
 
 omit [IsEtaleGroupoid G] [T2Space (Quiver.Total G)] [LocallyCompactSpace (Quiver.Total G)] in
 private lemma mk_inner_unit_eq_self (E : Twist G) {γ : Quiver.Total G}
@@ -1106,14 +1123,15 @@ private lemma mk_inner_unit_eq_self (E : Twist G) {γ : Quiver.Total G}
     LineFiber.mk ⟪LineFiber.mk 1 σ, v⟫_ℂ σ = v := by
   induction v using LineFiber.ind with
   | h z τ =>
-    obtain ⟨u, hu, _⟩ := E.existsUnique_smulCircle_of_proj_eq (τ.2.trans σ.2.symm)
-    have hτ : τ = ⟨E.smulCircle u σ.1, (E.proj_smulCircle u σ.1).trans σ.2⟩ := Subtype.ext hu.symm
+    obtain ⟨u, hu, _⟩ := E.existsUnique_smulCircle_of_proj_eq (τ.property.trans σ.property.symm)
+    have hτ : τ = ⟨E.smulCircle u σ.val, (E.proj_smulCircle u σ.val).trans σ.property⟩ :=
+        Subtype.ext hu.symm
     subst hτ
     have hstar : star (u : ℂ) * (u : ℂ) = 1 := by
       have h1 : ((Complex.normSq (u : ℂ) : ℝ) : ℂ) = 1 := by simp [Complex.normSq_eq_norm_sq]
       rw [Complex.normSq_eq_conj_mul_self, starRingEnd_apply] at h1
       exact h1
-    have h1 : LineFiber.mk z ⟨E.smulCircle u σ.1, (E.proj_smulCircle u σ.1).trans σ.2⟩ =
+    have h1 : LineFiber.mk z ⟨E.smulCircle u σ.val, (E.proj_smulCircle u σ.val).trans σ.property⟩ =
         LineFiber.mk (z * (u : ℂ)) σ := by
       rw [← LineFiber.mk_smulCircle u (z * (u : ℂ)) σ]
       congr 1
@@ -1131,29 +1149,30 @@ theorem fourierCoeffRaw_toReducedGroupoidCStar (f : CompactlySupportedSection E)
   set e₀ : LineFiber E (gunit γ.left) :=
     LineFiber.mk 1 ⟨E.unitEmbed 1 γ.left, E.proj_unitEmbed 1 γ.left⟩
   set η₀ : SourceFiber G γ.left := ⟨γ, rfl⟩
-  have harg : gmul η₀.1 (ginv u₀.1) (by rw [ginv_right]; rfl) = γ := by
-    calc gmul η₀.1 (ginv u₀.1) (by rw [ginv_right]; rfl)
+  have harg : gmul η₀.val (ginv u₀.val) (by rw [ginv_right]; rfl) = γ := by
+    calc gmul η₀.val (ginv u₀.val) (by rw [ginv_right]; rfl)
         = gmul γ (gunit γ.left) (by rw [gunit_right]) := by
           change gmul γ (ginv (gunit γ.left)) _ = _
           congr 1; exact ginv_gunit γ.left
       _ = γ := gmul_gunit γ rfl
-  have hu : u₀.1 = gunit (gmul η₀.1 (ginv u₀.1) (by rw [ginv_right]; rfl)).left := by
+  have hu : u₀.val = gunit (gmul η₀.val (ginv u₀.val) (by rw [ginv_right]; rfl)).left := by
     rw [harg]
   have he₀ : e₀ = LineFiber.mk 1
-      ⟨E.unitEmbed 1 (gmul η₀.1 (ginv u₀.1) (by rw [ginv_right]; rfl)).left,
+      ⟨E.unitEmbed 1 (gmul η₀.val (ginv u₀.val) (by rw [ginv_right]; rfl)).left,
         (E.proj_unitEmbed 1 _).trans hu.symm⟩ := by
     simp only [e₀, harg]
   rw [fiberRepOfCStar_toReducedGroupoidCStar, inner_fiberRepCLM_single]
-  have hprod : LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right (η₀.2.trans u₀.2.symm))
+  have hprod : LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right
+      (η₀.property.trans u₀.property.symm))
       (LineFiber.fiberMul (by simp)
-        (f (gmul η₀.1 (ginv u₀.1) (by rw [ginv_right]; rfl))) e₀) = f γ := by
+        (f (gmul η₀.val (ginv u₀.val) (by rw [ginv_right]; rfl))) e₀) = f γ := by
     rw [he₀]
     have hcast := LineFiber.fiberCast_apply f.toFun harg
-    induction hv : f (gmul η₀.1 (ginv u₀.1) (by rw [ginv_right]; rfl)) using LineFiber.ind with
+    induction hv : f (gmul η₀.val (ginv u₀.val) (by rw [ginv_right]; rfl)) using LineFiber.ind with
     | h z τ =>
       rw [hv] at hcast
       exact (mk_mul_unitEmbed_one E hu _
-        (LineFiber.gmul_ginv_gmul_right (η₀.2.trans u₀.2.symm)) harg z τ).trans hcast
+        (LineFiber.gmul_ginv_gmul_right (η₀.property.trans u₀.property.symm)) harg z τ).trans hcast
   rw [hprod]
   exact mk_inner_unit_eq_self E σ (f γ)
 
@@ -1169,26 +1188,26 @@ theorem isContinuousSection_fourierCoeffRaw (a : ReducedGroupoidCStar E) :
     exact ⟨g, hg⟩
   choose g hg using hex
   have hunif : TendstoUniformly
-      (fun n : ℕ ↦ fun b : B ↦ LineFiber.coord ⟨S b, hproj b⟩ (g n b.1))
-      (fun b : B ↦ LineFiber.coord ⟨S b, hproj b⟩ (fourierCoeffRaw a b.1)) atTop := by
+      (fun n : ℕ ↦ fun b : B ↦ LineFiber.coord ⟨S b, hproj b⟩ (g n b.val))
+      (fun b : B ↦ LineFiber.coord ⟨S b, hproj b⟩ (fourierCoeffRaw a b.val)) atTop := by
     rw [Metric.tendstoUniformly_iff]
     intro ε hε
     obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
     refine Filter.eventually_atTop.mpr ⟨N, fun n hn b ↦ ?_⟩
-    have hdiff : LineFiber.coord ⟨S b, hproj b⟩ (g n b.1) -
-        LineFiber.coord ⟨S b, hproj b⟩ (fourierCoeffRaw a b.1) =
+    have hdiff : LineFiber.coord ⟨S b, hproj b⟩ (g n b.val) -
+        LineFiber.coord ⟨S b, hproj b⟩ (fourierCoeffRaw a b.val) =
         (LineFiber.equivOfLift ⟨S b, hproj b⟩).symm
-          (fourierCoeffRaw (toReducedGroupoidCStar E (g n) - a) b.1) := by
+          (fourierCoeffRaw (toReducedGroupoidCStar E (g n) - a) b.val) := by
       rw [fourierCoeffRaw_sub, fourierCoeffRaw_toReducedGroupoidCStar]
-      exact (map_sub (LineFiber.equivOfLift ⟨S b, hproj b⟩).symm (g n b.1)
-        (fourierCoeffRaw a b.1)).symm
+      exact (map_sub (LineFiber.equivOfLift ⟨S b, hproj b⟩).symm (g n b.val)
+        (fourierCoeffRaw a b.val)).symm
     rw [dist_eq_norm, norm_sub_rev, hdiff, LinearIsometryEquiv.norm_map]
     have h1 : ‖toReducedGroupoidCStar E (g n) - a‖ < 1 / ((n : ℝ) + 1) := by
       rw [← dist_eq_norm, dist_comm]
       exact hg n
     have h2 : 1 / ((n : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) := by
       gcongr
-    linarith [norm_fourierCoeffRaw_apply_le (toReducedGroupoidCStar E (g n) - a) b.1]
+    linarith [norm_fourierCoeffRaw_apply_le (toReducedGroupoidCStar E (g n) - a) b.val]
   exact hunif.continuous ((Filter.Eventually.of_forall fun n ↦
     (g n).continuous_toFun B S hB hS hproj).frequently)
 
@@ -1257,7 +1276,7 @@ theorem fourierCoeff_injective : Function.Injective (fourierCoeff (E := E)) := b
   rw [injective_iff_map_eq_zero]
   intro a ha
   have hmat : ∀ (x : G) (η₁ η₂ : SourceFiber G x)
-      (v₁ : LineFiber E η₁.1) (v₂ : LineFiber E η₂.1),
+      (v₁ : LineFiber E η₁.val) (v₂ : LineFiber E η₂.val),
       ⟪fiberSingle E η₁ v₁, fiberRepOfCStar E x a (fiberSingle E η₂ v₂)⟫_ℂ = 0 := by
     intro x η₁ η₂ v₁ v₂
     have hdense := denseRange_toReducedGroupoidCStar E a
@@ -1272,7 +1291,7 @@ theorem fourierCoeff_injective : Function.Injective (fourierCoeff (E := E)) := b
     have hdist' : ‖a - toReducedGroupoidCStar E f‖ ≤ δ := by
       rw [norm_sub_rev]
       exact hdist.le
-    let γ₀ := gmul η₁.1 (ginv η₂.1) (by rw [ginv_right, η₁.2, η₂.2])
+    let γ₀ := gmul η₁.val (ginv η₂.val) (by rw [ginv_right, η₁.property, η₂.property])
     have hfnorm : ‖f γ₀‖ ≤ δ := by
       have hf0 : f γ₀ = (fourierCoeff (toReducedGroupoidCStar E f) - fourierCoeff a) γ₀ := by
         rw [ha]; simp
@@ -1336,8 +1355,8 @@ theorem fourierCoeff_injective : Function.Injective (fourierCoeff (E := E)) := b
     fiberL2_ext_op fun η₁ η₂ v₁ v₂ ↦ by simp [hmat x η₁ η₂ v₁ v₂]
   apply ReducedGroupoidCStar.ext
   ext Ξ x γ
-  simp only [ReducedGroupoidCStar.coe_zero, zero_apply, lp.coeFn_zero, Pi.zero_apply]
-  rw [coe_reducedGroupoidCStar_apply a Ξ x, hrep0 x, zero_apply, lp.coeFn_zero, Pi.zero_apply]
+  simp only [ReducedGroupoidCStar.coe_zero, zero_apply]
+  rw [coe_reducedGroupoidCStar_apply a Ξ x, hrep0 x, zero_apply, FunLike.coe_zero, Pi.zero_apply]
 
 end FourierCoefficients
 
@@ -1380,14 +1399,14 @@ theorem isOpen_sectionOpenSupport {f : ∀ γ : Quiver.Total G, LineFiber E γ}
   have hne : LineFiber.coord ⟨S ⟨γ₀, hγ₀B⟩, hproj ⟨γ₀, hγ₀B⟩⟩ (f γ₀) ≠ 0 := fun h0 ↦
     hγ₀ (by rw [← LineFiber.mk_coord ⟨S ⟨γ₀, hγ₀B⟩, hproj ⟨γ₀, hγ₀B⟩⟩ (f γ₀), h0,
       LineFiber.mk_zero])
-  have hopenB : IsOpen {b : B | LineFiber.coord ⟨S b, hproj b⟩ (f b.1) ≠ 0} :=
+  have hopenB : IsOpen {b : B | LineFiber.coord ⟨S b, hproj b⟩ (f b.val) ≠ 0} :=
     isOpen_ne.preimage hcont
   obtain ⟨V, hVopen, hVeq⟩ := isOpen_induced_iff.mp hopenB
   refine Filter.mem_of_superset ((hB.isOpen.inter hVopen).mem_nhds ⟨hγ₀B, ?_⟩) ?_
-  · have : (⟨γ₀, hγ₀B⟩ : B) ∈ {b : B | LineFiber.coord ⟨S b, hproj b⟩ (f b.1) ≠ 0} := hne
+  · have : (⟨γ₀, hγ₀B⟩ : B) ∈ {b : B | LineFiber.coord ⟨S b, hproj b⟩ (f b.val) ≠ 0} := hne
     rwa [← hVeq] at this
   · intro γ ⟨hγB, hγV⟩ h0
-    have hmem : (⟨γ, hγB⟩ : B) ∈ {b : B | LineFiber.coord ⟨S b, hproj b⟩ (f b.1) ≠ 0} := by
+    have hmem : (⟨γ, hγB⟩ : B) ∈ {b : B | LineFiber.coord ⟨S b, hproj b⟩ (f b.val) ≠ 0} := by
       rwa [← hVeq]
     exact hmem (by
       have h0' : f γ = 0 := h0
@@ -1399,7 +1418,7 @@ theorem isOpen_sectionOpenSupport {f : ∀ γ : Quiver.Total G, LineFiber E γ}
 theorem VanishingAtInfinitySection.tendsto_norm_cocompact_subtype
     (f : VanishingAtInfinitySection E) {U : Set (Quiver.Total G)}
     (hU : sectionOpenSupport E f.toFun ⊆ U) :
-    Tendsto (fun u : U ↦ ‖f u.1‖) (cocompact U) (𝓝 0) := by
+    Tendsto (fun u : U ↦ ‖f u.val‖) (cocompact U) (𝓝 0) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
   have hc := (f.tendsto_norm_cocompact).eventually (Metric.ball_mem_nhds (0 : ℝ) (half_pos hε))
@@ -1422,8 +1441,8 @@ theorem VanishingAtInfinitySection.tendsto_norm_cocompact_subtype
   have hL_comp : IsCompact L :=
     Topology.IsInducing.subtypeVal.isCompact_iff.mpr (hL_img.symm ▸ hK_comp)
   refine mem_cocompact.mpr ⟨L, hL_comp, fun u hu ↦ ?_⟩
-  have hlt : ‖f u.1‖ < ε / 2 := lt_of_not_ge hu
-  change dist ‖f u.1‖ 0 < ε
+  have hlt : ‖f u.val‖ < ε / 2 := lt_of_not_ge hu
+  change dist ‖f u.val‖ 0 < ε
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
   linarith
 

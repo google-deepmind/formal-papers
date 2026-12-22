@@ -28,6 +28,11 @@ the two-arity closed sum formula, non-vacuity witnesses, and empty-index non-uni
   `MvPowerSeries.subst_geodeSeries_eq_geom`: zero-sum diagonal geometric collapse.
 - `Nat.mul_geode_two_arity_eq_sum`, `MvPowerSeries.hyperCatalan_geode_witnesses`: two-arity sum
   formula and explicit $(2, 3)$ witnesses.
+
+## References
+
+* Tewodros Amdeberhan, Doron Zeilberger, *Proofs Of Three Geode Conjectures*, arXiv:2506.17862
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,7 +125,7 @@ theorem _root_.Nat.geode_def (p : σ → ℕ) (d : σ →₀ ℕ) :
     rw [dite_eq_left (Nat.lt_of_le_of_lt he (degree_sub_single_one_lt hi))]
 
 private lemma restrictSeries_geodeSeries (s : Finset σ) (p : σ → ℕ) :
-    restrictSeries s (geodeSeries p ℕ) = geodeSeries (fun i : s ↦ p i.1) ℕ := by
+    restrictSeries s (geodeSeries p ℕ) = geodeSeries (fun i : s ↦ p i.val) ℕ := by
   classical
   ext e
   induction hn : e.degree using Nat.strong_induction_on generalizing e with
@@ -133,19 +138,19 @@ private lemma restrictSeries_geodeSeries (s : Finset σ) (p : σ → ℕ) :
         mt Finsupp.embDomain_eq_zero.mp he
       rw [coeff_restrictSeries, coeff_geodeSeries, coeff_geodeSeries]
       rw [Nat.geode_def p (Finsupp.embDomain (embSub s) e), ite_eq_right hemb_ne,
-        Nat.geode_def (fun i : s ↦ p i.1) e, ite_eq_right he, Finsupp.support_embDomain,
+        Nat.geode_def (fun i : s ↦ p i.val) e, ite_eq_right he, Finsupp.support_embDomain,
         Finset.sum_map]
       refine Finset.sum_congr rfl fun i hi ↦ Finset.sum_congr rfl fun j _ ↦ ?_
       congr 1
-      have hsub_eq : Finsupp.embDomain (embSub s) e - Finsupp.single i.1 1 =
+      have hsub_eq : Finsupp.embDomain (embSub s) e - Finsupp.single i.val 1 =
           Finsupp.embDomain (embSub s) (e - Finsupp.single i 1) := by
         ext a
         rw [Finsupp.coe_tsub, Pi.sub_apply]
         by_cases ha : a ∈ s
-        · by_cases hia : a = i.1
+        · by_cases hia : a = i.val
           · subst hia
-            rw [Finsupp.single_eq_same, embSub_apply_coe s e i.1 i.2,
-              embSub_apply_coe s _ i.1 i.2, Finsupp.coe_tsub, Pi.sub_apply,
+            rw [Finsupp.single_eq_same, embSub_apply_coe s e i.val i.property,
+              embSub_apply_coe s _ i.val i.property, Finsupp.coe_tsub, Pi.sub_apply,
               Finsupp.single_eq_same]
           · have hne : (⟨a, ha⟩ : s) ≠ i := fun h ↦ hia (congrArg Subtype.val h)
             rw [Finsupp.single_eq_of_ne hia, embSub_apply_coe s e a ha,
@@ -154,17 +159,17 @@ private lemma restrictSeries_geodeSeries (s : Finset σ) (p : σ → ℕ) :
         · have hnot : a ∉ Set.range (embSub s) := by
             rintro ⟨⟨b, hb⟩, rfl⟩
             exact ha hb
-          have hia : a ≠ i.1 := fun h ↦ ha (h ▸ i.2)
+          have hia : a ≠ i.val := fun h ↦ ha (h ▸ i.property)
           rw [Finsupp.single_eq_of_ne hia,
             Finsupp.embDomain_of_notMem_range _ _ _ hnot,
             Finsupp.embDomain_of_notMem_range _ _ _ hnot, tsub_zero]
       have hdeg_lt : (e - Finsupp.single i 1).degree < n := by
         rw [← hn]
         exact degree_sub_single_one_lt hi
-      change coeff (Finsupp.embDomain (embSub s) e - Finsupp.single i.1 1)
+      change coeff (Finsupp.embDomain (embSub s) e - Finsupp.single i.val 1)
           (linearVarSum σ ℕ ^ (j - 1) * geodeSeries p ℕ ^ j) =
         coeff (e - Finsupp.single i 1)
-          (linearVarSum s ℕ ^ (j - 1) * geodeSeries (fun j : s ↦ p j.1) ℕ ^ j)
+          (linearVarSum s ℕ ^ (j - 1) * geodeSeries (fun j : s ↦ p j.val) ℕ ^ j)
       rw [hsub_eq]
       have hrm : coeff (Finsupp.embDomain (embSub s) (e - Finsupp.single i 1))
           (linearVarSum σ ℕ ^ (j - 1) * geodeSeries p ℕ ^ j) =
@@ -307,7 +312,7 @@ theorem hyperCatalanSeries_eq_one_add_linearVarSum_mul_geodeSeries [CommSemiring
       embSub_subtypeDomain (Finset.Subset.refl s)
     have hfin := congrArg (coeff e)
       (hyperCatalanSeries_eq_one_add_linearVarSum_mul_geodeSeries_of_finite
-        (σ := s) (R := ℕ) (fun i : s ↦ p i.1))
+        (σ := s) (R := ℕ) (fun i : s ↦ p i.val))
     rw [← restrictSeries_hyperCatalanSeries s p, ← restrictSeries_linearVarSum s,
       ← restrictSeries_geodeSeries s p, ← map_mul, ← map_one (restrictSeries s), ← map_add] at hfin
     simpa only [coeff_restrictSeries, hemb] using hfin
@@ -354,7 +359,7 @@ theorem linearVarSum_mul_cancel [Nonempty σ] [Semiring R] [IsCancelAdd R]
         have hcoeff := congrArg (coeff (d + Finsupp.single i₀ 1)) h
         rw [coeff_linearVarSum_mul, coeff_linearVarSum_mul] at hcoeff
         have hi₀ : i₀ ∈ (d + Finsupp.single i₀ 1).support := by
-          rw [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_eq_same]
+          rw [Finsupp.mem_support_iff, add_apply, Finsupp.single_eq_same]
           omega
         have hsupp_eq : (d + Finsupp.single i₀ 1).support = {i₀} := by
           ext j
@@ -364,7 +369,7 @@ theorem linearVarSum_mul_cancel [Nonempty σ] [Semiring R] [IsCancelAdd R]
             by_contra hne
             have hj0 : 0 < d j := by
               have hnz := Finsupp.mem_support_iff.mp hj
-              rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hne] at hnz
+              rw [add_apply, Finsupp.single_eq_of_ne hne] at hnz
               omega
             have hsum_le : d i₀ + d j ≤ d.degree := by
               rw [Finsupp.degree_apply]
@@ -390,7 +395,7 @@ theorem linearVarSum_mul_cancel [Nonempty σ] [Semiring R] [IsCancelAdd R]
         have hcoeff := congrArg (coeff (d + Finsupp.single i₀ 1)) h
         rw [coeff_linearVarSum_mul, coeff_linearVarSum_mul] at hcoeff
         have hi₀ : i₀ ∈ (d + Finsupp.single i₀ 1).support := by
-          rw [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_eq_same]
+          rw [Finsupp.mem_support_iff, add_apply, Finsupp.single_eq_same]
           omega
         rw [← Finset.add_sum_erase _ _ hi₀, ← Finset.add_sum_erase _ _ hi₀,
           add_tsub_cancel_right] at hcoeff
@@ -404,7 +409,7 @@ theorem linearVarSum_mul_cancel [Nonempty σ] [Semiring R] [IsCancelAdd R]
           have himem : i ∈ (d + Finsupp.single i₀ 1).support := (Finset.mem_erase.mp hi).2
           have hdi : 0 < d i := by
             have hnz := Finsupp.mem_support_iff.mp himem
-            rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hne] at hnz
+            rw [add_apply, Finsupp.single_eq_of_ne hne] at hnz
             omega
           let d' := d + Finsupp.single i₀ 1 - Finsupp.single i 1
           have hdeg_d' : d'.degree = n := by
@@ -680,8 +685,8 @@ private lemma hyperCatalan_two_arity_step {σ : Type*} (p : σ → ℕ) {i₀ i�
   have hdne : d ≠ 0 := by
     intro h0
     have hi0 := congrArg (fun f : σ →₀ ℕ ↦ f i₀) h0
-    simp only [d, Finsupp.add_apply, Finsupp.single_eq_same,
-      Finsupp.single_eq_of_ne hii, add_zero, Finsupp.coe_zero, Pi.zero_apply] at hi0
+    simp only [d, add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne hii, add_zero, FunLike.coe_zero, Pi.zero_apply] at hi0
     omega
   have hc := Nat.hyperCatalan_eq_sum_geode p hdne
   by_cases hj0 : j = 0
@@ -702,7 +707,7 @@ private lemma hyperCatalan_two_arity_step {σ : Type*} (p : σ → ℕ) {i₀ i�
   · rw [ite_eq_right hj0]
     have hsupp : d.support = {i₀, i₁} := by
       ext x
-      simp only [d, Finsupp.mem_support_iff, Finsupp.add_apply, Finset.mem_insert,
+      simp only [d, Finsupp.mem_support_iff, add_apply, Finset.mem_insert,
         Finset.mem_singleton]
       by_cases hx0 : x = i₀
       · subst hx0; simp [Finsupp.single_eq_of_ne hii]; omega
@@ -716,12 +721,12 @@ private lemma hyperCatalan_two_arity_step {σ : Type*} (p : σ → ℕ) {i₀ i�
       rw [Finsupp.coe_tsub, Pi.sub_apply]
       by_cases hx0 : x = i₀
       · subst hx0
-        simp only [d, Finsupp.add_apply, Finsupp.single_eq_same,
+        simp only [d, add_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne hii, add_zero]
         omega
       · by_cases hx1 : x = i₁
         · subst hx1
-          simp only [d, Finsupp.add_apply, Finsupp.single_eq_of_ne hii.symm,
+          simp only [d, add_apply, Finsupp.single_eq_of_ne hii.symm,
             zero_add, Finsupp.single_eq_same, tsub_zero]
         · simp [d, Finsupp.single_eq_of_ne hx0, Finsupp.single_eq_of_ne hx1]
     have hsub1 : d - Finsupp.single i₁ 1 =
@@ -730,12 +735,12 @@ private lemma hyperCatalan_two_arity_step {σ : Type*} (p : σ → ℕ) {i₀ i�
       rw [Finsupp.coe_tsub, Pi.sub_apply]
       by_cases hx0 : x = i₀
       · subst hx0
-        simp only [d, Finsupp.add_apply, Finsupp.single_eq_same,
+        simp only [d, add_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne hii, add_zero, tsub_zero]
         omega
       · by_cases hx1 : x = i₁
         · subst hx1
-          simp only [d, Finsupp.add_apply, Finsupp.single_eq_of_ne hii.symm,
+          simp only [d, add_apply, Finsupp.single_eq_of_ne hii.symm,
             zero_add, Finsupp.single_eq_same]
         · simp [d, Finsupp.single_eq_of_ne hx0, Finsupp.single_eq_of_ne hx1]
     rw [hsub0, hsub1]
@@ -752,8 +757,8 @@ private lemma mul_hyperCatalan_two_arity_eq_choose {σ : Type*} (p : σ → ℕ)
   have hdne : d ≠ 0 := by
     intro h0
     have hi0 := congrArg (fun f : σ →₀ ℕ ↦ f i₀) h0
-    simp only [d, Finsupp.add_apply, Finsupp.single_eq_same,
-      Finsupp.single_eq_of_ne hii, add_zero, Finsupp.coe_zero, Pi.zero_apply] at hi0
+    simp only [d, add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne hii, add_zero, FunLike.coe_zero, Pi.zero_apply] at hi0
     omega
   have hdeg_d : d.degree = n := by
     have hi₀d : (Finsupp.single i₀ (n - j)).degree = n - j := Finsupp.degree_single i₀ _
@@ -764,7 +769,7 @@ private lemma mul_hyperCatalan_two_arity_eq_choose {σ : Type*} (p : σ → ℕ)
   have hmult_d : d.multinomial = n.choose j := by
     have hsub_s : d.support ⊆ ({i₀, i₁} : Finset σ) := by
       intro x hx
-      simp only [d, Finsupp.mem_support_iff, Finsupp.add_apply] at hx
+      simp only [d, Finsupp.mem_support_iff, add_apply] at hx
       simp only [Finset.mem_insert, Finset.mem_singleton]
       by_contra hnot
       push Not at hnot

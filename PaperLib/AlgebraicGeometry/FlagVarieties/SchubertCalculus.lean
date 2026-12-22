@@ -31,10 +31,9 @@ Bernstein–Gelfand–Gelfand divided-difference derivation of Chevalley's cap-p
   `MvPolynomial.specialSchubertClass_mul_schubertClass`,
   `MvPolynomial.schubertClass_mul_schubertClass`, `MvPolynomial.schubertDegree`,
   `MvPolynomial.schubertDegree_mul_dual`, `MvPolynomial.nontrivial_schubertRing_one_one`.
-- `SymmetricAlgebra.augmentation`, `RootPairing.rootDividedDifference`,
-  `RootPairing.wordDividedDifference`, `RootPairing.wordReflection`,
-  `RootPairing.wordDividedDifference_ι_mul`,
-  `RootPairing.augmentation_wordDividedDifference_ι_mul`.
+- `RootPairing.rootDividedDifference`, `RootPairing.wordDividedDifference`,
+  `RootPairing.wordReflection`, `RootPairing.wordDividedDifference_ι_mul`,
+  `RootPairing.algebraMapInv_wordDividedDifference_ι_mul`.
 -/
 
 public section
@@ -188,20 +187,20 @@ private theorem isSymmetric_homogeneousComponent {σ R : Type*} [CommSemiring R]
   · rfl
 
 private theorem linearIndependent_schurSym (R : Type*) [CommRing R] (k : ℕ) :
-    LinearIndependent R (fun μ : {μ : YoungDiagram // μ.colLen 0 ≤ k} ↦ schurSym R k μ.1) := by
+    LinearIndependent R (fun μ : {μ : YoungDiagram // μ.colLen 0 ≤ k} ↦ schurSym R k μ.val) := by
   classical
   rw [linearIndependent_iff']
   intro s c hc μ hμ
-  have hval : ∑ ν ∈ s, c ν • TauCeti.diagramSchurPoly k R ν.1 = 0 := by
+  have hval : ∑ ν ∈ s, c ν • TauCeti.diagramSchurPoly k R ν.val = 0 := by
     have h := congrArg (Subalgebra.val (symmetricSubalgebra (Fin k) R)) hc
     simpa only [map_sum, map_smul, map_zero, Subalgebra.val_apply, coe_schurSym] using h
-  set n := μ.1.card
-  have hhom : ∑ ν ∈ s.filter (fun ν ↦ ν.1.card = n),
-      c ν • TauCeti.diagramSchurPoly k R ν.1 = 0 := by
+  set n := μ.val.card
+  have hhom : ∑ ν ∈ s.filter (fun ν ↦ ν.val.card = n),
+      c ν • TauCeti.diagramSchurPoly k R ν.val = 0 := by
     have hcomp : ∀ ν ∈ s,
-        homogeneousComponent n (c ν • TauCeti.diagramSchurPoly k R ν.1) =
-          if ν.1.card = n then c ν • TauCeti.diagramSchurPoly k R ν.1 else 0 := fun ν _ ↦ by
-      have hisHom : (c ν • TauCeti.diagramSchurPoly k R ν.1).IsHomogeneous ν.1.card := by
+        homogeneousComponent n (c ν • TauCeti.diagramSchurPoly k R ν.val) =
+          if ν.val.card = n then c ν • TauCeti.diagramSchurPoly k R ν.val else 0 := fun ν _ ↦ by
+      have hisHom : (c ν • TauCeti.diagramSchurPoly k R ν.val).IsHomogeneous ν.val.card := by
         rw [← C_mul']
         simpa using (isHomogeneous_C (Fin k) (c ν)).mul TauCeti.isHomogeneous_diagramSchurPoly
       split_ifs with hcard
@@ -232,27 +231,27 @@ private theorem linearIndependent_schurSym (R : Type*) [CommRing R] (k : ℕ) :
       (fun l hl ↦ Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hl).2.choose_spec,
         YoungDiagram.card_ofPartition l⟩)
       (fun _ _ _ _ heq ↦ YoungDiagram.ofPartition_injective (congrArg Subtype.val heq))
-      (fun ν hν ↦ ⟨ν.1.toPartition (Finset.mem_filter.mp hν).2,
+      (fun ν hν ↦ ⟨ν.val.toPartition (Finset.mem_filter.mp hν).2,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          ⟨by rw [YoungDiagram.ofPartition_toPartition]; exact ν.2,
+          ⟨by rw [YoungDiagram.ofPartition_toPartition]; exact ν.property,
            by simp only [YoungDiagram.ofPartition_toPartition]; exact (Finset.mem_filter.mp hν).1⟩⟩,
         Subtype.ext (YoungDiagram.ofPartition_toPartition _)⟩)
       (fun l hl ↦ by rw [dite_eq_left (Finset.mem_filter.mp hl).2])
   have hrepr := TauCeti.schurPolyBasis_repr_of_coe_eq_sum hexp
-    ⟨μ.1.toPartition rfl, by
+    ⟨μ.val.toPartition rfl, by
       rw [Fintype.card_fin, ← YoungDiagram.colLen_zero_ofPartition,
-        YoungDiagram.ofPartition_toPartition]; exact μ.2⟩
-  rw [map_zero, Finsupp.zero_apply] at hrepr
+        YoungDiagram.ofPartition_toPartition]; exact μ.property⟩
+  rw [map_zero, zero_apply] at hrepr
   dsimp only [cPart] at hrepr
-  have hP : P (μ.1.toPartition rfl) :=
-    ⟨by rw [YoungDiagram.ofPartition_toPartition]; exact μ.2,
+  have hP : P (μ.val.toPartition rfl) :=
+    ⟨by rw [YoungDiagram.ofPartition_toPartition]; exact μ.property,
      by simp only [YoungDiagram.ofPartition_toPartition]; exact hμ⟩
   rw [dite_eq_left hP] at hrepr
   simpa only [YoungDiagram.ofPartition_toPartition] using hrepr.symm
 
 private theorem top_le_span_schurSym (R : Type*) [CommRing R] (k : ℕ) :
     ⊤ ≤ Submodule.span R
-      (Set.range fun μ : {μ : YoungDiagram // μ.colLen 0 ≤ k} ↦ schurSym R k μ.1) := by
+      (Set.range fun μ : {μ : YoungDiagram // μ.colLen 0 ≤ k} ↦ schurSym R k μ.val) := by
   rintro ⟨p, hp⟩ -
   have hp_sym : p.IsSymmetric := (mem_symmetricSubalgebra p).mp hp
   have hdecomp : (⟨p, hp⟩ : symmetricSubalgebra (Fin k) R) =
@@ -270,7 +269,7 @@ private theorem top_le_span_schurSym (R : Type*) [CommRing R] (k : ℕ) :
   have hq_val : homogeneousComponent n p =
       ∑ μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin k)},
         (TauCeti.schurPolyBasis (Fin k) R n).repr q μ •
-          TauCeti.diagramSchurPoly k R (YoungDiagram.ofPartition μ.1) := by
+          TauCeti.diagramSchurPoly k R (YoungDiagram.ofPartition μ.val) := by
     have h1 := congrArg Subtype.val ((TauCeti.schurPolyBasis (Fin k) R n).sum_repr q).symm
     rw [Submodule.coe_sum] at h1
     refine h1.trans (Finset.sum_congr rfl fun μ _ ↦ ?_)
@@ -281,7 +280,7 @@ private theorem top_le_span_schurSym (R : Type*) [CommRing R] (k : ℕ) :
         symmetricSubalgebra (Fin k) R) =
       ∑ μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin k)},
         (TauCeti.schurPolyBasis (Fin k) R n).repr q μ •
-          schurSym R k (YoungDiagram.ofPartition μ.1) := by
+          schurSym R k (YoungDiagram.ofPartition μ.val) := by
     apply Subtype.ext
     change homogeneousComponent n p = (Subalgebra.val (symmetricSubalgebra (Fin k) R)) _
     rw [map_sum]
@@ -289,8 +288,8 @@ private theorem top_le_span_schurSym (R : Type*) [CommRing R] (k : ℕ) :
     rw [map_smul, Subalgebra.val_apply, coe_schurSym]
   rw [hq_sym]
   refine Submodule.sum_mem _ fun μ _ ↦ Submodule.smul_mem _ _ ?_
-  refine Submodule.subset_span ⟨⟨YoungDiagram.ofPartition μ.1, ?_⟩, rfl⟩
-  rw [YoungDiagram.colLen_zero_ofPartition]; simpa only [Fintype.card_fin] using μ.2
+  refine Submodule.subset_span ⟨⟨YoungDiagram.ofPartition μ.val, ?_⟩, rfl⟩
+  rw [YoungDiagram.colLen_zero_ofPartition]; simpa only [Fintype.card_fin] using μ.property
 
 /-- The Schur polynomials `{s_μ : μ.colLen 0 ≤ k}` form an `R`-module basis of
 `MvPolynomial.symmetricSubalgebra (Fin k) R`. -/
@@ -301,7 +300,7 @@ noncomputable def schurSymBasis (R : Type*) [CommRing R] (k : ℕ) :
 /-- Evaluates `schurSymBasis R k` at a Young diagram with at most `k` rows. -/
 @[simp] theorem schurSymBasis_apply (R : Type*) [CommRing R] (k : ℕ)
     (μ : {μ : YoungDiagram // μ.colLen 0 ≤ k}) :
-    schurSymBasis R k μ = schurSym R k μ.1 :=
+    schurSymBasis R k μ = schurSym R k μ.val :=
   Module.Basis.mk_apply (linearIndependent_schurSym R k) (top_le_span_schurSym R k) μ
 
 private theorem le_rowLen_zero_of_interlacedBy {μ ν : YoungDiagram} {d : ℕ}
@@ -360,8 +359,8 @@ theorem schubertIdeal_restrictScalars_eq_span (R : Type*) [CommRing R] (k m : �
       rw [← (schurSymBasis R k).linearCombination_repr a, Finsupp.linearCombination_apply,
         Finsupp.sum, Finset.sum_mul]
       refine Mgt.sum_mem fun ν _ ↦ ?_
-      rw [schurSymBasis_apply, smul_mul_assoc, mul_comm (schurSym R k ν.1)]
-      exact Mgt.smul_mem _ (hhsymm_mul_mem d hd ν.1)
+      rw [schurSymBasis_apply, smul_mul_assoc, mul_comm (schurSym R k ν.val)]
+      exact Mgt.smul_mem _ (hhsymm_mul_mem d hd ν.val)
     exact fun x hx ↦ by simpa only [one_mul] using hle hx 1
   · rw [Submodule.span_le]
     rintro _ ⟨μ, ⟨_, hrow⟩, rfl⟩
@@ -369,16 +368,16 @@ theorem schubertIdeal_restrictScalars_eq_span (R : Type*) [CommRing R] (k m : �
 
 private theorem linearIndependent_schubertClass (R : Type*) [CommRing R] (k m : ℕ) :
     LinearIndependent R
-      (fun lam : YoungDiagram.BoxDiagram k m ↦ schubertClass R k m lam.1) := by
+      (fun lam : YoungDiagram.BoxDiagram k m ↦ schubertClass R k m lam.val) := by
   classical
   rw [linearIndependent_iff']
   intro s c hc lam hlam
-  have hmem : ∑ ν ∈ s, c ν • schurSym R k ν.1 ∈ (schubertIdeal R k m).restrictScalars R := by
-    change ∑ ν ∈ s, c ν • schurSym R k ν.1 ∈ schubertIdeal R k m
+  have hmem : ∑ ν ∈ s, c ν • schurSym R k ν.val ∈ (schubertIdeal R k m).restrictScalars R := by
+    change ∑ ν ∈ s, c ν • schurSym R k ν.val ∈ schubertIdeal R k m
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.mkₐ_eq_mk R, map_sum]
     simpa only [map_smul, Ideal.Quotient.mkₐ_eq_mk, schubertClass_def] using hc
   rw [schubertIdeal_restrictScalars_eq_span] at hmem
-  let lamIdx : {μ : YoungDiagram // μ.colLen 0 ≤ k} := ⟨lam.1, lam.colLen_zero_le⟩
+  let lamIdx : {μ : YoungDiagram // μ.colLen 0 ≤ k} := ⟨lam.val, lam.colLen_zero_le⟩
   have hkill : ∀ x ∈ Submodule.span R
       {x : symmetricSubalgebra (Fin k) R |
         ∃ μ : YoungDiagram, (μ.colLen 0 ≤ k ∧ m < μ.rowLen 0) ∧ x = schurSym R k μ},
@@ -388,16 +387,16 @@ private theorem linearIndependent_schubertClass (R : Type*) [CommRing R] (k m : 
         rintro _ ⟨μ, ⟨hμcol, hμrow⟩, rfl⟩
         rw [← schurSymBasis_apply R k ⟨μ, hμcol⟩, Module.Basis.repr_self, Finsupp.single_apply]
         refine ite_eq_right fun heq ↦ ?_
-        have hμeq : μ = lam.1 := congrArg Subtype.val heq
+        have hμeq : μ = lam.val := (congrArg Subtype.val heq).symm
         subst hμeq; exact absurd (lam.rowLen_le 0) (not_le.mpr hμrow))
       (by simp)
-      (fun _ _ _ _ hy hz ↦ by rw [map_add, Finsupp.add_apply, hy, hz, add_zero])
-      (fun _ _ _ hy ↦ by rw [map_smul, Finsupp.smul_apply, hy, smul_zero]) hx
+      (fun _ _ _ _ hy hz ↦ by rw [map_add, add_apply, hy, hz, add_zero])
+      (fun _ _ _ hy ↦ by rw [map_smul, smul_apply, hy, smul_zero]) hx
   have hlhs := hkill _ hmem
-  have hsum_coord : (schurSymBasis R k).repr (∑ ν ∈ s, c ν • schurSym R k ν.1) lamIdx =
-      ∑ ν ∈ s, c ν • (schurSymBasis R k).repr (schurSym R k ν.1) lamIdx := by
-    change ((Finsupp.lapply lamIdx : (_ →₀ R) →ₗ[R] R).comp
-      (schurSymBasis R k).repr.toLinearMap) (∑ ν ∈ s, c ν • schurSym R k ν.1) = _
+  have hsum_coord : (schurSymBasis R k).repr (∑ ν ∈ s, c ν • schurSym R k ν.val) lamIdx =
+      ∑ ν ∈ s, c ν • (schurSymBasis R k).repr (schurSym R k ν.val) lamIdx := by
+    change ((FunLike.evalLinearMap R (_ →₀ R) lamIdx).comp
+      (schurSymBasis R k).repr.toLinearMap) (∑ ν ∈ s, c ν • schurSym R k ν.val) = _
     rw [map_sum]
     refine Finset.sum_congr rfl fun ν _ ↦ ?_
     rw [map_smul]; rfl
@@ -406,9 +405,9 @@ private theorem linearIndependent_schubertClass (R : Type*) [CommRing R] (k m : 
       smul_eq_mul, mul_one] at hlhs
     exact hlhs
   · intro ν _ hne
-    let νIdx : {μ : YoungDiagram // μ.colLen 0 ≤ k} := ⟨ν.1, ν.colLen_zero_le⟩
+    let νIdx : {μ : YoungDiagram // μ.colLen 0 ≤ k} := ⟨ν.val, ν.colLen_zero_le⟩
     have hne_idx : lamIdx ≠ νIdx := fun heq ↦ by
-      have hval : lam.1 = ν.1 :=
+      have hval : lam.val = ν.val :=
         congrArg (Subtype.val (p := fun μ : YoungDiagram ↦ μ.colLen 0 ≤ k)) heq
       exact hne (Subtype.ext hval.symm)
     rw [← schurSymBasis_apply R k νIdx, Module.Basis.repr_self,
@@ -417,16 +416,16 @@ private theorem linearIndependent_schubertClass (R : Type*) [CommRing R] (k m : 
 
 private theorem top_le_span_schubertClass (R : Type*) [CommRing R] (k m : ℕ) :
     ⊤ ≤ Submodule.span R
-      (Set.range fun lam : YoungDiagram.BoxDiagram k m ↦ schubertClass R k m lam.1) := by
+      (Set.range fun lam : YoungDiagram.BoxDiagram k m ↦ schubertClass R k m lam.val) := by
   intro q _
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
   rw [← Ideal.Quotient.mkₐ_eq_mk R, ← (schurSymBasis R k).linearCombination_repr a,
     Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
   refine Submodule.sum_mem _ fun μ _ ↦ ?_
   rw [schurSymBasis_apply, map_smul, Ideal.Quotient.mkₐ_eq_mk, ← schubertClass_def]
-  by_cases hrow : μ.1.rowLen 0 ≤ m
+  by_cases hrow : μ.val.rowLen 0 ≤ m
   · exact Submodule.smul_mem _ _
-      (Submodule.subset_span ⟨⟨μ.1, YoungDiagram.fitsInBox_iff.mpr ⟨μ.2, hrow⟩⟩, rfl⟩)
+      (Submodule.subset_span ⟨⟨μ.val, YoungDiagram.fitsInBox_iff.mpr ⟨μ.property, hrow⟩⟩, rfl⟩)
   · rw [schubertClass_eq_zero_of_not_fitsInBox
       (fun h ↦ hrow (YoungDiagram.fitsInBox_iff.mp h).2), smul_zero]
     exact Submodule.zero_mem _
@@ -440,7 +439,7 @@ noncomputable def schubertBasis (R : Type*) [CommRing R] (k m : ℕ) :
 /-- Evaluates `schubertBasis R k m` at `lam : YoungDiagram.BoxDiagram k m`. -/
 @[simp] theorem schubertBasis_apply (R : Type*) [CommRing R] (k m : ℕ)
     (lam : YoungDiagram.BoxDiagram k m) :
-    schubertBasis R k m lam = schubertClass R k m lam.1 :=
+    schubertBasis R k m lam = schubertClass R k m lam.val :=
   Module.Basis.mk_apply (linearIndependent_schubertClass R k m)
     (top_le_span_schubertClass R k m) lam
 
@@ -465,10 +464,10 @@ theorem borelQuotientAlgEquiv_mk (R : Type*) [CommRing R] (k m : ℕ)
 /-- **Giambelli's determinantal formula** in `SchubertRing R k m`: for `λ ∈ ℬ(k, m)`,
 `σ_λ = det(σ_{λ_i - i + j})_{0 ≤ i, j < k}`. -/
 theorem schubertClass_eq_det_specialSchubertClass (R : Type*) [CommRing R] {k m : ℕ}
-    (lam : YoungDiagram.BoxDiagram k m) : schubertClass R k m lam.1 =
+    (lam : YoungDiagram.BoxDiagram k m) : schubertClass R k m lam.val =
       (Matrix.of fun i j : Fin k ↦
-        specialSchubertClass R k m ((lam.1.rowLen i : ℤ) - (i : ℕ) + (j : ℕ))).det := by
-  rw [schubertClass_def, schurSym_eq_det_hsymmSym R k lam.1 lam.colLen_zero_le]
+        specialSchubertClass R k m ((lam.val.rowLen i : ℤ) - (i : ℕ) + (j : ℕ))).det := by
+  rw [schubertClass_def, schurSym_eq_det_hsymmSym R k lam.val lam.colLen_zero_le]
   simp only [Matrix.det_apply', Matrix.of_apply, map_sum, map_mul, map_intCast, map_prod,
     specialSchubertClass_def]
 
@@ -477,30 +476,31 @@ theorem schubertClass_eq_det_specialSchubertClass (R : Type*) [CommRing R] {k m 
 over all `ν ∈ ℬ(k, m)` of size `|λ| + r` interlacing `λ`. -/
 theorem specialSchubertClass_mul_schubertClass (R : Type*) [CommRing R] {k m : ℕ} (r : ℕ)
     (lam : YoungDiagram.BoxDiagram k m) :
-    specialSchubertClass R k m (r : ℤ) * schubertClass R k m lam.1 =
+    specialSchubertClass R k m (r : ℤ) * schubertClass R k m lam.val =
       ∑ ν ∈ Finset.univ.filter
           (fun ν : YoungDiagram.BoxDiagram k m ↦
-            ν.1.card = lam.1.card + r ∧ ν.1.InterlacedBy lam.1),
-        schubertClass R k m ν.1 := by
+            ν.val.card = lam.val.card + r ∧ ν.val.InterlacedBy lam.val),
+        schubertClass R k m ν.val := by
   classical
   rw [Finset.filter_congr_decidable]
-  have hpieri : hsymmSym R k (r : ℤ) * schurSym R k lam.1 =
+  have hpieri : hsymmSym R k (r : ℤ) * schurSym R k lam.val =
       ∑ μ ∈ Finset.univ.filter
-          (fun μ : (lam.1.card + r).Partition ↦ (YoungDiagram.ofPartition μ).InterlacedBy lam.1),
+          (fun μ : (lam.val.card +
+              r).Partition ↦ (YoungDiagram.ofPartition μ).InterlacedBy lam.val),
         schurSym R k (YoungDiagram.ofPartition μ) := by
     apply Subtype.ext
-    change TauCeti.hsymmInt (Fin k) R (r : ℤ) * TauCeti.diagramSchurPoly k R lam.1 =
+    change TauCeti.hsymmInt (Fin k) R (r : ℤ) * TauCeti.diagramSchurPoly k R lam.val =
       (Subalgebra.val (symmetricSubalgebra (Fin k) R)) _
     rw [TauCeti.hsymmInt_natCast, map_sum]
-    exact (TauCeti.hsymm_mul_diagramSchurPoly (N := k) (R := R) lam.1 r).trans
+    exact (TauCeti.hsymm_mul_diagramSchurPoly (N := k) (R := R) lam.val r).trans
       (Finset.sum_congr (by ext; simp) fun μ _ ↦ (coe_schurSym R k _).symm)
   rw [specialSchubertClass_def, schubertClass_def, ← map_mul, hpieri, map_sum]
   simp only [← schubertClass_def]
   let S := Finset.univ.filter
-    (fun μ : (lam.1.card + r).Partition ↦ (YoungDiagram.ofPartition μ).InterlacedBy lam.1)
+    (fun μ : (lam.val.card + r).Partition ↦ (YoungDiagram.ofPartition μ).InterlacedBy lam.val)
   change ∑ μ ∈ S, schubertClass R k m (YoungDiagram.ofPartition μ) = _
   rw [← Finset.sum_filter_add_sum_filter_not S
-    (fun μ : (lam.1.card + r).Partition ↦ (YoungDiagram.ofPartition μ).FitsInBox k m)]
+    (fun μ : (lam.val.card + r).Partition ↦ (YoungDiagram.ofPartition μ).FitsInBox k m)]
   have hzero : ∑ μ ∈ S.filter (fun μ ↦ ¬ (YoungDiagram.ofPartition μ).FitsInBox k m),
       schubertClass R k m (YoungDiagram.ofPartition μ) = 0 :=
     Finset.sum_eq_zero fun μ hμ ↦
@@ -516,57 +516,57 @@ theorem specialSchubertClass_mul_schubertClass (R : Type*) [CommRing R] {k m : �
     (fun _ _ _ _ heq ↦ YoungDiagram.ofPartition_injective (congrArg Subtype.val heq))
     (fun ν hν ↦ ?_) (fun _ _ ↦ rfl)
   obtain ⟨-, hcard, hint⟩ := Finset.mem_filter.mp hν
-  exact ⟨ν.1.toPartition hcard, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+  exact ⟨ν.val.toPartition hcard, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
     by rwa [YoungDiagram.ofPartition_toPartition]⟩,
-    by rw [YoungDiagram.ofPartition_toPartition]; exact ν.2⟩,
+    by rw [YoungDiagram.ofPartition_toPartition]; exact ν.property⟩,
     Subtype.ext (YoungDiagram.ofPartition_toPartition hcard)⟩
 
 /-- **Littlewood–Richardson multiplication** in `SchubertRing R k m`: for all `λ, μ ∈ ℬ(k, m)`,
 `σ_λ * σ_μ = ∑_{ν ∈ ℬ(k, m)} |LR(λ, ν, μ)| • σ_ν`. -/
 theorem schubertClass_mul_schubertClass (R : Type*) [CommRing R] {k m : ℕ}
     (lam mu : YoungDiagram.BoxDiagram k m) :
-    schubertClass R k m lam.1 * schubertClass R k m mu.1 =
+    schubertClass R k m lam.val * schubertClass R k m mu.val =
       ∑ ν : YoungDiagram.BoxDiagram k m,
-        (Nat.card (TauCeti.LRTableau lam.1 ν.1 mu.1) : R) • schubertClass R k m ν.1 := by
+        (Nat.card (TauCeti.LRTableau lam.val ν.val mu.val) : R) • schubertClass R k m ν.val := by
   classical
-  have hlr : schurSym R k lam.1 * schurSym R k mu.1 =
-      ∑ p : (lam.1.card + mu.1.card).Partition,
-        (Nat.card (TauCeti.LRTableau lam.1 (YoungDiagram.ofPartition p) mu.1) : R) •
+  have hlr : schurSym R k lam.val * schurSym R k mu.val =
+      ∑ p : (lam.val.card + mu.val.card).Partition,
+        (Nat.card (TauCeti.LRTableau lam.val (YoungDiagram.ofPartition p) mu.val) : R) •
           schurSym R k (YoungDiagram.ofPartition p) := by
     apply Subtype.ext
-    change TauCeti.diagramSchurPoly k R lam.1 * TauCeti.diagramSchurPoly k R mu.1 =
+    change TauCeti.diagramSchurPoly k R lam.val * TauCeti.diagramSchurPoly k R mu.val =
       (Subalgebra.val (symmetricSubalgebra (Fin k) R)) _
     rw [map_sum]
     refine (Finset.sum_congr rfl fun p _ ↦ ?_).symm.trans
       (TauCeti.diagramSchurPoly_mul_diagramSchurPoly_eq_sum_natCard_lrTableau
-        (N := k) (R := R) lam.1 mu.1).symm |>.symm
+        (N := k) (R := R) lam.val mu.val).symm |>.symm
     rw [map_smul, Subalgebra.val_apply, coe_schurSym, Nat.cast_smul_eq_nsmul]
   rw [schubertClass_def, schubertClass_def, ← Ideal.Quotient.mkₐ_eq_mk R, ← map_mul, hlr, map_sum]
   simp only [map_smul, Ideal.Quotient.mkₐ_eq_mk, ← schubertClass_def]
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun p : (lam.1.card + mu.1.card).Partition ↦ (YoungDiagram.ofPartition p).FitsInBox k m)]
+    (fun p : (lam.val.card + mu.val.card).Partition ↦ (YoungDiagram.ofPartition p).FitsInBox k m)]
   have hzero_out : ∑ p ∈ Finset.univ.filter
-        (fun p : (lam.1.card + mu.1.card).Partition ↦
+        (fun p : (lam.val.card + mu.val.card).Partition ↦
           ¬ (YoungDiagram.ofPartition p).FitsInBox k m),
-      (Nat.card (TauCeti.LRTableau lam.1 (YoungDiagram.ofPartition p) mu.1) : R) •
+      (Nat.card (TauCeti.LRTableau lam.val (YoungDiagram.ofPartition p) mu.val) : R) •
         schubertClass R k m (YoungDiagram.ofPartition p) = 0 :=
     Finset.sum_eq_zero fun p hp ↦ by
       rw [schubertClass_eq_zero_of_not_fitsInBox (Finset.mem_filter.mp hp).2, smul_zero]
   rw [hzero_out, add_zero]
   symm
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.1.card = lam.1.card + mu.1.card)]
+    (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.val.card = lam.val.card + mu.val.card)]
   have hzero_card : ∑ ν ∈ Finset.univ.filter
-        (fun ν : YoungDiagram.BoxDiagram k m ↦ ¬ ν.1.card = lam.1.card + mu.1.card),
-      (Nat.card (TauCeti.LRTableau lam.1 ν.1 mu.1) : R) • schubertClass R k m ν.1 = 0 :=
+        (fun ν : YoungDiagram.BoxDiagram k m ↦ ¬ ν.val.card = lam.val.card + mu.val.card),
+      (Nat.card (TauCeti.LRTableau lam.val ν.val mu.val) : R) • schubertClass R k m ν.val = 0 :=
     Finset.sum_eq_zero fun ν hν ↦ by
       have hempty := TauCeti.isEmpty_lrTableau_of_card_ne (Finset.mem_filter.mp hν).2
       rw [@Nat.card_of_isEmpty _ hempty, Nat.cast_zero, zero_smul]
   rw [hzero_card, add_zero]
   refine Finset.sum_bij
-    (fun ν hν ↦ ν.1.toPartition (Finset.mem_filter.mp hν).2)
+    (fun ν hν ↦ ν.val.toPartition (Finset.mem_filter.mp hν).2)
     (fun ν _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-      rw [YoungDiagram.ofPartition_toPartition]; exact ν.2⟩)
+      rw [YoungDiagram.ofPartition_toPartition]; exact ν.property⟩)
     (fun _ _ _ _ heq ↦ by
       have hdiag := congrArg YoungDiagram.ofPartition heq
       rw [YoungDiagram.ofPartition_toPartition, YoungDiagram.ofPartition_toPartition] at hdiag
@@ -590,17 +590,18 @@ theorem schubertDegree_def (R : Type*) [CommRing R] (k m : ℕ) :
 /-- Evaluates `schubertDegree R k m` on a basis Schubert class `σ_ν` as `δ_{ν, □_{k, m}}`. -/
 @[simp] theorem schubertDegree_schubertClass_boxDiagram (R : Type*) [CommRing R] {k m : ℕ}
     (ν : YoungDiagram.BoxDiagram k m) :
-    schubertDegree R k m (schubertClass R k m ν.1) =
+    schubertDegree R k m (schubertClass R k m ν.val) =
       if ν = YoungDiagram.BoxDiagram.boxTop k m then 1 else 0 := by
   classical
   rw [schubertDegree_def, ← schubertBasis_apply, Module.Basis.coord_apply,
     Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- **Unimodular Poincaré Intersection Duality** in `SchubertRing R k m`: for all
 `λ, μ ∈ ℬ(k, m)`, `deg_{k, m}(σ_λ * σ_{μ^∨}) = δ_{λ, μ}`. -/
 theorem schubertDegree_mul_dual (R : Type*) [CommRing R] {k m : ℕ}
     (lam mu : YoungDiagram.BoxDiagram k m) :
-    schubertDegree R k m (schubertClass R k m lam.1 * schubertClass R k m mu.dual.1) =
+    schubertDegree R k m (schubertClass R k m lam.val * schubertClass R k m mu.dual.val) =
       if lam = mu then 1 else 0 := by
   rw [schubertClass_mul_schubertClass, map_sum,
     Finset.sum_eq_single (YoungDiagram.BoxDiagram.boxTop k m)]
@@ -617,27 +618,27 @@ intersection satisfies `deg(σ_⊥ * σ_{□_{1, 1}}) = 1` and `deg(σ_⊥ * σ_
 theorem nontrivial_schubertRing_one_one (R : Type*) [CommRing R] [Nontrivial R] :
     Nontrivial (SchubertRing R 1 1) ∧
       schubertClass R 1 1 ⊥ ≠ 0 ∧
-      schubertClass R 1 1 (YoungDiagram.BoxDiagram.boxTop 1 1).1 ≠ 0 ∧
+      schubertClass R 1 1 (YoungDiagram.BoxDiagram.boxTop 1 1).val ≠ 0 ∧
       schubertDegree R 1 1
           (schubertClass R 1 1 ⊥ *
-            schubertClass R 1 1 (YoungDiagram.BoxDiagram.boxTop 1 1).1) = 1 ∧
+            schubertClass R 1 1 (YoungDiagram.BoxDiagram.boxTop 1 1).val) = 1 ∧
       schubertDegree R 1 1 (schubertClass R 1 1 ⊥ * schubertClass R 1 1 ⊥) = 0 := by
   let lam0 : YoungDiagram.BoxDiagram 1 1 := ⟨⊥, YoungDiagram.fitsInBox_bot 1 1⟩
   let lam1 : YoungDiagram.BoxDiagram 1 1 := YoungDiagram.BoxDiagram.boxTop 1 1
   have hne : lam0 ≠ lam1 := fun h ↦ by
-    have hrow := congrArg (fun d : YoungDiagram.BoxDiagram 1 1 ↦ d.1.rowLen 0) h
+    have hrow := congrArg (fun d : YoungDiagram.BoxDiagram 1 1 ↦ d.val.rowLen 0) h
     simp [lam0, lam1] at hrow
   have hdeg1 : schubertDegree R 1 1
-      (schubertClass R 1 1 ⊥ * schubertClass R 1 1 lam1.1) = 1 := by
+      (schubertClass R 1 1 ⊥ * schubertClass R 1 1 lam1.val) = 1 := by
     rw [schubertClass_bot, one_mul, schubertDegree_schubertClass_boxDiagram R lam1, ite_eq_left rfl]
   have hdeg0 : schubertDegree R 1 1 (schubertClass R 1 1 ⊥ * schubertClass R 1 1 ⊥) = 0 := by
-    have hmul : schubertClass R 1 1 ⊥ * schubertClass R 1 1 ⊥ = schubertClass R 1 1 lam0.1 := by
+    have hmul : schubertClass R 1 1 ⊥ * schubertClass R 1 1 ⊥ = schubertClass R 1 1 lam0.val := by
       simp [lam0]
     rw [hmul, schubertDegree_schubertClass_boxDiagram R lam0, ite_eq_right hne]
   have hbot : schubertClass R 1 1 ⊥ ≠ 0 := fun h ↦ by
     rw [h, zero_mul, map_zero] at hdeg1
     exact zero_ne_one hdeg1
-  have htop : schubertClass R 1 1 lam1.1 ≠ 0 := fun h ↦ by
+  have htop : schubertClass R 1 1 lam1.val ≠ 0 := fun h ↦ by
     rw [h, mul_zero, map_zero] at hdeg1
     exact zero_ne_one hdeg1
   exact ⟨⟨⟨schubertClass R 1 1 ⊥, 0, hbot⟩⟩, hbot, htop, hdeg1, hdeg0⟩
@@ -645,27 +646,6 @@ theorem nontrivial_schubertRing_one_one (R : Type*) [CommRing R] [Nontrivial R] 
 end MvPolynomial
 
 /-! ### BGG divided-difference Leibniz formula and Chevalley's cap-product rule -/
-
-namespace SymmetricAlgebra
-
-/-- The degree-`0` augmentation `ε : Sym_R(M) →ₐ[R] R` sending `ι_M(x) ↦ 0`. -/
-noncomputable def augmentation (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M] :
-    SymmetricAlgebra R M →ₐ[R] R := SymmetricAlgebra.lift (0 : M →ₗ[R] R)
-
-/-- Unfolds `SymmetricAlgebra.augmentation`. -/
-theorem augmentation_def (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M] :
-    augmentation R M = SymmetricAlgebra.lift (0 : M →ₗ[R] R) := (rfl)
-
-/-- The augmentation `SymmetricAlgebra.augmentation` vanishes on generators `ι x`. -/
-@[simp, grind =] theorem augmentation_ι (R : Type*) [CommSemiring R] {M : Type*} [AddCommMonoid M]
-    [Module R M] (x : M) : augmentation R M (SymmetricAlgebra.ι R M x) = 0 := by simp [augmentation]
-
-/-- `SymmetricAlgebra.augmentation` acts as the identity on `algebraMap R`. -/
-@[grind =] theorem augmentation_algebraMap (R M : Type*) [CommSemiring R] [AddCommMonoid M]
-    [Module R M] (r : R) : augmentation R M (algebraMap R (SymmetricAlgebra R M) r) = r :=
-  AlgHom.commutes (augmentation R M) r
-
-end SymmetricAlgebra
 
 namespace RootPairing
 
@@ -732,13 +712,14 @@ theorem rootDividedDifference_ι_mul (i : ι)
 noncomputable def wordDividedDifference
     (ω : List {i : ι // IsLeftRegular (SymmetricAlgebra.ι R M (P.root i))}) :
     SymmetricAlgebra R M →ₗ[R] SymmetricAlgebra R M :=
-  ω.foldr (fun j acc ↦ (P.rootDividedDifference j.1 j.2).comp acc) LinearMap.id
+  ω.foldr (fun j acc ↦ (P.rootDividedDifference j.val j.property).comp acc) LinearMap.id
 
 /-- Unfolds `RootPairing.wordDividedDifference`. -/
 theorem wordDividedDifference_def
     (ω : List {i : ι // IsLeftRegular (SymmetricAlgebra.ι R M (P.root i))}) :
     P.wordDividedDifference ω =
-      ω.foldr (fun j acc ↦ (P.rootDividedDifference j.1 j.2).comp acc) LinearMap.id := (rfl)
+      ω.foldr (fun j acc ↦ (P.rootDividedDifference j.val j.property).comp acc) LinearMap.id :=
+          (rfl)
 
 /-- The divided-difference operator along the empty word is the identity map. -/
 @[simp] theorem wordDividedDifference_nil : P.wordDividedDifference [] = LinearMap.id := (rfl)
@@ -748,7 +729,7 @@ theorem wordDividedDifference_def
     (j : {i : ι // IsLeftRegular (SymmetricAlgebra.ι R M (P.root i))})
     (ω : List {i : ι // IsLeftRegular (SymmetricAlgebra.ι R M (P.root i))}) :
     P.wordDividedDifference (j :: ω) =
-      (P.rootDividedDifference j.1 j.2).comp (P.wordDividedDifference ω) := (rfl)
+      (P.rootDividedDifference j.val j.property).comp (P.wordDividedDifference ω) := (rfl)
 
 /-- Evaluates `RootPairing.wordDividedDifference` on a `cons` word `j :: ω`. -/
 theorem wordDividedDifference_cons_apply
@@ -756,7 +737,7 @@ theorem wordDividedDifference_cons_apply
     (ω : List {i : ι // IsLeftRegular (SymmetricAlgebra.ι R M (P.root i))})
     (p : SymmetricAlgebra R M) :
     P.wordDividedDifference (j :: ω) p =
-      P.rootDividedDifference j.1 j.2 (P.wordDividedDifference ω p) := (rfl)
+      P.rootDividedDifference j.val j.property (P.wordDividedDifference ω p) := (rfl)
 
 /-- Product of reflections `s_{i_1} ⋯ s_{i_m} : M ≃ₗ[R] M` along a word of root indices. -/
 def wordReflection (ω : List ι) : M ≃ₗ[R] M :=
@@ -805,7 +786,7 @@ theorem wordDividedDifference_ι_mul
       SymmetricAlgebra.ι R M (P.wordReflection (ω.map Subtype.val) lam) *
         P.wordDividedDifference ω f +
       ∑ r : Fin ω.length,
-        P.coroot' (ω[r.val]).1
+        P.coroot' (ω[r.val]).val
           (P.wordReflection ((ω.drop (r.val + 1)).map Subtype.val) lam) •
           P.wordDividedDifference (ω.eraseIdx r.val) f := by
   induction ω with
@@ -814,18 +795,18 @@ theorem wordDividedDifference_ι_mul
     rw [wordDividedDifference_cons_apply, ih, map_add, P.rootDividedDifference_ι_mul, map_sum,
       List.map_cons, wordReflection_cons]
     have hsum : ∑ r : Fin (j :: ω).length,
-        P.coroot' ((j :: ω)[r.val]).1
+        P.coroot' ((j :: ω)[r.val]).val
           (P.wordReflection (((j :: ω).drop (r.val + 1)).map Subtype.val) lam) •
           P.wordDividedDifference ((j :: ω).eraseIdx r.val) f =
-        P.coroot' j.1 (P.wordReflection (ω.map Subtype.val) lam) •
+        P.coroot' j.val (P.wordReflection (ω.map Subtype.val) lam) •
           P.wordDividedDifference ω f +
         ∑ x : Fin ω.length,
-          P.rootDividedDifference j.1 j.2
-            (P.coroot' (ω[x.val]).1
+          P.rootDividedDifference j.val j.property
+            (P.coroot' (ω[x.val]).val
               (P.wordReflection ((ω.drop (x.val + 1)).map Subtype.val) lam) •
               P.wordDividedDifference (ω.eraseIdx x.val) f) := by
       let g : Fin (ω.length + 1) → SymmetricAlgebra R M := fun r ↦
-        P.coroot' ((j :: ω)[r.val]).1
+        P.coroot' ((j :: ω)[r.val]).val
           (P.wordReflection (((j :: ω).drop (r.val + 1)).map Subtype.val) lam) •
           P.wordDividedDifference ((j :: ω).eraseIdx r.val) f
       change ∑ r : Fin (ω.length + 1), g r = _
@@ -836,26 +817,26 @@ theorem wordDividedDifference_ι_mul
         List.eraseIdx_cons_succ, wordDividedDifference_cons_apply]
     rw [hsum, wordDividedDifference_cons_apply]; abel
 
-/-- **Chevalley's Cap-Product Formula**: applying the degree-`0` augmentation `ε` to the BGG
-Leibniz identity gives
+/-- **Chevalley's Cap-Product Formula**: applying the degree-`0` augmentation
+`SymmetricAlgebra.algebraMapInv` to the BGG Leibniz identity gives
 `ε(δ_ω(ι_M(λ) * f)) = ∑_{r = 0}^{m - 1} ⟨λ, u_r^{-1}(α_{i_r}^∨)⟩ ε(δ_{ω^{(r)}}(f))`. -/
-theorem augmentation_wordDividedDifference_ι_mul
+theorem algebraMapInv_wordDividedDifference_ι_mul
     (ω : List {i : ι // IsLeftRegular (SymmetricAlgebra.ι R M (P.root i))})
     (lam : M) (f : SymmetricAlgebra R M) :
-    SymmetricAlgebra.augmentation R M
+    SymmetricAlgebra.algebraMapInv
         (P.wordDividedDifference ω (SymmetricAlgebra.ι R M lam * f)) =
       ∑ r : Fin ω.length,
         P.toLinearMap lam
           ((P.flip.wordReflection ((ω.drop (r.val + 1)).map Subtype.val)).symm
-            (P.coroot (ω[r.val]).1)) *
-          SymmetricAlgebra.augmentation R M
+            (P.coroot (ω[r.val]).val)) *
+          SymmetricAlgebra.algebraMapInv
             (P.wordDividedDifference (ω.eraseIdx r.val) f) := by
-  rw [P.wordDividedDifference_ι_mul, map_add, map_mul, SymmetricAlgebra.augmentation_ι,
+  rw [P.wordDividedDifference_ι_mul, map_add, map_mul, SymmetricAlgebra.algebraMapInv_ι,
     zero_mul, zero_add, map_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [map_smul, smul_eq_mul]; congr 1
   change P.toLinearMap (P.wordReflection ((ω.drop (r.val + 1)).map Subtype.val) lam)
-    (P.coroot (ω[r.val]).1) = _
+    (P.coroot (ω[r.val]).val) = _
   exact P.toLinearMap_wordReflection_eq _ lam _
 
 end BGG

@@ -48,6 +48,12 @@ pure-cubic specializations at the lemniscatic modulus `k = √2 / 2`.
   `TauCeti.Real.iteratedDeriv_two_jacobiNc_lemniscatic`,
   `TauCeti.Real.iteratedDeriv_two_jacobiDs_lemniscatic`: lemniscatic cubic ODEs and concrete
   evaluations.
+
+## References
+
+* Sirendaoreji, *Exponential--Weierstrass type, exponential--Jacobi type and solitary type
+  solutions to some conformable fractional equations*, arXiv:2011.05635 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -113,7 +119,7 @@ theorem jacobiSn_eq_zero_iff {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} :
     jacobiSn k u = 0 ↔ ∃ n : ℤ, u = 2 * n * legendreK k := by
   rw [jacobiSn_def, sin_eq_zero_iff]
   refine exists_congr fun n ↦ ?_
-  rw [eq_comm, jacobiAm_eq_iff hk, legendreF_int_mul_pi hk, eq_comm]
+  rw [eq_comm, jacobiAm_eq_iff hk, legendreF_int_mul_pi, eq_comm]
 
 /-- For `k ^ 2 < 1`, `cn(u, k) = 0` if and only if `u = (2 n + 1) K(k)` for some `n : ℤ`. -/
 theorem jacobiCn_eq_zero_iff {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} :

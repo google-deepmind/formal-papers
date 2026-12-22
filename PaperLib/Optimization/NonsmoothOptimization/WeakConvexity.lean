@@ -9,6 +9,7 @@ public import PaperLib.Optimization.VariationalAnalysis.ClarkeCalculus
 
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.GradientFlow.MoreauYosida.Convex
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 
 /-!
@@ -19,6 +20,11 @@ generalized gradients (`clarkeGradSet`), equivalence with strong subdifferential
 hypomonotonicity (`isWeaklyConvex_tfae`), differentiable Moreau envelopes and proximal bounds
 via `TauCeti.moreauEnvelope`/`TauCeti.proximalMap`, approximate Clarke and Goldstein stationarity,
 and the Tian--Zhang--Zhang separation witness on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Ganzhao Yuan, *Coordinate Descent Methods for Fractional Minimization*, arXiv:2201.12691
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -347,7 +353,7 @@ theorem clarkeGradSet_eq_subdifferential_of_convexOn {f : E → ℝ} {x : E}
   ext v; rw [mem_clarkeGradSet_iff, VariationalAnalysis.clarkeSubdiff_eq_subdifferential_of_convexOn
     hf hcont, TauCeti.mem_subdifferential_coe_iff, TauCeti.mem_subdifferential_coe_iff]
   exact forall_congr' fun _ ↦ by
-    simp [VariationalAnalysis.evalPairing_apply, InnerProductSpace.toDual_apply_apply,
+    simp [LinearMap.flip_apply, topDualPairing_apply, InnerProductSpace.toDual_apply_apply,
       innerₗ_apply_apply, real_inner_comm]
 
 omit [CompleteSpace E] in
@@ -579,9 +585,9 @@ private lemma moreauEnvelope_eq_shifted_weak {ρ : ℝ} {f : E → ℝ} {γ : �
 theorem existsUnique_mem_moreauYosidaResolvent_of_isWeaklyConvex {ρ : ℝ} {f : E → ℝ} {γ : ℝ≥0}
     (hf : IsWeaklyConvex ρ f) (hcont : Continuous f) (hγ : 0 < γ) (hργ : 0 < 1 - ρ * (γ : ℝ))
     (x : E) : ∃! p : E, p ∈ TauCeti.moreauYosidaResolvent (fun z ↦ (f z : EReal)) γ x :=
-  TauCeti.existsUnique_mem_moreauYosidaResolvent_of_geodesicallyConvex
-    (TauCeti.isProper_coe f) (continuous_coe_real_ereal.comp hcont).lowerSemicontinuous
-    hf.geodesicallyConvex hγ (by linarith) x
+  hf.geodesicallyConvex.existsUnique_mem_moreauYosidaResolvent
+    (continuous_coe_real_ereal.comp hcont).lowerSemicontinuous
+    (EReal.coe_ne_top (f x)) (EReal.coe_ne_bot (f x)) hγ (by linarith) x
 
 /-- Under the weakly convex Moreau hypotheses, `proximalMap` lies in `moreauYosidaResolvent`. -/
 theorem proximalMap_mem_moreauYosidaResolvent_of_isWeaklyConvex {ρ : ℝ} {f : E → ℝ} {γ : ℝ≥0}

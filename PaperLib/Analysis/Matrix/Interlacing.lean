@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 
@@ -32,8 +33,8 @@ Courant-Fischer min-max and max-min functionals with exact pullback along inject
 
 ## Source correspondence
 
-- `\label{def:matrix-interlacing-asc-rayleigh}`: `IsHermitian.eigenvaluesInc`, `rayleighQuotient`.
-- `\label{prop:matrix-interlacing-asc-rayleigh}`: `IsHermitian.eigenvaluesInc_mono`,
+- `IsHermitian.eigenvaluesInc`, `rayleighQuotient`.
+- `IsHermitian.eigenvaluesInc_mono`,
   `eigenvaluesInc_congr`, `eigenvaluesInc_diagonal`, `eigenvaluesInc_reindex`,
   `eigenvaluesInc_conjTranspose_mul_mul_of_unitary`, `eigenvaluesInc_neg`,
   `PosSemidef.eigenvaluesInc_nonneg`, `rayleighQuotient_smul`,
@@ -41,14 +42,14 @@ Courant-Fischer min-max and max-min functionals with exact pullback along inject
   `rayleighQuotient_le_of_le_smul`, `rayleighQuotient_conjTranspose_mul_mul`,
   `eigenvaluesInc_zero_le_rayleighQuotient`, `rayleighQuotient_le_eigenvaluesInc_last`,
   `bddBelow_rayleighQuotient`, `bddAbove_rayleighQuotient`.
-- `\label{def:matrix-interlacing-predicates}`: `Interlaces`, `TightlyInterlaces`, `StepInterlaces`.
-- `\label{thm:matrix-interlacing-cauchy-poincare}`: `Interlaces.refl`, `trans`,
+- `Interlaces`, `TightlyInterlaces`, `StepInterlaces`.
+- `Interlaces.refl`, `trans`,
   `interlaces_of_chain`, `Interlaces.reindex`, `submatrix`, `of_isometry`,
   `conjTranspose_mul_mul`, `TightlyInterlaces.interlaces`, `refl`, `StepInterlaces.interlaces`,
   `stepInterlaces_iff_card_succ_eq_and_interlaces`.
-- `\label{def:matrix-interlacing-minmax-functionals}`: `subspaceSupNonZero`, `subspaceInfNonZero`,
+- `subspaceSupNonZero`, `subspaceInfNonZero`,
   `minMaxFunctional`, `maxMinFunctional`, `minMaxSubspaceFunctional`, `maxMinSubspaceFunctional`.
-- `\label{thm:matrix-interlacing-courant-fischer}`: `subspaceInfNonZero_neg`,
+- `subspaceInfNonZero_neg`,
   `maxMinSubspaceFunctional_neg`, `minMaxSubspaceFunctional_neg`, `maxMinFunctional_neg`,
   `eigenvaluesInc_eq_maxMinFunctional`, `eigenvaluesInc_eq_minMaxFunctional`,
   `minMaxFunctional_le_minMaxSubspaceFunctional`, `maxMinSubspaceFunctional_le_maxMinFunctional`,
@@ -57,7 +58,7 @@ Courant-Fischer min-max and max-min functionals with exact pullback along inject
   `maxMinSubspaceFunctional_map_of_injective`, `minMaxSubspaceFunctional_range`,
   `maxMinSubspaceFunctional_range`, `minMaxSubspaceFunctional_map_linearEquiv`,
   `maxMinSubspaceFunctional_map_linearEquiv`, `Interlaces.of_rayleighQuotient_bounds`.
-- `\label{prop:matrix-interlacing-witnesses}`: `exists_tightlyInterlaces_fin_two`,
+- `exists_tightlyInterlaces_fin_two`,
   `exists_interlaces_and_not_tightlyInterlaces_fin_two`, `exists_not_interlaces_fin_two`,
   `exists_pointwiseEndpoint_and_not_tightlyInterlaces_fin_three`.
 -/
@@ -113,24 +114,14 @@ theorem IsHermitian.eigenvaluesInc_diagonal {k : ℕ} {d : Fin k → ℝ} (hd : 
       D, diagonal_mulVec_single, mul_one, Pi.single_apply, μ]
     split_ifs <;> simp
   have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hD) finrank_euclideanSpace w
+    (isSymmetric_toEuclideanLin_iff.mpr hD) finrank_euclideanSpace w.toBasis
     (fun _ _ hrs ↦ hd (by simpa only [Fin.le_def, Fin.val_cast] using Fin.rev_le_rev.mpr hrs)) hw
   simpa only [eigenvaluesInc_def, IsHermitian.eigenvalues₀, μ, Fin.rev_rev] using congrFun heq i.rev
 
 /-- Negating a Hermitian matrix reverses and negates its ascending eigenvalue list. -/
 theorem IsHermitian.eigenvaluesInc_neg {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     (j : Fin (Fintype.card n)) : hA.neg.eigenvaluesInc j = -hA.eigenvaluesInc j.rev := by
-  have hT := isSymmetric_toEuclideanLin_iff.mpr hA
-  set w := (hT.eigenvectorBasis finrank_euclideanSpace).reindex Fin.revPerm
-  set μ : Fin (Fintype.card n) → ℝ := fun r ↦ -hA.eigenvalues₀ r.rev
-  have hw : ∀ r, (-A).toEuclideanLin (w r) = (μ r : 𝕜) • w r := fun r ↦ by
-    simp only [w, OrthonormalBasis.reindex_apply, Fin.revPerm_symm, Fin.revPerm_apply,
-      map_neg, LinearMap.neg_apply, hT.apply_eigenvectorBasis finrank_euclideanSpace r.rev,
-      μ, IsHermitian.eigenvalues₀, neg_smul]
-  have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hA.neg) finrank_euclideanSpace w
-    (fun _ _ hrs ↦ neg_le_neg (hA.eigenvalues₀_antitone (Fin.rev_le_rev.mpr hrs))) hw
-  simpa only [eigenvaluesInc_def, IsHermitian.eigenvalues₀, μ, Fin.rev_rev] using congrFun heq j.rev
+  simpa only [eigenvaluesInc_def, Fin.rev_rev] using hA.eigenvalues₀_neg j.rev
 
 /-- Every ascending eigenvalue of a positive semidefinite matrix is nonnegative. -/
 theorem PosSemidef.eigenvaluesInc_nonneg {A : Matrix n n 𝕜} (hA : A.PosSemidef)
@@ -145,31 +136,24 @@ section Interlacing
 variable {𝕜 l m n : Type*} [RCLike 𝕜] [Fintype l] [DecidableEq l]
   [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
-private noncomputable def toEuclideanLinearIsometry {U : Matrix n m 𝕜} (hU : Uᴴ * U = 1) :
-    EuclideanSpace 𝕜 m →ₗᵢ[𝕜] EuclideanSpace 𝕜 n :=
-  LinearMap.isometryOfInner (toEuclideanLin U) fun x y ↦ by
-    rw [← LinearMap.adjoint_inner_right, ← toEuclideanLin_conjTranspose_eq_adjoint]
-    change ⟪x, (toEuclideanLin Uᴴ ∘ₗ toEuclideanLin U) y⟫_𝕜 = ⟪x, y⟫_𝕜
-    rw [toEuclideanLin, toEuclideanLin, ← toLpLin_mul_same, hU, toLpLin_one, LinearMap.id_apply]
-
 /-- Eigenvalue interlacing: `|m| ≤ |n|` and `λᵢ(A) ≤ λᵢ(B) ≤ λ_{i + (|n| - |m|)}(A)` for all
 `i : Fin |m|`. -/
 def Interlaces {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     (hB : B.IsHermitian) (hA : A.IsHermitian) : Prop :=
   ∃ hcard : Fintype.card m ≤ Fintype.card n, ∀ i : Fin (Fintype.card m),
     hA.eigenvaluesInc (Fin.castLE hcard i) ≤ hB.eigenvaluesInc i ∧
-    hB.eigenvaluesInc i ≤ hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩
+    hB.eigenvaluesInc i ≤ hA.eigenvaluesInc ⟨i.val + (Fintype.card n - Fintype.card m), by omega⟩
 
 /-- Tight eigenvalue interlacing (Haemers): `|m| ≤ |n|` and there exists a threshold `k ≤ |m|`
 such that `λᵢ(B) = λᵢ(A)` for `i < k` and `λᵢ(B) = λ_{i + (|n| - |m|)}(A)` for `k ≤ i`. -/
 def TightlyInterlaces {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     (hB : B.IsHermitian) (hA : A.IsHermitian) : Prop :=
   ∃ hcard : Fintype.card m ≤ Fintype.card n, ∃ k ≤ Fintype.card m,
-    (∀ i : Fin (Fintype.card m), i.1 < k →
+    (∀ i : Fin (Fintype.card m), i.val < k →
       hB.eigenvaluesInc i = hA.eigenvaluesInc (Fin.castLE hcard i)) ∧
-    (∀ i : Fin (Fintype.card m), k ≤ i.1 →
+    (∀ i : Fin (Fintype.card m), k ≤ i.val →
       hB.eigenvaluesInc i =
-        hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩)
+        hA.eigenvaluesInc ⟨i.val + (Fintype.card n - Fintype.card m), by omega⟩)
 
 /-- Single-step (codimension-one) eigenvalue interlacing: `|m| + 1 = |n|` and
 `λᵢ(A) ≤ λᵢ(B) ≤ λ_{i+1}(A)` for all `i : Fin |m|`. -/
@@ -184,7 +168,8 @@ theorem interlaces_iff {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     (hB : B.IsHermitian) (hA : A.IsHermitian) :
     Interlaces hB hA ↔ ∃ hcard : Fintype.card m ≤ Fintype.card n, ∀ i : Fin (Fintype.card m),
       hA.eigenvaluesInc (Fin.castLE hcard i) ≤ hB.eigenvaluesInc i ∧
-      hB.eigenvaluesInc i ≤ hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩ :=
+      hB.eigenvaluesInc i ≤
+        hA.eigenvaluesInc ⟨i.val + (Fintype.card n - Fintype.card m), by omega⟩ :=
   Iff.rfl
 
 theorem Interlaces.card_le {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
@@ -198,8 +183,8 @@ theorem Interlaces.le_eigenvaluesInc {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
 theorem Interlaces.eigenvaluesInc_le {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     {hB : B.IsHermitian} {hA : A.IsHermitian} (h : Interlaces hB hA) (i : Fin (Fintype.card m)) :
     hB.eigenvaluesInc i ≤
-      hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by
-        have := i.2; have := h.card_le; omega⟩ := (h.2 i).2
+      hA.eigenvaluesInc ⟨i.val + (Fintype.card n - Fintype.card m), by
+        have := i.isLt; have := h.card_le; omega⟩ := (h.2 i).2
 
 private lemma interlaces_of_eigenvalues₀ {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     {hB : B.IsHermitian} {hA : A.IsHermitian} (hcard : Fintype.card m ≤ Fintype.card n)
@@ -210,10 +195,10 @@ private lemma interlaces_of_eigenvalues₀ {B : Matrix m m 𝕜} {A : Matrix n n
   refine ⟨hcard, fun i ↦ ⟨?_, ?_⟩⟩
   · rw [IsHermitian.eigenvaluesInc_def, IsHermitian.eigenvaluesInc_def]
     refine (le_of_eq (congrArg hA.eigenvalues₀ (Fin.ext ?_))).trans (hlow i.rev)
-    simp only [Fin.val_rev, Fin.val_castLE, Fin.val_cast, Fin.val_addNat]; have := i.2; omega
+    simp only [Fin.val_rev, Fin.val_castLE, Fin.val_cast, Fin.val_addNat]; have := i.isLt; omega
   · rw [IsHermitian.eigenvaluesInc_def, IsHermitian.eigenvaluesInc_def]
     refine (hup i.rev).trans (le_of_eq (congrArg hA.eigenvalues₀ (Fin.ext ?_)))
-    simp only [Fin.val_rev, Fin.val_castLE]; have := i.2; omega
+    simp only [Fin.val_rev, Fin.val_castLE]; have := i.isLt; omega
 
 /-- **Operator-isometry interlacing**: if a Hermitian matrix `B` is the compression of a Hermitian
 matrix `A` along a linear isometry `ι`, then `B` interlaces `A`. -/
@@ -245,10 +230,8 @@ theorem Interlaces.conjTranspose_mul_mul {A : Matrix n n 𝕜} (hA : A.IsHermiti
     {U : Matrix n m 𝕜} (hU : Uᴴ * U = 1) :
     Interlaces (isHermitian_conjTranspose_mul_mul U hA) hA :=
   Interlaces.of_isometry (isHermitian_conjTranspose_mul_mul U hA) hA
-    (toEuclideanLinearIsometry hU) fun x ↦ by
-      change ⟪(Uᴴ * A * U).toEuclideanLin x, x⟫_𝕜 =
-        ⟪A.toEuclideanLin (U.toEuclideanLin x), U.toEuclideanLin x⟫_𝕜
-      rw [← inner_conj_symm, ← inner_toEuclideanLin_toEuclideanLin, inner_conj_symm]
+    (toEuclideanLinearIsometry hU) fun x ↦
+      (inner_toEuclideanLin_toEuclideanLinearIsometry hU A x).symm
 
 /-- Reindexing a Hermitian matrix by an index equivalence preserves its ascending eigenvalues. -/
 theorem IsHermitian.eigenvaluesInc_reindex {A : Matrix n n 𝕜} (hA : A.IsHermitian) (e : n ≃ m)
@@ -285,7 +268,7 @@ theorem Interlaces.trans {C : Matrix l l 𝕜} {B : Matrix m m 𝕜} {A : Matrix
   refine ⟨hCB.card_le.trans hBA.card_le, fun i ↦
     ⟨(hBA.le_eigenvaluesInc _).trans (hCB.le_eigenvaluesInc i), ?_⟩⟩
   set j : Fin (Fintype.card m) :=
-    ⟨i.1 + (Fintype.card m - Fintype.card l), by have := i.2; have := hCB.card_le; omega⟩
+    ⟨i.val + (Fintype.card m - Fintype.card l), by have := i.isLt; have := hCB.card_le; omega⟩
   exact (hCB.eigenvaluesInc_le i).trans ((hBA.eigenvaluesInc_le j).trans (le_of_eq
     (congrArg hA.eigenvaluesInc (Fin.ext (by
       have := hCB.card_le; have := hBA.card_le; simp only [j]; omega)))))
@@ -321,11 +304,11 @@ theorem Interlaces.reindex {m' n' : Type*} [Fintype m'] [DecidableEq m']
 theorem tightlyInterlaces_iff {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     (hB : B.IsHermitian) (hA : A.IsHermitian) :
     TightlyInterlaces hB hA ↔ ∃ hcard : Fintype.card m ≤ Fintype.card n, ∃ k ≤ Fintype.card m,
-      (∀ i : Fin (Fintype.card m), i.1 < k →
+      (∀ i : Fin (Fintype.card m), i.val < k →
         hB.eigenvaluesInc i = hA.eigenvaluesInc (Fin.castLE hcard i)) ∧
-      (∀ i : Fin (Fintype.card m), k ≤ i.1 →
+      (∀ i : Fin (Fintype.card m), k ≤ i.val →
         hB.eigenvaluesInc i =
-          hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩) :=
+          hA.eigenvaluesInc ⟨i.val + (Fintype.card n - Fintype.card m), by omega⟩) :=
   Iff.rfl
 
 theorem TightlyInterlaces.card_le {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
@@ -339,10 +322,10 @@ theorem TightlyInterlaces.interlaces {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
   rcases h with ⟨hcard, k, _, hbot, htop⟩
   refine ⟨hcard, fun i ↦ ?_⟩
   have hmono : hA.eigenvaluesInc (Fin.castLE hcard i) ≤
-      hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by
-        have := i.2; omega⟩ :=
+      hA.eigenvaluesInc ⟨i.val + (Fintype.card n - Fintype.card m), by
+        have := i.isLt; omega⟩ :=
     hA.eigenvaluesInc_mono (by simp only [Fin.le_def, Fin.val_castLE]; omega)
-  rcases lt_or_ge i.1 k with hik | hki
+  rcases lt_or_ge i.val k with hik | hki
   · have hlow := hbot i hik
     exact ⟨hlow.symm.le, hlow.symm ▸ hmono⟩
   · have hhigh := htop i hki
@@ -351,7 +334,7 @@ theorem TightlyInterlaces.interlaces {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
 /-- Every Hermitian matrix tightly interlaces itself. -/
 theorem TightlyInterlaces.refl {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
     TightlyInterlaces hA hA :=
-  ⟨le_rfl, Fintype.card n, le_rfl, fun _ _ ↦ rfl, fun i hi ↦ absurd i.2 (not_lt.mpr hi)⟩
+  ⟨le_rfl, Fintype.card n, le_rfl, fun _ _ ↦ rfl, fun i hi ↦ absurd i.isLt (not_lt.mpr hi)⟩
 
 @[simp, grind =]
 theorem stepInterlaces_iff {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
@@ -490,7 +473,7 @@ theorem IsHermitian.eigenvaluesInc_zero_le_rayleighQuotient [DecidableEq n] [Non
         rw [← Finset.mul_sum, hsum, mul_one]
     _ ≤ ∑ i : Fin (Fintype.card n), hA.eigenvalues₀ i * ‖b.repr u i‖ ^ 2 :=
         Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right
-          (hA.eigenvalues₀_antitone (by rw [Fin.le_def, Fin.val_rev]; have := i.2; dsimp; omega))
+          (hA.eigenvalues₀_antitone (by rw [Fin.le_def, Fin.val_rev]; have := i.isLt; dsimp; omega))
           (sq_nonneg _)
 
 /-- Every Rayleigh quotient of a real symmetric matrix at a nonzero vector is at most its largest
@@ -641,7 +624,7 @@ private lemma exists_submodule_le_finrank_eq (B : Submodule ℝ (n → ℝ)) {k 
   obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank hk
   have hv' := hv.map' B.subtype (Submodule.ker_subtype _)
   exact ⟨Submodule.span ℝ (Set.range (B.subtype ∘ v)),
-    Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (v j).2),
+    Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (v j).property),
     by rw [finrank_span_eq_card hv', Fintype.card_fin]⟩
 
 /-- **Ascending Courant-Fischer max-min theorem**: for a real symmetric matrix `A`, the `j`-th
@@ -649,12 +632,12 @@ ascending eigenvalue equals the max-min of its Rayleigh quotient over subspaces 
 `|n| - j`. -/
 theorem IsHermitian.eigenvaluesInc_eq_maxMinFunctional [Fintype n] [DecidableEq n]
     {A : Matrix n n ℝ} (hA : A.IsHermitian) (j : Fin (Fintype.card n)) :
-    hA.eigenvaluesInc j = maxMinFunctional (rayleighQuotient A) (Fintype.card n - j.1) := by
+    hA.eigenvaluesInc j = maxMinFunctional (rayleighQuotient A) (Fintype.card n - j.val) := by
   set e : EuclideanSpace ℝ n ≃ₗ[ℝ] (n → ℝ) := WithLp.linearEquiv 2 ℝ (n → ℝ)
   have hT := isSymmetric_toEuclideanLin_iff.mpr hA
-  have hdim : (j.rev : ℕ) + 1 = Fintype.card n - j.1 := by
-    simp only [Fin.val_rev]; have := j.2; omega
-  have hupper : ∀ F : Submodule ℝ (n → ℝ), Module.finrank ℝ F = Fintype.card n - j.1 →
+  have hdim : (j.rev : ℕ) + 1 = Fintype.card n - j.val := by
+    simp only [Fin.val_rev]; have := j.isLt; omega
+  have hupper : ∀ F : Submodule ℝ (n → ℝ), Module.finrank ℝ F = Fintype.card n - j.val →
       subspaceInfNonZero (rayleighQuotient A) F ≤ hA.eigenvaluesInc j := fun F hF ↦ by
     obtain ⟨u, huV, hu1, hule⟩ := hT.exists_unit_vector_re_inner_le_eigenvalue
       finrank_euclideanSpace j.rev (F.map e.symm.toLinearMap)
@@ -674,10 +657,10 @@ theorem IsHermitian.eigenvaluesInc_eq_maxMinFunctional [Fintype n] [DecidableEq 
   obtain ⟨V₀, hV₀dim, hV₀low⟩ :=
     hT.exists_submodule_forall_unit_eigenvalue_le_re_inner finrank_euclideanSpace j.rev
   set F₀ : Submodule ℝ (n → ℝ) := V₀.map e.toLinearMap
-  have hF₀dim : Module.finrank ℝ F₀ = Fintype.card n - j.1 := by
+  have hF₀dim : Module.finrank ℝ F₀ = Fintype.card n - j.val := by
     rw [LinearEquiv.finrank_map_eq, hV₀dim, hdim]
   obtain ⟨x₀, hx₀F, hx₀0⟩ :=
-    exists_mem_ne_zero_of_one_le_finrank (by rw [hF₀dim]; have := j.2; omega)
+    exists_mem_ne_zero_of_one_le_finrank (by rw [hF₀dim]; have := j.isLt; omega)
   have hlow : hA.eigenvaluesInc j ≤ subspaceInfNonZero (rayleighQuotient A) F₀ := by
     refine le_csInf ⟨_, x₀, hx₀F, hx₀0, rfl⟩ fun _ ⟨x, hxF₀, hx0, hr⟩ ↦ ?_
     obtain ⟨v, hvV₀, rfl⟩ := Submodule.mem_map.mp hxF₀
@@ -690,7 +673,8 @@ theorem IsHermitian.eigenvaluesInc_eq_maxMinFunctional [Fintype n] [DecidableEq 
     simpa only [RCLike.re_to_real, eigenvaluesInc_def, IsHermitian.eigenvalues₀] using
       hV₀low u (V₀.smul_mem _ hvV₀) hu1
   have hbddA : BddAbove {r : ℝ | ∃ F : Submodule ℝ (n → ℝ),
-      Module.finrank ℝ F = Fintype.card n - j.1 ∧ subspaceInfNonZero (rayleighQuotient A) F = r} :=
+      Module.finrank ℝ F = Fintype.card n - j.val ∧
+        subspaceInfNonZero (rayleighQuotient A) F = r} :=
     ⟨hA.eigenvaluesInc j, fun _ ⟨F, hF, hr⟩ ↦ hr ▸ hupper F hF⟩
   exact le_antisymm (hlow.trans (le_csSup hbddA ⟨F₀, hF₀dim, rfl⟩))
     (csSup_le ⟨_, F₀, hF₀dim, rfl⟩ fun _ ⟨F, hF, hr⟩ ↦ hr ▸ hupper F hF)
@@ -700,9 +684,10 @@ ascending eigenvalue equals the min-max of its Rayleigh quotient over subspaces 
 `j + 1`. -/
 theorem IsHermitian.eigenvaluesInc_eq_minMaxFunctional [Fintype n] [DecidableEq n]
     {A : Matrix n n ℝ} (hA : A.IsHermitian) (j : Fin (Fintype.card n)) :
-    hA.eigenvaluesInc j = minMaxFunctional (rayleighQuotient A) (j.1 + 1) := by
+    hA.eigenvaluesInc j = minMaxFunctional (rayleighQuotient A) (j.val + 1) := by
   have hneg := hA.neg.eigenvaluesInc_eq_maxMinFunctional j.rev
-  have hdim : Fintype.card n - j.rev.1 = j.1 + 1 := by simp only [Fin.val_rev]; have := j.2; omega
+  have hdim : Fintype.card n - j.rev.val = j.val + 1 := by
+    simp only [Fin.val_rev]; have := j.isLt; omega
   rw [hA.eigenvaluesInc_neg, Fin.rev_rev, hdim,
     show rayleighQuotient (-A) = fun x ↦ -rayleighQuotient A x from
       funext (rayleighQuotient_neg_matrix A), maxMinFunctional_neg] at hneg
@@ -853,17 +838,17 @@ private lemma eigenvaluesInc_le_of_rayleigh_le [Fintype m] [DecidableEq m]
     simpa only [Module.finrank_pi] using LinearMap.finrank_le_finrank_of_injective he
   obtain ⟨cA, hcA⟩ := hA.bddBelow_rayleighQuotient ⊤
   calc hA.eigenvaluesInc (Fin.castLE hcard j)
-      = minMaxFunctional (rayleighQuotient A) (j.1 + 1) :=
+      = minMaxFunctional (rayleighQuotient A) (j.val + 1) :=
         hA.eigenvaluesInc_eq_minMaxFunctional (Fin.castLE hcard j)
-    _ ≤ minMaxSubspaceFunctional (rayleighQuotient A) (LinearMap.range e) (j.1 + 1) :=
+    _ ≤ minMaxSubspaceFunctional (rayleighQuotient A) (LinearMap.range e) (j.val + 1) :=
         minMaxFunctional_le_minMaxSubspaceFunctional (LinearMap.range e) (Nat.succ_pos _)
-          (by rw [LinearMap.finrank_range_of_inj he, Module.finrank_pi]; exact j.2)
+          (by rw [LinearMap.finrank_range_of_inj he, Module.finrank_pi]; exact j.isLt)
           ⟨cA, fun _ ⟨x, hx0, hr⟩ ↦ hr ▸ hcA ⟨x, trivial, hx0, rfl⟩⟩
-    _ = minMaxSubspaceFunctional (rayleighQuotient A ∘ e) ⊤ (j.1 + 1) := by
+    _ = minMaxSubspaceFunctional (rayleighQuotient A ∘ e) ⊤ (j.val + 1) := by
         rw [minMaxSubspaceFunctional_range (rayleighQuotient A) he, minMaxSubspaceFunctional_top]
-    _ ≤ minMaxSubspaceFunctional (rayleighQuotient B) ⊤ (j.1 + 1) :=
+    _ ≤ minMaxSubspaceFunctional (rayleighQuotient B) ⊤ (j.val + 1) :=
         minMaxSubspaceFunctional_mono ⊤ (Nat.succ_pos _)
-          (by simpa only [finrank_top, Module.finrank_pi] using Nat.succ_le_of_lt j.2)
+          (by simpa only [finrank_top, Module.finrank_pi] using Nat.succ_le_of_lt j.isLt)
           (fun x _ hx0 ↦ hle x hx0)
           ⟨cA, fun _ ⟨x, _, hx0, hr⟩ ↦
             hr ▸ hcA ⟨e x, trivial, fun h ↦ hx0 (he (h.trans (map_zero e).symm)), rfl⟩⟩
@@ -889,7 +874,7 @@ theorem Interlaces.of_rayleighQuotient_bounds [Fintype m] [DecidableEq m]
     i.rev
   rw [hA.eigenvaluesInc_neg, hB.eigenvaluesInc_neg, Fin.rev_rev, neg_le_neg_iff] at hneg
   exact hneg.trans (le_of_eq (congrArg hA.eigenvaluesInc (Fin.ext (by
-    simp only [Fin.val_rev, Fin.val_castLE]; have := i.2; omega))))
+    simp only [Fin.val_rev, Fin.val_castLE]; have := i.isLt; omega))))
 
 end MinMaxFunctionals
 
@@ -916,7 +901,7 @@ theorem exists_tightlyInterlaces_fin_two :
       fun i _ ↦ by
         rw [hB.eigenvaluesInc_diagonal (mono_one 0), hA.eigenvaluesInc_diagonal mono_zero_one]
         fin_cases i; rfl,
-      fun i hi ↦ by have := i.2; simp only [Fintype.card_fin] at this; omega⟩
+      fun i hi ↦ by have := i.isLt; simp only [Fintype.card_fin] at this; omega⟩
   exact ⟨_, _, hB, hA, ht, (stepInterlaces_iff_card_succ_eq_and_interlaces hB hA).mpr
     ⟨by simp, ht.interlaces⟩⟩
 
@@ -964,8 +949,8 @@ theorem exists_pointwiseEndpoint_and_not_tightlyInterlaces_fin_three :
       (∀ i : Fin (Fintype.card (Fin 2)),
         hB.eigenvaluesInc i = hA.eigenvaluesInc (Fin.castLE (by simp) i) ∨
         hB.eigenvaluesInc i =
-          hA.eigenvaluesInc ⟨i.1 + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
-            by have := i.2; simp only [Fintype.card_fin] at this ⊢; omega⟩) ∧
+          hA.eigenvaluesInc ⟨i.val + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
+            by have := i.isLt; simp only [Fintype.card_fin] at this ⊢; omega⟩) ∧
       ¬ TightlyInterlaces hB hA := by
   have hmonoA : Monotone (![0, 1, 2] : Fin 3 → ℝ) := fun i j hij ↦ by
     fin_cases i <;> fin_cases j <;> simp_all
@@ -976,8 +961,8 @@ theorem exists_pointwiseEndpoint_and_not_tightlyInterlaces_fin_three :
   have hpw : ∀ i : Fin (Fintype.card (Fin 2)),
       hB.eigenvaluesInc i = hA.eigenvaluesInc (Fin.castLE (by simp) i) ∨
       hB.eigenvaluesInc i =
-        hA.eigenvaluesInc ⟨i.1 + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
-          by have := i.2; simp only [Fintype.card_fin] at this ⊢; omega⟩ := fun i ↦ by
+        hA.eigenvaluesInc ⟨i.val + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
+          by have := i.isLt; simp only [Fintype.card_fin] at this ⊢; omega⟩ := fun i ↦ by
     rw [hB.eigenvaluesInc_diagonal hmonoB, hA.eigenvaluesInc_diagonal hmonoA,
       hA.eigenvaluesInc_diagonal hmonoA]
     fin_cases i
@@ -986,8 +971,8 @@ theorem exists_pointwiseEndpoint_and_not_tightlyInterlaces_fin_three :
   have hinter : Interlaces hB hA := ⟨by simp, fun i ↦ by
     have hmono := hA.eigenvaluesInc_mono
       (show (Fin.castLE (by simp) i : Fin (Fintype.card (Fin 3))) ≤
-        ⟨i.1 + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
-          by have := i.2; simp only [Fintype.card_fin] at this ⊢; omega⟩ by
+        ⟨i.val + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
+          by have := i.isLt; simp only [Fintype.card_fin] at this ⊢; omega⟩ by
         simp only [Fin.le_def, Fin.val_castLE]; omega)
     rcases hpw i with hlow | hhigh
     · exact ⟨hlow.symm.le, hlow ▸ hmono⟩

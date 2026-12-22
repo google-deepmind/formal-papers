@@ -41,6 +41,12 @@ closed-form Laplace-type Gaussian-square integral in terms of the Gauss error fu
   `Real.antitoneOn_integral_exp_neg_mul_exp_neg_sq`,
   `Real.integral_exp_neg_mul_exp_neg_pos_add_sq_le_sub_sq`: nonnegativity, positivity,
   exponential upper bounds, and monotonicity properties of the integral.
+
+## References
+
+* Christodoulos Skouroumounis, Ioannis Krikidis, *Fluid Antenna with Linear MMSE Channel
+  Estimation for Large-Scale Cellular Networks*, arXiv:2212.08308 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

@@ -7,6 +7,7 @@ public import PaperLib.Probability.StochasticGeometry.CampbellMecke.Mecke
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
 
 import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 
 /-!
@@ -21,14 +22,12 @@ counterexample showing the sharpness of almost-sure integer-valuedness in Slivny
 
 ## Main declarations
 
-- `MeasureTheory.Measure.add_dirac_sub_dirac`, `ProbabilityTheory.Kernel.addDirac`: unconditional
-  erasure identity `ν + Measure.dirac x - Measure.dirac x = ν` and Dirac-insertion kernel pushing
-  each fiber `κ x` forward along `ν ↦ ν + Measure.dirac x`.
+- `ProbabilityTheory.Kernel.addDirac`: Dirac-insertion kernel pushing each fiber `κ x` forward along
+  `ν ↦ ν + Measure.dirac x`.
 - `ProbabilityTheory.IsPalmKernel`, `ProbabilityTheory.IsReducedPalmKernel`: functional Campbell
   disintegration predicates for Palm and reduced Palm kernels, with rectangle specializations,
   almost-everywhere congruence, and `ProbabilityTheory.IdentDistrib` invariance.
-- `MeasureTheory.Measure.measurableSet_forall_measure_lt_top`,
-  `MeasureTheory.Measure.measurable_apply_sdiff_singleton`,
+- `MeasureTheory.Measure.measurable_apply_sdiff_singleton`,
   `MeasureTheory.Measure.measurable_indicator_forall_lt_top_sub_dirac`,
   `MeasureTheory.Measure.measurable_sub_dirac_forall_lt_top`: Giry measurability of single-point
   Dirac erasure on configurations finite along a countable measurable cover.
@@ -48,6 +47,12 @@ counterexample showing the sharpness of almost-sure integer-valuedness in Slivny
   `TauCeti.Probability.not_isIntegerValued_restrict_Icc_volume`,
   `TauCeti.Probability.not_isPoissonRandomMeasure_const_restrict_Icc_volume`: diffuse Lebesgue
   counterexample on `ℝ` and Palm / reduced Palm separation witnesses.
+
+## References
+
+* Mohammad Taha Shah, Gourab Ghatak, Shobha Sundar Ram, *Fine Grained Analysis and Optimization
+  of Large Scale Automotive Radar Networks*, arXiv:2412.00441 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -57,26 +62,13 @@ noncomputable section
 open Filter Function MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal Topology
 
-/-! ### Unconditional Dirac insertion–erasure and Giry measurability of Dirac erasure -/
+/-! ### Giry measurability of Dirac erasure -/
 
 namespace MeasureTheory.Measure
 
 section ErasureMeasurability
 
 variable {X : Type*} [MeasurableSpace X]
-
-/-- Inserting and erasing a unit Dirac mass at `x` recovers `ν` unconditionally. -/
-theorem add_dirac_sub_dirac (ν : Measure X) (x : X) :
-    ν + Measure.dirac x - Measure.dirac x = ν :=
-  Measure.add_sub_cancel
-
-/-- For any countable measurable family `E : ℕ → Set X`, `{μ | ∀ n, μ (E n) < ∞}` is measurable. -/
-theorem measurableSet_forall_measure_lt_top {E : ℕ → Set X} (hE : ∀ n, MeasurableSet (E n)) :
-    MeasurableSet {μ : Measure X | ∀ n, μ (E n) < ∞} := by
-  have heq : {μ : Measure X | ∀ n, μ (E n) < ∞} = ⋂ n, {μ : Measure X | μ (E n) < ∞} := by
-    ext μ; simp
-  rw [heq]
-  exact MeasurableSet.iInter fun n ↦ measurableSet_lt (measurable_coe (hE n)) measurable_const
 
 section CountablyGenerated
 
@@ -156,7 +148,10 @@ private lemma measurable_indicator_forall_lt_top_apply_singleton {E : ℕ → Se
   have hKm (n : ℕ) : MeasurableSet (K n) := MeasurableSet.disjointed hE n
   have hKcov : ⋃ n, K n = univ := (iUnion_disjointed (f := E)).trans hcover
   let S : Set (X × Measure X) := {q | ∀ n, q.2 (E n) < ∞}
-  have hSm : MeasurableSet S := (measurableSet_forall_measure_lt_top hE).preimage measurable_snd
+  have hSm : MeasurableSet S := by
+    have hE' : MeasurableSet {μ : Measure X | ∀ n, μ (E n) < ∞} := by
+      simpa only [lt_top_iff_ne_top] using measurableSet_setOf_forall_ne_top hE
+    exact hE'.preimage measurable_snd
   have heq : (fun p : X × Measure X ↦ S.indicator (fun q ↦ q.2 {q.1}) p) =
       S.indicator fun p : X × Measure X ↦ ∑' n, (K n).indicator 1 p.1 *
         ⨅ m : ℕ, p.2 (MeasurableSpace.countablePartitionSet m p.1 ∩ K n) := by
@@ -193,7 +188,10 @@ theorem measurable_indicator_forall_lt_top_sub_dirac {E : ℕ → Set X}
     Measurable fun p : X × Measure X ↦
       {q : X × Measure X | ∀ n, q.2 (E n) < ∞}.indicator (fun q ↦ q.2 - Measure.dirac q.1) p := by
   let S : Set (X × Measure X) := {q | ∀ n, q.2 (E n) < ∞}
-  have hSm : MeasurableSet S := (measurableSet_forall_measure_lt_top hE).preimage measurable_snd
+  have hSm : MeasurableSet S := by
+    have hE' : MeasurableSet {μ : Measure X | ∀ n, μ (E n) < ∞} := by
+      simpa only [lt_top_iff_ne_top] using measurableSet_setOf_forall_ne_top hE
+    exact hE'.preimage measurable_snd
   refine measurable_of_measurable_coe _ fun A hA ↦ ?_
   have heq : (fun p : X × Measure X ↦ (S.indicator (fun q ↦ q.2 - Measure.dirac q.1) p) A) =
       S.indicator (fun p : X × Measure X ↦ p.2 (A \ {p.1}) +
@@ -216,7 +214,7 @@ theorem measurable_sub_dirac_forall_lt_top {E : ℕ → Set X}
     Measurable fun p : X × {μ : Measure X | ∀ n, μ (E n) < ∞} ↦
       (p.2 : Measure X) - Measure.dirac p.1 := by
   have hm := (measurable_indicator_forall_lt_top_sub_dirac hE hcover).comp
-    (measurable_id.prodMap (measurable_subtype_coe :
+    (measurable_id.prodMap (measurable_subtypeVal :
       Measurable (Subtype.val : {μ : Measure X | ∀ n, μ (E n) < ∞} → Measure X)))
   have heq : (fun p : X × {μ : Measure X | ∀ n, μ (E n) < ∞} ↦
       (p.2 : Measure X) - Measure.dirac p.1) =
@@ -646,7 +644,7 @@ theorem IsPoissonRandomMeasure.isPalmKernel_addDirac_const_map [SigmaFinite Λ]
   refine lintegral_congr fun x ↦ ?_
   have hg_x : Measurable fun μ : Measure X ↦ g (x, μ) := by fun_prop
   have hg_add : Measurable fun ν : Measure X ↦ g (x, ν + Measure.dirac x) := by fun_prop
-  rw [Kernel.lintegral_addDirac _ x hg_x, Kernel.lintegral_const, lintegral_map hg_add h.measurable]
+  rw [Kernel.lintegral_addDirac _ x hg_x, Kernel.const_apply, lintegral_map hg_add h.measurable]
 
 section CountablyGenerated
 
@@ -678,7 +676,7 @@ theorem IsPoissonRandomMeasure.lintegral_reduced_mecke [SigmaFinite Λ]
       rw [add_apply]
       exact ENNReal.add_lt_top.mpr ⟨hω n, (measure_mono (subset_univ _)).trans_lt (by simp)⟩
     dsimp only [g', Ψ]
-    rw [indicator_of_mem hadd, Measure.add_dirac_sub_dirac]
+    rw [indicator_of_mem hadd, Measure.add_sub_cancel]
   exact hlhs.symm.trans (hm.trans hrhs)
 
 /-- For any Poisson random measure `N` with sigma-finite intensity `Λ` on a countably generated
@@ -691,7 +689,7 @@ theorem IsPoissonRandomMeasure.isReducedPalmKernel_const_map [SigmaFinite Λ]
   rw [h.lintegral_reduced_mecke hg]
   refine lintegral_congr fun x ↦ ?_
   have hg_x : Measurable fun ν : Measure X ↦ g (x, ν) := by fun_prop
-  rw [Kernel.lintegral_const, lintegral_map hg_x h.measurable]
+  rw [Kernel.const_apply, lintegral_map hg_x h.measurable]
 
 end CountablyGenerated
 end ReducedMecke
@@ -723,7 +721,7 @@ theorem isPoissonRandomMeasure_of_isReducedPalmKernel_const_map (hN : Measurable
   refine lintegral_congr fun x ↦ ?_
   have hg_x : Measurable fun μ : Measure X ↦ g (x, μ) := by fun_prop
   have hg_add : Measurable fun ν : Measure X ↦ g (x, ν + Measure.dirac x) := by fun_prop
-  rw [Kernel.lintegral_addDirac _ x hg_x, Kernel.lintegral_const, lintegral_map hg_add hN]
+  rw [Kernel.lintegral_addDirac _ x hg_x, Kernel.const_apply, lintegral_map hg_add hN]
 
 /-- **Slivnyak's characterization theorem (kernel form).** On a standard Borel space, a measurable
 random measure `N` on a probability space is Poisson with sigma-finite intensity `Λ` if and only if
@@ -747,7 +745,7 @@ theorem isPoissonRandomMeasure_of_lintegral_reduced_mecke (hN : Measurable N)
   rw [hred g hg]
   refine lintegral_congr fun x ↦ ?_
   have hg_x : Measurable fun ν : Measure X ↦ g (x, ν) := by fun_prop
-  rw [Kernel.lintegral_const, lintegral_map hg_x hN]
+  rw [Kernel.const_apply, lintegral_map hg_x hN]
 
 /-- **Slivnyak's characterization theorem (functional integral form).** -/
 theorem isPoissonRandomMeasure_iff_lintegral_reduced_mecke (hN : Measurable N) :
@@ -789,7 +787,7 @@ theorem isReducedPalmKernel_const_restrict_Icc_volume {Ω : Type*} [MeasurableSp
   let μ₀ : Measure ℝ := (volume : Measure ℝ).restrict (Icc (0 : ℝ) 1)
   refine ⟨inferInstance, fun g hg ↦ ?_⟩
   simp_rw [restrict_Icc_volume_sub_dirac, lintegral_const, measure_univ, mul_one,
-    map_const_restrict_Icc_volume P, Kernel.lintegral_const]
+    map_const_restrict_Icc_volume P, Kernel.const_apply]
   exact lintegral_congr fun x ↦
     (lintegral_dirac' μ₀ (by fun_prop : Measurable fun ν ↦ g (x, ν))).symm
 
@@ -862,7 +860,7 @@ theorem isReducedPalmKernel_and_not_isPalmKernel_const_poissonLaw_real :
   have hrhs :
       (∫⁻ x, ∫⁻ μ, unitBoxCountProd (x, μ) ∂(Kernel.const ℝ P) x ∂(volume : Measure ℝ)) = 1 := by
     have hpt (x : ℝ) : (∫⁻ μ, unitBoxCountProd (x, μ) ∂(Kernel.const ℝ P) x) = A.indicator 1 x := by
-      rw [Kernel.lintegral_const]; dsimp [unitBoxCountProd, A]
+      rw [Kernel.const_apply]; dsimp [unitBoxCountProd, A]
       rw [lintegral_const_mul _ (Measure.measurable_coe measurableSet_Icc),
         lintegral_Icc_poissonLaw_real, mul_one]
     simp_rw [hpt]; rw [lintegral_indicator_one measurableSet_Icc, hvolA]
@@ -898,7 +896,7 @@ theorem isPalmKernel_and_not_isReducedPalmKernel_addDirac_poissonLaw_real :
           A.indicator (fun _ ↦ (2 : ℝ≥0∞)) x := by
       have hg_x : Measurable fun ν : Measure ℝ ↦ unitBoxCountProd (x, ν) :=
         measurable_unitBoxCountProd.comp (measurable_const.prodMk measurable_id)
-      rw [Kernel.lintegral_addDirac _ x hg_x, Kernel.lintegral_const]
+      rw [Kernel.lintegral_addDirac _ x hg_x, Kernel.const_apply]
       by_cases hx : x ∈ A
       · have hval (ν : Measure ℝ) : unitBoxCountProd (x, ν + Measure.dirac x) = ν A + 1 := by
           simp [unitBoxCountProd, A, hx, Measure.dirac_apply' _ measurableSet_Icc]

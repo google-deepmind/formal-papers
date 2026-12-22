@@ -22,6 +22,11 @@ multiples `(j + 1) * k * omega₀` (`omega₀ * T = 2 * π`), proved under stand
 * `ODE.analyticOnNhd_time_space_deriv_bounds`, `ODE.bogolyubovCorrector_contDiff_and_derivs`, and
   `ODE.bogolyubovCorrector_bounds`: `C¹` regularity, partial-derivative identities, and uniform
   `O(1 / k)` bounds on compact subsets of the analytic domain.
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

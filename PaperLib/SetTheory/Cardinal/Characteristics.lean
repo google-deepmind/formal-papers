@@ -60,6 +60,12 @@ number $\mathfrak{p}$ (`PaperLib.Cardinal.pseudointersectionNumber`, imported fr
   `Cardinal.powerlt_le_continuum_of_le_continuum_of_le_pseudointersectionNumber`,
   `Cardinal.powerlt_pseudointersectionNumber_le_continuum_of_lt_continuum`,
   `Cardinal.pseudointersectionNumber_le_cof_continuum`
+
+## References
+
+* Vinicius de Oliveira Rodrigues, Paul Jan Szeptycki, Artur Hideyuki Tomita, *Countable
+  compactness in powers of topological groups and Ramsey theoretic variations of compactness*,
+  arXiv:2608.08943 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,10 +101,11 @@ private lemma exists_infinite_disjoint_union_eq {S : Set ℕ} (hS : S.Infinite) 
   have hcard : #S = #ℕ := le_antisymm (Cardinal.mk_set_le S)
     (by rw [Cardinal.mk_nat]; exact Cardinal.infinite_iff.mp hS.to_subtype)
   obtain ⟨e⟩ := Cardinal.eq.mp hcard
-  let f : ℕ → ℕ := fun k ↦ (e.symm k).1
+  let f : ℕ → ℕ := fun k ↦ (e.symm k).val
   have hf_inj : Injective f := fun a b hab ↦ e.symm.injective (Subtype.ext hab)
   refine ⟨f '' {k : ℕ | k % 2 = 0}, f '' {k : ℕ | k % 2 = 1},
-    fun _ ⟨k, _, hk⟩ ↦ hk ▸ (e.symm k).2, fun _ ⟨k, _, hk⟩ ↦ hk ▸ (e.symm k).2, ?_, ?_,
+    fun _ ⟨k, _, hk⟩ ↦ hk ▸ (e.symm k).property, fun _ ⟨k, _, hk⟩ ↦ hk ▸
+        (e.symm k).property, ?_, ?_,
     (infinite_mod_two_eq 0 (by decide)).image hf_inj.injOn,
     (infinite_mod_two_eq 1 (by decide)).image hf_inj.injOn⟩
   · rw [Set.disjoint_left]
@@ -108,7 +115,8 @@ private lemma exists_infinite_disjoint_union_eq {S : Set ℕ} (hS : S.Infinite) 
     simp only [mem_ofPred_eq] at hk₁ hk₂
     omega
   · ext n
-    refine ⟨fun h ↦ by rcases h with ⟨k, _, rfl⟩ | ⟨k, _, rfl⟩ <;> exact (e.symm k).2, fun hn ↦ ?_⟩
+    refine ⟨fun h ↦ by rcases h with ⟨k, _, rfl⟩ | ⟨k, _, rfl⟩ <;> exact
+        (e.symm k).property, fun hn ↦ ?_⟩
     rcases Nat.mod_two_eq_zero_or_one (e ⟨n, hn⟩) with hmod | hmod
     · exact Or.inl ⟨e ⟨n, hn⟩, hmod, by simp [f]⟩
     · exact Or.inr ⟨e ⟨n, hn⟩, hmod, by simp [f]⟩
@@ -156,7 +164,7 @@ theorem hasStrongFiniteIntersection_range_iff {ι : Type*} (A : ι → Set ℕ) 
       simp only [mem_iInter, Finset.mem_image]
       exact ⟨fun hx B ⟨i, hi, hBi⟩ ↦ hBi ▸ hx i hi, fun hx i hi ↦ hx (A i) ⟨i, hi, rfl⟩⟩
     exact heq ▸ h (I.image A) hsub
-  · choose idx hidx using fun B : G ↦ hG B.2
+  · choose idx hidx using fun B : G ↦ hG B.property
     let I : Finset ι := G.attach.image idx
     have heq : (⋂ B ∈ G, B) = ⋂ i ∈ I, A i := by
       ext x
@@ -211,12 +219,12 @@ theorem exists_isPseudointersection_of_countable {ℱ : Set (Set ℕ)}
   · have : Nonempty ℱ := hne.to_subtype
     have : Countable ℱ := hcnt.to_subtype
     obtain ⟨g, hg⟩ := exists_surjective_nat ℱ
-    let f : ℕ → Set ℕ := fun n ↦ (g n).1
+    let f : ℕ → Set ℕ := fun n ↦ (g n).val
     have hS_inf : ∀ n : ℕ, (⋂ k ∈ Finset.range (n + 1), f k).Infinite := fun n ↦ by
       have hsub : (((Finset.range (n + 1)).image f : Finset (Set ℕ)) : Set (Set ℕ)) ⊆ ℱ := by
         intro A hA
         rcases Finset.mem_image.mp (Finset.mem_coe.mp hA) with ⟨k, -, rfl⟩
-        exact (g k).2
+        exact (g k).property
       have heq : (⋂ k ∈ Finset.range (n + 1), f k) =
           ⋂ A ∈ (Finset.range (n + 1)).image f, A := by
         ext x
@@ -566,10 +574,10 @@ theorem IsAlmostDenseOpen.exists_subset_infinite_mem_sInter_of_lt_distributivity
   have hcard : #ℕ = #M := le_antisymm
     (by rw [Cardinal.mk_nat]; exact Cardinal.infinite_iff.mp hM.to_subtype) (Cardinal.mk_set_le M)
   obtain ⟨e⟩ := Cardinal.eq.mp hcard
-  let f : ℕ → ℕ := fun n ↦ (e n).1
+  let f : ℕ → ℕ := fun n ↦ (e n).val
   have hf_inj : Injective f := fun a b hab ↦ e.injective (Subtype.ext hab)
   have hf_range : range f = M := by
-    ext m; exact ⟨fun ⟨n, hn⟩ ↦ hn ▸ (e n).2, fun hm ↦ ⟨e.symm ⟨m, hm⟩, by simp [f]⟩⟩
+    ext m; exact ⟨fun ⟨n, hn⟩ ↦ hn ▸ (e n).property, fun hm ↦ ⟨e.symm ⟨m, hm⟩, by simp [f]⟩⟩
   let pull : Set (Set ℕ) → Set (Set ℕ) := fun 𝒟 ↦ {A : Set ℕ | f '' A ∈ 𝒟}
   have hpull_do : ∀ 𝒟, IsAlmostDenseOpen M 𝒟 → IsAlmostDenseOpen Set.univ (pull 𝒟) := by
     intro 𝒟 h𝒟
@@ -640,7 +648,7 @@ private lemma hasStrongFiniteIntersection_range_of_almost_decreasing {ι : Type*
   intro G hG
   rcases G.eq_empty_or_nonempty with rfl | hG_ne
   · simpa using Set.infinite_univ
-  · choose idx hidx using fun A : G ↦ hG A.2
+  · choose idx hidx using fun A : G ↦ hG A.property
     let J : Finset ι := G.attach.image idx
     let i₀ : ι := J.max' ((Finset.attach_nonempty_iff.mpr hG_ne).image idx)
     refine infinite_biInter_finset_of_finite_sdiff (hinf i₀) fun A hAG ↦ ?_
@@ -664,12 +672,12 @@ theorem pseudointersectionNumber_le_distributivityNumber :
   have hcard_eq : #(Set.Iio κ.ord) = #(ULift.{1, 0} 𝔇) := by
     rw [Ordinal.cardinalMk_Iio, Cardinal.card_ord, Cardinal.mk_uLift]
   obtain ⟨e⟩ := Cardinal.eq.mp hcard_eq
-  let D : Set.Iio κ.ord → Set (Set ℕ) := fun ξ ↦ (e ξ).down.1
-  have hD_do : ∀ ξ, Set.IsAlmostDenseOpen Set.univ (D ξ) := fun ξ ↦ h𝔇 _ (e ξ).down.2
+  let D : Set.Iio κ.ord → Set (Set ℕ) := fun ξ ↦ (e ξ).down.val
+  have hD_do : ∀ ξ, Set.IsAlmostDenseOpen Set.univ (D ξ) := fun ξ ↦ h𝔇 _ (e ξ).down.property
   have hD_surj : ∀ 𝒟 ∈ 𝔇, ∃ ξ, D ξ = 𝒟 := fun 𝒟 h𝒟 ↦ ⟨e.symm ⟨⟨𝒟, h𝒟⟩⟩, by simp [D]⟩
   let step : ∀ ξ : Set.Iio κ.ord, (∀ η : Set.Iio κ.ord, η < ξ → Set ℕ) → Set ℕ :=
     fun ξ prev ↦
-      let ℱ : Set (Set ℕ) := Set.range fun η : {η : Set.Iio κ.ord // η < ξ} ↦ prev η.1 η.2
+      let ℱ : Set (Set ℕ) := Set.range fun η : {η : Set.Iio κ.ord // η < ξ} ↦ prev η.val η.property
       if h : PaperLib.Set.HasStrongFiniteIntersection ℱ ∧
           #ℱ < PaperLib.Cardinal.pseudointersectionNumber then
         let exP := forall_exists_isPseudointersection_of_lt_pseudointersectionNumber h.1 h.2
@@ -680,23 +688,23 @@ theorem pseudointersectionNumber_le_distributivityNumber :
       A ξ ∈ D ξ ∧ (A ξ).Infinite ∧ ∀ ⦃η : Set.Iio κ.ord⦄, η < ξ → (A ξ \ A η).Finite := by
     intro ξ
     induction ξ using WellFoundedLT.induction with | ind ξ IH =>
-    let ℱ : Set (Set ℕ) := Set.range fun η : {η : Set.Iio κ.ord // η < ξ} ↦ A η.1
+    let ℱ : Set (Set ℕ) := Set.range fun η : {η : Set.Iio κ.ord // η < ξ} ↦ A η.val
     have hℱ_card : #ℱ < PaperLib.Cardinal.pseudointersectionNumber := by
-      let g : Set.Iio ξ.1 → Set ℕ :=
-        fun α ↦ A ⟨α.1, (Set.mem_Iio.mp α.2).trans (Set.mem_Iio.mp ξ.2)⟩
+      let g : Set.Iio ξ.val → Set ℕ :=
+        fun α ↦ A ⟨α.val, (Set.mem_Iio.mp α.property).trans (Set.mem_Iio.mp ξ.property)⟩
       have hrange : ℱ = Set.range g := by
         ext S
         simp only [ℱ, g, Set.mem_range, Subtype.exists]
         exact ⟨fun ⟨η, _, hηξ, hS⟩ ↦ ⟨η, hηξ, hS⟩,
-          fun ⟨α, hαξ, hS⟩ ↦ ⟨α, (Set.mem_Iio.mp hαξ).trans (Set.mem_Iio.mp ξ.2), hαξ, hS⟩⟩
-      have hle_lift : Cardinal.lift.{1, 0} #ℱ ≤ Cardinal.lift.{1, 0} ξ.1.card := by
-        rw [hrange, ← Ordinal.cardinalMk_Iio ξ.1]
+          fun ⟨α, hαξ, hS⟩ ↦ ⟨α, (Set.mem_Iio.mp hαξ).trans (Set.mem_Iio.mp ξ.property), hαξ, hS⟩⟩
+      have hle_lift : Cardinal.lift.{1, 0} #ℱ ≤ Cardinal.lift.{1, 0} ξ.val.card := by
+        rw [hrange, ← Ordinal.cardinalMk_Iio ξ.val]
         exact Cardinal.mk_range_le_lift.trans_eq (Cardinal.lift_uzero _)
-      exact ((Cardinal.lift_le.mp hle_lift).trans_lt (Cardinal.lt_ord.mp ξ.2)).trans hlt
+      exact ((Cardinal.lift_le.mp hle_lift).trans_lt (Cardinal.lt_ord.mp ξ.property)).trans hlt
     have hℱ_sfip : PaperLib.Set.HasStrongFiniteIntersection ℱ :=
       hasStrongFiniteIntersection_range_of_almost_decreasing
-        (fun η : {η : Set.Iio κ.ord // η < ξ} ↦ A η.1)
-        (fun η ↦ (IH η.1 η.2).2.1) (fun η₁ η₂ h₁₂ ↦ (IH η₁.1 η₁.2).2.2 h₁₂)
+        (fun η : {η : Set.Iio κ.ord // η < ξ} ↦ A η.val)
+        (fun η ↦ (IH η.val η.property).2.1) (fun η₁ η₂ h₁₂ ↦ (IH η₁.val η₁.property).2.2 h₁₂)
     have hcond : PaperLib.Set.HasStrongFiniteIntersection ℱ ∧
         #ℱ < PaperLib.Cardinal.pseudointersectionNumber :=
       ⟨hℱ_sfip, hℱ_card⟩
@@ -753,21 +761,21 @@ theorem two_pow_le_continuum_of_lt_pseudointersectionNumber {ν : Cardinal.{0}}
     rw [Cardinal.mk_out, h𝒢_card, Cardinal.mk_nat, Cardinal.two_power_aleph0]
     exact hν.trans_le PaperLib.Cardinal.pseudointersectionNumber_le_continuum
   obtain ⟨e⟩ := (Cardinal.le_def ν.out 𝒢).mp hν_lt_𝒢.le
-  let A : ν.out → Set ℕ := fun a ↦ (e a).1
+  let A : ν.out → Set ℕ := fun a ↦ (e a).val
   have hA_inj : Injective A := fun a b hab ↦ e.injective (Subtype.ext hab)
   let familyOf : Set ν.out → Set (Set ℕ) :=
     fun X ↦ Set.range fun a : ν.out ↦ if a ∈ X then A a else (A a)ᶜ
   have hfamily_sfip :
       ∀ X : Set ν.out, PaperLib.Set.HasStrongFiniteIntersection (familyOf X) := by
     intro X G hG
-    choose idx hidx using fun B : G ↦ hG B.2
+    choose idx hidx using fun B : G ↦ hG B.property
     let S : Finset ν.out := G.attach.image idx
     let AI : Finset (Set ℕ) := (S.filter (· ∈ X)).map ⟨A, hA_inj⟩
     let BJ : Finset (Set ℕ) := (S.filter (· ∉ X)).map ⟨A, hA_inj⟩
     have hAI : (AI : Set (Set ℕ)) ⊆ 𝒢 := fun _ hS ↦ by
-      rcases Finset.mem_map.mp (Finset.mem_coe.mp hS) with ⟨a, -, rfl⟩; exact (e a).2
+      rcases Finset.mem_map.mp (Finset.mem_coe.mp hS) with ⟨a, -, rfl⟩; exact (e a).property
     have hBJ : (BJ : Set (Set ℕ)) ⊆ 𝒢 := fun _ hS ↦ by
-      rcases Finset.mem_map.mp (Finset.mem_coe.mp hS) with ⟨a, -, rfl⟩; exact (e a).2
+      rcases Finset.mem_map.mp (Finset.mem_coe.mp hS) with ⟨a, -, rfl⟩; exact (e a).property
     have hIJ : Disjoint (S.filter (· ∈ X)) (S.filter (· ∉ X)) := by
       rw [Finset.disjoint_left]
       intro a haI haJ

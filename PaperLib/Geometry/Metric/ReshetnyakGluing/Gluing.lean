@@ -938,26 +938,26 @@ theorem isCATZeroSpace_unitSquare :
 $\mathrm{CAT}(0)$. -/
 theorem isCATZeroSpace_realGlueIcc :
     have : Nonempty (Icc (0 : ℝ) 1) := ⟨⟨0, left_mem_Icc.2 zero_le_one⟩⟩
-    IsCATZeroSpace (MetricGlue (isometry_subtype_coe (s := Icc (0 : ℝ) 1))
-      (isometry_subtype_coe (s := Icc (0 : ℝ) 1))) ∧
-    ProperSpace (MetricGlue (isometry_subtype_coe (s := Icc (0 : ℝ) 1))
-      (isometry_subtype_coe (s := Icc (0 : ℝ) 1))) := by
+    IsCATZeroSpace (MetricGlue (isometry_subtypeVal (s := Icc (0 : ℝ) 1))
+      (isometry_subtypeVal (s := Icc (0 : ℝ) 1))) ∧
+    ProperSpace (MetricGlue (isometry_subtypeVal (s := Icc (0 : ℝ) 1))
+      (isometry_subtypeVal (s := Icc (0 : ℝ) 1))) := by
   have : Nonempty (Icc (0 : ℝ) 1) := ⟨⟨0, left_mem_Icc.2 zero_le_one⟩⟩
   have hconv : IsGeodesicallyConvex (range (Subtype.val : Icc (0 : ℝ) 1 → ℝ)) := by
     rw [Subtype.range_coe]; exact isGeodesicallyConvex_Icc 0 1
-  exact ⟨isCATZeroSpace isometry_subtype_coe isometry_subtype_coe hconv hconv, inferInstance⟩
+  exact ⟨isCATZeroSpace isometry_subtypeVal isometry_subtypeVal hconv hconv, inferInstance⟩
 
 /-- Negative witness: gluing two copies of $[0, 1]$ along the non-convex complete two-point seam
 $\{0, 1\}$ produces a circle of perimeter $2$ that is not $\mathrm{CAT}(0)$. -/
 theorem not_isCATZeroSpace_circleGlue :
     ∃ (i : ({0, 1} : Set ℝ) → Icc (0 : ℝ) 1) (hi : Isometry i),
-      (∀ a, (i a : ℝ) = a.1) ∧ CompleteSpace ({0, 1} : Set ℝ) ∧
+      (∀ a, (i a : ℝ) = a.val) ∧ CompleteSpace ({0, 1} : Set ℝ) ∧
       Nonempty ({0, 1} : Set ℝ) ∧ ¬ IsGeodesicallyConvex (range i) ∧
       ∀ [Nonempty ({0, 1} : Set ℝ)], ¬ IsCATZeroSpace (MetricGlue hi hi) := by
   have hpair : ∀ a : ({0, 1} : Set ℝ), (a : ℝ) = 0 ∨ (a : ℝ) = 1 :=
-    fun a ↦ a.2.imp id Set.mem_singleton_iff.1
+    fun a ↦ a.property.imp id Set.mem_singleton_iff.1
   let i : ({0, 1} : Set ℝ) → Icc (0 : ℝ) 1 := fun a ↦
-    ⟨a.1, by rcases hpair a with h | h <;> rw [h] <;> norm_num⟩
+    ⟨a.val, by rcases hpair a with h | h <;> rw [h] <;> norm_num⟩
   have hi : Isometry i := Isometry.of_dist_eq fun _ _ ↦ rfl
   let x0 : Icc (0 : ℝ) 1 := ⟨0, by norm_num⟩
   let x1 : Icc (0 : ℝ) 1 := ⟨1, by norm_num⟩
@@ -966,7 +966,7 @@ theorem not_isCATZeroSpace_circleGlue :
     obtain ⟨γ, hγ⟩ := _root_.TauCeti.IsGeodesicSpace.exists_isGeodesicSegment x0 x1
     have hmid : (γ (1 / 2) : ℝ) = 1 / 2 := by
       simpa [Function.comp_apply, AffineMap.lineMap_apply_ring', x0, x1] using
-        (hγ.comp_isometry (isometry_subtype_coe (s := Icc (0 : ℝ) 1))).eq_lineMap (by norm_num)
+        (hγ.comp_isometry (isometry_subtypeVal (s := Icc (0 : ℝ) 1))).eq_lineMap (by norm_num)
     obtain ⟨a, ha⟩ := isGeodesicallyConvex_iff.1 hc hγ
       ⟨⟨0, Or.inl rfl⟩, Subtype.ext rfl⟩
       ⟨⟨1, Or.inr rfl⟩, Subtype.ext rfl⟩ (1 / 2) (by norm_num)

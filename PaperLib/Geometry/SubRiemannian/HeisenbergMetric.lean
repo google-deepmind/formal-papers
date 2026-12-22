@@ -11,8 +11,6 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Geometry.Contact.Pullback
 
-import all TauCeti.Geometry.Manifold.Riemannian.Nil.Basic
-
 /-!
 # The Sub-Riemannian Heisenberg Metric on `Nil`, Ball–Box Equivalence, and Dimension 4
 
@@ -42,7 +40,7 @@ Pansu–Semmes bi-Lipschitz non-embeddability into `ℝ^d` (`d ≤ 3`).
   `TauCeti.Nil.not_exists_biLipschitzWith_withSubRiemannianMetric_euclideanSpace`: geodesicity,
   Assouad dimension `4`, and Pansu–Semmes non-embeddability into `ℝ^d` (`d ≤ 3`).
 -/
-@[expose] public section
+public section
 
 open Bundle Filter MeasureTheory Set
 open scoped ContDiff ENNReal InnerProductSpace Manifold NNReal Topology
@@ -53,7 +51,7 @@ namespace TauCeti.Nil
 
 section HorizontalContactDistribution
 /-- Horizontal contact distribution `ker(dz - x dy)` on `TauCeti.Nil` (`v₃ = p.x * v₂`). -/
-def horizontalDistribution (p : Nil) : Submodule ℝ (TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p) :=
+@[expose] def horizontalDistribution (p : Nil) : Submodule ℝ (TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p) :=
   Submodule.comap (tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) p).toLinearMap
     (standardContactDistribution ℝ (toProd p))
 
@@ -68,8 +66,10 @@ lemma horizontalDistribution_def (p : Nil) :
     {v : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p} :
     v ∈ horizontalDistribution p ↔
       (tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) p v).2.2 =
-        p.x * (tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) p v).2.1 :=
-  mem_standardContactDistribution
+        p.x * (tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) p v).2.1 := by
+  rw [horizontalDistribution_def, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+    mem_standardContactDistribution, fst_toProd]
+  rfl
 
 /-- On `Nil.horizontalDistribution p`, the Riemannian norm squared reduces to `v₁ ^ 2 + v₂ ^ 2`. -/
 theorem norm_sq_of_mem_horizontalDistribution {p : Nil}
@@ -113,23 +113,34 @@ theorem not_isInvolutiveDistribution_horizontalDistribution :
 end HorizontalContactDistribution
 
 section DilationAndInvariance
-/-- Parabolic Carnot dilation `δ_r : Nil →* Nil` sending `(x, y, z)` to `(r x, r y, r ^ 2 z)`. -/
-def dilation (r : ℝ) : Nil →* Nil where
-  toFun p := mk (r * p.x) (r * p.y) (r ^ 2 * p.z)
-  map_one' := by ext <;> simp
-  map_mul' p q := by ext <;> simp <;> ring
+/-- Parabolic Carnot dilation `δ_r : Nil →* Nil` transported from
+`TauCeti.HeisenbergGroup.dilation` along `Nil.toHeisenberg`, sending `(x, y, z)` to
+`(r x, r y, r ^ 2 z)`. -/
+@[expose] def dilation (r : ℝ) : Nil →* Nil :=
+  (toHeisenberg.symm.toMonoidHom.comp (HeisenbergGroup.dilation r)).comp
+    toHeisenberg.toMonoidHom
 
 /-- Definitional unfolding of `TauCeti.Nil.dilation`. -/
-lemma dilation_def (r : ℝ) (p : Nil) : dilation r p = mk (r * p.x) (r * p.y) (r ^ 2 * p.z) := rfl
+lemma dilation_def (r : ℝ) (p : Nil) : dilation r p = mk (r * p.x) (r * p.y) (r ^ 2 * p.z) := by
+  ext <;> simp only [dilation, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  · rw [← x_toHeisenberg (toHeisenberg.symm _), toHeisenberg.apply_symm_apply,
+      HeisenbergGroup.dilation_x, x_toHeisenberg, x_mk]
+  · rw [← y_toHeisenberg (toHeisenberg.symm _), toHeisenberg.apply_symm_apply,
+      HeisenbergGroup.dilation_y, y_toHeisenberg, y_mk]
+  · rw [← z_toHeisenberg (toHeisenberg.symm _), toHeisenberg.apply_symm_apply,
+      HeisenbergGroup.dilation_z, z_toHeisenberg, z_mk]
 
 /-- First coordinate of `Nil.dilation r p`. -/
-@[simp, grind =] lemma x_dilation (r : ℝ) (p : Nil) : (dilation r p).x = r * p.x := by rfl
+@[simp, grind =] lemma x_dilation (r : ℝ) (p : Nil) : (dilation r p).x = r * p.x := by
+  rw [dilation_def, x_mk]
 
 /-- Second coordinate of `Nil.dilation r p`. -/
-@[simp, grind =] lemma y_dilation (r : ℝ) (p : Nil) : (dilation r p).y = r * p.y := by rfl
+@[simp, grind =] lemma y_dilation (r : ℝ) (p : Nil) : (dilation r p).y = r * p.y := by
+  rw [dilation_def, y_mk]
 
 /-- Third coordinate of `Nil.dilation r p`. -/
-@[simp, grind =] lemma z_dilation (r : ℝ) (p : Nil) : (dilation r p).z = r ^ 2 * p.z := by rfl
+@[simp, grind =] lemma z_dilation (r : ℝ) (p : Nil) : (dilation r p).z = r ^ 2 * p.z := by
+  rw [dilation_def, z_mk]
 
 /-- Dilation by `1` is the identity endomorphism of `Nil`. -/
 @[simp] lemma dilation_one : dilation 1 = MonoidHom.id Nil := by ext <;> simp
@@ -148,7 +159,17 @@ lemma dilation_mul (r s : ℝ) : dilation (r * s) = (dilation r).comp (dilation 
 
 /-- `Nil.toHeisenberg` intertwines `Nil.dilation r` with `HeisenbergGroup.dilation r`. -/
 @[simp] theorem toHeisenberg_dilation (r : ℝ) (p : Nil) :
-    toHeisenberg (dilation r p) = HeisenbergGroup.dilation r (toHeisenberg p) := by ext <;> simp
+    toHeisenberg (dilation r p) = HeisenbergGroup.dilation r (toHeisenberg p) :=
+  toHeisenberg.apply_symm_apply _
+
+private def xL : (ℝ × ℝ × ℝ) →L[ℝ] ℝ := ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ)
+private def yL : (ℝ × ℝ × ℝ) →L[ℝ] ℝ :=
+  (ContinuousLinearMap.fst ℝ ℝ ℝ).comp (ContinuousLinearMap.snd ℝ ℝ (ℝ × ℝ))
+private def zL : (ℝ × ℝ × ℝ) →L[ℝ] ℝ :=
+  (ContinuousLinearMap.snd ℝ ℝ ℝ).comp (ContinuousLinearMap.snd ℝ ℝ (ℝ × ℝ))
+
+private def linearPart (p : Nil) : (ℝ × ℝ × ℝ) →L[ℝ] ℝ × ℝ × ℝ :=
+  xL.prod (yL.prod (zL + p.x • yL))
 
 private def dilationLinear (r : ℝ) : (ℝ × ℝ × ℝ) →L[ℝ] ℝ × ℝ × ℝ :=
   (r • xL).prod ((r • yL).prod ((r ^ 2) • zL))
@@ -159,18 +180,35 @@ private lemma coe_dilation (r : ℝ) : ⇑(dilation r) = toProd.symm ∘ dilatio
 /-- Every Carnot dilation `Nil.dilation r` is `C^n` smooth (`n : ℕ∞ω`). -/
 theorem contMDiff_dilation {n : ℕ∞ω} (r : ℝ) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) n (dilation r) := by
-  rw [coe_dilation]; exact (dilationLinear r).contDiff.contMDiff
+  rw [coe_dilation]
+  exact contMDiff_toProd_symm.comp ((dilationLinear r).contDiff.contMDiff.comp contMDiff_toProd)
 
 private lemma tangentSpaceCastModel_mfderiv_dilation (r : ℝ) (q : Nil)
     (v : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q) :
     tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) (dilation r q)
         (mfderiv 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) (dilation r) q v) =
       dilationLinear r (tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) q v) := by
-  have hd : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) (dilation r) q (dilationLinear r) := by
-    rw [coe_dilation]; exact (dilationLinear r).hasFDerivAt.hasMFDerivAt
-  exact congrArg (fun L : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q →L[ℝ]
-      TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) (dilation r q) ↦
-    tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) (dilation r q) (L v)) hd.mfderiv
+  rw [← fderiv_toProd_conj_apply (dilation r) q v]
+  have hfun : (toProd ∘ dilation r ∘ toProd.symm) = dilationLinear r := by
+    funext s
+    ext <;> simp [dilationLinear, xL, yL, zL, fst_toProd, fst_snd_toProd, snd_snd_toProd]
+  rw [hfun, (dilationLinear r).hasFDerivAt.fderiv]
+
+private lemma tangentSpaceCastModel_mfderiv_mul_left (p q : Nil)
+    (v : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q) :
+    tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) (p * q)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) (p * ·) q v) =
+      linearPart p (tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) q v) := by
+  rw [← fderiv_toProd_conj_apply (p * ·) q v]
+  have hf : HasFDerivAt (toProd ∘ (p * ·) ∘ toProd.symm) (linearPart p) (toProd q) := by
+    have hfun : (toProd ∘ (p * ·) ∘ toProd.symm) =
+        fun r ↦ (p.x, p.y, p.z) + linearPart p r := by
+      funext r
+      ext <;> simp [linearPart, xL, yL, zL, x_mul, y_mul, z_mul,
+        fst_toProd, fst_snd_toProd, snd_snd_toProd]; ring
+    rw [hfun]
+    exact (linearPart p).hasFDerivAt.const_add (p.x, p.y, p.z)
+  rw [hf.fderiv]
 
 /-- Left translations preserve `Nil.horizontalDistribution`. -/
 theorem mfderiv_mul_left_mem_horizontalDistribution (p q : Nil)
@@ -183,9 +221,15 @@ theorem mfderiv_mul_left_mem_horizontalDistribution (p q : Nil)
   rw [mem_horizontalDistribution_iff.mp hv]; ring
 
 private lemma norm_mfderiv_mul_left (p q : Nil) (v : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q) :
-    ‖mfderiv 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) (p * ·) q v‖ = ‖v‖ :=
-  (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
-    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, inner_mfderiv_mul_left]
+    ‖mfderiv 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) (p * ·) q v‖ = ‖v‖ := by
+  have hcongr : ∀ (f g : Nil → Nil), f = g →
+      ‖mfderiv 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) f q v‖ =
+        ‖mfderiv 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) g q v‖ := by
+    rintro f _ rfl; rfl
+  rw [hcongr (p * ·) (toIsom p) (funext fun r ↦ (toIsom_apply p r).symm)]
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
+    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
+    exact (toIsom p).inner_mfderiv q v v
 
 /-- Carnot dilations preserve `Nil.horizontalDistribution`. -/
 theorem mfderiv_dilation_mem_horizontalDistribution (r : ℝ) (q : Nil)
@@ -211,7 +255,7 @@ private lemma norm_mfderiv_dilation_of_mem_horizontalDistribution (r : ℝ) (q :
     ring
 
 /-- The sub-Riemannian Carnot–Carathéodory extended distance on `TauCeti.Nil`. -/
-def subRiemannianEDist (p q : Nil) : ℝ≥0∞ :=
+@[expose] def subRiemannianEDist (p q : Nil) : ℝ≥0∞ :=
   Manifold.carnotCaratheodoryEDist 𝓘(ℝ, ℝ × ℝ × ℝ) horizontalDistribution p q
 
 /-- Definitional unfolding of `TauCeti.Nil.subRiemannianEDist`. -/
@@ -280,7 +324,10 @@ private lemma subRiemannianEDist_map_le {F : Nil → Nil} {c : ℝ≥0} (hc : 0 
 @[simp] theorem subRiemannianEDist_mul_left (p q q' : Nil) :
     subRiemannianEDist (p * q) (p * q') = subRiemannianEDist q q' := by
   have hle (a b b' : Nil) : subRiemannianEDist (a * b) (a * b') ≤ subRiemannianEDist b b' := by
-    simpa using subRiemannianEDist_map_le (c := 1) zero_lt_one (contMDiff_mul_left a)
+    have hfun : (a * · : Nil → Nil) = toIsom a := funext fun r ↦ (toIsom_apply a r).symm
+    have hca : ContMDiff 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) 1 (a * ·) :=
+      hfun ▸ (toIsom a).contMDiff.of_le (by simp)
+    simpa using subRiemannianEDist_map_le (c := 1) zero_lt_one hca
       (fun x _ hv ↦ mfderiv_mul_left_mem_horizontalDistribution a x hv)
       (fun x v _ ↦ by simp [norm_mfderiv_mul_left]) b b'
   exact le_antisymm (hle p q q') (by simpa [inv_mul_cancel_left] using hle p⁻¹ (p * q) (p * q'))
@@ -321,13 +368,6 @@ theorem subRiemannianEDist_dilation (r : ℝ) (p q : Nil) :
 end DilationAndInvariance
 
 section ChowRashevskiiAndBallBox
-private lemma tangentSpaceCastModel_mfderiv_toProd_symm_apply (r : ℝ × ℝ × ℝ)
-    (v : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) r) :
-    tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) (toProd.symm r)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) toProd.symm r v) =
-      NormedSpace.fromTangentSpace r v :=
-  congrArg (fun L ↦ L v) (ContinuousLinearMap.id ℝ (ℝ × ℝ × ℝ)).mfderiv_eq
-
 private lemma tangentSpaceCastModel_curveVelocity_toProd_symm_comp {g : ℝ → ℝ × ℝ × ℝ}
     {w : ℝ × ℝ × ℝ} {t : ℝ} (hg : HasDerivAt g w t) :
     tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) (toProd.symm (g t))
@@ -337,8 +377,7 @@ private lemma tangentSpaceCastModel_curveVelocity_toProd_symm_comp {g : ℝ → 
     exact (toProdDiffeomorph.symm.mdifferentiable (by simp)) (g t)
   have hcast := congrArg (tangentSpaceCastModel 𝓘(ℝ, ℝ × ℝ × ℝ) (toProd.symm (g t)))
     (hsymm.curveVelocity_comp_mfderiv hg)
-  exact hcast.trans ((tangentSpaceCastModel_mfderiv_toProd_symm_apply (g t) _).trans
-    (NormedSpace.fromTangentSpace_apply (g t) _))
+  exact hcast.trans (tangentSpaceCastModel_mfderiv_toProd_symm (g t) w)
 
 private lemma deriv_toProd_comp {γ : ℝ → Nil} {t : ℝ}
     (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) γ t) :
@@ -503,7 +542,10 @@ private lemma coord_bounds_of_isHorizontalCurve {η : ℝ → Nil} {q : Nil} {L 
     have hm := mem_horizontalDistribution_iff.mp
       (Manifold.isHorizontalCurve_iff_curveVelocity.mp hhor t)
     rw [← deriv_toProd_comp (hηd t)] at hm
-    change (deriv g t).2.2 = (η t).x * (deriv g t).2.1 at hm; rwa [hderiv_g t] at hm
+    change (deriv g t).2.2 = (η t).x * (deriv g t).2.1 at hm
+    rw [← fst_toProd (η t)] at hm
+    change (deriv g t).2.2 = (g t).1 * (deriv g t).2.1 at hm
+    rwa [hderiv_g t] at hm
   have hspd_eq (t : ℝ) : ‖mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) η t 1‖ = spd t := by
     change ‖mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) η t (1 : ℝ)‖ = spd t
     rw [← TauCeti.Manifold.curveVelocity_apply,
@@ -521,7 +563,8 @@ private lemma coord_bounds_of_isHorizontalCurve {η : ℝ → Nil} {q : Nil} {L 
     exact (ENNReal.ofReal_le_ofReal_iff hL).mp (h_ofReal.trans_le hlen)
   have habs_vx (t : ℝ) : |vx t| ≤ spd t := Real.abs_le_sqrt (by nlinarith [sq_nonneg (vy t)])
   have habs_vy (t : ℝ) : |vy t| ≤ spd t := Real.abs_le_sqrt (by nlinarith [sq_nonneg (vx t)])
-  have hg0 : g 0 = (0, 0, 0) := by simp [g, h0]; rfl
+  have hg0 : g 0 = (0, 0, 0) := by
+    ext <;> simp [g, h0, fst_toProd, fst_snd_toProd, snd_snd_toProd, x_one, y_one, z_one]
   have hgx_bound (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : |(g s).1| ≤ L := by
     have hftc := intervalIntegral.integral_deriv_eq_sub
       (fun t _ ↦ hgx_c1.differentiable one_ne_zero t) (hvx_cont.intervalIntegrable 0 s)
@@ -641,13 +684,22 @@ end ChowRashevskiiAndBallBox
 
 section SubRiemannianMetricAndDimension
 /-- `TauCeti.Nil` equipped with its Carnot–Carathéodory sub-Riemannian metric. -/
-def WithSubRiemannianMetric : Type := Nil
+@[expose] def WithSubRiemannianMetric : Type :=
+  Manifold.WithCarnotCaratheodory 𝓘(ℝ, ℝ × ℝ × ℝ) Nil horizontalDistribution
 
 /-- Wraps a point of `Nil` into `WithSubRiemannianMetric`. -/
-def toSubRiemannian : Nil ≃ WithSubRiemannianMetric := Equiv.refl _
+@[expose] def toSubRiemannian : Nil ≃ WithSubRiemannianMetric where
+  toFun := Manifold.WithCarnotCaratheodory.toCC
+  invFun := Manifold.WithCarnotCaratheodory.ofCC
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 /-- Extracts the underlying point of `Nil` from `WithSubRiemannianMetric`. -/
-def ofSubRiemannian : WithSubRiemannianMetric ≃ Nil := Equiv.refl _
+@[expose] def ofSubRiemannian : WithSubRiemannianMetric ≃ Nil where
+  toFun := Manifold.WithCarnotCaratheodory.ofCC
+  invFun := Manifold.WithCarnotCaratheodory.toCC
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 /-- Inverse of `Nil.toSubRiemannian` is `Nil.ofSubRiemannian`. -/
 @[simp] lemma toSubRiemannian_symm : toSubRiemannian.symm = ofSubRiemannian := rfl
@@ -673,25 +725,24 @@ instance instNontrivialWithSubRiemannianMetric : Nontrivial WithSubRiemannianMet
     have hx := congrArg Nil.x (toSubRiemannian.injective h); norm_num at hx⟩
 
 /-- Genuine `MetricSpace` on `Nil.WithSubRiemannianMetric` induced by `Nil.subRiemannianEDist`. -/
-instance instMetricSpaceWithSubRiemannianMetric : MetricSpace WithSubRiemannianMetric where
-  dist x y := (subRiemannianEDist (ofSubRiemannian x) (ofSubRiemannian y)).toReal
-  dist_self x := by simp
-  dist_comm x y := by rw [subRiemannianEDist_comm]
-  dist_triangle x y z :=
-    (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr
-      ⟨subRiemannianEDist_ne_top _ _, subRiemannianEDist_ne_top _ _⟩)
-      (subRiemannianEDist_triangle _ _ _)).trans_eq
-      (ENNReal.toReal_add (subRiemannianEDist_ne_top _ _) (subRiemannianEDist_ne_top _ _))
-  eq_of_dist_eq_zero {x y} h := ofSubRiemannian.injective <| subRiemannianEDist_eq_zero_iff.mp <|
-    (ENNReal.toReal_eq_zero_iff _).mp h |>.resolve_right (subRiemannianEDist_ne_top _ _)
+instance instMetricSpaceWithSubRiemannianMetric :
+    MetricSpace WithSubRiemannianMetric :=
+  @EMetricSpace.toMetricSpace _
+    { Manifold.WithCarnotCaratheodory.instPseudoEMetricSpace (I := 𝓘(ℝ, ℝ × ℝ × ℝ))
+        (M := Nil) (D := horizontalDistribution) with
+      eq_of_edist_eq_zero := fun h ↦
+        ofSubRiemannian.injective (subRiemannianEDist_eq_zero_iff.mp h) }
+    (fun x y ↦ subRiemannianEDist_ne_top x.ofCC y.ofCC)
 
 /-- Real-valued distance on `WithSubRiemannianMetric` is `(subRiemannianEDist x y).toReal`. -/
 lemma dist_withSubRiemannianMetric_def (x y : WithSubRiemannianMetric) :
-    dist x y = (subRiemannianEDist (ofSubRiemannian x) (ofSubRiemannian y)).toReal := by rfl
+    dist x y = (subRiemannianEDist (ofSubRiemannian x) (ofSubRiemannian y)).toReal := by
+  rw [dist_edist]; rfl
 
 /-- Distance between `toSubRiemannian p` and `toSubRiemannian q` in `WithSubRiemannianMetric`. -/
 @[simp, grind =] lemma dist_toSubRiemannian (p q : Nil) :
-    dist (toSubRiemannian p) (toSubRiemannian q) = (subRiemannianEDist p q).toReal := by rfl
+    dist (toSubRiemannian p) (toSubRiemannian q) = (subRiemannianEDist p q).toReal := by
+  rw [dist_edist]; rfl
 
 /-- Extended distance on `WithSubRiemannianMetric` agrees with `Nil.subRiemannianEDist`. -/
 @[simp, grind =] lemma edist_withSubRiemannianMetric_eq (x y : WithSubRiemannianMetric) :
@@ -706,32 +757,11 @@ theorem isometry_mul_left_withSubRiemannianMetric (p : Nil) :
 
 /-- `Nil.WithSubRiemannianMetric` is a `TauCeti.IsLengthSpace`. -/
 instance instIsLengthSpaceWithSubRiemannianMetric :
-    TauCeti.IsLengthSpace WithSubRiemannianMetric := by
-  refine TauCeti.IsLengthSpace.of_exists_eVariationOn_lt fun x y c hc ↦ ?_
-  rw [edist_withSubRiemannianMetric_eq, subRiemannianEDist_def] at hc
-  let e : Manifold.WithCarnotCaratheodory 𝓘(ℝ, ℝ × ℝ × ℝ) Nil horizontalDistribution →
-      WithSubRiemannianMetric := fun z ↦ toSubRiemannian z.ofCC
-  have he_isom : Isometry e := fun u v ↦ by
-    rw [edist_withSubRiemannianMetric_eq, ofSubRiemannian_toSubRiemannian,
-      ofSubRiemannian_toSubRiemannian, Manifold.WithCarnotCaratheodory.edist_eq,
-      subRiemannianEDist_def]
-  obtain ⟨r, hxy_r, hr_c⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hc
-  obtain ⟨γ, h0, h1, hγ, hhor, hlen⟩ := Manifold.exists_lt_of_carnotCaratheodoryEDist_lt hxy_r
-  let γ_cc : ℝ → Manifold.WithCarnotCaratheodory 𝓘(ℝ, ℝ × ℝ × ℝ) Nil horizontalDistribution :=
-    fun t ↦ Manifold.WithCarnotCaratheodory.toCC (γ t)
-  have hcont_cc : ContinuousOn γ_cc (Icc 0 1) :=
-    Manifold.WithCarnotCaratheodory.continuousOn_toCC_comp_of_pathELength_ne_top hγ hhor
-      (hlen.trans_le le_top).ne_top
-  refine ⟨e ∘ γ_cc, ⟨he_isom.continuous.comp_continuousOn hcont_cc,
-    by simp [e, γ_cc, h0], by simp [e, γ_cc, h1]⟩, ?_⟩
-  have hvar : eVariationOn (e ∘ γ_cc) (Icc 0 1) ≤ eVariationOn γ_cc (Icc 0 1) := by
-    simpa using he_isom.lipschitzWith.lipschitzOnWith.comp_eVariationOn_le
-      (mapsTo_univ γ_cc (Icc 0 1))
-  exact (hvar.trans (Manifold.eVariationOn_le_pathELength_of_isHorizontalCurveOn hγ hhor)).trans_lt
-    (hlen.trans hr_c)
+    TauCeti.IsLengthSpace WithSubRiemannianMetric :=
+  ⟨fun x y ↦ Manifold.WithCarnotCaratheodory.instIsLengthSpace.edist_eq_iInf x y⟩
 
 /-- Canonical equivalence `WithSubRiemannianMetric ≃ HeisenbergGroup.WithKoranyiMetric`. -/
-def toWithKoranyi : WithSubRiemannianMetric ≃ HeisenbergGroup.WithKoranyiMetric :=
+@[expose] def toWithKoranyi : WithSubRiemannianMetric ≃ HeisenbergGroup.WithKoranyiMetric :=
   ofSubRiemannian.trans (toHeisenberg.toEquiv.trans HeisenbergGroup.toKoranyi)
 
 /-- Evaluation of `Nil.toWithKoranyi` via `Nil.toHeisenberg` and `HeisenbergGroup.toKoranyi`. -/
@@ -778,7 +808,7 @@ theorem biLipschitzWith_toWithKoranyi_symm : BiLipschitzWith 3 6 toWithKoranyi.s
 
 /-- Coordinate homeomorphism `WithSubRiemannianMetric ≃ₜ ℝ × ℝ × ℝ`: the Carnot–Carathéodory
 topology on `Nil` coincides with the standard manifold topology of `ℝ³`. -/
-def WithSubRiemannianMetric.homeomorphProd : WithSubRiemannianMetric ≃ₜ ℝ × ℝ × ℝ :=
+@[expose] def WithSubRiemannianMetric.homeomorphProd : WithSubRiemannianMetric ≃ₜ ℝ × ℝ × ℝ :=
   { toEquiv := ofSubRiemannian.trans toProd
     continuous_toFun :=
       (HeisenbergGroup.WithKoranyiMetric.homeomorphProd.continuous.comp

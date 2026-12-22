@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -18,21 +17,24 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.NumberTheory.LSeries.Dirichlet
-import PaperLib.NumberTheory.ZetaDerivativeMoments.Defs
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import Mathlib.NumberTheory.LSeries.RiemannZetaLogDeriv
+import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Left Vertical Line Estimate for the Gonek–Landau Explicit Formula
 
 This module proves the uniform left-vertical-line bound along `Re s = 1 - c`
 (`c = 1 + 1 / log(3x)`) for the Gonek–Landau contour integral of `(ζ'/ζ)(s) x^s`, via the
-functional equation `riemannZeta_eq_zetaChi_mul`, Cauchy differentiation of Stirling's formula
-(`TauCeti.norm_logGamma_sub_stirling_le`), integration by parts for `∫ log(t / 2π) x^{it} dt`,
-and Dirichlet series expansion on `Re(1 - s) = c > 1`.
+logarithmic functional equation `logDeriv_riemannZeta_one_sub`, the sectorial digamma estimate
+`Complex.norm_digamma_sub_log_le_of_abs_arg_le`, integration by parts for
+`∫ log(t / 2π) x^{it} dt`, and Dirichlet series expansion on `Re(1 - s) = c > 1`.
 
 ## Main declarations
 
+* `PaperLib.ZetaDerivativeMoments.exists_gonek_landau_left_line_bound_of_le`: general bound
+  along `Re s = 1 - c` for `1 ≤ t₀ ≤ T'` and `10 ≤ T'`.
 * `PaperLib.ZetaDerivativeMoments.exists_gonek_landau_left_line_bound`: uniform bound along
   `Re s = 1 - c`.
 
@@ -42,6 +44,8 @@ and Dirichlet series expansion on `Re(1 - s) = c > 1`.
   zeta-function*, Contemporary Mathematics **143** (1993), 395–413, Lemma 3 & Theorem 1.
 * H. Davenport, *Multiplicative Number Theory*, 2nd ed., Graduate Texts in Mathematics **74**,
   Springer-Verlag (1980), Chapter 17.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,99 +54,6 @@ open Complex Real Filter Set Finset MeasureTheory Metric
 open scoped ArithmeticFunction Topology Interval
 
 namespace PaperLib.ZetaDerivativeMoments
-
-/-- Cauchy derivative bound on Stirling's formula: for `1 < c < 2` and `1 ≤ t`,
-`‖Complex.digamma (c - t * I) - Complex.log (c - t * I)‖ ≤ 9 / t`. -/
-private lemma norm_digamma_sub_log_le {c t : ℝ} (hc1 : 1 < c) (ht1 : 1 ≤ t) :
-    ‖Complex.digamma ((c : ℂ) - (t : ℂ) * I) - Complex.log ((c : ℂ) - (t : ℂ) * I)‖ ≤ 9 / t := by
-  set w : ℂ := (c : ℂ) - (t : ℂ) * I
-  set E : ℂ → ℂ := fun z ↦
-    TauCeti.logGamma z - ((z - 1 / 2) * Complex.log z - z + ((Real.log (2 * Real.pi) / 2 : ℝ) : ℂ))
-  have hball_re : ∀ z ∈ closedBall w (1 / 2), (1 / 2 : ℝ) < z.re := by
-    intro z hz
-    rw [Metric.mem_closedBall, dist_eq_norm] at hz
-    have hre := (abs_le.mp ((Complex.abs_re_le_norm (z - w)).trans hz)).1
-    simp only [w, sub_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
-      sub_self, sub_zero] at hre
-    linarith
-  have hball_slit : closedBall w (1 / 2) ⊆ Complex.slitPlane := fun z hz ↦
-    Or.inl (lt_trans (by norm_num) (hball_re z hz))
-  have hE_diff : DifferentiableOn ℂ E (closedBall w (1 / 2)) := by
-    intro z hz
-    have hslit := hball_slit hz
-    have h1 : DifferentiableWithinAt ℂ TauCeti.logGamma (closedBall w (1 / 2)) z :=
-      (TauCeti.differentiableOn_logGamma.differentiableAt
-        (Complex.isOpen_slitPlane.mem_nhds hslit)).differentiableWithinAt
-    have hlog : DifferentiableWithinAt ℂ Complex.log (closedBall w (1 / 2)) z :=
-      (Complex.differentiableAt_log hslit).differentiableWithinAt
-    have h2 : DifferentiableWithinAt ℂ
-        (fun z : ℂ ↦ (z - 1 / 2) * Complex.log z - z + ((Real.log (2 * Real.pi) / 2 : ℝ) : ℂ))
-        (closedBall w (1 / 2)) z :=
-      (((differentiableWithinAt_id.sub (differentiableWithinAt_const _)).mul
-        hlog).sub differentiableWithinAt_id).add (differentiableWithinAt_const _)
-    exact h1.sub h2
-  have hE_cl : DiffContOnCl ℂ E (ball w (1 / 2)) := by
-    refine ⟨hE_diff.mono ball_subset_closedBall, ?_⟩
-    rw [closure_ball w (by norm_num)]
-    exact hE_diff.continuousOn
-  have hE_sphere : ∀ z ∈ sphere w (1 / 2), ‖E z‖ ≤ 4 / t := by
-    intro z hz
-    have hz_cl : z ∈ closedBall w (1 / 2) := sphere_subset_closedBall hz
-    have hre : 0 < z.re := lt_trans (by norm_num) (hball_re z hz_cl)
-    have hz0 : z ≠ 0 := fun h ↦ by rw [h, zero_re] at hre; linarith
-    have harg : |z.arg| ≤ Real.pi - Real.pi / 2 := by
-      have h1 : |z.arg| < Real.pi / 2 := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hre)
-      linarith
-    have hnorm_ge : t / 2 ≤ ‖z‖ := by
-      rw [Metric.mem_sphere, dist_eq_norm] at hz
-      have him := (abs_le.mp ((Complex.abs_im_le_norm (z - w)).trans hz.le)).2
-      simp only [w, sub_im, ofReal_im, mul_im, I_re, mul_zero, ofReal_re, I_im, mul_one,
-        zero_sub, sub_neg_eq_add] at him
-      have h1 : t - 1 / 2 ≤ |z.im| := by rw [abs_of_neg (by linarith)]; linarith
-      exact (by linarith : t / 2 ≤ t - 1 / 2).trans (h1.trans (Complex.abs_im_le_norm z))
-    have hst := TauCeti.norm_logGamma_sub_stirling_le (s := z) (δ := Real.pi / 2)
-      (by positivity) (by linarith [Real.pi_pos]) harg hz0
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-    calc ‖E z‖ ≤ 2 / ‖z‖ := hst
-      _ ≤ 2 / (t / 2) := div_le_div_of_nonneg_left (by norm_num) (by positivity) hnorm_ge
-      _ = 4 / t := by ring
-  have hderiv_bd : ‖deriv E w‖ ≤ 8 / t := by
-    have h1 := Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (R := 1 / 2) (by norm_num)
-      hE_cl hE_sphere
-    simpa [div_div] using h1.trans_eq (by ring : (4 / t) / (1 / 2) = 8 / t)
-  have hw_slit : w ∈ Complex.slitPlane := hball_slit (mem_closedBall_self (by norm_num))
-  have hw0 : w ≠ 0 := Complex.slitPlane_ne_zero hw_slit
-  have hderiv_eq : deriv E w = Complex.digamma w - Complex.log w + 1 / (2 * w) := by
-    have hd_lg : HasDerivAt TauCeti.logGamma (Complex.digamma w) w := by
-      rw [← TauCeti.deriv_logGamma hw_slit]
-      exact (TauCeti.differentiableOn_logGamma.differentiableAt
-        (Complex.isOpen_slitPlane.mem_nhds hw_slit)).hasDerivAt
-    have hd_st : HasDerivAt
-        (fun z : ℂ ↦ (z - 1 / 2) * Complex.log z - z + ((Real.log (2 * Real.pi) / 2 : ℝ) : ℂ))
-        (Complex.log w - 1 / (2 * w)) w := by
-      have h1 : HasDerivAt (fun z : ℂ ↦ z - 1 / 2) 1 w := (hasDerivAt_id w).sub_const _
-      have h2 : HasDerivAt Complex.log w⁻¹ w := Complex.hasDerivAt_log hw_slit
-      have h3 := ((h1.mul h2).sub (hasDerivAt_id w)).add_const
-        ((Real.log (2 * Real.pi) / 2 : ℝ) : ℂ)
-      have hval : 1 * Complex.log w + (w - 1 / 2) * w⁻¹ - 1 = Complex.log w - 1 / (2 * w) := by
-        field_simp [hw0]; ring
-      rwa [hval] at h3
-    have hdE : HasDerivAt E (Complex.digamma w - (Complex.log w - 1 / (2 * w))) w :=
-      hd_lg.sub hd_st
-    rw [hdE.deriv]
-    ring
-  have hw_norm_ge : t ≤ ‖w‖ := by
-    have := Complex.abs_im_le_norm w
-    simpa [w, abs_of_pos (by linarith : 0 < t)] using this
-  have h12w : ‖(1 : ℂ) / (2 * w)‖ ≤ 1 / t := by
-    rw [norm_div, norm_one, norm_mul, Complex.norm_ofNat]
-    calc 1 / (2 * ‖w‖) ≤ 1 / (2 * t) := by gcongr
-      _ ≤ 1 / t := by gcongr; linarith
-  have htri : ‖Complex.digamma w - Complex.log w‖ ≤ ‖deriv E w‖ + ‖(1 : ℂ) / (2 * w)‖ := by
-    have : Complex.digamma w - Complex.log w = deriv E w - 1 / (2 * w) := by
-      rw [hderiv_eq]; ring
-    rw [this]; exact norm_sub_le _ _
-  linarith [show 8 / t + 1 / t = 9 / t by ring]
 
 /-- Principal-branch logarithm bound: for `1 < c < 2` and `1 ≤ t`,
 `‖Complex.log (c - t * I) - (Real.log t - (π / 2) * I)‖ ≤ (2 + π) / t`. -/
@@ -288,137 +199,15 @@ private lemma norm_cot_add_I_le {c t : ℝ} (ht1 : 1 ≤ t) :
         refine div_le_div_of_nonneg_left (by norm_num) (by positivity) ?_
         linarith [Real.add_one_le_exp (Real.pi * t)]
 
-/-- Functional-equation logarithmic derivative identity on the left vertical line
-`s = (1 - c) + t * I` (`1 < c < 2`, `1 ≤ t`). -/
-private lemma logDeriv_riemannZeta_left_eq {c t : ℝ} (hc1 : 1 < c) (ht1 : 1 ≤ t) :
-    let s : ℂ := ((1 - c : ℝ) : ℂ) + (t : ℂ) * I
-    logDeriv riemannZeta s =
-      (Real.log (2 * Real.pi) : ℂ) - Complex.digamma (1 - s) +
-        ((Real.pi : ℂ) / 2) *
-          (Complex.cos ((Real.pi : ℂ) * s / 2) / Complex.sin ((Real.pi : ℂ) * s / 2)) -
-        logDeriv riemannZeta (1 - s) := by
-  intro s
-  have hs_im : s.im = t := by simp [s]
-  have h1s_re : (1 - s).re = c := by simp [s]
-  have hU_nhds : {z : ℂ | 0 < z.im ∧ z.re < 1} ∈ 𝓝 s := by
-    refine IsOpen.mem_nhds ?_ ⟨by linarith [hs_im], by simp [s]; linarith⟩
-    exact (isOpen_lt continuous_const Complex.continuous_im).inter
-      (isOpen_lt Complex.continuous_re continuous_const)
-  have hgerm : riemannZeta =ᶠ[𝓝 s] fun z : ℂ ↦
-      RiemannZeta.DerivativeMoments.zetaChi z * riemannZeta (1 - z) := by
-    filter_upwards [hU_nhds] with z hz
-    have hz0 : z ≠ 0 := fun h ↦ by rw [h, zero_im] at hz; linarith [hz.1]
-    have hz_nat : ∀ n : ℕ, 1 - z ≠ -(n : ℂ) := fun n h ↦ by
-      have := congrArg Complex.im h
-      simp at this
-      linarith [hz.1]
-    exact RiemannZeta.DerivativeMoments.riemannZeta_eq_zetaChi_mul hz0 hz_nat
-  have h1s_ne1 : 1 - s ≠ 1 := fun h ↦ by
-    have := congrArg Complex.re h; rw [h1s_re, one_re] at this; linarith
-  have hζ1s_ne : riemannZeta (1 - s) ≠ 0 :=
-    riemannZeta_ne_zero_of_one_le_re (by rw [h1s_re]; linarith)
-  have hζ1s_diff : DifferentiableAt ℂ (fun z : ℂ ↦ riemannZeta (1 - z)) s :=
-    (differentiableAt_riemannZeta h1s_ne1).comp s
-      ((differentiableAt_const 1).sub differentiableAt_id)
-  -- Differentiability and nonvanishing of the 4 factors of `zetaChi`.
-  have hf1_ne : (2 : ℂ) ^ s ≠ 0 := by
-    rw [Complex.cpow_def_of_ne_zero two_ne_zero]; exact Complex.exp_ne_zero _
-  have hf2_ne : (Real.pi : ℂ) ^ (s - 1) ≠ 0 := by
-    rw [Complex.cpow_def_of_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)]
-    exact Complex.exp_ne_zero _
-  have h1s_not_neg : ∀ m : ℕ, 1 - s ≠ -(m : ℂ) := fun m h ↦ by
-    have := congrArg Complex.re h; rw [h1s_re] at this; simp at this; linarith
-  have hf3_ne : Complex.Gamma (1 - s) ≠ 0 := Complex.Gamma_ne_zero h1s_not_neg
-  have hf4_ne : Complex.sin ((Real.pi : ℂ) * s / 2) ≠ 0 := by
-    intro h0
-    obtain ⟨k, hk⟩ := Complex.sin_eq_zero_iff.mp h0
-    have := congrArg Complex.im hk
-    simp [s] at this
-    nlinarith [Real.pi_pos]
-  have hf1_diff : DifferentiableAt ℂ (fun z : ℂ ↦ (2 : ℂ) ^ z) s :=
-    Differentiable.const_cpow differentiable_id (Or.inl two_ne_zero) s
-  have hf2_diff : DifferentiableAt ℂ (fun z : ℂ ↦ (Real.pi : ℂ) ^ (z - 1)) s :=
-    Differentiable.const_cpow (differentiable_id.sub (differentiable_const 1))
-      (Or.inl (ofReal_ne_zero.mpr Real.pi_ne_zero)) s
-  have hf3_diff : DifferentiableAt ℂ (fun z : ℂ ↦ Complex.Gamma (1 - z)) s :=
-    (Complex.differentiableAt_Gamma _ h1s_not_neg).comp s
-      ((differentiableAt_const 1).sub differentiableAt_id)
-  have hf4_diff : DifferentiableAt ℂ (fun z : ℂ ↦ Complex.sin ((Real.pi : ℂ) * z / 2)) s := by
-    fun_prop
-  have hχ_ne : RiemannZeta.DerivativeMoments.zetaChi s ≠ 0 :=
-    mul_ne_zero (mul_ne_zero (mul_ne_zero hf1_ne hf2_ne) hf3_ne) hf4_ne
-  have hχ_diff : DifferentiableAt ℂ RiemannZeta.DerivativeMoments.zetaChi s :=
-    ((hf1_diff.mul hf2_diff).mul hf3_diff).mul hf4_diff
-  have hlog_eq : logDeriv riemannZeta s =
-      logDeriv RiemannZeta.DerivativeMoments.zetaChi s +
-        logDeriv (fun z : ℂ ↦ riemannZeta (1 - z)) s := by
-    have hld_eq : logDeriv riemannZeta s =
-        logDeriv (RiemannZeta.DerivativeMoments.zetaChi * fun z : ℂ ↦ riemannZeta (1 - z)) s := by
-      rw [logDeriv_apply, logDeriv_apply, hgerm.deriv_eq, hgerm.eq_of_nhds]
-      rfl
-    rw [hld_eq, logDeriv_mul s hχ_ne hζ1s_ne hχ_diff hζ1s_diff]
-  have hlog_1s : logDeriv (fun z : ℂ ↦ riemannZeta (1 - z)) s = -logDeriv riemannZeta (1 - s) := by
-    have hd : HasDerivAt (fun z : ℂ ↦ riemannZeta (1 - z)) (-deriv riemannZeta (1 - s)) s := by
-      have h1 := (differentiableAt_riemannZeta h1s_ne1).hasDerivAt.comp s
-        ((hasDerivAt_const s (1 : ℂ)).sub (hasDerivAt_id s))
-      simpa [Function.comp_def] using h1
-    rw [logDeriv_apply, logDeriv_apply, hd.deriv, neg_div]
-  have hlog_χ : logDeriv RiemannZeta.DerivativeMoments.zetaChi s =
-      (Real.log (2 * Real.pi) : ℂ) - Complex.digamma (1 - s) +
-        ((Real.pi : ℂ) / 2) *
-          (Complex.cos ((Real.pi : ℂ) * s / 2) / Complex.sin ((Real.pi : ℂ) * s / 2)) := by
-    let f1 : ℂ → ℂ := fun z ↦ (2 : ℂ) ^ z
-    let f2 : ℂ → ℂ := fun z ↦ (Real.pi : ℂ) ^ (z - 1)
-    let f3 : ℂ → ℂ := fun z ↦ Complex.Gamma (1 - z)
-    let f4 : ℂ → ℂ := fun z ↦ Complex.sin ((Real.pi : ℂ) * z / 2)
-    change logDeriv (((f1 * f2) * f3) * f4) s = _
-    rw [logDeriv_mul (f := (f1 * f2) * f3) (g := f4) s
-        (mul_ne_zero (mul_ne_zero hf1_ne hf2_ne) hf3_ne) hf4_ne
-        ((hf1_diff.mul hf2_diff).mul hf3_diff) hf4_diff,
-      logDeriv_mul (f := f1 * f2) (g := f3) s
-        (mul_ne_zero hf1_ne hf2_ne) hf3_ne (hf1_diff.mul hf2_diff) hf3_diff,
-      logDeriv_mul (f := f1) (g := f2) s hf1_ne hf2_ne hf1_diff hf2_diff]
-    have hld1 : logDeriv (fun z : ℂ ↦ (2 : ℂ) ^ z) s = (Real.log 2 : ℂ) := by
-      have hd : HasDerivAt (fun z : ℂ ↦ (2 : ℂ) ^ z) ((2 : ℂ) ^ s * Complex.log 2) s := by
-        simpa using (hasDerivAt_id s).const_cpow (Or.inl two_ne_zero)
-      rw [logDeriv_apply, hd.deriv, mul_div_cancel_left₀ _ hf1_ne, ← Complex.ofReal_ofNat,
-        ← Complex.ofReal_log two_pos.le]
-    have hld2 : logDeriv (fun z : ℂ ↦ (Real.pi : ℂ) ^ (z - 1)) s = (Real.log Real.pi : ℂ) := by
-      have hd : HasDerivAt (fun z : ℂ ↦ (Real.pi : ℂ) ^ (z - 1))
-          ((Real.pi : ℂ) ^ (s - 1) * Complex.log (Real.pi : ℂ)) s := by
-        simpa using ((hasDerivAt_id s).sub_const 1).const_cpow
-          (Or.inl (ofReal_ne_zero.mpr Real.pi_ne_zero))
-      rw [logDeriv_apply, hd.deriv, mul_div_cancel_left₀ _ hf2_ne,
-        ← Complex.ofReal_log Real.pi_pos.le]
-    have hld3 : logDeriv (fun z : ℂ ↦ Complex.Gamma (1 - z)) s = -Complex.digamma (1 - s) := by
-      have hd : HasDerivAt (fun z : ℂ ↦ Complex.Gamma (1 - z))
-          (-deriv Complex.Gamma (1 - s)) s := by
-        have h1 := (Complex.differentiableAt_Gamma _ h1s_not_neg).hasDerivAt.comp s
-          ((hasDerivAt_const s (1 : ℂ)).sub (hasDerivAt_id s))
-        simpa [Function.comp_def] using h1
-      rw [logDeriv_apply, hd.deriv, neg_div, Complex.digamma, logDeriv_apply]
-    have hld4 : logDeriv (fun z : ℂ ↦ Complex.sin ((Real.pi : ℂ) * z / 2)) s =
-        ((Real.pi : ℂ) / 2) *
-          (Complex.cos ((Real.pi : ℂ) * s / 2) / Complex.sin ((Real.pi : ℂ) * s / 2)) := by
-      have hlin : HasDerivAt (fun z : ℂ ↦ (Real.pi : ℂ) * z / 2) ((Real.pi : ℂ) / 2) s := by
-        simpa using ((hasDerivAt_id s).const_mul (Real.pi : ℂ)).div_const 2
-      have hd := hlin.csin
-      rw [logDeriv_apply, hd.deriv]
-      ring
-    rw [hld1, hld2, hld3, hld4, Real.log_mul two_ne_zero Real.pi_ne_zero, Complex.ofReal_add]
-    ring
-  rw [hlog_eq, hlog_χ, hlog_1s]
-  ring
-
 /-- Integration-by-parts and direct bound for `∫_{t₀}^{T'} log(t / 2π) * x^(t * I) dt`. -/
-private lemma norm_integral_log_mul_cpow_le {x T t₀ T' : ℝ} (hx : 1 < x) (hT : 10 ≤ T)
-    (ht₀1 : 1 ≤ t₀) (ht₀2 : t₀ ≤ 2) (hTT' : T ≤ T') (hT'1 : T' ≤ T + 1) :
+private lemma norm_integral_log_mul_cpow_le {x t₀ T' : ℝ} (hx : 1 < x)
+    (ht₀1 : 1 ≤ t₀) (hT' : 10 ≤ T') (ht₀T' : t₀ ≤ T') :
     ‖∫ t in t₀..T', ((Real.log (t / (2 * Real.pi)) : ℝ) : ℂ) * (x : ℂ) ^ ((t : ℂ) * I)‖ ≤
-      12 * Real.log (2 * T) * min T (1 / Real.log x) := by
+      12 * Real.log (2 * T') * min T' (1 / Real.log x) := by
   have hx_pos : 0 < x := by linarith
   have hlogx_pos : 0 < Real.log x := Real.log_pos hx
-  have hlog2T_gt2 : 2 < Real.log (2 * T) := by
-    have h : Real.exp 2 < 2 * T := by
+  have hlog2T'_gt2 : 2 < Real.log (2 * T') := by
+    have h : Real.exp 2 < 2 * T' := by
       have h1 : Real.exp 1 < 3 := by linarith [Real.exp_one_lt_d9]
       have h2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
       nlinarith [Real.exp_pos 1]
@@ -429,12 +218,12 @@ private lemma norm_integral_log_mul_cpow_le {x T t₀ T' : ℝ} (hx : 1 < x) (hT
       have h2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
       nlinarith [Real.pi_lt_d4]
     simpa [Real.log_exp] using Real.log_le_log (by positivity) h
-  have hlog_pt : ∀ t ∈ Set.Icc t₀ T', |Real.log (t / (2 * Real.pi))| ≤ 2 * Real.log (2 * T) := by
+  have hlog_pt : ∀ t ∈ Set.Icc t₀ T', |Real.log (t / (2 * Real.pi))| ≤ 2 * Real.log (2 * T') := by
     intro t ht
     have ht_pos : 0 < t := by linarith [ht.1]
     rw [Real.log_div ht_pos.ne' (by positivity)]
     have hlogt_nn : 0 ≤ Real.log t := Real.log_nonneg (by linarith [ht.1])
-    have hlogt_le : Real.log t ≤ Real.log (2 * T) := Real.log_le_log ht_pos (by linarith [ht.2])
+    have hlogt_le : Real.log t ≤ Real.log (2 * T') := Real.log_le_log ht_pos (by linarith [ht.2])
     have hlog2pi_nn : 0 ≤ Real.log (2 * Real.pi) := Real.log_nonneg (by linarith [Real.pi_gt_three])
     rw [abs_le]; constructor <;> linarith
   have hnorm_cpow : ∀ t : ℝ, ‖(x : ℂ) ^ ((t : ℂ) * I)‖ = 1 := fun t ↦ by
@@ -442,22 +231,22 @@ private lemma norm_integral_log_mul_cpow_le {x T t₀ T' : ℝ} (hx : 1 < x) (hT
       ← Complex.ofReal_log hx_pos.le,
       show (Real.log x : ℂ) * ((t : ℂ) * I) = ((Real.log x * t : ℝ) : ℂ) * I by push_cast; ring,
       Complex.norm_exp_ofReal_mul_I]
-  rw [mul_min_of_nonneg _ _ (by positivity : 0 ≤ 12 * Real.log (2 * T))]
+  rw [mul_min_of_nonneg _ _ (by positivity : 0 ≤ 12 * Real.log (2 * T'))]
   refine le_min ?_ ?_
-  · -- Direct bound `≤ 12 * log(2T) * T`.
+  · -- Direct bound `≤ 12 * log(2T') * T'`.
     have hbd : ∀ t ∈ Set.uIoc t₀ T',
         ‖((Real.log (t / (2 * Real.pi)) : ℝ) : ℂ) * (x : ℂ) ^ ((t : ℂ) * I)‖ ≤
-          2 * Real.log (2 * T) := by
+          2 * Real.log (2 * T') := by
       intro t ht
       rw [Set.uIoc_of_le (by linarith)] at ht
       rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, hnorm_cpow, mul_one]
       exact hlog_pt t ⟨ht.1.le, ht.2⟩
     have h1 := intervalIntegral.norm_integral_le_of_norm_le_const hbd
-    have hlen : |T' - t₀| ≤ T := by rw [abs_of_nonneg (by linarith)]; linarith
-    calc _ ≤ 2 * Real.log (2 * T) * |T' - t₀| := h1
-      _ ≤ 2 * Real.log (2 * T) * T := by gcongr
-      _ ≤ 12 * Real.log (2 * T) * T := by nlinarith
-  · -- Integration by parts: `≤ 12 * log(2T) / log x`.
+    have hlen : |T' - t₀| ≤ T' := by rw [abs_of_nonneg (by linarith)]; linarith
+    calc _ ≤ 2 * Real.log (2 * T') * |T' - t₀| := h1
+      _ ≤ 2 * Real.log (2 * T') * T' := by gcongr
+      _ ≤ 12 * Real.log (2 * T') * T' := by nlinarith
+  · -- Integration by parts: `≤ 12 * log(2T') / log x`.
     set α : ℂ := (Real.log x : ℂ) * I
     have hα_ne : α ≠ 0 := mul_ne_zero (ofReal_ne_zero.mpr hlogx_pos.ne') Complex.I_ne_zero
     have hα_norm : ‖α‖ = Real.log x := by
@@ -504,7 +293,7 @@ private lemma norm_integral_log_mul_cpow_le {x T t₀ T' : ℝ} (hx : 1 < x) (hT
     have hG_norm : ∀ t : ℝ, ‖G t‖ = 1 / Real.log x := fun t ↦ by
       dsimp only [G]
       rw [norm_div, hα_norm, ← hG_eq, hnorm_cpow]
-    have htail_bd : ‖∫ t in t₀..T', f' t * G t‖ ≤ Real.log (2 * T) / Real.log x := by
+    have htail_bd : ‖∫ t in t₀..T', f' t * G t‖ ≤ Real.log (2 * T') / Real.log x := by
       have h1 : ‖∫ t in t₀..T', f' t * G t‖ ≤ ∫ t in t₀..T', (1 / Real.log x) * t⁻¹ := by
         refine intervalIntegral.norm_integral_le_of_norm_le (by linarith) ?_ ?_
         · filter_upwards with t ht
@@ -516,15 +305,15 @@ private lemma norm_integral_log_mul_cpow_le {x T t₀ T' : ℝ} (hx : 1 < x) (hT
           rw [Set.uIcc_of_le (by linarith)] at hu; dsimp only [id_eq]; linarith [hu.1]
       have hint_inv : ∫ t in t₀..T', t⁻¹ = Real.log (T' / t₀) := by
         rw [integral_inv_of_pos (by linarith) (by linarith)]
-      have hlog_rat : Real.log (T' / t₀) ≤ Real.log (2 * T) :=
+      have hlog_rat : Real.log (T' / t₀) ≤ Real.log (2 * T') :=
         Real.log_le_log (div_pos (by linarith) (by linarith))
           ((div_le_iff₀ (by linarith)).mpr (by nlinarith))
       calc ‖∫ t in t₀..T', f' t * G t‖
           ≤ ∫ t in t₀..T', (1 / Real.log x) * t⁻¹ := h1
         _ = (1 / Real.log x) * ∫ t in t₀..T', t⁻¹ := intervalIntegral.integral_const_mul _ _
         _ = (1 / Real.log x) * Real.log (T' / t₀) := by rw [hint_inv]
-        _ ≤ (1 / Real.log x) * Real.log (2 * T) := by gcongr
-        _ = Real.log (2 * T) / Real.log x := by ring
+        _ ≤ (1 / Real.log x) * Real.log (2 * T') := by gcongr
+        _ = Real.log (2 * T') / Real.log x := by ring
     change ‖∫ t in t₀..T', f t * G' t‖ ≤ _
     rw [hibp]
     calc ‖f T' * G T' - f t₀ * G t₀ - ∫ t in t₀..T', f' t * G t‖
@@ -533,16 +322,16 @@ private lemma norm_integral_log_mul_cpow_le {x T t₀ T' : ℝ} (hx : 1 < x) (hT
           gcongr
           calc ‖f T' * G T' - f t₀ * G t₀‖ ≤ ‖f T' * G T'‖ + ‖f t₀ * G t₀‖ := norm_sub_le _ _
             _ = ‖f T'‖ * ‖G T'‖ + ‖f t₀‖ * ‖G t₀‖ := by rw [norm_mul, norm_mul]
-      _ ≤ (2 * Real.log (2 * T) * (1 / Real.log x) + 2 * Real.log (2 * T) * (1 / Real.log x)) +
-            Real.log (2 * T) / Real.log x := by
-          have hfT' : ‖f T'‖ ≤ 2 * Real.log (2 * T) := by
+      _ ≤ (2 * Real.log (2 * T') * (1 / Real.log x) + 2 * Real.log (2 * T') * (1 / Real.log x)) +
+            Real.log (2 * T') / Real.log x := by
+          have hfT' : ‖f T'‖ ≤ 2 * Real.log (2 * T') := by
             simpa [f, Complex.norm_real, Real.norm_eq_abs] using hlog_pt T' ⟨by linarith, le_rfl⟩
-          have hft₀ : ‖f t₀‖ ≤ 2 * Real.log (2 * T) := by
+          have hft₀ : ‖f t₀‖ ≤ 2 * Real.log (2 * T') := by
             simpa [f, Complex.norm_real, Real.norm_eq_abs] using hlog_pt t₀ ⟨le_rfl, by linarith⟩
           rw [hG_norm T', hG_norm t₀]
           gcongr
-      _ = 5 * Real.log (2 * T) * (1 / Real.log x) := by ring
-      _ ≤ 12 * Real.log (2 * T) * (1 / Real.log x) := by
+      _ = 5 * Real.log (2 * T') * (1 / Real.log x) := by ring
+      _ ≤ 12 * Real.log (2 * T') * (1 / Real.log x) := by
           gcongr; norm_num
 
 /-- Uniform bound on `∑' n, Λ n / n ^ c` for `c = 1 + 1 / Real.log (3 * x)` (`x > 1`). -/
@@ -611,17 +400,17 @@ private lemma exists_tsum_vonMangoldt_div_rpow_le_aux :
       _ ≤ |C₀| / Real.log 3 * Real.log (3 * x) := by gcongr
   nlinarith [zero_lt_one.trans hlog3x_gt1]
 
-/-- Uniform left-vertical-line bound along `Re s = 1 - c`:
-`‖∫_{t₀}^{T'} (ζ'/ζ)(1 - c + it) x^(1 - c + it) dt‖` is
-`O(x log(2xT) log log(3x) + log(2T) min(T, 1/log x))`. -/
-theorem exists_gonek_landau_left_line_bound :
-    ∃ C > 0, ∀ {x T t₀ T' : ℝ}, 1 < x → 10 ≤ T → 1 ≤ t₀ → t₀ ≤ 2 → T ≤ T' → T' ≤ T + 1 →
+/-- Uniform left-vertical-line bound along `Re s = 1 - c` for `1 < x`, `1 ≤ t₀ ≤ T'`, and
+`10 ≤ T'`: `‖∫_{t₀}^{T'} (ζ'/ζ)(1 - c + it) x^(1 - c + it) dt‖` is
+`O(x log(2xT') log log(3x) + log(2T') min(T', 1/log x))`. -/
+theorem exists_gonek_landau_left_line_bound_of_le :
+    ∃ C > 0, ∀ {x t₀ T' : ℝ}, 1 < x → 1 ≤ t₀ → 10 ≤ T' → t₀ ≤ T' →
       let c : ℝ := 1 + 1 / Real.log (3 * x)
       ‖∫ t in t₀..T',
           logDeriv riemannZeta (((1 - c : ℝ) : ℂ) + (t : ℂ) * I) *
             (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)‖ ≤
-        C * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x)) +
-          Real.log (2 * T) * min T (1 / Real.log x)) := by
+        C * (x * Real.log (2 * x * T') * Real.log (Real.log (3 * x)) +
+          Real.log (2 * T') * min T' (1 / Real.log x)) := by
   obtain ⟨C_L, hC_L, hL_tsum⟩ := exists_tsum_vonMangoldt_div_rpow_le_aux
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos one_lt_two
   have hll3_pos : 0 < Real.log (Real.log 3) :=
@@ -630,7 +419,7 @@ theorem exists_gonek_landau_left_line_bound :
       simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos 1) h)
   set C₁ : ℝ := (2 * C_L / Real.log 2 + (13 + Real.pi)) / Real.log (Real.log 3)
   refine ⟨max C₁ 12, lt_max_of_lt_right (by norm_num),
-    fun {x T t₀ T'} hx1 hT ht₀1 ht₀2 hTT' hT'1 ↦ ?_⟩
+    fun {x t₀ T'} hx1 ht₀1 hT' ht₀T' ↦ ?_⟩
   have hx_pos : 0 < x := by linarith
   have hlog3x_gt1 : 1 < Real.log (3 * x) := by
     have h : Real.exp 1 < 3 * x := by linarith [Real.exp_one_lt_d9]
@@ -647,9 +436,9 @@ theorem exists_gonek_landau_left_line_bound :
     Real.log_le_log (Real.log_pos (by norm_num)) (Real.log_le_log (by norm_num) (by linarith))
   have h1_le_ll : 1 ≤ Real.log (Real.log (3 * x)) / Real.log (Real.log 3) :=
     (one_le_div hll3_pos).mpr hll3x_ge
-  have hlog3x_le : Real.log (3 * x) ≤ Real.log (2 * x * T) :=
+  have hlog3x_le : Real.log (3 * x) ≤ Real.log (2 * x * T') :=
     Real.log_le_log (by positivity) (by nlinarith)
-  have hlog2T_le : Real.log (2 * T) ≤ Real.log (2 * x * T) :=
+  have hlog2T'_le : Real.log (2 * T') ≤ Real.log (2 * x * T') :=
     Real.log_le_log (by positivity) (by nlinarith)
   -- Factor `x^(1 - c + it) = x^(1 - c) * x^(it)`.
   have hpow_fac : ∀ t : ℝ, (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I) =
@@ -667,7 +456,24 @@ theorem exists_gonek_landau_left_line_bound :
     intro t ht1
     set s : ℂ := ((1 - c : ℝ) : ℂ) + (t : ℂ) * I
     have h1s_eq : 1 - s = (c : ℂ) - (t : ℂ) * I := by dsimp only [s]; push_cast; ring
-    have h1 := norm_digamma_sub_log_le hc_gt1 ht1
+    have h1 :
+        ‖Complex.digamma ((c : ℂ) - (t : ℂ) * I) - Complex.log ((c : ℂ) - (t : ℂ) * I)‖ ≤
+          9 / t := by
+      set w : ℂ := (c : ℂ) - (t : ℂ) * I
+      have hw_re : 0 < w.re := by simp [w]; linarith
+      have harg : |w.arg| ≤ Real.pi - Real.pi / 2 := by
+        have := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hw_re)
+        linarith
+      have hdig := Complex.norm_digamma_sub_log_le_of_abs_arg_le (s := w) (δ := Real.pi / 2)
+        (by positivity) (by linarith [Real.pi_pos]) harg
+      rw [Real.cos_pi_div_two] at hdig
+      norm_num at hdig
+      have hw_norm_ge : t ≤ ‖w‖ := by
+        have := Complex.abs_im_le_norm w
+        simpa [w, abs_of_pos (by linarith : 0 < t)] using this
+      calc ‖Complex.digamma w - Complex.log w‖ ≤ 5 / ‖w‖ := hdig
+        _ ≤ 5 / t := div_le_div_of_nonneg_left (by norm_num) (by linarith) hw_norm_ge
+        _ ≤ 9 / t := by gcongr; norm_num
     have h2 := norm_log_sub_real_log_sub_pi_div_two_I_le hc_gt1 hc_lt2 ht1
     have h3 := norm_cot_add_I_le (c := c) ht1
     have halg : E_χ t =
@@ -776,14 +582,39 @@ theorem exists_gonek_landau_left_line_bound :
         (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I) := by
     intro t ht
     rw [Set.uIcc_of_le (by linarith)] at ht
-    have h1 := logDeriv_riemannZeta_left_eq hc_gt1 (by linarith [ht.1] : 1 ≤ t)
-    dsimp only at h1
-    have h1s : 1 - (((1 - c : ℝ) : ℂ) + (t : ℂ) * I) = (c : ℂ) - (t : ℂ) * I := by
-      push_cast; ring
-    rw [h1s] at h1
+    set s : ℂ := ((1 - c : ℝ) : ℂ) + (t : ℂ) * I
+    set w : ℂ := (c : ℂ) - (t : ℂ) * I
+    have h1s : 1 - s = w := by dsimp only [s, w]; push_cast; ring
+    have h1w : 1 - w = s := by dsimp only [s, w]; push_cast; ring
+    have hw_int : ∀ n : ℤ, w ≠ (n : ℂ) := fun n h ↦ by
+      have := congrArg Complex.im h
+      simp [w] at this
+      linarith [ht.1]
+    have hζw : riemannZeta w ≠ 0 :=
+      riemannZeta_ne_zero_of_one_le_re (by simp [w]; linarith)
+    have hfe := logDeriv_riemannZeta_one_sub hw_int hζw
+    rw [h1w] at hfe
+    have htan : Complex.tan ((Real.pi : ℂ) * w / 2) =
+        Complex.cos ((Real.pi : ℂ) * s / 2) / Complex.sin ((Real.pi : ℂ) * s / 2) := by
+      rw [Complex.tan_eq_sin_div_cos,
+        show (Real.pi : ℂ) * w / 2 = (Real.pi : ℂ) / 2 - (Real.pi : ℂ) * s / 2 by
+          rw [← h1s]; ring,
+        Complex.sin_pi_div_two_sub, Complex.cos_pi_div_two_sub]
+    have hlog2pi : Complex.log (2 * (Real.pi : ℂ)) = (Real.log (2 * Real.pi) : ℂ) := by
+      rw [← Complex.ofReal_ofNat, ← Complex.ofReal_mul, ← Complex.ofReal_log (by positivity)]
+    rw [htan, hlog2pi] at hfe
+    have h1 : logDeriv riemannZeta s =
+        (Real.log (2 * Real.pi) : ℂ) - Complex.digamma w +
+          ((Real.pi : ℂ) / 2) *
+            (Complex.cos ((Real.pi : ℂ) * s / 2) / Complex.sin ((Real.pi : ℂ) * s / 2)) -
+          logDeriv riemannZeta w := by
+      linear_combination hfe
+    change logDeriv riemannZeta s * (x : ℂ) ^ s =
+      -((Real.log (t / (2 * Real.pi)) : ℝ) : ℂ) * (x : ℂ) ^ s +
+      E_χ t * (x : ℂ) ^ s + (-logDeriv riemannZeta w) * (x : ℂ) ^ s
     rw [h1]
     dsimp only [E_χ]
-    rw [h1s]
+    rw [show ((1 - c : ℝ) : ℂ) + (t : ℂ) * I = s from rfl, h1s]
     ring
   have hE_int : IntervalIntegrable
       (fun t : ℝ ↦ E_χ t * (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)) volume t₀ T' := by
@@ -802,7 +633,7 @@ theorem exists_gonek_landau_left_line_bound :
   -- Piece 1: main oscillatory integral.
   have hP1 : ‖∫ t in t₀..T', -((Real.log (t / (2 * Real.pi)) : ℝ) : ℂ) *
         (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)‖ ≤
-      12 * Real.log (2 * T) * min T (1 / Real.log x) := by
+      12 * Real.log (2 * T') * min T' (1 / Real.log x) := by
     have hrew : (∫ t in t₀..T', -((Real.log (t / (2 * Real.pi)) : ℝ) : ℂ) *
           (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)) =
         -((x ^ (1 - c) : ℝ) : ℂ) *
@@ -812,10 +643,10 @@ theorem exists_gonek_landau_left_line_bound :
       rw [hpow_fac]; ring
     rw [hrew, norm_mul, norm_neg, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hx1c_pos]
     exact (mul_le_of_le_one_left (norm_nonneg _) hx1c_le1).trans
-      (norm_integral_log_mul_cpow_le hx1 hT ht₀1 ht₀2 hTT' hT'1)
-  -- Piece 2: `E_χ` error integral `≤ (13 + π) * log(2T)`.
+      (norm_integral_log_mul_cpow_le hx1 ht₀1 hT' ht₀T')
+  -- Piece 2: `E_χ` error integral `≤ (13 + π) * log(2T')`.
   have hP2 : ‖∫ t in t₀..T', E_χ t * (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)‖ ≤
-      (13 + Real.pi) * Real.log (2 * T) := by
+      (13 + Real.pi) * Real.log (2 * T') := by
     have h1 : ‖∫ t in t₀..T', E_χ t * (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)‖ ≤
         ∫ t in t₀..T', (13 + Real.pi) * t⁻¹ := by
       refine intervalIntegral.norm_integral_le_of_norm_le (by linarith) ?_ ?_
@@ -834,13 +665,13 @@ theorem exists_gonek_landau_left_line_bound :
         rw [Set.uIcc_of_le (by linarith)] at hu; dsimp only [id_eq]; linarith [hu.1]
     have hint_inv : ∫ t in t₀..T', t⁻¹ = Real.log (T' / t₀) :=
       integral_inv_of_pos (by linarith) (by linarith)
-    have hlog_rat : Real.log (T' / t₀) ≤ Real.log (2 * T) :=
+    have hlog_rat : Real.log (T' / t₀) ≤ Real.log (2 * T') :=
       Real.log_le_log (div_pos (by linarith) (by linarith))
         ((div_le_iff₀ (by linarith)).mpr (by nlinarith))
     calc _ ≤ ∫ t in t₀..T', (13 + Real.pi) * t⁻¹ := h1
       _ = (13 + Real.pi) * Real.log (T' / t₀) := by
           rw [intervalIntegral.integral_const_mul, hint_inv]
-      _ ≤ (13 + Real.pi) * Real.log (2 * T) := by gcongr
+      _ ≤ (13 + Real.pi) * Real.log (2 * T') := by gcongr
   -- Piece 3: `-logDeriv ζ(c - it)` Dirichlet series integral `≤ (2 * C_L / log 2) * log(3x)`.
   have hP3 : ‖∫ t in t₀..T', -logDeriv riemannZeta ((c : ℂ) - (t : ℂ) * I) *
         (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)‖ ≤
@@ -896,8 +727,7 @@ theorem exists_gonek_landau_left_line_bound :
             ← Complex.ofReal_natCast n, ← Complex.ofReal_cpow hn_pos.le]
         have hmul_pow : (x : ℂ) ^ ((t : ℂ) * I) * (n : ℂ) ^ ((t : ℂ) * I) =
             ((x * (n : ℝ) : ℝ) : ℂ) ^ ((t : ℂ) * I) := by
-          rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hx_pos.le hn_pos.le,
-            Complex.ofReal_natCast]
+          rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hx_pos.le, Complex.ofReal_natCast]
         rw [Complex.ofReal_div, hpow_fac,
           show ((Λ n : ℝ) : ℂ) / (n : ℂ) ^ w = ((Λ n : ℝ) : ℂ) * ((n : ℂ) ^ w)⁻¹ from
             div_eq_mul_inv _ _, hnc]
@@ -1022,8 +852,8 @@ theorem exists_gonek_landau_left_line_bound :
       intervalIntegral.integral_add hmain_int hE_int]
   have htot : ‖∫ t in t₀..T', logDeriv riemannZeta (((1 - c : ℝ) : ℂ) + (t : ℂ) * I) *
         (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)‖ ≤
-      12 * Real.log (2 * T) * min T (1 / Real.log x) +
-      (2 * C_L / Real.log 2 + (13 + Real.pi)) * Real.log (2 * x * T) := by
+      12 * Real.log (2 * T') * min T' (1 / Real.log x) +
+      (2 * C_L / Real.log 2 + (13 + Real.pi)) * Real.log (2 * x * T') := by
     rw [hcongr_int]
     have htri : ‖(∫ t in t₀..T', -((Real.log (t / (2 * Real.pi)) : ℝ) : ℂ) *
               (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)) +
@@ -1036,35 +866,97 @@ theorem exists_gonek_landau_left_line_bound :
         ‖∫ t in t₀..T', -logDeriv riemannZeta ((c : ℂ) - (t : ℂ) * I) *
             (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)‖ :=
       (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
-    have hP2' : (13 + Real.pi) * Real.log (2 * T) ≤ (13 + Real.pi) * Real.log (2 * x * T) := by
+    have hP2' : (13 + Real.pi) * Real.log (2 * T') ≤ (13 + Real.pi) * Real.log (2 * x * T') := by
       gcongr
     have hP3' : (2 * C_L / Real.log 2) * Real.log (3 * x) ≤
-        (2 * C_L / Real.log 2) * Real.log (2 * x * T) := by gcongr
+        (2 * C_L / Real.log 2) * Real.log (2 * x * T') := by gcongr
     linarith
-  have hlog2xT_nn : 0 ≤ Real.log (2 * x * T) := Real.log_nonneg (by nlinarith)
-  have hterm2 : (2 * C_L / Real.log 2 + (13 + Real.pi)) * Real.log (2 * x * T) ≤
-      C₁ * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) := by
+  have hlog2xT'_nn : 0 ≤ Real.log (2 * x * T') := Real.log_nonneg (by nlinarith)
+  have hterm2 : (2 * C_L / Real.log 2 + (13 + Real.pi)) * Real.log (2 * x * T') ≤
+      C₁ * (x * Real.log (2 * x * T') * Real.log (Real.log (3 * x))) := by
     dsimp only [C₁]
-    calc (2 * C_L / Real.log 2 + (13 + Real.pi)) * Real.log (2 * x * T)
-        = (2 * C_L / Real.log 2 + (13 + Real.pi)) * (1 * Real.log (2 * x * T) * 1) := by ring
+    calc (2 * C_L / Real.log 2 + (13 + Real.pi)) * Real.log (2 * x * T')
+        = (2 * C_L / Real.log 2 + (13 + Real.pi)) * (1 * Real.log (2 * x * T') * 1) := by ring
       _ ≤ (2 * C_L / Real.log 2 + (13 + Real.pi)) *
-            (x * Real.log (2 * x * T) *
+            (x * Real.log (2 * x * T') *
               (Real.log (Real.log (3 * x)) / Real.log (Real.log 3))) := by
           gcongr
       _ = _ := by ring
   have hlogx_pos : 0 < Real.log x := Real.log_pos hx1
-  have hmin_nn : 0 ≤ Real.log (2 * T) * min T (1 / Real.log x) :=
+  have hmin_nn : 0 ≤ Real.log (2 * T') * min T' (1 / Real.log x) :=
     mul_nonneg (Real.log_nonneg (by linarith)) (le_min (by linarith) (by positivity))
-  have hxll_nn : 0 ≤ x * Real.log (2 * x * T) * Real.log (Real.log (3 * x)) :=
-    mul_nonneg (mul_nonneg hx_pos.le hlog2xT_nn) (hll3_pos.trans_le hll3x_ge).le
+  have hxll_nn : 0 ≤ x * Real.log (2 * x * T') * Real.log (Real.log (3 * x)) :=
+    mul_nonneg (mul_nonneg hx_pos.le hlog2xT'_nn) (hll3_pos.trans_le hll3x_ge).le
   calc ‖∫ t in t₀..T', _‖
-      ≤ C₁ * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) +
-          12 * (Real.log (2 * T) * min T (1 / Real.log x)) := by linarith
-    _ ≤ max C₁ 12 * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) +
-          max C₁ 12 * (Real.log (2 * T) * min T (1 / Real.log x)) :=
+      ≤ C₁ * (x * Real.log (2 * x * T') * Real.log (Real.log (3 * x))) +
+          12 * (Real.log (2 * T') * min T' (1 / Real.log x)) := by linarith
+    _ ≤ max C₁ 12 * (x * Real.log (2 * x * T') * Real.log (Real.log (3 * x))) +
+          max C₁ 12 * (Real.log (2 * T') * min T' (1 / Real.log x)) :=
         add_le_add (mul_le_mul_of_nonneg_right (le_max_left _ _) hxll_nn)
           (mul_le_mul_of_nonneg_right (le_max_right _ _) hmin_nn)
-    _ = max C₁ 12 * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x)) +
+    _ = max C₁ 12 * (x * Real.log (2 * x * T') * Real.log (Real.log (3 * x)) +
+          Real.log (2 * T') * min T' (1 / Real.log x)) := by ring
+
+/-- Uniform left-vertical-line bound along `Re s = 1 - c`:
+`‖∫_{t₀}^{T'} (ζ'/ζ)(1 - c + it) x^(1 - c + it) dt‖` is
+`O(x log(2xT) log log(3x) + log(2T) min(T, 1/log x))`. -/
+theorem exists_gonek_landau_left_line_bound :
+    ∃ C > 0, ∀ {x T t₀ T' : ℝ}, 1 < x → 10 ≤ T → 1 ≤ t₀ → t₀ ≤ 2 → T ≤ T' → T' ≤ T + 1 →
+      let c : ℝ := 1 + 1 / Real.log (3 * x)
+      ‖∫ t in t₀..T',
+          logDeriv riemannZeta (((1 - c : ℝ) : ℂ) + (t : ℂ) * I) *
+            (x : ℂ) ^ (((1 - c : ℝ) : ℂ) + (t : ℂ) * I)‖ ≤
+        C * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x)) +
+          Real.log (2 * T) * min T (1 / Real.log x)) := by
+  obtain ⟨C, hC, hbd⟩ := exists_gonek_landau_left_line_bound_of_le
+  refine ⟨4 * C, by positivity, fun {x T t₀ T'} hx1 hT ht₀1 ht₀2 hTT' hT'1 ↦ ?_⟩
+  have hT'10 : 10 ≤ T' := by linarith
+  have ht₀T' : t₀ ≤ T' := by linarith
+  have hmain := hbd hx1 ht₀1 hT'10 ht₀T'
+  have hlog2_lt1 : Real.log 2 < 1 := by
+    have h : (2 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
+    simpa [Real.log_exp] using Real.log_lt_log two_pos h
+  have hlog2T_gt1 : 1 < Real.log (2 * T) := by
+    have h : Real.exp 1 < 2 * T := by linarith [Real.exp_one_lt_d9]
+    simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos 1) h
+  have hlog2xT_gt1 : 1 < Real.log (2 * x * T) := by
+    have h : Real.exp 1 < 2 * x * T := by nlinarith [Real.exp_one_lt_d9]
+    simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos 1) h
+  have hlog_T' : Real.log (2 * T') ≤ 2 * Real.log (2 * T) := by
+    calc Real.log (2 * T')
+        ≤ Real.log (2 * (2 * T)) := Real.log_le_log (by linarith) (by linarith)
+      _ = Real.log 2 + Real.log (2 * T) := Real.log_mul two_ne_zero (by linarith)
+      _ ≤ 2 * Real.log (2 * T) := by linarith
+  have hlog_xT' : Real.log (2 * x * T') ≤ 2 * Real.log (2 * x * T) := by
+    calc Real.log (2 * x * T')
+        ≤ Real.log (2 * (2 * x * T)) := Real.log_le_log (by positivity) (by nlinarith)
+      _ = Real.log 2 + Real.log (2 * x * T) := Real.log_mul two_ne_zero (by positivity)
+      _ ≤ 2 * Real.log (2 * x * T) := by linarith
+  have hmin_le : min T' (1 / Real.log x) ≤ 2 * min T (1 / Real.log x) := by
+    rcases le_total T (1 / Real.log x) with hle | hle
+    · rw [min_eq_left hle]
+      exact (min_le_left _ _).trans (by linarith)
+    · rw [min_eq_right hle]
+      exact (min_le_right _ _).trans (by linarith [div_nonneg zero_le_one (Real.log_pos hx1).le])
+  have hll3x_nn : 0 ≤ Real.log (Real.log (3 * x)) := by
+    have h : Real.exp 1 < 3 * x := by linarith [Real.exp_one_lt_d9]
+    have h1 : 1 < Real.log (3 * x) := by
+      simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos 1) h
+    exact Real.log_nonneg h1.le
+  have hmin_nn : 0 ≤ min T' (1 / Real.log x) :=
+    le_min (by linarith) (div_nonneg zero_le_one (Real.log_pos hx1).le)
+  calc ‖∫ t in t₀..T',
+          logDeriv riemannZeta (((1 - (1 + 1 / Real.log (3 * x)) : ℝ) : ℂ) + (t : ℂ) * I) *
+            (x : ℂ) ^ (((1 - (1 + 1 / Real.log (3 * x)) : ℝ) : ℂ) + (t : ℂ) * I)‖
+      ≤ C * (x * Real.log (2 * x * T') * Real.log (Real.log (3 * x)) +
+          Real.log (2 * T') * min T' (1 / Real.log x)) := hmain
+    _ ≤ C * (x * (2 * Real.log (2 * x * T)) * Real.log (Real.log (3 * x)) +
+          (2 * Real.log (2 * T)) * (2 * min T (1 / Real.log x))) := by gcongr
+    _ ≤ C * (4 * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x)) +
+          Real.log (2 * T) * min T (1 / Real.log x))) := by
+        have h1 : 0 ≤ x * Real.log (2 * x * T) * Real.log (Real.log (3 * x)) := by positivity
+        exact mul_le_mul_of_nonneg_left (by linarith) hC.le
+    _ = 4 * C * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x)) +
           Real.log (2 * T) * min T (1 / Real.log x)) := by ring
 
 

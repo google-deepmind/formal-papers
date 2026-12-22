@@ -2,6 +2,7 @@ module
 
 public import PaperLib.GroupTheory.GroupHomology.FiveTerm.Coinvariants
 
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 
 /-!
@@ -35,8 +36,8 @@ variable {k G : Type u} [CommRing k] [Group G]
 def transgressionUpperIso (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
     groupHomology (A.quotientToCoinvariants N) 2 ≅ groupHomology (coinvariantIndBotKer A N) 1 :=
   (map_chainsFunctor_shortExact (coinvariantIndBotShortComplex_shortExact A N)).δIso
-    2 1 rfl (isZero_quotientToCoinvariants_indBot_succ A.V N 1)
-    (isZero_quotientToCoinvariants_indBot_succ A.V N 0)
+    2 1 rfl (TauCeti.groupHomology.isZero_quotientToCoinvariants_indBot_succ N A.V 1)
+    (TauCeti.groupHomology.isZero_quotientToCoinvariants_indBot_succ N A.V 0)
 
 /-- Forward morphism of `transgressionUpperIso`. -/
 theorem transgressionUpperIso_hom (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
@@ -109,7 +110,7 @@ variable {k G₁ G₂ : Type u} [CommRing k] [Group G₁] [Group G₂]
 /-- Restricted group homomorphism `N₁ →* N₂` induced by `f : G₁ →* G₂` with `N₁ ≤ N₂.comap f`. -/
 def normalSubgroupMap {N₁ : Subgroup G₁} {N₂ : Subgroup G₂}
     (f : G₁ →* G₂) (hf : N₁ ≤ N₂.comap f) : N₁ →* N₂ :=
-  (f.comp N₁.subtype).codRestrict N₂ fun x ↦ hf x.2
+  (f.comp N₁.subtype).codRestrict N₂ fun x ↦ hf x.property
 
 @[simp, grind =] theorem coe_normalSubgroupMap_apply {N₁ : Subgroup G₁} {N₂ : Subgroup G₂}
     (f : G₁ →* G₂) (hf : N₁ ≤ N₂.comap f) (x : N₁) : (normalSubgroupMap f hf x : G₂) = f x := (rfl)
@@ -139,7 +140,8 @@ def quotientToCoinvariantsResHom (f : G₁ →* G₂) (hf : N₁ ≤ N₂.comap 
         (Coinvariants.mk (M₂.ρ.comp N₂.subtype) ∘ₗ ψ.hom.toLinearMap) fun x ↦ LinearMap.ext fun m ↦
           by change Coinvariants.mk (M₂.ρ.comp N₂.subtype) (ψ.hom (M₁.ρ (x : G₁) m)) = _
              rw [Rep.hom_comm_apply]
-             exact Coinvariants.mk_self_apply (M₂.ρ.comp N₂.subtype) ⟨f x, hf x.2⟩ (ψ.hom m)
+             exact Coinvariants.mk_self_apply (M₂.ρ.comp N₂.subtype)
+               ⟨f x, hf x.property⟩ (ψ.hom m)
       isIntertwining' q := QuotientGroup.induction_on q fun g ↦ Coinvariants.hom_ext <|
         LinearMap.ext fun m ↦ by
           change Coinvariants.mk (M₂.ρ.comp N₂.subtype) (ψ.hom (M₁.ρ g m)) = _
@@ -244,12 +246,12 @@ private def dimensionShiftDownResHom (f : G₁ →* G₂) (φ : A₁ ⟶ Rep.res
       change (Rep.dimensionShiftDownι A₁ ≫ indBotResHom' f φ) ≫
         (Rep.resFunctor f).map (Rep.indBotCounit A₂) = 0
       rw [Category.assoc, indBotResHom'_comp_counit, ← Category.assoc,
-        Rep.dimensionShiftDownι_comp_indBotCounit, Limits.zero_comp])).1
+        Rep.dimensionShiftDownι_comp_indBotCounit, Limits.zero_comp])).val
 
 private theorem dimensionShiftDownResHom_comp_ι (f : G₁ →* G₂) (φ : A₁ ⟶ Rep.res f A₂) :
     dimensionShiftDownResHom f φ ≫ (Rep.resFunctor f).map (Rep.dimensionShiftDownι A₂) =
       Rep.dimensionShiftDownι A₁ ≫ indBotResHom' f φ :=
-  (Fork.IsLimit.lift' (shiftSES_res_shortExact A₂ f).fIsKernel _ _).2
+  (Fork.IsLimit.lift' (shiftSES_res_shortExact A₂ f).fIsKernel _ _).property
 
 private def coinvariantIndBotKerResHom (f : G₁ →* G₂) (hf : N₁ ≤ N₂.comap f)
     (φ : A₁ ⟶ Rep.res f A₂) : coinvariantIndBotKer A₁ N₁ ⟶
@@ -259,7 +261,7 @@ private def coinvariantIndBotKerResHom (f : G₁ →* G₂) (hf : N₁ ≤ N₂.
         ((quotientToCoinvariantsResHom f hf (indBotResHom' f φ)).hom.toLinearMap ∘ₗ
           (coinvariantIndBotKerSubmodule A₁ N₁).subtype) fun x ↦ by
           change (Rep.quotientToCoinvariantsMap (Rep.indBotCounit A₂) N₂).hom
-            ((quotientToCoinvariantsResHom f hf (indBotResHom' f φ)).hom x.1) = 0
+            ((quotientToCoinvariantsResHom f hf (indBotResHom' f φ)).hom x.val) = 0
           have hc : (Rep.quotientToCoinvariantsMap (Rep.indBotCounit A₂) N₂).hom.toLinearMap ∘ₗ
               (quotientToCoinvariantsResHom f hf (indBotResHom' f φ)).hom.toLinearMap =
             (quotientToCoinvariantsResHom f hf φ).hom.toLinearMap ∘ₗ
@@ -275,13 +277,13 @@ private def coinvariantIndBotKerResHom (f : G₁ →* G₂) (hf : N₁ ≤ N₂.
                 Rep.quotientToCoinvariantsMap_mk, quotientToCoinvariantsResHom_mk]
               exact congr(Coinvariants.mk (A₂.ρ.comp N₂.subtype)
                 (($(indBotResHom'_comp_counit f φ)).hom v))
-          exact (LinearMap.congr_fun hc x.1).trans (by
+          exact (LinearMap.congr_fun hc x.val).trans (by
             change (quotientToCoinvariantsResHom f hf φ).hom
-              ((Rep.quotientToCoinvariantsMap (Rep.indBotCounit A₁) N₁).hom x.1) = 0
-            rw [show (Rep.quotientToCoinvariantsMap (Rep.indBotCounit A₁) N₁).hom x.1 = 0 from x.2,
-              map_zero])
+              ((Rep.quotientToCoinvariantsMap (Rep.indBotCounit A₁) N₁).hom x.val) = 0
+            rw [show (Rep.quotientToCoinvariantsMap (Rep.indBotCounit A₁) N₁).hom x.val = 0 from
+              x.property, map_zero])
       isIntertwining' q := LinearMap.ext fun x ↦ Subtype.ext <|
-        Rep.hom_comm_apply (quotientToCoinvariantsResHom f hf (indBotResHom' f φ)) q x.1 }
+        Rep.hom_comm_apply (quotientToCoinvariantsResHom f hf (indBotResHom' f φ)) q x.val }
 
 /-- **Change-of-groups naturality of homological transgression**: for any group homomorphism
 `f : G₁ →* G₂` with `N₁ ≤ N₂.comap f` and any compatible morphism `φ : A₁ ⟶ Res_f A₂`,
@@ -355,16 +357,16 @@ private def coinvariantIndBotKerResHom (f : G₁ →* G₂) (hf : N₁ ≤ N₂.
          Coinvariants.mk_surjective ((Rep.dimensionShiftDown A₁).ρ.comp N₁.subtype) y
        change ((coinvariantShiftProj A₂ N₂).hom
            ((quotientToCoinvariantsResHom f hf (dimensionShiftDownResHom f φ)).hom
-             (Coinvariants.mk ((Rep.dimensionShiftDown A₁).ρ.comp N₁.subtype) w))).1 =
+             (Coinvariants.mk ((Rep.dimensionShiftDown A₁).ρ.comp N₁.subtype) w))).val =
          ((coinvariantIndBotKerResHom f hf φ).hom ((coinvariantShiftProj A₁ N₁).hom
-           (Coinvariants.mk ((Rep.dimensionShiftDown A₁).ρ.comp N₁.subtype) w))).1
+           (Coinvariants.mk ((Rep.dimensionShiftDown A₁).ρ.comp N₁.subtype) w))).val
        rw [coe_coinvariantShiftProj_apply, quotientToCoinvariantsResHom_mk,
          Rep.quotientToCoinvariantsMap_mk]
        change Coinvariants.mk ((Rep.indBot k G₂ A₂.V).ρ.comp N₂.subtype)
            ((Rep.dimensionShiftDownι A₂).hom ((dimensionShiftDownResHom f φ).hom w)) =
          (quotientToCoinvariantsResHom f hf (indBotResHom' f φ)).hom
            (((coinvariantShiftProj A₁ N₁).hom
-             (Coinvariants.mk ((Rep.dimensionShiftDown A₁).ρ.comp N₁.subtype) w)).1)
+             (Coinvariants.mk ((Rep.dimensionShiftDown A₁).ρ.comp N₁.subtype) w)).val)
        rw [coe_coinvariantShiftProj_apply, Rep.quotientToCoinvariantsMap_mk,
          quotientToCoinvariantsResHom_mk]
        exact congr(Coinvariants.mk ((Rep.indBot k G₂ A₂.V).ρ.comp N₂.subtype)

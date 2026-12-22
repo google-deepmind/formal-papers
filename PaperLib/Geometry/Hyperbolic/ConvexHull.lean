@@ -779,17 +779,17 @@ theorem isCyclic_loxAxisStab
     (isTorsionFree_conj g₀ hΓ)
   let e : loxAxisStab Γ' (sphereZero (E := E)) (sphereInfinity (E := E)) ≃*
       loxAxisStab Γ ξ₁ ξ₂ :=
-    { toFun := fun x ↦ ⟨g₀⁻¹ * x.1 * g₀, mem_conjSubgroup_iff.1 x.2.1,
-        by rw [mul_smul, mul_smul, hg₀_1, x.2.2.1, ← hg₀_1, inv_smul_smul],
-        by rw [mul_smul, mul_smul, hg₀_2, x.2.2.2, ← hg₀_2, inv_smul_smul]⟩
-      invFun := fun y ↦ ⟨g₀ * y.1 * g₀⁻¹,
-        mem_conjSubgroup_iff.2 (by simpa [mul_assoc] using y.2.1),
-        by rw [← hg₀_1, mul_smul, mul_smul, inv_smul_smul, y.2.2.1],
-        by rw [← hg₀_2, mul_smul, mul_smul, inv_smul_smul, y.2.2.2]⟩
+    { toFun := fun x ↦ ⟨g₀⁻¹ * x.val * g₀, mem_conjSubgroup_iff.1 x.property.1,
+        by rw [mul_smul, mul_smul, hg₀_1, x.property.2.1, ← hg₀_1, inv_smul_smul],
+        by rw [mul_smul, mul_smul, hg₀_2, x.property.2.2, ← hg₀_2, inv_smul_smul]⟩
+      invFun := fun y ↦ ⟨g₀ * y.val * g₀⁻¹,
+        mem_conjSubgroup_iff.2 (by simpa [mul_assoc] using y.property.1),
+        by rw [← hg₀_1, mul_smul, mul_smul, inv_smul_smul, y.property.2.1],
+        by rw [← hg₀_2, mul_smul, mul_smul, inv_smul_smul, y.property.2.2]⟩
       left_inv := fun _ ↦ Subtype.ext (by group)
       right_inv := fun _ ↦ Subtype.ext (by group)
       map_mul' := fun x y ↦ Subtype.ext (by
-        change g₀⁻¹ * (x.1 * y.1) * g₀ = (g₀⁻¹ * x.1 * g₀) * (g₀⁻¹ * y.1 * g₀); group) }
+        change g₀⁻¹ * (x.val * y.val) * g₀ = (g₀⁻¹ * x.val * g₀) * (g₀⁻¹ * y.val * g₀); group) }
   obtain ⟨u, hu⟩ := hcyc'.exists_generator; refine ⟨⟨e u, fun y ↦ ?_⟩⟩
   obtain ⟨k, hk⟩ := hu (e.symm y); refine ⟨k, ?_⟩
   change e u ^ k = y; rw [← map_zpow, show u ^ k = e.symm y from hk, e.apply_symm_apply]

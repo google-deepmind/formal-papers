@@ -49,6 +49,12 @@ stability estimates on normed spaces, and non-commutativity, accuracy, and sharp
 - `substepForwardEuler_two_id_ne_forwardEulerStep_id`, `exists_strangSplitStep_noncomm_witness`,
   `substepForwardEuler_two_id_local_error_lt`, `substepForwardEuler_lipschitz_sharp_witness`:
   non-commutativity, separation, accuracy, and sharpness results on nontrivial spaces.
+
+## References
+
+* Konstantinos A Mountris, Esther Pueyo, *A dual adaptive explicit time integration algorithm
+  for efficiently solving the cardiac monodomain equation*, arXiv:2011.04747 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -554,7 +560,7 @@ theorem norm_strangSplitStep_iterate_sub_le_exp {φD φR : ℝ → E → E} {ωD
       Real.exp ((N : ℝ) * dt * (ωD + ωR)) * ‖u - v‖ := by
   refine (norm_strangSplitStep_iterate_sub_le (Real.exp_nonneg _) (Real.exp_nonneg _)
     hD hR N u v).trans_eq ?_
-  congr 1; rw [sq, ← Real.exp_add, ← Real.exp_add, ← Real.exp_nat_mul]; congr 1; ring
+  congr 1; rw [sq, ← Real.exp_add, ← Real.exp_add, ← Real.exp_natCast_mul]; congr 1; ring
 
 end NormedGroupStability
 
@@ -610,7 +616,7 @@ theorem norm_substepForwardEuler_sub_le_exp {L : E → E} {K dt : ℝ}
       (1 + (dt / k) * K) ^ k ≤ (Real.exp ((dt / k) * K)) ^ k :=
         pow_le_pow_left₀ (by positivity)
           (by linarith [Real.add_one_le_exp ((dt / k) * K)]) k
-      _ = Real.exp ((k : ℝ) * ((dt / k) * K)) := (Real.exp_nat_mul _ k).symm
+      _ = Real.exp ((k : ℝ) * ((dt / k) * K)) := (Real.exp_natCast_mul k _).symm
       _ = Real.exp (dt * K) := by congr 1; field_simp [hk_ne]
     exact (norm_substepForwardEuler_sub_le hL hK hdt k u v).trans
       (mul_le_mul_of_nonneg_right hpow (norm_nonneg _))

@@ -71,6 +71,12 @@ $(L_0, L_1)$-smooth objectives:
 - **Non-vacuity & sharpness witnesses**:
   `Optimization.exists_nontrivial_smoothedMiniBatchNSGD_witness`,
   `Optimization.exists_biased_oracle_violates_nsgd_stationarity`.
+
+## References
+
+* Yanpeng Liang, Luo Luo, *On the Complexity of Finding Stationary Points in Stochastic $(L_0,
+  L_1)$-Smooth Nonconvex Optimization*, arXiv:2610.21692 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

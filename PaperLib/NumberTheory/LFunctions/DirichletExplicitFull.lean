@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
@@ -23,7 +24,24 @@ import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.NumberTheory.DirichletCharacter.Even
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Bounds
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Box
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.CoefficientBound
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ExceptionalPole
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Horizontal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.LeftContour
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PoleRemoved
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PowerLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Principal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Repulsion
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ResidueClass
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.SafeHeight
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Taylor
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Truncation
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
 
 /-!
 # Full All-$T$ Explicit Formula for Primitive Dirichlet $L$-Functions
@@ -381,24 +399,6 @@ theorem residue_explicitIntegrand_zero_eq {q : ℕ} [NeZero q] {χ : DirichletCh
 
 /-! ### Section 2: Uniform left half-plane bound on `logDeriv χ.LFunction z` -/
 
-private lemma norm_logDeriv_LFunction_le_of_le_re {q : ℕ} [NeZero q]
-    (χ : DirichletCharacter ℂ q) {c : ℝ} (hc1 : 1 < c) {w : ℂ} (hw : c ≤ w.re) :
-    ‖logDeriv χ.LFunction w‖ ≤ ∑' n : ℕ, (Λ n : ℝ) / (n : ℝ) ^ c := by
-  have hw1 : 1 < w.re := hc1.trans_le hw
-  rw [χ.logDeriv_LFunction_eq_neg_LSeries hw1, norm_neg, LSeries]
-  have hsum_w := (LSeriesSummable_twist_vonMangoldt χ hw1).norm
-  refine (norm_tsum_le_tsum_norm hsum_w).trans
-    (hsum_w.tsum_le_tsum (fun n ↦ ?_) (summable_vonMangoldt_div_rpow hc1))
-  rw [LSeries.norm_term_eq]
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [ArithmeticFunction.map_zero]
-  · simp only [hn.ne', ↓reduceIte, Pi.mul_apply, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonneg ArithmeticFunction.vonMangoldt_nonneg]
-    exact (div_le_div₀ (by positivity)
-      (mul_le_mul_of_nonneg_right (χ.norm_le_one _) ArithmeticFunction.vonMangoldt_nonneg)
-      (by positivity) (Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hn) hw)).trans_eq
-      (by rw [one_mul])
-
 private lemma one_eighth_le_abs_sin_real {θ : ℝ}
     (hθ : ∀ k : ℤ, π / 16 ≤ |θ - (k : ℝ) * π|) :
     (1 / 8 : ℝ) ≤ |Real.sin θ| := by
@@ -484,9 +484,11 @@ theorem exists_norm_logDeriv_LFunction_left_halfPlane_le :
       χ.IsPrimitive → χ ≠ 1 → ∀ z : ℂ, z.re ≤ -1 / 2 →
         (∀ n : ℕ, (1 / 4 : ℝ) ≤ ‖z + (n : ℂ)‖) →
         ‖logDeriv χ.LFunction z‖ ≤ C * Real.log ((q : ℝ) * (‖z‖ + 4)) := by
-  set C_dir : ℝ := ∑' n : ℕ, (Λ n : ℝ) / (n : ℝ) ^ (3 / 2 : ℝ)
+  set C_dir : ℝ := -(logDeriv riemannZeta ((3 / 2 : ℝ) : ℂ)).re
   have hC_dir_nn : 0 ≤ C_dir :=
-    tsum_nonneg fun n ↦ div_nonneg ArithmeticFunction.vonMangoldt_nonneg (by positivity)
+    (norm_nonneg _).trans
+      (norm_logDeriv_LFunction_le_of_le_re (1 : DirichletCharacter ℂ 1)
+        (s := ((3 / 2 : ℝ) : ℂ)) (by norm_num) (by simp))
   set C_abs : ℝ := 2 + (5 + π) + 9 * (π / 2) + C_dir
   refine ⟨C_abs / Real.log 2 + 2, by positivity, fun {q} _ χ hχ hne z hz_re hdist ↦ ?_⟩
   have hq3 : (3 : ℝ) ≤ (q : ℝ) := by exact_mod_cast three_le_level_of_ne_one_dirichlet_bounds hne
@@ -531,7 +533,8 @@ theorem exists_norm_logDeriv_LFunction_left_halfPlane_le :
       (by nlinarith [norm_nonneg z] : ‖w‖ ≤ q * (‖z‖ + 4))
     have htri := norm_add_le (Complex.digamma w - Complex.log w) (Complex.log w)
     rw [sub_add_cancel] at htri; linarith
-  have hL_bd := norm_logDeriv_LFunction_le_of_le_re χ⁻¹ (by norm_num) hw_re
+  have hL_bd : ‖logDeriv χ⁻¹.LFunction w‖ ≤ C_dir :=
+    norm_logDeriv_LFunction_le_of_le_re χ⁻¹ (by norm_num) hw_re
   have hz_int : ∀ k : ℤ, (1 / 4 : ℝ) ≤ ‖z - (k : ℂ)‖ := fun k ↦ by
     rcases le_or_gt k 0 with hk | hk
     · lift (-k) to ℕ using (by omega) with n hn
@@ -851,8 +854,7 @@ private lemma rect_contour_shift_neg_two_mul_half {q : ℕ} [NeZero q]
       · linarith
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous
     (isOpen_Ioo.reProdIm isOpen_Ioo) hF_diff
-    (fun s _ _ ↦ meromorphicAt_explicitIntegrand_full hne hx_pos s)
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp)
     (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -906,7 +908,9 @@ private lemma rect_contour_shift_neg_two_mul_half {q : ℕ} [NeZero q]
   have hrect_int := Complex.integral_rectBoundary (hF_diff.continuousOn.mono fun s hs ↦
     ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hs), hfront_off s hs⟩)
   rw [hz_re, hw_re, hz_im, hw_im] at hrect_int
-  rw [hrect_int, hsum_res] at hres
+  rw [hrect_int] at hres
+  simp only [smul_eq_mul] at hres
+  rw [hsum_res] at hres
   rw [intervalIntegral.integral_congr
     (g := fun y : ℝ ↦ F ((c : ℂ) + (y : ℂ) * I)) fun t _ ↦ by
       simp only [F, TauCeti.perronIntegrand_def, mul_div_assoc]]
@@ -916,7 +920,7 @@ private lemma rect_contour_shift_neg_two_mul_half {q : ℕ} [NeZero q]
       (∫ σ in a..c, F ((σ : ℂ) + (T' : ℂ) * I)) +
       I * (∫ y in (-T')..T', F ((c : ℂ) + (y : ℂ) * I)) -
       I * (∫ y in (-T')..T', F ((a : ℂ) + (y : ℂ) * I)) = 2 * (π : ℂ) * I * R_rhs := by
-    simpa only [smul_eq_mul, ofReal_neg] using hres
+    simpa only [ofReal_neg] using hres
   have hmul := congrArg (fun u ↦ (2 * (π : ℂ) * I)⁻¹ * u) (show
       I * (∫ y in (-T')..T', F ((c : ℂ) + (y : ℂ) * I)) =
         2 * (π : ℂ) * I * R_rhs + ((∫ σ in a..c, F ((σ : ℂ) + (T' : ℂ) * I)) -
@@ -1091,7 +1095,7 @@ private lemma norm_horizontal_explicitIntegrand_all_T_le {q : ℕ} [NeZero q]
     have hlog2_gt : (1 / 2 : ℝ) < Real.log 2 := by
       rw [Real.lt_log_iff_exp_lt zero_lt_two]
       have : (Real.exp (1 / 2 : ℝ)) ^ 2 < (2 : ℝ) ^ 2 := by
-        rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+        rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
       nlinarith [Real.exp_pos (1 / 2 : ℝ)]
     have : 1 / Real.log x ≤ 1 / Real.log 2 := by gcongr
     dsimp only [c]; linarith [(div_le_iff₀ hlog2).mpr (by linarith : (1 : ℝ) ≤ 2 * Real.log 2)]
@@ -1312,9 +1316,11 @@ theorem exists_contour_shift_explicit_formula_all_T :
   obtain ⟨C_lhs, hC_lhs, hlhs⟩ := exists_norm_logDeriv_LFunction_left_halfPlane_le
   obtain ⟨C_cnt, hC_cnt, hcnt⟩ := exists_dirichletZeroCount_unit_band_le
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  set C_two : ℝ := ∑' n : ℕ, (Λ n : ℝ) / (n : ℝ) ^ (2 : ℝ)
+  set C_two : ℝ := -(logDeriv riemannZeta ((2 : ℝ) : ℂ)).re
   have hC_two_nn : 0 ≤ C_two :=
-    tsum_nonneg fun n ↦ div_nonneg ArithmeticFunction.vonMangoldt_nonneg (by positivity)
+    (norm_nonneg _).trans
+      (norm_logDeriv_LFunction_le_of_le_re (1 : DirichletCharacter ℂ 1)
+        (s := ((2 : ℝ) : ℂ)) one_lt_two (by simp))
   set C_hor' : ℝ := C_hor + C_two / (Real.log 2) ^ 2
   set C_edge : ℝ := 9 * C_hor' * Real.exp 1 / Real.log 2 + 10 * C_lhs / (Real.log 2) ^ 2
   set C_tot : ℝ := (2 * C_edge) / (2 * π) + 6 * C_cnt

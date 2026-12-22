@@ -66,6 +66,8 @@ each necessary. All results are proved unconditionally under standard Lean axiom
 - M. J. D. Powell, *Approximation Theory and Methods*, Cambridge University Press, 1981,
   `doi:10.1017/cbo9781139171502`.
 - W. Rudin, *Functional Analysis*, 2nd ed., McGraw-Hill, New York, 1991, `ISBN 0-07-054236-8`.
+* Carl Leake, *The Theory of Functional Connections on Vector Spaces*, arXiv:2302.10223 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -518,23 +520,23 @@ private theorem exists_eventualConst_limit_linearMap :
     intro u c₁ c₂ N₁ N₂ h₁ h₂
     rw [← h₁ (max N₁ N₂) (le_max_left N₁ N₂), h₂ (max N₁ N₂) (le_max_right N₁ N₂)]
   classical
-  let limVal : p → ℝ := fun u ↦ u.2.choose
-  have hlimVal : ∀ (u : p) (c : ℝ) (N : ℕ), (∀ n, N ≤ n → u.1 n = c) → limVal u = c := by
+  let limVal : p → ℝ := fun u ↦ u.property.choose
+  have hlimVal : ∀ (u : p) (c : ℝ) (N : ℕ), (∀ n, N ≤ n → u.val n = c) → limVal u = c := by
     intro u c N hc
-    obtain ⟨N₀, hN₀⟩ := u.2.choose_spec
-    exact huniq u.1 hN₀ hc
+    obtain ⟨N₀, hN₀⟩ := u.property.choose_spec
+    exact huniq u.val hN₀ hc
   let limP : p →ₗ[ℝ] ℝ :=
     { toFun := limVal
       map_add' := fun u₁ u₂ ↦ by
-        obtain ⟨N₁, h₁⟩ := u₁.2.choose_spec
-        obtain ⟨N₂, h₂⟩ := u₂.2.choose_spec
+        obtain ⟨N₁, h₁⟩ := u₁.property.choose_spec
+        obtain ⟨N₂, h₂⟩ := u₂.property.choose_spec
         exact hlimVal (u₁ + u₂) (limVal u₁ + limVal u₂) (max N₁ N₂) fun n hn ↦ by
-          change u₁.1 n + u₂.1 n = limVal u₁ + limVal u₂
+          change u₁.val n + u₂.val n = limVal u₁ + limVal u₂
           rw [h₁ n (le_of_max_le_left hn), h₂ n (le_of_max_le_right hn)]
       map_smul' := fun a u ↦ by
-        obtain ⟨N, h⟩ := u.2.choose_spec
+        obtain ⟨N, h⟩ := u.property.choose_spec
         exact hlimVal (a • u) (a * limVal u) N fun n hn ↦ by
-          change a * u.1 n = a * limVal u; rw [h n hn] }
+          change a * u.val n = a * limVal u; rw [h n hn] }
   obtain ⟨Λ, hΛ⟩ := LinearMap.exists_extend limP
   refine ⟨Λ, fun u c N hc ↦ ?_⟩
   have hu : u ∈ p := ⟨c, N, hc⟩

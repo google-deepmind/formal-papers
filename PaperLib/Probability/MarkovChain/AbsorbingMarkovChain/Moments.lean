@@ -83,6 +83,9 @@ absorbing Markov chains:
 * J. N. Darroch and E. Seneta, *On quasi-stationary distributions in absorbing continuous-time
   finite Markov chains*, J. Appl. Probab. 4 (1967), 192–196, doi:10.1017/s0021900200025341.
 * J. G. Kemeny and J. L. Snell, *Finite Markov Chains*, Springer, 1976.
+* Zeyi Chen, *Utilitarian Welfare Optimization in the Generalized Vertex Coloring Games: An
+  Implication to Venue Selection in Events Planning*, arXiv:2206.09153 (2022) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -229,8 +232,9 @@ theorem memLp_toReal_toENNReal_two_of_tsum_ne_top {Ω : Type*} [MeasurableSpace 
     rw [htop, toENNReal_withTop_top, ENNReal.top_pow two_ne_zero] at hω
     exact lt_irrefl ⊤ hω
   have hmem : MemLp (fun ω ↦ (ENat.toENNReal (τ ω)).toReal) 2 μ := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero
-      ENNReal.ofNat_ne_top hf_meas.aestronglyMeasurable]
+    rw [memLp_iff, inhmgELpNorm_eq_eLpNorm one_le_two,
+      eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero
+        ENNReal.ofNat_ne_top hf_meas.aestronglyMeasurable]
     simp only [ENNReal.toReal_ofNat]
     refine (lintegral_mono fun ω ↦ ?_).trans_lt hlin_ne.lt_top
     have henorm : ‖(ENat.toENNReal (τ ω)).toReal‖ₑ = ENNReal.ofReal (ENat.toENNReal (τ ω)).toReal :=
@@ -269,13 +273,13 @@ transition kernel `κ : Kernel S S`, obtained by applying `ENNReal.toReal` to th
 first entrance time into `{y : S | IsAbsorbingState κ y}`. -/
 @[expose]
 noncomputable def absorptionTimeReal (κ : Kernel S S) (ω : ℕ → S) : ℝ :=
-  (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) {y : S | IsAbsorbingState κ y} 0 ω)).toReal
+  (ENat.toENNReal (Function.hittingAfter ω {y : S | IsAbsorbingState κ y} 0)).toReal
 
 /-- Definitional equality for `PaperLib.ProbabilityTheory.Kernel.absorptionTimeReal`. -/
 theorem absorptionTimeReal_def (κ : Kernel S S) (ω : ℕ → S) :
     absorptionTimeReal κ ω =
       (ENat.toENNReal
-        (hittingAfter (fun n ω ↦ ω n) {y : S | IsAbsorbingState κ y} 0 ω)).toReal :=
+        (Function.hittingAfter ω {y : S | IsAbsorbingState κ y} 0)).toReal :=
   rfl
 
 /-- `PaperLib.ProbabilityTheory.Kernel.absorptionTimeReal` is pointwise nonnegative. -/
@@ -299,9 +303,9 @@ theorem IsAbsorbingState.ae_absorptionTimeReal_eq_zero [Finite S] [MeasurableSin
     {κ : Kernel S S} [IsMarkovKernel κ] {x : S} (hx : IsAbsorbingState κ x) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, absorptionTimeReal κ ω = 0 := by
   filter_upwards [κ.ae_eval_zero_mem_of_mem (measurableSet_isAbsorbingState κ) hx] with ω hω
-  have h0 : hittingAfter (fun n ω ↦ ω n) {y : S | IsAbsorbingState κ y} 0 ω = 0 :=
-    le_bot_iff.mp (hittingAfter_le_of_mem (u := fun n (w : ℕ → S) ↦ w n)
-      (s := {y : S | IsAbsorbingState κ y}) le_rfl hω)
+  have h0 : Function.hittingAfter ω {y : S | IsAbsorbingState κ y} 0 = 0 :=
+    le_bot_iff.mp (Function.hittingAfter_le_of_mem (f := ω)
+      (A := {y : S | IsAbsorbingState κ y}) le_rfl hω)
   have hzero : ENat.toENNReal (0 : WithTop ℕ) = 0 := ENat.toENNReal_zero
   rw [absorptionTimeReal_def, h0, hzero, ENNReal.toReal_zero]
 
@@ -422,8 +426,8 @@ private lemma markovChainLaw_hittingAfter_ge_succ_inl {Q : Matrix T T ℝ} {R : 
       (IsStochasticMatrix.toRowStochastic hQR.isStochasticMatrix)
     markovChainLaw (Measure.dirac (Sum.inl i)) κ
         {ω : ℕ → T ⊕ A | ((k + 1 : ℕ) : WithTop ℕ) ≤
-          hittingAfter (fun n ω ↦ ω n)
-            {y : T ⊕ A | PaperLib.ProbabilityTheory.Kernel.IsAbsorbingState κ y} 0 ω} =
+          Function.hittingAfter ω
+            {y : T ⊕ A | PaperLib.ProbabilityTheory.Kernel.IsAbsorbingState κ y} 0} =
       ENNReal.ofReal (∑ j : T, (Q ^ k) i j) := by
   dsimp only
   let κ : Kernel (T ⊕ A) (T ⊕ A) :=
@@ -436,14 +440,13 @@ private lemma markovChainLaw_hittingAfter_ge_succ_inl {Q : Matrix T T ℝ} {R : 
   have hae_reach : ∀ᵐ ω ∂μ, ∀ m n : ℕ, m ≤ n → κ.Reaches (ω m) (ω n) :=
     κ.ae_forall_reaches (Measure.dirac (Sum.inl i))
   have hcongr :
-      {ω : ℕ → T ⊕ A | ((k + 1 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun n ω ↦ ω n) A_set 0 ω} =ᵐ[μ]
+      {ω : ℕ → T ⊕ A | ((k + 1 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω A_set 0} =ᵐ[μ]
         {ω : ℕ → T ⊕ A | ω k ∈ Set.range Sum.inl} := by
     filter_upwards [hae_reach] with ω hω
     constructor
     · intro hge
       have hnot : ω k ∉ A_set := fun hmem ↦ by
-        have hle := hittingAfter_le_of_mem (u := fun n (w : ℕ → T ⊕ A) ↦ w n) (Nat.zero_le k)
-          hmem
+        have hle := Function.hittingAfter_le_of_mem (f := ω) (Nat.zero_le k) hmem
         have hk : k + 1 ≤ k := WithTop.coe_le_coe.mp (hge.trans hle)
         omega
       rw [hA_eq] at hnot
@@ -452,7 +455,7 @@ private lemma markovChainLaw_hittingAfter_ge_succ_inl {Q : Matrix T T ℝ} {R : 
       · exact absurd ⟨a, hwk.symm⟩ hnot
     · rintro ⟨j, hj⟩
       by_contra! hlt
-      rw [Nat.cast_withTop, hittingAfter_lt_iff] at hlt
+      rw [Nat.cast_withTop, Function.hittingAfter_lt_iff] at hlt
       obtain ⟨n, ⟨_, hn_lt⟩, hn_mem⟩ := hlt
       have hn_abs : PaperLib.ProbabilityTheory.Kernel.IsAbsorbingState κ (ω n) := hn_mem
       have heq : ω k = ω n := hn_abs.eq_of_reaches (hω n k (by omega))
@@ -484,8 +487,8 @@ private lemma tsum_odd_tail_inl_ne_top {Q : Matrix T T ℝ} {R : Matrix T A ℝ}
     (∑' k : ℕ, ((2 * k + 1 : ℕ) : ℝ≥0∞) *
       markovChainLaw (Measure.dirac (Sum.inl i)) κ
         {ω : ℕ → T ⊕ A | ((k + 1 : ℕ) : WithTop ℕ) ≤
-          hittingAfter (fun n ω ↦ ω n)
-            {y : T ⊕ A | PaperLib.ProbabilityTheory.Kernel.IsAbsorbingState κ y} 0 ω}) ≠ ⊤ := by
+          Function.hittingAfter ω
+            {y : T ⊕ A | PaperLib.ProbabilityTheory.Kernel.IsAbsorbingState κ y} 0}) ≠ ⊤ := by
   dsimp only
   obtain ⟨m, hm_pos, ρ, hρ_lt, hρ0, hm⟩ := hQR.exists_uniform_contraction
   have hsum : Summable (fun k : ℕ ↦ ((2 * k + 1 : ℕ) : ℝ) * ρ ^ (k / m)) :=
@@ -496,11 +499,11 @@ private lemma tsum_odd_tail_inl_ne_top {Q : Matrix T T ℝ} {R : Matrix T A ℝ}
           (Matrix.rowStochastic.toKernel
             (IsStochasticMatrix.toRowStochastic hQR.isStochasticMatrix))
           {ω : ℕ → T ⊕ A | ((k + 1 : ℕ) : WithTop ℕ) ≤
-            hittingAfter (fun n ω ↦ ω n)
+            Function.hittingAfter ω
               {y : T ⊕ A | PaperLib.ProbabilityTheory.Kernel.IsAbsorbingState
                 (Matrix.rowStochastic.toKernel
                   (IsStochasticMatrix.toRowStochastic hQR.isStochasticMatrix)) y}
-              0 ω}) ≤
+              0}) ≤
         ENNReal.ofReal (∑' k : ℕ, ((2 * k + 1 : ℕ) : ℝ) * ρ ^ (k / m)) := by
     rw [ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) hsum]
     refine tsum_le_tsum fun k ↦ ?_
@@ -524,7 +527,7 @@ theorem IsAbsorbingBlock.memLp_absorptionTimeReal {Q : Matrix T T ℝ} {R : Matr
   let κ := Matrix.rowStochastic.toKernel
     (IsStochasticMatrix.toRowStochastic hQR.isStochasticMatrix)
   rcases x with i | a
-  · have hτ : Measurable (hittingAfter (fun n (ω : ℕ → T ⊕ A) ↦ ω n)
+  · have hτ : Measurable (fun ω : ℕ → T ⊕ A ↦ Function.hittingAfter ω
         {y : T ⊕ A | PaperLib.ProbabilityTheory.Kernel.IsAbsorbingState κ y} 0) :=
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
         (PaperLib.ProbabilityTheory.Kernel.measurableSet_isAbsorbingState κ)).measurable'
@@ -548,7 +551,7 @@ theorem IsAbsorbingBlock.integral_absorptionTimeReal_inl {Q : Matrix T T ℝ} {R
     (IsStochasticMatrix.toRowStochastic hQR.isStochasticMatrix)
   let μ := markovChainLaw (Measure.dirac (Sum.inl i)) κ
   let A_set : Set (T ⊕ A) := {y | PaperLib.ProbabilityTheory.Kernel.IsAbsorbingState κ y}
-  let τ : (ℕ → T ⊕ A) → WithTop ℕ := hittingAfter (fun n ω ↦ ω n) A_set 0
+  let τ : (ℕ → T ⊕ A) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω A_set 0
   have hτ_meas : Measurable τ :=
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
       (PaperLib.ProbabilityTheory.Kernel.measurableSet_isAbsorbingState κ)).measurable'
@@ -610,10 +613,10 @@ theorem IsAbsorbingBlock.variance_absorptionTimeReal_inr {Q : Matrix T T ℝ} {R
 
 private lemma hittingAfter_zero_eq_hittingAfter_one_of_notMem {S : Type*} {A : Set S} {ω : ℕ → S}
     (hω : ω 0 ∉ A) :
-    hittingAfter (fun n ω ↦ ω n) A 0 ω = hittingAfter (fun n ω ↦ ω n) A 1 ω := by
+    Function.hittingAfter ω A 0 = Function.hittingAfter ω A 1 := by
   apply WithTop.eq_of_forall_le_coe_iff
   intro m
-  rw [hittingAfter_le_iff (i := m), hittingAfter_le_iff (i := m)]
+  rw [Function.hittingAfter_le_iff (t := m), Function.hittingAfter_le_iff (t := m)]
   constructor
   · rintro ⟨j, ⟨_, hjm⟩, hjA⟩
     rcases eq_or_ne j 0 with rfl | hj0
@@ -688,7 +691,7 @@ theorem IsAbsorbingBlock.integral_absorptionTimeReal_sq_firstStep
     (IsStochasticMatrix.toRowStochastic hQR.isStochasticMatrix)
   let μ := markovChainLaw (Measure.dirac (Sum.inl i)) κ
   let A_set : Set (T ⊕ A) := {y | PaperLib.ProbabilityTheory.Kernel.IsAbsorbingState κ y}
-  let τ : (ℕ → T ⊕ A) → WithTop ℕ := hittingAfter (fun n ω ↦ ω n) A_set 0
+  let τ : (ℕ → T ⊕ A) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω A_set 0
   have hτ_meas : Measurable τ :=
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
       (PaperLib.ProbabilityTheory.Kernel.measurableSet_isAbsorbingState κ)).measurable'

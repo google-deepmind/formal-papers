@@ -80,6 +80,11 @@ vector spaces, real Banach spaces, and real Hilbert spaces strictly under standa
 - `Optimization.hilbertPolyhedron_strip_witness_fin2`,
   `Optimization.hilbertPolyhedron_empty_witness_fin2`,
   `Optimization.hilbertPolyhedron_shiftedOrthant_witness_fin2`.
+
+## References
+
+* Michael Hintermüller, Jianfeng Ning, *Constrained Neural Parameterization for Optimization in
+  Function Spaces*, arXiv:2606.00855 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -310,22 +315,22 @@ theorem minkowskiWeyl_polyhedron {V : Type*} [AddCommGroup V] [Module ℝ V] [Mo
   let zeroFin := s.zeroSliceGenerators
   let ePos := posFin.equivFin
   let eZero := zeroFin.equivFin
-  refine ⟨posFin.card, zeroFin.card, fun i ↦ (ePos.symm i).1, fun j ↦ (eZero.symm j).1, ?_⟩
-  have hPosRange : Set.range (fun i ↦ (ePos.symm i).1) = (posFin : Set V) := by
+  refine ⟨posFin.card, zeroFin.card, fun i ↦ (ePos.symm i).val, fun j ↦ (eZero.symm j).val, ?_⟩
+  have hPosRange : Set.range (fun i ↦ (ePos.symm i).val) = (posFin : Set V) := by
     ext x
     simp only [Set.mem_range, Finset.mem_coe]
     constructor
     · rintro ⟨i, rfl⟩
-      exact (ePos.symm i).2
+      exact (ePos.symm i).property
     · intro hx
       refine ⟨ePos ⟨x, hx⟩, ?_⟩
       simp
-  have hZeroRange : Set.range (fun j ↦ (eZero.symm j).1) = (zeroFin : Set V) := by
+  have hZeroRange : Set.range (fun j ↦ (eZero.symm j).val) = (zeroFin : Set V) := by
     ext x
     simp only [Set.mem_range, Finset.mem_coe]
     constructor
     · rintro ⟨j, rfl⟩
-      exact (eZero.symm j).2
+      exact (eZero.symm j).property
     · intro hx
       refine ⟨eZero ⟨x, hx⟩, ?_⟩
       simp
@@ -385,7 +390,7 @@ theorem exists_polyhedron_eq_convexHull_add_cone {V : Type*} [AddCommGroup V] [M
   have hC_fg : C.FG := Submodule.fg_span s.finite_toSet
   obtain ⟨T, hT⟩ := hC_fg.cone_dualFG
   let eT := T.equivFin
-  let φ : Fin T.card → Module.Dual ℝ (V × ℝ) := fun k ↦ (eT.symm k).1
+  let φ : Fin T.card → Module.Dual ℝ (V × ℝ) := fun k ↦ (eT.symm k).val
   let f : Fin T.card → V →ₗ[ℝ] ℝ := fun k ↦ -(φ k).comp (LinearMap.inl ℝ V ℝ)
   let b : Fin T.card → ℝ := fun k ↦ φ k (0, 1)
   refine ⟨T.card, f, b, ?_⟩
@@ -403,7 +408,7 @@ theorem exists_polyhedron_eq_convexHull_add_cone {V : Type*} [AddCommGroup V] [M
     have hx' : (x, (1 : ℝ)) ∈ PointedCone.dual LinearMap.id (T : Set (Module.Dual ℝ (V × ℝ))) := by
       change (x, (1 : ℝ)) ∈ C at hx
       rwa [hT]
-    have hk := hx' (Finset.mem_coe.mpr (eT.symm k).2)
+    have hk := hx' (Finset.mem_coe.mpr (eT.symm k).property)
     change 0 ≤ φ k (x, (1 : ℝ)) at hk
     linarith [hdecomp k]
   · intro hx
@@ -596,7 +601,7 @@ theorem hilbertPolyhedron_of_orthogonal_decomposition {X : Type*} [NormedAddComm
   ext x
   constructor
   · rintro ⟨u, hu, _, ⟨v, hv, rfl⟩, rfl⟩ k
-    have horth : ⟪(α' k : X), u⟫_ℝ = 0 := Submodule.inner_right_of_mem_orthogonal (α' k).2 hu
+    have horth : ⟪(α' k : X), u⟫_ℝ = 0 := Submodule.inner_right_of_mem_orthogonal (α' k).property hu
     change ⟪(α' k : X), u + (v : X)⟫_ℝ ≤ b' k
     rw [inner_add_right, horth, zero_add]
     change ⟪α' k, v⟫_ℝ ≤ b' k
@@ -608,7 +613,7 @@ theorem hilbertPolyhedron_of_orthogonal_decomposition {X : Type*} [NormedAddComm
       trivial
     obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp hsup
     refine ⟨u, hu, v, ⟨⟨v, hv⟩, fun k ↦ ?_, rfl⟩, rfl⟩
-    have horth : ⟪(α' k : X), u⟫_ℝ = 0 := Submodule.inner_right_of_mem_orthogonal (α' k).2 hu
+    have horth : ⟪(α' k : X), u⟫_ℝ = 0 := Submodule.inner_right_of_mem_orthogonal (α' k).property hu
     have hxk := hx k
     change ⟪(α' k : X), u + v⟫_ℝ ≤ b' k at hxk
     rw [inner_add_right, horth, zero_add] at hxk
@@ -637,7 +642,7 @@ theorem linealitySpace_reducedHilbertPolyhedron_eq_bot {X : Type*} [NormedAddCom
     | zero => simp
     | add u v _ _ ihu ihv => rw [inner_add_left, ihu, ihv, add_zero]
     | smul c u _ ihu => rw [inner_smul_left, ihu, mul_zero]
-  have hd_bot : (d : X) ∈ V ⊓ Vᗮ := ⟨d.2, hd_orth⟩
+  have hd_bot : (d : X) ∈ V ⊓ Vᗮ := ⟨d.property, hd_orth⟩
   rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] at hd_bot
   exact Subtype.ext hd_bot
 
@@ -784,7 +789,7 @@ theorem hilbertSubspacePolyhedron_eq_topologicalClosure_proj {Y : Type*} [Normed
     refine forall_congr' fun i ↦ ?_
     have horth : ⟪α i - S.topologicalClosure.starProjection (α i), (u : Y)⟫_ℝ = 0 :=
       Submodule.starProjection_inner_eq_zero (K := S.topologicalClosure)
-        (α i) (u : Y) (S.le_topologicalClosure u.2)
+        (α i) (u : Y) (S.le_topologicalClosure u.property)
     have hproj : ⟪(Submodule.orthogonalProjectionOnto S.topologicalClosure (α i) : Y), (u : Y)⟫_ℝ =
         ⟪α i, (u : Y)⟫_ℝ := by
       rw [Submodule.coe_orthogonalProjectionOnto_apply]
@@ -794,7 +799,7 @@ theorem hilbertSubspacePolyhedron_eq_topologicalClosure_proj {Y : Type*} [Normed
     intro w
     have hw : (w : Y) ∈ closure (S : Set Y) := by
       rw [← Submodule.topologicalClosure_coe]
-      exact w.2
+      exact w.property
     rw [Metric.mem_closure_iff] at hw ⊢
     intro ε hε
     obtain ⟨y, hyS, hydist⟩ := hw ε hε
@@ -878,7 +883,7 @@ theorem hilbertSubspacePolyhedron_biorthogonal_decomposition {Y : Type*} [Normed
     · rintro ⟨hu, huX⟩
       exact ⟨⟨u, huX⟩, hu, rfl⟩
     · rintro ⟨w, hw, rfl⟩
-      exact ⟨hw, w.2⟩
+      exact ⟨hw, w.property⟩
 
 end BiorthogonalLifting
 
@@ -1089,7 +1094,7 @@ theorem hilbertPolyhedron_shiftedOrthant_witness_fin2 :
       change 0 + ((a : ℝ) * 0 + (c : ℝ) * 1) = (c : ℝ)
       ring
     rw [h0, h1]
-    exact ⟨by linarith [a.property], c.property⟩
+    exact ⟨by linarith [a.val_nonneg], c.val_nonneg⟩
 
 end PlanarWitnesses
 

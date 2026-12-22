@@ -74,6 +74,11 @@ and symmetry optimality for Beta distributions `betaMeasure α β` with positive
 * `ProbabilityTheory.not_hasSubgaussianMGF_uniformMeasure_zero_one_of_lt`
 * `ProbabilityTheory.hasSubgaussianMGF_betaMeasure_one_three`
 * `ProbabilityTheory.exists_betaMeasure_subgaussian_sharpness_witness`
+
+## References
+
+* Tyler Chen, Thomas Trogdon, Shashanka Ubaru, *Analysis of stochastic Lanczos quadrature for
+  spectrum approximation*, arXiv:2105.06595 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,7 +211,7 @@ private lemma kummer_betaExpMoment {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (
     rw [hxα, hxβ]
     ring
   have hbase : IntervalIntegrable (fun x : ℝ ↦ x ^ (α - 1) * (1 - x) ^ (β - 1)) volume 0 1 :=
-    intervalIntegrable_rpow_mul_one_sub_rpow hα hβ (by simp) (by simp)
+    intervalIntegrable_rpow_mul_one_sub_rpow hα hβ
   have hint : IntervalIntegrable φ' volume 0 1 :=
     hbase.mul_continuousOn (by fun_prop)
   have hftc : ∫ x in (0 : ℝ)..1, φ' x = φ 1 - φ 0 :=

@@ -51,9 +51,14 @@ diamonds when a single module carries multiple twisted products or commutator br
   `HomAlgebra.not_homJacobi_commBilin_sepMul_id`,
   `HomAlgebra.exists_isHomAssoc_not_assoc_not_homJacobi_id`: explicit characteristic-free
   separation witness on `Fin 3 → R`.
+
+## References
+
+* Lamei Yuan, Hong You, *Hom-Novikov Algebras and Hom-Novikov-Poisson Algebras*, arXiv:1204.6373
+  (2012) (source licensed under CC BY 3.0).
 -/
 
-@[expose] public section
+public section
 
 namespace HomAlgebra
 
@@ -64,6 +69,7 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 
 /-- An `R`-linear endomorphism `α` of `A` is multiplicative with respect to `μ` if
 `α (μ x y) = μ (α x) (α y)` for all `x, y : A`. -/
+@[expose]
 def IsMultiplicative (μ : A →ₗ[R] A →ₗ[R] A) (α : Module.End R A) : Prop :=
   ∀ x y : A, α (μ x y) = μ (α x) (α y)
 
@@ -106,9 +112,11 @@ theorem IsMultiplicative.pow {μ : A →ₗ[R] A →ₗ[R] A} {α : Module.End R
 theorem IsMultiplicative.symm {μ : A →ₗ[R] A →ₗ[R] A} {α : A ≃ₗ[R] A}
     (hα : IsMultiplicative μ α.toLinearMap) : IsMultiplicative μ α.symm.toLinearMap :=
   fun x y ↦ α.injective <| by
-    simpa only [LinearEquiv.coe_coe, α.apply_symm_apply] using (hα (α.symm x) (α.symm y)).symm
+    simpa only [LinearEquiv.coe_toLinearMap,
+      α.apply_symm_apply] using (hα (α.symm x) (α.symm y)).symm
 
 /-- An `R`-bilinear operation `μ` on `A` is commutative if `μ x y = μ y x` for all `x, y : A`. -/
+@[expose]
 def IsCommBilin (μ : A →ₗ[R] A →ₗ[R] A) : Prop :=
   ∀ x y : A, μ x y = μ y x
 
@@ -122,6 +130,7 @@ theorem isCommBilin_def (μ : A →ₗ[R] A →ₗ[R] A) :
 
 /-- An `R`-bilinear operation `bracket` on `A` is skew-symmetric if
 `bracket x y = -bracket y x` for all `x, y : A`. -/
+@[expose]
 def IsSkewBilin (bracket : A →ₗ[R] A →ₗ[R] A) : Prop :=
   ∀ x y : A, bracket x y = -bracket y x
 
@@ -161,6 +170,7 @@ theorem isSkewBilin_of_apply_self_eq_zero {bracket : A →ₗ[R] A →ₗ[R] A}
 
 /-- An `R`-linear endomorphism `D` of `A` is a derivation with respect to `μ` if
 `D (μ x y) = μ (D x) y + μ x (D y)` for all `x, y : A`. -/
+@[expose]
 def IsBilinDerivation (μ : A →ₗ[R] A →ₗ[R] A) (D : Module.End R A) : Prop :=
   ∀ x y : A, D (μ x y) = μ (D x) y + μ x (D y)
 
@@ -208,6 +218,7 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 
 /-- An `R`-bilinear multiplication `μ` with twisting map `α` is Hom-associative
 (Makhlouf--Silvestrov) if `μ (α x) (μ y z) = μ (μ x y) (α z)` for all `x, y, z : A`. -/
+@[expose]
 def IsHomAssoc (μ : A →ₗ[R] A →ₗ[R] A) (α : Module.End R A) : Prop :=
   ∀ x y z : A, μ (α x) (μ y z) = μ (μ x y) (α z)
 
@@ -225,6 +236,7 @@ theorem isHomAssoc_id_iff (μ : A →ₗ[R] A →ₗ[R] A) :
 
 /-- A Hom-associative algebra `(μ, α)` is multiplicative if `α` is also multiplicative with
 respect to `μ`. -/
+@[expose]
 def IsMultiplicativeHomAssoc (μ : A →ₗ[R] A →ₗ[R] A) (α : Module.End R A) : Prop :=
   IsHomAssoc μ α ∧ IsMultiplicative μ α
 
@@ -246,6 +258,7 @@ theorem IsMultiplicativeHomAssoc.isMultiplicative {μ : A →ₗ[R] A →ₗ[R] 
     (h : IsMultiplicativeHomAssoc μ α) : IsMultiplicative μ α := h.2
 
 /-- A Hom-associative algebra `(μ, α)` is commutative if `μ` is commutative. -/
+@[expose]
 def IsCommHomAssoc (μ : A →ₗ[R] A →ₗ[R] A) (α : Module.End R A) : Prop :=
   IsHomAssoc μ α ∧ IsCommBilin μ
 
@@ -297,6 +310,7 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 
 /-- The Hom-Jacobi identity for an `R`-bilinear bracket `bracket` and twisting map `α`:
 `bracket (bracket x y) (α z) + bracket (bracket z x) (α y) + bracket (bracket y z) (α x) = 0`. -/
+@[expose]
 def HomJacobi (bracket : A →ₗ[R] A →ₗ[R] A) (α : Module.End R A) : Prop :=
   ∀ x y z : A,
     bracket (bracket x y) (α z) + bracket (bracket z x) (α y) + bracket (bracket y z) (α x) = 0
@@ -316,6 +330,7 @@ theorem homJacobi_def (bracket : A →ₗ[R] A →ₗ[R] A) (α : Module.End R A
 /-- An `R`-bilinear bracket `bracket` with twisting map `α` defines a Hom-Lie algebra
 (Hartwig--Larsson--Silvestrov, Makhlouf--Silvestrov) if `bracket` is skew-symmetric and satisfies
 `HomJacobi bracket α`. -/
+@[expose]
 def IsHomLie (bracket : A →ₗ[R] A →ₗ[R] A) (α : Module.End R A) : Prop :=
   IsSkewBilin bracket ∧ HomJacobi bracket α
 
@@ -347,6 +362,42 @@ theorem IsHomLie.homJacobi_right {bracket : A →ₗ[R] A →ₗ[R] A} {α : Mod
           bracket (bracket y z) (α x)) := by abel
     _ = 0 := by rw [h.2 x y z, neg_zero]
 
+/-- Left-nested `HomJacobi` derived from skew-symmetry and the right-nested cyclic Hom-Jacobi
+identity. -/
+theorem homJacobi_of_right {bracket : A →ₗ[R] A →ₗ[R] A} {α : Module.End R A}
+    (hskew : IsSkewBilin bracket)
+    (hright : ∀ x y z : A,
+      bracket (α x) (bracket y z) + bracket (α y) (bracket z x) +
+        bracket (α z) (bracket x y) = 0) : HomJacobi bracket α :=
+  fun x y z ↦ by
+    rw [hskew (bracket x y) (α z), hskew (bracket z x) (α y), hskew (bracket y z) (α x)]
+    calc
+      -bracket (α z) (bracket x y) + -bracket (α y) (bracket z x) +
+          -bracket (α x) (bracket y z) =
+          -(bracket (α x) (bracket y z) + bracket (α y) (bracket z x) +
+            bracket (α z) (bracket x y)) := by abel
+      _ = 0 := by rw [hright x y z, neg_zero]
+
+/-- Under skew-symmetry, left-nested `HomJacobi` is equivalent to the right-nested cyclic
+Hom-Jacobi identity. -/
+theorem IsSkewBilin.homJacobi_iff_right {bracket : A →ₗ[R] A →ₗ[R] A} {α : Module.End R A}
+    (hskew : IsSkewBilin bracket) :
+    HomJacobi bracket α ↔
+      ∀ x y z : A,
+        bracket (α x) (bracket y z) + bracket (α y) (bracket z x) +
+          bracket (α z) (bracket x y) = 0 :=
+  ⟨fun hj ↦ IsHomLie.homJacobi_right ⟨hskew, hj⟩, homJacobi_of_right hskew⟩
+
+/-- Right-nested characterization of `HomAlgebra.IsHomLie`. -/
+theorem isHomLie_iff_right {bracket : A →ₗ[R] A →ₗ[R] A} {α : Module.End R A} :
+    IsHomLie bracket α ↔
+      IsSkewBilin bracket ∧
+        ∀ x y z : A,
+          bracket (α x) (bracket y z) + bracket (α y) (bracket z x) +
+            bracket (α z) (bracket x y) = 0 :=
+  ⟨fun h ↦ ⟨h.1, h.homJacobi_right⟩,
+    fun ⟨hskew, hright⟩ ↦ ⟨hskew, homJacobi_of_right hskew hright⟩⟩
+
 /-- Untwisted Hom-Lie characterization at `LinearMap.id`. -/
 theorem isHomLie_id_iff (bracket : A →ₗ[R] A →ₗ[R] A) :
     IsHomLie bracket LinearMap.id ↔
@@ -356,7 +407,7 @@ theorem isHomLie_id_iff (bracket : A →ₗ[R] A →ₗ[R] A) :
 
 /-- An untwisted Hom-Lie bracket satisfying `bracket x x = 0` endows `A` with a `LieRing`
 structure. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def lieRingOfIsHomLieId {bracket : A →ₗ[R] A →ₗ[R] A} (h : IsHomLie bracket LinearMap.id)
     (hself : ∀ x : A, bracket x x = 0) : LieRing A where
   bracket x y := bracket x y
@@ -372,7 +423,7 @@ def lieRingOfIsHomLieId {bracket : A →ₗ[R] A →ₗ[R] A} (h : IsHomLie brac
     exact sub_eq_zero.mp (by rw [sub_eq_add_neg, hj])
 
 /-- Extending `lieRingOfIsHomLieId` to a `LieAlgebra R A` structure. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def lieAlgebraOfIsHomLieId {bracket : A →ₗ[R] A →ₗ[R] A} (h : IsHomLie bracket LinearMap.id)
     (hself : ∀ x : A, bracket x x = 0) :
     @LieAlgebra R A _ (lieRingOfIsHomLieId h hself) :=
@@ -381,14 +432,14 @@ def lieAlgebraOfIsHomLieId {bracket : A →ₗ[R] A →ₗ[R] A} (h : IsHomLie b
 
 /-- When `2` is invertible in `R`, an untwisted Hom-Lie bracket automatically satisfies
 `bracket x x = 0` and endows `A` with a `LieRing` structure. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def lieRingOfIsHomLieIdOfInvertibleTwo (h2 : Invertible (2 : R)) {bracket : A →ₗ[R] A →ₗ[R] A}
     (h : IsHomLie bracket LinearMap.id) : LieRing A :=
   lieRingOfIsHomLieId h (h.1.apply_self_eq_zero h2)
 
 /-- Extending `lieRingOfIsHomLieIdOfInvertibleTwo` to a `LieAlgebra R A` structure when `2` is
 invertible in `R`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def lieAlgebraOfIsHomLieIdOfInvertibleTwo (h2 : Invertible (2 : R)) {bracket : A →ₗ[R] A →ₗ[R] A}
     (h : IsHomLie bracket LinearMap.id) :
     @LieAlgebra R A _ (lieRingOfIsHomLieIdOfInvertibleTwo h2 h) :=
@@ -398,6 +449,7 @@ end HomLie
 section LieBilinBridge
 
 /-- The Lie bracket of a `LieAlgebra R L` bundled as an `R`-bilinear map `L →ₗ[R] L →ₗ[R] L`. -/
+@[expose]
 def lieBilin (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] : L →ₗ[R] L →ₗ[R] L :=
   LinearMap.mk₂ R (fun x y ↦ ⁅x, y⁆) (fun x y z ↦ add_lie x y z) (fun r x y ↦ smul_lie r x y)
     (fun x y z ↦ lie_add x y z) (fun r x y ↦ lie_smul r x y)
@@ -445,6 +497,7 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 
 /-- The commutator bracket `commBilin μ x y = μ x y - μ y x` associated to an `R`-bilinear
 operation `μ`. -/
+@[expose]
 def commBilin (μ : A →ₗ[R] A →ₗ[R] A) : A →ₗ[R] A →ₗ[R] A := μ - μ.flip
 
 /-- Definitional unfolding of `HomAlgebra.commBilin`. -/
@@ -491,6 +544,7 @@ theorem IsHomAssoc.isHomLie_commBilin {μ : A →ₗ[R] A →ₗ[R] A} {α : Mod
 
 /-- **Yau twisting** of an `R`-bilinear operation `μ` by an endomorphism `α`, defined by
 `twistBilin μ α x y = α (μ x y)`. -/
+@[expose]
 def twistBilin (μ : A →ₗ[R] A →ₗ[R] A) (α : Module.End R A) : A →ₗ[R] A →ₗ[R] A :=
   LinearMap.compr₂ μ α
 
@@ -605,6 +659,7 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 
 /-- The center `{x : A | ∀ y : A, bracket x y = 0}` of a Hom-Lie bracket as an `R`-submodule of
 `A`. -/
+@[expose]
 def homLieCenter (bracket : A →ₗ[R] A →ₗ[R] A) : Submodule R A where
   carrier := {x : A | ∀ y : A, bracket x y = 0}
   add_mem' hx hy y := by simp only [map_add, LinearMap.add_apply, hx y, hy y, add_zero]
@@ -630,6 +685,7 @@ theorem IsSkewBilin.apply_eq_zero_of_mem_homLieCenter_right {bracket : A →ₗ[
 `homLieLowerCentralSeries bracket 0 = ⊤` (`G¹ = G`),
 `homLieLowerCentralSeries bracket 1 = Submodule.map₂ bracket ⊤ ⊤` (`G² = [G, G]`), and
 `homLieLowerCentralSeries bracket i` represents `G^{i+1}`. -/
+@[expose]
 def homLieLowerCentralSeries (bracket : A →ₗ[R] A →ₗ[R] A) : ℕ → Submodule R A
   | 0 => ⊤
   | n + 1 => Submodule.map₂ bracket ⊤ (homLieLowerCentralSeries bracket n)
@@ -658,6 +714,7 @@ theorem homLieLowerCentralSeries_antitone (bracket : A →ₗ[R] A →ₗ[R] A) 
 
 /-- A Hom-Lie bracket is `i`-step nilpotent (`G^{i+1} = 0`) if
 `homLieLowerCentralSeries bracket i = ⊥`. -/
+@[expose]
 def IsStepNilpotentHomLie (bracket : A →ₗ[R] A →ₗ[R] A) (i : ℕ) : Prop :=
   homLieLowerCentralSeries bracket i = ⊥
 
@@ -694,6 +751,7 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 
 /-- A bilinear form `B` on `A` is invariant (or associative) with respect to `μ` if
 `B (μ x y) z = B x (μ y z)` for all `x, y, z : A`. -/
+@[expose]
 def IsBilinInvariant (μ : A →ₗ[R] A →ₗ[R] A) (B : LinearMap.BilinForm R A) : Prop :=
   ∀ x y z : A, B (μ x y) z = B x (μ y z)
 
@@ -717,6 +775,7 @@ theorem IsSkewBilin.isBilinInvariant_iff {bracket : A →ₗ[R] A →ₗ[R] A}
 
 /-- An endomorphism `α` is self-adjoint with respect to a bilinear form `B` if
 `B (α x) y = B x (α y)` for all `x, y : A`. -/
+@[expose]
 def IsTwistedSelfAdjoint (B : LinearMap.BilinForm R A) (α : Module.End R A) : Prop :=
   ∀ x y : A, B (α x) y = B x (α y)
 
@@ -751,9 +810,11 @@ theorem IsTwistedSelfAdjoint.pow {B : LinearMap.BilinForm R A} {α : Module.End 
 theorem IsTwistedSelfAdjoint.symm {B : LinearMap.BilinForm R A} {α : A ≃ₗ[R] A}
     (hα : IsTwistedSelfAdjoint B α.toLinearMap) : IsTwistedSelfAdjoint B α.symm.toLinearMap :=
   fun x y ↦ by
-    simpa only [LinearEquiv.coe_coe, α.apply_symm_apply] using (hα (α.symm x) (α.symm y)).symm
+    simpa only [LinearEquiv.coe_toLinearMap,
+      α.apply_symm_apply] using (hα (α.symm x) (α.symm y)).symm
 
 /-- Left-twisted bilinear form `twistBilinForm B α x y = B (α x) y`. -/
+@[expose]
 def twistBilinForm (B : LinearMap.BilinForm R A) (α : Module.End R A) : LinearMap.BilinForm R A :=
   B.compLeft α
 
@@ -812,6 +873,7 @@ theorem twistBilinForm_nondegenerate {B : LinearMap.BilinForm R A} (hB : B.Nonde
 /-- A pair `(bracket, B)` is a quadratic Lie algebra structure on `A` if `bracket` is an
 alternating untwisted Lie bracket and `B` is a symmetric nondegenerate `bracket`-invariant
 bilinear form. -/
+@[expose]
 def IsQuadraticLie (bracket : A →ₗ[R] A →ₗ[R] A) (B : LinearMap.BilinForm R A) : Prop :=
   IsHomLie bracket LinearMap.id ∧ (∀ x : A, bracket x x = 0) ∧ B.IsSymm ∧ B.Nondegenerate ∧
     IsBilinInvariant bracket B
@@ -832,6 +894,7 @@ theorem isQuadraticLie_iff {bracket : A →ₗ[R] A →ₗ[R] A} {B : LinearMap.
 /-- A triple `(bracket, α, B)` is a quadratic Hom-Lie algebra structure on `A`
 (Benayadi--Makhlouf) if `(bracket, α)` is a Hom-Lie algebra and `B` is a symmetric nondegenerate
 `bracket`-invariant bilinear form for which `α` is `B`-self-adjoint. -/
+@[expose]
 def IsQuadraticHomLie (bracket : A →ₗ[R] A →ₗ[R] A) (α : Module.End R A)
     (B : LinearMap.BilinForm R A) : Prop :=
   IsHomLie bracket α ∧ B.IsSymm ∧ B.Nondegenerate ∧ IsBilinInvariant bracket B ∧
@@ -885,6 +948,7 @@ private def sepBasis (j : Fin 3) : Fin 3 → R := fun i ↦ if i = j then 1 else
 
 /-- Explicit `R`-bilinear multiplication on `Fin 3 → R` defined on standard basis coordinates by
 `e₀ * e₁ = e₁` and `e₁ * e₂ = e₂` (all other basis products zero). -/
+@[expose]
 def sepMul : (Fin 3 → R) →ₗ[R] (Fin 3 → R) →ₗ[R] (Fin 3 → R) :=
   LinearMap.mk₂ R
     (fun x y i ↦ match i with | ⟨0, _⟩ => 0 | ⟨1, _⟩ => x 0 * y 1 | ⟨2, _⟩ => x 1 * y 2)
@@ -915,6 +979,7 @@ theorem sepMul_def :
 
 /-- Explicit twisting `R`-linear endomorphism on `Fin 3 → R` sending `(x₀, x₁, x₂)` to
 `(0, x₀, x₂)`. -/
+@[expose]
 def sepTwist : Module.End R (Fin 3 → R) where
   toFun x i := match i with | ⟨0, _⟩ => 0 | ⟨1, _⟩ => x 0 | ⟨2, _⟩ => x 2
   map_add' _ _ := by ext ⟨i, hi⟩; match i, hi with | 0, _ => simp | 1, _ | 2, _ => rfl

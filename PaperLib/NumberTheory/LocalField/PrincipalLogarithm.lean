@@ -10,8 +10,10 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicPow
 
 import TauCeti.NumberTheory.LocalField.ExpLog
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
-import TauCeti.NumberTheory.Padics.PadicValNat
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.NumberTheory.Padics.PadicVal.Nat
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 import TauCeti.Topology.Algebra.ValuativeRel.HasSum
 
@@ -59,6 +61,11 @@ homomorphism on all of `U(K, 1)` whose kernel is precisely the `p`-power roots o
 - `TauCeti.triadic_unitFiltrationOneLogMaximalIdealMap_bijective`,
   `TauCeti.dyadic_unitFiltrationOneLogMaximalIdealMap_witness`: concrete `[Nontrivial]` witnesses
   over `ℚ_[3]` and `ℚ_[2]`.
+
+## References
+
+* Mabud Ali Sarkar, *On the Image of the $p$-adic Logarithm on Annuli of Principal Units*,
+  arXiv:2601.18187 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,7 +139,7 @@ private lemma valuation_trunc_log_comp_coeff_mul_pow_le (p : ℕ) [Fact p.Prime]
     have hpow : Q ^ n = (Q₀ ^ n).map (Subring.subtype 𝒪[K]) := by
       simp [Q]
     rw [hpow, Polynomial.coeff_map, Subring.coe_subtype]
-    exact (Valuation.mem_integer_iff (valuation K) _).mp ((Q₀ ^ n).coeff k).2
+    exact (Valuation.mem_integer_iff (valuation K) _).mp ((Q₀ ^ n).coeff k).property
   have hnK : (n : K) ≠ 0 := Nat.cast_ne_zero.mpr hn0
   have hlog : PowerSeries.coeff n (PowerSeries.log K) = (-1 : K) ^ (n + 1) / (n : K) := by
     simp [PowerSeries.coeff_log, hn0]
@@ -150,7 +157,7 @@ private lemma valuation_trunc_log_comp_coeff_mul_pow_le (p : ℕ) [Fact p.Prime]
       = valuation K ((Q ^ n).coeff k) * valuation K (π : K) ^ k := by
         rw [mul_right_comm, inv_mul_cancel₀ (pow_ne_zero _ hγ0.ne'), one_mul, map_mul, map_pow]
     _ ≤ 1 * valuation K (π : K) ^ (absoluteRamificationIndex K p * padicValNat p n + M) :=
-        mul_le_mul' hcoeffQ (pow_le_pow_right_of_le_one' hγ1.le hexp)
+        mul_le_mul' hcoeffQ (pow_le_pow_right_of_le_one hγ1.le hexp)
     _ = valuation K (π : K) ^ M *
         valuation K (π : K) ^ (absoluteRamificationIndex K p * padicValNat p n) := by
         rw [one_mul, pow_add, mul_comm]
@@ -500,14 +507,14 @@ theorem continuousSMul_localFieldPadicInt :
   refine ⟨?_⟩
   change Continuous fun z : ℤ_[p] × K ↦ algebraMap ℚ_[p] K (z.1 : ℚ_[p]) * z.2
   exact ((continuous_algebraMap_of_valuativeExtension ℚ_[p] K).comp
-    (continuous_subtype_val.comp continuous_fst)).mul continuous_snd
+    (continuous_subtypeVal.comp continuous_fst)).mul continuous_snd
 
 /-- The principal-unit logarithm as an additive group homomorphism
 `Additive (unitFiltration K 1) →+ K`. -/
 noncomputable def unitFiltrationOneLogHom : Additive (unitFiltration K 1) →+ K where
   toFun u := NormedSpace.log ((u.toMul : Kˣ) : K)
   map_zero' := by simp [NormedSpace.log_one]
-  map_add' u w := log_mul_of_mem_unitFiltration_one p u.toMul.2 w.toMul.2
+  map_add' u w := log_mul_of_mem_unitFiltration_one p u.toMul.property w.toMul.property
 
 /-- Application formula for `unitFiltrationOneLogHom`. -/
 @[simp, grind =]
@@ -527,7 +534,7 @@ theorem ker_unitFiltrationOneLogHom :
       Subgroup.toAddSubgroup ((pPowerRootsOfUnity p K).subgroupOf (unitFiltration K 1)) := by
   ext u
   rw [AddMonoidHom.mem_ker, unitFiltrationOneLogHom_apply,
-    log_eq_zero_iff_mem_pPowerRootsOfUnity (p := p) u.toMul.2]
+    log_eq_zero_iff_mem_pPowerRootsOfUnity (p := p) u.toMul.property]
   rfl
 
 /-- The principal-unit group `unitFiltration K 1` of a finite compatible extension `K` of `ℚ_[p]`
@@ -586,17 +593,18 @@ noncomputable def unitFiltrationOneLogMaximalIdealMap
   refine {
     toFun := fun u ↦ ⟨⟨NormedSpace.log ((u.toMul : Kˣ) : K),
       (Valuation.mem_integer_iff _ _).mpr
-        (valuation_log_lt_one_of_mem_unitFiltration_one_of_le he u.toMul.2).le⟩, ?_⟩
+        (valuation_log_lt_one_of_mem_unitFiltration_one_of_le he u.toMul.property).le⟩, ?_⟩
     map_add' := fun u w ↦ Subtype.ext (Subtype.ext
-      (log_mul_of_mem_unitFiltration_one p u.toMul.2 w.toMul.2))
+      (log_mul_of_mem_unitFiltration_one p u.toMul.property w.toMul.property))
     map_smul' := fun c u ↦ Subtype.ext (Subtype.ext ?_) }
   · rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
       Valuation.Integer.not_isUnit_iff_valuation_lt_one]
-    exact valuation_log_lt_one_of_mem_unitFiltration_one_of_le he u.toMul.2
+    exact valuation_log_lt_one_of_mem_unitFiltration_one_of_le he u.toMul.property
   · have hlin := (unitFiltrationOneLogLinearMap K p).map_smul c u
     rw [unitFiltrationOneLogLinearMap_apply, unitFiltrationOneLogLinearMap_apply,
       padicInt_smul_localField] at hlin
-    simpa [coe_padicInt_smul_integerIdeal] using hlin
+    rw [RingHom.id_apply, coe_padicInt_smul_integerIdeal]
+    exact hlin
 
 /-- Ambient-field coercion formula for `unitFiltrationOneLogMaximalIdealMap`. -/
 @[simp]
@@ -678,7 +686,7 @@ theorem triadic_unitFiltrationOneLogMaximalIdealMap_bijective :
   have hntU : Nontrivial (Additive (unitFiltration ℚ_[3] 1)) := by
     have hlt : unitFiltration ℚ_[3] 2 < unitFiltration ℚ_[3] 1 :=
       unitFiltration_succ_lt one_ne_zero
-    obtain ⟨u, hu1, hu2⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨u, hu1, hu2⟩ := exists_mem_notMem_of_lt hlt
     have hu_ne : (⟨u, hu1⟩ : unitFiltration ℚ_[3] 1) ≠ 1 := by
       intro h1
       have hmem : u ∈ unitFiltration ℚ_[3] 2 := by
@@ -842,11 +850,11 @@ theorem dyadic_unitFiltrationOneLogMaximalIdealMap_witness :
               (𝓂[ℚ_[2]] : Ideal 𝒪[ℚ_[2]])) : 𝒪[ℚ_[2]]) : ℚ_[2]) = (z : ℚ_[2])
             rw [coe_unitFiltrationOneLogMaximalIdealMap_apply, hzu])
         exact heq ▸ hz
-      rcases dyadic_mem_unitFiltration_two_or_neg_mul u.toMul.2 with hu2 | hnu2
+      rcases dyadic_mem_unitFiltration_two_or_neg_mul u.toMul.property with hu2 | hnu2
       · exact exists_mem_maximalIdeal_pow_eq_log hi2 hu2
       · obtain ⟨z, hz, hzu⟩ := exists_mem_maximalIdeal_pow_eq_log hi2 hnu2
         refine ⟨z, hz, hzu.trans ?_⟩
-        rw [Units.val_mul, log_mul_of_mem_unitFiltration_one 2 hneg u.toMul.2, Units.val_neg,
+        rw [Units.val_mul, log_mul_of_mem_unitFiltration_one 2 hneg u.toMul.property, Units.val_neg,
           Units.val_one, hlog_neg, zero_add]
     · obtain ⟨u, hu2, hux⟩ := exists_mem_unitFiltration_eq_exp hi2 ⟨(x : 𝒪[ℚ_[2]]), hx2⟩
       refine ⟨Additive.ofMul ⟨u, unitFiltration_antitone (by omega : 1 ≤ 2) hu2⟩,

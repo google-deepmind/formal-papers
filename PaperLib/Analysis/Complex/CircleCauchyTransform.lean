@@ -55,6 +55,12 @@ extensions `Complex.circleCauchyExtPlus` (on `Metric.closedBall 0 1`) and
   `Complex.eqOn_circleCauchyTransform_of_jump`,
   `Complex.eq_zero_of_circle_no_jump`: circle Painlevé gluing and scalar Riemann--Hilbert
   jump reconstruction.
+
+## References
+
+* Roozbeh Gharakhloo, Nicholas S. Witte, *The $2j-k$ and $j-2k$ Bi-orthogonal Polynomials on the
+  Unit Circle: Further Properties and Riemann-Hilbert Characterizations*, arXiv:2607.00231
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

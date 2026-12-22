@@ -6,6 +6,7 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Snowflaking
 
+import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Lipschitz.Extension
 
@@ -25,9 +26,6 @@ topological support control across real, finite-dimensional supremum (`ι → �
 * `HolderOnWith.pi_iff`, `HolderWith.pi_iff`, `HolderOnWith.lp_infty_iff`,
   `HolderWith.lp_infty_iff`, `HolderOnWith.bcf_iff`, `HolderWith.bcf_iff`: coordinatewise criteria
   for Hölder maps into `∀ i, E i`, `lp E ∞`, and `ι →ᵇ E`.
-* `lp.inftyBoundedContinuousFunctionEquiv`, `lp.inftyBoundedContinuousFunctionEquiv_apply`,
-  `lp.inftyBoundedContinuousFunctionEquiv_symm_apply`: linear isometric equivalence
-  `lp (fun _ : ι ↦ E) ∞ ≃ₗᵢ[ℝ] (ι →ᵇ E)` for discrete `ι`.
 * `HolderWith.toEuclidean`, `HolderOnWith.ofEuclidean`: Hölder constant bridges between `ι → ℝ`
   (`ℓ_∞^m`) and `EuclideanSpace ℝ ι` (`ℓ_2^m`) with factor `√|ι|`.
 * `HolderOnWith.exists_zero_outside_closedBall`: zero extension of a bounded `(H, α)`-Hölder map
@@ -52,6 +50,12 @@ topological support control across real, finite-dimensional supremum (`ι → �
   `Metric.cuspHolderWitness_mem_Icc`, `Metric.tsupport_cuspHolderWitness`,
   `Metric.not_exists_holderWith_extension_of_one_lt`: explicit `1/2`-Hölder witness attaining the
   exact support radius `r' = r + (M / H) ^ (1 / α)` and counterexample for `α > 1`.
+
+## References
+
+* Ian Melbourne, Nicolò Paviato, Dalia Terhesiu, *Nonexistence of spectral gaps in Hölder spaces
+  for continuous time dynamical systems*, arXiv:2104.04608 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -116,12 +120,12 @@ theorem HolderOnWith.lp_infty_iff {X ι : Type*} {E : ι → Type*} [PseudoMetri
   constructor
   · intro hf i x hx y hy
     refine (?_ : dist (f x i) (f y i) ≤ dist (f x) (f y)).trans (hf x hx y hy)
-    simpa only [dist_eq_norm, lp.coeFn_sub, Pi.sub_apply] using
+    simpa only [dist_eq_norm, FunLike.coe_sub, Pi.sub_apply] using
       lp.norm_apply_le_norm ENNReal.top_ne_zero (f x - f y) i
   · intro hf x hx y hy
     rw [dist_eq_norm]
     exact lp.norm_le_of_forall_le (by positivity) fun i ↦
-      by simpa only [lp.coeFn_sub, Pi.sub_apply, ← dist_eq_norm] using hf i x hx y hy
+      by simpa only [FunLike.coe_sub, Pi.sub_apply, ← dist_eq_norm] using hf i x hx y hy
 
 /-- A map into `lp E ∞` is globally `(H, α)`-Hölder if and only if every coordinate map is globally
 `(H, α)`-Hölder. -/
@@ -149,44 +153,6 @@ theorem HolderWith.bcf_iff {X ι E : Type*} [PseudoMetricSpace X] [TopologicalSp
     HolderWith H α F ↔ ∀ i, HolderWith H α (fun x ↦ F x i) := by
   simp_rw [← holderOnWith_univ]
   exact HolderOnWith.bcf_iff
-
-/-- Linear isometric equivalence between `lp (fun _ : ι ↦ E) ∞` and bounded continuous functions
-`ι →ᵇ E` when `ι` carries the discrete topology. -/
-noncomputable def lp.inftyBoundedContinuousFunctionEquiv (ι E : Type*) [TopologicalSpace ι]
-    [DiscreteTopology ι] [NormedAddCommGroup E] [NormedSpace ℝ E] :
-    lp (fun _ : ι ↦ E) ∞ ≃ₗᵢ[ℝ] (ι →ᵇ E) where
-  toFun f := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (⇑f) ‖f‖
-    (lp.norm_apply_le_norm ENNReal.top_ne_zero f)
-  invFun g := ⟨⇑g, memℓp_infty ⟨‖g‖, by rintro _ ⟨i, rfl⟩; exact g.norm_coe_le_norm i⟩⟩
-  map_add' _ _ := by ext; rfl
-  map_smul' _ _ := by ext; rfl
-  left_inv _ := by ext; rfl
-  right_inv _ := by ext; rfl
-  norm_map' f :=
-    let gf := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (⇑f) ‖f‖
-      (lp.norm_apply_le_norm ENNReal.top_ne_zero f)
-    le_antisymm
-      (BoundedContinuousFunction.norm_ofNormedAddCommGroup_le continuous_of_discreteTopology
-        (norm_nonneg f) (lp.norm_apply_le_norm ENNReal.top_ne_zero f))
-      (lp.norm_le_of_forall_le (norm_nonneg gf) fun i ↦
-        BoundedContinuousFunction.norm_coe_le_norm gf i)
-
-/-- Pointwise evaluation of `lp.inftyBoundedContinuousFunctionEquiv`. -/
-@[simp]
-theorem lp.inftyBoundedContinuousFunctionEquiv_apply {ι E : Type*} [TopologicalSpace ι]
-    [DiscreteTopology ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : lp (fun _ : ι ↦ E) ∞) (i : ι) :
-    lp.inftyBoundedContinuousFunctionEquiv ι E f i = f i := by
-  simp [lp.inftyBoundedContinuousFunctionEquiv]
-
-/-- Pointwise evaluation of `(lp.inftyBoundedContinuousFunctionEquiv ι E).symm`. -/
-@[simp]
-theorem lp.inftyBoundedContinuousFunctionEquiv_symm_apply {ι E : Type*} [TopologicalSpace ι]
-    [DiscreteTopology ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (g : ι →ᵇ E) (i : ι) :
-    (lp.inftyBoundedContinuousFunctionEquiv ι E).symm g i = g i := by
-  simp only [lp.inftyBoundedContinuousFunctionEquiv]
-  rfl
 
 /-- Viewing an `(H, α)`-Hölder map `F : X → ι → ℝ` (supremum norm) in `EuclideanSpace ℝ ι`
 multiplies the Hölder constant by `√|ι|`. -/
@@ -560,7 +526,7 @@ theorem HolderOnWith.exists_extension_ellInf_tsupport_subset {X ι : Type*} [Pse
   have hFzero : ∀ x ∉ Metric.closedBall x₀ (r + (M / (H : ℝ)) ^ (1 / (α : ℝ))), F x = 0 :=
     fun x hx ↦ lp.ext (funext fun i ↦ hgzero i x hx)
   refine ⟨F, HolderWith.lp_infty_iff.mpr hg, fun x hx ↦ lp.ext (funext fun i ↦ hgeq i hx),
-    fun x ↦ lp.norm_le_of_forall_le hM₀ fun i ↦ by simpa only [Real.norm_eq_abs] using hgM i x,
+    fun x ↦ lp.norm_le_of_forall_le hM₀ fun i ↦ by rw [Real.norm_eq_abs]; exact hgM i x,
     hFzero, Metric.isClosed_closedBall.closure_subset_iff.2 (support_subset_iff'.2 hFzero)⟩
 
 /-- **Discrete `ι →ᵇ ℝ` McShane–Whitney `α`-Hölder extension** (in particular `ℕ →ᵇ ℝ`) preserving
@@ -575,14 +541,18 @@ theorem HolderOnWith.exists_extension_bcf {X ι : Type*} [PseudoMetricSpace X] [
         ∀ x, sInf ((fun x ↦ f x i) '' S) ≤ F x i) ∧
       (∀ i, S.Nonempty → BddAbove ((fun x ↦ f x i) '' S) →
         ∀ x, F x i ≤ sSup ((fun x ↦ f x i) '' S)) := by
-  let e := lp.inftyBoundedContinuousFunctionEquiv ι ℝ
+  let e := lpBCFₗᵢ (α := ι) ℝ ℝ
   obtain ⟨G, hG, hGeq, hGlo, hGhi⟩ :=
     (e.symm.isometry.comp_holderOnWith hf).exists_extension_ellInf hα₀ hα₁
   refine ⟨e ∘ G, e.isometry.comp_holderWith hG,
     fun x hx ↦ by simpa only [Function.comp_apply, LinearIsometryEquiv.apply_symm_apply]
       using congrArg e (hGeq hx),
-    fun i hS hbel x ↦ by simpa [e] using hGlo i hS (by simpa [e] using hbel) x,
-    fun i hS habv x ↦ by simpa [e] using hGhi i hS (by simpa [e] using habv) x⟩
+    fun i hS hbel x ↦ by
+      simpa only [e, Function.comp_apply, coe_lpBCFₗᵢ, coe_lpBCFₗᵢ_symm] using
+        hGlo i hS (by simpa only [e, Function.comp_apply, coe_lpBCFₗᵢ_symm] using hbel) x,
+    fun i hS habv x ↦ by
+      simpa only [e, Function.comp_apply, coe_lpBCFₗᵢ, coe_lpBCFₗᵢ_symm] using
+        hGhi i hS (by simpa only [e, Function.comp_apply, coe_lpBCFₗᵢ_symm] using habv) x⟩
 
 /-- **Discrete `ι →ᵇ ℝ` McShane–Whitney `α`-Hölder extension with closed-ball support control**
 (in particular `ℕ →ᵇ ℝ`). -/
@@ -596,7 +566,7 @@ theorem HolderOnWith.exists_extension_bcf_tsupport_subset {X ι : Type*} [Pseudo
       (∀ x, ‖F x‖ ≤ M) ∧
       (∀ x ∉ Metric.closedBall x₀ (r + (M / (H : ℝ)) ^ (1 / (α : ℝ))), F x = 0) ∧
       tsupport F ⊆ Metric.closedBall x₀ (r + (M / (H : ℝ)) ^ (1 / (α : ℝ))) := by
-  let e := lp.inftyBoundedContinuousFunctionEquiv ι ℝ
+  let e := lpBCFₗᵢ (α := ι) ℝ ℝ
   obtain ⟨G, hG, hGeq, hGM, hGzero, _⟩ :=
     (e.symm.isometry.comp_holderOnWith hf).exists_extension_ellInf_tsupport_subset hα₀ hα₁ hH hS
       hM₀ fun y hy ↦ by simpa only [Function.comp_apply, e.symm.norm_map] using hM y hy

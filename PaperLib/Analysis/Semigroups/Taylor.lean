@@ -68,6 +68,11 @@ on function spaces:
   `TauCeti.Semigroups.conicalSup_eq_lintegral_of_naturalCone`:
   integrated comparison lifted to conical-supremum extensions and Lebesgue integral extension on
   natural cones.
+
+## References
+
+* Sajjad Lakzian, *Ricci curvature of semigroup walks on graphs and generator representations*,
+  arXiv:2610.40301 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,8 +391,8 @@ For any `x ∈ D(A^{n + 1})` and `t ≥ 0`,
 theorem realOperator_eq_taylor_add_integral (S : StronglyContinuousSemigroup X) (n : ℕ)
     {x : X} (hx : x ∈ S.generator.domainPow (n + 1)) {t : ℝ} (ht : 0 ≤ t) :
     S.realOperator t x =
-      (∑ k : Fin (n + 1), (t ^ k.1 / (k.1.factorial : ℝ)) •
-        S.generatorPow k.1 x (S.generator.domainPow_antitone (Nat.le_of_lt k.2) hx)) +
+      (∑ k : Fin (n + 1), (t ^ k.val / (k.val.factorial : ℝ)) •
+        S.generatorPow k.val x (S.generator.domainPow_antitone (Nat.le_of_lt k.isLt) hx)) +
       ((n.factorial : ℝ)⁻¹ • ∫ s in (0 : ℝ)..t, ((t - s) ^ n) •
         S.realOperator s (S.generatorPow (n + 1) x hx)) := by
   induction n with

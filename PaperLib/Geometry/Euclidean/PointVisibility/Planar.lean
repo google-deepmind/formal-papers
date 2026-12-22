@@ -38,6 +38,11 @@ Planar point-configuration theorems and canonical open conjectures on
   `EuclideanGeometry.exists_collinear_or_pairwiseVisible_of_k_le_three`.
 * `EuclideanGeometry.NeighborhoodIslandConjecture`,
   `EuclideanGeometry.neighborhoodIslandConjecture_iff_le_card`.
+
+## References
+
+* Sophie Leuchtner, Carlos M. Nicolas, Andrew Suk, *A note on visible islands*, arXiv:2109.00022
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +118,7 @@ private theorem exists_lex_prefix_card_eq (P : Finset (EuclideanSpace ℝ (Fin 2
     intro hm
     obtain ⟨Q, hQP, hQcard, hlex⟩ := ih (Nat.le_of_succ_le hm)
     have hdiff_nonempty : (P \ Q).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp
       have hle : P.card ≤ Q.card := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
       omega

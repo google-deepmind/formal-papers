@@ -48,6 +48,12 @@ Newton step bounds, and `C¹` rectified-power sharpness witnesses.
 ## Formalization Notes
 
 None.
+
+## References
+
+* Andre Milzarek, Fabian Schaipp, Michael Ulbrich, *A Semismooth Newton Stochastic Proximal
+  Point Algorithm with Variance Reduction*, arXiv:2204.00406 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

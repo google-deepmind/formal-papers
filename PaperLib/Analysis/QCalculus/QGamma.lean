@@ -40,6 +40,12 @@ $\{z \in \mathbb{C} : \mathrm{Re}(z) > 0\}$ for $q \in (0, 1)$, built on
   `QCalculus.tendstoUniformlyOn_qPochhammerInf_cpow_div`.
 * `QCalculus.qGamma_one_half_one`, `QCalculus.qGamma_one_half_three`,
   `QCalculus.qGamma_one_half_three_ne_Gamma`.
+
+## References
+
+* Aswathy KR, Rickmoy Samanta, *Collective Dynamics of Vortex Clusters in Compact Fluid Domains:
+  From Pair Interactions to a Quadrupole Description*, arXiv:2604.07373 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,10 +313,7 @@ private lemma prod_one_add_eulerWeight_cpow {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1
     rw [hstep]
     have hpos1 : 0 < (1 - q ^ (N + 1)) / (1 - q) :=
       div_pos (sub_pos.mpr (pow_lt_one₀ hq0.le hq1 (Nat.succ_ne_zero N))) (sub_pos.mpr hq1)
-    have hpos2 : 0 < (1 - q ^ (N + 2)) / (1 - q ^ (N + 1)) :=
-      div_pos (sub_pos.mpr (pow_lt_one₀ hq0.le hq1 (Nat.succ_ne_zero (N + 1))))
-        (sub_pos.mpr (pow_lt_one₀ hq0.le hq1 (Nat.succ_ne_zero N)))
-    rw [← Complex.mul_cpow_ofReal_nonneg hpos1.le hpos2.le, ← Complex.ofReal_mul]
+    rw [← Complex.ofReal_mul_cpow hpos1.le, ← Complex.ofReal_mul]
     congr 2
     have hden : 1 - q ^ (N + 1) ≠ 0 :=
       (sub_pos.mpr (pow_lt_one₀ hq0.le hq1 (Nat.succ_ne_zero N))).ne'
@@ -350,11 +353,9 @@ private lemma partial_euler_prod_qGamma {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) {z
   have hcpow_split :
       ((1 - q : ℝ) : ℂ) ^ (1 - z) * ((1 - q ^ (N + 1) : ℝ) : ℂ) ^ z =
         ((1 - q : ℝ) : ℂ) * (((1 - q ^ (N + 1)) / (1 - q) : ℝ) : ℂ) ^ z := by
-    have hpos_rat : 0 < (1 - q ^ (N + 1)) / (1 - q) :=
-      div_pos (sub_pos.mpr (pow_lt_one₀ hq0.le hq1 (Nat.succ_ne_zero N))) h1q_pos
     have hmul : ((1 - q ^ (N + 1) : ℝ) : ℂ) ^ z =
         ((1 - q : ℝ) : ℂ) ^ z * (((1 - q ^ (N + 1)) / (1 - q) : ℝ) : ℂ) ^ z := by
-      rw [← Complex.mul_cpow_ofReal_nonneg h1q_pos.le hpos_rat.le, ← Complex.ofReal_mul,
+      rw [← Complex.ofReal_mul_cpow h1q_pos.le, ← Complex.ofReal_mul,
         mul_div_cancel₀ _ h1q_pos.ne']
     rw [hmul, ← mul_assoc, ← Complex.cpow_add _ _ h1q_ne, sub_add_cancel, Complex.cpow_one]
   have hpoch_q : TauCeti.qPochhammer (q : ℂ) (q : ℂ) N ≠ 0 :=
@@ -369,7 +370,7 @@ private lemma partial_euler_prod_qGamma {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) {z
       exact (mul_le_of_le_one_right (by positivity) (pow_le_one₀ hq0.le hq1.le)).trans_lt h1
     rw [hk, norm_one] at hlt; exact lt_irrefl 1 hlt
   rw [prod_div_distrib, prod_one_add_eulerWeight_cpow hq0 hq1 z N, hden_prod,
-    hcpow_split, TauCeti.qPochhammer_succ_left, qBracket]
+    hcpow_split, TauCeti.qPochhammer_succ', qBracket]
   have h1q_cast : ((1 - q : ℝ) : ℂ) = 1 - (q : ℂ) := by push_cast; rfl
   rw [h1q_cast]
   field_simp [h1q_ne', h1qz_ne, hpoch_q, hpoch_qz]
@@ -499,12 +500,11 @@ private lemma prod_one_add_inv_cpow (z : ℂ) (N : ℕ) :
   | succ N ih =>
     rw [prod_range_succ, ih]
     have hpos1 : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by positivity
-    have hpos2 : (0 : ℝ) < ((N + 2 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ) := by positivity
     have hstep : (1 : ℂ) + 1 / ((N + 1 : ℕ) : ℂ) =
         ((((N + 2 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ) : ℝ) : ℂ) := by
       push_cast; field_simp; ring
     have hcast1 : ((N + 1 : ℕ) : ℂ) = (((N + 1 : ℕ) : ℝ) : ℂ) := by simp
-    rw [hstep, hcast1, ← Complex.mul_cpow_ofReal_nonneg hpos1.le hpos2.le, ← Complex.ofReal_mul,
+    rw [hstep, hcast1, ← Complex.ofReal_mul_cpow hpos1.le, ← Complex.ofReal_mul,
       mul_div_cancel₀ _ hpos1.ne', Complex.ofReal_natCast]
 
 private lemma partial_euler_prod_Gamma {z : ℂ} (hz : 0 < z.re) {N : ℕ} (hN : 0 < N) :
@@ -526,7 +526,7 @@ private lemma partial_euler_prod_Gamma {z : ℂ} (hz : 0 < z.re) {N : ℕ} (hN :
   have hcpow : ((N + 1 : ℕ) : ℂ) ^ z =
       ((((N + 1 : ℕ) : ℝ) / (N : ℝ) : ℝ) : ℂ) ^ z * (N : ℂ) ^ z := by
     have h1 : (N : ℂ) = ((N : ℝ) : ℂ) := by simp
-    rw [h1, ← Complex.mul_cpow_ofReal_nonneg hrat_pos.le hN_pos.le, ← Complex.ofReal_mul,
+    rw [h1, ← Complex.ofReal_mul_cpow hrat_pos.le, ← Complex.ofReal_mul,
       div_mul_cancel₀ _ hN_pos.ne']
     simp
   have hprod_shift : z * ∏ k ∈ range N, (z + ((k + 1 : ℕ) : ℂ)) =

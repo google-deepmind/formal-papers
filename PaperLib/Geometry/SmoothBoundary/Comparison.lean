@@ -48,6 +48,11 @@ compact smooth-boundary domains `Ω ⊆ ℝⁿ` (`n ≥ 2`) in `TauCeti.PDE`:
 * `TauCeti.PDE.not_isPreconnected_compl_annulus`
 * `TauCeti.PDE.not_isConnected_compl_annulus`
 * `TauCeti.PDE.exists_isCompactSmoothDomain_not_isConnected_compl`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

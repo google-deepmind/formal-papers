@@ -39,6 +39,12 @@ Poisson distributions, building on the real-line stochastic-order calculus in
   `ProbabilityTheory.not_isStochasticallyDominated_map_natCast_geometricMeasure_zero`,
   `ProbabilityTheory.not_isStochasticallyDominated_compoundPoissonMeasure_dirac_neg_one`:
   nontrivial positive and hypothesis-sharpness witnesses.
+
+## References
+
+* Peter Verleijsdonk, Collin Drent, Stella Kapodistria, Willem van Jaarsveld, *Maintenance
+  Optimization for Asset Networks with Unknown Degradation Parameters*, arXiv:2410.18246 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,12 +240,12 @@ theorem isLikelihoodRatioDominated_geometricMeasure_real_singleton {p₁ p₂ : 
   rw [hy_eq, pow_add, pow_add]
   have hbase_le : 1 - (p₁ : ℝ) ≤ 1 - (p₂ : ℝ) := sub_le_sub_left (Subtype.coe_le_coe.mpr hle) 1
   have hpow_le : (1 - (p₁ : ℝ)) ^ (y - x) ≤ (1 - (p₂ : ℝ)) ^ (y - x) :=
-    pow_le_pow_left₀ (sub_nonneg.mpr p₁.2.2) hbase_le (y - x)
+    pow_le_pow_left₀ (sub_nonneg.mpr p₁.property.2) hbase_le (y - x)
   have hpre_nn : 0 ≤ (1 - (p₁ : ℝ)) ^ x * (1 - (p₂ : ℝ)) ^ x * (p₁ : ℝ) * (p₂ : ℝ) := by
-    have h1 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.2.2
-    have h2 : 0 ≤ 1 - (p₂ : ℝ) := sub_nonneg.mpr p₂.2.2
-    have hp₁0 : 0 ≤ (p₁ : ℝ) := p₁.2.1
-    have hp₂0 : 0 ≤ (p₂ : ℝ) := p₂.2.1
+    have h1 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.property.2
+    have h2 : 0 ≤ 1 - (p₂ : ℝ) := sub_nonneg.mpr p₂.property.2
+    have hp₁0 : 0 ≤ (p₁ : ℝ) := p₁.property.1
+    have hp₂0 : 0 ≤ (p₂ : ℝ) := p₂.property.1
     positivity
   calc (1 - (p₁ : ℝ)) ^ x * (1 - (p₁ : ℝ)) ^ (y - x) * (p₁ : ℝ) *
         ((1 - (p₂ : ℝ)) ^ x * (p₂ : ℝ))
@@ -279,7 +285,7 @@ theorem isLikelihoodRatioDominated_poissonMeasure_real_singleton {r₁ r₂ : �
   have hy_eq : y = x + (y - x) := (Nat.add_sub_of_le hxy).symm
   rw [hy_eq, pow_add, pow_add]
   have hpow_le : (r₁ : ℝ) ^ (y - x) ≤ (r₂ : ℝ) ^ (y - x) :=
-    pow_le_pow_left₀ r₁.2 (NNReal.coe_le_coe.mpr hr) (y - x)
+    pow_le_pow_left₀ r₁.val_nonneg (NNReal.coe_le_coe.mpr hr) (y - x)
   have hpre_nn : 0 ≤ (Real.exp (-(r₁ : ℝ)) * Real.exp (-(r₂ : ℝ)) /
       (((x ! : ℕ) : ℝ) * (((x + (y - x)) ! : ℕ) : ℝ))) * (r₁ : ℝ) ^ x * (r₂ : ℝ) ^ x := by
     positivity

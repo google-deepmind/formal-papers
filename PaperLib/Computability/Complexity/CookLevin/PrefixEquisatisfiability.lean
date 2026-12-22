@@ -20,6 +20,11 @@ initial `pref.length` witness-cell bit-vectors on stack `k₀` at `t = 0` to `pr
   (`pref.length ≤ P.Q`) into `inSyms` while preserving `numBaseVars`, `T`, and `S`.
 - `Computability.TableauParams.tableauInstance_satisfies_with_prefix_iff`: prefix-constrained
   equisatisfiability fixing witness prefix cells `0, ..., pref.length - 1` on stack `k₀`.
+
+## References
+
+* Grzegorz Gutowski, Mikołaj Rams, *A Note on the Complexity of Directed Clique*,
+  arXiv:2602.11773 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -29,7 +34,7 @@ namespace Computability
 open Turing
 
 private lemma testBit_decodeNatBits {w : ℕ} (f : Fin w → Bool) (i : Fin w) :
-    Nat.testBit (decodeNatBits f) i.1 = f i := by
+    Nat.testBit (decodeNatBits f) i.val = f i := by
   induction w with
   | zero => exact Fin.elim0 i
   | succ w ih =>
@@ -71,40 +76,40 @@ private lemma instGadgetList_satisfies_base_iff {N₀ : ℕ} (B : ℕ)
     (base : Fin N₀ → Bool) :
     (∃ τ : Fin (instGadgetList B gs hB).numVars → Bool,
       (∀ c ∈ (instGadgetList B gs hB).clauses, c.Satisfies τ) ∧
-      ∀ u : Fin N₀, τ ⟨u.1, lt_of_lt_of_le u.2 (Nat.le_add_right _ _)⟩ = base u) ↔
+      ∀ u : Fin N₀, τ ⟨u.val, lt_of_lt_of_le u.isLt (Nat.le_add_right _ _)⟩ = base u) ↔
     ∀ g ∈ gs, g.2.1 (base ∘ g.2.2) = true := by
   change (∃ τ : Fin (N₀ + gs.length * B) → Bool,
     (∀ c ∈ (gs.zipIdx.pmap (fun p (h : p.1 ∈ gs ∧ p.2 < gs.length) ↦
         instSlot B gs.length p.1 p.2 (hB p.1 h.1) h.2)
       (fun _ hm ↦ mem_and_lt_of_mem_zipIdx hm)).flatten, c.Satisfies τ) ∧
-    ∀ u : Fin N₀, τ ⟨u.1, lt_of_lt_of_le u.2 (Nat.le_add_right _ _)⟩ = base u) ↔ _
+    ∀ u : Fin N₀, τ ⟨u.val, lt_of_lt_of_le u.isLt (Nat.le_add_right _ _)⟩ = base u) ↔ _
   constructor
   · rintro ⟨τ, hτ, hbase⟩ g hg
     obtain ⟨s, hs, rfl⟩ := List.getElem_of_mem hg
     have hzip : (gs[s], s) ∈ gs.zipIdx :=
       List.mem_zipIdx_iff_getElem?.mpr (by simp [List.getElem?_eq_getElem hs])
-    have hev : (fun i ↦ τ ⟨((gs[s]).2.2 i).1,
-        lt_of_lt_of_le ((gs[s]).2.2 i).2 (Nat.le_add_right _ _)⟩) = base ∘ (gs[s]).2.2 :=
+    have hev : (fun i ↦ τ ⟨((gs[s]).2.2 i).val,
+        lt_of_lt_of_le ((gs[s]).2.2 i).isLt (Nat.le_add_right _ _)⟩) = base ∘ (gs[s]).2.2 :=
       funext fun i ↦ hbase ((gs[s]).2.2 i)
     rw [← hev]
     refine ((compileBoolRel_spec (gs[s]).2.1).2 _).mpr ⟨fun a ↦
       if ha : N₀ + s * B + a < N₀ + gs.length * B then τ ⟨N₀ + s * B + a, ha⟩
       else false, fun c hc ↦ ?_⟩
     have hk := slot_aux_bound (N₀ := N₀) (hB gs[s] (List.getElem_mem hs)) hs
-    have hw : ∀ i : Fin (gs[s]).1, ((gs[s]).2.2 i).1 < N₀ + gs.length * B := fun i ↦
-      lt_of_lt_of_le ((gs[s]).2.2 i).2 (Nat.le_add_right _ _)
+    have hw : ∀ i : Fin (gs[s]).1, ((gs[s]).2.2 i).val < N₀ + gs.length * B := fun i ↦
+      lt_of_lt_of_le ((gs[s]).2.2 i).isLt (Nat.le_add_right _ _)
     have hinst := hτ _ (List.mem_flatten.mpr
       ⟨_, List.mem_pmap.mpr ⟨(gs[s], s), hzip, rfl⟩, List.mem_pmap.mpr ⟨c, hc, rfl⟩⟩)
     have hlit : ∀ (l : GadgetLit (gs[s]).1) (hl : litAuxLt (compileBoolRel (gs[s]).2.1).2 l),
-        τ (instantiateGadgetLit (fun i ↦ ((gs[s]).2.2 i).1) hw (N₀ + s * B)
+        τ (instantiateGadgetLit (fun i ↦ ((gs[s]).2.2 i).val) hw (N₀ + s * B)
           (compileBoolRel (gs[s]).2.1).2 hk l hl).1 =
-          (instantiateGadgetLit (fun i ↦ ((gs[s]).2.2 i).1) hw (N₀ + s * B)
+          (instantiateGadgetLit (fun i ↦ ((gs[s]).2.2 i).val) hw (N₀ + s * B)
             (compileBoolRel (gs[s]).2.1).2 hk l hl).2 →
-        evalGadgetLit (fun i ↦ τ ⟨((gs[s]).2.2 i).1, hw i⟩)
+        evalGadgetLit (fun i ↦ τ ⟨((gs[s]).2.2 i).val, hw i⟩)
           (fun a ↦ if ha : N₀ + s * B + a < N₀ + gs.length * B
             then τ ⟨N₀ + s * B + a, ha⟩ else false) l = true := by
       rintro ⟨i | a, p⟩ hl heq
-      · change τ ⟨((gs[s]).2.2 i).1, hw i⟩ = p at heq
+      · change τ ⟨((gs[s]).2.2 i).val, hw i⟩ = p at heq
         simpa using heq
       · have haN : N₀ + s * B + a < N₀ + gs.length * B := by
           have : a < (compileBoolRel (gs[s]).2.1).2 := hl
@@ -122,8 +127,8 @@ private lemma instGadgetList_satisfies_base_iff {N₀ : ℕ} (B : ℕ)
     let slotAux (s : ℕ) : ℕ → Bool :=
       if hs : s < gs.length then Classical.choose (chs s hs) else fun _ ↦ false
     let τ : Fin (N₀ + gs.length * B) → Bool := fun v ↦
-      if hv : v.1 < N₀ then base ⟨v.1, hv⟩ else slotAux ((v.1 - N₀) / B) ((v.1 - N₀) % B)
-    refine ⟨τ, fun c hc ↦ ?_, fun u ↦ by simp [τ, u.2]⟩
+      if hv : v.val < N₀ then base ⟨v.val, hv⟩ else slotAux ((v.val - N₀) / B) ((v.val - N₀) % B)
+    refine ⟨τ, fun c hc ↦ ?_, fun u ↦ by simp [τ, u.isLt]⟩
     rcases List.mem_flatten.mp hc with ⟨sub, hsub, hc⟩
     rcases List.mem_pmap.mp hsub with ⟨⟨g, s⟩, hzip, rfl⟩
     have hs : s < gs.length := (mem_and_lt_of_mem_zipIdx hzip).2
@@ -135,17 +140,17 @@ private lemma instGadgetList_satisfies_base_iff {N₀ : ℕ} (B : ℕ)
     have hbnd := (compileBoolRel_spec (gs[s]).2.1).1 gc hgc
     have hB_s := hB gs[s] (List.getElem_mem hs)
     rw [show Classical.choose (chs s hs) = slotAux s by simp [slotAux, hs]] at hspec
-    let litInst := instantiateGadgetLit (fun i ↦ ((gs[s]).2.2 i).1)
-      (fun i ↦ lt_of_lt_of_le ((gs[s]).2.2 i).2 (Nat.le_add_right _ _))
+    let litInst := instantiateGadgetLit (fun i ↦ ((gs[s]).2.2 i).val)
+      (fun i ↦ lt_of_lt_of_le ((gs[s]).2.2 i).isLt (Nat.le_add_right _ _))
       (N₀ + s * B) (compileBoolRel (gs[s]).2.1).2 (slot_aux_bound hB_s hs)
     have hlit : ∀ (l : GadgetLit (gs[s]).1) (hl : litAuxLt (compileBoolRel (gs[s]).2.1).2 l),
         evalGadgetLit (base ∘ (gs[s]).2.2) (slotAux s) l = true →
         τ (litInst l hl).1 = (litInst l hl).2 := by
       rintro ⟨i | a, p⟩ hl hev
-      · change τ ⟨((gs[s]).2.2 i).1,
-            lt_of_lt_of_le ((gs[s]).2.2 i).2 (Nat.le_add_right _ _)⟩ = p
+      · change τ ⟨((gs[s]).2.2 i).val,
+            lt_of_lt_of_le ((gs[s]).2.2 i).isLt (Nat.le_add_right _ _)⟩ = p
         dsimp only [τ]
-        simp only [((gs[s]).2.2 i).2, ↓reduceDIte, Fin.eta]
+        simp only [((gs[s]).2.2 i).isLt, ↓reduceDIte, Fin.eta]
         simpa using hev
       · have haB : a < B := lt_of_lt_of_le hl hB_s
         have hB_pos : 0 < B := lt_of_le_of_lt (Nat.zero_le a) haB
@@ -234,7 +239,7 @@ private lemma tableauGadgets_withPrefix_iff (pref : List Bool) (hpref : pref.len
     ((∀ g ∈ P.tableauGadgets, g.2.1 (base ∘ g.2.2) = true) ∧
       ∀ (r : Fin pref.length) (i : Fin (microBSym P.M)),
         base (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-          (P.inSyms.length + r.1) (by have := P.hS; omega) i) =
+          (P.inSyms.length + r.val) (by have := P.hS; omega) i) =
           encodeOptFinBits P.M.C (some (P.inR (pref.get r))) i) ↔
     ∀ g ∈ (P.withPrefix pref hpref).tableauGadgets, g.2.1 (base ∘ g.2.2) = true := by
   let icg (k : Fin P.M.nK) (j : ℕ) (hj : j < P.S) : GSpec P.numBaseVars :=
@@ -257,10 +262,10 @@ private lemma tableauGadgets_withPrefix_iff (pref : List Bool) (hpref : pref.len
   let gs' : List (GSpec P.numBaseVars) :=
     [⟨microBCtrl P.M, microRelInitCtrl P.M, P.wiresCtrl 0 (Nat.zero_le _)⟩] ++
     ((List.finRange P.M.nK).flatMap fun k ↦
-      (List.finRange P.S).map fun j ↦ icg k j.1 j.2) ++
-    ((List.finRange (P.Q - pref.length - 1)).pmap (fun r hr ↦ wbg r.1 hr)
-      fun r _ ↦ by have := r.2; omega) ++
-    ((List.finRange P.T).flatMap fun t ↦ P.stepGadgets t.1 t.2) ++
+      (List.finRange P.S).map fun j ↦ icg k j.val j.isLt) ++
+    ((List.finRange (P.Q - pref.length - 1)).pmap (fun r hr ↦ wbg r.val hr)
+      fun r _ ↦ by have := r.isLt; omega) ++
+    ((List.finRange P.T).flatMap fun t ↦ P.stepGadgets t.val t.isLt) ++
     [⟨microBCtrl P.M + microBSym P.M, microRelAccept P.M P.isAcceptSym,
       appendWires (P.wiresCtrl P.T le_rfl)
         (P.wiresCell P.T le_rfl (P.M.eK tm.k₁) 0 P.S_pos)⟩]
@@ -274,11 +279,11 @@ private lemma tableauGadgets_withPrefix_iff (pref : List Bool) (hpref : pref.len
     · refine hbase _ ?_
       rw [tableauGadgets_def]
       simp
-    · have hjP : j.1 < P.S := j.2
-      have hmemP : P.initCellGadget k j.1 hjP ∈ P.tableauGadgets := by
+    · have hjP : j.val < P.S := j.isLt
+      have hmemP : P.initCellGadget k j.val hjP ∈ P.tableauGadgets := by
         rw [tableauGadgets_def]
         simp only [List.mem_append, List.mem_flatMap, List.mem_finRange, true_and, List.mem_map]
-        exact .inl (.inl (.inl (.inr ⟨k, ⟨j.1, hjP⟩, rfl⟩)))
+        exact .inl (.inl (.inl (.inr ⟨k, ⟨j.val, hjP⟩, rfl⟩)))
       have hgP := hbase _ hmemP
       dsimp only [icg]
       rw [initCellGadget_def] at hgP
@@ -286,52 +291,53 @@ private lemma tableauGadgets_withPrefix_iff (pref : List Bool) (hpref : pref.len
       by_cases hk : k = P.M.eK tm.k₀
       · subst hk
         rw [ite_eq_left rfl] at hgP ⊢
-        by_cases hj0 : j.1 < P.inSyms.length
-        · have hj0' : j.1 < (P.inSyms ++ pref.map P.inR).length := by simp; omega
+        by_cases hj0 : j.val < P.inSyms.length
+        · have hj0' : j.val < (P.inSyms ++ pref.map P.inR).length := by simp; omega
           rw [dite_eq_left hj0] at hgP
           rw [dite_eq_left hj0']
-          have helem : (P.inSyms ++ pref.map P.inR)[j.1]'hj0' = P.inSyms[j.1]'hj0 :=
+          have helem : (P.inSyms ++ pref.map P.inR)[j.val]'hj0' = P.inSyms[j.val]'hj0 :=
             List.getElem_append_left hj0
           rwa [helem]
-        · by_cases hj1 : j.1 < (P.inSyms ++ pref.map P.inR).length
+        · by_cases hj1 : j.val < (P.inSyms ++ pref.map P.inR).length
           · rw [dite_eq_left hj1]
-            have hr_lt : j.1 - P.inSyms.length < pref.length := by simp at hj1; omega
-            let r : Fin pref.length := ⟨j.1 - P.inSyms.length, hr_lt⟩
-            have helem : (P.inSyms ++ pref.map P.inR)[j.1]'hj1 = P.inR (pref.get r) := by
+            have hr_lt : j.val - P.inSyms.length < pref.length := by simp at hj1; omega
+            let r : Fin pref.length := ⟨j.val - P.inSyms.length, hr_lt⟩
+            have helem : (P.inSyms ++ pref.map P.inR)[j.val]'hj1 = P.inR (pref.get r) := by
               rw [List.getElem_append_right (by omega), List.getElem_map]
               rfl
             rw [helem]
             dsimp only
             rw [microRelFixSym_def, decide_eq_true_eq, decodeOptFinBits_eq_some_iff]
             intro i
-            have hj_eq : P.inSyms.length + r.1 = j.1 := by dsimp [r]; omega
+            have hj_eq : P.inSyms.length + r.val = j.val := by dsimp [r]; omega
             simpa [Function.comp_apply, wiresCell_def, hj_eq] using hfix r i
           · rw [dite_eq_right hj0] at hgP
             rw [dite_eq_right hj1]
-            by_cases hj2 : j.1 < P.inSyms.length + P.Q
-            · have hj2' : j.1 < (P.inSyms ++ pref.map P.inR).length + (P.Q - pref.length) := by
+            by_cases hj2 : j.val < P.inSyms.length + P.Q
+            · have hj2' : j.val < (P.inSyms ++ pref.map P.inR).length + (P.Q - pref.length) := by
                 simp; omega
               rw [ite_eq_left hj2] at hgP
               rw [ite_eq_left hj2']
               exact hgP
-            · have hj2' : ¬ (j.1 < (P.inSyms ++ pref.map P.inR).length + (P.Q - pref.length)) := by
+            · have hj2' : ¬ (j.val < (P.inSyms ++ pref.map P.inR).length +
+                (P.Q - pref.length)) := by
                 simp; omega
               rw [ite_eq_right hj2] at hgP
               rw [ite_eq_right hj2']
               exact hgP
       · rw [ite_eq_right hk] at hgP ⊢; exact hgP
-    · have hr' : r'.1 + 1 < P.Q - pref.length := by have := r'.2; omega
-      have hrP : pref.length + r'.1 + 1 < P.Q := by have := r'.2; omega
-      have hmemP : P.witnessBlankGadget (pref.length + r'.1) hrP ∈ P.tableauGadgets := by
+    · have hr' : r'.val + 1 < P.Q - pref.length := by have := r'.isLt; omega
+      have hrP : pref.length + r'.val + 1 < P.Q := by have := r'.isLt; omega
+      have hmemP : P.witnessBlankGadget (pref.length + r'.val) hrP ∈ P.tableauGadgets := by
         rw [tableauGadgets_def]
         simp only [List.mem_append, List.mem_pmap, List.mem_finRange]
-        exact .inl (.inl (.inr ⟨⟨pref.length + r'.1, by omega⟩, trivial, rfl⟩))
+        exact .inl (.inl (.inr ⟨⟨pref.length + r'.val, by omega⟩, trivial, rfl⟩))
       have hgP := hbase _ hmemP
-      have hidx0 : (P.inSyms ++ pref.map P.inR).length + r'.1 =
-          P.inSyms.length + (pref.length + r'.1) := by simp; omega
-      have hidx1 : (P.inSyms ++ pref.map P.inR).length + (r'.1 + 1) =
-          P.inSyms.length + (pref.length + r'.1 + 1) := by simp; omega
-      have hg_eq : wbg r'.1 hr' = P.witnessBlankGadget (pref.length + r'.1) hrP := by
+      have hidx0 : (P.inSyms ++ pref.map P.inR).length + r'.val =
+          P.inSyms.length + (pref.length + r'.val) := by simp; omega
+      have hidx1 : (P.inSyms ++ pref.map P.inR).length + (r'.val + 1) =
+          P.inSyms.length + (pref.length + r'.val + 1) := by simp; omega
+      have hg_eq : wbg r'.val hr' = P.witnessBlankGadget (pref.length + r'.val) hrP := by
         dsimp only [wbg]
         rw [witnessBlankGadget_def]
         congr 2
@@ -349,19 +355,19 @@ private lemma tableauGadgets_withPrefix_iff (pref : List Bool) (hpref : pref.len
   · intro hbase'
     have hfix : ∀ (r : Fin pref.length) (i : Fin (microBSym P.M)),
         base (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-          (P.inSyms.length + r.1) (by have := P.hS; omega) i) =
+          (P.inSyms.length + r.val) (by have := P.hS; omega) i) =
           encodeOptFinBits P.M.C (some (P.inR (pref.get r))) i := by
       intro r
-      have hjS : P.inSyms.length + r.1 < P.S := by have := P.hS; omega
-      have hmem' : icg (P.M.eK tm.k₀) (P.inSyms.length + r.1) hjS ∈ gs' := by
+      have hjS : P.inSyms.length + r.val < P.S := by have := P.hS; omega
+      have hmem' : icg (P.M.eK tm.k₀) (P.inSyms.length + r.val) hjS ∈ gs' := by
         dsimp only [gs']
         simp only [List.mem_append, List.mem_flatMap, List.mem_finRange, true_and, List.mem_map]
-        exact .inl (.inl (.inl (.inr ⟨P.M.eK tm.k₀, ⟨P.inSyms.length + r.1, hjS⟩, rfl⟩)))
+        exact .inl (.inl (.inl (.inr ⟨P.M.eK tm.k₀, ⟨P.inSyms.length + r.val, hjS⟩, rfl⟩)))
       have hg' := hbase' _ hmem'
-      have hj1 : P.inSyms.length + r.1 < (P.inSyms ++ pref.map P.inR).length := by simp
+      have hj1 : P.inSyms.length + r.val < (P.inSyms ++ pref.map P.inR).length := by simp
       dsimp only [icg] at hg'
       rw [ite_eq_left rfl, dite_eq_left hj1] at hg'
-      have helem : (P.inSyms ++ pref.map P.inR)[P.inSyms.length + r.1]'hj1 =
+      have helem : (P.inSyms ++ pref.map P.inR)[P.inSyms.length + r.val]'hj1 =
           P.inR (pref.get r) := by
         rw [List.getElem_append_right (Nat.le_add_right _ _)]
         simp [List.get_eq_getElem]
@@ -377,11 +383,11 @@ private lemma tableauGadgets_withPrefix_iff (pref : List Bool) (hpref : pref.len
     · refine hbase' _ ?_
       dsimp only [gs']
       simp
-    · have hjS' : j.1 < P.S := j.2
-      have hmem' : icg k j.1 hjS' ∈ gs' := by
+    · have hjS' : j.val < P.S := j.isLt
+      have hmem' : icg k j.val hjS' ∈ gs' := by
         dsimp only [gs']
         simp only [List.mem_append, List.mem_flatMap, List.mem_finRange, true_and, List.mem_map]
-        exact .inl (.inl (.inl (.inr ⟨k, ⟨j.1, hjS'⟩, rfl⟩)))
+        exact .inl (.inl (.inl (.inr ⟨k, ⟨j.val, hjS'⟩, rfl⟩)))
       have hg' := hbase' _ hmem'
       dsimp only [icg] at hg'
       rw [initCellGadget_def]
@@ -389,69 +395,70 @@ private lemma tableauGadgets_withPrefix_iff (pref : List Bool) (hpref : pref.len
       by_cases hk : k = P.M.eK tm.k₀
       · subst hk
         rw [ite_eq_left rfl] at hg' ⊢
-        by_cases hj0 : j.1 < P.inSyms.length
-        · have hj0' : j.1 < (P.inSyms ++ pref.map P.inR).length := by simp; omega
+        by_cases hj0 : j.val < P.inSyms.length
+        · have hj0' : j.val < (P.inSyms ++ pref.map P.inR).length := by simp; omega
           rw [dite_eq_left hj0'] at hg'
           rw [dite_eq_left hj0]
-          have helem : (P.inSyms ++ pref.map P.inR)[j.1]'hj0' = P.inSyms[j.1]'hj0 :=
+          have helem : (P.inSyms ++ pref.map P.inR)[j.val]'hj0' = P.inSyms[j.val]'hj0 :=
             List.getElem_append_left hj0
           rwa [helem] at hg'
         · rw [dite_eq_right hj0]
-          by_cases hj1 : j.1 < (P.inSyms ++ pref.map P.inR).length
-          · have hj2 : j.1 < P.inSyms.length + P.Q := by simp at hj1; omega
+          by_cases hj1 : j.val < (P.inSyms ++ pref.map P.inR).length
+          · have hj2 : j.val < P.inSyms.length + P.Q := by simp at hj1; omega
             rw [ite_eq_left hj2]
-            let r0 : Fin pref.length := ⟨j.1 - P.inSyms.length, by simp at hj1; omega⟩
-            have hw_eq : base ∘ P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) j.1 j.2 =
+            let r0 : Fin pref.length := ⟨j.val - P.inSyms.length, by simp at hj1; omega⟩
+            have hw_eq : base ∘ P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) j.val j.isLt =
                 encodeOptFinBits P.M.C (some (P.inR (pref.get r0))) := by
               funext i
-              have hj_eq : P.inSyms.length + r0.1 = j.1 := by dsimp [r0]; omega
+              have hj_eq : P.inSyms.length + r0.val = j.val := by dsimp [r0]; omega
               simpa [Function.comp_apply, wiresCell_def, hj_eq] using hfix r0 i
             dsimp only
             rw [microRelWitnessCell_def, hw_eq, decodeOptFinBits_encodeOptFinBits]
             cases pref.get r0 <;> simp
           · rw [dite_eq_right hj1] at hg'
-            by_cases hj2 : j.1 < P.inSyms.length + P.Q
-            · have hj2' : j.1 < (P.inSyms ++ pref.map P.inR).length + (P.Q - pref.length) := by
+            by_cases hj2 : j.val < P.inSyms.length + P.Q
+            · have hj2' : j.val < (P.inSyms ++ pref.map P.inR).length + (P.Q - pref.length) := by
                 simp; omega
               rw [ite_eq_left hj2'] at hg'
               rw [ite_eq_left hj2]
               exact hg'
-            · have hj2' : ¬ (j.1 < (P.inSyms ++ pref.map P.inR).length + (P.Q - pref.length)) := by
+            · have hj2' : ¬ (j.val < (P.inSyms ++ pref.map P.inR).length +
+                (P.Q - pref.length)) := by
                 simp; omega
               rw [ite_eq_right hj2'] at hg'
               rw [ite_eq_right hj2]
               exact hg'
       · rw [ite_eq_right hk] at hg' ⊢; exact hg'
-    · by_cases hr0 : r.1 < pref.length
-      · let r0 : Fin pref.length := ⟨r.1, hr0⟩
+    · by_cases hr0 : r.val < pref.length
+      · let r0 : Fin pref.length := ⟨r.val, hr0⟩
         rw [witnessBlankGadget_def]
         dsimp only
         rw [microRelWitnessBlank_def]
         have hleft : (fun i : Fin (microBSym P.M) ↦
             (base ∘ appendWires
-              (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) (P.inSyms.length + r.1)
+              (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) (P.inSyms.length + r.val)
                 (by have := P.hS; omega))
-              (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) (P.inSyms.length + (r.1 + 1))
+              (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) (P.inSyms.length + (r.val + 1))
                 (by have := P.hS; omega)))
-              ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩) =
+              ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩) =
             encodeOptFinBits P.M.C (some (P.inR (pref.get r0))) := by
           funext i
           rw [comp_appendWires_left]
           exact hfix r0 i
         dsimp only
         rw [hleft, decodeOptFinBits_encodeOptFinBits]
-      · have hr_lt : r.1 + 1 < P.Q := by have := r.2; omega
-        have hr' : (r.1 - pref.length) + 1 < P.Q - pref.length := by have := r.2; omega
-        have hmem' : wbg (r.1 - pref.length) hr' ∈ gs' := by
+      · have hr_lt : r.val + 1 < P.Q := by have := r.isLt; omega
+        have hr' : (r.val - pref.length) + 1 < P.Q - pref.length := by have := r.isLt; omega
+        have hmem' : wbg (r.val - pref.length) hr' ∈ gs' := by
           dsimp only [gs']
           simp only [List.mem_append, List.mem_pmap, List.mem_finRange]
-          exact .inl (.inl (.inr ⟨⟨r.1 - pref.length, by omega⟩, trivial, rfl⟩))
+          exact .inl (.inl (.inr ⟨⟨r.val - pref.length, by omega⟩, trivial, rfl⟩))
         have hg' := hbase' _ hmem'
-        have hidx0 : (P.inSyms ++ pref.map P.inR).length + (r.1 - pref.length) =
-            P.inSyms.length + r.1 := by simp; omega
-        have hidx1 : (P.inSyms ++ pref.map P.inR).length + (r.1 - pref.length + 1) =
-            P.inSyms.length + (r.1 + 1) := by simp; omega
-        have hg_eq : P.witnessBlankGadget r.1 hr_lt = wbg (r.1 - pref.length) hr' := by
+        have hidx0 : (P.inSyms ++ pref.map P.inR).length + (r.val - pref.length) =
+            P.inSyms.length + r.val := by simp; omega
+        have hidx1 : (P.inSyms ++ pref.map P.inR).length + (r.val - pref.length + 1) =
+            P.inSyms.length + (r.val + 1) := by simp; omega
+        have hg_eq : P.witnessBlankGadget r.val hr_lt = wbg (r.val - pref.length) hr' := by
           dsimp only [wbg]
           rw [witnessBlankGadget_def]
           congr 2
@@ -476,10 +483,10 @@ theorem tableauInstance_satisfies_with_prefix_iff
     (∃ τ : Fin P.tableauInstance.numVars → Bool,
       (∀ c ∈ P.tableauInstance.clauses, c.Satisfies τ) ∧
       ∀ (r : Fin pref.length) (i : Fin (microBSym P.M)),
-        τ ⟨(P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) (P.inSyms.length + r.1)
-              (by have := P.hS; omega) i).1,
+        τ ⟨(P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) (P.inSyms.length + r.val)
+              (by have := P.hS; omega) i).val,
             lt_of_lt_of_le (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-              (P.inSyms.length + r.1) (by have := P.hS; omega) i).2
+              (P.inSyms.length + r.val) (by have := P.hS; omega) i).isLt
               (by rw [tableauInstance_def]; exact Nat.le_add_right _ _)⟩ =
           encodeOptFinBits P.M.C (some (P.inR (pref.get r))) i) ↔
     ∃ suf : List Bool, pref.length + suf.length ≤ P.Q ∧
@@ -493,22 +500,22 @@ theorem tableauInstance_satisfies_with_prefix_iff
       (∃ τ : Fin P.tableauInstance.numVars → Bool,
         (∀ c ∈ P.tableauInstance.clauses, c.Satisfies τ) ∧
         ∀ (r : Fin pref.length) (i : Fin (microBSym P.M)),
-          τ ⟨(P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) (P.inSyms.length + r.1)
-                (by have := P.hS; omega) i).1,
+          τ ⟨(P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) (P.inSyms.length + r.val)
+                (by have := P.hS; omega) i).val,
               lt_of_lt_of_le (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-                (P.inSyms.length + r.1) (by have := P.hS; omega) i).2
+                (P.inSyms.length + r.val) (by have := P.hS; omega) i).isLt
                 (by rw [tableauInstance_def]; exact Nat.le_add_right _ _)⟩ =
             encodeOptFinBits P.M.C (some (P.inR (pref.get r))) i) ↔
       ∃ base : Fin P.numBaseVars → Bool,
         (∀ g ∈ P.tableauGadgets, g.2.1 (base ∘ g.2.2) = true) ∧
         ∀ (r : Fin pref.length) (i : Fin (microBSym P.M)),
           base (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-            (P.inSyms.length + r.1) (by have := P.hS; omega) i) =
+            (P.inSyms.length + r.val) (by have := P.hS; omega) i) =
             encodeOptFinBits P.M.C (some (P.inR (pref.get r))) i := by
     constructor
     · rintro ⟨τ, hτ, hfix⟩
       let base : Fin P.numBaseVars → Bool := fun u ↦
-        τ ⟨u.1, lt_of_lt_of_le u.2 (by rw [tableauInstance_def]; exact Nat.le_add_right _ _)⟩
+        τ ⟨u.val, lt_of_lt_of_le u.isLt (by rw [tableauInstance_def]; exact Nat.le_add_right _ _)⟩
       refine ⟨base, (instGadgetList_satisfies_base_iff
         (microAuxBound P.M P.inR P.isAcceptSym) P.tableauGadgets P.tableauGadgets_aux_le base).mp
         ⟨τ, hτ, fun _ ↦ rfl⟩, fun r i ↦ hfix r i⟩
@@ -523,7 +530,7 @@ theorem tableauInstance_satisfies_with_prefix_iff
         (∀ g ∈ P.tableauGadgets, g.2.1 (base ∘ g.2.2) = true) ∧
         ∀ (r : Fin pref.length) (i : Fin (microBSym P.M)),
           base (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-            (P.inSyms.length + r.1) (by have := P.hS; omega) i) =
+            (P.inSyms.length + r.val) (by have := P.hS; omega) i) =
             encodeOptFinBits P.M.C (some (P.inR (pref.get r))) i) ↔
       (P.withPrefix pref hpref).tableauInstance.IsSatisfiable := by
     rw [tableauInstance_def, instGadgetList_isSatisfiable_iff]

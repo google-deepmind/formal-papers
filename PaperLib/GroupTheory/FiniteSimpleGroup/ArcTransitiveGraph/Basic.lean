@@ -34,6 +34,11 @@ graphs, bi-quasiprimitive group actions, and normal quotient graphs $\Gamma_N$.
   `SimpleGraph.normalQuotientActionKer`, `SimpleGraph.normalQuotientAutHom`,
   `SimpleGraph.normalQuotientAutSubgroup`, `SimpleGraph.normalQuotientAutSubgroupMulEquiv`,
   `SimpleGraph.normalQuotientLocallyFinite`.
+
+## References
+
+* Sho Kubota, Kiyoto Yoshino, *Arc search in graphs via Szegedy walks*, arXiv:2604.19134 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,11 +91,11 @@ lemma SArc.mk_apply {s : ℕ} (γ : Fin (s + 1) → V) (hγ : Γ.IsSArc s γ) (i
 
 /-- Consecutive vertices along an $s$-arc are adjacent in $\Gamma$. -/
 lemma SArc.adj_castSucc_succ {s : ℕ} (γ : Γ.SArc s) (i : Fin s) :
-    Γ.Adj (γ i.castSucc) (γ i.succ) := γ.2.1 i
+    Γ.Adj (γ i.castSucc) (γ i.succ) := γ.property.1 i
 
 /-- Vertices at distance two along an $s$-arc are distinct. -/
 lemma SArc.ne_of_val_add_two_eq {s : ℕ} (γ : Γ.SArc s) {i j : Fin (s + 1)}
-    (hij : (i : ℕ) + 2 = (j : ℕ)) : γ i ≠ γ j := γ.2.2 i j hij
+    (hij : (i : ℕ) + 2 = (j : ℕ)) : γ i ≠ γ j := γ.property.2 i j hij
 
 /-- Truncation of an $s$-arc to its initial $s'$-arc for $s' \le s$. -/
 @[expose]
@@ -206,7 +211,7 @@ lemma iso_smul_sArc_apply {s : ℕ} (φ : Γ ≃g Γ) (γ : Γ.SArc s) (i : Fin 
 /-- Pointwise formula for a subgroup action on an $s$-arc. -/
 @[simp, grind =]
 lemma subgroup_smul_sArc_apply {G : Subgroup (Γ ≃g Γ)} {s : ℕ} (g : G) (γ : Γ.SArc s)
-    (i : Fin (s + 1)) : (g • γ) i = g.1 (γ i) := rfl
+    (i : Fin (s + 1)) : (g • γ) i = g.val (γ i) := rfl
 
 /-- Equivariance of `SArc.truncate` under the subgroup action. -/
 @[simp]
@@ -249,8 +254,8 @@ lemma isSArcTransitive_iff {s : ℕ} : Γ.IsSArcTransitive s ↔ Γ.IsGroupSArcT
 /-- Upward subgroup monotonicity of $(G, s)$-arc-transitivity for $G \le H$. -/
 theorem IsGroupSArcTransitive.mono_subgroup {G H : Subgroup (Γ ≃g Γ)} {s : ℕ}
     (hGH : G ≤ H) (h : Γ.IsGroupSArcTransitive G s) : Γ.IsGroupSArcTransitive H s :=
-  ⟨h.1, h.2.1, ⟨fun u v ↦ let ⟨g, hg⟩ := h.2.2.1.exists_smul_eq u v; ⟨⟨g.1, hGH g.2⟩, hg⟩⟩,
-    ⟨fun γ₁ γ₂ ↦ let ⟨g, hg⟩ := h.2.2.2.exists_smul_eq γ₁ γ₂; ⟨⟨g.1, hGH g.2⟩, hg⟩⟩⟩
+  ⟨h.1, h.2.1, ⟨fun u v ↦ let ⟨g, hg⟩ := h.2.2.1.exists_smul_eq u v; ⟨⟨g.val, hGH g.property⟩, hg⟩⟩,
+    ⟨fun γ₁ γ₂ ↦ let ⟨g, hg⟩ := h.2.2.2.exists_smul_eq γ₁ γ₂; ⟨⟨g.val, hGH g.property⟩, hg⟩⟩⟩
 
 /-- Every $(G, s)$-arc-transitive simple graph is $s$-arc-transitive. -/
 theorem IsGroupSArcTransitive.isSArcTransitive {G : Subgroup (Γ ≃g Γ)} {s : ℕ}
@@ -277,10 +282,10 @@ theorem Iso.isGroupSArcTransitive_map (e : Γ ≃g Γ') {G : Subgroup (Γ ≃g �
     Γ'.IsGroupSArcTransitive (G.map e.autCongr.toMonoidHom) s := by
   refine ⟨h.1, h.2.1.map (e.mapSArc s), ⟨fun u v ↦ ?_⟩, ⟨fun γ₁ γ₂ ↦ ?_⟩⟩
   · obtain ⟨g, hgv⟩ := h.2.2.1.exists_smul_eq (e.symm u) (e.symm v)
-    exact ⟨⟨e.autCongr.toMonoidHom g.1, g.1, g.2, rfl⟩,
+    exact ⟨⟨e.autCongr.toMonoidHom g.val, g.val, g.property, rfl⟩,
       (congrArg e hgv).trans (e.apply_symm_apply v)⟩
   · obtain ⟨g, hgγ⟩ := h.2.2.2.exists_smul_eq ((e.mapSArc s).symm γ₁) ((e.mapSArc s).symm γ₂)
-    exact ⟨⟨e.autCongr.toMonoidHom g.1, g.1, g.2, rfl⟩, SArc.ext fun i ↦
+    exact ⟨⟨e.autCongr.toMonoidHom g.val, g.val, g.property, rfl⟩, SArc.ext fun i ↦
       (congrArg e (DFunLike.congr_fun hgγ i)).trans (e.apply_symm_apply (γ₂ i))⟩
 
 /-- Graph-isomorphism invariance of $(G, s)$-arc-transitivity along `Iso.autCongr`. -/
@@ -306,8 +311,9 @@ theorem IsGroupSArcTransitive.exists_two_adj {G : Subgroup (Γ ≃g Γ)} {s : �
     ∃ w₁ w₂ : V, w₁ ≠ w₂ ∧ Γ.Adj v w₁ ∧ Γ.Adj v w₂ := by
   obtain ⟨γ⟩ := h.2.1; let i0 : Fin s := ⟨0, by omega⟩; let i1 : Fin s := ⟨1, by omega⟩
   obtain ⟨g, rfl⟩ := h.2.2.1.exists_smul_eq (γ i1.castSucc) v
-  exact ⟨g.1 (γ i0.castSucc), g.1 (γ i1.succ), g.1.injective.ne (γ.ne_of_val_add_two_eq rfl),
-    g.1.map_rel_iff.mpr (γ.adj_castSucc_succ i0).symm, g.1.map_rel_iff.mpr (γ.adj_castSucc_succ i1)⟩
+  exact ⟨g.val (γ i0.castSucc), g.val (γ i1.succ), g.val.injective.ne (γ.ne_of_val_add_two_eq rfl),
+    g.val.map_rel_iff.mpr (γ.adj_castSucc_succ i0).symm,
+      g.val.map_rel_iff.mpr (γ.adj_castSucc_succ i1)⟩
 
 private lemma exists_truncate_eq_of_exists_two_adj
     (hdeg : ∀ v : V, ∃ w₁ w₂ : V, w₁ ≠ w₂ ∧ Γ.Adj v w₁ ∧ Γ.Adj v w₂) :
@@ -344,8 +350,8 @@ theorem IsSArcTransitive.mono {s' s : ℕ} (hs' : 1 ≤ s') (hle : s' ≤ s)
 private def sArcOneEquivSigmaNeighborSet (Γ : SimpleGraph V) :
     Γ.SArc 1 ≃ Σ v : V, Γ.neighborSet v :=
   ⟨fun γ ↦ ⟨γ 0, ⟨γ 1, γ.adj_castSucc_succ 0⟩⟩,
-   fun p ↦ SArc.mk (fun i ↦ if (i : ℕ) = 0 then p.1 else p.2.1)
-     ⟨fun i ↦ match i with | ⟨0, _⟩ => p.2.2, fun _ _ hij ↦ by omega⟩,
+   fun p ↦ SArc.mk (fun i ↦ if (i : ℕ) = 0 then p.1 else p.2.val)
+     ⟨fun i ↦ match i with | ⟨0, _⟩ => p.2.property, fun _ _ hij ↦ by omega⟩,
    fun _ ↦ SArc.ext fun i ↦ match i with | 0 => rfl | 1 => rfl, fun _ ↦ rfl⟩
 
 private def sArcSuccEquivSigmaSubtypeNe (Γ : SimpleGraph V) {k : ℕ} (hk : 1 ≤ k) :
@@ -355,8 +361,8 @@ private def sArcSuccEquivSigmaSubtypeNe (Γ : SimpleGraph V) {k : ℕ} (hk : 1 �
     γ.ne_of_val_add_two_eq
       (i := (⟨k - 1, by omega⟩ : Fin (k + 1)).castLE (Nat.add_le_add_right (Nat.le_succ k) 1))
       (j := Fin.last (k + 1)) (by simp only [Fin.val_castLE, Fin.val_last]; omega)⟩⟩
-  invFun p := SArc.snoc p.1 p.2.1 p.2.2.1 fun i hi ↦ by
-    rw [show i = ⟨k - 1, by omega⟩ from Fin.ext (by dsimp only; omega)]; exact p.2.2.2
+  invFun p := SArc.snoc p.1 p.2.val p.2.property.1 fun i hi ↦ by
+    rw [show i = ⟨k - 1, by omega⟩ from Fin.ext (by dsimp only; omega)]; exact p.2.property.2
   left_inv _ := SArc.ext fun i ↦
     Fin.lastCases (SArc.snoc_last _ _ _ _) (fun j ↦ SArc.snoc_castSucc _ _ _ _ j) i
   right_inv := fun ⟨_, _, _⟩ ↦ Sigma.ext (SArc.truncate_snoc _ _ _ _)
@@ -448,11 +454,11 @@ $g \cdot (N a) = N (g \cdot a)$. -/
 instance instMulActionOrbitRelQuotientNormal {G α : Type*} [Group G] [MulAction G α]
     (N : Subgroup G) [hN : N.Normal] : MulAction G (orbitRel.Quotient N α) where
   smul g := Quotient.map' (fun a ↦ g • a) fun _ b ⟨n, hnb⟩ ↦ by
-    subst hnb; refine ⟨⟨g * n * g⁻¹, hN.conj_mem n n.2 g⟩, ?_⟩
+    subst hnb; refine ⟨⟨g * n * g⁻¹, hN.conj_mem n n.property g⟩, ?_⟩
     have hc : (n : G) • b = n • b := rfl
     simp only [Subgroup.mk_smul, mul_smul, inv_smul_smul, hc]
-  one_smul q := Quotient.inductionOn' q fun a ↦ congrArg Quotient.mk'' (one_smul G a)
-  mul_smul g₁ g₂ q := Quotient.inductionOn' q fun a ↦ congrArg Quotient.mk'' (mul_smul g₁ g₂ a)
+  one_smul q := Quotient.inductionOn q fun a ↦ congrArg Quotient.mk'' (one_smul G a)
+  mul_smul g₁ g₂ q := Quotient.inductionOn q fun a ↦ congrArg Quotient.mk'' (mul_smul g₁ g₂ a)
 
 end MulAction
 
@@ -506,7 +512,7 @@ lemma fixedPoints_ne_univ_iff_ne_bot {G α : Type*} [Group G] [MulAction G α] [
     apply hfix
     rw [Set.eq_univ_iff_forall]
     intro a m
-    have hm : (m : G) = 1 := Subgroup.mem_bot.mp (hbot ▸ m.2)
+    have hm : (m : G) = 1 := Subgroup.mem_bot.mp (hbot ▸ m.property)
     change (m : G) • a = a
     rw [hm, one_smul]
   · intro hne hfix
@@ -581,12 +587,12 @@ theorem isBiQuasiprimitiveAction_multiplicative_zmod_four :
     let e : orbitRel.Quotient M (ZMod 4) ≃ Multiplicative (ZMod 4) ⧸ M :=
       { toFun := Quotient.lift (fun x : ZMod 4 ↦ QuotientGroup.mk (Multiplicative.ofAdd x))
           fun x y ⟨m, hm⟩ ↦ (QuotientGroup.eq).mpr <| by
-            have hxy : Multiplicative.toAdd m.1 + y = x := hm
-            rw [show (Multiplicative.ofAdd x)⁻¹ * Multiplicative.ofAdd y = m.1⁻¹ from
+            have hxy : Multiplicative.toAdd m.val + y = x := hm
+            rw [show (Multiplicative.ofAdd x)⁻¹ * Multiplicative.ofAdd y = m.val⁻¹ from
               Multiplicative.toAdd.injective (by
                 simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd, ← hxy, neg_add, add_assoc,
                   neg_add_cancel, add_zero])]
-            exact M.inv_mem m.2
+            exact M.inv_mem m.property
         invFun := Quotient.lift (fun g : Multiplicative (ZMod 4) ↦ ⟦Multiplicative.toAdd g⟧)
           fun g₁ g₂ h ↦ Quotient.sound' ⟨⟨(g₁⁻¹ * g₂)⁻¹,
             M.inv_mem (QuotientGroup.leftRel_apply.mp h)⟩, by
@@ -617,7 +623,7 @@ theorem isBiQuasiprimitiveAction_multiplicative_zmod_four :
     have hM0_ne : M₀ ≠ ⊥ := fun hbot ↦ absurd (show (2 : ZMod 4) = 0 from
       congrArg Multiplicative.toAdd (Subgroup.mem_bot.mp (hbot ▸ hmem2))) (by decide)
     have h02 : (0 : ZMod 4) ≠ 2 := by decide
-    let e0 : M₀ ≃ Fin 2 := ⟨fun g ↦ if Multiplicative.toAdd g.1 = 2 then 1 else 0,
+    let e0 : M₀ ≃ Fin 2 := ⟨fun g ↦ if Multiplicative.toAdd g.val = 2 then 1 else 0,
       fun b ↦ if b = 1 then ⟨Multiplicative.ofAdd 2, hmem2⟩ else ⟨1, Or.inl rfl⟩,
       fun ⟨_, hg⟩ ↦ Subtype.ext <| Multiplicative.toAdd.injective <| by
         rcases hg with h | h <;> simp [h, h02],
@@ -703,7 +709,7 @@ lemma mem_normalQuotientActionKer_iff_forall_vert (N : Subgroup G) [N.Normal] {g
     g ∈ Γ.normalQuotientActionKer N ↔
       ∀ v : V, (⟦g • v⟧ : MulAction.orbitRel.Quotient N V) = ⟦v⟧ := by
   rw [mem_normalQuotientActionKer_iff]
-  exact ⟨fun h v ↦ h ⟦v⟧, fun h B ↦ Quotient.inductionOn' B h⟩
+  exact ⟨fun h v ↦ h ⟦v⟧, fun h B ↦ Quotient.inductionOn B h⟩
 
 /-- The normal subgroup $N$ is contained in the action kernel $K$ on $V / N$. -/
 lemma le_normalQuotientActionKer (Γ : SimpleGraph V) {G : Subgroup (Γ ≃g Γ)}
@@ -716,7 +722,7 @@ lemma normalQuotient_adj_smul_of_adj (N : Subgroup G) [N.Normal] (g : G)
     (Γ.normalQuotient N).Adj (g • B) (g • B') := by
   obtain ⟨hne, u, v, rfl, rfl, hadj⟩ := h
   exact ⟨(MulAction.bijective g).injective.ne hne, g • u, g • v, rfl, rfl,
-    g.1.map_rel_iff.mpr hadj⟩
+    g.val.map_rel_iff.mpr hadj⟩
 
 /-- Induced homomorphism $G \to^* (\Gamma_N \simeq_g \Gamma_N)$ from the $G$-action on $V / N$. -/
 @[expose]

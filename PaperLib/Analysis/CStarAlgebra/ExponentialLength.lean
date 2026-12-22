@@ -65,6 +65,11 @@ $\mathbb{C}$.
   `CStarAlgebra.map_mem_unitaryCommutatorClosure`.
 - **Concrete witnesses**: `CStarAlgebra.expLength_complex_expUnitary`,
   `CStarAlgebra.expLength_neg_one_complex`, `CStarAlgebra.unitaryCommutatorClosure_complex`.
+
+## References
+
+* Qingfei Pan, Kun Wang, *About the bound of the C* exponential length*, arXiv:1212.6809 (2012)
+  (source licensed under CC-PDDC).
 -/
 
 public section
@@ -227,14 +232,14 @@ private lemma edist_mul_right_unitary (w : unitary A) (x y : A) :
 @[simp]
 theorem unitaryPathLength_mul_left (w : unitary A) (γ : C(unitInterval, unitary A)) :
     unitaryPathLength (ContinuousMap.const unitInterval w * γ) = unitaryPathLength γ := by
-  simp only [unitaryPathLength_def, eVariationOn, ContinuousMap.mul_apply,
+  simp only [unitaryPathLength_def, eVariationOn, mul_apply,
     ContinuousMap.const_apply, Submonoid.coe_mul, edist_mul_left_unitary]
 
 /-- Right multiplication by a fixed unitary preserves arc length. -/
 @[simp]
 theorem unitaryPathLength_mul_right (γ : C(unitInterval, unitary A)) (w : unitary A) :
     unitaryPathLength (γ * ContinuousMap.const unitInterval w) = unitaryPathLength γ := by
-  simp only [unitaryPathLength_def, eVariationOn, ContinuousMap.mul_apply,
+  simp only [unitaryPathLength_def, eVariationOn, mul_apply,
     ContinuousMap.const_apply, Submonoid.coe_mul, edist_mul_right_unitary]
 
 /-- Conjugation by a fixed unitary preserves arc length. -/
@@ -381,7 +386,7 @@ lemma expLength_def (u : Subgroup.pathComponentOne (unitary A)) :
 @[simp]
 lemma ofReal_expLength (u : Subgroup.pathComponentOne (unitary A)) :
     ENNReal.ofReal (expLength u) = eExpLength (u : unitary A) :=
-  ENNReal.ofReal_toReal ((eExpLength_lt_top_iff (u : unitary A)).mpr u.2).ne
+  ENNReal.ofReal_toReal ((eExpLength_lt_top_iff (u : unitary A)).mpr u.property).ne
 
 /-- Ringrose's exponential length is nonnegative. -/
 lemma expLength_nonneg (u : Subgroup.pathComponentOne (unitary A)) : 0 ≤ expLength u :=
@@ -424,7 +429,7 @@ theorem expLength_eq_sInf (u : Subgroup.pathComponentOne (unitary A)) :
     (l.map selfAdjoint.expUnitary).prod = (u : unitary A) ∧
       r = (l.map fun (h : selfAdjoint A) ↦ ‖(h : A)‖).sum}
   have hne : S.Nonempty := by
-    obtain ⟨l, hl⟩ := Unitary.mem_pathComponentOne_iff.mp u.2
+    obtain ⟨l, hl⟩ := Unitary.mem_pathComponentOne_iff.mp u.property
     exact ⟨_, l, hl, rfl⟩
   have hbdd : BddBelow S := ⟨0, by
     rintro _ ⟨l, _, rfl⟩
@@ -510,12 +515,13 @@ theorem expLength_inv (u : Subgroup.pathComponentOne (unitary A)) :
 
 /-- Unital $*$-homomorphisms do not increase `expLength`. -/
 theorem expLength_map_le (φ : A →⋆ₐ[ℂ] B) (u : Subgroup.pathComponentOne (unitary A)) :
-    expLength ⟨Unitary.mapStarAlgHom φ u.1, Unitary.mapStarAlgHom_mem_pathComponentOne φ u.2⟩ ≤
+    expLength ⟨Unitary.mapStarAlgHom φ u.val, Unitary.mapStarAlgHom_mem_pathComponentOne φ
+        u.property⟩ ≤
       expLength u := by
   rw [le_expLength_iff]
   intro l hl
-  let l' : List (selfAdjoint B) := l.map fun (h : selfAdjoint A) ↦ ⟨φ (h : A), h.2.map φ⟩
-  have hl' : (l'.map selfAdjoint.expUnitary).prod = Unitary.mapStarAlgHom φ u.1 := by
+  let l' : List (selfAdjoint B) := l.map fun (h : selfAdjoint A) ↦ ⟨φ (h : A), h.property.map φ⟩
+  have hl' : (l'.map selfAdjoint.expUnitary).prod = Unitary.mapStarAlgHom φ u.val := by
     rw [← hl, map_list_prod, List.map_map, List.map_map]
     congr 1
     refine List.map_congr_left fun h _ ↦ ?_
@@ -533,15 +539,15 @@ theorem expLength_map_le (φ : A →⋆ₐ[ℂ] B) (u : Subgroup.pathComponentOn
 
 private def conjStarAlgHom (w : unitary A) : A →⋆ₐ[ℂ] A where
   toFun a := (w : A) * a * star (w : A)
-  map_one' := by simp [Unitary.mul_star_self_of_mem w.2]
+  map_one' := by simp [Unitary.mul_star_self_of_mem w.property]
   map_mul' a b := by
     simp only [mul_assoc]
-    rw [← mul_assoc (star (w : A)), Unitary.star_mul_self_of_mem w.2, one_mul]
+    rw [← mul_assoc (star (w : A)), Unitary.star_mul_self_of_mem w.property, one_mul]
   map_zero' := by simp
   map_add' a b := by simp [mul_add, add_mul]
   commutes' c := by
     rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one,
-      Unitary.mul_star_self_of_mem w.2]
+      Unitary.mul_star_self_of_mem w.property]
   map_star' a := by simp [mul_assoc]
 
 private lemma mapStarAlgHom_conjStarAlgHom (w u : unitary A) :
@@ -560,17 +566,17 @@ theorem conj_mem_pathComponentOne (w : unitary A) {u : unitary A}
 /-- Unitary conjugation preserves `expLength`. -/
 @[simp]
 theorem expLength_conj (w : unitary A) (u : Subgroup.pathComponentOne (unitary A)) :
-    expLength ⟨w * u.1 * star w, conj_mem_pathComponentOne w u.2⟩ = expLength u := by
+    expLength ⟨w * u.val * star w, conj_mem_pathComponentOne w u.property⟩ = expLength u := by
   apply le_antisymm
   · have h := expLength_map_le (conjStarAlgHom w) u
     simpa only [mapStarAlgHom_conjStarAlgHom] using h
   · have h := expLength_map_le (conjStarAlgHom (star w))
-      ⟨w * u.1 * star w, conj_mem_pathComponentOne w u.2⟩
-    have hback : Unitary.mapStarAlgHom (conjStarAlgHom (star w)) (w * u.1 * star w) = u.1 := by
+      ⟨w * u.val * star w, conj_mem_pathComponentOne w u.property⟩
+    have hback : Unitary.mapStarAlgHom (conjStarAlgHom (star w)) (w * u.val * star w) = u.val := by
       rw [mapStarAlgHom_conjStarAlgHom]
       ext
       simp only [Submonoid.coe_mul, Unitary.coe_star, star_star, mul_assoc]
-      rw [← mul_assoc (star (w : A)), Unitary.star_mul_self_of_mem w.2, one_mul, mul_one]
+      rw [← mul_assoc (star (w : A)), Unitary.star_mul_self_of_mem w.property, one_mul, mul_one]
     simpa only [hback] using h
 
 private lemma arccos_one_sub_sq_div_two_le_pi_div_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx2 : x ≤ 2) :
@@ -631,15 +637,15 @@ theorem expLength_le_pi_div_two_mul_norm_sub_one {u : unitary A}
     (arccos_one_sub_sq_div_two_le_pi_div_two_mul (norm_nonneg _) hu.le)
 
 private lemma expLength_sub_le_arccos {u v : Subgroup.pathComponentOne (unitary A)}
-    (huv : ‖(u.1 : A) - (v.1 : A)‖ < 2) :
-    expLength u - expLength v ≤ Real.arccos (1 - ‖(u.1 : A) - (v.1 : A)‖ ^ 2 / 2) := by
+    (huv : ‖(u.val : A) - (v.val : A)‖ < 2) :
+    expLength u - expLength v ≤ Real.arccos (1 - ‖(u.val : A) - (v.val : A)‖ ^ 2 / 2) := by
   have hmul : expLength u ≤ expLength (u * v⁻¹) + expLength v := by
     have h := expLength_mul_le (u * v⁻¹) v
     simpa [mul_assoc] using h
   have hnorm : ‖(((u * v⁻¹ : Subgroup.pathComponentOne (unitary A)) : unitary A) : A) - 1‖ =
-      ‖(u.1 : A) - (v.1 : A)‖ := by
-    change ‖((u.1 * star v.1 : unitary A) : A) - 1‖ = ‖(u.1 : A) - (v.1 : A)‖
-    exact (Unitary.norm_sub_eq u.1 v.1).symm
+      ‖(u.val : A) - (v.val : A)‖ := by
+    change ‖((u.val * star v.val : unitary A) : A) - 1‖ = ‖(u.val : A) - (v.val : A)‖
+    exact (Unitary.norm_sub_eq u.val v.val).symm
   have hlt : ‖(((u * v⁻¹ : Subgroup.pathComponentOne (unitary A)) : unitary A) : A) - 1‖ < 2 :=
     hnorm.symm ▸ huv
   have harc := expLength_le_arccos_of_norm_sub_one_lt_two hlt
@@ -649,11 +655,11 @@ private lemma expLength_sub_le_arccos {u v : Subgroup.pathComponentOne (unitary 
 /-- Sharp local Lipschitz bound for `expLength`: whenever `‖u - v‖ < 2`,
 `|expLength u - expLength v| ≤ arccos (1 - ‖u - v‖^2 / 2)`. -/
 theorem abs_expLength_sub_le_arccos {u v : Subgroup.pathComponentOne (unitary A)}
-    (huv : ‖(u.1 : A) - (v.1 : A)‖ < 2) :
-    |expLength u - expLength v| ≤ Real.arccos (1 - ‖(u.1 : A) - (v.1 : A)‖ ^ 2 / 2) := by
+    (huv : ‖(u.val : A) - (v.val : A)‖ < 2) :
+    |expLength u - expLength v| ≤ Real.arccos (1 - ‖(u.val : A) - (v.val : A)‖ ^ 2 / 2) := by
   rw [abs_le]
   refine ⟨?_, expLength_sub_le_arccos huv⟩
-  have hvu : ‖(v.1 : A) - (u.1 : A)‖ < 2 := by rwa [norm_sub_rev]
+  have hvu : ‖(v.val : A) - (u.val : A)‖ < 2 := by rwa [norm_sub_rev]
   have h := expLength_sub_le_arccos hvu
   rw [norm_sub_rev] at h
   linarith
@@ -661,15 +667,15 @@ theorem abs_expLength_sub_le_arccos {u v : Subgroup.pathComponentOne (unitary A)
 /-- Linearized local Lipschitz bound for `expLength`: whenever `‖u - v‖ < 2`,
 `|expLength u - expLength v| ≤ (π / 2) * ‖u - v‖`. -/
 theorem abs_expLength_sub_le {u v : Subgroup.pathComponentOne (unitary A)}
-    (huv : ‖(u.1 : A) - (v.1 : A)‖ < 2) :
-    |expLength u - expLength v| ≤ (Real.pi / 2) * ‖(u.1 : A) - (v.1 : A)‖ :=
+    (huv : ‖(u.val : A) - (v.val : A)‖ < 2) :
+    |expLength u - expLength v| ≤ (Real.pi / 2) * ‖(u.val : A) - (v.val : A)‖ :=
   (abs_expLength_sub_le_arccos huv).trans
     (arccos_one_sub_sq_div_two_le_pi_div_two_mul (norm_nonneg _) huv.le)
 
 /-- One-sided lower perturbation bound for `expLength` when `‖u - v‖ < 2`. -/
 theorem expLength_sub_le_of_norm_sub_lt_two {u v : Subgroup.pathComponentOne (unitary A)}
-    (huv : ‖(u.1 : A) - (v.1 : A)‖ < 2) :
-    expLength v - (Real.pi / 2) * ‖(u.1 : A) - (v.1 : A)‖ ≤ expLength u := by
+    (huv : ‖(u.val : A) - (v.val : A)‖ < 2) :
+    expLength v - (Real.pi / 2) * ‖(u.val : A) - (v.val : A)‖ ≤ expLength u := by
   have h := (abs_le.mp (abs_expLength_sub_le huv)).1
   linarith
 
@@ -774,7 +780,7 @@ private lemma eExpLength_le_mul_unitaryPathLength {u : unitary A} (γ : Path (1 
     eExpLength u ≤ ENNReal.ofReal (1 + δ) * unitaryPathLength γ.toContinuousMap := by
   obtain ⟨η, hη_pos, hη_lt2, hη⟩ := arccos_one_sub_sq_div_two_le_one_add_mul hδ
   have huc : UniformContinuous (fun t : unitInterval ↦ (γ t : A)) :=
-    CompactSpace.uniformContinuous_of_continuous (continuous_subtype_val.comp γ.continuous)
+    CompactSpace.uniformContinuous_of_continuous (continuous_subtypeVal.comp γ.continuous)
   rw [Metric.uniformContinuous_iff] at huc
   obtain ⟨r, hr_pos, hr⟩ := huc η hη_pos
   obtain ⟨N, hN_gt⟩ := exists_nat_gt (1 / r)
@@ -887,7 +893,7 @@ theorem eExpLength_eq_iInf_unitaryPathLength (u : unitary A) :
 
 /-- Every continuous unitary path from `1` to `u` has arc length at least `expLength u`. -/
 theorem expLength_le_unitaryPathLength {u : Subgroup.pathComponentOne (unitary A)}
-    (γ : Path (1 : unitary A) u.1) :
+    (γ : Path (1 : unitary A) u.val) :
     ENNReal.ofReal (expLength u) ≤ unitaryPathLength γ.toContinuousMap := by
   rw [ofReal_expLength, eExpLength_eq_iInf_unitaryPathLength]
   exact iInf_le _ γ
@@ -896,9 +902,9 @@ theorem expLength_le_unitaryPathLength {u : Subgroup.pathComponentOne (unitary A
 `expLength u + ε`. -/
 theorem exists_path_unitaryPathLength_lt {u : Subgroup.pathComponentOne (unitary A)}
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ γ : Path (1 : unitary A) u.1,
+    ∃ γ : Path (1 : unitary A) u.val,
       unitaryPathLength γ.toContinuousMap < ENNReal.ofReal (expLength u + ε) := by
-  have hlt : eExpLength u.1 < ENNReal.ofReal (expLength u + ε) := by
+  have hlt : eExpLength u.val < ENNReal.ofReal (expLength u + ε) := by
     rw [← ofReal_expLength]
     exact (ENNReal.ofReal_lt_ofReal_iff (by linarith [expLength_nonneg u])).mpr (by linarith)
   rw [eExpLength_eq_iInf_unitaryPathLength, iInf_lt_iff] at hlt
@@ -908,9 +914,9 @@ theorem exists_path_unitaryPathLength_lt {u : Subgroup.pathComponentOne (unitary
 `Subgroup.pathComponentOne (unitary A)`. -/
 theorem expLength_eq_sInf_pathLength (u : Subgroup.pathComponentOne (unitary A)) :
     expLength u =
-      sInf {r : ℝ | ∃ γ : Path (1 : unitary A) u.1,
+      sInf {r : ℝ | ∃ γ : Path (1 : unitary A) u.val,
         unitaryPathLength γ.toContinuousMap = ENNReal.ofReal r ∧ 0 ≤ r} := by
-  set S : Set ℝ := {r : ℝ | ∃ γ : Path (1 : unitary A) u.1,
+  set S : Set ℝ := {r : ℝ | ∃ γ : Path (1 : unitary A) u.val,
     unitaryPathLength γ.toContinuousMap = ENNReal.ofReal r ∧ 0 ≤ r}
   have hne : S.Nonempty := by
     obtain ⟨γ, hγ⟩ := exists_path_unitaryPathLength_lt (u := u) zero_lt_one
@@ -957,7 +963,7 @@ private lemma continuous_ofFn_expUnitary {B : Type*} [CStarAlgebra B] (n : ℕ) 
       ext f
       rw [List.ofFn_succ, List.prod_cons, Submonoid.coe_mul]
     rw [hfun]
-    refine ((continuous_subtype_val.comp
+    refine ((continuous_subtypeVal.comp
       (selfAdjoint.continuous_expUnitary.comp (continuous_apply 0)))).mul ?_
     exact ih.comp (continuous_pi fun i ↦ continuous_apply i.succ)
 
@@ -980,7 +986,7 @@ private lemma list_sum_map_norm_ofFn {B : Type*} [CStarAlgebra B] (l : List (sel
 private lemma mapStarAlgHom_ofFn_expUnitary {B C : Type*} [CStarAlgebra B] [CStarAlgebra C]
     (ψ : B →⋆ₐ[ℂ] C) {n : ℕ} (f : Fin n → selfAdjoint B) :
     Unitary.mapStarAlgHom ψ (List.ofFn fun i ↦ selfAdjoint.expUnitary (f i)).prod =
-      (List.ofFn fun i ↦ selfAdjoint.expUnitary ⟨ψ (f i : B), (f i).2.map ψ⟩).prod := by
+      (List.ofFn fun i ↦ selfAdjoint.expUnitary ⟨ψ (f i : B), (f i).property.map ψ⟩).prod := by
   rw [map_list_prod, List.map_ofFn]
   congr 1
   simp only [Function.comp_def, Unitary.mapStarAlgHom_expUnitary]
@@ -1000,27 +1006,28 @@ lengths of its forward images `seqConnect φ hmk u` across all stages `k ≥ m`.
 theorem expLength_seqInductiveLimit_embed {A : ℕ → Type u} [∀ n, CStarAlgebra (A n)]
     (φ : ∀ n, A n →⋆ₐ[ℂ] A (n + 1)) (m : ℕ) (u : Subgroup.pathComponentOne (unitary (A m))) :
     expLength
-        ⟨Unitary.mapStarAlgHom (SeqInductiveLimit.embed φ m) u.1,
-          Unitary.mapStarAlgHom_mem_pathComponentOne _ u.2⟩ =
+        ⟨Unitary.mapStarAlgHom (SeqInductiveLimit.embed φ m) u.val,
+          Unitary.mapStarAlgHom_mem_pathComponentOne _ u.property⟩ =
       ⨅ k : {k : ℕ // m ≤ k},
         expLength
-          ⟨Unitary.mapStarAlgHom (seqConnect φ k.2) u.1,
-            Unitary.mapStarAlgHom_mem_pathComponentOne _ u.2⟩ := by
+          ⟨Unitary.mapStarAlgHom (seqConnect φ k.property) u.val,
+            Unitary.mapStarAlgHom_mem_pathComponentOne _ u.property⟩ := by
   let uInf : Subgroup.pathComponentOne (unitary (SeqInductiveLimit φ)) :=
-    ⟨Unitary.mapStarAlgHom (SeqInductiveLimit.embed φ m) u.1,
-      Unitary.mapStarAlgHom_mem_pathComponentOne _ u.2⟩
-  let uStage : ∀ k : {k : ℕ // m ≤ k}, Subgroup.pathComponentOne (unitary (A k.1)) :=
-    fun k ↦ ⟨Unitary.mapStarAlgHom (seqConnect φ k.2) u.1,
-      Unitary.mapStarAlgHom_mem_pathComponentOne _ u.2⟩
+    ⟨Unitary.mapStarAlgHom (SeqInductiveLimit.embed φ m) u.val,
+      Unitary.mapStarAlgHom_mem_pathComponentOne _ u.property⟩
+  let uStage : ∀ k : {k : ℕ // m ≤ k}, Subgroup.pathComponentOne (unitary (A k.val)) :=
+    fun k ↦ ⟨Unitary.mapStarAlgHom (seqConnect φ k.property) u.val,
+      Unitary.mapStarAlgHom_mem_pathComponentOne _ u.property⟩
   have hne : Nonempty {k : ℕ // m ≤ k} := ⟨⟨m, le_rfl⟩⟩
   have hbdd : BddBelow (Set.range fun k : {k : ℕ // m ≤ k} ↦ expLength (uStage k)) :=
     ⟨0, by rintro _ ⟨k, rfl⟩; exact expLength_nonneg _⟩
   refine le_antisymm ?_ ?_
   · refine le_ciInf fun k ↦ ?_
-    have hcomp : Unitary.mapStarAlgHom (SeqInductiveLimit.embed φ k.1) (uStage k).1 = uInf.1 := by
+    have hcomp : Unitary.mapStarAlgHom (SeqInductiveLimit.embed φ k.val) (uStage k).val =
+        uInf.val := by
       ext
       simp [uStage, uInf, SeqInductiveLimit.embed_seqConnect]
-    have hle := expLength_map_le (SeqInductiveLimit.embed φ k.1) (uStage k)
+    have hle := expLength_map_le (SeqInductiveLimit.embed φ k.val) (uStage k)
     simpa only [hcomp] using hle
   · rw [le_expLength_iff]
     intro l hl
@@ -1056,7 +1063,8 @@ theorem expLength_seqInductiveLimit_embed {A : ℕ → Type u} [∀ n, CStarAlge
       have hdiff : SeqInductiveLimit.embed φ n (a : A n) - (h₀ i : SeqInductiveLimit φ) =
           (2⁻¹ : ℝ) • ((SeqInductiveLimit.embed φ n x - (h₀ i : SeqInductiveLimit φ)) +
             star (SeqInductiveLimit.embed φ n x - (h₀ i : SeqInductiveLimit φ))) := by
-        have hsa : star (h₀ i : SeqInductiveLimit φ) = (h₀ i : SeqInductiveLimit φ) := (h₀ i).2
+        have hsa : star (h₀ i : SeqInductiveLimit φ) = (h₀ i : SeqInductiveLimit φ) :=
+            (h₀ i).property
         have ha : (a : A n) = (2⁻¹ : ℝ) • (x + star x) := by
           simp [a, selfAdjointPart, invOf_eq_inv]
         rw [ha, LinearMapClass.map_smul_of_tower, map_add, map_star, star_sub, hsa]
@@ -1074,9 +1082,9 @@ theorem expLength_seqInductiveLimit_embed {A : ℕ → Type u} [∀ n, CStarAlge
     have hnN : ∀ i : Fin l.length, n_ i ≤ N := fun i ↦
       (Finset.le_sup (Finset.mem_univ i)).trans (le_max_right _ _)
     let b : Fin l.length → selfAdjoint (A N) :=
-      fun i ↦ ⟨seqConnect φ (hnN i) (a_ i : A (n_ i)), (a_ i).2.map _⟩
+      fun i ↦ ⟨seqConnect φ (hnN i) (a_ i : A (n_ i)), (a_ i).property.map _⟩
     let g : Fin l.length → selfAdjoint (SeqInductiveLimit φ) :=
-      fun i ↦ ⟨SeqInductiveLimit.embed φ N (b i : A N), (b i).2.map _⟩
+      fun i ↦ ⟨SeqInductiveLimit.embed φ N (b i : A N), (b i).property.map _⟩
     have hg_dist : ∀ i : Fin l.length,
         ‖(g i : SeqInductiveLimit φ) - (h₀ i : SeqInductiveLimit φ)‖ < δ := fun i ↦ by
       change ‖SeqInductiveLimit.embed φ N (seqConnect φ (hnN i) (a_ i : A (n_ i))) -
@@ -1085,7 +1093,7 @@ theorem expLength_seqInductiveLimit_embed {A : ℕ → Type u} [∀ n, CStarAlge
       exact ha_ i
     have hg_prod_dist :
         ‖((List.ofFn fun i ↦ selfAdjoint.expUnitary (g i)).prod : SeqInductiveLimit φ) -
-            (uInf.1 : SeqInductiveLimit φ)‖ < η := by
+            (uInf.val : SeqInductiveLimit φ)‖ < η := by
       have hdist_pi : dist g h₀ < δ₁ := by
         rw [dist_pi_lt_iff hδ₁_pos]
         intro i
@@ -1096,15 +1104,15 @@ theorem expLength_seqInductiveLimit_embed {A : ℕ → Type u} [∀ n, CStarAlge
       exact hval
     let vN : unitary (A N) := (List.ofFn fun i ↦ selfAdjoint.expUnitary (b i)).prod
     have hdiff_embed :
-        ‖SeqInductiveLimit.embed φ N ((vN : A N) - ((uStage ⟨N, hmN⟩).1 : A N))‖ < η := by
+        ‖SeqInductiveLimit.embed φ N ((vN : A N) - ((uStage ⟨N, hmN⟩).val : A N))‖ < η := by
       rw [map_sub]
       have hvN_emb : SeqInductiveLimit.embed φ N (vN : A N) =
           ((List.ofFn fun i ↦ selfAdjoint.expUnitary (g i)).prod : SeqInductiveLimit φ) := by
         change (Unitary.mapStarAlgHom (SeqInductiveLimit.embed φ N) vN : SeqInductiveLimit φ) = _
         rw [mapStarAlgHom_ofFn_expUnitary]
-      have huN_emb : SeqInductiveLimit.embed φ N ((uStage ⟨N, hmN⟩).1 : A N) =
-          (uInf.1 : SeqInductiveLimit φ) := by
-        change SeqInductiveLimit.embed φ N (seqConnect φ hmN (u.1 : A m)) = _
+      have huN_emb : SeqInductiveLimit.embed φ N ((uStage ⟨N, hmN⟩).val : A N) =
+          (uInf.val : SeqInductiveLimit φ) := by
+        change SeqInductiveLimit.embed φ N (seqConnect φ hmN (u.val : A m)) = _
         rw [SeqInductiveLimit.embed_seqConnect]
         rfl
       rw [hvN_emb, huN_emb]
@@ -1114,7 +1122,7 @@ theorem expLength_seqInductiveLimit_embed {A : ℕ → Type u} [∀ n, CStarAlge
       fun i ↦ exists_stage_norm_lt φ (b i : A N) (by linarith)
     choose kb hNkb hkb using hk_b
     obtain ⟨k0, hNk0, hk0⟩ := exists_stage_norm_lt φ
-      ((vN : A N) - ((uStage ⟨N, hmN⟩).1 : A N)) (lt_trans hdiff_embed (by linarith : η < 2 * η))
+      ((vN : A N) - ((uStage ⟨N, hmN⟩).val : A N)) (lt_trans hdiff_embed (by linarith : η < 2 * η))
     let K : ℕ := max k0 (max N (Finset.univ.sup kb))
     have hNK : N ≤ K := (le_max_left N _).trans (le_max_right _ _)
     have hmK : m ≤ K := hmN.trans hNK
@@ -1122,7 +1130,7 @@ theorem expLength_seqInductiveLimit_embed {A : ℕ → Type u} [∀ n, CStarAlge
     have hkbK : ∀ i : Fin l.length, kb i ≤ K := fun i ↦
       ((Finset.le_sup (Finset.mem_univ i)).trans (le_max_right N _)).trans (le_max_right _ _)
     let c : Fin l.length → selfAdjoint (A K) :=
-      fun i ↦ ⟨seqConnect φ hNK (b i : A N), (b i).2.map _⟩
+      fun i ↦ ⟨seqConnect φ hNK (b i : A N), (b i).property.map _⟩
     let vK : unitary (A K) := Unitary.mapStarAlgHom (seqConnect φ hNK) vN
     have hvK_prod : (List.ofFn fun i ↦ selfAdjoint.expUnitary (c i)).prod = vK :=
       (mapStarAlgHom_ofFn_expUnitary (seqConnect φ hNK) b).symm
@@ -1168,23 +1176,23 @@ theorem expLength_seqInductiveLimit_embed {A : ℕ → Type u} [∀ n, CStarAlge
           ring
         nlinarith
       linarith
-    have hdiff_K : ‖(vK : A K) - ((uStage ⟨K, hmK⟩).1 : A K)‖ < 2 * η := by
-      have heq : (vK : A K) - ((uStage ⟨K, hmK⟩).1 : A K) =
-          seqConnect φ hNK ((vN : A N) - ((uStage ⟨N, hmN⟩).1 : A N)) := by
+    have hdiff_K : ‖(vK : A K) - ((uStage ⟨K, hmK⟩).val : A K)‖ < 2 * η := by
+      have heq : (vK : A K) - ((uStage ⟨K, hmK⟩).val : A K) =
+          seqConnect φ hNK ((vN : A N) - ((uStage ⟨N, hmN⟩).val : A N)) := by
         rw [map_sub]
         congr 1
-        change seqConnect φ hmK (u.1 : A m) = seqConnect φ hNK (seqConnect φ hmN (u.1 : A m))
+        change seqConnect φ hmK (u.val : A m) = seqConnect φ hNK (seqConnect φ hmN (u.val : A m))
         rw [seqConnect_apply_seqConnect]
       rw [heq, ← seqConnect_apply_seqConnect φ hNk0 hk0K]
       exact (norm_seqConnect_le φ hk0K _).trans_lt hk0
-    have hdiff_lt2 : ‖(vK : A K) - ((uStage ⟨K, hmK⟩).1 : A K)‖ < 2 :=
+    have hdiff_lt2 : ‖(vK : A K) - ((uStage ⟨K, hmK⟩).val : A K)‖ < 2 :=
       hdiff_K.trans h2η_lt2
     have hpert := expLength_sub_le_of_norm_sub_lt_two
       (u := ⟨vK, hvK_mem⟩) (v := uStage ⟨K, hmK⟩) hdiff_lt2
     have hstage_le : expLength (uStage ⟨K, hmK⟩) ≤
         (l.map fun (h : selfAdjoint (SeqInductiveLimit φ)) ↦
           ‖(h : SeqInductiveLimit φ)‖).sum + ε := by
-      have h1 : (Real.pi / 2) * ‖(vK : A K) - ((uStage ⟨K, hmK⟩).1 : A K)‖ ≤
+      have h1 : (Real.pi / 2) * ‖(vK : A K) - ((uStage ⟨K, hmK⟩).val : A K)‖ ≤
           (Real.pi / 2) * (2 * η) :=
         mul_le_mul_of_nonneg_left hdiff_K.le (by positivity)
       linarith
@@ -1198,14 +1206,14 @@ theorem le_expLength_seqInductiveLimit_embed {A : ℕ → Type u} [∀ n, CStarA
     {c : ℝ}
     (hc : ∀ (k : ℕ) (hmk : m ≤ k),
       c ≤ expLength
-        ⟨Unitary.mapStarAlgHom (seqConnect φ hmk) u.1,
-          Unitary.mapStarAlgHom_mem_pathComponentOne _ u.2⟩) :
+        ⟨Unitary.mapStarAlgHom (seqConnect φ hmk) u.val,
+          Unitary.mapStarAlgHom_mem_pathComponentOne _ u.property⟩) :
     c ≤ expLength
-      ⟨Unitary.mapStarAlgHom (SeqInductiveLimit.embed φ m) u.1,
-        Unitary.mapStarAlgHom_mem_pathComponentOne _ u.2⟩ := by
+      ⟨Unitary.mapStarAlgHom (SeqInductiveLimit.embed φ m) u.val,
+        Unitary.mapStarAlgHom_mem_pathComponentOne _ u.property⟩ := by
   rw [expLength_seqInductiveLimit_embed]
   have : Nonempty {k : ℕ // m ≤ k} := ⟨⟨m, le_rfl⟩⟩
-  exact le_ciInf fun k ↦ hc k.1 k.2
+  exact le_ciInf fun k ↦ hc k.val k.property
 
 end InductiveLimit
 
@@ -1285,7 +1293,7 @@ section ConcreteWitnesses
 
 private lemma complex_selfAdjoint_eq_ofReal (x : selfAdjoint ℂ) :
     (x : ℂ) = ((x : ℂ).re : ℂ) := by
-  have hstar : star (x : ℂ) = (x : ℂ) := x.2
+  have hstar : star (x : ℂ) = (x : ℂ) := x.property
   have him : (x : ℂ).im = 0 := by
     have h := congrArg Complex.im hstar
     rw [Complex.star_def, Complex.conj_im] at h

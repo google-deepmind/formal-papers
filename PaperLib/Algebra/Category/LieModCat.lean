@@ -8,6 +8,7 @@ public import TauCeti.Algebra.Lie.Heisenberg.Basic
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.InvariantBasisNumber
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Bundled Category of Lie Modules, Universal Adjunctions, and Symmetric Monoidal Structure
@@ -68,6 +69,12 @@ witnesses over any `[Nontrivial R]`:
   `CategoryTheory.LieModCat.invariantsAdjointHeisenbergLinearEquiv`,
   `CategoryTheory.LieModCat.coinvariantsAdjointHeisenbergLinearEquiv`,
   `CategoryTheory.LieModCat.isEmpty_invariants_iso_coinvariants_heisenberg`.
+
+## References
+
+* Yufeng Pei, Yunhe Sheng, Rong Tang, Kaiming Zhao, *Actions of monoidal categories and
+  representations of Cartan type Lie algebras*, arXiv:1908.02549 (2019) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -348,10 +355,10 @@ instance instReflectsIsomorphismsForget :
   reflects {_ _} f _ := by
     have hbij : Function.Bijective f.hom :=
       (isIso_iff_bijective ((forget (LieModCat.{w} R L)).map f)).mp inferInstance
-    let e := TauCeti.LieModuleEquiv.ofBijective f.hom hbij
+    let e := LieModuleEquiv.ofBijective f.hom hbij
     have hIso : IsIso e.toLieModCatIso.hom := inferInstance
     have heq : e.toLieModCatIso.hom = f :=
-      hom_ext_apply fun m ↦ TauCeti.LieModuleEquiv.ofBijective_apply f.hom hbij m
+      hom_ext_apply fun m ↦ LieModuleEquiv.ofBijective_apply f.hom hbij m
     rwa [heq] at hIso
 /-- `forgetToModule R L` reflects isomorphisms. -/
 instance instReflectsIsomorphismsForgetToModule :
@@ -439,7 +446,7 @@ instance instLinearForgetToModule : (forgetToModule.{w} R L).Linear R where
 /-- Every subsingleton object in `LieModCat R L` is a zero object. -/
 theorem isZero_of_subsingleton (M : LieModCat.{w} R L) [Subsingleton M] : IsZero M where
   unique_to _ := ⟨⟨(0 : M ⟶ _)⟩, fun f ↦ hom_ext_apply fun m ↦
-    Subsingleton.elim m 0 ▸ (map_zero f.hom).trans (zero_apply (0 : M)).symm⟩
+    Subsingleton.elim m 0 ▸ map_zero f.hom⟩
   unique_from _ := ⟨⟨0⟩, fun _ ↦ hom_ext_apply fun _ ↦ Subsingleton.elim _ _⟩
 /-- An object `M : LieModCat R L` is a zero object if and only if `Subsingleton M`. -/
 theorem isZero_iff_subsingleton {M : LieModCat.{w} R L} : IsZero M ↔ Subsingleton M where
@@ -520,7 +527,7 @@ instance instSmallSectionsLieSubmodule : Small.{w} (sectionsLieSubmodule F) :=
   toLinearMap := ((LinearMap.proj j).comp (sectionsLieSubmodule F).subtype).comp
     (Shrink.linearEquiv R (sectionsLieSubmodule F)).toLinearMap
   map_lie' {_x _s} :=
-    congrArg (fun (u : sectionsLieSubmodule F) ↦ u.1 j)
+    congrArg (fun (u : sectionsLieSubmodule F) ↦ u.val j)
       ((equivShrink (sectionsLieSubmodule F)).symm_apply_apply _)
 /-- Pointwise evaluation of `limitπLieModuleHom F j`. -/
 @[simp, grind =] theorem limitπLieModuleHom_apply (j : J)
@@ -533,7 +540,7 @@ instance instSmallSectionsLieSubmodule : Small.{w} (sectionsLieSubmodule F) :=
   π :=
     { app := fun j ↦ ofHom (limitπLieModuleHom F j)
       naturality := fun _ _ u ↦ hom_ext_apply fun s ↦
-        (((equivShrink (sectionsLieSubmodule F)).symm s).2 u).symm }
+        (((equivShrink (sectionsLieSubmodule F)).symm s).property u).symm }
 /-- Cone point of `limitCone F`. -/
 theorem limitCone_pt_def :
     (limitCone F).pt = of R L (Shrink.{w} (sectionsLieSubmodule F)) := rfl
@@ -552,7 +559,7 @@ noncomputable def limitConeIsLimit : IsLimit (limitCone F) where
   lift c := ofHom ((shrinkLieModuleEquiv R L (sectionsLieSubmodule F)).symm.toLieModuleHom.comp
     (liftToSections F c))
   fac c j := hom_ext_apply fun z ↦
-    congrArg (fun (u : sectionsLieSubmodule F) ↦ u.1 j)
+    congrArg (fun (u : sectionsLieSubmodule F) ↦ u.val j)
       (Equiv.symm_apply_apply (equivShrink (sectionsLieSubmodule F)) (liftToSections F c z))
   uniq c _ hm := hom_ext_apply fun z ↦
     (equivShrink (sectionsLieSubmodule F)).symm.injective <|
@@ -565,9 +572,10 @@ private noncomputable def forgetIsLimit :
   Nonempty.some <| (Types.isLimit_iff_bijective_sectionOfCone _).mpr
     ⟨fun _ _ hxy ↦ (equivShrink (sectionsLieSubmodule F)).symm.injective <|
         Subtype.ext <| funext fun j ↦ congrFun (congrArg Subtype.val hxy) j,
-      fun s ↦ ⟨equivShrink (sectionsLieSubmodule F) ⟨s.1, s.2⟩, Subtype.ext <| funext fun j ↦
-        congrArg (fun (u : sectionsLieSubmodule F) ↦ u.1 j)
-          (Equiv.symm_apply_apply (equivShrink (sectionsLieSubmodule F)) ⟨s.1, s.2⟩)⟩⟩
+      fun s ↦ ⟨equivShrink (sectionsLieSubmodule F) ⟨s.val, s.property⟩,
+        Subtype.ext <| funext fun j ↦
+        congrArg (fun (u : sectionsLieSubmodule F) ↦ u.val j)
+          (Equiv.symm_apply_apply (equivShrink (sectionsLieSubmodule F)) ⟨s.val, s.property⟩)⟩⟩
 private def liftSectionsLinearMap (c : Cone (F ⋙ forgetToModule R L)) :
     c.pt →ₗ[R] sectionsLieSubmodule F where
   toFun z := ⟨fun j ↦ (c.π.app j).hom z, fun {_ _} u ↦
@@ -580,7 +588,7 @@ private noncomputable def forgetToModuleIsLimit :
     ((Shrink.linearEquiv R (sectionsLieSubmodule F)).symm.toLinearMap.comp
       (liftSectionsLinearMap F c))
   fac c j := ModuleCat.hom_ext <| LinearMap.ext fun z ↦
-    congrArg (fun (u : sectionsLieSubmodule F) ↦ u.1 j)
+    congrArg (fun (u : sectionsLieSubmodule F) ↦ u.val j)
       (Equiv.symm_apply_apply (equivShrink (sectionsLieSubmodule F)) (liftSectionsLinearMap F c z))
   uniq c _ hm := ModuleCat.hom_ext <| LinearMap.ext fun z ↦
     (equivShrink (sectionsLieSubmodule F)).symm.injective <|

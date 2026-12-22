@@ -34,6 +34,11 @@ $\mathbb{C}^n$ with Hartogs's L-shaped complete Reinhardt domains in $\mathbb{C}
   `Complex.lShapedReinhardt`, `Complex.diagPoint_mem_logReinhardtHull_diff_lShapedReinhardt`,
   `Complex.not_isLogConvex_lShapedReinhardt`: logarithmic convexity of the open Euclidean unit ball
   versus strict logarithmic-hull enlargement on L-shaped Reinhardt domains in $\mathbb{C}^2$.
+
+## References
+
+* Rasha Almughrabi, *Bergman Kernels of Two Dimensional Monomial Polyhedra*, arXiv:2303.14268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -713,7 +718,7 @@ theorem isLogConvex_euclideanUnitBall (n : ℕ) :
       Real.exp (a * x j + b * y j) ^ 2 ≤ a * Real.exp (x j) ^ 2 + b * Real.exp (y j) ^ 2 := by
     intro j
     have hexp2 (t : ℝ) : Real.exp t ^ 2 = Real.exp (2 * t) := by
-      rw [← Real.exp_nat_mul, Nat.cast_ofNat]
+      rw [← Real.exp_natCast_mul, Nat.cast_ofNat]
     rw [hexp2, hexp2, hexp2, show 2 * (a * x j + b * y j) = a * (2 * x j) + b * (2 * y j) by ring]
     exact convexOn_exp.2 (mem_univ _) (mem_univ _) ha hb hab
   calc

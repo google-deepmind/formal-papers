@@ -40,6 +40,10 @@ star-neighborhood lemmas used in extremal and coding-theoretic applications, tog
 - **Witnesses**: `SimpleGraph.isSpectralExpander_top_fin_three_iff`,
   `SimpleGraph.isSpectralExpander_top_fin_three`,
   `SimpleGraph.not_isSpectralExpander_top_fin_three`.
+
+## References
+
+* Noga Alon, *Connectivity Graph-Codes*, arXiv:2308.07653 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -394,7 +398,7 @@ theorem card_interedges_self_eq_two_mul_card_edgeFinset_induce {V : Type*} (G : 
       ∑ u : (U : Set V), (G.induce (U : Set V)).degree u := by
     rw [← Finset.sum_coe_sort U]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
-    have heq : U.filter (fun v ↦ G.Adj u.1 v) =
+    have heq : U.filter (fun v ↦ G.Adj u.val v) =
         ((G.induce (U : Set V)).neighborFinset u).map (.subtype (· ∈ (U : Set V))) := by
       ext v
       simp [and_comm]
@@ -489,17 +493,17 @@ theorem IsSpectralExpander.exists_connectedComponent_card_ge {V : Type*} [Fintyp
         c.toSimpleGraph.edgeSet.ncard ≤ #(G.induce (U c : Set V)).edgeFinset := fun c ↦ by
       rw [← coe_edgeFinset c.toSimpleGraph, Set.ncard_coe_finset]
       let f : c.toSimpleGraph.edgeFinset → (G.induce (U c : Set V)).edgeFinset := fun e ↦
-        ⟨e.1.map fun x ↦ ⟨x.1, by simp [U]⟩, by
+        ⟨e.val.map fun x ↦ ⟨x.val, by simp [U]⟩, by
           rcases e with ⟨e, he⟩
           induction e with
-          | h x y =>
+          | mk x y =>
             simp only [mem_edgeFinset, mem_edgeSet] at he
             simpa [mem_edgeFinset] using hHG he⟩
       have hf_inj : Function.Injective f := fun e₁ e₂ he ↦ by
         apply Subtype.ext
         have hval := congrArg Subtype.val he
-        have hinj : Function.Injective (fun x : c ↦ (⟨x.1, by simp [U]⟩ : (U c : Set V))) :=
-          fun x y hxy ↦ Subtype.ext (congrArg (fun z : (U c : Set V) ↦ z.1) hxy)
+        have hinj : Function.Injective (fun x : c ↦ (⟨x.val, by simp [U]⟩ : (U c : Set V))) :=
+          fun x y hxy ↦ Subtype.ext (congrArg (fun z : (U c : Set V) ↦ z.val) hxy)
         exact Sym2.map.injective hinj hval
       simpa only [Fintype.card_coe] using Fintype.card_le_of_injective f hf_inj
     have hle_nat : #H.edgeFinset ≤ ∑ c : H.ConnectedComponent,
@@ -573,16 +577,17 @@ private def componentValIso {V : Type*} {G : SimpleGraph V} {U : Finset V}
     (c : (G.induce (U : Set V)).ConnectedComponent) (S : Finset V)
     (hS : (S : Set V) = Subtype.val '' c.supp) :
     c.toSimpleGraph ≃g G.induce (S : Set V) where
-  toFun x := ⟨x.1.1, by
+  toFun x := ⟨x.val.val, by
     rw [hS]
-    exact ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨⟨y.1, by
-    have hy : y.1 ∈ Subtype.val '' c.supp := hS ▸ Finset.mem_coe.mpr y.2
+    exact ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨⟨y.val, by
+    have hy : y.val ∈ Subtype.val '' c.supp := hS ▸ Finset.mem_coe.mpr y.property
     obtain ⟨u, _, hu⟩ := hy
-    exact hu ▸ u.2⟩, by
-    have hy : y.1 ∈ Subtype.val '' c.supp := hS ▸ Finset.mem_coe.mpr y.2
+    exact hu ▸ u.property⟩, by
+    have hy : y.val ∈ Subtype.val '' c.supp := hS ▸ Finset.mem_coe.mpr y.property
     obtain ⟨u, hu_mem, hu_eq⟩ := hy
-    have hu_sub : (⟨y.1, by rw [← hu_eq]; exact u.2⟩ : (U : Set V)) = u := Subtype.ext hu_eq.symm
+    have hu_sub : (⟨y.val, by rw [← hu_eq]; exact u.property⟩ : (U : Set V)) = u :=
+        Subtype.ext hu_eq.symm
     rw [hu_sub]
     exact hu_mem⟩
   left_inv x := Subtype.ext (Subtype.ext rfl)
@@ -699,7 +704,7 @@ theorem IsSpectralExpander.exists_subset_connected_card_ge {V : Type*} [Fintype 
     have hv' : v ∈ (S : Set V) := hv
     rw [hS_coe] at hv'
     obtain ⟨u, _, rfl⟩ := hv'
-    exact u.2
+    exact u.property
   have hS_card : #S = c₀.supp.ncard := by
     rw [← Set.ncard_coe_finset S, hS_coe, Set.ncard_image_of_injective _ Subtype.val_injective]
   have hS_conn : (G.induce (S : Set V)).Connected :=

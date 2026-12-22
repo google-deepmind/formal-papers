@@ -45,6 +45,12 @@ $2$-Bell number $\mathcal{T}(G)$.
   `SimpleGraph.graphicalBell_eq_deleteEdges_sub_mergeVertices`,
   `SimpleGraph.graphicalTwoBell_eq_deleteEdges_sub_mergeVertices`,
   `SimpleGraph.graphicalBell_sup_edge_lt`, `SimpleGraph.graphicalBell_lt_deleteEdges`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,9 +66,9 @@ variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W} {u v : V}
 @[expose] def mergeVertices (G : SimpleGraph V) (u v : V) : SimpleGraph {x : V // x ≠ v} where
   Adj x y :=
     x ≠ y ∧
-      ((x.1 = u ∧ (G.Adj u y.1 ∨ G.Adj v y.1)) ∨
-       (y.1 = u ∧ (G.Adj x.1 u ∨ G.Adj x.1 v)) ∨
-       (x.1 ≠ u ∧ y.1 ≠ u ∧ G.Adj x.1 y.1))
+      ((x.val = u ∧ (G.Adj u y.val ∨ G.Adj v y.val)) ∨
+       (y.val = u ∧ (G.Adj x.val u ∨ G.Adj x.val v)) ∨
+       (x.val ≠ u ∧ y.val ≠ u ∧ G.Adj x.val y.val))
   symm.symm x y := by
     rintro ⟨hne, (⟨hx, h⟩ | ⟨hy, h⟩ | ⟨hx, hy, h⟩)⟩
     · exact ⟨hne.symm, Or.inr <| Or.inl ⟨hx, h.imp (fun a ↦ a.symm) (fun a ↦ a.symm)⟩⟩
@@ -74,13 +80,13 @@ variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W} {u v : V}
 theorem mergeVertices_adj (G : SimpleGraph V) (u v : V) (x y : {x : V // x ≠ v}) :
     (G.mergeVertices u v).Adj x y ↔
       x ≠ y ∧
-        ((x.1 = u ∧ (G.Adj u y.1 ∨ G.Adj v y.1)) ∨
-         (y.1 = u ∧ (G.Adj x.1 u ∨ G.Adj x.1 v)) ∨
-         (x.1 ≠ u ∧ y.1 ≠ u ∧ G.Adj x.1 y.1)) := Iff.rfl
+        ((x.val = u ∧ (G.Adj u y.val ∨ G.Adj v y.val)) ∨
+         (y.val = u ∧ (G.Adj x.val u ∨ G.Adj x.val v)) ∨
+         (x.val ≠ u ∧ y.val ≠ u ∧ G.Adj x.val y.val)) := Iff.rfl
 
 @[simp, grind =]
-theorem mergeVertices_adj_left (huv : u ≠ v) {y : {x : V // x ≠ v}} (hy : y.1 ≠ u) :
-    (G.mergeVertices u v).Adj ⟨u, huv⟩ y ↔ G.Adj u y.1 ∨ G.Adj v y.1 := by
+theorem mergeVertices_adj_left (huv : u ≠ v) {y : {x : V // x ≠ v}} (hy : y.val ≠ u) :
+    (G.mergeVertices u v).Adj ⟨u, huv⟩ y ↔ G.Adj u y.val ∨ G.Adj v y.val := by
   rw [mergeVertices_adj]
   have hne : (⟨u, huv⟩ : {x : V // x ≠ v}) ≠ y := fun h ↦ hy (congrArg Subtype.val h).symm
   exact ⟨fun ⟨_, h⟩ ↦ h.elim And.right
@@ -88,28 +94,28 @@ theorem mergeVertices_adj_left (huv : u ≠ v) {y : {x : V // x ≠ v}} (hy : y.
     fun h ↦ ⟨hne, Or.inl ⟨rfl, h⟩⟩⟩
 
 @[simp, grind =]
-theorem mergeVertices_adj_right (huv : u ≠ v) {x : {x : V // x ≠ v}} (hx : x.1 ≠ u) :
-    (G.mergeVertices u v).Adj x ⟨u, huv⟩ ↔ G.Adj x.1 u ∨ G.Adj x.1 v := by
-  rw [adj_comm, mergeVertices_adj_left huv hx, adj_comm G u x.1, adj_comm G v x.1]
+theorem mergeVertices_adj_right (huv : u ≠ v) {x : {x : V // x ≠ v}} (hx : x.val ≠ u) :
+    (G.mergeVertices u v).Adj x ⟨u, huv⟩ ↔ G.Adj x.val u ∨ G.Adj x.val v := by
+  rw [adj_comm, mergeVertices_adj_left huv hx, adj_comm G u x.val, adj_comm G v x.val]
 
 @[simp, grind =]
-theorem mergeVertices_adj_of_ne {x y : {x : V // x ≠ v}} (hx : x.1 ≠ u) (hy : y.1 ≠ u) :
-    (G.mergeVertices u v).Adj x y ↔ G.Adj x.1 y.1 := by
+theorem mergeVertices_adj_of_ne {x y : {x : V // x ≠ v}} (hx : x.val ≠ u) (hy : y.val ≠ u) :
+    (G.mergeVertices u v).Adj x y ↔ G.Adj x.val y.val := by
   rw [mergeVertices_adj]
   exact ⟨fun ⟨_, h⟩ ↦ h.elim (fun ⟨hxu, _⟩ ↦ False.elim (hx hxu))
     (fun h' ↦ h'.elim (fun ⟨hyu, _⟩ ↦ False.elim (hy hyu)) fun ⟨_, _, h⟩ ↦ h),
     fun h ↦ ⟨fun heq ↦ G.loopless.irrefl _ (heq ▸ h), Or.inr <| Or.inr ⟨hx, hy, h⟩⟩⟩
 
 private lemma mergeVertices_adj_of_eq_left {G : SimpleGraph V} {u v : V}
-    {x y : {a : V // a ≠ v}} (hxu : x.1 = u) (hyu : y.1 ≠ u) :
-    (G.mergeVertices u v).Adj x y ↔ G.Adj u y.1 ∨ G.Adj v y.1 := by
-  have huv : u ≠ v := hxu ▸ x.2
+    {x y : {a : V // a ≠ v}} (hxu : x.val = u) (hyu : y.val ≠ u) :
+    (G.mergeVertices u v).Adj x y ↔ G.Adj u y.val ∨ G.Adj v y.val := by
+  have huv : u ≠ v := hxu ▸ x.property
   rw [show x = ⟨u, huv⟩ from Subtype.ext hxu, mergeVertices_adj_left huv hyu]
 
 private lemma mergeVertices_adj_of_eq_right {G : SimpleGraph V} {u v : V}
-    {x y : {a : V // a ≠ v}} (hxu : x.1 ≠ u) (hyu : y.1 = u) :
-    (G.mergeVertices u v).Adj x y ↔ G.Adj x.1 u ∨ G.Adj x.1 v := by
-  have huv : u ≠ v := hyu ▸ y.2
+    {x y : {a : V // a ≠ v}} (hxu : x.val ≠ u) (hyu : y.val = u) :
+    (G.mergeVertices u v).Adj x y ↔ G.Adj x.val u ∨ G.Adj x.val v := by
+  have huv : u ≠ v := hyu ▸ y.property
   rw [show y = ⟨u, huv⟩ from Subtype.ext hyu, mergeVertices_adj_right huv hxu]
 
 /-- Identifying `u` with itself equals the pullback along `Subtype.val : {x // x ≠ u} → V`. -/
@@ -117,13 +123,13 @@ private lemma mergeVertices_adj_of_eq_right {G : SimpleGraph V} {u v : V}
 theorem mergeVertices_self (G : SimpleGraph V) (u : V) :
     G.mergeVertices u u = G.comap Subtype.val := by
   ext x y
-  simp [mergeVertices_adj_of_ne x.2 y.2]
+  simp [mergeVertices_adj_of_ne x.property y.property]
 
 /-- Canonical graph isomorphism `G_{|uu} ≃g G[{u}ᶜ]`. -/
 @[expose] def Iso.mergeVerticesSelf (G : SimpleGraph V) (u : V) :
     G.mergeVertices u u ≃g G.induce ({u}ᶜ : Set V) where
-  toFun x := ⟨x.1, x.2⟩
-  invFun y := ⟨y.1, y.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun y := ⟨y.val, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by
@@ -141,36 +147,36 @@ theorem mergeVertices_deleteEdges_singleton (G : SimpleGraph V) (u v : V) :
     simp only [deleteEdges_adj, Set.mem_singleton_iff, Sym2.eq_iff, and_iff_left_iff_imp]
     rintro h (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact h.ne rfl
   · ext x y
-    by_cases hxu : x.1 = u <;> by_cases hyu : y.1 = u
+    by_cases hxu : x.val = u <;> by_cases hyu : y.val = u
     · have hxy : x = y := Subtype.ext (hxu.trans hyu.symm)
       subst hxy
       simp
     · rw [mergeVertices_adj_of_eq_left hxu hyu, mergeVertices_adj_of_eq_left hxu hyu]
-      have hsu : s(u, y.1) ≠ s(u, v) := by
+      have hsu : s(u, y.val) ≠ s(u, v) := by
         intro hs
         rcases Sym2.eq_iff.1 hs with ⟨_, hy⟩ | ⟨rfl, hy⟩
-        · exact y.2 hy
+        · exact y.property hy
         · exact hyu hy
-      have hsv : s(v, y.1) ≠ s(u, v) := by
+      have hsv : s(v, y.val) ≠ s(u, v) := by
         intro hs
         rcases Sym2.eq_iff.1 hs with ⟨hvu, _⟩ | ⟨_, hy⟩
         · exact huv hvu.symm
         · exact hyu hy
       simp [deleteEdges_adj, hsu, hsv]
     · rw [mergeVertices_adj_of_eq_right hxu hyu, mergeVertices_adj_of_eq_right hxu hyu]
-      have hsu : s(x.1, u) ≠ s(u, v) := by
+      have hsu : s(x.val, u) ≠ s(u, v) := by
         intro hs
         rcases Sym2.eq_iff.1 hs with ⟨_, huv'⟩ | ⟨hxv, _⟩
         · exact huv huv'
-        · exact x.2 hxv
-      have hsv : s(x.1, v) ≠ s(u, v) := by
+        · exact x.property hxv
+      have hsv : s(x.val, v) ≠ s(u, v) := by
         intro hs
         rcases Sym2.eq_iff.1 hs with ⟨hxu', _⟩ | ⟨hxv, hvu⟩
         · exact hxu hxu'
         · exact huv hvu.symm
       simp [deleteEdges_adj, hsu, hsv]
     · rw [mergeVertices_adj_of_ne hxu hyu, mergeVertices_adj_of_ne hxu hyu, deleteEdges_adj]
-      have hs : s(x.1, y.1) ≠ s(u, v) := by
+      have hs : s(x.val, y.val) ≠ s(u, v) := by
         intro h
         rcases Sym2.eq_iff.1 h with ⟨hx, _⟩ | ⟨_, hy⟩
         · exact hxu hx
@@ -188,40 +194,40 @@ theorem mergeVertices_sup_edge (G : SimpleGraph V) (u v : V) :
     simp only [sup_adj, edge_adj, or_iff_left_iff_imp]
     rintro ⟨⟨rfl, rfl⟩ | ⟨rfl, rfl⟩, hne⟩ <;> exact False.elim (hne rfl)
   · ext x y
-    by_cases hxu : x.1 = u <;> by_cases hyu : y.1 = u
+    by_cases hxu : x.val = u <;> by_cases hyu : y.val = u
     · have hxy : x = y := Subtype.ext (hxu.trans hyu.symm)
       subst hxy
       simp
     · rw [mergeVertices_adj_of_eq_left hxu hyu, mergeVertices_adj_of_eq_left hxu hyu]
-      have hne1 : ¬ (edge u v).Adj u y.1 := by
+      have hne1 : ¬ (edge u v).Adj u y.val := by
         simp only [edge_adj, not_and]
         rintro (⟨_, hy⟩ | ⟨huv', hy⟩) _
-        · exact y.2 hy
+        · exact y.property hy
         · exact hyu hy
-      have hne2 : ¬ (edge u v).Adj v y.1 := by
+      have hne2 : ¬ (edge u v).Adj v y.val := by
         simp only [edge_adj, not_and]
         rintro (⟨hvu, _⟩ | ⟨_, hy⟩) _
         · exact huv hvu.symm
         · exact hyu hy
       simp [sup_adj, hne1, hne2]
     · rw [mergeVertices_adj_of_eq_right hxu hyu, mergeVertices_adj_of_eq_right hxu hyu]
-      have hne1 : ¬ (edge u v).Adj x.1 u := by
+      have hne1 : ¬ (edge u v).Adj x.val u := by
         simp only [edge_adj, not_and]
         rintro (⟨_, huv'⟩ | ⟨hxv, _⟩) _
         · exact huv huv'
-        · exact x.2 hxv
-      have hne2 : ¬ (edge u v).Adj x.1 v := by
+        · exact x.property hxv
+      have hne2 : ¬ (edge u v).Adj x.val v := by
         simp only [edge_adj, not_and]
         rintro (⟨hxu', _⟩ | ⟨hxv, hvu⟩) _
         · exact hxu hxu'
         · exact huv hvu.symm
       simp [sup_adj, hne1, hne2]
     · rw [mergeVertices_adj_of_ne hxu hyu, mergeVertices_adj_of_ne hxu hyu]
-      have hne : ¬ (edge u v).Adj x.1 y.1 := by
+      have hne : ¬ (edge u v).Adj x.val y.val := by
         simp only [edge_adj, not_and]
         rintro (⟨hx, _⟩ | ⟨hx, _⟩) _
         · exact hxu hx
-        · exact x.2 hx
+        · exact x.property hx
       simp [sup_adj, hne]
 
 /-- Restoring an edge `{u, v}` after deleting it recovers `G`. -/
@@ -245,58 +251,60 @@ theorem deleteEdges_sup_edge_of_adj {G : SimpleGraph V} (hadj : G.Adj u v) :
 /-- Symmetry of vertex identification up to graph isomorphism (`G_{|uv} ≃g G_{|vu}`). -/
 @[expose] noncomputable def Iso.mergeVerticesComm (G : SimpleGraph V) (huv : u ≠ v) :
     G.mergeVertices u v ≃g G.mergeVertices v u where
-  toFun x := @dite _ (x.1 = u) (Classical.propDecidable _)
-    (fun _ ↦ ⟨v, huv.symm⟩) (fun hx ↦ ⟨x.1, hx⟩)
-  invFun y := @dite _ (y.1 = v) (Classical.propDecidable _)
-    (fun _ ↦ ⟨u, huv⟩) (fun hy ↦ ⟨y.1, hy⟩)
+  toFun x := @dite _ (x.val = u) (Classical.propDecidable _)
+    (fun _ ↦ ⟨v, huv.symm⟩) (fun hx ↦ ⟨x.val, hx⟩)
+  invFun y := @dite _ (y.val = v) (Classical.propDecidable _)
+    (fun _ ↦ ⟨u, huv⟩) (fun hy ↦ ⟨y.val, hy⟩)
   left_inv x := by
     dsimp only
-    by_cases hx : x.1 = u
+    by_cases hx : x.val = u
     · rw [dite_eq_left hx, dite_eq_left rfl]
       exact Subtype.ext hx.symm
-    · rw [dite_eq_right hx, dite_eq_right x.2]
+    · rw [dite_eq_right hx, dite_eq_right x.property]
   right_inv y := by
     dsimp only
-    by_cases hy : y.1 = v
+    by_cases hy : y.val = v
     · rw [dite_eq_left hy, dite_eq_left rfl]
       exact Subtype.ext hy.symm
-    · rw [dite_eq_right hy, dite_eq_right y.2]
+    · rw [dite_eq_right hy, dite_eq_right y.property]
   map_rel_iff' {x y} := by
-    by_cases hx : x.1 = u <;> by_cases hy : y.1 = u
+    by_cases hx : x.val = u <;> by_cases hy : y.val = u
     · have hxy : x = y := Subtype.ext (hx.trans hy.symm)
       subst hxy
       simp
     · simp only [Equiv.coe_fn_mk, dite_eq_left hx, dite_eq_right hy]
-      rw [mergeVertices_adj_left huv.symm (y.2), mergeVertices_adj_of_eq_left hx hy, or_comm]
+      rw [mergeVertices_adj_left huv.symm (y.property), mergeVertices_adj_of_eq_left hx hy, or_comm]
     · simp only [Equiv.coe_fn_mk, dite_eq_right hx, dite_eq_left hy]
-      rw [mergeVertices_adj_right huv.symm (x.2), mergeVertices_adj_of_eq_right hx hy, or_comm]
+      rw [mergeVertices_adj_right huv.symm x.property, mergeVertices_adj_of_eq_right hx hy, or_comm]
     · simp only [Equiv.coe_fn_mk, dite_eq_right hx, dite_eq_right hy]
-      rw [mergeVertices_adj_of_ne (u := v) (v := u) x.2 y.2, mergeVertices_adj_of_ne hx hy]
+      rw [mergeVertices_adj_of_ne (u := v) (v := u) x.property y.property,
+        mergeVertices_adj_of_ne hx hy]
 
 /-- Transport of vertex identification along a graph isomorphism `e : G ≃g G'`. -/
 @[expose] def Iso.mergeVertices (e : G ≃g G') (u v : V) :
     G.mergeVertices u v ≃g G'.mergeVertices (e u) (e v) where
-  toFun x := ⟨e x.1, fun h ↦
-    x.2 ((e.symm_apply_apply x.1).symm.trans ((congrArg e.symm h).trans (e.symm_apply_apply v)))⟩
-  invFun y := ⟨e.symm y.1, fun h ↦
-    y.2 ((e.apply_symm_apply y.1).symm.trans (congrArg e h))⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun h ↦
+    x.property ((e.symm_apply_apply x.val).symm.trans
+      ((congrArg e.symm h).trans (e.symm_apply_apply v)))⟩
+  invFun y := ⟨e.symm y.val, fun h ↦
+    y.property ((e.apply_symm_apply y.val).symm.trans (congrArg e h))⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' {x y} := by
-    by_cases hxu : x.1 = u <;> by_cases hyu : y.1 = u
+    by_cases hxu : x.val = u <;> by_cases hyu : y.val = u
     · have hxy : x = y := Subtype.ext (hxu.trans hyu.symm)
       subst hxy
       simp
-    · have hx' : e x.1 = e u := congrArg e hxu
-      have hy' : e y.1 ≠ e u := fun h ↦ hyu (e.injective h)
+    · have hx' : e x.val = e u := congrArg e hxu
+      have hy' : e y.val ≠ e u := fun h ↦ hyu (e.injective h)
       rw [mergeVertices_adj_of_eq_left hx' hy', mergeVertices_adj_of_eq_left hxu hyu]
       simp [e.map_adj_iff]
-    · have hy' : e y.1 = e u := congrArg e hyu
-      have hx' : e x.1 ≠ e u := fun h ↦ hxu (e.injective h)
+    · have hy' : e y.val = e u := congrArg e hyu
+      have hx' : e x.val ≠ e u := fun h ↦ hxu (e.injective h)
       rw [mergeVertices_adj_of_eq_right hx' hy', mergeVertices_adj_of_eq_right hxu hyu]
       simp [e.map_adj_iff]
-    · have hx' : e x.1 ≠ e u := fun h ↦ hxu (e.injective h)
-      have hy' : e y.1 ≠ e u := fun h ↦ hyu (e.injective h)
+    · have hx' : e x.val ≠ e u := fun h ↦ hxu (e.injective h)
+      have hy' : e y.val ≠ e u := fun h ↦ hyu (e.injective h)
       rw [mergeVertices_adj_of_ne hx' hy', mergeVertices_adj_of_ne hxu hyu]
       simp [e.map_adj_iff]
 
@@ -311,31 +319,31 @@ variable {V : Type*} (G : SimpleGraph V) {u v : V}
 private def mergeOfSameBlock {u v : V} (G : SimpleGraph V) (huv : u ≠ v)
     (P : G.Partition) (hsame : P.partOfVertex u = P.partOfVertex v) :
     (G.mergeVertices u v).Partition where
-  parts := (fun s : Set V ↦ {x : {x : V // x ≠ v} | x.1 ∈ s}) '' P.parts
+  parts := (fun s : Set V ↦ {x : {x : V // x ≠ v} | x.val ∈ s}) '' P.parts
   isPartition := by
     refine ⟨fun h0 ↦ ?_, fun x ↦ ?_⟩
     · obtain ⟨s, hs, hemp⟩ := h0
       dsimp only at hemp
       by_cases hsc : s = P.partOfVertex v
       · have hu : u ∈ s := hsc ▸ hsame ▸ P.mem_partOfVertex u
-        have hmem : (⟨u, huv⟩ : {x : V // x ≠ v}) ∈ {x : {x : V // x ≠ v} | x.1 ∈ s} := hu
+        have hmem : (⟨u, huv⟩ : {x : V // x ≠ v}) ∈ {x : {x : V // x ≠ v} | x.val ∈ s} := hu
         rw [hemp] at hmem
         exact hmem
-      · have hne : s.Nonempty := Set.nonempty_iff_ne_empty.2 fun h ↦ P.isPartition.1 (h ▸ hs)
+      · have hne : s.Nonempty := Set.ne_empty_iff_nonempty.1 fun h ↦ P.isPartition.1 (h ▸ hs)
         obtain ⟨y, hy⟩ := hne
         have hyv : y ≠ v := fun h ↦ hsc (P.partOfVertex_eq_of_mem hs (h ▸ hy)).symm
-        have hmem : (⟨y, hyv⟩ : {x : V // x ≠ v}) ∈ {x : {x : V // x ≠ v} | x.1 ∈ s} := hy
+        have hmem : (⟨y, hyv⟩ : {x : V // x ≠ v}) ∈ {x : {x : V // x ≠ v} | x.val ∈ s} := hy
         rw [hemp] at hmem
         exact hmem
-    · refine ⟨{y : {x : V // x ≠ v} | y.1 ∈ P.partOfVertex x.1},
-        ⟨⟨P.partOfVertex x.1, P.partOfVertex_mem x.1, rfl⟩, P.mem_partOfVertex x.1⟩, ?_⟩
+    · refine ⟨{y : {x : V // x ≠ v} | y.val ∈ P.partOfVertex x.val},
+        ⟨⟨P.partOfVertex x.val, P.partOfVertex_mem x.val, rfl⟩, P.mem_partOfVertex x.val⟩, ?_⟩
       rintro _ ⟨⟨s, hs, rfl⟩, hx⟩
       rw [P.partOfVertex_eq_of_mem hs hx]
   independent := by
     rintro _ ⟨s, hs, rfl⟩ x hx y hy hne hadj
-    change x.1 ∈ s at hx
-    change y.1 ∈ s at hy
-    by_cases hxu : x.1 = u <;> by_cases hyu : y.1 = u
+    change x.val ∈ s at hx
+    change y.val ∈ s at hy
+    by_cases hxu : x.val = u <;> by_cases hyu : y.val = u
     · exact hne (Subtype.ext (hxu.trans hyu.symm))
     · have hxs : x = ⟨u, huv⟩ := Subtype.ext hxu
       rw [hxs, mergeVertices_adj_left huv hyu] at hadj
@@ -344,7 +352,7 @@ private def mergeOfSameBlock {u v : V} (G : SimpleGraph V) (huv : u ≠ v)
       have hvs : v ∈ s := hsc ▸ P.mem_partOfVertex v
       rcases hadj with hu_adj | hv_adj
       · exact P.independent s hs (hxu ▸ hx) hy (fun h ↦ hyu h.symm) hu_adj
-      · exact P.independent s hs hvs hy y.2.symm hv_adj
+      · exact P.independent s hs hvs hy y.property.symm hv_adj
     · have hys : y = ⟨u, huv⟩ := Subtype.ext hyu
       rw [hys, mergeVertices_adj_right huv hxu] at hadj
       have hsc : s = P.partOfVertex v := by
@@ -352,7 +360,7 @@ private def mergeOfSameBlock {u v : V} (G : SimpleGraph V) (huv : u ≠ v)
       have hvs : v ∈ s := hsc ▸ P.mem_partOfVertex v
       rcases hadj with hu_adj | hv_adj
       · exact P.independent s hs hx (hyu ▸ hy) hxu hu_adj
-      · exact P.independent s hs hx hvs x.2 hv_adj
+      · exact P.independent s hs hx hvs x.property hv_adj
     · rw [mergeVertices_adj_of_ne hxu hyu] at hadj
       exact P.independent s hs hx hy (fun h ↦ hne (Subtype.ext h)) hadj
 
@@ -360,47 +368,47 @@ private theorem card_parts_mergeOfSameBlock {u v : V} (G : SimpleGraph V) (huv :
     (P : G.Partition) (hsame : P.partOfVertex u = P.partOfVertex v) :
     Nat.card (mergeOfSameBlock G huv P hsame).parts = Nat.card P.parts := by
   refine Nat.card_congr
-    ⟨fun t ↦ ⟨t.2.choose, t.2.choose_spec.1⟩,
-     fun s ↦ ⟨{x : {x : V // x ≠ v} | x.1 ∈ s.1}, ⟨s.1, s.2, rfl⟩⟩,
-     fun t ↦ Subtype.ext t.2.choose_spec.2,
+    ⟨fun t ↦ ⟨t.property.choose, t.property.choose_spec.1⟩,
+     fun s ↦ ⟨{x : {x : V // x ≠ v} | x.val ∈ s.val}, ⟨s.val, s.property, rfl⟩⟩,
+     fun t ↦ Subtype.ext t.property.choose_spec.2,
      fun s ↦ Subtype.ext ?_⟩
   dsimp only
-  set t₀ := ({x : {x : V // x ≠ v} | x.1 ∈ s.1} : Set {x : V // x ≠ v})
-  have ht_spec : ∃ u ∈ P.parts, {x : {x : V // x ≠ v} | x.1 ∈ u} = t₀ := ⟨s.1, s.2, rfl⟩
+  set t₀ := ({x : {x : V // x ≠ v} | x.val ∈ s.val} : Set {x : V // x ≠ v})
+  have ht_spec : ∃ u ∈ P.parts, {x : {x : V // x ≠ v} | x.val ∈ u} = t₀ := ⟨s.val, s.property, rfl⟩
   have hc_mem : ht_spec.choose ∈ P.parts := ht_spec.choose_spec.1
-  have hc_eq : {x : {x : V // x ≠ v} | x.1 ∈ ht_spec.choose} = t₀ := ht_spec.choose_spec.2
+  have hc_eq : {x : {x : V // x ≠ v} | x.val ∈ ht_spec.choose} = t₀ := ht_spec.choose_spec.2
   by_cases hsc : ht_spec.choose = P.partOfVertex v
   · have hu : u ∈ ht_spec.choose := hsc ▸ hsame ▸ P.mem_partOfVertex u
     have hu_t₀ : (⟨u, huv⟩ : {x : V // x ≠ v}) ∈ t₀ := hc_eq ▸ hu
-    change u ∈ s.1 at hu_t₀
+    change u ∈ s.val at hu_t₀
     by_contra hne
-    exact Set.disjoint_left.1 (P.isPartition.pairwiseDisjoint hc_mem s.2 hne) hu hu_t₀
+    exact Set.disjoint_left.1 (P.isPartition.pairwiseDisjoint hc_mem s.property hne) hu hu_t₀
   · have hne_set : ht_spec.choose.Nonempty :=
-      Set.nonempty_iff_ne_empty.2 fun h ↦ P.isPartition.1 (h ▸ hc_mem)
+      Set.ne_empty_iff_nonempty.1 fun h ↦ P.isPartition.1 (h ▸ hc_mem)
     obtain ⟨y, hy⟩ := hne_set
     have hyv : y ≠ v := fun h ↦ hsc (P.partOfVertex_eq_of_mem hc_mem (h ▸ hy)).symm
     have hy_t₀ : (⟨y, hyv⟩ : {x : V // x ≠ v}) ∈ t₀ := hc_eq ▸ hy
-    change y ∈ s.1 at hy_t₀
+    change y ∈ s.val at hy_t₀
     by_contra hne
-    exact Set.disjoint_left.1 (P.isPartition.pairwiseDisjoint hc_mem s.2 hne) hy hy_t₀
+    exact Set.disjoint_left.1 (P.isPartition.pairwiseDisjoint hc_mem s.property hne) hy hy_t₀
 
 private def liftPart {V : Type*} (u v : V) (huv : u ≠ v) (t : Set {x : V // x ≠ v}) : Set V :=
-  {x : V | (∃ y ∈ t, y.1 = x) ∨ (x = v ∧ (⟨u, huv⟩ : {a : V // a ≠ v}) ∈ t)}
+  {x : V | (∃ y ∈ t, y.val = x) ∨ (x = v ∧ (⟨u, huv⟩ : {a : V // a ≠ v}) ∈ t)}
 
 private lemma mem_liftPart_val {V : Type*} {u v : V} (huv : u ≠ v) (t : Set {x : V // x ≠ v})
-    (x : {a : V // a ≠ v}) : x.1 ∈ liftPart u v huv t ↔ x ∈ t := by
+    (x : {a : V // a ≠ v}) : x.val ∈ liftPart u v huv t ↔ x ∈ t := by
   refine ⟨?_, fun hx ↦ Or.inl ⟨x, hx, rfl⟩⟩
   rintro (⟨y, hy, hyx⟩ | ⟨hxv, _⟩)
   · exact (Subtype.ext hyx) ▸ hy
-  · exact False.elim (x.2 hxv)
+  · exact False.elim (x.property hxv)
 
 private lemma v_mem_liftPart {V : Type*} {u v : V} (huv : u ≠ v) (t : Set {x : V // x ≠ v}) :
     v ∈ liftPart u v huv t ↔ (⟨u, huv⟩ : {a : V // a ≠ v}) ∈ t :=
-  ⟨fun h ↦ h.elim (fun ⟨y, _, hy⟩ ↦ False.elim (y.2 hy)) And.right,
+  ⟨fun h ↦ h.elim (fun ⟨y, _, hy⟩ ↦ False.elim (y.property hy)) And.right,
    fun hu ↦ Or.inr ⟨rfl, hu⟩⟩
 
 private lemma preimage_liftPart {V : Type*} {u v : V} (huv : u ≠ v) (t : Set {x : V // x ≠ v}) :
-    {x : {a : V // a ≠ v} | x.1 ∈ liftPart u v huv t} = t :=
+    {x : {a : V // a ≠ v} | x.val ∈ liftPart u v huv t} = t :=
   Set.ext fun x ↦ mem_liftPart_val huv t x
 
 private def liftFromMerge {u v : V} (G : SimpleGraph V) (huv : u ≠ v) (hnadj : ¬ G.Adj u v)
@@ -409,9 +417,9 @@ private def liftFromMerge {u v : V} (G : SimpleGraph V) (huv : u ≠ v) (hnadj :
   isPartition := by
     refine ⟨fun h0 ↦ ?_, fun x ↦ ?_⟩
     · obtain ⟨t, ht, hemp⟩ := h0
-      have hne : t.Nonempty := Set.nonempty_iff_ne_empty.2 fun h ↦ Q.isPartition.1 (h ▸ ht)
+      have hne : t.Nonempty := Set.ne_empty_iff_nonempty.1 fun h ↦ Q.isPartition.1 (h ▸ ht)
       obtain ⟨y, hy⟩ := hne
-      have hy_mem : y.1 ∈ liftPart u v huv t := Or.inl ⟨y, hy, rfl⟩
+      have hy_mem : y.val ∈ liftPart u v huv t := Or.inl ⟨y, hy, rfl⟩
       rw [hemp] at hy_mem
       exact hy_mem
     · by_cases hxv : x = v
@@ -428,20 +436,20 @@ private def liftFromMerge {u v : V} (G : SimpleGraph V) (huv : u ≠ v) (hnadj :
           ⟨⟨t₀, Q.partOfVertex_mem ⟨x, hxv⟩, rfl⟩,
             (mem_liftPart_val huv t₀ ⟨x, hxv⟩).2 (Q.mem_partOfVertex ⟨x, hxv⟩)⟩, ?_⟩
         rintro _ ⟨⟨t, ht, rfl⟩, hx_mem⟩
-        rw [show x = (⟨x, hxv⟩ : {a : V // a ≠ v}).1 from rfl, mem_liftPart_val] at hx_mem
+        rw [show x = (⟨x, hxv⟩ : {a : V // a ≠ v}).val from rfl, mem_liftPart_val] at hx_mem
         exact congrArg (liftPart u v huv) (Q.partOfVertex_eq_of_mem ht hx_mem).symm
   independent := by
     rintro _ ⟨t, ht, rfl⟩ x hx y hy hne hadj
     by_cases hxv : x = v <;> by_cases hyv : y = v
     · exact hne (hxv.trans hyv.symm)
     · rw [hxv, v_mem_liftPart] at hx
-      rw [show y = (⟨y, hyv⟩ : {a : V // a ≠ v}).1 from rfl, mem_liftPart_val] at hy
+      rw [show y = (⟨y, hyv⟩ : {a : V // a ≠ v}).val from rfl, mem_liftPart_val] at hy
       by_cases hyu : y = u
       · exact hnadj (by rw [← hyu, ← hxv]; exact hadj.symm)
       · exact Q.independent t ht hx hy
           (fun h ↦ hyu (congrArg Subtype.val h).symm)
           ((mergeVertices_adj_left huv hyu).2 (Or.inr (hxv ▸ hadj)))
-    · rw [show x = (⟨x, hxv⟩ : {a : V // a ≠ v}).1 from rfl, mem_liftPart_val] at hx
+    · rw [show x = (⟨x, hxv⟩ : {a : V // a ≠ v}).val from rfl, mem_liftPart_val] at hx
       rw [hyv, v_mem_liftPart] at hy
       by_cases hxu : x = u
       · exact hnadj (by rw [← hxu, ← hyv]; exact hadj)
@@ -450,8 +458,8 @@ private def liftFromMerge {u v : V} (G : SimpleGraph V) (huv : u ≠ v) (hnadj :
           ((mergeVertices_adj_right huv hxu).2 (Or.inr (hyv ▸ hadj)))
     · let x' : {a : V // a ≠ v} := ⟨x, hxv⟩
       let y' : {a : V // a ≠ v} := ⟨y, hyv⟩
-      rw [show x = x'.1 from rfl, mem_liftPart_val] at hx
-      rw [show y = y'.1 from rfl, mem_liftPart_val] at hy
+      rw [show x = x'.val from rfl, mem_liftPart_val] at hx
+      rw [show y = y'.val from rfl, mem_liftPart_val] at hy
       have hne' : x' ≠ y' := fun h ↦ hne (congrArg Subtype.val h)
       by_cases hxu : x = u <;> by_cases hyu : y = u
       · exact hne (hxu.trans hyu.symm)
@@ -478,15 +486,16 @@ private theorem card_parts_liftFromMerge {u v : V} (G : SimpleGraph V) (huv : u 
     (hnadj : ¬ G.Adj u v) (Q : (G.mergeVertices u v).Partition) :
     Nat.card (liftFromMerge G huv hnadj Q).parts = Nat.card Q.parts := by
   refine Nat.card_congr
-    ⟨fun b ↦ ⟨b.2.choose, b.2.choose_spec.1⟩,
-     fun t ↦ ⟨liftPart u v huv t.1, ⟨t.1, t.2, rfl⟩⟩,
-     fun b ↦ Subtype.ext b.2.choose_spec.2,
+    ⟨fun b ↦ ⟨b.property.choose, b.property.choose_spec.1⟩,
+     fun t ↦ ⟨liftPart u v huv t.val, ⟨t.val, t.property, rfl⟩⟩,
+     fun b ↦ Subtype.ext b.property.choose_spec.2,
      fun t ↦ Subtype.ext ?_⟩
   dsimp only
-  have ht_spec : ∃ t' ∈ Q.parts, liftPart u v huv t' = liftPart u v huv t.1 := ⟨t.1, t.2, rfl⟩
-  have hsub : {x : {a : V // a ≠ v} | x.1 ∈ liftPart u v huv ht_spec.choose} =
-      {x : {a : V // a ≠ v} | x.1 ∈ liftPart u v huv t.1} :=
-    congrArg (fun s : Set V ↦ {x : {a : V // a ≠ v} | x.1 ∈ s}) ht_spec.choose_spec.2
+  have ht_spec : ∃ t' ∈ Q.parts, liftPart u v huv t' = liftPart u v huv t.val :=
+    ⟨t.val, t.property, rfl⟩
+  have hsub : {x : {a : V // a ≠ v} | x.val ∈ liftPart u v huv ht_spec.choose} =
+      {x : {a : V // a ≠ v} | x.val ∈ liftPart u v huv t.val} :=
+    congrArg (fun s : Set V ↦ {x : {a : V // a ≠ v} | x.val ∈ s}) ht_spec.choose_spec.2
   rwa [preimage_liftPart, preimage_liftPart] at hsub
 
 /-- Deletion-contraction bijection on graph partitions: when `u ≠ v` and `¬ G.Adj u v`,
@@ -521,7 +530,7 @@ noncomputable def partitionSplitEquiv {u v : V} (G : SimpleGraph V) (huv : u ≠
     · apply ext
       dsimp only [liftFromMerge, mergeOfSameBlock]
       have hblock : ∀ s ∈ P.parts,
-          liftPart u v huv {x : {a : V // a ≠ v} | x.1 ∈ s} = s := fun s hs ↦ by
+          liftPart u v huv {x : {a : V // a ≠ v} | x.val ∈ s} = s := fun s hs ↦ by
         ext x
         simp only [liftPart, Set.mem_ofPred_eq, Subtype.exists]
         constructor
@@ -540,7 +549,7 @@ noncomputable def partitionSplitEquiv {u v : V} (G : SimpleGraph V) (huv : u ≠
       · rintro ⟨_, ⟨s, hs, rfl⟩, rfl⟩
         rwa [hblock s hs]
       · intro hb
-        exact ⟨{x : {a : V // a ≠ v} | x.1 ∈ b}, ⟨b, hb, rfl⟩, hblock b hb⟩
+        exact ⟨{x : {a : V // a ≠ v} | x.val ∈ b}, ⟨b, hb, rfl⟩, hblock b hb⟩
     · exact ext rfl
   right_inv x := by
     classical
@@ -608,14 +617,14 @@ theorem colorPartitionCount_eq_sup_edge_add_mergeVertices [Finite V]
         {Q : (G.mergeVertices u v).Partition // Nat.card Q.parts = k} →
       {P : G.Partition // Nat.card P.parts = k} :=
     Sum.elim
-      (fun P' ↦ ⟨e.symm (Sum.inl P'.1), by
-        have hc := hcard (e.symm (Sum.inl P'.1))
+      (fun P' ↦ ⟨e.symm (Sum.inl P'.val), by
+        have hc := hcard (e.symm (Sum.inl P'.val))
         rw [e.apply_symm_apply] at hc
-        exact hc.symm.trans P'.2⟩)
-      (fun Q ↦ ⟨e.symm (Sum.inr Q.1), by
-        have hc := hcard (e.symm (Sum.inr Q.1))
+        exact hc.symm.trans P'.property⟩)
+      (fun Q ↦ ⟨e.symm (Sum.inr Q.val), by
+        have hc := hcard (e.symm (Sum.inr Q.val))
         rw [e.apply_symm_apply] at hc
-        exact hc.symm.trans Q.2⟩)
+        exact hc.symm.trans Q.property⟩)
   have hbij : Function.Bijective invMap := by
     constructor
     · rintro (⟨P₁, _⟩ | ⟨Q₁, _⟩) (⟨P₂, _⟩ | ⟨Q₂, _⟩) h
@@ -789,7 +798,7 @@ private lemma bot_fin2_partition_card :
         · exact hsame ▸ P.mem_partOfVertex 1
       ext s
       refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
-      · have hne_s : s.Nonempty := Set.nonempty_iff_ne_empty.2 fun h ↦ P.isPartition.1 (h ▸ hs)
+      · have hne_s : s.Nonempty := Set.ne_empty_iff_nonempty.1 fun h ↦ P.isPartition.1 (h ▸ hs)
         obtain ⟨x, hx⟩ := hne_s
         have hpart : P.partOfVertex x = s := Partition.partOfVertex_eq_of_mem hs hx
         fin_cases x
@@ -815,7 +824,7 @@ private lemma bot_fin2_partition_card :
         · simp [P.mem_partOfVertex 1]
       ext s
       refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
-      · have hne_s : s.Nonempty := Set.nonempty_iff_ne_empty.2 fun h ↦ P.isPartition.1 (h ▸ hs)
+      · have hne_s : s.Nonempty := Set.ne_empty_iff_nonempty.1 fun h ↦ P.isPartition.1 (h ▸ hs)
         obtain ⟨x, hx⟩ := hne_s
         fin_cases x
         · exact ⟨0, hp0.symm.trans (Partition.partOfVertex_eq_of_mem hs hx)⟩

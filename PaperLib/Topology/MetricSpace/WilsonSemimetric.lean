@@ -76,6 +76,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.2307/2370790`.
 - R. Engelking, *General Topology*, Sigma Series in Pure Mathematics **6**, Heldermann Verlag,
   Berlin, 1989, `ISBN 3-88538-006-4`.
+* Luca Curcuraci, *On non-commutativity in quantum theory (II): toy models for non-commutative
+  kinematics*, arXiv:1803.04916 (2018) (source licensed under CC0 1.0).
 
 ## Tags
 

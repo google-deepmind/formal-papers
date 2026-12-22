@@ -58,6 +58,8 @@ outer vertex $u_i$ and `(i, true)` represents the inner vertex $v_i$) and classi
   **97** (2007), 1074–1076, DOI `10.1016/j.jctb.2007.02.007`.
 - Z. Yang, *On F-Hamiltonian graphs*, Discrete Math. **196** (1999), 281–286, DOI
   `10.1016/s0012-365x(98)00216-7`.
+* Francesco Colangelo, Federico Romaniello, *The Perfect Matching Hamiltonian property in Prism
+  and Crossed Prism graphs*, arXiv:2411.09724 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -525,11 +527,11 @@ alternating pairs of parallel edges with single spokes around the cycle; it fail
 Hamiltonian cycle whenever `n` is even and `6 ≤ n`. -/
 @[expose] def prismBadOneFactor (n : ℕ) : Fin n × Bool → Fin n × Bool
   | (i, b) =>
-    if i.1 < 2 then (i, !b)
-    else if i.1 % 3 = 1 then (i, !b)
-    else if i.1 % 3 = 2 then
-      if hlt : i.1 + 1 < n then (⟨i.1 + 1, hlt⟩, b) else (i, !b)
-    else (⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩, b)
+    if i.val < 2 then (i, !b)
+    else if i.val % 3 = 1 then (i, !b)
+    else if i.val % 3 = 2 then
+      if hlt : i.val + 1 < n then (⟨i.val + 1, hlt⟩, b) else (i, !b)
+    else (⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩, b)
 
 private lemma fin_add_one_mk {n k : ℕ} [NeZero n] (hk : k + 1 < n) :
     (⟨k, Nat.lt_of_succ_lt hk⟩ : Fin n) + 1 = ⟨k + 1, hk⟩ := by
@@ -542,42 +544,42 @@ theorem isOneFactor_prismBadOneFactor {n : ℕ} (hn : 3 ≤ n) :
     (prismGraph n).IsOneFactor (prismBadOneFactor n) := by
   have : NeZero n := ⟨by omega⟩
   refine ⟨fun ⟨i, b⟩ ↦ ?_, fun ⟨i, b⟩ ↦ ?_⟩
-  · by_cases h0 : i.1 < 2
+  · by_cases h0 : i.val < 2
     · simp [prismBadOneFactor, h0]
-    · by_cases h1 : i.1 % 3 = 1
+    · by_cases h1 : i.val % 3 = 1
       · simp [prismBadOneFactor, h0, h1]
-      · by_cases h2 : i.1 % 3 = 2
-        · by_cases hlt : i.1 + 1 < n
-          · have h0' : ¬ (i.1 + 1 < 2) := by omega
-            have h1' : (i.1 + 1) % 3 ≠ 1 := by omega
-            have h2' : (i.1 + 1) % 3 ≠ 2 := by omega
+      · by_cases h2 : i.val % 3 = 2
+        · by_cases hlt : i.val + 1 < n
+          · have h0' : ¬ (i.val + 1 < 2) := by omega
+            have h1' : (i.val + 1) % 3 ≠ 1 := by omega
+            have h2' : (i.val + 1) % 3 ≠ 2 := by omega
             simp [prismBadOneFactor, h0, h2, hlt, h0', h1', h2']
           · simp [prismBadOneFactor, h0, h2, hlt]
-        · have h0' : ¬ (i.1 - 1 < 2) := by omega
-          have h2' : (i.1 - 1) % 3 = 2 := by omega
-          have hlt' : i.1 - 1 + 1 < n := by omega
+        · have h0' : ¬ (i.val - 1 < 2) := by omega
+          have h2' : (i.val - 1) % 3 = 2 := by omega
+          have hlt' : i.val - 1 + 1 < n := by omega
           simp only [prismBadOneFactor, h0, h1, h2, h0', h2', hlt', ↓reduceIte]
           ext
           · simp; omega
           · rfl
-  · by_cases h0 : i.1 < 2
+  · by_cases h0 : i.val < 2
     · simp [prismBadOneFactor, h0]
-    · by_cases h1 : i.1 % 3 = 1
+    · by_cases h1 : i.val % 3 = 1
       · simp [prismBadOneFactor, h0, h1]
-      · by_cases h2 : i.1 % 3 = 2
-        · by_cases hlt : i.1 + 1 < n
-          · have hi_eq : (⟨i.1 + 1, hlt⟩ : Fin n) = i + 1 := (fin_add_one_mk hlt).symm
+      · by_cases h2 : i.val % 3 = 2
+        · by_cases hlt : i.val + 1 < n
+          · have hi_eq : (⟨i.val + 1, hlt⟩ : Fin n) = i + 1 := (fin_add_one_mk hlt).symm
             have hval_eq : prismBadOneFactor n (i, b) = (i + 1, b) := by
               simp [prismBadOneFactor, h0, h2, hlt, hi_eq]
             rw [hval_eq, prismGraph_adj]
             exact Or.inl ⟨TauCeti.cycleGraph_adj_add_one hn i, rfl⟩
           · simp [prismBadOneFactor, h0, h2, hlt]
         · simp only [prismBadOneFactor, h0, h1, h2, ↓reduceIte]
-          let j : Fin n := ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩
+          let j : Fin n := ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩
           have hj_add : j + 1 = i := by
-            have hlt' : i.1 - 1 + 1 < n := by omega
+            have hlt' : i.val - 1 + 1 < n := by omega
             ext
-            change ((i.1 - 1) + 1 % n) % n = i.1
+            change ((i.val - 1) + 1 % n) % n = i.val
             rw [Nat.mod_eq_of_lt (by omega : 1 < n), Nat.mod_eq_of_lt hlt']
             omega
           rw [prismGraph_adj]
@@ -663,7 +665,7 @@ private lemma isPath_cons_nil {V : Type*} {G : SimpleGraph V} {u v : V}
   (Walk.isPath_def _).mpr (by simp [h.ne])
 
 private lemma fin_val_ofNat_of_lt {n k : ℕ} [NeZero n] (hkn : k < n) :
-    (OfNat.ofNat k : Fin n).1 = k := by
+    (OfNat.ofNat k : Fin n).val = k := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := NeZero.ne n; omega⟩
   exact Nat.mod_eq_of_lt hkn
 
@@ -673,22 +675,22 @@ private lemma prismBadOneFactor_zero {n : ℕ} [NeZero n] (b : Bool) :
 
 private lemma prismBadOneFactor_one {n : ℕ} [NeZero n] (hn : 6 ≤ n) (b : Bool) :
     prismBadOneFactor n (1, b) = (1, !b) := by
-  have h1 : (1 : Fin n).1 = 1 :=
+  have h1 : (1 : Fin n).val = 1 :=
     (Fin.val_one' n).trans (Nat.mod_eq_of_lt (by omega))
   simp only [prismBadOneFactor, h1]
   rfl
 
 private lemma prismBadOneFactor_two {n : ℕ} [NeZero n] (hn : 6 ≤ n) (b : Bool) :
     prismBadOneFactor n (2, b) = (3, b) := by
-  have h2val : (2 : Fin n).1 = 2 := fin_val_ofNat_of_lt (by omega : 2 < n)
-  have h3val : (3 : Fin n).1 = 3 := fin_val_ofNat_of_lt (by omega : 3 < n)
+  have h2val : (2 : Fin n).val = 2 := fin_val_ofNat_of_lt (by omega : 2 < n)
+  have h3val : (3 : Fin n).val = 3 := fin_val_ofNat_of_lt (by omega : 3 < n)
   simp only [prismBadOneFactor, h2val]
   split_ifs <;> try omega
   refine Prod.ext (Fin.ext ?_) rfl
   rw [h3val]
 
-private lemma val_neg_of_val_eq {n k : ℕ} [NeZero n] (x : Fin n) (hx : x.1 = k) (hk0 : 0 < k) :
-    (-x).1 = n - k := by
+private lemma val_neg_of_val_eq {n k : ℕ} [NeZero n] (x : Fin n) (hx : x.val = k) (hk0 : 0 < k) :
+    (-x).val = n - k := by
   have hne : x ≠ 0 := fun h ↦ by
     have hv := congrArg Fin.val h
     rw [hx, Fin.val_zero] at hv
@@ -699,34 +701,34 @@ private lemma val_neg_of_val_eq {n k : ℕ} [NeZero n] (x : Fin n) (hx : x.1 = k
   · rfl
 
 private lemma fin_ne_of_val_ne {n a b : ℕ} {x y : Fin n}
-    (hx : x.1 = a) (hy : y.1 = b) (hab : a ≠ b) : x ≠ y := fun h ↦
+    (hx : x.val = a) (hy : y.val = b) (hab : a ≠ b) : x ≠ y := fun h ↦
   hab (hx.symm.trans ((congrArg Fin.val h).trans hy))
 
 private lemma prismBadOneFactor_neg_one_spoke {n : ℕ} [NeZero n] (hn : 6 ≤ n)
     (hmod : n % 6 = 0 ∨ n % 6 = 2) :
     prismBadOneFactor n (-1, false) = (-1, true) := by
-  have h1 : (1 : Fin n).1 = 1 :=
+  have h1 : (1 : Fin n).val = 1 :=
     (Fin.val_one' n).trans (Nat.mod_eq_of_lt (by omega))
-  have hval : (-1 : Fin n).1 = n - 1 := val_neg_of_val_eq 1 h1 (by omega)
-  have h0 : ¬ ((-1 : Fin n).1 < 2) := by omega
+  have hval : (-1 : Fin n).val = n - 1 := val_neg_of_val_eq 1 h1 (by omega)
+  have h0 : ¬ ((-1 : Fin n).val < 2) := by omega
   rcases hmod with hm | hm
-  · have h2 : (-1 : Fin n).1 % 3 = 2 := by omega
-    have hlt : ¬ ((-1 : Fin n).1 + 1 < n) := by omega
+  · have h2 : (-1 : Fin n).val % 3 = 2 := by omega
+    have hlt : ¬ ((-1 : Fin n).val + 1 < n) := by omega
     simp [prismBadOneFactor, h0, h2, hlt]
-  · have h1' : (-1 : Fin n).1 % 3 = 1 := by omega
+  · have h1' : (-1 : Fin n).val % 3 = 1 := by omega
     simp [prismBadOneFactor, h0, h1']
 
 private lemma prismBadOneFactor_neg_one_mod4 {n : ℕ} [NeZero n] (hn : 10 ≤ n)
     (hmod : n % 6 = 4) (b : Bool) :
     prismBadOneFactor n (-1, b) = (-2, b) := by
-  have h1 : (1 : Fin n).1 = 1 :=
+  have h1 : (1 : Fin n).val = 1 :=
     (Fin.val_one' n).trans (Nat.mod_eq_of_lt (by omega))
-  have hv1 : (-1 : Fin n).1 = n - 1 := val_neg_of_val_eq 1 h1 (by omega)
-  have hv2 : (-2 : Fin n).1 = n - 2 :=
+  have hv1 : (-1 : Fin n).val = n - 1 := val_neg_of_val_eq 1 h1 (by omega)
+  have hv2 : (-2 : Fin n).val = n - 2 :=
     val_neg_of_val_eq 2 (fin_val_ofNat_of_lt (by omega : 2 < n)) (by omega)
-  have h0 : ¬ ((-1 : Fin n).1 < 2) := by omega
-  have h1' : (-1 : Fin n).1 % 3 ≠ 1 := by omega
-  have h2 : (-1 : Fin n).1 % 3 ≠ 2 := by omega
+  have h0 : ¬ ((-1 : Fin n).val < 2) := by omega
+  have h1' : (-1 : Fin n).val % 3 ≠ 1 := by omega
+  have h2 : (-1 : Fin n).val % 3 ≠ 2 := by omega
   simp only [prismBadOneFactor, h0, h1', h2, ↓reduceIte]
   refine Prod.ext (Fin.ext ?_) rfl
   simp [hv1, hv2]
@@ -735,10 +737,10 @@ private lemma prismBadOneFactor_neg_one_mod4 {n : ℕ} [NeZero n] (hn : 10 ≤ n
 private lemma prismBadOneFactor_neg_three_mod4 {n : ℕ} [NeZero n] (hn : 10 ≤ n)
     (hmod : n % 6 = 4) :
     prismBadOneFactor n (-3, false) = (-3, true) := by
-  have hv3 : (-3 : Fin n).1 = n - 3 :=
+  have hv3 : (-3 : Fin n).val = n - 3 :=
     val_neg_of_val_eq 3 (fin_val_ofNat_of_lt (by omega : 3 < n)) (by omega)
-  have h0 : ¬ ((-3 : Fin n).1 < 2) := by omega
-  have h1 : (-3 : Fin n).1 % 3 = 1 := by omega
+  have h0 : ¬ ((-3 : Fin n).val < 2) := by omega
+  have h1 : (-3 : Fin n).val % 3 = 1 := by omega
   simp [prismBadOneFactor, h0, h1]
 
 private lemma not_adj_zero_one_of_bad {n : ℕ} [NeZero n] (hn : 6 ≤ n)
@@ -750,10 +752,10 @@ private lemma not_adj_zero_one_of_bad {n : ℕ} [NeZero n] (hn : 6 ≤ n)
   have hdeg : ∀ v, (C.neighborSet v).ncard = 2 := fun v ↦
     (C.ncard_neighborSet v).trans (hreg v)
   intro h01
-  have hv1 : (1 : Fin n).1 = 1 :=
+  have hv1 : (1 : Fin n).val = 1 :=
     (Fin.val_one' n).trans (Nat.mod_eq_of_lt (by omega))
-  have hv2 : (2 : Fin n).1 = 2 := fin_val_ofNat_of_lt (by omega : 2 < n)
-  have hv3 : (3 : Fin n).1 = 3 := fin_val_ofNat_of_lt (by omega : 3 < n)
+  have hv2 : (2 : Fin n).val = 2 := fin_val_ofNat_of_lt (by omega : 2 < n)
+  have hv3 : (3 : Fin n).val = 3 := fin_val_ofNat_of_lt (by omega : 3 < n)
   have h0ne1 : (0 : Fin n) ≠ 1 := fin_ne_of_val_ne (Fin.val_zero n) hv1 (by omega)
   have h2ne0 : (2 : Fin n) ≠ 0 := fin_ne_of_val_ne hv2 (Fin.val_zero n) (by omega)
   have h1ne3 : (1 : Fin n) ≠ 3 := fin_ne_of_val_ne hv1 hv3 (by omega)
@@ -843,9 +845,9 @@ theorem not_isPMH_prismGraph_of_even_six_le {n : ℕ} (heven : Even n) (hn : 6 �
     (adj_or_adj_of_adj_prism hC_le hC_deg hperm0t h0s.symm).resolve_left
       (not_adj_zero_one_of_bad hn hC_conn hC_reg hC_le hμ_adj true)
   obtain ⟨k, rfl⟩ := heven
-  have h1val : (1 : Fin (k + k)).1 = 1 :=
+  have h1val : (1 : Fin (k + k)).val = 1 :=
     (Fin.val_one' (k + k)).trans (Nat.mod_eq_of_lt (by omega))
-  have hv1 : (-1 : Fin (k + k)).1 = k + k - 1 := val_neg_of_val_eq 1 h1val (by omega)
+  have hv1 : (-1 : Fin (k + k)).val = k + k - 1 := val_neg_of_val_eq 1 h1val (by omega)
   have h0ne1 : (0 : Fin (k + k)) ≠ -1 := fin_ne_of_val_ne (Fin.val_zero (k + k)) hv1 (by omega)
   have hmod6 : (k + k) % 6 = 0 ∨ (k + k) % 6 = 2 ∨ (k + k) % 6 = 4 := by omega
   rcases hmod6 with hm0 | hm2 | hm4
@@ -862,10 +864,10 @@ theorem not_isPMH_prismGraph_of_even_six_le {n : ℕ} (heven : Even n) (hn : 6 �
       (isPath_cons_nil h0neg1f) (isPath_cons_nil h0neg1t.symm)
       (by simp) (by simp) hneg1s h0s.symm (by simp; omega)
   · have hn10 : 10 ≤ k + k := by omega
-    have h2val : (2 : Fin (k + k)).1 = 2 := fin_val_ofNat_of_lt (by omega : 2 < k + k)
-    have h3val : (3 : Fin (k + k)).1 = 3 := fin_val_ofNat_of_lt (by omega : 3 < k + k)
-    have hv2 : (-2 : Fin (k + k)).1 = k + k - 2 := val_neg_of_val_eq 2 h2val (by omega)
-    have hv3 : (-3 : Fin (k + k)).1 = k + k - 3 := val_neg_of_val_eq 3 h3val (by omega)
+    have h2val : (2 : Fin (k + k)).val = 2 := fin_val_ofNat_of_lt (by omega : 2 < k + k)
+    have h3val : (3 : Fin (k + k)).val = 3 := fin_val_ofNat_of_lt (by omega : 3 < k + k)
+    have hv2 : (-2 : Fin (k + k)).val = k + k - 2 := val_neg_of_val_eq 2 h2val (by omega)
+    have hv3 : (-3 : Fin (k + k)).val = k + k - 3 := val_neg_of_val_eq 3 h3val (by omega)
     have h1_add : (1 : Fin (k + k)) + 1 = 2 :=
       Fin.ext (by rw [Fin.val_add, h1val, h2val, Nat.mod_eq_of_lt (by omega)])
     have h2_add : (2 : Fin (k + k)) + 1 = 3 :=

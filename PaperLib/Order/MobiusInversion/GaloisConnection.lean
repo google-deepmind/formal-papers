@@ -382,7 +382,7 @@ partial order `α` and any associative unital ring `𝕜`, the Möbius function 
 `mu 𝕜 x y = ∑ z ∈ [x.1, y.1] with c z = y.1, mu 𝕜 x.1 z` for all `x y : c.Closeds`. -/
 theorem mu_closeds_eq_sum_Icc_filter (c : ClosureOperator α) [DecidablePred c.IsClosed]
     (x y : c.Closeds) :
-    mu 𝕜 x y = ∑ z ∈ (Finset.Icc x.1 y.1).filter (fun z ↦ c z = y.1), mu 𝕜 x.1 z := by
+    mu 𝕜 x y = ∑ z ∈ (Finset.Icc x.val y.val).filter (fun z ↦ c z = y.val), mu 𝕜 x.val z := by
   have h := c.gi.mu_eq_sum_Icc_filter (𝕜 := 𝕜) x y
   simpa [Subtype.ext_iff, toCloseds] using h
 

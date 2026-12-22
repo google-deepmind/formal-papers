@@ -6,8 +6,10 @@ public import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.RingClassField
 public import TauCeti.NumberTheory.ClassNumberOne.HeegnerQuartic
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.GammaTwo
 
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import TauCeti.NumberTheory.ClassNumberOne.SingularValue
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.ClassNumberOne
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Imaginary Quadratic Orders of Picard Number One, Reduced Forms, and Singular Moduli
@@ -17,13 +19,13 @@ conductor-index characterizations of imaginary quadratic orders of Picard number
 the thirteen imaginary quadratic order discriminants of Picard number one and the Heegner–Stark
 end-to-end singular-modulus bridge for integer fourth-power $\gamma_2$-cubics:
 
-1. **Reducedness of the principal form (`\label{lem:principal-form-reduced}`)**: for every positive
+1. **Reducedness of the principal form**: for every positive
    integer $\Delta \in \mathbb{N}$ satisfying $(-\Delta) \equiv 0 \text{ or } 1 \pmod 4$, one has
    $\Delta \ge 3$, the principal form `BinaryQuadraticForm.principalForm (-\Delta)` is reduced and
    belongs to `primitiveReducedForms \Delta`, `#(primitiveReducedForms \Delta) \ge 1`, and
    `#(primitiveReducedForms \Delta) = 1` holds if and only if
    `primitiveReducedForms \Delta = {BinaryQuadraticForm.principalForm (-\Delta)}`.
-2. **Equivalent characterizations of Picard number one (`\label{thm:order-picard-one-tfae}`)**:
+2. **Equivalent characterizations of Picard number one**:
    defines the upper-half-plane root `BinaryQuadraticForm.principalRoot` of the principal form of
    discriminant $-\Delta$, proves unconditional reality
    `(ModularForm.j (principalRoot \Delta h\Delta)).im = 0`, and establishes the seven-way
@@ -31,12 +33,12 @@ end-to-end singular-modulus bridge for integer fourth-power $\gamma_2$-cubics:
    `Nat.card (Pic (QuadraticOrder.numberFieldOrder (-\Delta) h\Delta)) = 1`,
    `#(primitiveReducedForms \Delta) = 1`,
    `primitiveReducedForms \Delta = {principalForm (-\Delta)}`,
-   `Module.finrank (QuadraticAlgebra \mathbb{Q} (-\Delta) 0) (ringClassField ...) = 1`,
+   `Module.finrank (QuadraticAlgebra \mathbb{Q} (-\Delta) 0) (ringClassField...) = 1`,
    `ringClassField (QuadraticOrder.numberFieldOrder (-\Delta) h\Delta) = \bot`,
    `(hilbertClassPolynomial \Delta).degree = 1`, and
    `hilbertClassPolynomial \Delta = X - C (ModularForm.j (principalRoot \Delta h\Delta))`.
 3. **The thirteen order discriminants of Picard number one
-   (`\label{def:heegner-order-discriminants}`, `\label{thm:thirteen-order-discriminants}`)**:
+**:
    defines `TauCeti.heegnerOrderDiscriminants` ($13$ elements) and
    `TauCeti.nonFundamentalOrderDiscriminants` ($\{12, 16, 27, 28\}$), proves their disjoint-union
    decomposition with `TauCeti.heegnerDiscriminants`, conductor-square factorizations, soundness of
@@ -45,7 +47,7 @@ end-to-end singular-modulus bridge for integer fourth-power $\gamma_2$-cubics:
    fields with `n \in heegnerDiscriminants` ($f \in \{1, 2, 3\}$), unconditional small-discriminant
    completeness for $0 < \Delta < 51$, and conditional global order classification from field
    completeness.
-4. **Heegner–Stark end-to-end bridge (`\label{prop:heegner-stark-bridge}`)**: connects integer
+4. **Heegner–Stark end-to-end bridge**: connects integer
    cubics whose fourth-power Tschirnhaus transform equals $X^3 - \gamma_2(\tau_n) X - 16$ at the
    principal root $\tau_n$ ($n \ge 3$, $(-n) \equiv 1 \pmod 4$) to the unique singular value
    $v \in \{0, -32, -96, -960, -5280, -640320\}$, the six-pair correspondence $(n, v)$, class number
@@ -105,18 +107,9 @@ private lemma eq_X_sub_C_of_monic_of_natDegree_eq_one {R : Type*} [CommRing R] {
     simpa using h
   rw [hdeg, eq_neg_of_add_eq_zero_right hr0, map_neg, sub_eq_add_neg]
 
-private lemma isTotallyComplex_of_finrank_eq_two_of_discr_neg {K : Type*} [Field K]
-    [NumberField K] (hK : Module.finrank ℚ K = 2) (hneg : NumberField.discr K < 0) :
-    NumberField.IsTotallyComplex K := by
-  obtain ⟨θ, d, hmin, hgen, hsf⟩ := NumberField.exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top hK
-  have hdiscr := TauCeti.Multiquadratic.discr_eq_fundamentalDiscriminant hmin hgen hsf
-  rw [hdiscr, TauCeti.Multiquadratic.fundamentalDiscriminant_def] at hneg
-  have hd : d < 0 := by split_ifs at hneg <;> omega
-  exact NumberField.isTotallyComplex_of_minpoly_eq_X_sq_sub_C_of_neg hmin hd
-
 namespace TauCeti
 
-/-! ### 1. Reducedness of the Principal Form (`\label{lem:principal-form-reduced}`) -/
+/-! ### 1. Reducedness of the Principal Form -/
 
 section PrincipalFormReduced
 
@@ -182,7 +175,7 @@ theorem card_primitiveReducedForms_eq_one_iff_eq_singleton_principalForm
 
 end PrincipalFormReduced
 
-/-! ### 2. Characterizations of Picard Number One (`\label{thm:order-picard-one-tfae}`) -/
+/-! ### 2. Characterizations of Picard Number One -/
 
 namespace BinaryQuadraticForm
 
@@ -320,7 +313,7 @@ theorem card_pic_eq_one_iff_hilbertClassPolynomial_eq_X_sub_C (Δ : ℕ) [NeZero
 
 end BinaryQuadraticForm
 
-/-! ### 3. The Thirteen Order Discriminants (`\label{thm:thirteen-order-discriminants}`) -/
+/-! ### 3. The Thirteen Order Discriminants -/
 
 /-- The thirteen absolute values $\{3, 4, 7, 8, 11, 12, 16, 19, 27, 28, 43, 67, 163\}$ of the
 discriminants $-\Delta$ of imaginary quadratic orders of Picard number one. -/
@@ -574,7 +567,7 @@ theorem card_pic_intAddMulOrder_eq_one_iff_mem_heegnerOrderDiscriminants
     have := mem_heegnerDiscriminants.mp hmem
     omega
   have : NumberField.IsTotallyComplex K :=
-    isTotallyComplex_of_finrank_eq_two_of_discr_neg hK (by omega)
+    NumberField.IsTotallyComplex.of_discr_lt_zero (by omega) hK
   have hcl : Nat.card (ClassGroup (𝓞 K)) = 1 := by
     rw [Nat.card_eq_fintype_card, ← NumberField.classNumber]
     exact TauCeti.NumberField.classNumber_eq_one_of_mem_heegnerDiscriminants hK hn hmem
@@ -588,8 +581,7 @@ theorem mem_conductor_set_of_card_pic_intAddMulOrder_eq_one
     (hneg : NumberField.discr K < 0) {f : ℕ} [NeZero f]
     (hpic : Nat.card (Pic (intAddMulOrder K f)) = 1) :
     f ∈ ({1, 2, 3} : Finset ℕ) := by
-  have : NumberField.IsTotallyComplex K :=
-    isTotallyComplex_of_finrank_eq_two_of_discr_neg hK hneg
+  have : NumberField.IsTotallyComplex K := NumberField.IsTotallyComplex.of_discr_lt_zero hneg hK
   obtain ⟨-, hcases⟩ := (card_pic_intAddMulOrder_eq_one_iff hK f).mp hpic
   simp only [Finset.mem_insert, Finset.mem_singleton]
   rcases hcases with rfl | ⟨rfl, -⟩ | ⟨-, rfl | rfl⟩ | ⟨-, rfl⟩ <;> omega
@@ -607,7 +599,7 @@ theorem card_pic_intAddMulOrder_eq_one_iff_of_classNumber_eq_one_imp
     Nat.card (Pic (intAddMulOrder K f)) = 1 ↔ f ^ 2 * n ∈ heegnerOrderDiscriminants := by
   have hn_pos : 0 < n := NeZero.pos n
   have : NumberField.IsTotallyComplex K :=
-    isTotallyComplex_of_finrank_eq_two_of_discr_neg hK (by omega)
+    NumberField.IsTotallyComplex.of_discr_lt_zero (by omega) hK
   constructor
   · intro hpic
     have hcl1 : Nat.card (ClassGroup (𝓞 K)) = 1 :=
@@ -617,7 +609,8 @@ theorem card_pic_intAddMulOrder_eq_one_iff_of_classNumber_eq_one_imp
     exact (card_pic_intAddMulOrder_eq_one_iff_mem_heegnerOrderDiscriminants
       hK hn (himp hcl) f).mp hpic
   · intro hord
-    have hfund : Int.IsFundamentalDiscr (-n) := hn ▸ Multiquadratic.isFundamentalDiscr_discr hK
+    have hfund : Int.IsFundamentalDiscr (-n) :=
+      hn ▸ @NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩
     have hmem : n ∈ heegnerDiscriminants :=
       fund_of_sq_mul_mem_heegnerOrderDiscriminants hfund hord
     exact (card_pic_intAddMulOrder_eq_one_iff_mem_heegnerOrderDiscriminants
@@ -625,7 +618,7 @@ theorem card_pic_intAddMulOrder_eq_one_iff_of_classNumber_eq_one_imp
 
 end GlobalNumberFields.NumberFieldOrder
 
-/-! ### 4. Heegner–Stark End-to-End Bridge (`\label{prop:heegner-stark-bridge}`) -/
+/-! ### 4. Heegner–Stark End-to-End Bridge -/
 
 namespace BinaryQuadraticForm
 

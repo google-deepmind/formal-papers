@@ -48,6 +48,11 @@ sense of Touli–Wang (2022).
   `AlgebraicTopology.dist_pos_trivialOneLeafTree_starThreeLeafTree`
 - `AlgebraicTopology.MergeTree.IsGoodMap`,
   `AlgebraicTopology.MergeTree.IsInterleaving.isGoodMap_fwd`
+
+## References
+
+* David Beers, Gillian Grindstaff, *Intrinsic Bottleneck Distance for Merge Trees*,
+  arXiv:2509.02755 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,7 +215,8 @@ end IsInterleaving
 
 /-- Any merge tree isomorphism `φ : T₁.Iso T₂` defines a `0`-interleaving between `T₁` and `T₂`. -/
 theorem Iso.isInterleaving {T₁ : MergeTree V₁} {T₂ : MergeTree V₂} (φ : T₁.Iso T₂) :
-    T₁.IsInterleaving T₂ 0 (φ.toHomeomorph : C(T₁, T₂)) (φ.symm.toHomeomorph : C(T₂, T₁)) where
+    T₁.IsInterleaving T₂ 0 φ.toHomeomorph.toContinuousMap
+      φ.symm.toHomeomorph.toContinuousMap where
   nonneg := le_rfl
   map_toFun_fwd x := by
     change T₂ (φ.toHomeomorph x) = T₁ x + 0
@@ -242,7 +248,8 @@ private lemma le_root_or_root_le {V : Type*} [Fintype V] (T : MergeTree V) (x : 
   let _ : Fact T.graph.Connected := ⟨T.isTree.connected⟩
   rcases MergeTreeSpace.eq_toTree_or_toRay x with ⟨a, rfl⟩ | ⟨s, rfl⟩
   · exact Or.inl ((T.toTree_le_toTree_iff a T.root).mpr (Metric.right_mem_metricSegment a T.root))
-  · exact Or.inr (by rw [MergeTreeSpace.toTree_root]; exact (T.toRay_le_toRay_iff _ s).mpr s.2.1)
+  · exact Or.inr (by rw [MergeTreeSpace.toTree_root]; exact
+      (T.toRay_le_toRay_iff _ s).mpr s.property.1)
 
 /-- Any two merge trees `T₁` and `T₂` admit a finite-parameter interleaving. -/
 theorem exists_isInterleaving_upper_bound (T₁ : MergeTree V₁) (T₂ : MergeTree V₂) :
@@ -383,18 +390,18 @@ private lemma eventually_limit_le_seq
     (hε' : Tendsto ε' atTop (𝓝 ε)) (hε'_ge : ∀ k, ε ≤ ε' k)
     {f : ℕ → C(T₁, T₂)} (hf_toFun : ∀ k x, T₂ (f k x) = T₁ x + ε' k)
     (fL : T₁.leaves → T₂)
-    (hf_tend : ∀ l : T₁.leaves, Tendsto (fun k ↦ f k l.1) atTop (𝓝 (fL l))) :
-    ∀ᶠ k in atTop, ∀ l : T₁.leaves, fL l ≤ f k l.1 := by
+    (hf_tend : ∀ l : T₁.leaves, Tendsto (fun k ↦ f k l.val) atTop (𝓝 (fL l))) :
+    ∀ᶠ k in atTop, ∀ l : T₁.leaves, fL l ≤ f k l.val := by
   classical
   refine Filter.eventually_all.mpr fun l ↦ ?_
-  have hT₂_fL : T₂ (fL l) = T₁ l.1 + ε := tendsto_nhds_unique
+  have hT₂_fL : T₂ (fL l) = T₁ l.val + ε := tendsto_nhds_unique
     (T₂.continuous.continuousAt.tendsto.comp (hf_tend l))
-    ((tendsto_const_nhds.add hε').congr fun k ↦ (hf_toFun k l.1).symm)
+    ((tendsto_const_nhds.add hε').congr fun k ↦ (hf_toFun k l.val).symm)
   obtain ⟨U, hU, hU_le⟩ := T₂.exists_nhds_le_of_toFun_le (fL l)
   filter_upwards [hf_tend l hU] with k hkU
   refine hU_le _ hkU ?_
-  rw [hT₂_fL, hf_toFun k l.1]
-  exact add_le_add_right (hε'_ge k) (T₁ l.1)
+  rw [hT₂_fL, hf_toFun k l.val]
+  exact add_le_add_right (hε'_ge k) (T₁ l.val)
 
 private lemma exists_limitMap_of_interleaving_seq
     (T₁ : MergeTree V₁) (T₂ : MergeTree V₂) {ε : ℝ} {ε'' : ℕ → ℝ}
@@ -402,8 +409,8 @@ private lemma exists_limitMap_of_interleaving_seq
     {f : ℕ → C(T₁, T₂)} (hf_toFun : ∀ k x, T₂ (f k x) = T₁ x + ε'' k)
     (hf_comm : ∀ k (t : ℝ) (ht : 0 ≤ t) (x : T₁), f k (T₁.iShift t ht x) = T₂.iShift t ht (f k x))
     (fL : T₁.leaves → T₂)
-    (hf_tend : ∀ l : T₁.leaves, Tendsto (fun k ↦ f k l.1) atTop (𝓝 (fL l)))
-    (hf_le : ∀ k (l : T₁.leaves), fL l ≤ f k l.1) :
+    (hf_tend : ∀ l : T₁.leaves, Tendsto (fun k ↦ f k l.val) atTop (𝓝 (fL l)))
+    (hf_le : ∀ k (l : T₁.leaves), fL l ≤ f k l.val) :
     ∃ α : C(T₁, T₂),
       (∀ x : T₁, T₂ (α x) = T₁ x + ε) ∧
       (∀ (t : ℝ) (ht : 0 ≤ t) (x : T₁), α (T₁.iShift t ht x) = T₂.iShift t ht (α x)) ∧
@@ -414,30 +421,30 @@ private lemma exists_limitMap_of_interleaving_seq
     let hl := (T₁.exists_leaf_le x).choose_spec.1
     let hlx := (T₁.exists_leaf_le x).choose_spec.2
     T₂.iShift (T₁ x - T₁ l) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) (fL ⟨l, hl⟩)
-  have hα_lim : ∀ (x : T₁) (l : T₁.leaves) (hlx : l.1 ≤ x),
+  have hα_lim : ∀ (x : T₁) (l : T₁.leaves) (hlx : l.val ≤ x),
       Tendsto (fun k ↦ f k x) atTop
-        (𝓝 (T₂.iShift (T₁ x - T₁ l.1) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) (fL l))) := by
+        (𝓝 (T₂.iShift (T₁ x - T₁ l.val) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) (fL l))) := by
     intro x l hlx
-    have hx : x = T₁.iShift (T₁ x - T₁ l.1) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) l.1 :=
+    have hx : x = T₁.iShift (T₁ x - T₁ l.val) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) l.val :=
       (T₁.iShift_eq_of_le _ hlx (by ring)).symm
     refine ((continuous_iShift_const T₂ _ _).continuousAt.tendsto.comp
       (hf_tend l)).congr fun k ↦ ?_
     conv_rhs => rw [hx]
-    exact (hf_comm k _ _ l.1).symm
+    exact (hf_comm k _ _ l.val).symm
   have hα_tend_x : ∀ x : T₁, Tendsto (fun k ↦ f k x) atTop (𝓝 (αFun x)) := fun x ↦
     hα_lim x ⟨(T₁.exists_leaf_le x).choose, (T₁.exists_leaf_le x).choose_spec.1⟩
       (T₁.exists_leaf_le x).choose_spec.2
-  have hα_leaf_eq : ∀ (x : T₁) (l : T₁.leaves) (hlx : l.1 ≤ x),
-      αFun x = T₂.iShift (T₁ x - T₁ l.1) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) (fL l) :=
+  have hα_leaf_eq : ∀ (x : T₁) (l : T₁.leaves) (hlx : l.val ≤ x),
+      αFun x = T₂.iShift (T₁ x - T₁ l.val) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) (fL l) :=
     fun x l hlx ↦ tendsto_nhds_unique (hα_tend_x x) (hα_lim x l hlx)
   have hα_cont : Continuous αFun := by
-    let F : T₁.leaves → Set T₁ := fun l ↦ {y : T₁ | l.1 ≤ y}
+    let F : T₁.leaves → Set T₁ := fun l ↦ {y : T₁ | l.val ≤ y}
     refine (locallyFinite_of_finite F).continuous
       (Set.eq_univ_iff_forall.mpr fun y ↦ let ⟨l, hl, hly⟩ := T₁.exists_leaf_le y
         Set.mem_iUnion.mpr ⟨⟨l, hl⟩, hly⟩)
       (fun l ↦ T₁.isClosed_le.preimage (continuous_const.prodMk continuous_id))
       (fun l ↦ ?_)
-    let g : T₁ → T₂ := fun y ↦ T₂.iShift (max (T₁ y - T₁ l.1) 0) (le_max_right _ _) (fL l)
+    let g : T₁ → T₂ := fun y ↦ T₂.iShift (max (T₁ y - T₁ l.val) 0) (le_max_right _ _) (fL l)
     have hg_cont : Continuous g := T₂.continuous_iShift.comp
       ((((T₁.continuous.sub continuous_const).max continuous_const).subtype_mk
         (fun _ ↦ le_max_right _ _)).prodMk continuous_const)
@@ -455,16 +462,16 @@ private lemma exists_limitMap_of_interleaving_seq
       ((continuous_iShift_const T₂ t ht).continuousAt.tendsto.comp (hα_tend_x x))
   refine ⟨α, hα_toFun, hα_comm, fun k x ↦ ?_⟩
   let l : T₁.leaves := ⟨(T₁.exists_leaf_le x).choose, (T₁.exists_leaf_le x).choose_spec.1⟩
-  have hlx : l.1 ≤ x := (T₁.exists_leaf_le x).choose_spec.2
-  have hx : x = T₁.iShift (T₁ x - T₁ l.1) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) l.1 :=
+  have hlx : l.val ≤ x := (T₁.exists_leaf_le x).choose_spec.2
+  have hx : x = T₁.iShift (T₁ x - T₁ l.val) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) l.val :=
     (T₁.iShift_eq_of_le _ hlx (by ring)).symm
   have h2 : f k x =
-      T₂.iShift (T₁ x - T₁ l.1) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) (f k l.1) := by
+      T₂.iShift (T₁ x - T₁ l.val) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) (f k l.val) := by
     conv_lhs => rw [hx]
-    exact hf_comm k _ _ l.1
+    exact hf_comm k _ _ l.val
   have hle : α x ≤ f k x := by
     change αFun x ≤ f k x
-    rw [show αFun x = T₂.iShift (T₁ x - T₁ l.1) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) (fL l)
+    rw [show αFun x = T₂.iShift (T₁ x - T₁ l.val) (sub_nonneg.mpr (T₁.monotone_toFun hlx)) (fL l)
       from rfl, h2]
     exact T₂.iShift_mono _ _ (hf_le k l)
   exact (T₂.iShift_eq_of_le (sub_nonneg.mpr (hε''_ge k)) hle
@@ -538,23 +545,23 @@ theorem exists_isInterleaving_of_interleavingDist (T₁ : MergeTree V₁) (T₂ 
     (isCompact_univ_pi fun _ ↦ T₂.isCompact_sublevel (A + E)).prod
       (isCompact_univ_pi fun _ ↦ T₁.isCompact_sublevel (A + E))
   let p : ℕ → (T₁.leaves → T₂) × (T₂.leaves → T₁) :=
-    fun k ↦ (fun l ↦ α_seq k l.1, fun l' ↦ β_seq k l'.1)
+    fun k ↦ (fun l ↦ α_seq k l.val, fun l' ↦ β_seq k l'.val)
   have hp_mem : ∀ k : ℕ, p k ∈ K := fun k ↦ ⟨fun l _ ↦ by
-    change T₂ (α_seq k l.1) ≤ A + E
+    change T₂ (α_seq k l.val) ≤ A + E
     rw [(h_seq k).map_toFun_fwd]
-    exact add_le_add ((Finset.le_sup' T₁ l.2).trans (le_max_left _ _)) (hε_seq_le k),
+    exact add_le_add ((Finset.le_sup' T₁ l.property).trans (le_max_left _ _)) (hε_seq_le k),
     fun l' _ ↦ by
-      change T₁ (β_seq k l'.1) ≤ A + E
+      change T₁ (β_seq k l'.val) ≤ A + E
       rw [(h_seq k).map_toFun_bwd]
-      exact add_le_add ((Finset.le_sup' T₂ l'.2).trans (le_max_right _ _)) (hε_seq_le k)⟩
+      exact add_le_add ((Finset.le_sup' T₂ l'.property).trans (le_max_right _ _)) (hε_seq_le k)⟩
   obtain ⟨⟨αL, βL⟩, -, φ, hφ, hp_tend⟩ := hK.tendsto_subseq hp_mem
   let ε' : ℕ → ℝ := fun k ↦ ε_seq (φ k)
   let α' : ℕ → C(T₁, T₂) := fun k ↦ α_seq (φ k)
   let β' : ℕ → C(T₂, T₁) := fun k ↦ β_seq (φ k)
   have hε'_tend : Tendsto ε' atTop (𝓝 ε) := hε_seq_tend.comp hφ.tendsto_atTop
-  have hfst_tend : Tendsto (fun k l ↦ α' k l.1) atTop (𝓝 αL) :=
+  have hfst_tend : Tendsto (fun k l ↦ α' k l.val) atTop (𝓝 αL) :=
     (continuous_fst.tendsto (αL, βL)).comp hp_tend
-  have hsnd_tend : Tendsto (fun k l' ↦ β' k l'.1) atTop (𝓝 βL) :=
+  have hsnd_tend : Tendsto (fun k l' ↦ β' k l'.val) atTop (𝓝 βL) :=
     (continuous_snd.tendsto (αL, βL)).comp hp_tend
   have hαL_le := eventually_limit_le_seq T₁ T₂ hε'_tend (fun k ↦ (hε_seq_gt (φ k)).le)
     (fun k ↦ (h_seq (φ k)).map_toFun_fwd) αL (tendsto_pi_nhds.mp hfst_tend)
@@ -728,7 +735,7 @@ private lemma iShift_shiftHeight (T : MergeTree V) (c t : ℝ) (ht : 0 ≤ t) (x
     T.interleavingDist (T.shiftHeight c) = |c| := by
   refine le_antisymm ?_ ?_
   · rcases le_total 0 c with hc | hc
-    · let α : C(T, T.shiftHeight c) := (T.shiftHeightHomeomorph c : C(T, T.shiftHeight c))
+    · let α : C(T, T.shiftHeight c) := (T.shiftHeightHomeomorph c).toContinuousMap
       let β : C(T.shiftHeight c, T) :=
         ⟨fun x' ↦ T.iShift (2 * c) (mul_nonneg zero_le_two hc)
             ((T.shiftHeightHomeomorph c).symm x'),
@@ -754,8 +761,7 @@ private lemma iShift_shiftHeight (T : MergeTree V) (c t : ℝ) (ht : 0 ≤ t) (x
         ⟨fun x ↦ T.shiftHeightHomeomorph c (T.iShift (2 * (-c)) (mul_nonneg zero_le_two hnc) x),
           (T.shiftHeightHomeomorph c).continuous.comp
             (continuous_iShift_const T (2 * (-c)) (mul_nonneg zero_le_two hnc))⟩
-      let β : C(T.shiftHeight c, T) :=
-        ((T.shiftHeightHomeomorph c).symm : C(T.shiftHeight c, T))
+      let β : C(T.shiftHeight c, T) := (T.shiftHeightHomeomorph c).symm.toContinuousMap
       have h : T.IsInterleaving (T.shiftHeight c) (-c) α β :=
         { nonneg := hnc
           map_toFun_fwd := fun x ↦ by

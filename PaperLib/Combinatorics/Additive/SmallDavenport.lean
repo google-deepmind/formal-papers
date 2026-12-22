@@ -5,6 +5,7 @@ public import PaperLib.GroupTheory.FiniteAbelian.Davenport
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 
 import PaperLib.Combinatorics.Additive.CyclicGaoInverse
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.ZMod.Units
 
 /-!
@@ -78,6 +79,11 @@ cardinality of a product-one-free multiset over `G`, while the large Davenport c
   `Multiset.isMinimalProdOne_dihedral_three_witness`,
   `Group.three_le_smallDavenport_dihedral_three`,
   `Group.smallDavenport_add_one_le_largeDavenport_dihedral_three`
+
+## References
+
+* Guoqing Wang, Yang Zhao, *On Bass' conjecture of the small Davenport constant*,
+  arXiv:2502.13409 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -381,7 +387,7 @@ theorem IsProdOneFree.card_lt_natCard {G : Type*} [Group G] [Finite G] {S : Mult
     rw [← Nat.card_eq_fintype_card, Fintype.card_fin]
     change ¬ l.length < Nat.card G at hge
     omega
-  let pref : Fin (l.length + 1) → G := fun k ↦ (l.take k.1).prod
+  let pref : Fin (l.length + 1) → G := fun k ↦ (l.take k.val).prod
   obtain ⟨a, b, hab, hpref⟩ := Fintype.exists_ne_map_eq_of_card_lt pref hcard_lt
   suffices ∀ x y : Fin (l.length + 1), x < y → pref x = pref y → False by
     rcases lt_trichotomy a b with hlt | rfl | hgt
@@ -390,7 +396,7 @@ theorem IsProdOneFree.card_lt_natCard {G : Type*} [Group G] [Finite G] {S : Mult
     · exact this b a hgt hpref.symm
   intro x y hxy heq
   rcases list_take_append_extract l hxy (by omega) with ⟨m, hmne, _, hsplit, hmle⟩
-  have hprod : (l.take x.1).prod * m.prod = (l.take x.1).prod := by
+  have hprod : (l.take x.val).prod * m.prod = (l.take x.val).prod := by
     rw [← List.prod_append, ← hsplit]
     exact heq.symm
   have hm1 : m.prod = 1 := mul_left_cancel (hprod.trans (mul_one _).symm)
@@ -422,7 +428,7 @@ theorem isProdOneFree_ofList_iff_isOneProdFree {G : Type*} [CommMonoid G] {n : �
     have hUnodup : U.Nodup := nodup_of_le hU Finset.univ.nodup
     let S : Finset (Fin n) := ⟨U, hUnodup⟩
     have hSne : S.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hS0
       apply hTne
       have hU0 : U = 0 := congrArg Finset.val hS0
@@ -582,7 +588,7 @@ theorem IsMinimalProdOne.card_le_natCard {G : Type*} [Group G] [Finite G] {S : M
   have hcard_lt : Fintype.card G < Fintype.card (Fin l.length) := by
     rw [← Nat.card_eq_fintype_card, Fintype.card_fin]
     exact hl_gt
-  let pref : Fin l.length → G := fun k ↦ (l.take k.1).prod
+  let pref : Fin l.length → G := fun k ↦ (l.take k.val).prod
   obtain ⟨a, b, hab, hpref⟩ := Fintype.exists_ne_map_eq_of_card_lt pref hcard_lt
   suffices ∀ x y : Fin l.length, x < y → pref x = pref y → False by
     rcases lt_trichotomy a b with hlt | rfl | hgt'
@@ -591,8 +597,8 @@ theorem IsMinimalProdOne.card_le_natCard {G : Type*} [Group G] [Finite G] {S : M
     · exact this b a hgt' hpref.symm
   intro x y hxy heq
   rcases list_take_append_extract l hxy y.isLt.le with ⟨m, hmne, hmlen, hsplit, _⟩
-  let u := l.take x.1
-  let w := l.drop y.1
+  let u := l.take x.val
+  let w := l.drop y.val
   have hl_eq : l = u ++ m ++ w := by
     rw [← hsplit, List.take_append_drop]
   have hm1 : m.prod = 1 := by
@@ -614,7 +620,7 @@ theorem IsMinimalProdOne.card_le_natCard {G : Type*} [Group G] [Finite G] {S : M
     have hlen_l : l.length = u.length + m.length + w.length := by
       rw [hl_eq, List.length_append, List.length_append]
     simp only [List.length_append] at hlen_uw
-    have hylt : y.1 < l.length := y.isLt
+    have hylt : y.val < l.length := y.isLt
     omega
   rcases hS.2.2 (m : Multiset G) ((u ++ w : List G) : Multiset G) hdecomp
       ⟨m, rfl, hm1⟩ ⟨u ++ w, rfl, huw1⟩ with hm0 | huw0

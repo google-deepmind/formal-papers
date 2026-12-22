@@ -37,6 +37,11 @@ minimum-distance-bounded subspace with a list-recovery ball over an arbitrary fi
   `F`-subspace `W ≤ (ι → F)` of dimension at most `r` whose nonzero vectors have relative Hamming
   weight at least `δ > ε / 2` over an arbitrary field `F` intersects any `(δ - ε / 2)`-radius
   `ℓ`-list-recovery ball in a finite set of at most `(2 ℓ / ε) ^ r` points.
+
+## References
+
+* Ray Li, Nikhil Shagrithaya, *Near-Optimal List-Recovery of Linear Code Families*,
+  arXiv:2502.13877 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

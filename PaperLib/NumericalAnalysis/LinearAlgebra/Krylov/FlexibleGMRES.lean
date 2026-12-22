@@ -206,7 +206,7 @@ theorem IsFlexibleArnoldi.prefix {A : Matrix I I R} {k m : ℕ} (hkm : k ≤ m)
     have hlt : k + 1 ≤ (l : ℕ) := by
       by_contra hnot
       push Not at hnot
-      exact hl ⟨⟨l.1, hnot⟩, Finset.mem_univ _, Fin.ext rfl⟩
+      exact hl ⟨⟨l.val, hnot⟩, Finset.mem_univ _, Fin.ext rfl⟩
     rw [hH' l (Fin.castLE hkm j) (by simp; omega), mul_zero]
 
 /-- Concrete algebraic `[Nontrivial]` separation witnesses for `Matrix.IsFlexibleArnoldi` on
@@ -408,7 +408,7 @@ theorem IsFlexibleArnoldi.norm_linearResidual_fgmresUpdate_le_prefix
     WithLp.toLp 2 fun j : Fin m ↦
       if hj : (j : ℕ) < k then
         (fgmresCoeff (H.submatrix (Fin.castLE (Nat.succ_le_succ hkm)) (Fin.castLE hkm)) β).ofLp
-          ⟨j.1, hj⟩
+          ⟨j.val, hj⟩
       else 0
   have hZpad : Z.toEuclideanLin y_pad =
       (Z.submatrix id (Fin.castLE hkm)).toEuclideanLin
@@ -419,7 +419,7 @@ theorem IsFlexibleArnoldi.norm_linearResidual_fgmresUpdate_le_prefix
     refine Finset.sum_of_injOn (Fin.castLE hkm)
       (fun a _ b _ hab ↦ Fin.ext (by simpa [Fin.ext_iff] using hab))
       (fun _ _ ↦ Finset.mem_univ _) (fun j _ hj ↦ ?_) (fun j _ ↦ ?_)
-    · have hnot : ¬ (j : ℕ) < k := fun hlt ↦ hj ⟨⟨j.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩
+    · have hnot : ¬ (j : ℕ) < k := fun hlt ↦ hj ⟨⟨j.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩
       simp [y_pad, hnot]
     · simp [y_pad, j.isLt]
   rw [fgmresUpdate_def x₀ (Z.submatrix id (Fin.castLE hkm)), ← hZpad]

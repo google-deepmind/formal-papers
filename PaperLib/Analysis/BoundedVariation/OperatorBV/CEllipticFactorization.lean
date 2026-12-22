@@ -55,6 +55,8 @@ $\mathbb{C}$-elliptic constant-coefficient homogeneous first-order differential 
   53–77.
 * D. Breit, L. Diening, and F. Gmeineder, *On the trace operator for functions of bounded
   $\mathbb{A}$-variation*, *Analysis & PDE* **13** (2020), no. 2, 559–594.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -921,17 +923,17 @@ private theorem mem_smoothSubmodule_iff {d : ℕ} {f : EuclideanSpace ℝ (Fin d
 
 private theorem smoothSubmodule_sum_apply {d : ℕ} {ι : Type*} (s : Finset ι)
     (f : ι → smoothSubmodule d) (y : EuclideanSpace ℝ (Fin d)) :
-    (∑ i ∈ s, f i).1 y = ∑ i ∈ s, (f i).1 y := by
-  have h : (∑ i ∈ s, f i).1 = ∑ i ∈ s, (f i).1 := map_sum (smoothSubmodule d).subtype f s
+    (∑ i ∈ s, f i).val y = ∑ i ∈ s, (f i).val y := by
+  have h : (∑ i ∈ s, f i).val = ∑ i ∈ s, (f i).val := map_sum (smoothSubmodule d).subtype f s
   rw [h, Finset.sum_apply]
 
 private def coordDerivEnd (d : ℕ) (i : Fin d) : Module.End ℝ (smoothSubmodule d) where
-  toFun f := ⟨coordDeriv i f.1,
-    mem_smoothSubmodule_iff.mpr (contDiff_coordDeriv (mem_smoothSubmodule_iff.mp f.2) i)⟩
+  toFun f := ⟨coordDeriv i f.val,
+    mem_smoothSubmodule_iff.mpr (contDiff_coordDeriv (mem_smoothSubmodule_iff.mp f.property) i)⟩
   map_add' f g := Subtype.ext <| funext fun x ↦
-    coordDeriv_add ((mem_smoothSubmodule_iff.mp f.2).differentiable (by simp) x)
-      ((mem_smoothSubmodule_iff.mp g.2).differentiable (by simp) x) i
-  map_smul' c f := Subtype.ext <| funext fun x ↦ coordDeriv_smul_const c f.1 i x
+    coordDeriv_add ((mem_smoothSubmodule_iff.mp f.property).differentiable (by simp) x)
+      ((mem_smoothSubmodule_iff.mp g.property).differentiable (by simp) x) i
+  map_smul' c f := Subtype.ext <| funext fun x ↦ coordDeriv_smul_const c f.val i x
 
 private theorem matrix_mul_actVec {N k : ℕ} {R M : Type*} [CommSemiring R] [AddCommGroup M]
     [Module R M] (S : Subalgebra R (Module.End R M)) (P : Matrix (Fin N) (Fin k) S)
@@ -946,11 +948,11 @@ private theorem eval_prod_X_smooth {d : ℕ}
     (evS : MvPolynomial (Fin d) ℝ →+* S)
     (hX : ∀ i : Fin d, S.val (evS (MvPolynomial.X i)) = coordDerivEnd d i) :
     ∀ {n : ℕ} (t : Fin n → Fin d) (f : smoothSubmodule d),
-      (S.val (evS (∏ a : Fin n, MvPolynomial.X (t a))) f).1 = tupleCoordDeriv t f.1
+      (S.val (evS (∏ a : Fin n, MvPolynomial.X (t a))) f).val = tupleCoordDeriv t f.val
   | 0, t, f => by simp
   | n + 1, t, f => by
     rw [Fin.prod_univ_succ, RingHom.map_mul, map_mul S.val, mul_apply_eq_comp, hX (t 0)]
-    change coordDeriv (t 0) (S.val (evS (∏ a : Fin n, MvPolynomial.X (t a.succ))) f).1 = _
+    change coordDeriv (t 0) (S.val (evS (∏ a : Fin n, MvPolynomial.X (t a.succ))) f).val = _
     rw [eval_prod_X_smooth S evS hX (fun i ↦ t i.succ) f, tupleCoordDeriv_succ]
     rfl
 
@@ -1137,7 +1139,7 @@ theorem exists_cElliptic_tupleCoordDeriv_factorization {d : ℕ} {V W : Type*}
   have hcomm : (Set.range D).Pairwise Commute := by
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ _
     ext f x
-    exact coordDeriv_comm (mem_smoothSubmodule_iff.mp f.2) i j x
+    exact coordDeriv_comm (mem_smoothSubmodule_iff.mp f.property) i j x
   let S := Algebra.adjoin ℝ (Set.range D)
   let _ : IsMulCommutative S := Algebra.isMulCommutative_adjoin ℝ hcomm
   let _ : CommRing S := { mul_comm := mul_comm }
@@ -1157,7 +1159,7 @@ theorem exists_cElliptic_tupleCoordDeriv_factorization {d : ℕ} {V W : Type*}
       ∑ l : Fin N, S.val (evS (M_mv j l)) (u_coord l) = Au_coord j := by
     ext y
     have hterm (l : Fin N) :
-        (S.val (evS (M_mv j l)) (u_coord l)).1 y =
+        (S.val (evS (M_mv j l)) (u_coord l)).val y =
           ∑ i : Fin d, aCoeff i j l * ⟪bV l, coordDeriv i u y⟫_ℝ := by
       have hevM : evS (M_mv j l) = ∑ i : Fin d,
           algebraMap ℝ S (aCoeff i j l) *
@@ -1189,7 +1191,7 @@ theorem exists_cElliptic_tupleCoordDeriv_factorization {d : ℕ} {V W : Type*}
     rw [hprod, hQ_mul s] at hmat
     have hlhs : (∑ l : Fin N, S.val ((((∏ a : Fin m,
         (MvPolynomial.X (s a) : MvPolynomial (Fin d) ℝ)) •
-          (1 : Matrix (Fin N) (Fin N) (MvPolynomial (Fin d) ℝ))).map evS) i l) (u_coord l)).1 z =
+          (1 : Matrix (Fin N) (Fin N) (MvPolynomial (Fin d) ℝ))).map evS) i l) (u_coord l)).val z =
         ⟪bV i, tupleCoordDeriv s u z⟫_ℝ := by
       rw [Finset.sum_eq_single i]
       · simp only [Matrix.map_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one]
@@ -1199,13 +1201,13 @@ theorem exists_cElliptic_tupleCoordDeriv_factorization {d : ℕ} {V W : Type*}
         simp [Matrix.map_apply, Matrix.smul_apply, Matrix.one_apply_ne (Ne.symm hli)]
       · intro hi; exact absurd (Finset.mem_univ i) hi
     have hrhs : (∑ j : Fin k, S.val (((Q s).map evS) i j)
-          (∑ l : Fin N, S.val ((M_mv.map evS) j l) (u_coord l))).1 z =
+          (∑ l : Fin N, S.val ((M_mv.map evS) j l) (u_coord l))).val z =
         ∑ r : Fin (m - 1) → Fin d, ∑ j : Fin k,
           Ccoeff s r i j * ⟪bW j, tupleCoordDeriv r (firstOrderApply A u) z⟫_ℝ := by
       simp_rw [Matrix.map_apply, hM_act]
       rw [smoothSubmodule_sum_apply]
       have hQj (j : Fin k) :
-          (S.val (evS (Q s i j)) (Au_coord j)).1 z =
+          (S.val (evS (Q s i j)) (Au_coord j)).val z =
             ∑ r : Fin (m - 1) → Fin d,
               Ccoeff s r i j * ⟪bW j, tupleCoordDeriv r (firstOrderApply A u) z⟫_ℝ := by
         conv_lhs => rw [homPoly_eq_sum_tupleCoeff (hQ_hom s i j)]
@@ -1217,14 +1219,14 @@ theorem exists_cElliptic_tupleCoordDeriv_factorization {d : ℕ} {V W : Type*}
           simp [evS]
         rw [hC, Module.algebraMap_end_apply]
         change Ccoeff s r i j *
-          (S.val (evS (∏ a : Fin (m - 1), MvPolynomial.X (r a))) (Au_coord j)).1 z = _
+          (S.val (evS (∏ a : Fin (m - 1), MvPolynomial.X (r a))) (Au_coord j)).val z = _
         rw [eval_prod_X_smooth S evS hX r (Au_coord j)]
         congr 1
         exact tupleCoordDeriv_comp_clm (innerSL ℝ (bW j)) (contDiff_firstOrderApply A hu) r z
       simp_rw [hQj]
       rw [Finset.sum_comm]
     rw [← hlhs, ← hrhs]
-    exact congrArg (fun f : smoothSubmodule d ↦ f.1 z) hmat
+    exact congrArg (fun f : smoothSubmodule d ↦ f.val z) hmat
   conv_lhs => rw [← bV.sum_repr' (tupleCoordDeriv s u z)]
   simp_rw [hcoord, Finset.sum_smul]
   rw [Finset.sum_comm]

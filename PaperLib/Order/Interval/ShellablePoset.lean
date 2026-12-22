@@ -51,6 +51,11 @@ Björner's theorem on thin shellable posets).
   `Order.isShellable_orderComplex_Ioo_finset_fin_three`, `Order.not_isThinPoset_threeDiamond`,
   `Order.not_isWeakPseudomanifold_orderComplex_threeDiamond`,
   `Order.not_isShellable_orderComplex_bool_sum`.
+
+## References
+
+* Huanchen Bao, Xuhua He, *Product structure and regularity theorem for totally nonnegative flag
+  varieties*, arXiv:2203.02137 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,15 +138,15 @@ theorem IsShellable.isPseudomanifold_of_isWeakPseudomanifold
   obtain ⟨m, F, hF, rfl⟩ := isShellable_iff.mp hshell
   obtain ⟨hFcard, hFshell⟩ := isShellingOrder_iff_finset.mp hF
   let Facet := {σ : Finset ι // σ ∈ ofFacets F ∧ σ.card = d + 1}
-  let R : Facet → Facet → Prop := fun a b ↦ RidgeAdjacent d a.1 b.1
+  let R : Facet → Facet → Prop := fun a b ↦ RidgeAdjacent d a.val b.val
   have hmem : ∀ j : Fin m, F j ∈ ofFacets F ∧ (F j).card = d + 1 := fun j ↦
     ⟨mem_ofFacets_iff.mpr ⟨Finset.card_pos.mp (by rw [hFcard j]; omega), j, Finset.Subset.rfl⟩,
       hFcard j⟩
-  have hfind : ∀ σ : Facet, ∃ j : Fin m, σ.1 = F j := fun σ ↦ by
-    obtain ⟨_, j, hj⟩ := mem_ofFacets_iff.mp σ.2.1
-    exact ⟨j, Finset.eq_of_subset_of_card_le hj (by rw [σ.2.2, hFcard j])⟩
+  have hfind : ∀ σ : Facet, ∃ j : Fin m, σ.val = F j := fun σ ↦ by
+    obtain ⟨_, j, hj⟩ := mem_ofFacets_iff.mp σ.property.1
+    exact ⟨j, Finset.eq_of_subset_of_card_le hj (by rw [σ.property.2, hFcard j])⟩
   obtain ⟨j₁, hj₁⟩ := hfind σ₁; obtain ⟨j₂, hj₂⟩ := hfind σ₂
-  have hm : 0 < m := Nat.zero_lt_of_lt j₁.2
+  have hm : 0 < m := Nat.zero_lt_of_lt j₁.isLt
   let f₀ : Facet := ⟨F ⟨0, hm⟩, hmem ⟨0, hm⟩⟩
   have hreach : ∀ n (hn : n < m), Relation.ReflTransGen R f₀ ⟨F ⟨n, hn⟩, hmem ⟨n, hn⟩⟩ := by
     intro n; induction n using Nat.strong_induction_on with
@@ -149,7 +154,7 @@ theorem IsShellable.isPseudomanifold_of_isWeakPseudomanifold
       intro hn; rcases Nat.eq_zero_or_pos n with rfl | hn_pos
       · exact .refl
       · obtain ⟨k, x, hkj, hxj, _, hker⟩ := hFshell ⟨0, hm⟩ ⟨n, hn⟩ hn_pos
-        refine (ih k.1 hkj k.2).tail (ridgeAdjacent_iff_card_inter.mpr
+        refine (ih k.val hkj k.isLt).tail (ridgeAdjacent_iff_card_inter.mpr
           ⟨fun heq ↦ hkj.ne (hF.injective heq), ?_⟩)
         rw [hker, Finset.card_erase_of_mem hxj, hFcard ⟨n, hn⟩]; omega
   have hsymm : ∀ a b : Facet, Relation.ReflTransGen R a b → Relation.ReflTransGen R b a := by
@@ -157,8 +162,8 @@ theorem IsShellable.isPseudomanifold_of_isWeakPseudomanifold
     | refl => exact .refl
     | @tail _ _ _ hyz ih => exact (Relation.ReflTransGen.single (r := R) hyz.symm).trans ih
   exact (hsymm f₀ σ₁ ((Subtype.ext hj₁.symm : (⟨F j₁, hmem j₁⟩ : Facet) = σ₁) ▸
-    hreach j₁.1 j₁.2)).trans ((Subtype.ext hj₂.symm : (⟨F j₂, hmem j₂⟩ : Facet) = σ₂) ▸
-      hreach j₂.1 j₂.2)
+    hreach j₁.val j₁.isLt)).trans ((Subtype.ext hj₂.symm : (⟨F j₂, hmem j₂⟩ : Facet) = σ₂) ▸
+      hreach j₂.val j₂.isLt)
 
 end Transport
 end PreAbstractSimplicialComplex
@@ -239,7 +244,7 @@ variable {P Q : Type*} [PartialOrder P] [PartialOrder Q]
 @[instance_reducible]
 def gradeOrderOrdConnected [GradeOrder ℕ P] {s : Set P} (hs : s.OrdConnected) :
     GradeOrder ℕ s :=
-  GradeOrder.liftRight Subtype.val (Subtype.strictMono_coe _) fun _ _ h ↦
+  GradeOrder.liftRight Subtype.val (Subtype.val_strictMono _) fun _ _ h ↦
     h.image (OrderEmbedding.subtype _) (by simpa [Subtype.range_coe] using hs)
 
 /-- The grade on an order-connected subposet equals the ambient grade. -/
@@ -444,13 +449,13 @@ theorem isThinPoset_prod_iff [Nonempty P] [Nonempty Q] [GradeOrder ℕ P] [Grade
     have hs : ({p : P × Q | p.2 = q₀}).OrdConnected :=
       ⟨fun _ hp _ hr _ hz ↦ le_antisymm (hz.2.2.trans hr.le) (hp.ge.trans hz.1.2)⟩
     let _ : GradeOrder ℕ {p : P × Q | p.2 = q₀} := gradeOrderOrdConnected hs
-    exact (OrderIso.isThinPoset_iff ⟨⟨fun x ↦ ⟨(x, q₀), rfl⟩, fun p ↦ p.1.1, fun _ ↦ rfl,
+    exact (OrderIso.isThinPoset_iff ⟨⟨fun x ↦ ⟨(x, q₀), rfl⟩, fun p ↦ p.val.1, fun _ ↦ rfl,
       fun ⟨⟨_, _⟩, h⟩ ↦ Subtype.ext (Prod.ext rfl h.symm)⟩, by simp⟩).mpr (hPQ.ordConnected hs)
   · obtain ⟨p₀⟩ := ‹Nonempty P›
     have hs : ({p : P × Q | p.1 = p₀}).OrdConnected :=
       ⟨fun _ hp _ hr _ hz ↦ le_antisymm (hz.2.1.trans hr.le) (hp.ge.trans hz.1.1)⟩
     let _ : GradeOrder ℕ {p : P × Q | p.1 = p₀} := gradeOrderOrdConnected hs
-    exact (OrderIso.isThinPoset_iff ⟨⟨fun y ↦ ⟨(p₀, y), rfl⟩, fun p ↦ p.1.2, fun _ ↦ rfl,
+    exact (OrderIso.isThinPoset_iff ⟨⟨fun y ↦ ⟨(p₀, y), rfl⟩, fun p ↦ p.val.2, fun _ ↦ rfl,
       fun ⟨⟨_, _⟩, h⟩ ↦ Subtype.ext (Prod.ext h.symm rfl)⟩, by simp⟩).mpr (hPQ.ordConnected hs)
 
 /-- For every type `α`, the Boolean lattice `Finset α` is a thin `ℕ`-graded poset. -/
@@ -565,9 +570,9 @@ theorem mem_map_orderComplex_subtype_iff [DecidableEq P] (s : Set P) {τ : Finse
     refine ⟨⟨hσ.1.image _, fun a ha b hb ↦ ?_⟩, fun a ha ↦ ?_⟩
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp ha; obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hb
       exact hσ.2 x hx y hy
-    · obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp ha; exact x.2
+    · obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp ha; exact x.property
   · rintro ⟨⟨hτne, hτch⟩, hτs⟩
-    let σ : Finset s := τ.attach.image fun a ↦ ⟨a.1, hτs a.2⟩
+    let σ : Finset s := τ.attach.image fun a ↦ ⟨a.val, hτs a.property⟩
     have himg : σ.image Subtype.val = τ := by
       ext a; simp only [σ, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
       exact ⟨fun ⟨_, _, ⟨_, hb, hbe⟩, ha⟩ ↦ by subst ha; cases hbe; exact hb,
@@ -575,8 +580,8 @@ theorem mem_map_orderComplex_subtype_iff [DecidableEq P] (s : Set P) {τ : Finse
     obtain ⟨a, ha⟩ := hτne; refine ⟨σ, ?_, himg⟩
     rw [_root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex, mem_orderComplex_iff']
     exact ⟨⟨⟨a, hτs ha⟩, Finset.mem_image.mpr ⟨⟨a, ha⟩, Finset.mem_attach _ _, rfl⟩⟩,
-      fun u hu v hv ↦ hτch u.1 (himg ▸ Finset.mem_image_of_mem Subtype.val hu)
-        v.1 (himg ▸ Finset.mem_image_of_mem Subtype.val hv)⟩
+      fun u hu v hv ↦ hτch u.val (himg ▸ Finset.mem_image_of_mem Subtype.val hu)
+        v.val (himg ▸ Finset.mem_image_of_mem Subtype.val hv)⟩
 
 end OrderComplexTransport
 
@@ -601,7 +606,7 @@ theorem link_orderComplex_Ici_eq_map_Ioi [DecidableEq P] (x : P) :
     · obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp ha; obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hb
       exact hunion.2 u (Finset.mem_union_left _ hu) v (Finset.mem_union_left _ hv)
     · obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp ha
-      exact u.2.lt_of_ne fun h ↦ Finset.disjoint_left.mp hdisj hu
+      exact u.property.lt_of_ne fun h ↦ Finset.disjoint_left.mp hdisj hu
         (Finset.mem_singleton.mpr (Subtype.ext h.symm))
   · rintro ⟨hτ, hτIoi⟩
     obtain ⟨σ, hσ, hEq⟩ := PreAbstractSimplicialComplex.mem_map_iff.mp
@@ -614,8 +619,8 @@ theorem link_orderComplex_Ici_eq_map_Ioi [DecidableEq P] (x : P) :
       mem_orderComplex_iff'.mpr ⟨hσ.1.mono Finset.subset_union_left, fun a ha b hb ↦ ?_⟩⟩, hEq⟩
     rcases Finset.mem_union.mp ha with haσ | ha0 <;> rcases Finset.mem_union.mp hb with hbσ | hb0
     · exact hσ.2 a haσ b hbσ
-    · exact (Finset.mem_singleton.mp hb0).symm ▸ Or.inr a.2
-    · exact (Finset.mem_singleton.mp ha0).symm ▸ Or.inl b.2
+    · exact (Finset.mem_singleton.mp hb0).symm ▸ Or.inr a.property
+    · exact (Finset.mem_singleton.mp ha0).symm ▸ Or.inl b.property
     · rw [Finset.mem_singleton.mp ha0, Finset.mem_singleton.mp hb0]; exact Or.inl le_rfl
 
 /-- In a bounded poset, the simplicial link of `{⊥, ⊤}` in `orderComplex P` coincides with the
@@ -807,13 +812,13 @@ private lemma lift_chain_to_subtype [DecidableEq P] {s : Set P} {σ : Finset s} 
     (hτ₀_ch : IsChain (· ≤ ·) (τ₀ : Set P)) :
     ∃ τ : Finset s, σ ⊆ τ ∧ IsChain (· ≤ ·) (τ : Set s) ∧ τ.card = τ₀.card ∧
       τ.image Subtype.val = τ₀ := by
-  let τ : Finset s := τ₀.attach.image fun a ↦ ⟨a.1, hτ₀_sub a.1 a.2⟩
+  let τ : Finset s := τ₀.attach.image fun a ↦ ⟨a.val, hτ₀_sub a.val a.property⟩
   have hτ_img : τ.image Subtype.val = τ₀ := by
     ext a; simp only [τ, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
     exact ⟨fun ⟨_, _, ⟨_, hb, hbe⟩, ha⟩ ↦ by subst ha; cases hbe; exact hb,
       fun ha ↦ ⟨a, hτ₀_sub a ha, ⟨a, ha, rfl⟩, rfl⟩⟩
   refine ⟨τ, fun u hu ↦ Finset.mem_image.mpr
-      ⟨⟨u.1, hσ_sub (Finset.mem_image_of_mem Subtype.val hu)⟩, Finset.mem_attach _ _,
+      ⟨⟨u.val, hσ_sub (Finset.mem_image_of_mem Subtype.val hu)⟩, Finset.mem_attach _ _,
         Subtype.ext rfl⟩,
     fun a ha b hb hab ↦ hτ₀_ch (hτ_img ▸ Finset.mem_image_of_mem Subtype.val ha)
       (hτ_img ▸ Finset.mem_image_of_mem Subtype.val hb) (Subtype.coe_ne_coe.mpr hab),
@@ -829,19 +834,20 @@ theorem isPure_orderComplex_Ioo [GradeOrder ℕ P] (x y : P) :
   rw [_root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
     mem_orderComplex_iff] at hσ
   obtain ⟨z₀, _⟩ := hσ.1
-  have := grade_strictMono (𝕆 := ℕ) z₀.2.1; have := grade_strictMono (𝕆 := ℕ) z₀.2.2
+  have := grade_strictMono (𝕆 := ℕ) z₀.property.1; have := grade_strictMono (𝕆 := ℕ) z₀.property.2
   obtain ⟨τP, hsubP, hτPch, hτPIcc, hxτ, hyτ, hτPcard⟩ :=
-    exists_extension_chain_Icc (σ := σ.image Subtype.val) (z₀.2.1.le.trans z₀.2.2.le)
-      (by simpa only [Finset.coe_image] using (Subtype.mono_coe _).isChain_image hσ.2)
-      fun a ha ↦ by obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp ha; exact ⟨u.2.1.le, u.2.2.le⟩
+    exists_extension_chain_Icc (σ := σ.image Subtype.val) (z₀.property.1.le.trans z₀.property.2.le)
+      (by simpa only [Finset.coe_image] using (Subtype.val_monotone _).isChain_image hσ.2)
+      fun a ha ↦ by obtain ⟨u, _, rfl⟩ :=
+          Finset.mem_image.mp ha; exact ⟨u.property.1.le, u.property.2.le⟩
   obtain ⟨τ, hστ, hτch, hτcard, _⟩ := lift_chain_to_subtype (s := Set.Ioo x y) (σ := σ)
     (τ₀ := (τP.erase x).erase y)
     (fun a ha ↦ let ⟨hay, ha'⟩ := Finset.mem_erase.mp ha; let ⟨hax, haτ⟩ := Finset.mem_erase.mp ha'
       ⟨(hτPIcc a haτ).1.lt_of_ne (Ne.symm hax), (hτPIcc a haτ).2.lt_of_ne hay⟩)
     (fun a ha ↦ by
       obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp ha
-      exact Finset.mem_erase.mpr ⟨u.2.2.ne, Finset.mem_erase.mpr
-        ⟨u.2.1.ne', hsubP (Finset.mem_image_of_mem Subtype.val hu)⟩⟩)
+      exact Finset.mem_erase.mpr ⟨u.property.2.ne, Finset.mem_erase.mpr
+        ⟨u.property.1.ne', hsubP (Finset.mem_image_of_mem Subtype.val hu)⟩⟩)
     (hτPch.mono fun _ ha ↦ Finset.erase_subset x τP (Finset.erase_subset y _ ha))
   have hy_er : y ∈ τP.erase x := Finset.mem_erase.mpr ⟨fun h ↦ by subst h; omega, hyτ⟩
   exact ⟨τ, mem_orderComplex_iff.mpr ⟨hσ.1.mono hστ, hτch⟩, hστ,
@@ -857,18 +863,18 @@ theorem isPure_orderComplex_Ioi [OrderTop P] [GradeOrder ℕ P] (x : P) :
   rw [_root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
     mem_orderComplex_iff] at hσ
   obtain ⟨z₀, _⟩ := hσ.1
-  have := grade_strictMono (𝕆 := ℕ) z₀.2; have := grade_mono (𝕆 := ℕ) (le_top : z₀.1 ≤ ⊤)
+  have := grade_strictMono (𝕆 := ℕ) z₀.property; have := grade_mono (𝕆 := ℕ) (le_top : z₀.val ≤ ⊤)
   obtain ⟨τP, hsubP, hτPch, hτPIcc, hxτ, _, hτPcard⟩ :=
     exists_extension_chain_Icc (σ := σ.image Subtype.val) (le_top : x ≤ ⊤)
-      (by simpa only [Finset.coe_image] using (Subtype.mono_coe _).isChain_image hσ.2)
-      fun a ha ↦ by obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp ha; exact ⟨u.2.le, le_top⟩
+      (by simpa only [Finset.coe_image] using (Subtype.val_monotone _).isChain_image hσ.2)
+      fun a ha ↦ by obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp ha; exact ⟨u.property.le, le_top⟩
   obtain ⟨τ, hστ, hτch, hτcard, _⟩ :=
     lift_chain_to_subtype (s := Set.Ioi x) (σ := σ) (τ₀ := τP.erase x)
       (fun a ha ↦ let ⟨hax, haτ⟩ := Finset.mem_erase.mp ha
         (hτPIcc a haτ).1.lt_of_ne (Ne.symm hax))
       (fun a ha ↦ by
         obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp ha
-        exact Finset.mem_erase.mpr ⟨u.2.ne', hsubP (Finset.mem_image_of_mem Subtype.val hu)⟩)
+        exact Finset.mem_erase.mpr ⟨u.property.ne', hsubP (Finset.mem_image_of_mem Subtype.val hu)⟩)
       (hτPch.mono fun _ ha ↦ Finset.erase_subset x τP ha)
   exact ⟨τ, mem_orderComplex_iff.mpr ⟨hσ.1.mono hστ, hτch⟩, hστ,
     by rw [hτcard, Finset.card_erase_of_mem hxτ, hτPcard]; omega⟩
@@ -1107,16 +1113,16 @@ theorem IsThinPoset.encard_incidentFacets_orderComplex_Ioo [GradeOrder ℕ P] (h
   have hd_pos : 1 ≤ d := hρ.one_le
   obtain ⟨hρK, hρcard⟩ := PreAbstractSimplicialComplex.isRidge_iff.mp hρ
   obtain ⟨z₀, _⟩ := (mem_orderComplex_iff.mp hρK).1
-  have hxy : x ≤ y := z₀.2.1.le.trans z₀.2.2.le
-  have := grade_strictMono (𝕆 := ℕ) z₀.2.1; have := grade_strictMono (𝕆 := ℕ) z₀.2.2
+  have hxy : x ≤ y := z₀.property.1.le.trans z₀.property.2.le
+  have := grade_strictMono (𝕆 := ℕ) z₀.property.1; have := grade_strictMono (𝕆 := ℕ) z₀.property.2
   let _ : Fact (x ≤ y) := ⟨hxy⟩
   let _ : GradeOrder ℕ (Set.Icc x y) := gradeOrderOrdConnected Set.ordConnected_Icc
   let emb : Set.Ioo x y ↪o Set.Icc x y :=
-    OrderEmbedding.ofMapLEIff (fun u ↦ ⟨u.1, u.2.1.le, u.2.2.le⟩) fun _ _ ↦ Iff.rfl
+    OrderEmbedding.ofMapLEIff (fun u ↦ ⟨u.val, u.property.1.le, u.property.2.le⟩) fun _ _ ↦ Iff.rfl
   have hbot_not : ∀ τ : Finset (Set.Ioo x y), (⊥ : Set.Icc x y) ∉ τ.image emb := fun τ hm ↦
-    let ⟨u, _, hu⟩ := Finset.mem_image.mp hm; u.2.1.ne' (congrArg Subtype.val hu)
+    let ⟨u, _, hu⟩ := Finset.mem_image.mp hm; u.property.1.ne' (congrArg Subtype.val hu)
   have htop_not : ∀ τ : Finset (Set.Ioo x y), (⊤ : Set.Icc x y) ∉ τ.image emb := fun τ hm ↦
-    let ⟨u, _, hu⟩ := Finset.mem_image.mp hm; u.2.2.ne (congrArg Subtype.val hu)
+    let ⟨u, _, hu⟩ := Finset.mem_image.mp hm; u.property.2.ne (congrArg Subtype.val hu)
   have hbt_ne : (⊥ : Set.Icc x y) ≠ ⊤ := fun h ↦ by
     have : x = y := congrArg Subtype.val h; subst this; omega
   let lift : Finset (Set.Ioo x y) → Finset (Set.Icc x y) := fun τ ↦
@@ -1156,16 +1162,16 @@ theorem IsThinPoset.encard_incidentFacets_orderComplex_Ioo [GradeOrder ℕ P] (h
       (fun a ha ↦ by
         obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp ha
         obtain ⟨hat, hu'⟩ := Finset.mem_erase.mp hu; obtain ⟨hab, _⟩ := Finset.mem_erase.mp hu'
-        exact ⟨u.2.1.lt_of_ne fun h ↦ hab (Subtype.ext h.symm),
-          u.2.2.lt_of_ne fun h ↦ hat (Subtype.ext h)⟩)
+        exact ⟨u.property.1.lt_of_ne fun h ↦ hab (Subtype.ext h.symm),
+          u.property.2.lt_of_ne fun h ↦ hat (Subtype.ext h)⟩)
       (fun a ha ↦ by
         obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp ha
         have hu' := hρσ' (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
           (Finset.mem_image_of_mem emb hu)))
-        exact Finset.mem_image.mpr ⟨emb u, Finset.mem_erase.mpr ⟨fun h ↦ u.2.2.ne
+        exact Finset.mem_image.mpr ⟨emb u, Finset.mem_erase.mpr ⟨fun h ↦ u.property.2.ne
           (congrArg Subtype.val h), Finset.mem_erase.mpr
-            ⟨fun h ↦ u.2.1.ne' (congrArg Subtype.val h), hu'⟩⟩, rfl⟩)
-      (by simpa only [σ₀, Finset.coe_image] using ((Subtype.mono_coe _).isChain_image
+            ⟨fun h ↦ u.property.1.ne' (congrArg Subtype.val h), hu'⟩⟩, rfl⟩)
+      (by simpa only [σ₀, Finset.coe_image] using ((Subtype.val_monotone _).isChain_image
         ((mem_orderComplex_iff.mp hσ').2.mono fun _ ha ↦
           Finset.erase_subset ⊥ σ' (Finset.erase_subset ⊤ _ ha))))
     have hσ_emb : σ.image emb = (σ'.erase ⊥).erase ⊤ :=
@@ -1223,13 +1229,13 @@ theorem IsThinPoset.isWeakPseudomanifold_orderComplex_Ioi [OrderTop P] [GradeOrd
       ⟨isPure_orderComplex_Ioi x, fun ρ hρ ↦ ?_⟩)
   obtain ⟨hρK, hρcard⟩ := PreAbstractSimplicialComplex.isRidge_iff.mp hρ
   obtain ⟨z₀, _⟩ := (mem_orderComplex_iff.mp hρK).1
-  have := grade_strictMono (𝕆 := ℕ) z₀.2; have := grade_mono (𝕆 := ℕ) (le_top : z₀.1 ≤ ⊤)
+  have := grade_strictMono (𝕆 := ℕ) z₀.property; have := grade_mono (𝕆 := ℕ) (le_top : z₀.val ≤ ⊤)
   let _ : Fact (x ≤ (⊤ : P)) := ⟨le_top⟩
   let _ : GradeOrder ℕ (Set.Icc x ⊤) := gradeOrderOrdConnected Set.ordConnected_Icc
   let emb : Set.Ioi x ↪o Set.Icc x ⊤ :=
-    OrderEmbedding.ofMapLEIff (fun u ↦ ⟨u.1, u.2.le, le_top⟩) fun _ _ ↦ Iff.rfl
+    OrderEmbedding.ofMapLEIff (fun u ↦ ⟨u.val, u.property.le, le_top⟩) fun _ _ ↦ Iff.rfl
   have hbot_not : ∀ τ : Finset (Set.Ioi x), (⊥ : Set.Icc x ⊤) ∉ τ.image emb := fun τ hm ↦
-    let ⟨u, _, hu⟩ := Finset.mem_image.mp hm; u.2.ne' (congrArg Subtype.val hu)
+    let ⟨u, _, hu⟩ := Finset.mem_image.mp hm; u.property.ne' (congrArg Subtype.val hu)
   let lift : Finset (Set.Ioi x) → Finset (Set.Icc x ⊤) := fun τ ↦ insert ⊥ (τ.image emb)
   have hlift_inj : Function.Injective lift := fun τ₁ τ₂ heq ↦ by
     have her := congrArg (fun s : Finset (Set.Icc x ⊤) ↦ s.erase ⊥) heq
@@ -1278,8 +1284,8 @@ theorem isShellable_orderComplex_finset_fin_two :
   let F : Fin 2 → Finset (Finset (Fin 2)) := ![{∅, {0}, {0, 1}}, {∅, {1}, {0, 1}}]
   have hF : PreAbstractSimplicialComplex.IsShellingOrder 2 F := by
     refine PreAbstractSimplicialComplex.isShellingOrder_iff_finset.mpr ⟨by decide, fun i j hij ↦ ?_⟩
-    obtain rfl : i = 0 := Fin.ext (by have := i.2; have := j.2; omega)
-    obtain rfl : j = 1 := Fin.ext (by have := j.2; omega)
+    obtain rfl : i = 0 := Fin.ext (by have := i.isLt; have := j.isLt; omega)
+    obtain rfl : j = 1 := Fin.ext (by have := j.isLt; omega)
     exact ⟨0, {1}, by decide, by decide, Finset.Subset.rfl, by decide⟩
   have hFch : ∀ j : Fin 2, ∀ a ∈ F j, ∀ b ∈ F j, a ≤ b ∨ b ≤ a := by decide
   refine _root_.AbstractSimplicialComplex.isShellable_iff.mpr ⟨2, F, hF, SetLike.ext fun σ ↦ ?_⟩
@@ -1302,7 +1308,7 @@ theorem isShellable_orderComplex_Ioo_finset_fin_three :
   let idx : Finset (Fin 3) → Fin 6 := fun s ↦
     if (0 : Fin 3) ∈ s then if (1 : Fin 3) ∈ s then 1 else if (2 : Fin 3) ∈ s then 5 else 0
     else if (1 : Fin 3) ∈ s then if (2 : Fin 3) ∈ s then 3 else 2 else 4
-  have hidx : ∀ u : Set.Ioo (⊥ : Finset (Fin 3)) ⊤, f (idx u.1) = u := by
+  have hidx : ∀ u : Set.Ioo (⊥ : Finset (Fin 3)) ⊤, f (idx u.val) = u := by
     rintro ⟨s, hs1, hs2⟩; apply Subtype.ext
     by_cases h0 : (0 : Fin 3) ∈ s <;> by_cases h1 : (1 : Fin 3) ∈ s <;>
       by_cases h2 : (2 : Fin 3) ∈ s
@@ -1311,16 +1317,17 @@ theorem isShellable_orderComplex_Ioo_finset_fin_three :
       | (exfalso; apply hs1.ne'; ext i; fin_cases i <;> simp [h0, h1, h2]; done)
       | (ext i; fin_cases i <;> simp [f, idx, h0, h1, h2])
   have hf_inj : Function.Injective f := fun i j h ↦
-    (by decide : ∀ i j : Fin 6, (f i).1 = (f j).1 → i = j) i j (congrArg Subtype.val h)
+    (by decide : ∀ i j : Fin 6, (f i).val = (f j).val → i = j) i j (congrArg Subtype.val h)
   let G : Fin 6 → Finset (Fin 6) := ![{0, 1}, {1, 2}, {2, 3}, {3, 4}, {4, 5}, {5, 0}]
   have hG : PreAbstractSimplicialComplex.IsShellingOrder 1 G := by
     refine PreAbstractSimplicialComplex.isShellingOrder_iff_finset.mpr ⟨by decide, fun i j hij ↦ ?_⟩
-    refine ⟨if j = 5 ∧ i = 0 then 0 else ⟨j.1 - 1, by omega⟩, match j.1 with
+    refine ⟨if j = 5 ∧ i = 0 then 0 else ⟨j.val - 1, by omega⟩, match j.val with
       | 1 => 2 | 2 => 3 | 3 => 4 | 4 => 5 | 5 => if i = 0 then 5 else 0 | _ => 0, ?_, ?_, ?_, ?_⟩
     all_goals (revert hij; fin_cases i <;> fin_cases j <;> decide)
-  have hGch : ∀ j : Fin 6, ∀ i ∈ G j, ∀ k ∈ G j, (f i).1 ⊆ (f k).1 ∨ (f k).1 ⊆ (f i).1 := by decide
+  have hGch : ∀ j : Fin 6, ∀ i ∈ G j, ∀ k ∈ G j, (f i).val ⊆ (f k).val ∨
+      (f k).val ⊆ (f i).val := by decide
   have hex : ∀ i : Fin 6, ∃ j : Fin 6, i ∈ G j := by decide
-  have hpair : ∀ i k : Fin 6, i ≠ k → ((f i).1 ⊆ (f k).1 ∨ (f k).1 ⊆ (f i).1) →
+  have hpair : ∀ i k : Fin 6, i ≠ k → ((f i).val ⊆ (f k).val ∨ (f k).val ⊆ (f i).val) →
       ∃ j : Fin 6, i ∈ G j ∧ k ∈ G j := by decide
   refine _root_.AbstractSimplicialComplex.isShellable_iff.mpr
     ⟨6, fun j ↦ (G j).image f, hG.image hf_inj, SetLike.ext fun σ ↦ ?_⟩
@@ -1333,14 +1340,14 @@ theorem isShellable_orderComplex_Ioo_finset_fin_three :
     (mem_orderComplex_iff'.mpr ⟨hσne, hσch⟩)
   obtain ⟨u, hu⟩ := hσne
   by_cases hsub : σ ⊆ {u}
-  · obtain ⟨j, hj⟩ := hex (idx u.1)
+  · obtain ⟨j, hj⟩ := hex (idx u.val)
     exact ⟨j, hsub.trans (Finset.singleton_subset_iff.mpr (hidx u ▸ Finset.mem_image_of_mem f hj))⟩
   · obtain ⟨v, hv, hvu⟩ := Finset.not_subset.mp hsub
     have hvne : v ≠ u := fun h ↦ hvu (h ▸ Finset.mem_singleton_self u)
     have hσeq : σ = {u, v} := (Finset.eq_of_subset_of_card_le
       (Finset.insert_subset hu (Finset.singleton_subset_iff.mpr hv))
       (by rw [Finset.card_pair hvne.symm]; omega)).symm
-    obtain ⟨j, hi, hk⟩ := hpair (idx u.1) (idx v.1)
+    obtain ⟨j, hi, hk⟩ := hpair (idx u.val) (idx v.val)
       (fun h ↦ hvne (by rw [← hidx v, ← hidx u, h])) (by rw [hidx u, hidx v]; exact hσch u hu v hv)
     exact ⟨j, hσeq ▸ Finset.insert_subset (hidx u ▸ Finset.mem_image_of_mem f hi)
       (Finset.singleton_subset_iff.mpr (hidx v ▸ Finset.mem_image_of_mem f hk))⟩

@@ -38,6 +38,11 @@ and `[Nontrivial]` non-vacuity and sharpness witnesses.
   `SimpleGraph.isNosal_completeGraph_fin_three`,
   `SimpleGraph.not_isNosal_pathGraph_three`,
   `SimpleGraph.not_isNosal_completeBipartiteGraph_fin_one`.
+
+## References
+
+* Arthur Braida, Simon Martiel, Ioan Todinca, *Anti-crossings occurrence as exponentially
+  closing gaps in Quantum Annealing*, arXiv:2304.12872 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

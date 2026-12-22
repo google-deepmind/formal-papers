@@ -47,6 +47,9 @@ positive and sharpness witnesses on $(\mathbb{Z}, \mathrm{count})$ and `Fin 2`.
   Berlin, 1985.
 - E. Lindenstrauss, *Pointwise theorems for amenable groups*, Invent. Math. **146** (2001), no. 2,
   259–295.
+* Sebastian Andres, Xin Chen, Martin Slowik, Kun Yin, *Anchored Nash inequalities and heat
+  kernel bounds for a class of random conductance models with long-range jumps*,
+  arXiv:2607.14718 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

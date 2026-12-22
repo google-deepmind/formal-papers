@@ -64,6 +64,8 @@ fundamental characterizations and invariance properties under standard Lean axio
   (1971), 5–12. `doi:10.21136/cmj.1971.100999`
 - R. Engelking, *General Topology*, Heldermann Verlag, Berlin, 1989. `ISBN 3-88538-006-4`
 - S. Willard, *General Topology*, Dover Publications, 2004 (orig. 1970). `ISBN 0-486-43479-6`
+* Wojciech Bielas, *A separate continuous function not feebly continuous*, arXiv:2107.03790
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

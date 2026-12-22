@@ -6,6 +6,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.LeviForm
 
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Rank-One Cowen–Douglas Curvature, Holomorphic Eigensections, and Wirtinger Logarithmic Laplacians
@@ -48,6 +49,11 @@ nonpositivity, and unitary invariance.
   `ContinuousLinearMap.AreUnitarilyEquivalent.cowenDouglasCurvature_eq`: rank-one Cowen–Douglas
   curvature, eigensection independence, Cauchy–Schwarz quotient formula, nonpositivity, and unitary
   invariance.
+
+## References
+
+* Emmanuel Fricain, Jaydeb Sarkar, *The Cowen-Douglas class and de Branges-Rovnyak spaces*,
+  arXiv:2504.04068 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

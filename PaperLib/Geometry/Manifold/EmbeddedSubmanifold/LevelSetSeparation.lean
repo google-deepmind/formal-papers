@@ -69,6 +69,11 @@ normed spaces:
   `Manifold.fderiv_ker_eq_and_mul_lt_zero_of_isMinOn_isMaxOn_connectedComponentIn`.
 - `Manifold.isEmbeddedSubmanifold_and_frontier_sphere_three`,
   `Manifold.not_exists_bounded_open_frontier_connectedComponentIn_sq_sub_one`.
+
+## References
+
+* Paul Zhang, *Validating Hexahedra through their Boundaries*, arXiv:2609.19926 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,7 +184,7 @@ theorem isCompact_connectedComponentIn_of_isCompact {Z : Set M} (hZ : IsCompact 
   by_cases hp₀ : p₀ ∈ Z
   · have : CompactSpace Z := isCompact_iff_compactSpace.1 hZ
     rw [connectedComponentIn_eq_image hp₀]
-    exact isClosed_connectedComponent.isCompact.image continuous_subtype_val
+    exact isClosed_connectedComponent.isCompact.image continuous_subtypeVal
   · rw [connectedComponentIn_eq_empty hp₀]
     exact isCompact_empty
 
@@ -290,11 +295,11 @@ private structure DoubleCover (S V₀ : Set X) (f : X → ℝ) (c : ℝ) where
 
 private def doubleCoverChartCompl (S V₀ : Set X) (f : X → ℝ) (c : ℝ)
     (q : ↥(Sᶜ) × Bool) : DoubleCover S V₀ f c :=
-  ⟨q.1.1, q.2⟩
+  ⟨q.1.val, q.2⟩
 
 private noncomputable def doubleCoverChartTube (S V₀ : Set X) (f : X → ℝ) (c : ℝ)
     (q : ↥V₀ × Bool) : DoubleCover S V₀ f c :=
-  ⟨q.1.1, if f q.1.1 < c then !q.2 else q.2⟩
+  ⟨q.1.val, if f q.1.val < c then !q.2 else q.2⟩
 
 private instance instTopologicalSpaceDoubleCover (S V₀ : Set X) (f : X → ℝ) (c : ℝ) :
     TopologicalSpace (DoubleCover S V₀ f c) where
@@ -320,8 +325,8 @@ private theorem isOpen_doubleCover_iff {S V₀ : Set X} {f : X → ℝ} {c : ℝ
 private theorem continuous_doubleCover_proj {S V₀ : Set X} {f : X → ℝ} {c : ℝ} :
     Continuous (DoubleCover.proj : DoubleCover S V₀ f c → X) := by
   refine continuous_def.2 fun U hU ↦ ⟨?_, ?_⟩
-  · exact hU.preimage (continuous_subtype_val.comp continuous_fst)
-  · exact hU.preimage (continuous_subtype_val.comp continuous_fst)
+  · exact hU.preimage (continuous_subtypeVal.comp continuous_fst)
+  · exact hU.preimage (continuous_subtypeVal.comp continuous_fst)
 
 private theorem isOpen_doubleCover_compl_sheet {S V₀ : Set X} {f : X → ℝ} {c : ℝ}
     (hV₀_open : IsOpen V₀) (hf_cont : ContinuousOn f V₀) (hV₀_eq : {x ∈ V₀ | f x = c} = S)
@@ -354,8 +359,8 @@ private theorem isOpen_doubleCover_compl_sheet {S V₀ : Set X} {f : X → ℝ} 
         cases b <;> cases b' <;> simp [hlt, hnotgt]
       · simp only [hlt, false_or, ite_false, false_and]
     rw [hpre]
-    exact ((hlt_open.preimage continuous_subtype_val).prod (isOpen_discrete _)).union
-      ((hgt_open.preimage continuous_subtype_val).prod (isOpen_discrete _))
+    exact ((hlt_open.preimage continuous_subtypeVal).prod (isOpen_discrete _)).union
+      ((hgt_open.preimage continuous_subtypeVal).prod (isOpen_discrete _))
 
 private theorem isOpen_doubleCover_tube_sheet {S V₀ : Set X} {f : X → ℝ} {c : ℝ}
     (hV₀_open : IsOpen V₀) (hf_cont : ContinuousOn f V₀) (hV₀_eq : {x ∈ V₀ | f x = c} = S)
@@ -387,8 +392,8 @@ private theorem isOpen_doubleCover_tube_sheet {S V₀ : Set X} {f : X → ℝ} {
         · exact ⟨hxV₀, by simp [hlt]⟩
         · exact ⟨hxV₀, by simp [not_lt_of_gt hgt]⟩
     rw [hpre]
-    exact ((hlt_open.preimage continuous_subtype_val).prod (isOpen_discrete _)).union
-      ((hgt_open.preimage continuous_subtype_val).prod (isOpen_discrete _))
+    exact ((hlt_open.preimage continuous_subtypeVal).prod (isOpen_discrete _)).union
+      ((hgt_open.preimage continuous_subtypeVal).prod (isOpen_discrete _))
   · have hpre : doubleCoverChartTube S V₀ f c ⁻¹'
         {w : DoubleCover S V₀ f c |
           w.proj ∈ V₀ ∧ (if f w.proj < c then !w.sheet else w.sheet) = b} =
@@ -403,8 +408,8 @@ private theorem isOpen_doubleCover_tube_sheet {S V₀ : Set X} {f : X → ℝ} {
 private def doubleCoverHomeomorphCompl {S V₀ : Set X} {f : X → ℝ} {c : ℝ}
     (hV₀_open : IsOpen V₀) (hf_cont : ContinuousOn f V₀) (hV₀_eq : {x ∈ V₀ | f x = c} = S) :
     (DoubleCover.proj : DoubleCover S V₀ f c → X) ⁻¹' Sᶜ ≃ₜ ↥(Sᶜ) × Bool where
-  toFun e := (⟨e.1.proj, e.2⟩, e.1.sheet)
-  invFun q := ⟨doubleCoverChartCompl S V₀ f c q, q.1.2⟩
+  toFun e := (⟨e.val.proj, e.property⟩, e.val.sheet)
+  invFun q := ⟨doubleCoverChartCompl S V₀ f c q, q.1.property⟩
   left_inv e := by
     rcases e with ⟨⟨x, b⟩, hx⟩
     rfl
@@ -412,25 +417,25 @@ private def doubleCoverHomeomorphCompl {S V₀ : Set X} {f : X → ℝ} {c : ℝ
     rcases q with ⟨⟨x, hx⟩, b⟩
     rfl
   continuous_toFun := by
-    refine Continuous.prodMk ((continuous_doubleCover_proj.comp continuous_subtype_val).subtype_mk
-      fun e ↦ e.2) ?_
+    refine Continuous.prodMk ((continuous_doubleCover_proj.comp continuous_subtypeVal).subtype_mk
+      fun e ↦ e.property) ?_
     refine continuous_discrete_rng.2 fun b ↦ ?_
-    have hpre : (fun e : (DoubleCover.proj : DoubleCover S V₀ f c → X) ⁻¹' Sᶜ ↦ e.1.sheet) ⁻¹'
+    have hpre : (fun e : (DoubleCover.proj : DoubleCover S V₀ f c → X) ⁻¹' Sᶜ ↦ e.val.sheet) ⁻¹'
         {b} = Subtype.val ⁻¹' {w : DoubleCover S V₀ f c | w.proj ∈ Sᶜ ∧ w.sheet = b} := by
       ext e
       simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq]
-      exact ⟨fun hb ↦ ⟨e.2, hb⟩, And.right⟩
+      exact ⟨fun hb ↦ ⟨e.property, hb⟩, And.right⟩
     rw [hpre]
     exact (isOpen_doubleCover_compl_sheet hV₀_open hf_cont hV₀_eq b).preimage
-      continuous_subtype_val
+      continuous_subtypeVal
   continuous_invFun :=
-    (continuous_def.2 fun _ hA ↦ (isOpen_doubleCover_iff.1 hA).1).subtype_mk fun q ↦ q.1.2
+    (continuous_def.2 fun _ hA ↦ (isOpen_doubleCover_iff.1 hA).1).subtype_mk fun q ↦ q.1.property
 
 private noncomputable def doubleCoverHomeomorphTube {S V₀ : Set X} {f : X → ℝ} {c : ℝ}
     (hV₀_open : IsOpen V₀) (hf_cont : ContinuousOn f V₀) (hV₀_eq : {x ∈ V₀ | f x = c} = S) :
     (DoubleCover.proj : DoubleCover S V₀ f c → X) ⁻¹' V₀ ≃ₜ ↥V₀ × Bool where
-  toFun e := (⟨e.1.proj, e.2⟩, if f e.1.proj < c then !e.1.sheet else e.1.sheet)
-  invFun q := ⟨doubleCoverChartTube S V₀ f c q, q.1.2⟩
+  toFun e := (⟨e.val.proj, e.property⟩, if f e.val.proj < c then !e.val.sheet else e.val.sheet)
+  invFun q := ⟨doubleCoverChartTube S V₀ f c q, q.1.property⟩
   left_inv e := by
     ext1
     rcases e with ⟨⟨x, b⟩, hx⟩
@@ -445,21 +450,21 @@ private noncomputable def doubleCoverHomeomorphTube {S V₀ : Set X} {f : X → 
         (if f x < c then !b else b)) = b
       split_ifs <;> simp
   continuous_toFun := by
-    refine Continuous.prodMk ((continuous_doubleCover_proj.comp continuous_subtype_val).subtype_mk
-      fun e ↦ e.2) ?_
+    refine Continuous.prodMk ((continuous_doubleCover_proj.comp continuous_subtypeVal).subtype_mk
+      fun e ↦ e.property) ?_
     refine continuous_discrete_rng.2 fun b ↦ ?_
     have hpre : (fun e : (DoubleCover.proj : DoubleCover S V₀ f c → X) ⁻¹' V₀ ↦
-        if f e.1.proj < c then !e.1.sheet else e.1.sheet) ⁻¹' {b} =
+        if f e.val.proj < c then !e.val.sheet else e.val.sheet) ⁻¹' {b} =
         Subtype.val ⁻¹' {w : DoubleCover S V₀ f c |
           w.proj ∈ V₀ ∧ (if f w.proj < c then !w.sheet else w.sheet) = b} := by
       ext e
       simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq]
-      exact ⟨fun hb ↦ ⟨e.2, hb⟩, And.right⟩
+      exact ⟨fun hb ↦ ⟨e.property, hb⟩, And.right⟩
     rw [hpre]
     exact (isOpen_doubleCover_tube_sheet hV₀_open hf_cont hV₀_eq b).preimage
-      continuous_subtype_val
+      continuous_subtypeVal
   continuous_invFun :=
-    (continuous_def.2 fun _ hA ↦ (isOpen_doubleCover_iff.1 hA).2).subtype_mk fun q ↦ q.1.2
+    (continuous_def.2 fun _ hA ↦ (isOpen_doubleCover_iff.1 hA).2).subtype_mk fun q ↦ q.1.property
 
 private theorem isCoveringMap_doubleCover_proj {S V₀ : Set X} {f : X → ℝ} {c : ℝ}
     (hS_closed : IsClosed S) (hV₀_open : IsOpen V₀) (hSV₀ : S ⊆ V₀)

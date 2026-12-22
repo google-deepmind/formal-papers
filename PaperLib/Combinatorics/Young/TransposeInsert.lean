@@ -5,32 +5,33 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Combinatorics.Plactic.ColumnInsertion
 public import TauCeti.Combinatorics.Young.Schensted.Basic
-
-import Mathlib.Data.List.FinRange
 
 /-!
 # Tableau Transposition and Schensted Column Insertion
 
 This module develops tableau row-list transposition (`RobinsonSchensted.transposeRows`) and
 Schensted column insertion (`RobinsonSchensted.colInsert`, `RobinsonSchensted.colInsertIndex`,
-`RobinsonSchensted.colInsertRow`) on `List (List α)`, together with their shape, entry,
-involutivity, and `TauCeti.appendToRow` commutation properties.
+`RobinsonSchensted.colInsertRow`) on `List (List α)`, factored onto the canonical
+`Plactic.transposeTableau` and `Plactic.colInsert` from
+`PaperLib.Combinatorics.Plactic.ColumnInsertion` on valid tableaux, together with their shape,
+entry, involutivity, and `TauCeti.appendToRow` commutation properties.
 
 ## Main declarations
 
-- `RobinsonSchensted.transposeRows`, `RobinsonSchensted.length_transposeRows`,
-  `RobinsonSchensted.getElem?_getD_transposeRows`, `RobinsonSchensted.length_getD_transposeRows`,
-  `RobinsonSchensted.flatten_transposeRows_perm`, `RobinsonSchensted.isTableauRows_transposeRows`,
-  `RobinsonSchensted.transposeRows_transposeRows`, `RobinsonSchensted.transposeRows_appendToRow`:
-  row-list transposition and its basic tableau API.
+- `RobinsonSchensted.transposeRows`, `RobinsonSchensted.transposeRows_eq_transposeTableau`,
+  `RobinsonSchensted.length_transposeRows`, `RobinsonSchensted.getElem?_getD_transposeRows`,
+  `RobinsonSchensted.length_getD_transposeRows`, `RobinsonSchensted.flatten_transposeRows_perm`,
+  `RobinsonSchensted.isTableauRows_transposeRows`, `RobinsonSchensted.transposeRows_transposeRows`,
+  `RobinsonSchensted.transposeRows_appendToRow`: row-list transposition and its basic tableau API.
 - `RobinsonSchensted.colInsert`, `RobinsonSchensted.colInsertIndex`,
-  `RobinsonSchensted.colInsertRow`, `RobinsonSchensted.flatten_colInsert_perm`,
-  `RobinsonSchensted.isTableauRows_colInsert`, `RobinsonSchensted.transposeRows_colInsert`,
-  `RobinsonSchensted.colInsert_transposeRows`, `RobinsonSchensted.length_getD_colInsert`,
-  `RobinsonSchensted.colInsert_of_forall_lt`, `RobinsonSchensted.colInsertIndex_appendToRow`,
-  `RobinsonSchensted.colInsert_appendToRow`: Schensted column insertion via transposed row
-  insertion.
+  `RobinsonSchensted.colInsertRow`, `RobinsonSchensted.colInsert_eq_plactic_colInsert`,
+  `RobinsonSchensted.flatten_colInsert_perm`, `RobinsonSchensted.isTableauRows_colInsert`,
+  `RobinsonSchensted.transposeRows_colInsert`, `RobinsonSchensted.colInsert_transposeRows`,
+  `RobinsonSchensted.length_getD_colInsert`, `RobinsonSchensted.colInsert_of_forall_lt`,
+  `RobinsonSchensted.colInsertIndex_appendToRow`, `RobinsonSchensted.colInsert_appendToRow`:
+  Schensted column insertion via transposed row insertion.
 
 ## References
 
@@ -38,6 +39,8 @@ involutivity, and `TauCeti.appendToRow` commutation properties.
   Appendix 1, Section A1.1.
 * B. E. Sagan, *The Symmetric Group*, 2nd ed., Springer GTM 203 (2001), Sections 3.1--3.2.
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 1.1 and Appendix A.1.
+* Stephan Pfannerer, Joshua P. Swanson, *Promotion permutations and the Robinson--Schensted
+  correspondence*, arXiv:2510.07744 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,93 +114,32 @@ private theorem foldr_max_map_length_eq_headD [Preorder α] {rows : List (List �
       | cons lower rest => rw [ih h.tail]; exact (List.isTableauRows_cons.mp h).2.2.1.length_le
     exact max_eq_left hle
 
+/-- On valid semistandard row tableaux, `RobinsonSchensted.transposeRows` agrees with the canonical
+`Plactic.transposeTableau`. -/
+theorem transposeRows_eq_transposeTableau [Preorder α] {rows : List (List α)}
+    (h : rows.IsTableauRows) : transposeRows rows = Plactic.transposeTableau rows := by
+  rw [transposeRows_def, Plactic.transposeTableau_def, foldr_max_map_length_eq_headD h]
+
 /-- The number of rows of `transposeRows rows` equals the length of the first row of `rows`
 whenever `rows` satisfies `List.IsTableauRows`. -/
 @[simp]
 theorem length_transposeRows [Preorder α] {rows : List (List α)} (h : rows.IsTableauRows) :
     (transposeRows rows).length = (rows.headD []).length := by
-  simp [transposeRows, foldr_max_map_length_eq_headD h]
-
-private theorem filterMap_getElem?_eq_nil_of_le [Preorder α] {rows : List (List α)}
-    (h : rows.IsTableauRows) {j : ℕ} (hj : (rows.headD []).length ≤ j) :
-    rows.filterMap (·[j]?) = [] := by
-  rw [List.filterMap_eq_nil_iff]
-  intro r hr
-  rw [List.getElem?_eq_none_iff]
-  exact (length_le_foldr_max hr).trans ((foldr_max_map_length_eq_headD h).symm ▸ hj)
-
-private theorem getElem?_filterMap_getElem? [Preorder α] {rows : List (List α)}
-    (h : rows.IsTableauRows) (i j : ℕ) :
-    (rows.filterMap (·[j]?))[i]? = (rows.getD i [])[j]? := by
-  induction rows generalizing i with
-  | nil => simp
-  | cons row rows ih =>
-    simp only [List.filterMap_cons]
-    cases hget : row[j]? with
-    | none =>
-      have hj : row.length ≤ j := List.getElem?_eq_none_iff.mp hget
-      have hj' : (rows.headD []).length ≤ j :=
-        (List.isTableauRows_cons.mp h).2.2.1.length_le.trans hj
-      rw [filterMap_getElem?_eq_nil_of_le h.tail hj', List.getElem?_nil]
-      cases i with
-      | zero => simpa [List.getD_eq_getElem?_getD] using hget.symm
-      | succ i =>
-        rw [List.getD_cons_succ, List.getElem?_eq_none ((length_getD_le_headD h.tail i).trans hj')]
-    | some a =>
-      cases i with
-      | zero => simp [hget, List.getD_eq_getElem?_getD]
-      | succ i => simpa [List.getD_cons_succ] using ih h.tail i
+  rw [transposeRows_eq_transposeTableau h, Plactic.length_transposeTableau]
 
 /-- Looking up cell `(j, i)` in `transposeRows rows` agrees with cell `(i, j)` in `rows`
 whenever `rows` satisfies `List.IsTableauRows`. -/
 theorem getElem?_getD_transposeRows [Preorder α] {rows : List (List α)} (h : rows.IsTableauRows)
     (i j : ℕ) : ((transposeRows rows).getD j [])[i]? = (rows.getD i [])[j]? := by
-  rw [List.getD_eq_getElem?_getD, transposeRows_def, List.getElem?_map,
-    foldr_max_map_length_eq_headD h]
-  by_cases hj : j < (rows.headD []).length
-  · rw [List.getElem?_range hj, Option.map_some, Option.getD_some,
-      getElem?_filterMap_getElem? h i j]
-  · have hj' : (rows.headD []).length ≤ j := not_lt.mp hj
-    have hnone : (List.range (rows.headD []).length)[j]? = none :=
-      List.getElem?_eq_none (by simpa using hj')
-    rw [hnone, Option.map_none, Option.getD_none, List.getElem?_nil,
-      List.getElem?_eq_none ((length_getD_le_headD h i).trans hj')]
+  rw [transposeRows_eq_transposeTableau h,
+    Plactic.getElem?_getD_transposeTableau h.sortedGE_map_length j i]
 
 /-- Each row `j` of `transposeRows rows` has length equal to the number of rows of `rows` of
 length strictly greater than `j`. -/
 theorem length_getD_transposeRows [Preorder α] {rows : List (List α)} (h : rows.IsTableauRows)
     (j : ℕ) : ((transposeRows rows).getD j []).length = rows.countP (fun r => j < r.length) := by
-  rw [List.getD_eq_getElem?_getD, transposeRows_def, List.getElem?_map,
-    foldr_max_map_length_eq_headD h]
-  by_cases hj : j < (rows.headD []).length
-  · rw [List.getElem?_range hj, Option.map_some, Option.getD_some]
-    clear hj
-    induction rows with
-    | nil => simp
-    | cons row rows ih =>
-      simp only [List.filterMap_cons, List.countP_cons, decide_eq_true_eq]
-      cases hget : row[j]? with
-      | none =>
-        have hlen : row.length ≤ j := List.getElem?_eq_none_iff.mp hget
-        have hlen' := (List.isTableauRows_cons.mp h).2.2.1.length_le.trans hlen
-        rw [filterMap_getElem?_eq_nil_of_le h.tail hlen']
-        have hcnt : rows.countP (fun r => decide (j < r.length)) = 0 :=
-          List.countP_eq_zero.mpr fun r hr => by
-            have := (length_le_foldr_max hr).trans
-              ((foldr_max_map_length_eq_headD h.tail).symm ▸ hlen')
-            simp; omega
-        simp [not_lt.mpr hlen, hcnt]
-      | some _ =>
-        have hlt : j < row.length := lt_of_not_ge fun hge => by
-          rw [List.getElem?_eq_none hge] at hget; simp at hget
-        simp [hlt, ih h.tail, Nat.add_comm]
-  · have hj' : (rows.headD []).length ≤ j := not_lt.mp hj
-    rw [List.getElem?_eq_none (by simpa using hj'), Option.map_none, Option.getD_none,
-      List.length_nil]
-    symm
-    exact List.countP_eq_zero.mpr fun r hr => by
-      have := (length_le_foldr_max hr).trans ((foldr_max_map_length_eq_headD h).symm ▸ hj')
-      simp; omega
+  rw [transposeRows_eq_transposeTableau h,
+    Plactic.length_getD_transposeTableau h.sortedGE_map_length j]
 
 private theorem flatten_take_append_filterMap_perm (rows : List (List α)) (k : ℕ) :
     ((rows.map (·.take k)).flatten ++ rows.filterMap (·[k]?)).Perm
@@ -237,72 +179,25 @@ theorem flatten_transposeRows_perm (rows : List (List α)) :
       (List.map_id rows)
   rwa [htake] at hperm
 
-private theorem lt_length_filterMap [Preorder α] {rows : List (List α)}
-    (h : rows.IsTableauRows) {i j : ℕ} (hi : i < (rows.filterMap (·[j]?)).length) :
-    j < (rows.getD i []).length ∧ i < rows.length := by
-  have hget : (rows.getD i [])[j]? = some ((rows.filterMap (·[j]?))[i]) :=
-    (getElem?_filterMap_getElem? h i j).symm.trans (List.getElem?_eq_getElem hi)
-  have hj : j < (rows.getD i []).length := lt_of_not_ge fun hge => by
-    rw [List.getElem?_eq_none hge] at hget; simp at hget
-  have hil : i < rows.length := lt_of_not_ge fun hge => by
-    rw [List.getD_eq_default _ _ hge, List.length_nil] at hj; omega
-  exact ⟨hj, hil⟩
-
-private theorem getElem_filterMap_eq [Preorder α] {rows : List (List α)}
-    (h : rows.IsTableauRows) {i j : ℕ} (hi : i < (rows.filterMap (·[j]?)).length) :
-    (rows.filterMap (·[j]?))[i] = (rows.getD i [])[j]'(lt_length_filterMap h hi).1 :=
-  Option.some.inj (((getElem?_filterMap_getElem? h i j).symm.trans
-    (List.getElem?_eq_getElem hi)).symm.trans
-    (List.getElem?_eq_getElem (lt_length_filterMap h hi).1))
-
 /-- Transposing a strict tableau yields a tableau satisfying `List.IsTableauRows`. -/
 theorem isTableauRows_transposeRows [LinearOrder α] {rows : List (List α)}
     (h : rows.IsTableauRows) (hnodup : rows.flatten.Nodup) :
     (transposeRows rows).IsTableauRows := by
-  have hsortedLT : ∀ r ∈ rows, r.SortedLT := fun r hr =>
-    (h.sortedLE r hr).sortedLT_of_nodup ((List.nodup_flatten.mp hnodup).1 r hr)
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [transposeRows_def, List.mem_map, List.mem_range]
-    rintro ⟨j, hj, heq⟩
-    rw [foldr_max_map_length_eq_headD h] at hj
-    cases rows with
-    | nil => simp at hj
-    | cons row rest =>
-      rw [List.filterMap_cons, List.getElem?_eq_getElem (by simpa using hj)] at heq
-      simp at heq
-  · intro col hcol
-    rw [transposeRows_def, List.mem_map] at hcol
-    obtain ⟨j, _, rfl⟩ := hcol
-    refine List.sortedLE_iff_pairwise.mpr (List.pairwise_iff_getElem.mpr fun a b ha hb hab => ?_)
-    have ha' := lt_length_filterMap h ha
-    have hb' := lt_length_filterMap h hb
-    rw [getElem_filterMap_eq h ha, getElem_filterMap_eq h hb]
-    have hchain : (rows.getD a []).IsRowAbove (rows.getD b []) := by
-      rw [List.getD_eq_getElem _ _ ha'.2, List.getD_eq_getElem _ _ hb'.2]
-      exact List.pairwise_iff_getElem.mp h.isChain.pairwise a b ha'.2 hb'.2 hab
-    exact (hchain.getElem_lt j ha'.1 hb'.1).le
-  · rw [transposeRows_def, List.isChain_iff_getElem]
-    intro j hj
-    have hj1 : j + 1 < (rows.headD []).length := by
-      simpa [foldr_max_map_length_eq_headD h] using hj
-    simp only [List.getElem_map, List.getElem_range]
-    have hlen_succ : (rows.filterMap (·[j + 1]?)).length ≤ (rows.filterMap (·[j]?)).length := by
-      have h1 := length_getD_transposeRows h (j + 1)
-      have h0 := length_getD_transposeRows h j
-      simp only [List.getD_eq_getElem?_getD, transposeRows_def, List.getElem?_map,
-        foldr_max_map_length_eq_headD h, List.getElem?_range hj1,
-        List.getElem?_range (Nat.lt_of_succ_lt hj1), Option.map_some, Option.getD_some] at h1 h0
-      rw [h1, h0]
-      exact List.countP_mono_left fun r _ hlt =>
-        decide_eq_true_eq.mpr (lt_of_le_of_lt (Nat.le_succ _) (decide_eq_true_eq.mp hlt))
-    refine ⟨hlen_succ, fun i hu hl => ?_⟩
-    have hl' := lt_length_filterMap h hl
-    rw [getElem_filterMap_eq h hu, getElem_filterMap_eq h hl]
-    have hrs : (rows.getD i []).SortedLT := by
-      rw [List.getD_eq_getElem _ _ hl'.2]
-      exact hsortedLT _ (List.getElem_mem hl'.2)
-    exact hrs.strictMono_get (a := ⟨j, Nat.lt_of_succ_lt hl'.1⟩) (b := ⟨j + 1, hl'.1⟩)
-      (Nat.lt_succ_self j)
+  rw [transposeRows_eq_transposeTableau h]
+  have hC := Plactic.isTableauCols_transposeTableau h
+  have hndC : (Plactic.transposeTableau rows).flatten.Nodup :=
+    (Plactic.flatten_transposeTableau_perm h.sortedGE_map_length).nodup_iff.mpr hnodup
+  refine ⟨hC.nil_notMem, fun col hcol => (hC.sortedLT col hcol).sortedLE, ?_⟩
+  rw [List.isChain_iff_getElem]
+  intro j hj
+  have hleft := (List.isChain_iff_getElem.mp hC.isChain) j hj
+  refine ⟨hleft.length_le, fun i hu hl => lt_of_le_of_ne (hleft.getElem_le i hu hl) ?_⟩
+  intro heq
+  have hdisj : List.Disjoint (Plactic.transposeTableau rows)[j]
+      (Plactic.transposeTableau rows)[j + 1] :=
+    (List.pairwise_iff_getElem.mp (List.nodup_flatten.mp hndC).2) j (j + 1)
+      (Nat.lt_of_succ_lt hj) hj (Nat.lt_succ_self j)
+  exact hdisj (List.getElem_mem hu) (heq ▸ List.getElem_mem hl)
 
 /-- Two tableaux whose cells agree everywhere are equal. -/
 theorem eq_of_getElem?_getD_eq [Preorder α] {A B : List (List α)} (hA : A.IsTableauRows)
@@ -328,13 +223,9 @@ theorem eq_of_getElem?_getD_eq [Preorder α] {A B : List (List α)} (hA : A.IsTa
 /-- Transposing a strict tableau twice recovers the original tableau. -/
 theorem transposeRows_transposeRows [LinearOrder α] {rows : List (List α)}
     (h : rows.IsTableauRows) (hnodup : rows.flatten.Nodup) :
-    transposeRows (transposeRows rows) = rows :=
-  eq_of_getElem?_getD_eq
-    (isTableauRows_transposeRows (isTableauRows_transposeRows h hnodup)
-      ((flatten_transposeRows_perm rows).nodup_iff.mpr hnodup))
-    h fun i j => by
-      rw [getElem?_getD_transposeRows (isTableauRows_transposeRows h hnodup) j i,
-        getElem?_getD_transposeRows h i j]
+    transposeRows (transposeRows rows) = rows := by
+  rw [transposeRows_eq_transposeTableau (isTableauRows_transposeRows h hnodup),
+    transposeRows_eq_transposeTableau h, Plactic.transposeTableau_transposeTableau_of_rows h]
 
 /-- A lower bound on `countP` when the first `m` rows are strictly longer than `k`. -/
 theorem le_countP_length_of_forall {l : List (List α)} {m k : ℕ}
@@ -548,27 +439,70 @@ theorem flatten_colInsert_perm (x : α) (rows : List (List α)) :
   (flatten_transposeRows_perm _).trans
     ((flatten_rowInsert_perm x _).trans ((flatten_transposeRows_perm rows).cons x))
 
+private theorem rowBump_eq_colBump_of_notMem {x : α} {col : List α} (hx : x ∉ col) :
+    rowBump x col = Plactic.colBump x col := by
+  induction col with
+  | nil => simp
+  | cons y col ih =>
+    have hxy : x ≠ y := fun h => hx (h ▸ List.mem_cons_self)
+    have hlt : x < y ↔ x ≤ y := ⟨le_of_lt, fun h => lt_of_le_of_ne h hxy⟩
+    simp only [rowBump_cons, Plactic.colBump_cons, hlt,
+      ih (fun h => hx (List.mem_cons_of_mem y h))]
+
+private theorem rowInsert_eq_colInsertCols_of_nodup {x : α} {cols : List (List α)}
+    (hnd : cols.flatten.Nodup) (hx : x ∉ cols.flatten) :
+    rowInsert x cols = Plactic.colInsertCols x cols := by
+  induction cols generalizing x with
+  | nil => simp
+  | cons col cols ih =>
+    have hx_col : x ∉ col := fun h => hx (List.mem_flatten_of_mem List.mem_cons_self h)
+    have hnd_cols : cols.flatten.Nodup := (List.nodup_append.mp (by simpa using hnd)).2.1
+    have hdisj : ∀ a ∈ col, ∀ b ∈ cols.flatten, a ≠ b :=
+      (List.nodup_append.mp (by simpa using hnd)).2.2
+    have hbump : rowBump x col = Plactic.colBump x col := rowBump_eq_colBump_of_notMem hx_col
+    cases hb : (Plactic.colBump x col).2 with
+    | none =>
+      have hrb : (rowBump x col).2 = none := hbump ▸ hb
+      rw [rowInsert_cons_of_eq_none cols hrb, Plactic.colInsertCols_cons_of_eq_none cols hb, hbump]
+    | some y =>
+      have hrb : (rowBump x col).2 = some y := hbump ▸ hb
+      have hy_col : y ∈ col := Plactic.mem_of_colBump_snd_eq_some hb
+      have hy_not : y ∉ cols.flatten := fun hy => hdisj y hy_col y hy rfl
+      rw [rowInsert_cons_of_eq_some cols hrb, Plactic.colInsertCols_cons_of_eq_some cols hb,
+        hbump, ih hnd_cols hy_not]
+
+/-- On duplicate-free semistandard tableaux with a fresh letter `x ∉ rows.flatten`,
+`RobinsonSchensted.colInsert` coincides with the canonical `Plactic.colInsert`. -/
+theorem colInsert_eq_plactic_colInsert (x : α) {rows : List (List α)} (h : rows.IsTableauRows)
+    (hnodup : rows.flatten.Nodup) (hx : x ∉ rows.flatten) :
+    colInsert x rows = Plactic.colInsert x rows := by
+  have hperm := Plactic.flatten_transposeTableau_perm h.sortedGE_map_length
+  have hnd' : (Plactic.transposeTableau rows).flatten.Nodup := hperm.nodup_iff.mpr hnodup
+  have hx' : x ∉ (Plactic.transposeTableau rows).flatten := fun hm => hx (hperm.subset hm)
+  have hT := isTableauRows_transposeRows h hnodup
+  rw [colInsert_def, transposeRows_eq_transposeTableau h,
+    rowInsert_eq_colInsertCols_of_nodup hnd' hx',
+    transposeRows_eq_transposeTableau
+      (by rw [← rowInsert_eq_colInsertCols_of_nodup hnd' hx', ← transposeRows_eq_transposeTableau h]
+          exact hT.rowInsert x),
+    Plactic.colInsert_def]
+
 /-- Column insertion into a strict tableau yields a strict tableau. -/
 theorem isTableauRows_colInsert (x : α) {rows : List (List α)} (h : rows.IsTableauRows)
     (hnodup : rows.flatten.Nodup) (hx : x ∉ rows.flatten) :
-    (colInsert x rows).IsTableauRows := by
-  have ht := isTableauRows_transposeRows h hnodup
-  have hperm := flatten_transposeRows_perm rows
-  have hnd' : (rowInsert x (transposeRows rows)).flatten.Nodup :=
-    (flatten_rowInsert_perm x _).nodup_iff.mpr
-      ((hperm.nodup_iff.mpr hnodup).cons fun hmem => hx (hperm.subset hmem))
-  exact isTableauRows_transposeRows (ht.rowInsert x) hnd'
+    (colInsert x rows).IsTableauRows :=
+  colInsert_eq_plactic_colInsert x h hnodup hx ▸ h.colInsert x
 
 /-- Transposing a column insertion yields row insertion on the transposed tableau. -/
 theorem transposeRows_colInsert (x : α) {rows : List (List α)} (h : rows.IsTableauRows)
     (hnodup : rows.flatten.Nodup) (hx : x ∉ rows.flatten) :
     transposeRows (colInsert x rows) = rowInsert x (transposeRows rows) := by
-  have ht := isTableauRows_transposeRows h hnodup
-  have hperm := flatten_transposeRows_perm rows
-  have hnd' : (rowInsert x (transposeRows rows)).flatten.Nodup :=
-    (flatten_rowInsert_perm x _).nodup_iff.mpr
-      ((hperm.nodup_iff.mpr hnodup).cons fun hmem => hx (hperm.subset hmem))
-  exact transposeRows_transposeRows (ht.rowInsert x) hnd'
+  have hperm := Plactic.flatten_transposeTableau_perm h.sortedGE_map_length
+  rw [colInsert_eq_plactic_colInsert x h hnodup hx,
+    transposeRows_eq_transposeTableau (h.colInsert x), Plactic.transposeTableau_colInsert h x,
+    transposeRows_eq_transposeTableau h,
+    rowInsert_eq_colInsertCols_of_nodup (hperm.nodup_iff.mpr hnodup)
+      (fun hm => hx (hperm.subset hm))]
 
 /-- Column-inserting into a transposed tableau transposes row insertion. -/
 theorem colInsert_transposeRows (x : α) {rows : List (List α)} (h : rows.IsTableauRows)

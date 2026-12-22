@@ -48,6 +48,11 @@ Gaussian witness, see `PaperLib.Analysis.Fourier.PeriodicStrip.Plancherel`.
   `MeasureTheory.stripFourier_eq_bochnerFourier_stripCircleCoeff`: pointwise forward and inverse
   strip Fourier integrals, $L^1 \to L^\infty$ bounds, continuity in $\xi$, conjugation symmetry,
   slice integrability, and reduction to `bochnerFourier` of `stripCircleCoeff`.
+
+## References
+
+* Xueke Pu, Wenli Zhou, Dongfen Bian, *Linear stability analysis of the Couette flow for the 2D
+  Euler-Poisson system*, arXiv:2401.17102 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -311,13 +316,13 @@ section PointwiseTransform
 probability Haar measure `AddCircle.haarAddCircle`. -/
 @[expose]
 def stripCircleCoeff (h : AddCircle (2 * Real.pi) → ℂ) (k : ℤ) : ℂ :=
-  ∫ x : AddCircle (2 * Real.pi), _root_.fourier (-k) x * h x
+  ∫ x : AddCircle (2 * Real.pi), AddCircle.fourier (-k) x * h x
     ∂(@AddCircle.haarAddCircle (2 * Real.pi) ⟨Real.two_pi_pos⟩)
 
 /-- Definitional unfolding of `stripCircleCoeff`. -/
 theorem stripCircleCoeff_def (h : AddCircle (2 * Real.pi) → ℂ) (k : ℤ) :
     stripCircleCoeff h k =
-      ∫ x : AddCircle (2 * Real.pi), _root_.fourier (-k) x * h x
+      ∫ x : AddCircle (2 * Real.pi), AddCircle.fourier (-k) x * h x
         ∂(@AddCircle.haarAddCircle (2 * Real.pi) ⟨Real.two_pi_pos⟩) :=
   rfl
 
@@ -325,7 +330,7 @@ theorem stripCircleCoeff_def (h : AddCircle (2 * Real.pi) → ℂ) (k : ℤ) :
 @[simp, grind =]
 theorem stripCircleCoeff_apply (h : AddCircle (2 * Real.pi) → ℂ) (k : ℤ) :
     stripCircleCoeff h k =
-      ∫ x : AddCircle (2 * Real.pi), _root_.fourier (-k) x * h x
+      ∫ x : AddCircle (2 * Real.pi), AddCircle.fourier (-k) x * h x
         ∂(@AddCircle.haarAddCircle (2 * Real.pi) ⟨Real.two_pi_pos⟩) :=
   rfl
 
@@ -352,24 +357,25 @@ theorem stripCircleCoeff_eq_intervalIntegral (h : AddCircle (2 * Real.pi) → �
     stripCircleCoeff h k =
       ((2 * Real.pi : ℝ)⁻¹ : ℂ) *
         ∫ x in (0 : ℝ)..(2 * Real.pi),
-          _root_.fourier (-k) (x : AddCircle (2 * Real.pi)) * h (x : AddCircle (2 * Real.pi)) := by
+          AddCircle.fourier (-k) (x : AddCircle (2 * Real.pi)) * h (x : AddCircle
+              (2 * Real.pi)) := by
   let _ : Fact (0 < 2 * Real.pi) := twoPiPosFact
-  have hc := _root_.fourierCoeff_eq_intervalIntegral (T := 2 * Real.pi) h k 0
-  have hs : stripCircleCoeff h k = _root_.fourierCoeff (T := 2 * Real.pi) h k := by
-    unfold stripCircleCoeff _root_.fourierCoeff
+  have hc := AddCircle.fourierCoeff_eq_intervalIntegral (T := 2 * Real.pi) h k 0
+  have hs : stripCircleCoeff h k = AddCircle.fourierCoeff (T := 2 * Real.pi) h k := by
+    unfold stripCircleCoeff AddCircle.fourierCoeff
     simp [smul_eq_mul]
   rw [hs, hc, zero_add, one_div]
   simp [Algebra.smul_def]
 
 /-- `stripCircleCoeff` of the $m$-th Fourier monomial equals `1` if `k = m` and `0` otherwise. -/
 theorem stripCircleCoeff_fourier (m k : ℤ) :
-    stripCircleCoeff (_root_.fourier m) k = if k = m then 1 else 0 := by
+    stripCircleCoeff (AddCircle.fourier m) k = if k = m then 1 else 0 := by
   let _ : Fact (0 < 2 * Real.pi) := twoPiPosFact
-  have hs : stripCircleCoeff (_root_.fourier m) k =
-      _root_.fourierCoeff (T := 2 * Real.pi) (_root_.fourier m) k := by
-    unfold stripCircleCoeff _root_.fourierCoeff
+  have hs : stripCircleCoeff (AddCircle.fourier m) k =
+      AddCircle.fourierCoeff (T := 2 * Real.pi) (AddCircle.fourier m) k := by
+    unfold stripCircleCoeff AddCircle.fourierCoeff
     simp [smul_eq_mul]
-  rw [hs, _root_.fourierCoeff_fourier, Pi.single_apply]
+  rw [hs, AddCircle.fourierCoeff_fourier, Pi.single_apply]
 
 /-- Pointwise forward strip Fourier transform on `PeriodicStrip`:
 `stripFourier f k ξ = (2π)⁻¹ • ∫ p, fourier (-k) p.1 * exp (-i p.2 ξ) • f p ∂stripVolume`. -/
@@ -377,14 +383,14 @@ theorem stripCircleCoeff_fourier (m k : ℤ) :
 def stripFourier (f : PeriodicStrip → ℂ) (k : ℤ) (ξ : ℝ) : ℂ :=
   ((2 * Real.pi : ℝ)⁻¹ : ℂ) •
     ∫ p : PeriodicStrip,
-      _root_.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) • f p ∂stripVolume
+      AddCircle.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) • f p ∂stripVolume
 
 /-- Definitional unfolding of `stripFourier`. -/
 theorem stripFourier_def (f : PeriodicStrip → ℂ) (k : ℤ) (ξ : ℝ) :
     stripFourier f k ξ =
       ((2 * Real.pi : ℝ)⁻¹ : ℂ) •
         ∫ p : PeriodicStrip,
-          _root_.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) •
+          AddCircle.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) •
             f p ∂stripVolume :=
   rfl
 
@@ -394,7 +400,7 @@ theorem stripFourier_apply (f : PeriodicStrip → ℂ) (k : ℤ) (ξ : ℝ) :
     stripFourier f k ξ =
       ((2 * Real.pi : ℝ)⁻¹ : ℂ) •
         ∫ p : PeriodicStrip,
-          _root_.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) •
+          AddCircle.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) •
             f p ∂stripVolume :=
   rfl
 
@@ -404,7 +410,7 @@ theorem stripFourier_apply (f : PeriodicStrip → ℂ) (k : ℤ) (ξ : ℝ) :
 def stripFourierInv (g : PeriodicStripFreq → ℂ) (p : PeriodicStrip) : ℂ :=
   ((2 * Real.pi : ℝ)⁻¹ : ℂ) •
     ∫ q : PeriodicStripFreq,
-      _root_.fourier q.1 p.1 * Complex.exp ((p.2 * q.2 : ℂ) * Complex.I) •
+      AddCircle.fourier q.1 p.1 * Complex.exp ((p.2 * q.2 : ℂ) * Complex.I) •
         g q ∂stripFreqMeasure
 
 /-- Definitional unfolding of `stripFourierInv`. -/
@@ -412,7 +418,7 @@ theorem stripFourierInv_def (g : PeriodicStripFreq → ℂ) (p : PeriodicStrip) 
     stripFourierInv g p =
       ((2 * Real.pi : ℝ)⁻¹ : ℂ) •
         ∫ q : PeriodicStripFreq,
-          _root_.fourier q.1 p.1 * Complex.exp ((p.2 * q.2 : ℂ) * Complex.I) •
+          AddCircle.fourier q.1 p.1 * Complex.exp ((p.2 * q.2 : ℂ) * Complex.I) •
             g q ∂stripFreqMeasure :=
   rfl
 
@@ -422,7 +428,7 @@ theorem stripFourierInv_apply (g : PeriodicStripFreq → ℂ) (p : PeriodicStrip
     stripFourierInv g p =
       ((2 * Real.pi : ℝ)⁻¹ : ℂ) •
         ∫ q : PeriodicStripFreq,
-          _root_.fourier q.1 p.1 * Complex.exp ((p.2 * q.2 : ℂ) * Complex.I) •
+          AddCircle.fourier q.1 p.1 * Complex.exp ((p.2 * q.2 : ℂ) * Complex.I) •
             g q ∂stripFreqMeasure :=
   rfl
 
@@ -450,8 +456,8 @@ theorem stripFourierInv_congr_ae {g₁ g₂ : PeriodicStripFreq → ℂ}
   exact integral_congr_ae (hg.mono fun q hq ↦ by dsimp only; rw [hq])
 
 private theorem norm_addCircle_fourier (k : ℤ) (x : AddCircle (2 * Real.pi)) :
-    ‖_root_.fourier k x‖ = 1 := by
-  rw [_root_.fourier_apply]
+    ‖AddCircle.fourier k x‖ = 1 := by
+  rw [AddCircle.fourier_apply]
   exact Circle.norm_coe _
 
 private theorem norm_cexp_neg_mul_I (y ξ : ℝ) :
@@ -493,11 +499,11 @@ theorem continuous_stripFourier_snd {f : PeriodicStrip → ℂ} (hf : Integrable
   refine continuous_const.mul ?_
   refine continuous_of_dominated
     (F := fun (ξ : ℝ) (p : PeriodicStrip) ↦
-      _root_.fourier (-k) p.1 * (Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) * f p))
+      AddCircle.fourier (-k) p.1 * (Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) * f p))
     (bound := fun p ↦ ‖f p‖) ?_ ?_ hf.norm (.of_forall fun p ↦ by fun_prop)
   · intro ξ
-    have h1 : Continuous (fun p : PeriodicStrip ↦ _root_.fourier (-k) p.1) :=
-      (_root_.fourier (-k)).continuous.comp continuous_fst
+    have h1 : Continuous (fun p : PeriodicStrip ↦ AddCircle.fourier (-k) p.1) :=
+      (AddCircle.fourier (-k)).continuous.comp continuous_fst
     have h2 : Continuous (fun p : PeriodicStrip ↦ Complex.exp (-(p.2 * ξ : ℂ) * Complex.I)) := by
       fun_prop
     refine (h1.aestronglyMeasurable.mul (h2.aestronglyMeasurable.mul hf.aestronglyMeasurable))
@@ -514,7 +520,7 @@ theorem stripFourier_conj (f : PeriodicStrip → ℂ) (k : ℤ) (ξ : ℝ) :
   congr 1
   refine integral_congr_ae (.of_forall fun p ↦ ?_)
   dsimp only
-  rw [smul_eq_mul, smul_eq_mul, map_mul, map_mul, ← _root_.fourier_neg, neg_neg,
+  rw [smul_eq_mul, smul_eq_mul, map_mul, map_mul, ← AddCircle.fourier_neg, neg_neg,
     ← Complex.exp_conj]
   congr 2
   simp [Complex.conj_ofReal, mul_neg]
@@ -524,9 +530,9 @@ theorem stripFourier_conj (f : PeriodicStrip → ℂ) (k : ℤ) (ξ : ℝ) :
 theorem Integrable.stripCircleCoeff {f : PeriodicStrip → ℂ} (hf : Integrable f stripVolume)
     (k : ℤ) : Integrable (fun y : ℝ ↦ stripCircleCoeff (fun x ↦ f (x, y)) k) volume := by
   have hf_haar : Integrable f stripHaar := integrable_stripVolume_iff_haar.mp hf
-  have hprod : Integrable (fun p : PeriodicStrip ↦ _root_.fourier (-k) p.1 * f p) stripHaar := by
-    have hcont : Continuous (fun p : PeriodicStrip ↦ _root_.fourier (-k) p.1) :=
-      (_root_.fourier (-k)).continuous.comp continuous_fst
+  have hprod : Integrable (fun p : PeriodicStrip ↦ AddCircle.fourier (-k) p.1 * f p) stripHaar := by
+    have hcont : Continuous (fun p : PeriodicStrip ↦ AddCircle.fourier (-k) p.1) :=
+      (AddCircle.fourier (-k)).continuous.comp continuous_fst
     exact hf_haar.bdd_mul (c := 1) hcont.aestronglyMeasurable
       (.of_forall fun p ↦ (norm_addCircle_fourier (-k) p.1).le)
   rw [stripHaar_def] at hprod
@@ -541,11 +547,11 @@ theorem stripFourier_eq_bochnerFourier_stripCircleCoeff {f : PeriodicStrip → �
       (Real.sqrt (2 * Real.pi) : ℂ) *
         bochnerFourier (fun y : ℝ ↦ stripCircleCoeff (fun x ↦ f (x, y)) k) ξ := by
   let F : PeriodicStrip → ℂ := fun p ↦
-    _root_.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) • f p
+    AddCircle.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I) • f p
   have hF_vol : Integrable F stripVolume := by
     have hcont : Continuous (fun p : PeriodicStrip ↦
-        _root_.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I)) :=
-      ((_root_.fourier (-k)).continuous.comp continuous_fst).mul (by fun_prop)
+        AddCircle.fourier (-k) p.1 * Complex.exp (-(p.2 * ξ : ℂ) * Complex.I)) :=
+      ((AddCircle.fourier (-k)).continuous.comp continuous_fst).mul (by fun_prop)
     have h := hf.bdd_mul (c := 1) hcont.aestronglyMeasurable (.of_forall fun p ↦ by
       rw [norm_mul, norm_addCircle_fourier, norm_cexp_neg_mul_I, one_mul])
     simpa [F, smul_eq_mul, mul_assoc] using h

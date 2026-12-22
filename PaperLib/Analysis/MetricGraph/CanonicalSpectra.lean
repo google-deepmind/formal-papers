@@ -2,11 +2,8 @@ module
 
 public import PaperLib.Analysis.MetricGraph.DirichletInterval
 
-import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Fourier.SineSeries
-import TauCeti.Analysis.Fourier.Uniqueness
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 
 /-!
@@ -32,6 +29,11 @@ compact segment graphs, proved under standard Lean axioms:
 - `MetricGraph.mixedSineFun`, `MetricGraph.mixedSineW1p`, `MetricGraph.inner_value_mixedSineW1p`,
   `MetricGraph.inner_gradient_mixedSineW1p_eq`, `MetricGraph.mixedSineHilbertBasis`,
   `MetricGraph.segmentGraph_mixed_schrodingerEigval_eq`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,15 +152,15 @@ private lemma intervalRepresentativeL_smoothModeW1p {L : ℝ} (hL : 0 < L) {φ �
     (hφ_cont : Continuous φ) (hφ'_cont : Continuous φ')
     (hderiv : ∀ x, HasDerivAt φ (φ' x) x) (t : Icc 0 L) :
     TauCeti.W1p.intervalRepresentativeL hL (smoothModeW1p L hφ_cont hφ'_cont hderiv) t =
-      φ t.1 := by
-  let w : C(Icc 0 L, ℝ) := ⟨fun s ↦ φ s.1, hφ_cont.comp continuous_subtype_val⟩
+      φ t.val := by
+  let w : C(Icc 0 L, ℝ) := ⟨fun s ↦ φ s.val, hφ_cont.comp continuous_subtypeVal⟩
   have hw : TauCeti.W1p.intervalRepresentativeL hL
       (smoothModeW1p L hφ_cont hφ'_cont hderiv) = w := by
     rw [TauCeti.W1p.intervalRepresentativeL_eq_iff]
     filter_upwards [value_smoothModeW1p_ae L hφ_cont hφ'_cont hderiv,
       ae_restrict_mem measurableSet_Ioo] with x hx hxIoo
     rw [hx]
-    change φ x = φ (projIcc 0 L hL.le x).1
+    change φ x = φ (projIcc 0 L hL.le x).val
     rw [projIcc_of_mem hL.le (Ioo_subset_Icc_self hxIoo)]
   rw [hw]; rfl
 
@@ -238,149 +240,6 @@ private lemma integral_sin_half_mul_sin_half (m n : ℕ) :
     ite_eq_right_iff.mpr (by omega : ¬ (m : ℤ) + n + 1 = 0).elim]
   simp only [sub_eq_zero, Int.ofNat_inj, zero_div, sub_zero]
   split_ifs <;> ring
-
-private lemma ae_eq_zero_of_forall_periodic_integral_eq_zero {L : ℝ} (hL : 0 < L) {f : ℝ → ℝ}
-    (hf : MemLp f 2 (volume.restrict (Ioc 0 L)))
-    (h0 : ∫ x in (0 : ℝ)..L, f x = 0)
-    (hcos : ∀ m : ℕ, 0 < m →
-      ∫ x in (0 : ℝ)..L, f x * Real.cos (2 * Real.pi * (m : ℝ) * x / L) = 0)
-    (hsin : ∀ m : ℕ, 0 < m →
-      ∫ x in (0 : ℝ)..L, f x * Real.sin (2 * Real.pi * (m : ℝ) * x / L) = 0) :
-    f =ᵐ[volume.restrict (Ioc 0 L)] 0 := by
-  have : IsFiniteMeasure (volume.restrict (Ioc 0 L)) := isFiniteMeasure_restrict.2 (by simp)
-  have hfi : IntervalIntegrable f volume 0 L :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hL.le).2 (hf.integrable one_le_two)
-  have hcosZ (n : ℤ) : ∫ x in (0 : ℝ)..L, f x * Real.cos (2 * Real.pi * (n : ℝ) * x / L) = 0 := by
-    rcases n with m | m
-    · rcases Nat.eq_zero_or_pos m with rfl | hm
-      · simpa using h0
-      · exact hcos m hm
-    · have hm := hcos (m + 1) m.succ_pos
-      have heq : (fun x ↦ f x * Real.cos (2 * Real.pi * ((Int.negSucc m : ℤ) : ℝ) * x / L)) =
-          fun x ↦ f x * Real.cos (2 * Real.pi * ((m + 1 : ℕ) : ℝ) * x / L) := by
-        ext x
-        rw [show 2 * Real.pi * ((Int.negSucc m : ℤ) : ℝ) * x / L =
-          -(2 * Real.pi * ((m + 1 : ℕ) : ℝ) * x / L) by push_cast; ring, Real.cos_neg]
-      rwa [heq]
-  have hsinZ (n : ℤ) : ∫ x in (0 : ℝ)..L, f x * Real.sin (2 * Real.pi * (n : ℝ) * x / L) = 0 := by
-    rcases n with m | m
-    · rcases Nat.eq_zero_or_pos m with rfl | hm
-      · simp
-      · exact hsin m hm
-    · have hm := hsin (m + 1) m.succ_pos
-      have heq : (fun x ↦ f x * Real.sin (2 * Real.pi * ((Int.negSucc m : ℤ) : ℝ) * x / L)) =
-          fun x ↦ -(f x * Real.sin (2 * Real.pi * ((m + 1 : ℕ) : ℝ) * x / L)) := by
-        ext x
-        rw [show 2 * Real.pi * ((Int.negSucc m : ℤ) : ℝ) * x / L =
-          -(2 * Real.pi * ((m + 1 : ℕ) : ℝ) * x / L) by push_cast; ring, Real.sin_neg]; ring
-      rw [heq, intervalIntegral.integral_neg, hm, neg_zero]
-  have hfc (n : ℤ) : fourierCoeffOn hL (fun x ↦ (f x : ℂ)) n = 0 := by
-    rw [fourierCoeffOn_eq_integral]
-    simp only [smul_eq_mul]
-    let θ : ℝ → ℝ := fun x ↦ 2 * Real.pi * (n : ℝ) * x / L
-    have hθ_cont : Continuous θ := by dsimp only [θ]; fun_prop
-    have hpt (x : ℝ) : fourier (-n) (x : AddCircle (L - 0)) * (f x : ℂ) =
-        ((f x * Real.cos (θ x) : ℝ) : ℂ) - Complex.I * ((f x * Real.sin (θ x) : ℝ) : ℂ) := by
-      rw [fourier_coe_apply]
-      have harg : 2 * ↑Real.pi * Complex.I * ↑(-n) * ↑x / ↑(L - 0) =
-          ((-θ x : ℝ) : ℂ) * Complex.I := by
-        simp only [θ, sub_zero]; push_cast; ring
-      rw [harg, Complex.exp_mul_I, Complex.ofReal_neg, Complex.cos_neg, Complex.sin_neg,
-        ← Complex.ofReal_cos, ← Complex.ofReal_sin, Complex.ofReal_mul, Complex.ofReal_mul]
-      ring
-    simp_rw [hpt]
-    have hc_re : IntervalIntegrable (fun x ↦ f x * Real.cos (θ x)) volume 0 L :=
-      hfi.mul_continuousOn (Real.continuous_cos.comp hθ_cont).continuousOn
-    have hs_re : IntervalIntegrable (fun x ↦ f x * Real.sin (θ x)) volume 0 L :=
-      hfi.mul_continuousOn (Real.continuous_sin.comp hθ_cont).continuousOn
-    have hc_int : IntervalIntegrable (fun x ↦ ((f x * Real.cos (θ x) : ℝ) : ℂ)) volume 0 L :=
-      ⟨hc_re.1.ofReal, hc_re.2.ofReal⟩
-    have hs_int : IntervalIntegrable
-        (fun x ↦ Complex.I * ((f x * Real.sin (θ x) : ℝ) : ℂ)) volume 0 L :=
-      IntervalIntegrable.const_mul ⟨hs_re.1.ofReal, hs_re.2.ofReal⟩ Complex.I
-    rw [intervalIntegral.integral_sub hc_int hs_int, intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_ofReal, intervalIntegral.integral_ofReal, hcosZ n, hsinZ n]
-    simp
-  have hzero := hfi.1.ofReal.ae_eq_zero_of_forall_fourierCoeffOn_eq_zero hL hfc
-  filter_upwards [hzero] with x hx
-  exact Complex.ofReal_eq_zero.mp hx
-
-private noncomputable def evenReflect (L : ℝ) (f : ℝ → ℝ) : ℝ → ℝ := by
-  classical exact (Iic L).piecewise f (fun x ↦ f (2 * L - x))
-
-private lemma evenReflect_of_le {L : ℝ} {f : ℝ → ℝ} {x : ℝ} (hx : x ≤ L) :
-    evenReflect L f x = f x := by
-  classical
-  change (Iic L).piecewise f (fun y ↦ f (2 * L - y)) x = f x
-  exact Set.piecewise_eq_of_mem _ _ _ hx
-
-private lemma evenReflect_of_gt {L : ℝ} {f : ℝ → ℝ} {x : ℝ} (hx : L < x) :
-    evenReflect L f x = f (2 * L - x) := by
-  classical
-  change (Iic L).piecewise f (fun y ↦ f (2 * L - y)) x = f (2 * L - x)
-  exact Set.piecewise_eq_of_notMem _ _ _ (not_le.mpr hx)
-
-private lemma memLp_evenReflect {L : ℝ} (hL : 0 < L) {f : ℝ → ℝ}
-    (hf : MemLp f 2 (volume.restrict (Ioc 0 L))) :
-    MemLp (evenReflect L f) 2 (volume.restrict (Ioc 0 (2 * L))) := by
-  classical
-  change MemLp ((Iic L).piecewise f (fun x ↦ f (2 * L - x))) 2 (volume.restrict (Ioc 0 (2 * L)))
-  have hset1 : Iic L ∩ Ioc 0 (2 * L) = Ioc 0 L := by
-    ext x; simp only [mem_inter_iff, mem_Iic, mem_Ioc]
-    exact ⟨fun hx ↦ ⟨hx.2.1, hx.1⟩, fun hx ↦ ⟨hx.2, hx.1, by linarith⟩⟩
-  have hset2 : (Iic L)ᶜ ∩ Ioc 0 (2 * L) = Ioc L (2 * L) := by
-    ext x; simp only [mem_inter_iff, mem_compl_iff, mem_Iic, not_le, mem_Ioc]
-    exact ⟨fun hx ↦ ⟨hx.1, hx.2.2⟩, fun hx ↦ ⟨hx.1, by linarith, hx.2⟩⟩
-  refine MemLp.piecewise measurableSet_Iic.nullMeasurableSet ?_ ?_
-  · rw [Measure.restrict_restrict measurableSet_Iic, hset1]; exact hf
-  · rw [Measure.restrict_restrict measurableSet_Iic.compl, hset2]
-    have hmp : MeasurePreserving (fun x ↦ 2 * L - x) (volume.restrict (Ioc L (2 * L)))
-        (volume.restrict (Ico 0 L)) := by
-      have := ((volume : Measure ℝ).measurePreserving_sub_left (2 * L)).restrict_preimage
-        (measurableSet_Ico (a := (0 : ℝ)) (b := L))
-      rwa [preimage_const_sub_Ico, sub_zero, show 2 * L - L = L by ring] at this
-    have hf' : MemLp f 2 (volume.restrict (Ico 0 L)) := by
-      rwa [Measure.restrict_congr_set Ico_ae_eq_Ioc]
-    exact hf'.comp_measurePreserving hmp
-
-private lemma integral_evenReflect_mul {L : ℝ} (hL : 0 < L) {f : ℝ → ℝ}
-    (hf : MemLp f 2 (volume.restrict (Ioc 0 L))) {F : ℝ → ℝ} (hFc : Continuous F) :
-    ∫ x in (0 : ℝ)..(2 * L), evenReflect L f x * F x =
-      ∫ y in (0 : ℝ)..L, f y * (F y + F (2 * L - y)) := by
-  have : IsFiniteMeasure (volume.restrict (Ioc 0 L)) := isFiniteMeasure_restrict.2 (by simp)
-  have hL2 : L ≤ 2 * L := by linarith
-  have hfi : IntervalIntegrable f volume 0 L :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hL.le).2 (hf.integrable one_le_two)
-  have hfi' : IntervalIntegrable (fun x ↦ f (2 * L - x)) volume L (2 * L) := by
-    simpa [sub_zero, show 2 * L - L = L by ring] using (hfi.comp_sub_left (2 * L)).symm
-  have hleft : ∫ x in (0 : ℝ)..L, evenReflect L f x * F x = ∫ y in (0 : ℝ)..L, f y * F y := by
-    refine intervalIntegral.integral_congr_ae (Filter.Eventually.of_forall fun x hx ↦ ?_)
-    rw [uIoc_of_le hL.le] at hx; rw [evenReflect_of_le hx.2]
-  have hright : ∫ x in L..(2 * L), evenReflect L f x * F x =
-      ∫ y in (0 : ℝ)..L, f y * F (2 * L - y) := by
-    have hsub := intervalIntegral.integral_comp_sub_left
-      (fun x ↦ f (2 * L - x) * F x) (a := 0) (b := L) (2 * L)
-    simp only [sub_zero, sub_sub_cancel, show 2 * L - L = L by ring] at hsub
-    rw [hsub]
-    refine intervalIntegral.integral_congr_ae (Filter.Eventually.of_forall fun x hx ↦ ?_)
-    rw [uIoc_of_le hL2] at hx; rw [evenReflect_of_gt hx.1]
-  have hint1 : IntervalIntegrable (fun y ↦ f y * F y) volume 0 L :=
-    hfi.mul_continuousOn hFc.continuousOn
-  have hint2 : IntervalIntegrable (fun y ↦ f y * F (2 * L - y)) volume 0 L :=
-    hfi.mul_continuousOn (hFc.comp (continuous_const.sub continuous_id)).continuousOn
-  have hintL : IntervalIntegrable (fun x ↦ evenReflect L f x * F x) volume 0 L := by
-    refine hint1.congr_ae ?_
-    rw [uIoc_of_le hL.le]
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    rw [evenReflect_of_le hx.2]
-  have hintR : IntervalIntegrable (fun x ↦ evenReflect L f x * F x) volume L (2 * L) := by
-    refine (hfi'.mul_continuousOn hFc.continuousOn).congr_ae ?_
-    rw [uIoc_of_le hL2]
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    rw [evenReflect_of_gt hx.1]
-  rw [← intervalIntegral.integral_add_adjacent_intervals hintL hintR, hleft, hright,
-    ← intervalIntegral.integral_add hint1 hint2]
-  congr 1 with y; ring
 
 private lemma mem_formDomainSubmodule_empty_of_subsingleton {V BEdge : Type*}
     (G : MetricGraph V BEdge Empty) (hsub : ∀ v : V, Subsingleton (G.IncidHalfEdge v))
@@ -490,7 +349,7 @@ theorem value_neumannCosineW1p_ae {L : ℝ} (hL : 0 < L) (k : ℕ) :
 /-- Continuous representative of `neumannCosineW1p hL k` on `[0, L]`. -/
 theorem intervalRepresentativeL_neumannCosineW1p {L : ℝ} (hL : 0 < L) (k : ℕ) (t : Icc 0 L) :
     TauCeti.W1p.intervalRepresentativeL hL (neumannCosineW1p hL k) t =
-      neumannCosineFun L k t.1 :=
+      neumannCosineFun L k t.val :=
   intervalRepresentativeL_smoothModeW1p hL _ _ _ t
 
 /-- Exact $L^2(0, L)$ orthonormality of the 1D Neumann cosine modes `neumannCosineW1p hL`. -/
@@ -605,42 +464,15 @@ noncomputable def neumannCosineHilbertBasis {L : ℝ} (hL : 0 < L) :
             ((f : ℝ → ℝ) x * Real.cos ((m : ℝ) * Real.pi * x / L)) by ext x; ring,
           intervalIntegral.integral_const_mul] at h
         exact (mul_eq_zero.mp h).resolve_left (Real.sqrt_ne_zero'.mpr (div_pos two_pos hL))
-      have h2L : 0 < 2 * L := by linarith
-      have hg0 : evenReflect L (f : ℝ → ℝ) =ᵐ[volume.restrict (Ioc 0 (2 * L))] 0 := by
-        refine ae_eq_zero_of_forall_periodic_integral_eq_zero h2L (memLp_evenReflect hL hf_oc)
-          ?_ (fun m hm ↦ ?_) (fun m _ ↦ ?_)
-        · simpa [mul_two, intervalIntegral.integral_mul_const, h0_int] using
-            integral_evenReflect_mul hL hf_oc (continuous_const (y := (1 : ℝ)))
-        · rw [integral_evenReflect_mul hL hf_oc (by fun_prop : Continuous _)]
-          have heq : (fun y ↦ (f : ℝ → ℝ) y *
-              (Real.cos (2 * Real.pi * (m : ℝ) * y / (2 * L)) +
-                Real.cos (2 * Real.pi * (m : ℝ) * (2 * L - y) / (2 * L)))) =
-              fun y ↦ 2 * ((f : ℝ → ℝ) y * Real.cos ((m : ℝ) * Real.pi * y / L)) := by
-            ext y
-            have h1 : 2 * Real.pi * (m : ℝ) * y / (2 * L) = (m : ℝ) * Real.pi * y / L := by
-              field_simp [hL.ne']
-            have h2 : 2 * Real.pi * (m : ℝ) * (2 * L - y) / (2 * L) =
-                -((m : ℝ) * Real.pi * y / L) + (m : ℝ) * (2 * Real.pi) := by
-              field_simp [hL.ne']; ring
-            rw [h1, h2, Real.cos_add_nat_mul_two_pi, Real.cos_neg]; ring
-          rw [heq, intervalIntegral.integral_const_mul, hcos_int m hm, mul_zero]
-        · rw [integral_evenReflect_mul hL hf_oc (by fun_prop : Continuous _)]
-          have heq : (fun y ↦ (f : ℝ → ℝ) y *
-              (Real.sin (2 * Real.pi * (m : ℝ) * y / (2 * L)) +
-                Real.sin (2 * Real.pi * (m : ℝ) * (2 * L - y) / (2 * L)))) = fun _ ↦ 0 := by
-            ext y
-            have h1 : 2 * Real.pi * (m : ℝ) * y / (2 * L) = (m : ℝ) * Real.pi * y / L := by
-              field_simp [hL.ne']
-            have h2 : 2 * Real.pi * (m : ℝ) * (2 * L - y) / (2 * L) =
-                -((m : ℝ) * Real.pi * y / L) + (m : ℝ) * (2 * Real.pi) := by
-              field_simp [hL.ne']; ring
-            rw [h1, h2, Real.sin_add_nat_mul_two_pi, Real.sin_neg]; ring
-          rw [heq, intervalIntegral.integral_zero]
       have hf0 : (f : ℝ → ℝ) =ᵐ[volume.restrict (Ioc 0 L)] 0 := by
-        filter_upwards [ae_restrict_of_ae_restrict_of_subset
-          (Ioc_subset_Ioc_right (by linarith : L ≤ 2 * L)) hg0,
-          ae_restrict_mem measurableSet_Ioc] with x hx hxm
-        rwa [evenReflect_of_le hxm.2] at hx
+        have : IsFiniteMeasure (volume.restrict (Ioc 0 L)) :=
+          isFiniteMeasure_restrict.2 (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)
+        refine TauCeti.ae_eq_zero_of_forall_integral_mul_cos_eq_zero
+          (hf_oc.integrable one_le_two) fun k ↦ ?_
+        simp only [sub_zero]
+        rcases Nat.eq_zero_or_pos k with rfl | hk
+        · simpa using h0_int
+        · exact hcos_int k hk
       rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc] at hf0
       exact Lp.ext (hf0.trans (Lp.coeFn_zero ℝ 2 _).symm))
 
@@ -683,7 +515,7 @@ private lemma subsingleton_incidHalfEdge_segmentGraph (L : ℝ) (hL : 0 < L) (v 
       (by
         rw [Submodule.eq_bot_iff]; intro f hf; apply PiLp.ext; rintro ⟨⟩
         have hrepr : (neumannCosineHilbertBasis (hlen ▸ hL)).repr (f ()) = 0 := by
-          ext n; rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+          ext n; rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
           have hin := (Submodule.mem_orthogonal _ _).1 hf _ (Submodule.subset_span ⟨n, rfl⟩)
           rwa [PiLp.inner_apply, Fintype.sum_unique, FormDomain.toL2_apply,
             ← neumannCosineHilbertBasis_apply] at hin
@@ -699,7 +531,7 @@ private lemma subsingleton_incidHalfEdge_segmentGraph (L : ℝ) (hL : 0 < L) (v 
     rw [schrodingerForm_zero_apply, PiLp.inner_apply, Fintype.sum_unique, PiLp.inner_apply,
       Fintype.sum_unique, FormDomain.toDerivL2_apply, FormDomain.toDerivL2_apply,
       FormDomain.toL2_apply, FormDomain.toL2_apply]
-    simpa [μ, hlen] using inner_gradient_neumannCosineW1p_eq (hlen ▸ hL) n (w.1 ())
+    simpa [μ, hlen] using inner_gradient_neumannCosineW1p_eq (hlen ▸ hL) n (w.val ())
   have hfin (R : ℝ) : {n : ℕ | μ n ≤ R}.Finite := by
     refine (finite_Iio (Nat.floor (Real.sqrt R * L / Real.pi) + 1)).subset fun n hn ↦ ?_
     change μ n ≤ R at hn; dsimp only [μ] at hn; simp only [mem_Iio]
@@ -786,7 +618,7 @@ theorem value_mixedSineW1p_ae {L : ℝ} (hL : 0 < L) (k : ℕ) :
 
 /-- Continuous representative of `mixedSineW1p hL k` on `[0, L]`. -/
 theorem intervalRepresentativeL_mixedSineW1p {L : ℝ} (hL : 0 < L) (k : ℕ) (t : Icc 0 L) :
-    TauCeti.W1p.intervalRepresentativeL hL (mixedSineW1p hL k) t = mixedSineFun L k t.1 :=
+    TauCeti.W1p.intervalRepresentativeL hL (mixedSineW1p hL k) t = mixedSineFun L k t.val :=
   intervalRepresentativeL_smoothModeW1p hL _ _ _ t
 
 /-- Exact $L^2(0, L)$ orthonormality of the 1D mixed-Dirichlet sine modes `mixedSineW1p hL`. -/
@@ -859,44 +691,16 @@ noncomputable def mixedSineHilbertBasis {L : ℝ} (hL : 0 < L) :
           refine (integral_congr_ae ((value_mixedSineW1p_ae hL k).mono fun x hx ↦ ?_)).trans hin
           rw [RCLike.inner_apply, conj_trivial, hx, mixedSineFun_def]; ring
         exact (mul_eq_zero.mp hmul).resolve_left (Real.sqrt_ne_zero'.mpr (div_pos two_pos hL))
-      have hg0 : evenReflect L (f : ℝ → ℝ) =ᵐ[volume.restrict (Ioc 0 (2 * L))] 0 := by
-        have : IsFiniteMeasure (volume.restrict (Ioc 0 (2 * L))) :=
-          isFiniteMeasure_restrict.2 (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)
-        refine TauCeti.ae_eq_zero_of_forall_integral_mul_sin_eq_zero
-          ((memLp_evenReflect hL hf_oc).integrable one_le_two) fun m hm ↦ ?_
-        simp only [sub_zero]
-        rw [integral_evenReflect_mul hL hf_oc (by fun_prop : Continuous _)]
-        rcases Nat.even_or_odd' m with ⟨j, rfl | rfl⟩
-        · have heq : (fun y ↦ (f : ℝ → ℝ) y *
-              (Real.sin (((2 * j : ℕ) : ℝ) * Real.pi * y / (2 * L)) +
-                Real.sin (((2 * j : ℕ) : ℝ) * Real.pi * (2 * L - y) / (2 * L)))) =
-              fun _ ↦ 0 := by
-            ext y; push_cast
-            have h1 : 2 * (j : ℝ) * Real.pi * y / (2 * L) = (j : ℝ) * Real.pi * y / L := by
-              field_simp [hL.ne']
-            have h2 : 2 * (j : ℝ) * Real.pi * (2 * L - y) / (2 * L) =
-                -((j : ℝ) * Real.pi * y / L) + (j : ℝ) * (2 * Real.pi) := by
-              field_simp [hL.ne']; ring
-            rw [h1, h2, Real.sin_add_nat_mul_two_pi, Real.sin_neg]; ring
-          rw [heq, intervalIntegral.integral_zero]
-        · have heq : (fun y ↦ (f : ℝ → ℝ) y *
-              (Real.sin (((2 * j + 1 : ℕ) : ℝ) * Real.pi * y / (2 * L)) +
-                Real.sin (((2 * j + 1 : ℕ) : ℝ) * Real.pi * (2 * L - y) / (2 * L)))) =
-              fun y ↦ 2 * ((f : ℝ → ℝ) y *
-                Real.sin (((j : ℝ) + 1 / 2) * Real.pi * y / L)) := by
-            ext y; push_cast
-            have h1 : (2 * (j : ℝ) + 1) * Real.pi * y / (2 * L) =
-                ((j : ℝ) + 1 / 2) * Real.pi * y / L := by field_simp [hL.ne']
-            have h2 : (2 * (j : ℝ) + 1) * Real.pi * (2 * L - y) / (2 * L) =
-                (Real.pi - ((j : ℝ) + 1 / 2) * Real.pi * y / L) + (j : ℝ) * (2 * Real.pi) := by
-              field_simp [hL.ne']; ring
-            rw [h1, h2, Real.sin_add_nat_mul_two_pi, Real.sin_pi_sub]; ring
-          rw [heq, intervalIntegral.integral_const_mul, horth j, mul_zero]
       have hf0 : (f : ℝ → ℝ) =ᵐ[volume.restrict (Ioc 0 L)] 0 := by
-        filter_upwards [ae_restrict_of_ae_restrict_of_subset
-          (Ioc_subset_Ioc_right (by linarith : L ≤ 2 * L)) hg0,
-          ae_restrict_mem measurableSet_Ioc] with x hx hxm
-        rwa [evenReflect_of_le hxm.2] at hx
+        have : IsFiniteMeasure (volume.restrict (Ioc 0 L)) :=
+          isFiniteMeasure_restrict.2 (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)
+        refine TauCeti.ae_eq_zero_of_forall_integral_mul_sin_two_mul_add_one_eq_zero
+          (hf_oc.integrable one_le_two) fun k ↦ ?_
+        have harg : (fun y ↦ (f : ℝ → ℝ) y *
+              Real.sin ((2 * (k : ℝ) + 1) * Real.pi * (y - 0) / (2 * (L - 0)))) =
+            fun y ↦ (f : ℝ → ℝ) y * Real.sin (((k : ℝ) + 1 / 2) * Real.pi * y / L) := by
+          ext y; congr 2; ring
+        rw [harg, horth k]
       rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc] at hf0
       exact Lp.ext (hf0.trans (Lp.coeFn_zero ℝ 2 _).symm))
 
@@ -938,7 +742,7 @@ theorem segmentGraph_mixed_schrodingerEigval_eq (L : ℝ) (hL : 0 < L) (k : ℕ)
       (by
         rw [Submodule.eq_bot_iff]; intro f hf; apply PiLp.ext; rintro ⟨⟩
         have hrepr : (mixedSineHilbertBasis (hlen ▸ hL)).repr (f ()) = 0 := by
-          ext n; rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+          ext n; rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
           have hin := (Submodule.mem_orthogonal _ _).1 hf _ (Submodule.subset_span ⟨n, rfl⟩)
           rwa [PiLp.inner_apply, Fintype.sum_unique, FormDomain.toL2_apply,
             ← mixedSineHilbertBasis_apply] at hin
@@ -954,9 +758,9 @@ theorem segmentGraph_mixed_schrodingerEigval_eq (L : ℝ) (hL : 0 < L) (k : ℕ)
       G.schrodingerForm {false} 0 0 (φ n) w =
         μ n * ⟪FormDomain.toL2 (φ n), FormDomain.toL2 w⟫_ℝ := by
     have hsrc : G.src () = false := rfl
-    have hw0 : TauCeti.W1p.intervalRepresentativeL (G.edgeLen_pos ()) (w.1 ())
+    have hw0 : TauCeti.W1p.intervalRepresentativeL (G.edgeLen_pos ()) (w.val ())
         ⟨0, left_mem_Icc.mpr (G.edgeLen_nonneg ())⟩ = 0 := by
-      have h0 := (G.mem_formDomainSubmodule_iff.mp w.2).2 false (Set.mem_singleton false)
+      have h0 := (G.mem_formDomainSubmodule_iff.mp w.property).2 false (Set.mem_singleton false)
         (.outEdge () hsrc)
       rwa [G.halfEdgeTraceL_outEdge, G.edgeH1RepMap_def] at h0
     rw [schrodingerForm_zero_apply, PiLp.inner_apply, Fintype.sum_unique, PiLp.inner_apply,

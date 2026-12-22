@@ -221,7 +221,7 @@ theorem Subgroup.collineationHom_toLinearEquiv (c : Kˣ) :
     Subgroup.collineationHom (DistribMulAction.toLinearEquiv K V c) = 1 := by
   ext W x
   simp only [Subgroup.collineationHom_apply, Equiv.Perm.coe_one, id_eq, Submodule.mem_map,
-    LinearEquiv.coe_coe, DistribMulAction.toLinearEquiv_apply, Units.smul_def]
+    LinearEquiv.coe_toLinearMap, DistribMulAction.toLinearEquiv_apply, Units.smul_def]
   exact ⟨by rintro ⟨y, hy, rfl⟩; exact W.smul_mem (c : K) hy,
     fun hx ↦ ⟨((c⁻¹ : Kˣ) : K) • x, W.smul_mem _ hx, by simp [smul_smul]⟩⟩
 
@@ -400,7 +400,7 @@ lemma Subgroup.coe_quotientScalarSubgroupMulEquivCollineationSubgroup_mk
 lemma Subgroup.quotientScalarSubgroupMulEquivCollineationSubgroup_symm_apply
     (G : Subgroup (V ≃ₗ[K] V)) (g : G) :
     G.quotientScalarSubgroupMulEquivCollineationSubgroup.symm
-      ⟨Subgroup.collineationHom g.val, g.1, g.2, rfl⟩ = QuotientGroup.mk g := by
+      ⟨Subgroup.collineationHom g.val, g.val, g.property, rfl⟩ = QuotientGroup.mk g := by
   apply G.quotientScalarSubgroupMulEquivCollineationSubgroup.injective
   rw [MulEquiv.apply_symm_apply]
   rfl

@@ -36,6 +36,12 @@ $x_e$ has a nonzero eigenvalue $\lambda_0$ in the unstable sector $|\arg \lambda
   instability criteria.
 - `ODE.not_isCaputoLyapunovStable_pos_mul`, `ODE.not_isCaputoLyapunovStable_jordanBlock_pos`:
   scalar positive multiplication and non-diagonalizable positive Jordan-block witnesses.
+
+## References
+
+* Gheorghe Ivan, *A general method for stability controllability in the theory of
+  fractional-order differential systems*, arXiv:2210.12751 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

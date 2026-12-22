@@ -73,6 +73,12 @@ space `X`:
 * `ODE.saddleSemiflow`, `ODE.isGlobalEvolutionSemiflow_saddleSemiflow`,
   `ODE.saddle_partiallyStable`, `ODE.not_saddle_lyapunovStable`,
   `ODE.not_isClassicallyPartiallyStable_exp_growth`.
+
+## References
+
+* Julia Kalosha, Yevgeniia Yevgenieva, Alexander Zuyev, *Partial Stabilization of an Orbiting
+  Satellite Model with a Flexible Attachment*, arXiv:2311.09691 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -250,7 +256,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 every `t ∈ I`. -/
 theorem hasDerivWithinAt_comp_classicalTrajectory {D : Set X} {F : D → X} {I : Set ℝ} {ξ : ℝ → X}
     (hξ : IsClassicalTrajectory D F I ξ) {V : X → ℝ} {V' : D → X →L[ℝ] ℝ}
-    (hV : ∀ u : D, HasFDerivAt V (V' u) u.1) {t : ℝ} (ht : t ∈ I) :
+    (hV : ∀ u : D, HasFDerivAt V (V' u) u.val) {t : ℝ} (ht : t ∈ I) :
     ∃ h : ξ t ∈ D, HasDerivWithinAt (V ∘ ξ) (V' ⟨ξ t, h⟩ (F ⟨ξ t, h⟩)) I t := by
   rcases hξ t ht with ⟨h, hd⟩
   refine ⟨h, ?_⟩
@@ -261,7 +267,7 @@ theorem hasDerivWithinAt_comp_classicalTrajectory {D : Set X} {F : D → X} {I :
 whenever `V' u (F u) ≤ 0` for all `u : D`. -/
 theorem antitoneOn_comp_classicalTrajectory {D : Set X} {F : D → X} {I : Set ℝ} (hI : Convex ℝ I)
     {ξ : ℝ → X} (hξ : IsClassicalTrajectory D F I ξ) {V : X → ℝ} {V' : D → X →L[ℝ] ℝ}
-    (hV : ∀ u : D, HasFDerivAt V (V' u) u.1) (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
+    (hV : ∀ u : D, HasFDerivAt V (V' u) u.val) (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     AntitoneOn (V ∘ ξ) I := by
   refine antitoneOn_of_deriv_nonpos hI ?_ ?_ ?_
   · exact fun t ht ↦ (hasDerivWithinAt_comp_classicalTrajectory hξ hV ht).2.continuousWithinAt
@@ -276,7 +282,7 @@ theorem antitoneOn_comp_classicalTrajectory {D : Set X} {F : D → X} {I : Set �
 /-- Antitonicity of `V ∘ ξ` along a classical forward evolution trajectory on `[0, +∞)`. -/
 theorem antitoneOn_comp_classicalForwardTrajectory {D : Set X} {F : D → X} {ξ : ℝ → X}
     (hξ : IsClassicalForwardTrajectory D F ξ) {V : X → ℝ} {V' : D → X →L[ℝ] ℝ}
-    (hV : ∀ u : D, HasFDerivAt V (V' u) u.1) (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
+    (hV : ∀ u : D, HasFDerivAt V (V' u) u.val) (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     AntitoneOn (V ∘ ξ) (Ici 0) :=
   antitoneOn_comp_classicalTrajectory (convex_Ici 0) hξ hV hdiss
 
@@ -284,7 +290,7 @@ theorem antitoneOn_comp_classicalForwardTrajectory {D : Set X} {F : D → X} {ξ
 `V (ξ t) ≤ V (ξ 0)` for all `t ≥ 0`. -/
 theorem lyapunov_le_initial_classicalForwardTrajectory {D : Set X} {F : D → X} {ξ : ℝ → X}
     (hξ : IsClassicalForwardTrajectory D F ξ) {V : X → ℝ} {V' : D → X →L[ℝ] ℝ}
-    (hV : ∀ u : D, HasFDerivAt V (V' u) u.1) (hdiss : ∀ u : D, V' u (F u) ≤ 0)
+    (hV : ∀ u : D, HasFDerivAt V (V' u) u.val) (hdiss : ∀ u : D, V' u (F u) ≤ 0)
     {t : ℝ} (ht : 0 ≤ t) :
     V (ξ t) ≤ V (ξ 0) :=
   antitoneOn_comp_classicalForwardTrajectory hξ hV hdiss le_rfl ht ht
@@ -293,7 +299,7 @@ theorem lyapunov_le_initial_classicalForwardTrajectory {D : Set X} {F : D → X}
 `[0, +∞)` along every generalized forward evolution trajectory `ξ`. -/
 theorem antitoneOn_comp_generalizedForwardTrajectory {D : Set X} {F : D → X} {ξ : ℝ → X}
     (hξ : IsGeneralizedForwardTrajectory D F ξ) {V : X → ℝ} (hVcont : Continuous V)
-    {V' : D → X →L[ℝ] ℝ} (hV : ∀ u : D, HasFDerivAt V (V' u) u.1)
+    {V' : D → X →L[ℝ] ℝ} (hV : ∀ u : D, HasFDerivAt V (V' u) u.val)
     (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     AntitoneOn (V ∘ ξ) (Ici 0) := by
   rcases hξ with ⟨_, ξn, hcl, hlim⟩
@@ -309,7 +315,7 @@ theorem antitoneOn_comp_generalizedForwardTrajectory {D : Set X} {F : D → X} {
 `V (ξ t) ≤ V (ξ 0)` for all `t ≥ 0`. -/
 theorem lyapunov_le_initial_generalizedForwardTrajectory {D : Set X} {F : D → X} {ξ : ℝ → X}
     (hξ : IsGeneralizedForwardTrajectory D F ξ) {V : X → ℝ} (hVcont : Continuous V)
-    {V' : D → X →L[ℝ] ℝ} (hV : ∀ u : D, HasFDerivAt V (V' u) u.1)
+    {V' : D → X →L[ℝ] ℝ} (hV : ∀ u : D, HasFDerivAt V (V' u) u.val)
     (hdiss : ∀ u : D, V' u (F u) ≤ 0) {t : ℝ} (ht : 0 ≤ t) :
     V (ξ t) ≤ V (ξ 0) :=
   antitoneOn_comp_generalizedForwardTrajectory hξ hVcont hV hdiss le_rfl ht ht
@@ -473,7 +479,7 @@ theorem abs_output_lt_of_quadratic_lyapunov_classical {D : Set X} {F : D → X} 
     {y V : X → ℝ} {V' : D → X →L[ℝ] ℝ} {α₁ α₂ ε : ℝ}
     (hα₁ : 0 < α₁) (hα₂ : 0 < α₂) (hε : 0 < ε)
     (hlow : ∀ x : X, α₁ * y x ^ 2 ≤ V x) (hhigh : ∀ x : X, V x ≤ α₂ * ‖x - xEq‖ ^ 2)
-    (hV : ∀ u : D, HasFDerivAt V (V' u) u.1) (hdiss : ∀ u : D, V' u (F u) ≤ 0)
+    (hV : ∀ u : D, HasFDerivAt V (V' u) u.val) (hdiss : ∀ u : D, V' u (F u) ≤ 0)
     {ξ : ℝ → X} (hξ : IsClassicalForwardTrajectory D F ξ)
     (h0 : ‖ξ 0 - xEq‖ < movchanZuyevRadius α₁ α₂ ε) {t : ℝ} (ht : t ∈ Ici (0 : ℝ)) :
     |y (ξ t)| < ε :=
@@ -485,7 +491,7 @@ theorem abs_output_lt_of_quadratic_lyapunov_generalized {D : Set X} {F : D → X
     {y V : X → ℝ} {V' : D → X →L[ℝ] ℝ} {α₁ α₂ ε : ℝ}
     (hα₁ : 0 < α₁) (hα₂ : 0 < α₂) (hε : 0 < ε)
     (hlow : ∀ x : X, α₁ * y x ^ 2 ≤ V x) (hhigh : ∀ x : X, V x ≤ α₂ * ‖x - xEq‖ ^ 2)
-    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.1)
+    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.val)
     (hdiss : ∀ u : D, V' u (F u) ≤ 0)
     {ξ : ℝ → X} (hξ : IsGeneralizedForwardTrajectory D F ξ)
     (h0 : ‖ξ 0 - xEq‖ < movchanZuyevRadius α₁ α₂ ε) {t : ℝ} (ht : t ∈ Ici (0 : ℝ)) :
@@ -500,7 +506,7 @@ theorem abs_output_lt_of_quadratic_lyapunov_semiflow {D : Set X} {F : D → X} {
     (hS : IsGlobalEvolutionSemiflow D F S) (hD : Dense D) {xEq : X} {y V : X → ℝ}
     {V' : D → X →L[ℝ] ℝ} {α₁ α₂ ε : ℝ} (hα₁ : 0 < α₁) (hα₂ : 0 < α₂) (hε : 0 < ε)
     (hlow : ∀ x : X, α₁ * y x ^ 2 ≤ V x) (hhigh : ∀ x : X, V x ≤ α₂ * ‖x - xEq‖ ^ 2)
-    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.1)
+    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.val)
     (hdiss : ∀ u : D, V' u (F u) ≤ 0) {x₀ : X}
     (h0 : ‖x₀ - xEq‖ < movchanZuyevRadius α₁ α₂ ε) {t : ℝ} (ht : t ∈ Ici (0 : ℝ)) :
     |y (S t x₀)| < ε :=
@@ -512,7 +518,7 @@ theorem isClassicallyPartiallyStable_of_quadratic_lyapunov {D : Set X} {F : D �
     {y V : X → ℝ} {V' : D → X →L[ℝ] ℝ} {α₁ α₂ : ℝ}
     (hα₁ : 0 < α₁) (hα₂ : 0 < α₂)
     (hlow : ∀ x : X, α₁ * y x ^ 2 ≤ V x) (hhigh : ∀ x : X, V x ≤ α₂ * ‖x - xEq‖ ^ 2)
-    (hV : ∀ u : D, HasFDerivAt V (V' u) u.1) (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
+    (hV : ∀ u : D, HasFDerivAt V (V' u) u.val) (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     IsClassicallyPartiallyStable D F xEq y := fun ε hε ↦
   ⟨movchanZuyevRadius α₁ α₂ ε, movchanZuyevRadius_pos hα₁ hα₂ hε, fun ξ hξ h0 t ht ↦
     (le_abs_self (y (ξ t))).trans_lt
@@ -523,7 +529,7 @@ theorem isGeneralizedPartiallyStable_of_quadratic_lyapunov {D : Set X} {F : D �
     {y V : X → ℝ} {V' : D → X →L[ℝ] ℝ} {α₁ α₂ : ℝ}
     (hα₁ : 0 < α₁) (hα₂ : 0 < α₂)
     (hlow : ∀ x : X, α₁ * y x ^ 2 ≤ V x) (hhigh : ∀ x : X, V x ≤ α₂ * ‖x - xEq‖ ^ 2)
-    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.1)
+    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.val)
     (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     IsGeneralizedPartiallyStable D F xEq y := fun ε hε ↦
   ⟨movchanZuyevRadius α₁ α₂ ε, movchanZuyevRadius_pos hα₁ hα₂ hε, fun ξ hξ h0 t ht ↦
@@ -537,7 +543,7 @@ theorem isSemiflowPartiallyStable_of_quadratic_lyapunov {D : Set X} {F : D → X
     {y V : X → ℝ} {V' : D → X →L[ℝ] ℝ} {α₁ α₂ : ℝ}
     (hα₁ : 0 < α₁) (hα₂ : 0 < α₂)
     (hlow : ∀ x : X, α₁ * y x ^ 2 ≤ V x) (hhigh : ∀ x : X, V x ≤ α₂ * ‖x - xEq‖ ^ 2)
-    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.1)
+    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.val)
     (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     IsSemiflowPartiallyStable S xEq y :=
   (isGeneralizedPartiallyStable_iff_isSemiflowPartiallyStable hS hD).mp
@@ -575,7 +581,7 @@ theorem isPartiallyStableFor_of_classK {S_traj : (ℝ → X) → Prop} {xEq : X}
 theorem isClassicallyPartiallyStable_of_classK {D : Set X} {F : D → X} {xEq : X} {y V : X → ℝ}
     {V' : D → X →L[ℝ] ℝ} {φ₁ φ₂ : ℝ → ℝ} (h₁ : IsClassK φ₁) (h₂ : IsClassK φ₂)
     (hlow : ∀ x : X, φ₁ (y x) ≤ V x) (hhigh : ∀ x : X, V x ≤ φ₂ ‖x - xEq‖)
-    (hV : ∀ u : D, HasFDerivAt V (V' u) u.1) (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
+    (hV : ∀ u : D, HasFDerivAt V (V' u) u.val) (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     IsClassicallyPartiallyStable D F xEq y :=
   isPartiallyStableFor_of_classK h₁ h₂ hlow hhigh
     (fun _ hξ _ ht ↦ lyapunov_le_initial_classicalForwardTrajectory hξ hV hdiss ht)
@@ -584,7 +590,7 @@ theorem isClassicallyPartiallyStable_of_classK {D : Set X} {F : D → X} {xEq : 
 theorem isGeneralizedPartiallyStable_of_classK {D : Set X} {F : D → X} {xEq : X} {y V : X → ℝ}
     {V' : D → X →L[ℝ] ℝ} {φ₁ φ₂ : ℝ → ℝ} (h₁ : IsClassK φ₁) (h₂ : IsClassK φ₂)
     (hlow : ∀ x : X, φ₁ (y x) ≤ V x) (hhigh : ∀ x : X, V x ≤ φ₂ ‖x - xEq‖)
-    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.1)
+    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.val)
     (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     IsGeneralizedPartiallyStable D F xEq y :=
   isPartiallyStableFor_of_classK h₁ h₂ hlow hhigh
@@ -596,7 +602,7 @@ theorem isSemiflowPartiallyStable_of_classK {D : Set X} {F : D → X} {S : ℝ �
     (hS : IsGlobalEvolutionSemiflow D F S) (hD : Dense D) {xEq : X} {y V : X → ℝ}
     {V' : D → X →L[ℝ] ℝ} {φ₁ φ₂ : ℝ → ℝ} (h₁ : IsClassK φ₁) (h₂ : IsClassK φ₂)
     (hlow : ∀ x : X, φ₁ (y x) ≤ V x) (hhigh : ∀ x : X, V x ≤ φ₂ ‖x - xEq‖)
-    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.1)
+    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.val)
     (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     IsSemiflowPartiallyStable S xEq y :=
   (isGeneralizedPartiallyStable_iff_isSemiflowPartiallyStable hS hD).mp
@@ -606,7 +612,7 @@ theorem isSemiflowPartiallyStable_of_classK {D : Set X} {F : D → X} {S : ℝ �
 theorem isLyapunovStableFor_of_classK {D : Set X} {F : D → X} {xEq : X} {V : X → ℝ}
     {V' : D → X →L[ℝ] ℝ} {φ₁ φ₂ : ℝ → ℝ} (h₁ : IsClassK φ₁) (h₂ : IsClassK φ₂)
     (hlow : ∀ x : X, φ₁ ‖x - xEq‖ ≤ V x) (hhigh : ∀ x : X, V x ≤ φ₂ ‖x - xEq‖)
-    (hV : ∀ u : D, HasFDerivAt V (V' u) u.1) (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
+    (hV : ∀ u : D, HasFDerivAt V (V' u) u.val) (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     IsLyapunovStableFor (IsClassicalForwardTrajectory D F) xEq :=
   isClassicallyPartiallyStable_of_classK h₁ h₂ hlow hhigh hV hdiss
 
@@ -614,7 +620,7 @@ theorem isLyapunovStableFor_of_classK {D : Set X} {F : D → X} {xEq : X} {V : X
 theorem isLyapunovStableFor_generalized_of_classK {D : Set X} {F : D → X} {xEq : X} {V : X → ℝ}
     {V' : D → X →L[ℝ] ℝ} {φ₁ φ₂ : ℝ → ℝ} (h₁ : IsClassK φ₁) (h₂ : IsClassK φ₂)
     (hlow : ∀ x : X, φ₁ ‖x - xEq‖ ≤ V x) (hhigh : ∀ x : X, V x ≤ φ₂ ‖x - xEq‖)
-    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.1)
+    (hVcont : Continuous V) (hV : ∀ u : D, HasFDerivAt V (V' u) u.val)
     (hdiss : ∀ u : D, V' u (F u) ≤ 0) :
     IsLyapunovStableFor (IsGeneralizedForwardTrajectory D F) xEq :=
   isGeneralizedPartiallyStable_of_classK h₁ h₂ hlow hhigh hVcont hV hdiss
@@ -643,7 +649,7 @@ theorem saddleSemiflow_apply_one (t : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
 
 private def saddleField :
     ↥(Set.univ : Set (EuclideanSpace ℝ (Fin 2))) → EuclideanSpace ℝ (Fin 2) :=
-  fun u ↦ WithLp.toLp 2 ![-u.1 0, u.1 1]
+  fun u ↦ WithLp.toLp 2 ![-u.val 0, u.val 1]
 
 private lemma hasDerivAt_saddleSemiflow (t : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
     HasDerivAt (fun s ↦ saddleSemiflow s x)
@@ -734,7 +740,7 @@ private lemma eq_saddleSemiflow_of_classical {ξ : ℝ → EuclideanSpace ℝ (F
 theorem isGlobalEvolutionSemiflow_saddleSemiflow :
     IsGlobalEvolutionSemiflow Set.univ
       (fun u : ↥(Set.univ : Set (EuclideanSpace ℝ (Fin 2))) ↦
-        WithLp.toLp 2 ![-u.1 0, u.1 1])
+        WithLp.toLp 2 ![-u.val 0, u.val 1])
       saddleSemiflow where
   zero x := by
     ext i
@@ -771,10 +777,10 @@ theorem isGlobalEvolutionSemiflow_saddleSemiflow :
 theorem saddle_partiallyStable :
     IsSemiflowPartiallyStable saddleSemiflow 0 (fun x : EuclideanSpace ℝ (Fin 2) ↦ |x 0|) ∧
       IsGeneralizedPartiallyStable Set.univ
-        (fun u : ↥(Set.univ : Set (EuclideanSpace ℝ (Fin 2))) ↦ WithLp.toLp 2 ![-u.1 0, u.1 1])
+        (fun u : ↥(Set.univ : Set (EuclideanSpace ℝ (Fin 2))) ↦ WithLp.toLp 2 ![-u.val 0, u.val 1])
         0 (fun x ↦ |x 0|) ∧
       IsClassicallyPartiallyStable Set.univ
-        (fun u : ↥(Set.univ : Set (EuclideanSpace ℝ (Fin 2))) ↦ WithLp.toLp 2 ![-u.1 0, u.1 1])
+        (fun u : ↥(Set.univ : Set (EuclideanSpace ℝ (Fin 2))) ↦ WithLp.toLp 2 ![-u.val 0, u.val 1])
         0 (fun x ↦ |x 0|) := by
   have hsemi : IsSemiflowPartiallyStable saddleSemiflow 0
       (fun x : EuclideanSpace ℝ (Fin 2) ↦ |x 0|) := by
@@ -800,7 +806,7 @@ theorem not_saddle_lyapunovStable :
     ¬ IsLyapunovStableFor
         (IsClassicalForwardTrajectory Set.univ
           (fun u : ↥(Set.univ : Set (EuclideanSpace ℝ (Fin 2))) ↦
-            WithLp.toLp 2 ![-u.1 0, u.1 1]))
+            WithLp.toLp 2 ![-u.val 0, u.val 1]))
         0 := by
   intro hstab
   rcases hstab 1 zero_lt_one with ⟨δ, hδ, hbound⟩
@@ -835,13 +841,13 @@ theorem not_saddle_lyapunovStable :
 partially stable at `0` with respect to `|x|`. -/
 theorem not_isClassicallyPartiallyStable_exp_growth :
     ¬ IsClassicallyPartiallyStable Set.univ
-        (fun u : ↥(Set.univ : Set ℝ) ↦ u.1) 0 (fun x : ℝ ↦ |x|) := by
+        (fun u : ↥(Set.univ : Set ℝ) ↦ u.val) 0 (fun x : ℝ ↦ |x|) := by
   intro hstab
   rcases hstab 1 zero_lt_one with ⟨δ, hδ, hbound⟩
   set c : ℝ := δ / 2
   have hc : 0 < c := half_pos hδ
   let ξ : ℝ → ℝ := fun t ↦ c * Real.exp t
-  have hcl : IsClassicalForwardTrajectory Set.univ (fun u : ↥(Set.univ : Set ℝ) ↦ u.1) ξ := by
+  have hcl : IsClassicalForwardTrajectory Set.univ (fun u : ↥(Set.univ : Set ℝ) ↦ u.val) ξ := by
     intro t _
     refine ⟨mem_univ _, ?_⟩
     have hd : HasDerivAt ξ (ξ t) t := by

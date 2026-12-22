@@ -87,6 +87,8 @@ Euler characteristics.
   DOI `10.1017/cbo9780511525919`.
 * W. Fulton, *Introduction to Toric Varieties*, Princeton University Press, 1993,
   DOI `10.1515/9781400882526`.
+* Trevor Hyde, *Euler characteristic of the space of real multivariate irreducible polynomials*,
+  arXiv:2011.05572 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +174,7 @@ theorem IsLocallyClosedSemialgebraic.finiteCWType {X : Type} [TopologicalSpace X
   obtain ⟨_, S, T, _, hSsa, _, _, hTsa, ⟨Φ⟩⟩ := hX
   have hSTcomp : IsCompact (S \ T) := by
     rw [← Subtype.range_coe (s := S \ T), ← Φ.surjective.range_comp Subtype.val]
-    exact isCompact_range (continuous_subtype_val.comp Φ.continuous)
+    exact isCompact_range (continuous_subtypeVal.comp Φ.continuous)
   have : TauCeti.FiniteCWType ↥(S \ T) :=
     finiteCWType_of_isCompact_isSemialgebraic hSTcomp (hSsa.sdiff hTsa)
   exact Φ.finiteCWType
@@ -182,39 +184,40 @@ theorem IsLocallyClosedSemialgebraic.finiteCWType {X : Type} [TopologicalSpace X
 private def simplicialComplementHomeomorphOfTriangulation {n : ℕ} {S T : Set (Fin n → ℝ)}
     {m : ℕ} {K : AbstractSimplicialComplex (Fin m)} (Φ : Realization K ≃ₜ S)
     {P : PreAbstractSimplicialComplex (Fin m)}
-    (hP_iff : ∀ x : Realization K, (Φ x : Fin n → ℝ) ∈ T ↔ x.1.support ∈ P) :
-    ↥{y : Realization K | y.1.support ∉ P} ≃ₜ ↥(S \ T) where
-  toFun y := ⟨(Φ y.1).1, (Φ y.1).2, fun hT ↦ y.2 ((hP_iff y.1).mp hT)⟩
-  invFun z := ⟨Φ.symm ⟨z.1, z.2.1⟩, fun hP ↦ z.2.2 (by
-    have hmem := (hP_iff (Φ.symm ⟨z.1, z.2.1⟩)).mpr hP
+    (hP_iff : ∀ x : Realization K, (Φ x : Fin n → ℝ) ∈ T ↔ x.val.support ∈ P) :
+    ↥{y : Realization K | y.val.support ∉ P} ≃ₜ ↥(S \ T) where
+  toFun y := ⟨(Φ y.val).val, (Φ y.val).property, fun hT ↦ y.property ((hP_iff y.val).mp hT)⟩
+  invFun z := ⟨Φ.symm ⟨z.val, z.property.1⟩, fun hP ↦ z.property.2 (by
+    have hmem := (hP_iff (Φ.symm ⟨z.val, z.property.1⟩)).mpr hP
     rwa [Φ.apply_symm_apply] at hmem)⟩
-  left_inv y := Subtype.ext (Φ.symm_apply_apply y.1)
+  left_inv y := Subtype.ext (Φ.symm_apply_apply y.val)
   right_inv z := Subtype.ext (by
     dsimp only
-    exact congrArg Subtype.val (Φ.apply_symm_apply ⟨z.1, z.2.1⟩))
+    exact congrArg Subtype.val (Φ.apply_symm_apply ⟨z.val, z.property.1⟩))
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
 private def simplicialDiffHomeomorphOfTriangulation {n : ℕ} {S T₁ T₂ : Set (Fin n → ℝ)}
     (hT₁S : T₁ ⊆ S) {m : ℕ} {K : AbstractSimplicialComplex (Fin m)} (Φ : Realization K ≃ₜ S)
     {P₁ P₂ : PreAbstractSimplicialComplex (Fin m)}
-    (hP₁_iff : ∀ x : Realization K, (Φ x : Fin n → ℝ) ∈ T₁ ↔ x.1.support ∈ P₁)
-    (hP₂_iff : ∀ x : Realization K, (Φ x : Fin n → ℝ) ∈ T₂ ↔ x.1.support ∈ P₂) :
-    ↥{y : Realization K | y.1.support ∈ P₁ ∧ y.1.support ∉ P₂} ≃ₜ ↥(T₁ \ T₂) where
-  toFun y := ⟨(Φ y.1).1, (hP₁_iff y.1).mpr y.2.1, fun hT₂ ↦ y.2.2 ((hP₂_iff y.1).mp hT₂)⟩
-  invFun z := ⟨Φ.symm ⟨z.1, hT₁S z.2.1⟩,
-    (hP₁_iff (Φ.symm ⟨z.1, hT₁S z.2.1⟩)).mp (by
-      have hval : (Φ (Φ.symm ⟨z.1, hT₁S z.2.1⟩) : Fin n → ℝ) = z.1 :=
-        congrArg Subtype.val (Φ.apply_symm_apply ⟨z.1, hT₁S z.2.1⟩)
+    (hP₁_iff : ∀ x : Realization K, (Φ x : Fin n → ℝ) ∈ T₁ ↔ x.val.support ∈ P₁)
+    (hP₂_iff : ∀ x : Realization K, (Φ x : Fin n → ℝ) ∈ T₂ ↔ x.val.support ∈ P₂) :
+    ↥{y : Realization K | y.val.support ∈ P₁ ∧ y.val.support ∉ P₂} ≃ₜ ↥(T₁ \ T₂) where
+  toFun y := ⟨(Φ y.val).val, (hP₁_iff y.val).mpr y.property.1, fun hT₂ ↦ y.property.2
+      ((hP₂_iff y.val).mp hT₂)⟩
+  invFun z := ⟨Φ.symm ⟨z.val, hT₁S z.property.1⟩,
+    (hP₁_iff (Φ.symm ⟨z.val, hT₁S z.property.1⟩)).mp (by
+      have hval : (Φ (Φ.symm ⟨z.val, hT₁S z.property.1⟩) : Fin n → ℝ) = z.val :=
+        congrArg Subtype.val (Φ.apply_symm_apply ⟨z.val, hT₁S z.property.1⟩)
       rw [hval]
-      exact z.2.1),
-    fun hP₂ ↦ z.2.2 (by
-      have hmem := (hP₂_iff (Φ.symm ⟨z.1, hT₁S z.2.1⟩)).mpr hP₂
+      exact z.property.1),
+    fun hP₂ ↦ z.property.2 (by
+      have hmem := (hP₂_iff (Φ.symm ⟨z.val, hT₁S z.property.1⟩)).mpr hP₂
       rwa [Φ.apply_symm_apply] at hmem)⟩
-  left_inv y := Subtype.ext (Φ.symm_apply_apply y.1)
+  left_inv y := Subtype.ext (Φ.symm_apply_apply y.val)
   right_inv z := Subtype.ext (by
     dsimp only
-    exact congrArg Subtype.val (Φ.apply_symm_apply ⟨z.1, hT₁S z.2.1⟩))
+    exact congrArg Subtype.val (Φ.apply_symm_apply ⟨z.val, hT₁S z.property.1⟩))
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
@@ -225,7 +228,7 @@ theorem IsLocallyClosedSemialgebraic.isCohomologicallyTame {X : Type} [Topologic
   obtain ⟨m, K, Ψ, P, _, hP_iff⟩ := AlgebraicGeometry.exists_triangulation_compact_semialgebraic
     hScomp hSsa (k := 1) (T := fun _ ↦ T) (fun _ ↦ hTsub) (fun _ ↦ hTclosed) (fun _ ↦ hTsa)
   let e := simplicialComplementHomeomorphOfTriangulation Ψ (hP_iff 0)
-  have htame_sim : IsCohomologicallyTame ↥{y : Realization K | y.1.support ∉ P 0} :=
+  have htame_sim : IsCohomologicallyTame ↥{y : Realization K | y.val.support ∉ P 0} :=
     ⟨fun k ↦
       AbstractSimplicialComplex.finite_compactSupportCohomology_complement K (P 0) ℚ k,
      AbstractSimplicialComplex.eventually_isZero_compactSupportCohomology_complement K (P 0) ℚ⟩
@@ -261,7 +264,7 @@ theorem compactSupportEulerChar_diff_eq_add {n : ℕ} {S T₁ T₂ : Set (Fin n 
     have hσK : σ ∈ K := hP_sub 1 hσ
     let b := AlgebraicGeometry.simplexBarycenter (K.isRelLowerSet_faces hσK).1
     let x : Realization K := faceInclusion K ⟨σ, hσK⟩ b
-    have hx : x.1.support = σ := by
+    have hx : x.val.support = σ := by
       rw [faceInclusion_val]
       exact AlgebraicGeometry.support_simplexBarycenter (K.isRelLowerSet_faces hσK).1
     have hmem2 : (Ψ x : Fin n → ℝ) ∈ T₂ := (hP_iff 1 x).mpr (hx ▸ hσ)
@@ -295,7 +298,7 @@ theorem compactSupportEulerChar_eq_add_of_isClosed_semialgebraic {X : Type} [Top
   let T₁ : Set (Fin n → ℝ) := closure A ∪ T
   have hA_sub : A ⊆ S \ T := by
     rintro _ ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   have hT₁_sub : T₁ ⊆ S :=
     union_subset (hScomp.isClosed.closure_subset_iff.mpr (hA_sub.trans sdiff_subset)) hTsub
   have hT₁_closed : IsClosed T₁ := isClosed_closure.union hTclosed
@@ -308,7 +311,7 @@ theorem compactSupportEulerChar_eq_add_of_isClosed_semialgebraic {X : Type} [Top
     refine ⟨?_, ?_⟩
     · rintro ⟨y, hyZ, rfl⟩
       have hyC : y ∈ Subtype.val ⁻¹' C := hCeq ▸ hyZ
-      exact ⟨hyC, y.2⟩
+      exact ⟨hyC, y.property⟩
     · rintro ⟨hxC, hxST⟩
       have hyZ : (⟨x, hxST⟩ : ↥(S \ T)) ∈ Φ '' Z := by
         rw [← hCeq]; exact hxC
@@ -328,28 +331,30 @@ theorem compactSupportEulerChar_eq_add_of_isClosed_semialgebraic {X : Type} [Top
       fun ⟨⟨hxS, hxT⟩, hxA⟩ ↦ ⟨hxS, fun hcl ↦ hxA ?_, hxT⟩⟩
     rw [← hT₁_diff]
     exact ⟨Or.inl hcl, hxT⟩
-  let eZ_inv : ↥(T₁ \ T) → X := fun y ↦ Φ.symm ⟨y.1, hA_sub (hT₁_diff ▸ y.2 : y.1 ∈ A)⟩
+  let eZ_inv : ↥(T₁ \ T) → X := fun y ↦ Φ.symm ⟨y.val, hA_sub (hT₁_diff ▸ y.property : y.val ∈ A)⟩
   let eZ : Z ≃ₜ ↥(T₁ \ T) :=
-    { toFun z := ⟨(Φ z.1).1, by rw [hT₁_diff]; exact ⟨Φ z.1, ⟨z.1, z.2, rfl⟩, rfl⟩⟩
+    { toFun z := ⟨(Φ z.val).val, by rw [hT₁_diff]; exact ⟨Φ z.val, ⟨z.val, z.property, rfl⟩, rfl⟩⟩
       invFun y := ⟨eZ_inv y, by
-        obtain ⟨_, ⟨z, hz, rfl⟩, hwy⟩ := (hT₁_diff ▸ y.2 : y.1 ∈ A)
-        have hw : Φ z = ⟨y.1, hA_sub (hT₁_diff ▸ y.2 : y.1 ∈ A)⟩ := Subtype.ext hwy
+        obtain ⟨_, ⟨z, hz, rfl⟩, hwy⟩ := (hT₁_diff ▸ y.property : y.val ∈ A)
+        have hw : Φ z = ⟨y.val, hA_sub (hT₁_diff ▸ y.property : y.val ∈ A)⟩ := Subtype.ext hwy
         dsimp only [eZ_inv]
         rwa [← hw, Φ.symm_apply_apply]⟩
-      left_inv z := Subtype.ext (Φ.symm_apply_apply z.1)
+      left_inv z := Subtype.ext (Φ.symm_apply_apply z.val)
       right_inv y := Subtype.ext (by
         dsimp only [eZ_inv]; exact congrArg Subtype.val (Φ.apply_symm_apply _))
       continuous_toFun := by fun_prop
       continuous_invFun := by fun_prop }
-  let eU_inv : ↥(S \ T₁) → X := fun y ↦ Φ.symm ⟨y.1, (hS_diff_T₁ ▸ y.2 : y.1 ∈ (S \ T) \ A).1⟩
+  let eU_inv : ↥(S \ T₁) → X :=
+      fun y ↦ Φ.symm ⟨y.val, (hS_diff_T₁ ▸ y.property : y.val ∈ (S \ T) \ A).1⟩
   let eU : (Zᶜ : Set X) ≃ₜ ↥(S \ T₁) :=
-    { toFun u := ⟨(Φ u.1).1, by
+    { toFun u := ⟨(Φ u.val).val, by
         rw [hS_diff_T₁]
-        exact ⟨(Φ u.1).2, fun ⟨w, ⟨z, hz, hzw⟩, hwu⟩ ↦
-          u.2 ((Φ.injective (hzw.trans (Subtype.ext hwu))) ▸ hz)⟩⟩
-      invFun y := ⟨eU_inv y, fun hz ↦ (hS_diff_T₁ ▸ y.2 : y.1 ∈ (S \ T) \ A).2 ⟨Φ (eU_inv y),
+        exact ⟨(Φ u.val).property, fun ⟨w, ⟨z, hz, hzw⟩, hwu⟩ ↦
+          u.property ((Φ.injective (hzw.trans (Subtype.ext hwu))) ▸ hz)⟩⟩
+      invFun y := ⟨eU_inv y, fun hz ↦ (hS_diff_T₁ ▸ y.property : y.val ∈ (S \ T) \ A).2 ⟨Φ
+          (eU_inv y),
         ⟨eU_inv y, hz, rfl⟩, congrArg Subtype.val (Φ.apply_symm_apply _)⟩⟩
-      left_inv u := Subtype.ext (Φ.symm_apply_apply u.1)
+      left_inv u := Subtype.ext (Φ.symm_apply_apply u.val)
       right_inv y := Subtype.ext (by
         dsimp only [eU_inv]; exact congrArg Subtype.val (Φ.apply_symm_apply _))
       continuous_toFun := by fun_prop
@@ -385,9 +390,9 @@ private theorem isSemialgebraic_coord_eq_one {n : ℕ} (k : Fin n) :
 theorem isLocallyClosedSemialgebraic_empty : IsLocallyClosedSemialgebraic Empty := by
   let e : Empty ≃ₜ ↥((∅ : Set (Fin 0 → ℝ)) \ ∅) :=
     { toFun e := e.elim
-      invFun x := absurd x.2.1 (Set.notMem_empty _)
+      invFun x := absurd x.property.1 (Set.notMem_empty _)
       left_inv e := e.elim
-      right_inv x := absurd x.2.1 (Set.notMem_empty _)
+      right_inv x := absurd x.property.1 (Set.notMem_empty _)
       continuous_toFun := continuous_of_discreteTopology
       continuous_invFun := continuous_of_discreteTopology }
   exact ⟨0, ∅, ∅, isCompact_empty, isSemialgebraic_empty, empty_subset _, isClosed_empty,
@@ -406,7 +411,7 @@ theorem isLocallyClosedSemialgebraic_punit : IsLocallyClosedSemialgebraic PUnit 
     isSemialgebraic_empty, ⟨e⟩⟩
 
 private def openUnitIntervalEquivReal : Set.Ioo (0 : ℝ) 1 ≃ₜ ℝ where
-  toFun x := Real.tan (Real.pi * (x.1 - 1 / 2))
+  toFun x := Real.tan (Real.pi * (x.val - 1 / 2))
   invFun y := ⟨Real.arctan y / Real.pi + 1 / 2,
     Set.mem_Ioo.mpr (by
       have h1 := Real.neg_pi_div_two_lt_arctan y
@@ -425,8 +430,8 @@ private def openUnitIntervalEquivReal : Set.Ioo (0 : ℝ) 1 ≃ₜ ℝ where
     apply Subtype.ext
     dsimp only
     have hpi := Real.pi_pos
-    have hlo : -(Real.pi / 2) < Real.pi * (x.1 - 1 / 2) := by nlinarith [x.2.1]
-    have hhi : Real.pi * (x.1 - 1 / 2) < Real.pi / 2 := by nlinarith [x.2.2]
+    have hlo : -(Real.pi / 2) < Real.pi * (x.val - 1 / 2) := by nlinarith [x.property.1]
+    have hhi : Real.pi * (x.val - 1 / 2) < Real.pi / 2 := by nlinarith [x.property.2]
     rw [Real.arctan_tan hlo hhi, mul_div_cancel_left₀ _ hpi.ne']
     ring
   right_inv y := by
@@ -439,28 +444,28 @@ private def openUnitIntervalEquivReal : Set.Ioo (0 : ℝ) 1 ≃ₜ ℝ where
   continuous_toFun := by
     refine Real.continuousOn_tan.comp_continuous (by fun_prop) fun x ↦ ?_
     have hpi := Real.pi_pos
-    have hlo : -(Real.pi / 2) < Real.pi * (x.1 - 1 / 2) := by nlinarith [x.2.1]
-    have hhi : Real.pi * (x.1 - 1 / 2) < Real.pi / 2 := by nlinarith [x.2.2]
+    have hlo : -(Real.pi / 2) < Real.pi * (x.val - 1 / 2) := by nlinarith [x.property.1]
+    have hhi : Real.pi * (x.val - 1 / 2) < Real.pi / 2 := by nlinarith [x.property.2]
     exact (Real.cos_pos_of_mem_Ioo ⟨hlo, hhi⟩).ne'
   continuous_invFun := Continuous.subtype_mk (by fun_prop) _
 
 private def unitOpenIntervalModelHomeomorph :
     Set.Ioo (0 : ℝ) 1 ≃ₜ
       ↥((Set.Icc (fun _ : Fin 1 ↦ (0 : ℝ)) (fun _ ↦ 1)) \ {fun _ ↦ 0, fun _ ↦ 1}) where
-  toFun x := ⟨fun _ ↦ x.1,
-    ⟨⟨fun _ ↦ x.2.1.le, fun _ ↦ x.2.2.le⟩, by
+  toFun x := ⟨fun _ ↦ x.val,
+    ⟨⟨fun _ ↦ x.property.1.le, fun _ ↦ x.property.2.le⟩, by
       rintro (h0 | h1)
-      · exact x.2.1.ne' (congrFun h0 0)
-      · exact x.2.2.ne (congrFun h1 0)⟩⟩
-  invFun y := ⟨y.1 0,
-    lt_of_le_of_ne (y.2.1.1 0) fun h0 ↦
-      y.2.2 (Or.inl (funext fun i ↦ by fin_cases i; exact h0.symm)),
-    lt_of_le_of_ne (y.2.1.2 0) fun h1 ↦
-      y.2.2 (Or.inr (funext fun i ↦ by fin_cases i; exact h1))⟩
+      · exact x.property.1.ne' (congrFun h0 0)
+      · exact x.property.2.ne (congrFun h1 0)⟩⟩
+  invFun y := ⟨y.val 0,
+    lt_of_le_of_ne (y.property.1.1 0) fun h0 ↦
+      y.property.2 (Or.inl (funext fun i ↦ by fin_cases i; exact h0.symm)),
+    lt_of_le_of_ne (y.property.1.2 0) fun h1 ↦
+      y.property.2 (Or.inr (funext fun i ↦ by fin_cases i; exact h1))⟩
   left_inv x := Subtype.ext rfl
   right_inv y := Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
-  continuous_toFun := (continuous_pi fun _ ↦ continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((continuous_apply 0).comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_pi fun _ ↦ continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((continuous_apply 0).comp continuous_subtypeVal).subtype_mk _
 
 /-- `ℝ` is locally closed semialgebraic (via `(0, 1) = [0, 1] \ {0, 1}`). -/
 theorem isLocallyClosedSemialgebraic_real : IsLocallyClosedSemialgebraic ℝ := by
@@ -495,11 +500,11 @@ theorem isLocallyClosedSemialgebraic_real : IsLocallyClosedSemialgebraic ℝ := 
 /-! ### 4. Disjoint unions, products, and product multiplicativity -/
 
 private def sumProj (n₁ n₂ : ℕ) : (Fin (1 + max n₁ n₂) → ℝ) → (Fin n₁ → ℝ) :=
-  fun z i ↦ z ⟨i.1 + 1, by omega⟩
+  fun z i ↦ z ⟨i.val + 1, by omega⟩
 
 private def sumEmbed (n₁ n₂ : ℕ) (c : ℝ) : (Fin n₁ → ℝ) → (Fin (1 + max n₁ n₂) → ℝ) :=
-  fun v k ↦ if k.1 = 0 then c
-    else if hk : k.1 - 1 < n₁ then v ⟨k.1 - 1, hk⟩ else 0
+  fun v k ↦ if k.val = 0 then c
+    else if hk : k.val - 1 < n₁ then v ⟨k.val - 1, hk⟩ else 0
 
 private lemma sumProj_sumEmbed (n₁ n₂ : ℕ) (c : ℝ) (v : Fin n₁ → ℝ) :
     sumProj n₁ n₂ (sumEmbed n₁ n₂ c v) = v := by
@@ -516,7 +521,7 @@ private lemma isSemialgebraic_image_sumEmbed (n₁ n₂ : ℕ) {c : ℝ}
     (hc : IsSemialgebraic {z : Fin (1 + max n₁ n₂) → ℝ | z 0 = c})
     {A : Set (Fin n₁ → ℝ)} (hA : IsSemialgebraic A) :
     IsSemialgebraic (sumEmbed n₁ n₂ c '' A) := by
-  let restIdx : Set (Fin (1 + max n₁ n₂)) := {k | 0 < k.1 ∧ ¬ k.1 - 1 < n₁}
+  let restIdx : Set (Fin (1 + max n₁ n₂)) := {k | 0 < k.val ∧ ¬ k.val - 1 < n₁}
   have heq : sumEmbed n₁ n₂ c '' A =
       (sumProj n₁ n₂ ⁻¹' A) ∩ ({z | z 0 = c} ∩ ⋂ k ∈ restIdx, {z | z k = 0}) := by
     ext z
@@ -535,13 +540,13 @@ private lemma isSemialgebraic_image_sumEmbed (n₁ n₂ : ℕ) {c : ℝ}
       split_ifs with h0 hk
       · have hk0 : k = 0 := Fin.ext h0
         rw [hk0, hz0]
-      · have hidx : (⟨(⟨k.1 - 1, hk⟩ : Fin n₁).1 + 1, by omega⟩ : Fin (1 + max n₁ n₂)) = k := by
+      · have hidx : (⟨(⟨k.val - 1, hk⟩ : Fin n₁).val + 1, by omega⟩ : Fin (1 + max n₁ n₂)) = k := by
           ext; dsimp only; omega
         rw [hidx]
       · exact (hzrest k ⟨Nat.pos_of_ne_zero h0, hk⟩).symm
   rw [heq]
   have hproj : IsSemialgebraic (sumProj n₁ n₂ ⁻¹' A) :=
-    hA.preimage_comp fun i : Fin n₁ ↦ (⟨i.1 + 1, by omega⟩ : Fin (1 + max n₁ n₂))
+    hA.preimage_comp fun i : Fin n₁ ↦ (⟨i.val + 1, by omega⟩ : Fin (1 + max n₁ n₂))
   have hrest : IsSemialgebraic (⋂ k ∈ restIdx, {z : Fin (1 + max n₁ n₂) → ℝ | z k = 0}) :=
     IsSemialgebraic.biInter restIdx.toFinite fun k _ ↦ isSemialgebraic_coord_eq_zero k
   exact hproj.inter (hc.inter hrest)
@@ -630,87 +635,89 @@ theorem IsLocallyClosedSemialgebraic.sum {X Y : Type} [TopologicalSpace X] [Topo
   let proj₁ : (Fin (1 + max n₁ n₂) → ℝ) → (Fin n₁ → ℝ) := sumProj n₁ n₂
   let proj₂ : (Fin (1 + max n₁ n₂) → ℝ) → (Fin n₂ → ℝ) := fun z ↦ sumProj n₂ n₁ (eSwap.symm z)
   have hmem_inv : ∀ z : ↥(S \ T),
-      (z.1 0 < 1 / 2 → proj₁ z.1 ∈ S₁ \ T₁) ∧ (¬ z.1 0 < 1 / 2 → proj₂ z.1 ∈ S₂ \ T₂) := by
+      (z.val 0 < 1 / 2 → proj₁ z.val ∈ S₁ \ T₁) ∧ (¬ z.val 0 < 1 / 2 → proj₂ z.val ∈ S₂ \ T₂) := by
     intro z
-    have hz : z.1 ∈ (f₁ '' (S₁ \ T₁)) ∪ (g₂ '' (S₂ \ T₂)) := hdiff ▸ z.2
+    have hz : z.val ∈ (f₁ '' (S₁ \ T₁)) ∪ (g₂ '' (S₂ \ T₂)) := hdiff ▸ z.property
     rcases hz with ⟨v, hv, hEq⟩ | ⟨w, hw, hEq⟩
-    · have hz0 : z.1 0 = 0 := by rw [← hEq]; simp [f₁, sumEmbed]
+    · have hz0 : z.val 0 = 0 := by rw [← hEq]; simp [f₁, sumEmbed]
       refine ⟨fun _ ↦ ?_, fun hnot ↦ absurd (by linarith) hnot⟩
-      have hproj : proj₁ z.1 = v := by rw [← hEq]; exact sumProj_sumEmbed n₁ n₂ 0 v
+      have hproj : proj₁ z.val = v := by rw [← hEq]; exact sumProj_sumEmbed n₁ n₂ 0 v
       rwa [hproj]
-    · have hz0 : z.1 0 = 1 := by rw [← hEq]; exact hg₂_zero w
+    · have hz0 : z.val 0 = 1 := by rw [← hEq]; exact hg₂_zero w
       refine ⟨fun hlt ↦ absurd hlt (by linarith), fun _ ↦ ?_⟩
-      have hproj : proj₂ z.1 = w := by rw [← hEq]; exact hproj₂_g₂ w
+      have hproj : proj₂ z.val = w := by rw [← hEq]; exact hproj₂_g₂ w
       rwa [hproj]
   let inv : ↥(S \ T) → X ⊕ Y := fun z ↦
-    if h : z.1 0 < 1 / 2 then Sum.inl (Φ₁.symm ⟨proj₁ z.1, (hmem_inv z).1 h⟩)
-    else Sum.inr (Φ₂.symm ⟨proj₂ z.1, (hmem_inv z).2 h⟩)
+    if h : z.val 0 < 1 / 2 then Sum.inl (Φ₁.symm ⟨proj₁ z.val, (hmem_inv z).1 h⟩)
+    else Sum.inr (Φ₂.symm ⟨proj₂ z.val, (hmem_inv z).2 h⟩)
   have hinv_cont : Continuous inv := by
     rw [← continuousOn_univ]
-    let U₁ : Set ↥(S \ T) := {z | z.1 0 < 1 / 2}
-    let U₂ : Set ↥(S \ T) := {z | (1 : ℝ) / 2 < z.1 0}
+    let U₁ : Set ↥(S \ T) := {z | z.val 0 < 1 / 2}
+    let U₂ : Set ↥(S \ T) := {z | (1 : ℝ) / 2 < z.val 0}
     have hU₁_open : IsOpen U₁ :=
-      isOpen_lt ((continuous_apply 0).comp continuous_subtype_val) continuous_const
+      isOpen_lt ((continuous_apply 0).comp continuous_subtypeVal) continuous_const
     have hU₂_open : IsOpen U₂ :=
-      isOpen_lt continuous_const ((continuous_apply 0).comp continuous_subtype_val)
+      isOpen_lt continuous_const ((continuous_apply 0).comp continuous_subtypeVal)
     have hcover : (Set.univ : Set ↥(S \ T)) ⊆ U₁ ∪ U₂ := by
       intro z _
-      have hz : z.1 ∈ (f₁ '' (S₁ \ T₁)) ∪ (g₂ '' (S₂ \ T₂)) := hdiff ▸ z.2
+      have hz : z.val ∈ (f₁ '' (S₁ \ T₁)) ∪ (g₂ '' (S₂ \ T₂)) := hdiff ▸ z.property
       rcases hz with ⟨v, _, hEq⟩ | ⟨w, _, hEq⟩
-      · left; have hz0 : z.1 0 = 0 := by rw [← hEq]; simp [f₁, sumEmbed]
-        change z.1 0 < 1 / 2; linarith
-      · right; have hz0 : z.1 0 = 1 := by rw [← hEq]; exact hg₂_zero w
-        change (1 : ℝ) / 2 < z.1 0; linarith
+      · left; have hz0 : z.val 0 = 0 := by rw [← hEq]; simp [f₁, sumEmbed]
+        change z.val 0 < 1 / 2; linarith
+      · right; have hz0 : z.val 0 = 1 := by rw [← hEq]; exact hg₂_zero w
+        change (1 : ℝ) / 2 < z.val 0; linarith
     refine ContinuousOn.mono (ContinuousOn.union_of_isOpen ?_ ?_ hU₁_open hU₂_open) hcover
     · rw [continuousOn_iff_continuous_domRestrict]
       have hres₁ : U₁.domRestrict inv =
-          fun z : U₁ ↦ Sum.inl (Φ₁.symm ⟨proj₁ z.1.1, (hmem_inv z.1).1 z.2⟩) := by
+          fun z : U₁ ↦ Sum.inl (Φ₁.symm ⟨proj₁ z.val.val, (hmem_inv z.val).1 z.property⟩) := by
         ext z
-        have hz : z.1.1 0 < 1 / 2 := z.2
+        have hz : z.val.val 0 < 1 / 2 := z.property
         simp only [Set.domRestrict_apply, inv, hz, ↓reduceDIte]
       rw [hres₁]
       refine continuous_inl.comp (Φ₁.symm.continuous.comp ?_)
-      change Continuous fun z : U₁ ↦ (⟨fun i : Fin n₁ ↦ z.1.1 ⟨i.1 + 1, by omega⟩, _⟩ : ↥(S₁ \ T₁))
-      exact (continuous_pi fun i : Fin n₁ ↦ (continuous_apply ⟨i.1 + 1, by omega⟩).comp
-        (continuous_subtype_val.comp (continuous_subtype_val (p := (· ∈ U₁))))).subtype_mk _
+      change Continuous fun z : U₁ ↦ (⟨fun i : Fin n₁ ↦ z.val.val ⟨i.val +
+          1, by omega⟩, _⟩ : ↥(S₁ \ T₁))
+      exact (continuous_pi fun i : Fin n₁ ↦ (continuous_apply ⟨i.val + 1, by omega⟩).comp
+        (continuous_subtypeVal.comp (continuous_subtypeVal (p := (· ∈ U₁))))).subtype_mk _
     · rw [continuousOn_iff_continuous_domRestrict]
       have hres₂ : U₂.domRestrict inv =
-          fun z : U₂ ↦ Sum.inr (Φ₂.symm ⟨proj₂ z.1.1,
-            (hmem_inv z.1).2 (not_lt.mpr (le_of_lt (show (1 : ℝ) / 2 < z.1.1 0 from z.2)))⟩) := by
+          fun z : U₂ ↦ Sum.inr (Φ₂.symm ⟨proj₂ z.val.val,
+            (hmem_inv z.val).2 (not_lt.mpr (le_of_lt (show
+                (1 : ℝ) / 2 < z.val.val 0 from z.property)))⟩) := by
         ext z
-        have hnot : ¬ (z.1.1 0 < 1 / 2) :=
-          not_lt.mpr (le_of_lt (show (1 : ℝ) / 2 < z.1.1 0 from z.2))
+        have hnot : ¬ (z.val.val 0 < 1 / 2) :=
+          not_lt.mpr (le_of_lt (show (1 : ℝ) / 2 < z.val.val 0 from z.property))
         simp only [Set.domRestrict_apply, inv, hnot, ↓reduceDIte]
       rw [hres₂]
       refine continuous_inr.comp (Φ₂.symm.continuous.comp ?_)
       change Continuous fun z : U₂ ↦
-        (⟨fun i : Fin n₂ ↦ (eSwap.symm z.1.1) ⟨i.1 + 1, by omega⟩, _⟩ : ↥(S₂ \ T₂))
-      exact (continuous_pi fun i : Fin n₂ ↦ (continuous_apply ⟨i.1 + 1, by omega⟩).comp
+        (⟨fun i : Fin n₂ ↦ (eSwap.symm z.val.val) ⟨i.val + 1, by omega⟩, _⟩ : ↥(S₂ \ T₂))
+      exact (continuous_pi fun i : Fin n₂ ↦ (continuous_apply ⟨i.val + 1, by omega⟩).comp
         (eSwap.symm.continuous.comp
-          (continuous_subtype_val.comp (continuous_subtype_val (p := (· ∈ U₂)))))).subtype_mk _
+          (continuous_subtypeVal.comp (continuous_subtypeVal (p := (· ∈ U₂)))))).subtype_mk _
   let e : X ⊕ Y ≃ₜ ↥(S \ T) :=
     { toFun := Sum.elim
-        (fun x ↦ ⟨f₁ (Φ₁ x).1, hdiff ▸ Or.inl ⟨(Φ₁ x).1, (Φ₁ x).2, rfl⟩⟩)
-        (fun y ↦ ⟨g₂ (Φ₂ y).1, hdiff ▸ Or.inr ⟨(Φ₂ y).1, (Φ₂ y).2, rfl⟩⟩)
+        (fun x ↦ ⟨f₁ (Φ₁ x).val, hdiff ▸ Or.inl ⟨(Φ₁ x).val, (Φ₁ x).property, rfl⟩⟩)
+        (fun y ↦ ⟨g₂ (Φ₂ y).val, hdiff ▸ Or.inr ⟨(Φ₂ y).val, (Φ₂ y).property, rfl⟩⟩)
       invFun := inv
       left_inv := fun s ↦ by
         rcases s with x | y
         · dsimp only [inv, Sum.elim_inl]
-          have hz0 : f₁ (Φ₁ x).1 0 < 1 / 2 := by simp [f₁, sumEmbed]
+          have hz0 : f₁ (Φ₁ x).val 0 < 1 / 2 := by simp [f₁, sumEmbed]
           simp only [hz0, ↓reduceDIte]
           congr 1
-          have hsub : (⟨proj₁ (f₁ (Φ₁ x).1),
-              (hmem_inv ⟨f₁ (Φ₁ x).1, hdiff ▸ Or.inl ⟨(Φ₁ x).1, (Φ₁ x).2, rfl⟩⟩).1 hz0⟩ :
-              ↥(S₁ \ T₁)) = Φ₁ x := Subtype.ext (sumProj_sumEmbed n₁ n₂ 0 (Φ₁ x).1)
+          have hsub : (⟨proj₁ (f₁ (Φ₁ x).val),
+              (hmem_inv ⟨f₁ (Φ₁ x).val, hdiff ▸ Or.inl ⟨(Φ₁ x).val, (Φ₁ x).property, rfl⟩⟩).1 hz0⟩ :
+              ↥(S₁ \ T₁)) = Φ₁ x := Subtype.ext (sumProj_sumEmbed n₁ n₂ 0 (Φ₁ x).val)
           rw [hsub, Φ₁.symm_apply_apply]
         · dsimp only [inv, Sum.elim_inr]
-          have hz0 : ¬ g₂ (Φ₂ y).1 0 < (1 : ℝ) / 2 := by
+          have hz0 : ¬ g₂ (Φ₂ y).val 0 < (1 : ℝ) / 2 := by
             rw [hg₂_zero]; norm_num
           simp only [hz0, ↓reduceDIte]
           congr 1
-          have hsub : (⟨proj₂ (g₂ (Φ₂ y).1),
-              (hmem_inv ⟨g₂ (Φ₂ y).1, hdiff ▸ Or.inr ⟨(Φ₂ y).1, (Φ₂ y).2, rfl⟩⟩).2 hz0⟩ :
-              ↥(S₂ \ T₂)) = Φ₂ y := Subtype.ext (hproj₂_g₂ (Φ₂ y).1)
+          have hsub : (⟨proj₂ (g₂ (Φ₂ y).val),
+              (hmem_inv ⟨g₂ (Φ₂ y).val, hdiff ▸ Or.inr ⟨(Φ₂ y).val, (Φ₂ y).property, rfl⟩⟩).2 hz0⟩ :
+              ↥(S₂ \ T₂)) = Φ₂ y := Subtype.ext (hproj₂_g₂ (Φ₂ y).val)
           rw [hsub, Φ₂.symm_apply_apply]
       right_inv := fun z ↦ by
         dsimp only [inv]
@@ -718,28 +725,28 @@ theorem IsLocallyClosedSemialgebraic.sum {X Y : Type} [TopologicalSpace X] [Topo
         · simp only [Sum.elim_inl]
           apply Subtype.ext
           dsimp only
-          have hval : (Φ₁ (Φ₁.symm ⟨proj₁ z.1, (hmem_inv z).1 h⟩) : Fin n₁ → ℝ) = proj₁ z.1 :=
+          have hval : (Φ₁ (Φ₁.symm ⟨proj₁ z.val, (hmem_inv z).1 h⟩) : Fin n₁ → ℝ) = proj₁ z.val :=
             congrArg Subtype.val (Φ₁.apply_symm_apply _)
           rw [hval]
-          have hz : z.1 ∈ (f₁ '' (S₁ \ T₁)) ∪ (g₂ '' (S₂ \ T₂)) := hdiff ▸ z.2
+          have hz : z.val ∈ (f₁ '' (S₁ \ T₁)) ∪ (g₂ '' (S₂ \ T₂)) := hdiff ▸ z.property
           rcases hz with ⟨v, _, hEq⟩ | ⟨w, _, hEq⟩
           · rw [← hEq]; exact congrArg f₁ (sumProj_sumEmbed n₁ n₂ 0 v)
-          · have hz0 : z.1 0 = 1 := by rw [← hEq]; exact hg₂_zero w
+          · have hz0 : z.val 0 = 1 := by rw [← hEq]; exact hg₂_zero w
             linarith
         · simp only [Sum.elim_inr]
           apply Subtype.ext
           dsimp only
-          have hval : (Φ₂ (Φ₂.symm ⟨proj₂ z.1, (hmem_inv z).2 h⟩) : Fin n₂ → ℝ) = proj₂ z.1 :=
+          have hval : (Φ₂ (Φ₂.symm ⟨proj₂ z.val, (hmem_inv z).2 h⟩) : Fin n₂ → ℝ) = proj₂ z.val :=
             congrArg Subtype.val (Φ₂.apply_symm_apply _)
           rw [hval]
-          have hz : z.1 ∈ (f₁ '' (S₁ \ T₁)) ∪ (g₂ '' (S₂ \ T₂)) := hdiff ▸ z.2
+          have hz : z.val ∈ (f₁ '' (S₁ \ T₁)) ∪ (g₂ '' (S₂ \ T₂)) := hdiff ▸ z.property
           rcases hz with ⟨v, _, hEq⟩ | ⟨w, _, hEq⟩
-          · have hz0 : z.1 0 = 0 := by rw [← hEq]; simp [f₁, sumEmbed]
-            exact absurd (by linarith : z.1 0 < 1 / 2) h
+          · have hz0 : z.val 0 = 0 := by rw [← hEq]; simp [f₁, sumEmbed]
+            exact absurd (by linarith : z.val 0 < 1 / 2) h
           · rw [← hEq]; exact congrArg g₂ (hproj₂_g₂ w)
       continuous_toFun := continuous_sum_dom.mpr
-        ⟨(emb₁.continuous.comp (continuous_subtype_val.comp Φ₁.continuous)).subtype_mk _,
-         (hg₂_emb.continuous.comp (continuous_subtype_val.comp Φ₂.continuous)).subtype_mk _⟩
+        ⟨(emb₁.continuous.comp (continuous_subtypeVal.comp Φ₁.continuous)).subtype_mk _,
+         (hg₂_emb.continuous.comp (continuous_subtypeVal.comp Φ₂.continuous)).subtype_mk _⟩
       continuous_invFun := hinv_cont }
   exact ⟨1 + max n₁ n₂, S, T, hScomp, hSsa, hTsub, hTclosed, hTsa, ⟨e⟩⟩
 
@@ -755,25 +762,26 @@ theorem compactSupportEulerChar_sum_of_isLocallyClosedSemialgebraic {X Y : Type}
 
 private def prodModelHomeomorph {n₁ n₂ : ℕ} (A : Set (Fin n₁ → ℝ)) (B : Set (Fin n₂ → ℝ)) :
     ↥A × ↥B ≃ₜ ↥(Fin.appendEquiv n₁ n₂ '' (A ×ˢ B)) where
-  toFun p := ⟨Fin.appendEquiv n₁ n₂ (p.1.1, p.2.1), ⟨(p.1.1, p.2.1), ⟨p.1.2, p.2.2⟩, rfl⟩⟩
+  toFun p := ⟨Fin.appendEquiv n₁ n₂
+      (p.1.val, p.2.val), ⟨(p.1.val, p.2.val), ⟨p.1.property, p.2.property⟩, rfl⟩⟩
   invFun z :=
-    let q := (Fin.appendEquiv n₁ n₂).symm z.1
+    let q := (Fin.appendEquiv n₁ n₂).symm z.val
     have hq : q ∈ A ×ˢ B := by
-      obtain ⟨p, hp, hEq⟩ := z.2
+      obtain ⟨p, hp, hEq⟩ := z.property
       have hqp : q = p := (Fin.appendEquiv n₁ n₂).symm_apply_eq.mpr hEq.symm
       rwa [hqp]
     (⟨q.1, hq.1⟩, ⟨q.2, hq.2⟩)
   left_inv p := by ext <;> simp
-  right_inv z := Subtype.ext ((Fin.appendEquiv n₁ n₂).apply_symm_apply z.1)
+  right_inv z := Subtype.ext ((Fin.appendEquiv n₁ n₂).apply_symm_apply z.val)
   continuous_toFun :=
     ((Fin.appendHomeomorph n₁ n₂).continuous.comp
-      ((continuous_subtype_val.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp continuous_snd))).subtype_mk _
+      ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
   continuous_invFun := Continuous.prodMk
     ((continuous_fst.comp ((Fin.appendHomeomorph n₁ n₂).symm.continuous.comp
-      continuous_subtype_val)).subtype_mk _)
+      continuous_subtypeVal)).subtype_mk _)
     ((continuous_snd.comp ((Fin.appendHomeomorph n₁ n₂).symm.continuous.comp
-      continuous_subtype_val)).subtype_mk _)
+      continuous_subtypeVal)).subtype_mk _)
 
 private theorem compactSupportEulerChar_prod_compact_semialgebraic {n₁ n₂ : ℕ}
     {A : Set (Fin n₁ → ℝ)} {B : Set (Fin n₂ → ℝ)}
@@ -958,12 +966,12 @@ theorem compactSupportEulerChar_real : compactSupportEulerChar ℝ = -1 := by
   have hT₁S : T₁ ⊆ S := by rintro x (rfl | rfl) <;> simp [S, Pi.le_def]
   have hT₁cl : IsClosed T₁ := isClosed_singleton.union isClosed_singleton
   let eI : ↥S ≃ₜ ↥(Set.Icc (0 : ℝ) 1) :=
-    { toFun x := ⟨x.1 0, x.2.1 0, x.2.2 0⟩
-      invFun t := ⟨fun _ ↦ t.1, fun _ ↦ t.2.1, fun _ ↦ t.2.2⟩
+    { toFun x := ⟨x.val 0, x.property.1 0, x.property.2 0⟩
+      invFun t := ⟨fun _ ↦ t.val, fun _ ↦ t.property.1, fun _ ↦ t.property.2⟩
       left_inv x := Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
       right_inv t := Subtype.ext rfl
-      continuous_toFun := ((continuous_apply 0).comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_pi fun _ ↦ continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := ((continuous_apply 0).comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_pi fun _ ↦ continuous_subtypeVal).subtype_mk _ }
   have : ContractibleSpace ↥(Set.Icc (0 : ℝ) 1) :=
     (convex_Icc (0 : ℝ) 1).contractibleSpace (Set.nonempty_Icc.mpr zero_le_one)
   have : ContractibleSpace ↥S := eI.contractibleSpace
@@ -974,13 +982,13 @@ theorem compactSupportEulerChar_real : compactSupportEulerChar ℝ = -1 := by
     rw [compactSupportEulerChar_eq_eulerChar, TauCeti.eulerChar_of_contractibleSpace]
   have hT₀_uniq : Unique ↥T₀ :=
     { default := ⟨fun _ ↦ 0, mem_singleton _⟩
-      uniq := fun x ↦ Subtype.ext (mem_singleton_iff.mp x.2) }
+      uniq := fun x ↦ Subtype.ext (mem_singleton_iff.mp x.property) }
   have hT₁₀_uniq : Unique ↥(T₁ \ T₀) :=
     { default := ⟨fun _ ↦ 1, Or.inr (mem_singleton _), fun h ↦ by
         have := congrFun (mem_singleton_iff.mp h) 0; norm_num at this⟩
       uniq := fun x ↦ by
-        rcases x.2.1 with h0 | h1
-        · exact absurd h0 x.2.2
+        rcases x.property.1 with h0 | h1
+        · exact absurd h0 x.property.2
         · exact Subtype.ext h1 }
   have hsc₁ := compactSupportEulerChar_diff_eq_add
     (isCompact_Icc.of_isClosed_subset hT₁cl hT₁S) hT₁sa (empty_subset T₀) hT₀T₁
@@ -1183,10 +1191,15 @@ private theorem realProjectivizationModel (N : ℕ) :
       IsCompact S ∧ IsSemialgebraic S ∧ Nonempty (ℙ ℝ (Fin N → ℝ) ≃ₜ ↥S) := by
   let S : Set (Fin (N * N) → ℝ) :=
     realMatrixHomeomorph N '' TauCeti.projectorLocus (Fin N) ℝ
+  have hEmb : IsClosedEmbedding (Projectivization.projector : ℙ ℝ (Fin N → ℝ) → _) :=
+    Projectivization.hermitianProjector_eq_projector (ι := Fin N) (K := ℝ) ▸
+      Projectivization.isClosedEmbedding_hermitianProjector
+  have hComp : IsCompact (TauCeti.projectorLocus (Fin N) ℝ) :=
+    TauCeti.hermitianProjectorLocus_eq_projectorLocus (ι := Fin N) (K := ℝ) ▸
+      TauCeti.isCompact_hermitianProjectorLocus
   let eProj : ℙ ℝ (Fin N → ℝ) ≃ₜ ↥(TauCeti.projectorLocus (Fin N) ℝ) :=
-    Projectivization.isClosedEmbedding_projector.toHomeomorph.trans
-      (Homeomorph.setCongr Projectivization.range_projector)
-  refine ⟨S, TauCeti.isCompact_projectorLocus.image (realMatrixHomeomorph N).continuous,
+    hEmb.toHomeomorph.trans (Homeomorph.setCongr Projectivization.range_projector)
+  refine ⟨S, hComp.image (realMatrixHomeomorph N).continuous,
     isSemialgebraic_image_realMatrixHomeomorph N TauCeti.isSemialgebraic_projectorLocus,
     ⟨eProj.trans ((realMatrixHomeomorph N).image _)⟩⟩
 
@@ -1234,13 +1247,13 @@ private def hyperplaneProjectivizationHomeomorph (K : Type*) [RCLike K] (n : ℕ
     rw [Projectivization.isOpenQuotientMap_mk'.isQuotientMap.continuous_iff]
     have hcomp : Projectivization.map f hf_inj ∘ Projectivization.mk' K =
         fun v : {v : Fin n → K // v ≠ 0} ↦
-          Projectivization.mk K (f v.1) (map_ne_zero_iff f hf_inj |>.mpr v.2) := by
+          Projectivization.mk K (f v.val) (map_ne_zero_iff f hf_inj |>.mpr v.property) := by
       ext v; rfl
     rw [hcomp]
     refine Projectivization.continuous_mk ?_ _
     refine continuous_pi fun k ↦ Fin.cases ?_ (fun i ↦ ?_) k
     · exact continuous_const
-    · exact (continuous_apply i).comp continuous_subtype_val
+    · exact (continuous_apply i).comp continuous_subtypeVal
   have hg_bij : Function.Bijective g := by
     refine ⟨fun p q h ↦ Projectivization.map_injective f hf_inj (congrArg Subtype.val h), ?_⟩
     rintro ⟨y, hy⟩
@@ -1330,9 +1343,12 @@ theorem compactSupportEulerChar_projectivization_real (N : ℕ) :
   | succ n ih =>
     rw [compactSupportEulerChar_projectivization_succ ℝ n (realMatrixHomeomorph (n + 1))
       (TauCeti.projectorLocus (Fin (n + 1)) ℝ) Projectivization.projector
-      TauCeti.isCompact_projectorLocus
+      (TauCeti.hermitianProjectorLocus_eq_projectorLocus (ι := Fin (n + 1)) (K := ℝ) ▸
+        TauCeti.isCompact_hermitianProjectorLocus)
       (isSemialgebraic_image_realMatrixHomeomorph (n + 1) TauCeti.isSemialgebraic_projectorLocus)
-      Projectivization.isClosedEmbedding_projector Projectivization.range_projector
+      (Projectivization.hermitianProjector_eq_projector (ι := Fin (n + 1)) (K := ℝ) ▸
+        Projectivization.isClosedEmbedding_hermitianProjector)
+      Projectivization.range_projector
       Projectivization.projector_injective Projectivization.projector_mem_projectorLocus
       (isSemialgebraic_image_realMatrixHomeomorph (n + 1)
         (TauCeti.isSemialgebraic_image_projector_affineOpen (0 : Fin (n + 1)))),

@@ -11,9 +11,9 @@ public import TauCeti.InformationTheory.KullbackLeibler.Projection
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.RadonNikodym
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.InformationTheory.KullbackLeibler.Variational
-import PaperLib.InformationTheory.KullbackLeibler.JointConvexity
-import PaperLib.InformationTheory.KullbackLeibler.MutualInformation
 
 /-!
 # Sub-σ-Algebra Relative Entropy, Variational Representations, Conditioning, and Projections
@@ -293,7 +293,7 @@ theorem klDiv_eq_iSup_integrable_integral_sub_log_integral_exp (ν μ : Measure 
 
 section CompactSupport
 
-variable [TopologicalSpace α] [NormalSpace α] [R1Space α] [WeaklyLocallyCompactSpace α]
+variable [TopologicalSpace α] [R1Space α] [WeaklyLocallyCompactSpace α]
   [BorelSpace α]
 
 /-- **Mass-corrected `C_c` variational formula** on a locally compact regular normal Borel space. -/
@@ -304,9 +304,9 @@ theorem klDiv_eq_iSup_hasCompactSupport_integral_sub_integral_exp_sub_one (ν μ
         ENNReal.ofReal (∫ x, f x ∂ν - ∫ x, (exp (f x) - 1) ∂μ) := by
   let ι := {g : α → ℝ // Continuous g ∧ HasCompactSupport g}
   have heq : klDiv ν μ =
-      ⨆ g : ι, ENNReal.ofReal (∫ x, g.1 x ∂ν - ∫ x, (exp (g.1 x) - 1) ∂μ) := by
-    refine klDiv_le_iSup_of_approx (ι := ι) ν μ (fun g ↦ g.1) (fun g ↦ g.2.1.measurable)
-      (fun g ↦ hasCompactSupport_bound g.2.1 g.2.2) fun f hf C hC ε hε ↦ ?_
+      ⨆ g : ι, ENNReal.ofReal (∫ x, g.val x ∂ν - ∫ x, (exp (g.val x) - 1) ∂μ) := by
+    refine klDiv_le_iSup_of_approx (ι := ι) ν μ (fun g ↦ g.val) (fun g ↦ g.property.1.measurable)
+      (fun g ↦ hasCompactSupport_bound g.property.1 g.property.2) fun f hf C hC ε hε ↦ ?_
     let B : ℝ := |C|; have hB0 : 0 ≤ B := abs_nonneg C; have hden : 0 < 1 + exp B := by positivity
     have hf_int := (integrable_and_integrable_exp_of_bound (ν + μ) hf hC).1
     obtain ⟨g₀, hg₀_supp, hg₀_int, hg₀_cont, hg₀_mem⟩ :=
@@ -337,7 +337,7 @@ theorem klDiv_eq_iSup_hasCompactSupport_integral_sub_integral_exp_sub_one (ν μ
   rw [heq]
   exact le_antisymm (iSup_le fun ⟨g, hg1, hg2⟩ ↦ le_iSup₂_of_le g hg1 (le_iSup_of_le hg2 le_rfl))
     (iSup₂_le fun g hg1 ↦ iSup_le fun hg2 ↦
-      le_iSup (fun h : ι ↦ ENNReal.ofReal (∫ x, h.1 x ∂ν - ∫ x, (exp (h.1 x) - 1) ∂μ))
+      le_iSup (fun h : ι ↦ ENNReal.ofReal (∫ x, h.val x ∂ν - ∫ x, (exp (h.val x) - 1) ∂μ))
         ⟨g, hg1, hg2⟩)
 
 /-- **Donsker–Varadhan `C_c` variational formula** on a locally compact regular normal Borel
@@ -529,7 +529,7 @@ theorem klDiv_map_eq_klDiv_trim_comap (ν μ : Measure α) [IsFiniteMeasure ν] 
 /-- **Variational fiber-projection identity** for finite measures when `lam ≪ μ.map θ`. -/
 theorem klDiv_map_eq_iInf_fitLaw {μ : Measure α} {lam : Measure β} [IsFiniteMeasure μ]
     [IsFiniteMeasure lam] {θ : α → β} (hθ : Measurable θ) (hlam : lam ≪ μ.map θ) :
-    klDiv lam (μ.map θ) = ⨅ ν : {ν : Measure α // ν.map θ = lam}, klDiv ν.1 μ := by
+    klDiv lam (μ.map θ) = ⨅ ν : {ν : Measure α // ν.map θ = lam}, klDiv ν.val μ := by
   refine le_antisymm (le_iInf fun ⟨ν, hν⟩ ↦ ?_) ?_
   · have hfin : IsFiniteMeasure ν := ⟨by
       rw [← Set.preimage_univ (f := θ), ← Measure.map_apply hθ .univ, hν]
@@ -594,7 +594,7 @@ theorem exists_bool_map_not_attained_of_not_ac :
   exact ⟨θ, μ, lam, Measure.dirac.isProbabilityMeasure, Measure.dirac.isProbabilityMeasure,
     hnot_ac, klDiv_of_not_ac hnot_ac, hno_pre (μ.fitLaw θ lam), fun ⟨ν, hν⟩ ↦ hno_pre ν hν⟩
 
-/-- **Source erratum witness for `(3.5)` (`\label{e:Hproj2}`)** on `Bool`: conditioning `dν/dμ`
+/-- **Source erratum witness for `(3.5)`** on `Bool`: conditioning `dν/dμ`
 under `ν` rather than `μ` gives mass `5 / 4 ≠ 1` and differs from `μ.fitLaw θ (ν.map θ)`. -/
 theorem exists_bool_condExp_left_ne_fitLaw :
     ∃ (θ : Bool → Bool) (μ ν : Measure Bool),
@@ -896,6 +896,112 @@ theorem isProbabilityMeasure_avgMarginal [Nonempty ι] (γ : Measure (ι → α)
     simp [hev, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
       ENNReal.inv_mul_cancel hcard (ENNReal.natCast_ne_top _)]⟩
 
+private lemma klDiv_finset_sum_le_aux {β : Type*} (s : Finset β) (w : β → ℝ≥0)
+    (μ ν : β → Measure α) [∀ i, IsFiniteMeasure (μ i)] [∀ i, IsFiniteMeasure (ν i)] :
+    klDiv (∑ i ∈ s, w i • μ i) (∑ i ∈ s, w i • ν i) ≤
+      ∑ i ∈ s, (w i : ℝ≥0∞) * klDiv (μ i) (ν i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert i t hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, Finset.sum_insert hi]
+    exact (TauCeti.klDiv_add_le).trans <| by
+      rw [klDiv_smul_same]
+      exact add_le_add_right ih _
+
+private lemma finset_sum_iSup_le {β : Type*} {γ : Type*} [Nonempty γ]
+    (s : Finset β) (g : β → γ → ℝ≥0∞) (B : ℝ≥0∞)
+    (hB : ∀ f : β → γ, ∑ i ∈ s, g i (f i) ≤ B) :
+    ∑ i ∈ s, ⨆ x, g i x ≤ B := by
+  classical
+  induction s using Finset.induction_on generalizing B with
+  | empty => simp
+  | @insert a t ha ih =>
+    rw [Finset.sum_insert ha, ENNReal.iSup_add]
+    refine iSup_le fun x ↦ ?_
+    have hrest : ∑ i ∈ t, ⨆ y, g i y ≤ ⨆ (f : β → γ), ∑ i ∈ t, g i (f i) :=
+      ih _ fun f ↦ le_iSup (fun f : β → γ ↦ ∑ i ∈ t, g i (f i)) f
+    calc g a x + ∑ i ∈ t, ⨆ y, g i y
+        ≤ g a x + ⨆ (f : β → γ), ∑ i ∈ t, g i (f i) := add_le_add_right hrest _
+      _ = ⨆ (f : β → γ), (g a x + ∑ i ∈ t, g i (f i)) := ENNReal.add_iSup _
+      _ ≤ B := iSup_le fun f ↦ by
+          have h := hB (Function.update f a x)
+          rw [Finset.sum_insert ha, Function.update_self] at h
+          have heq : ∑ i ∈ t, g i (Function.update f a x i) = ∑ i ∈ t, g i (f i) :=
+            Finset.sum_congr rfl fun i hi ↦ by
+              rw [Function.update_of_ne (ne_of_mem_of_not_mem hi ha)]
+          rwa [heq] at h
+
+private lemma sum_klDiv_eval_le_klDiv_pi_aux (γ : Measure (ι → α)) (μ : ι → Measure α)
+    [IsProbabilityMeasure γ] [∀ i, IsProbabilityMeasure (μ i)] :
+    ∑ i : ι, klDiv (γ.map (Function.eval i)) (μ i) ≤ klDiv γ (Measure.pi μ) := by
+  classical
+  let Bdd := {f : α → ℝ // Measurable f ∧ ∃ C, ∀ x, |f x| ≤ C}
+  let zeroBdd : Bdd := ⟨0, measurable_const, 0, fun _ ↦ by simp⟩
+  have : Nonempty Bdd := ⟨zeroBdd⟩
+  let Φ : ι → Bdd → ℝ := fun i f ↦
+    ∫ y, f.val y ∂(γ.map (Function.eval i)) - log (∫ y, exp (f.val y) ∂(μ i))
+  have hΦ_zero : ∀ i, Φ i zeroBdd = 0 := fun i ↦ by simp [Φ, zeroBdd]
+  have hkl_eq : ∀ i : ι, klDiv (γ.map (Function.eval i)) (μ i) =
+      ⨆ f : Bdd, ENNReal.ofReal (Φ i f) := fun i ↦ by
+    have : IsProbabilityMeasure (γ.map (Function.eval i)) :=
+      ⟨by rw [Measure.map_apply (measurable_pi_apply i) .univ, Set.preimage_univ, measure_univ]⟩
+    rw [TauCeti.klDiv_eq_iSup_integral_sub_log_integral_exp]
+    apply le_antisymm
+    · exact iSup_le fun f ↦ iSup_le fun hf ↦ iSup_le fun hC ↦
+        le_iSup (fun g : Bdd ↦ ENNReal.ofReal (Φ i g)) ⟨f, hf, hC⟩
+    · exact iSup_le fun f ↦
+        le_iSup₂_of_le f.val f.property.1 (le_iSup_of_le f.property.2 le_rfl)
+  simp_rw [hkl_eq]
+  refine finset_sum_iSup_le Finset.univ (fun i f ↦ ENNReal.ofReal (Φ i f)) _ fun f ↦ ?_
+  let f' : ι → Bdd := fun i ↦ if 0 ≤ Φ i (f i) then f i else zeroBdd
+  have hnn : ∀ i, 0 ≤ Φ i (f' i) := fun i ↦ by
+    dsimp [f']; split_ifs with h
+    · exact h
+    · rw [hΦ_zero]
+  have hle_f' : ∑ i : ι, ENNReal.ofReal (Φ i (f i)) ≤ ∑ i : ι, ENNReal.ofReal (Φ i (f' i)) :=
+    Finset.sum_le_sum fun i _ ↦ by
+      dsimp [f']; split_ifs with h
+      · exact le_rfl
+      · rw [ENNReal.ofReal_of_nonpos (le_of_not_ge h), hΦ_zero, ENNReal.ofReal_zero]
+  refine hle_f'.trans ?_
+  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ hnn i]
+  let F : (ι → α) → ℝ := fun x ↦ ∑ i : ι, (f' i).val (x i)
+  have hF_meas : Measurable F :=
+    Finset.measurable_sum _ fun i _ ↦ (f' i).property.1.comp (measurable_pi_apply i)
+  have hF_bdd : ∃ C, ∀ x, |F x| ≤ C := by
+    choose C hC using fun i ↦ (f' i).property.2
+    refine ⟨∑ i : ι, C i, fun x ↦ ?_⟩
+    exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ hC i (x i))
+  obtain ⟨CF, hCF⟩ := hF_bdd
+  have hdv := TauCeti.ofReal_integral_sub_log_integral_exp_le_klDiv
+    (integrable_and_integrable_exp_of_bound γ hF_meas hCF).1
+    (integrable_and_integrable_exp_of_bound (Measure.pi μ) hF_meas hCF).2
+  have hint_γ : ∫ x, F x ∂γ = ∑ i : ι, ∫ y, (f' i).val y ∂(γ.map (Function.eval i)) := by
+    have hint_i : ∀ i : ι, Integrable (fun x : ι → α ↦ (f' i).val (x i)) γ := fun i ↦ by
+      obtain ⟨C, hC⟩ := (f' i).property.2
+      exact (integrable_and_integrable_exp_of_bound γ
+        ((f' i).property.1.comp (measurable_pi_apply i)) fun x ↦ hC (x i)).1
+    rw [integral_finsetSum _ fun i _ ↦ hint_i i]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [integral_map (measurable_pi_apply i).aemeasurable (f' i).property.1.aestronglyMeasurable]
+  have hint_exp : ∫ x, exp (F x) ∂(Measure.pi μ) = ∏ i : ι, ∫ y, exp ((f' i).val y) ∂(μ i) := by
+    have hfun : (fun x : ι → α ↦ exp (F x)) = fun x ↦ ∏ i : ι, exp ((f' i).val (x i)) := by
+      ext x; simp [F, Real.exp_sum]
+    rw [hfun]
+    exact MeasureTheory.integral_fintype_prod_eq_prod (fun i y ↦ exp ((f' i).val y))
+  have hpos_i : ∀ i : ι, 0 < ∫ y, exp ((f' i).val y) ∂(μ i) := fun i ↦ by
+    obtain ⟨C, hC⟩ := (f' i).property.2
+    have hle : ∫ _ : α, exp (-C) ∂(μ i) ≤ ∫ y, exp ((f' i).val y) ∂(μ i) :=
+      integral_mono (integrable_const _)
+        (integrable_and_integrable_exp_of_bound (μ i) (f' i).property.1 hC).2
+        fun y ↦ exp_le_exp.mpr (neg_le_of_abs_le (hC y))
+    have hpos : 0 < ∫ _ : α, exp (-C) ∂(μ i) := by simpa using exp_pos (-C)
+    exact hpos.trans_le hle
+  have hsum_eq : ∑ i : ι, Φ i (f' i) = ∫ x, F x ∂γ - log (∫ x, exp (F x) ∂(Measure.pi μ)) := by
+    rw [hint_γ, hint_exp, Real.log_prod fun i _ ↦ (hpos_i i).ne', ← Finset.sum_sub_distrib]
+  rwa [hsum_eq]
+
 /-- **Product marginal averaging bound**:
 `(Fintype.card ι : ℝ≥0∞) * klDiv (avgMarginal γ) μ ≤ klDiv γ (Measure.pi fun _ ↦ μ)`. -/
 theorem card_mul_klDiv_avgMarginal_le_klDiv_pi [Nonempty ι] (γ : Measure (ι → α)) (μ : Measure α)
@@ -904,7 +1010,7 @@ theorem card_mul_klDiv_avgMarginal_le_klDiv_pi [Nonempty ι] (γ : Measure (ι �
   let w : ι → ℝ≥0 := fun _ ↦ (Fintype.card ι : ℝ≥0)⁻¹
   have hcard : (Fintype.card ι : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   have hw : ∑ _i : ι, w _i = 1 := by simp [w, hcard]
-  have hconv := klDiv_finset_sum_le (s := Finset.univ) (w := w) hw
+  have hconv := klDiv_finset_sum_le_aux (s := Finset.univ) (w := w)
     (μ := fun i : ι ↦ γ.map (Function.eval i)) (ν := fun _ : ι ↦ μ)
   rw [show ∑ i : ι, w i • γ.map (Function.eval i) = avgMarginal γ by
       rw [avgMarginal_def, Finset.smul_sum],
@@ -922,7 +1028,7 @@ theorem card_mul_klDiv_avgMarginal_le_klDiv_pi [Nonempty ι] (γ : Measure (ι �
             dsimp [w]
             rw [ENNReal.coe_inv hcard, ENNReal.coe_natCast, ← mul_assoc,
               ENNReal.mul_inv_cancel hcard_enn (ENNReal.natCast_ne_top _), one_mul]
-  exact hmul.trans (sum_klDiv_eval_le_klDiv_pi γ fun _ ↦ μ)
+  exact hmul.trans (sum_klDiv_eval_le_klDiv_pi_aux γ fun _ ↦ μ)
 
 end ProductMarginal
 

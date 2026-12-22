@@ -451,7 +451,7 @@ lemma exists_local_box_chart_at_point {M : Type*} [PseudoMetricSpace M] {r u : �
   obtain ⟨U, hU, hpU, φ, hφ0, -, hloc⟩ := hp
   obtain ⟨δ, hδ_pos, hδ⟩ := hloc p hpU ε hε_pos
   have hpre_open : IsOpen ((fun q ↦ (φ.symm q : M)) ⁻¹' Metric.ball p δ) :=
-    Metric.isOpen_ball.preimage (continuous_subtype_val.comp φ.symm.continuous)
+    Metric.isOpen_ball.preimage (continuous_subtypeVal.comp φ.symm.continuous)
   have h0_mem : ((0 : EuclideanSpace ℝ (Fin r)), (0 : EuclideanSpace ℝ (Fin u))) ∈
       (fun q ↦ (φ.symm q : M)) ⁻¹' Metric.ball p δ := by
     rw [Set.mem_preimage, Metric.mem_ball,
@@ -570,18 +570,18 @@ private lemma exists_uniform_charts_of_subset_localProductLocus {M : Type*} [Pse
       IsLocalProductChart r u f ε h ∧ h (0, 0) = x ∧ Metric.ball x r₀ ⊆ Set.range h := by
   classical
   choose U hU φ ρ hρ_pos hp0 hslice using fun p : K ↦
-    exists_local_box_chart_at_point hf hε_pos h2ε (hsub p.2)
+    exists_local_box_chart_at_point hf hε_pos h2ε (hsub p.property)
   let V : K → Set M := fun p ↦ Subtype.val '' {z : ↥(U p) |
     ((φ p) z).1 ∈ Metric.ball 0 (ρ p / 4) ∧ ((φ p) z).2 ∈ Metric.ball 0 (ρ p / 4)}
   have hV_open : ∀ p : K, IsOpen (V p) := fun p ↦
-    (hU p).isOpenMap_subtype_val _
+    (hU p).isOpenMap_subtypeVal _
       ((Metric.isOpen_ball.preimage (continuous_fst.comp (φ p).continuous)).inter
         (Metric.isOpen_ball.preimage (continuous_snd.comp (φ p).continuous)))
   have hK_cov : K ⊆ ⋃ p : K, V p := fun x hx ↦ by
     rw [Set.mem_iUnion]
     let p : K := ⟨x, hx⟩
     obtain ⟨hxU, hx0⟩ := hp0 p
-    refine ⟨p, ⟨p.1, hxU⟩, ?_, rfl⟩
+    refine ⟨p, ⟨p.val, hxU⟩, ?_, rfl⟩
     simp only [Set.mem_ofPred_eq, hx0]
     exact ⟨Metric.mem_ball_self (by linarith [hρ_pos p]),
       Metric.mem_ball_self (by linarith [hρ_pos p])⟩

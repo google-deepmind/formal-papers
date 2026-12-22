@@ -39,6 +39,12 @@ $\mathscr{A}^p_\Lambda$:
 * `MeasureTheory.SubdivisionMeasureSpace`, `MeasureTheory.SubdivisionMeasureSpace.lebesgue`.
 * `NormedSpace.IntegralNormedModule`, `NormedSpace.IntegralNormedHom`,
   `NormedSpace.IntegralBanachModule`, `NormedSpace.exists_integralBanachModule_real`.
+
+## References
+
+* Hanpeng Gao, Shengda Liu, Yu-Zhe Liu, Yucheng Wang, *Normed modules and The Stieltjes
+  integrations of functions defined on finite-dimensional algebras*, arXiv:2406.00161 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -334,13 +340,13 @@ structure SubdivisionMeasureSpace where
   /-- Pullback of `measure` under `κLeft` equals `weightLeft • measure`. -/
   comap_κLeft :
     Measure.comap (fun x : Icc leftEnd rightEnd ↦
-      (⟨(κLeft x : ℝ), (κLeft x).2.1, (κLeft x).2.2.trans split_lt_right.le⟩ :
+      (⟨(κLeft x : ℝ), (κLeft x).property.1, (κLeft x).property.2.trans split_lt_right.le⟩ :
         Icc leftEnd rightEnd)) measure =
       ENNReal.ofReal weightLeft • measure
   /-- Pullback of `measure` under `κRight` equals `weightRight • measure`. -/
   comap_κRight :
     Measure.comap (fun x : Icc leftEnd rightEnd ↦
-      (⟨(κRight x : ℝ), left_lt_split.le.trans (κRight x).2.1, (κRight x).2.2⟩ :
+      (⟨(κRight x : ℝ), left_lt_split.le.trans (κRight x).property.1, (κRight x).property.2⟩ :
         Icc leftEnd rightEnd)) measure =
       ENNReal.ofReal weightRight • measure
 
@@ -351,12 +357,12 @@ attribute [instance] isFiniteMeasure nullSingleton isOpenPosMeasure
 /-- Ambient left-to-right inclusion of `[c, ξ]` into `[c, d]`. -/
 def leftIncl (I : SubdivisionMeasureSpace) :
     Icc I.leftEnd I.splitPt → Icc I.leftEnd I.rightEnd :=
-  fun y ↦ ⟨y.1, y.2.1, y.2.2.trans I.split_lt_right.le⟩
+  fun y ↦ ⟨y.val, y.property.1, y.property.2.trans I.split_lt_right.le⟩
 
 /-- Ambient left-to-right inclusion of `[ξ, d]` into `[c, d]`. -/
 def rightIncl (I : SubdivisionMeasureSpace) :
     Icc I.splitPt I.rightEnd → Icc I.leftEnd I.rightEnd :=
-  fun y ↦ ⟨y.1, I.left_lt_split.le.trans y.2.1, y.2.2⟩
+  fun y ↦ ⟨y.val, I.left_lt_split.le.trans y.property.1, y.property.2⟩
 
 /-- Self-map of `[c, d]` onto `[c, ξ]` induced by `κLeft`. -/
 def leftSelfMap (I : SubdivisionMeasureSpace) :
@@ -392,11 +398,11 @@ theorem real_measure_univ_pos (I : SubdivisionMeasureSpace) : 0 < I.measure.real
   ENNReal.toReal_pos I.measure_univ_ne_zero I.measure_univ_ne_top
 
 theorem continuous_leftSelfMap (I : SubdivisionMeasureSpace) : Continuous I.leftSelfMap := by
-  refine Continuous.subtype_mk (continuous_subtype_val.comp ?_) _
+  refine Continuous.subtype_mk (continuous_subtypeVal.comp ?_) _
   exact I.κLeft.continuous
 
 theorem continuous_rightSelfMap (I : SubdivisionMeasureSpace) : Continuous I.rightSelfMap := by
-  refine Continuous.subtype_mk (continuous_subtype_val.comp ?_) _
+  refine Continuous.subtype_mk (continuous_subtypeVal.comp ?_) _
   exact I.κRight.continuous
 
 theorem injective_leftSelfMap (I : SubdivisionMeasureSpace) :
@@ -422,28 +428,28 @@ theorem measurableEmbedding_rightSelfMap (I : SubdivisionMeasureSpace) :
 /-- Order isomorphism rescaling `[c, d]` affinely onto `[c, ξ]`. -/
 noncomputable def affineLeftOrderIso (c ξ d : ℝ) (hcξ : c < ξ) (hξd : ξ < d) :
     Icc c d ≃o Icc c ξ where
-  toFun x := ⟨c + ((ξ - c) / (d - c)) * (x.1 - c), Set.mem_Icc.mpr (by
+  toFun x := ⟨c + ((ξ - c) / (d - c)) * (x.val - c), Set.mem_Icc.mpr (by
     have hcd : 0 < d - c := by linarith
-    have hxmem := Set.mem_Icc.mp x.2
-    have hx0 : 0 ≤ x.1 - c := sub_nonneg.mpr hxmem.1
-    have hx1 : x.1 - c ≤ d - c := sub_le_sub_right hxmem.2 c
+    have hxmem := Set.mem_Icc.mp x.property
+    have hx0 : 0 ≤ x.val - c := sub_nonneg.mpr hxmem.1
+    have hx1 : x.val - c ≤ d - c := sub_le_sub_right hxmem.2 c
     refine ⟨?_, ?_⟩
-    · have : 0 ≤ ((ξ - c) / (d - c)) * (x.1 - c) := by positivity
+    · have : 0 ≤ ((ξ - c) / (d - c)) * (x.val - c) := by positivity
       linarith
-    · have hmul : ((ξ - c) / (d - c)) * (x.1 - c) ≤ ((ξ - c) / (d - c)) * (d - c) :=
+    · have hmul : ((ξ - c) / (d - c)) * (x.val - c) ≤ ((ξ - c) / (d - c)) * (d - c) :=
         mul_le_mul_of_nonneg_left hx1 (by positivity)
       rw [div_mul_cancel₀ _ hcd.ne'] at hmul
       linarith)⟩
-  invFun y := ⟨c + ((d - c) / (ξ - c)) * (y.1 - c), Set.mem_Icc.mpr (by
+  invFun y := ⟨c + ((d - c) / (ξ - c)) * (y.val - c), Set.mem_Icc.mpr (by
     have hcd : 0 < d - c := sub_pos.mpr (hcξ.trans hξd)
     have hcξ0 : 0 < ξ - c := by linarith
-    have hymem := Set.mem_Icc.mp y.2
-    have hy0 : 0 ≤ y.1 - c := sub_nonneg.mpr hymem.1
-    have hy1 : y.1 - c ≤ ξ - c := sub_le_sub_right hymem.2 c
+    have hymem := Set.mem_Icc.mp y.property
+    have hy0 : 0 ≤ y.val - c := sub_nonneg.mpr hymem.1
+    have hy1 : y.val - c ≤ ξ - c := sub_le_sub_right hymem.2 c
     refine ⟨?_, ?_⟩
-    · have : 0 ≤ ((d - c) / (ξ - c)) * (y.1 - c) := by positivity
+    · have : 0 ≤ ((d - c) / (ξ - c)) * (y.val - c) := by positivity
       linarith
-    · have hmul : ((d - c) / (ξ - c)) * (y.1 - c) ≤ ((d - c) / (ξ - c)) * (ξ - c) :=
+    · have hmul : ((d - c) / (ξ - c)) * (y.val - c) ≤ ((d - c) / (ξ - c)) * (ξ - c) :=
         mul_le_mul_of_nonneg_left hy1 (by positivity)
       rw [div_mul_cancel₀ _ hcξ0.ne'] at hmul
       linarith)⟩
@@ -469,28 +475,28 @@ noncomputable def affineLeftOrderIso (c ξ d : ℝ) (hcξ : c < ξ) (hξd : ξ <
 /-- Order isomorphism rescaling `[c, d]` affinely onto `[ξ, d]`. -/
 noncomputable def affineRightOrderIso (c ξ d : ℝ) (hcξ : c < ξ) (hξd : ξ < d) :
     Icc c d ≃o Icc ξ d where
-  toFun x := ⟨ξ + ((d - ξ) / (d - c)) * (x.1 - c), Set.mem_Icc.mpr (by
+  toFun x := ⟨ξ + ((d - ξ) / (d - c)) * (x.val - c), Set.mem_Icc.mpr (by
     have hcd : 0 < d - c := by linarith
-    have hxmem := Set.mem_Icc.mp x.2
-    have hx0 : 0 ≤ x.1 - c := sub_nonneg.mpr hxmem.1
-    have hx1 : x.1 - c ≤ d - c := sub_le_sub_right hxmem.2 c
+    have hxmem := Set.mem_Icc.mp x.property
+    have hx0 : 0 ≤ x.val - c := sub_nonneg.mpr hxmem.1
+    have hx1 : x.val - c ≤ d - c := sub_le_sub_right hxmem.2 c
     refine ⟨?_, ?_⟩
-    · have : 0 ≤ ((d - ξ) / (d - c)) * (x.1 - c) := by positivity
+    · have : 0 ≤ ((d - ξ) / (d - c)) * (x.val - c) := by positivity
       linarith
-    · have hmul : ((d - ξ) / (d - c)) * (x.1 - c) ≤ ((d - ξ) / (d - c)) * (d - c) :=
+    · have hmul : ((d - ξ) / (d - c)) * (x.val - c) ≤ ((d - ξ) / (d - c)) * (d - c) :=
         mul_le_mul_of_nonneg_left hx1 (by positivity)
       rw [div_mul_cancel₀ _ hcd.ne'] at hmul
       linarith)⟩
-  invFun y := ⟨c + ((d - c) / (d - ξ)) * (y.1 - ξ), Set.mem_Icc.mpr (by
+  invFun y := ⟨c + ((d - c) / (d - ξ)) * (y.val - ξ), Set.mem_Icc.mpr (by
     have hcd : 0 < d - c := sub_pos.mpr (hcξ.trans hξd)
     have hξd0 : 0 < d - ξ := by linarith
-    have hymem := Set.mem_Icc.mp y.2
-    have hy0 : 0 ≤ y.1 - ξ := sub_nonneg.mpr hymem.1
-    have hy1 : y.1 - ξ ≤ d - ξ := sub_le_sub_right hymem.2 ξ
+    have hymem := Set.mem_Icc.mp y.property
+    have hy0 : 0 ≤ y.val - ξ := sub_nonneg.mpr hymem.1
+    have hy1 : y.val - ξ ≤ d - ξ := sub_le_sub_right hymem.2 ξ
     refine ⟨?_, ?_⟩
-    · have : 0 ≤ ((d - c) / (d - ξ)) * (y.1 - ξ) := by positivity
+    · have : 0 ≤ ((d - c) / (d - ξ)) * (y.val - ξ) := by positivity
       linarith
-    · have hmul : ((d - c) / (d - ξ)) * (y.1 - ξ) ≤ ((d - c) / (d - ξ)) * (d - ξ) :=
+    · have hmul : ((d - c) / (d - ξ)) * (y.val - ξ) ≤ ((d - c) / (d - ξ)) * (d - ξ) :=
         mul_le_mul_of_nonneg_left hy1 (by positivity)
       rw [div_mul_cancel₀ _ hξd0.ne'] at hmul
       linarith)⟩
@@ -514,18 +520,18 @@ noncomputable def affineRightOrderIso (c ξ d : ℝ) (hcξ : c < ξ) (hξd : ξ 
       ((mul_le_mul_iff_right₀ hpos).trans (sub_le_sub_iff_right c))
 
 private theorem comap_subtype_affine_volume {c d : ℝ} (_hcd : c ≤ d) (a b : ℝ) (ha : 0 < a)
-    (f : Icc c d → Icc c d) (hf : ∀ x : Icc c d, (f x : ℝ) = a * x.1 + b) :
+    (f : Icc c d → Icc c d) (hf : ∀ x : Icc c d, (f x : ℝ) = a * x.val + b) :
     Measure.comap f (volume.comap (Subtype.val : Icc c d → ℝ)) =
       ENNReal.ofReal a • (volume.comap (Subtype.val : Icc c d → ℝ)) := by
   let μ : Measure (Icc c d) := volume.comap Subtype.val
   have hEmb : MeasurableEmbedding (Subtype.val : Icc c d → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
   have hμ_fin : IsFiniteMeasure μ := by
     refine ⟨?_⟩
     rw [hEmb.comap_apply volume univ, Subtype.coe_image_univ, Real.volume_Icc]
     exact ENNReal.ofReal_lt_top
   have hf_cont : Continuous f := by
-    have hc : Continuous (fun x : Icc c d ↦ a * x.1 + b) := by fun_prop
+    have hc : Continuous (fun x : Icc c d ↦ a * x.val + b) := by fun_prop
     refine continuous_induced_rng.2 ?_
     simpa only [Function.comp_def, hf] using hc
   have hf_inj : Function.Injective f := by
@@ -540,25 +546,25 @@ private theorem comap_subtype_affine_volume {c d : ℝ} (_hcd : c ≤ d) (a b : 
     rw [hf_emb.comap_apply μ univ]
     exact measure_lt_top μ (f '' univ)
   refine Measure.ext_of_Iic (Measure.comap f μ) (ENNReal.ofReal a • μ) fun x ↦ ?_
-  have himg_x : (Subtype.val : Icc c d → ℝ) '' Iic x = Icc c x.1 := by
+  have himg_x : (Subtype.val : Icc c d → ℝ) '' Iic x = Icc c x.val := by
     ext r
     simp only [mem_image, mem_Iic, mem_Icc, Subtype.exists, exists_and_right, exists_eq_right]
     exact ⟨fun ⟨⟨hcr, _⟩, hrx⟩ ↦ ⟨hcr, hrx⟩,
-      fun ⟨hcr, hrx⟩ ↦ ⟨⟨hcr, hrx.trans (Set.mem_Icc.mp x.2).2⟩, hrx⟩⟩
-  have himg_fx : (Subtype.val : Icc c d → ℝ) '' (f '' Iic x) = Icc (a * c + b) (a * x.1 + b) := by
+      fun ⟨hcr, hrx⟩ ↦ ⟨⟨hcr, hrx.trans (Set.mem_Icc.mp x.property).2⟩, hrx⟩⟩
+  have himg_fx : (Subtype.val : Icc c d → ℝ) '' (f '' Iic x) = Icc (a * c + b) (a * x.val + b) := by
     ext r
     simp only [mem_image, mem_Iic, mem_Icc]
     constructor
     · rintro ⟨y, ⟨z, hzx, rfl⟩, rfl⟩
       rw [hf z]
-      have hcz : c ≤ z.1 := (Set.mem_Icc.mp z.2).1
-      have hzx' : z.1 ≤ x.1 := hzx
+      have hcz : c ≤ z.val := (Set.mem_Icc.mp z.property).1
+      have hzx' : z.val ≤ x.val := hzx
       exact ⟨by linarith [mul_le_mul_of_nonneg_left hcz ha.le],
         by linarith [mul_le_mul_of_nonneg_left hzx' ha.le]⟩
     · rintro ⟨hr1, hr2⟩
       have hcu : c ≤ (r - b) / a := (le_div_iff₀ ha).mpr (by linarith)
-      have hux : (r - b) / a ≤ x.1 := (div_le_iff₀ ha).mpr (by linarith)
-      have hud : (r - b) / a ≤ d := hux.trans (Set.mem_Icc.mp x.2).2
+      have hux : (r - b) / a ≤ x.val := (div_le_iff₀ ha).mpr (by linarith)
+      have hud : (r - b) / a ≤ d := hux.trans (Set.mem_Icc.mp x.property).2
       let u : Icc c d := ⟨(r - b) / a, Set.mem_Icc.mpr ⟨hcu, hud⟩⟩
       refine ⟨f u, ⟨u, hux, rfl⟩, ?_⟩
       rw [hf u]
@@ -587,9 +593,9 @@ theorem range_leftSelfMap (I : SubdivisionMeasureSpace) :
     splitPtMem_coe]
   constructor
   · rintro ⟨x, rfl⟩
-    exact (Set.mem_Icc.mp (I.κLeft x).2).2
+    exact (Set.mem_Icc.mp (I.κLeft x).property).2
   · intro hy
-    refine ⟨I.κLeft.symm ⟨y.1, (Set.mem_Icc.mp y.2).1, hy⟩, Subtype.ext ?_⟩
+    refine ⟨I.κLeft.symm ⟨y.val, (Set.mem_Icc.mp y.property).1, hy⟩, Subtype.ext ?_⟩
     simp [leftSelfMap, leftIncl]
 
 theorem range_rightSelfMap (I : SubdivisionMeasureSpace) :
@@ -599,9 +605,9 @@ theorem range_rightSelfMap (I : SubdivisionMeasureSpace) :
     splitPtMem_coe]
   constructor
   · rintro ⟨x, rfl⟩
-    exact (Set.mem_Icc.mp (I.κRight x).2).1
+    exact (Set.mem_Icc.mp (I.κRight x).property).1
   · intro hy
-    refine ⟨I.κRight.symm ⟨y.1, hy, (Set.mem_Icc.mp y.2).2⟩, Subtype.ext ?_⟩
+    refine ⟨I.κRight.symm ⟨y.val, hy, (Set.mem_Icc.mp y.property).2⟩, Subtype.ext ?_⟩
     simp [rightSelfMap, rightIncl]
 
 theorem inter_range_leftSelfMap_rightSelfMap (I : SubdivisionMeasureSpace) :
@@ -617,34 +623,36 @@ def leftInvSelf (I : SubdivisionMeasureSpace) :
     Icc I.leftEnd I.rightEnd → Icc I.leftEnd I.rightEnd :=
   fun y ↦
     let z : Icc I.leftEnd I.splitPt :=
-      ⟨min y.1 I.splitPt, le_min (Set.mem_Icc.mp y.2).1 I.left_lt_split.le, min_le_right _ _⟩
+      ⟨min y.val I.splitPt, le_min (Set.mem_Icc.mp y.property).1 I.left_lt_split.le,
+        min_le_right _ _⟩
     let x := I.κLeft.symm z
-    ⟨x.1, (Set.mem_Icc.mp x.2).1, (Set.mem_Icc.mp x.2).2⟩
+    ⟨x.val, (Set.mem_Icc.mp x.property).1, (Set.mem_Icc.mp x.property).2⟩
 
 /-- Continuous total left-inverse of `I.rightSelfMap` obtained by clamping to `[ξ, d]`. -/
 def rightInvSelf (I : SubdivisionMeasureSpace) :
     Icc I.leftEnd I.rightEnd → Icc I.leftEnd I.rightEnd :=
   fun y ↦
     let z : Icc I.splitPt I.rightEnd :=
-      ⟨max I.splitPt y.1, le_max_left _ _, max_le I.split_lt_right.le (Set.mem_Icc.mp y.2).2⟩
+      ⟨max I.splitPt y.val, le_max_left _ _,
+        max_le I.split_lt_right.le (Set.mem_Icc.mp y.property).2⟩
     let x := I.κRight.symm z
-    ⟨x.1, (Set.mem_Icc.mp x.2).1, (Set.mem_Icc.mp x.2).2⟩
+    ⟨x.val, (Set.mem_Icc.mp x.property).1, (Set.mem_Icc.mp x.property).2⟩
 
 theorem continuous_leftInvSelf (I : SubdivisionMeasureSpace) : Continuous I.leftInvSelf := by
-  refine Continuous.subtype_mk (continuous_subtype_val.comp (I.κLeft.symm.continuous.comp ?_)) _
-  exact Continuous.subtype_mk ((continuous_subtype_val).min continuous_const) _
+  refine Continuous.subtype_mk (continuous_subtypeVal.comp (I.κLeft.symm.continuous.comp ?_)) _
+  exact Continuous.subtype_mk ((continuous_subtypeVal).min continuous_const) _
 
 theorem continuous_rightInvSelf (I : SubdivisionMeasureSpace) : Continuous I.rightInvSelf := by
-  refine Continuous.subtype_mk (continuous_subtype_val.comp (I.κRight.symm.continuous.comp ?_)) _
-  exact Continuous.subtype_mk (continuous_const.max continuous_subtype_val) _
+  refine Continuous.subtype_mk (continuous_subtypeVal.comp (I.κRight.symm.continuous.comp ?_)) _
+  exact Continuous.subtype_mk (continuous_const.max continuous_subtypeVal) _
 
 @[simp]
 theorem leftInvSelf_leftSelfMap (I : SubdivisionMeasureSpace) (x : Icc I.leftEnd I.rightEnd) :
     I.leftInvSelf (I.leftSelfMap x) = x := by
   have hz : (⟨min (I.leftSelfMap x : ℝ) I.splitPt,
-      le_min (Set.mem_Icc.mp (I.leftSelfMap x).2).1 I.left_lt_split.le,
+      le_min (Set.mem_Icc.mp (I.leftSelfMap x).property).1 I.left_lt_split.le,
       min_le_right _ _⟩ : Icc I.leftEnd I.splitPt) = I.κLeft x :=
-    Subtype.ext (min_eq_left (Set.mem_Icc.mp (I.κLeft x).2).2)
+    Subtype.ext (min_eq_left (Set.mem_Icc.mp (I.κLeft x).property).2)
   exact Subtype.ext
     (congrArg Subtype.val ((congrArg I.κLeft.symm hz).trans (I.κLeft.symm_apply_apply x)))
 
@@ -653,9 +661,9 @@ theorem rightInvSelf_rightSelfMap (I : SubdivisionMeasureSpace) (x : Icc I.leftE
     I.rightInvSelf (I.rightSelfMap x) = x := by
   have hz : (⟨max I.splitPt (I.rightSelfMap x : ℝ),
       le_max_left _ _,
-      max_le I.split_lt_right.le (Set.mem_Icc.mp (I.rightSelfMap x).2).2⟩ :
+      max_le I.split_lt_right.le (Set.mem_Icc.mp (I.rightSelfMap x).property).2⟩ :
         Icc I.splitPt I.rightEnd) = I.κRight x :=
-    Subtype.ext (max_eq_right (Set.mem_Icc.mp (I.κRight x).2).1)
+    Subtype.ext (max_eq_right (Set.mem_Icc.mp (I.κRight x).property).1)
   exact Subtype.ext
     (congrArg Subtype.val ((congrArg I.κRight.symm hz).trans (I.κRight.symm_apply_apply x)))
 
@@ -692,36 +700,36 @@ noncomputable def lebesgue (c ξ d : ℝ) (hcξ : c < ξ) (hξd : ξ < d) :
   measure := volume.comap (Subtype.val : Icc c d → ℝ)
   isFiniteMeasure := by
     have hEmb : MeasurableEmbedding (Subtype.val : Icc c d → ℝ) :=
-      MeasurableEmbedding.subtype_coe measurableSet_Icc
+      MeasurableEmbedding.subtypeVal measurableSet_Icc
     refine ⟨?_⟩
     rw [hEmb.comap_apply volume univ, Subtype.coe_image_univ, Real.volume_Icc]
     exact ENNReal.ofReal_lt_top
   nullSingleton := by
     have hEmb : MeasurableEmbedding (Subtype.val : Icc c d → ℝ) :=
-      MeasurableEmbedding.subtype_coe measurableSet_Icc
+      MeasurableEmbedding.subtypeVal measurableSet_Icc
     refine ⟨fun x ↦ ?_⟩
     rw [hEmb.comap_apply volume {x}, Set.image_singleton, Real.volume_singleton]
   isOpenPosMeasure := by
     have hEmb : MeasurableEmbedding (Subtype.val : Icc c d → ℝ) :=
-      MeasurableEmbedding.subtype_coe measurableSet_Icc
+      MeasurableEmbedding.subtypeVal measurableSet_Icc
     refine ⟨fun U hUo ⟨x, hxU⟩ ↦ ?_⟩
     rw [hEmb.comap_apply volume U]
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hUo x hxU
     have hcd : c < d := hcξ.trans hξd
-    have hsub : Icc (max c (x.1 - ε / 2)) (min d (x.1 + ε / 2)) ⊆ Subtype.val '' U := by
+    have hsub : Icc (max c (x.val - ε / 2)) (min d (x.val + ε / 2)) ⊆ Subtype.val '' U := by
       intro r hr
       have hrmem := Set.mem_Icc.mp hr
       have hrc : c ≤ r := (le_max_left c _).trans hrmem.1
       have hrd : r ≤ d := hrmem.2.trans (min_le_left d _)
       refine ⟨⟨r, Set.mem_Icc.mpr ⟨hrc, hrd⟩⟩, hball ?_, rfl⟩
       rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt]
-      have h1 : x.1 - ε / 2 ≤ r := (le_max_right c _).trans hrmem.1
-      have h2 : r ≤ x.1 + ε / 2 := hrmem.2.trans (min_le_right d _)
+      have h1 : x.val - ε / 2 ≤ r := (le_max_right c _).trans hrmem.1
+      have h2 : r ≤ x.val + ε / 2 := hrmem.2.trans (min_le_right d _)
       constructor <;> linarith
     refine (lt_of_lt_of_le ?_ (measure_mono hsub)).ne'
     rw [Real.volume_Icc, ENNReal.ofReal_pos, sub_pos]
-    exact max_lt (lt_min hcd (by linarith [(Set.mem_Icc.mp x.2).1]))
-      (lt_min (by linarith [(Set.mem_Icc.mp x.2).2]) (by linarith))
+    exact max_lt (lt_min hcd (by linarith [(Set.mem_Icc.mp x.property).1]))
+      (lt_min (by linarith [(Set.mem_Icc.mp x.property).2]) (by linarith))
   weightLeft := (ξ - c) / (d - c)
   weightRight := (d - ξ) / (d - c)
   weightLeft_pos := div_pos (sub_pos.mpr hcξ) (sub_pos.mpr (hcξ.trans hξd))
@@ -734,15 +742,15 @@ noncomputable def lebesgue (c ξ d : ℝ) (hcξ : c < ξ) (hξd : ξ < d) :
     refine comap_subtype_affine_volume (hcξ.trans hξd).le ((ξ - c) / (d - c))
       (c - ((ξ - c) / (d - c)) * c)
       (div_pos (sub_pos.mpr hcξ) (sub_pos.mpr (hcξ.trans hξd))) _ fun x ↦ ?_
-    change c + ((ξ - c) / (d - c)) * (x.1 - c) =
-      ((ξ - c) / (d - c)) * x.1 + (c - ((ξ - c) / (d - c)) * c)
+    change c + ((ξ - c) / (d - c)) * (x.val - c) =
+      ((ξ - c) / (d - c)) * x.val + (c - ((ξ - c) / (d - c)) * c)
     ring
   comap_κRight := by
     refine comap_subtype_affine_volume (hcξ.trans hξd).le ((d - ξ) / (d - c))
       (ξ - ((d - ξ) / (d - c)) * c)
       (div_pos (sub_pos.mpr hξd) (sub_pos.mpr (hcξ.trans hξd))) _ fun x ↦ ?_
-    change ξ + ((d - ξ) / (d - c)) * (x.1 - c) =
-      ((d - ξ) / (d - c)) * x.1 + (ξ - ((d - ξ) / (d - c)) * c)
+    change ξ + ((d - ξ) / (d - c)) * (x.val - c) =
+      ((d - ξ) / (d - c)) * x.val + (ξ - ((d - ξ) / (d - c)) * c)
     ring
 
 @[simp]
@@ -760,16 +768,16 @@ theorem lebesgue_measure (c ξ d : ℝ) (hcξ : c < ξ) (hξd : ξ < d) :
 /-- Midpoint split coordinate obtained by pulling back `I₂.splitPtMem` along `κ`. -/
 noncomputable def pullbackSplitPt (I₂ : SubdivisionMeasureSpace) {c d : ℝ} (_hcd : c ≤ d)
     (κ : Icc c d ≃o Icc I₂.leftEnd I₂.rightEnd) : ℝ :=
-  (κ.symm I₂.splitPtMem).1
+  (κ.symm I₂.splitPtMem).val
 
 theorem pullbackSplitPt_gt (I₂ : SubdivisionMeasureSpace) {c d : ℝ} (hcd : c ≤ d)
     (κ : Icc c d ≃o Icc I₂.leftEnd I₂.rightEnd) :
     c < pullbackSplitPt I₂ hcd κ := by
-  have hleft_eq : (κ ⟨c, le_rfl, hcd⟩).1 = I₂.leftEnd := by
-    apply le_antisymm _ (Set.mem_Icc.mp (κ ⟨c, le_rfl, hcd⟩).2).1
+  have hleft_eq : (κ ⟨c, le_rfl, hcd⟩).val = I₂.leftEnd := by
+    apply le_antisymm _ (Set.mem_Icc.mp (κ ⟨c, le_rfl, hcd⟩).property).1
     let bot₂ : Icc I₂.leftEnd I₂.rightEnd := ⟨I₂.leftEnd, le_rfl, I₂.left_lt_right.le⟩
     have hc_le : (⟨c, le_rfl, hcd⟩ : Icc c d) ≤ κ.symm bot₂ :=
-      (Set.mem_Icc.mp (κ.symm bot₂).2).1
+      (Set.mem_Icc.mp (κ.symm bot₂).property).1
     have hκ_le := κ.monotone hc_le
     rw [κ.apply_symm_apply] at hκ_le
     exact hκ_le
@@ -781,11 +789,11 @@ theorem pullbackSplitPt_gt (I₂ : SubdivisionMeasureSpace) {c d : ℝ} (hcd : c
 theorem pullbackSplitPt_lt (I₂ : SubdivisionMeasureSpace) {c d : ℝ} (hcd : c ≤ d)
     (κ : Icc c d ≃o Icc I₂.leftEnd I₂.rightEnd) :
     pullbackSplitPt I₂ hcd κ < d := by
-  have hright_eq : (κ ⟨d, hcd, le_rfl⟩).1 = I₂.rightEnd := by
-    apply le_antisymm (Set.mem_Icc.mp (κ ⟨d, hcd, le_rfl⟩).2).2 _
+  have hright_eq : (κ ⟨d, hcd, le_rfl⟩).val = I₂.rightEnd := by
+    apply le_antisymm (Set.mem_Icc.mp (κ ⟨d, hcd, le_rfl⟩).property).2 _
     let top₂ : Icc I₂.leftEnd I₂.rightEnd := ⟨I₂.rightEnd, I₂.left_lt_right.le, le_rfl⟩
     have h_le_d : κ.symm top₂ ≤ (⟨d, hcd, le_rfl⟩ : Icc c d) :=
-      (Set.mem_Icc.mp (κ.symm top₂).2).2
+      (Set.mem_Icc.mp (κ.symm top₂).property).2
     have hκ_le := κ.monotone h_le_d
     rw [κ.apply_symm_apply] at hκ_le
     exact hκ_le
@@ -798,28 +806,32 @@ theorem pullbackSplitPt_lt (I₂ : SubdivisionMeasureSpace) {c d : ℝ} (hcd : c
 noncomputable def pullbackLeftSubIso (I₂ : SubdivisionMeasureSpace) {c d : ℝ} (hcd : c ≤ d)
     (κ : Icc c d ≃o Icc I₂.leftEnd I₂.rightEnd) :
     Icc c (pullbackSplitPt I₂ hcd κ) ≃o Icc I₂.leftEnd I₂.splitPt where
-  toFun x := ⟨(κ ⟨x.1, x.2.1, x.2.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩).1,
-    (Set.mem_Icc.mp (κ ⟨x.1, x.2.1, x.2.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩).2).1, by
-      have hle : (⟨x.1, x.2.1, x.2.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩ : Icc c d) ≤
-          κ.symm I₂.splitPtMem := x.2.2
-      have hκ : κ ⟨x.1, x.2.1, x.2.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩ ≤
+  toFun x := ⟨(κ ⟨x.val, x.property.1, x.property.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩).val,
+    (Set.mem_Icc.mp (κ ⟨x.val, x.property.1,
+      x.property.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩).property).1, by
+      have hle : (⟨x.val, x.property.1,
+        x.property.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩ : Icc c d) ≤
+          κ.symm I₂.splitPtMem := x.property.2
+      have hκ : κ ⟨x.val, x.property.1, x.property.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩ ≤
           κ (κ.symm I₂.splitPtMem) := κ.monotone hle
       rw [κ.apply_symm_apply] at hκ
       exact hκ⟩
-  invFun y := ⟨(κ.symm ⟨y.1, y.2.1, y.2.2.trans I₂.split_lt_right.le⟩).1,
-    (Set.mem_Icc.mp (κ.symm ⟨y.1, y.2.1, y.2.2.trans I₂.split_lt_right.le⟩).2).1, by
-      have hle : (⟨y.1, y.2.1, y.2.2.trans I₂.split_lt_right.le⟩ :
-          Icc I₂.leftEnd I₂.rightEnd) ≤ I₂.splitPtMem := y.2.2
+  invFun y := ⟨(κ.symm ⟨y.val, y.property.1, y.property.2.trans I₂.split_lt_right.le⟩).val,
+    (Set.mem_Icc.mp (κ.symm ⟨y.val, y.property.1,
+      y.property.2.trans I₂.split_lt_right.le⟩).property).1, by
+      have hle : (⟨y.val, y.property.1, y.property.2.trans I₂.split_lt_right.le⟩ :
+          Icc I₂.leftEnd I₂.rightEnd) ≤ I₂.splitPtMem := y.property.2
       exact κ.symm.monotone hle⟩
   left_inv x := by
     exact Subtype.ext (congrArg (Subtype.val : Icc c d → ℝ)
-      (κ.symm_apply_apply ⟨x.1, x.2.1, x.2.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩))
+      (κ.symm_apply_apply ⟨x.val, x.property.1,
+        x.property.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩))
   right_inv y := by
     exact Subtype.ext (congrArg (Subtype.val : Icc I₂.leftEnd I₂.rightEnd → ℝ)
-      (κ.apply_symm_apply ⟨y.1, y.2.1, y.2.2.trans I₂.split_lt_right.le⟩))
+      (κ.apply_symm_apply ⟨y.val, y.property.1, y.property.2.trans I₂.split_lt_right.le⟩))
   map_rel_iff' {a b} := by
-    change (κ ⟨a.1, a.2.1, a.2.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩).1 ≤
-        (κ ⟨b.1, b.2.1, b.2.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩).1 ↔ a ≤ b
+    change (κ ⟨a.val, a.property.1, a.property.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩).val ≤
+        (κ ⟨b.val, b.property.1, b.property.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩).val ↔ a ≤ b
     rw [Subtype.coe_le_coe, κ.le_iff_le]
     rfl
 
@@ -827,26 +839,30 @@ noncomputable def pullbackLeftSubIso (I₂ : SubdivisionMeasureSpace) {c d : ℝ
 noncomputable def pullbackRightSubIso (I₂ : SubdivisionMeasureSpace) {c d : ℝ} (hcd : c ≤ d)
     (κ : Icc c d ≃o Icc I₂.leftEnd I₂.rightEnd) :
     Icc (pullbackSplitPt I₂ hcd κ) d ≃o Icc I₂.splitPt I₂.rightEnd where
-  toFun x := ⟨(κ ⟨x.1, (pullbackSplitPt_gt I₂ hcd κ).le.trans x.2.1, x.2.2⟩).1, by
+  toFun x := ⟨(κ ⟨x.val, (pullbackSplitPt_gt I₂ hcd κ).le.trans x.property.1, x.property.2⟩).val, by
     have hle : κ.symm I₂.splitPtMem ≤
-        ⟨x.1, (pullbackSplitPt_gt I₂ hcd κ).le.trans x.2.1, x.2.2⟩ := x.2.1
+        ⟨x.val, (pullbackSplitPt_gt I₂ hcd κ).le.trans x.property.1, x.property.2⟩ := x.property.1
     have hκ := κ.monotone hle
     rw [κ.apply_symm_apply] at hκ
     exact hκ,
-    (Set.mem_Icc.mp (κ ⟨x.1, (pullbackSplitPt_gt I₂ hcd κ).le.trans x.2.1, x.2.2⟩).2).2⟩
-  invFun y := ⟨(κ.symm ⟨y.1, I₂.left_lt_split.le.trans y.2.1, y.2.2⟩).1, by
-    have hle : I₂.splitPtMem ≤ ⟨y.1, I₂.left_lt_split.le.trans y.2.1, y.2.2⟩ := y.2.1
+    (Set.mem_Icc.mp (κ ⟨x.val, (pullbackSplitPt_gt I₂ hcd κ).le.trans x.property.1,
+      x.property.2⟩).property).2⟩
+  invFun y := ⟨(κ.symm ⟨y.val, I₂.left_lt_split.le.trans y.property.1, y.property.2⟩).val, by
+    have hle : I₂.splitPtMem ≤ ⟨y.val, I₂.left_lt_split.le.trans y.property.1, y.property.2⟩ :=
+      y.property.1
     exact κ.symm.monotone hle,
-    (Set.mem_Icc.mp (κ.symm ⟨y.1, I₂.left_lt_split.le.trans y.2.1, y.2.2⟩).2).2⟩
+    (Set.mem_Icc.mp (κ.symm ⟨y.val, I₂.left_lt_split.le.trans y.property.1,
+      y.property.2⟩).property).2⟩
   left_inv x := by
     exact Subtype.ext (congrArg (Subtype.val : Icc c d → ℝ)
-      (κ.symm_apply_apply ⟨x.1, (pullbackSplitPt_gt I₂ hcd κ).le.trans x.2.1, x.2.2⟩))
+      (κ.symm_apply_apply ⟨x.val, (pullbackSplitPt_gt I₂ hcd κ).le.trans x.property.1,
+        x.property.2⟩))
   right_inv y := by
     exact Subtype.ext (congrArg (Subtype.val : Icc I₂.leftEnd I₂.rightEnd → ℝ)
-      (κ.apply_symm_apply ⟨y.1, I₂.left_lt_split.le.trans y.2.1, y.2.2⟩))
+      (κ.apply_symm_apply ⟨y.val, I₂.left_lt_split.le.trans y.property.1, y.property.2⟩))
   map_rel_iff' {a b} := by
-    change (κ ⟨a.1, (pullbackSplitPt_gt I₂ hcd κ).le.trans a.2.1, a.2.2⟩).1 ≤
-        (κ ⟨b.1, (pullbackSplitPt_gt I₂ hcd κ).le.trans b.2.1, b.2.2⟩).1 ↔ a ≤ b
+    change (κ ⟨a.val, (pullbackSplitPt_gt I₂ hcd κ).le.trans a.property.1, a.property.2⟩).val ≤
+        (κ ⟨b.val, (pullbackSplitPt_gt I₂ hcd κ).le.trans b.property.1, b.property.2⟩).val ↔ a ≤ b
     rw [Subtype.coe_le_coe, κ.le_iff_le]
     rfl
 
@@ -901,18 +917,18 @@ noncomputable def pullbackOrderIso (I₂ : SubdivisionMeasureSpace) {c d : ℝ} 
           Icc c d ≃ₜ Icc I₂.leftEnd I₂.rightEnd }.measurableEmbedding
     let κL := pullbackLeftSubIso I₂ hcd κ
     let g : Icc c d → Icc c d := fun x ↦
-      ⟨(κL.symm (I₂.κLeft (κ x))).1, (κL.symm (I₂.κLeft (κ x))).2.1,
-        (κL.symm (I₂.κLeft (κ x))).2.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩
+      ⟨(κL.symm (I₂.κLeft (κ x))).val, (κL.symm (I₂.κLeft (κ x))).property.1,
+        (κL.symm (I₂.κLeft (κ x))).property.2.trans (pullbackSplitPt_lt I₂ hcd κ).le⟩
     have hg_inj : Function.Injective g := fun a b hab ↦
       κ.injective (I₂.κLeft.injective (κL.symm.injective
         (Subtype.ext (congrArg (Subtype.val : Icc c d → ℝ) hab))))
     have hg_cont : Continuous g :=
-      Continuous.subtype_mk (continuous_subtype_val.comp
+      Continuous.subtype_mk (continuous_subtypeVal.comp
         ((OrderIso.continuous κL.symm).comp ((OrderIso.continuous I₂.κLeft).comp hκ_cont))) _
     have hg_emb : MeasurableEmbedding g := (hg_cont.isClosedEmbedding hg_inj).measurableEmbedding
     have hg_comm : ∀ x : Icc c d, κ (g x) = I₂.leftSelfMap (κ x) := fun x ↦
-      Subtype.ext (congrArg Subtype.val (κ.apply_symm_apply ⟨(I₂.κLeft (κ x)).1,
-        (I₂.κLeft (κ x)).2.1, (I₂.κLeft (κ x)).2.2.trans I₂.split_lt_right.le⟩))
+      Subtype.ext (congrArg Subtype.val (κ.apply_symm_apply ⟨(I₂.κLeft (κ x)).val,
+        (I₂.κLeft (κ x)).property.1, (I₂.κLeft (κ x)).property.2.trans I₂.split_lt_right.le⟩))
     refine Measure.ext fun s _ ↦ ?_
     change Measure.comap g (Measure.comap κ I₂.measure) s =
       (ENNReal.ofReal I₂.weightLeft • Measure.comap κ I₂.measure) s
@@ -942,19 +958,19 @@ noncomputable def pullbackOrderIso (I₂ : SubdivisionMeasureSpace) {c d : ℝ} 
           Icc c d ≃ₜ Icc I₂.leftEnd I₂.rightEnd }.measurableEmbedding
     let κR := pullbackRightSubIso I₂ hcd κ
     let g : Icc c d → Icc c d := fun x ↦
-      ⟨(κR.symm (I₂.κRight (κ x))).1,
-        (pullbackSplitPt_gt I₂ hcd κ).le.trans (κR.symm (I₂.κRight (κ x))).2.1,
-        (κR.symm (I₂.κRight (κ x))).2.2⟩
+      ⟨(κR.symm (I₂.κRight (κ x))).val,
+        (pullbackSplitPt_gt I₂ hcd κ).le.trans (κR.symm (I₂.κRight (κ x))).property.1,
+        (κR.symm (I₂.κRight (κ x))).property.2⟩
     have hg_inj : Function.Injective g := fun a b hab ↦
       κ.injective (I₂.κRight.injective (κR.symm.injective
         (Subtype.ext (congrArg (Subtype.val : Icc c d → ℝ) hab))))
     have hg_cont : Continuous g :=
-      Continuous.subtype_mk (continuous_subtype_val.comp
+      Continuous.subtype_mk (continuous_subtypeVal.comp
         ((OrderIso.continuous κR.symm).comp ((OrderIso.continuous I₂.κRight).comp hκ_cont))) _
     have hg_emb : MeasurableEmbedding g := (hg_cont.isClosedEmbedding hg_inj).measurableEmbedding
     have hg_comm : ∀ x : Icc c d, κ (g x) = I₂.rightSelfMap (κ x) := fun x ↦
-      Subtype.ext (congrArg Subtype.val (κ.apply_symm_apply ⟨(I₂.κRight (κ x)).1,
-        I₂.left_lt_split.le.trans (I₂.κRight (κ x)).2.1, (I₂.κRight (κ x)).2.2⟩))
+      Subtype.ext (congrArg Subtype.val (κ.apply_symm_apply ⟨(I₂.κRight (κ x)).val,
+        I₂.left_lt_split.le.trans (I₂.κRight (κ x)).property.1, (I₂.κRight (κ x)).property.2⟩))
     refine Measure.ext fun s _ ↦ ?_
     change Measure.comap g (Measure.comap κ I₂.measure) s =
       (ENNReal.ofReal I₂.weightRight • Measure.comap κ I₂.measure) s

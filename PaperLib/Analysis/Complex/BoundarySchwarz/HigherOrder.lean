@@ -5,6 +5,8 @@ public import PaperLib.Analysis.Prestarlike.Basic
 
 import PaperLib.Analysis.Complex.BoundarySchwarz.Interior
 import PaperLib.Analysis.Complex.BoundarySchwarz.Boundary
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
 

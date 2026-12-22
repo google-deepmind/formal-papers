@@ -45,6 +45,11 @@ integrates by parts twice on the complement using the Wirtinger derivative $\par
 pointwise cluster estimates from
 `PaperLib.Analysis.HarmonicAnalysis.PhongStein.ComplexWirtingerBounds`. All results are proved
 under standard Lean axioms.
+
+## References
+
+* Reuben Wheeler, *Root structures of polynomials with sparse exponents*, arXiv:2204.05046
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

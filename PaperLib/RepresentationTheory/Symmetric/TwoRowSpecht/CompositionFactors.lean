@@ -29,6 +29,12 @@ This module explicitly determines the radical `R^{(m - 2, 2)}` of the two-row Sp
 orthogonal-complement and inclusion-composition results of `OrthogonalTwo`, and proves James's
 Theorem 24.15 on the Jordan–Hölder composition multiplicities of two-row Specht modules
 `S^{(m - i, i)}` for `i ≤ 2` in all characteristics under standard Lean axioms.
+
+## References
+
+* Joshua E. Ducey, Colby J. Sherwood, *A representation-theoretic computation of the rank of
+  $1$-intersection incidence matrices: $2$-subsets vs. $n$-subsets*, arXiv:2205.04660 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,7 +53,7 @@ section RadicalTwoClassification
 private lemma mem_twoRowSpechtRadical_iff_mem_orthogonal (F : Type*) [Field F] {m i : ℕ}
     (hi : 2 * i < m) (v : (twoRowSpechtSubrep F hi.le).toSubmodule) :
     v ∈ twoRowSpechtRadical F hi ↔
-      v.1 ∈ TauCeti.orthogonalSubrepresentation (twoRowSpechtSubrep F hi.le) := by
+      v.val ∈ TauCeti.orthogonalSubrepresentation (twoRowSpechtSubrep F hi.le) := by
   rw [← Subrepresentation.mem_toSubmodule, twoRowSpechtRadical_toSubmodule,
     Submodule.mem_comap]
   rfl
@@ -182,39 +188,40 @@ private noncomputable def upInclusionRadicalEquivOfTwoNeZero (F : Type*) [Field 
       (twoRowSpechtRadical F (by omega : 2 * 2 < m)).toRepresentation := by
   intro hm1 hm2 K
   have hmem_sp : ∀ g : K.toSubmodule,
-      twoRowUpInclusionHom F hm1 hm2 g.1 ∈ twoRowSpechtSubrep F hm2 := fun g ↦ by
-    rw [twoRowSpechtSubrep_two_eq_ker_inclusion_of_two_ne_zero F h2 hm2]; exact g.2
+      twoRowUpInclusionHom F hm1 hm2 g.val ∈ twoRowSpechtSubrep F hm2 := fun g ↦ by
+    rw [twoRowSpechtSubrep_two_eq_ker_inclusion_of_two_ne_zero F h2 hm2]; exact g.property
   have hmem_rad : ∀ g : K.toSubmodule,
-      (⟨twoRowUpInclusionHom F hm1 hm2 g.1, hmem_sp g⟩ : (twoRowSpechtSubrep F hm2).toSubmodule) ∈
+      (⟨twoRowUpInclusionHom F hm1 hm2 g.val, hmem_sp g⟩ : (twoRowSpechtSubrep F hm2).toSubmodule) ∈
         twoRowSpechtRadical F (by omega : 2 * 2 < m) := fun g ↦
     (mem_twoRowSpechtRadical_iff_mem_orthogonal F (by omega : 2 * 2 < m) _).mpr
-      (twoRowUpInclusionHom_mem_orthogonal_specht F (by omega : 1 < 2) hm2 g.1)
+      (twoRowUpInclusionHom_mem_orthogonal_specht F (by omega : 1 < 2) hm2 g.val)
   let f : K.toSubmodule →ₗ[F] (twoRowSpechtRadical F (by omega : 2 * 2 < m)).toSubmodule :=
-    { toFun := fun g ↦ ⟨⟨twoRowUpInclusionHom F hm1 hm2 g.1, hmem_sp g⟩, hmem_rad g⟩
+    { toFun := fun g ↦ ⟨⟨twoRowUpInclusionHom F hm1 hm2 g.val, hmem_sp g⟩, hmem_rad g⟩
       map_add' := fun x y ↦ Subtype.ext <| Subtype.ext <|
-        map_add (twoRowUpInclusionHom F hm1 hm2) x.1 y.1
+        map_add (twoRowUpInclusionHom F hm1 hm2) x.val y.val
       map_smul' := fun c x ↦ Subtype.ext <| Subtype.ext <|
-        map_smul (twoRowUpInclusionHom F hm1 hm2) c x.1 }
+        map_smul (twoRowUpInclusionHom F hm1 hm2) c x.val }
   have hbij : Function.Bijective f := by
     refine ⟨fun x y hxy ↦ Subtype.ext ?_, fun v ↦ ?_⟩
     · exact twoRowUpInclusionHom_one_two_injective_of_two_ne_zero F h2 hm2
-        (congrArg (fun z ↦ z.1.1) hxy)
-    · have hv_orth : v.1.1 ∈ TauCeti.orthogonalSubrepresentation (twoRowSpechtSubrep F hm2) :=
-        (mem_twoRowSpechtRadical_iff_mem_orthogonal F (by omega : 2 * 2 < m) v.1).mp v.2
+        (congrArg (fun z ↦ z.val.val) hxy)
+    · have hv_orth : v.val.val ∈ TauCeti.orthogonalSubrepresentation (twoRowSpechtSubrep F hm2) :=
+        (mem_twoRowSpechtRadical_iff_mem_orthogonal F (by omega : 2 * 2 < m) v.val).mp v.property
       rw [orthogonal_twoRowSpechtSubrep_two_eq_range_of_two_ne_zero F h2 hm2] at hv_orth
       obtain ⟨g, hg⟩ := hv_orth
-      have hg' : twoRowUpInclusionHom F hm1 hm2 g = v.1.1 := hg
+      have hg' : twoRowUpInclusionHom F hm1 hm2 g = v.val.val := hg
       have hgK : g ∈ K := by
         change twoRowInclusionHom F hm2 hm1 (twoRowUpInclusionHom F hm1 hm2 g) = 0
         rw [hg']
-        have hv_sp : v.1.1 ∈ (twoRowInclusionHom F hm2 hm1).ker := by
-          rw [← twoRowSpechtSubrep_two_eq_ker_inclusion_of_two_ne_zero F h2 hm2]; exact v.1.2
+        have hv_sp : v.val.val ∈ (twoRowInclusionHom F hm2 hm1).ker := by
+          rw [← twoRowSpechtSubrep_two_eq_ker_inclusion_of_two_ne_zero F h2 hm2]; exact
+              v.val.property
         exact hv_sp
       exact ⟨⟨g, hgK⟩, Subtype.ext (Subtype.ext hg')⟩
   exact
     { toLinearEquiv := LinearEquiv.ofBijective f hbij
       isIntertwining' := fun σ ↦ LinearMap.ext fun g ↦ Subtype.ext <| Subtype.ext <|
-        LinearMap.congr_fun ((twoRowUpInclusionHom F hm1 hm2).isIntertwining' σ) g.1 }
+        LinearMap.congr_fun ((twoRowUpInclusionHom F hm1 hm2).isIntertwining' σ) g.val }
 
 private lemma charNeTwo_rad_equation_aux (F : Type*) [Field F] (h2 : (2 : F) ≠ 0) {m : ℕ}
     (hm : 4 < m)
@@ -261,12 +268,13 @@ theorem twoRowSpechtRadical_two_eq_bot_of_two_ne_zero (F : Type*) [Field F]
   rw [Subrepresentation.toSubmodule_bot, Submodule.eq_bot_iff]
   intro v hv
   obtain ⟨g, hg⟩ := e.toLinearEquiv.surjective ⟨v, hv⟩
-  have hs0 : tabloidForm (R := F) (Nat.Partition.twoRow m 1 hm1) g.1 (allOnesPermVec F hm1) = 0 :=
-    (mul_eq_zero.mp (charNeTwo_rad_equation_aux F h2 hm g.1 g.2)).resolve_left hm1_ne
-  have hg_eq : ((m - 2 : ℕ) : F) • g.1 = 0 := by
-    have h := g.2
-    change twoRowInclusionHom F hm2 hm1 (twoRowUpInclusionHom F hm1 hm2 g.1) = 0 at h
-    rw [twoRowInclusionHom_two_one_comp_upInclusion F (by omega) g.1, hs0, zero_smul, add_zero] at h
+  have hs0 : tabloidForm (R := F) (Nat.Partition.twoRow m 1 hm1) g.val (allOnesPermVec F hm1) = 0 :=
+    (mul_eq_zero.mp (charNeTwo_rad_equation_aux F h2 hm g.val g.property)).resolve_left hm1_ne
+  have hg_eq : ((m - 2 : ℕ) : F) • g.val = 0 := by
+    have h := g.property
+    change twoRowInclusionHom F hm2 hm1 (twoRowUpInclusionHom F hm1 hm2 g.val) = 0 at h
+    rw [twoRowInclusionHom_two_one_comp_upInclusion F
+        (by omega) g.val, hs0, zero_smul, add_zero] at h
     exact h
   have hg0 : g = 0 := Subtype.ext ((smul_eq_zero.mp hg_eq).resolve_left hm2_ne)
   exact congrArg Subtype.val (show (⟨v, hv⟩ : (twoRowSpechtRadical F _).toSubmodule) = 0 by
@@ -393,7 +401,7 @@ private lemma charTwo_rad_decomp (F : Type*) [Field F] (h2 : (2 : F) = 0) {m : �
     let hm1 : 2 * 1 ≤ m := by omega
     let hm2 : 2 * 2 ≤ m := by omega
     ∃ (g : (permutationModule (R := F) (Nat.Partition.twoRow m 1 hm1)).V) (c : F),
-      v.1.1 = twoRowUpInclusionHom F hm1 hm2 g + c • allOnesPermVec F hm2 ∧
+      v.val.val = twoRowUpInclusionHom F hm1 hm2 g + c • allOnesPermVec F hm2 ∧
       ((m - 2 : ℕ) : F) • g +
           (tabloidForm (R := F) (Nat.Partition.twoRow m 1 hm1) g
             (allOnesPermVec F hm1) + c * ((m - 1 : ℕ) : F)) •
@@ -403,20 +411,20 @@ private lemma charTwo_rad_decomp (F : Type*) [Field F] (h2 : (2 : F) = 0) {m : �
           c * (Nat.choose m 2 : F) = 0 := by
   intro hm1 hm2
   let hm0 : 2 * 0 ≤ m := by omega
-  have hv_orth : v.1.1 ∈ TauCeti.orthogonalSubrepresentation (twoRowSpechtSubrep F hm2) :=
-    (mem_twoRowSpechtRadical_iff_mem_orthogonal F (by omega : 2 * 2 < m) v.1).mp v.2
+  have hv_orth : v.val.val ∈ TauCeti.orthogonalSubrepresentation (twoRowSpechtSubrep F hm2) :=
+    (mem_twoRowSpechtRadical_iff_mem_orthogonal F (by omega : 2 * 2 < m) v.val).mp v.property
   rw [orthogonal_twoRowSpechtSubrep_two_eq_sup_of_charTwo F h2 hm2,
     ← Subrepresentation.mem_toSubmodule, Subrepresentation.toSubmodule_sup] at hv_orth
   obtain ⟨y, hy, z, hz, hv_eq⟩ := Submodule.mem_sup.mp hv_orth
   obtain ⟨g, rfl⟩ := hy
   rw [allOnesSubrep_toSubmodule, Submodule.mem_span_singleton] at hz
   obtain ⟨c, rfl⟩ := hz
-  have hv_eq' : twoRowUpInclusionHom F hm1 hm2 g + c • allOnesPermVec F hm2 = v.1.1 := hv_eq
+  have hv_eq' : twoRowUpInclusionHom F hm1 hm2 g + c • allOnesPermVec F hm2 = v.val.val := hv_eq
   have hker := twoRowSpechtSubrep_two_eq_ker_inf_ker_of_charTwo F h2 hm2
-  have hv_mem : v.1.1 ∈ (twoRowInclusionHom F hm2 hm1).ker ⊓
-      (twoRowInclusionHom F hm2 hm0).ker := hker ▸ v.1.2
-  have h1 : twoRowInclusionHom F hm2 hm1 v.1.1 = 0 := hv_mem.1
-  have h0 : twoRowInclusionHom F hm2 hm0 v.1.1 = 0 := hv_mem.2
+  have hv_mem : v.val.val ∈ (twoRowInclusionHom F hm2 hm1).ker ⊓
+      (twoRowInclusionHom F hm2 hm0).ker := hker ▸ v.val.property
+  have h1 : twoRowInclusionHom F hm2 hm1 v.val.val = 0 := hv_mem.1
+  have h0 : twoRowInclusionHom F hm2 hm0 v.val.val = 0 := hv_mem.2
   rw [← hv_eq', map_add, map_smul, twoRowInclusionHom_two_one_comp_upInclusion F (by omega) g,
     twoRowInclusionHom_allOnesPermVec F hm2 (by omega : 1 ≤ 2),
     show Nat.choose (m - 1) (2 - 1) = m - 1 from Nat.choose_one_right (m - 1),
@@ -443,28 +451,28 @@ theorem twoRowSpechtRadical_two_equiv_simpleHead_one_of_charTwo_mod4_eq_zero
   have hch_cast : (Nat.choose m 2 : F) = 0 :=
     cast_eq_zero_of_charTwo_even F h2 (by rw [choose_two_mod_two]; simp [hmod])
   have hmem_sp : ∀ g : (twoRowSpechtSubrep F hm1).toSubmodule,
-      twoRowUpInclusionHom F hm1 hm2 g.1 ∈ twoRowSpechtSubrep F hm2 := fun g ↦ by
-    have hs0 := (mem_twoRowSpechtSubrep_one_iff_tabloidForm_eq_zero F hm1 g.1).mp g.2
+      twoRowUpInclusionHom F hm1 hm2 g.val ∈ twoRowSpechtSubrep F hm2 := fun g ↦ by
+    have hs0 := (mem_twoRowSpechtSubrep_one_iff_tabloidForm_eq_zero F hm1 g.val).mp g.property
     rw [twoRowSpechtSubrep_two_eq_ker_inf_ker_of_charTwo F h2 hm2]
     refine ⟨?_, ?_⟩
-    · change twoRowInclusionHom F hm2 hm1 (twoRowUpInclusionHom F hm1 hm2 g.1) = 0
-      rw [twoRowInclusionHom_two_one_comp_upInclusion F (by omega) g.1, hm2_cast, hs0,
+    · change twoRowInclusionHom F hm2 hm1 (twoRowUpInclusionHom F hm1 hm2 g.val) = 0
+      rw [twoRowInclusionHom_two_one_comp_upInclusion F (by omega) g.val, hm2_cast, hs0,
         zero_smul, zero_smul, add_zero]
-    · change twoRowInclusionHom F hm2 hm0 (twoRowUpInclusionHom F hm1 hm2 g.1) = 0
-      rw [twoRowInclusionHom_two_zero_comp_upInclusion F (by omega) g.1,
-        twoRowInclusionHom_one_zero_eq_tabloidForm_smul F hm1 g.1, hs0, zero_smul, smul_zero]
+    · change twoRowInclusionHom F hm2 hm0 (twoRowUpInclusionHom F hm1 hm2 g.val) = 0
+      rw [twoRowInclusionHom_two_zero_comp_upInclusion F (by omega) g.val,
+        twoRowInclusionHom_one_zero_eq_tabloidForm_smul F hm1 g.val, hs0, zero_smul, smul_zero]
   let f : Representation.IntertwiningMap (twoRowSpechtSubrep F hm1).toRepresentation
       (twoRowSpechtRadical F (by omega : 2 * 2 < m)).toRepresentation :=
     { toLinearMap :=
-        { toFun := fun g ↦ ⟨⟨twoRowUpInclusionHom F hm1 hm2 g.1, hmem_sp g⟩,
+        { toFun := fun g ↦ ⟨⟨twoRowUpInclusionHom F hm1 hm2 g.val, hmem_sp g⟩,
             (mem_twoRowSpechtRadical_iff_mem_orthogonal F (by omega : 2 * 2 < m) _).mpr
-              (twoRowUpInclusionHom_mem_orthogonal_specht F (by omega : 1 < 2) hm2 g.1)⟩
+              (twoRowUpInclusionHom_mem_orthogonal_specht F (by omega : 1 < 2) hm2 g.val)⟩
           map_add' := fun x y ↦ Subtype.ext <| Subtype.ext <|
-            map_add (twoRowUpInclusionHom F hm1 hm2) x.1 y.1
+            map_add (twoRowUpInclusionHom F hm1 hm2) x.val y.val
           map_smul' := fun c x ↦ Subtype.ext <| Subtype.ext <|
-            map_smul (twoRowUpInclusionHom F hm1 hm2) c x.1 }
+            map_smul (twoRowUpInclusionHom F hm1 hm2) c x.val }
       isIntertwining' := fun σ ↦ LinearMap.ext fun g ↦ Subtype.ext <| Subtype.ext <|
-        LinearMap.congr_fun ((twoRowUpInclusionHom F hm1 hm2).isIntertwining' σ) g.1 }
+        LinearMap.congr_fun ((twoRowUpInclusionHom F hm1 hm2).isIntertwining' σ) g.val }
   have hsurj : Function.Surjective f := fun v ↦ by
     obtain ⟨g, c, hv_eq, h1, h0⟩ := charTwo_rad_decomp F h2 hm v
     rw [hm1_cast, hch_cast, one_mul, mul_zero, add_zero] at h0
@@ -473,17 +481,17 @@ theorem twoRowSpechtRadical_two_equiv_simpleHead_one_of_charTwo_mod4_eq_zero
     have hg_sp : g ∈ twoRowSpechtSubrep F hm1 :=
       (mem_twoRowSpechtSubrep_one_iff_tabloidForm_eq_zero F hm1 g).mpr h0
     refine ⟨⟨g, hg_sp⟩, Subtype.ext <| Subtype.ext ?_⟩
-    change twoRowUpInclusionHom F hm1 hm2 g = v.1.1
+    change twoRowUpInclusionHom F hm1 hm2 g = v.val.val
     rw [hv_eq, hc, zero_smul, add_zero]
   have hker : LinearMap.ker f.toLinearMap =
       (twoRowSpechtRadical F (by omega : 2 * 1 < m)).toSubmodule := by
     rw [twoRowSpechtRadical_one_eq_allOnes F (by omega) hm_cast]
     ext g
-    change (⟨⟨twoRowUpInclusionHom F hm1 hm2 g.1, hmem_sp g⟩, _⟩ :
+    change (⟨⟨twoRowUpInclusionHom F hm1 hm2 g.val, hmem_sp g⟩, _⟩ :
       (twoRowSpechtRadical F (by omega : 2 * 2 < m)).toSubmodule) = 0 ↔
-      g.1 ∈ (allOnesSubrep F hm1).toSubmodule
+      g.val ∈ (allOnesSubrep F hm1).toSubmodule
     rw [Subtype.ext_iff, Subtype.ext_iff]
-    change twoRowUpInclusionHom F hm1 hm2 g.1 = 0 ↔ g.1 ∈ allOnesSubrep F hm1
+    change twoRowUpInclusionHom F hm1 hm2 g.val = 0 ↔ g.val ∈ allOnesSubrep F hm1
     rw [← ker_twoRowUpInclusionHom_one_two_eq_allOnes_of_charTwo F h2 hm2]; rfl
   let e := (simpleHeadEquivQuotient F (by omega : 2 * 1 < m)).trans
     (quotKerRepEquiv f (twoRowSpechtRadical F (by omega : 2 * 1 < m)) hsurj hker)
@@ -516,7 +524,7 @@ theorem twoRowSpechtRadical_two_equiv_allOnes_of_charTwo_mod4_eq_one
   have hsub : (allOnesSubrep F hm2).toSubmodule ≤ (twoRowSpechtSubrep F hm2).toSubmodule := by
     rw [allOnesSubrep_toSubmodule, Submodule.span_singleton_le_iff_mem]; exact hones_sp
   have hrad_eq : ∀ v : (twoRowSpechtSubrep F hm2).toSubmodule,
-      v ∈ twoRowSpechtRadical F (by omega : 2 * 2 < m) ↔ v.1 ∈ allOnesSubrep F hm2 := fun v ↦ by
+      v ∈ twoRowSpechtRadical F (by omega : 2 * 2 < m) ↔ v.val ∈ allOnesSubrep F hm2 := fun v ↦ by
     constructor
     · intro hv
       obtain ⟨g, c, hv_eq, h1, _⟩ := charTwo_rad_decomp F h2 hm ⟨v, hv⟩
@@ -543,8 +551,9 @@ theorem twoRowSpechtRadical_two_equiv_allOnes_of_charTwo_mod4_eq_one
       (twoRowSpechtRadical F (by omega : 2 * 2 < m)).toRepresentation
       (allOnesSubrep F hm2).toRepresentation :=
     { toLinearEquiv :=
-        { toFun := fun v ↦ ⟨v.1.1, (hrad_eq v.1).mp v.2⟩
-          invFun := fun w ↦ ⟨⟨w.1, hsub w.2⟩, (hrad_eq ⟨w.1, hsub w.2⟩).mpr w.2⟩
+        { toFun := fun v ↦ ⟨v.val.val, (hrad_eq v.val).mp v.property⟩
+          invFun := fun w ↦ ⟨⟨w.val, hsub w.property⟩,
+              (hrad_eq ⟨w.val, hsub w.property⟩).mpr w.property⟩
           left_inv := fun _ ↦ by ext; rfl
           right_inv := fun _ ↦ by ext; rfl
           map_add' := fun _ _ ↦ rfl
@@ -642,7 +651,7 @@ theorem twoRowSpechtRadical_two_equiv_quot_allOnes_of_charTwo_mod4_eq_two
       change s g + c + s g = 0 + s g at hadd
       rw [add_right_comm, ← two_mul, h2, zero_mul, zero_add, zero_add] at hadd; exact hadd
     refine ⟨g, Subtype.ext <| Subtype.ext ?_⟩
-    change twoRowUpInclusionHom F hm1 hm2 g + s g • allOnesPermVec F hm2 = v.1.1
+    change twoRowUpInclusionHom F hm1 hm2 g + s g • allOnesPermVec F hm2 = v.val.val
     rw [hv_eq, hc]
   have hker : LinearMap.ker f.toLinearMap = (allOnesSubrep F hm1).toSubmodule := by
     ext g
@@ -751,9 +760,9 @@ private lemma jordanHolderMultiplicity_radical_eq_zero_of_eq_bot (F : Type*) [Fi
   have : Subsingleton (twoRowSpechtRadical F hj).toRepresentation.asModule :=
     ⟨fun x y ↦ (twoRowSpechtRadical F hj).toRepresentation.asModuleEquiv.injective <|
       Subtype.ext <| ((Submodule.mem_bot F).mp ((SetLike.ext_iff.mp hsub _).mp
-        ((twoRowSpechtRadical F hj).toRepresentation.asModuleEquiv x).2)).trans
+        ((twoRowSpechtRadical F hj).toRepresentation.asModuleEquiv x).property)).trans
       ((Submodule.mem_bot F).mp ((SetLike.ext_iff.mp hsub _).mp
-        ((twoRowSpechtRadical F hj).toRepresentation.asModuleEquiv y).2)).symm⟩
+        ((twoRowSpechtRadical F hj).toRepresentation.asModuleEquiv y).property)).symm⟩
   exact TauCeti.jordanHolderMultiplicity_eq_zero_of_subsingleton S
 
 private lemma jordanHolderMultiplicity_quot_allOnes_one_eq_specht_one (F : Type*) [Field F]

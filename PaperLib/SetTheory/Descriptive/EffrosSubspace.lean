@@ -43,6 +43,11 @@ linear isomorphism on `ClosedSubmodule 𝕜 X`:
   `ClosedSubmodule.analyticSet_preimage_isomorphicRel_of_measurable`,
   `ClosedSubmodule.analyticSet_closedSpanCantor_isomorphicRel`: Bossard's theorem on analyticity of
   closed-subspace isomorphism.
+
+## References
+
+* Tomasz Kania, Jarosław Swaczyna, *The $π$-property of a Banach space along a filter*,
+  arXiv:2508.21242 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +97,7 @@ theorem liftSubmodule_def (W : ClosedSubmodule 𝕜 X) (Z : ClosedSubmodule 𝕜
 
 /-- Every lifted submodule `liftSubmodule W Z` is contained in `W`. -/
 theorem liftSubmodule_le (W : ClosedSubmodule 𝕜 X) (Z : ClosedSubmodule 𝕜 W) :
-    liftSubmodule W Z ≤ W := by rintro _ ⟨y, -, rfl⟩; exact y.2
+    liftSubmodule W Z ≤ W := by rintro _ ⟨y, -, rfl⟩; exact y.property
 
 /-- Order embedding `ClosedSubmodule 𝕜 W ↪o ClosedSubmodule 𝕜 X` induced by `liftSubmodule W`. -/
 @[expose]
@@ -104,7 +109,7 @@ def liftSubmoduleOrderEmbedding (W : ClosedSubmodule 𝕜 X) :
   map_rel_iff' {Z₁ Z₂} :=
     ⟨fun h y hy ↦ by
       have hmem : (y : X) ∈ liftSubmodule W Z₂ := h ⟨y, hy, rfl⟩
-      simpa [mem_liftSubmodule_iff, y.2] using hmem,
+      simpa [mem_liftSubmodule_iff, y.property] using hmem,
      by rintro h _ ⟨y, hy, rfl⟩; exact ⟨y, h hy, rfl⟩⟩
 
 theorem toFun_liftSubmoduleOrderEmbedding (W : ClosedSubmodule 𝕜 X) :
@@ -144,7 +149,7 @@ theorem effrosMeasurableSpace_comap_liftSubmodule (W : ClosedSubmodule 𝕜 X) :
   exact ⟨by rintro ⟨V, hV, rfl⟩; rcases isOpen_induced_iff.mp hV with ⟨U, hU, rfl⟩
             exact ⟨effrosLowerSet 𝕜 U, ⟨U, hU, rfl⟩, hpre U⟩,
     by rintro ⟨_, ⟨U, hU, rfl⟩, rfl⟩
-       exact ⟨(Subtype.val : W → X) ⁻¹' U, hU.preimage continuous_subtype_val, hpre U⟩⟩
+       exact ⟨(Subtype.val : W → X) ⁻¹' U, hU.preimage continuous_subtypeVal, hpre U⟩⟩
 
 /-- For every `W : ClosedSubmodule 𝕜 X`, `liftSubmodule W` is a `MeasurableEmbedding` for the
 Effros Borel $\sigma$-algebras. -/
@@ -242,8 +247,9 @@ variable {𝕜 X : Type*} [NormedField 𝕜] [SeminormedAddCommGroup X] [NormedS
 @[expose]
 def liftSubmoduleLinearIsometryEquiv (W : ClosedSubmodule 𝕜 X) (Z : ClosedSubmodule 𝕜 W) :
     Z ≃ₗᵢ[𝕜] liftSubmodule W Z where
-  toFun z := ⟨(z.1 : X), mem_liftSubmodule_iff.mpr ⟨z.1.2, z.2⟩⟩
-  invFun x := ⟨⟨x.1, (mem_liftSubmodule_iff.mp x.2).1⟩, (mem_liftSubmodule_iff.mp x.2).2⟩
+  toFun z := ⟨(z.val : X), mem_liftSubmodule_iff.mpr ⟨z.val.property, z.property⟩⟩
+  invFun x := ⟨⟨x.val, (mem_liftSubmodule_iff.mp x.property).1⟩,
+    (mem_liftSubmodule_iff.mp x.property).2⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv z := by ext; rfl
@@ -252,11 +258,11 @@ def liftSubmoduleLinearIsometryEquiv (W : ClosedSubmodule 𝕜 X) (Z : ClosedSub
 
 @[simp, grind =] theorem coe_liftSubmoduleLinearIsometryEquiv_apply (W : ClosedSubmodule 𝕜 X)
     (Z : ClosedSubmodule 𝕜 W) (z : Z) :
-    ((liftSubmoduleLinearIsometryEquiv W Z z : liftSubmodule W Z) : X) = (z.1 : X) := rfl
+    ((liftSubmoduleLinearIsometryEquiv W Z z : liftSubmodule W Z) : X) = (z.val : X) := rfl
 
 @[simp, grind =] theorem coe_liftSubmoduleLinearIsometryEquiv_symm_apply (W : ClosedSubmodule 𝕜 X)
     (Z : ClosedSubmodule 𝕜 W) (x : liftSubmodule W Z) :
-    (((liftSubmoduleLinearIsometryEquiv W Z).symm x : Z).1 : X) = (x : X) := rfl
+    (((liftSubmoduleLinearIsometryEquiv W Z).symm x : Z).val : X) = (x : X) := rfl
 
 end NormedSubspaceLift
 
@@ -546,11 +552,12 @@ private lemma exists_mem_bossardWitnessSet_of_isomorphicRel (κ : ℕ → 𝕜)
   refine ⟨C, z, w, ⟨⟨⟨⟨⟨⟨⟨⟨hC1, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩⟩
   · refine mem_iInter.mpr fun n ↦ mem_iInter.mpr fun m ↦ mem_iUnion.mpr ?_
     have hz_cl : z n ∈ closure (range fun k ↦ u k Z) := by
-      rw [closure_range_denseSelectorSeq_eq]; exact (T ⟨u n Y, denseSelectorSeq_mem n Y⟩).2
+      rw [closure_range_denseSelectorSeq_eq]; exact (T ⟨u n Y, denseSelectorSeq_mem n Y⟩).property
     exact Metric.mem_closure_range_iff.mp hz_cl (1 / ((m : ℝ) + 1)) (by positivity)
   · refine mem_iInter.mpr fun n ↦ mem_iInter.mpr fun m ↦ mem_iUnion.mpr ?_
     have hw_cl : w n ∈ closure (range fun k ↦ u k Y) := by
-      rw [closure_range_denseSelectorSeq_eq]; exact (T.symm ⟨u n Z, denseSelectorSeq_mem n Z⟩).2
+      rw [closure_range_denseSelectorSeq_eq]; exact (T.symm ⟨u n Z,
+        denseSelectorSeq_mem n Z⟩).property
     exact Metric.mem_closure_range_iff.mp hw_cl (1 / ((m : ℝ) + 1)) (by positivity)
   · refine mem_iInter.mpr fun m ↦ mem_iInter.mpr fun n ↦ ?_
     let ym : Y := ⟨u m Y, denseSelectorSeq_mem m Y⟩; let yn : Y := ⟨u n Y, denseSelectorSeq_mem n Y⟩
@@ -611,11 +618,11 @@ private lemma isomorphicRel_of_mem_bossardWitnessSet {κ : ℕ → 𝕜} (hκ : 
   let uZ : ℕ → Z := fun n ↦ ⟨u n Z, denseSelectorSeq_mem n Z⟩
   have huY_dense : DenseRange uY := Metric.denseRange_iff.mpr fun y ε hε ↦ by
     have hy : (y : X) ∈ closure (range fun n ↦ u n Y) := by
-      rw [closure_range_denseSelectorSeq_eq]; exact y.2
+      rw [closure_range_denseSelectorSeq_eq]; exact y.property
     exact Metric.mem_closure_range_iff.mp hy ε hε
   have huZ_dense : DenseRange uZ := Metric.denseRange_iff.mpr fun z₀ ε hε ↦ by
     have hz₀ : (z₀ : X) ∈ closure (range fun n ↦ u n Z) := by
-      rw [closure_range_denseSelectorSeq_eq]; exact z₀.2
+      rw [closure_range_denseSelectorSeq_eq]; exact z₀.property
     exact Metric.mem_closure_range_iff.mp hz₀ ε hε
   let zSub : ℕ → Z := fun n ↦ ⟨z n, hz_mem n⟩
   let wSub : ℕ → Y := fun n ↦ ⟨w n, hw_mem n⟩
@@ -751,21 +758,21 @@ theorem exists_ne_isomorphicRel_real_prod :
     have he : e.symm (1, 0) = (0, 1) := e.injective (by ext <;> rfl)
     rw [he] at hswap
     exact one_ne_zero (mem_xAxisSubmodule_iff.mp hswap)
-  · exact ⟨{ toFun := fun y ↦ ⟨e y.1, (mem_mapEquiv_iff' e Y₁ y.1).mpr y.2⟩
-             invFun := fun z ↦ ⟨e.symm z.1, (mem_mapEquiv_iff e Y₁ z.1).mp z.2⟩
+  · exact ⟨{ toFun := fun y ↦ ⟨e y.val, (mem_mapEquiv_iff' e Y₁ y.val).mpr y.property⟩
+             invFun := fun z ↦ ⟨e.symm z.val, (mem_mapEquiv_iff e Y₁ z.val).mp z.property⟩
              map_add' := fun _ _ ↦ Subtype.ext (map_add e _ _)
              map_smul' := fun c _ ↦ Subtype.ext (map_smul e c _)
-             left_inv := fun y ↦ Subtype.ext (e.symm_apply_apply y.1)
-             right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.1)
-             continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-             continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _ }⟩
+             left_inv := fun y ↦ Subtype.ext (e.symm_apply_apply y.val)
+             right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.val)
+             continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+             continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _ }⟩
 
 /-- Negative witness on `[Nontrivial]` `ClosedSubmodule ℝ ℝ`: `¬ IsomorphicRel ⊥ ⊤`. -/
 theorem not_isomorphicRel_bot_top_real :
     ¬ IsomorphicRel (⊥ : ClosedSubmodule ℝ ℝ) (⊤ : ClosedSubmodule ℝ ℝ) := by
   rintro ⟨T⟩
   have h1 : (T.symm ⟨1, mem_top⟩ : (⊥ : ClosedSubmodule ℝ ℝ)) = 0 :=
-    Subtype.ext (mem_bot.mp (T.symm ⟨1, mem_top⟩).2)
+    Subtype.ext (mem_bot.mp (T.symm ⟨1, mem_top⟩).property)
   have h2 : (⟨1, mem_top⟩ : (⊤ : ClosedSubmodule ℝ ℝ)) = 0 := by
     rw [← T.apply_symm_apply ⟨1, mem_top⟩, h1, map_zero]
   exact one_ne_zero (congrArg Subtype.val h2)

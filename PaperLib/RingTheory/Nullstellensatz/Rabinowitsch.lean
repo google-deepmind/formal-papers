@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.RingTheory.Jacobson.Ring
 public import TauCeti.RingTheory.Nullstellensatz
 
 import PaperLib.Geometry.RealAlgebraic.AlgebraicSet
@@ -104,12 +105,12 @@ noncomputable def algHomQuotientEquivZeroLocus (K : Type*) [Field K] [Algebra k 
   toFun φ := ⟨fun s ↦ φ (Ideal.Quotient.mk I (X s)), fun p hp ↦ by
     rw [aeval_quotient_mk_X_eq_comp I φ, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem.mpr hp, map_zero]⟩
-  invFun x := Ideal.Quotient.liftₐ I (aeval x.1) fun p hp ↦ x.2 p hp
+  invFun x := Ideal.Quotient.liftₐ I (aeval x.val) fun p hp ↦ x.property p hp
   left_inv φ := AlgHom.ext <| by
     rintro ⟨p⟩
     exact DFunLike.congr_fun (aeval_quotient_mk_X_eq_comp I φ) p
   right_inv x := Subtype.ext <| funext fun s ↦ by
-    change Ideal.Quotient.lift I (aeval x.1).toRingHom _ (Ideal.Quotient.mk I (X s)) = x.1 s
+    change Ideal.Quotient.lift I (aeval x.val).toRingHom _ (Ideal.Quotient.mk I (X s)) = x.val s
     simp
 
 section QuotientPointsAPI
@@ -125,7 +126,7 @@ theorem algHomQuotientEquivZeroLocus_apply (φ : (MvPolynomial σ k ⧸ I) →�
 evaluation morphism. -/
 theorem algHomQuotientEquivZeroLocus_symm_def (x : zeroLocus K I) :
     (algHomQuotientEquivZeroLocus K I).symm x =
-      Ideal.Quotient.liftₐ I (aeval (x : σ → K)) fun p hp ↦ x.2 p hp :=
+      Ideal.Quotient.liftₐ I (aeval (x : σ → K)) fun p hp ↦ x.property p hp :=
   rfl
 
 @[simp, grind =]
@@ -146,12 +147,15 @@ section FixedExtension
 variable {K : Type*} [Field K] [Algebra k K]
 
 private lemma mem_zeroLocus_map_rename_iff {g : σ → τ} {I : Ideal (MvPolynomial σ k)}
-    {y : τ → K} : y ∈ zeroLocus K (I.map (rename g)) ↔ (y ∘ g) ∈ zeroLocus K I := by
+    {y : τ → K} :
+    y ∈ zeroLocus K (I.map (rename (R := k) g : MvPolynomial σ k →+* MvPolynomial τ k)) ↔
+      (y ∘ g) ∈ zeroLocus K I := by
   refine ⟨fun hy p hp ↦ ?_, fun hy q hq ↦ ?_⟩
   · simpa only [aeval_rename] using hy (rename g p) (Ideal.mem_map_of_mem _ hp)
-  · rw [← RingHom.mem_ker]
+  · change q ∈ RingHom.ker (aeval y).toRingHom
     refine ((Ideal.map_le_iff_le_comap (I := I)).mpr fun p hp ↦ ?_) hq
-    rw [Ideal.mem_comap, RingHom.mem_ker, aeval_rename]
+    change aeval y (rename g p) = 0
+    rw [aeval_rename]
     exact hy p hp
 
 private lemma aeval_pullback_algEquiv {μ ν : Type*} (Ψ : MvPolynomial μ k ≃ₐ[k] MvPolynomial ν k)
@@ -197,17 +201,17 @@ noncomputable def affineCoordAlgEquiv (K : Type*) [Field K] [Algebra k K]
 noncomputable def zeroLocusMapAlgEquiv (K : Type*) [Field K] [Algebra k K]
     (Φ : MvPolynomial σ k ≃ₐ[k] MvPolynomial τ k) (I : Ideal (MvPolynomial σ k)) :
     zeroLocus K (I.map (Φ : MvPolynomial σ k →+* MvPolynomial τ k)) ≃ zeroLocus K I where
-  toFun x := ⟨fun s ↦ aeval x.1 (Φ (X s)), (mem_zeroLocus_map_algEquiv_iff Φ).mp x.2⟩
-  invFun y := ⟨fun t ↦ aeval y.1 (Φ.symm (X t)), by
+  toFun x := ⟨fun s ↦ aeval x.val (Φ (X s)), (mem_zeroLocus_map_algEquiv_iff Φ).mp x.property⟩
+  invFun y := ⟨fun t ↦ aeval y.val (Φ.symm (X t)), by
     refine (mem_zeroLocus_map_algEquiv_iff Φ).mpr ?_
-    have heq : (fun s ↦ aeval (fun t ↦ aeval y.1 (Φ.symm (X t))) (Φ (X s))) = y.1 :=
-      funext fun s ↦ by simpa using DFunLike.congr_fun (aeval_symm_comp_algEquiv Φ y.1) (X s)
+    have heq : (fun s ↦ aeval (fun t ↦ aeval y.val (Φ.symm (X t))) (Φ (X s))) = y.val :=
+      funext fun s ↦ by simpa using DFunLike.congr_fun (aeval_symm_comp_algEquiv Φ y.val) (X s)
     rw [heq]
-    exact y.2⟩
+    exact y.property⟩
   left_inv x := Subtype.ext <| funext fun t ↦ by
-    simpa using DFunLike.congr_fun (aeval_symm_comp_algEquiv Φ.symm x.1) (X t)
+    simpa using DFunLike.congr_fun (aeval_symm_comp_algEquiv Φ.symm x.val) (X t)
   right_inv y := Subtype.ext <| funext fun s ↦ by
-    simpa using DFunLike.congr_fun (aeval_symm_comp_algEquiv Φ y.1) (X s)
+    simpa using DFunLike.congr_fun (aeval_symm_comp_algEquiv Φ y.val) (X s)
 
 section AlgEquivAPI
 
@@ -382,11 +386,12 @@ theorem map_rabinowitschPoly {S : Type*} [CommRing S] (φ : R →+* S) (f : MvPo
 `MvPolynomial (Option σ) R`, extending `I` to `Option σ` and adjoining `1 - X none * f`. -/
 noncomputable def rabinowitschIdeal (I : Ideal (MvPolynomial σ R)) (f : MvPolynomial σ R) :
     Ideal (MvPolynomial (Option σ) R) :=
-  I.map (rename Option.some) ⊔ Ideal.span {rabinowitschPoly f}
+  I.map (rename (R := R) (σ := σ) Option.some) ⊔ Ideal.span {rabinowitschPoly f}
 
 /-- Definitional expansion of `MvPolynomial.rabinowitschIdeal`. -/
 theorem rabinowitschIdeal_def (I : Ideal (MvPolynomial σ R)) (f : MvPolynomial σ R) :
-    rabinowitschIdeal I f = I.map (rename Option.some) ⊔ Ideal.span {rabinowitschPoly f} :=
+    rabinowitschIdeal I f =
+      I.map (rename (R := R) (σ := σ) Option.some) ⊔ Ideal.span {rabinowitschPoly f} :=
   rfl
 
 /-- Every generator `p ∈ I` embeds into `rabinowitschIdeal I f` along `rename Option.some`. -/
@@ -402,7 +407,8 @@ theorem rabinowitschPoly_mem_rabinowitschIdeal (I : Ideal (MvPolynomial σ R))
 private lemma rabinowitschIdeal_eq_sup_span_sub_one (I : Ideal (MvPolynomial σ R))
     (f : MvPolynomial σ R) :
     rabinowitschIdeal I f =
-      I.map (rename Option.some) ⊔ Ideal.span {rename Option.some f * X none - 1} := by
+      I.map (rename (R := R) (σ := σ) Option.some) ⊔
+        Ideal.span {rename Option.some f * X none - 1} := by
   have hneg : rabinowitschPoly f = -(rename Option.some f * X none - 1) := by
     rw [rabinowitschPoly_def]
     ring
@@ -413,7 +419,8 @@ variable index type `σ`, a polynomial `g : MvPolynomial σ R` belongs to the co
 `rabinowitschIdeal I f` along `rename Option.some` if and only if `f ^ n * g ∈ I` for some `n`. -/
 theorem mem_comap_rename_some_rabinowitschIdeal_iff {I : Ideal (MvPolynomial σ R)}
     {f g : MvPolynomial σ R} :
-    g ∈ (rabinowitschIdeal I f).comap (rename (R := R) Option.some) ↔ ∃ n : ℕ, f ^ n * g ∈ I := by
+    g ∈ (rabinowitschIdeal I f).comap (rename (R := R) (σ := σ) Option.some) ↔
+      ∃ n : ℕ, f ^ n * g ∈ I := by
   rw [rabinowitschIdeal_eq_sup_span_sub_one]
   exact Ideal.mem_comap_rename_some_map_rename_some_sup_span_iff
 
@@ -421,7 +428,8 @@ theorem mem_comap_rename_some_rabinowitschIdeal_iff {I : Ideal (MvPolynomial σ 
 extended ideal `I.map (algebraMap _ S)` back from any localization `S` away from `f`. -/
 theorem comap_rename_some_rabinowitschIdeal (I : Ideal (MvPolynomial σ R)) (f : MvPolynomial σ R)
     (S : Type*) [CommRing S] [Algebra (MvPolynomial σ R) S] [IsLocalization.Away f S] :
-    (rabinowitschIdeal I f).comap (rename (R := R) Option.some) =
+    (rabinowitschIdeal I f).comap
+        (rename (R := R) (σ := σ) Option.some : MvPolynomial σ R →+* MvPolynomial (Option σ) R) =
       (I.map (algebraMap _ S)).comap (algebraMap _ S) := by
   rw [rabinowitschIdeal_eq_sup_span_sub_one]
   exact Ideal.comap_rename_some_map_rename_some_sup_span I f S
@@ -433,7 +441,8 @@ theorem one_mem_rabinowitschIdeal_iff_mem_radical {I : Ideal (MvPolynomial σ R)
     {f : MvPolynomial σ R} :
     (1 : MvPolynomial (Option σ) R) ∈ rabinowitschIdeal I f ↔ f ∈ I.radical := by
   have h1 : (1 : MvPolynomial (Option σ) R) ∈ rabinowitschIdeal I f ↔
-      (1 : MvPolynomial σ R) ∈ (rabinowitschIdeal I f).comap (rename (R := R) Option.some) := by
+      (1 : MvPolynomial σ R) ∈
+        (rabinowitschIdeal I f).comap (rename (R := R) (σ := σ) Option.some) := by
     simp
   rw [h1, mem_comap_rename_some_rabinowitschIdeal_iff, Ideal.mem_radical_iff]
   simp
@@ -492,17 +501,17 @@ noncomputable def zeroLocusRabinowitschEquiv (K : Type*) [Field K] [Algebra k K]
     zeroLocus K (rabinowitschIdeal I f) ≃
       {x : σ → K // x ∈ zeroLocus K I ∧ aeval x f ≠ 0} where
   toFun y :=
-    ⟨y.1 ∘ Option.some,
-      (mem_zeroLocus_rabinowitschIdeal_iff.mp y.2).1,
-      right_ne_zero_of_mul_eq_one (mem_zeroLocus_rabinowitschIdeal_iff.mp y.2).2⟩
+    ⟨y.val ∘ Option.some,
+      (mem_zeroLocus_rabinowitschIdeal_iff.mp y.property).1,
+      right_ne_zero_of_mul_eq_one (mem_zeroLocus_rabinowitschIdeal_iff.mp y.property).2⟩
   invFun x :=
-    ⟨fun o ↦ o.elim (aeval x.1 f)⁻¹ x.1,
-      mem_zeroLocus_rabinowitschIdeal_iff.mpr ⟨x.2.1, inv_mul_cancel₀ x.2.2⟩⟩
+    ⟨fun o ↦ o.elim (aeval x.val f)⁻¹ x.val,
+      mem_zeroLocus_rabinowitschIdeal_iff.mpr ⟨x.property.1, inv_mul_cancel₀ x.property.2⟩⟩
   left_inv y := by
     ext o
     cases o with
     | none =>
-      exact (eq_inv_of_mul_eq_one_left (mem_zeroLocus_rabinowitschIdeal_iff.mp y.2).2).symm
+      exact (eq_inv_of_mul_eq_one_left (mem_zeroLocus_rabinowitschIdeal_iff.mp y.property).2).symm
     | some s => rfl
   right_inv x := Subtype.ext rfl
 
@@ -534,7 +543,8 @@ theorem zeroLocus_rabinowitschIdeal_eq_empty_iff_mem_vanishingIdeal :
 only if `f` does not belong to `vanishingIdeal k (zeroLocus K I)`. -/
 theorem zeroLocus_rabinowitschIdeal_nonempty_iff_notMem_vanishingIdeal :
     (zeroLocus K (rabinowitschIdeal I f)).Nonempty ↔ f ∉ vanishingIdeal k (zeroLocus K I) := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, zeroLocus_rabinowitschIdeal_eq_empty_iff_mem_vanishingIdeal]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq,
+    zeroLocus_rabinowitschIdeal_eq_empty_iff_mem_vanishingIdeal]
 
 end EquivAPI
 
@@ -557,7 +567,7 @@ theorem one_mem_iff_zeroLocus_eq_empty {I : Ideal (MvPolynomial σ k)} :
 of `k` and a finite variable index type `σ`, `zeroLocus K I` is nonempty if and only if `I ≠ ⊤`. -/
 theorem zeroLocus_nonempty_iff_ne_top {I : Ideal (MvPolynomial σ k)} :
     (zeroLocus K I).Nonempty ↔ I ≠ ⊤ := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, zeroLocus_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, zeroLocus_eq_empty_iff]
 
 /-- **Weak Nullstellensatz (`1`-avoidance form)**: over an algebraically closed extension field `K`
 of `k` and a finite variable index type `σ`, `zeroLocus K I` is nonempty if and only if
@@ -627,30 +637,13 @@ section PointIdealField
 
 variable {K σ : Type*} [Field K]
 
-private lemma sub_C_eval_mem_span_range_X_sub_C (a : σ → K) (f : MvPolynomial σ K) :
-    f - C (eval a f) ∈ Ideal.span (Set.range fun s : σ ↦ X s - C (a s)) := by
-  induction f using MvPolynomial.induction_on with
-  | C c => simp
-  | add p q ihp ihq =>
-    have heq : p + q - C (eval a (p + q)) = (p - C (eval a p)) + (q - C (eval a q)) := by
-      simp only [map_add]; ring
-    exact heq ▸ add_mem ihp ihq
-  | mul_X p s ihp =>
-    have heq : p * X s - C (eval a (p * X s)) =
-        (p - C (eval a p)) * X s + C (eval a p) * (X s - C (a s)) := by
-      simp only [map_mul, eval_X]; ring
-    exact heq ▸ add_mem (Ideal.mul_mem_right _ _ ihp)
-      (Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨s, rfl⟩))
-
 /-- Over any field `K` and variable index type `σ`, the vanishing ideal of `{a}` in
 `MvPolynomial σ K` is generated by the linear coordinate shifts `X s - C (a s)`. -/
 theorem vanishingIdeal_singleton_eq_span_X_sub_C (a : σ → K) :
     vanishingIdeal K ({a} : Set (σ → K)) = Ideal.span (Set.range fun s : σ ↦ X s - C (a s)) := by
-  refine le_antisymm (fun f hf ↦ ?_) (Ideal.span_le.mpr ?_)
-  · have h0 : eval a f = 0 := by
-      simpa only [mem_vanishingIdeal_singleton_iff, aeval_eq_eval] using hf
-    simpa [h0] using sub_C_eval_mem_span_range_X_sub_C a f
-  · rintro _ ⟨s, rfl⟩; simp
+  rw [← ker_eval]
+  ext f
+  simp [RingHom.mem_ker]
 
 /-- Over any field `K` and variable index type `σ`, the `K`-zero locus of
 `Ideal.span (Set.range fun s ↦ X s - C (a s))` is `{a}`. -/
@@ -682,7 +675,7 @@ an algebraically closed field `K` and finite `σ`, sending `a` to `⟨X s - C (a
 noncomputable def pointEquivMaximalIdeal (K σ : Type*) [Field K] [IsAlgClosed K] [Finite σ] :
     (σ → K) ≃ {m : Ideal (MvPolynomial σ K) // m.IsMaximal} where
   toFun a := ⟨Ideal.span (Set.range fun s : σ ↦ X s - C (a s)), isMaximal_span_X_sub_C a⟩
-  invFun m := (eq_vanishingIdeal_singleton_of_isMaximal K m.2).choose
+  invFun m := (eq_vanishingIdeal_singleton_of_isMaximal K m.property).choose
   left_inv a := by
     have hm := (eq_vanishingIdeal_singleton_of_isMaximal K (isMaximal_span_X_sub_C a)).choose_spec
     have hloc := congrArg (zeroLocus K) hm
@@ -692,7 +685,7 @@ noncomputable def pointEquivMaximalIdeal (K σ : Type*) [Field K] [IsAlgClosed K
   right_inv m := Subtype.ext <| by
     dsimp only
     rw [← vanishingIdeal_singleton_eq_span_X_sub_C]
-    exact (eq_vanishingIdeal_singleton_of_isMaximal K m.2).choose_spec.symm
+    exact (eq_vanishingIdeal_singleton_of_isMaximal K m.property).choose_spec.symm
 
 variable {K σ : Type*} [Field K] [IsAlgClosed K] [Finite σ]
 
@@ -723,7 +716,7 @@ theorem zeroLocus_pointEquivMaximalIdeal (a : σ → K) :
 @[simp, grind =]
 theorem vanishingIdeal_singleton_pointEquivMaximalIdeal_symm
     (m : {m : Ideal (MvPolynomial σ K) // m.IsMaximal}) :
-    vanishingIdeal K ({(pointEquivMaximalIdeal K σ).symm m} : Set (σ → K)) = m.1 := by
+    vanishingIdeal K ({(pointEquivMaximalIdeal K σ).symm m} : Set (σ → K)) = m.val := by
   rw [vanishingIdeal_singleton_eq_span_X_sub_C, ← pointEquivMaximalIdeal_apply_coe,
     Equiv.apply_symm_apply]
 
@@ -731,7 +724,7 @@ theorem vanishingIdeal_singleton_pointEquivMaximalIdeal_symm
 of `MvPolynomial σ K` is `{(pointEquivMaximalIdeal K σ).symm m}`. -/
 theorem zeroLocus_maximalIdeal_eq_singleton_symm
     (m : {m : Ideal (MvPolynomial σ K) // m.IsMaximal}) :
-    zeroLocus K m.1 = {(pointEquivMaximalIdeal K σ).symm m} := by
+    zeroLocus K m.val = {(pointEquivMaximalIdeal K σ).symm m} := by
   rw [← vanishingIdeal_singleton_pointEquivMaximalIdeal_symm m, zeroLocus_vanishingIdeal_singleton]
 
 end MaximalIdealBijection
@@ -765,21 +758,21 @@ noncomputable def radicalIdealOrderIsoAlgebraicSet (K σ : Type*) [Field K] [IsA
     [Finite σ] :
     {I : Ideal (MvPolynomial σ K) // I.IsRadical} ≃o
       {Z : Set (σ → K) // ∃ S : Set (MvPolynomial σ K), Z = zeroLocus K (Ideal.span S)}ᵒᵈ where
-  toFun I := OrderDual.toDual ⟨zeroLocus K I.1, ⟨(I.1 : Set (MvPolynomial σ K)),
+  toFun I := OrderDual.toDual ⟨zeroLocus K I.val, ⟨(I.val : Set (MvPolynomial σ K)),
     by rw [Ideal.span_eq]⟩⟩
-  invFun Z := ⟨vanishingIdeal K (OrderDual.ofDual Z).1, vanishingIdeal_isRadical _⟩
+  invFun Z := ⟨vanishingIdeal K (OrderDual.ofDual Z).val, vanishingIdeal_isRadical _⟩
   left_inv I := Subtype.ext <| by
-    simp only [OrderDual.ofDual_toDual, vanishingIdeal_zeroLocus_eq_radical, I.2.radical]
+    simp only [OrderDual.ofDual_toDual, vanishingIdeal_zeroLocus_eq_radical, I.property.radical]
   right_inv Z := by
     apply OrderDual.ofDual.injective
     apply Subtype.ext
-    obtain ⟨S, hS⟩ := (OrderDual.ofDual Z).2
+    obtain ⟨S, hS⟩ := (OrderDual.ofDual Z).property
     dsimp only [OrderDual.ofDual_toDual]
     rw [hS, zeroLocus_vanishingIdeal_zeroLocus]
   map_rel_iff' {I J} := by
-    change zeroLocus K J.1 ≤ zeroLocus K I.1 ↔ I.1 ≤ J.1
+    change zeroLocus K J.val ≤ zeroLocus K I.val ↔ I.val ≤ J.val
     refine ⟨fun h ↦ ?_, fun h ↦ zeroLocus_anti_mono h⟩
-    rw [← I.2.radical, ← J.2.radical, ← vanishingIdeal_zeroLocus_eq_radical (K := K),
+    rw [← I.property.radical, ← J.property.radical, ← vanishingIdeal_zeroLocus_eq_radical (K := K),
       ← vanishingIdeal_zeroLocus_eq_radical (K := K)]
     exact vanishingIdeal_anti_mono h
 
@@ -789,19 +782,19 @@ variable {K σ : Type*} [Field K] [IsAlgClosed K] [Finite σ]
 theorem radicalIdealOrderIsoAlgebraicSet_def
     (I : {I : Ideal (MvPolynomial σ K) // I.IsRadical}) :
     radicalIdealOrderIsoAlgebraicSet K σ I =
-      OrderDual.toDual ⟨zeroLocus K I.1, ⟨(I.1 : Set (MvPolynomial σ K)),
+      OrderDual.toDual ⟨zeroLocus K I.val, ⟨(I.val : Set (MvPolynomial σ K)),
         by rw [Ideal.span_eq]⟩⟩ := rfl
 
 @[simp, grind =]
 theorem radicalIdealOrderIsoAlgebraicSet_apply_coe
     (I : {I : Ideal (MvPolynomial σ K) // I.IsRadical}) :
-    ↑(OrderDual.ofDual (radicalIdealOrderIsoAlgebraicSet K σ I)) = zeroLocus K I.1 := rfl
+    ↑(OrderDual.ofDual (radicalIdealOrderIsoAlgebraicSet K σ I)) = zeroLocus K I.val := rfl
 
 @[simp, grind =]
 theorem radicalIdealOrderIsoAlgebraicSet_symm_apply_coe
     (Z : {Z : Set (σ → K) // ∃ S : Set (MvPolynomial σ K), Z = zeroLocus K (Ideal.span S)}ᵒᵈ) :
     ((radicalIdealOrderIsoAlgebraicSet K σ).symm Z : Ideal (MvPolynomial σ K)) =
-      vanishingIdeal K (OrderDual.ofDual Z).1 := rfl
+      vanishingIdeal K (OrderDual.ofDual Z).val := rfl
 
 end RadicalVarietyCorrespondence
 

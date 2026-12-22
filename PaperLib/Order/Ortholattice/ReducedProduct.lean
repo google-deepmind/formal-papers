@@ -49,6 +49,11 @@ reduced products and ultraproducts) of ortholattices and orthomodular lattices:
   `Ortholattice.FilterProduct.exists_cofinite_orthomodular_not_distrib_pure_not_orthomodular`,
   `Ortholattice.FilterProduct.exists_cofinite_not_bot_not_top_ultrafilterMap_bool`:
   cofinite/ultrafilter specializations and separation witnesses.
+
+## References
+
+* Joaquim Reizi Higuchi, *A Countable Three-Generated Orthomodular Lattice with No $σ$-Complete
+  Embedding*, arXiv:2610.14859 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

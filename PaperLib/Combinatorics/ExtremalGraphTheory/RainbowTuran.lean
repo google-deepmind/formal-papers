@@ -82,6 +82,8 @@ live in `namespace PaperLib.SimpleGraph` and are proved unconditionally under st
   `doi:10.1007/978-1-4612-0619-4`.
 * N. Alon and J. H. Spencer, *The Probabilistic Method*, Wiley, 2000,
   `doi:10.1002/0471722154`.
+* Anastasia Halfpap, *A note on the rainbow Turán number of brooms with length 2 handles*,
+  arXiv:2512.15978 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -135,7 +137,7 @@ theorem IsRainbowEdgeColoring.pullback_of_injective {G : SimpleGraph V} {H : Sim
   intro e₁ e₂ h
   apply Subtype.ext
   have hmap : f.mapEdgeSet e₁ = f.mapEdgeSet e₂ := hc h
-  have hval : Sym2.map f e₁.1 = Sym2.map f e₂.1 := congrArg Subtype.val hmap
+  have hval : Sym2.map f e₁.val = Sym2.map f e₂.val := congrArg Subtype.val hmap
   exact Sym2.map.injective hf hval
 
 /-- A subgraph copy `f : Copy F G` is *rainbow* under `c : G.EdgeLabeling α` if the pulled-back
@@ -353,8 +355,8 @@ theorem HasRainbowFreeProperColoring.connectedComponent {F : SimpleGraph W} {G :
 private lemma edgeColor_component_congr {G : SimpleGraph V}
     (cC : ∀ C : G.ConnectedComponent, C.toSimpleGraph.EdgeLabeling ℕ)
     {C₁ C₂ : G.ConnectedComponent} (hC : C₁ = C₂)
-    {u₁ v₁ : C₁} {u₂ v₂ : C₂} (hu : u₁.1 = u₂.1) (hv : v₁.1 = v₂.1)
-    (h₁ : G.Adj u₁.1 v₁.1) (h₂ : G.Adj u₂.1 v₂.1) :
+    {u₁ v₁ : C₁} {u₂ v₂ : C₂} (hu : u₁.val = u₂.val) (hv : v₁.val = v₂.val)
+    (h₁ : G.Adj u₁.val v₁.val) (h₂ : G.Adj u₂.val v₂.val) :
     cC C₁ ⟨s(u₁, v₁), h₁⟩ = cC C₂ ⟨s(u₂, v₂), h₂⟩ := by
   subst hC
   have hu' : u₁ = u₂ := Subtype.ext hu
@@ -384,11 +386,11 @@ theorem hasRainbowFreeProperColoring_of_connectedComponents {F : SimpleGraph W} 
         exact Subtype.ext Sym2.eq_swap
       exact hsym.trans (edgeColor_component_congr cC
         (ConnectedComponent.eq.2 hadj.reachable.symm) rfl rfl hadj hadj))
-  have hc_get : ∀ (C : G.ConnectedComponent) (u v : C) (hadj : G.Adj u.1 v.1),
-      c.get u.1 v.1 hadj = cC C ⟨s(u, v), hadj⟩ := by
+  have hc_get : ∀ (C : G.ConnectedComponent) (u v : C) (hadj : G.Adj u.val v.val),
+      c.get u.val v.val hadj = cC C ⟨s(u, v), hadj⟩ := by
     intro C u v hadj
     rw [EdgeLabeling.get_mk]
-    exact edgeColor_component_congr cC u.2 rfl rfl hadj hadj
+    exact edgeColor_component_congr cC u.property rfl rfl hadj hadj
   refine ⟨c, ?_, ?_⟩
   -- Step 2: Verify properness from componentwise properness.
   · rw [isProperEdgeColoring_iff_forall_adj]
@@ -423,9 +425,9 @@ theorem hasRainbowFreeProperColoring_of_connectedComponents {F : SimpleGraph W} 
     intro heq
     have hadj₁ : F.Adj a₁ b₁ := he₁
     have hadj₂ : F.Adj a₂ b₂ := he₂
-    have hG₁ : G.Adj (fC a₁).1 (fC b₁).1 := f.toHom.map_rel hadj₁
-    have hG₂ : G.Adj (fC a₂).1 (fC b₂).1 := f.toHom.map_rel hadj₂
-    change c.get (fC a₁).1 (fC b₁).1 hG₁ = c.get (fC a₂).1 (fC b₂).1 hG₂
+    have hG₁ : G.Adj (fC a₁).val (fC b₁).val := f.toHom.map_rel hadj₁
+    have hG₂ : G.Adj (fC a₂).val (fC b₂).val := f.toHom.map_rel hadj₂
+    change c.get (fC a₁).val (fC b₁).val hG₁ = c.get (fC a₂).val (fC b₂).val hG₂
     rw [hc_get C (fC a₁) (fC b₁) hG₁, hc_get C (fC a₂) (fC b₂) hG₂]
     exact heq
 

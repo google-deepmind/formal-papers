@@ -47,6 +47,12 @@ coding ($2^{\aleph_0} = 2^{\aleph_1}$) under $\mathrm{MA}(\aleph_1)$.
   `Cardinal.MartinsAxiomFull.dominatingNumber_eq_continuum`,
   `Cardinal.MartinsAxiom.two_power_aleph0_eq_two_power_aleph_one`: Hechler's bounding theorem and
   Martin--Solovay almost-disjoint coding under Martin's Axiom.
+
+## References
+
+* Javier Casas-de la Rosa, William Chen-Mertens, Sergio Garcia-Balan, *Iterations and unions of
+  star selection properties on topological spaces*, arXiv:2210.16638 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -340,7 +346,7 @@ private lemma martinsAxiom_zero_of_lift {κ : Cardinal.{0}}
         (Order.compatible_iff.mpr ⟨ULift.up r, hr₁, hr₂⟩)
     have hpre := (hccc.countable_of_isForcingAntichain hA_down).preimage ULift.down_injective
     rwa [Set.preimage_image_eq A ULift.down_injective] at hpre⟩
-  let φ : ULift.{u} ↥𝒟₀ → Set (ULift.{u} P) := fun d ↦ ULift.down ⁻¹' d.down.1
+  let φ : ULift.{u} ↥𝒟₀ → Set (ULift.{u} P) := fun d ↦ ULift.down ⁻¹' d.down.val
   let 𝒟 : Set (Set (ULift.{u} P)) := Set.range φ
   have hdense : ∀ D ∈ 𝒟, Order.IsDenseSet D := by
     rintro _ ⟨⟨⟨D, hD⟩⟩, rfl⟩
@@ -409,7 +415,7 @@ private lemma isEventuallyBoundedSeq_of_martinsAxiom {κ : Cardinal.{0}} (hMA : 
   · exact Topology.IsEventuallyBoundedSeq.of_countable
       (Cardinal.le_aleph0_iff_set_countable.mp (hB.trans hκ0))
   · rw [Topology.isEventuallyBoundedSeq_iff]
-    let D_fun : ↥B → Set HechlerCond := fun f ↦ {p | f.1 ∈ p.side}
+    let D_fun : ↥B → Set HechlerCond := fun f ↦ {p | f.val ∈ p.side}
     let D_len : ℕ → Set HechlerCond := fun m ↦ {p | m < p.stem.length}
     let 𝒟 : Set (Set HechlerCond) := Set.range D_fun ∪ Set.range D_len
     have hdense : ∀ D ∈ 𝒟, Order.IsDenseSet D := by
@@ -417,8 +423,8 @@ private lemma isEventuallyBoundedSeq_of_martinsAxiom {κ : Cardinal.{0}} (hMA : 
       · rw [Order.isDenseSet_iff]
         intro p
         classical
-        exact ⟨⟨p.stem, insert f.1 p.side⟩, Finset.mem_insert_self f.1 p.side,
-          List.prefix_refl p.stem, Finset.subset_insert f.1 p.side,
+        exact ⟨⟨p.stem, insert f.val p.side⟩, Finset.mem_insert_self f.val p.side,
+          List.prefix_refl p.stem, Finset.subset_insert f.val p.side,
           fun _ hn hle ↦ absurd hn (not_lt.mpr hle)⟩
       · rw [Order.isDenseSet_iff]
         intro p
@@ -519,7 +525,7 @@ private structure ADCodeCond {I : Type} (X : Set I) : Type where
 @[instance_reducible]
 private def adCodePreorder {I : Type} (A : I → Set ℕ) (X : Set I) : Preorder (ADCodeCond X) where
   le q p := p.stem ⊆ q.stem ∧ p.restraint ⊆ q.restraint ∧
-    ∀ n ∈ q.stem, n ∉ p.stem → ∀ x ∈ p.restraint, n ∉ A x.1
+    ∀ n ∈ q.stem, n ∉ p.stem → ∀ x ∈ p.restraint, n ∉ A x.val
   le_refl _ := ⟨Finset.Subset.rfl, Finset.Subset.rfl, fun _ h1 h2 ↦ absurd h1 h2⟩
   le_trans r q p hrq hqp :=
     ⟨hqp.1.trans hrq.1, hqp.2.1.trans hrq.2.1, fun n hnr hnp x hxp ↦
@@ -542,7 +548,7 @@ private lemma exists_ad_code_of_martinsAxiom_aleph_one
       ⟨hq.2 ▸ Finset.Subset.rfl, Finset.subset_union_right, fun _ h1 h2 ↦ absurd (hq.2 ▸ h1) h2⟩⟩⟩
   let D_res : ↥X → Set (ADCodeCond X) := fun x ↦ {p | x ∈ p.restraint}
   let D_hit : ↥(Xᶜ) × ℕ → Set (ADCodeCond X) :=
-    fun ⟨y, m⟩ ↦ {p | ∃ n ∈ p.stem, m ≤ n ∧ n ∈ A y.1}
+    fun ⟨y, m⟩ ↦ {p | ∃ n ∈ p.stem, m ≤ n ∧ n ∈ A y.val}
   let 𝒟 : Set (Set (ADCodeCond X)) := Set.range D_res ∪ Set.range D_hit
   have hdense : ∀ D ∈ 𝒟, Order.IsDenseSet D := by
     rintro D (⟨x, rfl⟩ | ⟨⟨y, m⟩, rfl⟩)
@@ -553,10 +559,10 @@ private lemma exists_ad_code_of_martinsAxiom_aleph_one
         Finset.Subset.rfl, Finset.subset_insert x p.restraint, fun _ h1 h2 ↦ absurd h1 h2⟩
     · rw [Order.isDenseSet_iff]
       intro p
-      have hbad_fin : (Set.Iio m ∪ ⋃ x ∈ p.restraint, (A y.1 ∩ A x.1)).Finite :=
+      have hbad_fin : (Set.Iio m ∪ ⋃ x ∈ p.restraint, (A y.val ∩ A x.val)).Finite :=
         (Set.finite_Iio m).union (p.restraint.finite_toSet.biUnion fun x _ ↦
-          hA_ad fun hyx ↦ y.2 (hyx ▸ x.2))
-      obtain ⟨n, hnAy, hn_not⟩ := ((hA_inf y.1).sdiff hbad_fin).nonempty
+          hA_ad fun hyx ↦ y.property (hyx ▸ x.property))
+      obtain ⟨n, hnAy, hn_not⟩ := ((hA_inf y.val).sdiff hbad_fin).nonempty
       simp only [mem_union, mem_Iio, mem_iUnion, mem_inter_iff, exists_prop, not_or, not_lt,
         not_exists, not_and] at hn_not
       classical

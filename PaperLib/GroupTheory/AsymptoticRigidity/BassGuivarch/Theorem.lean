@@ -29,6 +29,11 @@ degree formulas, logarithmic growth limits, subgroup independence of
 * `Group.polynomialGrowthDegree_intSymmGenSet`, `Group.polynomialGrowthDegree_multiplicative_int`,
   `Group.polynomialGrowthDegree_pi_multiplicative_int`,
   `Group.polynomialGrowthDegree_heisenbergGroup_int`.
+
+## References
+
+* Guy Salomon, Yotam Svoray, Ariel Yadin, *Completely Syndetic Sets in Discrete Groups*,
+  arXiv:2506.18784 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

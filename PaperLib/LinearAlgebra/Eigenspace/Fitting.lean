@@ -368,7 +368,7 @@ theorem restrictSubSMulGenEigenrangeEquiv_apply {f : End R M} {μ : R} {n : ℕ}
     (hr : f.genEigenrange μ (n + 1) = f.genEigenrange μ n)
     (x : f.genEigenrange μ n) :
     restrictSubSMulGenEigenrangeEquiv hk hr x =
-      ⟨(f - μ • (1 : End R M)) x, f.mapsTo_sub_smul_genEigenrange μ n x.1 x.2⟩ := by rfl
+      ⟨(f - μ • (1 : End R M)) x, f.mapsTo_sub_smul_genEigenrange μ n x.val x.property⟩ := by rfl
 
 /-- Coerced evaluation of `restrictSubSMulGenEigenrangeEquiv` in `M`. -/
 theorem coe_restrictSubSMulGenEigenrangeEquiv_apply {f : End R M} {μ : R} {n : ℕ}
@@ -456,7 +456,7 @@ theorem restrictSubSMulGenEigenrangeTopEquiv_def (f : End R M) (μ : R) :
 theorem restrictSubSMulGenEigenrangeTopEquiv_apply (f : End R M) (μ : R)
     (x : f.genEigenrange μ ⊤) :
     f.restrictSubSMulGenEigenrangeTopEquiv μ x =
-      ⟨(f - μ • (1 : End R M)) x, f.mapsTo_sub_smul_genEigenrange_top μ x.1 x.2⟩ := by rfl
+      ⟨(f - μ • (1 : End R M)) x, f.mapsTo_sub_smul_genEigenrange_top μ x.val x.property⟩ := by rfl
 
 /-- Coerced evaluation of `restrictSubSMulGenEigenrangeTopEquiv` in `M`. -/
 theorem coe_restrictSubSMulGenEigenrangeTopEquiv_apply (f : End R M) (μ : R)

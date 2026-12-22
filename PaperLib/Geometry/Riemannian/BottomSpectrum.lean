@@ -67,6 +67,11 @@ operator on a smooth boundaryless Riemannian manifold $(M, g)$:
   `TauCeti.Manifold.bottomSpectrum_horosphericalWarpedMetric_ge`,
   `TauCeti.Manifold.bottomSpectrum_horosphericalWarpedMetric_one_ge`,
   `TauCeti.Manifold.bottomSpectrum_horosphericalWarpedMetric_one_pos`.
+
+## References
+
+* Jinmin Wang, Bo Zhu, *Sharp bottom spectrum and scalar curvature rigidity*, arXiv:2408.08245
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,10 +127,10 @@ private lemma courantFischerSet_zero_top_eq_rayleighSet :
     have hW_eq : W = Submodule.span ℝ {v} :=
       (Submodule.eq_of_le_of_finrank_eq hspan_le
         (by rw [finrank_span_singleton hvne, hDim])).symm
-    have hne_pt : ∃ x, v.1 x ≠ 0 := by
+    have hne_pt : ∃ x, v.val x ≠ 0 := by
       by_contra! h0
       exact hvne (SmoothCompactSupport.ext h0)
-    refine ⟨v.1, v.hasCompactSupport, hne_pt, ?_⟩
+    refine ⟨v.val, v.hasCompactSupport, hne_pt, ?_⟩
     rw [hW_eq, LinearMap.BilinForm.subspaceRayleighSup_span_singleton _ _ hvne,
       LinearMap.BilinForm.rayleighQuotient_def, dirichletBilinForm_apply, massBilinForm_apply]
     simp only [real_inner_self_eq_norm_sq, ← sq]

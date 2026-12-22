@@ -47,6 +47,11 @@ and rank-two erasure error operators.
   `ContinuousLinearMap.rankTwoSkewErasureFinTwo_witness`,
   `ContinuousLinearMap.rankTwoSplitErasureFinTwo_witness`:
   concrete non-vacuity and spectral-radius witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Shankhadeep Mondal, Deguang Han, R. N. Mohapatra, *Optimal K dual frames and pairs in the
+  presence of erasures*, arXiv:2508.01964 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

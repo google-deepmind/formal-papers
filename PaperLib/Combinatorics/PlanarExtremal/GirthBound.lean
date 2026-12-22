@@ -29,6 +29,11 @@ attainment and junk-value witnesses.
 * `SimpleGraph.girth_bound_eq_cycleGraph`,
   `SimpleGraph.girth_eq_zero_and_not_mul_ncard_edgeSet_le_completeGraph_fin2`:
   positive attainment witness on `cycleGraph g` and sharpness/junk-value witness on $K_2$.
+
+## References
+
+* Daniel W. Cranston, Bernard Lidický, Xiaonan Liu, Abhinav Shantanam, *Planar Tur\'{a}n Numbers
+  of Cycles: A Counterexample*, arXiv:2110.02043 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ private lemma bridgeless_girth_bound [Finite V] {G : SimpleGraph V}
   let _ : Fintype (ConnectedComponents ↥Dᶜ) := Fintype.ofFinite _
   let _ : Fintype G.edgeSet := Fintype.ofFinite _
   let Inc : ConnectedComponents ↥Dᶜ → G.edgeSet → Prop :=
-    fun f e ↦ (edgeInterior γ e.1 ∩ frontier (faceSet D f)).Nonempty
+    fun f e ↦ (edgeInterior γ e.val ∩ frontier (faceSet D f)).Nonempty
   have hedge_deg : ∀ e : G.edgeSet, (Finset.univ.filter fun f ↦ Inc f e).card = 2 := by
     intro ⟨e, he⟩
     induction e using Sym2.ind with | _ u v =>
@@ -225,7 +230,7 @@ private lemma ncard_edgeSet_partition [Finite V] {H : SimpleGraph V} {S : Set V}
         induction e using Sym2.ind with | _ a b =>
         refine ⟨he, fun x hx ↦ ?_⟩
         obtain ⟨y, _, rfl⟩ := Sym2.mem_map.mp hx
-        exact y.2⟩
+        exact y.property⟩
     have hf_bij : Function.Bijective f := by
       refine ⟨fun ⟨e₁, _⟩ ⟨e₂, _⟩ hEq ↦ Subtype.ext ?_, fun ⟨e, heH, heT⟩ ↦ ?_⟩
       · exact Sym2.map.injective Subtype.val_injective (congrArg Subtype.val hEq)
@@ -309,7 +314,7 @@ private lemma mul_ncard_edgeSet_le_aux (g : ℕ) (hg : 3 ≤ g) :
         have hcyc_ind : ∀ (T : Set V) (v : T) (c : (G.induce T).Walk v v),
             c.IsCycle → g ≤ c.length := fun T v c hc ↦ by
           rw [← c.length_map (Embedding.induce T).toHom]
-          exact hcyc v.1 _ (hc.map Subtype.val_injective)
+          exact hcyc v.val _ (hc.map Subtype.val_injective)
         have hacyc_small : ∀ (T : Set V), Nat.card T < g → (G.induce T).IsAcyclic := by
           intro T hlt v c hc
           have h1 : g ≤ c.length := hcyc_ind T v c hc

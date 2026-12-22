@@ -29,6 +29,11 @@ lattice Fourier inversion.
   `integral_exp_weighted_boltzmannMeasure`, `integral_size_eq_fourier_inversion`: characteristic
   product and lattice Fourier inversion.
 - `Nat.Partition.boltzmannMeasure_nonvacuity_witness`: non-vacuity witness for `boltzmannMeasure 1`.
+
+## References
+
+* Asaf Cohen Antonir, Asaf Shapira, *Exact Limit Theorems for Restricted Integer Partitions*,
+  arXiv:2104.02692 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ private lemma hasSum_prod_fin_nonneg (N : ℕ) {f : ℕ → ℕ → ℝ}
     rw [Finset.prod_range_succ]
     have hprod := ihN.mul (hfsum N (Nat.lt_succ_self N)).hasSum <|
       ihN.summable.mul_of_nonneg (hfsum N (Nat.lt_succ_self N))
-        (fun _ ↦ Finset.prod_nonneg fun k _ ↦ hf0 k (Nat.lt_succ_of_lt k.2) _)
+        (fun _ ↦ Finset.prod_nonneg fun k _ ↦ hf0 k (Nat.lt_succ_of_lt k.isLt) _)
         (hf0 N (Nat.lt_succ_self N))
     let e : ((Fin N → ℕ) × ℕ) ≃ (Fin (N + 1) → ℕ) :=
       ⟨fun p ↦ Fin.snoc p.1 p.2, fun f ↦ (Fin.init f, f (Fin.last N)),
@@ -211,7 +216,7 @@ private lemma hasSum_finsupp_prod_cylinder {r : ℕ → ℝ}
         have hkm := Finsupp.notMem_support_iff.mp fun h ↦ hk (Finset.mem_union_left _ h)
         simp [f, hkS, hkm],
       ← Fin.prod_univ_eq_prod_range (fun k ↦ f k (finsuppOfFin N g' k)) N]
-    exact Finset.prod_congr rfl fun k _ ↦ by rw [finsuppOfFin_apply_lt N g' k.2]
+    exact Finset.prod_congr rfl fun k _ ↦ by rw [finsuppOfFin_apply_lt N g' k.isLt]
   have hnn : ∀ m : ℕ →₀ ℕ, 0 ≤ ∏ k ∈ m.support ∪ S, f k (m k) :=
     fun _ ↦ Finset.prod_nonneg fun _ _ ↦ hf0 _ _
   have hbound : ∀ F : Finset (ℕ →₀ ℕ),
@@ -272,7 +277,7 @@ theorem summable_exp_neg_mul_succ {t : ℝ} (ht : 0 < t) :
     Summable (fun k : ℕ ↦ Real.exp (-t * (k + 1))) :=
   ((summable_geometric_of_lt_one (Real.exp_nonneg (-t))
     (Real.exp_lt_one_iff.mpr (by linarith))).mul_left (Real.exp (-t))).congr fun k ↦ by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
 
 private lemma hasProd_boltzmannZ {t : ℝ} (ht : 0 < t) :
     0 < ∏' k : ℕ, (1 - Real.exp (-t * (k + 1))) ∧
@@ -303,7 +308,7 @@ private lemma prod_exp_neg_partitionEquivFinsupp (t : ℝ) (p : Σ n : ℕ, Nat.
         (Real.exp (-t * (k + 1))) ^ (partitionEquivFinsupp p k) = Real.exp (-t * p.1) := by
   have hpow : ∀ k : ℕ, (Real.exp (-t * (k + 1))) ^ (partitionEquivFinsupp p k) =
       Real.exp (-t * ((partitionEquivFinsupp p k : ℝ) * (k + 1))) := fun _ ↦ by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   simp_rw [hpow, ← Real.exp_sum, ← Finset.mul_sum]
   congr 2; exact_mod_cast partitionEquivFinsupp_sum_size p
 
@@ -592,10 +597,10 @@ theorem iIndepFun_multiplicity_boltzmannMeasure {t : ℝ} (ht : 0 < t) :
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   have hmap : (boltzmannMeasure t) (multiplicity (k : ℕ) ⁻¹' sets k) =
       geometricMeasure
-        ⟨1 - Real.exp (-t * (k : ℕ)), one_sub_exp_neg_mul_mem_unitInterval ht k.2⟩
+        ⟨1 - Real.exp (-t * (k : ℕ)), one_sub_exp_neg_mul_mem_unitInterval ht k.property⟩
         (sets k) := by
     rw [← Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete]
-    exact congrArg (fun μ ↦ μ (sets k)) (hasLaw_multiplicity_boltzmannMeasure ht k.2).map_eq
+    exact congrArg (fun μ ↦ μ (sets k)) (hasLaw_multiplicity_boltzmannMeasure ht k.property).map_eq
   rw [hmap]; dsimp only [A]; rw [hmk k]; congr 2; ext; simp [hk1 k]
 
 /-! ### Weighted Characteristic Function and Lattice Fourier Inversion -/
@@ -654,7 +659,7 @@ theorem integral_exp_weighted_boltzmannMeasure {t : ℝ} (ht : 0 < t) (α : ℕ 
   let ψ : ℕ → ℂ := fun k ↦
     (1 - r k) / (1 - r k * Complex.exp (Complex.I * (α (k + 1) : ℂ)))
   let F : ℕ → (Σ n : ℕ, Nat.Partition n) → ℂ := fun N p ↦
-    ∏ k : Fin N, Complex.exp (Complex.I * (α (k.1 + 1) : ℂ) * (multiplicity (k.1 + 1) p : ℂ))
+    ∏ k : Fin N, Complex.exp (Complex.I * (α (k.val + 1) : ℂ) * (multiplicity (k.val + 1) p : ℂ))
   have h1d : ∀ k : ℕ, ∫ p, Complex.exp (Complex.I * (α (k + 1) : ℂ) *
       (multiplicity (k + 1) p : ℂ)) ∂boltzmannMeasure t = ψ k := fun k ↦ by
     have hlaw := hasLaw_multiplicity_boltzmannMeasure ht (Nat.succ_le_succ (Nat.zero_le k))
@@ -676,20 +681,20 @@ theorem integral_exp_weighted_boltzmannMeasure {t : ℝ} (ht : 0 < t) (α : ℕ 
       ENNReal.toReal_ofReal (mul_nonneg (pow_nonneg (by linarith) j) (by linarith)),
       Complex.real_smul]
     simp only [r, Nat.cast_add, Nat.cast_one, sub_sub_cancel, mul_pow, ← Complex.ofReal_pow,
-      ← Complex.exp_nat_mul]; push_cast; ring_nf
+      ← Complex.exp_natCast_mul]; push_cast; ring_nf
   have hFN : ∀ N : ℕ,
       ∫ p, F N p ∂boltzmannMeasure t = ∏ k ∈ Finset.range N, ψ k := fun N ↦ by
     have hInd := (iIndepFun_multiplicity_boltzmannMeasure ht).precomp
-      (g := fun i : Fin N ↦ (⟨i.1 + 1, Nat.succ_pos i.1⟩ : ℕ+))
-      (fun i j h ↦ Fin.ext (by have : i.1 + 1 = j.1 + 1 := congrArg Subtype.val h; omega))
+      (g := fun i : Fin N ↦ (⟨i.val + 1, Nat.succ_pos i.val⟩ : ℕ+))
+      (fun i j h ↦ Fin.ext (by have : i.val + 1 = j.val + 1 := congrArg Subtype.val h; omega))
     have hprod := hInd.integral_fun_prod_comp
       (f := fun i : Fin N ↦ fun j : ℕ ↦
-        Complex.exp (Complex.I * (α (i.1 + 1) : ℂ) * (j : ℂ)))
+        Complex.exp (Complex.I * (α (i.val + 1) : ℂ) * (j : ℂ)))
       (fun _ ↦ Measurable.of_discrete.aemeasurable)
       (fun _ ↦ Measurable.of_discrete.aestronglyMeasurable)
     simp only [PNat.mk_coe] at hprod
     rw [show (fun p ↦ F N p) = _ from rfl, hprod, ← Fin.prod_univ_eq_prod_range _ N]
-    exact Finset.prod_congr rfl fun i _ ↦ h1d i.1
+    exact Finset.prod_congr rfl fun i _ ↦ h1d i.val
   have hlim_int := tendsto_integral_of_dominated_convergence (F := F)
     (f := fun p ↦ Complex.exp (Complex.I *
       ∑ k ∈ p.2.parts.toFinset, (α k : ℂ) * (p.2.parts.count k : ℂ)))
@@ -697,7 +702,7 @@ theorem integral_exp_weighted_boltzmannMeasure {t : ℝ} (ht : 0 < t) (α : ℕ 
     (integrable_const (μ := boltzmannMeasure t) (1 : ℝ))
     (fun N ↦ Eventually.of_forall fun p ↦ by
       dsimp only [F]; rw [norm_prod, Finset.prod_eq_one fun k _ ↦ by
-        simpa using norm_exp_I_mul_mul (α (k.1 + 1)) (multiplicity (k.1 + 1) p)])
+        simpa using norm_exp_I_mul_mul (α (k.val + 1)) (multiplicity (k.val + 1) p)])
     (Eventually.of_forall fun p ↦ tendsto_const_nhds.congr' <|
       eventually_atTop.mpr ⟨p.1 + 1, fun N hN ↦ by
         dsimp only [F]

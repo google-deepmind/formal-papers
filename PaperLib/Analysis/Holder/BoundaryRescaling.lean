@@ -33,6 +33,12 @@ domain dilations `r • Ω` (`0 < r`).
 
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer-Verlag, Berlin, 1983, Chapter 6.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -93,8 +99,8 @@ theorem mem_closure_inv_smul_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace
 
 private def smulFrontierEquiv {n : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin n))) {r : ℝ}
     (hr : 0 < r) : frontier Ω ≃ frontier (r • Ω) where
-  toFun z := ⟨r • z.1, (mem_frontier_smul_iff hr).mp z.2⟩
-  invFun w := ⟨r⁻¹ • w.1, (mem_frontier_inv_smul_iff hr).mp w.2⟩
+  toFun z := ⟨r • z.val, (mem_frontier_smul_iff hr).mp z.property⟩
+  invFun w := ⟨r⁻¹ • w.val, (mem_frontier_inv_smul_iff hr).mp w.property⟩
   left_inv z := Subtype.ext (by simp [smul_smul, hr.ne'])
   right_inv w := Subtype.ext (by simp [smul_smul, hr.ne'])
 
@@ -102,14 +108,14 @@ private lemma lipschitzWith_smulFrontierEquiv {n : ℕ} (Ω : Set (EuclideanSpac
     {r : ℝ} (hr : 0 < r) :
     LipschitzWith ⟨r, hr.le⟩ (smulFrontierEquiv Ω hr) :=
   LipschitzWith.of_dist_le_mul fun a b ↦ by
-    change dist (r • a.1) (r • b.1) ≤ r * dist a.1 b.1
+    change dist (r • a.val) (r • b.val) ≤ r * dist a.val b.val
     rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_of_nonneg hr.le]
 
 private lemma lipschitzWith_smulFrontierEquiv_symm {n : ℕ}
     (Ω : Set (EuclideanSpace ℝ (Fin n))) {r : ℝ} (hr : 0 < r) :
     LipschitzWith ⟨r⁻¹, (inv_pos.mpr hr).le⟩ (smulFrontierEquiv Ω hr).symm :=
   LipschitzWith.of_dist_le_mul fun a b ↦ by
-    change dist (r⁻¹ • a.1) (r⁻¹ • b.1) ≤ r⁻¹ * dist a.1 b.1
+    change dist (r⁻¹ • a.val) (r⁻¹ • b.val) ≤ r⁻¹ * dist a.val b.val
     rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul,
       Real.norm_of_nonneg (inv_pos.mpr hr).le]
 
@@ -125,20 +131,21 @@ def holderRescalingCLE {n : ℕ} {α : ℝ≥0} {Y : Type*} [NormedAddCommGroup 
 theorem holderRescalingCLE_apply {n : ℕ} {α : ℝ≥0} {Y : Type*} [NormedAddCommGroup Y]
     [NormedSpace ℝ Y] (Ω : Set (EuclideanSpace ℝ (Fin n))) {r : ℝ} (hr : 0 < r)
     (f : TauCeti.HolderSpace α (frontier (r • Ω)) Y) (z : frontier Ω) :
-    holderRescalingCLE Ω hr f z = f ⟨r • z.1, (mem_frontier_smul_iff hr).mp z.2⟩ :=
+    holderRescalingCLE Ω hr f z = f ⟨r • z.val, (mem_frontier_smul_iff hr).mp z.property⟩ :=
   TauCeti.HolderSpace.compBiLipschitzCLE_apply _ _ _ f z
 
 @[simp]
 theorem holderRescalingCLE_symm_apply {n : ℕ} {α : ℝ≥0} {Y : Type*} [NormedAddCommGroup Y]
     [NormedSpace ℝ Y] (Ω : Set (EuclideanSpace ℝ (Fin n))) {r : ℝ} (hr : 0 < r)
     (f : TauCeti.HolderSpace α (frontier Ω) Y) (w : frontier (r • Ω)) :
-    (holderRescalingCLE Ω hr).symm f w = f ⟨r⁻¹ • w.1, (mem_frontier_inv_smul_iff hr).mp w.2⟩ :=
+    (holderRescalingCLE Ω hr).symm f w =
+        f ⟨r⁻¹ • w.val, (mem_frontier_inv_smul_iff hr).mp w.property⟩ :=
   TauCeti.HolderSpace.compBiLipschitzCLE_symm_apply _ _ _ f w
 
 private def smulClosureEquiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (U : Set E) {r : ℝ} (hr : 0 < r) : closure U ≃ closure (r • U) where
-  toFun z := ⟨r • z.1, (mem_closure_smul_iff hr).mp z.2⟩
-  invFun w := ⟨r⁻¹ • w.1, (mem_closure_inv_smul_iff hr).mp w.2⟩
+  toFun z := ⟨r • z.val, (mem_closure_smul_iff hr).mp z.property⟩
+  invFun w := ⟨r⁻¹ • w.val, (mem_closure_inv_smul_iff hr).mp w.property⟩
   left_inv z := Subtype.ext (by simp [smul_smul, hr.ne'])
   right_inv w := Subtype.ext (by simp [smul_smul, hr.ne'])
 
@@ -146,14 +153,14 @@ private lemma lipschitzWith_smulClosureEquiv {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (U : Set E) {r : ℝ} (hr : 0 < r) :
     LipschitzWith ⟨r, hr.le⟩ (smulClosureEquiv U hr) :=
   LipschitzWith.of_dist_le_mul fun a b ↦ by
-    change dist (r • a.1) (r • b.1) ≤ r * dist a.1 b.1
+    change dist (r • a.val) (r • b.val) ≤ r * dist a.val b.val
     rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_of_nonneg hr.le]
 
 private lemma lipschitzWith_smulClosureEquiv_symm {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (U : Set E) {r : ℝ} (hr : 0 < r) :
     LipschitzWith ⟨r⁻¹, (inv_pos.mpr hr).le⟩ (smulClosureEquiv U hr).symm :=
   LipschitzWith.of_dist_le_mul fun a b ↦ by
-    change dist (r⁻¹ • a.1) (r⁻¹ • b.1) ≤ r⁻¹ * dist a.1 b.1
+    change dist (r⁻¹ • a.val) (r⁻¹ • b.val) ≤ r⁻¹ * dist a.val b.val
     rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul,
       Real.norm_of_nonneg (inv_pos.mpr hr).le]
 
@@ -171,7 +178,7 @@ theorem holderClosureRescalingCLE_apply {E : Type*} [NormedAddCommGroup E] [Norm
     {α : ℝ≥0} {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     (U : Set E) {r : ℝ} (hr : 0 < r)
     (f : TauCeti.HolderSpace α (closure (r • U)) Y) (z : closure U) :
-    holderClosureRescalingCLE U hr f z = f ⟨r • z.1, (mem_closure_smul_iff hr).mp z.2⟩ :=
+    holderClosureRescalingCLE U hr f z = f ⟨r • z.val, (mem_closure_smul_iff hr).mp z.property⟩ :=
   TauCeti.HolderSpace.compBiLipschitzCLE_apply _ _ _ f z
 
 @[simp]
@@ -180,7 +187,7 @@ theorem holderClosureRescalingCLE_symm_apply {E : Type*} [NormedAddCommGroup E] 
     (U : Set E) {r : ℝ} (hr : 0 < r)
     (f : TauCeti.HolderSpace α (closure U) Y) (w : closure (r • U)) :
     (holderClosureRescalingCLE U hr).symm f w =
-      f ⟨r⁻¹ • w.1, (mem_closure_inv_smul_iff hr).mp w.2⟩ :=
+      f ⟨r⁻¹ • w.val, (mem_closure_inv_smul_iff hr).mp w.property⟩ :=
   TauCeti.HolderSpace.compBiLipschitzCLE_symm_apply _ _ _ f w
 
 namespace ClosureC1Holder
@@ -195,7 +202,7 @@ private def rescalingForwardFun {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     (fun z ↦ by
       dsimp only [valH]
       rw [holderClosureRescalingCLE_apply, valHolder_apply,
-        u.extZero_of_mem ((mem_closure_smul_iff hr).mp z.2)])
+        u.extZero_of_mem ((mem_closure_smul_iff hr).mp z.property)])
     (fun x hx ↦ by
       have hrx : r • x ∈ interior (r • U) := by
         rw [interior_smul_of_pos hr]; exact Set.smul_mem_smul_set hx
@@ -209,12 +216,12 @@ private def rescalingForwardFun {E : Type*} [NormedAddCommGroup E] [NormedSpace 
           TauCeti.HolderSpace.smul_apply, holderClosureRescalingCLE_apply, map_smul,
           _root_.smul_apply]
       rwa [heq_d] at hcomp)
-    (fun z hz ↦ (hz (by rw [hU.interior_eq]; exact z.2)).elim)
+    (fun z hz ↦ (hz (by rw [hU.interior_eq]; exact z.property)).elim)
 
 private lemma rescalingForwardFun_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {α : ℝ≥0} {U : Set E}
     (hU : IsOpen U) {r : ℝ} (hr : 0 < r) (u : ClosureC1Holder α (r • U) F) (z : closure U) :
-    rescalingForwardFun hU hr u z = u ⟨r • z.1, (mem_closure_smul_iff hr).mp z.2⟩ := by
+    rescalingForwardFun hU hr u z = u ⟨r • z.val, (mem_closure_smul_iff hr).mp z.property⟩ := by
   rw [← valHolder_apply, rescalingForwardFun, valHolder_mkOfHolder,
     holderClosureRescalingCLE_apply, valHolder_apply]
 
@@ -222,7 +229,7 @@ private lemma rescalingForwardFun_gradHolder {E : Type*} [NormedAddCommGroup E] 
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {α : ℝ≥0} {U : Set E}
     (hU : IsOpen U) {r : ℝ} (hr : 0 < r) (u : ClosureC1Holder α (r • U) F) (z : closure U) :
     (rescalingForwardFun hU hr u).gradHolder z =
-      r • u.gradHolder ⟨r • z.1, (mem_closure_smul_iff hr).mp z.2⟩ := by
+      r • u.gradHolder ⟨r • z.val, (mem_closure_smul_iff hr).mp z.property⟩ := by
   dsimp only [rescalingForwardFun]
   rw [gradHolder_mkOfHolder, TauCeti.HolderSpace.smul_apply, holderClosureRescalingCLE_apply]
 
@@ -237,7 +244,7 @@ private def rescalingBackwardFun {E : Type*} [NormedAddCommGroup E] [NormedSpace
     (fun w ↦ by
       dsimp only [valH]
       rw [holderClosureRescalingCLE_symm_apply, valHolder_apply,
-        u.extZero_of_mem ((mem_closure_inv_smul_iff hr).mp w.2)])
+        u.extZero_of_mem ((mem_closure_inv_smul_iff hr).mp w.property)])
     (fun w hw ↦ by
       have hwinv : r⁻¹ • w ∈ interior U := by
         rw [interior_smul_of_pos hr] at hw
@@ -253,12 +260,13 @@ private def rescalingBackwardFun {E : Type*} [NormedAddCommGroup E] [NormedSpace
           TauCeti.HolderSpace.smul_apply, holderClosureRescalingCLE_symm_apply, map_smul,
           _root_.smul_apply]
       rwa [heq_d] at hcomp)
-    (fun w hw ↦ (hw (by rw [hU'.interior_eq]; exact w.2)).elim)
+    (fun w hw ↦ (hw (by rw [hU'.interior_eq]; exact w.property)).elim)
 
 private lemma rescalingBackwardFun_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {α : ℝ≥0} {U : Set E}
     (hU : IsOpen U) {r : ℝ} (hr : 0 < r) (u : ClosureC1Holder α U F) (w : closure (r • U)) :
-    rescalingBackwardFun hU hr u w = u ⟨r⁻¹ • w.1, (mem_closure_inv_smul_iff hr).mp w.2⟩ := by
+    rescalingBackwardFun hU hr u w =
+        u ⟨r⁻¹ • w.val, (mem_closure_inv_smul_iff hr).mp w.property⟩ := by
   rw [← valHolder_apply, rescalingBackwardFun, valHolder_mkOfHolder,
     holderClosureRescalingCLE_symm_apply, valHolder_apply]
 
@@ -324,17 +332,17 @@ def rescalingCLE {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {α : ℝ≥0} {U : Set E}
     (hU : IsOpen U) {r : ℝ} (hr : 0 < r) :
     ClosureC1Holder α (r • U) F ≃L[ℝ] ClosureC1Holder α U F :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (rescalingForwardCLM hU hr) (rescalingBackwardCLM hU hr)
-    (fun u ↦ by
-      apply ClosureC1Holder.ext; intro w
-      change rescalingBackwardFun hU hr (rescalingForwardFun hU hr u) w = u w
-      rw [rescalingBackwardFun_apply, rescalingForwardFun_apply]
-      congr 1; apply Subtype.ext; simp [smul_smul, hr.ne'])
-    (fun u ↦ by
+    (ContinuousLinearMap.ext fun u ↦ by
       apply ClosureC1Holder.ext; intro z
       change rescalingForwardFun hU hr (rescalingBackwardFun hU hr u) z = u z
       rw [rescalingForwardFun_apply, rescalingBackwardFun_apply]
+      congr 1; apply Subtype.ext; simp [smul_smul, hr.ne'])
+    (ContinuousLinearMap.ext fun u ↦ by
+      apply ClosureC1Holder.ext; intro w
+      change rescalingBackwardFun hU hr (rescalingForwardFun hU hr u) w = u w
+      rw [rescalingBackwardFun_apply, rescalingForwardFun_apply]
       congr 1; apply Subtype.ext; simp [smul_smul, hr.ne'])
 
 @[simp]
@@ -342,7 +350,7 @@ theorem rescalingCLE_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {α : ℝ≥0} {U : Set E}
     (hU : IsOpen U) {r : ℝ} (hr : 0 < r)
     (u : ClosureC1Holder α (r • U) F) (z : closure U) :
-    rescalingCLE (α := α) hU hr u z = u ⟨r • z.1, (mem_closure_smul_iff hr).mp z.2⟩ :=
+    rescalingCLE (α := α) hU hr u z = u ⟨r • z.val, (mem_closure_smul_iff hr).mp z.property⟩ :=
   rescalingForwardFun_apply hU hr u z
 
 @[simp]
@@ -351,7 +359,7 @@ theorem rescalingCLE_symm_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     (hU : IsOpen U) {r : ℝ} (hr : 0 < r)
     (u : ClosureC1Holder α U F) (w : closure (r • U)) :
     (rescalingCLE (α := α) hU hr).symm u w =
-      u ⟨r⁻¹ • w.1, (mem_closure_inv_smul_iff hr).mp w.2⟩ :=
+      u ⟨r⁻¹ • w.val, (mem_closure_inv_smul_iff hr).mp w.property⟩ :=
   rescalingBackwardFun_apply hU hr u w
 
 @[simp]
@@ -360,7 +368,7 @@ theorem gradHolder_rescalingCLE_apply {E : Type*} [NormedAddCommGroup E] [Normed
     (hU : IsOpen U) {r : ℝ} (hr : 0 < r)
     (u : ClosureC1Holder α (r • U) F) (z : closure U) :
     (rescalingCLE (α := α) hU hr u).gradHolder z =
-      r • u.gradHolder ⟨r • z.1, (mem_closure_smul_iff hr).mp z.2⟩ :=
+      r • u.gradHolder ⟨r • z.val, (mem_closure_smul_iff hr).mp z.property⟩ :=
   rescalingForwardFun_gradHolder hU hr u z
 
 end ClosureC1Holder
@@ -492,26 +500,26 @@ HarmonicClosureC1Holder α U` for an open set `U ⊆ E` and `r > 0`. -/
 def rescalingCLE {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] {α : ℝ≥0} {U : Set E} (hU : IsOpen U) {r : ℝ} (hr : 0 < r) :
     HarmonicClosureC1Holder α (r • U) ≃L[ℝ] HarmonicClosureC1Holder α U :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (rescalingForwardCLM hU hr) (rescalingBackwardCLM hU hr)
-    (fun u ↦ by
-      apply toClosureC1Holder_injective
-      change (rescalingBackwardFun hU hr (rescalingForwardFun hU hr u)).toClosureC1Holder =
-        u.toClosureC1Holder
-      rw [rescalingBackwardFun_toClosure, rescalingForwardFun_toClosure]
-      exact (ClosureC1Holder.rescalingCLE (α := α) (F := ℝ) hU hr).left_inv u.toClosureC1Holder)
-    (fun u ↦ by
+    (ContinuousLinearMap.ext fun u ↦ by
       apply toClosureC1Holder_injective
       change (rescalingForwardFun hU hr (rescalingBackwardFun hU hr u)).toClosureC1Holder =
         u.toClosureC1Holder
       rw [rescalingForwardFun_toClosure, rescalingBackwardFun_toClosure]
       exact (ClosureC1Holder.rescalingCLE (α := α) (F := ℝ) hU hr).right_inv u.toClosureC1Holder)
+    (ContinuousLinearMap.ext fun u ↦ by
+      apply toClosureC1Holder_injective
+      change (rescalingBackwardFun hU hr (rescalingForwardFun hU hr u)).toClosureC1Holder =
+        u.toClosureC1Holder
+      rw [rescalingBackwardFun_toClosure, rescalingForwardFun_toClosure]
+      exact (ClosureC1Holder.rescalingCLE (α := α) (F := ℝ) hU hr).left_inv u.toClosureC1Holder)
 
 @[simp]
 theorem rescalingCLE_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] {α : ℝ≥0} {U : Set E} (hU : IsOpen U) {r : ℝ} (hr : 0 < r)
     (u : HarmonicClosureC1Holder α (r • U)) (z : closure U) :
-    rescalingCLE (α := α) hU hr u z = u ⟨r • z.1, (mem_closure_smul_iff hr).mp z.2⟩ := by
+    rescalingCLE (α := α) hU hr u z = u ⟨r • z.val, (mem_closure_smul_iff hr).mp z.property⟩ := by
   rw [← toClosureC1Holder_apply]
   change (rescalingForwardFun hU hr u).toClosureC1Holder z = _
   rw [rescalingForwardFun_toClosure, ClosureC1Holder.rescalingCLE_apply]; rfl
@@ -521,7 +529,7 @@ theorem rescalingCLE_symm_apply {E : Type*} [NormedAddCommGroup E] [InnerProduct
     [FiniteDimensional ℝ E] {α : ℝ≥0} {U : Set E} (hU : IsOpen U) {r : ℝ} (hr : 0 < r)
     (u : HarmonicClosureC1Holder α U) (w : closure (r • U)) :
     (rescalingCLE (α := α) hU hr).symm u w =
-      u ⟨r⁻¹ • w.1, (mem_closure_inv_smul_iff hr).mp w.2⟩ := by
+      u ⟨r⁻¹ • w.val, (mem_closure_inv_smul_iff hr).mp w.property⟩ := by
   rw [← toClosureC1Holder_apply]
   change (rescalingBackwardFun hU hr u).toClosureC1Holder w = _
   rw [rescalingBackwardFun_toClosure, ClosureC1Holder.rescalingCLE_symm_apply]; rfl
@@ -544,24 +552,26 @@ private def rescalingForwardFun {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpa
     (fun x ↦ by
       dsimp only [gradH]
       rw [TauCeti.HolderSpace.smul_apply, holderRescalingCLE_apply, real_inner_smul_left,
-        ← c1OutwardNormal_smul hn hC1 hr x.2,
-        u.tangGradHolder_inner_normal hΩ' ⟨r • x.1, (mem_frontier_smul_iff hr).mp x.2⟩, mul_zero])
+        ← c1OutwardNormal_smul hn hC1 hr x.property,
+        u.tangGradHolder_inner_normal hΩ' ⟨r • x.val,
+            (mem_frontier_smul_iff hr).mp x.property⟩, mul_zero])
     (g := g)
     (fun x ↦ by
       dsimp only [valH, g]
       rw [holderRescalingCLE_apply, BoundaryC1Holder.valHolder_apply]
       classical exact (dite_eq_iff'.mpr ⟨fun _ ↦ rfl,
-        fun hnx ↦ (hnx ((mem_frontier_smul_iff hr).mp x.2)).elim⟩).symm)
+        fun hnx ↦ (hnx ((mem_frontier_smul_iff hr).mp x.property)).elim⟩).symm)
     (fun x ↦ by
-      let x' : frontier (r • Ω) := ⟨r • x.1, (mem_frontier_smul_iff hr).mp x.2⟩
+      let x' : frontier (r • Ω) := ⟨r • x.val, (mem_frontier_smul_iff hr).mp x.property⟩
       let g' : EuclideanSpace ℝ (Fin n) → ℝ := fun y ↦
         by classical exact if hy : y ∈ frontier (r • Ω) then u ⟨y, hy⟩ else 0
       have hd' := u.hasFDerivWithinAt_frontier hΩ' (g := g') (fun w ↦ by
-        dsimp only [g']; classical exact dite_eq_iff'.mpr ⟨fun _ ↦ rfl, fun hnw ↦ (hnw w.2).elim⟩)
+        dsimp only [g']; classical exact dite_eq_iff'.mpr ⟨fun _ ↦ rfl, fun hnw ↦
+            (hnw w.property).elim⟩)
         x'
       have hmaps : MapsTo (fun y : EuclideanSpace ℝ (Fin n) ↦ r • y)
           (frontier Ω) (frontier (r • Ω)) := fun _ hy ↦ (mem_frontier_smul_iff hr).mp hy
-      have hcomp := hd'.comp x.1 ((hasFDerivAt_id x.1).const_smul r).hasFDerivWithinAt hmaps
+      have hcomp := hd'.comp x.val ((hasFDerivAt_id x.val).const_smul r).hasFDerivWithinAt hmaps
       have heq_f : g' ∘ (r • id) = g := rfl
       have heq_d :
           (innerSL ℝ (u.tangGradHolder x')).comp (r • ContinuousLinearMap.id ℝ _) =
@@ -575,7 +585,7 @@ private def rescalingForwardFun {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpa
 private lemma rescalingForwardFun_apply {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r)
     (u : BoundaryC1Holder α (r • Ω)) (z : frontier Ω) :
-    rescalingForwardFun hΩ hr u z = u ⟨r • z.1, (mem_frontier_smul_iff hr).mp z.2⟩ := by
+    rescalingForwardFun hΩ hr u z = u ⟨r • z.val, (mem_frontier_smul_iff hr).mp z.property⟩ := by
   rw [← valHolder_apply, rescalingForwardFun, valHolder_mkOfDomain, holderRescalingCLE_apply,
     valHolder_apply]
 
@@ -584,7 +594,7 @@ private lemma rescalingForwardFun_tangGradHolder {n : ℕ} {α : ℝ≥0}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r)
     (u : BoundaryC1Holder α (r • Ω)) (z : frontier Ω) :
     (rescalingForwardFun hΩ hr u).tangGradHolder z =
-      r • u.tangGradHolder ⟨r • z.1, (mem_frontier_smul_iff hr).mp z.2⟩ := by
+      r • u.tangGradHolder ⟨r • z.val, (mem_frontier_smul_iff hr).mp z.property⟩ := by
   dsimp only [rescalingForwardFun]
   rw [tangGradHolder_mkOfDomain, TauCeti.HolderSpace.smul_apply, holderRescalingCLE_apply]
 
@@ -602,28 +612,29 @@ private def rescalingBackwardFun {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSp
     (fun w ↦ by
       dsimp only [gradH]
       rw [TauCeti.HolderSpace.smul_apply, holderRescalingCLE_symm_apply, real_inner_smul_left]
-      have hwinv := (mem_frontier_inv_smul_iff hr).mp w.2
-      have hnorm : TauCeti.PDE.c1OutwardNormal hn (r • Ω) w.1 =
-          TauCeti.PDE.c1OutwardNormal hn Ω (r⁻¹ • w.1) := by
-        conv_lhs => rw [show w.1 = r • (r⁻¹ • w.1) by simp [smul_smul, hr.ne']]
+      have hwinv := (mem_frontier_inv_smul_iff hr).mp w.property
+      have hnorm : TauCeti.PDE.c1OutwardNormal hn (r • Ω) w.val =
+          TauCeti.PDE.c1OutwardNormal hn Ω (r⁻¹ • w.val) := by
+        conv_lhs => rw [show w.val = r • (r⁻¹ • w.val) by simp [smul_smul, hr.ne']]
         exact c1OutwardNormal_smul hn hC1 hr hwinv
-      rw [hnorm, u.tangGradHolder_inner_normal hΩ ⟨r⁻¹ • w.1, hwinv⟩, mul_zero])
+      rw [hnorm, u.tangGradHolder_inner_normal hΩ ⟨r⁻¹ • w.val, hwinv⟩, mul_zero])
     (g := g)
     (fun w ↦ by
       dsimp only [valH, g]
       rw [holderRescalingCLE_symm_apply, BoundaryC1Holder.valHolder_apply]
       classical exact (dite_eq_iff'.mpr ⟨fun _ ↦ rfl,
-        fun hnw ↦ (hnw ((mem_frontier_inv_smul_iff hr).mp w.2)).elim⟩).symm)
+        fun hnw ↦ (hnw ((mem_frontier_inv_smul_iff hr).mp w.property)).elim⟩).symm)
     (fun w ↦ by
-      let w' : frontier Ω := ⟨r⁻¹ • w.1, (mem_frontier_inv_smul_iff hr).mp w.2⟩
+      let w' : frontier Ω := ⟨r⁻¹ • w.val, (mem_frontier_inv_smul_iff hr).mp w.property⟩
       let g' : EuclideanSpace ℝ (Fin n) → ℝ := fun y ↦
         by classical exact if hy : y ∈ frontier Ω then u ⟨y, hy⟩ else 0
       have hd' := u.hasFDerivWithinAt_frontier hΩ (g := g') (fun z ↦ by
-        dsimp only [g']; classical exact dite_eq_iff'.mpr ⟨fun _ ↦ rfl, fun hnz ↦ (hnz z.2).elim⟩)
+        dsimp only [g']; classical exact dite_eq_iff'.mpr ⟨fun _ ↦ rfl, fun hnz ↦
+            (hnz z.property).elim⟩)
         w'
       have hmaps : MapsTo (fun y : EuclideanSpace ℝ (Fin n) ↦ r⁻¹ • y)
           (frontier (r • Ω)) (frontier Ω) := fun _ hy ↦ (mem_frontier_inv_smul_iff hr).mp hy
-      have hcomp := hd'.comp w.1 ((hasFDerivAt_id w.1).const_smul r⁻¹).hasFDerivWithinAt hmaps
+      have hcomp := hd'.comp w.val ((hasFDerivAt_id w.val).const_smul r⁻¹).hasFDerivWithinAt hmaps
       have heq_f : g' ∘ (r⁻¹ • id) = g := rfl
       have heq_d :
           (innerSL ℝ (u.tangGradHolder w')).comp (r⁻¹ • ContinuousLinearMap.id ℝ _) =
@@ -637,7 +648,8 @@ private def rescalingBackwardFun {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSp
 private lemma rescalingBackwardFun_apply {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r)
     (u : BoundaryC1Holder α Ω) (w : frontier (r • Ω)) :
-    rescalingBackwardFun hΩ hr u w = u ⟨r⁻¹ • w.1, (mem_frontier_inv_smul_iff hr).mp w.2⟩ := by
+    rescalingBackwardFun hΩ hr u w =
+        u ⟨r⁻¹ • w.val, (mem_frontier_inv_smul_iff hr).mp w.property⟩ := by
   rw [← valHolder_apply, rescalingBackwardFun, valHolder_mkOfDomain,
     holderRescalingCLE_symm_apply, valHolder_apply]
 
@@ -704,24 +716,24 @@ for a bounded `C^{1,α}` domain `Ω ⊆ ℝⁿ` and `r > 0`. -/
 def rescalingCLE {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r) :
     BoundaryC1Holder α (r • Ω) ≃L[ℝ] BoundaryC1Holder α Ω :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (rescalingForwardCLM hΩ hr) (rescalingBackwardCLM hΩ hr)
-    (fun u ↦ by
-      apply BoundaryC1Holder.ext; intro w
-      change rescalingBackwardFun hΩ hr (rescalingForwardFun hΩ hr u) w = u w
-      rw [rescalingBackwardFun_apply, rescalingForwardFun_apply]
-      congr 1; apply Subtype.ext; simp [smul_smul, hr.ne'])
-    (fun u ↦ by
+    (ContinuousLinearMap.ext fun u ↦ by
       apply BoundaryC1Holder.ext; intro z
       change rescalingForwardFun hΩ hr (rescalingBackwardFun hΩ hr u) z = u z
       rw [rescalingForwardFun_apply, rescalingBackwardFun_apply]
+      congr 1; apply Subtype.ext; simp [smul_smul, hr.ne'])
+    (ContinuousLinearMap.ext fun u ↦ by
+      apply BoundaryC1Holder.ext; intro w
+      change rescalingBackwardFun hΩ hr (rescalingForwardFun hΩ hr u) w = u w
+      rw [rescalingBackwardFun_apply, rescalingForwardFun_apply]
       congr 1; apply Subtype.ext; simp [smul_smul, hr.ne'])
 
 @[simp]
 theorem rescalingCLE_apply {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r)
     (u : BoundaryC1Holder α (r • Ω)) (z : frontier Ω) :
-    rescalingCLE hΩ hr u z = u ⟨r • z.1, (mem_frontier_smul_iff hr).mp z.2⟩ :=
+    rescalingCLE hΩ hr u z = u ⟨r • z.val, (mem_frontier_smul_iff hr).mp z.property⟩ :=
   rescalingForwardFun_apply hΩ hr u z
 
 @[simp]
@@ -729,7 +741,7 @@ theorem rescalingCLE_symm_apply {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpa
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r)
     (u : BoundaryC1Holder α Ω) (w : frontier (r • Ω)) :
     (rescalingCLE hΩ hr).symm u w =
-      u ⟨r⁻¹ • w.1, (mem_frontier_inv_smul_iff hr).mp w.2⟩ :=
+      u ⟨r⁻¹ • w.val, (mem_frontier_inv_smul_iff hr).mp w.property⟩ :=
   rescalingBackwardFun_apply hΩ hr u w
 
 @[simp]
@@ -738,7 +750,7 @@ theorem tangGradHolder_rescalingCLE_apply {n : ℕ} {α : ℝ≥0}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r)
     (u : BoundaryC1Holder α (r • Ω)) (z : frontier Ω) :
     (rescalingCLE hΩ hr u).tangGradHolder z =
-      r • u.tangGradHolder ⟨r • z.1, (mem_frontier_smul_iff hr).mp z.2⟩ :=
+      r • u.tangGradHolder ⟨r • z.val, (mem_frontier_smul_iff hr).mp z.property⟩ :=
   rescalingForwardFun_tangGradHolder hΩ hr u z
 
 /-- Dilation rescaling commutes with the boundary trace operator `ofClosureC1HolderCLM`. -/
@@ -768,7 +780,8 @@ private lemma boundaryIntegralCLM_smul {n : ℕ} {α : ℝ≥0} {Ω : Set (Eucli
   let g : EuclideanSpace ℝ (Fin n) → ℝ := fun w ↦
     by classical exact if hw : w ∈ frontier (r • Ω) then u ⟨w, hw⟩ else 0
   rw [boundaryIntegralCLM_eq_integral_of_eqOn hfin' u (g := g) (fun w ↦ by
-    dsimp only [g]; classical exact dite_eq_iff'.mpr ⟨fun _ ↦ rfl, fun hnw ↦ (hnw w.2).elim⟩)]
+    dsimp only [g]; classical exact dite_eq_iff'.mpr ⟨fun _ ↦ rfl, fun hnw ↦
+        (hnw w.property).elim⟩)]
   rw [euclideanSurfaceMeasure_smul_integral hr Ω g, smul_eq_mul]
   congr 1
   symm
@@ -778,7 +791,7 @@ private lemma boundaryIntegralCLM_smul {n : ℕ} {α : ℝ≥0} {Ω : Set (Eucli
   rw [BoundaryC1Holder.rescalingCLE_apply]
   classical
   exact dite_eq_iff'.mpr
-    ⟨fun _ ↦ rfl, fun hnx ↦ (hnx ((mem_frontier_smul_iff hr).mp z.2)).elim⟩
+    ⟨fun _ ↦ rfl, fun hnx ↦ (hnx ((mem_frontier_smul_iff hr).mp z.property)).elim⟩
 
 private def rescalingForwardFun {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r)
@@ -869,26 +882,26 @@ BoundaryC1HolderZero α Ω` for a bounded `C^{1,α}` domain `Ω ⊆ ℝⁿ` and 
 def rescalingCLE {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r) :
     BoundaryC1HolderZero α (r • Ω) ≃L[ℝ] BoundaryC1HolderZero α Ω :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (rescalingForwardCLM hΩ hr) (rescalingBackwardCLM hΩ hr)
-    (fun u ↦ by
-      apply toBoundaryC1Holder_injective
-      change (rescalingBackwardFun hΩ hr (rescalingForwardFun hΩ hr u)).toBoundaryC1Holder =
-        u.toBoundaryC1Holder
-      rw [rescalingBackwardFun_toBoundary, rescalingForwardFun_toBoundary]
-      exact (BoundaryC1Holder.rescalingCLE (α := α) hΩ hr).left_inv u.toBoundaryC1Holder)
-    (fun u ↦ by
+    (ContinuousLinearMap.ext fun u ↦ by
       apply toBoundaryC1Holder_injective
       change (rescalingForwardFun hΩ hr (rescalingBackwardFun hΩ hr u)).toBoundaryC1Holder =
         u.toBoundaryC1Holder
       rw [rescalingForwardFun_toBoundary, rescalingBackwardFun_toBoundary]
       exact (BoundaryC1Holder.rescalingCLE (α := α) hΩ hr).right_inv u.toBoundaryC1Holder)
+    (ContinuousLinearMap.ext fun u ↦ by
+      apply toBoundaryC1Holder_injective
+      change (rescalingBackwardFun hΩ hr (rescalingForwardFun hΩ hr u)).toBoundaryC1Holder =
+        u.toBoundaryC1Holder
+      rw [rescalingBackwardFun_toBoundary, rescalingForwardFun_toBoundary]
+      exact (BoundaryC1Holder.rescalingCLE (α := α) hΩ hr).left_inv u.toBoundaryC1Holder)
 
 @[simp]
 theorem rescalingCLE_apply {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r)
     (u : BoundaryC1HolderZero α (r • Ω)) (z : frontier Ω) :
-    rescalingCLE hΩ hr u z = u ⟨r • z.1, (mem_frontier_smul_iff hr).mp z.2⟩ := by
+    rescalingCLE hΩ hr u z = u ⟨r • z.val, (mem_frontier_smul_iff hr).mp z.property⟩ := by
   rw [← toBoundaryC1Holder_apply]
   change (rescalingForwardFun hΩ hr u).toBoundaryC1Holder z = _
   rw [rescalingForwardFun_toBoundary, BoundaryC1Holder.rescalingCLE_apply]; rfl
@@ -897,7 +910,8 @@ theorem rescalingCLE_apply {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace �
 theorem rescalingCLE_symm_apply {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) {r : ℝ} (hr : 0 < r)
     (u : BoundaryC1HolderZero α Ω) (w : frontier (r • Ω)) :
-    (rescalingCLE hΩ hr).symm u w = u ⟨r⁻¹ • w.1, (mem_frontier_inv_smul_iff hr).mp w.2⟩ := by
+    (rescalingCLE hΩ hr).symm u w =
+        u ⟨r⁻¹ • w.val, (mem_frontier_inv_smul_iff hr).mp w.property⟩ := by
   rw [← toBoundaryC1Holder_apply]
   change (rescalingBackwardFun hΩ hr u).toBoundaryC1Holder w = _
   rw [rescalingBackwardFun_toBoundary, BoundaryC1Holder.rescalingCLE_symm_apply]; rfl

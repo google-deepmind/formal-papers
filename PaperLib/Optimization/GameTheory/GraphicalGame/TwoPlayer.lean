@@ -39,6 +39,12 @@ quivers under standard Lean axioms:
 - `GameTheory.GraphicalGame.CyclicTwoPos`, `GameTheory.GraphicalGame.cyclicTwoGame`,
   `GameTheory.GraphicalGame.exists_innerOutcome_cyclicTwoGame`,
   `GameTheory.GraphicalGame.isNashSolvable_cyclicTwoGame`
+
+## References
+
+* Bogdan Butyrin, Vladimir Gurvich, Anton Lutsenko, Mariya Naumova, Maxim Peskin, *A
+  counterexample to conjecture "Catch 22"*, arXiv:2406.14587 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -76,15 +82,15 @@ private theorem toDigraph_eq (G₁ : GraphicalGame ι V) (G₂ : GraphicalGame �
 
 private def outcomeCast (G₁ : GraphicalGame ι V) (G₂ : GraphicalGame ι' V) (ω : G₁.Outcome) :
     G₂.Outcome :=
-  ⟨sccEquivOfEq (toDigraph_eq G₁ G₂) ω.1, by
-    simpa only [isTransientSCC_iff, carrier_sccEquivOfEq] using ω.2⟩
+  ⟨sccEquivOfEq (toDigraph_eq G₁ G₂) ω.val, by
+    simpa only [isTransientSCC_iff, carrier_sccEquivOfEq] using ω.property⟩
 
 private theorem outcomeCast_normalForm_of_play_eq [Fintype V] (G₁ : GraphicalGame ι V)
     (G₂ : GraphicalGame ι' V) {x₁ : G₁.StrategyProfile} {x₂ : G₂.StrategyProfile}
     (hplay : G₁.play x₁ (Fintype.card V) = G₂.play x₂ (Fintype.card V)) :
     outcomeCast G₁ G₂ (G₁.normalForm x₁) = G₂.normalForm x₂ := by
   apply Subtype.ext
-  change sccEquivOfEq (toDigraph_eq G₁ G₂) (G₁.normalForm x₁).1 = (G₂.normalForm x₂).1
+  change sccEquivOfEq (toDigraph_eq G₁ G₂) (G₁.normalForm x₁).val = (G₂.normalForm x₂).val
   rw [normalForm_val, normalForm_val, hplay, sccEquivOfEq_toSCC]
 
 /-- Relabel player indices of a DG game structure along an embedding `f : ι ↪ ι'`. -/
@@ -104,10 +110,11 @@ theorem mapPlayers_def (f : ι ↪ ι') (G : GraphicalGame ι V) :
 
 private def pullStrategyProfile (f : ι ↪ ι') (G : GraphicalGame ι V)
     (x' : (G.mapPlayers f).StrategyProfile) : G.StrategyProfile :=
-  fun i v ↦ x' (f i) ⟨v.1, congrArg f v.2⟩
+  fun i v ↦ x' (f i) ⟨v.val, congrArg f v.property⟩
 
 private def pushDeviation (f : ι ↪ ι') (G : GraphicalGame ι V) {i : ι}
-    (y : G.Strategy i) : (G.mapPlayers f).Strategy (f i) := fun v ↦ y ⟨v.1, f.injective v.2⟩
+    (y : G.Strategy i) : (G.mapPlayers f).Strategy (f i) :=
+        fun v ↦ y ⟨v.val, f.injective v.property⟩
 
 private theorem update_pullStrategyProfile [DecidableEq ι] [DecidableEq ι'] (f : ι ↪ ι')
     (G : GraphicalGame ι V) (x' : (G.mapPlayers f).StrategyProfile) (i : ι) (y : G.Strategy i) :
@@ -181,25 +188,25 @@ theorem flipPlayers_def {V : Type uV} [Quiver.{uE} V] (G : GraphicalGame (Fin 2)
 
 private def toFlipStrategy {V : Type uV} [Quiver.{uE} V] (G : GraphicalGame (Fin 2) V)
     (i : Fin 2) (x : G.Strategy (1 - i)) : G.flipPlayers.Strategy i :=
-  fun v ↦ x ⟨v.1, by have hv : 1 - G.playerOf v.1 = i := v.2; omega⟩
+  fun v ↦ x ⟨v.val, by have hv : 1 - G.playerOf v.val = i := v.property; omega⟩
 
 private def ofFlipStrategy {V : Type uV} [Quiver.{uE} V] (G : GraphicalGame (Fin 2) V)
     (i : Fin 2) (xf : G.flipPlayers.Strategy (1 - i)) : G.Strategy i :=
-  fun v ↦ xf ⟨v.1, by have hv : G.playerOf v.1 = i := v.2; change 1 - _ = 1 - i; rw [hv]⟩
+  fun v ↦ xf ⟨v.val, by have hv : G.playerOf v.val = i := v.property; change 1 - _ = 1 - i; rw [hv]⟩
 
 private theorem sccEquiv_normalForm_flipPlayers {V : Type uV} [Quiver.{uE} V] [Fintype V]
     (G : GraphicalGame (Fin 2) V) (x₀ : G.Strategy 0) (x₁ : G.Strategy 1) :
     sccEquivOfEq (toDigraph_eq G.flipPlayers G)
         (G.flipPlayers.normalForm
-          (finTwoPair (toFlipStrategy G 0 x₁) (toFlipStrategy G 1 x₀))).1 =
-      (G.normalForm (finTwoPair x₀ x₁)).1 := by
+          (finTwoPair (toFlipStrategy G 0 x₁) (toFlipStrategy G 1 x₀))).val =
+      (G.normalForm (finTwoPair x₀ x₁)).val := by
   let xf := finTwoPair (toFlipStrategy G 0 x₁) (toFlipStrategy G 1 x₀)
   have hp : pullStrategyProfile swapFinTwoEmb G xf = finTwoPair x₀ x₁ := by
     funext i v; rcases fin_two_eq_zero_or_one i with rfl | rfl
-    · change finTwoPair (toFlipStrategy G 0 x₁) (toFlipStrategy G 1 x₀) 1 ⟨v.1, _⟩ =
+    · change finTwoPair (toFlipStrategy G 0 x₁) (toFlipStrategy G 1 x₀) 1 ⟨v.val, _⟩ =
         finTwoPair x₀ x₁ 0 v
       rw [finTwoPair_one, finTwoPair_zero]; rfl
-    · change finTwoPair (toFlipStrategy G 0 x₁) (toFlipStrategy G 1 x₀) 0 ⟨v.1, _⟩ =
+    · change finTwoPair (toFlipStrategy G 0 x₁) (toFlipStrategy G 1 x₀) 0 ⟨v.val, _⟩ =
         finTwoPair x₀ x₁ 1 v
       rw [finTwoPair_zero, finTwoPair_one]; rfl
   have hplay : G.play (finTwoPair x₀ x₁) (Fintype.card V) =
@@ -209,20 +216,20 @@ private theorem sccEquiv_normalForm_flipPlayers {V : Type uV} [Quiver.{uE} V] [F
 @[instance_reducible]
 private def inducedSubquiver {V : Type uV} [Quiver.{uE} V] (U : Set V) :
     Quiver.{uE} {v : V // v ∉ U} where
-  Hom u v := u.1 ⟶ v.1
+  Hom u v := u.val ⟶ v.val
 
 private def restrictCompl {V : Type uV} [Quiver.{uE} V] (G : GraphicalGame (Fin 2) V)
     (U : Set V) (hinit : G.init ∉ U) :
     @GraphicalGame (Fin 2) {v : V // v ∉ U} (inducedSubquiver U) :=
   let _ := inducedSubquiver U
-  { playerOf := fun v ↦ G.playerOf ⟨v.1.1, let ⟨w, e⟩ := v.2.some; ⟨w.1, e⟩⟩
+  { playerOf := fun v ↦ G.playerOf ⟨v.val.val, let ⟨w, e⟩ := v.property.some; ⟨w.val, e⟩⟩
     init := ⟨G.init, hinit⟩ }
 
 private theorem reflTransGen_toDigraph_of_restrictCompl {V : Type uV} [Quiver.{uE} V]
     (G : GraphicalGame (Fin 2) V) (U : Set V) (hinit : G.init ∉ U) {u v : {v : V // v ∉ U}} :
     let _ := inducedSubquiver U
     ReflTransGen (G.restrictCompl U hinit).toDigraph.Adj u v →
-      ReflTransGen G.toDigraph.Adj u.1 v.1 := by
+      ReflTransGen G.toDigraph.Adj u.val v.val := by
   intro _ hreach; let _ := inducedSubquiver U
   exact ReflTransGen.head_induction_on hreach .refl fun hxy _ ih ↦
     .head (G.toDigraph_adj.mpr ⟨((G.restrictCompl U hinit).toDigraph_adj.mp hxy).some⟩) ih
@@ -235,45 +242,46 @@ private theorem play_restrictCompl_eq {V : Type uV} [Quiver.{uE} V] (G : Graphic
     let _ := inducedSubquiver U
     let G' := G.restrictCompl U hinit
     ∀ (x'₀ : G'.Strategy 0) (x'₁ : G'.Strategy 1),
-      (∀ t : ℕ, (G.play (finTwoPair x₀ x₁) t = (G'.play (finTwoPair x'₀ x'₁) t).1) →
-        G.step (finTwoPair x₀ x₁) (G'.play (finTwoPair x'₀ x'₁) t).1 ∉ U) →
-      (∀ (u' : {v : V // v ∉ U}) (hne : Nonempty (Σ w : V, u'.1 ⟶ w))
+      (∀ t : ℕ, (G.play (finTwoPair x₀ x₁) t = (G'.play (finTwoPair x'₀ x'₁) t).val) →
+        G.step (finTwoPair x₀ x₁) (G'.play (finTwoPair x'₀ x'₁) t).val ∉ U) →
+      (∀ (u' : {v : V // v ∉ U}) (hne : Nonempty (Σ w : V, u'.val ⟶ w))
          (hne' : Nonempty (Σ w' : {v : V // v ∉ U}, u' ⟶ w'))
-         (hp : G.playerOf ⟨u'.1, hne⟩ = 0) (hp' : G'.playerOf ⟨u', hne'⟩ = 0),
-         (x₀ ⟨⟨u'.1, hne⟩, hp⟩).1 = (x'₀ ⟨⟨u', hne'⟩, hp'⟩).1.1) →
-      (∀ (u' : {v : V // v ∉ U}) (hne : Nonempty (Σ w : V, u'.1 ⟶ w))
+         (hp : G.playerOf ⟨u'.val, hne⟩ = 0) (hp' : G'.playerOf ⟨u', hne'⟩ = 0),
+         (x₀ ⟨⟨u'.val, hne⟩, hp⟩).1 = (x'₀ ⟨⟨u', hne'⟩, hp'⟩).1.val) →
+      (∀ (u' : {v : V // v ∉ U}) (hne : Nonempty (Σ w : V, u'.val ⟶ w))
          (hne' : Nonempty (Σ w' : {v : V // v ∉ U}, u' ⟶ w'))
-         (hp : G.playerOf ⟨u'.1, hne⟩ = 1) (hp' : G'.playerOf ⟨u', hne'⟩ = 1),
-         (x₁ ⟨⟨u'.1, hne⟩, hp⟩).1 ∉ U →
-         (x₁ ⟨⟨u'.1, hne⟩, hp⟩).1 = (x'₁ ⟨⟨u', hne'⟩, hp'⟩).1.1) →
-      ∀ t : ℕ, G.play (finTwoPair x₀ x₁) t = (G'.play (finTwoPair x'₀ x'₁) t).1 := by
+         (hp : G.playerOf ⟨u'.val, hne⟩ = 1) (hp' : G'.playerOf ⟨u', hne'⟩ = 1),
+         (x₁ ⟨⟨u'.val, hne⟩, hp⟩).1 ∉ U →
+         (x₁ ⟨⟨u'.val, hne⟩, hp⟩).1 = (x'₁ ⟨⟨u', hne'⟩, hp'⟩).1.val) →
+      ∀ t : ℕ, G.play (finTwoPair x₀ x₁) t = (G'.play (finTwoPair x'₀ x'₁) t).val := by
   intro _ G' x'₀ x'₁ hstepU h0 h1 t; let _ := inducedSubquiver U
   induction t with
   | zero => simp only [play_zero]; rfl
   | succ t ih =>
     let u' := G'.play (finTwoPair x'₀ x'₁) t
-    have hsu : G.step (finTwoPair x₀ x₁) u'.1 ∉ U := hstepU t ih
+    have hsu : G.step (finTwoPair x₀ x₁) u'.val ∉ U := hstepU t ih
     rw [play_succ, play_succ, ih]
     by_cases hne' : Nonempty (Σ w' : {v : V // v ∉ U}, u' ⟶ w')
-    · have hne : Nonempty (Σ w : V, u'.1 ⟶ w) := ⟨⟨hne'.some.1.1, hne'.some.2⟩⟩
+    · have hne : Nonempty (Σ w : V, u'.val ⟶ w) := ⟨⟨hne'.some.1.val, hne'.some.2⟩⟩
       rcases fin_two_eq_zero_or_one (G'.playerOf ⟨u', hne'⟩) with hp' | hp'
-      · have hp : G.playerOf ⟨u'.1, hne⟩ = 0 := hp'
+      · have hp : G.playerOf ⟨u'.val, hne⟩ = 0 := hp'
         rw [step_eq_of_playerOf G _ hne hp, step_eq_of_playerOf G' _ hne' hp',
           finTwoPair_zero, finTwoPair_zero]
         exact h0 u' hne hne' hp hp'
-      · have hp : G.playerOf ⟨u'.1, hne⟩ = 1 := hp'
-        have hst : G.step (finTwoPair x₀ x₁) u'.1 = (x₁ ⟨⟨u'.1, hne⟩, hp⟩).1 := by
+      · have hp : G.playerOf ⟨u'.val, hne⟩ = 1 := hp'
+        have hst : G.step (finTwoPair x₀ x₁) u'.val = (x₁ ⟨⟨u'.val, hne⟩, hp⟩).1 := by
           rw [step_eq_of_playerOf G _ hne hp, finTwoPair_one]
         rw [hst] at hsu
         rw [step_eq_of_playerOf G _ hne hp, step_eq_of_playerOf G' _ hne' hp',
           finTwoPair_one, finTwoPair_one]
         exact h1 u' hne hne' hp hp' hsu
     · have hemp' : IsEmpty (Σ w' : {v : V // v ∉ U}, u' ⟶ w') := not_nonempty_iff.mp hne'
-      have hemp : IsEmpty (Σ w : V, u'.1 ⟶ w) := ⟨fun ⟨w, e⟩ ↦ by
-        have hne : Nonempty (Σ w : V, u'.1 ⟶ w) := ⟨⟨w, e⟩⟩
-        rcases fin_two_eq_zero_or_one (G.playerOf ⟨u'.1, hne⟩) with hp | hp
-        · exact hemp'.false ⟨⟨w, hnotU0 u'.1 u'.2 (G.owner_eq_some_iff.mpr ⟨hne, hp⟩) w ⟨e⟩⟩, e⟩
-        · obtain ⟨w', hw'U, ⟨e'⟩⟩ := hnotU1 u'.1 u'.2 (G.owner_eq_some_iff.mpr ⟨hne, hp⟩)
+      have hemp : IsEmpty (Σ w : V, u'.val ⟶ w) := ⟨fun ⟨w, e⟩ ↦ by
+        have hne : Nonempty (Σ w : V, u'.val ⟶ w) := ⟨⟨w, e⟩⟩
+        rcases fin_two_eq_zero_or_one (G.playerOf ⟨u'.val, hne⟩) with hp | hp
+        · exact hemp'.false ⟨⟨w, hnotU0 u'.val u'.property
+            (G.owner_eq_some_iff.mpr ⟨hne, hp⟩) w ⟨e⟩⟩, e⟩
+        · obtain ⟨w', hw'U, ⟨e'⟩⟩ := hnotU1 u'.val u'.property (G.owner_eq_some_iff.mpr ⟨hne, hp⟩)
           exact hemp'.false ⟨⟨w', hw'U⟩, e'⟩⟩
       rw [step_of_isEmpty G _ hemp, step_of_isEmpty G' _ hemp']
 
@@ -331,24 +339,25 @@ private theorem positional_determinacy_of_sink_in_W {V : Type uV} [Quiver.{uE} V
     (ih : ∀ {V' : Type uV} [Quiver.{uE} V'] [Fintype V'], Fintype.card V' < Fintype.card V →
       ∀ (G' : GraphicalGame (Fin 2) V') (W' : G'.toDigraph.SCC → Prop),
         (∃ x'₀ : G'.Strategy 0, ∀ x'₁ : G'.Strategy 1,
-          W' (G'.normalForm (finTwoPair x'₀ x'₁)).1) ∨
+          W' (G'.normalForm (finTwoPair x'₀ x'₁)).val) ∨
         (∃ x'₁ : G'.Strategy 1, ∀ x'₀ : G'.Strategy 0,
-          ¬ W' (G'.normalForm (finTwoPair x'₀ x'₁)).1)) :
-    (∃ x₀ : G.Strategy 0, ∀ x₁ : G.Strategy 1, W (G.normalForm (finTwoPair x₀ x₁)).1) ∨
-    (∃ x₁ : G.Strategy 1, ∀ x₀ : G.Strategy 0, ¬ W (G.normalForm (finTwoPair x₀ x₁)).1) := by
+          ¬ W' (G'.normalForm (finTwoPair x'₀ x'₁)).val)) :
+    (∃ x₀ : G.Strategy 0, ∀ x₁ : G.Strategy 1, W (G.normalForm (finTwoPair x₀ x₁)).val) ∨
+    (∃ x₁ : G.Strategy 1, ∀ x₀ : G.Strategy 0, ¬ W (G.normalForm (finTwoPair x₀ x₁)).val) := by
   classical
   let U : Set V := attractor G S.carrier (Fintype.card V)
   have hSU : S.carrier ⊆ U := attractor_mono G S.carrier (Nat.zero_le _)
   have hstepU : attractorStep G U = U := attractor_stabilizes G S.carrier
   let rank : {v : V // v ∈ U} → ℕ :=
-    fun v ↦ Nat.find (⟨Fintype.card V, v.2⟩ : ∃ k, v.1 ∈ attractor G S.carrier k)
-  have hattr_pred : ∀ v : {v : V // v ∈ U}, v.1 ∉ S.carrier →
-      (G.owner v.1 = some 0 ∧ ∃ w : {w : V // w ∈ U}, Nonempty (v.1 ⟶ w.1) ∧ rank w < rank v) ∨
-      (G.owner v.1 = some 1 ∧
-        ∀ w : V, Nonempty (v.1 ⟶ w) → ∃ hwU : w ∈ U, rank ⟨w, hwU⟩ < rank v) := fun v hvS ↦ by
-    have hmem : v.1 ∈ attractor G S.carrier (rank v) :=
-      Nat.find_spec (⟨Fintype.card V, v.2⟩ : ∃ k, v.1 ∈ attractor G S.carrier k)
-    have hrv_le : rank v ≤ Fintype.card V := Nat.find_le v.2
+    fun v ↦ Nat.find (⟨Fintype.card V, v.property⟩ : ∃ k, v.val ∈ attractor G S.carrier k)
+  have hattr_pred : ∀ v : {v : V // v ∈ U}, v.val ∉ S.carrier →
+      (G.owner v.val = some 0 ∧ ∃ w : {w : V // w ∈ U}, Nonempty (v.val ⟶ w.val) ∧
+          rank w < rank v) ∨
+      (G.owner v.val = some 1 ∧
+        ∀ w : V, Nonempty (v.val ⟶ w) → ∃ hwU : w ∈ U, rank ⟨w, hwU⟩ < rank v) := fun v hvS ↦ by
+    have hmem : v.val ∈ attractor G S.carrier (rank v) :=
+      Nat.find_spec (⟨Fintype.card V, v.property⟩ : ∃ k, v.val ∈ attractor G S.carrier k)
+    have hrv_le : rank v ≤ Fintype.card V := Nat.find_le v.property
     cases hrv : rank v with
     | zero => rw [hrv] at hmem; exact (hvS hmem).elim
     | succ k =>
@@ -362,8 +371,8 @@ private theorem positional_determinacy_of_sink_in_W {V : Type uV} [Quiver.{uE} V
         have hwU : w ∈ U := attractor_mono G S.carrier hk_le (hall w hvw)
         have hfw : rank ⟨w, hwU⟩ ≤ k := Nat.find_le (hall w hvw)
         exact ⟨hwU, by omega⟩
-  have hex_attr0 : ∀ v : {v : V // v ∈ U}, v.1 ∉ S.carrier → G.owner v.1 = some 0 →
-      ∃ w : {w : V // w ∈ U}, Nonempty (v.1 ⟶ w.1) ∧ rank w < rank v := fun v hvS hv0 ↦ by
+  have hex_attr0 : ∀ v : {v : V // v ∈ U}, v.val ∉ S.carrier → G.owner v.val = some 0 →
+      ∃ w : {w : V // w ∈ U}, Nonempty (v.val ⟶ w.val) ∧ rank w < rank v := fun v hvS hv0 ↦ by
     rcases hattr_pred v hvS with ⟨_, hex⟩ | ⟨hv1, _⟩
     · exact hex
     · exact (Fin.zero_ne_one (Option.some.inj (hv0.symm.trans hv1))).elim
@@ -374,15 +383,16 @@ private theorem positional_determinacy_of_sink_in_W {V : Type uV} [Quiver.{uE} V
     exact hvU (hstepU ▸
       Or.inr (Or.inr ⟨hv1, fun w hvw ↦ by_contra fun hwU ↦ (hnot w hwU).elim hvw.some⟩))
   let x₀U : G.Strategy 0 := fun v ↦
-    if hvU : v.1.1 ∈ U then
-      if hvS : v.1.1 ∈ S.carrier then ⟨v.1.2.some.1, v.1.2.some.2⟩
+    if hvU : v.val.val ∈ U then
+      if hvS : v.val.val ∈ S.carrier then ⟨v.val.property.some.1, v.val.property.some.2⟩
       else
-        let p := hex_attr0 ⟨v.1.1, hvU⟩ hvS (G.owner_eq_some_iff.mpr ⟨v.1.2, v.2⟩)
-        ⟨p.choose.1, p.choose_spec.1.some⟩
-    else ⟨v.1.2.some.1, v.1.2.some.2⟩
+        let p := hex_attr0 ⟨v.val.val, hvU⟩ hvS
+            (G.owner_eq_some_iff.mpr ⟨v.val.property, v.property⟩)
+        ⟨p.choose.val, p.choose_spec.1.some⟩
+    else ⟨v.val.property.some.1, v.val.property.some.2⟩
   have hreachS_of_memU : ∀ (x₀ : G.Strategy 0)
       (hx₀ : ∀ v : {v : {v : V // Nonempty (Σ w : V, v ⟶ w)} // G.playerOf v = 0},
-        v.1.1 ∈ U → x₀ v = x₀U v)
+        v.val.val ∈ U → x₀ v = x₀U v)
       (x₁ : G.Strategy 1) (u : V) (hu : u ∈ U),
       ∃ t : ℕ, (G.step (finTwoPair x₀ x₁))^[t] u ∈ S.carrier := fun x₀ hx₀ x₁ u hu ↦ by
     obtain ⟨k, hk⟩ : ∃ k, rank ⟨u, hu⟩ = k := ⟨_, rfl⟩
@@ -393,11 +403,12 @@ private theorem positional_determinacy_of_sink_in_W {V : Type uV} [Quiver.{uE} V
       · rcases hattr_pred ⟨u, hu⟩ huS with ⟨hu0, _⟩ | ⟨hu1, hall⟩
         · obtain ⟨hne, hp⟩ := G.owner_eq_some_iff.mp hu0
           let p := hex_attr0 ⟨u, hu⟩ huS hu0
-          have hstep_eq : G.step (finTwoPair x₀ x₁) u = p.choose.1 := by
+          have hstep_eq : G.step (finTwoPair x₀ x₁) u = p.choose.val := by
             rw [step_eq_of_playerOf G _ hne hp, finTwoPair_zero, hx₀ ⟨⟨u, hne⟩, hp⟩ hu]
             simp only [x₀U, dite_eq_left_of_eq_true (eq_true hu),
               dite_eq_right_of_eq_false (eq_false huS)]
-          obtain ⟨t, ht⟩ := ihk (rank p.choose) (hk ▸ p.choose_spec.2) p.choose.1 p.choose.2 rfl
+          obtain ⟨t, ht⟩ :=
+              ihk (rank p.choose) (hk ▸ p.choose_spec.2) p.choose.val p.choose.property rfl
           exact ⟨t + 1, by rw [Function.iterate_succ_apply, hstep_eq]; exact ht⟩
         · obtain ⟨hne, _⟩ := G.owner_eq_some_iff.mp hu1
           obtain ⟨hwU, hlt_w⟩ :=
@@ -416,15 +427,16 @@ private theorem positional_determinacy_of_sink_in_W {V : Type uV} [Quiver.{uE} V
       simpa only [Fintype.card_subtype, Finset.card_univ] using
         Finset.card_lt_card ((Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)).mpr
           ⟨s₀, Finset.mem_univ s₀, by simp [hSU hs₀]⟩)
-    let W' : G'.toDigraph.SCC → Prop := fun C' ↦ ∃ v' ∈ C'.carrier, W (G.toDigraph.toSCC v'.1)
+    let W' : G'.toDigraph.SCC → Prop := fun C' ↦ ∃ v' ∈ C'.carrier, W (G.toDigraph.toSCC v'.val)
     rcases ih hcard_lt G' W' with ⟨x'₀, hx'₀⟩ | ⟨x'₁, hx'₁⟩
     · let x₀ : G.Strategy 0 := fun v ↦
-        if hvU : v.1.1 ∈ U then x₀U v
+        if hvU : v.val.val ∈ U then x₀U v
         else
-          have hwU := hnotU0 v.1.1 hvU (G.owner_eq_some_iff.mpr ⟨v.1.2, v.2⟩)
-            v.1.2.some.1 ⟨v.1.2.some.2⟩
-          let m := x'₀ ⟨⟨⟨v.1.1, hvU⟩, ⟨⟨⟨v.1.2.some.1, hwU⟩, v.1.2.some.2⟩⟩⟩, v.2⟩
-          ⟨m.1.1, m.2⟩
+          have hwU := hnotU0 v.val.val hvU (G.owner_eq_some_iff.mpr ⟨v.val.property, v.property⟩)
+            v.val.property.some.1 ⟨v.val.property.some.2⟩
+          let m := x'₀ ⟨⟨⟨v.val.val, hvU⟩, ⟨⟨⟨v.val.property.some.1, hwU⟩,
+              v.val.property.some.2⟩⟩⟩, v.property⟩
+          ⟨m.1.val, m.2⟩
       refine Or.inl ⟨x₀, fun x₁ ↦ ?_⟩
       by_cases hexU : ∃ t : ℕ, G.play (finTwoPair x₀ x₁) t ∈ U
       · obtain ⟨t₁, ht₁⟩ := hexU
@@ -434,58 +446,63 @@ private theorem positional_determinacy_of_sink_in_W {V : Type uV} [Quiver.{uE} V
         rw [G.normalForm_eq_of_mem_sink (finTwoPair x₀ x₁) hS ht₂]; exact hWS
       · push Not at hexU
         let x'₁ : G'.Strategy 1 := fun v' ↦
-          have hv' : Nonempty (Σ w : V, v'.1.1.1 ⟶ w) := ⟨⟨v'.1.2.some.1.1, v'.1.2.some.2⟩⟩
-          let m := x₁ ⟨⟨v'.1.1.1, hv'⟩, v'.2⟩
+          have hv' : Nonempty (Σ w : V, v'.val.val.val ⟶ w) :=
+              ⟨⟨v'.val.property.some.1.val, v'.val.property.some.2⟩⟩
+          let m := x₁ ⟨⟨v'.val.val.val, hv'⟩, v'.property⟩
           if hmU : m.1 ∉ U then ⟨⟨m.1, hmU⟩, m.2⟩
           else
-            let hex_w := hnotU1 v'.1.1.1 v'.1.1.2 (G.owner_eq_some_iff.mpr ⟨hv', v'.2⟩)
+            let hex_w := hnotU1 v'.val.val.val v'.val.val.property
+                (G.owner_eq_some_iff.mpr ⟨hv', v'.property⟩)
             ⟨⟨hex_w.choose, hex_w.choose_spec.1⟩, hex_w.choose_spec.2.some⟩
         have hplay_eq := play_restrictCompl_eq G U hinitU hnotU0 hnotU1 x₀ x₁ x'₀ x'₁
           (fun t iht ↦ by rw [← iht, ← play_succ]; exact hexU (t + 1))
-          (fun u' _ _ _ _ ↦ by simp only [x₀, dite_eq_right_of_eq_false (eq_false u'.2)])
+          (fun u' _ _ _ _ ↦ by simp only [x₀, dite_eq_right_of_eq_false (eq_false u'.property)])
           (fun _ _ _ _ _ hmu ↦ by simp only [x'₁, dite_eq_left_of_eq_true (eq_true hmu)])
         obtain ⟨v', hv'_mem, hv'W⟩ := hx'₀ x'₁
         have hq_eq : G'.toDigraph.toSCC (G'.play (finTwoPair x'₀ x'₁) (Fintype.card V)) =
-            (G'.normalForm (finTwoPair x'₀ x'₁)).1 := by
+            (G'.normalForm (finTwoPair x'₀ x'₁)).val := by
           rw [normalForm_val]; exact G'.toSCC_play_eq_of_le _ (le_of_lt hcard_lt)
         obtain ⟨hr1, hr2⟩ :=
           Digraph.toSCC_eq_iff.mp (hq_eq.trans (Digraph.SCC.mem_carrier.mp hv'_mem).symm)
-        have hscc_eq : (G.normalForm (finTwoPair x₀ x₁)).1 = G.toDigraph.toSCC v'.1 := by
+        have hscc_eq : (G.normalForm (finTwoPair x₀ x₁)).val = G.toDigraph.toSCC v'.val := by
           rw [normalForm_val, hplay_eq (Fintype.card V)]
           exact Digraph.toSCC_eq_iff.mpr
             ⟨reflTransGen_toDigraph_of_restrictCompl G U hinitU hr1,
              reflTransGen_toDigraph_of_restrictCompl G U hinitU hr2⟩
         rwa [hscc_eq]
     · let x₁ : G.Strategy 1 := fun v ↦
-        if hvU : v.1.1 ∈ U then ⟨v.1.2.some.1, v.1.2.some.2⟩
+        if hvU : v.val.val ∈ U then ⟨v.val.property.some.1, v.val.property.some.2⟩
         else
-          let hex_w := hnotU1 v.1.1 hvU (G.owner_eq_some_iff.mpr ⟨v.1.2, v.2⟩)
-          let m := x'₁ ⟨⟨⟨v.1.1, hvU⟩,
-            ⟨⟨⟨hex_w.choose, hex_w.choose_spec.1⟩, hex_w.choose_spec.2.some⟩⟩⟩, v.2⟩
-          ⟨m.1.1, m.2⟩
+          let hex_w := hnotU1 v.val.val hvU (G.owner_eq_some_iff.mpr ⟨v.val.property, v.property⟩)
+          let m := x'₁ ⟨⟨⟨v.val.val, hvU⟩,
+            ⟨⟨⟨hex_w.choose, hex_w.choose_spec.1⟩, hex_w.choose_spec.2.some⟩⟩⟩, v.property⟩
+          ⟨m.1.val, m.2⟩
       refine Or.inr ⟨x₁, fun x₀ ↦ ?_⟩
       let x'₀ : G'.Strategy 0 := fun v' ↦
-        have hv' : Nonempty (Σ w : V, v'.1.1.1 ⟶ w) := ⟨⟨v'.1.2.some.1.1, v'.1.2.some.2⟩⟩
-        let m := x₀ ⟨⟨v'.1.1.1, hv'⟩, v'.2⟩
-        ⟨⟨m.1, hnotU0 v'.1.1.1 v'.1.1.2 (G.owner_eq_some_iff.mpr ⟨hv', v'.2⟩) m.1 ⟨m.2⟩⟩, m.2⟩
+        have hv' : Nonempty (Σ w : V, v'.val.val.val ⟶ w) :=
+            ⟨⟨v'.val.property.some.1.val, v'.val.property.some.2⟩⟩
+        let m := x₀ ⟨⟨v'.val.val.val, hv'⟩, v'.property⟩
+        ⟨⟨m.1, hnotU0 v'.val.val.val v'.val.val.property
+            (G.owner_eq_some_iff.mpr ⟨hv', v'.property⟩) m.1 ⟨m.2⟩⟩, m.2⟩
       have hplay_eq := play_restrictCompl_eq G U hinitU hnotU0 hnotU1 x₀ x₁ x'₀ x'₁
         (fun t _ ↦ by
           let u' := G'.play (finTwoPair x'₀ x'₁) t
-          by_cases hne : Nonempty (Σ w : V, u'.1 ⟶ w)
-          · rcases fin_two_eq_zero_or_one (G.playerOf ⟨u'.1, hne⟩) with hp | hp
+          by_cases hne : Nonempty (Σ w : V, u'.val ⟶ w)
+          · rcases fin_two_eq_zero_or_one (G.playerOf ⟨u'.val, hne⟩) with hp | hp
             · rw [step_eq_of_playerOf G _ hne hp, finTwoPair_zero]
-              exact hnotU0 u'.1 u'.2 (G.owner_eq_some_iff.mpr ⟨hne, hp⟩) _
-                ⟨(x₀ ⟨⟨u'.1, hne⟩, hp⟩).2⟩
+              exact hnotU0 u'.val u'.property (G.owner_eq_some_iff.mpr ⟨hne, hp⟩) _
+                ⟨(x₀ ⟨⟨u'.val, hne⟩, hp⟩).2⟩
             · rw [step_eq_of_playerOf G _ hne hp, finTwoPair_one]
-              simp only [x₁, dite_eq_right_of_eq_false (eq_false u'.2)]; exact (x'₁ _).1.2
-          · rw [step_of_isEmpty G _ (not_nonempty_iff.mp hne)]; exact u'.2)
+              simp only [x₁, dite_eq_right_of_eq_false (eq_false u'.property)]; exact
+                  (x'₁ _).1.property
+          · rw [step_of_isEmpty G _ (not_nonempty_iff.mp hne)]; exact u'.property)
         (fun _ _ _ _ _ ↦ rfl)
-        (fun u' _ _ _ _ _ ↦ by simp only [x₁, dite_eq_right_of_eq_false (eq_false u'.2)])
+        (fun u' _ _ _ _ _ ↦ by simp only [x₁, dite_eq_right_of_eq_false (eq_false u'.property)])
       let u' := G'.play (finTwoPair x'₀ x'₁) (Fintype.card V)
-      have hu'_mem : u' ∈ (G'.normalForm (finTwoPair x'₀ x'₁)).1.carrier := by
+      have hu'_mem : u' ∈ (G'.normalForm (finTwoPair x'₀ x'₁)).val.carrier := by
         rw [Digraph.SCC.mem_carrier, normalForm_val]
         exact G'.toSCC_play_eq_of_le _ (le_of_lt hcard_lt)
-      have hscc_eq : (G.normalForm (finTwoPair x₀ x₁)).1 = G.toDigraph.toSCC u'.1 := by
+      have hscc_eq : (G.normalForm (finTwoPair x₀ x₁)).val = G.toDigraph.toSCC u'.val := by
         rw [normalForm_val, hplay_eq (Fintype.card V)]
       rw [hscc_eq]; exact fun hW ↦ hx'₁ x'₀ ⟨u', hu'_mem, hW⟩
 
@@ -494,8 +511,8 @@ component level: for any predicate `W : G.toDigraph.SCC → Prop`, either player
 stationary strategy forcing `W` or player `1` has a pure stationary strategy forcing `¬ W`. -/
 theorem positional_determinacy_scc_two_player {V : Type uV} [Quiver.{uE} V] [Fintype V]
     (G : GraphicalGame (Fin 2) V) (W : G.toDigraph.SCC → Prop) :
-    (∃ x₀ : G.Strategy 0, ∀ x₁ : G.Strategy 1, W (G.normalForm (finTwoPair x₀ x₁)).1) ∨
-    (∃ x₁ : G.Strategy 1, ∀ x₀ : G.Strategy 0, ¬ W (G.normalForm (finTwoPair x₀ x₁)).1) := by
+    (∃ x₀ : G.Strategy 0, ∀ x₁ : G.Strategy 1, W (G.normalForm (finTwoPair x₀ x₁)).val) ∨
+    (∃ x₁ : G.Strategy 1, ∀ x₀ : G.Strategy 0, ¬ W (G.normalForm (finTwoPair x₀ x₁)).val) := by
   obtain ⟨S, hS, _⟩ := G.exists_isSink
   by_cases hWS : W S
   · exact positional_determinacy_of_sink_in_W G W S hS hWS
@@ -530,7 +547,7 @@ theorem positional_determinacy_two_player {V : Type uV} [Quiver.{uE} V] [Fintype
       (fun C ↦ ∃ h : ¬ G.IsTransientSCC C, (⟨C, h⟩ : G.Outcome) ∈ W) with
     ⟨x₀, hx₀⟩ | ⟨x₁, hx₁⟩
   · exact Or.inl ⟨x₀, fun x₁ ↦ (hx₀ x₁).2⟩
-  · exact Or.inr ⟨x₁, fun x₀ hmem ↦ hx₁ x₀ ⟨(G.normalForm (finTwoPair x₀ x₁)).2, hmem⟩⟩
+  · exact Or.inr ⟨x₁, fun x₀ hmem ↦ hx₁ x₀ ⟨(G.normalForm (finTwoPair x₀ x₁)).property, hmem⟩⟩
 
 /-- The normal-form game form of any finite two-person DG game structure is tight (Washburn, 1990;
 Boros and Gurvich, 2003; Gurvich, 2018). -/
@@ -548,11 +565,11 @@ universe uι uV uE
 private abbrev TargetStrategy {ι : Type uι} {V : Type uV} [Quiver.{uE} V]
     (G : GraphicalGame ι V) (i : ι) : Type _ :=
   ∀ v : {v : {v : V // Nonempty (Σ w : V, v ⟶ w)} // G.playerOf v = i},
-    {w : V // Nonempty (v.1.1 ⟶ w)}
+    {w : V // Nonempty (v.val.val ⟶ w)}
 
 private noncomputable def toStrategy {ι : Type uι} {V : Type uV} [Quiver.{uE} V]
     (G : GraphicalGame ι V) (i : ι) (ts : TargetStrategy G i) : G.Strategy i :=
-  fun v ↦ ⟨(ts v).1, (ts v).2.some⟩
+  fun v ↦ ⟨(ts v).val, (ts v).property.some⟩
 
 private noncomputable def ofStrategy {ι : Type uι} {V : Type uV} [Quiver.{uE} V]
     (G : GraphicalGame ι V) (i : ι) (s : G.Strategy i) : TargetStrategy G i :=
@@ -578,7 +595,8 @@ Nash-solvable over real payoffs. -/
 theorem isNashSolvable_two_player {V : Type uV} [Quiver.{uE} V] [Fintype V]
     (G : GraphicalGame (Fin 2) V) : IsNashSolvable G.normalForm := by
   classical
-  let _ : ∀ i, Nonempty (TargetStrategy G i) := fun _ ↦ ⟨fun v ↦ ⟨v.1.2.some.1, ⟨v.1.2.some.2⟩⟩⟩
+  let _ : ∀ i, Nonempty (TargetStrategy G i) :=
+      fun _ ↦ ⟨fun v ↦ ⟨v.val.property.some.1, ⟨v.val.property.some.2⟩⟩⟩
   let gT (ts : ∀ i : Fin 2, TargetStrategy G i) : G.Outcome :=
     G.normalForm (fun i ↦ toStrategy G i (ts i))
   have hsolT : IsNashSolvable gT := isNashSolvable_of_isTightTwo (isTightTwo_iff.mpr fun A ↦ by

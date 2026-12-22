@@ -57,6 +57,11 @@ identities, log-ratio prime-sequence comparisons, and the classical Riemann zeta
   `PaperLib.Beurling.zetaAbscissa_ordinaryPrimeSet`,
   `PaperLib.Beurling.zetaAbscissa_singleton`: classical Riemann zeta realization and single-prime
   witness.
+
+## References
+
+* Frederik Broucke, Athanasios Kouroupis, Karl-Mikael Perfekt, *A note on Bohr's theorem for
+  Beurling integer systems*, arXiv:2301.11782 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ private lemma ofReal_mul_cpow_of_pos {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (z : 
 private lemma ofReal_pow_cpow_of_pos {x : ℝ} (hx : 0 < x) (k : ℕ) (z : ℂ) :
     ((x ^ k : ℝ) : ℂ) ^ z = ((x : ℂ) ^ z) ^ k := by
   rw [ofReal_pos_cpow_eq_cexp (pow_pos hx k), ofReal_pos_cpow_eq_cexp hx, Real.log_pow,
-    ← Complex.exp_nat_mul]
+    ← exp_natCast_mul]
   congr 1; push_cast; ring
 
 private lemma ofReal_finset_prod_cpow_of_pos {ι : Type*} (s : Finset ι) (f : ι → ℝ)
@@ -97,7 +102,7 @@ private lemma ofReal_finset_prod_cpow_of_pos {ι : Type*} (s : Finset ι) (f : �
       ofReal_mul_cpow_of_pos ha_pos (Finset.prod_pos ht_pos) z, ih ht_pos]
 
 private lemma unique_integers_empty_eq_one (ν : integers (∅ : Set ℝ)) : ν = 1 := by
-  ext; exact Submonoid.mem_bot.mp (integers_empty ▸ ν.2)
+  ext; exact Submonoid.mem_bot.mp (integers_empty ▸ ν.property)
 
 private lemma factorizationMulEquiv_ofAdd {P : Set ℝ} (hP : IsPrimeSet P) (e : P →₀ ℕ) :
     factorizationMulEquiv hP (Multiplicative.ofAdd e) = factorizationMap P e := by
@@ -382,7 +387,7 @@ theorem norm_moebius_le_one (P : Set ℝ) (ν : integers P) : ‖moebius P ν‖
   · rw [moebius_eq_of_isPrimeSet hP]; dsimp only; split_ifs <;> simp
   · rw [moebius_def, dite_eq_right hP, norm_zero]; exact zero_le_one
 
-/-! ### 2. Polynomial-Gap Abscissa Bound (`\label{prop:beurling-zeta-euler}`(i)) -/
+/-! ### 2. Polynomial-Gap Abscissa Bound ( (i)) -/
 
 /-- If a nonempty Beurling prime set $P$ has Beurling integer sequence satisfying `HasPolyGap` with
 constants $c > 0$ and $C \in \mathbb{R}$, then $\sigma_c(\zeta_P) \le \max(C, 0) + 1$. -/
@@ -407,31 +412,31 @@ theorem zetaAbscissa_lt_top_of_hasPolyGap {P : Set ℝ} (hP : IsPrimeSet P) (hne
     zetaAbscissa P < ⊤ :=
   (zetaAbscissa_le_of_hasPolyGap hP hne hgap).trans_lt (EReal.coe_lt_top _)
 
-/-! ### 3. Euler Product and Möbius Reciprocal Series (`\label{prop:beurling-zeta-euler}`(ii)) -/
+/-! ### 3. Euler Product and Möbius Reciprocal Series ( (ii)) -/
 
 /-- For a Beurling prime set $P$ and $\mathrm{Re}(s) > \sigma_c(\zeta_P)$, the prime series
 $\sum_{p \in P} \lVert p^{-s} \rVert$ is summable. -/
 theorem summable_prime_cpow_neg {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ}
     (hs : zetaAbscissa P < s.re) :
-    Summable (fun p : P ↦ ‖(p.1 : ℂ) ^ (-s)‖) := by
-  let emb : P → integers P := fun p ↦ ⟨p.1, subset_integers P p.2⟩
+    Summable (fun p : P ↦ ‖(p.val : ℂ) ^ (-s)‖) := by
+  let emb : P → integers P := fun p ↦ ⟨p.val, subset_integers P p.property⟩
   have hinj : Function.Injective emb :=
     fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : integers P → ℝ) h)
   exact ((summable_norm_integers_cpow_neg hP hs).comp_injective hinj).congr fun _ ↦ rfl
 
 private lemma norm_prime_cpow_neg_lt_one {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ}
     (hs : zetaAbscissa P < s.re) (p : P) :
-    ‖(p.1 : ℂ) ^ (-s)‖ < 1 := by
+    ‖(p.val : ℂ) ^ (-s)‖ < 1 := by
   have hs_pos : 0 < s.re :=
-    EReal.coe_lt_coe_iff.mp ((zetaAbscissa_nonneg hP ⟨p.1, p.2⟩).trans_lt hs)
-  have hp1 : 1 < p.1 := hP.one_lt p.2
+    EReal.coe_lt_coe_iff.mp ((zetaAbscissa_nonneg hP ⟨p.val, p.property⟩).trans_lt hs)
+  have hp1 : 1 < p.val := hP.one_lt p.property
   rw [Complex.norm_cpow_eq_rpow_re_of_pos (zero_lt_one.trans hp1), neg_re]
   exact Real.rpow_lt_one_of_one_lt_of_neg hp1 (neg_lt_zero.mpr hs_pos)
 
 /-- Every local Euler factor $1 - p^{-s}$ is nonzero on $\{\mathrm{Re}(s) > \sigma_c(\zeta_P)\}$. -/
 theorem one_sub_prime_cpow_neg_ne_zero {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ}
     (hs : zetaAbscissa P < s.re) (p : P) :
-    1 - (p.1 : ℂ) ^ (-s) ≠ 0 := fun h ↦ by
+    1 - (p.val : ℂ) ^ (-s) ≠ 0 := fun h ↦ by
   have hlt := norm_prime_cpow_neg_lt_one hP hs p
   rw [(sub_eq_zero.mp h).symm, norm_one] at hlt
   exact lt_irrefl 1 hlt
@@ -445,27 +450,27 @@ private lemma eulerTerm_add {P : Set ℝ} (hP : IsPrimeSet P) (s : ℂ) (e₁ e�
     eulerTerm P s (e₁ + e₂) = eulerTerm P s e₁ * eulerTerm P s e₂ := by
   simp only [eulerTerm, factorizationMap_add, Submonoid.coe_mul]
   exact ofReal_mul_cpow_of_pos
-    (hP.pos_of_mem_integers (factorizationMap P e₁).2)
-    (hP.pos_of_mem_integers (factorizationMap P e₂).2) (-s)
+    (hP.pos_of_mem_integers (factorizationMap P e₁).property)
+    (hP.pos_of_mem_integers (factorizationMap P e₂).property) (-s)
 
 private lemma eulerTerm_single {P : Set ℝ} (hP : IsPrimeSet P) (s : ℂ) (p : P) (k : ℕ) :
-    eulerTerm P s (Finsupp.single p k) = ((p.1 : ℂ) ^ (-s)) ^ k := by
+    eulerTerm P s (Finsupp.single p k) = ((p.val : ℂ) ^ (-s)) ^ k := by
   rw [eulerTerm, factorizationMap_single,
-    ofReal_pow_cpow_of_pos (zero_lt_one.trans (hP.one_lt p.2)) k (-s)]
+    ofReal_pow_cpow_of_pos (zero_lt_one.trans (hP.one_lt p.property)) k (-s)]
 
 private noncomputable def splitInsertEquiv {P : Set ℝ} [DecidableEq P] (p : P) (F : Finset P)
     (hp : p ∉ F) :
     ℕ × {e : P →₀ ℕ // e.support ⊆ F} ≃ {e : P →₀ ℕ // e.support ⊆ insert p F} where
   toFun x :=
-    ⟨Finsupp.single p x.1 + x.2.1, Finsupp.support_add.trans fun q hq ↦ by
+    ⟨Finsupp.single p x.1 + x.2.val, Finsupp.support_add.trans fun q hq ↦ by
       rcases Finset.mem_union.mp hq with hq1 | hq2
       · rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hq1)]
         exact Finset.mem_insert_self p F
-      · exact Finset.mem_insert_of_mem (x.2.2 hq2)⟩
+      · exact Finset.mem_insert_of_mem (x.2.property hq2)⟩
   invFun y :=
-    ⟨y.1 p, ⟨Finsupp.erase p y.1, fun q hq ↦ by
+    ⟨y.val p, ⟨Finsupp.erase p y.val, fun q hq ↦ by
       rw [Finsupp.support_erase] at hq
-      exact (Finset.mem_insert.mp (y.2 (Finset.mem_of_mem_erase hq))).resolve_left
+      exact (Finset.mem_insert.mp (y.property (Finset.mem_of_mem_erase hq))).resolve_left
         (Finset.ne_of_mem_erase hq)⟩⟩
   left_inv x := by
     rcases x with ⟨k, ⟨e, he⟩⟩
@@ -478,7 +483,7 @@ private noncomputable def splitInsertEquiv {P : Set ℝ} [DecidableEq P] (p : P)
       · simp [hqp]
   right_inv y := by
     ext q
-    change (Finsupp.single p (y.1 p) + Finsupp.erase p y.1) q = y.1 q
+    change (Finsupp.single p (y.val p) + Finsupp.erase p y.val) q = y.val q
     rw [Finsupp.single_add_erase]
 
 private lemma summable_norm_eulerTerm {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ}
@@ -491,8 +496,8 @@ private lemma summable_norm_eulerTerm {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ
 
 private lemma hasSum_eulerTerm_suppSub {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ}
     (hs : zetaAbscissa P < s.re) (F : Finset P) :
-    HasSum (fun e : {e : P →₀ ℕ // e.support ⊆ F} ↦ eulerTerm P s e.1)
-      (∏ p ∈ F, (1 - (p.1 : ℂ) ^ (-s))⁻¹) := by
+    HasSum (fun e : {e : P →₀ ℕ // e.support ⊆ F} ↦ eulerTerm P s e.val)
+      (∏ p ∈ F, (1 - (p.val : ℂ) ^ (-s))⁻¹) := by
   classical
   have hsum_norm := summable_norm_eulerTerm hP hs
   induction F using Finset.induction_on with
@@ -505,19 +510,19 @@ private lemma hasSum_eulerTerm_suppSub {P : Set ℝ} (hP : IsPrimeSet P) {s : �
         right_inv := fun ⟨e, he⟩ ↦ Subtype.ext <| Finsupp.ext fun p ↦
           (Finsupp.notMem_support_iff.mp fun hp ↦ Finset.notMem_empty p (he hp)).symm }
     rw [← uEquiv.hasSum_iff]
-    have hfun : ((fun e : {e : P →₀ ℕ // e.support ⊆ (∅ : Finset P)} ↦ eulerTerm P s e.1) ∘
+    have hfun : ((fun e : {e : P →₀ ℕ // e.support ⊆ (∅ : Finset P)} ↦ eulerTerm P s e.val) ∘
         uEquiv) = fun _ : Unit ↦ (1 : ℂ) := funext fun _ ↦ eulerTerm_zero P s
     rw [hfun]; simp
   | @insert p F hp ih =>
     rw [Finset.prod_insert hp, ← (splitInsertEquiv p F hp).hasSum_iff]
-    have hlt1 : ‖(p.1 : ℂ) ^ (-s)‖ < 1 := norm_prime_cpow_neg_lt_one hP hs p
-    have hgeom_norm : Summable (fun k : ℕ ↦ ‖((p.1 : ℂ) ^ (-s)) ^ k‖) := by
+    have hlt1 : ‖(p.val : ℂ) ^ (-s)‖ < 1 := norm_prime_cpow_neg_lt_one hP hs p
+    have hgeom_norm : Summable (fun k : ℕ ↦ ‖((p.val : ℂ) ^ (-s)) ^ k‖) := by
       simp_rw [norm_pow]; exact summable_geometric_of_lt_one (norm_nonneg _) hlt1
-    have hgeom : HasSum (fun k : ℕ ↦ ((p.1 : ℂ) ^ (-s)) ^ k) (1 - (p.1 : ℂ) ^ (-s))⁻¹ :=
+    have hgeom : HasSum (fun k : ℕ ↦ ((p.val : ℂ) ^ (-s)) ^ k) (1 - (p.val : ℂ) ^ (-s))⁻¹ :=
       hasSum_geometric_of_norm_lt_one hlt1
     refine (hgeom.mul ih (summable_mul_of_summable_norm hgeom_norm (hsum_norm.subtype _))).congr_fun
       fun ⟨k, ⟨e, _⟩⟩ ↦ ?_
-    change eulerTerm P s (Finsupp.single p k + e) = ((p.1 : ℂ) ^ (-s)) ^ k * eulerTerm P s e
+    change eulerTerm P s (Finsupp.single p k + e) = ((p.val : ℂ) ^ (-s)) ^ k * eulerTerm P s e
     rw [eulerTerm_add hP, eulerTerm_single hP]
 
 /-- **Euler product for `PaperLib.Beurling.zeta` (`HasProd` form).**
@@ -525,7 +530,7 @@ For any Beurling prime set $P$ and $\mathrm{Re}(s) > \sigma_c(\zeta_P)$, the pro
 $\prod_{p \in P} (1 - p^{-s})^{-1}$ converges unconditionally to $\zeta_P(s)$. -/
 theorem hasProd_eulerProduct {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ}
     (hs : zetaAbscissa P < s.re) :
-    HasProd (fun p : P ↦ (1 - (p.1 : ℂ) ^ (-s))⁻¹) (zeta P s) := by
+    HasProd (fun p : P ↦ (1 - (p.val : ℂ) ^ (-s))⁻¹) (zeta P s) := by
   classical
   let expEquiv : (P →₀ ℕ) ≃ integers P :=
     Multiplicative.ofAdd.trans (factorizationMulEquiv hP).toEquiv
@@ -538,15 +543,15 @@ theorem hasProd_eulerProduct {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ}
   obtain ⟨E₀, hE₀⟩ := Metric.tendsto_atTop.mp hsum_norm.hasSum ε hε
   refine ⟨E₀.biUnion Finsupp.support, fun F hF ↦ ?_⟩
   let S_F : Set (P →₀ ℕ) := {e : P →₀ ℕ | e.support ⊆ F}
-  have hprod_eq : ∏ p ∈ F, (1 - (p.1 : ℂ) ^ (-s))⁻¹ = ∑' e : S_F, eulerTerm P s e.1 :=
+  have hprod_eq : ∏ p ∈ F, (1 - (p.val : ℂ) ^ (-s))⁻¹ = ∑' e : S_F, eulerTerm P s e.val :=
     (hasSum_eulerTerm_suppSub hP hs F).tsum_eq.symm
   have hE₀_sub : ∀ e ∈ E₀, e ∈ S_F := fun e he ↦
     (Finset.subset_biUnion_of_mem Finsupp.support he).trans hF
-  have hsum_le : ∑ e ∈ E₀, ‖eulerTerm P s e‖ ≤ ∑' e : S_F, ‖eulerTerm P s e.1‖ := by
+  have hsum_le : ∑ e ∈ E₀, ‖eulerTerm P s e‖ ≤ ∑' e : S_F, ‖eulerTerm P s e.val‖ := by
     rw [← Finset.sum_subtype_of_mem (fun e : P →₀ ℕ ↦ ‖eulerTerm P s e‖) hE₀_sub]
     exact (hsum_norm.subtype _).sum_le_tsum _ (fun _ _ ↦ norm_nonneg _)
-  have htail_norm : (∑' e : ↑S_Fᶜ, ‖eulerTerm P s e.1‖) =
-      (∑' e : P →₀ ℕ, ‖eulerTerm P s e‖) - ∑' e : S_F, ‖eulerTerm P s e.1‖ := by
+  have htail_norm : (∑' e : ↑S_Fᶜ, ‖eulerTerm P s e.val‖) =
+      (∑' e : P →₀ ℕ, ‖eulerTerm P s e‖) - ∑' e : S_F, ‖eulerTerm P s e.val‖ := by
     linarith [hsum_norm.tsum_subtype_add_tsum_subtype_compl S_F]
   have hE₀_close : (∑' e : P →₀ ℕ, ‖eulerTerm P s e‖) - ∑ e ∈ E₀, ‖eulerTerm P s e‖ < ε := by
     have hd := hE₀ E₀ Finset.Subset.rfl
@@ -554,9 +559,9 @@ theorem hasProd_eulerProduct {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ}
     rwa [dist_eq_norm, norm_sub_rev, Real.norm_of_nonneg (sub_nonneg.mpr hle_tot)] at hd
   rw [dist_eq_norm, hprod_eq, hzeta_eq, norm_sub_rev,
     ← hsum_norm.of_norm.tsum_subtype_add_tsum_subtype_compl S_F, add_sub_cancel_left]
-  calc ‖∑' e : ↑S_Fᶜ, eulerTerm P s e.1‖
-      ≤ ∑' e : ↑S_Fᶜ, ‖eulerTerm P s e.1‖ := norm_tsum_le_tsum_norm (hsum_norm.subtype _)
-    _ = (∑' e : P →₀ ℕ, ‖eulerTerm P s e‖) - ∑' e : S_F, ‖eulerTerm P s e.1‖ := htail_norm
+  calc ‖∑' e : ↑S_Fᶜ, eulerTerm P s e.val‖
+      ≤ ∑' e : ↑S_Fᶜ, ‖eulerTerm P s e.val‖ := norm_tsum_le_tsum_norm (hsum_norm.subtype _)
+    _ = (∑' e : P →₀ ℕ, ‖eulerTerm P s e‖) - ∑' e : S_F, ‖eulerTerm P s e.val‖ := htail_norm
     _ ≤ (∑' e : P →₀ ℕ, ‖eulerTerm P s e‖) - ∑ e ∈ E₀, ‖eulerTerm P s e‖ := by linarith
     _ < ε := hE₀_close
 
@@ -564,12 +569,12 @@ theorem hasProd_eulerProduct {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ}
 $\{\mathrm{Re}(s) > \sigma_c(\zeta_P)\}$. -/
 theorem multipliable_eulerProduct {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ}
     (hs : zetaAbscissa P < s.re) :
-    Multipliable (fun p : P ↦ (1 - (p.1 : ℂ) ^ (-s))⁻¹) :=
+    Multipliable (fun p : P ↦ (1 - (p.val : ℂ) ^ (-s))⁻¹) :=
   (hasProd_eulerProduct hP hs).multipliable
 
 /-- Euler product for `PaperLib.Beurling.zeta` (`tprod` form). -/
 theorem zeta_eq_tprod {P : Set ℝ} (hP : IsPrimeSet P) {s : ℂ} (hs : zetaAbscissa P < s.re) :
-    zeta P s = ∏' p : P, (1 - (p.1 : ℂ) ^ (-s))⁻¹ :=
+    zeta P s = ∏' p : P, (1 - (p.val : ℂ) ^ (-s))⁻¹ :=
   (hasProd_eulerProduct hP hs).tprod_eq.symm
 
 /-- Sequence `HasProd` form of the Beurling Euler product. -/
@@ -605,7 +610,7 @@ private lemma mul_zeta_tsum_moebius_eq_one {P : Set ℝ} (hP : IsPrimeSet P) {s 
       induction F using Finset.induction_on with
       | empty => simp [sqfreeExp]
       | @insert a t ha ih =>
-        simp only [sqfreeExp, Finset.sum_insert ha, Finsupp.coe_add, Pi.add_apply,
+        simp only [sqfreeExp, Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply,
           Finset.mem_insert] at ih ⊢
         rw [ih]; rcases eq_or_ne q a with rfl | hqa <;> simp [*]
   have hsq_supp : ∀ F : Finset P, (sqfreeExp F).support = F := fun F ↦ by ext q; simp [hsq_apply]
@@ -629,24 +634,24 @@ private lemma mul_zeta_tsum_moebius_eq_one {P : Set ℝ} (hP : IsPrimeSet P) {s 
     have hmoeb : moebius P ν = 0 := by
       rw [moebius_eq_of_isPrimeSet hP]; simp only [e, hnot_le, ↓reduceIte]
     simp [f, hmoeb]
-  have hf_comp : ∀ F : Finset P, f (sqfreeMap F) = ∏ p ∈ F, (-(p.1 : ℂ) ^ (-s)) := fun F ↦ by
+  have hf_comp : ∀ F : Finset P, f (sqfreeMap F) = ∏ p ∈ F, (-(p.val : ℂ) ^ (-s)) := fun F ↦ by
     have hmoeb : moebius P (sqfreeMap F) = (-1 : ℂ) ^ F.card := by
       rw [moebius_eq_of_isPrimeSet hP]; simp only [hsq_symm, hsq_supp]
       exact ite_eq_left fun p hp ↦ by simp [hsq_apply, hp]
-    have hcoe : (sqfreeMap F : ℝ) = ∏ p ∈ F, p.1 := by
+    have hcoe : (sqfreeMap F : ℝ) = ∏ p ∈ F, p.val := by
       simp only [sqfreeMap, coe_factorizationMap, Finsupp.prod, hsq_supp]
       exact Finset.prod_congr rfl fun p hp ↦ by rw [hsq_apply, ite_eq_left hp, pow_one]
-    simp only [f, hmoeb, hcoe, ofReal_finset_prod_cpow_of_pos F (fun p : P ↦ p.1)
-      (fun p _ ↦ zero_lt_one.trans (hP.one_lt p.2)) (-s), Finset.prod_neg]
+    simp only [f, hmoeb, hcoe, ofReal_finset_prod_cpow_of_pos F (fun p : P ↦ p.val)
+      (fun p _ ↦ zero_lt_one.trans (hP.one_lt p.property)) (-s), Finset.prod_neg]
   have hsum_f : HasSum f (∑' ν : integers P, f ν) :=
     (summable_norm_moebius_mul_cpow_neg hP hs).of_norm.hasSum
   have hsum_finset :
-      HasSum (fun F : Finset P ↦ ∏ p ∈ F, (-(p.1 : ℂ) ^ (-s))) (∑' ν : integers P, f ν) :=
+      HasSum (fun F : Finset P ↦ ∏ p ∈ F, (-(p.val : ℂ) ^ (-s))) (∑' ν : integers P, f ν) :=
     (hsq_inj.hasSum_iff hf_outside).mpr hsum_f |>.congr_fun fun F ↦ (hf_comp F).symm
-  have hprod_inv : HasProd (fun p : P ↦ 1 - (p.1 : ℂ) ^ (-s)) (∑' ν : integers P, f ν) := by
+  have hprod_inv : HasProd (fun p : P ↦ 1 - (p.val : ℂ) ^ (-s)) (∑' ν : integers P, f ν) := by
     simpa only [sub_eq_add_neg] using hasProd_one_add_of_hasSum_prod hsum_finset
   have hfun_one :
-      (fun p : P ↦ (1 - (p.1 : ℂ) ^ (-s)) * (1 - (p.1 : ℂ) ^ (-s))⁻¹) = fun _ : P ↦ 1 :=
+      (fun p : P ↦ (1 - (p.val : ℂ) ^ (-s)) * (1 - (p.val : ℂ) ^ (-s))⁻¹) = fun _ : P ↦ 1 :=
     funext fun p ↦ mul_inv_cancel₀ (one_sub_prime_cpow_neg_ne_zero hP hs p)
   exact (hprod_inv.mul (hasProd_eulerProduct hP hs)).unique (hfun_one.symm ▸ hasProd_one)
 
@@ -695,7 +700,7 @@ theorem genDirichletSum_moebius {P : Set ℝ} (hP : IsPrimeSet P) (hne : P.Nonem
   simp only [RelIso.coe_fn_toEquiv, genDirichletTerm_zetaFreqSeq hP hne _ s n,
     coe_integerOrderIsoNat_apply]
 
-/-! ### 4. Finite Prime Deletion (`\label{prop:beurling-zeta-euler}`(iii)) -/
+/-! ### 4. Finite Prime Deletion ( (iii)) -/
 
 /-- **Finite prime deletion identity.**
 Removing a finite subset $S \subseteq P$ of Beurling primes multiplies $\zeta_P(s)$ by the finite
@@ -707,20 +712,21 @@ theorem zeta_sdiff_finset {P : Set ℝ} (hP : IsPrimeSet P) {S : Finset ℝ}
   have hP' : IsPrimeSet (P \ (S : Set ℝ)) := hP.mono Set.sdiff_subset
   have hs' : zetaAbscissa (P \ (S : Set ℝ)) < s.re :=
     (zetaAbscissa_mono Set.sdiff_subset).trans_lt hs
-  let f : P → ℂ := fun p ↦ (1 - (p.1 : ℂ) ^ (-s))⁻¹
+  let f : P → ℂ := fun p ↦ (1 - (p.val : ℂ) ^ (-s))⁻¹
   let S_P : Finset P := S.subtype (· ∈ P)
   let complEquiv : ↑(S_P : Set P)ᶜ ≃ ↑(P \ (S : Set ℝ)) :=
     { toFun := fun q ↦
-        ⟨q.1.1, ⟨q.1.2, fun hxS ↦ q.2 (Finset.mem_coe.mpr (Finset.mem_subtype.mpr hxS))⟩⟩
-      invFun := fun q ↦ ⟨⟨q.1, q.2.1⟩, fun hxS ↦
-        q.2.2 ((Finset.mem_subtype (p := (· ∈ P))).mp (Finset.mem_coe.mp hxS))⟩
+        ⟨q.val.val, ⟨q.val.property, fun hxS ↦ q.property (Finset.mem_coe.mpr
+            (Finset.mem_subtype.mpr hxS))⟩⟩
+      invFun := fun q ↦ ⟨⟨q.val, q.property.1⟩, fun hxS ↦
+        q.property.2 ((Finset.mem_subtype (p := (· ∈ P))).mp (Finset.mem_coe.mp hxS))⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hp_compl : HasProd (f ∘ (↑) : ↑(S_P : Set P)ᶜ → ℂ) (zeta (P \ (S : Set ℝ)) s) :=
     complEquiv.hasProd_iff.mpr (hasProd_eulerProduct hP' hs')
   have hmul_eq : (∏ q ∈ S_P, f q) * zeta (P \ (S : Set ℝ)) s = zeta P s :=
     ((S_P.hasProd f).mul_compl hp_compl).unique (hasProd_eulerProduct hP hs)
   have hfin_prod : ∏ q ∈ S_P, f q = (∏ p ∈ S, (1 - (p : ℂ) ^ (-s)))⁻¹ := by
-    change (∏ q ∈ S.subtype (· ∈ P), (1 - (q.1 : ℂ) ^ (-s))⁻¹) = _
+    change (∏ q ∈ S.subtype (· ∈ P), (1 - (q.val : ℂ) ^ (-s))⁻¹) = _
     rw [Finset.prod_subtype_of_mem (fun p : ℝ ↦ (1 - (p : ℂ) ^ (-s))⁻¹) (fun x hx ↦ hS hx),
       Finset.prod_inv_distrib]
   have hprod_ne : ∏ p ∈ S, (1 - (p : ℂ) ^ (-s)) ≠ 0 :=
@@ -738,7 +744,7 @@ theorem zeta_sdiff_singleton {P : Set ℝ} (hP : IsPrimeSet P) {p : ℝ} (hp : p
     zeta (P \ {p}) s = zeta P s * (1 - (p : ℂ) ^ (-s)) := by
   simpa using zeta_sdiff_finset hP (S := {p}) (by simpa using hp) hs
 
-/-! ### 5. Log-Ratio Prime Sequence Comparison (`\label{prop:beurling-zeta-euler}`(iv)) -/
+/-! ### 5. Log-Ratio Prime Sequence Comparison ( (iv)) -/
 
 private noncomputable def seqExpEquiv {q : ℕ → ℝ} (hq : IsPrimeSeq q) :
     (ℕ →₀ ℕ) ≃ integers (Set.range q) :=
@@ -765,8 +771,8 @@ private lemma rpow_seqExpEquiv_le_of_log_le {q q' : ℕ → ℝ} (hq : IsPrimeSe
     (hq' : IsPrimeSeq q') {C : ℝ} (hC : 0 < C)
     (hlog : ∀ n : ℕ, Real.log (q n) ≤ C * Real.log (q' n)) {σ : ℝ} (hσ : 0 < σ) (e : ℕ →₀ ℕ) :
     (seqExpEquiv hq' e : ℝ) ^ (-σ) ≤ (seqExpEquiv hq e : ℝ) ^ (-(σ / C)) := by
-  have hpos := hq.isPrimeSet_range.pos_of_mem_integers (seqExpEquiv hq e).2
-  have hpos' := hq'.isPrimeSet_range.pos_of_mem_integers (seqExpEquiv hq' e).2
+  have hpos := hq.isPrimeSet_range.pos_of_mem_integers (seqExpEquiv hq e).property
+  have hpos' := hq'.isPrimeSet_range.pos_of_mem_integers (seqExpEquiv hq' e).property
   have hsum_log : Real.log (seqExpEquiv hq e : ℝ) ≤ C * Real.log (seqExpEquiv hq' e : ℝ) := by
     rw [log_coe_seqExpEquiv hq e, log_coe_seqExpEquiv hq' e, Finset.mul_sum]
     refine Finset.sum_le_sum fun n _ ↦ ?_
@@ -782,7 +788,8 @@ private lemma summable_integers_rpow_of_lt {P : Set ℝ} (hP : IsPrimeSet P) {τ
     Summable (fun ν : integers P ↦ (ν : ℝ) ^ (-τ)) := by
   have hs_re : zetaAbscissa P < (((τ : ℝ) : ℂ).re : EReal) := by simpa using habsc
   refine (summable_norm_integers_cpow_neg hP hs_re).congr fun ν ↦ ?_
-  rw [Complex.norm_cpow_eq_rpow_re_of_pos (hP.pos_of_mem_integers ν.2), neg_re, Complex.ofReal_re]
+  rw [Complex.norm_cpow_eq_rpow_re_of_pos
+      (hP.pos_of_mem_integers ν.property), neg_re, Complex.ofReal_re]
 
 /-- If $\log q_n \le C \log q'_n$ with $C > 0$, then for every $\sigma > 0$ with
 $\sigma_c(\zeta_q) < \sigma / C$, the real Beurling zeta series for $q'$ is summable at $\sigma$. -/
@@ -795,7 +802,7 @@ theorem summable_integers_rpow_of_log_le {q q' : ℕ → ℝ} (hq : IsPrimeSeq q
     (f := fun ν : integers (Set.range q) ↦ (ν : ℝ) ^ (-(σ / C)))).mpr
     (summable_integers_rpow_of_lt hq.isPrimeSet_range habsc)
   have hsum_exp' := hsum_exp.of_nonneg_of_le (fun e ↦ Real.rpow_nonneg
-    (hq'.isPrimeSet_range.pos_of_mem_integers (seqExpEquiv hq' e).2).le _)
+    (hq'.isPrimeSet_range.pos_of_mem_integers (seqExpEquiv hq' e).property).le _)
     (rpow_seqExpEquiv_le_of_log_le hq hq' hC hlog hσ)
   exact ((seqExpEquiv hq').summable_iff
     (f := fun ν : integers (Set.range q') ↦ (ν : ℝ) ^ (-σ))).mp hsum_exp'
@@ -843,7 +850,7 @@ private lemma re_zeta_ofReal_eq_tsum {P : Set ℝ} (hP : IsPrimeSet P) {σ : ℝ
   rw [zeta_eq_tsum hP hs_re]
   have hterm : (fun ν : integers P ↦ ((ν : ℝ) : ℂ) ^ (-(σ : ℂ))) =
       fun ν : integers P ↦ (((ν : ℝ) ^ (-σ) : ℝ) : ℂ) := by
-    ext ν; rw [Complex.ofReal_cpow (hP.pos_of_mem_integers ν.2).le, Complex.ofReal_neg]
+    ext ν; rw [Complex.ofReal_cpow (hP.pos_of_mem_integers ν.property).le, Complex.ofReal_neg]
   rw [hterm, ← Complex.ofReal_tsum, Complex.ofReal_re]
 
 /-- Real-part inequality `(zeta (Set.range q') σ).re ≤ (zeta (Set.range q) (σ / C)).re` under
@@ -918,11 +925,12 @@ theorem zetaAbscissa_singleton {p : ℝ} (hp : 1 < p) :
       fun _ ↦ (Set.finite_singleton p).subset Set.inter_subset_left,
       linearIndependent_iff'.mpr fun s g hsum q₀ hq₀ ↦ by
         have hsub : ∀ q : ({p} : Set ℝ), q = q₀ := fun q ↦
-          Subtype.ext ((Set.mem_singleton_iff.mp q.2).trans (Set.mem_singleton_iff.mp q₀.2).symm)
+          Subtype.ext ((Set.mem_singleton_iff.mp q.property).trans
+              (Set.mem_singleton_iff.mp q₀.property).symm)
         have hs_eq : s = {q₀} := Finset.ext fun q ↦
           ⟨fun _ ↦ Finset.mem_singleton.mpr (hsub q),
             fun hq ↦ (Finset.mem_singleton.mp hq) ▸ hq₀⟩
-        rw [hs_eq, Finset.sum_singleton, Rat.smul_def, Set.mem_singleton_iff.mp q₀.2] at hsum
+        rw [hs_eq, Finset.sum_singleton, Rat.smul_def, Set.mem_singleton_iff.mp q₀.property] at hsum
         exact Rat.cast_eq_zero.mp (mul_eq_zero.mp hsum |>.resolve_right (Real.log_pos hp).ne')⟩
   have hpow_mem : ∀ x ∈ integers ({p} : Set ℝ), ∃ k : ℕ, p ^ k = x := fun x hx ↦ by
     rw [mem_integers_iff] at hx

@@ -50,6 +50,12 @@ and establishes its exact asymptotic equivalence under standard Lean axioms in t
 
 * Watson, *A Treatise on the Theory of Bessel Functions*, Cambridge University Press (1944),
   Chapter VIII, Section 8.4 (Debye's large-order expansions).
+
+## References
+
+* S. M. Nagiyev, A. M. Jafarova, E. I. Jafarov, *The Wigner function of a semiconfined harmonic
+  oscillator model with a position-dependent effective mass*, arXiv:2302.12673 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

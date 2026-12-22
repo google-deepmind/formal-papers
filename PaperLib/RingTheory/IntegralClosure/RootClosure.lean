@@ -50,6 +50,10 @@ is closed under extracting roots of homogeneous elements.
   `GradedAlgebra.zmodTwoNilpotent_mem_rootClosureUnion_bot`: concrete examples and a
   $\mathbb{Z}/2\mathbb{Z}$-graded counterexample showing the necessity of the
   $\mathbb{N}$-grading hypothesis.
+
+## References
+
+* Joey Forsman, *Root closure of ideals*, arXiv:2210.11979 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -642,7 +646,7 @@ private lemma pow_mul_pow_mem_of_isIntegral {R σ : Type*} [CommRing R]
       have hid : i < d := Finset.mem_range.mp hi
       have hmul : a ^ (d * N) * ((P.coeff i : MvPolynomial σ R) * x ^ (i + (e - d))) =
           (P.coeff i : MvPolynomial σ R) * (a ^ (d * N) * x ^ (i + (e - d))) := by ring
-      exact hmul ▸ S.mul_mem (P.coeff i).2 (ih _ (by omega))
+      exact hmul ▸ S.mul_mem (P.coeff i).property (ih _ (by omega))
 
 private lemma exists_pow_mul_mem_of_forall_vars {R : Type*} [CommRing R] {n : ℕ}
     {S : Subring (MvPolynomial (Fin n) R)} (hC : ∀ r : R, MvPolynomial.C r ∈ S)
@@ -754,7 +758,7 @@ private lemma roitman_mvPolynomial_pow_X_zero_mul_mem (p : ℕ) {m : ℕ}
     · subst hk0; exact ⟨0, by simpa [X0] using hX0⟩
     · have ih' : ∀ j : Fin (m + 1), j < k → ∃ N : ℕ, X0 ^ N * X j ∈ C :=
         fun j hj ↦ ih j.val (hkv ▸ hj) j rfl
-      choose Nof hNof using fun j : {j : Fin (m + 1) // j < k} ↦ ih' j.1 j.2
+      choose Nof hNof using fun j : {j : Fin (m + 1) // j < k} ↦ ih' j.val j.property
       let Nmax : ℕ := Finset.univ.sup Nof
       have hNmax : ∀ j : Fin (m + 1), j < k → X0 ^ Nmax * X j ∈ C := fun j hj ↦ by
         have hle : Nof ⟨j, hj⟩ ≤ Nmax :=
@@ -966,7 +970,7 @@ private lemma roitman_mvPolynomial_int (p : ℕ) (hp : p.Prime) {n : ℕ}
     rw [MvPolynomial.map_C, map_pow, map_natCast]
   have hsurj : ∀ r : R_p, ∃ (k : ℕ) (a : ℤ), (p : R_p) ^ k * r = φ a := fun r ↦ by
     obtain ⟨⟨a, m⟩, hm⟩ := IsLocalization.surj (Submonoid.powers (p : ℤ)) r
-    obtain ⟨k, hk⟩ := (Submonoid.mem_powers_iff _ _).mp m.2
+    obtain ⟨k, hk⟩ := (Submonoid.mem_powers_iff _ _).mp m.property
     refine ⟨k, a, ?_⟩
     rw [mul_comm, show (p : R_p) = φ (p : ℤ) from (map_natCast φ p).symm, ← map_pow, hk]; exact hm
   have hclear : ∀ g : MvPolynomial (Fin n) R_p, ∃ (s : ℕ) (g₀ : MvPolynomial (Fin n) ℤ),

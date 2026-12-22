@@ -33,6 +33,10 @@ spectral expanders of every prescribed spectral ratio `ε > 0` and relative dens
   prescribed minimum degree `d₀ ≤ d`.
 * `SimpleGraph.isSpectralExpander_of_mulVec_norm_le_witness`,
   `SimpleGraph.exists_isSpectralExpander_family_witness`: concrete `[Nontrivial]` witnesses.
+
+## References
+
+* Noga Alon, *Connectivity Graph-Codes*, arXiv:2308.07653 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,10 +302,10 @@ private noncomputable def ggCyclicGraph (m t s : ℕ) (ht : t % 2 = 1)
   let eH : Fin k ≃ ↥(ggHalfWords t) :=
     (Fintype.equivFinOfCardEq (α := ↥(ggHalfWords t))
       (by rw [Fintype.card_coe, card_ggHalfWords ht])).symm
-  let wordOf : Fin k → (Fin t → Fin 8) := fun j ↦ (eH j).1
+  let wordOf : Fin k → (Fin t → Fin 8) := fun j ↦ (eH j).val
   let step : Fin k × Fin s → ZMod R := fun ji ↦
     (if η (finProdFinEquiv ji) then (1 : ZMod R) else -1) *
-      (((σ (finProdFinEquiv ji)).1 + 1 : ℕ) : ZMod R)
+      (((σ (finProdFinEquiv ji)).val + 1 : ℕ) : ZMod R)
   let gen : (Fin k × Fin s) × Bool → (ZMod m × ZMod m) × ZMod R →
       (ZMod m × ZMod m) × ZMod R := fun idx u ↦
     if idx.2 then
@@ -323,12 +327,12 @@ private noncomputable def ggCyclicGraph (m t s : ℕ) (ht : t % 2 = 1)
       have h2 := congrArg Prod.snd h
       have hstep_ne : step ji ≠ 0 := by
         dsimp [step]
-        have hnz2 : (((σ (finProdFinEquiv ji)).1 + 1 : ℕ) : ZMod R) ≠ 0 := by
+        have hnz2 : (((σ (finProdFinEquiv ji)).val + 1 : ℕ) : ZMod R) ≠ 0 := by
           intro hz
           have hval := congrArg ZMod.val hz
           rw [ZMod.val_natCast, ZMod.val_zero] at hval
-          have hlt : (σ (finProdFinEquiv ji)).1 + 1 < R := by
-            have := (σ (finProdFinEquiv ji)).2
+          have hlt : (σ (finProdFinEquiv ji)).val + 1 < R := by
+            have := (σ (finProdFinEquiv ji)).isLt
             dsimp [R, M, k] at *; omega
           rw [Nat.mod_eq_of_lt hlt] at hval; omega
         cases hη : η (finProdFinEquiv ji) <;>
@@ -351,7 +355,7 @@ private lemma ggCyclicGraph_isSpectralExpander {m t s : ℕ} [NeZero m]
     (hfourier : ∀ (j : Fin (8 ^ t / 2)) (ξ : ZMod (2 * ((8 ^ t / 2) * s) + 1)), ξ ≠ 0 →
       ‖∑ i : Fin s, zExp (2 * ((8 ^ t / 2) * s) + 1)
         (ξ * ((if η (finProdFinEquiv (j, i)) then (1 : ZMod (2 * ((8 ^ t / 2) * s) + 1)) else -1) *
-          (((σ (finProdFinEquiv (j, i))).1 + 1 : ℕ) :
+          (((σ (finProdFinEquiv (j, i))).val + 1 : ℕ) :
             ZMod (2 * ((8 ^ t / 2) * s) + 1))))‖ < (ε / 2) * s) :
     (ggCyclicGraph m t s ht σ η).IsSpectralExpander (2 * ((8 ^ t / 2) * s))
       (ε * (2 * ((8 ^ t / 2) * s) : ℕ)) := by
@@ -368,10 +372,10 @@ private lemma ggCyclicGraph_isSpectralExpander {m t s : ℕ} [NeZero m]
   let eH : Fin k ≃ ↥(ggHalfWords t) :=
     (Fintype.equivFinOfCardEq (α := ↥(ggHalfWords t))
       (by rw [Fintype.card_coe, card_ggHalfWords ht])).symm
-  let wordOf : Fin k → (Fin t → Fin 8) := fun j ↦ (eH j).1
+  let wordOf : Fin k → (Fin t → Fin 8) := fun j ↦ (eH j).val
   let step : Fin k × Fin s → ZMod R := fun ji ↦
     (if η (finProdFinEquiv ji) then (1 : ZMod R) else -1) *
-      (((σ (finProdFinEquiv ji)).1 + 1 : ℕ) : ZMod R)
+      (((σ (finProdFinEquiv ji)).val + 1 : ℕ) : ZMod R)
   let shift : (Fin k × Fin s) × Bool → ZMod R := fun idx ↦
     if idx.2 then step idx.1 else -step idx.1
   let gen : (Fin k × Fin s) × Bool → (ZMod m × ZMod m) × ZMod R →
@@ -382,31 +386,31 @@ private lemma ggCyclicGraph_isSpectralExpander {m t s : ℕ} [NeZero m]
       (ggPowPerm m t (ggPowInv t (wordOf idx.1.1)) u.1, u.2 - step idx.1)
   have hshift_inj : Function.Injective shift := by
     have habs_val : ∀ ji : Fin k × Fin s,
-        (step ji = (((σ (finProdFinEquiv ji)).1 + 1 : ℕ) : ZMod R)) ∨
-        (step ji = -(((σ (finProdFinEquiv ji)).1 + 1 : ℕ) : ZMod R)) := fun ji ↦ by
+        (step ji = (((σ (finProdFinEquiv ji)).val + 1 : ℕ) : ZMod R)) ∨
+        (step ji = -(((σ (finProdFinEquiv ji)).val + 1 : ℕ) : ZMod R)) := fun ji ↦ by
       dsimp [step]
       cases η (finProdFinEquiv ji)
       · exact Or.inr (by simp)
       · exact Or.inl (by simp)
     have hneg_ne : ∀ a b : Fin M,
-        ((a.1 + 1 : ℕ) : ZMod R) ≠ -((b.1 + 1 : ℕ) : ZMod R) := fun a b h ↦ by
-      have h0 : (((a.1 + 1) + (b.1 + 1) : ℕ) : ZMod R) = 0 := by
+        ((a.val + 1 : ℕ) : ZMod R) ≠ -((b.val + 1 : ℕ) : ZMod R) := fun a b h ↦ by
+      have h0 : (((a.val + 1) + (b.val + 1) : ℕ) : ZMod R) = 0 := by
         rw [Nat.cast_add, h, neg_add_cancel]
       have hval := congrArg ZMod.val h0
       rw [ZMod.val_natCast, ZMod.val_zero] at hval
-      have hlt : (a.1 + 1) + (b.1 + 1) < R := by omega
+      have hlt : (a.val + 1) + (b.val + 1) < R := by omega
       rw [Nat.mod_eq_of_lt hlt] at hval; omega
     have hpos_inj : ∀ a b : Fin M,
-        ((a.1 + 1 : ℕ) : ZMod R) = ((b.1 + 1 : ℕ) : ZMod R) → a = b := fun a b h ↦ by
+        ((a.val + 1 : ℕ) : ZMod R) = ((b.val + 1 : ℕ) : ZMod R) → a = b := fun a b h ↦ by
       have hval := congrArg ZMod.val h
       rw [ZMod.val_natCast, ZMod.val_natCast,
-        Nat.mod_eq_of_lt (by omega : a.1 + 1 < R),
-        Nat.mod_eq_of_lt (by omega : b.1 + 1 < R)] at hval
+        Nat.mod_eq_of_lt (by omega : a.val + 1 < R),
+        Nat.mod_eq_of_lt (by omega : b.val + 1 < R)] at hval
       exact Fin.ext (by omega)
     intro ⟨ji₁, b₁⟩ ⟨ji₂, b₂⟩ h
     have hsigned : ∀ (ji : Fin k × Fin s) (b : Bool),
-        (shift (ji, b) = (((σ (finProdFinEquiv ji)).1 + 1 : ℕ) : ZMod R)) ∨
-        (shift (ji, b) = -(((σ (finProdFinEquiv ji)).1 + 1 : ℕ) : ZMod R)) := fun ji b ↦ by
+        (shift (ji, b) = (((σ (finProdFinEquiv ji)).val + 1 : ℕ) : ZMod R)) ∨
+        (shift (ji, b) = -(((σ (finProdFinEquiv ji)).val + 1 : ℕ) : ZMod R)) := fun ji b ↦ by
       cases b <;> rcases habs_val ji with hs1 | hs2
       · exact Or.inr (by simp [shift, hs1])
       · exact Or.inl (by simp [shift, hs2])
@@ -426,8 +430,8 @@ private lemma ggCyclicGraph_isSpectralExpander {m t s : ℕ} [NeZero m]
       rcases habs_val ji₁ with hs1 | hs2
       · rw [hs1] at hstep2; exact absurd (eq_neg_of_add_eq_zero_left hstep2) (hneg_ne _ _)
       · rw [hs2] at hstep2
-        have hpos2 : (((σ (finProdFinEquiv ji₁)).1 + 1 : ℕ) : ZMod R) =
-            -(((σ (finProdFinEquiv ji₁)).1 + 1 : ℕ) : ZMod R) := by linear_combination -hstep2
+        have hpos2 : (((σ (finProdFinEquiv ji₁)).val + 1 : ℕ) : ZMod R) =
+            -(((σ (finProdFinEquiv ji₁)).val + 1 : ℕ) : ZMod R) := by linear_combination -hstep2
         exact absurd hpos2 (hneg_ne _ _)
     cases b₁ <;> cases b₂
     · rfl

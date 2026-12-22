@@ -6,6 +6,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.SummationFilter
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 
 import PaperLib.Analysis.SpecialFunctions.ComplexDilogarithm
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Real.Pi.Leibniz
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
@@ -73,6 +74,12 @@ Euler-number formula for $\beta(2k + 1)$ at all positive odd integers $2k + 1$:
   `PaperLib.DirichletBeta.dirichletBeta_three`, `PaperLib.DirichletBeta.dirichletBeta_three_re`,
   `PaperLib.DirichletBeta.dirichletBeta_five`, `PaperLib.DirichletBeta.dirichletBeta_five_re`:
   general odd-integer formula in terms of Euler numbers and explicit specializations at $s = 3, 5$.
+
+## References
+
+* Sarth Chavan, Masato Kobayashi, Jorge Layja, *Integral Evaluation of Odd Euler Sums, Multiple
+  $t$-Value $t\left(3,2,\ldots,2\right)$ and Multiple Zeta Value $\zeta(3,2,\ldots,2)$*,
+  arXiv:2111.07097 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

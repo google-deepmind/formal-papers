@@ -62,6 +62,11 @@ codes over an arbitrary field `F`, corresponding to Singleton defect `1` on the 
   `TauCeti.LinearCode.isNMDS_iff_span_col_and_linearIndepOn_col_of_isGeneratorMatrix`.
 * `TauCeti.exists_isNMDS_fin_four`, `TauCeti.exists_isSelfDual_and_isNMDS_fin_four`,
   `TauCeti.exists_isAMDS_and_not_isAMDS_euclideanDual`, `TauCeti.exists_isAMDS_and_not_isNMDS`.
+
+## References
+
+* Zhonghao Liang, Yongkang Wan, Qunying Liao, *On a class of generalized Roth-Lempel codes*,
+  arXiv:2506.03874 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,7 +188,7 @@ private lemma span_col_image_eq_top_iff_forall_eq_zero
   · intro h a ha_mem
     rw [Submodule.mem_euclideanDual_span] at ha_mem
     have hx0 : (enc a : ι → F) = 0 := by
-      refine h (enc a) (enc a).2 fun i his ↦ ?_
+      refine h (enc a) (enc a).property fun i his ↦ ?_
       rw [hG.coe_encodingEquiv_apply hli, Matrix.vecMul_apply, dotProduct_comm]
       exact ha_mem ⟨i, his, rfl⟩
     exact enc.injective (Subtype.ext (by simpa using hx0))
@@ -675,7 +680,7 @@ section Witnesses
 
 private def nmdsWitnessMatrix (F : Type*) [Zero F] [One F] : Matrix (Fin 2) (Fin 4) F :=
   Matrix.of fun (r : Fin 2) (j : Fin 4) ↦
-    if (r = 0 ∧ j.1 < 2) ∨ (r = 1 ∧ 2 ≤ j.1) then 1 else 0
+    if (r = 0 ∧ j.val < 2) ∨ (r = 1 ∧ 2 ≤ j.val) then 1 else 0
 
 private lemma linearIndependent_row_nmdsWitnessMatrix {F : Type*} [Field F] :
     LinearIndependent F (nmdsWitnessMatrix F).row := by

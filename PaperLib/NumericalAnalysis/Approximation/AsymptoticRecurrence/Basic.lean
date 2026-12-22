@@ -38,6 +38,11 @@ power ratios.
   `AsymptoticRecurrence.IsAsymptoticInvPow.pred`,
   `AsymptoticRecurrence.isAsymptoticInvPow_exp_mul_one_sub_inv_rpow`: smooth/analytic
   composition, index-shift invariance, and $(1 - 1/(k + 1))^\alpha e^c$.
+
+## References
+
+* David Levin, *Behaviour Preserving Extensions of Univariate and Bivariate Functions*,
+  arXiv:2410.09423 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -376,9 +381,9 @@ theorem mem_asymptoticInvPowSubalgebra_iff (p : ℕ → ℝ) :
 /-- Formal reciprocal coefficient sequence for a Poincaré asymptotic expansion with `c 0 ≠ 0`. -/
 noncomputable def invAsympCoeff (c : ℕ → ℝ) : ℕ → ℝ
   | 0 => (c 0)⁻¹
-  | n + 1 => -(c 0)⁻¹ * ∑ j : Fin (n + 1), invAsympCoeff c j.1 * c (n + 1 - j.1)
+  | n + 1 => -(c 0)⁻¹ * ∑ j : Fin (n + 1), invAsympCoeff c j.val * c (n + 1 - j.val)
 termination_by n => n
-decreasing_by exact j.2
+decreasing_by exact j.isLt
 
 private lemma sum_invAsympCoeff_mul (c : ℕ → ℝ) (hc0 : c 0 ≠ 0) (m : ℕ) :
     (∑ j ∈ Finset.range (m + 1), invAsympCoeff c j * c (m - j)) = if m = 0 then 1 else 0 := by

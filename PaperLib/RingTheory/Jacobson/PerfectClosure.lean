@@ -326,7 +326,7 @@ instance (priority := 80) instNontrivialOfCharP :
 between `TauCeti.ColimitPerfection R p hR` and Mathlib's `PerfectClosure R p`. -/
 noncomputable def algEquivPerfectClosure :
     TauCeti.ColimitPerfection R p hR ≃ₐ[R] PerfectClosure R p :=
-  AlgEquiv.ofRingEquiv (f := ringEquivPerfectClosure R p hR) (ringEquivPerfectClosure_of R p hR)
+  AlgEquiv.ofCommutes (ringEquivPerfectClosure R p hR) (ringEquivPerfectClosure_of R p hR)
 
 /-- Explicit ring-equivalence projection of `TauCeti.ColimitPerfection.algEquivPerfectClosure`. -/
 @[simp]

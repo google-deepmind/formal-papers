@@ -13,10 +13,10 @@ import TauCeti.Algebra.Module.Projective.Complement
 # Kaplansky's Decomposition and Local-Ring Freeness Theorems
 
 This module establishes Kaplansky's finite free summand lemma over arbitrary (not necessarily
-commutative) local rings, deduces freeness of finitely generated and countably generated projective
-modules over local rings, proves Kaplansky's transfinite decomposition of any projective module over
-an arbitrary ring into countably generated projective summands, and concludes Kaplansky's theorem
-that over any local ring a left module is projective if and only if it is free.
+commutative) local rings, deduces freeness of countably generated projective modules over local
+rings, proves Kaplansky's transfinite decomposition of any projective module over an arbitrary ring
+into countably generated projective summands, and concludes Kaplansky's theorem that over any local
+ring a left module is projective if and only if it is free.
 
 ## Main declarations
 
@@ -24,10 +24,9 @@ that over any local ring a left module is projective if and only if it is free.
   `Module.Projective.exists_isCompl_finite_free_subset`,
   `Module.Projective.exists_isCompl_finite_free_of_finite`: Kaplansky's finite free summand lemma
   for single elements, `Finset`s, and `Set.Finite` subsets of projective modules over local rings.
-- `Module.Projective.free_of_finite_of_isLocalRing`,
-  `Module.Projective.free_of_countable_range_of_isLocalRing`,
-  `Module.Projective.free_of_countable_span_of_isLocalRing`: freeness of finitely generated and
-  countably generated projective modules over (not necessarily commutative) local rings.
+- `Module.Projective.free_of_countable_range_of_isLocalRing`,
+  `Module.Projective.free_of_countable_span_of_isLocalRing`: freeness of countably generated
+  projective modules over (not necessarily commutative) local rings.
 - `Module.Projective.exists_isInternal_countable_projective`,
   `Module.Projective.exists_directSum_countable_projective`: Kaplansky's transfinite decomposition
   of any projective left module over an arbitrary ring into countably generated projective summands.
@@ -36,6 +35,11 @@ that over any local ring a left module is projective if and only if it is free.
 - `Module.Projective.projective_and_not_free_span_one_zero_rat_prod`,
   `Module.Projective.not_projective_and_not_free_quotient_maximalIdeal_localization_two_int`:
   sharpness witnesses over `ℚ × ℚ` and `ℤ_{(2)}`.
+
+## References
+
+* Nathaniel Gallup, *Well-Ordered Flag Spaces as Functors of Points*, arXiv:2112.00327 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +100,7 @@ private theorem support_card_lt_of_shear {ι F : Type*} [AddCommGroup F] [Module
   have hsub : (b'.repr x₀).support ⊆ S.erase k := fun j hj ↦ by
     rw [Finsupp.mem_support_iff] at hj
     have happ : b'.repr x₀ j = ∑ i ∈ S.erase k, (Finsupp.single i (r i) : ι →₀ R) j := by
-      simpa [map_sum] using congrArg (Finsupp.lapply (R := R) j) hrepr
+      simpa [map_sum] using congrArg (FunLike.evalLinearMap R (ι →₀ R) j) hrepr
     by_contra hjS
     exact hj (happ.trans <| Finset.sum_eq_zero fun i hi ↦
       Finsupp.single_eq_of_ne fun h ↦ hjS (h ▸ hi))
@@ -108,27 +112,28 @@ exists an `R`-linear automorphism `U : F ≃ₗ[R] F` sending `b i ↦ e (b i)` 
 `b j ↦ b j` for `j ∉ S`. -/
 private noncomputable def blockTriangularBasisEquiv {ι F : Type*} [AddCommGroup F] [Module R F]
     [DecidableEq ι] (b : Module.Basis ι R F) (e : Module.End R F) (S : Finset ι)
-    (hC : IsUnit (Matrix.of fun i j : S ↦ b.repr (e (b i.1)) j.1)) : F ≃ₗ[R] F := by
-  let C : S → S → R := fun i j ↦ b.repr (e (b i.1)) j.1
+    (hC : IsUnit (Matrix.of fun i j : S ↦ b.repr (e (b i.val)) j.val)) : F ≃ₗ[R] F := by
+  let C : S → S → R := fun i j ↦ b.repr (e (b i.val)) j.val
   let u := hC.unit
   let C_inv : S → S → R := fun i j ↦ (↑u⁻¹ : Matrix S S R) i j
   let tail : S → F := fun k ↦
-    ∑ m ∈ (b.repr (e (b k.1))).support.filter (· ∉ S), b.repr (e (b k.1)) m • b m
+    ∑ m ∈ (b.repr (e (b k.val))).support.filter (· ∉ S), b.repr (e (b k.val)) m • b m
   let U_lin : F →ₗ[R] F := b.constr ℕ fun i ↦ if i ∈ S then e (b i) else b i
   let V_vec : ι → F := fun j ↦
     if hj : j ∈ S then
-      (∑ k : S, C_inv ⟨j, hj⟩ k • b k.1) - ∑ k : S, C_inv ⟨j, hj⟩ k • tail k
+      (∑ k : S, C_inv ⟨j, hj⟩ k • b k.val) - ∑ k : S, C_inv ⟨j, hj⟩ k • tail k
     else b j
   let V_lin : F →ₗ[R] F := b.constr ℕ V_vec
   have hU_apply (i : ι) : U_lin (b i) = if i ∈ S then e (b i) else b i := by simp [U_lin]
   have hV_apply (j : ι) : V_lin (b j) = V_vec j := by simp [V_lin]
-  have heb_split (k : S) : e (b k.1) = (∑ j : S, C k j • b j.1) + tail k := by
-    conv_lhs => rw [show e (b k.1) = ∑ m ∈ (b.repr (e (b k.1))).support, b.repr (e (b k.1)) m • b m
+  have heb_split (k : S) : e (b k.val) = (∑ j : S, C k j • b j.val) + tail k := by
+    conv_lhs => rw [show e (b k.val) =
+        ∑ m ∈ (b.repr (e (b k.val))).support, b.repr (e (b k.val)) m • b m
       by simpa [Finsupp.linearCombination_apply, Finsupp.sum] using
-        (b.linearCombination_repr (e (b k.1))).symm]
+        (b.linearCombination_repr (e (b k.val))).symm]
     rw [← Finset.sum_filter_add_sum_filter_not _ (· ∈ S)]
     refine congrArg (· + tail k) ((Finset.sum_subset (fun m hm ↦ (Finset.mem_filter.mp hm).2)
-      fun m hmS hm ↦ ?_).trans (Finset.sum_attach S fun j ↦ b.repr (e (b k.1)) j • b j).symm)
+      fun m hmS hm ↦ ?_).trans (Finset.sum_attach S fun j ↦ b.repr (e (b k.val)) j • b j).symm)
     rw [Finsupp.notMem_support_iff.mp fun hne ↦ hm (Finset.mem_filter.mpr ⟨hne, hmS⟩), zero_smul]
   have hU_tail (k : S) : U_lin (tail k) = tail k := by
     dsimp only [tail]; rw [map_sum]
@@ -142,12 +147,12 @@ private noncomputable def blockTriangularBasisEquiv {ι F : Type*} [AddCommGroup
   · simp only [LinearMap.comp_apply, LinearMap.id_apply, hV_apply]
     by_cases hj : j ∈ S
     · simp only [V_vec, dite_eq_left hj, map_sub, map_sum, map_smul, hU_tail]
-      have hhead : ∑ k : S, C_inv ⟨j, hj⟩ k • U_lin (b k.1) =
-          (∑ k : S, C_inv ⟨j, hj⟩ k • ∑ m : S, C k m • b m.1) +
+      have hhead : ∑ k : S, C_inv ⟨j, hj⟩ k • U_lin (b k.val) =
+          (∑ k : S, C_inv ⟨j, hj⟩ k • ∑ m : S, C k m • b m.val) +
             ∑ k : S, C_inv ⟨j, hj⟩ k • tail k := by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [hU_apply, ite_eq_left k.2, heb_split k, smul_add]
+        rw [hU_apply, ite_eq_left k.property, heb_split k, smul_add]
       rw [hhead, add_sub_cancel_right]
       simp_rw [Finset.smul_sum, smul_smul]; rw [Finset.sum_comm]
       have hmat : ∀ m : S, ∑ k : S, C_inv ⟨j, hj⟩ k * C k m = (1 : Matrix S S R) ⟨j, hj⟩ m :=
@@ -159,16 +164,17 @@ private noncomputable def blockTriangularBasisEquiv {ι F : Type*} [AddCommGroup
   · simp only [LinearMap.comp_apply, LinearMap.id_apply, hU_apply]
     by_cases hi : i ∈ S
     · rw [ite_eq_left hi]
-      have hsplit_i : e (b i) = (∑ j : S, C ⟨i, hi⟩ j • b j.1) + tail ⟨i, hi⟩ := heb_split ⟨i, hi⟩
+      have hsplit_i : e (b i) = (∑ j : S, C ⟨i, hi⟩ j • b j.val) + tail ⟨i, hi⟩ := heb_split ⟨i, hi⟩
       rw [hsplit_i, map_add, hV_tail ⟨i, hi⟩, map_sum]
-      simp_rw [map_smul, hV_apply, show ∀ j : S, V_vec j.1 =
-          (∑ k : S, C_inv j k • b k.1) - ∑ k : S, C_inv j k • tail k from fun j ↦ dite_eq_left j.2,
+      simp_rw [map_smul, hV_apply, show ∀ j : S, V_vec j.val =
+          (∑ k : S, C_inv j k • b k.val) -
+              ∑ k : S, C_inv j k • tail k from fun j ↦ dite_eq_left j.property,
         smul_sub, Finset.sum_sub_distrib, Finset.smul_sum, smul_smul]
       have hmat : ∀ k : S, ∑ j : S, C ⟨i, hi⟩ j * C_inv j k = (1 : Matrix S S R) ⟨i, hi⟩ k :=
         fun k ↦ by
           have hmul : (Matrix.of fun p q : S ↦ C p q) * (↑u⁻¹ : Matrix S S R) = 1 := u.mul_inv
           simpa [C_inv, Matrix.mul_apply] using congrFun (congrFun hmul ⟨i, hi⟩) k
-      have h1 : (∑ x : S, ∑ k : S, (C ⟨i, hi⟩ x * C_inv x k) • b k.1) = b i := by
+      have h1 : (∑ x : S, ∑ k : S, (C ⟨i, hi⟩ x * C_inv x k) • b k.val) = b i := by
         rw [Finset.sum_comm]; simp_rw [← Finset.sum_smul, hmat, Matrix.one_apply]; simp
       have h2 : (∑ x : S, ∑ k : S, (C ⟨i, hi⟩ x * C_inv x k) • tail k) = tail ⟨i, hi⟩ := by
         rw [Finset.sum_comm]; simp_rw [← Finset.sum_smul, hmat, Matrix.one_apply]; simp
@@ -177,7 +183,7 @@ private noncomputable def blockTriangularBasisEquiv {ι F : Type*} [AddCommGroup
 
 private theorem blockTriangularBasisEquiv_apply_mem {ι F : Type*} [AddCommGroup F] [Module R F]
     [DecidableEq ι] (b : Module.Basis ι R F) (e : Module.End R F) (S : Finset ι)
-    (hC : IsUnit (Matrix.of fun i j : S ↦ b.repr (e (b i.1)) j.1)) {i : ι} (hi : i ∈ S) :
+    (hC : IsUnit (Matrix.of fun i j : S ↦ b.repr (e (b i.val)) j.val)) {i : ι} (hi : i ∈ S) :
     blockTriangularBasisEquiv b e S hC (b i) = e (b i) := by
   simp [blockTriangularBasisEquiv, hi]
 
@@ -189,7 +195,7 @@ private theorem isUnit_coord_matrix_of_min_support [IsLocalRing R] {ι F : Type*
     [AddCommGroup F] [Module R F] [DecidableEq ι] (b : Module.Basis ι R F) (e : Module.End R F)
     {x₀ : F} (hex₀ : e x₀ = x₀)
     (hmin : ∀ b' : Module.Basis ι R F, ((b.repr x₀).support).card ≤ ((b'.repr x₀).support).card) :
-    IsUnit (Matrix.of fun i j : (b.repr x₀).support ↦ b.repr (e (b i.1)) j.1) := by
+    IsUnit (Matrix.of fun i j : (b.repr x₀).support ↦ b.repr (e (b i.val)) j.val) := by
   let S := (b.repr x₀).support
   let r := b.repr x₀
   let c : ι → ι → R := fun i j ↦ b.repr (e (b i)) j
@@ -205,48 +211,53 @@ private theorem isUnit_coord_matrix_of_min_support [IsLocalRing R] {ι F : Type*
       congrArg (fun v ↦ b.repr v ℓ) (hex₀.symm.trans hex)
   refine Matrix.isUnit_of_not_isUnit_one_sub_diag (fun ℓ hu ↦ ?_) (fun k ℓ hkℓ hu ↦ ?_)
   · obtain ⟨w, hw⟩ := hu
-    have hw' : (w : R) = 1 - c ℓ.1 ℓ.1 := hw
-    have hsplit := (Finset.add_sum_erase S (fun i ↦ r i * c i ℓ.1) ℓ.2).symm
-    have hsub : r ℓ.1 * (1 - c ℓ.1 ℓ.1) = ∑ i ∈ S.erase ℓ.1, r i * c i ℓ.1 := by
+    have hw' : (w : R) = 1 - c ℓ.val ℓ.val := hw
+    have hsplit := (Finset.add_sum_erase S (fun i ↦ r i * c i ℓ.val) ℓ.property).symm
+    have hsub : r ℓ.val * (1 - c ℓ.val ℓ.val) = ∑ i ∈ S.erase ℓ.val, r i * c i ℓ.val := by
       rw [mul_sub, mul_one, sub_eq_iff_eq_add', ← hsplit]
-      exact hcoord ℓ.1 ℓ.2
-    let d : ι → R := fun i ↦ c i ℓ.1 * (↑w⁻¹ : R)
-    have hrℓ : r ℓ.1 = ∑ i ∈ S.erase ℓ.1, r i * d i := by
+      exact hcoord ℓ.val ℓ.property
+    let d : ι → R := fun i ↦ c i ℓ.val * (↑w⁻¹ : R)
+    have hrℓ : r ℓ.val = ∑ i ∈ S.erase ℓ.val, r i * d i := by
       calc
-        r ℓ.1 = r ℓ.1 * ((w : R) * (↑w⁻¹ : R)) := by simp
-        _ = (r ℓ.1 * (1 - c ℓ.1 ℓ.1)) * (↑w⁻¹ : R) := by rw [hw', mul_assoc]
-        _ = (∑ i ∈ S.erase ℓ.1, r i * c i ℓ.1) * (↑w⁻¹ : R) := by rw [hsub]
-        _ = ∑ i ∈ S.erase ℓ.1, r i * d i := by
+        r ℓ.val = r ℓ.val * ((w : R) * (↑w⁻¹ : R)) := by simp
+        _ = (r ℓ.val * (1 - c ℓ.val ℓ.val)) * (↑w⁻¹ : R) := by rw [hw', mul_assoc]
+        _ = (∑ i ∈ S.erase ℓ.val, r i * c i ℓ.val) * (↑w⁻¹ : R) := by rw [hsub]
+        _ = ∑ i ∈ S.erase ℓ.val, r i * d i := by
           rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun i _ ↦ mul_assoc _ _ _
-    exact (hmin (b.map (basisShearEquiv b ℓ.1 d))).not_gt (support_card_lt_of_shear b ℓ.2 d hrℓ)
+    exact (hmin (b.map (basisShearEquiv b ℓ.val d))).not_gt
+        (support_card_lt_of_shear b ℓ.property d hrℓ)
   · obtain ⟨u, hu⟩ := hu
-    have hu' : (u : R) = c k.1 ℓ.1 := hu
-    have hkℓ' : k.1 ≠ ℓ.1 := fun h ↦ hkℓ (Subtype.ext h)
-    have hℓS : ℓ.1 ∈ S.erase k.1 := Finset.mem_erase.mpr ⟨hkℓ'.symm, ℓ.2⟩
-    have hsplit := (Finset.add_sum_erase S (fun i ↦ r i * c i ℓ.1) k.2).symm
-    have hsub : r k.1 * c k.1 ℓ.1 = r ℓ.1 - ∑ i ∈ S.erase k.1, r i * c i ℓ.1 :=
-      eq_sub_iff_add_eq.mpr (hsplit.symm.trans (hcoord ℓ.1 ℓ.2).symm)
-    let d : ι → R := fun i ↦ (if i = ℓ.1 then (1 : R) - c ℓ.1 ℓ.1 else -c i ℓ.1) * (↑u⁻¹ : R)
-    have hrk : r k.1 = ∑ i ∈ S.erase k.1, r i * d i := by
-      have hsum_d : ∑ i ∈ S.erase k.1, r i * (if i = ℓ.1 then (1 : R) - c ℓ.1 ℓ.1 else -c i ℓ.1) =
-          r ℓ.1 - ∑ i ∈ S.erase k.1, r i * c i ℓ.1 := by
-        rw [← Finset.add_sum_erase (S.erase k.1) _ hℓS, ite_eq_left rfl, mul_sub, mul_one]
-        have herase : ∑ i ∈ (S.erase k.1).erase ℓ.1,
-            r i * (if i = ℓ.1 then (1 : R) - c ℓ.1 ℓ.1 else -c i ℓ.1) =
-            -∑ i ∈ (S.erase k.1).erase ℓ.1, r i * c i ℓ.1 := by
+    have hu' : (u : R) = c k.val ℓ.val := hu
+    have hkℓ' : k.val ≠ ℓ.val := fun h ↦ hkℓ (Subtype.ext h)
+    have hℓS : ℓ.val ∈ S.erase k.val := Finset.mem_erase.mpr ⟨hkℓ'.symm, ℓ.property⟩
+    have hsplit := (Finset.add_sum_erase S (fun i ↦ r i * c i ℓ.val) k.property).symm
+    have hsub : r k.val * c k.val ℓ.val = r ℓ.val - ∑ i ∈ S.erase k.val, r i * c i ℓ.val :=
+      eq_sub_iff_add_eq.mpr (hsplit.symm.trans (hcoord ℓ.val ℓ.property).symm)
+    let d : ι → R :=
+        fun i ↦ (if i = ℓ.val then (1 : R) - c ℓ.val ℓ.val else -c i ℓ.val) * (↑u⁻¹ : R)
+    have hrk : r k.val = ∑ i ∈ S.erase k.val, r i * d i := by
+      have hsum_d : ∑ i ∈ S.erase k.val, r i * (if i =
+          ℓ.val then (1 : R) - c ℓ.val ℓ.val else -c i ℓ.val) =
+          r ℓ.val - ∑ i ∈ S.erase k.val, r i * c i ℓ.val := by
+        rw [← Finset.add_sum_erase (S.erase k.val) _ hℓS, ite_eq_left rfl, mul_sub, mul_one]
+        have herase : ∑ i ∈ (S.erase k.val).erase ℓ.val,
+            r i * (if i = ℓ.val then (1 : R) - c ℓ.val ℓ.val else -c i ℓ.val) =
+            -∑ i ∈ (S.erase k.val).erase ℓ.val, r i * c i ℓ.val := by
           rw [← Finset.sum_neg_distrib]
           refine Finset.sum_congr rfl fun i hi ↦ ?_
           rw [ite_eq_right (Finset.ne_of_mem_erase hi), mul_neg]
-        rw [herase, ← Finset.add_sum_erase (S.erase k.1) (fun i ↦ r i * c i ℓ.1) hℓS]
+        rw [herase, ← Finset.add_sum_erase (S.erase k.val) (fun i ↦ r i * c i ℓ.val) hℓS]
         abel
       calc
-        r k.1 = r k.1 * ((u : R) * (↑u⁻¹ : R)) := by simp
-        _ = (r k.1 * c k.1 ℓ.1) * (↑u⁻¹ : R) := by rw [hu', mul_assoc]
-        _ = (∑ i ∈ S.erase k.1, r i * (if i = ℓ.1 then (1 : R) - c ℓ.1 ℓ.1 else -c i ℓ.1)) *
+        r k.val = r k.val * ((u : R) * (↑u⁻¹ : R)) := by simp
+        _ = (r k.val * c k.val ℓ.val) * (↑u⁻¹ : R) := by rw [hu', mul_assoc]
+        _ = (∑ i ∈ S.erase k.val, r i * (if i =
+            ℓ.val then (1 : R) - c ℓ.val ℓ.val else -c i ℓ.val)) *
             (↑u⁻¹ : R) := by rw [hsub, hsum_d]
-        _ = ∑ i ∈ S.erase k.1, r i * d i := by
+        _ = ∑ i ∈ S.erase k.val, r i * d i := by
           rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun i _ ↦ mul_assoc _ _ _
-    exact (hmin (b.map (basisShearEquiv b k.1 d))).not_gt (support_card_lt_of_shear b k.2 d hrk)
+    exact (hmin (b.map (basisShearEquiv b k.val d))).not_gt
+        (support_card_lt_of_shear b k.property d hrk)
 
 /-- Canonical split-section identification `P ≃ₗ[R] LinearMap.range (s ∘ₗ π)` inside `P →₀ R`. -/
 private noncomputable def rangeIdemEquiv {P : Type*} [AddCommGroup P] [Module R P]
@@ -259,7 +270,7 @@ private noncomputable def rangeIdemEquiv {P : Type*} [AddCommGroup P] [Module R 
     (s.codRestrict P₀ fun p ↦ ⟨s p, by simp [π, hπs]⟩)
     (π ∘ₗ P₀.subtype)
     (LinearMap.ext fun z ↦ Subtype.ext <| by
-      obtain ⟨w, hw⟩ := z.2; change s (π z.1) = z.1; rw [← hw]; simp [π, hπs])
+      obtain ⟨w, hw⟩ := z.property; change s (π z.val) = z.val; rw [← hw]; simp [π, hπs])
     (LinearMap.ext hπs)
 
 private theorem rangeIdemEquiv_apply_coe {P : Type*} [AddCommGroup P] [Module R P]
@@ -292,25 +303,26 @@ theorem exists_isCompl_finite_free_mem [IsLocalRing R] {P : Type*} [AddCommGroup
   let S : Finset P := (b.repr x₀).support
   have hC := isUnit_coord_matrix_of_min_support b e hex₀ hmin
   let b_tilde : Module.Basis P R (P →₀ R) := b.map (blockTriangularBasisEquiv b e S hC)
-  have hb_mem : ∀ i : S, b_tilde i.1 = e (b i.1) := fun i ↦
-    blockTriangularBasisEquiv_apply_mem b e S hC i.2
-  let E_amb : Submodule R (P →₀ R) := Submodule.span R (Set.range fun i : S ↦ b_tilde i.1)
+  have hb_mem : ∀ i : S, b_tilde i.val = e (b i.val) := fun i ↦
+    blockTriangularBasisEquiv_apply_mem b e S hC i.property
+  let E_amb : Submodule R (P →₀ R) := Submodule.span R (Set.range fun i : S ↦ b_tilde i.val)
   let F_amb : Submodule R (P →₀ R) := Submodule.span R (b_tilde '' (S : Set P)ᶜ)
   have hcompl_amb : IsCompl E_amb F_amb := by
     simpa [E_amb, F_amb, Set.image_eq_range] using
       b_tilde.linearIndependent.isCompl_span_image b_tilde.span_eq
         (isCompl_compl (x := (S : Set P)))
   have hE_le : E_amb ≤ P₀ := Submodule.span_le.mpr <| by
-    rintro _ ⟨i, rfl⟩; change b_tilde i.1 ∈ P₀; rw [hb_mem i]; exact ⟨b i.1, rfl⟩
+    rintro _ ⟨i, rfl⟩; change b_tilde i.val ∈ P₀; rw [hb_mem i]; exact ⟨b i.val, rfl⟩
   have hx₀_mem : x₀ ∈ E_amb := by
     have hx₀_sum : x₀ = ∑ i ∈ S, b.repr x₀ i • b i := by
       simpa [S, Finsupp.linearCombination_apply, Finsupp.sum] using
         (b.linearCombination_repr x₀).symm
-    have hx₀_e : x₀ = ∑ i : S, b.repr x₀ i.1 • b_tilde i.1 := calc
+    have hx₀_e : x₀ = ∑ i : S, b.repr x₀ i.val • b_tilde i.val := calc
       x₀ = e (∑ i ∈ S, b.repr x₀ i • b i) := by rw [← hx₀_sum, hex₀]
-      _ = ∑ i : S, b.repr x₀ i.1 • e (b i.1) := by
+      _ = ∑ i : S, b.repr x₀ i.val • e (b i.val) := by
         simp only [map_sum, map_smul]; exact (Finset.sum_attach S _).symm
-      _ = ∑ i : S, b.repr x₀ i.1 • b_tilde i.1 := Finset.sum_congr rfl fun i _ ↦ by rw [hb_mem i]
+      _ = ∑ i : S, b.repr x₀ i.val • b_tilde i.val :=
+          Finset.sum_congr rfl fun i _ ↦ by rw [hb_mem i]
     rw [hx₀_e]
     exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
   let bE_amb : Module.Basis S R E_amb :=
@@ -340,17 +352,18 @@ private theorem finite_and_free_sup_of_disjoint {P : Type*} [AddCommGroup P] [Mo
   have hle₁ : E₁ ≤ S := le_sup_right
   let e_prod : (E₀ × E₁) ≃ₗ[R] S := LinearEquiv.ofBijective
     ((E₀.subtype.coprod E₁.subtype).codRestrict S
-      (fun uv ↦ S.add_mem (hle₀ uv.1.2) (hle₁ uv.2.2)))
+      (fun uv ↦ S.add_mem (hle₀ uv.1.property) (hle₁ uv.2.property)))
     ⟨fun uv₁ uv₂ huv ↦ by
         have heq : (uv₁.1 : P) + uv₁.2 = (uv₂.1 : P) + uv₂.2 := congrArg Subtype.val huv
         have hsub : (uv₁.1 : P) - uv₂.1 = (uv₂.2 : P) - uv₁.2 := by
           rw [sub_eq_iff_eq_add, eq_sub_of_add_eq heq]; abel
         have h0 : (uv₁.1 : P) - uv₂.1 = 0 := Submodule.disjoint_def.mp hdisj _
-          (E₀.sub_mem uv₁.1.2 uv₂.1.2) (hsub ▸ E₁.sub_mem uv₂.2.2 uv₁.2.2)
+          (E₀.sub_mem uv₁.1.property uv₂.1.property)
+              (hsub ▸ E₁.sub_mem uv₂.2.property uv₁.2.property)
         have h1 : uv₁.1 = uv₂.1 := Subtype.ext (sub_eq_zero.mp h0)
         exact Prod.ext h1 (Subtype.ext (add_left_cancel (h1 ▸ heq))),
       fun w ↦ by
-        obtain ⟨u₀, hu₀, u₁, hu₁, hw⟩ := Submodule.mem_sup.mp w.2
+        obtain ⟨u₀, hu₀, u₁, hu₁, hw⟩ := Submodule.mem_sup.mp w.property
         exact ⟨(⟨u₀, hu₀⟩, ⟨u₁, hu₁⟩), Subtype.ext hw⟩⟩
   exact ⟨Module.Finite.equiv e_prod, Module.Free.of_equiv e_prod⟩
 
@@ -405,7 +418,7 @@ theorem exists_isCompl_finite_free_of_finite [IsLocalRing R] {P : Type*} [AddCom
 end FiniteFreeSummand
 
 /-!
-### 2. Finitely and Countably Generated Projective Modules over Local Rings
+### 2. Countably Generated Projective Modules over Local Rings
 -/
 
 section CountableLocal
@@ -417,7 +430,7 @@ is disjoint from `⨆ b : {b : I // b < a}, D b.1`, then `D` is supremum-indepen
 -/
 private theorem iSupIndep_of_disjoint_iSup_lt {I P : Type*} [LinearOrder I]
     [AddCommGroup P] [Module R P] (D : I → Submodule R P)
-    (hdisj : ∀ a : I, Disjoint (D a) (⨆ b : {b : I // b < a}, D b.1)) : iSupIndep D := by
+    (hdisj : ∀ a : I, Disjoint (D a) (⨆ b : {b : I // b < a}, D b.val)) : iSupIndep D := by
   classical
   rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
   have key : ∀ (n : ℕ) (s : Finset I), s.card = n → ∀ (v : I → P),
@@ -434,12 +447,12 @@ private theorem iSupIndep_of_disjoint_iSup_lt {I P : Type*} [LinearOrder I]
       have hm_mem : m ∈ s := Finset.max'_mem s hs_ne
       have hsplit : v m + ∑ j ∈ s.erase m, v j = 0 :=
         (Finset.add_sum_erase s v hm_mem).trans hsum
-      have hvm_sup : v m ∈ ⨆ b : {b : I // b < m}, D b.1 := by
+      have hvm_sup : v m ∈ ⨆ b : {b : I // b < m}, D b.val := by
         rw [eq_neg_of_add_eq_zero_left hsplit]
         refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj ↦ ?_)
         have hj_mem : j ∈ s := Finset.mem_of_mem_erase hj
         have hj_lt : j < m := lt_of_le_of_ne (Finset.le_max' s j hj_mem) (Finset.ne_of_mem_erase hj)
-        exact le_iSup (fun b : {b : I // b < m} ↦ D b.1) ⟨j, hj_lt⟩ (hv j hj_mem)
+        exact le_iSup (fun b : {b : I // b < m} ↦ D b.val) ⟨j, hj_lt⟩ (hv j hj_mem)
       have hvm_zero : v m = 0 := Submodule.disjoint_def.mp (hdisj m) (v m) (hv m hm_mem) hvm_sup
       have herase_zero := ih (s.erase m)
         (by rw [Finset.card_erase_of_mem hm_mem, hs, Nat.succ_sub_one]) v
@@ -450,33 +463,24 @@ private theorem iSupIndep_of_disjoint_iSup_lt {I P : Type*} [LinearOrder I]
       · exact herase_zero i (Finset.mem_erase.mpr ⟨him, hi⟩)
   exact fun s v hv hsum ↦ key s.card s rfl v hv hsum
 
-/-- **Finitely Generated Projective Modules over Local Rings are Free**: over a (not necessarily
-commutative) local ring `R`, every finitely generated projective left `R`-module `P` is free over
-`R`. -/
-theorem free_of_finite_of_isLocalRing [IsLocalRing R] {P : Type*} [AddCommGroup P] [Module R P]
-    [Module.Projective R P] [Module.Finite R P] : Module.Free R P := by
-  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := R) (M := P)
-  obtain ⟨E, _, _, _, hfree, hsub⟩ := exists_isCompl_finite_free_subset (R := R) S
-  have htop : E = ⊤ := top_unique (hS ▸ Submodule.span_le.mpr hsub)
-  exact Module.Free.of_equiv' hfree (htop ▸ Submodule.topEquiv)
-
 private theorem exists_countable_step [IsLocalRing R] {P : Type*} [AddCommGroup P]
     [Module R P] [Module.Projective R P] (AQ : {AQ : Submodule R P × Submodule R P //
       IsCompl AQ.1 AQ.2}) (x : P) :
     ∃ (E : Submodule R P) (AQ' : {AQ : Submodule R P × Submodule R P // IsCompl AQ.1 AQ.2}),
-      Module.Free R E ∧ Disjoint E AQ.1.1 ∧ AQ'.1.1 = AQ.1.1 ⊔ E ∧ x ∈ AQ'.1.1 := by
-  have : Module.Projective R AQ.1.2 := Module.Projective.of_isCompl AQ.2.symm
+      Module.Free R E ∧ Disjoint E AQ.val.1 ∧ AQ'.val.1 = AQ.val.1 ⊔ E ∧ x ∈ AQ'.val.1 := by
+  have : Module.Projective R AQ.val.2 := Module.Projective.of_isCompl AQ.property.symm
   obtain ⟨u, hu, z, hz, huz⟩ := Submodule.mem_sup.mp
-    (AQ.2.sup_eq_top.symm ▸ Submodule.mem_top : x ∈ AQ.1.1 ⊔ AQ.1.2)
+    (AQ.property.sup_eq_top.symm ▸ Submodule.mem_top : x ∈ AQ.val.1 ⊔ AQ.val.2)
   obtain ⟨E_sub, Q_sub, hcompl, _, hfree, hz_E⟩ :=
-    exists_isCompl_finite_free_mem (R := R) (⟨z, hz⟩ : AQ.1.2)
-  let E_P : Submodule R P := E_sub.map AQ.1.2.subtype
-  have hle₀ : AQ.1.1 ≤ AQ.1.1 ⊔ E_P := le_sup_left
-  have hle₁ : E_P ≤ AQ.1.1 ⊔ E_P := le_sup_right
-  refine ⟨E_P, ⟨(AQ.1.1 ⊔ E_P, Q_sub.map AQ.1.2.subtype), isCompl_sup_map_subtype AQ.2 hcompl⟩,
+    exists_isCompl_finite_free_mem (R := R) (⟨z, hz⟩ : AQ.val.2)
+  let E_P : Submodule R P := E_sub.map AQ.val.2.subtype
+  have hle₀ : AQ.val.1 ≤ AQ.val.1 ⊔ E_P := le_sup_left
+  have hle₁ : E_P ≤ AQ.val.1 ⊔ E_P := le_sup_right
+  refine ⟨E_P, ⟨(AQ.val.1 ⊔ E_P, Q_sub.map AQ.val.2.subtype), isCompl_sup_map_subtype AQ.property
+      hcompl⟩,
     Module.Free.of_equiv' hfree
-      (Submodule.equivMapOfInjective AQ.1.2.subtype AQ.1.2.subtype_injective E_sub),
-    (AQ.2.disjoint.mono_right (Submodule.map_subtype_le AQ.1.2 E_sub)).symm, rfl,
+      (Submodule.equivMapOfInjective AQ.val.2.subtype AQ.val.2.subtype_injective E_sub),
+    (AQ.property.disjoint.mono_right (Submodule.map_subtype_le AQ.val.2 E_sub)).symm, rfl,
     huz ▸ Submodule.add_mem _ (hle₀ hu) (hle₁ ⟨⟨z, hz⟩, hz_E, rfl⟩)⟩
 
 /-- **Countably Generated Projective Modules over Local Rings are Free (indexed range form)**: over
@@ -493,26 +497,27 @@ theorem free_of_countable_range_of_isLocalRing [IsLocalRing R] {P : Type*} [AddC
       Nat.rec ⟨(⊥, ⊤), isCompl_bot_top⟩ fun k s ↦ stepNext s (h k)
     let E : ℕ → Submodule R P := fun k ↦ stepE (st k) (h k)
     have : ∀ k : ℕ, Module.Free R (E k) := fun k ↦ (hstep (st k) (h k)).1
-    have hpref_eq : ∀ k : ℕ, (st k).1.1 = ⨆ j : {j : ℕ // j < k}, E j.1 := fun k ↦ by
+    have hpref_eq : ∀ k : ℕ, (st k).val.1 = ⨆ j : {j : ℕ // j < k}, E j.val := fun k ↦ by
       induction k with
-      | zero => exact (iSup_eq_bot.mpr fun j ↦ (Nat.not_lt_zero j.1 j.2).elim).symm
+      | zero => exact (iSup_eq_bot.mpr fun j ↦ (Nat.not_lt_zero j.val j.property).elim).symm
       | succ k ih =>
         rw [(hstep (st k) (h k)).2.2.1, ih]
         refine le_antisymm
-          (sup_le (iSup_le fun j ↦ le_iSup (fun i : {i : ℕ // i < k + 1} ↦ E i.1)
-              ⟨j.1, Nat.lt_succ_of_lt j.2⟩)
-            (le_iSup (fun i : {i : ℕ // i < k + 1} ↦ E i.1) ⟨k, Nat.lt_succ_self k⟩))
-          (iSup_le fun j ↦ (Nat.lt_succ_iff_lt_or_eq.mp j.2).elim
-            (fun hlt ↦ le_sup_of_le_left (le_iSup (fun i : {i : ℕ // i < k} ↦ E i.1) ⟨j.1, hlt⟩))
+          (sup_le (iSup_le fun j ↦ le_iSup (fun i : {i : ℕ // i < k + 1} ↦ E i.val)
+              ⟨j.val, Nat.lt_succ_of_lt j.property⟩)
+            (le_iSup (fun i : {i : ℕ // i < k + 1} ↦ E i.val) ⟨k, Nat.lt_succ_self k⟩))
+          (iSup_le fun j ↦ (Nat.lt_succ_iff_lt_or_eq.mp j.property).elim
+            (fun hlt ↦ le_sup_of_le_left (le_iSup
+                (fun i : {i : ℕ // i < k} ↦ E i.val) ⟨j.val, hlt⟩))
             (fun heq ↦ by rw [heq]; exact le_sup_right))
     have hindep : iSupIndep E :=
       iSupIndep_of_disjoint_iSup_lt E fun k ↦ hpref_eq k ▸ (hstep (st k) (h k)).2.1
     have hsup_top : ⨆ k : ℕ, E k = ⊤ := top_unique <| by
       rw [← hspan, ← hf.range_comp g, Submodule.span_le]
       rintro _ ⟨k, rfl⟩
-      have hmem : h k ∈ (st (k + 1)).1.1 := (hstep (st k) (h k)).2.2.2
+      have hmem : h k ∈ (st (k + 1)).val.1 := (hstep (st k) (h k)).2.2.2
       rw [hpref_eq (k + 1)] at hmem
-      exact (iSup_le fun j : {j : ℕ // j < k + 1} ↦ le_iSup E j.1) hmem
+      exact (iSup_le fun j : {j : ℕ // j < k + 1} ↦ le_iSup E j.val) hmem
     have hInt := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hindep hsup_top
     exact Module.Free.of_equiv
       (LinearEquiv.ofBijective (DirectSum.coeLinearMap E) hInt : (DirectSum ℕ fun k ↦ E k) ≃ₗ[R] P)
@@ -592,7 +597,8 @@ private theorem coordSuccStep_neg {I : Type v} (e : Module.End R (I →₀ R)) {
 /-- Transfinite coordinate filtration `J α ⊆ I` constructed by `Ordinal.limitRecOn`. -/
 private noncomputable def coordFiltration {I : Type v} (e : Module.End R (I →₀ R)) :
     Ordinal.{v} → Set I := fun o ↦
-  Ordinal.limitRecOn o ∅ (fun _ Jα ↦ coordSuccStep e Jα) (fun o _ f ↦ ⋃ β : Set.Iio o, f β.1 β.2)
+  Ordinal.limitRecOn o ∅ (fun _ Jα ↦ coordSuccStep e Jα)
+      (fun o _ f ↦ ⋃ β : Set.Iio o, f β.val β.property)
 
 private theorem coordFiltration_zero {I : Type v} (e : Module.End R (I →₀ R)) :
     coordFiltration e 0 = ∅ := Ordinal.limitRecOn_zero _ _ _
@@ -602,7 +608,7 @@ private theorem coordFiltration_add_one {I : Type v} (e : Module.End R (I →₀
   Ordinal.limitRecOn_add_one α _ _ _
 
 private theorem coordFiltration_limit {I : Type v} (e : Module.End R (I →₀ R)) {o : Ordinal.{v}}
-    (ho : Order.IsSuccLimit o) : coordFiltration e o = ⋃ β : Set.Iio o, coordFiltration e β.1 :=
+    (ho : Order.IsSuccLimit o) : coordFiltration e o = ⋃ β : Set.Iio o, coordFiltration e β.val :=
   Ordinal.limitRecOn_limit o _ _ _ ho
 
 private theorem coordFiltration_le_add_one {I : Type v} (e : Module.End R (I →₀ R))
@@ -624,7 +630,7 @@ private theorem coordFiltration_monotone {I : Type v} (e : Module.End R (I →�
   | limit o ho _ =>
     rcases lt_or_eq_of_le hαβ with hlt | rfl
     · rw [coordFiltration_limit e ho]
-      exact Set.subset_iUnion (fun β : Set.Iio o ↦ coordFiltration e β.1) ⟨α, hlt⟩
+      exact Set.subset_iUnion (fun β : Set.Iio o ↦ coordFiltration e β.val) ⟨α, hlt⟩
     · exact Set.Subset.rfl
 
 private theorem coordFiltration_closed {I : Type v} (e : Module.End R (I →₀ R))
@@ -643,8 +649,8 @@ private theorem coordFiltration_closed {I : Type v} (e : Module.End R (I →₀ 
   | limit o ho ih =>
     rw [coordFiltration_limit e ho] at hj ⊢
     obtain ⟨β, hβ⟩ := Set.mem_iUnion.mp hj
-    exact (ih β.1 β.2 hβ).trans
-      (Set.subset_iUnion (fun γ : Set.Iio o ↦ coordFiltration e γ.1) β)
+    exact (ih β.val β.property hβ).trans
+      (Set.subset_iUnion (fun γ : Set.Iio o ↦ coordFiltration e γ.val) β)
 
 private theorem countable_coordFiltration_sdiff {I : Type v} (e : Module.End R (I →₀ R))
     (α : Ordinal.{v}) : (coordFiltration e (α + 1) \ coordFiltration e α).Countable := by
@@ -662,7 +668,7 @@ private theorem coordFiltration_ord_succ_eq_univ {I : Type v} (e : Module.End R 
   let γ : Ordinal.{v} := (Order.succ (Cardinal.mk I)).ord
   by_contra hne_univ
   have hcompl_ne : ∀ α < γ, ((coordFiltration e α)ᶜ : Set I).Nonempty := fun α hα ↦ by
-    rw [Set.nonempty_iff_ne_empty, Ne, Set.compl_empty_iff]
+    rw [← Set.ne_empty_iff_nonempty, Ne, Set.compl_empty_iff]
     exact fun hu ↦ hne_univ (Set.univ_subset_iff.mp (hu ▸ coordFiltration_monotone e hα.le))
   have h0_lt : (0 : Ordinal.{v}) < γ := by
     rw [Cardinal.lt_ord, Ordinal.card_zero]; exact Order.bot_lt_succ (Cardinal.mk I)
@@ -727,7 +733,7 @@ private theorem add_filterEnd_sdiff_eq_of_mem_supported {I : Type v} (K₁ : Set
     filterEnd (R := R) K₁ x + filterEnd (R := R) (K₂ \ K₁) x = x := by
   classical
   ext i
-  rw [Finsupp.add_apply, filterEnd_apply, filterEnd_apply]
+  rw [add_apply, filterEnd_apply, filterEnd_apply]
   by_cases hi₁ : i ∈ K₁
   · simp [hi₁]
   · by_cases hi₂ : i ∈ K₂
@@ -737,7 +743,7 @@ private theorem add_filterEnd_sdiff_eq_of_mem_supported {I : Type v} (K₁ : Set
 private theorem countable_span_supported {I : Type v} {Δ : Set I} (hΔ : Δ.Countable) :
     ∃ S : Set (Finsupp.supported R R Δ), S.Countable ∧ Submodule.span R S = ⊤ := by
   let singleΔ : Δ → Finsupp.supported R R Δ := fun j ↦
-    ⟨Finsupp.single j.1 1, Finsupp.single_mem_supported R 1 j.2⟩
+    ⟨Finsupp.single j.val 1, Finsupp.single_mem_supported R 1 j.property⟩
   have : Countable Δ := hΔ.to_subtype
   refine ⟨Set.range singleΔ, Set.countable_range singleΔ, ?_⟩
   apply Submodule.map_injective_of_injective (Finsupp.supported R R Δ).subtype_injective
@@ -761,20 +767,21 @@ private theorem exists_step_summand_in_range_idem {I : Type v} (e : Module.End R
       D ≤ P_sub (α + 1) ∧ Disjoint D (P_sub α) ∧ P_sub (α + 1) = P_sub α ⊔ D ∧
         Module.Projective R D ∧ (∃ S : Set D, S.Countable ∧ Submodule.span R S = ⊤) := by
   intro P₀ P_sub
-  have he_eq_of_mem : ∀ z : P₀, e z.1 = z.1 := fun z ↦ by
-    obtain ⟨w, hw⟩ := z.2; rw [← hw]; exact he_idem w
+  have he_eq_of_mem : ∀ z : P₀, e z.val = z.val := fun z ↦ by
+    obtain ⟨w, hw⟩ := z.property; rw [← hw]; exact he_idem w
   let J := coordFiltration e
   have hP_sub_mono : Monotone P_sub := fun β₁ β₂ hβ ↦
     Submodule.comap_mono (Finsupp.supported_mono (coordFiltration_monotone e hβ))
   let proj_sub : ∀ β : Ordinal.{v}, P₀ →ₗ[R] P_sub β := fun β ↦
     ((e ∘ₗ filterEnd (R := R) (J β) ∘ₗ P₀.subtype).codRestrict P₀ (fun _ ↦ ⟨_, rfl⟩)).codRestrict
       (P_sub β) fun z ↦ map_mem_supported_of_closed e
-        (fun j hj ↦ coordFiltration_closed e β hj) (filterEnd_mem_supported (J β) z.1)
-  have hproj_id : ∀ (β : Ordinal.{v}) (x : P_sub β), proj_sub β x.1 = x := fun β x ↦ by
+        (fun j hj ↦ coordFiltration_closed e β hj) (filterEnd_mem_supported (J β) z.val)
+  have hproj_id : ∀ (β : Ordinal.{v}) (x : P_sub β), proj_sub β x.val = x := fun β x ↦ by
     apply Subtype.ext; apply Subtype.ext
-    change e (filterEnd (R := R) (J β) x.1.1) = x.1.1
-    rw [filterEnd_eq_self_of_mem_supported (show x.1.1 ∈ Finsupp.supported R R (J β) from x.2),
-      he_eq_of_mem x.1]
+    change e (filterEnd (R := R) (J β) x.val.val) = x.val.val
+    rw [filterEnd_eq_self_of_mem_supported (show x.val.val ∈ Finsupp.supported R R
+        (J β) from x.property),
+      he_eq_of_mem x.val]
   let incl_succ : P_sub α →ₗ[R] P_sub (α + 1) :=
     Submodule.inclusion (hP_sub_mono (Order.le_succ α))
   let r_map : P_sub (α + 1) →ₗ[R] P_sub α := proj_sub α ∘ₗ (P_sub (α + 1)).subtype
@@ -785,28 +792,31 @@ private theorem exists_step_summand_in_range_idem {I : Type v} (e : Module.End R
   have hD₀_disj : Disjoint D₀ (P_sub α) := by
     refine Submodule.disjoint_def.mpr ?_
     rintro _ ⟨y, hy_ker, rfl⟩ hzP
-    have h0 : (⟨y.1, hzP⟩ : P_sub α) = 0 := by
-      rw [← hr_incl ⟨y.1, hzP⟩, show incl_succ ⟨y.1, hzP⟩ = y from Subtype.ext rfl]
+    have h0 : (⟨y.val, hzP⟩ : P_sub α) = 0 := by
+      rw [← hr_incl ⟨y.val, hzP⟩, show incl_succ ⟨y.val, hzP⟩ = y from Subtype.ext rfl]
       exact LinearMap.mem_ker.mp hy_ker
     exact congrArg Subtype.val h0
   let _ : AddCommGroup (I →₀ R) := Finsupp.instAddCommGroup
   let q_end : Module.End R (P_sub (α + 1)) :=
-    { toFun := fun y ↦ ⟨⟨y.1.1 - ((r_map y).1 : P₀).1, P₀.sub_mem y.1.2 ((r_map y).1 : P₀).2⟩,
-        (Finsupp.supported R R (J (α + 1))).sub_mem y.2
-          (hP_sub_mono (Order.le_succ α) (r_map y).2)⟩
+    { toFun := fun y ↦ ⟨⟨y.val.val -
+        ((r_map y).val : P₀).val, P₀.sub_mem y.val.property ((r_map y).val : P₀).property⟩,
+        (Finsupp.supported R R (J (α + 1))).sub_mem y.property
+          (hP_sub_mono (Order.le_succ α) (r_map y).property)⟩
       map_add' := fun y₁ y₂ ↦ Subtype.ext <| Subtype.ext <| by
-        change (y₁.1.1 + y₂.1.1) - ((r_map (y₁ + y₂)).1 : P₀).1 =
-          (y₁.1.1 - ((r_map y₁).1 : P₀).1) + (y₂.1.1 - ((r_map y₂).1 : P₀).1)
+        change (y₁.val.val + y₂.val.val) - ((r_map (y₁ + y₂)).val : P₀).val =
+          (y₁.val.val - ((r_map y₁).val : P₀).val) + (y₂.val.val - ((r_map y₂).val : P₀).val)
         rw [map_add]
-        change (y₁.1.1 + y₂.1.1) - (((r_map y₁).1 : P₀).1 + ((r_map y₂).1 : P₀).1) = _
+        change (y₁.val.val + y₂.val.val) - (((r_map y₁).val : P₀).val +
+            ((r_map y₂).val : P₀).val) = _
         abel
       map_smul' := fun r y ↦ Subtype.ext <| Subtype.ext <| by
-        change r • y.1.1 - ((r_map (r • y)).1 : P₀).1 = r • (y.1.1 - ((r_map y).1 : P₀).1)
+        change r • y.val.val - ((r_map (r • y)).val : P₀).val =
+            r • (y.val.val - ((r_map y).val : P₀).val)
         rw [map_smul]
-        change r • y.1.1 - r • ((r_map y).1 : P₀).1 = _
+        change r • y.val.val - r • ((r_map y).val : P₀).val = _
         rw [smul_sub] }
   have hq_add : ∀ y : P_sub (α + 1), incl_succ (r_map y) + q_end y = y := fun y ↦
-    Subtype.ext <| Subtype.ext <| add_sub_cancel ((r_map y).1 : P₀).1 y.1.1
+    Subtype.ext <| Subtype.ext <| add_sub_cancel ((r_map y).val : P₀).val y.val.val
   let q_map : P_sub (α + 1) →ₗ[R] D_ker :=
     q_end.codRestrict D_ker fun y ↦ by
       rw [LinearMap.mem_ker]
@@ -814,13 +824,14 @@ private theorem exists_step_summand_in_range_idem {I : Type v} (e : Module.End R
       rw [map_add, hr_incl] at hmap
       apply Subtype.ext; apply Subtype.ext
       exact add_left_cancel
-        ((congrArg (fun w : P_sub α ↦ w.1.1) hmap).trans (add_zero _).symm)
+        ((congrArg (fun w : P_sub α ↦ w.val.val) hmap).trans (add_zero _).symm)
   have hP_succ_sup : P_sub (α + 1) = P_sub α ⊔ D₀ := by
     refine le_antisymm (fun z hz ↦ ?_) (sup_le (hP_sub_mono (Order.le_succ α)) hD₀_le)
     let y : P_sub (α + 1) := ⟨z, hz⟩
     let u : P_sub α := r_map y
     let v : D_ker := q_map y
-    exact Submodule.mem_sup.mpr ⟨u.1, u.2, v.1.1, ⟨v.1, v.2, rfl⟩, add_sub_cancel u.1 z⟩
+    exact Submodule.mem_sup.mpr ⟨u.val, u.property, v.val.val, ⟨v.val, v.property, rfl⟩,
+        add_sub_cancel u.val z⟩
   have hD₀_proj : Module.Projective R D₀ := by
     have : Module.Projective R (P_sub (α + 1)) :=
       Module.Projective.of_split (P_sub (α + 1)).subtype (proj_sub (α + 1))
@@ -828,38 +839,38 @@ private theorem exists_step_summand_in_range_idem {I : Type v} (e : Module.End R
     have hD_ker_proj : Module.Projective R D_ker :=
       Module.Projective.of_split D_ker.subtype q_map <| LinearMap.ext fun y ↦
         Subtype.ext <| Subtype.ext <| Subtype.ext <| by
-          change y.1.1.1 - ((r_map y.1).1 : P₀).1 = y.1.1.1
-          have hy0 : ((r_map y.1).1 : P₀).1 = 0 :=
-            congrArg (fun w : P_sub α ↦ w.1.1) (LinearMap.mem_ker.mp y.2)
+          change y.val.val.val - ((r_map y.val).val : P₀).val = y.val.val.val
+          have hy0 : ((r_map y.val).val : P₀).val = 0 :=
+            congrArg (fun w : P_sub α ↦ w.val.val) (LinearMap.mem_ker.mp y.property)
           rw [hy0, sub_zero]
     exact @Module.Projective.of_equiv' _ _ _ _ _ _ _ _ hD_ker_proj
       (Submodule.equivMapOfInjective (P_sub (α + 1)).subtype (P_sub (α + 1)).subtype_injective _)
   have hD₀_countable : ∃ S : Set D₀, S.Countable ∧ Submodule.span R S = ⊤ := by
     let Δ : Set I := J (α + 1) \ J α
     let ew_lin : Finsupp.supported R R Δ →ₗ[R] P_sub (α + 1) :=
-      { toFun := fun w ↦ ⟨⟨e w.1, ⟨w.1, rfl⟩⟩, map_mem_supported_of_closed e
+      { toFun := fun w ↦ ⟨⟨e w.val, ⟨w.val, rfl⟩⟩, map_mem_supported_of_closed e
           (fun j hj ↦ coordFiltration_closed e (α + 1) hj)
-          (Finsupp.supported_mono Set.sdiff_subset w.2)⟩
-        map_add' := fun w₁ w₂ ↦ Subtype.ext <| Subtype.ext <| map_add e w₁.1 w₂.1
-        map_smul' := fun r w ↦ Subtype.ext <| Subtype.ext <| map_smul e r w.1 }
+          (Finsupp.supported_mono Set.sdiff_subset w.property)⟩
+        map_add' := fun w₁ w₂ ↦ Subtype.ext <| Subtype.ext <| map_add e w₁.val w₂.val
+        map_smul' := fun r w ↦ Subtype.ext <| Subtype.ext <| map_smul e r w.val }
     let ψ : Finsupp.supported R R Δ →ₗ[R] D₀ :=
       ((P_sub (α + 1)).subtype.submoduleMap D_ker) ∘ₗ q_map ∘ₗ ew_lin
     have hψ_surj : Function.Surjective ψ := by
       rintro ⟨z, y, hy_ker, rfl⟩
-      let w₀ : I →₀ R := filterEnd (R := R) Δ y.1.1
-      have hw₀_mem : w₀ ∈ Finsupp.supported R R Δ := filterEnd_mem_supported Δ y.1.1
+      let w₀ : I →₀ R := filterEnd (R := R) Δ y.val.val
+      have hw₀_mem : w₀ ∈ Finsupp.supported R R Δ := filterEnd_mem_supported Δ y.val.val
       refine ⟨⟨w₀, hw₀_mem⟩, Subtype.ext ?_⟩
       have hdecomp := add_filterEnd_sdiff_eq_of_mem_supported (J α)
-        (show y.1.1 ∈ Finsupp.supported R R (J (α + 1)) from y.2)
-      have hr0 : ((r_map y).1 : P₀).1 = 0 := congrArg (fun u : P_sub α ↦ u.1.1) hy_ker
-      have he_decomp : e w₀ = y.1.1 := calc
-        e w₀ = ((r_map y).1 : P₀).1 + e w₀ := by rw [hr0, zero_add]
-        _ = e (filterEnd (R := R) (J α) y.1.1 + w₀) := (map_add e _ _).symm
-        _ = y.1.1 := by rw [hdecomp, he_eq_of_mem y.1]
-      change (q_map (ew_lin ⟨w₀, hw₀_mem⟩)).1.1 = y.1
+        (show y.val.val ∈ Finsupp.supported R R (J (α + 1)) from y.property)
+      have hr0 : ((r_map y).val : P₀).val = 0 := congrArg (fun u : P_sub α ↦ u.val.val) hy_ker
+      have he_decomp : e w₀ = y.val.val := calc
+        e w₀ = ((r_map y).val : P₀).val + e w₀ := by rw [hr0, zero_add]
+        _ = e (filterEnd (R := R) (J α) y.val.val + w₀) := (map_add e _ _).symm
+        _ = y.val.val := by rw [hdecomp, he_eq_of_mem y.val]
+      change (q_map (ew_lin ⟨w₀, hw₀_mem⟩)).val.val = y.val
       rw [show ew_lin ⟨w₀, hw₀_mem⟩ = y from Subtype.ext <| Subtype.ext he_decomp]
       apply Subtype.ext
-      change y.1.1 - ((r_map y).1 : P₀).1 = y.1.1
+      change y.val.val - ((r_map y).val : P₀).val = y.val.val
       rw [hr0, sub_zero]
     obtain ⟨genΔ, hgenΔ_cnt, hgenΔ_span⟩ :=
       countable_span_supported (R := R) (countable_coordFiltration_sdiff e α)
@@ -869,9 +880,9 @@ private theorem exists_step_summand_in_range_idem {I : Type v} (e : Module.End R
 
 private theorem le_iSup_toType_of_lt {M : Type*} [CompleteLattice M] (f : Ordinal.{v} → M)
     {α β : Ordinal.{v}} (hlt : α < β) :
-    f α ≤ ⨆ a : β.ToType, f (Ordinal.ToType.toOrd a).1 := by
+    f α ≤ ⨆ a : β.ToType, f (Ordinal.ToType.toOrd a).val := by
   let a : β.ToType := Ordinal.ToType.mk ⟨α, hlt⟩
-  have ha : (Ordinal.ToType.toOrd a).1 = α := by simp [a]
+  have ha : (Ordinal.ToType.toOrd a).val = α := by simp [a]
   exact le_iSup_of_le a (by rw [ha])
 
 /-- Transfinite exhaustion and independence of the summand family inside `P₀ = LinearMap.range e`.
@@ -894,11 +905,11 @@ private theorem exists_summand_family_in_range_idem {I : Type v} (e : Module.End
   choose D₀ hD₀_le hD₀_disj hP_succ_sup hD₀_proj hD₀_countable using
     fun α : Ordinal.{v} ↦ exists_step_summand_in_range_idem e he_idem α
   have hsup_eq_P_sub : ∀ β : Ordinal.{v},
-      (⨆ α : β.ToType, D₀ (Ordinal.ToType.toOrd α).1) = P_sub β := by
+      (⨆ α : β.ToType, D₀ (Ordinal.ToType.toOrd α).val) = P_sub β := by
     intro β
     induction β using Ordinal.limitRecOn with
     | zero =>
-      have h1 : (⨆ α : (0 : Ordinal.{v}).ToType, D₀ (Ordinal.ToType.toOrd α).1) = ⊥ :=
+      have h1 : (⨆ α : (0 : Ordinal.{v}).ToType, D₀ (Ordinal.ToType.toOrd α).val) = ⊥ :=
         iSup_eq_bot.mpr fun α ↦ (IsEmpty.false α).elim
       have h2 : P_sub 0 = ⊥ := by
         dsimp only [P_sub, J]
@@ -910,44 +921,46 @@ private theorem exists_summand_family_in_range_idem {I : Type v} (e : Module.End
       rw [hsucc, ← ih]
       refine le_antisymm (iSup_le fun a ↦ ?_) (sup_le ?_ ?_)
       · let α := Ordinal.ToType.toOrd a
-        have hα_lt : α.1 < Order.succ β := α.2
+        have hα_lt : α.val < Order.succ β := α.property
         rcases Order.lt_succ_iff_eq_or_lt.mp hα_lt with heq | hlt
-        · change D₀ α.1 ≤ _; rw [heq]; exact le_sup_right
+        · change D₀ α.val ≤ _; rw [heq]; exact le_sup_right
         · exact le_sup_of_le_left (le_iSup_toType_of_lt D₀ hlt)
       · exact iSup_le fun b ↦ le_iSup_toType_of_lt D₀
-          (lt_trans (Set.mem_Iio.mp (Ordinal.ToType.toOrd b).2) (Order.lt_succ β))
+          (lt_trans (Set.mem_Iio.mp (Ordinal.ToType.toOrd b).property) (Order.lt_succ β))
       · exact le_iSup_toType_of_lt D₀ (Order.lt_succ β)
     | limit o ho ih =>
       refine le_antisymm
         (iSup_le fun a ↦
-          (hD₀_le _).trans (hP_sub_mono (ho.succ_lt (Ordinal.ToType.toOrd a).2).le))
+          (hD₀_le _).trans (hP_sub_mono (ho.succ_lt (Ordinal.ToType.toOrd a).property).le))
         (fun z hz ↦ ?_)
-      have hz_supp : (z.1.support : Set I) ⊆ ⋃ β : Set.Iio o, J β.1 := by
-        have hzJ : (z.1.support : Set I) ⊆ coordFiltration e o := hz
+      have hz_supp : (z.val.support : Set I) ⊆ ⋃ β : Set.Iio o, J β.val := by
+        have hzJ : (z.val.support : Set I) ⊆ coordFiltration e o := hz
         rwa [coordFiltration_limit e ho] at hzJ
-      by_cases hne : z.1.support.Nonempty
-      · choose f hf using fun j : z.1.support ↦ Set.mem_iUnion.mp (hz_supp j.2)
+      by_cases hne : z.val.support.Nonempty
+      · choose f hf using fun j : z.val.support ↦ Set.mem_iUnion.mp (hz_supp j.property)
         let β_max : Set.Iio o :=
-          z.1.support.attach.sup' (Finset.attach_nonempty_iff.mpr hne) fun j ↦ f j
-        have hz_β : z ∈ P_sub β_max.1 := fun j hj ↦
+          z.val.support.attach.sup' (Finset.attach_nonempty_iff.mpr hne) fun j ↦ f j
+        have hz_β : z ∈ P_sub β_max.val := fun j hj ↦
           coordFiltration_monotone e
-            (Finset.le_sup' (fun k : z.1.support ↦ f k) (Finset.mem_attach _ ⟨j, hj⟩)) (hf ⟨j, hj⟩)
-        rw [← ih β_max.1 β_max.2] at hz_β
+            (Finset.le_sup' (fun k : z.val.support ↦ f k) (Finset.mem_attach _ ⟨j, hj⟩))
+                (hf ⟨j, hj⟩)
+        rw [← ih β_max.val β_max.property] at hz_β
         exact (iSup_le fun b ↦ le_iSup_toType_of_lt D₀
-          (lt_trans (Set.mem_Iio.mp (Ordinal.ToType.toOrd b).2) (Set.mem_Iio.mp β_max.2))) hz_β
+          (lt_trans (Set.mem_Iio.mp (Ordinal.ToType.toOrd b).property)
+              (Set.mem_Iio.mp β_max.property))) hz_β
       · rw [show z = 0 from Subtype.ext
           (Finsupp.support_eq_empty.mp (Finset.not_nonempty_iff_eq_empty.mp hne))]
         exact zero_mem _
-  let D_P₀ : γ.ToType → Submodule R P₀ := fun a ↦ D₀ (Ordinal.ToType.toOrd a).1
+  let D_P₀ : γ.ToType → Submodule R P₀ := fun a ↦ D₀ (Ordinal.ToType.toOrd a).val
   refine ⟨D_P₀, iSupIndep_of_disjoint_iSup_lt (I := γ.ToType) (P := P₀) D_P₀ fun a ↦ ?_,
     ?_, fun a ↦ hD₀_proj _, fun a ↦ hD₀_countable _⟩
-  · let α := (Ordinal.ToType.toOrd a).1
+  · let α := (Ordinal.ToType.toOrd a).val
     have hdisj_α : Disjoint (D₀ α) (P_sub α) := hD₀_disj α
     refine hdisj_α.mono_right ?_
     rw [← hsup_eq_P_sub α]
     exact iSup_le fun b ↦ le_iSup_toType_of_lt D₀
-      (Subtype.mk_lt_mk.mp (Ordinal.ToType.mk.symm.lt_iff_lt.mpr b.2))
-  · change (⨆ a : γ.ToType, D₀ (Ordinal.ToType.toOrd a).1) = ⊤
+      (Subtype.mk_lt_mk.mp (Ordinal.ToType.mk.symm.lt_iff_lt.mpr b.property))
+  · change (⨆ a : γ.ToType, D₀ (Ordinal.ToType.toOrd a).val) = ⊤
     rw [hsup_eq_P_sub γ]
     dsimp only [P_sub, J, γ]
     rw [coordFiltration_ord_succ_eq_univ e, Finsupp.supported_univ, Submodule.comap_top]

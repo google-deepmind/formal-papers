@@ -489,8 +489,11 @@ theorem mfderiv_smul_model {r : ℕ} {ε : ℝ} (z : EuclideanSpace ℝ (Fin (2 
     mfderiv (𝓡 (2 * r)) (𝓡 (2 * r))
       (fun ζ : EuclideanSpace ℝ (Fin (2 * r)) ↦ ε • ζ) z =
       ε • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin (2 * r))) := by
-  rw [mfderiv_eq_fderiv]
-  exact ((hasFDerivAt_id z).const_smul ε).fderiv
+  have hf : HasFDerivAt (fun ζ : EuclideanSpace ℝ (Fin (2 * r)) ↦ ε • ζ)
+      (ε • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin (2 * r)))) z :=
+    (hasFDerivAt_id z).const_smul ε
+  rw [mfderiv_eq_fderiv, hf.fderiv]
+  rfl
 
 /-- Positive scaling `z ↦ ε • z` preserves the standard orientation on `ℝ^{2r}`. -/
 theorem isOrientationPreservingAt_smul {r : ℕ} {ε : ℝ} (hε : 0 < ε)

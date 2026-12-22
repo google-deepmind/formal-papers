@@ -81,9 +81,15 @@ expansion `cot_series_rep`:
   `TauCeti.PDE.exists_integral_exp_mul_integral_norm_periodizedBiotSavartKernel_le`.
 * `TauCeti.PDE.reflectAxis1ₗᵢ`, `TauCeti.PDE.scalarCurl2D_rotQuarterFinTwoₗᵢ`,
   `TauCeti.PDE.periodizedBiotSavartKernel_one_zero_ne_zero`.
+
+## References
+
+* Thibault Maurel-Oujia, Keigo Matsuda, Kai Schneider, *Computing differential operators of the
+  particle velocity in moving particle clouds using tessellations*, arXiv:2212.03580 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -115,7 +121,7 @@ private lemma norm_sq_euclideanFinTwo (v : EuclideanSpace ℝ (Fin 2)) :
 /-- The $2 \times 2$ determinant $\det(Q)$ of a planar linear isometry equivalence
 $Q : \mathbb{R}^2 \simeq_{\mathrm{li}} \mathbb{R}^2$ in the standard orthonormal basis
 $(e_0, e_1)$. -/
-def isometryDet2D (Q : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2)) : ℝ :=
+@[expose] def isometryDet2D (Q : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2)) : ℝ :=
   Q (EuclideanSpace.single 0 1) 0 * Q (EuclideanSpace.single 1 1) 1 -
     Q (EuclideanSpace.single 0 1) 1 * Q (EuclideanSpace.single 1 1) 0
 
@@ -238,7 +244,7 @@ theorem isometryDet2D_symm
 
 /-- The unique orientation-preserving planar linear isometry sending $e_0$ to a unit vector $u$
 and $e_1$ to $J u = \mathrm{rotQuarterFinTwoₗᵢ}(u)$. -/
-def linearIsometryEquivOfUnit (u : EuclideanSpace ℝ (Fin 2)) (hu : ‖u‖ = 1) :
+@[expose] def linearIsometryEquivOfUnit (u : EuclideanSpace ℝ (Fin 2)) (hu : ‖u‖ = 1) :
     EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) where
   toFun v := WithLp.toLp 2 ![v 0 * u 0 - v 1 * u 1, v 0 * u 1 + v 1 * u 0]
   invFun w := WithLp.toLp 2 ![u 0 * w 0 + u 1 * w 1, -u 1 * w 0 + u 0 * w 1]
@@ -318,7 +324,7 @@ section PlanarVectorCalculus
 
 /-- The 2D scalar curl (vorticity) $\mathrm{curl}_{2\mathrm{D}}\,u(x) = \partial_0 u_1(x) -
 \partial_1 u_0(x)$ of a planar vector field $u : \mathbb{R}^2 \to \mathbb{R}^2$ at $x$. -/
-def scalarCurl2D (u : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
+@[expose] def scalarCurl2D (u : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
     (x : EuclideanSpace ℝ (Fin 2)) : ℝ :=
   fderiv ℝ u x (EuclideanSpace.single 0 1) 1 - fderiv ℝ u x (EuclideanSpace.single 1 1) 0
 
@@ -377,7 +383,7 @@ theorem pointwiseDiv_euclideanFinTwo_eq
 
 /-- The 2D perpendicular gradient $\nabla^\perp f(x) = J(\nabla f(x)) = (-\partial_1 f(x),
 \partial_0 f(x))$ of a scalar function $f : \mathbb{R}^2 \to \mathbb{R}$ at $x$. -/
-def perpGrad2D (f : EuclideanSpace ℝ (Fin 2) → ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
+@[expose] def perpGrad2D (f : EuclideanSpace ℝ (Fin 2) → ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
     EuclideanSpace ℝ (Fin 2) :=
   EuclideanSpace.rotQuarterFinTwoₗᵢ (gradient f x)
 
@@ -627,7 +633,7 @@ private lemma cosh_sub_cos_pos {h : ℝ} (hh : h ≠ 0) (t : ℝ) : 0 < Real.cos
 /-- The $2\pi$-periodized 2D Biot–Savart kernel at vertical offset $h$ and horizontal phase $t$:
 $$K(h, t) = \left(-\frac{\sinh h}{2(\cosh h - \cos t)},\;
   \frac{\sin t}{2(\cosh h - \cos t)}\right).$$ -/
-def periodizedBiotSavartKernel (h t : ℝ) : EuclideanSpace ℝ (Fin 2) :=
+@[expose] def periodizedBiotSavartKernel (h t : ℝ) : EuclideanSpace ℝ (Fin 2) :=
   WithLp.toLp 2
     ![-(Real.sinh h) / (2 * (Real.cosh h - Real.cos t)),
       Real.sin t / (2 * (Real.cosh h - Real.cos t))]
@@ -671,7 +677,7 @@ theorem continuous_periodizedBiotSavartKernel_right {h : ℝ} (hh : h ≠ 0) :
 
 /-- The symmetric $N$-th partial sum of the $2\pi$-periodized 2D Biot–Savart series:
 $$S_N(h, t) = \sum_{k=-N}^{N} \frac{1}{(t - 2\pi k)^2 + h^2} (-h,\, t - 2\pi k).$$ -/
-def biotSavartPartialSum (N : ℕ) (h t : ℝ) : EuclideanSpace ℝ (Fin 2) :=
+@[expose] def biotSavartPartialSum (N : ℕ) (h t : ℝ) : EuclideanSpace ℝ (Fin 2) :=
   ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
     (1 / ((t - 2 * Real.pi * k) ^ 2 + h ^ 2)) • WithLp.toLp 2 ![-h, t - 2 * Real.pi * k]
 
@@ -1281,7 +1287,7 @@ section Witnesses
 
 /-- Planar reflection $(x_0, x_1) \mapsto (x_0, -x_1)$ across the horizontal axis, packaged as a
 linear isometry equivalence. -/
-def reflectAxis1ₗᵢ : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) where
+@[expose] def reflectAxis1ₗᵢ : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) where
   toFun v := WithLp.toLp 2 ![v 0, -v 1]
   invFun v := WithLp.toLp 2 ![v 0, -v 1]
   map_add' u v := by ext i; fin_cases i <;> simp [neg_add_rev, add_comm]

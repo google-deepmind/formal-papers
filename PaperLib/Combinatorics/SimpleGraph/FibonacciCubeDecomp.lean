@@ -62,6 +62,10 @@ This module develops the theory of Fibonacci strings and Fibonacci cubes $\Gamma
   `SimpleGraph.not_adj_fibonacciCube_two_zero_one_one_zero`,
   `SimpleGraph.dist_fibonacciCube_two_zero_one_one_zero`,
   `SimpleGraph.not_isFibonacciString_two_true`.
+
+## References
+
+* Luka Podrug, *Horadam cubes*, arXiv:2410.03193 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,7 +183,7 @@ theorem fibonacciStringZero_def (n : ℕ) :
 
 /-- Coordinatewise evaluation of `SimpleGraph.fibonacciStringZero`. -/
 @[simp, grind =]
-theorem fibonacciStringZero_val (n : ℕ) (i : Fin n) : (fibonacciStringZero n).1 i = false := by
+theorem fibonacciStringZero_val (n : ℕ) (i : Fin n) : (fibonacciStringZero n).val i = false := by
   rfl
 
 /-- `SimpleGraph.FibonacciString n` is canonically inhabited by the all-`false` word. -/
@@ -189,18 +193,18 @@ instance instInhabitedFibonacciString (n : ℕ) : Inhabited (FibonacciString n) 
 /-- Two vertices in `SimpleGraph.fibonacciCube n` are adjacent if and only if they differ at a
 unique coordinate. -/
 theorem fibonacciCube_adj_iff_existsUnique {n : ℕ} {u v : FibonacciString n} :
-    (fibonacciCube n).Adj u v ↔ ∃! i : Fin n, u.1 i ≠ v.1 i :=
+    (fibonacciCube n).Adj u v ↔ ∃! i : Fin n, u.val i ≠ v.val i :=
   fibonacciCube_adj.trans hypercubeGraph_adj_iff_existsUnique
 
 /-- Adjacency in `SimpleGraph.fibonacciCube n` is equivalent to unit Hamming distance. -/
 theorem fibonacciCube_adj_iff_hammingDist_eq_one {n : ℕ} {u v : FibonacciString n} :
-    (fibonacciCube n).Adj u v ↔ hammingDist u.1 v.1 = 1 :=
+    (fibonacciCube n).Adj u v ↔ hammingDist u.val v.val = 1 :=
   fibonacciCube_adj.trans hypercubeGraph_adj_iff_hammingDist_eq_one
 
 /-- Two vertices in `SimpleGraph.fibonacciCube n` are adjacent if and only if one is obtained from
 the other by negating a single coordinate. -/
 theorem fibonacciCube_adj_iff_exists_update_not {n : ℕ} {u v : FibonacciString n} :
-    (fibonacciCube n).Adj u v ↔ ∃ i : Fin n, v.1 = Function.update u.1 i (!u.1 i) :=
+    (fibonacciCube n).Adj u v ↔ ∃ i : Fin n, v.val = Function.update u.val i (!u.val i) :=
   fibonacciCube_adj.trans hypercubeGraph_adj_iff_exists_update_not
 
 /-- Computable decidability of adjacency in `SimpleGraph.fibonacciCube n`. -/
@@ -234,13 +238,13 @@ private lemma head_one_eq_false_of_head_zero_eq_true {n : ℕ} {w : Fin (n + 2) 
 /-- Canonical equivalence identifying Fibonacci strings of length `n + 1` starting with `false`
 with Fibonacci strings of length `n` via `Fin.tail` and `Fin.cons false`. -/
 def fibonacciStringHeadZeroEquiv (n : ℕ) :
-    {w : FibonacciString (n + 1) // w.1 0 = false} ≃ FibonacciString n where
-  toFun w := ⟨Fin.tail w.1.1, isFibonacciString_tail w.1.2⟩
-  invFun u := ⟨⟨Fin.cons false u.1, isFibonacciString_cons_false.mpr u.2⟩, by simp⟩
+    {w : FibonacciString (n + 1) // w.val 0 = false} ≃ FibonacciString n where
+  toFun w := ⟨Fin.tail w.val.val, isFibonacciString_tail w.val.property⟩
+  invFun u := ⟨⟨Fin.cons false u.val, isFibonacciString_cons_false.mpr u.property⟩, by simp⟩
   left_inv w := by
     ext i
     cases i using Fin.cases with
-    | zero => exact w.2.symm
+    | zero => exact w.property.symm
     | succ j => rfl
   right_inv u := by
     ext i
@@ -249,65 +253,67 @@ def fibonacciStringHeadZeroEquiv (n : ℕ) :
 /-- Evaluation of `SimpleGraph.fibonacciStringHeadZeroEquiv`. -/
 @[simp, grind =]
 theorem fibonacciStringHeadZeroEquiv_apply (n : ℕ)
-    (w : {w : FibonacciString (n + 1) // w.1 0 = false}) :
-    (fibonacciStringHeadZeroEquiv n w).1 = Fin.tail w.1.1 := by
+    (w : {w : FibonacciString (n + 1) // w.val 0 = false}) :
+    (fibonacciStringHeadZeroEquiv n w).val = Fin.tail w.val.val := by
   rfl
 
 /-- Inverse evaluation of `SimpleGraph.fibonacciStringHeadZeroEquiv`. -/
 @[simp, grind =]
 theorem fibonacciStringHeadZeroEquiv_symm_apply (n : ℕ) (u : FibonacciString n) :
-    ((fibonacciStringHeadZeroEquiv n).symm u).1.1 = Fin.cons false u.1 := by
+    ((fibonacciStringHeadZeroEquiv n).symm u).val.val = Fin.cons false u.val := by
   rfl
 
 /-- Canonical graph isomorphism between the subgraph of `fibonacciCube (n + 1)` induced by words
 beginning with `false` and `fibonacciCube n`. -/
 def fibonacciCubeHeadZeroIso (n : ℕ) :
-    (fibonacciCube (n + 1)).induce {w : FibonacciString (n + 1) | w.1 0 = false} ≃g
+    (fibonacciCube (n + 1)).induce {w : FibonacciString (n + 1) | w.val 0 = false} ≃g
       fibonacciCube n where
   toEquiv := fibonacciStringHeadZeroEquiv n
   map_rel_iff' {u v} := by
     simp only [induce_adj, fibonacciCube_adj, hypercubeGraph_adj]
-    change (∃ i, Fin.tail u.1.1 i ≠ Fin.tail v.1.1 i ∧
-        ∀ j, j ≠ i → Fin.tail u.1.1 j = Fin.tail v.1.1 j) ↔
-      ∃ i, u.1.1 i ≠ v.1.1 i ∧ ∀ j, j ≠ i → u.1.1 j = v.1.1 j
+    change (∃ i, Fin.tail u.val.val i ≠ Fin.tail v.val.val i ∧
+        ∀ j, j ≠ i → Fin.tail u.val.val j = Fin.tail v.val.val j) ↔
+      ∃ i, u.val.val i ≠ v.val.val i ∧ ∀ j, j ≠ i → u.val.val j = v.val.val j
     constructor
     · rintro ⟨i, hne, heq⟩
       refine ⟨i.succ, hne, fun j hj ↦ ?_⟩
       cases j using Fin.cases with
-      | zero => exact u.2.trans v.2.symm
+      | zero => exact u.property.trans v.property.symm
       | succ k => exact heq k (fun h ↦ hj (congrArg Fin.succ h))
     · rintro ⟨i, hne, heq⟩
       cases i using Fin.cases with
-      | zero => exact (hne (u.2.trans v.2.symm)).elim
+      | zero => exact (hne (u.property.trans v.property.symm)).elim
       | succ k => exact ⟨k, hne, fun j hj ↦ heq j.succ (Fin.succ_injective _ |>.ne hj)⟩
 
 /-- Evaluation of `SimpleGraph.fibonacciCubeHeadZeroIso`. -/
 @[simp, grind =]
 theorem fibonacciCubeHeadZeroIso_apply (n : ℕ)
-    (w : {w : FibonacciString (n + 1) // w.1 0 = false}) :
-    (fibonacciCubeHeadZeroIso n w).1 = Fin.tail w.1.1 := by
+    (w : {w : FibonacciString (n + 1) // w.val 0 = false}) :
+    (fibonacciCubeHeadZeroIso n w).val = Fin.tail w.val.val := by
   rfl
 
 /-- Inverse evaluation of `SimpleGraph.fibonacciCubeHeadZeroIso`. -/
 @[simp, grind =]
 theorem fibonacciCubeHeadZeroIso_symm_apply (n : ℕ) (u : FibonacciString n) :
-    ((fibonacciCubeHeadZeroIso n).symm u).1.1 = Fin.cons false u.1 := by
+    ((fibonacciCubeHeadZeroIso n).symm u).val.val = Fin.cons false u.val := by
   rfl
 
 /-- Canonical equivalence identifying Fibonacci strings of length `n + 2` starting with `true`
 (which forces index `1` to be `false`) with Fibonacci strings of length `n`. -/
 def fibonacciStringHeadTrueEquiv (n : ℕ) :
-    {w : FibonacciString (n + 2) // w.1 0 = true} ≃ FibonacciString n where
-  toFun w := ⟨Fin.tail (Fin.tail w.1.1), isFibonacciString_tail (isFibonacciString_tail w.1.2)⟩
+    {w : FibonacciString (n + 2) // w.val 0 = true} ≃ FibonacciString n where
+  toFun w := ⟨Fin.tail (Fin.tail w.val.val), isFibonacciString_tail
+      (isFibonacciString_tail w.val.property)⟩
   invFun z :=
-    ⟨⟨Fin.cons true (Fin.cons false z.1), isFibonacciString_cons_true_cons_false z.2⟩, by simp⟩
+    ⟨⟨Fin.cons true (Fin.cons false z.val), isFibonacciString_cons_true_cons_false z.property⟩, by
+        simp⟩
   left_inv w := by
     ext i
     cases i using Fin.cases with
-    | zero => exact w.2.symm
+    | zero => exact w.property.symm
     | succ j =>
       cases j using Fin.cases with
-      | zero => exact (head_one_eq_false_of_head_zero_eq_true w.1.2 w.2).symm
+      | zero => exact (head_one_eq_false_of_head_zero_eq_true w.val.property w.property).symm
       | succ k => rfl
   right_inv z := by
     ext i
@@ -316,34 +322,36 @@ def fibonacciStringHeadTrueEquiv (n : ℕ) :
 /-- Evaluation of `SimpleGraph.fibonacciStringHeadTrueEquiv`. -/
 @[simp, grind =]
 theorem fibonacciStringHeadTrueEquiv_apply (n : ℕ)
-    (w : {w : FibonacciString (n + 2) // w.1 0 = true}) :
-    (fibonacciStringHeadTrueEquiv n w).1 = Fin.tail (Fin.tail w.1.1) := by
+    (w : {w : FibonacciString (n + 2) // w.val 0 = true}) :
+    (fibonacciStringHeadTrueEquiv n w).val = Fin.tail (Fin.tail w.val.val) := by
   rfl
 
 /-- Inverse evaluation of `SimpleGraph.fibonacciStringHeadTrueEquiv`. -/
 @[simp, grind =]
 theorem fibonacciStringHeadTrueEquiv_symm_apply (n : ℕ) (z : FibonacciString n) :
-    ((fibonacciStringHeadTrueEquiv n).symm z).1.1 = Fin.cons true (Fin.cons false z.1) := by
+    ((fibonacciStringHeadTrueEquiv n).symm z).val.val = Fin.cons true (Fin.cons false z.val) := by
   rfl
 
 /-- Canonical graph isomorphism between the subgraph of `fibonacciCube (n + 2)` induced by words
 beginning with `true` and `fibonacciCube n`. -/
 def fibonacciCubeHeadTrueIso (n : ℕ) :
-    (fibonacciCube (n + 2)).induce {w : FibonacciString (n + 2) | w.1 0 = true} ≃g
+    (fibonacciCube (n + 2)).induce {w : FibonacciString (n + 2) | w.val 0 = true} ≃g
       fibonacciCube n where
   toEquiv := fibonacciStringHeadTrueEquiv n
   map_rel_iff' {u v} := by
     simp only [induce_adj, fibonacciCube_adj, hypercubeGraph_adj]
-    change (∃ i, Fin.tail (Fin.tail u.1.1) i ≠ Fin.tail (Fin.tail v.1.1) i ∧
-        ∀ j, j ≠ i → Fin.tail (Fin.tail u.1.1) j = Fin.tail (Fin.tail v.1.1) j) ↔
-      ∃ i, u.1.1 i ≠ v.1.1 i ∧ ∀ j, j ≠ i → u.1.1 j = v.1.1 j
-    have hu1 : u.1.1 1 = false := head_one_eq_false_of_head_zero_eq_true u.1.2 u.2
-    have hv1 : v.1.1 1 = false := head_one_eq_false_of_head_zero_eq_true v.1.2 v.2
+    change (∃ i, Fin.tail (Fin.tail u.val.val) i ≠ Fin.tail (Fin.tail v.val.val) i ∧
+        ∀ j, j ≠ i → Fin.tail (Fin.tail u.val.val) j = Fin.tail (Fin.tail v.val.val) j) ↔
+      ∃ i, u.val.val i ≠ v.val.val i ∧ ∀ j, j ≠ i → u.val.val j = v.val.val j
+    have hu1 : u.val.val 1 = false :=
+        head_one_eq_false_of_head_zero_eq_true u.val.property u.property
+    have hv1 : v.val.val 1 = false :=
+        head_one_eq_false_of_head_zero_eq_true v.val.property v.property
     constructor
     · rintro ⟨i, hne, heq⟩
       refine ⟨i.succ.succ, hne, fun j hj ↦ ?_⟩
       cases j using Fin.cases with
-      | zero => exact u.2.trans v.2.symm
+      | zero => exact u.property.trans v.property.symm
       | succ k =>
         cases k using Fin.cases with
         | zero => exact hu1.trans hv1.symm
@@ -351,7 +359,7 @@ def fibonacciCubeHeadTrueIso (n : ℕ) :
           exact heq m (fun h ↦ hj (congrArg (fun x : Fin n ↦ x.succ.succ) h))
     · rintro ⟨i, hne, heq⟩
       cases i using Fin.cases with
-      | zero => exact (hne (u.2.trans v.2.symm)).elim
+      | zero => exact (hne (u.property.trans v.property.symm)).elim
       | succ k =>
         cases k using Fin.cases with
         | zero => exact (hne (hu1.trans hv1.symm)).elim
@@ -363,14 +371,14 @@ def fibonacciCubeHeadTrueIso (n : ℕ) :
 /-- Evaluation of `SimpleGraph.fibonacciCubeHeadTrueIso`. -/
 @[simp, grind =]
 theorem fibonacciCubeHeadTrueIso_apply (n : ℕ)
-    (w : {w : FibonacciString (n + 2) // w.1 0 = true}) :
-    (fibonacciCubeHeadTrueIso n w).1 = Fin.tail (Fin.tail w.1.1) := by
+    (w : {w : FibonacciString (n + 2) // w.val 0 = true}) :
+    (fibonacciCubeHeadTrueIso n w).val = Fin.tail (Fin.tail w.val.val) := by
   rfl
 
 /-- Inverse evaluation of `SimpleGraph.fibonacciCubeHeadTrueIso`. -/
 @[simp, grind =]
 theorem fibonacciCubeHeadTrueIso_symm_apply (n : ℕ) (z : FibonacciString n) :
-    ((fibonacciCubeHeadTrueIso n).symm z).1.1 = Fin.cons true (Fin.cons false z.1) := by
+    ((fibonacciCubeHeadTrueIso n).symm z).val.val = Fin.cons true (Fin.cons false z.val) := by
   rfl
 
 /-- Canonical sum decomposition equivalence
@@ -379,23 +387,24 @@ coordinate `w.1 0` and removing `0` (in the `false` branch) or `10` (in the `tru
 def fibonacciStringDecompEquiv (n : ℕ) :
     FibonacciString (n + 2) ≃ FibonacciString (n + 1) ⊕ FibonacciString n where
   toFun w :=
-    if w.1 0 = false then
-      .inl ⟨Fin.tail w.1, isFibonacciString_tail w.2⟩
+    if w.val 0 = false then
+      .inl ⟨Fin.tail w.val, isFibonacciString_tail w.property⟩
     else
-      .inr ⟨Fin.tail (Fin.tail w.1), isFibonacciString_tail (isFibonacciString_tail w.2)⟩
+      .inr ⟨Fin.tail (Fin.tail w.val), isFibonacciString_tail (isFibonacciString_tail w.property)⟩
   invFun
-    | .inl u => ⟨Fin.cons false u.1, isFibonacciString_cons_false.mpr u.2⟩
-    | .inr z => ⟨Fin.cons true (Fin.cons false z.1), isFibonacciString_cons_true_cons_false z.2⟩
+    | .inl u => ⟨Fin.cons false u.val, isFibonacciString_cons_false.mpr u.property⟩
+    | .inr z => ⟨Fin.cons true
+        (Fin.cons false z.val), isFibonacciString_cons_true_cons_false z.property⟩
   left_inv w := by
-    by_cases h0 : w.1 0 = false
+    by_cases h0 : w.val 0 = false
     · simp only [h0, ↓reduceIte]
       ext i
       cases i using Fin.cases with
       | zero => exact h0.symm
       | succ j => rfl
-    · have hw0 : w.1 0 = true := by
-        cases h : w.1 0 <;> simp_all
-      have h1 : w.1 1 = false := head_one_eq_false_of_head_zero_eq_true w.2 hw0
+    · have hw0 : w.val 0 = true := by
+        cases h : w.val 0 <;> simp_all
+      have h1 : w.val 1 = false := head_one_eq_false_of_head_zero_eq_true w.property hw0
       simp only [h0]
       ext i
       cases i using Fin.cases with
@@ -413,28 +422,29 @@ def fibonacciStringDecompEquiv (n : ℕ) :
 /-- Evaluation of `SimpleGraph.fibonacciStringDecompEquiv` on a word starting with `false`. -/
 @[simp]
 theorem fibonacciStringDecompEquiv_apply_of_head_false {n : ℕ} {w : FibonacciString (n + 2)}
-    (hw : w.1 0 = false) :
-    fibonacciStringDecompEquiv n w = .inl ⟨Fin.tail w.1, isFibonacciString_tail w.2⟩ := by
+    (hw : w.val 0 = false) :
+    fibonacciStringDecompEquiv n w = .inl ⟨Fin.tail w.val, isFibonacciString_tail w.property⟩ := by
   simp [fibonacciStringDecompEquiv, hw]
 
 /-- Evaluation of `SimpleGraph.fibonacciStringDecompEquiv` on a word starting with `true`. -/
 @[simp]
 theorem fibonacciStringDecompEquiv_apply_of_head_true {n : ℕ} {w : FibonacciString (n + 2)}
-    (hw : w.1 0 = true) :
+    (hw : w.val 0 = true) :
     fibonacciStringDecompEquiv n w =
-      .inr ⟨Fin.tail (Fin.tail w.1), isFibonacciString_tail (isFibonacciString_tail w.2)⟩ := by
+      .inr ⟨Fin.tail (Fin.tail w.val), isFibonacciString_tail
+          (isFibonacciString_tail w.property)⟩ := by
   simp [fibonacciStringDecompEquiv, hw]
 
 /-- Inverse evaluation of `SimpleGraph.fibonacciStringDecompEquiv` on the left summand. -/
 @[simp, grind =]
 theorem fibonacciStringDecompEquiv_symm_inl_val {n : ℕ} (u : FibonacciString (n + 1)) :
-    ((fibonacciStringDecompEquiv n).symm (.inl u)).1 = Fin.cons false u.1 := by
+    ((fibonacciStringDecompEquiv n).symm (.inl u)).val = Fin.cons false u.val := by
   rfl
 
 /-- Inverse evaluation of `SimpleGraph.fibonacciStringDecompEquiv` on the right summand. -/
 @[simp, grind =]
 theorem fibonacciStringDecompEquiv_symm_inr_val {n : ℕ} (z : FibonacciString n) :
-    ((fibonacciStringDecompEquiv n).symm (.inr z)).1 = Fin.cons true (Fin.cons false z.1) := by
+    ((fibonacciStringDecompEquiv n).symm (.inr z)).val = Fin.cons true (Fin.cons false z.val) := by
   rfl
 
 private def consFalse (n : ℕ) (u : FibonacciString (n + 1)) : FibonacciString (n + 2) :=
@@ -490,7 +500,7 @@ private lemma consTrueFalse_adj_consTrueFalse {n : ℕ} (z z' : FibonacciString 
 private lemma consFalse_adj_consTrueFalse_iff {n : ℕ} (u : FibonacciString (n + 1))
     (z : FibonacciString n) :
     (fibonacciCube (n + 2)).Adj (consFalse n u) (consTrueFalse n z) ↔
-      u.1 = Fin.cons false z.1 := by
+      u.val = Fin.cons false z.val := by
   simp only [fibonacciCube_adj, hypercubeGraph_adj, consFalse, consTrueFalse,
     fibonacciStringDecompEquiv_symm_inl_val, fibonacciStringDecompEquiv_symm_inr_val]
   constructor
@@ -510,8 +520,8 @@ private lemma consFalse_adj_consTrueFalse_iff {n : ℕ} (u : FibonacciString (n 
     | succ k => simp [hu]
 
 private lemma eq_consFalse_of_head_false {n : ℕ} (w : FibonacciString (n + 2))
-    (hw0 : w.1 0 = false) :
-    w = consFalse n ⟨Fin.tail w.1, isFibonacciString_tail w.2⟩ := by
+    (hw0 : w.val 0 = false) :
+    w = consFalse n ⟨Fin.tail w.val, isFibonacciString_tail w.property⟩ := by
   apply Subtype.ext
   ext i
   cases i using Fin.cases with
@@ -519,35 +529,35 @@ private lemma eq_consFalse_of_head_false {n : ℕ} (w : FibonacciString (n + 2))
   | succ j => rfl
 
 private lemma eq_consTrueFalse_of_head_true {n : ℕ} (w : FibonacciString (n + 2))
-    (hw0 : w.1 0 = true) :
+    (hw0 : w.val 0 = true) :
     w = consTrueFalse n
-      ⟨Fin.tail (Fin.tail w.1), isFibonacciString_tail (isFibonacciString_tail w.2)⟩ := by
+      ⟨Fin.tail (Fin.tail w.val), isFibonacciString_tail (isFibonacciString_tail w.property)⟩ := by
   apply Subtype.ext
   ext i
   cases i using Fin.cases with
   | zero => exact hw0
   | succ j =>
     cases j using Fin.cases with
-    | zero => exact head_one_eq_false_of_head_zero_eq_true w.2 hw0
+    | zero => exact head_one_eq_false_of_head_zero_eq_true w.property hw0
     | succ k => rfl
 
 private lemma adj_consFalse_head_false_of_head_true {n : ℕ} {u : FibonacciString (n + 1)}
-    (hu0 : u.1 0 = true) {w : FibonacciString (n + 2)}
-    (hadj : (fibonacciCube (n + 2)).Adj (consFalse n u) w) : w.1 0 = false := by
+    (hu0 : u.val 0 = true) {w : FibonacciString (n + 2)}
+    (hadj : (fibonacciCube (n + 2)).Adj (consFalse n u) w) : w.val 0 = false := by
   by_contra hne
-  have hw_true : w.1 0 = true := by
-    cases h : w.1 0 <;> simp_all
+  have hw_true : w.val 0 = true := by
+    cases h : w.val 0 <;> simp_all
   rw [eq_consTrueFalse_of_head_true w hw_true, consFalse_adj_consTrueFalse_iff] at hadj
   have h0 := congrFun hadj 0
   simp [hu0] at h0
 
 private lemma degree_consFalse_of_head_false {n : ℕ} {u : FibonacciString (n + 1)}
-    (hu0 : u.1 0 = false) :
+    (hu0 : u.val 0 = false) :
     (fibonacciCube (n + 2)).degree (consFalse n u) = (fibonacciCube (n + 1)).degree u + 1 := by
   classical
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
-  let z0 : FibonacciString n := ⟨Fin.tail u.1, isFibonacciString_tail u.2⟩
-  have hu_eq : u.1 = Fin.cons false z0.1 := by
+  let z0 : FibonacciString n := ⟨Fin.tail u.val, isFibonacciString_tail u.property⟩
+  have hu_eq : u.val = Fin.cons false z0.val := by
     ext i
     cases i using Fin.cases with
     | zero => exact hu0
@@ -555,8 +565,8 @@ private lemma degree_consFalse_of_head_false {n : ℕ} {u : FibonacciString (n +
   let e : ((fibonacciCube (n + 2)).neighborSet (consFalse n u)) ≃
       ((fibonacciCube (n + 1)).neighborSet u) ⊕ Unit :=
     { toFun := fun ⟨w, hw⟩ ↦
-        if hw0 : w.1 0 = false then
-          .inl ⟨⟨Fin.tail w.1, isFibonacciString_tail w.2⟩, by
+        if hw0 : w.val 0 = false then
+          .inl ⟨⟨Fin.tail w.val, isFibonacciString_tail w.property⟩, by
             rw [mem_neighborSet, eq_consFalse_of_head_false w hw0, consFalse_adj_consFalse] at hw
             exact hw⟩
         else
@@ -565,14 +575,14 @@ private lemma degree_consFalse_of_head_false {n : ℕ} {u : FibonacciString (n +
         | .inl ⟨u', hu'⟩ => ⟨consFalse n u', (consFalse_adj_consFalse u u').mpr hu'⟩
         | .inr () => ⟨consTrueFalse n z0, (consFalse_adj_consTrueFalse_iff u z0).mpr hu_eq⟩
       left_inv := fun ⟨w, hw⟩ ↦ by
-        by_cases hw0 : w.1 0 = false
+        by_cases hw0 : w.val 0 = false
         · simp only [hw0, ↓reduceDIte]
           exact Subtype.ext (eq_consFalse_of_head_false w hw0).symm
-        · have hw_true : w.1 0 = true := by
-            cases h : w.1 0 <;> simp_all
+        · have hw_true : w.val 0 = true := by
+            cases h : w.val 0 <;> simp_all
           simp only [hw0]
           let z' : FibonacciString n :=
-            ⟨Fin.tail (Fin.tail w.1), isFibonacciString_tail (isFibonacciString_tail w.2)⟩
+            ⟨Fin.tail (Fin.tail w.val), isFibonacciString_tail (isFibonacciString_tail w.property)⟩
           have hw' : w = consTrueFalse n z' := eq_consTrueFalse_of_head_true w hw_true
           rw [mem_neighborSet, hw', consFalse_adj_consTrueFalse_iff] at hw
           have hz' : z' = z0 := by
@@ -582,31 +592,31 @@ private lemma degree_consFalse_of_head_false {n : ℕ} {u : FibonacciString (n +
           exact Subtype.ext hw''.symm
       right_inv := fun
         | .inl ⟨u', hu'⟩ => by
-          have h0 : (consFalse n u').1 0 = false := by simp [consFalse]
+          have h0 : (consFalse n u').val 0 = false := by simp [consFalse]
           simp only [h0]
           rfl
         | .inr () => by
-          have h0 : ¬(consTrueFalse n z0).1 0 = false := by simp [consTrueFalse]
+          have h0 : ¬(consTrueFalse n z0).val 0 = false := by simp [consTrueFalse]
           simp [h0] }
   rw [Fintype.card_congr e, Fintype.card_sum]
   simp
 
 private lemma degree_consFalse_of_head_true {n : ℕ} {u : FibonacciString (n + 1)}
-    (hu0 : u.1 0 = true) :
+    (hu0 : u.val 0 = true) :
     (fibonacciCube (n + 2)).degree (consFalse n u) = (fibonacciCube (n + 1)).degree u := by
   classical
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
   let e : ((fibonacciCube (n + 2)).neighborSet (consFalse n u)) ≃
       ((fibonacciCube (n + 1)).neighborSet u) :=
     { toFun := fun ⟨w, hw⟩ ↦
-        ⟨⟨Fin.tail w.1, isFibonacciString_tail w.2⟩, by
-          have hw0 : w.1 0 = false :=
+        ⟨⟨Fin.tail w.val, isFibonacciString_tail w.property⟩, by
+          have hw0 : w.val 0 = false :=
             adj_consFalse_head_false_of_head_true hu0 ((mem_neighborSet _ _ _).mp hw)
           rw [mem_neighborSet, eq_consFalse_of_head_false w hw0, consFalse_adj_consFalse] at hw
           exact hw⟩
       invFun := fun ⟨u', hu'⟩ ↦ ⟨consFalse n u', (consFalse_adj_consFalse u u').mpr hu'⟩
       left_inv := fun ⟨w, hw⟩ ↦ by
-        have hw0 : w.1 0 = false :=
+        have hw0 : w.val 0 = false :=
           adj_consFalse_head_false_of_head_true hu0 ((mem_neighborSet _ _ _).mp hw)
         exact Subtype.ext (eq_consFalse_of_head_false w hw0).symm
       right_inv := fun ⟨u', hu'⟩ ↦ by
@@ -618,16 +628,18 @@ private lemma degree_consTrueFalse {n : ℕ} (z : FibonacciString n) :
     (fibonacciCube (n + 2)).degree (consTrueFalse n z) = (fibonacciCube n).degree z + 1 := by
   classical
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
-  let u0 : FibonacciString (n + 1) := ⟨Fin.cons false z.1, isFibonacciString_cons_false.mpr z.2⟩
+  let u0 : FibonacciString (n + 1) :=
+      ⟨Fin.cons false z.val, isFibonacciString_cons_false.mpr z.property⟩
   let e : ((fibonacciCube (n + 2)).neighborSet (consTrueFalse n z)) ≃
       ((fibonacciCube n).neighborSet z) ⊕ Unit :=
     { toFun := fun ⟨w, hw⟩ ↦
-        if hw0 : w.1 0 = false then
+        if hw0 : w.val 0 = false then
           .inr ()
         else
-          .inl ⟨⟨Fin.tail (Fin.tail w.1), isFibonacciString_tail (isFibonacciString_tail w.2)⟩, by
-            have hw_true : w.1 0 = true := by
-              cases h : w.1 0 <;> simp_all
+          .inl ⟨⟨Fin.tail (Fin.tail w.val), isFibonacciString_tail
+              (isFibonacciString_tail w.property)⟩, by
+            have hw_true : w.val 0 = true := by
+              cases h : w.val 0 <;> simp_all
             rw [mem_neighborSet, eq_consTrueFalse_of_head_true w hw_true,
               consTrueFalse_adj_consTrueFalse] at hw
             exact hw⟩
@@ -637,32 +649,33 @@ private lemma degree_consTrueFalse {n : ℕ} (z : FibonacciString n) :
           ⟨consFalse n u0,
             ((consFalse_adj_consTrueFalse_iff u0 z).mpr rfl).symm⟩
       left_inv := fun ⟨w, hw⟩ ↦ by
-        by_cases hw0 : w.1 0 = false
+        by_cases hw0 : w.val 0 = false
         · simp only [hw0, ↓reduceDIte]
-          have hw' : w = consFalse n ⟨Fin.tail w.1, isFibonacciString_tail w.2⟩ :=
+          have hw' : w = consFalse n ⟨Fin.tail w.val, isFibonacciString_tail w.property⟩ :=
             eq_consFalse_of_head_false w hw0
           rw [mem_neighborSet, hw', adj_comm, consFalse_adj_consTrueFalse_iff] at hw
-          have hu' : (⟨Fin.tail w.1, isFibonacciString_tail w.2⟩ : FibonacciString (n + 1)) = u0 :=
+          have hu' : (⟨Fin.tail w.val, isFibonacciString_tail w.property⟩ : FibonacciString (n +
+              1)) = u0 :=
             Subtype.ext hw
           have hw'' : w = consFalse n u0 := hu' ▸ hw'
           exact Subtype.ext hw''.symm
-        · have hw_true : w.1 0 = true := by
-            cases h : w.1 0 <;> simp_all
+        · have hw_true : w.val 0 = true := by
+            cases h : w.val 0 <;> simp_all
           simp only [hw0]
           exact Subtype.ext (eq_consTrueFalse_of_head_true w hw_true).symm
       right_inv := fun
         | .inl ⟨z', hz'⟩ => by
-          have h0 : ¬(consTrueFalse n z').1 0 = false := by simp [consTrueFalse]
+          have h0 : ¬(consTrueFalse n z').val 0 = false := by simp [consTrueFalse]
           simp only [h0]
           rfl
         | .inr () => by
-          have h0 : (consFalse n u0).1 0 = false := by simp [consFalse]
+          have h0 : (consFalse n u0).val 0 = false := by simp [consFalse]
           simp [h0] }
   rw [Fintype.card_congr e, Fintype.card_sum]
   simp
 
 private lemma card_head_false_fibonacciString (n : ℕ) :
-    (Finset.univ.filter fun u : FibonacciString (n + 1) ↦ u.1 0 = false).card =
+    (Finset.univ.filter fun u : FibonacciString (n + 1) ↦ u.val 0 = false).card =
       Nat.fib (n + 2) := by
   rw [← Fintype.card_subtype]
   rw [Fintype.card_congr (fibonacciStringHeadZeroEquiv n), card_fibonacciString]
@@ -706,9 +719,9 @@ theorem card_edgeFinset_fibonacciCube_add_two (n : ℕ) :
     have hpt :
         ∀ u : FibonacciString (n + 1),
           (fibonacciCube (n + 2)).degree (consFalse n u) =
-            (fibonacciCube (n + 1)).degree u + (if u.1 0 = false then 1 else 0) := by
+            (fibonacciCube (n + 1)).degree u + (if u.val 0 = false then 1 else 0) := by
       intro u
-      cases hu0 : u.1 0
+      cases hu0 : u.val 0
       · simp [degree_consFalse_of_head_false hu0]
       · simp [degree_consFalse_of_head_true hu0]
     simp_rw [hpt, Finset.sum_add_distrib, Finset.sum_boole, Nat.cast_id]
@@ -750,7 +763,7 @@ section MetricAndStructure
 /-- Every walk in `SimpleGraph.fibonacciCube n` has length at least the Hamming distance between its
 endpoints. -/
 theorem hammingDist_le_length_walk_fibonacciCube {n : ℕ} {u v : FibonacciString n}
-    (w : (fibonacciCube n).Walk u v) : hammingDist u.1 v.1 ≤ w.length := by
+    (w : (fibonacciCube n).Walk u v) : hammingDist u.val v.val ≤ w.length := by
   induction w with
   | nil => simp
   | cons hadj w' ih =>
@@ -761,46 +774,46 @@ theorem hammingDist_le_length_walk_fibonacciCube {n : ℕ} {u v : FibonacciStrin
 
 private lemma exists_walk_fibonacciCube_to_le {n : ℕ} :
     ∀ (k : ℕ) (u m : FibonacciString n),
-      (∀ i : Fin n, m.1 i = true → u.1 i = true) →
-      hammingDist u.1 m.1 = k →
+      (∀ i : Fin n, m.val i = true → u.val i = true) →
+      hammingDist u.val m.val = k →
       ∃ w : (fibonacciCube n).Walk u m, w.length = k
   | 0, u, m, _, hk => by
     obtain rfl : u = m := Subtype.ext (hammingDist_eq_zero.mp hk)
     exact ⟨.nil, rfl⟩
   | k + 1, u, m, hle, hk => by
-    have hpos : 0 < hammingDist u.1 m.1 := by omega
+    have hpos : 0 < hammingDist u.val m.val := by omega
     obtain ⟨i, hne⟩ := Function.ne_iff.mp (hammingDist_pos.mp hpos)
-    have hui : u.1 i = true := by
-      cases hu : u.1 i
-      · cases hm : m.1 i
+    have hui : u.val i = true := by
+      cases hu : u.val i
+      · cases hm : m.val i
         · exact (hne (hu.trans hm.symm)).elim
         · exact (Bool.false_ne_true (hu.symm.trans (hle i hm))).elim
       · rfl
-    let z : FibonacciString n := ⟨Function.update u.1 i false, u.2.update_false i⟩
+    let z : FibonacciString n := ⟨Function.update u.val i false, u.property.update_false i⟩
     have hadj : (fibonacciCube n).Adj u z := by
       rw [fibonacciCube_adj]
-      exact adj_hypercubeGraph_update u.1 i (by simp [hui])
-    have hle' : ∀ j : Fin n, m.1 j = true → z.1 j = true := by
+      exact adj_hypercubeGraph_update u.val i (by simp [hui])
+    have hle' : ∀ j : Fin n, m.val j = true → z.val j = true := by
       intro j hj
       by_cases hji : j = i
       · subst hji
-        have hmi : m.1 j = false := by
-          cases hm : m.1 j <;> simp_all
+        have hmi : m.val j = false := by
+          cases hm : m.val j <;> simp_all
         exact (Bool.false_ne_true (hmi.symm.trans hj)).elim
       · simpa [z, hji] using hle j hj
-    have hfilter : (Finset.univ.filter fun j ↦ z.1 j ≠ m.1 j) =
-        (Finset.univ.filter fun j ↦ u.1 j ≠ m.1 j).erase i := by
+    have hfilter : (Finset.univ.filter fun j ↦ z.val j ≠ m.val j) =
+        (Finset.univ.filter fun j ↦ u.val j ≠ m.val j).erase i := by
       ext j
       by_cases hji : j = i
       · subst hji
-        have hmi : m.1 j = false := by
-          cases hm : m.1 j <;> simp_all
+        have hmi : m.val j = false := by
+          cases hm : m.val j <;> simp_all
         simp [z, hmi]
       · simp [z, hji]
-    have hi : i ∈ Finset.univ.filter fun j ↦ u.1 j ≠ m.1 j :=
+    have hi : i ∈ Finset.univ.filter fun j ↦ u.val j ≠ m.val j :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne⟩
     have hcard := Finset.card_erase_add_one hi
-    have hdist : hammingDist z.1 m.1 = k := by
+    have hdist : hammingDist z.val m.val = k := by
       rw [hammingDist, hfilter]
       rw [hammingDist] at hk
       omega
@@ -834,24 +847,24 @@ private lemma hammingDist_and_add_hammingDist {n : ℕ} (u v : Fin n → Bool) :
 /-- Between any two Fibonacci strings `u, v : FibonacciString n`, there exists a walk in
 `SimpleGraph.fibonacciCube n` of exact length `hammingDist u.1 v.1`. -/
 theorem exists_walk_fibonacciCube_length_eq_hammingDist {n : ℕ} (u v : FibonacciString n) :
-    ∃ w : (fibonacciCube n).Walk u v, w.length = hammingDist u.1 v.1 := by
-  let m : FibonacciString n := ⟨fun i ↦ u.1 i && v.1 i, isFibonacciString_and u.2⟩
-  have h1 : ∀ i : Fin n, m.1 i = true → u.1 i = true := fun i hi ↦ by
+    ∃ w : (fibonacciCube n).Walk u v, w.length = hammingDist u.val v.val := by
+  let m : FibonacciString n := ⟨fun i ↦ u.val i && v.val i, isFibonacciString_and u.property⟩
+  have h1 : ∀ i : Fin n, m.val i = true → u.val i = true := fun i hi ↦ by
     simp only [m, Bool.and_eq_true] at hi
     exact hi.1
-  have h2 : ∀ i : Fin n, m.1 i = true → v.1 i = true := fun i hi ↦ by
+  have h2 : ∀ i : Fin n, m.val i = true → v.val i = true := fun i hi ↦ by
     simp only [m, Bool.and_eq_true] at hi
     exact hi.2
-  obtain ⟨w1, hw1⟩ := exists_walk_fibonacciCube_to_le (hammingDist u.1 m.1) u m h1 rfl
-  obtain ⟨w2, hw2⟩ := exists_walk_fibonacciCube_to_le (hammingDist v.1 m.1) v m h2 rfl
+  obtain ⟨w1, hw1⟩ := exists_walk_fibonacciCube_to_le (hammingDist u.val m.val) u m h1 rfl
+  obtain ⟨w2, hw2⟩ := exists_walk_fibonacciCube_to_le (hammingDist v.val m.val) v m h2 rfl
   refine ⟨w1.append w2.reverse, ?_⟩
   rw [Walk.length_append, Walk.length_reverse, hw1, hw2]
-  exact hammingDist_and_add_hammingDist u.1 v.1
+  exact hammingDist_and_add_hammingDist u.val v.val
 
 /-- The extended shortest-path distance in `SimpleGraph.fibonacciCube n` equals `hammingDist`. -/
 @[simp, grind =]
 theorem edist_fibonacciCube {n : ℕ} (u v : FibonacciString n) :
-    (fibonacciCube n).edist u v = hammingDist u.1 v.1 := by
+    (fibonacciCube n).edist u v = hammingDist u.val v.val := by
   refine le_antisymm ?_
     (le_iInf fun w ↦ Nat.cast_le.mpr (hammingDist_le_length_walk_fibonacciCube w))
   obtain ⟨w, hw⟩ := exists_walk_fibonacciCube_length_eq_hammingDist u v
@@ -860,9 +873,9 @@ theorem edist_fibonacciCube {n : ℕ} (u v : FibonacciString n) :
 /-- Between any two vertices in `SimpleGraph.fibonacciCube n`, there exists a simple path of exact
 length `hammingDist u.1 v.1`. -/
 theorem exists_path_fibonacciCube_length_eq_hammingDist {n : ℕ} (u v : FibonacciString n) :
-    ∃ p : (fibonacciCube n).Walk u v, p.IsPath ∧ p.length = hammingDist u.1 v.1 := by
+    ∃ p : (fibonacciCube n).Walk u v, p.IsPath ∧ p.length = hammingDist u.val v.val := by
   obtain ⟨p, hp⟩ := exists_walk_fibonacciCube_length_eq_hammingDist u v
-  have hdist : (fibonacciCube n).dist u v = hammingDist u.1 v.1 := by
+  have hdist : (fibonacciCube n).dist u v = hammingDist u.val v.val := by
     simp [SimpleGraph.dist]
   exact ⟨p, p.isPath_of_length_eq_dist (hp.trans hdist.symm), hp⟩
 
@@ -885,7 +898,7 @@ def fibonacciStringAltEven (n : ℕ) : FibonacciString n :=
 /-- Coordinatewise evaluation of `SimpleGraph.fibonacciStringAltEven`. -/
 @[simp, grind =]
 theorem fibonacciStringAltEven_val (n : ℕ) (i : Fin n) :
-    (fibonacciStringAltEven n).1 i = decide (i.val % 2 = 0) := by
+    (fibonacciStringAltEven n).val i = decide (i.val % 2 = 0) := by
   rfl
 
 /-- The alternating Fibonacci string `0101...` of length `n` (`true` at odd indices). -/
@@ -895,7 +908,7 @@ def fibonacciStringAltOdd (n : ℕ) : FibonacciString n :=
 /-- Coordinatewise evaluation of `SimpleGraph.fibonacciStringAltOdd`. -/
 @[simp, grind =]
 theorem fibonacciStringAltOdd_val (n : ℕ) (i : Fin n) :
-    (fibonacciStringAltOdd n).1 i = decide (i.val % 2 = 1) := by
+    (fibonacciStringAltOdd n).val i = decide (i.val % 2 = 1) := by
   rfl
 
 /-- The extended diameter of `SimpleGraph.fibonacciCube n` is `n`. -/
@@ -904,10 +917,10 @@ theorem ediam_fibonacciCube (n : ℕ) : (fibonacciCube n).ediam = n := by
   refine le_antisymm (ediam_le_of_edist_le fun u v ↦ ?_) ?_
   · rw [edist_fibonacciCube]
     exact Nat.cast_le.mpr (hammingDist_le_card_fintype.trans_eq (Fintype.card_fin n))
-  · have hdist : hammingDist (fibonacciStringAltEven n).1 (fibonacciStringAltOdd n).1 = n := by
+  · have hdist : hammingDist (fibonacciStringAltEven n).val (fibonacciStringAltOdd n).val = n := by
       have hfilter :
           (Finset.univ.filter fun i : Fin n ↦
-            (fibonacciStringAltEven n).1 i ≠ (fibonacciStringAltOdd n).1 i) = Finset.univ := by
+            (fibonacciStringAltEven n).val i ≠ (fibonacciStringAltOdd n).val i) = Finset.univ := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, fibonacciStringAltEven_val,
           fibonacciStringAltOdd_val, ne_eq]
@@ -960,13 +973,13 @@ theorem mem_hammingInterval_inter_fibonacciCube_iff {n : ℕ} (u v w z : Fibonac
     ((fibonacciCube n).dist u z + (fibonacciCube n).dist z v = (fibonacciCube n).dist u v ∧
       (fibonacciCube n).dist v z + (fibonacciCube n).dist z w = (fibonacciCube n).dist v w ∧
       (fibonacciCube n).dist w z + (fibonacciCube n).dist z u = (fibonacciCube n).dist w u) ↔
-      z.1 = Subcube.median u.1 v.1 w.1 := by
-  have hdist : ∀ a b : FibonacciString n, (fibonacciCube n).dist a b = hammingDist a.1 b.1 :=
+      z.val = Subcube.median u.val v.val w.val := by
+  have hdist : ∀ a b : FibonacciString n, (fibonacciCube n).dist a b = hammingDist a.val b.val :=
     fun a b ↦ by simp [SimpleGraph.dist]
   simp only [hdist, eq_comm (a := hammingDist _ _ + hammingDist _ _)]
   rw [← Subcube.mem_hammingInterval_iff, ← Subcube.mem_hammingInterval_iff,
     ← Subcube.mem_hammingInterval_iff]
-  exact Subcube.mem_hammingInterval_inter_iff_eq_median u.1 v.1 w.1 z.1
+  exact Subcube.mem_hammingInterval_inter_iff_eq_median u.val v.val w.val z.val
 
 end MetricAndStructure
 
@@ -984,30 +997,30 @@ theorem fibonacciCube_zero_eq_bot : fibonacciCube 0 = ⊥ := by
 /-- Canonical graph isomorphism `SimpleGraph.fibonacciCube 1 ≃g SimpleGraph.pathGraph 2`
 ($\Gamma_1 \simeq_g P_2$). -/
 def fibonacciCubeOneIsoPathGraphTwo : fibonacciCube 1 ≃g pathGraph 2 where
-  toFun w := if w.1 0 = false then 0 else 1
+  toFun w := if w.val 0 = false then 0 else 1
   invFun k := ⟨fun _ ↦ if k = 0 then false else true, isFibonacciString_one_len _⟩
   left_inv w := by
     ext i
     have hi : i = 0 := Subsingleton.elim i 0
     subst hi
-    cases hw : w.1 0 <;> simp [hw]
+    cases hw : w.val 0 <;> simp [hw]
   right_inv k := by
     fin_cases k <;> simp
   map_rel_iff' {u v} := by
     rw [pathGraph_two_eq_top, top_adj, fibonacciCube_adj_iff_hammingDist_eq_one, hammingDist,
       Finset.card_filter, Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton]
-    cases hu : u.1 0 <;> cases hv : v.1 0 <;> simp [hu, hv]
+    cases hu : u.val 0 <;> cases hv : v.val 0 <;> simp [hu, hv]
 
 /-- Evaluation of `SimpleGraph.fibonacciCubeOneIsoPathGraphTwo`. -/
 @[simp, grind =]
 theorem fibonacciCubeOneIsoPathGraphTwo_apply (w : FibonacciString 1) :
-    fibonacciCubeOneIsoPathGraphTwo w = if w.1 0 = false then 0 else 1 := by
+    fibonacciCubeOneIsoPathGraphTwo w = if w.val 0 = false then 0 else 1 := by
   rfl
 
 /-- Inverse evaluation of `SimpleGraph.fibonacciCubeOneIsoPathGraphTwo`. -/
 @[simp, grind =]
 theorem fibonacciCubeOneIsoPathGraphTwo_symm_apply (k : Fin 2) :
-    (fibonacciCubeOneIsoPathGraphTwo.symm k).1 = fun _ ↦ if k = 0 then false else true := by
+    (fibonacciCubeOneIsoPathGraphTwo.symm k).val = fun _ ↦ if k = 0 then false else true := by
   rfl
 
 private def fibTwoWord : Fin 3 → Fin 2 → Bool
@@ -1023,7 +1036,7 @@ private lemma isFibonacciString_fibTwoWord (k : Fin 3) : IsFibonacciString (fibT
   fin_cases k <;> simp [fibTwoWord]
 
 private def fibTwoToFinThree (w : FibonacciString 2) : Fin 3 :=
-  if w.1 0 then 0 else if w.1 1 then 2 else 1
+  if w.val 0 then 0 else if w.val 1 then 2 else 1
 
 /-- Canonical graph isomorphism `SimpleGraph.fibonacciCube 2 ≃g SimpleGraph.pathGraph 3`
 ($\Gamma_2 \simeq_g P_3$), ordering vertices as `10 — 00 — 01`. -/
@@ -1031,10 +1044,10 @@ def fibonacciCubeTwoIsoPathGraphThree : fibonacciCube 2 ≃g pathGraph 3 where
   toFun := fibTwoToFinThree
   invFun k := ⟨fibTwoWord k, isFibonacciString_fibTwoWord k⟩
   left_inv w := by
-    have hnot : ¬(w.1 0 = true ∧ w.1 1 = true) :=
-      (isFibonacciString_iff_castSucc.mp w.2) 0
+    have hnot : ¬(w.val 0 = true ∧ w.val 1 = true) :=
+      (isFibonacciString_iff_castSucc.mp w.property) 0
     ext i
-    cases h0 : w.1 0 <;> cases h1 : w.1 1
+    cases h0 : w.val 0 <;> cases h1 : w.val 1
     · fin_cases i <;> simp [fibTwoToFinThree, fibTwoWord, h0, h1]
     · fin_cases i <;> simp [fibTwoToFinThree, fibTwoWord, h0, h1]
     · fin_cases i <;> simp [fibTwoToFinThree, fibTwoWord, h0, h1]
@@ -1042,26 +1055,26 @@ def fibonacciCubeTwoIsoPathGraphThree : fibonacciCube 2 ≃g pathGraph 3 where
   right_inv k := by
     fin_cases k <;> rfl
   map_rel_iff' {u v} := by
-    have hu : ¬(u.1 0 = true ∧ u.1 1 = true) :=
-      (isFibonacciString_iff_castSucc.mp u.2) 0
-    have hv : ¬(v.1 0 = true ∧ v.1 1 = true) :=
-      (isFibonacciString_iff_castSucc.mp v.2) 0
+    have hu : ¬(u.val 0 = true ∧ u.val 1 = true) :=
+      (isFibonacciString_iff_castSucc.mp u.property) 0
+    have hv : ¬(v.val 0 = true ∧ v.val 1 = true) :=
+      (isFibonacciString_iff_castSucc.mp v.property) 0
     rw [pathGraph_adj, fibonacciCube_adj_iff_hammingDist_eq_one, hammingDist,
       Finset.card_filter, Fin.sum_univ_two]
-    cases hu0 : u.1 0 <;> cases hu1 : u.1 1 <;>
-      cases hv0 : v.1 0 <;> cases hv1 : v.1 1 <;>
+    cases hu0 : u.val 0 <;> cases hu1 : u.val 1 <;>
+      cases hv0 : v.val 0 <;> cases hv1 : v.val 1 <;>
       simp_all [fibTwoToFinThree]
 
 /-- Evaluation of `SimpleGraph.fibonacciCubeTwoIsoPathGraphThree`. -/
 @[simp, grind =]
 theorem fibonacciCubeTwoIsoPathGraphThree_apply (w : FibonacciString 2) :
-    fibonacciCubeTwoIsoPathGraphThree w = if w.1 0 then 0 else if w.1 1 then 2 else 1 := by
+    fibonacciCubeTwoIsoPathGraphThree w = if w.val 0 then 0 else if w.val 1 then 2 else 1 := by
   rfl
 
 /-- Inverse evaluation of `SimpleGraph.fibonacciCubeTwoIsoPathGraphThree`. -/
 @[simp, grind =]
 theorem fibonacciCubeTwoIsoPathGraphThree_symm_apply (k : Fin 3) :
-    (fibonacciCubeTwoIsoPathGraphThree.symm k).1 =
+    (fibonacciCubeTwoIsoPathGraphThree.symm k).val =
       match k with
       | 0 => ![true, false]
       | 1 => ![false, false]
@@ -1080,8 +1093,8 @@ distinct vertices `01` and `10` are not adjacent. -/
 theorem not_adj_fibonacciCube_two_zero_one_one_zero :
     fibonacciStringAltOdd 2 ≠ fibonacciStringAltEven 2 ∧
       ¬(fibonacciCube 2).Adj (fibonacciStringAltOdd 2) (fibonacciStringAltEven 2) := by
-  have h0 : (fibonacciStringAltOdd 2).1 0 ≠ (fibonacciStringAltEven 2).1 0 := by simp
-  refine ⟨fun h ↦ h0 (congrArg (fun x : FibonacciString 2 ↦ x.1 0) h), ?_⟩
+  have h0 : (fibonacciStringAltOdd 2).val 0 ≠ (fibonacciStringAltEven 2).val 0 := by simp
+  refine ⟨fun h ↦ h0 (congrArg (fun x : FibonacciString 2 ↦ x.val 0) h), ?_⟩
   rw [fibonacciCube_adj_iff_hammingDist_eq_one, hammingDist, Finset.card_filter, Fin.sum_univ_two]
   simp
 
@@ -1090,7 +1103,7 @@ theorem not_adj_fibonacciCube_two_zero_one_one_zero :
 theorem dist_fibonacciCube_two_zero_one_one_zero :
     (fibonacciCube 2).dist (fibonacciStringAltOdd 2) (fibonacciStringAltEven 2) = 2 := by
   have hdist : (fibonacciCube 2).dist (fibonacciStringAltOdd 2) (fibonacciStringAltEven 2) =
-      hammingDist (fibonacciStringAltOdd 2).1 (fibonacciStringAltEven 2).1 := by
+      hammingDist (fibonacciStringAltOdd 2).val (fibonacciStringAltEven 2).val := by
     simp [SimpleGraph.dist]
   rw [hdist, hammingDist, Finset.card_filter, Fin.sum_univ_two]
   simp

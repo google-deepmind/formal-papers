@@ -78,6 +78,8 @@ All results are proved unconditionally under standard Lean axioms:
   17, SIAM, Philadelphia, PA, 1997, Chapters 2–3, ISBN 978-0-89871-393-0.
 * G. H. Golub and C. F. Van Loan, *Matrix Computations*, 4th ed., Johns Hopkins University Press,
   Baltimore, MD, 2013, Chapter 10, ISBN 978-1-4214-0794-4.
+* Oscar Smee, Fred Roosta, *Primal-Dual Inexact Newton-MR for Nonconvex Optimization with
+  Equality Constraints*, arXiv:2609.09683 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

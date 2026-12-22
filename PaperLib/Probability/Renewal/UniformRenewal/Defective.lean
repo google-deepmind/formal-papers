@@ -41,6 +41,11 @@ $\mu(\mathbb{R}_{\ge 0}) < 1$ (without requiring $\mu(\{0\}) = 0$).
 - `TauCeti.Probability.tendsto_renewalConv_half_dirac_one`,
   `TauCeti.Probability.renewalMeasure_univ_dirac_eq_top`: positive subprobability witness and
   critical mass-$1$ sharpness witness.
+
+## References
+
+* Volker Betz, Steffen Polzer, *A functional central limit theorem for Polaron path measures*,
+  arXiv:2106.06447 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

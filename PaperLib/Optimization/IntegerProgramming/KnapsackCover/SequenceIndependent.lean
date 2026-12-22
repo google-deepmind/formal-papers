@@ -8,6 +8,12 @@ public import PaperLib.Analysis.Convex.PhiConvexity
 
 Sequence-independent superadditive lifting for 0--1 knapsack minimal cover cuts (Wolsey 1977;
 Gu--Nemhauser--Savelsbergh 2000).
+
+## References
+
+* Siddharth Prasad, Ellen Vitercik, Maria-Florina Balcan, Tuomas Sandholm, *New
+  Sequence-Independent Lifting Techniques for Cutting Planes and When They Induce Facets*,
+  arXiv:2401.13773 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -799,14 +805,14 @@ theorem gns_lifting_witness_fin_four :
   have hC : IsMinimalCover a 8 C := isMinimalCover_iff.mpr
     ⟨isCover_iff.mpr (by decide), fun i hi ↦ by fin_cases i <;> revert hi <;> decide⟩
   have hcard : C.card = 2 := by decide
-  let c : Fin 2 ≃ C := ⟨fun k ↦ ⟨⟨k.1, by omega⟩, by fin_cases k <;> decide⟩,
-    fun ⟨i, hi⟩ ↦ ⟨i.1, by fin_cases i <;> revert hi <;> decide⟩,
+  let c : Fin 2 ≃ C := ⟨fun k ↦ ⟨⟨k.val, by omega⟩, by fin_cases k <;> decide⟩,
+    fun ⟨i, hi⟩ ↦ ⟨i.val, by fin_cases i <;> revert hi <;> decide⟩,
     fun k ↦ by fin_cases k <;> rfl, fun ⟨i, hi⟩ ↦ by fin_cases i <;> revert hi <;> decide⟩
   have hc_anti : Antitone (fun k ↦ a (c k)) := fun k₁ k₂ hk ↦ by
     fin_cases k₁ <;> fin_cases k₂ <;> revert hk <;> decide
-  have hsw (k : Fin 2) : sortedWeights a C k.1 = a (c k) := by
+  have hsw (k : Fin 2) : sortedWeights a C k.val = a (c k) := by
     rw [sortedWeights_eq_of_bij a C ((finCongr hcard).trans c) (fun _ _ hk ↦
-      hc_anti (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hk))) ⟨k.1, by omega⟩]; fin_cases k <;> rfl
+      hc_anti (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hk))) ⟨k.val, by omega⟩]; fin_cases k <;> rfl
   have hsw0 : sortedWeights a C 0 = 6 := hsw 0; have hsw1 : sortedWeights a C 1 = 5 := hsw 1
   have hex : coverExcess a 8 C = 3 := by
     rw [coverExcess_def, prefixSum_card_eq_sum, show ∑ j ∈ C, a j = 11 by decide]; norm_num

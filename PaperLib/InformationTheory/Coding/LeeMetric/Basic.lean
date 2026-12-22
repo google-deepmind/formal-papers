@@ -47,6 +47,11 @@ for linear codes over prime-power residue rings `ZMod (p ^ t)`, proved under sta
 * `InformationTheory.Coding.mldrMaxLeeMinDist`, `InformationTheory.Coding.IsMLDR`,
   `InformationTheory.Coding.exists_linearCode_leeMinDist_eq_mldrMaxLeeMinDist`,
   `InformationTheory.Coding.exists_isMLDR`.
+
+## References
+
+* Tim L. Alderson, *Bounds on MLDR Codes Over ${\mathbb Z}_{p^t}$*, arXiv:2408.11107 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,9 +248,9 @@ private lemma two_mul_sum_range (k : ℕ) : 2 * ∑ i ∈ Finset.range k, i = k 
 theorem sum_leeWeight_four_mul (q : ℕ) [NeZero q] :
     4 * ∑ a : ZMod q, leeWeight a = if Even q then q ^ 2 else q ^ 2 - 1 := by
   let e : Fin q ≃ ZMod q :=
-    { toFun := fun i ↦ (i.1 : ZMod q)
+    { toFun := fun i ↦ (i.val : ZMod q)
       invFun := fun a ↦ ⟨a.val, a.val_lt⟩
-      left_inv := fun i ↦ Fin.ext (ZMod.val_natCast_of_lt i.2)
+      left_inv := fun i ↦ Fin.ext (ZMod.val_natCast_of_lt i.isLt)
       right_inv := fun a ↦ ZMod.natCast_zmod_val a }
   have hsum_range : ∑ a : ZMod q, leeWeight a = ∑ i ∈ Finset.range q, min i (q - i) := by
     rw [← Equiv.sum_comp e leeWeight]
@@ -904,18 +909,18 @@ private lemma exists_linearCode_pRank_eq {n K p t : ℕ} (hp : p.Prime) (ht : 1 
     (hKn : K ≤ n) :
     ∃ C : LinearCode (ZMod (p ^ t)) (Fin n), AddCommGroup.pRank C p = K := by
   let C : LinearCode (ZMod (p ^ t)) (Fin n) :=
-    { carrier := {x | ∀ j : Fin n, K ≤ j.1 → x j = 0}
+    { carrier := {x | ∀ j : Fin n, K ≤ j.val → x j = 0}
       zero_mem' := fun _ _ ↦ rfl
       add_mem' := fun {x y} hx hy j hj ↦ by simp [hx j hj, hy j hj]
       smul_mem' := fun c {x} hx j hj ↦ by simp [hx j hj] }
   let eqv : C ≃+ (Fin K → ZMod (p ^ t)) :=
-    { toFun := fun x i ↦ x.1 (Fin.castLE hKn i)
-      invFun := fun v ↦ ⟨fun j ↦ if hj : j.1 < K then v ⟨j.1, hj⟩ else 0,
-        fun j hj ↦ by simp [show ¬ j.1 < K by omega]⟩
+    { toFun := fun x i ↦ x.val (Fin.castLE hKn i)
+      invFun := fun v ↦ ⟨fun j ↦ if hj : j.val < K then v ⟨j.val, hj⟩ else 0,
+        fun j hj ↦ by simp [show ¬ j.val < K by omega]⟩
       left_inv := fun x ↦ Subtype.ext <| funext fun j ↦ by
         dsimp only; split_ifs with hj
-        · exact congrArg x.1 (Fin.ext rfl)
-        · exact (x.2 j (by omega)).symm
+        · exact congrArg x.val (Fin.ext rfl)
+        · exact (x.property j (by omega)).symm
       right_inv := fun v ↦ funext fun i ↦ by simp [Fin.castLE]
       map_add' := fun _ _ ↦ rfl }
   have : NeZero (p ^ t) := ⟨pow_ne_zero t hp.ne_zero⟩
@@ -977,7 +982,7 @@ private lemma pRank_bot (G : Type*) [AddCommGroup G] [Subsingleton G] (p : ℕ) 
     AddCommGroup.pRank G p = 0 := by
   rw [AddCommGroup.pRank_def]
   have hcard : Nat.card (AddSubgroup.torsionBy G (p : ℤ)) = 1 := Nat.card_unique
-  rw [hcard, Nat.factorization_one, Finsupp.zero_apply]
+  rw [hcard, Nat.factorization_one, zero_apply]
 
 /-- For `p` prime, `1 ≤ t`, and `1 ≤ K ≤ n`, there exists a rank-`K` MLDR linear code over
 `ZMod (p ^ t)` of length `n`. -/
@@ -1004,12 +1009,12 @@ private lemma pRank_span_singleton_of_fst_one (v : Fin 2 → ZMod (5 ^ 1)) (hv0 
   let C := Submodule.span (ZMod (5 ^ 1)) {v}
   let eqv : ZMod (5 ^ 1) ≃+ C :=
     { toFun := fun c ↦ ⟨c • v, Submodule.smul_mem C c (Submodule.subset_span rfl)⟩
-      invFun := fun x ↦ x.1 0
+      invFun := fun x ↦ x.val 0
       left_inv := fun c ↦ by simp [hv0]
       right_inv := fun x ↦ Subtype.ext <| by
         dsimp only
-        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.2
-        have h0 : x.1 0 = c := by simpa [hv0] using congrFun hc.symm 0
+        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
+        have h0 : x.val 0 = c := by simpa [hv0] using congrFun hc.symm 0
         rw [h0, hc]
       map_add' := fun c₁ c₂ ↦ Subtype.ext (add_smul c₁ c₂ v) }
   have : NeZero (5 ^ 1) := ⟨by decide⟩

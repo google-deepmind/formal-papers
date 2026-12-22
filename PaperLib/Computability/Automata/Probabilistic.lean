@@ -46,6 +46,12 @@ finite-state automata (`Automata.PFA`), deterministic probabilistic finite autom
 * `Automata.PFA.stateSeqProb`, `Automata.PFA.Path`, `Automata.PFA.wordProb`,
   `Automata.PFA.PositiveStateSeq`, `Automata.PFA.IsUseful`, `Automata.PFA.IsConsistent`:
   path semantics, word generation distribution, valid paths, useful states, and consistency.
+
+## References
+
+* MohammadJavad Vaez, Marjan Kaedi, Mahdi Kalbasi, *Random generation of group elements using
+  combinatorial group theory and automata theory, along with a hardware example*,
+  arXiv:2311.16347 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -593,7 +599,7 @@ noncomputable instance instFintypePath (x : List α) : Fintype (A.Path x) := by
   classical
   let e : {s : Fin (x.length + 1) → Q //
       ∀ j : Fin x.length, A.delta (s j.castSucc) (x[j]) (s j.succ)} ≃ A.Path x :=
-    { toFun := fun s ↦ ⟨s.1, s.2⟩
+    { toFun := fun s ↦ ⟨s.val, s.property⟩
       invFun := fun θ ↦ ⟨θ.states, θ.mem_delta⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -664,13 +670,13 @@ theorem sum_path_prob_eq_wordProb (x : List α) :
     ∀ j : Fin x.length, A.delta (s j.castSucc) (x[j]) (s j.succ))
   let e : A.Path x ≃ filt :=
     { toFun := fun θ ↦ ⟨θ.states, Finset.mem_filter.mpr ⟨Finset.mem_univ _, θ.mem_delta⟩⟩
-      invFun := fun s ↦ ⟨s.1, (Finset.mem_filter.mp s.2).2⟩
+      invFun := fun s ↦ ⟨s.val, (Finset.mem_filter.mp s.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   simp_rw [Path.prob_eq_stateSeqProb]
   rw [Fintype.sum_equiv e (fun θ ↦ A.stateSeqProb x θ.states)
-      (fun s ↦ A.stateSeqProb x s.1) (fun _ ↦ rfl)]
-  change ∑ s ∈ filt.attach, A.stateSeqProb x s.1 = A.wordProb x
+      (fun s ↦ A.stateSeqProb x s.val) (fun _ ↦ rfl)]
+  change ∑ s ∈ filt.attach, A.stateSeqProb x s.val = A.wordProb x
   rw [Finset.sum_attach filt (fun s ↦ A.stateSeqProb x s), wordProb_def,
     ← Finset.sum_filter_add_sum_filter_not Finset.univ
       (fun s : Fin (x.length + 1) → Q ↦

@@ -159,7 +159,7 @@ theorem IsSimilitudeWith.symm {e : M ≃ₗ[R] M} {u : Rˣ}
     IsSimilitudeWith B (↑u⁻¹ : R) e.symm.toLinearMap := by
   intro x y
   have hxy := he.apply (e.symm x) (e.symm y)
-  simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hxy ⊢
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at hxy ⊢
   calc B (e.symm x) (e.symm y)
       = ((↑u⁻¹ : R) * (u : R)) * B (e.symm x) (e.symm y) := by rw [Units.inv_mul, one_mul]
     _ = (↑u⁻¹ : R) * ((u : R) * B (e.symm x) (e.symm y)) := mul_assoc _ _ _
@@ -259,17 +259,17 @@ lemma mem_ker_similitudeMultiplier_iff {g : similitudeGroup B} :
 `similitudeMultiplier B` and the isometry group `B.isometryGroup`. -/
 @[expose] def kerSimilitudeMultiplierEquivIsometryGroup (B : BilinForm R M) :
     (similitudeMultiplier B).ker ≃* B.isometryGroup where
-  toFun g := ⟨(g.1 : (M ≃ₗ[R] M) × Rˣ).1, by
-    have hg := g.1.2
-    rw [mem_similitudeGroup_iff, mem_ker_similitudeMultiplier_iff.mp g.2, Units.val_one,
+  toFun g := ⟨(g.val : (M ≃ₗ[R] M) × Rˣ).1, by
+    have hg := g.val.property
+    rw [mem_similitudeGroup_iff, mem_ker_similitudeMultiplier_iff.mp g.property, Units.val_one,
       isSimilitudeWith_one_iff] at hg
     exact mem_isometryGroup.mpr hg⟩
-  invFun e := ⟨⟨(e.1, 1), by
+  invFun e := ⟨⟨(e.val, 1), by
     rw [mem_similitudeGroup_iff, Units.val_one, isSimilitudeWith_one_iff]
-    exact mem_isometryGroup.mp e.2⟩, rfl⟩
+    exact mem_isometryGroup.mp e.property⟩, rfl⟩
   left_inv g := by
     ext : 2
-    exact Prod.ext rfl (mem_ker_similitudeMultiplier_iff.mp g.2).symm
+    exact Prod.ext rfl (mem_ker_similitudeMultiplier_iff.mp g.property).symm
   right_inv _ := rfl
   map_mul' _ _ := rfl
 
@@ -329,7 +329,7 @@ theorem similitudeAutHom_injective_of_exists_mem_nonZeroDivisors {x y : M}
   have hlin : (g₁ : (M ≃ₗ[R] M) × Rˣ).1.toLinearMap = (g₂ : (M ≃ₗ[R] M) × Rˣ).1.toLinearMap :=
     congrArg LinearEquiv.toLinearMap h
   have hu : ((g₁ : (M ≃ₗ[R] M) × Rˣ).2 : R) = ((g₂ : (M ≃ₗ[R] M) × Rˣ).2 : R) :=
-    g₁.2.eq_of_mem_nonZeroDivisors (hlin ▸ g₂.2) hxy
+    g₁.property.eq_of_mem_nonZeroDivisors (hlin ▸ g₂.property) hxy
   exact Subtype.ext (Prod.ext h (Units.ext hu))
 
 /-- When $B$ attains at least one non-zero-divisor value in $R$, projecting onto the underlying
@@ -544,9 +544,9 @@ theorem IsTwistedEquivariant.mem_isometryGroup_of_mem_ker (h : IsTwistedEquivari
 into `B.isometryGroup`. -/
 @[expose] def IsTwistedEquivariant.kerToIsometryGroup (h : IsTwistedEquivariant B χ) :
     χ.ker →* B.isometryGroup where
-  toFun g := ⟨DistribMulAction.toLinearEquiv R M g.1, h.mem_isometryGroup_of_mem_ker g.2⟩
+  toFun g := ⟨DistribMulAction.toLinearEquiv R M g.val, h.mem_isometryGroup_of_mem_ker g.property⟩
   map_one' := Subtype.ext <| LinearEquiv.ext fun x ↦ one_smul G x
-  map_mul' g₁ g₂ := Subtype.ext <| LinearEquiv.ext fun x ↦ mul_smul g₁.1 g₂.1 x
+  map_mul' g₁ g₂ := Subtype.ext <| LinearEquiv.ext fun x ↦ mul_smul g₁.val g₂.val x
 
 /-- Evaluating the restricted isometric representation `h.kerToIsometryGroup g` on $x \in M$
 applies the group action of $g$. -/
@@ -669,13 +669,13 @@ namespace IntPlaneScaleFst
 coordinate: $(u, (x_1, x_2)) \mapsto (u x_1, x_2)$, registered as a `scoped` instance so it does
 not collide with the default diagonal `Units` action. -/
 @[instance_reducible]
-scoped instance (priority := 10000) instSMulIntUnits : SMul ℤˣ (ℤ × ℤ) where
+scoped instance instSMulIntUnits : SMul ℤˣ (ℤ × ℤ) where
   smul u x := ((u : ℤ) * x.1, x.2)
 
 /-- Distributive multiplicative action of $\mathbb{Z}^\times$ on $\mathbb{Z} \times \mathbb{Z}$
 via first-coordinate scaling $(u, (x_1, x_2)) \mapsto (u x_1, x_2)$. -/
 @[instance_reducible]
-scoped instance (priority := 10000) instDistribMulActionIntUnits :
+scoped instance instDistribMulActionIntUnits :
     DistribMulAction ℤˣ (ℤ × ℤ) where
   smul := (· • ·)
   one_smul x := Prod.ext (one_mul x.1) rfl
@@ -686,7 +686,7 @@ scoped instance (priority := 10000) instDistribMulActionIntUnits :
 
 /-- Under `PaperLib.LinearMap.BilinForm.IntPlaneScaleFst`, the $\mathbb{Z}^\times$-action on
 $\mathbb{Z} \times \mathbb{Z}$ commutes with $\mathbb{Z}$-scalar multiplication. -/
-scoped instance (priority := 10000) instSMulCommClassIntUnits :
+scoped instance instSMulCommClassIntUnits :
     SMulCommClass ℤˣ ℤ (ℤ × ℤ) where
   smul_comm u r x := Prod.ext (mul_left_comm (u : ℤ) r x.1) rfl
 

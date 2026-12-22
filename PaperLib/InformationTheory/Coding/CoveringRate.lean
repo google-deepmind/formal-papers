@@ -40,6 +40,11 @@ and Cohen–Frankl linear covering codes, and first-order asymptotic covering ra
   `TauCeti.LinearCode.exists_linearCode_covering_bound`,
   `TauCeti.LinearCode.tendsto_minLinearCoveringDim_div`,
   `TauCeti.LinearCode.tendsto_minLinearCoveringDim_div_of_ge`.
+
+## References
+
+* João F. Doriguello, Ashley Montanaro, *Quantum Random Access Codes for Boolean Functions*,
+  arXiv:2011.06535 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,7 +199,8 @@ private lemma rpow_qaryEntropyBase_one {q n : ℕ} (hq : 2 ≤ q) :
   rw [Real.qaryEntropyBase_one, Real.rpow_def_of_pos hq0,
     show ((q - 1 : ℤ) : ℝ) = (q : ℝ) - 1 by push_cast; rfl,
     show Real.log (q : ℝ) * ((n : ℝ) * (Real.log ((q : ℝ) - 1) / Real.log (q : ℝ))) =
-      (n : ℝ) * Real.log ((q : ℝ) - 1) by field_simp [hlogq], Real.exp_nat_mul, Real.exp_log hq1]
+      (n : ℝ) * Real.log ((q : ℝ) -
+          1) by field_simp [hlogq], Real.exp_natCast_mul, Real.exp_log hq1]
 
 private lemma sum_binom_prob (p : ℝ) (n : ℕ) :
     ∑ j ∈ Finset.range (n + 1), (n.choose j : ℝ) * (p ^ j * (1 - p) ^ (n - j)) = 1 := by
@@ -591,7 +597,7 @@ theorem exists_code_greedy_covering {ι α : Type*} [Fintype ι] [Fintype α] [N
     rwa [show t * (V / N) = Real.log N by dsimp [t]; field_simp [hV0.ne', hN0.ne']] at h
   have h1e : 1 - V / N ≤ Real.exp (-(V / N)) := by linarith [Real.add_one_le_exp (-(V / N))]
   have hpow : (1 - V / N) ^ m ≤ Real.exp (-((m : ℝ) * (V / N))) :=
-    (pow_le_pow_left₀ h1m_nn h1e m).trans_eq (by rw [← Real.exp_nat_mul]; ring_nf)
+    (pow_le_pow_left₀ h1m_nn h1e m).trans_eq (by rw [← Real.exp_natCast_mul]; ring_nf)
   have hexp_lt : Real.exp (-((m : ℝ) * (V / N))) < N⁻¹ :=
     (Real.exp_lt_exp.mpr (by linarith : -((m : ℝ) * (V / N)) < -Real.log N)).trans_eq
       (by rw [Real.exp_neg, Real.exp_log hN0])

@@ -1,7 +1,9 @@
 module
 
 public import PaperLib.Analysis.Matrix.SchurMultiplier
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 
@@ -65,6 +67,11 @@ to the nuclear norm, all Ky Fan $k$-seminorms, and every `TauCeti.UnitarilyInvar
 - `Matrix.kyFanSum_kfunctional_witness_fin_two`,
   `Matrix.posDef_unitDiag_schur_contraction_witness_fin_two`,
   `Matrix.indefinite_unitDiag_schur_counterexample_fin_two`.
+
+## References
+
+* Guanghua Shi, *Norm Inequalities Related to Heinz and Logarithmic Means*, arXiv:2206.05632
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -47,6 +47,11 @@ finite weakly quasi-transitive digraphs (`Digraph.IsWeaklyQuasiTransitive`):
 - `Digraph.IsWeaklyQuasiTransitive.weaklyQuasiTransitiveGen`,
   `Digraph.weaklyQuasiTransitiveGen_iff_isWeaklyQuasiTransitive`,
   `Digraph.exists_wqt_decomposition_witnesses`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -321,17 +326,17 @@ private lemma mem_m1Set_of_nonAdj {D : Digraph V} {v u w : V} (hu : u ∈ symmNb
 private lemma m1Set_reverse {D : Digraph V} {v u : V} (hu : u ∈ symmNbhd D v)
     (hu' : u ∈ symmNbhd D.reverse v) : m1Set D.reverse v u hu' = m1Set D v u hu := by
   have hstep : ∀ {a b : symmNbhd D v}, (m1Graph D v).Adj a b ↔
-      (m1Graph D.reverse v).Adj ⟨a.1, (symmNbhd_reverse D v).symm ▸ a.2⟩
-        ⟨b.1, (symmNbhd_reverse D v).symm ▸ b.2⟩ := fun {a b} ↦ by
+      (m1Graph D.reverse v).Adj ⟨a.val, (symmNbhd_reverse D v).symm ▸ a.property⟩
+        ⟨b.val, (symmNbhd_reverse D v).symm ▸ b.property⟩ := fun {a b} ↦ by
     simp only [m1Graph, SimpleGraph.compl_adj, toSimpleGraphInclusive_induce,
       SimpleGraph.induce_adj, toSimpleGraphInclusive_reverse, ne_eq, Subtype.ext_iff]
   have hreach : ∀ {a b : symmNbhd D v}, (m1Graph D v).Reachable a b ↔
-      (m1Graph D.reverse v).Reachable ⟨a.1, (symmNbhd_reverse D v).symm ▸ a.2⟩
-        ⟨b.1, (symmNbhd_reverse D v).symm ▸ b.2⟩ := fun {a b} ↦ by
+      (m1Graph D.reverse v).Reachable ⟨a.val, (symmNbhd_reverse D v).symm ▸ a.property⟩
+        ⟨b.val, (symmNbhd_reverse D v).symm ▸ b.property⟩ := fun {a b} ↦ by
     let f : m1Graph D v →g m1Graph D.reverse v :=
-      ⟨fun x ↦ ⟨x.1, (symmNbhd_reverse D v).symm ▸ x.2⟩, fun h ↦ hstep.mp h⟩
+      ⟨fun x ↦ ⟨x.val, (symmNbhd_reverse D v).symm ▸ x.property⟩, fun h ↦ hstep.mp h⟩
     let g : m1Graph D.reverse v →g m1Graph D v :=
-      ⟨fun x ↦ ⟨x.1, (symmNbhd_reverse D v) ▸ x.2⟩, fun h ↦ hstep.mpr h⟩
+      ⟨fun x ↦ ⟨x.val, (symmNbhd_reverse D v) ▸ x.property⟩, fun h ↦ hstep.mpr h⟩
     exact ⟨fun ⟨p⟩ ↦ ⟨p.map f⟩, fun ⟨p⟩ ↦ ⟨p.map g⟩⟩
   ext z
   simp only [m1Set, Set.mem_image, SimpleGraph.ConnectedComponent.mem_supp_iff,
@@ -350,14 +355,14 @@ private lemma m1Set_sync_of_forall_adj {D : Digraph V} (hD : D.IsWeaklyQuasiTran
   rcases hy₂ with ⟨⟨b, hb⟩, hb_mem, rfl⟩
   obtain ⟨p⟩ := SimpleGraph.ConnectedComponent.eq.mp (ha_mem.trans hb_mem.symm)
   suffices hwalk : ∀ {p₁ p₂ : symmNbhd D v} (q : (m1Graph D v).Walk p₁ p₂),
-      p₁.1 ∈ m1Set D v u hu → D.AreSyncNeighbors z p₁.1 p₂.1 from
+      p₁.val ∈ m1Set D v u hu → D.AreSyncNeighbors z p₁.val p₂.val from
     hwalk p ⟨⟨a, ha⟩, ha_mem, rfl⟩
   intro p₁ p₂ q
   induction q with
   | @nil p₁ =>
     intro hp₁
-    have hz := ((toSimpleGraphInclusive_adj D z p₁.1).mp (hadj p₁.1 hp₁)).2
-    exact (areSyncNeighbors_iff_adj (v := z) (u := p₁.1) (w := p₁.1)).mpr ⟨hz.symm, .rfl, .rfl⟩
+    have hz := ((toSimpleGraphInclusive_adj D z p₁.val).mp (hadj p₁.val hp₁)).2
+    exact (areSyncNeighbors_iff_adj (v := z) (u := p₁.val) (w := p₁.val)).mpr ⟨hz.symm, .rfl, .rfl⟩
   | @cons p₁ p₃ p₂ h₁₃ q ih =>
     intro hp₁
     have hp₃_mem : (m1Graph D v).connectedComponentMk p₃ =
@@ -365,10 +370,10 @@ private lemma m1Set_sync_of_forall_adj {D : Digraph V} (hD : D.IsWeaklyQuasiTran
       (SimpleGraph.ConnectedComponent.sound h₁₃.reachable).symm.trans (by
         obtain ⟨⟨c, hc⟩, hc_mem, hc_eq⟩ := hp₁
         exact (Subtype.ext hc_eq : (⟨c, hc⟩ : symmNbhd D v) = p₁) ▸ hc_mem)
-    have hp₃ : p₃.1 ∈ m1Set D v u hu := ⟨p₃, hp₃_mem, rfl⟩
+    have hp₃ : p₃.val ∈ m1Set D v u hu := ⟨p₃, hp₃_mem, rfl⟩
     rw [m1Graph, SimpleGraph.compl_adj, toSimpleGraphInclusive_induce,
       SimpleGraph.induce_adj] at h₁₃
-    exact (wqt_sync_of_nonAdj hD (hadj p₁.1 hp₁) (hadj p₃.1 hp₃) h₁₃.2).trans (ih hp₃)
+    exact (wqt_sync_of_nonAdj hD (hadj p₁.val hp₁) (hadj p₃.val hp₃) h₁₃.2).trans (ih hp₃)
 
 private lemma m1Set_sync_of_mem_asymNbhd {D : Digraph V} (hD : D.IsWeaklyQuasiTransitive)
     {v u : V} (hu : u ∈ symmNbhd D v) {a : V} (ha : a ∈ asymNbhd D v) :
@@ -522,7 +527,7 @@ private lemma m1Set_subset_memM3 {D : Digraph V} {v u : V} (hu : u ∈ symmNbhd 
   rintro _ ⟨⟨m, hm⟩, hm_mem, rfl⟩
   obtain ⟨p⟩ := SimpleGraph.ConnectedComponent.eq.mp hm_mem.symm
   suffices hwalk : ∀ {a b : symmNbhd D v}, (m1Graph D v).Walk a b →
-      MemM3 D v u a.1 → MemM3 D v u b.1 from hwalk p .base
+      MemM3 D v u a.val → MemM3 D v u b.val from hwalk p .base
   intro a b q
   induction q with
   | nil => exact id
@@ -530,7 +535,7 @@ private lemma m1Set_subset_memM3 {D : Digraph V} {v u : V} (hu : u ∈ symmNbhd 
     intro ha
     rw [m1Graph, SimpleGraph.compl_adj, toSimpleGraphInclusive_induce,
       SimpleGraph.induce_adj] at hac
-    exact ih (.symm_non c.2 ha fun hadj ↦ hac.2 hadj.symm)
+    exact ih (.symm_non c.property ha fun hadj ↦ hac.2 hadj.symm)
 
 private lemma m3_asym_not_adj_x {D : Digraph V} (hD : D.IsWeaklyQuasiTransitive) {v x y' h : V}
     (hx : x ∉ nbhdClosed D v) (hy' : y' ∈ symmNbhd D v)

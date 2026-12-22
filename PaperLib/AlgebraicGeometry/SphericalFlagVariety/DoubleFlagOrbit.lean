@@ -1241,7 +1241,7 @@ private theorem mem_doubleCoset_of_exists_algHom [IsAlgClosed K] (h₀ h₁ : D.
         (B := D.parabolicRing K J))))
   let b : D.borelSubgroup K :=
     ⟨(D.parabolicPointsEquiv K ∅ qB : D.points K),
-      (D.standardParabolic_empty K) ▸ (D.parabolicPointsEquiv K ∅ qB).2⟩
+      (D.standardParabolic_empty K) ▸ (D.parabolicPointsEquiv K ∅ qB).property⟩
   let p₀ : D.standardParabolic K J := D.parabolicPointsEquiv K J qP₀
   let p₁ : D.standardParabolic K J := D.parabolicPointsEquiv K J qP₁
   have hB : AlgHom.mapValue ψ (toConv (D.bialgBorelFactor K J).toAlgHom) =
@@ -1287,11 +1287,11 @@ private theorem mem_doubleCoset_of_exists_algHom [IsAlgClosed K] (h₀ h₁ : D.
   · change ((b : D.points K) * h₀ : D.points K ⧸ D.standardParabolic K J) =
       (g 0 * h₀ : D.points K ⧸ D.standardParabolic K J)
     rw [hg₀, QuotientGroup.eq, group_conj_cancel₁ (b : D.points K) h₀ (p₀ : D.points K)]
-    exact (D.standardParabolic K J).inv_mem p₀.2
+    exact (D.standardParabolic K J).inv_mem p₀.property
   · change ((b : D.points K) * h₁ : D.points K ⧸ D.standardParabolic K J) =
       (g 1 * h₁ : D.points K ⧸ D.standardParabolic K J)
     rw [hg₁, QuotientGroup.eq, group_conj_cancel₁ (b : D.points K) h₁ (p₁ : D.points K)]
-    exact (D.standardParabolic K J).inv_mem p₁.2
+    exact (D.standardParabolic K J).inv_mem p₁.property
 
 private theorem exists_algHom_of_mem_doubleCoset [IsAlgClosed K] (h₀ h₁ : D.points K)
     (g : Fin 2 → D.points K)
@@ -1304,7 +1304,7 @@ private theorem exists_algHom_of_mem_doubleCoset [IsAlgClosed K] (h₀ h₁ : D.
       ψ.comp (D.orbitAlgHom K J h₀ h₁) = D.doubleCoordHom K g := by
   obtain ⟨b, hb⟩ := MulAction.mem_orbit_iff.mp horb
   let b0 : D.standardParabolic K ∅ :=
-    ⟨(b : D.points K), (D.standardParabolic_empty K).symm ▸ b.2⟩
+    ⟨(b : D.points K), (D.standardParabolic_empty K).symm ▸ b.property⟩
   have h0 : ((b : D.points K) * h₀)⁻¹ * (g 0 * h₀) ∈ D.standardParabolic K J := by
     have hc0 := congrArg Prod.fst hb
     change ((b : D.points K) * h₀ : D.points K ⧸ D.standardParabolic K J) =

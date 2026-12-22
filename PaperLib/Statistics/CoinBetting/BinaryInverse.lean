@@ -42,6 +42,11 @@ right-limit formulas, Pinsker relaxations, and reverse `χ²` variance-dependent
   `InformationTheory.le_sub_binaryKLLowerInv`,
   `InformationTheory.min_le_binaryKLUpperInv_sub_binaryKLLowerInv`: Pinsker inverse relaxations
   and variance-dependent width lower bounds.
+
+## References
+
+* Eugenio Clerico, Hamish E Flynn, Patrick Rebeschini, *Uniform mean estimation for monotonic
+  processes*, arXiv:2502.01244 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -247,9 +252,9 @@ private lemma tendsto_binaryKL_zero_right {p : unitInterval} (hp0 : 0 < (p : ℝ
   let C0 : ℝ := 2 + (M : ℝ); let δ : ℝ := min (1 / 2) (Real.exp (-(2 * (C0 + 2) / (p : ℝ))))
   have hδ_pos : 0 < δ := lt_min (by norm_num) (Real.exp_pos _)
   have hp_nhds : {a : unitInterval | (p : ℝ) / 2 < (a : ℝ)} ∈ 𝓝 p :=
-    (isOpen_lt continuous_const continuous_subtype_val).mem_nhds (show (p : ℝ) / 2 < p by linarith)
+    (isOpen_lt continuous_const continuous_subtypeVal).mem_nhds (show (p : ℝ) / 2 < p by linarith)
   have hq_nhds : {b : unitInterval | (b : ℝ) < δ} ∈ 𝓝 (0 : unitInterval) :=
-    (isOpen_lt continuous_subtype_val continuous_const).mem_nhds (by simpa using hδ_pos)
+    (isOpen_lt continuous_subtypeVal continuous_const).mem_nhds (by simpa using hδ_pos)
   filter_upwards [mem_nhds_prod_mk hp_nhds hq_nhds] with ⟨p', q'⟩ ⟨hp', hq'⟩
   have hp'_gt : (p : ℝ) / 2 < p' := hp'; have hq'_lt : (q' : ℝ) < δ := hq'
   rcases (unitInterval.nonneg q').eq_or_lt with hq0 | hq0
@@ -281,7 +286,7 @@ private lemma continuousAt_binaryKL_interior (p : unitInterval) {q : unitInterva
   have hmem : ((p : ℝ), (q : ℝ)) ∈ interior (Set.univ ×ˢ Set.Ioo (0 : ℝ) 1) := by
     rw [interior_prod_eq, interior_univ, interior_Ioo]; exact ⟨trivial, hq0, hq1⟩
   have hpair : Continuous (fun x : unitInterval × unitInterval ↦ ((x.1 : ℝ), (x.2 : ℝ))) :=
-    (continuous_subtype_val.comp continuous_fst).prodMk (continuous_subtype_val.comp continuous_snd)
+    (continuous_subtypeVal.comp continuous_fst).prodMk (continuous_subtypeVal.comp continuous_snd)
   have ht : Tendsto (fun x : unitInterval × unitInterval ↦ ENNReal.ofReal (klReal x.1 x.2))
       (𝓝 (p, q)) (𝓝 (ENNReal.ofReal (klReal p q))) :=
     (ENNReal.continuous_ofReal.tendsto _).comp
@@ -289,7 +294,7 @@ private lemma continuousAt_binaryKL_interior (p : unitInterval) {q : unitInterva
         (hpair.tendsto (p, q)))
   refine ContinuousAt.congr ht ?_
   filter_upwards [mem_nhds_prod_mk Filter.univ_mem
-    ((isOpen_Ioo.preimage continuous_subtype_val).mem_nhds ⟨hq0, hq1⟩)] with x hx
+    ((isOpen_Ioo.preimage continuous_subtypeVal).mem_nhds ⟨hq0, hq1⟩)] with x hx
   exact (binaryKL_of_pos_of_lt_one x.1 hx.2.1 hx.2.2).symm
 
 private lemma lowerSemicontinuousAt_binaryKL_zero_right (p : unitInterval) :
@@ -328,7 +333,7 @@ private lemma continuousAt_binaryKL_zero_right (p : unitInterval) :
   · rw [show p = 0 from Subtype.ext hp0.symm]
     have ht1 : Tendsto (fun r : unitInterval ↦ 1 - (r : ℝ)) (𝓝 0) (𝓝 (1 : ℝ)) := by
       simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub
-        (continuous_subtype_val.continuousAt (x := (0 : unitInterval)))
+        (continuous_subtypeVal.continuousAt (x := (0 : unitInterval)))
     have ht : Tendsto (fun r : unitInterval ↦ ENNReal.ofReal (-Real.log (1 - (r : ℝ))))
         (𝓝 (0 : unitInterval)) (𝓝 (ENNReal.ofReal (-Real.log 1))) :=
       (ENNReal.continuous_ofReal.tendsto _).comp
@@ -336,7 +341,7 @@ private lemma continuousAt_binaryKL_zero_right (p : unitInterval) :
     have hcont : ContinuousAt (fun r : unitInterval ↦ ENNReal.ofReal (-Real.log (1 - (r : ℝ))))
         0 := by rw [ContinuousAt]; simpa [Real.log_one] using ht
     refine hcont.congr ?_
-    filter_upwards [(isOpen_lt continuous_subtype_val continuous_const).mem_nhds
+    filter_upwards [(isOpen_lt continuous_subtypeVal continuous_const).mem_nhds
       (by norm_num : ((0 : unitInterval) : ℝ) < 1)] with r hr using (binaryKL_zero_left hr).symm
   · have hp_ne : p ≠ 0 := fun h ↦ by simp [h] at hp0
     change Tendsto (binaryKL p) (𝓝 0) (𝓝 (binaryKL p 0))
@@ -369,7 +374,7 @@ theorem isCompact_binaryKL_sublevel_real (p : unitInterval) (C : ℝ≥0∞) :
   rw [show {q : ℝ | ∃ hq : q ∈ Set.Icc (0 : ℝ) 1, binaryKL p ⟨q, hq⟩ ≤ C} =
       Subtype.val '' {q : unitInterval | binaryKL p q ≤ C} from Set.ext fun r ↦
     ⟨fun ⟨hr, h⟩ ↦ ⟨⟨r, hr⟩, h, rfl⟩, fun ⟨⟨_, hq⟩, h, hr⟩ ↦ hr ▸ ⟨hq, h⟩⟩]
-  exact (isClosed_binaryKL_sublevel p C).isCompact.image continuous_subtype_val
+  exact (isClosed_binaryKL_sublevel p C).isCompact.image continuous_subtypeVal
 
 /-- **Reverse `χ²` quadratic upper bound on `binaryKL`**: for `p : unitInterval` and interior
 `q : unitInterval` with `0 < q < 1`, `binaryKL p q ≤ ENNReal.ofReal ((p - q)^2 / (q * (1 - q)))`. -/
@@ -416,7 +421,7 @@ theorem binaryKLLowerInv_def (p : unitInterval) (C : ℝ≥0∞) :
       sInf {q : ℝ | ∃ hq : q ∈ Set.Icc (0 : ℝ) 1, binaryKL p ⟨q, hq⟩ ≤ C} := rfl
 
 private lemma sublevel_nonempty (p : unitInterval) (C : ℝ≥0∞) : (sublevel p C).Nonempty :=
-  ⟨p, p.2, by rw [Subtype.eta, binaryKL_self]; exact bot_le⟩
+  ⟨p, p.property, by rw [Subtype.eta, binaryKL_self]; exact bot_le⟩
 
 private lemma sublevel_bddAbove (p : unitInterval) (C : ℝ≥0∞) : BddAbove (sublevel p C) :=
   ⟨1, fun _ ⟨hq, _⟩ ↦ hq.2⟩
@@ -458,11 +463,11 @@ theorem binaryKLLowerInv_le_one (p : unitInterval) (C : ℝ≥0∞) : binaryKLLo
 
 /-- `p ≤ binaryKLUpperInv p C`. -/
 theorem le_binaryKLUpperInv (p : unitInterval) (C : ℝ≥0∞) : (p : ℝ) ≤ binaryKLUpperInv p C :=
-  le_csSup (sublevel_bddAbove p C) ⟨p.2, by rw [Subtype.eta, binaryKL_self]; exact bot_le⟩
+  le_csSup (sublevel_bddAbove p C) ⟨p.property, by rw [Subtype.eta, binaryKL_self]; exact bot_le⟩
 
 /-- `binaryKLLowerInv p C ≤ p`. -/
 theorem binaryKLLowerInv_le (p : unitInterval) (C : ℝ≥0∞) : binaryKLLowerInv p C ≤ (p : ℝ) :=
-  csInf_le (sublevel_bddBelow p C) ⟨p.2, by rw [Subtype.eta, binaryKL_self]; exact bot_le⟩
+  csInf_le (sublevel_bddBelow p C) ⟨p.property, by rw [Subtype.eta, binaryKL_self]; exact bot_le⟩
 
 /-- `binaryKLLowerInv p C ≤ binaryKLUpperInv p C`. -/
 theorem binaryKLLowerInv_le_binaryKLUpperInv (p : unitInterval) (C : ℝ≥0∞) :
@@ -483,8 +488,8 @@ theorem binaryKL_binaryKLLowerInv_le (p : unitInterval) (C : ℝ≥0∞) :
 `binaryKL p q ≤ C ↔ q ∈ [binaryKLLowerInv p C, binaryKLUpperInv p C]`. -/
 theorem binaryKL_le_iff_mem_Icc (p q : unitInterval) (C : ℝ≥0∞) :
     binaryKL p q ≤ C ↔ (q : ℝ) ∈ Set.Icc (binaryKLLowerInv p C) (binaryKLUpperInv p C) := by
-  refine ⟨fun h ↦ ⟨csInf_le (sublevel_bddBelow p C) ⟨q.2, h⟩,
-    le_csSup (sublevel_bddAbove p C) ⟨q.2, h⟩⟩, fun ⟨hlo, hhi⟩ ↦ ?_⟩
+  refine ⟨fun h ↦ ⟨csInf_le (sublevel_bddBelow p C) ⟨q.property, h⟩,
+    le_csSup (sublevel_bddAbove p C) ⟨q.property, h⟩⟩, fun ⟨hlo, hhi⟩ ↦ ?_⟩
   rcases le_total q p with hqp | hpq
   · exact (binaryKL_anti_right_of_le (show (⟨binaryKLLowerInv p C, _⟩ : unitInterval) ≤ q from hlo)
       hqp).trans (binaryKL_binaryKLLowerInv_le p C)
@@ -648,7 +653,7 @@ theorem binaryKLUpperInv_mono_left {p₁ p₂ : unitInterval} (hp : p₁ ≤ p�
   rcases le_total u₁ p₂ with hle | hle
   · exact le_trans hle (le_binaryKLUpperInv p₂ C)
   · exact le_csSup (sublevel_bddAbove p₂ C)
-      ⟨u₁.2, (binaryKL_anti_left_of_le hp hle).trans (binaryKL_binaryKLUpperInv_le p₁ C)⟩
+      ⟨u₁.property, (binaryKL_anti_left_of_le hp hle).trans (binaryKL_binaryKLUpperInv_le p₁ C)⟩
 
 /-- `binaryKLLowerInv` is monotone in its first argument `p`. -/
 theorem binaryKLLowerInv_mono_left {p₁ p₂ : unitInterval} (hp : p₁ ≤ p₂) (C : ℝ≥0∞) :
@@ -690,7 +695,7 @@ private lemma continuous_binaryKL_left_of_interior {q : unitInterval}
       fun p : unitInterval ↦ ENNReal.ofReal (klReal p q) from
     funext fun p ↦ binaryKL_of_pos_of_lt_one p hq0 hq1]
   exact ENNReal.continuous_ofReal.comp
-    ((continuous_klReal_left hq0 hq1).comp continuous_subtype_val)
+    ((continuous_klReal_left hq0 hq1).comp continuous_subtypeVal)
 
 /-- Joint continuity of `(p, C) ↦ binaryKLUpperInv p C` on `unitInterval × ℝ≥0∞`. -/
 theorem continuous_binaryKLUpperInv : Continuous (Function.uncurry binaryKLUpperInv) := by
@@ -698,7 +703,7 @@ theorem continuous_binaryKLUpperInv : Continuous (Function.uncurry binaryKLUpper
   rcases (unitInterval.le_one p).eq_or_lt with hp1 | hp1
   · rw [show p = 1 from Subtype.ext hp1]
     have hp_m : {a : unitInterval | 1 - ε < (a : ℝ)} ∈ 𝓝 (1 : unitInterval) :=
-      (isOpen_lt continuous_const continuous_subtype_val).mem_nhds (by simp [hε])
+      (isOpen_lt continuous_const continuous_subtypeVal).mem_nhds (by simp [hε])
     filter_upwards [mem_nhds_prod_mk hp_m Filter.univ_mem] with x hx
     have hx1 : 1 - ε < (x.1 : ℝ) := hx.1
     rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, binaryKLUpperInv_one_left,
@@ -722,11 +727,11 @@ theorem continuous_binaryKLUpperInv : Continuous (Function.uncurry binaryKLUpper
           |>.preimage_mem_nhds (isOpen_Iio.mem_nhds h1)
         filter_upwards [mem_nhds_prod_mk hp_m (isOpen_Ioi.mem_nhds h2)] with x ⟨hx1, hx2⟩
         have hq_le : qv ≤ binaryKLUpperInv x.1 x.2 :=
-          le_csSup (sublevel_bddAbove x.1 x.2) ⟨q.2, (lt_trans hx1 hx2).le⟩
+          le_csSup (sublevel_bddAbove x.1 x.2) ⟨q.property, (lt_trans hx1 hx2).le⟩
         linarith [le_max_left (u - ε / 2) (((p : ℝ) + u) / 2)]
       · have heq : u = (p : ℝ) := le_antisymm (not_lt.mp hup) (le_binaryKLUpperInv p C)
         have hp_m : {a : unitInterval | (p : ℝ) - ε < (a : ℝ)} ∈ 𝓝 p :=
-          (isOpen_lt continuous_const continuous_subtype_val).mem_nhds
+          (isOpen_lt continuous_const continuous_subtypeVal).mem_nhds
             (show (p : ℝ) - ε < p by linarith)
         filter_upwards [mem_nhds_prod_mk hp_m Filter.univ_mem] with x hx
         have hx1 : (p : ℝ) - ε < (x.1 : ℝ) := hx.1; linarith [le_binaryKLUpperInv x.1 x.2]
@@ -743,7 +748,7 @@ theorem continuous_binaryKLUpperInv : Continuous (Function.uncurry binaryKLUpper
         rcases exists_between hC_lt with ⟨M, h1, h2⟩
         have hp_m1 := (continuous_binaryKL_left_of_interior (q := q) hq0 hq1).continuousAt
           |>.preimage_mem_nhds (isOpen_Ioi.mem_nhds h2)
-        have hp_m2 := (isOpen_lt continuous_subtype_val continuous_const).mem_nhds
+        have hp_m2 := (isOpen_lt continuous_subtypeVal continuous_const).mem_nhds
           ((le_binaryKLUpperInv p C).trans_lt hu_q)
         filter_upwards [mem_nhds_prod_mk (Filter.inter_mem hp_m1 hp_m2) (isOpen_Iio.mem_nhds h1)]
           with x ⟨⟨hx1, hx2⟩, hxC⟩
@@ -900,7 +905,7 @@ theorem le_binaryKLUpperInv_sub (p : unitInterval) {C : ℝ≥0∞} (hC : C ≠ 
       have hkl : binaryKL p q ≤ C := (binaryKL_le_ofReal_sq_sub_div p hq0 hq1).trans
         ((ENNReal.ofReal_le_ofReal hkl_r).trans_eq (ENNReal.ofReal_toReal hC))
       linarith [show (p : ℝ) + δ ≤ binaryKLUpperInv p C from
-        le_csSup (sublevel_bddAbove p C) ⟨q.2, hkl⟩]
+        le_csSup (sublevel_bddAbove p C) ⟨q.property, hkl⟩]
 
 /-- Variance-dependent lower bound on `p - binaryKLLowerInv p C`. -/
 theorem le_sub_binaryKLLowerInv (p : unitInterval) {C : ℝ≥0∞} (hC : C ≠ ⊤) :

@@ -48,6 +48,12 @@ Finite-dimensional Mordukhovich limiting calculus in real Hilbert spaces:
   `VariationalAnalysis.innerLimitingSubdiff_smul_of_nonneg`,
   `VariationalAnalysis.innerLimitingSubdiff_norm_sub_self_eq_closedBall`,
   `VariationalAnalysis.innerLimitingSubdiff_coe_eq_subdifferential_of_convexOn`.
+
+## References
+
+* Nguyen Huy Hung, Hoang Ngoc Tuan, Nguyen Van Tuyen, *On approximate quasi Pareto solutions in
+  nonsmooth semi-infinite interval-valued vector optimization problems*, arXiv:2201.09000 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,7 +149,7 @@ private lemma tendsto_strongDual_of_weakDual {X : Type*} [NormedAddCommGroup X]
   have hterm : ∀ i : Fin (Module.finrank ℝ X),
       Tendsto (fun n ↦ ‖T‖ * ‖(η n - ξ) (b i)‖) atTop (𝓝 0) := fun i ↦ by
     have hev : Tendsto (fun n ↦ η n (b i)) atTop (𝓝 (ξ (b i))) :=
-      ((WeakDual.eval_continuous (b i)).tendsto (WeakDual.toStrongDual.symm ξ)).comp hweak
+      WeakDual.tendsto_iff_forall_eval_tendsto.1 hweak (b i)
     have hsub : Tendsto (fun n ↦ (η n - ξ) (b i)) atTop (𝓝 0) := by
       simpa [sub_self] using hev.sub_const (ξ (b i))
     simpa using hsub.norm.const_mul ‖T‖
@@ -440,10 +446,9 @@ private lemma mordukhovichNormalCone_preimage_le_equiv {E F : Type*} [NormedAddC
       _ ≤ (ε n + τ / M) * (M * ‖y - e (u n)‖) :=
           mul_le_mul_of_nonneg_left hnorm_le (add_nonneg (hε0 n) (div_pos hτ hM).le)
       _ = (M * ε n + τ) * ‖y - e (u n)‖ := by field_simp
-  · rw [tendsto_iff_forall_eval_tendsto_topDualPairing]
+  · rw [WeakDual.tendsto_iff_forall_eval_tendsto]
     intro y
-    change Tendsto (fun n ↦ η n (e.symm y)) atTop (𝓝 (ξ (e.symm y)))
-    exact ((WeakDual.eval_continuous (e.symm y)).tendsto (WeakDual.toStrongDual.symm ξ)).comp hweak
+    exact WeakDual.tendsto_iff_forall_eval_tendsto.1 hweak (e.symm y)
 
 /-- In a finite-dimensional real Hilbert space `H`, `mordukhovichSubdiff f xBar` equals
 `limitingSubdiff f xBar` whenever `IsLocallyLowerSemicontinuousAt f xBar`. -/

@@ -50,6 +50,12 @@ This module develops two reusable Layer 3 probability tools on `ℝ`:
 * `ProbabilityTheory.exists_tendsto_integral_pow_of_tendstoInDistribution_witness`,
   `ProbabilityTheory.exists_not_tendsto_integral_abs_rpow_of_le_bound`: active positive witness
   and $q = p$ uniform-integrability sharpness counterexample on `ℝ`.
+
+## References
+
+* Yue Ju, Tianshi Chen, Biqiang Mu, Lennart Ljung, *Tutorial on Asymptotic Properties of
+  Regularized Least Squares Estimator for Finite Impulse Response Model*, arXiv:2112.10319
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -587,7 +593,7 @@ theorem tendsto_integral_abs_rpow_of_tendstoInDistribution
       Tendsto (fun i ↦ ∫ ω, |X i ω| ^ p ∂(P i)) l (𝓝 (∫ ω, |Z ω| ^ p ∂P')) := by
   let g : ℝ → ℝ≥0 := fun x ↦ ⟨|x| ^ p, Real.rpow_nonneg (abs_nonneg x) p⟩
   have hg_cont : Continuous g :=
-    Continuous.subtype_mk (continuous_abs.rpow_const fun _ ↦ Or.inr hp.le) _
+    Continuous.nonnegMk (continuous_abs.rpow_const fun _ ↦ Or.inr hp.le) _
   have h_res := tendsto_integral_nonneg_of_le_rpow hp hpq hXZ hLq hg_cont fun x ↦ le_rfl
   exact ⟨h_res.1, h_res.2.2⟩
 
@@ -614,9 +620,9 @@ theorem tendsto_integral_pow_of_tendstoInDistribution
     let gPos : ℝ → ℝ≥0 := fun x ↦ ⟨max (x ^ k) 0, le_max_right _ _⟩
     let gNeg : ℝ → ℝ≥0 := fun x ↦ ⟨max (-(x ^ k)) 0, le_max_right _ _⟩
     have hgPos_cont : Continuous gPos :=
-      Continuous.subtype_mk ((continuous_pow k).max continuous_const) _
+      Continuous.nonnegMk ((continuous_pow k).max continuous_const) _
     have hgNeg_cont : Continuous gNeg :=
-      Continuous.subtype_mk ((continuous_pow k).neg.max continuous_const) _
+      Continuous.nonnegMk ((continuous_pow k).neg.max continuous_const) _
     have hgPos_le (x : ℝ) : (gPos x : ℝ) ≤ |x| ^ (k : ℝ) := by
       dsimp only [gPos]
       rw [Real.rpow_natCast, ← abs_pow]

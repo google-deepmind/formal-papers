@@ -9,6 +9,7 @@ public import PaperLib.NumberTheory.Padics.FermionicDistribution
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Basic
 
 import Mathlib.Data.Nat.Choose.Dvd
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
@@ -42,10 +43,8 @@ Teichmüller unit character (`PadicInt.teichmullerUnit`):
 * `PadicInt.clopenBallIndicator`, `PadicInt.fermionicQIntegral_clopenBallIndicator`,
   `PadicInt.fermionicIntegral_clopenBallIndicator`: continuous indicator of $a + p^n \mathbb{Z}_p$
   and its Kim $q$-integral and unweighted fermionic evaluations.
-* `PadicInt.norm_pow_sub_one_lt_one`,
-  `PadicInt.norm_fermionicQIntegral_sub_fermionicIntegral_le`,
-  `PadicInt.tendsto_fermionicQIntegral_one`: ultrametric power-closure and quantitative $q \to 1$
-  continuity of $I_{-q}$.
+* `PadicInt.norm_fermionicQIntegral_sub_fermionicIntegral_le`,
+  `PadicInt.tendsto_fermionicQIntegral_one`: quantitative $q \to 1$ continuity of $I_{-q}$.
 * `PadicInt.norm_padicQPow_eq_one`, `PadicInt.norm_padicQPow_sub_one_le`,
   `PadicInt.norm_padicQPow_sub_padicQPow_le`, `PadicInt.norm_padicQBracket_le_one`,
   `PadicInt.norm_padicQBracket_sub_le`, `PadicInt.norm_padicQBracket_sub_padicQBracket_le`,
@@ -60,6 +59,12 @@ Teichmüller unit character (`PadicInt.teichmullerUnit`):
   `PadicInt.norm_qInt_div_lt_one_of_dvd`, `PadicInt.norm_padicQBracket_units_eq_one`,
   `PadicInt.norm_teichmullerUnit_inv_mul_padicQBracket_sub_one_lt_one`: $q$-integer unit-norm,
   Teichmüller $q$-angle-bracket contraction, and $p$-divisible ratio bounds.
+
+## References
+
+* Serkan Araci, Mehmet Acikgoz, Ayhan Esi, *A note on the q-Dedekind-type Daehee-Changhee sums
+  with weight alpha arising from modified q-Genocchi polynomials with weight alpha*,
+  arXiv:1211.2350 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -199,11 +204,6 @@ end ClopenBallIndicator
 
 section ContinuityInQ
 
-/-- The open unit ball around `1` in an ultrametric field is closed under natural powers. -/
-theorem norm_pow_sub_one_lt_one {K : Type*} [NormedField K] [IsUltrametricDist K] {u : K}
-    (hu : ‖u - 1‖ < 1) (n : ℕ) : ‖u ^ n - 1‖ < 1 := by
-  simpa only [zpow_natCast] using norm_zpow_sub_one_lt_one hu n
-
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [IsUltrametricDist K]
   [NormedAlgebra ℚ_[p] K] {E : Type*} [NormedAddCommGroup E] [NormedSpace K E]
   [IsUltrametricDist E] [CompleteSpace E]
@@ -252,17 +252,18 @@ theorem norm_fermionicQIntegral_sub_fermionicIntegral_le (hp2 : p ≠ 2) {q : K}
 /-- As `q → 1` inside `{q : K // ‖q - 1‖ < 1}`, `fermionicQIntegral p hp2 q.1 q.2 f` converges to
 `fermionicIntegral p hp2 f`. -/
 theorem tendsto_fermionicQIntegral_one (hp2 : p ≠ 2) (f : C(ℤ_[p], E)) :
-    Tendsto (fun q : {q : K // ‖q - 1‖ < 1} ↦ fermionicQIntegral p hp2 q.1 q.2 f)
+    Tendsto (fun q : {q : K // ‖q - 1‖ < 1} ↦ fermionicQIntegral p hp2 q.val q.property f)
       (𝓝 ⟨1, by simp⟩) (𝓝 (fermionicIntegral p hp2 (K := K) f)) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hcont : Continuous (fun q : {q : K // ‖q - 1‖ < 1} ↦ ‖q.1 - 1‖) :=
-    (continuous_subtype_val.sub continuous_const).norm
-  have h0 : Tendsto (fun q : {q : K // ‖q - 1‖ < 1} ↦ ‖q.1 - 1‖ * ‖f‖)
+  have hcont : Continuous (fun q : {q : K // ‖q - 1‖ < 1} ↦ ‖q.val - 1‖) :=
+    (continuous_subtypeVal.sub continuous_const).norm
+  have h0 : Tendsto (fun q : {q : K // ‖q - 1‖ < 1} ↦ ‖q.val - 1‖ * ‖f‖)
       (𝓝 ⟨1, by simp⟩) (𝓝 0) := by
     simpa only [sub_self, norm_zero, zero_mul] using
       (hcont.tendsto (⟨1, by simp⟩ : {q : K // ‖q - 1‖ < 1})).mul_const ‖f‖
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0
-    (fun _ ↦ norm_nonneg _) (fun q ↦ norm_fermionicQIntegral_sub_fermionicIntegral_le hp2 q.2 f)
+    (fun _ ↦ norm_nonneg _)
+        (fun q ↦ norm_fermionicQIntegral_sub_fermionicIntegral_le hp2 q.property f)
 
 end ContinuityInQ
 
@@ -313,8 +314,7 @@ theorem norm_padicQBracket_sub_padicQBracket_le {u v : K} (hu : ‖u - 1‖ < 1)
     (isClosed_le (((padicQBracket p u hu).continuous.sub (padicQBracket p v hv).continuous).norm)
       continuous_const)
     fun n ↦ ?_
-  rw [padicQBracket_natCast, padicQBracket_natCast, QAnalogue.qInt_def, QAnalogue.qInt_def,
-    ← Finset.sum_sub_distrib]
+  rw [padicQBracket_natCast, padicQBracket_natCast, ← Finset.sum_sub_distrib]
   exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun i _ ↦
     norm_pow_sub_pow_le_of_le_one hu1 hv1 i
 
@@ -332,48 +332,49 @@ theorem norm_padicQBracket_le_one {u : K} (hu : ‖u - 1‖ < 1) (x : ℤ_[p]) :
   rw [← sub_add_cancel (padicQBracket p u hu x) (TauCeti.padicIntAlgebraMap p K x)]
   exact (IsUltrametricDist.norm_add_le_max _ _).trans
     (max_le ((norm_padicQBracket_sub_le hu x).trans hu.le)
-      (TauCeti.norm_padicIntAlgebraMap_le_one x))
+      (TauCeti.norm_padicIntAlgebraMap_le_one norm_one.le x))
 
 /-- Uniform convergence in `C(ℤ_[p], K)` of `padicQPow p u.1 u.2` to the constant `1` as `u → 1`. -/
 theorem tendsto_padicQPow_one :
-    Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ padicQPow p u.1 u.2)
+    Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ padicQPow p u.val u.property)
       (𝓝 ⟨1, by simp⟩) (𝓝 (ContinuousMap.const ℤ_[p] (1 : K))) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hcont : Continuous (fun u : {u : K // ‖u - 1‖ < 1} ↦ ‖u.1 - 1‖) :=
-    (continuous_subtype_val.sub continuous_const).norm
-  have h0 : Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ ‖u.1 - 1‖) (𝓝 ⟨1, by simp⟩) (𝓝 0) := by
+  have hcont : Continuous (fun u : {u : K // ‖u - 1‖ < 1} ↦ ‖u.val - 1‖) :=
+    (continuous_subtypeVal.sub continuous_const).norm
+  have h0 : Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ ‖u.val - 1‖) (𝓝 ⟨1, by simp⟩) (𝓝 0) := by
     simpa only [sub_self, norm_zero] using hcont.tendsto (⟨1, by simp⟩ : {u : K // ‖u - 1‖ < 1})
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ ↦ norm_nonneg _)
     fun u ↦ (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun x ↦ ?_
-  simpa only [ContinuousMap.sub_apply, ContinuousMap.const_apply] using
-    norm_padicQPow_sub_one_le u.2 x
+  simpa only [sub_apply, ContinuousMap.const_apply] using
+    norm_padicQPow_sub_one_le u.property x
 
 /-- Uniform convergence in `C(ℤ_[p], K)` of `padicQBracket p u.1 u.2` to
 `TauCeti.padicIntAlgebraMap p K` as `u → 1`. -/
 theorem tendsto_padicQBracket_one :
-    Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ padicQBracket p u.1 u.2)
+    Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ padicQBracket p u.val u.property)
       (𝓝 ⟨1, by simp⟩)
-      (𝓝 ⟨TauCeti.padicIntAlgebraMap p K, TauCeti.continuous_padicIntAlgebraMap⟩) := by
+      (𝓝 ⟨TauCeti.padicIntAlgebraMap p K,
+        TauCeti.continuous_padicIntAlgebraMap (continuous_algebraMap ℚ_[p] K)⟩) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hcont : Continuous (fun u : {u : K // ‖u - 1‖ < 1} ↦ ‖u.1 - 1‖) :=
-    (continuous_subtype_val.sub continuous_const).norm
-  have h0 : Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ ‖u.1 - 1‖) (𝓝 ⟨1, by simp⟩) (𝓝 0) := by
+  have hcont : Continuous (fun u : {u : K // ‖u - 1‖ < 1} ↦ ‖u.val - 1‖) :=
+    (continuous_subtypeVal.sub continuous_const).norm
+  have h0 : Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ ‖u.val - 1‖) (𝓝 ⟨1, by simp⟩) (𝓝 0) := by
     simpa only [sub_self, norm_zero] using hcont.tendsto (⟨1, by simp⟩ : {u : K // ‖u - 1‖ < 1})
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ ↦ norm_nonneg _)
     fun u ↦ (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun x ↦ ?_
-  simpa only [ContinuousMap.sub_apply, ContinuousMap.coe_mk] using
-    norm_padicQBracket_sub_le u.2 x
+  simpa only [sub_apply, ContinuousMap.coe_mk] using
+    norm_padicQBracket_sub_le u.property x
 
 /-- Pointwise convergence `padicQPow p u.1 u.2 x → 1` as `u → 1`. -/
 theorem tendsto_padicQPow_apply_one (x : ℤ_[p]) :
-    Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ padicQPow p u.1 u.2 x)
+    Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ padicQPow p u.val u.property x)
       (𝓝 ⟨1, by simp⟩) (𝓝 1) :=
   ((ContinuousMap.evalCLM K x).continuous.tendsto _).comp tendsto_padicQPow_one
 
 /-- Pointwise convergence `padicQBracket p u.1 u.2 x → TauCeti.padicIntAlgebraMap p K x` as
 `u → 1`. -/
 theorem tendsto_padicQBracket_apply_one (x : ℤ_[p]) :
-    Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ padicQBracket p u.1 u.2 x)
+    Tendsto (fun u : {u : K // ‖u - 1‖ < 1} ↦ padicQBracket p u.val u.property x)
       (𝓝 ⟨1, by simp⟩) (𝓝 (TauCeti.padicIntAlgebraMap p K x)) :=
   ((ContinuousMap.evalCLM K x).continuous.tendsto _).comp tendsto_padicQBracket_one
 
@@ -401,7 +402,7 @@ variable {p : ℕ} [hp : Fact p.Prime]
 /-- Every Teichmüller unit representative is a `(p - 1)`-st root of unity. -/
 @[simp, grind =]
 theorem teichmullerUnit_pow (u : ℤ_[p]ˣ) : teichmullerUnit p u ^ (p - 1) = 1 :=
-  (mem_rootsOfUnity (p - 1) _).mp (TauCeti.padicIntUnitsEquivProd p u).1.2
+  (mem_rootsOfUnity (p - 1) _).mp (TauCeti.padicIntUnitsEquivProd p u).1.property
 
 /-- Reducing `teichmullerUnit p u` modulo `p` recovers `toZMod (u : ℤ_[p])`. -/
 @[simp, grind =]
@@ -435,7 +436,7 @@ theorem norm_teichmullerUnit_inv_mul_sub_one_le (u : ℤ_[p]ˣ) :
     rw [teichmullerUnit_def, TauCeti.coe_padicIntUnitsEquivProd_apply_fst,
       TauCeti.coe_padicIntUnitsEquivProd_apply_snd]
   have hmem : (teichmullerUnit p u)⁻¹ * u ∈ TauCeti.unitsPrincipal p 1 :=
-    hsnd ▸ (TauCeti.padicIntUnitsEquivProd p u).2.2
+    hsnd ▸ (TauCeti.padicIntUnitsEquivProd p u).2.property
   simpa only [Nat.cast_one, zpow_neg_one] using TauCeti.mem_unitsPrincipal_iff_norm.mp hmem
 
 /-- Hensel prime-power limit formula: `(u : ℤ_[p]) ^ (p ^ n) → (teichmullerUnit p u : ℤ_[p])` as
@@ -494,7 +495,8 @@ end TeichmullerUnit
 section QIntContraction
 
 private lemma sum_choose_succ_sub_one_pow {A : Type*} [CommRing A] (u : A) (n : ℕ) :
-    ∑ k ∈ Finset.range n, (n.choose (k + 1) : A) * (u - 1) ^ k = QAnalogue.qInt u n := by
+    ∑ k ∈ Finset.range n, (n.choose (k + 1) : A) * (u - 1) ^ k =
+      ∑ i ∈ Finset.range n, u ^ i := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -505,7 +507,7 @@ private lemma sum_choose_succ_sub_one_pow {A : Type*} [CommRing A] (u : A) (n : 
     have h2 : ∑ k ∈ Finset.range (n + 1), (n.choose k : A) * (u - 1) ^ k = u ^ n := by
       rw [← sub_add_cancel u 1, add_pow]
       exact Finset.sum_congr rfl fun k _ ↦ by rw [one_pow, mul_one, mul_comm, sub_add_cancel]
-    rw [QAnalogue.qInt_succ, ← ih, ← h1, ← h2, ← Finset.sum_add_distrib]
+    rw [Finset.sum_range_succ (f := fun i ↦ u ^ i), ← ih, ← h1, ← h2, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun k _ ↦ by
       rw [Nat.choose_succ_succ, Nat.cast_add, add_mul, add_comm]
 
@@ -513,33 +515,34 @@ variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [NormedField K] [IsUltrametri
   [NormedAlgebra ℚ_[p] K]
 
 private lemma norm_qInt_sub_natCast_le {u : K} (hu : ‖u - 1‖ < 1) (n : ℕ) :
-    ‖QAnalogue.qInt u n - (n : K)‖ ≤ ‖u - 1‖ := by
+    ‖(∑ i ∈ Finset.range n, u ^ i) - (n : K)‖ ≤ ‖u - 1‖ := by
   have hu1 : ‖u‖ ≤ 1 := (norm_eq_one_of_norm_sub_one_lt_one hu).le
-  rw [← QAnalogue.qInt_one_left (A := K) n, QAnalogue.qInt_def, QAnalogue.qInt_def,
-    ← Finset.sum_sub_distrib]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun i _ ↦ ?_
-  rw [one_pow]; exact TauCeti.norm_pow_sub_one_le_norm_sub_one hu1 i
+  rw [show (n : K) = ∑ _i ∈ Finset.range n, (1 : K) by simp, ← Finset.sum_sub_distrib]
+  exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun i _ ↦
+    TauCeti.norm_pow_sub_one_le_norm_sub_one hu1 i
 
 private lemma norm_qInt_le_one_of_norm_le_one {v : K} (hv : ‖v‖ ≤ 1) (n : ℕ) :
-    ‖QAnalogue.qInt v n‖ ≤ 1 := by
-  rw [QAnalogue.qInt_def]
-  exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun i _ ↦ by
+    ‖∑ i ∈ Finset.range n, v ^ i‖ ≤ 1 :=
+  IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun i _ ↦ by
     rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hv
 
-/-- For `‖u - 1‖ < 1` and `¬ p ∣ a`, the $q$-integer `[a]_u` has norm `1` in `K`. -/
+/-- For `‖u - 1‖ < 1` and `¬ p ∣ a`, the $q$-integer `[a]_u = ∑ i ∈ range a, u ^ i` has norm `1`
+in `K`. -/
 theorem norm_qInt_eq_one_of_not_dvd {u : K} (hu : ‖u - 1‖ < 1) {a : ℕ} (ha : ¬ p ∣ a) :
-    ‖QAnalogue.qInt u a‖ = 1 := by
+    ‖∑ i ∈ Finset.range a, u ^ i‖ = 1 := by
   have ha1 : ‖(a : K)‖ = 1 := by
     rw [← map_natCast (TauCeti.padicIntAlgebraMap p K) a, TauCeti.norm_padicIntAlgebraMap]
     exact PadicInt.isUnit_iff.mp (PadicInt.isUnit_natCast_iff.mpr ha)
-  have hlt : ‖QAnalogue.qInt u a - (a : K)‖ < ‖(a : K)‖ :=
+  have hlt : ‖(∑ i ∈ Finset.range a, u ^ i) - (a : K)‖ < ‖(a : K)‖ :=
     ((norm_qInt_sub_natCast_le hu a).trans_lt hu).trans_eq ha1.symm
-  rw [show QAnalogue.qInt u a = (a : K) + (QAnalogue.qInt u a - (a : K)) by ring,
+  rw [show (∑ i ∈ Finset.range a, u ^ i) =
+        (a : K) + ((∑ i ∈ Finset.range a, u ^ i) - (a : K)) by ring,
     IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne', max_eq_left hlt.le, ha1]
 
-/-- For `‖u - 1‖ < 1` and `¬ p ∣ a`, the $q$-integer `[a]_u` is nonzero in `K`. -/
+/-- For `‖u - 1‖ < 1` and `¬ p ∣ a`, the $q$-integer `[a]_u = ∑ i ∈ range a, u ^ i` is nonzero
+in `K`. -/
 theorem qInt_ne_zero_of_not_dvd {u : K} (hu : ‖u - 1‖ < 1) {a : ℕ} (ha : ¬ p ∣ a) :
-    QAnalogue.qInt u a ≠ 0 :=
+    ∑ i ∈ Finset.range a, u ^ i ≠ 0 :=
   norm_ne_zero_iff.mp (by rw [norm_qInt_eq_one_of_not_dvd (p := p) hu ha]; exact one_ne_zero)
 
 /-- Quantitative Teichmüller $q$-angle-bracket bound: for `‖u - 1‖ < 1` and `¬ p ∣ a`,
@@ -547,12 +550,12 @@ theorem qInt_ne_zero_of_not_dvd {u : K} (hu : ‖u - 1‖ < 1) {a : ℕ} (ha : �
 theorem norm_teichmuller_inv_mul_qInt_sub_one_le {u : K} (hu : ‖u - 1‖ < 1) {a : ℕ}
     (ha : ¬ p ∣ a) :
     ‖TauCeti.padicIntAlgebraMap p K ((teichmullerUnit p (natUnitOfNotDvd p a ha))⁻¹ : ℤ_[p]ˣ) *
-        QAnalogue.qInt u a - 1‖ ≤ max ((p : ℝ)⁻¹) ‖u - 1‖ := by
+        (∑ i ∈ Finset.range a, u ^ i) - 1‖ ≤ max ((p : ℝ)⁻¹) ‖u - 1‖ := by
   set ζinv : K :=
     TauCeti.padicIntAlgebraMap p K ((teichmullerUnit p (natUnitOfNotDvd p a ha))⁻¹ : ℤ_[p]ˣ)
-  have hζ1 : ‖ζinv‖ ≤ 1 := TauCeti.norm_padicIntAlgebraMap_le_one _
-  have hsplit : ζinv * QAnalogue.qInt u a - 1 =
-      (ζinv * (a : K) - 1) + ζinv * (QAnalogue.qInt u a - (a : K)) := by ring
+  have hζ1 : ‖ζinv‖ ≤ 1 := TauCeti.norm_padicIntAlgebraMap_le_one norm_one.le _
+  have hsplit : ζinv * (∑ i ∈ Finset.range a, u ^ i) - 1 =
+      (ζinv * (a : K) - 1) + ζinv * ((∑ i ∈ Finset.range a, u ^ i) - (a : K)) := by ring
   rw [hsplit]
   refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le_max ?_ ?_)
   · have himg : ζinv * (a : K) - 1 = TauCeti.padicIntAlgebraMap p K
@@ -570,14 +573,14 @@ around `1`. -/
 theorem norm_teichmuller_inv_mul_qInt_sub_one_lt_one {u : K} (hu : ‖u - 1‖ < 1) {a : ℕ}
     (ha : ¬ p ∣ a) :
     ‖TauCeti.padicIntAlgebraMap p K ((teichmullerUnit p (natUnitOfNotDvd p a ha))⁻¹ : ℤ_[p]ˣ) *
-        QAnalogue.qInt u a - 1‖ < 1 :=
+        (∑ i ∈ Finset.range a, u ^ i) - 1‖ < 1 :=
   (norm_teichmuller_inv_mul_qInt_sub_one_le hu ha).trans_lt
     (max_lt (inv_lt_one_of_one_lt₀ (mod_cast hp.out.one_lt)) hu)
 
-/-- Sharp norm bound on the prime $q$-integer `[p]_u`:
-`‖QAnalogue.qInt u p‖ ≤ max (p⁻¹) (‖u - 1‖ ^ (p - 1))` for `‖u - 1‖ < 1`. -/
+/-- Sharp norm bound on the prime $q$-integer `[p]_u = ∑ i ∈ range p, u ^ i`:
+`‖∑ i ∈ Finset.range p, u ^ i‖ ≤ max (p⁻¹) (‖u - 1‖ ^ (p - 1))` for `‖u - 1‖ < 1`. -/
 theorem norm_qInt_prime_le {u : K} (hu : ‖u - 1‖ < 1) :
-    ‖QAnalogue.qInt u p‖ ≤ max ((p : ℝ)⁻¹) (‖u - 1‖ ^ (p - 1)) := by
+    ‖∑ i ∈ Finset.range p, u ^ i‖ ≤ max ((p : ℝ)⁻¹) (‖u - 1‖ ^ (p - 1)) := by
   have hp_eq : (p - 1) + 1 = p := Nat.sub_add_cancel hp.out.pos
   rw [← sum_choose_succ_sub_one_pow u p, ← hp_eq, Finset.sum_range_succ, hp_eq, Nat.choose_self,
     Nat.cast_one, one_mul, add_comm]
@@ -597,11 +600,13 @@ theorem norm_qInt_prime_le {u : K} (hu : ‖u - 1‖ < 1) :
 /-- **$p$-divisible $q$-integer ratio contraction**: for `‖u - 1‖ < 1`, `p ∣ N`, and `¬ p ∣ a`,
 `‖[N]_u / [a]_u‖ ≤ max (p⁻¹) (‖u - 1‖ ^ (p - 1))`. -/
 theorem norm_qInt_div_le_of_dvd {u : K} (hu : ‖u - 1‖ < 1) {N a : ℕ} (hN : p ∣ N) (ha : ¬ p ∣ a) :
-    ‖QAnalogue.qInt u N / QAnalogue.qInt u a‖ ≤ max ((p : ℝ)⁻¹) (‖u - 1‖ ^ (p - 1)) := by
+    ‖(∑ i ∈ Finset.range N, u ^ i) / (∑ i ∈ Finset.range a, u ^ i)‖ ≤
+      max ((p : ℝ)⁻¹) (‖u - 1‖ ^ (p - 1)) := by
   obtain ⟨k, rfl⟩ := hN
   have hup : ‖u ^ p‖ ≤ 1 := by
     rw [norm_pow, norm_eq_one_of_norm_sub_one_lt_one hu, one_pow]
-  rw [norm_div, norm_qInt_eq_one_of_not_dvd (p := p) hu ha, div_one, QAnalogue.qInt_mul, norm_mul]
+  rw [norm_div, norm_qInt_eq_one_of_not_dvd (p := p) hu ha, div_one,
+    TauCeti.geom_sum_range_mul, norm_mul]
   exact (mul_le_of_le_one_right (norm_nonneg _) (norm_qInt_le_one_of_norm_le_one hup k)).trans
     (norm_qInt_prime_le hu)
 
@@ -609,7 +614,7 @@ theorem norm_qInt_div_le_of_dvd {u : K} (hu : ‖u - 1‖ < 1) {N a : ℕ} (hN :
 `‖[N]_u / [a]_u‖ < 1`. -/
 theorem norm_qInt_div_lt_one_of_dvd {u : K} (hu : ‖u - 1‖ < 1) {N a : ℕ} (hN : p ∣ N)
     (ha : ¬ p ∣ a) :
-    ‖QAnalogue.qInt u N / QAnalogue.qInt u a‖ < 1 :=
+    ‖(∑ i ∈ Finset.range N, u ^ i) / (∑ i ∈ Finset.range a, u ^ i)‖ < 1 :=
   (norm_qInt_div_le_of_dvd hu hN ha).trans_lt <| max_lt
     (inv_lt_one_of_one_lt₀ (mod_cast hp.out.one_lt))
     (pow_lt_one₀ (norm_nonneg _) hu (Nat.sub_ne_zero_of_lt hp.out.one_lt))
@@ -636,7 +641,7 @@ theorem norm_teichmullerUnit_inv_mul_padicQBracket_sub_one_lt_one {u : K} (hu : 
     ‖TauCeti.padicIntAlgebraMap p K ((teichmullerUnit p x)⁻¹ : ℤ_[p]ˣ) *
         padicQBracket p u hu (x : ℤ_[p]) - 1‖ < 1 := by
   set ζinv : K := TauCeti.padicIntAlgebraMap p K ((teichmullerUnit p x)⁻¹ : ℤ_[p]ˣ)
-  have hζ1 : ‖ζinv‖ ≤ 1 := TauCeti.norm_padicIntAlgebraMap_le_one _
+  have hζ1 : ‖ζinv‖ ≤ 1 := TauCeti.norm_padicIntAlgebraMap_le_one norm_one.le _
   have hsplit : ζinv * padicQBracket p u hu (x : ℤ_[p]) - 1 =
       (ζinv * TauCeti.padicIntAlgebraMap p K (x : ℤ_[p]) - 1) +
         ζinv * (padicQBracket p u hu (x : ℤ_[p]) - TauCeti.padicIntAlgebraMap p K (x : ℤ_[p])) :=
@@ -713,17 +718,17 @@ whereas twisting by `ω(2)⁻¹ = -1` contracts `‖ω(2)⁻¹ * [2]_4 - 1‖ = 
 theorem teichmullerUnit_two_padic_three :
     let u2 := natUnitOfNotDvd 3 2 (by decide)
     teichmullerUnit 3 u2 = -1 ∧
-      ‖QAnalogue.qInt (4 : ℚ_[3]) 2 - 1‖ = 1 ∧
+      ‖(∑ i ∈ Finset.range 2, (4 : ℚ_[3]) ^ i) - 1‖ = 1 ∧
       ‖TauCeti.padicIntAlgebraMap 3 ℚ_[3] ((teichmullerUnit 3 u2)⁻¹ : ℤ_[3]ˣ) *
-          QAnalogue.qInt (4 : ℚ_[3]) 2 - 1‖ < 1 := by
+          (∑ i ∈ Finset.range 2, (4 : ℚ_[3]) ^ i) - 1‖ < 1 := by
   have hω : teichmullerUnit 3 (natUnitOfNotDvd 3 2 (by decide)) = -1 := by
     rw [teichmullerUnit_eq_iff]
     refine ⟨by norm_num, ?_⟩
     rw [Units.val_neg, Units.val_one, val_natUnitOfNotDvd, map_neg, map_one, map_natCast]
     decide
-  have hraw : ‖QAnalogue.qInt (4 : ℚ_[3]) 2 - 1‖ = 1 := by
-    have hq2 : QAnalogue.qInt (4 : ℚ_[3]) 2 - 1 = (4 : ℕ) := by
-      simp [QAnalogue.qInt_def, Finset.sum_range_succ]
+  have hraw : ‖(∑ i ∈ Finset.range 2, (4 : ℚ_[3]) ^ i) - 1‖ = 1 := by
+    have hq2 : (∑ i ∈ Finset.range 2, (4 : ℚ_[3]) ^ i) - 1 = (4 : ℕ) := by
+      norm_num [Finset.sum_range_succ]
     rw [hq2]
     exact_mod_cast (PadicInt.norm_natCast_eq_one_iff (p := 3) (n := 4)).mpr (by decide)
   exact ⟨hω, hraw, norm_teichmuller_inv_mul_qInt_sub_one_lt_one (p := 3)
@@ -735,9 +740,11 @@ theorem teichmullerUnit_two_padic_three :
 theorem norm_qInt_div_six_two_padicComplex_three :
     let u2 := natUnitOfNotDvd 3 2 (by decide)
     ‖TauCeti.padicIntAlgebraMap 3 ℂ_[3] ((teichmullerUnit 3 u2)⁻¹ : ℤ_[3]ˣ) *
-        QAnalogue.qInt (4 : ℂ_[3]) 2 - 1‖ < 1 ∧
-      ‖QAnalogue.qInt (4 : ℂ_[3]) 6 / QAnalogue.qInt (4 : ℂ_[3]) 2‖ ≤ 1 / 3 ∧
-      ‖QAnalogue.qInt (4 : ℂ_[3]) 6 / QAnalogue.qInt (4 : ℂ_[3]) 2‖ < 1 := by
+        (∑ i ∈ Finset.range 2, (4 : ℂ_[3]) ^ i) - 1‖ < 1 ∧
+      ‖(∑ i ∈ Finset.range 6, (4 : ℂ_[3]) ^ i) /
+          (∑ i ∈ Finset.range 2, (4 : ℂ_[3]) ^ i)‖ ≤ 1 / 3 ∧
+      ‖(∑ i ∈ Finset.range 6, (4 : ℂ_[3]) ^ i) /
+          (∑ i ∈ Finset.range 2, (4 : ℂ_[3]) ^ i)‖ < 1 := by
   have hq3 : ‖(4 : ℂ_[3]) - 1‖ = 1 / 3 := by
     rw [show (4 : ℂ_[3]) - 1 = ((3 : ℕ) : ℂ_[3]) by norm_num,
       TauCeti.norm_natCast_eq_norm_padic (p := 3), Padic.norm_p]

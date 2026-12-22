@@ -1,9 +1,13 @@
 module
 
+public import PaperLib.ModelTheory.Decidability.EffectiveSyntax
+public import PaperLib.ModelTheory.SequentialTheory.Hierarchy
 public import PaperLib.SetTheory.CumulativeHierarchy.Reflection
 public import PaperLib.SetTheory.InnerModel.Defs
 
 import Mathlib.Tactic.FinCases
+import PaperLib.ModelTheory.Decidability.EffectiveProof
+import TauCeti.Computability.RE
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -20,11 +24,17 @@ This module establishes the canonical isomorphism between `FirstOrder.Language.s
    `zfcPairFormula` (Kuratowski ordered pair) with full realization characterizations.
 3. **First-order $\mathsf{ZFC}$ axioms (`ZFC.zfcTheory`)**: `zfcExtensionality`, `zfcEmptySet`,
    `zfcPairing`, `zfcUnion`, `zfcFoundation`, `zfcPowerset`, `zfcInfinity`,
-   `zfcSeparationSentence`, `zfcReplacementSentence`, `zfcChoice`, and `zfcTheory`, realization
-   equivalences, derived rules (`zfc_ext` through `zfc_mem_asym`), and the finite nontrivial
-   negative witness `exists_nontrivial_not_models_zfcTheory`.
+   `zfcSeparationSentence`, `zfcCollectionSentence`, `zfcReplacementSentence`, `zfcChoice`, and
+   `zfcTheory`, realization equivalences, derived rules (`zfc_ext` through `zfc_mem_asym`), the
+   finite nontrivial negative witness `exists_nontrivial_not_models_zfcTheory`, and recursive
+   enumerability `zfcTheory_isRE`.
 
 All theorems are proved using standard Lean axioms.
+
+## References
+
+* Tapani Hyttinen, Jouko Väänänen, *On highly equivalent non-isomorphic countable models of
+  arithmetic and set theory*, arXiv:2208.13052 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,8 +80,18 @@ private lemma snoc_comp_remove2_left {M : Type*} {k : ℕ} (p : Fin k → M) (a 
   have hq : q.val < k + 2 := by omega
   simp [hq, Fin.snoc_castSucc]
 
+private lemma snoc_comp_remove2 {M : Type*} {k : ℕ} (p : Fin k → M) (a b x y : M) :
+    (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc p a) b) x) y ∘
+      fun i : Fin (k + 3) ↦ if i.val < k + 1 then Fin.castSucc i else i.succ) =
+      Fin.snoc (Fin.snoc (Fin.snoc p a) x) y := by
+  ext i
+  refine Fin.lastCases (by simp) (fun j ↦ Fin.lastCases ?_ (fun r ↦ Fin.lastCases (by simp)
+    (fun _ ↦ by simp) r) j) i
+  have h2 : (Fin.last (k + 1)).castSucc.succ = (Fin.last (k + 2)).castSucc := rfl
+  simp [h2]
+
 private lemma fin_snoc_eq_ite {n : ℕ} {α : Type*} (xs : Fin n → α) (a : α) (i : Fin (n + 1)) :
-    Fin.snoc (α := fun _ ↦ α) xs a i = if h : i.1 < n then xs ⟨i.1, h⟩ else a :=
+    Fin.snoc (α := fun _ ↦ α) xs a i = if h : i.val < n then xs ⟨i.val, h⟩ else a :=
   Fin.lastCases (by simp) (fun j ↦ by simp [Fin.snoc_castSucc, j.isLt]) i
 
 private lemma sumElim_snoc_comp_castSucc_set {α M : Type*} {k : ℕ}
@@ -217,12 +237,12 @@ theorem realize_onBoundedFormula_setToSetTheory_classSubstructure (M : ZFClass.{
     {α : Type*} {n : ℕ} (φ : Language.set.BoundedFormula α n)
     (v : α → M) (xs : Fin n → M) :
     (setToSetTheory.onBoundedFormula φ).Realize
-        (fun a ↦ (⟨(v a).1, (v a).2⟩ : ZFSet.classSubstructure (M : Set ZFSet.{u})))
-        (fun i ↦ ⟨(xs i).1, (xs i).2⟩) ↔ φ.Realize v xs := by
+        (fun a ↦ (⟨(v a).val, (v a).property⟩ : ZFSet.classSubstructure (M : Set ZFSet.{u})))
+        (fun i ↦ ⟨(xs i).val, (xs i).property⟩) ↔ φ.Realize v xs := by
   let _ : Language.set.Structure (ZFSet.classSubstructure (M : Set ZFSet.{u})) :=
     setToSetTheory.reduct (ZFSet.classSubstructure (M : Set ZFSet.{u}))
   let e : M ≃[Language.set] ZFSet.classSubstructure (M : Set ZFSet.{u}) :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩, invFun := fun y ↦ ⟨y.1, y.2⟩,
+    { toFun := fun x ↦ ⟨x.val, x.property⟩, invFun := fun y ↦ ⟨y.val, y.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
       map_fun' := fun f _ ↦ f.elim,
       map_rel' := fun {n} R _ ↦ match n, R with | 2, .mem => Iff.rfl }
@@ -235,8 +255,8 @@ theorem realize_onBoundedFormula_setTheoryToSet_classSubstructure (M : ZFClass.{
     {α : Type*} {n : ℕ} (φ : Language.setTheory.BoundedFormula α n)
     (v : α → M) (xs : Fin n → M) :
     φ.Realize
-        (fun a ↦ (⟨(v a).1, (v a).2⟩ : ZFSet.classSubstructure (M : Set ZFSet.{u})))
-        (fun i ↦ ⟨(xs i).1, (xs i).2⟩) ↔
+        (fun a ↦ (⟨(v a).val, (v a).property⟩ : ZFSet.classSubstructure (M : Set ZFSet.{u})))
+        (fun i ↦ ⟨(xs i).val, (xs i).property⟩) ↔
       (setTheoryToSet.onBoundedFormula φ).Realize v xs := by
   have h := realize_onBoundedFormula_setToSetTheory_classSubstructure M
     (setTheoryToSet.onBoundedFormula φ) v xs
@@ -252,9 +272,9 @@ theorem realize_setToSetTheory_classSubstructure_iff (M : ZFClass.{u})
   have h := realize_onBoundedFormula_setToSetTheory_classSubstructure M σ Empty.elim Fin.elim0
   simpa only [
     Subsingleton.elim (default : Empty → ZFSet.classSubstructure (M : Set ZFSet.{u}))
-      (fun a ↦ ⟨(Empty.elim a : M).1, (Empty.elim a : M).2⟩),
+      (fun a ↦ ⟨(Empty.elim a : M).val, (Empty.elim a : M).property⟩),
     Subsingleton.elim (default : Fin 0 → ZFSet.classSubstructure (M : Set ZFSet.{u}))
-      (fun i ↦ ⟨(Fin.elim0 i : M).1, (Fin.elim0 i : M).2⟩),
+      (fun i ↦ ⟨(Fin.elim0 i : M).val, (Fin.elim0 i : M).property⟩),
     Subsingleton.elim (default : Empty → M) Empty.elim,
     Subsingleton.elim (default : Fin 0 → M) Fin.elim0] using h
 
@@ -498,6 +518,21 @@ theorem zfcSeparationSentence_def (k : ℕ)
       (setMemFormula (&(Fin.last (k + 2))) (&(Fin.castSucc (Fin.castSucc (Fin.last k)))) ⊓
         φ.liftAt 1 (k + 1)))).alls := by rfl
 
+/-- Full first-order Collection schema instance of $\mathsf{ZFC}$ for `φ` with `k` extra
+parameters, bounding set `&k`, input `&(k + 1)`, and witness `&(k + 2)`. -/
+def zfcCollectionSentence (k : ℕ)
+    (φ : Language.setTheory.BoundedFormula Empty (k + 3)) : Language.setTheory.Sentence :=
+  (∀' (setBdAllMem (&(Fin.last k)) (∃' φ) ⟹
+    ∃' (setBdAllMem (&(Fin.castSucc (Fin.last k)))
+      (setBdExMem (&(Fin.castSucc (Fin.last (k + 1)))) (φ.liftAt 1 (k + 1)))))).alls
+
+theorem zfcCollectionSentence_def (k : ℕ)
+    (φ : Language.setTheory.BoundedFormula Empty (k + 3)) : zfcCollectionSentence k φ =
+    (∀' (setBdAllMem (&(Fin.last k)) (∃' φ) ⟹
+      ∃' (setBdAllMem (&(Fin.castSucc (Fin.last k)))
+        (setBdExMem (&(Fin.castSucc (Fin.last (k + 1)))) (φ.liftAt 1 (k + 1)))))).alls := by
+  rfl
+
 /-- Full first-order Replacement schema instance of $\mathsf{ZFC}$ for `φ` with `k` extra
 parameters, domain set `&k`, input `&(k + 1)`, and output `&(k + 2)`. -/
 def zfcReplacementSentence (k : ℕ)
@@ -712,6 +747,23 @@ theorem mem_zfcTheory_iff (σ : Language.setTheory.Sentence) :
     BoundedFormula.realize_inf, realize_setMemFormula, realize_bvar_M, Fin.snoc_last,
     Fin.snoc_castSucc, realize_liftAt_one (Nat.le_succ (k + 1)), snoc_comp_remove1]
 
+/-- Realization characterization of `zfcCollectionSentence`. -/
+@[grind =] theorem realize_zfcCollectionSentence_iff (M : Type*)
+    [Language.setTheory.Structure M] (k : ℕ)
+    (φ : Language.setTheory.BoundedFormula Empty (k + 3)) :
+    (M ⊨ zfcCollectionSentence k φ) ↔
+      ∀ (p : Fin k → M) (a : M),
+        (∀ x : M, Structure.RelMap Language.setTheory.memSymb ![x, a] →
+          ∃ y : M, φ.Realize Empty.elim (Fin.snoc (Fin.snoc (Fin.snoc p a) x) y)) →
+        ∃ b : M, ∀ x : M, Structure.RelMap Language.setTheory.memSymb ![x, a] →
+          ∃ y : M, Structure.RelMap Language.setTheory.memSymb ![y, b] ∧
+            φ.Realize Empty.elim (Fin.snoc (Fin.snoc (Fin.snoc p a) x) y) := by
+  rw [zfcCollectionSentence_def, Sentence.realize_alls]
+  refine forall_congr' fun p ↦ ?_
+  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp, realize_setBdAllMem,
+    BoundedFormula.realize_ex, realize_setBdExMem, realize_bvar_M, Fin.snoc_last,
+    Fin.snoc_castSucc, realize_liftAt_one (show k + 1 ≤ k + 3 by omega), snoc_comp_remove2]
+
 /-- Realization characterization of `zfcReplacementSentence`. -/
 @[simp, grind =] theorem realize_zfcReplacementSentence_iff (M : Type*)
     [Language.setTheory.Structure M] (k : ℕ)
@@ -871,6 +923,492 @@ theorem exists_nontrivial_not_models_zfcTheory :
   exact absurd (hext 0 1 fun _ ↦ Iff.rfl) (by decide)
 
 end ZFCModelInfrastructure
+
+/-! ### 5. Effective Enumerability of $\mathsf{ZFC}$ -/
+
+section ZFCEffectiveEnumerability
+
+private lemma primrec_unpair1 : Primrec (fun n : ℕ ↦ n.unpair.1) :=
+  Primrec.fst.comp Primrec.unpair
+
+private lemma primrec_unpair2 : Primrec (fun n : ℕ ↦ n.unpair.2) :=
+  Primrec.snd.comp Primrec.unpair
+
+private lemma list_getD_range_map {α : Type*} (f : ℕ → α) (d : α) (c x : ℕ) :
+    ((List.range c).map f).getD x d = if x < c then f x else d := by
+  by_cases hx : x < c <;> simp [hx, List.getD_eq_getElem?_getD]
+
+private def iffCode (c₁ c₂ : ℕ) : ℕ := andCode (impCode c₁ c₂) (impCode c₂ c₁)
+
+private lemma primrec₂_iffCode : Primrec₂ iffCode :=
+  (primrec₂_andCode.comp (primrec₂_impCode.comp Primrec.fst Primrec.snd)
+    (primrec₂_impCode.comp Primrec.snd Primrec.fst)).to₂
+
+private def setVarCode (j : ℕ) : ℕ := varCode (2 * j + 1)
+
+private lemma primrec_setVarCode : Primrec setVarCode :=
+  primrec_varCode.comp (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id))
+
+private def setMemCode (c₁ c₂ : ℕ) : ℕ := relCode 2 0 (Encodable.encode [c₁, c₂])
+
+private lemma primrec₂_setMemCode : Primrec₂ setMemCode :=
+  (primrec_relCode.comp (((Primrec.const 2).pair (Primrec.const 0)).pair
+    (Primrec.encode.comp (Primrec.list_cons.comp Primrec.fst
+      (Primrec.list_cons.comp Primrec.snd (Primrec.const [])))))).to₂
+
+private lemma encodeBoundedFormula_setMemFormula {k : ℕ}
+    (t₁ t₂ : Language.setTheory.Term (Empty ⊕ Fin k)) :
+    encodeBoundedFormula (setMemFormula t₁ t₂) = setMemCode (encodeTerm t₁) (encodeTerm t₂) := by
+  rw [setMemFormula_def, encodeBoundedFormula_rel, encodeRel_setTheory_memSymb]; rfl
+
+private def setBdAllMemCode (j k body : ℕ) : ℕ :=
+  allCode (impCode (setMemCode (setVarCode k) (setVarCode j)) body)
+
+private lemma primrec_setBdAllMemCode :
+    Primrec fun q : (ℕ × ℕ) × ℕ ↦ setBdAllMemCode q.1.1 q.1.2 q.2 :=
+  primrec_allCode.comp (primrec₂_impCode.comp (primrec₂_setMemCode.comp
+    (primrec_setVarCode.comp (Primrec.snd.comp Primrec.fst))
+    (primrec_setVarCode.comp (Primrec.fst.comp Primrec.fst))) Primrec.snd)
+
+private def setBdExMemCode (j k body : ℕ) : ℕ := negCode (setBdAllMemCode j k (negCode body))
+
+private lemma primrec_setBdExMemCode :
+    Primrec fun q : (ℕ × ℕ) × ℕ ↦ setBdExMemCode q.1.1 q.1.2 q.2 :=
+  primrec_negCode.comp (primrec_setBdAllMemCode.comp (Primrec.fst.pair
+    (primrec_negCode.comp Primrec.snd)))
+
+private lemma encodeBoundedFormula_setBdAllMem_bvar {k : ℕ} (j : Fin k)
+    (ψ : Language.setTheory.BoundedFormula Empty (k + 1)) :
+    encodeBoundedFormula (setBdAllMem (&j) ψ) =
+      setBdAllMemCode j.val k (encodeBoundedFormula ψ) := by
+  rw [setBdAllMem_def, encodeBoundedFormula_all, encodeBoundedFormula_imp,
+    encodeBoundedFormula_setMemFormula]
+  rfl
+
+private lemma encodeBoundedFormula_setBdExMem_bvar {k : ℕ} (j : Fin k)
+    (ψ : Language.setTheory.BoundedFormula Empty (k + 1)) :
+    encodeBoundedFormula (setBdExMem (&j) ψ) =
+      setBdExMemCode j.val k (encodeBoundedFormula ψ) := by
+  rw [setBdExMem_def, encodeBoundedFormula_not, encodeBoundedFormula_setBdAllMem_bvar,
+    encodeBoundedFormula_not]
+  rfl
+
+private def allsCode (k c : ℕ) : ℕ := Nat.rec c (fun _ acc ↦ allCode acc) k
+
+private lemma primrec₂_allsCode : Primrec₂ allsCode :=
+  (Primrec.nat_rec' Primrec.fst Primrec.snd
+    (primrec_allCode.comp (Primrec.snd.comp Primrec.snd)).to₂).to₂
+
+private lemma encodeBoundedFormula_alls :
+    ∀ {k : ℕ} (φ : Language.setTheory.BoundedFormula Empty k),
+      encodeBoundedFormula φ.alls = allsCode k (encodeBoundedFormula φ)
+  | 0, _ => rfl
+  | k + 1, φ => by
+    have hind : ∀ m c, allsCode m (allCode c) = allCode (allsCode m c) := fun m c ↦ by
+      induction m with | zero => rfl | succ m ih => exact congrArg allCode ih
+    change encodeBoundedFormula φ.all.alls = allCode (allsCode k (encodeBoundedFormula φ))
+    rw [encodeBoundedFormula_alls φ.all, encodeBoundedFormula_all, hind]
+
+private def liftAtSetTermCode (m c : ℕ) : ℕ :=
+  match c.unpair.1 with
+  | 0 => if c.unpair.2 % 2 = 1 then
+      varCode (if c.unpair.2 / 2 < m then c.unpair.2 else 2 * (c.unpair.2 / 2 + 1) + 1)
+    else c
+  | _ => c
+
+private lemma primrec₂_liftAtSetTermCode : Primrec₂ liftAtSetTermCode := by
+  let htag := primrec_unpair1.comp (Primrec.snd (α := ℕ) (β := ℕ))
+  let hbody := primrec_unpair2.comp (Primrec.snd (α := ℕ) (β := ℕ))
+  let hdiv := Primrec.nat_div.comp hbody (Primrec.const 2)
+  let hbr := Primrec.ite
+    (Primrec.eq.comp (Primrec.nat_mod.comp hbody (Primrec.const 2)) (Primrec.const 1))
+    (primrec_varCode.comp (Primrec.ite (Primrec.nat_lt.comp hdiv Primrec.fst) hbody
+      (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) (Primrec.succ.comp hdiv)))))
+    Primrec.snd
+  exact (Primrec.ite (Primrec.eq.comp htag (Primrec.const 0)) hbr Primrec.snd).to₂.of_eq
+    fun _ c ↦ by rcases h : c.unpair.1 with _ | _ <;> simp [liftAtSetTermCode, h]
+
+private lemma liftAtSetTermCode_encodeTerm {k m : ℕ}
+    (t : Language.setTheory.Term (Empty ⊕ Fin k)) :
+    liftAtSetTermCode m (encodeTerm t) = encodeTerm (t.liftAt 1 m) := by
+  cases t with
+  | var x =>
+    rcases x with e | i; · exact e.elim
+    rw [liftAtSetTermCode, encodeTerm_var, varCode_def, Nat.unpair_pair]
+    have ho : Encodable.encode (Sum.inr i : Empty ⊕ Fin k) = 2 * i.val + 1 := rfl
+    simp only [ho, Nat.mul_add_mod_self_left, Nat.mod_succ, ↓reduceIte,
+      show (2 * i.val + 1) / 2 = i.val by omega, Term.liftAt, Term.relabel, Sum.map_inr]
+    split_ifs <;> rfl
+  | func f _ => exact f.elim
+
+private def mapSetTermFormulaCode (f : ℕ → ℕ → ℕ) (m c : ℕ) : ℕ :=
+  let b := c.unpair.2
+  match c.unpair.1 with
+  | 0 => c
+  | 1 => equalCode (f m b.unpair.1) (f m b.unpair.2)
+  | 2 => relCode b.unpair.1 b.unpair.2.unpair.1
+      (Encodable.encode ((Denumerable.ofNat (List ℕ) b.unpair.2.unpair.2).map (f m)))
+  | 3 => impCode (if _ : b.unpair.1 < c then mapSetTermFormulaCode f m b.unpair.1 else 0)
+      (if _ : b.unpair.2 < c then mapSetTermFormulaCode f m b.unpair.2 else 0)
+  | 4 => allCode (if _ : b < c then mapSetTermFormulaCode f m b else 0)
+  | _ => c
+termination_by c
+
+private lemma primrec₂_mapSetTermFormulaCode {f : ℕ → ℕ → ℕ} (hf : Primrec₂ f) :
+    Primrec₂ (mapSetTermFormulaCode f) := by
+  let hm : Primrec fun p : ℕ × List ℕ ↦ p.1 := Primrec.fst
+  let hc : Primrec fun p : ℕ × List ℕ ↦ p.2.length := Primrec.list_length.comp Primrec.snd
+  let htag := primrec_unpair1.comp hc; let hbody := primrec_unpair2.comp hc
+  let hb1 := primrec_unpair1.comp hbody; let hb2 := primrec_unpair2.comp hbody
+  let heq := primrec₂_equalCode.comp (hf.comp hm hb1) (hf.comp hm hb2)
+  let hl := (Primrec.ofNat (List ℕ)).comp (primrec_unpair2.comp hb2)
+  let hmap := Primrec.list_map hl (hf.comp (hm.comp Primrec.fst) Primrec.snd).to₂
+  let hrel := primrec_relCode.comp
+    ((hb1.pair (primrec_unpair1.comp hb2)).pair (Primrec.encode.comp hmap))
+  let himp := primrec₂_impCode.comp
+    ((Primrec.list_getD 0).comp Primrec.snd hb1) ((Primrec.list_getD 0).comp Primrec.snd hb2)
+  let hall := primrec_allCode.comp ((Primrec.list_getD 0).comp Primrec.snd hbody)
+  let hstep := (Primrec.option_some.comp (Primrec.ite (Primrec.eq.comp htag (Primrec.const 0)) hc
+    (Primrec.ite (Primrec.eq.comp htag (Primrec.const 1)) heq
+      (Primrec.ite (Primrec.eq.comp htag (Primrec.const 2)) hrel
+        (Primrec.ite (Primrec.eq.comp htag (Primrec.const 3)) himp
+          (Primrec.ite (Primrec.eq.comp htag (Primrec.const 4)) hall hc)))))).to₂
+  refine Primrec.nat_strong_rec (mapSetTermFormulaCode f) hstep fun m c ↦ ?_
+  conv_rhs => rw [mapSetTermFormulaCode]
+  simp only [List.length_map, List.length_range, Option.some.injEq, list_getD_range_map]
+  rcases h : c.unpair.1 with _ | _ | _ | _ | _ | _ <;> simp
+
+private def liftAtSetFormulaCode (m c : ℕ) : ℕ :=
+  mapSetTermFormulaCode liftAtSetTermCode m c
+
+private lemma primrec₂_liftAtSetFormulaCode : Primrec₂ liftAtSetFormulaCode :=
+  primrec₂_mapSetTermFormulaCode primrec₂_liftAtSetTermCode
+
+private lemma liftAtSetFormulaCode_encodeBoundedFormula {k m : ℕ}
+    (φ : Language.setTheory.BoundedFormula Empty k) :
+    liftAtSetFormulaCode m (encodeBoundedFormula φ) = encodeBoundedFormula (φ.liftAt 1 m) := by
+  induction φ with
+  | falsum =>
+    rw [liftAtSetFormulaCode, mapSetTermFormulaCode, encodeBoundedFormula_falsum, falsumCode_def,
+      Nat.unpair_pair]
+    rfl
+  | equal t₁ t₂ =>
+    rw [liftAtSetFormulaCode, mapSetTermFormulaCode, encodeBoundedFormula_equal, equalCode_def,
+      Nat.unpair_pair]
+    dsimp only; rw [Nat.unpair_pair, liftAtSetTermCode_encodeTerm, liftAtSetTermCode_encodeTerm]
+    rfl
+  | rel R ts =>
+    rw [liftAtSetFormulaCode, mapSetTermFormulaCode, encodeBoundedFormula_rel, relCode_def,
+      Nat.unpair_pair]
+    dsimp only; simp only [Nat.unpair_pair, Denumerable.ofNat_encode, BoundedFormula.liftAt,
+      mapTermRel, List.map_ofFn]
+    congr 2; exact congrArg List.ofFn (funext fun i ↦ liftAtSetTermCode_encodeTerm (ts i))
+  | imp φ₁ φ₂ ih₁ ih₂ =>
+    rw [liftAtSetFormulaCode, mapSetTermFormulaCode, encodeBoundedFormula_imp, impCode_def,
+      Nat.unpair_pair]
+    dsimp only; rw [Nat.unpair_pair]
+    have h₁ := lt_impCode_left (encodeBoundedFormula φ₁) (encodeBoundedFormula φ₂)
+    have h₂ := lt_impCode_right (encodeBoundedFormula φ₁) (encodeBoundedFormula φ₂)
+    simp only [impCode_def] at h₁ h₂; simp only [h₁, h₂, ↓reduceDIte]
+    exact congrArg₂ impCode ih₁ ih₂
+  | all φ ih =>
+    rw [liftAtSetFormulaCode, mapSetTermFormulaCode, encodeBoundedFormula_all, allCode_def,
+      Nat.unpair_pair]
+    dsimp only; have hlt := lt_allCode (encodeBoundedFormula φ); simp only [allCode_def] at hlt
+    simp only [hlt, ↓reduceDIte]
+    change allCode (liftAtSetFormulaCode m (encodeBoundedFormula φ)) =
+      encodeBoundedFormula (((φ.liftAt 1 m).castLE _).all)
+    rw [ih, encodeBoundedFormula_all, encodeBoundedFormula_castLE]
+
+private def repSubstSetTermCode (k c : ℕ) : ℕ :=
+  match c.unpair.1 with
+  | 0 => if c.unpair.2 % 2 = 1 then
+      let j := c.unpair.2 / 2
+      setVarCode (if j < k + 1 then j else if j = k + 1 then k + 3 else
+        if j = k + 2 then k + 2 else j + 1)
+    else c
+  | _ => c
+
+private lemma primrec₂_repSubstSetTermCode : Primrec₂ repSubstSetTermCode := by
+  let hk := Primrec.fst (α := ℕ) (β := ℕ)
+  let hc := Primrec.snd (α := ℕ) (β := ℕ)
+  let htag := primrec_unpair1.comp hc
+  let hbody := primrec_unpair2.comp hc
+  let hj := Primrec.nat_div.comp hbody (Primrec.const 2)
+  let hidx := Primrec.ite (Primrec.nat_lt.comp hj (Primrec.succ.comp hk)) hj
+    (Primrec.ite (Primrec.eq.comp hj (Primrec.nat_add.comp hk (Primrec.const 1)))
+      (Primrec.nat_add.comp hk (Primrec.const 3))
+      (Primrec.ite (Primrec.eq.comp hj (Primrec.nat_add.comp hk (Primrec.const 2)))
+        (Primrec.nat_add.comp hk (Primrec.const 2)) (Primrec.succ.comp hj)))
+  let hbr := Primrec.ite
+    (Primrec.eq.comp (Primrec.nat_mod.comp hbody (Primrec.const 2)) (Primrec.const 1))
+    (primrec_setVarCode.comp hidx) hc
+  exact (Primrec.ite (Primrec.eq.comp htag (Primrec.const 0)) hbr hc).to₂.of_eq fun _ c ↦ by
+    rcases h : c.unpair.1 with _ | _ <;> simp [repSubstSetTermCode, h]
+
+private def repSubstSetFormulaCode (k c : ℕ) : ℕ :=
+  mapSetTermFormulaCode repSubstSetTermCode k c
+
+private lemma primrec₂_repSubstSetFormulaCode : Primrec₂ repSubstSetFormulaCode :=
+  primrec₂_mapSetTermFormulaCode primrec₂_repSubstSetTermCode
+
+private lemma repSubstSetTermCode_setVarCode (k j : ℕ) :
+    repSubstSetTermCode k (setVarCode j) =
+      setVarCode (if j < k + 1 then j else if j = k + 1 then k + 3 else
+        if j = k + 2 then k + 2 else j + 1) := by
+  rw [repSubstSetTermCode, setVarCode, varCode_def, Nat.unpair_pair]
+  simp [Nat.mul_add_mod_self_left, show (2 * j + 1) / 2 = j by omega]
+
+private lemma encodeTerm_relabel_castSucc {p : ℕ}
+    (u : Language.setTheory.Term (Empty ⊕ Fin p)) :
+    encodeTerm (u.relabel (Sum.map id Fin.castSucc)) = encodeTerm u := by
+  cases u with
+  | var x =>
+    rcases x with e | j
+    · exact e.elim
+    · simp only [Term.relabel, Sum.map_inr, encodeTerm_var, varCode_def]
+      rfl
+  | func f _ => exact f.elim
+
+private lemma repSubstSetTermCode_encodeTerm {k n p : ℕ}
+    (t : Language.setTheory.Term (Empty ⊕ Fin n))
+    (σ : Fin n → Language.setTheory.Term (Empty ⊕ Fin p))
+    (hσ : ∀ i : Fin n, encodeTerm (σ i) =
+      repSubstSetTermCode k (encodeTerm (&i : Language.setTheory.Term (Empty ⊕ Fin n)))) :
+    repSubstSetTermCode k (encodeTerm t) =
+      encodeTerm (t.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) := by
+  cases t with
+  | var x =>
+    rcases x with e | i
+    · exact e.elim
+    · exact (hσ i).symm
+  | func f _ => exact f.elim
+
+private lemma repSubstSetFormulaCode_encodeBoundedFormula {k n p : ℕ}
+    (hn : k + 3 ≤ n) (hp : p = n + 1)
+    (φ : Language.setTheory.BoundedFormula Empty n)
+    (σ : Fin n → Language.setTheory.Term (Empty ⊕ Fin p))
+    (hσ : ∀ i : Fin n, encodeTerm (σ i) =
+      repSubstSetTermCode k (encodeTerm (&i : Language.setTheory.Term (Empty ⊕ Fin n)))) :
+    repSubstSetFormulaCode k (encodeBoundedFormula φ) =
+      encodeBoundedFormula (setSubstBound φ σ) := by
+  induction φ generalizing p with
+  | falsum =>
+    rw [repSubstSetFormulaCode, mapSetTermFormulaCode, encodeBoundedFormula_falsum,
+      falsumCode_def, Nat.unpair_pair]
+    rfl
+  | equal t₁ t₂ =>
+    rw [repSubstSetFormulaCode, mapSetTermFormulaCode, encodeBoundedFormula_equal,
+      equalCode_def, Nat.unpair_pair]
+    dsimp only; rw [Nat.unpair_pair, repSubstSetTermCode_encodeTerm t₁ σ hσ,
+      repSubstSetTermCode_encodeTerm t₂ σ hσ]
+    rfl
+  | rel R ts =>
+    rw [repSubstSetFormulaCode, mapSetTermFormulaCode, encodeBoundedFormula_rel,
+      relCode_def, Nat.unpair_pair]
+    dsimp only
+    simp only [Nat.unpair_pair, Denumerable.ofNat_encode, setSubstBound, encodeBoundedFormula_rel,
+      List.map_ofFn]
+    congr 2
+    exact congrArg List.ofFn (funext fun i ↦ repSubstSetTermCode_encodeTerm (ts i) σ hσ)
+  | imp φ₁ φ₂ ih₁ ih₂ =>
+    rw [repSubstSetFormulaCode, mapSetTermFormulaCode, encodeBoundedFormula_imp, impCode_def,
+      Nat.unpair_pair]
+    dsimp only; rw [Nat.unpair_pair]
+    have h₁ := lt_impCode_left (encodeBoundedFormula φ₁) (encodeBoundedFormula φ₂)
+    have h₂ := lt_impCode_right (encodeBoundedFormula φ₁) (encodeBoundedFormula φ₂)
+    simp only [impCode_def] at h₁ h₂; simp only [h₁, h₂, ↓reduceDIte]
+    exact congrArg₂ impCode (ih₁ hn hp σ hσ) (ih₂ hn hp σ hσ)
+  | @all l φ ih =>
+    rw [repSubstSetFormulaCode, mapSetTermFormulaCode, encodeBoundedFormula_all, allCode_def,
+      Nat.unpair_pair]
+    dsimp only; have hlt := lt_allCode (encodeBoundedFormula φ); simp only [allCode_def] at hlt
+    simp only [hlt, ↓reduceDIte]
+    let σ' : Fin (l + 1) → Language.setTheory.Term (Empty ⊕ Fin (p + 1)) :=
+      Fin.snoc (fun i : Fin l ↦ (σ i).relabel (Sum.map id Fin.castSucc))
+        (Term.var (.inr (Fin.last p)))
+    have hσ' : ∀ i : Fin (l + 1), encodeTerm (σ' i) =
+        repSubstSetTermCode k (encodeTerm (&i : Language.setTheory.Term (Empty ⊕ Fin (l + 1)))) :=
+      Fin.lastCases (by
+        have henc : encodeTerm (&(Fin.last l) : Language.setTheory.Term (Empty ⊕ Fin (l + 1))) =
+            setVarCode l := rfl
+        have henc' : encodeTerm (&(Fin.last p) : Language.setTheory.Term (Empty ⊕ Fin (p + 1))) =
+            setVarCode p := rfl
+        simp only [σ', Fin.snoc_last]
+        change encodeTerm (&(Fin.last p) : Language.setTheory.Term (Empty ⊕ Fin (p + 1))) = _
+        rw [henc', henc, repSubstSetTermCode_setVarCode]
+        split_ifs <;> [omega; omega; omega; exact congrArg setVarCode hp])
+        (fun i ↦ by
+          have hi : encodeTerm (&i.castSucc : Language.setTheory.Term (Empty ⊕ Fin (l + 1))) =
+              encodeTerm (&i : Language.setTheory.Term (Empty ⊕ Fin l)) := rfl
+          simp only [σ', Fin.snoc_castSucc, encodeTerm_relabel_castSucc, hi, hσ i])
+    change allCode (repSubstSetFormulaCode k (encodeBoundedFormula φ)) =
+      encodeBoundedFormula (setSubstBound φ σ').all
+    rw [ih (hn.trans l.le_succ) (by omega) σ' hσ', encodeBoundedFormula_all]
+
+private def zfcSepSchemaCode (k c : ℕ) : ℕ :=
+  allsCode k (allCode (exCode (allCode (iffCode
+    (setMemCode (setVarCode (k + 2)) (setVarCode (k + 1)))
+    (andCode (setMemCode (setVarCode (k + 2)) (setVarCode k))
+      (liftAtSetFormulaCode (k + 1) c))))))
+
+private def zfcRepUniqCode (k c : ℕ) : ℕ :=
+  setBdAllMemCode k (k + 1) (allCode (allCode
+    (impCode (liftAtSetFormulaCode (k + 3) c) (impCode (liftAtSetFormulaCode (k + 2) c)
+      (equalCode (setVarCode (k + 2)) (setVarCode (k + 3)))))))
+
+private def zfcRepImgCode (k c : ℕ) : ℕ :=
+  exCode (allCode (iffCode (setMemCode (setVarCode (k + 2)) (setVarCode (k + 1)))
+    (setBdExMemCode k (k + 3) (repSubstSetFormulaCode k c))))
+
+private def zfcRepSchemaCode (k c : ℕ) : ℕ :=
+  allsCode k (allCode (impCode (zfcRepUniqCode k c) (zfcRepImgCode k c)))
+
+private lemma primrec₂_zfcSepSchemaCode : Primrec₂ zfcSepSchemaCode := by
+  let a := Primrec.fst (α := ℕ) (β := ℕ); let b := Primrec.snd (α := ℕ) (β := ℕ)
+  let s (n : ℕ) := primrec_setVarCode.comp (Primrec.nat_add.comp a (Primrec.const n))
+  refine (primrec₂_allsCode.comp a (primrec_allCode.comp (primrec_exCode.comp
+    (primrec_allCode.comp (primrec₂_iffCode.comp (primrec₂_setMemCode.comp (s 2) (s 1))
+      (primrec₂_andCode.comp (primrec₂_setMemCode.comp (s 2) (primrec_setVarCode.comp a))
+        (primrec₂_liftAtSetFormulaCode.comp (Primrec.nat_add.comp a (Primrec.const 1))
+          b))))))).to₂.of_eq fun _ _ ↦ ?_
+  rw [zfcSepSchemaCode]
+
+private lemma primrec₂_zfcRepUniqCode : Primrec₂ zfcRepUniqCode := by
+  let a := Primrec.fst (α := ℕ) (β := ℕ); let b := Primrec.snd (α := ℕ) (β := ℕ)
+  let s (n : ℕ) := primrec_setVarCode.comp (Primrec.nat_add.comp a (Primrec.const n))
+  refine (primrec_setBdAllMemCode.comp
+    ((a.pair (Primrec.nat_add.comp a (Primrec.const 1))).pair
+      (primrec_allCode.comp (primrec_allCode.comp (primrec₂_impCode.comp
+        (primrec₂_liftAtSetFormulaCode.comp (Primrec.nat_add.comp a (Primrec.const 3)) b)
+        (primrec₂_impCode.comp
+          (primrec₂_liftAtSetFormulaCode.comp (Primrec.nat_add.comp a (Primrec.const 2)) b)
+          (primrec₂_equalCode.comp (s 2) (s 3)))))))).to₂.of_eq fun _ _ ↦ ?_
+  rw [zfcRepUniqCode]
+
+private lemma primrec₂_zfcRepImgCode : Primrec₂ zfcRepImgCode := by
+  let a := Primrec.fst (α := ℕ) (β := ℕ); let b := Primrec.snd (α := ℕ) (β := ℕ)
+  let s (n : ℕ) := primrec_setVarCode.comp (Primrec.nat_add.comp a (Primrec.const n))
+  refine (primrec_exCode.comp (primrec_allCode.comp (primrec₂_iffCode.comp
+    (primrec₂_setMemCode.comp (s 2) (s 1))
+    (primrec_setBdExMemCode.comp ((a.pair (Primrec.nat_add.comp a (Primrec.const 3))).pair
+      (primrec₂_repSubstSetFormulaCode.comp a b)))))).to₂.of_eq fun _ _ ↦ ?_
+  rw [zfcRepImgCode]
+
+private lemma primrec₂_zfcRepSchemaCode : Primrec₂ zfcRepSchemaCode := by
+  let a := Primrec.fst (α := ℕ) (β := ℕ); let b := Primrec.snd (α := ℕ) (β := ℕ)
+  refine (primrec₂_allsCode.comp a (primrec_allCode.comp (primrec₂_impCode.comp
+    (primrec₂_zfcRepUniqCode.comp a b) (primrec₂_zfcRepImgCode.comp a b)))).to₂.of_eq
+    fun _ _ ↦ ?_
+  rw [zfcRepSchemaCode]
+
+private lemma zfcSepSchemaCode_eq (k : ℕ)
+    (φ : Language.setTheory.BoundedFormula Empty (k + 2)) :
+    zfcSepSchemaCode k (encodeBoundedFormula φ) =
+      encodeSentence (zfcSeparationSentence k φ) := by
+  simp only [zfcSepSchemaCode, zfcSeparationSentence_def, encodeSentence_def, encodeFormula_def,
+    encodeBoundedFormula_alls, encodeBoundedFormula_all, encodeBoundedFormula_ex, iffCode,
+    BoundedFormula.iff, encodeBoundedFormula_inf, encodeBoundedFormula_imp,
+    encodeBoundedFormula_setMemFormula, liftAtSetFormulaCode_encodeBoundedFormula]
+  rfl
+
+private lemma zfcRepSchemaCode_eq (k : ℕ)
+    (φ : Language.setTheory.BoundedFormula Empty (k + 3)) :
+    zfcRepSchemaCode k (encodeBoundedFormula φ) =
+      encodeSentence (zfcReplacementSentence k φ) := by
+  let σ : Fin (k + 3) → Language.setTheory.Term (Empty ⊕ Fin (k + 4)) :=
+    Fin.snoc (Fin.snoc (fun i : Fin (k + 1) ↦ &(i.castSucc.castSucc.castSucc))
+      (&(Fin.last (k + 3)))) (&(Fin.last (k + 2)).castSucc)
+  have hσ : ∀ i : Fin (k + 3), encodeTerm (σ i) =
+      repSubstSetTermCode k (encodeTerm (&i : Language.setTheory.Term (Empty ⊕ Fin (k + 3)))) :=
+    Fin.lastCases (by
+      have h1 : encodeTerm (&(Fin.last (k + 2)) : Language.setTheory.Term (Empty ⊕ Fin (k + 3))) =
+          setVarCode (k + 2) := rfl
+      have h2 : encodeTerm (&(Fin.last (k + 2)).castSucc :
+          Language.setTheory.Term (Empty ⊕ Fin (k + 4))) = setVarCode (k + 2) := rfl
+      change encodeTerm (σ (Fin.last (k + 2))) =
+        repSubstSetTermCode k (encodeTerm (&(Fin.last (k + 2)) :
+          Language.setTheory.Term (Empty ⊕ Fin (k + 3))))
+      simp only [σ, Fin.snoc_last]
+      rw [h2, h1, repSubstSetTermCode_setVarCode]
+      split_ifs <;> first | rfl | omega)
+      (Fin.lastCases (by
+        have h1 : encodeTerm (&(Fin.last (k + 1)).castSucc :
+            Language.setTheory.Term (Empty ⊕ Fin (k + 3))) = setVarCode (k + 1) := rfl
+        have h2 : encodeTerm (&(Fin.last (k + 3)) :
+            Language.setTheory.Term (Empty ⊕ Fin (k + 4))) = setVarCode (k + 3) := rfl
+        change encodeTerm (σ (Fin.last (k + 1)).castSucc) =
+          repSubstSetTermCode k (encodeTerm (&(Fin.last (k + 1)).castSucc :
+            Language.setTheory.Term (Empty ⊕ Fin (k + 3))))
+        simp only [σ, Fin.snoc_castSucc, Fin.snoc_last]
+        rw [h2, h1, repSubstSetTermCode_setVarCode]
+        split_ifs <;> first | rfl | omega)
+        (fun i ↦ by
+          have h1 : encodeTerm (&i.castSucc.castSucc :
+              Language.setTheory.Term (Empty ⊕ Fin (k + 3))) = setVarCode i.val := rfl
+          have h2 : encodeTerm (&i.castSucc.castSucc.castSucc :
+              Language.setTheory.Term (Empty ⊕ Fin (k + 4))) = setVarCode i.val := rfl
+          change encodeTerm (σ i.castSucc.castSucc) =
+            repSubstSetTermCode k (encodeTerm (&i.castSucc.castSucc :
+              Language.setTheory.Term (Empty ⊕ Fin (k + 3))))
+          simp only [σ, Fin.snoc_castSucc]
+          rw [h2, h1, repSubstSetTermCode_setVarCode]
+          split_ifs <;> first | rfl | exact absurd i.isLt (by omega)))
+  have hsub := repSubstSetFormulaCode_encodeBoundedFormula (k := k) (n := k + 3) (p := k + 4)
+    le_rfl rfl φ σ hσ
+  simp only [zfcRepSchemaCode, zfcRepUniqCode, zfcRepImgCode, zfcReplacementSentence_def,
+    encodeSentence_def, encodeFormula_def, encodeBoundedFormula_alls, encodeBoundedFormula_all,
+    encodeBoundedFormula_imp, encodeBoundedFormula_setBdAllMem_bvar,
+    encodeBoundedFormula_bdEqual, encodeBoundedFormula_ex, iffCode, BoundedFormula.iff,
+    encodeBoundedFormula_inf, encodeBoundedFormula_setMemFormula,
+    encodeBoundedFormula_setBdExMem_bvar, liftAtSetFormulaCode_encodeBoundedFormula]
+  rw [show ((Fin.last k).castSucc.castSucc : Fin (k + 3)).val = k from rfl, ← hsub]
+  rfl
+
+private lemma rePred_schema_unrestricted {r : ℕ}
+    (f : ∀ k : ℕ, Language.setTheory.BoundedFormula Empty (k + r) → Language.setTheory.Sentence)
+    (code : ℕ → ℕ → ℕ) (hcode : Primrec₂ code)
+    (hcode_eq : ∀ k (φ : Language.setTheory.BoundedFormula Empty (k + r)),
+      code k (encodeBoundedFormula φ) = encodeSentence (f k φ)) : Theory.IsRE
+    {σ | ∃ (k : ℕ) (φ : Language.setTheory.BoundedFormula Empty (k + r)), σ = f k φ} := by
+  classical
+  have hk : Computable fun p : ℕ × ℕ ↦ p.2.unpair.1 :=
+    Computable.fst.comp (Computable.unpair.comp Computable.snd)
+  have hc : Computable fun p : ℕ × ℕ ↦ p.2.unpair.2 :=
+    Computable.snd.comp (Computable.unpair.comp Computable.snd)
+  have hp1 : ComputablePred fun p : ℕ × ℕ ↦
+      isBoundedFormulaCode Language.setTheory (p.2.unpair.1 + r) p.2.unpair.2 :=
+    Computable.computablePred
+      ((computablePred_isBoundedFormulaCode Language.setTheory).decide.comp
+        ((Primrec.nat_add.to_comp.comp hk (Computable.const r)).pair hc))
+  have hp2 : ComputablePred fun p : ℕ × ℕ ↦ code p.2.unpair.1 p.2.unpair.2 = p.1 :=
+    Computable.computablePred (Primrec.eq.decide.to_comp.comp
+      (hcode.to_comp.comp hk hc) Computable.fst)
+  refine (ComputablePred.rePred_exists (p := fun c w ↦
+      isBoundedFormulaCode Language.setTheory (w.unpair.1 + r) w.unpair.2 ∧
+        code w.unpair.1 w.unpair.2 = c) (ComputablePred.and hp1 hp2)).of_eq fun c ↦ ?_
+  rw [theoryCodes_iff]
+  exact ⟨fun ⟨w, ⟨φ, hφ⟩, hceq⟩ ↦
+      ⟨f w.unpair.1 φ, ⟨w.unpair.1, φ, rfl⟩, by rw [← hcode_eq, hφ, hceq]⟩,
+    fun ⟨_, ⟨k, φ, rfl⟩, hc'⟩ ↦ by
+      subst hc'; exact ⟨Nat.pair k (encodeBoundedFormula φ),
+        by simpa only [Nat.unpair_pair] using ⟨φ, rfl⟩,
+        by simp only [Nat.unpair_pair, hcode_eq]⟩⟩
+
+/-- First-order $\mathsf{ZFC}$ (`FirstOrder.SetTheory.ZFC.zfcTheory`) is recursively enumerable
+(`Theory.IsRE`). -/
+theorem zfcTheory_isRE : zfcTheory.IsRE := by
+  rw [zfcTheory_def]
+  have hfin : Theory.IsRE ({zfcExtensionality, zfcEmptySet, zfcPairing, zfcUnion,
+      zfcFoundation, zfcPowerset, zfcInfinity, zfcChoice} :
+      Set Language.setTheory.Sentence) := Theory.IsRE.of_finite (by simp)
+  exact (hfin.union
+    (rePred_schema_unrestricted zfcSeparationSentence zfcSepSchemaCode
+      primrec₂_zfcSepSchemaCode zfcSepSchemaCode_eq)).union
+    (rePred_schema_unrestricted zfcReplacementSentence zfcRepSchemaCode
+      primrec₂_zfcRepSchemaCode zfcRepSchemaCode_eq)
+
+end ZFCEffectiveEnumerability
 
 end ZFC
 

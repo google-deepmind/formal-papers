@@ -52,6 +52,11 @@ tensors on the regular locus.
   `Geometry.Polyspherical.inner_polysphericalOddTangent`,
   `Geometry.Polyspherical.polysphericalMetricOdd_diag_mul_inv`: induced diagonal Riemannian
   metrics and inverse metrics with `g_{kk} * g^{kk} = 1` on the regular locus.
+
+## References
+
+* Emir Syahreza Fadhilla, Bobby Eka Gunara, Ardian Nata Atmaja, *BPS Skyrmions of Generalized
+  Skyrme Model In Higher Dimensions*, arXiv:2108.08694 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

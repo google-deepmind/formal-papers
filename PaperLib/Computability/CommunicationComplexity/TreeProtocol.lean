@@ -26,6 +26,12 @@ functions $f : X \times Y \to \mathrm{Option}\,Z$:
    `not_hasClassicalComplexity_succ_of_partition_fooling`.
 5. **Witnesses**: constants (`0`), non-constants (`≥ 1`), `eqFun Bool` (`≥ 2`), and `partialDiag`
    on `Fin n → Bool` (`localClassicalComplexity = 0`, `n ≤ classicalComplexity`).
+
+## References
+
+* Mikhail Dektiarev, Nikolay Vereshchagin, *Half-duplex communication complexity with adversary
+  can be less than the classical communication complexity*, arXiv:2405.16881 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,7 +203,7 @@ def InteractiveProtocol.toCommTreeFrom {c : ℕ} (P : InteractiveProtocol X Y Z 
   | 0, _, hm, hist => .leaf (P.out (hist ∘ Fin.cast hm.symm))
   | r + 1, m, hm, hist =>
     let t : Fin c := ⟨m, by omega⟩
-    let ext b (i : Fin (m + 1)) := if hi : i.1 < m then hist ⟨i.1, hi⟩ else b
+    let ext b (i : Fin (m + 1)) := if hi : i.val < m then hist ⟨i.val, hi⟩ else b
     if P.aliceSpeaks t hist then .alice (fun x ↦ P.aliceBit t x hist)
       (P.toCommTreeFrom r (m + 1) (by omega) (ext false))
       (P.toCommTreeFrom r (m + 1) (by omega) (ext true))
@@ -225,11 +231,11 @@ private lemma InteractiveProtocol.reachLabel_toCommTreeFrom {c : ℕ}
     have hm1 : m + 1 ≤ c := by omega
     let prev := P.partialTranscript x y m (by omega)
     have hnext (b : Bool) (hb : P.stepBit x y ⟨m, hm1⟩ prev = b) :
-        (fun i : Fin (m + 1) ↦ if hi : i.1 < m then hist ⟨i.1, hi⟩ else b) =
+        (fun i : Fin (m + 1) ↦ if hi : i.val < m then hist ⟨i.val, hi⟩ else b) =
           P.partialTranscript x y (m + 1) hm1 := by
-      ext i; by_cases hi : i.1 < m
+      ext i; by_cases hi : i.val < m
       · simp [hi, hhist]
-      · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.2 hi)
+      · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.isLt hi)
         subst him; simp only [hi, ↓reduceDIte, P.partialTranscript_succ_self x y m hm1]
         exact hb.symm
     split_ifs with hs
@@ -264,9 +270,9 @@ lemma InteractiveProtocol.depth_toCommTree_le {c : ℕ} (P : InteractiveProtocol
 
 private lemma fin_add_cases {m n : ℕ} (i : Fin (m + n)) :
     (∃ j : Fin m, i = Fin.castAdd n j) ∨ (∃ j : Fin n, i = Fin.natAdd m j) := by
-  by_cases hi : i.1 < m
-  · exact Or.inl ⟨⟨i.1, hi⟩, Fin.ext rfl⟩
-  · exact Or.inr ⟨⟨i.1 - m, by omega⟩, Fin.ext (by simp only [Fin.val_natAdd]; omega)⟩
+  by_cases hi : i.val < m
+  · exact Or.inl ⟨⟨i.val, hi⟩, Fin.ext rfl⟩
+  · exact Or.inr ⟨⟨i.val - m, by omega⟩, Fin.ext (by simp only [Fin.val_natAdd]; omega)⟩
 
 /-- Combinatorial rectangle and leaf label associated to each leaf index of a tree. -/
 def CommTree.leafRegions : ∀ (P : CommTree X Y Λ), Fin P.numLeaves → Set X × Set Y × Λ
@@ -343,7 +349,8 @@ theorem CommTree.pairwise_disjoint_leafRegions (P : CommTree X Y Λ) :
       ((P.leafRegions j).1 ×ˢ (P.leafRegions j).2.1) := by
   induction P with
   | leaf _ => intro i j hne
-              exact absurd (Fin.ext (by have hi := i.2; have hj := j.2; simp at hi hj; omega)) hne
+              exact absurd (Fin.ext
+                (by have hi := i.isLt; have hj := j.isLt; simp at hi hj; omega)) hne
   | alice _ _ _ ihz iho =>
     have hs {S₁ S₂ : Set X} {T : Set Y} :=
       Set.prod_mono (Set.inter_subset_right : S₁ ∩ S₂ ⊆ S₂) (Set.Subset.rfl : T ⊆ T)
@@ -1007,13 +1014,13 @@ private def sendVecProtocol (n : ℕ) :
 
 private lemma partialTranscript_sendVecProtocol (n : ℕ) (x y : Fin n → Bool) :
     ∀ (m : ℕ) (hm : m ≤ n) (i : Fin m),
-      (sendVecProtocol n).partialTranscript x y m hm i = x ⟨i.1, lt_of_lt_of_le i.2 hm⟩
+      (sendVecProtocol n).partialTranscript x y m hm i = x ⟨i.val, lt_of_lt_of_le i.isLt hm⟩
   | 0, _, i => Fin.elim0 i
   | m + 1, hm, i => by
-    by_cases hi : i.1 < m
+    by_cases hi : i.val < m
     · rw [InteractiveProtocol.partialTranscript_succ_lt (sendVecProtocol n) x y m hm hi]
-      exact partialTranscript_sendVecProtocol n x y m (Nat.le_of_succ_le hm) ⟨i.1, hi⟩
-    · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.2 hi)
+      exact partialTranscript_sendVecProtocol n x y m (Nat.le_of_succ_le hm) ⟨i.val, hi⟩
+    · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.isLt hi)
       subst him
       rw [InteractiveProtocol.partialTranscript_succ_self, InteractiveProtocol.stepBit_eq]; rfl
 

@@ -9,7 +9,11 @@ import Mathlib.Combinatorics.SimpleGraph.Maps
 import Mathlib.Data.Fintype.Perm
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Probability.Moments.Variance
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Random-Order Greedy Independent Sets: Lower Bounds and Deletion Stability
@@ -37,6 +41,11 @@ continuity, and neighborhood-deletion bias estimates for `SimpleGraph.randomGree
   `SimpleGraph.abs_greedyIndepMean_induce_sub_le_card_symmDiff`,
   `SimpleGraph.greedyIndepMean_sub_neighborSet_eq`,
   `SimpleGraph.abs_greedyIndepMean_sub_one_sub_residual_le_degree`.
+
+## References
+
+* Mubin Shaikh, *Variance of random greedy independent sets in triangle-free graphs*,
+  arXiv:2609.14826 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -302,15 +311,16 @@ private def insertZeroOrdering' {V : Type*} [Fintype V] [DecidableEq V]
   toFun v := if hv : v = u then ⟨0, NeZero.pos _⟩
     else ⟨(τ ⟨v, hv⟩).val + 1, by have := card_ne_add_one' u; omega⟩
   invFun i := if hi : i.val = 0 then u
-    else (τ.symm ⟨i.val - 1, by have := card_ne_add_one' u; omega⟩).1
+    else (τ.symm ⟨i.val - 1, by have := card_ne_add_one' u; omega⟩).val
   left_inv v := by by_cases hv : v = u <;> simp [hv]
   right_inv i := by
     by_cases hi : i.val = 0
     · exact Fin.ext (by simp [hi])
     · let v := if hi : i.val = 0 then u
-        else (τ.symm ⟨i.val - 1, by have := card_ne_add_one' u; omega⟩).1
-      have hv : v = (τ.symm ⟨i.val - 1, by have := card_ne_add_one' u; omega⟩).1 := dite_eq_right hi
-      have hne : v ≠ u := hv ▸ (τ.symm ⟨i.val - 1, by have := card_ne_add_one' u; omega⟩).2
+        else (τ.symm ⟨i.val - 1, by have := card_ne_add_one' u; omega⟩).val
+      have hv : v = (τ.symm ⟨i.val - 1, by have := card_ne_add_one' u; omega⟩).val :=
+          dite_eq_right hi
+      have hne : v ≠ u := hv ▸ (τ.symm ⟨i.val - 1, by have := card_ne_add_one' u; omega⟩).property
       have htau : τ ⟨v, hne⟩ = ⟨i.val - 1, by have := card_ne_add_one' u; omega⟩ := by
         convert τ.apply_symm_apply ⟨i.val - 1, by have := card_ne_add_one' u; omega⟩
       refine Fin.ext ?_
@@ -334,25 +344,25 @@ private def firstVertEquiv' {V : Type*} [Fintype V] [DecidableEq V] [NeZero (Fin
     (u : V) :
     {σ : V ≃ Fin (Fintype.card V) // σ u = 0} ≃
       ({v : V // v ≠ u} ≃ Fin (Fintype.card {v : V // v ≠ u})) where
-  toFun σ := restrictOrdering (· ≠ u) σ.1
+  toFun σ := restrictOrdering (· ≠ u) σ.val
   invFun τ := ⟨insertZeroOrdering' u τ, by ext; simp [insertZeroOrdering']⟩
   left_inv σ := Subtype.ext (eq_of_lt_iff_lt' _ _ fun x y ↦ by
-    have h0 : (insertZeroOrdering' u (restrictOrdering (· ≠ u) σ.1) u).val = 0 := by
+    have h0 : (insertZeroOrdering' u (restrictOrdering (· ≠ u) σ.val) u).val = 0 := by
       simp [insertZeroOrdering']
     rcases eq_or_ne x u with hx | hx <;> rcases eq_or_ne y u with hy | hy
     · rw [hx, hy]
       simp only [lt_self_iff_false]
-    · rw [Fin.lt_def, Fin.lt_def, hx, h0, insertZeroOrdering'_ne u _ hy, σ.2, Fin.val_zero]
+    · rw [Fin.lt_def, Fin.lt_def, hx, h0, insertZeroOrdering'_ne u _ hy, σ.property, Fin.val_zero]
       exact iff_of_true (Nat.succ_pos _)
-        (Fin.pos_iff_ne_zero.mpr fun h ↦ hy (σ.1.injective (h.trans σ.2.symm)))
-    · rw [Fin.lt_def, Fin.lt_def, hy, h0, insertZeroOrdering'_ne u _ hx, σ.2, Fin.val_zero]
+        (Fin.pos_iff_ne_zero.mpr fun h ↦ hy (σ.val.injective (h.trans σ.property.symm)))
+    · rw [Fin.lt_def, Fin.lt_def, hy, h0, insertZeroOrdering'_ne u _ hx, σ.property, Fin.val_zero]
       exact iff_of_false (Nat.not_lt_zero _) (Fin.not_lt_zero _)
     · rw [Fin.lt_def, insertZeroOrdering'_ne u _ hx, insertZeroOrdering'_ne u _ hy,
         Nat.add_lt_add_iff_right]
       exact restrictOrdering_lt_iff)
   right_inv τ := eq_of_lt_iff_lt' _ _ fun x y ↦ by
-    rw [restrictOrdering_lt_iff, Fin.lt_def, insertZeroOrdering'_ne u τ x.2,
-      insertZeroOrdering'_ne u τ y.2]
+    rw [restrictOrdering_lt_iff, Fin.lt_def, insertZeroOrdering'_ne u τ x.property,
+      insertZeroOrdering'_ne u τ y.property]
     exact Nat.add_lt_add_iff_right
 
 private lemma card_symmDiff_insert_insert {α : Type*} [DecidableEq α] {a : α} {A B : Finset α}
@@ -431,8 +441,8 @@ private lemma mappedGreedyIndep_congr {V : Type*} [Fintype V] (G : SimpleGraph V
     {P Q : V → Prop} [DecidablePred P] [DecidablePred Q] (hPQ : ∀ v, P v ↔ Q v)
     (σ : V ≃ Fin (Fintype.card V)) : mappedGreedyIndep G P σ = mappedGreedyIndep G Q σ := by
   let e : G.induce {v : V | P v} ≃g G.induce {v : V | Q v} :=
-    { toFun := fun v ↦ ⟨v.1, (hPQ v.1).mp v.2⟩
-      invFun := fun v ↦ ⟨v.1, (hPQ v.1).mpr v.2⟩
+    { toFun := fun v ↦ ⟨v.val, (hPQ v.val).mp v.property⟩
+      invFun := fun v ↦ ⟨v.val, (hPQ v.val).mpr v.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -479,9 +489,9 @@ private lemma card_symmDiff_erased_of_adj {V : Type*} [Fintype V] [DecidableEq V
     rw [restrictOrdering_lt_iff, hσ] at hlt
     exact Fin.not_lt_zero _ hlt)))
   let e : residualGraph G u ≃g residualGraph G' u' :=
-    { toFun := fun v ↦ ⟨⟨v.1, fun h ↦ v.2.2 (h ▸ hadj)⟩,
-        fun h ↦ v.2.1 (congrArg Subtype.val h), v.2.2⟩
-      invFun := fun v ↦ ⟨v.1.1, fun h ↦ v.2.1 (Subtype.ext h), v.2.2⟩
+    { toFun := fun v ↦ ⟨⟨v.val, fun h ↦ v.property.2 (h ▸ hadj)⟩,
+        fun h ↦ v.property.1 (congrArg Subtype.val h), v.property.2⟩
+      invFun := fun v ↦ ⟨v.val.val, fun h ↦ v.property.1 (Subtype.ext h), v.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -519,10 +529,10 @@ private lemma card_symmDiff_erased_of_res {V : Type*} [Fintype V] [DecidableEq V
     exact Fin.not_lt_zero _ hlt)))
   let e : (residualGraph G u).induce {w : residualVerts G u | w ≠ ⟨x, hx⟩} ≃g
       residualGraph G' u' :=
-    { toFun := fun v ↦ ⟨⟨v.1.1, fun h ↦ v.2 (Subtype.ext h)⟩,
-        fun h ↦ v.1.2.1 (congrArg Subtype.val h), v.1.2.2⟩
-      invFun := fun v ↦ ⟨⟨v.1.1, fun h ↦ v.2.1 (Subtype.ext h), v.2.2⟩,
-        fun h ↦ v.1.2 (congrArg Subtype.val h)⟩
+    { toFun := fun v ↦ ⟨⟨v.val.val, fun h ↦ v.property (Subtype.ext h)⟩,
+        fun h ↦ v.val.property.1 (congrArg Subtype.val h), v.val.property.2⟩
+      invFun := fun v ↦ ⟨⟨v.val.val, fun h ↦ v.property.1 (Subtype.ext h), v.property.2⟩,
+        fun h ↦ v.val.property (congrArg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -547,13 +557,13 @@ private lemma card_symmDiff_erased_of_res {V : Type*} [Fintype V] [DecidableEq V
       ⟨Subtype.val, Subtype.val_injective⟩ := by
     rintro h
     obtain ⟨w, -, hwu⟩ := Finset.mem_map.mp h
-    exact w.2.1 hwu
+    exact w.property.1 hwu
   have hu2 : u ∉ (mappedGreedyIndep (residualGraph G u) (· ≠ ⟨x, hx⟩)
       (restrictOrdering (· ∈ residualVerts G u) σ)).map
       ⟨Subtype.val, Subtype.val_injective⟩ := by
     rintro h
     obtain ⟨w, -, hwu⟩ := Finset.mem_map.mp h
-    exact w.2.1 hwu
+    exact w.property.1 hwu
   rw [hR, card_symmDiff_insert_insert hu1 hu2]
   exact card_map_symmDiff ⟨Subtype.val, Subtype.val_injective⟩ _ _
 
@@ -578,8 +588,8 @@ private lemma mappedGreedyIndep_comp {V : Type*} [Fintype V] (G : SimpleGraph V)
   rw [mappedGreedyIndep_congr G hR' σ]
   let e : (G.induce {v : V | P v}).induce {v : {v : V // P v} | Q v} ≃g
       G.induce {v : V | interPred P Q' v} :=
-    { toFun := fun u ↦ ⟨u.1.1, ⟨u.1.2, u.1.2, u.2⟩⟩
-      invFun := fun u ↦ ⟨⟨u.1, u.2.1⟩, by obtain ⟨_, hq⟩ := u.2.2; exact hq⟩
+    { toFun := fun u ↦ ⟨u.val.val, ⟨u.val.property, u.val.property, u.property⟩⟩
+      invFun := fun u ↦ ⟨⟨u.val, u.property.1⟩, by obtain ⟨_, hq⟩ := u.property.2; exact hq⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -609,7 +619,7 @@ private lemma sum_filter_firstVert_eq {V : Type*} [Fintype V] [DecidableEq V]
     [NeZero (Fintype.card V)] (u : V) (g : (V ≃ Fin (Fintype.card V)) → ℕ) :
     ∑ σ ∈ Finset.univ.filter (fun σ : V ≃ Fin (Fintype.card V) ↦ σ u = 0), g σ =
       ∑ τ : {v : V // v ≠ u} ≃ Fin (Fintype.card {v : V // v ≠ u}),
-        g ((firstVertEquiv' u).symm τ).1 := by
+        g ((firstVertEquiv' u).symm τ).val := by
   rw [← Finset.sum_coe_sort]
   refine Fintype.sum_equiv
     (({ toFun := fun ⟨σ, hσ⟩ ↦ ⟨σ, (Finset.mem_filter.mp hσ).2⟩
@@ -703,17 +713,17 @@ private lemma sum_card_symmDiff_aux :
       have hures := (Finset.mem_filter.mp hu).2
       have hxres : x ∈ residualVerts G u := ⟨hures.1.symm, fun h ↦ hures.2 h.symm⟩
       rw [sum_filter_firstVert_eq u]
-      let P_u : {v : V // v ≠ u} → Prop := fun v ↦ v.1 ∈ residualVerts G u
+      let P_u : {v : V // v ≠ u} → Prop := fun v ↦ v.val ∈ residualVerts G u
       let eRes : {v : {v : V // v ≠ u} // P_u v} ≃ residualVerts G u :=
-        { toFun := fun v ↦ ⟨v.1.1, v.2⟩
-          invFun := fun v ↦ ⟨⟨v.1, v.2.1⟩, v.2⟩
+        { toFun := fun v ↦ ⟨v.val.val, v.property⟩
+          invFun := fun v ↦ ⟨⟨v.val, v.property.1⟩, v.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       have hih_u := ih (Fintype.card (residualVerts G u)) (card_residualVerts_lt G u)
         (residualGraph G u) ⟨x, hxres⟩ rfl
       have hsum_eq : ∑ τ : {v : V // v ≠ u} ≃ Fin (Fintype.card {v : V // v ≠ u}),
-          (randomGreedyIndepSet G ((firstVertEquiv' u).symm τ).1 ∆
-            mappedGreedyIndep G (· ≠ x) ((firstVertEquiv' u).symm τ).1).card =
+          (randomGreedyIndepSet G ((firstVertEquiv' u).symm τ).val ∆
+            mappedGreedyIndep G (· ≠ x) ((firstVertEquiv' u).symm τ).val).card =
           ∑ τ : {v : V // v ≠ u} ≃ Fin (Fintype.card {v : V // v ≠ u}),
             (randomGreedyIndepSet (residualGraph G u)
               (eRes.symm.trans ((restrictOrdering P_u τ).trans
@@ -722,21 +732,21 @@ private lemma sum_card_symmDiff_aux :
                 (eRes.symm.trans ((restrictOrdering P_u τ).trans
                   (finCongr (Fintype.card_congr eRes))))).card := by
         refine Finset.sum_congr rfl fun τ _ ↦ ?_
-        have h0 : ((firstVertEquiv' u).symm τ).1 u = 0 := ((firstVertEquiv' u).symm τ).2
-        rw [card_symmDiff_erased_of_res G hxres ((firstVertEquiv' u).symm τ).1 h0]
-        have hord_eq : restrictOrdering (· ∈ residualVerts G u) ((firstVertEquiv' u).symm τ).1 =
+        have h0 : ((firstVertEquiv' u).symm τ).val u = 0 := ((firstVertEquiv' u).symm τ).property
+        rw [card_symmDiff_erased_of_res G hxres ((firstVertEquiv' u).symm τ).val h0]
+        have hord_eq : restrictOrdering (· ∈ residualVerts G u) ((firstVertEquiv' u).symm τ).val =
             eRes.symm.trans
               ((restrictOrdering P_u τ).trans (finCongr (Fintype.card_congr eRes))) := by
           refine eq_of_lt_iff_lt' _ _ fun a b ↦ ?_
           simp only [Equiv.trans_apply, finCongr_apply, Fin.lt_def, Fin.val_cast]
-          change restrictOrdering (· ∈ residualVerts G u) ((firstVertEquiv' u).symm τ).1 a <
-              restrictOrdering (· ∈ residualVerts G u) ((firstVertEquiv' u).symm τ).1 b ↔
+          change restrictOrdering (· ∈ residualVerts G u) ((firstVertEquiv' u).symm τ).val a <
+              restrictOrdering (· ∈ residualVerts G u) ((firstVertEquiv' u).symm τ).val b ↔
             restrictOrdering P_u τ (eRes.symm a) < restrictOrdering P_u τ (eRes.symm b)
           rw [restrictOrdering_lt_iff, restrictOrdering_lt_iff]
           have htau : τ = (firstVertEquiv' u) ((firstVertEquiv' u).symm τ) :=
             ((firstVertEquiv' u).apply_symm_apply τ).symm
-          have hlt : τ ⟨a.1, a.2.1⟩ < τ ⟨b.1, b.2.1⟩ ↔
-              ((firstVertEquiv' u).symm τ).1 a.1 < ((firstVertEquiv' u).symm τ).1 b.1 := by
+          have hlt : τ ⟨a.val, a.property.1⟩ < τ ⟨b.val, b.property.1⟩ ↔
+              ((firstVertEquiv' u).symm τ).val a.val < ((firstVertEquiv' u).symm τ).val b.val := by
             conv_lhs => rw [htau]
             exact restrictOrdering_lt_iff
           exact hlt.symm
@@ -751,7 +761,7 @@ private lemma sum_card_symmDiff_aux :
       let V' := {v : V // v ≠ x}
       let G' := G.induce {v : V | v ≠ x}
       let wList : List V := (G.neighborFinset x).toList
-      let Q : ℕ → V' → Prop := fun k v ↦ ∀ j : Fin wList.length, j.val < k → v.1 ≠ wList[j]
+      let Q : ℕ → V' → Prop := fun k v ↦ ∀ j : Fin wList.length, j.val < k → v.val ≠ wList[j]
       have hchain : ∀ k : ℕ, k ≤ wList.length →
           ∑ τ : V' ≃ Fin (Fintype.card V'),
               (mappedGreedyIndep G' (Q 0) τ ∆ mappedGreedyIndep G' (Q k) τ).card ≤
@@ -806,12 +816,12 @@ private lemma sum_card_symmDiff_aux :
       have hchain_d := hchain wList.length le_rfl
       rw [sum_filter_firstVert_eq x]
       have hpt_x : ∀ τ : V' ≃ Fin (Fintype.card V'),
-          (randomGreedyIndepSet G ((firstVertEquiv' x).symm τ).1 ∆
-            mappedGreedyIndep G (· ≠ x) ((firstVertEquiv' x).symm τ).1).card ≤
+          (randomGreedyIndepSet G ((firstVertEquiv' x).symm τ).val ∆
+            mappedGreedyIndep G (· ≠ x) ((firstVertEquiv' x).symm τ).val).card ≤
           1 + (mappedGreedyIndep G' (Q 0) τ ∆ mappedGreedyIndep G' (Q wList.length) τ).card := by
         intro τ
-        let σ := ((firstVertEquiv' x).symm τ).1
-        have h0 : σ x = 0 := ((firstVertEquiv' x).symm τ).2
+        let σ := ((firstVertEquiv' x).symm τ).val
+        have h0 : σ x = 0 := ((firstVertEquiv' x).symm τ).property
         have htau : restrictOrdering (· ≠ x) σ = τ := (firstVertEquiv' x).apply_symm_apply τ
         have hQ0 : mappedGreedyIndep G' (Q 0) τ = randomGreedyIndepSet G' τ :=
           mappedGreedyIndep_univ G' (Q 0) (fun _ j hj ↦ False.elim (Nat.not_lt_zero _ hj)) τ
@@ -1037,10 +1047,10 @@ private lemma abs_greedyIndepMean_induce_sub_of_subset {V : Type*} [DecidableEq 
         abs_greedyIndepMean_sub_erase_le_one (G.induce (S : Set V)) xS
       let e : (G.induce (S : Set V)).induce {v : (S : Set V) | v ≠ xS} ≃g
           G.induce (S' : Set V) :=
-        { toFun := fun v ↦ ⟨v.1.1, Finset.mem_erase.mpr
-            ⟨fun h ↦ v.2 (Subtype.ext h), v.1.2⟩⟩
-          invFun := fun v ↦ ⟨⟨v.1, (Finset.mem_erase.mp v.2).2⟩,
-            fun h ↦ (Finset.mem_erase.mp v.2).1 (congrArg Subtype.val h)⟩
+        { toFun := fun v ↦ ⟨v.val.val, Finset.mem_erase.mpr
+            ⟨fun h ↦ v.property (Subtype.ext h), v.val.property⟩⟩
+          invFun := fun v ↦ ⟨⟨v.val, (Finset.mem_erase.mp v.property).2⟩,
+            fun h ↦ (Finset.mem_erase.mp v.property).1 (congrArg Subtype.val h)⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_rel_iff' := Iff.rfl }
@@ -1096,11 +1106,11 @@ theorem greedyIndepMean_sub_neighborSet_eq {V : Type*} [Fintype V] (G : SimpleGr
     eH.greedyIndepMean_eq
   rw [h1]
   let x' : {v : V // ¬G.Adj x v} := ⟨x, G.loopless.irrefl x⟩
-  have hiso_x : ∀ w : {v : V // ¬G.Adj x v}, ¬H.Adj x' w := fun w hadj ↦ w.2 hadj
+  have hiso_x : ∀ w : {v : V // ¬G.Adj x v}, ¬H.Adj x' w := fun w hadj ↦ w.property hadj
   rw [greedyIndepMean_of_isIsolated H hiso_x]
   let e : H.induce {v : {v : V // ¬G.Adj x v} | v ≠ x'} ≃g residualGraph G x :=
-    { toFun := fun w ↦ ⟨w.1.1, fun h ↦ w.2 (Subtype.ext h), w.1.2⟩
-      invFun := fun w ↦ ⟨⟨w.1, w.2.2⟩, fun h ↦ w.2.1 (congrArg Subtype.val h)⟩
+    { toFun := fun w ↦ ⟨w.val.val, fun h ↦ w.property (Subtype.ext h), w.val.property⟩
+      invFun := fun w ↦ ⟨⟨w.val, w.property.2⟩, fun h ↦ w.property.1 (congrArg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -1122,10 +1132,10 @@ theorem abs_greedyIndepMean_sub_one_sub_residual_le_degree {V : Type*} [Fintype 
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
   let eB : G.induce {v : V | ¬G.Adj x v} ≃g G.induce (B : Set V) :=
-    { toFun := fun v ↦ ⟨v.1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ v.1,
-        fun h ↦ v.2 ((G.mem_neighborFinset x v.1).mp h)⟩⟩
-      invFun := fun v ↦ ⟨v.1, fun h ↦ (Finset.mem_sdiff.mp v.2).2
-        ((G.mem_neighborFinset x v.1).mpr h)⟩
+    { toFun := fun v ↦ ⟨v.val, Finset.mem_sdiff.mpr ⟨Finset.mem_univ v.val,
+        fun h ↦ v.property ((G.mem_neighborFinset x v.val).mp h)⟩⟩
+      invFun := fun v ↦ ⟨v.val, fun h ↦ (Finset.mem_sdiff.mp v.property).2
+        ((G.mem_neighborFinset x v.val).mpr h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }

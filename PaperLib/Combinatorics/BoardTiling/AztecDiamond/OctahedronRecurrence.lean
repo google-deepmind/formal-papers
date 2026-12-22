@@ -31,6 +31,11 @@ universal coupled 4-color and 2-color octahedron recurrences over any commutativ
 * `Combinatorics.aztecGenFun4_add_two_mul`, `Combinatorics.aztecGenFun4_octahedron`, and
   `Combinatorics.aztecGenFun2_octahedron`: universal coupled 4-color and 2-color octahedron
   recurrences for Aztec diamond pyramid generating functions over any commutative semiring.
+
+## References
+
+* Grace Zhang, *Stable Cluster Variables*, arXiv:1810.03699 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -40,16 +45,16 @@ namespace Combinatorics
 section ColumnProfileBijection
 
 private lemma s_congr {k : ℕ} (P : SchroederColumnHeights k)
-    {r₁ r₂ : Fin k} (hr : r₁.1 = r₂.1)
-    {a₁ : Fin (r₁.1 + 1)} {a₂ : Fin (r₂.1 + 1)} (ha : a₁.1 = a₂.1) :
+    {r₁ r₂ : Fin k} (hr : r₁.val = r₂.val)
+    {a₁ : Fin (r₁.val + 1)} {a₂ : Fin (r₂.val + 1)} (ha : a₁.val = a₂.val) :
     P.s r₁ a₁ = P.s r₂ a₂ := by
   obtain rfl : r₁ = r₂ := Fin.ext hr
   obtain rfl : a₁ = a₂ := Fin.ext ha
   rfl
 
 private lemma t_congr {k : ℕ} (P : SchroederColumnHeights k)
-    {r₁ r₂ : Fin k} (hr : r₁.1 = r₂.1)
-    {a₁ : Fin (r₁.1 + 1)} {a₂ : Fin (r₂.1 + 1)} (ha : a₁.1 = a₂.1) :
+    {r₁ r₂ : Fin k} (hr : r₁.val = r₂.val)
+    {a₁ : Fin (r₁.val + 1)} {a₂ : Fin (r₂.val + 1)} (ha : a₁.val = a₂.val) :
     P.t r₁ a₁ = P.t r₂ a₂ := by
   obtain rfl : r₁ = r₂ := Fin.ext hr
   obtain rfl : a₁ = a₂ := Fin.ext ha
@@ -75,7 +80,7 @@ private lemma isSimplexStable_toSimplex {k : ℕ} (P : SchroederColumnHeights k)
     simp only [toSimplexEven, Finset.mem_filter, Finset.mem_univ, true_and]
     refine ⟨lt_of_lt_of_le hmem (P.t_le_s _ _), ?_⟩
     let r₀ : Fin (k - 1) := ⟨k - 1 - (i + 1), by omega⟩
-    let a₀ : Fin (r₀.1 + 1) := ⟨k - 1 - (i + 1) - j, by dsimp only [r₀]; omega⟩
+    let a₀ : Fin (r₀.val + 1) := ⟨k - 1 - (i + 1) - j, by dsimp only [r₀]; omega⟩
     have hinter := P.inter_mono r₀ a₀
     rw [t_congr P (r₂ := ⟨k - 1 - i, by omega⟩) (a₂ := ⟨k - 1 - i - j, by dsimp only; omega⟩)
       (by dsimp only [r₀]; omega) (by dsimp only [Fin.val_succ, a₀]; omega),
@@ -85,10 +90,10 @@ private lemma isSimplexStable_toSimplex {k : ℕ} (P : SchroederColumnHeights k)
   · simp only [toSimplexEven, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
     simp only [toSimplexOdd, Finset.mem_filter, Finset.mem_univ, true_and]
     let r : Fin k := ⟨k - 1 - i, by omega⟩
-    let a₀ : Fin r.1 := ⟨k - 1 - i - (j + 1), by dsimp only [r]; omega⟩
+    let a₀ : Fin r.val := ⟨k - 1 - i - (j + 1), by dsimp only [r]; omega⟩
     have hintra := P.intra_mono r a₀
-    have ha1 : a₀.castSucc.1 = k - 1 - i - (j + 1) := rfl
-    have ha2 : a₀.succ.1 = k - 1 - i - j := by dsimp only [Fin.val_succ, a₀]; omega
+    have ha1 : a₀.castSucc.val = k - 1 - i - (j + 1) := rfl
+    have ha2 : a₀.succ.val = k - 1 - i - j := by dsimp only [Fin.val_succ, a₀]; omega
     rw [s_congr P (r₂ := ⟨k - 1 - i, by omega⟩)
         (a₂ := ⟨k - 1 - i - (j + 1), by dsimp only; omega⟩) rfl ha1,
       t_congr P (r₂ := ⟨k - 1 - i, by omega⟩)
@@ -136,130 +141,134 @@ private lemma lt_card_range_filter_of_down {n : ℕ} (p : ℕ → Prop) [Decidab
     omega
 
 private def ofSimplexS {k : ℕ} (X : Finset (SimplexEvenStone k))
-    (r : Fin k) (a : Fin (r.1 + 1)) : ℕ :=
-  ((Finset.range (a.1 + 1)).filter fun q ↦
-    if h : (k - 1 - r.1) + (r.1 - a.1) + q + 1 ≤ k then
-      (⟨(k - 1 - r.1, r.1 - a.1, q), h⟩ : SimplexEvenStone k) ∈ X
+    (r : Fin k) (a : Fin (r.val + 1)) : ℕ :=
+  ((Finset.range (a.val + 1)).filter fun q ↦
+    if h : (k - 1 - r.val) + (r.val - a.val) + q + 1 ≤ k then
+      (⟨(k - 1 - r.val, r.val - a.val, q), h⟩ : SimplexEvenStone k) ∈ X
     else False).card
 
 private def ofSimplexT {k : ℕ} (Y : Finset (SimplexOddStone k))
-    (r : Fin k) (a : Fin (r.1 + 1)) : ℕ :=
-  ((Finset.range a.1).filter fun q ↦
-    if h : (k - 1 - r.1) + (r.1 - a.1) + q + 2 ≤ k then
-      (⟨(k - 1 - r.1, r.1 - a.1, q), h⟩ : SimplexOddStone k) ∈ Y
+    (r : Fin k) (a : Fin (r.val + 1)) : ℕ :=
+  ((Finset.range a.val).filter fun q ↦
+    if h : (k - 1 - r.val) + (r.val - a.val) + q + 2 ≤ k then
+      (⟨(k - 1 - r.val, r.val - a.val, q), h⟩ : SimplexOddStone k) ∈ Y
     else False).card
 
 private lemma lt_ofSimplexS_iff {k : ℕ} {X : Finset (SimplexEvenStone k)}
     {Y : Finset (SimplexOddStone k)} (hXY : AztecPyramidPartition.IsSimplexStable X Y)
-    (r : Fin k) (a : Fin (r.1 + 1)) {q : ℕ} (hq : q < a.1 + 1) :
+    (r : Fin k) (a : Fin (r.val + 1)) {q : ℕ} (hq : q < a.val + 1) :
     q < ofSimplexS X r a ↔
-      (⟨(k - 1 - r.1, r.1 - a.1, q), by dsimp only; have := r.2; have := a.2; omega⟩ :
+      (⟨(k - 1 - r.val, r.val - a.val, q), by dsimp only; have := r.isLt; have := a.isLt; omega⟩ :
         SimplexEvenStone k) ∈ X := by
   have hst := (AztecPyramidPartition.isSimplexStable_iff X Y).mp hXY
-  have hdown : ∀ m, m + 1 < a.1 + 1 →
-      (if h : (k - 1 - r.1) + (r.1 - a.1) + (m + 1) + 1 ≤ k then
-        (⟨(k - 1 - r.1, r.1 - a.1, m + 1), h⟩ : SimplexEvenStone k) ∈ X else False) →
-      (if h : (k - 1 - r.1) + (r.1 - a.1) + m + 1 ≤ k then
-        (⟨(k - 1 - r.1, r.1 - a.1, m), h⟩ : SimplexEvenStone k) ∈ X else False) := by
+  have hdown : ∀ m, m + 1 < a.val + 1 →
+      (if h : (k - 1 - r.val) + (r.val - a.val) + (m + 1) + 1 ≤ k then
+        (⟨(k - 1 - r.val, r.val - a.val, m + 1), h⟩ : SimplexEvenStone k) ∈ X else False) →
+      (if h : (k - 1 - r.val) + (r.val - a.val) + m + 1 ≤ k then
+        (⟨(k - 1 - r.val, r.val - a.val, m), h⟩ : SimplexEvenStone k) ∈ X else False) := by
     intro m hm hmem
-    have hb1 : (k - 1 - r.1) + (r.1 - a.1) + (m + 1) + 1 ≤ k := by
-      have := r.2; have := a.2; omega
-    have hb0 : (k - 1 - r.1) + (r.1 - a.1) + m + 2 ≤ k := by omega
+    have hb1 : (k - 1 - r.val) + (r.val - a.val) + (m + 1) + 1 ≤ k := by
+      have := r.isLt; have := a.isLt; omega
+    have hb0 : (k - 1 - r.val) + (r.val - a.val) + m + 2 ≤ k := by omega
     rw [dite_eq_left hb1] at hmem
     rw [dite_eq_left (by omega)]
-    exact (hst.1 (k - 1 - r.1) (r.1 - a.1) m hb0 (hst.2.2 _ _ _ hb1 hmem)).1
+    exact (hst.1 (k - 1 - r.val) (r.val - a.val) m hb0 (hst.2.2 _ _ _ hb1 hmem)).1
   rw [ofSimplexS, lt_card_range_filter_of_down _ hdown hq,
-    dite_eq_left (by have := r.2; have := a.2; omega)]
+    dite_eq_left (by have := r.isLt; have := a.isLt; omega)]
 
 private lemma lt_ofSimplexT_iff {k : ℕ} {X : Finset (SimplexEvenStone k)}
     {Y : Finset (SimplexOddStone k)} (hXY : AztecPyramidPartition.IsSimplexStable X Y)
-    (r : Fin k) (a : Fin (r.1 + 1)) {q : ℕ} (hq : q < a.1) :
+    (r : Fin k) (a : Fin (r.val + 1)) {q : ℕ} (hq : q < a.val) :
     q < ofSimplexT Y r a ↔
-      (⟨(k - 1 - r.1, r.1 - a.1, q), by dsimp only; have := r.2; have := a.2; omega⟩ :
+      (⟨(k - 1 - r.val, r.val - a.val, q), by dsimp only; have := r.isLt; have := a.isLt; omega⟩ :
         SimplexOddStone k) ∈ Y := by
   have hst := (AztecPyramidPartition.isSimplexStable_iff X Y).mp hXY
-  have hdown : ∀ m, m + 1 < a.1 →
-      (if h : (k - 1 - r.1) + (r.1 - a.1) + (m + 1) + 2 ≤ k then
-        (⟨(k - 1 - r.1, r.1 - a.1, m + 1), h⟩ : SimplexOddStone k) ∈ Y else False) →
-      (if h : (k - 1 - r.1) + (r.1 - a.1) + m + 2 ≤ k then
-        (⟨(k - 1 - r.1, r.1 - a.1, m), h⟩ : SimplexOddStone k) ∈ Y else False) := by
+  have hdown : ∀ m, m + 1 < a.val →
+      (if h : (k - 1 - r.val) + (r.val - a.val) + (m + 1) + 2 ≤ k then
+        (⟨(k - 1 - r.val, r.val - a.val, m + 1), h⟩ : SimplexOddStone k) ∈ Y else False) →
+      (if h : (k - 1 - r.val) + (r.val - a.val) + m + 2 ≤ k then
+        (⟨(k - 1 - r.val, r.val - a.val, m), h⟩ : SimplexOddStone k) ∈ Y else False) := by
     intro m hm hmem
-    have hb1 : (k - 1 - r.1) + (r.1 - a.1) + (m + 1) + 2 ≤ k := by
-      have := r.2; have := a.2; omega
-    have hb0 : (k - 1 - r.1) + (r.1 - a.1) + (m + 1) + 1 ≤ k := by omega
+    have hb1 : (k - 1 - r.val) + (r.val - a.val) + (m + 1) + 2 ≤ k := by
+      have := r.isLt; have := a.isLt; omega
+    have hb0 : (k - 1 - r.val) + (r.val - a.val) + (m + 1) + 1 ≤ k := by omega
     rw [dite_eq_left hb1] at hmem
     rw [dite_eq_left (by omega)]
-    exact hst.2.2 _ _ _ hb0 (hst.1 (k - 1 - r.1) (r.1 - a.1) (m + 1) hb1 hmem).1
+    exact hst.2.2 _ _ _ hb0 (hst.1 (k - 1 - r.val) (r.val - a.val) (m + 1) hb1 hmem).1
   rw [ofSimplexT, lt_card_range_filter_of_down _ hdown hq,
-    dite_eq_left (by have := r.2; have := a.2; omega)]
+    dite_eq_left (by have := r.isLt; have := a.isLt; omega)]
 
 private def ofSimplexProfile {k : ℕ}
     (p : { p : Finset (SimplexEvenStone k) × Finset (SimplexOddStone k) //
       AztecPyramidPartition.IsSimplexStable p.1 p.2 }) : SchroederColumnHeights k :=
-  have hst := (AztecPyramidPartition.isSimplexStable_iff p.1.1 p.1.2).mp p.2
-  have hs_le : ∀ r a, ofSimplexS p.1.1 r a ≤ a.1 + 1 := fun r a ↦
+  have hst := (AztecPyramidPartition.isSimplexStable_iff p.val.1 p.val.2).mp p.property
+  have hs_le : ∀ r a, ofSimplexS p.val.1 r a ≤ a.val + 1 := fun r a ↦
     (Finset.card_filter_le _ _).trans_eq (Finset.card_range _)
-  have ht_le : ∀ r a, ofSimplexT p.1.2 r a ≤ a.1 := fun r a ↦
+  have ht_le : ∀ r a, ofSimplexT p.val.2 r a ≤ a.val := fun r a ↦
     (Finset.card_filter_le _ _).trans_eq (Finset.card_range _)
-  { s := ofSimplexS p.1.1
-    t := ofSimplexT p.1.2
+  { s := ofSimplexS p.val.1
+    t := ofSimplexT p.val.2
     s_le := hs_le
     t_le := ht_le
     t_le_s := by
       intro r a
-      rcases Nat.eq_zero_or_pos (ofSimplexT p.1.2 r a) with h0 | hpos
+      rcases Nat.eq_zero_or_pos (ofSimplexT p.val.2 r a) with h0 | hpos
       · omega
       · have ht := ht_le r a
-        have hq : ofSimplexT p.1.2 r a - 1 < a.1 := by omega
-        have hY := (lt_ofSimplexT_iff p.2 r a hq).mp (by omega)
-        have hX := (hst.1 _ _ _ (by have := r.2; have := a.2; omega) hY).1
-        have hlt := (lt_ofSimplexS_iff p.2 r a (by omega)).mpr hX
+        have hq : ofSimplexT p.val.2 r a - 1 < a.val := by omega
+        have hY := (lt_ofSimplexT_iff p.property r a hq).mp (by omega)
+        have hX := (hst.1 _ _ _ (by have := r.isLt; have := a.isLt; omega) hY).1
+        have hlt := (lt_ofSimplexS_iff p.property r a (by omega)).mpr hX
         omega
     s_le_t_succ := by
       intro r a
-      rcases le_or_gt (ofSimplexS p.1.1 r a) 1 with h1 | hgt
+      rcases le_or_gt (ofSimplexS p.val.1 r a) 1 with h1 | hgt
       · omega
       · have hs := hs_le r a
-        have hq : ofSimplexS p.1.1 r a - 1 < a.1 + 1 := by omega
-        have hX := (lt_ofSimplexS_iff p.2 r a hq).mp (by omega)
-        have hX' : (⟨(k - 1 - r.1, r.1 - a.1, (ofSimplexS p.1.1 r a - 2) + 1),
-            by dsimp only; have := r.2; have := a.2; omega⟩ : SimplexEvenStone k) ∈ p.1.1 := by
+        have hq : ofSimplexS p.val.1 r a - 1 < a.val + 1 := by omega
+        have hX := (lt_ofSimplexS_iff p.property r a hq).mp (by omega)
+        have hX' : (⟨(k - 1 - r.val, r.val - a.val, (ofSimplexS p.val.1 r a - 2) + 1),
+            by dsimp only; have := r.isLt; have := a.isLt; omega⟩ :
+            SimplexEvenStone k) ∈ p.val.1 := by
           convert hX using 1
           exact SimplexEvenStone.ext (Prod.ext rfl (Prod.ext rfl (by dsimp only; omega)))
-        have hY := hst.2.2 _ _ _ (by have := r.2; have := a.2; omega) hX'
-        have hlt := (lt_ofSimplexT_iff p.2 r a (by omega)).mpr hY
+        have hY := hst.2.2 _ _ _ (by have := r.isLt; have := a.isLt; omega) hX'
+        have hlt := (lt_ofSimplexT_iff p.property r a (by omega)).mpr hY
         omega
     intra_mono := by
       intro r a
-      rcases Nat.eq_zero_or_pos (ofSimplexS p.1.1 r a.castSucc) with h0 | hpos
+      rcases Nat.eq_zero_or_pos (ofSimplexS p.val.1 r a.castSucc) with h0 | hpos
       · omega
       · have hs := hs_le r a.castSucc
-        have hac : a.castSucc.1 = a.1 := Fin.val_castSucc a
-        have has : a.succ.1 = a.1 + 1 := Fin.val_succ a
-        have hq : ofSimplexS p.1.1 r a.castSucc - 1 < a.castSucc.1 + 1 := by omega
-        have hX := (lt_ofSimplexS_iff p.2 r a.castSucc hq).mp (by omega)
-        have hX' : (⟨(k - 1 - r.1, (r.1 - a.succ.1) + 1, ofSimplexS p.1.1 r a.castSucc - 1),
-            by dsimp only; have := r.2; have := a.2; omega⟩ : SimplexEvenStone k) ∈ p.1.1 := by
+        have hac : a.castSucc.val = a.val := Fin.val_castSucc a
+        have has : a.succ.val = a.val + 1 := Fin.val_succ a
+        have hq : ofSimplexS p.val.1 r a.castSucc - 1 < a.castSucc.val + 1 := by omega
+        have hX := (lt_ofSimplexS_iff p.property r a.castSucc hq).mp (by omega)
+        have hX' : (⟨(k - 1 - r.val, (r.val - a.succ.val) + 1, ofSimplexS p.val.1 r a.castSucc - 1),
+            by dsimp only; have := r.isLt; have := a.isLt; omega⟩ :
+            SimplexEvenStone k) ∈ p.val.1 := by
           convert hX using 1
           exact SimplexEvenStone.ext (Prod.ext rfl (Prod.ext (by dsimp only; omega) rfl))
-        have hY := hst.2.1 _ _ _ (by have := r.2; have := a.2; omega) hX'
-        have hlt := (lt_ofSimplexT_iff p.2 r a.succ (by omega)).mpr hY
+        have hY := hst.2.1 _ _ _ (by have := r.isLt; have := a.isLt; omega) hX'
+        have hlt := (lt_ofSimplexT_iff p.property r a.succ (by omega)).mpr hY
         omega
     inter_mono := by
       intro r a
-      rcases Nat.eq_zero_or_pos (ofSimplexT p.1.2 ⟨r.1 + 1, by omega⟩ a.succ) with h0 | hpos
+      rcases Nat.eq_zero_or_pos (ofSimplexT p.val.2 ⟨r.val + 1, by omega⟩ a.succ) with h0 | hpos
       · omega
-      · have ht := ht_le ⟨r.1 + 1, by omega⟩ a.succ
-        have has : a.succ.1 = a.1 + 1 := Fin.val_succ a
-        have hq : ofSimplexT p.1.2 ⟨r.1 + 1, by omega⟩ a.succ - 1 < a.succ.1 := by omega
-        have hY := (lt_ofSimplexT_iff p.2 ⟨r.1 + 1, by omega⟩ a.succ hq).mp (by omega)
-        have hX := (hst.1 _ _ _ (by dsimp only; have := r.2; have := a.2; omega) hY).2
-        have hX' : (⟨(k - 1 - r.1, r.1 - a.1,
-            ofSimplexT p.1.2 ⟨r.1 + 1, by omega⟩ a.succ - 1),
-            by dsimp only; have := r.2; have := a.2; omega⟩ : SimplexEvenStone k) ∈ p.1.1 := by
+      · have ht := ht_le ⟨r.val + 1, by omega⟩ a.succ
+        have has : a.succ.val = a.val + 1 := Fin.val_succ a
+        have hq : ofSimplexT p.val.2 ⟨r.val + 1, by omega⟩ a.succ - 1 < a.succ.val := by omega
+        have hY := (lt_ofSimplexT_iff p.property ⟨r.val + 1, by omega⟩ a.succ hq).mp (by omega)
+        have hX := (hst.1 _ _ _ (by dsimp only; have := r.isLt; have := a.isLt; omega) hY).2
+        have hX' : (⟨(k - 1 - r.val, r.val - a.val,
+            ofSimplexT p.val.2 ⟨r.val + 1, by omega⟩ a.succ - 1),
+            by dsimp only; have := r.isLt; have := a.isLt; omega⟩ :
+            SimplexEvenStone k) ∈ p.val.1 := by
           convert hX using 1
-          exact SimplexEvenStone.ext (by ext <;> dsimp only <;> have := r.2 <;> omega)
-        have hlt := (lt_ofSimplexS_iff p.2 ⟨r.1, by omega⟩ a (by dsimp only; omega)).mpr hX'
+          exact SimplexEvenStone.ext (by ext <;> dsimp only <;> have := r.isLt <;> omega)
+        have hlt :=
+          (lt_ofSimplexS_iff p.property ⟨r.val, by omega⟩ a (by dsimp only; omega)).mpr hX'
         omega }
 
 private def profileSimplexEquiv (k : ℕ) :
@@ -272,67 +281,67 @@ private def profileSimplexEquiv (k : ℕ) :
     ext r a
     · change ofSimplexS (toSimplexEven P) r a = P.s r a
       rw [ofSimplexS]
-      have hfil : ((Finset.range (a.1 + 1)).filter fun q ↦
-          if h : (k - 1 - r.1) + (r.1 - a.1) + q + 1 ≤ k then
-            (⟨(k - 1 - r.1, r.1 - a.1, q), h⟩ : SimplexEvenStone k) ∈ toSimplexEven P
+      have hfil : ((Finset.range (a.val + 1)).filter fun q ↦
+          if h : (k - 1 - r.val) + (r.val - a.val) + q + 1 ≤ k then
+            (⟨(k - 1 - r.val, r.val - a.val, q), h⟩ : SimplexEvenStone k) ∈ toSimplexEven P
           else False) = Finset.range (P.s r a) := by
         ext q
         simp only [Finset.mem_filter, Finset.mem_range, toSimplexEven, Finset.mem_univ, true_and]
         constructor
         · rintro ⟨hq, hmem⟩
-          have hb : (k - 1 - r.1) + (r.1 - a.1) + q + 1 ≤ k := by
-            have := r.2; have := a.2; omega
+          have hb : (k - 1 - r.val) + (r.val - a.val) + q + 1 ≤ k := by
+            have := r.isLt; have := a.isLt; omega
           rw [dite_eq_left hb] at hmem
-          rwa [s_congr P (r₂ := r) (a₂ := a) (by dsimp only; have := r.2; omega)
-            (by dsimp only; have := r.2; have := a.2; omega)] at hmem
+          rwa [s_congr P (r₂ := r) (a₂ := a) (by dsimp only; have := r.isLt; omega)
+            (by dsimp only; have := r.isLt; have := a.isLt; omega)] at hmem
         · intro hq
           have hs := P.s_le r a
-          have hb : (k - 1 - r.1) + (r.1 - a.1) + q + 1 ≤ k := by
-            have := r.2; have := a.2; omega
+          have hb : (k - 1 - r.val) + (r.val - a.val) + q + 1 ≤ k := by
+            have := r.isLt; have := a.isLt; omega
           refine ⟨by omega, ?_⟩
-          rw [dite_eq_left hb, s_congr P (r₂ := r) (a₂ := a) (by dsimp only; have := r.2; omega)
-            (by dsimp only; have := r.2; have := a.2; omega)]
+          rw [dite_eq_left hb, s_congr P (r₂ := r) (a₂ := a) (by dsimp only; have := r.isLt; omega)
+            (by dsimp only; have := r.isLt; have := a.isLt; omega)]
           exact hq
       rw [hfil, Finset.card_range]
     · change ofSimplexT (toSimplexOdd P) r a = P.t r a
       rw [ofSimplexT]
-      have hfil : ((Finset.range a.1).filter fun q ↦
-          if h : (k - 1 - r.1) + (r.1 - a.1) + q + 2 ≤ k then
-            (⟨(k - 1 - r.1, r.1 - a.1, q), h⟩ : SimplexOddStone k) ∈ toSimplexOdd P
+      have hfil : ((Finset.range a.val).filter fun q ↦
+          if h : (k - 1 - r.val) + (r.val - a.val) + q + 2 ≤ k then
+            (⟨(k - 1 - r.val, r.val - a.val, q), h⟩ : SimplexOddStone k) ∈ toSimplexOdd P
           else False) = Finset.range (P.t r a) := by
         ext q
         simp only [Finset.mem_filter, Finset.mem_range, toSimplexOdd, Finset.mem_univ, true_and]
         constructor
         · rintro ⟨hq, hmem⟩
-          have hb : (k - 1 - r.1) + (r.1 - a.1) + q + 2 ≤ k := by
-            have := r.2; have := a.2; omega
+          have hb : (k - 1 - r.val) + (r.val - a.val) + q + 2 ≤ k := by
+            have := r.isLt; have := a.isLt; omega
           rw [dite_eq_left hb] at hmem
-          rwa [t_congr P (r₂ := r) (a₂ := a) (by dsimp only; have := r.2; omega)
-            (by dsimp only; have := r.2; have := a.2; omega)] at hmem
+          rwa [t_congr P (r₂ := r) (a₂ := a) (by dsimp only; have := r.isLt; omega)
+            (by dsimp only; have := r.isLt; have := a.isLt; omega)] at hmem
         · intro hq
           have ht := P.t_le r a
-          have hb : (k - 1 - r.1) + (r.1 - a.1) + q + 2 ≤ k := by
-            have := r.2; have := a.2; omega
+          have hb : (k - 1 - r.val) + (r.val - a.val) + q + 2 ≤ k := by
+            have := r.isLt; have := a.isLt; omega
           refine ⟨by omega, ?_⟩
-          rw [dite_eq_left hb, t_congr P (r₂ := r) (a₂ := a) (by dsimp only; have := r.2; omega)
-            (by dsimp only; have := r.2; have := a.2; omega)]
+          rw [dite_eq_left hb, t_congr P (r₂ := r) (a₂ := a) (by dsimp only; have := r.isLt; omega)
+            (by dsimp only; have := r.isLt; have := a.isLt; omega)]
           exact hq
       rw [hfil, Finset.card_range]
   right_inv p := by
     ext t
     · simp only [toSimplexEven, Finset.mem_filter, Finset.mem_univ, true_and]
       have ht := t.property
-      change t.val.2.2 < ofSimplexS p.1.1 ⟨k - 1 - t.val.1, by omega⟩
-          ⟨k - 1 - t.val.1 - t.val.2.1, by dsimp only; omega⟩ ↔ t ∈ p.1.1
-      rw [lt_ofSimplexS_iff p.2 _ _ (by dsimp only; omega)]
-      exact iff_of_eq (congrArg (· ∈ p.1.1)
+      change t.val.2.2 < ofSimplexS p.val.1 ⟨k - 1 - t.val.1, by omega⟩
+          ⟨k - 1 - t.val.1 - t.val.2.1, by dsimp only; omega⟩ ↔ t ∈ p.val.1
+      rw [lt_ofSimplexS_iff p.property _ _ (by dsimp only; omega)]
+      exact iff_of_eq (congrArg (· ∈ p.val.1)
         (SimplexEvenStone.ext (by ext <;> dsimp only <;> omega)))
     · simp only [toSimplexOdd, Finset.mem_filter, Finset.mem_univ, true_and]
       have ht := t.property
-      change t.val.2.2 < ofSimplexT p.1.2 ⟨k - 1 - t.val.1, by omega⟩
-          ⟨k - 1 - t.val.1 - t.val.2.1, by dsimp only; omega⟩ ↔ t ∈ p.1.2
-      rw [lt_ofSimplexT_iff p.2 _ _ (by dsimp only; omega)]
-      exact iff_of_eq (congrArg (· ∈ p.1.2)
+      change t.val.2.2 < ofSimplexT p.val.2 ⟨k - 1 - t.val.1, by omega⟩
+          ⟨k - 1 - t.val.1 - t.val.2.1, by dsimp only; omega⟩ ↔ t ∈ p.val.2
+      rw [lt_ofSimplexT_iff p.property _ _ (by dsimp only; omega)]
+      exact iff_of_eq (congrArg (· ∈ p.val.2)
         (SimplexOddStone.ext (by ext <;> dsimp only <;> omega)))
 
 /-- Explicit equivalence between non-intersecting Large Schröder column profiles of order `k` and
@@ -347,28 +356,28 @@ section StoneWeightCorrespondence
 
 private lemma sum_s_filter_card_eq_simplex {k : ℕ} (P : SchroederColumnHeights k)
     (qpred : ℕ → Prop) [DecidablePred qpred] :
-    (∑ r : Fin k, ∑ a : Fin (r.1 + 1),
-      ((Finset.range (P.s r a)).filter fun q ↦ qpred (r.1 - a.1 + q)).card) =
-      ((AztecPyramidPartition.simplexEquiv k (columnProfileAztecEquiv k P)).1.1.filter
+    (∑ r : Fin k, ∑ a : Fin (r.val + 1),
+      ((Finset.range (P.s r a)).filter fun q ↦ qpred (r.val - a.val + q)).card) =
+      ((AztecPyramidPartition.simplexEquiv k (columnProfileAztecEquiv k P)).val.1.filter
         fun t ↦ qpred (heightOfSimplex t.val)).card := by
-  have hsim : (AztecPyramidPartition.simplexEquiv k (columnProfileAztecEquiv k P)).1.1 =
+  have hsim : (AztecPyramidPartition.simplexEquiv k (columnProfileAztecEquiv k P)).val.1 =
       toSimplexEven P := by
     simp only [columnProfileAztecEquiv, Equiv.trans_apply, Equiv.apply_symm_apply]
     rfl
   rw [hsim]
-  have hsig : (∑ r : Fin k, ∑ a : Fin (r.1 + 1),
-      ((Finset.range (P.s r a)).filter fun q ↦ qpred (r.1 - a.1 + q)).card) =
-      ((Finset.univ : Finset (Σ r : Fin k, Fin (r.1 + 1))).sigma fun ra ↦
-        (Finset.range (P.s ra.1 ra.2)).filter fun q ↦ qpred (ra.1.1 - ra.2.1 + q)).card := by
+  have hsig : (∑ r : Fin k, ∑ a : Fin (r.val + 1),
+      ((Finset.range (P.s r a)).filter fun q ↦ qpred (r.val - a.val + q)).card) =
+      ((Finset.univ : Finset (Σ r : Fin k, Fin (r.val + 1))).sigma fun ra ↦
+        (Finset.range (P.s ra.1 ra.2)).filter fun q ↦ qpred (ra.1.val - ra.2.val + q)).card := by
     rw [Finset.card_sigma, Fintype.sum_sigma]
   rw [hsig]
   refine Finset.card_bij
     (fun x hx ↦
-      ⟨(k - 1 - x.1.1.1, x.1.1.1 - x.1.2.1, x.2), by
+      ⟨(k - 1 - x.1.1.val, x.1.1.val - x.1.2.val, x.2), by
         simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_filter, Finset.mem_range,
           true_and] at hx
         dsimp only
-        have hr := x.1.1.2; have ha := x.1.2.2; have hs := P.s_le x.1.1 x.1.2
+        have hr := x.1.1.isLt; have ha := x.1.2.isLt; have hs := P.s_le x.1.1 x.1.2
         omega⟩)
     ?_ ?_ ?_
   · intro x hx
@@ -376,7 +385,7 @@ private lemma sum_s_filter_card_eq_simplex {k : ℕ} (P : SchroederColumnHeights
       true_and] at hx
     simp only [Finset.mem_filter, toSimplexEven, Finset.mem_univ, true_and,
       heightOfSimplex_def]
-    have hr := x.1.1.2; have ha := x.1.2.2
+    have hr := x.1.1.isLt; have ha := x.1.2.isLt
     refine ⟨?_, ?_⟩
     · rw [s_congr P (r₂ := x.1.1) (a₂ := x.1.2) (by dsimp only; omega) (by dsimp only; omega)]
       exact hx.1
@@ -388,15 +397,15 @@ private lemma sum_s_filter_card_eq_simplex {k : ℕ} (P : SchroederColumnHeights
     have h2 := congrArg (fun t : SimplexEvenStone k ↦ t.val.2.1) heq
     have h3 := congrArg (fun t : SimplexEvenStone k ↦ t.val.2.2) heq
     dsimp only at h1 h2 h3
-    obtain rfl : r₁ = r₂ := Fin.ext (by have := r₁.2; have := r₂.2; omega)
-    obtain rfl : a₁ = a₂ := Fin.ext (by have := a₁.2; have := a₂.2; omega)
+    obtain rfl : r₁ = r₂ := Fin.ext (by have := r₁.isLt; have := r₂.isLt; omega)
+    obtain rfl : a₁ = a₂ := Fin.ext (by have := a₁.isLt; have := a₂.isLt; omega)
     subst h3; rfl
   · intro t ht
     simp only [Finset.mem_filter, toSimplexEven, Finset.mem_univ, true_and,
       heightOfSimplex_def] at ht
     have htb := t.property
     let r : Fin k := ⟨k - 1 - t.val.1, by omega⟩
-    let a : Fin (r.1 + 1) := ⟨k - 1 - t.val.1 - t.val.2.1, by dsimp only [r]; omega⟩
+    let a : Fin (r.val + 1) := ⟨k - 1 - t.val.1 - t.val.2.1, by dsimp only [r]; omega⟩
     refine ⟨⟨⟨r, a⟩, t.val.2.2⟩, ?_, ?_⟩
     · simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_filter, Finset.mem_range,
         true_and]
@@ -406,28 +415,28 @@ private lemma sum_s_filter_card_eq_simplex {k : ℕ} (P : SchroederColumnHeights
 
 private lemma sum_t_filter_card_eq_simplex {k : ℕ} (P : SchroederColumnHeights k)
     (qpred : ℕ → Prop) [DecidablePred qpred] :
-    (∑ r : Fin k, ∑ a : Fin (r.1 + 1),
-      ((Finset.range (P.t r a)).filter fun q ↦ qpred (r.1 - a.1 + q)).card) =
-      ((AztecPyramidPartition.simplexEquiv k (columnProfileAztecEquiv k P)).1.2.filter
+    (∑ r : Fin k, ∑ a : Fin (r.val + 1),
+      ((Finset.range (P.t r a)).filter fun q ↦ qpred (r.val - a.val + q)).card) =
+      ((AztecPyramidPartition.simplexEquiv k (columnProfileAztecEquiv k P)).val.2.filter
         fun t ↦ qpred (heightOfSimplex t.val)).card := by
-  have hsim : (AztecPyramidPartition.simplexEquiv k (columnProfileAztecEquiv k P)).1.2 =
+  have hsim : (AztecPyramidPartition.simplexEquiv k (columnProfileAztecEquiv k P)).val.2 =
       toSimplexOdd P := by
     simp only [columnProfileAztecEquiv, Equiv.trans_apply, Equiv.apply_symm_apply]
     rfl
   rw [hsim]
-  have hsig : (∑ r : Fin k, ∑ a : Fin (r.1 + 1),
-      ((Finset.range (P.t r a)).filter fun q ↦ qpred (r.1 - a.1 + q)).card) =
-      ((Finset.univ : Finset (Σ r : Fin k, Fin (r.1 + 1))).sigma fun ra ↦
-        (Finset.range (P.t ra.1 ra.2)).filter fun q ↦ qpred (ra.1.1 - ra.2.1 + q)).card := by
+  have hsig : (∑ r : Fin k, ∑ a : Fin (r.val + 1),
+      ((Finset.range (P.t r a)).filter fun q ↦ qpred (r.val - a.val + q)).card) =
+      ((Finset.univ : Finset (Σ r : Fin k, Fin (r.val + 1))).sigma fun ra ↦
+        (Finset.range (P.t ra.1 ra.2)).filter fun q ↦ qpred (ra.1.val - ra.2.val + q)).card := by
     rw [Finset.card_sigma, Fintype.sum_sigma]
   rw [hsig]
   refine Finset.card_bij
     (fun x hx ↦
-      ⟨(k - 1 - x.1.1.1, x.1.1.1 - x.1.2.1, x.2), by
+      ⟨(k - 1 - x.1.1.val, x.1.1.val - x.1.2.val, x.2), by
         simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_filter, Finset.mem_range,
           true_and] at hx
         dsimp only
-        have hr := x.1.1.2; have ha := x.1.2.2; have ht := P.t_le x.1.1 x.1.2
+        have hr := x.1.1.isLt; have ha := x.1.2.isLt; have ht := P.t_le x.1.1 x.1.2
         omega⟩)
     ?_ ?_ ?_
   · intro x hx
@@ -435,7 +444,7 @@ private lemma sum_t_filter_card_eq_simplex {k : ℕ} (P : SchroederColumnHeights
       true_and] at hx
     simp only [Finset.mem_filter, toSimplexOdd, Finset.mem_univ, true_and,
       heightOfSimplex_def]
-    have hr := x.1.1.2; have ha := x.1.2.2
+    have hr := x.1.1.isLt; have ha := x.1.2.isLt
     refine ⟨?_, ?_⟩
     · rw [t_congr P (r₂ := x.1.1) (a₂ := x.1.2) (by dsimp only; omega) (by dsimp only; omega)]
       exact hx.1
@@ -447,15 +456,15 @@ private lemma sum_t_filter_card_eq_simplex {k : ℕ} (P : SchroederColumnHeights
     have h2 := congrArg (fun t : SimplexOddStone k ↦ t.val.2.1) heq
     have h3 := congrArg (fun t : SimplexOddStone k ↦ t.val.2.2) heq
     dsimp only at h1 h2 h3
-    obtain rfl : r₁ = r₂ := Fin.ext (by have := r₁.2; have := r₂.2; omega)
-    obtain rfl : a₁ = a₂ := Fin.ext (by have := a₁.2; have := a₂.2; omega)
+    obtain rfl : r₁ = r₂ := Fin.ext (by have := r₁.isLt; have := r₂.isLt; omega)
+    obtain rfl : a₁ = a₂ := Fin.ext (by have := a₁.isLt; have := a₂.isLt; omega)
     subst h3; rfl
   · intro t ht
     simp only [Finset.mem_filter, toSimplexOdd, Finset.mem_univ, true_and,
       heightOfSimplex_def] at ht
     have htb := t.property
     let r : Fin k := ⟨k - 1 - t.val.1, by omega⟩
-    let a : Fin (r.1 + 1) := ⟨k - 1 - t.val.1 - t.val.2.1, by dsimp only [r]; omega⟩
+    let a : Fin (r.val + 1) := ⟨k - 1 - t.val.1 - t.val.2.1, by dsimp only [r]; omega⟩
     refine ⟨⟨⟨r, a⟩, t.val.2.2⟩, ?_, ?_⟩
     · simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_filter, Finset.mem_range,
         true_and]

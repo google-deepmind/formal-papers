@@ -58,9 +58,9 @@ private theorem isPathConnected_line_interior {L : Set S} {u v : S} (hL : IsLine
   obtain ⟨f, hf0, hf1⟩ := hL
   have hIoo : IsPathConnected (Ioo (0 : ℝ) 1) :=
     (convex_Ioo (0 : ℝ) 1).isPathConnected ⟨1 / 2, by norm_num, by norm_num⟩
-  let g : ℝ → S := fun t => (f (projIcc 0 1 zero_le_one t)).1
+  let g : ℝ → S := fun t => (f (projIcc 0 1 zero_le_one t)).val
   have hg : Continuous g :=
-    continuous_subtype_val.comp (f.continuous.comp continuous_projIcc)
+    continuous_subtypeVal.comp (f.continuous.comp continuous_projIcc)
   have hEq : L \ {u, v} = g '' Ioo (0 : ℝ) 1 := by
     ext x
     constructor
@@ -78,13 +78,13 @@ private theorem isPathConnected_line_interior {L : Set S} {u v : S} (hL : IsLine
         have := congrArg Subtype.val ht
         simp only [hf1] at this
         simp [← this]
-      have h0 : (0 : ℝ) < t.1 := lt_of_le_of_ne t.2.1 fun h => ht0 (Subtype.ext h.symm)
-      have h1 : t.1 < 1 := lt_of_le_of_ne t.2.2 fun h => ht1 (Subtype.ext h)
-      refine ⟨t.1, ⟨h0, h1⟩, ?_⟩
-      have : projIcc (0 : ℝ) 1 zero_le_one t.1 = t := projIcc_val zero_le_one t
+      have h0 : (0 : ℝ) < t.val := lt_of_le_of_ne t.property.1 fun h => ht0 (Subtype.ext h.symm)
+      have h1 : t.val < 1 := lt_of_le_of_ne t.property.2 fun h => ht1 (Subtype.ext h)
+      refine ⟨t.val, ⟨h0, h1⟩, ?_⟩
+      have : projIcc (0 : ℝ) 1 zero_le_one t.val = t := projIcc_val zero_le_one t
       simp only [g, this, ht]
     · rintro ⟨t, ⟨h0, h1⟩, rfl⟩
-      have hmem : (f (projIcc 0 1 zero_le_one t)).1 ∈ L := (f _).2
+      have hmem : (f (projIcc 0 1 zero_le_one t)).val ∈ L := (f _).property
       refine ⟨hmem, ?_⟩
       have hp : projIcc (0 : ℝ) 1 zero_le_one t = ⟨t, h0.le, h1.le⟩ :=
         projIcc_of_mem zero_le_one ⟨h0.le, h1.le⟩
@@ -166,7 +166,7 @@ theorem isPathConnected_oArc_diff {F : Set S} (hF : IsOArc F) {u : S} (hu : u �
     IsPathConnected (F \ {u}) := by
   obtain ⟨f⟩ := hF
   let c : Circle := f.symm ⟨u, hu⟩
-  have hEq : F \ {u} = (fun z => (f z).1) '' ({c}ᶜ : Set Circle) := by
+  have hEq : F \ {u} = (fun z => (f z).val) '' ({c}ᶜ : Set Circle) := by
     ext x
     constructor
     · rintro ⟨hxF, hx⟩
@@ -176,12 +176,12 @@ theorem isPathConnected_oArc_diff {F : Set S} (hF : IsOArc F) {u : S} (hu : u �
       have := f.symm.injective h2
       exact hx (congrArg Subtype.val this)
     · rintro ⟨z, hz, rfl⟩
-      refine ⟨(f z).2, fun h => hz ?_⟩
+      refine ⟨(f z).property, fun h => hz ?_⟩
       have : f z = ⟨u, hu⟩ := Subtype.ext h
       simp [c, ← this]
   rw [hEq]
   exact (isPathConnected_compl_singleton_circle c).image
-    (continuous_subtype_val.comp f.continuous)
+    (continuous_subtypeVal.comp f.continuous)
 
 namespace Drawing
 

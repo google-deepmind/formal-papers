@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.SymmetricFunction.Omega
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
 
 /-!
 # The Schur $Q$-Algebra $\Omega_R$ and the Hopf Endomorphism $\Theta$
@@ -42,41 +43,35 @@ open TauCeti DirectSum Finset MvPolynomial TensorProduct
 
 section BaseChangeSym
 
-/-- Base-change ring homomorphism `Λ_R →+* Λ_S` induced by `f : R →+* S` via `hsymmAlgEquiv`. -/
-noncomputable def symMap {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
+/-- Base-change ring homomorphism `Λ_R →+* Λ_S` induced by `f : R →+* S`, factored onto
+`TauCeti.SymmetricFunction.map`. -/
+@[expose] noncomputable def symMap {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
     SymmetricFunction R →+* SymmetricFunction S :=
-  (SymmetricFunction.hsymmAlgEquiv S).toRingHom.comp
-    ((MvPolynomial.map f).comp (SymmetricFunction.hsymmAlgEquiv R).symm.toRingHom)
+  SymmetricFunction.map f
 
-/-- Definitional expansion of `SchurQ.symMap`. -/
+/-- Expansion of `SchurQ.symMap` across `hsymmAlgEquiv`. -/
 theorem symMap_def {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
     symMap f = (SymmetricFunction.hsymmAlgEquiv S).toRingHom.comp
-      ((MvPolynomial.map f).comp (SymmetricFunction.hsymmAlgEquiv R).symm.toRingHom) := (rfl)
+      ((MvPolynomial.map f).comp (SymmetricFunction.hsymmAlgEquiv R).symm.toRingHom) :=
+  RingHom.ext fun x ↦ by
+    change SymmetricFunction.map f x =
+      SymmetricFunction.hsymmAlgEquiv S
+        (MvPolynomial.map f ((SymmetricFunction.hsymmAlgEquiv R).symm x))
+    rw [← SymmetricFunction.hsymmAlgEquiv_symm_map f x, AlgEquiv.apply_symm_apply]
 
 @[simp] theorem symMap_algebraMap {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (r : R) :
-    symMap f (algebraMap R (SymmetricFunction R) r) = algebraMap S (SymmetricFunction S) (f r) := by
-  change (SymmetricFunction.hsymmAlgEquiv S)
-      (MvPolynomial.map f ((SymmetricFunction.hsymmAlgEquiv R).symm (algebraMap R _ r))) = _
-  rw [AlgEquiv.commutes, MvPolynomial.algebraMap_eq, MvPolynomial.map_C,
-    ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes]
+    symMap f (algebraMap R (SymmetricFunction R) r) = algebraMap S (SymmetricFunction S) (f r) :=
+  SymmetricFunction.map_algebraMap f r
 
 @[simp] theorem symMap_smul {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (r : R)
-    (x : SymmetricFunction R) : symMap f (r • x) = f r • symMap f x := by
-  rw [Algebra.smul_def, map_mul, symMap_algebraMap, ← Algebra.smul_def]
+    (x : SymmetricFunction R) : symMap f (r • x) = f r • symMap f x :=
+  SymmetricFunction.map_smul f r x
 
 @[simp] theorem symMap_of_stableHsymm {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (n : ℕ) :
     symMap f (DirectSum.of _ n (stableHsymm R n)) = DirectSum.of _ n (stableHsymm S n) := by
-  cases n with
-  | zero =>
-    rw [stableHsymm_zero, SymmetricFunction.of_stableSymmetricOne, map_one,
-      stableHsymm_zero, SymmetricFunction.of_stableSymmetricOne]
-  | succ r =>
-    change (SymmetricFunction.hsymmAlgEquiv S)
-        (MvPolynomial.map f ((SymmetricFunction.hsymmAlgEquiv R).symm
-          (DirectSum.of _ (r + 1) (stableHsymm R (r + 1))))) = _
-    rw [SymmetricFunction.hsymmAlgEquiv_symm_of_stableHsymm, MvPolynomial.map_X,
-      SymmetricFunction.hsymmAlgEquiv_apply, SymmetricFunction.hsymmAlgHom_X]
+  change SymmetricFunction.map f _ = _
+  rw [SymmetricFunction.map_of, stableSymmetricMap_stableHsymm]
 
 @[simp] theorem symMap_of_stableHsymmPart {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     {n : ℕ} (μ : n.Partition) :
@@ -90,28 +85,14 @@ theorem symMap_def {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
 theorem specialization_symMap {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (d : ℕ)
     (x : SymmetricFunction R) :
     SymmetricFunction.specialization S d (symMap f x) =
-      MvPolynomial.map f (SymmetricFunction.specialization R d x) := by
-  obtain ⟨p, rfl⟩ := (SymmetricFunction.hsymmAlgEquiv R).surjective x
-  induction p using MvPolynomial.induction_on with
-  | C a =>
-    rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, symMap_algebraMap,
-      AlgHom.commutes, AlgHom.commutes, MvPolynomial.algebraMap_eq, MvPolynomial.algebraMap_eq,
-      MvPolynomial.map_C]
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul_X p r hp =>
-    rw [map_mul, map_mul, map_mul, map_mul, map_mul, hp]; congr 1
-    rw [SymmetricFunction.hsymmAlgEquiv_apply, SymmetricFunction.hsymmAlgHom_X,
-      symMap_of_stableHsymm, SymmetricFunction.specialization_of,
-      SymmetricFunction.specialization_of, coe_stableSymmetricProj_stableHsymm,
-      coe_stableSymmetricProj_stableHsymm, MvPolynomial.map_hsymm]
+      MvPolynomial.map f (SymmetricFunction.specialization R d x) :=
+  SymmetricFunction.specialization_map f d x
 
 @[simp] theorem symMap_of_stableEsymm {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (n : ℕ) :
-    symMap f (DirectSum.of _ n (stableEsymm R n)) = DirectSum.of _ n (stableEsymm S n) :=
-  SymmetricFunction.ext_specialization fun d ↦ by
-    rw [specialization_symMap, SymmetricFunction.specialization_of,
-      SymmetricFunction.specialization_of, coe_stableSymmetricProj_stableEsymm,
-      coe_stableSymmetricProj_stableEsymm, MvPolynomial.map_esymm]
+    symMap f (DirectSum.of _ n (stableEsymm R n)) = DirectSum.of _ n (stableEsymm S n) := by
+  change SymmetricFunction.map f _ = _
+  rw [SymmetricFunction.map_of, stableSymmetricMap_stableEsymm]
 
 @[simp] theorem symMap_of_stableSkewSchur {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (inner outer : YoungDiagram) :
@@ -123,28 +104,20 @@ theorem specialization_symMap {R S : Type*} [CommRing R] [CommRing S] (f : R →
 
 @[simp] theorem symMap_id (R : Type*) [CommRing R] (x : SymmetricFunction R) :
     symMap (RingHom.id R) x = x := by
-  change (SymmetricFunction.hsymmAlgEquiv R)
-      (MvPolynomial.map (RingHom.id R) ((SymmetricFunction.hsymmAlgEquiv R).symm x)) = x
-  rw [MvPolynomial.map_id, AlgEquiv.apply_symm_apply]
+  change SymmetricFunction.map (RingHom.id R) x = x
+  rw [SymmetricFunction.map_id, RingHom.id_apply]
 
 /-- Functoriality of `symMap` under composition of ring homomorphisms. -/
 theorem symMap_comp {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
     (g : S →+* T) (f : R →+* S) (x : SymmetricFunction R) :
-    symMap (g.comp f) x = symMap g (symMap f x) := by
-  change (SymmetricFunction.hsymmAlgEquiv T)
-      (MvPolynomial.map (g.comp f) ((SymmetricFunction.hsymmAlgEquiv R).symm x)) = _
-  rw [← MvPolynomial.map_map]
-  change _ = (SymmetricFunction.hsymmAlgEquiv T) (MvPolynomial.map g
-    ((SymmetricFunction.hsymmAlgEquiv S).symm ((SymmetricFunction.hsymmAlgEquiv S)
-      (MvPolynomial.map f ((SymmetricFunction.hsymmAlgEquiv R).symm x)))))
-  rw [AlgEquiv.symm_apply_apply]
+    symMap (g.comp f) x = symMap g (symMap f x) :=
+  (SymmetricFunction.map_map (f := f) (g := g) x).symm
 
 /-- If `f : R →+* S` is injective, then `symMap f : SymmetricFunction R →+* SymmetricFunction S`
 is injective. -/
 theorem symMap_injective {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
     (hf : Function.Injective f) : Function.Injective (symMap f) :=
-  (SymmetricFunction.hsymmAlgEquiv S).injective.comp
-    ((MvPolynomial.map_injective f hf).comp (SymmetricFunction.hsymmAlgEquiv R).symm.injective)
+  SymmetricFunction.map_injective f hf
 
 end BaseChangeSym
 
@@ -212,7 +185,7 @@ theorem thetaEndo_of_stableEsymm (n : ℕ) :
 @[simp, grind =] theorem thetaEndo_omega (x : SymmetricFunction R) :
     thetaEndo R (SymmetricFunction.omega R x) = thetaEndo R x :=
   DFunLike.congr_fun
-    (SymmetricFunction.algHom_ext_hsymm
+    (SymmetricFunction.algHom_ext_of_stableHsymm
       (f := (thetaEndo R).comp (SymmetricFunction.omega R).toAlgHom) (g := thetaEndo R)
       fun r ↦ by
         rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, SymmetricFunction.omega_of_stableHsymm,
@@ -263,12 +236,12 @@ private lemma pmap_smul_prod (c : R) (s : Multiset ℕ)
 /-- On an odd-part partition $\mu$, $\Theta(p_\mu) = 2^{\ell(\mu)} p_\mu$. -/
 theorem thetaEndo_of_stablePsumPart_of_mem_odds {n : ℕ} {μ : n.Partition}
     (hμ : μ ∈ Nat.Partition.odds n) :
-    thetaEndo R (DirectSum.of _ n (stablePsumPartBases R μ)) =
+    thetaEndo R (DirectSum.of _ n (stablePsumPart R μ)) =
       (2 : R) ^ μ.parts.card •
-        (DirectSum.of _ n (stablePsumPartBases R μ) : SymmetricFunction R) := by
+        (DirectSum.of _ n (stablePsumPart R μ) : SymmetricFunction R) := by
   have hodd : ∀ k ∈ μ.parts, Odd k := fun k hk ↦
     Nat.not_even_iff_odd.mp ((Finset.mem_filter.mp hμ).2 k hk)
-  rw [SymmetricFunction.of_stablePsumPart_bases, map_multiset_prod, Multiset.map_pmap]
+  rw [SymmetricFunction.of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
   have hcongr :
       Multiset.pmap (fun a ha ↦ thetaEndo R
         (DirectSum.of _ a (stablePsum R (Nat.pos_iff_ne_zero.mp ha)))) μ.parts
@@ -313,7 +286,7 @@ private lemma hallInner_of_stableSchur_shapePartition (μ ν : YoungDiagram) [De
       if ν = μ then 1 else 0 := by
   by_cases h : ν = μ
   · subst h
-    rw [ite_eq_left rfl, SymmetricFunction.hallInner_of_same, stableHallInner_stableSchur,
+    rw [ite_eq_left rfl, SymmetricFunction.hallInner_of_of, stableHallInner_stableSchur,
       ite_eq_left rfl]
   · rw [ite_eq_right h]
     by_cases hc : μ.card = ν.card
@@ -333,7 +306,7 @@ private lemma hallInner_of_stableSchur_shapePartition (μ ν : YoungDiagram) [De
         rw [hcast hc.symm, ofPartition_shapePartition, ofPartition_shapePartition] at h1
         exact h1.symm
       exact ite_eq_right hne
-    · exact SymmetricFunction.hallInner_of_ne hc _ _
+    · exact SymmetricFunction.hallInner_of_of_of_ne hc _ _
 
 /-- **Coproduct of a skew Schur function**: for any Young diagrams `inner` and `outer`,
 $\Delta(s_{\mathrm{outer}/\mathrm{inner}}) = \sum_{\mathrm{inner} \le \nu \le \mathrm{outer}}
@@ -699,7 +672,7 @@ private lemma eulerRel_qGen_range_reflect {n : ℕ} (hn : 1 ≤ n) :
 @[simp, grind =] theorem thetaHom_omega (x : SymmetricFunction R) :
     thetaHom R (SymmetricFunction.omega R x) = thetaHom R x :=
   DFunLike.congr_fun
-    (SymmetricFunction.algHom_ext_hsymm
+    (SymmetricFunction.algHom_ext_of_stableHsymm
       (f := (thetaHom R).comp (SymmetricFunction.omega R).toAlgHom) (g := thetaHom R)
       fun r ↦ by
         rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, SymmetricFunction.omega_of_stableHsymm,

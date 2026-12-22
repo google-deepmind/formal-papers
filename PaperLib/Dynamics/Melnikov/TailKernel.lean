@@ -32,6 +32,9 @@ derivative-Lipschitz estimate across shifted times.
 ## References
 
 * W. A. Coppel, *Dichotomies in Stability Theory*, Lecture Notes in Math. 629, Springer, 1978.
+* Stephen Wiggins, *Lobe Dynamics, Phase-Space Transport, and Non-Adiabatic Leakage Thresholds
+  in the Nonautonomous Kerr-Cat Qubit*, arXiv:2604.24042 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -71,7 +74,7 @@ noncomputable def homStableCLM (lam₁ : ℝ) (hlam₁ : lam₁ < 0) :
           rw [Prod.norm_def, Real.norm_eq_abs, norm_zero, max_eq_left (abs_nonneg _),
             abs_mul, abs_of_pos (Real.exp_pos _)]
           have hexp : Real.exp (lam₁ * (σ : ℝ)) ≤ 1 :=
-            Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hlam₁.le σ.2)
+            Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hlam₁.le σ.val_nonneg)
           exact mul_le_of_le_one_left (abs_nonneg ξ₁) hexp)
       map_add' := fun ξ₁ ξ₂ ↦ by
         refine BoundedContinuousFunction.ext fun σ ↦ ?_
@@ -95,7 +98,7 @@ noncomputable def homStableCLM (lam₁ : ℝ) (hlam₁ : lam₁ < 0) :
       rw [Prod.norm_def, Real.norm_eq_abs, norm_zero, max_eq_left (abs_nonneg _),
         abs_mul, abs_of_pos (Real.exp_pos _)]
       exact mul_le_of_le_one_left (abs_nonneg ξ₁)
-        (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hlam₁.le σ.2)))
+        (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hlam₁.le σ.val_nonneg)))
 
 /-- Pointwise evaluation of `Dynamics.homStableCLM`. -/
 @[simp]
@@ -116,7 +119,7 @@ theorem norm_homStableCLM_apply_le_exp {lam₁ β : ℝ} (hlam₁ : lam₁ < 0)
   rw [homStableCLM_apply, Prod.norm_def, Real.norm_eq_abs, norm_zero,
     max_eq_left (abs_nonneg _), abs_mul, abs_of_pos (Real.exp_pos _), mul_comm]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (abs_nonneg ξ₁)
-  exact mul_le_mul_of_nonneg_right (by linarith) σ.2
+  exact mul_le_mul_of_nonneg_right (by linarith) σ.val_nonneg
 
 /-- Raw anchor-centered saddle nonlinearity at shifted time `θ + s`. -/
 noncomputable def tailRraw

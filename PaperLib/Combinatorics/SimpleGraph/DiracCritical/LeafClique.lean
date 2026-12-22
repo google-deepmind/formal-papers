@@ -26,6 +26,11 @@ configuration in sparse non-complete `r`-vertex-critical finite simple graphs (`
 - `PaperLib.SimpleGraph.exists_leaf_clique_with_common_nbrs`: extracts a leaf-clique reduction
   configuration from any finite non-complete `r`-vertex-critical graph (`4 ≤ r`) satisfying
   `2 * |E(G)| ≤ (r - 1) * |V| + (r - 4)`.
+
+## References
+
+* Leyou Xu, Bo Zhou, *Proving a conjecture concerning chromatic number, size and least
+  eigenvalue*, arXiv:2608.03271 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,8 +48,8 @@ private lemma exists_bij_avoiding_sets [DecidableEq V] {m : ℕ}
     (hcard : (s₁ ∪ s₂).card = t.card) (hs₁ : s₁.Nonempty) (hs₂ : s₂.Nonempty)
     {ca cb : Fin m} (hcab : ca ≠ cb) :
     ∃ φ : (s₁ ∪ s₂ : Finset V) ≃ t,
-      (∀ u : (s₁ ∪ s₂ : Finset V), u.1 ∈ s₁ → (φ u).1 ≠ ca) ∧
-      (∀ u : (s₁ ∪ s₂ : Finset V), u.1 ∈ s₂ → (φ u).1 ≠ cb) := by
+      (∀ u : (s₁ ∪ s₂ : Finset V), u.val ∈ s₁ → (φ u).val ≠ ca) ∧
+      (∀ u : (s₁ ∪ s₂ : Finset V), u.val ∈ s₂ → (φ u).val ≠ cb) := by
   let S := s₁ ∪ s₂
   have hcard' : Fintype.card S = Fintype.card t := by simp [S, hcard]
   let φ₀ : S ≃ t := Fintype.equivFinOfCardEq hcard' |>.trans (Fintype.equivFin t).symm
@@ -58,15 +63,15 @@ private lemma exists_bij_avoiding_sets [DecidableEq V] {m : ℕ}
     exact Finset.disjoint_left.mp hdisj hu₁ hu₂
   let φ₁ : S ≃ t :=
     if hca : ca ∈ t then (Equiv.swap (φ₀.symm ⟨ca, hca⟩) w₂).trans φ₀ else φ₀
-  have hφ₁_w2 : ∀ hca : ca ∈ t, (φ₁ w₂).1 = ca := fun hca ↦ by
+  have hφ₁_w2 : ∀ hca : ca ∈ t, (φ₁ w₂).val = ca := fun hca ↦ by
     simp only [φ₁, hca, ↓reduceDIte, Equiv.trans_apply, Equiv.swap_apply_right,
       Equiv.apply_symm_apply]
   let φ₂ : S ≃ t :=
     if hcb : cb ∈ t then (Equiv.swap (φ₁.symm ⟨cb, hcb⟩) w₁).trans φ₁ else φ₁
-  have hφ₂_w1 : ∀ hcb : cb ∈ t, (φ₂ w₁).1 = cb := fun hcb ↦ by
+  have hφ₂_w1 : ∀ hcb : cb ∈ t, (φ₂ w₁).val = cb := fun hcb ↦ by
     simp only [φ₂, hcb, ↓reduceDIte, Equiv.trans_apply, Equiv.swap_apply_right,
       Equiv.apply_symm_apply]
-  have hφ₂_w2 : ∀ hca : ca ∈ t, (φ₂ w₂).1 = ca := fun hca ↦ by
+  have hφ₂_w2 : ∀ hca : ca ∈ t, (φ₂ w₂).val = ca := fun hca ↦ by
     by_cases hcb : cb ∈ t
     · have hne1 : φ₁.symm ⟨cb, hcb⟩ ≠ w₂ := by
         intro heq
@@ -78,14 +83,14 @@ private lemma exists_bij_avoiding_sets [DecidableEq V] {m : ℕ}
     · simp only [φ₂, hcb, ↓reduceDIte]
       exact hφ₁_w2 hca
   refine ⟨φ₂, fun u hu heq ↦ ?_, fun u hu heq ↦ ?_⟩
-  · have hca : ca ∈ t := heq ▸ (φ₂ u).2
+  · have hca : ca ∈ t := heq ▸ (φ₂ u).property
     have huw2 : u = w₂ := φ₂.injective (Subtype.ext (heq.trans (hφ₂_w2 hca).symm))
-    have hu_eq : u.1 = u₂ := Subtype.ext_iff.mp huw2
+    have hu_eq : u.val = u₂ := Subtype.ext_iff.mp huw2
     rw [hu_eq] at hu
     exact Finset.disjoint_left.mp hdisj hu hu₂
-  · have hcb : cb ∈ t := heq ▸ (φ₂ u).2
+  · have hcb : cb ∈ t := heq ▸ (φ₂ u).property
     have huw1 : u = w₁ := φ₂.injective (Subtype.ext (heq.trans (hφ₂_w1 hcb).symm))
-    have hu_eq : u.1 = u₁ := Subtype.ext_iff.mp huw1
+    have hu_eq : u.val = u₁ := Subtype.ext_iff.mp huw1
     rw [hu_eq] at hu
     exact Finset.disjoint_right.mp hdisj hu hu₁
 
@@ -202,8 +207,8 @@ lemma colorable_of_clique_covered_by_pair [Fintype V]
     · rfl
     · exact False.elim (hvK' (Finset.mem_of_mem_erase hv'))
   let f : V → Fin (r - 1) := fun v ↦
-    if hv : v ∈ K'_S then (φ ⟨v, hunion ▸ hv⟩).1 else f₀ v
-  have hf_in : ∀ (v : V) (hv : v ∈ K'_S), f v = (φ ⟨v, hunion ▸ hv⟩).1 :=
+    if hv : v ∈ K'_S then (φ ⟨v, hunion ▸ hv⟩).val else f₀ v
+  have hf_in : ∀ (v : V) (hv : v ∈ K'_S), f v = (φ ⟨v, hunion ▸ hv⟩).val :=
     fun v hv ↦ by dsimp only [f]; rw [dite_eq_left_of_eq_true (eq_true hv)]
   have hf_out : ∀ (v : V) (hv : v ∉ K'_S), f v = f₀ v :=
     fun v hv ↦ by dsimp only [f]; rw [dite_eq_right_of_eq_false (eq_false hv)]
@@ -212,7 +217,7 @@ lemma colorable_of_clique_covered_by_pair [Fintype V]
     rw [hf_in u hu, hf_out v hv]
     by_cases hvK' : v ∈ K'
     · intro heq
-      have hmem_avail := (φ ⟨u, hunion ▸ hu⟩).2
+      have hmem_avail := (φ ⟨u, hunion ▸ hu⟩).property
       rw [heq] at hmem_avail
       exact (Finset.mem_sdiff.mp hmem_avail).2
         (Finset.mem_image.mpr ⟨v, Finset.mem_sdiff.mpr ⟨hvK', hv⟩, rfl⟩)
@@ -236,44 +241,44 @@ lemma colorable_of_clique_covered_by_pair [Fintype V]
     exact hf₀_valid u v (fun h ↦ hu (h ▸ hw₀S)) (fun h ↦ hv (h ▸ hw₀S)) huv
 
 private lemma degree_induce_eq_of_neighbors_mem' [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] {S : Set V} [Fintype S] (v : S) (h : ∀ w, G.Adj v.1 w → w ∈ S) :
-    (G.induce S).degree v = G.degree v.1 := by
+    [DecidableRel G.Adj] {S : Set V} [Fintype S] (v : S) (h : ∀ w, G.Adj v.val w → w ∈ S) :
+    (G.induce S).degree v = G.degree v.val := by
   classical
   refine le_antisymm
     (Finset.card_le_card_of_injOn Subtype.val
       (fun w hw ↦ Finset.mem_coe.mpr
-        ((mem_neighborFinset G v.1 w.1).mpr ((mem_neighborFinset (G.induce S) v w).mp hw)))
+        ((mem_neighborFinset G v.val w.val).mpr ((mem_neighborFinset (G.induce S) v w).mp hw)))
       (fun _ _ _ _ h ↦ Subtype.ext h))
     (Finset.card_le_card_of_injOn (fun w ↦ if hw : w ∈ S then ⟨w, hw⟩ else v) ?_ ?_)
   · intro w hw
-    have hadj : G.Adj v.1 w := (mem_neighborFinset G v.1 w).mp hw
+    have hadj : G.Adj v.val w := (mem_neighborFinset G v.val w).mp hw
     have hwS : w ∈ S := h w hadj
     simp only [hwS, ↓reduceDIte]
     exact Finset.mem_coe.mpr ((mem_neighborFinset (G.induce S) v ⟨w, hwS⟩).mpr hadj)
   · intro w₁ hw₁ w₂ hw₂ heq
-    have hw₁S : w₁ ∈ S := h w₁ ((mem_neighborFinset G v.1 w₁).mp hw₁)
-    have hw₂S : w₂ ∈ S := h w₂ ((mem_neighborFinset G v.1 w₂).mp hw₂)
+    have hw₁S : w₁ ∈ S := h w₁ ((mem_neighborFinset G v.val w₁).mp hw₁)
+    have hw₂S : w₂ ∈ S := h w₂ ((mem_neighborFinset G v.val w₂).mp hw₂)
     simp only [hw₁S, hw₂S, ↓reduceDIte] at heq
     exact congrArg Subtype.val heq
 
 private lemma degree_induce_compl_singleton [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (u : V) (x : ({u}ᶜ : Set V)) :
     (G.induce ({u}ᶜ : Set V)).degree x =
-      if G.Adj u x.1 then G.degree x.1 - 1 else G.degree x.1 := by
+      if G.Adj u x.val then G.degree x.val - 1 else G.degree x.val := by
   let emb : ({u}ᶜ : Set V) ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   have hmap : ((G.induce ({u}ᶜ : Set V)).neighborFinset x).map emb =
-      (G.neighborFinset x.1).erase u := by
+      (G.neighborFinset x.val).erase u := by
     ext y
     simp only [Finset.mem_map, emb, Function.Embedding.coeFn_mk, mem_neighborFinset,
       Finset.mem_erase, Subtype.exists]
     exact ⟨fun ⟨_, ha, hxa, h⟩ ↦ h ▸ ⟨ha, hxa⟩, fun ⟨hyu, hxy⟩ ↦ ⟨y, hyu, hxy, rfl⟩⟩
   rw [← card_neighborFinset_eq_degree, ← Finset.card_map emb, hmap]
-  by_cases hux : G.Adj u x.1
+  by_cases hux : G.Adj u x.val
   · simp only [hux, ↓reduceIte]
-    rw [Finset.card_erase_of_mem ((mem_neighborFinset G x.1 u).mpr hux.symm),
+    rw [Finset.card_erase_of_mem ((mem_neighborFinset G x.val u).mpr hux.symm),
       card_neighborFinset_eq_degree]
   · simp only [hux, ↓reduceIte]
-    rw [Finset.erase_eq_of_notMem (fun h ↦ hux ((mem_neighborFinset G x.1 u).mp h).symm),
+    rw [Finset.erase_eq_of_notMem (fun h ↦ hux ((mem_neighborFinset G x.val u).mp h).symm),
       card_neighborFinset_eq_degree]
 
 private lemma degree_induce_isBlock_eq_of_not_isCutVertex {H : SimpleGraph V}
@@ -395,10 +400,10 @@ private lemma exists_bad_component [Fintype V] [DecidableEq V] {G : SimpleGraph 
     (φ₀ : T → Fin (r - 1)) (hφ₀ : Function.Injective φ₀) :
     let L : V → Finset (Fin (r - 1)) := fun v ↦
       Finset.univ \ ((G.neighborFinset v ∩ T).attach.image fun u ↦
-        φ₀ ⟨u.1, (Finset.mem_inter.mp u.2).2⟩)
+        φ₀ ⟨u.val, (Finset.mem_inter.mp u.property).2⟩)
     ∃ C : (G.induce (S : Set V)).ConnectedComponent,
       ¬ ∃ c : ((G.induce (S : Set V)).induce C.supp).Coloring (Fin (r - 1)),
-        ∀ v, c v ∈ L v.1.1 := by
+        ∀ v, c v ∈ L v.val.val := by
   classical
   intro L
   by_contra hnone
@@ -486,28 +491,28 @@ lemma exists_leaf_clique_with_common_nbrs [Fintype V]
     exact eT.injective (Fin.ext h1)
   let L : V → Finset (Fin m) := fun v ↦
     Finset.univ \ ((G.neighborFinset v ∩ T).attach.image fun u ↦
-      φ₀ ⟨u.1, (Finset.mem_inter.mp u.2).2⟩)
+      φ₀ ⟨u.val, (Finset.mem_inter.mp u.property).2⟩)
   obtain ⟨C₁, hC₁⟩ := exists_bad_component (r := m + 1) hnc hunion φ₀ hφ₀_inj
   let HS := G.induce (S : Set V)
   let H₁ := HS.induce C₁.supp
   have hH₁_conn : H₁.Connected := by
     have : Nonempty C₁.supp := ⟨⟨C₁.nonempty_supp.some, C₁.nonempty_supp.some_mem⟩⟩
     refine Connected.mk fun a b ↦ ?_
-    obtain ⟨p⟩ := ConnectedComponent.eq.mp (a.2.trans b.2.symm)
+    obtain ⟨p⟩ := ConnectedComponent.eq.mp (a.property.trans b.property.symm)
     exact ⟨p.induce C₁.supp fun z hz ↦
-      (ConnectedComponent.eq.mpr ⟨p.takeUntil z hz⟩).symm.trans a.2⟩
-  have hH₁_deg : ∀ v : C₁.supp, H₁.degree v = (G.neighborFinset v.1.1 ∩ S).card := by
+      (ConnectedComponent.eq.mpr ⟨p.takeUntil z hz⟩).symm.trans a.property⟩
+  have hH₁_deg : ∀ v : C₁.supp, H₁.degree v = (G.neighborFinset v.val.val ∩ S).card := by
     intro v
-    let emb : C₁.supp ↪ V := ⟨fun x ↦ x.1.1, fun a b hab ↦ Subtype.ext (Subtype.ext hab)⟩
-    have hmap : (H₁.neighborFinset v).map emb = G.neighborFinset v.1.1 ∩ S := by
+    let emb : C₁.supp ↪ V := ⟨fun x ↦ x.val.val, fun a b hab ↦ Subtype.ext (Subtype.ext hab)⟩
+    have hmap : (H₁.neighborFinset v).map emb = G.neighborFinset v.val.val ∩ S := by
       ext w
       simp only [Finset.mem_map, emb, mem_neighborFinset, Finset.mem_inter]
       refine ⟨?_, fun ⟨hvw, hwS⟩ ↦ ?_⟩
       · rintro ⟨⟨⟨x, hxS⟩, hxC⟩, hvw, rfl⟩
         exact ⟨hvw, hxS⟩
-      · have hadj : HS.Adj v.1 ⟨w, hwS⟩ := hvw
+      · have hadj : HS.Adj v.val ⟨w, hwS⟩ := hvw
         have hcomp : HS.connectedComponentMk ⟨w, hwS⟩ = C₁ :=
-          (ConnectedComponent.eq.mpr ⟨Walk.cons hadj.symm Walk.nil⟩).trans v.2
+          (ConnectedComponent.eq.mpr ⟨Walk.cons hadj.symm Walk.nil⟩).trans v.property
         exact ⟨⟨⟨w, hwS⟩, hcomp⟩, hvw, rfl⟩
     rw [← card_neighborFinset_eq_degree, ← Finset.card_map emb, hmap]
   have hnbr_split : ∀ v ∈ S,
@@ -520,22 +525,23 @@ lemma exists_leaf_clique_with_common_nbrs [Fintype V]
       rw [← Finset.inter_union_distrib_left, hunion, Finset.inter_univ]
     rw [← Finset.card_union_of_disjoint hdisj_v, hunion_v, card_neighborFinset_eq_degree]
     exact (Finset.mem_filter.mp hv).2
-  have hL_card : ∀ v : C₁.supp, (L v.1.1).card = H₁.degree v := by
+  have hL_card : ∀ v : C₁.supp, (L v.val.val).card = H₁.degree v := by
     intro v
-    have hinj_u : Function.Injective (fun u : (G.neighborFinset v.1.1 ∩ T : Finset V) ↦
-        φ₀ ⟨u.1, (Finset.mem_inter.mp u.2).2⟩) := fun a b hab ↦
+    have hinj_u : Function.Injective (fun u : (G.neighborFinset v.val.val ∩ T : Finset V) ↦
+        φ₀ ⟨u.val, (Finset.mem_inter.mp u.property).2⟩) := fun a b hab ↦
       Subtype.ext (Subtype.mk.inj (hφ₀_inj hab))
-    have himg_card : ((G.neighborFinset v.1.1 ∩ T).attach.image fun u ↦
-        φ₀ ⟨u.1, (Finset.mem_inter.mp u.2).2⟩).card = (G.neighborFinset v.1.1 ∩ T).card := by
+    have himg_card : ((G.neighborFinset v.val.val ∩ T).attach.image fun u ↦
+        φ₀ ⟨u.val, (Finset.mem_inter.mp u.property).2⟩).card =
+            (G.neighborFinset v.val.val ∩ T).card := by
       rw [Finset.card_image_of_injective _ hinj_u, Finset.card_attach]
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin,
       himg_card, hH₁_deg v]
-    have := hnbr_split v.1.1 v.1.2
+    have := hnbr_split v.val.val v.val.property
     omega
   have hH₁_deg_ge : ∀ v : C₁.supp, 3 ≤ H₁.degree v := by
     intro v
-    have h1 := hnbr_split v.1.1 v.1.2
-    have h2 : (G.neighborFinset v.1.1 ∩ T).card ≤ T.card :=
+    have h1 := hnbr_split v.val.val v.val.property
+    have h2 : (G.neighborFinset v.val.val ∩ T).card ≤ T.card :=
       Finset.card_le_card Finset.inter_subset_right
     rw [hH₁_deg v]
     omega
@@ -559,27 +565,27 @@ lemma exists_leaf_clique_with_common_nbrs [Fintype V]
       have h1 := hG.isGallaiForest_induce_degree_eq_sub_one
       rwa [Nat.add_sub_cancel] at h1
     let eS : G.induce {v : V | G.degree v = m} ≃g HS :=
-      { toFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
-        invFun := fun y ↦ ⟨y.1, (Finset.mem_filter.mp y.2).2⟩
+      { toFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
+        invFun := fun y ↦ ⟨y.val, (Finset.mem_filter.mp y.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }
     exact isGallaiForest_induce_of_connectedComponent ((eS.isGallaiForest_iff).mp hgal_orig) C₁
   obtain ⟨hB₁_cl, hB₁_card⟩ := isClique_and_four_le_of_isBlock_of_not_isCutVertex
     hH₁_gal hB₁ hv₀B (fun hcut ↦ hv₀c' (hc'_uniq v₀ hv₀B hcut)) (hH₁_deg_ge v₀)
-  let B : Finset V := B₁.toFinset.image fun x ↦ x.1.1
+  let B : Finset V := B₁.toFinset.image fun x ↦ x.val.val
   have hB_card : B.card = Fintype.card B₁ := by
     rw [Finset.card_image_of_injective _ (fun a b hab ↦ Subtype.ext (Subtype.ext hab)),
       Set.toFinset_card]
   have hB_sub : B ⊆ S := fun v hv ↦ by
     rcases Finset.mem_image.mp hv with ⟨x, _, rfl⟩
-    exact x.1.2
+    exact x.val.property
   have hB_cl : G.IsClique (B : Set V) := fun u hu v hv huv ↦ by
     rcases Finset.mem_image.mp hu with ⟨x, hx, rfl⟩
     rcases Finset.mem_image.mp hv with ⟨y, hy, rfl⟩
     exact hB₁_cl (Set.mem_toFinset.mp hx) (Set.mem_toFinset.mp hy)
-      (fun h ↦ huv (congrArg (fun z : C₁.supp ↦ z.1.1) h))
-  let c : V := if hc' : c' ∈ B₁ then c'.1.1 else v₀.1.1
+      (fun h ↦ huv (congrArg (fun z : C₁.supp ↦ z.val.val) h))
+  let c : V := if hc' : c' ∈ B₁ then c'.val.val else v₀.val.val
   have hcB : c ∈ B := by
     dsimp only [c]
     split_ifs with hc'
@@ -589,7 +595,7 @@ lemma exists_leaf_clique_with_common_nbrs [Fintype V]
   have hB₀_card : 3 ≤ B₀.card := by
     rw [Finset.card_erase_of_mem hcB, hB_card]
     omega
-  have hB₀_pre : ∀ v ∈ B₀, ∃ v' : C₁.supp, v' ∈ B₁ ∧ v'.1.1 = v ∧ ¬ H₁.IsCutVertex v' := by
+  have hB₀_pre : ∀ v ∈ B₀, ∃ v' : C₁.supp, v' ∈ B₁ ∧ v'.val.val = v ∧ ¬ H₁.IsCutVertex v' := by
     intro v hv
     rcases Finset.mem_image.mp (Finset.erase_subset _ _ hv) with ⟨v', hv', rfl⟩
     refine ⟨v', Set.mem_toFinset.mp hv', rfl, fun hcut ↦ ?_⟩
@@ -598,7 +604,7 @@ lemma exists_leaf_clique_with_common_nbrs [Fintype V]
     apply Finset.ne_of_mem_erase hv
     dsimp only [c]
     rw [dite_eq_left_of_eq_true (eq_true hc'B)]
-    exact congrArg (fun z : C₁.supp ↦ z.1.1) heq
+    exact congrArg (fun z : C₁.supp ↦ z.val.val) heq
   have hB₀_nbrS : ∀ v ∈ B₀, G.neighborFinset v ∩ S = B.erase v := by
     intro v hv
     ext w
@@ -606,9 +612,9 @@ lemma exists_leaf_clique_with_common_nbrs [Fintype V]
     refine ⟨fun ⟨hvw, hwS⟩ ↦ ?_, fun ⟨hwv, hwB⟩ ↦
       ⟨hB_cl (Finset.erase_subset _ _ hv) hwB hwv.symm, hB_sub hwB⟩⟩
     obtain ⟨v', hv'B, rfl, hnc_v'⟩ := hB₀_pre v hv
-    have hadj : HS.Adj v'.1 ⟨w, hwS⟩ := hvw
+    have hadj : HS.Adj v'.val ⟨w, hwS⟩ := hvw
     have hwC : ⟨w, hwS⟩ ∈ C₁.supp :=
-      (ConnectedComponent.eq.mpr ⟨Walk.cons hadj.symm Walk.nil⟩).trans v'.2
+      (ConnectedComponent.eq.mpr ⟨Walk.cons hadj.symm Walk.nil⟩).trans v'.property
     have hwB := degree_induce_isBlock_eq_of_not_isCutVertex hB₁ hv'B hnc_v' ⟨⟨w, hwS⟩, hwC⟩ hadj
     exact ⟨hvw.ne', Finset.mem_image.mpr ⟨_, Set.mem_toFinset.mpr hwB, rfl⟩⟩
   have hB₀_nbrT : ∀ v₁ ∈ B₀, ∀ v₂ ∈ B₀, G.neighborFinset v₁ ∩ T = G.neighborFinset v₂ ∩ T := by
@@ -624,14 +630,14 @@ lemma exists_leaf_clique_with_common_nbrs [Fintype V]
       simp only [Finset.mem_inter]
       constructor <;> rintro ⟨hvw, hwT⟩
       · have hm : φ₀ ⟨w, hwT⟩ ∈ Finset.image (fun u : (G.neighborFinset v₁ ∩ T : Finset V) ↦
-            φ₀ ⟨u.1, (Finset.mem_inter.mp u.2).2⟩) (G.neighborFinset v₁ ∩ T).attach :=
+            φ₀ ⟨u.val, (Finset.mem_inter.mp u.property).2⟩) (G.neighborFinset v₁ ∩ T).attach :=
           Finset.mem_image.mpr ⟨⟨w, Finset.mem_inter.mpr ⟨hvw, hwT⟩⟩, Finset.mem_attach _ _, rfl⟩
         rw [himg] at hm
         rcases Finset.mem_image.mp hm with ⟨⟨u, hu⟩, _, hu_eq⟩
         have hwu : u = w := Subtype.mk.inj (hφ₀_inj hu_eq)
         exact hwu ▸ Finset.mem_inter.mp hu
       · have hm : φ₀ ⟨w, hwT⟩ ∈ Finset.image (fun u : (G.neighborFinset v₂ ∩ T : Finset V) ↦
-            φ₀ ⟨u.1, (Finset.mem_inter.mp u.2).2⟩) (G.neighborFinset v₂ ∩ T).attach :=
+            φ₀ ⟨u.val, (Finset.mem_inter.mp u.property).2⟩) (G.neighborFinset v₂ ∩ T).attach :=
           Finset.mem_image.mpr ⟨⟨w, Finset.mem_inter.mpr ⟨hvw, hwT⟩⟩, Finset.mem_attach _ _, rfl⟩
         rw [← himg] at hm
         rcases Finset.mem_image.mp hm with ⟨⟨u, hu⟩, _, hu_eq⟩
@@ -640,7 +646,7 @@ lemma exists_leaf_clique_with_common_nbrs [Fintype V]
     obtain ⟨v₁', hv₁'B, rfl, hnc₁⟩ := hB₀_pre v₁ hv₁
     obtain ⟨v₂', hv₂'B, rfl, _⟩ := hB₀_pre v₂ hv₂
     have hv12 : v₁' ≠ v₂' := fun h ↦ hne_T (by rw [h])
-    have hcard_L : (L v₁'.1.1).card = (L v₂'.1.1).card := by
+    have hcard_L : (L v₁'.val.val).card = (L v₂'.val.val).card := by
       rw [hL_card v₁', hL_card v₂', hH₁_deg v₁', hH₁_deg v₂', hB₀_nbrS _ hv₁, hB₀_nbrS _ hv₂,
         Finset.card_erase_of_mem (Finset.erase_subset _ _ hv₁),
         Finset.card_erase_of_mem (Finset.erase_subset _ _ hv₂)]
@@ -649,21 +655,21 @@ lemma exists_leaf_clique_with_common_nbrs [Fintype V]
     have hconn' : (H₁.induce ({v₁'}ᶜ : Set C₁.supp)).Connected := by
       have : Nonempty ({v₁'}ᶜ : Set C₁.supp) := ⟨⟨v₂', hv12.symm⟩⟩
       refine Connected.mk fun a b ↦ ?_
-      obtain ⟨p, hp⟩ := (hH₁_conn a.1 b.1).exists_walk_notMem_support_of_not_isCutVertex
-        hnc₁ a.2 b.2
+      obtain ⟨p, hp⟩ := (hH₁_conn a.val b.val).exists_walk_notMem_support_of_not_isCutVertex
+        hnc₁ a.property b.property
       exact ⟨p.induce ({v₁'}ᶜ : Set C₁.supp) fun z hz hzv ↦ hp (hzv ▸ hz)⟩
     let L' : ({v₁'}ᶜ : Set C₁.supp) → Finset (Fin m) :=
-      fun x ↦ if H₁.Adj v₁' x.1 then (L x.1.1.1).erase col else L x.1.1.1
+      fun x ↦ if H₁.Adj v₁' x.val then (L x.val.val.val).erase col else L x.val.val.val
     have hdeg' : ∀ x : ({v₁'}ᶜ : Set C₁.supp),
         (H₁.induce ({v₁'}ᶜ : Set C₁.supp)).degree x ≤ (L' x).card := by
       intro x
       rw [degree_induce_compl_singleton v₁' x]
-      by_cases hux : H₁.Adj v₁' x.1
+      by_cases hux : H₁.Adj v₁' x.val
       · simp only [L', hux, ↓reduceIte]
-        have h1 := Finset.pred_card_le_card_erase (s := L x.1.1.1) (a := col)
-        have h2 := hL_card x.1
+        have h1 := Finset.pred_card_le_card_erase (s := L x.val.val.val) (a := col)
+        have h2 := hL_card x.val
         omega
-      · simp only [L', hux, ↓reduceIte, hL_card x.1, le_rfl]
+      · simp only [L', hux, ↓reduceIte, hL_card x.val, le_rfl]
     have hadj12 : H₁.Adj v₁' v₂' := hB₁_cl hv₁'B hv₂'B hv12
     have hlt' : (H₁.induce ({v₁'}ᶜ : Set C₁.supp)).degree ⟨v₂', hv12.symm⟩ <
         (L' ⟨v₂', hv12.symm⟩).card := by
@@ -688,7 +694,7 @@ lemma exists_leaf_clique_with_common_nbrs [Fintype V]
         exact hCa.1
       · simp only [ha, hb, ↓reduceDIte]
         exact c'.valid hab
-    · change (if hx : x = v₁' then col else c' ⟨x, hx⟩) ∈ L x.1.1
+    · change (if hx : x = v₁' then col else c' ⟨x, hx⟩) ∈ L x.val.val
       by_cases hx : x = v₁'
       · simp only [hx, ↓reduceDIte]
         exact hcol₁

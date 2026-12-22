@@ -451,8 +451,8 @@ theorem iteratedDeriv_integral_comp_eq_faaDiBruno
         (Analysis.faaDiBrunoCoeff k ℓ : ℝ) *
           iteratedDeriv (Analysis.faaDiBrunoOrder k ℓ) h (g t x) *
           ∏ y ∈ (Finset.Icc 1 k).attach,
-            iteratedDeriv y.1 (fun u ↦ g u x) t ^
-              ℓ ⟨y.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.2).2⟩) * w x ∂μ := by
+            iteratedDeriv y.val (fun u ↦ g u x) t ^
+              ℓ ⟨y.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp y.property).2⟩) * w x ∂μ := by
   let F : ℕ → ℝ → α → ℝ := fun k u x ↦ iteratedDeriv k (fun v ↦ h (g v x)) u * w x
   let bound : ℕ → α → ℝ := fun k x ↦ ‖w x‖ * ∑ ℓ ∈ Analysis.faaDiBrunoPartitions k,
     (Analysis.faaDiBrunoCoeff k ℓ : ℝ) * M_h x * M_g x ^ Analysis.faaDiBrunoOrder k ℓ

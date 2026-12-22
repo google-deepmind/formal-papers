@@ -52,6 +52,12 @@ Extremal and Ramsey theory for general ordered host graphs and monotone paths on
   `orderedRamseyNumber_pathGraph`, `edgeRamseyNumber₂_pathGraph_three`,
   `orderedRamseyNumber_pathGraph_three`,
   `edgeRamseyNumber₂_pathGraph_three_lt_orderedRamseyNumber_lt_cliqueRamsey`.
+
+## References
+
+* Gaurav Kucheriya, Allan Lo, Jan Petr, Amedeo Sgueglia, Jun Yan, *Ordered Ramsey and Turán
+  numbers of alternating paths and their variants*, arXiv:2603.12358 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,7 +90,7 @@ private lemma sSup_relEdgeCardSet_le_iff {V : Type*} [Finite V]
   · rw [csSup_le_iff (bddAbove_relEdgeCardSet P Q) hne]
     exact ⟨fun h G _ hP hQ ↦ h #G.edgeFinset ⟨G, inferInstance, hP, hQ, rfl⟩,
       fun h _ ⟨G, _, hP, hQ, hk⟩ ↦ hk ▸ h hP hQ⟩
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact ⟨fun _ G _ hP hQ ↦ False.elim (hne ⟨#G.edgeFinset, ⟨G, inferInstance, hP, hQ, rfl⟩⟩),
       fun _ ↦ Nat.zero_le m⟩
 
@@ -288,15 +294,15 @@ private lemma orderedBipartiteTuranNumber_le_add_of_pullbacks
     {A B a₁ b₁ a₂ b₂ : ℕ} {H : SimpleGraph W}
     (f₁ : Fin (a₁ + b₁) → Fin (A + B)) (hf₁ : StrictMono f₁)
     (f₂ : Fin (a₂ + b₂) → Fin (A + B)) (hf₂ : StrictMono f₂)
-    (hbip₁ : ∀ x : Fin (a₁ + b₁), (f₁ x).1 < A ↔ x.1 < a₁)
-    (hbip₂ : ∀ x : Fin (a₂ + b₂), (f₂ x).1 < A ↔ x.1 < a₂)
-    (hsplit : ∀ x y : Fin (A + B), x.1 < A → A ≤ y.1 →
+    (hbip₁ : ∀ x : Fin (a₁ + b₁), (f₁ x).val < A ↔ x.val < a₁)
+    (hbip₂ : ∀ x : Fin (a₂ + b₂), (f₂ x).val < A ↔ x.val < a₂)
+    (hsplit : ∀ x y : Fin (A + B), x.val < A → A ≤ y.val →
       (∃ u v, f₁ u = x ∧ f₁ v = y) ∨ (∃ u v, f₂ u = x ∧ f₂ v = y)) :
     orderedBipartiteTuranNumber A B H ≤
       orderedBipartiteTuranNumber a₁ b₁ H + orderedBipartiteTuranNumber a₂ b₂ H := by
   rw [orderedBipartiteTuranNumber_le_iff]; intro G _ hG hfree; classical
   have hsub : ∀ {a b} (f : Fin (a + b) → Fin (A + B)),
-      (∀ x, (f x).1 < A ↔ x.1 < a) → G.comap f ≤ orderedBipartiteCompleteGraph a b := by
+      (∀ x, (f x).val < A ↔ x.val < a) → G.comap f ≤ orderedBipartiteCompleteGraph a b := by
     intro a b f hf u v huv
     rcases (orderedBipartiteCompleteGraph_adj A B).mp (hG huv) with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact Or.inl ⟨(hf u).mp h1, not_lt.mp fun hlt ↦ (not_lt_of_ge h2) ((hf v).mpr hlt)⟩
@@ -315,7 +321,7 @@ private lemma orderedBipartiteTuranNumber_le_add_of_pullbacks
     intro e he; induction e using Sym2.ind with
     | _ x y =>
       rw [mem_edgeFinset, mem_edgeSet] at he
-      have hpair : ∀ p q : Fin (A + B), G.Adj p q → p.1 < A → A ≤ q.1 →
+      have hpair : ∀ p q : Fin (A + B), G.Adj p q → p.val < A → A ≤ q.val →
           s(p, q) ∈ G₁.edgeFinset.map e₁.sym2Map ∪ G₂.edgeFinset.map e₂.sym2Map := fun p q hpq hp
             hq ↦ Finset.mem_union.mpr <| (hsplit p q hp hq).imp
               (fun ⟨_, _, hu, hv⟩ ↦ hmem e₁ hpq hu hv) (fun ⟨_, _, hu, hv⟩ ↦ hmem e₂ hpq hu hv)
@@ -336,18 +342,19 @@ theorem orderedBipartiteTuranNumber_add_left_le (a₁ a₂ b : ℕ) (H : SimpleG
     orderedBipartiteTuranNumber (a₁ + a₂) b H ≤
       orderedBipartiteTuranNumber a₁ b H + orderedBipartiteTuranNumber a₂ b H := by
   let f₁ : Fin (a₁ + b) → Fin (a₁ + a₂ + b) :=
-    fun x ↦ if hx : x.1 < a₁ then ⟨x.1, by omega⟩ else ⟨x.1 + a₂, by omega⟩
-  let f₂ : Fin (a₂ + b) → Fin (a₁ + a₂ + b) := fun x ↦ ⟨a₁ + x.1, by omega⟩
+    fun x ↦ if hx : x.val < a₁ then ⟨x.val, by omega⟩ else ⟨x.val + a₂, by omega⟩
+  let f₂ : Fin (a₂ + b) → Fin (a₁ + a₂ + b) := fun x ↦ ⟨a₁ + x.val, by omega⟩
   refine orderedBipartiteTuranNumber_le_add_of_pullbacks f₁ ?_ f₂ ?_ ?_ ?_ ?_
-  · intro x y hxy; change (f₁ x).1 < (f₁ y).1; dsimp only [f₁]; split_ifs <;> dsimp only <;> omega
-  · intro x y hxy; change a₁ + x.1 < a₁ + y.1; omega
+  · intro x y hxy; change (f₁ x).val <
+      (f₁ y).val; dsimp only [f₁]; split_ifs <;> dsimp only <;> omega
+  · intro x y hxy; change a₁ + x.val < a₁ + y.val; omega
   · intro x; dsimp only [f₁]; split_ifs <;> dsimp only <;> omega
   · intro x; dsimp only [f₂]; omega
   · intro x y hx hy
-    by_cases hx₁ : x.1 < a₁
-    · exact Or.inl ⟨⟨x.1, by omega⟩, ⟨y.1 - a₂, by omega⟩, Fin.ext (by simp [f₁, hx₁]),
-        Fin.ext (by simp [f₁, show ¬ (y.1 - a₂ < a₁) by omega]; omega)⟩
-    · exact Or.inr ⟨⟨x.1 - a₁, by omega⟩, ⟨y.1 - a₁, by omega⟩,
+    by_cases hx₁ : x.val < a₁
+    · exact Or.inl ⟨⟨x.val, by omega⟩, ⟨y.val - a₂, by omega⟩, Fin.ext (by simp [f₁, hx₁]),
+        Fin.ext (by simp [f₁, show ¬ (y.val - a₂ < a₁) by omega]; omega)⟩
+    · exact Or.inr ⟨⟨x.val - a₁, by omega⟩, ⟨y.val - a₁, by omega⟩,
         Fin.ext (by dsimp [f₂]; omega), Fin.ext (by dsimp [f₂]; omega)⟩
 
 /-- Vertical subadditivity of ordered bipartite Turán numbers:
@@ -355,18 +362,19 @@ theorem orderedBipartiteTuranNumber_add_left_le (a₁ a₂ b : ℕ) (H : SimpleG
 theorem orderedBipartiteTuranNumber_add_right_le (a b₁ b₂ : ℕ) (H : SimpleGraph W) :
     orderedBipartiteTuranNumber a (b₁ + b₂) H ≤
       orderedBipartiteTuranNumber a b₁ H + orderedBipartiteTuranNumber a b₂ H := by
-  let f₁ : Fin (a + b₁) → Fin (a + (b₁ + b₂)) := fun x ↦ ⟨x.1, by omega⟩
+  let f₁ : Fin (a + b₁) → Fin (a + (b₁ + b₂)) := fun x ↦ ⟨x.val, by omega⟩
   let f₂ : Fin (a + b₂) → Fin (a + (b₁ + b₂)) :=
-    fun x ↦ if hx : x.1 < a then ⟨x.1, by omega⟩ else ⟨x.1 + b₁, by omega⟩
+    fun x ↦ if hx : x.val < a then ⟨x.val, by omega⟩ else ⟨x.val + b₁, by omega⟩
   refine orderedBipartiteTuranNumber_le_add_of_pullbacks f₁ (fun _ _ h ↦ h) f₂ ?_ ?_ ?_ ?_
-  · intro x y hxy; change (f₂ x).1 < (f₂ y).1; dsimp only [f₂]; split_ifs <;> dsimp only <;> omega
+  · intro x y hxy; change (f₂ x).val <
+      (f₂ y).val; dsimp only [f₂]; split_ifs <;> dsimp only <;> omega
   · intro x; exact Iff.rfl
   · intro x; dsimp only [f₂]; split_ifs <;> dsimp only <;> omega
   · intro x y hx hy
-    by_cases hy₁ : y.1 < a + b₁
-    · exact Or.inl ⟨⟨x.1, by omega⟩, ⟨y.1, hy₁⟩, Fin.ext rfl, Fin.ext rfl⟩
-    · exact Or.inr ⟨⟨x.1, by omega⟩, ⟨y.1 - b₁, by omega⟩, Fin.ext (by simp [f₂, hx]),
-        Fin.ext (by simp [f₂, show ¬ (y.1 - b₁ < a) by omega]; omega)⟩
+    by_cases hy₁ : y.val < a + b₁
+    · exact Or.inl ⟨⟨x.val, by omega⟩, ⟨y.val, hy₁⟩, Fin.ext rfl, Fin.ext rfl⟩
+    · exact Or.inr ⟨⟨x.val, by omega⟩, ⟨y.val - b₁, by omega⟩, Fin.ext (by simp [f₂, hx]),
+        Fin.ext (by simp [f₂, show ¬ (y.val - b₁ < a) by omega]; omega)⟩
 
 /-- Multi-block left subadditivity of ordered bipartite Turán numbers. -/
 theorem orderedBipartiteTuranNumber_sum_left_le {m : ℕ} (n : Fin m → ℕ) (b : ℕ)
@@ -418,15 +426,17 @@ end OrderedBipartiteSubadditivity
 section MonotonePathTuran
 
 private lemma strictMono_fin_of_lt_succ {m : ℕ} {f : Fin m → ℕ}
-    (hstep : ∀ (i : Fin m) (hi : i.1 + 1 < m), f i < f ⟨i.1 + 1, hi⟩) : StrictMono f := by
+    (hstep : ∀ (i : Fin m) (hi : i.val + 1 < m), f i < f ⟨i.val + 1, hi⟩) : StrictMono f := by
   intro i j hij
-  suffices h : ∀ d : ℕ, ∀ y : Fin m, y.1 = i.1 + d + 1 → f i < f y from
-    h (j.1 - i.1 - 1) j (by omega)
+  suffices h : ∀ d : ℕ, ∀ y : Fin m, y.val = i.val + d + 1 → f i < f y from
+    h (j.val - i.val - 1) j (by omega)
   intro d; induction d with
-  | zero => intro y hy; rw [show y = ⟨i.1 + 1, by omega⟩ from Fin.ext hy]; exact hstep i (by omega)
+  | zero => intro y hy; rw [show y =
+      ⟨i.val + 1, by omega⟩ from Fin.ext hy]; exact hstep i (by omega)
   | succ d ih =>
-    intro y hy; let y' : Fin m := ⟨i.1 + d + 1, by omega⟩; have hy' : y'.1 = i.1 + d + 1 := rfl
-    have hEq : y = ⟨y'.1 + 1, by omega⟩ := Fin.ext (by omega)
+    intro y hy; let y' : Fin m :=
+        ⟨i.val + d + 1, by omega⟩; have hy' : y'.val = i.val + d + 1 := rfl
+    have hEq : y = ⟨y'.val + 1, by omega⟩ := Fin.ext (by omega)
     exact (ih y' hy').trans (hEq ▸ hstep y' (by omega))
 
 private lemma not_strictMono_lt_pred {k : ℕ} {f : Fin k → ℕ} (hk : 1 ≤ k)
@@ -440,9 +450,9 @@ private lemma not_strictMono_lt_pred {k : ℕ} {f : Fin k → ℕ} (hk : 1 ≤ k
 def longestMonotonePathLen {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (v : Fin n) : ℕ :=
   1 + ((Finset.univ.filter (fun u : Fin n ↦ u < v ∧ G.Adj u v)).attach.sup
-    fun u ↦ longestMonotonePathLen G u.1)
-termination_by v.1
-decreasing_by exact (Finset.mem_filter.mp u.2).2.1
+    fun u ↦ longestMonotonePathLen G u.val)
+termination_by v.val
+decreasing_by exact (Finset.mem_filter.mp u.property).2.1
 
 /-- Unfolding identity for `SimpleGraph.longestMonotonePathLen` without `.attach`. -/
 theorem longestMonotonePathLen_eq {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
@@ -475,10 +485,10 @@ theorem exists_orderedCopy_pathGraph_longestMonotonePathLen {n : ℕ}
     ∃ f : OrderedCopy (pathGraph (longestMonotonePathLen G v)) G,
       f ⟨longestMonotonePathLen G v - 1,
         Nat.sub_lt (one_le_longestMonotonePathLen G v) zero_lt_one⟩ = v := by
-  suffices h : ∀ m : ℕ, ∀ v : Fin n, v.1 = m →
+  suffices h : ∀ m : ℕ, ∀ v : Fin n, v.val = m →
       ∃ f : OrderedCopy (pathGraph (longestMonotonePathLen G v)) G,
         f ⟨longestMonotonePathLen G v - 1,
-          Nat.sub_lt (one_le_longestMonotonePathLen G v) zero_lt_one⟩ = v from h v.1 v rfl
+          Nat.sub_lt (one_le_longestMonotonePathLen G v) zero_lt_one⟩ = v from h v.val v rfl
   intro m; induction m using Nat.strong_induction_on with
   | ind m ih =>
     intro v hvm
@@ -491,28 +501,30 @@ theorem exists_orderedCopy_pathGraph_longestMonotonePathLen {n : ℕ}
       have hu_adj : G.Adj u v := (Finset.mem_filter.mp huS).2.2
       have hlen : longestMonotonePathLen G v = longestMonotonePathLen G u + 1 := by
         rw [hEqS, ← hsup]; omega
-      obtain ⟨f₀, hf₀⟩ := ih u.1 (by omega) u rfl
+      obtain ⟨f₀, hf₀⟩ := ih u.val (by omega) u rfl
       have h1u := one_le_longestMonotonePathLen G u
       let g : Fin (longestMonotonePathLen G v) → Fin n :=
-        fun i ↦ if hi : i.1 < longestMonotonePathLen G u then f₀ ⟨i.1, hi⟩ else v
+        fun i ↦ if hi : i.val < longestMonotonePathLen G u then f₀ ⟨i.val, hi⟩ else v
       have hg_mono : StrictMono g := by
         intro i j hij; dsimp only [g]
-        by_cases hj : j.1 < longestMonotonePathLen G u
-        · have hi : i.1 < longestMonotonePathLen G u := lt_trans hij hj
+        by_cases hj : j.val < longestMonotonePathLen G u
+        · have hi : i.val < longestMonotonePathLen G u := lt_trans hij hj
           simp only [hi, hj, ↓reduceDIte]; exact f₀.strictMono hij
-        · have hi : i.1 < longestMonotonePathLen G u := by omega
+        · have hi : i.val < longestMonotonePathLen G u := by omega
           simp only [hi, hj, ↓reduceDIte]
-          exact (f₀.monotone (show (⟨i.1, hi⟩ : Fin _) ≤ ⟨longestMonotonePathLen G u - 1, by omega⟩
-            from by change i.1 ≤ longestMonotonePathLen G u - 1; omega)).trans_lt (hf₀.symm ▸ hu_lt)
+          exact (f₀.monotone (show (⟨i.val, hi⟩ : Fin _) ≤
+              ⟨longestMonotonePathLen G u - 1, by omega⟩
+            from by change i.val ≤
+                longestMonotonePathLen G u - 1; omega)).trans_lt (hf₀.symm ▸ hu_lt)
       have hg_adj : ∀ {i j : Fin (longestMonotonePathLen G v)},
           (pathGraph (longestMonotonePathLen G v)).Adj i j → G.Adj (g i) (g j) := by
-        have hstep : ∀ {i j : Fin (longestMonotonePathLen G v)}, i.1 + 1 = j.1 →
+        have hstep : ∀ {i j : Fin (longestMonotonePathLen G v)}, i.val + 1 = j.val →
             G.Adj (g i) (g j) := fun {i j} hij ↦ by
-          dsimp only [g]; have hi : i.1 < longestMonotonePathLen G u := by omega
-          by_cases hj : j.1 < longestMonotonePathLen G u
+          dsimp only [g]; have hi : i.val < longestMonotonePathLen G u := by omega
+          by_cases hj : j.val < longestMonotonePathLen G u
           · simp only [hi, hj, ↓reduceDIte]; exact f₀.map_adj (pathGraph_adj.mpr (Or.inl hij))
           · simp only [hi, hj, ↓reduceDIte]
-            rw [show (⟨i.1, hi⟩ : Fin _) = ⟨longestMonotonePathLen G u - 1, by omega⟩ from
+            rw [show (⟨i.val, hi⟩ : Fin _) = ⟨longestMonotonePathLen G u - 1, by omega⟩ from
               Fin.ext (by dsimp; omega), hf₀]; exact hu_adj
         intro i j hij; rcases pathGraph_adj.mp hij with h1 | h2
         exacts [hstep h1, (hstep h2).symm]
@@ -582,13 +594,13 @@ private lemma turan_blk_lt {r n x : ℕ} (hx : x < (n % r) * (n / r + 1)) :
   Nat.div_lt_of_lt_mul (mul_comm (n % r) (n / r + 1) ▸ hx)
 
 private lemma turan_rem_lt {r n : ℕ} (hr : 0 < r) {v : Fin n}
-    (hv : ¬ v.1 < (n % r) * (n / r + 1)) :
-    (v.1 - (n % r) * (n / r + 1)) / (n / r) < r - n % r := by
+    (hv : ¬ v.val < (n % r) * (n / r + 1)) :
+    (v.val - (n % r) * (n / r + 1)) / (n / r) < r - n % r := by
   have hsplit := turan_split (n := n) hr
   exact Nat.div_lt_of_lt_mul (by rw [mul_comm (n / r)]; omega)
 
 private lemma turan_div_pos {r n : ℕ} (hr : 0 < r) {v : Fin n}
-    (hv : ¬ v.1 < (n % r) * (n / r + 1)) : 0 < n / r := by
+    (hv : ¬ v.val < (n % r) * (n / r + 1)) : 0 < n / r := by
   have hsplit := turan_split (n := n) hr
   rcases Nat.eq_zero_or_pos (n / r) with hqz | hpos
   · rw [hqz] at hsplit hv; simp only [zero_add, mul_one, mul_zero, add_zero] at hsplit hv
@@ -653,16 +665,16 @@ theorem turanEdgeCount_le_real {r n : ℕ} (hr : 1 ≤ r) :
 /-- The consecutive-interval block index (in `{0, ..., r - 1}` for `1 ≤ r`, or `v.1` for `r = 0`)
 of vertex `v : Fin n` in the balanced `r`-partition of `Fin n`. -/
 def turanBlock (r n : ℕ) (v : Fin n) : ℕ :=
-  if r = 0 then v.1
-  else if v.1 < (n % r) * (n / r + 1) then v.1 / (n / r + 1)
-  else n % r + (v.1 - (n % r) * (n / r + 1)) / (n / r)
+  if r = 0 then v.val
+  else if v.val < (n % r) * (n / r + 1) then v.val / (n / r + 1)
+  else n % r + (v.val - (n % r) * (n / r + 1)) / (n / r)
 
 /-- Definitional expansion of `SimpleGraph.turanBlock`. -/
 theorem turanBlock_def (r n : ℕ) (v : Fin n) :
     turanBlock r n v =
-      if r = 0 then v.1
-      else if v.1 < (n % r) * (n / r + 1) then v.1 / (n / r + 1)
-      else n % r + (v.1 - (n % r) * (n / r + 1)) / (n / r) := rfl
+      if r = 0 then v.val
+      else if v.val < (n % r) * (n / r + 1) then v.val / (n / r + 1)
+      else n % r + (v.val - (n % r) * (n / r + 1)) / (n / r) := rfl
 
 /-- `SimpleGraph.turanBlock r n` is monotone on `Fin n`. -/
 theorem turanBlock_mono (r n : ℕ) : Monotone (turanBlock r n) := by
@@ -706,21 +718,21 @@ theorem orderedTuranGraph_adj (r n : ℕ) {u v : Fin n} :
     (orderedTuranGraph r n).Adj u v ↔ turanBlock r n u ≠ turanBlock r n v := Iff.rfl
 
 private def orderedTuranToFun {r n : ℕ} (hr : 0 < r) (v : Fin n) : Fin n :=
-  if hv : v.1 < (n % r) * (n / r + 1) then
-    ⟨r * (v.1 % (n / r + 1)) + v.1 / (n / r + 1), by
-      have hrem : v.1 % (n / r + 1) ≤ n / r := Nat.le_of_lt_succ (Nat.mod_lt _ (Nat.succ_pos _))
+  if hv : v.val < (n % r) * (n / r + 1) then
+    ⟨r * (v.val % (n / r + 1)) + v.val / (n / r + 1), by
+      have hrem : v.val % (n / r + 1) ≤ n / r := Nat.le_of_lt_succ (Nat.mod_lt _ (Nat.succ_pos _))
       have hblk := turan_blk_lt hv; have hdiv : r * (n / r) + n % r = n := Nat.div_add_mod n r
       rcases eq_or_lt_of_le hrem with hEq | hlt
       · rw [hEq]; omega
       · exact mul_add_lt_of_div hlt (hblk.trans (Nat.mod_lt n hr))⟩
   else
-    ⟨r * ((v.1 - (n % r) * (n / r + 1)) % (n / r)) +
-        (n % r + (v.1 - (n % r) * (n / r + 1)) / (n / r)), by
+    ⟨r * ((v.val - (n % r) * (n / r + 1)) % (n / r)) +
+        (n % r + (v.val - (n % r) * (n / r + 1)) / (n / r)), by
       have hblk := turan_rem_lt hr hv; have hm := Nat.mod_lt n hr
       exact mul_add_lt_of_div (Nat.mod_lt _ (turan_div_pos hr hv)) (by omega)⟩
 
 private lemma orderedTuranToFun_mod {r n : ℕ} (hr : 0 < r) (v : Fin n) :
-    (orderedTuranToFun hr v).1 % r = turanBlock r n v := by
+    (orderedTuranToFun hr v).val % r = turanBlock r n v := by
   have hm := Nat.mod_lt n hr
   dsimp only [orderedTuranToFun, turanBlock]; simp only [hr.ne', ↓reduceIte]
   split_ifs with hv
@@ -736,37 +748,38 @@ theorem nonempty_iso_turanGraph_orderedTuranGraph (r n : ℕ) :
   · have hm := Nat.mod_lt n hr
     have hinj : Function.Injective (orderedTuranToFun hr (n := n)) := by
       intro u v hEq
-      have hval : (orderedTuranToFun hr u).1 = (orderedTuranToFun hr v).1 := congrArg Fin.val hEq
+      have hval : (orderedTuranToFun hr u).val = (orderedTuranToFun hr v).val :=
+          congrArg Fin.val hEq
       have hblkEq : turanBlock r n u = turanBlock r n v := by
         rw [← orderedTuranToFun_mod hr u, ← orderedTuranToFun_mod hr v, hval]
-      have hdivEq : (orderedTuranToFun hr u).1 / r = (orderedTuranToFun hr v).1 / r :=
+      have hdivEq : (orderedTuranToFun hr u).val / r = (orderedTuranToFun hr v).val / r :=
         congrArg (· / r) hval
-      have hbr : ∀ x : Fin n, turanBlock r n x < n % r ↔ x.1 < (n % r) * (n / r + 1) := by
+      have hbr : ∀ x : Fin n, turanBlock r n x < n % r ↔ x.val < (n % r) * (n / r + 1) := by
         intro x; dsimp only [turanBlock]; simp only [hr.ne', ↓reduceIte]
         split_ifs with hx
         · exact ⟨fun _ ↦ hx, fun _ ↦ turan_blk_lt hx⟩
         · exact ⟨fun h ↦ absurd h (not_lt.mpr (Nat.le_add_right _ _)), fun h ↦ absurd h hx⟩
-      ext; by_cases hu : u.1 < (n % r) * (n / r + 1)
-      · have hv : v.1 < (n % r) * (n / r + 1) := (hbr v).mp (hblkEq ▸ (hbr u).mpr hu)
-        have hd : u.1 / (n / r + 1) = v.1 / (n / r + 1) := by
+      ext; by_cases hu : u.val < (n % r) * (n / r + 1)
+      · have hv : v.val < (n % r) * (n / r + 1) := (hbr v).mp (hblkEq ▸ (hbr u).mpr hu)
+        have hd : u.val / (n / r + 1) = v.val / (n / r + 1) := by
           simpa [turanBlock, hr.ne', hu, hv] using hblkEq
         simp only [orderedTuranToFun, hu, hv, ↓reduceDIte] at hdivEq
         rw [Nat.mul_add_div hr, Nat.div_eq_of_lt ((turan_blk_lt hu).trans hm), add_zero,
           Nat.mul_add_div hr, Nat.div_eq_of_lt ((turan_blk_lt hv).trans hm), add_zero] at hdivEq
-        rw [← Nat.div_add_mod u.1 (n / r + 1), ← Nat.div_add_mod v.1 (n / r + 1), hd, hdivEq]
-      · have hv : ¬ v.1 < (n % r) * (n / r + 1) := fun h ↦
+        rw [← Nat.div_add_mod u.val (n / r + 1), ← Nat.div_add_mod v.val (n / r + 1), hd, hdivEq]
+      · have hv : ¬ v.val < (n % r) * (n / r + 1) := fun h ↦
           hu ((hbr u).mp (hblkEq.symm ▸ (hbr v).mpr h))
         have hbu := turan_rem_lt hr hu; have hbv := turan_rem_lt hr hv
-        have hd : (u.1 - (n % r) * (n / r + 1)) / (n / r) =
-            (v.1 - (n % r) * (n / r + 1)) / (n / r) := by
+        have hd : (u.val - (n % r) * (n / r + 1)) / (n / r) =
+            (v.val - (n % r) * (n / r + 1)) / (n / r) := by
           have h := hblkEq; simp only [turanBlock, hr.ne', hu, hv, ↓reduceIte] at h; omega
         simp only [orderedTuranToFun, hu, hv, ↓reduceDIte] at hdivEq
-        have hlu : n % r + (u.1 - (n % r) * (n / r + 1)) / (n / r) < r := by omega
-        have hlv : n % r + (v.1 - (n % r) * (n / r + 1)) / (n / r) < r := by omega
+        have hlu : n % r + (u.val - (n % r) * (n / r + 1)) / (n / r) < r := by omega
+        have hlv : n % r + (v.val - (n % r) * (n / r + 1)) / (n / r) < r := by omega
         rw [Nat.mul_add_div hr, Nat.div_eq_of_lt hlu, add_zero,
           Nat.mul_add_div hr, Nat.div_eq_of_lt hlv, add_zero] at hdivEq
-        have h1 := Nat.div_add_mod (u.1 - (n % r) * (n / r + 1)) (n / r)
-        have h2 := Nat.div_add_mod (v.1 - (n % r) * (n / r + 1)) (n / r)
+        have h1 := Nat.div_add_mod (u.val - (n % r) * (n / r + 1)) (n / r)
+        have h2 := Nat.div_add_mod (v.val - (n % r) * (n / r + 1)) (n / r)
         rw [hd, hdivEq] at h1; omega
     refine ⟨⟨Equiv.ofBijective _ (Finite.injective_iff_bijective.mp hinj), ?_⟩⟩
     intro u v; simp only [Equiv.ofBijective_apply, turanGraph_adj, orderedTuranGraph_adj,
@@ -785,8 +798,8 @@ theorem orderedFree_pathGraph_orderedTuranGraph {n k : ℕ} (hk : 2 ≤ k) :
   refine not_strictMono_lt_pred (by omega)
     (strictMono_fin_of_lt_succ fun i hi ↦ ?_) (fun i ↦ turanBlock_lt (by omega) (f i))
   have hle := turanBlock_mono (k - 1) n
-    (f.monotone (show i ≤ ⟨i.1 + 1, hi⟩ from by change i.1 ≤ i.1 + 1; omega))
-  have hne : turanBlock (k - 1) n (f i) ≠ turanBlock (k - 1) n (f ⟨i.1 + 1, hi⟩) :=
+    (f.monotone (show i ≤ ⟨i.val + 1, hi⟩ from by change i.val ≤ i.val + 1; omega))
+  have hne : turanBlock (k - 1) n (f i) ≠ turanBlock (k - 1) n (f ⟨i.val + 1, hi⟩) :=
     f.map_adj (pathGraph_adj.mpr (Or.inl rfl))
   omega
 
@@ -838,7 +851,7 @@ theorem isOrderedRamsey₂_top_pathGraph {s t : ℕ} (hs : 1 ≤ s) (ht : 1 ≤ 
         have := one_le_longestMonotonePathLen Gᶜ v
         have := longestMonotonePathLen_lt_of_orderedFree hno.2 v; omega⟩)
   have hlt : ∀ u v : Fin ((s - 1) * (t - 1) + 1), u < v → Φ u ≠ Φ v := fun u v huv hEq ↦ by
-    have h1 := congrArg (fun p ↦ p.1.1) hEq; have h2 := congrArg (fun p ↦ p.2.1) hEq
+    have h1 := congrArg (fun p ↦ p.1.val) hEq; have h2 := congrArg (fun p ↦ p.2.val) hEq
     dsimp only [Φ] at h1 h2
     have := one_le_longestMonotonePathLen G u; have := one_le_longestMonotonePathLen G v
     have := one_le_longestMonotonePathLen Gᶜ u; have := one_le_longestMonotonePathLen Gᶜ v
@@ -863,24 +876,24 @@ theorem not_isOrderedRamsey₂_top_pathGraph {s t : ℕ} (hs : 1 ≤ s) (ht : 1 
        simp only [Fintype.card_fin] at hcard; omega)
   · have ht2 : 1 ≤ t - 1 := by omega
     let G : SimpleGraph (Fin ((s - 1) * (t - 1))) :=
-      SimpleGraph.mk (fun u v ↦ u.1 / (t - 1) ≠ v.1 / (t - 1))
+      SimpleGraph.mk (fun u v ↦ u.val / (t - 1) ≠ v.val / (t - 1))
         ⟨fun _ _ h ↦ h.symm⟩ ⟨fun _ h ↦ h rfl⟩
     refine ⟨G, fun ⟨f⟩ ↦ ?_, fun ⟨f⟩ ↦ ?_⟩
     · refine not_strictMono_lt_pred hs (strictMono_fin_of_lt_succ fun i hi ↦ ?_) fun i ↦
         Nat.div_lt_of_lt_mul (by have := (f i).isLt; rwa [mul_comm])
       have hle := Nat.div_le_div_right
-        (f.monotone (show i ≤ ⟨i.1 + 1, hi⟩ from by change i.1 ≤ i.1 + 1; omega)) (c := t - 1)
-      have hne : (f i).1 / (t - 1) ≠ (f ⟨i.1 + 1, hi⟩).1 / (t - 1) :=
+        (f.monotone (show i ≤ ⟨i.val + 1, hi⟩ from by change i.val ≤ i.val + 1; omega)) (c := t - 1)
+      have hne : (f i).val / (t - 1) ≠ (f ⟨i.val + 1, hi⟩).val / (t - 1) :=
         f.map_adj (pathGraph_adj.mpr (Or.inl rfl))
       omega
     · refine not_strictMono_lt_pred ht (strictMono_fin_of_lt_succ fun i hi ↦ ?_)
-        (fun i ↦ Nat.mod_lt (f i).1 ht2)
-      have hlt : (f i).1 < (f ⟨i.1 + 1, hi⟩).1 :=
-        f.strictMono (show i < ⟨i.1 + 1, hi⟩ from by change i.1 < i.1 + 1; omega)
-      have hdivEq : (f i).1 / (t - 1) = (f ⟨i.1 + 1, hi⟩).1 / (t - 1) :=
+        (fun i ↦ Nat.mod_lt (f i).val ht2)
+      have hlt : (f i).val < (f ⟨i.val + 1, hi⟩).val :=
+        f.strictMono (show i < ⟨i.val + 1, hi⟩ from by change i.val < i.val + 1; omega)
+      have hdivEq : (f i).val / (t - 1) = (f ⟨i.val + 1, hi⟩).val / (t - 1) :=
         Classical.not_not.mp (f.map_adj (pathGraph_adj.mpr (Or.inl rfl))).2
-      have h1 := Nat.div_add_mod (f i).1 (t - 1)
-      have h2 := Nat.div_add_mod (f ⟨i.1 + 1, hi⟩).1 (t - 1); nlinarith
+      have h1 := Nat.div_add_mod (f i).val (t - 1)
+      have h2 := Nat.div_add_mod (f ⟨i.val + 1, hi⟩).val (t - 1); nlinarith
 
 /-- Exact Erdős–Szekeres two-color ordered Ramsey number of monotone paths:
 `OR(pathGraph s, pathGraph t) = (s - 1) * (t - 1) + 1` for `1 ≤ s` and `1 ≤ t`. -/

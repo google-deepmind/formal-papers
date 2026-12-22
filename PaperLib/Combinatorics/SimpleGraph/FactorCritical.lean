@@ -40,6 +40,10 @@ abelian groups of odd order.
   `SimpleGraph.not_isFactorCritical_top_fin_two`,
   `SimpleGraph.exists_isFactorCritical_fin_three`,
   `SimpleGraph.exists_not_isFactorCritical_fin_two`.
+
+## References
+
+* Noga Alon, *Connectivity Graph-Codes*, arXiv:2308.07653 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,7 +194,7 @@ variable {V : Type*} {G : SimpleGraph V}
 /-- Every locally finite vertex-transitive graph has constant vertex degree. -/
 theorem IsVertexTransitive.degree_eq [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) (u v : V) : G.degree u = G.degree v := by
-  obtain ⟨φ, hφ⟩ := hvt u v
+  obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.mp hvt u v
   rw [← hφ, φ.degree_eq u]
 
 private lemma mader_atomic_cut_block [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
@@ -267,7 +271,7 @@ theorem IsVertexTransitive.degree_le_directedCutCard [Fintype V] [DecidableEq V]
   set kOut := (G.neighborFinset x₀ \ A).card
   have hOut_const : ∀ x ∈ A, (G.neighborFinset x \ A).card = kOut := by
     intro x hx
-    obtain ⟨φ, hφ⟩ := hvt x₀ x
+    obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.mp hvt x₀ x
     have hfix : A.map φ.toEquiv.toEmbedding = A := by
       rcases mader_atomic_cut_block hlam_min ⟨x₀, hx₀⟩ hA_half hA_lam hA_min φ with hfix | hdisj
       · exact hfix
@@ -360,8 +364,8 @@ theorem isFactorCritical_iff :
 private def induceComplSingletonIso (e : G ≃g H) (v : V) :
     G.induce ({v}ᶜ : Set V) ≃g H.induce ({e v}ᶜ : Set W) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2 (e.injective h)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (by simpa using congrArg e h)⟩
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property (e.injective h)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (by simpa using congrArg e h)⟩
       left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (e.symm_apply_apply x)
       right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (e.apply_symm_apply y) }
   map_rel_iff' := e.map_rel_iff
@@ -387,25 +391,25 @@ theorem Iso.isFactorCritical_iff (e : G ≃g H) :
 `{x : V // x ≠ v}` pairing adjacent vertices in `G`. -/
 theorem IsFactorCritical.exists_involution_adj (hfc : G.IsFactorCritical) (v : V) :
     ∃ τ : {x : V // x ≠ v} → {x : V // x ≠ v},
-      (∀ x, τ (τ x) = x) ∧ (∀ x, τ x ≠ x) ∧ (∀ x, G.Adj x.1 (τ x).1) := by
+      (∀ x, τ (τ x) = x) ∧ (∀ x, τ x ≠ x) ∧ (∀ x, G.Adj x.val (τ x).val) := by
   classical
   obtain ⟨M, hM⟩ := hfc v
   have huniq : ∀ x : ({v}ᶜ : Set V), ∃! y : ({v}ᶜ : Set V), M.Adj x y :=
     Subgraph.isPerfectMatching_iff.mp hM
   let τ : {x : V // x ≠ v} → {x : V // x ≠ v} := fun x ↦
-    let x' : ({v}ᶜ : Set V) := ⟨x.1, x.2⟩
+    let x' : ({v}ᶜ : Set V) := ⟨x.val, x.property⟩
     let y' := (huniq x').choose
-    ⟨y'.1, y'.2⟩
-  have hMadj : ∀ x : {x : V // x ≠ v}, M.Adj ⟨x.1, x.2⟩ ⟨(τ x).1, (τ x).2⟩ :=
-    fun x ↦ (huniq ⟨x.1, x.2⟩).choose_spec.1
+    ⟨y'.val, y'.property⟩
+  have hMadj : ∀ x : {x : V // x ≠ v}, M.Adj ⟨x.val, x.property⟩ ⟨(τ x).val, (τ x).property⟩ :=
+    fun x ↦ (huniq ⟨x.val, x.property⟩).choose_spec.1
   refine ⟨τ, fun x ↦ ?_, fun x h ↦ ?_, fun x ↦ (hMadj x).adj_sub⟩
-  · have h1 : M.Adj ⟨(τ x).1, (τ x).2⟩ ⟨(τ (τ x)).1, (τ (τ x)).2⟩ := hMadj (τ x)
-    have h2 : M.Adj ⟨(τ x).1, (τ x).2⟩ ⟨x.1, x.2⟩ := (hMadj x).symm
-    have heq := (huniq ⟨(τ x).1, (τ x).2⟩).unique h1 h2
+  · have h1 : M.Adj ⟨(τ x).val, (τ x).property⟩ ⟨(τ (τ x)).val, (τ (τ x)).property⟩ := hMadj (τ x)
+    have h2 : M.Adj ⟨(τ x).val, (τ x).property⟩ ⟨x.val, x.property⟩ := (hMadj x).symm
+    have heq := (huniq ⟨(τ x).val, (τ x).property⟩).unique h1 h2
     exact Subtype.ext (congrArg Subtype.val heq)
-  · have hadj : G.Adj x.1 (τ x).1 := (hMadj x).adj_sub
+  · have hadj : G.Adj x.val (τ x).val := (hMadj x).adj_sub
     rw [h] at hadj
-    exact G.loopless.irrefl x.1 hadj
+    exact G.loopless.irrefl x.val hadj
 
 private lemma directedCutCard_eq_sum_inter_of_subset [Fintype V] [DecidableEq V]
     [DecidableRel G.Adj] {C S : Finset V} (hdisj : Disjoint C S)
@@ -495,7 +499,7 @@ theorem IsVertexTransitive.isFactorCritical_of_odd_card [Finite V]
         by_contra hne
         obtain ⟨c, _⟩ := Set.nonempty_of_ncard_ne_zero hne
         obtain ⟨x, _⟩ := c.nonempty_supp
-        exact Set.notMem_empty x.1 (hem ▸ x.2)
+        exact Set.notMem_empty x.val (hem ▸ x.property)
       omega
     have hK_card_pos : 0 < Nat.card ((⊤ : H.Subgraph).deleteVerts U).verts :=
       Nat.card_pos_iff.mpr ⟨Set.nonempty_coe_sort.mpr hK_ne, inferInstance⟩
@@ -507,7 +511,7 @@ theorem IsVertexTransitive.isFactorCritical_of_odd_card [Finite V]
     omega
   set d := G.degree v₀
   let valEmb : ((⊤ : H.Subgraph).deleteVerts U).verts ↪ V :=
-    ⟨fun x ↦ x.1.1, fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩
+    ⟨fun x ↦ x.val.val, fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩
   let compFinset (c : K.ConnectedComponent) : Finset V := c.supp.toFinset.map valEmb
   have hcomp_disj_S : ∀ c : K.ConnectedComponent, Disjoint (compFinset c) S := by
     intro c
@@ -549,7 +553,8 @@ theorem IsVertexTransitive.isFactorCritical_of_odd_card [Finite V]
       rw [Finset.mem_map]
       exact ⟨⟨y, hy_ne⟩, Set.mem_toFinset.mpr h, rfl⟩
     let b : ((⊤ : H.Subgraph).deleteVerts U).verts := ⟨⟨y, hy_ne⟩, ⟨trivial, hy_notU⟩⟩
-    have hKadj : K.Adj a b := Subgraph.deleteVerts_adj.mpr ⟨trivial, a.2.2, trivial, hy_notU, hy.1⟩
+    have hKadj : K.Adj a b :=
+        Subgraph.deleteVerts_adj.mpr ⟨trivial, a.property.2, trivial, hy_notU, hy.1⟩
     have hb_supp : b ∈ c.supp := (c.mem_supp_congr_adj hKadj).mp ha
     apply hy.2
     simp only [compFinset, Finset.mem_map, Set.mem_toFinset]
@@ -610,7 +615,7 @@ vertex `v`, a fixed-point-free involution pairing adjacent vertices. -/
 theorem IsVertexTransitive.exists_involution_adj_of_odd_card [Finite V]
     (hconn : G.Connected) (hvt : G.IsVertexTransitive) (hodd : Odd (Nat.card V)) (v : V) :
     ∃ τ : {x : V // x ≠ v} → {x : V // x ≠ v},
-      (∀ x, τ (τ x) = x) ∧ (∀ x, τ x ≠ x) ∧ (∀ x, G.Adj x.1 (τ x).1) :=
+      (∀ x, τ (τ x) = x) ∧ (∀ x, τ x ≠ x) ∧ (∀ x, G.Adj x.val (τ x).val) :=
   (hvt.isFactorCritical_of_odd_card hconn hodd).exists_involution_adj v
 
 end FactorCritical
@@ -659,12 +664,12 @@ theorem exists_addCayley_involution_of_odd_card [AddCommGroup A] [Finite A]
     (hodd : Odd (Nat.card A)) {S : Set A}
     (hsym : ∀ s ∈ S, -s ∈ S) (hgen : AddSubgroup.closure S = ⊤) :
     ∃ τ : {x : A // x ≠ 0} → {x : A // x ≠ 0},
-      (∀ x, τ (τ x) = x) ∧ (∀ x, τ x ≠ x) ∧ (∀ x, x.1 - (τ x).1 ∈ S) := by
+      (∀ x, τ (τ x) = x) ∧ (∀ x, τ x ≠ x) ∧ (∀ x, x.val - (τ x).val ∈ S) := by
   have hconn : (addCayley S).Connected := addCayley_connected_of_closure_eq_top hgen
   have hvt : (addCayley S).IsVertexTransitive := addCayley_isVertexTransitive S
   obtain ⟨τ, hinv, hfp, hadj⟩ := hvt.exists_involution_adj_of_odd_card hconn hodd 0
   refine ⟨τ, hinv, hfp, fun x ↦ ?_⟩
-  have h1 := (addCayley_adj S x.1 (τ x).1).mp (hadj x)
+  have h1 := (addCayley_adj S x.val (τ x).val).mp (hadj x)
   rcases h1.2 with hpos | hneg
   · have hmem := hsym _ hpos
     simpa [sub_eq_add_neg, add_comm] using hmem
@@ -679,9 +684,10 @@ section Witnesses
 /-- Positive `[Nontrivial]` witness: the complete graph on `Fin 3` is factor-critical. -/
 theorem isFactorCritical_top_fin_three : (⊤ : SimpleGraph (Fin 3)).IsFactorCritical := by
   have hconn : (⊤ : SimpleGraph (Fin 3)).Connected := connected_top
-  have hvt : (⊤ : SimpleGraph (Fin 3)).IsVertexTransitive := fun u v ↦
-    ⟨{ toEquiv := Equiv.swap u v
-       map_rel_iff' := by simp }, Equiv.swap_apply_left u v⟩
+  have hvt : (⊤ : SimpleGraph (Fin 3)).IsVertexTransitive :=
+    isVertexTransitive_iff.mpr fun u v ↦
+      ⟨{ toEquiv := Equiv.swap u v
+         map_rel_iff' := by simp }, Equiv.swap_apply_left u v⟩
   have hodd : Odd (Nat.card (Fin 3)) := ⟨1, by simp⟩
   exact hvt.isFactorCritical_of_odd_card hconn hodd
 

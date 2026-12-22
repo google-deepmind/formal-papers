@@ -39,6 +39,9 @@ multigraph.
 * J. Petersen, *Die Theorie der regulären graphs*, Acta Math. 15 (1891), 193–220.
 * C. J. Casselgren and P. A. Petrosyan, *Improper interval edge colorings of graphs*,
   Discrete Applied Mathematics 305 (2021), 164–178.
+* MacKenzie Carr, Eun-Kyung Cho, Nicholas Crawford, Vesna Iršič, Leilani Pai, et al., *On the
+  interval coloring impropriety of graphs*, arXiv:2312.14881 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -55,12 +58,12 @@ namespace Graph
 
 private noncomputable def doubledFourReg {α : Type u} {β : Type v} (G : _root_.Graph α β) :
     _root_.Graph (V(G) × Bool)
-      (E(G) ⊕ E(G) ⊕ Σ v : V(G), Fin (4 - G.degree v.1)) where
+      (E(G) ⊕ E(G) ⊕ Σ v : V(G), Fin (4 - G.degree v.val)) where
   vertexSet := Set.univ
   edgeSet := Set.univ
   IsLink e u w := match e with
-    | .inl e₀ => u.2 = false ∧ w.2 = false ∧ G.IsLink e₀.1 u.1.1 w.1.1
-    | .inr (.inl e₀) => u.2 = true ∧ w.2 = true ∧ G.IsLink e₀.1 u.1.1 w.1.1
+    | .inl e₀ => u.2 = false ∧ w.2 = false ∧ G.IsLink e₀.val u.1.val w.1.val
+    | .inr (.inl e₀) => u.2 = true ∧ w.2 = true ∧ G.IsLink e₀.val u.1.val w.1.val
     | .inr (.inr ⟨v, _⟩) => (u = (v, false) ∧ w = (v, true)) ∨ (u = (v, true) ∧ w = (v, false))
   isLink_symm e _ := ⟨fun u w h ↦ by
     rcases e with e₀ | e₀ | ⟨v, i⟩
@@ -85,9 +88,9 @@ private noncomputable def doubledFourReg {α : Type u} {β : Type v} (G : _root_
   edge_mem_iff_exists_isLink e := by
     refine ⟨fun _ ↦ ?_, fun _ ↦ Set.mem_univ e⟩
     rcases e with e₀ | e₀ | ⟨v, i⟩
-    · obtain ⟨x, y, hxy⟩ := _root_.Graph.exists_isLink_of_mem_edgeSet e₀.2
+    · obtain ⟨x, y, hxy⟩ := _root_.Graph.exists_isLink_of_mem_edgeSet e₀.property
       exact ⟨(⟨x, hxy.left_mem⟩, false), (⟨y, hxy.right_mem⟩, false), rfl, rfl, hxy⟩
-    · obtain ⟨x, y, hxy⟩ := _root_.Graph.exists_isLink_of_mem_edgeSet e₀.2
+    · obtain ⟨x, y, hxy⟩ := _root_.Graph.exists_isLink_of_mem_edgeSet e₀.property
       exact ⟨(⟨x, hxy.left_mem⟩, true), (⟨y, hxy.right_mem⟩, true), rfl, rfl, hxy⟩
     · exact ⟨(v, false), (v, true), Or.inl ⟨rfl, rfl⟩⟩
 
@@ -95,28 +98,28 @@ private lemma doubledFourReg_loopless {α : Type u} {β : Type v} (G : _root_.Gr
     [G.Loopless] : (doubledFourReg G).Loopless where
   not_isLoopAt e u h := by
     rcases e with e₀ | e₀ | ⟨v, i⟩
-    · exact G.not_isLoopAt e₀.1 u.1.1 h.2.2
-    · exact G.not_isLoopAt e₀.1 u.1.1 h.2.2
+    · exact G.not_isLoopAt e₀.val u.1.val h.2.2
+    · exact G.not_isLoopAt e₀.val u.1.val h.2.2
     · rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · have := congrArg Prod.snd (h1.symm.trans h2); cases this
       · have := congrArg Prod.snd (h1.symm.trans h2); cases this
 
 private lemma doubledFourReg_inc_inl_iff {α : Type u} {β : Type v} (G : _root_.Graph α β)
     (e₀ : E(G)) (v : V(G)) (b : Bool) :
-    (doubledFourReg G).Inc (Sum.inl e₀) (v, b) ↔ b = false ∧ G.Inc e₀.1 v.1 := by
-  refine ⟨fun ⟨w, hw⟩ ↦ ⟨hw.1, ⟨w.1.1, hw.2.2⟩⟩, fun ⟨hb, ⟨y, hy⟩⟩ ↦ ?_⟩
+    (doubledFourReg G).Inc (Sum.inl e₀) (v, b) ↔ b = false ∧ G.Inc e₀.val v.val := by
+  refine ⟨fun ⟨w, hw⟩ ↦ ⟨hw.1, ⟨w.1.val, hw.2.2⟩⟩, fun ⟨hb, ⟨y, hy⟩⟩ ↦ ?_⟩
   subst hb
   exact ⟨(⟨y, hy.right_mem⟩, false), rfl, rfl, hy⟩
 
 private lemma doubledFourReg_inc_inr_inl_iff {α : Type u} {β : Type v} (G : _root_.Graph α β)
     (e₀ : E(G)) (v : V(G)) (b : Bool) :
-    (doubledFourReg G).Inc (Sum.inr (Sum.inl e₀)) (v, b) ↔ b = true ∧ G.Inc e₀.1 v.1 := by
-  refine ⟨fun ⟨w, hw⟩ ↦ ⟨hw.1, ⟨w.1.1, hw.2.2⟩⟩, fun ⟨hb, ⟨y, hy⟩⟩ ↦ ?_⟩
+    (doubledFourReg G).Inc (Sum.inr (Sum.inl e₀)) (v, b) ↔ b = true ∧ G.Inc e₀.val v.val := by
+  refine ⟨fun ⟨w, hw⟩ ↦ ⟨hw.1, ⟨w.1.val, hw.2.2⟩⟩, fun ⟨hb, ⟨y, hy⟩⟩ ↦ ?_⟩
   subst hb
   exact ⟨(⟨y, hy.right_mem⟩, true), rfl, rfl, hy⟩
 
 private lemma doubledFourReg_inc_bridge_iff {α : Type u} {β : Type v} (G : _root_.Graph α β)
-    (p : Σ w : V(G), Fin (4 - G.degree w.1)) (v : V(G)) (b : Bool) :
+    (p : Σ w : V(G), Fin (4 - G.degree w.val)) (v : V(G)) (b : Bool) :
     (doubledFourReg G).Inc (Sum.inr (Sum.inr p)) (v, b) ↔ p.1 = v := by
   rcases p with ⟨w, i⟩
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun hw ↦ ?_⟩
@@ -128,12 +131,12 @@ private lemma doubledFourReg_inc_bridge_iff {α : Type u} {β : Type v} (G : _ro
 
 private lemma doubledFourReg_degree_eq_four {α : Type u} {β : Type v} (G : _root_.Graph α β)
     [G.Loopless] [Finite V(G)] [Finite E(G)] (hΔ : ∀ v ∈ V(G), G.degree v ≤ 4)
-    (u : V(doubledFourReg G)) : (doubledFourReg G).degree u.1 = 4 := by
+    (u : V(doubledFourReg G)) : (doubledFourReg G).degree u.val = 4 := by
   classical
   have : Fintype V(G) := Fintype.ofFinite V(G)
   have : Fintype E(G) := Fintype.ofFinite E(G)
   let _ := doubledFourReg_loopless G
-  let E' := E(G) ⊕ E(G) ⊕ Σ w : V(G), Fin (4 - G.degree w.1)
+  let E' := E(G) ⊕ E(G) ⊕ Σ w : V(G), Fin (4 - G.degree w.val)
   rcases u with ⟨⟨v, b⟩, _⟩
   rw [_root_.Graph.degree_eq_incidenceCount, _root_.Graph.incidenceCount_def]
   have hcard_inc : ((doubledFourReg G).incidenceSet (v, b)).ncard =
@@ -143,20 +146,21 @@ private lemma doubledFourReg_degree_eq_four {α : Type u} {β : Type v} (G : _ro
     ext e
     rw [_root_.Graph.mem_incidenceSet, Finset.mem_coe, Finset.mem_filter]
     exact ⟨fun h ↦ ⟨Finset.mem_univ _, h⟩, And.right⟩
-  have hcard_G : (Finset.univ.filter fun e₀ : E(G) ↦ G.Inc e₀.1 v.1).card = G.degree v.1 := by
+  have hcard_G :
+      (Finset.univ.filter fun e₀ : E(G) ↦ G.Inc e₀.val v.val).card = G.degree v.val := by
     rw [_root_.Graph.degree_eq_incidenceCount, _root_.Graph.incidenceCount_def]
-    have hfinG : (G.incidenceSet v.1).Finite := (Set.toFinite E(G)).subset
-      (G.incidenceSet_subset_edgeSet v.1)
+    have hfinG : (G.incidenceSet v.val).Finite := (Set.toFinite E(G)).subset
+      (G.incidenceSet_subset_edgeSet v.val)
     rw [← hfinG.coe_toFinset, Set.ncard_coe_finset]
-    refine Finset.card_bij (fun e₀ _ ↦ e₀.1)
+    refine Finset.card_bij (fun e₀ _ ↦ e₀.val)
       (fun e₀ he₀ ↦ hfinG.mem_toFinset.mpr ((Finset.mem_filter.mp he₀).2))
       (fun _ _ _ _ h ↦ Subtype.ext h)
-      (fun e he ↦ ⟨⟨e, G.incidenceSet_subset_edgeSet v.1 (hfinG.mem_toFinset.mp he)⟩,
+      (fun e he ↦ ⟨⟨e, G.incidenceSet_subset_edgeSet v.val (hfinG.mem_toFinset.mp he)⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfinG.mem_toFinset.mp he⟩, rfl⟩)
   have hcard_bridge :
-      (Finset.univ.filter fun p : Σ w : V(G), Fin (4 - G.degree w.1) ↦ p.1 = v).card =
-        4 - G.degree v.1 := by
-    rw [← Fintype.card_fin (4 - G.degree v.1), ← Finset.card_univ]
+      (Finset.univ.filter fun p : Σ w : V(G), Fin (4 - G.degree w.val) ↦ p.1 = v).card =
+        4 - G.degree v.val := by
+    rw [← Fintype.card_fin (4 - G.degree v.val), ← Finset.card_univ]
     refine Finset.card_bij (fun p hp ↦ (Finset.mem_filter.mp hp).2 ▸ p.2)
       (fun _ _ ↦ Finset.mem_univ _)
       (by
@@ -167,9 +171,9 @@ private lemma doubledFourReg_degree_eq_four {α : Type u} {β : Type v} (G : _ro
       (fun i _ ↦ ⟨⟨v, i⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, rfl⟩)
   have hsplit :
       (Finset.univ.filter fun e : E' ↦ (doubledFourReg G).Inc e (v, b)).card =
-        (Finset.univ.filter fun e₀ : E(G) ↦ b = false ∧ G.Inc e₀.1 v.1).card +
-        ((Finset.univ.filter fun e₀ : E(G) ↦ b = true ∧ G.Inc e₀.1 v.1).card +
-          (Finset.univ.filter fun p : Σ w : V(G), Fin (4 - G.degree w.1) ↦ p.1 = v).card) := by
+        (Finset.univ.filter fun e₀ : E(G) ↦ b = false ∧ G.Inc e₀.val v.val).card +
+        ((Finset.univ.filter fun e₀ : E(G) ↦ b = true ∧ G.Inc e₀.val v.val).card +
+          (Finset.univ.filter fun p : Σ w : V(G), Fin (4 - G.degree w.val) ↦ p.1 = v).card) := by
     rw [Finset.card_filter]
     dsimp only [E']
     rw [Fintype.sum_sum_type, Fintype.sum_sum_type,
@@ -182,19 +186,21 @@ private lemma doubledFourReg_degree_eq_four {α : Type u} {β : Type v} (G : _ro
         exact doubledFourReg_inc_inr_inl_iff G e₀ v b
       · congr 1; ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         exact doubledFourReg_inc_bridge_iff G p v b
-  have hle4 : G.degree v.1 ≤ 4 := hΔ v.1 v.2
+  have hle4 : G.degree v.val ≤ 4 := hΔ v.val v.property
   rw [hcard_inc, hsplit, hcard_bridge]
   cases b
-  · have h0 : (Finset.univ.filter fun e₀ : E(G) ↦ (false : Bool) = true ∧ G.Inc e₀.1 v.1).card =
-        0 := by simp
-    have h1 : (Finset.univ.filter fun e₀ : E(G) ↦ (false : Bool) = false ∧ G.Inc e₀.1 v.1).card =
-        G.degree v.1 := by simpa using hcard_G
+  · have h0 : (Finset.univ.filter fun e₀ : E(G) ↦
+        (false : Bool) = true ∧ G.Inc e₀.val v.val).card = 0 := by simp
+    have h1 : (Finset.univ.filter fun e₀ : E(G) ↦
+        (false : Bool) = false ∧ G.Inc e₀.val v.val).card = G.degree v.val := by
+      simpa using hcard_G
     rw [h0, h1]
     omega
-  · have h0 : (Finset.univ.filter fun e₀ : E(G) ↦ (true : Bool) = false ∧ G.Inc e₀.1 v.1).card =
-        0 := by simp
-    have h1 : (Finset.univ.filter fun e₀ : E(G) ↦ (true : Bool) = true ∧ G.Inc e₀.1 v.1).card =
-        G.degree v.1 := by simpa using hcard_G
+  · have h0 : (Finset.univ.filter fun e₀ : E(G) ↦
+        (true : Bool) = false ∧ G.Inc e₀.val v.val).card = 0 := by simp
+    have h1 : (Finset.univ.filter fun e₀ : E(G) ↦
+        (true : Bool) = true ∧ G.Inc e₀.val v.val).card = G.degree v.val := by
+      simpa using hcard_G
     rw [h0, h1]
     omega
 
@@ -209,29 +215,29 @@ theorem exists_edgeColor_bool_ncard_le_two_of_degree_le_four
   let _ := doubledFourReg_loopless G
   have : Finite V(G') := inferInstanceAs (Finite (Set.univ : Set (V(G) × Bool)))
   have : Finite E(G') := inferInstanceAs
-    (Finite (Set.univ : Set (E(G) ⊕ E(G) ⊕ Σ w : V(G), Fin (4 - G.degree w.1))))
+    (Finite (Set.univ : Set (E(G) ⊕ E(G) ⊕ Σ w : V(G), Fin (4 - G.degree w.val))))
   obtain ⟨E, _, _, hE_union, hE_fac⟩ := _root_.Graph.isKFactorable_iff.mp
     (G'.isKFactorable_two_of_degree_eq_two_mul (k := 2) (doubledFourReg_degree_eq_four G hΔ))
   let c : β → Bool := fun e ↦ if he : e ∈ E(G) then decide (Sum.inl ⟨e, he⟩ ∈ E 1) else false
   refine ⟨c, fun v hv b ↦ ?_⟩
   let i : Fin 2 := if b then 1 else 0
   let v' : V(G') := ⟨(⟨v, hv⟩, false), Set.mem_univ _⟩
-  have hfac_deg : (G'.restrict (E i)).degree v'.1 = 2 :=
+  have hfac_deg : (G'.restrict (E i)).degree v'.val = 2 :=
     (_root_.Graph.isKFactor_iff_degree.mp (hE_fac i)).2 v'
-  have hloop_empty : ((G'.restrict (E i)).loopSet v'.1) = ∅ := by
+  have hloop_empty : ((G'.restrict (E i)).loopSet v'.val) = ∅ := by
     ext e
     simp only [_root_.Graph.mem_loopSet, Set.mem_empty_iff_false, iff_false]
     intro hl
-    exact G'.not_isLoopAt e v'.1 (hl.mono _root_.Graph.restrict_le)
-  have hfin_res : ((G'.restrict (E i)).incidenceSet v'.1).Finite := Set.toFinite _
-  have hncard_res : ((G'.restrict (E i)).incidenceSet v'.1).ncard = 2 := by
+    exact G'.not_isLoopAt e v'.val (hl.mono _root_.Graph.restrict_le)
+  have hfin_res : ((G'.restrict (E i)).incidenceSet v'.val).Finite := Set.toFinite _
+  have hncard_res : ((G'.restrict (E i)).incidenceSet v'.val).ncard = 2 := by
     have hd := (G'.restrict (E i)).degree_eq_ncard_add_ncard hfin_res
     rw [hloop_empty, Set.ncard_empty, add_zero] at hd
     exact hd.symm.trans hfac_deg
   by_cases hne : (G.incidenceSet v ∩ {e | c e = b}).Nonempty
   · obtain ⟨e₀, he₀⟩ := hne
     let d₀ : E(G) := ⟨e₀, G.incidenceSet_subset_edgeSet v he₀.1⟩
-    let f : β → E(G) ⊕ E(G) ⊕ Σ w : V(G), Fin (4 - G.degree w.1) := fun e ↦
+    let f : β → E(G) ⊕ E(G) ⊕ Σ w : V(G), Fin (4 - G.degree w.val) := fun e ↦
       if he : e ∈ E(G) then Sum.inl ⟨e, he⟩ else Sum.inl d₀
     have hinj : Set.InjOn f (G.incidenceSet v ∩ {e | c e = b}) := by
       intro e₁ he₁ e₂ he₂ heq
@@ -240,7 +246,7 @@ theorem exists_edgeColor_bool_ncard_le_two_of_degree_le_four
       simp only [f, h₁, h₂, ↓reduceDIte, Sum.inl.injEq, Subtype.ext_iff] at heq
       exact heq
     have hmaps : Set.MapsTo f (G.incidenceSet v ∩ {e | c e = b})
-        ((G'.restrict (E i)).incidenceSet v'.1) := by
+        ((G'.restrict (E i)).incidenceSet v'.val) := by
       intro e ⟨he_inc, he_col⟩
       have heE : e ∈ E(G) := G.incidenceSet_subset_edgeSet v he_inc
       simp only [f, heE, ↓reduceDIte, _root_.Graph.mem_incidenceSet, _root_.Graph.restrict_inc]

@@ -26,6 +26,11 @@ product spaces `WithLp 2 (H₁ × H₂)`, extending
 - `VariationalAnalysis.innerLimitingSubdiff_partial_subset`,
   `VariationalAnalysis.innerHorizonSubdiff_partial_subset`.
 - `VariationalAnalysis.exists_nontrivial_innerLimitingSubdiff_partial`.
+
+## References
+
+* Le Ngoc Kien, Nguyen Van Tuyen, Tran Van Nghi, *Directional Subdifferentials at Infinity and
+  Its Applications*, arXiv:2510.09179 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

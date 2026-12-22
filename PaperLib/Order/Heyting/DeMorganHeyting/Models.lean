@@ -47,6 +47,12 @@ with Heyting implication (`⇨`):
   `PaperLib.DeMorganHeytingAlgebra.exists_not_residuated_deMorganImp`,
   `PaperLib.DeMorganHeytingAlgebra.exists_himp_incomparable_deMorganImp`: separating theorems for
   non-Boolean complete De Morgan Heyting algebras and De Morgan implication.
+
+## References
+
+* Jouni Järvinen, Michiro Kondo, *Relational correspondences for L-fuzzy rough approximations
+  defined on De Morgan Heyting algebras*, arXiv:2307.16055 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

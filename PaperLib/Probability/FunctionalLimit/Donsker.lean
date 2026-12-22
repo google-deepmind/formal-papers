@@ -239,12 +239,12 @@ theorem ae_eval_zero_wienerMeasure (v : ℝ≥0) :
 /-- One-dimensional marginal of `wienerMeasure v` at `t : unitInterval`. -/
 theorem map_eval_wienerMeasure (v : ℝ≥0) (t : unitInterval) :
     (wienerMeasure v : Measure C(unitInterval, ℝ)).map (fun γ : C(unitInterval, ℝ) ↦ γ t) =
-      gaussianReal 0 (v * ⟨t.1, t.2.1⟩) :=
+      gaussianReal 0 (v * ⟨t.val, t.property.1⟩) :=
   (isWienerMeasure_wienerMeasure v).map_eval t
 
 /-- Under `wienerMeasure v`, `γ ↦ γ t` has Gaussian law `gaussianReal 0 (v * ⟨t.1, t.2.1⟩)`. -/
 theorem hasLaw_eval_wienerMeasure (v : ℝ≥0) (t : unitInterval) :
-    HasLaw (fun γ : C(unitInterval, ℝ) ↦ γ t) (gaussianReal 0 (v * ⟨t.1, t.2.1⟩))
+    HasLaw (fun γ : C(unitInterval, ℝ) ↦ γ t) (gaussianReal 0 (v * ⟨t.val, t.property.1⟩))
       (wienerMeasure v) :=
   (isWienerMeasure_wienerMeasure v).hasLaw_eval t
 

@@ -1354,7 +1354,7 @@ theorem markushevichBasis_isSchauderWith_one : markushevichBasis.IsSchauderWith 
 
 private lemma markushevichBasis_sum_apply (S : Finset ℕ) (c : ℕ → ℝ) (i : ℕ) :
     (∑ n ∈ S, c n • markushevichBasis n) i = if i ∈ S then c i else 0 := by
-  rw [coe_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   have hterm : ∀ n ∈ S, (c n • markushevichBasis n) i = if n = i then c n else 0 := fun n _ ↦ by
     rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, markushevichBasis_apply, single_apply]
     by_cases h : n = i

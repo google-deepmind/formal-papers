@@ -45,6 +45,11 @@ on $(0, \infty)$ for $a, c \in \mathbb{R}$, $\sigma > 0$, and $\lambda > 0$:
   `ProbabilityTheory.hasDerivAt_kummerGammaPosMom`, `ProbabilityTheory.kummerBetaMom_ode`,
   `ProbabilityTheory.kummerGammaNegMom_ode`, `ProbabilityTheory.kummerGammaPosMom_ode`,
   `ProbabilityTheory.kummer_inv_chain_rule`.
+
+## References
+
+* Platon Promyslov, *Smoothness of the survival probability in models with a random environment:
+  the annuity and mixed cases*, arXiv:2608.06565 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

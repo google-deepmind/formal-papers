@@ -40,6 +40,12 @@ concrete `[Nontrivial]` witnesses on $\mathbb{R}$.
 - `FuzzySet.exists_nontrivial_skorokhodDist_lt_supDist`,
   `FuzzySet.exists_nontrivial_continuous_zadehMap_fuzzySkorokhodSpace`: `[Nontrivial]` witnesses on
   $\mathbb{R}$.
+
+## References
+
+* Illych Alvarez, Antoni López-Martínez, Alfred Peris, *Recurrence in collective dynamics: From
+  the hyperspace to fuzzy dynamical systems*, arXiv:2406.15826 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -93,7 +99,7 @@ theorem orderIsoContinuous (ξ : unitInterval ≃o unitInterval) : Continuous ξ
             simp only [mem_preimage, mem_Ioi, Subtype.coe_lt_coe]
             change y < ξ α ↔ ξ.symm y < α
             exact ξ.symm_apply_lt.symm
-          rw [h_eq]; exact isOpen_Ioi.preimage continuous_subtype_val
+          rw [h_eq]; exact isOpen_Ioi.preimage continuous_subtypeVal
     · by_cases ha1 : 1 < a
       · have h_eq : (fun α ↦ (ξ α : ℝ)) ⁻¹' Iio a = univ :=
           eq_univ_of_forall fun α ↦ (unitInterval.le_one (ξ α)).trans_lt ha1
@@ -110,7 +116,7 @@ theorem orderIsoContinuous (ξ : unitInterval ≃o unitInterval) : Continuous ξ
             simp only [mem_preimage, mem_Iio, Subtype.coe_lt_coe]
             change ξ α < y ↔ α < ξ.symm y
             exact ξ.lt_symm_apply.symm
-          rw [h_eq]; exact isOpen_Iio.preimage continuous_subtype_val
+          rw [h_eq]; exact isOpen_Iio.preimage continuous_subtypeVal
   exact continuous_def.mp (hval.subtype_mk _) s hs
 
 /-- Equivalence between order automorphisms `unitInterval ≃o unitInterval` and strictly increasing
@@ -126,22 +132,22 @@ def orderIsoToHomeomorph :
        continuous_invFun := orderIsoContinuous ξ.symm },
      ξ.strictMono⟩
   invFun η :=
-    { toFun := η.1
-      invFun := η.1.symm
-      left_inv := η.1.left_inv
-      right_inv := η.1.right_inv
-      map_rel_iff' := η.2.le_iff_le }
+    { toFun := η.val
+      invFun := η.val.symm
+      left_inv := η.val.left_inv
+      right_inv := η.val.right_inv
+      map_rel_iff' := η.property.le_iff_le }
   left_inv _ := OrderIso.ext rfl
   right_inv _ := Subtype.ext (Homeomorph.ext fun _ ↦ rfl)
 
 /-- Forward evaluation of `orderIsoToHomeomorph`. -/
 @[simp, grind =] lemma orderIsoToHomeomorph_apply (ξ : unitInterval ≃o unitInterval)
-    (α : unitInterval) : (orderIsoToHomeomorph ξ).1 α = ξ α := rfl
+    (α : unitInterval) : (orderIsoToHomeomorph ξ).val α = ξ α := rfl
 
 /-- Inverse evaluation of `orderIsoToHomeomorph`. -/
 @[simp, grind =] lemma orderIsoToHomeomorph_symm_apply
     (ξ : {ξ : unitInterval ≃ₜ unitInterval // StrictMono ξ}) (α : unitInterval) :
-    (orderIsoToHomeomorph.symm ξ) α = ξ.1 α := rfl
+    (orderIsoToHomeomorph.symm ξ) α = ξ.val α := rfl
 
 namespace NormalFuzzySet
 
@@ -371,7 +377,7 @@ theorem skorokhodDist_eq_sInf (u v : NormalFuzzySet X) :
 `{ξ : unitInterval ≃ₜ unitInterval // StrictMono ξ}`. -/
 theorem skorokhodDist_eq_sInf_homeomorph (u v : NormalFuzzySet X) :
     skorokhodDist u v = sInf {ε : ℝ | ∃ ξ : {ξ : unitInterval ≃ₜ unitInterval // StrictMono ξ},
-      (∀ α : unitInterval, |(ξ.1 α : ℝ) - (α : ℝ)| ≤ ε) ∧
+      (∀ α : unitInterval, |(ξ.val α : ℝ) - (α : ℝ)| ≤ ε) ∧
         supDist u (v.compIso (orderIsoToHomeomorph.symm ξ)) ≤ ε} := by
   rw [skorokhodDist_eq_sInf]
   congr 1; ext ε
@@ -812,10 +818,10 @@ private lemma pwLinearFun_mem_unitInterval {k : ℕ} {t s : Fin (k + 2) → ℝ}
     div_pos (sub_pos.mpr (hs j.castSucc_lt_succ)) (sub_pos.mpr (ht j.castSucc_lt_succ))
   have hm_lo : 0 < Finset.univ.inf' Finset.univ_nonempty m :=
     (Finset.lt_inf'_iff Finset.univ_nonempty).mpr fun j _ ↦ hm_pos j
-  exact ⟨by linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht le_rfl x.2.2 x.2.1).1,
-      pwLinearFun_zero (s := s) ht0 ht, mul_nonneg hm_lo.le x.2.1],
-    by linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht x.2.1 le_rfl x.2.2).1,
-      pwLinearFun_one ht1 ht hs0 hs1, mul_nonneg hm_lo.le (sub_nonneg.mpr x.2.2)]⟩
+  exact ⟨by linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht le_rfl x.property.2 x.property.1).1,
+      pwLinearFun_zero (s := s) ht0 ht, mul_nonneg hm_lo.le x.property.1],
+    by linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht x.property.1 le_rfl x.property.2).1,
+      pwLinearFun_one ht1 ht hs0 hs1, mul_nonneg hm_lo.le (sub_nonneg.mpr x.property.2)]⟩
 
 private lemma pwLinearFun_strictMono {k : ℕ} {t s : Fin (k + 2) → ℝ}
     (ht0 : t 0 = 0) (ht1 : t (Fin.last (k + 1)) = 1) (ht : StrictMono t)
@@ -826,7 +832,7 @@ private lemma pwLinearFun_strictMono {k : ℕ} {t s : Fin (k + 2) → ℝ}
     div_pos (sub_pos.mpr (hs j.castSucc_lt_succ)) (sub_pos.mpr (ht j.castSucc_lt_succ))
   have hm_lo : 0 < Finset.univ.inf' Finset.univ_nonempty m :=
     (Finset.lt_inf'_iff Finset.univ_nonempty).mpr fun j _ ↦ hm_pos j
-  linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht a.2.1 b.2.2 hab.le).1,
+  linarith [(pwLinearFun_sub_bds (s := s) ht0 ht1 ht a.property.1 b.property.2 hab.le).1,
     mul_pos hm_lo (sub_pos.mpr hab)]
 
 private lemma pwLinearFun_bijective {k : ℕ} {t s : Fin (k + 2) → ℝ}
@@ -842,7 +848,7 @@ private lemma pwLinearFun_bijective {k : ℕ} {t s : Fin (k + 2) → ℝ}
   have hiv : (y : ℝ) ∈ Set.Icc (pwLinearFun t s ((0 : unitInterval) : ℝ))
       (pwLinearFun t s ((1 : unitInterval) : ℝ)) := by simp [h0, h1]
   obtain ⟨x, _, hx⟩ := intermediate_value_Icc (zero_le_one : (0 : unitInterval) ≤ 1)
-    ((continuous_pwLinearFun t s).comp continuous_subtype_val).continuousOn hiv
+    ((continuous_pwLinearFun t s).comp continuous_subtypeVal).continuousOn hiv
   exact ⟨x, Subtype.ext hx⟩
 
 /-- Piecewise-linear order automorphism of `unitInterval` mapping strictly increasing knots
@@ -900,7 +906,8 @@ theorem pwLinearOrderIso_sub_bds {k : ℕ} {t s : Fin (k + 2) → ℝ}
     let m : Fin (k + 1) → ℝ := fun j ↦ (s j.succ - s j.castSucc) / (t j.succ - t j.castSucc)
     (Finset.univ.inf' Finset.univ_nonempty m) * ((b : ℝ) - (a : ℝ)) ≤ (ξ b : ℝ) - (ξ a : ℝ) ∧
       (ξ b : ℝ) - (ξ a : ℝ) ≤ (Finset.univ.sup' Finset.univ_nonempty m) * ((b : ℝ) - (a : ℝ)) := by
-  simpa only [pwLinearOrderIso_coe] using pwLinearFun_sub_bds ht0 ht1 ht a.2.1 b.2.2 hab
+  simpa only [pwLinearOrderIso_coe] using pwLinearFun_sub_bds ht0 ht1 ht a.property.1 b.property.2
+      hab
 
 private lemma exists_mem_Icc_node {k : ℕ} {t : Fin (k + 2) → ℝ} (ht0 : t 0 = 0)
     (ht1 : t (Fin.last (k + 1)) = 1) (ht : StrictMono t) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
@@ -931,7 +938,7 @@ theorem timeIsoDist_pwLinearOrderIso_le {k : ℕ} {t s : Fin (k + 2) → ℝ}
     timeIsoDist (pwLinearOrderIso ht0 ht1 ht hs0 hs1 hs) ≤ r := by
   refine timeIsoDist_le fun x ↦ ?_
   rw [pwLinearOrderIso_coe]
-  obtain ⟨i, hxi1, hxi2⟩ := exists_mem_Icc_node ht0 ht1 ht x.2.1 x.2.2
+  obtain ⟨i, hxi1, hxi2⟩ := exists_mem_Icc_node ht0 ht1 ht x.property.1 x.property.2
   let m : ℝ := (s i.succ - s i.castSucc) / (t i.succ - t i.castSucc)
   let F : Fin (k + 2) → ℝ := fun q ↦
     if q ≤ i.castSucc then s q else s i.castSucc + m * ((x : ℝ) - t i.castSucc)
@@ -1098,17 +1105,17 @@ instance FuzzySkorokhodSpace.instSeparableSpace {X : Type*} [MetricSpace X] [Sep
       (Fin (k + 1) → ℕ)
     let mkDense : P → FuzzySkorokhodSpace X := fun ⟨k, q, idx⟩ ↦
       let αq : Fin (k + 1) → unitInterval := fun i ↦
-        ⟨(q.1 i.succ : ℝ),
-          by have h0 := q.2.2.2 (show (0 : Fin (k + 2)) < i.succ from Fin.succ_pos i)
-             rw [q.2.1] at h0; exact (Rat.cast_pos.mpr h0).le,
-          by have h1 := q.2.2.2.monotone (Fin.le_last i.succ)
-             rw [q.2.2.1] at h1; exact_mod_cast h1⟩
+        ⟨(q.val i.succ : ℝ),
+          by have h0 := q.property.2.2 (show (0 : Fin (k + 2)) < i.succ from Fin.succ_pos i)
+             rw [q.property.1] at h0; exact (Rat.cast_pos.mpr h0).le,
+          by have h1 := q.property.2.2.monotone (Fin.le_last i.succ)
+             rw [q.property.2.1] at h1; exact_mod_cast h1⟩
       have hpos : ∀ i : Fin (k + 1), 0 < αq i := fun i ↦ by
         rw [← unitInterval.coe_pos]
-        have h0 := q.2.2.2 (show (0 : Fin (k + 2)) < i.succ from Fin.succ_pos i)
-        rw [q.2.1] at h0; exact Rat.cast_pos.mpr h0
+        have h0 := q.property.2.2 (show (0 : Fin (k + 2)) < i.succ from Fin.succ_pos i)
+        rw [q.property.1] at h0; exact Rat.cast_pos.mpr h0
       have htop : ∃ i : Fin (k + 1), αq i = 1 :=
-        ⟨Fin.last k, Subtype.ext (by simp [αq, Fin.succ_last, q.2.2.1])⟩
+        ⟨Fin.last k, Subtype.ext (by simp [αq, Fin.succ_last, q.property.2.1])⟩
       FuzzySkorokhodSpace.ofNormal (NormalFuzzySet.maxWeighted (Nat.succ_pos k) αq hpos htop
         fun i ↦ K_seq (idx i))
     refine ⟨Set.range mkDense, Set.countable_range mkDense, ?_⟩

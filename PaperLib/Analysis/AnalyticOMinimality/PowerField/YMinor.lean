@@ -93,12 +93,12 @@ theorem matrix_col_mem_span_of_minors_zero {ι₁ ι₂ : Type*} {r : ℕ}
     rw [h1, h2, hSu, sub_self]
   have hB_det : B.det = (B (Fin.last r) (Fin.last r)) * S.det := by
     rw [Matrix.det_succ_column B (Fin.last r), Fin.sum_univ_castSucc]
-    have hsum0 : (∑ i : Fin r, (-1 : ℝ) ^ (i.castSucc.1 + (Fin.last r).1) *
+    have hsum0 : (∑ i : Fin r, (-1 : ℝ) ^ (i.castSucc.val + (Fin.last r).val) *
         B i.castSucc (Fin.last r) *
         (B.submatrix i.castSucc.succAbove (Fin.last r).succAbove).det) = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by rw [hB_last_cast i, mul_zero, zero_mul]
     rw [hsum0, zero_add]
-    have hsign : (-1 : ℝ) ^ ((Fin.last r).1 + (Fin.last r).1) = 1 := by
+    have hsign : (-1 : ℝ) ^ ((Fin.last r).val + (Fin.last r).val) = 1 := by
       rw [← two_mul, pow_mul]; norm_num
     have hsub : B.submatrix (Fin.last r).succAbove (Fin.last r).succAbove = S := by
       ext a b
@@ -220,7 +220,7 @@ theorem not_surjective_xCoord_ker_of_all_yMinors_zero {n m c : ℕ}
     (hfull : ∃ colEmb : Fin c → Fin (n + m), (J.submatrix id colEmb).det ≠ 0)
     (hy0 : ∀ colEmb : Fin c → Fin m,
       (J.submatrix id (fun b ↦ Fin.natAdd n (colEmb b))).det = 0) :
-    ¬ Function.Surjective (fun v : {v : Fin (n + m) → ℝ // J *ᵥ v = 0} ↦ xCoord v.1) := by
+    ¬ Function.Surjective (fun v : {v : Fin (n + m) → ℝ // J *ᵥ v = 0} ↦ xCoord v.val) := by
   classical
   intro hsurj
   obtain ⟨colEmb, hdet⟩ := hfull
@@ -468,7 +468,7 @@ theorem exists_coordEquiv_extend_yCols {n m s c d r : ℕ} (exps : Fin s → ℝ
   have hSfin_mem : ∀ w, w ∈ Sfin ↔ w ∈ B := fun w ↦ hB_fin.mem_toFinset
   have hSfin_li : LinearIndependent ℝ (Subtype.val : {w // w ∈ Sfin} → Fin c → ℝ) := by
     have hEq : (Subtype.val : {w // w ∈ Sfin} → Fin c → ℝ) =
-        (Subtype.val : B → Fin c → ℝ) ∘ fun w ↦ ⟨w.1, (hSfin_mem w.1).mp w.2⟩ := rfl
+        (Subtype.val : B → Fin c → ℝ) ∘ fun w ↦ ⟨w.val, (hSfin_mem w.val).mp w.property⟩ := rfl
     rw [hEq]
     exact hB_li.comp _ (fun x y h ↦ Subtype.ext (congrArg (Subtype.val : B → _) h))
   have hSfin_span :
@@ -484,17 +484,17 @@ theorem exists_coordEquiv_extend_yCols {n m s c d r : ℕ} (exps : Fin s → ℝ
     exact h1.symm
   let eB : Fin c ≃ {w // w ∈ Sfin} := (finCongr hcard.symm).trans (Fintype.equivFin _).symm
   let pickCoord : {w // w ∈ Sfin} → Fin (n + m) := fun w ↦
-    if h : ∃ b : Fin r, yPiv b = w.1 then Fin.natAdd n (colEmb h.choose)
-    else Fin.castAdd m ((Or.resolve_left (hBt ((hSfin_mem w.1).mp w.2)) h).choose)
-  have hpick_col : ∀ w : {w // w ∈ Sfin}, colVec (pickCoord w) = w.1 := by
+    if h : ∃ b : Fin r, yPiv b = w.val then Fin.natAdd n (colEmb h.choose)
+    else Fin.castAdd m ((Or.resolve_left (hBt ((hSfin_mem w.val).mp w.property)) h).choose)
+  have hpick_col : ∀ w : {w // w ∈ Sfin}, colVec (pickCoord w) = w.val := by
     intro w
     dsimp only [pickCoord]
     split_ifs with h
     · exact h.choose_spec
-    · exact (Or.resolve_left (hBt ((hSfin_mem w.1).mp w.2)) h).choose_spec
+    · exact (Or.resolve_left (hBt ((hSfin_mem w.val).mp w.property)) h).choose_spec
   let dep : Fin c → Fin (n + m) := fun k ↦ pickCoord (eB k)
   have hdep_inj : Function.Injective dep := fun k₁ k₂ hk ↦ by
-    have h1 : (eB k₁).1 = (eB k₂).1 := by
+    have h1 : (eB k₁).val = (eB k₂).val := by
       rw [← hpick_col (eB k₁), ← hpick_col (eB k₂)]
       exact congrArg colVec hk
     exact eB.injective (Subtype.ext h1)
@@ -530,14 +530,14 @@ theorem exists_coordEquiv_extend_yCols {n m s c d r : ℕ} (exps : Fin s → ℝ
       rw [jacDetPoly_def, evalPowerPolyVec_det, hsub] at hdet0
       exact hdet0
     obtain ⟨w, hw_ne, hJw⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hmat
-    have hlin : ∑ k : Fin c, w k • (eB k).1 = 0 := by
+    have hlin : ∑ k : Fin c, w k • (eB k).val = 0 := by
       ext row
       have hrow := congrFun hJw row
       simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, Pi.zero_apply] at hrow
       rw [Finset.sum_apply, Pi.zero_apply, ← hrow]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [Pi.smul_apply, smul_eq_mul, ← hpick_col (eB k), mul_comm]
-    have hli_eB : LinearIndependent ℝ (fun k : Fin c ↦ (eB k).1) :=
+    have hli_eB : LinearIndependent ℝ (fun k : Fin c ↦ (eB k).val) :=
       hSfin_li.comp eB eB.injective
     exact hw_ne (funext fun k ↦ (Fintype.linearIndependent_iff.mp hli_eB w hlin) k)
   · intro b
@@ -572,7 +572,7 @@ theorem exists_coordEquiv_extend_yCols {n m s c d r : ℕ} (exps : Fin s → ℝ
     push Not at hnot_all
     obtain ⟨j, hj⟩ := hnot_all
     refine ⟨eFree.symm ⟨Fin.natAdd n j, hj⟩, j, ?_⟩
-    change (eFree (eFree.symm ⟨Fin.natAdd n j, hj⟩)).1 = Fin.natAdd n j
+    change (eFree (eFree.symm ⟨Fin.natAdd n j, hj⟩)).val = Fin.natAdd n j
     rw [Equiv.apply_symm_apply]
 
 /-- When `e'` puts all `r` pivot `y`-columns into `Sum.inl` and all `(r + 1) × (r + 1)` `y`-minors

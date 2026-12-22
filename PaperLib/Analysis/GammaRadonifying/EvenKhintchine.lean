@@ -315,12 +315,12 @@ private lemma nck_even_moment_step_of_finiteRank {ι : Type*} [Fintype ι]
           else 0 := by
       let M_idx := ι × (Fin r → ι × ι) × (Fin (m - 1 - r) → ι × ι)
       let toF (p : M_idx) : Fin m → ι × ι := fun l ↦
-        (if h0 : l.1 = 0 then p.1
-          else if hle : l.1 ≤ r then (p.2.1 ⟨l.1 - 1, by omega⟩).2
-          else (p.2.2 ⟨l.1 - r - 1, by omega⟩).1,
-         if hlt : l.1 < r then (p.2.1 ⟨l.1, hlt⟩).1
-          else if heq : l.1 = r then p.1
-          else (p.2.2 ⟨l.1 - r - 1, by omega⟩).2)
+        (if h0 : l.val = 0 then p.1
+          else if hle : l.val ≤ r then (p.2.1 ⟨l.val - 1, by omega⟩).2
+          else (p.2.2 ⟨l.val - r - 1, by omega⟩).1,
+         if hlt : l.val < r then (p.2.1 ⟨l.val, hlt⟩).1
+          else if heq : l.val = r then p.1
+          else (p.2.2 ⟨l.val - r - 1, by omega⟩).2)
       have hqr_sum :
           (qr g).operatorTrace =
             ∑ p : M_idx,
@@ -396,36 +396,36 @@ private lemma nck_even_moment_step_of_finiteRank {ι : Type*} [Fintype ι]
               ((List.ofFn fun l : Fin r ↦
                 (x (p.2.1 l).1).comp (adjoint (x (p.2.1 l).2))).prod)).comp (x p.1)) =
             (List.ofFn fun l : Fin (r + 1) ↦
-              (adjoint (x (toF p ⟨l.1, by omega⟩).1)).comp
-                (x (toF p ⟨l.1, by omega⟩).2)).prod := by
+              (adjoint (x (toF p ⟨l.val, by omega⟩).1)).comp
+                (x (toF p ⟨l.val, by omega⟩).2)).prod := by
           have htelescope (k : ℕ) (a : ι) (b : ι) (u : Fin k → ι × ι) :
               ((adjoint (x a)).comp
                 ((List.ofFn fun l : Fin k ↦ (x (u l).1).comp (adjoint (x (u l).2))).prod)).comp
                 (x b) =
               (List.ofFn fun l : Fin (k + 1) ↦
-                (adjoint (x (if h0 : l.1 = 0 then a else (u ⟨l.1 - 1, by omega⟩).2))).comp
-                  (x (if hlt : l.1 < k then (u ⟨l.1, hlt⟩).1 else b))).prod := by
+                (adjoint (x (if h0 : l.val = 0 then a else (u ⟨l.val - 1, by omega⟩).2))).comp
+                  (x (if hlt : l.val < k then (u ⟨l.val, hlt⟩).1 else b))).prod := by
             induction k generalizing a with
             | zero => simp [ContinuousLinearMap.one_def, ContinuousLinearMap.mul_def]
             | succ k ih =>
               rw [List.ofFn_succ, List.prod_cons, List.ofFn_succ, List.prod_cons]
               have hhead :
-                  (adjoint (x (if h0 : ((0 : Fin (k + 2)).1) = 0 then a else
-                    (u ⟨(0 : Fin (k + 2)).1 - 1, by omega⟩).2))).comp
-                  (x (if hlt : (0 : Fin (k + 2)).1 < k + 1 then
-                    (u ⟨(0 : Fin (k + 2)).1, hlt⟩).1 else b)) =
+                  (adjoint (x (if h0 : ((0 : Fin (k + 2)).val) = 0 then a else
+                    (u ⟨(0 : Fin (k + 2)).val - 1, by omega⟩).2))).comp
+                  (x (if hlt : (0 : Fin (k + 2)).val < k + 1 then
+                    (u ⟨(0 : Fin (k + 2)).val, hlt⟩).1 else b)) =
                   (adjoint (x a)).comp (x (u 0).1) := by
                 simp only [Fin.val_zero]
                 rfl
               have htail :
                   (List.ofFn fun i : Fin (k + 1) ↦
-                    (adjoint (x (if h0 : i.succ.1 = 0 then a else
-                      (u ⟨i.succ.1 - 1, by omega⟩).2))).comp
-                    (x (if hlt : i.succ.1 < k + 1 then (u ⟨i.succ.1, hlt⟩).1 else b))) =
+                    (adjoint (x (if h0 : i.succ.val = 0 then a else
+                      (u ⟨i.succ.val - 1, by omega⟩).2))).comp
+                    (x (if hlt : i.succ.val < k + 1 then (u ⟨i.succ.val, hlt⟩).1 else b))) =
                   (List.ofFn fun l : Fin (k + 1) ↦
-                    (adjoint (x (if h0 : l.1 = 0 then (u 0).2 else
-                      (u (Fin.succ ⟨l.1 - 1, by omega⟩)).2))).comp
-                    (x (if hlt : l.1 < k then (u (Fin.succ ⟨l.1, hlt⟩)).1 else b))) := by
+                    (adjoint (x (if h0 : l.val = 0 then (u 0).2 else
+                      (u (Fin.succ ⟨l.val - 1, by omega⟩)).2))).comp
+                    (x (if hlt : l.val < k then (u (Fin.succ ⟨l.val, hlt⟩)).1 else b))) := by
                 refine List.ext_getElem (by simp) fun n h1 h2 ↦ ?_
                 simp only [List.getElem_ofFn, Fin.val_succ]
                 congr 2
@@ -460,8 +460,8 @@ private lemma nck_even_moment_step_of_finiteRank {ι : Type*} [Fintype ι]
         have hW_split :
             W (toF p) =
               ((List.ofFn fun l : Fin (r + 1) ↦
-                (adjoint (x (toF p ⟨l.1, by omega⟩).1)).comp
-                  (x (toF p ⟨l.1, by omega⟩).2)).prod).comp
+                (adjoint (x (toF p ⟨l.val, by omega⟩).1)).comp
+                  (x (toF p ⟨l.val, by omega⟩).2)).prod).comp
               ((List.ofFn fun l : Fin (m - 1 - r) ↦
                 (adjoint (x (p.2.2 l).1)).comp (x (p.2.2 l).2)).prod) := by
           dsimp only [W]
@@ -469,8 +469,8 @@ private lemma nck_even_moment_step_of_finiteRank {ι : Type*} [Fintype ι]
               (List.ofFn fun l : Fin m ↦
                 (adjoint (x (toF p l).1)).comp (x (toF p l).2)) =
               (List.ofFn fun l : Fin (r + 1) ↦
-                (adjoint (x (toF p ⟨l.1, by omega⟩).1)).comp
-                  (x (toF p ⟨l.1, by omega⟩).2)) ++
+                (adjoint (x (toF p ⟨l.val, by omega⟩).1)).comp
+                  (x (toF p ⟨l.val, by omega⟩).2)) ++
               (List.ofFn fun l : Fin (m - 1 - r) ↦
                 (adjoint (x (p.2.2 l).1)).comp (x (p.2.2 l).2)) := by
             refine List.ext_getElem (by simp; omega) fun n h1 h2 ↦ ?_
@@ -504,15 +504,15 @@ private lemma nck_even_moment_step_of_finiteRank {ι : Type*} [Fintype ι]
             have hX_eq : X =
                 ((adjoint (x (p.2.2 ⟨0, by omega⟩).1)).comp (x (p.2.2 ⟨0, by omega⟩).2)).comp
                   ((List.ofFn fun l : Fin k ↦
-                    (adjoint (x (p.2.2 ⟨l.1 + 1, by omega⟩).1)).comp
-                      (x (p.2.2 ⟨l.1 + 1, by omega⟩).2)).prod) := by
+                    (adjoint (x (p.2.2 ⟨l.val + 1, by omega⟩).1)).comp
+                      (x (p.2.2 ⟨l.val + 1, by omega⟩).2)).prod) := by
               dsimp only [X]
               have hlist : (List.ofFn fun l : Fin (m - 1 - r) ↦
                   (adjoint (x (p.2.2 l).1)).comp (x (p.2.2 l).2)) =
                   ((adjoint (x (p.2.2 ⟨0, by omega⟩).1)).comp (x (p.2.2 ⟨0, by omega⟩).2)) ::
                   (List.ofFn fun l : Fin k ↦
-                    (adjoint (x (p.2.2 ⟨l.1 + 1, by omega⟩).1)).comp
-                      (x (p.2.2 ⟨l.1 + 1, by omega⟩).2)) := by
+                    (adjoint (x (p.2.2 ⟨l.val + 1, by omega⟩).1)).comp
+                      (x (p.2.2 ⟨l.val + 1, by omega⟩).2)) := by
                 refine List.ext_getElem (by simp; omega) fun n h1 h2 ↦ ?_
                 cases n with
                 | zero => simp
@@ -522,15 +522,15 @@ private lemma nck_even_moment_step_of_finiteRank {ι : Type*} [Fintype ι]
                 LinearMap.range (((adjoint (x (p.2.2 ⟨0, by omega⟩).1)).comp
                   (x (p.2.2 ⟨0, by omega⟩).2)).comp
                   ((List.ofFn fun l : Fin k ↦
-                    (adjoint (x (p.2.2 ⟨l.1 + 1, by omega⟩).1)).comp
-                      (x (p.2.2 ⟨l.1 + 1, by omega⟩).2)).prod) : K →ₗ[ℂ] K) := by
+                    (adjoint (x (p.2.2 ⟨l.val + 1, by omega⟩).1)).comp
+                      (x (p.2.2 ⟨l.val + 1, by omega⟩).2)).prod) : K →ₗ[ℂ] K) := by
               rw [← hX_eq]
             have : FiniteDimensional ℂ (LinearMap.range
                 (((adjoint (x (p.2.2 ⟨0, by omega⟩).1)).comp
                   (x (p.2.2 ⟨0, by omega⟩).2)).comp
                   ((List.ofFn fun l : Fin k ↦
-                    (adjoint (x (p.2.2 ⟨l.1 + 1, by omega⟩).1)).comp
-                      (x (p.2.2 ⟨l.1 + 1, by omega⟩).2)).prod) : K →ₗ[ℂ] K)) :=
+                    (adjoint (x (p.2.2 ⟨l.val + 1, by omega⟩).1)).comp
+                      (x (p.2.2 ⟨l.val + 1, by omega⟩).2)).prod) : K →ₗ[ℂ] K)) :=
               finite_range_comp_left (finite_range_comp_left (finite_range_adjoint_even (hx _)))
             exact Submodule.finiteDimensional_of_le hle
           have hY_fin : Module.Finite ℂ (LinearMap.range (Y : K →ₗ[ℂ] K)) :=
@@ -556,24 +556,24 @@ private lemma nck_even_moment_step_of_finiteRank {ι : Type*} [Fintype ι]
           let e_pos : Sum (Fin (m - 1 - r)) (Fin r) ≃
               {l : Fin m // l ∈ (Finset.univ : Finset (Fin m)).erase ⟨r, hr_lt⟩} :=
             { toFun := fun s ↦ match s with
-                | Sum.inl k => ⟨⟨r + 1 + k.1, by omega⟩, by simp [Fin.ext_iff]; omega⟩
-                | Sum.inr k => ⟨⟨k.1, by omega⟩, by simp [Fin.ext_iff]; omega⟩
+                | Sum.inl k => ⟨⟨r + 1 + k.val, by omega⟩, by simp [Fin.ext_iff]; omega⟩
+                | Sum.inr k => ⟨⟨k.val, by omega⟩, by simp [Fin.ext_iff]; omega⟩
               invFun := fun ⟨l, hl⟩ ↦
-                if hlt : l.1 < r then Sum.inr ⟨l.1, hlt⟩
-                else Sum.inl ⟨l.1 - r - 1, by
-                  have hne : l.1 ≠ r := fun h ↦
+                if hlt : l.val < r then Sum.inr ⟨l.val, hlt⟩
+                else Sum.inl ⟨l.val - r - 1, by
+                  have hne : l.val ≠ r := fun h ↦
                     (Finset.mem_erase.1 hl).1 (Fin.ext h)
                   omega⟩
               left_inv := fun s ↦ by
                 cases s with
                 | inl k =>
-                  have h1 : ¬ r + 1 + k.1 < r := by omega
+                  have h1 : ¬ r + 1 + k.val < r := by omega
                   simp only [h1, ↓reduceDIte, Sum.inl.injEq, Fin.ext_iff]
                   omega
-                | inr k => simp [k.2]
+                | inr k => simp [k.isLt]
               right_inv := fun ⟨l, hl⟩ ↦ by
-                have hne : l.1 ≠ r := fun h ↦ (Finset.mem_erase.1 hl).1 (Fin.ext h)
-                by_cases hlt : l.1 < r
+                have hne : l.val ≠ r := fun h ↦ (Finset.mem_erase.1 hl).1 (Fin.ext h)
+                by_cases hlt : l.val < r
                 · simp [hlt]
                 · simp only [hlt, ↓reduceDIte, Subtype.mk.injEq, Fin.ext_iff]; omega }
           let f_pos : Sum (Fin (m - 1 - r)) (Fin r) → ℂ := fun s ↦
@@ -588,13 +588,13 @@ private lemma nck_even_moment_step_of_finiteRank {ι : Type*} [Fintype ι]
           cases s with
           | inl k =>
             dsimp only [f_pos, Sum.elim_inl, e_pos, Equiv.coe_fn_mk, toF]
-            have h1 : ¬ r + 1 + k.1 < r := by omega
-            have h2 : r + 1 + k.1 ≠ r := by omega
-            have h3 : r + 1 + k.1 - r - 1 = k.1 := by omega
+            have h1 : ¬ r + 1 + k.val < r := by omega
+            have h2 : r + 1 + k.val ≠ r := by omega
+            have h3 : r + 1 + k.val - r - 1 = k.val := by omega
             simp [h1, h2, h3]
           | inr k =>
             dsimp only [f_pos, Sum.elim_inr, e_pos, Equiv.coe_fn_mk, toF]
-            simp [k.2]
+            simp [k.isLt]
         have hconj :
             (∏ l : Fin (m - 1 - r), conj (circGauss g (p.2.2 l).1)) *
               (∏ l : Fin r, conj (circGauss g (p.2.1 l).2)) =
@@ -603,25 +603,25 @@ private lemma nck_even_moment_step_of_finiteRank {ι : Type*} [Fintype ι]
           let e_conj : Sum (Fin (m - 1 - r)) (Fin r) ≃
               {l : Fin m // l ∈ (Finset.univ : Finset (Fin m)).erase z0} :=
             { toFun := fun s ↦ match s with
-                | Sum.inl k => ⟨⟨r + 1 + k.1, by omega⟩, by simp [z0, Fin.ext_iff]⟩
-                | Sum.inr k => ⟨⟨k.1 + 1, by omega⟩, by simp [z0, Fin.ext_iff]⟩
+                | Sum.inl k => ⟨⟨r + 1 + k.val, by omega⟩, by simp [z0, Fin.ext_iff]⟩
+                | Sum.inr k => ⟨⟨k.val + 1, by omega⟩, by simp [z0, Fin.ext_iff]⟩
               invFun := fun ⟨l, hl⟩ ↦
-                if hle : l.1 ≤ r then Sum.inr ⟨l.1 - 1, by
-                  have hne : l.1 ≠ 0 := fun h ↦ (Finset.mem_erase.1 hl).1 (Fin.ext h)
+                if hle : l.val ≤ r then Sum.inr ⟨l.val - 1, by
+                  have hne : l.val ≠ 0 := fun h ↦ (Finset.mem_erase.1 hl).1 (Fin.ext h)
                   omega⟩
-                else Sum.inl ⟨l.1 - r - 1, by omega⟩
+                else Sum.inl ⟨l.val - r - 1, by omega⟩
               left_inv := fun s ↦ by
                 cases s with
                 | inl k =>
-                  have h1 : ¬ r + 1 + k.1 ≤ r := by omega
+                  have h1 : ¬ r + 1 + k.val ≤ r := by omega
                   simp only [h1, ↓reduceDIte, Sum.inl.injEq, Fin.ext_iff]
                   omega
                 | inr k =>
-                  have h1 : k.1 + 1 ≤ r := by omega
+                  have h1 : k.val + 1 ≤ r := by omega
                   simp [h1]
               right_inv := fun ⟨l, hl⟩ ↦ by
-                have hne : l.1 ≠ 0 := fun h ↦ (Finset.mem_erase.1 hl).1 (Fin.ext h)
-                by_cases hle : l.1 ≤ r
+                have hne : l.val ≠ 0 := fun h ↦ (Finset.mem_erase.1 hl).1 (Fin.ext h)
+                by_cases hle : l.val ≤ r
                 · simp only [hle, ↓reduceDIte, Subtype.mk.injEq, Fin.ext_iff]; omega
                 · simp only [hle, ↓reduceDIte, Subtype.mk.injEq, Fin.ext_iff]; omega }
           let f_conj : Sum (Fin (m - 1 - r)) (Fin r) → ℂ := fun s ↦
@@ -636,62 +636,62 @@ private lemma nck_even_moment_step_of_finiteRank {ι : Type*} [Fintype ι]
           cases s with
           | inl k =>
             dsimp only [f_conj, Sum.elim_inl, e_conj, Equiv.coe_fn_mk, toF]
-            have h2 : ¬ r + 1 + k.1 ≤ r := by omega
-            have h3 : r + 1 + k.1 - r - 1 = k.1 := by omega
+            have h2 : ¬ r + 1 + k.val ≤ r := by omega
+            have h3 : r + 1 + k.val - r - 1 = k.val := by omega
             simp [h2, h3]
           | inr k =>
             dsimp only [f_conj, Sum.elim_inr, e_conj, Equiv.coe_fn_mk, toF]
-            have h2 : k.1 + 1 ≤ r := by omega
+            have h2 : k.val + 1 ≤ r := by omega
             simp [h2]
         rw [← hpos, ← hconj]; ring
       let eIdx : M_idx ≃ {f : Fin m → ι × ι // (f z0).1 = (f ⟨r, hr_lt⟩).2} :=
         { toFun := fun p ↦ ⟨toF p, by simp [toF, z0]⟩
           invFun := fun ⟨f, _⟩ ↦
             ((f z0).1,
-             fun l : Fin r ↦ ((f ⟨l.1, by omega⟩).2, (f ⟨l.1 + 1, by omega⟩).1),
-             fun l : Fin (m - 1 - r) ↦ f ⟨r + 1 + l.1, by omega⟩)
+             fun l : Fin r ↦ ((f ⟨l.val, by omega⟩).2, (f ⟨l.val + 1, by omega⟩).1),
+             fun l : Fin (m - 1 - r) ↦ f ⟨r + 1 + l.val, by omega⟩)
           left_inv := fun ⟨j, u, v⟩ ↦ by
             refine Prod.ext (by simp [toF, z0]) (Prod.ext ?_ ?_)
             · ext l
-              · simp [toF, l.2]
-              · have h2 : l.1 + 1 ≤ r := by omega
+              · simp [toF, l.isLt]
+              · have h2 : l.val + 1 ≤ r := by omega
                 simp [toF, h2]
             · ext l
-              · have h2 : ¬ r + 1 + l.1 ≤ r := by omega
-                have h3 : r + 1 + l.1 - r - 1 = l.1 := by omega
+              · have h2 : ¬ r + 1 + l.val ≤ r := by omega
+                have h3 : r + 1 + l.val - r - 1 = l.val := by omega
                 simp [toF, h2, h3]
-              · have h1 : ¬ r + 1 + l.1 < r := by omega
-                have h2 : r + 1 + l.1 ≠ r := by omega
-                have h3 : r + 1 + l.1 - r - 1 = l.1 := by omega
+              · have h1 : ¬ r + 1 + l.val < r := by omega
+                have h2 : r + 1 + l.val ≠ r := by omega
+                have h3 : r + 1 + l.val - r - 1 = l.val := by omega
                 simp [toF, h1, h2, h3]
           right_inv := fun ⟨f, hf⟩ ↦ by
             refine Subtype.ext (funext fun l ↦ Prod.ext ?_ ?_)
             · dsimp only [toF]
-              by_cases h0 : l.1 = 0
+              by_cases h0 : l.val = 0
               · rw [dite_eq_left h0]
                 have hl : z0 = l := Fin.ext h0.symm
                 rw [hl]
               · rw [dite_eq_right h0]
-                by_cases hle : l.1 ≤ r
+                by_cases hle : l.val ≤ r
                 · rw [dite_eq_left hle]
-                  have hl : (⟨(⟨l.1 - 1, by omega⟩ : Fin r).1 + 1, by omega⟩ : Fin m) = l := by
+                  have hl : (⟨(⟨l.val - 1, by omega⟩ : Fin r).val + 1, by omega⟩ : Fin m) = l := by
                     apply Fin.ext; dsimp; omega
                   rw [hl]
                 · rw [dite_eq_right hle]
-                  have hl : (⟨r + 1 + (⟨l.1 - r - 1, by omega⟩ : Fin (m - 1 - r)).1,
+                  have hl : (⟨r + 1 + (⟨l.val - r - 1, by omega⟩ : Fin (m - 1 - r)).val,
                       by omega⟩ : Fin m) = l := by
                     apply Fin.ext; dsimp; omega
                   rw [hl]
             · dsimp only [toF]
-              by_cases hlt : l.1 < r
+              by_cases hlt : l.val < r
               · rw [dite_eq_left hlt]
               · rw [dite_eq_right hlt]
-                by_cases heq : l.1 = r
+                by_cases heq : l.val = r
                 · rw [dite_eq_left heq, hf]
                   have hl : (⟨r, hr_lt⟩ : Fin m) = l := Fin.ext heq.symm
                   rw [hl]
                 · rw [dite_eq_right heq]
-                  have hl : (⟨r + 1 + (⟨l.1 - r - 1, by omega⟩ : Fin (m - 1 - r)).1,
+                  have hl : (⟨r + 1 + (⟨l.val - r - 1, by omega⟩ : Fin (m - 1 - r)).val,
                       by omega⟩ : Fin m) = l := by
                     apply Fin.ext; dsimp; omega
                   rw [hl] }

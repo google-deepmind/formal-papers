@@ -27,6 +27,11 @@ indices on finite simple graphs `G : SimpleGraph V`:
 7. `SimpleGraph.closerVertexCount`, `SimpleGraph.mostarIndex` ($Mo(G)$): finite-distance
    reduction, real `symEdgeWeightSum` bridge, and $\mathrm{ediam} \le 2$ Albertson identity.
 8. Concrete `[Nontrivial]` witnesses on `Fin 3` (`⊤`, `⊥`, `pathGraph 3`).
+
+## References
+
+* John Rafael M. Antalan, Jerwin G. De Leon, Regine P. Dominguez, *On $k$-dprime Divisor
+  Function Graph*, arXiv:2111.02183 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

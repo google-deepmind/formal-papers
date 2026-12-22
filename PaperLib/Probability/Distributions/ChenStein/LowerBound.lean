@@ -69,6 +69,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Independence*, Oxford University Press, 2013, DOI `10.1093/acprof:oso/9780199535255.001.0001`.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021,
   DOI `10.1007/978-3-030-61871-1`.
+* Thierry Huillet, Martin Möhle, *On Bernoulli trials with unequal harmonic success
+  probabilities*, arXiv:2211.17044 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -383,13 +385,13 @@ private lemma integral_sub_sq_poissonBinomialMeasure_update {ι : Type*}
         ∑ j ∈ Finset.univ.erase i, (p j : ℝ) := by
       refine Finset.sum_le_sum fun j hj ↦ ?_
       simp only [q, Function.update_of_ne (Finset.ne_of_mem_erase hj)]
-      exact mul_le_of_le_one_right (p j).2.1 (sub_le_self 1 (p j).2.1)
+      exact mul_le_of_le_one_right (p j).property.1 (sub_le_self 1 (p j).property.1)
     have her : ∑ j ∈ Finset.univ.erase i, (p j : ℝ) = r - (p i : ℝ) := by
       have htot := Finset.add_sum_erase Finset.univ (fun j ↦ (p j : ℝ)) (Finset.mem_univ i)
       dsimp only [r]; linarith
     linarith
   have hp_sq : (p i : ℝ) ^ 2 ≤ (p i : ℝ) := by
-    simpa only [sq] using mul_le_of_le_one_right (p i).2.1 (p i).2.2
+    simpa only [sq] using mul_le_of_le_one_right (p i).property.1 (p i).property.2
   linarith
 
 private lemma integral_chenSteinOp_barbourHallLarge_ge {ι : Type*} [Fintype ι]
@@ -450,10 +452,11 @@ theorem probTvDist_poissonBinomialMeasure_poissonMeasure_ge {ι : Type*} [Fintyp
   set r : ℝ := ∑ i : ι, (p i : ℝ)
   set P : Measure ℕ := TauCeti.Probability.poissonBinomialMeasure p
   set Q : Measure ℕ := poissonMeasure r.toNNReal
-  have hr_nn : 0 ≤ r := Finset.sum_nonneg fun i _ ↦ (p i).2.1
+  have hr_nn : 0 ≤ r := Finset.sum_nonneg fun i _ ↦ (p i).property.1
   rcases eq_or_lt_of_le hr_nn with hr0 | hr_pos
   · have hp0 : ∀ i : ι, (p i : ℝ) = 0 := fun i ↦
-      (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ (p j).2.1)).mp hr0.symm i (Finset.mem_univ i)
+      (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ (p j).property.1)).mp hr0.symm i
+          (Finset.mem_univ i)
     have hsq0 : ∑ i : ι, (p i : ℝ) ^ 2 = 0 := Finset.sum_eq_zero fun i _ ↦ by simp [hp0 i]
     rw [hsq0, mul_zero]
     exact probTvDist_nonneg P Q
@@ -488,10 +491,10 @@ theorem probTvDist_poissonBinomialMeasure_poissonMeasure_ge {ι : Type*} [Fintyp
         rw [poissonBinomialMeasure_update_zero_singleton_zero p i, mul_comm (1 / 2 : ℝ)]
         refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
         have hprod := one_sub_sum_le_prod_one_sub (Finset.univ.erase i) (fun j ↦ (p j : ℝ))
-          (fun j _ ↦ (p j).2.1) (fun j _ ↦ (p j).2.2)
+          (fun j _ ↦ (p j).property.1) (fun j _ ↦ (p j).property.2)
         have hsum_le : ∑ j ∈ Finset.univ.erase i, (p j : ℝ) ≤ r :=
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset i Finset.univ)
-            fun j _ _ ↦ (p j).2.1
+            fun j _ _ ↦ (p j).property.1
         linarith
       have hsum_ge : (1 / 2 : ℝ) * ∑ i : ι, (p i : ℝ) ^ 2 ≤ |∫ k, chenSteinOp r g₀ k ∂P| := by
         have hsum_le : (1 / 2 : ℝ) * ∑ i : ι, (p i : ℝ) ^ 2 ≤
@@ -663,7 +666,7 @@ private lemma exp_neg_twentySeven_div_four_le :
     Real.exp (-(27 / 4 : ℝ)) ≤ 1 / 128 := by
   have h1 : Real.exp (-6 : ℝ) ≤ 1 / 64 := by
     have hpow : Real.exp (-6 : ℝ) = (Real.exp (-1)) ^ 6 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← exp_natCast_mul]; norm_num
     rw [hpow]
     exact (pow_le_pow_left₀ (Real.exp_pos _).le Real.exp_neg_one_lt_half.le 6).trans_eq
       (by norm_num)
@@ -719,7 +722,7 @@ private lemma memLp_natCast_two_poissonMeasure (r : ℝ≥0) :
     MemLp (fun k : ℕ ↦ (k : ℝ)) 2 (poissonMeasure r) :=
   (memLp_two_iff_integrable_sq Measurable.of_discrete.aestronglyMeasurable).2 <| by
     simpa only [Real.rpow_two] using
-      TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r (by norm_num : (0 : ℝ) ≤ 2)
+      TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r 2
 
 private lemma integrable_quadTest_poissonMeasure (r : ℝ≥0) :
     Integrable (fun k : ℕ ↦ quadTest (r : ℝ) k) (poissonMeasure r) :=
@@ -947,11 +950,11 @@ private lemma tail_bound_small_rate {lam eps : ℝ} (hlam0 : 0 < lam) (hlam1 : l
   have hexp_K : (1 / 3 : ℝ) ^ K ≤ Real.exp (-(14 * L)) := by
     calc (1 / 3 : ℝ) ^ K
       _ ≤ (Real.exp (-1)) ^ K := pow_le_pow_left₀ (by norm_num) hthird_le_exp K
-      _ = Real.exp (-(K : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-(K : ℝ)) := by rw [← exp_natCast_mul]; ring_nf
       _ ≤ Real.exp (-(14 * L)) := Real.exp_le_exp.mpr (by linarith)
   have hexp_14L : Real.exp (-(14 * L)) ≤ (1 / 16384 : ℝ) * eps := by
     have hpow : Real.exp (-(14 * L)) = (Real.exp (-L)) ^ 14 := by
-      rw [← Real.exp_nat_mul]; ring_nf
+      rw [← exp_natCast_mul]; ring_nf
     rw [hpow, exp_neg_inv_mul_eps heps0, mul_pow]
     have h14 : (Real.exp (-1)) ^ 14 ≤ (1 / 2 : ℝ) ^ 14 :=
       pow_le_pow_left₀ (Real.exp_pos _).le Real.exp_neg_one_lt_half.le 14
@@ -1054,7 +1057,7 @@ private lemma tail_bound_mid_rate {lam eps : ℝ} (hlam1 : 1 < lam)
     nlinarith
   have hexp_6L : 8 * Real.exp (-(6 * L)) ≤ (1 / 2 : ℝ) * eps := by
     have hpow : Real.exp (-(6 * L)) = (Real.exp (-L)) ^ 6 := by
-      rw [← Real.exp_nat_mul]; ring_nf
+      rw [← exp_natCast_mul]; ring_nf
     rw [hpow, exp_neg_inv_mul_eps heps0, mul_pow]
     have h6 : (Real.exp (-1)) ^ 6 ≤ (1 / 2 : ℝ) ^ 6 :=
       pow_le_pow_left₀ (Real.exp_pos _).le Real.exp_neg_one_lt_half.le 6

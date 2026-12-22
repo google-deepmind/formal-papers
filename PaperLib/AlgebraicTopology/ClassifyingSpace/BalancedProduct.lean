@@ -72,27 +72,27 @@ theorem isOpenQuotientMap_balancedProductMk (X : Type*) [TopologicalSpace X] [Mu
       (Quotient.mk (MulAction.orbitRel G (E × X)) : E × X → TauCeti.BalancedProduct G E X) :=
   (TauCeti.BalancedProduct.isQuotientCoveringMap_mk X hq).isOpenQuotientMap
 
-private noncomputable def sectionLift {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1)
+private noncomputable def sectionLift {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val)
     (b : B) : q ⁻¹' {b} := by
   classical
   exact if hb : b ∈ U then ⟨σ ⟨b, hb⟩, hσ ⟨b, hb⟩⟩
   else ⟨Function.surjInv hq.surjective b, Function.surjInv_eq hq.surjective b⟩
 
-private noncomputable def sectionCoord {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1)
+private noncomputable def sectionCoord {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val)
     (e : E) : G :=
   hq.fiberEquivGroup (hq.sectionLift σ hσ (q e)) ⟨e, rfl⟩
 
 private lemma sectionCoord_smul_sectionLift {U : Set B} (σ : C(U, E))
-    (hσ : ∀ u : U, q (σ u) = u.1) (e : E) :
+    (hσ : ∀ u : U, q (σ u) = u.val) (e : E) :
     hq.sectionCoord σ hσ e • (hq.sectionLift σ hσ (q e) : E) = e :=
   hq.fiberEquivGroup_smul_self _
 
-private lemma sectionLift_coe_of_mem {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1)
+private lemma sectionLift_coe_of_mem {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val)
     {b : B} (hb : b ∈ U) :
     (hq.sectionLift σ hσ b : E) = σ ⟨b, hb⟩ := by
   simp [sectionLift, hb]
 
-private lemma sectionCoord_smul {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1)
+private lemma sectionCoord_smul {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val)
     (g : G) (e : E) :
     hq.sectionCoord σ hσ (g • e) = g * hq.sectionCoord σ hσ e := by
   have : IsCancelSMul G E := hq.isCancelSMul
@@ -101,7 +101,7 @@ private lemma sectionCoord_smul {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (
     rw [hq.map_smul]
   rw [mul_smul, hq.sectionCoord_smul_sectionLift, ← hbase, hq.sectionCoord_smul_sectionLift]
 
-private lemma sectionCoord_eq_iff_of_mem {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1)
+private lemma sectionCoord_eq_iff_of_mem {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val)
     {e : E} (he : q e ∈ U) (g : G) :
     hq.sectionCoord σ hσ e = g ↔ g • σ ⟨q e, he⟩ = e := by
   have : IsCancelSMul G E := hq.isCancelSMul
@@ -112,15 +112,15 @@ private lemma sectionCoord_eq_iff_of_mem {U : Set B} (σ : C(U, E)) (hσ : ∀ u
   · apply IsCancelSMul.right_cancel _ _ (σ ⟨q e, he⟩)
     rw [hg, ← hq.sectionLift_coe_of_mem σ hσ he, hq.sectionCoord_smul_sectionLift]
 
-private lemma sectionCoord_smul_section {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1)
+private lemma sectionCoord_smul_section {U : Set B} (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val)
     (g : G) (u : U) :
     hq.sectionCoord σ hσ (g • σ u) = g := by
-  have hu : q (g • σ u) ∈ U := by rw [hq.map_smul, hσ]; exact u.2
+  have hu : q (g • σ u) ∈ U := by rw [hq.map_smul, hσ]; exact u.property
   rw [hq.sectionCoord_eq_iff_of_mem σ hσ hu]
   congr 2; exact Subtype.ext ((hq.map_smul g).trans (hσ u))
 
 private lemma eventually_sectionCoord_eq {U : Set B} (hU : IsOpen U) (σ : C(U, E))
-    (hσ : ∀ u : U, q (σ u) = u.1) {e₁ : E} (he₁ : q e₁ ∈ U) :
+    (hσ : ∀ u : U, q (σ u) = u.val) {e₁ : E} (he₁ : q e₁ ∈ U) :
     ∀ᶠ e' in 𝓝 e₁, hq.sectionCoord σ hσ e' = hq.sectionCoord σ hσ e₁ := by
   have : ContinuousConstSMul G E := hq.toContinuousConstSMul
   let s₁ := hq.isLocalHomeomorph.localInverseAt e₁
@@ -128,9 +128,9 @@ private lemma eventually_sectionCoord_eq {U : Set B} (hU : IsOpen U) (σ : C(U, 
   have hg₁ : g₁ • σ ⟨q e₁, he₁⟩ = e₁ := (hq.sectionCoord_eq_iff_of_mem σ hσ he₁ g₁).mp rfl
   let W : Set U := {u : U | (u : B) ∈ s₁.source ∧ g₁ • σ u ∈ s₁.target}
   have hW_open : IsOpen W :=
-    (s₁.open_source.preimage continuous_subtype_val).inter
+    (s₁.open_source.preimage continuous_subtypeVal).inter
       (s₁.open_target.preimage ((continuous_const_smul g₁).comp σ.continuous))
-  have hW_b : IsOpen ((Subtype.val : U → B) '' W) := hU.isOpenMap_subtype_val W hW_open
+  have hW_b : IsOpen ((Subtype.val : U → B) '' W) := hU.isOpenMap_subtypeVal W hW_open
   have hb₁_mem : (⟨q e₁, he₁⟩ : U) ∈ W :=
     ⟨hq.isLocalHomeomorph.apply_self_mem_localInverseAt_source,
       hg₁.symm ▸ hq.isLocalHomeomorph.self_mem_localInverseAt_target⟩
@@ -139,7 +139,7 @@ private lemma eventually_sectionCoord_eq {U : Set B} (hU : IsOpen U) (σ : C(U, 
   have he₁_V : e₁ ∈ s₁.target ∩ q ⁻¹' ((Subtype.val : U → B) '' W) :=
     ⟨hq.isLocalHomeomorph.self_mem_localInverseAt_target, ⟨⟨q e₁, he₁⟩, hb₁_mem, rfl⟩⟩
   filter_upwards [hV_open.mem_nhds he₁_V] with e' ⟨he'_tgt, u', hu', hqu'⟩
-  have he'_U : q e' ∈ U := hqu' ▸ u'.2
+  have he'_U : q e' ∈ U := hqu' ▸ u'.property
   have hu'_eq : u' = ⟨q e', he'_U⟩ := Subtype.ext hqu'
   subst hu'_eq
   refine (hq.sectionCoord_eq_iff_of_mem σ hσ he'_U g₁).mpr ?_
@@ -165,7 +165,7 @@ variable (X : Type*) [TopologicalSpace X] [MulAction G X] [ContinuousConstSMul G
 /-- Local trivialization of `TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g)` over an
 arbitrary open set `U : Set B` equipped with a continuous local section `σ : C(U, E)` of `q`. -/
 noncomputable def balancedProductTrivializationOfSection {U : Set B} (hU : IsOpen U)
-    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1) :
+    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val) :
     Bundle.Trivialization X (TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g)) :=
   let p := TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g)
   let Φ : E × X → B × X := fun ex ↦ (q ex.1, (hq.sectionCoord σ hσ ex.1)⁻¹ • ex.2)
@@ -223,12 +223,13 @@ noncomputable def balancedProductTrivializationOfSection {U : Set B} (hU : IsOpe
     continuousOn_invFun := by
       rw [continuousOn_iff_continuous_domRestrict]
       let f_sub : ↥(U ×ˢ (Set.univ : Set X)) → TauCeti.BalancedProduct G E X := fun bx ↦
-        TauCeti.BalancedProduct.mk G (σ ⟨bx.1.1, bx.2.1⟩) bx.1.2
-      have h_fst : Continuous (fun bx : ↥(U ×ˢ (Set.univ : Set X)) ↦ (⟨bx.1.1, bx.2.1⟩ : U)) :=
-        Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) fun bx ↦ bx.2.1
+        TauCeti.BalancedProduct.mk G (σ ⟨bx.val.1, bx.property.1⟩) bx.val.2
+      have h_fst : Continuous (fun bx : ↥(U ×ˢ (Set.univ : Set X)) ↦ (⟨bx.val.1,
+        bx.property.1⟩ : U)) :=
+        Continuous.subtype_mk (continuous_fst.comp continuous_subtypeVal) fun bx ↦ bx.property.1
       have hf_cont : Continuous f_sub :=
         continuous_quot_mk.comp
-          ((σ.continuous.comp h_fst).prodMk (continuous_snd.comp continuous_subtype_val))
+          ((σ.continuous.comp h_fst).prodMk (continuous_snd.comp continuous_subtypeVal))
       refine hf_cont.congr fun bx ↦ ?_
       rcases bx with ⟨⟨b, x⟩, hb, -⟩
       dsimp [f_sub]; rw [hq.sectionLift_coe_of_mem σ hσ hb]
@@ -239,16 +240,16 @@ noncomputable def balancedProductTrivializationOfSection {U : Set B} (hU : IsOpe
 
 /-- The base set of `IsQuotientCoveringMap.balancedProductTrivializationOfSection` is `U`. -/
 @[simp, grind =] theorem balancedProductTrivializationOfSection_baseSet {U : Set B} (hU : IsOpen U)
-    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1) :
+    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val) :
     (hq.balancedProductTrivializationOfSection X hU σ hσ).baseSet = U := by rfl
 
 /-- Evaluating `IsQuotientCoveringMap.balancedProductTrivializationOfSection` on a point
 `[σ u, x]` along the section `σ` returns `(u, x)`. -/
 @[simp, grind =] theorem balancedProductTrivializationOfSection_apply_section {U : Set B}
-    (hU : IsOpen U) (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1) (u : U) (x : X) :
+    (hU : IsOpen U) (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val) (u : U) (x : X) :
     hq.balancedProductTrivializationOfSection X hU σ hσ
-      (TauCeti.BalancedProduct.mk G (σ u) x) = (u.1, x) := by
-  change (q (σ u), (hq.sectionCoord σ hσ (σ u))⁻¹ • x) = (u.1, x)
+      (TauCeti.BalancedProduct.mk G (σ u) x) = (u.val, x) := by
+  change (q (σ u), (hq.sectionCoord σ hσ (σ u))⁻¹ • x) = (u.val, x)
   have hc1 : hq.sectionCoord σ hσ (σ u) = 1 := by
     simpa using hq.sectionCoord_smul_section σ hσ 1 u
   rw [hσ u, hc1, inv_one, one_smul]
@@ -256,7 +257,7 @@ noncomputable def balancedProductTrivializationOfSection {U : Set B} (hU : IsOpe
 /-- For `b ∈ U`, the inverse of `IsQuotientCoveringMap.balancedProductTrivializationOfSection`
 sends `(b, x)` to `[σ ⟨b, hb⟩, x]`. -/
 @[simp, grind =] theorem balancedProductTrivializationOfSection_symm_apply {U : Set B}
-    (hU : IsOpen U) (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1) {b : B} (hb : b ∈ U) (x : X) :
+    (hU : IsOpen U) (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val) {b : B} (hb : b ∈ U) (x : X) :
     (hq.balancedProductTrivializationOfSection X hU σ hσ).toOpenPartialHomeomorph.symm (b, x) =
       TauCeti.BalancedProduct.mk G (σ ⟨b, hb⟩) x := by
   change TauCeti.BalancedProduct.mk G (hq.sectionLift σ hσ b : E) x = _
@@ -265,65 +266,67 @@ sends `(b, x)` to `[σ ⟨b, hb⟩, x]`. -/
 /-- Homeomorphism `U × X ≃ₜ π_{q, X}⁻¹(U)` over an open set `U : Set B` induced by a continuous
 local section `σ : C(U, E)` of `q`, sending `(u, x) ↦ ⟨[σ u, x], ...⟩`. -/
 noncomputable def balancedProductSectionHomeomorph {U : Set B} (hU : IsOpen U)
-    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1) :
+    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val) :
     U × X ≃ₜ TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) ⁻¹' U :=
   let t := hq.balancedProductTrivializationOfSection X hU σ hσ
   have hp : ∀ u : U, ∀ x : X,
       TauCeti.BalancedProduct.mk G (σ u) x ∈
         TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) ⁻¹' U := fun u x ↦ by
     change TauCeti.BalancedProduct.proj X _ (TauCeti.BalancedProduct.mk G (σ u) x) ∈ U
-    rw [TauCeti.BalancedProduct.proj_mk, hσ]; exact u.2
+    rw [TauCeti.BalancedProduct.proj_mk, hσ]; exact u.property
   { toFun := fun ux ↦ ⟨TauCeti.BalancedProduct.mk G (σ ux.1) ux.2, hp ux.1 ux.2⟩
-    invFun := fun z ↦ (⟨TauCeti.BalancedProduct.proj X _ z.1, z.2⟩, (t z.1).2)
+    invFun := fun z ↦ (⟨TauCeti.BalancedProduct.proj X _ z.val, z.property⟩, (t z.val).2)
     left_inv := fun ⟨u, x⟩ ↦ Prod.ext
       (Subtype.ext ((TauCeti.BalancedProduct.proj_mk X _ (σ u) x).trans (hσ u)))
       (congrArg Prod.snd
         (hq.balancedProductTrivializationOfSection_apply_section X hU σ hσ u x) :
           (t (TauCeti.BalancedProduct.mk G (σ u) x)).2 = x)
     right_inv := fun z ↦ Subtype.ext <| by
-      have hz_mem : z.1 ∈ t.source := t.mem_source.mpr z.2
-      calc TauCeti.BalancedProduct.mk G (σ ⟨TauCeti.BalancedProduct.proj X _ z.1, z.2⟩) (t z.1).2
-        _ = t.toOpenPartialHomeomorph.symm (TauCeti.BalancedProduct.proj X _ z.1, (t z.1).2) :=
-            (hq.balancedProductTrivializationOfSection_symm_apply X hU σ hσ z.2 (t z.1).2).symm
-        _ = z.1 := t.symm_apply_mk_proj hz_mem
+      have hz_mem : z.val ∈ t.source := t.mem_source.mpr z.property
+      calc TauCeti.BalancedProduct.mk G (σ ⟨TauCeti.BalancedProduct.proj X _ z.val,
+        z.property⟩) (t z.val).2
+        _ = t.toOpenPartialHomeomorph.symm (TauCeti.BalancedProduct.proj X _ z.val, (t z.val).2) :=
+            (hq.balancedProductTrivializationOfSection_symm_apply X hU σ hσ z.property
+              (t z.val).2).symm
+        _ = z.val := t.symm_apply_mk_proj hz_mem
     continuous_toFun := Continuous.subtype_mk
       (continuous_quot_mk.comp ((σ.continuous.comp continuous_fst).prodMk continuous_snd)) _
     continuous_invFun :=
       (Continuous.subtype_mk
-        ((TauCeti.BalancedProduct.continuous_proj X _ hq.continuous).comp continuous_subtype_val)
-        fun z ↦ z.2).prodMk
+        ((TauCeti.BalancedProduct.continuous_proj X _ hq.continuous).comp continuous_subtypeVal)
+        fun z ↦ z.property).prodMk
         (continuous_snd.comp (t.toOpenPartialHomeomorph.continuousOn.comp_continuous
-          continuous_subtype_val fun z ↦ t.mem_source.mpr z.2)) }
+          continuous_subtypeVal fun z ↦ t.mem_source.mpr z.property)) }
 
 /-- Defining formula for the underlying balanced-product point of
 `IsQuotientCoveringMap.balancedProductSectionHomeomorph`. -/
 lemma balancedProductSectionHomeomorph_def {U : Set B} (hU : IsOpen U) (σ : C(U, E))
-    (hσ : ∀ u : U, q (σ u) = u.1) (u : U) (x : X) :
+    (hσ : ∀ u : U, q (σ u) = u.val) (u : U) (x : X) :
     (hq.balancedProductSectionHomeomorph X hU σ hσ (u, x) : TauCeti.BalancedProduct G E X) =
       TauCeti.BalancedProduct.mk G (σ u) x := by rfl
 
 /-- Coercing `IsQuotientCoveringMap.balancedProductSectionHomeomorph` at `(u, x)` to
 `TauCeti.BalancedProduct G E X` yields `[σ u, x]`. -/
 @[simp, grind =] theorem balancedProductSectionHomeomorph_apply_coe {U : Set B} (hU : IsOpen U)
-    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1) (u : U) (x : X) :
+    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val) (u : U) (x : X) :
     (hq.balancedProductSectionHomeomorph X hU σ hσ (u, x) : TauCeti.BalancedProduct G E X) =
       TauCeti.BalancedProduct.mk G (σ u) x := by rfl
 
 /-- `IsQuotientCoveringMap.balancedProductSectionHomeomorph` commutes with projection onto `B`. -/
 @[simp, grind =] theorem balancedProductSectionHomeomorph_proj {U : Set B} (hU : IsOpen U)
-    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1) (ux : U × X) :
+    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val) (ux : U × X) :
     TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g)
-      (hq.balancedProductSectionHomeomorph X hU σ hσ ux) = ux.1.1 :=
+      (hq.balancedProductSectionHomeomorph X hU σ hσ ux) = ux.1.val :=
   (TauCeti.BalancedProduct.proj_mk X _ (σ ux.1) ux.2).trans (hσ ux.1)
 
 /-- The inverse of `IsQuotientCoveringMap.balancedProductSectionHomeomorph` sends `[σ u, x]` back
 to `(u, x)`. -/
 @[simp, grind =] theorem balancedProductSectionHomeomorph_symm_mk {U : Set B} (hU : IsOpen U)
-    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.1) (u : U) (x : X) :
+    (σ : C(U, E)) (hσ : ∀ u : U, q (σ u) = u.val) (u : U) (x : X) :
     (hq.balancedProductSectionHomeomorph X hU σ hσ).symm
       ⟨TauCeti.BalancedProduct.mk G (σ u) x,
         by change TauCeti.BalancedProduct.proj X _ _ ∈ U
-           rw [TauCeti.BalancedProduct.proj_mk, hσ]; exact u.2⟩ = (u, x) :=
+           rw [TauCeti.BalancedProduct.proj_mk, hσ]; exact u.property⟩ = (u, x) :=
   (hq.balancedProductSectionHomeomorph X hU σ hσ).symm_apply_eq.mpr (Subtype.ext rfl)
 
 /-- Explicit local trivialization of `TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g)`
@@ -332,8 +335,8 @@ noncomputable def balancedProductTrivialization (e₀ : E) :
     Bundle.Trivialization X (TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g)) :=
   let s := hq.isLocalHomeomorph.localInverseAt e₀
   let t₀ := hq.balancedProductTrivializationOfSection X s.open_source
-    ⟨fun u ↦ s u.1, s.continuousOn.comp_continuous continuous_subtype_val Subtype.prop⟩
-    (fun u ↦ hq.isLocalHomeomorph.apply_localInverseAt_of_mem u.2)
+    ⟨fun u ↦ s u.val, s.continuousOn.comp_continuous continuous_subtypeVal Subtype.prop⟩
+    (fun u ↦ hq.isLocalHomeomorph.apply_localInverseAt_of_mem u.property)
   { toFun := t₀
     invFun := fun bx ↦ TauCeti.BalancedProduct.mk G (s bx.1) bx.2
     source := t₀.source
@@ -346,8 +349,8 @@ noncomputable def balancedProductTrivialization (e₀ : E) :
     left_inv' := fun z hz ↦ by
       have hz' : TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) z ∈ s.source := hz
       have hsymm := hq.balancedProductTrivializationOfSection_symm_apply X s.open_source
-        ⟨fun u ↦ s u.1, s.continuousOn.comp_continuous continuous_subtype_val Subtype.prop⟩
-        (fun u ↦ hq.isLocalHomeomorph.apply_localInverseAt_of_mem u.2) hz' (t₀ z).2
+        ⟨fun u ↦ s u.val, s.continuousOn.comp_continuous continuous_subtypeVal Subtype.prop⟩
+        (fun u ↦ hq.isLocalHomeomorph.apply_localInverseAt_of_mem u.property) hz' (t₀ z).2
       dsimp at hsymm
       calc TauCeti.BalancedProduct.mk G (s (t₀ z).1) (t₀ z).2
         _ = TauCeti.BalancedProduct.mk G
@@ -358,8 +361,8 @@ noncomputable def balancedProductTrivialization (e₀ : E) :
         _ = z := t₀.symm_apply_mk_proj hz
     right_inv' := fun ⟨b, x⟩ ⟨hb, _⟩ ↦ by
       have hsymm := hq.balancedProductTrivializationOfSection_symm_apply X s.open_source
-        ⟨fun u ↦ s u.1, s.continuousOn.comp_continuous continuous_subtype_val Subtype.prop⟩
-        (fun u ↦ hq.isLocalHomeomorph.apply_localInverseAt_of_mem u.2) hb x
+        ⟨fun u ↦ s u.val, s.continuousOn.comp_continuous continuous_subtypeVal Subtype.prop⟩
+        (fun u ↦ hq.isLocalHomeomorph.apply_localInverseAt_of_mem u.property) hb x
       dsimp at hsymm
       rw [← hsymm]
       exact t₀.apply_symm_apply' hb
@@ -392,9 +395,9 @@ theorem mem_balancedProductTrivialization_baseSet_self (e₀ : E) :
     hq.balancedProductTrivialization X e₀ (TauCeti.BalancedProduct.mk G e₀ x) = (q e₀, x) := by
   let s := hq.isLocalHomeomorph.localInverseAt e₀
   let σ : C(s.source, E) :=
-    ⟨fun u ↦ s u.1, s.continuousOn.comp_continuous continuous_subtype_val Subtype.prop⟩
-  have hσ : ∀ u : s.source, q (σ u) = u.1 :=
-    fun u ↦ hq.isLocalHomeomorph.apply_localInverseAt_of_mem u.2
+    ⟨fun u ↦ s u.val, s.continuousOn.comp_continuous continuous_subtypeVal Subtype.prop⟩
+  have hσ : ∀ u : s.source, q (σ u) = u.val :=
+    fun u ↦ hq.isLocalHomeomorph.apply_localInverseAt_of_mem u.property
   have hmem : q e₀ ∈ s.source := hq.isLocalHomeomorph.apply_self_mem_localInverseAt_source
   have he₀ : σ ⟨q e₀, hmem⟩ = e₀ := hq.isLocalHomeomorph.localInverseAt_apply_self
   change hq.balancedProductTrivializationOfSection X s.open_source σ hσ
@@ -434,30 +437,31 @@ theorem hasHomotopyLiftingProperty_balancedProductProj_cube (κ : Type*) [Finite
 noncomputable def balancedProductFiberHomeomorph (e₀ : E) :
     X ≃ₜ TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) ⁻¹' {q e₀} where
   toFun x := ⟨TauCeti.BalancedProduct.mk G e₀ x, TauCeti.BalancedProduct.proj_mk X _ e₀ x⟩
-  invFun z := (hq.balancedProductTrivialization X e₀ z.1).2
+  invFun z := (hq.balancedProductTrivialization X e₀ z.val).2
   left_inv x := by simp
   right_inv z := by
     apply Subtype.ext; let t := hq.balancedProductTrivialization X e₀
-    have hz_eq : TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) z.1 = q e₀ := z.2
-    have hz_mem : z.1 ∈ t.source :=
+    have hz_eq : TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) z.val = q e₀ := z.property
+    have hz_mem : z.val ∈ t.source :=
       t.mem_source.mpr (hz_eq.symm ▸ hq.mem_balancedProductTrivialization_baseSet_self X e₀)
-    have hpair : (q e₀, (t z.1).2) = t z.1 := Prod.ext ((t.coe_fst hz_mem).trans hz_eq).symm rfl
-    calc TauCeti.BalancedProduct.mk G e₀ (t z.1).2
-      _ = t.toOpenPartialHomeomorph.symm (q e₀, (t z.1).2) :=
-          (hq.balancedProductTrivialization_symm_apply_self X e₀ (t z.1).2).symm
-      _ = t.toOpenPartialHomeomorph.symm (t z.1) := by rw [hpair]
-      _ = z.1 := t.toOpenPartialHomeomorph.left_inv hz_mem
+    have hpair : (q e₀, (t z.val).2) = t z.val := Prod.ext ((t.coe_fst hz_mem).trans hz_eq).symm rfl
+    calc TauCeti.BalancedProduct.mk G e₀ (t z.val).2
+      _ = t.toOpenPartialHomeomorph.symm (q e₀, (t z.val).2) :=
+          (hq.balancedProductTrivialization_symm_apply_self X e₀ (t z.val).2).symm
+      _ = t.toOpenPartialHomeomorph.symm (t z.val) := by rw [hpair]
+      _ = z.val := t.toOpenPartialHomeomorph.left_inv hz_mem
   continuous_toFun :=
     Continuous.subtype_mk (continuous_quot_mk.comp (continuous_const.prodMk continuous_id)) _
   continuous_invFun := by
     let t := hq.balancedProductTrivialization X e₀
     have hmem : ∀ z : TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) ⁻¹' {q e₀},
         (z : TauCeti.BalancedProduct G E X) ∈ t.source := fun z ↦ t.mem_source.mpr <| by
-      have hz_eq : TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) z.1 = q e₀ := z.2
+      have hz_eq : TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) z.val = q e₀ :=
+        z.property
       exact hz_eq.symm ▸ hq.mem_balancedProductTrivialization_baseSet_self X e₀
     have hcomp : Continuous
-        (fun z : TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) ⁻¹' {q e₀} ↦ t z.1) :=
-      t.toOpenPartialHomeomorph.continuousOn.comp_continuous continuous_subtype_val hmem
+        (fun z : TauCeti.BalancedProduct.proj X (fun g _ ↦ hq.map_smul g) ⁻¹' {q e₀} ↦ t z.val) :=
+      t.toOpenPartialHomeomorph.continuousOn.comp_continuous continuous_subtypeVal hmem
     exact continuous_snd.comp hcomp
 
 /-- Defining formula for the underlying balanced-product point of
@@ -557,7 +561,7 @@ theorem isQuotientCoveringMap_intTranslation_addCircle :
   · rw [hcov.apply_eq_iff_mem_orbit]; constructor
     · rintro ⟨g, rfl⟩
       obtain ⟨n, hn⟩ := AddSubgroup.mem_zmultiples_iff.mp
-        (Multiplicative.toAdd (α := AddSubgroup.zmultiples (1 : ℝ)) g).2
+        (Multiplicative.toAdd (α := AddSubgroup.zmultiples (1 : ℝ)) g).property
       refine ⟨Multiplicative.ofAdd n, ?_⟩
       change (n : ℝ) + r₂ = ((Multiplicative.toAdd (α := AddSubgroup.zmultiples (1 : ℝ)) g :
         AddSubgroup.zmultiples (1 : ℝ)) : ℝ) + r₂

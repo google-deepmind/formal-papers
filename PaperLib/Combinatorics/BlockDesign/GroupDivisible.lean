@@ -68,6 +68,11 @@ designs, and the exact characteristic polynomials of $B B^\top$ and $B^\top B$.
     `BlockDesign.exists_isSemiregularGDD`, `BlockDesign.exists_isSingularGDD`,
     `BlockDesign.exists_isRegularGDD`, `BlockDesign.not_isGroupDivisibleDesign_one_fin2Prod`,
     `BlockDesign.exists_not_isGroupDivisibleDesign`: nontrivial positive and negative witnesses.
+
+## References
+
+* Gary Greaves, Jose Yip, *Graphs with three eigenvalues from group divisible designs*,
+  arXiv:2610.21724 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -402,7 +407,7 @@ theorem charpoly_linearComb_one_groupBlockMatrix_allOnes
     apply LinearMap.ext; rintro ⟨_, ⟨u, rfl⟩⟩; apply Subtype.ext
     have hesymm : e.symm ⟨pull u, ⟨u, rfl⟩⟩ = u :=
       e.injective (by rw [e.apply_symm_apply]; rfl)
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, hesymm,
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hesymm,
       Matrix.mulVecLin_apply, LinearMap.restrict_apply]
     exact (hpull_comm u).symm
   have hdim₁₂ : Module.finrank K S₁₂ = m := by rw [← e.finrank_eq, Module.finrank_pi, hm]

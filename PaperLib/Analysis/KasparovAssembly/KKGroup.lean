@@ -438,7 +438,7 @@ private lemma gActionAdjointable_neg {E : Type u} [NormedAddCommGroup E] [Normed
 /-- Zero Hilbert `B`-module structure on `PUnit.{u + 1}`. -/
 @[instance_reducible] def instCStarModulePUnitZero : CStarModule Bᵐᵒᵖ PUnit.{u + 1} where
   inner _ _ := 0; inner_add_right := (by simp); inner_self_nonneg := le_rfl
-  inner_self := (by simp); inner_op_smul_right := (by simp); inner_smul_right_complex := (by simp)
+  inner_self := (by simp); inner_smul_right := (by simp); inner_smul_right_complex := (by simp)
   star_inner _ _ := (by simp); norm_eq_sqrt_norm_inner_self := (by simp)
 variable [StarOrderedRing B]
 /-- The orthogonal direct sum of two countably generated Hilbert `B`-modules is countably
@@ -846,29 +846,29 @@ def IBHomotopic (c₀ c₁ : EquivariantKasparovCycle α β) : Prop :=
 end EquivariantKasparovCycle
 /-- Defining subgroup of relations in `FreeAbelianGroup (EquivariantKasparovCycle α β)`. -/
 noncomputable def kkRelSubgroup (α : GradedCStarAction G A) (β : GradedCStarAction G B) :
-    AddSubgroup (FreeAbelianGroup (EquivariantKasparovCycle α β)) :=
+    AddSubgroup (FreeAddCommGroup (EquivariantKasparovCycle α β)) :=
   AddSubgroup.closure
-    ({ z | ∃ c₁ c₂ : EquivariantKasparovCycle α β, z = FreeAbelianGroup.of (c₁.directSum c₂) -
-        FreeAbelianGroup.of c₁ - FreeAbelianGroup.of c₂ } ∪
-     { z | ∃ c : EquivariantKasparovCycle α β, c.IsDegenerate ∧ z = FreeAbelianGroup.of c } ∪
+    ({ z | ∃ c₁ c₂ : EquivariantKasparovCycle α β, z = FreeAddCommGroup.of (c₁.directSum c₂) -
+        FreeAddCommGroup.of c₁ - FreeAddCommGroup.of c₂ } ∪
+     { z | ∃ c : EquivariantKasparovCycle α β, c.IsDegenerate ∧ z = FreeAddCommGroup.of c } ∪
      { z | ∃ c₁ c₂ : EquivariantKasparovCycle α β,
         (c₁.UnitarilyEquiv c₂ ∨ c₁.OperatorHomotopic c₂ ∨ c₁.IBHomotopic c₂) ∧
-        z = FreeAbelianGroup.of c₁ - FreeAbelianGroup.of c₂ })
+        z = FreeAddCommGroup.of c₁ - FreeAddCommGroup.of c₂ })
 
 /-- Kasparov's equivariant bivariant `K`-group `KK^G(A, B)`. -/
 def KasparovKK (α : GradedCStarAction G A) (β : GradedCStarAction G B) : Type (max (u + 1) v) :=
-  FreeAbelianGroup (EquivariantKasparovCycle α β) ⧸ kkRelSubgroup α β
+  FreeAddCommGroup (EquivariantKasparovCycle α β) ⧸ kkRelSubgroup α β
 
 /-- Additive commutative group structure on `KasparovKK α β`. -/
 noncomputable instance instAddCommGroupKasparovKK (α : GradedCStarAction G A)
     (β : GradedCStarAction G B) : AddCommGroup (KasparovKK α β) :=
   inferInstanceAs
-    (AddCommGroup (FreeAbelianGroup (EquivariantKasparovCycle α β) ⧸ kkRelSubgroup α β))
+    (AddCommGroup (FreeAddCommGroup (EquivariantKasparovCycle α β) ⧸ kkRelSubgroup α β))
 namespace KasparovKK
 variable {α : GradedCStarAction G A} {β : GradedCStarAction G B}
 /-- Quotient class `[c] ∈ KK^G(A, B)` of an equivariant Kasparov cycle `c`. -/
 noncomputable def mk (c : EquivariantKasparovCycle α β) : KasparovKK α β :=
-  QuotientAddGroup.mk (FreeAbelianGroup.of c)
+  QuotientAddGroup.mk (FreeAddCommGroup.of c)
 
 /-- Direct sums correspond to addition in `KK^G(A, B)`. -/
 theorem mk_directSum (c₁ c₂ : EquivariantKasparovCycle α β) :
@@ -884,8 +884,8 @@ theorem mk_eq_zero_of_isDegenerate {c : EquivariantKasparovCycle α β} (hc : c.
 
 private lemma mk_eq_of_rel {c₁ c₂ : EquivariantKasparovCycle α β}
     (h : c₁.UnitarilyEquiv c₂ ∨ c₁.OperatorHomotopic c₂ ∨ c₁.IBHomotopic c₂) : mk c₁ = mk c₂ :=
-  sub_eq_zero.mp <| (QuotientAddGroup.eq_zero_iff (FreeAbelianGroup.of c₁ -
-    FreeAbelianGroup.of c₂)).mpr <| AddSubgroup.subset_closure (Or.inr ⟨c₁, c₂, h, rfl⟩)
+  sub_eq_zero.mp <| (QuotientAddGroup.eq_zero_iff (FreeAddCommGroup.of c₁ -
+    FreeAddCommGroup.of c₂)).mpr <| AddSubgroup.subset_closure (Or.inr ⟨c₁, c₂, h, rfl⟩)
 
 /-- Unitarily equivalent cycles represent the same class in `KK^G(A, B)`. -/
 theorem mk_eq_of_unitarilyEquiv {c₁ c₂ : EquivariantKasparovCycle α β} (h : c₁.UnitarilyEquiv c₂) :
@@ -902,7 +902,7 @@ theorem mk_eq_of_ibHomotopic {c₁ c₂ : EquivariantKasparovCycle α β} (h : c
 /-- Extensionality for additive homomorphisms out of `KK^G(A, B)`. -/
 @[ext] theorem hom_ext {M : Type*} [AddCommGroup M] {φ ψ : KasparovKK α β →+ M}
     (h : ∀ c : EquivariantKasparovCycle α β, φ (mk c) = ψ (mk c)) : φ = ψ :=
-  QuotientAddGroup.addMonoidHom_ext _ (FreeAbelianGroup.lift_ext _ _ h)
+  QuotientAddGroup.addMonoidHom_ext _ (FreeAddCommGroup.lift_ext _ _ h)
 
 /-- The `KK`-class `[f] ∈ KK^G(A, B)` of an equivariant degree-`0` `⋆`-homomorphism `f`. -/
 noncomputable def ofStarHom (hB : IsSigmaUnitalCStarAlgebra B) {f : A →⋆ₙₐ[ℂ] B}
@@ -951,9 +951,9 @@ theorem mk_add_opposite (c : EquivariantKasparovCycle α β) : mk c + mk c.oppos
   let Fpath : C(unitInterval, AdjointableEnd Bᵐᵒᵖ d.carrier) :=
     ⟨fun t ↦ cc t • d.operator + ss t • S,
       ((Complex.continuous_ofReal.comp (Real.continuous_cos.comp
-        ((continuous_const.mul continuous_subtype_val).div_const 2))).smul continuous_const).add
+        ((continuous_const.mul continuous_subtypeVal).div_const 2))).smul continuous_const).add
       ((Complex.continuous_ofReal.comp (Real.continuous_sin.comp
-        ((continuous_const.mul continuous_subtype_val).div_const 2))).smul continuous_const)⟩
+        ((continuous_const.mul continuous_subtypeVal).div_const 2))).smul continuous_const)⟩
   have hSodd : ∀ x : d.carrier, d.grading (S x) = -(S (d.grading x)) := fun x ↦ by
     let x' : C⋆ᵐᵒᵈ(Bᵐᵒᵖ, c.carrier × c.carrier) := x
     change cstarProdMapCLM c.grading (-c.grading) (swapOp (B := B) c.carrier x') =
@@ -1053,7 +1053,7 @@ theorem mk_add_opposite (c : EquivariantKasparovCycle α β) : mk c + mk c.oppos
 noncomputable def comapLeft {A' : Type u} [NonUnitalCStarAlgebra A'] {α' : GradedCStarAction G A'}
     {f : A' →⋆ₙₐ[ℂ] A} (hf : IsEquivariantDegreeZeroStarHom α' α f) :
     KasparovKK α β →+ KasparovKK α' β :=
-  QuotientAddGroup.lift (kkRelSubgroup α β) (FreeAbelianGroup.lift fun c ↦ mk (c.comap hf)) <| by
+  QuotientAddGroup.lift (kkRelSubgroup α β) (FreeAddCommGroup.lift fun c ↦ mk (c.comap hf)) <| by
     intro z hz
     refine AddSubgroup.closure_induction ?_ (by simp)
       (fun _ _ _ _ hx hy ↦ AddMonoidHom.mem_ker.mpr (by
@@ -1061,25 +1061,25 @@ noncomputable def comapLeft {A' : Type u} [NonUnitalCStarAlgebra A'] {α' : Grad
       (fun _ _ hx ↦ AddMonoidHom.mem_ker.mpr (by
         rw [map_neg, AddMonoidHom.mem_ker.mp hx, neg_zero])) hz
     rintro w ((⟨c₁, c₂, rfl⟩ | ⟨c, hc, rfl⟩) | ⟨c₁, c₂, hU | hH | hIB, rfl⟩)
-    · simp only [AddMonoidHom.mem_ker, map_sub, FreeAbelianGroup.lift_apply_of]
+    · simp only [AddMonoidHom.mem_ker, map_sub, FreeAddCommGroup.lift_apply_of]
       rw [show (c₁.directSum c₂).comap hf = (c₁.comap hf).directSum (c₂.comap hf) by
         cases c₁; cases c₂; rfl, mk_directSum]; abel
-    · rw [AddMonoidHom.mem_ker, FreeAbelianGroup.lift_apply_of]
+    · rw [AddMonoidHom.mem_ker, FreeAddCommGroup.lift_apply_of]
       refine mk_eq_zero_of_isDegenerate ⟨fun a' ↦ ?_, fun a' ↦ hc.2.1 (f a'),
         fun a' ↦ hc.2.2.1 (f a'), fun g a' ↦ hc.2.2.2 g (f a')⟩
       change c.operator * c.rep (f a') - c.rep (f (α'.grading a')) * c.operator = 0
       rw [hf.1 a']; exact hc.1 (f a')
-    · simp only [AddMonoidHom.mem_ker, map_sub, FreeAbelianGroup.lift_apply_of, sub_eq_zero]
+    · simp only [AddMonoidHom.mem_ker, map_sub, FreeAddCommGroup.lift_apply_of, sub_eq_zero]
       obtain ⟨U, hgr, hact, hrep, hop⟩ := hU
       exact mk_eq_of_unitarilyEquiv ⟨U, hgr, hact, fun a' x ↦ hrep (f a') x, hop⟩
-    · simp only [AddMonoidHom.mem_ker, map_sub, FreeAbelianGroup.lift_apply_of, sub_eq_zero]
+    · simp only [AddMonoidHom.mem_ker, map_sub, FreeAddCommGroup.lift_apply_of, sub_eq_zero]
       obtain ⟨F, hodd, hcomm, hskew, hsq, hg, hcont, h0, ⟨U, hgr, hact, hrep, hop⟩⟩ := hH
       refine mk_eq_of_operatorHomotopic ⟨F, hodd, fun t a' ↦ ?_, fun t a' ↦ hskew t (f a'),
         fun t a' ↦ hsq t (f a'), fun t g a' ↦ hg t g (f a'), fun t a' ↦ hcont t (f a'), h0,
         ⟨U, hgr, hact, fun a' x ↦ hrep (f a') x, hop⟩⟩
       change F t * c₁.rep (f a') - c₁.rep (f (α'.grading a')) * F t ∈ _
       rw [hf.1 a']; exact hcomm t (f a')
-    · simp only [AddMonoidHom.mem_ker, map_sub, FreeAbelianGroup.lift_apply_of, sub_eq_zero]
+    · simp only [AddMonoidHom.mem_ker, map_sub, FreeAddCommGroup.lift_apply_of, sub_eq_zero]
       obtain ⟨cT, ⟨ev₀, hs₀, hsm₀, hin₀, hgr₀, hact₀, hrep₀, hop₀⟩,
         ⟨ev₁, hs₁, hsm₁, hin₁, hgr₁, hact₁, hrep₁, hop₁⟩⟩ := hIB
       let _ := CStarAlgebra.spectralOrder C(unitInterval, B)
@@ -1307,25 +1307,25 @@ def RealEquivariantKasparovCycle.IBHomotopic {α : RealGradedCStarAction G A}
 /-- Defining relation subgroup for Kasparov's Real bivariant group `KKR^G(A, B)`. -/
 noncomputable def realKKRelSubgroup (α : RealGradedCStarAction G A)
     (β : RealGradedCStarAction G B) :
-    AddSubgroup (FreeAbelianGroup (RealEquivariantKasparovCycle α β)) :=
+    AddSubgroup (FreeAddCommGroup (RealEquivariantKasparovCycle α β)) :=
   AddSubgroup.closure
-    ({ z | ∃ c₁ c₂ : RealEquivariantKasparovCycle α β, z = FreeAbelianGroup.of (c₁.directSum c₂) -
-        FreeAbelianGroup.of c₁ - FreeAbelianGroup.of c₂ } ∪
+    ({ z | ∃ c₁ c₂ : RealEquivariantKasparovCycle α β, z = FreeAddCommGroup.of (c₁.directSum c₂) -
+        FreeAddCommGroup.of c₁ - FreeAddCommGroup.of c₂ } ∪
      { z | ∃ c : RealEquivariantKasparovCycle α β,
-        c.toEquivariantKasparovCycle.IsDegenerate ∧ z = FreeAbelianGroup.of c } ∪
+        c.toEquivariantKasparovCycle.IsDegenerate ∧ z = FreeAddCommGroup.of c } ∪
      { z | ∃ c₁ c₂ : RealEquivariantKasparovCycle α β,
         (c₁.UnitarilyEquiv c₂ ∨ c₁.OperatorHomotopic c₂ ∨ c₁.IBHomotopic c₂) ∧
-        z = FreeAbelianGroup.of c₁ - FreeAbelianGroup.of c₂ })
+        z = FreeAddCommGroup.of c₁ - FreeAddCommGroup.of c₂ })
 
 /-- Kasparov's Real equivariant bivariant group `KKR^G(A, B)`. -/
 def RealKasparovKK (α : RealGradedCStarAction G A) (β : RealGradedCStarAction G B) :
     Type (max (u + 1) v) :=
-  FreeAbelianGroup (RealEquivariantKasparovCycle α β) ⧸ realKKRelSubgroup α β
+  FreeAddCommGroup (RealEquivariantKasparovCycle α β) ⧸ realKKRelSubgroup α β
 
 /-- Additive commutative group structure on `RealKasparovKK α β`. -/
 noncomputable instance instAddCommGroupRealKasparovKK (α : RealGradedCStarAction G A)
     (β : RealGradedCStarAction G B) : AddCommGroup (RealKasparovKK α β) :=
-  inferInstanceAs (AddCommGroup (FreeAbelianGroup _ ⧸ realKKRelSubgroup α β))
+  inferInstanceAs (AddCommGroup (FreeAddCommGroup _ ⧸ realKKRelSubgroup α β))
 
 /-- Real bivariant `KKR`-group `KKR_{p, q}^G(A, B) := KKR^G(A, B ⊗̂ ℂℓ_{p, q})`. -/
 abbrev RealKasparovKKDeg (p q : ℕ) (α : RealGradedCStarAction G A)

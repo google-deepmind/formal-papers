@@ -68,6 +68,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   `doi:10.1137/0317026`.
 - F. H. Clarke and R. B. Vinter, *The Relationship between the Maximum Principle and Dynamic
   Programming*, SIAM J. Control Optim. 25 (1987), 1291–1311, `doi:10.1137/0325071`.
+* Egon Peršak, Miguel F. Anjos, *Decision-Focused Forecasting: A Differentiable Multistage
+  Optimisation Architecture*, arXiv:2405.14719 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

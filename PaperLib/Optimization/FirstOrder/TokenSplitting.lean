@@ -50,6 +50,13 @@ mass-splitting consensus protocols:
   `Optimization.sum_sq_balancedTokenLoop_unit_gap_witness`
 - `Optimization.list_sum_ge_mul`, `Optimization.list_sum_le_mul`,
   `Optimization.list_sum_ge_mul_add_one_of_mem`, `Optimization.list_sum_le_mul_sub_one_of_mem`
+
+## References
+
+* Ruochen Wu, Xu Du, Mohammadreza Doostmohammadian, Karl H. Johansson, Apostolos I. Rikos,
+  *Distributed Optimization with Nesterov Momentum and Finite-Time Quantized Averaging over
+  Directed Networks: Extended Version*, arXiv:2604.16906 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

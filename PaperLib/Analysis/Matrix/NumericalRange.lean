@@ -12,7 +12,7 @@ import TauCeti.Analysis.Matrix.Normal
 
 For a square real or complex matrix $A \in M_{n \times n}(\mathbb{K})$ (`[RCLike 𝕜]`), this module
 develops the quadratic-form geometry of the Euclidean unit sphere: the numerical range
-$W(A) = \{\langle x, A x \rangle : \|x\|_2 = 1\}$, numerical radius $w(A) = \sup_{z \in W(A)} |z|$,
+$W(A) = \{\langle x, A x \rangle: \|x\|_2 = 1\}$, numerical radius $w(A) = \sup_{z \in W(A)} |z|$,
 accretive and strictly accretive matrices, and the accretive Cayley transform
 $\mathcal{C}(A) = (I - A)(I + A)^{-1}$.
 
@@ -39,9 +39,9 @@ $\mathcal{C}(A) = (I - A)(I + A)^{-1}$.
 
 ## Source correspondence
 
-- `\label{def:an-matrix-numrange}`: `Matrix.numericalRange`, `Matrix.numericalRadius`,
+- `Matrix.numericalRange`, `Matrix.numericalRadius`,
   `Matrix.IsAccretive`, `Matrix.IsStrictlyAccretive`, `Matrix.accretiveCayley`.
-- `\label{prop:an-matrix-numrange-basic}`: `Matrix.isCompact_numericalRange`,
+- `Matrix.isCompact_numericalRange`,
   `Matrix.numericalRange_nonempty_iff`, `Matrix.numericalRadius_nonneg`,
   `Matrix.numericalRadius_le_l2_opNorm`, `Matrix.exists_mem_numericalRange_norm_eq_numericalRadius`,
   `Matrix.numericalRadius_le_iff`, `Matrix.numericalRange_add_subset`,
@@ -55,7 +55,7 @@ $\mathcal{C}(A) = (I - A)(I + A)^{-1}$.
   `Matrix.diag_mem_numericalRange`, `Matrix.norm_diag_le_numericalRadius`,
   `Matrix.mem_numericalRange_of_mulVec_eq_smul`, `Matrix.norm_le_numericalRadius_of_mulVec_eq_smul`,
   `Matrix.re_inner_hermitianPart`, `Matrix.image_re_numericalRange_eq_hermitianPart`.
-- `\label{thm:an-matrix-halmos-polarization}`: `Matrix.IsHermitian.numericalRadius_eq_l2_opNorm`,
+- `Matrix.IsHermitian.numericalRadius_eq_l2_opNorm`,
   `Matrix.numericalRadius_eq_l2_opNorm_of_isStarNormal`, `Matrix.numericalRadius_eq_zero_iff`,
   `Matrix.forall_inner_toEuclideanLin_eq_zero_iff`,
   `Matrix.forall_mem_numericalRange_im_eq_zero_iff_isHermitian`,
@@ -64,8 +64,8 @@ $\mathcal{C}(A) = (I - A)(I + A)^{-1}$.
   `Matrix.exists_ne_zero_real_matrix_numericalRange_eq_singleton_zero`,
   `Matrix.half_mul_l2_opNorm_le_numericalRadius`, `Matrix.numericalRange_single_zero_one_fin_two`,
   `Matrix.numericalRadius_single_zero_one_fin_two`, `Matrix.l2_opNorm_single_zero_one_fin_two`.
-- `\label{thm:an-matrix-toeplitz-hausdorff}`: `Matrix.convex_numericalRange`.
-- `\label{thm:an-matrix-accretive-cayley}`: `Matrix.isAccretive_iff_forall_mem_numericalRange`,
+- `Matrix.convex_numericalRange`.
+- `Matrix.isAccretive_iff_forall_mem_numericalRange`,
   `Matrix.isAccretive_iff_posSemidef_add_conjTranspose`, `Matrix.isAccretive_tfae`,
   `Matrix.isStrictlyAccretive_iff_posDef_add_conjTranspose`,
   `Matrix.isStrictlyAccretive_iff_sInf_pos`, `Matrix.IsStrictlyAccretive.isUnit`,
@@ -77,6 +77,12 @@ $\mathcal{C}(A) = (I - A)(I + A)^{-1}$.
   `Matrix.isStrictlyAccretive_iff_isUnit_one_add_and_l2_opNorm_accretiveCayley_lt_one`,
   `Matrix.one_add_accretiveCayley`, `Matrix.isUnit_one_add_accretiveCayley`,
   `Matrix.accretiveCayley_accretiveCayley`.
+
+## References
+
+* Gang Wu, Lu Zhang, Ting-ting Xu, *A framework of the harmonic Arnoldi method for evaluating
+  $φ$-functions with applications to exponential integrators*, arXiv:1409.0349 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -666,7 +672,7 @@ theorem l2_opNorm_single_zero_one_fin_two :
     ‖Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : ℂ)‖ = 1 := by
   let N : Matrix (Fin 2) (Fin 2) ℂ := Matrix.single 0 1 1
   refine le_antisymm (l2_opNorm_le_of_forall zero_le_one fun x ↦ ?_)
-    (by simpa [N] using norm_apply_le_l2_opNorm N 0 1)
+    (by simp)
   have hNx : N.toEuclideanLin x = !₂[x 1, 0] := by
     ext i; fin_cases i <;> simp [N, toLpLin_apply, mulVec, dotProduct, Fin.sum_univ_two]
   rw [hNx, one_mul]
@@ -782,7 +788,7 @@ private lemma convex_numericalRange_fin_two (B : Matrix (Fin 2) (Fin 2) ℂ) :
   have hw_unit : ‖w‖ = 1 := by
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hw0_norm),
       inv_mul_cancel₀ hw0_norm.ne']
-  have hLw : L w = 0 := by simp [w, LinearMap.mem_ker.mp w0.2]
+  have hLw : L w = 0 := by simp [w, LinearMap.mem_ker.mp w0.property]
   rw [numericalRange_fin_two_eq_affine_sphere B]
   rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩ a b ha hb hab
   simp only [Metric.mem_sphere, dist_zero_right] at hp hq

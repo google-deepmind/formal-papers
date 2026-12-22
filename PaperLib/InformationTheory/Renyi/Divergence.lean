@@ -38,6 +38,12 @@ bridges `InformationTheory.renyiDiv` with `TauCeti.renyiEntropy`.
   continuity, and $\alpha > 1$.
 * `InformationTheory.renyiEntropy_eq_neg_hellingerIntegral`,
   `InformationTheory.renyiEntropy_eq_neg_exp_renyiDiv`: bridges to `TauCeti.renyiEntropy`.
+
+## References
+
+* Rob Brekelmans, Frank Nielsen, *Variational Representations of Annealing Paths: Bregman
+  Information under Monotonic Embedding*, arXiv:2209.07481 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

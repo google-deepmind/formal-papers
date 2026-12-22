@@ -48,6 +48,11 @@ for smooth one-parameter families of flat or Ricci-flat positive-definite two-di
 - `PseudoRiemannian.exists_smooth_2d_flatCoords_of_coordCurvature_eq_zero`,
   `PseudoRiemannian.exists_smooth_2d_flatCoords_of_coordRicci_eq_zero`
 - `PseudoRiemannian.expMetric2D`, `PseudoRiemannian.expMetric2D_smooth_flatCoords_witness`
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +158,7 @@ theorem coordCurvature_last_pair_antisymm {G : E → E →L[ℝ] E →L[ℝ] ℝ
     hsymm.eventually_nhds.mono fun _ hy u v ↦ TauCeti.Manifold.christoffelSecondKind_comm hy u v
   have hΓ_comm_z (u v : E) : Γ z u v = Γ z v u := hΓ_comm_nhds.self_of_nhds u v
   have hdΓ_comm (u v₁ v₂ : E) : fderiv ℝ Γ z u v₁ v₂ = fderiv ℝ Γ z u v₂ v₁ :=
-    TauCeti.fderiv_apply_apply_comm hΓ_comm_nhds u v₁ v₂
+    TauCeti.fderiv_apply_apply_comm (hΓ_comm_nhds.mono fun _ hy ↦ hy v₁ v₂) u
   have hdiff := congrArg₂ (· - ·) (h_eq a c) (h_eq c a)
   rw [hSchwarz, sub_self] at hdiff
   have hcurv_fn (u : E) :
@@ -596,8 +601,8 @@ private theorem isFrobeniusIntegrableAt_paramFlatFrameODE
         fderiv ℝ (paramChristoffel h q.2.1) q.1 u v₁ v₂ =
           fderiv ℝ (paramChristoffel h q.2.1) q.1 u v₂ v₁ :=
       TauCeti.fderiv_apply_apply_comm
-        (Filter.eventually_of_mem (hslice_open.mem_nhds hq) fun x' hx' u' v' ↦
-          hΓ_comm x' hx' u' v') u v₁ v₂
+        (Filter.eventually_of_mem (hslice_open.mem_nhds hq) fun x' hx' ↦
+          hΓ_comm x' hx' v₁ v₂) u
     have hdiff :
         fderiv ℝ (paramChristoffel h q.2.1) q.1 a c w +
           paramChristoffel h q.2.1 q.1 a (paramChristoffel h q.2.1 q.1 c w) -

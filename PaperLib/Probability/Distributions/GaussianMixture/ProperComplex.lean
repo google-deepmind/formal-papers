@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Mixture.Multivariate
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
 
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Distributions.Mixture.Basic
 
@@ -44,6 +45,12 @@ proper complex Gaussian models.
   `ProbabilityTheory.integral_properComplexGaussianPDFReal_zero_sub_mul`,
   `ProbabilityTheory.integrable_properComplexGaussianPDFReal_zero_sub_mul_smul`,
   `ProbabilityTheory.integral_properComplexGaussianPDFReal_condMean_eq`.
+
+## References
+
+* Michael Koller, Benedikt Fesl, Nurettin Turan, Wolfgang Utschick, *An Asymptotically Optimal
+  Approximation of the Conditional Mean Channel Estimator based on Gaussian Mixture Models*,
+  arXiv:2111.11064 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +247,7 @@ theorem integrable_norm_toLp_mul_properComplexGaussianPDFReal_sub (m y : ι → 
           ((memLp_apply_properComplexGaussianMeasure m C i 1 ENNReal.one_ne_top).integrable
             le_rfl).norm
         rw [properComplexGaussianMeasure_eq_withDensity m hC, properComplexGaussianPDF_eq_ofReal,
-          integrable_withDensity_ofReal_iff
+          TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
             (measurable_properComplexGaussianPDFReal m C).aemeasurable
             (Filter.Eventually.of_forall (properComplexGaussianPDFReal_nonneg m C))] at hi
         simpa [smul_eq_mul, mul_comm] using hi
@@ -713,7 +720,8 @@ private theorem integrable_properComplexGaussianPDFReal_smul_id (m : ι → ℂ)
       integrable_pi_iff.mpr fun i ↦
         (memLp_apply_properComplexGaussianMeasure m S i 1 ENNReal.one_ne_top).integrable le_rfl
     rw [properComplexGaussianMeasure_eq_withDensity m hS, properComplexGaussianPDF_eq_ofReal,
-      integrable_withDensity_ofReal_iff (measurable_properComplexGaussianPDFReal m S).aemeasurable
+      TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
+        (measurable_properComplexGaussianPDFReal m S).aemeasurable
         (Filter.Eventually.of_forall (properComplexGaussianPDFReal_nonneg m S))] at hid
     exact hid
   · have heq : (fun h : ι → ℂ ↦ properComplexGaussianPDFReal m S h • h) = fun _ ↦ 0 := by
@@ -762,7 +770,7 @@ theorem integral_properComplexGaussianPDFReal_condMean_eq {C S : Matrix ι ι �
         fun h ↦ properComplexGaussianPDFReal mPost SPost h • h := by
     ext h i
     rw [properComplexGaussianPDFReal_zero_sub_mul_eq hC hS μ y h, mul_div_cancel_left₀ _ hp_ne]
-  rw [heq, ← integral_withDensity_ofReal
+  rw [heq, ← TauCeti.MeasureTheory.integral_withDensity_ofReal
       (measurable_properComplexGaussianPDFReal mPost SPost).aemeasurable
       (Filter.Eventually.of_forall (properComplexGaussianPDFReal_nonneg mPost SPost))
       (fun h : ι → ℂ ↦ h),

@@ -20,6 +20,11 @@ with modified Brauer tree `Γ' := leafSlideConfig Γ h₀ hd` and two-term tilti
 2. `orbitCorner` and `specialCycleCorner`: proof-irrelevant corner wrappers in `Γ.BrauerAlgebra K`.
 3. `leafSlideEndOpIdem` and `leafSlideEndOpAngle`: complete orthogonal polygon idempotents and
    5-case ribbon-angle arrow images in `(End T)ᵐᵒᵖ`, lifted via `liftAlgHomOfArrows`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,7 +321,7 @@ noncomputable def specialCycleCorner (X : Γ.Polygon) : Γ.projCorner K X X :=
 @[simp]
 theorem orbitCorner_coe (X Y : Γ.Polygon) (y : H) (m : ℕ)
     (hX : X = Γ.polygonOf ((Γ.σ ^ m) y)) (hY : Y = Γ.polygonOf y) :
-    (orbitCorner K Γ h₀ hd X Y y m hX hY).1 =
+    (orbitCorner K Γ h₀ hd X Y y m hX hY).val =
       (let _ : Γ.IsNondegenerate := hd.isNondegenerate
        Γ.fromFullPathAlgHom K (ofPath (Γ.fullOrbitTotalPath y m))) := by
   unfold orbitCorner
@@ -324,7 +329,7 @@ theorem orbitCorner_coe (X Y : Γ.Polygon) (y : H) (m : ℕ)
 
 @[simp]
 theorem specialCycleCorner_coe (X : Γ.Polygon) :
-    (specialCycleCorner K Γ h₀ hd X).1 =
+    (specialCycleCorner K Γ h₀ hd X).val =
       (let _ : Γ.IsNondegenerate := hd.isNondegenerate
        Γ.polygonSpecialCycle K X) := by
   unfold specialCycleCorner
@@ -332,7 +337,7 @@ theorem specialCycleCorner_coe (X : Γ.Polygon) :
 
 theorem orbitCorner_one_val (X Y : Γ.Polygon) (y : H)
     (hX : X = Γ.polygonOf ((Γ.σ ^ 1) y)) (hY : Y = Γ.polygonOf y) :
-    (orbitCorner K Γ h₀ hd X Y y 1 hX hY).1 =
+    (orbitCorner K Γ h₀ hd X Y y 1 hX hY).val =
       (let _ : Γ.IsNondegenerate := hd.isNondegenerate
        Γ.fromFullArrowImage K (Γ.fullArrowOfAngle y)) := by
   let _ : Γ.IsNondegenerate := hd.isNondegenerate
@@ -341,7 +346,7 @@ theorem orbitCorner_one_val (X Y : Γ.Polygon) (y : H)
 
 theorem orbitCorner_two_h₀_val (X Y : Γ.Polygon)
     (hX : X = Γ.polygonOf ((Γ.σ ^ 2) h₀)) (hY : Y = Γ.polygonOf h₀) :
-    (orbitCorner K Γ h₀ hd X Y h₀ 2 hX hY).1 =
+    (orbitCorner K Γ h₀ hd X Y h₀ 2 hX hY).val =
       Γ.arrowElem K (Γ.σ h₀) ((Γ.s_σ h₀).symm ▸ hd.not_isTruncated_s) *
         Γ.arrowElem K h₀ hd.not_isTruncated_s := by
   let _ : Γ.IsNondegenerate := hd.isNondegenerate
@@ -392,7 +397,7 @@ theorem pivotHom_comp_orbitCorner_symm_partner :
     ← projCornerHom_zero K Γ (Γ.polygonOf (Γ.σ h₀)) (Γ.polygonOf qp)]
   refine congrArg (projCornerHom K Γ _ _) (Subtype.ext ?_)
   change Γ.arrowElem K h₀ hd.not_isTruncated_s *
-    (orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) (Γ.polygonOf qp) qp 1 _ rfl).1 = 0
+    (orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) (Γ.polygonOf qp) qp 1 _ rfl).val = 0
   rw [orbitCorner_one_val]
   by_cases ht : Γ.IsTruncated (Γ.s qp)
   · rw [Γ.fromFullArrowImage_of_isTruncated K _ ht]
@@ -485,7 +490,7 @@ theorem leafSlideEndOpSpecialCycle_of_ne {X : Γ.Polygon} (hX : X ≠ Γ.polygon
 private theorem leafSlideDiff_comp_sum_rest
     (s : Finset {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)}) :
     leafSlideDiff K Γ h₀ hd ≫
-      (∑ x ∈ s, πLeafSlideRest K Γ h₀ x.1 x.2 ≫ ιLeafSlideRest K Γ h₀ x.1 x.2) =
+      (∑ x ∈ s, πLeafSlideRest K Γ h₀ x.val x.property ≫ ιLeafSlideRest K Γ h₀ x.val x.property) =
       (0 : projSummandObj K Γ (Γ.polygonOf (Γ.σ h₀)) ⟶
         projSummandObj K Γ (Γ.polygonOf (Γ.σ h₀))) ≫
         leafSlideDiff K Γ h₀ hd := by
@@ -569,20 +574,20 @@ theorem completeOrthogonalIdempotents_leafSlideEndOpIdem
         leafSlideEndOpIdemPolygon K Γ h₀ hd X =
         ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)},
           leafSlideEndOpOf K Γ h₀ hd 0
-            (πLeafSlideRest K Γ h₀ x.1 x.2 ≫ ιLeafSlideRest K Γ h₀ x.1 x.2)
+            (πLeafSlideRest K Γ h₀ x.val x.property ≫ ιLeafSlideRest K Γ h₀ x.val x.property)
             (by rw [zero_comp, ← Category.assoc, leafSlideDiff_πLeafSlideRest, zero_comp]) := by
       symm
-      refine Finset.sum_bij (fun x _ ↦ x.1)
-        (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩)
+      refine Finset.sum_bij (fun x _ ↦ x.val)
+        (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun X hX ↦ ⟨⟨X, (Finset.mem_erase.mp hX).1⟩, Finset.mem_univ _, rfl⟩)
-        (fun x _ ↦ (leafSlideEndOpIdemPolygon_of_ne K Γ h₀ hd x.2).symm)
+        (fun x _ ↦ (leafSlideEndOpIdemPolygon_of_ne K Γ h₀ hd x.property).symm)
     have hsum_lift : ∀ (s : Finset {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)}),
         ∑ x ∈ s, leafSlideEndOpOf K Γ h₀ hd 0
-          (πLeafSlideRest K Γ h₀ x.1 x.2 ≫ ιLeafSlideRest K Γ h₀ x.1 x.2)
+          (πLeafSlideRest K Γ h₀ x.val x.property ≫ ιLeafSlideRest K Γ h₀ x.val x.property)
           (by rw [zero_comp, ← Category.assoc, leafSlideDiff_πLeafSlideRest, zero_comp]) =
         leafSlideEndOpOf K Γ h₀ hd 0
-          (∑ x ∈ s, πLeafSlideRest K Γ h₀ x.1 x.2 ≫ ιLeafSlideRest K Γ h₀ x.1 x.2)
+          (∑ x ∈ s, πLeafSlideRest K Γ h₀ x.val x.property ≫ ιLeafSlideRest K Γ h₀ x.val x.property)
           (leafSlideDiff_comp_sum_rest K Γ h₀ hd s) := by
       intro s
       induction s using Finset.induction_on with
@@ -594,7 +599,8 @@ theorem completeOrthogonalIdempotents_leafSlideEndOpIdem
         refine leafSlideEndOpOf_congr K Γ h₀ hd _ _ (zero_add 0) ?_
         exact (Finset.sum_insert
           (f := fun x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)} ↦
-            πLeafSlideRest K Γ h₀ x.1 x.2 ≫ ιLeafSlideRest K Γ h₀ x.1 x.2) ha).symm
+            πLeafSlideRest K Γ h₀ x.val x.property ≫ ιLeafSlideRest K Γ h₀ x.val x.property)
+                ha).symm
     rw [hsub, hsum_lift Finset.univ, leafSlideEndOpIdemPolygon_of_eq, leafSlideEndOpOf_add,
       ← leafSlideEndOpOf_one K Γ h₀ hd]
     exact leafSlideEndOpOf_congr K Γ h₀ hd _ _ (add_zero _) (leafSlideTermZeroObj_total K Γ h₀)

@@ -7,6 +7,7 @@ public import TauCeti.MeasureTheory.Constructions.UnitInterval
 
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # Symmetric-Kernel Operations: Constants, Dilation, Regularity, and Tensor Products
@@ -48,6 +49,11 @@ symmetric kernels `SymmKernel Ω μ` on probability spaces `(Ω, μ)`:
   `DenseGraphLimits.kernelHomDensity_piTensor`, `DenseGraphLimits.kernelHomDensity_scaleDown`,
   `DenseGraphLimits.kernelHomDensity_eq_mul_of_degree_eq_one`,
   `DenseGraphLimits.kernelHomDensity_eq_zero_of_isRegularOf_zero_of_isAcyclic`
+
+## References
+
+* Natalie Behague, Natasha Morrison, Jonathan A. Noel, *Common pairs of graphs*,
+  arXiv:2208.02045 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -287,13 +293,13 @@ private def scaleProj (δ : ℝ) (x : I) : I :=
   Set.projIcc 0 1 zero_le_one ((x : ℝ) / δ)
 
 private lemma measurable_scaleProj (δ : ℝ) : Measurable (scaleProj δ) :=
-  continuous_projIcc.measurable.comp (continuous_subtype_val.measurable.div_const δ)
+  continuous_projIcc.measurable.comp (continuous_subtypeVal.measurable.div_const δ)
 
 private lemma coe_scaleProj_of_le {δ : ℝ} (hδ : 0 < δ) {x : I} (hx : (x : ℝ) ≤ δ) :
     (scaleProj δ x : ℝ) = (x : ℝ) / δ := by
   change (Set.projIcc 0 1 zero_le_one ((x : ℝ) / δ) : ℝ) = (x : ℝ) / δ
   exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one
-    ⟨div_nonneg x.2.1 hδ.le, (div_le_one hδ).mpr hx⟩)
+    ⟨div_nonneg x.property.1 hδ.le, (div_le_one hδ).mpr hx⟩)
 
 /-- Scaling a symmetric kernel `K` on `([0, 1], volume)` down onto `[0, δ]^2`:
 `(K.scaleDown δ) x y = K (x / δ) (y / δ)` for `0 < δ` and `x, y ≤ δ`, and `0` otherwise. -/
@@ -301,8 +307,8 @@ def scaleDown (K : SymmKernel I (volume : Measure I)) (δ : I) :
     SymmKernel I (volume : Measure I) where
   toFun x y :=
     if h : 0 < (δ : ℝ) ∧ (x : ℝ) ≤ (δ : ℝ) ∧ (y : ℝ) ≤ (δ : ℝ) then
-      K ⟨(x : ℝ) / δ, div_nonneg x.2.1 h.1.le, (div_le_one h.1).mpr h.2.1⟩
-        ⟨(y : ℝ) / δ, div_nonneg y.2.1 h.1.le, (div_le_one h.1).mpr h.2.2⟩
+      K ⟨(x : ℝ) / δ, div_nonneg x.property.1 h.1.le, (div_le_one h.1).mpr h.2.1⟩
+        ⟨(y : ℝ) / δ, div_nonneg y.property.1 h.1.le, (div_le_one h.1).mpr h.2.2⟩
     else 0
   symm' x y := by
     by_cases h : 0 < (δ : ℝ) ∧ (x : ℝ) ≤ (δ : ℝ) ∧ (y : ℝ) ≤ (δ : ℝ)
@@ -317,25 +323,25 @@ def scaleDown (K : SymmKernel I (volume : Measure I)) (δ : I) :
       have hS : MeasurableSet S :=
         show MeasurableSet ({p : I × I | (p.1 : ℝ) ≤ (δ : ℝ)} ∩
             {p : I × I | (p.2 : ℝ) ≤ (δ : ℝ)}) from
-          (measurableSet_le (continuous_subtype_val.measurable.comp measurable_fst)
+          (measurableSet_le (continuous_subtypeVal.measurable.comp measurable_fst)
             measurable_const).inter
-            (measurableSet_le (continuous_subtype_val.measurable.comp measurable_snd)
+            (measurableSet_le (continuous_subtypeVal.measurable.comp measurable_snd)
               measurable_const)
       have heq : Function.uncurry
           (fun x y : I ↦
             if h : 0 < (δ : ℝ) ∧ (x : ℝ) ≤ (δ : ℝ) ∧ (y : ℝ) ≤ (δ : ℝ) then
-              K ⟨(x : ℝ) / δ, div_nonneg x.2.1 h.1.le, (div_le_one h.1).mpr h.2.1⟩
-                ⟨(y : ℝ) / δ, div_nonneg y.2.1 h.1.le, (div_le_one h.1).mpr h.2.2⟩
+              K ⟨(x : ℝ) / δ, div_nonneg x.property.1 h.1.le, (div_le_one h.1).mpr h.2.1⟩
+                ⟨(y : ℝ) / δ, div_nonneg y.property.1 h.1.le, (div_le_one h.1).mpr h.2.2⟩
             else 0) =
           S.indicator (fun p : I × I ↦ K (scaleProj δ p.1) (scaleProj δ p.2)) := by
         ext ⟨x, y⟩
         by_cases hx : (x : ℝ) ≤ (δ : ℝ) ∧ (y : ℝ) ≤ (δ : ℝ)
         · have hmem : (x, y) ∈ S := hx
           rw [Function.uncurry_apply_pair, dite_eq_left ⟨hδ, hx⟩, Set.indicator_of_mem hmem]
-          have hx1 : (⟨(x : ℝ) / δ, div_nonneg x.2.1 hδ.le, (div_le_one hδ).mpr hx.1⟩ : I) =
+          have hx1 : (⟨(x : ℝ) / δ, div_nonneg x.property.1 hδ.le, (div_le_one hδ).mpr hx.1⟩ : I) =
               scaleProj δ x :=
             Subtype.ext (coe_scaleProj_of_le hδ hx.1).symm
-          have hy1 : (⟨(y : ℝ) / δ, div_nonneg y.2.1 hδ.le, (div_le_one hδ).mpr hx.2⟩ : I) =
+          have hy1 : (⟨(y : ℝ) / δ, div_nonneg y.property.1 hδ.le, (div_le_one hδ).mpr hx.2⟩ : I) =
               scaleProj δ y :=
             Subtype.ext (coe_scaleProj_of_le hδ hx.2).symm
           rw [hx1, hy1]
@@ -348,8 +354,8 @@ def scaleDown (K : SymmKernel I (volume : Measure I)) (δ : I) :
     · have heq : Function.uncurry
           (fun x y : I ↦
             if h : 0 < (δ : ℝ) ∧ (x : ℝ) ≤ (δ : ℝ) ∧ (y : ℝ) ≤ (δ : ℝ) then
-              K ⟨(x : ℝ) / δ, div_nonneg x.2.1 h.1.le, (div_le_one h.1).mpr h.2.1⟩
-                ⟨(y : ℝ) / δ, div_nonneg y.2.1 h.1.le, (div_le_one h.1).mpr h.2.2⟩
+              K ⟨(x : ℝ) / δ, div_nonneg x.property.1 h.1.le, (div_le_one h.1).mpr h.2.1⟩
+                ⟨(y : ℝ) / δ, div_nonneg y.property.1 h.1.le, (div_le_one h.1).mpr h.2.2⟩
             else 0) = fun _ ↦ (0 : ℝ) := by
         ext ⟨x, y⟩
         rw [Function.uncurry_apply_pair, dite_eq_right (fun h ↦ hδ h.1)]
@@ -367,16 +373,16 @@ def scaleDown (K : SymmKernel I (volume : Measure I)) (δ : I) :
 theorem scaleDown_def (K : SymmKernel I (volume : Measure I)) (δ : I) :
     ⇑(K.scaleDown δ) = fun x y : I ↦
       if h : 0 < (δ : ℝ) ∧ (x : ℝ) ≤ (δ : ℝ) ∧ (y : ℝ) ≤ (δ : ℝ) then
-        K ⟨(x : ℝ) / δ, div_nonneg x.2.1 h.1.le, (div_le_one h.1).mpr h.2.1⟩
-          ⟨(y : ℝ) / δ, div_nonneg y.2.1 h.1.le, (div_le_one h.1).mpr h.2.2⟩
+        K ⟨(x : ℝ) / δ, div_nonneg x.property.1 h.1.le, (div_le_one h.1).mpr h.2.1⟩
+          ⟨(y : ℝ) / δ, div_nonneg y.property.1 h.1.le, (div_le_one h.1).mpr h.2.2⟩
       else 0 := by rfl
 
 @[simp, grind =]
 theorem scaleDown_apply (K : SymmKernel I (volume : Measure I)) (δ x y : I) :
     K.scaleDown δ x y =
       if h : 0 < (δ : ℝ) ∧ (x : ℝ) ≤ (δ : ℝ) ∧ (y : ℝ) ≤ (δ : ℝ) then
-        K ⟨(x : ℝ) / δ, div_nonneg x.2.1 h.1.le, (div_le_one h.1).mpr h.2.1⟩
-          ⟨(y : ℝ) / δ, div_nonneg y.2.1 h.1.le, (div_le_one h.1).mpr h.2.2⟩
+        K ⟨(x : ℝ) / δ, div_nonneg x.property.1 h.1.le, (div_le_one h.1).mpr h.2.1⟩
+          ⟨(y : ℝ) / δ, div_nonneg y.property.1 h.1.le, (div_le_one h.1).mpr h.2.2⟩
       else 0 := by rfl
 
 theorem abs_scaleDown_le {K : SymmKernel I (volume : Measure I)} {C : ℝ} (hC : 0 ≤ C)
@@ -395,11 +401,11 @@ theorem scaleDown_zero (K : SymmKernel I (volume : Measure I)) : K.scaleDown 0 =
 theorem scaleDown_one (K : SymmKernel I (volume : Measure I)) : K.scaleDown 1 = K := by
   ext x y
   have h1 : 0 < ((1 : I) : ℝ) ∧ (x : ℝ) ≤ ((1 : I) : ℝ) ∧ (y : ℝ) ≤ ((1 : I) : ℝ) :=
-    ⟨by norm_num, x.2.2, y.2.2⟩
-  have hx : (⟨(x : ℝ) / ((1 : I) : ℝ), div_nonneg x.2.1 h1.1.le,
+    ⟨by norm_num, x.property.2, y.property.2⟩
+  have hx : (⟨(x : ℝ) / ((1 : I) : ℝ), div_nonneg x.property.1 h1.1.le,
       (div_le_one h1.1).mpr h1.2.1⟩ : I) = x :=
     Subtype.ext (by change (x : ℝ) / (1 : ℝ) = x; exact div_one _)
-  have hy : (⟨(y : ℝ) / ((1 : I) : ℝ), div_nonneg y.2.1 h1.1.le,
+  have hy : (⟨(y : ℝ) / ((1 : I) : ℝ), div_nonneg y.property.1 h1.1.le,
       (div_le_one h1.1).mpr h1.2.2⟩ : I) = y :=
     Subtype.ext (by change (y : ℝ) / (1 : ℝ) = y; exact div_one _)
   rw [scaleDown_apply, dite_eq_left h1, hx, hy]
@@ -421,7 +427,7 @@ theorem scaleDown_smul (c : ℝ) (K : SymmKernel I (volume : Measure I)) (δ : I
 private lemma integral_unitInterval_scaled (f : I → ℝ) (hf_meas : Measurable f)
     (hf_bdd : ∃ C, ∀ y, |f y| ≤ C) {δ : I} (hδ : 0 < (δ : ℝ)) :
     (∫ x : I, (if hx : (x : ℝ) ≤ (δ : ℝ) then
-      f ⟨(x : ℝ) / δ, div_nonneg x.2.1 hδ.le, (div_le_one hδ).mpr hx⟩ else 0) ∂volume) =
+      f ⟨(x : ℝ) / δ, div_nonneg x.property.1 hδ.le, (div_le_one hδ).mpr hx⟩ else 0) ∂volume) =
       (δ : ℝ) * ∫ y : I, f y ∂volume := by
   obtain ⟨C, hC⟩ := hf_bdd
   let C' : ℝ := max C 0
@@ -438,12 +444,12 @@ private lemma integral_unitInterval_scaled (f : I → ℝ) (hf_meas : Measurable
     · rw [Set.indicator_of_notMem ht, abs_zero]
       exact le_max_right C 0
   have hcoe : (fun x : I ↦ if hx : (x : ℝ) ≤ (δ : ℝ) then
-      f ⟨(x : ℝ) / δ, div_nonneg x.2.1 hδ.le, (div_le_one hδ).mpr hx⟩ else 0) =
+      f ⟨(x : ℝ) / δ, div_nonneg x.property.1 hδ.le, (div_le_one hδ).mpr hx⟩ else 0) =
       fun x : I ↦ if (x : ℝ) ≤ (δ : ℝ) then g ((x : ℝ) / δ) else 0 := by
     ext x
     by_cases hx : (x : ℝ) ≤ (δ : ℝ)
     · have hmem : (x : ℝ) / δ ∈ Set.Icc (0 : ℝ) 1 :=
-        ⟨div_nonneg x.2.1 hδ.le, (div_le_one hδ).mpr hx⟩
+        ⟨div_nonneg x.property.1 hδ.le, (div_le_one hδ).mpr hx⟩
       rw [dite_eq_left hx, ite_eq_left hx]
       dsimp only [g]
       rw [Set.indicator_of_mem hmem]
@@ -451,7 +457,7 @@ private lemma integral_unitInterval_scaled (f : I → ℝ) (hf_meas : Measurable
       exact Subtype.ext (congrArg Subtype.val (Set.projIcc_of_mem zero_le_one hmem)).symm
     · rw [dite_eq_right hx, ite_eq_right hx]
   have h1 : (∫ x : I, (if hx : (x : ℝ) ≤ (δ : ℝ) then
-      f ⟨(x : ℝ) / δ, div_nonneg x.2.1 hδ.le, (div_le_one hδ).mpr hx⟩ else 0) ∂volume) =
+      f ⟨(x : ℝ) / δ, div_nonneg x.property.1 hδ.le, (div_le_one hδ).mpr hx⟩ else 0) ∂volume) =
       ∫ t in (0 : ℝ)..1, if t ≤ (δ : ℝ) then g (t / δ) else 0 := by
     rw [hcoe, ← TauCeti.intervalIntegral_eq_integral_unitInterval
       (fun t : ℝ ↦ if t ≤ (δ : ℝ) then g (t / δ) else 0)]
@@ -471,13 +477,13 @@ private lemma integral_unitInterval_scaled (f : I → ℝ) (hf_meas : Measurable
   have h2 : (∫ t in (0 : ℝ)..δ, if t ≤ (δ : ℝ) then g (t / δ) else 0) =
       ∫ t in (0 : ℝ)..δ, g (t / δ) := by
     refine intervalIntegral.integral_congr_ae (ae_of_all _ fun t htmem ↦ ?_)
-    rw [Set.uIoc_of_le δ.2.1] at htmem
+    rw [Set.uIoc_of_le δ.property.1] at htmem
     simp [htmem.2]
   have h3 : (∫ t in (δ : ℝ)..1, if t ≤ (δ : ℝ) then g (t / δ) else 0) = 0 := by
     have hz : ∫ t in (δ : ℝ)..1, (0 : ℝ) = 0 := intervalIntegral.integral_zero
     rw [← hz]
     refine intervalIntegral.integral_congr_ae (ae_of_all _ fun t htmem ↦ ?_)
-    rw [Set.uIoc_of_le δ.2.2] at htmem
+    rw [Set.uIoc_of_le δ.property.2] at htmem
     simp [htmem.1.not_ge]
   have h4 : (∫ t in (0 : ℝ)..δ, g (t / δ)) = (δ : ℝ) * ∫ y : I, f y ∂volume := by
     have hcomp := intervalIntegral.integral_comp_div g (a := (0 : ℝ)) (b := (δ : ℝ)) hδ.ne'
@@ -486,23 +492,23 @@ private lemma integral_unitInterval_scaled (f : I → ℝ) (hf_meas : Measurable
     congr 1
     refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
     dsimp only [g]
-    rw [Set.indicator_of_mem y.2]
+    rw [Set.indicator_of_mem y.property]
     congr 1
-    exact Subtype.ext (congrArg Subtype.val (Set.projIcc_of_mem zero_le_one y.2))
+    exact Subtype.ext (congrArg Subtype.val (Set.projIcc_of_mem zero_le_one y.property))
   rw [h1, ← intervalIntegral.integral_add_adjacent_intervals (hint 0 δ) (hint δ 1),
     h2, h3, add_zero, h4]
 
 private lemma degree_scaleDown_eq (K : SymmKernel I (volume : Measure I)) (δ x : I) :
     (K.scaleDown δ).degree x =
       if h : 0 < (δ : ℝ) ∧ (x : ℝ) ≤ (δ : ℝ) then
-        (δ : ℝ) * K.degree ⟨(x : ℝ) / δ, div_nonneg x.2.1 h.1.le, (div_le_one h.1).mpr h.2⟩
+        (δ : ℝ) * K.degree ⟨(x : ℝ) / δ, div_nonneg x.property.1 h.1.le, (div_le_one h.1).mpr h.2⟩
       else 0 := by
   by_cases h : 0 < (δ : ℝ) ∧ (x : ℝ) ≤ (δ : ℝ)
   · rw [dite_eq_left h, degree_def, degree_def]
-    let x' : I := ⟨(x : ℝ) / δ, div_nonneg x.2.1 h.1.le, (div_le_one h.1).mpr h.2⟩
+    let x' : I := ⟨(x : ℝ) / δ, div_nonneg x.property.1 h.1.le, (div_le_one h.1).mpr h.2⟩
     have hcongr : ∀ y : I, K.scaleDown δ x y =
         if hy : (y : ℝ) ≤ (δ : ℝ) then
-          K x' ⟨(y : ℝ) / δ, div_nonneg y.2.1 h.1.le, (div_le_one h.1).mpr hy⟩
+          K x' ⟨(y : ℝ) / δ, div_nonneg y.property.1 h.1.le, (div_le_one h.1).mpr hy⟩
         else 0 := fun y ↦ by
       by_cases hy : (y : ℝ) ≤ (δ : ℝ)
       · rw [scaleDown_apply, dite_eq_left ⟨h.1, h.2, hy⟩, dite_eq_left hy]
@@ -594,12 +600,13 @@ theorem IsRegularOf.scaleDown {K : SymmKernel I (volume : Measure I)}
       rw [abs_of_nonneg (mul_nonneg hδ.le (abs_nonneg _))]
       have hd1 : |K.degree y| ≤ max C 0 :=
         K.abs_degree_le (fun u v ↦ (hC u v).trans (le_max_left C 0)) y
-      exact (mul_le_of_le_one_left (abs_nonneg _) δ.2.2).trans hd1
+      exact (mul_le_of_le_one_left (abs_nonneg _) δ.property.2).trans hd1
     have hint : (∫ x : I, |(K.scaleDown δ).degree x| ∂volume) =
         (δ : ℝ) * ∫ y : I, (δ : ℝ) * |K.degree y| ∂volume := by
       have hcongr : ∀ x : I, |(K.scaleDown δ).degree x| =
           if hx : (x : ℝ) ≤ (δ : ℝ) then
-            (δ : ℝ) * |K.degree ⟨(x : ℝ) / δ, div_nonneg x.2.1 hδ.le, (div_le_one hδ).mpr hx⟩|
+            (δ : ℝ) * |K.degree ⟨(x : ℝ) / δ, div_nonneg x.property.1 hδ.le,
+              (div_le_one hδ).mpr hx⟩|
           else 0 := fun x ↦ by
         rw [degree_scaleDown_eq]
         by_cases hx : (x : ℝ) ≤ (δ : ℝ)
@@ -621,7 +628,7 @@ theorem IsRegularOf.scaleDown {K : SymmKernel I (volume : Measure I)}
     filter_upwards [hae] with x hx
     exact abs_eq_zero.mp hx
   · filter_upwards with x
-    have hzero : δ = 0 := Subtype.ext (le_antisymm (not_lt.mp hδ) δ.2.1)
+    have hzero : δ = 0 := Subtype.ext (le_antisymm (not_lt.mp hδ) δ.property.1)
     subst hzero
     rw [scaleDown_zero]
     exact degree_const 0 x
@@ -918,14 +925,14 @@ section ScaleDownHomDensity
 private lemma integral_pi_unitInterval_scaled {n : ℕ} (g : (Fin n → I) → ℝ)
     (hg_meas : Measurable g) (hg_bdd : ∃ C, ∀ y, |g y| ≤ C) {δ : I} (hδ : 0 < (δ : ℝ)) :
     (∫ x : Fin n → I, (if hx : ∀ i, (x i : ℝ) ≤ (δ : ℝ) then
-      g fun i ↦ ⟨(x i : ℝ) / δ, div_nonneg (x i).2.1 hδ.le, (div_le_one hδ).mpr (hx i)⟩
+      g fun i ↦ ⟨(x i : ℝ) / δ, div_nonneg (x i).property.1 hδ.le, (div_le_one hδ).mpr (hx i)⟩
       else 0) ∂(Measure.pi fun _ : Fin n ↦ (volume : Measure I))) =
       (δ : ℝ) ^ n * ∫ y : Fin n → I, g y ∂(Measure.pi fun _ : Fin n ↦ volume) := by
   induction n with
   | zero =>
     have hconst1 : (fun x : Fin 0 → I ↦
         if hx : ∀ i, (x i : ℝ) ≤ (δ : ℝ) then
-          g fun i ↦ ⟨(x i : ℝ) / δ, div_nonneg (x i).2.1 hδ.le, (div_le_one hδ).mpr (hx i)⟩
+          g fun i ↦ ⟨(x i : ℝ) / δ, div_nonneg (x i).property.1 hδ.le, (div_le_one hδ).mpr (hx i)⟩
         else 0) = fun _ ↦ g (fun i ↦ Fin.elim0 i) := by
       ext x
       have hx : ∀ i : Fin 0, (x i : ℝ) ≤ (δ : ℝ) := fun i ↦ Fin.elim0 i
@@ -945,19 +952,19 @@ private lemma integral_pi_unitInterval_scaled {n : ℕ} (g : (Fin n → I) → �
       (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ (volume : Measure I)) 0).symm
     let scaleI : I → I := fun a ↦ Set.projIcc 0 1 zero_le_one ((a : ℝ) / δ)
     have hscaleI : Measurable scaleI :=
-      continuous_projIcc.measurable.comp (continuous_subtype_val.measurable.div_const _)
+      continuous_projIcc.measurable.comp (continuous_subtypeVal.measurable.div_const _)
     have hscaleI_eq : ∀ {a : I} (ha : (a : ℝ) ≤ (δ : ℝ)),
-        scaleI a = ⟨(a : ℝ) / δ, div_nonneg a.2.1 hδ.le, (div_le_one hδ).mpr ha⟩ := by
+        scaleI a = ⟨(a : ℝ) / δ, div_nonneg a.property.1 hδ.le, (div_le_one hδ).mpr ha⟩ := by
       intro a ha
       ext
       exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one
-        ⟨div_nonneg a.2.1 hδ.le, (div_le_one hδ).mpr ha⟩)
+        ⟨div_nonneg a.property.1 hδ.le, (div_le_one hδ).mpr ha⟩)
     obtain ⟨C, hC⟩ := hg_bdd
     have hint_fubini : Integrable (fun p : I × (Fin n → I) ↦
         if hp : (p.1 : ℝ) ≤ (δ : ℝ) ∧ ∀ i, (p.2 i : ℝ) ≤ (δ : ℝ) then
           g (Fin.cons
-            ⟨(p.1 : ℝ) / δ, div_nonneg p.1.2.1 hδ.le, (div_le_one hδ).mpr hp.1⟩
-            fun i ↦ ⟨(p.2 i : ℝ) / δ, div_nonneg (p.2 i).2.1 hδ.le,
+            ⟨(p.1 : ℝ) / δ, div_nonneg p.1.property.1 hδ.le, (div_le_one hδ).mpr hp.1⟩
+            fun i ↦ ⟨(p.2 i : ℝ) / δ, div_nonneg (p.2 i).property.1 hδ.le,
               (div_le_one hδ).mpr (hp.2 i)⟩)
         else 0) ((volume : Measure I).prod π') := by
       let S : Set (I × (Fin n → I)) :=
@@ -965,12 +972,12 @@ private lemma integral_pi_unitInterval_scaled {n : ℕ} (g : (Fin n → I) → �
           {p : I × (Fin n → I) | ∀ i, (p.2 i : ℝ) ≤ (δ : ℝ)}
       have hS : MeasurableSet S := by
         have hS1 : MeasurableSet {p : I × (Fin n → I) | (p.1 : ℝ) ≤ (δ : ℝ)} :=
-          measurableSet_le (continuous_subtype_val.measurable.comp measurable_fst) measurable_const
+          measurableSet_le (continuous_subtypeVal.measurable.comp measurable_fst) measurable_const
         have hS2 : MeasurableSet {p : I × (Fin n → I) | ∀ i, (p.2 i : ℝ) ≤ (δ : ℝ)} := by
           rw [show {p : I × (Fin n → I) | ∀ i, (p.2 i : ℝ) ≤ (δ : ℝ)} =
               ⋂ i : Fin n, {p : I × (Fin n → I) | (p.2 i : ℝ) ≤ (δ : ℝ)} by ext p; simp]
           exact MeasurableSet.iInter fun i ↦
-            measurableSet_le (continuous_subtype_val.measurable.comp
+            measurableSet_le (continuous_subtypeVal.measurable.comp
               ((measurable_pi_apply i).comp measurable_snd)) measurable_const
         exact hS1.inter hS2
       have hfin_meas : Measurable (fun p : I × (Fin n → I) ↦
@@ -987,8 +994,8 @@ private lemma integral_pi_unitInterval_scaled {n : ℕ} (g : (Fin n → I) → �
       have hind : (fun p : I × (Fin n → I) ↦
           if hp : (p.1 : ℝ) ≤ (δ : ℝ) ∧ ∀ i, (p.2 i : ℝ) ≤ (δ : ℝ) then
             g (Fin.cons
-              ⟨(p.1 : ℝ) / δ, div_nonneg p.1.2.1 hδ.le, (div_le_one hδ).mpr hp.1⟩
-              fun i ↦ ⟨(p.2 i : ℝ) / δ, div_nonneg (p.2 i).2.1 hδ.le,
+              ⟨(p.1 : ℝ) / δ, div_nonneg p.1.property.1 hδ.le, (div_le_one hδ).mpr hp.1⟩
+              fun i ↦ ⟨(p.2 i : ℝ) / δ, div_nonneg (p.2 i).property.1 hδ.le,
                 (div_le_one hδ).mpr (hp.2 i)⟩)
           else 0) =
           S.indicator (fun p : I × (Fin n → I) ↦
@@ -997,10 +1004,12 @@ private lemma integral_pi_unitInterval_scaled {n : ℕ} (g : (Fin n → I) → �
         by_cases hp : (a : ℝ) ≤ (δ : ℝ) ∧ ∀ i, (w i : ℝ) ≤ (δ : ℝ)
         · have hmem : (a, w) ∈ S := hp
           rw [dite_eq_left hp, Set.indicator_of_mem hmem]
-          have hcons1 : (⟨(a : ℝ) / δ, div_nonneg a.2.1 hδ.le, (div_le_one hδ).mpr hp.1⟩ : I) =
+          have hcons1 :
+              (⟨(a : ℝ) / δ, div_nonneg a.property.1 hδ.le, (div_le_one hδ).mpr hp.1⟩ : I) =
               scaleI a := (hscaleI_eq hp.1).symm
           have hcons2 : (fun i : Fin n ↦
-              (⟨(w i : ℝ) / δ, div_nonneg (w i).2.1 hδ.le, (div_le_one hδ).mpr (hp.2 i)⟩ : I)) =
+              (⟨(w i : ℝ) / δ, div_nonneg (w i).property.1 hδ.le,
+                (div_le_one hδ).mpr (hp.2 i)⟩ : I)) =
               fun i ↦ scaleI (w i) := funext fun i ↦ (hscaleI_eq (hp.2 i)).symm
           rw [hcons1, hcons2]
         · have hmem : (a, w) ∉ S := hp
@@ -1020,28 +1029,29 @@ private lemma integral_pi_unitInterval_scaled {n : ℕ} (g : (Fin n → I) → �
         (hg_meas.comp_finCons.aestronglyMeasurable)
         (ae_of_all _ fun p ↦ (Real.norm_eq_abs _).trans_le ((hC _).trans (le_max_left _ _)))
     have hL : (∫ x : Fin (n + 1) → I, (if hx : ∀ i, (x i : ℝ) ≤ (δ : ℝ) then
-        g fun i ↦ ⟨(x i : ℝ) / δ, div_nonneg (x i).2.1 hδ.le, (div_le_one hδ).mpr (hx i)⟩
+        g fun i ↦ ⟨(x i : ℝ) / δ, div_nonneg (x i).property.1 hδ.le, (div_le_one hδ).mpr (hx i)⟩
         else 0) ∂π) =
         ∫ a : I, (if ha : (a : ℝ) ≤ (δ : ℝ) then
           (δ : ℝ) ^ n * ∫ w : Fin n → I, g (Fin.cons
-            ⟨(a : ℝ) / δ, div_nonneg a.2.1 hδ.le, (div_le_one hδ).mpr ha⟩ w) ∂π'
+            ⟨(a : ℝ) / δ, div_nonneg a.property.1 hδ.le, (div_le_one hδ).mpr ha⟩ w) ∂π'
           else 0) ∂volume := by
       rw [← hmp.integral_comp']
       have hcongr : (fun p : I × (Fin n → I) ↦
           if hx : ∀ i, ((φ.symm p i : I) : ℝ) ≤ (δ : ℝ) then
-            g fun i ↦ ⟨((φ.symm p i : I) : ℝ) / δ, div_nonneg (φ.symm p i).2.1 hδ.le,
+            g fun i ↦ ⟨((φ.symm p i : I) : ℝ) / δ, div_nonneg (φ.symm p i).property.1 hδ.le,
               (div_le_one hδ).mpr (hx i)⟩
           else 0) =
           fun p : I × (Fin n → I) ↦
             if hp : (p.1 : ℝ) ≤ (δ : ℝ) ∧ ∀ i, (p.2 i : ℝ) ≤ (δ : ℝ) then
               g (Fin.cons
-                ⟨(p.1 : ℝ) / δ, div_nonneg p.1.2.1 hδ.le, (div_le_one hδ).mpr hp.1⟩
-                fun i ↦ ⟨(p.2 i : ℝ) / δ, div_nonneg (p.2 i).2.1 hδ.le,
+                ⟨(p.1 : ℝ) / δ, div_nonneg p.1.property.1 hδ.le, (div_le_one hδ).mpr hp.1⟩
+                fun i ↦ ⟨(p.2 i : ℝ) / δ, div_nonneg (p.2 i).property.1 hδ.le,
                   (div_le_one hδ).mpr (hp.2 i)⟩)
             else 0 := by
         ext ⟨a, w⟩
         have hcons : φ.symm (a, w) = Fin.cons a w :=
-          MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons a w
+          MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons
+            (α := fun _ : Fin (n + 1) ↦ I) a w
         rw [hcons]
         have hiff : (∀ i : Fin (n + 1), ((Fin.cons a w : Fin (n + 1) → I) i : ℝ) ≤ (δ : ℝ)) ↔
             (a : ℝ) ≤ (δ : ℝ) ∧ ∀ i : Fin n, (w i : ℝ) ≤ (δ : ℝ) := by
@@ -1059,19 +1069,19 @@ private lemma integral_pi_unitInterval_scaled {n : ℕ} (g : (Fin n → I) → �
       dsimp only
       by_cases ha : (a : ℝ) ≤ (δ : ℝ)
       · rw [dite_eq_left ha]
-        let a' : I := ⟨(a : ℝ) / δ, div_nonneg a.2.1 hδ.le, (div_le_one hδ).mpr ha⟩
+        let a' : I := ⟨(a : ℝ) / δ, div_nonneg a.property.1 hδ.le, (div_le_one hδ).mpr ha⟩
         have hcons_meas : Measurable (fun w : Fin n → I ↦ g (Fin.cons a' w)) := by
           refine hg_meas.comp ?_
           rw [measurable_pi_iff]
           exact Fin.cases measurable_const fun j ↦ measurable_pi_apply j
         have hcongr_w : (fun w : Fin n → I ↦
             if hp : (a : ℝ) ≤ (δ : ℝ) ∧ ∀ i, (w i : ℝ) ≤ (δ : ℝ) then
-              g (Fin.cons a' fun i ↦ ⟨(w i : ℝ) / δ, div_nonneg (w i).2.1 hδ.le,
+              g (Fin.cons a' fun i ↦ ⟨(w i : ℝ) / δ, div_nonneg (w i).property.1 hδ.le,
                 (div_le_one hδ).mpr (hp.2 i)⟩)
             else 0) =
             fun w : Fin n → I ↦
               if hw : ∀ i, (w i : ℝ) ≤ (δ : ℝ) then
-                g (Fin.cons a' fun i ↦ ⟨(w i : ℝ) / δ, div_nonneg (w i).2.1 hδ.le,
+                g (Fin.cons a' fun i ↦ ⟨(w i : ℝ) / δ, div_nonneg (w i).property.1 hδ.le,
                   (div_le_one hδ).mpr (hw i)⟩)
               else 0 := by
           ext w
@@ -1090,7 +1100,7 @@ private lemma integral_pi_unitInterval_scaled {n : ℕ} (g : (Fin n → I) → �
     have houter_bdd : ∀ a' : I, |(δ : ℝ) ^ n * ∫ w : Fin n → I, g (Fin.cons a' w) ∂π'| ≤
         max C 0 := fun a' ↦ by
       rw [abs_mul, abs_of_nonneg (pow_nonneg hδ.le n)]
-      have hdn : (δ : ℝ) ^ n ≤ 1 := pow_le_one₀ hδ.le δ.2.2
+      have hdn : (δ : ℝ) ^ n ≤ 1 := pow_le_one₀ hδ.le δ.property.2
       have hint_b : |∫ w : Fin n → I, g (Fin.cons a' w) ∂π'| ≤ max C 0 :=
         abs_integral_le_integral_abs.trans
           ((integral_mono
@@ -1109,7 +1119,7 @@ private lemma integral_pi_unitInterval_scaled {n : ℕ} (g : (Fin n → I) → �
       houter_meas ⟨max C 0, houter_bdd⟩ hδ
     have hL' : (∫ a : I, (if ha : (a : ℝ) ≤ (δ : ℝ) then
         (δ : ℝ) ^ n * ∫ w : Fin n → I, g (Fin.cons
-          ⟨(a : ℝ) / δ, div_nonneg a.2.1 hδ.le, (div_le_one hδ).mpr ha⟩ w) ∂π'
+          ⟨(a : ℝ) / δ, div_nonneg a.property.1 hδ.le, (div_le_one hδ).mpr ha⟩ w) ∂π'
         else 0) ∂volume) =
         (δ : ℝ) * ∫ a' : I, (δ : ℝ) ^ n * ∫ w : Fin n → I, g (Fin.cons a' w) ∂π' ∂volume :=
       h1d
@@ -1139,8 +1149,8 @@ theorem kernelHomDensity_scaleDown {V : Type*} [Fintype V] (F : SimpleGraph V)
     let F'' := F'.map e.toEmbedding
     have hno_iso : ∀ i : Fin (Fintype.card F.support), ∃ j, F''.Adj i j := by
       intro i
-      obtain ⟨w, hw⟩ := (F.mem_support).mp (e.symm i).2
-      have hws : w ∈ F.support := ⟨(e.symm i).1, hw.symm⟩
+      obtain ⟨w, hw⟩ := (F.mem_support).mp (e.symm i).property
+      have hws : w ∈ F.support := ⟨(e.symm i).val, hw.symm⟩
       refine ⟨e ⟨w, hws⟩, ?_⟩
       rw [← e.apply_symm_apply i]
       exact SimpleGraph.map_adj_apply.mpr hw
@@ -1153,7 +1163,7 @@ theorem kernelHomDensity_scaleDown {V : Type*} [Fintype V] (F : SimpleGraph V)
         (∏ c ∈ F''.edgeFinset, (K.scaleDown δ).edgeFactor x c) =
           if hx : ∀ i, (x i : ℝ) ≤ (δ : ℝ) then
             ∏ c ∈ F''.edgeFinset, K.edgeFactor
-              (fun i ↦ ⟨(x i : ℝ) / δ, div_nonneg (x i).2.1 hδ.le,
+              (fun i ↦ ⟨(x i : ℝ) / δ, div_nonneg (x i).property.1 hδ.le,
                 (div_le_one hδ).mpr (hx i)⟩) c
           else 0 := by
       intro x
@@ -1186,7 +1196,7 @@ theorem kernelHomDensity_scaleDown {V : Type*} [Fintype V] (F : SimpleGraph V)
         (fun c _ ↦ SymmKernel.abs_edgeFactor_le (fun u v ↦ (hC u v).trans (le_max_left _ _))
           y c)).trans_eq (Finset.prod_const (max C 0))
     exact integral_pi_unitInterval_scaled _ hg_meas hg_bdd hδ
-  · have hzero : δ = 0 := Subtype.ext (le_antisymm (not_lt.mp hδ) δ.2.1)
+  · have hzero : δ = 0 := Subtype.ext (le_antisymm (not_lt.mp hδ) δ.property.1)
     subst hzero
     rw [SymmKernel.scaleDown_zero]
     by_cases hbot : F.edgeFinset = ∅
@@ -1194,9 +1204,10 @@ theorem kernelHomDensity_scaleDown {V : Type*} [Fintype V] (F : SimpleGraph V)
       subst hFbot
       have hcard : Fintype.card (⊥ : SimpleGraph V).support = 0 := by
         rw [Fintype.card_eq_zero_iff]
-        exact ⟨fun x ↦ by obtain ⟨w, hw⟩ := ((⊥ : SimpleGraph V).mem_support).mp x.2; exact hw⟩
+        exact ⟨fun x ↦ by
+          obtain ⟨w, hw⟩ := ((⊥ : SimpleGraph V).mem_support).mp x.property; exact hw⟩
       rw [kernelHomDensity_bot, kernelHomDensity_bot, hcard, pow_zero, one_mul]
-    · obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hbot
+    · obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hbot
       have hne : F.support.Nonempty := by
         induction e using Sym2.ind with
         | _ a b => exact ⟨a, b, SimpleGraph.mem_edgeFinset.mp he⟩
@@ -1238,17 +1249,18 @@ theorem kernelHomDensity_eq_mul_of_degree_eq_one {Ω : Type*} [MeasurableSpace �
   let π : Measure (V → Ω) := Measure.pi fun _ : V ↦ μ
   let π' : Measure ({i : V // i ≠ w} → Ω) := Measure.pi fun _ : {i : V // i ≠ w} ↦ μ
   let π_compl : Measure (({w}ᶜ : Set V) → Ω) := Measure.pi fun _ : ({w}ᶜ : Set V) ↦ μ
-  have hmp1 : MeasurePreserving (Equiv.piSplitAt w fun _ : V ↦ Ω) π (μ.prod π') :=
+  have hmp1 : MeasurePreserving (MeasurableEquiv.piSplitAt w fun _ : V ↦ Ω) π (μ.prod π') :=
     TauCeti.measurePreserving_piSplitAt (fun _ : V ↦ μ) w
   have hmp2 : MeasurePreserving ψ π' π_compl := measurePreserving_piCongrLeft (fun _ ↦ μ) eSub
   let splitFn : (V → Ω) → Ω × (({w}ᶜ : Set V) → Ω) :=
-    Prod.map id ψ ∘ Equiv.piSplitAt w fun _ : V ↦ Ω
+    Prod.map id ψ ∘ MeasurableEquiv.piSplitAt w fun _ : V ↦ Ω
   have hmp : MeasurePreserving splitFn π (μ.prod π_compl) :=
     ((MeasurePreserving.id μ).prod hmp2).comp hmp1
-  have hsplitFn_fst : ∀ x : V → Ω, (splitFn x).1 = x w := fun _ ↦ rfl
-  have hsplitFn_snd : ∀ (x : V → Ω) (v : ({w}ᶜ : Set V)), (splitFn x).2 v = x v.1 := by
+  have hsplitFn_fst : ∀ x : V → Ω, (splitFn x).1 = x w := fun x ↦ by
+    simp [splitFn, MeasurableEquiv.piSplitAt_apply]
+  have hsplitFn_snd : ∀ (x : V → Ω) (v : ({w}ᶜ : Set V)), (splitFn x).2 v = x v.val := by
     intro x v
-    change ψ (fun j : {i : V // i ≠ w} ↦ x j.1) v = x v.1
+    simp only [splitFn, Function.comp_apply, MeasurableEquiv.piSplitAt_apply, Prod.map_apply]
     rw [← eSub.apply_symm_apply v, MeasurableEquiv.piCongrLeft_apply_apply]
     rfl
   have hint_prod : Integrable (fun p : Ω × (({w}ᶜ : Set V) → Ω) ↦
@@ -1304,7 +1316,7 @@ theorem kernelHomDensity_eq_mul_of_degree_eq_one {Ω : Type*} [MeasurableSpace �
           · rw [SimpleGraph.mem_edgeFinset] at he'
             induction e' using Sym2.ind with
             | _ a' b' =>
-              change s(a'.1, b'.1) = s(a, b) at heq'
+              change s(a'.val, b'.val) = s(a, b) at heq'
               rw [← heq', SimpleGraph.mem_edgeSet]
               rw [SimpleGraph.mem_edgeSet] at he'
               exact he'
@@ -1314,7 +1326,7 @@ theorem kernelHomDensity_eq_mul_of_degree_eq_one {Ω : Type*} [MeasurableSpace �
       have hwmem : w ∈ s(w, z) := by simp
       rw [← heq] at hwmem
       obtain ⟨v', -, hv'⟩ := Sym2.mem_map.mp hwmem
-      exact v'.2 hv'
+      exact v'.property hv'
     rw [hedge_eq, Finset.prod_insert hnotmem, Finset.prod_map, SymmKernel.edgeFactor_mk,
       hsplitFn_fst, hsplitFn_snd]
     congr 1
@@ -1389,8 +1401,8 @@ theorem kernelHomDensity_eq_zero_of_isRegularOf_zero_of_isAcyclic {Ω : Type*}
     hF.comap (SimpleGraph.Embedding.induce F.support).toHom Subtype.coe_injective
   obtain ⟨w, hw⟩ := hFs_acyc.exists_degree_le_one
   have hpos : 1 ≤ Fs.degree w := by
-    obtain ⟨u, hu⟩ := (F.mem_support).mp w.2
-    have hus : u ∈ F.support := ⟨w.1, hu.symm⟩
+    obtain ⟨u, hu⟩ := (F.mem_support).mp w.property
+    have hus : u ∈ F.support := ⟨w.val, hu.symm⟩
     have hadj : Fs.Adj w ⟨u, hus⟩ := hu
     have hmem : (⟨u, hus⟩ : F.support) ∈ Fs.neighborFinset w :=
       (SimpleGraph.mem_neighborFinset Fs w ⟨u, hus⟩).mpr hadj

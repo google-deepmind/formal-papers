@@ -78,6 +78,11 @@ unfolding theorem.
 - Non-tautology & sharpness witnesses: `AddCircle.not_summable_add_mul_const_one`,
   `AddCircle.exists_integrable_strict_norm_automorphize_lt`,
   `AddCircle.exists_finite_support_not_integrable_automorphize`.
+
+## References
+
+* Mark Mordechai Etkind, Nir Lev, *Functions tiling simultaneously with two arithmetic
+  progressions*, arXiv:2211.16058 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ theorem automorphize_indicator_preimage {G : Type*} [AddGroup G] {Γ : AddSubgro
   | H g =>
     have hmem (γ : Γ.op) : ((γ +ᵥ g : G) : G ⧸ Γ) = (g : G ⧸ Γ) := by
       rw [AddSubgroup.vadd_def]
-      exact QuotientAddGroup.mk_add_of_mem g γ.2
+      exact QuotientAddGroup.mk_add_of_mem g γ.property
     by_cases hg : (g : G ⧸ Γ) ∈ s
     · rw [indicator_of_mem hg, QuotientAddGroup.automorphize_mk, QuotientAddGroup.automorphize_mk]
       refine tsum_congr fun γ ↦ ?_
@@ -165,7 +170,7 @@ section Multiplication
 private lemma mk_vadd_eq {G : Type*} [AddGroup G] {Γ : AddSubgroup G} (g : G) (γ : Γ.op) :
     ((γ +ᵥ g : G) : G ⧸ Γ) = (g : G ⧸ Γ) := by
   rw [AddSubgroup.vadd_def]
-  exact QuotientAddGroup.mk_add_of_mem g γ.2
+  exact QuotientAddGroup.mk_add_of_mem g γ.property
 
 /-- Factoring a quotient-valued function out on the left of `QuotientAddGroup.automorphize`
 over a topological division semiring (such as `ℝ` or `ℂ`) without summability assumptions. -/
@@ -566,7 +571,7 @@ theorem measurableSet_coe_image {Ω : Set ℝ} (hΩ : MeasurableSet Ω) :
       simpa [zsmul_eq_mul, add_one_mul] using hk
   have himg :
       ((↑) : ℝ → AddCircle p) '' Ω =
-        ⋃ k : ℤ, (fun θ : AddCircle p ↦ (AddCircle.equivIoc p ((k : ℝ) * p) θ).1) ⁻¹'
+        ⋃ k : ℤ, (fun θ : AddCircle p ↦ (AddCircle.equivIoc p ((k : ℝ) * p) θ).val) ⁻¹'
           (Ω ∩ Ioc ((k : ℝ) * p) ((k : ℝ) * p + p)) := by
     conv_lhs => rw [← hcover, image_iUnion]
     refine iUnion_congr fun k ↦ ?_
@@ -574,15 +579,15 @@ theorem measurableSet_coe_image {Ω : Set ℝ} (hΩ : MeasurableSet Ω) :
     simp only [mem_image, mem_preimage, mem_inter_iff]
     constructor
     · rintro ⟨x, ⟨hxΩ, hxI⟩, rfl⟩
-      have heq : (AddCircle.equivIoc p ((k : ℝ) * p) (x : AddCircle p)).1 = x :=
+      have heq : (AddCircle.equivIoc p ((k : ℝ) * p) (x : AddCircle p)).val = x :=
         AddCircle.equivIoc_coe_of_mem hxI
       exact ⟨by rwa [heq], by rwa [heq]⟩
     · rintro ⟨hΩe, hIe⟩
-      refine ⟨(AddCircle.equivIoc p ((k : ℝ) * p) θ).1, ⟨hΩe, hIe⟩, ?_⟩
+      refine ⟨(AddCircle.equivIoc p ((k : ℝ) * p) θ).val, ⟨hΩe, hIe⟩, ?_⟩
       exact AddCircle.coe_equivIoc (p := p) (a := (k : ℝ) * p)
   rw [himg]
   refine MeasurableSet.iUnion fun k ↦ (hΩ.inter measurableSet_Ioc).preimage ?_
-  exact measurable_subtype_coe.comp (AddCircle.measurableEquivIoc p ((k : ℝ) * p)).measurable
+  exact measurable_subtypeVal.comp (AddCircle.measurableEquivIoc p ((k : ℝ) * p)).measurable
 
 /-- The circle volume of the projection `((↑) '' Ω : Set (AddCircle p))` never exceeds the
 Lebesgue measure of `Ω`. -/
@@ -875,7 +880,7 @@ theorem aestronglyMeasurable_automorphize_of_support_measure_ne_top {E : Type*}
   have hS_meas (N : ℕ) : StronglyMeasurable (S N) :=
     Finset.stronglyMeasurable_fun_sum _ fun k _ ↦
       hf₀_meas.comp_measurable
-        ((measurable_subtype_coe.comp (AddCircle.measurableEquivIoc p 0).measurable).add_const
+        ((measurable_subtypeVal.comp (AddCircle.measurableEquivIoc p 0).measurable).add_const
           (k * p))
   have hfin_f₀ :
       ∀ᵐ θ : AddCircle p, ∀ x : ℝ, (x : AddCircle p) = θ → {k : ℤ | f₀ (x + k * p) ≠ 0}.Finite := by
@@ -1303,7 +1308,7 @@ theorem exists_integrable_strict_norm_automorphize_lt :
     ext θ
     obtain ⟨x, hx, hcoe⟩ : ∃ x ∈ Ico 0 p, (x : AddCircle p) = θ := by
       refine ⟨(AddCircle.equivIco p 0 θ : ℝ), ?_, AddCircle.coe_equivIco⟩
-      simpa using (AddCircle.equivIco p 0 θ).2
+      simpa using (AddCircle.equivIco p 0 θ).property
     rw [← hcoe, Pi.zero_apply]
     have h₁ :
         QuotientAddGroup.automorphize (Γ := AddSubgroup.zmultiples p) f₁ (x : AddCircle p) = 1 :=

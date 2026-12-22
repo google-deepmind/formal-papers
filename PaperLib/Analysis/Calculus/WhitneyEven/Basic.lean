@@ -7,7 +7,9 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.Hadamard
+import TauCeti.Analysis.Calculus.Hadamard.Basic
+import TauCeti.Analysis.Calculus.Hadamard.Convex
+import TauCeti.Analysis.Calculus.Hadamard.HalfSpace
 
 /-!
 # Parametric Smooth Whitney Even-Function Theorem and 1D Parametric Morse Lemma
@@ -214,14 +216,14 @@ private lemma isFlatUpTo_sqrtLiftDerivFlat [CompleteSpace F] {N : ℕ} {r : ℝ 
     (hr : IsFlatUpTo (2 * N + 2) r) : IsFlatUpTo N (sqrtLiftDerivFlat r) := by
   have h1 := isFlatUpTo_mono (by omega : N ≤ _) (isFlatUpTo_divT (isFlatUpTo_partialT hr))
   have h2 := isFlatUpTo_partialY hr
-  let L₁ := (smulRightL ℝ (ℝ × E) F (fst ℝ ℝ E)).comp ((2 : ℝ)⁻¹ • ContinuousLinearMap.id ℝ F)
+  let L₁ := (smulRightL ℝ ℝ ℝ (ℝ × E) F (fst ℝ ℝ E)).comp ((2 : ℝ)⁻¹ • ContinuousLinearMap.id ℝ F)
   let L₂ := (compL ℝ (ℝ × E) E F).flip (snd ℝ ℝ E)
   rw [show sqrtLiftDerivFlat r = fun p ↦ L₁ (divT (partialT r) p) + L₂ (partialY r p) from
     funext fun p ↦ ContinuousLinearMap.ext fun x ↦ by
       simp only [sqrtLiftDerivFlat, L₁, L₂, add_apply, ContinuousLinearMap.comp_apply,
         ContinuousLinearMap.smulRight_apply, smul_apply, ContinuousLinearMap.id_apply,
         ContinuousLinearMap.compL_apply, ContinuousLinearMap.flip_apply]
-      rw [show (smulRightL ℝ (ℝ × E) F (fst ℝ ℝ E) ((2 : ℝ)⁻¹ • divT (partialT r) p)) x =
+      rw [show (smulRightL ℝ ℝ ℝ (ℝ × E) F (fst ℝ ℝ E) ((2 : ℝ)⁻¹ • divT (partialT r) p)) x =
         (fst ℝ ℝ E x) • ((2 : ℝ)⁻¹ • divT (partialT r) p) from rfl, smul_comm]]
   refine ⟨(L₁.contDiff.comp h1.1).add (L₂.contDiff.comp h2.1), fun j hj y ↦ ?_⟩
   have hs1 : ContDiff ℝ (j : ℕ) (fun t ↦ divT (partialT r) (t, y)) :=
@@ -458,46 +460,49 @@ private lemma exists_param_borel {a : ℕ → E → ℝ} (ha : ∀ k, ContDiff �
       simpa [norm_iteratedFDeriv_zero] using hsmall k 0 hk p
   have hsplit : ∀ (m : ℕ) (p : ℝ × E),
       h p = (∑ k ∈ Finset.range (m + 1), f k p) +
-        ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.1 p :=
+        ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.val p :=
     fun m p ↦ (Summable.sum_add_tsum_subtype_compl (hsummable_f p) (Finset.range (m + 1))).symm
   have htail_cd : ∀ m : ℕ, ContDiff ℝ (m : ℕ)
-      (fun p : ℝ × E ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.1 p) := fun m ↦
-    contDiff_tsum (v := fun _ k ↦ (1 / 2 : ℝ) ^ k.1)
-      (fun k ↦ (hf k.1).of_le (by exact_mod_cast (show m < k.1 by simpa using k.2).le))
+      (fun p : ℝ × E ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.val p) := fun m ↦
+    contDiff_tsum (v := fun _ k ↦ (1 / 2 : ℝ) ^ k.val)
+      (fun k ↦ (hf k.val).of_le (by exact_mod_cast (show m < k.val by simpa using k.property).le))
       (fun _ _ ↦ hgeom.subtype _)
-      (fun j k p hj ↦ hsmall k.1 j (lt_of_le_of_lt (by exact_mod_cast hj) (by simpa using k.2)) p)
+      (fun j k p hj ↦ hsmall k.val j (lt_of_le_of_lt (by exact_mod_cast hj) (by simpa using
+        k.property)) p)
   have hh : ContDiffAt ℝ ∞ h (0, 0) := contDiffAt_infty.mpr fun m ↦ by
     rw [show h = (fun p ↦ ∑ k ∈ Finset.range (m + 1), f k p) +
-        (fun p ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.1 p) from funext (hsplit m)]
+        (fun p ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.val p) from funext (hsplit m)]
     exact (ContDiffAt.sum fun k _ ↦ (hf_inf k).of_le (by simp)).add (htail_cd m).contDiffAt
   refine ⟨h, hh, fun m y ↦ ?_⟩
   have hf_at : ∀ k, ContDiffAt ℝ (m : ℕ) (fun s ↦ f k (s, y)) 0 := fun k ↦
     ((contDiff_id.pow k).mul contDiff_const : ContDiff ℝ (m : ℕ) _).contDiffAt
       |>.congr_of_eventuallyEq (hnear k y)
   have htail_sl : ContDiff ℝ (m : ℕ)
-      (fun s : ℝ ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.1 (s, y)) :=
+      (fun s : ℝ ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.val (s, y)) :=
     (htail_cd m).comp (contDiff_id.prodMk (contDiff_const (c := y)))
   have hadd : iteratedDeriv m
       ((fun s ↦ ∑ k ∈ Finset.range (m + 1), f k (s, y)) +
-        fun s ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.1 (s, y)) 0 =
+        fun s ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.val (s, y)) 0 =
       iteratedDeriv m (fun s ↦ ∑ k ∈ Finset.range (m + 1), f k (s, y)) 0 +
-        iteratedDeriv m (fun s ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.1 (s, y)) 0 :=
+        iteratedDeriv m (fun s ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.val (s, y)) 0 :=
     iteratedDeriv_add (ContDiffAt.sum fun k _ ↦ hf_at k) htail_sl.contDiffAt
   rw [show (fun s ↦ h (s, y)) = (fun s ↦ ∑ k ∈ Finset.range (m + 1), f k (s, y)) +
-      (fun s ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.1 (s, y)) from
+      (fun s ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.val (s, y)) from
         funext fun s ↦ hsplit m (s, y), hadd]
   have htail_zero : iteratedDeriv m
-      (fun s : ℝ ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.1 (s, y)) 0 = 0 := by
-    let gslice : {k : ℕ // k ∉ Finset.range (m + 1)} → ℝ → ℝ := fun k s ↦ f k.1 (s, y)
+      (fun s : ℝ ↦ ∑' k : {k : ℕ // k ∉ Finset.range (m + 1)}, f k.val (s, y)) 0 = 0 := by
+    let gslice : {k : ℕ // k ∉ Finset.range (m + 1)} → ℝ → ℝ := fun k s ↦ f k.val (s, y)
     have hd := iteratedFDeriv_tsum_apply (N := (m : ℕ)) (f := gslice)
-      (v := fun _ k ↦ (1 / 2 : ℝ) ^ k.1)
-      (fun k ↦ ((hf k.1).of_le (by exact_mod_cast (show m < k.1 by simpa using k.2).le)).comp
+      (v := fun _ k ↦ (1 / 2 : ℝ) ^ k.val)
+      (fun k ↦ ((hf k.val).of_le (by exact_mod_cast (show m < k.val by simpa using
+        k.property).le)).comp
         (contDiff_id.prodMk (contDiff_const (c := y))))
       (fun _ _ ↦ hgeom.subtype _)
       (fun j k s hj ↦ (norm_iteratedFDeriv_slice_le
-          (lt_of_le_of_lt (by exact_mod_cast hj) (by simpa using k.2)).le (hf k.1) y s).trans
-        (hsmall k.1 j
-          (lt_of_le_of_lt (by exact_mod_cast hj) (by simpa using k.2)) (s, y)))
+          (lt_of_le_of_lt (by exact_mod_cast hj)
+            (by simpa using k.property)).le (hf k.val) y s).trans
+        (hsmall k.val j
+          (lt_of_le_of_lt (by exact_mod_cast hj) (by simpa using k.property)) (s, y)))
       le_rfl 0
     have hj : iteratedDeriv m (fun s ↦ ∑' k, gslice k s) 0 =
         ∑' k, iteratedDeriv m (gslice k) 0 := by
@@ -507,8 +512,8 @@ private lemma exists_param_borel {a : ℕ → E → ℝ} (ha : ∀ k, ContDiff �
     change iteratedDeriv m (fun s ↦ ∑' k, gslice k s) 0 = 0; rw [hj]
     have hzero : ∀ k : {k : ℕ // k ∉ Finset.range (m + 1)}, iteratedDeriv m (gslice k) 0 = 0 :=
       fun k ↦ by
-        have hkm : m < k.1 := by simpa using k.2
-        rw [(hnear k.1 y).iteratedDeriv_eq m, iteratedDeriv_mul_const_field,
+        have hkm : m < k.val := by simpa using k.property
+        rw [(hnear k.val y).iteratedDeriv_eq m, iteratedDeriv_mul_const_field,
           iteratedDeriv_fun_pow_zero]; simp [hkm.ne]
     simp [hzero]
   rw [htail_zero, add_zero,
@@ -815,13 +820,13 @@ open scoped Nat
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 private def prodTriangularEquiv {a : ℝ} (ha : a ≠ 0) (L : E →L[ℝ] ℝ) : (ℝ × E) ≃L[ℝ] (ℝ × E) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (((a • ContinuousLinearMap.fst ℝ ℝ E) + L.comp (ContinuousLinearMap.snd ℝ ℝ E)).prod
       (ContinuousLinearMap.snd ℝ ℝ E))
     (((a⁻¹ • (ContinuousLinearMap.fst ℝ ℝ E - L.comp (ContinuousLinearMap.snd ℝ ℝ E)))).prod
       (ContinuousLinearMap.snd ℝ ℝ E))
-    (fun ⟨_, _⟩ ↦ by ext <;> simp [inv_mul_cancel_left₀ ha])
-    (fun ⟨_, _⟩ ↦ by ext <;> simp [mul_inv_cancel_left₀ ha])
+    (ContinuousLinearMap.ext fun ⟨_, _⟩ ↦ by ext <;> simp [mul_inv_cancel_left₀ ha])
+    (ContinuousLinearMap.ext fun ⟨_, _⟩ ↦ by ext <;> simp [inv_mul_cancel_left₀ ha])
 
 /-- **1D Parametric Morse Lemma.**
 Let `E` be a finite-dimensional real normed space and `f : ℝ × E → ℝ` be smooth at `(0, 0)` with

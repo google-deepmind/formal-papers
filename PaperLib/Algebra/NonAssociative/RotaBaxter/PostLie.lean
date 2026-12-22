@@ -22,6 +22,11 @@ algebras via the abelian Lie bracket synonym `AbelianLie`.
   algebra homomorphism from `SubAdjacentLie L` into `Module.End R L`.
 - `AbelianLie`, `AbelianLie.ofAbelian`: abelian Lie bracket synonym turning every left pre-Lie
   ring or algebra into a post-Lie ring or algebra.
+
+## References
+
+* Renato Fehlberg Júnior, Ivan Kaygorodov, *On the Kantor product, II*, arXiv:2201.00174 (2022)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

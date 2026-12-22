@@ -7,10 +7,8 @@ module
 
 public import PaperLib.Dynamics.Hyperbolic.UnitCircleSplitting
 
+import PaperLib.Dynamics.Hyperbolic.CenterStableGraphExt
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
-import Mathlib.Topology.ContinuousMap.Bounded.Normed
-import Mathlib.Topology.MetricSpace.Contracting
-import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -19,26 +17,21 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 This module proves the local center-stable Hadamard graph transform theorem for maps on
 finite-dimensional real normed spaces decomposed via `Dynamics.UnitCircleSplitting`, establishes
-additive Haar nullity of continuous graphs over nontrivial factors and preimages of Haar-null sets
-under globally locally invertible `C¹` maps, and deduces the unconditional discrete-time
-saddle-avoidance theorem (Lee, Panageas, Piliouras, Simchowitz, Jordan, and Recht, 2019): for
-every `C¹` map `F : E → E` with everywhere invertible Fréchet derivative on a finite-dimensional
-real normed Borel space `E`, the set of initial states whose forward orbits converge to fixed points
-with at least one complex eigenvalue of modulus strictly greater than `1` has Haar (and Lebesgue)
-measure zero. All results are proved unconditionally under standard Lean axioms (`propext`,
-`Classical.choice`, `Quot.sound`).
+additive Haar nullity of continuous graphs over nontrivial factors, and deduces the unconditional
+discrete-time saddle-avoidance theorem (Lee, Panageas, Piliouras, Simchowitz, Jordan, and Recht,
+2019): for every `C¹` map `F : E → E` with everywhere invertible Fréchet derivative on a
+finite-dimensional real normed Borel space `E`, the set of initial states whose forward orbits
+converge to fixed points with at least one complex eigenvalue of modulus strictly greater than `1`
+has Haar (and Lebesgue) measure zero. All results are proved unconditionally under standard Lean
+axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Main results
 
 * `Dynamics.exists_centerStableGraph_of_unitCircleSplitting`: local `1`-Lipschitz center-stable
   graph `τ_b : BoundedContinuousFunction S.Ecs S.Eu` (`τ_b 0 = 0`) capturing every forward orbit
   remaining in a small closed ball around `p`.
-* `MeasureTheory.addHaar_graph_eq_zero_of_continuous`,
-  `MeasureTheory.volume_graph_eq_zero_of_continuous`: additive Haar and canonical `volume` nullity
-  of the graph `{z : Es × Eu | z.2 = τ z.1}` of a continuous map into a nontrivial factor `Eu`.
-* `MeasureTheory.addHaar_preimage_eq_zero_of_contDiff_isInvertible`,
-  `MeasureTheory.volume_preimage_eq_zero_of_contDiff_isInvertible`: preimages of Haar-null and
-  `volume`-null sets under `C¹` maps with everywhere invertible Fréchet derivative are null.
+* `MeasureTheory.addHaar_graph_eq_zero_of_continuous`: additive Haar nullity of the graph
+  `{z : Es × Eu | z.2 = τ z.1}` of a continuous map into a nontrivial factor `Eu`.
 * `Dynamics.addHaar_tendsto_unstableFixedPoints_eq_zero`,
   `Dynamics.volume_tendsto_unstableFixedPoints_eq_zero`,
   `Dynamics.addHaar_tendsto_realUnstableFixedPoints_eq_zero`,
@@ -61,6 +54,9 @@ measure zero. All results are proved unconditionally under standard Lean axioms 
   **583**, Springer-Verlag, Berlin, 1977, `doi:10.1007/bfb0092042`, `ISBN 978-3-540-08148-7`.
 * W. Rudin, *Real and Complex Analysis*, 3rd ed., McGraw-Hill Book Company, New York, 1987,
   `ISBN 0-07-100276-6`.
+* Roussel Desmond Nzoyem, David A. W. Barton, Tom Deakin, *Neural Context Flows for
+  Meta-Learning of Dynamical Systems*, arXiv:2405.02154 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -70,7 +66,7 @@ center-stable manifold, Hadamard graph transform, saddle avoidance, Haar measure
 public section
 
 open Filter Function MeasureTheory Metric Polynomial Set Topology
-open scoped ENNReal NNReal
+open scoped BoundedContinuousFunction ENNReal NNReal
 
 /-! ### 1. Local Center-Stable Hadamard Graph Transform -/
 
@@ -88,243 +84,6 @@ private lemma approximates_zero_on_closedBall {E F : Type*} [NormedAddCommGroup 
   have hsub : closedBall (0 : E) (r₁ / 2) ⊆ s :=
     (closedBall_subset_ball (half_lt_self hr₁)).trans hr₁_sub
   simpa using (hs_app.mono_set hsub).lipschitzOnWith
-
-private noncomputable def radialCutoff {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (N : E → F) (r : ℝ) : E → F :=
-  fun z ↦ N (TauCeti.radialRetraction r z)
-
-private lemma radialCutoff_zero {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [Zero F] {N : E → F} {r : ℝ} (hr : 0 ≤ r) (hN0 : N 0 = 0) :
-    radialCutoff N r 0 = 0 := by
-  change N (TauCeti.radialRetraction r 0) = 0
-  rw [TauCeti.radialRetraction_of_norm_le (by simpa only [norm_zero] using hr), hN0]
-
-private lemma radialCutoff_eq_self {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {N : E → F} {r : ℝ} {z : E} (hz : z ∈ closedBall (0 : E) r) :
-    radialCutoff N r z = N z := by
-  change N (TauCeti.radialRetraction r z) = N z
-  rw [TauCeti.radialRetraction_of_norm_le (mem_closedBall_zero_iff.mp hz)]
-
-private lemma norm_radialCutoff_le {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] {N : E → F} {r : ℝ} (hr : 0 ≤ r) (hN0 : N 0 = 0) {η : ℝ≥0}
-    (hN : LipschitzOnWith η N (closedBall 0 r)) (z : E) :
-    ‖radialCutoff N r z‖ ≤ (η : ℝ) * r := by
-  have hmem : TauCeti.radialRetraction r z ∈ closedBall (0 : E) r :=
-    TauCeti.radialRetraction_mem_closedBall hr z
-  have hd := hN.dist_le_mul _ hmem _ (mem_closedBall_self hr)
-  rw [hN0, dist_zero_right, dist_zero_right, TauCeti.norm_radialRetraction hr] at hd
-  exact hd.trans (mul_le_mul_of_nonneg_left (min_le_right _ _) η.coe_nonneg)
-
-private lemma lipschitzWith_radialCutoff {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] {N : E → F} {r : ℝ} (hr : 0 ≤ r) {η : ℝ≥0}
-    (hN : LipschitzOnWith η N (closedBall 0 r)) :
-    LipschitzWith (2 * η) (radialCutoff N r) := by
-  change LipschitzWith (2 * η) (N ∘ TauCeti.radialRetraction r)
-  rw [mul_comm]
-  exact hN.comp_radialRetraction hr
-
-private lemma lipschitzWith_prod_fst_snd_le {α β γ : Type*}
-    [NormedAddCommGroup α] [NormedAddCommGroup β] [NormedAddCommGroup γ]
-    {f : α → β × γ} {ε : ℝ≥0} (hf : LipschitzWith ε f) {x₁ x₂ : α} {d : ℝ}
-    (hd : ‖x₁ - x₂‖ ≤ d) :
-    ‖(f x₁).1 - (f x₂).1‖ ≤ (ε : ℝ) * d ∧ ‖(f x₁).2 - (f x₂).2‖ ≤ (ε : ℝ) * d := by
-  have hdiff : ‖f x₁ - f x₂‖ ≤ (ε : ℝ) * d := by
-    have hlip := hf.dist_le_mul x₁ x₂
-    rw [dist_eq_norm, dist_eq_norm] at hlip
-    exact hlip.trans (mul_le_mul_of_nonneg_left hd ε.coe_nonneg)
-  exact ⟨(norm_fst_le _).trans hdiff, (norm_snd_le _).trans hdiff⟩
-
-private def centerStableGraphSet (Ecs : Type u) (Eu : Type v) [NormedAddCommGroup Ecs]
-    [NormedAddCommGroup Eu] : Set (BoundedContinuousFunction Ecs Eu) :=
-  {τ : BoundedContinuousFunction Ecs Eu | τ 0 = 0 ∧ LipschitzWith 1 ⇑τ}
-
-private lemma isClosed_centerStableGraphSet (Ecs : Type u) (Eu : Type v) [NormedAddCommGroup Ecs]
-    [NormedAddCommGroup Eu] : IsClosed (centerStableGraphSet Ecs Eu) := by
-  have h1 : IsClosed {τ : BoundedContinuousFunction Ecs Eu | τ 0 = 0} :=
-    isClosed_eq (continuous_eval_const 0) continuous_const
-  have h2 : IsClosed {τ : BoundedContinuousFunction Ecs Eu | LipschitzWith 1 ⇑τ} := by
-    simp_rw [lipschitzWith_iff_dist_le_mul, NNReal.coe_one, one_mul]
-    have heq : {τ : BoundedContinuousFunction Ecs Eu | ∀ x y, dist (τ x) (τ y) ≤ dist x y} =
-        ⋂ x : Ecs, ⋂ y : Ecs, {τ : BoundedContinuousFunction Ecs Eu |
-          dist (τ x) (τ y) ≤ dist x y} := by
-      ext τ; simp only [mem_ofPred_eq, mem_iInter]
-    rw [heq]
-    refine isClosed_iInter fun x ↦ isClosed_iInter fun y ↦ ?_
-    exact isClosed_le ((continuous_eval_const x).dist (continuous_eval_const y)) continuous_const
-  exact h1.inter h2
-
-private noncomputable def centerStableTransformRaw {Ecs : Type u} {Eu : Type v}
-    [NormedAddCommGroup Ecs] [NormedSpace ℝ Ecs] [NormedAddCommGroup Eu] [NormedSpace ℝ Eu]
-    (Acs : Ecs →L[ℝ] Ecs) (Au : Eu ≃L[ℝ] Eu) (Ncut : Ecs × Eu → Ecs × Eu)
-    (C_N : ℝ) (hN_bd : ∀ z, ‖Ncut z‖ ≤ C_N) {ε₀ : ℝ≥0} (hN_lip : LipschitzWith ε₀ Ncut)
-    (τ : BoundedContinuousFunction Ecs Eu) : BoundedContinuousFunction Ecs Eu :=
-  BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun x ↦ Au.symm (τ (Acs x + (Ncut (x, τ x)).1) - (Ncut (x, τ x)).2))
-    (Au.symm.continuous.comp <|
-      (τ.continuous.comp (Acs.continuous.add
-        (continuous_fst.comp (hN_lip.continuous.comp (continuous_id.prodMk τ.continuous))))).sub
-        (continuous_snd.comp (hN_lip.continuous.comp (continuous_id.prodMk τ.continuous))))
-    (‖(Au.symm : Eu →L[ℝ] Eu)‖ * (‖τ‖ + C_N))
-    fun x ↦ by
-      calc ‖Au.symm (τ (Acs x + (Ncut (x, τ x)).1) - (Ncut (x, τ x)).2)‖
-          ≤ ‖(Au.symm : Eu →L[ℝ] Eu)‖ *
-              ‖τ (Acs x + (Ncut (x, τ x)).1) - (Ncut (x, τ x)).2‖ :=
-            Au.symm.toContinuousLinearMap.le_opNorm _
-        _ ≤ ‖(Au.symm : Eu →L[ℝ] Eu)‖ * (‖τ‖ + C_N) := by
-            refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-            calc ‖τ (Acs x + (Ncut (x, τ x)).1) - (Ncut (x, τ x)).2‖
-                ≤ ‖τ (Acs x + (Ncut (x, τ x)).1)‖ + ‖(Ncut (x, τ x)).2‖ := norm_sub_le _ _
-              _ ≤ ‖τ‖ + C_N := add_le_add (τ.norm_coe_le_norm _)
-                  ((norm_snd_le _).trans (hN_bd _))
-
-private lemma centerStableTransformRaw_apply {Ecs : Type u} {Eu : Type v}
-    [NormedAddCommGroup Ecs] [NormedSpace ℝ Ecs] [NormedAddCommGroup Eu] [NormedSpace ℝ Eu]
-    (Acs : Ecs →L[ℝ] Ecs) (Au : Eu ≃L[ℝ] Eu) (Ncut : Ecs × Eu → Ecs × Eu)
-    (C_N : ℝ) (hN_bd : ∀ z, ‖Ncut z‖ ≤ C_N) {ε₀ : ℝ≥0} (hN_lip : LipschitzWith ε₀ Ncut)
-    (τ : BoundedContinuousFunction Ecs Eu) (x : Ecs) :
-    centerStableTransformRaw Acs Au Ncut C_N hN_bd hN_lip τ x =
-      Au.symm (τ (Acs x + (Ncut (x, τ x)).1) - (Ncut (x, τ x)).2) := rfl
-
-private lemma mapsTo_centerStableTransformRaw {Ecs : Type u} {Eu : Type v}
-    [NormedAddCommGroup Ecs] [NormedSpace ℝ Ecs] [NormedAddCommGroup Eu] [NormedSpace ℝ Eu]
-    {Acs : Ecs →L[ℝ] Ecs} {Au : Eu ≃L[ℝ] Eu} {ρ β : ℝ}
-    (hβ_pos : 0 < β) (hAcs : ‖Acs‖ ≤ ρ) (hAu : ‖(Au.symm : Eu →L[ℝ] Eu)‖ ≤ β⁻¹)
-    {Ncut : Ecs × Eu → Ecs × Eu} (hN0 : Ncut 0 = 0)
-    {C_N : ℝ} (hN_bd : ∀ z, ‖Ncut z‖ ≤ C_N) {ε₀ : ℝ≥0} (hN_lip : LipschitzWith ε₀ Ncut)
-    (hslope : β⁻¹ * (ρ + 2 * (ε₀ : ℝ)) ≤ 1) :
-    MapsTo (centerStableTransformRaw Acs Au Ncut C_N hN_bd hN_lip)
-      (centerStableGraphSet Ecs Eu) (centerStableGraphSet Ecs Eu) := by
-  rintro τ ⟨hτ0, hτ_lip⟩
-  refine ⟨?_, ?_⟩
-  · rw [centerStableTransformRaw_apply, map_zero, hτ0]
-    have h0 : (0, (0 : Eu)) = (0 : Ecs × Eu) := rfl
-    rw [h0, hN0, Prod.fst_zero, Prod.snd_zero, add_zero, hτ0, sub_zero, map_zero]
-  · rw [lipschitzWith_iff_dist_le_mul]
-    intro x₁ x₂
-    simp only [NNReal.coe_one, one_mul, centerStableTransformRaw_apply, dist_eq_norm]
-    have hpair_norm : ‖((x₁, τ x₁) : Ecs × Eu) - (x₂, τ x₂)‖ ≤ ‖x₁ - x₂‖ := by
-      rw [Prod.norm_def]
-      simp only [Prod.fst_sub, Prod.snd_sub]
-      refine max_le le_rfl ?_
-      have hd := hτ_lip.dist_le_mul x₁ x₂
-      rwa [dist_eq_norm, dist_eq_norm, NNReal.coe_one, one_mul] at hd
-    obtain ⟨hN1, hN2⟩ := lipschitzWith_prod_fst_snd_le hN_lip hpair_norm
-    have hτ_diff : ‖τ (Acs x₁ + (Ncut (x₁, τ x₁)).1) - τ (Acs x₂ + (Ncut (x₂, τ x₂)).1)‖ ≤
-        (ρ + (ε₀ : ℝ)) * ‖x₁ - x₂‖ := by
-      have hd := hτ_lip.dist_le_mul (Acs x₁ + (Ncut (x₁, τ x₁)).1) (Acs x₂ + (Ncut (x₂, τ x₂)).1)
-      rw [dist_eq_norm, dist_eq_norm, NNReal.coe_one, one_mul] at hd
-      refine hd.trans ?_
-      calc ‖(Acs x₁ + (Ncut (x₁, τ x₁)).1) - (Acs x₂ + (Ncut (x₂, τ x₂)).1)‖
-          = ‖Acs (x₁ - x₂) + ((Ncut (x₁, τ x₁)).1 - (Ncut (x₂, τ x₂)).1)‖ := by
-            congr 1; rw [map_sub]; abel
-        _ ≤ ‖Acs (x₁ - x₂)‖ + ‖(Ncut (x₁, τ x₁)).1 - (Ncut (x₂, τ x₂)).1‖ := norm_add_le _ _
-        _ ≤ ρ * ‖x₁ - x₂‖ + (ε₀ : ℝ) * ‖x₁ - x₂‖ :=
-            add_le_add ((Acs.le_opNorm _).trans
-              (mul_le_mul_of_nonneg_right hAcs (norm_nonneg _))) hN1
-        _ = (ρ + (ε₀ : ℝ)) * ‖x₁ - x₂‖ := (add_mul _ _ _).symm
-    let u₁ := τ (Acs x₁ + (Ncut (x₁, τ x₁)).1) - (Ncut (x₁, τ x₁)).2
-    let u₂ := τ (Acs x₂ + (Ncut (x₂, τ x₂)).1) - (Ncut (x₂, τ x₂)).2
-    have hu_diff : ‖u₁ - u₂‖ ≤ (ρ + 2 * (ε₀ : ℝ)) * ‖x₁ - x₂‖ := by
-      calc ‖u₁ - u₂‖
-          = ‖(τ (Acs x₁ + (Ncut (x₁, τ x₁)).1) - τ (Acs x₂ + (Ncut (x₂, τ x₂)).1)) -
-              ((Ncut (x₁, τ x₁)).2 - (Ncut (x₂, τ x₂)).2)‖ := by dsimp [u₁, u₂]; congr 1; abel
-        _ ≤ ‖τ (Acs x₁ + (Ncut (x₁, τ x₁)).1) - τ (Acs x₂ + (Ncut (x₂, τ x₂)).1)‖ +
-              ‖(Ncut (x₁, τ x₁)).2 - (Ncut (x₂, τ x₂)).2‖ := norm_sub_le _ _
-        _ ≤ (ρ + (ε₀ : ℝ)) * ‖x₁ - x₂‖ + (ε₀ : ℝ) * ‖x₁ - x₂‖ := add_le_add hτ_diff hN2
-        _ = (ρ + 2 * (ε₀ : ℝ)) * ‖x₁ - x₂‖ := by ring
-    calc ‖Au.symm u₁ - Au.symm u₂‖
-        = ‖Au.symm (u₁ - u₂)‖ := by rw [← map_sub]
-      _ ≤ ‖(Au.symm : Eu →L[ℝ] Eu)‖ * ‖u₁ - u₂‖ := Au.symm.toContinuousLinearMap.le_opNorm _
-      _ ≤ β⁻¹ * ((ρ + 2 * (ε₀ : ℝ)) * ‖x₁ - x₂‖) :=
-          mul_le_mul hAu hu_diff (norm_nonneg _) (inv_nonneg.mpr hβ_pos.le)
-      _ = (β⁻¹ * (ρ + 2 * (ε₀ : ℝ))) * ‖x₁ - x₂‖ := (mul_assoc _ _ _).symm
-      _ ≤ 1 * ‖x₁ - x₂‖ := mul_le_mul_of_nonneg_right hslope (norm_nonneg _)
-      _ = ‖x₁ - x₂‖ := one_mul _
-
-private lemma contractingWith_centerStableTransform {Ecs : Type u} {Eu : Type v}
-    [NormedAddCommGroup Ecs] [NormedSpace ℝ Ecs] [NormedAddCommGroup Eu] [NormedSpace ℝ Eu]
-    {Acs : Ecs →L[ℝ] Ecs} {Au : Eu ≃L[ℝ] Eu} {ρ β : ℝ}
-    (hβ_pos : 0 < β) (hAcs : ‖Acs‖ ≤ ρ) (hAu : ‖(Au.symm : Eu →L[ℝ] Eu)‖ ≤ β⁻¹)
-    {Ncut : Ecs × Eu → Ecs × Eu} (hN0 : Ncut 0 = 0)
-    {C_N : ℝ} (hN_bd : ∀ z, ‖Ncut z‖ ≤ C_N) {ε₀ : ℝ≥0} (hN_lip : LipschitzWith ε₀ Ncut)
-    (hslope : β⁻¹ * (ρ + 2 * (ε₀ : ℝ)) ≤ 1)
-    (hK : β⁻¹ * (1 + 2 * (ε₀ : ℝ)) < 1) :
-    ContractingWith (Real.toNNReal (β⁻¹ * (1 + 2 * (ε₀ : ℝ))))
-      ((mapsTo_centerStableTransformRaw hβ_pos hAcs hAu hN0 hN_bd hN_lip hslope).restrict
-        (centerStableTransformRaw Acs Au Ncut C_N hN_bd hN_lip)
-        (centerStableGraphSet Ecs Eu) (centerStableGraphSet Ecs Eu)) := by
-  have hK_nn : 0 ≤ β⁻¹ * (1 + 2 * (ε₀ : ℝ)) := by positivity
-  refine ⟨?_, ?_⟩
-  · change (Real.toNNReal (β⁻¹ * (1 + 2 * (ε₀ : ℝ))) : ℝ) < 1
-    rwa [Real.coe_toNNReal _ hK_nn]
-  · rw [lipschitzWith_iff_dist_le_mul]
-    rintro ⟨τ₁, _, hτ₁_lip⟩ ⟨τ₂, _, _⟩
-    change dist (centerStableTransformRaw Acs Au Ncut C_N hN_bd hN_lip τ₁)
-        (centerStableTransformRaw Acs Au Ncut C_N hN_bd hN_lip τ₂) ≤
-      (Real.toNNReal (β⁻¹ * (1 + 2 * (ε₀ : ℝ))) : ℝ) * dist τ₁ τ₂
-    rw [Real.coe_toNNReal _ hK_nn]
-    refine (BoundedContinuousFunction.dist_le (by positivity)).mpr fun x ↦ ?_
-    rw [dist_eq_norm]
-    simp only [centerStableTransformRaw_apply]
-    have hpair : ‖((x, τ₁ x) : Ecs × Eu) - (x, τ₂ x)‖ ≤ dist τ₁ τ₂ := by
-      rw [Prod.norm_def]
-      simp only [Prod.fst_sub, sub_self, norm_zero, Prod.snd_sub, ← dist_eq_norm]
-      exact max_le dist_nonneg (BoundedContinuousFunction.dist_coe_le_dist x)
-    obtain ⟨hN1, hN2⟩ := lipschitzWith_prod_fst_snd_le hN_lip hpair
-    let w₁ := Acs x + (Ncut (x, τ₁ x)).1
-    let w₂ := Acs x + (Ncut (x, τ₂ x)).1
-    have hw : ‖w₁ - w₂‖ ≤ (ε₀ : ℝ) * dist τ₁ τ₂ := by
-      have heq : w₁ - w₂ = (Ncut (x, τ₁ x)).1 - (Ncut (x, τ₂ x)).1 := by dsimp [w₁, w₂]; abel
-      rw [heq]; exact hN1
-    have hτ_val : ‖τ₁ w₁ - τ₂ w₂‖ ≤ (1 + (ε₀ : ℝ)) * dist τ₁ τ₂ := by
-      calc ‖τ₁ w₁ - τ₂ w₂‖
-          = ‖(τ₁ w₁ - τ₁ w₂) + (τ₁ w₂ - τ₂ w₂)‖ := by congr 1; abel
-        _ ≤ ‖τ₁ w₁ - τ₁ w₂‖ + ‖τ₁ w₂ - τ₂ w₂‖ := norm_add_le _ _
-        _ ≤ ‖w₁ - w₂‖ + dist τ₁ τ₂ := by
-            refine add_le_add ?_
-              (by simpa only [dist_eq_norm] using
-                (BoundedContinuousFunction.dist_coe_le_dist w₂ : dist (τ₁ w₂) (τ₂ w₂) ≤ _))
-            have hd := hτ₁_lip.dist_le_mul w₁ w₂
-            rwa [dist_eq_norm, dist_eq_norm, NNReal.coe_one, one_mul] at hd
-        _ ≤ (ε₀ : ℝ) * dist τ₁ τ₂ + dist τ₁ τ₂ := add_le_add hw le_rfl
-        _ = (1 + (ε₀ : ℝ)) * dist τ₁ τ₂ := by ring
-    let v₁ := τ₁ w₁ - (Ncut (x, τ₁ x)).2
-    let v₂ := τ₂ w₂ - (Ncut (x, τ₂ x)).2
-    have hv : ‖v₁ - v₂‖ ≤ (1 + 2 * (ε₀ : ℝ)) * dist τ₁ τ₂ := by
-      calc ‖v₁ - v₂‖
-          = ‖(τ₁ w₁ - τ₂ w₂) - ((Ncut (x, τ₁ x)).2 - (Ncut (x, τ₂ x)).2)‖ := by
-            dsimp [v₁, v₂]; congr 1; abel
-        _ ≤ ‖τ₁ w₁ - τ₂ w₂‖ + ‖(Ncut (x, τ₁ x)).2 - (Ncut (x, τ₂ x)).2‖ := norm_sub_le _ _
-        _ ≤ (1 + (ε₀ : ℝ)) * dist τ₁ τ₂ + (ε₀ : ℝ) * dist τ₁ τ₂ := add_le_add hτ_val hN2
-        _ = (1 + 2 * (ε₀ : ℝ)) * dist τ₁ τ₂ := by ring
-    calc ‖Au.symm v₁ - Au.symm v₂‖
-        = ‖Au.symm (v₁ - v₂)‖ := by rw [← map_sub]
-      _ ≤ ‖(Au.symm : Eu →L[ℝ] Eu)‖ * ‖v₁ - v₂‖ := Au.symm.toContinuousLinearMap.le_opNorm _
-      _ ≤ β⁻¹ * ((1 + 2 * (ε₀ : ℝ)) * dist τ₁ τ₂) :=
-          mul_le_mul hAu hv (norm_nonneg _) (inv_nonneg.mpr hβ_pos.le)
-      _ = (β⁻¹ * (1 + 2 * (ε₀ : ℝ))) * dist τ₁ τ₂ := (mul_assoc _ _ _).symm
-
-private lemma eq_zero_of_exp_growth_bdd {δ : ℕ → ℝ} {γ C : ℝ} (hγ : 1 < γ)
-    (hnn : ∀ n, 0 ≤ δ n) (hbd : ∀ n, δ n ≤ C) (hstep : ∀ n, γ * δ n ≤ δ (n + 1)) :
-    ∀ n, δ n = 0 := by
-  have hγ0 : 0 < γ := zero_lt_one.trans hγ
-  have hpow : ∀ k n, γ ^ k * δ n ≤ δ (n + k) := fun k ↦ by
-    induction k with
-    | zero => intro n; simp only [pow_zero, one_mul, add_zero, le_refl]
-    | succ k ih =>
-      intro n
-      calc γ ^ (k + 1) * δ n
-          = γ ^ k * (γ * δ n) := by rw [pow_succ]; ring
-        _ ≤ γ ^ k * δ (n + 1) := mul_le_mul_of_nonneg_left (hstep n) (pow_nonneg hγ0.le k)
-        _ ≤ δ (n + 1 + k) := ih (n + 1)
-        _ = δ (n + (k + 1)) := by congr 1; omega
-  intro n
-  by_contra hne
-  have hpos : 0 < δ n := lt_of_le_of_ne (hnn n) (Ne.symm hne)
-  have htend : Tendsto (fun k : ℕ ↦ γ ^ k * δ n) atTop atTop :=
-    (tendsto_pow_atTop_atTop_of_one_lt hγ).atTop_mul_const hpos
-  obtain ⟨k, hk⟩ := (htend.eventually_gt_atTop C).exists
-  exact hk.not_ge ((hpow k n).trans (hbd (n + k)))
 
 private lemma hasStrictFDerivAt_conj_sub_linear {E : Type u} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {F : E → E} {p : E} {A : E →L[ℝ] E} {ρ β : ℝ}
@@ -368,7 +127,6 @@ theorem exists_centerStableGraph_of_unitCircleSplitting
         (∀ n : ℕ, F (u n) = u (n + 1)) →
         (∀ n : ℕ, S.equiv.symm (u n - p) ∈ closedBall (0 : S.Ecs × S.Eu) r) →
         ∀ n : ℕ, (S.equiv.symm (u n - p)).2 = τ_b (S.equiv.symm (u n - p)).1 := by
-  -- Step 1: Conjugate `F` to splitting coordinates and truncate the nonlinearity `N` on a ball.
   have h1_lt_ρ : 1 < ρ := S.one_lt_rho
   have hρ_lt_β : ρ < β := S.rho_lt_beta
   have h1_lt_β : 1 < β := S.one_lt_beta
@@ -389,112 +147,47 @@ theorem exists_centerStableGraph_of_unitCircleSplitting
     simp only [N, Fc, L, map_zero, add_zero, hFp, sub_self]
   obtain ⟨r, hr, hN_lip_ball⟩ :=
     approximates_zero_on_closedBall (hasStrictFDerivAt_conj_sub_linear S hFD) hη₀_pos
-  let Ncut := radialCutoff N r
-  have hNcut0 : Ncut 0 = 0 := radialCutoff_zero hr.le hN0
-  have hNcut_bd : ∀ z, ‖Ncut z‖ ≤ (η₀ : ℝ) * r := norm_radialCutoff_le hr.le hN0 hN_lip_ball
-  have hNcut_lip : LipschitzWith ε₀ Ncut := lipschitzWith_radialCutoff hr.le hN_lip_ball
-  -- Step 2: Apply Banach's contraction theorem to the Hadamard graph transform on `1`-Lip graphs.
-  have hslope : β⁻¹ * (ρ + 2 * (ε₀ : ℝ)) ≤ 1 := by
-    rw [hε₀_eq, inv_mul_le_iff₀ hβ_pos, mul_one]
+  let Ncut : (S.Ecs × S.Eu) →ᵇ (S.Ecs × S.Eu) :=
+    radialCutoffBcf N r hr.le hN0 hN_lip_ball
+  have hNcut0 : Ncut (0, 0) = (0, 0) :=
+    radialCutoffBcf_zero N r hr.le hN0 hN_lip_ball
+  have hNcut_lip : LipschitzWith ε₀ ⇑Ncut :=
+    lipschitzWith_radialCutoffBcf N r hr.le hN0 hN_lip_ball
+  have hεβ : (1 + ((1 : ℝ≥0) : ℝ)) * (ε₀ : ℝ) < β := by
+    rw [hε₀_eq, NNReal.coe_one]
     dsimp [ε_real]; linarith
-  have hK : β⁻¹ * (1 + 2 * (ε₀ : ℝ)) < 1 := by
-    rw [hε₀_eq, inv_mul_lt_iff₀ hβ_pos, mul_one]
+  have hcone : ((1 : ℝ≥0) : ℝ) * ρ + (1 + ((1 : ℝ≥0) : ℝ)) * (ε₀ : ℝ) ≤
+      ((1 : ℝ≥0) : ℝ) * β := by
+    rw [hε₀_eq, NNReal.coe_one]
     dsimp [ε_real]; linarith
-  have hcomp_Eu : CompleteSpace S.Eu := FiniteDimensional.completeSpace ℝ S.Eu
-  have hclosed : IsComplete (centerStableGraphSet S.Ecs S.Eu) :=
-    (isClosed_centerStableGraphSet S.Ecs S.Eu).isComplete
-  have hmaps := mapsTo_centerStableTransformRaw hβ_pos S.norm_Acs_le S.norm_Au_symm_le hNcut0
-    hNcut_bd hNcut_lip hslope
-  have hcontr := contractingWith_centerStableTransform hβ_pos S.norm_Acs_le S.norm_Au_symm_le
-    hNcut0 hNcut_bd hNcut_lip hslope hK
-  have h0_mem : (0 : BoundedContinuousFunction S.Ecs S.Eu) ∈ centerStableGraphSet S.Ecs S.Eu := by
-    refine ⟨rfl, ?_⟩
-    rw [lipschitzWith_iff_dist_le_mul]
-    intro x₁ x₂
-    simp only [FunLike.coe_zero, Pi.zero_apply, dist_self, NNReal.coe_one,
-      one_mul, dist_nonneg]
-  obtain ⟨τ_b, hτ_mem, hτ_fix, _⟩ :=
-    ContractingWith.exists_fixedPoint'
-      (f := centerStableTransformRaw S.Acs S.Au Ncut ((η₀ : ℝ) * r) hNcut_bd hNcut_lip)
-      hclosed hmaps hcontr h0_mem (edist_ne_top _ _)
-  rcases hτ_mem with ⟨hτ0, hτ_lip⟩
-  have hτ_norm_le : ∀ x : S.Ecs, ‖τ_b x‖ ≤ ‖x‖ := fun x ↦ by
-    have hd := hτ_lip.dist_le_mul x 0
-    simpa only [hτ0, dist_zero_right, NNReal.coe_one, one_mul] using hd
-  -- Step 3: Orbits staying in `closedBall 0 r` expand off `τ_b`, forcing `δ n = 0`.
-  refine ⟨r, τ_b, hr, hτ0, hτ_lip, fun u hu_step hu_ball ↦ ?_⟩
-  let z : ℕ → S.Ecs × S.Eu := fun n ↦ S.equiv.symm (u n - p)
-  let δ : ℕ → ℝ := fun n ↦ ‖(z n).2 - τ_b (z n).1‖
-  have hδ_nn : ∀ n, 0 ≤ δ n := fun n ↦ norm_nonneg _
-  have hδ_bd : ∀ n, δ n ≤ 2 * r := fun n ↦ by
-    have hz_r : ‖z n‖ ≤ r := mem_closedBall_zero_iff.mp (hu_ball n)
-    calc ‖(z n).2 - τ_b (z n).1‖
-        ≤ ‖(z n).2‖ + ‖τ_b (z n).1‖ := norm_sub_le _ _
-      _ ≤ r + ‖(z n).1‖ := add_le_add ((norm_snd_le (z n)).trans hz_r) (hτ_norm_le (z n).1)
-      _ ≤ r + r := add_le_add le_rfl ((norm_fst_le (z n)).trans hz_r)
-      _ = 2 * r := (two_mul r).symm
-  have hδ_step : ∀ n, (β - 2 * ε_real) * δ n ≤ δ (n + 1) := fun n ↦ by
-    have hz_step : z (n + 1) = L (z n) + Ncut (z n) := by
-      have hN_eq : Ncut (z n) = N (z n) := radialCutoff_eq_self (hu_ball n)
-      rw [hN_eq]
-      dsimp only [N, Fc]
-      rw [add_sub_cancel]
-      have hu_eq : p + S.equiv (z n) = u n := by
-        dsimp only [z]
-        rw [S.equiv.apply_symm_apply, add_sub_cancel]
-      rw [hu_eq, hu_step n]
-    let x_n := (z n).1
-    have hz1_next : (z (n + 1)).1 = S.Acs x_n + (Ncut (z n)).1 := congrArg Prod.fst hz_step
-    have hz2_next : (z (n + 1)).2 = S.Au (z n).2 + (Ncut (z n)).2 := congrArg Prod.snd hz_step
-    have hτ_eq : S.Au (τ_b x_n) =
-        τ_b (S.Acs x_n + (Ncut (x_n, τ_b x_n)).1) - (Ncut (x_n, τ_b x_n)).2 := by
-      have h1 := congrArg S.Au (DFunLike.congr_fun hτ_fix x_n)
-      rw [centerStableTransformRaw_apply, S.Au.apply_symm_apply] at h1
-      exact h1.symm
-    have hpair_diff : ‖z n - (x_n, τ_b x_n)‖ ≤ δ n := by
-      rw [Prod.norm_def]
-      simp only [Prod.fst_sub, x_n, sub_self, norm_zero, Prod.snd_sub]
-      exact (max_eq_right (norm_nonneg _)).le
-    obtain ⟨hN1, hN2⟩ := lipschitzWith_prod_fst_snd_le hNcut_lip hpair_diff
-    rw [hε₀_eq] at hN1 hN2
-    have hτ_diff :
-        ‖τ_b (S.Acs x_n + (Ncut (z n)).1) - τ_b (S.Acs x_n + (Ncut (x_n, τ_b x_n)).1)‖ ≤
-          ε_real * δ n := by
-      have hd := hτ_lip.dist_le_mul (S.Acs x_n + (Ncut (z n)).1)
-        (S.Acs x_n + (Ncut (x_n, τ_b x_n)).1)
-      rw [dist_eq_norm, dist_eq_norm, NNReal.coe_one, one_mul] at hd
-      refine hd.trans ?_
-      have heq : (S.Acs x_n + (Ncut (z n)).1) - (S.Acs x_n + (Ncut (x_n, τ_b x_n)).1) =
-          (Ncut (z n)).1 - (Ncut (x_n, τ_b x_n)).1 := by abel
-      rw [heq]; exact hN1
-    have hAu_diff : ‖S.Au ((z n).2 - τ_b x_n)‖ ≤ δ (n + 1) + 2 * ε_real * δ n := by
-      have hdecomp : S.Au ((z n).2 - τ_b x_n) =
-          ((z (n + 1)).2 - τ_b (z (n + 1)).1) +
-            (τ_b (S.Acs x_n + (Ncut (z n)).1) - τ_b (S.Acs x_n + (Ncut (x_n, τ_b x_n)).1)) -
-            ((Ncut (z n)).2 - (Ncut (x_n, τ_b x_n)).2) := by
-        rw [map_sub, hz1_next, hz2_next, hτ_eq]
-        abel
-      rw [hdecomp]
-      calc ‖((z (n + 1)).2 - τ_b (z (n + 1)).1) +
-              (τ_b (S.Acs x_n + (Ncut (z n)).1) - τ_b (S.Acs x_n + (Ncut (x_n, τ_b x_n)).1)) -
-              ((Ncut (z n)).2 - (Ncut (x_n, τ_b x_n)).2)‖
-          ≤ ‖((z (n + 1)).2 - τ_b (z (n + 1)).1) +
-              (τ_b (S.Acs x_n + (Ncut (z n)).1) - τ_b (S.Acs x_n + (Ncut (x_n, τ_b x_n)).1))‖ +
-            ‖(Ncut (z n)).2 - (Ncut (x_n, τ_b x_n)).2‖ := norm_sub_le _ _
-        _ ≤ δ (n + 1) +
-              ‖τ_b (S.Acs x_n + (Ncut (z n)).1) - τ_b (S.Acs x_n + (Ncut (x_n, τ_b x_n)).1)‖ +
-            ‖(Ncut (z n)).2 - (Ncut (x_n, τ_b x_n)).2‖ :=
-              add_le_add (norm_add_le _ _) le_rfl
-        _ ≤ δ (n + 1) + ε_real * δ n + ε_real * δ n :=
-              add_le_add (add_le_add le_rfl hτ_diff) hN2
-        _ = δ (n + 1) + 2 * ε_real * δ n := by ring
-    have hAu_low : β * δ n ≤ ‖S.Au ((z n).2 - τ_b x_n)‖ :=
-      S.beta_mul_norm_le_norm_Au ((z n).2 - τ_b x_n)
-    linarith
-  have hγ_gt : 1 < β - 2 * ε_real := by dsimp [ε_real]; linarith
-  have hδ_zero := eq_zero_of_exp_growth_bdd hγ_gt hδ_nn hδ_bd hδ_step
-  intro n
-  exact sub_eq_zero.mp (norm_eq_zero.mp (hδ_zero n))
+  have hμ : 1 < β - (1 + ((1 : ℝ≥0) : ℝ)) * (ε₀ : ℝ) := by
+    rw [hε₀_eq, NNReal.coe_one]
+    dsimp [ε_real]; linarith
+  have _ : CompleteSpace S.Eu := FiniteDimensional.completeSpace ℝ S.Eu
+  let τ_b : S.Ecs →ᵇ S.Eu :=
+    centerStableHadamardFixedPt S.Acs S.Au Ncut S.norm_Acs_le S.norm_Au_symm_le
+      hNcut_lip le_rfl hβ_pos hεβ hcone hμ
+  have hτ0 : τ_b 0 = 0 :=
+    centerStableHadamardFixedPt_zero_of_map_zero S.Acs S.Au Ncut S.norm_Acs_le S.norm_Au_symm_le
+      hNcut_lip le_rfl hβ_pos hεβ hcone hμ hNcut0
+  have hτ_lip : LipschitzWith 1 ⇑τ_b :=
+    centerStableHadamardFixedPt_mem S.Acs S.Au Ncut S.norm_Acs_le S.norm_Au_symm_le
+      hNcut_lip le_rfl hβ_pos hεβ hcone hμ
+  refine ⟨r, τ_b, hr, hτ0, hτ_lip, fun u hu_step hu_ball n ↦ ?_⟩
+  let z : ℕ → S.Ecs × S.Eu := fun k ↦ S.equiv.symm (u k - p)
+  have hz_bdd : ∀ k : ℕ, ‖(z k).2‖ ≤ r := fun k ↦
+    (norm_snd_le (z k)).trans (mem_closedBall_zero_iff.mp (hu_ball k))
+  have hz_orbit : ∀ k : ℕ, blockPerturbedMap S.Acs S.Au ⇑Ncut (z k) = z (k + 1) := fun k ↦ by
+    have hcut : Ncut (z k) = N (z k) :=
+      radialCutoffBcf_eq_self N r hr.le hN0 hN_lip_ball (mem_closedBall_zero_iff.mp (hu_ball k))
+    have hFc_eq : Fc (z k) = z (k + 1) := by
+      dsimp only [Fc, z]
+      rw [S.equiv.apply_symm_apply, add_sub_cancel, hu_step k]
+    rw [blockPerturbedMap_apply, hcut]
+    ext <;> simp [N, L, hFc_eq]
+  have hmem := mem_stableLipGraph_fixedPt_of_bdd_orbit S.Acs S.Au Ncut S.norm_Acs_le
+    S.norm_Au_symm_le hNcut_lip le_rfl hβ_pos hεβ hcone hμ hz_bdd hz_orbit n
+  exact mem_stableLipGraph_iff.mp hmem
 
 end Dynamics
 
@@ -516,8 +209,8 @@ theorem addHaar_graph_eq_zero_of_continuous
   let b_u := Module.finBasis ℝ Eu
   have hclosed : IsClosed {z : Es × Eu | z.2 = τ z.1} :=
     isClosed_eq continuous_snd (hτ.comp continuous_fst)
-  refine Measure.addHaar_eq_zero_of_prod_mk_preimage_image_eq_zero μ b_s.addHaar b_u.addHaar
-    (ContinuousLinearEquiv.refl ℝ (Es × Eu)) hclosed.measurableSet ?_
+  refine (Measure.addHaar_eq_zero_iff_ae_prodMk_preimage_image_eq_zero μ b_s.addHaar b_u.addHaar
+    (ContinuousLinearEquiv.refl ℝ (Es × Eu)) hclosed.measurableSet.nullMeasurableSet).mpr ?_
   refine Filter.Eventually.of_forall fun x ↦ ?_
   have hslice : Prod.mk x ⁻¹' ((ContinuousLinearEquiv.refl ℝ (Es × Eu)) ''
       {z : Es × Eu | z.2 = τ z.1}) = {τ x} := by
@@ -526,31 +219,20 @@ theorem addHaar_graph_eq_zero_of_continuous
   rw [hslice]
   exact measure_singleton (τ x)
 
-/-- **Canonical `volume` zero for continuous graphs over nontrivial codomain**: when `Es` and `Eu`
-are finite-dimensional real normed Borel `MeasureSpace`s whose canonical `volume`s are additive
-Haar measures and `Nontrivial Eu`, the graph of any continuous map `τ : Es → Eu` has `volume`
-zero. -/
-theorem volume_graph_eq_zero_of_continuous
-    {Es Eu : Type*} [NormedAddCommGroup Es] [NormedSpace ℝ Es] [FiniteDimensional ℝ Es]
-    [MeasureSpace Es] [BorelSpace Es] [(volume : Measure Es).IsAddHaarMeasure]
-    [NormedAddCommGroup Eu] [NormedSpace ℝ Eu] [FiniteDimensional ℝ Eu] [Nontrivial Eu]
-    [MeasureSpace Eu] [BorelSpace Eu] [(volume : Measure Eu).IsAddHaarMeasure]
-    {τ : Es → Eu} (hτ : Continuous τ) :
-    volume {z : Es × Eu | z.2 = τ z.1} = 0 := by
-  rw [Measure.volume_eq_prod]
-  exact addHaar_graph_eq_zero_of_continuous (volume.prod volume) hτ
+end MeasureTheory
 
-/-- **Preimages of Haar-null sets under `C¹` locally invertible maps are Haar-null**: if `E` is a
-finite-dimensional real normed Borel space, `F : E → E` is `ContDiff ℝ 1 F` with
-`∀ x, IsUnit (fderiv ℝ F x)`, and `μ S = 0` for an additive Haar measure `μ` on `E`, then
-`μ (F ⁻¹' S) = 0`. -/
-theorem addHaar_preimage_eq_zero_of_contDiff_isInvertible
+/-! ### 3. Unconditional Saddle-Avoidance Measure-Zero Theorems -/
+
+namespace Dynamics
+
+universe u'
+
+private lemma addHaar_preimage_eq_zero_of_contDiff_isInvertible
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) [μ.IsAddHaarMeasure] {F : E → E} (hF : ContDiff ℝ 1 F)
     (hUnit : ∀ x : E, IsUnit (fderiv ℝ F x)) {S : Set E} (hS : μ S = 0) :
     μ (F ⁻¹' S) = 0 := by
-  -- Step 1: Build local inverse-function-theorem charts around every `x : E` and extract a cover.
   have hcomp : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have hbij : ∀ x : E, Bijective (fderiv ℝ F x) := fun x ↦
     ContinuousLinearMap.isUnit_iff_bijective.mp (hUnit x)
@@ -573,7 +255,6 @@ theorem addHaar_preimage_eq_zero_of_contDiff_isInvertible
     have hyU : y ∈ ⋃ x ∈ T, (φ x).source := by rw [hT_union, huniv]; exact mem_univ y
     obtain ⟨x, hxT, hyx⟩ := mem_iUnion₂.mp hyU
     exact mem_iUnion₂.mpr ⟨x, hxT, hy, hyx⟩
-  -- Step 2: On each chart, `F ⁻¹' S ∩ (φ x).source` is a differentiable image of `S ∩ target`.
   have hpiece : ∀ x : E, μ (F ⁻¹' S ∩ (φ x).source) = 0 := fun x ↦ by
     have hdiff_symm : DifferentiableOn ℝ (φ x).symm (φ x).target := fun y hy ↦ by
       let z := (φ x).symm y
@@ -602,25 +283,7 @@ theorem addHaar_preimage_eq_zero_of_contDiff_isInvertible
       addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ
         (hdiff_symm.mono inter_subset_right) hS_inter0
     exact measure_mono_null hsub_img himg0
-  -- Step 3: Conclude by countable subadditivity over `T`.
   exact measure_mono_null hcover ((measure_biUnion_null_iff hT_cnt).mpr fun x _ ↦ hpiece x)
-
-/-- **Canonical `volume` version of `addHaar_preimage_eq_zero_of_contDiff_isInvertible`**. -/
-theorem volume_preimage_eq_zero_of_contDiff_isInvertible
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
-    {F : E → E} (hF : ContDiff ℝ 1 F) (hUnit : ∀ x : E, IsUnit (fderiv ℝ F x))
-    {S : Set E} (hS : volume S = 0) :
-    volume (F ⁻¹' S) = 0 :=
-  addHaar_preimage_eq_zero_of_contDiff_isInvertible volume hF hUnit hS
-
-end MeasureTheory
-
-/-! ### 3. Unconditional Saddle-Avoidance Measure-Zero Theorems -/
-
-namespace Dynamics
-
-universe u'
 
 private lemma addHaar_iterate_preimage_eq_zero
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -633,7 +296,7 @@ private lemma addHaar_iterate_preimage_eq_zero
       have heq : F^[N + 1] ⁻¹' S = F ⁻¹' (F^[N] ⁻¹' S) := by
         rw [Function.iterate_succ, preimage_comp]
       rw [heq]
-      exact MeasureTheory.addHaar_preimage_eq_zero_of_contDiff_isInvertible μ hF hUnit
+      exact addHaar_preimage_eq_zero_of_contDiff_isInvertible μ hF hUnit
         (addHaar_iterate_preimage_eq_zero μ hF hUnit N hS)
 
 private lemma addHaar_local_centerStable_eq_zero
@@ -714,10 +377,10 @@ theorem addHaar_tendsto_unstableFixedPoints_eq_zero
   classical
   -- Step 1: Cover `Crit` by countably many local center-stable neighborhoods `U_of q` (`q ∈ T`).
   let U_of : Crit → Set E := fun q ↦
-    (addHaar_local_centerStable_eq_zero μ hF q.1 q.2.1 q.2.2).choose
-  have hU_spec : ∀ q : Crit, IsOpen (U_of q) ∧ q.1 ∈ U_of q ∧
+    (addHaar_local_centerStable_eq_zero μ hF q.val q.property.1 q.property.2).choose
+  have hU_spec : ∀ q : Crit, IsOpen (U_of q) ∧ q.val ∈ U_of q ∧
       μ {y : E | ∀ k : ℕ, F^[k] y ∈ U_of q} = 0 := fun q ↦
-    (addHaar_local_centerStable_eq_zero μ hF q.1 q.2.1 q.2.2).choose_spec
+    (addHaar_local_centerStable_eq_zero μ hF q.val q.property.1 q.property.2).choose_spec
   obtain ⟨T, hT_cnt, hT_union⟩ :=
     TopologicalSpace.isOpen_iUnion_countable U_of (fun q ↦ (hU_spec q).1)
   -- Step 2: Cover the convergent basin by `⋃ q ∈ T, ⋃ N : ℕ, F^[N] ⁻¹' W q`.

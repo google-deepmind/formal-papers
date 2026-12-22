@@ -34,6 +34,11 @@ In order to avoid any sign in the graded Leibniz rule
   inducing `DirectSum.GRing` and `DirectSum.GAlgebra`.
 * `RingTheory.HochschildComplex`: the Hochschild cochain complex `⨁ n, HochschildCochain R Λ n`.
 * `RingTheory.hochschildGrading`: the internal `ℤ`-grading of `HochschildComplex R Λ`.
+
+## References
+
+* Kai Wang, Guodong Zhou, *A Symmetric Counterexample to the Snashall--Solberg Conjecture*,
+  arXiv:2608.17706 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -39,6 +39,11 @@ Bochner–Plancherel representation `Lp.bochnerPlancherelEquiv E ℂ`.
   `Optimization.RealAngularSobolev.angularPreconditioned_norm_le`: general positive even Fourier
   multiplier isomorphisms with modewise inversion `d̂(ξ) = ĝ(ξ) / σ(ξ)` and spectral
   condition-number bound.
+
+## References
+
+* Jeongbin Jo, *Fourier-Diagonalized Natural Gradients and Sobolev Mirror Descent*,
+  arXiv:2607.01634 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,19 +143,22 @@ theorem bochnerPlancherelEquiv_conjLp (f : Lp ℂ 2 (volume : Measure E)) :
   have hconj_toLp : conjLp (φ.toLp 2 volume) = φc.toLp 2 volume := by
     apply Lp.ext
     filter_upwards [(Complex.conjCLE : ℂ →L[ℝ] ℂ).coeFn_compLpL (φ.toLp 2 volume),
-      φ.coeFn_toLp 2 volume, φc.coeFn_toLp 2 volume] with x h1 h2 h3
+      φ.coeFn_toLp (p := 2) (by norm_num) volume,
+      φc.coeFn_toLp (p := 2) (by norm_num) volume] with x h1 h2 h3
     rw [h1, h2, h3]
     rfl
-  have hφc_toLp : φc.toLp 2 volume = (φc.memLp 2 volume).toLp φc := rfl
-  have hφ_toLp : φ.toLp 2 volume = (φ.memLp 2 volume).toLp φ := rfl
+  have hφc_toLp : φc.toLp 2 volume = (φc.memLp 2 (by norm_num) volume).toLp φc :=
+    φc.toLp_of_ne_zero (by norm_num)
+  have hφ_toLp : φ.toLp 2 volume = (φ.memLp 2 (by norm_num) volume).toLp φ :=
+    φ.toLp_of_ne_zero (by norm_num)
   have hL_ae : (⇑(Lp.bochnerPlancherelEquiv E ℂ (φc.toLp 2 volume)) : E → ℂ) =ᵐ[volume]
       bochnerFourier (φc : E → ℂ) := by
     rw [hφc_toLp]
-    exact φc.integrable.coeFn_bochnerPlancherelEquiv_toLp (φc.memLp 2 volume)
+    exact φc.integrable.coeFn_bochnerPlancherelEquiv_toLp (φc.memLp 2 (by norm_num) volume)
   have hFφ_ae : (⇑(Lp.bochnerPlancherelEquiv E ℂ (φ.toLp 2 volume)) : E → ℂ) =ᵐ[volume]
       bochnerFourier (φ : E → ℂ) := by
     rw [hφ_toLp]
-    exact φ.integrable.coeFn_bochnerPlancherelEquiv_toLp (φ.memLp 2 volume)
+    exact φ.integrable.coeFn_bochnerPlancherelEquiv_toLp (φ.memLp 2 (by norm_num) volume)
   have hqmp : QuasiMeasurePreserving (fun x : E ↦ (-1 : ℝ) • x) volume volume :=
     Measure.quasiMeasurePreserving_smul volume (show (-1 : ℝ) ≠ 0 by norm_num)
   have hR1 := Lp.coeFn_dilateLinearIsometryEquiv (-1) (by norm_num)

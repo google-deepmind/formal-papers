@@ -590,7 +590,7 @@ theorem choose_le_card_coface {Q E₀ : Set E} (hQ : IsPolytope Q)
       let l' : StrongDual ℝ W' := (l.toLinearMap.comp W'.subtype).toContinuousLinearMap
       have hl'_comp : ∀ x : E, l' (π x) = l x := fun x ↦ by
         have hdecomp := Submodule.projection_add_projection_eq_self hcompl' x
-        have hw_mem : W.projection W' hcompl x ∈ W := (W.projectionOnto W' hcompl x).2
+        have hw_mem : W.projection W' hcompl x ∈ W := (W.projectionOnto W' hcompl x).property
         have hval : l ((W'.projection W hcompl' x : E) + (W.projection W' hcompl x : E)) = l x :=
           congrArg l hdecomp
         rw [map_add, hl_vanish _ hw_mem, add_zero] at hval

@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Polynomial.BernsteinLax
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import PaperLib.Analysis.Polynomial.Arestov.CircleHardyNorm
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.JensenFormula
 import Mathlib.Analysis.Complex.Polynomial.GaussLucas
@@ -34,6 +35,12 @@ Mahler measure contraction bound `Polynomial.mahlerMeasure_multiplierOp_le`.
   `Polynomial.circleAverage_log_max_eq_circleAverage_logMahlerMeasure`,
   `Polynomial.eq_zero_of_isAdmissibleMultiplier_of_multiplierNormConst_eq_zero`,
   `Polynomial.mahlerMeasure_multiplierOp_le`.
+
+## References
+
+* Nisar. A. Rather, Suhail Gulzar, K. A. Thakur, *Zygmund-type inequalities for an operator
+  preserving inequalities between polynomials*, arXiv:1304.0444 (2013) (source licensed under
+  CC-PDDC).
 -/
 
 @[expose] public section
@@ -68,7 +75,7 @@ theorem multiplierOp_def (n : ℕ) (γ : ℕ → ℂ) (p : ℂ[X]) :
   rw [multiplierOp_def, finsetSum_coeff]
   simp_rw [coeff_monomial, Finsupp.single_apply]
   by_cases hk : k ≤ n
-  · rw [Finset.sum_ite_eq' (Finset.range (n + 1)) k]
+  · rw [Finset.sum_ite_eq (Finset.range (n + 1)) k]
     simp [hk, Nat.lt_succ_of_le hk]
   · simp only [hk, ↓reduceIte]
     exact Finset.sum_eq_zero fun j hj ↦ ite_eq_right (by rw [Finset.mem_range] at hj; omega)

@@ -53,6 +53,11 @@ formed by intersecting two closed disks of equal radius in `EuclideanSpace ℝ (
 * `EuclideanGeometry.measureReal_circleLens_eq_distance`,
   `EuclideanGeometry.measureReal_circleLens_half`,
   `EuclideanGeometry.measureReal_circleLens_orthogonal_midpoint`.
+
+## References
+
+* Charles Wiame, Luc Vandendorpe, Claude Oestges, *Stochastic geometry analysis of a
+  distance-based JT scheme in C-RAN*, arXiv:2104.06807 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

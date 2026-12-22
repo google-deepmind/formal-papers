@@ -42,6 +42,8 @@ the graph `completeGraph V \ I` admits a `C_m`-decomposition.
 
 * B. Alspach and H. Gavlas, *Cycle decompositions of $K_n$ and $K_n - I$*, J. Combin. Theory
   Ser. B **81** (2001), no. 1, 77–99.
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,24 +59,24 @@ modulo `s ≥ a + 1`, defined across the six cases of `a mod 4` and `s = a + 1` 
 def evenBaseSeqR (a s : ℕ) (i : Fin a) : ℕ :=
   let u := a / 4
   if a % 4 = 0 then
-    if i.1 = a - 1 then 2 * u else if i.1 < 2 * u - 1 then i.1 + 1 else i.1 + 2
+    if i.val = a - 1 then 2 * u else if i.val < 2 * u - 1 then i.val + 1 else i.val + 2
   else if a % 4 = 3 then
-    if i.1 = a - 1 then 2 * u + 2 else if i.1 < 2 * u + 1 then i.1 + 1 else i.1 + 2
+    if i.val = a - 1 then 2 * u + 2 else if i.val < 2 * u + 1 then i.val + 1 else i.val + 2
   else if a % 4 = 2 then
     if a + 2 ≤ s then
-      if i.1 = a - 1 then 2 * u + 3 else if i.1 = a - 2 then a + 1
-      else if i.1 < 2 * u + 2 then i.1 + 1 else i.1 + 2
-    else if i.1 = a - 1 then 2 * u + 1 else i.1 + 1
+      if i.val = a - 1 then 2 * u + 3 else if i.val = a - 2 then a + 1
+      else if i.val < 2 * u + 2 then i.val + 1 else i.val + 2
+    else if i.val = a - 1 then 2 * u + 1 else i.val + 1
   else if a + 2 ≤ s then
-    if i.1 = a - 1 then 2 * u + 2 else if i.1 = a - 2 then a + 1
-    else if i.1 < 2 * u + 1 then i.1 + 1 else i.1 + 2
-  else if i.1 = a - 1 then 2 * u else i.1 + 1
+    if i.val = a - 1 then 2 * u + 2 else if i.val = a - 2 then a + 1
+    else if i.val < 2 * u + 1 then i.val + 1 else i.val + 2
+  else if i.val = a - 1 then 2 * u else i.val + 1
 
 /-- The sign `σ_i ∈ {+1, -1}` of the zero-sum signed base sequence of length `a`: alternating
 `(-1)^i` for `i < a - 1`, and `-1` (resp. `+1`) at `i = a - 1` when `a` is even (resp. odd). -/
 def evenBaseSeqSign (a : ℕ) (i : Fin a) : ℤ :=
-  if i.1 = a - 1 then if Even a then -1 else 1
-  else if Even i.1 then 1 else -1
+  if i.val = a - 1 then if Even a then -1 else 1
+  else if Even i.val then 1 else -1
 
 /-- Every sign in `evenBaseSeqSign` lies in `{+1, -1}`. -/
 theorem evenBaseSeqSign_eq_pm_one (a : ℕ) (i : Fin a) :
@@ -328,7 +330,8 @@ private lemma evenBaseSeqR_strictMono_init {a s : ℕ} (ha : 3 ≤ a)
 are pairwise distinct modulo `s`. -/
 theorem evenBaseSeq_partialSums_inj {a s : ℕ} (ha : 3 ≤ a) (hs : a + 1 ≤ s) :
     Function.Injective fun i : Fin a ↦
-      (blockPartialSum (fun r ↦ evenBaseSeqSign a r * (evenBaseSeqR a s r : ℤ)) i.1 : ZMod s) := by
+      (blockPartialSum (fun r ↦ evenBaseSeqSign a r *
+          (evenBaseSeqR a s r : ℤ)) i.val : ZMod s) := by
   let t : ℕ → ℕ := evenBaseSeqRNat a s
   have hpos : ∀ k < a - 1, 0 < t k := fun k hk ↦ by
     simp only [t, evenBaseSeqRNat, show k < a by omega, ↓reduceDIte]
@@ -354,9 +357,9 @@ theorem evenBaseSeq_partialSums_inj {a s : ℕ} (ha : 3 ≤ a) (hs : a + 1 ≤ s
   intro i₁ i₂ heq
   dsimp only at heq
   apply Fin.ext
-  have hi₁ : i₁.1 ≤ a - 1 := by omega
-  have hi₂ : i₂.1 ≤ a - 1 := by omega
-  rw [heq_zz i₁.1 hi₁, heq_zz i₂.1 hi₂] at heq
+  have hi₁ : i₁.val ≤ a - 1 := by omega
+  have hi₂ : i₂.val ≤ a - 1 := by omega
+  rw [heq_zz i₁.val hi₁, heq_zz i₂.val hi₂] at heq
   exact zigZagVertex_injective_zmod (by omega) hpos hmono hlt hi₁ hi₂ heq
 
 private lemma evenBaseSeqR_inj_of_no_collision {a s : ℕ} (ha : 3 ≤ a)
@@ -366,38 +369,39 @@ private lemma evenBaseSeqR_inj_of_no_collision {a s : ℕ} (ha : 3 ≤ a)
   apply Fin.ext
   by_contra hne
   rcases lt_or_gt_of_ne hne with hlt | hgt
-  · by_cases h2 : i₂.1 < a - 1
+  · by_cases h2 : i₂.val < a - 1
     · exact ne_of_lt (evenBaseSeqR_strictMono_init ha hlt h2) heq
-    · have hi2 : i₂.1 = a - 1 := by omega
-      have : i₁.1 < a - 1 := by omega
+    · have hi2 : i₂.val = a - 1 := by omega
+      have : i₁.val < a - 1 := by omega
       unfold evenBaseSeqR at heq; dsimp only at heq
       rcases hnc with h0 | h3 | hs2 <;> split_ifs at heq <;> omega
-  · by_cases h1 : i₁.1 < a - 1
+  · by_cases h1 : i₁.val < a - 1
     · exact ne_of_gt (evenBaseSeqR_strictMono_init ha hgt h1) heq
-    · have hi1 : i₁.1 = a - 1 := by omega
-      have : i₂.1 < a - 1 := by omega
+    · have hi1 : i₁.val = a - 1 := by omega
+      have : i₂.val < a - 1 := by omega
       unfold evenBaseSeqR at heq; dsimp only at heq
       rcases hnc with h0 | h3 | hs2 <;> split_ifs at heq <;> omega
 
 private lemma evenBaseSeqR_eq_imp_case4 {a s : ℕ} (ha : 3 ≤ a) (h2 : a % 4 = 2)
     (hs : ¬ a + 2 ≤ s) {i₁ i₂ : Fin a} (heq : evenBaseSeqR a s i₁ = evenBaseSeqR a s i₂) :
-    i₁ = i₂ ∨ (i₁.1 = 2 * (a / 4) ∧ i₂.1 = a - 1) ∨ (i₁.1 = a - 1 ∧ i₂.1 = 2 * (a / 4)) := by
+    i₁ = i₂ ∨ (i₁.val = 2 * (a / 4) ∧ i₂.val = a - 1) ∨ (i₁.val = a - 1 ∧
+        i₂.val = 2 * (a / 4)) := by
   by_cases h : i₁ = i₂
   · exact Or.inl h
   · right
-    have hne : i₁.1 ≠ i₂.1 := fun h' ↦ h (Fin.ext h')
+    have hne : i₁.val ≠ i₂.val := fun h' ↦ h (Fin.ext h')
     have hi1 := i₁.isLt; have := i₂.isLt
     unfold evenBaseSeqR at heq; dsimp only at heq
     split_ifs at heq <;> omega
 
 private lemma evenBaseSeqR_eq_imp_case6 {a s : ℕ} (ha : 3 ≤ a) (h1 : a % 4 = 1)
     (hs : ¬ a + 2 ≤ s) {i₁ i₂ : Fin a} (heq : evenBaseSeqR a s i₁ = evenBaseSeqR a s i₂) :
-    i₁ = i₂ ∨ (i₁.1 = 2 * (a / 4) - 1 ∧ i₂.1 = a - 1) ∨
-      (i₁.1 = a - 1 ∧ i₂.1 = 2 * (a / 4) - 1) := by
+    i₁ = i₂ ∨ (i₁.val = 2 * (a / 4) - 1 ∧ i₂.val = a - 1) ∨
+      (i₁.val = a - 1 ∧ i₂.val = 2 * (a / 4) - 1) := by
   by_cases h : i₁ = i₂
   · exact Or.inl h
   · right
-    have hne : i₁.1 ≠ i₂.1 := fun h' ↦ h (Fin.ext h')
+    have hne : i₁.val ≠ i₂.val := fun h' ↦ h (Fin.ext h')
     have hi1 := i₁.isLt; have := i₂.isLt
     unfold evenBaseSeqR at heq; dsimp only at heq
     split_ifs at heq <;> omega
@@ -438,7 +442,7 @@ theorem evenCoprimeZ_of_ge {b j : ℕ} (h : b / 2 ≤ j) :
 
 /-- All three coordinates of the coprime quotient triple land in `{0, ..., b - 1}`. -/
 theorem evenCoprimeTriple_lt {b : ℕ} (hb : 2 ≤ b) (j : Fin (b - 1)) :
-    evenCoprimeX j.1 < b ∧ evenCoprimeY b j.1 < b ∧ evenCoprimeZ b j.1 < b := by
+    evenCoprimeX j.val < b ∧ evenCoprimeY b j.val < b ∧ evenCoprimeZ b j.val < b := by
   have hj := j.isLt
   unfold evenCoprimeX evenCoprimeY evenCoprimeZ
   refine ⟨by omega, ?_, ?_⟩ <;> split_ifs <;> omega
@@ -446,9 +450,9 @@ theorem evenCoprimeTriple_lt {b : ℕ} (hb : 2 ≤ b) (j : Fin (b - 1)) :
 /-- Each coordinate `x`, `y`, `z` of the coprime quotient triple is injective on
 `Fin (b - 1)`. -/
 theorem evenCoprimeTriple_inj (b : ℕ) :
-    Function.Injective (fun j : Fin (b - 1) ↦ evenCoprimeX j.1) ∧
-    Function.Injective (fun j : Fin (b - 1) ↦ evenCoprimeY b j.1) ∧
-    Function.Injective (fun j : Fin (b - 1) ↦ evenCoprimeZ b j.1) := by
+    Function.Injective (fun j : Fin (b - 1) ↦ evenCoprimeX j.val) ∧
+    Function.Injective (fun j : Fin (b - 1) ↦ evenCoprimeY b j.val) ∧
+    Function.Injective (fun j : Fin (b - 1) ↦ evenCoprimeZ b j.val) := by
   refine ⟨fun j₁ j₂ h ↦ Fin.ext h, fun j₁ j₂ h ↦ Fin.ext ?_, fun j₁ j₂ h ↦ Fin.ext ?_⟩
   · have := j₁.isLt; have := j₂.isLt
     dsimp only at h; unfold evenCoprimeY at h; split_ifs at h <;> omega
@@ -458,18 +462,18 @@ theorem evenCoprimeTriple_inj (b : ℕ) :
 /-- For every `0 ≤ j ≤ b - 2`, the integer `u_j = x(j) + y(j) - z(j)` is coprime to `2 * b`. -/
 theorem evenCoprimeTriple_coprime {b : ℕ} (hb : 2 ≤ b) (j : Fin (b - 1)) :
     Nat.Coprime
-      ((evenCoprimeX j.1 : ℤ) + (evenCoprimeY b j.1 : ℤ) - (evenCoprimeZ b j.1 : ℤ)).natAbs
+      ((evenCoprimeX j.val : ℤ) + (evenCoprimeY b j.val : ℤ) - (evenCoprimeZ b j.val : ℤ)).natAbs
       (2 * b) := by
   have hj := j.isLt
   unfold evenCoprimeX evenCoprimeY evenCoprimeZ
-  by_cases hlt : j.1 < b / 2
+  by_cases hlt : j.val < b / 2
   · simp only [hlt, ↓reduceIte]
-    have hval : ((j.1 : ℤ) + (j.1 : ℤ) - ((2 * j.1 + 1 : ℕ) : ℤ)) = -1 := by push_cast; ring
+    have hval : ((j.val : ℤ) + (j.val : ℤ) - ((2 * j.val + 1 : ℕ) : ℤ)) = -1 := by push_cast; ring
     rw [hval]; simp
   · simp only [hlt, ↓reduceIte]
-    have hge1 : b / 2 ≤ j.1 := by omega
+    have hge1 : b / 2 ≤ j.val := by omega
     have hge2 : 1 ≤ 2 * (b / 2) := by omega
-    have hval : (j.1 : ℤ) + ((j.1 + 1 : ℕ) : ℤ) - ((2 * (j.1 - b / 2 + 1) : ℕ) : ℤ) =
+    have hval : (j.val : ℤ) + ((j.val + 1 : ℕ) : ℤ) - ((2 * (j.val - b / 2 + 1) : ℕ) : ℤ) =
         ((2 * (b / 2) - 1 : ℕ) : ℤ) := by
       zify [hge1, hge2]; ring
     rw [hval, Int.natAbs_natCast]
@@ -560,13 +564,14 @@ private lemma local_zz_edge_eq_imp {h L : ℕ} {t : ℕ → ℕ}
     · exact local_zmod_step_ne_neg (hpos i₁ hi₁) (hlt i₁ hi₁) (by linear_combination -hd)
 
 private lemma local_zmod_bool_shift_ne {h : ℕ} {j₁ j₂ : Fin h} (hne : j₁ ≠ j₂) (b₁ b₂ : Bool) :
-    (if b₁ then (h : ZMod (2 * h)) else 0) + (j₁.1 : ZMod (2 * h)) ≠
-    (if b₂ then (h : ZMod (2 * h)) else 0) + (j₂.1 : ZMod (2 * h)) := by
+    (if b₁ then (h : ZMod (2 * h)) else 0) + (j₁.val : ZMod (2 * h)) ≠
+    (if b₂ then (h : ZMod (2 * h)) else 0) + (j₂.val : ZMod (2 * h)) := by
   have : NeZero (2 * h) := ⟨by have := j₁.isLt; omega⟩
-  have h_eq : ∀ a b : Fin h, (a.1 : ZMod (2 * h)) = (b.1 : ZMod (2 * h)) → a = b := fun a b e ↦ by
+  have h_eq : ∀ a b : Fin h, (a.val : ZMod (2 * h)) = (b.val : ZMod (2 * h)) → a = b :=
+      fun a b e ↦ by
     apply Fin.ext; have hv := congrArg ZMod.val e
     rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
-  have h_sh : ∀ a b : Fin h, (a.1 : ZMod (2 * h)) ≠ (b.1 : ZMod (2 * h)) + (h : ZMod (2 * h)) :=
+  have h_sh : ∀ a b : Fin h, (a.val : ZMod (2 * h)) ≠ (b.val : ZMod (2 * h)) + (h : ZMod (2 * h)) :=
     fun a b e ↦ by
       have hv := congrArg ZMod.val e
       rw [ZMod.val_natCast_of_lt (by omega), ← Nat.cast_add,
@@ -579,7 +584,7 @@ private lemma local_zmod_bool_shift_ne {h : ℕ} {j₁ j₂ : Fin h} (hne : j₁
   · exact hne (h_eq j₁ j₂ (by linear_combination he))
 
 private lemma local_zmod_decomp_half {h : ℕ} (hh : 1 ≤ h) (z : ZMod (2 * h)) :
-    ∃ j : Fin h, z = (j.1 : ZMod (2 * h)) ∨ z = (h : ZMod (2 * h)) + (j.1 : ZMod (2 * h)) := by
+    ∃ j : Fin h, z = (j.val : ZMod (2 * h)) ∨ z = (h : ZMod (2 * h)) + (j.val : ZMod (2 * h)) := by
   have : NeZero (2 * h) := ⟨by omega⟩
   by_cases hlt : z.val < h
   · exact ⟨⟨z.val, hlt⟩, Or.inl (ZMod.natCast_zmod_val z).symm⟩
@@ -601,18 +606,18 @@ private lemma baseReflected_even_decomp {h k : ℕ} (hh : 2 ≤ h) (hk : 2 ≤ k
   have : NeZero (2 * h) := ⟨by omega⟩; have : NeZero (2 * k) := ⟨by omega⟩
   have : Fact (1 < 2 * k) := ⟨by omega⟩; let L := k - 2
   let eT : Fin L ≃o T := T.orderIsoOfFin hT_card
-  let t : ℕ → ℕ := fun i ↦ if hi : i < L then (eT ⟨i, hi⟩).1 else 0
+  let t : ℕ → ℕ := fun i ↦ if hi : i < L then (eT ⟨i, hi⟩).val else 0
   have hpos : ∀ i < L, 0 < t i := fun i hi ↦ by
-    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).2).1
+    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).property).1
   have hlt : ∀ i < L, t i < h := fun i hi ↦ by
-    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).2).2
+    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).property).2
   have hmono : ∀ i j, i < j → j < L → t i < t j := fun i j hij hj ↦ by
     simp only [t, lt_trans hij hj, hj, ↓reduceDIte]; exact eT.strictMono (Fin.mk_lt_mk.2 hij)
   have ht_mem : ∀ i < L, t i ∈ (T : Set ℕ) := fun i hi ↦ by
-    simp only [t, hi, ↓reduceDIte, Finset.mem_coe]; exact (eT ⟨i, hi⟩).2
+    simp only [t, hi, ↓reduceDIte, Finset.mem_coe]; exact (eT ⟨i, hi⟩).property
   have ht_surj : ∀ d ∈ (T : Set ℕ), ∃ i < L, t i = d := fun d hd ↦
-    ⟨(eT.symm ⟨d, hd⟩).1, (eT.symm ⟨d, hd⟩).2, by
-      simp only [t, (eT.symm ⟨d, hd⟩).2, ↓reduceDIte, Fin.eta, OrderIso.apply_symm_apply]⟩
+    ⟨(eT.symm ⟨d, hd⟩).val, (eT.symm ⟨d, hd⟩).isLt, by
+      simp only [t, (eT.symm ⟨d, hd⟩).isLt, ↓reduceDIte, Fin.eta, OrderIso.apply_symm_apply]⟩
   have hv_inj : ∀ r ≤ L, ∀ s ≤ L,
       (zigZagVertex t r : ZMod (2 * h)) = (zigZagVertex t s : ZMod (2 * h)) → r = s :=
     fun r hr s hs heq ↦ zigZagVertex_injective_zmod (by omega) hpos hmono hlt hr hs
@@ -645,11 +650,11 @@ private lemma baseReflected_even_decomp {h k : ℕ} (hh : 2 ≤ h) (hk : 2 ≤ k
   let f : Fin h → ZMod (2 * k) → ZMod (2 * h) ⊕ Fin 2 := fun j r ↦
     if r.val = 0 then Sum.inr 0
     else if r.val ≤ k - 1 then
-      Sum.inl ((zigZagVertex t (r.val - 1) : ZMod (2 * h)) + (j.1 : ZMod (2 * h)))
+      Sum.inl ((zigZagVertex t (r.val - 1) : ZMod (2 * h)) + (j.val : ZMod (2 * h)))
     else if r.val = k then Sum.inr 1
     else
       Sum.inl ((zigZagVertex t (2 * k - 1 - r.val) : ZMod (2 * h)) +
-        (h : ZMod (2 * h)) + (j.1 : ZMod (2 * h)))
+        (h : ZMod (2 * h)) + (j.val : ZMod (2 * h)))
   have hf_inj : ∀ j : Fin h, Function.Injective (f j) := by
     intro j r₁ r₂ heq; have hr₁ := r₁.val_lt; have hr₂ := r₂.val_lt
     apply ZMod.val_injective (2 * k); dsimp only [f] at heq
@@ -676,7 +681,7 @@ private lemma baseReflected_even_decomp {h k : ℕ} (hh : 2 ≤ h) (hk : 2 ≤ k
       · simp only [h0, ↓reduceIte, show r.val ≤ k - 1 by omega, show r.val + 1 < 2 * k by omega,
           show r.val + 1 ≠ 0 by omega, h1, baseReflectedGraph]
         rw [show r.val + 1 - 1 = (r.val - 1) + 1 by omega]
-        exact hstep_adj (by omega) (j.1 : ZMod (2 * h))
+        exact hstep_adj (by omega) (j.val : ZMod (2 * h))
       · by_cases h2 : r.val = k - 1
         · simp only [h2, show k - 1 ≠ 0 by omega, le_rfl, show k - 1 + 1 = k by omega,
             show k < 2 * k by omega, show k ≠ 0 by omega, show ¬ k ≤ k - 1 by omega,
@@ -691,22 +696,22 @@ private lemma baseReflected_even_decomp {h k : ℕ} (hh : 2 ≤ h) (hk : 2 ≤ k
                 show ¬ r.val + 1 ≤ k - 1 by omega, show r.val + 1 ≠ k by omega, baseReflectedGraph]
               rw [show 2 * k - 1 - r.val = (2 * k - 1 - (r.val + 1)) + 1 by omega,
                 add_assoc, add_assoc]
-              exact (hstep_adj (by omega) ((h : ZMod (2 * h)) + j.1)).symm
+              exact (hstep_adj (by omega) ((h : ZMod (2 * h)) + j.val)).symm
             · simp only [show r.val = 2 * k - 1 by omega, show 2 * k - 1 ≠ 0 by omega,
                 show ¬ 2 * k - 1 ≤ k - 1 by omega, show 2 * k - 1 ≠ k by omega,
                 show ¬ 2 * k - 1 + 1 < 2 * k by omega, ↓reduceIte, baseReflectedGraph]
   · intro j₁ j₂ hne r₁ r₂ heq
     have hcase : ∀ (j : Fin h) (r : ZMod (2 * k)),
         (∃ b : Bool, s(φ j r, φ j (r + 1)) =
-          s(Sum.inr 0, Sum.inl ((if b then (h : ZMod (2 * h)) else 0) + j.1))) ∨
+          s(Sum.inr 0, Sum.inl ((if b then (h : ZMod (2 * h)) else 0) + j.val))) ∨
         (∃ b : Bool, s(φ j r, φ j (r + 1)) =
           s(Sum.inr 1, Sum.inl ((zigZagVertex t L : ZMod (2 * h)) +
-            (if b then (h : ZMod (2 * h)) else 0) + j.1))) ∨
+            (if b then (h : ZMod (2 * h)) else 0) + j.val))) ∨
         (∃ i < L, ∃ b : Bool, s(φ j r, φ j (r + 1)) =
           s(Sum.inl ((zigZagVertex t i : ZMod (2 * h)) +
-              ((if b then (h : ZMod (2 * h)) else 0) + j.1)),
+              ((if b then (h : ZMod (2 * h)) else 0) + j.val)),
             Sum.inl ((zigZagVertex t (i + 1) : ZMod (2 * h)) +
-              ((if b then (h : ZMod (2 * h)) else 0) + j.1)))) := by
+              ((if b then (h : ZMod (2 * h)) else 0) + j.val)))) := by
       intro j r; have hr := r.val_lt
       simp only [φ, Function.Embedding.coeFn_mk, f, hval_s]
       by_cases h0 : r.val = 0
@@ -753,13 +758,13 @@ private lemma baseReflected_even_decomp {h k : ℕ} (hh : 2 ≤ h) (hk : 2 ≤ k
         reduceCtorEq, false_and, or_false, true_and] at heq
       exact local_zmod_bool_shift_ne hne b₁ b₂ (by linear_combination heq)
     · have heq' : s((zigZagVertex t i₁ : ZMod (2 * h)) +
-            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.1),
+            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.val),
           (zigZagVertex t (i₁ + 1) : ZMod (2 * h)) +
-            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.1)) =
+            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.val)) =
           s((zigZagVertex t i₂ : ZMod (2 * h)) +
-            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.1),
+            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.val),
           (zigZagVertex t (i₂ + 1) : ZMod (2 * h)) +
-            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.1)) := by
+            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.val)) := by
         rw [Sym2.eq_iff] at heq ⊢
         rcases heq with ⟨e1, e2⟩ | ⟨e1, e2⟩
         · exact Or.inl ⟨Sum.inl.inj e1, Sum.inl.inj e2⟩
@@ -978,7 +983,7 @@ private lemma even_cycle_decomp_of_block_tuples {k h a b s p : ℕ}
     (hd_range : ∀ j i, 1 ≤ d j i ∧ d j i < h)
     (hd_inj : Function.Injective (fun x : Fin p × Fin a ↦ d x.1 x.2))
     (hP_inj : ∀ j : Fin p, Function.Injective fun i : Fin a ↦
-      (blockPartialSum (fun r ↦ σ j r * (d j r : ℤ)) i.1 : ZMod s))
+      (blockPartialSum (fun r ↦ σ j r * (d j r : ℤ)) i.val : ZMod s))
     (hsum : ∀ j : Fin p,
       Finset.univ.sum (fun r : Fin a ↦ σ j r * (d j r : ℤ)) = u j * (s : ℤ))
     (hcop : ∀ j : Fin p, Nat.Coprime (u j).natAbs (2 * b)) :
@@ -1064,7 +1069,7 @@ private lemma even_cycle_decomp_of_quotients {k h a b s p : ℕ}
         push_cast; rw [ZMod.natCast_self]; ring
     intro i₁ i₂ heq
     dsimp only at heq
-    rw [hmod i₁.1 (by omega), hmod i₂.1 (by omega)] at heq
+    rw [hmod i₁.val (by omega), hmod i₂.val (by omega)] at heq
     exact evenBaseSeq_partialSums_inj ha hs heq
   · intro j
     have hexp : Finset.univ.sum (fun i : Fin a ↦ σ j i * (d j i : ℤ)) =
@@ -1129,8 +1134,8 @@ private lemma even_base_case_a_eq_two {k h b p : ℕ}
     (hap : 2 * p = h - k + 1) :
     (baseReflectedGraph h ((Finset.Ico 1 h : Finset ℕ) : Set ℕ)).HasHDecomposition
       (cycleGraph (2 * k)) := by
-  let d : Fin p → Fin 2 → ℕ := fun j i ↦ 3 * (2 * (j.1 / 2) + i.1) + (j.1 % 2 + 1)
-  let σ : Fin p → Fin 2 → ℤ := fun _ i ↦ if i.1 = 0 then -1 else 1
+  let d : Fin p → Fin 2 → ℕ := fun j i ↦ 3 * (2 * (j.val / 2) + i.val) + (j.val % 2 + 1)
+  let σ : Fin p → Fin 2 → ℤ := fun _ i ↦ if i.val = 0 then -1 else 1
   apply even_cycle_decomp_of_block_tuples hk hh hkh le_rfl (by omega) (by omega) hab hbs hap
     d σ (fun _ ↦ 1)
   · intro _ i; simp only [σ]; split_ifs <;> simp
@@ -1143,8 +1148,8 @@ private lemma even_base_case_a_eq_two {k h b p : ℕ}
     have hmod := congrArg (· % 3) heq
     have hdiv := congrArg (· / 3) heq
     have hi1 := i₁.isLt; have hi2 := i₂.isLt
-    have hj1m : j₁.1 % 2 + 1 < 3 := by omega
-    have hj2m : j₂.1 % 2 + 1 < 3 := by omega
+    have hj1m : j₁.val % 2 + 1 < 3 := by omega
+    have hj2m : j₂.val % 2 + 1 < 3 := by omega
     rw [Nat.mul_add_mod, Nat.mul_add_mod, Nat.mod_eq_of_lt hj1m, Nat.mod_eq_of_lt hj2m] at hmod
     rw [Nat.mul_add_div (by omega), Nat.mul_add_div (by omega),
       Nat.div_eq_of_lt hj1m, Nat.div_eq_of_lt hj2m] at hdiv
@@ -1183,7 +1188,7 @@ private lemma even_base_case_a_ge_three {k h a b s p : ℕ}
   by_cases ha_even : Even a
   · by_cases hnc : a % 4 = 0 ∨ a + 2 ≤ s
     · -- Subcase 2b(i): a even, no repeated residue
-      let c : Fin p → Fin a → ℕ := fun j i ↦ if i.1 = 0 then j.1 + 1 else j.1
+      let c : Fin p → Fin a → ℕ := fun j i ↦ if i.val = 0 then j.val + 1 else j.val
       apply even_cycle_decomp_of_quotients hk hh hkh ha hb hs hab hbs hap c (fun _ ↦ 1)
       · intro j i; have := j.isLt; simp only [c]; split_ifs <;> omega
       · rintro ⟨j₁, i₁⟩ ⟨j₂, i₂⟩ heq
@@ -1195,8 +1200,8 @@ private lemma even_base_case_a_ge_three {k h a b s p : ℕ}
         exact Prod.ext (Fin.ext (by dsimp only; split_ifs at hc <;> omega)) rfl
       · intro j
         let i0 : Fin a := ⟨0, by omega⟩
-        rw [sum_fin_add_delta (evenBaseSeqSign a) (c j) j.1 {i0} (fun i hi ↦ by
-          have hne : i.1 ≠ 0 := fun h0 ↦ hi (Finset.mem_singleton.2 (Fin.ext h0))
+        rw [sum_fin_add_delta (evenBaseSeqSign a) (c j) j.val {i0} (fun i hi ↦ by
+          have hne : i.val ≠ 0 := fun h0 ↦ hi (Finset.mem_singleton.2 (Fin.ext h0))
           simp only [c, hne, ↓reduceIte])]
         rw [evenBaseSeqSign_sum ha, Finset.sum_singleton]
         simp only [ha_even, ↓reduceIte, zero_mul, zero_add, i0, evenBaseSeqSign,
@@ -1214,9 +1219,9 @@ private lemma even_base_case_a_ge_three {k h a b s p : ℕ}
       have h2pb : 2 * p < b := by nlinarith
       set u := a / 4
       let c : Fin p → Fin a → ℕ := fun j i ↦
-        if i.1 = 2 * u then 2 * j.1 + 1
-        else if i.1 = a - 1 then 2 * j.1
-        else j.1
+        if i.val = 2 * u then 2 * j.val + 1
+        else if i.val = a - 1 then 2 * j.val
+        else j.val
       apply even_cycle_decomp_of_quotients hk hh hkh ha hb hs hab hbs hap c (fun _ ↦ 1)
       · intro j i; have := j.isLt; simp only [c]; split_ifs <;> omega
       · rintro ⟨j₁, i₁⟩ ⟨j₂, i₂⟩ heq
@@ -1234,10 +1239,10 @@ private lemma even_base_case_a_ge_three {k h a b s p : ℕ}
         let iA : Fin a := ⟨2 * u, by omega⟩
         let iB : Fin a := ⟨a - 1, by omega⟩
         have hAB : iA ≠ iB := fun h ↦ by have := congrArg Fin.val h; dsimp [iA, iB] at this; omega
-        rw [sum_fin_add_delta (evenBaseSeqSign a) (c j) j.1 {iA, iB} (fun i hi ↦ by
+        rw [sum_fin_add_delta (evenBaseSeqSign a) (c j) j.val {iA, iB} (fun i hi ↦ by
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
-          have h1 : i.1 ≠ 2 * u := fun h ↦ hi.1 (Fin.ext h)
-          have h2' : i.1 ≠ a - 1 := fun h ↦ hi.2 (Fin.ext h)
+          have h1 : i.val ≠ 2 * u := fun h ↦ hi.1 (Fin.ext h)
+          have h2' : i.val ≠ a - 1 := fun h ↦ hi.2 (Fin.ext h)
           simp only [c, h1, h2', ↓reduceIte])]
         rw [evenBaseSeqSign_sum ha, Finset.sum_pair hAB]
         have hev2u : Even (2 * u) := ⟨u, by omega⟩
@@ -1248,15 +1253,15 @@ private lemma even_base_case_a_ge_three {k h a b s p : ℕ}
   · by_cases hnc : a % 4 = 3 ∨ a + 2 ≤ s
     · -- Subcase 2b(iii): a odd, no repeated residue
       let c : Fin p → Fin a → ℕ := fun j i ↦
-        if i.1 = 0 then evenCoprimeX j.1
-        else if i.1 = 1 then evenCoprimeZ b j.1
-        else if i.1 = a - 1 then evenCoprimeY b j.1
-        else j.1
+        if i.val = 0 then evenCoprimeX j.val
+        else if i.val = 1 then evenCoprimeZ b j.val
+        else if i.val = a - 1 then evenCoprimeY b j.val
+        else j.val
       let u_fn : Fin p → ℤ := fun j ↦
-        (evenCoprimeX j.1 : ℤ) + (evenCoprimeY b j.1 : ℤ) - (evenCoprimeZ b j.1 : ℤ)
+        (evenCoprimeX j.val : ℤ) + (evenCoprimeY b j.val : ℤ) - (evenCoprimeZ b j.val : ℤ)
       apply even_cycle_decomp_of_quotients hk hh hkh ha hb hs hab hbs hap c u_fn
       · intro j i
-        have hlt := evenCoprimeTriple_lt hb ⟨j.1, by have := j.isLt; omega⟩
+        have hlt := evenCoprimeTriple_lt hb ⟨j.val, by have := j.isLt; omega⟩
         dsimp only at hlt; have := j.isLt
         simp only [c]; split_ifs <;> omega
       · rintro ⟨j₁, i₁⟩ ⟨j₂, i₂⟩ heq
@@ -1264,15 +1269,15 @@ private lemma even_base_case_a_ge_three {k h a b s p : ℕ}
         have hi : i₁ = i₂ := evenBaseSeqR_inj_of_no_collision ha (Or.inr hnc) hr
         subst hi
         obtain ⟨hx, hy, hz⟩ := evenCoprimeTriple_inj b
-        have hj1 : j₁.1 < b - 1 := by have := j₁.isLt; omega
-        have hj2 : j₂.1 < b - 1 := by have := j₂.isLt; omega
+        have hj1 : j₁.val < b - 1 := by have := j₁.isLt; omega
+        have hj2 : j₂.val < b - 1 := by have := j₂.isLt; omega
         dsimp only [c] at hc
         refine Prod.ext (Fin.ext ?_) rfl
         dsimp only
         split_ifs at hc
-        · exact congrArg (Fin.val (n := b - 1)) (hx (a₁ := ⟨j₁.1, hj1⟩) (a₂ := ⟨j₂.1, hj2⟩) hc)
-        · exact congrArg (Fin.val (n := b - 1)) (hz (a₁ := ⟨j₁.1, hj1⟩) (a₂ := ⟨j₂.1, hj2⟩) hc)
-        · exact congrArg (Fin.val (n := b - 1)) (hy (a₁ := ⟨j₁.1, hj1⟩) (a₂ := ⟨j₂.1, hj2⟩) hc)
+        · exact congrArg (Fin.val (n := b - 1)) (hx (a₁ := ⟨j₁.val, hj1⟩) (a₂ := ⟨j₂.val, hj2⟩) hc)
+        · exact congrArg (Fin.val (n := b - 1)) (hz (a₁ := ⟨j₁.val, hj1⟩) (a₂ := ⟨j₂.val, hj2⟩) hc)
+        · exact congrArg (Fin.val (n := b - 1)) (hy (a₁ := ⟨j₁.val, hj1⟩) (a₂ := ⟨j₂.val, hj2⟩) hc)
         · exact hc
       · intro j
         let i0 : Fin a := ⟨0, by omega⟩; let i1 : Fin a := ⟨1, by omega⟩
@@ -1280,11 +1285,11 @@ private lemma even_base_case_a_ge_three {k h a b s p : ℕ}
         have h01 : i0 ≠ i1 := fun h ↦ by have := congrArg Fin.val h; dsimp [i0, i1] at this; omega
         have h02 : i0 ≠ i2 := fun h ↦ by have := congrArg Fin.val h; dsimp [i0, i2] at this; omega
         have h12 : i1 ≠ i2 := fun h ↦ by have := congrArg Fin.val h; dsimp [i1, i2] at this; omega
-        rw [sum_fin_add_delta (evenBaseSeqSign a) (c j) j.1 {i0, i1, i2} (fun i hi ↦ by
+        rw [sum_fin_add_delta (evenBaseSeqSign a) (c j) j.val {i0, i1, i2} (fun i hi ↦ by
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
-          simp only [c, show i.1 ≠ 0 from fun h ↦ hi.1 (Fin.ext h),
-            show i.1 ≠ 1 from fun h ↦ hi.2.1 (Fin.ext h),
-            show i.1 ≠ a - 1 from fun h ↦ hi.2.2 (Fin.ext h), ↓reduceIte])]
+          simp only [c, show i.val ≠ 0 from fun h ↦ hi.1 (Fin.ext h),
+            show i.val ≠ 1 from fun h ↦ hi.2.1 (Fin.ext h),
+            show i.val ≠ a - 1 from fun h ↦ hi.2.2 (Fin.ext h), ↓reduceIte])]
         rw [evenBaseSeqSign_sum ha,
           Finset.sum_insert
             (by simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨h01, h02⟩),
@@ -1295,7 +1300,7 @@ private lemma even_base_case_a_ge_three {k h a b s p : ℕ}
           show (1 : ℕ) ≠ 0 by omega, show a - 1 ≠ 0 by omega, show a - 1 ≠ 1 by omega,
           Even.zero, hne1, c, u_fn]
         ring
-      · intro j; exact evenCoprimeTriple_coprime hb ⟨j.1, by have := j.isLt; omega⟩
+      · intro j; exact evenCoprimeTriple_coprime hb ⟨j.val, by have := j.isLt; omega⟩
     · -- Subcase 2b(iv): a = 4u + 1 ≥ 5, s = a + 1
       have h1 : a % 4 = 1 := by rw [Nat.even_iff] at ha_even; omega
       have hs_not : ¬ a + 2 ≤ s := fun h ↦ hnc (Or.inr h)
@@ -1307,9 +1312,9 @@ private lemma even_base_case_a_ge_three {k h a b s p : ℕ}
       set u := a / 4
       have : 1 ≤ u := by omega
       let c : Fin p → Fin a → ℕ := fun j i ↦
-        if i.1 = 2 * u - 1 then 4 * (j.1 / 2) + j.1 % 2
-        else if i.1 = a - 1 then 4 * (j.1 / 2) + j.1 % 2 + 2
-        else if i.1 = 2 * u + 1 then 2 * j.1 + 1 else j.1
+        if i.val = 2 * u - 1 then 4 * (j.val / 2) + j.val % 2
+        else if i.val = a - 1 then 4 * (j.val / 2) + j.val % 2 + 2
+        else if i.val = 2 * u + 1 then 2 * j.val + 1 else j.val
       apply even_cycle_decomp_of_quotients hk hh hkh ha hb hs hab hbs hap c (fun _ ↦ 1)
       · intro j i; have := j.isLt; simp only [c]; split_ifs <;> omega
       · rintro ⟨j₁, i₁⟩ ⟨j₂, i₂⟩ heq
@@ -1327,11 +1332,11 @@ private lemma even_base_case_a_ge_three {k h a b s p : ℕ}
         have hAB : iA ≠ iB := fun h ↦ by have := congrArg Fin.val h; dsimp [iA, iB] at this; omega
         have hAC : iA ≠ iC := fun h ↦ by have := congrArg Fin.val h; dsimp [iA, iC] at this; omega
         have hBC : iB ≠ iC := fun h ↦ by have := congrArg Fin.val h; dsimp [iB, iC] at this; omega
-        rw [sum_fin_add_delta (evenBaseSeqSign a) (c j) j.1 {iA, iB, iC} (fun i hi ↦ by
+        rw [sum_fin_add_delta (evenBaseSeqSign a) (c j) j.val {iA, iB, iC} (fun i hi ↦ by
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
-          simp only [c, show i.1 ≠ 2 * u - 1 from fun h ↦ hi.1 (Fin.ext h),
-            show i.1 ≠ a - 1 from fun h ↦ hi.2.1 (Fin.ext h),
-            show i.1 ≠ 2 * u + 1 from fun h ↦ hi.2.2 (Fin.ext h), ↓reduceIte])]
+          simp only [c, show i.val ≠ 2 * u - 1 from fun h ↦ hi.1 (Fin.ext h),
+            show i.val ≠ a - 1 from fun h ↦ hi.2.1 (Fin.ext h),
+            show i.val ≠ 2 * u + 1 from fun h ↦ hi.2.2 (Fin.ext h), ↓reduceIte])]
         rw [evenBaseSeqSign_sum ha,
           Finset.sum_insert
             (by simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨hAB, hAC⟩),

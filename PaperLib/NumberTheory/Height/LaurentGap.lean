@@ -53,6 +53,12 @@ polynomials together with fixed-height sharpness witnesses.
   with constant Weil height `NumberField.absMulHeight₁ β_n = 4` and `‖β_n‖ < (1 / 2) ^ (n - 1)`,
   proving that no function of `absMulHeight₁ β` alone can replace `absMulHeight₁ β ^ D` in
   Liouville evaluation lower bounds.
+
+## References
+
+* Pavol Kebis, Florian Luca, Joel Ouaknine, Andrew Scoones, James Worrell, *Transcendence for
+  Pisot Morphic Words over an Algebraic Base*, arXiv:2405.05279 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -207,12 +213,12 @@ characteristic zero, defined as the absolute projective tuple height of its nonz
 `(f.coeff n)_{n ∈ f.coeff.support}`. The zero polynomial and every single monomial have height
 `1`. -/
 noncomputable def absProjectiveHeight (f : F[T;T⁻¹]) : ℝ :=
-  TauCeti.absoluteProjectiveTupleHeight (fun n : f.coeff.support ↦ f.coeff n.1)
+  TauCeti.absoluteProjectiveTupleHeight (fun n : f.coeff.support ↦ f.coeff n.val)
 
 /-- Unfolding formula for `LaurentPolynomial.absProjectiveHeight`. -/
 theorem absProjectiveHeight_def (f : F[T;T⁻¹]) :
     f.absProjectiveHeight =
-      TauCeti.absoluteProjectiveTupleHeight (fun n : f.coeff.support ↦ f.coeff n.1) := by
+      TauCeti.absoluteProjectiveTupleHeight (fun n : f.coeff.support ↦ f.coeff n.val) := by
   rfl
 
 private lemma absProjectiveHeight_of_support_card_le_one {f : F[T;T⁻¹]}
@@ -261,12 +267,12 @@ theorem absProjectiveHeight_smul {c : F} (hc : c ≠ 0) (hcalg : IsAlgebraic ℚ
   have hsupp : (c • f).coeff.support = f.coeff.support := by
     rw [AddMonoidAlgebra.coeff_smul, Finsupp.support_smul_eq hc]
   let e : (c • f).coeff.support ≃ f.coeff.support :=
-    { toFun := fun n ↦ ⟨n.1, hsupp ▸ n.2⟩
-      invFun := fun n ↦ ⟨n.1, hsupp.symm ▸ n.2⟩
+    { toFun := fun n ↦ ⟨n.val, hsupp ▸ n.property⟩
+      invFun := fun n ↦ ⟨n.val, hsupp.symm ▸ n.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have hcomp : (fun n : (c • f).coeff.support ↦ (c • f).coeff n.1) =
-      (c • fun n : f.coeff.support ↦ f.coeff n.1) ∘ e := by
+  have hcomp : (fun n : (c • f).coeff.support ↦ (c • f).coeff n.val) =
+      (c • fun n : f.coeff.support ↦ f.coeff n.val) ∘ e := by
     ext n; rfl
   rw [absProjectiveHeight_def, absProjectiveHeight_def, hcomp,
     TauCeti.absoluteProjectiveTupleHeight_comp_equiv,
@@ -292,20 +298,20 @@ theorem absProjectiveHeight_mul_T (f : F[T;T⁻¹]) (m : ℤ) :
     rw [T]
     exact AddMonoidAlgebra.support_coeff_mul_single f (1 : F) (by simp) m
   let e : f.coeff.support ≃ (f * T m).coeff.support :=
-    { toFun := fun n ↦ ⟨n.1 + m, by
+    { toFun := fun n ↦ ⟨n.val + m, by
         rw [hsupp]
-        exact Finset.mem_map.mpr ⟨n.1, n.2, rfl⟩⟩
-      invFun := fun k ↦ ⟨k.1 - m, by
-        have hk : k.1 ∈ f.coeff.support.map (addRightEmbedding m) := hsupp ▸ k.2
+        exact Finset.mem_map.mpr ⟨n.val, n.property, rfl⟩⟩
+      invFun := fun k ↦ ⟨k.val - m, by
+        have hk : k.val ∈ f.coeff.support.map (addRightEmbedding m) := hsupp ▸ k.property
         obtain ⟨a, ha, heq⟩ := Finset.mem_map.mp hk
-        have hak : a + m = k.1 := heq
+        have hak : a + m = k.val := heq
         simpa [← hak] using ha⟩
-      left_inv := fun n ↦ Subtype.ext (add_sub_cancel_right n.1 m)
-      right_inv := fun k ↦ Subtype.ext (sub_add_cancel k.1 m) }
-  have hcomp : (fun k : (f * T m).coeff.support ↦ (f * T m).coeff k.1) ∘ e =
-      fun n : f.coeff.support ↦ f.coeff n.1 := by
+      left_inv := fun n ↦ Subtype.ext (add_sub_cancel_right n.val m)
+      right_inv := fun k ↦ Subtype.ext (sub_add_cancel k.val m) }
+  have hcomp : (fun k : (f * T m).coeff.support ↦ (f * T m).coeff k.val) ∘ e =
+      fun n : f.coeff.support ↦ f.coeff n.val := by
     ext n
-    change (f * AddMonoidAlgebra.single m 1).coeff (n.1 + m) = f.coeff n.1
+    change (f * AddMonoidAlgebra.single m 1).coeff (n.val + m) = f.coeff n.val
     rw [AddMonoidAlgebra.coeff_mul_single_add, mul_one]
   rw [absProjectiveHeight_def, absProjectiveHeight_def, ← hcomp,
     TauCeti.absoluteProjectiveTupleHeight_comp_equiv]
@@ -324,13 +330,13 @@ theorem absProjectiveHeight_mapRingHom {F' : Type*} [Field F'] [CharZero F']
     ext n
     simp [Finsupp.mem_support_iff]
   let e : (AddMonoidAlgebra.mapRingHom ℤ φ f).coeff.support ≃ f.coeff.support :=
-    { toFun := fun n ↦ ⟨n.1, hsupp ▸ n.2⟩
-      invFun := fun n ↦ ⟨n.1, hsupp.symm ▸ n.2⟩
+    { toFun := fun n ↦ ⟨n.val, hsupp ▸ n.property⟩
+      invFun := fun n ↦ ⟨n.val, hsupp.symm ▸ n.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hcomp : (fun n : (AddMonoidAlgebra.mapRingHom ℤ φ f).coeff.support ↦
-      (AddMonoidAlgebra.mapRingHom ℤ φ f).coeff n.1) =
-      (φ ∘ fun n : f.coeff.support ↦ f.coeff n.1) ∘ e := by
+      (AddMonoidAlgebra.mapRingHom ℤ φ f).coeff n.val) =
+      (φ ∘ fun n : f.coeff.support ↦ f.coeff n.val) ∘ e := by
     ext n; simp [e]
   rw [absProjectiveHeight_def, absProjectiveHeight_def, hcomp,
     TauCeti.absoluteProjectiveTupleHeight_comp_equiv, TauCeti.absoluteProjectiveTupleHeight_comp]
@@ -339,38 +345,38 @@ theorem absProjectiveHeight_mapRingHom {F' : Type*} [Field F'] [CharZero F']
 coefficients of `p`. -/
 theorem absProjectiveHeight_toLaurent (p : F[X]) :
     p.toLaurent.absProjectiveHeight =
-      TauCeti.absoluteProjectiveTupleHeight (fun k : p.support ↦ p.coeff k.1) := by
+      TauCeti.absoluteProjectiveTupleHeight (fun k : p.support ↦ p.coeff k.val) := by
   have hsupp := support_coeff_toLaurent p
   let e : p.support ≃ p.toLaurent.coeff.support :=
-    { toFun := fun k ↦ ⟨k.1, by
+    { toFun := fun k ↦ ⟨k.val, by
         rw [hsupp]
-        exact Finset.mem_map.mpr ⟨k.1, k.2, rfl⟩⟩
+        exact Finset.mem_map.mpr ⟨k.val, k.property, rfl⟩⟩
       invFun := fun n ↦ by
-        refine ⟨n.1.toNat, ?_⟩
-        have hn : n.1 ∈ p.support.map Nat.castEmbedding := hsupp ▸ n.2
+        refine ⟨n.val.toNat, ?_⟩
+        have hn : n.val ∈ p.support.map Nat.castEmbedding := hsupp ▸ n.property
         obtain ⟨k, hk, heq⟩ := Finset.mem_map.mp hn
-        have hnk : (k : ℤ) = n.1 := heq
+        have hnk : (k : ℤ) = n.val := heq
         simpa [← hnk] using hk
-      left_inv := fun k ↦ Subtype.ext (Int.toNat_natCast k.1)
+      left_inv := fun k ↦ Subtype.ext (Int.toNat_natCast k.val)
       right_inv := fun n ↦ by
         apply Subtype.ext
-        have hn : n.1 ∈ p.support.map Nat.castEmbedding := hsupp ▸ n.2
+        have hn : n.val ∈ p.support.map Nat.castEmbedding := hsupp ▸ n.property
         obtain ⟨k, _, heq⟩ := Finset.mem_map.mp hn
-        have hnk : (k : ℤ) = n.1 := heq
+        have hnk : (k : ℤ) = n.val := heq
         simp [← hnk] }
-  have hcomp : (fun n : p.toLaurent.coeff.support ↦ p.toLaurent.coeff n.1) ∘ e =
-      fun k : p.support ↦ p.coeff k.1 := by
+  have hcomp : (fun n : p.toLaurent.coeff.support ↦ p.toLaurent.coeff n.val) ∘ e =
+      fun k : p.support ↦ p.coeff k.val := by
     have hcoeff (q : F[X]) (m : ℕ) : q.toLaurent.coeff (m : ℤ) = q.coeff m := by
       induction q using Polynomial.induction_on' with
       | add q₁ q₂ h₁ h₂ =>
-        rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h₁, h₂, Polynomial.coeff_add]
+        rw [map_add, AddMonoidAlgebra.coeff_add, add_apply, h₁, h₂, Polynomial.coeff_add]
       | monomial i a =>
         rw [Polynomial.toLaurent_C_mul_T, ← single_eq_C_mul_T]
         change Finsupp.single (i : ℤ) a (m : ℤ) = _
         rw [Finsupp.single_apply, Polynomial.coeff_monomial]
         simp [Finsupp.single_apply]
     ext k
-    exact hcoeff p k.1
+    exact hcoeff p k.val
   rw [absProjectiveHeight_def, ← TauCeti.absoluteProjectiveTupleHeight_comp_equiv e, hcomp]
 
 end AbsProjectiveHeight
@@ -395,19 +401,19 @@ theorem absProjectiveHeight_map_intCast_le (F : Type*) [Field F] [CharZero F]
   have hsupp : fQ.coeff.support = f.coeff.support := by
     ext n; simp [fQ, Finsupp.mem_support_iff]
   obtain ⟨n₀, hn₀⟩ := Finsupp.support_nonempty_iff.mpr (mt AddMonoidAlgebra.coeff_inj.mp hf)
-  let y : fQ.coeff.support → 𝓞 ℚ := fun n ↦ (f.coeff n.1 : 𝓞 ℚ)
+  let y : fQ.coeff.support → 𝓞 ℚ := fun n ↦ (f.coeff n.val : 𝓞 ℚ)
   have hy_ne : y ≠ 0 := by
     intro hy0
     have h0 : ((f.coeff n₀ : 𝓞 ℚ) : ℚ) = ((0 : 𝓞 ℚ) : ℚ) :=
       congrArg (fun z : 𝓞 ℚ ↦ (z : ℚ)) (congrFun hy0 ⟨n₀, hsupp ▸ hn₀⟩)
     exact Finsupp.mem_support_iff.mp hn₀ (by exact_mod_cast h0)
-  have hcoe : (fun n : fQ.coeff.support ↦ fQ.coeff n.1) = fun n ↦ (y n : ℚ) := by
+  have hcoe : (fun n : fQ.coeff.support ↦ fQ.coeff n.val) = fun n ↦ (y n : ℚ) := by
     ext n; simp [fQ, y]
   rw [absProjectiveHeight_def, hcoe]
   refine TauCeti.absoluteProjectiveTupleHeight_le_of_forall_le hy_ne fun n w ↦ ?_
-  rw [← w.norm_embedding_eq, show ((y n : ℚ) : ℚ) = (f.coeff n.1 : ℚ) by simp [y],
+  rw [← w.norm_embedding_eq, show ((y n : ℚ) : ℚ) = (f.coeff n.val : ℚ) by simp [y],
     map_intCast, Complex.norm_intCast]
-  exact hB n.1 (hsupp ▸ n.2)
+  exact hB n.val (hsupp ▸ n.property)
 
 /-! ### Lenstra's Laurent polynomial gap theorem and sharpness witnesses -/
 
@@ -492,42 +498,42 @@ theorem evalField_eq_zero_of_gap_mul {F : Type*} [Field F] [CharZero F] {β : F}
   have hfg_coeff {n : ℤ} (hn : n ∈ g.coeff.support) : f.coeff n = g.coeff n := by
     have hnh : h.coeff n = 0 :=
       Finsupp.notMem_support_iff.mp (Finset.disjoint_left.mp hdisj hn)
-    rw [hf_eq, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hnh, add_zero]
+    rw [hf_eq, AddMonoidAlgebra.coeff_add, add_apply, hnh, add_zero]
   have hfh_coeff {n : ℤ} (hn : n ∈ h.coeff.support) : f.coeff n = h.coeff n := by
     have hng : g.coeff n = 0 :=
       Finsupp.notMem_support_iff.mp (Finset.disjoint_right.mp hdisj hn)
-    rw [hf_eq, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hng, zero_add]
+    rw [hf_eq, AddMonoidAlgebra.coeff_add, add_apply, hng, zero_add]
   -- Lift `β` and the nonzero coefficients of `f` to a common number field `K ⊆ F`.
-  let z : Option f.coeff.support → F := fun o ↦ o.elim β fun n ↦ f.coeff n.1
+  let z : Option f.coeff.support → F := fun o ↦ o.elim β fun n ↦ f.coeff n.val
   obtain ⟨K, _, y, hy⟩ := TauCeti.exists_numberField_comp (x := z) (by
     rintro (_ | n)
-    exacts [hβ_alg, hf_alg n.1 n.2])
+    exacts [hβ_alg, hf_alg n.val n.property])
   set b : K := y none
   set c : f.coeff.support → K := fun n ↦ y (some n)
   have hb_map : algebraMap K F b = β := congrFun hy none
-  have hc_map (n : f.coeff.support) : algebraMap K F (c n) = f.coeff n.1 :=
+  have hc_map (n : f.coeff.support) : algebraMap K F (c n) = f.coeff n.val :=
     congrFun hy (some n)
   have hb0 : b ≠ 0 := by
     rintro hb
     exact hβ_ne (by rw [← hb_map, hb, map_zero])
   have hc_each (n : f.coeff.support) : c n ≠ 0 := by
     rintro hcn
-    exact Finsupp.mem_support_iff.mp n.2 (by rw [← hc_map n, hcn, map_zero])
+    exact Finsupp.mem_support_iff.mp n.property (by rw [← hc_map n, hcn, map_zero])
   obtain ⟨n₀, hn₀⟩ := hg_nonempty
   have : Nonempty f.coeff.support := ⟨⟨n₀, hf_supp ▸ Finset.mem_union_left _ hn₀⟩⟩
   have hc0 : c ≠ 0 := fun h0 ↦ hc_each Classical.ofNonempty (congrFun h0 _)
   let γK : K := ∑ n ∈ g.coeff.support.attach,
-    c ⟨n.1, hf_supp ▸ Finset.mem_union_left _ n.2⟩ * b ^ n.1
+    c ⟨n.val, hf_supp ▸ Finset.mem_union_left _ n.property⟩ * b ^ n.val
   let ηK : K := ∑ n ∈ h.coeff.support.attach,
-    c ⟨n.1, hf_supp ▸ Finset.mem_union_right _ n.2⟩ * b ^ n.1
+    c ⟨n.val, hf_supp ▸ Finset.mem_union_right _ n.property⟩ * b ^ n.val
   have hγK_map : algebraMap K F γK = g.evalField β := by
     rw [evalField_eq_sum_support, ← Finset.sum_attach g.coeff.support, map_sum]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [map_mul, hc_map, map_zpow₀, hb_map, hfg_coeff n.2]
+    rw [map_mul, hc_map, map_zpow₀, hb_map, hfg_coeff n.property]
   have hηK_map : algebraMap K F ηK = h.evalField β := by
     rw [evalField_eq_sum_support, ← Finset.sum_attach h.coeff.support, map_sum]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [map_mul, hc_map, map_zpow₀, hb_map, hfh_coeff n.2]
+    rw [map_mul, hc_map, map_zpow₀, hb_map, hfh_coeff n.property]
   have hγK_ne : γK ≠ 0 := by
     rintro h0
     exact hg_ne (by rw [← hγK_map, h0, map_zero])
@@ -547,13 +553,13 @@ theorem evalField_eq_zero_of_gap_mul {F : Type*} [Field F] [CharZero F] {β : F}
       rw [max_eq_right hvb, one_pow, mul_one, hv_eq]
       calc v ηK
           ≤ ∑ n ∈ h.coeff.support.attach,
-              v (c ⟨n.1, hf_supp ▸ Finset.mem_union_right _ n.2⟩ * b ^ n.1) :=
+              v (c ⟨n.val, hf_supp ▸ Finset.mem_union_right _ n.property⟩ * b ^ n.val) :=
             v.val.sum_le _ _
         _ ≤ ∑ _n ∈ h.coeff.support.attach, (⨆ i, v (c i)) * v (b ^ d₁) := by
             refine Finset.sum_le_sum fun n _ ↦ ?_
             rw [map_mul]
             exact mul_le_mul (Finite.le_ciSup (fun i ↦ v (c i)) _)
-              (abv_zpow_le_of_le_one v.val hb0 hvb (hh_supp n.1 n.2))
+              (abv_zpow_le_of_le_one v.val hb0 hvb (hh_supp n.val n.property))
               (apply_nonneg v _) hsup_nonneg
         _ = (h.coeff.support.card : ℝ) * ((⨆ i, v (c i)) * v (b ^ d₁)) := by
             simp
@@ -565,17 +571,18 @@ theorem evalField_eq_zero_of_gap_mul {F : Type*} [Field F] [CharZero F] {β : F}
       rw [max_eq_left hvb']
       calc v γK * v b ^ m
           ≤ (∑ n ∈ g.coeff.support.attach,
-              v (c ⟨n.1, hf_supp ▸ Finset.mem_union_left _ n.2⟩ * b ^ n.1)) * v b ^ m :=
+              v (c ⟨n.val, hf_supp ▸ Finset.mem_union_left _ n.property⟩ * b ^ n.val)) * v b ^ m :=
             mul_le_mul_of_nonneg_right (v.val.sum_le _ _) (pow_nonneg (apply_nonneg v b) m)
         _ = ∑ n ∈ g.coeff.support.attach,
-              v (c ⟨n.1, hf_supp ▸ Finset.mem_union_left _ n.2⟩) * (v (b ^ n.1) * v b ^ m) := by
+              v (c ⟨n.val,
+                hf_supp ▸ Finset.mem_union_left _ n.property⟩) * (v (b ^ n.val) * v b ^ m) := by
             rw [Finset.sum_mul]
             refine Finset.sum_congr rfl fun n _ ↦ ?_
             rw [map_mul, mul_assoc]
         _ ≤ ∑ _n ∈ g.coeff.support.attach, (⨆ i, v (c i)) * v (b ^ d₁) := by
             refine Finset.sum_le_sum fun n _ ↦ ?_
             exact mul_le_mul (Finite.le_ciSup (fun i ↦ v (c i)) _)
-              (abv_zpow_mul_pow_le_of_one_le v.val hb0 hvb' hd (hg_supp n.1 n.2))
+              (abv_zpow_mul_pow_le_of_one_le v.val hb0 hvb' hd (hg_supp n.val n.property))
               (mul_nonneg (apply_nonneg v _) (pow_nonneg (apply_nonneg v b) m)) hsup_nonneg
         _ = (g.coeff.support.card : ℝ) * ((⨆ i, v (c i)) * v (b ^ d₁)) := by
             simp
@@ -596,13 +603,13 @@ theorem evalField_eq_zero_of_gap_mul {F : Type*} [Field F] [CharZero F] {β : F}
       refine nonarch_sum_le w (map_zero w) w.add_le _ _ hB0 fun n _ ↦ ?_
       rw [map_mul]
       exact mul_le_mul (Finite.le_ciSup (fun i ↦ w (c i)) _)
-        (abv_zpow_le_of_le_one w.val hb0 hwb (hh_supp n.1 n.2))
+        (abv_zpow_le_of_le_one w.val hb0 hwb (hh_supp n.val n.property))
         (apply_nonneg w _) hsup_nonneg
     · have hwb' : 1 ≤ w b := (not_le.mp hwb).le
       rw [max_eq_left hwb']
       have hw_inv : 0 ≤ w b ^ m := pow_nonneg (apply_nonneg w b) m
       have hγ_sum : γK * b ^ (m : ℤ) = ∑ n ∈ g.coeff.support.attach,
-          c ⟨n.1, hf_supp ▸ Finset.mem_union_left _ n.2⟩ * (b ^ n.1 * b ^ (m : ℤ)) := by
+          c ⟨n.val, hf_supp ▸ Finset.mem_union_left _ n.property⟩ * (b ^ n.val * b ^ (m : ℤ)) := by
         rw [Finset.sum_mul]
         exact Finset.sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
       have hlhs : w γK * w b ^ m = w (γK * b ^ (m : ℤ)) := by
@@ -611,7 +618,7 @@ theorem evalField_eq_zero_of_gap_mul {F : Type*} [Field F] [CharZero F] {β : F}
       refine nonarch_sum_le w (map_zero w) w.add_le _ _ hB0 fun n _ ↦ ?_
       rw [map_mul, map_mul, zpow_natCast, map_pow]
       exact mul_le_mul (Finite.le_ciSup (fun i ↦ w (c i)) _)
-        (abv_zpow_mul_pow_le_of_one_le w.val hb0 hwb' hd (hg_supp n.1 n.2))
+        (abv_zpow_mul_pow_le_of_one_le w.val hb0 hwb' hd (hg_supp n.val n.property))
         (mul_nonneg (apply_nonneg w _) hw_inv) hsup_nonneg
   -- Multiply over all infinite and finite places of `K`.
   set D := finrank ℚ K
@@ -701,7 +708,7 @@ theorem evalField_eq_zero_of_gap_mul {F : Type*} [Field F] [CharZero F] {β : F}
     rw [← hb_map, absMulHeight₁_map, absMulHeight₁_eq_rpow,
       Real.rpow_inv_natCast_pow (mulHeight₁_nonneg b) hD_pos.ne']
   have hc_abs : f.absProjectiveHeight ^ D = mulHeight c := by
-    have hcomp_c : (fun n : f.coeff.support ↦ f.coeff n.1) = algebraMap K F ∘ c :=
+    have hcomp_c : (fun n : f.coeff.support ↦ f.coeff n.val) = algebraMap K F ∘ c :=
       funext fun n ↦ (hc_map n).symm
     rw [absProjectiveHeight_def, hcomp_c, TauCeti.absoluteProjectiveTupleHeight_comp,
       TauCeti.absoluteProjectiveTupleHeight_eq,
@@ -784,16 +791,16 @@ theorem exists_isOfFinOrder_evalField_eq_zero_ne_zero (m : ℕ) :
     rw [absProjectiveHeight_def]
     refine TauCeti.absoluteProjectiveTupleHeight_eq_one_of_forall_eq_zero_or_isOfFinOrder fun n ↦ ?_
     right
-    have hn_mem : n.1 ∈ ({0, 2 * (m : ℤ) + 1} : Finset ℤ) := hf_supp ▸ n.2
-    have hn : n.1 = 0 ∨ n.1 = 2 * (m : ℤ) + 1 := by simpa using hn_mem
+    have hn_mem : n.val ∈ ({0, 2 * (m : ℤ) + 1} : Finset ℤ) := hf_supp ▸ n.property
+    have hn : n.val = 0 ∨ n.val = 2 * (m : ℤ) + 1 := by simpa using hn_mem
     have hcoeff (x : ℤ) (hx : x = 0 ∨ x = 2 * (m : ℤ) + 1) :
         ((1 : ℚ[T;T⁻¹]) + T (2 * (m : ℤ) + 1)).coeff x = 1 := by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+      rw [AddMonoidAlgebra.coeff_add, add_apply]
       change (Finsupp.single (0 : ℤ) (1 : ℚ)) x +
         (Finsupp.single (2 * (m : ℤ) + 1) (1 : ℚ)) x = 1
       rcases hx with rfl | rfl <;>
         simp [h0_ne, h0_ne.symm]
-    rw [hcoeff n.1 hn]
+    rw [hcoeff n.val hn]
     exact isOfFinOrder_iff_pow_eq_one.mpr ⟨1, one_pos, one_pow 1⟩
   have hh_eval : (T (2 * (m : ℤ) + 1) : ℚ[T;T⁻¹]).evalField (-1) = -1 := by
     rw [evalField_T, zpow_add₀ (by norm_num), zpow_one,
@@ -851,15 +858,15 @@ theorem exists_gap_eq_evalField_eq_zero_ne_zero :
     let e : Fin 2 ≃ (C (2 : ℚ) + -T 1).coeff.support :=
       { toFun := fun i ↦
           if i = 0 then ⟨0, hf_supp ▸ by simp⟩ else ⟨1, hf_supp ▸ by simp⟩
-        invFun := fun n ↦ if n.1 = 0 then 0 else 1
+        invFun := fun n ↦ if n.val = 0 then 0 else 1
         left_inv := fun i ↦ by fin_cases i <;> rfl
         right_inv := fun n ↦ by
-          have hn_mem : n.1 ∈ ({0, 1} : Finset ℤ) := hf_supp ▸ n.2
-          have hn : n.1 = 0 ∨ n.1 = 1 := by simpa using hn_mem
+          have hn_mem : n.val ∈ ({0, 1} : Finset ℤ) := hf_supp ▸ n.property
+          have hn : n.val = 0 ∨ n.val = 1 := by simpa using hn_mem
           rcases hn with h0 | h1
           · apply Subtype.ext; simp [h0]
           · apply Subtype.ext; simp [h1] }
-    have hcomp : ((fun n : (C (2 : ℚ) + -T 1).coeff.support ↦ (C (2 : ℚ) + -T 1).coeff n.1) ∘ e) =
+    have hcomp : ((fun n : (C (2 : ℚ) + -T 1).coeff.support ↦ (C (2 : ℚ) + -T 1).coeff n.val) ∘ e) =
         ((↑) : ℤ → ℚ) ∘ ![(2 : ℤ), -1] := by
       ext i
       fin_cases i

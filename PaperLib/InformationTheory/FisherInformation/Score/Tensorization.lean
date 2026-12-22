@@ -171,7 +171,7 @@ theorem HasScoreAt.prod {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [Measurabl
     have hm₁ := Real.continuous_sqrt.measurable.comp
       (Measure.measurable_rnDeriv (P₁.prod Q₁) ν).ennreal_toReal
     exact (((hm₁.sub hm₀).sub
-      ((measurable_const.mul w.1.measurable).mul hm₀)).pow_const 2).aestronglyMeasurable
+      ((measurable_const.mul w.val.measurable).mul hm₀)).pow_const 2).aestronglyMeasurable
   have hg₁₂_int : Integrable (fun z ↦ g₁ z + g₂ z) ν := hg₁_int.add hg₂_int
   have hg_sum_int : Integrable (fun z ↦ (g₁ z + g₂ z) + g₃ z) ν := hg₁₂_int.add hg₃_int
   have hint_le : ∫ z, f_lhs z ∂ν ≤ ∫ z, ((g₁ z + g₂ z) + g₃ z) ∂ν := integral_mono_ae
@@ -273,8 +273,8 @@ private lemma hasScoreAt_map_measurableEquiv {Ω₁ Ω₂ : Type*}
     rw [hmap_add, integral_map e.measurable.aemeasurable hf_meas]
     have hw_comp_P : (fun x ↦ w (e x)) =ᵐ[P θ] u := by
       filter_upwards [(ae_map_iff e.measurable.aemeasurable
-        (measurableSet_eq_fun w.1.measurable
-          (u.1.measurable.comp e.symm.measurable))).mp hw_ae] with x hx
+        (measurableSet_eq_fun w.val.measurable
+          (u.val.measurable.comp e.symm.measurable))).mp hw_ae] with x hx
       simpa using hx
     refine integral_congr_ae ?_
     filter_upwards [e.measurableEmbedding.rnDeriv_map (P θ) μ,

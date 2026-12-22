@@ -76,6 +76,8 @@ minor-bounded sparse graphs, all proved strictly under standard Lean axioms:
   neighbourhood complexity*, European Journal of Combinatorics 75 (2019), 152--168.
 * R. Diestel, *Graph Theory*, 5th edition, Graduate Texts in Mathematics 173, Springer, 2017,
   Chapter 7.
+* Nicolas Bousquet, Daniel W. Cranston, *A Linear Kernel for Independent Set Reconfiguration in
+  Planar Graphs*, arXiv:2506.03319 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -331,12 +333,12 @@ theorem ncard_edgeSet_le_of_minor_edge_bound [Finite W] {G : SimpleGraph V} {H :
   have himg : Sym2.map e '' H.edgeSet = (H.map e).edgeSet := by
     ext f
     induction f with
-    | h x y =>
+    | mk x y =>
       simp only [Set.mem_image, SimpleGraph.mem_edgeSet]
       constructor
       · rintro ⟨g, hg, hEq⟩
         induction g with
-        | h u v =>
+        | mk u v =>
           rw [Sym2.map_mk, Sym2.eq_iff] at hEq
           have huv : H.Adj u v := hg
           rcases hEq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -376,8 +378,8 @@ theorem isSubgraphDegenerate_two_mul_of_minor_edge_bound {G : SimpleGraph V} {c 
       exact Nat.lt_add_of_pos_right hSpos
     omega
   obtain ⟨v, hv⟩ := hex
-  refine ⟨v.1, v.2, ?_⟩
-  have hnbr : Subtype.val '' HS.neighborSet v = {w ∈ S | G.Adj v.1 w} := by
+  refine ⟨v.val, v.property, ?_⟩
+  have hnbr : Subtype.val '' HS.neighborSet v = {w ∈ S | G.Adj v.val w} := by
     ext w
     exact ⟨fun ⟨⟨_, hu⟩, hadj, rfl⟩ ↦ ⟨hu, hadj⟩, fun ⟨hw, hadj⟩ ↦ ⟨⟨w, hw⟩, hadj, rfl⟩⟩
   rw [← hnbr, Set.ncard_image_of_injective _ Subtype.val_injective, ncard_neighborSet]
@@ -414,27 +416,28 @@ private lemma card_high_traces_le {G : SimpleGraph V} {c : ℕ}
       _ ≤ ∑ Y ∈ ℱhi, Y.card := Finset.sum_le_sum fun Y hY ↦ hcard Y hY
   have hEhi_ub : Ehi.card ≤ HS.edgeFinset.card := by
     let g : {p : Σ _ : Finset V, V // p ∈ Ehi} → Sym2 (S : Set V) := fun x ↦
-      s(⟨w x.1.1, Finset.mem_union_right A (Finset.mem_image_of_mem w (Finset.mem_sigma.mp x.2).1)⟩,
-        ⟨x.1.2, Finset.mem_union_left Whi
-          (hsub x.1.1 (Finset.mem_sigma.mp x.2).1 (Finset.mem_sigma.mp x.2).2)⟩)
+      s(⟨w x.val.1, Finset.mem_union_right A (Finset.mem_image_of_mem w
+          (Finset.mem_sigma.mp x.property).1)⟩,
+        ⟨x.val.2, Finset.mem_union_left Whi
+          (hsub x.val.1 (Finset.mem_sigma.mp x.property).1 (Finset.mem_sigma.mp x.property).2)⟩)
     have hcard_att : Ehi.card = (Finset.univ : Finset {p // p ∈ Ehi}).card := by
       simp
     rw [hcard_att]
     refine Finset.card_le_card_of_injOn g ?_ ?_
     · intro x _
-      obtain ⟨hY, ha⟩ := Finset.mem_sigma.mp x.2
+      obtain ⟨hY, ha⟩ := Finset.mem_sigma.mp x.property
       rw [Finset.mem_coe, mem_edgeFinset, SimpleGraph.mem_edgeSet]
-      exact hadj x.1.1 hY x.1.2 ha
+      exact hadj x.val.1 hY x.val.2 ha
     · intro x₁ _ x₂ _ hEq
-      obtain ⟨hY₁, ha₁⟩ := Finset.mem_sigma.mp x₁.2
-      obtain ⟨hY₂, ha₂⟩ := Finset.mem_sigma.mp x₂.2
+      obtain ⟨hY₁, ha₁⟩ := Finset.mem_sigma.mp x₁.property
+      obtain ⟨hY₂, ha₂⟩ := Finset.mem_sigma.mp x₂.property
       rcases Sym2.eq_iff.mp hEq with ⟨hw, ha⟩ | ⟨hwa, _⟩
-      · have hw' : w x₁.1.1 = w x₂.1.1 := congrArg Subtype.val hw
-        have ha' : x₁.1.2 = x₂.1.2 := congrArg Subtype.val ha
-        have hYeq : x₁.1.1 = x₂.1.1 := hinj hY₁ hY₂ hw'
+      · have hw' : w x₁.val.1 = w x₂.val.1 := congrArg Subtype.val hw
+        have ha' : x₁.val.2 = x₂.val.2 := congrArg Subtype.val ha
+        have hYeq : x₁.val.1 = x₂.val.1 := hinj hY₁ hY₂ hw'
         exact Subtype.ext (Sigma.ext hYeq (heq_of_eq ha'))
-      · have hwa' : w x₁.1.1 = x₂.1.2 := congrArg Subtype.val hwa
-        exact False.elim (hnotA x₁.1.1 hY₁ (hwa' ▸ hsub x₂.1.1 hY₂ ha₂))
+      · have hwa' : w x₁.val.1 = x₂.val.2 := congrArg Subtype.val hwa
+        exact False.elim (hnotA x₁.val.1 hY₁ (hwa' ▸ hsub x₂.val.1 hY₂ ha₂))
   have hncard_eq : HS.edgeFinset.card = HS.edgeSet.ncard := by
     rw [← Set.ncard_coe_finset, coe_edgeFinset]
   have hchain : (c + 1) * ℱhi.card ≤ c * (A.card + ℱhi.card) :=
@@ -447,7 +450,7 @@ private lemma card_high_traces_le {G : SimpleGraph V} {c : ℕ}
 external neighborhood traces. -/
 private def IsTraceMatching (A : Finset V) (ℱlo : Finset (Finset V))
     (M : Finset (Sym2 (A : Set V) × Finset V)) : Prop :=
-  (∀ p ∈ M, ¬ p.1.IsDiag ∧ p.2 ∈ ℱlo ∧ ∀ a : (A : Set V), a ∈ p.1 → a.1 ∈ p.2) ∧
+  (∀ p ∈ M, ¬ p.1.IsDiag ∧ p.2 ∈ ℱlo ∧ ∀ a : (A : Set V), a ∈ p.1 → a.val ∈ p.2) ∧
     (∀ p₁ ∈ M, ∀ p₂ ∈ M, p₁.1 = p₂.1 → p₁ = p₂) ∧
     (∀ p₁ ∈ M, ∀ p₂ ∈ M, p₁.2 = p₂.2 → p₁ = p₂)
 
@@ -469,27 +472,27 @@ private lemma isMinor_traceMatchingGraph {G : SimpleGraph V} {A : Finset V}
     IsMinor (traceMatchingGraph hM) G := by
   let H := traceMatchingGraph hM
   let B : ↥(A : Set V) → Set V := fun a ↦
-    ({a.1} : Set V) ∪ {v : V | ∃ e Y, (e, Y) ∈ M ∧ e.out.1 = a ∧ v = w Y}
+    ({a.val} : Set V) ∪ {v : V | ∃ e Y, (e, Y) ∈ M ∧ e.out.1 = a ∧ v = w Y}
   refine (isMinor_iff H G).mpr ⟨B, (isMinorModel_iff H G B).mpr ⟨?_, ?_, ?_, ?_⟩⟩
-  · exact fun a ↦ ⟨a.1, Or.inl rfl⟩
+  · exact fun a ↦ ⟨a.val, Or.inl rfl⟩
   · intro a
     rw [connected_iff]
-    refine ⟨fun x y ↦ ?_, ⟨⟨a.1, Or.inl rfl⟩⟩⟩
-    have hreach_center : ∀ z : B a, (G.induce (B a)).Reachable ⟨a.1, Or.inl rfl⟩ z := by
+    refine ⟨fun x y ↦ ?_, ⟨⟨a.val, Or.inl rfl⟩⟩⟩
+    have hreach_center : ∀ z : B a, (G.induce (B a)).Reachable ⟨a.val, Or.inl rfl⟩ z := by
       rintro ⟨z, rfl | ⟨e, Y, heY, hout, rfl⟩⟩
       · exact .refl _
       · have hae : a ∈ e :=
           hout ▸ Eq.mp (congrArg (e.out.1 ∈ ·) (Quot.out_eq e)) (Sym2.mem_mk_left _ _)
-        have haY : a.1 ∈ Y := (hM.1 _ heY).2.2 a hae
+        have haY : a.val ∈ Y := (hM.1 _ heY).2.2 a hae
         have hYlo : Y ∈ ℱlo := (hM.1 _ heY).2.1
-        exact Adj.reachable (hadj Y hYlo a.1 haY).symm
+        exact Adj.reachable (hadj Y hYlo a.val haY).symm
     exact (hreach_center x).symm.trans (hreach_center y)
   · intro a b hab
     rw [Set.disjoint_left]
     rintro x (rfl | ⟨e₁, Y₁, heY₁, hout₁, rfl⟩) (hxb | ⟨e₂, Y₂, heY₂, hout₂, hEq⟩)
     · exact hab (Subtype.ext hxb)
-    · exact hnotA Y₂ (hM.1 _ heY₂).2.1 (hEq ▸ a.2)
-    · exact hnotA Y₁ (hM.1 _ heY₁).2.1 (hxb ▸ b.2)
+    · exact hnotA Y₂ (hM.1 _ heY₂).2.1 (hEq ▸ a.property)
+    · exact hnotA Y₁ (hM.1 _ heY₁).2.1 (hxb ▸ b.property)
     · have hYeq : Y₁ = Y₂ := hinj (hM.1 _ heY₁).2.1 (hM.1 _ heY₂).2.1 hEq
       have hpeq : (e₁, Y₁) = (e₂, Y₂) := hM.2.2 _ heY₁ _ heY₂ hYeq
       have heeq : e₁ = e₂ := congrArg Prod.fst hpeq
@@ -499,11 +502,11 @@ private lemma isMinor_traceMatchingGraph {G : SimpleGraph V} {A : Finset V}
     have hYlo : Y ∈ ℱlo := (hM.1 _ heY).2.1
     have hpair : s(s(a, b).out.1, s(a, b).out.2) = s(a, b) := Quot.out_eq s(a, b)
     rcases Sym2.eq_iff.mp hpair with ⟨h1, _⟩ | ⟨h1, _⟩
-    · have hbY : b.1 ∈ Y := (hM.1 _ heY).2.2 b (Sym2.mem_mk_right a b)
-      exact ⟨w Y, Or.inr ⟨s(a, b), Y, heY, h1, rfl⟩, b.1, Or.inl rfl, hadj Y hYlo b.1 hbY⟩
-    · have haY : a.1 ∈ Y := (hM.1 _ heY).2.2 a (Sym2.mem_mk_left a b)
-      exact ⟨a.1, Or.inl rfl, w Y, Or.inr ⟨s(a, b), Y, heY, h1, rfl⟩,
-        (hadj Y hYlo a.1 haY).symm⟩
+    · have hbY : b.val ∈ Y := (hM.1 _ heY).2.2 b (Sym2.mem_mk_right a b)
+      exact ⟨w Y, Or.inr ⟨s(a, b), Y, heY, h1, rfl⟩, b.val, Or.inl rfl, hadj Y hYlo b.val hbY⟩
+    · have haY : a.val ∈ Y := (hM.1 _ heY).2.2 a (Sym2.mem_mk_left a b)
+      exact ⟨a.val, Or.inl rfl, w Y, Or.inr ⟨s(a, b), Y, heY, h1, rfl⟩,
+        (hadj Y hYlo a.val haY).symm⟩
 
 /-- Auxiliary bound for external neighborhood traces of cardinality between `2` and `c`. -/
 private lemma card_low_traces_le {G : SimpleGraph V} {c : ℕ}
@@ -525,7 +528,7 @@ private lemma card_low_traces_le {G : SimpleGraph V} {c : ℕ}
   have hEdgeEq : H.edgeSet = ((M.image Prod.fst : Finset (Sym2 (A : Set V))) : Set _) := by
     ext e
     induction e with
-    | h a b =>
+    | mk a b =>
       simp only [SimpleGraph.mem_edgeSet, Finset.mem_coe, Finset.mem_image, Prod.exists]
       exact ⟨fun ⟨Y, hY⟩ ↦ ⟨s(a, b), Y, hY, rfl⟩, fun ⟨_, Y, hY, hEq⟩ ↦ ⟨Y, hEq ▸ hY⟩⟩
   have hM_card_eq_edges : M.card = H.edgeSet.ncard := by
@@ -546,7 +549,7 @@ private lemma card_low_traces_le {G : SimpleGraph V} {c : ℕ}
     Finset.card_image_of_injOn fun p₁ hp₁ p₂ hp₂ hEq ↦ hM.2.2 p₁ hp₁ p₂ hp₂ hEq
   let unmatched : Finset (Finset V) := ℱlo \ matched
   let lift : Finset V → Finset (A : Set V) :=
-    fun Y ↦ Finset.univ.filter fun a : (A : Set V) ↦ a.1 ∈ Y
+    fun Y ↦ Finset.univ.filter fun a : (A : Set V) ↦ a.val ∈ Y
   have hlift_inj : Set.InjOn lift (unmatched : Set (Finset V)) := by
     intro Y₁ hY₁ Y₂ hY₂ hEq
     have hY₁sub : Y₁ ⊆ A := hsub Y₁ (Finset.mem_sdiff.mp hY₁).1
@@ -575,8 +578,8 @@ private lemma card_low_traces_le {G : SimpleGraph V} {c : ℕ}
       exact ⟨⟨x, hsub Y hYlo hx⟩, by simp [lift, hx]⟩
     · intro a ha b hb hab
       by_contra hnadj
-      have haY : a.1 ∈ Y := (Finset.mem_filter.mp ha).2
-      have hbY : b.1 ∈ Y := (Finset.mem_filter.mp hb).2
+      have haY : a.val ∈ Y := (Finset.mem_filter.mp ha).2
+      have hbY : b.val ∈ Y := (Finset.mem_filter.mp hb).2
       let M' : Finset (Sym2 (A : Set V) × Finset V) := insert (s(a, b), Y) M
       have hnotmem : (s(a, b), Y) ∉ M := fun hmem ↦
         hYnot (Finset.mem_image.mpr ⟨(s(a, b), Y), hmem, rfl⟩)
@@ -765,19 +768,19 @@ private theorem minor_edge_bound_pathGraph_four {n : ℕ} (F : SimpleGraph (Fin 
   · have hEmpty : F.edgeSet = ∅ := by
       ext e
       induction e with
-      | h u _ => exact u.elim0
+      | mk u _ => exact u.elim0
     simp [hEmpty]
   · have hEmpty : F.edgeSet = ∅ := by
       ext e
       induction e with
-      | h u v =>
+      | mk u v =>
         simp only [SimpleGraph.mem_edgeSet, Set.mem_empty_iff_false, iff_false]
         exact fun hadj ↦ hadj.ne (Fin.ext (by omega))
     simp [hEmpty]
   · have hsub : F.edgeSet ⊆ ({s((0 : Fin 2), 1)} : Set (Sym2 (Fin 2))) := by
       intro e he
       induction e with
-      | h u v =>
+      | mk u v =>
         have hne : u ≠ v := (F.mem_edgeSet.mp he).ne
         fin_cases u <;> fin_cases v
         · exact False.elim (hne rfl)

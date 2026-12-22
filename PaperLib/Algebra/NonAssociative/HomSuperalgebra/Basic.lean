@@ -65,6 +65,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   (co)homology*, Math. Ann. **296** (1993), 139–158, doi:10.1007/bf01445099.
 - D. Liu and N. Hu, *Leibniz Superalgebras and Central Extensions*, J. Algebra Appl. **5** (2006),
   no. 6, 765–780, doi:10.1142/s0219498806001983.
+* Donatien Gaparayi, Sylvain Attan, A. Nourou Issa, *On Hom-Leibniz and Hom-Lie-Yamaguti
+  Superalgebras*, arXiv:1805.04998 (2018) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -92,8 +94,8 @@ private lemma koszulSign_smul_eq_zero_iff {M : Type*} [AddCommGroup M] (i j : ZM
 
 private lemma purelyEvenGrading_isHomogeneous_alpha {R A : Type*} [CommRing R]
     [AddCommGroup A] [Module R A] (α : A →ₗ[R] A) :
-    TauCeti.LinearMap.IsHomogeneous α (purelyEvenGrading R A) (purelyEvenGrading R A) 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
+    LinearMap.IsHomogeneous α (purelyEvenGrading R A) (purelyEvenGrading R A) 0 :=
+  LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
     rcases eq_zero_or_eq_one i with rfl | rfl
     · exact mem_purelyEvenGrading_zero R A _
     · rw [(mem_purelyEvenGrading_one_iff R A).mp hx, map_zero]; exact zero_mem _
@@ -138,7 +140,7 @@ theorem IsLeftHomLeibnizSuperalgebra.isHomogeneous_mul
   h.toIsHomSuperalgebra.isHomogeneous_mul
 
 theorem IsLeftHomLeibnizSuperalgebra.isHomogeneous_alpha
-    (h : IsLeftHomLeibnizSuperalgebra 𝒜 mul α) : TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 :=
+    (h : IsLeftHomLeibnizSuperalgebra 𝒜 mul α) : LinearMap.IsHomogeneous α 𝒜 𝒜 0 :=
   h.toIsHomSuperalgebra.isHomogeneous_alpha
 
 theorem IsLeftHomLeibnizSuperalgebra.map_mul (h : IsLeftHomLeibnizSuperalgebra 𝒜 mul α)
@@ -168,7 +170,7 @@ theorem isLeftHomLeibnizSuperalgebra_iff_mem (𝒜 : ZMod 2 → Submodule R A)
 
 private lemma homSuperJacobianHom_eq_of_isSuperSkewBilin {𝒜 : ZMod 2 → Submodule R A}
     {mul : A →ₗ[R] A →ₗ[R] A} {α : A →ₗ[R] A}
-    (hmul : IsHomogeneousBilinearMap 𝒜 0 mul) (hα : TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0)
+    (hmul : IsHomogeneousBilinearMap 𝒜 0 mul) (hα : LinearMap.IsHomogeneous α 𝒜 𝒜 0)
     (hskew : IsSuperSkewBilin 𝒜 mul) {i j k : ZMod 2} {x y z : A}
     (hx : x ∈ 𝒜 i) (hy : y ∈ 𝒜 j) (hz : z ∈ 𝒜 k) :
     homSuperJacobianHom i j k mul α x y z =
@@ -864,7 +866,7 @@ a bilinear product `mul` and twisting map `α`. -/
 /-- `yamagutiTernary mul α` is an even trilinear map whenever `mul` and `α` are even. -/
 theorem isHomogeneousTrilinearMap_yamagutiTernary {𝒜 : ZMod 2 → Submodule R A}
     {mul : A →ₗ[R] A →ₗ[R] A} {α : A →ₗ[R] A} (hmul : IsHomogeneousBilinearMap 𝒜 0 mul)
-    (hα : TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0) :
+    (hα : LinearMap.IsHomogeneous α 𝒜 𝒜 0) :
     IsHomogeneousTrilinearMap 𝒜 0 (yamagutiTernary mul α) := by
   intro i j k x y z hx hy hz
   rw [yamagutiTernary_apply, add_zero]

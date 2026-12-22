@@ -38,6 +38,11 @@ by a row vector `y : m → D` is left `D`-linear. The canonical rank `Matrix.div
   annihilation, projection factorizations, and the exact rank reduction theorem
   `Matrix.divRingRank_pivotDeflate_add_one`.
 - Non-vacuity and noncommutativity witnesses over the rational Hamilton quaternions `ℍ[ℚ]`.
+
+## References
+
+* Salman Ahmadi-Asl, Yang Zhang, *Efficient Low-Rank Approximation of Quaternion Matrices via
+  Adaptive Cross Approximation*, arXiv:2610.39901 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -389,15 +394,15 @@ theorem divRingRank_eq_rank_of_field {K : Type*} [Field K] [Fintype n] (A : Matr
       map_mul' := fun x y ↦ by rw [MulOpposite.op_mul, mul_comm],
       map_add' := MulOpposite.op_add }
   have hmem : ∀ v : m → K, v ∈ LinearMap.range A.mulVecLin ↔ v ∈ A.rightColSpace := fun v ↦ by
-    simp [LinearMap.mem_range, mem_rightColSpace_iff]
+    simp [mem_rightColSpace_iff]
   let f : LinearMap.range A.mulVecLin ≃+ A.rightColSpace :=
-    { toFun := fun v ↦ ⟨v.1, (hmem v.1).mp v.2⟩,
-      invFun := fun v ↦ ⟨v.1, (hmem v.1).mpr v.2⟩,
+    { toFun := fun v ↦ ⟨v.val, (hmem v.val).mp v.property⟩,
+      invFun := fun v ↦ ⟨v.val, (hmem v.val).mpr v.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
   have hf : ∀ (c : K) (v : LinearMap.range A.mulVecLin), f (c • v) = e c • f v := fun c v ↦ by
-    apply Subtype.ext; ext i; exact mul_comm c (v.1 i)
+    apply Subtype.ext; ext i; exact mul_comm c (v.val i)
   have : Module.Finite K (LinearMap.range A.mulVecLin) := Module.Finite.range A.mulVecLin
-  exact (finrank_eq_of_ringEquiv e f hf).symm
+  exact (finrank_eq_of_ringEquiv e f hf).symm.trans (Matrix.finrank_range_mulVecLin A)
 
 /-- Every matrix `A : Matrix m n D` over a division ring admits a rank factorization `A = U * V`
 with inner dimension `A.divRingRank`. -/
@@ -457,16 +462,16 @@ theorem divRingRank_map_op_transpose_eq_finrank_leftRowSpace [Fintype m] (A : Ma
       simpa only [MulOpposite.op_unop] using
         (congrFun (hmul (fun i ↦ MulOpposite.unop (x i))) j).symm.trans (congrFun hx j)
   let f : A.leftRowSpace ≃+ B.rightColSpace :=
-    { toFun := fun w ↦ ⟨fun j ↦ MulOpposite.op (w.1 j), (hmem w.1).mp w.2⟩,
-      invFun := fun u ↦ ⟨fun j ↦ MulOpposite.unop (u.1 j),
-        (hmem (fun j ↦ MulOpposite.unop (u.1 j))).mpr (by simp)⟩,
+    { toFun := fun w ↦ ⟨fun j ↦ MulOpposite.op (w.val j), (hmem w.val).mp w.property⟩,
+      invFun := fun u ↦ ⟨fun j ↦ MulOpposite.unop (u.val j),
+        (hmem (fun j ↦ MulOpposite.unop (u.val j))).mpr (by simp)⟩,
       left_inv := fun _ ↦ by apply Subtype.ext; ext j; simp,
       right_inv := fun _ ↦ by apply Subtype.ext; ext j; simp,
       map_add' := fun _ _ ↦ by apply Subtype.ext; ext j; simp }
   have hf : ∀ (r : D) (w : A.leftRowSpace), f (r • w) = e r • f w := fun r w ↦ by
     apply Subtype.ext; ext j
-    change MulOpposite.op (r * w.1 j) = MulOpposite.op (w.1 j) * MulOpposite.op r
-    exact MulOpposite.op_mul r (w.1 j)
+    change MulOpposite.op (r * w.val j) = MulOpposite.op (w.val j) * MulOpposite.op r
+    exact MulOpposite.op_mul r (w.val j)
   have : Module.Finite D A.leftRowSpace := by
     rw [leftRowSpace_def]; exact Module.Finite.range A.leftVecMulLin
   exact (finrank_eq_of_ringEquiv e f hf).symm
@@ -539,7 +544,7 @@ theorem exists_linearIndependent_cols_card_eq_divRingRank [Fintype n] (A : Matri
   have hs_li : LinearIndependent Dᵐᵒᵖ (fun j : s ↦ A.col j) := by
     have hcomp : (fun j : s ↦ A.col j) = (A.col ∘ a) ∘ e.symm := by
       ext j i
-      have hj : a (e.symm j) = j.1 := congrArg Subtype.val (e.apply_symm_apply j)
+      have hj : a (e.symm j) = j.val := congrArg Subtype.val (e.apply_symm_apply j)
       simp [hj]
     rw [hcomp]; exact ha_li.comp e.symm e.symm.injective
   have hsp_eq : Submodule.span Dᵐᵒᵖ (Set.range (A.col ∘ a)) = A.rightColSpace :=
@@ -580,9 +585,9 @@ theorem divRingRank_eq_iff_linearIndependent_cols [Fintype n] (A : Matrix m n D)
       by_contra hgt; push Not at hgt
       obtain ⟨t, ht_card, ht_li⟩ := exists_linearIndependent_cols_card_eq_divRingRank A
       obtain ⟨u, hu_sub, hu_card⟩ := Finset.exists_subset_card_eq (by omega : r + 1 ≤ t.card)
-      have hinj : Function.Injective (fun j : u ↦ (⟨j.1, hu_sub j.2⟩ : t)) :=
+      have hinj : Function.Injective (fun j : u ↦ (⟨j.val, hu_sub j.property⟩ : t)) :=
         fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
-      exact hno ⟨u, hu_card, ht_li.comp (fun j : u ↦ ⟨j.1, hu_sub j.2⟩) hinj⟩
+      exact hno ⟨u, hu_card, ht_li.comp (fun j : u ↦ ⟨j.val, hu_sub j.property⟩) hinj⟩
     omega
 
 /-! ### Dedekind finiteness and invertibility characterizations over a division ring -/

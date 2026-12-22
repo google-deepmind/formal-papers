@@ -11,8 +11,11 @@ public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.Algebra.Lie.Nilradical
 public import TauCeti.Algebra.Lie.Weights.Borel
 
-import PaperLib.Algebra.LieCharPoly.Solvable
+import PaperLib.Algebra.LieCharPoly.Sl2CharPoly
 import PaperLib.Algebra.LieCharPoly.SolvableSplitting
+import Mathlib.Algebra.Lie.CartanCriterion
+import Mathlib.Algebra.Lie.CartanExists
+import Mathlib.Algebra.Lie.Weights.Killing
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
 import TauCeti.Algebra.Lie.Solvable.Basic
@@ -46,6 +49,12 @@ matrices of Lie algebras whose adjoint multivariable characteristic polynomial s
 * `LieModule.charPoly_borelSubalgebra`, `LieModule.rank_spectralMatrix_borelSubalgebra`
 * `LieModule.isBorelSubalgebra_iff_splitsLinear_map_charPoly_of_isParabolicSubalgebra`
 * `RootPairing.abs_pairingIn_le_three`
+
+## References
+
+* Amin Geng, Shoumin Liu, Xumin Wang, *Characteristic polynomials and finitely dimensional
+  representations of simple Lie Algebras*, arXiv:2211.00979 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -196,13 +205,13 @@ private theorem lie_mem_rootSpaceSpan_heightAtLeastSet {j k : ℕ} {x y : L}
     (motive := fun y ↦ ⁅x, y⁆ ∈ TauCeti.rootSpaceSpan H (heightAtLeastSet H b (j + k + 1))) _ hy
     (fun β y hyβ ↦ ?_) (by simp) (fun _ _ hu hv ↦ by rw [lie_add]; exact add_mem hu hv)
   have hxy := lie_mem_genWeightSpace_of_mem_genWeightSpace hxα hyβ
-  rcases eq_or_ne (rootSpace H ((α.1 : H → K) + (β.1 : H → K))) ⊥ with hbot | hne
-  · change ⁅x, y⁆ ∈ rootSpace H ((α.1 : H → K) + (β.1 : H → K)) at hxy
+  rcases eq_or_ne (rootSpace H ((α.val : H → K) + (β.val : H → K))) ⊥ with hbot | hne
+  · change ⁅x, y⁆ ∈ rootSpace H ((α.val : H → K) + (β.val : H → K)) at hxy
     rw [hbot, LieSubmodule.mem_bot] at hxy; simp [hxy]
   · obtain ⟨γ, hγpos, hγcoe, hγht⟩ :=
-      LieSubalgebra.exists_posRoot_add_of_rootSpace_ne_bot H b α.2.1 β.2.1 hne
+      LieSubalgebra.exists_posRoot_add_of_rootSpace_ne_bot H b α.property.1 β.property.1 hne
     have hht : ((j + k + 1 + 1 : ℕ) : ℤ) ≤ b.height γ := by
-      have hα := α.2.2; have hβ := β.2.2; push_cast at hα hβ ⊢; omega
+      have hα := α.property.2; have hβ := β.property.2; push_cast at hα hβ ⊢; omega
     exact TauCeti.rootSpace_le_rootSpaceSpan (S := heightAtLeastSet H b (j + k + 1))
       (α := γ) ⟨hγpos, hht⟩ (hγcoe ▸ hxy)
 
@@ -210,7 +219,7 @@ private theorem lie_mem_rootSpaceSpan_heightAtLeastSet {j k : ℕ} {x y : L}
 protected noncomputable def borelPosIdeal : LieIdeal K (TauCeti.borelSubalgebra H b) where
   toSubmodule :=
     ((TauCeti.positiveNilradical H b).comap (TauCeti.borelSubalgebra H b).incl).toSubmodule
-  lie_mem {x _} hy := TauCeti.lie_mem_positiveNilradical_of_mem_borelSubalgebra H b x.2 hy
+  lie_mem {x _} hy := TauCeti.lie_mem_positiveNilradical_of_mem_borelSubalgebra H b x.property hy
 
 private noncomputable def heightAtLeastSubmodule (k : ℕ) :
     LieSubmodule K (TauCeti.borelSubalgebra H b) (TauCeti.borelSubalgebra H b) where
@@ -221,7 +230,7 @@ private noncomputable def heightAtLeastSubmodule (k : ℕ) :
     change ⁅(x : L), (y : L)⁆ ∈ TauCeti.rootSpaceSpan H (heightAtLeastSet H b k)
     have hxsup : (x : L) ∈
         (H : Submodule K L) ⊔ (TauCeti.positiveNilradical H b : Submodule K L) := by
-      rw [← TauCeti.borelSubalgebra_toSubmodule]; exact x.2
+      rw [← TauCeti.borelSubalgebra_toSubmodule]; exact x.property
     obtain ⟨h₀, hh₀, n₀, hn₀, hxn⟩ := Submodule.mem_sup.mp hxsup
     rw [← hxn, add_lie]
     have hy' : (y : L) ∈ TauCeti.rootSpaceSpan H (heightAtLeastSet H b k) := hy
@@ -340,18 +349,18 @@ theorem nilradical_borelSubalgebra :
   obtain ⟨m, hm⟩ := TauCeti.LieAlgebra.isNilpotent_ad_of_mem_nilradical hx
   have hxsup : (x : L) ∈
       (H : Submodule K L) ⊔ (TauCeti.positiveNilradical H b : Submodule K L) := by
-    rw [← TauCeti.borelSubalgebra_toSubmodule]; exact x.2
+    rw [← TauCeti.borelSubalgebra_toSubmodule]; exact x.property
   obtain ⟨h₀, hh₀, n, hn, hxn⟩ := Submodule.mem_sup.mp hxsup
   let h : H := ⟨h₀, hh₀⟩
   have hx_coe : (h : L) + n ∈ TauCeti.borelSubalgebra H b := by
     change h₀ + n ∈ TauCeti.borelSubalgebra H b
     rw [hxn]
-    exact x.2
+    exact x.property
   have hpos_zero : ∀ α ∈ TauCeti.posRoots (IsKilling.rootSystem H) b,
       (α : Weight K H L) h = 0 := fun α hα ↦ by
     have h1le := TauCeti.one_le_height_of_mem_posRoots (IsKilling.rootSystem H) b hα
     obtain ⟨k, hk⟩ : ∃ k : ℕ, b.height α = ((k + 1 : ℕ) : ℤ) := ⟨(b.height α - 1).toNat, by omega⟩
-    obtain ⟨v, hv, hv0⟩ := Weight.exists_ne_zero (R := K) (L := H) (M := L) α.1
+    obtain ⟨v, hv, hv0⟩ := Weight.exists_ne_zero (R := K) (L := H) (M := L) α.val
     have hx_eq : x = ⟨(h : L) + n, hx_coe⟩ := Subtype.ext hxn.symm
     have hpow0 : ((ad K (TauCeti.borelSubalgebra H b) ⟨(h : L) + n, hx_coe⟩ ^ m)
         ⟨v, TauCeti.positiveNilradical_le_borelSubalgebra H b
@@ -408,7 +417,7 @@ theorem isSolvable_borelSubalgebra : LieAlgebra.IsSolvable (TauCeti.borelSubalge
       change LieSubmodule.Quotient.mk' (LieSubalgebra.borelPosIdeal H b) ⁅x, y⁆ = 0
       rw [LieSubmodule.Quotient.mk_eq_zero]
       exact TauCeti.lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra
-        H b x.2 y.2⟩
+        H b x.property y.property⟩
   infer_instance
 
 /-- Over a field of characteristic zero, `TauCeti.borelSubalgebra H b` is a maximal solvable
@@ -419,7 +428,7 @@ theorem isBorelSubalgebra_borelSubalgebra :
   maximal S hS hBS := le_antisymm (by
     let S_mod : LieSubmodule K H L :=
       { S.toSubmodule with
-        lie_mem := fun {h _} hx ↦ S.lie_mem (hBS (TauCeti.le_borelSubalgebra H b h.2)) hx }
+        lie_mem := fun {h _} hx ↦ S.lie_mem (hBS (TauCeti.le_borelSubalgebra H b h.property)) hx }
     change S_mod.toSubmodule ≤ (TauCeti.borelSubalgebra H b).toSubmodule
     conv_lhs => rw [LieModule.eq_iSup_inf_genWeightSpace K H L S_mod]
     rw [LieSubmodule.iSup_toSubmodule]
@@ -485,7 +494,7 @@ theorem finrank_positiveNilradical :
   have hsup := Submodule.finrank_sup_add_finrank_inf_eq (H : Submodule K L)
     (TauCeti.positiveNilradical H b : Submodule K L)
   rw [← TauCeti.borelSubalgebra_toSubmodule,
-    (TauCeti.disjoint_cartan_positiveNilradical H b).eq_bot, finrank_bot, add_zero] at hsup
+    (TauCeti.disjoint_cartan_positiveNilradical H b).eq_bot, _root_.finrank_bot, add_zero] at hsup
   have hH : Module.finrank K (H : Submodule K L) = Module.finrank K H := rfl
   have hN : Module.finrank K (TauCeti.positiveNilradical H b : Submodule K L) =
       Module.finrank K (TauCeti.positiveNilradical H b) := rfl
@@ -501,11 +510,11 @@ theorem finrank_nilradical_borelSubalgebra :
       (TauCeti.posRoots (IsKilling.rootSystem H) b).ncard := by
   let e : ↥(TauCeti.LieAlgebra.nilradical K (TauCeti.borelSubalgebra H b)) ≃ₗ[K]
       ↥(TauCeti.positiveNilradical H b) :=
-    { toFun := fun x ↦ ⟨(x.1 : L), (mem_nilradical_borelSubalgebra_iff H b).mp x.2⟩
+    { toFun := fun x ↦ ⟨(x.val : L), (mem_nilradical_borelSubalgebra_iff H b).mp x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      invFun := fun y ↦ ⟨⟨y.1, TauCeti.positiveNilradical_le_borelSubalgebra H b y.2⟩,
-        (mem_nilradical_borelSubalgebra_iff H b).mpr y.2⟩
+      invFun := fun y ↦ ⟨⟨y.val, TauCeti.positiveNilradical_le_borelSubalgebra H b y.property⟩,
+        (mem_nilradical_borelSubalgebra_iff H b).mpr y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [LinearEquiv.finrank_eq e, finrank_positiveNilradical]
@@ -655,8 +664,8 @@ private theorem range_row_eq_of_prod_monicLinearPoly_eq {K ι : Type*} [Field K]
       (∑ i : ι, AddMonoidAlgebra.single (M i) (1 : ℕ)).coeff w ≠ 0 ↔
         w ∈ Set.range M.row := fun M w ↦ by
     have happly : (∑ i : ι, AddMonoidAlgebra.single (M i) (1 : ℕ)).coeff w =
-        ∑ i : ι, if M i = w then 1 else 0 := by
-      rw [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+        ∑ i : ι, if w = M i then 1 else 0 := by
+      rw [AddMonoidAlgebra.coeff_sum, sum_apply]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     rw [happly, Ne, Finset.sum_eq_zero_iff]
@@ -697,7 +706,7 @@ theorem rank_eq_of_isSpectralMatrix {K L ι₁ ι₂ : Type*} [Field K] [LieRing
         ⟨e.symm i, by change φ (M₁ (e (e.symm i))) = z; rw [e.apply_symm_apply]; exact hz⟩⟩
   have hrange_eq := range_row_eq_of_prod_monicLinearPoly_eq
     ((isSpectralMatrix_iff B₂ M').mp hM' |>.symm.trans ((isSpectralMatrix_iff B₂ M₂).mp h₂))
-  rw [Matrix.rank_eq_finrank_span_row M₁, Matrix.rank_eq_finrank_span_row M₂, ← hrange_eq,
+  rw [← Matrix.finrank_span_range_row M₁, ← Matrix.finrank_span_range_row M₂, ← hrange_eq,
     hrange_M', show (⇑φ '' Set.range M₁.row) = (φ.toLinearMap '' Set.range M₁.row) from rfl,
     ← Submodule.map_span]
   exact (φ.finrank_map_eq _).symm
@@ -747,15 +756,15 @@ variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   (b : (IsKilling.rootSystem H).Base)
 
 private noncomputable def posRootVec (α : TauCeti.posRoots (IsKilling.rootSystem H) b) : L :=
-  (Weight.exists_ne_zero (R := K) (L := H) (M := L) α.1.1).choose
+  (Weight.exists_ne_zero (R := K) (L := H) (M := L) α.val.val).choose
 
 private theorem posRootVec_mem_rootSpace (α : TauCeti.posRoots (IsKilling.rootSystem H) b) :
-    posRootVec H b α ∈ rootSpace H ((α.1 : Weight K H L) : H → K) :=
-  (Weight.exists_ne_zero (R := K) (L := H) (M := L) α.1.1).choose_spec.1
+    posRootVec H b α ∈ rootSpace H ((α.val : Weight K H L) : H → K) :=
+  (Weight.exists_ne_zero (R := K) (L := H) (M := L) α.val.val).choose_spec.1
 
 private theorem posRootVec_ne_zero (α : TauCeti.posRoots (IsKilling.rootSystem H) b) :
     posRootVec H b α ≠ 0 :=
-  (Weight.exists_ne_zero (R := K) (L := H) (M := L) α.1.1).choose_spec.2
+  (Weight.exists_ne_zero (R := K) (L := H) (M := L) α.val.val).choose_spec.2
 
 private noncomputable def posRootBasis :
     Module.Basis (TauCeti.posRoots (IsKilling.rootSystem H) b) K
@@ -763,8 +772,10 @@ private noncomputable def posRootBasis :
   let I := LieSubalgebra.borelPosIdeal H b
   let vec : TauCeti.posRoots (IsKilling.rootSystem H) b → I := fun α ↦
     ⟨⟨posRootVec H b α, TauCeti.positiveNilradical_le_borelSubalgebra H b
-      (TauCeti.mem_positiveNilradical_of_mem_rootSpace H b α.2 (posRootVec_mem_rootSpace H b α))⟩,
-      TauCeti.mem_positiveNilradical_of_mem_rootSpace H b α.2 (posRootVec_mem_rootSpace H b α)⟩
+      (TauCeti.mem_positiveNilradical_of_mem_rootSpace H b α.property
+          (posRootVec_mem_rootSpace H b α))⟩,
+      TauCeti.mem_positiveNilradical_of_mem_rootSpace H b α.property
+          (posRootVec_mem_rootSpace H b α)⟩
   let inclL : I →ₗ[K] L :=
     (TauCeti.borelSubalgebra H b).toSubmodule.subtype.comp I.toSubmodule.subtype
   have hli : LinearIndependent K vec := by
@@ -784,8 +795,8 @@ private noncomputable def posRootBasis :
         (rootSpace H ((α : H.root) : H → K)).toSubmodule) ≤
         (Submodule.span K (Set.range vec)).map inclL := by
       rw [Submodule.map_span, ← Set.range_comp]
-      refine iSup_le fun α ↦ (IsKilling.toSubmodule_rootSpace_eq_span α.1.1
-        (LieSubalgebra.isNonZero_coe_root α.1) (posRootVec H b α) (posRootVec_ne_zero H b α)
+      refine iSup_le fun α ↦ (IsKilling.toSubmodule_rootSpace_eq_span α.val.val
+        (LieSubalgebra.isNonZero_coe_root α.val) (posRootVec H b α) (posRootVec_ne_zero H b α)
         (posRootVec_mem_rootSpace H b α)).trans_le
         (Submodule.span_mono (Set.singleton_subset_iff.mpr ⟨α, rfl⟩))
     obtain ⟨w, hw, hwx⟩ := hle hx'
@@ -817,7 +828,7 @@ theorem charPoly_borelSubalgebra {ι : Type*} [Fintype ι]
       change LieSubmodule.Quotient.mk' I ⁅x, y⁆ = 0
       rw [LieSubmodule.Quotient.mk_eq_zero]
       exact TauCeti.lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra
-        H b x.2 y.2⟩
+        H b x.property y.property⟩
     rw [charPoly_of_isTrivial B]
     have hadd : Module.finrank K (B₀ ⧸ I) + Module.finrank K I.toSubmodule =
         Module.finrank K (TauCeti.borelSubalgebra H b) :=
@@ -833,35 +844,35 @@ theorem charPoly_borelSubalgebra {ι : Type*} [Fintype ι]
     let m := Fintype.card (TauCeti.posRoots P b)
     let e₀ : Fin m ≃ TauCeti.posRoots P b := (Fintype.equivFin (TauCeti.posRoots P b)).symm
     let σ : Equiv.Perm (Fin m) :=
-      Tuple.sort fun k : Fin m ↦ OrderDual.toDual (b.height (e₀ k).1)
+      Tuple.sort fun k : Fin m ↦ OrderDual.toDual (b.height (e₀ k).val)
     let α : Fin m ≃ TauCeti.posRoots P b := σ.trans e₀
-    have hα_anti : ∀ {k₁ k₂ : Fin m}, k₁ ≤ k₂ → b.height (α k₂).1 ≤ b.height (α k₁).1 :=
-      fun hk ↦ Tuple.monotone_sort (fun k : Fin m ↦ OrderDual.toDual (b.height (e₀ k).1)) hk
+    have hα_anti : ∀ {k₁ k₂ : Fin m}, k₁ ≤ k₂ → b.height (α k₂).val ≤ b.height (α k₁).val :=
+      fun hk ↦ Tuple.monotone_sort (fun k : Fin m ↦ OrderDual.toDual (b.height (e₀ k).val)) hk
     let u : Module.Basis (Fin m) K I := (posRootBasis H b).reindex α.symm
     have hu_coe : ∀ k : Fin m, ((u k : B₀) : L) = posRootVec H b (α k) := fun k ↦ by
       simp [u, posRootBasis_coe]
     let Ssub : Fin (m + 1) → Submodule K I := fun j ↦
-      Submodule.span K (u '' {k : Fin m | k.1 < j.1})
+      Submodule.span K (u '' {k : Fin m | k.val < j.val})
     have hact_vec : ∀ (k : Fin m) (x : B₀),
-        ⁅x, u k⁆ - TauCeti.borelCharacter H b ((α k).1 : Module.Dual K H) x • u k ∈
+        ⁅x, u k⁆ - TauCeti.borelCharacter H b ((α k).val : Module.Dual K H) x • u k ∈
           Ssub k.castSucc := fun k x ↦ by
       have hxsup : (x : L) ∈
           (H : Submodule K L) ⊔ (TauCeti.positiveNilradical H b : Submodule K L) := by
-        rw [← TauCeti.borelSubalgebra_toSubmodule]; exact x.2
+        rw [← TauCeti.borelSubalgebra_toSubmodule]; exact x.property
       obtain ⟨h₀, hh₀, n₀, hn₀, hxn⟩ := Submodule.mem_sup.mp hxsup
-      have hchar : TauCeti.borelCharacter H b ((α k).1 : Module.Dual K H) x =
-          ((α k).1 : Weight K H L) ⟨h₀, hh₀⟩ := by
+      have hchar : TauCeti.borelCharacter H b ((α k).val : Module.Dual K H) x =
+          ((α k).val : Weight K H L) ⟨h₀, hh₀⟩ := by
         have hdecomp : x = ⟨h₀, TauCeti.le_borelSubalgebra H b hh₀⟩ +
             ⟨n₀, TauCeti.positiveNilradical_le_borelSubalgebra H b hn₀⟩ := Subtype.ext hxn.symm
         rw [hdecomp, map_add, TauCeti.borelCharacter_apply_of_mem_cartan H b _ hh₀,
           TauCeti.borelCharacter_apply_of_mem_positiveNilradical H b _ hn₀, add_zero]
         rfl
       have hval : ((⁅x, u k⁆ -
-          TauCeti.borelCharacter H b ((α k).1 : Module.Dual K H) x • u k : I) : L) =
+          TauCeti.borelCharacter H b ((α k).val : Module.Dual K H) x • u k : I) : L) =
           ⁅n₀, posRootVec H b (α k)⁆ := by
         change ⁅(x : L), ((u k : B₀) : L)⁆ - _ • ((u k : B₀) : L) = _
         have hlie_h : ⁅h₀, posRootVec H b (α k)⁆ =
-            ((α k).1 : Weight K H L) ⟨h₀, hh₀⟩ • posRootVec H b (α k) :=
+            ((α k).val : Weight K H L) ⟨h₀, hh₀⟩ • posRootVec H b (α k) :=
           IsKilling.lie_eq_smul_of_mem_rootSpace (posRootVec_mem_rootSpace H b (α k)) ⟨h₀, hh₀⟩
         rw [hu_coe, hchar, ← hxn, add_lie, hlie_h, add_sub_cancel_left]
       have hn_mem : ∀ z ∈ TauCeti.rootSpaceSpan H (TauCeti.posRoots P b),
@@ -874,34 +885,36 @@ theorem charPoly_borelSubalgebra {ι : Type*} [Fintype ι]
             change ((w₁ : B₀) : L) + ((w₂ : B₀) : L) = _; rw [heq₁, heq₂, add_lie]⟩)
         have hzw := lie_mem_genWeightSpace_of_mem_genWeightSpace hzβ
           (posRootVec_mem_rootSpace H b (α k))
-        rcases eq_or_ne (rootSpace H ((β.1 : H → K) + ((α k).1 : H → K))) ⊥ with hbot | hne
-        · change ⁅z, posRootVec H b (α k)⁆ ∈ rootSpace H ((β.1 : H → K) + ((α k).1 : H → K)) at hzw
+        rcases eq_or_ne (rootSpace H ((β.val : H → K) + ((α k).val : H → K))) ⊥ with hbot | hne
+        · change ⁅z, posRootVec H b (α k)⁆ ∈ rootSpace H ((β.val : H → K) + ((α k).val : H →
+            K)) at hzw
           rw [hbot, LieSubmodule.mem_bot] at hzw; exact ⟨0, zero_mem _, hzw.symm⟩
         · obtain ⟨γ, hγpos, hγcoe, hγht⟩ :=
-            LieSubalgebra.exists_posRoot_add_of_rootSpace_ne_bot H b β.2 (α k).2 hne
+            LieSubalgebra.exists_posRoot_add_of_rootSpace_ne_bot H b β.property (α k).property hne
           obtain ⟨k', hk'⟩ := α.surjective ⟨γ, hγpos⟩
-          have hk'1 : (α k').1 = γ := congrArg Subtype.val hk'
-          have hk'lt : k'.1 < k.1 := by
+          have hk'1 : (α k').val = γ := congrArg Subtype.val hk'
+          have hk'lt : k'.val < k.val := by
             by_contra hge
             have hht_le := hα_anti (Fin.le_def.mpr (not_lt.mp hge))
-            have hβ1 := TauCeti.one_le_height_of_mem_posRoots P b β.2
+            have hβ1 := TauCeti.one_le_height_of_mem_posRoots P b β.property
             rw [hk'1, hγht] at hht_le; omega
-          have hspan1 := IsKilling.toSubmodule_rootSpace_eq_span (α k').1.1
-            (LieSubalgebra.isNonZero_coe_root (α k').1) (posRootVec H b (α k'))
+          have hspan1 := IsKilling.toSubmodule_rootSpace_eq_span (α k').val.val
+            (LieSubalgebra.isNonZero_coe_root (α k').val) (posRootVec H b (α k'))
             (posRootVec_ne_zero H b (α k')) (posRootVec_mem_rootSpace H b (α k'))
           have hzw' : ⁅z, posRootVec H b (α k)⁆ ∈
-              (rootSpace H ((α k').1.1 : H → K)).toSubmodule := by
-            change ⁅z, posRootVec H b (α k)⁆ ∈ rootSpace H ((α k').1 : H → K)
+              (rootSpace H ((α k').val.val : H → K)).toSubmodule := by
+            change ⁅z, posRootVec H b (α k)⁆ ∈ rootSpace H ((α k').val : H → K)
             rwa [hk'1, hγcoe]
           obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hspan1 ▸ hzw')
           refine ⟨c • u k', Submodule.smul_mem _ c (Submodule.subset_span ⟨k', hk'lt, rfl⟩), ?_⟩
           change c • ((u k' : B₀) : L) = _; rw [hu_coe, hc]
       obtain ⟨w, hw, hweq⟩ := hn_mem n₀ ((TauCeti.mem_positiveNilradical H b n₀).mp hn₀)
-      have hweq' : w = ⁅x, u k⁆ - TauCeti.borelCharacter H b ((α k).1 : Module.Dual K H) x • u k :=
+      have hweq' : w =
+          ⁅x, u k⁆ - TauCeti.borelCharacter H b ((α k).val : Module.Dual K H) x • u k :=
         Subtype.ext (Subtype.ext (hweq.trans hval.symm))
       rwa [← hweq']
     have hS_mono : Monotone Ssub := fun _ _ hij ↦
-      Submodule.span_mono (Set.image_mono fun k (hk : k.1 < _) ↦
+      Submodule.span_mono (Set.image_mono fun k (hk : k.val < _) ↦
         Nat.lt_of_lt_of_le hk (Fin.le_def.mp hij))
     let F : Fin (m + 1) → LieSubmodule K B₀ I := fun j ↦
       { Ssub j with
@@ -913,7 +926,7 @@ theorem charPoly_borelSubalgebra {ι : Type*} [Fintype ι]
             obtain ⟨k, hk, rfl⟩ := hmem
             have hsub := hS_mono (Fin.le_def.mpr (Nat.le_of_lt hk)) (hact_vec k x)
             rw [← sub_add_cancel ⁅x, u k⁆
-              (TauCeti.borelCharacter H b ((α k).1 : Module.Dual K H) x • u k)]
+              (TauCeti.borelCharacter H b ((α k).val : Module.Dual K H) x • u k)]
             exact add_mem hsub (Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, hk, rfl⟩))
           | zero => simp
           | add _ _ _ _ hy₁ hy₂ => rw [lie_add]; exact add_mem hy₁ hy₂
@@ -922,20 +935,20 @@ theorem charPoly_borelSubalgebra {ι : Type*} [Fintype ι]
     have hFtop : F (Fin.last m) = ⊤ := LieSubmodule.toSubmodule_injective (by
       change Ssub (Fin.last m) = ⊤
       dsimp only [Ssub]
-      rw [show {k : Fin m | k.1 < (Fin.last m).1} = Set.univ from
-        Set.eq_univ_of_forall fun k ↦ k.2, Set.image_univ, u.span_eq])
-    have hF_finrank : ∀ j : Fin (m + 1), Module.finrank K (F j) = j.1 := fun j ↦ by
-      let f : {k : Fin m // k.1 < j.1} → I := fun k ↦ u k.1
+      rw [show {k : Fin m | k.val < (Fin.last m).val} = Set.univ from
+        Set.eq_univ_of_forall fun k ↦ k.isLt, Set.image_univ, u.span_eq])
+    have hF_finrank : ∀ j : Fin (m + 1), Module.finrank K (F j) = j.val := fun j ↦ by
+      let f : {k : Fin m // k.val < j.val} → I := fun k ↦ u k.val
       have hli : LinearIndependent K f := u.linearIndependent.comp Subtype.val Subtype.val_injective
-      have hrange : Set.range f = u '' {k : Fin m | k.1 < j.1} := by ext v; simp [f]
-      change Module.finrank K (Submodule.span K (u '' {k : Fin m | k.1 < j.1})) = j.1
+      have hrange : Set.range f = u '' {k : Fin m | k.val < j.val} := by ext v; simp [f]
+      change Module.finrank K (Submodule.span K (u '' {k : Fin m | k.val < j.val})) = j.val
       rw [← hrange, finrank_span_eq_card hli,
-        Fintype.card_of_subtype (Finset.univ.filter fun k : Fin m ↦ k.1 < j.1) (by simp)]
-      refine (Finset.card_bij (fun k _ ↦ k.1)
+        Fintype.card_of_subtype (Finset.univ.filter fun k : Fin m ↦ k.val < j.val) (by simp)]
+      refine (Finset.card_bij (fun k _ ↦ k.val)
         (fun k hk ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hk).2) (fun _ _ _ _ h ↦ Fin.ext h)
         (fun r hr ↦ ⟨⟨r, lt_of_lt_of_le (Finset.mem_range.mp hr) j.is_le⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hr⟩, rfl⟩)).trans
-        (Finset.card_range j.1)
+        (Finset.card_range j.val)
     have hstep : ∀ k : Fin m,
         Module.finrank K (↥(F k.succ) ⧸ (F k.castSucc).comap (F k.succ).incl) = 1 := fun k ↦ by
       let N : Submodule K ↥(F k.succ) := ((F k.castSucc).comap (F k.succ).incl).toSubmodule
@@ -954,7 +967,7 @@ theorem charPoly_borelSubalgebra {ι : Type*} [Fintype ι]
       rw [hQ, hN, hF_finrank k.castSucc, hF_finrank k.succ] at hadd
       simp only [Fin.val_castSucc, Fin.val_succ] at hadd; omega
     have hact : ∀ (k : Fin m) (x : B₀), ∀ v ∈ F k.succ,
-        ⁅x, v⁆ - TauCeti.borelCharacter H b ((α k).1 : Module.Dual K H) x • v ∈ F k.castSucc :=
+        ⁅x, v⁆ - TauCeti.borelCharacter H b ((α k).val : Module.Dual K H) x • v ∈ F k.castSucc :=
       fun k x v hv ↦ by
         change v ∈ Ssub k.succ at hv
         induction hv using Submodule.span_induction with
@@ -967,19 +980,20 @@ theorem charPoly_borelSubalgebra {ι : Type*} [Fintype ι]
         | zero => simp
         | add v₁ v₂ _ _ hv₁ hv₂ =>
           have heq : ⁅x, v₁ + v₂⁆ -
-              TauCeti.borelCharacter H b ((α k).1 : Module.Dual K H) x • (v₁ + v₂) =
-              (⁅x, v₁⁆ - TauCeti.borelCharacter H b ((α k).1 : Module.Dual K H) x • v₁) +
-              (⁅x, v₂⁆ - TauCeti.borelCharacter H b ((α k).1 : Module.Dual K H) x • v₂) := by
+              TauCeti.borelCharacter H b ((α k).val : Module.Dual K H) x • (v₁ + v₂) =
+              (⁅x, v₁⁆ - TauCeti.borelCharacter H b ((α k).val : Module.Dual K H) x • v₁) +
+              (⁅x, v₂⁆ - TauCeti.borelCharacter H b ((α k).val : Module.Dual K H) x • v₂) := by
             rw [lie_add, smul_add]; abel
           rw [heq]; exact add_mem hv₁ hv₂
         | smul c y _ hy =>
           rw [lie_smul, smul_comm, ← smul_sub]; exact Submodule.smul_mem _ c hy
     rw [charPoly_eq_prod_of_flag B F hF0 hFtop hS_mono
-      (fun k x ↦ TauCeti.borelCharacter H b ((α k).1 : Module.Dual K H) x) hstep hact,
+      (fun k x ↦ TauCeti.borelCharacter H b ((α k).val : Module.Dual K H) x) hstep hact,
       Equiv.prod_comp α (fun β : TauCeti.posRoots P b ↦ MvPolynomial.monicLinearPoly
-        (fun i ↦ TauCeti.borelCharacter H b (β.1 : Module.Dual K H) (B i)))]
-    exact Finset.prod_bij (fun β _ ↦ β.1)
-      (fun β _ ↦ (TauCeti.mem_posRootsFinset P b β.1).mpr β.2) (fun _ _ _ _ h ↦ Subtype.ext h)
+        (fun i ↦ TauCeti.borelCharacter H b (β.val : Module.Dual K H) (B i)))]
+    exact Finset.prod_bij (fun β _ ↦ β.val)
+      (fun β _ ↦ (TauCeti.mem_posRootsFinset P b β.val).mpr β.property)
+          (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun γ hγ ↦ ⟨⟨γ, (TauCeti.mem_posRootsFinset P b γ).mp hγ⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)
 
@@ -1005,19 +1019,21 @@ theorem rank_of_isSpectralMatrix_borelSubalgebra {ι : Type*} [Fintype ι]
   let P := IsKilling.rootSystem H
   let bH : Module.Basis (Fin (Module.finrank K H)) K H := Module.finBasis K H
   let eN : TauCeti.posRoots P b ≃ (TauCeti.posRootsFinset P b) :=
-    { toFun := fun α ↦ ⟨α.1, (TauCeti.mem_posRootsFinset P b α.1).mpr α.2⟩
-      invFun := fun α ↦ ⟨α.1, (TauCeti.mem_posRootsFinset P b α.1).mp α.2⟩
+    { toFun := fun α ↦ ⟨α.val, (TauCeti.mem_posRootsFinset P b α.val).mpr α.property⟩
+      invFun := fun α ↦ ⟨α.val, (TauCeti.mem_posRootsFinset P b α.val).mp α.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   let eI_N : LieSubalgebra.borelPosIdeal H b ≃ₗ[K] N₀ :=
-    { toFun := fun x ↦ ⟨(x.1 : L), x.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-      invFun := fun y ↦ ⟨⟨y.1, TauCeti.positiveNilradical_le_borelSubalgebra H b y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨(x.val : L), x.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' :=
+        fun _ _ ↦ rfl
+      invFun := fun y ↦ ⟨⟨y.val, TauCeti.positiveNilradical_le_borelSubalgebra H b y.property⟩,
+          y.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   let bN : Module.Basis (TauCeti.posRootsFinset P b) K N₀ :=
     ((posRootBasis H b).reindex eN).map eI_N
   let fHN : (H × N₀) →ₗ[K] B₀ :=
     { toFun := fun p ↦ ⟨(p.1 : L) + (p.2 : L), by
         rw [← LieSubalgebra.mem_toSubmodule, TauCeti.borelSubalgebra_toSubmodule]
-        exact Submodule.mem_sup.mpr ⟨p.1, p.1.2, p.2, p.2.2, rfl⟩⟩
+        exact Submodule.mem_sup.mpr ⟨p.1, p.1.property, p.2, p.2.property, rfl⟩⟩
       map_add' := fun p q ↦ Subtype.ext (by
         change ((p.1 : L) + (q.1 : L)) + ((p.2 : L) + (q.2 : L)) =
           ((p.1 : L) + (p.2 : L)) + ((q.1 : L) + (q.2 : L)); abel)
@@ -1027,12 +1043,12 @@ theorem rank_of_isSpectralMatrix_borelSubalgebra {ι : Type*} [Fintype ι]
     rintro ⟨h, n⟩ hker
     have hsum0 : (h : L) + (n : L) = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp hker)
     have hh0 : (h : L) = 0 := Submodule.disjoint_def.mp
-      (TauCeti.disjoint_cartan_positiveNilradical H b) _ h.2
-      (eq_neg_of_add_eq_zero_left hsum0 ▸ neg_mem n.2)
+      (TauCeti.disjoint_cartan_positiveNilradical H b) _ h.property
+      (eq_neg_of_add_eq_zero_left hsum0 ▸ neg_mem n.property)
     exact Prod.ext (Subtype.ext hh0) (Subtype.ext (by rw [hh0, zero_add] at hsum0; exact hsum0))
   have hfHN_surj : Function.Surjective fHN := fun x ↦ by
     have hxsup : (x : L) ∈ (H : Submodule K L) ⊔ (N₀ : Submodule K L) := by
-      rw [← TauCeti.borelSubalgebra_toSubmodule]; exact x.2
+      rw [← TauCeti.borelSubalgebra_toSubmodule]; exact x.property
     obtain ⟨h, hh, n, hn, hxn⟩ := Submodule.mem_sup.mp hxsup
     exact ⟨(⟨h, hh⟩, ⟨n, hn⟩), Subtype.ext hxn⟩
   have hfHN_bij : Function.Bijective fHN := ⟨hfHN_inj, hfHN_surj⟩
@@ -1052,7 +1068,7 @@ theorem rank_of_isSpectralMatrix_borelSubalgebra {ι : Type*} [Fintype ι]
       (Fin (Module.finrank K H) ⊕ TauCeti.posRootsFinset P b) K :=
     Matrix.of fun r ↦ match r with
       | .inl _ => 0
-      | .inr α => fun i ↦ TauCeti.borelCharacter H b (α.1 : Module.Dual K H) (B_std i)
+      | .inr α => fun i ↦ TauCeti.borelCharacter H b (α.val : Module.Dual K H) (B_std i)
   have hM_std : IsSpectralMatrix B_std M_std := by
     rw [isSpectralMatrix_iff, charPoly_borelSubalgebra H b B_std, Fintype.prod_sum_type]
     congr 1
@@ -1072,23 +1088,23 @@ theorem rank_of_isSpectralMatrix_borelSubalgebra {ι : Type*} [Fintype ι]
     intro φ hφ
     exact bH.ext fun j ↦ by simpa [embedH] using congrFun (LinearMap.mem_ker.mp hφ) (.inl j)
   have hrow_inr : ∀ α : TauCeti.posRootsFinset P b,
-      M_std (.inr α) = embedH (α.1 : Module.Dual K H) := fun α ↦ funext fun i ↦ by
+      M_std (.inr α) = embedH (α.val : Module.Dual K H) := fun α ↦ funext fun i ↦ by
     cases i with
     | inl j =>
       dsimp only [M_std, Matrix.of_apply, embedH, LinearMap.coe_mk, AddHom.coe_mk]
-      have hmem : (B_std (.inl j) : L) ∈ H := by rw [hB_inl]; exact (bH j).2
+      have hmem : (B_std (.inl j) : L) ∈ H := by rw [hB_inl]; exact (bH j).property
       rw [TauCeti.borelCharacter_apply_of_mem_cartan H b _ hmem]
       congr 1; exact Subtype.ext (hB_inl j)
     | inr β =>
       dsimp only [M_std, Matrix.of_apply, embedH, LinearMap.coe_mk, AddHom.coe_mk]
-      have hmem : (B_std (.inr β) : L) ∈ N₀ := by rw [hB_inr]; exact (bN β).2
+      have hmem : (B_std (.inr β) : L) ∈ N₀ := by rw [hB_inr]; exact (bN β).property
       exact TauCeti.borelCharacter_apply_of_mem_positiveNilradical H b _ hmem
   have hspan_eq : Submodule.span K (Set.range M_std.row) = LinearMap.range embedH := by
     refine le_antisymm (Submodule.span_le.mpr ?_) ?_
     · rintro _ ⟨r, rfl⟩
       cases r with
       | inl _ => exact ⟨0, by ext i; cases i <;> rfl⟩
-      | inr α => exact ⟨(α.1 : Module.Dual K H), (hrow_inr α).symm⟩
+      | inr α => exact ⟨(α.val : Module.Dual K H), (hrow_inr α).symm⟩
     · rw [← Submodule.map_top, ← IsKilling.span_weight_isNonZero_eq_top K L H,
         Submodule.map_span, Submodule.span_le]
       rintro _ ⟨_, ⟨χ, hχ, rfl⟩, rfl⟩
@@ -1099,13 +1115,13 @@ theorem rank_of_isSpectralMatrix_borelSubalgebra {ι : Type*} [Fintype ι]
       · have hneg_pos := TauCeti.neg_mem_posRoots_of_mem_negRoots b hneg
         let α : TauCeti.posRootsFinset P b :=
           ⟨-γ, (TauCeti.mem_posRootsFinset P b (-γ)).mpr hneg_pos⟩
-        have hlin : (α.1 : Module.Dual K H) = -Weight.toLinear K H L χ := by
+        have hlin : (α.val : Module.Dual K H) = -Weight.toLinear K H L χ := by
           change Weight.toLinear K H L ((-γ : H.root) : Weight K H L) = _
           rw [IsKilling.val_neg_root, Weight.toLinear_neg]
         have heq : embedH (Weight.toLinear K H L χ) = -M_std (.inr α) := by
           rw [hrow_inr α, hlin, map_neg, neg_neg]
         rw [heq]; exact neg_mem (Submodule.subset_span ⟨.inr α, rfl⟩)
-  rw [rank_eq_of_isSpectralMatrix hM hM_std, Matrix.rank_eq_finrank_span_row M_std, hspan_eq,
+  rw [rank_eq_of_isSpectralMatrix hM hM_std, ← Matrix.finrank_span_range_row M_std, hspan_eq,
     LinearMap.finrank_range_of_inj hembed_inj, Subspace.dual_finrank_eq]
 
 /-- Every spectral matrix of `TauCeti.borelSubalgebra H b` has rank equal to
@@ -1134,6 +1150,184 @@ end BorelCharPolyAndRank
 
 section ParabolicSplitting
 
+open scoped TensorProduct
+
+private theorem isSolvable_of_splitsLinear_map_charPoly_dvd
+    {K E L V ι : Type*} [Field K] [CharZero K] [Field E] [IsAlgClosed E] [Algebra K E]
+    [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
+    [AddCommGroup V] [Module K V] [LieRingModule L V] [LieModule K L V] [FiniteDimensional K V]
+    [Fintype ι] (B : Module.Basis ι K L)
+    (hdvd : charPoly K L L B ∣ charPoly K L V B)
+    (hsplit : MvPolynomial.SplitsLinear (MvPolynomial.map (algebraMap K E) (charPoly K L V B))) :
+    LieAlgebra.IsSolvable L := by
+  classical
+  have _ : CharZero E := charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective K E)
+  by_contra hnot_solv
+  let q := E ⊗[K] L
+  let W := E ⊗[K] V
+  let Bq := B.baseChange E
+  have _ : FiniteDimensional E q := Module.Finite.of_basis Bq
+  have hnot_q : ¬ LieAlgebra.IsSolvable q := by rwa [LieAlgebra.isSolvable_tensorProduct_iff]
+  have hsplit_W : MvPolynomial.SplitsLinear (charPoly E q W Bq) := by
+    rwa [← map_charPoly_baseChange (R := K) (A := E) B]
+  have hdvd_E : charPoly E q q Bq ∣ charPoly E q W Bq := by
+    rw [← map_charPoly_baseChange (R := K) (A := E) B,
+      ← map_charPoly_baseChange (R := K) (A := E) B]
+    exact map_dvd (MvPolynomial.map (algebraMap K E)) hdvd
+  let R : LieIdeal E q := LieAlgebra.radical E q
+  let s := q ⧸ R
+  have _ : LieAlgebra.HasTrivialRadical E s := LieAlgebra.hasTrivialRadical_quotient_radical E q
+  have _ : LieAlgebra.IsKilling E s := inferInstance
+  have hs_nontriv : Nontrivial s := by
+    by_contra hsub
+    rw [not_nontrivial_iff_subsingleton] at hsub
+    have hR_top : R = ⊤ := eq_top_iff.mpr fun x _ ↦
+      (LieSubmodule.Quotient.mk_eq_zero R).mp (Subsingleton.elim (LieSubmodule.Quotient.mk' R x) 0)
+    have _ : LieAlgebra.IsSolvable R := inferInstance
+    exact hnot_q ((LieAlgebra.solvable_iff_equiv_solvable LieIdeal.topEquiv (R := E)).mp
+      (hR_top ▸ inferInstance))
+  obtain ⟨x₀, hx₀⟩ := LieAlgebra.exists_isCartanSubalgebra_engel E s
+  let H : LieSubalgebra E s := LieSubalgebra.engel E x₀
+  have _ : H.IsCartanSubalgebra := hx₀
+  have _ : LieModule.IsTriangularizable E H s := inferInstance
+  have hH_ne : H ≠ ⊥ := fun hH0 ↦ by
+    have hnorm : H.normalizer = H := LieSubalgebra.IsCartanSubalgebra.self_normalizing
+    rw [hH0] at hnorm
+    have htop_le : (⊤ : LieSubalgebra E s) ≤ (⊥ : LieSubalgebra E s).normalizer := fun y _ ↦ by
+      rw [LieSubalgebra.mem_normalizer_iff]
+      intro z hz; rw [LieSubalgebra.mem_bot] at hz ⊢; rw [hz, lie_zero]
+    obtain ⟨y, hy⟩ := exists_ne (0 : s)
+    exact hy ((LieSubalgebra.mem_bot _).mp (by
+      rw [← le_antisymm (htop_le.trans hnorm.le) bot_le]; trivial))
+  have _ : Nontrivial ↥H := (Submodule.nontrivial_iff_ne_bot (p := H.toSubmodule)).mpr
+    (fun h ↦ hH_ne (LieSubalgebra.toSubmodule_injective h))
+  have hspan_top := LieAlgebra.IsKilling.span_weight_isNonZero_eq_top E s H
+  have hnonempty : ({α : Weight E H s | α.IsNonZero}).Nonempty := by
+    by_contra hempty; rw [Set.not_nonempty_iff_eq_empty] at hempty
+    rw [hempty, Set.image_empty, Submodule.span_empty] at hspan_top
+    obtain ⟨φ, hφ⟩ := exists_ne (0 : Module.Dual E ↥H)
+    have hmem : φ ∈ (⊤ : Submodule E (Module.Dual E ↥H)) := trivial
+    rw [← hspan_top, Submodule.mem_bot] at hmem; exact hφ hmem
+  obtain ⟨α, hα⟩ := hnonempty
+  obtain ⟨h, e, f, t, _, _⟩ := LieAlgebra.IsKilling.exists_isSl2Triple_of_weight_isNonZero hα
+  obtain ⟨N, hN, hform⟩ := charPoly_compLieHom_isSl2Triple_eq (K := E) (L := s) (V := s) t
+  have he_mem : e ∈ (toEnd E s s h).eigenspace (2 : E) := by
+    rw [Module.End.mem_eigenspace_iff]; exact t.lie_h_e_smul (R := E)
+  have hfin2 : 0 < Module.finrank E ((toEnd E s s h).eigenspace (2 : E)) :=
+    Module.finrank_pos_iff.mpr (Submodule.nontrivial_iff_ne_bot.mpr fun hb ↦
+      t.e_ne_zero ((Submodule.mem_bot E).mp (hb ▸ he_mem)))
+  have h2le : 2 ≤ N := by
+    by_contra hgt
+    have hb := hN 2 (by omega)
+    rw [Nat.cast_ofNat] at hb
+    rw [hb, finrank_bot] at hfin2
+    omega
+  let ψ := t.isSl2TripleOrZero.toLieHom E
+  let sl2 := LieAlgebra.SpecialLinear.sl (Fin 2) E
+  let bSl2 := LieAlgebra.SpecialLinear.sl2StandardBasis E
+  have hdvd_sl2 : MvPolynomial.sl2QuadPoly ((2 : E) ^ 2) ∣
+      (let _ := LieRingModule.compLieHom s ψ
+       let _ := LieModule.compLieHom s ψ
+       charPoly E sl2 s bSl2) := by
+    rw [hform]
+    refine dvd_mul_of_dvd_right (dvd_trans ?_
+      (Finset.dvd_prod_of_mem _ (Finset.mem_Icc.mpr ⟨by omega, h2le⟩))) _
+    rw [Nat.cast_ofNat]
+    exact dvd_pow_self _ hfin2.ne'
+  let u : Fin 3 → q := fun k ↦
+    (Submodule.Quotient.mk_surjective R.toSubmodule (ψ (bSl2 k))).choose
+  have hu : ∀ k, LieSubmodule.Quotient.mk' R (u k) = ψ (bSl2 k) := fun k ↦
+    (Submodule.Quotient.mk_surjective R.toSubmodule (ψ (bSl2 k))).choose_spec
+  let m : Matrix (Fin 3) ι E := Matrix.of fun k j ↦ Bq.repr (u k) j
+  have hren_s : MvPolynomial.charPolyRename m (charPoly E q s Bq) =
+      (let _ := LieRingModule.compLieHom s ψ
+       let _ := LieModule.compLieHom s ψ
+       charPoly E sl2 s bSl2) := by
+    let c := Module.Free.chooseBasis E s
+    let _ := LieRingModule.compLieHom s ψ
+    let _ := LieModule.compLieHom s ψ
+    rw [charPoly_eq_det_genericCharMatrix Bq c,
+      charPoly_eq_det_genericCharMatrix bSl2 c, ← AlgHom.coe_toRingHom, RingHom.map_det]
+    congr 1
+    refine Matrix.ext fun a b ↦ ?_
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, RingHom.coe_coe,
+      genericCharMatrix_apply, map_add, map_sum, map_mul, MvPolynomial.charPolyRename_X_some]
+    congr 1
+    · split_ifs <;> simp
+    · simp_rw [MvPolynomial.charPolyRename_def, MvPolynomial.aeval_C,
+        MvPolynomial.algebraMap_eq, Finset.sum_mul]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      have hu_sum : ∑ j : ι, m k j • Bq j = u k := Bq.sum_repr (u k)
+      have hact_eq : toEnd E q s (u k) =
+          (let _ := LieRingModule.compLieHom s ψ
+           let _ := LieModule.compLieHom s ψ
+           toEnd E sl2 s (bSl2 k)) := by
+        ext v
+        induction v using Submodule.Quotient.induction_on with | H y =>
+        change LieSubmodule.Quotient.mk' R ⁅u k, y⁆ =
+          ⁅ψ (bSl2 k), LieSubmodule.Quotient.mk' R y⁆
+        rw [← hu k]
+        rfl
+      have hmat_sum : ∑ j : ι, m k j * LinearMap.toMatrix c c (toEnd E q s (Bq j)) a b =
+          LinearMap.toMatrix c c (toEnd E q s (u k)) a b := by
+        rw [← hu_sum, map_sum, map_sum, Matrix.sum_apply]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        simp [map_smul]
+      calc
+        ∑ j : ι, MvPolynomial.C (m k j) * MvPolynomial.X (some k) *
+            MvPolynomial.C (LinearMap.toMatrix c c (toEnd E q s (Bq j)) a b)
+          = ∑ j : ι, MvPolynomial.X (some k) *
+              MvPolynomial.C (m k j * LinearMap.toMatrix c c (toEnd E q s (Bq j)) a b) :=
+            Finset.sum_congr rfl fun j _ ↦ by rw [map_mul]; ring
+        _ = MvPolynomial.X (some k) * MvPolynomial.C
+              (∑ j : ι, m k j * LinearMap.toMatrix c c (toEnd E q s (Bq j)) a b) := by
+            rw [← Finset.mul_sum, map_sum]
+        _ = MvPolynomial.X (some k) * MvPolynomial.C
+              ((let _ := LieRingModule.compLieHom s ψ
+                let _ := LieModule.compLieHom s ψ
+                LinearMap.toMatrix c c (toEnd E sl2 s (bSl2 k))) a b) := by
+            rw [hmat_sum, hact_eq]
+  have hdvd_W : charPoly E q s Bq ∣ charPoly E q W Bq := by
+    have hq_mul : charPoly E q s Bq ∣ charPoly E q q Bq := by
+      rw [charPoly_eq_mul_of_exact Bq R]; exact dvd_mul_left _ _
+    exact hq_mul.trans hdvd_E
+  have hdvd_ren : MvPolynomial.sl2QuadPoly ((2 : E) ^ 2) ∣
+      MvPolynomial.charPolyRename m (charPoly E q W Bq) :=
+    hdvd_sl2.trans (hren_s ▸ map_dvd (MvPolynomial.charPolyRename m) hdvd_W)
+  let g : Option ι → MvPolynomial (Option (Fin 3)) E := fun x ↦
+    Option.elim x (MvPolynomial.X none)
+      fun j ↦ ∑ k : Fin 3, MvPolynomial.C (m k j) * MvPolynomial.X (some k)
+  have hren_eq : MvPolynomial.charPolyRename m (charPoly E q W Bq) =
+      MvPolynomial.aeval g (charPoly E q W Bq) := by
+    have hcomp : MvPolynomial.charPolyRename m = MvPolynomial.aeval g :=
+      MvPolynomial.algHom_ext fun x ↦ by cases x <;> simp [g]
+    exact AlgHom.congr_fun hcomp _
+  rw [hren_eq] at hdvd_ren
+  have hg_deg : ∀ x, (g x).totalDegree ≤ 1 := fun x ↦ by
+    cases x with
+    | none => simp [g]
+    | some j =>
+      dsimp only [g]
+      refine (MvPolynomial.totalDegree_finsetSum _ _).trans (Finset.sup_le fun k _ ↦ ?_)
+      exact (MvPolynomial.totalDegree_mul _ _).trans (by simp)
+  have hne : MvPolynomial.aeval g (charPoly E q W Bq) ≠ 0 := by
+    intro h0
+    have hev0 : MvPolynomial.eval (fun x : Option (Fin 3) ↦ Option.elim x (1 : E) 0)
+        (MvPolynomial.aeval g (charPoly E q W Bq)) = 0 := by rw [h0, map_zero]
+    have hcomp_ev :
+        (MvPolynomial.aeval (fun x : Option (Fin 3) ↦ Option.elim x (1 : E) 0)).comp
+          (MvPolynomial.aeval g) =
+          MvPolynomial.aeval (fun x : Option ι ↦ Option.elim x (1 : E) 0) :=
+      MvPolynomial.algHom_ext fun x ↦ by cases x <;> simp [g]
+    have hev1 : MvPolynomial.eval (fun x : Option (Fin 3) ↦ Option.elim x (1 : E) 0)
+        (MvPolynomial.aeval g (charPoly E q W Bq)) = 1 := by
+      have h1 := AlgHom.congr_fun hcomp_ev (charPoly E q W Bq)
+      simpa [MvPolynomial.aeval_eq_eval] using h1.trans (eval_charPoly_optionElim_one (V := W) Bq)
+    exact zero_ne_one (hev0.symm.trans hev1)
+  exact MvPolynomial.not_sl2QuadPoly_dvd_aeval_of_splitsLinear (by norm_num) hsplit_W g hg_deg
+    hne hdvd_ren
+
 /-- **Adjoint splitting criterion for Borel subalgebras among parabolic subalgebras**: over a field
 `K` of characteristic zero and an algebraically closed extension `E / K`, a parabolic subalgebra
 `P : LieSubalgebra K L` of a finite-dimensional Lie algebra `L` with basis `BP` is a Borel
@@ -1144,9 +1338,10 @@ theorem isBorelSubalgebra_iff_splitsLinear_map_charPoly_of_isParabolicSubalgebra
     [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {P : LieSubalgebra K L}
     (hP : P.IsParabolicSubalgebra K) [Fintype ι] (BP : Module.Basis ι K P) :
     P.IsBorelSubalgebra K ↔
-      MvPolynomial.SplitsLinear (MvPolynomial.map (algebraMap K E) (charPoly K P P BP)) :=
-  (LieSubalgebra.isBorelSubalgebra_iff_isSolvable_of_isParabolicSubalgebra hP).trans
-    (isSolvable_iff_splitsLinear_map_charPoly_adjoint (E := E) BP)
+      MvPolynomial.SplitsLinear (MvPolynomial.map (algebraMap K E) (charPoly K P P BP)) := by
+  rw [LieSubalgebra.isBorelSubalgebra_iff_isSolvable_of_isParabolicSubalgebra hP]
+  exact ⟨fun _ ↦ splitsLinear_map_charPoly_of_isSolvable BP,
+    isSolvable_of_splitsLinear_map_charPoly_dvd BP dvd_rfl⟩
 
 /-- **Representation-family splitting criterion for Borel subalgebras**: over a field `K` of
 characteristic zero and an algebraically closed extension `E / K`, a parabolic subalgebra
@@ -1178,10 +1373,22 @@ theorem isBorelSubalgebra_iff_splitsLinear_ambient_of_isParabolicSubalgebra
     (hP : P.IsParabolicSubalgebra K) [Fintype ι] (BP : Module.Basis ι K P) :
     P.IsBorelSubalgebra K ↔
       MvPolynomial.SplitsLinear (MvPolynomial.map (algebraMap K E) (charPoly K P L BP)) := by
-  have _ : IsLieAbelian (LieModule.ker K P L) := ⟨fun x y ↦ Subtype.ext (Subtype.ext
-    ((LieModule.mem_ker (R := K) (L := P) (M := L) (x := x.1)).mp x.2 (y.1 : L)))⟩
-  exact (LieSubalgebra.isBorelSubalgebra_iff_isSolvable_of_isParabolicSubalgebra hP).trans
-    (isSolvable_iff_splitsLinear_map_charPoly (E := E) BP inferInstance)
+  rw [LieSubalgebra.isBorelSubalgebra_iff_isSolvable_of_isParabolicSubalgebra hP]
+  refine ⟨fun _ ↦ splitsLinear_map_charPoly_of_isSolvable BP, fun hsplit ↦ ?_⟩
+  let P_mod : LieSubmodule K P L :=
+    { P.toSubmodule with lie_mem := fun {x _} hy ↦ P.lie_mem x.property hy }
+  let e : ↥P_mod ≃ₗ⁅K,P⁆ ↥P :=
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl
+      map_lie' := fun {_ _} ↦ rfl
+      invFun := fun x ↦ ⟨x.val, x.property⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  have hdvd : charPoly K P P BP ∣ charPoly K P L BP := by
+    rw [charPoly_eq_mul_of_exact BP P_mod, charPoly_congr BP e]
+    exact dvd_mul_right _ _
+  exact isSolvable_of_splitsLinear_map_charPoly_dvd BP hdvd hsplit
 
 end ParabolicSplitting
 

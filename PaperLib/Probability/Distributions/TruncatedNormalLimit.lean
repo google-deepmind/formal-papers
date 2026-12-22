@@ -87,6 +87,11 @@ regime where the Gaussian mean scales as `-rate * t` and the variance scales as 
   `ProbabilityTheory.tendsto_truncatedNormalPDFReal_zero_drift_Ico`,
   `ProbabilityTheory.indicator_Ico_zero_one_ne_truncatedExpPDFReal`:
   standard exponential recovery on `[0, ∞)` and zero-drift uniform limit contrast on `[0, 1)`.
+
+## References
+
+* Jonas Moss, *Infinite Diameter Confidence Sets in Hedges' Publication Bias Model*,
+  arXiv:1912.09180 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

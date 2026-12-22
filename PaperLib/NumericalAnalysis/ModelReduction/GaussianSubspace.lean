@@ -49,6 +49,12 @@ $C^1$ Gaussian Poincaré inequality for vector-valued observables.
   `ActiveSubspace.integral_norm_sub_gaussianSubspaceCondExp_sq_le`,
   `ActiveSubspace.exists_oblique_isCovOrthogonalProj_fin_two`,
   `ActiveSubspace.exists_not_isCovOrthogonalProj_diagonal_fin_two`.
+
+## References
+
+* Thomas O'Leary-Roseberry, Umberto Villa, Peng Chen, Omar Ghattas, *Derivative-Informed
+  Projected Neural Networks for High-Dimensional Parametric Maps Governed by PDEs*,
+  arXiv:2011.15110 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +147,7 @@ theorem variance_le_integral_norm_fderiv_sq_stdGaussian {d : ℕ}
         (.of_forall fun x ↦ norm_iteratedFDeriv_zero.symm)
     · exact hdf_mem.congr_norm (hf.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
         (.of_forall fun x ↦ by simp only [norm_norm, norm_iteratedFDeriv_one])
-  obtain ⟨g, hg, hgL, hlim⟩ := TauCeti.exists_contDiff_hasCompactSupport_approximation
+  obtain ⟨g, hg, _, hgL, hlim, _⟩ := TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le
     (μ := γ) ENNReal.ofNat_ne_top (m := 1) hf 1 le_rfl hmem
   have hvalue : Tendsto (fun n ↦ eLpNorm (g n - f) 2 γ) atTop (𝓝 0) :=
     (hlim 0 zero_le_one).congr fun n ↦ eLpNorm_congr_norm_ae
@@ -709,7 +715,7 @@ private lemma toEuclideanLin_single_eq_col {d_M : ℕ} (M : Matrix (Fin d_M) (Fi
   ext j; simp [Matrix.toLpLin_apply, EuclideanSpace.single, Matrix.col_apply]
 
 private def coordSplitDiag (d_M r : ℕ) : Matrix (Fin d_M) (Fin d_M) ℝ :=
-  Matrix.diagonal fun i : Fin d_M ↦ if i.1 < r then (1 : ℝ) else 0
+  Matrix.diagonal fun i : Fin d_M ↦ if i.val < r then (1 : ℝ) else 0
 
 private lemma isCovOrthogonalProj_coordSplitDiag (d_M r : ℕ) :
     IsCovOrthogonalProj (1 : Matrix (Fin d_M) (Fin d_M) ℝ) (coordSplitDiag d_M r) := by
@@ -718,7 +724,7 @@ private lemma isCovOrthogonalProj_coordSplitDiag (d_M r : ℕ) :
   congr 1; ext i; split_ifs <;> ring
 
 private lemma mul_eq_mul_coordSplitDiag {d_M r : ℕ} {V P : Matrix (Fin d_M) (Fin d_M) ℝ}
-    (hPV : ∀ i : Fin d_M, (P * V).col i = if i.1 < r then V.col i else 0) :
+    (hPV : ∀ i : Fin d_M, (P * V).col i = if i.val < r then V.col i else 0) :
     P * V = V * coordSplitDiag d_M r := by
   ext j i
   have hcol := congr_fun (hPV i) j
@@ -728,7 +734,7 @@ private lemma mul_eq_mul_coordSplitDiag {d_M r : ℕ} {V P : Matrix (Fin d_M) (F
 private lemma gaussianSubspaceCondExp_resample_slice_eq {d_M d_Q r : ℕ}
     {m₀ : EuclideanSpace ℝ (Fin d_M)} {C V P : Matrix (Fin d_M) (Fin d_M) ℝ}
     {q : EuclideanSpace ℝ (Fin d_M) → EuclideanSpace ℝ (Fin d_Q)}
-    (hVVt : V * Vᵀ = C) (hPV : ∀ i : Fin d_M, (P * V).col i = if i.1 < r then V.col i else 0)
+    (hVVt : V * Vᵀ = C) (hPV : ∀ i : Fin d_M, (P * V).col i = if i.val < r then V.col i else 0)
     (hq : Continuous q) (z w : EuclideanSpace ℝ (Fin d_M)) :
     let D_lo := coordSplitDiag d_M r
     let D_hi := 1 - D_lo
@@ -788,13 +794,13 @@ theorem integral_norm_sub_gaussianSubspaceCondExp_sq_le {d_M d_Q : ℕ}
     {m₀ : EuclideanSpace ℝ (Fin d_M)} {C V P : Matrix (Fin d_M) (Fin d_M) ℝ}
     {r : ℕ} {q : EuclideanSpace ℝ (Fin d_M) → EuclideanSpace ℝ (Fin d_Q)}
     (hC : C.PosSemidef) (hVVt : V * Vᵀ = C) (hP : IsCovOrthogonalProj C P)
-    (hPV : ∀ i : Fin d_M, (P * V).col i = if i.1 < r then V.col i else 0)
+    (hPV : ∀ i : Fin d_M, (P * V).col i = if i.val < r then V.col i else 0)
     (hq : ContDiff ℝ 1 q)
     (hq_mem : MemLp q 2 (multivariateGaussian m₀ C))
     (hdq_mem : MemLp (fun m ↦ ‖fderiv ℝ q m‖) 2 (multivariateGaussian m₀ C)) :
     ∫ m, ‖q m - gaussianSubspaceCondExp (multivariateGaussian m₀ C) P q m‖ ^ 2
       ∂(multivariateGaussian m₀ C) ≤
-    ∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ r ≤ i.1),
+    ∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ r ≤ i.val),
       ∫ m, ‖fderiv ℝ q m (WithLp.toLp 2 (V.col i))‖ ^ 2
         ∂(multivariateGaussian m₀ C) := by
   set ν := multivariateGaussian m₀ C
@@ -849,8 +855,8 @@ theorem integral_norm_sub_gaussianSubspaceCondExp_sq_le {d_M d_Q : ℕ}
     rw [hΨ_eq]
     exact ((hq.differentiable one_ne_zero ((m₀ + L_lo z) + L_hi w)).hasFDerivAt.comp w haff).fderiv
   have hL_hi_single (i : Fin d_M) :
-      L_hi (EuclideanSpace.single i 1) = if i.1 < r then 0 else WithLp.toLp 2 (V.col i) := by
-    have hcol_hi : (V * D_hi).col i = if i.1 < r then 0 else V.col i := by
+      L_hi (EuclideanSpace.single i 1) = if i.val < r then 0 else WithLp.toLp 2 (V.col i) := by
+    have hcol_hi : (V * D_hi).col i = if i.val < r then 0 else V.col i := by
       rw [← h1PV_eq, sub_mul, one_mul]; ext j
       have hcol := congr_fun (hPV i) j
       simp only [Matrix.col_apply, Matrix.sub_apply] at hcol ⊢
@@ -859,7 +865,7 @@ theorem integral_norm_sub_gaussianSubspaceCondExp_sq_le {d_M d_Q : ℕ}
     rw [toEuclideanLin_single_eq_col, hcol_hi]; split_ifs <;> simp
   have hslice_le : ∀ᵐ z ∂γ,
       (∫ w, ‖q (Ψ (z, w)) - gaussianSubspaceCondExp ν P q (Ψ (z, w))‖ ^ 2 ∂γ) ≤
-        ∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ r ≤ i.1),
+        ∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ r ≤ i.val),
           ∫ w, ‖fderiv ℝ q (Ψ (z, w)) (WithLp.toLp 2 (V.col i))‖ ^ 2 ∂γ := by
     filter_upwards [hqΨ_sq_ae, hdqΨ_sq_ae] with z hz_q hz_dq
     have hgz_mem : MemLp (g_slice z) 2 γ :=
@@ -888,20 +894,20 @@ theorem integral_norm_sub_gaussianSubspaceCondExp_sq_le {d_M d_Q : ℕ}
       simp only [g_slice, hΨ_eq]
     have hrhs_z :
         (∑ i : Fin d_M, ∫ w, ‖fderiv ℝ (g_slice z) w (EuclideanSpace.single i 1)‖ ^ 2 ∂γ) =
-          ∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ r ≤ i.1),
+          ∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ r ≤ i.val),
             ∫ w, ‖fderiv ℝ q (Ψ (z, w)) (WithLp.toLp 2 (V.col i))‖ ^ 2 ∂γ := by
-      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin d_M ↦ r ≤ i.1)]
+      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin d_M ↦ r ≤ i.val)]
       have hzero :
-          ∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ ¬r ≤ i.1),
+          ∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ ¬r ≤ i.val),
             ∫ w, ‖fderiv ℝ (g_slice z) w (EuclideanSpace.single i 1)‖ ^ 2 ∂γ = 0 := by
         refine Finset.sum_eq_zero fun i hi ↦ ?_
-        have hir : i.1 < r := Nat.lt_of_not_ge (Finset.mem_filter.mp hi).2
+        have hir : i.val < r := Nat.lt_of_not_ge (Finset.mem_filter.mp hi).2
         have hsingle : L_hi (EuclideanSpace.single i 1) = 0 := by simp [hL_hi_single i, hir]
         simp_rw [hfderiv_slice, ContinuousLinearMap.comp_apply, hsingle,
           map_zero, norm_zero, sq, mul_zero, integral_zero]
       rw [hzero, add_zero]
       refine Finset.sum_congr rfl fun i hi ↦ ?_
-      have hir : ¬i.1 < r := not_lt.mpr (Finset.mem_filter.mp hi).2
+      have hir : ¬i.val < r := not_lt.mpr (Finset.mem_filter.mp hi).2
       have hsingle : L_hi (EuclideanSpace.single i 1) = WithLp.toLp 2 (V.col i) := by
         simp [hL_hi_single i, hir]
       simp_rw [hfderiv_slice, ContinuousLinearMap.comp_apply, hsingle]
@@ -930,9 +936,9 @@ theorem integral_norm_sub_gaussianSubspaceCondExp_sq_le {d_M d_Q : ℕ}
       ∫ z, (∫ w, ‖q (Ψ (z, w)) - gaussianSubspaceCondExp ν P q (Ψ (z, w))‖ ^ 2 ∂γ) ∂γ := by
     rw [← integral_comp_measurePreserving hmp_Ψ herr_int.aestronglyMeasurable,
       integral_prod _ herr_Ψ_int]
-  have hrhs_fubini : ∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ r ≤ i.1),
+  have hrhs_fubini : ∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ r ≤ i.val),
         ∫ m, ‖fderiv ℝ q m (WithLp.toLp 2 (V.col i))‖ ^ 2 ∂ν =
-      ∫ z, (∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ r ≤ i.1),
+      ∫ z, (∑ i ∈ Finset.univ.filter (fun i : Fin d_M ↦ r ≤ i.val),
         ∫ w, ‖fderiv ℝ q (Ψ (z, w)) (WithLp.toLp 2 (V.col i))‖ ^ 2 ∂γ) ∂γ := by
     rw [integral_finsetSum _ (fun i _ ↦ (hdir_Ψ_int i).integral_prod_left)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_

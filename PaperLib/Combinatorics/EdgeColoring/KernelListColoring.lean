@@ -434,7 +434,7 @@ theorem isKernelPerfectOn_galvinDigraph {S : Finset E} {p : E → X} {q : E → 
           · obtain ⟨e', he'P, hqe', hlt⟩ := hinv e heT heA
             exact ⟨e', he'P, (galvinDigraph_adj p q r₁ r₂ e e').mpr
               ⟨fun h ↦ heA (h ▸ hPsub he'P), Or.inr ⟨hqe'.symm, hlt⟩⟩⟩
-      · have hRne : R.Nonempty := nonempty_iff_ne_empty.mpr hR
+      · have hRne : R.Nonempty := ne_empty_iff_nonempty.mp hR
         let avail' := avail \ R
         have hlt : avail'.card < n := by
           rw [← hcard, card_sdiff_of_subset hRsub]
@@ -656,16 +656,16 @@ private lemma extend_rankings_of_matching [DecidableEq E] [DecidableEq X] [Decid
 
 private lemma exists_matching_of_hall [DecidableEq X] [DecidableEq Y]
     {S : Finset E} {p : E → X} {q : E → Y} {A : Finset X} (hAne : A.Nonempty)
-    {f : A → Y} (hfinj : Function.Injective f) (hf : ∀ a : A, f a ∈ (fiber S p a.1).image q) :
+    {f : A → Y} (hfinj : Function.Injective f) (hf : ∀ a : A, f a ∈ (fiber S p a.val).image q) :
     ∃ M ⊆ S, M.Nonempty ∧ Set.InjOn p M ∧ Set.InjOn q M ∧
       M.image p = A ∧ M.image q = (Finset.univ : Finset A).image f := by
   classical
-  have hex : ∀ a : A, ∃ e ∈ S, p e = a.1 ∧ q e = f a := fun a ↦ by
+  have hex : ∀ a : A, ∃ e ∈ S, p e = a.val ∧ q e = f a := fun a ↦ by
     obtain ⟨e, heF, hqe⟩ := mem_image.mp (hf a)
     obtain ⟨heS, hpe⟩ := mem_fiber_iff.mp heF
     exact ⟨e, heS, hpe, hqe⟩
   let eOf : A → E := fun a ↦ Classical.choose (hex a)
-  have hspec : ∀ a : A, eOf a ∈ S ∧ p (eOf a) = a.1 ∧ q (eOf a) = f a :=
+  have hspec : ∀ a : A, eOf a ∈ S ∧ p (eOf a) = a.val ∧ q (eOf a) = f a :=
     fun a ↦ Classical.choose_spec (hex a)
   let M : Finset E := (Finset.univ : Finset A).image eOf
   refine ⟨M, fun e he ↦ ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -679,7 +679,7 @@ private lemma exists_matching_of_hall [DecidableEq X] [DecidableEq Y]
     rw [hfinj ((hspec a₁).2.2.symm.trans (hq.trans (hspec a₂).2.2))]
   · ext x; simp only [mem_image, mem_univ, true_and, M]
     refine ⟨?_, fun hx ↦ ⟨eOf ⟨x, hx⟩, ⟨⟨x, hx⟩, rfl⟩, (hspec ⟨x, hx⟩).2.1⟩⟩
-    rintro ⟨_, ⟨a, rfl⟩, rfl⟩; rw [(hspec a).2.1]; exact a.2
+    rintro ⟨_, ⟨a, rfl⟩, rfl⟩; rw [(hspec a).2.1]; exact a.property
   · ext y; simp only [mem_image, mem_univ, true_and, M]
     exact ⟨fun ⟨_, ⟨a, rfl⟩, h⟩ ↦ ⟨a, (hspec a).2.2.symm.trans h⟩,
       fun ⟨a, h⟩ ↦ ⟨eOf a, ⟨a, rfl⟩, (hspec a).2.2.trans h⟩⟩
@@ -700,10 +700,10 @@ private lemma exists_saturated_matching_of_ne [DecidableEq X] [DecidableEq Y]
     by_contra hemp
     rw [not_nonempty_iff_eq_empty, sdiff_eq_empty_iff_subset] at hemp
     exact hXne (Subset.antisymm hXsub hemp)
-  let t : A₁ → Finset Y := fun a ↦ N a.1 \ BX
+  let t : A₁ → Finset Y := fun a ↦ N a.val \ BX
   have hhall : ∀ U' : Finset A₁, U'.card ≤ (U'.biUnion t).card := fun U' ↦ by
     let U := U'.image Subtype.val
-    have hUA₁ : U ⊆ A₁ := fun _ hx ↦ by obtain ⟨a, _, rfl⟩ := mem_image.mp hx; exact a.2
+    have hUA₁ : U ⊆ A₁ := fun _ hx ↦ by obtain ⟨a, _, rfl⟩ := mem_image.mp hx; exact a.property
     have hdisj : Disjoint Xset U := disjoint_left.mpr fun _ hX hU ↦ (mem_sdiff.mp (hUA₁ hU)).2 hX
     have hUcard : U.card = U'.card := card_image_of_injective U' Subtype.coe_injective
     have hmax := hXmax (Xset ∪ U) (union_subset hXsub (hUA₁.trans sdiff_subset))
@@ -718,7 +718,7 @@ private lemma exists_saturated_matching_of_ne [DecidableEq X] [DecidableEq Y]
           · exact Or.inr ⟨a', ha'U, hy, hyB⟩
       · rintro (⟨a, haX, hy⟩ | ⟨a', ha'U, hy, _⟩)
         · exact ⟨a, Or.inl haX, hy⟩
-        · exact ⟨a'.1, Or.inr ⟨a', ha'U, rfl⟩, hy⟩
+        · exact ⟨a'.val, Or.inr ⟨a', ha'U, rfl⟩, hy⟩
     have hdisjB : Disjoint BX (U'.biUnion t) := disjoint_left.mpr fun _ hyB hyT ↦ by
       obtain ⟨_, _, hy⟩ := mem_biUnion.mp hyT; exact (mem_sdiff.mp hy).2 hyB
     have hcard_B : ((Xset ∪ U).biUnion N).card = BX.card + (U'.biUnion t).card := by
@@ -754,11 +754,11 @@ private lemma exists_covering_matching_of_eq [DecidableEq X] [DecidableEq Y]
     ext y; simp only [mem_biUnion, mem_image, mem_fiber_iff, A₀, B₀, N]
     exact ⟨fun ⟨_, _, e, ⟨heS, _⟩, hy⟩ ↦ ⟨e, heS, hy⟩,
       fun ⟨e, heS, hy⟩ ↦ ⟨p e, ⟨e, heS, rfl⟩, e, ⟨heS, rfl⟩, hy⟩⟩
-  let t : B₀ → Finset X := fun b ↦ (fiber S q b.1).image p
+  let t : B₀ → Finset X := fun b ↦ (fiber S q b.val).image p
   have hhall : ∀ T' : Finset B₀, T'.card ≤ (T'.biUnion t).card := fun T' ↦ by
     let T := T'.image Subtype.val
     let W := T'.biUnion t
-    have hTB : T ⊆ B₀ := fun _ hy ↦ by obtain ⟨b, _, rfl⟩ := mem_image.mp hy; exact b.2
+    have hTB : T ⊆ B₀ := fun _ hy ↦ by obtain ⟨b, _, rfl⟩ := mem_image.mp hy; exact b.property
     have hWA : W ⊆ A₀ := fun _ hx ↦ by
       obtain ⟨_, _, hxNB⟩ := mem_biUnion.mp hx
       obtain ⟨e, heF, rfl⟩ := mem_image.mp hxNB
@@ -914,7 +914,7 @@ private lemma card_fiber_bipartite_eq_degree [Fintype V] {G : SimpleGraph V} [De
     (p q : G.edgeSet → V) (hpA : ∀ e, p e ∈ A) (he_eq : ∀ e : G.edgeSet, (e : Sym2 V) = s(p e, q e))
     (e : G.edgeSet) : (Digraph.fiber Finset.univ p (p e)).card = G.degree (p e) := by
   have hadj_pq : ∀ e' : G.edgeSet, G.Adj (p e') (q e') := fun e' ↦ by
-    have hm : (e' : Sym2 V) ∈ G.edgeSet := e'.2; rwa [he_eq e'] at hm
+    have hm : (e' : Sym2 V) ∈ G.edgeSet := e'.property; rwa [he_eq e'] at hm
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
   refine Finset.card_bij (fun e' _ ↦ q e') ?_ ?_ ?_
   · intro e' he'

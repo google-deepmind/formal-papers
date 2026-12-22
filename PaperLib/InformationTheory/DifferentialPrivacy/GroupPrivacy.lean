@@ -55,6 +55,12 @@ signed-measure total variation (`MeasureTheory.tvDist`), and finite-outcome sing
   `InformationTheory.IsDifferentiallyPrivate.sum_abs_measureReal_singleton_sub_le`,
   `InformationTheory.IsDifferentiallyPrivate.finTvDist_measureReal_singleton_le`: full $n$-sample
   group privacy and divergence/total-variation bounds across arbitrary dataset pairs.
+
+## References
+
+* Achraf Azize, Yulian Wu, Junya Honda, Francesco Orabona, Shinji Ito, et al., *Optimal Regret
+  of Bernoulli Bandits under Global Differential Privacy*, arXiv:2505.05613 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -554,11 +560,11 @@ theorem IsDifferentiallyPrivate.tvDist_hammingDist_le [DecidableEq Z]
 /-- If two datasets $S, S' \in Z^n$ agree on all coordinates $i \ge k$ (for $k \le n$), then they
 are connected by a $k$-step `AdjacentDatasets` chain. -/
 lemma adjChain_adjacentDatasets_of_forall_ge {k : ℕ} (hk : k ≤ n) (S S' : Fin n → Z)
-    (hEq : ∀ i : Fin n, k ≤ i.1 → S i = S' i) :
+    (hEq : ∀ i : Fin n, k ≤ i.val → S i = S' i) :
     AdjChain AdjacentDatasets k S S' := by
   induction k generalizing S S' with
   | zero =>
-    have hSame : S = S' := funext fun i ↦ hEq i (Nat.zero_le i.1)
+    have hSame : S = S' := funext fun i ↦ hEq i (Nat.zero_le i.val)
     subst hSame
     exact AdjChain.zero S
   | succ k ih =>
@@ -583,7 +589,7 @@ lemma adjChain_adjacentDatasets_of_forall_ge {k : ℕ} (hk : k ≤ n) (S S' : Fi
 chain without requiring decidable equality on $Z$. -/
 theorem adjChain_adjacentDatasets_full (S S' : Fin n → Z) :
     AdjChain AdjacentDatasets n S S' :=
-  adjChain_adjacentDatasets_of_forall_ge le_rfl S S' fun i hi ↦ absurd i.2 (not_lt.mpr hi)
+  adjChain_adjacentDatasets_of_forall_ge le_rfl S S' fun i hi ↦ absurd i.isLt (not_lt.mpr hi)
 
 /-- Full $n$-sample group privacy for $(\alpha, \beta)$-differential privacy
 ($\alpha, \beta \ge 0$):

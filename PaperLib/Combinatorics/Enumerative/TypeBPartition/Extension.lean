@@ -29,6 +29,11 @@ equivalence `Combinatorics.TypeBPartition.extendEquiv` under standard Lean axiom
   choice on `numNonZeroBlocks`.
 - `Combinatorics.TypeBPartition.extendEquiv`: canonical equivalence
   `(Σ Q : TypeBPartition n, ExtChoice Q) ≃ TypeBPartition (n + 1)`.
+
+## References
+
+* Eli Bagno, David Garber, *Type-B analogue of Bell numbers using Rota's Umbral calculus
+  approach*, arXiv:2406.16393 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,14 +83,14 @@ def restrictPred {n : ℕ} (P : TypeBPartition (n + 1)) : TypeBPartition n where
     obtain ⟨h1ne, C₁, hC₁, rfl⟩ := hB₁
     obtain ⟨h2ne, C₂, hC₂, rfl⟩ := hB₂
     have hC1neg : negBlock C₁ = C₁ := by
-      obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr h1ne
+      obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp h1ne
       have hxC1 : x ∈ C₁ := (Finset.mem_inter.mp hx).1
       have hxneg : x ∈ negBlock C₁ := by
         have h1' : x ∈ negBlock (C₁ ∩ signedRange n) := by rwa [hneg₁]
         exact (Finset.mem_inter.mp (negBlock_inter C₁ (signedRange n) ▸ h1')).1
       exact P.partition.eq_of_mem_parts (P.neg_mem hC₁) hC₁ hxneg hxC1
     have hC2neg : negBlock C₂ = C₂ := by
-      obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr h2ne
+      obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp h2ne
       have hxC2 : x ∈ C₂ := (Finset.mem_inter.mp hx).1
       have hxneg : x ∈ negBlock C₂ := by
         have h2' : x ∈ negBlock (C₂ ∩ signedRange n) := by rwa [hneg₂]
@@ -188,7 +193,7 @@ def extendChoice {n : ℕ} (Q : TypeBPartition n) (c : ExtChoice Q) :
           bot_notMem := by
             rw [Finset.mem_insert]
             rintro (h | h)
-            · exact Finset.insert_ne_empty _ _ h.symm
+            · exact (Finset.insert_nonempty _ _).ne_empty h.symm
             · exact Q.partition.bot_notMem (Finset.mem_of_mem_erase h) }
       neg_mem := by
         intro B hB
@@ -252,8 +257,8 @@ def extendChoice {n : ℕ} (Q : TypeBPartition n) (c : ExtChoice Q) :
           bot_notMem := by
             simp only [Finset.mem_insert, Spos, Sneg]
             rintro (h | h | h)
-            · exact Finset.singleton_ne_empty _ h.symm
-            · exact Finset.singleton_ne_empty _ h.symm
+            · exact (Finset.singleton_nonempty _).ne_empty h.symm
+            · exact (Finset.singleton_nonempty _).ne_empty h.symm
             · exact Q.partition.bot_notMem h }
       neg_mem := by
         intro B hB
@@ -361,8 +366,8 @@ def extendChoice {n : ℕ} (Q : TypeBPartition n) (c : ExtChoice Q) :
           bot_notMem := by
             simp only [Finset.mem_insert]
             rintro (h | h | h)
-            · exact Finset.insert_ne_empty _ _ h.symm
-            · exact Finset.insert_ne_empty _ _ h.symm
+            · exact (Finset.insert_nonempty _ _).ne_empty h.symm
+            · exact (Finset.insert_nonempty _ _).ne_empty h.symm
             · exact Q.partition.bot_notMem
                 (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase h)) }
       neg_mem := by
@@ -424,9 +429,9 @@ def extendChoice {n : ℕ} (Q : TypeBPartition n) (c : ExtChoice Q) :
 @[simp, grind =] lemma parts_extendChoice_toNonZero {n : ℕ} (Q : TypeBPartition n)
     (B : {B : Finset ℤ // B ∈ Q.nonZeroBlocks}) :
     (extendChoice Q (.toNonZero B)).partition.parts =
-      insert (insert ((n : ℤ) + 1) B.1)
-        (insert (insert (-((n : ℤ) + 1)) (negBlock B.1))
-          ((Q.partition.parts.erase B.1).erase (negBlock B.1))) := by rfl
+      insert (insert ((n : ℤ) + 1) B.val)
+        (insert (insert (-((n : ℤ) + 1)) (negBlock B.val))
+          ((Q.partition.parts.erase B.val).erase (negBlock B.val))) := by rfl
 
 @[simp, grind =] lemma part_succ_extendChoice_toZero {n : ℕ} (Q : TypeBPartition n) :
     (extendChoice Q .toZero).partition.part ((n : ℤ) + 1) =
@@ -440,7 +445,7 @@ def extendChoice {n : ℕ} (Q : TypeBPartition n) (c : ExtChoice Q) :
 @[simp, grind =] lemma part_succ_extendChoice_toNonZero {n : ℕ} (Q : TypeBPartition n)
     (B : {B : Finset ℤ // B ∈ Q.nonZeroBlocks}) :
     (extendChoice Q (.toNonZero B)).partition.part ((n : ℤ) + 1) =
-      insert ((n : ℤ) + 1) B.1 :=
+      insert ((n : ℤ) + 1) B.val :=
   Finpartition.part_eq_of_mem _ (Finset.mem_insert_self _ _) (Finset.mem_insert_self _ _)
 
 /-- Effect of `extendChoice Q c` on `numNonZeroBlocks`:
@@ -721,7 +726,7 @@ def extractChoice {n : ℕ} (P : TypeBPartition (n + 1)) :
         exact ⟨hsing, B, hBmem, rfl⟩
       · intro hnegeq
         apply hneg
-        obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hsing
+        obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hsing
         have hxB : x ∈ B := (Finset.mem_inter.mp hx).1
         have hxnegB : x ∈ negBlock B := by
           have h' : x ∈ negBlock (B ∩ signedRange n) := by rwa [hnegeq]
@@ -774,7 +779,7 @@ def extractChoice {n : ℕ} (P : TypeBPartition (n + 1)) :
         rw [mem_zeroBlockSet_iff]
         refine ⟨?_, by rw [negBlock_inter, hneg', negBlock_signedRange]⟩
         rw [parts_restrictPred, Finset.mem_erase, Finset.mem_image]
-        exact ⟨Finset.nonempty_iff_ne_empty.mp hBinter_ne, B, hBmem, rfl⟩
+        exact ⟨Finset.ne_empty_iff_nonempty.mpr hBinter_ne, B, hBmem, rfl⟩
       · have hemp : B ∩ signedRange n = ∅ := Finset.not_nonempty_iff_eq_empty.mp hBinter_ne
         rw [hemp]
         refine (restrictPred P).zeroBlock_eq_empty_of_not_nonempty ?_
@@ -893,12 +898,12 @@ def extractChoice {n : ℕ} (P : TypeBPartition (n + 1)) :
           have hCinter : C ⊓ signedRange n = C := Finset.inter_eq_left.mpr hCsub
           have hCne1 : C ≠ B ∩ signedRange n := by
             intro heq
-            obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hsing
+            obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hsing
             exact hCB (P.partition.eq_of_mem_parts hC hBmem (heq.symm ▸ hx)
               (Finset.mem_inter.mp hx).1)
           have hCne2 : C ≠ negBlock (B ∩ signedRange n) := by
             intro heq
-            obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hsing
+            obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hsing
             have hnx : -x ∈ negBlock (B ∩ signedRange n) :=
               mem_negBlock_iff.mpr (by rwa [neg_neg])
             have hnx_negB : -x ∈ negBlock B :=
@@ -920,10 +925,10 @@ theorem extendChoice_injective {n : ℕ} (Q : TypeBPartition n) :
     omega
   · rename_i B₂
     rw [part_succ_extendChoice_toZero, part_succ_extendChoice_toNonZero] at hpart
-    have hmem : -((n : ℤ) + 1) ∈ insert ((n : ℤ) + 1) B₂.1 := by rw [← hpart]; simp
+    have hmem : -((n : ℤ) + 1) ∈ insert ((n : ℤ) + 1) B₂.val := by rw [← hpart]; simp
     rcases Finset.mem_insert.mp hmem with heq | hx
     · omega
-    · exact absurd (Q.partition.le ((mem_nonZeroBlocks_iff Q B₂.1).mp B₂.2).1 hx)
+    · exact absurd (Q.partition.le ((mem_nonZeroBlocks_iff Q B₂.val).mp B₂.property).1 hx)
         (neg_succ_notMem_signedRange n)
   · rw [part_succ_extendChoice_newSingleton, part_succ_extendChoice_toZero] at hpart
     have hmem : -((n : ℤ) + 1) ∈ ({((n : ℤ) + 1)} : Finset ℤ) := by rw [hpart]; simp
@@ -932,37 +937,37 @@ theorem extendChoice_injective {n : ℕ} (Q : TypeBPartition n) :
   · rfl
   · rename_i B₂
     rw [part_succ_extendChoice_newSingleton, part_succ_extendChoice_toNonZero] at hpart
-    obtain ⟨x, hx⟩ := Q.nonempty_of_mem_parts ((mem_nonZeroBlocks_iff Q B₂.1).mp B₂.2).1
+    obtain ⟨x, hx⟩ := Q.nonempty_of_mem_parts ((mem_nonZeroBlocks_iff Q B₂.val).mp B₂.property).1
     have hmem : x ∈ ({((n : ℤ) + 1)} : Finset ℤ) := by
       rw [hpart]; exact Finset.mem_insert_of_mem hx
     rw [Finset.mem_singleton] at hmem
-    exact absurd (hmem ▸ Q.partition.le ((mem_nonZeroBlocks_iff Q B₂.1).mp B₂.2).1 hx)
+    exact absurd (hmem ▸ Q.partition.le ((mem_nonZeroBlocks_iff Q B₂.val).mp B₂.property).1 hx)
       (succ_notMem_signedRange n)
   · rename_i B₁
     rw [part_succ_extendChoice_toNonZero, part_succ_extendChoice_toZero] at hpart
-    have hmem : -((n : ℤ) + 1) ∈ insert ((n : ℤ) + 1) B₁.1 := by rw [hpart]; simp
+    have hmem : -((n : ℤ) + 1) ∈ insert ((n : ℤ) + 1) B₁.val := by rw [hpart]; simp
     rcases Finset.mem_insert.mp hmem with heq | hx
     · omega
-    · exact absurd (Q.partition.le ((mem_nonZeroBlocks_iff Q B₁.1).mp B₁.2).1 hx)
+    · exact absurd (Q.partition.le ((mem_nonZeroBlocks_iff Q B₁.val).mp B₁.property).1 hx)
         (neg_succ_notMem_signedRange n)
   · rename_i B₁
     rw [part_succ_extendChoice_toNonZero, part_succ_extendChoice_newSingleton] at hpart
-    obtain ⟨x, hx⟩ := Q.nonempty_of_mem_parts ((mem_nonZeroBlocks_iff Q B₁.1).mp B₁.2).1
+    obtain ⟨x, hx⟩ := Q.nonempty_of_mem_parts ((mem_nonZeroBlocks_iff Q B₁.val).mp B₁.property).1
     have hmem : x ∈ ({((n : ℤ) + 1)} : Finset ℤ) := by
       rw [← hpart]; exact Finset.mem_insert_of_mem hx
     rw [Finset.mem_singleton] at hmem
-    exact absurd (hmem ▸ Q.partition.le ((mem_nonZeroBlocks_iff Q B₁.1).mp B₁.2).1 hx)
+    exact absurd (hmem ▸ Q.partition.le ((mem_nonZeroBlocks_iff Q B₁.val).mp B₁.property).1 hx)
       (succ_notMem_signedRange n)
   · rename_i B₁ B₂
     rw [part_succ_extendChoice_toNonZero, part_succ_extendChoice_toNonZero] at hpart
-    have hB : B₁.1 = B₂.1 := by
+    have hB : B₁.val = B₂.val := by
       ext x
-      have hx1 : ((n : ℤ) + 1) ∉ B₁.1 := fun hm ↦
+      have hx1 : ((n : ℤ) + 1) ∉ B₁.val := fun hm ↦
         succ_notMem_signedRange n
-          (Q.partition.le ((mem_nonZeroBlocks_iff Q B₁.1).mp B₁.2).1 hm)
-      have hx2 : ((n : ℤ) + 1) ∉ B₂.1 := fun hm ↦
+          (Q.partition.le ((mem_nonZeroBlocks_iff Q B₁.val).mp B₁.property).1 hm)
+      have hx2 : ((n : ℤ) + 1) ∉ B₂.val := fun hm ↦
         succ_notMem_signedRange n
-          (Q.partition.le ((mem_nonZeroBlocks_iff Q B₂.1).mp B₂.2).1 hm)
+          (Q.partition.le ((mem_nonZeroBlocks_iff Q B₂.val).mp B₂.property).1 hm)
       have hmem := Finset.ext_iff.mp hpart x
       simp only [Finset.mem_insert] at hmem
       exact ⟨fun h1 ↦ (hmem.mp (Or.inr h1)).resolve_left (fun heq ↦ hx1 (heq ▸ h1)),

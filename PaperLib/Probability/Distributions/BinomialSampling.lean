@@ -68,6 +68,11 @@ trial-monotonicity domination, and strict-inequality multiplicative Chernoff wra
 - `ProbabilityTheory.exists_binomial_sizeBias_shift_essential_witness`,
   `ProbabilityTheory.exists_nontrivial_sampling_transfer_witness`:
   sharpness and non-vacuity witnesses.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,7 +245,7 @@ theorem integral_mul_indicator_gt_binomial (n : ℕ) (p : unitInterval) (τ : �
     rw [integral_binomial]
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     cases k <;> simp
-  · have hp_pos : 0 < (p : ℝ) := lt_of_le_of_ne p.2.1 (fun h ↦ hp (Subtype.ext h.symm))
+  · have hp_pos : 0 < (p : ℝ) := lt_of_le_of_ne p.property.1 (fun h ↦ hp (Subtype.ext h.symm))
     have hm_pos : 0 < ((n + 1 : ℕ) : ℝ) * (p : ℝ) := by positivity
     have h1 : Integrable (fun k : ℕ ↦ (k : ℝ)) Bin(n + 1, p) := integrable_binomial _
     have hcast : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, n + 1, p) Bin(n + 1, p) :=
@@ -321,7 +326,7 @@ theorem integral_mul_indicator_gt_binomial_le_of_le {d D : ℕ} (hd : d ≤ D) (
     rw [integral_mul_indicator_gt_binomial]
     exact mul_le_mul_of_nonneg_left
       (binomial_real_add_one_gt_le_of_le (by omega : d' ≤ D - 1) p τ)
-      (mul_nonneg (Nat.cast_nonneg _) p.2.1)
+      (mul_nonneg (Nat.cast_nonneg _) p.property.1)
 
 /-- **Size-bias and trial-monotonicity domination for `HasLaw X Bin(d, p) P`**: for `d ≤ D` with
 `1 ≤ D`, `τ : ℝ` (including `d = 0`),

@@ -50,6 +50,12 @@ alternating-sign triangular inverses over universe-polymorphic scalar rings and 
   `Matrix.normFactor_eq_of_isInfNormalizedLDU`, `Matrix.isInfNormalizedLDU_unique`
 * `Matrix.altSignInf`, `Matrix.leadingPrincipal_altSignInf`, `Matrix.signedInv`
 * `Matrix.exists_isFinNormalizedLDU_finTwo`, `Matrix.exists_isInfNormalizedLDU_const`
+
+## References
+
+* Amílcar Branquinho, Ana Foulquié-Moreno, Manuel Mañas, *Spectral theory for Markov chains with
+  transition matrix admitting a stochastic bidiagonal factorization*, arXiv:2601.10890 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,7 +166,7 @@ theorem finUnitLowerBidiag_def [Zero R] [One R] (d : ℕ) (a : ℕ → R) :
     finUnitLowerBidiag d a = leadingPrincipal (unitLowerBidiag a) d := by rfl
 
 @[simp] theorem finUnitLowerBidiag_apply [Zero R] [One R] (d : ℕ) (a : ℕ → R) (i j : Fin d) :
-    finUnitLowerBidiag d a i j = unitLowerBidiag a i.1 j.1 := by rfl
+    finUnitLowerBidiag d a i j = unitLowerBidiag a i.val j.val := by rfl
 
 /-- Finite `d × d` leading principal section of `Matrix.unitUpperBidiag b`. -/
 def finUnitUpperBidiag [Zero R] [One R] (d : ℕ) (b : ℕ → R) : Matrix (Fin d) (Fin d) R :=
@@ -171,7 +177,7 @@ theorem finUnitUpperBidiag_def [Zero R] [One R] (d : ℕ) (b : ℕ → R) :
     finUnitUpperBidiag d b = leadingPrincipal (unitUpperBidiag b) d := by rfl
 
 @[simp] theorem finUnitUpperBidiag_apply [Zero R] [One R] (d : ℕ) (b : ℕ → R) (i j : Fin d) :
-    finUnitUpperBidiag d b i j = unitUpperBidiag b i.1 j.1 := by rfl
+    finUnitUpperBidiag d b i j = unitUpperBidiag b i.val j.val := by rfl
 
 end Constructors
 
@@ -439,7 +445,7 @@ theorem leadingPrincipal_infOne [Zero R] [One R] (d : ℕ) :
 
 /-- Leading `d × d` principal submatrix of `Matrix.infDiag diag`. -/
 theorem leadingPrincipal_infDiag [Zero R] (diag : ℕ → R) (d : ℕ) :
-    leadingPrincipal (infDiag diag) d = diagonal (fun k : Fin d ↦ diag k.1) := by
+    leadingPrincipal (infDiag diag) d = diagonal (fun k : Fin d ↦ diag k.val) := by
   ext i j
   by_cases h : i = j
   · subst h; simp
@@ -491,7 +497,7 @@ theorem infRevProd_apply_zero_diag_semiring [Semiring R] :
     ∀ {m : ℕ} {U : Fin m → ℕ → ℕ → R},
       (∀ k, IsInfUpperBidiagonal (U k)) →
       infRevProd U 0 m =
-        (List.ofFn fun k : Fin m ↦ U ⟨m - 1 - k.1, by omega⟩ k.1 (k.1 + 1)).prod
+        (List.ofFn fun k : Fin m ↦ U ⟨m - 1 - k.val, by omega⟩ k.val (k.val + 1)).prod
   | 0, _, _ => by simp [infRevProd_zero]
   | m + 1, U, hU => by
       have hband : IsInfBanded 0 m (infRevProd fun k ↦ U k.succ) := by
@@ -503,10 +509,10 @@ theorem infRevProd_apply_zero_diag_semiring [Semiring R] :
         simp only [Fin.val_castSucc, Fin.val_last]
         have hhead : (⟨m + 1 - 1 - m, by omega⟩ : Fin (m + 1)) = 0 := Fin.ext (by simp)
         have htail :
-            (fun k : Fin m ↦ U (Fin.succ ⟨m - 1 - k.1, by omega⟩) k.1 (k.1 + 1)) =
-              (fun i : Fin m ↦ U ⟨m + 1 - 1 - i.1, by omega⟩ i.1 (i.1 + 1)) := by
+            (fun k : Fin m ↦ U (Fin.succ ⟨m - 1 - k.val, by omega⟩) k.val (k.val + 1)) =
+              (fun i : Fin m ↦ U ⟨m + 1 - 1 - i.val, by omega⟩ i.val (i.val + 1)) := by
           funext k
-          exact congrArg (fun idx ↦ U idx k.1 (k.1 + 1)) (Fin.ext (by simp; omega))
+          exact congrArg (fun idx ↦ U idx k.val (k.val + 1)) (Fin.ext (by simp; omega))
         rw [hhead, htail]
       · intro k hk hkm
         rw [mem_range] at hk
@@ -522,7 +528,7 @@ commutative semiring equals `∏ k : Fin m, U k (m - 1 - k.1) (m - k.1)`. -/
 theorem infRevProd_apply_zero_diag [CommSemiring R] :
     ∀ {m : ℕ} {U : Fin m → ℕ → ℕ → R},
       (∀ k, IsInfUpperBidiagonal (U k)) →
-      infRevProd U 0 m = ∏ k : Fin m, U k (m - 1 - k.1) (m - k.1)
+      infRevProd U 0 m = ∏ k : Fin m, U k (m - 1 - k.val) (m - k.val)
   | 0, _, _ => by simp [infRevProd_zero]
   | m + 1, U, hU => by
       have hband : IsInfBanded 0 m (infRevProd fun k ↦ U k.succ) := by
@@ -534,8 +540,8 @@ theorem infRevProd_apply_zero_diag [CommSemiring R] :
         congr 1
         refine prod_congr rfl fun k _ ↦ ?_
         simp only [Fin.val_succ]
-        rw [show m - 1 - k.1 = m - (k.1 + 1) by omega,
-          show m - k.1 = m + 1 - (k.1 + 1) by omega]
+        rw [show m - 1 - k.val = m - (k.val + 1) by omega,
+          show m - k.val = m + 1 - (k.val + 1) by omega]
       · intro k hk hkm
         rw [mem_range] at hk
         by_cases hkm' : k = m + 1
@@ -568,7 +574,7 @@ written as the ordered list product `L_0 * ⋯ * L_{m-1}`. -/
 theorem infProd_apply_diag_zero_semiring [Semiring R] :
     ∀ {m : ℕ} {L : Fin m → ℕ → ℕ → R},
       (∀ k, IsInfLowerBidiagonal (L k)) →
-      infProd L m 0 = (List.ofFn fun k : Fin m ↦ L k (m - k.1) (m - 1 - k.1)).prod
+      infProd L m 0 = (List.ofFn fun k : Fin m ↦ L k (m - k.val) (m - 1 - k.val)).prod
   | 0, _, _ => by simp [infProd_zero]
   | m + 1, L, hL => by
       have hband : IsInfBanded m 0 (infProd fun k ↦ L k.succ) := by
@@ -578,12 +584,12 @@ theorem infProd_apply_diag_zero_semiring [Semiring R] :
       · rw [infProd_apply_diag_zero_semiring (fun k ↦ hL k.succ), List.ofFn_succ, List.prod_cons]
         simp only [Fin.val_zero, Nat.sub_zero, Nat.add_sub_cancel]
         have htail :
-            (fun k : Fin m ↦ L k.succ (m - k.1) (m - 1 - k.1)) =
-              (fun i : Fin m ↦ L i.succ (m + 1 - i.succ.1) (m - i.succ.1)) := by
+            (fun k : Fin m ↦ L k.succ (m - k.val) (m - 1 - k.val)) =
+              (fun i : Fin m ↦ L i.succ (m + 1 - i.succ.val) (m - i.succ.val)) := by
           funext k
           simp only [Fin.val_succ]
-          rw [show m + 1 - (k.1 + 1) = m - k.1 by omega,
-            show m - 1 - k.1 = m - (k.1 + 1) by omega]
+          rw [show m + 1 - (k.val + 1) = m - k.val by omega,
+            show m - 1 - k.val = m - (k.val + 1) by omega]
         rw [htail]
       · intro k hk hkm
         rw [mem_range] at hk
@@ -598,7 +604,7 @@ theorem infProd_apply_diag_zero_semiring [Semiring R] :
 semiring equals `∏ k : Fin m, L k (m - k.1) (m - 1 - k.1)`. -/
 theorem infProd_apply_diag_zero [CommSemiring R] {m : ℕ} {L : Fin m → ℕ → ℕ → R}
     (hL : ∀ k, IsInfLowerBidiagonal (L k)) :
-    infProd L m 0 = ∏ k : Fin m, L k (m - k.1) (m - 1 - k.1) :=
+    infProd L m 0 = ∏ k : Fin m, L k (m - k.val) (m - 1 - k.val) :=
   (infProd_apply_diag_zero_semiring hL).trans List.prod_ofFn
 
 end IteratedProducts
@@ -731,11 +737,11 @@ theorem normFactorTriple_eq_of_hasGaussBorel {K : Type*} [Field K] {T L U : ℕ 
 private lemma leadingPrincipal_det_of_infLDU {R : Type*} [CommRing R] {L U T : ℕ → ℕ → R}
     {d : ℕ → R} (hL : IsInfUnitLowerTriangular L) (hU : IsInfUnitUpperTriangular U)
     (hT : T = infMul L (infMul (infDiag d) U)) (N : ℕ) :
-    (leadingPrincipal T N).det = ∏ k : Fin N, d k.1 := by
+    (leadingPrincipal T N).det = ∏ k : Fin N, d k.val := by
   rw [hT, leadingPrincipal_infMul_of_lower hL.1 _ N, leadingPrincipal_infMul_of_upper _ hU.1 N,
     leadingPrincipal_infDiag, det_mul, det_mul,
-    det_of_isLowerTriangular (leadingPrincipal L N) (fun i j hij ↦ hL.1 i.1 j.1 hij),
-    det_of_isUpperTriangular (M := leadingPrincipal U N) (fun i j hji ↦ hU.1 i.1 j.1 hji),
+    det_of_isLowerTriangular (leadingPrincipal L N) (fun i j hij ↦ hL.1 i.val j.val hij),
+    det_of_isUpperTriangular (M := leadingPrincipal U N) (fun i j hji ↦ hU.1 i.val j.val hji),
     det_diagonal]
   simp [hL.2, hU.2]
 
@@ -746,7 +752,7 @@ theorem hasGaussBorel_of_isInfNormalizedLDU {K : Type*} [Field K] [PartialOrder 
   rcases (isInfNormalizedLDU_def L D U T).mp h with ⟨hL, ⟨d, hd, rfl⟩, hU, hT⟩
   intro N
   rw [leadingPrincipal_det_of_infLDU hL hU hT N]
-  exact prod_ne_zero_iff.mpr fun k _ ↦ (hd k.1).ne'
+  exact prod_ne_zero_iff.mpr fun k _ ↦ (hd k.val).ne'
 
 /-- Any normalized LDU decomposition `T = L D U` coincides with the canonical Gauss–Borel factors
 `(normFactorL T, normFactorD T, normFactorU T)`. -/
@@ -793,7 +799,7 @@ theorem altSignInf_def (R : Type*) [Ring R] :
 
 /-- Leading `d × d` principal submatrix of `Matrix.altSignInf R`. -/
 theorem leadingPrincipal_altSignInf (R : Type*) [Ring R] (d : ℕ) :
-    leadingPrincipal (altSignInf R) d = diagonal fun k : Fin d ↦ (-1 : R) ^ k.1 :=
+    leadingPrincipal (altSignInf R) d = diagonal fun k : Fin d ↦ (-1 : R) ^ k.val :=
   leadingPrincipal_infDiag _ d
 
 /-- Signed triangular inverse `Σ L⁻¹ Σ` for a semi-infinite unit lower triangular matrix `L`. -/

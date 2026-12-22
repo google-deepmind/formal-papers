@@ -48,6 +48,11 @@ vector-valued composite closed Newton–Cotes operator `Quadrature.compositeNewt
   `Quadrature.compositeNewtonCotes_one_sq_unit_ne`: composite closed Newton–Cotes operator,
   algebraic API, bridges to composite trapezoidal and Simpson rules, and degree-`Q` polynomial
   exactness with sharpness witness.
+
+## References
+
+* A. H. Nzokem, *Enhanced Fractional Fourier Transform (FRFT) scheme based on closed
+  Newton-Cotes rules*, arXiv:2311.16379 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -3,8 +3,8 @@ module
 public import PaperLib.NumberTheory.LSeries.DirichletBeta.Values
 public import PaperLib.NumberTheory.LSeries.HurwitzLerchZeta
 
-import PaperLib.Analysis.SpecialFunctions.TangentSeries
-import Mathlib.NumberTheory.Harmonic.ZetaAsymp
+import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # The Dirichlet Lambda Function and Hurwitz–Lerch Half-Shift Specializations
@@ -44,6 +44,12 @@ and their binary unification for $\varepsilon \in \{0, 1\}$.
   `DirichletLambda.hurwitzLerchZeta_binary_nat_im`: half-shift specializations of
   `hurwitzLerchZeta` at $a = 1/2$ to `PaperLib.DirichletBeta.dirichletBeta` and `riemannZeta`,
   their real-axis real and imaginary parts for $\sigma > 1$, and binary parameter evaluations.
+
+## References
+
+* Luc Ramsès Talla Waffo, *Dirichlet Beta Analogues, Sign Alternation, and Lerch Unification of
+  Hyperbolic and Logarithmic Tangent Integrals*, arXiv:2608.27717 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -83,64 +89,19 @@ theorem dirichletLambdaTerm_def (s : ℂ) (j : ℕ) :
 theorem dirichletLambdaTerm_zero (s : ℂ) : dirichletLambdaTerm s 0 = 1 := by
   simp [dirichletLambdaTerm_def]
 
-private lemma norm_one_div_nat_add_one_cpow (s : ℂ) (n : ℕ) :
-    ‖(1 : ℂ) / ((n : ℂ) + 1) ^ s‖ = 1 / (n + 1 : ℝ) ^ s.re := by
-  have hn : 0 < (n + 1 : ℝ) := by positivity
-  rw [norm_div, norm_one, show ((n : ℂ) + 1) = ((n + 1 : ℝ) : ℂ) by push_cast; rfl,
-    norm_cpow_eq_rpow_re_of_pos hn]
-
-private lemma summable_one_div_nat_add_one_cpow {s : ℂ} (hs : 1 < s.re) :
-    Summable (fun n : ℕ ↦ (1 : ℂ) / ((n : ℂ) + 1) ^ s) := by
-  refine Summable.of_norm ?_
-  have hreal : Summable (fun n : ℕ ↦ 1 / (n + 1 : ℝ) ^ s.re) := by
-    simp_rw [← Nat.cast_add_one]
-    exact (summable_nat_add_iff (f := fun n : ℕ ↦ 1 / (n : ℝ) ^ s.re) 1).mpr
-      (Real.summable_one_div_nat_rpow.mpr hs)
-  exact hreal.congr fun n ↦ (norm_one_div_nat_add_one_cpow s n).symm
-
-/-- On the half-plane $\mathrm{Re}(s) > 1$, the odd-reciprocal series `dirichletLambdaTerm s` is
-summable (converges absolutely). -/
-theorem summable_dirichletLambdaTerm {s : ℂ} (hs : 1 < s.re) :
-    Summable (dirichletLambdaTerm s) := by
-  have hinj : Function.Injective (fun j : ℕ ↦ 2 * j) := fun a b hab ↦ by
-    dsimp at hab
-    omega
-  refine ((summable_one_div_nat_add_one_cpow hs).comp_injective hinj).congr fun j ↦ ?_
-  dsimp only [Function.comp_apply]
-  rw [dirichletLambdaTerm_def, Nat.cast_mul, Nat.cast_ofNat]
-
-private lemma one_div_two_mul_add_two_cpow (s : ℂ) (j : ℕ) :
-    (1 : ℂ) / (2 * (j : ℂ) + 2) ^ s = (2 : ℂ) ^ (-s) * (1 / ((j : ℂ) + 1) ^ s) := by
-  have h1 : (2 * (j : ℂ) + 2 : ℂ) = (2 : ℝ) * ((j + 1 : ℝ) : ℂ) := by push_cast; ring
-  have hj : 0 ≤ (j + 1 : ℝ) := by positivity
-  rw [h1, mul_cpow_ofReal_nonneg zero_le_two hj s, ofReal_ofNat,
-    show ((j + 1 : ℝ) : ℂ) = (j : ℂ) + 1 by push_cast; rfl, cpow_neg]
-  ring
-
 /-- On the half-plane $\mathrm{Re}(s) > 1$, the odd-reciprocal Dirichlet series
 $\sum_{j=0}^{\infty} \frac{1}{(2j + 1)^s}$ has unconditional sum `dirichletLambda s`. -/
 theorem hasSum_dirichletLambda {s : ℂ} (hs : 1 < s.re) :
     HasSum (dirichletLambdaTerm s) (dirichletLambda s) := by
-  have hzeta : HasSum (fun n : ℕ ↦ (1 : ℂ) / ((n : ℂ) + 1) ^ s) (riemannZeta s) := by
-    rw [zeta_eq_tsum_one_div_nat_add_one_cpow hs]
-    exact (summable_one_div_nat_add_one_cpow hs).hasSum
-  have heven : HasSum (fun j : ℕ ↦ (1 : ℂ) / (((2 * j : ℕ) : ℂ) + 1) ^ s)
-      (∑' j : ℕ, dirichletLambdaTerm s j) := by
-    refine (summable_dirichletLambdaTerm hs).hasSum.congr_fun fun j ↦ ?_
-    rw [dirichletLambdaTerm_def, Nat.cast_mul, Nat.cast_ofNat]
-  have hodd : HasSum (fun j : ℕ ↦ (1 : ℂ) / (((2 * j + 1 : ℕ) : ℂ) + 1) ^ s)
-      ((2 : ℂ) ^ (-s) * riemannZeta s) := by
-    refine (hzeta.mul_left ((2 : ℂ) ^ (-s))).congr_fun fun j ↦ ?_
-    have hcast : (((2 * j + 1 : ℕ) : ℂ) + 1) = 2 * (j : ℂ) + 2 := by push_cast; ring
-    rw [hcast, one_div_two_mul_add_two_cpow]
-  have hsum_eq : (∑' j : ℕ, dirichletLambdaTerm s j) + (2 : ℂ) ^ (-s) * riemannZeta s =
-      riemannZeta s :=
-    (heven.even_add_odd hodd).unique hzeta
-  have htsum : (∑' j : ℕ, dirichletLambdaTerm s j) = dirichletLambda s := by
-    rw [dirichletLambda_def]
-    linear_combination hsum_eq
-  rw [← htsum]
-  exact (summable_dirichletLambdaTerm hs).hasSum
+  rw [dirichletLambda_def]
+  refine (TauCeti.hasSum_two_mul_add_one_cpow_neg_riemannZeta hs).congr_fun fun j ↦ ?_
+  rw [dirichletLambdaTerm_def, cpow_neg, one_div]
+
+/-- On the half-plane $\mathrm{Re}(s) > 1$, the odd-reciprocal series `dirichletLambdaTerm s` is
+summable (converges absolutely). -/
+theorem summable_dirichletLambdaTerm {s : ℂ} (hs : 1 < s.re) :
+    Summable (dirichletLambdaTerm s) :=
+  (hasSum_dirichletLambda hs).summable
 
 /-- On the half-plane $\mathrm{Re}(s) > 1$,
 $\sum_{j=0}^{\infty} \frac{1}{(2j + 1)^s} = \lambda(s)$. -/
@@ -149,9 +110,7 @@ theorem tsum_dirichletLambda {s : ℂ} (hs : 1 < s.re) :
   simpa [dirichletLambdaTerm_def] using (hasSum_dirichletLambda hs).tsum_eq
 
 private lemma riemannZeta_ofReal_im (σ : ℝ) : (riemannZeta (σ : ℂ)).im = 0 := by
-  have h := riemannZeta_conj (σ : ℂ)
-  rw [conj_ofReal] at h
-  exact conj_eq_iff_im.mp h.symm
+  simpa using (congrArg Complex.im (TauCeti.ofReal_riemannZeta_ofReal_re σ)).symm
 
 private lemma one_sub_two_cpow_neg_ofReal (σ : ℝ) :
     (1 : ℂ) - (2 : ℂ) ^ (-(σ : ℂ)) = (((1 - (2 : ℝ) ^ (-σ) : ℝ) : ℂ)) := by
@@ -174,7 +133,7 @@ theorem dirichletLambda_pos_of_one_lt {σ : ℝ} (hσ : 1 < σ) :
   rw [dirichletLambda_ofReal_re]
   have hpow : (2 : ℝ) ^ (-σ) < 1 :=
     Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
-  exact mul_pos (sub_pos.mpr hpow) (Real.riemannZeta_re_pos_of_one_lt hσ)
+  exact mul_pos (sub_pos.mpr hpow) (riemannZeta_re_pos_of_one_lt hσ)
 
 end DefinitionAndSeries
 
@@ -191,10 +150,10 @@ theorem forall_add_one_half_ne_zero (n : ℕ) : (n : ℂ) + (1 / 2 : ℂ) ≠ 0 
 private lemma two_mul_add_one_cpow_eq (s : ℂ) (n : ℕ) :
     (2 * (n : ℂ) + 1) ^ s = ((n : ℂ) + (1 / 2 : ℂ)) ^ s * (2 : ℂ) ^ s := by
   have ha : (0 : ℝ) ≤ (n : ℝ) + 1 / 2 := by positivity
-  have hmul : (2 * (n : ℂ) + 1 : ℂ) = (((n : ℝ) + 1 / 2 : ℝ) : ℂ) * ((2 : ℝ) : ℂ) := by
+  have hmul : (2 * (n : ℂ) + 1 : ℂ) = (((n : ℝ) + 1 / 2 : ℝ) : ℂ) * (2 : ℂ) := by
     push_cast
     ring
-  rw [hmul, mul_cpow_ofReal_nonneg ha zero_le_two s]
+  rw [hmul, ofReal_mul_cpow ha]
   push_cast
   rfl
 

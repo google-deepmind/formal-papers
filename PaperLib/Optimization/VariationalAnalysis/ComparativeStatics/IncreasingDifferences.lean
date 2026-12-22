@@ -115,6 +115,9 @@ Milgrom–Shannon 1994; Sundaram 1996; Davey–Priestley 2002), verified under s
   Princeton University Press, 1998.
 * B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*,
   2nd ed., Cambridge University Press, 2002.
+* Pedro Cesar Lopes Gerum, Jiong Liu, Ellen Bernal Cavalheiro, Luiz Felipe Martins, Matteo
+  Giaretti, *Dynamic Driver Allocation Under Latent Demand Regimes: Indexability of a Partially
+  Observed Markov Decision Process*, arXiv:2607.06816 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

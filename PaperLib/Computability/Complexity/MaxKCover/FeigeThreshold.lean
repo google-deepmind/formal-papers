@@ -52,6 +52,11 @@ approximation-preserving reductions.
   `not_exists_polyTime_distinctSets_maxKCover_approx_of_not_pEqNP`,
   `pEqNP_of_approxPreserving_polyTime_reduction`,
   `not_exists_polyTime_approx_of_approxPreserving_reduction`.
+
+## References
+
+* Marina Drygala, Silvio Lattanzi, Andreas Maggiori, Miltiadis Stouras, Ola Svensson, et al.,
+  *Data-Driven Solution Portfolios*, arXiv:2412.00717 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +140,7 @@ private lemma pgetD_ft {α αΓ : Type} {ea : α → List αΓ} {f : α → List
   (hf.prodMk hg).comp computableInPolyTime_list_getD
 
 private lemma flatMap_finRange_eq_range_ft {β : Type*} (n : ℕ) (f : Fin n → List β)
-    (g : ℕ → List β) (h : ∀ i : Fin n, f i = g i.1) :
+    (g : ℕ → List β) (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun _ _ _ ↦ by simp
@@ -143,7 +148,7 @@ private lemma flatMap_finRange_eq_range_ft {β : Type*} (n : ℕ) (f : Fin n →
   exact List.flatMap_congr fun i _ ↦ h i
 
 private lemma map_finRange_eq_range_ft {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun _ _ _ ↦ by simp
@@ -159,7 +164,7 @@ private def resMaxKCover (H : SetCoverInstance) (k : ℕ)
 
 private def resSelectedSets (alg : MaxKCoverInstance → Finset ℕ) (H : SetCoverInstance) (k : ℕ)
     (U : Finset (Fin H.numElems)) : Finset (Fin H.numSets) :=
-  Finset.univ.filter fun j : Fin H.numSets ↦ j.1 ∈ alg (resMaxKCover H k U)
+  Finset.univ.filter fun j : Fin H.numSets ↦ j.val ∈ alg (resMaxKCover H k U)
 
 private def resCoverStep (alg : MaxKCoverInstance → Finset ℕ) (H : SetCoverInstance) (k : ℕ)
     (U : Finset (Fin H.numElems)) : Finset (Fin H.numElems) :=
@@ -186,7 +191,7 @@ private lemma opt_resMaxKCover_eq {H : SetCoverInstance} {k : ℕ} {C : Finset (
       rw [MaxKCoverInstance.isFeasible_iff]
       refine ⟨fun i hi ↦ ?_, Finset.card_image_le.trans hcard⟩
       rcases Finset.mem_image.mp hi with ⟨j, _, rfl⟩
-      exact j.2
+      exact j.isLt
     have hsub : Finset.univ \ U ⊆ (resMaxKCover H k U).coverSet Jstar := by
       intro v hv
       have hvU : v ∉ U := (Finset.mem_sdiff.mp hv).2
@@ -308,7 +313,7 @@ private lemma minCoverSize_le_of_resCoverIter_eq_univ {alg : MaxKCoverInstance �
   exact (H.minCoverSize_le_card hcov).trans hC_card
 
 private def boolToCovered (n : ℕ) (state : List Bool) : Finset (Fin n) :=
-  Finset.univ.filter fun v : Fin n ↦ state.getD v.1 false = true
+  Finset.univ.filter fun v : Fin n ↦ state.getD v.val false = true
 
 private def resBitStep (alg : MaxKCoverInstance → Finset ℕ) (H : SetCoverInstance) (k : ℕ)
     (state : List Bool) : List Bool :=
@@ -320,17 +325,17 @@ private def resBitStep (alg : MaxKCoverInstance → Finset ℕ) (H : SetCoverIns
 
 private lemma resBitStep_spec (alg : MaxKCoverInstance → Finset ℕ) (H : SetCoverInstance) (k : ℕ)
     (state : List Bool) (U : Finset (Fin H.numElems))
-    (hU : ∀ v : Fin H.numElems, state.getD v.1 false = decide (v ∈ U)) :
+    (hU : ∀ v : Fin H.numElems, state.getD v.val false = decide (v ∈ U)) :
     (resBitStep alg H k state).length = H.numElems ∧
       ∀ v : Fin H.numElems,
-        (resBitStep alg H k state).getD v.1 false = decide (v ∈ resCoverStep alg H k U) := by
+        (resBitStep alg H k state).getD v.val false = decide (v ∈ resCoverStep alg H k U) := by
   have hcov_eq : boolToCovered H.numElems state = U := by
     ext v
     simp only [boolToCovered, Finset.mem_filter, Finset.mem_univ, true_and, hU v,
       decide_eq_true_eq]
   refine ⟨by simp [resBitStep], fun v ↦ ?_⟩
   rw [resBitStep, hcov_eq, List.getD_eq_getElem?_getD,
-    List.getElem?_eq_getElem (by simp only [List.length_map, List.length_range]; exact v.2)]
+    List.getElem?_eq_getElem (by simp only [List.length_map, List.length_range]; exact v.isLt)]
   simp only [List.getElem_map, List.getElem_range, Option.getD_some, hU v]
   apply Bool.eq_iff_iff.mpr
   simp only [Bool.or_eq_true, decide_eq_true_eq, List.any_eq_true, List.mem_range,
@@ -343,7 +348,7 @@ private lemma resBitStep_spec (alg : MaxKCoverInstance → Finset ℕ) (H : SetC
     rw [setCoverBits_getD_entry H ⟨j, hj⟩ v, decide_eq_true_eq] at hbit
     exact ⟨⟨j, hj⟩, hJget, hbit⟩
   · rintro ⟨j, hjJ, hvj⟩
-    refine ⟨j.1, j.2, ?_, ?_⟩
+    refine ⟨j.val, j.isLt, ?_, ?_⟩
     · rw [getD_encodeFinsetNat, decide_eq_true_eq]
       exact hjJ
     · rw [setCoverBits_getD_entry H j v, decide_eq_true_eq]
@@ -366,7 +371,7 @@ private lemma iterUnary_resBitStep_spec (alg : MaxKCoverInstance → Finset ℕ)
       fun y ↦ List.replicate y.1.1.numElems false
     (iterUnary step init x t).length = x.1.1.numElems ∧
       ∀ v : Fin x.1.1.numElems,
-        (iterUnary step init x t).getD v.1 false =
+        (iterUnary step init x t).getD v.val false =
           decide (v ∈ resCoverIter alg x.1.1 x.1.2 t) := by
   dsimp only
   induction t with
@@ -374,7 +379,7 @@ private lemma iterUnary_resBitStep_spec (alg : MaxKCoverInstance → Finset ℕ)
     rw [iterUnary_zero]
     refine ⟨List.length_replicate, fun v ↦ ?_⟩
     have hv0 : v ∉ resCoverIter alg x.1.1 x.1.2 0 := Finset.notMem_empty v
-    simp [hv0, List.getD_eq_getElem?_getD, v.2]
+    simp [hv0, List.getD_eq_getElem?_getD, v.isLt]
   | succ t ih =>
     rw [iterUnary_succ]
     have hstep_eq : resCoverIter alg x.1.1 x.1.2 (t + 1) =
@@ -391,7 +396,7 @@ private lemma resLoopDecide_eq_true_iff (alg : MaxKCoverInstance → Finset ℕ)
   rw [List.all_eq_true, Finset.eq_univ_iff_forall]
   constructor
   · intro hall v
-    have hv := hall v.1 (List.mem_range.mpr v.2)
+    have hv := hall v.val (List.mem_range.mpr v.isLt)
     rwa [hspec v, decide_eq_true_eq] at hv
   · intro hall v hv
     have hv' : v < H.numElems := List.mem_range.mp hv
@@ -446,10 +451,10 @@ private lemma computableInPolyTime_resMaxKCover :
   refine flatMap_finRange_eq_range_ft H.numSets _ _ fun j ↦ ?_
   refine map_finRange_eq_range_ft H.numElems _ _ fun v ↦ ?_
   change decide (v ∈ H.sets j \ boolToCovered H.numElems st) =
-    ((setCoverBits H).getD (j.1 * H.numElems + v.1) false && !(st.getD v.1 false))
+    ((setCoverBits H).getD (j.val * H.numElems + v.val) false && !(st.getD v.val false))
   rw [setCoverBits_getD_entry H j v]
   simp only [boolToCovered, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and]
-  cases h1 : decide (v ∈ H.sets j) <;> cases h2 : st.getD v.1 false <;> simp_all
+  cases h1 : decide (v ∈ H.sets j) <;> cases h2 : st.getD v.val false <;> simp_all
 
 private lemma computableInPolyTime_resLoopDecide {alg : MaxKCoverInstance → Finset ℕ}
     (hpoly : ComputableInPolyTime encodeMaxKCover encodeFinsetNat alg) :

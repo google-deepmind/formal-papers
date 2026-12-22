@@ -58,6 +58,11 @@ at `Optimization.secantPowerRate m`; and positive/sharpness witnesses.
 - **Witnesses**: `Optimization.secantConvergence_sq_sub_one_witness`,
   `Optimization.secantConvergence_neg_sqrt_sharpness`,
   `Optimization.secantPowerRate_two_eq_inv_goldenRatio`.
+
+## References
+
+* Deborah Hendrych, Sebastian Pokutta, Mathieu Besançon, David Martínez-Rubio, *Secant Line
+  Search for Frank-Wolfe Algorithms*, arXiv:2501.18775 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

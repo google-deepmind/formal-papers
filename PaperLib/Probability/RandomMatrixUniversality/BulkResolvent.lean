@@ -7,6 +7,7 @@ public import PaperLib.Probability.RandomMatrixUniversality.WignerEnsemble
 import PaperLib.Probability.RandomMatrixUniversality.LocalSemicircleLaw
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
@@ -60,11 +61,8 @@ private abbrev pMin2 (A : Matrix n n ℂ) (i j : n) : Matrix (MIdx2 n i j) (MIdx
 
 /-- Splitting a finite sum over `n` into the `i`-th term and the complement `{a : n // a ≠ i}`. -/
 theorem sum_compl_add {M : Type*} [AddCommMonoid M] (i : n) (f : n → M) :
-    f i + ∑ j : {a : n // a ≠ i}, f j.1 = ∑ x, f x := by
-  rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ i)]
-  exact congrArg (f i + ·) (Finset.sum_bij (fun (j : {a : n // a ≠ i}) _ ↦ j.1)
-    (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
-    (fun b hb ↦ ⟨⟨b, (Finset.mem_erase.mp hb).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl))
+    f i + ∑ j : {a : n // a ≠ i}, f j.val = ∑ x, f x :=
+  (Fintype.sum_eq_add_sum_subtype_ne f i).symm
 
 /-- Entrywise `1 / Im z` bound for the resolvent of a Hermitian matrix. -/
 theorem norm_inv_sub_smul_one_apply_le_inv_im (hA : A.IsHermitian) {z : ℂ} (hz : 0 < z.im)
@@ -78,9 +76,9 @@ theorem norm_inv_sub_smul_one_apply_le_inv_im (hA : A.IsHermitian) {z : ℂ} (hz
 `R i j = -R i i * ∑_{k ≠ i} A i k * R⁽ⁱ⁾ k j`. -/
 theorem inv_sub_smul_one_apply_offDiag_row (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (i : n)
     (j : {a : n // a ≠ i}) :
-    (A - z • 1)⁻¹ i j.1 =
+    (A - z • 1)⁻¹ i j.val =
       -(A - z • 1)⁻¹ i i * ∑ k : {a : n // a ≠ i},
-        A i k.1 * ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ k j := by
+        A i k.val * ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ k j := by
   have hsub : pMin (A - z • 1) i = pMin A i - z • 1 := by
     ext a b; simp [pMin, Matrix.one_apply, Subtype.ext_iff]
   have hu := (isUnit_iff_isUnit_det _).mp (hA.isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz))
@@ -91,20 +89,21 @@ theorem inv_sub_smul_one_apply_offDiag_row (hA : A.IsHermitian) {z : ℂ} (hz : 
   have hmul_left : (A - z • 1)⁻¹ * (A - z • 1) = 1 := Matrix.nonsing_inv_mul _ hu
   let R := (A - z • 1)⁻¹
   let R' := (pMin A i - z • 1)⁻¹
-  have hsys : (fun l : MIdx n i ↦ R i l.1) ᵥ* pMin (A - z • 1) i =
-      -(R i i • fun m : MIdx n i ↦ A i m.1) := by
+  have hsys : (fun l : MIdx n i ↦ R i l.val) ᵥ* pMin (A - z • 1) i =
+      -(R i i • fun m : MIdx n i ↦ A i m.val) := by
     ext m
-    have hm := congrFun (congrFun hmul_left i) m.1
+    have hm := congrFun (congrFun hmul_left i) m.val
     rw [Matrix.mul_apply, ← sum_compl_add i,
-      show (A - z • 1) i m.1 = A i m.1 by simp [m.2.symm],
-      show (1 : Matrix n n ℂ) i m.1 = 0 by simp [m.2.symm]] at hm
-    change ∑ l : MIdx n i, R i l.1 * (A - z • 1) l.1 m.1 = -(R i i * A i m.1)
+      show (A - z • 1) i m.val = A i m.val by simp [m.property.symm],
+      show (1 : Matrix n n ℂ) i m.val = 0 by simp [m.property.symm]] at hm
+    change ∑ l : MIdx n i, R i l.val * (A - z • 1) l.val m.val = -(R i i * A i m.val)
     linear_combination hm
-  have hrow : (fun l : MIdx n i ↦ R i l.1) = -(R i i • ((fun m : MIdx n i ↦ A i m.1) ᵥ* R')) := by
-    calc (fun l : MIdx n i ↦ R i l.1)
-        = (fun l ↦ R i l.1) ᵥ* (pMin (A - z • 1) i * R') := by rw [hinv_right, vecMul_one]
-      _ = ((fun l ↦ R i l.1) ᵥ* pMin (A - z • 1) i) ᵥ* R' := (vecMul_vecMul _ _ _).symm
-      _ = -(R i i • ((fun m : MIdx n i ↦ A i m.1) ᵥ* R')) := by rw [hsys, neg_vecMul, smul_vecMul]
+  have hrow : (fun l : MIdx n i ↦ R i l.val) =
+      -(R i i • ((fun m : MIdx n i ↦ A i m.val) ᵥ* R')) := by
+    calc (fun l : MIdx n i ↦ R i l.val)
+        = (fun l ↦ R i l.val) ᵥ* (pMin (A - z • 1) i * R') := by rw [hinv_right, vecMul_one]
+      _ = ((fun l ↦ R i l.val) ᵥ* pMin (A - z • 1) i) ᵥ* R' := (vecMul_vecMul _ _ _).symm
+      _ = -(R i i • ((fun m : MIdx n i ↦ A i m.val) ᵥ* R')) := by rw [hsys, neg_vecMul, smul_vecMul]
   have hj := congrFun hrow j
   simpa only [Pi.neg_apply, Pi.smul_apply, smul_eq_mul, vecMul, dotProduct, neg_mul] using hj
 
@@ -112,13 +111,13 @@ theorem inv_sub_smul_one_apply_offDiag_row (hA : A.IsHermitian) {z : ℂ} (hz : 
 `R j i = -R i i * ∑_{k ≠ i} R⁽ⁱ⁾ j k * A k i`. -/
 theorem inv_sub_smul_one_apply_offDiag_col (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (i : n)
     (j : {a : n // a ≠ i}) :
-    (A - z • 1)⁻¹ j.1 i =
+    (A - z • 1)⁻¹ j.val i =
       -(A - z • 1)⁻¹ i i * ∑ k : {a : n // a ≠ i},
-        ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j k * A k.1 i := by
+        ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j k * A k.val i := by
   have hzc : (conj z).im ≠ 0 := by simpa using hz
   have hrow := hA.inv_sub_smul_one_apply_offDiag_row hzc i j
-  have h1 : (A - z • 1)⁻¹ j.1 i = conj ((A - conj z • 1)⁻¹ i j.1) := by
-    have hc := congrFun (congrFun (hA.conjTranspose_inv_sub_smul_one (conj z)) j.1) i
+  have h1 : (A - z • 1)⁻¹ j.val i = conj ((A - conj z • 1)⁻¹ i j.val) := by
+    have hc := congrFun (congrFun (hA.conjTranspose_inv_sub_smul_one (conj z)) j.val) i
     simpa only [conjTranspose_apply, conj_conj, Complex.star_def] using hc.symm
   have h2 : (A - z • 1)⁻¹ i i = conj ((A - conj z • 1)⁻¹ i i) := by
     have hc := congrFun (congrFun (hA.conjTranspose_inv_sub_smul_one (conj z)) i) i
@@ -133,15 +132,15 @@ theorem inv_sub_smul_one_apply_offDiag_col (hA : A.IsHermitian) {z : ℂ} (hz : 
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [map_mul, mul_comm, ← h3 k]
   congr 1
-  simpa [Complex.star_def] using hA.apply k.1 i
+  simpa [Complex.star_def] using hA.apply k.val i
 
 /-- **Rank-one minor resolvent difference:**
 `R j k - R⁽ⁱ⁾ j k = R j i * R i k / R i i`. -/
 theorem inv_sub_smul_one_apply_sub_minor_eq (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (i : n)
     (j k : {a : n // a ≠ i}) :
-    (A - z • 1)⁻¹ j.1 k.1 -
+    (A - z • 1)⁻¹ j.val k.val -
         ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j k =
-      (A - z • 1)⁻¹ j.1 i * (A - z • 1)⁻¹ i k.1 / (A - z • 1)⁻¹ i i := by
+      (A - z • 1)⁻¹ j.val i * (A - z • 1)⁻¹ i k.val / (A - z • 1)⁻¹ i i := by
   have hRii_ne : (A - z • 1)⁻¹ i i ≠ 0 := by
     rcases lt_or_gt_of_ne hz with hneg | hpos
     · have him := hA.im_inv_sub_smul_one_apply_self_pos (z := conj z)
@@ -153,16 +152,16 @@ theorem inv_sub_smul_one_apply_sub_minor_eq (hA : A.IsHermitian) {z : ℂ} (hz :
   have hmin := hA.inv_sub_smul_one_apply_minor hz i j k
   have hcol := hA.inv_sub_smul_one_apply_offDiag_col hz i j
   have hrow := hA.inv_sub_smul_one_apply_offDiag_row hz i k
-  have hrow_star : (star (fun a : MIdx n i ↦ A a.1 i) ᵥ* (pMin A i - z • 1)⁻¹) k =
-      ∑ l : MIdx n i, A i l.1 * (pMin A i - z • 1)⁻¹ l k := by
+  have hrow_star : (star (fun a : MIdx n i ↦ A a.val i) ᵥ* (pMin A i - z • 1)⁻¹) k =
+      ∑ l : MIdx n i, A i l.val * (pMin A i - z • 1)⁻¹ l k := by
     simp only [vecMul, dotProduct, Pi.star_apply, Complex.star_def]
-    exact Finset.sum_congr rfl fun l _ ↦ by rw [← hA.apply i l.1]; rfl
+    exact Finset.sum_congr rfl fun l _ ↦ by rw [← hA.apply i l.val]; rfl
   rw [hrow_star] at hmin
-  change (A - z • 1)⁻¹ j.1 k.1 - (pMin A i - z • 1)⁻¹ j k = _
+  change (A - z • 1)⁻¹ j.val k.val - (pMin A i - z • 1)⁻¹ j k = _
   rw [hmin, add_sub_cancel_left, hcol, hrow]
   change (A - z • 1)⁻¹ i i *
-      ((∑ l : MIdx n i, (pMin A i - z • 1)⁻¹ j l * A l.1 i) *
-        (∑ l : MIdx n i, A i l.1 * (pMin A i - z • 1)⁻¹ l k)) = _
+      ((∑ l : MIdx n i, (pMin A i - z • 1)⁻¹ j l * A l.val i) *
+        (∑ l : MIdx n i, A i l.val * (pMin A i - z • 1)⁻¹ l k)) = _
   field_simp [hRii_ne]
 
 /-- **Two-index off-diagonal Schur identity** for `i ≠ j`:
@@ -174,17 +173,17 @@ theorem inv_sub_smul_one_apply_offDiag_two (hA : A.IsHermitian) {z : ℂ} (hz : 
         ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹
           ⟨j, hij.symm⟩ ⟨j, hij.symm⟩ *
         (A i j - ∑ k : {a : n // a ≠ i ∧ a ≠ j}, ∑ l : {a : n // a ≠ i ∧ a ≠ j},
-          A i k.1 *
+          A i k.val *
             ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i ∧ a ≠ j} {a // a ≠ i ∧ a ≠ j} ℂ) -
               z • 1)⁻¹ k l *
-            A l.1 j) := by
+            A l.val j) := by
   let j' : MIdx n i := ⟨j, hij.symm⟩
   let A' := pMin A i
   have hA' : A'.IsHermitian := hA.submatrix ((↑) : MIdx n i → n)
   let R' := (A' - z • 1)⁻¹
   let e : MIdx (MIdx n i) j' ≃ MIdx2 n i j :=
-    { toFun := fun k ↦ ⟨k.1.1, k.1.2, fun h ↦ k.2 (Subtype.ext h)⟩
-      invFun := fun k ↦ ⟨⟨k.1, k.2.1⟩, fun h ↦ k.2.2 (congrArg Subtype.val h)⟩
+    { toFun := fun k ↦ ⟨k.val.val, k.val.property, fun h ↦ k.property (Subtype.ext h)⟩
+      invFun := fun k ↦ ⟨⟨k.val, k.property.1⟩, fun h ↦ k.property.2 (congrArg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsub_eq : pMin A' j' = (pMin2 A i j).submatrix e e := by ext a b; rfl
@@ -195,41 +194,41 @@ theorem inv_sub_smul_one_apply_offDiag_two (hA : A.IsHermitian) {z : ℂ} (hz : 
     rw [hmat, Matrix.inv_submatrix_equiv]
     rfl
   have h1 := hA.inv_sub_smul_one_apply_offDiag_row hz i j'
-  rw [← sum_compl_add j' (fun k : MIdx n i ↦ A i k.1 * R' k j')] at h1
+  rw [← sum_compl_add j' (fun k : MIdx n i ↦ A i k.val * R' k j')] at h1
   have hcol (k : MIdx (MIdx n i) j') :
-      R' k.1 j' = -R' j' j' * ∑ l : MIdx (MIdx n i) j',
-        (pMin A' j' - z • 1)⁻¹ k l * A l.1.1 j :=
+      R' k.val j' = -R' j' j' * ∑ l : MIdx (MIdx n i) j',
+        (pMin A' j' - z • 1)⁻¹ k l * A l.val.val j :=
     hA'.inv_sub_smul_one_apply_offDiag_col hz j' k
   have hsum_eq :
-      ∑ k : MIdx (MIdx n i) j', A i k.1.1 * R' k.1 j' =
+      ∑ k : MIdx (MIdx n i) j', A i k.val.val * R' k.val j' =
         -R' j' j' * ∑ k : MIdx2 n i j, ∑ l : MIdx2 n i j,
-          A i k.1 * (pMin2 A i j - z • 1)⁻¹ k l * A l.1 j := by
-    calc ∑ k : MIdx (MIdx n i) j', A i k.1.1 * R' k.1 j'
-        = ∑ k : MIdx (MIdx n i) j', A i k.1.1 * (-R' j' j' *
-            ∑ l : MIdx (MIdx n i) j', (pMin A' j' - z • 1)⁻¹ k l * A l.1.1 j) :=
+          A i k.val * (pMin2 A i j - z • 1)⁻¹ k l * A l.val j := by
+    calc ∑ k : MIdx (MIdx n i) j', A i k.val.val * R' k.val j'
+        = ∑ k : MIdx (MIdx n i) j', A i k.val.val * (-R' j' j' *
+            ∑ l : MIdx (MIdx n i) j', (pMin A' j' - z • 1)⁻¹ k l * A l.val.val j) :=
           Finset.sum_congr rfl fun k _ ↦ by rw [hcol k]
       _ = -R' j' j' * ∑ k : MIdx (MIdx n i) j', ∑ l : MIdx (MIdx n i) j',
-            A i k.1.1 * (pMin A' j' - z • 1)⁻¹ k l * A l.1.1 j := by
+            A i k.val.val * (pMin A' j' - z • 1)⁻¹ k l * A l.val.val j := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
-          rw [← mul_assoc, mul_comm (A i k.1.1), mul_assoc, Finset.mul_sum]
+          rw [← mul_assoc, mul_comm (A i k.val.val), mul_assoc, Finset.mul_sum]
           congr 1; exact Finset.sum_congr rfl fun l _ ↦ by ring
       _ = -R' j' j' * ∑ k : MIdx2 n i j, ∑ l : MIdx2 n i j,
-            A i k.1 * (pMin2 A i j - z • 1)⁻¹ k l * A l.1 j := by
+            A i k.val * (pMin2 A i j - z • 1)⁻¹ k l * A l.val j := by
           congr 1
           refine Fintype.sum_equiv e _ _ fun k ↦ ?_
           refine Fintype.sum_equiv e _ _ fun l ↦ ?_
           rw [hinv_e k l]; rfl
   change (A - z • 1)⁻¹ i j = -(A - z • 1)⁻¹ i i * R' j' j' *
     (A i j - ∑ k : MIdx2 n i j, ∑ l : MIdx2 n i j,
-      A i k.1 * (pMin2 A i j - z • 1)⁻¹ k l * A l.1 j)
-  rw [show (A - z • 1)⁻¹ i j = (A - z • 1)⁻¹ i j'.1 from rfl, h1, hsum_eq]
+      A i k.val * (pMin2 A i j - z • 1)⁻¹ k l * A l.val j)
+  rw [show (A - z • 1)⁻¹ i j = (A - z • 1)⁻¹ i j'.val from rfl, h1, hsum_eq]
   ring
 
 /-- **Row-column Ward bound:** `∑_{k ≠ i} ‖R k i * R i k‖ ≤ Im (R i i) / Im z`. -/
 theorem sum_norm_inv_sub_smul_one_apply_mul_le (hA : A.IsHermitian) {z : ℂ} (hz : 0 < z.im)
     (i : n) :
-    ∑ k : {a : n // a ≠ i}, ‖(A - z • 1)⁻¹ k.1 i * (A - z • 1)⁻¹ i k.1‖ ≤
+    ∑ k : {a : n // a ≠ i}, ‖(A - z • 1)⁻¹ k.val i * (A - z • 1)⁻¹ i k.val‖ ≤
       ((A - z • 1)⁻¹ i i).im / z.im := by
   have hrow : ∑ k : n, ‖(A - z • 1)⁻¹ i k‖ ^ 2 = ((A - z • 1)⁻¹ i i).im / z.im := by
     simpa using hA.sum_norm_inv_sub_smul_one_apply_sq (by simpa using hz.ne') i
@@ -241,7 +240,7 @@ theorem sum_norm_inv_sub_smul_one_apply_mul_le (hA : A.IsHermitian) {z : ℂ} (h
       simp [Matrix.mulVec, dotProduct, Pi.single_apply, Matrix.conjTranspose_apply]
     simp_rw [h1, h2, Complex.norm_conj] at hsym
     rw [← hsym, hrow]
-  have hle : ∑ k : MIdx n i, ‖(A - z • 1)⁻¹ k.1 i * (A - z • 1)⁻¹ i k.1‖ ≤
+  have hle : ∑ k : MIdx n i, ‖(A - z • 1)⁻¹ k.val i * (A - z • 1)⁻¹ i k.val‖ ≤
       ∑ k : n, ‖(A - z • 1)⁻¹ k i‖ * ‖(A - z • 1)⁻¹ i k‖ := by
     simp_rw [norm_mul]
     rw [← sum_compl_add i (fun k ↦ ‖(A - z • 1)⁻¹ k i‖ * ‖(A - z • 1)⁻¹ i k‖)]
@@ -268,25 +267,26 @@ theorem sum_sum_norm_inv_sub_smul_one_sq_eq (hA : A.IsHermitian) {z : ℂ} (hz :
 centered diagonal fluctuation, and off-diagonal quadratic form. -/
 theorem schur_quadForm_split (A : Matrix n n ℂ) (i : n)
     (R' : Matrix {a : n // a ≠ i} {a : n // a ≠ i} ℂ) (S : n → n → ℝ) :
-    star (fun a : {a : n // a ≠ i} ↦ A a.1 i) ⬝ᵥ (R' *ᵥ fun a : {a : n // a ≠ i} ↦ A a.1 i) =
-      (∑ k : {a : n // a ≠ i}, (S k.1 i : ℂ) * R' k k) +
-      (∑ k : {a : n // a ≠ i}, R' k k * ((‖A k.1 i‖ ^ 2 - S k.1 i : ℝ) : ℂ)) +
-      (∑ k : {a : n // a ≠ i}, ∑ l ∈ Finset.univ.erase k, star (A k.1 i) * R' k l * A l.1 i) := by
-  have h1 : star (fun a : {a : n // a ≠ i} ↦ A a.1 i) ⬝ᵥ
-        (R' *ᵥ fun a : {a : n // a ≠ i} ↦ A a.1 i) =
-      ∑ k : {a : n // a ≠ i}, ∑ l : {a : n // a ≠ i}, star (A k.1 i) * R' k l * A l.1 i := by
+    star (fun a : {a : n // a ≠ i} ↦ A a.val i) ⬝ᵥ (R' *ᵥ fun a : {a : n // a ≠ i} ↦ A a.val i) =
+      (∑ k : {a : n // a ≠ i}, (S k.val i : ℂ) * R' k k) +
+      (∑ k : {a : n // a ≠ i}, R' k k * ((‖A k.val i‖ ^ 2 - S k.val i : ℝ) : ℂ)) +
+      (∑ k : {a : n // a ≠ i}, ∑ l ∈ Finset.univ.erase k, star
+          (A k.val i) * R' k l * A l.val i) := by
+  have h1 : star (fun a : {a : n // a ≠ i} ↦ A a.val i) ⬝ᵥ
+        (R' *ᵥ fun a : {a : n // a ≠ i} ↦ A a.val i) =
+      ∑ k : {a : n // a ≠ i}, ∑ l : {a : n // a ≠ i}, star (A k.val i) * R' k l * A l.val i := by
     simp only [dotProduct, Matrix.mulVec, Pi.star_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
   rw [h1]
   have h2 := randomQuadForm_eq_sum_diag_add_offDiagQuadForm R'
-    (fun (k : {a : n // a ≠ i}) (_ : Unit) ↦ A k.1 i) ()
+    (fun (k : {a : n // a ≠ i}) (_ : Unit) ↦ A k.val i) ()
   rw [randomQuadForm_def, offDiagQuadForm_def] at h2
   rw [h2]; congr 1
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hnorm_sq : star (A k.1 i) * A k.1 i = ((‖A k.1 i‖ ^ 2 : ℝ) : ℂ) := by
+  have hnorm_sq : star (A k.val i) * A k.val i = ((‖A k.val i‖ ^ 2 : ℝ) : ℂ) := by
     rw [Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
-  have hmul : star (A k.1 i) * R' k k * A k.1 i = R' k k * ((‖A k.1 i‖ ^ 2 : ℝ) : ℂ) := by
+  have hmul : star (A k.val i) * R' k k * A k.val i = R' k k * ((‖A k.val i‖ ^ 2 : ℝ) : ℂ) := by
     linear_combination R' k k * hnorm_sq
   rw [hmul, Complex.ofReal_sub]; ring
 
@@ -301,9 +301,10 @@ theorem diag_schur_inv_diff_eq (hA : A.IsHermitian) {z : ℂ} (hz : 0 < z.im)
       (∑ k : n, (S i k : ℂ) * (G k k - m)) +
       m * ((∑ k : n, S i k - 1 : ℝ) : ℂ) -
       (S i i : ℂ) * G i i - A i i -
-      (∑ k : {a : n // a ≠ i}, (S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)) +
-      (∑ k : {a : n // a ≠ i}, R' k k * ((‖A k.1 i‖ ^ 2 - S k.1 i : ℝ) : ℂ)) +
-      (∑ k : {a : n // a ≠ i}, ∑ l ∈ Finset.univ.erase k, star (A k.1 i) * R' k l * A l.1 i) := by
+      (∑ k : {a : n // a ≠ i}, (S i k.val : ℂ) * (G k.val i * G i k.val / G i i)) +
+      (∑ k : {a : n // a ≠ i}, R' k k * ((‖A k.val i‖ ^ 2 - S k.val i : ℝ) : ℂ)) +
+      (∑ k : {a : n // a ≠ i}, ∑ l ∈ Finset.univ.erase k, star
+          (A k.val i) * R' k l * A l.val i) := by
   intro G R' m
   have hm_ne : m ≠ 0 := resolventTransform_semicircleReal_ne_zero hz
   have hm_inv : m⁻¹ = -z - m := by
@@ -312,18 +313,19 @@ theorem diag_schur_inv_diff_eq (hA : A.IsHermitian) {z : ℂ} (hz : 0 < z.im)
     simp only [NNReal.coe_one, ofReal_one, one_mul, ofReal_zero, sub_zero] at h0
     exact mul_right_cancel₀ hm_ne (by rw [inv_mul_cancel₀ hm_ne]; linear_combination h0)
   have hinv := hA.inv_inv_sub_smul_one_apply_self (by simpa using hz.ne') i
-  have hminor_sub (k : {a : n // a ≠ i}) : R' k k = G k.1 k.1 - G k.1 i * G i k.1 / G i i := by
+  have hminor_sub (k : {a : n // a ≠ i}) : R' k k =
+      G k.val k.val - G k.val i * G i k.val / G i i := by
     have := hA.inv_sub_smul_one_apply_sub_minor_eq hz.ne' i k k
-    change G k.1 k.1 - R' k k = G k.1 i * G i k.1 / G i i at this
+    change G k.val k.val - R' k k = G k.val i * G i k.val / G i i at this
     linear_combination -this
   have hS_minor :
-      ∑ k : {a : n // a ≠ i}, (S k.1 i : ℂ) * R' k k =
-        (∑ k : {a : n // a ≠ i}, (S i k.1 : ℂ) * G k.1 k.1) -
-        (∑ k : {a : n // a ≠ i}, (S i k.1 : ℂ) * (G k.1 i * G i k.1 / G i i)) := by
+      ∑ k : {a : n // a ≠ i}, (S k.val i : ℂ) * R' k k =
+        (∑ k : {a : n // a ≠ i}, (S i k.val : ℂ) * G k.val k.val) -
+        (∑ k : {a : n // a ≠ i}, (S i k.val : ℂ) * (G k.val i * G i k.val / G i i)) := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hminor_sub k, hS_symm k.1 i]; ring
-  have hS_full : ∑ k : {a : n // a ≠ i}, (S i k.1 : ℂ) * G k.1 k.1 =
+    rw [hminor_sub k, hS_symm k.val i]; ring
+  have hS_full : ∑ k : {a : n // a ≠ i}, (S i k.val : ℂ) * G k.val k.val =
       (∑ k : n, (S i k : ℂ) * (G k k - m)) + m * (1 + ((∑ k : n, S i k - 1 : ℝ) : ℂ)) -
         (S i i : ℂ) * G i i := by
     have hsum := sum_compl_add i (fun k : n ↦ (S i k : ℂ) * G k k)
@@ -335,7 +337,8 @@ theorem diag_schur_inv_diff_eq (hA : A.IsHermitian) {z : ℂ} (hz : 0 < z.im)
       push_cast; ring
     linear_combination hsum + h2 + m * h3
   change m⁻¹ - ((A - z • 1)⁻¹ i i)⁻¹ = _
-  rw [hm_inv, hinv, schur_quadForm_split A i R' S, hS_minor, hS_full]; ring
+  rw [hm_inv, hinv, Matrix.minorResolvent_def, schur_quadForm_split A i R' S, hS_minor, hS_full]
+  ring
 
 end DeterministicSchur
 end Matrix.IsHermitian
@@ -630,24 +633,6 @@ theorem bulk_selfConsistent_stability_bound {N : ℕ} [NeZero N] {c₁ c₃ κ :
 
 /-! ### Section 3: Measurability, row/minor independence, and fluctuation event -/
 
-private lemma measurable_matrix_inv {n : Type*} [Fintype n] [DecidableEq n] :
-    Measurable (fun M : Matrix n n ℂ ↦ M⁻¹) := by
-  refine Matrix.measurable_iff.mpr fun i j ↦ ?_
-  have heq : (fun M : Matrix n n ℂ ↦ M⁻¹ i j) =
-      fun M ↦ M.det⁻¹ * (M.updateRow j (Pi.single i 1)).det := by
-    ext M
-    rw [Matrix.inv_def, Matrix.smul_apply, smul_eq_mul, Ring.inverse_eq_inv',
-      Matrix.adjugate_apply]
-  rw [heq]
-  refine (continuous_id.matrix_det.measurable.inv).mul (Continuous.measurable ?_)
-  refine Continuous.matrix_det (continuous_pi fun a ↦ continuous_pi fun b ↦ ?_)
-  by_cases ha : a = j
-  · subst ha; simpa [Matrix.updateRow_self] using continuous_const
-  · have hfn : (fun M : Matrix n n ℂ ↦ M.updateRow j (Pi.single i 1) a b) = fun M ↦ M a b := by
-      ext M; simp [Matrix.updateRow_ne ha]
-    rw [hfn]
-    exact (continuous_apply b).comp (continuous_apply a)
-
 private lemma measurable_resolvent_submatrix {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     {H : Ω → Matrix (Fin N) (Fin N) ℂ} (hmeas : ∀ i j : Fin N, Measurable fun ω ↦ H ω i j)
     {ι : Type*} [Fintype ι] [DecidableEq ι] (f : ι → Fin N) (z : ℂ) :
@@ -655,7 +640,7 @@ private lemma measurable_resolvent_submatrix {Ω : Type*} [MeasurableSpace Ω] {
   have hsub : Measurable (fun ω ↦ (H ω).submatrix f f - z • 1) :=
     Matrix.measurable_iff.mpr fun a b ↦
       (hmeas (f a) (f b)).sub measurable_const
-  exact measurable_matrix_inv.comp hsub
+  exact TauCeti.measurable_matrix_inv.comp hsub
 
 private abbrev UpperTri (N : ℕ) := {ij : Fin N × Fin N // ij.1 ≤ ij.2}
 
@@ -664,8 +649,8 @@ private def upperPair {N : ℕ} (a b : Fin N) : UpperTri N :=
 
 private lemma hermitian_apply_eq_upper {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
     (hA : A.IsHermitian) (a b : Fin N) :
-    A a b = if a ≤ b then A (upperPair a b).1.1 (upperPair a b).1.2
-      else star (A (upperPair a b).1.1 (upperPair a b).1.2) := by
+    A a b = if a ≤ b then A (upperPair a b).val.1 (upperPair a b).val.2
+      else star (A (upperPair a b).val.1 (upperPair a b).val.2) := by
   by_cases h : a ≤ b
   · simp [upperPair, h]
   · simp only [upperPair, h, ↓reduceDIte, ↓reduceIte]
@@ -674,72 +659,74 @@ private lemma hermitian_apply_eq_upper {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ
 private lemma row_iIndepFun_of_wigner {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : ℕ}
     {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     (hH : ∀ ω, (H ω).IsHermitian)
-    (hIndep : iIndepFun (fun p : UpperTri N ↦ fun ω ↦ H ω p.1.1 p.1.2) P)
+    (hIndep : iIndepFun (fun p : UpperTri N ↦ fun ω ↦ H ω p.val.1 p.val.2) P)
     (i : Fin N) :
-    iIndepFun (fun (k : {a : Fin N // a ≠ i}) ω ↦ H ω k.1 i) P := by
-  let emb : {a : Fin N // a ≠ i} → UpperTri N := fun k ↦ upperPair k.1 i
+    iIndepFun (fun (k : {a : Fin N // a ≠ i}) ω ↦ H ω k.val i) P := by
+  let emb : {a : Fin N // a ≠ i} → UpperTri N := fun k ↦ upperPair k.val i
   have hemb_inj : Function.Injective emb := by
     intro k₁ k₂ h
     have hval := congrArg Subtype.val h
-    by_cases h1 : k₁.1 ≤ i <;> by_cases h2 : k₂.1 ≤ i
+    by_cases h1 : k₁.val ≤ i <;> by_cases h2 : k₂.val ≤ i
     · simp only [emb, upperPair, h1, h2, ↓reduceDIte, Prod.mk.injEq] at hval
       exact Subtype.ext hval.1
     · simp only [emb, upperPair, h1, h2, ↓reduceDIte, Prod.mk.injEq] at hval
-      exact absurd hval.1 k₁.2
+      exact absurd hval.1 k₁.property
     · simp only [emb, upperPair, h1, h2, ↓reduceDIte, Prod.mk.injEq] at hval
-      exact absurd hval.1.symm k₂.2
+      exact absurd hval.1.symm k₂.property
     · simp only [emb, upperPair, h1, h2, ↓reduceDIte, Prod.mk.injEq] at hval
       exact Subtype.ext hval.2
-  have hpre : iIndepFun (fun (k : {a : Fin N // a ≠ i}) ω ↦ H ω (emb k).1.1 (emb k).1.2) P :=
+  have hpre : iIndepFun (fun (k : {a : Fin N // a ≠ i}) ω ↦ H ω (emb k).val.1 (emb k).val.2) P :=
     hIndep.precomp hemb_inj
-  have hcomp := hpre.comp (fun (k : {a : Fin N // a ≠ i}) (z : ℂ) ↦ if k.1 ≤ i then z else star z)
+  have hcomp := hpre.comp (fun (k : {a : Fin N // a ≠ i}) (z : ℂ) ↦ if k.val ≤ i then z else star z)
     (fun k ↦ by
       split_ifs
       · exact measurable_id
       · exact Complex.continuous_conj.measurable)
   have heq : (fun (k : {a : Fin N // a ≠ i}) ω ↦
-      (if k.1 ≤ i then H ω (emb k).1.1 (emb k).1.2 else star (H ω (emb k).1.1 (emb k).1.2))) =
-      (fun (k : {a : Fin N // a ≠ i}) ω ↦ H ω k.1 i) := by
+      (if k.val ≤ i then H ω (emb k).val.1 (emb k).val.2 else star (H ω (emb k).val.1
+          (emb k).val.2))) =
+      (fun (k : {a : Fin N // a ≠ i}) ω ↦ H ω k.val i) := by
     ext k ω
-    exact (hermitian_apply_eq_upper (hH ω) k.1 i).symm
+    exact (hermitian_apply_eq_upper (hH ω) k.val i).symm
   rwa [← heq]
 
 private lemma row_indepFun_minor_of_wigner {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : ℕ}
     {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     (hH : ∀ ω, (H ω).IsHermitian)
     (hmeas : ∀ a b : Fin N, Measurable fun ω ↦ H ω a b)
-    (hIndep : iIndepFun (fun p : UpperTri N ↦ fun ω ↦ H ω p.1.1 p.1.2) P)
+    (hIndep : iIndepFun (fun p : UpperTri N ↦ fun ω ↦ H ω p.val.1 p.val.2) P)
     (i : Fin N) :
-    IndepFun (fun ω (k : {a : Fin N // a ≠ i}) ↦ H ω k.1 i)
+    IndepFun (fun ω (k : {a : Fin N // a ≠ i}) ↦ H ω k.val i)
       (fun ω ↦ ((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ)) P := by
   let S : Finset (UpperTri N) :=
-    Finset.univ.filter fun p : UpperTri N ↦ (p.1.1 = i ∧ p.1.2 ≠ i) ∨ (p.1.2 = i ∧ p.1.1 ≠ i)
+    Finset.univ.filter fun p : UpperTri N ↦ (p.val.1 = i ∧ p.val.2 ≠ i) ∨ (p.val.2 = i ∧
+        p.val.1 ≠ i)
   let T : Finset (UpperTri N) :=
-    Finset.univ.filter fun p : UpperTri N ↦ p.1.1 ≠ i ∧ p.1.2 ≠ i
+    Finset.univ.filter fun p : UpperTri N ↦ p.val.1 ≠ i ∧ p.val.2 ≠ i
   have hdisj : Disjoint S T := Finset.disjoint_left.mpr fun p hpS hpT ↦ by
     rw [Finset.mem_filter] at hpS hpT
     rcases hpS.2 with ⟨h1, _⟩ | ⟨h2, _⟩
     · exact hpT.2.1 h1
     · exact hpT.2.2 h2
-  have hST := hIndep.indepFun_finset S T hdisj (fun p ↦ hmeas p.1.1 p.1.2)
-  have hmemS (k : {a : Fin N // a ≠ i}) : upperPair k.1 i ∈ S := by
+  have hST := hIndep.indepFun_finset S T hdisj (fun p ↦ hmeas p.val.1 p.val.2)
+  have hmemS (k : {a : Fin N // a ≠ i}) : upperPair k.val i ∈ S := by
     rw [Finset.mem_filter]
     refine ⟨Finset.mem_univ _, ?_⟩
-    by_cases h : k.1 ≤ i
-    · right; simp [upperPair, h, k.2]
-    · left; simp [upperPair, h, k.2]
-  have hmemT (a b : {x : Fin N // x ≠ i}) : upperPair a.1 b.1 ∈ T := by
+    by_cases h : k.val ≤ i
+    · right; simp [upperPair, h, k.property]
+    · left; simp [upperPair, h, k.property]
+  have hmemT (a b : {x : Fin N // x ≠ i}) : upperPair a.val b.val ∈ T := by
     rw [Finset.mem_filter]
     refine ⟨Finset.mem_univ _, ?_⟩
-    by_cases h : a.1 ≤ b.1
-    · simp [upperPair, h, a.2, b.2]
-    · simp [upperPair, h, a.2, b.2]
+    by_cases h : a.val ≤ b.val
+    · simp [upperPair, h, a.property, b.property]
+    · simp [upperPair, h, a.property, b.property]
   let φ : (S → ℂ) → ({a : Fin N // a ≠ i} → ℂ) := fun f k ↦
-    if k.1 ≤ i then f ⟨upperPair k.1 i, hmemS k⟩ else star (f ⟨upperPair k.1 i, hmemS k⟩)
+    if k.val ≤ i then f ⟨upperPair k.val i, hmemS k⟩ else star (f ⟨upperPair k.val i, hmemS k⟩)
   let ψ : (T → ℂ) → Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ := fun g a b ↦
-    if a.1 ≤ b.1 then g ⟨upperPair a.1 b.1, hmemT a b⟩
-    else star (g ⟨upperPair a.1 b.1, hmemT a b⟩)
+    if a.val ≤ b.val then g ⟨upperPair a.val b.val, hmemT a b⟩
+    else star (g ⟨upperPair a.val b.val, hmemT a b⟩)
   have hφ : Measurable φ := Measurable.of_eval fun k ↦ by
     dsimp only [φ]; split_ifs
     · exact measurable_pi_apply _
@@ -749,34 +736,34 @@ private lemma row_indepFun_minor_of_wigner {Ω : Type*} [MeasurableSpace Ω] {P 
     · exact measurable_pi_apply _
     · exact Complex.continuous_conj.measurable.comp (measurable_pi_apply _)
   have hcomp := hST.comp hφ hψ
-  have hf_eq : (φ ∘ fun ω (p : S) ↦ H ω p.1.1.1 p.1.1.2) =
-      fun ω (k : {a : Fin N // a ≠ i}) ↦ H ω k.1 i := by
-    ext ω k; exact (hermitian_apply_eq_upper (hH ω) k.1 i).symm
-  have hg_eq : (ψ ∘ fun ω (p : T) ↦ H ω p.1.1.1 p.1.1.2) =
+  have hf_eq : (φ ∘ fun ω (p : S) ↦ H ω p.val.val.1 p.val.val.2) =
+      fun ω (k : {a : Fin N // a ≠ i}) ↦ H ω k.val i := by
+    ext ω k; exact (hermitian_apply_eq_upper (hH ω) k.val i).symm
+  have hg_eq : (ψ ∘ fun ω (p : T) ↦ H ω p.val.val.1 p.val.val.2) =
       fun ω ↦ ((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) := by
-    ext ω a b; exact (hermitian_apply_eq_upper (hH ω) a.1 b.1).symm
+    ext ω a b; exact (hermitian_apply_eq_upper (hH ω) a.val b.val).symm
   rwa [hf_eq, hg_eq] at hcomp
 
 private lemma two_rows_indepFun_of_wigner {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : ℕ}
     {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     (hH : ∀ ω, (H ω).IsHermitian)
     (hmeas : ∀ a b : Fin N, Measurable fun ω ↦ H ω a b)
-    (hIndep : iIndepFun (fun p : UpperTri N ↦ fun ω ↦ H ω p.1.1 p.1.2) P)
+    (hIndep : iIndepFun (fun p : UpperTri N ↦ fun ω ↦ H ω p.val.1 p.val.2) P)
     {i j : Fin N} (hij : i ≠ j) :
-    IndepFun (fun ω (k : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω k.1 i)
-      (fun ω (l : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω l.1 j) P ∧
-    IndepFun (fun ω ↦ (fun (k : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω k.1 i,
-        fun (l : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω l.1 j))
+    IndepFun (fun ω (k : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω k.val i)
+      (fun ω (l : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω l.val j) P ∧
+    IndepFun (fun ω ↦ (fun (k : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω k.val i,
+        fun (l : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω l.val j))
       (fun ω ↦ ((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ))
       P := by
   let Si : Finset (UpperTri N) := Finset.univ.filter fun p : UpperTri N ↦
-    (p.1.1 = i ∧ p.1.2 ≠ i ∧ p.1.2 ≠ j) ∨ (p.1.2 = i ∧ p.1.1 ≠ i ∧ p.1.1 ≠ j)
+    (p.val.1 = i ∧ p.val.2 ≠ i ∧ p.val.2 ≠ j) ∨ (p.val.2 = i ∧ p.val.1 ≠ i ∧ p.val.1 ≠ j)
   let Sj : Finset (UpperTri N) := Finset.univ.filter fun p : UpperTri N ↦
-    (p.1.1 = j ∧ p.1.2 ≠ i ∧ p.1.2 ≠ j) ∨ (p.1.2 = j ∧ p.1.1 ≠ i ∧ p.1.1 ≠ j)
+    (p.val.1 = j ∧ p.val.2 ≠ i ∧ p.val.2 ≠ j) ∨ (p.val.2 = j ∧ p.val.1 ≠ i ∧ p.val.1 ≠ j)
   let Tij : Finset (UpperTri N) := Finset.univ.filter fun p : UpperTri N ↦
-    p.1.1 ≠ i ∧ p.1.1 ≠ j ∧ p.1.2 ≠ i ∧ p.1.2 ≠ j
+    p.val.1 ≠ i ∧ p.val.1 ≠ j ∧ p.val.2 ≠ i ∧ p.val.2 ≠ j
   have hdisj_ij : Disjoint Si Sj := Finset.disjoint_left.mpr fun p hp1 hp2 ↦ by
     rw [Finset.mem_filter] at hp1 hp2
     rcases hp1.2 with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ <;>
@@ -793,27 +780,27 @@ private lemma two_rows_indepFun_of_wigner {Ω : Type*} [MeasurableSpace Ω] {P :
     · exact hp2.2.2.2.1 h.1
     · exact hp2.2.2.1 h.1
     · exact hp2.2.2.2.2 h.1
-  have hmemSi (k : {a : Fin N // a ≠ i ∧ a ≠ j}) : upperPair k.1 i ∈ Si := by
+  have hmemSi (k : {a : Fin N // a ≠ i ∧ a ≠ j}) : upperPair k.val i ∈ Si := by
     rw [Finset.mem_filter]; refine ⟨Finset.mem_univ _, ?_⟩
-    by_cases h : k.1 ≤ i
-    · right; simp [upperPair, h, k.2.1, k.2.2]
-    · left; simp [upperPair, h, k.2.1, k.2.2]
-  have hmemSj (l : {a : Fin N // a ≠ i ∧ a ≠ j}) : upperPair l.1 j ∈ Sj := by
+    by_cases h : k.val ≤ i
+    · right; simp [upperPair, h, k.property.1, k.property.2]
+    · left; simp [upperPair, h, k.property.1, k.property.2]
+  have hmemSj (l : {a : Fin N // a ≠ i ∧ a ≠ j}) : upperPair l.val j ∈ Sj := by
     rw [Finset.mem_filter]; refine ⟨Finset.mem_univ _, ?_⟩
-    by_cases h : l.1 ≤ j
-    · right; simp [upperPair, h, l.2.1, l.2.2]
-    · left; simp [upperPair, h, l.2.1, l.2.2]
-  have hmemT (a b : {x : Fin N // x ≠ i ∧ x ≠ j}) : upperPair a.1 b.1 ∈ Tij := by
+    by_cases h : l.val ≤ j
+    · right; simp [upperPair, h, l.property.1, l.property.2]
+    · left; simp [upperPair, h, l.property.1, l.property.2]
+  have hmemT (a b : {x : Fin N // x ≠ i ∧ x ≠ j}) : upperPair a.val b.val ∈ Tij := by
     rw [Finset.mem_filter]; refine ⟨Finset.mem_univ _, ?_⟩
-    by_cases h : a.1 ≤ b.1
-    · simp [upperPair, h, a.2.1, a.2.2, b.2.1, b.2.2]
-    · simp [upperPair, h, a.2.1, a.2.2, b.2.1, b.2.2]
+    by_cases h : a.val ≤ b.val
+    · simp [upperPair, h, a.property.1, a.property.2, b.property.1, b.property.2]
+    · simp [upperPair, h, a.property.1, a.property.2, b.property.1, b.property.2]
   constructor
-  · have hS := hIndep.indepFun_finset Si Sj hdisj_ij (fun p ↦ hmeas p.1.1 p.1.2)
+  · have hS := hIndep.indepFun_finset Si Sj hdisj_ij (fun p ↦ hmeas p.val.1 p.val.2)
     let φi : (Si → ℂ) → ({a : Fin N // a ≠ i ∧ a ≠ j} → ℂ) := fun f k ↦
-      if k.1 ≤ i then f ⟨upperPair k.1 i, hmemSi k⟩ else star (f ⟨upperPair k.1 i, hmemSi k⟩)
+      if k.val ≤ i then f ⟨upperPair k.val i, hmemSi k⟩ else star (f ⟨upperPair k.val i, hmemSi k⟩)
     let φj : (Sj → ℂ) → ({a : Fin N // a ≠ i ∧ a ≠ j} → ℂ) := fun f l ↦
-      if l.1 ≤ j then f ⟨upperPair l.1 j, hmemSj l⟩ else star (f ⟨upperPair l.1 j, hmemSj l⟩)
+      if l.val ≤ j then f ⟨upperPair l.val j, hmemSj l⟩ else star (f ⟨upperPair l.val j, hmemSj l⟩)
     have hφi : Measurable φi := Measurable.of_eval fun k ↦ by
       dsimp only [φi]; split_ifs
       · exact measurable_pi_apply _
@@ -823,23 +810,23 @@ private lemma two_rows_indepFun_of_wigner {Ω : Type*} [MeasurableSpace Ω] {P :
       · exact measurable_pi_apply _
       · exact Complex.continuous_conj.measurable.comp (measurable_pi_apply _)
     have hcomp := hS.comp hφi hφj
-    have hfi : (φi ∘ fun ω (p : Si) ↦ H ω p.1.1.1 p.1.1.2) =
-        fun ω (k : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω k.1 i := by
-      ext ω k; exact (hermitian_apply_eq_upper (hH ω) k.1 i).symm
-    have hfj : (φj ∘ fun ω (p : Sj) ↦ H ω p.1.1.1 p.1.1.2) =
-        fun ω (l : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω l.1 j := by
-      ext ω l; exact (hermitian_apply_eq_upper (hH ω) l.1 j).symm
+    have hfi : (φi ∘ fun ω (p : Si) ↦ H ω p.val.val.1 p.val.val.2) =
+        fun ω (k : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω k.val i := by
+      ext ω k; exact (hermitian_apply_eq_upper (hH ω) k.val i).symm
+    have hfj : (φj ∘ fun ω (p : Sj) ↦ H ω p.val.val.1 p.val.val.2) =
+        fun ω (l : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω l.val j := by
+      ext ω l; exact (hermitian_apply_eq_upper (hH ω) l.val j).symm
     rwa [hfi, hfj] at hcomp
-  · have hST := hIndep.indepFun_finset (Si ∪ Sj) Tij hdisj_T (fun p ↦ hmeas p.1.1 p.1.2)
+  · have hST := hIndep.indepFun_finset (Si ∪ Sj) Tij hdisj_T (fun p ↦ hmeas p.val.1 p.val.2)
     let φ : ((Si ∪ Sj : Finset (UpperTri N)) → ℂ) →
         ({a : Fin N // a ≠ i ∧ a ≠ j} → ℂ) × ({a : Fin N // a ≠ i ∧ a ≠ j} → ℂ) := fun f ↦
-      (fun k ↦ if k.1 ≤ i then f ⟨upperPair k.1 i, Finset.mem_union_left _ (hmemSi k)⟩
-          else star (f ⟨upperPair k.1 i, Finset.mem_union_left _ (hmemSi k)⟩),
-       fun l ↦ if l.1 ≤ j then f ⟨upperPair l.1 j, Finset.mem_union_right _ (hmemSj l)⟩
-          else star (f ⟨upperPair l.1 j, Finset.mem_union_right _ (hmemSj l)⟩))
+      (fun k ↦ if k.val ≤ i then f ⟨upperPair k.val i, Finset.mem_union_left _ (hmemSi k)⟩
+          else star (f ⟨upperPair k.val i, Finset.mem_union_left _ (hmemSi k)⟩),
+       fun l ↦ if l.val ≤ j then f ⟨upperPair l.val j, Finset.mem_union_right _ (hmemSj l)⟩
+          else star (f ⟨upperPair l.val j, Finset.mem_union_right _ (hmemSj l)⟩))
     let ψ : (Tij → ℂ) → Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ :=
-      fun g a b ↦ if a.1 ≤ b.1 then g ⟨upperPair a.1 b.1, hmemT a b⟩
-        else star (g ⟨upperPair a.1 b.1, hmemT a b⟩)
+      fun g a b ↦ if a.val ≤ b.val then g ⟨upperPair a.val b.val, hmemT a b⟩
+        else star (g ⟨upperPair a.val b.val, hmemT a b⟩)
     have hφ : Measurable φ :=
       (Measurable.of_eval fun k ↦ by
         split_ifs
@@ -854,16 +841,16 @@ private lemma two_rows_indepFun_of_wigner {Ω : Type*} [MeasurableSpace Ω] {P :
       · exact measurable_pi_apply _
       · exact Complex.continuous_conj.measurable.comp (measurable_pi_apply _)
     have hcomp := hST.comp hφ hψ
-    have hf_eq : (φ ∘ fun ω (p : (Si ∪ Sj : Finset (UpperTri N))) ↦ H ω p.1.1.1 p.1.1.2) =
-        fun ω ↦ (fun (k : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω k.1 i,
-          fun (l : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω l.1 j) := by
+    have hf_eq : (φ ∘ fun ω (p : (Si ∪ Sj : Finset (UpperTri N))) ↦ H ω p.val.val.1 p.val.val.2) =
+        fun ω ↦ (fun (k : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω k.val i,
+          fun (l : {a : Fin N // a ≠ i ∧ a ≠ j}) ↦ H ω l.val j) := by
       ext ω k
-      · exact (hermitian_apply_eq_upper (hH ω) k.1 i).symm
-      · exact (hermitian_apply_eq_upper (hH ω) k.1 j).symm
-    have hg_eq : (ψ ∘ fun ω (p : Tij) ↦ H ω p.1.1.1 p.1.1.2) =
+      · exact (hermitian_apply_eq_upper (hH ω) k.val i).symm
+      · exact (hermitian_apply_eq_upper (hH ω) k.val j).symm
+    have hg_eq : (ψ ∘ fun ω (p : Tij) ↦ H ω p.val.val.1 p.val.val.2) =
         fun ω ↦ ((H ω).submatrix Subtype.val Subtype.val :
           Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ) := by
-      ext ω a b; exact (hermitian_apply_eq_upper (hH ω) a.1 b.1).symm
+      ext ω a b; exact (hermitian_apply_eq_upper (hH ω) a.val b.val).symm
     rwa [hf_eq, hg_eq] at hcomp
 
 /-- Good fluctuation event at spectral parameter `z` and threshold `t`: combines entrywise bounds,
@@ -875,20 +862,20 @@ def IsGoodFluctAt {Ω : Type*} [MeasurableSpace Ω] {N : ℕ} (H : Ω → Matrix
     let R' := (((H ω).submatrix Subtype.val Subtype.val :
       Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
     ‖∑ k : {a : Fin N // a ≠ i}, R' k k *
-        ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ)‖ ≤
+        ((‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ)‖ ≤
       (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i}, ‖R' k k‖ ^ 2)) ∧
   (∀ i : Fin N,
     let R' := (((H ω).submatrix Subtype.val Subtype.val :
       Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
     ‖∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-        star (H ω k.1 i) * R' k l * H ω l.1 i‖ ≤
+        star (H ω k.val i) * R' k l * H ω l.val i‖ ≤
       (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i},
         ∑ l ∈ Finset.univ.erase k, ‖R' k l‖ ^ 2)) ∧
   (∀ i j : Fin N, i ≠ j →
     let R'' := (((H ω).submatrix Subtype.val Subtype.val :
       Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ) - z • 1)⁻¹
     ‖∑ k : {a : Fin N // a ≠ i ∧ a ≠ j}, ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j},
-        star (H ω k.1 i) * R'' k l * H ω l.1 j‖ ≤
+        star (H ω k.val i) * R'' k l * H ω l.val j‖ ≤
       (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i ∧ a ≠ j},
         ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j}, ‖R'' k l‖ ^ 2))
 
@@ -901,20 +888,20 @@ theorem isGoodFluctAt_def {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
         let R' := (((H ω).submatrix Subtype.val Subtype.val :
           Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
         ‖∑ k : {a : Fin N // a ≠ i}, R' k k *
-            ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ)‖ ≤
+            ((‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ)‖ ≤
           (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i}, ‖R' k k‖ ^ 2)) ∧
       (∀ i : Fin N,
         let R' := (((H ω).submatrix Subtype.val Subtype.val :
           Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
         ‖∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-            star (H ω k.1 i) * R' k l * H ω l.1 i‖ ≤
+            star (H ω k.val i) * R' k l * H ω l.val i‖ ≤
           (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i},
             ∑ l ∈ Finset.univ.erase k, ‖R' k l‖ ^ 2)) ∧
       (∀ i j : Fin N, i ≠ j →
         let R'' := (((H ω).submatrix Subtype.val Subtype.val :
           Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ) - z • 1)⁻¹
         ‖∑ k : {a : Fin N // a ≠ i ∧ a ≠ j}, ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j},
-            star (H ω k.1 i) * R'' k l * H ω l.1 j‖ ≤
+            star (H ω k.val i) * R'' k l * H ω l.val j‖ ≤
           (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i ∧ a ≠ j},
             ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j}, ‖R'' k l‖ ^ 2)) := by
   rfl
@@ -951,7 +938,7 @@ theorem measurableSet_isGoodFluctAt {Ω : Type*} [MeasurableSpace Ω] {P : Measu
       let R' := (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
       ‖∑ k : {a : Fin N // a ≠ i}, R' k k *
-        ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ)‖ ≤
+        ((‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ)‖ ≤
       (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i}, ‖R' k k‖ ^ 2)} := by
     have hR : ∀ k l : {a : Fin N // a ≠ i}, Measurable fun ω ↦
         (((H ω).submatrix Subtype.val Subtype.val :
@@ -961,14 +948,14 @@ theorem measurableSet_isGoodFluctAt {Ω : Type*} [MeasurableSpace Ω] {P : Measu
     refine measurableSet_le ?_ ?_
     · exact (Finset.measurable_sum _ fun k _ ↦ (hR k k).mul
         (Complex.continuous_ofReal.measurable.comp
-          (((hmeas k.1 i).norm.pow_const 2).sub measurable_const))).norm
+          (((hmeas k.val i).norm.pow_const 2).sub measurable_const))).norm
     · exact measurable_const.mul ((Finset.measurable_sum _ fun k _ ↦
         (hR k k).norm.pow_const 2).sqrt)
   have h2 : MeasurableSet {ω | ∀ i : Fin N,
       let R' := (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
       ‖∑ k : {a : Fin N // a ≠ i}, R' k k *
-        ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ)‖ ≤
+        ((‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ)‖ ≤
       (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i}, ‖R' k k‖ ^ 2)} := by
     convert MeasurableSet.iInter h2i using 1
     ext ω; simp
@@ -976,7 +963,7 @@ theorem measurableSet_isGoodFluctAt {Ω : Type*} [MeasurableSpace Ω] {P : Measu
       let R' := (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
       ‖∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-        star (H ω k.1 i) * R' k l * H ω l.1 i‖ ≤
+        star (H ω k.val i) * R' k l * H ω l.val i‖ ≤
       (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i},
         ∑ l ∈ Finset.univ.erase k, ‖R' k l‖ ^ 2)} := by
     have hR : ∀ k l : {a : Fin N // a ≠ i}, Measurable fun ω ↦
@@ -986,15 +973,15 @@ theorem measurableSet_isGoodFluctAt {Ω : Type*} [MeasurableSpace Ω] {P : Measu
         (measurable_resolvent_submatrix hmeas Subtype.val z))
     refine measurableSet_le ?_ ?_
     · exact (Finset.measurable_sum _ fun k _ ↦ Finset.measurable_sum _ fun l _ ↦
-        ((Complex.continuous_conj.measurable.comp (hmeas k.1 i)).mul (hR k l)).mul
-          (hmeas l.1 i)).norm
+        ((Complex.continuous_conj.measurable.comp (hmeas k.val i)).mul (hR k l)).mul
+          (hmeas l.val i)).norm
     · exact measurable_const.mul ((Finset.measurable_sum _ fun k _ ↦
         Finset.measurable_sum _ fun l _ ↦ (hR k l).norm.pow_const 2).sqrt)
   have h3 : MeasurableSet {ω | ∀ i : Fin N,
       let R' := (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
       ‖∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-        star (H ω k.1 i) * R' k l * H ω l.1 i‖ ≤
+        star (H ω k.val i) * R' k l * H ω l.val i‖ ≤
       (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i},
         ∑ l ∈ Finset.univ.erase k, ‖R' k l‖ ^ 2)} := by
     convert MeasurableSet.iInter h3i using 1
@@ -1003,7 +990,7 @@ theorem measurableSet_isGoodFluctAt {Ω : Type*} [MeasurableSpace Ω] {P : Measu
       let R'' := (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ) - z • 1)⁻¹
       ‖∑ k : {a : Fin N // a ≠ i ∧ a ≠ j}, ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j},
-        star (H ω k.1 i) * R'' k l * H ω l.1 j‖ ≤
+        star (H ω k.val i) * R'' k l * H ω l.val j‖ ≤
       (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i ∧ a ≠ j},
         ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j}, ‖R'' k l‖ ^ 2)} := by
     have hR : ∀ k l : {a : Fin N // a ≠ i ∧ a ≠ j}, Measurable fun ω ↦
@@ -1013,15 +1000,15 @@ theorem measurableSet_isGoodFluctAt {Ω : Type*} [MeasurableSpace Ω] {P : Measu
         (measurable_resolvent_submatrix hmeas Subtype.val z))
     refine measurableSet_le ?_ ?_
     · exact (Finset.measurable_sum _ fun k _ ↦ Finset.measurable_sum _ fun l _ ↦
-        ((Complex.continuous_conj.measurable.comp (hmeas k.1 i)).mul (hR k l)).mul
-          (hmeas l.1 j)).norm
+        ((Complex.continuous_conj.measurable.comp (hmeas k.val i)).mul (hR k l)).mul
+          (hmeas l.val j)).norm
     · exact measurable_const.mul ((Finset.measurable_sum _ fun k _ ↦
         Finset.measurable_sum _ fun l _ ↦ (hR k l).norm.pow_const 2).sqrt)
   have h4 : MeasurableSet {ω | ∀ i j : Fin N, i ≠ j →
       let R'' := (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ) - z • 1)⁻¹
       ‖∑ k : {a : Fin N // a ≠ i ∧ a ≠ j}, ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j},
-        star (H ω k.1 i) * R'' k l * H ω l.1 j‖ ≤
+        star (H ω k.val i) * R'' k l * H ω l.val j‖ ≤
       (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i ∧ a ≠ j},
         ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j}, ‖R'' k l‖ ^ 2)} := by
     convert MeasurableSet.iInter fun i : Fin N ↦ MeasurableSet.iInter fun j : Fin N ↦
@@ -1033,20 +1020,20 @@ theorem measurableSet_isGoodFluctAt {Ω : Type*} [MeasurableSpace Ω] {P : Measu
         let R' := (((H ω).submatrix Subtype.val Subtype.val :
           Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
         ‖∑ k : {a : Fin N // a ≠ i}, R' k k *
-          ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ)‖ ≤
+          ((‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ)‖ ≤
         (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i}, ‖R' k k‖ ^ 2)} ∩
       ({ω | ∀ i : Fin N,
         let R' := (((H ω).submatrix Subtype.val Subtype.val :
           Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
         ‖∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-          star (H ω k.1 i) * R' k l * H ω l.1 i‖ ≤
+          star (H ω k.val i) * R' k l * H ω l.val i‖ ≤
         (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i},
           ∑ l ∈ Finset.univ.erase k, ‖R' k l‖ ^ 2)} ∩
       {ω | ∀ i j : Fin N, i ≠ j →
         let R'' := (((H ω).submatrix Subtype.val Subtype.val :
           Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ) - z • 1)⁻¹
         ‖∑ k : {a : Fin N // a ≠ i ∧ a ≠ j}, ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j},
-          star (H ω k.1 i) * R'' k l * H ω l.1 j‖ ≤
+          star (H ω k.val i) * R'' k l * H ω l.val j‖ ≤
         (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i ∧ a ≠ j},
           ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j}, ‖R'' k l‖ ^ 2)}))) := by
     ext ω; exact isGoodFluctAt_def H P z t ω
@@ -1110,9 +1097,9 @@ theorem measureReal_not_isGoodFluctAt_le {Ω : Type*} [MeasurableSpace Ω] {P : 
           Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
         (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i}, ‖R' k k‖ ^ 2) <
         ‖∑ k : {a : Fin N // a ≠ i}, R' k k *
-          ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ)‖} ≤
+          ((‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ)‖} ≤
       (((2 * p : ℝ) ^ (2 * p)) * (1 + (2 : ℝ) ^ (2 * p + 1) * (1 + K4)) ^ p) / t ^ (2 * p) := by
-    let Xi : {a : Fin N // a ≠ i} → Ω → ℂ := fun k ω ↦ X k.1 i ω
+    let Xi : {a : Fin N // a ≠ i} → Ω → ℂ := fun k ω ↦ X k.val i ω
     let di : Ω → {a : Fin N // a ≠ i} → ℂ := fun ω k ↦
       (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹ k k
@@ -1126,30 +1113,31 @@ theorem measureReal_not_isGoodFluctAt_le {Ω : Type*} [MeasurableSpace Ω] {P : 
         (Measurable.of_eval fun k ↦ measurable_const.mul (measurable_pi_apply k))
         (Measurable.of_eval fun k ↦
           ((measurable_pi_apply k).comp ((measurable_pi_apply k).comp
-            (measurable_matrix_inv.comp (measurable_id.sub measurable_const)))))
+            (TauCeti.measurable_matrix_inv.comp (measurable_id.sub measurable_const)))))
     have hdi_meas : Measurable di := Measurable.of_eval fun k ↦
       (measurable_pi_apply k).comp ((measurable_pi_apply k).comp
         (measurable_resolvent_submatrix hmeas Subtype.val z))
-    have htail := measureReal_diag_quad_gt_le hp hXi_indep (fun k ↦ hX_meas k.1 i)
-      (fun k ↦ hX_mem k.1 i (4 * p)) hK4_nn (fun k ↦ hX_mom4 k.1 i) hdi_meas hXi_di ht
+    have htail := measureReal_diag_quad_gt_le hp hXi_indep (fun k ↦ hX_meas k.val i)
+      (fun k ↦ hX_mem k.val i (4 * p)) hK4_nn (fun k ↦ hX_mom4 k.val i) hdi_meas hXi_di ht
     refine (measureReal_mono fun ω hω ↦ ?_).trans htail
     change (t / N) * Real.sqrt (∑ k, ‖di ω k‖ ^ 2) <
-      ‖∑ k, di ω k * ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ)‖ at hω
+      ‖∑ k, di ω k * ((‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ)‖ at hω
     change t * Real.sqrt (∑ k, ‖di ω k‖ ^ 2) <
       ‖∑ k, di ω k * ((‖Xi k ω‖ ^ 2 - ∫ ω', ‖Xi k ω'‖ ^ 2 ∂P : ℝ) : ℂ)‖
     have hscale (k : {a : Fin N // a ≠ i}) :
         ‖Xi k ω‖ ^ 2 - ∫ ω', ‖Xi k ω'‖ ^ 2 ∂P =
-          (N : ℝ) * (‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P) := by
-      have hpt (ω' : Ω) : ‖Xi k ω'‖ ^ 2 = (N : ℝ) * ‖H ω' k.1 i‖ ^ 2 := by
+          (N : ℝ) * (‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P) := by
+      have hpt (ω' : Ω) : ‖Xi k ω'‖ ^ 2 = (N : ℝ) * ‖H ω' k.val i‖ ^ 2 := by
         simp only [Xi, X, norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg hsqN_pos.le,
           Real.sq_sqrt hN_pos.le]
       simp_rw [hpt, integral_const_mul]; ring
     have hnorm_eq :
         ‖∑ k, di ω k * ((‖Xi k ω‖ ^ 2 - ∫ ω', ‖Xi k ω'‖ ^ 2 ∂P : ℝ) : ℂ)‖ =
-          (N : ℝ) * ‖∑ k, di ω k * ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ)‖ := by
+          (N : ℝ) * ‖∑ k, di ω k * ((‖H ω k.val i‖ ^ 2 -
+              ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ)‖ := by
       simp_rw [hscale, Complex.ofReal_mul, show ∀ k, di ω k * (((N : ℝ) : ℂ) *
-          ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ)) =
-          ((N : ℝ) : ℂ) * (di ω k * ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ))
+          ((‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ)) =
+          ((N : ℝ) : ℂ) * (di ω k * ((‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ))
         from fun _ ↦ by ring, ← Finset.mul_sum, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg hN_pos.le]
     rw [hnorm_eq]
@@ -1163,9 +1151,9 @@ theorem measureReal_not_isGoodFluctAt_le {Ω : Type*} [MeasurableSpace Ω] {P : 
         (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i},
           ∑ l ∈ Finset.univ.erase k, ‖R' k l‖ ^ 2) <
         ‖∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-          star (H ω k.1 i) * R' k l * H ω l.1 i‖} ≤
+          star (H ω k.val i) * R' k l * H ω l.val i‖} ≤
       ((4 : ℝ) ^ (2 * p) * (((2 * p : ℝ) ^ (2 * p)) * (1 + K2) ^ p) ^ 2) / t ^ (2 * p) := by
-    let Xi : {a : Fin N // a ≠ i} → Ω → ℂ := fun k ω ↦ X k.1 i ω
+    let Xi : {a : Fin N // a ≠ i} → Ω → ℂ := fun k ω ↦ X k.val i ω
     let Bi : Ω → {a : Fin N // a ≠ i} → {a : Fin N // a ≠ i} → ℂ := fun ω k l ↦
       (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹ k l
@@ -1177,28 +1165,29 @@ theorem measureReal_not_isGoodFluctAt_le {Ω : Type*} [MeasurableSpace Ω] {P : 
         (φ := fun v k ↦ ((Real.sqrt N : ℝ) : ℂ) * v k)
         (ψ := fun M k l ↦ (M - z • 1)⁻¹ k l)
         (Measurable.of_eval fun k ↦ measurable_const.mul (measurable_pi_apply k))
-        (measurable_matrix_inv.comp (measurable_id.sub measurable_const))
+        (TauCeti.measurable_matrix_inv.comp (measurable_id.sub measurable_const))
     have hBi_meas : Measurable Bi := measurable_resolvent_submatrix hmeas Subtype.val z
-    have htail := measureReal_offDiag_quad_gt_le hp hXi_indep (fun k ↦ hX_meas k.1 i)
-      (fun k ↦ hX_mem k.1 i (2 * p)) (fun k ↦ hX_mean k.1 i) hK2_nn
-      (fun k ↦ hX_mom2 k.1 i) hBi_meas hXi_Bi ht
+    have htail := measureReal_offDiag_quad_gt_le hp hXi_indep (fun k ↦ hX_meas k.val i)
+      (fun k ↦ hX_mem k.val i (2 * p)) (fun k ↦ hX_mean k.val i) hK2_nn
+      (fun k ↦ hX_mom2 k.val i) hBi_meas hXi_Bi ht
     refine (measureReal_mono fun ω hω ↦ ?_).trans htail
     change (t / N) * Real.sqrt (∑ k, ∑ l ∈ Finset.univ.erase k, ‖Bi ω k l‖ ^ 2) <
-      ‖∑ k, ∑ l ∈ Finset.univ.erase k, star (H ω k.1 i) * Bi ω k l * H ω l.1 i‖ at hω
+      ‖∑ k, ∑ l ∈ Finset.univ.erase k, star (H ω k.val i) * Bi ω k l * H ω l.val i‖ at hω
     change t * Real.sqrt (∑ k, ∑ l ∈ Finset.univ.erase k, ‖Bi ω k l‖ ^ 2) <
       ‖∑ k, ∑ l ∈ Finset.univ.erase k, star (Xi k ω) * Bi ω k l * Xi l ω‖
     have hnorm_eq :
         ‖∑ k, ∑ l ∈ Finset.univ.erase k, star (Xi k ω) * Bi ω k l * Xi l ω‖ =
-          (N : ℝ) * ‖∑ k, ∑ l ∈ Finset.univ.erase k, star (H ω k.1 i) * Bi ω k l * H ω l.1 i‖ := by
+          (N : ℝ) * ‖∑ k, ∑ l ∈ Finset.univ.erase k, star
+              (H ω k.val i) * Bi ω k l * H ω l.val i‖ := by
       have hterm (k l : {a : Fin N // a ≠ i}) :
           star (Xi k ω) * Bi ω k l * Xi l ω =
-            ((N : ℝ) : ℂ) * (star (H ω k.1 i) * Bi ω k l * H ω l.1 i) := by
+            ((N : ℝ) : ℂ) * (star (H ω k.val i) * Bi ω k l * H ω l.val i) := by
         have hsq : ((Real.sqrt N : ℝ) : ℂ) * ((Real.sqrt N : ℝ) : ℂ) = ((N : ℝ) : ℂ) := by
           rw [← Complex.ofReal_mul, Real.mul_self_sqrt hN_pos.le]
         have hstar : star ((Real.sqrt N : ℝ) : ℂ) = ((Real.sqrt N : ℝ) : ℂ) := by
           rw [Complex.star_def, Complex.conj_ofReal]
         simp only [Xi, X, star_mul', hstar]
-        linear_combination (star (H ω k.1 i) * Bi ω k l * H ω l.1 i) * hsq
+        linear_combination (star (H ω k.val i) * Bi ω k l * H ω l.val i) * hsq
       simp_rw [hterm, ← Finset.mul_sum, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg hN_pos.le]
     rw [hnorm_eq]
@@ -1212,10 +1201,10 @@ theorem measureReal_not_isGoodFluctAt_le {Ω : Type*} [MeasurableSpace Ω] {P : 
         (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i ∧ a ≠ j},
           ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j}, ‖R'' k l‖ ^ 2) <
         ‖∑ k : {a : Fin N // a ≠ i ∧ a ≠ j}, ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j},
-          star (H ω k.1 i) * R'' k l * H ω l.1 j‖} ≤
+          star (H ω k.val i) * R'' k l * H ω l.val j‖} ≤
       ((((2 * p : ℝ) ^ (2 * p)) * (1 + K2) ^ p) ^ 2) / t ^ (2 * p) := by
-    let Xi : {a : Fin N // a ≠ i ∧ a ≠ j} → Ω → ℂ := fun k ω ↦ X k.1 i ω
-    let Yj : {a : Fin N // a ≠ i ∧ a ≠ j} → Ω → ℂ := fun l ω ↦ X l.1 j ω
+    let Xi : {a : Fin N // a ≠ i ∧ a ≠ j} → Ω → ℂ := fun k ω ↦ X k.val i ω
+    let Yj : {a : Fin N // a ≠ i ∧ a ≠ j} → Ω → ℂ := fun l ω ↦ X l.val j ω
     let Bij : Ω → {a : Fin N // a ≠ i ∧ a ≠ j} → {a : Fin N // a ≠ i ∧ a ≠ j} → ℂ := fun ω k l ↦
       (((H ω).submatrix Subtype.val Subtype.val :
         Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ) - z • 1)⁻¹ k l
@@ -1227,12 +1216,12 @@ theorem measureReal_not_isGoodFluctAt_le {Ω : Type*} [MeasurableSpace Ω] {P : 
         (Measurable.of_eval fun l ↦ measurable_const.mul (measurable_pi_apply l))
     have hXi_indep : iIndepFun Xi P :=
       ((row_iIndepFun_of_wigner hH hIndep i).precomp
-        (g := fun k : {a : Fin N // a ≠ i ∧ a ≠ j} ↦ (⟨k.1, k.2.1⟩ : {a : Fin N // a ≠ i}))
+        (g := fun k : {a : Fin N // a ≠ i ∧ a ≠ j} ↦ (⟨k.val, k.property.1⟩ : {a : Fin N // a ≠ i}))
         (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {a : Fin N // a ≠ i} → Fin N) h))).comp
         (fun _ z ↦ ((Real.sqrt N : ℝ) : ℂ) * z) (fun _ ↦ measurable_const.mul measurable_id)
     have hYj_indep : iIndepFun Yj P :=
       ((row_iIndepFun_of_wigner hH hIndep j).precomp
-        (g := fun l : {a : Fin N // a ≠ i ∧ a ≠ j} ↦ (⟨l.1, l.2.2⟩ : {a : Fin N // a ≠ j}))
+        (g := fun l : {a : Fin N // a ≠ i ∧ a ≠ j} ↦ (⟨l.val, l.property.2⟩ : {a : Fin N // a ≠ j}))
         (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {a : Fin N // a ≠ j} → Fin N) h))).comp
         (fun _ z ↦ ((Real.sqrt N : ℝ) : ℂ) * z) (fun _ ↦ measurable_const.mul measurable_id)
     have hφ_meas : Measurable
@@ -1244,29 +1233,29 @@ theorem measureReal_not_isGoodFluctAt_le {Ω : Type*} [MeasurableSpace Ω] {P : 
       (Measurable.of_eval fun l ↦
         ((measurable_pi_apply l).comp measurable_snd).const_mul ((Real.sqrt N : ℝ) : ℂ))
     have hXYB : IndepFun (fun ω ↦ (fun k ↦ Xi k ω, fun l ↦ Yj l ω)) Bij P :=
-      h12M.comp hφ_meas (measurable_matrix_inv.comp (measurable_id.sub measurable_const))
+      h12M.comp hφ_meas (TauCeti.measurable_matrix_inv.comp (measurable_id.sub measurable_const))
     have hBij_meas : Measurable Bij := measurable_resolvent_submatrix hmeas Subtype.val z
     have htail := measureReal_bilinear_gt_le hp hXY
-      hXi_indep (fun k ↦ hX_meas k.1 i) (fun k ↦ hX_mem k.1 i (2 * p)) (fun k ↦ hX_mean k.1 i)
-      hYj_indep (fun l ↦ hX_meas l.1 j) (fun l ↦ hX_mem l.1 j (2 * p)) (fun l ↦ hX_mean l.1 j)
-      hK2_nn (fun k ↦ hX_mom2 k.1 i) (fun l ↦ hX_mom2 l.1 j) hBij_meas hXYB ht
+      hXi_indep (fun k ↦ hX_meas k.val i) (fun k ↦ hX_mem k.val i (2 * p)) (fun k ↦ hX_mean k.val i)
+      hYj_indep (fun l ↦ hX_meas l.val j) (fun l ↦ hX_mem l.val j (2 * p)) (fun l ↦ hX_mean l.val j)
+      hK2_nn (fun k ↦ hX_mom2 k.val i) (fun l ↦ hX_mom2 l.val j) hBij_meas hXYB ht
     refine (measureReal_mono fun ω hω ↦ ?_).trans htail
     change (t / N) * Real.sqrt (∑ k, ∑ l, ‖Bij ω k l‖ ^ 2) <
-      ‖∑ k, ∑ l, star (H ω k.1 i) * Bij ω k l * H ω l.1 j‖ at hω
+      ‖∑ k, ∑ l, star (H ω k.val i) * Bij ω k l * H ω l.val j‖ at hω
     change t * Real.sqrt (∑ k, ∑ l, ‖Bij ω k l‖ ^ 2) <
       ‖∑ k, ∑ l, star (Xi k ω) * Bij ω k l * Yj l ω‖
     have hnorm_eq :
         ‖∑ k, ∑ l, star (Xi k ω) * Bij ω k l * Yj l ω‖ =
-          (N : ℝ) * ‖∑ k, ∑ l, star (H ω k.1 i) * Bij ω k l * H ω l.1 j‖ := by
+          (N : ℝ) * ‖∑ k, ∑ l, star (H ω k.val i) * Bij ω k l * H ω l.val j‖ := by
       have hterm (k l : {a : Fin N // a ≠ i ∧ a ≠ j}) :
           star (Xi k ω) * Bij ω k l * Yj l ω =
-            ((N : ℝ) : ℂ) * (star (H ω k.1 i) * Bij ω k l * H ω l.1 j) := by
+            ((N : ℝ) : ℂ) * (star (H ω k.val i) * Bij ω k l * H ω l.val j) := by
         have hsq : ((Real.sqrt N : ℝ) : ℂ) * ((Real.sqrt N : ℝ) : ℂ) = ((N : ℝ) : ℂ) := by
           rw [← Complex.ofReal_mul, Real.mul_self_sqrt hN_pos.le]
         have hstar : star ((Real.sqrt N : ℝ) : ℂ) = ((Real.sqrt N : ℝ) : ℂ) := by
           rw [Complex.star_def, Complex.conj_ofReal]
         simp only [Xi, Yj, X, star_mul', hstar]
-        linear_combination (star (H ω k.1 i) * Bij ω k l * H ω l.1 j) * hsq
+        linear_combination (star (H ω k.val i) * Bij ω k l * H ω l.val j) * hsq
       simp_rw [hterm, ← Finset.mul_sum, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg hN_pos.le]
     rw [hnorm_eq]
@@ -1279,20 +1268,20 @@ theorem measureReal_not_isGoodFluctAt_le {Ω : Type*} [MeasurableSpace Ω] {P : 
       Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
     (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i}, ‖R' k k‖ ^ 2) <
     ‖∑ k : {a : Fin N // a ≠ i}, R' k k *
-      ((‖H ω k.1 i‖ ^ 2 - ∫ ω', ‖H ω' k.1 i‖ ^ 2 ∂P : ℝ) : ℂ)‖}
+      ((‖H ω k.val i‖ ^ 2 - ∫ ω', ‖H ω' k.val i‖ ^ 2 ∂P : ℝ) : ℂ)‖}
   let A3 : Set Ω := ⋃ i : Fin N, {ω |
     let R' := (((H ω).submatrix Subtype.val Subtype.val :
       Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
     (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k, ‖R' k l‖ ^ 2) <
     ‖∑ k : {a : Fin N // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
-      star (H ω k.1 i) * R' k l * H ω l.1 i‖}
+      star (H ω k.val i) * R' k l * H ω l.val i‖}
   let A4 : Set Ω := ⋃ i : Fin N, ⋃ j : Fin N, ⋃ (_ : i ≠ j), {ω |
     let R'' := (((H ω).submatrix Subtype.val Subtype.val :
       Matrix {a : Fin N // a ≠ i ∧ a ≠ j} {a : Fin N // a ≠ i ∧ a ≠ j} ℂ) - z • 1)⁻¹
     (t / N) * Real.sqrt (∑ k : {a : Fin N // a ≠ i ∧ a ≠ j},
       ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j}, ‖R'' k l‖ ^ 2) <
     ‖∑ k : {a : Fin N // a ≠ i ∧ a ≠ j}, ∑ l : {a : Fin N // a ≠ i ∧ a ≠ j},
-      star (H ω k.1 i) * R'' k l * H ω l.1 j‖}
+      star (H ω k.val i) * R'' k l * H ω l.val j‖}
   have hsub : {ω | ¬ IsGoodFluctAt H P z t ω} ⊆ A1 ∪ A2 ∪ A3 ∪ A4 := by
     intro ω hω
     change ¬ IsGoodFluctAt H P z t ω at hω

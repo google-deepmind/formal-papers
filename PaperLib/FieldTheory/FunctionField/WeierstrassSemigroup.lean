@@ -43,6 +43,11 @@ spaces along finite extensions of function fields.
   `coeff_restrictSubfield`, `le_coeff_restrictSubfield_iff`,
   `coeff_restrictSubfield_of_isTotallyRamified`, `algebraMap_mem_riemannRochSpace_iff`,
   `comap_riemannRochSpace_eq`.
+
+## References
+
+* Huachao Zhang, Chang-An Zhao, *Weierstrass semigroups at totally ramified places of degree one
+  on linearized function fields*, arXiv:2605.29311 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,20 +89,21 @@ theorem exists_forall_notMem_of_ne_top {k V : Type*} [Field k] [AddCommGroup V] 
     have hex_c : ∃ c : kˣ, ∀ j : Fin m, j ≠ j₀ → u + (c : k) • w ∉ W j.castSucc := by
       by_contra hbad; push Not at hbad
       let f : kˣ → {j : Fin m // j ≠ j₀} := fun c ↦ ⟨(hbad c).choose, (hbad c).choose_spec.1⟩
-      have hf_mem : ∀ c : kˣ, u + (c : k) • w ∈ W (f c).1.castSucc :=
+      have hf_mem : ∀ c : kˣ, u + (c : k) • w ∈ W (f c).val.castSucc :=
         fun c ↦ (hbad c).choose_spec.2
       have h_inj : Function.Injective f := fun c₁ c₂ hfeq ↦ by
         by_contra hcne
-        have h1 := hf_mem c₁; have h2 : u + (c₂ : k) • w ∈ W (f c₁).1.castSucc := hfeq ▸ hf_mem c₂
-        have hsub : ((c₁ : k) - (c₂ : k)) • w ∈ W (f c₁).1.castSucc := by
-          have hd := (W (f c₁).1.castSucc).sub_mem h1 h2
+        have h1 := hf_mem c₁; have h2 : u + (c₂ : k) • w ∈ W (f c₁).val.castSucc := hfeq ▸ hf_mem c₂
+        have hsub : ((c₁ : k) - (c₂ : k)) • w ∈ W (f c₁).val.castSucc := by
+          have hd := (W (f c₁).val.castSucc).sub_mem h1 h2
           rwa [add_sub_add_left_eq_sub, ← sub_smul] at hd
         have hne_c : (c₁ : k) - (c₂ : k) ≠ 0 := sub_ne_zero.mpr (Units.val_inj.not.mpr hcne)
-        have hw_in : w ∈ W (f c₁).1.castSucc := by
-          have hsm := (W (f c₁).1.castSucc).smul_mem ((c₁ : k) - (c₂ : k))⁻¹ hsub
+        have hw_in : w ∈ W (f c₁).val.castSucc := by
+          have hsm := (W (f c₁).val.castSucc).smul_mem ((c₁ : k) - (c₂ : k))⁻¹ hsub
           rwa [smul_smul, inv_mul_cancel₀ hne_c, one_smul] at hsm
-        have hd := (W (f c₁).1.castSucc).sub_mem h1 ((W (f c₁).1.castSucc).smul_mem (c₁ : k) hw_in)
-        rw [add_sub_cancel_right] at hd; exact hu (f c₁).1 hd
+        have hd := (W (f c₁).val.castSucc).sub_mem h1 ((W (f c₁).val.castSucc).smul_mem
+            (c₁ : k) hw_in)
+        rw [add_sub_cancel_right] at hd; exact hu (f c₁).val hd
       have hcard_le : ENat.card kˣ ≤ ((m - 1 : ℕ) : ℕ∞) :=
         (ENat.card_le_card_of_injective h_inj).trans_eq <| by
           rw [ENat.card_eq_coe_fintype_card, Fintype.card_subtype_compl, Fintype.card_fin,
@@ -256,11 +262,11 @@ private theorem dim_lt_of_mem_notMem (hF : IsFunctionField k F) {D E : Divisor k
   have : FiniteDimensional k (riemannRochSpace E) := finiteDimensional_riemannRochSpace hF E
   rw [Divisor.dim_def, Divisor.dim_def]
   exact Submodule.finrank_lt_finrank_of_lt
-    (IsConcreteLE.lt_iff_le_and_exists.mpr ⟨riemannRochSpace_mono hle, f, hfE, hfD⟩)
+    (lt_iff_le_and_exists_mem_notMem.mpr ⟨riemannRochSpace_mono hle, f, hfE, hfD⟩)
 
 private theorem exists_mem_notMem_of_dim_lt {D E : Divisor k F} (hle : D ≤ E)
     (hlt : D.dim < E.dim) : ∃ f ∈ riemannRochSpace E, f ∉ riemannRochSpace D :=
-  IsConcreteLE.exists_of_lt (Submodule.lt_of_le_of_finrank_lt_finrank (riemannRochSpace_mono hle)
+  exists_mem_notMem_of_lt (Submodule.lt_of_le_of_finrank_lt_finrank (riemannRochSpace_mono hle)
     (by rwa [← Divisor.dim_def, ← Divisor.dim_def]))
 
 /-- The **multipoint Weierstrass divisor** `∑ i : Fin s, a_i P_i`. -/
@@ -293,7 +299,7 @@ theorem multipointWeierstrassDivisor_mono {s : ℕ} (P : Fin s → Place k F) {a
 @[simp] theorem coeff_multipointWeierstrassDivisor_apply {s : ℕ} {P : Fin s → Place k F}
     (hPinj : Function.Injective P) (a : Fin s → ℕ) (i : Fin s) :
     (multipointWeierstrassDivisor P a).coeff (P i) = a i := by
-  rw [multipointWeierstrassDivisor_def, WeilDivisor.coeff, Finsupp.finsetSum_apply,
+  rw [multipointWeierstrassDivisor_def, WeilDivisor.coeff, sum_apply,
     Finset.sum_eq_single i]
   · change ((a i : ℤ) • WeilDivisor.ofPoint (P i)).coeff (P i) = a i
     rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_self, mul_one]
@@ -305,7 +311,7 @@ theorem multipointWeierstrassDivisor_mono {s : ℕ} (P : Fin s → Place k F) {a
 theorem coeff_multipointWeierstrassDivisor_of_forall_ne {s : ℕ} {P : Fin s → Place k F}
     (a : Fin s → ℕ) {Q : Place k F} (hQ : ∀ i : Fin s, Q ≠ P i) :
     (multipointWeierstrassDivisor P a).coeff Q = 0 := by
-  rw [multipointWeierstrassDivisor_def, WeilDivisor.coeff, Finsupp.finsetSum_apply]
+  rw [multipointWeierstrassDivisor_def, WeilDivisor.coeff, sum_apply]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   change ((a i : ℤ) • WeilDivisor.ofPoint (P i)).coeff Q = 0
   rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne (hQ i), mul_zero]
@@ -441,7 +447,7 @@ private theorem mem_multipointWeierstrassSemigroup_iff_forall_exists_notMem
       exact hfnot (show (⟨f, hfA⟩ : riemannRochSpace A) ∈ W j from htop ▸ Submodule.mem_top)
     obtain ⟨v, hv⟩ := Submodule.exists_forall_notMem_of_ne_top hs W hW
     obtain ⟨z, -, hz⟩ :=
-      poles_eq_multipointWeierstrassDivisor_of_forall_notMem hF hs_pos hPinj v.2 hv
+      poles_eq_multipointWeierstrassDivisor_of_forall_notMem hF hs_pos hPinj v.property hv
     exact ⟨z, hz⟩
 
 private theorem dim_le_dim_sub_ofPoint_add_one (hF : IsFunctionField k F) (D : Divisor k F)
@@ -787,7 +793,7 @@ theorem isGap_of_mem_multipointGamma (hF : IsFunctionField k F) {s : ℕ} (hs : 
   have hba : b ≤ a := fun j ↦ by rcases eq_or_ne j r with rfl | hjr <;> simp [b, *]
   have hbeq : b = a := hr_min.2 b ⟨z, hz.trans hb_div.symm⟩ (by simp [b]) hba
   obtain ⟨j, hjr⟩ : ∃ j : Fin s, j ≠ r := by
-    by_cases hr0 : r.1 = 0
+    by_cases hr0 : r.val = 0
     · exact ⟨⟨1, by omega⟩, fun h ↦ by have hv := congrArg Fin.val h; dsimp at hv; omega⟩
     · exact ⟨⟨0, by omega⟩, fun h ↦ hr0 (congrArg Fin.val h).symm⟩
   exact (hpos j).ne' (by simpa [b, Pi.single_eq_of_ne hjr] using (congrFun hbeq j).symm)
@@ -904,17 +910,17 @@ theorem eq_multipointGamma_pair_of_bijOn (hF : IsFunctionField k F) {P₁ P₂ :
   have hbij₀' : Set.BijOn (fun a : Fin 2 → ℕ ↦ a 0) Γ (P₁.weierstrassGaps : Set ℕ) :=
     hg₁_set.symm ▸ hbij₀
   let eG := hbijG₀.equiv; let eΓ := hbij₀'.equiv
-  have hle_coord : ∀ x : P₁.weierstrassGaps, (eG.symm x).1 1 ≤ (eΓ.symm x).1 1 := fun x ↦ by
-    have hu_mem := (eG.symm x).2; have hv_mem := (hsub (eΓ.symm x).2).1
-    have hu0 : (eG.symm x).1 0 = x.1 := congrArg Subtype.val (eG.apply_symm_apply x)
-    have hv0 : (eΓ.symm x).1 0 = x.1 := congrArg Subtype.val (eΓ.apply_symm_apply x)
+  have hle_coord : ∀ x : P₁.weierstrassGaps, (eG.symm x).val 1 ≤ (eΓ.symm x).val 1 := fun x ↦ by
+    have hu_mem := (eG.symm x).property; have hv_mem := (hsub (eΓ.symm x).property).1
+    have hu0 : (eG.symm x).val 0 = x.val := congrArg Subtype.val (eG.apply_symm_apply x)
+    have hv0 : (eΓ.symm x).val 0 = x.val := congrArg Subtype.val (eΓ.apply_symm_apply x)
     rw [mem_multipointGamma_iff_of_two_le hF (by decide)] at hu_mem
     have hmin0 :=
       (exists_isMinimalInFiber_iff_forall hF (by decide) hPinj hPdeg hu_mem.1).mp hu_mem.2 0
     by_contra hlt
-    have hle_vec : (eΓ.symm x).1 ≤ (eG.symm x).1 := fun i ↦ by
+    have hle_vec : (eΓ.symm x).val ≤ (eG.symm x).val := fun i ↦ by
       fin_cases i <;> [simp [hv0, hu0]; (dsimp; omega)]
-    have h1 := congrFun (hmin0.2 (eΓ.symm x).1 hv_mem (hv0.trans hu0.symm) hle_vec) 1; omega
+    have h1 := congrFun (hmin0.2 (eΓ.symm x).val hv_mem (hv0.trans hu0.symm) hle_vec) 1; omega
   have hmaps₁ : Set.MapsTo (fun a : Fin 2 → ℕ ↦ a 1) Γ (P₂.weierstrassGaps : Set ℕ) :=
     fun a ha ↦ hg₂_set.symm ▸ (hsub ha).2.2
   have hbij₁ : Set.BijOn (fun a : Fin 2 → ℕ ↦ a 1) Γ (P₂.weierstrassGaps : Set ℕ) := by
@@ -924,25 +930,25 @@ theorem eq_multipointGamma_pair_of_bijOn (hF : IsFunctionField k F) {P₁ P₂ :
         Set.ncard_coe_finset, P₁.card_weierstrassGaps hF hP₁, P₂.card_weierstrassGaps hF hP₂]
     exact ⟨hmaps₁, hinj₁, (Set.eq_of_subset_of_ncard_le hmaps₁.image_subset hcard_eq.ge
       P₂.weierstrassGaps.finite_toSet).symm.subset⟩
-  have hsum_G : ∑ x : P₁.weierstrassGaps, (eG.symm x).1 1 = ∑ y ∈ P₂.weierstrassGaps, y := by
+  have hsum_G : ∑ x : P₁.weierstrassGaps, (eG.symm x).val 1 = ∑ y ∈ P₂.weierstrassGaps, y := by
     rw [← Finset.sum_attach P₂.weierstrassGaps]
     exact Fintype.sum_equiv (eG.symm.trans hbijG₁.equiv) _ (fun y ↦ (y : ℕ)) fun _ ↦ rfl
-  have hsum_Γ : ∑ x : P₁.weierstrassGaps, (eΓ.symm x).1 1 = ∑ y ∈ P₂.weierstrassGaps, y := by
+  have hsum_Γ : ∑ x : P₁.weierstrassGaps, (eΓ.symm x).val 1 = ∑ y ∈ P₂.weierstrassGaps, y := by
     rw [← Finset.sum_attach P₂.weierstrassGaps]
     exact Fintype.sum_equiv (eΓ.symm.trans hbij₁.equiv) _ (fun y ↦ (y : ℕ)) fun _ ↦ rfl
-  have hall_eq : ∀ x : P₁.weierstrassGaps, (eG.symm x).1 = (eΓ.symm x).1 := fun x ↦ by
+  have hall_eq : ∀ x : P₁.weierstrassGaps, (eG.symm x).val = (eΓ.symm x).val := fun x ↦ by
     have h1 := (Finset.sum_eq_sum_iff_of_le (s := Finset.univ) (fun z _ ↦ hle_coord z)).mp
       (hsum_G.trans hsum_Γ.symm) x (Finset.mem_univ x)
-    have hu0 : (eG.symm x).1 0 = x.1 := congrArg Subtype.val (eG.apply_symm_apply x)
-    have hv0 : (eΓ.symm x).1 0 = x.1 := congrArg Subtype.val (eΓ.apply_symm_apply x)
+    have hu0 : (eG.symm x).val 0 = x.val := congrArg Subtype.val (eG.apply_symm_apply x)
+    have hv0 : (eΓ.symm x).val 0 = x.val := congrArg Subtype.val (eΓ.apply_symm_apply x)
     ext i; fin_cases i <;> [exact hu0.trans hv0.symm; exact h1]
   ext a; refine ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
   · let x₀ : P₁.weierstrassGaps := ⟨a 0, hbij₀'.1 ha⟩
-    have ha_eq : (eΓ.symm x₀).1 = a := congrArg Subtype.val (eΓ.symm_apply_apply ⟨a, ha⟩)
-    rw [← ha_eq, ← hall_eq x₀]; exact (eG.symm x₀).2
+    have ha_eq : (eΓ.symm x₀).val = a := congrArg Subtype.val (eΓ.symm_apply_apply ⟨a, ha⟩)
+    rw [← ha_eq, ← hall_eq x₀]; exact (eG.symm x₀).property
   · let x₀ : P₁.weierstrassGaps := ⟨a 0, hbijG₀.1 ha⟩
-    have ha_eq : (eG.symm x₀).1 = a := congrArg Subtype.val (eG.symm_apply_apply ⟨a, ha⟩)
-    rw [← ha_eq, hall_eq x₀]; exact (eΓ.symm x₀).2
+    have ha_eq : (eG.symm x₀).val = a := congrArg Subtype.val (eG.symm_apply_apply ⟨a, ha⟩)
+    rw [← ha_eq, hall_eq x₀]; exact (eΓ.symm x₀).property
 
 /-- **Homma's permutation-indexed criterion**: if `α, β : Fin g → ℕ` injectively list the gaps of
 distinct rational places `P₁ ≠ P₂` (`g = genus k F`) and `τ : Equiv.Perm (Fin g)` satisfies

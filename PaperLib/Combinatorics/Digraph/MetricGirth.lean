@@ -52,6 +52,12 @@ D.AdjHom` and `ℕ∞`:
 - `Digraph.exists_fin_three_egirth_three_and_edist`,
   `Digraph.egirth_bot_fin_three_and_edist_bot_fin_three`,
   `Digraph.exists_fin_two_not_isLoopless_egirth_one`
+
+## References
+
+* Diego Bravo, Florencia Cubría, Marcelo Fiori, Vilmar Trevisan, *Characterization of digraphs
+  with three complementarity eigenvalues*, arXiv:2112.04097 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -365,11 +371,11 @@ theorem egirth_ne_top_iff_not_isAcyclic {D : Digraph V} : D.egirth ≠ ⊤ ↔ �
 theorem exists_isCycle_length_eq_egirth_of_ne_top {D : Digraph V} (h : D.egirth ≠ ⊤) :
     ∃ (v : V) (c : TauCeti.ArrowWalk D.AdjHom v v), c.IsCycle ∧ (c.length : ℕ∞) = D.egirth := by
   let S := Σ v : V, {c : TauCeti.ArrowWalk D.AdjHom v v // c.IsCycle}
-  have heg : D.egirth = ⨅ x : S, (x.2.1.length : ℕ∞) := by
+  have heg : D.egirth = ⨅ x : S, (x.2.val.length : ℕ∞) := by
     simp only [egirth_def, iInf_sigma', iInf_subtype', S]
   rw [heg] at h ⊢
   have : Nonempty S := ENat.iInf_natCast_ne_top.mp h
-  obtain ⟨⟨v, c, hc⟩, hlen⟩ := ENat.exists_eq_iInf (fun x : S ↦ (x.2.1.length : ℕ∞))
+  obtain ⟨⟨v, c, hc⟩, hlen⟩ := ENat.exists_eq_iInf (fun x : S ↦ (x.2.val.length : ℕ∞))
   exact ⟨v, c, hc, hlen⟩
 
 /-- For `n : ℕ`, `D.egirth ≤ n` holds if and only if `D` contains a directed cycle of length at

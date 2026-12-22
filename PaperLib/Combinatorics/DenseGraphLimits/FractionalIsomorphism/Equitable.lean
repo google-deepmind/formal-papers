@@ -38,6 +38,11 @@ block-equitable graphs.
   `SimpleGraph.exists_equitable_of_block_sizes_le`.
 - `SimpleGraph.disjointTriangles`, `SimpleGraph.starFive`, `SimpleGraph.cycleFourPlusIso`,
   `SimpleGraph.twoMatching` and concrete non-vacuity, separation, and regularization witnesses.
+
+## References
+
+* Jan Hladký, Daniel Iľkovič, Jared León, Xichao Shu, *On cospectral graphons*, arXiv:2411.13229
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,12 +53,12 @@ section ComputableWitnesses
 
 /-- Disjoint union of two triangles `2 K₃` on `Fin 6`. -/
 def disjointTriangles : SimpleGraph (Fin 6) where
-  Adj u v := u ≠ v ∧ ((u.1 < 3 ∧ v.1 < 3) ∨ (3 ≤ u.1 ∧ 3 ≤ v.1))
+  Adj u v := u ≠ v ∧ ((u.val < 3 ∧ v.val < 3) ∨ (3 ≤ u.val ∧ 3 ≤ v.val))
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.elim (fun ⟨a, b⟩ ↦ Or.inl ⟨b, a⟩)
     (fun ⟨a, b⟩ ↦ Or.inr ⟨b, a⟩)⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
 instance instDecidableRelDisjointTriangles : DecidableRel disjointTriangles.Adj := fun u v ↦
-  inferInstanceAs (Decidable (u ≠ v ∧ ((u.1 < 3 ∧ v.1 < 3) ∨ (3 ≤ u.1 ∧ 3 ≤ v.1))))
+  inferInstanceAs (Decidable (u ≠ v ∧ ((u.val < 3 ∧ v.val < 3) ∨ (3 ≤ u.val ∧ 3 ≤ v.val))))
 
 /-- The five-vertex star graph `K_{1,4}` centered at `0 : Fin 5`. -/
 def starFive : SimpleGraph (Fin 5) where
@@ -308,15 +313,16 @@ private def walkInduce {V : Type*} {G : SimpleGraph V} {s : Set V} :
 private lemma walk_induce_not_mem_root {V : Type*} {G : SimpleGraph V} {r : V}
     {a b : ({r}ᶜ : Set V)} (q : (G.induce ({r}ᶜ : Set V)).Walk a b) :
     ∀ z ∈ (q.map (@Embedding.induce V G ({r}ᶜ : Set V)).toHom).support, z ≠ r := by
-  intro z hz hzr; rw [Walk.support_map, List.mem_map] at hz; obtain ⟨w, _, rfl⟩ := hz; exact w.2 hzr
+  intro z hz hzr; rw [Walk.support_map, List.mem_map] at hz; obtain ⟨w, _, rfl⟩ :=
+      hz; exact w.property hzr
 private lemma existsUnique_adj_of_induce_compl {V : Type*} {F : SimpleGraph V} (hF : F.IsTree)
-    (r : V) (C : (F.induce ({r}ᶜ : Set V)).ConnectedComponent) : ∃! u : C, F.Adj r u.1.1 := by
+    (r : V) (C : (F.induce ({r}ᶜ : Set V)).ConnectedComponent) : ∃! u : C, F.Adj r u.val.val := by
   classical
   let S : Set V := {r}ᶜ; let F' : SimpleGraph S := F.induce S
-  obtain ⟨w, hw⟩ := C.exists_rep; obtain ⟨p⟩ := hF.connected r w.1
-  let q : F.Walk r w.1 := p.toPath.1
-  have hq_path : q.IsPath := p.toPath.2
-  have hq_not_nil : ¬ q.Nil := Walk.not_nil_of_ne (fun heq ↦ w.2 heq.symm)
+  obtain ⟨w, hw⟩ := C.exists_rep; obtain ⟨p⟩ := hF.connected r w.val
+  let q : F.Walk r w.val := p.toPath.val
+  have hq_path : q.IsPath := p.toPath.property
+  have hq_not_nil : ¬ q.Nil := Walk.not_nil_of_ne (fun heq ↦ w.property heq.symm)
   have hadj_snd : F.Adj r q.snd := q.adj_snd hq_not_nil
   have htail_mem : ∀ z ∈ q.tail.support, z ∈ S := by
     intro z hz hzr; have hnodup := hq_path.support_nodup
@@ -325,13 +331,15 @@ private lemma existsUnique_adj_of_induce_compl {V : Type*} {F : SimpleGraph V} (
   have hsnd_mem : q.snd ∈ S := htail_mem q.snd (Walk.start_mem_support _)
   have hsnd_in_C : ⟨q.snd, hsnd_mem⟩ ∈ C.supp := by
     rw [ConnectedComponent.mem_supp_iff, ← hw]
-    exact ConnectedComponent.eq.mpr (Walk.reachable (walkInduce q.tail htail_mem hsnd_mem w.2))
+    exact ConnectedComponent.eq.mpr (Walk.reachable
+        (walkInduce q.tail htail_mem hsnd_mem w.property))
   refine ⟨⟨⟨q.snd, hsnd_mem⟩, hsnd_in_C⟩, hadj_snd, ?_⟩
   rintro ⟨⟨u, huS⟩, huC⟩ hadj_u; dsimp only at hadj_u
   let p' := (C.reachable_of_mem_supp huC hsnd_in_C).some.toPath
-  let qF : F.Walk u q.snd := p'.1.map (@Embedding.induce V F S).toHom
+  let qF : F.Walk u q.snd := p'.val.map (@Embedding.induce V F S).toHom
   have h1_path : (Walk.cons hadj_u qF).IsPath := (Walk.cons_isPath_iff hadj_u qF).mpr
-    ⟨p'.2.map (@Embedding.induce V F S).injective, fun hr ↦ walk_induce_not_mem_root p'.1 r hr rfl⟩
+    ⟨p'.property.map (@Embedding.induce V F S).injective, fun hr ↦ walk_induce_not_mem_root p'.val
+        r hr rfl⟩
   have h2_path : (Walk.cons hadj_snd Walk.nil).IsPath :=
     (Walk.cons_isPath_iff hadj_snd Walk.nil).mpr ⟨Walk.IsPath.nil, by simp [F.ne_of_adj hadj_snd]⟩
   have hval : Walk.cons hadj_u qF = Walk.cons hadj_snd Walk.nil := congrArg Subtype.val
@@ -356,11 +364,11 @@ private theorem exists_rootedTree_iso_aux (n : ℕ) :
     let comps : List F'.ConnectedComponent := Finset.univ.toList
     have hcomps_nodup : comps.Nodup := Finset.nodup_toList Finset.univ
     have hsub : ∀ C : F'.ConnectedComponent,
-        ∃ T : RootedTree, ∃ e : T.toGraph ≃g C.toSimpleGraph, F.Adj r (e T.root).1.1 := by
+        ∃ T : RootedTree, ∃ e : T.toGraph ≃g C.toSimpleGraph, F.Adj r (e T.root).val.val := by
       intro C; obtain ⟨uC, huC_adj, _⟩ := existsUnique_adj_of_induce_compl hF r C
       have hcard_lt : Nat.card C < n := by
         rw [Nat.card_eq_fintype_card]; rw [Nat.card_eq_fintype_card] at hn
-        have := Fintype.card_le_of_injective (fun x : C ↦ x.1) Subtype.coe_injective
+        have := Fintype.card_le_of_injective (fun x : C ↦ x.val) Subtype.coe_injective
         have := Fintype.card_subtype_lt (p := (· ∈ S)) (x := r) (by simp [S])
         have hS_eq : Fintype.card ↑S = Fintype.card { x // x ∈ S } := rfl
         omega
@@ -370,25 +378,25 @@ private theorem exists_rootedTree_iso_aux (n : ℕ) :
     choose T_of e_of h_adj_of using fun i : Fin comps.length ↦ hsub comps[i]
     let cs : List RootedTree := List.ofFn T_of
     have hlen : cs.length = comps.length := List.length_ofFn
-    let idxOf : Fin cs.length → Fin comps.length := fun i ↦ ⟨i.1, hlen ▸ i.2⟩
+    let idxOf : Fin cs.length → Fin comps.length := fun i ↦ ⟨i.val, hlen ▸ i.isLt⟩
     let φ : ∀ i : Fin cs.length, (cs[i]).toGraph ≃g (comps[idxOf i]).toSimpleGraph := fun i ↦
       (e_of (idxOf i)).comp (toGraphIsoOfEq (by simp [cs, idxOf]))
     have hφ_root : ∀ i : Fin cs.length, φ i (cs[i]).root = e_of (idxOf i) (T_of (idxOf i)).root :=
       fun i ↦ congrArg (e_of (idxOf i)) (toGraphIsoOfEq_root _)
     let f : (RootedTree.node cs).Vertex → V
       | .root _ => r
-      | .child i w => (φ i w).1.1
+      | .child i w => (φ i w).val.val
     have hf_inj : Function.Injective f := by
       intro a b hab; cases a with
       | root _ => cases b with
         | root _ => rfl
-        | child j w => exact False.elim ((φ j w).1.2 hab.symm)
+        | child j w => exact False.elim ((φ j w).val.property hab.symm)
       | child i u => cases b with
-        | root _ => exact False.elim ((φ i u).1.2 hab)
+        | root _ => exact False.elim ((φ i u).val.property hab)
         | child j w =>
-          have hval : (φ i u).1 = (φ j w).1 := Subtype.ext hab
+          have hval : (φ i u).val = (φ j w).val := Subtype.ext hab
           have hij_idx : idxOf i = idxOf j := Fin.ext ((List.Nodup.getElem_inj_iff hcomps_nodup).mp
-            (ConnectedComponent.eq_of_common_vertex (φ i u).2 (hval ▸ (φ j w).2)))
+            (ConnectedComponent.eq_of_common_vertex (φ i u).property (hval ▸ (φ j w).property)))
           have hij : i = j := by cases i; cases j; exact Fin.ext (Fin.mk.inj hij_idx)
           subst hij; rw [(φ i).injective (Subtype.ext hval)]
     have hf_surj : Function.Surjective f := by
@@ -402,7 +410,7 @@ private theorem exists_rootedTree_iso_aux (n : ℕ) :
         exact ⟨.child i ((φ i).symm ⟨⟨v, hv⟩, hv_in⟩), by dsimp only [f]; simp⟩
     let equiv : (RootedTree.node cs).Vertex ≃ V := Equiv.ofBijective f ⟨hf_inj, hf_surj⟩
     have hroot_child : ∀ (i : Fin cs.length) (w : (cs[i]).Vertex),
-        w = (cs[i]).root ↔ F.Adj r (φ i w).1.1 := fun i w ↦ by
+        w = (cs[i]).root ↔ F.Adj r (φ i w).val.val := fun i w ↦ by
       obtain ⟨uC, huC_adj, huC_uniq⟩ := existsUnique_adj_of_induce_compl hF r (comps[idxOf i])
       have hφ_eq : φ i (cs[i]).root = uC := by rw [hφ_root, huC_uniq _ (h_adj_of (idxOf i))]
       exact ⟨by rintro rfl; rw [hφ_eq]; exact huC_adj,
@@ -413,22 +421,22 @@ private theorem exists_rootedTree_iso_aux (n : ℕ) :
       | root _ => cases b with
         | root _ => simp [equiv, f]
         | child j w =>
-          change (RootedTree.node cs).toGraph.Adj (.root cs) (.child j w) ↔ F.Adj r (φ j w).1.1
+          change (RootedTree.node cs).toGraph.Adj (.root cs) (.child j w) ↔ F.Adj r (φ j w).val.val
           rw [RootedTree.toGraph_adj_root_child]; exact hroot_child j w
       | child i u => cases b with
         | root _ =>
-          change (RootedTree.node cs).toGraph.Adj (.child i u) (.root cs) ↔ F.Adj (φ i u).1.1 r
+          change (RootedTree.node cs).toGraph.Adj (.child i u) (.root cs) ↔ F.Adj (φ i u).val.val r
           rw [RootedTree.toGraph_adj_child_root, F.adj_comm]; exact hroot_child i u
         | child j w =>
           change (RootedTree.node cs).toGraph.Adj (.child i u) (.child j w) ↔
-            F.Adj (φ i u).1.1 (φ j w).1.1
+            F.Adj (φ i u).val.val (φ j w).val.val
           by_cases hij : i = j
           · subst hij; rw [RootedTree.toGraph_adj_child_child_same]; exact (φ i).map_rel_iff.symm
           · refine ⟨fun h ↦ False.elim (hij (RootedTree.eq_of_toGraph_adj_child_child h)),
               fun hadj ↦ ?_⟩
             have hcomp_eq : comps[idxOf i] = comps[idxOf j] := by
-              rw [((ConnectedComponent.mem_supp_iff _ _).mp (φ i u).2).symm,
-                ((ConnectedComponent.mem_supp_iff _ _).mp (φ j w).2).symm]
+              rw [((ConnectedComponent.mem_supp_iff _ _).mp (φ i u).property).symm,
+                ((ConnectedComponent.mem_supp_iff _ _).mp (φ j w).property).symm]
               exact ConnectedComponent.connectedComponentMk_eq_of_adj hadj
             have hij_idx : idxOf i = idxOf j :=
               Fin.ext ((List.Nodup.getElem_inj_iff hcomps_nodup).mp hcomp_eq)
@@ -756,7 +764,7 @@ private lemma sum_deg_adjust_step {n d : ℕ} (hd : d < n) (heven : Even (n * d)
       rw [G₀.card_neighborFinset_eq_degree, Finset.card_erase_of_mem (Finset.mem_univ u),
         Finset.card_univ, Fintype.card_fin]; omega
     obtain ⟨v, hv⟩ : ((Finset.univ.erase u) \ G₀.neighborFinset u).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; intro h
+      rw [← Finset.ne_empty_iff_nonempty]; intro h
       exact hlt_erase.not_ge (Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp h))
     rw [Finset.mem_sdiff, Finset.mem_erase, SimpleGraph.mem_neighborFinset] at hv
     have huv : u ≠ v := hv.1.1.symm; let G₁ := toggleEdge G₀ u v huv
@@ -836,7 +844,7 @@ private lemma singleSwitch_phase_aux (L : ℕ) :
             G₀.card_neighborFinset_eq_degree, G₀.card_neighborFinset_eq_degree]; omega
       obtain ⟨w, hw⟩ : (((G₀.neighborFinset u_pos).erase u_neg) \
           ((G₀.neighborFinset u_neg).erase u_pos)).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]; intro h
+        rw [← Finset.ne_empty_iff_nonempty]; intro h
         exact hcard_lt.not_ge (Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp h))
       rw [Finset.mem_sdiff, Finset.mem_erase, Finset.mem_erase,
         SimpleGraph.mem_neighborFinset, SimpleGraph.mem_neighborFinset] at hw
@@ -1041,7 +1049,7 @@ private lemma bipartite_cols_phase (C : ℕ) :
         change colDeg A₀ j_neg < colDeg A₀ j_pos; omega
       obtain ⟨i₀, hi₀⟩ : ((Finset.univ.filter fun i : Fin m ↦ A₀ i j_pos = true) \
           (Finset.univ.filter fun i : Fin m ↦ A₀ i j_neg = true)).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]; intro h
+        rw [← Finset.ne_empty_iff_nonempty]; intro h
         exact hcard_lt.not_ge (Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp h))
       rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_filter] at hi₀
       have h_t : A₀ i₀ j_pos = true := hi₀.1.2
@@ -1364,11 +1372,11 @@ theorem areFractionallyIsomorphic_cycleGraph_six_disjointTriangles :
   refine ⟨AreFractionallyIsomorphic.of_isEquitablePartition isEquitablePartition_cycleGraph_six
     isEquitablePartition_disjointTriangles fun _ ↦ rfl, ⟨fun φ ↦ ?_⟩⟩
   obtain ⟨w⟩ := ((φ.connected_iff).mp connected_cycleGraph_add_one) 0 3
-  have hwalk : ∀ {a b : Fin 6} (p : disjointTriangles.Walk a b), a.1 < 3 → b.1 < 3 := by
+  have hwalk : ∀ {a b : Fin 6} (p : disjointTriangles.Walk a b), a.val < 3 → b.val < 3 := by
     intro a b p ha; induction p with
     | nil => exact ha
     | @cons u v _ hadj _ ih => apply ih; rcases hadj.2 with ⟨_, hv⟩ | ⟨hu, _⟩ <;> omega
-  have h3 : (3 : Fin 6).1 < 3 := hwalk w (by decide); omega
+  have h3 : (3 : Fin 6).val < 3 := hwalk w (by decide); omega
 
 /-- **Negative separation witness (`K_{1,4}` vs `C₄ + K₁`)**: `starFive` and `cycleFourPlusIso`
 share the same vertex count (`5`) and edge count (`4`), yet are not fractionally isomorphic

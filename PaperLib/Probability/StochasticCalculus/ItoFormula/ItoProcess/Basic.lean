@@ -171,7 +171,9 @@ theorem isItoProcess_iff :
         LocallyBrownianIntegrable ℱ P σ ∧
         X ≡ᵐ[P] fun t ω ↦
           X 0 ω + (∫ s in Ioc 0 t, μ s ω ∂nnvolume) + hW.localItoIntegral σ t ω :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩,
+  ⟨fun h ↦ ⟨h.isFilteredPreBrownian, h.ae_continuous_W, h.isStronglyPredictable_X,
+      h.ae_continuous_X, h.stronglyPredictable_drift, h.ae_integrableOn_drift,
+          h.locallyBrownianIntegrable_diff, h.eq_indist⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 /-- Strong adaptedness of a continuous Itô process. -/
@@ -255,30 +257,18 @@ section SimpleItoPrivate
 private lemma continuous_deriv_deriv_of_contDiff_two {G : ℝ → ℝ} (hG : ContDiff ℝ 2 G) :
     Continuous (deriv (deriv G)) := (hG.deriv' (n := 1)).continuous_deriv_one
 
-private noncomputable def mulIdStieltjes (c : ℝ) (hc : 0 ≤ c) : StieltjesFunction ℝ where
-  toFun x := c * x
-  mono' _ _ h := mul_le_mul_of_nonneg_left h hc
-  right_continuous' _ := (continuous_const.mul continuous_id).continuousWithinAt
-
-private lemma mulIdStieltjes_measure (c : ℝ) (hc : 0 ≤ c) :
-    (mulIdStieltjes c hc).measure = ENNReal.ofReal c • volume := by
-  refine Measure.ext_of_Ioc _ _ fun a b _ ↦ ?_
-  rw [StieltjesFunction.measure_Ioc, smul_apply, smul_eq_mul, Real.volume_Ioc,
-    ← ENNReal.ofReal_mul hc]
-  dsimp [mulIdStieltjes]; rw [mul_sub]
-
 private lemma hasPathwiseQuadVarAlong_const_mul_id {B : ℝ → ℝ} {a b c : ℝ}
     {κ : Type*} {l : Filter κ} {N : κ → ℕ} {τ : ∀ k, Fin (N k + 1) → ℝ}
     (hB : HasPathwiseQuadVarAlong B StieltjesFunction.id a b l τ) :
-    HasPathwiseQuadVarAlong (fun r ↦ c * B r) (mulIdStieltjes (c ^ 2) (sq_nonneg c)) a b l τ := by
+    HasPathwiseQuadVarAlong (fun r ↦ c * B r)
+      ((c ^ 2).toNNReal • StieltjesFunction.id) a b l τ := by
   rw [hasPathwiseQuadVarAlong_iff] at hB ⊢
   obtain ⟨hBc, _, hτ, hδ, hqv⟩ := hB
   refine ⟨continuousOn_const.mul hBc, (continuous_const.mul continuous_id).continuousOn,
     hτ, hδ, fun h hh ↦ ?_⟩
   have hlim := (hqv h hh).const_mul (c ^ 2)
-  rw [← Real.volume_eq_stieltjes_id] at hlim
-  rw [mulIdStieltjes_measure, Measure.restrict_smul, integral_smul_measure,
-    ENNReal.toReal_ofReal (sq_nonneg c), smul_eq_mul]
+  rw [StieltjesFunction.measure_smul, Measure.restrict_smul, integral_smul_nnreal_measure,
+    NNReal.smul_def, Real.coe_toNNReal _ (sq_nonneg c)]
   exact hlim.congr fun k ↦ by
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
@@ -365,8 +355,9 @@ private lemma continuousOn_and_boundedVariationOn_integral {d : ℝ≥0} {f : �
       exact hV_mono hx ⟨d.coe_nonneg, le_rfl⟩ hx.2
   have hA_le : eVariationOn A (Icc 0 (d : ℝ)) ≤ eVariationOn V (Icc 0 (d : ℝ)) := by
     refine iSup_le fun p ↦ (Finset.sum_le_sum fun i _ ↦ ?_).trans
-      (eVariationOn.sum_le p.2.2.1 p.2.2.2)
-    have h1 := p.2.2.2 i; have h2 := p.2.2.2 (i + 1); have hle := p.2.2.1 (Nat.le_succ i)
+      (eVariationOn.sum_le p.2.property.1 p.2.property.2)
+    have h1 := p.2.property.2 i; have h2 := p.2.property.2 (i + 1); have hle :=
+        p.2.property.1 (Nat.le_succ i)
     obtain ⟨hAeq, hVeq⟩ := hsub h1 h2 hle
     rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq, hAeq,
       abs_of_nonneg (sub_nonneg.mpr (hV_mono h1 h2 hle)), hVeq]
@@ -416,14 +407,14 @@ private lemma tendsto_sum_drift_integral {d : ℝ≥0} {h f : ℝ → ℝ}
     have ht'N : t' (N k) = d := by simpa [t', Fin.last] using hτ_last k
     obtain ⟨i, hi, hsi, huniq⟩ := existsUnique_Ioc_of_monotone ht'_mo (by rwa [ht'0, ht'N])
     let i₀ : Fin (N k) := ⟨i, hi⟩
-    have ht'_eq (j : Fin (N k)) : t' j.1 = τ k j.castSucc ∧ t' (j.1 + 1) = τ k j.succ :=
+    have ht'_eq (j : Fin (N k)) : t' j.val = τ k j.castSucc ∧ t' (j.val + 1) = τ k j.succ :=
       ⟨by dsimp [t']; congr 1; exact Fin.ext (min_eq_left j.isLt.le),
        by dsimp [t']; congr 1; exact Fin.ext (min_eq_left (Nat.succ_le_of_lt j.isLt))⟩
     have hsi' : s ∈ Ioc (τ k i₀.castSucc) (τ k i₀.succ) := by
       rw [← (ht'_eq i₀).1, ← (ht'_eq i₀).2]; exact hsi
     refine ⟨i₀, hsi', ?_⟩
     dsimp [g]; rw [Finset.sum_eq_single i₀ (fun j _ hne ↦ indicator_of_notMem (fun hsj ↦
-      hne (Fin.ext (huniq j.1 j.isLt (by rw [(ht'_eq j).1, (ht'_eq j).2]; exact hsj)))) _)
+      hne (Fin.ext (huniq j.val j.isLt (by rw [(ht'_eq j).1, (ht'_eq j).2]; exact hsj)))) _)
       (fun hm ↦ absurd (Finset.mem_univ i₀) hm), indicator_of_mem hsi']
   have hint_eq (k : ℕ) : (∫ s in Ioc 0 (d : ℝ), g k s) = ∑ i : Fin (N k), h (τ k i.castSucc) *
       ((∫ s in Ioc 0 (τ k i.succ), f s) - (∫ s in Ioc 0 (τ k i.castSucc), f s)) := by
@@ -547,7 +538,7 @@ private lemma ito_single_interval_drift {Ω : Type*} {mΩ : MeasurableSpace Ω}
     have hmesh_g (m : ℕ) (i : Fin (m + 1)) :
         (grid m i.succ : ℝ) - (grid m i.castSucc : ℝ) ≤ (d : ℝ) / ((m : ℝ) + 1) := by
       dsimp [grid]; push_cast
-      have : ((i.1 : ℝ) + 1) * d / ((m : ℝ) + 1) - (i.1 : ℝ) * d / ((m : ℝ) + 1) =
+      have : ((i.val : ℝ) + 1) * d / ((m : ℝ) + 1) - (i.val : ℝ) * d / ((m : ℝ) + 1) =
           (d : ℝ) / ((m : ℝ) + 1) := by ring
       rw [this]
     obtain ⟨φ, hφ, hqv_ae⟩ :=
@@ -601,7 +592,8 @@ private lemma ito_single_interval_drift {Ω : Type*} {mΩ : MeasurableSpace Ω}
             (f := fun s ↦ μ s ω)
           rwa [add_tsub_cancel_left u _, Real.coe_toNNReal r hr0] at htr
         rw [hXω _ hmem]; dsimp [Y, A]; rw [hI, hB_eq]; ring
-      have hY_qv : HasPathwiseQuadVarAlong Y (mulIdStieltjes (ξ ω ^ 2) (sq_nonneg _)) 0 d atTop
+      have hY_qv : HasPathwiseQuadVarAlong Y
+          ((ξ ω ^ 2).toNNReal • StieltjesFunction.id) 0 d atTop
           (fun k i ↦ (grid (φ k) i : ℝ)) :=
         (hasPathwiseQuadVarAlong_const_mul_id hqv).add_of_boundedVariationOn
           d.coe_nonneg hA_cont hA_bv
@@ -619,11 +611,12 @@ private lemma ito_single_interval_drift {Ω : Type*} {mΩ : MeasurableSpace Ω}
         exact setIntegral_congr_fun measurableSet_Ioc fun r hr ↦ by
           dsimp [Function.comp_apply]; rw [hY_eq r hr.1.le hr.2]
       have hi2 : (1 / 2) * ∫ r in Ioc 0 (d : ℝ), deriv (deriv G) (Y r)
-            ∂(mulIdStieltjes (ξ ω ^ 2) (sq_nonneg _)).measure =
+            ∂((ξ ω ^ 2).toNNReal • StieltjesFunction.id).measure =
           ∫ s in Ioc u v, (1 / 2) * deriv (deriv G) (X s ω) * ξ ω ^ 2 ∂nnvolume := by
-        rw [mulIdStieltjes_measure, Measure.restrict_smul, integral_smul_measure,
-          ENNReal.toReal_ofReal (sq_nonneg _), smul_eq_mul, ← integral_const_mul,
-          ← integral_const_mul, ← integral_Ioc_translate_nnvolume huv]
+        rw [StieltjesFunction.measure_smul, ← Real.volume_eq_stieltjes_id, Measure.restrict_smul,
+          integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul,
+          Real.coe_toNNReal _ (sq_nonneg _), ← integral_const_mul, ← integral_const_mul,
+          ← integral_Ioc_translate_nnvolume huv]
         exact setIntegral_congr_fun measurableSet_Ioc fun r hr ↦ by rw [hY_eq r hr.1.le hr.2]; ring
       have hint1 : IntegrableOn (fun s ↦ deriv G (X s ω) * μ s ω) (Ioc u v) nnvolume :=
         (((hμω v).mono_set (Ioc_subset_Ioc_left zero_le)).norm.const_mul M).mono'
@@ -642,21 +635,22 @@ private lemma ito_single_interval_drift {Ω : Type*} {mΩ : MeasurableSpace Ω}
       refine hsub_lim.congr fun k ↦ ?_
       rw [simpleGains_def, ← Fin.sum_univ_eq_sum_range, leftItoSum_def, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hσi : σ k i.1 = u + grid (φ k) i.castSucc := by
+      have hσi : σ k i.val = u + grid (φ k) i.castSucc := by
         dsimp [σ, grid]; rw [min_eq_left (by exact_mod_cast le_of_lt i.isLt)]
-      have hσs : σ k (i.1 + 1) = u + grid (φ k) i.succ := by
+      have hσs : σ k (i.val + 1) = u + grid (φ k) i.succ := by
         dsimp [σ, grid]; rw [min_eq_left (by exact_mod_cast Nat.succ_le_of_lt i.isLt)]
-      have hY_i : Y (grid (φ k) i.castSucc : ℝ) = X (σ k i.1) ω := by
+      have hY_i : Y (grid (φ k) i.castSucc : ℝ) = X (σ k i.val) ω := by
         rw [hY_eq _ (grid (φ k) i.castSucc).coe_nonneg
           (NNReal.coe_le_coe.mpr (hgrid_last (φ k) ▸ hgrid_mono (φ k) (Fin.le_last _))),
           Real.toNNReal_coe, ← hσi]
       have hdiff : Y (grid (φ k) i.succ : ℝ) - Y (grid (φ k) i.castSucc : ℝ) -
           ((∫ s in Ioc 0 (grid (φ k) i.succ : ℝ), f s) -
             (∫ s in Ioc 0 (grid (φ k) i.castSucc : ℝ), f s)) =
-          ξ ω * (W (min (σ k (i.1 + 1)) t) ω - W (min (σ k i.1) t) ω) := by
+          ξ ω * (W (min (σ k (i.val + 1)) t) ω - W (min (σ k i.val) t) ω) := by
         dsimp [Y, A]
         rw [hB_eq, hB_eq, Real.toNNReal_coe, Real.toNNReal_coe, ← hσs, ← hσi,
-          min_eq_left ((hσ_mem k (i.1 + 1)).2.trans hvt), min_eq_left ((hσ_mem k i.1).2.trans hvt)]
+          min_eq_left ((hσ_mem k (i.val +
+              1)).2.trans hvt), min_eq_left ((hσ_mem k i.val).2.trans hvt)]
         ring
       dsimp only [Function.comp_apply, h]; rw [← mul_sub, hdiff, hY_i]; ring
     have hL2_hold : Tendsto (fun k ↦ ∫ p, (simpleHolding (σ k) (φ k + 1) (h k) p.1 p.2 -

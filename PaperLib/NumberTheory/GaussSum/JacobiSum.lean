@@ -1,21 +1,23 @@
 module
 
 public import Mathlib.NumberTheory.JacobiSum.Basic
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.NumberTheory.GaussSum.Basic
 
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.NumberTheory.MulChar.Lemmas
-import TauCeti.FieldTheory.Finite.PowerSums
 
 /-!
 # Multiplicative-Character Jacobi Sums, Weil Norms, and Binomial Residue Congruences
 
-This module extends Mathlib's `jacobiSum` (`Mathlib.NumberTheory.JacobiSum.Basic`) and Layer 2's
-`TauCeti.NumberTheory.JacobiSum.Basic`, `TauCeti.NumberTheory.GaussSum.Basic`, and
-`TauCeti.FieldTheory.Finite.PowerSums` with Galois and ring-equivalence equivariance, punctured and
-`ZMod` interval summation reductions, symmetric degenerate evaluations, unconditional $S_3$
-anharmonic Möbius reflection/twist identities over finite fields, complex conjugation and Weil
-archimedean norm bounds, general two-term binomial power-sum evaluations over finite fields, and
-rising Pochhammer (`ascPochhammer`) residue-reduction congruences modulo split primes.
+This module extends Mathlib's `jacobiSum` (`Mathlib.NumberTheory.JacobiSum.Basic`),
+`FiniteField.sum_pow_of_ne_zero` (`Mathlib.FieldTheory.Finite.Basic`), and Layer 2's
+`TauCeti.NumberTheory.JacobiSum.Basic` and `TauCeti.NumberTheory.GaussSum.Basic` with Galois and
+ring-equivalence equivariance, punctured and `ZMod` interval summation reductions, symmetric
+degenerate evaluations, unconditional $S_3$ anharmonic Möbius reflection/twist identities over
+finite fields, complex conjugation and Weil archimedean norm bounds, general two-term binomial
+power-sum evaluations over finite fields, and rising Pochhammer (`ascPochhammer`) residue-reduction
+congruences modulo split primes.
 
 ## Main declarations
 
@@ -30,10 +32,9 @@ rising Pochhammer (`ascPochhammer`) residue-reduction congruences modulo split p
   `MulChar.jacobiSum_eq_mul_inv_left`, `MulChar.jacobiSum_eq_mul_swap_inv_right`,
   `MulChar.jacobiSum_eq_mul_swap_inv_left`: symmetric degenerate evaluations and unconditional
   $S_3$ anharmonic Möbius reflection/twist identities over finite fields.
-- `MulChar.gaussSum_ne_zero_of_ne_one`, `MulChar.jacobiSum_eq_gaussSum_mul_div`,
-  `MulChar.jacobiSum_complex_eq_gaussSum_mul_div`, `MulChar.star_jacobiSum`,
-  `MulChar.jacobiSum_mul_star`, `MulChar.normSq_jacobiSum`, `MulChar.norm_jacobiSum`,
-  `MulChar.jacobiSum_ne_zero`, `MulChar.norm_jacobiSum_of_mul_eq_one`,
+- `MulChar.jacobiSum_eq_gaussSum_mul_div`, `MulChar.jacobiSum_complex_eq_gaussSum_mul_div`,
+  `MulChar.star_jacobiSum`, `MulChar.jacobiSum_mul_star`, `MulChar.normSq_jacobiSum`,
+  `MulChar.norm_jacobiSum`, `MulChar.jacobiSum_ne_zero`, `MulChar.norm_jacobiSum_of_mul_eq_one`,
   `MulChar.norm_jacobiSum_le_sqrt_card`: Gauss-sum ratio formulas, complex conjugation, Weil
   archimedean norm $|J(\chi_1, \chi_2)| = \sqrt{|F|}$, and the uniform degenerate norm bound
   $|J(\chi_1, \chi_2)| \le \sqrt{|F|}$.
@@ -259,13 +260,6 @@ theorem star_jacobiSum {R : Type*} [CommRing R] [Fintype R] (χ₁ χ₂ : MulCh
 
 variable {F K : Type*} [Field F] [Fintype F] [Field K]
 
-/-- Over a finite field `F` and a target field `K` in which `(Fintype.card F : K) ≠ 0`, the Gauss
-sum `gaussSum χ ψ` is nonzero whenever `χ ≠ 1` and `ψ ≠ 1`. -/
-theorem gaussSum_ne_zero_of_ne_one (hcard : (Fintype.card F : K) ≠ 0)
-    {χ : MulChar F K} (hχ : χ ≠ 1) {ψ : AddChar F K} (hψ : ψ ≠ 1) :
-    gaussSum χ ψ ≠ 0 :=
-  gaussSum_ne_zero_of_nontrivial hcard hχ (AddChar.IsPrimitive.of_ne_one hψ)
-
 /-- Ratio Gauss-sum formula over a finite field `F` for characters with values in a field `K` in
 which `(Fintype.card F : K) ≠ 0`: if `χ₁ * χ₂ ≠ 1` and `ψ : AddChar F K` is nontrivial (`ψ ≠ 1`),
 then `J(χ₁, χ₂) = g(χ₁, ψ) * g(χ₂, ψ) / g(χ₁ * χ₂, ψ)`. -/
@@ -381,7 +375,7 @@ private lemma sum_pow_mul_one_sub_pow_expand {A : ℕ} (hA : 1 ≤ A) (B : ℕ) 
   simp_rw [hexp]
   rw [sum_comm]
   refine sum_congr rfl fun j _ ↦ ?_
-  rw [← mul_sum, TauCeti.FiniteField.sum_pow_of_pos (by omega)]
+  rw [← mul_sum, FiniteField.sum_pow_of_ne_zero F (A + j) (by omega)]
 
 /-- Vanishing regime for two-term polynomial power sums over a finite field `F`: if `1 ≤ A` and
 `A + B < Fintype.card F - 1`, then `∑ x : F, x ^ A * (1 - x) ^ B = 0`. -/
@@ -441,7 +435,7 @@ theorem sum_pow_mul_one_sub_pow_of_add_eq {A B : ℕ} (hA : 1 ≤ A)
   rcases Nat.eq_zero_or_pos B with rfl | hB
   · rw [add_zero] at hAB
     simp only [pow_zero, mul_one]
-    rw [TauCeti.FiniteField.sum_pow_of_pos hA, ite_eq_left (hAB ▸ dvd_rfl)]
+    rw [FiniteField.sum_pow_of_ne_zero F A (by omega), ite_eq_left (hAB ▸ dvd_rfl)]
   · have hA₂ : A < Fintype.card F - 1 := by omega
     have hB₂ : B < Fintype.card F - 1 := by omega
     have hsub : Fintype.card F - 1 - A = B := by omega

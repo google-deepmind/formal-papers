@@ -41,6 +41,11 @@ Möbius mollification under `RiemannHypothesis`, proved entirely under standard 
    $\mathrm{Re}(w) > \frac{1}{2}$, satisfies $\|\mathrm{invZeta}(w)\| \ll_{\sigma_0, \varepsilon}
    (1 + |\mathrm{Im}(w)|)^\varepsilon$ uniformly on $\mathrm{Re}(w) \ge \sigma_0 > \frac{1}{2}$,
    and satisfies $\zeta(1 + \delta)^{-1} \to 0$ as $\delta \to 0^+$.
+
+## References
+
+* Christopher Felder, *Forward operator monoids*, arXiv:2409.16489 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 open Complex Filter Metric Real Set Topology MeasureTheory

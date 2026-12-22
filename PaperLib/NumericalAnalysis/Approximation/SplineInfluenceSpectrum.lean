@@ -6,8 +6,10 @@ public import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -37,6 +39,12 @@ for derivative orders $j \ge 1$.
 * `SmoothingSpline.not_utreras_subcritical_lam0_growth`: polynomial-nullspace sharpness witness for
   cubic smoothing splines ($m = 2$, $j = 1$) refuting $\lambda_0^{1/(2m)}$ growth as
   $\lambda_0 \to \infty$.
+
+## References
+
+* Parsa Moradi, Behrooz Tahmasebi, Mohammad Ali Maddah-Ali, *Coded Computing for Resilient
+  Distributed Computing: A Learning-Theoretic Framework*, arXiv:2406.00300 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -307,7 +315,7 @@ private lemma integral_pow_sub_div_fac (c y : ℝ) (l : ℕ) :
 
 private lemma eval_sub_taylor_sq_le {a b c d : ℝ} {m : ℕ} (hm : 1 ≤ m)
     (hc : a ≤ c) (hcd : c ≤ d) (hd : d ≤ b) (u : IntervalHm a b m ℝ) {x : ℝ} (hx : x ∈ Icc c d) :
-    (u.eval x - ∑ k : Fin m, u.derivK k.1 c * ((x - c) ^ k.1 / (k.1.factorial : ℝ))) ^ 2 ≤
+    (u.eval x - ∑ k : Fin m, u.derivK k.val c * ((x - c) ^ k.val / (k.val.factorial : ℝ))) ^ 2 ≤
       (d - c) ^ (2 * m - 1) * ∫ s in Ioo c d, ((u.derivM : ℝ → ℝ) s) ^ 2 := by
   have hab : a ≤ b := hc.trans (hcd.trans hd); have hc_ab : c ∈ Icc a b := ⟨hc, hcd.trans hd⟩
   set Icd : ℝ := ∫ s in Ioo c d, ((u.derivM : ℝ → ℝ) s) ^ 2
@@ -386,7 +394,7 @@ private lemma eval_sub_taylor_sq_le {a b c d : ℝ} {m : ℕ} (hm : 1 ≤ m)
       exact (hbd.trans (mul_le_mul_of_nonneg_left hyc hMr_nn)).trans_eq (by dsimp [M_r]; ring)
   have hfinal := hrem_bd (m - 1) (by omega) x hx
   rw [show rem (m - 1) x =
-      u.eval x - ∑ k : Fin m, u.derivK k.1 c * ((x - c) ^ k.1 / (k.1.factorial : ℝ)) by
+      u.eval x - ∑ k : Fin m, u.derivK k.val c * ((x - c) ^ k.val / (k.val.factorial : ℝ)) by
     dsimp only [rem]; rw [show m - 1 - (m - 1) = 0 by omega, show m - 1 + 1 = m by omega]
     simp only [zero_add, ← Fin.sum_univ_eq_sum_range]; rfl] at hfinal
   rw [← sq_abs]
@@ -400,35 +408,35 @@ private def cellIdx (a b : ℝ) (K : ℕ) (hK : 1 ≤ K) (x : ℝ) : Fin K :=
 private lemma mem_cell_Icc {a b : ℝ} (hab : a < b) {K : ℕ} (hK : 1 ≤ K) {x : ℝ}
     (hx : x ∈ Icc a b) :
     let h := (b - a) / (K : ℝ); let q := cellIdx a b K hK x
-    x ∈ Icc (a + (q.1 : ℝ) * h) (a + ((q.1 : ℝ) + 1) * h) ∧
-      a ≤ a + (q.1 : ℝ) * h ∧ a + ((q.1 : ℝ) + 1) * h ≤ b := by
+    x ∈ Icc (a + (q.val : ℝ) * h) (a + ((q.val : ℝ) + 1) * h) ∧
+      a ≤ a + (q.val : ℝ) * h ∧ a + ((q.val : ℝ) + 1) * h ≤ b := by
   have hK_pos : 0 < (K : ℝ) := by positivity
   set h := (b - a) / (K : ℝ); have hh_pos : 0 < h := div_pos (sub_pos.mpr hab) hK_pos
   have hKh : (K : ℝ) * h = b - a := mul_div_cancel₀ _ hK_pos.ne'
   set z := (x - a) / h; have hz_nn : 0 ≤ z := div_nonneg (sub_nonneg.mpr hx.1) hh_pos.le
   have hzx : a + z * h = x := by rw [div_mul_cancel₀ _ hh_pos.ne']; ring
   let q := cellIdx a b K hK x
-  have h1 : a ≤ a + (q.1 : ℝ) * h := by linarith [mul_nonneg (Nat.cast_nonneg q.1) hh_pos.le]
-  have h2 : a + ((q.1 : ℝ) + 1) * h ≤ b := by
-    have hqK : (q.1 : ℝ) + 1 ≤ (K : ℝ) := by exact_mod_cast q.2
+  have h1 : a ≤ a + (q.val : ℝ) * h := by linarith [mul_nonneg (Nat.cast_nonneg q.val) hh_pos.le]
+  have h2 : a + ((q.val : ℝ) + 1) * h ≤ b := by
+    have hqK : (q.val : ℝ) + 1 ≤ (K : ℝ) := by exact_mod_cast q.isLt
     nlinarith [mul_le_mul_of_nonneg_right hqK hh_pos.le]
   refine ⟨⟨?_, ?_⟩, h1, h2⟩
-  · have hq_z : (q.1 : ℝ) ≤ z :=
+  · have hq_z : (q.val : ℝ) ≤ z :=
       (Nat.cast_le.mpr (Nat.min_le_right _ _)).trans (Nat.floor_le hz_nn)
     nlinarith [mul_le_mul_of_nonneg_right hq_z hh_pos.le]
   · by_cases hfl : ⌊z⌋₊ ≤ K - 1
-    · have hz_lt : z < (q.1 : ℝ) + 1 := by
+    · have hz_lt : z < (q.val : ℝ) + 1 := by
         dsimp only [q, cellIdx]; rw [Nat.min_eq_right hfl]; exact Nat.lt_floor_add_one z
       nlinarith [mul_lt_mul_of_pos_right hz_lt hh_pos]
-    · have hq1 : (q.1 : ℝ) + 1 = (K : ℝ) := by
+    · have hq1 : (q.val : ℝ) + 1 = (K : ℝ) := by
         dsimp only [q, cellIdx]
         rw [Nat.min_eq_left (not_le.mp hfl).le, Nat.cast_sub hK, Nat.cast_one, sub_add_cancel]
       rw [hq1, hKh]; linarith [hx.2]
 
 private lemma sum_cell_derivM_sq {a b : ℝ} {m K : ℕ} (hab : a < b) (hK : 1 ≤ K)
     (u : IntervalHm a b m ℝ) :
-    (∑ q : Fin K, ∫ s in Ioo (a + (q.1 : ℝ) * ((b - a) / (K : ℝ)))
-        (a + ((q.1 : ℝ) + 1) * ((b - a) / (K : ℝ))), ((u.derivM : ℝ → ℝ) s) ^ 2) =
+    (∑ q : Fin K, ∫ s in Ioo (a + (q.val : ℝ) * ((b - a) / (K : ℝ)))
+        (a + ((q.val : ℝ) + 1) * ((b - a) / (K : ℝ))), ((u.derivM : ℝ → ℝ) s) ^ 2) =
       derivL2Sq m u := by
   have hK_pos : 0 < (K : ℝ) := by positivity
   set h := (b - a) / (K : ℝ); have hh_pos : 0 < h := div_pos (sub_pos.mpr hab) hK_pos
@@ -461,7 +469,7 @@ private lemma sum_cell_derivM_sq {a b : ℝ} {m K : ℕ} (hab : a < b) (hK : 1 �
         intervalIntegral.integral_of_le hle2, integral_Ioc_eq_integral_Ioo,
         intervalIntegral.integral_of_le (hle1.trans hle2), integral_Ioc_eq_integral_Ioo] at hadj
       simpa [Nat.cast_add, Nat.cast_one] using hadj
-  change (∑ q : Fin K, ∫ s in Ioo (a + (q.1 : ℝ) * h) (a + ((q.1 : ℝ) + 1) * h), g s) = _
+  change (∑ q : Fin K, ∫ s in Ioo (a + (q.val : ℝ) * h) (a + ((q.val : ℝ) + 1) * h), g s) = _
   rw [Fin.sum_univ_eq_sum_range
     (fun j : ℕ ↦ ∫ s in Ioo (a + (j : ℝ) * h) (a + ((j : ℝ) + 1) * h), g s) K,
     hstep K le_rfl, hKh, add_sub_cancel, derivL2Sq_self_eq_integral]
@@ -495,7 +503,8 @@ private lemma card_knots_in_Icc_le {n : ℕ} {c d : ℝ} {t : Fin n → ℝ} (hn
 private def cellMomentMap (a b : ℝ) (m : ℕ) {n : ℕ} (t : Fin n → ℝ) (K : ℕ) (hK : 1 ≤ K) :
     EuclideanSpace ℝ (Fin n) →ₗ[ℝ] (Fin K × Fin m → ℝ) where
   toFun v p := ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ cellIdx a b K hK (t i) = p.1),
-    v.ofLp i * ((t i - (a + (p.1.1 : ℝ) * ((b - a) / (K : ℝ)))) ^ p.2.1 / (p.2.1.factorial : ℝ))
+    v.ofLp i *
+      ((t i - (a + (p.1.val : ℝ) * ((b - a) / (K : ℝ)))) ^ p.2.val / (p.2.val.factorial : ℝ))
   map_add' v w := funext fun p ↦ by
     simp only [Pi.add_apply, WithLp.ofLp_add, add_mul, Finset.sum_add_distrib]
   map_smul' c v := funext fun p ↦ by
@@ -531,12 +540,12 @@ private lemma quadForm_le_of_mem_ker_cellMomentMap {a b B : ℝ} {m n K : ℕ}
   have hh_pos : 0 < h := div_pos (sub_pos.mpr hab) hK_pos
   let F : Fin K → Finset (Fin n) := fun q ↦
     Finset.univ.filter (fun i : Fin n ↦ cellIdx a b K hK (t i) = q)
-  let xq : Fin K → ℝ := fun q ↦ a + (q.1 : ℝ) * h
+  let xq : Fin K → ℝ := fun q ↦ a + (q.val : ℝ) * h
   let Pq : Fin K → ℝ → ℝ := fun q x ↦
-    ∑ k : Fin m, u.derivK k.1 (xq q) * ((x - xq q) ^ k.1 / (k.1.factorial : ℝ))
+    ∑ k : Fin m, u.derivK k.val (xq q) * ((x - xq q) ^ k.val / (k.val.factorial : ℝ))
   let rem_i : Fin n → ℝ := fun i ↦ u.eval (t i) - Pq (cellIdx a b K hK (t i)) (t i)
   have hker : ∀ q : Fin K, ∀ k : Fin m,
-      (∑ i ∈ F q, y i * ((t i - xq q) ^ k.1 / (k.1.factorial : ℝ))) = 0 :=
+      (∑ i ∈ F q, y i * ((t i - xq q) ^ k.val / (k.val.factorial : ℝ))) = 0 :=
     fun q k ↦ congrFun (LinearMap.mem_ker.mp hv) (q, k)
   have hdot_eq : dotProduct y (A *ᵥ y) = ∑ i : Fin n, y i * rem_i i := by
     have hzero : (∑ i : Fin n, y i * (u.eval (t i) - rem_i i)) = 0 := by
@@ -544,11 +553,11 @@ private lemma quadForm_le_of_mem_ker_cellMomentMap {a b B : ℝ} {m n K : ℕ}
         (g := fun i : Fin n ↦ cellIdx a b K hK (t i)) (fun _ _ ↦ Finset.mem_univ _)]
       refine Finset.sum_eq_zero fun q _ ↦ ?_
       have hcell : (∑ i ∈ F q, y i * (u.eval (t i) - rem_i i)) =
-          ∑ k : Fin m, u.derivK k.1 (xq q) *
-            ∑ i ∈ F q, y i * ((t i - xq q) ^ k.1 / (k.1.factorial : ℝ)) := by
+          ∑ k : Fin m, u.derivK k.val (xq q) *
+            ∑ i ∈ F q, y i * ((t i - xq q) ^ k.val / (k.val.factorial : ℝ)) := by
         calc (∑ i ∈ F q, y i * (u.eval (t i) - rem_i i))
-            = ∑ i ∈ F q, ∑ k : Fin m, u.derivK k.1 (xq q) *
-                (y i * ((t i - xq q) ^ k.1 / (k.1.factorial : ℝ))) :=
+            = ∑ i ∈ F q, ∑ k : Fin m, u.derivK k.val (xq q) *
+                (y i * ((t i - xq q) ^ k.val / (k.val.factorial : ℝ))) :=
               Finset.sum_congr rfl fun i hi ↦ by
                 dsimp only [rem_i, Pq]; rw [(Finset.mem_filter.mp hi).2, sub_sub_cancel,
                   Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -730,12 +739,12 @@ private lemma sum_Ico_min_one_div_pow_le {m : ℕ} (hm : 1 ≤ m) {α : ℝ} (h�
     linarith
 
 private lemma card_div_fiber_le {m n : ℕ} (hm : 1 ≤ m) (S : Finset (Fin n)) (q : ℕ)
-    (hq : ∀ ℓ ∈ S, ℓ.1 / m = q) : S.card ≤ m := by
+    (hq : ∀ ℓ ∈ S, ℓ.val / m = q) : S.card ≤ m := by
   simpa using Finset.card_le_card_of_injOn (s := S) (t := (Finset.univ : Finset (Fin m)))
-    (f := fun ℓ : Fin n ↦ (⟨ℓ.1 % m, Nat.mod_lt _ hm⟩ : Fin m)) (fun _ _ ↦ Finset.mem_univ _)
+    (f := fun ℓ : Fin n ↦ (⟨ℓ.val % m, Nat.mod_lt _ hm⟩ : Fin m)) (fun _ _ ↦ Finset.mem_univ _)
     fun ℓ₁ h₁ ℓ₂ h₂ h ↦ Fin.ext <| by
-      have hm_eq : ℓ₁.1 % m = ℓ₂.1 % m := by simpa using congrArg Fin.val h
-      have eq1 := Nat.div_add_mod ℓ₁.1 m; have eq2 := Nat.div_add_mod ℓ₂.1 m
+      have hm_eq : ℓ₁.val % m = ℓ₂.val % m := by simpa using congrArg Fin.val h
+      have eq1 := Nat.div_add_mod ℓ₁.val m; have eq2 := Nat.div_add_mod ℓ₂.val m
       rw [hq ℓ₁ h₁, hm_eq] at eq1; rw [hq ℓ₂ h₂] at eq2; exact eq1.symm.trans eq2
 
 section SpectrumBounds
@@ -757,7 +766,7 @@ theorem influenceMatrix_eigenvalues0_le (k : Fin (Fintype.card (Fin n))) (hkm : 
   set hH := isHermitian_influenceMatrix hab.le hm t ht hdist hlam
   refine le_min (eigenvalues0_influenceMatrix_mem_Icc hab.le hm t ht hdist hlam k).2 ?_
   set K : ℕ := (k : ℕ) / m; have hK1 : 1 ≤ K := Nat.div_pos hkm hm
-  have hk_lt_n : (k : ℕ) < n := k.2.trans_eq (Fintype.card_fin n)
+  have hk_lt_n : (k : ℕ) < n := k.isLt.trans_eq (Fintype.card_fin n)
   have hKn : K ≤ n := (Nat.div_le_self (k : ℕ) m).trans hk_lt_n.le
   have hKm_lt : K * m < (k : ℕ) + 1 := Nat.lt_succ_of_le (Nat.div_mul_le_self (k : ℕ) m)
   obtain ⟨V, hV_dim, hV_le⟩ := (Matrix.isSymmetric_toEuclideanLin_iff.mpr
@@ -806,31 +815,31 @@ theorem influenceMatrix_trace_le :
       hH.eigenvalues]
     simp_rw [hH.eigenvalues_apply_equivOfCardEq]
     exact (Equiv.sum_comp e hH.eigenvalues₀).symm
-  rw [htr, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun ℓ : Fin n ↦ ℓ.1 < m)]
-  have hhead : (∑ ℓ ∈ Finset.univ.filter (fun ℓ : Fin n ↦ ℓ.1 < m), hH.eigenvalues₀ (e ℓ)) ≤
+  rw [htr, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun ℓ : Fin n ↦ ℓ.val < m)]
+  have hhead : (∑ ℓ ∈ Finset.univ.filter (fun ℓ : Fin n ↦ ℓ.val < m), hH.eigenvalues₀ (e ℓ)) ≤
       (m : ℝ) := by
-    have hcard := card_div_fiber_le hm (Finset.univ.filter (fun ℓ : Fin n ↦ ℓ.1 < m)) 0
+    have hcard := card_div_fiber_le hm (Finset.univ.filter (fun ℓ : Fin n ↦ ℓ.val < m)) 0
       fun ℓ hℓ ↦ Nat.div_eq_of_lt (Finset.mem_filter.mp hℓ).2
     refine (Finset.sum_le_sum fun ℓ _ ↦
       (eigenvalues0_influenceMatrix_mem_Icc hab.le hm t ht hdist hlam (e ℓ)).2).trans ?_
     rw [Finset.sum_const, nsmul_eq_mul, mul_one]; exact Nat.cast_le.mpr hcard
-  have htail : (∑ ℓ ∈ Finset.univ.filter (fun ℓ : Fin n ↦ ¬ℓ.1 < m), hH.eigenvalues₀ (e ℓ)) ≤
+  have htail : (∑ ℓ ∈ Finset.univ.filter (fun ℓ : Fin n ↦ ¬ℓ.val < m), hH.eigenvalues₀ (e ℓ)) ≤
       (m : ℝ) * ((1 + 2 ^ (2 * m - 1)) * α ^ (1 / (2 * (m : ℝ)))) := by
-    let S_tail := Finset.univ.filter (fun ℓ : Fin n ↦ ¬ℓ.1 < m)
-    have hmaps : ∀ ℓ ∈ S_tail, ℓ.1 / m ∈ Finset.Ico 1 n := fun ℓ hℓ ↦
+    let S_tail := Finset.univ.filter (fun ℓ : Fin n ↦ ¬ℓ.val < m)
+    have hmaps : ∀ ℓ ∈ S_tail, ℓ.val / m ∈ Finset.Ico 1 n := fun ℓ hℓ ↦
       Finset.mem_Ico.mpr ⟨Nat.div_pos (Nat.le_of_not_lt (Finset.mem_filter.mp hℓ).2) hm,
-        lt_of_le_of_lt (Nat.div_le_self ℓ.1 m) ℓ.2⟩
+        lt_of_le_of_lt (Nat.div_le_self ℓ.val m) ℓ.isLt⟩
     rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-    calc (∑ q ∈ Finset.Ico 1 n, ∑ ℓ ∈ S_tail.filter (fun ℓ : Fin n ↦ ℓ.1 / m = q),
+    calc (∑ q ∈ Finset.Ico 1 n, ∑ ℓ ∈ S_tail.filter (fun ℓ : Fin n ↦ ℓ.val / m = q),
             hH.eigenvalues₀ (e ℓ))
         ≤ ∑ q ∈ Finset.Ico 1 n, (m : ℝ) * min (1 : ℝ) (α / (q : ℝ) ^ (2 * m)) := by
           refine Finset.sum_le_sum fun q _ ↦ ?_
-          set F_q := S_tail.filter (fun ℓ : Fin n ↦ ℓ.1 / m = q)
+          set F_q := S_tail.filter (fun ℓ : Fin n ↦ ℓ.val / m = q)
           have hFq_card := card_div_fiber_le hm F_q q fun ℓ hℓ ↦ (Finset.mem_filter.mp hℓ).2
           have hpt : ∀ ℓ ∈ F_q, hH.eigenvalues₀ (e ℓ) ≤ min (1 : ℝ) (α / (q : ℝ) ^ (2 * m)) :=
             fun ℓ hℓ ↦ by
               have hmem := Finset.mem_filter.mp hℓ
-              have he_val : ((e ℓ : Fin (Fintype.card (Fin n))) : ℕ) = ℓ.1 := rfl
+              have he_val : ((e ℓ : Fin (Fintype.card (Fin n))) : ℕ) = ℓ.val := rfl
               have hdec := influenceMatrix_eigenvalues0_le hab hm hm_le hn2 hmono ht hB hlam (e ℓ)
                 (by rw [he_val]; exact Nat.le_of_not_lt (Finset.mem_filter.mp hmem.1).2)
               rwa [he_val, hmem.2, ← div_div] at hdec
@@ -1442,7 +1451,7 @@ theorem not_utreras_subcritical_lam0_growth :
           (distinctKnots_of_strictMono le_rfl hmono) hlam y =
         IntervalHm.ofPoly (-1) 1 ![(y 0 + y 1) / 2 - (y 1 - y 0), y 1 - y 0] := fun y ↦ by
       let c : Fin 2 → ℝ := ![(y 0 + y 1) / 2 - (y 1 - y 0), y 1 - y 0]
-      have hy : y = fun i ↦ ∑ j : Fin 2, ((t i - (-1)) ^ j.1 / (j.1.factorial : ℝ)) • c j := by
+      have hy : y = fun i ↦ ∑ j : Fin 2, ((t i - (-1)) ^ j.val / (j.val.factorial : ℝ)) • c j := by
         ext i; fin_cases i <;> simp [Fin.sum_univ_two, t, c] <;> ring
       conv_lhs => rw [hy]
       exact smoothingSplineHm_ofPoly hab1 hm2 t ht (distinctKnots_of_strictMono le_rfl hmono) hlam c

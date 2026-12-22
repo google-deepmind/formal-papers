@@ -462,7 +462,7 @@ theorem one_le_singularValue_add_of_mem_stiefelTangentSubspace {n p : Type*} [Fi
     (hZ : Z ∈ stiefelMatrixSet n p) (hD : D ∈ stiefelTangentSubspace Z)
     (k : Fin (Fintype.card p)) : 1 ≤ (Z + D).toEuclideanLin.singularValues k := by
   let T := (Z + D).toEuclideanLin
-  let ik : Fin (Module.finrank ℝ (EuclideanSpace ℝ p)) := ⟨k.1, by simp [finrank_euclideanSpace]⟩
+  let ik : Fin (Module.finrank ℝ (EuclideanSpace ℝ p)) := ⟨k.val, by simp [finrank_euclideanSpace]⟩
   let v := T.rightSingularBasis ik
   have hv_norm : ‖v‖ = 1 := T.rightSingularBasis.norm_eq_one ik
   have hTv_sq : ‖T v‖ ^ 2 = (T.singularValues k) ^ 2 := by

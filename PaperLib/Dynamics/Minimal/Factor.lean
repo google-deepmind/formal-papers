@@ -44,6 +44,12 @@ of minimality, and concrete separation witnesses on `ZMod 2` and `ZMod 3`.
   `MulAction.exists_nontrivial_not_areDisjoint`,
   `MulAction.exists_nontrivial_finiteIndex_normal_not_isMinimal`: concrete and `[Nontrivial]`
   separation witnesses.
+
+## References
+
+* María Isabel Cortez, Till Hauser, *Induced dynamics and quasifactors for minimal
+  equicontinuous actions on Stone spaces*, arXiv:2602.11034 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -516,7 +522,7 @@ theorem IsMinimalSet.smul_of_normal {H : Subgroup G} [hN : H.Normal] (g : G) {K 
     fun L hLgK hLne hLcl hLinv ↦ ?_⟩
   · rintro _ ⟨_, ⟨x, hxK, rfl⟩, rfl⟩
     change (h : G) • (g • x) ∈ g • K
-    have hconj : g⁻¹ * (h : G) * g ∈ H := hN.conj_mem' h.1 h.2 g
+    have hconj : g⁻¹ * (h : G) * g ∈ H := hN.conj_mem' h.val h.property g
     refine ⟨(g⁻¹ * (h : G) * g) • x, hK.smul_mem ⟨g⁻¹ * (h : G) * g, hconj⟩ hxK, ?_⟩
     simp [mul_smul]
   · have hsub : g⁻¹ • L ⊆ K := by
@@ -526,7 +532,7 @@ theorem IsMinimalSet.smul_of_normal {H : Subgroup G} [hN : H.Normal] (g : G) {K 
     have hinv' : ∀ h : H, h • (g⁻¹ • L) ⊆ g⁻¹ • L := by
       intro h
       rintro _ ⟨_, ⟨y, hyL, rfl⟩, rfl⟩
-      have hconj : g * (h : G) * g⁻¹ ∈ H := hN.conj_mem h.1 h.2 g
+      have hconj : g * (h : G) * g⁻¹ ∈ H := hN.conj_mem h.val h.property g
       have hy' : (⟨g * (h : G) * g⁻¹, hconj⟩ : H) • y ∈ L :=
         hLinv ⟨g * (h : G) * g⁻¹, hconj⟩ ⟨y, hyL, rfl⟩
       refine ⟨(g * (h : G) * g⁻¹) • y, hy', ?_⟩
@@ -823,10 +829,10 @@ theorem isMinimal_int_zmod_two_prod_three :
   have _ : AddAction.IsPretransitive ℤ (ZMod 2 × ZMod 3) := by
     refine ⟨fun ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ ↦ ?_⟩
     obtain ⟨m, hm⟩ : ∃ m : Fin 6,
-        ((m.1 : ℤ) : ZMod 2) + x₁ = x₂ ∧ ((m.1 : ℤ) : ZMod 3) + y₁ = y₂ := by
+        ((m.val : ℤ) : ZMod 2) + x₁ = x₂ ∧ ((m.val : ℤ) : ZMod 3) + y₁ = y₂ := by
       revert x₁ y₁ x₂ y₂
       decide
-    exact ⟨m.1, Prod.ext hm.1 hm.2⟩
+    exact ⟨m.val, Prod.ext hm.1 hm.2⟩
   exact inferInstance
 
 /-- Coprime cyclic rotations on $\mathrm{ZMod}\,2$ and $\mathrm{ZMod}\,3$ are Furstenberg-disjoint

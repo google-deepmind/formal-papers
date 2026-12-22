@@ -65,6 +65,11 @@ polygons (`Polygon.IsStrictlyPosConvex`) in Floater's edge-height formulation:
   `Polygon.wachspressWeightSum_bowtiePolygon_zero`, `Polygon.collinearThreePolygon`,
   `Polygon.wachspressWeightSum_collinearThreePolygon`, `Polygon.rightTrapezoidPolygon`,
   `Polygon.wachspressWeightSum_rightTrapezoidPolygon_exterior_zero`.
+
+## References
+
+* Théodore Cherrière, *Towards topology optimization of a hybrid-excited machine using recursive
+  material interpolation*, arXiv:2404.18625 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -359,7 +364,7 @@ theorem areaForm_plucker (o : Orientation ℝ E (Fin 2)) (u v w : E) :
       ring
   apply b.toBasis.ext_elem
   intro i
-  simp only [map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, hdet]
+  simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hdet]
   fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one] <;> ring
 
 /-- **Key vertex-weight telescoping identity**: whenever `3 ≤ n`, `poly.wachspressWeight o j x •

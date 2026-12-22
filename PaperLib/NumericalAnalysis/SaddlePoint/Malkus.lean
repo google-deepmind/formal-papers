@@ -54,6 +54,11 @@ Malkus's generalized eigenvalue characterization of the discrete inf–sup const
   `Matrix.inner_starProjection_family_eq_transpose_mul_inv_mul`,
   `Matrix.gramMass_eq_fluctuation_add_proj`.
 - `Matrix.exists_malkus_fin_two_witness`, `Matrix.exists_gramMass_projection_witness`.
+
+## References
+
+* Disha Hegde, Marvin Pförtner, Jon Cockayne, *Affine Tracing: A New Paradigm for Probabilistic
+  Linear Solvers*, arXiv:2605.10566 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,8 +186,8 @@ theorem weightedOrthKer_inf_ker_eq_bot [Fintype n] {C : Matrix m n ℝ} {T : Mat
   have hTv := posSemidef_mulVec_eq_zero_of_dotProduct_eq_zero hT (hv_orth v hv_ker)
   exact (Submodule.mem_bot ℝ).mpr (hker v hTv hv_ker)
 
-private lemma finrank_range_mulVecLin [Fintype m] [Fintype n] {C : Matrix m n ℝ}
-    (hC : C.HasFullRowRank) :
+private lemma finrank_range_mulVecLin_of_hasFullRowRank [Fintype m] [Fintype n]
+    {C : Matrix m n ℝ} (hC : C.HasFullRowRank) :
     Module.finrank ℝ (LinearMap.range C.mulVecLin) = Fintype.card m := by
   rw [LinearMap.range_eq_top.mpr (hasFullRowRank_def C |>.mp hC), finrank_top, Module.finrank_pi]
 
@@ -191,7 +196,7 @@ private lemma card_le_finrank_weightedOrthKer [Fintype m] [Fintype n] {C : Matri
     Fintype.card m ≤ Module.finrank ℝ (weightedOrthKer C T) := by
   let φ : (n → ℝ) →ₗ[ℝ] (LinearMap.ker C.mulVecLin →ₗ[ℝ] ℝ) :=
     { toFun := fun v ↦
-        { toFun := fun u ↦ u.1 ⬝ᵥ (T *ᵥ v)
+        { toFun := fun u ↦ u.val ⬝ᵥ (T *ᵥ v)
           map_add' := fun u₁ u₂ ↦ by simp [add_dotProduct]
           map_smul' := fun r u ↦ by simp [smul_dotProduct] }
       map_add' := fun v₁ v₂ ↦ by ext u; simp [mulVec_add, dotProduct_add]
@@ -202,7 +207,7 @@ private lemma card_le_finrank_weightedOrthKer [Fintype m] [Fintype n] {C : Matri
       Subtype.forall]; rfl
   have hrn_φ := LinearMap.finrank_range_add_finrank_ker φ
   have hrn_C := LinearMap.finrank_range_add_finrank_ker C.mulVecLin
-  have hfin_range_C := finrank_range_mulVecLin hC
+  have hfin_range_C := finrank_range_mulVecLin_of_hasFullRowRank hC
   have hfin_range_φ : Module.finrank ℝ (LinearMap.range φ) ≤
       Module.finrank ℝ (LinearMap.ker C.mulVecLin) :=
     calc Module.finrank ℝ (LinearMap.range φ)
@@ -225,7 +230,7 @@ theorem finrank_weightedOrthKer [Fintype m] [Fintype n] {C : Matrix m n ℝ} {T 
   have hle_top : Module.finrank ℝ ↥(weightedOrthKer C T ⊔ LinearMap.ker C.mulVecLin) ≤
       Module.finrank ℝ (n → ℝ) := Submodule.finrank_le _
   have hrn_C := LinearMap.finrank_range_add_finrank_ker C.mulVecLin
-  have hfin_range_C := finrank_range_mulVecLin hC
+  have hfin_range_C := finrank_range_mulVecLin_of_hasFullRowRank hC
   omega
 
 /-- Direct-sum decomposition: when `C` has full row rank, `T` is positive semidefinite, and
@@ -241,7 +246,7 @@ theorem weightedOrthKer_sup_ker_eq_top [Finite m] [Fintype n] {C : Matrix m n �
   rw [weightedOrthKer_inf_ker_eq_bot hT hker, finrank_bot, add_zero,
     finrank_weightedOrthKer hC hT hker] at hsup_inf
   have hrn_C := LinearMap.finrank_range_add_finrank_ker C.mulVecLin
-  have hfin_range_C := finrank_range_mulVecLin hC
+  have hfin_range_C := finrank_range_mulVecLin_of_hasFullRowRank hC
   omega
 
 /-- Existence of a nonzero vector in `weightedOrthKer C T` when `m` is nonempty and finite, `C` has
@@ -391,16 +396,16 @@ variable {m n : Type*} [Fintype m] [Fintype n]
 noncomputable def algInfSup (C : Matrix m n ℝ) (T : Matrix n n ℝ) (W : Matrix m m ℝ) : ℝ :=
   sInf (Set.range fun μ : {μ : m → ℝ // μ ≠ 0} ↦
     sSup (Set.range fun v : {v : n → ℝ // v ≠ 0} ↦
-      (v.1 ⬝ᵥ (Cᵀ *ᵥ μ.1)) /
-        (Real.sqrt (v.1 ⬝ᵥ (T *ᵥ v.1)) * Real.sqrt (μ.1 ⬝ᵥ (W *ᵥ μ.1)))))
+      (v.val ⬝ᵥ (Cᵀ *ᵥ μ.val)) /
+        (Real.sqrt (v.val ⬝ᵥ (T *ᵥ v.val)) * Real.sqrt (μ.val ⬝ᵥ (W *ᵥ μ.val)))))
 
 /-- Definitional unfolding of `Matrix.algInfSup`. -/
 theorem algInfSup_def (C : Matrix m n ℝ) (T : Matrix n n ℝ) (W : Matrix m m ℝ) :
     algInfSup C T W =
       sInf (Set.range fun μ : {μ : m → ℝ // μ ≠ 0} ↦
         sSup (Set.range fun v : {v : n → ℝ // v ≠ 0} ↦
-          (v.1 ⬝ᵥ (Cᵀ *ᵥ μ.1)) /
-            (Real.sqrt (v.1 ⬝ᵥ (T *ᵥ v.1)) * Real.sqrt (μ.1 ⬝ᵥ (W *ᵥ μ.1))))) := by rfl
+          (v.val ⬝ᵥ (Cᵀ *ᵥ μ.val)) /
+            (Real.sqrt (v.val ⬝ᵥ (T *ᵥ v.val)) * Real.sqrt (μ.val ⬝ᵥ (W *ᵥ μ.val))))) := by rfl
 
 /-- The set of strictly positive generalized eigenvalues `ν > 0` of the Malkus pencil
 `(Cᵀ * W⁻¹ * C) *ᵥ v = ν • (T *ᵥ v)` with nonzero eigenvector `v`. -/
@@ -448,7 +453,8 @@ theorem algInfSup_smul_right (C : Matrix m n ℝ) (T : Matrix n n ℝ) (W : Matr
     algInfSup C T (c • W) = (Real.sqrt c)⁻¹ * algInfSup C T W := by
   have ha : 0 ≤ (Real.sqrt c)⁻¹ := inv_nonneg.mpr (Real.sqrt_nonneg c)
   let q (M : Matrix m m ℝ) (μ : {μ : m → ℝ // μ ≠ 0}) (v : {v : n → ℝ // v ≠ 0}) : ℝ :=
-    (v.1 ⬝ᵥ (Cᵀ *ᵥ μ.1)) / (Real.sqrt (v.1 ⬝ᵥ (T *ᵥ v.1)) * Real.sqrt (μ.1 ⬝ᵥ (M *ᵥ μ.1)))
+    (v.val ⬝ᵥ (Cᵀ *ᵥ μ.val)) / (Real.sqrt (v.val ⬝ᵥ (T *ᵥ v.val)) * Real.sqrt (μ.val ⬝ᵥ
+      (M *ᵥ μ.val)))
   have hq : ∀ μ v, q (c • W) μ v = (Real.sqrt c)⁻¹ * q W μ v := fun μ v ↦ by
     dsimp only [q]
     rw [smul_mulVec, dotProduct_smul, smul_eq_mul, Real.sqrt_mul hc.le,
@@ -486,8 +492,8 @@ private lemma inner_sSup_eq_sqrt_schur_div [DecidableEq n]
     {C : Matrix m n ℝ} {T : Matrix n n ℝ} {W : Matrix m m ℝ}
     (hC : C.HasFullRowRank) (hT : T.PosDef) (hW : W.PosDef) {μ : m → ℝ} (hμ : μ ≠ 0) :
     sSup (Set.range fun v : {v : n → ℝ // v ≠ 0} ↦
-        (v.1 ⬝ᵥ (Cᵀ *ᵥ μ)) /
-          (Real.sqrt (v.1 ⬝ᵥ (T *ᵥ v.1)) * Real.sqrt (μ ⬝ᵥ (W *ᵥ μ)))) =
+        (v.val ⬝ᵥ (Cᵀ *ᵥ μ)) /
+          (Real.sqrt (v.val ⬝ᵥ (T *ᵥ v.val)) * Real.sqrt (μ ⬝ᵥ (W *ᵥ μ)))) =
       Real.sqrt ((μ ⬝ᵥ ((C * T⁻¹ * Cᵀ) *ᵥ μ)) / (μ ⬝ᵥ (W *ᵥ μ))) := by
   have hSpos := posDef_quad_pos (hC.posDef_mul_inv_mul_transpose hT) hμ
   have hsqrtW := Real.sqrt_pos.mpr (posDef_quad_pos hW hμ)
@@ -508,7 +514,7 @@ private lemma inner_sSup_eq_sqrt_schur_div [DecidableEq n]
     have hsqrtS := Real.sqrt_pos.mpr hSpos; have hsq := Real.mul_self_sqrt hSpos.le
     field_simp [hsqrtS.ne', hsqrtW.ne']; linarith
   have hub : ∀ v : {v : n → ℝ // v ≠ 0},
-      (v.1 ⬝ᵥ (Cᵀ *ᵥ μ)) / (Real.sqrt (v.1 ⬝ᵥ (T *ᵥ v.1)) * Real.sqrt (μ ⬝ᵥ (W *ᵥ μ))) ≤
+      (v.val ⬝ᵥ (Cᵀ *ᵥ μ)) / (Real.sqrt (v.val ⬝ᵥ (T *ᵥ v.val)) * Real.sqrt (μ ⬝ᵥ (W *ᵥ μ))) ≤
         Real.sqrt ((μ ⬝ᵥ ((C * T⁻¹ * Cᵀ) *ᵥ μ)) / (μ ⬝ᵥ (W *ᵥ μ))) := fun ⟨v, hv⟩ ↦ by
     rw [Real.sqrt_div hSpos.le, ← hv₀_quad]; exact infSup_quot_le_sqrt_div hT hW hμ hv
   refine le_antisymm (csSup_le ⟨_, ⟨⟨v₀, hv₀_ne⟩, rfl⟩⟩ fun _ ⟨v, h⟩ ↦ h ▸ hub v) ?_
@@ -555,7 +561,8 @@ private lemma algInfSup_eq_sqrt_minEigenvalue [DecidableEq m] [Nonempty m] [Deci
   let lam := hNormPos.isHermitian.isSymm.minEigenvalue
   have hlb : ∀ μ : {μ : m → ℝ // μ ≠ 0},
       Real.sqrt lam ≤
-        Real.sqrt ((μ.1 ⬝ᵥ ((C * T⁻¹ * Cᵀ) *ᵥ μ.1)) / (μ.1 ⬝ᵥ (W *ᵥ μ.1))) := fun ⟨μ, hμ⟩ ↦ by
+        Real.sqrt ((μ.val ⬝ᵥ ((C * T⁻¹ * Cᵀ) *ᵥ μ.val)) / (μ.val ⬝ᵥ (W *ᵥ μ.val))) :=
+          fun ⟨μ, hμ⟩ ↦ by
     apply Real.sqrt_le_sqrt
     rw [le_div_iff₀ (posDef_quad_pos hW hμ)]
     have ⟨hW_eq, hS_eq⟩ := dotProduct_normSchur_sqrt (C := C) (T := T) hW μ
@@ -565,11 +572,11 @@ private lemma algInfSup_eq_sqrt_minEigenvalue [DecidableEq m] [Nonempty m] [Deci
   rw [algInfSup_def,
     show (Set.range fun μ : {μ : m → ℝ // μ ≠ 0} ↦
         sSup (Set.range fun v : {v : n → ℝ // v ≠ 0} ↦
-          (v.1 ⬝ᵥ (Cᵀ *ᵥ μ.1)) /
-            (Real.sqrt (v.1 ⬝ᵥ (T *ᵥ v.1)) * Real.sqrt (μ.1 ⬝ᵥ (W *ᵥ μ.1))))) =
+          (v.val ⬝ᵥ (Cᵀ *ᵥ μ.val)) /
+            (Real.sqrt (v.val ⬝ᵥ (T *ᵥ v.val)) * Real.sqrt (μ.val ⬝ᵥ (W *ᵥ μ.val))))) =
       Set.range fun μ : {μ : m → ℝ // μ ≠ 0} ↦
-        Real.sqrt ((μ.1 ⬝ᵥ ((C * T⁻¹ * Cᵀ) *ᵥ μ.1)) / (μ.1 ⬝ᵥ (W *ᵥ μ.1))) from
-      congrArg Set.range (funext fun μ ↦ inner_sSup_eq_sqrt_schur_div hC hT hW μ.2)]
+        Real.sqrt ((μ.val ⬝ᵥ ((C * T⁻¹ * Cᵀ) *ᵥ μ.val)) / (μ.val ⬝ᵥ (W *ᵥ μ.val))) from
+      congrArg Set.range (funext fun μ ↦ inner_sSup_eq_sqrt_schur_div hC hT hW μ.property)]
   apply le_antisymm
   · obtain ⟨z, hz1, heig⟩ := hNormPos.isHermitian.isSymm.exists_unit_eigenvector_minEigenvalue
     have hz_ne : z ≠ 0 := fun h0 ↦ by simp [h0] at hz1
@@ -610,8 +617,8 @@ theorem le_algInfSup_of_forall_exists (hT : T.PosDef) (hW : W.PosDef) {β : ℝ}
   rintro _ ⟨⟨μ, hμ⟩, rfl⟩
   obtain ⟨v, hv, hle⟩ := hβ μ hμ
   have hbdd : BddAbove (Set.range fun w : {w : n → ℝ // w ≠ 0} ↦
-      (w.1 ⬝ᵥ (Cᵀ *ᵥ μ)) /
-        (Real.sqrt (w.1 ⬝ᵥ (T *ᵥ w.1)) * Real.sqrt (μ ⬝ᵥ (W *ᵥ μ)))) := by
+      (w.val ⬝ᵥ (Cᵀ *ᵥ μ)) /
+        (Real.sqrt (w.val ⬝ᵥ (T *ᵥ w.val)) * Real.sqrt (μ ⬝ᵥ (W *ᵥ μ)))) := by
     refine ⟨Real.sqrt ((T⁻¹ *ᵥ (Cᵀ *ᵥ μ)) ⬝ᵥ (T *ᵥ (T⁻¹ *ᵥ (Cᵀ *ᵥ μ)))) /
       Real.sqrt (μ ⬝ᵥ (W *ᵥ μ)), ?_⟩
     rintro _ ⟨⟨w, hw⟩, rfl⟩

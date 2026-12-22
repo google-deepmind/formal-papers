@@ -213,7 +213,8 @@ theorem satisfiesZFMinus_iff {M : Set V} :
       SatisfiesExtensionality M ∧ SatisfiesEmpty M ∧ SatisfiesPairing M ∧
       SatisfiesUnion M ∧ SatisfiesPowerset M ∧ SatisfiesInfinity M ∧
       SatisfiesComprehension M ∧ SatisfiesReplacement M :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩,
+  ⟨fun h ↦ ⟨h.extensionality, h.empty, h.pairing, h.union, h.powerset, h.infinity, h.comprehension,
+    h.replacement⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 /-- Relativized Axiom of Foundation (Regularity) on a class `M : Set V`. -/
@@ -648,16 +649,16 @@ theorem isInternalOrdinal_omegaSet : IsInternalOrdinal (omegaSet hV) := by
 
 /-- External well-foundedness of `(· ∈ ·)` on internal ordinals of `V`. -/
 theorem wf_internalOrdinal :
-    WellFounded (fun α β : {x : V // IsInternalOrdinal x} ↦ α.1 ∈ β.1) := by
+    WellFounded (fun α β : {x : V // IsInternalOrdinal x} ↦ α.val ∈ β.val) := by
   refine ⟨fun ⟨α, hα⟩ ↦ ?_⟩
   have hbelow : ∀ β : V, ∀ hβα : β ∈ α,
-      Acc (fun a b : {x : V // IsInternalOrdinal x} ↦ a.1 ∈ b.1)
+      Acc (fun a b : {x : V // IsInternalOrdinal x} ↦ a.val ∈ b.val)
         ⟨β, hα.mem_isInternalOrdinal hβα⟩ := by
     by_contra hnot
     push Not at hnot
     obtain ⟨m, hmα, hm_nacc, hmin⟩ := hα.2.2
       (fun β ↦ ∃ hβ : IsInternalOrdinal β,
-        ¬ Acc (fun a b : {x : V // IsInternalOrdinal x} ↦ a.1 ∈ b.1) ⟨β, hβ⟩)
+        ¬ Acc (fun a b : {x : V // IsInternalOrdinal x} ↦ a.val ∈ b.val) ⟨β, hβ⟩)
       (let ⟨β, hβα, hna⟩ := hnot; ⟨β, hβα, hα.mem_isInternalOrdinal hβα, hna⟩)
     obtain ⟨hm_ord, hm_na⟩ := hm_nacc
     apply hm_na
@@ -692,9 +693,9 @@ noncomputable def relStage (A α : V) : V :=
   @dite _ (IsInternalOrdinal α) (Classical.dec _)
     (fun hα ↦ (wf_internalOrdinal (V := V)).fix (fun γ f ↦
       unionSet hV (trcl hV A)
-        (sUnionSet hV (imageSet hV γ.1 fun β ↦
-          @dite _ (β ∈ γ.1) (Classical.dec _)
-            (fun hβ ↦ powersetSet hV (f ⟨β, γ.2.mem_isInternalOrdinal hβ⟩ hβ))
+        (sUnionSet hV (imageSet hV γ.val fun β ↦
+          @dite _ (β ∈ γ.val) (Classical.dec _)
+            (fun hβ ↦ powersetSet hV (f ⟨β, γ.property.mem_isInternalOrdinal hβ⟩ hβ))
             (fun _ ↦ emptySet hV)))) ⟨α, hα⟩)
     (fun _ ↦ emptySet hV)
 
@@ -812,13 +813,13 @@ theorem relStage_mono_of_subset_ord {A α β : V} (hα : IsInternalOrdinal α)
 theorem internalOrdinal_subset_relStage (A : V) {α : V} (hα : IsInternalOrdinal α) :
     ∀ β : V, β ∈ α → β ∈ relStage hV A α := by
   have hmain : ∀ a : {x : V // IsInternalOrdinal x},
-      ∀ β : V, β ∈ a.1 → β ∈ relStage hV A a.1 := by
+      ∀ β : V, β ∈ a.val → β ∈ relStage hV A a.val := by
     intro a
     refine (wf_internalOrdinal (V := V)).induction a (C := fun a ↦
-      ∀ β : V, β ∈ a.1 → β ∈ relStage hV A a.1) ?_
+      ∀ β : V, β ∈ a.val → β ∈ relStage hV A a.val) ?_
     intro a ih β hβα
-    rw [mem_relStage_iff hV a.2]
-    exact Or.inr ⟨β, hβα, ih ⟨β, a.2.mem_isInternalOrdinal hβα⟩ hβα⟩
+    rw [mem_relStage_iff hV a.property]
+    exact Or.inr ⟨β, hβα, ih ⟨β, a.property.mem_isInternalOrdinal hβα⟩ hβα⟩
   exact hmain ⟨α, hα⟩
 
 /-- The relative well-founded class $\mathbf{WF}(A) = \bigcup_{\alpha \in \mathrm{Ord}} R(\alpha,

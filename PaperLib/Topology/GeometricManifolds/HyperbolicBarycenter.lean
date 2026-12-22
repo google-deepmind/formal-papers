@@ -17,6 +17,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Measure.Continuity
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Hyperbolic Barycenter and the Besson–Courtois–Gallot Natural Map
@@ -48,7 +49,7 @@ noncomputable section
 
 namespace TauCeti.Mostow
 
-open LorentzGroup
+open LorentzGroup TauCeti.Probability
 
 /-! ### Part 1: Busemann Gradient, Busemann Potential, and First Derivative -/
 
@@ -74,14 +75,14 @@ theorem continuous_buseGrad {m : ℕ} :
     (contDiff_hypTime (m := m)).continuous.comp continuous_fst
   have hden : Continuous (fun p : EuclideanSpace ℝ (Fin (m + 1)) × HypSphere m ↦
       hypTime p.1 - ⟪p.1, (p.2 : EuclideanSpace ℝ (Fin (m + 1)))⟫_ℝ) :=
-    hht.sub (continuous_fst.inner (continuous_subtype_val.comp continuous_snd))
+    hht.sub (continuous_fst.inner (continuous_subtypeVal.comp continuous_snd))
   have hinv1 : Continuous (fun p : EuclideanSpace ℝ (Fin (m + 1)) × HypSphere m ↦
       (hypTime p.1 - ⟪p.1, (p.2 : EuclideanSpace ℝ (Fin (m + 1)))⟫_ℝ)⁻¹) :=
     hden.inv₀ fun p ↦ (hypTime_sub_inner_coord_pos p.1 p.2).ne'
   have hinv2 : Continuous (fun p : EuclideanSpace ℝ (Fin (m + 1)) × HypSphere m ↦
       (hypTime p.1)⁻¹) :=
     hht.inv₀ fun p ↦ (hypTime_pos p.1).ne'
-  exact hinv1.smul ((hinv2.smul continuous_fst).sub (continuous_subtype_val.comp continuous_snd))
+  exact hinv1.smul ((hinv2.smul continuous_fst).sub (continuous_subtypeVal.comp continuous_snd))
 
 theorem norm_buseGrad_le {m : ℕ} (y : EuclideanSpace ℝ (Fin (m + 1))) (θ : HypSphere m) :
     ‖buseGrad y θ‖ ≤ 2 * (hypTime y + ‖y‖) := by
@@ -383,7 +384,8 @@ theorem strictConvexOn_busemannPotential_geodesic {m : ℕ} (μ : Measure (HypSp
   let ν : Measure (HypSphere m) := Measure.map (lorentzSphereHomeo A⁻¹) μ
   let _ : IsProbabilityMeasure ν :=
     ⟨by rw [Measure.map_apply (lorentzSphereHomeo A⁻¹).continuous.measurable .univ]; simp⟩
-  let _ : NullSingletonClass ν := nullSingletonClass_map_homeomorph (lorentzSphereHomeo A⁻¹)
+  let _ : NullSingletonClass ν := Measure.nullSingletonClass_map_of_injective
+    (lorentzSphereHomeo A⁻¹).continuous.measurable.aemeasurable (lorentzSphereHomeo A⁻¹).injective
   have hshift : ∀ t, busemannPotential μ (A • hypRay v t) =
       busemannPotential ν (hypRay v t) - ∫ θ, Real.log (lorentzFactor A θ) ∂ν := by
     intro t
@@ -399,13 +401,9 @@ theorem strictConvexOn_busemannPotential_geodesic {m : ℕ} (μ : Measure (HypSp
     let Δ : HypSphere m → ℝ := fun θ ↦
       p * busemann (hypRay v t₁) θ + q * busemann (hypRay v t₂) θ -
         busemann (hypRay v (p * t₁ + q * t₂)) θ
-    have hΔ_nonneg : 0 ≤ Δ := by
-      intro θ
-      change 0 ≤ Δ θ
-      dsimp only [Δ]
+    have hΔ_nonneg : 0 ≤ Δ := fun θ ↦ by
       have hc := (busemann_hypRay_convexOn v θ).2 (mem_univ t₁) (mem_univ t₂) hp.le hq.le hpq
-      simp only [smul_eq_mul] at hc
-      linarith
+      exact sub_nonneg.mpr (by simpa only [smul_eq_mul] using hc)
     have hΔ_int : Integrable Δ ν :=
       (((continuous_const.mul (continuous_busemann_snd _)).add
         (continuous_const.mul (continuous_busemann_snd _))).sub
@@ -420,10 +418,8 @@ theorem strictConvexOn_busemannPotential_geodesic {m : ℕ} (μ : Measure (HypSp
       simp only [smul_eq_mul] at hsc
       exact ne_of_gt (sub_pos.mpr hsc)
     have hpair_zero : ν ({v, negv} : Set (HypSphere m)) = 0 := by
-      have hun : ({v, negv} : Set (HypSphere m)) = {v} ∪ {negv} := rfl
-      rw [hun]
-      exact le_antisymm ((measure_union_le _ _).trans (by
-        rw [measure_singleton, measure_singleton]; simp)) bot_le
+      rw [show ({v, negv} : Set (HypSphere m)) = {v} ∪ {negv} from rfl]
+      exact le_antisymm ((measure_union_le _ _).trans (by simp)) bot_le
     have hsupp_pos : ν (Function.support Δ) ≠ 0 := by
       have hcompl : ν ({v, negv} : Set (HypSphere m))ᶜ = 1 := by
         rw [measure_compl (by measurability) (measure_ne_top ν _), measure_univ, hpair_zero,
@@ -490,18 +486,14 @@ private theorem exists_uniform_small_ball_measure_le {m : ℕ} (μ : Measure (Hy
     (fun _ ↦ isOpen_ball) (fun u _ ↦ mem_iUnion.mpr ⟨u, mem_ball_self (hr_pos u)⟩)
   have ht_nonempty : t.Nonempty := by
     let e0 : HypSphere m := ⟨EuclideanSpace.single 0 1, by simp⟩
-    have hmem := ht (mem_univ e0)
-    simp only [mem_iUnion] at hmem
-    obtain ⟨u, hu, _⟩ := hmem
+    obtain ⟨u, hu, _⟩ := by simpa only [mem_iUnion] using ht (mem_univ e0)
     exact ⟨u, hu⟩
   let δ : ℝ := t.inf' ht_nonempty r
   have hδ_pos : 0 < δ := (Finset.lt_inf'_iff ht_nonempty).mpr fun u _ ↦ hr_pos u
   have hδ_le : ∀ u ∈ t, δ ≤ r u := fun u hu ↦ Finset.inf'_le r hu
   obtain ⟨u₀, hu₀⟩ := ht_nonempty
   refine ⟨δ, hδ_pos, (hδ_le u₀ hu₀).trans (hr_le u₀), fun u ↦ ?_⟩
-  have hmem := ht (mem_univ u)
-  simp only [mem_iUnion] at hmem
-  obtain ⟨w, hw, huw⟩ := hmem
+  obtain ⟨w, hw, huw⟩ := by simpa only [mem_iUnion] using ht (mem_univ u)
   refine (measure_mono fun x hx ↦ ?_).trans (hr_meas w)
   simp only [mem_ball] at hx huw ⊢
   linarith [dist_triangle x u w, hδ_le w hw]
@@ -736,12 +728,13 @@ theorem barycenter_eq_iff_baryGrad_eq_zero {m : ℕ} (μ : Measure (HypSphere m)
     have h0_le := le_of_tendsto hderiv0.tendsto_slope_zero_right hslope_le
     linarith [div_neg_of_neg_of_pos (sub_neg.mpr hhalf_lt) (half_pos hr_pos)]
 
-theorem barycenter_sphereMeasure {m : ℕ} [NullSingletonClass (sphereMeasure m)] :
-    barycenter (sphereMeasure m) = hypOrigin m := by
+theorem barycenter_uniformSphereMeasure {m : ℕ}
+    [NullSingletonClass (uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1))))] :
+    barycenter (uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) = hypOrigin m := by
   symm
   rw [barycenter_eq_iff_baryGrad_eq_zero]
   simp only [baryGrad, ofWithMetric_hypOrigin, buseGrad_zero, integral_neg,
-    integral_sphereMeasure_id, neg_zero]
+    integral_coe_uniformSphereMeasure, neg_zero]
 
 /-! ### Part 3: The BCG Natural Map, `C¹` Regularity, and Exact Differential Equation -/
 
@@ -751,7 +744,8 @@ def baryMap {m : ℕ} (hm : 1 ≤ m) (φ : HypSphere m ≃ₜ HypSphere m) (x : 
     HypSpace m :=
   let _ := nullSingletonClass_visualMeasure hm x
   let _ := isProbabilityMeasure_map_homeo (visualMeasure x) φ
-  let _ := nullSingletonClass_map_homeomorph (μ := visualMeasure x) φ
+  let _ := Measure.nullSingletonClass_map_of_injective (μ := visualMeasure x)
+    φ.continuous.measurable.aemeasurable φ.injective
   barycenter (Measure.map φ (visualMeasure x))
 
 /-- General Lorentz intertwining identity for `baryMap`. -/
@@ -760,13 +754,15 @@ theorem baryMap_intertwine {m : ℕ} (hm : 1 ≤ m) (φ ψ : HypSphere m ≃ₜ 
     baryMap hm φ (A • x) = B • baryMap hm ψ x := by
   let _ := nullSingletonClass_visualMeasure hm x
   let _ := isProbabilityMeasure_map_homeo (visualMeasure x) ψ
-  let _ := nullSingletonClass_map_homeomorph (μ := visualMeasure x) ψ
+  let _ := Measure.nullSingletonClass_map_of_injective (μ := visualMeasure x)
+    ψ.continuous.measurable.aemeasurable ψ.injective
   let _ := nullSingletonClass_visualMeasure hm (A • x)
   let _ := isProbabilityMeasure_map_homeo (visualMeasure (A • x)) φ
-  let _ := nullSingletonClass_map_homeomorph (μ := visualMeasure (A • x)) φ
+  let _ := Measure.nullSingletonClass_map_of_injective (μ := visualMeasure (A • x))
+    φ.continuous.measurable.aemeasurable φ.injective
   let _ := isProbabilityMeasure_map_homeo (Measure.map ψ (visualMeasure x)) (lorentzSphereHomeo B)
-  let _ := nullSingletonClass_map_homeomorph
-    (μ := Measure.map ψ (visualMeasure x)) (lorentzSphereHomeo B)
+  let _ := Measure.nullSingletonClass_map_of_injective (μ := Measure.map ψ (visualMeasure x))
+    (lorentzSphereHomeo B).continuous.measurable.aemeasurable (lorentzSphereHomeo B).injective
   rw [baryMap, baryMap, ← barycenter_map_lorentzGroup B (Measure.map ψ (visualMeasure x))]
   refine barycenter_congr ?_
   rw [← visualMeasure_map_lorentzGroup A x,
@@ -804,19 +800,21 @@ private theorem baryMap_conjugate_origin {m : ℕ} (hm : 1 ≤ m) (φ : HypSpher
 private theorem integrable_inner_smul_sphere {m : ℕ}
     {f g : HypSphere m → EuclideanSpace ℝ (Fin (m + 1))}
     (hf : Continuous f) (hg : Continuous g) (v : EuclideanSpace ℝ (Fin (m + 1))) :
-    Integrable (fun θ : HypSphere m ↦ ⟪f θ, v⟫_ℝ • g θ) (sphereMeasure m) := by
-  have hc : Continuous (fun θ : HypSphere m ↦ ⟪f θ, v⟫_ℝ • g θ) := by fun_prop
-  exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    Integrable (fun θ : HypSphere m ↦ ⟪f θ, v⟫_ℝ • g θ)
+      (uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) :=
+  (by fun_prop : Continuous _).integrable_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace _)
 
 /-- The BCG covariance operator `K_ψ(v) = ∫ θ, ⟪ψ θ, v⟫ • ψ θ ∂σ`. -/
 def baryCovOp {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere m) :
     EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
   LinearMap.toContinuousLinearMap
     { toFun := fun v ↦ ∫ θ, ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ •
-        (ψ θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m)
+        (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))
+        ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1))))
       map_add' := fun u v ↦ by
         have hψ : Continuous (fun θ : HypSphere m ↦ (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))) :=
-          continuous_subtype_val.comp ψ.continuous
+          continuous_subtypeVal.comp ψ.continuous
         simp_rw [inner_add_right, add_smul]
         exact integral_add (integrable_inner_smul_sphere hψ hψ u)
           (integrable_inner_smul_sphere hψ hψ v)
@@ -825,15 +823,17 @@ def baryCovOp {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere m) :
 theorem baryCovOp_apply {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere m)
     (v : EuclideanSpace ℝ (Fin (m + 1))) :
     baryCovOp ψ v = ∫ θ, ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ •
-      (ψ θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m) := by rfl
+      (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))
+      ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) := by rfl
 
 theorem inner_baryCovOp {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere m)
     (u v : EuclideanSpace ℝ (Fin (m + 1))) :
     ⟪u, baryCovOp ψ v⟫_ℝ =
       ∫ θ, ⟪u, (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))⟫_ℝ *
-        ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ ∂(sphereMeasure m) := by
+        ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ
+        ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) := by
   have hψ : Continuous (fun θ : HypSphere m ↦ (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))) :=
-    continuous_subtype_val.comp ψ.continuous
+    continuous_subtypeVal.comp ψ.continuous
   simpa [baryCovOp_apply, inner_smul_right, mul_comm] using
     ((innerSL ℝ u).integral_comp_comm (integrable_inner_smul_sphere hψ hψ v)).symm
 
@@ -842,61 +842,59 @@ def baryCrossOp {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere m) :
     EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
   LinearMap.toContinuousLinearMap
     { toFun := fun v ↦ ∫ θ, ⟪(θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ •
-        (ψ θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m)
+        (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))
+        ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1))))
       map_add' := fun u v ↦ by
         have hψ : Continuous (fun θ : HypSphere m ↦ (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))) :=
-          continuous_subtype_val.comp ψ.continuous
+          continuous_subtypeVal.comp ψ.continuous
         simp_rw [inner_add_right, add_smul]
-        exact integral_add (integrable_inner_smul_sphere continuous_subtype_val hψ u)
-          (integrable_inner_smul_sphere continuous_subtype_val hψ v)
+        exact integral_add (integrable_inner_smul_sphere continuous_subtypeVal hψ u)
+          (integrable_inner_smul_sphere continuous_subtypeVal hψ v)
       map_smul' := fun c u ↦ by simp_rw [inner_smul_right, mul_smul]; exact integral_smul c _ }
 
 theorem baryCrossOp_apply {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere m)
     (v : EuclideanSpace ℝ (Fin (m + 1))) :
     baryCrossOp ψ v = ∫ θ, ⟪(θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ •
-      (ψ θ : EuclideanSpace ℝ (Fin (m + 1))) ∂(sphereMeasure m) := by rfl
+      (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))
+      ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) := by rfl
 
 theorem inner_baryCrossOp {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere m)
     (u v : EuclideanSpace ℝ (Fin (m + 1))) :
     ⟪u, baryCrossOp ψ v⟫_ℝ =
       ∫ θ, ⟪u, (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))⟫_ℝ *
-        ⟪(θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ ∂(sphereMeasure m) := by
+        ⟪(θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ
+        ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) := by
   have hψ : Continuous (fun θ : HypSphere m ↦ (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))) :=
-    continuous_subtype_val.comp ψ.continuous
+    continuous_subtypeVal.comp ψ.continuous
   simpa [baryCrossOp_apply, inner_smul_right, mul_comm] using
     ((innerSL ℝ u).integral_comp_comm
-      (integrable_inner_smul_sphere continuous_subtype_val hψ v)).symm
+      (integrable_inner_smul_sphere continuous_subtypeVal hψ v)).symm
 
 /-- Strict positive definiteness of `I - K_ψ` for `1 ≤ m`. -/
 theorem inner_sub_baryCovOp_pos {m : ℕ} (hm : 1 ≤ m) (ψ : HypSphere m ≃ₜ HypSphere m)
     {v : EuclideanSpace ℝ (Fin (m + 1))} (hv : v ≠ 0) :
     0 < ⟪v, v - baryCovOp ψ v⟫_ℝ := by
-  let _ : NullSingletonClass (sphereMeasure m) := nullSingletonClass_sphereMeasure hm
-  have hinner : ⟪v, v - baryCovOp ψ v⟫_ℝ =
-      ∫ θ, (‖v‖ ^ 2 - ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ ^ 2) ∂(sphereMeasure m) := by
+  let E := EuclideanSpace ℝ (Fin (m + 1))
+  let σ := uniformSphereMeasure E
+  let _ : NullSingletonClass σ :=
+    nullSingletonClass_uniformSphereMeasure (E := E) (by simp [E]; omega)
+  have hinner : ⟪v, v - baryCovOp ψ v⟫_ℝ = ∫ θ, (‖v‖ ^ 2 - ⟪(ψ θ : E), v⟫_ℝ ^ 2) ∂σ := by
     rw [inner_sub_right, real_inner_self_eq_norm_sq, inner_baryCovOp]
-    have hint : Integrable (fun θ : HypSphere m ↦
-        ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ ^ 2) (sphereMeasure m) :=
-      (((continuous_subtype_val.comp ψ.continuous).inner continuous_const).pow
+    have hint : Integrable (fun θ : HypSphere m ↦ ⟪(ψ θ : E), v⟫_ℝ ^ 2) σ :=
+      (((continuous_subtypeVal.comp ψ.continuous).inner continuous_const).pow
         2).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     rw [integral_sub (integrable_const _) hint]
     simp only [integral_const, probReal_univ, one_smul]
     congr 1
-    refine integral_congr_ae (Eventually.of_forall fun θ ↦ ?_)
-    dsimp only; rw [real_inner_comm v, sq]
+    exact integral_congr_ae (Eventually.of_forall fun θ ↦ by dsimp only; rw [real_inner_comm v, sq])
   rw [hinner]
-  let f : HypSphere m → ℝ := fun θ ↦ ‖v‖ ^ 2 - ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ ^ 2
-  have hf_nonneg : 0 ≤ f := by
-    intro θ
-    change 0 ≤ f θ
-    dsimp only [f]
-    have hcs : |⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ| ≤ ‖v‖ := by
-      simpa [hypSphere_norm] using
-        abs_real_inner_le_norm (ψ θ : EuclideanSpace ℝ (Fin (m + 1))) v
-    nlinarith [sq_abs ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ,
-      abs_nonneg ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ]
-  have hf_int : Integrable f (sphereMeasure m) :=
-    (continuous_const.sub (((continuous_subtype_val.comp ψ.continuous).inner
+  let f : HypSphere m → ℝ := fun θ ↦ ‖v‖ ^ 2 - ⟪(ψ θ : E), v⟫_ℝ ^ 2
+  have hf_nonneg : 0 ≤ f := fun θ ↦ by
+    have hcs : |⟪(ψ θ : E), v⟫_ℝ| ≤ ‖v‖ := by
+      simpa [hypSphere_norm] using abs_real_inner_le_norm (ψ θ : E) v
+    exact sub_nonneg.mpr (by nlinarith [sq_abs ⟪(ψ θ : E), v⟫_ℝ, abs_nonneg ⟪(ψ θ : E), v⟫_ℝ])
+  have hf_int : Integrable f σ :=
+    (continuous_const.sub (((continuous_subtypeVal.comp ψ.continuous).inner
       continuous_const).pow 2)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   rw [integral_pos_iff_support_of_nonneg hf_nonneg hf_int]
@@ -908,11 +906,11 @@ theorem inner_sub_baryCovOp_pos {m : ℕ} (hm : 1 ≤ m) (ψ : HypSphere m ≃�
   have hsub : ({ψ.symm u1, ψ.symm u2} : Set (HypSphere m))ᶜ ⊆ Function.support f := by
     intro θ hθ
     simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_or] at hθ
-    have hlt : ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ ^ 2 < ‖v‖ ^ 2 := by
+    have hlt : ⟪(ψ θ : E), v⟫_ℝ ^ 2 < ‖v‖ ^ 2 := by
       by_contra hge
-      have heq : ⟪(ψ θ : EuclideanSpace ℝ (Fin (m + 1))), v⟫_ℝ ^ 2 = ‖v‖ ^ 2 :=
+      have heq : ⟪(ψ θ : E), v⟫_ℝ ^ 2 = ‖v‖ ^ 2 :=
         le_antisymm (sub_nonneg.mp (hf_nonneg θ)) (not_lt.mp hge)
-      set w : EuclideanSpace ℝ (Fin (m + 1)) := (ψ θ : EuclideanSpace ℝ (Fin (m + 1)))
+      set w : E := (ψ θ : E)
       have hw1 : ‖w‖ = 1 := hypSphere_norm (ψ θ)
       rcases sq_eq_sq_iff_eq_or_eq_neg.mp heq with hpos | hneg
       · have h0 : ‖w - ‖v‖⁻¹ • v‖ ^ 2 = 0 := by
@@ -920,29 +918,25 @@ theorem inner_sub_baryCovOp_pos {m : ℕ} (hm : 1 ≤ m) (ψ : HypSphere m ≃�
           have hin : ⟪w, ‖v‖⁻¹ • v⟫_ℝ = 1 := by
             rw [inner_smul_right, hpos, inv_mul_cancel₀ hv_pos.ne']
           rw [hw1, hnv, hin] at h1; linarith
-        have hw_eq : w = ‖v‖⁻¹ • v := sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp h0))
-        have hψu : ψ θ = u1 := Subtype.ext hw_eq
+        have hψu : ψ θ = u1 := Subtype.ext (sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp h0)))
         exact hθ.1 (ψ.symm_apply_eq.mpr hψu.symm).symm
       · have h0 : ‖w + ‖v‖⁻¹ • v‖ ^ 2 = 0 := by
           have h1 := norm_add_sq_real w (‖v‖⁻¹ • v)
           have hin : ⟪w, ‖v‖⁻¹ • v⟫_ℝ = -1 := by
             rw [inner_smul_right, hneg, mul_neg, inv_mul_cancel₀ hv_pos.ne']
           rw [hw1, hnv, hin] at h1; linarith
-        have hw_eq : w = -(‖v‖⁻¹ • v) :=
-          eq_neg_of_add_eq_zero_left (norm_eq_zero.mp (sq_eq_zero_iff.mp h0))
-        have hψu : ψ θ = u2 := Subtype.ext hw_eq
+        have hψu : ψ θ = u2 :=
+          Subtype.ext (eq_neg_of_add_eq_zero_left (norm_eq_zero.mp (sq_eq_zero_iff.mp h0)))
         exact hθ.2 (ψ.symm_apply_eq.mpr hψu.symm).symm
     exact ne_of_gt (sub_pos.mpr hlt)
-  have hpair_zero : sphereMeasure m ({ψ.symm u1, ψ.symm u2} : Set (HypSphere m)) = 0 := by
-    have hun : ({ψ.symm u1, ψ.symm u2} : Set (HypSphere m)) = {ψ.symm u1} ∪ {ψ.symm u2} := rfl
-    rw [hun]
-    exact le_antisymm ((measure_union_le _ _).trans (by
-      rw [measure_singleton, measure_singleton]; simp)) bot_le
-  have hcompl : sphereMeasure m ({ψ.symm u1, ψ.symm u2} : Set (HypSphere m))ᶜ = 1 := by
+  have hpair_zero : σ ({ψ.symm u1, ψ.symm u2} : Set (HypSphere m)) = 0 := by
+    rw [show ({ψ.symm u1, ψ.symm u2} : Set (HypSphere m)) = {ψ.symm u1} ∪ {ψ.symm u2} from rfl]
+    exact le_antisymm ((measure_union_le _ _).trans (by simp)) bot_le
+  have hcompl : σ ({ψ.symm u1, ψ.symm u2} : Set (HypSphere m))ᶜ = 1 := by
     rw [measure_compl (by measurability) (measure_ne_top _ _), measure_univ, hpair_zero, tsub_zero]
   exact pos_iff_ne_zero.mpr fun h0 ↦ one_ne_zero (le_antisymm
-    (calc (1 : ℝ≥0∞) = sphereMeasure m ({ψ.symm u1, ψ.symm u2} : Set (HypSphere m))ᶜ := hcompl.symm
-      _ ≤ sphereMeasure m (Function.support f) := measure_mono hsub
+    (calc (1 : ℝ≥0∞) = σ ({ψ.symm u1, ψ.symm u2} : Set (HypSphere m))ᶜ := hcompl.symm
+      _ ≤ σ (Function.support f) := measure_mono hsub
       _ = 0 := h0) bot_le)
 
 /-- `I - K_ψ` as a continuous linear equivalence on `ℝ^{m+1}` when `1 ≤ m`. -/
@@ -969,7 +963,7 @@ private def baryImplicitFun {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere m)
     (q : EuclideanSpace ℝ (Fin (m + 1)) × EuclideanSpace ℝ (Fin (m + 1))) :
     EuclideanSpace ℝ (Fin (m + 1)) :=
   ∫ θ, Real.exp (-((m : ℝ) * busemann (WithMetric.toWithMetric (hypMetric m) q.1) θ)) •
-    buseGrad q.2 (ψ θ) ∂(sphereMeasure m)
+    buseGrad q.2 (ψ θ) ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1))))
 
 private theorem baryImplicitFun_eq_baryGrad {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere m)
     (x y : EuclideanSpace ℝ (Fin (m + 1))) :
@@ -995,7 +989,7 @@ private theorem baryRawIntegrand_eq {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere
         buseGrad q.2 (ψ θ) := by
   simp only [baryRawIntegrand, buseGrad]
   congr 1
-  rw [Real.exp_neg, Real.exp_nat_mul, exp_busemann]
+  rw [Real.exp_neg, Real.exp_natCast_mul, exp_busemann]
 
 private def baryRawDomain (m : ℕ) :
     Set ((EuclideanSpace ℝ (Fin (m + 1)) × EuclideanSpace ℝ (Fin (m + 1))) ×
@@ -1113,8 +1107,8 @@ private theorem baryRawFDeriv_props {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere
   let embed : (E × E) × HypSphere m → (E × E) × (E × E) :=
     fun p ↦ (p.1, ((p.2 : E), (ψ p.2 : E)))
   have hembed_cont : Continuous embed :=
-    continuous_fst.prodMk ((continuous_subtype_val.comp continuous_snd).prodMk
-      ((continuous_subtype_val.comp ψ.continuous).comp continuous_snd))
+    continuous_fst.prodMk ((continuous_subtypeVal.comp continuous_snd).prodMk
+      ((continuous_subtypeVal.comp ψ.continuous).comp continuous_snd))
   have hembed_mem : ∀ p : (E × E) × HypSphere m, embed p ∈ baryRawDomain m := fun p ↦
     ⟨hypTime_sub_inner_coord_pos p.1.1 p.2, hypTime_sub_inner_coord_pos p.1.2 (ψ p.2)⟩
   have hcont : Continuous (fun p : (E × E) × HypSphere m ↦ baryRawFDeriv ψ p.1 p.2) := by
@@ -1145,16 +1139,17 @@ private theorem baryRawFDeriv_props {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere
 
 private theorem baryImplicitFun_hasFDerivAt_ball {m : ℕ} (ψ : HypSphere m ≃ₜ HypSphere m)
     {q : EuclideanSpace ℝ (Fin (m + 1)) × EuclideanSpace ℝ (Fin (m + 1))} (hq : q ∈ ball 0 1) :
-    HasFDerivAt (baryImplicitFun ψ) (∫ θ, baryRawFDeriv ψ q θ ∂(sphereMeasure m)) q := by
+    HasFDerivAt (baryImplicitFun ψ)
+      (∫ θ, baryRawFDeriv ψ q θ ∂(uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1))))) q := by
   let E := EuclideanSpace ℝ (Fin (m + 1))
   obtain ⟨_, hraw_smooth⟩ := baryRawIntegrand_contDiffOn m
   obtain ⟨hg'_cont, hg_slice, M, hM_le⟩ := baryRawFDeriv_props ψ
   have hg_cont : ∀ q' : E × E, Continuous (baryRawSlice ψ q') := fun q' ↦
     hraw_smooth.continuousOn.comp_continuous
-      (continuous_const.prodMk (continuous_subtype_val.prodMk
-        (continuous_subtype_val.comp ψ.continuous)))
+      (continuous_const.prodMk (continuous_subtypeVal.prodMk
+        (continuous_subtypeVal.comp ψ.continuous)))
       fun θ ↦ ⟨hypTime_sub_inner_coord_pos q'.1 θ, hypTime_sub_inner_coord_pos q'.2 (ψ θ)⟩
-  have hΦ_eq : baryImplicitFun ψ = fun q' ↦ ∫ θ, baryRawSlice ψ q' θ ∂(sphereMeasure m) :=
+  have hΦ_eq : baryImplicitFun ψ = fun q' ↦ ∫ θ, baryRawSlice ψ q' θ ∂(uniformSphereMeasure E) :=
     funext fun q' ↦ integral_congr_ae (Eventually.of_forall fun θ ↦
       (baryRawIntegrand_eq ψ q' θ).symm)
   rw [hΦ_eq]
@@ -1196,34 +1191,32 @@ private theorem baryImplicitFun_contDiffAt_and_fderiv {m : ℕ} (ψ : HypSphere 
               (EuclideanSpace ℝ (Fin (m + 1)))))
         (0, 0) := by
   let E := EuclideanSpace ℝ (Fin (m + 1))
+  let σ := uniformSphereMeasure E
   obtain ⟨hg'_cont, hg_slice, _⟩ := baryRawFDeriv_props ψ
   have h0_mem : ((0 : E), (0 : E)) ∈ ball (0 : E × E) 1 := mem_ball_self zero_lt_one
   refine ⟨baryImplicitFun_contDiffAt_zero ψ,
     (baryImplicitFun_hasFDerivAt_ball ψ (q := ((0 : E), (0 : E))) h0_mem).congr_fderiv
       (ContinuousLinearMap.ext fun w ↦ ?_)⟩
-  have hint_g' : Integrable (fun θ ↦ baryRawFDeriv ψ (0, 0) θ) (sphereMeasure m) :=
+  have hint_g' : Integrable (fun θ ↦ baryRawFDeriv ψ (0, 0) θ) σ :=
     (hg'_cont.comp (continuous_const.prodMk continuous_id)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
-  have heval : (∫ θ, baryRawFDeriv ψ (0, 0) θ ∂(sphereMeasure m)) w =
-      ∫ θ, baryRawFDeriv ψ (0, 0) θ w ∂(sphereMeasure m) := by
+  have heval : (∫ θ, baryRawFDeriv ψ (0, 0) θ ∂σ) w = ∫ θ, baryRawFDeriv ψ (0, 0) θ w ∂σ := by
     let ev : ((E × E) →L[ℝ] E) →L[ℝ] E := ContinuousLinearMap.apply ℝ E w
     simpa [ev] using (ev.integral_comp_comm hint_g').symm
   rw [heval]
   simp_rw [fun θ ↦ baryRaw_fderiv_zero ψ θ (baryRawFDeriv ψ (0, 0) θ) (hg_slice (0, 0) θ) w]
-  have hint1 : Integrable (fun θ : HypSphere m ↦
-      -((m : ℝ) * ⟪(θ : E), w.1⟫_ℝ) • (ψ θ : E)) (sphereMeasure m) :=
+  have hint1 : Integrable (fun θ : HypSphere m ↦ -((m : ℝ) * ⟪(θ : E), w.1⟫_ℝ) • (ψ θ : E)) σ :=
     (by fun_prop : Continuous _).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
-  have hint3 : Integrable (fun θ : HypSphere m ↦ ⟪(ψ θ : E), w.2⟫_ℝ • (ψ θ : E))
-      (sphereMeasure m) :=
-    integrable_inner_smul_sphere (continuous_subtype_val.comp ψ.continuous)
-      (continuous_subtype_val.comp ψ.continuous) w.2
-  have hint2 : Integrable (fun θ : HypSphere m ↦ w.2 - ⟪(ψ θ : E), w.2⟫_ℝ • (ψ θ : E))
-      (sphereMeasure m) := (integrable_const w.2).sub hint3
+  have hint3 : Integrable (fun θ : HypSphere m ↦ ⟪(ψ θ : E), w.2⟫_ℝ • (ψ θ : E)) σ :=
+    integrable_inner_smul_sphere (continuous_subtypeVal.comp ψ.continuous)
+      (continuous_subtypeVal.comp ψ.continuous) w.2
+  have hint2 : Integrable (fun θ : HypSphere m ↦ w.2 - ⟪(ψ θ : E), w.2⟫_ℝ • (ψ θ : E)) σ :=
+    (integrable_const w.2).sub hint3
   rw [integral_add hint1 hint2, integral_sub (integrable_const w.2) hint3]
   simp only [integral_const, probReal_univ, one_smul, neg_smul, integral_neg, mul_smul,
     integral_smul]
-  simp [baryCrossOp_apply, baryCovOp_apply]
+  simp [baryCrossOp_apply, baryCovOp_apply, σ, E]
 
 /-- `C¹` regularity and exact BCG differential equation for `baryMap hm ψ` at `hypOrigin m`,
 assuming `baryMap hm ψ (hypOrigin m) = hypOrigin m`. -/
@@ -1269,7 +1262,8 @@ theorem baryMap_origin_contDiffAt_and_fderiv {m : ℕ} (hm : 1 ≤ m)
     rw [baryImplicitFun_eq_baryGrad, horg]
     let _ := nullSingletonClass_visualMeasure hm (hypOrigin m)
     let _ := isProbabilityMeasure_map_homeo (visualMeasure (hypOrigin m)) ψ
-    let _ := nullSingletonClass_map_homeomorph (μ := visualMeasure (hypOrigin m)) ψ
+    let _ := Measure.nullSingletonClass_map_of_injective (μ := visualMeasure (hypOrigin m))
+      ψ.continuous.measurable.aemeasurable ψ.injective
     simpa [ofWithMetric_hypOrigin] using (barycenter_eq_iff_baryGrad_eq_zero
       (Measure.map ψ (visualMeasure (hypOrigin m))) (hypOrigin m)).mp h0.symm
   let locInv : E × E → E × E := hΨ_cd.localInverse hΨ_deriv one_ne_zero
@@ -1291,7 +1285,8 @@ theorem baryMap_origin_contDiffAt_and_fderiv {m : ℕ} (hm : 1 ≤ m)
     let xH : HypSpace m := WithMetric.toWithMetric (hypMetric m) x
     let _ := nullSingletonClass_visualMeasure hm xH
     let _ := isProbabilityMeasure_map_homeo (visualMeasure xH) ψ
-    let _ := nullSingletonClass_map_homeomorph (μ := visualMeasure xH) ψ
+    let _ := Measure.nullSingletonClass_map_of_injective (μ := visualMeasure xH)
+      ψ.continuous.measurable.aemeasurable ψ.injective
     have heq := (barycenter_eq_iff_baryGrad_eq_zero (Measure.map ψ (visualMeasure xH))
       (WithMetric.toWithMetric (hypMetric m) (locInv (x, 0)).2)).mpr (by simpa using h2)
     simpa [baryMap, xH] using congrArg WithMetric.ofWithMetric heq.symm

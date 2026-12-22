@@ -34,6 +34,11 @@ estimates:
   `NumericalAnalysis.norm_avgDamping_le_one`, `NumericalAnalysis.avgDamping_zero_freq`,
   `NumericalAnalysis.avgDamping_neg_freq`, `NumericalAnalysis.avgDamping_conj_eq`,
   `NumericalAnalysis.avgDampingConst`, `NumericalAnalysis.norm_avgDamping_le_pow`.
+
+## References
+
+* Juliane Rosemeier, Terry Haut, Beth Wingate, *Multi-level Parareal algorithm with Averaging
+  for Oscillatory Problems*, arXiv:2211.17239 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set

@@ -250,7 +250,7 @@ instance instDiffeologicalSpacePi : DiffeologicalSpace (∀ i, X i) :=
     isPlot_const := fun _ _ ↦ isPlot_const
     isPlotOn_reparam := fun _ _ _ h hp hf i ↦ (hp i).comp_contDiffOn hf h
     locality := fun _ _ hp i ↦ isPlotOn_of_locally fun z hz ↦
-      let ⟨v, hv, hzv, h⟩ := hp z hz; ⟨v, hv, hzv, h i⟩ }
+      let ⟨v, hv, hzv, h⟩ := hp z hz; ⟨v, hv, hzv, (h i).mono inter_subset_right⟩ }
 
 /-- A parametrization into `∀ i, X i` is a plot if and only if each coordinate map is a plot. -/
 @[simp, grind =] theorem isPlot_pi_iff {n : ℕ} {p : 𝔼ⁿ → ∀ i, X i} :
@@ -948,7 +948,7 @@ theorem isSubduction (e : X ≃ᵈ Y) : IsSubduction e where
   locallyLifts {n p} hp := by
     have hcomp : e ∘ (e.symm ∘ p) = p := funext fun w ↦ e.apply_symm_apply (p w)
     rw [← hcomp]
-    exact (isPlotOn_of_isPlot (e.dSmooth_symm n p hp) univ).locallyLifts_comp e isOpen_univ
+    exact ((e.dSmooth_symm n p hp).isPlotOn univ).locallyLifts_comp e isOpen_univ
 
 /-- Every diffeomorphism induces a homeomorphism between the D-topologies on `X` and `Y`. -/
 def toHomeomorphDTopology (e : X ≃ᵈ Y) : @Homeomorph X Y dTopology dTopology :=
@@ -1015,7 +1015,7 @@ def ofIsSubduction {q : X → Y} (hq : IsSubduction q) (hinj : Injective q) : X 
     intro n p hp
     refine isPlotOn_univ_iff.mp (isPlotOn_of_locally fun z hz ↦ ?_)
     obtain ⟨v, hv, hzv, -, lift, hlift, hqlift⟩ := locallyLifts_iff.mp (hq.locallyLifts hp) z hz
-    refine ⟨v, hv, hzv, hlift.congr fun w hw ↦ hinj ?_⟩
+    refine ⟨v, hv, hzv, (hlift.congr fun w hw ↦ hinj ?_).mono inter_subset_right⟩
     exact (hqlift hw).trans (Equiv.ofBijective_apply_symm_apply q hbij (p w)).symm
 
 /-- Underlying equivalence of `ofIsSubduction hq hinj`. -/

@@ -48,6 +48,11 @@ Adachi 1980; Takeuchi 1996), proved under standard Lean axioms.
   `ODE.hasDerivAt_lotkaVolterraSolution`, `ODE.eq_lotkaVolterraSolution_on_Ici`,
   `ODE.tendsto_lotkaVolterraSolution`: global forward positive solution, uniqueness on `[0, ∞)`,
   and global convergence to the unique non-invadable equilibrium.
+
+## References
+
+* Maxime Clenet, François Massol, Jamal Najim, *Impact of a block structure on the
+  Lotka-Volterra model*, arXiv:2311.09470 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -854,7 +859,8 @@ private lemma lipschitzWith_truncLogField {ι : Type*} [Fintype ι]
     LipschitzWith (truncLogLipConst M hB) (truncLogField r M B) := by
   have hmin_lip := lipschitzWith_min_exp hB
   refine LipschitzWith.of_dist_le_mul fun u₁ u₂ ↦ ?_
-  refine (dist_pi_le_iff (mul_nonneg (truncLogLipConst M hB).2 dist_nonneg)).mpr fun i ↦ ?_
+  refine (dist_pi_le_iff
+    (mul_nonneg (truncLogLipConst M hB).val_nonneg dist_nonneg)).mpr fun i ↦ ?_
   rw [Real.dist_eq, truncLogField, truncLogField, add_sub_add_left_eq_sub, ← Finset.sum_sub_distrib]
   have hrow :
       |∑ j : ι, (M i j * min (Real.exp (u₁ j)) B - M i j * min (Real.exp (u₂ j)) B)| ≤

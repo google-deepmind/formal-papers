@@ -3,9 +3,12 @@ module
 public import PaperLib.Algebra.ContinuedFractions.Continuant
 public import PaperLib.Algebra.LinearRecurrence.Lucas
 public import PaperLib.LinearAlgebra.Determinant.Condensation
-public import Mathlib.Tactic.Hessenberg.Charpoly
+public import Mathlib.LinearAlgebra.Matrix.Hessenberg.Defs
 
-import all Mathlib.Tactic.Hessenberg.Charpoly
+import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Upper-Hessenberg Recurrences, Tridiagonal Continuants, and Linear Recurrence Matrices
@@ -17,19 +20,18 @@ recurrence Hessenberg matrices over arbitrary commutative rings `R`:
 1. **Canonical Hessenberg and tridiagonal matrix families**: `Matrix.hessenbergColMatrix`,
    `Matrix.unitHessenbergColMatrix`, `Matrix.tridiagonalMatrix`, `Matrix.subNegOneTridiag`, and
    `Matrix.linearRecurrenceHessenberg`, with defining equations, `@[simp, grind =]` entrywise
-   evaluations, leading-principal-submatrix stability (`submatrix_castLE_*`, the public
-   `submatrix (Fin.castLE h) (Fin.castLE h)` counterpart of Mathlib's private
-   `Matrix.leadingBlock`), `Matrix.IsTridiagonal.isUpperHessenberg`, and `Matrix.map` naturality.
+   evaluations, leading-principal-submatrix stability (`submatrix_castLE_*`),
+   `Matrix.IsTridiagonal.isUpperHessenberg`, and `Matrix.map` naturality.
 2. **Upper-Hessenberg column-expansion recurrences**: deriving `det_hessenbergColMatrix_succ` from
-   `Mathlib.Tactic.Hessenberg.det_eq_sum_of_isUpperHessenberg`, and recovering any sequence with
+   last-column Laplace expansion, and recovering any sequence with
    `u (j + 1) = ∑ i ∈ range (j + 1), (∏ r ∈ Ico i j, d r) * p j i * u i` via
    `(hessenbergColMatrix p d n).det * u 0 = u n` (`det_hessenbergColMatrix_eq_of_rec`,
    `det_unitHessenbergColMatrix_eq_of_rec`).
-3. **Three-term tridiagonal recurrences and Layer 3 bridges**: `det_tridiagonalMatrix_add_two`,
-   `det_tridiagonalMatrix_eq_of_threeTerm`, `det_tridiagonalMatrix_interiorCore_mul_det`, and
-   `subNegOneTridiag` specializations identifying `(-1)`-subdiagonal tridiagonal determinants with
-   Euler continuants (`GenContFract.continuant`) and Lucas sequences (`LinearRecurrence.lucasU`,
-   `LinearRecurrence.lucasV`).
+3. **Three-term tridiagonal recurrences and continuant/Lucas bridges**:
+   `det_tridiagonalMatrix_add_two`, `det_tridiagonalMatrix_eq_of_threeTerm`,
+   `det_tridiagonalMatrix_interiorCore_mul_det`, and `subNegOneTridiag` specializations identifying
+   `(-1)`-subdiagonal tridiagonal determinants with Euler continuants (`GenContFract.continuant`)
+   and Lucas sequences (`LinearRecurrence.lucasU`, `LinearRecurrence.lucasV`).
 4. **Order-`m` linear recurrence Hessenberg determinants**: `det_linearRecurrenceHessenberg_eq` for
    variable-coefficient recurrences of order `m` and
    `det_linearRecurrenceHessenberg_of_isSolution` for `LinearRecurrence.IsSolution`, with integer
@@ -52,7 +54,7 @@ recurrence Hessenberg matrices over arbitrary commutative rings `R`:
 * `Matrix.exists_isUpperHessenberg_not_isTridiagonal`, `Matrix.det_subNegOneTridiag_lucasV_zero_ne`
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -79,7 +81,8 @@ variable {R : Type*} [Zero R] [Neg R]
 
 /-- The `n × n` upper-Hessenberg matrix parameterized by column upper-triangular entries `p j i`
 (`i ≤ j`) and negated subdiagonal entries `-d j` at `(j + 1, j)`. -/
-def hessenbergColMatrix (p : ℕ → ℕ → R) (d : ℕ → R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
+@[expose] def hessenbergColMatrix (p : ℕ → ℕ → R) (d : ℕ → R) (n : ℕ) :
+    Matrix (Fin n) (Fin n) R :=
   of fun i j : Fin n ↦
     if (i : ℕ) ≤ j then p j i else if (i : ℕ) = (j : ℕ) + 1 then -d j else 0
 
@@ -104,13 +107,10 @@ theorem isUpperHessenberg_hessenbergColMatrix (p : ℕ → ℕ → R) (d : ℕ �
 
 /-- Leading `k × k` principal submatrix stability for `Matrix.hessenbergColMatrix`. -/
 @[simp, grind =]
-theorem submatrix_castLE_hessenbergColMatrix (p : ℕ → ℕ → R) (d : ℕ → R) {k n : ℕ} (h : k ≤ n) :
+theorem submatrix_castLE_hessenbergColMatrix (p : ℕ → ℕ → R) (d : ℕ → R) {k n : ℕ}
+    (h : k ≤ n) :
     (hessenbergColMatrix p d n).submatrix (Fin.castLE h) (Fin.castLE h) =
       hessenbergColMatrix p d k := by ext i j; simp
-
-private theorem leadingBlock_hessenbergColMatrix (p : ℕ → ℕ → R) (d : ℕ → R) {k n : ℕ} (h : k ≤ n) :
-    (hessenbergColMatrix p d n).leadingBlock h = hessenbergColMatrix p d k := by
-  ext i j; simp [leadingBlock_apply]
 
 end HessenbergCol
 
@@ -120,7 +120,8 @@ variable {R : Type*} [Zero R] [One R] [Neg R]
 
 /-- The unit-subdiagonal specialization of `hessenbergColMatrix` with constant subdiagonal entries
 `-1` at `(j + 1, j)`. -/
-def unitHessenbergColMatrix (p : ℕ → ℕ → R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
+@[expose] def unitHessenbergColMatrix (p : ℕ → ℕ → R) (n : ℕ) :
+    Matrix (Fin n) (Fin n) R :=
   hessenbergColMatrix p (fun _ ↦ 1) n
 
 /-- Definitional equation for `Matrix.unitHessenbergColMatrix`. -/
@@ -154,7 +155,7 @@ variable {R : Type*} [Zero R]
 
 /-- The `n × n` tridiagonal matrix with main diagonal `b i`, subdiagonal `a j` at `(j + 1, j)`,
 and superdiagonal `c i` at `(i, i + 1)`. -/
-def tridiagonalMatrix (a b c : ℕ → R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
+@[expose] def tridiagonalMatrix (a b c : ℕ → R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
   of fun i j : Fin n ↦
     if (i : ℕ) = j then b i
     else if (i : ℕ) + 1 = j then c i
@@ -234,7 +235,7 @@ variable {R : Type*} [Zero R] [One R] [Neg R]
 
 /-- The `(-1)`-subdiagonal tridiagonal continuant matrix with diagonal `b` and superdiagonal `c`.
 -/
-def subNegOneTridiag (b c : ℕ → R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
+@[expose] def subNegOneTridiag (b c : ℕ → R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
   tridiagonalMatrix (fun _ ↦ -1) b c n
 
 /-- Definitional equation for `Matrix.subNegOneTridiag`. -/
@@ -285,7 +286,8 @@ variable {R : Type*} [Zero R] [One R] [Neg R]
 /-- The `k × k` upper-Hessenberg matrix representing an order-`m` linear recurrence with initial
 values `a 0, …, a (m - 1)` in row `0` (`j < m`), weights `p j (i - (j + 1 - m))` in rows
 `j + 1 - m ≤ i ≤ j` (`j ≥ m`), and subdiagonal entries `-1`. -/
-def linearRecurrenceHessenberg (m : ℕ) (a : ℕ → R) (p : ℕ → ℕ → R) (k : ℕ) :
+@[expose] def linearRecurrenceHessenberg (m : ℕ) (a : ℕ → R)
+    (p : ℕ → ℕ → R) (k : ℕ) :
     Matrix (Fin k) (Fin k) R :=
   unitHessenbergColMatrix
     (fun j i ↦
@@ -315,15 +317,15 @@ theorem linearRecurrenceHessenberg_apply (m : ℕ) (a : ℕ → R) (p : ℕ → 
 
 /-- Every `Matrix.linearRecurrenceHessenberg` is upper Hessenberg. -/
 @[simp]
-theorem isUpperHessenberg_linearRecurrenceHessenberg (m : ℕ) (a : ℕ → R) (p : ℕ → ℕ → R)
-    (k : ℕ) :
+theorem isUpperHessenberg_linearRecurrenceHessenberg (m : ℕ) (a : ℕ → R)
+    (p : ℕ → ℕ → R) (k : ℕ) :
     (linearRecurrenceHessenberg m a p k).IsUpperHessenberg :=
   isUpperHessenberg_unitHessenbergColMatrix _ k
 
 /-- Leading `r × r` principal submatrix stability for `Matrix.linearRecurrenceHessenberg`. -/
 @[simp, grind =]
-theorem submatrix_castLE_linearRecurrenceHessenberg (m : ℕ) (a : ℕ → R) (p : ℕ → ℕ → R) {r k : ℕ}
-    (h : r ≤ k) :
+theorem submatrix_castLE_linearRecurrenceHessenberg (m : ℕ) (a : ℕ → R)
+    (p : ℕ → ℕ → R) {r k : ℕ} (h : r ≤ k) :
     (linearRecurrenceHessenberg m a p k).submatrix (Fin.castLE h) (Fin.castLE h) =
       linearRecurrenceHessenberg m a p r :=
   submatrix_castLE_unitHessenbergColMatrix _ h
@@ -336,8 +338,8 @@ variable {R S : Type*}
 
 /-- Ring-homomorphism naturality of `Matrix.hessenbergColMatrix` under `Matrix.map`. -/
 @[simp, grind =]
-theorem map_hessenbergColMatrix [Ring R] [Ring S] (f : R →+* S) (p : ℕ → ℕ → R) (d : ℕ → R)
-    (n : ℕ) :
+theorem map_hessenbergColMatrix [Ring R] [Ring S] (f : R →+* S) (p : ℕ → ℕ → R)
+    (d : ℕ → R) (n : ℕ) :
     (hessenbergColMatrix p d n).map f =
       hessenbergColMatrix (fun j i ↦ f (p j i)) (fun j ↦ f (d j)) n := by
   ext i j; rw [map_apply, hessenbergColMatrix_apply, hessenbergColMatrix_apply]; split_ifs <;> simp
@@ -350,7 +352,8 @@ theorem mapMatrix_hessenbergColMatrix [Ring R] [Ring S] (f : R →+* S) (p : ℕ
 
 /-- Ring-homomorphism naturality of `Matrix.unitHessenbergColMatrix` under `Matrix.map`. -/
 @[simp, grind =]
-theorem map_unitHessenbergColMatrix [Ring R] [Ring S] (f : R →+* S) (p : ℕ → ℕ → R) (n : ℕ) :
+theorem map_unitHessenbergColMatrix [Ring R] [Ring S] (f : R →+* S) (p : ℕ → ℕ → R)
+    (n : ℕ) :
     (unitHessenbergColMatrix p n).map f = unitHessenbergColMatrix (fun j i ↦ f (p j i)) n := by
   rw [unitHessenbergColMatrix_def, map_hessenbergColMatrix]; simp [unitHessenbergColMatrix_def]
 
@@ -361,7 +364,8 @@ theorem mapMatrix_unitHessenbergColMatrix [Ring R] [Ring S] (f : R →+* S) (p :
 
 /-- Semiring-homomorphism naturality of `Matrix.tridiagonalMatrix` under `Matrix.map`. -/
 @[simp, grind =]
-theorem map_tridiagonalMatrix [Semiring R] [Semiring S] (f : R →+* S) (a b c : ℕ → R) (n : ℕ) :
+theorem map_tridiagonalMatrix [Semiring R] [Semiring S] (f : R →+* S) (a b c : ℕ → R)
+    (n : ℕ) :
     (tridiagonalMatrix a b c n).map f =
       tridiagonalMatrix (fun j ↦ f (a j)) (fun i ↦ f (b i)) (fun i ↦ f (c i)) n := by
   ext i j; rw [map_apply, tridiagonalMatrix_apply, tridiagonalMatrix_apply]; split_ifs <;> simp
@@ -393,8 +397,8 @@ theorem map_linearRecurrenceHessenberg [Ring R] [Ring S] (f : R →+* S) (m : �
   rw [linearRecurrenceHessenberg_def, map_unitHessenbergColMatrix, linearRecurrenceHessenberg_def]
   congr 1; ext j i; split_ifs <;> simp
 
-theorem mapMatrix_linearRecurrenceHessenberg [Ring R] [Ring S] (f : R →+* S) (m : ℕ) (a : ℕ → R)
-    (p : ℕ → ℕ → R) (k : ℕ) :
+theorem mapMatrix_linearRecurrenceHessenberg [Ring R] [Ring S] (f : R →+* S) (m : ℕ)
+    (a : ℕ → R) (p : ℕ → ℕ → R) (k : ℕ) :
     f.mapMatrix (linearRecurrenceHessenberg m a p k) =
       linearRecurrenceHessenberg m (fun j ↦ f (a j)) (fun j r ↦ f (p j r)) k :=
   map_linearRecurrenceHessenberg f m a p k
@@ -415,16 +419,128 @@ theorem det_hessenbergColMatrix_zero (p : ℕ → ℕ → R) (d : ℕ → R) :
 theorem det_hessenbergColMatrix_one (p : ℕ → ℕ → R) (d : ℕ → R) :
     (hessenbergColMatrix p d 1).det = p 0 0 := by rw [det_fin_one, hessenbergColMatrix_apply]; simp
 
-/-- Split last-column expansion of `(hessenbergColMatrix p d (k + 1)).det`, derived directly from
-`Mathlib.Tactic.Hessenberg.det_eq_sum_of_isUpperHessenberg`. -/
+private theorem det_eq_sum_of_isUpperHessenberg {k : ℕ}
+    (H : Matrix (Fin (k + 1)) (Fin (k + 1)) R) (hH : H.IsUpperHessenberg) :
+    H.det =
+      H (Fin.last k) (Fin.last k) *
+          (H.submatrix (Fin.castLE k.le_succ) (Fin.castLE k.le_succ)).det +
+        ∑ i : Fin k,
+          H i.castSucc (Fin.last k) *
+            (H.submatrix (Fin.castLE (Nat.le_of_lt (Nat.lt_succ_of_lt i.isLt)))
+              (Fin.castLE (Nat.le_of_lt (Nat.lt_succ_of_lt i.isLt)))).det *
+            ∏ j ∈ Finset.Ici i, (-H j.succ j.castSucc) := by
+  rw [Matrix.det_succ_column H (Fin.last k), Fin.sum_univ_castSucc, add_comm]
+  have hlast :
+      (-1 : R) ^ ((Fin.last k : ℕ) + (Fin.last k : ℕ)) * H (Fin.last k) (Fin.last k) *
+          (H.submatrix (Fin.last k).succAbove (Fin.last k).succAbove).det =
+        H (Fin.last k) (Fin.last k) *
+          (H.submatrix (Fin.castLE k.le_succ) (Fin.castLE k.le_succ)).det := by
+    have heven : (-1 : R) ^ ((Fin.last k : ℕ) + (Fin.last k : ℕ)) = 1 := by
+      simp [← two_mul]
+    rw [heven, one_mul, Fin.succAbove_last]
+    rfl
+  rw [hlast]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  set M := H.submatrix i.castSucc.succAbove (Fin.last k).succAbove
+  let p : Fin k → Prop := fun r ↦ (r : ℕ) < i
+  have hM_block :
+      M.det = (M.toBlock p p).det * (M.toBlock (fun r ↦ ¬p r) (fun r ↦ ¬p r)).det := by
+    refine Matrix.twoBlockTriangular_det M p fun r hr s hs ↦ ?_
+    have hle : i.castSucc ≤ r.castSucc := Fin.le_def.mpr (Nat.le_of_not_lt hr)
+    have hlt : (s.castSucc : ℕ) + 1 < (r.succ : ℕ) := by
+      change (s : ℕ) + 1 < (r : ℕ) + 1
+      omega
+    rw [show M r s = H (i.castSucc.succAbove r) ((Fin.last k).succAbove s) from rfl,
+      Fin.succAbove_of_le_castSucc _ _ hle, Fin.succAbove_last]
+    exact isUpperHessenberg_fin_iff.mp hH r.succ s.castSucc hlt
+  have htop :
+      (M.toBlock p p).det =
+        (H.submatrix (Fin.castLE (Nat.le_of_lt (Nat.lt_succ_of_lt i.isLt)))
+          (Fin.castLE (Nat.le_of_lt (Nat.lt_succ_of_lt i.isLt)))).det := by
+    let e : {r : Fin k // p r} ≃ Fin (i : ℕ) :=
+      { toFun := fun r ↦ ⟨r.val.val, r.property⟩
+        invFun := fun r ↦ ⟨⟨r.val, lt_trans r.isLt i.isLt⟩, r.isLt⟩
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl }
+    rw [← Matrix.det_reindex_self e]
+    congr 1
+    ext r s
+    have hr : (e.symm r).val.castSucc < i.castSucc := Fin.lt_def.mpr r.isLt
+    change M (e.symm r).val (e.symm s).val = _
+    rw [show M (e.symm r).val (e.symm s).val =
+        H (i.castSucc.succAbove (e.symm r).val) ((Fin.last k).succAbove (e.symm s).val) from rfl,
+      Fin.succAbove_of_castSucc_lt _ _ hr, Fin.succAbove_last]
+    rfl
+  have hbot_ut :
+      (M.toBlock (fun r ↦ ¬p r) (fun r ↦ ¬p r)).IsUpperTriangular := by
+    intro r₁ r₂ hr
+    have hr1_le : i.castSucc ≤ r₁.val.castSucc := Fin.le_def.mpr (Nat.le_of_not_lt r₁.property)
+    have hlt : (r₂.val.castSucc : ℕ) + 1 < (r₁.val.succ : ℕ) := by
+      change (r₂.val : ℕ) + 1 < (r₁.val : ℕ) + 1
+      exact Nat.succ_lt_succ hr
+    rw [show (M.toBlock (fun r ↦ ¬p r) (fun r ↦ ¬p r)) r₁ r₂ =
+        H (i.castSucc.succAbove r₁.val) ((Fin.last k).succAbove r₂.val) from rfl,
+      Fin.succAbove_of_le_castSucc _ _ hr1_le, Fin.succAbove_last]
+    exact isUpperHessenberg_fin_iff.mp hH r₁.val.succ r₂.val.castSucc hlt
+  have hbot :
+      (M.toBlock (fun r ↦ ¬p r) (fun r ↦ ¬p r)).det =
+        (-1 : R) ^ (Finset.Ici i).card * ∏ j ∈ Finset.Ici i, (-H j.succ j.castSucc) := by
+    rw [Matrix.det_of_isUpperTriangular hbot_ut]
+    have hprod_neg :
+        (∏ r : {r : Fin k // ¬p r},
+            (M.toBlock (fun r ↦ ¬p r) (fun r ↦ ¬p r)) r r) =
+          ∏ j ∈ Finset.Ici i, H j.succ j.castSucc := by
+      refine Finset.prod_bij (fun r _ ↦ r.val) ?_ ?_ ?_ ?_
+      · intro r _
+        exact Finset.mem_Ici.mpr (Fin.le_def.mpr (Nat.le_of_not_lt r.property))
+      · intro r₁ _ r₂ _ h
+        exact Subtype.ext h
+      · intro j hj
+        have hle : ¬p j := Nat.not_lt.mpr (Fin.le_def.mp (Finset.mem_Ici.mp hj))
+        exact ⟨⟨j, hle⟩, Finset.mem_univ _, rfl⟩
+      · intro r _
+        have hle : i.castSucc ≤ r.val.castSucc := Fin.le_def.mpr (Nat.le_of_not_lt r.property)
+        rw [show (M.toBlock (fun r ↦ ¬p r) (fun r ↦ ¬p r)) r r =
+            H (i.castSucc.succAbove r.val) ((Fin.last k).succAbove r.val) from rfl,
+          Fin.succAbove_of_le_castSucc _ _ hle, Fin.succAbove_last]
+    rw [hprod_neg, Finset.prod_neg, ← mul_assoc, ← pow_add, ← two_mul, pow_mul]
+    simp
+  have hcard : (Finset.Ici i).card = k - (i : ℕ) := by
+    rw [Fin.card_Ici]
+  have hpow :
+      (-1 : R) ^ ((i.castSucc : ℕ) + (Fin.last k : ℕ)) *
+          (-1 : R) ^ (Finset.Ici i).card = 1 := by
+    rw [hcard, ← pow_add]
+    have hsum : (i.castSucc : ℕ) + (Fin.last k : ℕ) + (k - (i : ℕ)) = 2 * k := by
+      change (i : ℕ) + k + (k - (i : ℕ)) = 2 * k
+      omega
+    rw [hsum, pow_mul]
+    simp
+  rw [hM_block, htop, hbot]
+  calc
+    (-1 : R) ^ ((i.castSucc : ℕ) + (Fin.last k : ℕ)) * H i.castSucc (Fin.last k) *
+        ((H.submatrix (Fin.castLE (Nat.le_of_lt (Nat.lt_succ_of_lt i.isLt)))
+            (Fin.castLE (Nat.le_of_lt (Nat.lt_succ_of_lt i.isLt)))).det *
+          ((-1 : R) ^ (Finset.Ici i).card * ∏ j ∈ Finset.Ici i, (-H j.succ j.castSucc)))
+      = ((-1 : R) ^ ((i.castSucc : ℕ) + (Fin.last k : ℕ)) * (-1 : R) ^ (Finset.Ici i).card) *
+          (H i.castSucc (Fin.last k) *
+            (H.submatrix (Fin.castLE (Nat.le_of_lt (Nat.lt_succ_of_lt i.isLt)))
+              (Fin.castLE (Nat.le_of_lt (Nat.lt_succ_of_lt i.isLt)))).det *
+            ∏ j ∈ Finset.Ici i, (-H j.succ j.castSucc)) := by ring
+    _ = H i.castSucc (Fin.last k) *
+          (H.submatrix (Fin.castLE (Nat.le_of_lt (Nat.lt_succ_of_lt i.isLt)))
+            (Fin.castLE (Nat.le_of_lt (Nat.lt_succ_of_lt i.isLt)))).det *
+          ∏ j ∈ Finset.Ici i, (-H j.succ j.castSucc) := by rw [hpow, one_mul]
+
+/-- Split last-column expansion of `(hessenbergColMatrix p d (k + 1)).det`. -/
 theorem det_hessenbergColMatrix_succ_eq_add (p : ℕ → ℕ → R) (d : ℕ → R) (k : ℕ) :
     (hessenbergColMatrix p d (k + 1)).det =
       p k k * (hessenbergColMatrix p d k).det +
         ∑ i ∈ Finset.range k,
           (∏ r ∈ Finset.Ico i k, d r) * p k i * (hessenbergColMatrix p d i).det := by
-  rw [Mathlib.Tactic.Hessenberg.det_eq_sum_of_isUpperHessenberg _
-      (isUpperHessenberg_hessenbergColMatrix p d (k + 1)),
-    leadingBlock_hessenbergColMatrix]
+  rw [det_eq_sum_of_isUpperHessenberg _ (isUpperHessenberg_hessenbergColMatrix p d (k + 1)),
+    submatrix_castLE_hessenbergColMatrix]
   have hlast : hessenbergColMatrix p d (k + 1) (Fin.last k) (Fin.last k) = p k k := by simp
   rw [hlast, ← Fin.sum_univ_eq_sum_range]
   congr 1
@@ -435,8 +551,8 @@ theorem det_hessenbergColMatrix_succ_eq_add (p : ℕ → ℕ → R) (d : ℕ →
       ∏ r ∈ Finset.Ico (i : ℕ) k, d r := by
     rw [← Fin.map_valEmbedding_Ici, Finset.prod_map]
     exact Finset.prod_congr rfl fun j _ ↦ by rw [hessenbergColMatrix_apply]; simp
-  rw [hic, leadingBlock_hessenbergColMatrix, hprod]
-  simp only [Fin.val_castSucc]; ring
+  rw [hic, submatrix_castLE_hessenbergColMatrix, hprod]
+  ring
 
 /-- Unified last-column expansion of `(hessenbergColMatrix p d (k + 1)).det` over
 `Finset.range (k + 1)`. -/
@@ -541,8 +657,8 @@ theorem det_tridiagonalMatrix_add_two (a b c : ℕ → R) (n : ℕ) :
     · intro hmem; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self n)) hmem
   rw [hdiag, hsum, ← hconv (n + 1), ← hconv n]; ring
 
-/-- **Tridiagonal determinant sequence equivalence.** Over any commutative ring `R`, if `u : ℕ → R`
-satisfies `u 0 = 1`, `u 1 = b 0` (when `1 ≤ n`), and
+/-- **Tridiagonal determinant sequence equivalence.** Over any commutative ring `R`, if
+`u : ℕ → R` satisfies `u 0 = 1`, `u 1 = b 0` (when `1 ≤ n`), and
 `u (k + 2) = b (k + 1) * u (k + 1) - a k * c k * u k` for `k + 2 ≤ n`, then
 `(tridiagonalMatrix a b c n).det = u n`. -/
 theorem det_tridiagonalMatrix_eq_of_threeTerm {a b c u : ℕ → R} {n : ℕ}
@@ -574,7 +690,8 @@ theorem det_tridiagonalMatrix_interiorCore_mul_det (a b c : ℕ → R) (m : ℕ)
   have hzero :
       (tridiagonalMatrix a b c (m + 2)).submatrix
           (0 : Fin (m + 2)).succAbove (0 : Fin (m + 2)).succAbove =
-        tridiagonalMatrix (fun k ↦ a (k + 1)) (fun k ↦ b (k + 1)) (fun k ↦ c (k + 1)) (m + 1) := by
+        tridiagonalMatrix
+          (fun k ↦ a (k + 1)) (fun k ↦ b (k + 1)) (fun k ↦ c (k + 1)) (m + 1) := by
     ext i j; simp [submatrix_apply]
   have hsup :
       (∏ k : Fin (m + 1), tridiagonalMatrix a b c (m + 2) k.castSucc k.succ) =
@@ -614,8 +731,8 @@ theorem det_subNegOneTridiag_eq_of_threeTerm {b c u : ℕ → R} {n : ℕ}
   exact det_tridiagonalMatrix_eq_of_threeTerm h0 h1 fun k hk ↦ by simpa using hrec k hk
 
 /-- **Euler continuant determinant bridge.** Over any commutative ring `R`,
-`(subNegOneTridiag p (fun _ ↦ 1) n).det = GenContFract.continuant (List.ofFn fun i : Fin n ↦ p i)`.
--/
+`(subNegOneTridiag p (fun _ ↦ 1) n).det =`
+`GenContFract.continuant (List.ofFn fun i : Fin n ↦ p i)`. -/
 theorem det_subNegOneTridiag_one_eq_continuant (p : ℕ → R) (n : ℕ) :
     (subNegOneTridiag p (fun _ ↦ 1) n).det =
       GenContFract.continuant (List.ofFn fun i : Fin n ↦ p i) := by
@@ -637,8 +754,9 @@ theorem det_subNegOneTridiag_one_eq_continuant (p : ℕ → R) (n : ℕ) :
       rw [hcast, h1, List.append_assoc, List.singleton_append]; rfl
     rw [h2, GenContFract.continuant_concat_two, h1, mul_comm, one_mul]
 
-/-- **Lucas sequence of the first kind (`lucasU`) determinant bridge.** Over any commutative ring
-`R`, `(subNegOneTridiag (fun _ ↦ p) (fun _ ↦ -q) n).det = LinearRecurrence.lucasU p q (n + 1)`. -/
+/-- **Lucas sequence of the first kind (`lucasU`) determinant bridge.** Over any commutative
+ring `R`, `(subNegOneTridiag (fun _ ↦ p) (fun _ ↦ -q) n).det =`
+`LinearRecurrence.lucasU p q (n + 1)`. -/
 theorem det_subNegOneTridiag_const_neg_eq_lucasU (p q : R) (n : ℕ) :
     (subNegOneTridiag (fun _ ↦ p) (fun _ ↦ -q) n).det =
       LinearRecurrence.lucasU p q (n + 1) := by
@@ -793,7 +911,7 @@ theorem tridiagonalMatrix_singularCore_det_ne_zero :
 
 /-- Active witness for `det_hessenbergColMatrix_eq_of_rec` over `ℤ` with non-unit subdiagonal
 `d r = r + 2`, verifying `(hessenbergColMatrix p d 3).det = 9`. -/
-theorem hessenbergColMatrix_nonUnit_int_witness :
+private theorem hessenbergColMatrix_nonUnit_int_witness :
     let d : ℕ → ℤ := fun r ↦ (r : ℤ) + 2
     let p : ℕ → ℕ → ℤ := fun j i ↦ if i = j then 1 else if i = 0 then 1 else 0
     let u : ℕ → ℤ := fun
@@ -804,7 +922,8 @@ theorem hessenbergColMatrix_nonUnit_int_witness :
     (hessenbergColMatrix p d 3).det = 9 ∧ (hessenbergColMatrix p d 3).det = u 3 := by
   intro d p u
   have hrec : ∀ j < 3,
-      u (j + 1) = ∑ i ∈ Finset.range (j + 1), (∏ r ∈ Finset.Ico i j, d r) * p j i * u i := by
+      u (j + 1) =
+        ∑ i ∈ Finset.range (j + 1), (∏ r ∈ Finset.Ico i j, d r) * p j i * u i := by
     intro j hj
     rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2) with rfl | rfl | rfl <;> decide
   have hdet := det_hessenbergColMatrix_eq_of_rec_one (n := 3) (p := p) (d := d) (u := u) rfl hrec
@@ -812,11 +931,12 @@ theorem hessenbergColMatrix_nonUnit_int_witness :
 
 /-- Active integer witnesses bridging `subNegOneTridiag` to Euler continuants (`K([2, 3, 4]) = 30`)
 and Lucas sequences (`U_4(3, 2) = 15`, `V_3(3, 1) = 18`). -/
-theorem subNegOneTridiag_continuant_lucas_int_witness :
+private theorem subNegOneTridiag_continuant_lucas_int_witness :
     (subNegOneTridiag (fun i ↦ ([2, 3, 4] : List ℤ).getD i 0) (fun _ ↦ 1) 3).det = 30 ∧
       (subNegOneTridiag (fun _ ↦ (3 : ℤ)) (fun _ ↦ -2) 3).det =
         LinearRecurrence.lucasU (3 : ℤ) 2 4 ∧
-      (subNegOneTridiag (fun _ ↦ (3 : ℤ)) (fun i ↦ if i = 0 then -2 * 1 else -1) 3).det = 18 := by
+      (subNegOneTridiag (fun _ ↦ (3 : ℤ)) (fun i ↦ if i = 0 then -2 * 1 else -1) 3).det =
+        18 := by
   refine ⟨?_, det_subNegOneTridiag_const_neg_eq_lucasU 3 2 3, ?_⟩
   · rw [det_subNegOneTridiag_one_eq_continuant]
     have hlist :
@@ -828,7 +948,7 @@ theorem subNegOneTridiag_continuant_lucas_int_witness :
 
 /-- Active order-`2` integer witness for `det_linearRecurrenceHessenberg_of_isSolution` on
 `LinearRecurrence.orderTwo 3 2` and `lucasU 3 2` at `k = 4` (`det = U_3(3, 2) = 7`). -/
-theorem linearRecurrenceHessenberg_lucasU_int_witness :
+private theorem linearRecurrenceHessenberg_lucasU_int_witness :
     (linearRecurrenceHessenberg (LinearRecurrence.orderTwo (3 : ℤ) 2).order
       (LinearRecurrence.lucasU (3 : ℤ) 2)
       (fun _ r ↦

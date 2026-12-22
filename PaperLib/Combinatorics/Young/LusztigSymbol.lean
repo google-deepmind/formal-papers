@@ -52,6 +52,11 @@ $n - \lfloor (d / 2)^2 \rfloor$:
   `LusztigSymbolClass.upsilonEquiv`, `LusztigSymbolClass.card_phi_eq`:
   diagram-pair reconstruction, $\Phi_{n, d} / \Phi_n^+ / \Phi_n^- / \Phi_n$, and the $\Upsilon$
   bijection with bipartitions.
+
+## References
+
+* Yen-Chi Roger Lin, Shu-Yen Pan, *A Recursive Relation for Bipartition Numbers*,
+  arXiv:2406.14851 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,10 +109,10 @@ theorem paddedBetaSet_succ {μ : YoungDiagram} {M : ℕ} (hM : μ.colLen 0 ≤ M
       refine ⟨μ.betaNumber M i, ⟨i, hiM, rfl⟩, ?_⟩
       rw [betaNumber_def, betaNumber_def]; omega
     · left
-      rw [betaNumber_def, rowLen_eq_zero_of_colLen_le hM]; omega
+      rw [betaNumber_def, rowLen_eq_zero_iff.mpr hM]; omega
   · rintro (rfl | ⟨y, ⟨i, hiM, rfl⟩, rfl⟩)
     · refine ⟨M, Nat.lt_succ_self M, ?_⟩
-      rw [betaNumber_def, rowLen_eq_zero_of_colLen_le hM]; omega
+      rw [betaNumber_def, rowLen_eq_zero_iff.mpr hM]; omega
     · refine ⟨i, Nat.lt_succ_of_lt hiM, ?_⟩
       rw [betaNumber_def, betaNumber_def]; omega
 
@@ -141,7 +146,7 @@ theorem ofBetaSet_paddedBetaSet {μ : YoungDiagram} {M : ℕ} (hM : μ.colLen 0 
       rw [card_paddedBetaSet] at hr
       exact Nat.not_lt.mp hr
     rw [rowLen_ofBetaSet_ge (μ.paddedBetaSet M) (Nat.not_lt.mp hr),
-      rowLen_eq_zero_of_colLen_le (hM.trans hrM)]
+      rowLen_eq_zero_iff.mpr (hM.trans hrM)]
 
 /-- Shifting a finite set $B \subset \mathbb{N}$ via $b \mapsto b + 1$ and inserting $0$ leaves
 `YoungDiagram.ofBetaSet` unchanged. -/
@@ -673,7 +678,7 @@ instance instDecidableRelSimilar : DecidableRel Similar :=
 /-- Canonical `Setoid` on `LusztigSymbol` induced by `LusztigSymbol.Similar`. -/
 instance instSetoid : Setoid LusztigSymbol where
   r := Similar
-  iseqv := Relation.EqvGen.is_equivalence _
+  iseqv := Relation.EqvGen.equivalence _
 
 end LusztigSymbol
 
@@ -1057,7 +1062,7 @@ theorem card_upsilon_snd_eq {n : ℕ} {d : ℤ} {c : LusztigSymbolClass} (hc : c
   omega
 
 private lemma bipartition_ext {m : ℕ}
-    {x y : Σ k : Fin (m + 1), k.1.Partition × (m - k.1).Partition}
+    {x y : Σ k : Fin (m + 1), k.val.Partition × (m - k.val).Partition}
     (hk : x.1 = y.1) (h1 : x.2.1.parts = y.2.1.parts)
     (h2 : x.2.2.parts = y.2.2.parts) : x = y := by
   rcases x with ⟨k₁, p₁, q₁⟩
@@ -1073,16 +1078,16 @@ is definitionally `TauCeti.SymmetricFunction.Bipartition (n - LusztigSymbol.defe
 def upsilonEquiv (n : ℕ) (d : ℤ) (hd : LusztigSymbol.defectShift d ≤ n) :
     ↥(phi n d) ≃
       Σ k : Fin ((n - LusztigSymbol.defectShift d) + 1),
-        k.1.Partition × ((n - LusztigSymbol.defectShift d) - k.1).Partition where
+        k.val.Partition × ((n - LusztigSymbol.defectShift d) - k.val).Partition where
   toFun x :=
-    ⟨⟨(upsilon x.1).1.card, Nat.lt_succ_of_le (card_upsilon_fst_le x.2)⟩,
-      ((upsilon x.1).1.toPartition rfl,
-       (upsilon x.1).2.toPartition (card_upsilon_snd_eq x.2))⟩
+    ⟨⟨(upsilon x.val).1.card, Nat.lt_succ_of_le (card_upsilon_fst_le x.property)⟩,
+      ((upsilon x.val).1.toPartition rfl,
+       (upsilon x.val).2.toPartition (card_upsilon_snd_eq x.property))⟩
   invFun b :=
     ⟨(⟦LusztigSymbol.ofDiagramPair d
         (YoungDiagram.ofPartition b.2.1) (YoungDiagram.ofPartition b.2.2)⟧ : LusztigSymbolClass),
       by
-        have hlt : b.1.1 ≤ n - LusztigSymbol.defectShift d := Nat.lt_succ_iff.mp b.1.2
+        have hlt : b.1.val ≤ n - LusztigSymbol.defectShift d := Nat.lt_succ_iff.mp b.1.isLt
         rw [mem_phi_iff, rank_mk, defect_mk, LusztigSymbol.rank_ofDiagramPair,
           LusztigSymbol.defect_ofDiagramPair, YoungDiagram.card_ofPartition,
           YoungDiagram.card_ofPartition]
@@ -1092,8 +1097,8 @@ def upsilonEquiv (n : ℕ) (d : ℤ) (hd : LusztigSymbol.defectShift d ≤ n) :
     dsimp only
     rw [YoungDiagram.ofPartition_toPartition, YoungDiagram.ofPartition_toPartition,
       upsilon_eq_rep]
-    have hdef : x.1.rep.defect = d := by rw [defect_rep]; exact x.2.2
-    have hpair := LusztigSymbol.ofDiagramPair_ofBetaSet_of_isReduced (isReduced_rep x.1)
+    have hdef : x.val.rep.defect = d := by rw [defect_rep]; exact x.property.2
+    have hpair := LusztigSymbol.ofDiagramPair_ofBetaSet_of_isReduced (isReduced_rep x.val)
     rw [hdef] at hpair
     rw [hpair, mk_rep]
   right_inv b := by
@@ -1106,14 +1111,14 @@ def upsilonEquiv (n : ℕ) (d : ℤ) (hd : LusztigSymbol.defectShift d ≤ n) :
 theorem upsilonEquiv_apply (n : ℕ) (d : ℤ) (hd : LusztigSymbol.defectShift d ≤ n)
     (x : ↥(phi n d)) :
     upsilonEquiv n d hd x =
-      ⟨⟨(upsilon x.1).1.card, Nat.lt_succ_of_le (card_upsilon_fst_le x.2)⟩,
-        ((upsilon x.1).1.toPartition rfl,
-         (upsilon x.1).2.toPartition (card_upsilon_snd_eq x.2))⟩ := rfl
+      ⟨⟨(upsilon x.val).1.card, Nat.lt_succ_of_le (card_upsilon_fst_le x.property)⟩,
+        ((upsilon x.val).1.toPartition rfl,
+         (upsilon x.val).2.toPartition (card_upsilon_snd_eq x.property))⟩ := rfl
 
 @[simp, grind =]
 theorem upsilonEquiv_symm_apply (n : ℕ) (d : ℤ) (hd : LusztigSymbol.defectShift d ≤ n)
     (b : Σ k : Fin ((n - LusztigSymbol.defectShift d) + 1),
-      k.1.Partition × ((n - LusztigSymbol.defectShift d) - k.1).Partition) :
+      k.val.Partition × ((n - LusztigSymbol.defectShift d) - k.val).Partition) :
     ((upsilonEquiv n d hd).symm b : LusztigSymbolClass) =
       ⟦LusztigSymbol.ofDiagramPair d
         (YoungDiagram.ofPartition b.2.1) (YoungDiagram.ofPartition b.2.2)⟧ := rfl
@@ -1130,7 +1135,7 @@ number of bipartitions of `n - LusztigSymbol.defectShift d`. -/
 theorem card_phi_eq {n : ℕ} {d : ℤ} (hd : LusztigSymbol.defectShift d ≤ n) :
     Fintype.card ↥(phi n d) =
       Fintype.card (Σ k : Fin ((n - LusztigSymbol.defectShift d) + 1),
-        k.1.Partition × ((n - LusztigSymbol.defectShift d) - k.1).Partition) :=
+        k.val.Partition × ((n - LusztigSymbol.defectShift d) - k.val).Partition) :=
   Fintype.card_congr (upsilonEquiv n d hd)
 
 /-- Sum formula for $|\Phi_{n, d}|$ when `LusztigSymbol.defectShift d ≤ n`. -/
@@ -1200,14 +1205,14 @@ private lemma abs_defect_le_of_rank_eq {n : ℕ} {c : LusztigSymbolClass} (hc : 
 private lemma finite_setOf_rank_eq (n : ℕ) :
     ({c : LusztigSymbolClass | c.rank = n}).Finite := by
   let s : Finset ℤ := (Finset.range (4 * n + 3)).image (fun k : ℕ ↦ (k : ℤ) - (2 * n + 1))
-  let f : {c : LusztigSymbolClass // c.rank = n} → Σ d : s, ↥(phi n d.1) :=
+  let f : {c : LusztigSymbolClass // c.rank = n} → Σ d : s, ↥(phi n d.val) :=
     fun ⟨c, hc⟩ ↦
       have hbd := abs_defect_le_of_rank_eq hc
       ⟨⟨c.defect, Finset.mem_image.mpr ⟨(c.defect + (2 * (n : ℤ) + 1)).toNat,
         Finset.mem_range.mpr (by omega), by omega⟩⟩, ⟨c, hc, rfl⟩⟩
   have hf : Function.Injective f := by
     rintro ⟨c₁, _⟩ ⟨c₂, _⟩ heq
-    exact Subtype.ext (congrArg (fun p : Σ d : s, ↥(phi n d.1) ↦ (p.2 : LusztigSymbolClass)) heq)
+    exact Subtype.ext (congrArg (fun p : Σ d : s, ↥(phi n d.val) ↦ (p.2 : LusztigSymbolClass)) heq)
   exact Finite.of_injective f hf
 
 /-- Finiteness of `phiEven n`. -/
@@ -1271,9 +1276,9 @@ theorem isDegenerate_iff_upsilon (c : LusztigSymbolClass) :
 /-- On `x : ↥(phi n 0)`, degeneracy is equivalent to equality of the two partition components
 under `upsilonEquiv n 0`. -/
 theorem isDegenerate_phi_zero_iff_upsilonEquiv {n : ℕ} (x : ↥(phi n 0)) :
-    x.1.IsDegenerate ↔
+    x.val.IsDegenerate ↔
       (upsilonEquiv n 0 (by simp) x).2.1.parts = (upsilonEquiv n 0 (by simp) x).2.2.parts := by
-  rw [isDegenerate_iff_upsilon, and_iff_right x.2.2]
+  rw [isDegenerate_iff_upsilon, and_iff_right x.property.2]
   dsimp only [upsilonEquiv_apply]
   constructor
   · intro h
@@ -1282,17 +1287,17 @@ theorem isDegenerate_phi_zero_iff_upsilonEquiv {n : ℕ} (x : ↥(phi n 0)) :
     rw [YoungDiagram.toPartition_parts, YoungDiagram.toPartition_parts] at h
     refine YoungDiagram.rowLen_injective (funext fun i ↦ ?_)
     calc
-      (upsilon x.1).1.rowLen i
-          = (((upsilon x.1).1.toPartition rfl).parts.sort (· ≥ ·)).getD i 0 := by
-              conv_lhs => rw [← YoungDiagram.ofPartition_toPartition (μ := (upsilon x.1).1) rfl]
+      (upsilon x.val).1.rowLen i
+          = (((upsilon x.val).1.toPartition rfl).parts.sort (· ≥ ·)).getD i 0 := by
+              conv_lhs => rw [← YoungDiagram.ofPartition_toPartition (μ := (upsilon x.val).1) rfl]
               exact YoungDiagram.rowLen_ofPartition _ i
-      _ = (((upsilon x.1).2.toPartition
-            (card_upsilon_snd_eq x.2)).parts.sort (· ≥ ·)).getD i 0 := by
+      _ = (((upsilon x.val).2.toPartition
+            (card_upsilon_snd_eq x.property)).parts.sort (· ≥ ·)).getD i 0 := by
               rw [YoungDiagram.toPartition_parts, YoungDiagram.toPartition_parts, h]
-      _ = (upsilon x.1).2.rowLen i := by
+      _ = (upsilon x.val).2.rowLen i := by
               conv_rhs =>
                 rw [← YoungDiagram.ofPartition_toPartition
-                  (μ := (upsilon x.1).2) (card_upsilon_snd_eq x.2)]
+                  (μ := (upsilon x.val).2) (card_upsilon_snd_eq x.property)]
               exact (YoungDiagram.rowLen_ofPartition _ i).symm
 
 /-- Concrete $n = 4$ non-vacuity and separation witnesses:

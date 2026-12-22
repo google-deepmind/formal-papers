@@ -65,6 +65,8 @@ degree-zero identification `Ȟ_0(Y; G) ≃ₗ[ℤ] G` on connected spaces, and 
   doi:10.1007/978-1-4684-9322-1.
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, ISBN 0-521-79540-0.
 * A. H. Wallace, *Algebraic Topology: Homology and Cohomology*, W. A. Benjamin, New York, 1970.
+* Yuto Nakajima, Takayuki Watanabe, *On the topology of the limit sets of non-autonomous
+  iterated function systems*, arXiv:2510.23255 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,27 +308,27 @@ def InverseLimit.cofinalEquiv {R I J : Type*} [Semiring R] [Preorder I] [Preorde
   -- Step 1: Define restriction `res` along `c` and show cofinal transition independence.
   let πc : ∀ ⦃j₁ j₂ : J⦄, j₁ ≤ j₂ → M (c j₂) →ₗ[R] M (c j₁) := fun ⦃_ _⦄ h ↦ π (hc_mono h)
   let res : InverseLimit π →ₗ[R] InverseLimit πc :=
-    { toFun := fun x ↦ ⟨fun j ↦ x.1 (c j), fun _ _ h ↦ x.2 (hc_mono h)⟩
+    { toFun := fun x ↦ ⟨fun j ↦ x.val (c j), fun _ _ h ↦ x.property (hc_mono h)⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hindep : ∀ (y : InverseLimit πc) {i : I} {j₁ j₂ : J} (h₁ : i ≤ c j₁) (h₂ : i ≤ c j₂),
-      π h₁ (y.1 j₁) = π h₂ (y.1 j₂) := by
+      π h₁ (y.val j₁) = π h₂ (y.val j₂) := by
     intro y i j₁ j₂ h₁ h₂
     obtain ⟨j₃, hj₁₃, hj₂₃⟩ := exists_ge_ge j₁ j₂
-    have e₁ := LinearMap.congr_fun (hπ_comp h₁ (hc_mono hj₁₃)) (y.1 j₃)
-    have e₂ := LinearMap.congr_fun (hπ_comp h₂ (hc_mono hj₂₃)) (y.1 j₃)
+    have e₁ := LinearMap.congr_fun (hπ_comp h₁ (hc_mono hj₁₃)) (y.val j₃)
+    have e₂ := LinearMap.congr_fun (hπ_comp h₂ (hc_mono hj₂₃)) (y.val j₃)
     simp only [LinearMap.comp_apply] at e₁ e₂
-    rw [← y.2 hj₁₃, ← y.2 hj₂₃, e₁, e₂]
+    rw [← y.property hj₁₃, ← y.property hj₂₃, e₁, e₂]
   -- Step 2: Construct the inverse extension map via cofinal indices.
   let extMap : InverseLimit πc →ₗ[R] InverseLimit π :=
     { toFun := fun y ↦
-        ⟨fun i ↦ π (Classical.choose_spec (hc_cofinal i)) (y.1 (Classical.choose (hc_cofinal i))),
+        ⟨fun i ↦ π (Classical.choose_spec (hc_cofinal i)) (y.val (Classical.choose (hc_cofinal i))),
           fun i₁ i₂ h₁₂ ↦ by
             let j₁ := Classical.choose (hc_cofinal i₁)
             have hj₁ : i₁ ≤ c j₁ := Classical.choose_spec (hc_cofinal i₁)
             let j₂ := Classical.choose (hc_cofinal i₂)
             have hj₂ : i₂ ≤ c j₂ := Classical.choose_spec (hc_cofinal i₂)
-            have hcomp := LinearMap.congr_fun (hπ_comp h₁₂ hj₂) (y.1 j₂)
+            have hcomp := LinearMap.congr_fun (hπ_comp h₁₂ hj₂) (y.val j₂)
             simp only [LinearMap.comp_apply] at hcomp
             exact hcomp.trans (hindep y (h₁₂.trans hj₂) hj₁)⟩
       map_add' := fun y₁ y₂ ↦ by
@@ -337,11 +339,11 @@ def InverseLimit.cofinalEquiv {R I J : Type*} [Semiring R] [Preorder I] [Preorde
   refine LinearEquiv.ofLinearMap res extMap ?_ ?_
   · apply LinearMap.ext; intro y; ext j
     change π (Classical.choose_spec (hc_cofinal (c j)))
-      (y.1 (Classical.choose (hc_cofinal (c j)))) = y.1 j
+      (y.val (Classical.choose (hc_cofinal (c j)))) = y.val j
     rw [hindep y (Classical.choose_spec (hc_cofinal (c j))) (le_refl (c j)), hπ_id,
       LinearMap.id_apply]
   · apply LinearMap.ext; intro x; ext i
-    exact x.2 (Classical.choose_spec (hc_cofinal i))
+    exact x.property (Classical.choose_spec (hc_cofinal i))
 
 /-- Evaluation of `InverseLimit.cofinalEquiv` at an index `j : J`. -/
 @[simp] theorem InverseLimit.cofinalEquiv_val {R I J : Type*} [Semiring R] [Preorder I]
@@ -352,7 +354,7 @@ def InverseLimit.cofinalEquiv {R I J : Type*} [Semiring R] [Preorder I] [Preorde
       (π h₁₂).comp (π h₂₃) = π (h₁₂.trans h₂₃))
     {c : J → I} (hc_mono : Monotone c) (hc_cofinal : ∀ i : I, ∃ j : J, i ≤ c j)
     (x : InverseLimit π) (j : J) :
-    (InverseLimit.cofinalEquiv π hπ_id hπ_comp hc_mono hc_cofinal x).1 j = x.1 (c j) := by
+    (InverseLimit.cofinalEquiv π hπ_id hπ_comp hc_mono hc_cofinal x).val j = x.val (c j) := by
   simp [InverseLimit.cofinalEquiv]
 
 /-- Cofinality `R`-linear isomorphism `varinjlim_j M_{c(j)} ≃ₗ[R] varinjlim_i M_i` along a
@@ -490,13 +492,13 @@ theorem isConnectedComplex_nerve [ConnectedSpace Y] (U : FiniteOpenCover Y) :
   -- Step 2: Partition `Y` into the union `A` of opens in component `c₀` and `B` of all others.
   intro b
   let A : Set Y := ⋃ (u : U.nerve.vertices) (_ : Quot.mk U.nerve.EdgePathRel u = c₀),
-    (U.opens u.1 : Set Y)
+    (U.opens u.val : Set Y)
   let B : Set Y := ⋃ (u : U.nerve.vertices) (_ : Quot.mk U.nerve.EdgePathRel u ≠ c₀),
-    (U.opens u.1 : Set Y)
+    (U.opens u.val : Set Y)
   have hA_open : IsOpen A :=
-    isOpen_iUnion fun u : U.nerve.vertices ↦ isOpen_iUnion fun _ ↦ (U.opens u.1).isOpen
+    isOpen_iUnion fun u : U.nerve.vertices ↦ isOpen_iUnion fun _ ↦ (U.opens u.val).isOpen
   have hB_open : IsOpen B :=
-    isOpen_iUnion fun u : U.nerve.vertices ↦ isOpen_iUnion fun _ ↦ (U.opens u.1).isOpen
+    isOpen_iUnion fun u : U.nerve.vertices ↦ isOpen_iUnion fun _ ↦ (U.opens u.val).isOpen
   have hAB_univ : (Set.univ : Set Y) ⊆ A ∪ B := by
     intro y _
     obtain ⟨k, hk⟩ := hcov y
@@ -514,7 +516,7 @@ theorem isConnectedComplex_nerve [ConnectedSpace Y] (U : FiniteOpenCover Y) :
     obtain ⟨hu_eq, hyu⟩ := Set.mem_iUnion.mp hu_rest
     obtain ⟨v, hv_rest⟩ := Set.mem_iUnion.mp hyB
     obtain ⟨hv_ne, hyv⟩ := Set.mem_iUnion.mp hv_rest
-    have hface : ({u.1, v.1} : Finset _) ∈ U.nerve :=
+    have hface : ({u.val, v.val} : Finset _) ∈ U.nerve :=
       ⟨Finset.insert_nonempty _ _, y, Set.mem_iInter₂.mpr fun k hk ↦ by
         rcases Finset.mem_insert.mp hk with rfl | hk'
         · exact hyu
@@ -524,7 +526,7 @@ theorem isConnectedComplex_nerve [ConnectedSpace Y] (U : FiniteOpenCover Y) :
     exact hv_ne (hsame.symm.trans hu_eq)
   -- Step 3: Connectedness of `Y` forces `B` to be empty, so every vertex lies in component `c₀`.
   by_contra hb_ne
-  obtain ⟨yb, hyb⟩ := PreAbstractSimplicialComplex.mem_vertices_coverNerve_iff.mp b.2
+  obtain ⟨yb, hyb⟩ := PreAbstractSimplicialComplex.mem_vertices_coverNerve_iff.mp b.property
   have hB_ne : (Set.univ ∩ B).Nonempty :=
     ⟨yb, Set.mem_univ yb, Set.mem_iUnion.mpr ⟨b, Set.mem_iUnion.mpr ⟨hb_ne, hyb⟩⟩⟩
   obtain ⟨z, hz⟩ := isPreconnected_univ A B hA_open hB_open hAB_univ hA_ne hB_ne
@@ -641,11 +643,12 @@ private lemma isConnectedComplex_orientedHomologyZeroEquiv_map {α β : Type*} [
         (K.orientedHomologyZeroEquiv G).symm.toLinearMap :=
     Finsupp.lhom_ext fun c g ↦ by
       rcases Quot.exists_rep c with ⟨u, rfl⟩
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       rw [K.orientedHomologyZeroEquiv_symm_single G u g,
         hK.orientedHomologyZeroEquiv_mk_orientedSimplexChain G (OrderedSimplex.ofVertex u) g,
         orientedHomologyMap_mk, orientedChainMap_orientedSimplexChain]
-      let fu : L.OrderedSimplex 0 := OrderedSimplex.ofVertex ⟨f u.1, f.map_mem_vertices u.2⟩
+      let fu : L.OrderedSimplex 0 :=
+          OrderedSimplex.ofVertex ⟨f u.val, f.map_mem_vertices u.property⟩
       have hfu : f ∘ (OrderedSimplex.ofVertex u : K.OrderedSimplex 0) = fu := by
         ext i; fin_cases i; simp [fu]
       have hmk : (⟨L.orientedTupleChain G (f ∘ OrderedSimplex.ofVertex u) g,
@@ -657,7 +660,8 @@ private lemma isConnectedComplex_orientedHomologyZeroEquiv_map {α β : Type*} [
         apply Subtype.ext; rw [hfu, orientedTupleChain_coe_orderedSimplex]
       rw [hmk, hL.orientedHomologyZeroEquiv_mk_orientedSimplexChain G fu g]
   have happ := LinearMap.congr_fun hl (K.orientedHomologyZeroEquiv G x)
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using happ
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+      using happ
 
 /-- On any connected topological space `Y`, `Ȟ_0(Y; G) ≃ₗ[ℤ] G`. -/
 def cechHomologyZeroConnectedEquiv (Y : Type u) [TopologicalSpace Y] [ConnectedSpace Y]
@@ -689,8 +693,8 @@ def cechHomologyZeroConnectedEquiv (Y : Type u) [TopologicalSpace Y] [ConnectedS
       ext U
       obtain ⟨W, hUW, hU₀W⟩ := exists_ge_ge U U₀
       apply (e U).injective
-      change e U ((e U).symm (e U₀ (x.1 U₀))) = e U (x.1 U)
-      rw [(e U).apply_symm_apply, ← x.2 hU₀W, ← x.2 hUW, he hU₀W, he hUW])
+      change e U ((e U).symm (e U₀ (x.val U₀))) = e U (x.val U)
+      rw [(e U).apply_symm_apply, ← x.property hU₀W, ← x.property hUW, he hU₀W, he hUW])
 
 private lemma punit_default_cofinal (U : FiniteOpenCover PUnit.{u + 1}) :
     U ≤ (default : FiniteOpenCover PUnit.{u + 1}) := by

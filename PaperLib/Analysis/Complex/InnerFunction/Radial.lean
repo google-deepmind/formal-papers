@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Complex.Poisson
 
 import PaperLib.Analysis.CoronaCauchyBeltrami.BlaschkeFactor
 import PaperLib.Analysis.CoronaCauchyBeltrami.HardyBoundary
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Harmonic.Poisson
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
@@ -65,6 +66,11 @@ and iteration closure (complementing
   `Complex.IsInnerFunction.ae_innerRadialMap_comp`, `Complex.IsInnerFunction.comp`,
   `Complex.IsInnerFunction.iterate`, `Complex.IsInnerFunction.ae_innerRadialMap_iterate`,
   `Complex.IsInnerFunction.ae_forall_iterate_mem_unitCircleSet`.
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -792,7 +798,7 @@ def IsInnerFunction.toHInfty {g : ℂ → ℂ} (hg : IsInnerFunction g) :
 
 @[simp, grind =]
 theorem IsInnerFunction.coe_toHInfty_apply {g : ℂ → ℂ} (hg : IsInnerFunction g)
-    (z : ball (0 : ℂ) 1) : (hg.toHInfty).1 z = g z.1 := rfl
+    (z : ball (0 : ℂ) 1) : (hg.toHInfty).val z = g z.val := rfl
 
 theorem IsInnerFunction.measurable_innerRadialMap {g : ℂ → ℂ} (hg : IsInnerFunction g) :
     Measurable (innerRadialMap g) :=
@@ -839,7 +845,7 @@ theorem isInnerFunction_iff_isInnerElement {g : ℂ → ℂ}
     ⟨hdiff, 1, zero_le_one, fun _ hz ↦ (mem_ball_zero_iff.mp (hmaps hz)).le⟩
   have hnorm : ‖toHInftyBanachAlg hbh‖ ≤ 1 :=
     (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦
-      (mem_ball_zero_iff.mp (hmaps z.2)).le
+      (mem_ball_zero_iff.mp (hmaps z.property)).le
   rw [isInnerFunction_iff, isInnerElement_iff, ae_unitCircleMeasure_iff_ae_unitAddCircle]
   have hae_iff : (∀ᵐ t : UnitAddCircle ∂volume,
       ∃ w ∈ unitCircleSet,
@@ -867,23 +873,23 @@ theorem isInnerFunction_iff_isInnerElement {g : ℂ → ℂ}
 only if `B` is an inner element of `HInftyBanachAlg (ball 0 1)` mapping `ball 0 1` into
 `ball 0 1`. -/
 theorem isInnerFunction_bcfZeroExtend_iff (B : HInftyBanachAlg (ball (0 : ℂ) 1)) :
-    IsInnerFunction (bcfZeroExtend B.1) ↔
-      IsInnerElement B ∧ MapsTo (bcfZeroExtend B.1) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := by
+    IsInnerFunction (bcfZeroExtend B.val) ↔
+      IsInnerElement B ∧ MapsTo (bcfZeroExtend B.val) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := by
   constructor
   · intro h
     have hEq : toHInftyBanachAlg (⟨h.differentiableOn, 1, zero_le_one,
         fun _ hz ↦ (h.norm_lt_one hz).le⟩ :
-          IsBoundedHolomorphicOn (ball (0 : ℂ) 1) (bcfZeroExtend B.1)) = B := by
+          IsBoundedHolomorphicOn (ball (0 : ℂ) 1) (bcfZeroExtend B.val)) = B := by
       apply Subtype.ext; ext z
-      exact bcfZeroExtend_of_mem B.1 z.2
+      exact bcfZeroExtend_of_mem B.val z.property
     exact ⟨hEq ▸ (isInnerFunction_iff_isInnerElement h.differentiableOn h.mapsTo).mp h, h.mapsTo⟩
   · rintro ⟨hB, hmaps⟩
     have hdiff := (isBoundedHolomorphicOn_bcfZeroExtend B).1
     have hEq : toHInftyBanachAlg (⟨hdiff, 1, zero_le_one,
         fun _ hz ↦ (mem_ball_zero_iff.mp (hmaps hz)).le⟩ :
-          IsBoundedHolomorphicOn (ball (0 : ℂ) 1) (bcfZeroExtend B.1)) = B := by
+          IsBoundedHolomorphicOn (ball (0 : ℂ) 1) (bcfZeroExtend B.val)) = B := by
       apply Subtype.ext; ext z
-      exact bcfZeroExtend_of_mem B.1 z.2
+      exact bcfZeroExtend_of_mem B.val z.property
     exact (isInnerFunction_iff_isInnerElement hdiff hmaps).mpr (hEq.symm ▸ hB)
 
 /-- Every holomorphic self-map of `ball 0 1` that extends continuously to `closedBall 0 1` and

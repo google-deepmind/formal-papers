@@ -77,6 +77,11 @@ problem** (1968) on canonical `SimpleGraph` carriers:
   `SimpleGraph.chromaticNumber_kneserGraph_fin_five_two_eq_vizingTriangleFreeBound`,
   `SimpleGraph.not_chromaticNumber_le_vizingTriangleFreeBound_top_fin_four`,
   `SimpleGraph.chromaticNumber_top_fin_zero_lt_reedBound`.
+
+## References
+
+* Ross J. Kang, Matthieu Rosenfeld, *On Vizing's problem for triangle-free graphs*,
+  arXiv:2309.10876 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -216,14 +221,14 @@ private lemma cliqueNum_le_maxDegree_add_one [Fintype V] (G : SimpleGraph V)
   classical
   obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
   rcases s.eq_empty_or_nonempty with rfl | ⟨v, hv⟩
-  · rw [← hs.2, Finset.card_empty]; omega
+  · rw [← hs.card_eq, Finset.card_empty]; omega
   · have hsub : s.erase v ⊆ G.neighborFinset v := fun w hw ↦
-      (mem_neighborFinset G v w).mpr (hs.1 hv (Finset.mem_of_mem_erase hw)
+      (mem_neighborFinset G v w).mpr (hs.isClique hv (Finset.mem_of_mem_erase hw)
         (Finset.ne_of_mem_erase hw).symm)
     have hcard := (Finset.card_le_card hsub).trans
       ((card_neighborFinset_eq_degree G v).trans_le (G.degree_le_maxDegree v))
-    rw [Finset.card_erase_of_mem hv, hs.2] at hcard
-    have : 1 ≤ G.cliqueNum := hs.2 ▸ Finset.card_pos.mpr ⟨v, hv⟩
+    rw [Finset.card_erase_of_mem hv, hs.card_eq] at hcard
+    have : 1 ≤ G.cliqueNum := hs.card_eq ▸ Finset.card_pos.mpr ⟨v, hv⟩
     omega
 
 /-- For every finite simple graph `G`, `ω(G) ≤ reedBound ω(G) Δ(G)`. -/
@@ -252,8 +257,8 @@ private lemma maxDegree_induce_le {V : Type*} [Fintype V] {G : SimpleGraph V}
   maxDegree_le_of_forall_degree_le _ _ fun v ↦
     (Finset.card_le_card_of_injOn Subtype.val
       (fun w hw ↦ Finset.mem_coe.mpr
-        ((mem_neighborFinset G v.1 w.1).mpr ((mem_neighborFinset (G.induce S) v w).mp hw)))
-      (fun _ _ _ _ h ↦ Subtype.ext h)).trans (G.degree_le_maxDegree v.1)
+        ((mem_neighborFinset G v.val w.val).mpr ((mem_neighborFinset (G.induce S) v w).mp hw)))
+      (fun _ _ _ _ h ↦ Subtype.ext h)).trans (G.degree_le_maxDegree v.val)
 
 private def isoMapEquiv {V W : Type*} (G : SimpleGraph V) (e : V ≃ W) :
     G ≃g G.map e.toEmbedding :=
@@ -264,14 +269,14 @@ private def isoMapEquiv {V W : Type*} (G : SimpleGraph V) (e : V ≃ W) :
 private lemma cliqueFree_congr {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) {k : ℕ} : G.CliqueFree k ↔ H.CliqueFree k := by
   refine ⟨fun h s hs ↦ ?_, fun h s hs ↦ ?_⟩
-  · refine h (s.map e.symm.toEquiv.toEmbedding) ⟨fun a ha b hb hab ↦ ?_, by simpa using hs.2⟩
+  · refine h (s.map e.symm.toEquiv.toEmbedding) ⟨fun a ha b hb hab ↦ ?_, by simpa using hs.card_eq⟩
     obtain ⟨a', ha', rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp ha)
     obtain ⟨b', hb', rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hb)
-    exact e.symm.map_adj_iff.mpr (hs.1 ha' hb' fun hEq ↦ hab (congrArg e.symm hEq))
-  · refine h (s.map e.toEquiv.toEmbedding) ⟨fun a ha b hb hab ↦ ?_, by simpa using hs.2⟩
+    exact e.symm.map_adj_iff.mpr (hs.isClique ha' hb' fun hEq ↦ hab (congrArg e.symm hEq))
+  · refine h (s.map e.toEquiv.toEmbedding) ⟨fun a ha b hb hab ↦ ?_, by simpa using hs.card_eq⟩
     obtain ⟨a', ha', rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp ha)
     obtain ⟨b', hb', rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hb)
-    exact e.map_adj_iff.mpr (hs.1 ha' hb' fun hEq ↦ hab (congrArg e hEq))
+    exact e.map_adj_iff.mpr (hs.isClique ha' hb' fun hEq ↦ hab (congrArg e hEq))
 
 /-- A finite simple graph `G` **satisfies Reed's bound** if
 `G.chromaticNumber ≤ (reedBound G.cliqueNum G.maxDegree : ℕ)`. -/
@@ -442,7 +447,8 @@ theorem satisfiesVizingTriangleFreeBound_of_forall_connectedComponent {V : Type*
     hcf (s.map ⟨Subtype.val, Subtype.val_injective⟩) ⟨fun a ha b hb hab ↦ by
       obtain ⟨a', ha', rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp ha)
       obtain ⟨b', hb', rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hb)
-      exact hs.1 ha' hb' (fun hEq ↦ hab (congrArg Subtype.val hEq)), by simpa using hs.2⟩
+      exact hs.isClique ha' hb' (fun hEq ↦ hab
+          (congrArg Subtype.val hEq)), by simpa using hs.card_eq⟩
   exact (satisfiesVizingTriangleFreeBound_iff_colorable.mp (h C) hcfC).mono
     (vizingTriangleFreeBound_mono maxDegree_induce_le)
 
@@ -470,7 +476,7 @@ theorem vizingTriangleFreeConjecture_iff_forall_connected :
 
 end Conjectures
 
-/-! ### 3. Conditional Reductions and Independent-Set Peeling (under standard Lean axioms)-/
+/-! ### 3. Conditional Reductions and Independent-Set Peeling (under standard Lean axioms) -/
 
 section Reductions
 
@@ -480,8 +486,8 @@ private lemma cliqueNum_le_of_cliqueFree_succ {G : SimpleGraph V} {k : ℕ}
     (hcf : G.CliqueFree (k + 1)) : G.cliqueNum ≤ k := by
   obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
   by_contra hgt; push Not at hgt
-  obtain ⟨t, hts, htcard⟩ := Finset.exists_subset_card_eq (hs.2.symm ▸ hgt)
-  exact hcf t ⟨hs.1.subset (Finset.coe_subset.mpr hts), htcard⟩
+  obtain ⟨t, hts, htcard⟩ := Finset.exists_subset_card_eq (hs.card_eq.symm ▸ hgt)
+  exact hcf t ⟨hs.isClique.subset (Finset.coe_subset.mpr hts), htcard⟩
 
 /-- Every finite simple graph satisfying Reed's bound satisfies Vizing's triangle-free bound. -/
 theorem SatisfiesReedBound.satisfiesVizingTriangleFreeBound [Fintype V] {G : SimpleGraph V}
@@ -556,7 +562,7 @@ private lemma two_le_cliqueNum_of_one_le_maxDegree [Fintype V] {G : SimpleGraph 
     · rw [Finset.mem_singleton.mp ha']; exact hadj.symm
     · rw [Finset.mem_singleton.mp ha', Finset.mem_singleton.mp hb'] at hab; exact (hab rfl).elim,
     Finset.card_pair hadj.ne⟩
-  exact hcl.2 ▸ hcl.1.card_le_cliqueNum
+  exact hcl.card_eq ▸ hcl.isClique.card_le_cliqueNum
 
 /-- Every finite edgeless graph `⊥ : SimpleGraph V` satisfies Reed's bound. -/
 theorem satisfiesReedBound_bot [Fintype V] [DecidableRel (⊥ : SimpleGraph V).Adj] :
@@ -622,7 +628,7 @@ theorem satisfiesReedBound_of_maxDegree_le_cliqueNum_add_two [Fintype V] {G : Si
           (by rw [reedBound_def]; omega)
     · rw [CliqueFree] at hcf; push Not at hcf
       obtain ⟨s, hs⟩ := hcf
-      have hω : G.maxDegree + 1 ≤ G.cliqueNum := hs.2 ▸ hs.1.card_le_cliqueNum
+      have hω : G.maxDegree + 1 ≤ G.cliqueNum := hs.card_eq ▸ hs.isClique.card_le_cliqueNum
       exact (chromaticNumber_le_maxDegree_add_one G).trans
         (by rw [reedBound_def]; exact_mod_cast (show G.maxDegree + 1 ≤
           (G.cliqueNum + G.maxDegree + 2) / 2 by omega))
@@ -667,9 +673,10 @@ variable {V : Type*}
 theorem cliqueFree_cycleGraph_five_three : (cycleGraph 5).CliqueFree 3 := by
   intro s hs
   obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ :=
-    Finset.two_lt_card.mp (by rw [hs.2]; decide : 2 < #s)
+    Finset.two_lt_card.mp (by rw [hs.card_eq]; decide : 2 < #s)
   have hex : ∃ a b c : Fin 5, (cycleGraph 5).Adj a b ∧ (cycleGraph 5).Adj b c ∧
-      (cycleGraph 5).Adj c a := ⟨a, b, c, hs.1 ha hb hab, hs.1 hb hc hbc, hs.1 hc ha hac.symm⟩
+      (cycleGraph 5).Adj c a :=
+          ⟨a, b, c, hs.isClique ha hb hab, hs.isClique hb hc hbc, hs.isClique hc ha hac.symm⟩
   revert hex; decide
 
 /-- The `5`-cycle `cycleGraph 5` has maximum degree `2`. -/
@@ -718,19 +725,19 @@ theorem degree_kneserGraph [Fintype V] [DecidableEq V] {r : ℕ} (hr : 1 ≤ r)
     (kneserGraph V r).degree s = (Fintype.card V - r).choose r := by
   rw [← card_neighborFinset_eq_degree]
   have hbij : ((kneserGraph V r).neighborFinset s).card =
-      ((Finset.univ \ s.1).powersetCard r).card := by
-    refine Finset.card_bij (fun t _ ↦ t.1) (fun t ht ↦ ?_)
+      ((Finset.univ \ s.val).powersetCard r).card := by
+    refine Finset.card_bij (fun t _ ↦ t.val) (fun t ht ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun u hu ↦ ?_)
     · have hadj := (mem_neighborFinset (kneserGraph V r) s t).mp ht
       have hdisj := (kneserGraph_adj_iff_disjoint hr s t).mp hadj
       exact Finset.mem_powersetCard.mpr
-        ⟨Finset.subset_sdiff.mpr ⟨Finset.subset_univ _, hdisj.symm⟩, t.2⟩
+        ⟨Finset.subset_sdiff.mpr ⟨Finset.subset_univ _, hdisj.symm⟩, t.property⟩
     · obtain ⟨husub, hucard⟩ := Finset.mem_powersetCard.mp hu
       refine ⟨⟨u, hucard⟩, (mem_neighborFinset (kneserGraph V r) s ⟨u, hucard⟩).mpr
         ((kneserGraph_adj_iff_disjoint hr s ⟨u, hucard⟩).mpr
           (Finset.subset_sdiff.mp husub).2.symm), rfl⟩
   rw [hbij, Finset.card_powersetCard, Finset.card_sdiff_of_subset (Finset.subset_univ _),
-    Finset.card_univ, s.2]
+    Finset.card_univ, s.property]
 
 /-- For `1 ≤ r`, `kneserGraph V r` is `(Fintype.card V - r).choose r`-regular. -/
 theorem isRegularOfDegree_kneserGraph [Fintype V] [DecidableEq V] {r : ℕ} (hr : 1 ≤ r) :
@@ -751,8 +758,8 @@ theorem maxDegree_kneserGraph_fin_five_two : (kneserGraph (Fin 5) 2).maxDegree =
 /-- The Petersen graph `kneserGraph (Fin 5) 2` is triangle-free (`CliqueFree 3`). -/
 theorem cliqueFree_kneserGraph_fin_five_two_three :
     (kneserGraph (Fin 5) 2).CliqueFree 3 := fun s hs ↦ by
-  have hle := hs.1.card_le_cliqueNum
-  rw [hs.2, cliqueNum_kneserGraph_fin_five_two] at hle
+  have hle := hs.isClique.card_le_cliqueNum
+  rw [hs.card_eq, cliqueNum_kneserGraph_fin_five_two] at hle
   omega
 
 private lemma chromaticNumber_kneserGraph_fin_five_two_eq_three :
@@ -767,8 +774,8 @@ private lemma chromaticNumber_kneserGraph_fin_five_two_eq_three :
   have hgt : ¬ (kneserGraph (Fin 5) 2).chromaticNumber ≤ (2 : ℕ) := fun h ↦ by
     obtain ⟨S, hS⟩ := exists_isNIndepSet_of_colorable (chromaticNumber_le_iff_colorable.mp h)
       (n := 5) (by rw [card_finset_card_eq]; decide)
-    have hind := hS.1.card_le_indepNum
-    rw [hS.2, indepNum_kneserGraph_fin_five_two] at hind
+    have hind := hS.isIndepSet.card_le_indepNum
+    rw [hS.card_eq, indepNum_kneserGraph_fin_five_two] at hind
     omega
   have hc_eq : (kneserGraph (Fin 5) 2).chromaticNumber =
       (kneserGraph (Fin 5) 2).chromaticNumber.toNat :=

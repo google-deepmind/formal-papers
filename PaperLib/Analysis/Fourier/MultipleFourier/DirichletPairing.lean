@@ -341,18 +341,17 @@ private theorem integral_univ_pi_split {d : ℕ} (i₀ : Fin d) (I : Fin d → S
     (hI_fin : ∀ s, volume (I s) < ⊤) {F : (Fin d → ℝ) → ℝ}
     (hF_int : IntegrableOn F (Set.univ.pi I)) :
     ∫ t in Set.univ.pi I, F t =
-      ∫ y, (∫ u in I i₀, F ((Equiv.piSplitAt i₀ (fun _ : Fin d ↦ ℝ)).symm (u, y)))
-        ∂(Measure.pi fun j : {s // s ≠ i₀} ↦ (volume : Measure ℝ).restrict (I j.1)) := by
+      ∫ y, (∫ u in I i₀, F ((MeasurableEquiv.piSplitAt i₀ (fun _ : Fin d ↦ ℝ)).symm (u, y)))
+        ∂(Measure.pi fun j : {s // s ≠ i₀} ↦ (volume : Measure ℝ).restrict (I j.val)) := by
   let μ : Fin d → Measure ℝ := fun s ↦ (volume : Measure ℝ).restrict (I s)
   have : ∀ s, IsFiniteMeasure (μ s) := fun s ↦
     ⟨by rw [Measure.restrict_apply_univ]; exact hI_fin s⟩
-  let e := Equiv.piSplitAt i₀ (fun _ : Fin d ↦ ℝ)
-  have he : MeasurableEmbedding e :=
-    (Homeomorph.piSplitAt i₀ (fun _ : Fin d ↦ ℝ)).measurableEmbedding
+  let e := MeasurableEquiv.piSplitAt i₀ (fun _ : Fin d ↦ ℝ)
+  have he : MeasurableEmbedding e := e.measurableEmbedding
   have hmp := TauCeti.measurePreserving_piSplitAt μ i₀
   have hrest := restrict_univ_pi_eq_measure_pi I
   have hprod : Integrable (fun p ↦ F (e.symm p))
-      ((μ i₀).prod (Measure.pi fun j : {s // s ≠ i₀} ↦ μ j.1)) :=
+      ((μ i₀).prod (Measure.pi fun j : {s // s ≠ i₀} ↦ μ j.val)) :=
     (hmp.integrable_comp_emb he (g := fun p ↦ F (e.symm p))).mp <| by
       convert (hrest ▸ hF_int : Integrable F (Measure.pi μ)) using 1
       ext t; exact congrArg F (e.symm_apply_apply t)
@@ -373,19 +372,25 @@ private theorem integral_univ_pi_replace_coord {d : ℕ} (i₀ : Fin d)
     by_cases hs : s = i₀ <;> simp [hs, hK_fin, hI_fin]
   rw [integral_univ_pi_split i₀ I hI_fin hF_int,
     integral_univ_pi_split i₀ (Function.update I i₀ K) hJ_fin hG_int,
-    show (fun j : {s // s ≠ i₀} ↦ (volume : Measure ℝ).restrict (Function.update I i₀ K j.1)) =
-      fun j : {s // s ≠ i₀} ↦ (volume : Measure ℝ).restrict (I j.1) by
-      funext j; simp [j.2], ← restrict_univ_pi_eq_measure_pi (fun j : {s // s ≠ i₀} ↦ I j.1)]
+    show (fun j : {s // s ≠ i₀} ↦
+          (volume : Measure ℝ).restrict (Function.update I i₀ K j.val)) =
+      fun j : {s // s ≠ i₀} ↦ (volume : Measure ℝ).restrict (I j.val) by
+      funext j; simp [j.property],
+    ← restrict_univ_pi_eq_measure_pi (fun j : {s // s ≠ i₀} ↦ I j.val)]
   refine MeasureTheory.integral_congr_ae ?_
-  filter_upwards [ae_restrict_mem (MeasurableSet.univ_pi fun j : {s // s ≠ i₀} ↦ hI_meas j.1)]
+  filter_upwards [ae_restrict_mem (MeasurableSet.univ_pi fun j : {s // s ≠ i₀} ↦ hI_meas j.val)]
     with y hy
-  let e := Equiv.piSplitAt i₀ (fun _ : Fin d ↦ ℝ)
+  let e := MeasurableEquiv.piSplitAt i₀ (fun _ : Fin d ↦ ℝ)
   let t : Fin d → ℝ := e.symm (0, y)
   have ht_mem : ∀ s, s ≠ i₀ → t s ∈ I s := fun s hs ↦ by
-    rw [show t s = y ⟨s, hs⟩ by simp [t, e, Equiv.piSplitAt_symm_apply, hs]]
+    have hts : t s = y ⟨s, hs⟩ := by
+      dsimp only [t, e]
+      exact MeasurableEquiv.piSplitAt_symm_apply_ne (α := fun _ : Fin d ↦ ℝ) i₀ (0, y) s hs
+    rw [hts]
     exact hy ⟨s, hs⟩ trivial
   have hupd : ∀ u : ℝ, Function.update t i₀ u = e.symm (u, y) := fun u ↦ by
-    ext s; by_cases hs : s = i₀ <;> simp [t, e, hs]
+    dsimp only [t, e]
+    exact MeasurableEquiv.update_piSplitAt_symm (α := fun _ : Fin d ↦ ℝ) i₀ (0, y) u
   simpa only [Function.update_self, hupd] using h1d t ht_mem
 
 private theorem integral_Icc_two_pi_fold {ψ : ℝ → ℝ} (hψ_meas : Measurable ψ)
@@ -1275,9 +1280,9 @@ private theorem pairedIntegrand_pointwise_bound {d : ℕ}
         · rw [cornerPoint_apply_of_notMem (by simp [hsS])]
           exact ⟨(hbox s hsS).1.trans (hu_out s hsS).1, (hu_out s hsS).2.trans (hbox s hsS).2.2⟩
       · let a_u : ∀ j : Fin d, Fin (m j) → ℝ :=
-          fun j r ↦ gridPt (N j) (2 * (lo j + r.1) + 1) + u j
+          fun j r ↦ gridPt (N j) (2 * (lo j + r.val) + 1) + u j
         let b_u : ∀ j : Fin d, Fin (m j) → ℝ :=
-          fun j r ↦ gridPt (N j) (2 * (lo j + r.1) + 2) + u j
+          fun j r ↦ gridPt (N j) (2 * (lo j + r.val) + 2) + u j
         have hab_fam : ∀ j ∈ α,
             (∀ r : Fin (m j), 0 < a_u j r ∧ a_u j r < b_u j r ∧ b_u j r < Real.pi) ∧
               Pairwise (fun i r ↦ Disjoint (Set.Ioo (a_u j i) (b_u j i))
@@ -1285,17 +1290,19 @@ private theorem pairedIntegrand_pointwise_bound {d : ℕ}
           have hjS : j ∈ S := hαS hjα
           refine ⟨fun r ↦ ?_, fun i r hir ↦ ?_⟩
           · have hb := pairedAPt_bPt_bounds (hlo_hi j hjS).2
-              (k := fun _ ↦ r.1) r.2 (hu_in j hjS).1 (hu_in j hjS).2
+              (k := fun _ ↦ r.val) r.isLt (hu_in j hjS).1 (hu_in j hjS).2
             have hg1 : 0 < gridPt (N j) 1 := by rw [gridPt_def]; positivity
             dsimp only [a_u, b_u, pairedAPt, pairedBPt] at hb ⊢
             exact ⟨by linarith [hb.1], hb.2.1, hb.2.2⟩
           · dsimp only; rw [Set.disjoint_left]; intro z hz1 hz2
             rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hir) with hlt | hgt
-            · have := gridPt_mono (N j) (by omega : 2 * (lo j + i.1) + 2 ≤ 2 * (lo j + r.1) + 1)
+            · have := gridPt_mono (N j)
+                (by omega : 2 * (lo j + i.val) + 2 ≤ 2 * (lo j + r.val) + 1)
               dsimp only [a_u, b_u] at hz1 hz2; linarith [hz1.2, hz2.1]
-            · have := gridPt_mono (N j) (by omega : 2 * (lo j + r.1) + 2 ≤ 2 * (lo j + i.1) + 1)
+            · have := gridPt_mono (N j)
+                (by omega : 2 * (lo j + r.val) + 2 ≤ 2 * (lo j + i.val) + 1)
               dsimp only [a_u, b_u] at hz1 hz2; linarith [hz1.1, hz2.2]
-        have hvar_bd := hvar α hα (Finset.nonempty_iff_ne_empty.mpr hα_emp) m a_u b_u hab_fam yβ
+        have hvar_bd := hvar α hα (Finset.ne_empty_iff_nonempty.mp hα_emp) m a_u b_u hab_fam yβ
         rw [variationFiniteSum_def, ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦
           div_nonneg (abs_nonneg _) (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _)] at hvar_bd
         have hreal_sum := (ENNReal.ofReal_le_ofReal_iff (hW_nn α hα)).mp hvar_bd

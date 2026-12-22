@@ -1222,8 +1222,8 @@ private lemma exists_connected_set_containing_seq {V : Type*} (H : SimpleGraph V
     have : Nonempty ({x 0} : Set V) := ⟨⟨x 0, Set.mem_singleton _⟩⟩
     refine ⟨{x 0}, fun r ↦ ?_, SimpleGraph.Connected.mk fun a b ↦ ?_, by simp⟩
     · rw [Fin.ext (by omega : r.val = (0 : Fin 1).val)]; exact Set.mem_singleton _
-    · have hab : a = b := Subtype.ext ((Set.mem_singleton_iff.1 a.2).trans
-        (Set.mem_singleton_iff.1 b.2).symm)
+    · have hab : a = b := Subtype.ext ((Set.mem_singleton_iff.1 a.property).trans
+        (Set.mem_singleton_iff.1 b.property).symm)
       subst hab; exact SimpleGraph.Reachable.refl a
   | n + 1, x => by
     classical
@@ -1249,7 +1249,7 @@ private lemma exists_connected_set_containing_seq {V : Type*} (H : SimpleGraph V
     have hreach_u : ∀ a : T, (H.induce T).Reachable ⟨u, Or.inl huT₀⟩ a := fun a ↦ by
       rcases a with ⟨w, hw | hw⟩
       · obtain ⟨q⟩ := hconn₀ ⟨u, huT₀⟩ ⟨w, hw⟩
-        exact ⟨q.map ⟨fun z ↦ (⟨z.1, Or.inl z.2⟩ : T), fun h ↦ h⟩⟩
+        exact ⟨q.map ⟨fun z ↦ (⟨z.val, Or.inl z.property⟩ : T), fun h ↦ h⟩⟩
       · exact ⟨(p.takeUntil w hw).induce T fun _ hz ↦
           Or.inr (p.support_takeUntil_subset_support hw hz)⟩
     have : Nonempty T := ⟨⟨u, Or.inl huT₀⟩⟩

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import PaperLib.Analysis.OrthogonalPolynomials.GenLaguerre
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 import Mathlib.Topology.Algebra.Polynomial
 import PaperLib.Analysis.OrthogonalPolynomials.Laguerre.Basic
@@ -56,6 +58,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * J. S. Dehesa, R. J. Yáñez, A. I. Aptekarev, and V. Buyarov, *Strong asymptotics of Laguerre
   polynomials and information entropies of two-dimensional harmonic oscillator and one-dimensional
   Coulomb potentials*, J. Math. Phys. 39 (1998), 3050–3060, doi:10.1063/1.532238.
+* Zheyuan Hu, Kenji Kawaguchi, Zhongqiang Zhang, George Em Karniadakis, *Tackling the Curse of
+  Dimensionality in Fractional and Tempered Fractional PDEs with Physics-Informed Neural
+  Networks*, arXiv:2406.11708 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

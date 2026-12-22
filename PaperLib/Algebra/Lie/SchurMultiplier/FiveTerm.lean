@@ -59,6 +59,11 @@ Lie algebras over fields and commutative rings:
   `LieModule.Cohomology.centralTransgression_bijective_of_stemCover`.
 * `LieAlgebra.centralTransgression_heisenberg_center_bijective`,
   `LieAlgebra.centralInf_heisenberg_center_eq_zero`.
+
+## References
+
+* Pradeep K. Rai, *Bogomolov multiplier of Lie algebras*, arXiv:2301.01963 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,7 +258,7 @@ theorem mem_range_centralRes_iff (χ : H →ₗ⁅K⁆ A) :
     let W : Submodule K (LieAlgebra.Abelianization K L) :=
       H.toSubmodule.map (LieAlgebra.Abelianization.mk K L).toLinearMap
     let qH : H →ₗ[K] W :=
-      { toFun := fun h ↦ ⟨LieAlgebra.Abelianization.mk K L h.1, h.1, h.2, rfl⟩
+      { toFun := fun h ↦ ⟨LieAlgebra.Abelianization.mk K L h.val, h.val, h.property, rfl⟩
         map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) }
     have hqH_surj : Function.Surjective qH := by
@@ -277,7 +282,7 @@ theorem mem_range_centralRes_iff (χ : H →ₗ⁅K⁆ A) :
     let ψ : L →ₗ⁅K⁆ A := (LieAlgebra.Abelianization.toLinearMapEquiv K L A).symm ψAb
     refine ⟨ψ, LieHom.ext fun h ↦ ?_⟩
     simp only [centralRes_apply, ψ, LieAlgebra.Abelianization.toLinearMapEquiv_symm_apply_apply]
-    have hproj : W.projectionOnto C hC (LieAlgebra.Abelianization.mk K L h.1) = qH h :=
+    have hproj : W.projectionOnto C hC (LieAlgebra.Abelianization.mk K L h.val) = qH h :=
       Submodule.projectionOnto_apply_left hC (qH h)
     rw [LinearMap.comp_apply, hproj, hφW]
 
@@ -406,7 +411,7 @@ theorem centralTransgressionCocycle_apply (hH : H ≤ LieAlgebra.center R L)
     (s : (L ⧸ H) →ₗ[R] L) (hs : Function.LeftInverse H.mkQ s)
     {A : Type*} [LieRing A] [LieAlgebra R A] (χ : H →ₗ⁅R⁆ A) (x y : L ⧸ H) :
     (TrivialLieModule.equiv R (L ⧸ H) A)
-        ((centralTransgressionCocycle H hH s hs χ).1 x y) =
+        ((centralTransgressionCocycle H hH s hs χ).val x y) =
       χ ⟨⁅s x, s y⁆ - s ⁅x, y⁆, section_bracket_sub_mem H hs x y⟩ := by
   rfl
 
@@ -477,9 +482,9 @@ theorem centralTransgressionOfSection_eq (hH : H ≤ LieAlgebra.center R L)
   refine ⟨g, Subtype.ext <| Subtype.ext <| LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_⟩
   apply (TrivialLieModule.equiv R (L ⧸ H) A).injective
   change (TrivialLieModule.equiv R (L ⧸ H) A)
-      ((centralTransgressionCocycle H hH s₁ hs₁ χ).1 x y -
-        (centralTransgressionCocycle H hH s₂ hs₂ χ).1 x y) =
-    (TrivialLieModule.equiv R (L ⧸ H) A) ((d₁₂Cocycle R (L ⧸ H) _ g).1 x y)
+      ((centralTransgressionCocycle H hH s₁ hs₁ χ).val x y -
+        (centralTransgressionCocycle H hH s₂ hs₂ χ).val x y) =
+    (TrivialLieModule.equiv R (L ⧸ H) A) ((d₁₂Cocycle R (L ⧸ H) _ g).val x y)
   rw [map_sub, centralTransgressionCocycle_apply, centralTransgressionCocycle_apply,
     coe_d₁₂Cocycle, d₁₂_apply_apply_ofTrivial, map_neg]
   dsimp only [g, LinearMap.coe_mk, AddHom.coe_mk]
@@ -562,7 +567,8 @@ theorem range_centralRes_eq_ker_centralTransgression
     apply (TrivialLieModule.equiv R (L ⧸ H) A).injective
     simp only [twoCochain_val_apply]
     rw [coe_d₁₂Cocycle, d₁₂_apply_apply_ofTrivial, centralTransgressionCocycle_apply]
-    simp only [g, map_neg, LinearMap.comp_apply, LieHom.coe_toLinearMap, LinearEquiv.coe_coe,
+    simp only [g, map_neg, LinearMap.comp_apply, LieHom.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LieHom.centralRes_apply, map_sub, LieHom.map_lie]
     rw [trivial_lie_zero A A (f (s x)) (f (s y)), zero_sub]
   · intro hχ
@@ -574,7 +580,7 @@ theorem range_centralRes_eq_ker_centralTransgression
     have hσ (x y : L ⧸ H) :
         χ ⟨⁅s x, s y⁆ - s ⁅x, y⁆, section_bracket_sub_mem H hs' x y⟩ = -σ ⁅x, y⁆ := by
       have hxy := congrArg (fun c : twoCocycle R (L ⧸ H) (TrivialLieModule R (L ⧸ H) A) ↦
-        TrivialLieModule.equiv R (L ⧸ H) A (c.1 x y)) hg
+        TrivialLieModule.equiv R (L ⧸ H) A (c.val x y)) hg
       rw [coe_d₁₂Cocycle, d₁₂_apply_apply_ofTrivial, centralTransgressionCocycle_apply,
         map_neg] at hxy
       exact hxy.symm
@@ -621,9 +627,9 @@ theorem range_centralRes_eq_ker_centralTransgression
           rw [hsub, hσ (H.mkQ l₁) (H.mkQ l₂), LieHom.map_lie H.mkQ l₁ l₂]
           abel }
     refine ⟨ψ, LieHom.ext fun h ↦ ?_⟩
-    change σ (H.mkQ h.1) + χ ⟨h.1 - s (H.mkQ h.1), hmem h.1⟩ = χ h
-    have hq0 : H.mkQ h.1 = 0 := (LieIdeal.mkQ_eq_zero H).mpr h.2
-    have heq : (⟨h.1 - s (H.mkQ h.1), hmem h.1⟩ : H) = h := by
+    change σ (H.mkQ h.val) + χ ⟨h.val - s (H.mkQ h.val), hmem h.val⟩ = χ h
+    have hq0 : H.mkQ h.val = 0 := (LieIdeal.mkQ_eq_zero H).mpr h.property
+    have heq : (⟨h.val - s (H.mkQ h.val), hmem h.val⟩ : H) = h := by
       apply Subtype.ext; simp [hq0]
     rw [heq, hq0, map_zero, zero_add]
 
@@ -680,7 +686,7 @@ theorem range_centralTransgression_eq_ker_centralInf
     simp only [twoCochain_val_apply]
     rw [coe_d₁₂Cocycle, d₁₂_apply_apply_ofTrivial, coe_twoCocycleMap, twoCochainMap_apply_apply]
     simp only [f, LinearMap.coe_mk, AddHom.coe_mk, neg_neg, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, centralTransgressionCocycle_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, centralTransgressionCocycle_apply]
     have hbr : ⁅l₁, l₂⁆ = ⁅s (H.mkQ l₁), s (H.mkQ l₂)⁆ := by
       have hz1 : l₁ - s (H.mkQ l₁) ∈ LieAlgebra.center R L := hH (hmem l₁)
       have hz2 : l₂ - s (H.mkQ l₂) ∈ LieAlgebra.center R L := hH (hmem l₂)
@@ -698,14 +704,14 @@ theorem range_centralTransgression_eq_ker_centralInf
     rintro ⟨f, hf⟩
     let σ : L →ₗ[R] A := (TrivialLieModule.equiv R L A).toLinearMap.comp f
     let χ : H →ₗ⁅R⁆ A :=
-      { toFun := fun h ↦ -σ h.1
+      { toFun := fun h ↦ -σ h.val
         map_add' := fun h₁ h₂ ↦ by simp only [LieSubmodule.coe_add, map_add]; abel
         map_smul' := fun r h ↦ by simp [map_smul]
         map_lie' := fun {h₁ h₂} ↦ by
           rw [trivial_lie_zero A A]
           have h12 : ⁅h₁, h₂⁆ = 0 := by
             apply Subtype.ext
-            exact (LieModule.mem_maxTrivSubmodule R L L h₂.1).mp (hH h₂.2) h₁.1
+            exact (LieModule.mem_maxTrivSubmodule R L L h₂.val).mp (hH h₂.property) h₁.val
           rw [h12, LieSubmodule.coe_zero, map_zero, neg_zero] }
     refine ⟨χ, ?_⟩
     change secondCohomologyMk R (L ⧸ H) (TrivialLieModule R (L ⧸ H) A)
@@ -716,17 +722,18 @@ theorem range_centralTransgression_eq_ker_centralInf
     refine ⟨-g, Subtype.ext <| Subtype.ext <| LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_⟩
     apply (TrivialLieModule.equiv R (L ⧸ H) A).injective
     change (TrivialLieModule.equiv R (L ⧸ H) A)
-        ((centralTransgressionCocycle H hH s hs' χ).1 x y - c.1 x y) =
-      (TrivialLieModule.equiv R (L ⧸ H) A) ((d₁₂Cocycle R (L ⧸ H) _ (-g)).1 x y)
+        ((centralTransgressionCocycle H hH s hs' χ).val x y - c.val x y) =
+      (TrivialLieModule.equiv R (L ⧸ H) A) ((d₁₂Cocycle R (L ⧸ H) _ (-g)).val x y)
     rw [map_sub, centralTransgressionCocycle_apply, coe_d₁₂Cocycle, d₁₂_apply_apply_ofTrivial,
       LinearMap.neg_apply, map_neg, map_neg, neg_neg]
     have hxy := congrArg (fun d : twoCocycle R L (TrivialLieModule R L A) ↦
-      TrivialLieModule.equiv R L A (d.1 (s x) (s y))) hf
+      TrivialLieModule.equiv R L A (d.val (s x) (s y))) hf
     rw [coe_d₁₂Cocycle, d₁₂_apply_apply_ofTrivial, coe_twoCocycleMap, twoCochainMap_apply_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, hs' x, hs' y] at hxy
-    have hcxy : (TrivialLieModule.equiv R (L ⧸ H) A) (c.1 x y) = -σ ⁅s x, s y⁆ := by
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, hs' x, hs'
+          y] at hxy
+    have hcxy : (TrivialLieModule.equiv R (L ⧸ H) A) (c.val x y) = -σ ⁅s x, s y⁆ := by
       simpa [σ] using hxy.symm
-    simp only [χ, g, LieHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [χ, g, LieHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply]
     rw [hcxy, map_sub]
     abel
@@ -798,14 +805,14 @@ private theorem cocycle_mem_range_centralTransgression_of_lift
         secondCohomologyMk K (FBar ⧸ RBar) (TrivialLieModule K (FBar ⧸ RBar) A) c := by
   let eA := TrivialLieModule.equiv K (FBar ⧸ RBar) A
   let χ : RBar →ₗ⁅K⁆ A :=
-    { toFun := fun r ↦ eA ((LieAlgebra.ofProd c).symm (φ r.1)).2
+    { toFun := fun r ↦ eA ((LieAlgebra.ofProd c).symm (φ r.val)).2
       map_add' := fun r₁ r₂ ↦ by simp [map_add]
       map_smul' := fun c' r ↦ by simp [map_smul]
       map_lie' := fun {r₁ r₂} ↦ by
         rw [trivial_lie_zero A A]
         have hr12 : ⁅r₁, r₂⁆ = 0 := by
           apply Subtype.ext
-          exact (LieModule.mem_maxTrivSubmodule K _ _ r₂.1).mp (hRBar r₂.2) r₁.1
+          exact (LieModule.mem_maxTrivSubmodule K _ _ r₂.val).mp (hRBar r₂.property) r₁.val
         rw [hr12, LieSubmodule.coe_zero, map_zero, LieAlgebra.of_symm_zero, Prod.snd_zero,
           map_zero] }
   refine ⟨χ, ?_⟩
@@ -818,18 +825,18 @@ private theorem cocycle_mem_range_centralTransgression_of_lift
       map_smul' := fun r x ↦ by simp [map_smul] }
   refine ⟨g, Subtype.ext <| Subtype.ext <| LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_⟩
   apply eA.injective
-  change eA ((centralTransgressionCocycle RBar hRBar s hs' χ).1 x y - c.1 x y) =
-    eA ((d₁₂Cocycle K (FBar ⧸ RBar) (TrivialLieModule K (FBar ⧸ RBar) A) g).1 x y)
+  change eA ((centralTransgressionCocycle RBar hRBar s hs' χ).val x y - c.val x y) =
+    eA ((d₁₂Cocycle K (FBar ⧸ RBar) (TrivialLieModule K (FBar ⧸ RBar) A) g).val x y)
   rw [map_sub, centralTransgressionCocycle_apply, coe_d₁₂Cocycle, d₁₂_apply_apply_ofTrivial,
     map_neg]
   have hfst (z : FBar ⧸ RBar) : ((LieAlgebra.ofProd c).symm (φ (s z))).1 = z := by
     rw [← LieAlgebra.ofTwoCocycle.proj_apply c, ← LieHom.comp_apply, hpφ, hs' z]
-  have hbr : ((LieAlgebra.ofProd c).symm ⁅φ (s x), φ (s y)⁆).2 = c.1 x y := by
+  have hbr : ((LieAlgebra.ofProd c).symm ⁅φ (s x), φ (s y)⁆).2 = c.val x y := by
     simp only [LieAlgebra.bracket_ofTwoCocycle, Equiv.symm_apply_apply, hfst]
     rw [trivial_lie_zero, trivial_lie_zero, sub_zero, add_zero]
     rfl
   have hχ_lhs : χ ⟨⁅s x, s y⁆ - s ⁅x, y⁆, section_bracket_sub_mem RBar hs' x y⟩ =
-      eA (c.1 x y) - eA (g ⁅x, y⁆) := by
+      eA (c.val x y) - eA (g ⁅x, y⁆) := by
     change eA ((LieAlgebra.ofProd c).symm (φ (⁅s x, s y⁆ - s ⁅x, y⁆))).2 = _
     rw [map_sub, φ.map_lie, ← LieAlgebra.coe_ofProdLinearEquiv_symm c, map_sub,
       LieAlgebra.coe_ofProdLinearEquiv_symm, Prod.snd_sub, hbr, map_sub]

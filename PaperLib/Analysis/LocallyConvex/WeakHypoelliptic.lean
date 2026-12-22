@@ -40,6 +40,11 @@ operators, all proved under standard Lean axioms.
   $C^k$-by-$L^1$ bound and sequential compactness in $C^\infty(\Omega, E)$.
 - `MeasureTheory.isWeaklyHypoelliptic_id`, `MeasureTheory.isWeaklyHypoelliptic_deriv1D`:
   base-case weakly hypoelliptic operators.
+
+## References
+
+* Erik Duse, *A generalized Montel theorem for a class of first order elliptic equations with
+  measurable coefficients*, arXiv:2011.12185 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,8 +127,8 @@ private lemma exists_countable_ball_cover {n : ℕ}
   have : Countable S := ((hDc.prod Set.countable_univ).mono
     fun _ (hp : _ ∈ S) ↦ Set.mk_mem_prod hp.1 (Set.mem_univ _)).to_subtype
   obtain ⟨f, hf⟩ := exists_surjective_nat S
-  refine ⟨fun i ↦ ⟨(f i).1.1, ((f i).1.2 : ℝ), Rat.cast_pos.mpr (f i).2.2.1⟩,
-    fun i ↦ (f i).2.2.2, fun x hx ↦ ?_⟩
+  refine ⟨fun i ↦ ⟨(f i).val.1, ((f i).val.2 : ℝ), Rat.cast_pos.mpr (f i).property.2.1⟩,
+    fun i ↦ (f i).property.2.2, fun x hx ↦ ?_⟩
   obtain ⟨p, hpS, hxp⟩ := hcov x hx; obtain ⟨i, hi⟩ := hf ⟨p, hpS⟩
   exact Set.mem_iUnion.mpr ⟨i, by simpa [hi] using hxp⟩
 
@@ -144,12 +149,12 @@ private lemma exists_contDiffOn_of_ball_compat {n : ℕ} {Ω : Opens (EuclideanS
     (hcompat : ∀ i k j l (x : EuclideanSpace ℝ (Fin n))
       (hi : x ∈ (b i).closedBall) (hj : x ∈ (b j).closedBall), g i k ⟨x, hi⟩ = g j l ⟨x, hj⟩) :
     ∃ v : EuclideanSpace ℝ (Fin n) → E, ContDiffOn ℝ ∞ v Ω ∧ (∀ x ∉ Ω, v x = 0) ∧
-      ∀ i k (x : (b i).closedBall), v x.1 = g i k x := by
+      ∀ i k (x : (b i).closedBall), v x.val = g i k x := by
   classical
   let idx {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ Ω) := (Set.mem_iUnion.mp (hb_cov hx)).choose
   let v : EuclideanSpace ℝ (Fin n) → E := fun x ↦ if hx : x ∈ Ω then g (idx hx) 0
     ⟨x, (b (idx hx)).ball_subset (Set.mem_iUnion.mp (hb_cov hx)).choose_spec⟩ else 0
-  have hv_eq : ∀ i k (x : (b i).closedBall), v x.1 = g i k x := fun i k ⟨x, hx⟩ ↦ by
+  have hv_eq : ∀ i k (x : (b i).closedBall), v x.val = g i k x := fun i k ⟨x, hx⟩ ↦ by
     have hxΩ : x ∈ Ω := hb_sub i hx; dsimp only [v]; rw [dite_eq_left hxΩ]
     exact hcompat _ 0 i k x _ hx
   refine ⟨v, ?_, fun x hx ↦ by simp [v, hx], hv_eq⟩
@@ -214,7 +219,7 @@ private noncomputable def exhaustionSet (Ω : Opens (EuclideanSpace ℝ (Fin n))
 private lemma isCompact_exhaustionSet (Ω : Opens (EuclideanSpace ℝ (Fin n))) (m : ℕ) :
     IsCompact (exhaustionSet Ω m) :=
   have := Ω.isOpen.locallyCompactSpace
-  ((CompactExhaustion.choice Ω).isCompact m).image continuous_subtype_val
+  ((CompactExhaustion.choice Ω).isCompact m).image continuous_subtypeVal
 
 private lemma exhaustionSet_subset (Ω : Opens (EuclideanSpace ℝ (Fin n))) (m : ℕ) :
     exhaustionSet Ω m ⊆ Ω := have := Ω.isOpen.locallyCompactSpace; Subtype.coe_image_subset _ _
@@ -586,16 +591,17 @@ private lemma smoothKernelSubmodule_eq_preimage (P : SmoothLinearDiffOp Ω E F) 
 
 private lemma exists_glue_weakSol_ae_eq {P : SmoothLinearDiffOp Ω E F} (w : weakSolSubmodule P) :
     ∃ u : EuclideanSpace ℝ (Fin n) → E,
-      ∀ m : ℕ, u =ᵐ[volume.restrict (exhaustionSet Ω m)] w.1 m := by
+      ∀ m : ℕ, u =ᵐ[volume.restrict (exhaustionSet Ω m)] w.val m := by
   classical
   have := Ω.isOpen.locallyCompactSpace
   let u : EuclideanSpace ℝ (Fin n) → E := fun x ↦
-    if hx : x ∈ Ω then w.1 ((CompactExhaustion.choice Ω).find ⟨x, hx⟩) x else 0
+    if hx : x ∈ Ω then w.val ((CompactExhaustion.choice Ω).find ⟨x, hx⟩) x else 0
   refine ⟨u, fun m ↦ ?_⟩
-  have hle_ae {a b : ℕ} (hab : a ≤ b) : w.1 b =ᵐ[volume.restrict (exhaustionSet Ω a)] w.1 a := by
-    filter_upwards [lpRestrict_coeFn hab (w.1 b)] with x hx; rw [← hx, w.2.1 a b hab]
-  have hae : ∀ᵐ x ∂volume, ∀ k : ℕ, (x ∈ exhaustionSet Ω k → w.1 (max m k) x = w.1 k x) ∧
-      (x ∈ exhaustionSet Ω m → w.1 (max m k) x = w.1 m x) := ae_all_iff.mpr fun k ↦
+  have hle_ae {a b : ℕ} (hab : a ≤
+      b) : w.val b =ᵐ[volume.restrict (exhaustionSet Ω a)] w.val a := by
+    filter_upwards [lpRestrict_coeFn hab (w.val b)] with x hx; rw [← hx, w.property.1 a b hab]
+  have hae : ∀ᵐ x ∂volume, ∀ k : ℕ, (x ∈ exhaustionSet Ω k → w.val (max m k) x = w.val k x) ∧
+      (x ∈ exhaustionSet Ω m → w.val (max m k) x = w.val m x) := ae_all_iff.mpr fun k ↦
     ((ae_restrict_iff' (isCompact_exhaustionSet Ω k).isClosed.measurableSet).mp
       (hle_ae (le_max_right m k))).and ((ae_restrict_iff'
         (isCompact_exhaustionSet Ω m).isClosed.measurableSet).mp (hle_ae (le_max_left m k)))
@@ -607,28 +613,28 @@ private lemma exists_glue_weakSol_ae_eq {P : SmoothLinearDiffOp Ω E F} (w : wea
 
 private noncomputable def toWeakSolSubmodule (P : SmoothLinearDiffOp Ω E F) :
     smoothKernelSubmodule P →ₗ[ℝ] weakSolSubmodule P where
-  toFun f := ⟨toL1LocProd f.1, by
-    have hf := f.2; rwa [← SetLike.mem_coe, smoothKernelSubmodule_eq_preimage] at hf⟩
-  map_add' f g := Subtype.ext (toL1LocProd.map_add f.1 g.1)
-  map_smul' c f := Subtype.ext (toL1LocProd.map_smul c f.1)
+  toFun f := ⟨toL1LocProd f.val, by
+    have hf := f.property; rwa [← SetLike.mem_coe, smoothKernelSubmodule_eq_preimage] at hf⟩
+  map_add' f g := Subtype.ext (toL1LocProd.map_add f.val g.val)
+  map_smul' c f := Subtype.ext (toL1LocProd.map_smul c f.val)
 
 private lemma injective_toWeakSolSubmodule (P : SmoothLinearDiffOp Ω E F) :
     Function.Injective (toWeakSolSubmodule P) := fun f g hfg ↦ by
-  have hfg' : toL1LocProd (f.1 - g.1) = 0 := by
+  have hfg' : toL1LocProd (f.val - g.val) = 0 := by
     rw [map_sub, sub_eq_zero]; exact congrArg Subtype.val hfg
-  suffices f.1 - g.1 = 0 from Subtype.ext (sub_eq_zero.mp this)
+  suffices f.val - g.val = 0 from Subtype.ext (sub_eq_zero.mp this)
   refine SmoothFunOn.ext (funext fun x ↦ ?_); by_cases hx : x ∈ Ω
   · refine eq_zero_on_of_continuousOn_of_forall_integral_inner_eq_zero
-      (f.1 - g.1).contDiff'.continuousOn (fun φ ↦ ?_) x hx
+      (f.val - g.val).contDiff'.continuousOn (fun φ ↦ ?_) x hx
     obtain ⟨m, hm⟩ :=
       exists_exhaustionSet_superset Ω φ.hasCompactSupport.isCompact φ.tsupport_subset
-    rw [setIntegral_inner_testFunc_eq_of_tsupport_subset (f.1 - g.1).toFun φ
+    rw [setIntegral_inner_testFunc_eq_of_tsupport_subset (f.val - g.val).toFun φ
         (exhaustionSet_subset Ω m) hm, integral_congr_ae (by
-        filter_upwards [toL1LocProd_coeFn (f.1 - g.1) m] with _ hy; rw [← hy]),
+        filter_upwards [toL1LocProd_coeFn (f.val - g.val) m] with _ hy; rw [← hy]),
       hfg', Pi.zero_apply]
     exact integral_eq_zero_of_ae ((Lp.coeFn_zero E 1 _).mono fun _ hy ↦ by
       dsimp only [Pi.zero_apply]; rw [hy, Pi.zero_apply, inner_zero_left])
-  · exact (f.1 - g.1).zero_out' x hx
+  · exact (f.val - g.val).zero_out' x hx
 
 private lemma surjective_toWeakSolSubmodule {P : SmoothLinearDiffOp Ω E F}
     (hP : IsWeaklyHypoelliptic P) : Function.Surjective (toWeakSolSubmodule P) := fun w ↦ by
@@ -639,7 +645,7 @@ private lemma surjective_toWeakSolSubmodule {P : SmoothLinearDiffOp Ω E F}
       obtain ⟨m, hm⟩ := exists_exhaustionSet_superset Ω (isCompact_closedBall x (r / 2))
         fun _ hy ↦ hrΩ (Metric.closedBall_subset_ball (half_lt_self hr) hy)
       exact ⟨Metric.closedBall x (r / 2), nhdsWithin_le_nhds (Metric.closedBall_mem_nhds x
-          (half_pos hr)), ((L1.integrable_coeFn (w.1 m)).mono_measure
+          (half_pos hr)), ((L1.integrable_coeFn (w.val m)).mono_measure
           (Measure.restrict_mono hm le_rfl)).congr
           (ae_restrict_of_ae_restrict_of_subset hm (hu_m m).symm)⟩
     · obtain ⟨m, hm⟩ := exists_exhaustionSet_superset Ω
@@ -647,9 +653,9 @@ private lemma surjective_toWeakSolSubmodule {P : SmoothLinearDiffOp Ω E F}
       rw [setIntegral_inner_testFunc_eq_of_tsupport_subset u (P.formalAdjoint φ)
           (exhaustionSet_subset Ω m) hm,
         integral_congr_ae (by filter_upwards [hu_m m] with _ hx; rw [hx])]
-      exact w.2.2 m φ hm
+      exact w.property.2 m φ hm
   obtain ⟨v, hv, huv⟩ := hP u hu_weak; let f := SmoothFunOn.ofIndicator hv
-  have hf_prod : toL1LocProd f = w.1 := by
+  have hf_prod : toL1LocProd f = w.val := by
     ext1 m; refine Lp.ext ?_
     have hvm : ∀ᵐ x ∂volume.restrict (exhaustionSet Ω m), f.toFun x = v x :=
       ae_restrict_of_forall_mem (isCompact_exhaustionSet Ω m).isClosed.measurableSet
@@ -658,7 +664,8 @@ private lemma surjective_toWeakSolSubmodule {P : SmoothLinearDiffOp Ω E F}
       ae_restrict_of_ae_restrict_of_subset (exhaustionSet_subset Ω m) huv, hu_m m]
       with _ hfx hvx huvx hux; rw [hfx, hvx, ← huvx, hux]
   refine ⟨⟨f, ?_⟩, Subtype.ext hf_prod⟩
-  rw [← SetLike.mem_coe, smoothKernelSubmodule_eq_preimage, Set.mem_preimage, hf_prod]; exact w.2
+  rw [← SetLike.mem_coe, smoothKernelSubmodule_eq_preimage, Set.mem_preimage, hf_prod]; exact
+      w.property
 
 end
 
@@ -674,7 +681,7 @@ theorem IsWeaklyHypoelliptic.exists_c_k_bound_of_isCompact {n : ℕ}
     {P : SmoothLinearDiffOp Ω E F} (hP : IsWeaklyHypoelliptic P)
     {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K) (hKΩ : K ⊆ Ω) (k : ℕ) :
     ∃ L, IsCompact L ∧ L ⊆ Ω ∧ K ⊆ L ∧ ∃ C > 0, ∀ u : hypoellipticKernel P,
-      ∀ j ≤ k, ∀ x ∈ K, ‖iteratedFDeriv ℝ j u.1.1 x‖ ≤ C * ∫ y in L, ‖u.1.1 y‖ := by
+      ∀ j ≤ k, ∀ x ∈ K, ‖iteratedFDeriv ℝ j u.val.val x‖ ≤ C * ∫ y in L, ‖u.val.val y‖ := by
   have hS_frechet := IsFrechetSpace.submodule_of_isClosed (by
     rw [show (smoothKernelSubmodule P : Set (SmoothFunOn Ω E)) = _ from
       smoothKernelSubmodule_eq_preimage P]
@@ -684,15 +691,15 @@ theorem IsWeaklyHypoelliptic.exists_c_k_bound_of_isCompact {n : ℕ}
   have := hW_frechet.t2Space; have := hW_frechet.isUniformAddGroup
   have := hW_frechet.locallyConvexSpace; let T := toWeakSolSubmodule P
   have hT_open : IsOpenMap T := T.isOpenMap_of_not_isMeagre_range_frechet
-    (Continuous.subtype_mk (continuous_toL1LocProd.comp continuous_subtype_val) _) <| by
+    (Continuous.subtype_mk (continuous_toL1LocProd.comp continuous_subtypeVal) _) <| by
       rw [(surjective_toWeakSolSubmodule hP).range_eq]
       exact not_isMeagre_of_isOpen isOpen_univ Set.univ_nonempty
   obtain ⟨m₀, hm₀⟩ := exists_exhaustionSet_superset Ω hK hKΩ
   let U : Set (smoothKernelSubmodule P) :=
-    ⋂ j ∈ Finset.Iic k, { f | smoothSeminorm Ω E (m₀, j) f.1 < 1 }
+    ⋂ j ∈ Finset.Iic k, { f | smoothSeminorm Ω E (m₀, j) f.val < 1 }
   have hU_open : IsOpen U := isOpen_biInter_finset fun j _ ↦ isOpen_lt
     (((withSeminorms_smoothFunOn (Ω := Ω) (E := E)).continuous_seminorm (m₀, j)).comp
-      continuous_subtype_val) continuous_const
+      continuous_subtypeVal) continuous_const
   have hTU_nhds : T '' U ∈ 𝓝 (0 : weakSolSubmodule P) :=
     (hT_open U hU_open).mem_nhds ⟨0, by simp [U], map_zero T⟩
   rw [nhds_subtype_eq_comap, Filter.mem_comap] at hTU_nhds
@@ -706,13 +713,13 @@ theorem IsWeaklyHypoelliptic.exists_c_k_bound_of_isCompact {n : ℕ}
   let δ : ℝ := S₀.inf' ⟨m₀, Finset.mem_insert_self m₀ s⟩ rad
   have hδ : 0 < δ := (Finset.lt_inf'_iff ⟨m₀, Finset.mem_insert_self m₀ s⟩).mpr fun m _ ↦ by
     dsimp only [rad]; split_ifs with hm; exacts [(hrad m hm).choose_spec.1, one_pos]
-  have hball_U : ∀ f : smoothKernelSubmodule P, ‖(T f).1 m₁‖ < δ → f ∈ U := fun f hf_norm ↦ by
+  have hball_U : ∀ f : smoothKernelSubmodule P, ‖(T f).val m₁‖ < δ → f ∈ U := fun f hf_norm ↦ by
     obtain ⟨g, hgU, hgf⟩ := hW_sub <| hpi_sub fun m hm ↦ by
-      have hle_m : ‖(T f).1 m‖ ≤ ‖(T f).1 m₁‖ := by
-        change ‖toL1LocProd f.1 m‖ ≤ ‖toL1LocProd f.1 m₁‖
+      have hle_m : ‖(T f).val m‖ ≤ ‖(T f).val m₁‖ := by
+        change ‖toL1LocProd f.val m‖ ≤ ‖toL1LocProd f.val m₁‖
         rw [norm_toL1LocProd_apply, norm_toL1LocProd_apply]
         exact setIntegral_mono_set
-          (memLp_one_iff_integrable.mp (smoothFunOn_memLp_exhaustionSet f.1 m₁)).norm
+          (memLp_one_iff_integrable.mp (smoothFunOn_memLp_exhaustionSet f.val m₁)).norm
           (ae_of_all _ fun _ ↦ norm_nonneg _) (ae_of_all _ fun _ h ↦
             exhaustionSet_mono Ω (Finset.le_sup (f := id) (Finset.mem_insert_of_mem hm)) h)
       have hms : m ∈ s := hm
@@ -723,18 +730,18 @@ theorem IsWeaklyHypoelliptic.exists_c_k_bound_of_isCompact {n : ℕ}
   refine ⟨exhaustionSet Ω m₁, isCompact_exhaustionSet Ω m₁, exhaustionSet_subset Ω m₁,
     hm₀.trans (exhaustionSet_mono Ω (Finset.le_sup (f := id) (Finset.mem_insert_self m₀ s))),
     2 / δ, by positivity, fun u j hj x hxK ↦ ?_⟩
-  let fu := SmoothFunOn.ofIndicator u.1.2
-  have hfu : ∀ y ∈ Ω, fu.toFun y = u.1.1 y := fun _ hy ↦ Set.indicator_of_mem hy _
+  let fu := SmoothFunOn.ofIndicator u.val.property
+  have hfu : ∀ y ∈ Ω, fu.toFun y = u.val.val y := fun _ hy ↦ Set.indicator_of_mem hy _
   let vu : smoothKernelSubmodule P := ⟨fu, fun y hy ↦ by
     rw [SmoothLinearDiffOp.apply_def]
     exact (Finset.sum_congr rfl fun α _ ↦
-      congrArg (P.coeff α.1 y) (coordIteratedDeriv_congr_on _ hfu hy)).trans
-      ((SmoothLinearDiffOp.apply_def P _ y).symm.trans (u.2 y hy))⟩
-  let I : ℝ := ∫ y in exhaustionSet Ω m₁, ‖u.1.1 y‖
-  have hI : ‖(T vu).1 m₁‖ = I := (norm_toL1LocProd_apply fu m₁).trans <|
+      congrArg (P.coeff α.val y) (coordIteratedDeriv_congr_on _ hfu hy)).trans
+      ((SmoothLinearDiffOp.apply_def P _ y).symm.trans (u.property y hy))⟩
+  let I : ℝ := ∫ y in exhaustionSet Ω m₁, ‖u.val.val y‖
+  have hI : ‖(T vu).val m₁‖ = I := (norm_toL1LocProd_apply fu m₁).trans <|
     setIntegral_congr_fun (isCompact_exhaustionSet Ω m₁).isClosed.measurableSet fun y hy ↦ by
       rw [hfu y (exhaustionSet_subset Ω m₁ hy)]
-  have hsem : ‖iteratedFDeriv ℝ j u.1.1 x‖ ≤ smoothSeminorm Ω E (m₀, j) fu := by
+  have hsem : ‖iteratedFDeriv ℝ j u.val.val x‖ ≤ smoothSeminorm Ω E (m₀, j) fu := by
     rw [← ((eventuallyEq_of_mem (Ω.isOpen.mem_nhds (hKΩ hxK)) fun z hz ↦
       hfu z hz).iteratedFDeriv ℝ j).eq_of_nhds]
     exact norm_iteratedFDeriv_le_smoothSeminorm fu (hm₀ hxK)
@@ -743,7 +750,7 @@ theorem IsWeaklyHypoelliptic.exists_c_k_bound_of_isCompact {n : ℕ}
   have hη : 0 < η := div_pos hε (by positivity)
   have hIη : 0 < I + η := add_pos_of_nonneg_of_pos (integral_nonneg fun _ ↦ norm_nonneg _) hη
   have ht : 0 < t := div_pos (half_pos hδ) hIη
-  have hball_t : ‖(T (t • vu)).1 m₁‖ < δ := by
+  have hball_t : ‖(T (t • vu)).val m₁‖ < δ := by
     rw [map_smul, Submodule.coe_smul, Pi.smul_apply, norm_smul, Real.norm_of_nonneg ht.le, hI]
     exact ((div_mul_eq_mul_div _ _ _).trans_le
       ((div_le_iff₀ hIη).mpr (by nlinarith [half_pos hδ, hη]))).trans_lt (half_lt_self hδ)
@@ -770,11 +777,11 @@ private lemma tendstoUniformlyOn_of_ball_tendsto
       ⋃ i, Metric.ball (b i).center (b i).radius)
     (gLim : ∀ i k : ℕ, ContDiffCompactMap k (b i).closedBall E)
     (hg_conv : ∀ i k : ℕ, Tendsto (fun j ↦ ContDiffCompactMap.mkOfContDiffOn k (b i).closedBall
-      ((contDiffOn_of_infty (u (φ j)).2 k).mono (hb_sub i))) atTop (𝓝 (gLim i k)))
+      ((contDiffOn_of_infty (u (φ j)).property k).mono (hb_sub i))) atTop (𝓝 (gLim i k)))
     {v : EuclideanSpace ℝ (Fin n) → E} (hv_smooth : ContDiffOn ℝ ∞ v Ω)
-    (hv_eq : ∀ i k (x : (b i).closedBall), v x.1 = gLim i k x)
+    (hv_eq : ∀ i k (x : (b i).closedBall), v x.val = gLim i k x)
     (k : ℕ) {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-    TendstoUniformlyOn (fun j x ↦ iteratedFDeriv ℝ k (u (φ j)).1 x)
+    TendstoUniformlyOn (fun j x ↦ iteratedFDeriv ℝ k (u (φ j)).val x)
       (iteratedFDeriv ℝ k v) atTop K := by
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun i ↦ Metric.ball (b i).center (b i).radius)
     (fun _ ↦ Metric.isOpen_ball) fun x hx ↦ hb_cov (hKΩ hx)
@@ -787,10 +794,10 @@ private lemma tendstoUniformlyOn_of_ball_tendsto
       rw [← iteratedFDerivWithin_eq_iteratedFDeriv (b i).uniqueDiffOn
         ((contDiffOn_of_infty hv_smooth k).contDiffAt hxΩ) hxB,
         (gLim i k).derivWithin_eq_iteratedFDerivWithin (hv_eq i k) k ⟨x, hxB⟩],
-    show iteratedFDeriv ℝ k (u (φ j)).1 x = (ContDiffCompactMap.mkOfContDiffOn k (b i).closedBall
-        ((contDiffOn_of_infty (u (φ j)).2 k).mono (hb_sub i))).derivWithin k ⟨x, hxB⟩ from by
+    show iteratedFDeriv ℝ k (u (φ j)).val x = (ContDiffCompactMap.mkOfContDiffOn k (b i).closedBall
+        ((contDiffOn_of_infty (u (φ j)).property k).mono (hb_sub i))).derivWithin k ⟨x, hxB⟩ from by
       rw [← iteratedFDerivWithin_eq_iteratedFDeriv (b i).uniqueDiffOn
-        ((contDiffOn_of_infty (u (φ j)).2 k).contDiffAt hxΩ) hxB,
+        ((contDiffOn_of_infty (u (φ j)).property k).contDiffAt hxΩ) hxB,
         ContDiffCompactMap.derivWithin_mkOfContDiffOn],
     ← ContDiffCompactMap.derivWithin_sub le_rfl]
   exact (ContDiffCompactMap.norm_derivWithin_le _ le_rfl ⟨x, hxB⟩).trans_lt
@@ -806,17 +813,17 @@ variable {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin n))} {E F : Type*}
 private lemma ball_lipschitzBound_of_c_k_bound {P : SmoothLinearDiffOp Ω E F}
     (hP : IsWeaklyHypoelliptic P) (u : ℕ → hypoellipticKernel P)
     (hL1 : ∀ L : Set (EuclideanSpace ℝ (Fin n)), IsCompact L → L ⊆ Ω →
-      ∃ M : ℝ, ∀ j : ℕ, ∫ x in L, ‖(u j).1.1 x‖ ≤ M)
+      ∃ M : ℝ, ∀ j : ℕ, ∫ x in L, ‖(u j).val.val x‖ ≤ M)
     (b : OpenCoverBall n) (hb : b.closedBall ⊆ Ω) (k : ℕ) :
     ∃ R L : ℝ, ∀ j : ℕ, ContDiffCompactMap.mkOfContDiffOn k b.closedBall
-      ((contDiffOn_of_infty (u j).1.2 k).mono hb) ∈
+      ((contDiffOn_of_infty (u j).val.property k).mono hb) ∈
         ContDiffCompactMap.lipschitzBall k b.closedBall E R L := by
   obtain ⟨L₀, hL₀, hL₀Ω, _, C, hC, hbd⟩ := hP.exists_c_k_bound_of_isCompact b.isCompact hb (k + 1)
   obtain ⟨M, hM⟩ := hL1 L₀ hL₀ hL₀Ω; let M' : ℝ := max M 0
   have hdb : ∀ j m, m ≤ k + 1 → ∀ x ∈ b.closedBall,
-      ‖iteratedFDerivWithin ℝ m (u j).1.1 b.closedBall x‖ ≤ C * M' := fun j m hm x hx ↦ by
+      ‖iteratedFDerivWithin ℝ m (u j).val.val b.closedBall x‖ ≤ C * M' := fun j m hm x hx ↦ by
     rw [iteratedFDerivWithin_eq_iteratedFDeriv b.uniqueDiffOn
-      ((contDiffOn_of_infty (u j).1.2 m).contDiffAt (Ω.isOpen.mem_nhds (hb hx))) hx]
+      ((contDiffOn_of_infty (u j).val.property m).contDiffAt (Ω.isOpen.mem_nhds (hb hx))) hx]
     exact (hbd (u j) m hm x hx).trans (mul_le_mul_of_nonneg_left
       ((hM j).trans (le_max_left M 0)) hC.le)
   refine ⟨((k + 1 : ℕ) : ℝ) * (C * M'), C * M', fun j ↦ ?_⟩
@@ -827,7 +834,7 @@ private lemma ball_lipschitzBound_of_c_k_bound {P : SmoothLinearDiffOp Ω E F}
     rw [ContDiffCompactMap.derivWithin_mkOfContDiffOn]
     exact hdb j m (hm.trans (Nat.le_succ k)) x hx
   · rintro ⟨x, hx⟩ ⟨y, hy⟩
-    have hft := ((contDiffOn_of_infty (u j).1.2 (k + 1)).mono hb).ftaylorSeriesWithin
+    have hft := ((contDiffOn_of_infty (u j).val.property (k + 1)).mono hb).ftaylorSeriesWithin
       b.uniqueDiffOn
     have hmvt := b.convex.norm_image_sub_le_of_norm_hasFDerivWithin_le
       (fun z hz ↦ hft.fderivWithin k (by exact_mod_cast Nat.lt_succ_self k) z hz)
@@ -841,7 +848,7 @@ private lemma apply_eq_zero_of_tendstoUniformlyOn_zero {P : SmoothLinearDiffOp �
     (u : ℕ → hypoellipticKernel P) (φ : ℕ → ℕ)
     {v : EuclideanSpace ℝ (Fin n) → E} (hv_smooth : ContDiffOn ℝ ∞ v Ω)
     (hconv0 : ∀ K : Set (EuclideanSpace ℝ (Fin n)), IsCompact K → K ⊆ Ω →
-      TendstoUniformlyOn (fun j x ↦ iteratedFDeriv ℝ 0 (u (φ j)).1.1 x)
+      TendstoUniformlyOn (fun j x ↦ iteratedFDeriv ℝ 0 (u (φ j)).val.val x)
         (iteratedFDeriv ℝ 0 v) atTop K) : ∀ x ∈ Ω, P.apply v x = 0 := by
   refine eq_zero_on_of_continuousOn_of_forall_integral_inner_eq_zero
     (P.contDiffOn_apply hv_smooth).continuousOn fun ψ ↦ ?_
@@ -853,17 +860,17 @@ private lemma apply_eq_zero_of_tendstoUniformlyOn_zero {P : SmoothLinearDiffOp �
   rw [zero_add]; let δ : ℝ := ε / (M * (volume.real K + 1))
   have hδ : 0 < δ := div_pos hε (mul_pos hM (by positivity))
   obtain ⟨j, hj⟩ := (Metric.tendstoUniformlyOn_iff.mp (hconv0 K hK_cpt hK_sub) δ hδ).exists
-  have hu0 : ∫ x in Ω, ⟪(u (φ j)).1.1 x, ψ' x⟫_ℝ = 0 := by
-    rw [← P.integral_inner_apply_eq_integral_inner_formalAdjoint (u (φ j)).1.2 ψ]
-    exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [(u (φ j)).2 x hx]
+  have hu0 : ∫ x in Ω, ⟪(u (φ j)).val.val x, ψ' x⟫_ℝ = 0 := by
+    rw [← P.integral_inner_apply_eq_integral_inner_formalAdjoint (u (φ j)).val.property ψ]
+    exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [(u (φ j)).property x hx]
   have hinv := (integrableOn_inner_testFunc hv_smooth.continuousOn ψ').mono_set hK_sub
-  have hinu := (integrableOn_inner_testFunc (u (φ j)).1.2.continuousOn ψ').mono_set hK_sub
+  have hinu := (integrableOn_inner_testFunc (u (φ j)).val.property.continuousOn ψ').mono_set hK_sub
   rw [← sub_zero (∫ x in Ω, ⟪v x, ψ' x⟫_ℝ), ← hu0,
     setIntegral_inner_testFunc_eq_of_tsupport_subset v ψ' hK_sub le_rfl,
-    setIntegral_inner_testFunc_eq_of_tsupport_subset (u (φ j)).1.1 ψ' hK_sub le_rfl,
+    setIntegral_inner_testFunc_eq_of_tsupport_subset (u (φ j)).val.val ψ' hK_sub le_rfl,
     ← integral_sub hinv hinu]
   simp_rw [← inner_sub_left]
-  have hle : |∫ x in K, ⟪v x - (u (φ j)).1.1 x, ψ' x⟫_ℝ| ≤ volume.real K * (δ * M) := by
+  have hle : |∫ x in K, ⟪v x - (u (φ j)).val.val x, ψ' x⟫_ℝ| ≤ volume.real K * (δ * M) := by
     rw [← smul_eq_mul, ← setIntegral_const]
     refine abs_integral_le_integral_abs.trans (setIntegral_mono_on
       ((hinv.sub hinu).congr_fun (fun _ _ ↦ (inner_sub_left _ _ _).symm)
@@ -889,11 +896,11 @@ theorem IsWeaklyHypoelliptic.exists_subseq_tendsto_contDiff {n : ℕ}
     {P : SmoothLinearDiffOp Ω E F} (hP : IsWeaklyHypoelliptic P)
     (u : ℕ → hypoellipticKernel P)
     (hL1 : ∀ L : Set (EuclideanSpace ℝ (Fin n)), IsCompact L → L ⊆ Ω →
-      ∃ M : ℝ, ∀ j : ℕ, ∫ x in L, ‖(u j).1.1 x‖ ≤ M) :
+      ∃ M : ℝ, ∀ j : ℕ, ∫ x in L, ‖(u j).val.val x‖ ≤ M) :
     ∃ (φ : ℕ → ℕ) (uLim : hypoellipticKernel P), StrictMono φ ∧
       ∀ (k : ℕ) (K : Set (EuclideanSpace ℝ (Fin n))), IsCompact K → K ⊆ Ω →
-        TendstoUniformlyOn (fun j x ↦ iteratedFDeriv ℝ k (u (φ j)).1.1 x)
-          (iteratedFDeriv ℝ k uLim.1.1) atTop K := by
+        TendstoUniformlyOn (fun j x ↦ iteratedFDeriv ℝ k (u (φ j)).val.val x)
+          (iteratedFDeriv ℝ k uLim.val.val) atTop K := by
   rcases (Ω : Set (EuclideanSpace ℝ (Fin n))).eq_empty_or_nonempty with hemp | hne
   · refine ⟨id, 0, strictMono_id, fun k K _ hKΩ ↦ ?_⟩
     rw [hemp, Set.subset_empty_iff] at hKΩ; subst hKΩ; exact tendstoUniformlyOn_empty
@@ -901,7 +908,7 @@ theorem IsWeaklyHypoelliptic.exists_subseq_tendsto_contDiff {n : ℕ}
   choose R L hRL using fun p : ℕ × ℕ ↦
     ball_lipschitzBound_of_c_k_bound hP u hL1 (b p.1) (hb_sub p.1) p.2
   let f (p : ℕ × ℕ) (j : ℕ) := ContDiffCompactMap.mkOfContDiffOn p.2 (b p.1).closedBall
-    ((contDiffOn_of_infty (u j).1.2 p.2).mono (hb_sub p.1))
+    ((contDiffOn_of_infty (u j).val.property p.2).mono (hb_sub p.1))
   obtain ⟨gLim, _, φ, hφ, hgLim⟩ := (isCompact_univ_pi fun p : ℕ × ℕ ↦
     ContDiffCompactMap.isCompact_lipschitzBall p.2 (b p.1).closedBall E (R p) (L p)).isSeqCompact
     (x := fun j p ↦ f p j) fun j p _ ↦ hRL p j
@@ -912,9 +919,9 @@ theorem IsWeaklyHypoelliptic.exists_subseq_tendsto_contDiff {n : ℕ}
       ((tendsto_eval_of_tendsto (hg_conv i k) ⟨x, hi⟩).congr fun _ ↦ rfl)
       ((tendsto_eval_of_tendsto (hg_conv j l) ⟨x, hj⟩).congr fun _ ↦ rfl)
   have hconv (k : ℕ) (K : Set (EuclideanSpace ℝ (Fin n))) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-      TendstoUniformlyOn (fun j x ↦ iteratedFDeriv ℝ k (u (φ j)).1.1 x)
+      TendstoUniformlyOn (fun j x ↦ iteratedFDeriv ℝ k (u (φ j)).val.val x)
         (iteratedFDeriv ℝ k v) atTop K :=
-    tendstoUniformlyOn_of_ball_tendsto (fun j ↦ (u j).1) φ b hb_sub hb_cov
+    tendstoUniformlyOn_of_ball_tendsto (fun j ↦ (u j).val) φ b hb_sub hb_cov
       (fun i k ↦ gLim (i, k)) hg_conv hv_smooth hv_eq k hK hKΩ
   exact ⟨φ, ⟨⟨v, hv_smooth⟩, apply_eq_zero_of_tendstoUniformlyOn_zero u φ hv_smooth (hconv 0)⟩,
     hφ, hconv⟩

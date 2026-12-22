@@ -52,6 +52,12 @@ continuous-quantile sandwich transfer for generalized inverses.
   `Asymptotics.HasSecondOrderRegularVariation.eventually_uniform_bound`,
   `Asymptotics.HasSecondOrderRegularVariation.inv_of_sandwich`: de Haan–Ferreira uniform bound
   and generalized-inverse sandwich transfer.
+
+## References
+
+* Souad Benchaira, Djamel Meraghni, Abdelhakim Necir, *Tail product-limit process for truncated
+  data with application to extreme value index estimation*, arXiv:1507.01548 (2015) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

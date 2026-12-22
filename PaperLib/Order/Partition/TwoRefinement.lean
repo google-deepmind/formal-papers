@@ -488,59 +488,60 @@ variable (G : Finpartition s)
 /-- Construct a 2-refinement of `G` by replacing each block `B ∈ S ∩ G.parts` by a chosen
 2-block partition `P B` of `B` and leaving all blocks outside `S` intact. -/
 def twoRefinementOfSplittings (S : Finset (Finset α))
-    (P : ∀ B : S, {Q : Finpartition B.1 // #Q.parts = 2}) : Finpartition s :=
-  G.bind fun B _ ↦ if hBS : B ∈ S then (P ⟨B, hBS⟩).1 else ⊤
+    (P : ∀ B : S, {Q : Finpartition B.val // #Q.parts = 2}) : Finpartition s :=
+  G.bind fun B _ ↦ if hBS : B ∈ S then (P ⟨B, hBS⟩).val else ⊤
 
 theorem twoRefinementOfSplittings_def (S : Finset (Finset α))
-    (P : ∀ B : S, {Q : Finpartition B.1 // #Q.parts = 2}) : G.twoRefinementOfSplittings S P =
-      G.bind fun B _ ↦ if hBS : B ∈ S then (P ⟨B, hBS⟩).1 else ⊤ := rfl
+    (P : ∀ B : S, {Q : Finpartition B.val // #Q.parts = 2}) : G.twoRefinementOfSplittings S P =
+      G.bind fun B _ ↦ if hBS : B ∈ S then (P ⟨B, hBS⟩).val else ⊤ := rfl
 
 theorem twoRefinementOfSplittings_le (S : Finset (Finset α))
-    (P : ∀ B : S, {Q : Finpartition B.1 // #Q.parts = 2}) :
+    (P : ∀ B : S, {Q : Finpartition B.val // #Q.parts = 2}) :
     G.twoRefinementOfSplittings S P ≤ G := G.bind_le _
 
 theorem restrictPart_twoRefinementOfSplittings (S : Finset (Finset α))
-    (P : ∀ B : S, {Q : Finpartition B.1 // #Q.parts = 2}) {B : Finset α} (hB : B ∈ G.parts) :
+    (P : ∀ B : S, {Q : Finpartition B.val // #Q.parts = 2}) {B : Finset α} (hB : B ∈ G.parts) :
     (G.twoRefinementOfSplittings S P).restrictPart (G.twoRefinementOfSplittings_le S P) hB =
-      if hBS : B ∈ S then (P ⟨B, hBS⟩).1 else ⊤ := by
+      if hBS : B ∈ S then (P ⟨B, hBS⟩).val else ⊤ := by
   rw [restrictPart_eq_restrict, twoRefinementOfSplittings_def, restrict_bind hB]
 
 theorem subparts_twoRefinementOfSplittings_of_mem {S : Finset (Finset α)}
-    (P : ∀ B : S, {Q : Finpartition B.1 // #Q.parts = 2}) {B : Finset α}
+    (P : ∀ B : S, {Q : Finpartition B.val // #Q.parts = 2}) {B : Finset α}
     (hBG : B ∈ G.parts) (hBS : B ∈ S) :
-    (G.twoRefinementOfSplittings S P).subparts B = (P ⟨B, hBS⟩).1.parts := by
+    (G.twoRefinementOfSplittings S P).subparts B = (P ⟨B, hBS⟩).val.parts := by
   simpa only [parts_restrictPart, hBS, ↓reduceDIte] using
     congrArg Finpartition.parts (restrictPart_twoRefinementOfSplittings G S P hBG)
 
 theorem subparts_twoRefinementOfSplittings_of_notMem {S : Finset (Finset α)}
-    (P : ∀ B : S, {Q : Finpartition B.1 // #Q.parts = 2}) {B : Finset α}
+    (P : ∀ B : S, {Q : Finpartition B.val // #Q.parts = 2}) {B : Finset α}
     (hBG : B ∈ G.parts) (hBS : B ∉ S) :
     (G.twoRefinementOfSplittings S P).subparts B = {B} := by
   simpa only [parts_restrictPart, hBS, ↓reduceDIte, parts_top (G.ne_empty hBG)] using
     congrArg Finpartition.parts (restrictPart_twoRefinementOfSplittings G S P hBG)
 
 theorem isTwoRefinement_twoRefinementOfSplittings (S : Finset (Finset α))
-    (P : ∀ B : S, {Q : Finpartition B.1 // #Q.parts = 2}) :
+    (P : ∀ B : S, {Q : Finpartition B.val // #Q.parts = 2}) :
     (G.twoRefinementOfSplittings S P).IsTwoRefinement G := by
   refine ⟨G.twoRefinementOfSplittings_le S P, fun B hBG ↦ ?_⟩
   by_cases hBS : B ∈ S
-  · rw [subpartCount_def, subparts_twoRefinementOfSplittings_of_mem G P hBG hBS, (P ⟨B, hBS⟩).2]
+  · rw [subpartCount_def, subparts_twoRefinementOfSplittings_of_mem G P hBG hBS,
+      (P ⟨B, hBS⟩).property]
   · rw [subpartCount_def, subparts_twoRefinementOfSplittings_of_notMem G P hBG hBS, card_singleton]
     omega
 
 theorem splitParts_twoRefinementOfSplittings {S : Finset (Finset α)} (hS : S ⊆ G.parts)
-    (P : ∀ B : S, {Q : Finpartition B.1 // #Q.parts = 2}) :
+    (P : ∀ B : S, {Q : Finpartition B.val // #Q.parts = 2}) :
     (G.twoRefinementOfSplittings S P).splitParts G = S := by
   ext B; rw [mem_splitParts_iff]
   refine ⟨fun ⟨hBG, h2⟩ ↦ ?_, fun hBS ↦ ⟨hS hBS, by
     rw [subpartCount_def, subparts_twoRefinementOfSplittings_of_mem G P (hS hBS) hBS,
-      (P ⟨B, hBS⟩).2]⟩⟩
+      (P ⟨B, hBS⟩).property]⟩⟩
   by_contra hBS
   rw [subpartCount_def, subparts_twoRefinementOfSplittings_of_notMem G P hBG hBS,
     card_singleton] at h2; omega
 
 theorem mem_twoRefinementsWithSplit_twoRefinementOfSplittings {S : Finset (Finset α)}
-    (hS : S ⊆ G.parts) (P : ∀ B : S, {Q : Finpartition B.1 // #Q.parts = 2}) :
+    (hS : S ⊆ G.parts) (P : ∀ B : S, {Q : Finpartition B.val // #Q.parts = 2}) :
     G.twoRefinementOfSplittings S P ∈ G.twoRefinementsWithSplit S :=
   mem_twoRefinementsWithSplit_iff.mpr
     ⟨isTwoRefinement_twoRefinementOfSplittings G S P, splitParts_twoRefinementOfSplittings G hS P⟩
@@ -548,36 +549,37 @@ theorem mem_twoRefinementsWithSplit_twoRefinementOfSplittings {S : Finset (Finse
 /-- Bundled equivalence between 2-refinements `F` of `G` with split-block set `S ⊆ G.parts` and
 families of 2-block partitions `P B` (`B ∈ S`). -/
 def twoRefinementsWithSplitEquiv {S : Finset (Finset α)} (hS : S ⊆ G.parts) :
-    {F // F ∈ G.twoRefinementsWithSplit S} ≃ ∀ B : S, {P : Finpartition B.1 // #P.parts = 2} where
-  toFun F B := have hF := mem_twoRefinementsWithSplit_iff.mp F.2
-    ⟨F.1.restrictPart hF.1.le (hS B.2), by
+    {F // F ∈ G.twoRefinementsWithSplit S} ≃ ∀ B : S, {P : Finpartition B.val // #P.parts = 2} where
+  toFun F B := have hF := mem_twoRefinementsWithSplit_iff.mp F.property
+    ⟨F.val.restrictPart hF.1.le (hS B.property), by
       rw [card_parts_restrictPart]
-      exact (mem_splitParts_iff.mp (by rw [hF.2]; exact B.2 : B.1 ∈ F.1.splitParts G)).2⟩
+      exact (mem_splitParts_iff.mp (by rw [hF.2]; exact B.property : B.val ∈ F.val.splitParts G)).2⟩
   invFun P := ⟨G.twoRefinementOfSplittings S P,
     mem_twoRefinementsWithSplit_twoRefinementOfSplittings G hS P⟩
   left_inv F := Subtype.ext <| by
-    have hF := mem_twoRefinementsWithSplit_iff.mp F.2
+    have hF := mem_twoRefinementsWithSplit_iff.mp F.property
     dsimp only; rw [twoRefinementOfSplittings_def]; conv_rhs => rw [← bind_restrict hF.1.le]
     congr 1; funext B hBG
     by_cases hBS : B ∈ S
     · simp only [hBS, ↓reduceDIte, restrictPart_eq_restrict]
-    · simp only [hBS, ↓reduceDIte]; rw [← restrictPart_eq_restrict F.1 hF.1.le hBG]; ext C
-      have h1 : F.1.subpartCount B = 1 :=
+    · simp only [hBS, ↓reduceDIte]; rw [← restrictPart_eq_restrict F.val hF.1.le hBG]; ext C
+      have h1 : F.val.subpartCount B = 1 :=
         (hF.1.subpartCount_eq_one_or_two hBG).resolve_right fun h2 ↦
-          (hF.2.symm ▸ hBS : B ∉ F.1.splitParts G) (mem_splitParts_iff.mpr ⟨hBG, h2⟩)
+          (hF.2.symm ▸ hBS : B ∉ F.val.splitParts G) (mem_splitParts_iff.mpr ⟨hBG, h2⟩)
       rw [parts_restrictPart, subparts_eq_singleton_of_subpartCount_eq_one hF.1.le hBG h1,
         parts_top (G.ne_empty hBG)]
   right_inv P := funext fun B ↦ Subtype.ext <| by
-    simpa only [B.2, ↓reduceDIte] using restrictPart_twoRefinementOfSplittings G S P (hS B.2)
+    simpa only [B.property, ↓reduceDIte] using restrictPart_twoRefinementOfSplittings G S P
+        (hS B.property)
 
 @[simp, grind =] theorem twoRefinementsWithSplitEquiv_apply {S : Finset (Finset α)}
     (hS : S ⊆ G.parts) (F : {F // F ∈ G.twoRefinementsWithSplit S}) (B : S) :
-    (G.twoRefinementsWithSplitEquiv hS F B).1 =
-      F.1.restrictPart (mem_twoRefinementsWithSplit_iff.mp F.2).1.le (hS B.2) := rfl
+    (G.twoRefinementsWithSplitEquiv hS F B).val =
+      F.val.restrictPart (mem_twoRefinementsWithSplit_iff.mp F.property).1.le (hS B.property) := rfl
 
 @[simp, grind =] theorem twoRefinementsWithSplitEquiv_symm_apply {S : Finset (Finset α)}
-    (hS : S ⊆ G.parts) (P : ∀ B : S, {Q : Finpartition B.1 // #Q.parts = 2}) :
-    ((G.twoRefinementsWithSplitEquiv hS).symm P).1 = G.twoRefinementOfSplittings S P := rfl
+    (hS : S ⊆ G.parts) (P : ∀ B : S, {Q : Finpartition B.val // #Q.parts = 2}) :
+    ((G.twoRefinementsWithSplitEquiv hS).symm P).val = G.twoRefinementOfSplittings S P := rfl
 
 /-- The number of 2-refinements of `G` splitting precisely `S ⊆ G.parts` equals
 `∏ B ∈ S, #(twoBlockPartitions B)`. -/
@@ -592,14 +594,15 @@ def coversAtEquivTwoBlockPartitions {B : Finset α} (hB : B ∈ G.parts) :
     {F // F ∈ G.coversAt B} ≃ {P : Finpartition B // #P.parts = 2} :=
   (G.twoRefinementsWithSplitEquiv (singleton_subset_iff.mpr hB)).trans
     { toFun := fun f ↦ f ⟨B, mem_singleton_self B⟩
-      invFun := fun P C ↦ ⟨P.1.copy (mem_singleton.mp C.2).symm, by rw [copy_parts]; exact P.2⟩
+      invFun := fun P C ↦ ⟨P.val.copy
+          (mem_singleton.mp C.property).symm, by rw [copy_parts]; exact P.property⟩
       left_inv := fun f ↦ funext fun ⟨C, hC⟩ ↦ by
         obtain rfl : C = B := mem_singleton.mp hC; exact Subtype.ext (by ext; simp)
       right_inv := fun P ↦ Subtype.ext (by ext; simp) }
 
 @[simp, grind =] theorem coversAtEquivTwoBlockPartitions_apply {B : Finset α} (hB : B ∈ G.parts)
-    (F : {F // F ∈ G.coversAt B}) : (G.coversAtEquivTwoBlockPartitions hB F).1 =
-      F.1.restrictPart (mem_coversAt_iff.mp F.2).1.le hB := rfl
+    (F : {F // F ∈ G.coversAt B}) : (G.coversAtEquivTwoBlockPartitions hB F).val =
+      F.val.restrictPart (mem_coversAt_iff.mp F.property).1.le hB := rfl
 
 theorem card_coversAt {B : Finset α} (hB : B ∈ G.parts) :
     #(G.coversAt B) = #(twoBlockPartitions B) := by
@@ -612,15 +615,15 @@ variable (F G : Finpartition s) (h : F.IsTwoRefinement G) {B : Finset α} (hB : 
 def splitOneBlock : Finpartition s :=
   ((G.coversAtEquivTwoBlockPartitions (splitParts_subset_parts F G hB)).symm
     ⟨F.restrictPart h.le (splitParts_subset_parts F G hB), by
-      rw [card_parts_restrictPart]; exact (mem_splitParts_iff.mp hB).2⟩).1
+      rw [card_parts_restrictPart]; exact (mem_splitParts_iff.mp hB).2⟩).val
 
 theorem splitOneBlock_def : F.splitOneBlock G h hB =
     ((G.coversAtEquivTwoBlockPartitions (splitParts_subset_parts F G hB)).symm
       ⟨F.restrictPart h.le (splitParts_subset_parts F G hB), by
-        rw [card_parts_restrictPart]; exact (mem_splitParts_iff.mp hB).2⟩).1 := rfl
+        rw [card_parts_restrictPart]; exact (mem_splitParts_iff.mp hB).2⟩).val := rfl
 
 theorem mem_coversAt_splitOneBlock : F.splitOneBlock G h hB ∈ G.coversAt B :=
-  ((G.coversAtEquivTwoBlockPartitions (splitParts_subset_parts F G hB)).symm _).2
+  ((G.coversAtEquivTwoBlockPartitions (splitParts_subset_parts F G hB)).symm _).property
 
 theorem subparts_splitOneBlock_self : (F.splitOneBlock G h hB).subparts B = F.subparts B := by
   rw [splitOneBlock_def]
@@ -628,7 +631,7 @@ theorem subparts_splitOneBlock_self : (F.splitOneBlock G h hB).subparts B = F.su
     ⟨F.restrictPart h.le (splitParts_subset_parts F G hB), by
       rw [card_parts_restrictPart]; exact (mem_splitParts_iff.mp hB).2⟩
   simpa only [coversAtEquivTwoBlockPartitions_apply, parts_restrictPart] using
-    congrArg (fun x ↦ x.1.parts) h1
+    congrArg (fun x ↦ x.val.parts) h1
 
 theorem splitOneBlock_le : F.splitOneBlock G h hB ≤ G :=
   (mem_coversAt_iff.mp (mem_coversAt_splitOneBlock F G h hB)).1.le
@@ -772,24 +775,25 @@ pairings `M : Finpartition W` (`M.IsPairing`). -/
 def twoCoarseningsWithMergedEquiv (F : Finpartition s) {W : Finset (Finset α)}
     (hW : W ⊆ F.parts) :
     {G // G ∈ F.twoCoarseningsWithMerged W} ≃ {M : Finpartition W // M.IsPairing} where
-  toFun G := let hG := mem_twoCoarseningsWithMerged_iff.mp G.2
+  toFun G := let hG := mem_twoCoarseningsWithMerged_iff.mp G.property
     ⟨inducedPairing hG.1 hG.2, isPairing_inducedPairing hG.1 hG.2⟩
-  invFun M := ⟨F.twoCoarseningOfPairing hW M.1, mem_twoCoarseningsWithMerged_iff.mpr
-    ⟨isTwoRefinement_twoCoarseningOfPairing F hW M.2,
-      mergedParts_twoCoarseningOfPairing F hW M.2⟩⟩
+  invFun M := ⟨F.twoCoarseningOfPairing hW M.val, mem_twoCoarseningsWithMerged_iff.mpr
+    ⟨isTwoRefinement_twoCoarseningOfPairing F hW M.property,
+      mergedParts_twoCoarseningOfPairing F hW M.property⟩⟩
   left_inv G := Subtype.ext <| twoCoarseningOfPairing_inducedPairing hW
-    (mem_twoCoarseningsWithMerged_iff.mp G.2).1 (mem_twoCoarseningsWithMerged_iff.mp G.2).2
-  right_inv M := Subtype.ext <| inducedPairing_twoCoarseningOfPairing F hW M.2
+    (mem_twoCoarseningsWithMerged_iff.mp G.property).1
+        (mem_twoCoarseningsWithMerged_iff.mp G.property).2
+  right_inv M := Subtype.ext <| inducedPairing_twoCoarseningOfPairing F hW M.property
 
 @[simp, grind =] theorem twoCoarseningsWithMergedEquiv_apply (F : Finpartition s)
     {W : Finset (Finset α)} (hW : W ⊆ F.parts) (G : {G // G ∈ F.twoCoarseningsWithMerged W}) :
-    (F.twoCoarseningsWithMergedEquiv hW G).1 =
-      inducedPairing (mem_twoCoarseningsWithMerged_iff.mp G.2).1
-        (mem_twoCoarseningsWithMerged_iff.mp G.2).2 := rfl
+    (F.twoCoarseningsWithMergedEquiv hW G).val =
+      inducedPairing (mem_twoCoarseningsWithMerged_iff.mp G.property).1
+        (mem_twoCoarseningsWithMerged_iff.mp G.property).2 := rfl
 
 @[simp, grind =] theorem twoCoarseningsWithMergedEquiv_symm_apply (F : Finpartition s)
     {W : Finset (Finset α)} (hW : W ⊆ F.parts) (M : {M : Finpartition W // M.IsPairing}) :
-    ((F.twoCoarseningsWithMergedEquiv hW).symm M).1 = F.twoCoarseningOfPairing hW M.1 := rfl
+    ((F.twoCoarseningsWithMergedEquiv hW).symm M).val = F.twoCoarseningOfPairing hW M.val := rfl
 
 end Bijections
 
@@ -899,14 +903,14 @@ theorem mu_bot_div_mu_bot_eq_prod_splitOneBlock {𝕜 : Type*} [Field 𝕜] [Cha
     {F G : Finpartition s} (h : F.IsTwoRefinement G) :
     IncidenceAlgebra.mu 𝕜 ⊥ F / IncidenceAlgebra.mu 𝕜 ⊥ G =
       ∏ B ∈ (F.splitParts G).attach,
-        (IncidenceAlgebra.mu 𝕜 ⊥ (F.splitOneBlock G h B.2) / IncidenceAlgebra.mu 𝕜 ⊥ G) := by
+        (IncidenceAlgebra.mu 𝕜 ⊥ (F.splitOneBlock G h B.property) / IncidenceAlgebra.mu 𝕜 ⊥ G) := by
   have hfac (B : F.splitParts G) :
-      IncidenceAlgebra.mu 𝕜 ⊥ (F.splitOneBlock G h B.2) / IncidenceAlgebra.mu 𝕜 ⊥ G =
-        (-1 : 𝕜) * ((∏ A ∈ F.subparts B.1, ((#A - 1).factorial : 𝕜)) /
-          ((#B.1 - 1).factorial : 𝕜)) := by
-    obtain ⟨h2, hsp⟩ := mem_coversAt_iff.mp (mem_coversAt_splitOneBlock F G h B.2)
+      IncidenceAlgebra.mu 𝕜 ⊥ (F.splitOneBlock G h B.property) / IncidenceAlgebra.mu 𝕜 ⊥ G =
+        (-1 : 𝕜) * ((∏ A ∈ F.subparts B.val, ((#A - 1).factorial : 𝕜)) /
+          ((#B.val - 1).factorial : 𝕜)) := by
+    obtain ⟨h2, hsp⟩ := mem_coversAt_iff.mp (mem_coversAt_splitOneBlock F G h B.property)
     rw [mu_bot_div_mu_bot_of_isTwoRefinement h2, hsp, card_singleton, pow_one, prod_singleton,
-      subparts_splitOneBlock_self F G h B.2]
+      subparts_splitOneBlock_self F G h B.property]
   rw [prod_congr rfl fun B _ ↦ hfac B, prod_mul_distrib, prod_const, card_attach,
     mu_bot_div_mu_bot_of_isTwoRefinement h]
   exact congrArg _ (prod_attach (F.splitParts G) fun B ↦
@@ -1127,7 +1131,7 @@ theorem exists_twoRefinementsWithSplitEquiv_fin_three :
           (⊤ : Finpartition (univ : Finset (Fin 3))).parts := by
         rw [parts_top (univ_nonempty (α := Fin 3)).ne_empty]
       #(((⊤ : Finpartition (univ : Finset (Fin 3))).twoRefinementsWithSplitEquiv hS F
-        ⟨univ, mem_singleton_self _⟩).1.parts) = 2 := by
+        ⟨univ, mem_singleton_self _⟩).val.parts) = 2 := by
   have huniv : (univ : Finset (Fin 3)) ≠ ∅ := (univ_nonempty (α := Fin 3)).ne_empty
   have hmem : pair01Fin3 ∈
       (⊤ : Finpartition (univ : Finset (Fin 3))).twoRefinementsWithSplit {univ} := by
@@ -1146,7 +1150,7 @@ theorem exists_twoCoarseningsWithMergedEquiv_fin_four :
         (⊥ : Finpartition (univ : Finset (Fin 4))).parts},
       let M := (⊥ : Finpartition (univ : Finset (Fin 4))).twoCoarseningsWithMergedEquiv
         Subset.rfl G
-      M.1.IsPairing ∧ #M.1.parts = 2 := by
+      M.val.IsPairing ∧ #M.val.parts = 2 := by
   obtain ⟨G, h2, -, _, hm⟩ := exists_isTwoRefinement_not_covBy_fin_four
   have hW : (⊥ : Finpartition (univ : Finset (Fin 4))).mergedParts G =
       (⊥ : Finpartition (univ : Finset (Fin 4))).parts :=
@@ -1156,9 +1160,9 @@ theorem exists_twoCoarseningsWithMergedEquiv_fin_four :
       (⊥ : Finpartition (univ : Finset (Fin 4))).parts :=
     mem_twoCoarseningsWithMerged_iff.mpr ⟨h2, hW⟩
   refine ⟨⟨G, hGmem⟩, ((⊥ : Finpartition (univ : Finset (Fin 4))).twoCoarseningsWithMergedEquiv
-    Subset.rfl ⟨G, hGmem⟩).2, ?_⟩
+    Subset.rfl ⟨G, hGmem⟩).property, ?_⟩
   have hcard := ((⊥ : Finpartition (univ : Finset (Fin 4))).twoCoarseningsWithMergedEquiv
-    Subset.rfl ⟨G, hGmem⟩).2.card_eq_two_mul
+    Subset.rfl ⟨G, hGmem⟩).property.card_eq_two_mul
   rw [card_bot, card_univ, Fintype.card_fin] at hcard; omega
 
 /-- Concrete Möbius ratio witness on `Fin 3`: for `F = {{0, 1}, {2}} ⋖ ⊤`,

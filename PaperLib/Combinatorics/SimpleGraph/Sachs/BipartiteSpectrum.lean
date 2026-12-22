@@ -51,6 +51,8 @@ and `C₄ ⊕ K₁`.
 * D. M. Cvetković, M. Doob, and H. Sachs, *Spectra of Graphs: Theory and Applications*,
   Academic Press, 1980.
 * R. B. Bapat, *Graphs and Matrices*, 2nd ed., Universitext, Springer, 2014.
+* Michal Jablonowski, *Squarefree Matrix Formulas for the CWR Invariant of Alternating Knots and
+  Links*, arXiv:2608.06372 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -395,9 +397,9 @@ theorem not_isBipartite_completeGraph_three_sum_bot_one :
   have f01 : (f 0 : ℕ) ≠ f 1 := by exact Fin.val_ne_of_ne (f.valid (by decide))
   have f12 : (f 1 : ℕ) ≠ f 2 := by exact Fin.val_ne_of_ne (f.valid (by decide))
   have f20 : (f 2 : ℕ) ≠ f 0 := by exact Fin.val_ne_of_ne (f.valid (by decide))
-  have h0 : (f 0 : ℕ) < 2 := (f 0).2
-  have h1 : (f 1 : ℕ) < 2 := (f 1).2
-  have h2 : (f 2 : ℕ) < 2 := (f 2).2
+  have h0 : (f 0 : ℕ) < 2 := (f 0).isLt
+  have h1 : (f 1 : ℕ) < 2 := (f 1).isLt
+  have h2 : (f 2 : ℕ) < 2 := (f 2).isLt
   omega
 
 /-- On `K₃ ⊕ K₁`, `cycleCount 3 = 1`. -/

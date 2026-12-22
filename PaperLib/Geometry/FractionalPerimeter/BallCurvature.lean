@@ -29,6 +29,11 @@ when `1 ≤ s` (`not_hasFractionalMeanCurvatureAt_unitBall_of_one_le`).
   `0 < r`).
 * `TauCeti.PDE.not_hasFractionalMeanCurvatureAt_unitBall_of_one_le`: divergence of the
   truncated principal-value integral on the unit ball when `1 ≤ s`.
+
+## References
+
+* Vesa Julin, Giampiero Palatucci, *A counterexample to the fractional Michael-Simon
+  inequality*, arXiv:2610.27973 (2026) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section

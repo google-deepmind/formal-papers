@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Asymptotics.ORegular.Equivalences
 public import PaperLib.Analysis.Asymptotics.RegularVariation
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -10,15 +11,18 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 # O-Regular Variation, Almost Decreasing Functions, and Subexponential Densities
 
 Develops three classical heavy-tailed function classes on $\mathbb{R}$ complementing Karamata's
-regular variation theory (`PaperLib.Analysis.Asymptotics.RegularVariation`):
+regular variation theory (`PaperLib.Analysis.Asymptotics.RegularVariation`) and building on
+`PaperLib.Analysis.Asymptotics.ORegular.Basic` and
+`PaperLib.Analysis.Asymptotics.ORegular.Equivalences`:
 1. **Almost decreasing functions** (`Asymptotics.IsAlmostDecreasing`, class $\mathcal{AD}$):
    non-negativity on $(0, \infty)$ with $f(x) \ge c \, f(y)$ for large $y \ge x > 0$, closure under
    scaling and asymptotic equivalence, and inclusion of measurable regularly varying functions of
    negative index via Potter's bound.
 2. **O-regularly varying functions** (`Asymptotics.IsORegularlyVarying`, Avakumović–Karamata class
-   $\mathcal{OR}$): extended-real ratio bounds $0 < \liminf_{x \to \infty} f(\lambda x)/f(x) \le
-   \limsup_{x \to \infty} f(\lambda x)/f(x) < \infty$ for all $\lambda \ge 1$, equivalence with
-   eventual positive two-sided ratio bounds, algebraic closure, and uniform ratio bounds for
+   $\mathcal{OR}$): factored onto `Asymptotics.HasFiniteORegularIndices` ($f(x) > 0$ eventually and
+   $0 < f_*(\lambda) \le f^*(\lambda) < \infty$ for all $\lambda \ge 1$, equivalent to
+   `Asymptotics.IsORegular` and `Asymptotics.IsORegularAllRatios` for Borel measurable functions),
+   together with eventual two-sided ratio bounds, algebraic closure, and uniform ratio bounds for
    monotone functions.
 3. **Subexponential densities** (`Asymptotics.IsSubexponentialDensity`, Klüppelberg's class
    $\mathcal{S}d$): integrable densities on $(0, \infty)$ satisfying long-tailed shift invariance
@@ -29,16 +33,27 @@ regular variation theory (`PaperLib.Analysis.Asymptotics.RegularVariation`):
 ## Main declarations
 
 - `Asymptotics.IsAlmostDecreasing`, `Asymptotics.IsRegularlyVarying.isAlmostDecreasing`
-- `Asymptotics.IsORegularlyVarying`, `Asymptotics.isORegularlyVarying_iff_eventually`,
+- `Asymptotics.IsORegularlyVarying`,
+  `Asymptotics.isORegularlyVarying_iff_hasFiniteORegularIndices`,
+  `Asymptotics.IsORegular.isORegularlyVarying`,
+  `Asymptotics.IsORegularAllRatios.isORegularlyVarying`,
+  `Asymptotics.isORegular_iff_isORegularlyVarying`,
+  `Asymptotics.isORegularAllRatios_iff_isORegularlyVarying`,
+  `Asymptotics.isORegularlyVarying_iff_eventually`,
   `Asymptotics.IsRegularlyVarying.isORegularlyVarying`,
   `Asymptotics.IsORegularlyVarying.exists_monotoneOn_ratio_bounds`,
   `Asymptotics.IsAlmostDecreasing.exists_upper_bound_Icc_of_rpow_mul_isORegularlyVarying`
 - `Asymptotics.IsSubexponentialDensity`, `Asymptotics.IsSubexponentialDensity.setIntegral_pos`,
   `Asymptotics.isSubexponentialDensity_shifted_inv_sq`,
   `Asymptotics.not_isSubexponentialDensity_exp_neg`
+
+## References
+
+* Hao Wu, Wei Xu, *Uniform Local Asymptotics for Lévy Processes with Subexponential Jumps*,
+  arXiv:2608.11637 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped Topology Asymptotics
@@ -50,6 +65,7 @@ namespace Asymptotics
 /-- A function $f : \mathbb{R} \to \mathbb{R}$ is **almost decreasing** ($\mathcal{AD}$) if
 $f(x) \ge 0$ for all $x > 0$ and there exist $c > 0$ and $x_0 > 0$ such that $c \, f(y) \le f(x)$
 whenever $y \ge x \ge x_0$. -/
+@[expose]
 def IsAlmostDecreasing (f : ℝ → ℝ) : Prop :=
   (∀ x > 0, 0 ≤ f x) ∧ ∃ c > 0, ∃ x₀ > 0, ∀ x ≥ x₀, ∀ y ≥ x, c * f y ≤ f x
 
@@ -133,33 +149,46 @@ theorem IsRegularlyVarying.isAlmostDecreasing {f : ℝ → ℝ} {ρ : ℝ}
 /-! ### 2. O-Regularly Varying Functions ($\mathcal{OR}$) -/
 
 /-- A function $f : \mathbb{R} \to \mathbb{R}$ is **O-regularly varying** at $+\infty$
-($\mathcal{OR}$) if $f(x) > 0$ eventually as $x \to +\infty$ and for all $\lambda \ge 1$,
-$0 < \liminf_{x \to \infty} f(\lambda x) / f(x) \le
-\limsup_{x \to \infty} f(\lambda x) / f(x) < \infty$ in $\overline{\mathbb{R}}$. -/
+($\mathcal{OR}$) if $f(x) > 0$ eventually as $x \to +\infty$ and
+$0 < f_*(\lambda) \le f^*(\lambda) < \infty$ for all $\lambda \ge 1$. Factored onto
+`Asymptotics.HasFiniteORegularIndices` from `PaperLib.Analysis.Asymptotics.ORegular.Equivalences`,
+which is equivalent to `Asymptotics.IsORegular` (`PaperLib.Analysis.Asymptotics.ORegular.Basic`)
+and `Asymptotics.IsORegularAllRatios` for Borel measurable functions. -/
+@[expose]
 def IsORegularlyVarying (f : ℝ → ℝ) : Prop :=
-  (∀ᶠ x in atTop, 0 < f x) ∧ ∀ lam ≥ (1 : ℝ),
-    (0 : EReal) < liminf (fun x ↦ ((f (lam * x) / f x : ℝ) : EReal)) atTop ∧
-      limsup (fun x ↦ ((f (lam * x) / f x : ℝ) : EReal)) atTop < ⊤
+  HasFiniteORegularIndices f
 
-@[simp, grind =]
-lemma isORegularlyVarying_iff {f : ℝ → ℝ} :
-    IsORegularlyVarying f ↔
-      (∀ᶠ x in atTop, 0 < f x) ∧ ∀ lam ≥ (1 : ℝ),
-        (0 : EReal) < liminf (fun x ↦ ((f (lam * x) / f x : ℝ) : EReal)) atTop ∧
-          limsup (fun x ↦ ((f (lam * x) / f x : ℝ) : EReal)) atTop < ⊤ := Iff.rfl
+lemma isORegularlyVarying_iff_hasFiniteORegularIndices {f : ℝ → ℝ} :
+    IsORegularlyVarying f ↔ HasFiniteORegularIndices f := Iff.rfl
 
-lemma isORegularlyVarying_def (f : ℝ → ℝ) :
-    IsORegularlyVarying f =
-      ((∀ᶠ x in atTop, 0 < f x) ∧ ∀ lam ≥ (1 : ℝ),
-        (0 : EReal) < liminf (fun x ↦ ((f (lam * x) / f x : ℝ) : EReal)) atTop ∧
-          limsup (fun x ↦ ((f (lam * x) / f x : ℝ) : EReal)) atTop < ⊤) := rfl
+/-- Every function satisfying `IsORegular` satisfies `IsORegularlyVarying`. -/
+theorem IsORegular.isORegularlyVarying {f : ℝ → ℝ} (hf : IsORegular f) :
+    IsORegularlyVarying f :=
+  hf.hasFiniteORegularIndices
+
+/-- Every function satisfying `IsORegularAllRatios` satisfies `IsORegularlyVarying`. -/
+theorem IsORegularAllRatios.isORegularlyVarying {f : ℝ → ℝ} (hf : IsORegularAllRatios f) :
+    IsORegularlyVarying f :=
+  (isORegular_iff_isORegularAllRatios.mpr hf).hasFiniteORegularIndices
+
+/-- Equivalence between `IsORegular f` and `IsORegularlyVarying f` for Borel measurable $f$. -/
+theorem isORegular_iff_isORegularlyVarying {f : ℝ → ℝ} (hf : Measurable f) :
+    IsORegular f ↔ IsORegularlyVarying f :=
+  isORegular_iff_hasFiniteORegularIndices hf
+
+/-- Equivalence between `IsORegularAllRatios f` and `IsORegularlyVarying f` for Borel
+measurable $f$. -/
+theorem isORegularAllRatios_iff_isORegularlyVarying {f : ℝ → ℝ} (hf : Measurable f) :
+    IsORegularAllRatios f ↔ IsORegularlyVarying f :=
+  isORegular_iff_isORegularAllRatios.symm.trans (isORegular_iff_hasFiniteORegularIndices hf)
 
 lemma IsORegularlyVarying.eventually_pos {f : ℝ → ℝ} (hf : IsORegularlyVarying f) :
-    ∀ᶠ x in atTop, 0 < f x := hf.1
+    ∀ᶠ x in atTop, 0 < f x :=
+  (hasFiniteORegularIndices_iff.mp hf).1
 
 lemma IsORegularlyVarying.eventually_ne_zero {f : ℝ → ℝ} (hf : IsORegularlyVarying f) :
     ∀ᶠ x in atTop, f x ≠ 0 :=
-  hf.1.mono fun _ hx ↦ hx.ne'
+  hf.eventually_pos.mono fun _ hx ↦ hx.ne'
 
 /-- Eventual two-sided positive ratio characterization of `IsORegularlyVarying`. -/
 theorem isORegularlyVarying_iff_eventually {f : ℝ → ℝ} :
@@ -167,25 +196,46 @@ theorem isORegularlyVarying_iff_eventually {f : ℝ → ℝ} :
       (∀ᶠ x in atTop, 0 < f x) ∧ ∀ lam ≥ (1 : ℝ),
         (∃ c > 0, ∀ᶠ x in atTop, c ≤ f (lam * x) / f x) ∧
           (∃ C > 0, ∀ᶠ x in atTop, f (lam * x) / f x ≤ C) := by
-  refine ⟨fun ⟨hpos, hlim⟩ ↦ ⟨hpos, fun lam hlam ↦ ?_⟩,
-    fun ⟨hpos, hev⟩ ↦ ⟨hpos, fun lam hlam ↦ ?_⟩⟩
-  · obtain ⟨hli, hls⟩ := hlim lam hlam
+  rw [IsORegularlyVarying, hasFiniteORegularIndices_iff]
+  refine and_congr_right fun _ ↦ forall₂_congr fun _ _ ↦ ?_
+  exact and_congr pos_oRegularLowerIndex_iff oRegularUpperIndex_lt_top_iff
+
+@[simp, grind =]
+lemma isORegularlyVarying_iff {f : ℝ → ℝ} :
+    IsORegularlyVarying f ↔
+      (∀ᶠ x in atTop, 0 < f x) ∧ ∀ lam ≥ (1 : ℝ),
+        (0 : EReal) < liminf (fun x ↦ ((f (lam * x) / f x : ℝ) : EReal)) atTop ∧
+          limsup (fun x ↦ ((f (lam * x) / f x : ℝ) : EReal)) atTop < ⊤ := by
+  rw [isORegularlyVarying_iff_eventually]
+  refine and_congr_right fun _ ↦ forall₂_congr fun lam _ ↦ ?_
+  constructor
+  · rintro ⟨⟨c, hc, hevc⟩, ⟨C, _, hevC⟩⟩
+    refine ⟨lt_of_lt_of_le (by exact_mod_cast hc : (0 : EReal) < c)
+      (le_liminf_of_le ⟨⊤, fun _ _ ↦ le_top⟩
+        (hevc.mono fun _ hx ↦ EReal.coe_le_coe_iff.mpr hx)),
+      lt_of_le_of_lt
+        (limsup_le_of_le ⟨⊥, fun _ _ ↦ bot_le⟩
+          (hevC.mono fun _ hx ↦ EReal.coe_le_coe_iff.mpr hx))
+        (EReal.coe_lt_top C)⟩
+  · rintro ⟨hli, hls⟩
     obtain ⟨c', hc'0, hc'lt⟩ := EReal.exists_between_coe_real hli
     obtain ⟨C', hls_lt, _⟩ := EReal.exists_between_coe_real hls
     have hc_pos : 0 < c' := by exact_mod_cast hc'0
     have hev_c : ∀ᶠ x in atTop, (c' : EReal) < ((f (lam * x) / f x : ℝ) : EReal) :=
       eventually_lt_of_lt_liminf hc'lt
     have hev_C : ∀ᶠ x in atTop, ((f (lam * x) / f x : ℝ) : EReal) < (max C' 1 : ℝ) :=
-      eventually_lt_of_limsup_lt (hls_lt.trans_le (EReal.coe_le_coe_iff.mpr (le_max_left C' 1)))
-    exact ⟨⟨c', hc_pos, hev_c.mono fun x hx ↦ (EReal.coe_lt_coe_iff.mp hx).le⟩,
+      eventually_lt_of_limsup_lt
+        (hls_lt.trans_le (EReal.coe_le_coe_iff.mpr (le_max_left C' 1)))
+    exact ⟨⟨c', hc_pos, hev_c.mono fun _ hx ↦ (EReal.coe_lt_coe_iff.mp hx).le⟩,
       ⟨max C' 1, lt_of_lt_of_le zero_lt_one (le_max_right C' 1),
-        hev_C.mono fun x hx ↦ (EReal.coe_lt_coe_iff.mp hx).le⟩⟩
-  · obtain ⟨⟨c, hc, hevc⟩, ⟨C, _, hevC⟩⟩ := hev lam hlam
-    refine ⟨lt_of_lt_of_le (by exact_mod_cast hc : (0 : EReal) < c)
-      (le_liminf_of_le ⟨⊤, fun _ _ ↦ le_top⟩ (hevc.mono fun _ hx ↦ EReal.coe_le_coe_iff.mpr hx)),
-      lt_of_le_of_lt
-        (limsup_le_of_le ⟨⊥, fun _ _ ↦ bot_le⟩ (hevC.mono fun _ hx ↦ EReal.coe_le_coe_iff.mpr hx))
-        (EReal.coe_lt_top C)⟩
+        hev_C.mono fun _ hx ↦ (EReal.coe_lt_coe_iff.mp hx).le⟩⟩
+
+lemma isORegularlyVarying_def (f : ℝ → ℝ) :
+    IsORegularlyVarying f =
+      ((∀ᶠ x in atTop, 0 < f x) ∧ ∀ lam ≥ (1 : ℝ),
+        (0 : EReal) < liminf (fun x ↦ ((f (lam * x) / f x : ℝ) : EReal)) atTop ∧
+          limsup (fun x ↦ ((f (lam * x) / f x : ℝ) : EReal)) atTop < ⊤) :=
+  propext isORegularlyVarying_iff
 
 lemma IsORegularlyVarying.exists_eventually_bounds {f : ℝ → ℝ} (hf : IsORegularlyVarying f)
     {lam : ℝ} (hlam : 1 ≤ lam) :
@@ -352,7 +402,7 @@ theorem IsORegularlyVarying.exists_monotoneOn_ratio_bounds {b : ℝ → ℝ}
 
 /-- Power functions $x \mapsto x^\rho$ are O-regularly varying for all $\rho \in \mathbb{R}$. -/
 theorem isORegularlyVarying_rpow (ρ : ℝ) : IsORegularlyVarying (fun x : ℝ ↦ x ^ ρ) :=
-  (isRegularlyVarying_rpow ρ).isORegularlyVarying
+  hasFiniteORegularIndices_rpow ρ
 
 /-- If $g \in \mathcal{AD}$ and $x \mapsto x^\alpha g(x)$ is O-regularly varying, then $g$ itself
 is O-regularly varying. -/
@@ -396,6 +446,7 @@ theorem IsAlmostDecreasing.exists_upper_bound_Icc_of_rpow_mul_isORegularlyVaryin
 $f(x) \ge 0$ on $[0, \infty)$, $f(x) > 0$ eventually as $x \to +\infty$,
 $\int_0^\infty f(z)\,dz < \infty$, $\int_0^x f(x - z) f(z)\,dz / f(x) \to 2 \int_0^\infty f(z)\,dz$,
 and $f(x + y) / f(x) \to 1$ as $x \to +\infty$ for all $y \in \mathbb{R}$. -/
+@[expose]
 def IsSubexponentialDensity (f : ℝ → ℝ) : Prop :=
   (∀ x ≥ 0, 0 ≤ f x) ∧ (∀ᶠ x in atTop, 0 < f x) ∧ IntegrableOn f (Ioi 0) volume ∧
     Tendsto (fun x ↦ (∫ z in (0 : ℝ)..x, f (x - z) * f z) / f x) atTop
@@ -448,16 +499,8 @@ theorem IsSubexponentialDensity.const_mul {f : ℝ → ℝ} (hf : IsSubexponenti
   · exact (hlong y).congr (fun _ ↦ (mul_div_mul_left _ _ ha.ne').symm)
 
 /-- `Real.exp` is not O-regularly varying. -/
-theorem not_isORegularlyVarying_exp : ¬ IsORegularlyVarying Real.exp := by
-  intro h
-  obtain ⟨_, C, _, hC⟩ := h.exists_eventually_bounds (by norm_num : (1 : ℝ) ≤ 2)
-  obtain ⟨x₀, hx₀⟩ := eventually_atTop.mp hC
-  let x := max x₀ (C + 1)
-  have h1 := hx₀ x (le_max_left _ _)
-  have h2 : Real.exp (2 * x) / Real.exp x = Real.exp x := by
-    rw [← Real.exp_sub]; ring_nf
-  rw [h2] at h1
-  linarith [Real.add_one_le_exp x, le_max_right x₀ (C + 1)]
+theorem not_isORegularlyVarying_exp : ¬ IsORegularlyVarying Real.exp :=
+  not_hasFiniteORegularIndices_exp
 
 /-- For $\beta > 0$, $x \mapsto (\max x 1)^{-\beta}$ is almost decreasing. -/
 theorem isAlmostDecreasing_max_rpow_neg {β : ℝ} (hβ : 0 < β) :

@@ -40,6 +40,11 @@ and unbounded nonnegative stopped Dynkin formulas under standard Lean axioms.
   `ProbabilityTheory.stopped_dynkin_of_nonneg`, `ProbabilityTheory.stopped_dynkin_dirac_of_nonneg`.
 * `ProbabilityTheory.poissonWalkRate`, `ProbabilityTheory.exists_poissonWalk_stopped_dynkin`,
   `ProbabilityTheory.boolFlipRate`, `ProbabilityTheory.isBoundedRateGenerator_boolFlipRate`.
+
+## References
+
+* Sanne van Kempen, Jaron Sanders, Fiona Sloothaak, Maarten G. Wolf, *Learning Adaptive SED for
+  heterogeneous load balancing*, arXiv:2609.06881 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,8 @@ structure IsBoundedRateGenerator (q : S → S → ℝ) (Λ : ℝ) : Prop where
 @[simp, grind =] lemma isBoundedRateGenerator_iff (q : S → S → ℝ) (Λ : ℝ) :
     IsBoundedRateGenerator q Λ ↔ 0 < Λ ∧ (∀ x, q x x = 0) ∧ (∀ x y, 0 ≤ q x y) ∧
       (∀ x, Summable (q x)) ∧ ∀ x, (∑' y, q x y) ≤ Λ :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.rate_pos, h.diag_zero, h.nonneg, h.summable_row, h.tsum_le⟩, fun h ↦ ⟨h.1, h.2.1,
+      h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩⟩
 
 /-- Total outgoing jump rate $\sum_{y \in S} q(x, y)$ from state $x \in S$. -/
 noncomputable def outgoingJumpRate (q : S → S → ℝ) (x : S) : ℝ := ∑' y, q x y
@@ -416,31 +422,32 @@ theorem finite_image_Icc_countableUniformizedProcess (x₀ : S) (Δτ : ℕ → 
   split_ifs; · exact (Finset.finite_toSet _).image _
   · exact finite_singleton x₀
 
-/-- Pathwise attainment of finite first-entrance times `hittingAfter X A 0`. -/
+/-- Pathwise attainment of finite first-entrance times `Function.hittingAfter (X · ω) A 0`. -/
 theorem countableUniformizedProcess_hittingAfter_mem (x₀ : S) (Δτ : ℕ → Ω → ℝ≥0) (Y : ℕ → Ω → S)
-    (A : Set S) {ω : Ω} (hfin : hittingAfter (countableUniformizedProcess x₀ Δτ Y) A 0 ω ≠ ⊤) :
+    (A : Set S) {ω : Ω}
+    (hfin : Function.hittingAfter (countableUniformizedProcess x₀ Δτ Y · ω) A 0 ≠ ⊤) :
     countableUniformizedProcess x₀ Δτ Y
-      ((hittingAfter (countableUniformizedProcess x₀ Δτ Y) A 0 ω).untopD 0) ω ∈ A := by
-  cases hu : hittingAfter (countableUniformizedProcess x₀ Δτ Y) A 0 ω with
+      ((Function.hittingAfter (countableUniformizedProcess x₀ Δτ Y · ω) A 0).untopD 0) ω ∈ A := by
+  cases hu : Function.hittingAfter (countableUniformizedProcess x₀ Δτ Y · ω) A 0 with
   | top => exact absurd hu hfin
   | coe u =>
     simp only [WithTop.untopD_coe]; by_contra hnotA
     obtain ⟨δ, hδ, hconst⟩ := exists_Ico_countableUniformizedProcess_eq x₀ Δτ Y ω u
-    obtain ⟨v, hvIco, hvA⟩ := hittingAfter_lt_iff.mp
+    obtain ⟨v, hvIco, hvA⟩ := Function.hittingAfter_lt_iff.mp
       (hu ▸ WithTop.coe_lt_coe.mpr (lt_add_of_pos_right u hδ))
-    exact hnotA ((hconst v ⟨WithTop.coe_le_coe.mp (hu ▸ hittingAfter_le_of_mem hvIco.1 hvA),
-      hvIco.2⟩) ▸ hvA)
+    exact hnotA ((hconst v
+      ⟨WithTop.coe_le_coe.mp (hu ▸ Function.hittingAfter_le_of_mem hvIco.1 hvA), hvIco.2⟩) ▸ hvA)
 
-/-- Pointwise rational-grid characterization of `{ω | hittingAfter X A 0 ω ≤ t}`. -/
+/-- Pointwise rational-grid characterization of `{ω | Function.hittingAfter (X · ω) A 0 ≤ t}`. -/
 theorem hittingAfter_countableUniformizedProcess_le_iff_rat (x₀ : S) (Δτ : ℕ → Ω → ℝ≥0)
     (Y : ℕ → Ω → S) (A : Set S) (t : ℝ≥0) (ω : Ω) :
-    hittingAfter (countableUniformizedProcess x₀ Δτ Y) A 0 ω ≤ (t : WithTop ℝ≥0) ↔
+    Function.hittingAfter (countableUniformizedProcess x₀ Δτ Y · ω) A 0 ≤ (t : WithTop ℝ≥0) ↔
       countableUniformizedProcess x₀ Δτ Y t ω ∈ A ∨ ∃ q : ℚ, 0 ≤ q ∧ (q : ℝ) ≤ (t : ℝ) ∧
         countableUniformizedProcess x₀ Δτ Y (Real.toNNReal q) ω ∈ A := by
   refine ⟨fun hle ↦ ?_, ?_⟩
   · have hmemA := countableUniformizedProcess_hittingAfter_mem x₀ Δτ Y A
       (ne_top_of_le_ne_top WithTop.coe_ne_top hle)
-    cases hu : hittingAfter (countableUniformizedProcess x₀ Δτ Y) A 0 ω with
+    cases hu : Function.hittingAfter (countableUniformizedProcess x₀ Δτ Y · ω) A 0 with
     | top => rw [hu] at hle; exact absurd hle (WithTop.not_top_le_coe t)
     | coe u =>
       rw [hu, WithTop.untopD_coe] at hmemA
@@ -457,8 +464,9 @@ theorem hittingAfter_countableUniformizedProcess_le_iff_rat (x₀ : S) (Δτ : �
         exact Or.inr ⟨q, Rat.cast_nonneg.mp hq0, hq2.le.trans (min_le_left _ _),
           (hconst _ hmem) ▸ hmemA⟩
   · rintro (htA | ⟨q, _, hqt, hqA⟩)
-    · exact hittingAfter_le_of_mem zero_le htA
-    · exact (hittingAfter_le_of_mem zero_le hqA).trans
+    · exact Function.hittingAfter_le_of_mem zero_le htA
+    · exact (Function.hittingAfter_le_of_mem
+        (f := fun u ↦ countableUniformizedProcess x₀ Δτ Y u ω) zero_le hqA).trans
         (WithTop.coe_le_coe.mpr (Real.toNNReal_le_iff_le_coe.mpr hqt))
 
 private lemma measurable_comp_countableUniformizedProcess_toNNReal (x₀ : S) (Δτ : ℕ → Ω → ℝ≥0)
@@ -527,7 +535,8 @@ lemma isStronglyProgressive_countableUniformizedProcess [Countable S] [Topologic
     (Filtration.stronglyAdapted_natural (stronglyMeasurable_countableUniformizedProcess x₀ hΔτ hY))
     (isRightContinuous_countableUniformizedProcess x₀ Δτ Y)
 
-/-- `hittingAfter X A 0` is a stopping time with respect to `Filtration.natural X ...`. -/
+/-- `fun ω ↦ Function.hittingAfter (X · ω) A 0` is a stopping time with respect to
+`Filtration.natural X ...`. -/
 theorem isStoppingTime_hittingAfter_countableUniformizedProcess [Countable S] [TopologicalSpace S]
     [DiscreteTopology S] [MeasurableSpace S] [BorelSpace S] (x₀ : S)
     {Δτ : ℕ → Ω → ℝ≥0} {Y : ℕ → Ω → S}
@@ -535,22 +544,22 @@ theorem isStoppingTime_hittingAfter_countableUniformizedProcess [Countable S] [T
     IsStoppingTime
       (Filtration.natural (countableUniformizedProcess x₀ Δτ Y)
         (stronglyMeasurable_countableUniformizedProcess x₀ hΔτ hY))
-      (hittingAfter (countableUniformizedProcess x₀ Δτ Y) A 0) := by
+      (fun ω ↦ Function.hittingAfter (countableUniformizedProcess x₀ Δτ Y · ω) A 0) := by
   let X := countableUniformizedProcess x₀ Δτ Y
   let ℱ := Filtration.natural X (stronglyMeasurable_countableUniformizedProcess x₀ hΔτ hY)
   have hX_adp : ∀ u, Measurable[ℱ u] (X u) := fun u ↦
     (Filtration.stronglyAdapted_natural (stronglyMeasurable_countableUniformizedProcess x₀ hΔτ hY)
       u).measurable
   intro t
-  change MeasurableSet[ℱ t] {ω | hittingAfter X A 0 ω ≤ (t : WithTop ℝ≥0)}
-  rw [show {ω | hittingAfter X A 0 ω ≤ (t : WithTop ℝ≥0)} = {ω | X t ω ∈ A} ∪
-      ⋃ q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ (t : ℝ)}, {ω | X (Real.toNNReal q.1) ω ∈ A} by
+  change MeasurableSet[ℱ t] {ω | Function.hittingAfter (X · ω) A 0 ≤ (t : WithTop ℝ≥0)}
+  rw [show {ω | Function.hittingAfter (X · ω) A 0 ≤ (t : WithTop ℝ≥0)} = {ω | X t ω ∈ A} ∪
+      ⋃ q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ (t : ℝ)}, {ω | X (Real.toNNReal q.val) ω ∈ A} by
     ext ω; dsimp only [X]; simp only [mem_ofPred_eq, mem_union, mem_iUnion, Subtype.exists]
     rw [hittingAfter_countableUniformizedProcess_le_iff_rat]
     exact or_congr_right ⟨fun ⟨q, h0, ht, hm⟩ ↦ ⟨q, ⟨h0, ht⟩, hm⟩,
       fun ⟨q, ⟨h0, ht⟩, hm⟩ ↦ ⟨q, h0, ht, hm⟩⟩]
   exact (hX_adp t .of_discrete).union (MeasurableSet.iUnion fun q ↦
-    ℱ.mono (Real.toNNReal_le_iff_le_coe.mpr q.2.2) _ (hX_adp _ .of_discrete))
+    ℱ.mono (Real.toNNReal_le_iff_le_coe.mpr q.property.2) _ (hX_adp _ .of_discrete))
 end MeasurabilityAndStopping
 
 /-! ### 3. Martingale problem and stopped Dynkin's formulas -/
@@ -616,12 +625,12 @@ private lemma setIntegral_singleton_markov_pow [MeasurableSingletonClass S]
     {ν : Measure S} {κ : Kernel S S} [IsMarkovKernel κ] {Y : ℕ → Ω → S}
     (hY : ∀ n, Measurable (Y n)) (hlaw : HasLaw (fun ω n ↦ Y n ω) (markovChainLaw ν κ) P)
     (n k : ℕ) (w : Fin (n + 1) → S) {f : S → ℝ} (hf : IsBoundedMeasurable f) :
-    ∫ ω in (fun ω (i : Fin (n + 1)) ↦ Y i.1 ω) ⁻¹' {w}, f (Y (n + k) ω) ∂P =
-      P.real ((fun ω (i : Fin (n + 1)) ↦ Y i.1 ω) ⁻¹' {w}) *
+    ∫ ω in (fun ω (i : Fin (n + 1)) ↦ Y i.val ω) ⁻¹' {w}, f (Y (n + k) ω) ∂P =
+      P.real ((fun ω (i : Fin (n + 1)) ↦ Y i.val ω) ⁻¹' {w}) *
         ∫ y, f y ∂((κ ^ k) (w (Fin.last n))) := by
-  let Ew := (fun ω (i : Fin (n + 1)) ↦ Y i.1 ω) ⁻¹' ({w} : Set (Fin (n + 1) → S))
+  let Ew := (fun ω (i : Fin (n + 1)) ↦ Y i.val ω) ⁻¹' ({w} : Set (Fin (n + 1) → S))
   have hEw : MeasurableSet Ew :=
-    (Measurable.of_eval fun i : Fin (n + 1) ↦ hY i.1) (measurableSet_singleton w)
+    (Measurable.of_eval fun i : Fin (n + 1) ↦ hY i.val) (measurableSet_singleton w)
   have h0 : P.map (Y 0) = ν := by
     rw [show Y 0 = (fun x : ℕ → S ↦ x 0) ∘ (fun ω j ↦ Y j ω) from rfl,
       ← Measure.map_map (measurable_pi_apply 0) (Measurable.of_eval hY), hlaw.map_eq,
@@ -737,11 +746,11 @@ private lemma setIntegral_countableUniformizedProcess_eq_poissonSemigroup {P : M
   classical
   have := hindep_Δτ.isProbabilityMeasure
   let κ := countableUniformizedKernel q Λ hq; let X := countableUniformizedProcess x₀ Δτ Y
-  let N := renewalCountNat Δτ; let Hs := fun ω (r : Iic s) ↦ N r.1 ω
+  let N := renewalCountNat Δτ; let Hs := fun ω (r : Iic s) ↦ N r.val ω
   let ℱ := Filtration.natural X (stronglyMeasurable_countableUniformizedProcess x₀ hΔτ hY)
   have hbm : IsBoundedMeasurable f := ⟨measurable_of_countable f, B, hf⟩
-  have hHs_m : Measurable Hs := Measurable.of_eval fun r ↦ measurable_renewalCountNat hΔτ r.1
-  let Ypre (n : ℕ) := fun ω (i : Fin (n + 1)) ↦ Y i.1 ω
+  have hHs_m : Measurable Hs := Measurable.of_eval fun r ↦ measurable_renewalCountNat hΔτ r.val
+  let Ypre (n : ℕ) := fun ω (i : Fin (n + 1)) ↦ Y i.val ω
   let Idx := Σ n : ℕ, Fin (n + 1) → S
   let Slice (nw : Idx) : Set Ω := {ω | N s ω = nw.1 ∧ Ypre nw.1 ω = nw.2}
   have hslice_decomp : ∀ nw : Idx, ∃ G : Set (Iic s → ℕ), MeasurableSet G ∧
@@ -772,11 +781,12 @@ private lemma setIntegral_countableUniformizedProcess_eq_poissonSemigroup {P : M
   have hind_MHY : IndepFun (fun ω ↦ (Mh ω, Hs ω)) (fun ω m ↦ Y m ω) P := by
     let φ : (ℕ → ℝ≥0) → ℕ × (Iic s → ℕ) := fun w ↦
       (renewalCountNat (fun m v ↦ v m) (s + h) w - renewalCountNat (fun m v ↦ v m) s w,
-       fun r : Iic s ↦ renewalCountNat (fun m v ↦ v m) r.1 w)
+       fun r : Iic s ↦ renewalCountNat (fun m v ↦ v m) r.val w)
     have hφ : Measurable φ :=
       ((measurable_renewalCountNat (fun m ↦ measurable_pi_apply m) (s + h)).sub
         (measurable_renewalCountNat (fun m ↦ measurable_pi_apply m) s)).prodMk
-        (Measurable.of_eval fun r ↦ measurable_renewalCountNat (fun m ↦ measurable_pi_apply m) r.1)
+        (Measurable.of_eval fun r ↦ measurable_renewalCountNat
+            (fun m ↦ measurable_pi_apply m) r.val)
     have heqφ : φ ∘ (fun ω m ↦ Δτ m ω) = fun ω ↦ (Mh ω, Hs ω) := by
       ext ω : 1; refine Prod.ext ?_ (funext fun r ↦ ?_) <;>
         simp [φ, Mh, Hs, N, ← renewalCountNat_comp (T := fun m v ↦ v m) (fun ω m ↦ Δτ m ω)]
@@ -788,7 +798,7 @@ private lemma setIntegral_countableUniformizedProcess_eq_poissonSemigroup {P : M
     have hG' : MeasurableSet G' := hG.inter (measurable_pi_apply _ (measurableSet_singleton nw.1))
     let Ew : Set Ω := Ypre nw.1 ⁻¹' {nw.2}
     have hEw : MeasurableSet Ew :=
-      (Measurable.of_eval fun i : Fin (nw.1 + 1) ↦ hY i.1) (measurableSet_singleton nw.2)
+      (Measurable.of_eval fun i : Fin (nw.1 + 1) ↦ hY i.val) (measurableSet_singleton nw.2)
     let Fn := Hs ⁻¹' G' ∩ Ew; have hFn_m : MeasurableSet Fn := (hHs_m hG').inter hEw
     have hFn_eq : Hs ⁻¹' G ∩ Slice nw = Fn := by
       ext ω; dsimp only [Slice, G', Ew, Fn, Hs]
@@ -828,7 +838,7 @@ private lemma setIntegral_countableUniformizedProcess_eq_poissonSemigroup {P : M
     have hprob_Fn : P.real Fn = P.real (Hs ⁻¹' G') * P.real Ew := by
       have hind_HY : IndepFun Hs (Ypre nw.1) P := by
         simpa only [Function.comp_def] using hind_MHY.comp measurable_snd
-          (Measurable.of_eval fun i : Fin (nw.1 + 1) ↦ measurable_pi_apply i.1)
+          (Measurable.of_eval fun i : Fin (nw.1 + 1) ↦ measurable_pi_apply i.val)
       rw [measureReal_def, indepFun_iff_measure_inter_preimage_eq_mul.mp hind_HY G' {nw.2} hG'
         (measurableSet_singleton nw.2), ENNReal.toReal_mul, ← measureReal_def, ← measureReal_def]
     have hterm_k : ∀ k : ℕ, ∫ ω in Fn ∩ {ω | Mh ω = k}, f (Y (nw.1 + Mh ω) ω) ∂P =
@@ -836,7 +846,8 @@ private lemma setIntegral_countableUniformizedProcess_eq_poissonSemigroup {P : M
           (((Λ * (h : ℝ)) ^ k / (k.factorial : ℝ)) * ∫ y, f y ∂((κ ^ k) z)) := fun k ↦ by
       rw [setIntegral_congr_fun (hm_k k) fun ω hω ↦ by rw [hω.2]]
       let ψ1 : ℕ × (Iic s → ℕ) → ℝ := (({k} : Set ℕ) ×ˢ G').indicator (fun _ ↦ (1 : ℝ))
-      let ψ2 : (ℕ → S) → ℝ := ((fun (w : ℕ → S) (i : Fin (nw.1 + 1)) ↦ w i.1) ⁻¹' {nw.2}).indicator
+      let ψ2 : (ℕ → S) → ℝ :=
+          ((fun (w : ℕ → S) (i : Fin (nw.1 + 1)) ↦ w i.val) ⁻¹' {nw.2}).indicator
         (fun w ↦ f (w (nw.1 + k)))
       have hind_k : IndepFun ((Hs ⁻¹' G' ∩ {ω | Mh ω = k}).indicator (fun _ ↦ (1 : ℝ)))
           (Ew.indicator (fun ω ↦ f (Y (nw.1 + k) ω))) P := by
@@ -844,11 +855,12 @@ private lemma setIntegral_countableUniformizedProcess_eq_poissonSemigroup {P : M
             (Hs ⁻¹' G' ∩ {ω | Mh ω = k}).indicator (fun _ ↦ (1 : ℝ)) := by
           ext ω; by_cases ha : Hs ω ∈ G' <;> by_cases hb : Mh ω = k <;> simp [ψ1, ha, hb]
         have h2 : ψ2 ∘ (fun ω m ↦ Y m ω) = Ew.indicator (fun ω ↦ f (Y (nw.1 + k) ω)) := by
-          ext ω; by_cases hc : (fun i : Fin (nw.1 + 1) ↦ Y i.1 ω) = nw.2 <;> simp [ψ2, Ew, Ypre, hc]
+          ext ω; by_cases hc : (fun i : Fin (nw.1 + 1) ↦ Y i.val ω) =
+              nw.2 <;> simp [ψ2, Ew, Ypre, hc]
         exact h1 ▸ h2 ▸ hind_MHY.comp
           (measurable_const.indicator ((measurableSet_singleton k).prod hG'))
           ((hbm.measurable.comp (measurable_pi_apply _)).indicator
-            ((Measurable.of_eval fun i : Fin (nw.1 + 1) ↦ measurable_pi_apply i.1)
+            ((Measurable.of_eval fun i : Fin (nw.1 + 1) ↦ measurable_pi_apply i.val)
               (measurableSet_singleton nw.2)))
       have hprob_MH : P.real (Hs ⁻¹' G' ∩ {ω | Mh ω = k}) = P.real (Hs ⁻¹' G') *
           (Real.exp (-(Λ * (h : ℝ))) * ((Λ * (h : ℝ)) ^ k / (k.factorial : ℝ))) := by
@@ -881,7 +893,7 @@ private lemma setIntegral_countableUniformizedProcess_eq_poissonSemigroup {P : M
       cases hi.2.1.symm.trans hj.2.1; exact Sigma.ext rfl (heq_of_eq (hi.2.2.symm.trans hj.2.2)))
   have hm_nw : ∀ nw : Idx, MeasurableSet (A ∩ Slice nw) := fun nw ↦
     (ℱ.le s A hA).inter (((measurable_renewalCountNat hΔτ s) (measurableSet_singleton nw.1)).inter
-      ((Measurable.of_eval fun i : Fin (nw.1 + 1) ↦ hY i.1) (measurableSet_singleton nw.2)))
+      ((Measurable.of_eval fun i : Fin (nw.1 + 1) ↦ hY i.val) (measurableSet_singleton nw.2)))
   conv_lhs => rw [hA_union]
   conv_rhs => rw [hA_union]
   have hu_int : IntegrableOn (fun ω ↦ f (countableUniformizedProcess x₀ Δτ Y u ω))
@@ -1075,7 +1087,7 @@ theorem stopped_dynkin_of_bdd {P : Measure Ω}
       (countable_range_dyadicCeilTime τ n)).setIntegral_eq (zero_le : 0 ≤ t)
       MeasurableSet.univ).symm
     have h0 (ω : Ω) : stoppedProcess M (σ n) 0 ω = 0 := by
-      rw [stoppedProcess_eq_eval_stopAt, le_zero_iff.mp (stopAt_le 0 _ ω)]
+      rw [stoppedProcess_eq_eval_stopAt, nonpos_iff_eq_zero.mp (stopAt_le 0 _ ω)]
       exact dynkinProcess_zero _ _ _ _
     rw [Measure.restrict_univ, integral_congr_ae (ae_of_all _ h0), integral_zero] at heq; exact heq
   have hC0 : 0 ≤ 2 * Λ * B' := mul_nonneg (mul_nonneg zero_le_two hq.rate_pos.le) (le_max_right B 0)
@@ -1304,10 +1316,10 @@ theorem exists_poissonWalk_stopped_dynkin (t : ℝ≥0) :
     rw [Measure.map_apply (by fun_prop) (hA.prod hC), prefixLaw_compProd_apply_prod κ hY n hA hC]
     simp_rw [Y, hκ_eq, Measure.dirac_apply' _ hC]
     by_cases hn : n + 1 ∈ C
-    · rw [show (fun _ : ℕ → ℝ≥0 ↦ (fun i : Fin (n + 1) ↦ i.1, n + 1)) ⁻¹' (A ×ˢ C) =
-        (fun _ : ℕ → ℝ≥0 ↦ fun i : Fin (n + 1) ↦ i.1) ⁻¹' A by ext; simp [hn]]
+    · rw [show (fun _ : ℕ → ℝ≥0 ↦ (fun i : Fin (n + 1) ↦ i.val, n + 1)) ⁻¹' (A ×ˢ C) =
+        (fun _ : ℕ → ℝ≥0 ↦ fun i : Fin (n + 1) ↦ i.val) ⁻¹' A by ext; simp [hn]]
       simp [hn]
-    · rw [show (fun _ : ℕ → ℝ≥0 ↦ (fun i : Fin (n + 1) ↦ i.1, n + 1)) ⁻¹' (A ×ˢ C) = ∅ by
+    · rw [show (fun _ : ℕ → ℝ≥0 ↦ (fun i : Fin (n + 1) ↦ i.val, n + 1)) ⁻¹' (A ×ˢ C) = ∅ by
         ext; simp [hn]]
       simp [hn]
   have hindep_Δτ_Y : IndepFun (fun ω n ↦ Δτ n ω) (fun ω n ↦ Y n ω) P :=

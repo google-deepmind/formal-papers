@@ -48,33 +48,38 @@ bijection $\mathbb{P}(\mathbb{C}^2) \simeq S^2 \subset \mathbb{R}^3$.
 
 ## Source correspondence
 
-- `\label{def:an-matrix-numrange-two-fiber}`: `Matrix.numericalRangeProjFiber`,
+- `Matrix.numericalRangeProjFiber`,
   `Matrix.projectivization_mk_eq_mk_iff_exists_norm_one`,
   `Matrix.mk_mem_numericalRangeProjFiber_iff`, `Matrix.mem_numericalRange_iff_nonempty_projFiber`,
   `Matrix.encard_numericalRangeProjFiber_conj_unitary`,
   `Matrix.countable_numericalRangeProjFiber_conj_unitary`.
-- `\label{prop:an-matrix-bloch-hopf}`: `Matrix.blochMap`, `Matrix.blochMap_eq_iff_exists_norm_one`,
+- `Matrix.blochMap`, `Matrix.blochMap_eq_iff_exists_norm_one`,
   `Matrix.blochProjEquiv`, `Matrix.blochLinear`,
   `Matrix.inner_fin_two_eq_trace_div_two_add_blochLinear`,
   `Matrix.encard_numericalRangeProjFiber_eq_bloch_fiber`.
-- `\label{thm:an-matrix-numrange-two-normal}`: `Matrix.blochLinear_eq_zero_iff`,
+- `Matrix.blochLinear_eq_zero_iff`,
   `Matrix.numericalRange_eq_singleton_iff`, `Matrix.numericalRange_diagonal_fin_two`,
   `Matrix.exists_distinct_numericalRange_eq_segment_of_isStarNormal`.
-- `\label{thm:an-matrix-elliptical-range}`:
+-
   `Matrix.numericalRange_eq_image_affine_closedBall_of_not_isStarNormal`,
   `Matrix.blochLinear_surjective_of_not_isStarNormal`,
   `Matrix.finrank_ker_blochLinear_of_not_isStarNormal`,
   `Matrix.interior_numericalRange_nonempty_of_not_isStarNormal`,
   `Matrix.frontier_numericalRange_nonempty_of_not_isStarNormal`.
-- `\label{thm:an-matrix-tsing-preimage}`:
+-
   `Matrix.encard_numericalRangeProjFiber_eq_one_of_mem_frontier`,
   `Matrix.exists_norm_one_smul_eq_of_mem_frontier`,
   `Matrix.encard_numericalRangeProjFiber_eq_two_of_mem_interior`,
   `Matrix.exists_linearIndependent_unit_of_mem_interior`.
-- `\label{cor:an-matrix-numrange-two-rigidity}`:
+-
   `Matrix.isStarNormal_of_factorsThrough_isStarNormal_fin_two`,
   `Matrix.commute_of_factorsThrough_isStarNormal_fin_two`,
   `Matrix.exists_unitary_not_factorsThrough_fin_two`.
+
+## References
+
+* Joseph Samuel, *Born-Oppenheimer and the Geometry of Ray Space*, arXiv:2208.03001 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,11 +186,11 @@ private def unitaryProjEquiv {U : Matrix (Fin 2) (Fin 2) ℂ} (hU : U ∈ unitar
     Projectivization ℂ (EuclideanSpace ℂ (Fin 2)) ≃
       Projectivization ℂ (EuclideanSpace ℂ (Fin 2)) where
   toFun := Projectivization.lift
-    (fun v ↦ Projectivization.mk ℂ (U.toEuclideanLin v.1) fun h ↦ v.2 <| by
+    (fun v ↦ Projectivization.mk ℂ (U.toEuclideanLin v.val) fun h ↦ v.property <| by
       rw [← norm_eq_zero, ← norm_toEuclideanLin_unitary hU, h, norm_zero])
     (fun _ _ t ht ↦ (Projectivization.mk_eq_mk_iff' ℂ _ _ _ _).mpr ⟨t, by rw [← map_smul, ← ht]⟩)
   invFun := Projectivization.lift
-    (fun v ↦ Projectivization.mk ℂ ((star U).toEuclideanLin v.1) fun h ↦ v.2 <| by
+    (fun v ↦ Projectivization.mk ℂ ((star U).toEuclideanLin v.val) fun h ↦ v.property <| by
       rw [← norm_eq_zero, ← norm_toEuclideanLin_unitary (Unitary.star_mem hU), h, norm_zero])
     (fun _ _ t ht ↦ (Projectivization.mk_eq_mk_iff' ℂ _ _ _ _).mpr ⟨t, by rw [← map_smul, ← ht]⟩)
   left_inv p := by
@@ -407,18 +412,18 @@ private def blochProjFun :
     Projectivization ℂ (EuclideanSpace ℂ (Fin 2)) →
       Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
   Projectivization.lift
-    (fun v ↦ ⟨blochMap ((‖v.1‖ : ℂ)⁻¹ • v.1), by
+    (fun v ↦ ⟨blochMap ((‖v.val‖ : ℂ)⁻¹ • v.val), by
       rw [Metric.mem_sphere, dist_zero_right]
-      exact norm_blochMap_of_norm_eq_one (norm_inv_smul_eq_one v.2)⟩)
+      exact norm_blochMap_of_norm_eq_one (norm_inv_smul_eq_one v.property)⟩)
     (fun a b t ht ↦ Subtype.ext <| by
-      change blochMap ((‖a.1‖ : ℂ)⁻¹ • a.1) = blochMap ((‖b.1‖ : ℂ)⁻¹ • b.1)
-      have ht_ne : t ≠ 0 := fun h0 ↦ a.2 (by rw [ht, h0, zero_smul])
+      change blochMap ((‖a.val‖ : ℂ)⁻¹ • a.val) = blochMap ((‖b.val‖ : ℂ)⁻¹ • b.val)
+      have ht_ne : t ≠ 0 := fun h0 ↦ a.property (by rw [ht, h0, zero_smul])
       let c : ℂ := ((‖t‖ : ℂ)⁻¹ * t)
       have hc : ‖c‖ = 1 := by
         rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg t),
           inv_mul_cancel₀ (norm_ne_zero_iff.mpr ht_ne)]
-      have hvec : (‖a.1‖ : ℂ)⁻¹ • a.1 = c • ((‖b.1‖ : ℂ)⁻¹ • b.1) := by
-        rw [show ‖a.1‖ = ‖t‖ * ‖b.1‖ by rw [ht, norm_smul], ht, Complex.ofReal_mul, mul_inv,
+      have hvec : (‖a.val‖ : ℂ)⁻¹ • a.val = c • ((‖b.val‖ : ℂ)⁻¹ • b.val) := by
+        rw [show ‖a.val‖ = ‖t‖ * ‖b.val‖ by rw [ht, norm_smul], ht, Complex.ofReal_mul, mul_inv,
           smul_smul, smul_smul]; congr 1; simp only [c]; ring
       rw [hvec, blochMap_smul_of_norm_eq_one hc])
 
@@ -707,8 +712,8 @@ private lemma not_countable_diagonal_openSegment_fiber {d : Fin 2 → ℂ} {z : 
       (Ioo_subset_Icc_self hθ₁) hcos).symm
   intro hcount
   have hinj : Function.Injective fun x : Set.Ioo (0 : ℝ) Real.pi ↦
-      (⟨f x.1, hf_mem x.2⟩ : (diagonal d).numericalRangeProjFiber z) :=
-    fun x y h ↦ Subtype.ext (hf_inj x.2 y.2 (congrArg Subtype.val h))
+      (⟨f x.val, hf_mem x.property⟩ : (diagonal d).numericalRangeProjFiber z) :=
+    fun x y h ↦ Subtype.ext (hf_inj x.property y.property (congrArg Subtype.val h))
   have : Countable ((diagonal d).numericalRangeProjFiber z) := hcount.to_subtype
   have hIoo : (Set.Ioo (0 : ℝ) Real.pi).Countable := Set.countable_coe_iff.mp hinj.countable
   rw [Cardinal.Real.Ioo_countable_iff] at hIoo
@@ -812,7 +817,7 @@ private lemma affine_sphere_model_of_surjective {L : EuclideanSpace ℝ (Fin 3) 
   let bKp : OrthonormalBasis (Fin 2) ℝ Kᗮ :=
     (stdOrthonormalBasis ℝ Kᗮ).reindex (Fintype.equivFinOfCardEq (by simp [hfinKp]))
   let w : EuclideanSpace ℝ (Fin 3) := (bK 0 : EuclideanSpace ℝ (Fin 3))
-  have hw_mem : w ∈ K := (bK 0).2
+  have hw_mem : w ∈ K := (bK 0).property
   have hw_L : L w = 0 := LinearMap.mem_ker.mp hw_mem
   have hw_norm : ‖w‖ = 1 := bK.norm_eq_one 0
   let ι : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] Kᗮ := bKp.repr.symm
@@ -822,7 +827,7 @@ private lemma affine_sphere_model_of_surjective {L : EuclideanSpace ℝ (Fin 3) 
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro x hx
     have hmem : (ι x : EuclideanSpace ℝ (Fin 3)) ∈ (⊥ : Submodule ℝ (EuclideanSpace ℝ (Fin 3))) :=
-      K.inf_orthogonal_eq_bot ▸ ⟨LinearMap.mem_ker.mpr hx, (ι x).2⟩
+      K.inf_orthogonal_eq_bot ▸ ⟨LinearMap.mem_ker.mpr hx, (ι x).property⟩
     have h0 : (ι x : EuclideanSpace ℝ (Fin 3)) = 0 := (Submodule.mem_bot ℝ).mp hmem
     exact ι.injective (Subtype.ext (by simpa using h0))
   have hM_bij : Function.Bijective M :=
@@ -835,7 +840,7 @@ private lemma affine_sphere_model_of_surjective {L : EuclideanSpace ℝ (Fin 3) 
   have h_norm_sq (x : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
       ‖(ι x : EuclideanSpace ℝ (Fin 3)) + t • w‖ ^ 2 = ‖x‖ ^ 2 + t ^ 2 := by
     have horth : ⟪(ι x : EuclideanSpace ℝ (Fin 3)), w⟫_ℝ = 0 :=
-      Submodule.inner_left_of_mem_orthogonal hw_mem (ι x).2
+      Submodule.inner_left_of_mem_orthogonal hw_mem (ι x).property
     rw [norm_add_sq_real, inner_smul_right, horth, mul_zero, mul_zero, add_zero, norm_smul,
       hw_norm, mul_one, Real.norm_eq_abs, sq_abs, show ‖(ι x : EuclideanSpace ℝ (Fin 3))‖ = ‖x‖ from
         ι.norm_map x]

@@ -66,6 +66,11 @@ Lean axioms:
   `ProbabilityTheory.overdampedLangevinKernel_apply`,
   `ProbabilityTheory.overdampedLangevinKernel_zero_vol`,
   `ProbabilityTheory.exists_nontrivial_overdampedLangevin_contraction_witness`.
+
+## References
+
+* Austin Brown, Jeffrey S. Rosenthal, *Weak convergence of adaptive Markov chain Monte Carlo*,
+  arXiv:2406.00820 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -318,7 +323,7 @@ lemma coe_clampUnitInterval_of_mem {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
 @[simp]
 lemma clampUnitInterval_coe (t : unitInterval) :
     clampUnitInterval (t : ℝ) = t := by
-  ext; exact coe_clampUnitInterval_of_mem t.2
+  ext; exact coe_clampUnitInterval_of_mem t.property
 
 /-- Continuity of `ProbabilityTheory.clampUnitInterval`. -/
 @[fun_prop]
@@ -510,7 +515,7 @@ theorem norm_sub_le_of_solvesOverdampedLangevin {d : ℕ}
     have htri2 := norm_add_le (x₁ - x₂)
       (∫ s in (0 : ℝ)..r, (b (X₁ (clampUnitInterval s)) - b (X₂ (clampUnitInterval s))))
     dsimp [u]; rw [htr_eq, hdiff]; linarith
-  simpa [u] using gronwall_integrating_factor_unit hu_cont K.coe_nonneg hu_le t.2
+  simpa [u] using gronwall_integrating_factor_unit hu_cont K.coe_nonneg hu_le t.property
 
 /-- Pathwise uniqueness for `ProbabilityTheory.SolvesOverdampedLangevin` under globally Lipschitz
 drift. -/
@@ -537,7 +542,7 @@ private noncomputable def picardStep {d : ℕ}
       intervalIntegral.continuous_primitive (intervalIntegrable_comp_clamp hb X) 0
     have hw_cont : Continuous (fun t : unitInterval ↦
         σ • (euclideanWienerPath d w t - euclideanWienerPath d w 0)) := by fun_prop
-    exact (continuous_const.add (hprim.comp continuous_subtype_val)).add hw_cont
+    exact (continuous_const.add (hprim.comp continuous_subtypeVal)).add hw_cont
 
 private noncomputable def picardSeq {d : ℕ}
     (b : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) (hb : Continuous b) (σ : ℝ)
@@ -577,8 +582,8 @@ private lemma bielecki_picard_bound {d : ℕ}
         (K : ℝ) * (g₀ t₀ * ((K : ℝ) / ((K : ℝ) + 1)) ^ n) *
           ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (((K : ℝ) + 1) * s) := by
       rw [hsub]
-      refine (intervalIntegral.norm_integral_le_integral_norm t.2.1).trans
-        ((intervalIntegral.integral_mono_on t.2.1
+      refine (intervalIntegral.norm_integral_le_integral_norm t.property.1).trans
+        ((intervalIntegral.integral_mono_on t.property.1
           ((continuous_norm.comp ((hb.continuous.comp ((X (n + 1)).continuous.comp
             continuous_clampUnitInterval)).sub (hb.continuous.comp ((X n).continuous.comp
             continuous_clampUnitInterval)))).intervalIntegrable 0 (t : ℝ))
@@ -586,9 +591,9 @@ private lemma bielecki_picard_bound {d : ℕ}
             (K : ℝ) * (g₀ t₀ * ((K : ℝ) / ((K : ℝ) + 1)) ^ n) *
               Real.exp (((K : ℝ) + 1) * s)).intervalIntegrable 0 (t : ℝ))
           fun s hs ↦ ?_).trans_eq (intervalIntegral.integral_const_mul _ _))
-      let us : unitInterval := ⟨s, ⟨hs.1, hs.2.trans t.2.2⟩⟩
+      let us : unitInterval := ⟨s, ⟨hs.1, hs.2.trans t.property.2⟩⟩
       have hus : clampUnitInterval s = us := by
-        ext; exact coe_clampUnitInterval_of_mem ⟨hs.1, hs.2.trans t.2.2⟩
+        ext; exact coe_clampUnitInterval_of_mem ⟨hs.1, hs.2.trans t.property.2⟩
       have hdiff_le : ‖X (n + 1) us - X n us‖ ≤
           Real.exp (((K : ℝ) + 1) * s) * (g₀ t₀ * ((K : ℝ) / ((K : ℝ) + 1)) ^ n) :=
         le_exp_mul_of_exp_neg_mul_le (by rw [← neg_mul]; exact ih us)
@@ -635,7 +640,7 @@ private lemma exists_solvesOverdampedLangevin {d : ℕ}
     have h1 : ‖Xn (n + 1) t - Xn n t‖ ≤ Real.exp (((K : ℝ) + 1) * (t : ℝ)) * (M * r ^ n) :=
       le_exp_mul_of_exp_neg_mul_le (by rw [← neg_mul]; exact hbound n t)
     have hexp_le : Real.exp (((K : ℝ) + 1) * (t : ℝ)) ≤ Real.exp ((K : ℝ) + 1) :=
-      Real.exp_le_exp.mpr (by nlinarith [t.2.2, K.coe_nonneg])
+      Real.exp_le_exp.mpr (by nlinarith [t.property.2, K.coe_nonneg])
     exact (h1.trans (mul_le_mul_of_nonneg_right hexp_le
       (mul_nonneg hM (pow_nonneg hr_nonneg n)))).trans_eq (by ring)
   obtain ⟨X, hlim⟩ := cauchySeq_tendsto_of_complete
@@ -799,7 +804,7 @@ theorem continuous_overdampedLangevinPath {d : ℕ}
     (solvesOverdampedLangevin_overdampedLangevinPath hb σ q.1 q.2)
     (solvesOverdampedLangevin_overdampedLangevinPath hb σ p.1 p.2) hΔ t
   have hexp_le : Real.exp ((K : ℝ) * (t : ℝ)) ≤ C :=
-    Real.exp_le_exp.mpr (by nlinarith [t.2.2, K.coe_nonneg])
+    Real.exp_le_exp.mpr (by nlinarith [t.property.2, K.coe_nonneg])
   have hx_le : ‖q.1 - p.1‖ ≤ dist q p := by
     rw [← dist_eq_norm, Prod.dist_eq]; exact le_max_left _ _
   have hbound1 : ‖overdampedLangevinPath b σ q.1 q.2 t - overdampedLangevinPath b σ p.1 p.2 t‖ ≤
@@ -891,7 +896,7 @@ theorem norm_overdampedLangevinPath_sub_le_of_strongMonotone {d : ℕ}
   have hψ_le : ψ (t : ℝ) ≤ ψ 0 := by
     simpa using (convex_Icc (0 : ℝ) 1).image_sub_le_mul_sub_of_deriv_le
       hψ_cont.continuousOn (fun r hr ↦ (hψ_deriv r hr).differentiableAt.differentiableWithinAt)
-      hψ_nonpos 0 ⟨le_rfl, zero_le_one⟩ (t : ℝ) t.2 t.2.1
+      hψ_nonpos 0 ⟨le_rfl, zero_le_one⟩ (t : ℝ) t.property t.property.1
   have hψ0 : ψ 0 = ‖x₀ - y₀‖ ^ 2 := by
     simp [ψ, D, X, Y, show clampUnitInterval 0 = 0 from clampUnitInterval_coe 0,
       overdampedLangevinPath_apply_zero hlip_neg]
@@ -954,7 +959,7 @@ theorem norm_overdampedLangevinPath_le {d : ℕ}
     rw [norm_smul, Real.norm_eq_abs] at htri1
     dsimp [u]; rw [htr]; dsimp [tr] at hX; rw [hX]
     linarith [mul_le_mul_of_nonneg_left hW_le (abs_nonneg σ)]
-  simpa [u, X, Wsup] using gronwall_integrating_factor_unit hu_cont K.coe_nonneg hu_le t.2
+  simpa [u, X, Wsup] using gronwall_integrating_factor_unit hu_cont K.coe_nonneg hu_le t.property
 
 /-- Drift perturbation comparison bound: if $b_1$ is $K_1$-Lipschitz, $b_2$ is $K_2$-Lipschitz,
 and $\|b_1(z) - b_2(z)\| \le C_0 + C_1 \|z\|$ for all $z \in \mathbb{R}^d$, then the solutions
@@ -977,7 +982,7 @@ theorem norm_overdampedLangevinPath_drift_sub_le {d : ℕ}
   let B₂ := Real.exp (K₂ : ℝ) * (‖x₀‖ + ‖b₂ 0‖ + |σ| * Wsup)
   have hX₂_le : ∀ s : unitInterval, ‖X₂ s‖ ≤ B₂ := fun s ↦
     (norm_overdampedLangevinPath_le hb₂ σ x₀ w s).trans (mul_le_mul_of_nonneg_right
-      (Real.exp_le_exp.mpr (by nlinarith [s.2.2, K₂.coe_nonneg])) (by positivity))
+      (Real.exp_le_exp.mpr (by nlinarith [s.property.2, K₂.coe_nonneg])) (by positivity))
   let u : ℝ → ℝ := fun r ↦ ‖X₁ (clampUnitInterval r) - X₂ (clampUnitInterval r)‖
   have hu_cont : Continuous u := by dsimp [u]; fun_prop
   have hu_le : ∀ r ∈ Icc (0 : ℝ) 1,
@@ -1026,7 +1031,7 @@ theorem norm_overdampedLangevinPath_drift_sub_le {d : ℕ}
             linarith [norm_nonneg (b₁ 0 - b₂ 0), mul_nonneg hC₁ hB₂_nonneg]
           exact add_le_add (mul_le_of_le_one_left hCB hr.2) le_rfl
   simpa [u, X₁, X₂, B₂, Wsup, mul_assoc] using
-    gronwall_integrating_factor_unit hu_cont K₁.coe_nonneg hu_le t.2
+    gronwall_integrating_factor_unit hu_cont K₁.coe_nonneg hu_le t.property
 
 private lemma sq_intervalIntegral_le_mul_integral_sq {g : ℝ → ℝ} (hg : Continuous g)
     {r : ℝ} (hr : 0 ≤ r) :
@@ -1148,13 +1153,13 @@ theorem integral_norm_sq_overdampedLangevinPath_le {d : ℕ}
           (fun r _ ↦ hF_deriv r) (hF'_cont.intervalIntegrable 0 (t : ℝ))
     have hmono : ∫ s in (0 : ℝ)..(t : ℝ), Real.exp (-K' * s) * (u s - K' * I s) ≤
         ∫ s in (0 : ℝ)..(t : ℝ), A w (clampUnitInterval s) := by
-      refine intervalIntegral.integral_mono_on t.2.1
+      refine intervalIntegral.integral_mono_on t.property.1
         (hF'_cont.intervalIntegrable 0 (t : ℝ)) (hA_cont.intervalIntegrable 0 (t : ℝ))
         fun s hs ↦ ?_
       have hexp_le : Real.exp (-K' * s) ≤ 1 :=
         Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (by linarith) hs.1)
       have hu_sub : u s - K' * I s ≤ A w (clampUnitInterval s) := by
-        linarith [hu_le s ⟨hs.1, hs.2.trans t.2.2⟩]
+        linarith [hu_le s ⟨hs.1, hs.2.trans t.property.2⟩]
       exact (mul_le_mul_of_nonneg_left hu_sub (Real.exp_nonneg _)).trans
         ((mul_le_mul_of_nonneg_right hexp_le (by dsimp [A]; positivity)).trans_eq (one_mul _))
     have hF0 : F 0 = 0 := by simp [F, I]
@@ -1166,9 +1171,9 @@ theorem integral_norm_sq_overdampedLangevinPath_le {d : ℕ}
           ∫ s in (0 : ℝ)..(t : ℝ), A w (clampUnitInterval s) :=
         le_exp_mul_of_exp_neg_mul_le (by linarith)
       exact h1.trans (mul_le_mul_of_nonneg_right
-        (Real.exp_le_exp.mpr (by nlinarith [t.2.2]))
-        (intervalIntegral.integral_nonneg t.2.1 fun _ _ ↦ by dsimp [A]; positivity))
-    have hut := hu_le (t : ℝ) t.2
+        (Real.exp_le_exp.mpr (by nlinarith [t.property.2]))
+        (intervalIntegral.integral_nonneg t.property.1 fun _ _ ↦ by dsimp [A]; positivity))
+    have hut := hu_le (t : ℝ) t.property
     simp only [u, clampUnitInterval_coe] at hut; dsimp [I] at hIt_le; nlinarith
   let M₀ : ℝ := 3 * ‖x₀‖ ^ 2 + 6 * ‖b 0‖ ^ 2 + 3 * σ ^ 2 * (d : ℝ)
   have hA_int : ∀ s : unitInterval,
@@ -1197,7 +1202,7 @@ theorem integral_norm_sq_overdampedLangevinPath_le {d : ℕ}
       (∫ w, (∫ s in (0 : ℝ)..(t : ℝ), A w (clampUnitInterval s)) ∂euclideanWienerMeasure d) =
         ∫ s in (0 : ℝ)..(t : ℝ),
           (∫ w, A w (clampUnitInterval s) ∂euclideanWienerMeasure d) := by
-    simp_rw [intervalIntegral.integral_of_le t.2.1]
+    simp_rw [intervalIntegral.integral_of_le t.property.1]
     have hprod : Integrable (Function.uncurry fun w (s : ℝ) ↦ A w (clampUnitInterval s))
         ((euclideanWienerMeasure d).prod (volume.restrict (Ioc (0 : ℝ) (t : ℝ)))) := by
       have hmeas : AEStronglyMeasurable
@@ -1242,7 +1247,7 @@ theorem integral_norm_sq_overdampedLangevinPath_le {d : ℕ}
     _ ≤ M₀ + K' * Real.exp K' * ∫ _ in (0 : ℝ)..(t : ℝ), M₀ := by
         refine add_le_add (hA_expect_le t)
           (mul_le_mul_of_nonneg_left ?_ (mul_nonneg hK'_nonneg (Real.exp_nonneg _)))
-        refine intervalIntegral.integral_mono_on t.2.1
+        refine intervalIntegral.integral_mono_on t.property.1
           ((by simp_rw [hA_expect_eq]; fun_prop :
             Continuous fun s : ℝ ↦
               ∫ w, A w (clampUnitInterval s) ∂euclideanWienerMeasure d).intervalIntegrable

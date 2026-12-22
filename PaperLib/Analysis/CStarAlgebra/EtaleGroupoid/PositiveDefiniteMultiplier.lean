@@ -67,6 +67,8 @@ definite functions:
   (1938), no. 3, 522–536.
 * C. Berg, J. P. R. Christensen, and P. Ressel, *Harmonic Analysis on Semigroups*, Graduate Texts
   in Mathematics 100, Springer, 1984.
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,25 +90,28 @@ $[k(\gamma_i \gamma_j^{-1})]_{1 \le i,j \le n}$ is positive semidefinite. -/
 def IsGroupoidPositiveDefinite (k : Quiver.Total G → ℂ) : Prop :=
   ∀ (x : G) (n : ℕ) (γ : Fin n → SourceFiber G x),
     Matrix.PosSemidef (Matrix.of fun i j : Fin n ↦
-      k (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2])))
+      k (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property, (γ j).property])))
 
 /-- Definitional formula for `IsGroupoidPositiveDefinite`. -/
 theorem isGroupoidPositiveDefinite_def (k : Quiver.Total G → ℂ) :
     IsGroupoidPositiveDefinite k ↔ ∀ (x : G) (n : ℕ) (γ : Fin n → SourceFiber G x),
       Matrix.PosSemidef (Matrix.of fun i j : Fin n ↦
-        k (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2]))) := by rfl
+        k (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+            (γ j).property]))) := by rfl
 
 /-- Characterization of `IsGroupoidPositiveDefinite`. -/
 @[simp] theorem isGroupoidPositiveDefinite_iff (k : Quiver.Total G → ℂ) :
     IsGroupoidPositiveDefinite k ↔ ∀ (x : G) (n : ℕ) (γ : Fin n → SourceFiber G x),
       Matrix.PosSemidef (Matrix.of fun i j : Fin n ↦
-        k (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2]))) := by rfl
+        k (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+            (γ j).property]))) := by rfl
 
 /-- Positive semidefiniteness of the kernel matrix associated with a positive-definite function. -/
 theorem IsGroupoidPositiveDefinite.posSemidef {k : Quiver.Total G → ℂ}
     (hk : IsGroupoidPositiveDefinite k) (x : G) (n : ℕ) (γ : Fin n → SourceFiber G x) :
     Matrix.PosSemidef (Matrix.of fun i j : Fin n ↦
-      k (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2]))) := hk x n γ
+      k (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+          (γ j).property]))) := hk x n γ
 
 /-- The constant function `0` is positive-definite on every groupoid. -/
 theorem isGroupoidPositiveDefinite_zero :
@@ -149,7 +154,7 @@ private lemma exists_posSemidef_factor {k : Quiver.Total G → ℂ}
     (hkpd : IsGroupoidPositiveDefinite k) (x : G) {ι : Type*} [Fintype ι]
     (α : ι → SourceFiber G x) :
     ∃ b : Fin (Fintype.card ι) → ι → ℂ, ∀ i j : ι,
-      k (gmul (α i).1 (ginv (α j).1) (by rw [ginv_right, (α i).2, (α j).2])) =
+      k (gmul (α i).val (ginv (α j).val) (by rw [ginv_right, (α i).property, (α j).property])) =
         ∑ m : Fin (Fintype.card ι), b m i * star (b m j) := by
   classical
   let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
@@ -207,7 +212,7 @@ theorem IsGroupoidPositiveDefinite.norm_sq_le_unit_mul_unit {k : Quiver.Total G 
       (gmul_congr rfl (ginv_gunit x) _ (by rw [gunit_right])).trans (gmul_gunit γ rfl)
     rwa [harg] at h
   have hdiag : ∀ i : Fin 2, ∑ m : Fin (Fintype.card (Fin 2)), ‖b m i‖ ^ 2 ≤
-      ‖k (gunit (η i).1.right)‖ := fun i ↦ by
+      ‖k (gunit (η i).val.right)‖ := fun i ↦ by
     have h := hb i i; rw [gmul_ginv_cancel] at h
     have hre : (∑ m, b m i * star (b m i)).re = ∑ m, ‖b m i‖ ^ 2 := by
       rw [Complex.re_sum]; refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -318,30 +323,30 @@ theorem VanishingAtInfinitySection.sectionOpenSupport_compactlySupportedSmul_sub
   hγ (by change k γ • f γ = 0; simp [hf0])
 
 private lemma fiberSingle_smul (E : Twist G) {x : G} (η : SourceFiber G x)
-    (c : ℂ) (v : LineFiber E η.1) : fiberSingle E η (c • v) = c • fiberSingle E η v := by
+    (c : ℂ) (v : LineFiber E η.val) : fiberSingle E η (c • v) = c • fiberSingle E η v := by
   refine lp.ext (funext fun ζ ↦ ?_)
   by_cases h : ζ = η
   · subst h; simp [fiberSingle_apply_self]
   · simp [fiberSingle_apply_ne E h]
 
 private lemma fiberSingle_eq_lpSingle (E : Twist G) {x : G} (η : SourceFiber G x)
-    (v : LineFiber E η.1) : fiberSingle E η v =
-      (by classical exact lp.single (E := fun ζ : SourceFiber G x ↦ LineFiber E ζ.1) 2 η v) := by
+    (v : LineFiber E η.val) : fiberSingle E η v =
+      (by classical exact lp.single (E := fun ζ : SourceFiber G x ↦ LineFiber E ζ.val) 2 η v) := by
   classical
   refine lp.ext (funext fun ζ ↦ ?_)
   by_cases h : ζ = η
   · subst h; simp [fiberSingle_apply_self]
   · rw [fiberSingle_apply_ne E h,
-      lp.single_apply_ne (E := fun ζ : SourceFiber G x ↦ LineFiber E ζ.1) 2 η v h]
+      lp.single_apply_ne (E := fun ζ : SourceFiber G x ↦ LineFiber E ζ.val) 2 η v h]
 
 private lemma fiberSingle_sum_apply {x : G} [DecidableEq (SourceFiber G x)]
-    (F : Finset (SourceFiber G x)) (g : ∀ η : SourceFiber G x, LineFiber E η.1)
+    (F : Finset (SourceFiber G x)) (g : ∀ η : SourceFiber G x, LineFiber E η.val)
     (ζ : SourceFiber G x) :
     (∑ η ∈ F, fiberSingle E η (g η)) ζ = if ζ ∈ F then g ζ else 0 := by
   induction F using Finset.induction_on with
   | empty => simp
   | @insert a F' ha ih =>
-    rw [Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, ih]
+    rw [Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, ih]
     by_cases hζa : ζ = a
     · subst hζa
       rw [fiberSingle_apply_self, ite_eq_right_iff.mpr fun h ↦ (ha h).elim, add_zero,
@@ -371,23 +376,23 @@ private lemma finset_sum_norm_sq_le_norm_sq {x : G} (F : Finset (SourceFiber G x
 private lemma gram_vec_sum_norm_sq_le {x : G} {d : ℕ} (F : Finset (SourceFiber G x))
     (c : Fin d → F → ℂ) {M : ℝ} (hM0 : 0 ≤ M)
     (hc : ∀ η : F, ∑ m : Fin d, ‖c m η‖ ^ 2 ≤ M) (v : FiberL2 E x) :
-    ∑ m : Fin d, ‖∑ η ∈ F.attach, fiberSingle E η.1 (star (c m η) • v η.1)‖ ^ 2 ≤
+    ∑ m : Fin d, ‖∑ η ∈ F.attach, fiberSingle E η.val (star (c m η) • v η.val)‖ ^ 2 ≤
       M * ‖v‖ ^ 2 := by
   classical
   have hterm : ∀ m : Fin d,
-      ‖∑ η ∈ F.attach, fiberSingle E η.1 (star (c m η) • v η.1)‖ ^ 2 ≤
-        ∑ η ∈ F.attach, ‖c m η‖ ^ 2 * ‖v η.1‖ ^ 2 := fun m ↦ by
-    have heq : ∑ η ∈ F.attach, fiberSingle E η.1 (star (c m η) • v η.1) =
+      ‖∑ η ∈ F.attach, fiberSingle E η.val (star (c m η) • v η.val)‖ ^ 2 ≤
+        ∑ η ∈ F.attach, ‖c m η‖ ^ 2 * ‖v η.val‖ ^ 2 := fun m ↦ by
+    have heq : ∑ η ∈ F.attach, fiberSingle E η.val (star (c m η) • v η.val) =
         ∑ η ∈ F, fiberSingle E η ((if h : η ∈ F then star (c m ⟨η, h⟩) else 0) • v η) := by
-      rw [← Finset.sum_attach (s := F)]; exact Finset.sum_congr rfl fun η _ ↦ by simp [η.2]
+      rw [← Finset.sum_attach (s := F)]; exact Finset.sum_congr rfl fun η _ ↦ by simp [η.property]
     rw [heq]; refine (fiberSingle_finset_sum_norm_sq_le F _ v).trans (le_of_eq ?_)
-    rw [← Finset.sum_attach (s := F)]; exact Finset.sum_congr rfl fun η _ ↦ by simp [η.2]
-  calc ∑ m : Fin d, ‖∑ η ∈ F.attach, fiberSingle E η.1 (star (c m η) • v η.1)‖ ^ 2
-      ≤ ∑ m : Fin d, ∑ η ∈ F.attach, ‖c m η‖ ^ 2 * ‖v η.1‖ ^ 2 :=
+    rw [← Finset.sum_attach (s := F)]; exact Finset.sum_congr rfl fun η _ ↦ by simp [η.property]
+  calc ∑ m : Fin d, ‖∑ η ∈ F.attach, fiberSingle E η.val (star (c m η) • v η.val)‖ ^ 2
+      ≤ ∑ m : Fin d, ∑ η ∈ F.attach, ‖c m η‖ ^ 2 * ‖v η.val‖ ^ 2 :=
         Finset.sum_le_sum fun m _ ↦ hterm m
-    _ = ∑ η ∈ F.attach, (∑ m : Fin d, ‖c m η‖ ^ 2) * ‖v η.1‖ ^ 2 := by
+    _ = ∑ η ∈ F.attach, (∑ m : Fin d, ‖c m η‖ ^ 2) * ‖v η.val‖ ^ 2 := by
         rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ (Finset.sum_mul _ _ _).symm
-    _ ≤ ∑ η ∈ F.attach, M * ‖v η.1‖ ^ 2 :=
+    _ ≤ ∑ η ∈ F.attach, M * ‖v η.val‖ ^ 2 :=
         Finset.sum_le_sum fun η _ ↦ mul_le_mul_of_nonneg_right (hc η) (sq_nonneg _)
     _ = M * ∑ η ∈ F, ‖v η‖ ^ 2 := by rw [← Finset.mul_sum, ← Finset.sum_attach (s := F)]
     _ ≤ M * ‖v‖ ^ 2 := mul_le_mul_of_nonneg_left (finset_sum_norm_sq_le_norm_sq F v) hM0
@@ -416,7 +421,7 @@ private lemma finite_schur_pairing_le {k : Quiver.Total G → ℂ}
     (hM : ∀ x : G, ‖k (gunit x)‖ ≤ M) (f : CompactlySupportedSection E) (x : G)
     (F_out F_in : Finset (SourceFiber G x)) (w ξ : FiberL2 E x) :
     ‖∑ η ∈ F_out, ∑ ζ ∈ F_in,
-      k (gmul η.1 (ginv ζ.1) (by rw [ginv_right, η.2, ζ.2])) *
+      k (gmul η.val (ginv ζ.val) (by rw [ginv_right, η.property, ζ.property])) *
         ⟪fiberSingle E η (w η), fiberRepCLM f x (fiberSingle E ζ (ξ ζ))⟫_ℂ‖ ≤
       M * f.reducedNorm * ‖w‖ * ‖ξ‖ := by
   classical
@@ -429,32 +434,33 @@ private lemma finite_schur_pairing_le {k : Quiver.Total G → ℂ}
     have hsum_re : (∑ m, b m i * star (b m i)).re = ∑ m, ‖b m i‖ ^ 2 := by
       rw [Complex.re_sum]; refine Finset.sum_congr rfl fun m _ ↦ ?_
       rw [RCLike.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
-    rw [← hsum_re, ← hdiag]; exact (Complex.re_le_norm _).trans (hM (α i).1.right)
+    rw [← hsum_re, ← hdiag]; exact (Complex.re_le_norm _).trans (hM (α i).val.right)
   let w_m : Fin (Fintype.card ι) → FiberL2 E x := fun m ↦
-    ∑ η ∈ F_out.attach, fiberSingle E η.1 (star (b m (Sum.inl η)) • w η.1)
+    ∑ η ∈ F_out.attach, fiberSingle E η.val (star (b m (Sum.inl η)) • w η.val)
   let ξ_m : Fin (Fintype.card ι) → FiberL2 E x := fun m ↦
-    ∑ ζ ∈ F_in.attach, fiberSingle E ζ.1 (star (b m (Sum.inr ζ)) • ξ ζ.1)
+    ∑ ζ ∈ F_in.attach, fiberSingle E ζ.val (star (b m (Sum.inr ζ)) • ξ ζ.val)
   have hsum_inner :
       (∑ η ∈ F_out, ∑ ζ ∈ F_in,
-        k (gmul η.1 (ginv ζ.1) (by rw [ginv_right, η.2, ζ.2])) *
+        k (gmul η.val (ginv ζ.val) (by rw [ginv_right, η.property, ζ.property])) *
           ⟪fiberSingle E η (w η), fiberRepCLM f x (fiberSingle E ζ (ξ ζ))⟫_ℂ) =
       ∑ m : Fin (Fintype.card ι), ⟪w_m m, fiberRepCLM f x (ξ_m m)⟫_ℂ := by
     rw [← Finset.sum_attach (s := F_out)]; simp_rw [← Finset.sum_attach (s := F_in)]
     have hterm : ∀ (η : F_out) (ζ : F_in),
-        k (gmul η.1.1 (ginv ζ.1.1) (by rw [ginv_right, η.1.2, ζ.1.2])) *
-          ⟪fiberSingle E η.1 (w η.1), fiberRepCLM f x (fiberSingle E ζ.1 (ξ ζ.1))⟫_ℂ =
+        k (gmul η.val.val (ginv ζ.val.val) (by rw [ginv_right, η.val.property, ζ.val.property])) *
+          ⟪fiberSingle E η.val (w η.val), fiberRepCLM f x (fiberSingle E ζ.val (ξ ζ.val))⟫_ℂ =
         ∑ m : Fin (Fintype.card ι),
-          ⟪fiberSingle E η.1 (star (b m (Sum.inl η)) • w η.1),
-            fiberRepCLM f x (fiberSingle E ζ.1 (star (b m (Sum.inr ζ)) • ξ ζ.1))⟫_ℂ := fun η ζ ↦ by
-      change k (gmul (α (Sum.inl η)).1 (ginv (α (Sum.inr ζ)).1) _) * _ = _
+          ⟪fiberSingle E η.val (star (b m (Sum.inl η)) • w η.val),
+            fiberRepCLM f x (fiberSingle E ζ.val (star (b m (Sum.inr ζ)) • ξ ζ.val))⟫_ℂ :=
+                fun η ζ ↦ by
+      change k (gmul (α (Sum.inl η)).val (ginv (α (Sum.inr ζ)).val) _) * _ = _
       rw [hK_factor (Sum.inl η) (Sum.inr ζ), Finset.sum_mul]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       rw [fiberSingle_smul, fiberSingle_smul, map_smul, inner_smul_left, inner_smul_right,
         hstar_conj, mul_assoc]
     simp_rw [hterm]
     trans ∑ η ∈ F_out.attach, ∑ m : Fin (Fintype.card ι), ∑ ζ ∈ F_in.attach,
-        ⟪fiberSingle E η.1 (star (b m (Sum.inl η)) • w η.1),
-          fiberRepCLM f x (fiberSingle E ζ.1 (star (b m (Sum.inr ζ)) • ξ ζ.1))⟫_ℂ
+        ⟪fiberSingle E η.val (star (b m (Sum.inl η)) • w η.val),
+          fiberRepCLM f x (fiberSingle E ζ.val (star (b m (Sum.inr ζ)) • ξ ζ.val))⟫_ℂ
     · exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
     · rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun m _ ↦ ?_
       simp only [w_m, ξ_m, sum_inner, map_sum, inner_sum]; exact Finset.sum_comm
@@ -522,20 +528,21 @@ private lemma fiberRepCLM_smulFun_norm_le {k : Quiver.Total G → ℂ}
     (Metric.ball_mem_nhds (∑' η, ⟪w η, w η⟫_ℂ) hε) |>.exists
   rw [← lp.inner_eq_tsum w w, dist_eq_norm] at hF_out
   let F_in : Finset (SourceFiber G x) :=
-    F_out.biUnion fun η ↦ (CompactlySupportedSection.rangeSupportFinset g η.1.right).image
-      fun α ↦ ⟨gmul (ginv α.1) η.1 (by simp [α.2]), by simp [η.2]⟩
+    F_out.biUnion fun η ↦ (CompactlySupportedSection.rangeSupportFinset g η.val.right).image
+      fun α ↦ ⟨gmul (ginv α.val) η.val (by simp [α.property]), by simp [η.property]⟩
   let w_F : FiberL2 E x := ∑ η ∈ F_out, fiberSingle E η (w η)
   let ξ_F : FiberL2 E x := ∑ ζ ∈ F_in, fiberSingle E ζ (ξ ζ)
   have hw_eq_F : ∀ η ∈ F_out, (fiberRepCLM g x ξ_F) η = w η := fun η hη ↦ by
     rw [show w η = (fiberRepCLM g x ξ) η from rfl,
       fiberRepCLM_apply, fiberRepCLM_apply, fiberRepFun_def, fiberRepFun_def]
     refine Finset.sum_congr rfl fun α hα ↦ ?_
-    let ζ : SourceFiber G x := ⟨gmul (ginv α.1) η.1 (by simp [α.2]), by simp [η.2]⟩
+    let ζ : SourceFiber G x :=
+        ⟨gmul (ginv α.val) η.val (by simp [α.property]), by simp [η.property]⟩
     have hζ_mem : ζ ∈ F_in := Finset.mem_biUnion.mpr ⟨η, hη, Finset.mem_image.mpr ⟨α, hα, rfl⟩⟩
     rw [show ξ_F ζ = if ζ ∈ F_in then ξ ζ else 0 from fiberSingle_sum_apply F_in ξ ζ,
       ite_eq_left_iff.mpr fun h ↦ (h hζ_mem).elim]
   have hsum_eq_pairing : ∑ η ∈ F_out, ⟪w η, w η⟫_ℂ = ∑ η ∈ F_out, ∑ ζ ∈ F_in,
-      k (gmul η.1 (ginv ζ.1) (by rw [ginv_right, η.2, ζ.2])) *
+      k (gmul η.val (ginv ζ.val) (by rw [ginv_right, η.property, ζ.property])) *
         ⟪fiberSingle E η (w η), fiberRepCLM f x (fiberSingle E ζ (ξ ζ))⟫_ℂ := by
     have h1 : ∑ η ∈ F_out, ⟪w η, w η⟫_ℂ = ⟪w_F, fiberRepCLM g x ξ_F⟫_ℂ := by
       dsimp [w_F]; rw [sum_inner]
@@ -604,30 +611,30 @@ private noncomputable def schurMultiplierBaseCLM (E : Twist G) (k : Quiver.Total
   let M := max C 0
   have hM : ∀ x : G, ‖k (gunit x)‖ ≤ M := fun x ↦ (hC (gunit x)).trans (le_max_left C 0)
   let T_lin : denseSectionSubmodule E →ₗ[ℂ] ReducedGroupoidCStar E :=
-    { toFun := fun y ↦ toReducedGroupoidCStar E ((Classical.choose y.2).smulFun k hk)
+    { toFun := fun y ↦ toReducedGroupoidCStar E ((Classical.choose y.property).smulFun k hk)
       map_add' := fun y₁ y₂ ↦ by
-        obtain ⟨f₁, hf₁⟩ := y₁.2; obtain ⟨f₂, hf₂⟩ := y₂.2
-        have hs1 : toReducedGroupoidCStar E (Classical.choose y₁.2) =
-            toReducedGroupoidCStar E f₁ := (Classical.choose_spec y₁.2).trans hf₁.symm
-        have hs2 : toReducedGroupoidCStar E (Classical.choose y₂.2) =
-            toReducedGroupoidCStar E f₂ := (Classical.choose_spec y₂.2).trans hf₂.symm
-        have hs12 : toReducedGroupoidCStar E (Classical.choose (y₁ + y₂).2) =
+        obtain ⟨f₁, hf₁⟩ := y₁.property; obtain ⟨f₂, hf₂⟩ := y₂.property
+        have hs1 : toReducedGroupoidCStar E (Classical.choose y₁.property) =
+            toReducedGroupoidCStar E f₁ := (Classical.choose_spec y₁.property).trans hf₁.symm
+        have hs2 : toReducedGroupoidCStar E (Classical.choose y₂.property) =
+            toReducedGroupoidCStar E f₂ := (Classical.choose_spec y₂.property).trans hf₂.symm
+        have hs12 : toReducedGroupoidCStar E (Classical.choose (y₁ + y₂).property) =
             toReducedGroupoidCStar E (f₁ + f₂) :=
-          (Classical.choose_spec (y₁ + y₂).2).trans
-            (by change y₁.1 + y₂.1 = _; rw [← hf₁, ← hf₂]; exact (map_add _ _ _).symm)
+          (Classical.choose_spec (y₁ + y₂).property).trans
+            (by change y₁.val + y₂.val = _; rw [← hf₁, ← hf₂]; exact (map_add _ _ _).symm)
         rw [toReducedGroupoidCStar_smulFun_congr hkpd hk hkbdd hs12,
           toReducedGroupoidCStar_smulFun_congr hkpd hk hkbdd hs1,
           toReducedGroupoidCStar_smulFun_congr hkpd hk hkbdd hs2,
           ← map_add (toReducedGroupoidCStar E)]
         congr 1; ext γ; simp [smul_add]
       map_smul' := fun c y ↦ by
-        obtain ⟨f, hf⟩ := y.2
-        have hs1 : toReducedGroupoidCStar E (Classical.choose y.2) =
-            toReducedGroupoidCStar E f := (Classical.choose_spec y.2).trans hf.symm
-        have hsc : toReducedGroupoidCStar E (Classical.choose (c • y).2) =
+        obtain ⟨f, hf⟩ := y.property
+        have hs1 : toReducedGroupoidCStar E (Classical.choose y.property) =
+            toReducedGroupoidCStar E f := (Classical.choose_spec y.property).trans hf.symm
+        have hsc : toReducedGroupoidCStar E (Classical.choose (c • y).property) =
             toReducedGroupoidCStar E (c • f) :=
-          (Classical.choose_spec (c • y).2).trans
-            (by change c • y.1 = _; rw [← hf]; exact (map_smul _ _ _).symm)
+          (Classical.choose_spec (c • y).property).trans
+            (by change c • y.val = _; rw [← hf]; exact (map_smul _ _ _).symm)
         rw [toReducedGroupoidCStar_smulFun_congr hkpd hk hkbdd hsc,
           toReducedGroupoidCStar_smulFun_congr hkpd hk hkbdd hs1,
           RingHom.id_apply, ← map_smul (toReducedGroupoidCStar E)]
@@ -635,12 +642,13 @@ private noncomputable def schurMultiplierBaseCLM (E : Twist G) (k : Quiver.Total
         simp only [CompactlySupportedSection.smulFun_apply, CompactlySupportedSection.smul_apply]
         exact smul_comm (k γ) c (f γ) }
   exact T_lin.mkContinuous M fun y ↦ by
-    obtain ⟨f, hf⟩ := y.2
-    have hs1 : toReducedGroupoidCStar E (Classical.choose y.2) = toReducedGroupoidCStar E f :=
-      (Classical.choose_spec y.2).trans hf.symm
-    change ‖toReducedGroupoidCStar E ((Classical.choose y.2).smulFun k hk)‖ ≤ M * ‖y.1‖
+    obtain ⟨f, hf⟩ := y.property
+    have hs1 : toReducedGroupoidCStar E (Classical.choose y.property) =
+        toReducedGroupoidCStar E f :=
+      (Classical.choose_spec y.property).trans hf.symm
+    change ‖toReducedGroupoidCStar E ((Classical.choose y.property).smulFun k hk)‖ ≤ M * ‖y.val‖
     rw [toReducedGroupoidCStar_smulFun_congr hkpd hk hkbdd hs1,
-      show y.1 = toReducedGroupoidCStar E f from hf.symm,
+      show y.val = toReducedGroupoidCStar E f from hf.symm,
       ← CompactlySupportedSection.reducedNorm_def, ← CompactlySupportedSection.reducedNorm_def]
     exact smulFun_reducedNorm_le hkpd hk (le_max_right C 0) hM f
 
@@ -661,14 +669,14 @@ noncomputable def schurMultiplier (E : Twist G) (k : Quiver.Total G → ℂ)
   classical
   let y : denseSectionSubmodule E := ⟨toReducedGroupoidCStar E f, ⟨f, rfl⟩⟩
   have hdense : DenseRange (denseSectionSubmodule E).subtypeL :=
-    Dense.denseRange_val (denseRange_toReducedGroupoidCStar E)
+    Dense.denseRange_subtypeVal (denseRange_toReducedGroupoidCStar E)
   have hu : IsUniformInducing (denseSectionSubmodule E).subtypeL :=
     Isometry.isUniformInducing (fun _ _ ↦ rfl)
   have hext := ContinuousLinearMap.extend_eq
     (schurMultiplierBaseCLM E k hkpd hk hkbdd) hdense hu y
   change (schurMultiplier E k hkpd hk hkbdd) ((denseSectionSubmodule E).subtypeL y) = _
   rw [schurMultiplier, hext]
-  exact toReducedGroupoidCStar_smulFun_congr hkpd hk hkbdd (Classical.choose_spec y.2)
+  exact toReducedGroupoidCStar_smulFun_congr hkpd hk hkbdd (Classical.choose_spec y.property)
 
 /-- Every Schur multiplier associated with a positive-definite function preserves the adjoint. -/
 theorem schurMultiplier_star (E : Twist G) (k : Quiver.Total G → ℂ)
@@ -878,21 +886,22 @@ omit [T2Space (Quiver.Total G)] [LocallyCompactSpace (Quiver.Total G)] in
 private lemma fiber_single_sum_smulFun_eq {k : Quiver.Total G → ℂ} (hk : Continuous k)
     (g : CompactlySupportedSection E) (x : G) (S : Finset (SourceFiber G x))
     {ι : Type*} [Fintype ι] (b : ι → S → ℂ)
-    (hb : ∀ η ζ : S, k (gmul η.1.1 (ginv ζ.1.1) (by rw [ginv_right, η.1.2, ζ.1.2])) =
+    (hb : ∀ η ζ : S, k (gmul η.val.val (ginv ζ.val.val)
+        (by rw [ginv_right, η.val.property, ζ.val.property])) =
       ∑ d : ι, b d η * star (b d ζ))
     (ξ₁ ξ₂ : FiberL2 E x) :
     ⟪∑ η ∈ S, fiberSingle E η (ξ₁ η),
       fiberRepCLM (g.smulFun k hk) x (∑ ζ ∈ S, fiberSingle E ζ (ξ₂ ζ))⟫_ℂ =
-      ∑ d : ι, ⟪∑ η ∈ S.attach, fiberSingle E η.1 (star (b d η) • ξ₁ η.1),
-        fiberRepCLM g x (∑ ζ ∈ S.attach, fiberSingle E ζ.1 (star (b d ζ) • ξ₂ ζ.1))⟫_ℂ := by
+      ∑ d : ι, ⟪∑ η ∈ S.attach, fiberSingle E η.val (star (b d η) • ξ₁ η.val),
+        fiberRepCLM g x (∑ ζ ∈ S.attach, fiberSingle E ζ.val (star (b d ζ) • ξ₂ ζ.val))⟫_ℂ := by
   have hstar_conj : ∀ z : ℂ, (starRingEnd ℂ) (star z) = z := fun z ↦ by simp
   conv_lhs =>
     rw [← Finset.sum_attach (s := S), ← Finset.sum_attach (s := S), sum_inner]
     simp only [map_sum, inner_sum]
-  have hterm : ∀ η ζ : S, ⟪fiberSingle E η.1 (ξ₁ η.1),
-      fiberRepCLM (g.smulFun k hk) x (fiberSingle E ζ.1 (ξ₂ ζ.1))⟫_ℂ =
-      ∑ d : ι, ⟪fiberSingle E η.1 (star (b d η) • ξ₁ η.1),
-        fiberRepCLM g x (fiberSingle E ζ.1 (star (b d ζ) • ξ₂ ζ.1))⟫_ℂ := fun η ζ ↦ by
+  have hterm : ∀ η ζ : S, ⟪fiberSingle E η.val (ξ₁ η.val),
+      fiberRepCLM (g.smulFun k hk) x (fiberSingle E ζ.val (ξ₂ ζ.val))⟫_ℂ =
+      ∑ d : ι, ⟪fiberSingle E η.val (star (b d η) • ξ₁ η.val),
+        fiberRepCLM g x (fiberSingle E ζ.val (star (b d ζ) • ξ₂ ζ.val))⟫_ℂ := fun η ζ ↦ by
     rw [inner_fiberRepCLM_single]
     simp only [CompactlySupportedSection.smulFun_apply, LineFiber.fiberMul_smul_left,
       LineFiber.fiberCast_smul, inner_smul_right, hb η ζ, Finset.sum_mul]
@@ -901,8 +910,8 @@ private lemma fiber_single_sum_smulFun_eq {k : Quiver.Total G → ℂ} (hk : Con
       inner_fiberRepCLM_single, hstar_conj, mul_assoc]
   simp_rw [hterm]
   trans ∑ η ∈ S.attach, ∑ d : ι, ∑ ζ ∈ S.attach,
-      ⟪fiberSingle E η.1 (star (b d η) • ξ₁ η.1),
-        fiberRepCLM g x (fiberSingle E ζ.1 (star (b d ζ) • ξ₂ ζ.1))⟫_ℂ
+      ⟪fiberSingle E η.val (star (b d η) • ξ₁ η.val),
+        fiberRepCLM g x (fiberSingle E ζ.val (star (b d ζ) • ξ₂ ζ.val))⟫_ℂ
   · exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
   · rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun _ _ ↦ ?_
@@ -954,7 +963,7 @@ private lemma fiber_matrix_schur_re_nonneg {k : Quiver.Total G → ℂ}
   refine ge_of_tendsto' htendsto fun S ↦ ?_
   obtain ⟨b, hK_factor⟩ := exists_posSemidef_factor hkpd x (Subtype.val : S → SourceFiber G x)
   let u : Fin (Fintype.card S) → Fin m → FiberL2 E x := fun d p ↦
-    ∑ η ∈ S.attach, fiberSingle E η.1 (star (b d η) • ξ p η.1)
+    ∑ η ∈ S.attach, fiberSingle E η.val (star (b d η) • ξ p η.val)
   have hentry : ∀ p q : Fin m, ⟪∑ η ∈ S, fiberSingle E η (ξ p η),
       fiberRepCLM ((∑ r : Fin m, star (F r p) * F r q).smulFun k hk) x
         (∑ ζ ∈ S, fiberSingle E ζ (ξ q ζ))⟫_ℂ =
@@ -1196,7 +1205,7 @@ theorem norm_unit_le_norm_schurMultiplier (E : Twist G) (k : Quiver.Total G → 
         fun η hη ↦ by
           rcases hf_supp_unit (CompactlySupportedSection.mem_sourceSupportFinset_iff.mp hη) with
             ⟨y, hy⟩
-          have hyx : y = x := by simpa [η.2] using congrArg Quiver.Total.left hy
+          have hyx : y = x := by simpa [η.property] using congrArg Quiver.Total.left hy
           subst hyx; exact Finset.mem_singleton.mpr (Subtype.ext hy.symm)
       exact (Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ norm_nonneg _).trans
         (by simpa using hf_norm_le (gunit x))
@@ -1205,7 +1214,7 @@ theorem norm_unit_le_norm_schurMultiplier (E : Twist G) (k : Quiver.Total G → 
         fun α hα ↦ by
           rcases hf_supp_unit (CompactlySupportedSection.mem_rangeSupportFinset_iff.mp hα) with
             ⟨y, hy⟩
-          have hyx : y = x := by simpa [α.2] using congrArg Quiver.Total.right hy
+          have hyx : y = x := by simpa [α.property] using congrArg Quiver.Total.right hy
           subst hyx; exact Finset.mem_singleton.mpr (Subtype.ext hy.symm)
       exact (Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ norm_nonneg _).trans
         (by simpa using hf_norm_le (gunit x))
@@ -1293,7 +1302,7 @@ theorem tendsto_schurMultiplier_toReducedGroupoidCStar {I : Type*} [Preorder I]
           (fun η hη ↦ CompactlySupportedSection.mem_sourceSupportFinset_iff.mpr
             (hsupp (CompactlySupportedSection.mem_sourceSupportFinset_iff.mp hη)))
           fun _ _ _ ↦ norm_nonneg _).trans
-        (Finset.sum_le_sum fun η hη ↦ hpt η.1
+        (Finset.sum_le_sum fun η hη ↦ hpt η.val
           (CompactlySupportedSection.mem_sourceSupportFinset_iff.mp hη))).trans
         (by rw [← Finset.mul_sum, ← CompactlySupportedSection.sourceL1Norm_def]
             exact mul_le_mul_of_nonneg_left
@@ -1303,7 +1312,7 @@ theorem tendsto_schurMultiplier_toReducedGroupoidCStar {I : Type*} [Preorder I]
           (fun α hα ↦ CompactlySupportedSection.mem_rangeSupportFinset_iff.mpr
             (hsupp (CompactlySupportedSection.mem_rangeSupportFinset_iff.mp hα)))
           fun _ _ _ ↦ norm_nonneg _).trans
-        (Finset.sum_le_sum fun α hα ↦ hpt α.1
+        (Finset.sum_le_sum fun α hα ↦ hpt α.val
           (CompactlySupportedSection.mem_rangeSupportFinset_iff.mp hα))).trans
         (by rw [← Finset.mul_sum, ← CompactlySupportedSection.rangeL1Norm_def]
             exact mul_le_mul_of_nonneg_left
@@ -1329,14 +1338,16 @@ structure IsGroupoidConditionallyNegDef (ψ : Quiver.Total G → ℝ) : Prop whe
   /-- Non-positivity on zero-sum weight vectors along each source fiber. -/
   cnd : ∀ (x : G) (n : ℕ) (γ : Fin n → SourceFiber G x) (c : Fin n → ℝ),
     (∑ i : Fin n, c i = 0) → ∑ i : Fin n, ∑ j : Fin n,
-      c i * c j * ψ (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2])) ≤ 0
+      c i * c j * ψ (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+          (γ j).property])) ≤ 0
 
 /-- Definitional formula for `IsGroupoidConditionallyNegDef`. -/
 theorem isGroupoidConditionallyNegDef_def (ψ : Quiver.Total G → ℝ) :
     IsGroupoidConditionallyNegDef ψ ↔ (∀ γ : Quiver.Total G, ψ (ginv γ) = ψ γ) ∧
       ∀ (x : G) (n : ℕ) (γ : Fin n → SourceFiber G x) (c : Fin n → ℝ), (∑ i : Fin n, c i = 0) →
         ∑ i : Fin n, ∑ j : Fin n,
-          c i * c j * ψ (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2])) ≤ 0 :=
+          c i * c j * ψ (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+              (γ j).property])) ≤ 0 :=
   ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 /-- Characterization of `IsGroupoidConditionallyNegDef`. -/
@@ -1344,7 +1355,8 @@ theorem isGroupoidConditionallyNegDef_def (ψ : Quiver.Total G → ℝ) :
     IsGroupoidConditionallyNegDef ψ ↔ (∀ γ : Quiver.Total G, ψ (ginv γ) = ψ γ) ∧
       ∀ (x : G) (n : ℕ) (γ : Fin n → SourceFiber G x) (c : Fin n → ℝ), (∑ i : Fin n, c i = 0) →
         ∑ i : Fin n, ∑ j : Fin n,
-          c i * c j * ψ (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2])) ≤ 0 :=
+          c i * c j * ψ (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+              (γ j).property])) ≤ 0 :=
   isGroupoidConditionallyNegDef_def ψ
 
 /-- Pointwise sums of conditionally negative definite functions are conditionally negative
@@ -1381,14 +1393,14 @@ theorem isGroupoidPositiveDefinite_exp_neg {ψ : Quiver.Total G → ℝ}
     IsGroupoidPositiveDefinite (fun γ : Quiver.Total G ↦ (Real.exp (-t * ψ γ) : ℂ)) := by
   intro x n γ
   let K : SourceFiber G x → SourceFiber G x → ℝ :=
-    fun η ζ ↦ ψ (gmul η.1 (ginv ζ.1) (by rw [ginv_right, η.2, ζ.2]))
+    fun η ζ ↦ ψ (gmul η.val (ginv ζ.val) (by rw [ginv_right, η.property, ζ.property]))
   have hK : TauCeti.IsConditionallyNegDef K := by
     rw [TauCeti.isConditionallyNegDef_iff]
     refine ⟨fun η ζ ↦ ?_, fun m η' c hc ↦ hψ.cnd x m η' c hc⟩
     dsimp [K]
-    have hinv : ginv (gmul η.1 (ginv ζ.1) (by rw [ginv_right, η.2, ζ.2])) =
-        gmul ζ.1 (ginv η.1) (by rw [ginv_right, ζ.2, η.2]) :=
-      (ginv_gmul η.1 (ginv ζ.1) _).trans (gmul_congr (ginv_ginv ζ.1) rfl _ _)
+    have hinv : ginv (gmul η.val (ginv ζ.val) (by rw [ginv_right, η.property, ζ.property])) =
+        gmul ζ.val (ginv η.val) (by rw [ginv_right, ζ.property, η.property]) :=
+      (ginv_gmul η.val (ginv ζ.val) _).trans (gmul_congr (ginv_ginv ζ.val) rfl _ _)
     rw [← hinv, hψ.symm]
   convert (hK.posSemidef_exp_of_nonneg ht).submatrix γ using 1
   ext i j

@@ -9,18 +9,16 @@ public import PaperLib.Analysis.NonlinearPotentialPDE.RenormalizedPLaplacian.Sol
 public import PaperLib.Analysis.NonlinearPotentialPDE.WolffPotential
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 
-import TauCeti.Analysis.Fourier.MihlinHormander
-import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
 # Canonical Bessel Capacity, Wolff Subadditivity, and Lane–Emden Conditions
 
 Canonical Fourier–Bessel $(\alpha, s)$-capacity `besselCapacity` defined via `BesselPotentialSpace`
-norms of real Schwartz functions, compactness finiteness and Mihlin–Hörmander volume domination,
-(under standard Lean axioms) subadditivity of `TauCeti.truncatedWolffPotential` for $2 \le p$, the
-four Phuc–Verbitsky
+norms of real Schwartz functions, compactness finiteness and volume domination via
+`BesselPotentialSpace.inclusionLp`, (under standard Lean axioms) subadditivity of
+`TauCeti.truncatedWolffPotential` for $2 \le p$, the four Phuc–Verbitsky
 Lane–Emden conditions (`HasPowerSourceRenormalizedSol`, `SatisfiesBesselCapacityCond`,
 `SatisfiesWolffTestingCond`, `SatisfiesIteratedWolffCond`), unconditional zero/density/Dirac
 witnesses, and the bilateral $(1, 2)$-Wolff estimate for the radial torsion profile.
@@ -115,7 +113,8 @@ theorem besselCapacity_lt_top_of_isCompact (α s : ℝ) {K : Set (EuclideanSpace
       (ENNReal.rpow_lt_top_of_nonneg (zero_le_one.trans hs) eNorm_ne_top)
   · exact ENNReal.zero_lt_top
 
-/-- Volume domination by Bessel capacity ($\alpha \ge 0$, $1 < s$) via Mihlin–Hörmander. -/
+/-- Volume domination by Bessel capacity ($\alpha \ge 0$, $1 < s$) via
+`BesselPotentialSpace.inclusionLp`. -/
 theorem exists_volume_le_mul_besselCapacity {α s : ℝ} (hα : 0 ≤ α) (hs : 1 < s) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ E : Set (EuclideanSpace ℝ (Fin N)), MeasurableSet E →
       volume E ≤ ENNReal.ofReal C * besselCapacity α s E := by
@@ -123,27 +122,26 @@ theorem exists_volume_le_mul_besselCapacity {α s : ℝ} (hα : 0 ≤ α) (hs : 
   have hs0 : 0 < s := zero_lt_one.trans hs
   set sE : ℝ≥0∞ := ENNReal.ofReal s
   have : Fact (1 ≤ sE) := ⟨ENNReal.one_le_ofReal.mpr hs1⟩
-  have hsE1 : 1 < sE := by
-    rw [← ENNReal.ofReal_one]; exact (ENNReal.ofReal_lt_ofReal_iff hs0).mpr hs
+  have hsE_ne : sE ≠ 0 := (ENNReal.ofReal_pos.mpr hs0).ne'
   have hsE_top : sE ≠ ⊤ := ENNReal.ofReal_ne_top
-  have hvol_le : ∀ (E : Set (EuclideanSpace ℝ (Fin N))) (φ : 𝓢(EuclideanSpace ℝ (Fin N), ℝ)),
-      MeasurableSet E → (∀ x ∈ E, 1 ≤ φ x) →
-      volume E ≤ ‖(φ.postcompCLM Complex.ofRealCLM).toLp sE‖ₑ ^ s := fun E φ hEm hφE ↦ by
-    set φC := φ.postcompCLM Complex.ofRealCLM
-    have hnorm : ‖φC.toLp sE‖ₑ = eLpNorm (φC : EuclideanSpace ℝ (Fin N) → ℂ) sE volume := by
-      rw [← ofReal_norm, Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
-      exact eLpNorm_congr_ae (φC.coeFn_toLp sE volume)
-    have hpow : ∫⁻ x, ‖φC x‖ₑ ^ s ∂volume =
-        eLpNorm (φC : EuclideanSpace ℝ (Fin N) → ℂ) sE volume ^ s := by
-      have hto : sE.toReal = s := ENNReal.toReal_ofReal hs0.le
-      calc ∫⁻ x, ‖φC x‖ₑ ^ s ∂volume
-          = ∫⁻ x, ‖φC x‖ₑ ^ sE.toReal ∂volume := by rw [hto]
-        _ = eLpNorm' (φC : EuclideanSpace ℝ (Fin N) → ℂ) sE.toReal volume ^ sE.toReal :=
-            lintegral_rpow_eNorm_eq_rpow_eLpNorm'
-              (ENNReal.toReal_pos (ENNReal.ofReal_pos.mpr hs0).ne' hsE_top)
-        _ = eLpNorm (φC : EuclideanSpace ℝ (Fin N) → ℂ) sE volume ^ s := by
-            rw [eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.mpr hs0).ne' hsE_top
-              φC.continuous.aestronglyMeasurable, hto]
+  refine ⟨1, zero_le_one, fun E hEm ↦ ?_⟩
+  rw [ENNReal.ofReal_one, one_mul, besselCapacity_def]
+  simp only [hs1, ↓reduceDIte, sInf_image, le_iInf_iff]
+  intro φ hφE
+  set φC := φ.postcompCLM Complex.ofRealCLM
+  have hnorm : ‖φC.toLp sE‖ₑ = eLpNorm (φC : EuclideanSpace ℝ (Fin N) → ℂ) sE volume := by
+    rw [← ofReal_norm, Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
+    exact eLpNorm_congr_ae (φC.coeFn_toLp hsE_ne volume)
+  have hpow : ∫⁻ x, ‖φC x‖ₑ ^ s ∂volume =
+      eLpNorm (φC : EuclideanSpace ℝ (Fin N) → ℂ) sE volume ^ s := by
+    have hto : sE.toReal = s := ENNReal.toReal_ofReal hs0.le
+    calc ∫⁻ x, ‖φC x‖ₑ ^ s ∂volume
+        = ∫⁻ x, ‖φC x‖ₑ ^ sE.toReal ∂volume := by rw [hto]
+      _ = eLpNorm' (φC : EuclideanSpace ℝ (Fin N) → ℂ) sE.toReal volume ^ sE.toReal :=
+          lintegral_rpow_eNorm_eq_rpow_eLpNorm' (ENNReal.toReal_pos hsE_ne hsE_top)
+      _ = eLpNorm (φC : EuclideanSpace ℝ (Fin N) → ℂ) sE volume ^ s := by
+          rw [eLpNorm_eq_eLpNorm' hsE_ne hsE_top φC.continuous.aestronglyMeasurable, hto]
+  have hvol_le : volume E ≤ ‖φC.toLp sE‖ₑ ^ s := by
     rw [hnorm, ← hpow]
     calc volume E = ∫⁻ _ in E, (1 : ℝ≥0∞) ∂volume := by simp
       _ ≤ ∫⁻ x in E, ‖φC x‖ₑ ^ s ∂volume := setLIntegral_mono' hEm fun x hx ↦ by
@@ -153,87 +151,13 @@ theorem exists_volume_le_mul_besselCapacity {α s : ℝ} (hα : 0 ≤ α) (hs : 
               simpa [φC, SchwartzMap.postcompCLM_apply] using (hφE x hx).trans (le_abs_self (φ x)))
           simpa using ENNReal.rpow_le_rpow h1 hs0.le
       _ ≤ ∫⁻ x, ‖φC x‖ₑ ^ s ∂volume := setLIntegral_le_lintegral _ _
-  cases N with
-  | zero =>
-    refine ⟨1, zero_le_one, fun E hEm ↦ ?_⟩
-    rw [ENNReal.ofReal_one, one_mul, besselCapacity_def]
-    simp only [hs1, ↓reduceDIte, sInf_image, le_iInf_iff]
-    intro φ hφE
-    set φC := φ.postcompCLM Complex.ofRealCLM
-    have hsym : (fun x : EuclideanSpace ℝ (Fin 0) ↦ (((1 + ‖x‖ ^ 2) ^ (α / 2) : ℝ) : ℂ)) =
-        fun _ ↦ (1 : ℂ) := by ext x; rw [Subsingleton.elim x 0]; norm_num
-    have hneq : ‖SchwartzMap.toBesselPotentialSpaceCLM α sE φC‖ₑ = ‖φC.toLp sE‖ₑ := by
-      rw [← ofReal_norm, ← ofReal_norm, ← BesselPotentialSpace.norm_toLp_eq,
-        SchwartzMap.toLp_toBesselPotentialSpaceCLM, hsym, SchwartzMap.fourierMultiplierCLM_const]
-      simp
-    exact hneq ▸ hvol_le E φ hEm hφE
-  | succ n =>
-    set E_sp := EuclideanSpace ℝ (Fin (n + 1))
-    have : Nontrivial E_sp :=
-      ⟨0, EuclideanSpace.single 0 1, fun h ↦ by simpa using congrArg (· 0) h⟩
-    set M := finrank ℝ E_sp + 1
-    obtain ⟨C₀, hC₀⟩ := TauCeti.exists_fourierMultiplierCLM_eq_and_norm_le_of_norm_iteratedFDeriv_le
-      (V := E_sp) (F := ℂ) (by omega : finrank ℝ E_sp < 2 * M) hsE1 hsE_top
-    set g : E_sp → ℝ := fun x ↦ (1 + ‖x‖ ^ 2) ^ (-α / 2)
-    have hgk : ∀ k : ℕ, ∃ C, ∀ x : E_sp,
-        ‖iteratedFDeriv ℝ k g x‖ ≤ C * (1 + ‖x‖ ^ 2) ^ (-(k : ℝ) / 2) := fun k ↦ by
-      obtain ⟨Ck, hCk⟩ := TauCeti.exists_norm_iteratedFDeriv_one_add_norm_sq_rpow_le
-        (E := E_sp) (-α / 2) k
-      refine ⟨|Ck|, fun x ↦ (hCk x).trans ?_⟩
-      gcongr
-      · exact le_abs_self Ck
-      · exact le_add_of_nonneg_right (sq_nonneg ‖x‖)
-      · linarith
-    choose Cg hCg using hgk
-    set A : ℝ≥0 := ∑ k ∈ Finset.range (M + 1), ‖Cg k‖₊
-    set m : E_sp → ℂ := fun x ↦ (g x : ℂ)
-    have hm_tg : m.HasTemperateGrowth := by fun_prop
-    have hg_tg : g.HasTemperateGrowth := by fun_prop
-    have hmA : ∀ k ≤ M, ∀ ξ : E_sp, ξ ≠ 0 → ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k :=
-      fun k hk ξ hξ ↦ by
-        have hreal : ‖iteratedFDeriv ℝ k m ξ‖ = ‖iteratedFDeriv ℝ k g ξ‖ :=
-          Complex.ofRealLI.norm_iteratedFDeriv_comp_left hg_tg.1.contDiffAt (mod_cast le_top)
-        rw [hreal, ← mul_one_div]
-        have hCk : ‖Cg k‖ ≤ (A : ℝ) := by
-          exact_mod_cast Finset.single_le_sum (f := fun k ↦ ‖Cg k‖₊) (fun _ _ ↦ bot_le)
-            (Finset.mem_range.mpr (Nat.lt_succ_of_le hk))
-        refine (hCg k ξ).trans <|
-          (mul_le_mul_of_nonneg_right (Real.le_norm_self _) (by positivity)).trans ?_
-        gcongr
-        exact Real.one_add_sq_rpow_neg_le (norm_pos_iff.mpr hξ) k
-    set K : ℝ := ((C₀ : ℝ) * (A : ℝ) + 1) ^ s
-    have hK_pos : 0 < K := Real.rpow_pos_of_pos (by positivity) s
-    refine ⟨K, hK_pos.le, fun E hEm ↦ ?_⟩
-    rw [besselCapacity_def]; simp only [hs1, ↓reduceDIte, sInf_image]
-    rw [ENNReal.mul_iInf_of_ne (ENNReal.ofReal_pos.mpr hK_pos).ne' ENNReal.ofReal_ne_top,
-      le_iInf_iff]
-    intro φ
-    by_cases hφE : ∀ x ∈ E, 1 ≤ φ x
-    · rw [iInf_pos (show φ ∈ {ψ | ∀ x ∈ E, 1 ≤ ψ x} from hφE)]
-      set φC := φ.postcompCLM Complex.ofRealCLM
-      set u := SchwartzMap.toBesselPotentialSpaceCLM α sE φC
-      obtain ⟨v, hv_eq, hv_norm⟩ := hC₀ hm_tg hmA u.toLp
-      have hv_id : v = φC.toLp sE :=
-        LinearMap.ker_eq_bot.mp Lp.ker_toTemperedDistributionCLM_eq_bot (by
-          change Lp.toTemperedDistribution v = Lp.toTemperedDistribution (φC.toLp sE volume)
-          rw [← hv_eq, show TemperedDistribution.fourierMultiplierCLM ℂ m =
-              TemperedDistribution.besselPotential E_sp ℂ (-α) from rfl,
-            ← u.bessel_toDistr_eq_toLp,
-            TemperedDistribution.besselPotential_besselPotential_apply, add_neg_cancel,
-            TemperedDistribution.besselPotential_zero, ContinuousLinearMap.id_apply,
-            SchwartzMap.toDistr_toBesselPotentialSpaceCLM, Lp.toTemperedDistribution_toLp_eq])
-      have hnorm_le : ‖φC.toLp sE‖ ≤ ((C₀ : ℝ) * (A : ℝ) + 1) * ‖u‖ := by
-        rw [← hv_id, ← BesselPotentialSpace.norm_toLp_eq u]
-        exact hv_norm.trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
-      refine (hvol_le E φ hEm hφE).trans ?_
-      rw [← ofReal_norm, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hs0.le,
-        ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hs0.le, ← ENNReal.ofReal_mul hK_pos.le]
-      exact ENNReal.ofReal_le_ofReal <|
-        (Real.rpow_le_rpow (norm_nonneg _) hnorm_le hs0.le).trans_eq
-          (Real.mul_rpow (by positivity) (norm_nonneg _))
-    · rw [iInf_neg (show φ ∉ {ψ | ∀ x ∈ E, 1 ≤ ψ x} from hφE),
-        ENNReal.mul_top (ENNReal.ofReal_pos.mpr hK_pos).ne']
-      exact le_top
+  have hle : ‖φC.toLp sE‖ₑ ≤ ‖SchwartzMap.toBesselPotentialSpaceCLM α sE φC‖ₑ := by
+    rw [← ofReal_norm, ← ofReal_norm]
+    refine ENNReal.ofReal_le_ofReal ?_
+    simpa [BesselPotentialSpace.inclusionLp_toBesselPotentialSpaceCLM] using
+      BesselPotentialSpace.norm_inclusionLp_apply_le hα
+        (SchwartzMap.toBesselPotentialSpaceCLM α sE φC)
+  exact hvol_le.trans (ENNReal.rpow_le_rpow hle hs0.le)
 
 private lemma ennreal_rpow_add_le_of_le_one {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ ≤ 1) (a b : ℝ≥0∞) :
     (a + b) ^ θ ≤ a ^ θ + b ^ θ := by

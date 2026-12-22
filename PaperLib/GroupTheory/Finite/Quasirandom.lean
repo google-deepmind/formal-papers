@@ -1,12 +1,13 @@
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.GroupTheory.Subgroup.Simple
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Compact.PeterWeyl
 
-import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RepresentationTheory.Compact.Finite
@@ -17,7 +18,8 @@ import TauCeti.RepresentationTheory.Compact.Finite
 This module defines Gowers' notion of a $d$-quasirandom group: a group `G` in which every
 non-trivial finite-dimensional complex representation has dimension at least `d`.
 
-We develop the basic API for `Group.IsQuasirandom`:
+We develop the basic API for `Group.IsQuasirandom` together with the canonical $\ell^2(G)$
+zero-sum subspace and convolution mixing infrastructure:
 * universe-polymorphic dimension bounds `Group.IsQuasirandom.le_finrank` and characterization
   `Group.isQuasirandom_iff_forall_finrank` over arbitrary finite-dimensional complex vector spaces;
 * monotonicity in `d`, universal $0$- and $1$-quasirandomness, trivial-group quasirandomness,
@@ -29,7 +31,11 @@ We develop the basic API for `Group.IsQuasirandom`:
 * positive and negative criteria for $2$-quasirandomness: every non-abelian simple group is
   $2$-quasirandom (`Group.isQuasirandom_two_of_isSimpleGroup`), whereas any group admitting a
   non-trivial multiplicative homomorphism to `ℂˣ` (such as `Equiv.Perm (Fin 3)` via `sign`) is not
-  $2$-quasirandom.
+  $2$-quasirandom;
+* the zero-sum hyperplane `PaperLib.Group.zeroSumSubspace` and left-convolution operator
+  `PaperLib.Group.leftConv` on `EuclideanSpace ℂ G`, Gowers's spectral convolution estimate
+  `PaperLib.Group.mul_norm_leftConv_sq_le`, and the Babai–Nikolov–Pyber bipartite mixing inequality
+  `PaperLib.Group.sq_card_mul_mem_sub_le` under standard Lean axioms.
 
 ## Main declarations
 
@@ -42,6 +48,22 @@ We develop the basic API for `Group.IsQuasirandom`:
   finite groups.
 * `Group.isQuasirandom_two_of_isSimpleGroup`, `Group.not_isQuasirandom_two_perm_fin_three`:
   non-abelian simple groups are $2$-quasirandom while `Equiv.Perm (Fin 3)` is not.
+* `PaperLib.Group.zeroSumSubspace`, `PaperLib.Group.leftConv`: the zero-sum hyperplane in
+  `EuclideanSpace ℂ G` and left-convolution operator `(T_X f) g = ∑ x ∈ X, f (x⁻¹ * g)`.
+* `PaperLib.Group.mul_norm_leftConv_sq_le`: Gowers's spectral convolution bound on the zero-sum
+  subspace.
+* `PaperLib.Group.sq_card_mul_mem_sub_le`: the Babai–Nikolov–Pyber bipartite mixing inequality.
+
+## References
+
+* W. T. Gowers, *Quasirandom groups*, Combin. Probab. Comput. 17 (2008), 363–387,
+  doi:10.1017/S0963548307008826.
+* L. Babai, N. Nikolov, and L. Pyber, *Product growth and mixing in finite groups*,
+  Proc. 19th Annual ACM–SIAM Symposium on Discrete Algorithms (SODA, 2008), 248–257.
+* T. Tao, *Expansion in Finite Simple Groups of Lie Type*, Graduate Studies in Mathematics 164,
+  AMS, 2015, doi:10.1090/gsm/164.
+* Harm Derksen, Emanuele Viola, *Quasirandom groups enjoy interleaved mixing*, arXiv:2206.10603
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +105,8 @@ private lemma conjRep_isTrivial_iff {V W : Type*} [AddCommGroup V] [Module ℂ V
   · refine ⟨fun g ↦ ?_⟩
     ext v
     have hv := LinearMap.congr_fun (h.out g) (e v)
-    simp only [conjRep, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [conjRep, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_comp,
+      LinearEquiv.coe_toLinearMap,
       Function.comp_apply, LinearEquiv.symm_apply_apply, LinearMap.id_coe, id_eq] at hv
     exact e.injective hv
   · refine ⟨fun g ↦ ?_⟩
@@ -450,3 +473,395 @@ theorem not_isQuasirandom_two_perm_fin_three : ¬ IsQuasirandom (Equiv.Perm (Fin
 end TwoQuasirandom
 
 end Group
+
+namespace PaperLib.Group
+
+section ConvolutionMixing
+
+open scoped ComplexConjugate
+
+/-- The zero-sum `ℂ`-subspace `{f : EuclideanSpace ℂ G | ∑ g : G, f g = 0}` inside
+`EuclideanSpace ℂ G`. -/
+noncomputable def zeroSumSubspace (G : Type*) [Fintype G] :
+    Submodule ℂ (EuclideanSpace ℂ G) where
+  carrier := {f : EuclideanSpace ℂ G | ∑ g : G, f g = 0}
+  add_mem' {u v} hu hv := by
+    rw [Set.mem_ofPred_eq] at hu hv ⊢
+    simp [Finset.sum_add_distrib, hu, hv]
+  zero_mem' := by simp
+  smul_mem' c {u} hu := by
+    rw [Set.mem_ofPred_eq] at hu ⊢
+    simp [← Finset.mul_sum, hu]
+
+/-- Definitional unfolding of `PaperLib.Group.zeroSumSubspace`. -/
+theorem zeroSumSubspace_def (G : Type*) [Fintype G] :
+    (zeroSumSubspace G : Set (EuclideanSpace ℂ G)) =
+      {f : EuclideanSpace ℂ G | ∑ g : G, f g = 0} := by
+  rfl
+
+@[simp, grind =]
+theorem mem_zeroSumSubspace_iff {G : Type*} [Fintype G] {f : EuclideanSpace ℂ G} :
+    f ∈ zeroSumSubspace G ↔ ∑ g : G, f g = 0 := by
+  rfl
+
+/-- The left-convolution linear operator `T_X : EuclideanSpace ℂ G →ₗ[ℂ] EuclideanSpace ℂ G`
+associated to a finite subset `X : Finset G`, given by `(leftConv X f) g = ∑ x ∈ X, f (x⁻¹ * g)`. -/
+noncomputable def leftConv {G : Type*} [Group G] (X : Finset G) :
+    EuclideanSpace ℂ G →ₗ[ℂ] EuclideanSpace ℂ G where
+  toFun f := WithLp.toLp 2 fun g ↦ ∑ x ∈ X, f (x⁻¹ * g)
+  map_add' u v := by ext g; simp [Finset.sum_add_distrib]
+  map_smul' c u := by ext g; simp [Finset.mul_sum]
+
+/-- Definitional unfolding of `PaperLib.Group.leftConv`. -/
+theorem leftConv_def {G : Type*} [Group G] (X : Finset G)
+    (f : EuclideanSpace ℂ G) :
+    leftConv X f = WithLp.toLp 2 fun g ↦ ∑ x ∈ X, f (x⁻¹ * g) := by
+  rfl
+
+@[simp, grind =]
+theorem leftConv_apply {G : Type*} [Group G] (X : Finset G)
+    (f : EuclideanSpace ℂ G) (g : G) :
+    leftConv X f g = ∑ x ∈ X, f (x⁻¹ * g) := by
+  rfl
+
+/-- Left convolution `PaperLib.Group.leftConv X` preserves `PaperLib.Group.zeroSumSubspace G`. -/
+theorem leftConv_mem_zeroSumSubspace {G : Type*} [Group G] [Fintype G]
+    (X : Finset G) {f : EuclideanSpace ℂ G} (hf : f ∈ zeroSumSubspace G) :
+    leftConv X f ∈ zeroSumSubspace G := by
+  rw [mem_zeroSumSubspace_iff] at hf ⊢
+  calc ∑ g : G, leftConv X f g
+      = ∑ x ∈ X, ∑ g : G, f (x⁻¹ * g) := Finset.sum_comm
+    _ = ∑ x ∈ X, ∑ g : G, f g :=
+        Finset.sum_congr rfl fun x _ ↦ Fintype.sum_equiv (Equiv.mulLeft x⁻¹) _ _ fun _ ↦ rfl
+    _ = 0 := by simp [hf]
+
+private noncomputable def rightRegFull {G : Type*} [Group G] (h : G) :
+    EuclideanSpace ℂ G →ₗ[ℂ] EuclideanSpace ℂ G where
+  toFun f := WithLp.toLp 2 fun g ↦ f (g * h)
+  map_add' u v := by ext g; simp
+  map_smul' c u := by ext g; simp
+
+private lemma rightRegFull_mem_zeroSumSubspace {G : Type*} [Group G] [Fintype G]
+    (h : G) {f : EuclideanSpace ℂ G} (hf : f ∈ zeroSumSubspace G) :
+    rightRegFull h f ∈ zeroSumSubspace G := by
+  rw [mem_zeroSumSubspace_iff] at hf ⊢
+  exact (Fintype.sum_equiv (Equiv.mulRight h) _ _ fun _ ↦ rfl).trans hf
+
+private noncomputable def rightRegZeroSum (G : Type*) [Group G] [Fintype G] :
+    Representation ℂ G (zeroSumSubspace G) where
+  toFun h := (rightRegFull h).restrict fun _ hf ↦ rightRegFull_mem_zeroSumSubspace h hf
+  map_one' := by ext ⟨f, hf⟩ g; simp [rightRegFull]
+  map_mul' h₁ h₂ := by ext ⟨f, hf⟩ g; simp [rightRegFull, mul_assoc]
+
+private lemma inner_rightRegZeroSum_eq {G : Type*} [Group G] [Fintype G]
+    (h : G) (u v : zeroSumSubspace G) :
+    inner ℂ (rightRegZeroSum G h u) (rightRegZeroSum G h v) = inner ℂ u v :=
+  Fintype.sum_equiv (Equiv.mulRight h) _ _ fun _ ↦ rfl
+
+private lemma rightRegZeroSum_fixed_eq_zero {G : Type*} [Group G] [Fintype G]
+    {u : zeroSumSubspace G} (hfix : ∀ h : G, rightRegZeroSum G h u = u) :
+    u = 0 := by
+  have hconst : ∀ h : G, u.val h = u.val 1 := fun h ↦ by
+    have h1 := congrArg (fun w : zeroSumSubspace G ↦ w.val 1) (hfix h)
+    change u.val (1 * h) = u.val 1 at h1
+    rwa [one_mul] at h1
+  have hu0 : (Fintype.card G : ℂ) * u.val 1 = 0 := by
+    calc (Fintype.card G : ℂ) * u.val 1
+        = ∑ _g : G, u.val 1 := by simp
+      _ = ∑ g : G, u.val g := Finset.sum_congr rfl fun g _ ↦ (hconst g).symm
+      _ = 0 := u.property
+  have hcard_ne : (Fintype.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_pos.ne'
+  have h1_zero : u.val 1 = 0 := (mul_eq_zero.mp hu0).resolve_left hcard_ne
+  ext g
+  exact (hconst g).trans h1_zero
+
+private lemma sum_norm_sq_leftConv_orthonormal_le {G : Type*} [Group G] [Fintype G]
+    {n : ℕ} {v : Fin n → EuclideanSpace ℂ G} (hv : Orthonormal ℂ v) (X : Finset G) :
+    ∑ i : Fin n, ‖leftConv X (v i)‖ ^ 2 ≤ (Fintype.card G : ℝ) * X.card := by
+  classical
+  have hbessel_at : ∀ g : G, ∑ i : Fin n, ‖leftConv X (v i) g‖ ^ 2 ≤ (X.card : ℝ) := by
+    intro g
+    let e_g : G ≃ G :=
+      { toFun := fun x ↦ x⁻¹ * g
+        invFun := fun y ↦ g * y⁻¹
+        left_inv := fun x ↦ by simp
+        right_inv := fun y ↦ by simp }
+    let w_g : EuclideanSpace ℂ G :=
+      WithLp.toLp 2 fun y : G ↦ if g * y⁻¹ ∈ X then (1 : ℂ) else 0
+    have hinner_eq : ∀ i : Fin n, ‖leftConv X (v i) g‖ = ‖inner ℂ (v i) w_g‖ := by
+      intro i
+      have hval : inner ℂ (v i) w_g = conj (leftConv X (v i) g) := by
+        rw [PiLp.inner_apply]
+        calc ∑ y : G, inner ℂ (v i y) (w_g y)
+            = ∑ x : G, inner ℂ (v i (e_g x)) (w_g (e_g x)) :=
+                (Fintype.sum_equiv e_g _ _ fun _ ↦ rfl).symm
+          _ = ∑ x : G, conj (v i (x⁻¹ * g)) * (if x ∈ X then (1 : ℂ) else 0) :=
+                Finset.sum_congr rfl fun x _ ↦ by simp [w_g, e_g, mul_comm]
+          _ = ∑ x ∈ X, conj (v i (x⁻¹ * g)) := by simp
+          _ = conj (leftConv X (v i) g) := by simp [leftConv_apply, map_sum]
+      rw [hval, RCLike.norm_conj]
+    have hwg_norm : ‖w_g‖ ^ 2 = (X.card : ℝ) := by
+      rw [PiLp.norm_sq_eq_of_L2]
+      calc ∑ y : G, ‖w_g y‖ ^ 2
+          = ∑ x : G, ‖w_g (e_g x)‖ ^ 2 := (Fintype.sum_equiv e_g _ _ fun _ ↦ rfl).symm
+        _ = ∑ x : G, (if x ∈ X then (1 : ℝ) else 0) :=
+              Finset.sum_congr rfl fun x _ ↦ by by_cases hx : x ∈ X <;> simp [w_g, e_g, hx]
+        _ = (X.card : ℝ) := by simp
+    calc ∑ i : Fin n, ‖leftConv X (v i) g‖ ^ 2
+        = ∑ i : Fin n, ‖inner ℂ (v i) w_g‖ ^ 2 :=
+            Finset.sum_congr rfl fun i _ ↦ by rw [hinner_eq i]
+      _ ≤ ‖w_g‖ ^ 2 := hv.sum_inner_products_le w_g
+      _ = (X.card : ℝ) := hwg_norm
+  calc ∑ i : Fin n, ‖leftConv X (v i)‖ ^ 2
+      = ∑ i : Fin n, ∑ g : G, ‖leftConv X (v i) g‖ ^ 2 :=
+          Finset.sum_congr rfl fun i _ ↦ by rw [PiLp.norm_sq_eq_of_L2]
+    _ = ∑ g : G, ∑ i : Fin n, ‖leftConv X (v i) g‖ ^ 2 := Finset.sum_comm
+    _ ≤ ∑ _g : G, (X.card : ℝ) := Finset.sum_le_sum fun g _ ↦ hbessel_at g
+    _ = (Fintype.card G : ℝ) * X.card := by simp
+
+/-- **Gowers's spectral convolution bound on the zero-sum subspace.** If a finite group `G`
+satisfies `Group.IsQuasirandom G d`, then for any subset `X : Finset G` and any zero-sum vector
+`u ∈ PaperLib.Group.zeroSumSubspace G`,
+`(d : ℝ) * ‖leftConv X u‖ ^ 2 ≤ Fintype.card G * X.card * ‖u‖ ^ 2`. -/
+theorem mul_norm_leftConv_sq_le {G : Type*} [Group G] [Fintype G] {d : ℕ}
+    (hd : _root_.Group.IsQuasirandom G d) (X : Finset G) {u : EuclideanSpace ℂ G}
+    (hu : u ∈ zeroSumSubspace G) :
+    (d : ℝ) * ‖leftConv X u‖ ^ 2 ≤ (Fintype.card G : ℝ) * X.card * ‖u‖ ^ 2 := by
+  classical
+  let V₀ := zeroSumSubspace G
+  let u₀ : V₀ := ⟨u, hu⟩
+  by_cases hsub : Subsingleton V₀
+  · have hu_eq : u = 0 := congrArg Subtype.val (Subsingleton.elim u₀ 0)
+    simp [hu_eq]
+  · have : Nontrivial V₀ := not_subsingleton_iff_nontrivial.mp hsub
+    let T_X : V₀ →ₗ[ℂ] V₀ := (leftConv X).restrict fun _ hf ↦ leftConv_mem_zeroSumSubspace X hf
+    let M : V₀ →ₗ[ℂ] V₀ := LinearMap.adjoint T_X ∘ₗ T_X
+    have hM_symm : M.IsSymmetric := LinearMap.isSymmetric_adjoint_comp_self T_X
+    have hM_inner : ∀ w : V₀, inner ℂ w (M w) = ((‖T_X w‖ : ℂ) ^ 2) := fun w ↦
+      (LinearMap.adjoint_inner_right T_X w (T_X w)).trans (inner_self_eq_norm_sq_to_K (T_X w))
+    have hM_nonneg : ∀ w : V₀, 0 ≤ RCLike.re (inner ℂ w (M w)) := fun w ↦ by
+      rw [hM_inner w]; norm_cast; exact sq_nonneg _
+    let R := rightRegZeroSum G
+    have hTR_comm : ∀ (h : G) (w : V₀), T_X (R h w) = R h (T_X w) := fun h w ↦ by
+      ext g
+      change ∑ x ∈ X, w.val ((x⁻¹ * g) * h) = ∑ x ∈ X, w.val (x⁻¹ * (g * h))
+      exact Finset.sum_congr rfl fun x _ ↦ by rw [mul_assoc]
+    have hR_inv_apply : ∀ (k : G) (y : V₀), R k⁻¹ (R k y) = y := fun k y ↦ by
+      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one]; rfl
+    have hR_apply_inv : ∀ (k : G) (y : V₀), R k (R k⁻¹ y) = y := fun k y ↦ by
+      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one]; rfl
+    have hAdjR_comm : ∀ (h : G) (w : V₀),
+        LinearMap.adjoint T_X (R h w) = R h (LinearMap.adjoint T_X w) := by
+      intro h w
+      refine ext_inner_left ℂ fun z ↦ ?_
+      have hunit1 : inner ℂ (T_X z) (R h w) = inner ℂ (R h⁻¹ (T_X z)) w := by
+        rw [← inner_rightRegZeroSum_eq h⁻¹ (T_X z) (R h w), hR_inv_apply]
+      have hunit2 : inner ℂ (R h⁻¹ z) (LinearMap.adjoint T_X w) =
+          inner ℂ z (R h (LinearMap.adjoint T_X w)) := by
+        rw [← inner_rightRegZeroSum_eq h (R h⁻¹ z) (LinearMap.adjoint T_X w), hR_apply_inv]
+      rw [LinearMap.adjoint_inner_right, hunit1, ← hTR_comm h⁻¹ z,
+        ← LinearMap.adjoint_inner_right, hunit2]
+    have hMR_comm : ∀ (h : G) (w : V₀), M (R h w) = R h (M w) := fun h w ↦ by
+      change LinearMap.adjoint T_X (T_X (R h w)) = R h (LinearMap.adjoint T_X (T_X w))
+      rw [hTR_comm, hAdjR_comm]
+    let n : ℕ := Module.finrank ℂ V₀
+    have hn_pos : 0 < n := Module.finrank_pos
+    have hn : Module.finrank ℂ V₀ = n := rfl
+    let i₀ : Fin n := ⟨0, hn_pos⟩
+    let μ : Fin n → ℝ := hM_symm.eigenvalues hn
+    let μ_max : ℝ := μ i₀
+    let E_max : Submodule ℂ V₀ := Module.End.eigenspace M (μ_max : ℂ)
+    have hE_inv : ∀ (h : G), ∀ w ∈ E_max, R h w ∈ E_max := fun h w hw ↦ by
+      rw [Module.End.mem_eigenspace_iff] at hw ⊢
+      rw [hMR_comm, hw, map_smul]
+    let R_max : Representation ℂ G E_max :=
+      { toFun := fun h ↦ (R h).restrict (hE_inv h)
+        map_one' := by ext w; simp
+        map_mul' := fun h₁ h₂ ↦ by ext w; simp }
+    have hE_ne_bot : E_max ≠ ⊥ :=
+      Module.End.hasEigenvalue_iff.mp (hM_symm.hasEigenvalue_eigenvalues hn i₀)
+    obtain ⟨w₀, hw₀E, hw₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hE_ne_bot
+    have hR_max_nt : ¬ R_max.IsTrivial := by
+      intro htriv
+      exact hw₀_ne (rightRegZeroSum_fixed_eq_zero fun h ↦
+        congrArg Subtype.val (LinearMap.congr_fun (htriv.out h) ⟨w₀, hw₀E⟩))
+    let S : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ (μ i : ℂ) = (μ_max : ℂ)
+    have hd_le_S : d ≤ S.card :=
+      (hM_symm.card_filter_eigenvalues_eq hn (μ_max : ℂ)).symm ▸ hd.le_finrank hR_max_nt
+    have hμ_nonneg : ∀ i : Fin n, 0 ≤ μ i := fun i ↦
+      eigenvalue_nonneg_of_nonneg (hM_symm.hasEigenvalue_eigenvalues hn i) hM_nonneg
+    have hμ_max_nonneg : 0 ≤ μ_max := hμ_nonneg i₀
+    let b : OrthonormalBasis (Fin n) ℂ V₀ := hM_symm.eigenvectorBasis hn
+    have hμ_eq_norm_sq : ∀ i : Fin n, μ i = ‖leftConv X (b i).val‖ ^ 2 := by
+      intro i
+      have h1 : inner ℂ (b i) (M (b i)) = (μ i : ℂ) := by
+        rw [hM_symm.apply_eigenvectorBasis hn i, inner_smul_right, inner_self_eq_norm_sq_to_K,
+          b.orthonormal.1 i]
+        norm_num
+        rfl
+      have h2 : inner ℂ (b i) (M (b i)) = ((‖leftConv X (b i).val‖ ^ 2 : ℝ) : ℂ) := by
+        have hnorm_coe : ‖T_X (b i)‖ = ‖leftConv X (b i).val‖ := Submodule.norm_coe (T_X (b i))
+        rw [hM_inner (b i), hnorm_coe]
+        norm_cast
+      exact Complex.ofReal_injective (h1.symm.trans h2)
+    have hd_μ_max_le : (d : ℝ) * μ_max ≤ (Fintype.card G : ℝ) * X.card := by
+      calc (d : ℝ) * μ_max
+          ≤ (S.card : ℝ) * μ_max := by gcongr
+        _ = ∑ _i ∈ S, μ_max := by simp
+        _ = ∑ i ∈ S, μ i := Finset.sum_congr rfl fun i hi ↦ by
+            simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hi
+            exact Complex.ofReal_injective hi.symm
+        _ ≤ ∑ i : Fin n, μ i := Finset.sum_le_univ_sum_of_nonneg hμ_nonneg
+        _ = ∑ i : Fin n, ‖leftConv X (b i).val‖ ^ 2 :=
+            Finset.sum_congr rfl fun i _ ↦ hμ_eq_norm_sq i
+        _ ≤ (Fintype.card G : ℝ) * X.card :=
+            sum_norm_sq_leftConv_orthonormal_le (b.orthonormal.comp_linearIsometry V₀.subtypeₗᵢ) X
+    let c : EuclideanSpace ℂ (Fin n) := b.repr u₀
+    have hTu_norm_sq : ‖T_X u₀‖ ^ 2 ≤ μ_max * ‖u₀‖ ^ 2 := by
+      have hre : ‖T_X u₀‖ ^ 2 = RCLike.re (inner ℂ u₀ (M u₀)) := by rw [hM_inner u₀]; norm_cast
+      have hrepr : inner ℂ u₀ (M u₀) = inner ℂ (b.repr u₀) (b.repr (M u₀)) :=
+        (b.repr.inner_map_map u₀ (M u₀)).symm
+      have hexpand : RCLike.re (inner ℂ (b.repr u₀) (b.repr (M u₀))) =
+          ∑ i : Fin n, μ i * ‖c i‖ ^ 2 := by
+        rw [PiLp.inner_apply, map_sum]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [hM_symm.eigenvectorBasis_apply_self_apply hn u₀ i]
+        have hstep : RCLike.re (inner ℂ (c.ofLp i) ((μ i : ℂ) • c.ofLp i)) =
+            μ i * ‖c.ofLp i‖ ^ 2 := by
+          rw [inner_smul_right, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow,
+            RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_mul]; rfl
+        exact hstep
+      have hu_norm_sq : ‖u₀‖ ^ 2 = ∑ i : Fin n, ‖c i‖ ^ 2 := by
+        rw [← b.repr.norm_map u₀, PiLp.norm_sq_eq_of_L2]
+      rw [hre, hrepr, hexpand, hu_norm_sq, Finset.mul_sum]
+      refine Finset.sum_le_sum fun i _ ↦ ?_
+      have hle_max : μ i ≤ μ_max := hM_symm.eigenvalues_antitone hn (Fin.le_def.mpr (Nat.zero_le _))
+      gcongr
+    have hnorm_Tu : ‖leftConv X u‖ = ‖T_X u₀‖ := Submodule.norm_coe (T_X u₀)
+    calc (d : ℝ) * ‖leftConv X u‖ ^ 2
+        = (d : ℝ) * ‖T_X u₀‖ ^ 2 := by rw [hnorm_Tu]
+      _ ≤ (d : ℝ) * (μ_max * ‖u₀‖ ^ 2) := by gcongr
+      _ = ((d : ℝ) * μ_max) * ‖u‖ ^ 2 := by rw [Submodule.norm_coe u₀]; ring
+      _ ≤ ((Fintype.card G : ℝ) * X.card) * ‖u‖ ^ 2 := by gcongr
+
+/-- **Babai–Nikolov–Pyber mixing inequality.** If a finite group `G` satisfies
+`Group.IsQuasirandom G d`, then for any subsets `X Y Z : Finset G`, the deviation of the number of
+pairs `(x, y) ∈ X ×ˢ Y` with `x * y ∈ Z` from `(X.card * Y.card * Z.card) / Fintype.card G`
+satisfies
+`((card {(x, y) ∈ X ×ˢ Y | x * y ∈ Z} - X.card * Y.card * Z.card / |G|) ^ 2) * d ≤
+  |G| * X.card * Y.card * Z.card`. -/
+theorem sq_card_mul_mem_sub_le {G : Type*} [Group G] [Fintype G] [DecidableEq G]
+    {d : ℕ} (hd : _root_.Group.IsQuasirandom G d) (X Y Z : Finset G) :
+    ((((X ×ˢ Y).filter (fun p ↦ p.1 * p.2 ∈ Z)).card : ℝ) -
+      (X.card * Y.card * Z.card : ℝ) / Fintype.card G) ^ 2 * d ≤
+      (Fintype.card G : ℝ) * X.card * Y.card * Z.card := by
+  let ind : Finset G → EuclideanSpace ℂ G :=
+    fun S ↦ WithLp.toLp 2 fun g ↦ if g ∈ S then (1 : ℂ) else 0
+  let oneG : EuclideanSpace ℂ G := WithLp.toLp 2 fun _ ↦ (1 : ℂ)
+  have hcardG_ne_C : (Fintype.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_pos.ne'
+  let bal : Finset G → EuclideanSpace ℂ G :=
+    fun S ↦ ind S - ((S.card : ℂ) / Fintype.card G) • oneG
+  have hinner_oneG : ∀ w : EuclideanSpace ℂ G,
+      w ∈ zeroSumSubspace G → inner ℂ w oneG = 0 := by
+    intro w hw
+    rw [mem_zeroSumSubspace_iff] at hw
+    rw [PiLp.inner_apply]
+    have hsum : (∑ g : G, inner ℂ (w g) (oneG g)) = conj (∑ g : G, w g) := by
+      simp [oneG, map_sum]
+    rw [hsum, hw, map_zero]
+  have hbal_mem : ∀ S : Finset G, bal S ∈ zeroSumSubspace G := by
+    intro S
+    rw [mem_zeroSumSubspace_iff]
+    change ∑ g : G, (ind S g - ((S.card : ℂ) / Fintype.card G) * oneG g) = 0
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
+    have hs1 : ∑ g : G, ind S g = (S.card : ℂ) := by simp [ind]
+    have hs2 : ∑ g : G, oneG g = (Fintype.card G : ℂ) := by simp [oneG]
+    rw [hs1, hs2, div_mul_cancel₀ _ hcardG_ne_C, sub_self]
+  have hbal_norm_le : ∀ S : Finset G, ‖bal S‖ ^ 2 ≤ (S.card : ℝ) := by
+    intro S
+    let cS : ℂ := (S.card : ℂ) / Fintype.card G
+    have hdecomp : ind S = bal S + cS • oneG := (sub_add_cancel _ _).symm
+    have horth : inner ℂ (bal S) (cS • oneG) = 0 := by
+      rw [inner_smul_right, hinner_oneG (bal S) (hbal_mem S), mul_zero]
+    have hpyth : ‖ind S‖ ^ 2 = ‖bal S‖ ^ 2 + ‖cS • oneG‖ ^ 2 := by
+      rw [hdecomp, @norm_add_sq ℂ, horth, map_zero, mul_zero, add_zero]
+    have hind_sq : ‖ind S‖ ^ 2 = (S.card : ℝ) := by
+      rw [PiLp.norm_sq_eq_of_L2]
+      have hterm : ∀ g : G, ‖ind S g‖ ^ 2 = if g ∈ S then (1 : ℝ) else 0 := fun g ↦ by
+        by_cases hg : g ∈ S <;> simp [ind, hg]
+      simp [hterm]
+    linarith [sq_nonneg ‖cS • oneG‖]
+  let u := bal Y
+  let v := bal Z
+  have hu_mem : u ∈ zeroSumSubspace G := hbal_mem Y
+  have hu_norm_le : ‖u‖ ^ 2 ≤ (Y.card : ℝ) := hbal_norm_le Y
+  have hv_norm_le : ‖v‖ ^ 2 ≤ (Z.card : ℝ) := hbal_norm_le Z
+  have hTu_mem : leftConv X u ∈ zeroSumSubspace G := leftConv_mem_zeroSumSubspace X hu_mem
+  have hinner_one_Z : inner ℂ (leftConv X oneG) (ind Z) = (X.card : ℂ) * Z.card := by
+    have hconv_one : leftConv X oneG = (X.card : ℂ) • oneG := by ext g; simp [leftConv_apply, oneG]
+    rw [hconv_one, inner_smul_left, PiLp.inner_apply]
+    simp [oneG, ind]
+  have hcard_bij : ((X ×ˢ Y).filter (fun p ↦ p.1 * p.2 ∈ Z)).card =
+      ((X ×ˢ Z).filter (fun p ↦ p.1⁻¹ * p.2 ∈ Y)).card := by
+    refine Finset.card_bij (fun p _ ↦ (p.1, p.1 * p.2)) ?_ ?_ ?_
+    · rintro ⟨x, y⟩ hp
+      simp only [Finset.mem_filter, Finset.mem_product] at hp ⊢
+      exact ⟨⟨hp.1.1, hp.2⟩, by simp [hp.1.2]⟩
+    · rintro ⟨x₁, y₁⟩ _ ⟨x₂, y₂⟩ _ hEq
+      simp only [Prod.mk.injEq] at hEq
+      rcases hEq with ⟨rfl, hm⟩
+      exact Prod.ext rfl (mul_left_cancel hm)
+    · rintro ⟨x, g⟩ hp
+      simp only [Finset.mem_filter, Finset.mem_product] at hp
+      refine ⟨(x, x⁻¹ * g), ?_, by simp⟩
+      simp only [Finset.mem_filter, Finset.mem_product]
+      exact ⟨⟨hp.1.1, hp.2⟩, by simpa using hp.1.2⟩
+  have hinner_Y_Z : inner ℂ (leftConv X (ind Y)) (ind Z) =
+      (((X ×ˢ Y).filter (fun p ↦ p.1 * p.2 ∈ Z)).card : ℂ) := by
+    rw [PiLp.inner_apply, hcard_bij]
+    have h1 : (∑ g : G, inner ℂ (leftConv X (ind Y) g) (ind Z g)) =
+        ∑ g ∈ Z, ∑ x ∈ X, (if x⁻¹ * g ∈ Y then (1 : ℂ) else 0) := by
+      calc ∑ g : G, inner ℂ (leftConv X (ind Y) g) (ind Z g)
+          = ∑ g : G, conj (leftConv X (ind Y) g) * (if g ∈ Z then (1 : ℂ) else 0) :=
+              Finset.sum_congr rfl fun g _ ↦ by simp [ind, mul_comm]
+        _ = ∑ g ∈ Z, conj (leftConv X (ind Y) g) := by simp
+        _ = ∑ g ∈ Z, ∑ x ∈ X, (if x⁻¹ * g ∈ Y then (1 : ℂ) else 0) :=
+              Finset.sum_congr rfl fun g _ ↦ by
+                rw [leftConv_apply, map_sum]
+                refine Finset.sum_congr rfl fun x _ ↦ ?_
+                by_cases hxy : x⁻¹ * g ∈ Y <;> simp [ind, hxy]
+    rw [h1, Finset.sum_comm, Finset.card_filter, Finset.sum_product]
+    push_cast
+    refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun g _ ↦ ?_
+    split_ifs <;> rfl
+  let Δ : ℝ := (((X ×ˢ Y).filter (fun p ↦ p.1 * p.2 ∈ Z)).card : ℝ) -
+    (X.card * Y.card * Z.card : ℝ) / Fintype.card G
+  have hinner_uv : inner ℂ (leftConv X u) v = (Δ : ℂ) := by
+    have h1 : inner ℂ (leftConv X u) v = inner ℂ (leftConv X u) (ind Z) := by
+      simp only [v, bal, inner_sub_right, inner_smul_right, hinner_oneG _ hTu_mem, mul_zero,
+        sub_zero]
+    rw [h1]
+    simp only [u, bal, map_sub, map_smul, inner_sub_left, inner_smul_left, hinner_Y_Z,
+      hinner_one_Z]
+    dsimp [Δ]
+    push_cast
+    rw [map_div₀, Complex.conj_natCast, Complex.conj_natCast]
+    ring
+  have hcs_sq : Δ ^ 2 ≤ ‖leftConv X u‖ ^ 2 * ‖v‖ ^ 2 := by
+    have hcs : |Δ| ≤ ‖leftConv X u‖ * ‖v‖ := by
+      rw [← Real.norm_eq_abs, ← Complex.norm_real Δ, ← hinner_uv]
+      exact norm_inner_le_norm (leftConv X u) v
+    rw [← sq_abs Δ, ← mul_pow]
+    exact pow_le_pow_left₀ (abs_nonneg Δ) hcs 2
+  have hspec := mul_norm_leftConv_sq_le hd X hu_mem
+  calc Δ ^ 2 * (d : ℝ)
+      ≤ (‖leftConv X u‖ ^ 2 * ‖v‖ ^ 2) * (d : ℝ) := by gcongr
+    _ = ((d : ℝ) * ‖leftConv X u‖ ^ 2) * ‖v‖ ^ 2 := by ring
+    _ ≤ ((Fintype.card G : ℝ) * X.card * ‖u‖ ^ 2) * ‖v‖ ^ 2 := by gcongr
+    _ ≤ ((Fintype.card G : ℝ) * X.card * Y.card) * Z.card := by gcongr
+    _ = (Fintype.card G : ℝ) * X.card * Y.card * Z.card := by ring
+
+end ConvolutionMixing
+
+end PaperLib.Group
+

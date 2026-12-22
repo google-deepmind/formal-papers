@@ -30,6 +30,11 @@ Heisenberg counterparts, and `C^k` spherical CR atlases `CRManifold.SphericalCRA
   `CRManifold.SphericalCRAtlas.existsUnique_crStructure`,
   `CRManifold.SphericalCRAtlas.isStrictlyPseudoconvex_inducedCRStructure`,
   `CRHeisenberg.sphericalCRAtlas`, `CRHeisenberg.sphericalCRAtlasOfOpenCover`.
+
+## References
+
+* Robin Timsit, *Moduli of Legendrian foliations and quadratic differentials in the Heisenberg
+  group*, arXiv:2012.02694 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,8 +105,7 @@ private lemma mfderiv_contactModelDiffeomorph_apply (p : CRHeisenberg 1)
           2 * p.zCoord.im * tangentEquivEuclid p v 0 -
           2 * p.zCoord.re * tangentEquivEuclid p v 1) := by
   apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) (contactModelDiffeomorph p)).injective
-  rw [ContinuousLinearEquiv.apply_symm_apply, NormedSpace.fromTangentSpace_apply,
-    ← mvfderiv_apply_eq_mfderiv_apply,
+  rw [ContinuousLinearEquiv.apply_symm_apply, ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     mvfderiv_eq_fderiv_euclidCoords (contactModelDiffeomorph.mdifferentiable (by simp) p) v,
     show (contactModelDiffeomorph : CRHeisenberg 1 → ℝ × ℝ × ℝ) ∘ (euclidCoords 1).symm =
       contactModelFun from funext fun u ↦
@@ -157,7 +161,7 @@ def standardContactForm : SmoothForm (𝓡 3) (CRHeisenberg 1) ℝ 1 :=
 
 /-- Coordinate evaluation of `CRHeisenberg.standardContactForm` at `p = (x + i y, t)`. -/
 @[simp] theorem standardContactForm_apply (p : CRHeisenberg 1) (v : TangentSpace (𝓡 3) p) :
-    standardContactForm.1 p ![v] = tangentEquivEuclid p v 2 +
+    standardContactForm.val p ![v] = tangentEquivEuclid p v 2 +
       2 * (p.zCoord.re * tangentEquivEuclid p v 1 - p.zCoord.im * tangentEquivEuclid p v 0) := by
   rw [standardContactForm, SmoothForm.coe_mpullback, TauCeti.mpullback_apply,
     show (fun i : Fin 1 ↦ mfderiv (𝓡 3) 𝓘(ℝ, ℝ × ℝ × ℝ) contactModelDiffeomorph p (![v] i)) =
@@ -169,19 +173,19 @@ def standardContactForm : SmoothForm (𝓡 3) (CRHeisenberg 1) ℝ 1 :=
 
 /-- `CRHeisenberg.standardContactForm` annihilates `leftXTangent p`. -/
 theorem standardContactForm_leftXTangent (p : CRHeisenberg 1) :
-    standardContactForm.1 p ![leftXTangent p] = 0 := by simp
+    standardContactForm.val p ![leftXTangent p] = 0 := by simp
 
 /-- `CRHeisenberg.standardContactForm` annihilates `leftYTangent p`. -/
 theorem standardContactForm_leftYTangent (p : CRHeisenberg 1) :
-    standardContactForm.1 p ![leftYTangent p] = 0 := by simp
+    standardContactForm.val p ![leftYTangent p] = 0 := by simp
 
 /-- `CRHeisenberg.standardContactForm` evaluates to `1` on the Reeb vector `vertTTangent p`. -/
 theorem standardContactForm_vertTTangent (p : CRHeisenberg 1) :
-    standardContactForm.1 p ![vertTTangent p] = 1 := by simp
+    standardContactForm.val p ![vertTTangent p] = 1 := by simp
 
 /-- Exterior derivative of `CRHeisenberg.standardContactForm`: `dω_ℍ = 4 dx ∧ dy`. -/
 theorem mextDeriv_standardContactForm_apply (p : CRHeisenberg 1) (v w : TangentSpace (𝓡 3) p) :
-    mextDeriv standardContactForm.1 p ![v, w] = 4 * (tangentEquivEuclid p v 0 *
+    mextDeriv standardContactForm.val p ![v, w] = 4 * (tangentEquivEuclid p v 0 *
       tangentEquivEuclid p w 1 - tangentEquivEuclid p w 0 * tangentEquivEuclid p v 1) := by
   rw [standardContactForm, ← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback,
     SmoothForm.coe_mpullback, TauCeti.mpullback_apply, mextDerivₗ_apply,
@@ -194,7 +198,7 @@ theorem mextDeriv_standardContactForm_apply (p : CRHeisenberg 1) (v w : TangentS
 
 /-- Evaluation `dω_ℍ(X(p), Y(p)) = 4` on the horizontal frame. -/
 @[simp] theorem mextDeriv_standardContactForm_leftXTangent_leftYTangent (p : CRHeisenberg 1) :
-    mextDeriv standardContactForm.1 p ![leftXTangent p, leftYTangent p] = 4 := by
+    mextDeriv standardContactForm.val p ![leftXTangent p, leftYTangent p] = 4 := by
   rw [mextDeriv_standardContactForm_apply]; simp
 
 /-- The standard one-form `ω_ℍ = dt + 2(x dy - y dx)` on `CRHeisenberg 1` is a contact form. -/
@@ -205,7 +209,7 @@ theorem isContactForm_standardContactForm : standardContactForm.IsContactForm :=
 /-- Nonvanishing contact volume `ω_ℍ ∧ (dω_ℍ)¹ ≠ 0` on `CRHeisenberg 1`. -/
 theorem wedge_wedgePow_standardContactForm_ne_zero (p : CRHeisenberg 1) :
     (SmoothForm.wedge standardContactForm
-      ((mextDerivₗ (𝓡 3) 1 standardContactForm).wedgePow 1)).1 p ≠ 0 :=
+      ((mextDerivₗ (𝓡 3) 1 standardContactForm).wedgePow 1)).val p ≠ 0 :=
   (SmoothForm.isContactForm_iff_wedge_wedgePow_apply_ne_zero (by simp)
     standardContactForm).mp isContactForm_standardContactForm p
 
@@ -222,8 +226,7 @@ private lemma contMDiff_of_euclid {V : Π p : CRHeisenberg 1, TangentSpace (𝓡
   have heq (p : CRHeisenberg 1) : V p = VP p := by
     have hmfd : mfderiv (𝓡 3) (𝓡 3) (euclidCoords 1) p (V p) = WT (euclidCoords 1 p) :=
       (NormedSpace.fromTangentSpace (𝕜 := ℝ) (euclidCoords 1 p)).injective <| by
-        rw [NormedSpace.fromTangentSpace_apply, ← mvfderiv_apply_eq_mfderiv_apply,
-          mvfderiv_euclidCoords_one, hV]
+        rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mvfderiv_euclidCoords_one, hV]
         exact (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) (euclidCoords 1 p) _).symm
     rw [show VP p = _ from VectorField.mpullback_apply, ← hmfd, (hinv p).inverse_apply_self]
   rw [show (T% V) = (T% VP) from funext fun p ↦ congrArg (TotalSpace.mk' Euclid3 p) (heq p)]
@@ -822,12 +825,12 @@ theorem isStrictlyPseudoconvex_inducedCRStructure (A : SphericalCRAtlas I M k ι
     have hφ_cr : IsCRMapOn I (𝓡 3) V CRHeisenberg.standardCRStructure φ.source φ :=
       isCRMapOn_iff.mpr ⟨φ.contMDiffOn.of_le (le_trans (by simp) hk2),
         fun y hy ↦ (A.map_inducedCRStructure_dist hk' hkk' i hy).le⟩
-    let α : RoughForm I M ℝ 1 := TauCeti.mpullback I (𝓡 3) φ CRHeisenberg.standardContactForm.1
+    let α : RoughForm I M ℝ 1 := TauCeti.mpullback I (𝓡 3) φ CRHeisenberg.standardContactForm.val
     have hφ2 : ContMDiffAt I (𝓡 3) 2 φ x :=
       ((φ.contMDiffOn x hx).contMDiffAt (φ.open_source.mem_nhds hx)).of_le hk2
     have hω1 : ContMDiffAt (𝓡 3) ((𝓡 3).prod 𝓘(ℝ, Euclid3 [⋀^Fin 1]→L[ℝ] ℝ)) 1
         (fun y ↦ TotalSpace.mk' (Euclid3 [⋀^Fin 1]→L[ℝ] ℝ) y
-          (CRHeisenberg.standardContactForm.1 y)) (φ x) :=
+          (CRHeisenberg.standardContactForm.val y)) (φ x) :=
       CRHeisenberg.standardContactForm.contMDiff.of_le (by simp) (φ x)
     have hbij (y : M) (hy : y ∈ φ.source) : Function.Bijective (mfderiv I (𝓡 3) φ y) :=
       ((φ.isLocalDiffeomorphAt I (𝓡 3) k hy).isInvertible_mfderiv hk0).bijective

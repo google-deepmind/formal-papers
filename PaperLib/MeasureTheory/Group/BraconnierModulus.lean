@@ -97,6 +97,8 @@ All `@[simp]`/`@[fun_prop]`/`@[grind =]` attributes whose heads lie in `Mathlib`
   `doi:10.1007/978-1-4419-8638-2`.
 * N. Bourbaki, *Integration II*, Chapters 7–9, Elements of Mathematics, Springer-Verlag, Berlin,
   2004, `doi:10.1007/978-3-662-07931-7`.
+* A. R. Mirotin, *Boundedness of Hausdorff-type operators with two-variable kernels on Lebesgue
+  spaces*, arXiv:2506.14333 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -539,20 +541,20 @@ namespace ContinuousAddEquiv
 /-- Continuity of the real scaling family `t ↦ ContinuousAddEquiv.scaleReal t.1 t.2` on
 `{t : ℝ | t ≠ 0}` into `ℝ ≃ₜ+ ℝ` equipped with the Braconnier topology. -/
 theorem continuous_scaleReal :
-    Continuous (fun t : {t : ℝ | t ≠ 0} ↦ ContinuousAddEquiv.scaleReal t.1 t.2) := by
+    Continuous (fun t : {t : ℝ | t ≠ 0} ↦ ContinuousAddEquiv.scaleReal t.val t.property) := by
   rw [ContinuousAddEquiv.isInducing_toHomeomorph.continuous_iff,
     Homeomorph.isInducing_bilateralEmbedding.continuous_iff]
   refine Continuous.prodMk ?_ ?_
   · simp only [Function.comp_def, Homeomorph.bilateralEmbedding_fst]
     refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-    have hcont : Continuous (fun p : {t : ℝ | t ≠ 0} × ℝ ↦ p.1.1 * p.2) :=
-      (continuous_subtype_val.comp continuous_fst).mul continuous_snd
+    have hcont : Continuous (fun p : {t : ℝ | t ≠ 0} × ℝ ↦ p.1.val * p.2) :=
+      (continuous_subtypeVal.comp continuous_fst).mul continuous_snd
     exact hcont.congr fun ⟨t, x⟩ ↦ by
       simp only [Function.uncurry_apply_pair, Homeomorph.toContinuousMap_apply]; rfl
   · simp only [Function.comp_def, Homeomorph.bilateralEmbedding_snd]
     refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-    have hcont : Continuous (fun p : {t : ℝ | t ≠ 0} × ℝ ↦ p.1.1⁻¹ * p.2) :=
-      ((continuous_subtype_val.comp continuous_fst).inv₀ fun p ↦ p.1.2).mul continuous_snd
+    have hcont : Continuous (fun p : {t : ℝ | t ≠ 0} × ℝ ↦ p.1.val⁻¹ * p.2) :=
+      ((continuous_subtypeVal.comp continuous_fst).inv₀ fun p ↦ p.1.property).mul continuous_snd
     exact hcont.congr fun ⟨t, x⟩ ↦ by
       simp only [Function.uncurry_apply_pair, Homeomorph.toContinuousMap_apply]; rfl
 
@@ -573,7 +575,8 @@ theorem addEquivAddHaarChar_scaleReal (t : ℝ) (ht : t ≠ 0) :
 `{t : ℝ | t ≠ 0}` derived via Braconnier continuity of `addEquivAddHaarChar`. -/
 theorem continuous_addEquivAddHaarChar_scaleReal :
     Continuous
-      (fun t : {t : ℝ | t ≠ 0} ↦ addEquivAddHaarChar (ContinuousAddEquiv.scaleReal t.1 t.2)) :=
+      (fun t : {t : ℝ | t ≠ 0} ↦ addEquivAddHaarChar
+          (ContinuousAddEquiv.scaleReal t.val t.property)) :=
   continuous_addEquivAddHaarChar.comp ContinuousAddEquiv.continuous_scaleReal
 
 /-- Negation `ContinuousAddEquiv.negInt` on the discrete group `ℤ` has additive Haar modulus

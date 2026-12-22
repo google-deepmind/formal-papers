@@ -39,6 +39,11 @@ closed-form priority formula, and concrete `3 × 3` examples.
   `Matrix.exists_isPositiveReciprocal_not_isMultiplicativelyConsistent_fin3`, and
   `Matrix.exists_not_isPositiveReciprocal_fin3`: concrete `3 × 3` examples and separation
   counterexample on `Fin 3` over `ℚ`.
+
+## References
+
+* Giovanni Covi, Matti Lassas, *An inverse problem for fractional random walks on finite
+  graphs*, arXiv:2408.05072 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

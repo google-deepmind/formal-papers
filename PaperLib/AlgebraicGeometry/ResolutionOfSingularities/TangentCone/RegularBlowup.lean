@@ -92,7 +92,7 @@ private lemma exists_homogenized {r : ℕ} (i₀ : Fin r) (I : Ideal R) (g : Fin
         (⟨Polynomial.monomial 1 (g j), reesAlgebra.monomial_mem.mpr (by simpa using hg j)⟩ :
           reesAlgebra I)) Q : reesAlgebra I) : R[X]) = Polynomial.monomial N (aeval g Q) ∧
       algebraMap R S (aeval g Q) = algebraMap R S (g i₀) ^ N *
-        aeval (fun j : {j : Fin r // j ≠ i₀} ↦ (divBy (g j.1) (g i₀) : S)) P := by
+        aeval (fun j : {j : Fin r // j ≠ i₀} ↦ (divBy (g j.val) (g i₀) : S)) P := by
   induction P using MvPolynomial.induction_on with
   | C r₀ => exact ⟨0, C r₀, by rw [map_C, map_C, aeval_C]; rfl,
       by simp [Polynomial.algebraMap_eq, Polynomial.monomial_zero_left], by simp⟩
@@ -106,12 +106,12 @@ private lemma exists_homogenized {r : ℕ} (i₀ : Fin r) (I : Ideal R) (g : Fin
       rw [add_comm N₂ N₁, ← (Polynomial.monomial (N₁ + N₂)).map_add]
     · simp only [map_add, map_mul, map_pow, aeval_X, ha₁, ha₂]; ring
   | mul_X p j ih =>
-    obtain ⟨N, Q, hd, hr, ha⟩ := ih; refine ⟨N + 1, Q * X j.1, ?_, ?_, ?_⟩
+    obtain ⟨N, Q, hd, hr, ha⟩ := ih; refine ⟨N + 1, Q * X j.val, ?_, ?_, ?_⟩
     · simp only [map_mul, map_X, hd, aeval_X]; congr 1
-      split_ifs with h <;> [exact absurd h j.2; rfl]
+      split_ifs with h <;> [exact absurd h j.property; rfl]
     · simp only [map_mul, aeval_X, Subalgebra.coe_mul, hr, Polynomial.monomial_mul_monomial]
     · rw [map_mul, aeval_X, map_mul, ha, map_mul, aeval_X, pow_succ,
-        ← algebraMap_mul_divBy (S := S) (g j.1) (g i₀)]; ring
+        ← algebraMap_mul_divBy (S := S) (g j.val) (g i₀)]; ring
 
 /-- *Generator reduction for affine blowup charts* $R[I / x_{i_0}]$. -/
 theorem affineBlowup_eq_adjoin_ne {d r : ℕ} (hr : r ≤ d) (x : Fin d → R) {I : Ideal R}
@@ -119,16 +119,17 @@ theorem affineBlowup_eq_adjoin_ne {d r : ℕ} (hr : r ≤ d) (x : Fin d → R) {
     (S : Type*) [CommRing S] [Algebra R S] [IsLocalization.Away (x (Fin.castLE hr i₀)) S] :
     I.affineBlowup (x (Fin.castLE hr i₀)) S =
       Algebra.adjoin R (Set.range fun j : {j : Fin r // j ≠ i₀} ↦
-        (divBy (x (Fin.castLE hr j.1)) (x (Fin.castLE hr i₀)) : S)) := by
+        (divBy (x (Fin.castLE hr j.val)) (x (Fin.castLE hr i₀)) : S)) := by
   rw [Ideal.affineBlowup_eq_adjoin_of_span_eq hI.symm]
   refine le_antisymm (Algebra.adjoin_le ?_) (Algebra.adjoin_le ?_)
   · rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
-    let j : Fin r := ⟨k.1, hk⟩; dsimp only; rw [← (Fin.ext rfl : Fin.castLE hr j = k)]
+    let j : Fin r := ⟨k.val, hk⟩; dsimp only; rw [← (Fin.ext rfl : Fin.castLE hr j = k)]
     by_cases hj : j = i₀
     · subst hj; rw [divBy_self]; exact one_mem _
     · exact Algebra.subset_adjoin ⟨⟨j, hj⟩, rfl⟩
   · rintro _ ⟨j, rfl⟩
-    exact Algebra.subset_adjoin ⟨x (Fin.castLE hr j.1), ⟨Fin.castLE hr j.1, j.1.2, rfl⟩, rfl⟩
+    exact Algebra.subset_adjoin ⟨x
+        (Fin.castLE hr j.val), ⟨Fin.castLE hr j.val, j.val.isLt, rfl⟩, rfl⟩
 
 /-- Canonical $(R / I)$-algebra structure on $B / (x_{i_0} B)$ for $B = R[I / x_{i_0}]$. -/
 noncomputable abbrev affineBlowupQuotientAlgebra {I : Ideal R} {a : R} (ha : a ∈ I) :
@@ -154,24 +155,25 @@ private lemma mvPolynomial_aeval_affineBlowup_bijective {d r : ℕ} (hr : r ≤ 
     let a := x (Fin.castLE hr i₀); let B := I.affineBlowup a (Localization.Away a)
     let J_B := Ideal.span {algebraMap R B a}
     let _ : Algebra (R ⧸ I) (B ⧸ J_B) := affineBlowupQuotientAlgebra
-      (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.2, rfl⟩)
+      (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.isLt, rfl⟩)
     Function.Bijective (aeval (R := R ⧸ I) fun j : {j : Fin r // j ≠ i₀} ↦
-      Ideal.Quotient.mk J_B ⟨divBy (x (Fin.castLE hr j.1)) a, Ideal.divBy_mem_affineBlowup
-        (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr j.1, j.1.2, rfl⟩)⟩) := by
+      Ideal.Quotient.mk J_B ⟨divBy (x (Fin.castLE hr j.val)) a, Ideal.divBy_mem_affineBlowup
+        (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr j.val, j.val.isLt, rfl⟩)⟩) := by
   intro a B J_B _
   let g : Fin r → R := fun j ↦ x (Fin.castLE hr j)
-  have hg (j : Fin r) : g j ∈ I := by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr j, j.2, rfl⟩
+  have hg (j : Fin r) : g j ∈ I := by
+      rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr j, j.isLt, rfl⟩
   let u : {j : Fin r // j ≠ i₀} → B := fun j ↦
-    ⟨divBy (g j.1) a, Ideal.divBy_mem_affineBlowup (hg j.1)⟩
+    ⟨divBy (g j.val) a, Ideal.divBy_mem_affineBlowup (hg j.val)⟩
   let ψ : MvPolynomial {j : Fin r // j ≠ i₀} (R ⧸ I) →ₐ[R ⧸ I] (B ⧸ J_B) :=
     aeval fun j ↦ Ideal.Quotient.mk J_B (u j)
   have hB_eq : B = Algebra.adjoin R (Set.range fun j : {j : Fin r // j ≠ i₀} ↦
-      (divBy (g j.1) a : Localization.Away a)) :=
+      (divBy (g j.val) a : Localization.Away a)) :=
     affineBlowup_eq_adjoin_ne hr x hI i₀ (Localization.Away a)
   have hsurj : Function.Surjective ψ := by
     rintro ⟨b⟩
     have hsub : ∀ s ∈ Algebra.adjoin R (Set.range fun j : {j : Fin r // j ≠ i₀} ↦
-        (divBy (g j.1) a : Localization.Away a)), ∀ hs : s ∈ B,
+        (divBy (g j.val) a : Localization.Away a)), ∀ hs : s ∈ B,
         Ideal.Quotient.mk J_B ⟨s, hs⟩ ∈ Set.range ψ := fun s hs_adj ↦ by
       induction hs_adj using Algebra.adjoin_induction with
       | mem _ hy => obtain ⟨j, rfl⟩ := hy; exact fun _ ↦ ⟨X j, aeval_X _ j⟩
@@ -184,7 +186,7 @@ private lemma mvPolynomial_aeval_affineBlowup_bijective {d r : ℕ} (hr : r ≤ 
         intro _
         obtain ⟨p₁, hp₁⟩ := ih₁ (hB_eq.symm ▸ hy₁); obtain ⟨p₂, hp₂⟩ := ih₂ (hB_eq.symm ▸ hy₂)
         exact ⟨p₁ * p₂, by rw [map_mul, hp₁, hp₂, ← map_mul]; rfl⟩
-    exact hsub b.1 (hB_eq ▸ b.2) b.2
+    exact hsub b.val (hB_eq ▸ b.property) b.property
   have : IsRegularLocalRing (R ⧸ I) :=
     isRegularLocalRing_quotient_of_regularSystem hr hx_span hx_rank hI
   let eGr := mvPolynomialAlgEquivAssociatedGraded hr hx_span hx_rank hI
@@ -198,13 +200,14 @@ private lemma mvPolynomial_aeval_affineBlowup_bijective {d r : ℕ} (hr : r ≤ 
       (fun _ _ hp ↦ by
         rw [map_mul, map_X, map_mul, hp]; dsimp only [ψ]; rw [aeval_X, map_mul, aeval_X, map_mul])
   rw [hPu, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton'] at hPbar
-  obtain ⟨z, hz⟩ := hPbar; obtain ⟨M, w, hw, hzw⟩ := (Ideal.mem_affineBlowup_iff (hg i₀)).mp z.2
+  obtain ⟨z, hz⟩ := hPbar; obtain ⟨M, w, hw, hzw⟩ :=
+      (Ideal.mem_affineBlowup_iff (hg i₀)).mp z.property
   obtain ⟨N, Q, hQ_dehom, hQ_rees, hQ_away⟩ :=
     exists_homogenized i₀ I g hg (S := Localization.Away a) P
   have hPu_coe : (aeval u P : Localization.Away a) =
-      aeval (fun j : {j : Fin r // j ≠ i₀} ↦ (divBy (g j.1) a : Localization.Away a)) P :=
+      aeval (fun j : {j : Fin r // j ≠ i₀} ↦ (divBy (g j.val) a : Localization.Away a)) P :=
     MvPolynomial.induction_on (motive := fun p ↦ (aeval u p : Localization.Away a) =
-        aeval (fun j : {j : Fin r // j ≠ i₀} ↦ (divBy (g j.1) a : Localization.Away a)) p) P
+        aeval (fun j : {j : Fin r // j ≠ i₀} ↦ (divBy (g j.val) a : Localization.Away a)) p) P
       (fun _ ↦ by simp) (fun _ _ h₁ h₂ ↦ by rw [map_add, map_add, Subalgebra.coe_add, h₁, h₂])
       (fun _ _ hp ↦ by rw [map_mul, map_mul, Subalgebra.coe_mul, hp, aeval_X, aeval_X])
   have hmul_away : algebraMap R (Localization.Away a) (a ^ M * aeval g Q) =
@@ -213,7 +216,7 @@ private lemma mvPolynomial_aeval_affineBlowup_bijective {d r : ℕ} (hr : r ≤ 
     have hz_coe : (z : Localization.Away a) * algebraMap R _ a = _ := congrArg Subtype.val hz
     calc algebraMap R (Localization.Away a) a ^ M *
           (algebraMap R _ a ^ N * (aeval u P : Localization.Away a))
-        = algebraMap R _ a ^ (N + 1) * (algebraMap R _ a ^ M * z.1) := by
+        = algebraMap R _ a ^ (N + 1) * (algebraMap R _ a ^ M * z.val) := by
           rw [← hz_coe, pow_succ]; ring
       _ = algebraMap R _ (a ^ (N + 1) * w) := by rw [hzw, map_mul, map_pow]
   obtain ⟨⟨_, k, rfl⟩, hk⟩ :=
@@ -225,7 +228,7 @@ private lemma mvPolynomial_aeval_affineBlowup_bijective {d r : ℕ} (hr : r ≤ 
   let vRees : Fin r → reesAlgebra I := fun j ↦
     ⟨Polynomial.monomial 1 (g j), reesAlgebra.monomial_mem.mpr (by simpa using hg j)⟩
   have hQ_mem : aeval g Q ∈ I ^ N := by
-    have hmem_r := (mem_reesAlgebra_iff I _).mp (aeval vRees Q).2 N
+    have hmem_r := (mem_reesAlgebra_iff I _).mp (aeval vRees Q).property N
     rwa [hQ_rees, Polynomial.coeff_monomial_same] at hmem_r
   have heGr_Q : eGr (MvPolynomial.map (Ideal.Quotient.mk I) Q) =
       Ideal.AssociatedGraded.mk I N ⟨aeval g Q, hQ_mem⟩ := by
@@ -241,7 +244,8 @@ private lemma mvPolynomial_aeval_affineBlowup_bijective {d r : ℕ} (hr : r ≤ 
         (fun _ _ h₁ h₂ ↦ by rw [map_add, map_add, map_add, map_add, h₁, h₂])
         (fun _ j hp ↦ by
           rw [map_mul, map_mul, map_mul, map_X, map_mul, hp, aeval_X,
-            reesAlgebra.toAssociatedGraded_monomial]; dsimp only [eGr]
+            reesAlgebra.toAssociatedGraded_monomial ((pow_one I).symm ▸ hg j)]
+          dsimp only [eGr]
           rw [mvPolynomialAlgEquivAssociatedGraded_X])
     rw [← hcomp, show (aeval vRees Q : reesAlgebra I) =
       ⟨Polynomial.monomial N (aeval g Q), reesAlgebra.monomial_mem.mpr hQ_mem⟩ from
@@ -266,15 +270,15 @@ noncomputable def mvPolynomialAlgEquivAffineBlowupQuotient {d r : ℕ} (hr : r �
     let a := x (Fin.castLE hr i₀); let B := I.affineBlowup a (Localization.Away a)
     let J_B := Ideal.span {algebraMap R B a}
     let _ : Algebra (R ⧸ I) (B ⧸ J_B) := affineBlowupQuotientAlgebra
-      (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.2, rfl⟩)
+      (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.isLt, rfl⟩)
     MvPolynomial {j : Fin r // j ≠ i₀} (R ⧸ I) ≃ₐ[R ⧸ I] (B ⧸ J_B) :=
   let a := x (Fin.castLE hr i₀); let B := I.affineBlowup a (Localization.Away a)
   let J_B := Ideal.span {algebraMap R B a}
   let _ : Algebra (R ⧸ I) (B ⧸ J_B) := affineBlowupQuotientAlgebra
-    (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.2, rfl⟩)
+    (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.isLt, rfl⟩)
   AlgEquiv.ofBijective (aeval (R := R ⧸ I) fun j : {j : Fin r // j ≠ i₀} ↦
-    Ideal.Quotient.mk J_B ⟨divBy (x (Fin.castLE hr j.1)) a, Ideal.divBy_mem_affineBlowup
-      (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr j.1, j.1.2, rfl⟩)⟩)
+    Ideal.Quotient.mk J_B ⟨divBy (x (Fin.castLE hr j.val)) a, Ideal.divBy_mem_affineBlowup
+      (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr j.val, j.val.isLt, rfl⟩)⟩)
     (mvPolynomial_aeval_affineBlowup_bijective hr hx_span hx_rank hI i₀)
 
 /-- `mvPolynomialAlgEquivAffineBlowupQuotient` sends `X j` to the quotient class of
@@ -287,10 +291,10 @@ theorem mvPolynomialAlgEquivAffineBlowupQuotient_X {d r : ℕ} (hr : r ≤ d)
     let a := x (Fin.castLE hr i₀); let B := I.affineBlowup a (Localization.Away a)
     let J_B := Ideal.span {algebraMap R B a}
     let _ : Algebra (R ⧸ I) (B ⧸ J_B) := affineBlowupQuotientAlgebra
-      (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.2, rfl⟩)
+      (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.isLt, rfl⟩)
     mvPolynomialAlgEquivAffineBlowupQuotient hr hx_span hx_rank hI i₀ (X j) =
-      Ideal.Quotient.mk J_B ⟨divBy (x (Fin.castLE hr j.1)) a, Ideal.divBy_mem_affineBlowup
-        (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr j.1, j.1.2, rfl⟩)⟩ := by
+      Ideal.Quotient.mk J_B ⟨divBy (x (Fin.castLE hr j.val)) a, Ideal.divBy_mem_affineBlowup
+        (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr j.val, j.val.isLt, rfl⟩)⟩ := by
   intro a B J_B _
   rw [mvPolynomialAlgEquivAffineBlowupQuotient, AlgEquiv.ofBijective_apply, aeval_X]
 
@@ -304,10 +308,10 @@ theorem mvPolynomialAlgEquivAffineBlowupQuotient_symm_mk {d r : ℕ} (hr : r ≤
     let a := x (Fin.castLE hr i₀); let B := I.affineBlowup a (Localization.Away a)
     let J_B := Ideal.span {algebraMap R B a}
     let _ : Algebra (R ⧸ I) (B ⧸ J_B) := affineBlowupQuotientAlgebra
-      (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.2, rfl⟩)
+      (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.isLt, rfl⟩)
     (mvPolynomialAlgEquivAffineBlowupQuotient hr hx_span hx_rank hI i₀).symm
-      (Ideal.Quotient.mk J_B ⟨divBy (x (Fin.castLE hr j.1)) a, Ideal.divBy_mem_affineBlowup
-        (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr j.1, j.1.2, rfl⟩)⟩) = X j := by
+      (Ideal.Quotient.mk J_B ⟨divBy (x (Fin.castLE hr j.val)) a, Ideal.divBy_mem_affineBlowup
+        (by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr j.val, j.val.isLt, rfl⟩)⟩) = X j := by
   intro a B J_B _
   exact (mvPolynomialAlgEquivAffineBlowupQuotient hr hx_span hx_rank hI i₀).injective <| by
     rw [AlgEquiv.apply_symm_apply, mvPolynomialAlgEquivAffineBlowupQuotient_X]
@@ -320,12 +324,12 @@ theorem isRegularRing_affineBlowup_of_regularSystem {d r : ℕ} (hr : r ≤ d) {
     IsRegularRing (I.affineBlowup (x (Fin.castLE hr i₀))
       (Localization.Away (x (Fin.castLE hr i₀)))) := by
   let a := x (Fin.castLE hr i₀); let S := Localization.Away a; let B := I.affineBlowup a S
-  have ha_mem : a ∈ I := by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.2, rfl⟩
+  have ha_mem : a ∈ I := by rw [hI]; exact Ideal.subset_span ⟨Fin.castLE hr i₀, i₀.isLt, rfl⟩
   have hB_fg : B.FG := by
     classical
     dsimp only [B, a]; rw [affineBlowup_eq_adjoin_ne hr x hI i₀ S]
     exact ⟨Finset.univ.image (fun j : {j : Fin r // j ≠ i₀} ↦
-      (divBy (x (Fin.castLE hr j.1)) a : S)),
+      (divBy (x (Fin.castLE hr j.val)) a : S)),
       by rw [Finset.coe_image, Finset.coe_univ, Set.image_univ]⟩
   have : Algebra.FiniteType R B := ⟨B.fg_top.mpr hB_fg⟩
   have : IsNoetherianRing B := Algebra.FiniteType.isNoetherianRing R B
@@ -378,7 +382,7 @@ private lemma exists_isLocalization_affineBlowup_atPrime {R₀ : Type u} [CommRi
     exact (IsLocalization.map_units A (⟨s, hs⟩ : p₀.primeCompl)).map (algebraMap A B_A)
   · intro z
     obtain ⟨k, y', hy', hzy'⟩ :=
-      (Ideal.mem_affineBlowup_iff (Ideal.mem_map_of_mem (algebraMap R₀ A) ha)).mp z.2
+      (Ideal.mem_affineBlowup_iff (Ideal.mem_map_of_mem (algebraMap R₀ A) ha)).mp z.property
     rw [← Ideal.map_pow, IsLocalization.mem_map_algebraMap_iff p₀.primeCompl A] at hy'
     obtain ⟨⟨⟨y, hy⟩, s⟩, hsy⟩ := hy'
     have hinv : algebraMap R₀ (Localization.Away a) a ^ k *
@@ -386,28 +390,28 @@ private lemma exists_isLocalization_affineBlowup_atPrime {R₀ : Type u} [CommRi
       rw [← mul_assoc, ← mul_pow, IsLocalization.Away.mul_invSelf, one_pow, one_mul]
     let w₀ : B₀ := ⟨_, (Ideal.mem_affineBlowup_iff ha).mpr ⟨k, y, hy, hinv⟩⟩
     have hw₀ : algebraMap R₀ B₀ a ^ k * w₀ = algebraMap R₀ B₀ y := Subtype.ext hinv
-    refine ⟨(w₀, ⟨algebraMap R₀ B₀ s.1, s.1, s.2, rfl⟩),
+    refine ⟨(w₀, ⟨algebraMap R₀ B₀ s.val, s.val, s.property, rfl⟩),
       ((Ideal.isRegular_algebraMap_affineBlowup (I := I₀.map (algebraMap R₀ A))
         (a := algebraMap R₀ A a) (S := Localization.Away (algebraMap R₀ A a))).pow k).left ?_⟩
     change algebraMap A B_A (algebraMap R₀ A a) ^ k *
-        (z * algebraMap B₀ B_A (algebraMap R₀ B₀ s.1)) =
+        (z * algebraMap B₀ B_A (algebraMap R₀ B₀ s.val)) =
       algebraMap A B_A (algebraMap R₀ A a) ^ k * algebraMap B₀ B_A w₀
-    rw [hcomm s.1, show algebraMap A B_A (algebraMap R₀ A a) ^ k *
-        (z * algebraMap A B_A (algebraMap R₀ A s.1)) =
+    rw [hcomm s.val, show algebraMap A B_A (algebraMap R₀ A a) ^ k *
+        (z * algebraMap A B_A (algebraMap R₀ A s.val)) =
         (algebraMap A B_A (algebraMap R₀ A a) ^ k * z) *
-          algebraMap A B_A (algebraMap R₀ A s.1) by ring,
+          algebraMap A B_A (algebraMap R₀ A s.val) by ring,
       show algebraMap A B_A (algebraMap R₀ A a) ^ k * z = algebraMap A B_A y' from
         Subtype.ext hzy', ← map_mul, hsy, ← hcomm y, ← hw₀, map_mul, map_pow, hcomm a]
   · intro b₁ b₂ heq
-    obtain ⟨k₁, r₁, _, hb₁⟩ := (Ideal.mem_affineBlowup_iff ha).mp b₁.2
-    obtain ⟨k₂, r₂, _, hb₂⟩ := (Ideal.mem_affineBlowup_iff ha).mp b₂.2
+    obtain ⟨k₁, r₁, _, hb₁⟩ := (Ideal.mem_affineBlowup_iff ha).mp b₁.property
+    obtain ⟨k₂, r₂, _, hb₂⟩ := (Ideal.mem_affineBlowup_iff ha).mp b₂.property
     let k := k₁ + k₂
     have hb₁' : algebraMap R₀ B₀ a ^ k * b₁ = algebraMap R₀ B₀ (a ^ k₂ * r₁) := Subtype.ext <| by
-      change algebraMap R₀ (Localization.Away a) a ^ (k₁ + k₂) * b₁.1 =
+      change algebraMap R₀ (Localization.Away a) a ^ (k₁ + k₂) * b₁.val =
         algebraMap R₀ (Localization.Away a) (a ^ k₂ * r₁)
       rw [pow_add, mul_comm (algebraMap R₀ _ a ^ k₁), mul_assoc, hb₁, ← map_pow, ← map_mul]
     have hb₂' : algebraMap R₀ B₀ a ^ k * b₂ = algebraMap R₀ B₀ (a ^ k₁ * r₂) := Subtype.ext <| by
-      change algebraMap R₀ (Localization.Away a) a ^ (k₁ + k₂) * b₂.1 =
+      change algebraMap R₀ (Localization.Away a) a ^ (k₁ + k₂) * b₂.val =
         algebraMap R₀ (Localization.Away a) (a ^ k₁ * r₂)
       rw [pow_add, mul_assoc, hb₂, ← map_pow, ← map_mul]
     have hr_eq : algebraMap A B_A (algebraMap R₀ A (a ^ k₂ * r₁)) =
@@ -418,16 +422,16 @@ private lemma exists_isLocalization_affineBlowup_atPrime {R₀ : Type u} [CommRi
       (Submonoid.powers (algebraMap R₀ A a)) _).mp (congrArg Subtype.val hr_eq)
     simp only [← map_pow, ← map_mul] at hm
     obtain ⟨s, hs⟩ := (IsLocalization.eq_iff_exists p₀.primeCompl A).mp hm
-    refine ⟨⟨algebraMap R₀ B₀ s.1, s.1, s.2, rfl⟩,
+    refine ⟨⟨algebraMap R₀ B₀ s.val, s.val, s.property, rfl⟩,
       ((Ideal.isRegular_algebraMap_affineBlowup (I := I₀) (a := a)
         (S := Localization.Away a)).pow (m + k)).left ?_⟩
-    change algebraMap R₀ B₀ a ^ (m + k) * (algebraMap R₀ B₀ s.1 * b₁) =
-      algebraMap R₀ B₀ a ^ (m + k) * (algebraMap R₀ B₀ s.1 * b₂)
-    rw [show algebraMap R₀ B₀ a ^ (m + k) * (algebraMap R₀ B₀ s.1 * b₁) =
-          algebraMap R₀ B₀ (s.1 * (a ^ m * (a ^ k₂ * r₁))) by
+    change algebraMap R₀ B₀ a ^ (m + k) * (algebraMap R₀ B₀ s.val * b₁) =
+      algebraMap R₀ B₀ a ^ (m + k) * (algebraMap R₀ B₀ s.val * b₂)
+    rw [show algebraMap R₀ B₀ a ^ (m + k) * (algebraMap R₀ B₀ s.val * b₁) =
+          algebraMap R₀ B₀ (s.val * (a ^ m * (a ^ k₂ * r₁))) by
           rw [pow_add, map_mul, map_mul, map_pow, ← hb₁']; ring,
-        show algebraMap R₀ B₀ a ^ (m + k) * (algebraMap R₀ B₀ s.1 * b₂) =
-          algebraMap R₀ B₀ (s.1 * (a ^ m * (a ^ k₁ * r₂))) by
+        show algebraMap R₀ B₀ a ^ (m + k) * (algebraMap R₀ B₀ s.val * b₂) =
+          algebraMap R₀ B₀ (s.val * (a ^ m * (a ^ k₁ * r₂))) by
           rw [pow_add, map_mul, map_mul, map_pow, ← hb₂']; ring, hs]
 
 private lemma isRegularRing_affineBlowup_atPrime {A : Type u} [CommRing A] [IsRegularLocalRing A]
@@ -453,7 +457,7 @@ private lemma isRegularRing_affineBlowup_atPrime {A : Type u} [CommRing A] [IsRe
     let s : Fin r → A := fun k ↦ x (Fin.castLE hr k)
     have hs_span : Ideal.span (Set.range s) = J := by
       rw [hJ]; congr 1; ext z; simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq, s]
-      exact ⟨fun ⟨k, hk⟩ ↦ ⟨Fin.castLE hr k, k.2, hk⟩, fun ⟨j, hj, hzj⟩ ↦ ⟨⟨j.1, hj⟩, hzj⟩⟩
+      exact ⟨fun ⟨k, hk⟩ ↦ ⟨Fin.castLE hr k, k.isLt, hk⟩, fun ⟨j, hj, hzj⟩ ↦ ⟨⟨j.val, hj⟩, hzj⟩⟩
     let pt : Spec (.of B_A) := (⟨P, hP_prime⟩ : PrimeSpectrum B_A)
     let ι' := affineBlowupι (Localization.Away a') ha'
     obtain ⟨k, pt_k, hpt_k⟩ := TopologicalSpace.Opens.mem_iSup.mp
@@ -477,7 +481,7 @@ private lemma isRegularLocalRing_stalk_affine_blowup {X : Scheme.{u}} [IsRegular
   have : IsRegularRing R₀ := IsRegular.component_regular U
   by_cases hxS : hU.fromSpec (Proj.toSpecCoeff (reesAlgebra.grade I₀) y) ∈ I.support
   · let p₀ : Ideal R₀ := (Proj.toSpecCoeff (reesAlgebra.grade I₀) y).asIdeal
-    have : p₀.IsPrime := (Proj.toSpecCoeff (reesAlgebra.grade I₀) y).2
+    have : p₀.IsPrime := (Proj.toSpecCoeff (reesAlgebra.grade I₀) y).isPrime
     let A : Type u := Localization.AtPrime p₀
     have : IsRegularRing Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U_open) :=
       IsRegular.component_regular ⟨_, hU.preimage I.subschemeι⟩
@@ -495,7 +499,7 @@ private lemma isRegularLocalRing_stalk_affine_blowup {X : Scheme.{u}} [IsRegular
         (show y ∈ (⊤ : (Proj (reesAlgebra.grade I₀)).Opens) from trivial))
     let ι₀ := affineBlowupι (Localization.Away a) ha
     let B₀ := I₀.affineBlowup a (Localization.Away a)
-    have : (PrimeSpectrum.asIdeal q).IsPrime := q.2
+    have : (PrimeSpectrum.asIdeal q).IsPrime := q.isPrime
     have hq_over : (PrimeSpectrum.asIdeal q).comap (algebraMap R₀ B₀) = p₀ := by
       have hc : (ι₀ ≫ Proj.toSpecCoeff (reesAlgebra.grade I₀)) q =
           Spec.map (CommRingCat.ofHom (algebraMap R₀ B₀)) q := by
@@ -524,7 +528,7 @@ private lemma isRegularLocalRing_stalk_affine_blowup {X : Scheme.{u}} [IsRegular
     rw [← affineBlowupι_image_basicOpen (Localization.Away a) ha] at hy_pre
     obtain ⟨q, hq_mem, rfl⟩ := hy_pre
     have hq_not : algebraMap R₀ B₀ a ∉ (PrimeSpectrum.asIdeal q : Set B₀) := hq_mem
-    have hq_prime : (PrimeSpectrum.asIdeal q).IsPrime := q.2
+    have hq_prime : (PrimeSpectrum.asIdeal q).IsPrime := q.isPrime
     let b₀ : B₀ := algebraMap R₀ B₀ a
     have := isLocalization_powers_algebraMap_affineBlowup I₀ a
     have hdisj : Disjoint (Submonoid.powers b₀ : Set B₀) (PrimeSpectrum.asIdeal q : Set B₀) := by
@@ -619,7 +623,7 @@ theorem exists_tangentConeAlgEquiv_ratPolyLocX : Nontrivial ratPolyLocX ∧
 /-- Multiplicativity of `Ideal.localOrder` on $\mathbb{Q}[X]_{(X)}$. -/
 theorem localOrder_mul_ratPolyLocX (J₁ J₂ : Ideal ratPolyLocX) :
     (J₁ * J₂).localOrder = J₁.localOrder + J₂.localOrder :=
-  IsRegularLocalRing.localOrder_mul J₁ J₂
+  Ideal.localOrder_mul J₁ J₂
 
 /-- The square-zero element $\varepsilon := \mathrm{inr}(1) \in
 \mathbb{Q}[\varepsilon]/(\varepsilon^2)$. -/

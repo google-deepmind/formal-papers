@@ -9,6 +9,7 @@ public import PaperLib.Analysis.SpecialFunctions.BesselPhaseBounds.DirichletBoun
 public import PaperLib.Analysis.SpecialFunctions.BesselPhaseBounds.Neumann
 
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Uniform Neumann Phase Upper Bounds, Olver Comparison Zeros, and Stationary-Point Counting
@@ -62,6 +63,11 @@ real orders `ν ≥ 0`:
   `Real.le_ncard_besselJDerivPosZero_of_nonneg`,
   `Real.realBesselPhase_one_half_besselJDerivPosZero_zero_lt`,
   `Real.not_exists_lt_quarter_forall_ge_realBesselPhase_deriv`.
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -12,8 +12,14 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Analytic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.Basic
-import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
-import TauCeti.NumberTheory.LSeries.SmoothedSum
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Basic
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Contour
+import TauCeti.NumberTheory.LSeries.SmoothedSum.ContourEstimate
+import TauCeti.NumberTheory.LSeries.SmoothedSum.MoebiusMollifier
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Prefix
+import TauCeti.NumberTheory.LSeries.SmoothedSum.ZeroFreeRegion
 import TauCeti.NumberTheory.NumberField.DedekindZeta
 
 /-!
@@ -81,7 +87,7 @@ private lemma polarOrder_eq_zero_of_ne_zero_one_m {K : Type} [Field K] [NumberFi
     {ψ : PrimitiveRayClassCharacter K} {d : AnalyticLFunctionData} (h : HeckeTateSpecM K ψ d)
     {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) : d.polarOrder s = 0 := by
   by_cases h1 : ψ.character = 1
-  · rw [h.2.2.2.2.2.2.1 h1, Finsupp.add_apply, Finsupp.single_eq_of_ne hs0,
+  · rw [h.2.2.2.2.2.2.1 h1, add_apply, Finsupp.single_eq_of_ne hs0,
       Finsupp.single_eq_of_ne hs1, add_zero]
   · rw [h.2.2.2.2.2.1 h1]; simp
 
@@ -324,7 +330,7 @@ private lemma dedekindZeta_eq_dir_of_spec {K : Type} [Field K] [NumberField K]
       (fun h ↦ by subst h; norm_num at hz))
     (gammaFactor_ne_zero_of_re_pos hspecζ.2.2.2.1 hspecζ.2.2.2.2.1 (by linarith)),
     hspecζ.2.2.1, PrimitiveRayClassCharacter.character_one,
-    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
     TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
 
@@ -358,7 +364,7 @@ private lemma base_pow_finrank_le_const_mul_Q {K : Type} [Field K] [NumberField 
       Ce * (((NumberField.discr K).natAbs * Ideal.absNorm 𝔪.finitePart *
         (Module.finrank ℚ K) ^ (Module.finrank ℚ K) : ℕ) : ℝ) := by
   have heq : b ^ Module.finrank ℚ K = Real.exp (Real.log b * (Module.finrank ℚ K : ℝ)) := by
-    rw [mul_comm (Real.log b), Real.exp_nat_mul, Real.exp_log hb]
+    rw [mul_comm (Real.log b), Real.exp_natCast_mul, Real.exp_log hb]
   rw [heq]
   exact (hCe_le (Module.finrank ℚ K) Module.finrank_pos).trans
     (mul_le_mul_of_nonneg_left (finrank_pow_self_le_Q 𝔪) hCe.le)
@@ -817,7 +823,7 @@ private lemma hecke_mellin_part3 {K : Type} [Field K] [NumberField K]
   have hζ_eq_C : lFunction dζ = dedekindZetaC K := by
     rw [hconvζ.1, heckeLFunctionC_def, dedekindZetaC_def,
       PrimitiveRayClassCharacter.character_one,
-      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
       TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
     congr 1; funext s; exact (TauCeti.dedekindZeta_eq_LSeries_normCoeff_one K s).symm
   have hζ_cond : ((dζ.conductor : ℕ) : ℝ) ^ (1 / 2 : ℝ) ≤ (Q : ℝ) ^ 2 :=

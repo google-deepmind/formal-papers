@@ -47,6 +47,11 @@ witnesses over arbitrary commutative rings `R` and `ZMod 3`.
   `LinearMap.bialgWitness3DeltaLie`, `LinearMap.isTransposedHomPoissonBialgebra_bialgWitness3`:
   nontrivial `3`-dimensional and `4`-dimensional twisted bialgebra witnesses over commutative
   rings `R` and `ZMod 3`.
+
+## References
+
+* Ismail Laraiedh, Sergei Silvestrov, *Transposed Hom-Poisson and Hom-pre-Lie Poisson algebras
+  and bialgebras*, arXiv:2106.03277 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -716,7 +721,8 @@ theorem isTransposedHomPoissonBialgebra_bialgWitness0 :
       mul_zero, add_zero]
   · simp only [LinearMap.id_apply, LinearMap.comp_apply, map_add, dualDistrib_map_right, dd0,
       bialgWitness0Mul_apply, (hmul0 x).1, (hmul0 y).1, map_zero, zero_mul, mul_zero, add_zero]
-  · simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, map_sub, map_add,
+  · simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap, map_sub,
+      map_add,
       dualDistrib_comm_right, dualDistrib_map_right, dd0, LinearMap.comp_apply, (hmul0 x).1,
       (hmul0 y).1, map_zero, zero_mul, mul_zero, add_zero, sub_self]
   · simp only [LinearMap.id_apply, map_add, dualDistrib_map_right, dd0, LinearMap.comp_apply,
@@ -935,7 +941,8 @@ theorem isTransposedHomPoissonBialgebra_bialgWitnessTwisted :
   · simp only [map_add, dualDistrib_map_right, ddt, bialgWitnessTwistedMul_apply,
       LinearMap.comp_apply, LinearMap.id_apply, hαe.1, (hmul0 _).1, map_zero, zero_mul, mul_zero,
       add_zero]
-  · simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, map_sub, map_add,
+  · simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap, map_sub,
+      map_add,
       dualDistrib_comm_right, dualDistrib_map_right, ddt, LinearMap.comp_apply, hαe.1,
       (hmul0 _).1, map_zero, zero_mul, mul_zero, add_zero, sub_self]
   · simp only [map_add, dualDistrib_map_right, ddt, bialgWitnessTwistedAlpha_apply,
@@ -1107,7 +1114,8 @@ theorem isTransposedHomPoissonBialgebra_bialgWitness3 :
   · simp only [LinearMap.id_apply, LinearMap.comp_apply, map_add, dualDistrib_map_right, dd3,
       bialgWitness3Mul_apply, (hmul0 x).2.2.1, (hmul0 y).2.2.1, map_zero, zero_mul, mul_zero,
       add_zero]
-  · simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, map_sub, map_add,
+  · simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap, map_sub,
+      map_add,
       dualDistrib_comm_right, dualDistrib_map_right, dd3, LinearMap.comp_apply, (hmul0 x).2.2.1,
       (hmul0 y).2.2.1, map_zero, zero_mul, mul_zero, add_zero, sub_self]
   · simp only [LinearMap.id_apply, map_add, dualDistrib_map_right, dd3, LinearMap.comp_apply,

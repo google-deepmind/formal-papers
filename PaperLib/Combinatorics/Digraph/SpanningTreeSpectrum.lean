@@ -71,6 +71,11 @@ building on `PaperLib.Combinatorics.Digraph.InTree`,
   `Matrix.exists_outLaplacian_hMatrix_fin`
 - `Matrix.inStarWeight3`, `Matrix.inStarWeight3_properties`,
   `Matrix.zero_fin_two_not_hasSpanningInTree_and_not_isHurwitzStable`
+
+## References
+
+* Zhiyong Chen, *Synchronization of Frequency Modulated Multi-Agent Systems*, arXiv:2108.06719
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -462,7 +467,7 @@ private lemma finrank_ker_mulVecLin_transpose_outLaplacian_eq_one {A : Matrix V 
   have h1 := A.outLaplacian.mulVecLin.finrank_range_add_finrank_ker
   have h2 := A.outLaplacianᵀ.mulVecLin.finrank_range_add_finrank_ker
   have hrk : A.outLaplacianᵀ.rank = A.outLaplacian.rank := A.outLaplacian.rank_transpose
-  rw [Matrix.rank, Matrix.rank] at hrk
+  rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin] at hrk
   have hker := finrank_ker_mulVecLin_outLaplacian_eq_one_of_hasSpanningInTree hA htree
   omega
 
@@ -482,7 +487,7 @@ theorem existsUnique_vecMul_outLaplacian_eq_zero_of_hasSpanningInTree {A : Matri
   let r₀ : V → ℝ := b₀ 0
   have hr₀_ne : r₀ ≠ 0 := fun h0 ↦ b₀.ne_zero 0 (Subtype.ext h0)
   have hr₀_vecMul : r₀ ᵥ* L = 0 := by
-    have hmem : Lᵀ *ᵥ r₀ = 0 := (b₀ 0).2
+    have hmem : Lᵀ *ᵥ r₀ = 0 := (b₀ 0).property
     rwa [← vecMul_transpose, transpose_transpose] at hmem
   let φ : (V → ℝ) →ₗ[ℝ] ℝ :=
     { toFun := fun x ↦ r₀ ⬝ᵥ x
@@ -685,7 +690,7 @@ theorem exists_outLaplacian_hMatrix_fin {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fi
   have hrU : r ᵥ* U = 0 := by
     ext k
     change ∑ i : Fin n, r i * (b k : Fin n → ℝ) i = 0
-    exact (b k).2
+    exact (b k).property
   have hWU : W * U = 1 := by
     apply Matrix.ext_of_mulVec_single
     intro l

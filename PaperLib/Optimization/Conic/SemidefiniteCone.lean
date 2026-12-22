@@ -36,6 +36,11 @@ Schur-complement block arrow matrix linear matrix inequality:
 - `Matrix.arrowSymm`, `Matrix.arrowSymmLinearMap`, `Matrix.arrowSymmCLM`,
   `Matrix.posSemidef_toMatrix_arrowSymm_iff`, `Matrix.posDef_toMatrix_arrowSymm_iff`,
   `Matrix.norm_arrowSymm_sq`.
+
+## References
+
+* Victor Magron, Jie Wang, *SONC Optimization and Exact Nonnegativity Certificates via
+  Second-Order Cone Programming*, arXiv:2012.07903 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -58,7 +63,7 @@ noncomputable def psdCone (n : Type*) [Fintype n] : ProperCone ℝ (Matrix.SymmF
     simp only [Set.mem_ofPred_eq] at hX ⊢
     change ((c : ℝ) • X).toMatrix.PosSemidef
     rw [map_smul]
-    exact hX.smul c.2
+    exact hX.smul c.val_nonneg
   isClosed' := isClosed_setOfPred_posSemidef.preimage Matrix.SymmFrobenius.continuous_toMatrix
 
 /-- Definitional carrier equality for `ProperCone.psdCone n`. -/

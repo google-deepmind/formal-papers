@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.UnivalentFunctions.CaratheodoryCoeff
 public import PaperLib.Analysis.UnivalentFunctions.Subordination
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Complex.Conformal.Moebius
@@ -41,6 +42,12 @@ explicit rational obstruction refuting the unconjugated Libera–Złotkiewicz fo
   `Complex.not_forall_isNormalizedCaratheodory_unconjugated_liberaZlotkiewicz`: general conjugated
   Libera–Złotkiewicz normalization, its unconjugated specialization when `(deriv p 0).im = 0`, and
   refutation of the unconjugated formula without the real-derivative hypothesis.
+
+## References
+
+* Nanjundan Magesh, Şahsene Altınkaya, Sibel Yalçın, *Construction of Toeplitz Matrices whose
+  elements are the coefficients of univalent functions associated with $q$-derivative operator*,
+  arXiv:1708.03600 (2017) (source licensed under CC0 1.0).
 -/
 
 public section

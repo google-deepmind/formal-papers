@@ -5,7 +5,8 @@ public import PaperLib.Analysis.Variational.DirectMethod
 public import PaperLib.Optimization.VariationalAnalysis.StrongConvexityDuality
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.Uniform.Basic
 
 /-!
 # Extended-Real Hilbert-Space Tikhonov Regularization, Vasin Duality, and Bregman Bounds
@@ -26,7 +27,7 @@ without differentiability assumptions:
   `VariationalAnalysis.smul_mem_subdifferential_const_mul_pos_iff` for positive scalar multiples
   of `R`.
 * **Structural regularity & existence**: epigraph convexity, sequential weak lower semicontinuity
-  (`TauCeti.IsWeakSeqLowerSemicontinuous`), norm coercivity (`TauCeti.IsNormCoercive`),
+  (`TauCeti.SeqLowerSemicontinuous` on `WeakSpace ℝ H`), norm coercivity (`TauCeti.IsNormCoercive`),
   `(α * m)`-strong convexity (`VariationalAnalysis.IsStronglyConvexWith`), and Tonelli direct-method
   existence (`ContinuousLinearMap.exists_isMinOn_erealTikhonovFunctional`).
 * **Elementary first-order Fermat rule**: necessary and sufficient characterization
@@ -76,6 +77,11 @@ without differentiability assumptions:
 * `ContinuousLinearMap.exists_infiniteDim_erealTikhonov_witness`,
   `ContinuousLinearMap.not_continuous_erealTikhonovMinimizer_without_strongConvex`,
   `ContinuousLinearMap.not_ivanov_lagrange_without_slater`
+
+## References
+
+* Clemens Arndt, *Regularization Theory of the Analytic Deep Prior Approach*, arXiv:2205.06493
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -308,18 +314,18 @@ theorem convex_epigraph_erealTikhonovFunctional (B : H →L[ℝ] K) (y : K) {α 
 
 /-- Sequential weak lower semicontinuity of `B.erealTikhonovFunctional y α R` for `0 ≤ α`. -/
 theorem isWeakSeqLowerSemicontinuous_erealTikhonovFunctional (B : H →L[ℝ] K) (y : K)
-    {α : ℝ} (hα : 0 ≤ α) {R : H → EReal} (hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R) :
-    TauCeti.IsWeakSeqLowerSemicontinuous (B.erealTikhonovFunctional y α R) := by
+    {α : ℝ} (hα : 0 ≤ α) {R : H → EReal}
+    (hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w))) :
+    TauCeti.SeqLowerSemicontinuous
+      (fun w ↦ B.erealTikhonovFunctional y α R ((toWeakSpace ℝ H).symm w)) := by
   have hquad_cont : Continuous (fun x : H ↦ (1 / 2 : ℝ) * ‖B x - y‖ ^ 2) := by fun_prop
   have hquad_wlsc :
-      TauCeti.IsWeakSeqLowerSemicontinuous
-        (fun x : H ↦ (((1 / 2 : ℝ) * ‖B x - y‖ ^ 2 : ℝ) : EReal)) :=
-    TauCeti.isWeakSeqLowerSemicontinuousOn_univ.mp <|
-      (convexOn_half_norm_sq_sub B y).isWeakSeqLowerSemicontinuousOn_coe isClosed_univ
-        (hquad_cont.lowerSemicontinuous.lowerSemicontinuousOn univ)
-  rw [show B.erealTikhonovFunctional y α R =
-      fun x ↦ (((1 / 2 : ℝ) * ‖B x - y‖ ^ 2 : ℝ) : EReal) + (α : EReal) * R x from rfl]
-  exact hquad_wlsc.add (hR_lsc.const_mul hα)
+      TauCeti.SeqLowerSemicontinuous
+        (fun w ↦ (((1 / 2 : ℝ) * ‖B ((toWeakSpace ℝ H).symm w) - y‖ ^ 2 : ℝ) : EReal)) :=
+    (continuous_coe_real_ereal.comp hquad_cont).lowerSemicontinuous
+      |>.seqLowerSemicontinuous_toWeakSpace_of_convex_epigraph
+        (convexOn_half_norm_sq_sub B y).convex_epigraph_coe
+  exact hquad_wlsc.ereal_add (hR_lsc.ereal_const_mul hα)
 
 /-- Norm coercivity of `B.erealTikhonovFunctional y α R` when `0 < α` and `R` is norm-coercive. -/
 theorem isNormCoercive_erealTikhonovFunctional (B : H →L[ℝ] K) (y : K) {α : ℝ} (hα : 0 < α)
@@ -387,13 +393,16 @@ private lemma half_norm_sub_sq_expand_adjoint [CompleteSpace H] [CompleteSpace K
 semicontinuous and norm-coercive penalties `R : H → EReal` (`0 < α`). -/
 theorem exists_isMinOn_erealTikhonovFunctional [CompleteSpace H]
     (B : H →L[ℝ] K) (y : K) {α : ℝ} (hα : 0 < α) {R : H → EReal}
-    (hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R) (hR_coerc : TauCeti.IsNormCoercive R) :
+    (hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w)))
+    (hR_coerc : TauCeti.IsNormCoercive R) :
     ∃ x₀ : H, IsMinOn (B.erealTikhonovFunctional y α R) univ x₀ := by
-  obtain ⟨x₀, -, hmin, -⟩ := TauCeti.exists_isMinOn_of_isWeakSeqLowerSemicontinuousOn
+  obtain ⟨x₀, -, hmin, -⟩ := TauCeti.exists_isMinOn_of_seqLowerSemicontinuousOn_toWeakSpace
     TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace ⟨0, mem_univ 0⟩
-    TauCeti.isWeakSeqClosed_univ
+    (by
+      rw [image_univ_of_surjective (toWeakSpace ℝ H).surjective]
+      exact isClosed_univ.isSeqClosed)
     ((B.isWeakSeqLowerSemicontinuous_erealTikhonovFunctional y hα.le
-      hR_lsc).isWeakSeqLowerSemicontinuousOn univ)
+      hR_lsc).seqLowerSemicontinuousOn _)
     (Or.inr ((B.isNormCoercive_erealTikhonovFunctional y hα hR_coerc).isNormCoerciveOn univ))
   exact ⟨x₀, hmin⟩
 
@@ -626,7 +635,7 @@ and `m`-strongly convex (`0 < m`), sequentially weakly lower semicontinuous, coe
 theorem existsUnique_isMinOn_erealTikhonovFunctional
     (B : H →L[ℝ] K) (y : K) {α m : ℝ} (hα : 0 < α) (hm : 0 < m) {R : H → EReal}
     (hR_sc : VariationalAnalysis.IsStronglyConvexWith m R)
-    (hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R)
+    (hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w)))
     (hR_coerc : TauCeti.IsNormCoercive R)
     (hR_bot : ∀ z, R z ≠ ⊥) (hR_dom : ∃ x₁, R x₁ ≠ ⊤) :
     ∃! x₀ : H, IsMinOn (B.erealTikhonovFunctional y α R) univ x₀ := by
@@ -650,7 +659,7 @@ theorem existsUnique_isMinOn_erealTikhonovFunctional
 noncomputable def erealTikhonovMinimizer (B : H →L[ℝ] K) (y : K) {α m : ℝ}
     (hα : 0 < α) (hm : 0 < m) {R : H → EReal}
     (hR_sc : VariationalAnalysis.IsStronglyConvexWith m R)
-    (hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R)
+    (hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w)))
     (hR_coerc : TauCeti.IsNormCoercive R)
     (hR_bot : ∀ z, R z ≠ ⊥) (hR_dom : ∃ x₁, R x₁ ≠ ⊤) : H :=
   (B.existsUnique_isMinOn_erealTikhonovFunctional y hα hm hR_sc hR_lsc hR_coerc
@@ -660,7 +669,7 @@ noncomputable def erealTikhonovMinimizer (B : H →L[ℝ] K) (y : K) {α m : ℝ
 theorem erealTikhonovMinimizer_spec (B : H →L[ℝ] K) (y : K) {α m : ℝ}
     (hα : 0 < α) (hm : 0 < m) {R : H → EReal}
     (hR_sc : VariationalAnalysis.IsStronglyConvexWith m R)
-    (hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R)
+    (hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w)))
     (hR_coerc : TauCeti.IsNormCoercive R)
     (hR_bot : ∀ z, R z ≠ ⊥) (hR_dom : ∃ x₁, R x₁ ≠ ⊤) :
     IsMinOn (B.erealTikhonovFunctional y α R) univ
@@ -672,7 +681,7 @@ theorem erealTikhonovMinimizer_spec (B : H →L[ℝ] K) (y : K) {α m : ℝ}
 theorem erealTikhonovMinimizer_eq (B : H →L[ℝ] K) (y : K) {α m : ℝ}
     (hα : 0 < α) (hm : 0 < m) {R : H → EReal}
     (hR_sc : VariationalAnalysis.IsStronglyConvexWith m R)
-    (hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R)
+    (hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w)))
     (hR_coerc : TauCeti.IsNormCoercive R)
     (hR_bot : ∀ z, R z ≠ ⊥) (hR_dom : ∃ x₁, R x₁ ≠ ⊤) {z : H}
     (hz : IsMinOn (B.erealTikhonovFunctional y α R) univ z) :
@@ -684,7 +693,7 @@ theorem erealTikhonovMinimizer_eq (B : H →L[ℝ] K) (y : K) {α m : ℝ}
 theorem apply_erealTikhonovMinimizer_ne_top (B : H →L[ℝ] K) (y : K) {α m : ℝ}
     (hα : 0 < α) (hm : 0 < m) {R : H → EReal}
     (hR_sc : VariationalAnalysis.IsStronglyConvexWith m R)
-    (hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R)
+    (hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w)))
     (hR_coerc : TauCeti.IsNormCoercive R)
     (hR_bot : ∀ z, R z ≠ ⊥) (hR_dom : ∃ x₁, R x₁ ≠ ⊤) :
     R (B.erealTikhonovMinimizer y hα hm hR_sc hR_lsc hR_coerc hR_bot hR_dom) ≠ ⊤ :=
@@ -695,7 +704,7 @@ theorem apply_erealTikhonovMinimizer_ne_top (B : H →L[ℝ] K) (y : K) {α m : 
 (generalizing Arndt's continuity of `B ↦ x(B)` and Looney's theorem). -/
 theorem continuous_erealTikhonovMinimizer {α m : ℝ} (hα : 0 < α) (hm : 0 < m) {R : H → EReal}
     (hR_sc : VariationalAnalysis.IsStronglyConvexWith m R)
-    (hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R)
+    (hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w)))
     (hR_coerc : TauCeti.IsNormCoercive R)
     (hR_bot : ∀ z, R z ≠ ⊥) (hR_dom : ∃ x₁, R x₁ ≠ ⊤) :
     Continuous (fun p : (H →L[ℝ] K) × K ↦
@@ -774,7 +783,7 @@ operators `B n → B` and data `y n → y`. -/
 theorem tendsto_erealTikhonovMinimizer {ι : Type*} {l : Filter ι} {α m : ℝ}
     (hα : 0 < α) (hm : 0 < m) {R : H → EReal}
     (hR_sc : VariationalAnalysis.IsStronglyConvexWith m R)
-    (hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R)
+    (hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w)))
     (hR_coerc : TauCeti.IsNormCoercive R)
     (hR_bot : ∀ z, R z ≠ ⊥) (hR_dom : ∃ x₁, R x₁ ≠ ⊤)
     {B : ι → H →L[ℝ] K} {B₀ : H →L[ℝ] K} {y : ι → K} {y₀ : K}
@@ -1153,7 +1162,7 @@ theorem exists_infiniteDim_erealTikhonov_witness :
     let y : H := lp.single 2 0 (1 : ℝ)
     ∃ (hm : (0 : ℝ) < 1) (hα : (0 : ℝ) < 1)
       (hR_sc : VariationalAnalysis.IsStronglyConvexWith 1 R)
-      (hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R)
+      (hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w)))
       (hR_coerc : TauCeti.IsNormCoercive R)
       (hR_bot : ∀ z : H, R z ≠ ⊥) (hR_dom : ∃ x₁ : H, R x₁ ≠ ⊤),
       (ContinuousLinearMap.id ℝ H).erealTikhonovMinimizer y hα hm hR_sc hR_lsc hR_coerc
@@ -1169,11 +1178,10 @@ theorem exists_infiniteDim_erealTikhonov_witness :
     rw [VariationalAnalysis.isStronglyConvexWith_coe_iff, strongConvexOn_iff_convex]
     convert convexOn_const (0 : ℝ) convex_univ using 2 with x
     ring
-  have hR_lsc : TauCeti.IsWeakSeqLowerSemicontinuous R :=
-    TauCeti.isWeakSeqLowerSemicontinuousOn_univ.mp <|
-      hq.isWeakSeqLowerSemicontinuousOn_coe isClosed_univ
-        ((by fun_prop : Continuous fun x : H ↦ (1 / 2 : ℝ) * ‖x‖ ^ 2
-          ).lowerSemicontinuous.lowerSemicontinuousOn univ)
+  have hR_lsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ H).symm w)) :=
+    (continuous_coe_real_ereal.comp
+      (by fun_prop : Continuous fun x : H ↦ (1 / 2 : ℝ) * ‖x‖ ^ 2)).lowerSemicontinuous
+      |>.seqLowerSemicontinuous_toWeakSpace_of_convex_epigraph hq.convex_epigraph_coe
   have hR_coerc : TauCeti.IsNormCoercive R :=
     TauCeti.isNormCoercive_of_rpow_norm_le (by norm_num : (0 : ℝ) < 1 / 2)
       (by norm_num : (1 : ℝ) ≤ 2) (β := 0) fun x ↦ by
@@ -1232,7 +1240,8 @@ selector `x : ℝ → ℝ` of global minimizers exists around `b = 0`. -/
 theorem not_continuous_erealTikhonovMinimizer_without_strongConvex :
     let R : ℝ → EReal := fun x ↦ if |x| ≤ 1 then (0 : EReal) else ⊤
     (Convex ℝ {p : ℝ × ℝ | R p.1 ≤ (p.2 : EReal)}) ∧ (∀ z : ℝ, 0 ≤ R z) ∧ (∃ x₁ : ℝ, R x₁ ≠ ⊤) ∧
-      TauCeti.IsNormCoercive R ∧ TauCeti.IsWeakSeqLowerSemicontinuous R ∧
+      TauCeti.IsNormCoercive R ∧
+      TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ ℝ).symm w)) ∧
       (¬ ∃ x : ℝ → ℝ, Continuous x ∧ ∀ b : ℝ,
         IsMinOn (((b : ℝ) • ContinuousLinearMap.id ℝ ℝ).erealTikhonovFunctional 1 1 R)
           univ (x b)) := by
@@ -1276,8 +1285,8 @@ theorem not_continuous_erealTikhonovMinimizer_without_strongConvex :
             simp only [mem_preimage, mem_Iic, mem_empty_iff_false, iff_false, R]
             by_cases hx : |x| ≤ 1 <;> simp [hx, hr]
           exact hpre ▸ isClosed_empty
-  have hlsc : TauCeti.IsWeakSeqLowerSemicontinuous R :=
-    hlsc_norm.isWeakSeqLowerSemicontinuous_of_convex_epigraph hepi
+  have hlsc : TauCeti.SeqLowerSemicontinuous (fun w ↦ R ((toWeakSpace ℝ ℝ).symm w)) :=
+    hlsc_norm.seqLowerSemicontinuous_toWeakSpace_of_convex_epigraph hepi
   refine ⟨hepi, hnonneg, hdom, hcoerc, hlsc, ?_⟩
   rintro ⟨x, hx_cont, hx_min⟩
   have hfeas : ∀ b z : ℝ, |z| ≤ 1 → |x b| ≤ 1 ∧

@@ -53,6 +53,8 @@ five-element diamond lattice `PaperLib.Order.DiamondM3`.
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, New York, 2002, `doi:10.1017/cbo9780511809088`, `ISBN 0-521-78451-4`,
   `MR1902334`.
+* Renan Maneli Mezabarba, *Pointless proofs of the Menger and Rothberger games*,
+  arXiv:2102.12901 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

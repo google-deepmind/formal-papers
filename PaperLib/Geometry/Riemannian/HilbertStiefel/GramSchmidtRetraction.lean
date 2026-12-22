@@ -7,7 +7,8 @@ module
 
 public import PaperLib.Geometry.Riemannian.HilbertStiefel.Defs
 public import Mathlib.LinearAlgebra.Matrix.Block
-public import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -63,6 +64,12 @@ All results hold under standard Lean axioms.
   `HilbertStiefel.quadratic_retraction_error`,
   `HilbertStiefel.uniform_quadratic_retraction_error_on_ball`,
   `HilbertStiefel.exists_qfRetraction_quadratic_error`.
+
+## References
+
+* Harshwardhan Praveen, Jacob Brown, Christopher Earls, *chebgreen: Learning and Interpolating
+  Continuous Empirical Green's Functions from Data*, arXiv:2501.18715 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -115,14 +115,14 @@ theorem bgg_minRes_empty {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHe
 /-- For `S = {i}`, `bggMinRes A z {i}` coincides with the leave-one-out minor resolvent. -/
 theorem minorRes_singleton {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
     {z : ℂ} (hz : z.im ≠ 0) (i : Fin N) (a b : {u : Fin N // u ≠ i}) :
-    bggMinRes A z {i} a.1 b.1 =
+    bggMinRes A z {i} a.val b.val =
       (((A.submatrix (↑) (↑) : Matrix {u : Fin N // u ≠ i} {u : Fin N // u ≠ i} ℂ) -
         z • 1)⁻¹) a b := by
-  have ha : a.1 ∉ ({i} : Finset (Fin N)) := by simpa using a.2
-  have hb : b.1 ∉ ({i} : Finset (Fin N)) := by simpa using b.2
+  have ha : a.val ∉ ({i} : Finset (Fin N)) := by simpa using a.property
+  have hb : b.val ∉ ({i} : Finset (Fin N)) := by simpa using b.property
   rw [minorRes_of_not_mem ha hb]
   let e : {u : Fin N // u ∉ ({i} : Finset (Fin N))} ≃ {u : Fin N // u ≠ i} :=
-    ⟨fun u ↦ ⟨u.1, by simpa using u.2⟩, fun u ↦ ⟨u.1, by simpa using u.2⟩,
+    ⟨fun u ↦ ⟨u.val, by simpa using u.property⟩, fun u ↦ ⟨u.val, by simpa using u.property⟩,
       fun ⟨_, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
   let M : Matrix {u : Fin N // u ≠ i} {u : Fin N // u ≠ i} ℂ :=
     (A.submatrix (↑) (↑) : Matrix {u : Fin N // u ≠ i} {u : Fin N // u ≠ i} ℂ) - z • 1
@@ -177,7 +177,7 @@ theorem minorRes_symm_of_realSym {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA 
   · by_cases hb : b ∉ S
     · rw [minorRes_of_not_mem hb ha, minorRes_of_not_mem ha hb]
       have ht := resolvent_transpose_of_realSym (hA.submatrix ((↑) : {u // u ∉ S} → Fin N))
-        (fun u v ↦ hR u.1 v.1) z
+        (fun u v ↦ hR u.val v.val) z
       have h1 := congrFun (congrFun ht ⟨a, ha⟩) ⟨b, hb⟩
       simpa only [Matrix.transpose_apply] using h1
     · rw [minorRes_of_mem_left A z (not_not.mp hb) a, minorRes_of_mem_right A z a (not_not.mp hb)]
@@ -201,14 +201,14 @@ theorem minorRes_sub_insert {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.I
   let b' : {u : {v : Fin N // v ∉ S} // u ≠ c'} := ⟨⟨b, hbS⟩, by simpa [c'] using hbc⟩
   have hschur := resolvent_sub_minor_eq_div hB hz c' a' b'
   let e : {u : {v : Fin N // v ∉ S} // u ≠ c'} ≃ {u : Fin N // u ∉ insert c S} :=
-    ⟨fun u ↦ ⟨u.1.1, by
+    ⟨fun u ↦ ⟨u.val.val, by
         intro hmem
         rcases Finset.mem_insert.mp hmem with huc | hS
-        · exact u.2 (Subtype.ext huc)
-        · exact u.1.2 hS⟩,
-      fun u ↦ ⟨⟨u.1, fun hS ↦ u.2 (Finset.mem_insert_of_mem hS)⟩,
-        fun hEq ↦ u.2 (by
-          have : u.1 = c := congrArg Subtype.val hEq
+        · exact u.property (Subtype.ext huc)
+        · exact u.val.property hS⟩,
+      fun u ↦ ⟨⟨u.val, fun hS ↦ u.property (Finset.mem_insert_of_mem hS)⟩,
+        fun hEq ↦ u.property (by
+          have : u.val = c := congrArg Subtype.val hEq
           simp [this])⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
   let M : Matrix {u : Fin N // u ∉ insert c S} {u : Fin N // u ∉ insert c S} ℂ :=
@@ -277,11 +277,11 @@ theorem minorRes_symMatrixOfUpper_indep {N : ℕ} (z : ℂ) (S : Finset (Fin N))
             Matrix {u : Fin N // u ∉ S} {u : Fin N // u ∉ S} ℂ) := by
         ext u v
         simp only [Matrix.submatrix_apply, symMatrixOfUpper_apply_eq_upperIdx]
-        have hnot : upperIdx u.1 v.1 ∉ rowTouchSet S := by
+        have hnot : upperIdx u.val v.val ∉ rowTouchSet S := by
           rw [mem_rowTouchSet, upperIdx_def]
           split_ifs
-          · exact not_or.mpr ⟨u.2, v.2⟩
-          · exact not_or.mpr ⟨v.2, u.2⟩
+          · exact not_or.mpr ⟨u.property, v.property⟩
+          · exact not_or.mpr ⟨v.property, u.property⟩
         rw [h _ hnot]
       rw [hmat]
     · rw [minorRes_of_mem_right _ _ _ (not_not.mp hb),
@@ -302,7 +302,7 @@ theorem continuous_minorRes_symMatrixOfUpper {N : ℕ} {z : ℂ} (hz : 0 < z.im)
           Matrix {u : Fin N // u ∉ S} {u : Fin N // u ∉ S} ℂ :=
         fun x ↦ (symMatrixOfUpper x).submatrix (↑) (↑)
       have hf_cont : ∀ p q, Continuous fun x ↦ f x p q := fun p q ↦
-        continuous_symMatrixOfUpper_apply p.1 q.1
+        continuous_symMatrixOfUpper_apply p.val q.val
       have hf_herm : ∀ x, (f x).IsHermitian := fun x ↦
         (isHermitian_symMatrixOfUpper x).submatrix _
       rw [continuous_iff_continuousAt]
@@ -369,14 +369,14 @@ theorem upperIdx_injective_left {N : ℕ} (a : Fin N) :
   intro b₁ b₂ h
   simp only [upperIdx_def] at h
   split_ifs at h with h1 h2 h2
-  · exact congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.1) h
-  · have h1a : b₁ = a := congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.1) h
-    have h2a : a = b₂ := congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.2) h
+  · exact congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.1) h
+  · have h1a : b₁ = a := congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.1) h
+    have h2a : a = b₂ := congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.2) h
     exact False.elim (h2 h2a.symm.le)
-  · have h1a : a = b₂ := congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.1) h
-    have h2a : b₁ = a := congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.2) h
+  · have h1a : a = b₂ := congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.1) h
+    have h2a : b₁ = a := congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.2) h
     exact False.elim (h1 h2a.le)
-  · exact congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.2) h
+  · exact congrArg (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.2) h
 
 /-- Explicit quadratic bound on `‖(bggMinRes (symMatrixOfUpper x) z S a a)⁻¹‖` for `a ∉ S`. -/
 theorem norm_inv_minorRes_symMatrixOfUpper_le {N : ℕ}
@@ -390,8 +390,9 @@ theorem norm_inv_minorRes_symMatrixOfUpper_le {N : ℕ}
     (symMatrixOfUpper x).submatrix (↑) (↑)
   have hB : B.IsHermitian := (isHermitian_symMatrixOfUpper x).submatrix _
   have hinv := hB.inv_inv_sub_smul_one_apply_self (by simpa using hz.ne') ⟨a, ha⟩
+  rw [Matrix.minorResolvent_def] at hinv
   rw [hinv]
-  let col : {v : {u : Fin N // u ∉ S} // v ≠ ⟨a, ha⟩} → ℂ := fun v ↦ B v.1 ⟨a, ha⟩
+  let col : {v : {u : Fin N // u ∉ S} // v ≠ ⟨a, ha⟩} → ℂ := fun v ↦ B v.val ⟨a, ha⟩
   let R' : Matrix {v : {u : Fin N // u ∉ S} // v ≠ ⟨a, ha⟩}
       {v : {u : Fin N // u ∉ S} // v ≠ ⟨a, ha⟩} ℂ :=
     ((B.submatrix (↑) (↑) :
@@ -417,12 +418,12 @@ theorem norm_inv_minorRes_symMatrixOfUpper_le {N : ℕ}
       ∑ e : {ij : Fin N × Fin N // ij.1 ≤ ij.2}, |x e| ^ 2 := by
     let emb : {v : {w : Fin N // w ∉ S} // v ≠ ⟨a, ha⟩} ↪
         {ij : Fin N × Fin N // ij.1 ≤ ij.2} :=
-      ⟨fun u ↦ upperIdx u.1.1 a, fun u₁ u₂ hEq ↦ by
+      ⟨fun u ↦ upperIdx u.val.val a, fun u₁ u₂ hEq ↦ by
         exact Subtype.ext (Subtype.ext (upperIdx_injective_left a hEq))⟩
     calc ∑ u : {v : {w : Fin N // w ∉ S} // v ≠ ⟨a, ha⟩}, ‖col u‖ ^ 2
         = ∑ u : {v : {w : Fin N // w ∉ S} // v ≠ ⟨a, ha⟩}, |x (emb u)| ^ 2 := by
             refine Finset.sum_congr rfl fun u _ ↦ ?_
-            have hcu : col u = (x (emb u) : ℂ) := symMatrixOfUpper_apply_eq_upperIdx x u.1.1 a
+            have hcu : col u = (x (emb u) : ℂ) := symMatrixOfUpper_apply_eq_upperIdx x u.val.val a
             rw [hcu, Complex.norm_real, Real.norm_eq_abs]
       _ = ∑ e ∈ Finset.univ.map emb, |x e| ^ 2 :=
             (Finset.sum_map Finset.univ emb (fun e ↦ |x e| ^ 2)).symm
@@ -430,7 +431,7 @@ theorem norm_inv_minorRes_symMatrixOfUpper_le {N : ℕ}
             Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _
   have hcard_le : (Fintype.card {v : {w : Fin N // w ∉ S} // v ≠ ⟨a, ha⟩} : ℝ) ≤ (N : ℝ) := by
     exact_mod_cast (Fintype.card_le_of_injective
-      (fun u : {v : {w : Fin N // w ∉ S} // v ≠ ⟨a, ha⟩} ↦ u.1.1)
+      (fun u : {v : {w : Fin N // w ∉ S} // v ≠ ⟨a, ha⟩} ↦ u.val.val)
       (fun _ _ h ↦ Subtype.ext (Subtype.ext h))).trans_eq (Fintype.card_fin N)
   have h3 : ‖star col ⬝ᵥ (R' *ᵥ col)‖ ≤ (N : ℝ) * z.im⁻¹ * M := by
     have hcs : (∑ u, ‖col u‖) ^ 2 ≤
@@ -630,8 +631,8 @@ private lemma condExpRows_coord_eq_zero {N : ℕ}
   rw [condExpRows_def]
   simp only [he, ↓reduceDIte]
   rw [integral_complex_ofReal]
-  have hmp := measurePreserving_eval (fun u : {u // u ∈ rowTouchSet T} ↦ ν u.1) ⟨e, he⟩
-  have heq : ∫ y, y ⟨e, he⟩ ∂(Measure.pi fun u : {u // u ∈ rowTouchSet T} ↦ ν u.1) =
+  have hmp := measurePreserving_eval (fun u : {u // u ∈ rowTouchSet T} ↦ ν u.val) ⟨e, he⟩
+  have heq : ∫ y, y ⟨e, he⟩ ∂(Measure.pi fun u : {u // u ∈ rowTouchSet T} ↦ ν u.val) =
       ∫ r, r ∂(ν e) := by
     rw [← hmp.map_eq]
     exact (integral_map (φ := fun y : {u // u ∈ rowTouchSet T} → ℝ ↦ y ⟨e, he⟩) (f := id)
@@ -650,8 +651,8 @@ private lemma condExpRows_coord_sq {N : ℕ}
       fun y ↦ (((y ⟨e, he⟩) ^ 2 : ℝ) : ℂ) := by
     ext y; push_cast; ring
   rw [hsq, integral_complex_ofReal]
-  have hmp := measurePreserving_eval (fun u : {u // u ∈ rowTouchSet T} ↦ ν u.1) ⟨e, he⟩
-  have heq : ∫ y, (y ⟨e, he⟩) ^ 2 ∂(Measure.pi fun u : {u // u ∈ rowTouchSet T} ↦ ν u.1) =
+  have hmp := measurePreserving_eval (fun u : {u // u ∈ rowTouchSet T} ↦ ν u.val) ⟨e, he⟩
+  have heq : ∫ y, (y ⟨e, he⟩) ^ 2 ∂(Measure.pi fun u : {u // u ∈ rowTouchSet T} ↦ ν u.val) =
       ∫ r, r ^ 2 ∂(ν e) := by
     rw [← hmp.map_eq]
     exact (integral_map (φ := fun y : {u // u ∈ rowTouchSet T} → ℝ ↦ y ⟨e, he⟩)
@@ -673,10 +674,10 @@ private lemma condExpRows_coord_mul_eq_zero {N : ℕ}
   let u₁ : I := ⟨e₁, h1⟩
   let u₂ : I := ⟨e₂, h2⟩
   have hu : u₁ ≠ u₂ := fun h ↦ hne (congrArg Subtype.val h)
-  let μI : I → Measure ℝ := fun u ↦ ν u.1
+  let μI : I → Measure ℝ := fun u ↦ ν u.val
   let p : I → Prop := fun u ↦ u = u₁
-  let μ₁ := @Measure.pi (Subtype p) (fun _ ↦ ℝ) (Subtype.fintype p) _ (fun u ↦ μI u.1)
-  let μ₂ := Measure.pi fun u : {u : I // ¬p u} ↦ μI u.1
+  let μ₁ := @Measure.pi (Subtype p) (fun _ ↦ ℝ) (Subtype.fintype p) _ (fun u ↦ μI u.val)
+  let μ₂ := Measure.pi fun u : {u : I // ¬p u} ↦ μI u.val
   have hmp := measurePreserving_piEquivPiSubtypeProd μI p
   rw [← hmp.symm.integral_comp' (g := fun y : I → ℝ ↦ (y u₁ : ℂ) * (y u₂ : ℂ))]
   have hfun : (fun q : (Subtype p → ℝ) × ({u : I // ¬p u} → ℝ) ↦
@@ -701,10 +702,10 @@ private lemma condExpRows_coord_mul_eq_zero {N : ℕ}
   have hzero : ∫ y₁ : Subtype p → ℝ, (y₁ ⟨u₁, rfl⟩ : ℂ) ∂μ₁ = 0 := by
     rw [integral_complex_ofReal]
     have hmp1 := @measurePreserving_eval (Subtype p) (fun _ ↦ ℝ) (Subtype.fintype p) _
-      (fun u ↦ μI u.1) _ ⟨u₁, rfl⟩
+      (fun u ↦ μI u.val) _ ⟨u₁, rfl⟩
     have heq : ∫ y₁ : Subtype p → ℝ, y₁ ⟨u₁, rfl⟩ ∂μ₁ = ∫ r, r ∂(ν e₁) := by
       change ∫ y₁ : Subtype p → ℝ, Function.eval (⟨u₁, rfl⟩ : Subtype p) y₁ ∂μ₁ =
-        ∫ r, r ∂(μI (⟨u₁, rfl⟩ : Subtype p).1)
+        ∫ r, r ∂(μI (⟨u₁, rfl⟩ : Subtype p).val)
       rw [← hmp1.map_eq]
       exact (integral_map (μ := μ₁) (φ := fun y₁ : Subtype p → ℝ ↦ y₁ ⟨u₁, rfl⟩) (f := id)
         (measurable_pi_apply (⟨u₁, rfl⟩ : Subtype p)).aemeasurable
@@ -728,14 +729,14 @@ theorem wignerQuadFluct_eq_fluctProjSet_invDiag {N : ℕ}
     fun w ↦ (((symMatrixOfUpper w).submatrix (↑) (↑) :
       Matrix {a : Fin N // a ≠ i} {a : Fin N // a ≠ i} ℂ) - z • 1)⁻¹
   have hR'_eq (w : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) (u v : {a : Fin N // a ≠ i}) :
-      R' w u v = bggMinRes (symMatrixOfUpper w) z {i} u.1 v.1 :=
+      R' w u v = bggMinRes (symMatrixOfUpper w) z {i} u.val v.val :=
     (minorRes_singleton (isHermitian_symMatrixOfUpper w) hz.ne' i u v).symm
   let Q : ({ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) → ℂ := fun w ↦
     ∑ u : {a : Fin N // a ≠ i}, ∑ v : {a : Fin N // a ≠ i},
-      R' w u v * ((w (upperIdx u.1 i) : ℂ) * (w (upperIdx v.1 i) : ℂ))
+      R' w u v * ((w (upperIdx u.val i) : ℂ) * (w (upperIdx v.val i) : ℂ))
   have hQ_eq (w : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
-      star (fun a : {a // a ≠ i} ↦ symMatrixOfUpper w a.1 i) ⬝ᵥ
-        (R' w *ᵥ fun a : {a // a ≠ i} ↦ symMatrixOfUpper w a.1 i) = Q w := by
+      star (fun a : {a // a ≠ i} ↦ symMatrixOfUpper w a.val i) ⬝ᵥ
+        (R' w *ᵥ fun a : {a // a ≠ i} ↦ symMatrixOfUpper w a.val i) = Q w := by
     simp only [Q, dotProduct, Matrix.mulVec, Pi.star_apply, symMatrixOfUpper_apply_eq_upperIdx,
       Complex.star_def, Complex.conj_ofReal]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
@@ -746,53 +747,54 @@ theorem wignerQuadFluct_eq_fluctProjSet_invDiag {N : ℕ}
         (w (upperIdx i i) : ℂ) - z - Q w := by
     rw [bgg_minRes_empty (isHermitian_symMatrixOfUpper w) hz.ne' i i,
       (isHermitian_symMatrixOfUpper w).inv_inv_sub_smul_one_apply_self (by simpa using hz.ne') i,
-      symMatrixOfUpper_apply_eq_upperIdx, ← hQ_eq w]
+      Matrix.minorResolvent_def, symMatrixOfUpper_apply_eq_upperIdx, ← hQ_eq w]
   have hpg_term (u v : {a : Fin N // a ≠ i}) :
-      BggPolyGrowth (fun w ↦ R' w u v * ((w (upperIdx u.1 i) : ℂ) * (w (upperIdx v.1 i) : ℂ))) := by
+      BggPolyGrowth (fun w ↦ R' w u v * ((w (upperIdx u.val i) : ℂ) * (w
+          (upperIdx v.val i) : ℂ))) := by
     have hRpg : BggPolyGrowth (fun w ↦ R' w u v) := by
       simp_rw [hR'_eq]
-      exact hasPolyGrowth_minorRes hz {i} u.1 v.1
+      exact hasPolyGrowth_minorRes hz {i} u.val v.val
     exact hRpg.mul ((hasPolyGrowth_coord _).mul (hasPolyGrowth_coord _))
   have hpg_inner (u : {a : Fin N // a ≠ i}) :
       BggPolyGrowth (fun w ↦ ∑ v : {a : Fin N // a ≠ i},
-        R' w u v * ((w (upperIdx u.1 i) : ℂ) * (w (upperIdx v.1 i) : ℂ))) :=
+        R' w u v * ((w (upperIdx u.val i) : ℂ) * (w (upperIdx v.val i) : ℂ))) :=
     hasPolyGrowth_sum Finset.univ _ fun v _ ↦ hpg_term u v
   have hpg_Q : BggPolyGrowth Q := hasPolyGrowth_sum Finset.univ _ fun u _ ↦ hpg_inner u
-  have hce_Q : condExpRows ν {i} Q x = ∑ u : {a : Fin N // a ≠ i}, (S i u.1 : ℂ) * R' x u u := by
+  have hce_Q : condExpRows ν {i} Q x = ∑ u : {a : Fin N // a ≠ i}, (S i u.val : ℂ) * R' x u u := by
     have h1 := condExpRows_sum ν hν {i} Finset.univ
       (fun (u : {a : Fin N // a ≠ i}) w ↦ ∑ v : {a : Fin N // a ≠ i},
-        R' w u v * ((w (upperIdx u.1 i) : ℂ) * (w (upperIdx v.1 i) : ℂ)))
+        R' w u v * ((w (upperIdx u.val i) : ℂ) * (w (upperIdx v.val i) : ℂ)))
       (fun u _ ↦ hpg_inner u) x
     change condExpRows ν {i} Q x = _ at h1
     rw [h1]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [condExpRows_sum ν hν {i} Finset.univ
       (fun (v : {a : Fin N // a ≠ i}) w ↦
-        R' w u v * ((w (upperIdx u.1 i) : ℂ) * (w (upperIdx v.1 i) : ℂ)))
+        R' w u v * ((w (upperIdx u.val i) : ℂ) * (w (upperIdx v.val i) : ℂ)))
       (fun v _ ↦ hpg_term u v) x]
     have hterm (v : {a : Fin N // a ≠ i}) :
         condExpRows ν {i}
-          (fun w ↦ R' w u v * ((w (upperIdx u.1 i) : ℂ) * (w (upperIdx v.1 i) : ℂ))) x =
-          if v = u then (S i u.1 : ℂ) * R' x u u else 0 := by
+          (fun w ↦ R' w u v * ((w (upperIdx u.val i) : ℂ) * (w (upperIdx v.val i) : ℂ))) x =
+          if v = u then (S i u.val : ℂ) * R' x u u else 0 := by
       rw [condExpRows_mul_of_indep ν {i} (fun w ↦ R' w u v) _ (fun x₁ x₂ h ↦ by
         rw [hR'_eq x₁, hR'_eq x₂]
-        exact minorRes_symMatrixOfUpper_indep z {i} u.1 v.1 h) x]
+        exact minorRes_symMatrixOfUpper_indep z {i} u.val v.val h) x]
       by_cases hvu : v = u
       · rcases hvu with rfl
         simp only [↓reduceIte]
         rw [condExpRows_coord_sq ν {i}
-          (upperIdx_mem_rowTouchSet_singleton_right v.1 i) x, upperIdx_comm v.1 i,
-          hvar i v.1 v.2.symm, mul_comm]
+          (upperIdx_mem_rowTouchSet_singleton_right v.val i) x, upperIdx_comm v.val i,
+          hvar i v.val v.property.symm, mul_comm]
       · simp only [hvu, ↓reduceIte]
-        have hne : upperIdx u.1 i ≠ upperIdx v.1 i := fun hEq ↦
+        have hne : upperIdx u.val i ≠ upperIdx v.val i := fun hEq ↦
           hvu (Subtype.ext (upperIdx_injective_left i hEq)).symm
         rw [condExpRows_coord_mul_eq_zero ν {i}
-          (upperIdx_mem_rowTouchSet_singleton_right u.1 i)
-          (upperIdx_mem_rowTouchSet_singleton_right v.1 i) hne (hmean _) x, mul_zero]
+          (upperIdx_mem_rowTouchSet_singleton_right u.val i)
+          (upperIdx_mem_rowTouchSet_singleton_right v.val i) hne (hmean _) x, mul_zero]
     simp_rw [hterm]
     simp
   have hce_f : condExpRows ν {i} (fun w ↦ (bggMinRes (symMatrixOfUpper w) z ∅ i i)⁻¹) x =
-      -z - ∑ u : {a : Fin N // a ≠ i}, (S i u.1 : ℂ) * R' x u u := by
+      -z - ∑ u : {a : Fin N // a ≠ i}, (S i u.val : ℂ) * R' x u u := by
     have hfun : (fun w ↦ (bggMinRes (symMatrixOfUpper w) z ∅ i i)⁻¹) =
         fun w ↦ ((w (upperIdx i i) : ℂ) - z) - Q w := funext hinv_eq
     rw [hfun, condExpRows_sub ν hν {i} ((hasPolyGrowth_coord _).sub (bggPolyGrowth_const z))

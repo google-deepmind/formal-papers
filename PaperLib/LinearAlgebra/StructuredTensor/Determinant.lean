@@ -33,6 +33,11 @@ tensor `A : CubicTensor m n R` over an arbitrary commutative ring `R`, built on
   `CubicTensor.det_allModeMatrixProd_three_two_witness`,
   `CubicTensor.det_allModeMatrixProd_three_two_singular_witness`,
   `CubicTensor.exists_det_ne_zero_and_eq_zero_three_two`: explicit order-3, dimension-2 witnesses.
+
+## References
+
+* Projesh Nath Choudhury, Krushnachandra Panigrahy, *Positivity of GCD tensors and their
+  determinants*, arXiv:2506.24053 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

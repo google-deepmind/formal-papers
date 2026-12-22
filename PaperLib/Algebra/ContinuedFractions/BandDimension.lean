@@ -42,6 +42,12 @@ Cantor-tree gap dimension lower bounds:
   `GenContFract.cfBandRatio_le_half`, `GenContFract.bddBelow_cfBandRatio`,
   `GenContFract.bddAbove_cfBandRatio`, `GenContFract.dimH_cfBandSet_eq_ofReal_liminf`,
   `GenContFract.dimH_cfBandSet`.
+
+## References
+
+* Mumtaz Hussain, Bixuan Li, Nikita Shulga, *A Hausdorff dimension analysis of sets with the
+  product of consecutive vs single partial quotients in continued fractions*, arXiv:2208.09091
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -262,7 +268,7 @@ private lemma bandBranchCount_bounds {s : ℕ → ℕ} {N : ℝ}
 
 private def bandSeq {s : ℕ → ℕ} {N : ℝ} (ω : ∀ j : ℕ, Fin (bandBranchCount s N j)) : ℕ → ℕ
   | 0 => 0
-  | j + 1 => s (j + 1) + (ω j).1
+  | j + 1 => s (j + 1) + (ω j).val
 
 private lemma bandSeq_mem_bounds {s : ℕ → ℕ} {N : ℝ}
     (hs3 : ∀ n, 1 ≤ n → 3 ≤ s n)
@@ -270,11 +276,11 @@ private lemma bandSeq_mem_bounds {s : ℕ → ℕ} {N : ℝ}
     s j ≤ bandSeq ω j ∧ (bandSeq ω j : ℝ) < N * (s j : ℝ) ∧ 3 ≤ bandSeq ω j := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj
   simp only [bandSeq]
-  have hlt := (ω k).2
+  have hlt := (ω k).isLt
   dsimp only [bandBranchCount] at hlt
   have hs_ge : 3 ≤ s (k + 1) := hs3 (k + 1) (Nat.succ_pos k)
-  have hceil_lt : s (k + 1) + (ω k).1 < ⌈N * (s (k + 1) : ℝ)⌉₊ := by omega
-  have hltR : (s (k + 1) + (ω k).1 : ℝ) < N * (s (k + 1) : ℝ) := by
+  have hceil_lt : s (k + 1) + (ω k).val < ⌈N * (s (k + 1) : ℝ)⌉₊ := by omega
+  have hltR : (s (k + 1) + (ω k).val : ℝ) < N * (s (k + 1) : ℝ) := by
     have := Nat.lt_ceil.mp hceil_lt
     exact_mod_cast this
   refine ⟨Nat.le_add_right _ _, by push_cast; exact hltR, by omega⟩
@@ -356,7 +362,7 @@ private lemma band_child_t_bounds {s : ℕ → ℕ} {N : ℝ}
   have ha_ge : (s (n + 1) : ℝ) ≤ bandSeq ω (n + 1) := by exact_mod_cast hb.1
   have hceil_ge : (bandSeq ω (n + 1) : ℝ) + 1 ≤ ⌈N * (s (n + 1) : ℝ)⌉₊ := by
     have h1 : bandSeq ω (n + 1) + 1 ≤ ⌈N * (s (n + 1) : ℝ)⌉₊ := by
-      have := (ω n).2
+      have := (ω n).isLt
       dsimp only [bandBranchCount] at this
       have h3 : 3 ≤ s (n + 1) := hs3 (n + 1) (Nat.succ_pos n)
       have hceil_ge_2s : 2 * s (n + 1) ≤ ⌈N * (s (n + 1) : ℝ)⌉₊ := by
@@ -535,7 +541,7 @@ private lemma band_gap_sep {s : ℕ → ℕ} {N : ℝ}
     (y : ℝ) (hy : y ∈ Icc (bandLeft (k + 1) ω') (bandRight (k + 1) ω')) :
     bandGap s N k ≤ |x - y| := by
   have hsym : ∀ (u v : ∀ j : ℕ, Fin (bandBranchCount s N j)),
-      (∀ j < k, u j = v j) → (u k).1 < (v k).1 →
+      (∀ j < k, u j = v j) → (u k).val < (v k).val →
       ∀ a ∈ Icc (bandLeft (k + 1) u) (bandRight (k + 1) u),
       ∀ b ∈ Icc (bandLeft (k + 1) v) (bandRight (k + 1) v),
       bandGap s N k ≤ |a - b| := by
@@ -1105,11 +1111,11 @@ end LowerBoundHelpers
 section UpperBoundHelpers
 
 private def bandPrefixSeq {s : ℕ → ℕ} {N : ℝ} {n : ℕ}
-    (w : ∀ i : Fin n, Fin (bandBranchCount s N i.1)) (j : ℕ) : ℕ :=
-  if h : 1 ≤ j ∧ j ≤ n then s j + (w ⟨j - 1, by omega⟩).1 else 1
+    (w : ∀ i : Fin n, Fin (bandBranchCount s N i.val)) (j : ℕ) : ℕ :=
+  if h : 1 ≤ j ∧ j ≤ n then s j + (w ⟨j - 1, by omega⟩).val else 1
 
 private lemma bandPrefixSeq_pos {s : ℕ → ℕ} {N : ℝ} {n : ℕ}
-    (hs3 : ∀ m, 1 ≤ m → 3 ≤ s m) (w : ∀ i : Fin n, Fin (bandBranchCount s N i.1)) (j : ℕ) :
+    (hs3 : ∀ m, 1 ≤ m → 3 ≤ s m) (w : ∀ i : Fin n, Fin (bandBranchCount s N i.val)) (j : ℕ) :
     1 ≤ bandPrefixSeq w j := by
   dsimp only [bandPrefixSeq]
   split_ifs with h
@@ -1117,24 +1123,24 @@ private lemma bandPrefixSeq_pos {s : ℕ → ℕ} {N : ℝ} {n : ℕ}
   · exact le_rfl
 
 private lemma bandPrefixSeq_lt {s : ℕ → ℕ} {N : ℝ} {n : ℕ}
-    (hs3 : ∀ m, 1 ≤ m → 3 ≤ s m) (w : ∀ i : Fin n, Fin (bandBranchCount s N i.1))
+    (hs3 : ∀ m, 1 ≤ m → 3 ≤ s m) (w : ∀ i : Fin n, Fin (bandBranchCount s N i.val))
     {j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ n) :
     (bandPrefixSeq w j : ℝ) < N * (s j : ℝ) := by
   dsimp only [bandPrefixSeq]
   rw [dite_eq_left_of_eq_true (eq_true ⟨hj1, hjn⟩)]
-  have hlt := (w ⟨j - 1, by omega⟩).2
+  have hlt := (w ⟨j - 1, by omega⟩).isLt
   have hj_eq : j - 1 + 1 = j := by omega
-  have hlt' : (w ⟨j - 1, by omega⟩).1 < ⌈N * (s j : ℝ)⌉₊ - s j := by
+  have hlt' : (w ⟨j - 1, by omega⟩).val < ⌈N * (s j : ℝ)⌉₊ - s j := by
     have hcnt : bandBranchCount s N (j - 1) = ⌈N * (s j : ℝ)⌉₊ - s j := by
       dsimp only [bandBranchCount]
       rw [hj_eq]
     rwa [← hcnt]
-  have hceil : s j + (w ⟨j - 1, by omega⟩).1 < ⌈N * (s j : ℝ)⌉₊ := by
+  have hceil : s j + (w ⟨j - 1, by omega⟩).val < ⌈N * (s j : ℝ)⌉₊ := by
     have := hs3 j hj1; omega
   exact_mod_cast Nat.lt_ceil.mp hceil
 
 private lemma bandPrefixSeq_ge {s : ℕ → ℕ} {N : ℝ} {n : ℕ}
-    (w : ∀ i : Fin n, Fin (bandBranchCount s N i.1))
+    (w : ∀ i : Fin n, Fin (bandBranchCount s N i.val))
     {j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ n) :
     s j ≤ bandPrefixSeq w j := by
   dsimp only [bandPrefixSeq]
@@ -1144,21 +1150,21 @@ private lemma bandPrefixSeq_ge {s : ℕ → ℕ} {N : ℝ} {n : ℕ}
 private lemma cfBandSet_subset_iUnion_tailUnion {s : ℕ → ℕ} {N : ℝ}
     (hs3 : ∀ m, 1 ≤ m → 3 ≤ s m) (n : ℕ) :
     cfBandSet s N ⊆
-      ⋃ w : ∀ i : Fin n, Fin (bandBranchCount s N i.1),
+      ⋃ w : ∀ i : Fin n, Fin (bandBranchCount s N i.val),
         cylinderTailUnion (bandPrefixSeq w) n (s (n + 1)) := by
   intro x hx
   have hirr : Irrational x := irrational_of_mem_cfBandSet
     (fun m hm ↦ le_trans (by omega) (hs3 m hm)) hx
-  have hbd : ∀ i : Fin n, cfDigit x (i.1 + 1) - s (i.1 + 1) < bandBranchCount s N i.1 := by
+  have hbd : ∀ i : Fin n, cfDigit x (i.val + 1) - s (i.val + 1) < bandBranchCount s N i.val := by
     intro i
-    have hdig := hx.2 (i.1 + 1) (Nat.succ_pos i.1)
-    have hceil : cfDigit x (i.1 + 1) < ⌈N * (s (i.1 + 1) : ℝ)⌉₊ :=
+    have hdig := hx.2 (i.val + 1) (Nat.succ_pos i.val)
+    have hceil : cfDigit x (i.val + 1) < ⌈N * (s (i.val + 1) : ℝ)⌉₊ :=
       Nat.lt_ceil.mpr (by exact_mod_cast hdig.2)
-    have hle : s (i.1 + 1) ≤ cfDigit x (i.1 + 1) := by exact_mod_cast hdig.1
+    have hle : s (i.val + 1) ≤ cfDigit x (i.val + 1) := by exact_mod_cast hdig.1
     dsimp only [bandBranchCount]
     omega
-  let w : ∀ i : Fin n, Fin (bandBranchCount s N i.1) :=
-    fun i ↦ ⟨cfDigit x (i.1 + 1) - s (i.1 + 1), hbd i⟩
+  let w : ∀ i : Fin n, Fin (bandBranchCount s N i.val) :=
+    fun i ↦ ⟨cfDigit x (i.val + 1) - s (i.val + 1), hbd i⟩
   refine mem_iUnion.mpr ⟨w, ?_⟩
   rw [cylinderTailUnion_def, mem_iUnion₂]
   refine ⟨cfDigit x (n + 1), by exact_mod_cast (hx.2 (n + 1) (Nat.succ_pos n)).1, ?_⟩
@@ -1187,7 +1193,7 @@ private lemma cfBandSet_subset_iUnion_tailUnion {s : ℕ → ℕ} {N : ℝ}
 
 private lemma ediam_band_tailUnion_le {s : ℕ → ℕ} {N : ℝ}
     (hs3 : ∀ m, 1 ≤ m → 3 ≤ s m) {n : ℕ}
-    (w : ∀ i : Fin n, Fin (bandBranchCount s N i.1)) :
+    (w : ∀ i : Fin n, Fin (bandBranchCount s N i.val)) :
     Metric.ediam (cylinderTailUnion (bandPrefixSeq w) n (s (n + 1))) ≤
       ENNReal.ofReal
         (1 / ((∏ i ∈ Finset.Icc 1 n, (s i : ℝ)) ^ 2 * (s (n + 1) : ℝ))) := by
@@ -1296,7 +1302,7 @@ private lemma dimH_cfBandSet_le {s : ℕ → ℕ} {N : ℝ}
             ((tendsto_add_atTop_nat 1).comp hφ_mono.tendsto_atTop)
         simpa [one_div, Function.comp_def] using tendsto_inv_atTop_zero.comp hs_real_top
     simpa [r, ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal hr_real
-  let ι : ℕ → Type := fun k ↦ ∀ i : Fin (φ k), Fin (bandBranchCount s N i.1)
+  let ι : ℕ → Type := fun k ↦ ∀ i : Fin (φ k), Fin (bandBranchCount s N i.val)
   have hι_cnt : ∀ k, Countable (ι k) := fun k ↦ inferInstance
   let t : ∀ k, ι k → Set ℝ := fun k w ↦ cylinderTailUnion (bandPrefixSeq w) (φ k) (s (φ k + 1))
   have hdim_le : dimH (cfBandSet s N) ≤ ENNReal.ofReal d := by
@@ -1305,7 +1311,7 @@ private lemma dimH_cfBandSet_le {s : ℕ → ℕ} {N : ℝ}
       (fun k ↦ cfBandSet_subset_iUnion_tailUnion hs3 (φ k)) fun k ↦ ?_
     have hcard_le : (Fintype.card (ι k) : ℝ) ≤
         N ^ (φ k) * ∏ i ∈ Finset.Icc 1 (φ k), (s i : ℝ) := by
-      have hcard_eq : Fintype.card (ι k) = ∏ i : Fin (φ k), bandBranchCount s N i.1 := by
+      have hcard_eq : Fintype.card (ι k) = ∏ i : Fin (φ k), bandBranchCount s N i.val := by
         dsimp only [ι]; rw [Fintype.card_pi]; simp only [Fintype.card_fin]
       rw [hcard_eq, Nat.cast_prod,
         Fin.prod_univ_eq_prod_range (fun j ↦ (bandBranchCount s N j : ℝ))]

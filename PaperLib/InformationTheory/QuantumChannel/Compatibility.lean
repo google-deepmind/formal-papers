@@ -38,6 +38,12 @@ relations.
   `Matrix.IsJointMeter.convex`, `Matrix.AreCompatibleMeters.convex`, `Matrix.IsJointChannel.convex`,
   `Matrix.AreCompatibleChannels.convex`, `Matrix.IsJointInstrument.convex`,
   `Matrix.IsCompatibleMeterChannel.convex`.
+
+## References
+
+* C. Carmeli, T. Heinosaari, A. Toigo, *Postponing the choice: advantage of deferred
+  measurements in quantum information processing*, arXiv:2502.19871 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -9,7 +9,12 @@ public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.RingTheory.MvPolynomial.Dominant
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Algebraic Independence via Jacobian Minors, Disjoint Variable Blocks, and Kernel Extraction
@@ -53,6 +58,11 @@ algebras:
   `Subalgebra.not_finiteType_of_algebraicIndependent`,
   `Subalgebra.not_injOn_of_algebraicIndependent_mvPolynomial`,
   `Subalgebra.not_finiteType_adjoin_inter_ker_of_mvPolynomial`.
+
+## References
+
+* Felix Lotter, Rosa Preiß, *Cyclic polytopes through the lens of iterated integrals*,
+  arXiv:2412.11283 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +134,8 @@ theorem algebraicIndependent_of_forall_prefix
     AlgebraicIndependent R s := by
   refine algebraicIndependent_of_finite_type fun t ht ↦ ?_
   let n : ℕ := ht.toFinset.sup (· + 1)
-  let f : t → Fin n := fun i ↦ ⟨i.1, Finset.le_sup (f := (· + 1)) (ht.mem_toFinset.mpr i.2)⟩
+  let f : t → Fin n := fun i ↦ ⟨i.val, Finset.le_sup (f :=
+    (· + 1)) (ht.mem_toFinset.mpr i.property)⟩
   have hf : Function.Injective f := fun _ _ hij ↦ Subtype.ext (congrArg Fin.val hij)
   exact (h n).comp f hf
 
@@ -142,7 +153,7 @@ theorem totalDegree_eq_zero_iff_mem_range_C [CommSemiring R] (p : MvPolynomial �
   · ext d
     by_cases hd : d = 0
     · subst hd; simp
-    · rw [coeff_C, ite_eq_right_iff.mpr fun h0 ↦ absurd h0.symm hd]
+    · rw [coeff_C, ite_eq_right_iff.mpr fun h0 ↦ absurd h0 hd]
       by_contra hc
       exact hd (Finsupp.ext fun x ↦
         (totalDegree_eq_zero_iff (p := p)).mp h d (mem_support_iff.mpr (Ne.symm hc)) x)
@@ -303,12 +314,12 @@ private lemma transcendental_adjoin_of_disjoint [CommRing R] [IsDomain R]
       algebraMap B₀ (MvPolynomial (↥s) B₀) (inc c) = e.toRingHom (algebraMap _ _ c) := by
     intro c
     let c₀ : B₀ := inc c
-    have hc_eq : rename ((↑) : ↥sᶜ → ι) c₀ = c.1 := by
+    have hc_eq : rename ((↑) : ↥sᶜ → ι) c₀ = c.val := by
       have h1 : (supported R sᶜ).val ((supportedEquivMvPolynomial sᶜ).symm c₀) =
-          (Subalgebra.inclusion hle c).1 := by
+          (Subalgebra.inclusion hle c).val := by
         simp [c₀, inc]
       simpa [supportedEquivMvPolynomial] using h1
-    change algebraMap B₀ (MvPolynomial (↥s) B₀) c₀ = e.toRingHom c.1
+    change algebraMap B₀ (MvPolynomial (↥s) B₀) c₀ = e.toRingHom c.val
     rw [← hc_eq, MvPolynomial.algebraMap_eq]
     exact (he_inr c₀).symm
   refine transcendental_iff.mpr fun P hP ↦ ?_
@@ -343,16 +354,16 @@ theorem algebraicIndependent_of_disjoint_vars [CommRing R] [IsDomain R]
     | insert a T ha ih =>
       let e : Option T ≃ ↥(insert a T) :=
         { toFun := fun o ↦ o.elim ⟨a, Finset.mem_insert_self a T⟩
-            fun b ↦ ⟨b.1, Finset.mem_insert_of_mem b.2⟩
-          invFun := fun b ↦ if h : b.1 ∈ T then some ⟨b.1, h⟩ else none
+            fun b ↦ ⟨b.val, Finset.mem_insert_of_mem b.property⟩
+          invFun := fun b ↦ if h : b.val ∈ T then some ⟨b.val, h⟩ else none
           left_inv := fun o ↦ by
             cases o with
             | none => simp [ha]
-            | some b => simp [b.2]
+            | some b => simp [b.property]
           right_inv := fun b ↦ by
-            by_cases h : b.1 ∈ T
+            by_cases h : b.val ∈ T
             · simp [h]
-            · have hb : b.1 = a := (Finset.mem_insert.mp b.2).resolve_right h
+            · have hb : b.val = a := (Finset.mem_insert.mp b.property).resolve_right h
               dsimp only
               split_ifs
               exact Subtype.ext hb.symm }
@@ -360,12 +371,12 @@ theorem algebraicIndependent_of_disjoint_vars [CommRing R] [IsDomain R]
         e (_root_.funext fun o ↦ by cases o <;> rfl)).mp ?_
       refine (ih.option_iff_transcendental (Q a)).mpr ?_
       refine transcendental_adjoin_of_disjoint (hvars a) (hnonconst a) fun b ↦ ?_
-      have hne : b.1 ≠ a := fun h ↦ ha (h ▸ b.2)
-      exact (hvars b.1).trans (hS hne).subset_compl_right
+      have hne : b.val ≠ a := fun h ↦ ha (h ▸ b.property)
+      exact (hvars b.val).trans (hS hne).subset_compl_right
   refine algebraicIndependent_of_finite_type fun t ht ↦ ?_
   let e : ht.toFinset ≃ t :=
-    { toFun := fun a ↦ ⟨a.1, ht.mem_toFinset.mp a.2⟩
-      invFun := fun a ↦ ⟨a.1, ht.mem_toFinset.mpr a.2⟩
+    { toFun := fun a ↦ ⟨a.val, ht.mem_toFinset.mp a.property⟩
+      invFun := fun a ↦ ⟨a.val, ht.mem_toFinset.mpr a.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   exact (algebraicIndependent_equiv e).mp (hfin ht.toFinset)
@@ -406,7 +417,7 @@ section KernelExtraction
 
 variable {R A σ : Type*}
 
-private def blockIndex (d n : ℕ) (j : Fin (d + 1)) : ℕ := n * (d + 1) + j.1
+private def blockIndex (d n : ℕ) (j : Fin (d + 1)) : ℕ := n * (d + 1) + j.val
 
 private lemma blockIndex_injective (d n : ℕ) : Function.Injective (blockIndex d n) := by
   intro j₁ j₂ h
@@ -461,7 +472,7 @@ theorem exists_algebraicIndependent_mem_ker_of_mvPolynomial
   let Q : ℕ → MvPolynomial ℕ R := fun n ↦ rename (blockIndex d n) (q n)
   refine ⟨fun n ↦ aeval s (Q n), fun n ↦ ?_, fun n ↦ ?_, ?_⟩
   · have hsub : aeval s (Q n) =
-        (aeval (fun j : Fin (d + 1) ↦ (⟨s (blockIndex d n j), hs_mem _⟩ : S)) (q n)).1 := by
+        (aeval (fun j : Fin (d + 1) ↦ (⟨s (blockIndex d n j), hs_mem _⟩ : S)) (q n)).val := by
       dsimp only [Q]
       rw [aeval_rename]
       change aeval (S.val ∘ fun j ↦ ⟨s (blockIndex d n j), hs_mem _⟩) (q n) = _
@@ -501,8 +512,8 @@ theorem exists_infinite_algebraicIndependent_inter_ker_of_mvPolynomial
     ∃ U : Set A, U ⊆ (S : Set A) ∩ (RingHom.ker φ.toRingHom : Set A) ∧
       U.Infinite ∧ AlgebraicIndependent R ((↑) : U → A) := by
   let emb : ℕ ↪ T := hTinf.natEmbedding
-  let s : ℕ → A := fun n ↦ (emb n).1
-  have hs_mem : ∀ n, s n ∈ S := fun n ↦ hTS (emb n).2
+  let s : ℕ → A := fun n ↦ (emb n).val
+  have hs_mem : ∀ n, s n ∈ S := fun n ↦ hTS (emb n).property
   have hs_ind : AlgebraicIndependent R s := hTind.comp emb emb.injective
   obtain ⟨z, hz_mem, hz_ker, hz_ind⟩ :=
     exists_algebraicIndependent_mem_ker_of_mvPolynomial φ S hs_mem hs_ind

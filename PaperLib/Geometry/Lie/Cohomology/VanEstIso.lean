@@ -75,6 +75,8 @@ axioms.
   doi:10.1007/978-1-4757-2453-0.
 - J. Jiang, Y. Sheng, and C. Zhu, *Lie theory and cohomology of relative Rota-Baxter operators*,
   J. Lond. Math. Soc. **109** (2024), doi:10.1112/jlms.12863.
+* Jun Jiang, *Deformations of crossed homomorphisms on Lie groups*, arXiv:2512.12973 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,17 +100,17 @@ private lemma kerHomologyClass_zero_bijective (K : CochainComplex (ModuleCat ℝ
   refine ⟨fun z₁ z₂ hz ↦ ?_, K.moduleCatKerHomologyClass_surjective hm⟩
   have hdiff : K.moduleCatKerHomologyClass hm (z₁ - z₂) = 0 := by
     rw [map_sub, hz, sub_self]
-  let c := K.moduleCatCyclesMk (z₁ - z₂).1 1 hm (z₁ - z₂).2
+  let c := K.moduleCatCyclesMk (z₁ - z₂).val 1 hm (z₁ - z₂).property
   have hc_ker : K.moduleCatCyclesToKer 0 1 c = z₁ - z₂ :=
     Subtype.ext ((K.coe_moduleCatCyclesToKer 0 1 c).trans
-      (K.iCycles_moduleCatCyclesMk 0 (z₁ - z₂).1 1 hm (z₁ - z₂).2))
+      (K.iCycles_moduleCatCyclesMk 0 (z₁ - z₂).val 1 hm (z₁ - z₂).property))
   rw [← hc_ker, K.moduleCatKerHomologyClass_moduleCatCyclesToKer hm c] at hdiff
   have hnotrel : ¬ (ComplexShape.up ℕ).Rel ((ComplexShape.up ℕ).prev 0) 0 := by
     simp [ComplexShape.up_Rel]
   have hcyc : c = 0 := K.moduleCat_eq_zero_of_homologyπ_eq_zero hnotrel c hdiff
-  have hval : (z₁ - z₂).1 = 0 := by
+  have hval : (z₁ - z₂).val = 0 := by
     have hi : K.iCycles 0 c = K.iCycles 0 0 := congrArg (K.iCycles 0) hcyc
-    rw [K.iCycles_moduleCatCyclesMk 0 (z₁ - z₂).1 1 hm (z₁ - z₂).2, map_zero] at hi
+    rw [K.iCycles_moduleCatCyclesMk 0 (z₁ - z₂).val 1 hm (z₁ - z₂).property, map_zero] at hi
     exact hi
   exact sub_eq_zero.mp (Subtype.ext hval)
 
@@ -211,8 +213,8 @@ theorem vanEstCohomologyMap_zero_bijective [ConnectedSpace G] (ρ : SmoothRep I 
   have hπK := kerHomologyClass_zero_bijective K
   have hπCE := kerHomologyClass_zero_bijective CE
   let vKer : LinearMap.ker (K.d 0 1).hom → LinearMap.ker (CE.d 0 1).hom := fun z ↦
-    ⟨(ρ.vanEstCochainMap.f 0) z.1,
-      ρ.vanEstCochainMap.d_apply_eq_zero_of_d_apply_eq_zero 0 1 z.1 z.2⟩
+    ⟨(ρ.vanEstCochainMap.f 0) z.val,
+      ρ.vanEstCochainMap.d_apply_eq_zero_of_d_apply_eq_zero 0 1 z.val z.property⟩
   have hcomm (z : LinearMap.ker (K.d 0 1).hom) :
       ρ.vanEstCohomologyMap 0 (K.moduleCatKerHomologyClass (CochainComplex.next ℕ 0) z) =
         CE.moduleCatKerHomologyClass (CochainComplex.next ℕ 0) (vKer z) := by
@@ -238,22 +240,22 @@ theorem vanEstCohomologyMap_zero_bijective [ConnectedSpace G] (ρ : SmoothRep I 
     rfl
   refine ⟨fun z₁ z₂ hz ↦ ?_, fun w ↦ ?_⟩
   · apply Subtype.ext
-    let F₁ : SmoothCochain I G V 0 := z₁.1
-    let F₂ : SmoothCochain I G V 0 := z₂.1
+    let F₁ : SmoothCochain I G V 0 := z₁.val
+    let F₂ : SmoothCochain I G V 0 := z₂.val
     have hz_val : ρ.vanEstMap 0 F₁ = ρ.vanEstMap 0 F₂ := by
-      have h0 : (ρ.vanEstCochainMap.f 0).hom z₁.1 = (ρ.vanEstCochainMap.f 0).hom z₂.1 :=
+      have h0 : (ρ.vanEstCochainMap.f 0).hom z₁.val = (ρ.vanEstCochainMap.f 0).hom z₂.val :=
         congrArg Subtype.val hz
       rwa [hvf0] at h0
     have hval := congrArg
       (fun η : L [⋀^Fin 0]→ₗ[ℝ] ρ.LieModuleCarrier ↦ ρ.equiv (η ![])) hz_val
     rw [ρ.vanEstMap_zero_apply F₁ ![], ρ.vanEstMap_zero_apply F₂ ![]] at hval
     exact SmoothCochain.zeroEquiv.injective hval
-  · let η : L [⋀^Fin 0]→ₗ[ℝ] ρ.LieModuleCarrier := w.1
+  · let η : L [⋀^Fin 0]→ₗ[ℝ] ρ.LieModuleCarrier := w.val
     let v : V := ρ.equiv (η ![])
     have hlie : ∀ X : L, ρ.lieRep X v = 0 := by
       intro X
       have hw0 : TauCeti.LieModule.Cohomology.d ℝ L ρ.LieModuleCarrier 0 η = 0 :=
-        (congrFun (congrArg DFunLike.coe hdCE.symm) η).trans w.2
+        (congrFun (congrArg DFunLike.coe hdCE.symm) η).trans w.property
       have hX := congrArg
         (fun ξ : L [⋀^Fin 1]→ₗ[ℝ] ρ.LieModuleCarrier ↦ ρ.equiv (ξ ![X])) hw0
       rw [TauCeti.LieModule.Cohomology.d_zero_apply, Matrix.cons_val_zero, ρ.equiv_lie,
@@ -429,22 +431,22 @@ theorem subsingleton_homotopyGroup_multiplicative_real (m : ℕ) :
   refine ⟨fun a b ↦ ?_⟩
   have hconst (x : HomotopyGroup.Pi m (Multiplicative ℝ) (1 : Multiplicative ℝ)) :
       x = Quotient.mk'' GenLoop.const := by
-    refine Quotient.inductionOn' x fun f ↦ Quotient.sound ?_
+    refine Quotient.inductionOn x fun f ↦ Quotient.sound ?_
     refine ⟨{
-      toFun p := Multiplicative.ofAdd ((1 - (p.1 : ℝ)) * Multiplicative.toAdd (f.1 p.2))
+      toFun p := Multiplicative.ofAdd ((1 - (p.1 : ℝ)) * Multiplicative.toAdd (f.val p.2))
       continuous_toFun := by
         have h1 : Continuous fun p : unitInterval × (Fin m → unitInterval) ↦
             (1 : ℝ) - (p.1 : ℝ) :=
-          continuous_const.sub (continuous_subtype_val.comp continuous_fst)
+          continuous_const.sub (continuous_subtypeVal.comp continuous_fst)
         have h2 : Continuous fun p : unitInterval × (Fin m → unitInterval) ↦
-            Multiplicative.toAdd (f.1 p.2) :=
-          f.1.continuous.comp continuous_snd
+            Multiplicative.toAdd (f.val p.2) :=
+          f.val.continuous.comp continuous_snd
         exact h1.mul h2
       map_zero_left y := by simp
       map_one_left y := by simp [GenLoop.const]
       prop' t y hy := by
-        have hfy : f.1 y = (1 : Multiplicative ℝ) := f.2 y hy
-        change Multiplicative.ofAdd ((1 - (t : ℝ)) * Multiplicative.toAdd (f.1 y)) = f.1 y
+        have hfy : f.val y = (1 : Multiplicative ℝ) := f.property y hy
+        change Multiplicative.ofAdd ((1 - (t : ℝ)) * Multiplicative.toAdd (f.val y)) = f.val y
         rw [hfy, toAdd_one, mul_zero]
         rfl }⟩
   exact (hconst a).trans (hconst b).symm
@@ -533,11 +535,11 @@ theorem exists_smoothRep_units_real_not_vanEstCohomologyMap_zero_bijective :
     suffices hzero : ∀ z : LinearMap.ker (K.d 0 1).hom, z = 0 by
       rw [hzero z₁, hzero z₂]
     intro z
-    let F : SmoothCochain 𝓘(ℝ, ℝ) ℝˣ ℝ 0 := z.1
+    let F : SmoothCochain 𝓘(ℝ, ℝ) ℝˣ ℝ 0 := z.val
     have hdK : (K.d 0 1).hom = unitsRealSignRep.coboundary 0 :=
       congrArg ModuleCat.Hom.hom (unitsRealSignRep.cochainComplex_d_succ 0)
     have hcob : unitsRealSignRep.coboundary 0 F = 0 :=
-      (congrFun (congrArg DFunLike.coe hdK.symm) F).trans z.2
+      (congrFun (congrArg DFunLike.coe hdK.symm) F).trans z.property
     have hval := congrArg (fun G : SmoothCochain 𝓘(ℝ, ℝ) ℝˣ ℝ 1 ↦ G ![(-1 : ℝˣ)]) hcob
     have hFz : F = SmoothCochain.zeroEquiv.symm (F ![]) :=
       (SmoothCochain.zeroEquiv.symm_apply_apply F).symm

@@ -95,6 +95,8 @@ This module develops three structural families on `PaperLib.ConcreteLogic`:
   `doi:10.1007/978-1-4684-9440-2`, ISBN `978-1-4684-9440-2`.
 - G. Dorfer, A. Dvurečenskij, and H. Länger, "Symmetric difference in orthomodular lattices",
   *Mathematica Slovaca*, 1996, MR1451034, Zbl 0890.06006.
+* Dominika Burešová, Pavel Pták, *On the Set-Representable Orthomodular Posets that are
+  Point-Distinguishing*, arXiv:2401.13798 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,7 +213,7 @@ disjoint sequence `A : ℕ → toConcreteLogic d` admits `⋃ k, (A k : Set P)` 
 in `(toConcreteLogic d, ⊆)`. -/
 theorem isLUB_iUnion_toConcreteLogic (d : _root_.MeasurableSpace.DynkinSystem P)
     {A : ℕ → toConcreteLogic d} (hd : Pairwise (Disjoint on fun k ↦ (A k : Set P))) :
-    IsLUB (Set.range A) ⟨⋃ k, (A k : Set P), d.has_iUnion_nat hd fun k ↦ (A k).2⟩ :=
+    IsLUB (Set.range A) ⟨⋃ k, (A k : Set P), d.has_iUnion_nat hd fun k ↦ (A k).property⟩ :=
   ⟨by rintro _ ⟨k, rfl⟩; exact Set.subset_iUnion (fun i ↦ (A i : Set P)) k,
     fun _ hU ↦ Set.iUnion_subset fun k ↦ hU ⟨k, rfl⟩⟩
 
@@ -285,7 +287,8 @@ theorem mem_sumProd_iff_exists {L₁ : ConcreteLogic P₁} {L₂ : ConcreteLogic
 `A₂ : L₂` inside `L₁.sumProd L₂`. -/
 def sumPair {L₁ : ConcreteLogic P₁} {L₂ : ConcreteLogic P₂} (A₁ : L₁) (A₂ : L₂) : L₁.sumProd L₂ :=
   ⟨Sum.inl '' (A₁ : Set P₁) ∪ Sum.inr '' (A₂ : Set P₂), by
-    rw [mem_sumProd_iff, preimage_inl_union_image, preimage_inr_union_image]; exact ⟨A₁.2, A₂.2⟩⟩
+    rw [mem_sumProd_iff, preimage_inl_union_image, preimage_inr_union_image]; exact ⟨A₁.property,
+        A₂.property⟩⟩
 
 /-- Underlying set of `ConcreteLogic.sumPair A₁ A₂` in `Set (P₁ ⊕ P₂)`. -/
 @[simp, norm_cast, grind =] theorem coe_sumPair {L₁ : ConcreteLogic P₁} {L₂ : ConcreteLogic P₂}
@@ -443,10 +446,12 @@ holds if and only if both `L₁.IsLatticeOrdered` and `L₂.IsLatticeOrdered` ho
   simp only [isSymmDiffClosed_iff]
   refine ⟨fun h ↦ ⟨fun A₁ B₁ hA₁ hB₁ ↦ ?_, fun A₂ B₂ hA₂ hB₂ ↦ ?_⟩,
     fun ⟨h₁, h₂⟩ C D hC hD ↦ ?_⟩
-  · have hpre := (mem_sumProd_iff.mp (h (sumPair ⟨A₁, hA₁⟩ ⊥).2 (sumPair ⟨B₁, hB₁⟩ ⊥).2)).1
+  · have hpre := (mem_sumProd_iff.mp (h (sumPair ⟨A₁, hA₁⟩ ⊥).property
+      (sumPair ⟨B₁, hB₁⟩ ⊥).property)).1
     rwa [Set.preimage_symmDiff, coe_sumPair, coe_sumPair, preimage_inl_union_image,
       preimage_inl_union_image] at hpre
-  · have hpre := (mem_sumProd_iff.mp (h (sumPair ⊥ ⟨A₂, hA₂⟩).2 (sumPair ⊥ ⟨B₂, hB₂⟩).2)).2
+  · have hpre := (mem_sumProd_iff.mp (h (sumPair ⊥ ⟨A₂, hA₂⟩).property
+      (sumPair ⊥ ⟨B₂, hB₂⟩).property)).2
     rwa [Set.preimage_symmDiff, coe_sumPair, coe_sumPair, preimage_inr_union_image,
       preimage_inr_union_image] at hpre
   · rw [mem_sumProd_iff, Set.preimage_symmDiff, Set.preimage_symmDiff]
@@ -462,10 +467,12 @@ holds if and only if both `L₁.IsLatticeOrdered` and `L₂.IsLatticeOrdered` ho
   simp only [isBooleanSetAlgebra_iff_union_mem]
   refine ⟨fun h ↦ ⟨fun A₁ B₁ hA₁ hB₁ ↦ ?_, fun A₂ B₂ hA₂ hB₂ ↦ ?_⟩,
     fun ⟨h₁, h₂⟩ C D hC hD ↦ ?_⟩
-  · have hpre := (mem_sumProd_iff.mp (h (sumPair ⟨A₁, hA₁⟩ ⊥).2 (sumPair ⟨B₁, hB₁⟩ ⊥).2)).1
+  · have hpre := (mem_sumProd_iff.mp (h (sumPair ⟨A₁, hA₁⟩ ⊥).property
+      (sumPair ⟨B₁, hB₁⟩ ⊥).property)).1
     rwa [Set.preimage_union, coe_sumPair, coe_sumPair, preimage_inl_union_image,
       preimage_inl_union_image] at hpre
-  · have hpre := (mem_sumProd_iff.mp (h (sumPair ⊥ ⟨A₂, hA₂⟩).2 (sumPair ⊥ ⟨B₂, hB₂⟩).2)).2
+  · have hpre := (mem_sumProd_iff.mp (h (sumPair ⊥ ⟨A₂, hA₂⟩).property
+      (sumPair ⊥ ⟨B₂, hB₂⟩).property)).2
     rwa [Set.preimage_union, coe_sumPair, coe_sumPair, preimage_inr_union_image,
       preimage_inr_union_image] at hpre
   · rw [mem_sumProd_iff, Set.preimage_union, Set.preimage_union]
@@ -575,10 +582,10 @@ theorem natCard_evenCard {n : ℕ} (hn : 1 ≤ n) : Nat.card (evenCard n) = 2 ^ 
   let eParity : evenCard n ≃ {B : Set (Fin (2 * n)) // B ∉ evenCard n} :=
     { toFun := fun A ↦ ⟨symmDiff (A : Set (Fin (2 * n))) {p₀}, fun hB ↦
         ((even_ncard_symmDiff_singleton_iff (A : Set (Fin (2 * n))) p₀).mp
-          (mem_evenCard_iff.mp hB)) (mem_evenCard_iff.mp A.2)⟩
-      invFun := fun B ↦ ⟨symmDiff B.1 {p₀},
-        mem_evenCard_iff.mpr ((even_ncard_symmDiff_singleton_iff B.1 p₀).mpr
-          (fun h ↦ B.2 (mem_evenCard_iff.mpr h)))⟩
+          (mem_evenCard_iff.mp hB)) (mem_evenCard_iff.mp A.property)⟩
+      invFun := fun B ↦ ⟨symmDiff B.val {p₀},
+        mem_evenCard_iff.mpr ((even_ncard_symmDiff_singleton_iff B.val p₀).mpr
+          (fun h ↦ B.property (mem_evenCard_iff.mpr h)))⟩
       left_inv := fun _ ↦ Subtype.ext (symmDiff_symmDiff_cancel_right _ _)
       right_inv := fun _ ↦ Subtype.ext (symmDiff_symmDiff_cancel_right _ _) }
   have hpowerset : Nat.card (Set (Fin (2 * n))) = 2 ^ (2 * n) := by
@@ -870,7 +877,7 @@ theorem not_exists_isLUB_pair_evenCard {n : ℕ} (hn : 3 ≤ n) :
     · exfalso; rcases hx₄ with h | h | h | h <;> simp [e₀, e₁, e₂, e₃, e₄, Fin.ext_iff] at h
   have hSeq : (S : Set (Fin (2 * n))) = {e₀, e₁, e₂} := Set.Subset.antisymm hS_sub_T hT_sub_S
   have heven : Even 3 := by
-    have hS_even : Even (S : Set (Fin (2 * n))).ncard := mem_evenCard_iff.mp S.2
+    have hS_even : Even (S : Set (Fin (2 * n))).ncard := mem_evenCard_iff.mp S.property
     rwa [hSeq, hT_card] at hS_even
   exact absurd heven (by decide)
 

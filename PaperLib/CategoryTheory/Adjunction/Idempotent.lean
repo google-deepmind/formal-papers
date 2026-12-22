@@ -3,7 +3,9 @@ module
 public import PaperLib.CategoryTheory.Monad.Idempotent.Basic
 public import PaperLib.CategoryTheory.Monad.Idempotent.ClosureOperator
 public import PaperLib.CategoryTheory.Monad.Idempotent.Comonad
-public import Mathlib.Tactic.TFAE
+public import Mathlib.Data.List.TFAE
+
+import Mathlib.Tactic.TFAE
 
 /-!
 # Idempotent Endofunctors, Essential-Image Localizations, and Idempotent Adjunctions
@@ -57,7 +59,7 @@ essential-image equivalence, and separating order-category witnesses on `ℕ` an
   and `ℤ` separating idempotent structures and costructures.
 -/
 
-@[expose] public section
+public section
 
 namespace CategoryTheory
 
@@ -91,7 +93,7 @@ abbrev mk (L : C ⥤ C) (τ : 𝟭 C ⟶ L) : PointedEndofunctor C :=
   Under.mk τ
 
 /-- An object `X : C` is `Q`-local if `Q.unit.app X` is an isomorphism in `C`. -/
-def IsLocal (Q : PointedEndofunctor C) (X : C) : Prop := IsIso (Q.unit.app X)
+@[expose] def IsLocal (Q : PointedEndofunctor C) (X : C) : Prop := IsIso (Q.unit.app X)
 
 /-- Characterization of `PointedEndofunctor.IsLocal` as invertibility of `Q.unit.app X`. -/
 @[simp, grind =]
@@ -122,7 +124,7 @@ end PointedEndofunctor
 
 /-- An endofunctor `L : C ⥤ C` admits an idempotent structure if there exists `τ : 𝟭 C ⟶ L` such
 that `(L, τ)` is idempotent. -/
-def Functor.HasIdempotentStructure (L : C ⥤ C) : Prop :=
+@[expose] def Functor.HasIdempotentStructure (L : C ⥤ C) : Prop :=
   ∃ τ : 𝟭 C ⟶ L, (PointedEndofunctor.mk L τ).IsIdempotent
 
 /-- Characterization of `Functor.HasIdempotentStructure` as existence of an idempotent unit
@@ -150,7 +152,7 @@ abbrev mk (K : C ⥤ C) (σ : K ⟶ 𝟭 C) : CopointedEndofunctor C :=
   Over.mk σ
 
 /-- An object `X : C` is `P`-colocal if `P.counit.app X` is an isomorphism in `C`. -/
-def IsColocal (P : CopointedEndofunctor C) (X : C) : Prop := IsIso (P.counit.app X)
+@[expose] def IsColocal (P : CopointedEndofunctor C) (X : C) : Prop := IsIso (P.counit.app X)
 
 /-- Characterization of `CopointedEndofunctor.IsColocal` as invertibility of `P.counit.app X`. -/
 @[simp, grind =] lemma isColocal_iff (P : CopointedEndofunctor C) (X : C) :
@@ -182,7 +184,7 @@ end CopointedEndofunctor
 
 /-- An endofunctor `K : C ⥤ C` admits an idempotent costructure if there exists `σ : K ⟶ 𝟭 C` such
 that `(K, σ)` is idempotent. -/
-def Functor.HasIdempotentCostructure (K : C ⥤ C) : Prop :=
+@[expose] def Functor.HasIdempotentCostructure (K : C ⥤ C) : Prop :=
   ∃ σ : K ⟶ 𝟭 C, (CopointedEndofunctor.mk K σ).IsIdempotent
 
 /-- Characterization of `Functor.HasIdempotentCostructure` as existence of an idempotent counit
@@ -242,7 +244,7 @@ theorem essImage_iff_isLocal (Q : PointedEndofunctor C) [Q.IsIdempotent] (Z : C)
 
 /-- Unique monad promotion of `[Q.IsIdempotent]`, with
 `μ.app X = inv (Q.unit.app (Q.toFunctor.obj X))`. -/
-noncomputable def toMonad (Q : PointedEndofunctor C) [Q.IsIdempotent] : Monad C where
+@[expose] noncomputable def toMonad (Q : PointedEndofunctor C) [Q.IsIdempotent] : Monad C where
   toFunctor := Q.toFunctor
   η := Q.unit
   μ :=
@@ -303,7 +305,7 @@ theorem monad_mul_unique (Q : PointedEndofunctor C) [Q.IsIdempotent] (T : Monad 
     cases hμ; rfl
 
 /-- Underlying pointed endofunctor `(T.toFunctor, T.η)` of a monad `T : Monad C`. -/
-def ofMonad (T : Monad C) : PointedEndofunctor C := PointedEndofunctor.mk T.toFunctor T.η
+@[expose] def ofMonad (T : Monad C) : PointedEndofunctor C := PointedEndofunctor.mk T.toFunctor T.η
 
 /-- The underlying endofunctor of `ofMonad T` is `T.toFunctor`. -/
 @[simp, grind =] lemma ofMonad_toFunctor (T : Monad C) :
@@ -332,22 +334,22 @@ instance isIdempotent_ofMonad (T : Monad C) [T.IsIdempotent] : (ofMonad T).IsIde
 
 /-- Canonical bijection `{ Q : PointedEndofunctor C // Q.IsIdempotent } ≃
 { T : Monad C // T.IsIdempotent }`. -/
-noncomputable def equivIdempotentMonad :
+@[expose] noncomputable def equivIdempotentMonad :
     { Q : PointedEndofunctor C // Q.IsIdempotent } ≃ { T : Monad C // T.IsIdempotent } where
-  toFun Q := let _ := Q.2; ⟨Q.1.toMonad, inferInstance⟩
-  invFun T := let _ := T.2; ⟨ofMonad T.1, inferInstance⟩
+  toFun Q := let _ := Q.property; ⟨Q.val.toMonad, inferInstance⟩
+  invFun T := let _ := T.property; ⟨ofMonad T.val, inferInstance⟩
   left_inv _ := Subtype.ext rfl
   right_inv T := by rcases T with ⟨T, _⟩; exact Subtype.ext (toMonad_ofMonad T)
 
 /-- Underlying monad of `equivIdempotentMonad Q`. -/
 @[simp, grind =] theorem equivIdempotentMonad_apply_coe
     (Q : { Q : PointedEndofunctor C // Q.IsIdempotent }) :
-    (equivIdempotentMonad Q).1 = @toMonad C _ Q.1 Q.2 := rfl
+    (equivIdempotentMonad Q).val = @toMonad C _ Q.val Q.property := rfl
 
 /-- Underlying pointed endofunctor of `equivIdempotentMonad.symm T`. -/
 @[simp, grind =] theorem equivIdempotentMonad_symm_apply_coe
     (T : { T : Monad C // T.IsIdempotent }) :
-    (equivIdempotentMonad.symm T).1 = ofMonad T.1 := rfl
+    (equivIdempotentMonad.symm T).val = ofMonad T.val := rfl
 
 end PointedEndofunctor
 
@@ -380,7 +382,8 @@ theorem essImage_iff_isColocal (P : CopointedEndofunctor C) [P.IsIdempotent] (Z 
 
 /-- Unique comonad promotion of `[P.IsIdempotent]`, with
 `δ.app X = inv (P.counit.app (P.toFunctor.obj X))`. -/
-noncomputable def toComonad (P : CopointedEndofunctor C) [P.IsIdempotent] : Comonad C where
+@[expose] noncomputable def toComonad (P : CopointedEndofunctor C) [P.IsIdempotent] :
+    Comonad C where
   toFunctor := P.toFunctor
   ε := P.counit
   δ :=
@@ -445,7 +448,7 @@ theorem comonad_comul_unique (P : CopointedEndofunctor C) [P.IsIdempotent] (G : 
     cases hδ; rfl
 
 /-- Underlying copointed endofunctor `(G.toFunctor, G.ε)` of a comonad `G : Comonad C`. -/
-def ofComonad (G : Comonad C) : CopointedEndofunctor C :=
+@[expose] def ofComonad (G : Comonad C) : CopointedEndofunctor C :=
   CopointedEndofunctor.mk G.toFunctor G.ε
 
 /-- The underlying endofunctor of `ofComonad G` is `G.toFunctor`. -/
@@ -476,22 +479,22 @@ instance isIdempotent_ofComonad (G : Comonad C) [G.IsIdempotent] : (ofComonad G)
 
 /-- Canonical bijection `{ P : CopointedEndofunctor C // P.IsIdempotent } ≃
 { G : Comonad C // G.IsIdempotent }`. -/
-noncomputable def equivIdempotentComonad :
+@[expose] noncomputable def equivIdempotentComonad :
     { P : CopointedEndofunctor C // P.IsIdempotent } ≃ { G : Comonad C // G.IsIdempotent } where
-  toFun P := let _ := P.2; ⟨P.1.toComonad, inferInstance⟩
-  invFun G := let _ := G.2; ⟨ofComonad G.1, inferInstance⟩
+  toFun P := let _ := P.property; ⟨P.val.toComonad, inferInstance⟩
+  invFun G := let _ := G.property; ⟨ofComonad G.val, inferInstance⟩
   left_inv _ := Subtype.ext rfl
   right_inv G := by rcases G with ⟨G, _⟩; exact Subtype.ext (toComonad_ofComonad G)
 
 /-- Underlying comonad of `equivIdempotentComonad P`. -/
 @[simp, grind =] theorem equivIdempotentComonad_apply_coe
     (P : { P : CopointedEndofunctor C // P.IsIdempotent }) :
-    (equivIdempotentComonad P).1 = @toComonad C _ P.1 P.2 := rfl
+    (equivIdempotentComonad P).val = @toComonad C _ P.val P.property := rfl
 
 /-- Underlying copointed endofunctor of `equivIdempotentComonad.symm G`. -/
 @[simp, grind =] theorem equivIdempotentComonad_symm_apply_coe
     (G : { G : Comonad C // G.IsIdempotent }) :
-    (equivIdempotentComonad.symm G).1 = ofComonad G.1 := rfl
+    (equivIdempotentComonad.symm G).val = ofComonad G.val := rfl
 
 end CopointedEndofunctor
 
@@ -511,7 +514,7 @@ instance instIsIsoUnitAppEssImage (Q : PointedEndofunctor C) [Q.IsIdempotent]
 
 /-- Every idempotent pointed endofunctor `Q = (L, τ)` induces a reflection adjunction
 `L.toEssImage ⊣ L.essImageInclusion` with unit `τ` and counit `(τ_Y)⁻¹`. -/
-noncomputable def essImageAdjunction (Q : PointedEndofunctor C) [Q.IsIdempotent] :
+@[expose] noncomputable def essImageAdjunction (Q : PointedEndofunctor C) [Q.IsIdempotent] :
     Q.toFunctor.toEssImage ⊣ Q.toFunctor.essImageInclusion :=
   Adjunction.mkOfUnitCounit
     { unit := Q.unit ≫ Q.toFunctor.toEssImageCompι.inv
@@ -543,11 +546,12 @@ noncomputable def essImageAdjunction (Q : PointedEndofunctor C) [Q.IsIdempotent]
 
 /-- The essential-image inclusion `Q.toFunctor.essImageInclusion` of `[Q.IsIdempotent]` is
 reflective (`CategoryTheory.Reflective`). -/
-noncomputable instance instReflectiveEssImageInclusion (Q : PointedEndofunctor C) [Q.IsIdempotent] :
+noncomputable instance instReflectiveEssImageInclusion (Q : PointedEndofunctor C)
+    [Q.IsIdempotent] :
     Reflective Q.toFunctor.essImageInclusion := ⟨Q.toFunctor.toEssImage, Q.essImageAdjunction⟩
 
 /-- Pointed endofunctor structure `(L, η)` induced by `adj : L.toEssImage ⊣ L.essImageInclusion`. -/
-def ofEssImageAdjunction {L : C ⥤ C} (adj : L.toEssImage ⊣ L.essImageInclusion) :
+@[expose] def ofEssImageAdjunction {L : C ⥤ C} (adj : L.toEssImage ⊣ L.essImageInclusion) :
     PointedEndofunctor C := PointedEndofunctor.mk L (adj.unit ≫ L.toEssImageCompι.hom)
 
 /-- The underlying endofunctor of `ofEssImageAdjunction adj` is `L`. -/
@@ -581,7 +585,8 @@ instance isIdempotent_ofEssImageAdjunction {L : C ⥤ C}
     exact inferInstanceAs (IsIso (adj.unit.app (L.essImageInclusion.obj (L.toEssImage.obj X))))
 
 /-- Pointed endofunctor `(reflector i ⋙ i, η)` induced on `C` by `[Reflective i]`. -/
-noncomputable def ofReflective {D : Type u₁} [Category.{v₁} D] (i : D ⥤ C) [Reflective i] :
+@[expose] noncomputable def ofReflective {D : Type u₁} [Category.{v₁} D] (i : D ⥤ C)
+    [Reflective i] :
     PointedEndofunctor C := PointedEndofunctor.mk (reflector i ⋙ i) (reflectorAdjunction i).unit
 
 /-- The underlying endofunctor of `ofReflective i` is `reflector i ⋙ i`. -/
@@ -621,7 +626,7 @@ instance instIsIsoCounitAppEssImage (P : CopointedEndofunctor C) [P.IsIdempotent
 
 /-- Every idempotent copointed endofunctor `P = (K, σ)` induces a coreflection adjunction
 `K.essImageInclusion ⊣ K.toEssImage` with unit `(σ_Y)⁻¹` and counit `σ`. -/
-noncomputable def essImageAdjunction (P : CopointedEndofunctor C) [P.IsIdempotent] :
+@[expose] noncomputable def essImageAdjunction (P : CopointedEndofunctor C) [P.IsIdempotent] :
     P.toFunctor.essImageInclusion ⊣ P.toFunctor.toEssImage :=
   Adjunction.mkOfUnitCounit
     { unit :=
@@ -659,7 +664,7 @@ noncomputable instance instCoreflectiveEssImageInclusion (P : CopointedEndofunct
 
 /-- Copointed endofunctor structure `(K, ε)` induced by
 `adj : K.essImageInclusion ⊣ K.toEssImage`. -/
-def ofEssImageAdjunction {K : C ⥤ C} (adj : K.essImageInclusion ⊣ K.toEssImage) :
+@[expose] def ofEssImageAdjunction {K : C ⥤ C} (adj : K.essImageInclusion ⊣ K.toEssImage) :
     CopointedEndofunctor C := CopointedEndofunctor.mk K (K.toEssImageCompι.hom ≫ adj.counit)
 
 /-- The underlying endofunctor of `ofEssImageAdjunction adj` is `K`. -/
@@ -693,7 +698,7 @@ instance isIdempotent_ofEssImageAdjunction {K : C ⥤ C}
     exact inferInstanceAs (IsIso (adj.counit.app (K.essImageInclusion.obj (K.toEssImage.obj X))))
 
 /-- Copointed endofunctor `(coreflector j ⋙ j, ε)` induced on `D` by `[Coreflective j]`. -/
-noncomputable def ofCoreflective {D : Type u₁} [Category.{v₁} D] (j : C ⥤ D)
+@[expose] noncomputable def ofCoreflective {D : Type u₁} [Category.{v₁} D] (j : C ⥤ D)
     [Coreflective j] : CopointedEndofunctor D :=
   CopointedEndofunctor.mk (coreflector j ⋙ j) (coreflectorAdjunction j).counit
 
@@ -735,8 +740,8 @@ attribute [local simp 900] ObjectProperty.ι_map in
 attribute [local ext] Functor.essImage_ext in
 /-- A coreflective functor `j : C ⥤ D` restricts to `C ≌ j.EssImageSubcategory` with forward
 functor `j.toEssImage` and quasi-inverse `j.essImageInclusion ⋙ coreflector j`. -/
-@[simps] noncomputable def Functor.equivEssImageOfCoreflective {D : Type u₁} [Category.{v₁} D]
-    (j : C ⥤ D) [Coreflective j] : C ≌ j.EssImageSubcategory where
+@[expose, simps] noncomputable def Functor.equivEssImageOfCoreflective
+    {D : Type u₁} [Category.{v₁} D] (j : C ⥤ D) [Coreflective j] : C ≌ j.EssImageSubcategory where
   functor := j.toEssImage
   inverse := j.essImageInclusion ⋙ coreflector j
   unitIso := asIso (coreflectorAdjunction j).unit
@@ -884,7 +889,7 @@ theorem isIso_counit_app_iff_essImage (adj : F ⊣ U) (h : adj.IsIdempotent) (Y 
 
 /-- **Applegate–Tierney fixed essential-image equivalence**: for any idempotent adjunction
 `adj : F ⊣ U`, restricting `F` and `U` yields `U.EssImageSubcategory ≌ F.EssImageSubcategory`. -/
-noncomputable def essImageEquivalence (adj : F ⊣ U) (h : adj.IsIdempotent) :
+@[expose] noncomputable def essImageEquivalence (adj : F ⊣ U) (h : adj.IsIdempotent) :
     U.EssImageSubcategory ≌ F.EssImageSubcategory where
   functor := F.essImage.lift (U.essImageInclusion ⋙ F) (fun X ↦ Functor.obj_mem_essImage F X.obj)
   inverse := U.essImage.lift (F.essImageInclusion ⋙ U) (fun Y ↦ Functor.obj_mem_essImage U Y.obj)
@@ -937,14 +942,14 @@ end IdempotentAdjunctions
 section OrderCategoryWitnesses
 
 /-- The threshold endofunctor `n ↦ max n 1` on `(ℕ, ≤)` viewed as a preorder category. -/
-def maxOneEndofunctor : ℕ ⥤ ℕ :=
+@[expose] def maxOneEndofunctor : ℕ ⥤ ℕ :=
   Monotone.functor (f := fun n ↦ max n 1) (fun _ _ h ↦ sup_le_sup_right h 1)
 
 /-- Object action of `maxOneEndofunctor` at `n : ℕ`. -/
 @[simp, grind =] lemma maxOneEndofunctor_obj (n : ℕ) : maxOneEndofunctor.obj n = max n 1 := rfl
 
 /-- The pointed endofunctor `(n ↦ max n 1, n ≤ max n 1)` on `(ℕ, ≤)`. -/
-def maxOnePointedEndofunctor : PointedEndofunctor ℕ :=
+@[expose] def maxOnePointedEndofunctor : PointedEndofunctor ℕ :=
   PointedEndofunctor.mk maxOneEndofunctor { app n := homOfLE (le_max_left n 1) }
 
 /-- The underlying endofunctor of `maxOnePointedEndofunctor` is `maxOneEndofunctor`. -/
@@ -1013,14 +1018,14 @@ theorem not_isIdempotent_adj_coprodMonad (B : Type u₁) [Nonempty B] :
       h.isIdempotent_toMonad)
 
 /-- The truncation endofunctor `z ↦ min z 0` on `(ℤ, ≤)` viewed as a preorder category. -/
-def minZeroEndofunctor : ℤ ⥤ ℤ :=
+@[expose] def minZeroEndofunctor : ℤ ⥤ ℤ :=
   Monotone.functor (f := fun z ↦ min z 0) (fun _ _ h ↦ inf_le_inf_right 0 h)
 
 /-- Object action of `minZeroEndofunctor` at `z : ℤ`. -/
 @[simp, grind =] lemma minZeroEndofunctor_obj (z : ℤ) : minZeroEndofunctor.obj z = min z 0 := rfl
 
 /-- The copointed endofunctor `(z ↦ min z 0, min z 0 ≤ z)` on `(ℤ, ≤)`. -/
-def minZeroCopointedEndofunctor : CopointedEndofunctor ℤ :=
+@[expose] def minZeroCopointedEndofunctor : CopointedEndofunctor ℤ :=
   CopointedEndofunctor.mk minZeroEndofunctor { app z := homOfLE (min_le_left z 0) }
 
 /-- The underlying endofunctor of `minZeroCopointedEndofunctor` is `minZeroEndofunctor`. -/
@@ -1079,7 +1084,7 @@ theorem not_isIdempotent_copointedEndofunctor_intPred :
   omega
 
 /-- The successor endofunctor `n ↦ n + 1` on `(ℕ, ≤)` viewed as a preorder category. -/
-def natSuccEndofunctor : ℕ ⥤ ℕ :=
+@[expose] def natSuccEndofunctor : ℕ ⥤ ℕ :=
   Monotone.functor (f := fun n ↦ n + 1) (fun _ _ h ↦ Nat.add_le_add_right h 1)
 
 /-- Object action of `natSuccEndofunctor` at `n : ℕ`. -/

@@ -29,6 +29,11 @@ counterexample on `ℝ`.
 * `ProbabilityTheory.exists_unbounded_expandingTruncationIndex_not_compactExhaustion`: sharpness
   counterexample showing that an increasing compact union covering `X` without the
   compact-exhaustion property can exhibit unbounded resets.
+
+## References
+
+* Ashwin Verma, Soheil Mohajer, Behrouz Touri, *Multi-Agent Fact Checking*, arXiv:2503.02116
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter Finset Set
@@ -119,11 +124,11 @@ private lemma mapClusterPt_V_mem_image_of_eventually_in_compact
       (hV.continuousOn.mono (Set.inter_subset_right.trans hK_U))
   rw [← hS_Λ_comp.isClosed.closure_eq, Metric.mem_closure_iff]; intro r hr
   obtain ⟨t, ht_cov⟩ := hS_Λ_comp.elim_finite_subcover
-    (fun s : {s : ℝ // s ∈ V '' (Λ ∩ K_comp)} ↦ Metric.ball s.1 (r / 2))
+    (fun s : {s : ℝ // s ∈ V '' (Λ ∩ K_comp)} ↦ Metric.ball s.val (r / 2))
     (fun _ ↦ Metric.isOpen_ball)
     fun s hs ↦ Set.mem_iUnion.mpr ⟨⟨s, hs⟩, Metric.mem_ball_self (half_pos hr)⟩
   let L_list : List {s : ℝ // s ∈ V '' (Λ ∩ K_comp)} := t.toList; let m : ℕ := L_list.length
-  let c : ℕ → ℝ := fun i ↦ if hi : i < m then L_list[i].1 else 0
+  let c : ℕ → ℝ := fun i ↦ if hi : i < m then L_list[i].val else 0
   have hS_cov : V '' (Λ ∩ K_comp) ⊆ ⋃ i ∈ Finset.range m, Metric.ball (c i) (r / 2) := fun s hs ↦ by
     obtain ⟨s₀, hs₀_t, hs_ball⟩ := Set.mem_iUnion₂.mp (ht_cov hs)
     have hs₀_list : s₀ ∈ L_list := Finset.mem_toList.mpr hs₀_t
@@ -181,7 +186,7 @@ private lemma mapClusterPt_V_mem_image_of_eventually_in_compact
              by linarith [(abs_lt.mp hj_dist).1, (abs_le.mp h1).1]⟩))
   have hi_lt : i < L_list.length := Finset.mem_range.mp hi_range
   refine ⟨c i, ?_, ?_⟩
-  · dsimp only [c]; rw [dite_eq_left hi_lt]; exact L_list[i].2
+  · dsimp only [c]; rw [dite_eq_left hi_lt]; exact L_list[i].property
   · rw [Real.dist_eq, abs_sub_lt_iff]; dsimp only [c', d] at hlo hhi
     constructor <;> linarith [half_lt_self hr]
 

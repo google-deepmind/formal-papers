@@ -43,6 +43,12 @@ identity for pushforwards into real Hilbert spaces.
   `ProbabilityTheory.covarianceOp_gaussianReal_std`,
   `ProbabilityTheory.nontrivial_covarianceRKHS_gaussianReal_std`: Dirac and standard Gaussian
   examples and non-vacuity witnesses.
+
+## References
+
+* Jonghyeon Lee, Boumediene Hamzi, Boya Hou, Houman Owhadi, Gabriele Santin, et al., *Kernel
+  Methods for the Approximation of the Eigenfunctions of the Koopman Operator*, arXiv:2412.16588
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -518,7 +524,7 @@ theorem denseRange_toCovarianceRKHS (ν : Measure X) : DenseRange (toCovarianceR
         Set (Lp ℝ 2 ν)) := by
     have hmem : (f : Lp ℝ 2 ν) ∈
         (LinearMap.range (StrongDual.toLp ν 2).toLinearMap).topologicalClosure := by
-      have h := f.2; simpa only [covarianceRKHS_def] using h
+      have h := f.property; simpa only [covarianceRKHS_def] using h
     exact hmem
   rw [Metric.mem_closure_iff] at hf
   obtain ⟨_, ⟨xStar, rfl⟩, hdist⟩ := hf ε hε
@@ -761,7 +767,7 @@ private theorem hilbertSchmidtEnergy_comp_covarianceRKHSEmb_of_separable
   rw [← lintegral_tsum fun j ↦
     show AEMeasurable (fun h ↦ ‖⟪c j, L h⟫_ℝ‖ₑ ^ 2) ν from
       (memLp_clm hν ((innerSL ℝ (c j)).comp L)).aestronglyMeasurable.eNorm.pow_const 2]
-  exact lintegral_congr fun h ↦ c.tsum_enorm_sq_inner (L h)
+  exact lintegral_congr fun h ↦ c.tsum_eNorm_inner_sq (L h)
 
 variable {X Y ι : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   [MeasurableSpace X] [OpensMeasurableSpace X]

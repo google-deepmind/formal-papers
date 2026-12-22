@@ -170,8 +170,8 @@ private lemma thomassen_listColoring.{u} :
       simp only [Finset.mem_erase] at ha_er hb_er
       -- Modified lists on G - v₂
       let L' : ({v₂}ᶜ : Set V) → Finset ℕ := fun u ↦
-        if G.Adj v₂ u.1 ∧ ¬ onOuter M d_out u.1 then ((L u.1).erase a).erase b else L u.1
-      have hL'_outer_eq : ∀ u : ({v₂}ᶜ : Set V), onOuter M d_out u.1 → L' u = L u.1 := by
+        if G.Adj v₂ u.val ∧ ¬ onOuter M d_out u.val then ((L u.val).erase a).erase b else L u.val
+      have hL'_outer_eq : ∀ u : ({v₂}ᶜ : Set V), onOuter M d_out u.val → L' u = L u.val := by
         intro u hu; simp [L', hu]
       have hc₁' : c₁ ∈ L' d_out'.fst := by
         rw [hL'_outer_eq d_out'.fst (hd'_fst.symm ▸ onOuter_fst M d_out), hd'_fst]; exact hc₁
@@ -180,23 +180,23 @@ private lemma thomassen_listColoring.{u} :
       have hL'_out : ∀ u : ({v₂}ᶜ : Set V),
           onOuter M' d_out' u → u ≠ d_out'.fst → u ≠ d_out'.snd → 3 ≤ (L' u).card := by
         intro u hu hne1 hne2
-        by_cases hout : onOuter M d_out u.1
+        by_cases hout : onOuter M d_out u.val
         · rw [hL'_outer_eq u hout]
-          exact hL_out u.1 hout (fun h ↦ hne1 (Subtype.ext (h.trans hd'_fst.symm)))
+          exact hL_out u.val hout (fun h ↦ hne1 (Subtype.ext (h.trans hd'_fst.symm)))
             (fun h ↦ hne2 (Subtype.ext (h.trans hd'_snd.symm)))
-        · have hadj : G.Adj v₂ u.1 := ((houter' u).mp hu).resolve_left hout
-          have h5 : 5 ≤ (L u.1).card := hL_in u.1 hout
+        · have hadj : G.Adj v₂ u.val := ((houter' u).mp hu).resolve_left hout
+          have h5 : 5 ≤ (L u.val).card := hL_in u.val hout
           simp only [L', hadj, hout, not_false_eq_true, and_self, ↓reduceIte]
-          have h1 := Finset.pred_card_le_card_erase (s := L u.1) (a := a)
-          have h2_ := Finset.pred_card_le_card_erase (s := (L u.1).erase a) (a := b)
+          have h1 := Finset.pred_card_le_card_erase (s := L u.val) (a := a)
+          have h2_ := Finset.pred_card_le_card_erase (s := (L u.val).erase a) (a := b)
           omega
       have hL'_in : ∀ u : ({v₂}ᶜ : Set V), ¬ onOuter M' d_out' u → 5 ≤ (L' u).card := by
         intro u hnot
         have hboth := (houter' u).not.mp hnot
         push Not at hboth
-        have hnadj : ¬ G.Adj v₂ u.1 := hboth.2
+        have hnadj : ¬ G.Adj v₂ u.val := hboth.2
         simp only [L', hnadj, false_and, ↓reduceIte]
-        exact hL_in u.1 hboth.1
+        exact hL_in u.val hboth.1
       have hcard' : Nat.card ({v₂}ᶜ : Set V) < n := by
         rw [← hcard, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
           Fintype.card_of_subtype (Finset.univ.erase v₂) (by simp),
@@ -314,12 +314,12 @@ private lemma thomassen_listColoring.{u} :
             rw [h]; exact Finset.mem_univ _
           simpa using hmem
         simpa [Fintype.card_subtype] using Finset.card_lt_card hss
-      have hout₁ : ∀ v : cs.V₁, onOuter cs.M₁ e₁ v ↔ onOuter M d_out v.1 := fun v ↦
+      have hout₁ : ∀ v : cs.V₁, onOuter cs.M₁ e₁ v ↔ onOuter M d_out v.val := fun v ↦
         (chordSplit_onOuter_iff₁ hbu_bw he_fst.symm he_snd.symm cs v).trans
-          (onOuter_congr_sameFace hbu_sf.symm v.1)
-      have hout₂ : ∀ v : cs.V₂, onOuter cs.M₂ e₂ v ↔ onOuter M d_out v.1 := fun v ↦
+          (onOuter_congr_sameFace hbu_sf.symm v.val)
+      have hout₂ : ∀ v : cs.V₂, onOuter cs.M₂ e₂ v ↔ onOuter M d_out v.val := fun v ↦
         (chordSplit_onOuter_iff₂ hbu_bw he_fst.symm he_snd.symm cs v).trans
-          (onOuter_congr_sameFace hbu_sf.symm v.1)
+          (onOuter_congr_sameFace hbu_sf.symm v.val)
       have htri₁ : ∀ d : (G.induce cs.V₁).Dart,
           ¬ cs.M₁.SameFace d e₁ → (cs.M₁.facePerm ^ 3) d = d := by
         intro d hnot
@@ -345,44 +345,44 @@ private lemma thomassen_listColoring.{u} :
             (x ∈ Va ∧ y ∈ Va) ∨ (x ∈ Vb ∧ y ∈ Vb))
           (da_out : (G.induce Va).Dart) (ea : (G.induce Va).Dart) (eb : (G.induce Vb).Dart),
           dartIncl G Va da_out = d_out → Ma.SameFace da_out ea →
-          (∀ v : Va, onOuter Ma ea v ↔ onOuter M d_out v.1) →
-          (∀ v : Vb, onOuter Mb eb v ↔ onOuter M d_out v.1) →
+          (∀ v : Va, onOuter Ma ea v ↔ onOuter M d_out v.val) →
+          (∀ v : Vb, onOuter Mb eb v ↔ onOuter M d_out v.val) →
           (∀ d : (G.induce Va).Dart, ¬ Ma.SameFace d ea → (Ma.facePerm ^ 3) d = d) →
           (∀ d : (G.induce Vb).Dart, ¬ Mb.SameFace d eb → (Mb.facePerm ^ 3) d = d) →
-          (∀ x : V, x ∈ Va ∩ Vb ↔ x = eb.fst.1 ∨ x = eb.snd.1) →
-          eb.fst.1 ∈ Va → eb.snd.1 ∈ Va →
+          (∀ x : V, x ∈ Va ∩ Vb ↔ x = eb.fst.val ∨ x = eb.snd.val) →
+          eb.fst.val ∈ Va → eb.snd.val ∈ Va →
           ∃ f : V → ℕ, f d_out.fst = c₁ ∧ f d_out.snd = c₂ ∧
             (∀ v : V, f v ∈ L v) ∧ (∀ ⦃x y : V⦄, G.Adj x y → f x ≠ f y) := by
         intro Va Vb Ma Mb ha_conn hb_conn ha_card hb_card hcov hadj_sub
           da_out ea eb hda_eq hda_sf houta houtb htria htrib hinter heb1_a heb2_a
-        have hda_fst : da_out.fst.1 = d_out.fst := congrArg (fun d : G.Dart ↦ d.fst) hda_eq
-        have hda_snd : da_out.snd.1 = d_out.snd := congrArg (fun d : G.Dart ↦ d.snd) hda_eq
-        have houta' : ∀ v : Va, onOuter Ma da_out v ↔ onOuter M d_out v.1 := fun v ↦
+        have hda_fst : da_out.fst.val = d_out.fst := congrArg (fun d : G.Dart ↦ d.fst) hda_eq
+        have hda_snd : da_out.snd.val = d_out.snd := congrArg (fun d : G.Dart ↦ d.snd) hda_eq
+        have houta' : ∀ v : Va, onOuter Ma da_out v ↔ onOuter M d_out v.val := fun v ↦
           (onOuter_congr_sameFace hda_sf v).trans (houta v)
         obtain ⟨fa, hfa1, hfa2, hfa_mem, hfa_adj⟩ :=
           ih (Nat.card Va) ha_card Va (G.induce Va) rfl ha_conn Ma da_out
             (fun d hn ↦ htria d (fun hs ↦ hn (hs.trans hda_sf.symm)))
-            (fun v ↦ L v.1) c₁ c₂ hc₁₂ (hda_fst.symm ▸ hc₁) (hda_snd.symm ▸ hc₂)
-            (fun v hv h1 h2_ ↦ hL_out v.1 ((houta' v).mp hv)
+            (fun v ↦ L v.val) c₁ c₂ hc₁₂ (hda_fst.symm ▸ hc₁) (hda_snd.symm ▸ hc₂)
+            (fun v hv h1 h2_ ↦ hL_out v.val ((houta' v).mp hv)
               (fun h ↦ h1 (Subtype.ext (h.trans hda_fst.symm)))
               (fun h ↦ h2_ (Subtype.ext (h.trans hda_snd.symm))))
-            (fun v hv ↦ hL_in v.1 (mt (houta' v).mpr hv))
-        let u_a : Va := ⟨eb.fst.1, heb1_a⟩
-        let w_a : Va := ⟨eb.snd.1, heb2_a⟩
+            (fun v hv ↦ hL_in v.val (mt (houta' v).mpr hv))
+        let u_a : Va := ⟨eb.fst.val, heb1_a⟩
+        let w_a : Va := ⟨eb.snd.val, heb2_a⟩
         have hne_ab : fa u_a ≠ fa w_a :=
           hfa_adj (show (G.induce Va).Adj u_a w_a from eb.adj)
         obtain ⟨fb, hfb1, hfb2, hfb_mem, hfb_adj⟩ :=
           ih (Nat.card Vb) hb_card Vb (G.induce Vb) rfl hb_conn Mb eb htrib
-            (fun v ↦ L v.1) (fa u_a) (fa w_a) hne_ab (hfa_mem u_a) (hfa_mem w_a)
+            (fun v ↦ L v.val) (fa u_a) (fa w_a) hne_ab (hfa_mem u_a) (hfa_mem w_a)
             (fun v hv h1 h2_ ↦ by
-              have hv_not_Va : v.1 ∉ Va := fun hv_a ↦ by
-                rcases (hinter v.1).mp ⟨hv_a, v.2⟩ with h | h
+              have hv_not_Va : v.val ∉ Va := fun hv_a ↦ by
+                rcases (hinter v.val).mp ⟨hv_a, v.property⟩ with h | h
                 · exact h1 (Subtype.ext h)
                 · exact h2_ (Subtype.ext h)
-              exact hL_out v.1 ((houtb v).mp hv)
-                (fun h ↦ hv_not_Va (h ▸ hda_fst ▸ da_out.fst.2))
-                (fun h ↦ hv_not_Va (h ▸ hda_snd ▸ da_out.snd.2)))
-            (fun v hv ↦ hL_in v.1 (mt (houtb v).mpr hv))
+              exact hL_out v.val ((houtb v).mp hv)
+                (fun h ↦ hv_not_Va (h ▸ hda_fst ▸ da_out.fst.property))
+                (fun h ↦ hv_not_Va (h ▸ hda_snd ▸ da_out.snd.property)))
+            (fun v hv ↦ hL_in v.val (mt (houtb v).mpr hv))
         let f : V → ℕ := fun x ↦
           if hx : x ∈ Va then fa ⟨x, hx⟩
           else fb ⟨x, (Set.mem_union _ _ _ |>.mp (hcov ▸ Set.mem_univ x)).resolve_left hx⟩
@@ -400,9 +400,9 @@ private lemma thomassen_listColoring.{u} :
               rw [ha_eq, hb_eq, hfb2]
           · simp only [f, hxa, ↓reduceDIte]
         refine ⟨f, ?_, ?_, ?_, ?_⟩
-        · rw [hf_Va d_out.fst (hda_fst ▸ da_out.fst.2)]
+        · rw [hf_Va d_out.fst (hda_fst ▸ da_out.fst.property)]
           rw [← hfa1]; congr 1; exact Subtype.ext hda_fst.symm
-        · rw [hf_Va d_out.snd (hda_snd ▸ da_out.snd.2)]
+        · rw [hf_Va d_out.snd (hda_snd ▸ da_out.snd.property)]
           rw [← hfa2]; congr 1; exact Subtype.ext hda_snd.symm
         · intro x
           by_cases hxa : x ∈ Va
@@ -536,13 +536,13 @@ private lemma isMinor_addEdge_of_two_cut {V : Type*} {G : SimpleGraph V}
     (hCa : ∃ x ∈ C, G.Adj x a) (hCb : ∃ y ∈ C, G.Adj y b) :
     IsMinor (addEdgeGraph (G.induce V₁) ⟨a, ha⟩ ⟨b, hb⟩) G := by
   classical
-  let B : V₁ → Set V := fun w ↦ if w = ⟨a, ha⟩ then insert a C else {w.1}
-  have hmem_self : ∀ w : V₁, w.1 ∈ B w := fun w ↦ by
+  let B : V₁ → Set V := fun w ↦ if w = ⟨a, ha⟩ then insert a C else {w.val}
+  have hmem_self : ∀ w : V₁, w.val ∈ B w := fun w ↦ by
     dsimp only [B]; split_ifs with h
     · rw [h]; exact Set.mem_insert a C
     · exact rfl
   refine ⟨B, ?_, ?_, ?_, ?_⟩
-  · exact fun w ↦ ⟨w.1, hmem_self w⟩
+  · exact fun w ↦ ⟨w.val, hmem_self w⟩
   · intro w
     by_cases hw : w = ⟨a, ha⟩
     · have hBw : B w = insert a C := by simp [B, hw]
@@ -553,29 +553,30 @@ private lemma isMinor_addEdge_of_two_cut {V : Type*} {G : SimpleGraph V}
       have hto_a : ∀ z : (insert a C : Set V),
           (G.induce (insert a C)).Reachable z ⟨a, Set.mem_insert a C⟩ := by
         intro z
-        rcases z.2 with hz | hzC
+        rcases z.property with hz | hzC
         · have heq : z = ⟨a, Set.mem_insert a C⟩ := Subtype.ext hz
           rw [heq]
-        · obtain ⟨p⟩ := hC_conn.preconnected ⟨z.1, hzC⟩ ⟨x₀, hx₀C⟩
+        · obtain ⟨p⟩ := hC_conn.preconnected ⟨z.val, hzC⟩ ⟨x₀, hx₀C⟩
           have hmap : ∀ {r s : C}, (G.induce C).Walk r s →
               (G.induce (insert a C)).Reachable
-                ⟨r.1, Set.mem_insert_of_mem a r.2⟩ ⟨s.1, Set.mem_insert_of_mem a s.2⟩ := by
+                ⟨r.val, Set.mem_insert_of_mem a r.property⟩ ⟨s.val, Set.mem_insert_of_mem a
+                    s.property⟩ := by
             intro r s q
             induction q with
             | nil => exact .refl _
             | @cons r₁ r₂ _ h12 _ ih =>
               have hadj : (G.induce (insert a C)).Adj
-                  ⟨r₁.1, Set.mem_insert_of_mem a r₁.2⟩
-                  ⟨r₂.1, Set.mem_insert_of_mem a r₂.2⟩ := h12
+                  ⟨r₁.val, Set.mem_insert_of_mem a r₁.property⟩
+                  ⟨r₂.val, Set.mem_insert_of_mem a r₂.property⟩ := h12
               exact hadj.reachable.trans ih
           have hstep : (G.induce (insert a C)).Adj
               ⟨x₀, Set.mem_insert_of_mem a hx₀C⟩ ⟨a, Set.mem_insert a C⟩ := hx₀a
           exact (hmap p).trans hstep.reachable
       exact (hto_a u).trans (hto_a v).symm
-    · have hBw : B w = {w.1} := by simp [B, hw]
+    · have hBw : B w = {w.val} := by simp [B, hw]
       rw [hBw, connected_iff]
-      refine ⟨fun u v ↦ ?_, ⟨⟨w.1, rfl⟩⟩⟩
-      have heq : u = v := Subtype.ext (u.2.trans v.2.symm)
+      refine ⟨fun u v ↦ ?_, ⟨⟨w.val, rfl⟩⟩⟩
+      have heq : u = v := Subtype.ext (u.property.trans v.property.symm)
       rw [heq]
   · intro u v huv
     rw [Set.disjoint_left]
@@ -586,17 +587,17 @@ private lemma isMinor_addEdge_of_two_cut {V : Type*} {G : SimpleGraph V}
     · rw [Set.mem_singleton_iff] at hxv
       rcases hxu with rfl | hxC
       · exact hv (Subtype.ext hxv.symm)
-      · exact Set.disjoint_left.mp hC_disj hxC (hxv ▸ v.2)
+      · exact Set.disjoint_left.mp hC_disj hxC (hxv ▸ v.property)
     · rw [Set.mem_singleton_iff] at hxu
       rcases hxv with rfl | hxC
       · exact hu (Subtype.ext hxu.symm)
-      · exact Set.disjoint_left.mp hC_disj hxC (hxu ▸ u.2)
+      · exact Set.disjoint_left.mp hC_disj hxC (hxu ▸ u.property)
     · rw [Set.mem_singleton_iff] at hxu hxv
       exact huv (Subtype.ext (hxu.symm.trans hxv))
   · intro u v hadj
     rw [addEdgeGraph_adj] at hadj
     rcases hadj with hG | ⟨_, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
-    · exact ⟨u.1, hmem_self u, v.1, hmem_self v, hG⟩
+    · exact ⟨u.val, hmem_self u, v.val, hmem_self v, hG⟩
     · obtain ⟨y₀, hy₀C, hy₀b⟩ := hCb
       refine ⟨y₀, ?_, b, hmem_self ⟨b, hb⟩, hy₀b⟩
       simp only [B, ↓reduceIte]; exact Set.mem_insert_of_mem a hy₀C
@@ -620,25 +621,25 @@ private lemma exists_adj_of_two_cut_component {V : Type*} [Finite V] {G : Simple
       ∃ x ∈ C, G.Adj x p := by
     intro p q hpq hmem
     have hconn := ((isVertexConnected_two_iff_card G).mp h2).2 q
-    have hx₀_q : x₀.1 ∈ ({q}ᶜ : Set V) := ((hmem x₀.1).mp x₀.2).2
+    have hx₀_q : x₀.val ∈ ({q}ᶜ : Set V) := ((hmem x₀.val).mp x₀.property).2
     have hp_q : p ∈ ({q}ᶜ : Set V) := hpq
-    obtain ⟨wlk⟩ := hconn.preconnected ⟨x₀.1, hx₀_q⟩ ⟨p, hp_q⟩
+    obtain ⟨wlk⟩ := hconn.preconnected ⟨x₀.val, hx₀_q⟩ ⟨p, hp_q⟩
     have hwalk : ∀ {r s : ({q}ᶜ : Set V)}, (G.induce ({q}ᶜ : Set V)).Walk r s →
-        r.1 ∈ C → s.1 = p → ∃ x ∈ C, G.Adj x p := by
+        r.val ∈ C → s.val = p → ∃ x ∈ C, G.Adj x p := by
       intro r s wr hr hs
       induction wr with
       | nil =>
         obtain ⟨hr_mem, _⟩ := hr
         exact (((hmem _).mp hr_mem).1 hs).elim
       | @cons r₁ r₂ _ h12 wr' ih =>
-        by_cases hr₂p : r₂.1 = p
-        · exact ⟨r₁.1, hr, hr₂p ▸ h12⟩
-        · have hr₂_ab : r₂.1 ∈ ({a, b}ᶜ : Set V) := (hmem r₂.1).mpr ⟨hr₂p, r₂.2⟩
+        by_cases hr₂p : r₂.val = p
+        · exact ⟨r₁.val, hr, hr₂p ▸ h12⟩
+        · have hr₂_ab : r₂.val ∈ ({a, b}ᶜ : Set V) := (hmem r₂.val).mpr ⟨hr₂p, r₂.property⟩
           obtain ⟨hr₁_ab, hr₁_r⟩ := hr
           have hstep : (G.induce ({a, b}ᶜ : Set V)).Adj
-              ⟨r₁.1, hr₁_ab⟩ ⟨r₂.1, hr₂_ab⟩ := h12
+              ⟨r₁.val, hr₁_ab⟩ ⟨r₂.val, hr₂_ab⟩ := h12
           exact ih ⟨hr₂_ab, hr₁_r.trans hstep.reachable⟩ hs
-    exact hwalk wlk ⟨x₀.2, .refl _⟩ rfl
+    exact hwalk wlk ⟨x₀.property, .refl _⟩ rfl
   refine ⟨hone hab (fun w ↦ by simp [not_or]),
     hone hab.symm (fun w ↦ by simp [not_or, and_comm])⟩
 
@@ -726,8 +727,8 @@ private lemma exists_listColoring_precolored_edge.{u} :
             have hset : ({a, a}ᶜ : Set V) = ({a}ᶜ : Set V) := by simp
             rw [hset] at hdis; exact hdis hc2
           have hex_w₀ : ∃ w₀ : ({a, b}ᶜ : Set V),
-              (x ∈ ({a, b}ᶜ : Set V) → w₀.1 = x) ∧
-              (x ∉ ({a, b}ᶜ : Set V) → y ∈ ({a, b}ᶜ : Set V) → w₀.1 = y) := by
+              (x ∈ ({a, b}ᶜ : Set V) → w₀.val = x) ∧
+              (x ∉ ({a, b}ᶜ : Set V) → y ∈ ({a, b}ᶜ : Set V) → w₀.val = y) := by
             by_cases hx_ab : x ∈ ({a, b}ᶜ : Set V)
             · exact ⟨⟨x, hx_ab⟩, fun _ ↦ rfl, fun h _ ↦ (h hx_ab).elim⟩
             · by_cases hy_ab : y ∈ ({a, b}ᶜ : Set V)
@@ -742,7 +743,7 @@ private lemma exists_listColoring_precolored_edge.{u} :
           let K : Set V :=
             {w : V | ∃ hw : w ∈ ({a, b}ᶜ : Set V),
               (G.induce ({a, b}ᶜ : Set V)).Reachable w₀ ⟨w, hw⟩}
-          have hy₀_ex : ∃ y₀ : ({a, b}ᶜ : Set V), y₀.1 ∉ K := by
+          have hy₀_ex : ∃ y₀ : ({a, b}ᶜ : Set V), y₀.val ∉ K := by
             by_contra hall
             push Not at hall
             refine hdis (@Connected.mk _ _ (fun r s ↦ ?_) ⟨w₀⟩)
@@ -762,7 +763,7 @@ private lemma exists_listColoring_precolored_edge.{u} :
             rw [Set.disjoint_left]
             intro w ⟨hw_ab, hw_r⟩ hw₁
             rcases hw₁ with ⟨_, hw_r0⟩ | hw_pair
-            · exact hy₀_notK ⟨y₀.2, hw_r0.trans hw_r.symm⟩
+            · exact hy₀_notK ⟨y₀.property, hw_r0.trans hw_r.symm⟩
             · exact hw_ab hw_pair
           have hK_disj_V₂ : Disjoint K V₂ := disjoint_compl_right
           have hcomp_conn : ∀ (base : ({a, b}ᶜ : Set V)),
@@ -772,25 +773,25 @@ private lemma exists_listColoring_precolored_edge.{u} :
             let C : Set V := {w : V | ∃ hw : w ∈ ({a, b}ᶜ : Set V),
               (G.induce ({a, b}ᶜ : Set V)).Reachable base ⟨w, hw⟩}
             rw [connected_iff]
-            refine ⟨fun r s ↦ ?_, ⟨⟨base.1, base.2, .refl _⟩⟩⟩
+            refine ⟨fun r s ↦ ?_, ⟨⟨base.val, base.property, .refl _⟩⟩⟩
             have hwalk : ∀ {t₁ t₂ : ({a, b}ᶜ : Set V)},
                 (G.induce ({a, b}ᶜ : Set V)).Walk t₁ t₂ →
-                ∀ (h1 : t₁.1 ∈ C) (h2' : t₂.1 ∈ C),
-                (G.induce C).Reachable ⟨t₁.1, h1⟩ ⟨t₂.1, h2'⟩ := by
+                ∀ (h1 : t₁.val ∈ C) (h2' : t₂.val ∈ C),
+                (G.induce C).Reachable ⟨t₁.val, h1⟩ ⟨t₂.val, h2'⟩ := by
               intro t₁ t₂ q h1 h2'
               induction q with
               | nil => exact .refl _
               | @cons r₁ r₂ _ h12 _ ih =>
                 obtain ⟨hr₁_ab, hr₁_r⟩ := h1
-                have hr₂C : r₂.1 ∈ C :=
-                  ⟨r₂.2, hr₁_r.trans (SimpleGraph.Adj.reachable h12)⟩
+                have hr₂C : r₂.val ∈ C :=
+                  ⟨r₂.property, hr₁_r.trans (SimpleGraph.Adj.reachable h12)⟩
                 have hstep : (G.induce C).Adj
-                    ⟨r₁.1, hr₁_ab, hr₁_r⟩ ⟨r₂.1, hr₂C⟩ := h12
+                    ⟨r₁.val, hr₁_ab, hr₁_r⟩ ⟨r₂.val, hr₂C⟩ := h12
                 exact hstep.reachable.trans (ih hr₂C h2')
-            obtain ⟨_, ⟨pr⟩⟩ := r.2
-            obtain ⟨_, ⟨ps⟩⟩ := s.2
-            exact (hwalk pr ⟨base.2, .refl _⟩ r.2).symm.trans
-              (hwalk ps ⟨base.2, .refl _⟩ s.2)
+            obtain ⟨_, ⟨pr⟩⟩ := r.property
+            obtain ⟨_, ⟨ps⟩⟩ := s.property
+            exact (hwalk pr ⟨base.property, .refl _⟩ r.property).symm.trans
+              (hwalk ps ⟨base.property, .refl _⟩ s.property)
           have hK'_conn : (G.induce K').Connected := hcomp_conn y₀
           have hK_conn' : (G.induce K).Connected := hcomp_conn w₀
           have ha₁ : a ∈ V₁ := Or.inr (Or.inl rfl)
@@ -827,22 +828,22 @@ private lemma exists_listColoring_precolored_edge.{u} :
             · right
               simp only [Set.mem_compl_iff, not_not] at hy_ab
               exact hy_ab
-          have hcard₁ : Nat.card V₁ < n := hcard_lt_of_notMem V₁ y₀.1 (fun hy₁' ↦ by
+          have hcard₁ : Nat.card V₁ < n := hcard_lt_of_notMem V₁ y₀.val (fun hy₁' ↦ by
             rcases hy₁' with hK | hpair
             · exact hy₀_notK hK
-            · exact y₀.2 hpair)
+            · exact y₀.property hpair)
           have hcard₂ : Nat.card V₂ < n :=
-            hcard_lt_of_notMem V₂ w₀.1 (fun hw₂ ↦ hw₂ ⟨w₀.2, .refl _⟩)
+            hcard_lt_of_notMem V₂ w₀.val (fun hw₂ ↦ hw₂ ⟨w₀.property, .refl _⟩)
           have hxy₁ : G₁.Adj ⟨x, hx₁⟩ ⟨y, hy₁⟩ := le_addEdgeGraph _ _ _ hxy
           obtain ⟨f₁, hf₁x, hf₁y, hf₁L, hf₁adj⟩ :=
-            ih (Nat.card V₁) hcard₁ V₁ G₁ rfl hW₁ (fun w ↦ L w.1) (fun w ↦ hL w.1)
+            ih (Nat.card V₁) hcard₁ V₁ G₁ rfl hW₁ (fun w ↦ L w.val) (fun w ↦ hL w.val)
               ⟨x, hx₁⟩ ⟨y, hy₁⟩ hxy₁ cx cy hcxy hcx hcy
           have hab₁ : G₁.Adj ⟨a, ha₁⟩ ⟨b, hb₁⟩ :=
             addEdgeGraph_adj_of_ne _ (fun h ↦ hab (congrArg Subtype.val h))
           have hab₂ : G₂.Adj ⟨a, ha₂⟩ ⟨b, hb₂⟩ :=
             addEdgeGraph_adj_of_ne _ (fun h ↦ hab (congrArg Subtype.val h))
           obtain ⟨f₂, hf₂a, hf₂b, hf₂L, hf₂adj⟩ :=
-            ih (Nat.card V₂) hcard₂ V₂ G₂ rfl hW₂ (fun w ↦ L w.1) (fun w ↦ hL w.1)
+            ih (Nat.card V₂) hcard₂ V₂ G₂ rfl hW₂ (fun w ↦ L w.val) (fun w ↦ hL w.val)
               ⟨a, ha₂⟩ ⟨b, hb₂⟩ hab₂ (f₁ ⟨a, ha₁⟩) (f₁ ⟨b, hb₁⟩)
               (hf₁adj hab₁) (hf₁L ⟨a, ha₁⟩) (hf₁L ⟨b, hb₁⟩)
           let f : V → ℕ := fun w ↦
@@ -909,7 +910,7 @@ private lemma exists_listColoring_precolored_edge.{u} :
         push Not at h2
         obtain ⟨z, hdis⟩ := h2 hcard3
         have hex_w₀ : ∃ w₀ : ({z}ᶜ : Set V),
-            (x ≠ z → w₀.1 = x) ∧ (x = z → w₀.1 = y) := by
+            (x ≠ z → w₀.val = x) ∧ (x = z → w₀.val = y) := by
           by_cases hxz : x = z
           · exact ⟨⟨y, fun h ↦ hxy.ne (hxz.trans h.symm)⟩,
               fun hn ↦ (hn hxz).elim, fun _ ↦ rfl⟩
@@ -918,7 +919,7 @@ private lemma exists_listColoring_precolored_edge.{u} :
         let K : Set V :=
           {w : V | ∃ hw : w ∈ ({z}ᶜ : Set V),
             (G.induce ({z}ᶜ : Set V)).Reachable w₀ ⟨w, hw⟩}
-        have hy₀_ex : ∃ y₀ : ({z}ᶜ : Set V), y₀.1 ∉ K := by
+        have hy₀_ex : ∃ y₀ : ({z}ᶜ : Set V), y₀.val ∉ K := by
           by_contra hall; push Not at hall
           refine hdis (@Connected.mk _ _ (fun r s ↦ ?_) ⟨w₀⟩)
           obtain ⟨_, hr⟩ := hall r; obtain ⟨_, hs⟩ := hall s
@@ -946,39 +947,39 @@ private lemma exists_listColoring_precolored_edge.{u} :
               refine ⟨hyz, ?_⟩
               have hwx : w₀ = ⟨x, hxz⟩ := Subtype.ext (hw₀_x hxz)
               rw [hwx]; exact hstep.reachable
-        have hcard₁ : Nat.card V₁ < n := hcard_lt_of_notMem V₁ y₀.1 (fun hy₁' ↦ by
+        have hcard₁ : Nat.card V₁ < n := hcard_lt_of_notMem V₁ y₀.val (fun hy₁' ↦ by
           rcases hy₁' with hK | hEq
           · exact hy₀_notK hK
-          · exact y₀.2 hEq)
+          · exact y₀.property hEq)
         have hcard₂ : Nat.card V₂ < n :=
-          hcard_lt_of_notMem V₂ w₀.1 (fun hw₂ ↦ hw₂ ⟨w₀.2, .refl _⟩)
+          hcard_lt_of_notMem V₂ w₀.val (fun hw₂ ↦ hw₂ ⟨w₀.property, .refl _⟩)
         have hW₁ : (G.induce V₁).IsWagnerPlanar :=
           hW.of_isMinor (IsMinor.of_injective_of_adj Subtype.val_injective (fun _ _ h ↦ h))
         have hW₂ : (G.induce V₂).IsWagnerPlanar :=
           hW.of_isMinor (IsMinor.of_injective_of_adj Subtype.val_injective (fun _ _ h ↦ h))
         obtain ⟨f₁, hf₁x, hf₁y, hf₁L, hf₁adj⟩ :=
           ih (Nat.card V₁) hcard₁ V₁ (G.induce V₁) rfl hW₁
-            (fun w ↦ L w.1) (fun w ↦ hL w.1)
+            (fun w ↦ L w.val) (fun w ↦ hL w.val)
             ⟨x, hx₁⟩ ⟨y, hy₁⟩ hxy cx cy hcxy hcx hcy
         let cz := f₁ ⟨z, hz₁⟩
         have hf₂_ex : ∃ f₂ : V₂ → ℕ, f₂ ⟨z, hz₂⟩ = cz ∧
-            (∀ w : V₂, f₂ w ∈ L w.1) ∧
+            (∀ w : V₂, f₂ w ∈ L w.val) ∧
             (∀ ⦃r s : V₂⦄, (G.induce V₂).Adj r s → f₂ r ≠ f₂ s) := by
           by_cases hznbr : ∃ u₂ : V₂, (G.induce V₂).Adj ⟨z, hz₂⟩ u₂
           · obtain ⟨u₂, hu₂⟩ := hznbr
-            have hposu : 0 < ((L u₂.1).erase cz).card := by
-              have := Finset.pred_card_le_card_erase (s := L u₂.1) (a := cz)
-              have := hL u₂.1; omega
+            have hposu : 0 < ((L u₂.val).erase cz).card := by
+              have := Finset.pred_card_le_card_erase (s := L u₂.val) (a := cz)
+              have := hL u₂.val; omega
             obtain ⟨cu₂, hcu₂⟩ := Finset.card_pos.mp hposu
             rw [Finset.mem_erase] at hcu₂
             obtain ⟨f₂, hf₂z, _, hf₂L, hf₂adj⟩ :=
               ih (Nat.card V₂) hcard₂ V₂ (G.induce V₂) rfl hW₂
-                (fun w ↦ L w.1) (fun w ↦ hL w.1)
+                (fun w ↦ L w.val) (fun w ↦ hL w.val)
                 ⟨z, hz₂⟩ u₂ hu₂ cz cu₂ hcu₂.1.symm (hf₁L ⟨z, hz₁⟩) hcu₂.2
             exact ⟨f₂, hf₂z, hf₂L, hf₂adj⟩
           · push Not at hznbr
             obtain ⟨f₂', hf₂'L, hf₂'adj⟩ :=
-              ih0 V₂ (G.induce V₂) hcard₂ hW₂ (fun w ↦ L w.1) (fun w ↦ hL w.1)
+              ih0 V₂ (G.induce V₂) hcard₂ hW₂ (fun w ↦ L w.val) (fun w ↦ hL w.val)
             refine ⟨fun w ↦ if w = ⟨z, hz₂⟩ then cz else f₂' w, by simp, ?_, ?_⟩
             · intro w; dsimp only; split_ifs with hw
               · rw [hw]; exact hf₁L ⟨z, hz₁⟩
@@ -1047,10 +1048,10 @@ private lemma exists_listColoring_precolored_edge.{u} :
         hW.of_isMinor (IsMinor.of_injective_of_adj Subtype.val_injective (fun _ _ h ↦ h))
       obtain ⟨f₁, hf₁x, hf₁y, hf₁L, hf₁adj⟩ :=
         ih (Nat.card V₁) hcard₁ V₁ (G.induce V₁) rfl hW₁
-          (fun w ↦ L w.1) (fun w ↦ hL w.1)
+          (fun w ↦ L w.val) (fun w ↦ hL w.val)
           ⟨x, hx₁⟩ ⟨y, hy₁⟩ hxy cx cy hcxy hcx hcy
       obtain ⟨f₂, hf₂L, hf₂adj⟩ :=
-        ih0 V₂ (G.induce V₂) hcard₂ hW₂ (fun w ↦ L w.1) (fun w ↦ hL w.1)
+        ih0 V₂ (G.induce V₂) hcard₂ hW₂ (fun w ↦ L w.val) (fun w ↦ hL w.val)
       let f : V → ℕ := fun w ↦ if hw : w ∈ V₁ then f₁ ⟨w, hw⟩ else f₂ ⟨w, hw⟩
       refine ⟨f, by simp [f, hx₁, hf₁x], by simp [f, hy₁, hf₁y], ?_, ?_⟩
       · intro w; by_cases hw : w ∈ V₁

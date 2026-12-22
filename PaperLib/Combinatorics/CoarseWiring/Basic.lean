@@ -44,6 +44,11 @@ linear wiring-profile bounds under regular maps, and injective wirings into $T$-
   `SimpleGraph.exists_injective_wiring_thickeningGraph`.
 - `SimpleGraph.Wiring.id`, `SimpleGraph.wiringProfile_one_completeGraph_fin3`,
   `SimpleGraph.not_isCoarse_zero_of_nonempty`.
+
+## References
+
+* Peter Bradshaw, *Cooperative colorings of forests*, arXiv:2204.10968 (2022) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section
@@ -103,10 +108,10 @@ theorem HasMaxDegreeLE.mono {Γ : SimpleGraph V} {d d' : ℕ} (h : Γ.HasMaxDegr
 $d$. -/
 theorem HasMaxDegreeLE.subgraph {Γ : SimpleGraph V} {d : ℕ} (h : Γ.HasMaxDegreeLE d)
     (H : Γ.Subgraph) : H.coe.HasMaxDegreeLE d := fun v ↦ by
-  have hsub : Subtype.val '' H.coe.neighborSet v ⊆ Γ.neighborSet v.1 := by
+  have hsub : Subtype.val '' H.coe.neighborSet v ⊆ Γ.neighborSet v.val := by
     rintro w ⟨u, hu, rfl⟩; exact H.adj_sub hu
   exact (Subtype.val_injective.encard_image _).symm.trans_le
-    ((Set.encard_le_encard hsub).trans (h v.1))
+    ((Set.encard_le_encard hsub).trans (h v.val))
 
 /-- In a graph with maximum degree at most $d$, every neighbor set is finite. -/
 theorem HasMaxDegreeLE.finite_neighborSet {Γ : SimpleGraph V} {d : ℕ} (h : Γ.HasMaxDegreeLE d)
@@ -418,7 +423,7 @@ private lemma mapIsoWiring_isCoarse {V₁ V₂ W₁ W₂ : Type*}
       ⟨s(eΓ (edgeFst _ e), eΓ (edgeSnd _ e)),
         Γ₁.mem_edgeSet.mpr (eΓ.map_rel_iff.mpr (edgeFst_adj_edgeSnd _ e))⟩
     have hinjE : Function.Injective mapE := fun a b hab ↦ Subtype.ext <| by
-      have h1 : Sym2.map eΓ a.1 = Sym2.map eΓ b.1 := by
+      have h1 : Sym2.map eΓ a.val = Sym2.map eΓ b.val := by
         rw [← mk_edgeFst_edgeSnd _ a, ← mk_edgeFst_edgeSnd _ b, Sym2.map_mk, Sym2.map_mk]
         exact congrArg Subtype.val hab
       exact (Sym2.map.injective eΓ.injective) h1
@@ -499,7 +504,7 @@ private lemma mem_support_mapWalk {H : SimpleGraph V} (g : Wiring H Z) :
 
 private lemma mem_edges_mapWalk {H : SimpleGraph V} (g : Wiring H Z) :
     ∀ {a b : V} (q : H.Walk a b) {eZ : Sym2 W}, eZ ∈ (SimpleGraph.mapWalk g q).edges →
-      ∃ eH : H.edgeSet, eH.1 ∈ q.edges ∧ eZ ∈ (g.edgeWalk eH).edges
+      ∃ eH : H.edgeSet, eH.val ∈ q.edges ∧ eZ ∈ (g.edgeWalk eH).edges
   | _, _, .nil, _, heZ => by simp [SimpleGraph.mapWalk] at heZ
   | a, _, .cons (v := c) hadj q, eZ, heZ => by
     rw [SimpleGraph.mapWalk, Walk.edges_append, List.mem_append] at heZ
@@ -528,19 +533,19 @@ theorem Wiring.comp_isCoarse {k l : ℕ} {f : Wiring Γ Y} {g : Wiring f.imageSu
     (hf : f.IsCoarse k) (hg : g.IsCoarse l) : (f.comp g).IsCoarse (k * l) := by
   refine ⟨fun z ↦ ?_, fun eZ ↦ ?_⟩
   · have hsub : (f.comp g).vertexMap ⁻¹' {z} ⊆
-        ⋃ v ∈ g.vertexMap ⁻¹' {z}, f.vertexMap ⁻¹' {v.1} :=
+        ⋃ v ∈ g.vertexMap ⁻¹' {z}, f.vertexMap ⁻¹' {v.val} :=
       fun _ hu ↦ Set.mem_biUnion hu rfl
     rw [mul_comm k l]
-    exact (Set.encard_le_encard hsub).trans (encard_biUnion_le_mul (hg.1 z) fun v _ ↦ hf.1 v.1)
+    exact (Set.encard_le_encard hsub).trans (encard_biUnion_le_mul (hg.1 z) fun v _ ↦ hf.1 v.val)
   · have hsub : {e : Γ.edgeSet | eZ ∈ ((f.comp g).edgeWalk e).edges} ⊆
         ⋃ eH ∈ {eH | eZ ∈ (g.edgeWalk eH).edges},
-          {e : Γ.edgeSet | Sym2.map Subtype.val eH.1 ∈ (f.edgeWalk e).edges} := fun e he ↦ by
+          {e : Γ.edgeSet | Sym2.map Subtype.val eH.val ∈ (f.edgeWalk e).edges} := fun e he ↦ by
       change eZ ∈ (SimpleGraph.mapWalk g _).edges at he
       obtain ⟨eH, heHq, heZg⟩ := mem_edges_mapWalk g _ he
       exact Set.mem_biUnion heZg
         ((SimpleGraph.liftWalkToSubgraph f (f.edgeWalk e) (f.vertexMap_mem_imageVerts (edgeFst _ e))
           (f.vertexMap_mem_imageVerts (edgeSnd _ e))
-          fun _ he' ↦ Wiring.mem_imageEdges_iff.mpr ⟨e, he'⟩).choose_spec eH.1 heHq)
+          fun _ he' ↦ Wiring.mem_imageEdges_iff.mpr ⟨e, he'⟩).choose_spec eH.val heHq)
     rw [mul_comm k l]
     exact (Set.encard_le_encard hsub).trans (encard_biUnion_le_mul (hg.2 eZ) fun _ _ ↦ hf.2 _)
 
@@ -688,7 +693,7 @@ theorem _root_.Metric.IsQuasiIsometricEmbedding.isRegularMap_withGraphDist {L C 
     by_cases hemp : pre = ∅
     · exact ⟨∅, by rw [Finset.card_empty, Nat.cast_zero]; exact hκ.le,
         fun x hx ↦ by simp [pre, hemp] at hx⟩
-    · obtain ⟨x₀, hx₀⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨x₀, hx₀⟩ := Set.ne_empty_iff_nonempty.mp hemp
       let B : Set V := {u : V | X.edist x₀.toVert u ≤ R}
       have hB_enc := hΔ.ball_encard_le x₀.toVert R
       have hB_fin := Set.finite_of_encard_le_coe hB_enc
@@ -876,8 +881,8 @@ private lemma buildRegularWiring_volume_le {U : Type*} {Γ : SimpleGraph U} [Fin
       omega
     have hE : (Fintype.card Γ.edgeSet : ℝ) ≤ (Δ : ℝ) * Nat.card U / 2 := by
       have hc : Fintype.card Γ.edgeSet = Γ.edgeFinset.card := (Fintype.card_congr
-        ⟨fun e : Γ.edgeSet ↦ (⟨e.1, Γ.mem_edgeFinset.mpr e.2⟩ : Γ.edgeFinset),
-          fun e ↦ ⟨e.1, Γ.mem_edgeFinset.mp e.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩).trans
+        ⟨fun e : Γ.edgeSet ↦ (⟨e.val, Γ.mem_edgeFinset.mpr e.property⟩ : Γ.edgeFinset),
+          fun e ↦ ⟨e.val, Γ.mem_edgeFinset.mp e.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩).trans
         (Fintype.card_coe Γ.edgeFinset)
       have h2m : (2 : ℝ) * Fintype.card Γ.edgeSet ≤ (Δ : ℝ) * Nat.card U := by
         rw [hc]; exact_mod_cast (by simpa [Nat.card_eq_fintype_card] using
@@ -913,7 +918,7 @@ theorem exists_wiringProfile_le_of_isRegularGraphMap {Δ : ℕ} {κ : ℝ}
   have hprof_le : wiringProfile k X Y n ≤ ⌊(κ + 1 / 2) * Δ * n⌋₊ := by
     refine iSup_le fun H ↦ iSup_le fun hHfin ↦ iSup_le fun hHcard ↦ ?_
     have : Finite H.verts := hHfin.to_subtype
-    let hι : ∀ a b : H.verts, H.coe.Adj a b → X.Adj a.1 b.1 := fun _ _ h ↦ H.adj_sub h
+    let hι : ∀ a b : H.verts, H.coe.Adj a b → X.Adj a.val b.val := fun _ _ h ↦ H.adj_sub h
     let f := buildRegularWiring hr (Subtype.val : H.verts → V) hι
     have hf_c := buildRegularWiring_isCoarse hX hY hΔ hr Subtype.val Subtype.val_injective hι
     have hcard : (Nat.card H.verts : ℝ) ≤ n := by
@@ -963,7 +968,7 @@ theorem exists_wiring_of_isRegularGraphMap {U : Type*} {Δ k₀ : ℕ} {κ : ℝ
   refine ⟨max 1 k₀ * k_reg, Nat.mul_pos (lt_of_lt_of_le Nat.zero_lt_one (le_max_left _ _))
     (lt_of_lt_of_le Nat.zero_lt_one (le_max_left _ _)), C, hCpos, fun Γ _ f hf ↦ ?_⟩
   let H := f.imageSubgraph
-  let hι : ∀ a b : H.verts, H.coe.Adj a b → X.Adj a.1 b.1 := fun _ _ e ↦ H.adj_sub e
+  let hι : ∀ a b : H.verts, H.coe.Adj a b → X.Adj a.val b.val := fun _ _ e ↦ H.adj_sub e
   let h := buildRegularWiring hr (Subtype.val : H.verts → V) hι
   have hh_c := buildRegularWiring_isCoarse hX hY hΔ hr Subtype.val Subtype.val_injective hι
   have : Finite H.verts := f.imageVerts_finite.to_subtype
@@ -976,14 +981,15 @@ theorem exists_wiring_of_isRegularGraphMap {U : Type*} {Δ k₀ : ℕ} {κ : ℝ
       hh_vol
   have hnear : ∀ y ∈ g.imageVerts, ∃ x ∈ f.imageVerts, Y.dist y (r x) ≤ ⌊2 * κ⌋₊ := fun y hy ↦ by
     rcases Wiring.mem_imageVerts_iff.mp (f.comp_imageVerts_subset h hy) with ⟨u, rfl⟩ | ⟨e, he⟩
-    · exact ⟨u.1, u.2, by dsimp only [h, buildRegularWiring]; simp⟩
+    · exact ⟨u.val, u.property, by dsimp only [h, buildRegularWiring]; simp⟩
     · obtain ⟨q₁, _, hq⟩ := Walk.mem_support_iff_exists_append.mp he
       have hq₁ : q₁.length ≤ ⌊2 * κ⌋₊ := by
         have hl := congrArg Walk.length hq; rw [Walk.length_append] at hl
         have hle : (h.edgeWalk e).length ≤ ⌊2 * κ⌋₊ :=
           buildRegularWiring_walk_length_le hr (Subtype.val : H.verts → V) hι e
         omega
-      exact ⟨(edgeFst _ e).1, (edgeFst _ e).2, by rw [dist_comm]; exact (dist_le q₁).trans hq₁⟩
+      exact ⟨(edgeFst _ e).val, (edgeFst _ e).property, by
+        rw [dist_comm]; exact (dist_le q₁).trans hq₁⟩
   refine ⟨g, Wiring.comp_isCoarse (hf.mono (le_max_right 1 k₀)) hh_c, hg_vol,
     Wiring.diam_le_of_forall_dist_le hYconn
       (add_nonneg (mul_nonneg hCpos.le f.diam_nonneg) hCpos.le) fun y₁ hy₁ y₂ hy₂ ↦ ?_⟩
@@ -1094,11 +1100,11 @@ structure Wiring.IsInjective {Γ : SimpleGraph V} {Y : SimpleGraph W} (f : Wirin
   /-- Injectivity of the vertex map. -/ injective : Function.Injective f.vertexMap
   /-- Every edge walk is a simple path. -/ isPath : ∀ e : Γ.edgeSet, (f.edgeWalk e).IsPath
   /-- Non-incident vertices avoid edge walks. -/
-  notMem_support : ∀ (e : Γ.edgeSet) (v : V), v ∉ e.1 → f.vertexMap v ∉ (f.edgeWalk e).support
+  notMem_support : ∀ (e : Γ.edgeSet) (v : V), v ∉ e.val → f.vertexMap v ∉ (f.edgeWalk e).support
   /-- Distinct edge walks meet only at images of shared endpoints. -/
   support_inter : ∀ (e₁ e₂ : Γ.edgeSet), e₁ ≠ e₂ → ∀ w : W,
     w ∈ (f.edgeWalk e₁).support → w ∈ (f.edgeWalk e₂).support →
-    ∃ v : V, v ∈ e₁.1 ∧ v ∈ e₂.1 ∧ f.vertexMap v = w
+    ∃ v : V, v ∈ e₁.val ∧ v ∈ e₂.val ∧ f.vertexMap v = w
   /-- Distinct edge walks have disjoint edge sets. -/
   disjoint_edges : ∀ (e₁ e₂ : Γ.edgeSet), e₁ ≠ e₂ →
     List.Disjoint (f.edgeWalk e₁).edges (f.edgeWalk e₂).edges
@@ -1164,7 +1170,7 @@ private lemma injWiring_disjoint_edges {U W : Type*} {Γ : SimpleGraph U} {Y : S
     {ψ' : Wiring Γ Y}
     (hinter : ∀ (e₁ e₂ : Γ.edgeSet), e₁ ≠ e₂ → ∀ w : W,
       w ∈ (ψ'.edgeWalk e₁).support → w ∈ (ψ'.edgeWalk e₂).support →
-      ∃ v : U, v ∈ e₁.1 ∧ v ∈ e₂.1 ∧ ψ'.vertexMap v = w)
+      ∃ v : U, v ∈ e₁.val ∧ v ∈ e₂.val ∧ ψ'.vertexMap v = w)
     (e₁ e₂ : Γ.edgeSet) (hne : e₁ ≠ e₂) :
     List.Disjoint (ψ'.edgeWalk e₁).edges (ψ'.edgeWalk e₂).edges := by
   intro e' he₁ he₂; induction e' using Sym2.ind with
@@ -1256,14 +1262,15 @@ theorem exists_injective_wiring_thickeningGraph {Γ : SimpleGraph U} [Finite U]
       exact hset ▸ hφ_c.1 y
     let eqvV : ∀ y : W, fibV y ≃ Fin (fibV y).card := fun y ↦ (fibV y).equivFin
     let vMap : U → W × Fin T := fun u ↦
-      (φ.vertexMap u, ⟨(eqvV (φ.vertexMap u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).1,
-        lt_of_lt_of_le (eqvV (φ.vertexMap u) _).2
+      (φ.vertexMap u, ⟨(eqvV
+          (φ.vertexMap u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).val,
+        lt_of_lt_of_le (eqvV (φ.vertexMap u) _).isLt
           ((hfibV _).trans (Nat.le_mul_of_pos_right k (by omega)))⟩)
     have hvMap_inj : Function.Injective vMap := fun u₁ u₂ heq ↦ by
       have hy : φ.vertexMap u₁ = φ.vertexMap u₂ := congrArg Prod.fst heq
-      have hval : (vMap u₁).2.1 = (vMap u₂).2.1 := congrArg (Fin.val ∘ Prod.snd) heq
+      have hval : (vMap u₁).2.val = (vMap u₂).2.val := congrArg (Fin.val ∘ Prod.snd) heq
       have haux : ∀ (y₁ y₂ : W) (_ : y₁ = y₂) (a : fibV y₁) (b : fibV y₂),
-          (eqvV y₁ a).1 = (eqvV y₂ b).1 → a.1 = b.1 := by
+          (eqvV y₁ a).val = (eqvV y₂ b).val → a.val = b.val := by
         rintro y _ rfl a b h; exact congrArg Subtype.val ((eqvV y).injective (Fin.ext h))
       exact haux _ _ hy ⟨u₁, by simp [fibV]⟩ ⟨u₂, by simp [fibV]⟩ hval
     let fibE : W → Finset Γ.edgeSet := fun y ↦ Finset.univ.filter fun e ↦
@@ -1280,9 +1287,9 @@ theorem exists_injective_wiring_thickeningGraph {Γ : SimpleGraph U} [Finite U]
       else if j = (φ.edgeWalk e).length then vMap (edgeSnd _ e)
       else
         let y := (φ.edgeWalk e).getVert j
-        if hy : e ∈ fibE y then ⟨y, ⟨k + (eqvE y ⟨e, hy⟩).1, by
-          have := (eqvE y ⟨e, hy⟩).2; have := hfibE y
-          change k + (eqvE y ⟨e, hy⟩).1 < k * (Δ + 1); rw [Nat.mul_add, Nat.mul_one]; omega⟩⟩
+        if hy : e ∈ fibE y then ⟨y, ⟨k + (eqvE y ⟨e, hy⟩).val, by
+          have := (eqvE y ⟨e, hy⟩).isLt; have := hfibE y
+          change k + (eqvE y ⟨e, hy⟩).val < k * (Δ + 1); rw [Nat.mul_add, Nat.mul_one]; omega⟩⟩
         else (y, ⟨0, Nat.mul_pos (Nat.pos_of_ne_zero hk0) (by omega)⟩)
     have heFst : ∀ e j, (eVert e j).1 = (φ.edgeWalk e).getVert j := fun e j ↦ by
       dsimp only [eVert]
@@ -1298,7 +1305,7 @@ theorem exists_injective_wiring_thickeningGraph {Γ : SimpleGraph U} [Finite U]
       { vertexMap := vMap, edgeWalk := fun e ↦ (mkWalk e).1 }
     have hsupp : ∀ (e : Γ.edgeSet) (x : W × Fin T), x ∈ (ψ'.edgeWalk e).support →
         x = vMap (edgeFst _ e) ∨ x = vMap (edgeSnd _ e) ∨
-        (k ≤ x.2.1 ∧ ∃ hy : e ∈ fibE x.1, x.2.1 = k + (eqvE x.1 ⟨e, hy⟩).1) := fun e x hx ↦ by
+        (k ≤ x.2.val ∧ ∃ hy : e ∈ fibE x.1, x.2.val = k + (eqvE x.1 ⟨e, hy⟩).val) := fun e x hx ↦ by
       by_cases heq : φ.vertexMap (edgeFst _ e) = φ.vertexMap (edgeSnd _ e)
       · rw [(mkWalk e).2.1 heq] at hx; rcases List.mem_cons.mp hx with rfl | hx'
         · exact Or.inl rfl
@@ -1312,24 +1319,25 @@ theorem exists_injective_wiring_thickeningGraph {Γ : SimpleGraph U} [Finite U]
               Finset.mem_filter.mpr ⟨Finset.mem_univ e, j, Nat.pos_of_ne_zero hj0, by omega, rfl⟩
             have hm' : e ∈ fibE (eVert e j).1 := by rw [heFst]; exact hm
             have haux : ∀ (y₁ y₂ : W) (_ : y₁ = y₂) (h1 : e ∈ fibE y₁) (h2 : e ∈ fibE y₂),
-                (eqvE y₁ ⟨e, h1⟩).1 = (eqvE y₂ ⟨e, h2⟩).1 := by rintro y _ rfl _ _; rfl
-            have hev2 : (eVert e j).2.1 = k + (eqvE (eVert e j).1 ⟨e, hm'⟩).1 := by
-              have hval : (eVert e j).2.1 = k + (eqvE ((φ.edgeWalk e).getVert j) ⟨e, hm⟩).1 := by
+                (eqvE y₁ ⟨e, h1⟩).val = (eqvE y₂ ⟨e, h2⟩).val := by rintro y _ rfl _ _; rfl
+            have hev2 : (eVert e j).2.val = k + (eqvE (eVert e j).1 ⟨e, hm'⟩).val := by
+              have hval : (eVert e j).2.val =
+                  k + (eqvE ((φ.edgeWalk e).getVert j) ⟨e, hm⟩).val := by
                 simp only [eVert, hj0, ↓reduceIte, hjL, hm, ↓reduceDIte]
               exact hval.trans (congrArg (k + ·) (haux _ _ (heFst e j).symm hm hm'))
             exact ⟨(Nat.le_add_right _ _).trans_eq hev2.symm, hm', hev2⟩
-    have hv_lt : ∀ u : U, (vMap u).2.1 < k := fun u ↦
-      (eqvV (φ.vertexMap u) ⟨u, by simp [fibV]⟩).2.trans_le (hfibV _)
+    have hv_lt : ∀ u : U, (vMap u).2.val < k := fun u ↦
+      (eqvV (φ.vertexMap u) ⟨u, by simp [fibV]⟩).isLt.trans_le (hfibV _)
     have hinter : ∀ (e₁ e₂ : Γ.edgeSet), e₁ ≠ e₂ → ∀ x : W × Fin T,
         x ∈ (ψ'.edgeWalk e₁).support → x ∈ (ψ'.edgeWalk e₂).support →
-        ∃ v : U, v ∈ e₁.1 ∧ v ∈ e₂.1 ∧ ψ'.vertexMap v = x := by
+        ∃ v : U, v ∈ e₁.val ∧ v ∈ e₂.val ∧ ψ'.vertexMap v = x := by
       intro e₁ e₂ hne x hx₁ hx₂
-      have hend : ∀ (u₁ u₂ : U), u₁ ∈ e₁.1 → u₂ ∈ e₂.1 → x = vMap u₁ → x = vMap u₂ →
-          ∃ v : U, v ∈ e₁.1 ∧ v ∈ e₂.1 ∧ ψ'.vertexMap v = x :=
+      have hend : ∀ (u₁ u₂ : U), u₁ ∈ e₁.val → u₂ ∈ e₂.val → x = vMap u₁ → x = vMap u₂ →
+          ∃ v : U, v ∈ e₁.val ∧ v ∈ e₂.val ∧ ψ'.vertexMap v = x :=
         fun u₁ u₂ hu₁ hu₂ h1 h2 ↦ ⟨u₁, hu₁, hvMap_inj (h1.symm.trans h2) ▸ hu₂, h1.symm⟩
-      have hfst : ∀ e : Γ.edgeSet, edgeFst _ e ∈ e.1 :=
+      have hfst : ∀ e : Γ.edgeSet, edgeFst _ e ∈ e.val :=
         fun e ↦ (mk_edgeFst_edgeSnd _ e) ▸ Sym2.mem_mk_left _ _
-      have hsnd : ∀ e : Γ.edgeSet, edgeSnd _ e ∈ e.1 :=
+      have hsnd : ∀ e : Γ.edgeSet, edgeSnd _ e ∈ e.val :=
         fun e ↦ (mk_edgeFst_edgeSnd _ e) ▸ Sym2.mem_mk_right _ _
       rcases hsupp e₁ x hx₁ with h1 | h1 | ⟨hk₁, _, hx1eq⟩ <;>
         rcases hsupp e₂ x hx₂ with h2 | h2 | ⟨hk₂, _, hx2eq⟩
@@ -1410,7 +1418,7 @@ theorem Wiring.id_volume (Γ : SimpleGraph V) [Fintype V] :
 /-- The identity wiring `Wiring.id Γ` is a coarse $1$-wiring. -/
 theorem Wiring.id_isCoarse_one (Γ : SimpleGraph V) : (Wiring.id Γ).IsCoarse 1 := by
   refine ⟨fun v ↦ by simp [Wiring.id], fun e' ↦ ?_⟩
-  have hsub : {e : Γ.edgeSet | e' ∈ ((Wiring.id Γ).edgeWalk e).edges} ⊆ {e | e.1 = e'} := by
+  have hsub : {e : Γ.edgeSet | e' ∈ ((Wiring.id Γ).edgeWalk e).edges} ⊆ {e | e.val = e'} := by
     intro e he; simp only [Set.mem_ofPred_eq, Wiring.id, Walk.edges_cons, Walk.edges_nil,
       List.mem_singleton] at he; exact (mk_edgeFst_edgeSnd _ e).symm.trans he.symm
   exact (Set.encard_le_encard hsub).trans
@@ -1453,8 +1461,8 @@ theorem wiringProfile_one_completeGraph_fin3 :
       exact (Sym2.map.injective Subtype.val_injective) h12
     have hf_sub : f.imageVerts ⊆ H.verts := fun w hw ↦ by
       rcases Wiring.mem_imageVerts_iff.mp hw with ⟨u, rfl⟩ | ⟨e, he⟩
-      · exact u.2
-      · have hwe : w = (edgeFst _ e).1 ∨ w = (edgeSnd _ e).1 := by simpa [f] using he
+      · exact u.property
+      · have hwe : w = (edgeFst _ e).val ∨ w = (edgeSnd _ e).val := by simpa [f] using he
         rcases hwe with rfl | rfl <;> exact Subtype.prop _
     exact (minWiringVolume_le_of_isCoarse hf_c).trans <| (Set.encard_le_encard hf_sub).trans <|
       hHfin.cast_ncard_eq.symm ▸ Nat.cast_le.mpr hHcard

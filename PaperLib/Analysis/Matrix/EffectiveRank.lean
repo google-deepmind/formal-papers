@@ -8,6 +8,7 @@ import PaperLib.Optimization.Conic.SymmFrobenius
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Effective Rank, PSD Spectral Trace Inequalities, and Augmented Moment Matrices
@@ -20,7 +21,6 @@ matrix block Schur-complement equivalence.
 ## Main declarations
 
 - **Spectral trace and rank bounds for real PSD matrices**:
-  `Matrix.PosSemidef.trace_sq_eq_sum_sq_eigenvalues`,
   `Matrix.PosSemidef.rank_eq_card_pos_eigenvalues`,
   `Matrix.PosSemidef.l2_opNorm_smul_one_sub_posSemidef`,
   `Matrix.PosSemidef.trace_mul_le_l2_opNorm_mul_trace`,
@@ -56,20 +56,6 @@ namespace Matrix
 section SpectralTraceRank
 
 variable {n : Type*} [Fintype n]
-
-/-- For a real positive-semidefinite matrix `A`, the trace of `A * A` equals the sum of the squares
-of its eigenvalues. -/
-theorem PosSemidef.trace_sq_eq_sum_sq_eigenvalues [DecidableEq n] {A : Matrix n n ℝ}
-    (hA : A.PosSemidef) :
-    (A * A).trace = ∑ i, (hA.isHermitian.eigenvalues i) ^ 2 := by
-  have hspec := hA.isHermitian.spectral_theorem
-  have hmul : A * A = Unitary.conjStarAlgAut ℝ (Matrix n n ℝ) hA.isHermitian.eigenvectorUnitary
-      (diagonal (RCLike.ofReal ∘ hA.isHermitian.eigenvalues) *
-        diagonal (RCLike.ofReal ∘ hA.isHermitian.eigenvalues)) := by
-    rw [map_mul, ← hspec]
-  rw [hmul, Unitary.conjStarAlgAut_apply, trace_mul_cycle, Unitary.coe_star_mul_self,
-    Matrix.one_mul, diagonal_mul_diagonal, trace_diagonal]
-  simp [sq]
 
 /-- For a real positive-semidefinite matrix `A`, its rank equals the number of strictly positive
 eigenvalues. -/
@@ -135,12 +121,7 @@ theorem PosSemidef.l2_opNorm_le_trace [DecidableEq n] {A : Matrix n n ℝ} (hA :
     open scoped Matrix.Norms.L2Operator in
     ‖A‖ ≤ A.trace := by
   open scoped Matrix.Norms.L2Operator in
-  rw [hA.isHermitian.l2_opNorm_eq_norm_eigenvalues, hA.isHermitian.trace_eq_sum_eigenvalues]
-  have hsum_nn : 0 ≤ ∑ i : n, hA.isHermitian.eigenvalues i :=
-    Finset.sum_nonneg fun i _ ↦ hA.eigenvalues_nonneg i
-  refine (pi_norm_le_iff_of_nonneg hsum_nn).2 fun i ↦ ?_
-  rw [Real.norm_of_nonneg (hA.eigenvalues_nonneg i)]
-  exact Finset.single_le_sum (fun j _ ↦ hA.eigenvalues_nonneg j) (Finset.mem_univ i)
+  simpa using hA.l2_opNorm_pow_le_re_trace_pow 1 (by simp)
 
 /-- The squared Euclidean operator norm of a real positive-semidefinite matrix is at most
 `(A * A).trace`. -/
@@ -148,20 +129,7 @@ theorem PosSemidef.l2_opNorm_sq_le_trace_sq [DecidableEq n] {A : Matrix n n ℝ}
     open scoped Matrix.Norms.L2Operator in
     ‖A‖ ^ 2 ≤ (A * A).trace := by
   open scoped Matrix.Norms.L2Operator in
-  rw [hA.isHermitian.l2_opNorm_eq_norm_eigenvalues, hA.trace_sq_eq_sum_sq_eigenvalues]
-  have hsum_nn : 0 ≤ ∑ j : n, (hA.isHermitian.eigenvalues j) ^ 2 :=
-    Finset.sum_nonneg fun j _ ↦ sq_nonneg _
-  have hle :
-      ‖hA.isHermitian.eigenvalues‖ ≤ Real.sqrt (∑ j : n, (hA.isHermitian.eigenvalues j) ^ 2) :=
-    (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i ↦ by
-      rw [Real.norm_of_nonneg (hA.eigenvalues_nonneg i), ← Real.sqrt_sq (hA.eigenvalues_nonneg i)]
-      exact Real.sqrt_le_sqrt
-        (Finset.single_le_sum (fun j _ ↦ sq_nonneg (hA.isHermitian.eigenvalues j))
-          (Finset.mem_univ i))
-  calc ‖hA.isHermitian.eigenvalues‖ ^ 2
-      ≤ (Real.sqrt (∑ j : n, (hA.isHermitian.eigenvalues j) ^ 2)) ^ 2 :=
-        pow_le_pow_left₀ (norm_nonneg _) hle 2
-    _ = ∑ j : n, (hA.isHermitian.eigenvalues j) ^ 2 := Real.sq_sqrt hsum_nn
+  simpa [sq] using hA.l2_opNorm_pow_le_re_trace_pow 2 (by simp)
 
 /-- For a real positive-semidefinite matrix `A`, `(A * A).trace ≤ ‖A‖ * A.trace`. -/
 theorem PosSemidef.trace_sq_le_l2_opNorm_mul_trace [DecidableEq n] {A : Matrix n n ℝ}
@@ -182,7 +150,8 @@ theorem PosSemidef.sq_trace_le_rank_mul_trace_sq {A : Matrix n n ℝ} (hA : A.Po
       simpa [S] using hi
     exact le_antisymm hle (hA.eigenvalues_nonneg i)
   have hsq : (A * A).trace = ∑ i ∈ S, (hA.isHermitian.eigenvalues i) ^ 2 := by
-    rw [hA.trace_sq_eq_sum_sq_eigenvalues]
+    rw [← sq, hA.isHermitian.trace_pow_eq_sum_eigenvalues_pow 2]
+    simp only [RCLike.ofReal_real_eq_id, id_eq]
     refine (Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi ↦ ?_).symm
     have hle : hA.isHermitian.eigenvalues i ≤ 0 := by
       simpa [S] using hi
@@ -299,7 +268,7 @@ section DiagonalRankHelpers
 /-- Left multiplication by a diagonal matrix with all diagonal entries nonzero over an integral
 domain preserves matrix rank. -/
 theorem rank_diagonal_mul_of_ne_zero {R m n : Type*} [CommRing R] [IsDomain R]
-    [Fintype m] [DecidableEq m] [Fintype n] {d : m → R} (hd : ∀ i, d i ≠ 0) (M : Matrix m n R) :
+    [Fintype m] [DecidableEq m] [Finite n] {d : m → R} (hd : ∀ i, d i ≠ 0) (M : Matrix m n R) :
     (diagonal d * M).rank = M.rank := by
   refine rank_mul_eq_right_of_det_ne_zero (diagonal d) M ?_
   rw [det_diagonal]

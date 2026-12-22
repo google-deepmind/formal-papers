@@ -1,9 +1,11 @@
 module
 
+public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import PaperLib.RepresentationTheory.Symmetric.OuterInduction
 public import TauCeti.Combinatorics.Young.LittlewoodRichardson.Basic
 
 import PaperLib.RepresentationTheory.Symmetric.Alternating
+import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Rep.DirectSum.Character
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
@@ -53,8 +55,8 @@ instance instDecidableInterlacedByLR (μ ν : YoungDiagram) : Decidable (μ.Inte
       · exact h i hi
       · have hμ : μ.colLen 0 ≤ i := (le_max_left _ _).trans (not_lt.mp hi)
         have hν : ν.colLen 0 ≤ i := (le_max_right _ _).trans (not_lt.mp hi)
-        rw [rowLen_eq_zero_of_colLen_le (hμ.trans (Nat.le_succ i)),
-          rowLen_eq_zero_of_colLen_le hν, rowLen_eq_zero_of_colLen_le hμ]
+        rw [rowLen_eq_zero_iff.mpr (hμ.trans (Nat.le_succ i)),
+          rowLen_eq_zero_iff.mpr hν, rowLen_eq_zero_iff.mpr hμ]
         exact ⟨le_rfl, le_rfl⟩,
      fun h i _ ↦ interlacedBy_iff.mp h i⟩
 
@@ -67,7 +69,7 @@ instance instDecidableIsVerticalStripLR (μ ν : YoungDiagram) : Decidable (μ.I
       · exact h i hi
       · have hμ : μ.colLen 0 ≤ i := (le_max_left _ _).trans (not_lt.mp hi)
         have hν : ν.colLen 0 ≤ i := (le_max_right _ _).trans (not_lt.mp hi)
-        rw [rowLen_eq_zero_of_colLen_le hν, rowLen_eq_zero_of_colLen_le hμ]
+        rw [rowLen_eq_zero_iff.mpr hν, rowLen_eq_zero_iff.mpr hμ]
         exact ⟨le_rfl, Nat.zero_le 1⟩,
      fun h i _ ↦ isVerticalStrip_iff.mp h i⟩
 
@@ -116,7 +118,7 @@ private theorem frobeniusCharacteristicPoly_fin_injective (n : ℕ) :
 private theorem map_intCast_intClassFunction_spechtModule {R : Type*} [CommRing R] {n : ℕ}
     (lam : n.Partition) (π : Equiv.Perm (Fin n)) :
     (ClassFunction.map (Int.castRingHom R)
-        (FDRep.intClassFunction (spechtModule (R := ℚ) lam))).1 π = (spechtChar lam π : R) := by
+        (FDRep.intClassFunction (spechtModule (R := ℚ) lam))).val π = (spechtChar lam π : R) := by
   rw [ClassFunction.map_apply, FDRep.intClassFunction_apply, eq_intCast, ← spechtChar_def]
 
 private theorem map_intClassFunction_spechtModule_eq_ofFDRep {n : ℕ} (lam : n.Partition) :
@@ -152,7 +154,7 @@ private theorem outerIndProd_spechtChar_of_schurPoly_mul {a b : ℕ}
         frobeniusCharacteristicPoly_spechtCharacter]
   ext π
   refine Int.cast_injective (α := ℂ) ?_
-  have hval := congrArg (fun f : ClassFunction ℂ (Equiv.Perm (Fin (a + b))) ↦ f.1 π) hℂ
+  have hval := congrArg (fun f : ClassFunction ℂ (Equiv.Perm (Fin (a + b))) ↦ f.val π) hℂ
   rw [← map_intClassFunction_spechtModule_eq_ofFDRepℂ lam,
     ← map_intClassFunction_spechtModule_eq_ofFDRepℂ mu,
     ← ClassFunction.map_outerIndProd, ClassFunction.map_apply, eq_intCast] at hval
@@ -194,10 +196,10 @@ theorem outerIndProd_spechtChar_eq_sum {a b : ℕ}
     (lam : a.Partition) (mu : b.Partition) (π : Equiv.Perm (Fin (a + b))) :
     (ClassFunction.outerIndProd
         (FDRep.intClassFunction (spechtModule (R := ℚ) lam))
-        (FDRep.intClassFunction (spechtModule (R := ℚ) mu))).1 π =
+        (FDRep.intClassFunction (spechtModule (R := ℚ) mu))).val π =
       ∑ nu : (a + b).Partition, littlewoodRichardsonCoeff lam mu nu • spechtChar nu π := by
   simpa [← spechtChar_def] using
-    congrArg (fun f : ClassFunction ℤ (Equiv.Perm (Fin (a + b))) ↦ f.1 π)
+    congrArg (fun f : ClassFunction ℤ (Equiv.Perm (Fin (a + b))) ↦ f.val π)
       (outerIndProd_spechtChar_of_schurPoly_mul lam mu (littlewoodRichardsonCoeff lam mu)
         (schurPoly_mul_schurPoly_eq_sum_littlewoodRichardsonCoeff (Fin (a + b)) lam mu))
 
@@ -209,7 +211,7 @@ private theorem character_outerTensorInd_eq_sum {k : Type*} [Field k] {a b : ℕ
     (FDRep.outerTensorInd V W).character = ∑ i : ι, c i • (F i).character := by
   funext π
   rw [FDRep.character_outerTensorInd,
-    congrArg (fun f : ClassFunction k (Equiv.Perm (Fin (a + b))) ↦ f.1 π) hcf]
+    congrArg (fun f : ClassFunction k (Equiv.Perm (Fin (a + b))) ↦ f.val π) hcf]
   simp
 
 private theorem nonempty_iso_outerTensorInd_directSum_of_outerIndProd_eq_sum
@@ -223,7 +225,7 @@ private theorem nonempty_iso_outerTensorInd_directSum_of_outerIndProd_eq_sum
   apply FDRep.nonempty_iso_of_character_eq
   funext π
   rw [FDRep.character_outerTensorInd,
-    congrArg (fun f : ClassFunction k (Equiv.Perm (Fin (a + b))) ↦ f.1 π) hcf,
+    congrArg (fun f : ClassFunction k (Equiv.Perm (Fin (a + b))) ↦ f.val π) hcf,
     FDRep.character_of, Representation.char_directSum]
   simp
 
@@ -323,16 +325,16 @@ private theorem schurPoly_mul_ones_eq_sum_ite {R : Type*} [CommSemiring R]
 private theorem sum_boole_smul_intClassFunction_apply {n : ℕ} (P : n.Partition → Prop)
     [DecidablePred P] (π : Equiv.Perm (Fin n)) :
     (∑ nu : n.Partition,
-        (if P nu then 1 else 0) • FDRep.intClassFunction (spechtModule (R := ℚ) nu)).1 π =
-      ∑ nu : {nu : n.Partition // P nu}, spechtChar nu.1 π := by
+        (if P nu then 1 else 0) • FDRep.intClassFunction (spechtModule (R := ℚ) nu)).val π =
+      ∑ nu : {nu : n.Partition // P nu}, spechtChar nu.val π := by
   have h1 : (∑ nu : n.Partition,
-      (if P nu then 1 else 0) • FDRep.intClassFunction (spechtModule (R := ℚ) nu)).1 π =
+      (if P nu then 1 else 0) • FDRep.intClassFunction (spechtModule (R := ℚ) nu)).val π =
       ∑ nu : n.Partition, if P nu then spechtChar nu π else 0 := by
     rw [Submodule.coe_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun nu _ ↦ ?_
     by_cases hP : P nu <;> simp [hP, ← spechtChar_def]
   rw [h1, ← Finset.sum_filter]
-  exact (Finset.sum_bij (fun x _ ↦ x.1) (fun x _ ↦ Finset.mem_filter.mpr ⟨mem_univ _, x.2⟩)
+  exact (Finset.sum_bij (fun x _ ↦ x.val) (fun x _ ↦ Finset.mem_filter.mpr ⟨mem_univ _, x.property⟩)
     (fun _ _ _ _ hx ↦ Subtype.ext hx)
     (fun nu hnu ↦ ⟨⟨nu, (Finset.mem_filter.mp hnu).2⟩, mem_univ _, rfl⟩) fun _ _ ↦ rfl).symm
 
@@ -342,10 +344,11 @@ theorem outerIndProd_spechtChar_indiscrete_eq_sum {a b : ℕ}
     (lam : a.Partition) (π : Equiv.Perm (Fin (a + b))) :
     (ClassFunction.outerIndProd
         (FDRep.intClassFunction (spechtModule (R := ℚ) lam))
-        (FDRep.intClassFunction (spechtModule (R := ℚ) (_root_.Nat.Partition.indiscrete b)))).1 π =
+        (FDRep.intClassFunction (spechtModule (R :=
+            ℚ) (_root_.Nat.Partition.indiscrete b)))).val π =
       ∑ nu : {nu : (a + b).Partition // (ofPartition nu).InterlacedBy (ofPartition lam)},
-        spechtChar nu.1 π := by
-  rw [congrArg (fun f : ClassFunction ℤ (Equiv.Perm (Fin (a + b))) ↦ f.1 π)
+        spechtChar nu.val π := by
+  rw [congrArg (fun f : ClassFunction ℤ (Equiv.Perm (Fin (a + b))) ↦ f.val π)
     (outerIndProd_spechtChar_of_schurPoly_mul lam (_root_.Nat.Partition.indiscrete b)
       (fun nu ↦ if (ofPartition nu).InterlacedBy (ofPartition lam) then 1 else 0)
       (schurPoly_mul_indiscrete_eq_sum_ite (Fin (a + b)) lam))]
@@ -356,10 +359,10 @@ theorem outerIndProd_spechtModule_indiscrete_eq_sum {a b : ℕ} (lam : a.Partiti
     ClassFunction.outerIndProd (ClassFunction.ofFDRep (spechtModule (R := ℚ) lam))
         (ClassFunction.ofFDRep (spechtModule (R := ℚ) (_root_.Nat.Partition.indiscrete b))) =
       ∑ nu : {nu : (a + b).Partition // (ofPartition nu).InterlacedBy (ofPartition lam)},
-        ClassFunction.ofFDRep (spechtModule (R := ℚ) nu.1) := by
+        ClassFunction.ofFDRep (spechtModule (R := ℚ) nu.val) := by
   ext π
   have h := congrArg (Int.cast : ℤ → ℚ) (outerIndProd_spechtChar_indiscrete_eq_sum lam π)
-  have hmap := congrArg (fun f : ClassFunction ℚ (Equiv.Perm (Fin (a + b))) ↦ f.1 π)
+  have hmap := congrArg (fun f : ClassFunction ℚ (Equiv.Perm (Fin (a + b))) ↦ f.val π)
     (ClassFunction.map_outerIndProd (Int.castRingHom ℚ)
       (FDRep.intClassFunction (spechtModule (R := ℚ) lam))
       (FDRep.intClassFunction (spechtModule (R := ℚ) (_root_.Nat.Partition.indiscrete b))))
@@ -372,10 +375,10 @@ theorem outerIndProd_spechtModuleℂ_indiscrete_eq_sum {a b : ℕ} (lam : a.Part
     ClassFunction.outerIndProd (ClassFunction.ofFDRep (spechtModuleℂ lam))
         (ClassFunction.ofFDRep (spechtModuleℂ (_root_.Nat.Partition.indiscrete b))) =
       ∑ nu : {nu : (a + b).Partition // (ofPartition nu).InterlacedBy (ofPartition lam)},
-        ClassFunction.ofFDRep (spechtModuleℂ nu.1) := by
+        ClassFunction.ofFDRep (spechtModuleℂ nu.val) := by
   ext π
   have h := congrArg (Int.cast : ℤ → ℂ) (outerIndProd_spechtChar_indiscrete_eq_sum lam π)
-  have hmap := congrArg (fun f : ClassFunction ℂ (Equiv.Perm (Fin (a + b))) ↦ f.1 π)
+  have hmap := congrArg (fun f : ClassFunction ℂ (Equiv.Perm (Fin (a + b))) ↦ f.val π)
     (ClassFunction.map_outerIndProd (Int.castRingHom ℂ)
       (FDRep.intClassFunction (spechtModule (R := ℚ) lam))
       (FDRep.intClassFunction (spechtModule (R := ℚ) (_root_.Nat.Partition.indiscrete b))))
@@ -390,7 +393,7 @@ theorem nonempty_iso_outerTensorInd_spechtModule_indiscrete {a b : ℕ} (lam : a
         (spechtModule (R := ℚ) (_root_.Nat.Partition.indiscrete b)) ≅
       FDRep.of (Representation.directSum
         fun nu : {nu : (a + b).Partition // (ofPartition nu).InterlacedBy (ofPartition lam)} ↦
-          (spechtModule (R := ℚ) nu.1).ρ)) :=
+          (spechtModule (R := ℚ) nu.val).ρ)) :=
   nonempty_iso_outerTensorInd_directSum_of_outerIndProd_eq_sum
     (outerIndProd_spechtModule_indiscrete_eq_sum lam (b := b))
 
@@ -400,7 +403,7 @@ theorem nonempty_iso_outerTensorInd_spechtModuleℂ_indiscrete {a b : ℕ} (lam 
         (spechtModuleℂ (_root_.Nat.Partition.indiscrete b)) ≅
       FDRep.of (Representation.directSum
         fun nu : {nu : (a + b).Partition // (ofPartition nu).InterlacedBy (ofPartition lam)} ↦
-          (spechtModuleℂ nu.1).ρ)) :=
+          (spechtModuleℂ nu.val).ρ)) :=
   nonempty_iso_outerTensorInd_directSum_of_outerIndProd_eq_sum
     (outerIndProd_spechtModuleℂ_indiscrete_eq_sum lam (b := b))
 
@@ -443,10 +446,10 @@ theorem outerIndProd_spechtChar_ones_eq_sum {a b : ℕ}
     (lam : a.Partition) (π : Equiv.Perm (Fin (a + b))) :
     (ClassFunction.outerIndProd
         (FDRep.intClassFunction (spechtModule (R := ℚ) lam))
-        (FDRep.intClassFunction (spechtModule (R := ℚ) (Nat.Partition.ones b)))).1 π =
+        (FDRep.intClassFunction (spechtModule (R := ℚ) (Nat.Partition.ones b)))).val π =
       ∑ nu : {nu : (a + b).Partition // (ofPartition nu).IsVerticalStrip (ofPartition lam)},
-        spechtChar nu.1 π := by
-  rw [congrArg (fun f : ClassFunction ℤ (Equiv.Perm (Fin (a + b))) ↦ f.1 π)
+        spechtChar nu.val π := by
+  rw [congrArg (fun f : ClassFunction ℤ (Equiv.Perm (Fin (a + b))) ↦ f.val π)
     (outerIndProd_spechtChar_of_schurPoly_mul lam (Nat.Partition.ones b)
       (fun nu ↦ if (ofPartition nu).IsVerticalStrip (ofPartition lam) then 1 else 0)
       (schurPoly_mul_ones_eq_sum_ite (Fin (a + b)) lam))]
@@ -457,10 +460,10 @@ theorem outerIndProd_spechtModule_ones_eq_sum {a b : ℕ} (lam : a.Partition) :
     ClassFunction.outerIndProd (ClassFunction.ofFDRep (spechtModule (R := ℚ) lam))
         (ClassFunction.ofFDRep (spechtModule (R := ℚ) (Nat.Partition.ones b))) =
       ∑ nu : {nu : (a + b).Partition // (ofPartition nu).IsVerticalStrip (ofPartition lam)},
-        ClassFunction.ofFDRep (spechtModule (R := ℚ) nu.1) := by
+        ClassFunction.ofFDRep (spechtModule (R := ℚ) nu.val) := by
   ext π
   have h := congrArg (Int.cast : ℤ → ℚ) (outerIndProd_spechtChar_ones_eq_sum lam π)
-  have hmap := congrArg (fun f : ClassFunction ℚ (Equiv.Perm (Fin (a + b))) ↦ f.1 π)
+  have hmap := congrArg (fun f : ClassFunction ℚ (Equiv.Perm (Fin (a + b))) ↦ f.val π)
     (ClassFunction.map_outerIndProd (Int.castRingHom ℚ)
       (FDRep.intClassFunction (spechtModule (R := ℚ) lam))
       (FDRep.intClassFunction (spechtModule (R := ℚ) (Nat.Partition.ones b))))
@@ -473,10 +476,10 @@ theorem outerIndProd_spechtModuleℂ_ones_eq_sum {a b : ℕ} (lam : a.Partition)
     ClassFunction.outerIndProd (ClassFunction.ofFDRep (spechtModuleℂ lam))
         (ClassFunction.ofFDRep (spechtModuleℂ (Nat.Partition.ones b))) =
       ∑ nu : {nu : (a + b).Partition // (ofPartition nu).IsVerticalStrip (ofPartition lam)},
-        ClassFunction.ofFDRep (spechtModuleℂ nu.1) := by
+        ClassFunction.ofFDRep (spechtModuleℂ nu.val) := by
   ext π
   have h := congrArg (Int.cast : ℤ → ℂ) (outerIndProd_spechtChar_ones_eq_sum lam π)
-  have hmap := congrArg (fun f : ClassFunction ℂ (Equiv.Perm (Fin (a + b))) ↦ f.1 π)
+  have hmap := congrArg (fun f : ClassFunction ℂ (Equiv.Perm (Fin (a + b))) ↦ f.val π)
     (ClassFunction.map_outerIndProd (Int.castRingHom ℂ)
       (FDRep.intClassFunction (spechtModule (R := ℚ) lam))
       (FDRep.intClassFunction (spechtModule (R := ℚ) (Nat.Partition.ones b))))
@@ -491,7 +494,7 @@ theorem nonempty_iso_outerTensorInd_spechtModule_ones {a b : ℕ} (lam : a.Parti
         (spechtModule (R := ℚ) (Nat.Partition.ones b)) ≅
       FDRep.of (Representation.directSum
         fun nu : {nu : (a + b).Partition // (ofPartition nu).IsVerticalStrip (ofPartition lam)} ↦
-          (spechtModule (R := ℚ) nu.1).ρ)) :=
+          (spechtModule (R := ℚ) nu.val).ρ)) :=
   nonempty_iso_outerTensorInd_directSum_of_outerIndProd_eq_sum
     (outerIndProd_spechtModule_ones_eq_sum lam (b := b))
 
@@ -501,7 +504,7 @@ theorem nonempty_iso_outerTensorInd_spechtModuleℂ_ones {a b : ℕ} (lam : a.Pa
         (spechtModuleℂ (Nat.Partition.ones b)) ≅
       FDRep.of (Representation.directSum
         fun nu : {nu : (a + b).Partition // (ofPartition nu).IsVerticalStrip (ofPartition lam)} ↦
-          (spechtModuleℂ nu.1).ρ)) :=
+          (spechtModuleℂ nu.val).ρ)) :=
   nonempty_iso_outerTensorInd_directSum_of_outerIndProd_eq_sum
     (outerIndProd_spechtModuleℂ_ones_eq_sum lam (b := b))
 

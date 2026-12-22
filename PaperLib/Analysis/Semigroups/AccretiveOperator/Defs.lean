@@ -73,6 +73,9 @@ of an $m$-accretive operator, and concrete positive and negative witnesses on `�
   508–520.
 * Yoshikazu Kobayashi, *Difference approximation of Cauchy problems for quasi-dissipative operators
   and generation of nonlinear semigroups*, J. Math. Soc. Japan 27 (1975), 640–665.
+* Davide Bianchi, Alberto G. Setti, Radosław K. Wojciechowski, *The generalized porous medium
+  equation on graphs: existence and uniqueness of solutions with ℓ^1 data*, arXiv:2112.01733
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

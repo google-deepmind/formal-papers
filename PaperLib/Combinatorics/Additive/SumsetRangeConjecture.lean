@@ -39,6 +39,11 @@ axioms.
 * `Finset.rajagopalFullRange_one`, `Finset.rajagopalFullRange_two`,
   `Finset.rajagopalDiameterLowerBound_one`, `Finset.rajagopalDiameterLowerBound_two`,
   `Finset.intDiam_witness`: unconditional base cases and witnesses.
+
+## References
+
+* Isaac Rajagopal, *Possible Sizes of Sumsets*, arXiv:2510.23022 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

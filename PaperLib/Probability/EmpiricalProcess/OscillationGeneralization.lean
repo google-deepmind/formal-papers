@@ -41,6 +41,12 @@ width `b - a`), and negation invariance (`populationRademacherComplexity_neg`) y
   constant-class sharpness separating `populationRademacherComplexity` from
   `absPopulationRademacherComplexity`, and a concrete non-symmetric `[0, 1]`-valued parametric
   example not containing `0`.
+
+## References
+
+* Gang Li, Wendi Yu, Yao Yao, Wei Tong, Yingbin Liang, et al., *A Retention-Centric Framework
+  for Continual Learning with Guaranteed Model Developmental Safety*, arXiv:2410.03955 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

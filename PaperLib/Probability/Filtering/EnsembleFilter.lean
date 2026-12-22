@@ -44,6 +44,12 @@ Foundational theory for nonlinear Bayesian ensemble data assimilation:
   `ProbabilityTheory.effectiveSampleSize`, `ProbabilityTheory.IsESSTriggered`,
   `ProbabilityTheory.IsProbDist.one_le_effectiveSampleSize`,
   `ProbabilityTheory.IsProbDist.effectiveSampleSize_le_card`.
+
+## References
+
+* Anant Joshi, Amirhossein Taghvaei, Prashant G. Mehta, Sean P. Meyn, *Controlled Interacting
+  Particle Algorithms for Simulation-based Reinforcement Learning*, arXiv:2107.01244 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,15 +112,15 @@ def IsTemperingSchedule (T : ℕ) (τ : Fin (T + 1) → ℝ) : Prop :=
     IsTemperingSchedule T τ ↔ τ 0 = 0 ∧ τ (Fin.last T) = 1 ∧ StrictMono τ := Iff.rfl
 
 /-- Uniform $T$-step tempering sequence $\tau_r = r / T$ for $r \in \mathrm{Fin}(T + 1)$. -/
-noncomputable def uniformTemperingSchedule (T : ℕ) (r : Fin (T + 1)) : ℝ := (r.1 : ℝ) / (T : ℝ)
+noncomputable def uniformTemperingSchedule (T : ℕ) (r : Fin (T + 1)) : ℝ := (r.val : ℝ) / (T : ℝ)
 
 /-- Definitional unfolding of `uniformTemperingSchedule T`. -/
 lemma uniformTemperingSchedule_def (T : ℕ) :
-    uniformTemperingSchedule T = fun r : Fin (T + 1) ↦ (r.1 : ℝ) / (T : ℝ) := rfl
+    uniformTemperingSchedule T = fun r : Fin (T + 1) ↦ (r.val : ℝ) / (T : ℝ) := rfl
 
 /-- Pointwise evaluation of `uniformTemperingSchedule T r`. -/
 @[simp, grind =] lemma uniformTemperingSchedule_apply (T : ℕ) (r : Fin (T + 1)) :
-    uniformTemperingSchedule T r = (r.1 : ℝ) / (T : ℝ) := rfl
+    uniformTemperingSchedule T r = (r.val : ℝ) / (T : ℝ) := rfl
 
 /-- For every $T \ge 1$, `uniformTemperingSchedule T` satisfies `IsTemperingSchedule T`. -/
 theorem isTemperingSchedule_uniformTemperingSchedule {T : ℕ} (hT : 0 < T) :
@@ -325,7 +331,7 @@ theorem isSymm_ensembleCovarianceMatrix (z : Fin N → ι → ℝ) :
     Matrix.transpose_transpose]
 
 /-- Positive semidefiniteness of `centeredEnsembleCov z` over a finite state index type $\iota$. -/
-theorem posSemidef_centeredEnsembleCov [Finite ι] (z : Fin N → ι → ℝ) :
+theorem posSemidef_centeredEnsembleCov (z : Fin N → ι → ℝ) :
     (centeredEnsembleCov z).PosSemidef := by
   have hEq : centeredEnsembleCov z =
       (N : ℝ)⁻¹ • (ensembleAnomalyMatrix z * (ensembleAnomalyMatrix z)ᵀ) := by
@@ -337,7 +343,7 @@ theorem posSemidef_centeredEnsembleCov [Finite ι] (z : Fin N → ι → ℝ) :
   exact hGram.smul (inv_nonneg.mpr (Nat.cast_nonneg N))
 
 /-- Positive semidefiniteness of `ensembleCovarianceMatrix z` for $N \ge 2$ over finite $\iota$. -/
-theorem posSemidef_ensembleCovarianceMatrix [Finite ι] (hN : 2 ≤ N) (z : Fin N → ι → ℝ) :
+theorem posSemidef_ensembleCovarianceMatrix (hN : 2 ≤ N) (z : Fin N → ι → ℝ) :
     (ensembleCovarianceMatrix z).PosSemidef := by
   rw [ensembleCovarianceMatrix_eq_div_mul_centeredEnsembleCov hN z]
   exact (posSemidef_centeredEnsembleCov z).smul

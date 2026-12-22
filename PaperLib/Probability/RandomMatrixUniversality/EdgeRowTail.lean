@@ -46,7 +46,7 @@ namespace ProbabilityTheory
 section RowConditioning
 
 /-- Predicate characterizing upper-triangular coordinates incident to row/column `i`. -/
-abbrev rowIncident {N : ℕ} (i : Fin N) (p : UpperTri N) : Prop := p.1.1 = i ∨ p.1.2 = i
+abbrev rowIncident {N : ℕ} (i : Fin N) (p : UpperTri N) : Prop := p.val.1 = i ∨ p.val.2 = i
 
 /-- Predicate characterizing off-diagonal upper-triangular entries incident to row/column `i`. -/
 abbrev rowOffDiag {N : ℕ} (i : Fin N) (p : UpperTri N) : Prop :=
@@ -65,7 +65,7 @@ theorem replaceRow_def {N : ℕ} (i : Fin N) (x : UpperTri N → ℝ)
 /-- Replacing row `i` with its existing entries leaves `x` unchanged. -/
 @[simp]
 theorem replaceRow_self {N : ℕ} (i : Fin N) (x : UpperTri N → ℝ) :
-    replaceRow i x (fun p ↦ x p.1) = x := by
+    replaceRow i x (fun p ↦ x p.val) = x := by
   funext p
   rw [replaceRow_def]
   split_ifs <;> rfl
@@ -129,8 +129,8 @@ theorem minorRes_symmMatrixOfUpper_replaceRow {N : ℕ} {T : Finset (Fin N)} {i 
         congr 1
         refine replaceRow_apply_of_notMem i x y ?_
         intro hinc
-        have hc : c.1 ≠ i := fun h ↦ c.2 (h ▸ hi)
-        have hd : d.1 ≠ i := fun h ↦ d.2 (h ▸ hi)
+        have hc : c.val ≠ i := fun h ↦ c.property (h ▸ hi)
+        have hd : d.val ≠ i := fun h ↦ d.property (h ▸ hi)
         rw [upperTriIdx_def] at hinc
         split_ifs at hinc
         · rcases hinc with h1 | h2
@@ -146,14 +146,15 @@ the product measure `Measure.pi ν`. -/
 def condExpRow {N : ℕ} (ν : UpperTri N → Measure ℝ) (i : Fin N)
     (f : (UpperTri N → ℝ) → ℂ) (x : UpperTri N → ℝ) : ℂ :=
   ∫ y : {p : UpperTri N // rowIncident i p} → ℝ,
-    f (replaceRow i x y) ∂(Measure.pi fun p : {p : UpperTri N // rowIncident i p} ↦ ν p.1)
+    f (replaceRow i x y) ∂(Measure.pi fun p : {p : UpperTri N // rowIncident i p} ↦ ν p.val)
 
 /-- Definitional expansion of `condExpRow`. -/
 theorem condExpRow_def {N : ℕ} (ν : UpperTri N → Measure ℝ) (i : Fin N)
     (f : (UpperTri N → ℝ) → ℂ) (x : UpperTri N → ℝ) :
     condExpRow ν i f x =
       ∫ y : {p : UpperTri N // rowIncident i p} → ℝ,
-        f (replaceRow i x y) ∂(Measure.pi fun p : {p : UpperTri N // rowIncident i p} ↦ ν p.1) := by
+        f (replaceRow i x y)
+        ∂(Measure.pi fun p : {p : UpperTri N // rowIncident i p} ↦ ν p.val) := by
   rfl
 
 /-- `condExpRow ν i f` is itself independent of row `i`. -/
@@ -198,20 +199,21 @@ theorem norm_condExpRow_le {N : ℕ} (ν : UpperTri N → Measure ℝ) (i : Fin 
     (f : (UpperTri N → ℝ) → ℂ) (x : UpperTri N → ℝ) :
     ‖condExpRow ν i f x‖ ≤
       ∫ y : {p : UpperTri N // rowIncident i p} → ℝ,
-        ‖f (replaceRow i x y)‖ ∂(Measure.pi fun p : {p : UpperTri N // rowIncident i p} ↦ ν p.1) :=
+        ‖f (replaceRow i x y)‖
+        ∂(Measure.pi fun p : {p : UpperTri N // rowIncident i p} ↦ ν p.val) :=
   norm_integral_le_integral_norm _
 
 /-- Product-space split equivalence for `rowIncident i`. -/
 private lemma measurePreserving_rowIncident_split {N : ℕ} (ν : UpperTri N → Measure ℝ)
     [∀ p, IsProbabilityMeasure (ν p)] (i : Fin N) :
-    let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
-    let νRest : {p : UpperTri N // ¬ rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
+    let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
+    let νRest : {p : UpperTri N // ¬ rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
     MeasurePreserving (MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (rowIncident i))
       (Measure.pi ν) ((Measure.pi νRow).prod (Measure.pi νRest)) := by
   intro νRow νRest
   have hmp0 := measurePreserving_piEquivPiSubtypeProd ν (rowIncident i)
-  have hmeas_eq : ((@Measure.pi _ _ (Subtype.fintype (rowIncident i)) _ fun p ↦ ν p.1).prod
-        (Measure.pi fun p ↦ ν p.1)) = (Measure.pi νRow).prod (Measure.pi νRest) := by
+  have hmeas_eq : ((@Measure.pi _ _ (Subtype.fintype (rowIncident i)) _ fun p ↦ ν p.val).prod
+        (Measure.pi fun p ↦ ν p.val)) = (Measure.pi νRow).prod (Measure.pi νRest) := by
     congr!
   exact hmeas_eq ▸ hmp0
 
@@ -220,7 +222,7 @@ private lemma replaceRow_eq_piEquiv_symm {N : ℕ} (i : Fin N) (x : UpperTri N �
     (y : {p : UpperTri N // rowIncident i p} → ℝ) :
     replaceRow i x y =
       (MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (rowIncident i)).symm
-        (y, fun p : {p : UpperTri N // ¬ rowIncident i p} ↦ x p.1) := by
+        (y, fun p : {p : UpperTri N // ¬ rowIncident i p} ↦ x p.val) := by
   funext p
   rw [replaceRow_def]
   simp only [MeasurableEquiv.piEquivPiSubtypeProd_symm_apply]
@@ -230,8 +232,8 @@ private lemma replaceRow_eq_piEquiv_symm {N : ℕ} (i : Fin N) (x : UpperTri N �
 theorem integral_condExpRow {N : ℕ} {ν : UpperTri N → Measure ℝ} [∀ p, IsProbabilityMeasure (ν p)]
     (i : Fin N) {f : (UpperTri N → ℝ) → ℂ} (hf : Integrable f (Measure.pi ν)) :
     ∫ x, condExpRow ν i f x ∂(Measure.pi ν) = ∫ x, f x ∂(Measure.pi ν) := by
-  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
-  let νRest : {p : UpperTri N // ¬ rowIncident i p} → Measure ℝ := fun p ↦ ν p.1
+  let νRow : {p : UpperTri N // rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
+  let νRest : {p : UpperTri N // ¬ rowIncident i p} → Measure ℝ := fun p ↦ ν p.val
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (rowIncident i)
   have hmp := measurePreserving_rowIncident_split ν i
   have hfe_int : Integrable (fun z ↦ f (e.symm z)) ((Measure.pi νRow).prod (Measure.pi νRest)) := by
@@ -316,9 +318,9 @@ theorem continuous_minorRes_apply {N : ℕ} (T : Finset (Fin N)) {z : ℂ} (hz :
           ((↑) : {c : Fin N // c ∉ T} → Fin N) ((↑) : {c : Fin N // c ∉ T} → Fin N) - z • 1
       have hM_cont : Continuous M := by
         refine continuous_pi fun c ↦ continuous_pi fun d ↦ ?_
-        have h1 : Continuous (fun x : UpperTri N → ℝ ↦ symmMatrixOfUpper N x c.1 d.1) :=
-          ((continuous_apply d.1).comp
-            ((continuous_apply c.1).comp (continuous_symmMatrixOfUpper N)))
+        have h1 : Continuous (fun x : UpperTri N → ℝ ↦ symmMatrixOfUpper N x c.val d.val) :=
+          ((continuous_apply d.val).comp
+            ((continuous_apply c.val).comp (continuous_symmMatrixOfUpper N)))
         exact h1.sub continuous_const
       have hdet_ne : ∀ x : UpperTri N → ℝ, (M x).det ≠ 0 := fun x ↦ by
         have hH : ((symmMatrixOfUpper N x).submatrix
@@ -406,46 +408,46 @@ theorem schurFluctuation_eq_rowFluct {N : ℕ} (x : UpperTri N → ℝ) {z : ℂ
 /-- Bijection between `{k : Fin N // k ≠ i}` and `{p : UpperTri N // rowOffDiag i p}`. -/
 private def rowOffDiagEquiv {N : ℕ} (i : Fin N) :
     {k : Fin N // k ≠ i} ≃ {p : UpperTri N // rowOffDiag i p} where
-  toFun k := ⟨upperTriIdx i k.1, by
+  toFun k := ⟨upperTriIdx i k.val, by
     refine ⟨?_, ?_⟩
     · dsimp only [rowIncident]; rw [upperTriIdx_def]; split_ifs <;> simp
     · intro h
-      have h1 := congrArg (fun q : UpperTri N ↦ q.1) h
+      have h1 := congrArg (fun q : UpperTri N ↦ q.val) h
       rw [upperTriIdx_def, upperTriIdx_def] at h1
       rw [dite_eq_left (le_refl i)] at h1
-      by_cases hle : i ≤ k.1
+      by_cases hle : i ≤ k.val
       · rw [dite_eq_left hle] at h1
-        exact k.2 (Prod.mk.inj h1).2
+        exact k.property (Prod.mk.inj h1).2
       · rw [dite_eq_right hle] at h1
-        exact k.2 (Prod.mk.inj h1).1⟩
+        exact k.property (Prod.mk.inj h1).1⟩
   invFun p :=
-    if h : p.1.1.1 = i then
-      ⟨p.1.1.2, fun h2 ↦ p.2.2 (Subtype.ext (by
+    if h : p.val.val.1 = i then
+      ⟨p.val.val.2, fun h2 ↦ p.property.2 (Subtype.ext (by
         rw [upperTriIdx_def, dite_eq_left (le_refl i)]
         exact Prod.ext h h2))⟩
     else
-      ⟨p.1.1.1, h⟩
+      ⟨p.val.val.1, h⟩
   left_inv k := by
     apply Subtype.ext
     dsimp only
-    by_cases hle : i ≤ k.1
-    · have h1 : (upperTriIdx i k.1).1 = (i, k.1) := by
+    by_cases hle : i ≤ k.val
+    · have h1 : (upperTriIdx i k.val).val = (i, k.val) := by
         rw [upperTriIdx_def, dite_eq_left hle]
       simp [h1]
-    · have h1 : (upperTriIdx i k.1).1 = (k.1, i) := by
+    · have h1 : (upperTriIdx i k.val).val = (k.val, i) := by
         rw [upperTriIdx_def, dite_eq_right hle]
-      simp [h1, k.2]
+      simp [h1, k.property]
   right_inv p := by
     apply Subtype.ext
     dsimp only
-    by_cases h1 : p.1.1.1 = i
+    by_cases h1 : p.val.val.1 = i
     · rw [dite_eq_left h1]
-      have hself := upperTriIdx_self p.1
+      have hself := upperTriIdx_self p.val
       rw [h1] at hself
       exact hself
     · rw [dite_eq_right h1]
-      have h2 : p.1.1.2 = i := p.2.1.resolve_left h1
-      have hself := upperTriIdx_self p.1
+      have h2 : p.val.val.2 = i := p.property.1.resolve_left h1
+      have hself := upperTriIdx_self p.val
       rw [h2] at hself
       rw [upperTriIdx_comm]
       exact hself
@@ -465,24 +467,24 @@ private lemma measurePreserving_rowOffDiag_split {N : ℕ} (ν : UpperTri N → 
         ((MeasurableEquiv.piCongrLeft (fun _ : {p : UpperTri N // rowOffDiag i p} ↦ ℝ)
           (rowOffDiagEquiv i)).symm.prodCongr (MeasurableEquiv.refl _)))
       (Measure.pi ν)
-      ((Measure.pi fun k : {k : Fin N // k ≠ i} ↦ ν (upperTriIdx i k.1)).prod
-        (Measure.pi fun p : {p : UpperTri N // ¬ rowOffDiag i p} ↦ ν p.1)) := by
-  let νRow : {k : Fin N // k ≠ i} → Measure ℝ := fun k ↦ ν (upperTriIdx i k.1)
-  let νRest : {p : UpperTri N // ¬ rowOffDiag i p} → Measure ℝ := fun p ↦ ν p.1
+      ((Measure.pi fun k : {k : Fin N // k ≠ i} ↦ ν (upperTriIdx i k.val)).prod
+        (Measure.pi fun p : {p : UpperTri N // ¬ rowOffDiag i p} ↦ ν p.val)) := by
+  let νRow : {k : Fin N // k ≠ i} → Measure ℝ := fun k ↦ ν (upperTriIdx i k.val)
+  let νRest : {p : UpperTri N // ¬ rowOffDiag i p} → Measure ℝ := fun p ↦ ν p.val
   let e₁ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (rowOffDiag i)
   let e₂ := MeasurableEquiv.piCongrLeft (fun _ : {p : UpperTri N // rowOffDiag i p} ↦ ℝ)
     (rowOffDiagEquiv i)
   have hmp1_0 := measurePreserving_piEquivPiSubtypeProd ν (rowOffDiag i)
-  let νSub : {p : UpperTri N // rowOffDiag i p} → Measure ℝ := fun p ↦ ν p.1
-  have hmeas_eq1 : ((@Measure.pi _ _ (Subtype.fintype (rowOffDiag i)) _ fun p ↦ ν p.1).prod
-        (Measure.pi fun p ↦ ν p.1)) = (Measure.pi νSub).prod (Measure.pi νRest) := by
+  let νSub : {p : UpperTri N // rowOffDiag i p} → Measure ℝ := fun p ↦ ν p.val
+  have hmeas_eq1 : ((@Measure.pi _ _ (Subtype.fintype (rowOffDiag i)) _ fun p ↦ ν p.val).prod
+        (Measure.pi fun p ↦ ν p.val)) = (Measure.pi νSub).prod (Measure.pi νRest) := by
     congr!
   have hmp1 : MeasurePreserving e₁ (Measure.pi ν) ((Measure.pi νSub).prod (Measure.pi νRest)) :=
     hmeas_eq1 ▸ hmp1_0
   have hmp2_fwd := measurePreserving_piCongrLeft
-    (fun p : {p : UpperTri N // rowOffDiag i p} ↦ ν p.1)
+    (fun p : {p : UpperTri N // rowOffDiag i p} ↦ ν p.val)
     (rowOffDiagEquiv i)
-  have hcomp_eq : (fun k : {k : Fin N // k ≠ i} ↦ ν (rowOffDiagEquiv i k).1) = νRow := rfl
+  have hcomp_eq : (fun k : {k : Fin N // k ≠ i} ↦ ν (rowOffDiagEquiv i k).val) = νRow := rfl
   have hmp2 : MeasurePreserving e₂.symm (Measure.pi νSub) (Measure.pi νRow) := by
     have hsymm := hmp2_fwd.symm
     exact hcomp_eq ▸ hsymm
@@ -502,11 +504,11 @@ private lemma rowOffDiag_split_symm_eq {N : ℕ} (i : Fin N)
 private lemma reassembleRowOffDiag_apply_offDiag {N : ℕ} (i : Fin N)
     (yRow : {k : Fin N // k ≠ i} → ℝ) (yRest : {p : UpperTri N // ¬ rowOffDiag i p} → ℝ)
     (k : {k : Fin N // k ≠ i}) :
-    reassembleRowOffDiag i yRow yRest (upperTriIdx i k.1) = yRow k := by
+    reassembleRowOffDiag i yRow yRest (upperTriIdx i k.val) = yRow k := by
   dsimp only [reassembleRowOffDiag]
-  have hmem : rowOffDiag i (upperTriIdx i k.1) := (rowOffDiagEquiv i k).2
+  have hmem : rowOffDiag i (upperTriIdx i k.val) := (rowOffDiagEquiv i k).property
   rw [dite_eq_left hmem]
-  have hpair : (⟨upperTriIdx i k.1, hmem⟩ : {p : UpperTri N // rowOffDiag i p}) =
+  have hpair : (⟨upperTriIdx i k.val, hmem⟩ : {p : UpperTri N // rowOffDiag i p}) =
       rowOffDiagEquiv i k := rfl
   rw [hpair, Equiv.symm_apply_apply]
 
@@ -528,10 +530,10 @@ private lemma minorRes_reassembleRowOffDiag_eq {N : ℕ} {T : Finset (Fin N)} {i
         ext c d
         simp only [Matrix.submatrix_apply, symmMatrixOfUpper_def]
         congr 1
-        have hnot : ¬ rowOffDiag i (upperTriIdx c.1 d.1) := by
+        have hnot : ¬ rowOffDiag i (upperTriIdx c.val d.val) := by
           intro h
-          have hc : c.1 ≠ i := fun hc' ↦ c.2 (hc' ▸ hi)
-          have hd : d.1 ≠ i := fun hd' ↦ d.2 (hd' ▸ hi)
+          have hc : c.val ≠ i := fun hc' ↦ c.property (hc' ▸ hi)
+          have hd : d.val ≠ i := fun hd' ↦ d.property (hd' ▸ hi)
           have hinc := h.1
           rw [upperTriIdx_def] at hinc
           split_ifs at hinc
@@ -632,8 +634,8 @@ theorem measureReal_rowLinear_ratio_gt_le {N : ℕ} (hN : 1 ≤ N)
     ENNReal.measurable_ofReal.comp
       (((hlin_cont.norm.pow (2 * q)).div (hS_cont.pow q)
         (fun x ↦ (pow_pos (hS_pos x) q).ne')).measurable)
-  let νRow : {a : Fin N // a ≠ i} → Measure ℝ := fun a ↦ ν (upperTriIdx i a.1)
-  let νRest : {p : UpperTri N // ¬ rowOffDiag i p} → Measure ℝ := fun p ↦ ν p.1
+  let νRow : {a : Fin N // a ≠ i} → Measure ℝ := fun a ↦ ν (upperTriIdx i a.val)
+  let νRest : {p : UpperTri N // ¬ rowOffDiag i p} → Measure ℝ := fun p ↦ ν p.val
   let e₁ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (rowOffDiag i)
   let e₂ := MeasurableEquiv.piCongrLeft (fun _ : {p : UpperTri N // rowOffDiag i p} ↦ ℝ)
     (rowOffDiagEquiv i)
@@ -666,7 +668,7 @@ theorem measureReal_rowLinear_ratio_gt_le {N : ℕ} (hN : 1 ≤ N)
           have hS_indep : ∀ yRow, S (reassembleRowOffDiag i yRow yRest) = S x₀ := fun yRow ↦ by
             dsimp only [S]; rw [hG_indep yRow]
           have hS0_pos : 0 < S x₀ := hS_pos x₀
-          let b : {a : Fin N // a ≠ i} → ℂ := fun a ↦ G0 a.1 k
+          let b : {a : Fin N // a ≠ i} → ℂ := fun a ↦ G0 a.val k
           have hrow_eq : ∀ yRow,
               rowLinearSum N (reassembleRowOffDiag i yRow yRest) T z i k =
                 ∑ a : {a : Fin N // a ≠ i}, b a * (yRow a : ℂ) := fun yRow ↦ by
@@ -686,7 +688,7 @@ theorem measureReal_rowLinear_ratio_gt_le {N : ℕ} (hN : 1 ≤ N)
               _ = ∑ a : {a : Fin N // a ≠ i}, b a * (yRow a : ℂ) := by
                   refine Finset.sum_bij (fun a ha ↦ ⟨a, (Finset.mem_erase.mp ha).1⟩)
                     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-                    (fun a _ ↦ ⟨a.1, Finset.mem_erase.mpr ⟨a.2, Finset.mem_univ _⟩, rfl⟩)
+                    (fun a _ ↦ ⟨a.val, Finset.mem_erase.mpr ⟨a.property, Finset.mem_univ _⟩, rfl⟩)
                     fun a ha ↦ ?_
                   simp only [symmMatrixOfUpper_def, b]
                   rw [reassembleRowOffDiag_apply_offDiag i yRow yRest
@@ -704,8 +706,8 @@ theorem measureReal_rowLinear_ratio_gt_le {N : ℕ} (hN : 1 ≤ N)
                 rw [Matrix.minorRes_apply_of_mem_right _ _ (Finset.mem_insert_self i T)]; simp
               calc ∑ a : {a : Fin N // a ≠ i}, ‖b a‖ ^ 2
                   = ∑ a ∈ Finset.univ.erase i, ‖G0 k a‖ ^ 2 := by
-                    refine Finset.sum_bij (fun a _ ↦ a.1)
-                      (fun a _ ↦ Finset.mem_erase.mpr ⟨a.2, Finset.mem_univ _⟩)
+                    refine Finset.sum_bij (fun a _ ↦ a.val)
+                      (fun a _ ↦ Finset.mem_erase.mpr ⟨a.property, Finset.mem_univ _⟩)
                       (fun _ _ _ _ h ↦ Subtype.ext h)
                       (fun a ha ↦ ⟨⟨a, (Finset.mem_erase.mp ha).1⟩, Finset.mem_univ _, rfl⟩)
                       fun a _ ↦ ?_
@@ -812,8 +814,8 @@ theorem measureReal_rowSchur_ratio_gt_le {N : ℕ} (hN : 1 ≤ N)
     ENNReal.measurable_ofReal.comp
       (((hW_cont.norm.pow (2 * q)).div (hS_cont.pow q)
         (fun x ↦ (pow_pos (hS_pos x) q).ne')).measurable)
-  let νRow : {a : Fin N // a ≠ i} → Measure ℝ := fun a ↦ ν (upperTriIdx i a.1)
-  let νRest : {p : UpperTri N // ¬ rowOffDiag i p} → Measure ℝ := fun p ↦ ν p.1
+  let νRow : {a : Fin N // a ≠ i} → Measure ℝ := fun a ↦ ν (upperTriIdx i a.val)
+  let νRest : {p : UpperTri N // ¬ rowOffDiag i p} → Measure ℝ := fun p ↦ ν p.val
   let e₁ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) (rowOffDiag i)
   let e₂ := MeasurableEquiv.piCongrLeft (fun _ : {p : UpperTri N // rowOffDiag i p} ↦ ℝ)
     (rowOffDiagEquiv i)
@@ -851,7 +853,7 @@ theorem measureReal_rowSchur_ratio_gt_le {N : ℕ} (hN : 1 ≤ N)
           have hS_indep : ∀ yRow, S (reassembleRowOffDiag i yRow yRest) = S x₀ := fun yRow ↦ by
             dsimp only [S]; rw [hG_indep yRow]
           have hS0_pos : 0 < S x₀ := hS_pos x₀
-          let R : {a : Fin N // a ≠ i} → {b : Fin N // b ≠ i} → ℂ := fun a b ↦ G0 a.1 b.1
+          let R : {a : Fin N // a ≠ i} → {b : Fin N // b ≠ i} → ℂ := fun a b ↦ G0 a.val b.val
           have hW_eq : ∀ yRow,
               schurQuadFluct N (reassembleRowOffDiag i yRow yRest) T z i =
                 (∑ a : {a : Fin N // a ≠ i}, ∑ b : {b : Fin N // b ≠ i},
@@ -869,7 +871,7 @@ theorem measureReal_rowSchur_ratio_gt_le {N : ℕ} (hN : 1 ≤ N)
               rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hzero_a, zero_add]
               refine Finset.sum_bij (fun a ha ↦ ⟨a, (Finset.mem_erase.mp ha).1⟩)
                 (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-                (fun a _ ↦ ⟨a.1, Finset.mem_erase.mpr ⟨a.2, Finset.mem_univ _⟩, rfl⟩)
+                (fun a _ ↦ ⟨a.val, Finset.mem_erase.mpr ⟨a.property, Finset.mem_univ _⟩, rfl⟩)
                 fun a ha ↦ ?_
               have hzero_b : symmMatrixOfUpper N (reassembleRowOffDiag i yRow yRest) i a * G0 a i *
                   symmMatrixOfUpper N (reassembleRowOffDiag i yRow yRest) i i = 0 := by
@@ -878,7 +880,7 @@ theorem measureReal_rowSchur_ratio_gt_le {N : ℕ} (hN : 1 ≤ N)
               rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hzero_b, zero_add]
               refine Finset.sum_bij (fun b hb ↦ ⟨b, (Finset.mem_erase.mp hb).1⟩)
                 (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-                (fun b _ ↦ ⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩, rfl⟩)
+                (fun b _ ↦ ⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩, rfl⟩)
                 fun b hb ↦ ?_
               simp only [symmMatrixOfUpper_def, R]
               rw [upperTriIdx_comm b i,
@@ -891,19 +893,19 @@ theorem measureReal_rowSchur_ratio_gt_le {N : ℕ} (hN : 1 ≤ N)
               rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hzero_ii, zero_add]
               exact Finset.sum_bij (fun a ha ↦ ⟨a, (Finset.mem_erase.mp ha).1⟩)
                 (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-                (fun a _ ↦ ⟨a.1, Finset.mem_erase.mpr ⟨a.2, Finset.mem_univ _⟩, rfl⟩)
+                (fun a _ ↦ ⟨a.val, Finset.mem_erase.mpr ⟨a.property, Finset.mem_univ _⟩, rfl⟩)
                 fun _ _ ↦ rfl
           have hward : (N : ℝ)⁻¹ ^ 2 *
               ∑ a : {a : Fin N // a ≠ i}, ∑ b : {b : Fin N // b ≠ i}, ‖R a b‖ ^ 2 = S x₀ := by
             have hA0 := isHermitian_symmMatrixOfUpper N x₀
-            have hinner : ∀ a : Fin N, ∑ b : {b : Fin N // b ≠ i}, ‖G0 a b.1‖ ^ 2 =
+            have hinner : ∀ a : Fin N, ∑ b : {b : Fin N // b ≠ i}, ‖G0 a b.val‖ ^ 2 =
                 ∑ b : Fin N, ‖G0 a b‖ ^ 2 := fun a ↦ by
               have hzero_b : ‖G0 a i‖ ^ 2 = 0 := by
                 dsimp only [G0]
                 rw [Matrix.minorRes_apply_of_mem_right _ _ (Finset.mem_insert_self i T)]; simp
               rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hzero_b, zero_add]
-              exact Finset.sum_bij (fun b _ ↦ b.1)
-                (fun b _ ↦ Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩)
+              exact Finset.sum_bij (fun b _ ↦ b.val)
+                (fun b _ ↦ Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩)
                 (fun _ _ _ _ h ↦ Subtype.ext h)
                 (fun b hb ↦ ⟨⟨b, (Finset.mem_erase.mp hb).1⟩, Finset.mem_univ _, rfl⟩)
                 fun _ _ ↦ rfl
@@ -913,14 +915,14 @@ theorem measureReal_rowSchur_ratio_gt_le {N : ℕ} (hN : 1 ≤ N)
                 dsimp only [G0]
                 rw [Matrix.minorRes_apply_of_mem_left _ (Finset.mem_insert_self i T)]; simp
               rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hzero_a, zero_add]
-              refine Finset.sum_bij (fun a _ ↦ a.1)
-                (fun a _ ↦ Finset.mem_erase.mpr ⟨a.2, Finset.mem_univ _⟩)
+              refine Finset.sum_bij (fun a _ ↦ a.val)
+                (fun a _ ↦ Finset.mem_erase.mpr ⟨a.property, Finset.mem_univ _⟩)
                 (fun _ _ _ _ h ↦ Subtype.ext h)
                 (fun a ha ↦ ⟨⟨a, (Finset.mem_erase.mp ha).1⟩, Finset.mem_univ _, rfl⟩)
                 fun a _ ↦ ?_
               dsimp only [R]
-              rw [hinner a.1]
-              by_cases ha : a.1 ∈ insert i T
+              rw [hinner a.val]
+              by_cases ha : a.val ∈ insert i T
               · dsimp only [G0]
                 simp [Matrix.minorRes_apply_of_mem_left _ ha]
               · exact hA0.sum_norm_minorRes_apply_sq (T := insert i T) hz.ne' ha
@@ -1042,14 +1044,8 @@ private lemma card_finsets_le_le (N K : ℕ) (hN : 1 ≤ N) :
 /-- Finite union bound for `Measure.real`. -/
 theorem measureReal_biUnion_le_sum {α ι : Type*} [MeasurableSpace α] (P : Measure α)
     [IsFiniteMeasure P] (S : Finset ι) (E : ι → Set α) :
-    P.real (⋃ i ∈ S, E i) ≤ ∑ i ∈ S, P.real (E i) := by
-  rw [Measure.real]
-  calc (P (⋃ i ∈ S, E i)).toReal
-      ≤ (∑ i ∈ S, P (E i)).toReal :=
-        ENNReal.toReal_mono (ENNReal.sum_ne_top.mpr fun _ _ ↦ measure_ne_top P _)
-          (measure_biUnion_finset_le S E)
-    _ = ∑ i ∈ S, P.real (E i) :=
-        ENNReal.toReal_sum fun _ _ ↦ measure_ne_top P _
+    P.real (⋃ i ∈ S, E i) ≤ ∑ i ∈ S, P.real (E i) :=
+  measureReal_biUnion_finset_le S E
 
 /-- Single-`z` union bound for `IsLdiGood N x z K t`. -/
 theorem measureReal_not_isLdiGood_le {N : ℕ} {ν : UpperTri N → Measure ℝ} {c₂ : ℝ} {μ : ℕ → ℝ}
@@ -1120,7 +1116,7 @@ theorem measureReal_not_isLdiGood_le {N : ℕ} {ν : UpperTri N → Measure ℝ}
     positivity
   have hbd1 : (Measure.pi ν).real (⋃ i ∈ (Finset.univ : Finset (Fin N)), E_diag i) ≤
       (N : ℝ) * (wignerMomentBound μ q / t ^ (2 * q)) := by
-    refine (measureReal_biUnion_le_sum _ _ _).trans ?_
+    refine (measureReal_biUnion_finset_le _ _).trans ?_
     calc ∑ i : Fin N, (Measure.pi ν).real (E_diag i)
         ≤ ∑ _i : Fin N, (wignerMomentBound μ q / t ^ (2 * q)) :=
           Finset.sum_le_sum fun i _ ↦ measureReal_diag_abs_gt_le hN hW i hq ht
@@ -1128,7 +1124,7 @@ theorem measureReal_not_isLdiGood_le {N : ℕ} {ν : UpperTri N → Measure ℝ}
   have hbd2 : (Measure.pi ν).real (⋃ p ∈ Lset, E_lin p) ≤
       (K + 1 : ℝ) * (N : ℝ) ^ (K + 2) *
         (linearComplexLDIConst q (wignerMomentBound μ q) / t ^ (2 * q)) := by
-    refine (measureReal_biUnion_le_sum _ _ _).trans ?_
+    refine (measureReal_biUnion_finset_le _ _).trans ?_
     calc ∑ p ∈ Lset, (Measure.pi ν).real (E_lin p)
         ≤ ∑ _p ∈ Lset, (linearComplexLDIConst q (wignerMomentBound μ q) / t ^ (2 * q)) := by
           refine Finset.sum_le_sum fun p _ ↦ ?_
@@ -1148,7 +1144,7 @@ theorem measureReal_not_isLdiGood_le {N : ℕ} {ν : UpperTri N → Measure ℝ}
   have hbd3 : (Measure.pi ν).real (⋃ p ∈ Sset, E_sch p) ≤
       (K + 1 : ℝ) * (N : ℝ) ^ (K + 1) *
         (schurLDIConst q (wignerMomentBound μ (2 * q)) / t ^ (2 * q)) := by
-    refine (measureReal_biUnion_le_sum _ _ _).trans ?_
+    refine (measureReal_biUnion_finset_le _ _).trans ?_
     calc ∑ p ∈ Sset, (Measure.pi ν).real (E_sch p)
         ≤ ∑ _p ∈ Sset, (schurLDIConst q (wignerMomentBound μ (2 * q)) / t ^ (2 * q)) := by
           refine Finset.sum_le_sum fun p _ ↦ ?_

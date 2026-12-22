@@ -46,6 +46,11 @@ $\mathcal{A}_k$, the Deza–Frankl conjecture, and partial-permutation star coun
   `Finset.isPartialPerm_iff_inj`, `Finset.card_starAt_perfectMatchingGraphs_eq`,
   `Finset.card_starAt_perfectMatchingGraphs_eq_zero`,
   `Finset.card_starAt_perfectMatchingGraphs_le`
+
+## References
+
+* Pitchayut Saengrungkongka, *Extremal $t$-intersecting Families of Permutations for Large $t$*,
+  arXiv:2605.26051 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,38 +64,39 @@ section PermPrimitives
 private def equivPermCompl {α : Type*} [DecidableEq α] (D : Finset α) :
     {σ : Equiv.Perm α // ∀ i ∈ D, σ i = i} ≃ Equiv.Perm {i : α // i ∉ D} where
   toFun τ :=
-    have hFix : ∀ i ∈ D, τ.1 i = i := τ.2
-    have hFixI : ∀ i ∈ D, τ.1⁻¹ i = i := fun i hi ↦ (inv_eq_iff_eq).mpr (hFix i hi).symm
-    ⟨fun x ↦ ⟨τ.1 x.1, fun hM ↦ x.2 (τ.1.injective (hFix (τ.1 x.1) hM) ▸ hM)⟩,
-     fun x ↦ ⟨τ.1⁻¹ x.1, fun hM ↦ x.2 (τ.1⁻¹.injective (hFixI (τ.1⁻¹ x.1) hM) ▸ hM)⟩,
-     fun x ↦ Subtype.ext (τ.1.symm_apply_apply x.1),
-     fun x ↦ Subtype.ext (τ.1.apply_symm_apply x.1)⟩
+    have hFix : ∀ i ∈ D, τ.val i = i := τ.property
+    have hFixI : ∀ i ∈ D, τ.val⁻¹ i = i := fun i hi ↦ (inv_eq_iff_eq).mpr (hFix i hi).symm
+    ⟨fun x ↦ ⟨τ.val x.val, fun hM ↦ x.property (τ.val.injective (hFix (τ.val x.val) hM) ▸ hM)⟩,
+     fun x ↦ ⟨τ.val⁻¹ x.val, fun hM ↦ x.property (τ.val⁻¹.injective (hFixI
+         (τ.val⁻¹ x.val) hM) ▸ hM)⟩,
+     fun x ↦ Subtype.ext (τ.val.symm_apply_apply x.val),
+     fun x ↦ Subtype.ext (τ.val.apply_symm_apply x.val)⟩
   invFun ρ :=
-    ⟨⟨fun i ↦ if hi : i ∈ D then i else (ρ ⟨i, hi⟩).1,
-      fun i ↦ if hi : i ∈ D then i else (ρ.symm ⟨i, hi⟩).1,
+    ⟨⟨fun i ↦ if hi : i ∈ D then i else (ρ ⟨i, hi⟩).val,
+      fun i ↦ if hi : i ∈ D then i else (ρ.symm ⟨i, hi⟩).val,
       fun i ↦ by
         by_cases hi : i ∈ D
         · simp only [hi, ↓reduceDIte]
-        · have hρ : (ρ ⟨i, hi⟩).1 ∉ D := (ρ ⟨i, hi⟩).2
+        · have hρ : (ρ ⟨i, hi⟩).val ∉ D := (ρ ⟨i, hi⟩).property
           simp only [hi, hρ, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply],
       fun i ↦ by
         by_cases hi : i ∈ D
         · simp only [hi, ↓reduceDIte]
-        · have hρ : (ρ.symm ⟨i, hi⟩).1 ∉ D := (ρ.symm ⟨i, hi⟩).2
+        · have hρ : (ρ.symm ⟨i, hi⟩).val ∉ D := (ρ.symm ⟨i, hi⟩).property
           simp only [hi, hρ, ↓reduceDIte, Subtype.coe_eta, Equiv.apply_symm_apply]⟩,
      fun i hi ↦ by simp only [Equiv.coe_fn_mk, hi, ↓reduceDIte]⟩
   left_inv τ := by
     ext i
     by_cases hi : i ∈ D
-    · change (if hi' : i ∈ D then i else _) = τ.1 i
+    · change (if hi' : i ∈ D then i else _) = τ.val i
       simp only [hi, ↓reduceDIte]
-      exact (τ.2 i hi).symm
-    · change (if hi' : i ∈ D then i else _) = τ.1 i
+      exact (τ.property i hi).symm
+    · change (if hi' : i ∈ D then i else _) = τ.val i
       simp only [hi, ↓reduceDIte]
       rfl
   right_inv ρ := by
     ext ⟨i, hi⟩
-    change (if hi' : i ∈ D then i else _) = (ρ ⟨i, hi⟩).1
+    change (if hi' : i ∈ D then i else _) = (ρ ⟨i, hi⟩).val
     simp only [hi, ↓reduceDIte]
 
 private lemma card_perm_fix {α : Type*} [Fintype α] [DecidableEq α] (D : Finset α)
@@ -594,9 +600,9 @@ theorem isPartialPerm_iff_inj {n : ℕ} {X : Finset (Fin n × Fin n)} :
         Fintype.card_coe, hD₁, hD₂]
     let e : {i : Fin n // i ∉ D₁} ≃ {j : Fin n // j ∉ D₂} := Fintype.equivOfCardEq hCardCompl
     let f : Fin n → Fin n := fun i ↦
-      if hi : i ∈ D₁ then (mem_image.mp hi).choose.2 else (e ⟨i, hi⟩).1
+      if hi : i ∈ D₁ then (mem_image.mp hi).choose.2 else (e ⟨i, hi⟩).val
     let g : Fin n → Fin n := fun j ↦
-      if hj : j ∈ D₂ then (mem_image.mp hj).choose.1 else (e.symm ⟨j, hj⟩).1
+      if hj : j ∈ D₂ then (mem_image.mp hj).choose.1 else (e.symm ⟨j, hj⟩).val
     have hfg_left : Function.LeftInverse g f := fun i ↦ by
       by_cases hi : i ∈ D₁
       · change (if hj : _ ∈ D₂ then _ else _) = i
@@ -612,8 +618,8 @@ theorem isPartialPerm_iff_inj {n : ℕ} {X : Finset (Fin n × Fin n)} :
         have hq2 : q.2 = p.2 := (mem_image.mp hp2).choose_spec.2
         have hqp : q = p := (hInj q hqX p hpX).2 hq2
         exact (congrArg Prod.fst hqp).trans hp1
-      · have hfx : f i = (e ⟨i, hi⟩).1 := by simp only [f, hi, ↓reduceDIte]
-        have he2 : (e ⟨i, hi⟩).1 ∉ D₂ := (e ⟨i, hi⟩).2
+      · have hfx : f i = (e ⟨i, hi⟩).val := by simp only [f, hi, ↓reduceDIte]
+        have he2 : (e ⟨i, hi⟩).val ∉ D₂ := (e ⟨i, hi⟩).property
         change (if hj : f i ∈ D₂ then _ else _) = i
         rw [hfx]
         simp only [he2, ↓reduceDIte]
@@ -633,8 +639,8 @@ theorem isPartialPerm_iff_inj {n : ℕ} {X : Finset (Fin n × Fin n)} :
         have hp1 : p.1 = q.1 := (mem_image.mp hq1).choose_spec.2
         have hpq : p = q := (hInj p hpX q hqX).1 hp1
         exact (congrArg Prod.snd hpq).trans hq2
-      · have hgj : g j = (e.symm ⟨j, hj⟩).1 := by simp only [g, hj, ↓reduceDIte]
-        have he1 : (e.symm ⟨j, hj⟩).1 ∉ D₁ := (e.symm ⟨j, hj⟩).2
+      · have hgj : g j = (e.symm ⟨j, hj⟩).val := by simp only [g, hj, ↓reduceDIte]
+        have he1 : (e.symm ⟨j, hj⟩).val ∉ D₁ := (e.symm ⟨j, hj⟩).property
         change (if hi : g j ∈ D₁ then _ else _) = j
         rw [hgj]
         simp only [he1, ↓reduceDIte]

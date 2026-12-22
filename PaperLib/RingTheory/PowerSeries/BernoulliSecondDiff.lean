@@ -34,6 +34,11 @@ satisfying `S_sq(u) ℐ_sin(u) = 1`.
   `LaurentSeries.sinSqSeries_mul_sinSqInvLaurent`:
   the trigonometric identity `(2 sin(u / 2))^2 ℐ_sin(u) = 1` with constant coefficient `1 / 12`.
 * `PowerSeries.bernoulliSecondDiffSeries_ne_aHatSeries`: separation witness `D_B(W) ≠ Â(W)`.
+
+## References
+
+* Murad Alim, *Difference equation for the Gromov-Witten potential of the resolved conifold*,
+  arXiv:2011.12759 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

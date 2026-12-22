@@ -126,7 +126,7 @@ private lemma integral_sum_nonneg_pow_le {Ω ι : Type*} [MeasurableSpace Ω] {P
       ∫ ω, (∑ i ∈ s, f i ω) ^ p ∂P ≤ (∑ i ∈ s, B i) ^ p := by
   by_cases hs : s = ∅
   · subst hs; simp [zero_pow (by omega : p ≠ 0)]
-  have hs_ne : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr hs
+  have hs_ne : s.Nonempty := Finset.ne_empty_iff_nonempty.mp hs
   set S : ℝ := ∑ i ∈ s, B i
   have hS_pos : 0 < S := Finset.sum_pos hB_pos hs_ne
   have hpt (ω : Ω) : (∑ i ∈ s, f i ω) ^ p ≤
@@ -189,7 +189,7 @@ private lemma memLp_of_integral_norm_pow_le {Ω : Type*} [MeasurableSpace Ω] {P
     (hint : Integrable (fun ω ↦ ‖f ω‖ ^ k) P) : MemLp f k P := by
   have hk0 : (k : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hkt : (k : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top k
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hk0 hkt hm]
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hk0 hkt hm]
   have heq : ∀ ω : Ω, ‖f ω‖ₑ ^ (k : ℝ≥0∞).toReal = ‖‖f ω‖ ^ k‖ₑ := fun ω ↦ by
     rw [ENNReal.toReal_natCast, ENNReal.rpow_natCast, ← ofReal_norm,
       ← ENNReal.ofReal_pow (norm_nonneg _), Real.eNorm_eq_ofReal (pow_nonneg (norm_nonneg _) _)]
@@ -314,12 +314,12 @@ private lemma sum_prod_of_pattern_le {ι : Type*} [Fintype ι] [DecidableEq ι] 
     ∑ t ∈ S, ∏ r : Fin (2 * p), x (t r) ≤ (∑ i : ι, x i ^ 2) ^ p := by
   obtain ⟨eB⟩ : Nonempty (Fin B.card ≃ B) := ⟨(Fintype.equivFinOfCardEq (Fintype.card_coe B)).symm⟩
   let fib (b : Fin (2 * p)) : Finset (Fin (2 * p)) := Finset.univ.filter fun r ↦ φ r = b
-  obtain ⟨c, hc_def⟩ : ∃ c : Fin B.card → ℕ, ∀ j, c j = (fib (eB j).1).card := ⟨_, fun _ ↦ rfl⟩
+  obtain ⟨c, hc_def⟩ : ∃ c : Fin B.card → ℕ, ∀ j, c j = (fib (eB j).val).card := ⟨_, fun _ ↦ rfl⟩
   have hfib_ge2 : ∀ j : Fin B.card, 2 ≤ c j := fun j ↦ by
-    rw [hc_def]; obtain ⟨r, hr⟩ := hB_src (eB j).1 (eB j).2; rw [← hr]; exact hge2 r
+    rw [hc_def]; obtain ⟨r, hr⟩ := hB_src (eB j).val (eB j).property; rw [← hr]; exact hge2 r
   have hcard_sum : ∑ j : Fin B.card, c j = 2 * p := by
     simp_rw [hc_def]
-    rw [Fintype.sum_equiv eB (fun j ↦ (fib (eB j).1).card) (fun b : B ↦ (fib b.1).card)
+    rw [Fintype.sum_equiv eB (fun j ↦ (fib (eB j).val).card) (fun b : B ↦ (fib b.val).card)
       (fun _ ↦ rfl), Finset.sum_coe_sort B (fun b ↦ (fib b).card)]
     have h1 := Finset.sum_card_fiberwise_eq_card_filter (Finset.univ : Finset (Fin (2 * p))) B φ
     have h2 : Finset.univ.filter (fun r ↦ φ r ∈ B) = Finset.univ :=
@@ -327,22 +327,23 @@ private lemma sum_prod_of_pattern_le {ι : Type*} [Fintype ι] [DecidableEq ι] 
     rw [h2, Finset.card_univ, Fintype.card_fin] at h1
     exact h1
   have hprod_eq : ∀ t ∈ S,
-      ∏ r : Fin (2 * p), x (t r) = ∏ j : Fin B.card, x (t (eB j).1) ^ c j := by
+      ∏ r : Fin (2 * p), x (t r) = ∏ j : Fin B.card, x (t (eB j).val) ^ c j := by
     intro t ht
     have hφt : canonPattern t = φ := hS t ht
     rw [← Finset.prod_fiberwise_of_maps_to (g := φ) (t := B) (fun r _ ↦ hB_mem r),
       ← Finset.prod_coe_sort B,
-      ← Fintype.prod_equiv eB (fun j ↦ ∏ r ∈ fib (eB j).1, x (t r))
-        (fun b : B ↦ ∏ r ∈ fib b.1, x (t r)) (fun _ ↦ rfl)]
+      ← Fintype.prod_equiv eB (fun j ↦ ∏ r ∈ fib (eB j).val, x (t r))
+        (fun b : B ↦ ∏ r ∈ fib b.val, x (t r)) (fun _ ↦ rfl)]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hconst : ∀ r ∈ fib (eB j).1, x (t r) = x (t (eB j).1) := fun r hr ↦ by
-      have hrb : φ r = (eB j).1 := (Finset.mem_filter.mp hr).2
-      obtain ⟨u, hu⟩ := hB_src (eB j).1 (eB j).2
-      have hφb : φ (eB j).1 = (eB j).1 := by rw [← hu, hidemp u]
-      have htr : t r = t (eB j).1 := (canonPattern_eq_iff t r (eB j).1).mp (by rw [hφt, hrb, hφb])
+    have hconst : ∀ r ∈ fib (eB j).val, x (t r) = x (t (eB j).val) := fun r hr ↦ by
+      have hrb : φ r = (eB j).val := (Finset.mem_filter.mp hr).2
+      obtain ⟨u, hu⟩ := hB_src (eB j).val (eB j).property
+      have hφb : φ (eB j).val = (eB j).val := by rw [← hu, hidemp u]
+      have htr : t r = t (eB j).val :=
+          (canonPattern_eq_iff t r (eB j).val).mp (by rw [hφt, hrb, hφb])
       rw [htr]
     rw [Finset.prod_congr rfl hconst, Finset.prod_const, hc_def]
-  have hinj : Set.InjOn (fun (t : Fin (2 * p) → ι) (j : Fin B.card) ↦ t (eB j).1) ↑S := by
+  have hinj : Set.InjOn (fun (t : Fin (2 * p) → ι) (j : Fin B.card) ↦ t (eB j).val) ↑S := by
     intro t₁ ht₁ t₂ ht₂ heq
     have h1 : canonPattern t₁ = φ := hS t₁ ht₁
     have h2 : canonPattern t₂ = φ := hS t₂ ht₂
@@ -354,7 +355,7 @@ private lemma sum_prod_of_pattern_le {ι : Type*} [Fintype ι] [DecidableEq ι] 
     rw [Equiv.apply_symm_apply] at hval
     rw [ht1, ht2]; exact hval
   calc ∑ t ∈ S, ∏ r : Fin (2 * p), x (t r)
-      = ∑ t ∈ S, ∏ j : Fin B.card, x (t (eB j).1) ^ c j :=
+      = ∑ t ∈ S, ∏ j : Fin B.card, x (t (eB j).val) ^ c j :=
         Finset.sum_congr rfl hprod_eq
     _ ≤ ∑ g : Fin B.card → ι, ∏ j : Fin B.card, x (g j) ^ c j :=
         sum_comp_le_univ_of_injOn (g := fun g : Fin B.card → ι ↦ ∏ j : Fin B.card, x (g j) ^ c j)
@@ -466,17 +467,17 @@ theorem integral_norm_linear_sum_pow_le {Ω ι : Type*} [MeasurableSpace Ω] [Fi
     rw [integral_const_mul]; congr 1
     set S := Finset.univ.image t
     let g (i : S) (z : ℂ) : ℂ :=
-      ∏ r ∈ Finset.univ.filter (fun s ↦ t s = i.1), conjIf p r z
-    have hindS : iIndepFun (fun i : S ↦ X i.1) P := hindep.precomp Subtype.val_injective
+      ∏ r ∈ Finset.univ.filter (fun s ↦ t s = i.val), conjIf p r z
+    have hindS : iIndepFun (fun i : S ↦ X i.val) P := hindep.precomp Subtype.val_injective
     have hcomp := hindS.integral_fun_prod_comp (f := g)
-      (fun i ↦ (hlp i.1).aestronglyMeasurable.aemeasurable)
+      (fun i ↦ (hlp i.val).aestronglyMeasurable.aemeasurable)
       (fun i ↦ Finset.aestronglyMeasurable_fun_prod _ fun r _ ↦
         (continuous_conjIf p r).aestronglyMeasurable)
     have hprod_lhs : (fun ω ↦ ∏ i ∈ S, ∏ r ∈ Finset.univ.filter (fun s ↦ t s = i),
-        conjIf p r (X i ω)) = fun ω ↦ ∏ x : S, g x (X x.1 ω) :=
+        conjIf p r (X i ω)) = fun ω ↦ ∏ x : S, g x (X x.val ω) :=
       funext fun ω ↦ (Finset.prod_coe_sort S _).symm
     have hprod_rhs : (∏ i ∈ S, ∫ ω, ∏ r ∈ Finset.univ.filter (fun s ↦ t s = i),
-        conjIf p r (X i ω) ∂P) = ∏ x : S, ∫ ω, g x (X x.1 ω) ∂P :=
+        conjIf p r (X i ω) ∂P) = ∏ x : S, ∫ ω, g x (X x.val ω) ∂P :=
       (Finset.prod_coe_sort S _).symm
     rw [hprod_lhs, hprod_rhs]; exact hcomp
   have hvanish (t : Fin (2 * p) → ι)
@@ -671,12 +672,12 @@ theorem integral_norm_offDiagQuadForm_pow_le {Ω ι : Type*} [MeasurableSpace Ω
       ∫ x : ι → ℂ, ‖∑ k ∈ I, ∑ l ∈ Iᶜ, star (x k) * B k l * x l‖ ^ (2 * p) ∂Pπ ≤
         C₁ ^ 2 * (∑ k, ∑ l ∈ Finset.univ.erase k, ‖B k l‖ ^ 2) ^ p := by
     let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ ℂ) (fun k : ι ↦ k ∈ I)
-    let μ₁ : Measure ({k : ι // k ∈ I} → ℂ) := Measure.pi fun k : {k : ι // k ∈ I} ↦ μ k.1
-    let μ₂ : Measure ({l : ι // ¬ l ∈ I} → ℂ) := Measure.pi fun l : {l : ι // ¬ l ∈ I} ↦ μ l.1
+    let μ₁ : Measure ({k : ι // k ∈ I} → ℂ) := Measure.pi fun k : {k : ι // k ∈ I} ↦ μ k.val
+    let μ₂ : Measure ({l : ι // ¬ l ∈ I} → ℂ) := Measure.pi fun l : {l : ι // ¬ l ∈ I} ↦ μ l.val
     have hmpe : MeasurePreserving e Pπ (μ₁.prod μ₂) := by
       convert measurePreserving_piEquivPiSubtypeProd μ (fun k : ι ↦ k ∈ I)
     let a (y : {l : ι // ¬ l ∈ I} → ℂ) (k : {k : ι // k ∈ I}) : ℂ :=
-      ∑ l : {l : ι // ¬ l ∈ I}, B k.1 l.1 * y l
+      ∑ l : {l : ι // ¬ l ∈ I}, B k.val l.val * y l
     let F (u : ({k : ι // k ∈ I} → ℂ) × ({l : ι // ¬ l ∈ I} → ℂ)) : ℂ :=
       ∑ k : {k : ι // k ∈ I}, a u.2 k * star (u.1 k)
     have hFeq (x : ι → ℂ) :
@@ -699,18 +700,18 @@ theorem integral_norm_offDiagQuadForm_pow_le {Ω ι : Type*} [MeasurableSpace Ω
         μ₂ :=
       iIndepFun_pi (X := fun _ ↦ (id : ℂ → ℂ)) fun _ ↦ aemeasurable_id
     have heval₁ (k : {k : ι // k ∈ I}) :=
-      measurePreserving_eval (fun k : {k : ι // k ∈ I} ↦ μ k.1) k
+      measurePreserving_eval (fun k : {k : ι // k ∈ I} ↦ μ k.val) k
     have heval₂ (l : {l : ι // ¬ l ∈ I}) :=
-      measurePreserving_eval (fun l : {l : ι // ¬ l ∈ I} ↦ μ l.1) l
+      measurePreserving_eval (fun l : {l : ι // ¬ l ∈ I} ↦ μ l.val) l
     have heval₁_int (k : {k : ι // k ∈ I}) {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-        (g : ℂ → E) (hg : AEStronglyMeasurable g (μ k.1)) :
-        ∫ w : ({k : ι // k ∈ I} → ℂ), g (w k) ∂μ₁ = ∫ z : ℂ, g z ∂μ k.1 := by
+        (g : ℂ → E) (hg : AEStronglyMeasurable g (μ k.val)) :
+        ∫ w : ({k : ι // k ∈ I} → ℂ), g (w k) ∂μ₁ = ∫ z : ℂ, g z ∂μ k.val := by
       rw [← (heval₁ k).map_eq]
       exact (integral_map (measurable_pi_apply k).aemeasurable
         (by rwa [(heval₁ k).map_eq])).symm
     have heval₂_int (l : {l : ι // ¬ l ∈ I}) {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-        (g : ℂ → E) (hg : AEStronglyMeasurable g (μ l.1)) :
-        ∫ y : ({l : ι // ¬ l ∈ I} → ℂ), g (y l) ∂μ₂ = ∫ z : ℂ, g z ∂μ l.1 := by
+        (g : ℂ → E) (hg : AEStronglyMeasurable g (μ l.val)) :
+        ∫ y : ({l : ι // ¬ l ∈ I} → ℂ), g (y l) ∂μ₂ = ∫ z : ℂ, g z ∂μ l.val := by
       rw [← (heval₂ l).map_eq]
       exact (integral_map (measurable_pi_apply l).aemeasurable
         (by rwa [(heval₂ l).map_eq])).symm
@@ -720,25 +721,25 @@ theorem integral_norm_offDiagQuadForm_pow_le {Ω ι : Type*} [MeasurableSpace Ω
         (fun k ↦ by
           simp only [Complex.star_def]
           rw [integral_conj, heval₁_int k (fun z : ℂ ↦ z) aestronglyMeasurable_id,
-            hmean_μ k.1, map_zero])
-        (fun k ↦ ((hlp_μ k.1).comp_measurePreserving (heval₁ k)).star)
+            hmean_μ k.val, map_zero])
+        (fun k ↦ ((hlp_μ k.val).comp_measurePreserving (heval₁ k)).star)
         (fun k ↦ by
           simp only [norm_star]
           exact (heval₁_int k (fun z : ℂ ↦ ‖z‖ ^ (2 * p))
-            ((continuous_norm.pow (2 * p)).aestronglyMeasurable)).trans_le (hmom_μ k.1))
+            ((continuous_norm.pow (2 * p)).aestronglyMeasurable)).trans_le (hmom_μ k.val))
         (a y)
     have ha_bd (k : {k : ι // k ∈ I}) :
         ∫ y, (‖a y k‖ ^ 2) ^ p ∂μ₂ ≤
-          (C₁ ^ (1 / (p : ℝ)) * ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.1 l.1‖ ^ 2) ^ p := by
+          (C₁ ^ (1 / (p : ℝ)) * ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.val l.val‖ ^ 2) ^ p := by
       have hlin := integral_norm_linear_sum_pow_le hp hM hind₂
-        (fun l ↦ (heval₂_int l (fun z : ℂ ↦ z) aestronglyMeasurable_id).trans (hmean_μ l.1))
-        (fun l ↦ (hlp_μ l.1).comp_measurePreserving (heval₂ l))
+        (fun l ↦ (heval₂_int l (fun z : ℂ ↦ z) aestronglyMeasurable_id).trans (hmean_μ l.val))
+        (fun l ↦ (hlp_μ l.val).comp_measurePreserving (heval₂ l))
         (fun l ↦ (heval₂_int l (fun z : ℂ ↦ ‖z‖ ^ (2 * p))
-          ((continuous_norm.pow (2 * p)).aestronglyMeasurable)).trans_le (hmom_μ l.1))
-        (fun l ↦ B k.1 l.1)
+          ((continuous_norm.pow (2 * p)).aestronglyMeasurable)).trans_le (hmom_μ l.val))
+        (fun l ↦ B k.val l.val)
       have hpne : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      have hrhs : (C₁ ^ (1 / (p : ℝ)) * ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.1 l.1‖ ^ 2) ^ p =
-          C₁ * (∑ l : {l : ι // ¬ l ∈ I}, ‖B k.1 l.1‖ ^ 2) ^ p := by
+      have hrhs : (C₁ ^ (1 / (p : ℝ)) * ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.val l.val‖ ^ 2) ^ p =
+          C₁ * (∑ l : {l : ι // ¬ l ∈ I}, ‖B k.val l.val‖ ^ 2) ^ p := by
         rw [mul_pow, ← Real.rpow_natCast (C₁ ^ _), ← Real.rpow_mul hC₁_nonneg,
           one_div_mul_cancel hpne, Real.rpow_one]
       have hpow : ∀ y : {l : ι // ¬ l ∈ I} → ℂ, (‖a y k‖ ^ 2) ^ p = ‖a y k‖ ^ (2 * p) := fun y ↦ by
@@ -749,13 +750,13 @@ theorem integral_norm_offDiagQuadForm_pow_le {Ω ι : Type*} [MeasurableSpace Ω
     have ha_int (k : {k : ι // k ∈ I}) : Integrable (fun y ↦ (‖a y k‖ ^ 2) ^ p) μ₂ := by
       have hsum_lp : MemLp (fun y ↦ a y k) ((2 * p : ℕ) : ℝ≥0∞) μ₂ :=
         memLp_finsetSum Finset.univ fun l _ ↦
-          ((hlp_μ l.1).comp_measurePreserving (heval₂ l)).const_mul (B k.1 l.1)
+          ((hlp_μ l.val).comp_measurePreserving (heval₂ l)).const_mul (B k.val l.val)
       have h2p := hsum_lp.integrable_norm_pow (by omega : 2 * p ≠ 0)
       simpa only [← pow_mul, mul_comm 2 p] using h2p
     have houter := integral_sum_nonneg_pow_le_zero hp
       (s := (Finset.univ : Finset {k : ι // k ∈ I}))
       (f := fun k y ↦ ‖a y k‖ ^ 2)
-      (B := fun k ↦ C₁ ^ (1 / (p : ℝ)) * ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.1 l.1‖ ^ 2)
+      (B := fun k ↦ C₁ ^ (1 / (p : ℝ)) * ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.val l.val‖ ^ 2)
       (fun _ _ _ ↦ sq_nonneg _)
       (fun k _ ↦ ((ha_meas k).norm.pow_const 2).aestronglyMeasurable)
       (fun k _ ↦ ha_int k)
@@ -771,7 +772,7 @@ theorem integral_norm_offDiagQuadForm_pow_le {Ω ι : Type*} [MeasurableSpace Ω
       refine (integrable_prod_iff' hF_meas.aestronglyMeasurable).mpr ⟨ae_of_all _ fun y ↦ ?_, ?_⟩
       · have hlp1 : MemLp (fun w ↦ F (w, y)) ((2 * p : ℕ) : ℝ≥0∞) μ₁ :=
           memLp_finsetSum Finset.univ fun k _ ↦
-            (((hlp_μ k.1).comp_measurePreserving (heval₁ k)).star).const_mul (a y k)
+            (((hlp_μ k.val).comp_measurePreserving (heval₁ k)).star).const_mul (a y k)
         exact hlp1.integrable_norm_pow (by omega : 2 * p ≠ 0)
       · have hsm : StronglyMeasurable
             (Function.uncurry fun (w : {k : ι // k ∈ I} → ℂ) (y : {l : ι // ¬ l ∈ I} → ℂ) ↦
@@ -791,15 +792,15 @@ theorem integral_norm_offDiagQuadForm_pow_le {Ω ι : Type*} [MeasurableSpace Ω
         integral_mono hF_prod_int.swap.integral_prod_left (houter.1.const_mul C₁) hinner
       have hpne : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       have h2 : (∑ k : {k : ι // k ∈ I},
-            C₁ ^ (1 / (p : ℝ)) * ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.1 l.1‖ ^ 2) ^ p =
-          C₁ * (∑ k : {k : ι // k ∈ I}, ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.1 l.1‖ ^ 2) ^ p := by
+            C₁ ^ (1 / (p : ℝ)) * ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.val l.val‖ ^ 2) ^ p =
+          C₁ * (∑ k : {k : ι // k ∈ I}, ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.val l.val‖ ^ 2) ^ p := by
         rw [← Finset.mul_sum, mul_pow, ← Real.rpow_natCast (C₁ ^ _), ← Real.rpow_mul hC₁_nonneg,
           one_div_mul_cancel hpne, Real.rpow_one]
-      have hsum_sub : (∑ k : {k : ι // k ∈ I}, ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.1 l.1‖ ^ 2) ≤
+      have hsum_sub : (∑ k : {k : ι // k ∈ I}, ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.val l.val‖ ^ 2) ≤
           ∑ k, ∑ l ∈ Finset.univ.erase k, ‖B k l‖ ^ 2 := by
-        calc (∑ k : {k : ι // k ∈ I}, ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.1 l.1‖ ^ 2)
-            = ∑ k ∈ I, ∑ l : {l : ι // ¬ l ∈ I}, ‖B k l.1‖ ^ 2 :=
-              Finset.sum_coe_sort I (fun k ↦ ∑ l : {l : ι // ¬ l ∈ I}, ‖B k l.1‖ ^ 2)
+        calc (∑ k : {k : ι // k ∈ I}, ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.val l.val‖ ^ 2)
+            = ∑ k ∈ I, ∑ l : {l : ι // ¬ l ∈ I}, ‖B k l.val‖ ^ 2 :=
+              Finset.sum_coe_sort I (fun k ↦ ∑ l : {l : ι // ¬ l ∈ I}, ‖B k l.val‖ ^ 2)
           _ ≤ ∑ k ∈ I, ∑ l ∈ Finset.univ.erase k, ‖B k l‖ ^ 2 := Finset.sum_le_sum fun k hk ↦ by
               have hsub : (Finset.univ : Finset {l : ι // ¬ l ∈ I}).map
                   ⟨Subtype.val, Subtype.val_injective⟩ ⊆ Finset.univ.erase k := fun l hl ↦ by
@@ -815,7 +816,8 @@ theorem integral_norm_offDiagQuadForm_pow_le {Ω ι : Type*} [MeasurableSpace Ω
       calc ∫ y, ∫ w, ‖F (w, y)‖ ^ (2 * p) ∂μ₁ ∂μ₂
           ≤ C₁ * ∫ y, (∑ k : {k : ι // k ∈ I}, ‖a y k‖ ^ 2) ^ p ∂μ₂ := by
             rwa [integral_const_mul] at h1
-        _ ≤ C₁ * (C₁ * (∑ k : {k : ι // k ∈ I}, ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.1 l.1‖ ^ 2) ^ p) :=
+        _ ≤ C₁ * (C₁ * (∑ k : {k : ι // k ∈ I}, ∑ l : {l : ι // ¬ l ∈ I}, ‖B k.val l.val‖ ^ 2) ^
+            p) :=
             mul_le_mul_of_nonneg_left (h2 ▸ houter.2) hC₁_nonneg
         _ ≤ C₁ ^ 2 * (∑ k, ∑ l ∈ Finset.univ.erase k, ‖B k l‖ ^ 2) ^ p := by
             rw [← mul_assoc, ← sq]

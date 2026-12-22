@@ -39,6 +39,11 @@ irreducible modules over products of Lie algebras over an algebraically closed f
   and classification.
 * `LieModule.isIrreducible_pi_trichotomy`, `LieModule.isTrivial_or_existsUnique_isIrreducible_pi`:
   trichotomy and at-most-one-nontrivial dichotomy over finite products.
+
+## References
+
+* Arezoo Zohrabi, Pasha Zusmanovich, *A $\delta$-first Whitehead Lemma*, arXiv:2211.06645 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -562,13 +567,13 @@ private theorem coordRightEquiv_lie_left {ι : Type*} [DecidableEq ι] (b : Modu
     (x₁ : L₁) (t : ExtTensor K V₁ V₂) (i : ι) :
     coordRightEquiv b ⁅((x₁, (0 : L₂)) : L₁ × L₂), t⁆ i = ⁅x₁, coordRightEquiv b t i⁆ :=
   ExtTensor.induction_on t (by simp) (fun _ _ ↦ by simp [coordRightEquiv_extTmul, lie_smul])
-    (fun _ _ ha hc ↦ by simp [lie_add, map_add, Finsupp.add_apply, ha, hc])
+    (fun _ _ ha hc ↦ by simp [lie_add, map_add, add_apply, ha, hc])
 
 private theorem coordLeftEquiv_lie_right {κ : Type*} [DecidableEq κ] (b : Module.Basis κ K V₁)
     (x₂ : L₂) (t : ExtTensor K V₁ V₂) (j : κ) :
     coordLeftEquiv b ⁅(((0 : L₁), x₂) : L₁ × L₂), t⁆ j = ⁅x₂, coordLeftEquiv b t j⁆ :=
   ExtTensor.induction_on t (by simp) (fun _ _ ↦ by simp [coordLeftEquiv_extTmul, lie_smul])
-    (fun _ _ ha hc ↦ by simp [lie_add, map_add, Finsupp.add_apply, ha, hc])
+    (fun _ _ ha hc ↦ by simp [lie_add, map_add, add_apply, ha, hc])
 
 /-- Over a field, `ExtTensor.map` preserves injectivity. -/
 theorem map_injective {W₁ W₂ : Type*}
@@ -579,7 +584,8 @@ theorem map_injective {W₁ W₂ : Type*}
     Function.Injective (map f₁ f₂) := by
   have hlin := map_toLinearMap f₁ f₂; intro t₁ t₂ hEq
   have h1 := LinearMap.congr_fun hlin t₁; have h2 := LinearMap.congr_fun hlin t₂
-  simp only [LieModuleHom.coe_toLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe] at h1 h2
+  simp only [LieModuleHom.coe_toLinearMap, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap] at h1 h2
   have hinj := TensorProduct.map_injective_of_flat_flat
     (f₁ : V₁ →ₗ[K] W₁) (f₂ : V₂ →ₗ[K] W₂) hf₁ hf₂
   exact (equivTensorProduct K V₁ V₂).injective
@@ -597,7 +603,7 @@ theorem maxTrivSubmodule_eq_range :
     have hc_inv : ∀ i, c i ∈ maxTrivSubmodule K L₁ V₁ := fun i ↦
       (mem_maxTrivSubmodule K L₁ V₁ _).mpr fun x₁ ↦ by
         rw [← coordRightEquiv_lie_left (L₂ := L₂) b₂ x₁ t i, ht (x₁, 0), map_zero,
-          Finsupp.zero_apply]
+          zero_apply]
     let t₁ : ExtTensor K (maxTrivSubmodule K L₁ V₁) V₂ :=
       ∑ i ∈ c.support, extTmul K ⟨c i, hc_inv i⟩ (b₂ i)
     have ht₁ : map (maxTrivSubmodule K L₁ V₁).incl (LieModuleHom.id : V₂ →ₗ⁅K,L₂⁆ V₂) t₁ = t := by
@@ -613,7 +619,7 @@ theorem maxTrivSubmodule_eq_range :
     have hd_inv : ∀ j, d j ∈ maxTrivSubmodule K L₂ V₂ := fun j ↦
       (mem_maxTrivSubmodule K L₂ V₂ _).mpr fun x₂ ↦ by
         rw [← coordLeftEquiv_lie_right (L₁ := L₁) b₁ x₂ t₁ j, ht₁_right x₂, map_zero,
-          Finsupp.zero_apply]
+          zero_apply]
     let t₀ : ExtTensor K (maxTrivSubmodule K L₁ V₁) (maxTrivSubmodule K L₂ V₂) :=
       ∑ j ∈ d.support, extTmul K (b₁ j) ⟨d j, hd_inv j⟩
     refine ⟨t₀, ?_⟩
@@ -630,8 +636,9 @@ theorem maxTrivSubmodule_eq_range :
   · rintro _ ⟨t₀, rfl⟩; rw [mem_maxTrivSubmodule]; intro x
     exact ExtTensor.induction_on t₀ (by simp) (fun v₁ v₂ ↦ by
       simp only [map_extTmul, LieSubmodule.incl_apply, lie_extTmul,
-        (mem_maxTrivSubmodule K L₁ V₁ v₁).mp v₁.2 x.1,
-        (mem_maxTrivSubmodule K L₂ V₂ v₂).mp v₂.2 x.2, map_zero, LinearMap.zero_apply, add_zero])
+        (mem_maxTrivSubmodule K L₁ V₁ v₁).mp v₁.property x.1,
+        (mem_maxTrivSubmodule K L₂ V₂ v₂).mp v₂.property x.2, map_zero, LinearMap.zero_apply,
+            add_zero])
       (fun _ _ ha hb ↦ by simp only [map_add, lie_add, ha, hb, add_zero])
 
 private def maxTrivHom :
@@ -653,13 +660,13 @@ external tensor product of the factor invariant submodules. -/
 noncomputable def maxTrivEquiv :
     ExtTensor K (maxTrivSubmodule K L₁ V₁) (maxTrivSubmodule K L₂ V₂) ≃ₗ⁅K,L₁ × L₂⁆
       maxTrivSubmodule K (L₁ × L₂) (ExtTensor K V₁ V₂) :=
-  TauCeti.LieModuleEquiv.ofBijective maxTrivHom maxTrivHom_bijective
+  LieModuleEquiv.ofBijective maxTrivHom maxTrivHom_bijective
 
 @[simp, grind =] theorem coe_maxTrivEquiv_extTmul
     (v₁ : maxTrivSubmodule K L₁ V₁) (v₂ : maxTrivSubmodule K L₂ V₂) :
     (maxTrivEquiv (K := K) (L₁ := L₁) (L₂ := L₂) (extTmul K v₁ v₂) : ExtTensor K V₁ V₂) =
       extTmul K (v₁ : V₁) (v₂ : V₂) :=
-  (congrArg Subtype.val (TauCeti.LieModuleEquiv.ofBijective_apply
+  (congrArg Subtype.val (LieModuleEquiv.ofBijective_apply
     (maxTrivHom (K := K) (L₁ := L₁) (L₂ := L₂) (V₁ := V₁) (V₂ := V₂))
     maxTrivHom_bijective (extTmul K v₁ v₂))).trans (map_extTmul _ _ v₁ v₂)
 
@@ -709,7 +716,7 @@ theorem isIrreducible_left_of_isIrreducible [IsIrreducible K (L₁ × L₂) (Ext
   have hψ_mem : ∀ t : ExtTensor K N V₂, ψ (ι t) ∈ N := fun t ↦
     ExtTensor.induction_on t (by simp) (fun n _ ↦ by
       simp only [ι, map_extTmul, LieSubmodule.incl_apply, LieModuleHom.id_apply, ψ, lift_extTmul,
-        LinearMap.mk₂_apply]; exact N.smul_mem _ n.2)
+        LinearMap.mk₂_apply]; exact N.smul_mem _ n.property)
       (fun _ _ ha hb ↦ by simp only [map_add]; exact N.add_mem ha hb)
   refine eq_top_iff.mpr fun v₁ _ ↦ ?_
   obtain ⟨t, ht⟩ : extTmul K v₁ v₂₀ ∈ ι.range := hrange ▸ LieSubmodule.mem_top _
@@ -951,7 +958,7 @@ theorem linearIndependent_apply_sum_eq_zero {W : Type w₁} {U : Type w₂}
     have hΦ_surj : Function.Surjective Φ := by
       rw [← LinearMap.range_eq_top, eq_top_iff]; intro s _
       have hs : (s : U) ∈ ⨆ j : Fin n, (f' j).range.toSubmodule := by
-        rw [← LieSubmodule.iSup_toSubmodule]; exact s.2
+        rw [← LieSubmodule.iSup_toSubmodule]; exact s.property
       obtain ⟨x, hx⟩ : ∃ x : Fin n → W, (Φ x : U) = s := by
         refine Submodule.iSup_induction (fun j : Fin n ↦ (f' j).range.toSubmodule)
           (motive := fun u ↦ ∃ x : Fin n → W, (Φ x : U) = u) hs ?_ ⟨0, by simp⟩
@@ -1033,14 +1040,14 @@ theorem prodEval_injective {W : Type w₁} {V : Type w₂}
     (Pullback.equiv (LieHom.inl K L₁ L₂)).injective (by simpa [map_sum] using hsum_V)
   let eqv : Fin c.support.card ≃ c.support := c.support.equivFin.symm
   let f : Fin c.support.card → (W →ₗ⁅K,L₁⁆ Pullback (LieHom.inl K L₁ L₂) V) :=
-    fun k ↦ ProdIntertwiner.equiv K L₁ L₂ W V (b (eqv k).1)
+    fun k ↦ ProdIntertwiner.equiv K L₁ L₂ W V (b (eqv k).val)
   have hf : LinearIndependent K f :=
     (ProdIntertwiner.equiv K L₁ L₂ W V).toLinearMap.linearIndependent_iff_of_injOn
       (ProdIntertwiner.equiv K L₁ L₂ W V).injective.injOn |>.mpr
-      (b.linearIndependent.comp (fun k ↦ (eqv k).1) (Subtype.val_injective.comp eqv.injective))
-  have hsum_fin : ∑ k : Fin c.support.card, f k (c (eqv k).1) = 0 := by
+      (b.linearIndependent.comp (fun k ↦ (eqv k).val) (Subtype.val_injective.comp eqv.injective))
+  have hsum_fin : ∑ k : Fin c.support.card, f k (c (eqv k).val) = 0 := by
     rw [Fintype.sum_equiv eqv _ (fun i : c.support ↦
-          ProdIntertwiner.equiv K L₁ L₂ W V (b i.1) (c i.1)) (fun _ ↦ rfl),
+          ProdIntertwiner.equiv K L₁ L₂ W V (b i.val) (c i.val)) (fun _ ↦ rfl),
         Finset.sum_coe_sort c.support (fun i ↦ ProdIntertwiner.equiv K L₁ L₂ W V (b i) (c i))]
     exact hsum
   have hc0 := linearIndependent_apply_sum_eq_zero hf hsum_fin
@@ -1077,7 +1084,7 @@ theorem exists_extTensor_equiv_of_isIrreducible {V : Type w}
       exact hw₀ (Subtype.ext <|
         (Pullback.equiv (LieHom.inl K L₁ L₂)).injective (by simpa using hmem))
   let e : ExtTensor K W M ≃ₗ⁅K,L₁ × L₂⁆ V :=
-    TauCeti.LieModuleEquiv.ofBijective ev ⟨prodEval_injective, hev_surj⟩
+    LieModuleEquiv.ofBijective ev ⟨prodEval_injective, hev_surj⟩
   have _ : IsIrreducible K (L₁ × L₂) (ExtTensor K W M) := isIrreducible_of_lieModuleEquiv e
   have hIrrM : IsIrreducible K L₂ M :=
     ExtTensor.isIrreducible_right_of_isIrreducible (K := K) (L₁ := L₁) (L₂ := L₂) (V₁ := W)
@@ -1120,7 +1127,7 @@ theorem ExtTensor.isIrreducible {V₁ : Type w₁} {V₂ : Type w₂}
     exact hincl_ne ((coordRightEquiv b₂).injective (Finsupp.ext fun j ↦ by simpa [π] using h j))
   have hπ₀_bij : Function.Bijective (π j₀) := TauCeti.LieModule.bijective_of_ne_zero
     fun h0 ↦ hj₀ (by simpa using LieModuleHom.congr_fun h0 w₀)
-  let e₀ : W ≃ₗ⁅K,L₁⁆ V₁ := TauCeti.LieModuleEquiv.ofBijective (π j₀) hπ₀_bij
+  let e₀ : W ≃ₗ⁅K,L₁⁆ V₁ := LieModuleEquiv.ofBijective (π j₀) hπ₀_bij
   choose c hc using fun j ↦
     TauCeti.exists_forall_apply_eq_smul K L₁ V₁ ((π j).comp (e₀.symm : V₁ →ₗ⁅K,L₁⁆ W))
   let v₂₀ : V₂ := ∑ j, c j • b₂ j
@@ -1129,17 +1136,17 @@ theorem ExtTensor.isIrreducible {V₁ : Type w₁} {V₂ : Type w₂}
     obtain ⟨v₁, hv₁⟩ := exists_ne (0 : V₁); have h1 := hc j₀ v₁
     have h2 : ((π j₀).comp (e₀.symm : V₁ →ₗ⁅K,L₁⁆ W)) v₁ = v₁ := by
       change π j₀ (e₀.symm v₁) = v₁
-      rw [← TauCeti.LieModuleEquiv.ofBijective_apply (π j₀) hπ₀_bij (e₀.symm v₁)]
+      rw [← LieModuleEquiv.ofBijective_apply (π j₀) hπ₀_bij (e₀.symm v₁)]
       exact e₀.apply_symm_apply v₁
     rw [h2] at h1; exact smul_left_injective K hv₁ (h1.symm.trans (one_smul K v₁).symm)
   have hv₂₀_ne : v₂₀ ≠ 0 := fun h0 ↦
-    one_ne_zero (hc₀.symm.trans (by rw [← hrepr j₀, h0, map_zero, Finsupp.zero_apply]))
+    one_ne_zero (hc₀.symm.trans (by rw [← hrepr j₀, h0, map_zero, zero_apply]))
   have hall_v₁ : ∀ v₁ : V₁, extTmul K v₁ v₂₀ ∈ N := fun v₁ ↦ by
     have ht_eq : Pullback.equiv (LieHom.inl K L₁ L₂) (inclN (e₀.symm v₁)) = extTmul K v₁ v₂₀ := by
       apply (coordRightEquiv b₂).injective; ext j
       rw [show coordRightEquiv b₂ (Pullback.equiv (LieHom.inl K L₁ L₂) (inclN (e₀.symm v₁))) j =
             c j • v₁ from hc j v₁, coordRightEquiv_extTmul, hrepr j]
-    exact ht_eq ▸ (Pullback.equiv (LieHom.inl K L₁ L₂) (W.incl (e₀.symm v₁))).2
+    exact ht_eq ▸ (Pullback.equiv (LieHom.inl K L₁ L₂) (W.incl (e₀.symm v₁))).property
   let Q : LieSubmodule K L₂ V₂ :=
     { carrier := {v₂ | ∀ v₁ : V₁, extTmul K v₁ v₂ ∈ N}
       zero_mem' := fun _ ↦ by simp
@@ -1301,7 +1308,7 @@ theorem isIrreducible {K : Type u} [Field K] [IsAlgClosed K] :
     let c : K := (equivZero V t).down * ((equivZero V (n : IterExtTensor K V)).down)⁻¹
     have ht : t = c • (n : IterExtTensor K V) := (equivZero V).injective <|
       ULift.ext (by simp [c, mul_assoc, inv_mul_cancel₀ hn0])
-    exact ht ▸ N.smul_mem c n.2
+    exact ht ▸ N.smul_mem c n.property
   | m + 1, L, _, _, V, _, _, _, _, _, _ => by
     have _ : IsIrreducible K (∀ i : Fin m, L i.succ)
         (IterExtTensor K (fun i : Fin m ↦ V i.succ)) := isIrreducible (fun i : Fin m ↦ V i.succ)

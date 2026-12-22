@@ -16,9 +16,9 @@ bounded directional width along a unit vector $e$, via orthogonal Cavalieri slic
 
 ## Main declarations & source correspondence
 Spec:.
-- Lemma (`\label{lem:mt-gautschi-gamma-ratio}`): `gamma_ratio_sq_le`, `gamma_div_gamma_le_sqrt`,
+- Lemma: `gamma_ratio_sq_le`, `gamma_div_gamma_le_sqrt`,
   `gamma_ratio_sq_zero_gt`.
-- Theorem (`\label{thm:mt-ball-directional-width}`):
+- Theorem:
   `volume_real_orthogonal_ball_div_volume_real_ball`,
   `volume_real_orthogonal_ball_div_volume_real_ball_le`,
   `volume_real_orthogonal_closedBall_div_volume_real_closedBall`,
@@ -36,7 +36,7 @@ Spec:.
   `euclideanSpace_cond_volume_ball_real_le_of_directional_width`,
   `measureReal_preimage_le_of_map_eq_cond_ball`,
   `measureReal_preimage_le_of_map_eq_cond_closedBall`.
-- Remark (`\label{rem:mt-ball-directional-width-witnesses}`): `thin_slab_real_witness`,
+- Remark: `thin_slab_real_witness`,
   `thin_slab_euclidean_one_witness`, `whole_ball_width_sharpness_witness`.
 -/
 

@@ -922,7 +922,7 @@ theorem exists_qf_weierstrass_step {m : ℕ} (ih : HasCubeElim m)
         exact h1 _ (List.get_mem _ _)
       · rw [evalAn_aeval_mvPolynomial hW_an (c.2.get i) M huz]
         exact h2 _ (List.get_mem _ _)
-  choose ψ_of hψ_of_qf hψ_of_iff using fun c : {x // x ∈ clauses} ↦ hclause_qf c.1 c.2
+  choose ψ_of hψ_of_qf hψ_of_iff using fun c : {x // x ∈ clauses} ↦ hclause_qf c.val c.property
   let ψ : anDivInvLang.Formula (Fin N) :=
     BoundedFormula.listSup (clauses.attach.map ψ_of)
   have hψ_qf : ψ.IsQF := isQF_listSup fun φ hφ ↦ by

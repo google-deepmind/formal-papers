@@ -49,6 +49,11 @@ Freudenthal's spectral approximation theorem (`freudenthalStep`) in Dedekind com
   `VectorLattice.inf_nsmul_le_freudenthalStep_add`, `VectorLattice.freudenthalStep_isStep`,
   `VectorLattice.abs_sub_freudenthalStep_le`, `VectorLattice.isLUB_freudenthalStep`,
   `VectorLattice.orderTendsto_freudenthalStep`, `VectorLattice.orderTendsto_freudenthal`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -257,7 +262,7 @@ class IsWeakOrderUnit {E : Type*} [AddCommGroup E] [Lattice E] (e : E) : Prop wh
 
 lemma isWeakOrderUnit_def {E : Type*} [AddCommGroup E] [Lattice E] (e : E) :
     IsWeakOrderUnit e ↔ 0 ≤ e ∧ ∀ ⦃x : E⦄, |x| ⊓ e = 0 → x = 0 :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.nonneg, h.eq_zero_of_inf_abs_eq_zero⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 @[simp, grind =]
 lemma isWeakOrderUnit_iff {E : Type*} [AddCommGroup E] [Lattice E] {e : E} :

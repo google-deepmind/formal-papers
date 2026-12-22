@@ -15,7 +15,11 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Complex.LeviForm
+import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Analysis.Complex.LeviForm.Laplacian
+import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.Analysis.Complex.LeviForm.RealTrace
 import TauCeti.Analysis.Convex.Caratheodory
 
 /-!
@@ -53,6 +57,11 @@ non-vacuity and sharpness witnesses.
 * `Complex.isPlurisubharmonicOn_log_norm_sq_sub_one`,
   `Complex.not_isPlurisubharmonicOn_sq_norm_sq_sub_one`: non-vacuity pullback witness and sharpness
   witness showing coordinatewise monotonicity cannot be omitted in convex composition.
+
+## References
+
+* Zbigniew Slodkowski, *Compact pseudoconcave sets*, arXiv:2211.05887 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -451,7 +460,7 @@ private lemma le_circleAverage_on_open_of_usc_bddBelow {d : ℕ} {Ω : Set (Fin 
   have hγ_meas : Measurable fun θ : ℝ ↦ v (z + circleMap 0 1 θ • w) := by
     let γ : ℝ → Ω := fun θ ↦ ⟨z + circleMap 0 1 θ • w, hD (circleMap_mem_disc_image z w θ)⟩
     have hγ : Continuous γ := Continuous.subtype_mk (by fun_prop) _
-    exact ((upperSemicontinuousOn_iff_restrict.2 hv_usc).comp hγ).measurable
+    exact ((upperSemicontinuous_restrict_iff.2 hv_usc).comp hγ).measurable
   have hv_int : Integrable (fun θ : ℝ ↦ v (z + circleMap 0 1 θ • w)) ν :=
     (integrable_const (μ := ν) (c := max B 0)).mono' hγ_meas.aestronglyMeasurable
       (ae_restrict_of_forall_mem measurableSet_Ioc fun θ _ ↦
@@ -971,7 +980,7 @@ private lemma isPlurisubharmonicOn_comp_differentiableOn_of_bddBelow
     let γU : ℝ → U := fun θ ↦ ⟨γ (circleMap 0 1 θ), hγ_maps (hD_S
       (sphere_subset_closedBall (circleMap_mem_sphere 0 zero_le_one θ)))⟩
     have hγU : Continuous γU := Continuous.subtype_mk hγ_circle_cont _
-    exact ((upperSemicontinuousOn_iff_restrict.2 hv_usc).comp hγU).measurable
+    exact ((upperSemicontinuous_restrict_iff.2 hv_usc).comp hγU).measurable
   have hres := deficit_lintegral_le_of_tendsto_of_bdd hf_seq_cont hf_seq_ub (le_max_right B _)
     hf_seq_avg hg₀_le_f₀ htend hg_meas fun θ hθ ↦ by
       simpa [g, γ] using hM θ hθ

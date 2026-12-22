@@ -82,13 +82,13 @@ private lemma exists_open_isPath_of_mem_bondConnEvent {V : Type*} {G : SimpleGra
   rcases hω with ⟨w₀⟩
   let w₁ : G.Walk u v := w₀.mapLe (G.bondOpenGraph_le ω)
   have hw₁ := pathOpenEvent_of_bondOpenGraph_walk w₀
-  exact ⟨(w₁.toPath : G.Walk u v), w₁.toPath.2,
+  exact ⟨(w₁.toPath : G.Walk u v), w₁.toPath.property,
     fun e he ↦ hw₁ e (w₁.edges_toPath_subset_edges he)⟩
 
 private lemma exists_first_exit_walk {V : Type*} {G : SimpleGraph V} {S : Set V} :
     ∀ {u v : V} (p : G.Walk u v), u ∈ S → v ∉ S →
-      ∃ (x : S) (y : (Sᶜ : Set V)) (hxy : G.Adj x.1 y.1)
-        (p₁ : G.Walk u x.1) (p₂ : G.Walk y.1 v),
+      ∃ (x : S) (y : (Sᶜ : Set V)) (hxy : G.Adj x.val y.val)
+        (p₁ : G.Walk u x.val) (p₂ : G.Walk y.val v),
         (∀ z ∈ p₁.support, z ∈ S) ∧ p = p₁.append (Walk.cons hxy p₂)
   | _, _, .nil, hu, hv => False.elim (hv hu)
   | u, _, @Walk.cons _ _ _ w _ h q, hu, hv => by
@@ -109,25 +109,25 @@ theorem bondTwoPoint_le_mul_tsum_induce {V : Type*} [Finite V] (G : SimpleGraph 
     (p : unitInterval) (S : Set V) {u v : V} (hu : u ∈ S) (hv : v ∉ S) :
     G.bondTwoPoint p u v ≤
       (p : ℝ) * ∑' x : S, ∑' y : (Sᶜ : Set V),
-        @ite ℝ (G.Adj x.1 y.1) (Classical.propDecidable _)
-          ((G.induce S).bondTwoPoint p ⟨u, hu⟩ x * G.bondTwoPoint p y.1 v) 0 := by
+        @ite ℝ (G.Adj x.val y.val) (Classical.propDecidable _)
+          ((G.induce S).bondTwoPoint p ⟨u, hu⟩ x * G.bondTwoPoint p y.val v) 0 := by
   classical
   let _ : Fintype V := Fintype.ofFinite V; let _ : Fintype S := Fintype.ofFinite S
   let _ : Fintype (Sᶜ : Set V) := Fintype.ofFinite (Sᶜ : Set V)
   let g : (G.induce S).edgeSet ↪ G.edgeSet := (Embedding.induce S).mapEdgeSet
   let A : S → Set (G.edgeSet → Bool) := fun x ↦
     {η | (fun e ↦ η (g e)) ∈ (G.induce S).bondConnEvent ⟨u, hu⟩ x}
-  let B : ∀ (x : S) (y : (Sᶜ : Set V)), G.Adj x.1 y.1 → Set (G.edgeSet → Bool) :=
-    fun x y hxy ↦ {η | η ⟨s(x.1, y.1), G.mem_edgeSet.mpr hxy⟩ = true}
-  let C : (Sᶜ : Set V) → Set (G.edgeSet → Bool) := fun y ↦ G.bondConnEvent y.1 v
+  let B : ∀ (x : S) (y : (Sᶜ : Set V)), G.Adj x.val y.val → Set (G.edgeSet → Bool) :=
+    fun x y hxy ↦ {η | η ⟨s(x.val, y.val), G.mem_edgeSet.mpr hxy⟩ = true}
+  let C : (Sᶜ : Set V) → Set (G.edgeSet → Bool) := fun y ↦ G.bondConnEvent y.val v
   have hA_up : ∀ x : S, IsUpperSet (A x) := fun x _ _ hle hη ↦
     (G.induce S).isUpperSet_bondConnEvent ⟨u, hu⟩ x (fun _ ↦ hle _) hη
-  have hB_up : ∀ (x : S) (y : (Sᶜ : Set V)) (hxy : G.Adj x.1 y.1), IsUpperSet (B x y hxy) :=
+  have hB_up : ∀ (x : S) (y : (Sᶜ : Set V)) (hxy : G.Adj x.val y.val), IsUpperSet (B x y hxy) :=
     fun _ _ _ _ _ hle hη ↦ Bool.le_iff_imp.mp (hle _) hη
-  have hC_up : ∀ y : (Sᶜ : Set V), IsUpperSet (C y) := fun y ↦ G.isUpperSet_bondConnEvent y.1 v
+  have hC_up : ∀ y : (Sᶜ : Set V), IsUpperSet (C y) := fun y ↦ G.isUpperSet_bondConnEvent y.val v
   have hcover : G.bondConnEvent u v ⊆ ⋃ x ∈ (Finset.univ : Finset S),
       ⋃ y ∈ (Finset.univ : Finset (Sᶜ : Set V)),
-        if hxy : G.Adj x.1 y.1 then disjointOccur (disjointOccur (A x) (B x y hxy)) (C y)
+        if hxy : G.Adj x.val y.val then disjointOccur (disjointOccur (A x) (B x y hxy)) (C y)
         else ∅ := by
     intro ω hω
     obtain ⟨w, hw_path, hw_open⟩ := exists_open_isPath_of_mem_bondConnEvent hω
@@ -136,24 +136,24 @@ theorem bondTwoPoint_le_mul_tsum_induce {V : Type*} [Finite V] (G : SimpleGraph 
     rw [Walk.edges_append, Walk.edges_cons, List.nodup_append] at hnodup
     rcases hnodup with ⟨_, hcons_nd, hdisj₁⟩
     rcases List.nodup_cons.mp hcons_nd with ⟨hnot₂, _⟩
-    let e₀ : G.edgeSet := ⟨s(x.1, y.1), G.mem_edgeSet.mpr hxy⟩
-    let K₁ : Set G.edgeSet := {e | e.1 ∈ p₁.edges}
-    let K₂ : Set G.edgeSet := {e₀}; let K₃ : Set G.edgeSet := {e | e.1 ∈ p₂.edges}
+    let e₀ : G.edgeSet := ⟨s(x.val, y.val), G.mem_edgeSet.mpr hxy⟩
+    let K₁ : Set G.edgeSet := {e | e.val ∈ p₁.edges}
+    let K₂ : Set G.edgeSet := {e₀}; let K₃ : Set G.edgeSet := {e | e.val ∈ p₂.edges}
     have hK₁_ω : K₁ ⊆ openCoords ω := fun e he ↦
-      (hw_open e.1 (Walk.edges_append p₁ _ ▸ List.mem_append_left _ he)).2
+      (hw_open e.val (Walk.edges_append p₁ _ ▸ List.mem_append_left _ he)).2
     have hK₂_ω : K₂ ⊆ openCoords ω := fun e he ↦ by
       rw [Set.mem_singleton_iff.mp he]
-      exact (hw_open s(x.1, y.1)
+      exact (hw_open s(x.val, y.val)
         (Walk.edges_append p₁ _ ▸ List.mem_append_right _ List.mem_cons_self)).2
     have hK₃_ω : K₃ ⊆ openCoords ω := fun e he ↦
-      (hw_open e.1
+      (hw_open e.val
         (Walk.edges_append p₁ _ ▸ List.mem_append_right _ (List.mem_cons_of_mem _ he))).2
     have hd₁₂ : Disjoint K₁ K₂ := Set.disjoint_left.mpr fun e he₁ he₂ ↦
-      hdisj₁ e.1 he₁ s(x.1, y.1) List.mem_cons_self (congrArg Subtype.val he₂)
+      hdisj₁ e.val he₁ s(x.val, y.val) List.mem_cons_self (congrArg Subtype.val he₂)
     have hd₁₃ : Disjoint K₁ K₃ := Set.disjoint_left.mpr fun e he₁ he₃ ↦
-      hdisj₁ e.1 he₁ e.1 (List.mem_cons_of_mem _ he₃) rfl
+      hdisj₁ e.val he₁ e.val (List.mem_cons_of_mem _ he₃) rfl
     have hd₂₃ : Disjoint K₂ K₃ := Set.disjoint_left.mpr fun e he₂ he₃ ↦ by
-      have he_eq : e.1 = s(x.1, y.1) := congrArg Subtype.val (Set.mem_singleton_iff.mp he₂)
+      have he_eq : e.val = s(x.val, y.val) := congrArg Subtype.val (Set.mem_singleton_iff.mp he₂)
       exact hnot₂ (he_eq ▸ he₃)
     have hmem₁ : indicatorConfig K₁ ∈ A x := by
       let q₁ := p₁.induce S hp₁S
@@ -183,14 +183,14 @@ theorem bondTwoPoint_le_mul_tsum_induce {V : Type*} [Finite V] (G : SimpleGraph 
   refine (measureReal_mono hcover (measure_ne_top _ _)).trans ?_
   refine (measureReal_biUnion_finset_le _ _).trans (Finset.sum_le_sum fun x _ ↦ ?_)
   refine (measureReal_biUnion_finset_le _ _).trans (Finset.sum_le_sum fun y _ ↦ ?_)
-  by_cases hxy : G.Adj x.1 y.1
+  by_cases hxy : G.Adj x.val y.val
   · simp only [hxy, ↓reduceDIte, ↓reduceIte]
     have hbk := bernoulliHomMeasure_real_disjointOccur_three_le p
       (hA_up x) (hB_up x y hxy) (hC_up y)
     simp only [← bondMeasure_def] at hbk
     rw [hprobA x, show (G.bondMeasure p).real (B x y hxy) = (p : ℝ) by
       rw [bondMeasure_def, bernoulliHomMeasure_def]; exact bernoulliProdMeasure_real_eval_true _ _,
-      show (G.bondMeasure p).real (C y) = G.bondTwoPoint p y.1 v from rfl] at hbk
+      show (G.bondMeasure p).real (C y) = G.bondTwoPoint p y.val v from rfl] at hbk
     linarith
   · simp [hxy]
 
@@ -199,22 +199,22 @@ theorem bondTwoPoint_le_mul_sum_induce {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (p : unitInterval) (S : Finset V) {u v : V}
     (hu : u ∈ S) (hv : v ∉ S) :
     G.bondTwoPoint p u v ≤
-      (p : ℝ) * ∑ x ∈ S.attach, ∑ y ∈ (Finset.univ \ S).filter (G.Adj x.1 ·),
+      (p : ℝ) * ∑ x ∈ S.attach, ∑ y ∈ (Finset.univ \ S).filter (G.Adj x.val ·),
         (G.induce (S : Set V)).bondTwoPoint p ⟨u, hu⟩ x * G.bondTwoPoint p y v := by
   refine (G.bondTwoPoint_le_mul_tsum_induce p (S : Set V) hu hv).trans
-    (mul_le_mul_of_nonneg_left (le_of_eq ?_) p.2.1)
+    (mul_le_mul_of_nonneg_left (le_of_eq ?_) p.property.1)
   classical
   let _ : Fintype (S : Set V) := Fintype.ofFinite _
   let _ : Fintype ((S : Set V)ᶜ : Set V) := Fintype.ofFinite _
   rw [tsum_fintype]; simp_rw [tsum_fintype]
-  refine Finset.sum_bij (fun x _ ↦ ⟨x.1, x.2⟩) (fun _ _ ↦ Finset.mem_attach _ _)
+  refine Finset.sum_bij (fun x _ ↦ ⟨x.val, x.property⟩) (fun _ _ ↦ Finset.mem_attach _ _)
     (fun _ _ _ _ h ↦ Subtype.ext (congrArg Subtype.val h))
-    (fun x _ ↦ ⟨⟨x.1, x.2⟩, Finset.mem_univ _, rfl⟩) fun x _ ↦ ?_
+    (fun x _ ↦ ⟨⟨x.val, x.property⟩, Finset.mem_univ _, rfl⟩) fun x _ ↦ ?_
   rw [Finset.sum_filter]
-  exact Finset.sum_bij (fun y _ ↦ y.1)
-    (fun y _ ↦ Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, y.2⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+  exact Finset.sum_bij (fun y _ ↦ y.val)
+    (fun y _ ↦ Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, y.property⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun y hy ↦ ⟨⟨y, (Finset.mem_sdiff.mp hy).2⟩, Finset.mem_univ _, rfl⟩)
-    fun y _ ↦ by by_cases hxy : G.Adj x.1 y.1 <;> simp [hxy]
+    fun y _ ↦ by by_cases hxy : G.Adj x.val y.val <;> simp [hxy]
 
 end SimonLieb
 
@@ -243,7 +243,7 @@ theorem natCard_rootedSimplePath_zero {V : Type*} (G : SimpleGraph V) (v : V) :
 
 private def splitRootedSimplePath {V : Type*} {G : SimpleGraph V} {v : V} {n : ℕ}
     (π : G.RootedSimplePath v (n + 1)) :
-    (y : G.neighborSet v) × {q : G.RootedSimplePath y.1 n // v ∉ q.2.1.support} :=
+    (y : G.neighborSet v) × {q : G.RootedSimplePath y.val n // v ∉ q.2.val.support} :=
   match π with
   | ⟨_, ⟨Walk.nil, _, hlen⟩⟩ => nomatch hlen
   | ⟨u, ⟨@Walk.cons _ _ _ y _ h q, hp, hlen⟩⟩ =>
@@ -276,8 +276,8 @@ theorem finite_rootedSimplePath {V : Type*} {G : SimpleGraph V}
   | succ n ih =>
     have _ : Finite (G.neighborSet v) := hloc v
     have _ : ∀ y : G.neighborSet v,
-        Finite {q : G.RootedSimplePath y.1 n // v ∉ q.2.1.support} := fun y ↦ by
-      have := ih y.1; infer_instance
+        Finite {q : G.RootedSimplePath y.val n // v ∉ q.2.val.support} := fun y ↦ by
+      have := ih y.val; infer_instance
     exact Finite.of_injective splitRootedSimplePath splitRootedSimplePath_injective
 
 /-- `Finite` instance for `G.RootedSimplePath v n` on `[G.LocallyFinite]` graphs. -/
@@ -298,8 +298,8 @@ theorem ncard_walk_edgeSet_of_isPath {V : Type*} {G : SimpleGraph V} {u v : V}
 
 /-- Every `π : G.RootedSimplePath v n` traverses exactly $n$ distinct edges. -/
 @[simp] theorem ncard_rootedSimplePath_edgeSet {V : Type*} {G : SimpleGraph V} {v : V} {n : ℕ}
-    (π : G.RootedSimplePath v n) : π.2.1.edgeSet.ncard = n :=
-  (ncard_walk_edgeSet_of_isPath π.2.2.1).trans π.2.2.2
+    (π : G.RootedSimplePath v n) : π.2.val.edgeSet.ncard = n :=
+  (ncard_walk_edgeSet_of_isPath π.2.property.1).trans π.2.property.2
 
 private lemma pathOpenEvent_cons {V : Type*} (G : SimpleGraph V) {u x v : V}
     (h : G.Adj u x) (q : G.Walk x v) :
@@ -319,7 +319,7 @@ theorem measurableSet_pathOpenEvent {V : Type*} (G : SimpleGraph V) {u v : V} (w
     exact ((measurableSet_singleton true).preimage (measurable_pi_apply _)).inter ih
 
 private lemma measurableSet_comap_compl_pathOpenEvent {V : Type*} (G : SimpleGraph V)
-    (e₀ : G.edgeSet) {u v : V} (w : G.Walk u v) (hne : e₀.1 ∉ w.edges) :
+    (e₀ : G.edgeSet) {u v : V} (w : G.Walk u v) (hne : e₀.val ∉ w.edges) :
     MeasurableSet[MeasurableSpace.comap ({e₀}ᶜ : Set G.edgeSet).domRestrict MeasurableSpace.pi]
       (G.pathOpenEvent w) := by
   induction w with
@@ -361,46 +361,47 @@ theorem bondMeasure_real_pathOpenEvent {V : Type*} (G : SimpleGraph V) (p : unit
 /-- Every `π : G.RootedSimplePath v n` has open-path probability $p^n$ under `G.bondMeasure p`. -/
 @[simp] theorem bondMeasure_real_rootedSimplePath_pathOpenEvent {V : Type*} (G : SimpleGraph V)
     (p : unitInterval) {v : V} {n : ℕ} (π : G.RootedSimplePath v n) :
-    (G.bondMeasure p).real (G.pathOpenEvent π.2.1) = (p : ℝ) ^ n :=
-  (G.bondMeasure_real_pathOpenEvent p π.2.2.1).trans (congrArg _ π.2.2.2)
+    (G.bondMeasure p).real (G.pathOpenEvent π.2.val) = (p : ℝ) ^ n :=
+  (G.bondMeasure_real_pathOpenEvent p π.2.property.1).trans (congrArg _ π.2.property.2)
 
 private lemma natCard_rootedSimplePath_avoid_le {V : Type*} {G : SimpleGraph V}
     (hloc : ∀ x : V, (G.neighborSet x).Finite) {Δ : ℕ}
     (hdeg : ∀ x : V, (G.neighborSet x).ncard ≤ Δ) :
     ∀ (k : ℕ) (x : V) (z : G.neighborSet x),
-      Nat.card {π : G.RootedSimplePath x k // z.1 ∉ π.2.1.support} ≤ (Δ - 1) ^ k
+      Nat.card {π : G.RootedSimplePath x k // z.val ∉ π.2.val.support} ≤ (Δ - 1) ^ k
   | 0, _, _ => by rw [pow_zero]; exact Finite.card_le_one_iff_subsingleton.mpr inferInstance
   | k + 1, x, z => by
-    let _ : Fintype ↑(G.neighborSet x \ {z.1}) := ((hloc x).subset Set.sdiff_subset).fintype
-    have _ : ∀ y : ↑(G.neighborSet x \ {z.1}),
-        Finite {q : G.RootedSimplePath y.1 k // x ∉ q.2.1.support} := fun y ↦ by
-      have := finite_rootedSimplePath hloc y.1 k; infer_instance
-    have hsnd : ∀ π : {π : G.RootedSimplePath x (k + 1) // z.1 ∉ π.2.1.support},
-        (splitRootedSimplePath π.1).1.1 ∈ G.neighborSet x \ {z.1} := by
+    let _ : Fintype ↑(G.neighborSet x \ {z.val}) := ((hloc x).subset Set.sdiff_subset).fintype
+    have _ : ∀ y : ↑(G.neighborSet x \ {z.val}),
+        Finite {q : G.RootedSimplePath y.val k // x ∉ q.2.val.support} := fun y ↦ by
+      have := finite_rootedSimplePath hloc y.val k; infer_instance
+    have hsnd : ∀ π : {π : G.RootedSimplePath x (k + 1) // z.val ∉ π.2.val.support},
+        (splitRootedSimplePath π.val).1.val ∈ G.neighborSet x \ {z.val} := by
       rintro ⟨⟨_, ⟨w, _, hlen⟩⟩, hz⟩
       cases w with
       | nil => simp at hlen
       | @cons _ y _ h q =>
         refine ⟨(G.mem_neighborSet x y).mpr h, fun hy ↦ ?_⟩
         exact hz ((Set.mem_singleton_iff.mp hy) ▸ List.mem_cons_of_mem x q.start_mem_support)
-    let step : {π : G.RootedSimplePath x (k + 1) // z.1 ∉ π.2.1.support} →
-        (y : ↑(G.neighborSet x \ {z.1})) × {q : G.RootedSimplePath y.1 k // x ∉ q.2.1.support} :=
-      fun π ↦ ⟨⟨(splitRootedSimplePath π.1).1.1, hsnd π⟩, (splitRootedSimplePath π.1).2⟩
+    let step : {π : G.RootedSimplePath x (k + 1) // z.val ∉ π.2.val.support} →
+        (y : ↑(G.neighborSet x \ {z.val})) × {q : G.RootedSimplePath y.val k // x ∉
+            q.2.val.support} :=
+      fun π ↦ ⟨⟨(splitRootedSimplePath π.val).1.val, hsnd π⟩, (splitRootedSimplePath π.val).2⟩
     have hstep_inj : Function.Injective step := fun a b heq ↦ by
       rcases Sigma.mk.inj_iff.mp heq with ⟨hy, hrest⟩
       refine Subtype.ext (splitRootedSimplePath_injective (Sigma.ext (Subtype.ext ?_) hrest))
-      exact congrArg (Subtype.val : ↑(G.neighborSet x \ {z.1}) → V) hy
+      exact congrArg (Subtype.val : ↑(G.neighborSet x \ {z.val}) → V) hy
     calc
-      Nat.card {π : G.RootedSimplePath x (k + 1) // z.1 ∉ π.2.1.support}
-        ≤ ∑ y : ↑(G.neighborSet x \ {z.1}),
-            Nat.card {q : G.RootedSimplePath y.1 k // x ∉ q.2.1.support} :=
+      Nat.card {π : G.RootedSimplePath x (k + 1) // z.val ∉ π.2.val.support}
+        ≤ ∑ y : ↑(G.neighborSet x \ {z.val}),
+            Nat.card {q : G.RootedSimplePath y.val k // x ∉ q.2.val.support} :=
           (Nat.card_le_card_of_injective step hstep_inj).trans_eq Nat.card_sigma
-      _ ≤ ∑ _y : ↑(G.neighborSet x \ {z.1}), (Δ - 1) ^ k :=
-          Finset.sum_le_sum fun y _ ↦ natCard_rootedSimplePath_avoid_le hloc hdeg k y.1
-            ⟨x, (G.mem_neighborSet y.1 x).mpr ((G.mem_neighborSet x y.1).mp y.2.1).symm⟩
-      _ = (G.neighborSet x \ {z.1}).ncard * (Δ - 1) ^ k := by simp [Set.ncard_def]
+      _ ≤ ∑ _y : ↑(G.neighborSet x \ {z.val}), (Δ - 1) ^ k :=
+          Finset.sum_le_sum fun y _ ↦ natCard_rootedSimplePath_avoid_le hloc hdeg k y.val
+            ⟨x, (G.mem_neighborSet y.val x).mpr ((G.mem_neighborSet x y.val).mp y.property.1).symm⟩
+      _ = (G.neighborSet x \ {z.val}).ncard * (Δ - 1) ^ k := by simp [Set.ncard_def]
       _ ≤ (Δ - 1) * (Δ - 1) ^ k := by
-          rw [Set.ncard_sdiff_singleton_of_mem z.2]
+          rw [Set.ncard_sdiff_singleton_of_mem z.property]
           exact Nat.mul_le_mul_right _ (Nat.sub_le_sub_right (hdeg x) 1)
       _ = (Δ - 1) ^ (k + 1) := (pow_succ' _ _).symm
 
@@ -414,16 +415,16 @@ theorem natCard_rootedSimplePath_le {V : Type*} {G : SimpleGraph V}
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn; rw [Nat.add_sub_cancel]
   let _ : Fintype (G.neighborSet v) := (hloc v).fintype
   have _ : ∀ y : G.neighborSet v,
-      Finite {q : G.RootedSimplePath y.1 k // v ∉ q.2.1.support} := fun y ↦ by
-    have := finite_rootedSimplePath hloc y.1 k; infer_instance
+      Finite {q : G.RootedSimplePath y.val k // v ∉ q.2.val.support} := fun y ↦ by
+    have := finite_rootedSimplePath hloc y.val k; infer_instance
   calc
     Nat.card (G.RootedSimplePath v (k + 1))
-      ≤ ∑ y : G.neighborSet v, Nat.card {q : G.RootedSimplePath y.1 k // v ∉ q.2.1.support} :=
+      ≤ ∑ y : G.neighborSet v, Nat.card {q : G.RootedSimplePath y.val k // v ∉ q.2.val.support} :=
         (Nat.card_le_card_of_injective splitRootedSimplePath
           splitRootedSimplePath_injective).trans_eq Nat.card_sigma
     _ ≤ ∑ _y : G.neighborSet v, (Δ - 1) ^ k :=
-        Finset.sum_le_sum fun y _ ↦ natCard_rootedSimplePath_avoid_le hloc hdeg k y.1
-          ⟨v, (G.mem_neighborSet y.1 v).mpr ((G.mem_neighborSet v y.1).mp y.2).symm⟩
+        Finset.sum_le_sum fun y _ ↦ natCard_rootedSimplePath_avoid_le hloc hdeg k y.val
+          ⟨v, (G.mem_neighborSet y.val v).mpr ((G.mem_neighborSet v y.val).mp y.property).symm⟩
     _ = (G.neighborSet v).ncard * (Δ - 1) ^ k := by simp [Set.ncard_def]
     _ ≤ Δ * (Δ - 1) ^ k := Nat.mul_le_mul_right _ (hdeg v)
 
@@ -465,7 +466,7 @@ rooted simple path of length $n$. -/
 theorem bondMeasure_real_exists_graphDistSphere_le_iUnion_pathOpenEvent {V : Type*}
     (G : SimpleGraph V) (p : unitInterval) (v : V) (n : ℕ) :
     (G.bondMeasure p).real {ω | ∃ u ∈ G.graphDistSphere v n, ω ∈ G.bondConnEvent v u} ≤
-      (G.bondMeasure p).real (⋃ π : G.RootedSimplePath v n, G.pathOpenEvent π.2.1) := by
+      (G.bondMeasure p).real (⋃ π : G.RootedSimplePath v n, G.pathOpenEvent π.2.val) := by
   refine measureReal_mono ?_ (measure_ne_top _ _)
   rintro ω ⟨u, ⟨_, rfl⟩, hω⟩
   obtain ⟨q, hq_path, hq_open⟩ := exists_open_isPath_of_mem_bondConnEvent hω
@@ -481,13 +482,13 @@ theorem bondMeasure_real_iUnion_pathOpenEvent_le {V : Type*} {G : SimpleGraph V}
     (hloc : ∀ x : V, (G.neighborSet x).Finite) {Δ : ℕ}
     (hdeg : ∀ x : V, (G.neighborSet x).ncard ≤ Δ) (p : unitInterval) (v : V) {n : ℕ}
     (hn : 1 ≤ n) :
-    (G.bondMeasure p).real (⋃ π : G.RootedSimplePath v n, G.pathOpenEvent π.2.1) ≤
+    (G.bondMeasure p).real (⋃ π : G.RootedSimplePath v n, G.pathOpenEvent π.2.val) ≤
       (Δ : ℝ) * ((Δ - 1 : ℕ) : ℝ) ^ (n - 1) * (p : ℝ) ^ n := by
   have _ : Finite (G.RootedSimplePath v n) := finite_rootedSimplePath hloc v n
   cases nonempty_fintype (G.RootedSimplePath v n)
   calc
-    (G.bondMeasure p).real (⋃ π : G.RootedSimplePath v n, G.pathOpenEvent π.2.1)
-      ≤ ∑ π : G.RootedSimplePath v n, (G.bondMeasure p).real (G.pathOpenEvent π.2.1) :=
+    (G.bondMeasure p).real (⋃ π : G.RootedSimplePath v n, G.pathOpenEvent π.2.val)
+      ≤ ∑ π : G.RootedSimplePath v n, (G.bondMeasure p).real (G.pathOpenEvent π.2.val) :=
         measureReal_iUnion_fintype_le _
     _ = ∑ _π : G.RootedSimplePath v n, (p : ℝ) ^ n :=
         Finset.sum_congr rfl fun π _ ↦ G.bondMeasure_real_rootedSimplePath_pathOpenEvent p π
@@ -495,7 +496,7 @@ theorem bondMeasure_real_iUnion_pathOpenEvent_le {V : Type*} {G : SimpleGraph V}
         simp [Nat.card_eq_fintype_card]
     _ ≤ ((Δ * (Δ - 1) ^ (n - 1) : ℕ) : ℝ) * (p : ℝ) ^ n :=
         mul_le_mul_of_nonneg_right
-          (Nat.cast_le.mpr (natCard_rootedSimplePath_le hloc hdeg v hn)) (pow_nonneg p.2.1 n)
+          (Nat.cast_le.mpr (natCard_rootedSimplePath_le hloc hdeg v hn)) (pow_nonneg p.property.1 n)
     _ = (Δ : ℝ) * ((Δ - 1 : ℕ) : ℝ) ^ (n - 1) * (p : ℝ) ^ n := by push_cast; rfl
 
 /-- **Radius-$n$ sphere connection bound**: for $n \ge 1$ and neighborhood size at most $\Delta$,
@@ -546,7 +547,7 @@ private lemma sum_finset_bondTwoPoint_le {V : Type*} {G : SimpleGraph V}
   have _ : ∀ n : ℕ, Fintype (G.RootedSimplePath v (n + 1)) := fun n ↦ Fintype.ofFinite _
   let r : ℝ := ((Δ : ℝ) - 1) * (p : ℝ)
   have hΔ1_nn : (0 : ℝ) ≤ (Δ : ℝ) - 1 := by linarith [show (2 : ℝ) ≤ Δ by exact_mod_cast hΔ]
-  have hr_nn : 0 ≤ r := mul_nonneg hΔ1_nn p.2.1
+  have hr_nn : 0 ≤ r := mul_nonneg hΔ1_nn p.property.1
   have hc_geom : Summable (fun n : ℕ ↦ (Δ : ℝ) * (p : ℝ) * r ^ n) :=
     (summable_geometric_of_lt_one hr_nn hsub).mul_left _
   have htsum_geom : (∑' n : ℕ, (Δ : ℝ) * (p : ℝ) * r ^ n) = (Δ : ℝ) * (p : ℝ) / (1 - r) := by
@@ -561,7 +562,7 @@ private lemma sum_finset_bondTwoPoint_le {V : Type*} {G : SimpleGraph V}
       rw [← Finset.sum_biUnion (fun u₁ _ u₂ _ hne ↦ Finset.disjoint_left.mpr fun π h₁ h₂ ↦
         hne ((Finset.mem_filter.mp h₁).2.symm.trans (Finset.mem_filter.mp h₂).2))]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-        fun _ _ _ ↦ pow_nonneg p.2.1 _
+        fun _ _ _ ↦ pow_nonneg p.property.1 _
     refine hfib.trans ?_
     have hcard := natCard_rootedSimplePath_le hloc hdeg v (Nat.le_add_left 1 n)
     rw [Nat.add_sub_cancel, Nat.card_eq_fintype_card] at hcard
@@ -571,16 +572,16 @@ private lemma sum_finset_bondTwoPoint_le {V : Type*} {G : SimpleGraph V}
       ∑ _π ∈ (Finset.univ : Finset (G.RootedSimplePath v (n + 1))), (p : ℝ) ^ (n + 1)
         = (Fintype.card (G.RootedSimplePath v (n + 1)) : ℝ) * (p : ℝ) ^ (n + 1) := by simp
       _ ≤ ((Δ * (Δ - 1) ^ n : ℕ) : ℝ) * (p : ℝ) ^ (n + 1) :=
-          mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (pow_nonneg p.2.1 _)
+          mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (pow_nonneg p.property.1 _)
       _ = (Δ : ℝ) * (p : ℝ) * r ^ n := by push_cast; rw [hcast, pow_succ', mul_pow]; ring
   have hc_summable : ∀ u : V, Summable (fun n : ℕ ↦ c n u) := fun u ↦
-    Summable.of_nonneg_of_le (fun _ ↦ Finset.sum_nonneg fun _ _ ↦ pow_nonneg p.2.1 _)
+    Summable.of_nonneg_of_le (fun _ ↦ Finset.sum_nonneg fun _ _ ↦ pow_nonneg p.property.1 _)
       (fun n ↦ by simpa using hc_sum_le n {u}) hc_geom
   have htwo_le : ∀ u : V, u ≠ v → G.bondTwoPoint p v u ≤ ∑' n : ℕ, c n u := by
     intro u huv
     have hcov : G.bondConnEvent v u ⊆ ⋃ n : ℕ,
         ⋃ π ∈ (Finset.univ : Finset (G.RootedSimplePath v (n + 1))).filter (fun π ↦ π.1 = u),
-          G.pathOpenEvent π.2.1 := by
+          G.pathOpenEvent π.2.val := by
       intro ω hω
       obtain ⟨q, hq_path, hq_open⟩ := exists_open_isPath_of_mem_bondConnEvent hω
       obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' (Nat.one_le_iff_ne_zero.mpr fun h0 ↦
@@ -590,14 +591,14 @@ private lemma sum_finset_bondTwoPoint_le {V : Type*} {G : SimpleGraph V}
     have hm_le : G.bondMeasure p (G.bondConnEvent v u) ≤ ∑' n : ℕ, ENNReal.ofReal (c n u) := by
       refine (measure_mono hcov).trans ((measure_iUnion_le _).trans (tsum_le_tsum fun n ↦ ?_))
       refine (measure_biUnion_finset_le _ _).trans ?_
-      rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ pow_nonneg p.2.1 _)]
+      rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ pow_nonneg p.property.1 _)]
       refine Finset.sum_le_sum fun π _ ↦ le_of_eq ?_
       rw [← G.bondMeasure_real_rootedSimplePath_pathOpenEvent p π, measureReal_def,
         ENNReal.ofReal_toReal (measure_ne_top _ _)]
     rw [← ENNReal.ofReal_tsum_of_nonneg
-      (fun _ ↦ Finset.sum_nonneg fun _ _ ↦ pow_nonneg p.2.1 _) (hc_summable u)] at hm_le
+      (fun _ ↦ Finset.sum_nonneg fun _ _ ↦ pow_nonneg p.property.1 _) (hc_summable u)] at hm_le
     have hnn_rhs : 0 ≤ ∑' n : ℕ, c n u :=
-      tsum_nonneg fun _ ↦ Finset.sum_nonneg fun _ _ ↦ pow_nonneg p.2.1 _
+      tsum_nonneg fun _ ↦ Finset.sum_nonneg fun _ _ ↦ pow_nonneg p.property.1 _
     rw [bondTwoPoint_def, measureReal_def]
     exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hm_le).trans
       (by rw [ENNReal.toReal_ofReal hnn_rhs])
@@ -903,7 +904,7 @@ theorem exists_nontrivial_simon_lieb_witness :
       (2 : Fin 3) ∉ S ∧ 0 < (⊤ : SimpleGraph (Fin 3)).bondTwoPoint p 0 2 ∧
       (⊤ : SimpleGraph (Fin 3)).bondTwoPoint p 0 2 ≤
         (p : ℝ) * ∑ x ∈ S.attach,
-          ∑ y ∈ (Finset.univ \ S).filter ((⊤ : SimpleGraph (Fin 3)).Adj x.1 ·),
+          ∑ y ∈ (Finset.univ \ S).filter ((⊤ : SimpleGraph (Fin 3)).Adj x.val ·),
             ((⊤ : SimpleGraph (Fin 3)).induce (S : Set (Fin 3))).bondTwoPoint p ⟨0, hu⟩ x *
               (⊤ : SimpleGraph (Fin 3)).bondTwoPoint p y 2 := by
   let half : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩; let S : Finset (Fin 3) := {0, 1}

@@ -26,8 +26,10 @@ Noetherian--Artinian characterization; and provides nontrivial separating exampl
 
 ## Main definitions
 
-- `Semiring.IsVonNeumannRegular`, `Semiring.IsPiRegular`: semiring von Neumann regularity
-  (`a * b * a = a`) and $\pi$-regularity (`∃ n ≥ 1, a ^ n * b * a ^ n = a ^ n`).
+- `Semiring.IsVonNeumannRegular` (compatibility abbreviation for the generalized canonical
+  `Ring.IsVonNeumannRegular` from `PaperLib.Topology.Separation.PSpace`), `Semiring.IsPiRegular`:
+  semiring von Neumann regularity (`a * b * a = a`) and $\pi$-regularity
+  (`∃ n ≥ 1, a ^ n * b * a ^ n = a ^ n`).
 - `Semiring.IsAddIdempotent`, `Semiring.IsMulIdempotent`, `Semiring.IsIdempotent`: additive,
   multiplicative, and simultaneous (both additive and multiplicative) idempotence for semirings.
 - `Semiring.IsLeftSubtractive`: semirings in which every left ideal is subtractive.
@@ -63,6 +65,8 @@ Noetherian--Artinian characterization; and provides nontrivial separating exampl
   ISBN 0-7167-1933-9, MR1009787.
 - M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Addison-Wesley, 1969,
   MR0242802, Zbl 0175.03601.
+* J. Abuhlail, A. Alfaraj, *Lower Separation Axioms for X-top Lattices*, arXiv:2510.22355 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -76,16 +80,22 @@ public section
 
 namespace Semiring
 
-/-- A semiring `S` is **von Neumann regular** (`Semiring.IsVonNeumannRegular S`) if every element
-`a : S` admits `b : S` such that `a * b * a = a`. -/
-class IsVonNeumannRegular (S : Type*) [Semiring S] : Prop where
-  /-- Every `a : S` admits an inner inverse `b : S` with `a * b * a = a`. -/
-  exists_mul_self : ∀ a : S, ∃ b : S, a * b * a = a
+/-- Compatibility abbreviation for the canonical semiring-generalized `Ring.IsVonNeumannRegular`
+(`PaperLib.Topology.Separation.PSpace`): every element `a : S` admits `b : S` such that
+`a * b * a = a`. -/
+abbrev IsVonNeumannRegular (S : Type*) [Semiring S] : Prop :=
+  Ring.IsVonNeumannRegular S
+
+/-- Every `a : S` in a von Neumann regular semiring admits an inner inverse `b : S` with
+`a * b * a = a`. -/
+theorem IsVonNeumannRegular.exists_mul_self {S : Type*} {inst : Semiring S}
+    [self : Semiring.IsVonNeumannRegular S] (a : S) : ∃ b : S, a * b * a = a :=
+  Ring.IsVonNeumannRegular.exists_mul_self a
 
 /-- Characterization of `Semiring.IsVonNeumannRegular`. -/
 theorem isVonNeumannRegular_iff {S : Type*} [Semiring S] :
     Semiring.IsVonNeumannRegular S ↔ ∀ a : S, ∃ b : S, a * b * a = a :=
-  ⟨fun h ↦ h.exists_mul_self, fun h ↦ ⟨h⟩⟩
+  Ring.isVonNeumannRegular_iff
 
 /-- A semiring `S` is **$\pi$-regular** (`Semiring.IsPiRegular S`) if for every `a : S` there exist
 `b : S` and `n : ℕ` with `1 ≤ n` such that `a ^ n * b * a ^ n = a ^ n`. -/
@@ -105,7 +115,7 @@ namespace IsVonNeumannRegular
 instance (priority := 100) toIsPiRegular {S : Type*} [Semiring S]
     [Semiring.IsVonNeumannRegular S] : Semiring.IsPiRegular S where
   exists_pow_mul_pow a := by
-    obtain ⟨b, hb⟩ := Semiring.IsVonNeumannRegular.exists_mul_self a
+    obtain ⟨b, hb⟩ := Ring.IsVonNeumannRegular.exists_mul_self a
     exact ⟨b, 1, le_rfl, by simpa only [pow_one] using hb⟩
 
 end IsVonNeumannRegular
@@ -185,8 +195,8 @@ end Semiring
 /-- Over any ring `R`, `Semiring.IsVonNeumannRegular R` coincides with `Ring.IsVonNeumannRegular R`.
 -/
 theorem Ring.isVonNeumannRegularSemiring_iff_isVonNeumannRegular {R : Type*} [Ring R] :
-    Semiring.IsVonNeumannRegular R ↔ Ring.IsVonNeumannRegular R := by
-  rw [Semiring.isVonNeumannRegular_iff, Ring.isVonNeumannRegular_iff]
+    Semiring.IsVonNeumannRegular R ↔ Ring.IsVonNeumannRegular R :=
+  Iff.rfl
 
 namespace IsStronglyPiRegular
 
@@ -241,13 +251,8 @@ variable {S T : Type*} [Semiring S] [Semiring T]
 
 /-- Semiring isomorphism preserves and reflects `Semiring.IsVonNeumannRegular`. -/
 theorem RingEquiv.isVonNeumannRegularSemiring_iff (e : S ≃+* T) :
-    Semiring.IsVonNeumannRegular S ↔ Semiring.IsVonNeumannRegular T := by
-  rw [Semiring.isVonNeumannRegular_iff, Semiring.isVonNeumannRegular_iff]
-  refine ⟨fun h y ↦ ?_, fun h x ↦ ?_⟩
-  · obtain ⟨b, hb⟩ := h (e.symm y)
-    exact ⟨e b, by rw [← e.apply_symm_apply y, ← map_mul, ← map_mul, hb, e.apply_symm_apply]⟩
-  · obtain ⟨b, hb⟩ := h (e x)
-    exact ⟨e.symm b, by rw [← e.symm_apply_apply x, ← map_mul, ← map_mul, hb, e.symm_apply_apply]⟩
+    Semiring.IsVonNeumannRegular S ↔ Semiring.IsVonNeumannRegular T :=
+  RingEquiv.isVonNeumannRegular_iff e
 
 /-- Semiring isomorphism preserves and reflects `Semiring.IsPiRegular`. -/
 theorem RingEquiv.isPiRegularSemiring_iff (e : S ≃+* T) :
@@ -640,14 +645,12 @@ theorem not_isLeftSubtractive_nat : ¬ Semiring.IsLeftSubtractive ℕ :=
   fun h ↦ Ideal.not_isSubtractive_span_two_three (h.isSubtractive (Ideal.span {(2 : ℕ), 3}))
 
 /-- The ring of integers `ℤ` is not von Neumann regular as a semiring. -/
-theorem not_isVonNeumannRegular_int : ¬ Semiring.IsVonNeumannRegular ℤ := by
-  rw [Ring.isVonNeumannRegularSemiring_iff_isVonNeumannRegular]
-  exact Int.not_isVonNeumannRegular
+theorem not_isVonNeumannRegular_int : ¬ Semiring.IsVonNeumannRegular ℤ :=
+  Int.not_isVonNeumannRegular
 
 /-- The field `ℚ` is von Neumann regular as a semiring. -/
-theorem isVonNeumannRegular_rat : Semiring.IsVonNeumannRegular ℚ := by
-  rw [Ring.isVonNeumannRegularSemiring_iff_isVonNeumannRegular]
-  infer_instance
+theorem isVonNeumannRegular_rat : Semiring.IsVonNeumannRegular ℚ :=
+  inferInstance
 
 end Semiring
 

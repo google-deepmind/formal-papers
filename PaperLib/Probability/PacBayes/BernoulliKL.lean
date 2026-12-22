@@ -43,6 +43,12 @@ explicit `binaryKLUpperInv` form for `[0, 1]`-valued losses on general measurabl
 * `ProbabilityTheory.pacBayes_binaryKL`, `ProbabilityTheory.pacBayes_binaryKL_top`,
   `ProbabilityTheory.pacBayes_binaryKLInv`, `ProbabilityTheory.pacBayes_binaryKL_outer`,
   `ProbabilityTheory.pacBayes_binaryKLInv_outer`
+
+## References
+
+* Diego García-Pérez, Emilio Parrado-Hernández, John Shawe-Taylor, *Some theoretical
+  improvements on the tightness of PAC-Bayes risk certificates for neural networks*,
+  arXiv:2510.07935 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

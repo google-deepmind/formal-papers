@@ -35,6 +35,8 @@ connected, simply connected nilpotent smooth real Lie groups modeled on `Euclide
 - L. J. Corwin and F. P. Greenleaf, *Representations of Nilpotent Lie Groups and Their
   Applications*, Cambridge University Press, 1990, Section 5.1.
 - M. S. Raghunathan, *Discrete Subgroups of Lie Groups*, Springer, 1972, Chapter II.
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +80,7 @@ private lemma exists_finBasis_subset_of_span_eq_top {E : Type*} [NormedAddCommGr
   let e : b ≃ Fin (Module.finrank ℝ E) :=
     Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis B₀).symm
   refine ⟨B₀.reindex e, fun r ↦ ?_⟩
-  simpa [B₀] using hb_sub (e.symm r).2
+  simpa [B₀] using hb_sub (e.symm r).property
 
 /-- A subgroup of a finite-dimensional real normed vector space whose `ℝ`-span is the whole space
 is cocompact. -/
@@ -176,15 +178,15 @@ theorem exists_basis_of_isUniformLattice {E : Type*} [NormedAddCommGroup E] [Nor
   have hΛ_closed : IsClosed (Λ : Set E) := Λ.isClosed_of_discreteTopology
   have hF_comp : IsCompact ((Λ : Set E) ∩ P) := hP_comp.inter_left hΛ_closed
   have _ : DiscreteTopology ↥((Λ : Set E) ∩ P) := by
-    let ι : ↥((Λ : Set E) ∩ P) → Λ := fun x ↦ ⟨x.1, x.2.1⟩
-    have hcont : Continuous ι := continuous_subtype_val.subtype_mk _
+    let ι : ↥((Λ : Set E) ∩ P) → Λ := fun x ↦ ⟨x.val, x.property.1⟩
+    have hcont : Continuous ι := continuous_subtypeVal.subtype_mk _
     have hinj : Function.Injective ι := fun a b hab ↦
       Subtype.ext (congrArg (Subtype.val : Λ → E) hab)
     exact DiscreteTopology.of_continuous_injective hcont hinj
   have hF_fin : ((Λ : Set E) ∩ P).Finite := hF_comp.finite (isDiscrete_of_discreteTopology)
   let L₀' : _root_.AddSubgroup Λ := L₀.comap Λ.subtype
   have hq_fin : Finite (Λ ⧸ L₀') := by
-    let φ : ↥((Λ : Set E) ∩ P) → Λ ⧸ L₀' := fun x ↦ QuotientAddGroup.mk ⟨x.1, x.2.1⟩
+    let φ : ↥((Λ : Set E) ∩ P) → Λ ⧸ L₀' := fun x ↦ QuotientAddGroup.mk ⟨x.val, x.property.1⟩
     have hφ_surj : Function.Surjective φ := fun q ↦ by
       obtain ⟨⟨x, hxΛ⟩, rfl⟩ := QuotientAddGroup.mk_surjective q
       let k : Fin d → ℤ := fun r ↦ Int.floor (v.repr x r)
@@ -250,7 +252,7 @@ theorem exists_basis_of_isUniformLattice {E : Type*} [NormedAddCommGroup E] [Nor
   let Λ_sub : Submodule ℤ Mw := Λ.toIntSubmodule.comap Mw.subtype
   obtain ⟨n, b_sub⟩ := Submodule.basisOfPid bw Λ_sub
   let b₀ : Fin n → E := fun j ↦ ((b_sub j : Mw) : E)
-  have hb₀_mem : ∀ j, b₀ j ∈ Λ := fun j ↦ (b_sub j).2
+  have hb₀_mem : ∀ j, b₀ j ∈ Λ := fun j ↦ (b_sub j).property
   have hb₀_span_R : Submodule.span ℝ (Set.range b₀) = ⊤ := by
     refine eq_top_iff.mpr ?_
     rw [← hspan, Submodule.span_le]
@@ -421,7 +423,7 @@ theorem lieSubalgebra_span_log {d : ℕ} {G : Type*} [Group G] [TopologicalSpace
       have hmem' : ⁅u, v⁆ ∈ (⊥ : Submodule ℝ 𝔤) := h2bot ▸ hmem
       rw [(Submodule.mem_bot ℝ).mp hmem']
       exact W.zero_mem
-    · let V : Matrix (Fin s) (Fin s) ℝ := Matrix.vandermonde (fun i : Fin s ↦ (i.1 + 1 : ℝ))
+    · let V : Matrix (Fin s) (Fin s) ℝ := Matrix.vandermonde (fun i : Fin s ↦ (i.val + 1 : ℝ))
       have hdet : V.det ≠ 0 := by
         rw [Matrix.det_vandermonde]
         refine Finset.prod_ne_zero_iff.mpr fun i _ ↦ Finset.prod_ne_zero_iff.mpr fun j hj ↦ ?_
@@ -429,24 +431,24 @@ theorem lieSubalgebra_span_log {d : ℕ} {G : Type*} [Group G] [TopologicalSpace
         exact sub_ne_zero.mpr (by exact_mod_cast (Nat.succ_lt_succ hij).ne')
       have hV_inv : V⁻¹ * V = 1 := Matrix.nonsing_inv_mul V (isUnit_iff_ne_zero.mpr hdet)
       have hrow : ∀ i : Fin s,
-          ∑ j : Fin s, V i j • _root_.LieAlgebra.bchTerm (j.1 + 1) u v ∈ W := fun i ↦ by
-        let m : ℕ := i.1 + 1
+          ∑ j : Fin s, V i j • _root_.LieAlgebra.bchTerm (j.val + 1) u v ∈ W := fun i ↦ by
+        let m : ℕ := i.val + 1
         have hm_pos : (0 : ℝ) < m := by positivity
         have hmem_mul : log (h₁ ^ m * h₂ ^ m) ∈ W :=
           Submodule.subset_span ⟨h₁ ^ m * h₂ ^ m, H.mul_mem (H.pow_mem hh₁ m) (H.pow_mem hh₂ m),
             rfl⟩
         have heq_sum : log (h₁ ^ m * h₂ ^ m) =
-            (m : ℝ) • ∑ j : Fin s, V i j • _root_.LieAlgebra.bchTerm (j.1 + 1) u v := by
+            (m : ℝ) • ∑ j : Fin s, V i j • _root_.LieAlgebra.bchTerm (j.val + 1) u v := by
           rw [log_mul_eq_bch hleft hright, log_pow_eq_nsmul hleft hright,
             log_pow_eq_nsmul hleft hright, LieAlgebra.bch_eq_sum_of_lowerCentral_eq_bot hbot,
             Finset.sum_range_succ', _root_.LieAlgebra.bchTerm_zero, add_zero, Finset.smul_sum]
-          have h1 : (∑ j : Fin s, (m : ℝ) • V i j • _root_.LieAlgebra.bchTerm (j.1 + 1) u v) =
-              ∑ j : Fin s, _root_.LieAlgebra.bchTerm (j.1 + 1) ((m : ℝ) • u) ((m : ℝ) • v) := by
+          have h1 : (∑ j : Fin s, (m : ℝ) • V i j • _root_.LieAlgebra.bchTerm (j.val + 1) u v) =
+              ∑ j : Fin s, _root_.LieAlgebra.bchTerm (j.val + 1) ((m : ℝ) • u) ((m : ℝ) • v) := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             dsimp only [V]
             rw [_root_.LieAlgebra.bchTerm_smul, smul_smul, Matrix.vandermonde_apply]
             congr 1
-            simpa [m] using (pow_succ' (m : ℝ) j.1).symm
+            simpa [m] using (pow_succ' (m : ℝ) j.val).symm
           rw [h1, Fin.sum_univ_eq_sum_range (fun j ↦
             _root_.LieAlgebra.bchTerm (j + 1) ((m : ℝ) • u) ((m : ℝ) • v)) s]
         rw [heq_sum] at hmem_mul
@@ -454,21 +456,21 @@ theorem lieSubalgebra_span_log {d : ℕ} {G : Type*} [Group G] [TopologicalSpace
         rwa [smul_smul, inv_mul_cancel₀ hm_pos.ne', one_smul] at hinv
       have hbch2 : _root_.LieAlgebra.bchTerm 2 u v ∈ W := by
         let k : Fin s := ⟨1, hs1⟩
-        have hcomb : _root_.LieAlgebra.bchTerm (k.1 + 1) u v =
+        have hcomb : _root_.LieAlgebra.bchTerm (k.val + 1) u v =
             ∑ i : Fin s, V⁻¹ k i • ∑ j : Fin s,
-              V i j • _root_.LieAlgebra.bchTerm (j.1 + 1) u v := by
+              V i j • _root_.LieAlgebra.bchTerm (j.val + 1) u v := by
           simp_rw [Finset.smul_sum, smul_smul]
           rw [Finset.sum_comm]
           have hkr : ∀ j : Fin s, (∑ i : Fin s, V⁻¹ k i * V i j) •
-              _root_.LieAlgebra.bchTerm (j.1 + 1) u v =
-              (if k = j then _root_.LieAlgebra.bchTerm (j.1 + 1) u v else 0) := fun j ↦ by
+              _root_.LieAlgebra.bchTerm (j.val + 1) u v =
+              (if k = j then _root_.LieAlgebra.bchTerm (j.val + 1) u v else 0) := fun j ↦ by
             have hmul := congrFun (congrFun hV_inv k) j
             rw [Matrix.mul_apply] at hmul
             rw [hmul, Matrix.one_apply]
             split_ifs <;> simp
           simp_rw [← Finset.sum_smul, hkr]
           simp
-        rw [show (2 : ℕ) = k.1 + 1 from rfl, hcomb]
+        rw [show (2 : ℕ) = k.val + 1 from rfl, hcomb]
         exact W.sum_mem fun i _ ↦ W.smul_mem _ (hrow i)
       have h2_eq : ⁅u, v⁆ = (2 : ℝ) • _root_.LieAlgebra.bchTerm 2 u v := by
         rw [_root_.LieAlgebra.bchTerm_two, smul_smul]
@@ -1180,7 +1182,7 @@ theorem span_log_lowerCentralFiltration_eq {d : ℕ} {G : Type*} [Group G] [Topo
           obtain ⟨h₂, hh₂, rfl⟩ := hv'_gen
           obtain ⟨h₂', hh₂', rfl⟩ := hh₂
           let u₀ := log h₁
-          let v₀ := log h₂'.1
+          let v₀ := log h₂'.val
           let P : ℝ → 𝔤 := fun t ↦ _root_.LieAlgebra.bch (_root_.LieAlgebra.bch
             (_root_.LieAlgebra.bch (t • u₀) (t • v₀)) (-(t • u₀))) (-(t • v₀))
           have hP_poly : IsPolySeq P :=
@@ -1195,7 +1197,7 @@ theorem span_log_lowerCentralFiltration_eq {d : ℕ} {G : Type*} [Group G] [Topo
           rcases le_or_gt N 2 with hN2 | hN3
           · rw [hc2.2 hN2]; exact W.zero_mem
           · have hPm_mem : ∀ m : ℕ, P (m : ℝ) ∈ W := fun m ↦ by
-              have hcomm_mem : ⁅h₁ ^ m, h₂'.1 ^ m⁆ ∈
+              have hcomm_mem : ⁅h₁ ^ m, h₂'.val ^ m⁆ ∈
                   (Group.lowerCentralFiltration H (i + 1)).map H.subtype := by
                 let g₁ : H := ⟨h₁, hh₁⟩
                 have hg_comm : ⁅g₁ ^ m, h₂' ^ m⁆ ∈ Group.lowerCentralFiltration H (i + 1) := by
@@ -1207,10 +1209,10 @@ theorem span_log_lowerCentralFiltration_eq {d : ℕ} {G : Type*} [Group G] [Topo
                     exact Subgroup.pow_mem _ hh₂' m
                   exact Subgroup.commutator_mem_commutator (Subgroup.mem_top (g₁ ^ m)) hm_i
                 exact ⟨⁅g₁ ^ m, h₂' ^ m⁆, hg_comm, rfl⟩
-              have hP_eq : P (m : ℝ) = log ⁅h₁ ^ m, h₂'.1 ^ m⁆ := by
+              have hP_eq : P (m : ℝ) = log ⁅h₁ ^ m, h₂'.val ^ m⁆ := by
                 have hpow₁ : lieExp (I := 𝓡 d) ((m : ℝ) • u₀) = h₁ ^ m := by
                   rw [Nat.cast_smul_eq_nsmul, lieExp_nsmul, hright]
-                have hpow₂ : lieExp (I := 𝓡 d) ((m : ℝ) • v₀) = h₂'.1 ^ m := by
+                have hpow₂ : lieExp (I := 𝓡 d) ((m : ℝ) • v₀) = h₂'.val ^ m := by
                   rw [Nat.cast_smul_eq_nsmul, lieExp_nsmul, hright]
                 apply hleft.injective
                 rw [hright]
@@ -1227,29 +1229,30 @@ theorem span_log_lowerCentralFiltration_eq {d : ℕ} {G : Type*} [Group G] [Topo
                 rw [← hb3, ← hb2, ← hb1, lieExp_neg, lieExp_neg, hpow₁, hpow₂,
                   commutatorElement_def]
               rw [hP_eq]
-              exact Submodule.subset_span ⟨⁅h₁ ^ m, h₂'.1 ^ m⁆, hcomm_mem, rfl⟩
-            let V : Matrix (Fin N) (Fin N) ℝ := Matrix.vandermonde (fun k : Fin N ↦ (k.1 : ℝ))
+              exact Submodule.subset_span ⟨⁅h₁ ^ m, h₂'.val ^ m⁆, hcomm_mem, rfl⟩
+            let V : Matrix (Fin N) (Fin N) ℝ := Matrix.vandermonde (fun k : Fin N ↦ (k.val : ℝ))
             have hdet : V.det ≠ 0 := by
               rw [Matrix.det_vandermonde]
               refine Finset.prod_ne_zero_iff.mpr fun a _ ↦
                 Finset.prod_ne_zero_iff.mpr fun b hb ↦ ?_
               have hab : a < b := Finset.mem_Ioi.mp hb
-              have hne : (b.1 : ℝ) ≠ (a.1 : ℝ) := by
+              have hne : (b.val : ℝ) ≠ (a.val : ℝ) := by
                 exact_mod_cast (Fin.val_strictMono hab).ne'
               exact sub_ne_zero.mpr hne
             have hV_inv : V⁻¹ * V = 1 := Matrix.nonsing_inv_mul V (isUnit_iff_ne_zero.mpr hdet)
             have hc_W : c 2 ∈ W := by
               let k : Fin N := ⟨2, hN3⟩
-              have hcomb : c k.1 = ∑ a : Fin N, V⁻¹ k a • P (a.1 : ℝ) := by
-                have hsum_a : ∀ a : Fin N, P (a.1 : ℝ) = ∑ b : Fin N, V a b • c b.1 := fun a ↦ by
-                  rw [hc (a.1 : ℝ),
-                    ← Fin.sum_univ_eq_sum_range (fun r ↦ (a.1 : ℝ) ^ r • c r) N]
+              have hcomb : c k.val = ∑ a : Fin N, V⁻¹ k a • P (a.val : ℝ) := by
+                have hsum_a : ∀ a : Fin N, P (a.val : ℝ) = ∑ b : Fin N, V a b • c b.val :=
+                    fun a ↦ by
+                  rw [hc (a.val : ℝ),
+                    ← Fin.sum_univ_eq_sum_range (fun r ↦ (a.val : ℝ) ^ r • c r) N]
                   refine Finset.sum_congr rfl fun b _ ↦ ?_
                   simp [V, Matrix.vandermonde_apply]
                 simp_rw [hsum_a, Finset.smul_sum, smul_smul]
                 rw [Finset.sum_comm]
-                have hkr : ∀ b : Fin N, (∑ a : Fin N, V⁻¹ k a * V a b) • c b.1 =
-                    if k = b then c b.1 else 0 := fun b ↦ by
+                have hkr : ∀ b : Fin N, (∑ a : Fin N, V⁻¹ k a * V a b) • c b.val =
+                    if k = b then c b.val else 0 := fun b ↦ by
                   have hmul : (∑ a : Fin N, V⁻¹ k a * V a b) = if k = b then 1 else 0 := by
                     have h1 := congrFun (congrFun hV_inv k) b
                     rw [Matrix.mul_apply, Matrix.one_apply] at h1
@@ -1258,8 +1261,8 @@ theorem span_log_lowerCentralFiltration_eq {d : ℕ} {G : Type*} [Group G] [Topo
                   split_ifs <;> simp
                 simp_rw [← Finset.sum_smul, hkr]
                 simp
-              rw [show (2 : ℕ) = k.1 from rfl, hcomb]
-              exact W.sum_mem fun a _ ↦ W.smul_mem _ (hPm_mem a.1)
+              rw [show (2 : ℕ) = k.val from rfl, hcomb]
+              exact W.sum_mem fun a _ ↦ W.smul_mem _ (hPm_mem a.val)
             rw [← hc2.1 hN3]
             exact hc_W
         exact hstep u (hspan ▸ Submodule.mem_top) v (ih hv)

@@ -90,6 +90,11 @@ We organize the development into five components:
   `MeasureTheory.isThinForDoublingMeasures_euclideanNormCone`,
   `MeasureTheory.isFatForDoublingMeasures_euclideanUnitBall`,
   `MeasureTheory.not_isThinForDoublingMeasures_euclideanUnitBall`.
+
+## References
+
+* Claudio A. DiMarco, *Zygmund graphs are thin for doubling measures*, arXiv:2306.12852 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,7 +391,7 @@ private lemma measure_inter_ball_eq_zero_of_isClosed_of_offset_balls {X : Type*}
   have hF_le : ∀ k : ℕ, μ F ≤ (D : ℝ≥0∞) * μ (U k) := fun k ↦ by
     have hex : ∀ a : F, ∃ z : X, ∃ r : ℝ,
         0 < r ∧ r ≤ 1 ∧ Metric.ball z r ⊆ Metric.ball (a : X) (δ k) \ E ∧ dist z (a : X) ≤ K * r :=
-      fun a ↦ hoff a.1 a.2.1 (δ k) (hδ_pos k)
+      fun a ↦ hoff a.val a.property.1 (δ k) (hδ_pos k)
     choose z r hr_pos hr_le hball_sub hdist using hex
     have hrM_le : ∀ a ∈ (Set.univ : Set F), M * r a ≤ M :=
       fun a _ ↦ mul_le_of_le_one_right hM_pos.le (hr_le a)
@@ -409,23 +414,23 @@ private lemma measure_inter_ball_eq_zero_of_isClosed_of_offset_balls {X : Type*}
     have hu_sub_Uk : (⋃ b ∈ u, Metric.ball (z b) (r b)) ⊆ U k := by
       refine Set.iUnion₂_subset fun b _ w hw ↦ ?_
       obtain ⟨hwa, hwE⟩ := hball_sub b hw
-      exact ⟨Metric.mem_thickening_iff.mpr ⟨b.1, b.2, hwa⟩, hwE⟩
+      exact ⟨Metric.mem_thickening_iff.mpr ⟨b.val, b.property, hwa⟩, hwE⟩
     have hterm : ∀ b : u,
-        μ (Metric.ball (z b.1) (5 * (M * r b.1))) ≤
-          (D : ℝ≥0∞) * μ (Metric.ball (z b.1) (r b.1)) := fun b ↦ by
-      have hrad : 5 * (M * r b.1) ≤ (2 : ℝ) ^ p * r b.1 := by
-        have h1 : 5 * (M * r b.1) = (5 * M) * r b.1 := by ring
+        μ (Metric.ball (z b.val) (5 * (M * r b.val))) ≤
+          (D : ℝ≥0∞) * μ (Metric.ball (z b.val) (r b.val)) := fun b ↦ by
+      have hrad : 5 * (M * r b.val) ≤ (2 : ℝ) ^ p * r b.val := by
+        have h1 : 5 * (M * r b.val) = (5 * M) * r b.val := by ring
         rw [h1]
-        exact mul_le_mul_of_nonneg_right hp.le (hr_pos b.1).le
+        exact mul_le_mul_of_nonneg_right hp.le (hr_pos b.val).le
       rw [hD_coe]
       exact (measure_mono (Metric.ball_subset_ball hrad)).trans
-        (hC.measure_ball_two_pow_mul_le p (z b.1) (hr_pos b.1))
+        (hC.measure_ball_two_pow_mul_le p (z b.val) (hr_pos b.val))
     calc μ F
       _ ≤ μ (⋃ b ∈ u, Metric.ball (z b) (5 * (M * r b))) := measure_mono hF_cov
-      _ ≤ ∑' b : u, μ (Metric.ball (z b.1) (5 * (M * r b.1))) :=
+      _ ≤ ∑' b : u, μ (Metric.ball (z b.val) (5 * (M * r b.val))) :=
           measure_biUnion_le μ hu_count (fun b ↦ Metric.ball (z b) (5 * (M * r b)))
-      _ ≤ ∑' b : u, (D : ℝ≥0∞) * μ (Metric.ball (z b.1) (r b.1)) := tsum_le_tsum hterm
-      _ = (D : ℝ≥0∞) * ∑' b : u, μ (Metric.ball (z b.1) (r b.1)) := ENNReal.tsum_mul_left
+      _ ≤ ∑' b : u, (D : ℝ≥0∞) * μ (Metric.ball (z b.val) (r b.val)) := tsum_le_tsum hterm
+      _ = (D : ℝ≥0∞) * ∑' b : u, μ (Metric.ball (z b.val) (r b.val)) := ENNReal.tsum_mul_left
       _ = (D : ℝ≥0∞) * μ (⋃ b ∈ u, Metric.ball (z b) (r b)) := by
           rw [measure_biUnion hu_count hu_disj (fun _ _ ↦ Metric.isOpen_ball.measurableSet)]
       _ ≤ (D : ℝ≥0∞) * μ (U k) := mul_le_mul_right (measure_mono hu_sub_Uk) _

@@ -12,7 +12,13 @@ import TauCeti.Analysis.PDE.Regularity.Basic
 import TauCeti.Analysis.Sobolev.W1p.ChainRule
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 
 /-!
@@ -163,12 +169,12 @@ private lemma integral_mul_value_mul_inner_gradient_eq {N : ℕ}
     (mul_nonneg hK (norm_nonneg _)) hld_le
   let M₂ := mulBoundedLpL η hη.continuous hK hη_le
   let Gξ : H¹(⊤Ω[N]) →L[ℝ] Lp ℝ 2 (volume.restrict (⊤Ω[N] : Set ℝ^[N])) :=
-    ((innerSL ℝ ξ).compLpL 2 (volume.restrict (⊤Ω[N] : Set ℝ^[N]))).comp W1p.gradientL
+    ((innerSL ℝ ξ).compLpL 2 (volume.restrict (⊤Ω[N] : Set ℝ^[N]))).comp W1p.gradient
   let Φ : H¹(⊤Ω[N]) → ℝ := fun w ↦
-    ⟪M₁ (W1p.valueL w), W1p.valueL w⟫_ℝ + 2 * ⟪M₂ (W1p.valueL w), Gξ w⟫_ℝ
+    ⟪M₁ (W1p.value w), W1p.value w⟫_ℝ + 2 * ⟪M₂ (W1p.value w), Gξ w⟫_ℝ
   have hΦ_cont : Continuous Φ :=
-    ((M₁.comp W1p.valueL).continuous.inner W1p.valueL.continuous).add
-      (continuous_const.mul ((M₂.comp W1p.valueL).continuous.inner Gξ.continuous))
+    ((M₁.comp W1p.value).continuous.inner W1p.value.continuous).add
+      (continuous_const.mul ((M₂.comp W1p.value).continuous.inner Gξ.continuous))
   have hΦ_eq : ∀ w : H¹(⊤Ω[N]),
       Φ w = (∫ x : ℝ^[N], lineDeriv ℝ η x ξ * (W1p.value w x) ^ 2) +
         2 * ∫ x : ℝ^[N], η x * W1p.value w x * ⟪W1p.gradient w x, ξ⟫_ℝ := fun w ↦ by
@@ -176,19 +182,18 @@ private lemma integral_mul_value_mul_inner_gradient_eq {N : ℕ}
     rw [inner_mulBoundedLpL, inner_mulBoundedLpL]
     congr 1
     · refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-      simp only [W1p.valueL_apply]
       ring
     · congr 1
       have hG : (Gξ w : ℝ^[N] → ℝ) =ᵐ[volume] fun x ↦ ⟪W1p.gradient w x, ξ⟫_ℝ := by
         have h : (Gξ w : ℝ^[N] → ℝ) =ᵐ[volume.restrict (⊤Ω[N] : Set ℝ^[N])]
-            fun x ↦ (innerSL ℝ ξ) (W1p.gradientL w x) :=
-          (innerSL ℝ ξ).coeFn_compLpL (W1p.gradientL w)
+            fun x ↦ (innerSL ℝ ξ) (W1p.gradient w x) :=
+          (innerSL ℝ ξ).coeFn_compLpL (W1p.gradient w)
         simp only [Opens.coe_top, Measure.restrict_univ] at h
         filter_upwards [h] with x hx
-        rw [hx, W1p.gradientL_apply, innerSL_apply_apply, real_inner_comm]
+        rw [hx, innerSL_apply_apply, real_inner_comm]
       refine integral_congr_ae ?_
       filter_upwards [hG] with x hx
-      simp only [W1p.valueL_apply, hx]
+      rw [hx]
   have hsmooth : ∀ w : H¹(⊤Ω[N]),
       (∃ f : ℝ^[N] → ℝ, ContDiffOn ℝ ∞ f (⊤Ω[N] : Set ℝ^[N]) ∧
         (W1p.value w : ℝ^[N] → ℝ) =ᵐ[volume.restrict (⊤Ω[N] : Set ℝ^[N])] f) → Φ w = 0 := by
@@ -821,8 +826,8 @@ private lemma virial_mass_term {N : ℕ} (n : ℕ) (v : H¹(⊤Ω[N])) (wj : Fin
   let b := EuclideanSpace.basisFun (Fin N) ℝ
   have hv_sq : Integrable (fun x : ℝ^[N] ↦ (W1p.value v x) ^ 2) volume := by
     simpa only [Opens.coe_top, Measure.restrict_univ] using (Lp.memLp (W1p.value v)).integrable_sq
-  have hval_sum : W1p.value (∑ j : Fin N, wj j) = ∑ j : Fin N, W1p.value (wj j) := by
-    simp only [← W1p.valueL_apply, map_sum]
+  have hval_sum : W1p.value (∑ j : Fin N, wj j) = ∑ j : Fin N, W1p.value (wj j) :=
+    map_sum W1p.value _ _
   rw [hval_sum, inner_sum]
   have hterm : ∀ j : Fin N, ⟪W1p.value v, W1p.value (wj j)⟫_ℝ =
       -(1 / 2 : ℝ) * ∫ x : ℝ^[N],
@@ -861,8 +866,8 @@ private lemma virial_pow_term {N : ℕ} {p M : ℝ} (hp : 2 < p) (hM : 0 ≤ M)
     simpa only [Opens.coe_top, Measure.restrict_univ] using Lp.aestronglyMeasurable (W1p.value v)
   have hval_ae : (W1p.value (∑ j : Fin N, wj j) : ℝ^[N] → ℝ) =ᵐ[volume]
       fun x ↦ ∑ j : Fin N, W1p.value (wj j) x := by
-    have hsum : W1p.value (∑ j : Fin N, wj j) = ∑ j : Fin N, W1p.value (wj j) := by
-      simp only [← W1p.valueL_apply, map_sum]
+    have hsum : W1p.value (∑ j : Fin N, wj j) = ∑ j : Fin N, W1p.value (wj j) :=
+      map_sum W1p.value _ _
     rw [hsum]
     simpa only [Opens.coe_top, Measure.restrict_univ] using
       Lp.coeFn_fun_finsetSum Finset.univ (fun j : Fin N ↦ W1p.value (wj j))
@@ -1092,8 +1097,8 @@ private lemma virial_grad_term {N : ℕ} (n : ℕ) (v : H¹(⊤Ω[N])) (d wj : F
   have hgv_sq : Integrable (fun x : ℝ^[N] ↦ ‖W1p.gradient v x‖ ^ 2) volume := by
     simpa only [Opens.coe_top, Measure.restrict_univ] using
       (Lp.memLp (W1p.gradient v)).norm.integrable_sq
-  have hgrad_sum : W1p.gradient (∑ j : Fin N, wj j) = ∑ j : Fin N, W1p.gradient (wj j) := by
-    simp only [← W1p.gradientL_apply, map_sum]
+  have hgrad_sum : W1p.gradient (∑ j : Fin N, wj j) = ∑ j : Fin N, W1p.gradient (wj j) :=
+    map_sum W1p.gradient _ _
   rw [hgrad_sum, inner_sum]
   have hsplit : ∀ j : Fin N, ⟪W1p.gradient v, W1p.gradient (wj j)⟫_ℝ =
       (∫ x : ℝ^[N], virialWeight n j x * ⟪W1p.gradient v x, W1p.gradient (d j) x⟫_ℝ) +

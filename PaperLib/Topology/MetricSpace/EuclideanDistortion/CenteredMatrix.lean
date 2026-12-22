@@ -51,6 +51,11 @@ for bi-Lipschitz Euclidean embeddings:
 * `Metric.distortedQuad`, `Metric.distortedQuad_one`, `Metric.distortedQuad_mono`,
   `Metric.distortedQuad_strict_mono`, `Metric.continuous_distortedQuad`,
   `Metric.continuous_distortedQuad_uncurry`.
+
+## References
+
+* Gavin Robertson, *Negative type and bi-lipschitz embeddings into Hilbert space*,
+  arXiv:2309.16070 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,17 +236,17 @@ theorem IsCenteredPosSemidef.sum_vecMulVec_decomp [DecidableEq ι] {Q : Matrix �
   let S := {k : ι // 0 < μ k}
   let e : Fin (Fintype.card S) ≃ S := (Fintype.equivFin S).symm
   let ξ : Fin (Fintype.card S) → ι → ℝ := fun r i ↦
-    Real.sqrt (μ (e r).1) * (v (e r).1).ofLp i
+    Real.sqrt (μ (e r).val) * (v (e r).val).ofLp i
   refine ⟨ξ, fun r ↦ ?_, fun r ↦ ?_, ?_⟩
-  · simp only [ξ, ← Finset.mul_sum, hsum_v (e r).1 (e r).2, mul_zero]
+  · simp only [ξ, ← Finset.mul_sum, hsum_v (e r).val (e r).property, mul_zero]
   · intro hzero
-    have hsqrt_pos : 0 < Real.sqrt (μ (e r).1) := Real.sqrt_pos.mpr (e r).2
-    have hv_zero : v (e r).1 = 0 := by
+    have hsqrt_pos : 0 < Real.sqrt (μ (e r).val) := Real.sqrt_pos.mpr (e r).property
+    have hv_zero : v (e r).val = 0 := by
       ext i
       have hi := congr_fun hzero i
       simp only [ξ, Pi.zero_apply, mul_eq_zero] at hi
       exact hi.resolve_left hsqrt_pos.ne'
-    exact (v.orthonormal.ne_zero (e r).1) hv_zero
+    exact (v.orthonormal.ne_zero (e r).val) hv_zero
   · ext i j
     have hspec : Q i j = ∑ k : ι, μ k * ((v k).ofLp i * (v k).ofLp j) := by
       conv_lhs => rw [hH.spectral_theorem]
@@ -253,26 +258,27 @@ theorem IsCenteredPosSemidef.sum_vecMulVec_decomp [DecidableEq ι] {Q : Matrix �
       change _ = μ k * (⇑(v k) i * ⇑(v k) j)
       ring
     have hfilt : (∑ k : ι, μ k * ((v k).ofLp i * (v k).ofLp j)) =
-        ∑ k : S, μ k.1 * ((v k.1).ofLp i * (v k.1).ofLp j) := by
+        ∑ k : S, μ k.val * ((v k.val).ofLp i * (v k.val).ofLp j) := by
       rw [← Fintype.sum_subtype_add_sum_subtype (fun k ↦ 0 < μ k)
         (fun k ↦ μ k * ((v k).ofLp i * (v k).ofLp j))]
-      have hrest : (∑ k : {k : ι // ¬ 0 < μ k}, μ k.1 * ((v k.1).ofLp i * (v k.1).ofLp j)) = 0 :=
+      have hrest : (∑ k : {k : ι // ¬ 0 < μ k}, μ k.val * ((v k.val).ofLp i *
+          (v k.val).ofLp j)) = 0 :=
         Finset.sum_eq_zero fun k _ ↦ by
-          have hk0 : μ k.1 = 0 :=
-            le_antisymm (not_lt.mp k.2) (hQ.posSemidef.eigenvalues_nonneg k.1)
+          have hk0 : μ k.val = 0 :=
+            le_antisymm (not_lt.mp k.property) (hQ.posSemidef.eigenvalues_nonneg k.val)
           simp [hk0]
       rw [hrest, add_zero]
-    rw [hspec, hfilt, ← e.sum_comp (fun k : S ↦ μ k.1 * ((v k.1).ofLp i * (v k.1).ofLp j)),
+    rw [hspec, hfilt, ← e.sum_comp (fun k : S ↦ μ k.val * ((v k.val).ofLp i * (v k.val).ofLp j)),
       Matrix.sum_apply]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     simp only [of_apply, ξ]
-    have hsq : Real.sqrt (μ (e r).1) * Real.sqrt (μ (e r).1) = μ (e r).1 :=
-      Real.mul_self_sqrt (e r).2.le
-    calc μ (e r).1 * ((v (e r).1).ofLp i * (v (e r).1).ofLp j)
-        = (Real.sqrt (μ (e r).1) * Real.sqrt (μ (e r).1)) *
-            ((v (e r).1).ofLp i * (v (e r).1).ofLp j) := by rw [hsq]
-      _ = (Real.sqrt (μ (e r).1) * (v (e r).1).ofLp i) *
-            (Real.sqrt (μ (e r).1) * (v (e r).1).ofLp j) := by ring
+    have hsq : Real.sqrt (μ (e r).val) * Real.sqrt (μ (e r).val) = μ (e r).val :=
+      Real.mul_self_sqrt (e r).property.le
+    calc μ (e r).val * ((v (e r).val).ofLp i * (v (e r).val).ofLp j)
+        = (Real.sqrt (μ (e r).val) * Real.sqrt (μ (e r).val)) *
+            ((v (e r).val).ofLp i * (v (e r).val).ofLp j) := by rw [hsq]
+      _ = (Real.sqrt (μ (e r).val) * (v (e r).val).ofLp i) *
+            (Real.sqrt (μ (e r).val) * (v (e r).val).ofLp j) := by ring
 
 /-- Every centered positive semidefinite matrix decomposes as a finite sum of nonzero centered
 rank-one matrices. -/

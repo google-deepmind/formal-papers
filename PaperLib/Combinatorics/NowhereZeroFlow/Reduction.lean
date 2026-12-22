@@ -165,26 +165,27 @@ namespace Orientation
 
 /-- Restrict an orientation of `G` to the edge-deleted subgraph `G.deleteEdges F`. -/
 def restrictDeleteEdges (o : G.Orientation) (F : Set β) : (G.deleteEdges F).Orientation where
-  tail e := ⟨(o.tail ⟨e.1, e.2.1⟩).1, (o.tail ⟨e.1, e.2.1⟩).2⟩
-  head e := ⟨(o.head ⟨e.1, e.2.1⟩).1, (o.head ⟨e.1, e.2.1⟩).2⟩
-  isLink e := by rw [G.deleteEdges_isLink]; exact ⟨o.isLink ⟨e.1, e.2.1⟩, e.2.2⟩
+  tail e := ⟨(o.tail ⟨e.val, e.property.1⟩).val, (o.tail ⟨e.val, e.property.1⟩).property⟩
+  head e := ⟨(o.head ⟨e.val, e.property.1⟩).val, (o.head ⟨e.val, e.property.1⟩).property⟩
+  isLink e := by rw [G.deleteEdges_isLink]; exact ⟨o.isLink ⟨e.val, e.property.1⟩, e.property.2⟩
 
 @[simp, grind =] theorem restrictDeleteEdges_tail (o : G.Orientation) (F : Set β)
     (e : E(G.deleteEdges F)) :
-    ((o.restrictDeleteEdges F).tail e).1 = (o.tail ⟨e.1, e.2.1⟩).1 := (rfl)
+    ((o.restrictDeleteEdges F).tail e).val = (o.tail ⟨e.val, e.property.1⟩).val := (rfl)
 
 @[simp, grind =] theorem restrictDeleteEdges_head (o : G.Orientation) (F : Set β)
     (e : E(G.deleteEdges F)) :
-    ((o.restrictDeleteEdges F).head e).1 = (o.head ⟨e.1, e.2.1⟩).1 := (rfl)
+    ((o.restrictDeleteEdges F).head e).val = (o.head ⟨e.val, e.property.1⟩).val := (rfl)
 
 end Orientation
 
 private def deleteLoopExtend [DecidableEq β] (ℓ : β) (f' : E(G.deleteEdges {ℓ}) → A) (a : A) :
-    E(G) → A := fun e ↦ if h : e.1 = ℓ then a else f' ⟨e.1, e.2, h⟩
+    E(G) → A := fun e ↦ if h : e.val = ℓ then a else f' ⟨e.val, e.property, h⟩
 
 private theorem deleteLoop_boundary_eq [Finite E(G)] [AddCommGroup A] (o : G.Orientation)
     {ℓ : β} {v : α} (hl : G.IsLoopAt ℓ v) (f : E(G) → A) (x : V(G)) :
-    (o.restrictDeleteEdges {ℓ}).boundary (fun e ↦ f ⟨e.1, e.2.1⟩) ⟨x.1, x.2⟩ = o.boundary f x := by
+    (o.restrictDeleteEdges {ℓ}).boundary (fun e ↦ f ⟨e.val, e.property.1⟩) ⟨x.val, x.property⟩ =
+        o.boundary f x := by
   let _ := Fintype.ofFinite E(G); let _ := Fintype.ofFinite E(G.deleteEdges {ℓ}); classical
   rw [(o.restrictDeleteEdges {ℓ}).boundary_eq_sum, o.boundary_eq_sum]
   have hhead_loop : o.head ⟨ℓ, hl.edge_mem⟩ = o.tail ⟨ℓ, hl.edge_mem⟩ :=
@@ -192,48 +193,50 @@ private theorem deleteLoop_boundary_eq [Finite E(G)] [AddCommGroup A] (o : G.Ori
       rwa [(o.tail_inc ⟨ℓ, hl.edge_mem⟩).eq_or_eq_of_isLink hl |>.elim id id])).symm
   have hsplit : ∀ (P : E(G) → Prop) [DecidablePred P],
       (∑ e : E(G) with P e, f e) =
-        (∑ e : E(G.deleteEdges {ℓ}) with P ⟨e.1, e.2.1⟩, f ⟨e.1, e.2.1⟩) +
+        (∑ e : E(G.deleteEdges {ℓ}) with P ⟨e.val, e.property.1⟩, f ⟨e.val, e.property.1⟩) +
           (if P ⟨ℓ, hl.edge_mem⟩ then f ⟨ℓ, hl.edge_mem⟩ else 0) := fun P _ ↦ by
     let e₀ : E(G) := ⟨ℓ, hl.edge_mem⟩
     rw [Finset.sum_filter, Finset.sum_filter,
       ← Finset.add_sum_erase (Finset.univ : Finset E(G))
         (fun e ↦ if P e then f e else 0) (Finset.mem_univ e₀), add_comm]
     congr 1
-    refine (Finset.sum_bij (fun (e : E(G.deleteEdges {ℓ})) _ ↦ (⟨e.1, e.2.1⟩ : E(G)))
-      (fun e _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ e.2.2 (show e.1 = ℓ from
-        congrArg (fun y : E(G) ↦ y.1) h), Finset.mem_univ _⟩)
-      (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun y : E(G) ↦ y.1) h))
-      (fun e he ↦ ⟨⟨e.1, e.2, fun h ↦ (Finset.mem_erase.mp he).1
+    refine (Finset.sum_bij (fun (e : E(G.deleteEdges {ℓ})) _ ↦ (⟨e.val, e.property.1⟩ : E(G)))
+      (fun e _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ e.property.2 (show e.val = ℓ from
+        congrArg (fun y : E(G) ↦ y.val) h), Finset.mem_univ _⟩)
+      (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun y : E(G) ↦ y.val) h))
+      (fun e he ↦ ⟨⟨e.val, e.property, fun h ↦ (Finset.mem_erase.mp he).1
         (show e = e₀ from Subtype.ext h)⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl).symm
-  have hf1 : (∑ e : E(G.deleteEdges {ℓ}) with (o.restrictDeleteEdges {ℓ}).head e = ⟨x.1, x.2⟩,
-      f ⟨e.1, e.2.1⟩) =
-      ∑ e : E(G.deleteEdges {ℓ}) with o.head ⟨e.1, e.2.1⟩ = x, f ⟨e.1, e.2.1⟩ :=
+  have hf1 : (∑ e : E(G.deleteEdges {ℓ}) with (o.restrictDeleteEdges {ℓ}).head e =
+      ⟨x.val, x.property⟩,
+      f ⟨e.val, e.property.1⟩) =
+      ∑ e : E(G.deleteEdges {ℓ}) with o.head ⟨e.val, e.property.1⟩ = x, f ⟨e.val, e.property.1⟩ :=
     Finset.sum_congr (by ext e; simp [Subtype.ext_iff]) fun _ _ ↦ rfl
-  have hf2 : (∑ e : E(G.deleteEdges {ℓ}) with (o.restrictDeleteEdges {ℓ}).tail e = ⟨x.1, x.2⟩,
-      f ⟨e.1, e.2.1⟩) =
-      ∑ e : E(G.deleteEdges {ℓ}) with o.tail ⟨e.1, e.2.1⟩ = x, f ⟨e.1, e.2.1⟩ :=
+  have hf2 : (∑ e : E(G.deleteEdges {ℓ}) with (o.restrictDeleteEdges {ℓ}).tail e =
+      ⟨x.val, x.property⟩,
+      f ⟨e.val, e.property.1⟩) =
+      ∑ e : E(G.deleteEdges {ℓ}) with o.tail ⟨e.val, e.property.1⟩ = x, f ⟨e.val, e.property.1⟩ :=
     Finset.sum_congr (by ext e; simp [Subtype.ext_iff]) fun _ _ ↦ rfl
   rw [hf1, hf2, hsplit (fun e ↦ o.head e = x), hsplit (fun e ↦ o.tail e = x), hhead_loop]; abel
 
 private theorem walkIndicator_mapLe_deleteEdges (o : G.Orientation) (F : Set β)
     {x y : α} (p : (G.deleteEdges F).Walk x y) (e : E(G)) :
     o.walkIndicator (p.mapLe deleteEdges_le) e = by
-      classical exact if h : e.1 ∈ E(G.deleteEdges F) then
-        (o.restrictDeleteEdges F).walkIndicator p ⟨e.1, h⟩
+      classical exact if h : e.val ∈ E(G.deleteEdges F) then
+        (o.restrictDeleteEdges F).walkIndicator p ⟨e.val, h⟩
       else 0 := by
   classical induction p with
   | nil => simp
   | @cons x y z f hf p ih =>
     rw [Walk.mapLe_cons, o.walkIndicator_cons, ih]
-    by_cases hmem : e.1 ∈ E(G.deleteEdges F)
+    by_cases hmem : e.val ∈ E(G.deleteEdges F)
     · simp only [hmem, ↓reduceDIte, (o.restrictDeleteEdges F).walkIndicator_cons]
       congr 1
       have hsub : (e = ⟨f, (hf.mono deleteEdges_le).edge_mem⟩) ↔
-          ((⟨e.1, hmem⟩ : E(G.deleteEdges F)) = ⟨f, hf.edge_mem⟩) := by simp [Subtype.ext_iff]
+          ((⟨e.val, hmem⟩ : E(G.deleteEdges F)) = ⟨f, hf.edge_mem⟩) := by simp [Subtype.ext_iff]
       simp only [hsub, Orientation.restrictDeleteEdges_tail]
     · have hne : e ≠ ⟨f, (hf.mono deleteEdges_le).edge_mem⟩ := fun heq ↦
         hmem (by rw [congrArg Subtype.val heq]; exact hf.edge_mem)
-      have hF : e.1 ∈ F := by by_contra hnot; exact hmem ⟨e.2, hnot⟩
+      have hF : e.val ∈ F := by by_contra hnot; exact hmem ⟨e.property, hnot⟩
       simp [hne, hF]
 
 /-- **Deleting a loop**: if `T` is symmetric and satisfies `(T1)`, and any two nowhere-zero
@@ -250,25 +253,26 @@ theorem isTJoined_of_deleteLoop [Finite E(G)] [AddCommGroup A] {T : Set A}
   classical
   let o' := o.restrictDeleteEdges {ℓ}
   intro f₁ f₂ hf₁ hf₂
-  let r₁ : E(G.deleteEdges {ℓ}) → A := fun e ↦ f₁ ⟨e.1, e.2.1⟩
-  let r₂ : E(G.deleteEdges {ℓ}) → A := fun e ↦ f₂ ⟨e.1, e.2.1⟩
+  let r₁ : E(G.deleteEdges {ℓ}) → A := fun e ↦ f₁ ⟨e.val, e.property.1⟩
+  let r₂ : E(G.deleteEdges {ℓ}) → A := fun e ↦ f₂ ⟨e.val, e.property.1⟩
   have hnz_ext : ∀ (f' : E(G.deleteEdges {ℓ}) → A) (a : A),
       o'.IsNowhereZeroFlow f' → a ≠ 0 → o.IsNowhereZeroFlow (deleteLoopExtend ℓ f' a) := by
     intro f' a hf' ha
     refine (o.isNowhereZeroFlow_def _).mpr ⟨(o.isFlow_def _).mpr fun x ↦ ?_, fun e ↦ ?_⟩
     · rw [← deleteLoop_boundary_eq o hl (deleteLoopExtend ℓ f' a) x,
-        show (fun e : E(G.deleteEdges {ℓ}) ↦ deleteLoopExtend ℓ f' a ⟨e.1, e.2.1⟩) = f' from
-          funext fun e ↦ by have hne : e.1 ≠ ℓ := e.2.2; simp [deleteLoopExtend, hne]]
-      exact (o'.isFlow_def f').mp ((o'.isNowhereZeroFlow_def f').mp hf').1 ⟨x.1, x.2⟩
+        show (fun e : E(G.deleteEdges {ℓ}) ↦ deleteLoopExtend ℓ f' a ⟨e.val, e.property.1⟩) =
+            f' from
+          funext fun e ↦ by have hne : e.val ≠ ℓ := e.property.2; simp [deleteLoopExtend, hne]]
+      exact (o'.isFlow_def f').mp ((o'.isNowhereZeroFlow_def f').mp hf').1 ⟨x.val, x.property⟩
     · simp only [deleteLoopExtend]; split_ifs with h
-      exacts [ha, ((o'.isNowhereZeroFlow_def f').mp hf').2 ⟨e.1, e.2, h⟩]
+      exacts [ha, ((o'.isNowhereZeroFlow_def f').mp hf').2 ⟨e.val, e.property, h⟩]
   have hr_nz : ∀ (f : E(G) → A), o.IsNowhereZeroFlow f →
-      o'.IsNowhereZeroFlow (fun e ↦ f ⟨e.1, e.2.1⟩) := fun f hf ↦
+      o'.IsNowhereZeroFlow (fun e ↦ f ⟨e.val, e.property.1⟩) := fun f hf ↦
     (o'.isNowhereZeroFlow_def _).mpr
       ⟨(o'.isFlow_def _).mpr fun x ↦ by
-        rw [deleteLoop_boundary_eq o hl f ⟨x.1, x.2⟩]
-        exact (o.isFlow_def f).mp ((o.isNowhereZeroFlow_def f).mp hf).1 ⟨x.1, x.2⟩,
-      fun e ↦ ((o.isNowhereZeroFlow_def f).mp hf).2 ⟨e.1, e.2.1⟩⟩
+        rw [deleteLoop_boundary_eq o hl f ⟨x.val, x.property⟩]
+        exact (o.isFlow_def f).mp ((o.isNowhereZeroFlow_def f).mp hf).1 ⟨x.val, x.property⟩,
+      fun e ↦ ((o.isNowhereZeroFlow_def f).mp hf).2 ⟨e.val, e.property.1⟩⟩
   have hr₁ : o'.IsNowhereZeroFlow r₁ := hr_nz f₁ hf₁
   have hr₂ : o'.IsNowhereZeroFlow r₂ := hr_nz f₂ hf₂
   have hlift_joined : ∀ {g₁ g₂ : E(G.deleteEdges {ℓ}) → A} {a : A},
@@ -288,11 +292,11 @@ theorem isTJoined_of_deleteLoop [Finite E(G)] [AddCommGroup A] {T : Set A}
         ⟨hnz_ext _ a hg₁ ha, hnz_ext _ a hg₂ ha, ht0, Q, fun e ↦ ?_⟩⟩))
       simp only [deleteLoopExtend, Q, DirectedCycle.indicator_def]
       rw [walkIndicator_mapLe_deleteEdges o {ℓ} Q'.walk e]
-      by_cases he : e.1 = ℓ
+      by_cases he : e.val = ℓ
       · simp [he]
-      · have hmem : e.1 ∈ E(G.deleteEdges {ℓ}) := ⟨e.2, he⟩
+      · have hmem : e.val ∈ E(G.deleteEdges {ℓ}) := ⟨e.property, he⟩
         simp only [he, ↓reduceDIte, hmem]
-        simpa only [DirectedCycle.indicator_def] using hQ' ⟨e.1, hmem⟩
+        simpa only [DirectedCycle.indicator_def] using hQ' ⟨e.val, hmem⟩
   have hloop_chain : ∀ {a b : A},
       Relation.ReflTransGen (fun x y ↦ x ≠ 0 ∧ y ≠ 0 ∧ y - x ∈ T) a b →
       o.IsTJoined T (deleteLoopExtend ℓ r₂ a) (deleteLoopExtend ℓ r₂ b) := by
@@ -304,12 +308,12 @@ theorem isTJoined_of_deleteLoop [Finite E(G)] [AddCommGroup A] {T : Set A}
       refine ih.trans (.single ((o.isTStep_def T _ _).mpr ⟨d - c, hdiffT,
         (o.isFlowStep_def _ _ _).mpr ⟨hnz_ext r₂ c hr₂ hc, hnz_ext r₂ d hr₂ hd,
           fun h0 ↦ hTsym.1 (h0 ▸ hdiffT), DirectedCycle.ofIsLoopAt hl false, fun e ↦ ?_⟩⟩))
-      by_cases he : e.1 = ℓ
+      by_cases he : e.val = ℓ
       · have heq : e = ⟨ℓ, hl.edge_mem⟩ := Subtype.ext he
         subst heq; simp [deleteLoopExtend, DirectedCycle.indicator_ofIsLoopAt_self]
       · simp [deleteLoopExtend, he, DirectedCycle.indicator_ofIsLoopAt_of_ne hl false o he]
   have hf_ext : ∀ (f : E(G) → A),
-      f = deleteLoopExtend ℓ (fun e ↦ f ⟨e.1, e.2.1⟩) (f ⟨ℓ, hl.edge_mem⟩) := fun f ↦
+      f = deleteLoopExtend ℓ (fun e ↦ f ⟨e.val, e.property.1⟩) (f ⟨ℓ, hl.edge_mem⟩) := fun f ↦
     funext fun e ↦ by
       simp only [deleteLoopExtend]; split_ifs with he
       exacts [congrArg f (Subtype.ext he), rfl]
@@ -341,7 +345,7 @@ theorem isFlowConnected_of_deleteLoop [Finite E(G)] (A : Type w) [AddCommGroup A
     exact (isTJoined_of_deleteLoop isStepSetSymmetric_compl_zero isStepSetConnected_compl_zero o hl
       (fun g₁ g₂ hg₁ hg₂ ↦ hnz_join g₁ g₂ ((o'.flowGraph_reachable_iff_isTJoined ⟨g₁, hg₁⟩
         ⟨g₂, hg₂⟩).mp (hdel ⟨g₁, hg₁⟩ ⟨g₂, hg₂⟩)))
-      f₁.1 f₂.1 f₁.2 f₂.2).of_subset (Set.subset_univ _)
+      f₁.val f₂.val f₁.property f₂.property).of_subset (Set.subset_univ _)
 
 end DeleteLoop
 
@@ -532,45 +536,47 @@ noncomputable def splitOffOrientation (o : G.Orientation) (v u w : α) (e₁ e�
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂) :
     (G.splitOff v u w e₁ e₂ h₁ h₂ hne).Orientation where
   tail e := by
-    classical exact if e.1 = e₁ then ⟨u, h₁.left_mem⟩
-      else ⟨(o.tail ⟨e.1, e.2.1⟩).1, (o.tail ⟨e.1, e.2.1⟩).2⟩
+    classical exact if e.val = e₁ then ⟨u, h₁.left_mem⟩
+      else ⟨(o.tail ⟨e.val, e.property.1⟩).val, (o.tail ⟨e.val, e.property.1⟩).property⟩
   head e := by
-    classical exact if e.1 = e₁ then ⟨w, h₂.right_mem⟩
-      else ⟨(o.head ⟨e.1, e.2.1⟩).1, (o.head ⟨e.1, e.2.1⟩).2⟩
+    classical exact if e.val = e₁ then ⟨w, h₂.right_mem⟩
+      else ⟨(o.head ⟨e.val, e.property.1⟩).val, (o.head ⟨e.val, e.property.1⟩).property⟩
   isLink e := by
     classical split_ifs with he
-    exacts [.inl ⟨he, rfl⟩, .inr ⟨he, e.2.2, o.isLink ⟨e.1, e.2.1⟩⟩]
+    exacts [.inl ⟨he, rfl⟩, .inr ⟨he, e.property.2, o.isLink ⟨e.val, e.property.1⟩⟩]
 
 @[simp] theorem splitOffOrientation_tail_new (o : G.Orientation) (v u w : α) (e₁ e₂ : β)
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂) :
-    ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).tail ⟨e₁, h₁.edge_mem, hne⟩).1 = u := by
+    ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).tail ⟨e₁, h₁.edge_mem, hne⟩).val = u := by
   classical simp [splitOffOrientation]
 
 @[simp] theorem splitOffOrientation_head_new (o : G.Orientation) (v u w : α) (e₁ e₂ : β)
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂) :
-    ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).head ⟨e₁, h₁.edge_mem, hne⟩).1 = w := by
+    ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).head ⟨e₁, h₁.edge_mem, hne⟩).val = w := by
   classical simp [splitOffOrientation]
 
 theorem splitOffOrientation_tail_old (o : G.Orientation) (v u w : α) (e₁ e₂ : β)
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂)
-    (e : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne)) (he₁ : e.1 ≠ e₁) :
-    ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).tail e).1 = (o.tail ⟨e.1, e.2.1⟩).1 := by
+    (e : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne)) (he₁ : e.val ≠ e₁) :
+    ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).tail e).val =
+        (o.tail ⟨e.val, e.property.1⟩).val := by
   classical simp [splitOffOrientation, he₁]
 
 theorem splitOffOrientation_head_old (o : G.Orientation) (v u w : α) (e₁ e₂ : β)
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂)
-    (e : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne)) (he₁ : e.1 ≠ e₁) :
-    ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).head e).1 = (o.head ⟨e.1, e.2.1⟩).1 := by
+    (e : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne)) (he₁ : e.val ≠ e₁) :
+    ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).head e).val =
+        (o.head ⟨e.val, e.property.1⟩).val := by
   classical simp [splitOffOrientation, he₁]
 
 private noncomputable def splitOffRefOrient (o : G.Orientation) (v u w : α) (e₁ e₂ : β)
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂) : G.Orientation where
   tail e := by
-    classical exact if e.1 = e₁ then ⟨u, h₁.left_mem⟩
-      else if e.1 = e₂ then ⟨v, h₂.left_mem⟩ else o.tail e
+    classical exact if e.val = e₁ then ⟨u, h₁.left_mem⟩
+      else if e.val = e₂ then ⟨v, h₂.left_mem⟩ else o.tail e
   head e := by
-    classical exact if e.1 = e₁ then ⟨v, h₁.right_mem⟩
-      else if e.1 = e₂ then ⟨w, h₂.right_mem⟩ else o.head e
+    classical exact if e.val = e₁ then ⟨v, h₁.right_mem⟩
+      else if e.val = e₂ then ⟨w, h₂.right_mem⟩ else o.head e
   isLink e := by
     classical split_ifs with h1 h2; exacts [h1 ▸ h₁, h2 ▸ h₂, o.isLink e]
 
@@ -581,12 +587,13 @@ noncomputable def splitOffLift [AddCommGroup A] (o : G.Orientation) (v u w : α)
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂)
     (f' : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne) → A) : E(G) → A :=
   (splitOffRefOrient o v u w e₁ e₂ h₁ h₂ hne).transportFlow o (fun e ↦ by
-    classical exact if h : e.1 = e₂ then f' ⟨e₁, h₁.edge_mem, hne⟩ else f' ⟨e.1, e.2, h⟩)
+    classical exact if h : e.val = e₂ then f' ⟨e₁, h₁.edge_mem, hne⟩ else f' ⟨e.val, e.property, h⟩)
 
 theorem splitOffLift_apply_old [AddCommGroup A] (o : G.Orientation) (v u w : α) (e₁ e₂ : β)
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂)
-    (f' : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne) → A) (e : E(G)) (he₁ : e.1 ≠ e₁) (he₂ : e.1 ≠ e₂) :
-    splitOffLift o v u w e₁ e₂ h₁ h₂ hne f' e = f' ⟨e.1, e.2, he₂⟩ := by
+    (f' : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne) →
+        A) (e : E(G)) (he₁ : e.val ≠ e₁) (he₂ : e.val ≠ e₂) :
+    splitOffLift o v u w e₁ e₂ h₁ h₂ hne f' e = f' ⟨e.val, e.property, he₂⟩ := by
   classical rw [splitOffLift, Orientation.transportFlow_def, Orientation.relSign_def]
   have ht : (splitOffRefOrient o v u w e₁ e₂ h₁ h₂ hne).tail e = o.tail e := by
     simp [splitOffRefOrient, he₁, he₂]
@@ -618,13 +625,14 @@ private theorem splitOffLift_boundary [Finite E(G)] [AddCommGroup A] (o : G.Orie
     (v u w : α) (e₁ e₂ : β) (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂)
     (f' : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne) → A) (x : V(G)) :
     o.boundary (splitOffLift o v u w e₁ e₂ h₁ h₂ hne f') x =
-      (splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).boundary f' ⟨x.1, x.2⟩ := by
+      (splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).boundary f' ⟨x.val, x.property⟩ := by
   let G' := G.splitOff v u w e₁ e₂ h₁ h₂ hne
   let _ := Fintype.ofFinite E(G); let _ := Fintype.ofFinite E(G'); classical
   let oR := splitOffRefOrient o v u w e₁ e₂ h₁ h₂ hne
   let o' := splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne
-  let g : E(G) → A := fun e ↦ if h : e.1 = e₂ then f' ⟨e₁, h₁.edge_mem, hne⟩ else f' ⟨e.1, e.2, h⟩
-  change o.boundary (oR.transportFlow o g) x = o'.boundary f' ⟨x.1, x.2⟩
+  let g : E(G) → A :=
+      fun e ↦ if h : e.val = e₂ then f' ⟨e₁, h₁.edge_mem, hne⟩ else f' ⟨e.val, e.property, h⟩
+  change o.boundary (oR.transportFlow o g) x = o'.boundary f' ⟨x.val, x.property⟩
   rw [oR.boundary_transportFlow, oR.boundary_eq_sum, o'.boundary_eq_sum]
   simp only [Finset.sum_filter, ← Finset.sum_sub_distrib]
   let eG1 : E(G) := ⟨e₁, h₁.edge_mem⟩; let eG2 : E(G) := ⟨e₂, h₂.edge_mem⟩
@@ -638,22 +646,22 @@ private theorem splitOffLift_boundary [Finite E(G)] [AddCommGroup A] (o : G.Orie
       (∑ e ∈ ((Finset.univ : Finset E(G)).erase eG2).erase eG1,
           ((if oR.head e = x then g e else 0) - (if oR.tail e = x then g e else 0))) =
       (∑ e ∈ (Finset.univ : Finset E(G')).erase eG'1,
-          ((if o'.head e = ⟨x.1, x.2⟩ then f' e else 0) -
-            (if o'.tail e = ⟨x.1, x.2⟩ then f' e else 0))) := by
+          ((if o'.head e = ⟨x.val, x.property⟩ then f' e else 0) -
+            (if o'.tail e = ⟨x.val, x.property⟩ then f' e else 0))) := by
     refine Finset.sum_bij (fun (e : E(G)) he ↦
-        (⟨e.1, e.2, fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp he).2).1
+        (⟨e.val, e.property, fun h ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp he).2).1
           (Subtype.ext h)⟩ : E(G')))
       (fun e he ↦ Finset.mem_erase.mpr ⟨fun h ↦
-        (Finset.mem_erase.mp he).1 (Subtype.ext (congrArg (fun y : E(G') ↦ y.1) h)),
+        (Finset.mem_erase.mp he).1 (Subtype.ext (congrArg (fun y : E(G') ↦ y.val) h)),
         Finset.mem_univ _⟩)
-      (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun y : E(G') ↦ y.1) h))
-      (fun e he ↦ ⟨⟨e.1, e.2.1⟩, Finset.mem_erase.mpr ⟨fun h ↦
-        (Finset.mem_erase.mp he).1 (Subtype.ext (congrArg (fun y : E(G) ↦ y.1) h)),
-        Finset.mem_erase.mpr ⟨fun h ↦ e.2.2 (congrArg (fun y : E(G) ↦ y.1) h),
+      (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun y : E(G') ↦ y.val) h))
+      (fun e he ↦ ⟨⟨e.val, e.property.1⟩, Finset.mem_erase.mpr ⟨fun h ↦
+        (Finset.mem_erase.mp he).1 (Subtype.ext (congrArg (fun y : E(G) ↦ y.val) h)),
+        Finset.mem_erase.mpr ⟨fun h ↦ e.property.2 (congrArg (fun y : E(G) ↦ y.val) h),
           Finset.mem_univ _⟩⟩, rfl⟩)
       (fun e he ↦ ?_)
-    have hne1 : e.1 ≠ e₁ := fun h ↦ (Finset.mem_erase.mp he).1 (Subtype.ext h)
-    have hne2 : e.1 ≠ e₂ := fun h ↦
+    have hne1 : e.val ≠ e₁ := fun h ↦ (Finset.mem_erase.mp he).1 (Subtype.ext h)
+    have hne2 : e.val ≠ e₂ := fun h ↦
       (Finset.mem_erase.mp (Finset.mem_erase.mp he).2).1 (Subtype.ext h)
     simp [g, oR, o', splitOffRefOrient, splitOffOrientation, hne1, hne2, Subtype.ext_iff]
   rw [hrest, ← add_assoc]; congr 1
@@ -671,7 +679,7 @@ noncomputable def splitOffLiftEquiv [G.Loopless] [Finite E(G)] [AddCommGroup A] 
   let G' := G.splitOff v u w e₁ e₂ h₁ h₂ hne
   let o' := splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne
   let oR := splitOffRefOrient o v u w e₁ e₂ h₁ h₂ hne
-  let invMap (f : E(G) → A) : E(G') → A := fun e ↦ o.transportFlow oR f ⟨e.1, e.2.1⟩
+  let invMap (f : E(G) → A) : E(G') → A := fun e ↦ o.transportFlow oR f ⟨e.val, e.property.1⟩
   have hL_mem : ∀ (f' : E(G') → A), o'.IsNowhereZeroFlow f' →
       o.IsNowhereZeroFlow (splitOffLift o v u w e₁ e₂ h₁ h₂ hne f') ∧
         o.IsBalancedPairAt (splitOffLift o v u w e₁ e₂ h₁ h₂ hne f')
@@ -680,11 +688,11 @@ noncomputable def splitOffLiftEquiv [G.Loopless] [Finite E(G)] [AddCommGroup A] 
       (o.isBalancedPairAt_def _ _ _ _).mpr
         ⟨h₁.inc_right, h₂.inc_left, fun h ↦ hne (congrArg Subtype.val h), ?_⟩⟩
     · rw [splitOffLift_boundary o v u w e₁ e₂ h₁ h₂ hne f' x]
-      exact (o'.isFlow_def f').mp ((o'.isNowhereZeroFlow_def f').mp hf').1 ⟨x.1, x.2⟩
+      exact (o'.isFlow_def f').mp ((o'.isNowhereZeroFlow_def f').mp hf').1 ⟨x.val, x.property⟩
     · classical rw [splitOffLift, Orientation.transportFlow_ne_zero_iff]
       split_ifs with h
       exacts [((o'.isNowhereZeroFlow_def f').mp hf').2 ⟨e₁, h₁.edge_mem, hne⟩,
-        ((o'.isNowhereZeroFlow_def f').mp hf').2 ⟨e.1, e.2, h⟩]
+        ((o'.isNowhereZeroFlow_def f').mp hf').2 ⟨e.val, e.property, h⟩]
     · rw [splitOffLift_outwardVal_e₁, splitOffLift_outwardVal_e₂, neg_add_cancel]
   have hinv_right : ∀ (f : E(G) → A),
       o.IsBalancedPairAt f ⟨v, h₁.right_mem⟩ ⟨e₁, h₁.edge_mem⟩ ⟨e₂, h₂.edge_mem⟩ →
@@ -699,8 +707,8 @@ noncomputable def splitOffLiftEquiv [G.Loopless] [Finite E(G)] [AddCommGroup A] 
     rw [oR.outwardVal_eq_of_head _ ht1 (by classical simp [oR, splitOffRefOrient]),
       oR.outwardVal_eq_of_tail _ (by classical simp [oR, splitOffRefOrient, hne.symm]) hh2] at hsum0
     have hg : (fun e : E(G) ↦ by
-        classical exact if h : e.1 = e₂ then invMap f ⟨e₁, h₁.edge_mem, hne⟩
-          else invMap f ⟨e.1, e.2, h⟩) = o.transportFlow oR f := funext fun e ↦ by
+        classical exact if h : e.val = e₂ then invMap f ⟨e₁, h₁.edge_mem, hne⟩
+          else invMap f ⟨e.val, e.property, h⟩) = o.transportFlow oR f := funext fun e ↦ by
       classical dsimp only [invMap]; split_ifs with he
       exacts [(neg_add_eq_zero.mp hsum0).trans (congrArg _ (Subtype.ext he.symm)), rfl]
     rw [splitOffLift, hg, Orientation.transportFlow_trans, Orientation.transportFlow_self]
@@ -708,34 +716,35 @@ noncomputable def splitOffLiftEquiv [G.Loopless] [Finite E(G)] [AddCommGroup A] 
       o.IsBalancedPairAt f ⟨v, h₁.right_mem⟩ ⟨e₁, h₁.edge_mem⟩ ⟨e₂, h₂.edge_mem⟩ →
       o'.IsNowhereZeroFlow (invMap f) := fun f hf hbal ↦
     (o'.isNowhereZeroFlow_def _).mpr ⟨(o'.isFlow_def _).mpr fun x ↦ by
-      rw [← splitOffLift_boundary o v u w e₁ e₂ h₁ h₂ hne (invMap f) ⟨x.1, x.2⟩, hinv_right f hbal]
-      exact (o.isFlow_def f).mp ((o.isNowhereZeroFlow_def f).mp hf).1 ⟨x.1, x.2⟩,
-      fun e ↦ (o.transportFlow_ne_zero_iff oR f ⟨e.1, e.2.1⟩).mpr
-        (((o.isNowhereZeroFlow_def f).mp hf).2 ⟨e.1, e.2.1⟩)⟩
+      rw [← splitOffLift_boundary o v u w e₁ e₂ h₁ h₂ hne
+          (invMap f) ⟨x.val, x.property⟩, hinv_right f hbal]
+      exact (o.isFlow_def f).mp ((o.isNowhereZeroFlow_def f).mp hf).1 ⟨x.val, x.property⟩,
+      fun e ↦ (o.transportFlow_ne_zero_iff oR f ⟨e.val, e.property.1⟩).mpr
+        (((o.isNowhereZeroFlow_def f).mp hf).2 ⟨e.val, e.property.1⟩)⟩
   exact
-    { toFun := fun f' ↦ ⟨splitOffLift o v u w e₁ e₂ h₁ h₂ hne f'.1, hL_mem f'.1 f'.2⟩
-      invFun := fun f ↦ ⟨invMap f.1, hinv_mem f.1 f.2.1 f.2.2⟩
+    { toFun := fun f' ↦ ⟨splitOffLift o v u w e₁ e₂ h₁ h₂ hne f'.val, hL_mem f'.val f'.property⟩
+      invFun := fun f ↦ ⟨invMap f.val, hinv_mem f.val f.property.1 f.property.2⟩
       left_inv := fun f' ↦ Subtype.ext (funext fun e ↦ by
         classical dsimp only [invMap]
         rw [splitOffLift, Orientation.transportFlow_trans, Orientation.transportFlow_self]
-        have hne2 : e.1 ≠ e₂ := e.2.2; simp [hne2])
-      right_inv := fun f ↦ Subtype.ext (hinv_right f.1 f.2.2) }
+        have hne2 : e.val ≠ e₂ := e.property.2; simp [hne2])
+      right_inv := fun f ↦ Subtype.ext (hinv_right f.val f.property.2) }
 
 @[simp] theorem coe_splitOffLiftEquiv_apply [G.Loopless] [Finite E(G)] [AddCommGroup A]
     (o : G.Orientation) (v u w : α) (e₁ e₂ : β)
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂)
     (f' : {f' : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne) → A //
       (splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).IsNowhereZeroFlow f'}) :
-    (splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne f').1 =
-      splitOffLift o v u w e₁ e₂ h₁ h₂ hne f'.1 := by rfl
+    (splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne f').val =
+      splitOffLift o v u w e₁ e₂ h₁ h₂ hne f'.val := by rfl
 
 @[simp] theorem splitOffLiftEquiv_symm_apply_new [G.Loopless] [Finite E(G)] [AddCommGroup A]
     (o : G.Orientation) (v u w : α) (e₁ e₂ : β)
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂)
     (f : {f : E(G) → A // o.IsNowhereZeroFlow f ∧
       o.IsBalancedPairAt f ⟨v, h₁.right_mem⟩ ⟨e₁, h₁.edge_mem⟩ ⟨e₂, h₂.edge_mem⟩}) :
-    ((splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne).symm f).1 ⟨e₁, h₁.edge_mem, hne⟩ =
-      -o.outwardVal f.1 ⟨v, h₁.right_mem⟩ ⟨e₁, h₁.edge_mem⟩ := by
+    ((splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne).symm f).val ⟨e₁, h₁.edge_mem, hne⟩ =
+      -o.outwardVal f.val ⟨v, h₁.right_mem⟩ ⟨e₁, h₁.edge_mem⟩ := by
   have h := congrArg (fun g ↦ o.outwardVal g ⟨v, h₁.right_mem⟩ ⟨e₁, h₁.edge_mem⟩)
     (congrArg Subtype.val ((splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne).apply_symm_apply f))
   rw [coe_splitOffLiftEquiv_apply, splitOffLift_outwardVal_e₁] at h
@@ -747,13 +756,13 @@ theorem splitOffLiftEquiv_symm_apply_old [G.Loopless] [Finite E(G)] [AddCommGrou
     (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂)
     (f : {f : E(G) → A // o.IsNowhereZeroFlow f ∧
       o.IsBalancedPairAt f ⟨v, h₁.right_mem⟩ ⟨e₁, h₁.edge_mem⟩ ⟨e₂, h₂.edge_mem⟩})
-    (e : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne)) (he₁ : e.1 ≠ e₁) :
-    ((splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne).symm f).1 e = f.1 ⟨e.1, e.2.1⟩ := by
+    (e : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne)) (he₁ : e.val ≠ e₁) :
+    ((splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne).symm f).val e = f.val ⟨e.val, e.property.1⟩ := by
   have h := congrFun
     (congrArg Subtype.val ((splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne).apply_symm_apply f))
-    ⟨e.1, e.2.1⟩
+    ⟨e.val, e.property.1⟩
   rwa [coe_splitOffLiftEquiv_apply,
-    splitOffLift_apply_old o v u w e₁ e₂ h₁ h₂ hne _ ⟨e.1, e.2.1⟩ he₁ e.2.2] at h
+    splitOffLift_apply_old o v u w e₁ e₂ h₁ h₂ hne _ ⟨e.val, e.property.1⟩ he₁ e.property.2] at h
 
 /-- Bijectivity of `splitOffLift` from nowhere-zero flows of `G.splitOff` onto nowhere-zero flows
 of `G` with a balanced pair at `(v, e₁, e₂)`. -/
@@ -791,25 +800,27 @@ private theorem mapOldSplitWalk_ind (o : G.Orientation) {v u w : α} {e₁ e₂ 
     {h₁ : G.IsLink e₁ u v} {h₂ : G.IsLink e₂ v w} {hne : e₁ ≠ e₂}
     {x y : α} (p : (G.splitOff v u w e₁ e₂ h₁ h₂ hne).Walk x y) (hp : e₁ ∉ p.edges) (e : E(G)) :
     (splitOffRefOrient o v u w e₁ e₂ h₁ h₂ hne).walkIndicator (mapOldSplitWalk p hp) e = by
-      classical exact if h : e.1 = e₂ then 0
-        else (splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).walkIndicator p ⟨e.1, e.2, h⟩ := by
+      classical
+      exact if h : e.val = e₂ then 0 else
+        (splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).walkIndicator p ⟨e.val, e.property, h⟩ := by
   classical induction p with
   | nil => simp [mapOldSplitWalk]
   | @cons x y z f hf p ih =>
     have hf_ne1 : f ≠ e₁ := fun h ↦ hp (by simp [h])
     have hhf : f ≠ e₁ ∧ f ≠ e₂ ∧ G.IsLink f x y := hf.elim (fun h ↦ absurd h.1 hf_ne1) id
     rw [mapOldSplitWalk, Orientation.walkIndicator_cons, ih]
-    by_cases he2 : e.1 = e₂
+    by_cases he2 : e.val = e₂
     · have hne_ef : e ≠ ⟨f, hhf.2.2.edge_mem⟩ := fun heq ↦
         hhf.2.1 (he2.symm.trans (congrArg Subtype.val heq)).symm
       simp [he2, hne_ef]
     · simp only [he2, ↓reduceDIte, Orientation.walkIndicator_cons]
       congr 1
       have hsub : (e = ⟨f, hhf.2.2.edge_mem⟩) ↔
-          ((⟨e.1, e.2, he2⟩ : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne)) = ⟨f, hf.edge_mem⟩) := by
+          ((⟨e.val, e.property, he2⟩ : E(G.splitOff v u w e₁ e₂ h₁ h₂ hne)) =
+              ⟨f, hf.edge_mem⟩) := by
         simp [Subtype.ext_iff]
-      have htail : ((splitOffRefOrient o v u w e₁ e₂ h₁ h₂ hne).tail ⟨f, hhf.2.2.edge_mem⟩).1 =
-          ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).tail ⟨f, hf.edge_mem⟩).1 := by
+      have htail : ((splitOffRefOrient o v u w e₁ e₂ h₁ h₂ hne).tail ⟨f, hhf.2.2.edge_mem⟩).val =
+          ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).tail ⟨f, hf.edge_mem⟩).val := by
         simp [splitOffRefOrient, splitOffOrientation, hf_ne1, hhf.2.1]
       simp only [hsub, htail]
 
@@ -840,8 +851,8 @@ private theorem splitOff_cycle_lift_seg [DecidableEq α] [DecidableEq β]
     (hseg_ind : ∀ e : E(G),
       (splitOffRefOrient o v u w e₁ e₂ h₁ h₂ hne).walkIndicator
         (Walk.cons a ha (Walk.cons b hb .nil)) e =
-        if e.1 = e₁ ∨ e.1 = e₂ then (if s then -1 else 1) else 0)
-    (hdir : (if ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).tail ⟨e₁, h₁.edge_mem, hne⟩).1 = x₁
+        if e.val = e₁ ∨ e.val = e₂ then (if s then -1 else 1) else 0)
+    (hdir : (if ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).tail ⟨e₁, h₁.edge_mem, hne⟩).val = x₁
         then (1 : ℤ) else -1) = if s then -1 else 1) :
     ∃ Qs : List G.DirectedCycle, Qs ≠ [] ∧
       Qs.Pairwise (fun Q₁ Q₂ ↦ Q₁.walk.edges.Disjoint Q₂.walk.edges) ∧
@@ -870,11 +881,11 @@ private theorem splitOff_cycle_lift_seg [DecidableEq α] [DecidableEq β]
     rw [splitOffLift, Orientation.transportFlow_def, sum_indicator_transport oR o Qs e,
       hQs e, zsmul_eq_mul]; congr 1
     rw [hseg_ind e, mapOldSplitWalk_ind o r hr_not_e1 e]
-    by_cases he2 : e.1 = e₂
+    by_cases he2 : e.val = e₂
     · simp only [he2, or_true, ↓reduceIte, ↓reduceDIte, add_zero, DirectedCycle.indicator_def]
       rw [hQ'_ind, o'.walkIndicator_cons, o'.walkIndicator_eq_zero_of_notMem hr_not_e1, add_zero]
       simp only [↓reduceIte]; congr 1; convert hdir
-    · by_cases he1 : e.1 = e₁
+    · by_cases he1 : e.val = e₁
       · simp only [he2, ↓reduceDIte]
         simp only [he1, true_or, ↓reduceIte, DirectedCycle.indicator_def]
         rw [show splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne = o' from rfl,
@@ -884,7 +895,7 @@ private theorem splitOff_cycle_lift_seg [DecidableEq α] [DecidableEq β]
           DirectedCycle.indicator_def]
         rw [show splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne = o' from rfl,
           hQ'_ind, o'.walkIndicator_cons]
-        have hsub : (⟨e.1, e.2, he2⟩ : E(G')) ≠ ⟨e₁, h₁.edge_mem, hne⟩ := fun h ↦
+        have hsub : (⟨e.val, e.property, he2⟩ : E(G')) ≠ ⟨e₁, h₁.edge_mem, hne⟩ := fun h ↦
           he1 (congrArg Subtype.val h)
         simp [hsub]
   have ha_not_r : a ∉ rG.edges := by
@@ -994,11 +1005,11 @@ private theorem splitOff_cycle_lift [G.Loopless] (o : G.Orientation)
         rw [hp_eq, o'.walkIndicator_append, o'.walkIndicator_cons, o'.walkIndicator_cons,
           o'.walkIndicator_append]; abel
     have hfwd : ∀ e : E(G), oR.walkIndicator (Walk.cons e₁ h₁ (Walk.cons e₂ h₂ .nil)) e =
-        if e.1 = e₁ ∨ e.1 = e₂ then (1 : ℤ) else 0 := fun e ↦ by
+        if e.val = e₁ ∨ e.val = e₂ then (1 : ℤ) else 0 := fun e ↦ by
       rw [oR.walkIndicator_cons, oR.walkIndicator_cons, oR.walkIndicator_nil, add_zero]
-      by_cases he1 : e.1 = e₁
+      by_cases he1 : e.val = e₁
       · simp [show e = ⟨e₁, h₁.edge_mem⟩ from Subtype.ext he1, hne, oR, splitOffRefOrient]
-      · by_cases he2 : e.1 = e₂
+      · by_cases he2 : e.val = e₂
         · simp [show e = ⟨e₂, h₂.edge_mem⟩ from Subtype.ext he2, hne.symm, oR, splitOffRefOrient]
         · have h1' : e ≠ ⟨e₁, h₁.edge_mem⟩ := fun h ↦ he1 (congrArg Subtype.val h)
           have h2' : e ≠ ⟨e₂, h₂.edge_mem⟩ := fun h ↦ he2 (congrArg Subtype.val h)
@@ -1014,9 +1025,9 @@ private theorem splitOff_cycle_lift [G.Loopless] (o : G.Orientation)
       · refine splitOff_cycle_lift_seg o v y₁ x₁ e₁ e₂ h₁ h₂ hne Q' he₁Q r hr_not_e1 hr_path hr_mem
           hQ'_ind true e₂ e₁ h₂.symm h₁.symm (.inr ⟨rfl, rfl, rfl⟩) (fun e ↦ ?_) (by simp [huw])
         rw [oR.walkIndicator_cons, oR.walkIndicator_cons, oR.walkIndicator_nil, add_zero]
-        by_cases he1 : e.1 = e₁
+        by_cases he1 : e.val = e₁
         · simp [show e = ⟨e₁, h₁.edge_mem⟩ from Subtype.ext he1, hne, oR, splitOffRefOrient, h₁.ne]
-        · by_cases he2 : e.1 = e₂
+        · by_cases he2 : e.val = e₂
           · simp [show e = ⟨e₂, h₂.edge_mem⟩ from Subtype.ext he2, hne.symm, oR, splitOffRefOrient,
               h₂.ne]
           · have h1' : e ≠ ⟨e₁, h₁.edge_mem⟩ := fun h ↦ he1 (congrArg Subtype.val h)
@@ -1039,7 +1050,7 @@ private theorem splitOff_cycle_lift [G.Loopless] (o : G.Orientation)
       rw [splitOffLift, ← Q.indicator_transportFlow oR o, Orientation.transportFlow_def,
         Orientation.transportFlow_def]; congr 1
       rw [Q.indicator_def oR e]; dsimp only [Q]; rw [mapOldSplitWalk_ind o Q'.walk he₁Q e]
-      by_cases he2 : e.1 = e₂
+      by_cases he2 : e.val = e₂
       · simp only [he2, ↓reduceDIte, mul_zero]; exact Q'.indicator_eq_zero_of_notMem o' he₁Q
       · simp only [he2, ↓reduceDIte, DirectedCycle.indicator_def]
 
@@ -1072,8 +1083,8 @@ theorem splitOffLift_isFlowMultiStep [G.Loopless] [Finite E(G)] [AddCommGroup A]
   let G' := G.splitOff v u w e₁ e₂ h₁ h₂ hne; let o' := splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne
   obtain ⟨hf'₁, hf'₂, ht, Qs', hQs'_ne, hQs'_disj, hEq'⟩ :=
     (o'.isFlowMultiStep_def t f'₁ f'₂).mp hstep
-  have hf₁ := ((splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne ⟨f'₁, hf'₁⟩).2).1
-  have hf₂ := ((splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne ⟨f'₂, hf'₂⟩).2).1
+  have hf₁ := ((splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne ⟨f'₁, hf'₁⟩).property).1
+  have hf₂ := ((splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne ⟨f'₂, hf'₂⟩).property).1
   have hlist : ∀ (L : List G'.DirectedCycle),
       L.Pairwise (fun Q₁ Q₂ ↦ Q₁.walk.edges.Disjoint Q₂.walk.edges) →
       ∃ M : List G.DirectedCycle, (L ≠ [] → M ≠ []) ∧
@@ -1217,9 +1228,9 @@ private theorem splitOff_constFlow_eq [AddCommGroup A] (o D : G.Orientation)
     (v u w : α) (e₁ e₂ : β) (h₁ : G.IsLink e₁ u v) (h₂ : G.IsLink e₂ v w) (hne : e₁ ≠ e₂)
     (D' : (G.splitOff v u w e₁ e₂ h₁ h₂ hne).Orientation) (a : A)
     (hrel : ∀ e : E(G), D.relSign (splitOffRefOrient o v u w e₁ e₂ h₁ h₂ hne) e = by
-      classical exact if h : e.1 = e₂ then
+      classical exact if h : e.val = e₂ then
         D'.relSign (splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne) ⟨e₁, h₁.edge_mem, hne⟩
-      else D'.relSign (splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne) ⟨e.1, e.2, h⟩) :
+      else D'.relSign (splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne) ⟨e.val, e.property, h⟩) :
     o.constFlow D a =
       splitOffLift o v u w e₁ e₂ h₁ h₂ hne
         ((splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne).constFlow D' a) := by
@@ -1247,46 +1258,49 @@ theorem exists_eulerian_constFlow_isBalancedPairAt [G.Loopless] [Finite V(G)] [F
   let s : ℤ := o'.relSign D' ⟨e₁, h₁.edge_mem, hne⟩
   let D : G.Orientation :=
     { tail := fun e ↦
-        if e.1 = e₁ then (if s = 1 then ⟨u, h₁.left_mem⟩ else ⟨v, h₁.right_mem⟩)
-        else if h2 : e.1 = e₂ then (if s = 1 then ⟨v, h₂.left_mem⟩ else ⟨w, h₂.right_mem⟩)
-        else ⟨(D'.tail ⟨e.1, e.2, h2⟩).1, (D'.tail ⟨e.1, e.2, h2⟩).2⟩
+        if e.val = e₁ then (if s = 1 then ⟨u, h₁.left_mem⟩ else ⟨v, h₁.right_mem⟩)
+        else if h2 : e.val = e₂ then (if s = 1 then ⟨v, h₂.left_mem⟩ else ⟨w, h₂.right_mem⟩)
+        else ⟨(D'.tail ⟨e.val, e.property, h2⟩).val, (D'.tail ⟨e.val, e.property, h2⟩).property⟩
       head := fun e ↦
-        if e.1 = e₁ then (if s = 1 then ⟨v, h₁.right_mem⟩ else ⟨u, h₁.left_mem⟩)
-        else if h2 : e.1 = e₂ then (if s = 1 then ⟨w, h₂.right_mem⟩ else ⟨v, h₂.left_mem⟩)
-        else ⟨(D'.head ⟨e.1, e.2, h2⟩).1, (D'.head ⟨e.1, e.2, h2⟩).2⟩
+        if e.val = e₁ then (if s = 1 then ⟨v, h₁.right_mem⟩ else ⟨u, h₁.left_mem⟩)
+        else if h2 : e.val = e₂ then (if s = 1 then ⟨w, h₂.right_mem⟩ else ⟨v, h₂.left_mem⟩)
+        else ⟨(D'.head ⟨e.val, e.property, h2⟩).val, (D'.head ⟨e.val, e.property, h2⟩).property⟩
       isLink := fun e ↦ by
-        by_cases h1 : e.1 = e₁
+        by_cases h1 : e.val = e₁
         · simp only [h1, ↓reduceIte]; split_ifs; exacts [h1 ▸ h₁, h1 ▸ h₁.symm]
-        · by_cases h2 : e.1 = e₂
+        · by_cases h2 : e.val = e₂
           · simp only [h1, ↓reduceIte]; simp only [h2, ↓reduceDIte]
             split_ifs; exacts [h2 ▸ h₂, h2 ▸ h₂.symm]
           · simp only [h1, ↓reduceIte, h2, ↓reduceDIte]
-            rcases D'.isLink ⟨e.1, e.2, h2⟩ with ⟨h, _⟩ | ⟨_, _, hlG⟩
+            rcases D'.isLink ⟨e.val, e.property, h2⟩ with ⟨h, _⟩ | ⟨_, _, hlG⟩
             exacts [absurd h h1, hlG] }
   have hrel_D : ∀ e : E(G),
-      D.relSign oR e = if h : e.1 = e₂ then D'.relSign o' ⟨e₁, h₁.edge_mem, hne⟩
-        else D'.relSign o' ⟨e.1, e.2, h⟩ := fun e ↦ by
+      D.relSign oR e = if h : e.val = e₂ then D'.relSign o' ⟨e₁, h₁.edge_mem, hne⟩
+        else D'.relSign o' ⟨e.val, e.property, h⟩ := fun e ↦ by
     have hs_cases : s = 1 ∨ s = -1 := o'.relSign_eq_one_or_neg_one D' ⟨e₁, h₁.edge_mem, hne⟩
     have hs_comm : D'.relSign o' ⟨e₁, h₁.edge_mem, hne⟩ = s := (o'.relSign_comm D' _).symm
-    by_cases he1 : e.1 = e₁
-    · have he2 : e.1 ≠ e₂ := he1 ▸ hne
+    by_cases he1 : e.val = e₁
+    · have he2 : e.val ≠ e₂ := he1 ▸ hne
       simp only [he2, ↓reduceDIte]
-      rw [show (⟨e.1, e.2, he2⟩ : E(G')) = ⟨e₁, h₁.edge_mem, hne⟩ from Subtype.ext he1,
+      rw [show (⟨e.val, e.property, he2⟩ : E(G')) = ⟨e₁, h₁.edge_mem, hne⟩ from Subtype.ext he1,
         hs_comm, Orientation.relSign_def]
       rcases hs_cases with hs1 | hsm1
       · simp [D, oR, splitOffRefOrient, he1, hs1]
       · simp [D, oR, splitOffRefOrient, he1, hsm1, h₁.ne.symm]
-    · by_cases he2 : e.1 = e₂
+    · by_cases he2 : e.val = e₂
       · simp only [he2, ↓reduceDIte, hs_comm, Orientation.relSign_def]
         rcases hs_cases with hs1 | hsm1
         · simp [D, oR, splitOffRefOrient, he2, hs1, hne.symm]
         · simp [D, oR, splitOffRefOrient, he2, hsm1, hne.symm, h₂.ne.symm]
       · simp only [he2, ↓reduceDIte, Orientation.relSign_def]
-        have htD : D.tail e = ⟨(D'.tail ⟨e.1, e.2, he2⟩).1, (D'.tail ⟨e.1, e.2, he2⟩).2⟩ := by
+        have htD : D.tail e =
+            ⟨(D'.tail ⟨e.val, e.property, he2⟩).val,
+                (D'.tail ⟨e.val, e.property, he2⟩).property⟩ := by
           simp [D, he1, he2]
         have htoR : oR.tail e = o.tail e := by simp [oR, splitOffRefOrient, he1, he2]
-        have hto' : o'.tail ⟨e.1, e.2, he2⟩ = ⟨(o.tail e).1, (o.tail e).2⟩ :=
-          Subtype.ext (splitOffOrientation_tail_old o v u w e₁ e₂ h₁ h₂ hne ⟨e.1, e.2, he2⟩ he1)
+        have hto' : o'.tail ⟨e.val, e.property, he2⟩ = ⟨(o.tail e).val, (o.tail e).property⟩ :=
+          Subtype.ext (splitOffOrientation_tail_old o v u w e₁ e₂ h₁ h₂ hne ⟨e.val, e.property,
+              he2⟩ he1)
         simp only [htD, htoR, hto', Subtype.ext_iff]
   have hD_eul : D.IsEulerian := by
     rw [Orientation.isEulerian_def, ← D.isFlow_transportFlow_iff o]
@@ -1295,9 +1309,9 @@ theorem exists_eulerian_constFlow_isBalancedPairAt [G.Loopless] [Finite V(G)] [F
     refine (o.isFlow_def _).mpr fun x ↦ ?_
     rw [splitOffLift_boundary o v u w e₁ e₂ h₁ h₂ hne (o'.constFlow D' (1 : ℤ)) x]
     exact (o'.isFlow_def _).mp ((D'.isFlow_transportFlow_iff o' _).mpr
-      ((D'.isEulerian_def).mp hD')) ⟨x.1, x.2⟩
+      ((D'.isEulerian_def).mp hD')) ⟨x.val, x.property⟩
   have hmem := (splitOffLiftEquiv o v u w e₁ e₂ h₁ h₂ hne
-    ⟨o'.constFlow D' a, o'.isNowhereZeroFlow_constFlow D' hD' ha⟩).2
+    ⟨o'.constFlow D' a, o'.isNowhereZeroFlow_constFlow D' hD' ha⟩).property
   change o.IsNowhereZeroFlow (splitOffLift o v u w e₁ e₂ h₁ h₂ hne (o'.constFlow D' a)) ∧
     o.IsBalancedPairAt (splitOffLift o v u w e₁ e₂ h₁ h₂ hne (o'.constFlow D' a))
       ⟨v, h₁.right_mem⟩ ⟨e₁, h₁.edge_mem⟩ ⟨e₂, h₂.edge_mem⟩ at hmem
@@ -1343,7 +1357,7 @@ theorem forall_isTJoined_of_local_balancedPair [AddCommGroup A] {T : Set A}
   | ind n ih =>
     intro G _ _ hn hG o f₁ f₂ hf₁ hf₂
     rcases E(G).eq_empty_or_nonempty with hemp | hneE
-    · rw [show f₁ = f₂ from funext fun e ↦ absurd (hemp ▸ e.2) (Set.notMem_empty e.1)]
+    · rw [show f₁ = f₂ from funext fun e ↦ absurd (hemp ▸ e.property) (Set.notMem_empty e.val)]
       exact Orientation.IsTJoined.refl o T f₂
     by_cases hloop : ∃ (ℓ : β) (v : α), G.IsLoopAt ℓ v
     · obtain ⟨ℓ, v, hl⟩ := hloop; let G' := G.deleteEdges {ℓ}
@@ -1370,10 +1384,10 @@ theorem forall_isTJoined_of_local_balancedPair [AddCommGroup A] {T : Set A}
       let f'₁ := eqv.symm ⟨g₁, hg₁, hb₁⟩; let f'₂ := eqv.symm ⟨g₂, hg₂, hb₂⟩
       have hlift := splitOffLift_isTJoined o v u w e₁ e₂ h₁ h₂ hne
         (ih E(G').ncard hcard G' rfl (h𝒞_split G v u w e₁ e₂ h₁ h₂ hne hG)
-          (splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne) f'₁.1 f'₂.1 f'₁.2 f'₂.2)
-      rwa [show splitOffLift o v u w e₁ e₂ h₁ h₂ hne f'₁.1 = g₁ from
+          (splitOffOrientation o v u w e₁ e₂ h₁ h₂ hne) f'₁.val f'₂.val f'₁.property f'₂.property)
+      rwa [show splitOffLift o v u w e₁ e₂ h₁ h₂ hne f'₁.val = g₁ from
           congrArg Subtype.val (eqv.apply_symm_apply ⟨g₁, hg₁, hb₁⟩),
-        show splitOffLift o v u w e₁ e₂ h₁ h₂ hne f'₂.1 = g₂ from
+        show splitOffLift o v u w e₁ e₂ h₁ h₂ hne f'₂.val = g₂ from
           congrArg Subtype.val (eqv.apply_symm_apply ⟨g₂, hg₂, hb₂⟩)] at hlift
     by_cases hdeg2 : ∃ v ∈ V(G), G.degree v = 2
     · obtain ⟨v, hv, hdv⟩ := hdeg2
@@ -1389,12 +1403,12 @@ theorem forall_isTJoined_of_local_balancedPair [AddCommGroup A] {T : Set A}
         let _ := Fintype.ofFinite E(G)
         have hkir := (o.isFlow_iff_sum_outwardVal_inc_eq_zero g).mp
           ((o.isNowhereZeroFlow_def g).mp hg).1 ⟨v, hv⟩
-        have hfilt : (Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 v) =
+        have hfilt : (Finset.univ.filter fun e : E(G) ↦ G.Inc e.val v) =
             {⟨e₁, h₁.edge_mem⟩, ⟨e₂, h₂.edge_mem⟩} := by
           ext e
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Finset.mem_singleton, Subtype.ext_iff]
-          change e.1 ∈ G.incidenceSet v ↔ e.1 = e₁ ∨ e.1 = e₂; rw [hpair]; simp
+          change e.val ∈ G.incidenceSet v ↔ e.val = e₁ ∨ e.val = e₂; rw [hpair]; simp
         rwa [hfilt, Finset.sum_pair (fun h ↦ hne (congrArg Subtype.val h))] at hkir
       exact hB_joined v u w e₁ e₂ h₁.symm h₂ hne f₁ f₂ hf₁ hf₂
         (hbal_all f₁ hf₁) (hbal_all f₂ hf₂)
@@ -1413,10 +1427,10 @@ theorem forall_isTJoined_of_local_balancedPair [AddCommGroup A] {T : Set A}
         ∃ D : G.Orientation, D.IsEulerian ∧ o.IsTJoined T g (o.constFlow D a) := fun g hg hbp ↦ by
       obtain ⟨v, e₁, e₂, hbal⟩ := (o.hasBalancedPair_def g).mp hbp
       obtain ⟨⟨u, h₁⟩, ⟨w, h₂⟩, hne_sub, hsum0⟩ := (o.isBalancedPairAt_def _ _ _ _).mp hbal
-      have hne : e₁.1 ≠ e₂.1 := fun h ↦ hne_sub (Subtype.ext h)
+      have hne : e₁.val ≠ e₂.val := fun h ↦ hne_sub (Subtype.ext h)
       obtain ⟨D, hDeul, hDnz, hDbal⟩ := exists_eulerian_constFlow_isBalancedPairAt
-        (h𝒞_even G hG) o v.1 u w e₁.1 e₂.1 h₁.symm h₂ hne ha0
-      exact ⟨D, hDeul, hB_joined v.1 u w e₁.1 e₂.1 h₁.symm h₂ hne g (o.constFlow D a) hg hDnz
+        (h𝒞_even G hG) o v.val u w e₁.val e₂.val h₁.symm h₂ hne ha0
+      exact ⟨D, hDeul, hB_joined v.val u w e₁.val e₂.val h₁.symm h₂ hne g (o.constFlow D a) hg hDnz
         ((o.isBalancedPairAt_def _ _ _ _).mpr
           ⟨h₁.inc_left, h₂.inc_left, fun h ↦ hne (congrArg Subtype.val h), hsum0⟩) hDbal⟩
     obtain ⟨g₁, hg₁, hbg₁, hj₁⟩ := hLocal G hG hdeg04 hneE o f₁ hf₁

@@ -47,6 +47,8 @@ $\overline{V_T(f_c)} \subset X_\Phi$.
 - I. M. Gel'fand, M. M. Kapranov, A. V. Zelevinsky, *Discriminants, Resultants, and
   Multidimensional Determinants*, Birkhäuser, 1994, Chapter 10.
 - A. G. Khovanskii, Funct. Anal. Appl. **11** (1977), 289–296 (DOI: `10.1007/bf01077143`).
+* David A. Cox, *Notes on Three Formulas of Abel*, arXiv:2410.03745 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -88,21 +90,21 @@ private lemma coeff_finset_sum {ι G : Type*} (s : Finset ι)
   | empty => rfl
   | insert a s has ih =>
     rw [Finset.sum_insert has, Finset.sum_insert has, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 /-- The bivariate Laurent polynomial $\sum_{m \in L} c(m) \chi^m \in \mathbb{C}[\mathbb{Z}^2]$. -/
 def toricLaurentPoly (L : Finset (Fin 2 → ℤ)) (c : L → ℂ) : AddMonoidAlgebra ℂ (Fin 2 → ℤ) :=
-  ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+  ∑ m : L, AddMonoidAlgebra.single m.val (c m)
 theorem toricLaurentPoly_def (L : Finset (Fin 2 → ℤ)) (c : L → ℂ) :
-    toricLaurentPoly L c = ∑ m : L, AddMonoidAlgebra.single m.1 (c m) := (rfl)
+    toricLaurentPoly L c = ∑ m : L, AddMonoidAlgebra.single m.val (c m) := (rfl)
 @[simp, grind =] theorem toricLaurentPoly_coeff (L : Finset (Fin 2 → ℤ)) (c : L → ℂ)
     (m : Fin 2 → ℤ) : (toricLaurentPoly L c).coeff m = if hm : m ∈ L then c ⟨m, hm⟩ else 0 := by
   classical
   rw [toricLaurentPoly_def, coeff_finset_sum]; split_ifs with hm
   · rw [Finset.sum_eq_single (⟨m, hm⟩ : L)]
     · simp
-    · intro x _ hne; simp [show x.1 ≠ m from fun h ↦ hne (Subtype.ext h)]
+    · intro x _ hne; simp [show x.val ≠ m from fun h ↦ hne (Subtype.ext h)]
     · intro hnot; exact absurd (Finset.mem_univ (⟨m, hm⟩ : L)) hnot
-  · exact Finset.sum_eq_zero fun x _ ↦ by simp [show x.1 ≠ m from fun h ↦ hm (h ▸ x.2)]
+  · exact Finset.sum_eq_zero fun x _ ↦ by simp [show x.val ≠ m from fun h ↦ hm (h ▸ x.property)]
 theorem toricLaurentPoly_apply_mem (L : Finset (Fin 2 → ℤ)) (c : L → ℂ) {m : Fin 2 → ℤ}
     (hm : m ∈ L) : (toricLaurentPoly L c).coeff m = c ⟨m, hm⟩ := by simp [hm]
 theorem toricLaurentPoly_apply_not_mem (L : Finset (Fin 2 → ℤ)) (c : L → ℂ) {m : Fin 2 → ℤ}
@@ -114,7 +116,7 @@ theorem toricLaurentPoly_apply_not_mem (L : Finset (Fin 2 → ℤ)) (c : L → �
 /-- Nonvanishing at extreme lattice points preserves the Newton polygon hull. -/
 theorem newtonPolygonHull_toricLaurentPoly_eq_of_extremePoints {S L : Finset (Fin 2 → ℤ)}
     {c : L → ℂ} (hSL : S ⊆ L) (hLP : ∀ m ∈ L, intCastVec m ∈ newtonPolygonHull S)
-    (hext : ∀ m : L, intCastVec m.1 ∈ (newtonPolygonHull S).extremePoints ℝ → c m ≠ 0) :
+    (hext : ∀ m : L, intCastVec m.val ∈ (newtonPolygonHull S).extremePoints ℝ → c m ≠ 0) :
     newtonPolygonHull (laurentSupport (toricLaurentPoly L c)) = newtonPolygonHull S := by
   apply Set.Subset.antisymm
   · rw [newtonPolygonHull_def]; refine convexHull_min ?_ (convex_newtonPolygonHull S)
@@ -151,7 +153,7 @@ theorem mvPolyToLaurent_def : mvPolyToLaurent =
   | add p q hp hq => simp [map_add, AddMonoidAlgebra.coeff_add, hp, hq]
   | monomial s c =>
     rw [mvPolyToLaurent_monomial, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
-      coeff_monomial]; by_cases hs : s = Finsupp.single 0 a + Finsupp.single 1 b
+      coeff_monomial]; by_cases hs : Finsupp.single 0 a + Finsupp.single 1 b = s
     · subst hs; simp
     · simp only [hs, ↓reduceIte]; split_ifs with h
       · exfalso; apply hs; have h0 := congrFun h 0; have h1 := congrFun h 1
@@ -176,7 +178,7 @@ theorem laurentSupport_mvPolyToLaurent (g : MvPolynomial (Fin 2) ℂ) :
     exact mem_support_iff.1 hs
 theorem mvPolyToLaurent_eq_toricLaurentPoly {L : Finset (Fin 2 → ℤ)} (g : MvPolynomial (Fin 2) ℂ)
     (hg : ∀ s ∈ g.support, (![(s 0 : ℤ), (s 1 : ℤ)] : Fin 2 → ℤ) ∈ L) :
-    mvPolyToLaurent g = toricLaurentPoly L (fun m ↦ (mvPolyToLaurent g).coeff m.1) := by
+    mvPolyToLaurent g = toricLaurentPoly L (fun m ↦ (mvPolyToLaurent g).coeff m.val) := by
   ext m; rw [toricLaurentPoly_coeff]; split_ifs with hm
   · rfl
   · by_contra hne
@@ -207,7 +209,8 @@ theorem toricEulerDeriv_mvPolyToLaurent (j : Fin 2) (g : MvPolynomial (Fin 2) �
 /-- Initial face polynomial $\mathrm{in}_n(f_c) \in \mathbb{C}[\mathbb{Z}^2]$ in direction $n$. -/
 def toricInitialForm (L : Finset (Fin 2 → ℤ)) (c : L → ℂ) (n : Fin 2 → ℤ) :
     AddMonoidAlgebra ℂ (Fin 2 → ℤ) :=
-  ∑ m ∈ L.attach with ∀ m' ∈ L, planarDot m.1 n ≤ planarDot m' n, AddMonoidAlgebra.single m.1 (c m)
+  ∑ m ∈ L.attach with ∀ m' ∈ L, planarDot m.val n ≤ planarDot m' n,
+    AddMonoidAlgebra.single m.val (c m)
 @[simp] theorem toricInitialForm_coeff (L : Finset (Fin 2 → ℤ)) (c : L → ℂ) (n m : Fin 2 → ℤ) :
     (toricInitialForm L c n).coeff m = if hm : m ∈ L then
       if ∀ m' ∈ L, planarDot m n ≤ planarDot m' n then c ⟨m, hm⟩ else 0 else 0 := by
@@ -215,11 +218,11 @@ def toricInitialForm (L : Finset (Fin 2 → ℤ)) (c : L → ℂ) (n : Fin 2 →
   rw [toricInitialForm, coeff_finset_sum]; split_ifs with hm hmin
   · rw [Finset.sum_eq_single (⟨m, hm⟩ : L)]
     · simp
-    · intro x _ hne; simp [show x.1 ≠ m from fun h ↦ hne (Subtype.ext h)]
+    · intro x _ hne; simp [show x.val ≠ m from fun h ↦ hne (Subtype.ext h)]
     · intro hnot; exact absurd (Finset.mem_filter.2 ⟨Finset.mem_attach L ⟨m, hm⟩, hmin⟩) hnot
   · exact Finset.sum_eq_zero fun x hmem ↦ by
-      simp [show x.1 ≠ m from fun h ↦ hmin (h ▸ (Finset.mem_filter.1 hmem).2)]
-  · exact Finset.sum_eq_zero fun x _ ↦ by simp [show x.1 ≠ m from fun h ↦ hm (h ▸ x.2)]
+      simp [show x.val ≠ m from fun h ↦ hmin (h ▸ (Finset.mem_filter.1 hmem).2)]
+  · exact Finset.sum_eq_zero fun x _ ↦ by simp [show x.val ≠ m from fun h ↦ hm (h ▸ x.property)]
 @[simp] theorem toricInitialForm_zero (L : Finset (Fin 2 → ℤ)) (c : L → ℂ) :
     toricInitialForm L c 0 = toricLaurentPoly L c := by ext m; simp
 private def evalTorusUnits (z₀ z₁ : ℂˣ) : AddMonoidAlgebra ℂ (Fin 2 → ℤ) →+* ℂ :=
@@ -269,7 +272,7 @@ private lemma isUnit_addMonoidAlgebra_iff_exists_single (u : AddMonoidAlgebra �
     have hne : (u * v).coeff (u₀ + v₀) ≠ 0 :=
       hc ▸ mul_ne_zero (Finsupp.mem_support_iff.1 hu₀) (Finsupp.mem_support_iff.1 hv₀)
     rw [huv, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply] at hne
-    by_cases h0 : (0 : Fin 2 → ℤ) = u₀ + v₀ <;> [exact h0.symm; simp [h0] at hne]
+    simpa using hne
   have hmin0 : u_min + v_min = 0 := hzero hu_min hv_min fun a ha b hb hs ↦ by
     have hlex : toLex a + toLex b = toLex u_min + toLex v_min := by
       simpa [toLex_add] using congrArg toLex hs
@@ -291,7 +294,7 @@ private lemma isUnit_addMonoidAlgebra_iff_exists_single (u : AddMonoidAlgebra �
   ext m; simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
   by_cases hm : m ∈ u.coeff.support
   · rw [toLex.injective (le_antisymm ((hle_u m hm).2.trans hminmax) (hle_u m hm).1)]; simp
-  · simp [show u_min ≠ m from fun h ↦ hm (h ▸ hu_min), Finsupp.notMem_support_iff.1 hm]
+  · simp [show m ≠ u_min from fun h ↦ hm (h.symm ▸ hu_min), Finsupp.notMem_support_iff.1 hm]
 /-- Affine polynomial irreducibility and Jacobian smoothness from Laurent initial forms. -/
 theorem irreducible_and_jacobian_eq_top_of_mvPolyToLaurent {L : Finset (Fin 2 → ℤ)} {c : L → ℂ}
     {g : MvPolynomial (Fin 2) ℂ} (hL_nn : ∀ m ∈ L, 0 ≤ m 0 ∧ 0 ≤ m 1) (h0L : (0 : Fin 2 → ℤ) ∈ L)
@@ -322,7 +325,7 @@ theorem irreducible_and_jacobian_eq_top_of_mvPolyToLaurent {L : Finset (Fin 2 �
   · by_contra hne_top
     set I : Ideal (MvPolynomial (Fin 2) ℂ) := Ideal.span {g, pderiv 0 g, pderiv 1 g}
     have hzl_ne : (zeroLocus ℂ I).Nonempty := by
-      rw [Set.nonempty_iff_ne_empty]; intro hemp
+      rw [← Set.ne_empty_iff_nonempty]; intro hemp
       have h1rad : (1 : MvPolynomial (Fin 2) ℂ) ∈ I.radical := by
         rw [← vanishingIdeal_zeroLocus_eq_radical (K := ℂ), hemp]; exact fun _ hx ↦ False.elim hx
       obtain ⟨k, hk⟩ := h1rad; rw [one_pow] at hk; exact hne_top ((Ideal.eq_top_iff_one I).2 hk)
@@ -471,13 +474,13 @@ theorem nonempty_normalFan_cones {ι N V : Type*} [AddCommGroup N] [NormedAddCom
 /-! ### 2. Principal $A$-Determinant Face Nondegeneracy (Standard Lean Axioms) -/
 private lemma evalTorusUnits_toricLaurentPoly (z₀ z₁ : ℂˣ) (F : Finset (Fin 2 → ℤ)) (c : F → ℂ) :
     evalTorusUnits z₀ z₁ (toricLaurentPoly F c) =
-      ∑ m : F, c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1 := by
+      ∑ m : F, c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1 := by
   rw [toricLaurentPoly_def, map_sum]
-  exact Finset.sum_congr rfl fun m _ ↦ evalTorusUnits_single z₀ z₁ m.1 (c m)
+  exact Finset.sum_congr rfl fun m _ ↦ evalTorusUnits_single z₀ z₁ m.val (c m)
 private lemma evalTorusUnits_toricEulerDeriv_toricLaurentPoly (z₀ z₁ : ℂˣ)
     (F : Finset (Fin 2 → ℤ)) (c : F → ℂ) (j : Fin 2) :
     evalTorusUnits z₀ z₁ (toricEulerDeriv j (toricLaurentPoly F c)) =
-      ∑ m : F, (m.1 j : ℂ) * c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1 := by
+      ∑ m : F, (m.val j : ℂ) * c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1 := by
   rw [toricLaurentPoly_def, map_sum, map_sum]
   exact Finset.sum_congr rfl fun m _ ↦ by rw [toricEulerDeriv_single, evalTorusUnits_single]
 private lemma isHomogeneous_rename {σ τ : Type*} (f : σ → τ) {p : MvPolynomial σ ℂ} {d : ℕ}
@@ -527,7 +530,7 @@ private lemma ideal_span_three_eq_top_of_no_torus_zero
   have hJ_ne : J ≠ ⊤ := fun htop ↦ hne_top ((Ideal.eq_top_iff_one I).2 (by
     simpa [J] using (htop ▸ Submodule.mem_top : (1 : _) ∈ J)))
   obtain ⟨w, hw⟩ : (zeroLocus ℂ J).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]; intro hemp
+    rw [← Set.ne_empty_iff_nonempty]; intro hemp
     have h1rad : (1 : MvPolynomial (Fin 4) ℂ) ∈ J.radical := by
       rw [← vanishingIdeal_zeroLocus_eq_radical (K := ℂ), hemp]; exact fun _ hx ↦ False.elim hx
     obtain ⟨k, hk⟩ := h1rad; rw [one_pow] at hk; exact hJ_ne ((Ideal.eq_top_iff_one J).2 hk)
@@ -724,15 +727,15 @@ private lemma exists_homogeneous_annihilator_of_linearParam
     exact Finset.mem_product.2 ⟨mem_boundedSumFinset.2 hu,
       Fintype.mem_piFinset.2 fun k ↦ Finset.mem_Icc.2 (hv k)⟩
   let toPoly (a : E_src → ℂ) : MvPolynomial (Fin (M + r + 1)) ℂ :=
-    ∑ s : E_src, a s • monomial (Finsupp.equivFunOnFinite.symm s.1) (1 : ℂ)
+    ∑ s : E_src, a s • monomial (Finsupp.equivFunOnFinite.symm s.val) (1 : ℂ)
   let T : (E_src → ℂ) →ₗ[ℂ] (E_tgt → ℂ) :=
-    { toFun := fun a uv ↦ (Φ (toPoly a)).coeff uv.1
+    { toFun := fun a uv ↦ (Φ (toPoly a)).coeff uv.val
       map_add' := fun a b ↦ by
         ext uv; simp only [toPoly, Pi.add_apply, add_smul, Finset.sum_add_distrib, map_add,
-          AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+          AddMonoidAlgebra.coeff_add, add_apply]
       map_smul' := fun c a ↦ by
         ext uv; simp only [toPoly, Pi.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum,
-          map_smul, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, RingHom.id_apply] }
+          map_smul, AddMonoidAlgebra.coeff_smul, smul_apply, RingHom.id_apply] }
   have hnot_inj : ¬ Function.Injective T := fun hinj ↦
     not_lt_of_ge (LinearMap.finrank_le_finrank_of_injective hinj)
       (by simpa [Module.finrank_pi, Fintype.card_coe] using hcard_lt)
@@ -743,26 +746,24 @@ private lemma exists_homogeneous_annihilator_of_linearParam
   refine ⟨toPoly a, d, ?_, ?_, ?_⟩
   · intro h0; apply ha0; ext s₀
     have hc := congrArg (fun p : MvPolynomial (Fin (M + r + 1)) ℂ ↦
-      p.coeff (Finsupp.equivFunOnFinite.symm s₀.1)) h0
-    simp only [toPoly, coeff_sum, coeff_smul, coeff_monomial, smul_eq_mul,
-      AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
-    rw [Finset.sum_eq_single s₀ (fun s _ hsne ↦ by
-      simp [show Finsupp.equivFunOnFinite.symm s.1 ≠ Finsupp.equivFunOnFinite.symm s₀.1 from
-        fun h ↦ hsne (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective h))])
+      p.coeff (Finsupp.equivFunOnFinite.symm s₀.val)) h0
+    simp only [toPoly, coeff_sum, AddMonoidAlgebra.coeff_smul, smul_apply, coeff_monomial,
+      smul_eq_mul, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
+    rw [Finset.sum_eq_single s₀ (fun s _ hsne ↦ by simp [hsne.symm])
       (fun hnot ↦ absurd (Finset.mem_univ s₀) hnot)] at hc
     simpa using hc
   · refine IsHomogeneous.sum _ _ d fun s _ ↦ ?_
     rw [smul_monomial, smul_eq_mul, mul_one]; refine isHomogeneous_monomial (R := ℂ) (a s) ?_
-    change (Finsupp.equivFunOnFinite.symm s.1).sum (fun _ c ↦ c) = d
-    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]; exact mem_boundedSumFinset.1 s.2
-  · ext uv; rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    change (Finsupp.equivFunOnFinite.symm s.val).sum (fun _ c ↦ c) = d
+    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]; exact mem_boundedSumFinset.1 s.property
+  · ext uv; rw [AddMonoidAlgebra.coeff_zero, zero_apply]
     by_cases huv : uv ∈ E_tgt
     · exact congrFun hTa ⟨uv, huv⟩
     · apply Finsupp.notMem_support_iff.1; dsimp only [toPoly]; rw [map_sum]
       intro hmem; rw [Finsupp.mem_support_iff, coeff_finset_sum] at hmem
       obtain ⟨s, _, hsne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hmem
-      rw [map_smul, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul] at hsne
-      exact huv (hsupp_mon s.1 s.2 (Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hsne)))
+      rw [map_smul, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] at hsne
+      exact huv (hsupp_mon s.val s.property (Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hsne)))
 private def evalParamAlg {M r : ℕ} (c_rest : Fin M → ℂ) (t : Fin r → ℂˣ) :
     AddMonoidAlgebra ℂ ((Fin M → ℕ) × (Fin r → ℤ)) →ₐ[ℂ] ℂ :=
   AddMonoidAlgebra.lift ℂ ℂ ((Fin M → ℕ) × (Fin r → ℤ))
@@ -787,8 +788,8 @@ private lemma exists_poly_of_affine_elim {F : Finset (Fin 2 → ℤ)} {r : ℕ}
       evalTorusUnits z₀ z₁ (toricEulerDeriv 1 (toricLaurentPoly F c)) = 0 →
       ∃ t : Fin r → ℂˣ, ∀ a : Fin (r + 1),
         c ⟨pts a, hpts_mem a⟩ = -(∑ m : ↥(F \ Finset.univ.image pts),
-          coeffs a m.1 * c ⟨m.1, (Finset.mem_sdiff.1 m.2).1⟩ *
-          ∏ k : Fin r, (t k : ℂ) ^ exps a m.1 k)) :
+          coeffs a m.val * c ⟨m.val, (Finset.mem_sdiff.1 m.property).1⟩ *
+          ∏ k : Fin r, (t k : ℂ) ^ exps a m.val k)) :
     ∃ (Δ : MvPolynomial F ℂ) (d : ℕ), Δ ≠ 0 ∧ Δ.IsHomogeneous d ∧
       ∀ c : F → ℂ, aeval c Δ ≠ 0 →
         Ideal.span ({toricLaurentPoly F c, toricEulerDeriv 0 (toricLaurentPoly F c),
@@ -801,9 +802,9 @@ private lemma exists_poly_of_affine_elim {F : Finset (Fin 2 → ℤ)} {r : ℕ}
   · refine ⟨X ⟨pts 0, hpts_mem 0⟩, 1, X_ne_zero _, isHomogeneous_X ℂ _, fun c hc ↦ ?_⟩
     apply ideal_span_three_eq_top_of_no_torus_zero; intro z₀ z₁ ⟨h0, h1, h2⟩
     obtain ⟨t, ht⟩ := hsolve c z₀ z₁ h0 h1 h2; have hs0 := ht 0
-    rw [Finset.sum_eq_zero fun m _ ↦ False.elim (by simpa [F_rest, P_set, hrest] using m.2),
+    rw [Finset.sum_eq_zero fun m _ ↦ False.elim (by simpa [F_rest, P_set, hrest] using m.property),
       neg_zero] at hs0; exact hc (by simpa using hs0)
-  · have hM : 1 ≤ F_rest.card := Finset.one_le_card.2 (Finset.nonempty_iff_ne_empty.2 hrest)
+  · have hM : 1 ≤ F_rest.card := Finset.one_le_card.2 (Finset.ne_empty_iff_nonempty.1 hrest)
     set M := F_rest.card
     let e_rest : Fin M ≃ F_rest := (Fintype.equivFinOfCardEq (by simp [M])).symm
     have hcard_F : F.card = M + r + 1 := by
@@ -813,27 +814,28 @@ private lemma exists_poly_of_affine_elim {F : Finset (Fin 2 → ℤ)} {r : ℕ}
         rw [Finset.card_image_of_injective _ hpts_inj, Finset.card_univ, Fintype.card_fin]
       have := Finset.card_sdiff_add_card_eq_card hP_sub; dsimp only [M, F_rest]; omega
     let e_fn : Fin (M + r + 1) → F := fun i ↦
-      if hi : i.1 < M then ⟨(e_rest ⟨i.1, hi⟩).1, (Finset.mem_sdiff.1 (e_rest ⟨i.1, hi⟩).2).1⟩
-      else ⟨pts ⟨i.1 - M, by omega⟩, hpts_mem _⟩
+      if hi : i.val < M then
+        ⟨(e_rest ⟨i.val, hi⟩).val, (Finset.mem_sdiff.1 (e_rest ⟨i.val, hi⟩).property).1⟩
+      else ⟨pts ⟨i.val - M, by omega⟩, hpts_mem _⟩
     have he_inj : Function.Injective e_fn := fun a b hab ↦ by
       dsimp only [e_fn] at hab; split_ifs at hab with ha hb hb
       · exact Fin.ext (by simpa using congrArg Fin.val (e_rest.injective
           (Subtype.ext (congrArg (Subtype.val : F → Fin 2 → ℤ) hab))))
-      · exfalso; exact (Finset.mem_sdiff.1 (e_rest ⟨a.1, ha⟩).2).2 (Finset.mem_image.2
-          ⟨⟨b.1 - M, by omega⟩, Finset.mem_univ _, (congrArg (Subtype.val : F → _) hab).symm⟩)
-      · exfalso; exact (Finset.mem_sdiff.1 (e_rest ⟨b.1, hb⟩).2).2 (Finset.mem_image.2
-          ⟨⟨a.1 - M, by omega⟩, Finset.mem_univ _, congrArg (Subtype.val : F → _) hab⟩)
+      · exfalso; exact (Finset.mem_sdiff.1 (e_rest ⟨a.val, ha⟩).property).2 (Finset.mem_image.2
+          ⟨⟨b.val - M, by omega⟩, Finset.mem_univ _, (congrArg (Subtype.val : F → _) hab).symm⟩)
+      · exfalso; exact (Finset.mem_sdiff.1 (e_rest ⟨b.val, hb⟩).property).2 (Finset.mem_image.2
+          ⟨⟨a.val - M, by omega⟩, Finset.mem_univ _, congrArg (Subtype.val : F → _) hab⟩)
       · have hval := congrArg Fin.val (hpts_inj (congrArg (Subtype.val : F → Fin 2 → ℤ) hab))
         dsimp only at hval; exact Fin.ext (by omega)
     let e : Fin (M + r + 1) ≃ F := Equiv.ofBijective e_fn
       ((Fintype.bijective_iff_injective_and_card e_fn).2 ⟨he_inj, by simp [hcard_F]⟩)
     let B : ℕ := (Finset.univ : Finset (Fin (r + 1) × F × Fin r)).sup fun x ↦
-      (exps x.1 x.2.1.1 x.2.2).natAbs
+      (exps x.1 x.2.1.val x.2.2).natAbs
     let Φ_img (i : Fin (M + r + 1)) : AddMonoidAlgebra ℂ ((Fin M → ℕ) × (Fin r → ℤ)) :=
-      if hi : i.1 < M then AddMonoidAlgebra.single (Pi.single ⟨i.1, hi⟩ 1, 0) 1
+      if hi : i.val < M then AddMonoidAlgebra.single (Pi.single ⟨i.val, hi⟩ 1, 0) 1
       else -∑ j : Fin M, AddMonoidAlgebra.single
-        (Pi.single j 1, exps ⟨i.1 - M, by omega⟩ (e_rest j).1)
-        (coeffs ⟨i.1 - M, by omega⟩ (e_rest j).1)
+        (Pi.single j 1, exps ⟨i.val - M, by omega⟩ (e_rest j).val)
+        (coeffs ⟨i.val - M, by omega⟩ (e_rest j).val)
     let Φ : MvPolynomial (Fin (M + r + 1)) ℂ →ₐ[ℂ]
         AddMonoidAlgebra ℂ ((Fin M → ℕ) × (Fin r → ℤ)) := aeval Φ_img
     have hΦ_supp : ∀ i : Fin (M + r + 1), ∀ uv ∈ (Φ (X i)).coeff.support,
@@ -844,16 +846,16 @@ private lemma exists_poly_of_affine_elim {F : Finset (Fin 2 → ℤ)} {r : ℕ}
         split_ifs at huv with heq
         · subst heq; exact ⟨by simp [Pi.single_apply], fun k ↦ by simp⟩
         · exact absurd rfl huv
-      · rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, neg_ne_zero,
+      · rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_neg, neg_apply, neg_ne_zero,
           coeff_finset_sum] at huv
         obtain ⟨j, _, hjne⟩ := Finset.exists_ne_zero_of_sum_ne_zero huv
         rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply] at hjne
         split_ifs at hjne with heq
         · subst heq; refine ⟨by simp [Pi.single_apply], fun k ↦ ?_⟩
-          have hle : (exps ⟨i.1 - M, by omega⟩ (e_rest j).1 k).natAbs ≤ B :=
-            Finset.le_sup (f := fun x : Fin (r + 1) × F × Fin r ↦ (exps x.1 x.2.1.1 x.2.2).natAbs)
-              (Finset.mem_univ (⟨i.1 - M, by omega⟩,
-                ⟨(e_rest j).1, (Finset.mem_sdiff.1 (e_rest j).2).1⟩, k))
+          have hle : (exps ⟨i.val - M, by omega⟩ (e_rest j).val k).natAbs ≤ B :=
+            Finset.le_sup (f := fun x : Fin (r + 1) × F × Fin r ↦ (exps x.1 x.2.1.val x.2.2).natAbs)
+              (Finset.mem_univ (⟨i.val - M, by omega⟩,
+                ⟨(e_rest j).val, (Finset.mem_sdiff.1 (e_rest j).property).1⟩, k))
           dsimp only; omega
         · exact absurd rfl hjne
     obtain ⟨Δ₀, d, hΔ₀_ne, hΔ₀_hom, hΦΔ₀⟩ :=
@@ -862,7 +864,7 @@ private lemma exists_poly_of_affine_elim {F : Finset (Fin 2 → ℤ)} {r : ℕ}
       isHomogeneous_rename e hΔ₀_hom, fun c hc ↦ ?_⟩
     apply ideal_span_three_eq_top_of_no_torus_zero; intro z₀ z₁ ⟨h0, h1, h2⟩
     obtain ⟨t, ht⟩ := hsolve c z₀ z₁ h0 h1 h2
-    let c_rest : Fin M → ℂ := fun j ↦ c ⟨(e_rest j).1, (Finset.mem_sdiff.1 (e_rest j).2).1⟩
+    let c_rest : Fin M → ℂ := fun j ↦ c ⟨(e_rest j).val, (Finset.mem_sdiff.1 (e_rest j).property).1⟩
     have hprod_single (j : Fin M) :
         ∏ j' : Fin M, c_rest j' ^ (Pi.single j 1 : Fin M → ℕ) j' = c_rest j := by
       rw [Finset.prod_eq_single j (fun _ _ hj' ↦ by simp [Pi.single_eq_of_ne hj'])
@@ -873,18 +875,18 @@ private lemma exists_poly_of_affine_elim {F : Finset (Fin 2 → ℤ)} {r : ℕ}
         e_fn, Φ_img]
       split_ifs with hi
       · rw [evalParamAlg_single, hprod_single]; simp [c_rest]
-      · rw [map_neg, map_sum, ht ⟨i.1 - M, by omega⟩]; congr 1
+      · rw [map_neg, map_sum, ht ⟨i.val - M, by omega⟩]; congr 1
         refine Fintype.sum_equiv e_rest _ _ fun j ↦ by rw [evalParamAlg_single, hprod_single]
     exact hc (by rw [aeval_rename, ← DFunLike.congr_fun hcomp Δ₀, AlgHom.comp_apply, hΦΔ₀,
       map_zero])
 private lemma extract_linear_relation {F : Finset (Fin 2 → ℤ)} {r : ℕ}
     (pts : Fin (r + 1) → Fin 2 → ℤ) (hpts_mem : ∀ a, pts a ∈ F)
     (c : F → ℂ) (z₀ z₁ : ℂˣ) (a : Fin (r + 1)) (Li : (Fin 2 → ℤ) → ℂ)
-    (hsum0 : ∑ m : F, Li m.1 * c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1 = 0)
+    (hsum0 : ∑ m : F, Li m.val * c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1 = 0)
     (hval : ∀ b : Fin (r + 1), Li (pts b) = if b = a then 1 else 0) :
     c ⟨pts a, hpts_mem a⟩ = -(∑ m : ↥(F \ Finset.univ.image pts),
-      Li m.1 * c ⟨m.1, (Finset.mem_sdiff.1 m.2).1⟩ *
-      ((z₀ : ℂ) ^ (m.1 0 - pts a 0) * (z₁ : ℂ) ^ (m.1 1 - pts a 1))) := by
+      Li m.val * c ⟨m.val, (Finset.mem_sdiff.1 m.property).1⟩ *
+      ((z₀ : ℂ) ^ (m.val 0 - pts a 0) * (z₁ : ℂ) ^ (m.val 1 - pts a 1))) := by
   classical
   have hzpi : (z₀ : ℂ) ^ pts a 0 * (z₁ : ℂ) ^ pts a 1 ≠ 0 :=
     mul_ne_zero (zpow_ne_zero _ (Units.ne_zero z₀)) (zpow_ne_zero _ (Units.ne_zero z₁))
@@ -897,33 +899,34 @@ private lemma extract_linear_relation {F : Finset (Fin 2 → ℤ)} {r : ℕ}
       rw [hval b]; simp [show b ≠ a from fun h ↦ hne (by subst h; rfl)]
     · intro hnot; exact absurd (Finset.mem_image.2 ⟨a, Finset.mem_univ a, rfl⟩) hnot
   · refine Finset.sum_bij (fun (m : ↥(F \ Finset.univ.image pts)) _ ↦
-        (⟨m.1, (Finset.mem_sdiff.1 m.2).1⟩ : F)) ?_
+        (⟨m.val, (Finset.mem_sdiff.1 m.property).1⟩ : F)) ?_
         (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : F → Fin 2 → ℤ) h)) ?_ ?_
     · intro m _; rw [Finset.mem_compl]; intro hmem; obtain ⟨b, _, hb⟩ := Finset.mem_image.1 hmem
-      exact (Finset.mem_sdiff.1 m.2).2 (Finset.mem_image.2 ⟨b, Finset.mem_univ b,
+      exact (Finset.mem_sdiff.1 m.property).2 (Finset.mem_image.2 ⟨b, Finset.mem_univ b,
         congrArg (Subtype.val : F → Fin 2 → ℤ) hb⟩)
     · intro m hm; rw [Finset.mem_compl] at hm
-      exact ⟨⟨m.1, Finset.mem_sdiff.2 ⟨m.2, fun h ↦ by
+      exact ⟨⟨m.val, Finset.mem_sdiff.2 ⟨m.property, fun h ↦ by
         obtain ⟨b, _, hb⟩ := Finset.mem_image.1 h
         exact hm (Finset.mem_image.2 ⟨b, Finset.mem_univ b, Subtype.ext hb⟩)⟩⟩,
         Finset.mem_univ _, Subtype.ext rfl⟩
     · intro m _
-      have hz0 : (z₀ : ℂ) ^ (m.1 0 - pts a 0) * (z₀ : ℂ) ^ pts a 0 = (z₀ : ℂ) ^ m.1 0 := by
+      have hz0 : (z₀ : ℂ) ^ (m.val 0 - pts a 0) * (z₀ : ℂ) ^ pts a 0 = (z₀ : ℂ) ^ m.val 0 := by
         rw [← zpow_add₀ (Units.ne_zero z₀), sub_add_cancel]
-      have hz1 : (z₁ : ℂ) ^ (m.1 1 - pts a 1) * (z₁ : ℂ) ^ pts a 1 = (z₁ : ℂ) ^ m.1 1 := by
+      have hz1 : (z₁ : ℂ) ^ (m.val 1 - pts a 1) * (z₁ : ℂ) ^ pts a 1 = (z₁ : ℂ) ^ m.val 1 := by
         rw [← zpow_add₀ (Units.ne_zero z₁), sub_add_cancel]
-      linear_combination (Li m.1 * c _ * (z₁ : ℂ) ^ (m.1 1 - pts a 1) * (z₁ : ℂ) ^ pts a 1) * hz0 +
-        (Li m.1 * c _ * (z₀ : ℂ) ^ m.1 0) * hz1
+      linear_combination
+        (Li m.val * c _ * (z₁ : ℂ) ^ (m.val 1 - pts a 1) * (z₁ : ℂ) ^ pts a 1) * hz0 +
+        (Li m.val * c _ * (z₀ : ℂ) ^ m.val 0) * hz1
 private lemma sum_affine_eq_zero {F : Finset (Fin 2 → ℤ)} (c : F → ℂ) (z₀ z₁ : ℂˣ)
-    (h0 : ∑ m : F, c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1 = 0)
-    (h1 : ∑ m : F, (m.1 0 : ℂ) * c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1 = 0)
-    (h2 : ∑ m : F, (m.1 1 : ℂ) * c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1 = 0)
+    (h0 : ∑ m : F, c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1 = 0)
+    (h1 : ∑ m : F, (m.val 0 : ℂ) * c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1 = 0)
+    (h2 : ∑ m : F, (m.val 1 : ℂ) * c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1 = 0)
     (α β γ : ℂ) (f : (Fin 2 → ℤ) → ℂ)
-    (hf : ∀ m : F, f m.1 = α + β * (m.1 0 : ℂ) + γ * (m.1 1 : ℂ)) :
-    ∑ m : F, f m.1 * c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1 = 0 := by
-  have hcomb : α * (∑ m : F, c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1) +
-      β * (∑ m : F, (m.1 0 : ℂ) * c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1) +
-      γ * (∑ m : F, (m.1 1 : ℂ) * c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1) = 0 := by
+    (hf : ∀ m : F, f m.val = α + β * (m.val 0 : ℂ) + γ * (m.val 1 : ℂ)) :
+    ∑ m : F, f m.val * c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1 = 0 := by
+  have hcomb : α * (∑ m : F, c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1) +
+      β * (∑ m : F, (m.val 0 : ℂ) * c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1) +
+      γ * (∑ m : F, (m.val 1 : ℂ) * c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1) = 0 := by
     rw [h0, h1, h2]; ring
   rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
     ← Finset.sum_add_distrib] at hcomb
@@ -960,9 +963,9 @@ private lemma exists_nondegeneracy_poly_for_subset (F : Finset (Fin 2 → ℤ)) 
     rw [evalTorusUnits_toricLaurentPoly] at h0
     rw [evalTorusUnits_toricEulerDeriv_toricLaurentPoly] at h1 h2
     refine ⟨![z₀, z₁], fun a ↦ ?_⟩
-    have hsum0 : ∑ m : F, coeffs a m.1 * c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1 = 0 := by
-      have haff (α β γ : ℤ) (h : ∀ m : F, coeffs a m.1 = (α : ℂ) / δ + (β : ℂ) / δ * m.1 0 +
-          (γ : ℂ) / δ * m.1 1) := sum_affine_eq_zero c z₀ z₁ h0 h1 h2 _ _ _ (coeffs a) h
+    have hsum0 : ∑ m : F, coeffs a m.val * c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1 = 0 := by
+      have haff (α β γ : ℤ) (h : ∀ m : F, coeffs a m.val = (α : ℂ) / δ + (β : ℂ) / δ * m.val 0 +
+          (γ : ℂ) / δ * m.val 1) := sum_affine_eq_zero c z₀ z₁ h0 h1 h2 _ _ _ (coeffs a) h
       fin_cases a
       · exact haff (p₁ 0 * p₂ 1 - p₁ 1 * p₂ 0) (p₁ 1 - p₂ 1) (p₂ 0 - p₁ 0)
           fun m ↦ by dsimp [coeffs]; push_cast; ring
@@ -979,7 +982,8 @@ private lemma exists_nondegeneracy_poly_for_subset (F : Finset (Fin 2 → ℤ)) 
     · refine ⟨X ⟨p₀, hp₀⟩, 1, X_ne_zero _, isHomogeneous_X ℂ _, fun c hc ↦ ?_⟩
       apply ideal_span_three_eq_top_of_no_torus_zero; intro z₀ z₁ ⟨h0, _, _⟩
       rw [evalTorusUnits_toricLaurentPoly, Finset.sum_eq_single (⟨p₀, hp₀⟩ : F)
-        (fun m _ hne ↦ absurd (Subtype.ext (Finset.mem_singleton.1 (by simpa [h1pt] using m.2)))
+        (fun m _ hne ↦ absurd
+          (Subtype.ext (Finset.mem_singleton.1 (by simpa [h1pt] using m.property)))
           hne) (fun hnot ↦ absurd (Finset.mem_univ _) hnot)] at h0
       exact mul_ne_zero (mul_ne_zero (by simpa using hc) (zpow_ne_zero _ (Units.ne_zero z₀)))
         (zpow_ne_zero _ (Units.ne_zero z₁)) h0
@@ -1046,8 +1050,8 @@ private lemma exists_nondegeneracy_poly_for_subset (F : Finset (Fin 2 → ℤ)) 
           ← zpow_sub₀ (Units.ne_zero z₀), ← zpow_sub₀ (Units.ne_zero z₁)]
         congr 2 <;> ring
       refine ⟨![t₀], fun a ↦ ?_⟩
-      have hsum0 : ∑ m : F, coeffs a m.1 * c m * (z₀ : ℂ) ^ m.1 0 * (z₁ : ℂ) ^ m.1 1 = 0 := by
-        have haff (α β γ : ℂ) (h : ∀ m : F, coeffs a m.1 = α + β * m.1 0 + γ * m.1 1) :=
+      have hsum0 : ∑ m : F, coeffs a m.val * c m * (z₀ : ℂ) ^ m.val 0 * (z₁ : ℂ) ^ m.val 1 = 0 := by
+        have haff (α β γ : ℂ) (h : ∀ m : F, coeffs a m.val = α + β * m.val 0 + γ * m.val 1) :=
           sum_affine_eq_zero c z₀ z₁ h0 h1 h2 α β γ (coeffs a) h
         fin_cases a <;> fin_cases j₀
         · exact haff ((p₁ 0 : ℂ) / δ₁) (-1 / δ₁) 0 fun m ↦ by dsimp [coeffs]; push_cast; ring
@@ -1059,7 +1063,7 @@ private lemma exists_nondegeneracy_poly_for_subset (F : Finset (Fin 2 → ℤ)) 
           field_simp <;> push_cast <;> ring
       rw [extract_linear_relation pts hpts_mem c z₀ z₁ a (coeffs a) hsum0 hval]
       congr 1; refine Finset.sum_congr rfl fun m _ ↦ ?_
-      have hmF : m.1 ∈ F := (Finset.mem_sdiff.1 m.2).1
+      have hmF : m.val ∈ F := (Finset.mem_sdiff.1 m.property).1
       fin_cases a <;> simp [exps, pts, ht_pow hmF, ht_pow1 hmF]
 /-- **Toric Principal $A$-Determinant Face Nondegeneracy** (Gel'fand–Kapranov–Zelevinsky 1994,
 Chapter 10; Khovanskii 1977; Cox–Little–Schenck 2011, Section 10.5), proved under standard Lean
@@ -1083,9 +1087,9 @@ theorem khovanskii_toricPolygonCurve_nondegeneracy
   let S_sub : Finset (Finset (Fin 2 → ℤ)) := L.powerset.filter Finset.Nonempty
   choose Δ_sub d_sub hΔ_ne hΔ_hom hΔ_prop using
     fun F : {F : Finset (Fin 2 → ℤ) // F ∈ S_sub} ↦
-      exists_nondegeneracy_poly_for_subset F.1 (Finset.mem_filter.1 F.2).2
-  let incl (F : {F : Finset (Fin 2 → ℤ) // F ∈ S_sub}) (m : F.1) : L :=
-    ⟨m.1, Finset.mem_powerset.1 (Finset.mem_filter.1 F.2).1 m.2⟩
+      exists_nondegeneracy_poly_for_subset F.val (Finset.mem_filter.1 F.property).2
+  let incl (F : {F : Finset (Fin 2 → ℤ) // F ∈ S_sub}) (m : F.val) : L :=
+    ⟨m.val, Finset.mem_powerset.1 (Finset.mem_filter.1 F.property).1 m.property⟩
   have hincl_inj (F : {F : Finset (Fin 2 → ℤ) // F ∈ S_sub}) : Function.Injective (incl F) :=
     fun _ _ hab ↦ Subtype.ext (congrArg (Subtype.val : L → Fin 2 → ℤ) hab)
   let Δ_lift (F : {F : Finset (Fin 2 → ℤ) // F ∈ S_sub}) : MvPolynomial L ℂ :=
@@ -1146,13 +1150,13 @@ theorem khovanskii_toricPolygonCurve_bertini
       laurentToDenseTorusSectionPlanar_def, laurentToDenseTorusSection_def, hch]; rfl
   have hnd : ∀ c : L → ℂ, aeval c Δ₁ ≠ 0 → ∀ (n : Fin 2 → ℤ) (a b : ℂ), a ≠ 0 → b ≠ 0 →
       let F_n : Finset L :=
-        Finset.univ.filter fun m : L ↦ ∀ m' ∈ L, planarDot m.1 n ≤ planarDot m' n
-      (∑ m ∈ F_n, c m * a ^ m.1 0 * b ^ m.1 1) = 0 →
-      (∑ m ∈ F_n, c m * (m.1 0 : ℂ) * a ^ m.1 0 * b ^ m.1 1) ≠ 0 ∨
-        (∑ m ∈ F_n, c m * (m.1 1 : ℂ) * a ^ m.1 0 * b ^ m.1 1) ≠ 0 := by
+        Finset.univ.filter fun m : L ↦ ∀ m' ∈ L, planarDot m.val n ≤ planarDot m' n
+      (∑ m ∈ F_n, c m * a ^ m.val 0 * b ^ m.val 1) = 0 →
+      (∑ m ∈ F_n, c m * (m.val 0 : ℂ) * a ^ m.val 0 * b ^ m.val 1) ≠ 0 ∨
+        (∑ m ∈ F_n, c m * (m.val 1 : ℂ) * a ^ m.val 0 * b ^ m.val 1) ≠ 0 := by
     intro c hc n a b ha hb F_n h0; by_contra hboth; push Not at hboth
     let ev := evalTorusUnits (Units.mk0 a ha) (Units.mk0 b hb)
-    have hF : (L.attach.filter fun m : L ↦ ∀ m' ∈ L, planarDot m.1 n ≤ planarDot m' n) = F_n := by
+    have hF : (L.attach.filter fun m : L ↦ ∀ m' ∈ L, planarDot m.val n ≤ planarDot m' n) = F_n := by
       ext m; simp [F_n]
     have hker : Ideal.span {toricInitialForm L c n, toricEulerDeriv 0 (toricInitialForm L c n),
         toricEulerDeriv 1 (toricInitialForm L c n)} ≤ RingHom.ker ev := Ideal.span_le.2 <| by
@@ -1200,7 +1204,7 @@ theorem khovanskii_toricPolygonCurve_bertini_monicSlice
   obtain ⟨Δ₂, d₂, hΔ₂_ne, hΔ₂_hom, hΔ₂⟩ :=
     khovanskii_toricPolygonCurve_bertini S hInt L hL u b hbdd h_int hPoly
   let E : Finset L := Finset.univ.filter fun m : L ↦
-    intCastVec m.1 ∈ (newtonPolygonHull S).extremePoints ℝ
+    intCastVec m.val ∈ (newtonPolygonHull S).extremePoints ℝ
   let Δ_ext : MvPolynomial L ℂ := ∏ m ∈ E, X m
   have hΔ_ext_hom : Δ_ext.IsHomogeneous E.card := by
     rw [Finset.card_eq_sum_ones]
@@ -1228,12 +1232,10 @@ theorem khovanskii_toricPolygonCurve_bertini_monicSlice
         ext ⟨x, hx⟩; simp [proj, Finsupp.comapDomain_apply, ne_comm.1 hx]
       · simp only [hm, ↓reduceDIte]; rw [X_pow_eq_monomial, monomial_mul_monomial, one_mul]
         refine congrArg (monomial · a) ?_
-        ext y; simp only [proj, Finsupp.comapDomain_apply, Finsupp.add_apply, Finsupp.single_apply]
-        by_cases hy : m = y.1
-        · simp [hy]
-        · simp [hy, show (⟨m, hm⟩ : {x : L // x ≠ v₀}) ≠ y from fun h ↦ hy (congrArg Subtype.val h)]
+        ext y; simp only [proj, Finsupp.comapDomain_apply, add_apply, Finsupp.single_apply,
+          Subtype.ext_iff]
   have hσ_ne : σ Δ ≠ 0 := by
-    obtain ⟨s₀, hs₀⟩ := Finset.nonempty_iff_ne_empty.2 (mt support_eq_empty.1 hΔ_ne)
+    obtain ⟨s₀, hs₀⟩ := Finset.ne_empty_iff_nonempty.1 (mt support_eq_empty.1 hΔ_ne)
     intro hzero; have hc0 : (σ Δ).coeff (proj s₀) = Δ.coeff s₀ := by
       conv_lhs => rw [Δ.as_sum]
       rw [map_sum, coeff_sum]; simp_rw [hσ_mon, coeff_monomial]; rw [Finset.sum_eq_single s₀]
@@ -1250,7 +1252,7 @@ theorem khovanskii_toricPolygonCurve_bertini_monicSlice
           have herase : ∑ x ∈ Finset.univ.erase v₀, s x = ∑ x ∈ Finset.univ.erase v₀, s₀ x :=
             Finset.sum_congr rfl fun x hx ↦ hsub x (Finset.ne_of_mem_erase hx)
           ext m; by_cases hm : m = v₀ <;> [ (subst hm; omega); exact hsub m hm ])
-        simp [hne_p]
+        simp [hne_p.symm]
       · intro hnot; exact absurd hs₀ hnot
     simp [hzero] at hc0; exact (mem_support_iff.1 hs₀) hc0.symm
   refine ⟨σ Δ, hσ_ne, fun c' hc' ↦ ?_⟩
@@ -1262,7 +1264,7 @@ theorem khovanskii_toricPolygonCurve_bertini_monicSlice
   have hc_Δ : aeval c Δ ≠ 0 := haeval ▸ hc'
   have hc_Δ₁ : aeval c Δ₁ ≠ 0 := fun h0 ↦ hc_Δ (by simp [Δ, map_mul, h0])
   have hc_Δ₂ : aeval c Δ₂ ≠ 0 := fun h0 ↦ hc_Δ (by simp [Δ, map_mul, h0])
-  have hext : ∀ m : L, intCastVec m.1 ∈ (newtonPolygonHull S).extremePoints ℝ → c m ≠ 0 :=
+  have hext : ∀ m : L, intCastVec m.val ∈ (newtonPolygonHull S).extremePoints ℝ → c m ≠ 0 :=
     fun m hm hm0 ↦ hc_Δ (by
       have hprod0 : aeval c Δ_ext = 0 := by
         dsimp only [Δ_ext]; rw [map_prod]
@@ -1323,12 +1325,10 @@ theorem fermatPlaneCurve_simplex_bertini_baseCase {n : ℕ} (hn : 1 ≤ n) :
     simp only [ins, Fin.insertNth_zero, Fin.cons_zero, Fin.cons_succ, cast_eq, map_one, one_pow,
       rename_X, Equiv.swap_apply_left, Equiv.swap_apply_right]; abel
   have hcoeff_Y : (fermatPlanePoly n).coeff (Finsupp.single 1 n) = 1 := by
-    have h01 : Finsupp.single (0 : Fin 2) n ≠ Finsupp.single 1 n := fun h ↦ by
+    have h01 : Finsupp.single (1 : Fin 2) n ≠ Finsupp.single 0 n := fun h ↦ by
       have := DFunLike.congr_fun h 1; simp at this; omega
-    have h00 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 n := fun h ↦ by
-      have := DFunLike.congr_fun h 1; simp at this; omega
-    simp [fermatPlanePoly, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X_pow, coeff_one,
-      h01, h00]
+    simp [fermatPlanePoly, AddMonoidAlgebra.coeff_add, add_apply, coeff_X_pow, coeff_one,
+      h01, show n ≠ 0 by omega]
   have hdeg_g : (fermatPlanePoly n).totalDegree = n := le_antisymm
     (by dsimp [fermatPlanePoly]; exact (totalDegree_add _ _).trans (max_le
       ((totalDegree_add _ _).trans (max_le (by simp [totalDegree_X_pow])
@@ -1456,12 +1456,14 @@ theorem collinearSegment_not_irreducible_toricLaurentPoly :
       AddMonoidAlgebra.single ![0, 1] α + AddMonoidAlgebra.single 0 β
     have hnot_u {α β : ℂ} (hα : α ≠ 0) (hβ0 : β ≠ 0) : ¬ IsUnit (lin α β) := fun hu ↦ by
       obtain ⟨m, a, _, hma⟩ := (isUnit_addMonoidAlgebra_iff_exists_single _).1 hu
-      have hc1 : α = if m = ![0, 1] then a else 0 := by
+      have hc1 : α = if ![0, 1] = m then a else 0 := by
         simpa [lin, Finsupp.single_apply] using congrArg (fun f ↦ f.coeff ![0, 1]) hma
-      have hc0' : β = if m = 0 then a else 0 := by
+      have hc0' : β = if 0 = m then a else 0 := by
         simpa [lin, Finsupp.single_apply] using congrArg (fun f ↦ f.coeff 0) hma
-      by_cases hm1 : m = ![0, 1]
-      · subst hm1; exact hβ0 (by simpa using hc0')
+      by_cases hm1 : ![0, 1] = m
+      · subst hm1
+        exact hβ0 (by simpa [show (0 : Fin 2 → ℤ) ≠ ![0, 1] from
+          fun h ↦ zero_ne_one (congrFun h 1)] using hc0')
       · exact hα (by simpa [hm1] using hc1)
     have hfac : toricLaurentPoly collinearSegmentSupport c =
         lin (2 * c₂) (c₁ - s) * lin 2⁻¹ β₂ := by

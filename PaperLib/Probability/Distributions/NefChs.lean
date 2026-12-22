@@ -515,7 +515,7 @@ private theorem integrable_exp_neg_mul_abs {c : ℝ} (hc : 0 < c) :
   exact h1.union h2
 
 private theorem norm_Gamma_vertical_sq_le {n x : ℝ} (hn : 0 < n) (hx : max n 2 ≤ |x|) :
-    let K : ℝ := 2 / (1 - Real.cos (Real.pi / 4)) ^ 3 + |n / 2 - 1 / 2| * (n / 2) + (n / 2) ^ 2
+    let K : ℝ := 1 / (12 * Real.sin (Real.pi / 8) ^ 2) + |n / 2 - 1 / 2| * (n / 2) + (n / 2) ^ 2
     ‖Complex.Gamma ((n / 2 : ℝ) + (x / 2 : ℝ) * Complex.I)‖ ^ 2 ≤
       Real.exp ((n - 1) * Real.log (|x| / 2) - Real.pi * |x| / 2 + Real.log (2 * Real.pi) +
         2 * K) := by
@@ -533,11 +533,9 @@ private theorem norm_Gamma_vertical_sq_le {n x : ℝ} (hn : 0 < n) (hx : max n 2
     rw [hre_s, him_s, abs_of_pos (half_pos hn), abs_div, abs_two]
     linarith
   have hvert := TauCeti.abs_log_norm_Gamma_vertical_sub_le him_ne hre_le_im
-  have hK_nonneg : 0 ≤ K := by
-    have hcos : 0 ≤ 1 - Real.cos (Real.pi / 4) := sub_nonneg.mpr (Real.cos_le_one _)
-    positivity
+  have hK_nonneg : 0 ≤ K := by positivity
   have hdiv_le : K / |s.im| ≤ K := div_le_self hK_nonneg h1_le_im
-  have hre_abs : (2 / (1 - Real.cos (Real.pi / 4)) ^ 3 + |s.re - 1 / 2| * |s.re| + s.re ^ 2) /
+  have hre_abs : (1 / (12 * Real.sin (Real.pi / 8) ^ 2) + |s.re - 1 / 2| * |s.re| + s.re ^ 2) /
       |s.im| ≤ K := by
     rw [hre_s, abs_of_pos (half_pos hn)]
     exact hdiv_le
@@ -549,7 +547,7 @@ private theorem norm_Gamma_vertical_sq_le {n x : ℝ} (hn : 0 < n) (hx : max n 2
     linarith
   have hGamma_pos : 0 < ‖Complex.Gamma s‖ :=
     norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_re_pos (by rw [hre_s]; exact half_pos hn))
-  rw [← Real.exp_log hGamma_pos, ← Real.exp_nat_mul]
+  rw [← Real.exp_log hGamma_pos, ← Real.exp_natCast_mul]
   refine Real.exp_le_exp.mpr ?_
   simp only [Nat.cast_ofNat]
   linarith
@@ -562,7 +560,7 @@ private theorem exp_mul_nefChsBasePDFReal_le_exp_neg {n θ : ℝ} (hn : 0 < n)
   have hδ : 0 < δ := half_pos (sub_pos.mpr hθ)
   set m : ℝ := max (n - 1) 1
   have hm : 0 < m := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
-  set K : ℝ := 2 / (1 - Real.cos (Real.pi / 4)) ^ 3 + |n / 2 - 1 / 2| * (n / 2) + (n / 2) ^ 2
+  set K : ℝ := 1 / (12 * Real.sin (Real.pi / 8) ^ 2) + |n / 2 - 1 / 2| * (n / 2) + (n / 2) ^ 2
   set C : ℝ := (2 ^ (n - 2) / (Real.pi * Real.Gamma n)) *
     Real.exp (Real.log (2 * Real.pi) + 2 * K - m * Real.log (δ / m))
   refine ⟨C, δ, hδ, fun x hx ↦ ?_⟩

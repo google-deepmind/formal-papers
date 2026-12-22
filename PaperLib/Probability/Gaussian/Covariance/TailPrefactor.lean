@@ -58,6 +58,8 @@ spectral and strong-second-moment coordinate-maximum corollaries:
   doi:10.1007/978-3-319-03886-5.
 * S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
   Independence*, Oxford University Press, 2013, doi:10.1093/acprof:oso/9780199535255.001.0001.
+* Christian Houdré, *A covariance representation and an elementary proof of the Gaussian
+  concentration inequality*, arXiv:2410.06937 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -18,7 +18,7 @@ import TauCeti.RingTheory.HahnSeries.Map
 
 This module constructs the Merkurjev--Hahn cyclic division algebra step in arbitrary characteristic,
 together with the polynomial and fraction-field `NoZeroDivisors` transfer lemmas under tensor
-products (`\label{lem:csa-hahn-no-zero-divisors}`).
+products.
 
 ## Main declarations
 
@@ -26,7 +26,7 @@ products (`\label{lem:csa-hahn-no-zero-divisors}`).
   `TauCeti.Algebra.noZeroDivisors_fractionRing_tensorProduct`: polynomial and fraction-field
   `NoZeroDivisors` transfer under tensor products.
 * `TauCeti.Algebra.exists_cyclicHahnDivisionRing_step`: unconditional cyclic Hahn-series division
-  step over any base field `k : Type u` and any positive integer `m : ℕ`, producing a field
+  step over any base field `k: Type u` and any positive integer `m: ℕ`, producing a field
   extension `K / k` and a central division `K`-algebra `ε` of degree, Schur index, and period `m`
   that remains a division algebra after tensoring with any central division `k`-algebra `D` and
   satisfies `BrauerGroup.index (baseChange k K [D] * [ε] ^ e) = deg k D * (m / gcd m |e|)`.
@@ -85,7 +85,7 @@ private lemma orderOf_restrictNormalHom_zpowers [FiniteDimensional K L] [IsGaloi
   rw [orderOf_eq_iff hm']; refine ⟨?_, fun k hk0 hkm' hpow ↦ ?_⟩
   · rw [← map_pow, AlgEquiv.ext_iff]; intro x; apply Subtype.ext
     change algebraMap M L (((σ ^ m').restrictNormal M) x) = algebraMap M L x
-    rw [AlgEquiv.restrictNormal_commutes]; exact x.2 ⟨σ ^ m', Subgroup.mem_zpowers _⟩
+    rw [AlgEquiv.restrictNormal_commutes]; exact x.property ⟨σ ^ m', Subgroup.mem_zpowers _⟩
   · have hker : σ ^ k ∈ π.ker := by rw [MonoidHom.mem_ker, map_pow]; exact hpow
     rw [IntermediateField.restrictNormalHom_ker,
       IntermediateField.fixingSubgroup_fixedField] at hker
@@ -783,8 +783,8 @@ private lemma hahnSwapToHahn_injective [Algebra k K₀] [IsScalarTower k K₀ F]
     have hproj := congrArg proj hsum; rw [map_sum, map_zero] at hproj
     have hev (q) : proj ((a q • bF q.2) ⊗ₜ[k] bD q.1) = if q = p then a q else 0 := by
       simp only [proj, LinearMap.comp_apply, TensorProduct.map_tmul,
-        LinearMap.restrictScalars_apply, LinearEquiv.coe_coe, TensorProduct.rid_tmul, map_smul,
-        bF.coord_apply, bD.coord_apply]
+        LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul,
+        map_smul, bF.coord_apply, bD.coord_apply]
       split_ifs with hq
       · subst hq; simp [Module.Basis.repr_self]
       · by_cases h1 : q.1 = p.1
@@ -1034,7 +1034,7 @@ private lemma cyclicHahn_tensor_fixed_and_order (σF : F ≃ₐ[K₀] F)
       · ext g
         rw [HahnSeries.coeff_mapRingHom, HahnSeries.coeff_mapRingHom, HahnSeries.coeff_mapRingHom]
         exact (σF.commutes ((hahnFieldEquiv K₀ s).coeff g)).symm
-      · ext g; simp [HahnSeries.C_apply, HahnSeries.coeff_single]; split_ifs <;> simp
+      · ext g; simp [HahnSeries.C_apply, HahnSeries.coeff_single]
     | add _ _ h₁ h₂ => rw [map_add, map_add, map_add, map_add, h₁, h₂]
   have hσL_fixed (z : K ⊗[K₀] F) : σL z = z ↔ z ∈ Set.range (algebraMap K (K ⊗[K₀] F)) := by
     refine ⟨fun hz ↦ ?_, fun ⟨c, hc⟩ ↦ hc ▸ σL.commutes c⟩
@@ -1118,7 +1118,7 @@ private lemma cyclicHahn_tensor_isGalois (σF : F ≃ₐ[K₀] F)
       ext x; change algebraMap K L (eK.symm x) = (x : L)
       exact congrArg Subtype.val (eK.apply_symm_apply x))
   have hσL_gen : ∀ τ : L ≃ₐ[K] L, τ ∈ Subgroup.zpowers σL := fun τ ↦ by
-    let τ' : L ≃ₐ[K_fix] L := AlgEquiv.ofRingEquiv (f := τ.toRingEquiv) fun ⟨z, hz⟩ ↦ by
+    let τ' : L ≃ₐ[K_fix] L := AlgEquiv.ofCommutes (e := τ.toRingEquiv) fun ⟨z, hz⟩ ↦ by
       obtain ⟨c, hc⟩ := (hσL_fixed z).mp (hz ⟨σL, Subgroup.mem_zpowers σL⟩)
       change τ z = z; rw [← hc]; exact τ.commutes c
     obtain ⟨⟨γ, hγ⟩, hg⟩ := FixedPoints.toAlgAut_surjective G_L L τ'
@@ -1315,7 +1315,7 @@ private lemma exists_generic_cyclic_extension (k : Type u) [Field k] {m : ℕ} (
   let σF_alg : F ≃ₐ[K₀] F := MulSemiringAction.toAlgAut G K₀ F ⟨σF, Subgroup.mem_zpowers σF⟩
   have hσF_gen : ∀ τ : F ≃ₐ[K₀] F, τ ∈ Subgroup.zpowers σF_alg := fun τ ↦ by
     obtain ⟨g, rfl⟩ := FixedPoints.toAlgAut_surjective G F τ
-    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp g.2
+    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp g.property
     refine Subgroup.mem_zpowers_iff.mpr ⟨n, AlgEquiv.ext fun x ↦ ?_⟩
     rw [show g = ⟨σF, Subgroup.mem_zpowers σF⟩ ^ n from Subtype.ext hn.symm, map_zpow]
   have hσF_alg_ord : orderOf σF_alg = m := (orderOf_injective

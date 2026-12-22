@@ -61,6 +61,9 @@ for dynamical systems under standard Lean axioms (`propext`, `Classical.choice`,
   (1961), 499–530; English transl., Amer. Math. Soc. Transl. (2) 39 (1964), 1–36.
 - Karma Dajani and Charlene Kalle, *A First Course in Ergodic Theory*, Chapman and Hall/CRC,
   2021, §5.3.
+* Joe Fox, Thomas Garrity, *The Natural Extension for the Triangle Map (a Multi-dimensional
+  Continued Fraction) with An Internal Symmetry from Young Conjugation*, arXiv:2606.28014 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,7 +195,7 @@ def InverseLimit (Y : Type*) (S : Y → Y) : Type _ :=
   {x : ℕ → Y // ∀ n : ℕ, S (x (n + 1)) = x n}
 
 /-- Coordinate projection `x ↦ x k` on `InverseLimit Y S`. -/
-def inverseLimitCoord (Y : Type*) (S : Y → Y) (k : ℕ) (x : InverseLimit Y S) : Y := x.1 k
+def inverseLimitCoord (Y : Type*) (S : Y → Y) (k : ℕ) (x : InverseLimit Y S) : Y := x.val k
 
 /-- Coordinate evaluation on a subtype constructor of `InverseLimit Y S`. -/
 @[simp]
@@ -202,7 +205,7 @@ theorem inverseLimitCoord_mk (Y : Type*) (S : Y → Y) (x : ℕ → Y)
 
 /-- Coordinate compatibility `S (x_{n+1}) = x_n` in `InverseLimit Y S`. -/
 theorem inverseLimitCoord_succ (Y : Type*) (S : Y → Y) (x : InverseLimit Y S) (n : ℕ) :
-    S (inverseLimitCoord Y S (n + 1) x) = inverseLimitCoord Y S n x := x.2 n
+    S (inverseLimitCoord Y S (n + 1) x) = inverseLimitCoord Y S n x := x.property n
 
 /-- Extensionality for elements of `InverseLimit Y S`. -/
 @[ext]
@@ -211,7 +214,7 @@ theorem inverseLimit_ext {Y : Type*} {S : Y → Y} {x y : InverseLimit Y S}
   Subtype.ext (funext h)
 
 /-- Canonical zeroth-coordinate factor projection `(y₀, y₁, …) ↦ y₀` on `InverseLimit Y S`. -/
-def inverseLimitProj (Y : Type*) (S : Y → Y) (x : InverseLimit Y S) : Y := x.1 0
+def inverseLimitProj (Y : Type*) (S : Y → Y) (x : InverseLimit Y S) : Y := x.val 0
 
 /-- Definitional unfolding of `inverseLimitProj`. -/
 theorem inverseLimitProj_def (Y : Type*) (S : Y → Y) :
@@ -225,15 +228,15 @@ theorem inverseLimitProj_eq_coord_zero (Y : Type*) (S : Y → Y) (x : InverseLim
 /-- The canonical invertible shift `(y₀, y₁, …) ↦ (S y₀, y₀, y₁, …)` on `InverseLimit Y S`,
 with inverse `(y₀, y₁, …) ↦ (y₁, y₂, …)`. -/
 def inverseLimitShift (Y : Type*) (S : Y → Y) : InverseLimit Y S ≃ InverseLimit Y S where
-  toFun x := ⟨fun n ↦ match n with | 0 => S (x.1 0) | k + 1 => x.1 k, fun n ↦ by
+  toFun x := ⟨fun n ↦ match n with | 0 => S (x.val 0) | k + 1 => x.val k, fun n ↦ by
     cases n with
     | zero => rfl
-    | succ k => exact x.2 k⟩
-  invFun x := ⟨fun n ↦ x.1 (n + 1), fun n ↦ x.2 (n + 1)⟩
+    | succ k => exact x.property k⟩
+  invFun x := ⟨fun n ↦ x.val (n + 1), fun n ↦ x.property (n + 1)⟩
   left_inv _ := Subtype.ext rfl
   right_inv x := Subtype.ext <| funext fun n ↦ by
     cases n with
-    | zero => exact x.2 0
+    | zero => exact x.property 0
     | succ _ => rfl
 
 /-- Zeroth coordinate of `inverseLimitShift Y S x`. -/
@@ -268,7 +271,7 @@ theorem inverseLimitShift_symm_iterate_coord (Y : Type*) (S : Y → Y)
 @[instance_reducible]
 def inverseLimitMeasurableSpace {Y : Type*} (mY : MeasurableSpace Y) (S : Y → Y) :
     MeasurableSpace (InverseLimit Y S) :=
-  ⨆ k : ℕ, MeasurableSpace.comap (fun x : InverseLimit Y S ↦ x.1 k) mY
+  ⨆ k : ℕ, MeasurableSpace.comap (fun x : InverseLimit Y S ↦ x.val k) mY
 
 /-- Definitional unfolding of `inverseLimitMeasurableSpace`. -/
 theorem inverseLimitMeasurableSpace_def {Y : Type*} (mY : MeasurableSpace Y) (S : Y → Y) :
@@ -760,7 +763,7 @@ theorem not_surjective_inverseLimitProj_const_bool :
     ¬ Function.Surjective (inverseLimitProj Bool (fun _ : Bool ↦ true)) := by
   intro hsurj
   obtain ⟨x, hx⟩ := hsurj false
-  have h0 : true = inverseLimitCoord Bool (fun _ : Bool ↦ true) 0 x := x.2 0
+  have h0 : true = inverseLimitCoord Bool (fun _ : Bool ↦ true) 0 x := x.property 0
   rw [inverseLimitProj_eq_coord_zero] at hx
   exact Bool.noConfusion (h0.trans hx)
 

@@ -36,6 +36,11 @@ together with naturality under order embeddings and discrete-to-real grid projec
   `Dynamics.ExtremumStack.toReal_extremumStack`,
   `Dynamics.ExtremumStack.mem_pairs_toReal_bounds`: order-embedding naturality and real grid
   projection.
+
+## References
+
+* Piotr Frydrych, *The Preisach Extremum Stack is a Shannon-Minimal Sufficient Statistic for
+  Rate-Independent Functionals*, arXiv:2606.04784 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

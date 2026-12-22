@@ -8,7 +8,10 @@ public import PaperLib.Analysis.AnalyticOMinimality.RealExpansion
 public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Topology.MetricSpace.Basic
-public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Analysis.Analytic.Composition
@@ -56,7 +59,7 @@ namespace Real
 theorem ratCast_mem_subfield (K : Subfield ℝ) (q : ℚ) : (q : ℝ) ∈ K := by
   have h : (q : ℝ) = K.subtype (q : K) := by simp
   rw [h]
-  exact (q : K).2
+  exact (q : K).property
 
 theorem isTFun_neg {F : FunctionFamily} {n : ℕ} {f : (Fin n → ℝ) → ℝ}
     (hf : IsTermFun F f) : IsTermFun F (fun x ↦ -f x) := by
@@ -376,7 +379,7 @@ private lemma analyticOrderAt_poly_lt {d : ℕ} (hd : 2 ≤ d) {c : Fin d → �
     have : c i₀ = 0 := by
       have := congrArg (fun p : ℝ[X] ↦ p.coeff (i₀ : ℕ)) hP_xd
       rw [TauCeti.Polynomial.coeff_monicOfCoeff] at this
-      simpa [i₀.2.ne] using this
+      simpa [i₀.isLt.ne] using this
     exact hci₀ this
   classical
   let k : ℕ := Nat.find hQ_ne
@@ -468,11 +471,11 @@ private lemma tschirnhaus_shift {d : ℕ} (hd : 2 ≤ d) :
           simp [hne]
         · intro h; exact absurd (Finset.mem_univ _) h
       · rw [TauCeti.Polynomial.coeff_monicOfCoeff_self, ite_eq_left rfl,
-          Finset.sum_eq_zero fun i _ ↦ by simp [i.2.ne'], add_zero]
+          Finset.sum_eq_zero fun i _ ↦ by simp [i.isLt.ne'], add_zero]
       · rw [coeff_eq_zero_of_natDegree_lt
             (by rw [TauCeti.Polynomial.natDegree_monicOfCoeff]; exact hgt),
           ite_eq_right hgt.ne', zero_add,
-          Finset.sum_eq_zero (fun i _ ↦ by simp [(i.2.trans hgt).ne'])]
+          Finset.sum_eq_zero (fun i _ ↦ by simp [(i.isLt.trans hgt).ne'])]
     have hsum_comp : ∀ (S : Finset (Fin d)) (g : Fin d → ℝ[X]) (q : ℝ[X]),
         (∑ i ∈ S, g i).comp q = ∑ i ∈ S, (g i).comp q := by
       intro S g q
@@ -493,7 +496,7 @@ private lemma tschirnhaus_shift {d : ℕ} (hd : 2 ≤ d) :
         ∑ k : Fin d, if (i : ℕ) ≤ (k : ℕ) then
           a k * ((k : ℕ).choose (i : ℕ) : ℝ) * (s a) ^ ((k : ℕ) - (i : ℕ)) else 0 := by
       funext a
-      simp only [b, hQ_coeff (i : ℕ) a, ite_eq_left i.2.le]
+      simp only [b, hQ_coeff (i : ℕ) a, ite_eq_left i.isLt.le]
     rw [heq]
     refine ((IsTermFun.const _).mul (isTermFun_pow hs_term _)).add
       (isTermFun_sum Finset.univ _ fun k _ ↦ ?_)
@@ -545,7 +548,7 @@ theorem exists_termFun_roots_monic (d : ℕ) :
   | ind d ih =>
     rcases d with _ | _ | d'
     · refine ⟨0, Fin.elim0, fun j ↦ j.elim0, fun a t ht ↦ ?_⟩
-      simp [TauCeti.Polynomial.eval_monicOfCoeff] at ht
+      simp at ht
     · refine ⟨1, fun _ a ↦ -a 0, fun _ ↦ isTFun_neg (IsTermFun.proj 0), fun a t ht ↦ ?_⟩
       refine ⟨0, ?_⟩
       simp only [TauCeti.Polynomial.eval_monicOfCoeff, Fin.sum_univ_succ, Fin.sum_univ_zero,
@@ -635,16 +638,16 @@ theorem exists_termFun_roots_monic (d : ℕ) :
           rw [← hα_eq] at hpoly0
           obtain ⟨m, hm⟩ := hσ_roots (fun j ↦ α_term j c) (v - v₀) hpoly0
           exact ⟨m, by linarith⟩
-        choose r δ hr hδ M τ hτ_term hτ_cov using fun p : K ↦ hlocal p.1 p.2
-        let U : K → Set ((Fin d → ℝ) × ℝ) := fun p ↦ ball p.1.1 (r p) ×ˢ ball p.1.2 (δ p)
+        choose r δ hr hδ M τ hτ_term hτ_cov using fun p : K ↦ hlocal p.val p.property
+        let U : K → Set ((Fin d → ℝ) × ℝ) := fun p ↦ ball p.val.1 (r p) ×ˢ ball p.val.2 (δ p)
         have hU_open : ∀ p : K, IsOpen (U p) := fun p ↦ isOpen_ball.prod isOpen_ball
         have hK_cov : K ⊆ ⋃ p : K, U p := fun p hp ↦
           mem_iUnion.2 ⟨⟨p, hp⟩, ⟨mem_ball_self (hr ⟨p, hp⟩), mem_ball_self (hδ ⟨p, hp⟩)⟩⟩
         obtain ⟨F, hF_cov⟩ := hK_cpt.elim_finite_subcover U hU_open hK_cov
-        let Idx := Σ p : F, Fin (M p.1)
+        let Idx := Σ p : F, Fin (M p.val)
         let e : Idx ≃ Fin (Fintype.card Idx) := Fintype.equivFin Idx
-        refine ⟨Fintype.card Idx, fun idx ↦ τ (e.symm idx).1.1 (e.symm idx).2,
-          fun idx ↦ hτ_term (e.symm idx).1.1 (e.symm idx).2,
+        refine ⟨Fintype.card Idx, fun idx ↦ τ (e.symm idx).1.val (e.symm idx).2,
+          fun idx ↦ hτ_term (e.symm idx).1.val (e.symm idx).2,
           fun c v hc1 hci₀ hclast hzero ↦ ?_⟩
         have hv2 : |v| ≤ 2 := cauchy_root_bound hc1 hzero
         have hpK : (c, v) ∈ K := ⟨hc1, hci₀, hclast, hv2⟩
@@ -659,7 +662,7 @@ theorem exists_termFun_roots_monic (d : ℕ) :
       have hexp_mem : ∀ i₀ : Fin d, expIdx i₀ ∈ (⊥ : Subfield ℝ) := fun i₀ ↦ by
         simpa [expIdx] using ratCast_mem_subfield ⊥ ((1 : ℚ) / ((d - (i₀ : ℕ) : ℕ) : ℚ))
       have hexp_pos : ∀ i₀ : Fin d, 0 < expIdx i₀ := fun i₀ ↦ by
-        have : (0 : ℝ) < (d - (i₀ : ℕ) : ℕ) := Nat.cast_pos.2 (Nat.sub_pos_of_lt i₀.2)
+        have : (0 : ℝ) < (d - (i₀ : ℕ) : ℕ) := Nat.cast_pos.2 (Nat.sub_pos_of_lt i₀.isLt)
         simp only [expIdx]; push_cast; exact one_div_pos.2 this
       let lam (i₀ : Fin d) (a : Fin d → ℝ) : ℝ := |b i₀ a| ^ expIdx i₀
       have hlam_term : ∀ i₀ : Fin d, IsTermFun (anPowerFamily ⊥) (lam i₀) := fun i₀ ↦
@@ -708,7 +711,7 @@ theorem exists_termFun_roots_monic (d : ℕ) :
           have hlam_pow : (lam i a) ^ (d - (i : ℕ)) = |b i a| := by
             rw [← Real.rpow_natCast, show lam i a = |b i a| ^ expIdx i from rfl,
               ← Real.rpow_mul (abs_nonneg _)]
-            have hd_pos : (0 : ℝ) < (d - (i : ℕ) : ℕ) := Nat.cast_pos.2 (Nat.sub_pos_of_lt i.2)
+            have hd_pos : (0 : ℝ) < (d - (i : ℕ) : ℕ) := Nat.cast_pos.2 (Nat.sub_pos_of_lt i.isLt)
             have hexp_mul : expIdx i * ((d - (i : ℕ) : ℕ) : ℝ) = 1 := by
               simp only [expIdx]; push_cast; field_simp [hd_pos.ne']
             rw [hexp_mul, Real.rpow_one]
@@ -717,7 +720,7 @@ theorem exists_termFun_roots_monic (d : ℕ) :
           have hlam_pow : (lam i₀ a) ^ (d - (i₀ : ℕ)) = |b i₀ a| := by
             rw [← Real.rpow_natCast, show lam i₀ a = |b i₀ a| ^ expIdx i₀ from rfl,
               ← Real.rpow_mul (abs_nonneg _)]
-            have hd_pos : (0 : ℝ) < (d - (i₀ : ℕ) : ℕ) := Nat.cast_pos.2 (Nat.sub_pos_of_lt i₀.2)
+            have hd_pos : (0 : ℝ) < (d - (i₀ : ℕ) : ℕ) := Nat.cast_pos.2 (Nat.sub_pos_of_lt i₀.isLt)
             have hexp_mul : expIdx i₀ * ((d - (i₀ : ℕ) : ℕ) : ℝ) = 1 := by
               simp only [expIdx]; push_cast; field_simp [hd_pos.ne']
             rw [hexp_mul, Real.rpow_one]
@@ -737,7 +740,7 @@ theorem exists_termFun_roots_monic (d : ℕ) :
             · rw [div_pow, mul_div_cancel₀ _ (pow_ne_zero d hlam_pos.ne')]
             · refine Finset.sum_congr rfl fun i _ ↦ ?_
               have hsplit : (lam i₀ a) ^ d = (lam i₀ a) ^ (d - (i : ℕ)) * (lam i₀ a) ^ (i : ℕ) := by
-                rw [← pow_add, Nat.sub_add_cancel i.2.le]
+                rw [← pow_add, Nat.sub_add_cancel i.isLt.le]
               rw [hsplit, div_pow]
               field_simp [hlam_pos.ne']
           rw [hzero] at hscale
@@ -786,17 +789,17 @@ theorem exists_termFun_witness_poly_interval {n s d : ℕ}
           SignType.sign (∑ k : Fin (d + 1), a j k x * (w m x) ^ (k : ℕ)) =
           SignType.sign (∑ k : Fin (d + 1), a j k x * t ^ (k : ℕ))) := by
   classical
-  choose N ρ hρ_term hρ_roots using fun r : Fin (d + 1) ↦ exists_termFun_roots_monic r.1
+  choose N ρ hρ_term hρ_roots using fun r : Fin (d + 1) ↦ exists_termFun_roots_monic r.val
   let RootIdx := (Σ j : Fin s, Σ r : Fin (d + 1), Fin (N r)) ⊕ Bool
   let u : RootIdx → (Fin n → ℝ) → ℝ
     | Sum.inl ⟨j, r, l⟩ => fun x ↦
-        ρ r l (fun i : Fin r.1 ↦ a j ⟨i.1, by omega⟩ x / a j r x)
+        ρ r l (fun i : Fin r.val ↦ a j ⟨i.val, by omega⟩ x / a j r x)
     | Sum.inr false => fun _ ↦ -η
     | Sum.inr true => fun _ ↦ η
   have hu_term : ∀ idx : RootIdx, IsTermFun (anPowerFamily ⊥) (u idx) := by
     rintro (⟨j, r, l⟩ | b)
     · exact isTFun_comp (hρ_term r l) fun i ↦
-        isTermFun_div (ha j ⟨i.1, by omega⟩) (ha j r)
+        isTermFun_div (ha j ⟨i.val, by omega⟩) (ha j r)
     · cases b <;> exact IsTermFun.const _
   let WIdx := RootIdx ⊕ (RootIdx × RootIdx)
   let eW : WIdx ≃ Fin (Fintype.card WIdx) := Fintype.equivFin WIdx
@@ -828,10 +831,10 @@ theorem exists_termFun_witness_poly_interval {n s d : ℕ}
       have hmem : k ∈ nz := Finset.mem_filter.2 ⟨Finset.mem_univ _, hknz⟩
       exact absurd (nz.le_max' k hmem) (not_le.2 hk)
     have hmonic0 : (TauCeti.Polynomial.monicOfCoeff
-        (fun i : Fin r.1 ↦ a j ⟨i.1, by omega⟩ x / a j r x)).eval y = 0 := by
+        (fun i : Fin r.val ↦ a j ⟨i.val, by omega⟩ x / a j r x)).eval y = 0 := by
       have hsum_eq : ∑ k : Fin (d + 1), a j k x * y ^ (k : ℕ) =
           a j r x * (TauCeti.Polynomial.monicOfCoeff
-            (fun i : Fin r.1 ↦ a j ⟨i.1, by omega⟩ x / a j r x)).eval y := by
+            (fun i : Fin r.val ↦ a j ⟨i.val, by omega⟩ x / a j r x)).eval y := by
         rw [TauCeti.Polynomial.eval_monicOfCoeff, mul_add, Finset.mul_sum]
         have hsplit : ∑ k : Fin (d + 1), a j k x * y ^ (k : ℕ) =
             a j r x * y ^ (r : ℕ) +
@@ -847,10 +850,10 @@ theorem exists_termFun_witness_poly_interval {n s d : ℕ}
           simp [hr_gt k hlt]
         rw [hsplit]
         congr 1
-        refine (Finset.sum_bij (fun (i : Fin r.1) _ ↦ (⟨i.1, by omega⟩ : Fin (d + 1)))
-          (fun i _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, i.2⟩)
+        refine (Finset.sum_bij (fun (i : Fin r.val) _ ↦ (⟨i.val, by omega⟩ : Fin (d + 1)))
+          (fun i _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, i.isLt⟩)
           (fun i₁ _ i₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-          (fun k hk ↦ ⟨⟨k.1, (Finset.mem_filter.1 hk).2⟩, Finset.mem_univ _, rfl⟩)
+          (fun k hk ↦ ⟨⟨k.val, (Finset.mem_filter.1 hk).2⟩, Finset.mem_univ _, rfl⟩)
           (fun i _ ↦ by field_simp [hr_ne])).symm
       rw [hsum_eq] at hy0
       exact (mul_eq_zero.1 hy0).resolve_left hr_ne

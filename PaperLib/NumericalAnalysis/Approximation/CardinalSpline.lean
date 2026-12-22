@@ -76,6 +76,11 @@ B-splines:
   `CardinalSpline.hasLinearlyIndependentShifts2D_cardinalBicubic`,
   `CardinalSpline.exists_cardinalCubic_discrete_harmonic_witness`,
   `CardinalSpline.exists_cardinalBicubic_discrete_harmonic_witness`
+
+## References
+
+* David Levin, *Behaviour Preserving Extensions of Univariate and Bivariate Functions*,
+  arXiv:2410.09423 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

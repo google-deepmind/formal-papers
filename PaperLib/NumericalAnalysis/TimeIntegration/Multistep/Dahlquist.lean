@@ -31,6 +31,11 @@ and consistency from convergence on constant complex scalar ODEs.
   `LinearMultistep.exists_isConvergentOnConstantComplexODEs`,
   `LinearMultistep.exists_not_isConvergentOnConstantComplexODEs`: necessity, sufficiency,
   equivalence, and separation witnesses for convergence on constant complex scalar ODEs.
+
+## References
+
+* Stephen M. McGovern, *Adaptive Step Selection for a Filtered Implicit Method*,
+  arXiv:2504.00405 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -458,7 +463,7 @@ private lemma discrete_gronwall_envelope {a : ℕ → ℝ} {h Λ D : ℝ} {p N :
   have hpow : (1 + h * Λ) ^ n ≤ Real.exp (Λ * (n : ℝ) * h) := by
     calc (1 + h * Λ) ^ n ≤ (Real.exp (h * Λ)) ^ n :=
           pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (h * Λ)]) n
-      _ = Real.exp ((n : ℝ) * (h * Λ)) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp ((n : ℝ) * (h * Λ)) := (Real.exp_natCast_mul _ _).symm
       _ = Real.exp (Λ * (n : ℝ) * h) := by ring_nf
   have hpsi : h ^ (p + 1) * (∑ j ∈ Finset.range n, (1 + h * Λ) ^ j) ≤
       h ^ p * gronwallEnvelope Λ ((n : ℝ) * h) := by

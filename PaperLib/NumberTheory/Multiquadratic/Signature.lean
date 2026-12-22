@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.Multiquadratic.Subfield.Classification
 import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.GroupTheory.ExponentPrime
+import TauCeti.Algebra.Squarefree
+import TauCeti.GroupTheory.ExponentPrime.Automorphisms
+import TauCeti.GroupTheory.ExponentPrime.Basic
 import TauCeti.GroupTheory.FiniteAbelian.Duality
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Embedding
@@ -149,7 +151,7 @@ degree-$2$ intermediate fields `{F : IntermediateField K L // finrank K F = 2}`.
 @[simp]
 theorem quadraticSubfieldsEquivSubtype_apply [FiniteDimensional K L] [IsGalois K L]
     (F : {F // F ∈ quadraticSubfields K L}) :
-    (quadraticSubfieldsEquivSubtype K L F : IntermediateField K L) = F.1 :=
+    (quadraticSubfieldsEquivSubtype K L F : IntermediateField K L) = F.val :=
   rfl
 
 /-- Coercing `(quadraticSubfieldsEquivSubtype K L).symm F` to `IntermediateField K L` recovers
@@ -157,40 +159,41 @@ theorem quadraticSubfieldsEquivSubtype_apply [FiniteDimensional K L] [IsGalois K
 @[simp]
 theorem quadraticSubfieldsEquivSubtype_symm_apply [FiniteDimensional K L] [IsGalois K L]
     (F : {F : IntermediateField K L // finrank K F = 2}) :
-    ((quadraticSubfieldsEquivSubtype K L).symm F : IntermediateField K L) = F.1 :=
+    ((quadraticSubfieldsEquivSubtype K L).symm F : IntermediateField K L) = F.val :=
   rfl
 
 /-- Transport of quadratic intermediate fields along an algebra equivalence $E \simeq_K L$. -/
 @[expose] def quadraticSubfieldsCongr {E : Type*} [Field E] [Algebra K E] (e : E ≃ₐ[K] L) :
     {F : IntermediateField K E // finrank K F = 2} ≃
       {F : IntermediateField K L // finrank K F = 2} where
-  toFun F := ⟨F.1.map e.toAlgHom, by
-    rw [← LinearEquiv.finrank_eq (IntermediateField.equivMap F.1 e.toAlgHom).toLinearEquiv, F.2]⟩
-  invFun F := ⟨F.1.comap e.toAlgHom, by
-    have hmap : (F.1.comap e.toAlgHom).map e.toAlgHom = F.1 :=
-      IntermediateField.map_comap_eq_self_of_surjective e.surjective F.1
+  toFun F := ⟨F.val.map e.toAlgHom, by
+    rw [← LinearEquiv.finrank_eq (IntermediateField.equivMap F.val e.toAlgHom).toLinearEquiv,
+      F.property]⟩
+  invFun F := ⟨F.val.comap e.toAlgHom, by
+    have hmap : (F.val.comap e.toAlgHom).map e.toAlgHom = F.val :=
+      IntermediateField.map_comap_eq_self_of_surjective e.surjective F.val
     rw [LinearEquiv.finrank_eq ((IntermediateField.equivMap _ e.toAlgHom).trans
-      (IntermediateField.equivOfEq hmap)).toLinearEquiv, F.2]⟩
+      (IntermediateField.equivOfEq hmap)).toLinearEquiv, F.property]⟩
   left_inv F := Subtype.ext <| by
     ext x
-    change e x ∈ F.1.map e.toAlgHom ↔ x ∈ F.1
+    change e x ∈ F.val.map e.toAlgHom ↔ x ∈ F.val
     rw [IntermediateField.mem_map]
     exact ⟨fun ⟨y, hy, hyx⟩ ↦ e.injective hyx ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
   right_inv F := Subtype.ext <|
-    IntermediateField.map_comap_eq_self_of_surjective e.surjective F.1
+    IntermediateField.map_comap_eq_self_of_surjective e.surjective F.val
 
 /-- Forward evaluation of `quadraticSubfieldsCongr e` maps $F$ to `F.1.map e.toAlgHom`. -/
 @[simp]
 theorem quadraticSubfieldsCongr_apply {E : Type*} [Field E] [Algebra K E] (e : E ≃ₐ[K] L)
     (F : {F : IntermediateField K E // finrank K F = 2}) :
-    (quadraticSubfieldsCongr e F : IntermediateField K L) = F.1.map e.toAlgHom :=
+    (quadraticSubfieldsCongr e F : IntermediateField K L) = F.val.map e.toAlgHom :=
   rfl
 
 /-- Inverse evaluation of `quadraticSubfieldsCongr e` pulls $F$ back to `F.1.comap e.toAlgHom`. -/
 @[simp]
 theorem quadraticSubfieldsCongr_symm_apply {E : Type*} [Field E] [Algebra K E] (e : E ≃ₐ[K] L)
     (F : {F : IntermediateField K L // finrank K F = 2}) :
-    ((quadraticSubfieldsCongr e).symm F : IntermediateField K E) = F.1.comap e.toAlgHom :=
+    ((quadraticSubfieldsCongr e).symm F : IntermediateField K E) = F.val.comap e.toAlgHom :=
   rfl
 
 /-- Over a field $K$ with $2 \neq 0$, a finite Galois extension $L / K$ whose Galois group has
@@ -246,7 +249,7 @@ theorem nonemptyFinsetEquivQuadraticSubfields_apply {ι : Type*} [Finite ι] [Ne
     let _ : IsGalois K (adjoin K (Set.range root)) := isGalois hroot
     (nonemptyFinsetEquivQuadraticSubfields hroot hindep S :
         IntermediateField K (adjoin K (Set.range root))) =
-      adjoin K {prodRootMem (K := K) root S.1} := by
+      adjoin K {prodRootMem (K := K) root S.val} := by
   let _ : FiniteDimensional K (adjoin K (Set.range root)) := finiteDimensional_adjoin_range hroot
   let _ : IsGalois K (adjoin K (Set.range root)) := isGalois hroot
   change ((quadraticSubfieldsEquivSubtype K (adjoin K (Set.range root))).symm
@@ -405,17 +408,17 @@ nontrivial complex characters of $G$. -/
 @[expose] noncomputable def indexTwoSubgroupEquivNontrivialChar {G : Type*} [Group G]
     (hexp : Monoid.exponent G ∣ 2) :
     {H : Subgroup G // H.index = 2} ≃ {χ : G →* ℂˣ // χ ≠ 1} where
-  toFun H := ⟨charOfIndexTwo H.2, charOfIndexTwo_ne_one H.2⟩
-  invFun χ := ⟨χ.1.ker, (ker_index_eq_two_iff_ne_one hexp χ.1).mpr χ.2⟩
-  left_inv H := Subtype.ext (ker_charOfIndexTwo H.2)
-  right_inv χ := Subtype.ext (eq_charOfIndexTwo_of_ne_one hexp χ.2).symm
+  toFun H := ⟨charOfIndexTwo H.property, charOfIndexTwo_ne_one H.property⟩
+  invFun χ := ⟨χ.val.ker, (ker_index_eq_two_iff_ne_one hexp χ.val).mpr χ.property⟩
+  left_inv H := Subtype.ext (ker_charOfIndexTwo H.property)
+  right_inv χ := Subtype.ext (eq_charOfIndexTwo_of_ne_one hexp χ.property).symm
 
 /-- Forward evaluation of `indexTwoSubgroupEquivNontrivialChar hexp` maps $H$ to
 `charOfIndexTwo H.2`. -/
 @[simp]
 theorem indexTwoSubgroupEquivNontrivialChar_apply {G : Type*} [Group G]
     (hexp : Monoid.exponent G ∣ 2) (H : {H : Subgroup G // H.index = 2}) (g : G) :
-    (indexTwoSubgroupEquivNontrivialChar hexp H).1 g = charOfIndexTwo H.2 g :=
+    (indexTwoSubgroupEquivNontrivialChar hexp H).val g = charOfIndexTwo H.property g :=
   rfl
 
 /-- Inverse evaluation of `indexTwoSubgroupEquivNontrivialChar hexp` maps $\chi$ to its kernel
@@ -423,7 +426,7 @@ theorem indexTwoSubgroupEquivNontrivialChar_apply {G : Type*} [Group G]
 @[simp]
 theorem indexTwoSubgroupEquivNontrivialChar_symm_apply {G : Type*} [Group G]
     (hexp : Monoid.exponent G ∣ 2) (χ : {χ : G →* ℂˣ // χ ≠ 1}) :
-    ((indexTwoSubgroupEquivNontrivialChar hexp).symm χ : Subgroup G) = χ.1.ker :=
+    ((indexTwoSubgroupEquivNontrivialChar hexp).symm χ : Subgroup G) = χ.val.ker :=
   rfl
 
 /-- In a finite group of exponent dividing `2`, the subgroups of index `2` correspond to the
@@ -499,26 +502,27 @@ quadratic subfield $F$ to the unique quadratic character with kernel `F.fixingSu
 @[expose] noncomputable def nontrivialCharEquivQuadraticSubfields
     (hexp : Monoid.exponent (L ≃ₐ[K] L) ∣ 2) :
     {χ : (L ≃ₐ[K] L) →* ℂˣ // χ ≠ 1} ≃ {F : IntermediateField K L // finrank K F = 2} where
-  toFun χ := ⟨fixedField χ.1.ker, (finrank_fixedField_ker_eq_two_iff_ne_one hexp χ.1).mpr χ.2⟩
+  toFun χ := ⟨fixedField χ.val.ker,
+    (finrank_fixedField_ker_eq_two_iff_ne_one hexp χ.val).mpr χ.property⟩
   invFun F :=
-    have hidx : F.1.fixingSubgroup.index = 2 := by
-      rw [← IntermediateField.finrank_eq_fixingSubgroup_index, F.2]
+    have hidx : F.val.fixingSubgroup.index = 2 := by
+      rw [← IntermediateField.finrank_eq_fixingSubgroup_index, F.property]
     ⟨charOfIndexTwo hidx, charOfIndexTwo_ne_one hidx⟩
   left_inv χ := Subtype.ext <| by
     dsimp only
-    have hidx : (fixedField χ.1.ker).fixingSubgroup.index = 2 := by
+    have hidx : (fixedField χ.val.ker).fixingSubgroup.index = 2 := by
       rw [IntermediateField.fixingSubgroup_fixedField]
-      exact (ker_index_eq_two_iff_ne_one hexp χ.1).mpr χ.2
+      exact (ker_index_eq_two_iff_ne_one hexp χ.val).mpr χ.property
     refine DFunLike.ext _ _ fun σ ↦ ?_
-    by_cases hσ : σ ∈ χ.1.ker
-    · have hσ' : σ ∈ (fixedField χ.1.ker).fixingSubgroup := by
+    by_cases hσ : σ ∈ χ.val.ker
+    · have hσ' : σ ∈ (fixedField χ.val.ker).fixingSubgroup := by
         rwa [IntermediateField.fixingSubgroup_fixedField]
       rw [charOfIndexTwo_apply_of_mem hidx hσ']
       exact hσ.symm
-    · have hσ' : σ ∉ (fixedField χ.1.ker).fixingSubgroup := by
+    · have hσ' : σ ∉ (fixedField χ.val.ker).fixingSubgroup := by
         rwa [IntermediateField.fixingSubgroup_fixedField]
       rw [charOfIndexTwo_apply_of_notMem hidx hσ']
-      exact ((apply_eq_one_or_neg_one_of_exponent_dvd_two hexp χ.1 σ).resolve_left hσ).symm
+      exact ((apply_eq_one_or_neg_one_of_exponent_dvd_two hexp χ.val σ).resolve_left hσ).symm
   right_inv F := Subtype.ext <| by
     dsimp only
     rw [ker_charOfIndexTwo, IsGalois.fixedField_fixingSubgroup]
@@ -530,7 +534,7 @@ theorem nontrivialCharEquivQuadraticSubfields_apply
     (hexp : Monoid.exponent (L ≃ₐ[K] L) ∣ 2)
     (χ : {χ : (L ≃ₐ[K] L) →* ℂˣ // χ ≠ 1}) :
     (nontrivialCharEquivQuadraticSubfields hexp χ : IntermediateField K L) =
-      fixedField χ.1.ker :=
+      fixedField χ.val.ker :=
   rfl
 
 /-- Inverse evaluation of `nontrivialCharEquivQuadraticSubfields hexp` maps a quadratic subfield $F$
@@ -539,9 +543,9 @@ to the quadratic character `charOfIndexTwo` of its fixing subgroup. -/
 theorem nontrivialCharEquivQuadraticSubfields_symm_apply
     (hexp : Monoid.exponent (L ≃ₐ[K] L) ∣ 2)
     (F : {F : IntermediateField K L // finrank K F = 2}) (σ : L ≃ₐ[K] L) :
-    ((nontrivialCharEquivQuadraticSubfields hexp).symm F).1 σ =
-      charOfIndexTwo (H := F.1.fixingSubgroup)
-        (by rw [← IntermediateField.finrank_eq_fixingSubgroup_index, F.2]) σ :=
+    ((nontrivialCharEquivQuadraticSubfields hexp).symm F).val σ =
+      charOfIndexTwo (H := F.val.fixingSubgroup)
+        (by rw [← IntermediateField.finrank_eq_fixingSubgroup_index, F.property]) σ :=
   rfl
 
 /-- Equivalence between nontrivial complex characters of $\mathrm{Gal}(L / K)$ and members of the
@@ -558,7 +562,7 @@ theorem nontrivialCharEquivQuadraticSubfieldsMem_apply
     (hexp : Monoid.exponent (L ≃ₐ[K] L) ∣ 2)
     (χ : {χ : (L ≃ₐ[K] L) →* ℂˣ // χ ≠ 1}) :
     (nontrivialCharEquivQuadraticSubfieldsMem hexp χ : IntermediateField K L) =
-      fixedField χ.1.ker :=
+      fixedField χ.val.ker :=
   rfl
 
 /-- Inverse evaluation of `nontrivialCharEquivQuadraticSubfieldsMem hexp` maps a member $F$ of
@@ -567,10 +571,10 @@ theorem nontrivialCharEquivQuadraticSubfieldsMem_apply
 theorem nontrivialCharEquivQuadraticSubfieldsMem_symm_apply
     (hexp : Monoid.exponent (L ≃ₐ[K] L) ∣ 2)
     (F : {F // F ∈ quadraticSubfields K L}) (σ : L ≃ₐ[K] L) :
-    ((nontrivialCharEquivQuadraticSubfieldsMem hexp).symm F).1 σ =
-      charOfIndexTwo (H := F.1.fixingSubgroup)
+    ((nontrivialCharEquivQuadraticSubfieldsMem hexp).symm F).val σ =
+      charOfIndexTwo (H := F.val.fixingSubgroup)
         (by rw [← IntermediateField.finrank_eq_fixingSubgroup_index,
-          (mem_quadraticSubfields_iff F.1).mp F.2]) σ :=
+          (mem_quadraticSubfields_iff F.val).mp F.property]) σ :=
   rfl
 
 end CharacterBijection
@@ -907,9 +911,9 @@ theorem units_rank_eq_sum_quadraticSubfields {K : Type*} [Field K] [NumberField 
 /-- In a totally real number field, the unit torsion order equals $2$ (only $\pm 1$ are roots of
 unity). -/
 theorem torsionOrder_eq_two_of_isTotallyReal (K : Type*) [Field K] [NumberField K]
-    [IsTotallyReal K] : NumberField.Units.torsionOrder K = 2 := by
-  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
-  exact TauCeti.NumberField.Units.torsionOrder_eq_two_of_isReal (IsTotallyReal.isReal w)
+    [IsTotallyReal K] : NumberField.Units.torsionOrder K = 2 :=
+  NumberField.Units.torsionOrder_eq_two_of_nrRealPlaces_pos <| by
+    rw [← IsTotallyReal.finrank K]; exact Module.finrank_pos
 
 /-- Elementary number theory helper: if every unit modulo $m > 0$ squares to $1$, then
 $m \mid 24$. -/
@@ -1033,13 +1037,13 @@ private lemma not_isSquare_prod_triquadratic_twenty_four :
   · exact not_isSquare_of_neg (by norm_num)
   · exact not_isSquare_of_neg (by norm_num)
   · exact not_isSquare_of_neg (by norm_num)
-  · exact not_isSquare_intCast_of_squarefree_of_ne_one Int.prime_two.squarefree (by decide)
-  · exact not_isSquare_intCast_of_squarefree_of_ne_one Int.prime_three.squarefree (by decide)
+  · exact mt Int.prime_two.squarefree.isSquare_intCast_rat_iff_eq_one.mp (by decide)
+  · exact mt Int.prime_three.squarefree.isSquare_intCast_rat_iff_eq_one.mp (by decide)
   · have hsf6 : Squarefree (6 : ℤ) := by
       rw [show (6 : ℤ) = 2 * 3 by norm_num, squarefree_mul_iff]
       exact ⟨(Int.isCoprime_iff_gcd_eq_one.mpr (by decide)).isRelPrime, Int.prime_two.squarefree,
         Int.prime_three.squarefree⟩
-    exact not_isSquare_intCast_of_squarefree_of_ne_one hsf6 (by decide)
+    exact mt hsf6.isSquare_intCast_rat_iff_eq_one.mp (by decide)
 
 /-- **Identification $\mathbb{Q}(i, \sqrt{2}, \sqrt{-3}) = \mathbb{Q}(\zeta_{24})$ inside
 $\mathbb{C}$.** The triquadratic field generated over $\mathbb{Q}$ by $i$, $\sqrt{2}$, and
@@ -1050,7 +1054,9 @@ theorem adjoin_I_sqrt_two_sqrt_neg_three_eq_adjoin_exp_twenty_four :
       adjoin ℚ {Complex.exp (2 * Real.pi * Complex.I / 24)} := by
   set ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / 24)
   have hζ : IsPrimitiveRoot ζ 24 := by simpa using Complex.isPrimitiveRoot_exp 24 (by norm_num)
-  have : IsCyclotomicExtension {24} ℚ (adjoin ℚ {ζ}) := hζ.isCyclotomicExtension_adjoin_singleton
+  have : IsCyclotomicExtension {24} ℚ (adjoin ℚ {ζ}) := by
+    rw [hζ.adjoin_singleton_eq_adjoin_nth_roots]
+    exact hζ.isCyclotomicExtension_rat_adjoin_nth_roots
   have : FiniteDimensional ℚ (adjoin ℚ {ζ}) :=
     IsCyclotomicExtension.finiteDimensional {24} ℚ (adjoin ℚ {ζ})
   apply IntermediateField.eq_of_le_of_finrank_eq
@@ -1079,8 +1085,9 @@ noncomputable scoped instance isCyclotomicExtension_adjoin_I_sqrt_two_sqrt_neg_t
         ({Complex.I, ((Real.sqrt 2 : ℝ) : ℂ), Complex.I * ((Real.sqrt 3 : ℝ) : ℂ)} : Set ℂ)) := by
   have hζ : IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / 24)) 24 := by
     simpa using Complex.isPrimitiveRoot_exp 24 (by norm_num)
-  rw [adjoin_I_sqrt_two_sqrt_neg_three_eq_adjoin_exp_twenty_four]
-  exact hζ.isCyclotomicExtension_adjoin_singleton
+  rw [adjoin_I_sqrt_two_sqrt_neg_three_eq_adjoin_exp_twenty_four,
+    hζ.adjoin_singleton_eq_adjoin_nth_roots]
+  exact hζ.isCyclotomicExtension_rat_adjoin_nth_roots
 
 /-- The triquadratic field $\mathbb{Q}(i, \sqrt{2}, \sqrt{-3})$ is a `NumberField`. -/
 noncomputable scoped instance numberField_adjoin_I_sqrt_two_sqrt_neg_three :

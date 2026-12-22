@@ -19,6 +19,12 @@ upper bound against any density matrix and POVM.
   unitary `3`-design `S` and resolution of the identity `∑ x, A_x = 1`.
 * `Matrix.shadow_second_moment_le_three_trace_sq`: sharp upper bound `≤ 3 Re Tr(O²)` for any
   unitary `3`-design `S`, traceless Hermitian `O`, density matrix `ρ`, and POVM `{A_x}`.
+
+## References
+
+* E. Onorati, J. Kitzinger, J. Helsen, M. Ioannou, A. H. Werner, et al., *Noise-mitigated
+  randomized measurements and self-calibrating shadow estimation*, arXiv:2403.04751 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,10 +166,11 @@ private lemma trace_V_conjTranspose_mul_haarTensorTwirl_three (σ : Equiv.Perm (
       (piKronecker (fun _ : Fin 3 ↦ (U : Matrix d d ℂ)))ᴴ)) =
       fun _ ↦ ((tensorPermMatrix d 3 σ)ᴴ * X).trace from funext fun U ↦ by
     dsimp [L]
-    have hU1 : (piKronecker (fun _ : Fin 3 ↦ U.1))ᴴ * piKronecker (fun _ : Fin 3 ↦ U.1) = 1 := by
+    have hU1 : (piKronecker (fun _ : Fin 3 ↦ U.val))ᴴ * piKronecker (fun _ : Fin 3 ↦ U.val) =
+        1 := by
       rw [piKronecker_conjTranspose, piKronecker_mul]
-      simp [show U.1ᴴ * U.1 = 1 from by
-        simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2]
+      simp [show U.valᴴ * U.val = 1 from by
+        simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property]
     rw [tensorPermMatrix_conjTranspose, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
       ← piKronecker_mul_tensorPermMatrix, Matrix.mul_assoc, Matrix.mul_assoc,
       ← Matrix.mul_assoc _ X, ← Matrix.mul_assoc, trace_conj_eq hU1],
@@ -428,17 +435,17 @@ private lemma re_trace_mul_nonneg_of_posSemidef {P Q : Matrix d d ℂ}
   classical
   let U : unitaryGroup d ℂ := hQ.isHermitian.eigenvectorUnitary
   let ev := hQ.isHermitian.eigenvalues
-  have hspec : Q = U.1 * diagonal (RCLike.ofReal ∘ ev) * U.1ᴴ := by
+  have hspec : Q = U.val * diagonal (RCLike.ofReal ∘ ev) * U.valᴴ := by
     simpa [U, ev, star_eq_conjTranspose, Unitary.conjStarAlgAut_apply] using
       hQ.isHermitian.spectral_theorem
-  rw [show (P * Q).trace = ∑ i : d, (U.1ᴴ * P * U.1) i i * (ev i : ℂ) by
+  rw [show (P * Q).trace = ∑ i : d, (U.valᴴ * P * U.val) i i * (ev i : ℂ) by
     rw [hspec, ← Matrix.mul_assoc, ← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc,
       ← Matrix.mul_assoc, Matrix.trace]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [Matrix.diag_apply, Matrix.mul_diagonal],
     Complex.re_sum]
   refine Finset.sum_nonneg fun i _ ↦ ?_
   have hdiag := Complex.le_def.mp (by
-    simpa [star_eq_conjTranspose] using (hP.conjTranspose_mul_mul_same U.1).diag_nonneg (i := i))
+    simpa [star_eq_conjTranspose] using (hP.conjTranspose_mul_mul_same U.val).diag_nonneg (i := i))
   rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
   exact mul_nonneg hdiag.1 (hQ.eigenvalues_nonneg i)
 
@@ -447,23 +454,25 @@ private lemma posSemidef_one_sub_of_isDensityMatrix {ρ : Matrix d d ℂ} (hρ :
   obtain ⟨hpsd, htr⟩ := isDensityMatrix_iff.mp hρ
   let U : unitaryGroup d ℂ := hpsd.isHermitian.eigenvectorUnitary
   let ev := hpsd.isHermitian.eigenvalues
-  have hspec : ρ = U.1 * diagonal (RCLike.ofReal ∘ ev) * U.1ᴴ := by
+  have hspec : ρ = U.val * diagonal (RCLike.ofReal ∘ ev) * U.valᴴ := by
     simpa [U, ev, star_eq_conjTranspose, Unitary.conjStarAlgAut_apply] using
       hpsd.isHermitian.spectral_theorem
   have hsum_ev : ∑ i : d, ev i = 1 := by
     have h1 : Complex.re ρ.trace = 1 := by rw [htr]; rfl
-    rw [hspec, trace_conj_eq (by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2),
+    rw [hspec, trace_conj_eq
+        (by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property),
       trace_diagonal, Complex.re_sum] at h1; simpa using h1
   have hle1 : ∀ i : d, ev i ≤ 1 := fun i ↦ hsum_ev ▸
     Finset.single_le_sum (fun j _ ↦ hpsd.eigenvalues_nonneg j) (Finset.mem_univ i)
-  rw [show (1 : Matrix d d ℂ) - ρ = U.1 * diagonal (fun i ↦ ((1 - ev i : ℝ) : ℂ)) * U.1ᴴ by
+  rw [show (1 : Matrix d d ℂ) - ρ = U.val * diagonal (fun i ↦ ((1 - ev i : ℝ) : ℂ)) * U.valᴴ by
     rw [hspec, show diagonal (fun i ↦ ((1 - ev i : ℝ) : ℂ)) =
         (1 : Matrix d d ℂ) - diagonal (RCLike.ofReal ∘ ev) by
       ext i j; by_cases hij : i = j <;> simp [hij], Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one,
-      show U.1 * U.1ᴴ = 1 from by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2]]
+      show U.val * U.valᴴ =
+          1 from by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property]]
   have hdiag : (diagonal (fun i ↦ ((1 - ev i : ℝ) : ℂ))).PosSemidef := by
     rw [posSemidef_diagonal_iff]; intro i; exact Complex.le_def.mpr ⟨by simp [hle1 i], by simp⟩
-  simpa [conjTranspose_conjTranspose] using hdiag.conjTranspose_mul_mul_same U.1ᴴ
+  simpa [conjTranspose_conjTranspose] using hdiag.conjTranspose_mul_mul_same U.valᴴ
 
 omit [DecidableEq d] in
 private lemma im_trace_eq_zero_of_isHermitian_mul_eq {M : Matrix d d ℂ}

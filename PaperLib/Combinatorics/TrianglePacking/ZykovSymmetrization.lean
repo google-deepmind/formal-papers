@@ -82,14 +82,14 @@ theorem vertexCliqueCount_succ_eq_card_cliqueFinset_induce {V : Type*} (G : Simp
     have hadj : ∀ b ∈ s.map (.subtype (· ∈ G.neighborSet v)), G.Adj v b := by
       intro b hb
       rcases Finset.mem_map.mp hb with ⟨w, _, rfl⟩
-      exact w.2
+      exact w.property
     exact Finset.mem_filter.mpr
       ⟨mem_cliqueFinset_iff.mpr (hcl.insert hadj), Finset.mem_insert_self v _⟩
   · intro s₁ _ s₂ _ hEq
     have hnot : ∀ s : Finset (G.neighborSet v),
         v ∉ s.map (.subtype (· ∈ G.neighborSet v)) := fun s hv ↦ by
       rcases Finset.mem_map.mp hv with ⟨w, _, hw⟩
-      exact G.irrefl ((Function.Embedding.coe_subtype _ ▸ hw : w.1 = v) ▸ w.2)
+      exact G.irrefl ((Function.Embedding.coe_subtype _ ▸ hw : w.val = v) ▸ w.property)
     have herase := congrArg (fun t ↦ Finset.erase t v) hEq
     rw [Finset.erase_insert (hnot s₁), Finset.erase_insert (hnot s₂)] at herase
     exact Finset.map_injective (.subtype (· ∈ G.neighborSet v)) herase

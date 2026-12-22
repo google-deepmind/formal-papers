@@ -35,6 +35,11 @@ first-order structures, minimal (`FirstOrder.Language.IsMinimal`) and strongly m
   `FirstOrder.Language.IsStronglyMinimal.withConstants`,
   `FirstOrder.Language.isStronglyMinimal_iff_forall_elementarilyEquivalent_isMinimal`: minimal and
   strongly minimal structures, compactness characterization, and `acl` pregeometries.
+
+## References
+
+* Sergey V. Sudoplatov, *Variations of rigidity*, arXiv:2307.13228 (2023) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -59,7 +64,7 @@ noncomputable def fiberCardLeFormula {β : Type*} (φ : L.Formula (β ⊕ Fin 1)
   Formula.iAlls (Fin (k + 1))
     ((Formula.iInf fun i : Fin (k + 1) ↦ φ.relabel (Sum.map id (fun _ ↦ i))).imp
       (Formula.iSup fun p : {p : Fin (k + 1) × Fin (k + 1) // p.1 ≠ p.2} ↦
-        (Term.var (Sum.inr p.1.1)).equal (Term.var (Sum.inr p.1.2))))
+        (Term.var (Sum.inr p.val.1)).equal (Term.var (Sum.inr p.val.2))))
 
 /-- Definitional unfolding of `fiberCardLeFormula φ k`. -/
 theorem fiberCardLeFormula_def {β : Type*} (φ : L.Formula (β ⊕ Fin 1)) (k : ℕ) :
@@ -67,7 +72,7 @@ theorem fiberCardLeFormula_def {β : Type*} (φ : L.Formula (β ⊕ Fin 1)) (k :
       Formula.iAlls (Fin (k + 1))
         ((Formula.iInf fun i : Fin (k + 1) ↦ φ.relabel (Sum.map id (fun _ ↦ i))).imp
           (Formula.iSup fun p : {p : Fin (k + 1) × Fin (k + 1) // p.1 ≠ p.2} ↦
-            (Term.var (Sum.inr p.1.1)).equal (Term.var (Sum.inr p.1.2)))) := rfl
+            (Term.var (Sum.inr p.val.1)).equal (Term.var (Sum.inr p.val.2)))) := rfl
 
 /-- Realization of `fiberCardLeFormula φ k` at a parameter assignment `u : β → M`. -/
 @[simp, grind =]
@@ -98,12 +103,13 @@ private lemma encard_le_nat_iff_forall_fin_succ_exists_eq {α : Type*} {S : Set 
   · have hfin : S.Finite := by
       by_contra h_inf; have : Infinite S := Set.infinite_coe_iff.mpr h_inf
       let emb : Fin (k + 1) ↪ S := Fin.valEmbedding.trans (Infinite.natEmbedding S)
-      obtain ⟨i, j, hij, heq⟩ := h (fun i ↦ (emb i).1) (fun i ↦ (emb i).2)
+      obtain ⟨i, j, hij, heq⟩ := h (fun i ↦ (emb i).val) (fun i ↦ (emb i).property)
       exact hij (emb.injective (Subtype.ext heq))
     rw [hfin.encard_eq_coe_toFinset_card]; norm_cast; by_contra! hgt
     obtain ⟨s, hs, hscard⟩ := Finset.exists_subset_card_eq (Nat.succ_le_of_lt hgt)
     let e : Fin (k + 1) ≃ s := (Fintype.equivFinOfCardEq (by simp [hscard])).symm
-    obtain ⟨i, j, hij, heq⟩ := h (fun i ↦ (e i).1) fun i ↦ hfin.mem_toFinset.mp (hs (e i).2)
+    obtain ⟨i, j, hij, heq⟩ :=
+        h (fun i ↦ (e i).val) fun i ↦ hfin.mem_toFinset.mp (hs (e i).property)
     exact hij (e.injective (Subtype.ext heq))
 
 /-- `fiberCardLeFormula φ k` holds at `u : β → M` iff `{y : M | φ(u, y)}.encard ≤ k`. -/
@@ -167,7 +173,7 @@ private lemma definable_of_forall_singleton_definable {α : Type*} {A B : Set M}
     A.Definable L S := by
   have : Finite B := hBfin.to_subtype
   obtain ⟨φ, rfl⟩ := Set.definable_iff_exists_formula_sum.mp hS
-  have hU := definable_pi_of_finite fun b : B ↦ hB b.1 b.2
+  have hU := definable_pi_of_finite fun b : B ↦ hB b.val b.property
   convert Set.Definable.exists_of_finite
     ((hU.preimage_comp Sum.inr).inter (definable_realize_swap A φ)) using 1
   ext v; simp only [Set.mem_ofPred, Set.mem_inter_iff, Set.mem_preimage, Sum.elim_comp_inr,
@@ -233,7 +239,7 @@ def acl : ClosureOperator (Set M) :=
       obtain ⟨B₀, hB, hD₀⟩ := Set.definable_iff_finitely_definable.mp hD
       have : Finite ↥(B₀ : Set M) := B₀.finite_toSet.to_subtype
       obtain ⟨φ, hφ⟩ := definable₁_iff_exists_formula_sum.mp hD₀
-      choose E hE hEfin hbE using fun b : ↥(B₀ : Set M) ↦ hB b.2
+      choose E hE hEfin hbE using fun b : ↥(B₀ : Set M) ↦ hB b.property
       let k := hDfin.toFinset.card
       let UP : Set (↥(B₀ : Set M) → M) := {u | ∀ b, u b ∈ E b} ∩
         {u | {y : M | φ.Realize (Sum.elim u (fun _ ↦ y))}.encard ≤ k}
@@ -277,8 +283,8 @@ theorem acl_apply (A : Set M) :
 theorem dcl_subset_acl (A : Set M) : L.dcl M A ⊆ L.acl M A :=
   fun x hx ↦ ⟨{x}, hx, finite_singleton x, mem_singleton x⟩
 
-/-- Pointwise order comparison `(L.dcl M : Set M →o Set M) ≤ (L.acl M : Set M →o Set M)`. -/
-theorem dcl_le_acl : (L.dcl M : Set M →o Set M) ≤ (L.acl M : Set M →o Set M) := dcl_subset_acl
+/-- Pointwise order comparison `(L.dcl M).toOrderHom ≤ (L.acl M).toOrderHom`. -/
+theorem dcl_le_acl : (L.dcl M).toOrderHom ≤ (L.acl M).toOrderHom := dcl_subset_acl
 
 /-- Mutual absorption `L.dcl M (L.acl M A) = L.acl M A`. -/
 @[simp] theorem dcl_acl (A : Set M) : L.dcl M (L.acl M A) = L.acl M A :=
@@ -446,7 +452,7 @@ def Equiv.withConstants (e : M ≃[L] M) {A : Set M} (heA : ∀ x ∈ A, e x = x
   toEquiv := e.toEquiv
   map_fun' := fun {m} f x ↦ match f with
     | .inl f => e.map_fun' f x
-    | .inr c => match m with | 0 => heA c.1 c.2 | _ + 1 => isEmptyElim c
+    | .inr c => match m with | 0 => heA c.val c.property | _ + 1 => isEmptyElim c
   map_rel' := fun {_} R x ↦ match R with | .inl R => e.map_rel' R x | .inr R => isEmptyElim R
 
 /-- Forward evaluation of the constant-expanded automorphism `e.withConstants heA`. -/
@@ -542,18 +548,18 @@ private lemma definable₁_union_singleton_iff {A : Set M} {b : M} {D : Set M} :
   constructor
   · rintro ⟨φ, hφ⟩; classical
     let g : ↥(A ∪ {b}) → A ⊕ Fin 1 := fun z ↦
-      if hz : z.1 ∈ A then Sum.inl ⟨z.1, hz⟩ else Sum.inr 0
+      if hz : z.val ∈ A then Sum.inl ⟨z.val, hz⟩ else Sum.inr 0
     refine ⟨φ.relabel (Sum.map g id), Set.ext fun x ↦ (hφ x).trans ?_⟩
     simp only [Formula.realize_relabel]
     refine Eq.to_iff (congr_arg φ.Realize (funext fun p ↦ ?_))
     rcases p with z | i
     · simp only [Function.comp_apply, Sum.map_inl, Sum.elim_inl, g]
       split_ifs with hz; · rfl
-      exact (z.2.resolve_left hz).symm ▸ rfl
+      exact (z.property.resolve_left hz).symm ▸ rfl
     · simp [Subsingleton.elim i 0]
   · rintro ⟨ψ, rfl⟩
     let f : A ⊕ Fin 1 → ↥(A ∪ {b}) :=
-      Sum.elim (fun a ↦ ⟨a.1, subset_union_left a.2⟩) (fun _ ↦ ⟨b, subset_union_right rfl⟩)
+      Sum.elim (fun a ↦ ⟨a.val, subset_union_left a.property⟩) (fun _ ↦ ⟨b, subset_union_right rfl⟩)
     refine ⟨ψ.relabel (Sum.map f id), fun x ↦ ?_⟩
     simp only [Set.mem_ofPred, Formula.realize_relabel]
     exact Eq.to_iff (congr_arg ψ.Realize (funext fun q ↦ match q with
@@ -610,16 +616,17 @@ theorem hasSteinitzExchange_acl_of_forall_definable₁
       ha_not ⟨F, definable₁_fiber id φF, hF_fin, haF⟩
     let emb : Fin (k + 1) ↪ F := Fin.valEmbedding.trans (Infinite.natEmbedding F)
     have hunion_fin : (⋃ i : Fin (k + 1),
-        {y : M | ¬ θ.Realize (Sum.elim (Sum.elim uA ![y]) ![(emb i).1])}).Finite :=
-      finite_iUnion fun i ↦ (finite_of_realize_fiberCardLeFormula (emb i).2).subset fun y hy ↦ by
+        {y : M | ¬ θ.Realize (Sum.elim (Sum.elim uA ![y]) ![(emb i).val])}).Finite :=
+      finite_iUnion fun i ↦ (finite_of_realize_fiberCardLeFormula
+          (emb i).property).subset fun y hy ↦ by
         simpa only [Set.mem_ofPred, Formula.realize_not, realize_relabel_swapLastVar] using hy
     obtain ⟨y₀, -, hy₀_nmem⟩ := (infinite_univ.sdiff hunion_fin).nonempty
-    have hy₀_all : ∀ i : Fin (k + 1), θ.Realize (Sum.elim (Sum.elim uA ![y₀]) ![(emb i).1]) :=
+    have hy₀_all : ∀ i : Fin (k + 1), θ.Realize (Sum.elim (Sum.elim uA ![y₀]) ![(emb i).val]) :=
       fun i ↦ Classical.not_not.mp fun hn ↦ hy₀_nmem (mem_iUnion.mpr ⟨i, hn⟩)
     have hy₀_card : (fiberCardLeFormula ψ₀ k).Realize (Sum.elim uA ![y₀]) := by
       simpa [Formula.realize_relabel] using (Formula.realize_inf.mp (hy₀_all 0)).2
     obtain ⟨i, j, hij, heq⟩ := (realize_fiberCardLeFormula ψ₀ k _).mp hy₀_card
-      (fun i ↦ (emb i).1) fun i ↦ (Formula.realize_inf.mp (hy₀_all i)).1
+      (fun i ↦ (emb i).val) fun i ↦ (Formula.realize_inf.mp (hy₀_all i)).1
     exact (hij (emb.injective (Subtype.ext heq))).elim
 
 /-- If every `M`-definable unary subset `D ⊆ M` is finite or cofinite, then `L.acl M` is a
@@ -687,7 +694,7 @@ theorem IsStronglyMinimal.isMinimal (h : L.IsStronglyMinimal M) : L.IsMinimal M 
   let e : ↥(A₀ : Set M) ≃ Fin A₀.card := A₀.equivFin
   let ψ : L.Formula (Fin A₀.card ⊕ Fin 1) := φ.relabel (Sum.map ⇑e id)
   obtain ⟨k, hk⟩ := h.2 A₀.card ψ
-  let u : Fin A₀.card → M := fun i ↦ (e.symm i).1
+  let u : Fin A₀.card → M := fun i ↦ (e.symm i).val
   have hmem : ∀ y : M, y ∈ D ↔ ψ.Realize (Sum.elim u (fun _ ↦ y)) := fun y ↦ by
     simp only [ψ, Formula.realize_relabel]
     refine (hφ y).trans (Eq.to_iff (congr_arg φ.Realize (funext fun p ↦ match p with
@@ -739,7 +746,7 @@ theorem IsStronglyMinimal.withConstants (h : L.IsStronglyMinimal M) (A : Set M) 
   obtain ⟨k, hk⟩ := h.2 (A₀.card + n) (ψ₀.relabel ⇑eVar)
   refine ⟨k, fun u ↦ ?_⟩
   let u' : Fin (A₀.card + n) → M :=
-    Sum.elim (fun i ↦ (eA.symm i).1) u ∘ ⇑finSumFinEquiv.symm
+    Sum.elim (fun i ↦ (eA.symm i).val) u ∘ ⇑finSumFinEquiv.symm
   have hiff : ∀ y : M, φ.Realize (Sum.elim u ![y]) ↔
       (ψ₀.relabel ⇑eVar).Realize (Sum.elim u' ![y]) := fun y ↦ by
     have hy := congr_arg (Sum.elim u ![y] ∈ ·) hψ₀

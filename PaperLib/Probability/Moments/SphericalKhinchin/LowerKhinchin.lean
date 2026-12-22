@@ -46,6 +46,11 @@ cannot be relaxed to $d = 1$.
   random vectors on $S(E)$.
 * `ProbabilityTheory.lower_khinchin_dim_one_sharpness`: explicit $d = 1$ Rademacher counterexample
   with $n = 2$, $a_1 = a_2 = 1/\sqrt{2}$, achieving $1/\sqrt{2} < 77/100$.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -544,7 +549,7 @@ private lemma planar_inner_sphere_ge_quadratic (hd : finrank ℝ E = 2) {a : ℝ
   have hcont : Continuous fun x : E ↦ ‖w + a • x‖ :=
     continuous_norm.comp (continuous_const.add (continuous_const.smul continuous_id))
   rw [uniformSphereAmbientMeasure_def,
-    integral_map measurable_subtype_coe.aemeasurable hcont.aestronglyMeasurable]
+    integral_map measurable_subtypeVal.aemeasurable hcont.aestronglyMeasurable]
   rcases eq_or_ne w 0 with rfl | hw
   · simp only [norm_zero, zero_pow two_ne_zero, zero_pow (by norm_num : 4 ≠ 0), zero_div,
       mul_zero, add_zero, sub_zero, mul_one, zero_add]
@@ -607,35 +612,35 @@ private lemma lower_khinchin_planar_large_weight {n : ℕ} {Ω : Type*} [Measura
           Finset.single_le_sum (fun i _ ↦ sq_nonneg (a i)) (Finset.mem_univ j)
       _ = 1 := ha
   let S : Finset (Fin n) := Finset.univ.erase j
-  let W : Ω → E := fun ω ↦ ∑ k : S, a k.1 • X k.1 ω
-  have hS_sum_sq : ∑ k : S, a k.1 ^ 2 = 1 - a j ^ 2 := by
-    have h1 : ∑ k : S, a k.1 ^ 2 = ∑ k ∈ S, a k ^ 2 := Finset.sum_coe_sort S fun k ↦ a k ^ 2
+  let W : Ω → E := fun ω ↦ ∑ k : S, a k.val • X k.val ω
+  have hS_sum_sq : ∑ k : S, a k.val ^ 2 = 1 - a j ^ 2 := by
+    have h1 : ∑ k : S, a k.val ^ 2 = ∑ k ∈ S, a k ^ 2 := Finset.sum_coe_sort S fun k ↦ a k ^ 2
     rw [h1, Finset.sum_erase_eq_sub (Finset.mem_univ j), ha]
   have hS_split : ∀ ω : Ω, ∑ i, a i • X i ω = W ω + a j • X j ω := fun ω ↦ by
     have h1 : W ω = ∑ k ∈ S, a k • X k ω := Finset.sum_coe_sort S fun k ↦ a k • X k ω
     rw [h1, add_comm, ← Finset.add_sum_erase Finset.univ (fun i ↦ a i • X i ω) (Finset.mem_univ j)]
   have hX_meas : ∀ i, AEMeasurable (X i) P :=
     fun i ↦ (hX i).elim HasLaw.aemeasurable HasLaw.aemeasurable
-  have hind_S : iIndepFun (fun k : S ↦ X k.1) P := hind.precomp Subtype.val_injective
-  have hX_S : ∀ k : S, HasLaw (X k.1) (uniformSphereAmbientMeasure E) P ∨
-      HasLaw (X k.1) (isotropicSphereGaussian E) P := fun k ↦ hX k.1
+  have hind_S : iIndepFun (fun k : S ↦ X k.val) P := hind.precomp Subtype.val_injective
+  have hX_S : ∀ k : S, HasLaw (X k.val) (uniformSphereAmbientMeasure E) P ∨
+      HasLaw (X k.val) (isotropicSphereGaussian E) P := fun k ↦ hX k.val
   have hW_meas : AEMeasurable W P :=
-    Finset.aemeasurable_fun_sum _ fun k _ ↦ (hX_meas k.1).const_smul (a k.1)
+    Finset.aemeasurable_fun_sum _ fun k _ ↦ (hX_meas k.val).const_smul (a k.val)
   have hind_WXj : IndepFun W (X j) P := by
     have hdisj : Disjoint S {j} := Finset.disjoint_singleton_right.mpr (Finset.notMem_erase j _)
     have hfin := hind.indepFun_finset₀ S {j} hdisj hX_meas
-    let g₁ : (S → E) → E := fun y ↦ ∑ k : S, a k.1 • y k
+    let g₁ : (S → E) → E := fun y ↦ ∑ k : S, a k.val • y k
     let j0 : ({j} : Finset (Fin n)) := ⟨j, Finset.mem_singleton_self j⟩
     let g₂ : (({j} : Finset (Fin n)) → E) → E := fun y ↦ y j0
     have hg₁ : Measurable g₁ :=
-      Finset.measurable_sum _ fun k _ ↦ (measurable_pi_apply k).const_smul (a k.1)
+      Finset.measurable_sum _ fun k _ ↦ (measurable_pi_apply k).const_smul (a k.val)
     have hg₂ : Measurable g₂ := measurable_pi_apply j0
     exact hfin.comp hg₁ hg₂
   have hmap_prod : P.map (fun ω ↦ (W ω, X j ω)) =
       (P.map W).prod (uniformSphereAmbientMeasure E) := by
     rw [(indepFun_iff_map_prod_eq_prod_map_map hW_meas hXj.aemeasurable).mp hind_WXj, hXj.map_eq]
   have hW_int : ∀ r : ℝ, 0 ≤ r → Integrable (fun ω ↦ ‖W ω‖ ^ r) P := fun r hr ↦
-    integrable_rpow_norm_sum_smul_hybrid hX_S (fun k : S ↦ a k.1) hr
+    integrable_rpow_norm_sum_smul_hybrid hX_S (fun k : S ↦ a k.val) hr
   have hW_int1 : Integrable (fun ω ↦ ‖W ω‖) P := by
     simpa only [Real.rpow_one] using hW_int 1 zero_le_one
   have hW_int2 : Integrable (fun ω ↦ ‖W ω‖ ^ 2) P := by
@@ -644,10 +649,10 @@ private lemma lower_khinchin_planar_large_weight {n : ℕ} {Ω : Type*} [Measura
     simpa only [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast] using
       hW_int 4 (by norm_num)
   have hW2 : ∫ ω, ‖W ω‖ ^ 2 ∂P = 1 - a j ^ 2 := by
-    rw [integral_norm_sq_sum_smul_hybrid (by omega) hind_S hX_S (fun k : S ↦ a k.1), hS_sum_sq]
+    rw [integral_norm_sq_sum_smul_hybrid (by omega) hind_S hX_S (fun k : S ↦ a k.val), hS_sum_sq]
   have hW4 : ∫ ω, ‖W ω‖ ^ 4 ∂P ≤ 2 * (1 - a j ^ 2) ^ 2 := by
     have hkk := integral_rpow_norm_sum_smul_le_isotropicSphereGaussian (by omega) hind_S hX_S
-      (fun k : S ↦ a k.1) (p := 4) (by norm_num)
+      (fun k : S ↦ a k.val) (p := 4) (by norm_num)
     simp only [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast] at hkk
     rw [hS_sum_sq, show ((4 : ℕ) : ℝ) / 2 = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast,
       integral_norm_pow_four_isotropicSphereGaussian, hd] at hkk
@@ -823,7 +828,7 @@ private lemma integral_norm_eq_pi_div_two_mul_integral_abs_inner_dim_two {n : �
       (continuous_abs.measurable.comp_aemeasurable
         (continuous_inner.measurable.comp_aemeasurable
           ((hS_meas.comp_fst (ν := uniformSphereMeasure E)).prodMk
-            (measurable_subtype_coe.comp measurable_snd).aemeasurable))).aestronglyMeasurable
+            (measurable_subtypeVal.comp measurable_snd).aemeasurable))).aestronglyMeasurable
     refine (hS_int1.comp_fst (ν := uniformSphereMeasure E)).mono' hmeas (ae_of_all _ fun p ↦ ?_)
     rw [Real.norm_of_nonneg (abs_nonneg _)]
     calc |⟪S p.1, (p.2 : E)⟫| ≤ ‖S p.1‖ * ‖(p.2 : E)‖ := abs_real_inner_le_norm _ _
@@ -910,7 +915,7 @@ private lemma integral_cos_inner_sum_smul_hybrid_dim_two {n : ℕ} {Ω : Type*} 
       have habs : |t * a i| = |a i| * t := by rw [abs_mul, abs_of_pos ht, mul_comm]
       rcases hX i with hS | hG
       · rw [hψS i hS.map_eq, hS.map_eq, uniformSphereAmbientMeasure_def,
-          integral_map measurable_subtype_coe.aemeasurable (by fun_prop),
+          integral_map measurable_subtypeVal.aemeasurable (by fun_prop),
           integral_cos_inner_uniformSphereMeasure_dim_two hd (norm_eq_of_mem_sphere e) (t * a i),
           ← habs]
         rcases le_or_gt 0 (t * a i) with h | h
@@ -1250,9 +1255,9 @@ theorem lower_khinchin_sphere {n : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : M
     (hξ : ∀ i, HasLaw (ξ i) (uniformSphereMeasure E) P) (a : Fin n → ℝ) {q : ℝ} (hq : 0 < q) :
     (77 / 100 : ℝ) * (∑ i, a i ^ 2) ^ (q / 2) ≤ ∫ ω, ‖∑ i, a i • (ξ i ω : E)‖ ^ q ∂P :=
   lower_khinchin_sphere_hybrid hd
-    (hind.comp (fun _ ↦ Subtype.val) (fun _ ↦ measurable_subtype_coe))
+    (hind.comp (fun _ ↦ Subtype.val) (fun _ ↦ measurable_subtypeVal))
     (fun i ↦ Or.inl
-      ((HasLaw.mk measurable_subtype_coe.aemeasurable
+      ((HasLaw.mk measurable_subtypeVal.aemeasurable
         (uniformSphereAmbientMeasure_def E).symm).fun_comp (hξ i))) a hq
 
 end LowerKhinchin

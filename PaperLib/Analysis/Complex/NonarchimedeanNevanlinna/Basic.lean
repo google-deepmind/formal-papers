@@ -28,6 +28,11 @@ constant predicate `MeromorphicFun.IsConst`, and the multiplicative ultrametric 
 * `PaperLib.NonarchimedeanNevanlinna.entireGaussNorm`,
   `PaperLib.NonarchimedeanNevanlinna.gaussNorm`: Gauss norms on entire series and meromorphic
   functions at positive radii.
+
+## References
+
+* Ta Thi Hoai An, Nguyen Viet Phuong, *Non-Archimedean second main theorem sharing small
+  functions*, arXiv:2111.08917 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,7 +103,7 @@ variable {K : Type*} [NormedField K]
 
 /-- Every element of `PowerSeries.IsEntire.subring K` is entire as a formal power series. -/
 theorem isEntire_coe (h : PowerSeries.IsEntire.subring K) : (h : K⟦X⟧).IsEntire :=
-  PowerSeries.IsEntire.mem_subring.mp h.2
+  PowerSeries.IsEntire.mem_subring.mp h.property
 
 /-- `ofEntire` is injective. -/
 theorem ofEntire_injective : Function.Injective (ofEntire K) :=
@@ -457,12 +462,12 @@ theorem gaussNorm_lift_wd {r : ℝ} (hr : 0 < r)
     entireGaussNorm h₁ r / entireGaussNorm (g₁ : PowerSeries.IsEntire.subring K) r =
       entireGaussNorm h₂ r / entireGaussNorm (g₂ : PowerSeries.IsEntire.subring K) r := by
   have hg₁ : (g₁ : PowerSeries.IsEntire.subring K) ≠ 0 :=
-    mem_nonZeroDivisors_iff_ne_zero.mp g₁.2
+    mem_nonZeroDivisors_iff_ne_zero.mp g₁.property
   have hg₂ : (g₂ : PowerSeries.IsEntire.subring K) ≠ 0 :=
-    mem_nonZeroDivisors_iff_ne_zero.mp g₂.2
+    mem_nonZeroDivisors_iff_ne_zero.mp g₂.property
   obtain ⟨c, hmul⟩ := Localization.r_iff_exists.mp heq
   have hc0 : (c : PowerSeries.IsEntire.subring K) ≠ 0 :=
-    mem_nonZeroDivisors_iff_ne_zero.mp c.2
+    mem_nonZeroDivisors_iff_ne_zero.mp c.property
   have hmul' : h₁ * (g₂ : PowerSeries.IsEntire.subring K) =
       h₂ * (g₁ : PowerSeries.IsEntire.subring K) := by
     simpa [mul_comm] using mul_left_cancel₀ hc0 hmul

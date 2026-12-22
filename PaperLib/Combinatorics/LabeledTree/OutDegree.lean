@@ -66,6 +66,11 @@ on finite rooted trees, together with subtree out-degree preservation and disjoi
   `SimpleGraph.natCard_isTree_rooted_outDegree_fin_four_witness`,
   `SimpleGraph.natCard_isTree_rooted_outDegreeCounts_fin_four_witness`,
   `SimpleGraph.outDegree_subtreeGraph_fin_three_witness`
+
+## References
+
+* Miklos Bona, Ovidiu Costin, Boris Pittel, *The likely maximum size of twin subtrees in a large
+  random tree*, arXiv:2312.01190 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,8 +224,8 @@ theorem natCard_isTree_rooted_outDegree_eq {V : Type*} [Fintype V] [Nonempty V] 
       let Fiber (r : V) := {T : SimpleGraph V // ∃ hT : T.IsTree, ∀ v, hT.outDegree r v = f v}
       have hsplit : (Σ r : V, Fiber r) ≃
           {p : V × SimpleGraph V // ∃ hT : p.2.IsTree, ∀ v, hT.outDegree p.1 v = f v} :=
-        { toFun := fun p ↦ ⟨(p.1, p.2.1), p.2.2⟩
-          invFun := fun p ↦ ⟨p.1.1, ⟨p.1.2, p.2⟩⟩
+        { toFun := fun p ↦ ⟨(p.1, p.2.val), p.2.property⟩
+          invFun := fun p ↦ ⟨p.val.1, ⟨p.val.2, p.property⟩⟩
           left_inv := fun ⟨_, _, _⟩ ↦ rfl
           right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
       have hprod_pos : 0 < ∏ v : V, (f v)! :=
@@ -359,7 +364,8 @@ private def FiberPartitionFuns {V : Type*} (A : Finset V) (s : Finset ℕ)
 
 private instance instFiniteFiberPartitionFuns {V : Type*} (A : Finset V)
     (s : Finset ℕ) (c : ℕ → ℕ) : Finite (FiberPartitionFuns A s c) :=
-  Finite.of_injective (fun f : FiberPartitionFuns A s c ↦ fun v : ↥A ↦ (⟨f.1 v, f.2.1 v⟩ : ↥s))
+  Finite.of_injective (fun f : FiberPartitionFuns A s c ↦ fun v : ↥A ↦
+      (⟨f.val v, f.property.1 v⟩ : ↥s))
     fun _ _ heq ↦ Subtype.ext <| funext fun v ↦ congrArg Subtype.val (congrFun heq v)
 
 private lemma natCard_fiberPartitionFuns {V : Type*} (s : Finset ℕ) :
@@ -373,90 +379,91 @@ private lemma natCard_fiberPartitionFuns {V : Type*} (s : Finset ℕ) :
     have hA : A = ∅ := Finset.card_eq_zero.mp hsum.symm
     subst hA
     let instUnique : Unique (FiberPartitionFuns (∅ : Finset V) ∅ c) :=
-      { default := ⟨fun v ↦ False.elim (Finset.notMem_empty v.1 v.2),
-          fun v ↦ False.elim (Finset.notMem_empty v.1 v.2),
+      { default := ⟨fun v ↦ False.elim (Finset.notMem_empty v.val v.property),
+          fun v ↦ False.elim (Finset.notMem_empty v.val v.property),
           fun j hj ↦ False.elim (Finset.notMem_empty j hj)⟩
         uniq := fun _ ↦ Subtype.ext <| funext fun v ↦
-          False.elim (Finset.notMem_empty v.1 v.2) }
+          False.elim (Finset.notMem_empty v.val v.property) }
     rw [Nat.card_unique, Nat.multinomial_empty]
   | @insert a s ha ih =>
     intro A c hsum
     rw [Finset.sum_insert ha] at hsum
-    let Part (B : A.powersetCard (c a)) := FiberPartitionFuns (A \ B.1) s c
+    let Part (B : A.powersetCard (c a)) := FiberPartitionFuns (A \ B.val) s c
     let splitSet (f : ↥A → ℕ) : Finset V :=
       (Finset.univ.filter fun v : ↥A ↦ f v = a).map ⟨Subtype.val, Subtype.val_injective⟩
     let mergeFun (B : Finset V) (g : ↥(A \ B) → ℕ) : ↥A → ℕ :=
-      fun v ↦ if hv : v.1 ∈ B then a else g ⟨v.1, Finset.mem_sdiff.mpr ⟨v.2, hv⟩⟩
+      fun v ↦ if hv : v.val ∈ B then a else g ⟨v.val, Finset.mem_sdiff.mpr ⟨v.property, hv⟩⟩
     let toF (f : FiberPartitionFuns A (insert a s) c) :
         Σ B : A.powersetCard (c a), Part B :=
-      let B : Finset V := splitSet f.1
+      let B : Finset V := splitSet f.val
       have hBA : B ⊆ A := fun _ hx ↦ by
         obtain ⟨v, _, rfl⟩ := Finset.mem_map.mp hx
-        exact v.2
+        exact v.property
       have hBcard : B.card = c a := by
         rw [Finset.card_map]
-        exact f.2.2 a (Finset.mem_insert_self a s)
+        exact f.property.2 a (Finset.mem_insert_self a s)
       have hBmem : B ∈ A.powersetCard (c a) := Finset.mem_powersetCard.mpr ⟨hBA, hBcard⟩
-      let g : ↥(A \ B) → ℕ := fun v ↦ f.1 ⟨v.1, (Finset.mem_sdiff.mp v.2).1⟩
+      let g : ↥(A \ B) → ℕ := fun v ↦ f.val ⟨v.val, (Finset.mem_sdiff.mp v.property).1⟩
       have hg_mem : ∀ v : ↥(A \ B), g v ∈ s := by
         intro v
-        have hmem := f.2.1 ⟨v.1, (Finset.mem_sdiff.mp v.2).1⟩
+        have hmem := f.property.1 ⟨v.val, (Finset.mem_sdiff.mp v.property).1⟩
         rcases Finset.mem_insert.mp hmem with hfa | hfs
         · exfalso
-          have hvB : v.1 ∈ B := Finset.mem_map.mpr
-            ⟨⟨v.1, (Finset.mem_sdiff.mp v.2).1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfa⟩,
+          have hvB : v.val ∈ B := Finset.mem_map.mpr
+            ⟨⟨v.val, (Finset.mem_sdiff.mp v.property).1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ
+                _, hfa⟩,
               rfl⟩
-          exact (Finset.mem_sdiff.mp v.2).2 hvB
+          exact (Finset.mem_sdiff.mp v.property).2 hvB
         · exact hfs
       have hg_cnt : ∀ j ∈ s, (Finset.univ.filter fun v : ↥(A \ B) ↦ g v = j).card = c j := by
         intro j hj
         have hja : j ≠ a := fun h ↦ ha (h ▸ hj)
         have hcard_eq : (Finset.univ.filter fun v : ↥(A \ B) ↦ g v = j).card =
-            (Finset.univ.filter fun v : ↥A ↦ f.1 v = j).card := by
-          refine Finset.card_bij (fun v _ ↦ ⟨v.1, (Finset.mem_sdiff.mp v.2).1⟩) ?_ ?_ ?_
+            (Finset.univ.filter fun v : ↥A ↦ f.val v = j).card := by
+          refine Finset.card_bij (fun v _ ↦ ⟨v.val, (Finset.mem_sdiff.mp v.property).1⟩) ?_ ?_ ?_
           · intro v hv
             exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hv).2⟩
           · intro _ _ _ _ heq
             exact Subtype.ext (congrArg (Subtype.val : ↥A → V) heq)
           · intro v hv
-            have hfvj : f.1 v = j := (Finset.mem_filter.mp hv).2
-            have hv_notB : v.1 ∉ B := by
+            have hfvj : f.val v = j := (Finset.mem_filter.mp hv).2
+            have hv_notB : v.val ∉ B := by
               intro hvB
               obtain ⟨u, hu, huv⟩ := Finset.mem_map.mp hvB
               have hueq : u = v := Subtype.ext huv
               rw [hueq] at hu
               exact hja (hfvj.symm.trans (Finset.mem_filter.mp hu).2)
-            exact ⟨⟨v.1, Finset.mem_sdiff.mpr ⟨v.2, hv_notB⟩⟩,
+            exact ⟨⟨v.val, Finset.mem_sdiff.mpr ⟨v.property, hv_notB⟩⟩,
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfvj⟩, Subtype.ext rfl⟩
         rw [hcard_eq]
-        exact f.2.2 j (Finset.mem_insert_of_mem hj)
+        exact f.property.2 j (Finset.mem_insert_of_mem hj)
       ⟨⟨B, hBmem⟩, ⟨g, hg_mem, hg_cnt⟩⟩
     let invF (p : Σ B : A.powersetCard (c a), Part B) :
         FiberPartitionFuns A (insert a s) c :=
-      let B := p.1.1
+      let B := p.1.val
       let g := p.2
-      let f : ↥A → ℕ := mergeFun B g.1
-      have hBA : B ⊆ A := (Finset.mem_powersetCard.mp p.1.2).1
-      have hBcard : B.card = c a := (Finset.mem_powersetCard.mp p.1.2).2
+      let f : ↥A → ℕ := mergeFun B g.val
+      have hBA : B ⊆ A := (Finset.mem_powersetCard.mp p.1.property).1
+      have hBcard : B.card = c a := (Finset.mem_powersetCard.mp p.1.property).2
       have hf_mem : ∀ v : ↥A, f v ∈ insert a s := by
         intro v
         dsimp only [f, mergeFun]
         split_ifs with hv
         · exact Finset.mem_insert_self a s
-        · exact Finset.mem_insert_of_mem (g.2.1 _)
+        · exact Finset.mem_insert_of_mem (g.property.1 _)
       have hf_cnt : ∀ j ∈ insert a s,
           (Finset.univ.filter fun v : ↥A ↦ f v = j).card = c j := by
         intro j hj
         rcases Finset.mem_insert.mp hj with hja | hjs
         · rw [hja]
           have hcard_eq : (Finset.univ.filter fun v : ↥A ↦ f v = a).card = B.card := by
-            refine Finset.card_bij (fun v _ ↦ v.1) ?_ ?_ ?_
+            refine Finset.card_bij (fun v _ ↦ v.val) ?_ ?_ ?_
             · intro v hv
               have hfv : f v = a := (Finset.mem_filter.mp hv).2
               dsimp only [f, mergeFun] at hfv
               split_ifs at hfv with hvB
               · exact hvB
-              · exact False.elim (ha (hfv ▸ g.2.1 _))
+              · exact False.elim (ha (hfv ▸ g.property.1 _))
             · intro _ _ _ _ heq
               exact Subtype.ext heq
             · intro x hx
@@ -466,16 +473,16 @@ private lemma natCard_fiberPartitionFuns {V : Type*} (s : Finset ℕ) :
           exact hcard_eq.trans hBcard
         · have hja : j ≠ a := fun h ↦ ha (h ▸ hjs)
           have hcard_eq : (Finset.univ.filter fun v : ↥A ↦ f v = j).card =
-              (Finset.univ.filter fun v : ↥(A \ B) ↦ g.1 v = j).card := by
+              (Finset.univ.filter fun v : ↥(A \ B) ↦ g.val v = j).card := by
             refine Finset.card_bij
-              (fun v hv ↦ ⟨v.1, Finset.mem_sdiff.mpr ⟨v.2, fun hvB ↦ by
+              (fun v hv ↦ ⟨v.val, Finset.mem_sdiff.mpr ⟨v.property, fun hvB ↦ by
                 have hfv := (Finset.mem_filter.mp hv).2
                 dsimp only [f, mergeFun] at hfv
                 rw [dite_eq_left_of_eq_true (eq_true hvB)] at hfv
                 exact hja hfv.symm⟩⟩) ?_ ?_ ?_
             · intro v hv
               have hfv := (Finset.mem_filter.mp hv).2
-              have hvB : v.1 ∉ B := fun hvB ↦ by
+              have hvB : v.val ∉ B := fun hvB ↦ by
                 dsimp only [f, mergeFun] at hfv
                 rw [dite_eq_left_of_eq_true (eq_true hvB)] at hfv
                 exact hja hfv.symm
@@ -486,12 +493,12 @@ private lemma natCard_fiberPartitionFuns {V : Type*} (s : Finset ℕ) :
               exact Subtype.ext (congrArg (Subtype.val : ↥(A \ B) → V) heq)
             · intro v hv
               have hgv := (Finset.mem_filter.mp hv).2
-              refine ⟨⟨v.1, (Finset.mem_sdiff.mp v.2).1⟩,
+              refine ⟨⟨v.val, (Finset.mem_sdiff.mp v.property).1⟩,
                 Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, Subtype.ext rfl⟩
               dsimp only [f, mergeFun]
-              rw [dite_eq_right_of_eq_false (eq_false (Finset.mem_sdiff.mp v.2).2)]
+              rw [dite_eq_right_of_eq_false (eq_false (Finset.mem_sdiff.mp v.property).2)]
               exact hgv
-          exact hcard_eq.trans (g.2.2 j hjs)
+          exact hcard_eq.trans (g.property.2 j hjs)
       ⟨f, hf_mem, hf_cnt⟩
     have hsplit : FiberPartitionFuns A (insert a s) c ≃ Σ B : A.powersetCard (c a), Part B :=
       { toFun := toF
@@ -519,16 +526,16 @@ private lemma natCard_fiberPartitionFuns {V : Type*} (s : Finset ℕ) :
               have hxA : x ∈ A := (Finset.mem_powersetCard.mp hB).1 hx
               exact ⟨⟨x, hxA⟩, by simp [hx], rfl⟩
           have haux : ∀ (B' : A.powersetCard (c a)) (hB' : B' = ⟨B, hB⟩) (g' : Part B'),
-              (∀ v : ↥(A \ B'.1), g'.1 v = g ⟨v.1, Finset.mem_sdiff.mpr
-                ⟨(Finset.mem_sdiff.mp v.2).1, fun h ↦
-                  (Finset.mem_sdiff.mp v.2).2 (by simpa [hB'] using h)⟩⟩) →
+              (∀ v : ↥(A \ B'.val), g'.val v = g ⟨v.val, Finset.mem_sdiff.mpr
+                ⟨(Finset.mem_sdiff.mp v.property).1, fun h ↦
+                  (Finset.mem_sdiff.mp v.property).2 (by simpa [hB'] using h)⟩⟩) →
               (⟨B', g'⟩ : Σ B' : A.powersetCard (c a), Part B') =
                 ⟨⟨B, hB⟩, ⟨g, hg_mem, hg_cnt⟩⟩ := by
             rintro B' rfl g' hg'
             exact Sigma.ext rfl (heq_of_eq (Subtype.ext (funext fun v ↦ hg' v)))
           refine haux _ (Subtype.ext hBeq) _ fun v ↦ ?_
-          have hvB : v.1 ∉ B := fun hmem ↦
-            (Finset.mem_sdiff.mp v.2).2 ((Finset.ext_iff.mp hBeq v.1).mpr hmem)
+          have hvB : v.val ∉ B := fun hmem ↦
+            (Finset.mem_sdiff.mp v.property).2 ((Finset.ext_iff.mp hBeq v.val).mpr hmem)
           dsimp only [toF, invF, mergeFun]
           split_ifs with hvB'
           · exact absurd hvB' hvB
@@ -537,10 +544,10 @@ private lemma natCard_fiberPartitionFuns {V : Type*} (s : Finset ℕ) :
     have hterm : ∀ B : A.powersetCard (c a),
         Nat.card (Part B) = Nat.multinomial s c := by
       intro B
-      obtain ⟨hBA, hBcard⟩ := Finset.mem_powersetCard.mp B.2
-      have hsub_card : ∑ j ∈ s, c j = (A \ B.1).card := by
+      obtain ⟨hBA, hBcard⟩ := Finset.mem_powersetCard.mp B.property
+      have hsub_card : ∑ j ∈ s, c j = (A \ B.val).card := by
         rw [Finset.card_sdiff_of_subset hBA, hBcard, ← hsum, Nat.add_sub_cancel_left]
-      exact ih (A \ B.1) c hsub_card
+      exact ih (A \ B.val) c hsub_card
     rw [Finset.sum_congr rfl fun B _ ↦ hterm B, Finset.sum_const, Finset.card_univ,
       Fintype.card_coe, Finset.card_powersetCard, smul_eq_mul, ← hsum,
       Nat.multinomial_insert ha c]
@@ -558,26 +565,27 @@ private lemma prod_factorial_mul_natCard_degFuns {V : Type*} [Fintype V] (c : �
       ∀ j ∈ Finset.range k, (Finset.univ.filter fun v : V ↦ f v = j).card = c j} ≃
       FiberPartitionFuns (Finset.univ : Finset V) (Finset.range k) c :=
     { toFun := fun f ↦
-        ⟨fun v ↦ f.1 v.1, fun v ↦ Finset.mem_range.mpr (f.2.1 v.1), fun j hj ↦ by
-          have hcard : (Finset.univ.filter fun v : ↥(Finset.univ : Finset V) ↦ f.1 v.1 = j).card =
-              (Finset.univ.filter fun v : V ↦ f.1 v = j).card :=
-            Finset.card_bij (fun v _ ↦ v.1)
+        ⟨fun v ↦ f.val v.val, fun v ↦ Finset.mem_range.mpr (f.property.1 v.val), fun j hj ↦ by
+          have hcard : (Finset.univ.filter fun v : ↥(Finset.univ : Finset V) ↦ f.val v.val =
+              j).card =
+              (Finset.univ.filter fun v : V ↦ f.val v = j).card :=
+            Finset.card_bij (fun v _ ↦ v.val)
               (fun _ hv ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hv).2⟩)
               (fun _ _ _ _ heq ↦ Subtype.ext heq)
               (fun v hv ↦ ⟨⟨v, Finset.mem_univ v⟩,
                 Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hv).2⟩, rfl⟩)
-          exact hcard.trans (f.2.2 j hj)⟩
+          exact hcard.trans (f.property.2 j hj)⟩
       invFun := fun g ↦
-        ⟨fun v ↦ g.1 ⟨v, Finset.mem_univ v⟩,
-          fun v ↦ Finset.mem_range.mp (g.2.1 ⟨v, Finset.mem_univ v⟩), fun j hj ↦ by
-            have hcard : (Finset.univ.filter fun v : V ↦ g.1 ⟨v, Finset.mem_univ v⟩ = j).card =
-                (Finset.univ.filter fun v : ↥(Finset.univ : Finset V) ↦ g.1 v = j).card :=
+        ⟨fun v ↦ g.val ⟨v, Finset.mem_univ v⟩,
+          fun v ↦ Finset.mem_range.mp (g.property.1 ⟨v, Finset.mem_univ v⟩), fun j hj ↦ by
+            have hcard : (Finset.univ.filter fun v : V ↦ g.val ⟨v, Finset.mem_univ v⟩ = j).card =
+                (Finset.univ.filter fun v : ↥(Finset.univ : Finset V) ↦ g.val v = j).card :=
               Finset.card_bij (fun v _ ↦ ⟨v, Finset.mem_univ v⟩)
                 (fun _ hv ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hv).2⟩)
                 (fun _ _ _ _ heq ↦ congrArg Subtype.val heq)
-                (fun v hv ↦ ⟨v.1,
+                (fun v hv ↦ ⟨v.val,
                   Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hv).2⟩, rfl⟩)
-            exact hcard.trans (g.2.2 j hj)⟩
+            exact hcard.trans (g.property.2 j hj)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hpart := natCard_fiberPartitionFuns (Finset.range k) (Finset.univ : Finset V) c
@@ -607,7 +615,7 @@ theorem natCard_isTree_rooted_outDegreeCounts_mul_denom {V : Type*} [Fintype V] 
     let Target := {p : V × SimpleGraph V //
       ∃ hT : p.2.IsTree, ∀ j, hT.outDegreeCounts p.1 j = c j}
     let Fiber (f : DegFuns) :=
-      {p : V × SimpleGraph V // ∃ hT : p.2.IsTree, ∀ v, hT.outDegree p.1 v = f.1 v}
+      {p : V × SimpleGraph V // ∃ hT : p.2.IsTree, ∀ v, hT.outDegree p.1 v = f.val v}
     have hsplit : Target ≃ Σ f : DegFuns, Fiber f :=
       { toFun := fun ⟨⟨r, T⟩, h⟩ ↦
           ⟨⟨h.choose.outDegree r, fun v ↦ h.choose.outDegree_lt_card r v,
@@ -634,7 +642,7 @@ theorem natCard_isTree_rooted_outDegreeCounts_mul_denom {V : Type*} [Fintype V] 
           intro ⟨r', T'⟩
           simp [heq] }
     have _ : Finite DegFuns := Finite.of_injective
-      (fun f : DegFuns ↦ fun v : V ↦ (⟨f.1 v, f.2.1 v⟩ : Fin k))
+      (fun f : DegFuns ↦ fun v : V ↦ (⟨f.val v, f.property.1 v⟩ : Fin k))
       fun _ _ h ↦ Subtype.ext <| funext fun v ↦ congrArg Fin.val (congrFun h v)
     let _ : Fintype DegFuns := Fintype.ofFinite DegFuns
     have hcard_target : Nat.card Target = ∑ f : DegFuns, Nat.card (Fiber f) := by
@@ -642,28 +650,28 @@ theorem natCard_isTree_rooted_outDegreeCounts_mul_denom {V : Type*} [Fintype V] 
     have hterm : ∀ f : DegFuns,
         (∏ j ∈ Finset.range k, (j !) ^ c j) * Nat.card (Fiber f) = (k - 1)! := by
       intro f
-      have hf_sum : ∑ v : V, f.1 v = k - 1 := by
+      have hf_sum : ∑ v : V, f.val v = k - 1 := by
         have hfib := Finset.sum_fiberwise_of_maps_to (s := (Finset.univ : Finset V))
-          (t := Finset.range k) (g := f.1) (fun v _ ↦ Finset.mem_range.mpr (f.2.1 v))
-          (f := f.1)
+          (t := Finset.range k) (g := f.val) (fun v _ ↦ Finset.mem_range.mpr (f.property.1 v))
+          (f := f.val)
         rw [← hfib]
-        have hcongr : ∑ j ∈ Finset.range k, ∑ v ∈ Finset.univ.filter (fun v : V ↦ f.1 v = j),
-            f.1 v = ∑ j ∈ Finset.range k, j * c j := by
+        have hcongr : ∑ j ∈ Finset.range k, ∑ v ∈ Finset.univ.filter (fun v : V ↦ f.val v = j),
+            f.val v = ∑ j ∈ Finset.range k, j * c j := by
           refine Finset.sum_congr rfl fun j hj ↦ ?_
           rw [Finset.sum_congr rfl (fun v hv ↦ (Finset.mem_filter.mp hv).2), Finset.sum_const,
-            smul_eq_mul, mul_comm, f.2.2 j hj]
+            smul_eq_mul, mul_comm, f.property.2 j hj]
         exact hcongr.trans hc_mul
-      have hf_prod : ∏ j ∈ Finset.range k, (j !) ^ c j = ∏ v : V, (f.1 v)! := by
+      have hf_prod : ∏ j ∈ Finset.range k, (j !) ^ c j = ∏ v : V, (f.val v)! := by
         have hfib := Finset.prod_fiberwise_of_maps_to (s := (Finset.univ : Finset V))
-          (t := Finset.range k) (g := f.1) (fun v _ ↦ Finset.mem_range.mpr (f.2.1 v))
-          (f := fun v ↦ (f.1 v)!)
+          (t := Finset.range k) (g := f.val) (fun v _ ↦ Finset.mem_range.mpr (f.property.1 v))
+          (f := fun v ↦ (f.val v)!)
         rw [← hfib]
         refine Finset.prod_congr rfl fun j hj ↦ ?_
         rw [Finset.prod_congr rfl (fun v hv ↦ congrArg Nat.factorial (Finset.mem_filter.mp hv).2),
-          Finset.prod_const, f.2.2 j hj]
-      rw [hf_prod, natCard_isTree_rooted_outDegree_eq f.1,
+          Finset.prod_const, f.property.2 j hj]
+      rw [hf_prod, natCard_isTree_rooted_outDegree_eq f.val,
         ite_eq_left_iff.mpr (fun h ↦ absurd hf_sum h),
-        Nat.multinomial_spec Finset.univ f.1, hf_sum]
+        Nat.multinomial_spec Finset.univ f.val, hf_sum]
     rw [outDegreeCountDenom_def, mul_right_comm, hcard_target, Finset.mul_sum]
     rw [Finset.sum_congr rfl fun f _ ↦ hterm f, Finset.sum_const, Finset.card_univ,
       smul_eq_mul, ← Nat.card_eq_fintype_card (α := DegFuns)]
@@ -718,18 +726,18 @@ vertex `w` equals its out-degree in the ambient rooted tree `(T, r)`. -/
 theorem IsTree.outDegree_subtreeGraph_eq {V : Type*} {T : SimpleGraph V}
     (hT : T.IsTree) (r u : V) (w : subtreeVerts T hT r u) :
     (hT.isTree_subtreeGraph r u).outDegree ⟨u, self_mem_subtreeVerts hT r u⟩ w =
-      hT.outDegree r w.1 := by
+      hT.outDegree r w.val := by
   let u₀ : subtreeVerts T hT r u := ⟨u, self_mem_subtreeVerts hT r u⟩
   let hS := hT.isTree_subtreeGraph r u
   rw [hS.outDegree_eq_ncard_children, hT.outDegree_eq_ncard_children]
-  have himg : Subtype.val '' hS.children u₀ w = hT.children r w.1 := by
+  have himg : Subtype.val '' hS.children u₀ w = hT.children r w.val := by
     ext c
     simp only [Set.mem_image, IsTree.mem_children_iff, Subtype.exists]
     constructor
     · rintro ⟨x, hx, hchild, rfl⟩
       exact (hT.isChild_subtreeGraph_iff r u w ⟨x, hx⟩).mp hchild
     · intro hchild
-      have hc_mem : c ∈ subtreeVerts T hT r u := hT.mem_subtreeVerts_of_isChild w.2 hchild
+      have hc_mem : c ∈ subtreeVerts T hT r u := hT.mem_subtreeVerts_of_isChild w.property hchild
       exact ⟨c, hc_mem, (hT.isChild_subtreeGraph_iff r u w ⟨c, hc_mem⟩).mpr hchild, rfl⟩
   rw [← himg, Set.ncard_image_of_injective _ Subtype.coe_injective]
 

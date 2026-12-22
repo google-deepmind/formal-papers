@@ -70,6 +70,11 @@ Hadamard generator matrix $M_B$:
 * `TauCeti.parameters_binaryHadamardCode_two`, `TauCeti.parameters_binaryHadamardCode_three`,
   `TauCeti.hammingMinDist_binaryHadamardCode_zero`,
   `TauCeti.exists_eight_three_four_not_isPermutationEquivalent_binaryHadamardCode`.
+
+## References
+
+* Cristina Flaut, Dana Piciu, Bianca Liana Bercea, *Some applications of fuzzy sets in
+  residuated lattices*, arXiv:2401.15643 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -204,7 +209,7 @@ theorem hammingNorm_dotProduct_add_const {m : ℕ} {a : Fin m → ZMod 2} (ha : 
     simpa [s₁, s₀] using h
   have hcard_univ : Fintype.card (Fin m → ZMod 2) = 2 ^ m := by
     simp [ZMod.card]
-  have hj₀_lt : j₀.1 < m := j₀.isLt
+  have hj₀_lt : j₀.val < m := j₀.isLt
   have hm_pos : 1 ≤ m := by omega
   have hpow : 2 ^ m = 2 * 2 ^ (m - 1) := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm_pos
@@ -417,11 +422,11 @@ section BooleanHadamard
 /-- Big-endian bijection `Fin (2 ^ m) ≃ (Fin m → Bool)` reading index `i : Fin m` at bit
 position `Fin.rev i` (`m - 1 - i.1`). -/
 def bigEndianBitVecEquiv (m : ℕ) : Fin (2 ^ m) ≃ (Fin m → Bool) where
-  toFun j i := PaperLib.Nat.binVec m j.1 (Fin.rev i)
+  toFun j i := PaperLib.Nat.binVec m j.val (Fin.rev i)
   invFun x := (PaperLib.Nat.finTwoPowEquivBoolVec m).symm (fun r ↦ x (Fin.rev r))
   left_inv j := by
-    have hfun : (fun r ↦ PaperLib.Nat.binVec m j.1 (Fin.rev (Fin.rev r))) =
-        PaperLib.Nat.binVec m j.1 := by
+    have hfun : (fun r ↦ PaperLib.Nat.binVec m j.val (Fin.rev (Fin.rev r))) =
+        PaperLib.Nat.binVec m j.val := by
       ext r; rw [Fin.rev_rev]
     dsimp only
     rw [hfun]
@@ -437,14 +442,14 @@ def bigEndianBitVecEquiv (m : ℕ) : Fin (2 ^ m) ≃ (Fin m → Bool) where
 /-- Definitional expansion of `TauCeti.bigEndianBitVecEquiv`. -/
 theorem bigEndianBitVecEquiv_def (m : ℕ) :
     bigEndianBitVecEquiv m =
-      { toFun := fun j i ↦ PaperLib.Nat.binVec m j.1 (Fin.rev i)
+      { toFun := fun j i ↦ PaperLib.Nat.binVec m j.val (Fin.rev i)
         invFun := fun x ↦ (PaperLib.Nat.finTwoPowEquivBoolVec m).symm (fun r ↦ x (Fin.rev r))
         left_inv := (bigEndianBitVecEquiv m).left_inv
         right_inv := (bigEndianBitVecEquiv m).right_inv } := rfl
 
 @[simp]
 theorem bigEndianBitVecEquiv_apply (m : ℕ) (j : Fin (2 ^ m)) (i : Fin m) :
-    bigEndianBitVecEquiv m j i = j.1.testBit (m - 1 - i.1) := by
+    bigEndianBitVecEquiv m j i = j.val.testBit (m - 1 - i.val) := by
   simp only [bigEndianBitVecEquiv, Equiv.coe_fn_mk, PaperLib.Nat.binVec_apply, Fin.val_rev]
   congr 1
   omega
@@ -500,14 +505,14 @@ theorem exists_first_diff_bigEndianBitVecEquiv_of_lt {m : ℕ} {j₁ j₂ : Fin 
   · exact absurd (hb₁.trans hb₂.symm) hi₀_ne
   · exact ⟨rfl, rfl⟩
   · exfalso
-    have hgt : j₂.1 < j₁.1 := by
-      refine Nat.lt_of_testBit (m - 1 - i₀.1) ?_ ?_ fun r hr ↦ ?_
+    have hgt : j₂.val < j₁.val := by
+      refine Nat.lt_of_testBit (m - 1 - i₀.val) ?_ ?_ fun r hr ↦ ?_
       · simpa [bigEndianBitVecEquiv_apply] using hb₂
       · simpa [bigEndianBitVecEquiv_apply] using hb₁
       · by_cases hrm : r < m
         · let k : Fin m := ⟨m - 1 - r, by omega⟩
           have hk_lt : k < i₀ := by
-            change m - 1 - r < i₀.1
+            change m - 1 - r < i₀.val
             omega
           have hkeq := hprefix k hk_lt
           simp only [bigEndianBitVecEquiv_apply, k] at hkeq
@@ -515,8 +520,8 @@ theorem exists_first_diff_bigEndianBitVecEquiv_of_lt {m : ℕ} {j₁ j₂ : Fin 
           simpa [hkval] using hkeq.symm
         · have hle : m ≤ r := Nat.le_of_not_lt hrm
           have hpow : 2 ^ m ≤ 2 ^ r := Nat.pow_le_pow_right (by decide) hle
-          rw [Nat.testBit_eq_false_of_lt (j₂.2.trans_le hpow),
-            Nat.testBit_eq_false_of_lt (j₁.2.trans_le hpow)]
+          rw [Nat.testBit_eq_false_of_lt (j₂.isLt.trans_le hpow),
+            Nat.testBit_eq_false_of_lt (j₁.isLt.trans_le hpow)]
     exact absurd hgt (not_lt_of_gt h)
   · exact absurd (hb₁.trans hb₂.symm) hi₀_ne
 
@@ -532,16 +537,16 @@ theorem bigEndianBitVecEquiv_strictMono_lex (m : ℕ) :
 /-- The $m \times 2^m$ Boolean-form Hadamard generator matrix $M_B$, whose $(i, j)$-entry is
 `1` when `(j / 2 ^ (m - 1 - i)) % 2 = 0` and `0` otherwise. -/
 def booleanHadamardMatrix (m : ℕ) : Matrix (Fin m) (Fin (2 ^ m)) (ZMod 2) :=
-  Matrix.of fun i j ↦ if (j.1 / 2 ^ (m - 1 - i.1)) % 2 = 0 then 1 else 0
+  Matrix.of fun i j ↦ if (j.val / 2 ^ (m - 1 - i.val)) % 2 = 0 then 1 else 0
 
 /-- Definitional expansion of `TauCeti.booleanHadamardMatrix`. -/
 theorem booleanHadamardMatrix_def (m : ℕ) :
     booleanHadamardMatrix m =
-      Matrix.of fun i j ↦ if (j.1 / 2 ^ (m - 1 - i.1)) % 2 = 0 then 1 else 0 := rfl
+      Matrix.of fun i j ↦ if (j.val / 2 ^ (m - 1 - i.val)) % 2 = 0 then 1 else 0 := rfl
 
 @[simp, grind =]
 theorem booleanHadamardMatrix_apply (m : ℕ) (i : Fin m) (j : Fin (2 ^ m)) :
-    booleanHadamardMatrix m i j = if (j.1 / 2 ^ (m - 1 - i.1)) % 2 = 0 then 1 else 0 := rfl
+    booleanHadamardMatrix m i j = if (j.val / 2 ^ (m - 1 - i.val)) % 2 = 0 then 1 else 0 := rfl
 
 private lemma testBit_eq_false_iff_div_mod_two (n k : ℕ) :
     n.testBit k = false ↔ (n / 2 ^ k) % 2 = 0 := by
@@ -550,13 +555,13 @@ private lemma testBit_eq_false_iff_div_mod_two (n k : ℕ) :
 /-- Bitwise form of the entries of `booleanHadamardMatrix m`:
 `booleanHadamardMatrix m i j = if j.1.testBit (m - 1 - i.1) then 0 else 1`. -/
 theorem booleanHadamardMatrix_apply_eq_ite_testBit (m : ℕ) (i : Fin m) (j : Fin (2 ^ m)) :
-    booleanHadamardMatrix m i j = if j.1.testBit (m - 1 - i.1) then 0 else 1 := by
+    booleanHadamardMatrix m i j = if j.val.testBit (m - 1 - i.val) then 0 else 1 := by
   rw [booleanHadamardMatrix_apply]
-  cases hbit : j.1.testBit (m - 1 - i.1)
-  · simp [(testBit_eq_false_iff_div_mod_two j.1 (m - 1 - i.1)).mp hbit]
-  · have hne : (j.1 / 2 ^ (m - 1 - i.1)) % 2 ≠ 0 := by
+  cases hbit : j.val.testBit (m - 1 - i.val)
+  · simp [(testBit_eq_false_iff_div_mod_two j.val (m - 1 - i.val)).mp hbit]
+  · have hne : (j.val / 2 ^ (m - 1 - i.val)) % 2 ≠ 0 := by
       intro h0
-      have hf := (testBit_eq_false_iff_div_mod_two j.1 (m - 1 - i.1)).mpr h0
+      have hf := (testBit_eq_false_iff_div_mod_two j.val (m - 1 - i.val)).mpr h0
       rw [hbit] at hf
       cases hf
     simp [hne]
@@ -565,28 +570,28 @@ theorem booleanHadamardMatrix_apply_eq_ite_testBit (m : ℕ) (i : Fin m) (j : Fi
 `booleanHadamardMatrix m i j = if j.1 % 2 ^ (m - i.1) < 2 ^ (m - 1 - i.1) then 1 else 0`. -/
 theorem booleanHadamardMatrix_apply_eq_mod (m : ℕ) (i : Fin m) (j : Fin (2 ^ m)) :
     booleanHadamardMatrix m i j =
-      if j.1 % 2 ^ (m - i.1) < 2 ^ (m - 1 - i.1) then 1 else 0 := by
+      if j.val % 2 ^ (m - i.val) < 2 ^ (m - 1 - i.val) then 1 else 0 := by
   rw [booleanHadamardMatrix_apply]
-  have hsub : m - i.1 = (m - 1 - i.1) + 1 := by omega
-  have hpow : 2 ^ (m - i.1) = 2 ^ (m - 1 - i.1) * 2 := by rw [hsub, pow_succ]
-  set k := 2 ^ (m - 1 - i.1)
+  have hsub : m - i.val = (m - 1 - i.val) + 1 := by omega
+  have hpow : 2 ^ (m - i.val) = 2 ^ (m - 1 - i.val) * 2 := by rw [hsub, pow_succ]
+  set k := 2 ^ (m - 1 - i.val)
   have hk : 0 < k := Nat.two_pow_pos _
-  have hdiv : j.1 / k = 2 * (j.1 / (k * 2)) + (j.1 % (k * 2)) / k := by
-    have hsplit : j.1 = k * (2 * (j.1 / (k * 2))) + j.1 % (k * 2) := by
-      have hdm := Nat.div_add_mod j.1 (k * 2)
+  have hdiv : j.val / k = 2 * (j.val / (k * 2)) + (j.val % (k * 2)) / k := by
+    have hsplit : j.val = k * (2 * (j.val / (k * 2))) + j.val % (k * 2) := by
+      have hdm := Nat.div_add_mod j.val (k * 2)
       linarith
     conv_lhs => rw [hsplit, Nat.mul_add_div hk]
-  have hmod_lt : j.1 % (k * 2) < k * 2 := Nat.mod_lt j.1 (by omega)
-  have hq_lt : (j.1 % (k * 2)) / k < 2 := Nat.div_lt_of_lt_mul (by linarith)
-  have hmod2 : (j.1 / k) % 2 = (j.1 % (k * 2)) / k := by
+  have hmod_lt : j.val % (k * 2) < k * 2 := Nat.mod_lt j.val (by omega)
+  have hq_lt : (j.val % (k * 2)) / k < 2 := Nat.div_lt_of_lt_mul (by linarith)
+  have hmod2 : (j.val / k) % 2 = (j.val % (k * 2)) / k := by
     rw [hdiv, Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt hq_lt]
   rw [hpow, hmod2]
-  by_cases hlt : j.1 % (k * 2) < k
-  · have hq0 : (j.1 % (k * 2)) / k = 0 := Nat.div_eq_of_lt hlt
+  by_cases hlt : j.val % (k * 2) < k
+  · have hq0 : (j.val % (k * 2)) / k = 0 := Nat.div_eq_of_lt hlt
     simp [hlt, hq0]
-  · have hge : k ≤ j.1 % (k * 2) := Nat.le_of_not_lt hlt
-    have hq_pos : 0 < (j.1 % (k * 2)) / k := Nat.div_pos hge hk
-    have hq_ne : (j.1 % (k * 2)) / k ≠ 0 := Nat.ne_of_gt hq_pos
+  · have hge : k ≤ j.val % (k * 2) := Nat.le_of_not_lt hlt
+    have hq_pos : 0 < (j.val % (k * 2)) / k := Nat.div_pos hge hk
+    have hq_ne : (j.val % (k * 2)) / k ≠ 0 := Nat.ne_of_gt hq_pos
     simp [hlt, hq_ne]
 
 /-- The row code generated by `booleanHadamardMatrix m` is permutation-equivalent to
@@ -693,8 +698,8 @@ theorem exists_eight_three_four_not_isPermutationEquivalent_binaryHadamardCode :
   let G : Matrix (Fin 3) (Fin 8) (ZMod 2) := Matrix.of fun i j ↦
     match i with
     | 0 => 1
-    | 1 => if j.1 < 4 then 1 else 0
-    | 2 => if j.1 % 4 < 2 then 1 else 0
+    | 1 => if j.val < 4 then 1 else 0
+    | 2 => if j.val % 4 < 2 then 1 else 0
   have hwt : ∀ a : Fin 3 → ZMod 2, a ≠ 0 → 4 ≤ hammingNorm (a ᵥ* G) := by decide
   have hli : LinearIndependent (ZMod 2) G.row := by
     rw [Fintype.linearIndependent_iff]

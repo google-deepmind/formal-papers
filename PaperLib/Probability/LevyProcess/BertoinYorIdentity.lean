@@ -26,6 +26,11 @@ first negative-moment identity $\mathbb{E}[I_\xi^{-1}] = \mathbb{E}[\xi_1]$, the
 closed-form negative integer moments
 $\mathbb{E}[I_\xi^{-k}] = \mathbb{E}[\xi_1]\,\prod_{j=1}^{k-1}\psi(j) / (k-1)!$, and positive
 and sharpness witnesses under standard Lean axioms.
+
+## References
+
+* Martin Minchev, *On a moment determinacy conjecture of Bertoin and Yor*, arXiv:2607.00132
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -41,6 +41,11 @@ the vertex type `α`, proved under standard Lean axioms.
 - `PreAbstractSimplicialComplex.subsingleton_orientedHomology_bot_fin_three`,
   `PreAbstractSimplicialComplex.subsingleton_orientedHomology_top_fin_three_succ`,
   `PreAbstractSimplicialComplex.nontrivial_orientedHomology_hollowTriangle_fin_three_one`.
+
+## References
+
+* Yuto Nakajima, Takayuki Watanabe, *On the topology of the limit sets of non-autonomous
+  iterated function systems*, arXiv:2510.23255 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,14 +106,14 @@ theorem apply_mem_vertices (s : K.OrderedSimplex q) (i : Fin (q + 1)) : s i ∈ 
 
 /-- Canonical ordered `0`-simplex associated to an active vertex `u : K.vertices`. -/
 def ofVertex (u : K.vertices) : K.OrderedSimplex 0 where
-  toFun := fun _ ↦ u.1
+  toFun := fun _ ↦ u.val
   injective' _ _ _ := Subsingleton.elim (α := Fin 1) _ _
   map_univ_mem' := by
     have huniv : (Finset.univ : Finset (Fin 1)) = {0} := rfl
-    rw [huniv, Finset.map_singleton]; exact u.2
+    rw [huniv, Finset.map_singleton]; exact u.property
 
 @[simp, grind =] theorem ofVertex_apply (u : K.vertices) (i : Fin 1) :
-    (ofVertex u : K.OrderedSimplex 0) i = u.1 := by rfl
+    (ofVertex u : K.OrderedSimplex 0) i = u.val := by rfl
 
 /-- The `j`-th codimension-one face of an ordered `(q + 1)`-simplex. -/
 def face (s : K.OrderedSimplex (q + 1)) (j : Fin (q + 2)) : K.OrderedSimplex q where
@@ -366,7 +371,7 @@ end OrientedChain
 
 /-- The `q`-dimensional faces of `K`, i.e., faces `σ ∈ K` of cardinality `q + 1`. -/
 abbrev FaceCell {α : Type u} (K : PreAbstractSimplicialComplex α) (q : ℕ) : Type u :=
-  {σ : TauCeti.SetLike.Face K // σ.1.card = q + 1}
+  {σ : TauCeti.SetLike.Face K // σ.val.card = q + 1}
 
 section LinearOrderChainBridge
 variable {α : Type u} [LinearOrder α]
@@ -376,18 +381,19 @@ private def toFaceCell {K : PreAbstractSimplicialComplex α} {q : ℕ} (s : K.Or
 
 private def ofFaceCell {K : PreAbstractSimplicialComplex α} {q : ℕ} (c : K.FaceCell q) :
     K.OrderedSimplex q where
-  toFun := c.1.1.orderEmbOfFin c.2
-  injective' := (c.1.1.orderEmbOfFin c.2).injective
+  toFun := c.val.val.orderEmbOfFin c.property
+  injective' := (c.val.val.orderEmbOfFin c.property).injective
   map_univ_mem' := by
-    rw [Finset.map_eq_image]; exact (Finset.image_orderEmbOfFin_univ c.1.1 c.2).symm ▸ c.1.2
+    rw [Finset.map_eq_image]; exact
+        (Finset.image_orderEmbOfFin_univ c.val.val c.property).symm ▸ c.val.property
 
 private def orientSign {K : PreAbstractSimplicialComplex α} {q : ℕ} (s : K.OrderedSimplex q) : ℤ :=
   (Equiv.Perm.sign (Tuple.sort s) : ℤ)
 
 private theorem comp_sort_eq_orderEmbOfFin_toFaceCell {K : PreAbstractSimplicialComplex α} {q : ℕ}
     (s : K.OrderedSimplex q) :
-    s ∘ Tuple.sort s = (toFaceCell s).1.1.orderEmbOfFin (toFaceCell s).2 :=
-  Finset.orderEmbOfFin_unique (toFaceCell s).2
+    s ∘ Tuple.sort s = (toFaceCell s).val.val.orderEmbOfFin (toFaceCell s).property :=
+  Finset.orderEmbOfFin_unique (toFaceCell s).property
     (fun _ ↦ s.mem_faceFinset.mpr ⟨_, rfl⟩) (Tuple.strictMono_comp_sort s.injective)
 
 private theorem orientSign_perm {K : PreAbstractSimplicialComplex α} {q : ℕ}
@@ -427,13 +433,13 @@ def orientedChainEquivFaceCell (K : PreAbstractSimplicialComplex α) (G : Type w
         map_smul' := K.orientedSimplexChain_zsmul G _ })
     (Finsupp.lhom_ext fun c g ↦ by
       have htc : toFaceCell (ofFaceCell c) = c := Subtype.ext (Subtype.ext (by
-        change (ofFaceCell c).faceFinset = c.1.1
+        change (ofFaceCell c).faceFinset = c.val.val
         rw [(ofFaceCell c).faceFinset_def, Finset.map_eq_image]
-        exact Finset.image_orderEmbOfFin_univ c.1.1 c.2))
+        exact Finset.image_orderEmbOfFin_univ c.val.val c.property))
       have hos : orientSign (ofFaceCell c) = 1 := by
         have h := comp_sort_eq_orderEmbOfFin_toFaceCell (ofFaceCell c); rw [htc] at h
         have hsort : Tuple.sort (ofFaceCell c) = 1 :=
-          Equiv.ext fun i ↦ (c.1.1.orderEmbOfFin c.2).injective (congrFun h i)
+          Equiv.ext fun i ↦ (c.val.val.orderEmbOfFin c.property).injective (congrFun h i)
         simp [orientSign, hsort]
       simp only [LinearMap.comp_apply, LinearMap.id_apply, Finsupp.lsum_single, LinearMap.coe_mk,
         AddHom.coe_mk, toFaceCellHom, liftOrientedChain_apply, AddMonoidHom.mk'_apply, htc, hos,
@@ -443,7 +449,8 @@ def orientedChainEquivFaceCell (K : PreAbstractSimplicialComplex α) (G : Type w
         AddMonoidHom.mk'_apply, Finsupp.lsum_single, LinearMap.coe_mk, AddHom.coe_mk,
         orientedSimplexChain_zsmul]
       have hp : (ofFaceCell (toFaceCell s)).perm (Tuple.sort s)⁻¹ = s := by
-        ext i; change (toFaceCell s).1.1.orderEmbOfFin (toFaceCell s).2 ((Tuple.sort s)⁻¹ i) = s i
+        ext i; change (toFaceCell s).val.val.orderEmbOfFin (toFaceCell s).property
+            ((Tuple.sort s)⁻¹ i) = s i
         rw [← congrFun (comp_sort_eq_orderEmbOfFin_toFaceCell s) ((Tuple.sort s)⁻¹ i)]; simp
       have hperm := K.orientedSimplexChain_perm G (ofFaceCell (toFaceCell s)) (Tuple.sort s)⁻¹ g
       rw [hp, map_inv, Int.units_inv_eq_self] at hperm; exact hperm.symm)
@@ -461,14 +468,15 @@ theorem orientedChainEquivFaceCell_orientedSimplexChain (K : PreAbstractSimplici
 @[simp] theorem orientedChainEquivFaceCell_symm_single (K : PreAbstractSimplicialComplex α)
     (G : Type w) [AddCommGroup G] {q : ℕ} (c : K.FaceCell q) (g : G) :
     (K.orientedChainEquivFaceCell G q).symm (Finsupp.single c g) =
-      K.orientedTupleChain G (c.1.1.orderEmbOfFin c.2) g := by
+      K.orientedTupleChain G (c.val.val.orderEmbOfFin c.property) g := by
   change (Finsupp.lsum ℤ _ : _ →ₗ[ℤ] _) (Finsupp.single c g) = _
   rw [Finsupp.lsum_single]; exact (K.orientedTupleChain_coe_orderedSimplex G (ofFaceCell c) g).symm
 
 @[simp] theorem orientedChainEquivFaceCell_orientedTupleChain_orderEmbOfFin
     (K : PreAbstractSimplicialComplex α) (G : Type w) [AddCommGroup G] {q : ℕ}
     (c : K.FaceCell q) (g : G) :
-    K.orientedChainEquivFaceCell G q (K.orientedTupleChain G (c.1.1.orderEmbOfFin c.2) g) =
+    K.orientedChainEquivFaceCell G q (K.orientedTupleChain G
+        (c.val.val.orderEmbOfFin c.property) g) =
       Finsupp.single c g := by
   rw [← K.orientedChainEquivFaceCell_symm_single G c g, LinearEquiv.apply_symm_apply]
 end LinearOrderChainBridge
@@ -500,11 +508,11 @@ def precomplexOrientedChainEquivOrdered (q : ℕ) :
   · by_cases hmem : Finset.univ.map ⟨v, hv⟩ ∈ K.toPreAbstractSimplicialComplex
     · let s : K.toPreAbstractSimplicialComplex.OrderedSimplex q := ⟨v, hv, hmem⟩
       let c : K.RealizationCell q := ⟨⟨s.faceFinset, s.faceFinset_mem⟩, s.card_faceFinset⟩
-      have h1 : v ∘ Tuple.sort v = c.1.1.orderEmbOfFin c.2 :=
-        Finset.orderEmbOfFin_unique c.2 (fun _ ↦ s.mem_faceFinset.mpr ⟨_, rfl⟩)
+      have h1 : v ∘ Tuple.sort v = c.val.val.orderEmbOfFin c.property :=
+        Finset.orderEmbOfFin_unique c.property (fun _ ↦ s.mem_faceFinset.mpr ⟨_, rfl⟩)
           (Tuple.strictMono_comp_sort hv)
-      have h2 : (c.vertexEmbedding : Fin (q + 1) → α) = c.1.1.orderEmbOfFin c.2 :=
-        Finset.orderEmbOfFin_unique c.2 c.vertexEmbedding_mem c.strictMono_vertexEmbedding
+      have h2 : (c.vertexEmbedding : Fin (q + 1) → α) = c.val.val.orderEmbOfFin c.property :=
+        Finset.orderEmbOfFin_unique c.property c.vertexEmbedding_mem c.strictMono_vertexEmbedding
       have hsort : v ∘ Tuple.sort v = c.vertexEmbedding := h1.trans h2.symm
       have hs : v = c.vertexEmbedding ∘ ⇑((Tuple.sort v)⁻¹) := by
         ext i; rw [Function.comp_apply, ← congrFun hsort ((Tuple.sort v)⁻¹ i)]; simp
@@ -543,14 +551,15 @@ private def extendToASC (K : PreAbstractSimplicialComplex α) : AbstractSimplici
 private def chainToExtendOrdered [LinearOrder α] (K : PreAbstractSimplicialComplex α) (q : ℕ) :
     K.OrientedChain ℤ q →ₗ[ℤ] TauCeti.OrderedSimplicialChain (extendToASC K) ℤ q :=
   (Finsupp.lmapDomain (α := K.FaceCell q) (α' := (extendToASC K).RealizationCell q) ℤ ℤ
-      fun c ↦ ⟨⟨c.1.1, Or.inl c.1.2⟩, c.2⟩).comp
+      fun c ↦ ⟨⟨c.val.val, Or.inl c.val.property⟩, c.property⟩).comp
     (K.orientedChainEquivFaceCell ℤ q).toLinearMap
 
 private theorem chainToExtendOrdered_injective [LinearOrder α] (K : PreAbstractSimplicialComplex α)
     (q : ℕ) : Function.Injective (chainToExtendOrdered K q) :=
   (Finsupp.mapDomain_injective (α := K.FaceCell q)
       (β := (extendToASC K).RealizationCell q) fun _ _ h ↦
-    Subtype.ext (Subtype.ext (congrArg (fun d : (extendToASC K).RealizationCell q ↦ d.1.1) h))).comp
+    Subtype.ext (Subtype.ext (congrArg (fun d :
+        (extendToASC K).RealizationCell q ↦ d.val.val) h))).comp
     (K.orientedChainEquivFaceCell ℤ q).injective
 
 private theorem chainToExtendOrdered_orientedTupleChain [LinearOrder α]
@@ -574,7 +583,7 @@ private theorem chainToExtendOrdered_orientedTupleChain [LinearOrder α]
     simp only [chainToExtendOrdered,
       AbstractSimplicialComplex.precomplexOrientedChainEquivOrdered,
       AbstractSimplicialComplex.orientedChainEquivRealizationCell, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, orientedChainEquivFaceCell_orientedSimplexChain,
+      LinearEquiv.coe_toLinearMap, orientedChainEquivFaceCell_orientedSimplexChain,
       Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
     rw [orientedChainEquivFaceCell_orientedSimplexChain
       (K := (extendToASC K).toPreAbstractSimplicialComplex) ℤ sE 1]
@@ -860,8 +869,8 @@ def orientedHomologyMap [DecidableEq β] {K : PreAbstractSimplicialComplex α}
     {L : PreAbstractSimplicialComplex β} (f : SimplicialMap K L) (G : Type w) [AddCommGroup G]
     (q : ℕ) (z : LinearMap.ker (K.orientedOutBoundary G q)) :
     orientedHomologyMap f G q (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ⟨orientedChainMap f G q z.1,
-        map_mem_ker_orientedOutBoundary f G z.2⟩ := by rfl
+      Submodule.Quotient.mk ⟨orientedChainMap f G q z.val,
+        map_mem_ker_orientedOutBoundary f G z.property⟩ := by rfl
 
 @[simp] theorem orientedHomologyMap_id [DecidableEq α] (K : PreAbstractSimplicialComplex α)
     (G : Type w) [AddCommGroup G] (q : ℕ) :
@@ -905,7 +914,7 @@ theorem boundary_comp_precomplexOrientedChainEquivOrdered (q : ℕ) :
   have hn : K.toPreAbstractSimplicialComplex.orientedSimplexChain ℤ s n =
       n • K.toPreAbstractSimplicialComplex.orientedSimplexChain ℤ s 1 := by
     rw [← PreAbstractSimplicialComplex.orientedSimplexChain_zsmul, smul_eq_mul, mul_one]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hn, map_zsmul]; congr 1
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hn, map_zsmul]; congr 1
   rw [← PreAbstractSimplicialComplex.orientedTupleChain_coe_orderedSimplex,
     K.precomplexOrientedChainEquivOrdered_orientedTupleChain,
     TauCeti.OrderedSimplicialChain.boundary_tupleChain hs_mem,
@@ -930,16 +939,16 @@ def orientedHomologyEquivSimplicialHomology (q : ℕ) :
       change K.toPreAbstractSimplicialComplex.orientedBoundary ℤ r x = 0 ↔
         TauCeti.OrderedSimplicialChain.boundary ℤ r (e x) = 0
       have hc := LinearMap.congr_fun (K.boundary_comp_precomplexOrientedChainEquivOrdered r) x
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc
       rw [show e x = K.precomplexOrientedChainEquivOrdered (r + 1) x from rfl, hc]
       exact ⟨fun h ↦ by rw [h, map_zero],
         fun h ↦ (K.precomplexOrientedChainEquivOrdered r).injective (by rw [h, map_zero])⟩
   let eKer : LinearMap.ker (K.toPreAbstractSimplicialComplex.orientedOutBoundary ℤ q) ≃ₗ[ℤ]
       LinearMap.ker (K.orderedOutBoundary ℤ q) :=
-    { toFun := fun z ↦ ⟨e z.1, (hker z.1).mp z.2⟩
-      invFun := fun w ↦ ⟨e.symm w.1, (hker (e.symm w.1)).mpr (by simp [e, w.2])⟩
-      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.1)
-      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1)
+    { toFun := fun z ↦ ⟨e z.val, (hker z.val).mp z.property⟩
+      invFun := fun w ↦ ⟨e.symm w.val, (hker (e.symm w.val)).mpr (by simp [e, w.property])⟩
+      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.val)
+      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val)
       map_add' := fun _ _ ↦ Subtype.ext (map_add e _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul e _ _) }
   refine Submodule.Quotient.equiv _ _ eKer ?_
@@ -949,12 +958,13 @@ def orientedHomologyEquivSimplicialHomology (q : ℕ) :
   · rintro ⟨⟨_, _⟩, ⟨y, rfl⟩, hzw⟩
     refine ⟨K.precomplexOrientedChainEquivOrdered (q + 1) y, ?_⟩
     have hc := LinearMap.congr_fun (K.boundary_comp_precomplexOrientedChainEquivOrdered q) y
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc
     exact hc.trans (congrArg Subtype.val hzw)
   · rintro ⟨u, rfl⟩
     let y := (K.precomplexOrientedChainEquivOrdered (q + 1)).symm u
     have hc := LinearMap.congr_fun (K.boundary_comp_precomplexOrientedChainEquivOrdered q) y
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, y, LinearEquiv.apply_symm_apply] at hc
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, y, LinearEquiv.apply_symm_apply]
+        at hc
     exact ⟨⟨K.toPreAbstractSimplicialComplex.orientedBoundary ℤ q y,
       K.toPreAbstractSimplicialComplex.orientedBoundary_le_ker_orientedOutBoundary ℤ q ⟨y, rfl⟩⟩,
       ⟨y, rfl⟩, Subtype.ext hc.symm⟩
@@ -1108,7 +1118,7 @@ theorem AreContiguous.exists_chainHomotopy [DecidableEq β] {K : PreAbstractSimp
   let Pcell (q : ℕ) : (K.FaceCell q →₀ G) →ₗ[ℤ] L.OrientedChain G (q + 1) :=
     Finsupp.lsum ℤ fun c : K.FaceCell q ↦
       { toFun := fun g ↦ ∑ p : Fin (q + 1), (-1 : ℤ) ^ (p : ℕ) •
-          L.orientedTupleChain G (prismTuple f₁ f₂ (c.1.1.orderEmbOfFin c.2) p) g
+          L.orientedTupleChain G (prismTuple f₁ f₂ (c.val.val.orderEmbOfFin c.property) p) g
         map_add' := fun a b ↦ by
           simp only [orientedTupleChain_add, smul_add, Finset.sum_add_distrib]
         map_smul' := fun n g ↦ by
@@ -1119,10 +1129,10 @@ theorem AreContiguous.exists_chainHomotopy [DecidableEq β] {K : PreAbstractSimp
   have hPsingle : ∀ (q : ℕ) (c : K.FaceCell q) (g : G),
       P q ((K.orientedChainEquivFaceCell G q).symm (Finsupp.single c g)) =
         Pcell q (Finsupp.single c g) := fun q c g ↦ by
-    simp only [P, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    simp only [P, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   have hmem_prism : ∀ {q : ℕ} (c : K.FaceCell q) (p : Fin (q + 1)),
-      ∃ τ ∈ L, ∀ k, prismTuple f₁ f₂ (c.1.1.orderEmbOfFin c.2) p k ∈ τ := fun c p ↦
-    ⟨c.1.1.image f₁ ∪ c.1.1.image f₂, hfg c.1.2, fun k ↦ by
+      ∃ τ ∈ L, ∀ k, prismTuple f₁ f₂ (c.val.val.orderEmbOfFin c.property) p k ∈ τ := fun c p ↦
+    ⟨c.val.val.image f₁ ∪ c.val.val.image f₂, hfg c.val.property, fun k ↦ by
       dsimp only [prismTuple]; split_ifs
       · exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.orderEmbOfFin_mem _ _ _))
       · exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.orderEmbOfFin_mem _ _ _))⟩
@@ -1136,7 +1146,7 @@ theorem AreContiguous.exists_chainHomotopy [DecidableEq β] {K : PreAbstractSimp
       simp only [LinearMap.comp_apply, LinearMap.sub_apply]
       rw [hPsingle 0 c g, orientedChainEquivFaceCell_symm_single]
       have hp0 : Pcell 0 (Finsupp.single c g) =
-          L.orientedTupleChain G (prismTuple f₁ f₂ (c.1.1.orderEmbOfFin c.2) 0) g := by
+          L.orientedTupleChain G (prismTuple f₁ f₂ (c.val.val.orderEmbOfFin c.property) 0) g := by
         simp only [Pcell, Finsupp.lsum_single, LinearMap.coe_mk, AddHom.coe_mk]
         exact (Fin.sum_univ_one _).trans (by simp)
       have hc0 : ((0 : Fin 1).castSucc).succAbove = (0 : Fin 2).succAbove := rfl
@@ -1145,12 +1155,14 @@ theorem AreContiguous.exists_chainHomotopy [DecidableEq β] {K : PreAbstractSimp
         Fin.sum_univ_two, ← hc0, ← hs0, prismTuple_comp_castSucc (p := (0 : Fin 1)),
         prismTuple_comp_succ (p := (0 : Fin 1)),
         orientedChainMap_orientedTupleChain_of_forall_mem f₂ G
-          ⟨c.1.1, c.1.2, fun i ↦ Finset.orderEmbOfFin_mem _ _ i⟩,
+          ⟨c.val.val, c.val.property, fun i ↦ Finset.orderEmbOfFin_mem _ _ i⟩,
         orientedChainMap_orientedTupleChain_of_forall_mem f₁ G
-          ⟨c.1.1, c.1.2, fun i ↦ Finset.orderEmbOfFin_mem _ _ i⟩]
-      have h0 : hybridTuple f₁ f₂ (c.1.1.orderEmbOfFin c.2) 0 = f₂ ∘ c.1.1.orderEmbOfFin c.2 := by
+          ⟨c.val.val, c.val.property, fun i ↦ Finset.orderEmbOfFin_mem _ _ i⟩]
+      have h0 : hybridTuple f₁ f₂ (c.val.val.orderEmbOfFin c.property) 0 =
+          f₂ ∘ c.val.val.orderEmbOfFin c.property := by
         ext i; simp [hybridTuple]
-      have h1 : hybridTuple f₁ f₂ (c.1.1.orderEmbOfFin c.2) 1 = f₁ ∘ c.1.1.orderEmbOfFin c.2 := by
+      have h1 : hybridTuple f₁ f₂ (c.val.val.orderEmbOfFin c.property) 1 =
+          f₁ ∘ c.val.val.orderEmbOfFin c.property := by
         ext i; fin_cases i; simp [hybridTuple]
       simp [h0, h1, sub_eq_add_neg]
   · rw [← (K.orientedChainEquivFaceCell G (m + 1)).symm_apply_apply x]
@@ -1159,23 +1171,25 @@ theorem AreContiguous.exists_chainHomotopy [DecidableEq β] {K : PreAbstractSimp
     | zero => simp
     | add _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
     | single c g =>
-      let v : Fin (m + 2) → α := c.1.1.orderEmbOfFin c.2
+      let v : Fin (m + 2) → α := c.val.val.orderEmbOfFin c.property
       simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply]
       rw [hPsingle (m + 1) c g, orientedChainEquivFaceCell_symm_single]
       have hface : ∀ j : Fin (m + 2), ∃ cj : K.FaceCell m,
-          v ∘ j.succAbove = cj.1.1.orderEmbOfFin cj.2 ∧
+          v ∘ j.succAbove = cj.val.val.orderEmbOfFin cj.property ∧
             P m (K.orientedTupleChain G (v ∘ j.succAbove) g) = Pcell m (Finsupp.single cj g) :=
         fun j ↦ by
-          let σj := c.1.1.erase (v j)
+          let σj := c.val.val.erase (v j)
           have hcardj : σj.card = m + 1 := by
-            rw [Finset.card_erase_of_mem (Finset.orderEmbOfFin_mem c.1.1 c.2 j), c.2]; omega
-          let cj : K.FaceCell m := ⟨⟨σj, (K.isRelLowerSet_faces c.1.2).2 (Finset.erase_subset _ _)
+            rw [Finset.card_erase_of_mem
+                (Finset.orderEmbOfFin_mem c.val.val c.property j), c.property]; omega
+          let cj : K.FaceCell m :=
+              ⟨⟨σj, (K.isRelLowerSet_faces c.val.property).2 (Finset.erase_subset _ _)
             (Finset.card_pos.mp (by omega))⟩, hcardj⟩
-          have hemb : v ∘ j.succAbove = cj.1.1.orderEmbOfFin cj.2 :=
-            Finset.orderEmbOfFin_unique cj.2 (fun i ↦ Finset.mem_erase.mpr
-              ⟨fun h ↦ j.succAbove_ne i ((c.1.1.orderEmbOfFin c.2).injective h),
+          have hemb : v ∘ j.succAbove = cj.val.val.orderEmbOfFin cj.property :=
+            Finset.orderEmbOfFin_unique cj.property (fun i ↦ Finset.mem_erase.mpr
+              ⟨fun h ↦ j.succAbove_ne i ((c.val.val.orderEmbOfFin c.property).injective h),
                 Finset.orderEmbOfFin_mem _ _ _⟩)
-              ((c.1.1.orderEmbOfFin c.2).strictMono.comp (Fin.strictMono_succAbove j))
+              ((c.val.val.orderEmbOfFin c.property).strictMono.comp (Fin.strictMono_succAbove j))
           exact ⟨cj, hemb, by
             rw [hemb, ← K.orientedChainEquivFaceCell_symm_single G cj g, hPsingle m cj g]⟩
       let H (p : Fin (m + 2)) (k : Fin (m + 3)) := (-1 : ℤ) ^ ((p : ℕ) + (k : ℕ)) •
@@ -1191,7 +1205,7 @@ theorem AreContiguous.exists_chainHomotopy [DecidableEq β] {K : PreAbstractSimp
           ∑ j : Fin (m + 2), ∑ p' : Fin (m + 1), (-1 : ℤ) ^ ((j : ℕ) + (p' : ℕ)) •
             L.orientedTupleChain G (prismTuple f₁ f₂ (v ∘ j.succAbove) p') g := by
         rw [K.orientedBoundary_orientedTupleChain_of_forall_mem G
-          ⟨c.1.1, c.1.2, fun i ↦ Finset.orderEmbOfFin_mem _ _ i⟩ g, map_sum]
+          ⟨c.val.val, c.val.property, fun i ↦ Finset.orderEmbOfFin_mem _ _ i⟩ g, map_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         obtain ⟨cj, hemb, hcj⟩ := hface j
         rw [map_zsmul, hcj]
@@ -1274,9 +1288,9 @@ theorem AreContiguous.exists_chainHomotopy [DecidableEq β] {K : PreAbstractSimp
             rw [hsign, prismTuple_offdiag_ge f₁ f₂ v hp, neg_smul]
       rw [hcancel, add_zero,
         orientedChainMap_orientedTupleChain_of_forall_mem f₂ G
-          ⟨c.1.1, c.1.2, fun i ↦ Finset.orderEmbOfFin_mem _ _ i⟩,
+          ⟨c.val.val, c.val.property, fun i ↦ Finset.orderEmbOfFin_mem _ _ i⟩,
         orientedChainMap_orientedTupleChain_of_forall_mem f₁ G
-          ⟨c.1.1, c.1.2, fun i ↦ Finset.orderEmbOfFin_mem _ _ i⟩]
+          ⟨c.val.val, c.val.property, fun i ↦ Finset.orderEmbOfFin_mem _ _ i⟩]
       have h0 : hybridTuple f₁ f₂ v 0 = f₂ ∘ v := by ext i; simp [hybridTuple]
       have hlast : hybridTuple f₁ f₂ v (Fin.last (m + 2)) = f₁ ∘ v := by
         ext i; simp [hybridTuple, i.isLt]
@@ -1406,8 +1420,8 @@ theorem nontrivial_orientedHomology_hollowTriangle_fin_three_one :
     dsimp only [z]
     rw [map_sub, map_add, S.precomplexOrientedChainEquivOrdered_orientedTupleChain,
       S.precomplexOrientedChainEquivOrdered_orientedTupleChain,
-      S.precomplexOrientedChainEquivOrdered_orientedTupleChain, Finsupp.sub_apply,
-      Finsupp.add_apply]
+      S.precomplexOrientedChainEquivOrdered_orientedTupleChain, sub_apply,
+      add_apply]
     have htc : ∀ (a b : Fin 3) (hab : a < b) (h : ({a, b} : Finset (Fin 3)) ∈ S),
         TauCeti.OrderedSimplicialChain.tupleChain (K := S) ℤ ![a, b] =
           Finsupp.single ⟨⟨{a, b}, h⟩, Finset.card_pair hab.ne⟩ 1 := by
@@ -1415,30 +1429,30 @@ theorem nontrivial_orientedHomology_hollowTriangle_fin_three_one :
       let c : S.RealizationCell 1 := ⟨⟨{a, b}, h⟩, Finset.card_pair hab.ne⟩
       have hstrict : StrictMono ![a, b] := Fin.strictMono_iff_lt_succ.mpr fun i ↦ by
         fin_cases i; exact hab
-      have hmem_c : ∀ i, ![a, b] i ∈ c.1.1 := fun i ↦ by fin_cases i <;> simp [c]
-      have hsort : ![a, b] = c.1.1.orderEmbOfFin c.2 :=
-        Finset.orderEmbOfFin_unique c.2 hmem_c hstrict
-      have hvemb : (c.vertexEmbedding : Fin 2 → Fin 3) = c.1.1.orderEmbOfFin c.2 :=
-        Finset.orderEmbOfFin_unique c.2 c.vertexEmbedding_mem c.strictMono_vertexEmbedding
+      have hmem_c : ∀ i, ![a, b] i ∈ c.val.val := fun i ↦ by fin_cases i <;> simp [c]
+      have hsort : ![a, b] = c.val.val.orderEmbOfFin c.property :=
+        Finset.orderEmbOfFin_unique c.property hmem_c hstrict
+      have hvemb : (c.vertexEmbedding : Fin 2 → Fin 3) = c.val.val.orderEmbOfFin c.property :=
+        Finset.orderEmbOfFin_unique c.property c.vertexEmbedding_mem c.strictMono_vertexEmbedding
       rw [hsort.trans hvemb.symm, TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding]
     rw [htc 0 1 (by decide) (hmem (by decide)), htc 1 2 (by decide) (hmem (by decide)),
       htc 0 2 (by decide) (hmem (by decide))]
     have hne1 : c12 ≠ c01 := by
       intro h
-      have hset : c12.1.1 = c01.1.1 := congrArg (fun d : S.RealizationCell 1 ↦ d.1.1) h
-      have h2 : (2 : Fin 3) ∈ c01.1.1 :=
+      have hset : c12.val.val = c01.val.val := congrArg (fun d : S.RealizationCell 1 ↦ d.val.val) h
+      have h2 : (2 : Fin 3) ∈ c01.val.val :=
         hset ▸ (by decide : (2 : Fin 3) ∈ ({1, 2} : Finset (Fin 3)))
       exact (by decide : ¬ (2 : Fin 3) ∈ ({0, 1} : Finset (Fin 3))) h2
     have hne2 : c02 ≠ c01 := by
       intro h
-      have hset : c02.1.1 = c01.1.1 := congrArg (fun d : S.RealizationCell 1 ↦ d.1.1) h
-      have h2 : (2 : Fin 3) ∈ c01.1.1 :=
+      have hset : c02.val.val = c01.val.val := congrArg (fun d : S.RealizationCell 1 ↦ d.val.val) h
+      have h2 : (2 : Fin 3) ∈ c01.val.val :=
         hset ▸ (by decide : (2 : Fin 3) ∈ ({0, 2} : Finset (Fin 3)))
       exact (by decide : ¬ (2 : Fin 3) ∈ ({0, 1} : Finset (Fin 3))) h2
     change Finsupp.single c01 (1 : ℤ) c01 + Finsupp.single c12 1 c01 -
       Finsupp.single c02 1 c01 = 1
     simp [hne1, hne2]
-  rw [hez, Finsupp.zero_apply] at h01; exact zero_ne_one h01
+  rw [hez, zero_apply] at h01; exact zero_ne_one h01
 
 end FinThreeWitnesses
 end PreAbstractSimplicialComplex

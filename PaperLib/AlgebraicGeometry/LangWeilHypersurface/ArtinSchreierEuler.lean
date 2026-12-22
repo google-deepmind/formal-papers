@@ -362,12 +362,12 @@ private lemma sum_fibre_artinSchreier {K E : Type*} [Field K] [Field E]
             add_right_inj] at hc
           exact (algebraMap (ZMod p) P.ResidueField).injective hc)
         hprod
-      have hdeg_e : ∀ t : ZMod p, (e t).1.degree = P.degree := fun t ↦ by
-        rw [Place.degree_eq_degree_restrict_mul_relativeDegree (ZMod p) K (e t).1,
-          (e t).2, he t, natDegree_X_sub_C, mul_one]
+      have hdeg_e : ∀ t : ZMod p, (e t).val.degree = P.degree := fun t ↦ by
+        rw [Place.degree_eq_degree_restrict_mul_relativeDegree (ZMod p) K (e t).val,
+          (e t).property, he t, natDegree_X_sub_C, mul_one]
       have hsupp : (Function.support fun Q : Place (ZMod p) E ↦
           if Q.restrict (ZMod p) K = P ∧ Q.degree ∣ n then (Q.degree : ℂ) else 0) ⊆
-          (Finset.univ.image (fun t : ZMod p ↦ (e t).1) : Set (Place (ZMod p) E)) := by
+          (Finset.univ.image (fun t : ZMod p ↦ (e t).val) : Set (Place (ZMod p) E)) := by
         intro Q hQ
         simp only [Function.mem_support, ne_eq, ite_eq_right_iff, Classical.not_imp] at hQ
         rw [Finset.mem_coe, Finset.mem_image]
@@ -376,10 +376,10 @@ private lemma sum_fibre_artinSchreier {K E : Type*} [Field K] [Field E]
         Finset.sum_image (fun t₁ _ t₂ _ h ↦ e.injective (Subtype.ext h))]
       simp only [htr0, mul_zero, ↓reduceIte]
       have hsum_eq : ∑ t : ZMod p,
-          (if (e t).1.restrict (ZMod p) K = P ∧ (e t).1.degree ∣ n then ((e t).1.degree : ℂ)
+          (if (e t).val.restrict (ZMod p) K = P ∧ (e t).val.degree ∣ n then ((e t).val.degree : ℂ)
             else 0) =
           ∑ _t : ZMod p, if P.degree ∣ n then (P.degree : ℂ) else 0 :=
-        Finset.sum_congr rfl fun t _ ↦ by rw [(e t).2, hdeg_e t]; simp
+        Finset.sum_congr rfl fun t _ ↦ by rw [(e t).property, hdeg_e t]; simp
       rw [hsum_eq, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
       split_ifs <;> ring
     · -- Subcase 2b: `Tr(x_P) ≠ 0`, so `φ` is irreducible over `F_P` (single inert place).
@@ -400,8 +400,8 @@ private lemma sum_fibre_artinSchreier {K E : Type*} [Field K] [Field E]
         (ι := Unit) (γ := fun _ ↦ X ^ p - X - C xP)
         (fun _ ↦ hmonic_res) (fun _ ↦ hirr_res)
         (fun _ _ _ ↦ rfl) (by simp [hφ_res])
-      set Q₀ : Place (ZMod p) E := (e ()).1
-      have hQ₀_res : Q₀.restrict (ZMod p) K = P := (e ()).2
+      set Q₀ : Place (ZMod p) E := (e ()).val
+      have hQ₀_res : Q₀.restrict (ZMod p) K = P := (e ()).property
       have hdegQ₀ : Q₀.degree = P.degree * p := by
         rw [Place.degree_eq_degree_restrict_mul_relativeDegree (ZMod p) K Q₀, hQ₀_res, he (),
           hdeg_res]

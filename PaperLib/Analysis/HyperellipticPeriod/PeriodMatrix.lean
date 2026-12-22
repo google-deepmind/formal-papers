@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Branch-Cut Jump Formulas and Canonical Hyperelliptic Period Matrices
@@ -43,6 +44,11 @@ on separating circles, and defines the canonical hyperelliptic period matrices `
   boundary value `spiralSqrtPlus`.
 - `Hyperelliptic.spiralSqrt_outer_inner_eq`: explicit outer/inner product factorization on any
   separating circle `‖x‖ = R` with `‖r (2m+1)‖ < R < ‖r (2m+2)‖`.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,7 +307,7 @@ private lemma spiralSqrtMinus_div_spiralSqrtPlus {g : ℕ} {c : ℂ} (hc : c ≠
       (2 * Real.pi * Complex.I)) =
       ((Finset.univ.filter fun k : Fin (2 * g + 1) ↦ ‖r k‖ < ρ).card : ℕ) *
         (Real.pi * Complex.I) by ring,
-    Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+    exp_natCast_mul, Complex.exp_pi_mul_I]
 
 private lemma norm_ne_of_mem_even_Ioo {g : ℕ} {r : Fin (2 * g + 1) → ℂ} (hr : IsOrderedModuli r)
     (m : Fin g) {ρ : ℝ} (hρ : ρ ∈ Ioo ‖r ⟨2 * m.val, by omega⟩‖ ‖r ⟨2 * m.val + 1, by omega⟩‖) :

@@ -28,6 +28,11 @@ asymptotic integration theorems.
   `Asymptotics.IsSlowlyVarying.isEquivalent_setIntegral_Ioi_rpow_mul`,
   `Asymptotics.IsSlowlyVarying.isEquivalent_sum_Icc_rpow_mul`: Karamata's direct ($\alpha > -1$),
   tail ($\alpha < -1$), and discrete power-sum ($\beta > -1$) theorems.
+
+## References
+
+* Azam Imomov, *On conditioned limit structure of the Markov branching process without finite
+  second moment*, arXiv:2201.01941 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

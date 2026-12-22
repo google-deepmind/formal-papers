@@ -29,6 +29,12 @@ and the Riemann–Liouville fractional derivative of `t ↦ f t - f a` on real B
   equivalence for $C^1([a, t])$ functions.
 * `MeasureTheory.hasDerivAt_riemannLiouvilleIntegral_sub_eq_marchaudCaputoDeriv`: Fubini–FTC
   Riemann–Liouville bridge on Hölder functions.
+
+## References
+
+* Pauliina Ilmonen, Milla Laurikkala, Enrica Pirozzi, Luigia Caputo, Lauri Viitasaari,
+  *Parameter estimation in generalized fractional neuronal models*, arXiv:2606.09328 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -48,6 +48,12 @@ principles for `valueFn`, existence and uniqueness of `optValueFn` and determini
   `ProbabilityTheory.CountableMDP.exists_isOptimalPolicy_nat`,
   `ProbabilityTheory.CountableMDP.exists_isAdmissiblePolicy_not_isOptimalPolicy_nat`: embedding of
   finite-state MDPs and concrete positive/negative witnesses on `ℕ`.
+
+## References
+
+* Tobias Joosten, Karl-Heinz Küfer, *Hidden Symmetries and Model Reduction in Markov Decision
+  Processes: Explained and Applied to the Multi-period Newsvendor Problem*, arXiv:2209.10295
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,19 +182,21 @@ lemma abs_bellmanActionVal_le {γ : ℝ} (hγ₀ : 0 ≤ γ) {v : S → ℝ} {B 
 /-- Stationary policy Bellman operator $T^\pi$ averaging `bellmanActionVal` over admissible
 actions with respect to $\pi(\cdot \mid s)$. -/
 def policyBellmanOp (γ : ℝ) (π : S → PMF A) (v : S → ℝ) : S → ℝ :=
-  fun s ↦ ∑ a ∈ (M.admissible s).attach, (π s a.1).toReal * M.bellmanActionVal γ v s a.1 a.2
+  fun s ↦ ∑ a ∈ (M.admissible s).attach,
+      (π s a.val).toReal * M.bellmanActionVal γ v s a.val a.property
 
 /-- Definitional unfolding of `CountableMDP.policyBellmanOp`. -/
 lemma policyBellmanOp_def (γ : ℝ) (π : S → PMF A) (v : S → ℝ) :
     M.policyBellmanOp γ π v =
       fun s ↦ ∑ a ∈ (M.admissible s).attach,
-        (π s a.1).toReal * M.bellmanActionVal γ v s a.1 a.2 := by rfl
+        (π s a.val).toReal * M.bellmanActionVal γ v s a.val a.property := by rfl
 
 /-- Pointwise evaluation formula for `CountableMDP.policyBellmanOp`. -/
 @[simp, grind =]
 lemma policyBellmanOp_apply (γ : ℝ) (π : S → PMF A) (v : S → ℝ) (s : S) :
     M.policyBellmanOp γ π v s =
-      ∑ a ∈ (M.admissible s).attach, (π s a.1).toReal * M.bellmanActionVal γ v s a.1 a.2 := by
+      ∑ a ∈ (M.admissible s).attach,
+          (π s a.val).toReal * M.bellmanActionVal γ v s a.val a.property := by
   rfl
 
 /-- Evaluation of `policyBellmanOp` at an admissible deterministic policy. -/
@@ -199,7 +207,7 @@ lemma policyBellmanOp_deterministicPolicy (γ : ℝ) {d : S → A} (hd : ∀ s, 
   classical
   rw [policyBellmanOp_apply]
   refine (Finset.sum_eq_single ⟨d s, hd s⟩ (fun a _ hne ↦ ?_) (fun hnot ↦ ?_)).trans ?_
-  · have hne' : a.1 ≠ d s := fun h ↦ hne (Subtype.ext h)
+  · have hne' : a.val ≠ d s := fun h ↦ hne (Subtype.ext h)
     simp [deterministicPolicy_apply, PMF.pure_apply, hne']
   · exact absurd (Finset.mem_attach _ _) hnot
   · simp [deterministicPolicy_apply, PMF.pure_apply]
@@ -210,7 +218,7 @@ lemma policyBellmanOp_mono {γ : ℝ} (hγ₀ : 0 ≤ γ) (π : S → PMF A) {v 
     M.policyBellmanOp γ π v ≤ M.policyBellmanOp γ π w := fun s ↦
   Finset.sum_le_sum fun a _ ↦
     mul_le_mul_of_nonneg_left
-      (M.bellmanActionVal_mono hγ₀ hv hw hvw s a.1 a.2) ENNReal.toReal_nonneg
+      (M.bellmanActionVal_mono hγ₀ hv hw hvw s a.val a.property) ENNReal.toReal_nonneg
 
 /-- Constant-shift equivariance $T^\pi(v + c\,\mathbf{1}_S) = T^\pi v + \gamma c\,\mathbf{1}_S$
 for an admissible policy $\pi$ and bounded $v$. -/
@@ -227,14 +235,17 @@ private lemma abs_policyBellmanOp_le_abs (γ : ℝ) {π : S → PMF A} (hπ : M.
     {v : S → ℝ} {B : ℝ} (hv : ∀ s', |v s'| ≤ B) (s : S) :
     |M.policyBellmanOp γ π v s| ≤ M.rewardBound + |γ| * B := by
   rw [policyBellmanOp_apply]
-  calc |∑ a ∈ (M.admissible s).attach, (π s a.1).toReal * M.bellmanActionVal γ v s a.1 a.2|
+  calc |∑ a ∈ (M.admissible s).attach,
+      (π s a.val).toReal * M.bellmanActionVal γ v s a.val a.property|
       ≤ ∑ a ∈ (M.admissible s).attach,
-          |(π s a.1).toReal * M.bellmanActionVal γ v s a.1 a.2| := Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ a ∈ (M.admissible s).attach, (π s a.1).toReal * |M.bellmanActionVal γ v s a.1 a.2| :=
+          |(π s a.val).toReal * M.bellmanActionVal γ v s a.val a.property| :=
+              Finset.abs_sum_le_sum_abs _ _
+    _ = ∑ a ∈ (M.admissible s).attach,
+        (π s a.val).toReal * |M.bellmanActionVal γ v s a.val a.property| :=
         Finset.sum_congr rfl fun a _ ↦ by rw [abs_mul, abs_of_nonneg ENNReal.toReal_nonneg]
-    _ ≤ ∑ a ∈ (M.admissible s).attach, (π s a.1).toReal * (M.rewardBound + |γ| * B) :=
+    _ ≤ ∑ a ∈ (M.admissible s).attach, (π s a.val).toReal * (M.rewardBound + |γ| * B) :=
         Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_left
-          (M.abs_bellmanActionVal_le_abs γ hv s a.1 a.2) ENNReal.toReal_nonneg
+          (M.abs_bellmanActionVal_le_abs γ hv s a.val a.property) ENNReal.toReal_nonneg
     _ = M.rewardBound + |γ| * B := by
         rw [← Finset.sum_mul, Finset.sum_attach (M.admissible s) fun a ↦ (π s a).toReal,
           hπ.sum_toReal_eq_one s, one_mul]
@@ -250,43 +261,44 @@ lemma abs_policyBellmanOp_le {γ : ℝ} (hγ₀ : 0 ≤ γ) {π : S → PMF A} (
 + \gamma \sum_{s'} p(s' \mid s, a)\, v(s')\bigr)$. -/
 def optBellmanOp (γ : ℝ) (v : S → ℝ) : S → ℝ :=
   fun s ↦ (M.admissible s).attach.sup' (Finset.attach_nonempty_iff.mpr (M.admissible_nonempty s))
-    fun a ↦ M.bellmanActionVal γ v s a.1 a.2
+    fun a ↦ M.bellmanActionVal γ v s a.val a.property
 
 /-- Definitional unfolding of `CountableMDP.optBellmanOp`. -/
 lemma optBellmanOp_def (γ : ℝ) (v : S → ℝ) :
     M.optBellmanOp γ v = fun s ↦ (M.admissible s).attach.sup'
       (Finset.attach_nonempty_iff.mpr (M.admissible_nonempty s))
-      fun a ↦ M.bellmanActionVal γ v s a.1 a.2 := by rfl
+      fun a ↦ M.bellmanActionVal γ v s a.val a.property := by rfl
 
 /-- Pointwise evaluation formula for `CountableMDP.optBellmanOp`. -/
 @[simp, grind =]
 lemma optBellmanOp_apply (γ : ℝ) (v : S → ℝ) (s : S) :
     M.optBellmanOp γ v s =
       (M.admissible s).attach.sup' (Finset.attach_nonempty_iff.mpr (M.admissible_nonempty s))
-        fun a ↦ M.bellmanActionVal γ v s a.1 a.2 := by rfl
+        fun a ↦ M.bellmanActionVal γ v s a.val a.property := by rfl
 
 /-- Every admissible state--action Bellman value is at most `optBellmanOp`. -/
 lemma bellmanActionVal_le_optBellmanOp (γ : ℝ) (v : S → ℝ) (s : S) (a : A)
     (ha : a ∈ M.admissible s) :
     M.bellmanActionVal γ v s a ha ≤ M.optBellmanOp γ v s :=
-  Finset.le_sup' (fun b : {a // a ∈ M.admissible s} ↦ M.bellmanActionVal γ v s b.1 b.2)
+  Finset.le_sup' (fun b : {a // a ∈ M.admissible s} ↦ M.bellmanActionVal γ v s b.val b.property)
     (Finset.mem_attach (M.admissible s) ⟨a, ha⟩)
 
 /-- Pointwise upper-bound characterization of `optBellmanOp`. -/
 lemma optBellmanOp_le_iff (γ : ℝ) (v w : S → ℝ) :
     M.optBellmanOp γ v ≤ w ↔ ∀ s a (ha : a ∈ M.admissible s), M.bellmanActionVal γ v s a ha ≤ w s :=
   ⟨fun h s a ha ↦ (M.bellmanActionVal_le_optBellmanOp γ v s a ha).trans (h s),
-    fun h s ↦ Finset.sup'_le _ _ fun a _ ↦ h s a.1 a.2⟩
+    fun h s ↦ Finset.sup'_le _ _ fun a _ ↦ h s a.val a.property⟩
 
 /-- For every admissible policy $\pi$, $T^\pi v \le T^* v$. -/
 lemma policyBellmanOp_le_optBellmanOp (γ : ℝ) {π : S → PMF A} (hπ : M.IsAdmissiblePolicy π)
     (v : S → ℝ) : M.policyBellmanOp γ π v ≤ M.optBellmanOp γ v := fun s ↦ by
   calc M.policyBellmanOp γ π v s
-      = ∑ a ∈ (M.admissible s).attach, (π s a.1).toReal * M.bellmanActionVal γ v s a.1 a.2 :=
+      = ∑ a ∈ (M.admissible s).attach,
+          (π s a.val).toReal * M.bellmanActionVal γ v s a.val a.property :=
         M.policyBellmanOp_apply γ π v s
-    _ ≤ ∑ a ∈ (M.admissible s).attach, (π s a.1).toReal * M.optBellmanOp γ v s :=
+    _ ≤ ∑ a ∈ (M.admissible s).attach, (π s a.val).toReal * M.optBellmanOp γ v s :=
         Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_left
-          (M.bellmanActionVal_le_optBellmanOp γ v s a.1 a.2) ENNReal.toReal_nonneg
+          (M.bellmanActionVal_le_optBellmanOp γ v s a.val a.property) ENNReal.toReal_nonneg
     _ = M.optBellmanOp γ v s := by
         rw [← Finset.sum_mul, Finset.sum_attach (M.admissible s) fun a ↦ (π s a).toReal,
           hπ.sum_toReal_eq_one s, one_mul]
@@ -295,8 +307,8 @@ lemma policyBellmanOp_le_optBellmanOp (γ : ℝ) {π : S → PMF A} (hπ : M.IsA
 lemma optBellmanOp_mono {γ : ℝ} (hγ₀ : 0 ≤ γ) {v w : S → ℝ} (hv : Memℓp v ∞) (hw : Memℓp w ∞)
     (hvw : v ≤ w) : M.optBellmanOp γ v ≤ M.optBellmanOp γ w := fun s ↦
   Finset.sup'_le _ _ fun a _ ↦
-    (M.bellmanActionVal_mono hγ₀ hv hw hvw s a.1 a.2).trans
-      (M.bellmanActionVal_le_optBellmanOp γ w s a.1 a.2)
+    (M.bellmanActionVal_mono hγ₀ hv hw hvw s a.val a.property).trans
+      (M.bellmanActionVal_le_optBellmanOp γ w s a.val a.property)
 
 /-- Constant-shift equivariance $T^*(v + c\,\mathbf{1}_S) = T^* v + \gamma c\,\mathbf{1}_S$
 for bounded $v$. -/
@@ -307,21 +319,21 @@ lemma optBellmanOp_add_const (γ : ℝ) {v : S → ℝ} (hv : Memℓp v ∞) (c 
   apply le_antisymm
   · refine Finset.sup'_le _ _ fun a _ ↦ ?_
     rw [M.bellmanActionVal_add_const γ hv c, Pi.add_apply, Function.const_apply]
-    linarith [M.bellmanActionVal_le_optBellmanOp γ v s a.1 a.2]
+    linarith [M.bellmanActionVal_le_optBellmanOp γ v s a.val a.property]
   · obtain ⟨a, -, ha⟩ := Finset.exists_mem_eq_sup'
       (Finset.attach_nonempty_iff.mpr (M.admissible_nonempty s))
-      fun b ↦ M.bellmanActionVal γ v s b.1 b.2
+      fun b ↦ M.bellmanActionVal γ v s b.val b.property
     rw [Pi.add_apply, Function.const_apply, optBellmanOp_apply, ha,
       ← M.bellmanActionVal_add_const γ hv c]
-    exact M.bellmanActionVal_le_optBellmanOp γ (v + Function.const S c) s a.1 a.2
+    exact M.bellmanActionVal_le_optBellmanOp γ (v + Function.const S c) s a.val a.property
 
 private lemma abs_optBellmanOp_le_abs (γ : ℝ) {v : S → ℝ} {B : ℝ} (hv : ∀ s', |v s'| ≤ B)
     (s : S) : |M.optBellmanOp γ v s| ≤ M.rewardBound + |γ| * B := by
   obtain ⟨a, -, ha⟩ := Finset.exists_mem_eq_sup'
     (Finset.attach_nonempty_iff.mpr (M.admissible_nonempty s))
-    fun b ↦ M.bellmanActionVal γ v s b.1 b.2
+    fun b ↦ M.bellmanActionVal γ v s b.val b.property
   rw [optBellmanOp_apply, ha]
-  exact M.abs_bellmanActionVal_le_abs γ hv s a.1 a.2
+  exact M.abs_bellmanActionVal_le_abs γ hv s a.val a.property
 
 /-- Uniform bound on `optBellmanOp` when $\gamma \ge 0$ and $|v(s')| \le B$ everywhere. -/
 lemma abs_optBellmanOp_le {γ : ℝ} (hγ₀ : 0 ≤ γ) {v : S → ℝ} {B : ℝ} (hv : ∀ s', |v s'| ≤ B)
@@ -403,7 +415,7 @@ private lemma norm_lpOp_sub_le_of_mono_add_const {T : (S → ℝ) → (S → ℝ
   refine lp.norm_le_of_forall_le (mul_nonneg hγ₀ (norm_nonneg (x - y))) fun s ↦ ?_
   have hc : Memℓp (Function.const S ‖x - y‖) ∞ := memℓp_infty_const ‖x - y‖
   have hbound : ∀ s' : S, |x s' - y s'| ≤ ‖x - y‖ := fun s' ↦ by
-    simpa only [Real.norm_eq_abs, lp.coeFn_sub, Pi.sub_apply] using
+    simpa only [Real.norm_eq_abs, FunLike.coe_sub, Pi.sub_apply] using
       lp.norm_apply_le_norm ENNReal.top_ne_zero (x - y) s'
   have hxy : (x : S → ℝ) ≤ (y : S → ℝ) + Function.const S ‖x - y‖ := fun s' ↦ by
     rw [Pi.add_apply, Function.const_apply]; linarith [(abs_le.mp (hbound s')).2]
@@ -413,7 +425,7 @@ private lemma norm_lpOp_sub_le_of_mono_add_const {T : (S → ℝ) → (S → ℝ
   have hlo := hmono (lp.memℓp y) ((lp.memℓp x).add hc) hyx s
   rw [hshift (lp.memℓp y), Pi.add_apply, Function.const_apply] at hup
   rw [hshift (lp.memℓp x), Pi.add_apply, Function.const_apply] at hlo
-  rw [Real.norm_eq_abs, lp.coeFn_sub, Pi.sub_apply, hTlp x s, hTlp y s]
+  rw [Real.norm_eq_abs, FunLike.coe_sub, Pi.sub_apply, hTlp x s, hTlp y s]
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 /-- Supremum-norm Lipschitz bound $\|T^\pi x - T^\pi y\|_\infty \le \gamma \|x - y\|_\infty$. -/
@@ -429,7 +441,7 @@ on $\ell^\infty(S)$. -/
 theorem contractingWith_policyBellmanOpLp {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {π : S → PMF A}
     (hπ : M.IsAdmissiblePolicy π) :
     ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) (M.policyBellmanOpLp γ hπ) := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_coe.mp hγ₁, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
   change dist (M.policyBellmanOpLp γ hπ x) (M.policyBellmanOpLp γ hπ y) ≤ γ * dist x y
   simpa only [dist_eq_norm] using M.norm_policyBellmanOpLp_sub_le hγ₀ hπ x y
 
@@ -443,7 +455,7 @@ theorem norm_optBellmanOpLp_sub_le {γ : ℝ} (hγ₀ : 0 ≤ γ) (x y : lp (fun
 /-- For $\gamma \in [0, 1)$, `optBellmanOpLp` is a $\gamma$-contraction on $\ell^\infty(S)$. -/
 theorem contractingWith_optBellmanOpLp {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) (M.optBellmanOpLp γ) := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_coe.mp hγ₁, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
   change dist (M.optBellmanOpLp γ x) (M.optBellmanOpLp γ y) ≤ γ * dist x y
   simpa only [dist_eq_norm] using M.norm_optBellmanOpLp_sub_le hγ₀ x y
 
@@ -609,19 +621,19 @@ lemma optBellmanOp_bellmanOptValue {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ <
 at each state $s \in S$. -/
 def greedySelector (γ : ℝ) (v : S → ℝ) (s : S) : A :=
   (Finset.exists_mem_eq_sup' (Finset.attach_nonempty_iff.mpr (M.admissible_nonempty s))
-    fun a ↦ M.bellmanActionVal γ v s a.1 a.2).choose.1
+    fun a ↦ M.bellmanActionVal γ v s a.val a.property).choose.val
 
 /-- Definitional unfolding of `CountableMDP.greedySelector`. -/
 lemma greedySelector_def (γ : ℝ) (v : S → ℝ) (s : S) :
     M.greedySelector γ v s =
       (Finset.exists_mem_eq_sup' (Finset.attach_nonempty_iff.mpr (M.admissible_nonempty s))
-        fun a ↦ M.bellmanActionVal γ v s a.1 a.2).choose.1 := by rfl
+        fun a ↦ M.bellmanActionVal γ v s a.val a.property).choose.val := by rfl
 
 /-- The action chosen by `greedySelector` at state `s` belongs to `M.admissible s`. -/
 lemma greedySelector_mem_admissible (γ : ℝ) (v : S → ℝ) (s : S) :
     M.greedySelector γ v s ∈ M.admissible s :=
   (Finset.exists_mem_eq_sup' (Finset.attach_nonempty_iff.mpr (M.admissible_nonempty s))
-    fun a ↦ M.bellmanActionVal γ v s a.1 a.2).choose.2
+    fun a ↦ M.bellmanActionVal γ v s a.val a.property).choose.property
 
 /-- Evaluating `bellmanActionVal` at `M.greedySelector γ v s` attains `M.optBellmanOp γ v s`. -/
 @[simp, grind =]
@@ -629,7 +641,7 @@ lemma bellmanActionVal_greedySelector (γ : ℝ) (v : S → ℝ) (s : S) :
     M.bellmanActionVal γ v s (M.greedySelector γ v s)
       (M.greedySelector_mem_admissible γ v s) = M.optBellmanOp γ v s :=
   (Finset.exists_mem_eq_sup' (Finset.attach_nonempty_iff.mpr (M.admissible_nonempty s))
-    fun a ↦ M.bellmanActionVal γ v s a.1 a.2).choose_spec.2.symm
+    fun a ↦ M.bellmanActionVal γ v s a.val a.property).choose_spec.2.symm
 
 /-- `M.greedySelector γ v` is a greedy policy with respect to `v`. -/
 theorem isGreedyPolicy_greedySelector (γ : ℝ) (v : S → ℝ) :
@@ -672,11 +684,11 @@ theorem optValueFn_eq_bellmanOptValue {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : �
   have hval := M.valueFn_greedySelector_bellmanOptValue hγ₀ hγ₁
   have hne :
       (Set.range fun π : {π : S → PMF A // M.IsAdmissiblePolicy π} ↦
-        M.valueFn γ π.1 s).Nonempty :=
+        M.valueFn γ π.val s).Nonempty :=
     ⟨M.valueFn γ (deterministicPolicy dStar) s, ⟨⟨deterministicPolicy dStar, hdStar⟩, rfl⟩⟩
   have hbdd :
       BddAbove (Set.range fun π : {π : S → PMF A // M.IsAdmissiblePolicy π} ↦
-        M.valueFn γ π.1 s) :=
+        M.valueFn γ π.val s) :=
     ⟨M.bellmanOptValue hγ₀ hγ₁ s, by
       rintro _ ⟨⟨π, hπ⟩, rfl⟩; exact M.valueFn_le_bellmanOptValue hγ₀ hγ₁ hπ s⟩
   rw [optValueFn_def]

@@ -35,6 +35,11 @@ theorem on `TauCeti.UniformHypergraph`:
   `TauCeti.UniformHypergraph.four_le_nibbleStepDev`,
   `TauCeti.UniformHypergraph.exists_wastefulColoring_step`,
   `TauCeti.UniformHypergraph.card_vertBall_fanoHypergraph_singleton`.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,8 +120,8 @@ theorem card_vertBall_le [Fintype V] [Nonempty V] {H : UniformHypergraph k V} {�
 /-- Vertex support of a single coordinate `c : NibbleCoord H L`. -/
 def coordVerts {H : UniformHypergraph k V} {L : Finset V → Finset ℕ} :
     NibbleCoord H L → Finset V
-  | Sum.inl h => h.1
-  | Sum.inr (Sum.inl p) => p.1.1
+  | Sum.inl h => h.val
+  | Sum.inr (Sum.inl p) => p.1.val
   | Sum.inr (Sum.inr p) => {p.1}
 
 /-- Finite coordinate footprint `{c | ¬ Disjoint (coordVerts c) W}` associated to `W : Finset V`. -/

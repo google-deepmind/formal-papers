@@ -33,6 +33,12 @@ terminal flows (`TauCeti.Assignment`, `TauCeti.ExcessFlow`, `TauCeti.BoundedFlow
   `TauCeti.BoundedFlow.isComplementarySlack_update_walkAssignment`,
   `TauCeti.BoundedFlow.exists_shortest_augmenting_path_potential`,
   `TauCeti.BoundedFlow.slope_mono_of_isMinCost`, `TauCeti.Flow.slope_mono_of_isMinCost`.
+
+## References
+
+* Devansh Jalota, Karthik Gopalakrishnan, Navid Azizan, Ramesh Johari, Marco Pavone, *Online
+  Learning for Traffic Routing under Unknown Preferences*, arXiv:2203.17150 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -44,82 +50,16 @@ universe u v w z
 
 section PositiveWalk
 variable {V : Type u} {Q : V → V → Type v} {K : Type w} {L : Type z}
-/-- Prefunctor embedding `PositiveHom cap` into `Q`. -/
-def PositiveHom.incl [Zero K] [LT K] (cap : Assignment Q K) :
-    @Prefunctor V ⟨PositiveHom cap⟩ V ⟨Q⟩ := @Prefunctor.mk V ⟨PositiveHom cap⟩ V ⟨Q⟩ id Subtype.val
-
-/-- Underlying ambient walk in `Q` of a walk in `PositiveHom cap`. -/
-def ArrowWalk.coePositive [Zero K] [LT K] {cap : Assignment Q K} {s t : V}
-    (p : ArrowWalk (PositiveHom cap) s t) : ArrowWalk Q s t :=
-  @Prefunctor.mapPath V ⟨PositiveHom cap⟩ V ⟨Q⟩ (PositiveHom.incl cap) s t p
-section CoePositive
-variable [Zero K] [LT K] {cap : Assignment Q K}
-/-- Coercing the empty walk in `PositiveHom cap` gives the empty walk in `Q`. -/
-@[simp, grind =] theorem ArrowWalk.coePositive_nil (s : V) :
-    ArrowWalk.coePositive (ArrowWalk.nil s : ArrowWalk (PositiveHom cap) s s) = ArrowWalk.nil s :=
-  rfl
-
-/-- Coercing `p.cons e` in `PositiveHom cap` extends `p.coePositive` by `e.1`. -/
-@[simp, grind =] theorem ArrowWalk.coePositive_cons {s w t : V}
-    (p : ArrowWalk (PositiveHom cap) s w) (e : PositiveHom cap w t) :
-    ArrowWalk.coePositive (p.cons e) = (ArrowWalk.coePositive p).cons e.1 := rfl
-
-/-- Every arrow traversed by `p.coePositive` has strictly positive value under `cap`. -/
-theorem ArrowWalk.pos_of_mem_arrows_coePositive {s t : V} (p : ArrowWalk (PositiveHom cap) s t) :
-    ∀ a ∈ p.coePositive.arrows, 0 < cap a.2.2 := by
+private lemma walkCost_mapPath_incl [Zero K] [LT K] [AddCommMonoid L] {cap : Assignment Q K}
+    (c : Assignment Q L) {s t : V} (p : ArrowWalk (PositiveHom cap) s t) :
+    walkCost c (@Prefunctor.mapPath V ⟨PositiveHom cap⟩ V ⟨Q⟩ (PositiveHom.incl cap) s t p) =
+      walkCost (fun _ _ e ↦ c e.val) p := by
   induction p with
   | nil => simp
   | cons p e ih =>
-    intro a ha; change a ∈ (ArrowWalk.cons (ArrowWalk.coePositive p) e.1).arrows at ha
-    rw [ArrowWalk.arrows_cons, List.mem_append, List.mem_singleton] at ha
-    exact ha.elim (ih a) fun h ↦ h ▸ e.2
-
-/-- Every walk in `Q` with `0 < cap` on all traversed arrows lifts to `PositiveHom cap`. -/
-theorem ArrowWalk.exists_coePositive_eq {s t : V} (p : ArrowWalk Q s t)
-    (hp : ∀ a ∈ p.arrows, 0 < cap a.2.2) : ∃ q : ArrowWalk (PositiveHom cap) s t,
-      q.coePositive = p := by
-  induction p with
-  | nil => exact ⟨ArrowWalk.nil s, rfl⟩
-  | cons p e ih =>
-    change ∀ a ∈ (ArrowWalk.cons p e).arrows, 0 < cap a.2.2 at hp
-    simp only [ArrowWalk.arrows_cons, List.mem_append, List.mem_singleton] at hp
-    obtain ⟨q, rfl⟩ := ih fun a ha ↦ hp a (.inl ha); exact ⟨q.cons ⟨e, hp _ (.inr rfl)⟩, rfl⟩
-
-/-- Coercing a positive-capacity walk to `Q` preserves its vertex list. -/
-@[simp, grind =] theorem ArrowWalk.vertices_coePositive {s t : V}
-    (p : ArrowWalk (PositiveHom cap) s t) : p.coePositive.vertices = p.vertices :=
-  ArrowWalk.vertices_mapPath_of_obj_eq_id (PositiveHom.incl cap) rfl p
-
-/-- Coercing a positive-capacity walk to `Q` preserves its length. -/
-@[simp, grind =] theorem ArrowWalk.length_coePositive {s t : V}
-    (p : ArrowWalk (PositiveHom cap) s t) : p.coePositive.length = p.length := by
-  induction p with
-  | nil => rfl
-  | cons p e ih =>
-    change ArrowWalk.length (ArrowWalk.cons (ArrowWalk.coePositive p) e.1) =
-      ArrowWalk.length (ArrowWalk.cons p e); exact congrArg (· + 1) ih
-
-/-- A positive-capacity walk is a simple path iff its ambient walk in `Q` is a simple path. -/
-@[simp, grind =] theorem ArrowWalk.isPath_coePositive_iff {s t : V}
-    (p : ArrowWalk (PositiveHom cap) s t) : p.coePositive.IsPath ↔ p.IsPath := by
-  rw [ArrowWalk.isPath_def, ArrowWalk.isPath_def, ArrowWalk.vertices_coePositive]
-
-/-- A closed positive-capacity walk is a simple cycle iff its ambient walk in `Q` is a cycle. -/
-@[simp, grind =] theorem ArrowWalk.isCycle_coePositive_iff {s : V}
-    (p : ArrowWalk (PositiveHom cap) s s) : p.coePositive.IsCycle ↔ p.IsCycle := by
-  rw [ArrowWalk.isCycle_def, ArrowWalk.isCycle_def, ArrowWalk.length_coePositive,
-    ArrowWalk.vertices_coePositive]
-
-/-- The walk cost of `p.coePositive` equals the walk cost of `p` under the restricted cost. -/
-@[simp, grind =] theorem walkCost_coePositive [AddCommMonoid L] (c : Assignment Q L) {s t : V}
-    (p : ArrowWalk (PositiveHom cap) s t) :
-    walkCost c p.coePositive = walkCost (fun _ _ e ↦ c e.1) p := by
-  induction p with
-  | nil => simp
-  | cons p e ih =>
-    change walkCost c (ArrowWalk.cons (ArrowWalk.coePositive p) e.1) =
-      walkCost (fun _ _ e ↦ c e.1) (ArrowWalk.cons p e); rw [walkCost_cons, walkCost_cons, ih]
-end CoePositive
+    change walkCost c (ArrowWalk.cons _ e.val) =
+      walkCost (fun _ _ e ↦ c e.val) (ArrowWalk.cons p e)
+    rw [walkCost_cons, walkCost_cons, ih]
 private lemma walkCost_eq_addWeight [AddCommMonoid L] (c : Assignment Q L) {s t : V}
     (p : ArrowWalk Q s t) : walkCost c p = @Quiver.Path.addWeight V ⟨Q⟩ L _ (@c) s t p := by
   induction p with
@@ -321,7 +261,7 @@ theorem ExcessFlow.isMinCost_iff_forall_isCycle_nonneg {lo hi : Assignment Q K} 
   · intro hcyc g
     have hr_mem := residualDifference_mem_Icc f.mem_Icc g.mem_Icc
     obtain ⟨D⟩ := nonempty_pathCycleDecomposition hr_mem.1
-    have hpaths := D.paths_eq_nil
+    have hpaths := D.paths_eq_nil_iff.mpr
       (isCirculation_residualDifference fun v ↦ by rw [f.excessAt_eq, g.excessAt_eq])
     have hr_sum : residualDifference f.val g.val =
         (D.cycles.map WeightedClosedWalk.assignment).sum :=
@@ -340,21 +280,22 @@ theorem ExcessFlow.isMinCost_iff_forall_closed_positive_walkCost_nonneg
     {lo hi : Assignment Q K} {b : V → K} {c : Assignment Q L} (f : ExcessFlow lo hi b) :
     ExcessFlow.IsMinCost c f ↔
       ∀ (v : V) (p : ArrowWalk (PositiveHom (residualCapacity lo hi f.val)) v v),
-        0 ≤ walkCost (residualCost c) p.coePositive := by
+        0 ≤ walkCost (fun _ _ a ↦ residualCost c a.val) p := by
   rw [ExcessFlow.isMinCost_iff_forall_isCycle_nonneg]
   refine ⟨fun hcyc v p ↦ ?_, fun hclosed v γ _ hpos ↦ ?_⟩
-  · rw [walkCost_coePositive]; refine walkCost_nonneg_of_forall_isCycle_nonneg (fun w γ hγ ↦ ?_) v p
-    rw [← walkCost_coePositive]
-    exact hcyc w γ.coePositive ((ArrowWalk.isCycle_coePositive_iff γ).mpr hγ)
-      (ArrowWalk.pos_of_mem_arrows_coePositive γ)
-  · obtain ⟨p, rfl⟩ := ArrowWalk.exists_coePositive_eq γ hpos; exact hclosed v p
+  · refine walkCost_nonneg_of_forall_isCycle_nonneg (fun w γ hγ ↦ ?_) v p
+    rw [← walkCost_mapPath_incl]
+    exact hcyc w _ (PositiveHom.isCycle_mapPath_incl_iff.mpr hγ)
+      fun _ ha ↦ PositiveHom.pos_of_mem_arrows_mapPath_incl γ ha
+  · obtain ⟨p, rfl⟩ := PositiveHom.exists_mapPath_incl_eq γ hpos
+    rw [walkCost_mapPath_incl]; exact hclosed v p
 
 /-- **Klein's Negative-Cost Residual Cycle Optimality Theorem (`List.TFAE`).** -/
 theorem ExcessFlow.klein_isMinCost_tfae {lo hi : Assignment Q K} {b : V → K}
     (c : Assignment Q L) (f : ExcessFlow lo hi b) :
     [ExcessFlow.IsMinCost c f,
      ∀ v (p : ArrowWalk (PositiveHom (residualCapacity lo hi f.val)) v v),
-       0 ≤ walkCost (residualCost c) p.coePositive,
+       0 ≤ walkCost (fun _ _ a ↦ residualCost c a.val) p,
      ∀ v (γ : ArrowWalk (ResidualHom Q) v v), γ.IsCycle →
        (∀ a ∈ γ.arrows, 0 < residualCapacity lo hi f.val a.2.2) →
          0 ≤ walkCost (residualCost c) γ].TFAE := by
@@ -366,7 +307,7 @@ theorem BoundedFlow.klein_isMinCost_tfae {lo hi : Assignment Q K} {s t : V}
     (c : Assignment Q L) (f : BoundedFlow lo hi s t) :
     [f.IsMinCost c,
      ∀ v (p : ArrowWalk (PositiveHom (residualCapacity lo hi f.toFun)) v v),
-       0 ≤ walkCost (residualCost c) p.coePositive,
+       0 ≤ walkCost (fun _ _ a ↦ residualCost c a.val) p,
      ∀ v (γ : ArrowWalk (ResidualHom Q) v v), γ.IsCycle →
        (∀ a ∈ γ.arrows, 0 < residualCapacity lo hi f.toFun a.2.2) →
          0 ≤ walkCost (residualCost c) γ].TFAE := by
@@ -377,7 +318,7 @@ theorem Flow.klein_isMinCost_tfae {cap : Assignment Q K} {s t : V}
     (c : Assignment Q L) (f : Flow cap s t) :
     [f.IsMinCost c,
      ∀ v (p : ArrowWalk (PositiveHom (residualCapacity 0 cap f.toFun)) v v),
-       0 ≤ walkCost (residualCost c) p.coePositive,
+       0 ≤ walkCost (fun _ _ a ↦ residualCost c a.val) p,
      ∀ v (γ : ArrowWalk (ResidualHom Q) v v), γ.IsCycle →
        (∀ a ∈ γ.arrows, 0 < residualCapacity 0 cap f.toFun a.2.2) →
          0 ≤ walkCost (residualCost c) γ].TFAE := by
@@ -526,13 +467,13 @@ theorem ExcessFlow.exists_isComplementarySlack_iff_isMinCost {lo hi : Assignment
     fun _ _ ↦ Subtype.finite
   rw [ExcessFlow.isMinCost_iff_forall_closed_positive_walkCost_nonneg]
   have hpot := exists_potential_iff_forall_closed_walkCost_nonneg
-    (Q := PositiveHom (residualCapacity lo hi f.val)) (c := fun _ _ a ↦ residualCost c a.1)
+    (Q := PositiveHom (residualCapacity lo hi f.val)) (c := fun _ _ a ↦ residualCost c a.val)
   have hlhs : (∃ π : V → L, IsComplementarySlack lo hi c f.val π) ↔
       ∃ π : V → L, ∀ ⦃x y : V⦄ (a : PositiveHom (residualCapacity lo hi f.val) x y),
-        π y - π x ≤ residualCost c a.1 :=
+        π y - π x ≤ residualCost c a.val :=
     exists_congr fun _ ↦ isComplementarySlack_iff_residual.trans
-      ⟨fun h _ _ a ↦ h a.1 a.2, fun h _ _ a ha ↦ h ⟨a, ha⟩⟩
-  exact hlhs.trans (hpot.trans (forall_congr' fun _ ↦ forall_congr' fun _ ↦ by simp))
+      ⟨fun h _ _ a ↦ h a.val a.property, fun h _ _ a ha ↦ h ⟨a, ha⟩⟩
+  exact hlhs.trans hpot
 
 /-- **Four-way Minimum-Cost Flow Optimality Equivalence (`List.TFAE`).** -/
 theorem ExcessFlow.tfae_isMinCost {lo hi : Assignment Q K} {b : V → K} (c : Assignment Q L)
@@ -653,8 +594,9 @@ private lemma finite_excessFlow_zmultiples [Fintype V] [∀ u v, Fintype (Q u v)
     (finite_Icc_inter_zmultiples hd (hlo e) (hhi e)).to_subtype
   have : Finite {f : ExcessFlow lo hi b |
       ∀ ⦃x y⦄ (e : Q x y), f.val e ∈ AddSubgroup.zmultiples d} :=
-    Finite.of_injective (fun f x y e ↦ (⟨f.1.val e, ⟨f.1.mem_Icc.1 x y e, f.1.mem_Icc.2 x y e⟩,
-      f.2 e⟩ : S x y e)) fun _ _ h ↦ Subtype.ext <| Subtype.ext <|
+    Finite.of_injective (fun f x y e ↦
+        (⟨f.val.val e, ⟨f.val.mem_Icc.1 x y e, f.val.mem_Icc.2 x y e⟩,
+      f.property e⟩ : S x y e)) fun _ _ h ↦ Subtype.ext <| Subtype.ext <|
         funext fun x ↦ funext fun y ↦ funext fun e ↦
           congrArg Subtype.val (congrFun (congrFun (congrFun h x) y) e)
   exact Set.toFinite _
@@ -760,23 +702,27 @@ theorem BoundedFlow.exists_shortest_augmenting_path_potential
     exact isComplementarySlack_iff_residual_reducedCost_nonneg.mp hπ a ha
   let qv : Quiver V := ⟨PositiveHom cap⟩
   let ft_hom : ∀ u v : V, Fintype (@Quiver.Hom V qv u v) := fun _ _ ↦ Subtype.fintype _
-  let wt : ∀ {u v : V}, @Quiver.Hom V qv u v → L := fun e ↦ w e.1
+  let wt : ∀ {u v : V}, @Quiver.Hom V qv u v → L := fun e ↦ w e.val
   obtain ⟨p₀, σ, hp₀_nd, -, hσ_feas, hp₀_wt, -, -, -, -⟩ :=
     @Quiver.IsConservativeWeight.exists_path_isFeasiblePotential_eq V qv _ ft_hom L _ _ _ wt
-      (@Quiver.isConservativeWeight_of_nonneg V qv L _ _ _ wt fun _ _ e ↦ hw e.1 e.2) s t
+      (@Quiver.isConservativeWeight_of_nonneg V qv L _ _ _ wt fun _ _ e ↦ hw e.val e.property) s t
       ((positiveReachable_iff_nonempty_arrowWalk (c := cap)).mp hreach)
-  let p : ArrowWalk (ResidualHom Q) s t := ArrowWalk.coePositive (cap := cap) p₀
-  have hp_pos : ∀ a ∈ p.arrows, 0 < cap a.2.2 := ArrowWalk.pos_of_mem_arrows_coePositive p₀
+  let p : ArrowWalk (ResidualHom Q) s t :=
+    @Prefunctor.mapPath V ⟨PositiveHom cap⟩ V ⟨ResidualHom Q⟩ (PositiveHom.incl cap) s t p₀
+  have hp_pos : ∀ a ∈ p.arrows, 0 < cap a.2.2 :=
+    fun _ ha ↦ PositiveHom.pos_of_mem_arrows_mapPath_incl p₀ ha
   have hσ_nonneg : ∀ ⦃x y : V⦄ (a : ResidualHom Q x y), 0 < cap a → 0 ≤ w.reducedCost σ a :=
     fun _ _ a ha ↦
       (@Quiver.isFeasiblePotential_iff_reducedCost_nonneg V qv L _ _ _ wt σ).mp hσ_feas ⟨a, ha⟩
   have hwalk_zero : walkCost (w.reducedCost σ) p = 0 := by
-    rw [walkCost_reducedCost, walkCost_coePositive,
-      walkCost_eq_addWeight (Q := PositiveHom cap) (fun _ _ e ↦ w e.1) p₀]
+    rw [walkCost_reducedCost, walkCost_mapPath_incl,
+      walkCost_eq_addWeight (Q := PositiveHom cap) (fun _ _ e ↦ w e.val) p₀]
     change @Quiver.Path.addWeight V qv L _ wt s t p₀ + σ s - σ t = 0; rw [hp₀_wt]; abel
-  exact ⟨p, σ, (ArrowWalk.isPath_coePositive_iff p₀).mpr ((ArrowWalk.isPath_def p₀).mpr hp₀_nd),
-    hp_pos, hσ_nonneg, (walkCost_eq_zero_iff_forall_mem_arrows_of_nonneg
-      (fun a ha ↦ hσ_nonneg a.2.2 (hp_pos a ha))).mp hwalk_zero⟩
+  have hp_path : p.IsPath := by
+    rw [ArrowWalk.isPath_def, ArrowWalk.vertices_mapPath_of_obj_eq_id _ rfl]
+    exact hp₀_nd
+  exact ⟨p, σ, hp_path, hp_pos, hσ_nonneg, (walkCost_eq_zero_iff_forall_mem_arrows_of_nonneg
+    (fun a ha ↦ hσ_nonneg a.2.2 (hp_pos a ha))).mp hwalk_zero⟩
 section SuccessiveShortest
 variable [Fintype V] [∀ u v, Fintype (Q u v)] [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup L] [LinearOrder L] [IsOrderedAddMonoid L] [Module K L] [PosSMulStrictMono K L]
@@ -905,8 +851,8 @@ noncomputable def finThreeRelayFlowOptTwo : Flow finThreeRelayCap 0 2 :=
         simp [finThreeRelayFlowOptOne, finThreeRelayFlowSuboptOne, finThreeRelayCap,
           Assignment.single_apply]⟩,
     fun _ hv0 hv2 ↦ by
-      simp [finThreeRelayFlowOptOne, finThreeRelayFlowSuboptOne, excessAt_add, hv0, hv2]⟩,
-    by simp [finThreeRelayFlowOptOne, finThreeRelayFlowSuboptOne, excessAt_add]⟩
+      simp [finThreeRelayFlowOptOne, finThreeRelayFlowSuboptOne, hv0, hv2]⟩,
+    by simp [finThreeRelayFlowOptOne, finThreeRelayFlowSuboptOne]⟩
 
 private lemma isMinCost_of_cs {f : Flow finThreeRelayCap 0 2} {π : Fin 3 → ℤ}
     (h : IsComplementarySlack 0 finThreeRelayCap finThreeRelayCost f.toFun π) :
@@ -958,7 +904,7 @@ theorem exists_nontrivial_minCostFlow_witness :
     by simp [BoundedFlow.val_def, finThreeRelayFlowOptOne],
     by simp [BoundedFlow.val_def, finThreeRelayFlowSuboptOne],
     by simp [BoundedFlow.val_def, finThreeRelayFlowOptTwo, finThreeRelayFlowOptOne,
-      finThreeRelayFlowSuboptOne, excessAt_add],
+      finThreeRelayFlowSuboptOne],
     isMinCost_of_cs (π := 0) ⟨fun x y ⟨⟩ h ↦ by fin_cases x <;> fin_cases y <;>
       simp [finThreeRelayFlowZero, Flow.zero_toFun, finThreeRelayCap, finThreeRelayCost] at h ⊢,
       fun _ _ ⟨⟩ h ↦ by simp [finThreeRelayFlowZero, Flow.zero_toFun] at h⟩,

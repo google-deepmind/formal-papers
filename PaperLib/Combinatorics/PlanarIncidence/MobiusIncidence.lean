@@ -40,6 +40,11 @@ lemma.
   `Finset.not_forall_mobiusIncidenceBound_without_nondegen`.
 - **Mudgal dyadic weight-lifting and weighted Sharir–Solomon bound**:
   `Finset.sum_dyadicShell_rpow_le`, `Finset.weightedMobiusIncidences_le_of_mobiusIncidenceBound`.
+
+## References
+
+* Yifan Jing, Akshat Mudgal, *Finding large additive and multiplicative Sidon sets in sets of
+  integers*, arXiv:2203.13174 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1035,7 +1040,7 @@ theorem weightedMobiusIncidences_le_of_mobiusIncidenceBound {C : ℝ}
     have hW₂_nn : 0 ≤ W₂ := sum_nonneg fun _ _ ↦ sq_nonneg _
     have hsup_nn : (0 : ℝ) ≤ ((H.sup w : ℕ) : ℝ) := Nat.cast_nonneg _
     positivity
-  · obtain ⟨u₀, hu₀⟩ := nonempty_iff_ne_empty.mpr hHpos
+  · obtain ⟨u₀, hu₀⟩ := ne_empty_iff_nonempty.mp hHpos
     have hu₀_H : u₀ ∈ H := (mem_filter.mp hu₀).1
     have hw₀_pos : 0 < w u₀ := (mem_filter.mp hu₀).2
     have hsup_pos : 0 < H.sup w := lt_of_lt_of_le hw₀_pos (le_sup hu₀_H)

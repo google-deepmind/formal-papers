@@ -63,6 +63,8 @@ finite simple groups, all unconditionally under standard Lean axioms (`propext`,
   2007 (originally 1968), `ISBN 978-0-8218-4342-0`.
 - D. J. S. Robinson, *A Course in the Theory of Groups*, 2nd ed., Graduate Texts in Mathematics
   **80**, Springer, 1996, `doi:10.1007/978-1-4419-8594-1`.
+* Maria Loukaki, *Groups with 5 nontrivial conjugacy classes of non self-normalizing subgroups
+  are solvable*, arXiv:2502.14480 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -151,7 +153,7 @@ private lemma nat_card_sylow_of_eq_pow_mul {G : Type*} [Group G] [Finite G] {p k
   have : Fact p.Prime := ⟨hp⟩
   have hm0 : m ≠ 0 := fun h ↦ hm (h ▸ dvd_zero p)
   rw [P.card_eq_multiplicity, hcard, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0,
-    Finsupp.coe_add, Pi.add_apply, Nat.factorization_pow_self hp,
+    FunLike.coe_add, Pi.add_apply, Nat.factorization_pow_self hp,
     Nat.factorization_eq_zero_of_not_dvd hm, add_zero]
 
 private lemma sylow_lt_normalizer_of_commGroup {G : Type*} [CommGroup G] [Finite G]

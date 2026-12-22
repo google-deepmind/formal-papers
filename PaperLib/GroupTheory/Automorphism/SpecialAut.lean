@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Perm.Sign
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
 import Mathlib.Algebra.Field.ZMod
@@ -21,17 +22,19 @@ import PaperLib.GroupTheory.Automorphism.NielsenGeneration
 /-!
 # Special Automorphism Groups of Free Groups, Finite Subgroup Embeddings, and Perfection
 
-General-rank theory of $\mathrm{SAut}(F_n)$ for $F_n = \mathrm{FreeGroup}(\mathrm{Fin}\,n)$:
+General-rank theory of $\mathrm{SAut}(F_n)$ for $F_n = \mathrm{FreeGroup}(\mathrm{Fin}\,n)$,
+built over `TauCeti`'s `FreeGroup.expSum` and elementary Nielsen automorphisms
+`TauCeti.FreeGroup.permAut`, `TauCeti.FreeGroup.invertAut`, and `TauCeti.FreeGroup.nielsenMul`:
 
 - **Abelianization and $\mathrm{SAut}(F_n)$**: `FreeGroup.abMatrix`, `FreeGroup.abGLHom`,
   `FreeGroup.specialAut`, `FreeGroup.specialAutToSL`, rank-$0/1$ triviality, rank-$2$
   compatibility with `FreeGroup.abMatrixTwo` and `FreeGroup.specialAutTwo`, and surjectivity onto
   $\mathrm{SL}_n(\mathbb{Z})$ (`FreeGroup.specialAutToSL_surjective`).
-- **Finite subgroup embeddings**: `FreeGroup.swapAut`, `FreeGroup.flipAut`,
-  `FreeGroup.signedPermSubgroup` ($B_n$), `FreeGroup.signedSpecialSubgroup` ($K_n$),
-  `FreeGroup.evenSignSubgroup`, `FreeGroup.altSubgroup` ($A_n$),
-  `FreeGroup.evenSignedPermSubgroup` ($D_n'$), `FreeGroup.symmNextHom` ($S_{n+1}$), and
-  `FreeGroup.altNextHom` ($A_{n+1}$), with exact cardinalities and properness $D_n' < K_n$.
+- **Finite subgroup embeddings**: `FreeGroup.signedPermSubgroup` ($B_n$),
+  `FreeGroup.signedSpecialSubgroup` ($K_n$), `FreeGroup.evenSignSubgroup`,
+  `FreeGroup.altSubgroup` ($A_n$), `FreeGroup.evenSignedPermSubgroup` ($D_n'$),
+  `FreeGroup.symmNextHom` ($S_{n+1}$), and `FreeGroup.altNextHom` ($A_{n+1}$), with exact
+  cardinalities and properness $D_n' < K_n$.
 - **Gersten transvections and relations**: `FreeGroup.rhoTransvection`,
   `FreeGroup.lambdaTransvection`, `FreeGroup.gerstenW`, signed-permutation conjugation, and
   Gersten's relations $(r_1)$--$(r_4)$ including mixed commutators.
@@ -39,6 +42,11 @@ General-rank theory of $\mathrm{SAut}(F_n)$ for $F_n = \mathrm{FreeGroup}(\mathr
   `FreeGroup.closure_transvections_eq_top` ($n \ge 2$),
   `FreeGroup.isPerfect_specialAut` ($n \ge 3$), `FreeGroup.not_isPerfect_specialAut_two` ($n = 2$),
   `FreeGroup.embSpecialAutSucc`, and surjective `FreeGroup.toSLModTwo`.
+
+## References
+
+* Reemon Spector, *On the Smallest Non-trivial Action of SAut(Fn) for Small n*, arXiv:2108.13152
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,32 +60,33 @@ namespace FreeGroup
 section AbelianizationGeneral
 
 /-- Abelianization matrix $\mathrm{ab}(\varphi) \in \mathrm{Mat}_n(\mathbb{Z})$ of
-$\varphi \in \mathrm{Aut}(F_n)$, with $(i, j)$-entry `expSum i (φ (of j))`. -/
-noncomputable def abMatrix {n : ℕ} (φ : MulAut (FreeGroup (Fin n))) : Matrix (Fin n) (Fin n) ℤ :=
-  fun i j ↦ expSum i (φ (of j))
+$\varphi \in \mathrm{Aut}(F_n)$, with $(i, j)$-entry `(expSum (φ (of j))).toAdd i`. -/
+def abMatrix {n : ℕ} (φ : MulAut (FreeGroup (Fin n))) : Matrix (Fin n) (Fin n) ℤ :=
+  fun i j ↦ (expSum (φ (of j))).toAdd i
 lemma abMatrix_def {n : ℕ} (φ : MulAut (FreeGroup (Fin n))) :
-    abMatrix φ = fun i j ↦ expSum i (φ (of j)) := rfl
+    abMatrix φ = fun i j ↦ (expSum (φ (of j))).toAdd i := rfl
 @[simp, grind =] lemma abMatrix_apply {n : ℕ} (φ : MulAut (FreeGroup (Fin n))) (i j : Fin n) :
-    abMatrix φ i j = expSum i (φ (of j)) := rfl
+    abMatrix φ i j = (expSum (φ (of j))).toAdd i := rfl
 theorem expSum_aut_apply {n : ℕ} (φ : MulAut (FreeGroup (Fin n))) (i : Fin n)
-    (w : FreeGroup (Fin n)) : expSum i (φ w) = ∑ j : Fin n, abMatrix φ i j * expSum j w :=
+    (w : FreeGroup (Fin n)) :
+    (expSum (φ w)).toAdd i = ∑ j : Fin n, abMatrix φ i j * (expSum w).toAdd j :=
   expSum_map_end φ.toMonoidHom i w
 @[simp, grind =] theorem abMatrix_one (n : ℕ) :
     abMatrix (1 : MulAut (FreeGroup (Fin n))) = 1 := by
-  ext i j; by_cases h : i = j; · subst h; simp
-  · simp [h, Ne.symm h]
+  ext i j
+  rw [abMatrix_apply, MulAut.one_apply, expSum_of, toAdd_ofAdd, Pi.single_apply, Matrix.one_apply]
 @[simp, grind =] theorem abMatrix_mul {n : ℕ} (φ ψ : MulAut (FreeGroup (Fin n))) :
     abMatrix (φ * ψ) = abMatrix φ * abMatrix ψ := by
   ext i j; rw [abMatrix_apply, MulAut.mul_apply, expSum_aut_apply, Matrix.mul_apply]
   exact Finset.sum_congr rfl fun _ _ ↦ rfl
 @[simp, grind =] theorem abMatrix_conj {n : ℕ} (u : FreeGroup (Fin n)) :
     abMatrix (MulAut.conj u) = 1 := by
-  ext i j; rw [abMatrix_apply, MulAut.conj_apply, expSum_conj, expSum_of]
-  by_cases h : j = i; · subst h; simp
-  · simp [h, Ne.symm h]
+  ext i j
+  rw [abMatrix_apply, MulAut.conj_apply, expSum_conj, expSum_of, toAdd_ofAdd, Pi.single_apply,
+    Matrix.one_apply]
 
 /-- Abelianization homomorphism $\mathrm{ab} : \mathrm{Aut}(F_n) \to \mathrm{GL}_n(\mathbb{Z})$. -/
-noncomputable def abGLHom (n : ℕ) :
+def abGLHom (n : ℕ) :
     MulAut (FreeGroup (Fin n)) →* Matrix.GeneralLinearGroup (Fin n) ℤ where
   toFun φ := ⟨abMatrix φ, abMatrix φ⁻¹,
     by rw [← abMatrix_mul, mul_inv_cancel, abMatrix_one],
@@ -104,33 +113,38 @@ theorem conj_mem_specialAut {n : ℕ} (u : FreeGroup (Fin n)) :
 /-- Restricted abelianization $\mathrm{ab}_+ : \mathrm{SAut}(F_n) \to \mathrm{SL}_n(\mathbb{Z})$. -/
 noncomputable def specialAutToSL (n : ℕ) :
     specialAut n →* Matrix.SpecialLinearGroup (Fin n) ℤ where
-  toFun φ := ⟨abMatrix φ.1, mem_specialAut_iff.mp φ.2⟩
+  toFun φ := ⟨abMatrix φ.val, mem_specialAut_iff.mp φ.property⟩
   map_one' := Subtype.ext (abMatrix_one n)
-  map_mul' φ ψ := Subtype.ext (abMatrix_mul φ.1 ψ.1)
+  map_mul' φ ψ := Subtype.ext (abMatrix_mul φ.val ψ.val)
 lemma specialAutToSL_def (n : ℕ) (φ : specialAut n) :
-    specialAutToSL n φ = ⟨abMatrix φ.1, mem_specialAut_iff.mp φ.2⟩ := rfl
+    specialAutToSL n φ = ⟨abMatrix φ.val, mem_specialAut_iff.mp φ.property⟩ := rfl
 @[simp, grind =] theorem coe_specialAutToSL {n : ℕ} (φ : specialAut n) :
-    (specialAutToSL n φ : Matrix (Fin n) (Fin n) ℤ) = abMatrix φ.1 := rfl
+    (specialAutToSL n φ : Matrix (Fin n) (Fin n) ℤ) = abMatrix φ.val := rfl
 theorem specialAut_zero_eq_bot : specialAut 0 = ⊥ :=
   eq_bot_iff.mpr fun _ _ ↦ mulAut_ext_of fun i ↦ i.elim0
 theorem specialAut_one_eq_bot : specialAut 1 = ⊥ := by
-  rw [eq_bot_iff]; intro φ hφ; obtain ⟨b, rfl⟩ := exists_signedPermAut_fin_one φ; cases b
+  rw [eq_bot_iff]; intro φ hφ
+  rcases TauCeti.FreeGroup.eq_one_or_eq_invertAut_of_unique φ with rfl | rfl
+  · rfl
   · exfalso; rw [mem_specialAut_iff, Matrix.det_fin_one] at hφ
-    have h00 : abMatrix (signedPermAut (Equiv.refl (Fin 1)) fun _ ↦ false) 0 0 = -1 := by
-      simp [mk_singleton_eq]
+    have h00 : abMatrix (TauCeti.FreeGroup.invertAut (default : Fin 1)) 0 0 = -1 := by
+      simp [abMatrix_apply]
     rw [h00] at hφ; omega
-  · rw [signedPermAut_refl]; rfl
 theorem subsingleton_specialAut_one : Subsingleton (specialAut 1) :=
-  ⟨fun a b ↦ Subtype.ext ((Subgroup.mem_bot.mp (specialAut_one_eq_bot ▸ a.2)).trans
-    (Subgroup.mem_bot.mp (specialAut_one_eq_bot ▸ b.2)).symm)⟩
+  ⟨fun a b ↦ Subtype.ext ((Subgroup.mem_bot.mp (specialAut_one_eq_bot ▸ a.property)).trans
+    (Subgroup.mem_bot.mp (specialAut_one_eq_bot ▸ b.property)).symm)⟩
 theorem expSum_fin_two_eq_expVecTwo (w : FreeGroup (Fin 2)) (i : Fin 2) :
-    expSum i w = expVecTwo w i := by
+    (expSum w).toAdd i = expVecTwo w i := by
   induction w using FreeGroup.induction_on with
-  | one => simp | of j => rw [expSum_of, expVecTwo_of_apply]
-  | inv_of j ih => rw [expSum_inv, expVecTwo_inv_apply, ih]
-  | mul u v ihu ihv => rw [expSum_mul, expVecTwo_mul_apply, ihu, ihv]
+  | one => simp
+  | of j =>
+    rw [expSum_of, toAdd_ofAdd, Pi.single_apply, expVecTwo_of_apply]
+    by_cases h : j = i <;> simp [h, Ne.symm]
+  | inv_of j _ => simp [Pi.single_apply, eq_comm]
+  | mul u v ihu ihv => simp [ihu, ihv]
 theorem abMatrix_fin_two_eq_abMatrixTwo (φ : MulAut (FreeGroup (Fin 2))) :
-    abMatrix φ = abMatrixTwo φ := by ext i j; exact expSum_fin_two_eq_expVecTwo (φ (of j)) i
+    abMatrix φ = abMatrixTwo φ := by
+  ext i j; exact expSum_fin_two_eq_expVecTwo (φ (of j)) i
 theorem abGLHom_fin_two_eq_abGLTwoHom : abGLHom 2 = abGLTwoHom := by
   ext φ i j; exact congrFun (congrFun (abMatrix_fin_two_eq_abMatrixTwo φ) i) j
 theorem specialAut_two_eq_specialAutTwo : specialAut 2 = specialAutTwo := by
@@ -142,42 +156,16 @@ end AbelianizationGeneral
 
 section FiniteSubgroupEmbeddings
 
-/-- Coordinate-swap automorphism exchanging `of i` and `of j`. -/
-def swapAut {n : ℕ} (i j : Fin n) : MulAut (FreeGroup (Fin n)) :=
-  signedPermAut (Equiv.swap i j) (fun _ ↦ true)
-lemma swapAut_def {n : ℕ} (i j : Fin n) :
-    swapAut i j = signedPermAut (Equiv.swap i j) (fun _ ↦ true) := rfl
-@[simp, grind =] lemma swapAut_of {n : ℕ} (i j k : Fin n) :
-    swapAut i j (of k) = of (Equiv.swap i j k) := by simp [swapAut, mk_singleton_eq]
-@[grind =] lemma swapAut_of_left {n : ℕ} (i j : Fin n) : swapAut i j (of i) = of j := by simp
-@[grind =] lemma swapAut_of_right {n : ℕ} (i j : Fin n) : swapAut i j (of j) = of i := by simp
-@[grind =] lemma swapAut_of_ne {n : ℕ} {i j k : Fin n} (hki : k ≠ i) (hkj : k ≠ j) :
-    swapAut i j (of k) = of k := by simp [Equiv.swap_apply_of_ne_of_ne hki hkj]
-@[simp, grind =] lemma swapAut_self {n : ℕ} (i : Fin n) : swapAut i i = 1 := by
-  rw [swapAut, Equiv.swap_self, signedPermAut_refl]; rfl
-lemma swapAut_comm {n : ℕ} (i j : Fin n) : swapAut i j = swapAut j i := by
-  simp [swapAut, Equiv.swap_comm]
-@[simp, grind =] lemma swapAut_mul_self {n : ℕ} (i j : Fin n) : swapAut i j * swapAut i j = 1 :=
-  mulAut_ext_of fun k ↦ by simp [MulAut.mul_apply]
-@[simp, grind =] lemma swapAut_inv {n : ℕ} (i j : Fin n) : (swapAut i j)⁻¹ = swapAut i j :=
-  inv_eq_of_mul_eq_one_left (swapAut_mul_self i j)
-
-/-- Sign-inversion automorphism sending `of i ↦ (of i)⁻¹` and fixing all other generators. -/
-def flipAut {n : ℕ} (i : Fin n) : MulAut (FreeGroup (Fin n)) :=
-  signedPermAut (Equiv.refl (Fin n)) (fun k ↦ decide (k ≠ i))
-lemma flipAut_def {n : ℕ} (i : Fin n) :
-    flipAut i = signedPermAut (Equiv.refl (Fin n)) (fun k ↦ decide (k ≠ i)) := rfl
-@[simp, grind =] lemma flipAut_of {n : ℕ} (i k : Fin n) :
-    flipAut i (of k) = if k = i then (of i)⁻¹ else of k := by
-  by_cases h : k = i <;> simp [flipAut, mk_singleton_eq, h]
-@[grind =] lemma flipAut_of_self {n : ℕ} (i : Fin n) : flipAut i (of i) = (of i)⁻¹ := by simp
-@[grind =] lemma flipAut_of_ne {n : ℕ} {i k : Fin n} (hki : k ≠ i) :
-    flipAut i (of k) = of k := by simp [hki]
-@[simp, grind =] lemma flipAut_mul_self {n : ℕ} (i : Fin n) : flipAut i * flipAut i = 1 :=
-  mulAut_ext_of fun k ↦ by by_cases h : k = i <;> simp [MulAut.mul_apply, h]
-@[simp, grind =] lemma flipAut_inv {n : ℕ} (i : Fin n) : (flipAut i)⁻¹ = flipAut i :=
-  inv_eq_of_mul_eq_one_left (flipAut_mul_self i)
-lemma flipAut_comm {n : ℕ} (i j : Fin n) : Commute (flipAut i) (flipAut j) := by
+lemma signedPermAut_true_eq_permAut {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    signedPermAut σ (fun _ ↦ true) = TauCeti.FreeGroup.permAut σ :=
+  mulAut_ext_of fun k ↦ by simp [mk_singleton_eq]
+lemma signedPermAut_refl_decide_ne_eq_invertAut {n : ℕ} (i : Fin n) :
+    signedPermAut (Equiv.refl (Fin n)) (fun k ↦ decide (k ≠ i)) =
+      TauCeti.FreeGroup.invertAut i :=
+  mulAut_ext_of fun k ↦ by
+    by_cases h : k = i <;> simp [mk_singleton_eq, h]
+lemma invertAut_comm {α : Type*} [DecidableEq α] (i j : α) :
+    Commute (TauCeti.FreeGroup.invertAut i) (TauCeti.FreeGroup.invertAut j) := by
   rw [commute_iff_eq]; refine mulAut_ext_of fun k ↦ ?_; rw [MulAut.mul_apply, MulAut.mul_apply]
   by_cases hki : k = i <;> by_cases hkj : k = j
   · subst hki hkj; simp
@@ -188,14 +176,26 @@ theorem det_abMatrix_signedPermAut {n : ℕ} (σ : Equiv.Perm (Fin n)) (ε : Fin
     (abMatrix (signedPermAut σ ε)).det =
       (Equiv.Perm.sign σ : ℤ) * ∏ i : Fin n, if ε i then (1 : ℤ) else -1 := by
   rw [Matrix.det_apply, Finset.sum_eq_single σ]
-  · simp only [abMatrix_apply, signedPermAut_of, mk_singleton_eq, Units.smul_def, zsmul_eq_mul]
+  · simp only [abMatrix_apply, signedPermAut_of, mk_singleton_eq,
+      Units.smul_def, zsmul_eq_mul]
     congr 1; refine Finset.prod_congr rfl fun j _ ↦ ?_; cases ε j <;> simp
   · intro τ _ hτ; simp only [Units.smul_def, zsmul_eq_mul, mul_eq_zero]; right
     obtain ⟨j, hj⟩ : ∃ j : Fin n, τ j ≠ σ j := by
       by_contra hall; push Not at hall; exact hτ (Equiv.ext hall)
     refine Finset.prod_eq_zero (Finset.mem_univ j) ?_
-    simp only [abMatrix_apply, signedPermAut_of, mk_singleton_eq]; cases ε j <;> simp [hj.symm]
+    simp only [abMatrix_apply, signedPermAut_of, mk_singleton_eq]
+    cases ε j <;> simp [Pi.single_eq_of_ne hj]
   · intro h; exact (h (Finset.mem_univ σ)).elim
+@[simp, grind =] theorem det_abMatrix_permAut {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    (abMatrix (TauCeti.FreeGroup.permAut σ)).det = (Equiv.Perm.sign σ : ℤ) := by
+  rw [← signedPermAut_true_eq_permAut, det_abMatrix_signedPermAut]; simp
+@[simp, grind =] theorem det_abMatrix_invertAut {n : ℕ} (i : Fin n) :
+    (abMatrix (TauCeti.FreeGroup.invertAut i)).det = -1 := by
+  rw [← signedPermAut_refl_decide_ne_eq_invertAut, det_abMatrix_signedPermAut,
+    Equiv.Perm.sign_refl, Units.val_one, one_mul, Finset.prod_eq_single i]
+  · simp
+  · intro k _ hki; simp [hki]
+  · intro h; exact (h (Finset.mem_univ i)).elim
 private lemma prod_bool_sign_eq_neg_one_pow {n : ℕ} (ε : Fin n → Bool) :
     (∏ i : Fin n, if ε i then (1 : ℤ) else -1) =
       (-1 : ℤ) ^ (Finset.univ.filter fun i : Fin n ↦ ε i = false).card := by
@@ -222,15 +222,6 @@ private lemma prod_bool_sign_beq {n : ℕ} (σ : Equiv.Perm (Fin n)) (ε₁ ε�
         rw [← Finset.prod_mul_distrib]
         exact Finset.prod_congr rfl fun i _ ↦ by cases ε₁ (σ i) <;> cases ε₂ i <;> rfl
     _ = _ := by rw [Fintype.prod_equiv σ _ (fun i ↦ if ε₁ i then (1 : ℤ) else -1) fun _ ↦ rfl]
-@[simp, grind =] theorem det_abMatrix_swapAut {n : ℕ} (i j : Fin n) :
-    (abMatrix (swapAut i j)).det = (Equiv.Perm.sign (Equiv.swap i j) : ℤ) := by
-  rw [swapAut_def, det_abMatrix_signedPermAut]; simp
-@[simp, grind =] theorem det_abMatrix_flipAut {n : ℕ} (i : Fin n) :
-    (abMatrix (flipAut i)).det = -1 := by
-  rw [flipAut_def, det_abMatrix_signedPermAut, Equiv.Perm.sign_refl, Units.val_one, one_mul,
-    prod_bool_sign_eq_neg_one_pow,
-    show (Finset.univ.filter fun k : Fin n ↦ decide (k ≠ i) = false) = {i} by ext k; simp,
-    Finset.card_singleton, pow_one]
 theorem signedPermAut_mem_specialAut_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) (ε : Fin n → Bool) :
     signedPermAut σ ε ∈ specialAut n ↔
       (Equiv.Perm.sign σ : ℤ) * (∏ i : Fin n, if ε i then (1 : ℤ) else -1) = 1 := by
@@ -266,11 +257,12 @@ lemma signedPermAut_inv_eq {n : ℕ} (σ : Equiv.Perm (Fin n)) (ε : Fin n → B
 theorem signedPermAut_injective {n : ℕ} {σ₁ σ₂ : Equiv.Perm (Fin n)} {ε₁ ε₂ : Fin n → Bool}
     (h : signedPermAut σ₁ ε₁ = signedPermAut σ₂ ε₂) : σ₁ = σ₂ ∧ ε₁ = ε₂ := by
   have hgen : ∀ i : Fin n, σ₁ i = σ₂ i ∧ ε₁ i = ε₂ i := fun i ↦ by
-    have hexp := congrArg (expSum (σ₁ i)) (DFunLike.congr_fun h (of i))
+    have hexp := congrArg (fun w ↦ (expSum w).toAdd (σ₁ i)) (DFunLike.congr_fun h (of i))
     rw [signedPermAut_of, signedPermAut_of, mk_singleton_eq, mk_singleton_eq] at hexp
     have hfst : σ₂ i = σ₁ i := by
       by_contra hne
-      cases h1 : ε₁ i <;> cases h2 : ε₂ i <;> simp [h1, h2, expSum_of_ne hne] at hexp
+      cases h1 : ε₁ i <;> cases h2 : ε₂ i <;>
+        simp [h1, h2, Pi.single_eq_of_ne (Ne.symm hne)] at hexp
     refine ⟨hfst.symm, ?_⟩; rw [hfst] at hexp
     cases h1 : ε₁ i <;> cases h2 : ε₂ i <;> simp [h1, h2] at hexp ⊢
   exact ⟨Equiv.ext fun i ↦ (hgen i).1, funext fun i ↦ (hgen i).2⟩
@@ -300,14 +292,14 @@ noncomputable def signedSpecialSubgroup (n : ℕ) : Subgroup (specialAut n) :=
 lemma signedSpecialSubgroup_def (n : ℕ) :
     signedSpecialSubgroup n = (signedPermSubgroup n).subgroupOf (specialAut n) := rfl
 @[simp, grind =] lemma mem_signedSpecialSubgroup_iff {n : ℕ} {φ : specialAut n} :
-    φ ∈ signedSpecialSubgroup n ↔ ∃ σ ε, φ.1 = signedPermAut σ ε := Iff.rfl
+    φ ∈ signedSpecialSubgroup n ↔ ∃ σ ε, φ.val = signedPermAut σ ε := Iff.rfl
 theorem mem_signedSpecialSubgroup_iff_even {n : ℕ} {φ : specialAut n} :
     φ ∈ signedSpecialSubgroup n ↔
       ∃ (σ : Equiv.Perm (Fin n)) (ε : Fin n → Bool),
         (σ ∈ alternatingGroup (Fin n) ↔
           Even (Finset.univ.filter fun i : Fin n ↦ ε i = false).card) ∧
-        φ.1 = signedPermAut σ ε :=
-  ⟨fun ⟨σ, ε, hφ⟩ ↦ ⟨σ, ε, (signedPermAut_mem_specialAut_iff_even σ ε).mp (hφ ▸ φ.2), hφ⟩,
+        φ.val = signedPermAut σ ε :=
+  ⟨fun ⟨σ, ε, hφ⟩ ↦ ⟨σ, ε, (signedPermAut_mem_specialAut_iff_even σ ε).mp (hφ ▸ φ.property), hφ⟩,
    fun ⟨σ, ε, _, hφ⟩ ↦ ⟨σ, ε, hφ⟩⟩
 theorem natCard_signedSpecialSubgroup {n : ℕ} (hn : 1 ≤ n) :
     Nat.card (signedSpecialSubgroup n) = 2 ^ (n - 1) * n.factorial := by
@@ -315,8 +307,9 @@ theorem natCard_signedSpecialSubgroup {n : ℕ} (hn : 1 ≤ n) :
     (Matrix.GeneralLinearGroup.det.comp (abGLHom n)).comp (signedPermSubgroup n).subtype
   have hsurj : Function.Surjective detB := fun u ↦ by
     rcases Int.units_eq_one_or u with rfl | rfl; · exact ⟨1, _root_.map_one detB⟩
-    · refine ⟨⟨flipAut ⟨0, by omega⟩, ⟨Equiv.refl _, _, rfl⟩⟩, ?_⟩
-      rw [Units.ext_iff]; exact det_abMatrix_flipAut ⟨0, by omega⟩
+    · refine ⟨⟨TauCeti.FreeGroup.invertAut ⟨0, by omega⟩,
+        ⟨Equiv.refl _, _, (signedPermAut_refl_decide_ne_eq_invertAut _).symm⟩⟩, ?_⟩
+      exact Units.ext (det_abMatrix_invertAut ⟨0, by omega⟩)
   have hidx : detB.ker.index = 2 := by
     rw [Subgroup.index_eq_card,
       Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective detB hsurj).toEquiv,
@@ -326,9 +319,9 @@ theorem natCard_signedSpecialSubgroup {n : ℕ} (hn : 1 ≤ n) :
       _ = Nat.card (signedPermSubgroup n) := Subgroup.card_mul_index detB.ker
       _ = 2 ^ n * n.factorial := natCard_signedPermSubgroup n
   have hequiv : signedSpecialSubgroup n ≃* detB.ker :=
-    { toFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, x.1.2⟩
-      invFun := fun x ↦ ⟨⟨x.1.1, mem_specialAut_iff.mpr (Units.ext_iff.mp (detB.mem_ker.mp x.2))⟩,
-        x.1.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val.val, x.property⟩, x.val.property⟩
+      invFun := fun x ↦ ⟨⟨x.val.val,
+        mem_specialAut_iff.mpr (Units.ext_iff.mp (detB.mem_ker.mp x.property))⟩, x.val.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl }
   rw [Nat.card_congr hequiv.toEquiv]; obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [Nat.add_sub_cancel]; rw [pow_succ', mul_assoc] at hmul; omega
@@ -337,7 +330,7 @@ theorem natCard_signedSpecialSubgroup {n : ℕ} (hn : 1 ≤ n) :
 noncomputable def evenSignSubgroup (n : ℕ) : Subgroup (specialAut n) where
   carrier := { φ | ∃ ε : Fin n → Bool,
     Even (Finset.univ.filter fun i : Fin n ↦ ε i = false).card ∧
-      φ.1 = signedPermAut (Equiv.refl (Fin n)) ε }
+      φ.val = signedPermAut (Equiv.refl (Fin n)) ε }
   mul_mem' := by
     rintro _ _ ⟨ε₁, h₁, ha_eq⟩ ⟨ε₂, h₂, hb_eq⟩; refine ⟨fun i ↦ ε₂ i == ε₁ i, ?_, ?_⟩
     · rw [← prod_bool_sign_eq_one_iff]
@@ -349,17 +342,17 @@ noncomputable def evenSignSubgroup (n : ℕ) : Subgroup (specialAut n) where
 @[simp, grind =] lemma mem_evenSignSubgroup_iff {n : ℕ} {φ : specialAut n} :
     φ ∈ evenSignSubgroup n ↔
       ∃ ε : Fin n → Bool, Even (Finset.univ.filter fun i : Fin n ↦ ε i = false).card ∧
-        φ.1 = signedPermAut (Equiv.refl (Fin n)) ε := Iff.rfl
+        φ.val = signedPermAut (Equiv.refl (Fin n)) ε := Iff.rfl
 instance isMulCommutative_evenSignSubgroup (n : ℕ) : IsMulCommutative (evenSignSubgroup n) where
   is_comm := ⟨fun x y ↦ by
-    obtain ⟨ε₁, _, hx⟩ := mem_evenSignSubgroup_iff.mp x.2
-    obtain ⟨ε₂, _, hy⟩ := mem_evenSignSubgroup_iff.mp y.2
+    obtain ⟨ε₁, _, hx⟩ := mem_evenSignSubgroup_iff.mp x.property
+    obtain ⟨ε₂, _, hy⟩ := mem_evenSignSubgroup_iff.mp y.property
     ext1; ext1; rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_mul, hx, hy,
       signedPermAut_mul_signedPermAut, signedPermAut_mul_signedPermAut]
     congr 1; ext i; cases h1 : ε₁ i <;> cases h2 : ε₂ i <;> simp [h1, h2]⟩
 theorem evenSignSubgroup_sq_eq_one {n : ℕ} (x : evenSignSubgroup n) : x * x = 1 := by
-  obtain ⟨ε, _, hx⟩ := mem_evenSignSubgroup_iff.mp x.2
-  ext1; ext1; change x.1.1 * x.1.1 = 1; rw [hx, signedPermAut_mul_signedPermAut]
+  obtain ⟨ε, _, hx⟩ := mem_evenSignSubgroup_iff.mp x.property
+  ext1; ext1; change x.val.val * x.val.val = 1; rw [hx, signedPermAut_mul_signedPermAut]
   have heq : (fun i ↦ ε i == ε (Equiv.refl (Fin n) i)) = fun _ ↦ true := funext fun i ↦ by
     cases h : ε i <;> simp [h]
   rw [show Equiv.refl (Fin n) * Equiv.refl (Fin n) = Equiv.refl (Fin n) from rfl, heq,
@@ -401,34 +394,28 @@ theorem natCard_evenSignSubgroup {n : ℕ} (hn : 1 ≤ n) :
           cases hlast : ε (Fin.last m) <;> simp [hlast, Nat.not_even_iff_odd.mpr ho] at hp ⊢⟩
   rw [← Nat.card_congr e, Nat.card_fun, Nat.card_eq_fintype_card, Fintype.card_bool, Nat.card_fin]
 
-/-- Canonical embedding $S_n \hookrightarrow \mathrm{Aut}(F_n)$. -/
-def permSubgroupHom (n : ℕ) : Equiv.Perm (Fin n) →* MulAut (FreeGroup (Fin n)) where
-  toFun σ := signedPermAut σ (fun _ ↦ true)
-  map_one' := signedPermAut_refl n
-  map_mul' σ₁ σ₂ := by rw [signedPermAut_mul_signedPermAut]; congr 1
-lemma permSubgroupHom_def (n : ℕ) (σ : Equiv.Perm (Fin n)) :
-    permSubgroupHom n σ = signedPermAut σ (fun _ ↦ true) := rfl
-@[simp, grind =] lemma permSubgroupHom_of (n : ℕ) (σ : Equiv.Perm (Fin n)) (i : Fin n) :
-    permSubgroupHom n σ (of i) = of (σ i) := by simp [permSubgroupHom, mk_singleton_eq]
-theorem permSubgroupHom_injective (n : ℕ) : Function.Injective (permSubgroupHom n) :=
-  fun _ _ h ↦ (signedPermAut_injective h).1
+theorem permAut_injective {α : Type*} :
+    Function.Injective (TauCeti.FreeGroup.permAut (α := α)) := fun _ _ h ↦
+  Equiv.ext fun i ↦ FreeGroup.of_injective (by
+    simpa [TauCeti.FreeGroup.permAut_of] using DFunLike.congr_fun h (of i))
 
 /-- Canonical embedding $A_n \hookrightarrow \mathrm{SAut}(F_n)$. -/
 noncomputable def altSubgroupHom (n : ℕ) : alternatingGroup (Fin n) →* specialAut n where
-  toFun σ := ⟨permSubgroupHom n σ.1, by
-    rw [permSubgroupHom_def, signedPermAut_mem_specialAut_iff_even]
-    exact iff_of_true σ.2 (by simp)⟩
-  map_one' := Subtype.ext (_root_.map_one (permSubgroupHom n))
-  map_mul' σ₁ σ₂ := Subtype.ext (_root_.map_mul (permSubgroupHom n) σ₁.1 σ₂.1)
+  toFun σ := ⟨TauCeti.FreeGroup.permAut σ.val, by
+    rw [mem_specialAut_iff, det_abMatrix_permAut, Equiv.Perm.mem_alternatingGroup.mp σ.property]
+    rfl⟩
+  map_one' := Subtype.ext (_root_.map_one (TauCeti.FreeGroup.permAut (α := Fin n)))
+  map_mul' σ₁ σ₂ := Subtype.ext
+    (_root_.map_mul (TauCeti.FreeGroup.permAut (α := Fin n)) σ₁.val σ₂.val)
 @[simp, grind =] lemma coe_altSubgroupHom (n : ℕ) (σ : alternatingGroup (Fin n)) :
-    (altSubgroupHom n σ : MulAut (FreeGroup (Fin n))) = signedPermAut σ.1 (fun _ ↦ true) := rfl
+    (altSubgroupHom n σ : MulAut (FreeGroup (Fin n))) = TauCeti.FreeGroup.permAut σ.val := rfl
 theorem altSubgroupHom_injective (n : ℕ) : Function.Injective (altSubgroupHom n) :=
-  fun _ _ h ↦ Subtype.ext (permSubgroupHom_injective n (Subtype.ext_iff.mp h))
+  fun _ _ h ↦ Subtype.ext (permAut_injective (Subtype.ext_iff.mp h))
 /-- Canonical alternating subgroup $A_n \le \mathrm{SAut}(F_n)$. -/
 noncomputable def altSubgroup (n : ℕ) : Subgroup (specialAut n) := (altSubgroupHom n).range
 @[simp, grind =] lemma mem_altSubgroup_iff {n : ℕ} {φ : specialAut n} :
     φ ∈ altSubgroup n ↔
-      ∃ σ ∈ alternatingGroup (Fin n), φ.1 = signedPermAut σ (fun _ ↦ true) :=
+      ∃ σ ∈ alternatingGroup (Fin n), φ.val = TauCeti.FreeGroup.permAut σ :=
   ⟨fun ⟨⟨σ, hσ⟩, h⟩ ↦ ⟨σ, hσ, by rw [← h]; rfl⟩,
    fun ⟨σ, hσ, hφ⟩ ↦ ⟨⟨σ, hσ⟩, Subtype.ext hφ.symm⟩⟩
 theorem natCard_altSubgroup {n : ℕ} (hn : 2 ≤ n) :
@@ -443,7 +430,7 @@ theorem natCard_altSubgroup {n : ℕ} (hn : 2 ≤ n) :
 noncomputable def evenSignedPermSubgroup (n : ℕ) : Subgroup (specialAut n) where
   carrier := { φ | ∃ (σ : Equiv.Perm (Fin n)) (ε : Fin n → Bool),
     σ ∈ alternatingGroup (Fin n) ∧
-      Even (Finset.univ.filter fun i : Fin n ↦ ε i = false).card ∧ φ.1 = signedPermAut σ ε }
+      Even (Finset.univ.filter fun i : Fin n ↦ ε i = false).card ∧ φ.val = signedPermAut σ ε }
   mul_mem' := by
     rintro _ _ ⟨σ₁, ε₁, hσ₁, hε₁, ha_eq⟩ ⟨σ₂, ε₂, hσ₂, hε₂, hb_eq⟩
     refine ⟨σ₁ * σ₂, fun i ↦ ε₂ i == ε₁ (σ₂ i), Subgroup.mul_mem _ hσ₁ hσ₂, ?_, ?_⟩
@@ -462,7 +449,7 @@ noncomputable def evenSignedPermSubgroup (n : ℕ) : Subgroup (specialAut n) whe
     φ ∈ evenSignedPermSubgroup n ↔
       ∃ (σ : Equiv.Perm (Fin n)) (ε : Fin n → Bool), σ ∈ alternatingGroup (Fin n) ∧
         Even (Finset.univ.filter fun i : Fin n ↦ ε i = false).card ∧
-        φ.1 = signedPermAut σ ε := Iff.rfl
+        φ.val = signedPermAut σ ε := Iff.rfl
 theorem evenSignedPermSubgroup_le_signedSpecialSubgroup (n : ℕ) :
     evenSignedPermSubgroup n ≤ signedSpecialSubgroup n := fun _ ⟨σ, ε, _, _, h⟩ ↦ ⟨σ, ε, h⟩
 theorem evenSignedPermSubgroup_eq_sup (n : ℕ) :
@@ -478,32 +465,36 @@ theorem evenSignedPermSubgroup_eq_sup (n : ℕ) :
           ⟨signedPermAut (Equiv.refl (Fin n)) ε, hε_mem⟩ := by
       ext1; rw [Subgroup.coe_mul, hφ_eq, signedPermAut_mul_signedPermAut]; congr 1
     rw [hfac]; exact Subgroup.mul_mem _ (Subgroup.mem_sup_right (mem_altSubgroup_iff.mpr
-      ⟨σ, hσ, rfl⟩)) (Subgroup.mem_sup_left (mem_evenSignSubgroup_iff.mpr ⟨ε, hε, rfl⟩))
+      ⟨σ, hσ, signedPermAut_true_eq_permAut σ⟩))
+      (Subgroup.mem_sup_left (mem_evenSignSubgroup_iff.mpr ⟨ε, hε, rfl⟩))
   · rintro φ hφ; obtain ⟨ε, hε, hφ_eq⟩ := mem_evenSignSubgroup_iff.mp hφ
     exact ⟨1, ε, Subgroup.one_mem _, hε, hφ_eq⟩
   · rintro φ hφ; obtain ⟨σ, hσ, hφ_eq⟩ := mem_altSubgroup_iff.mp hφ
-    exact ⟨σ, fun _ ↦ true, hσ, by simp, hφ_eq⟩
+    exact ⟨σ, fun _ ↦ true, hσ, by simp, hφ_eq.trans (signedPermAut_true_eq_permAut σ).symm⟩
 theorem evenSignSubgroup_inf_altSubgroup_eq_bot (n : ℕ) :
     evenSignSubgroup n ⊓ altSubgroup n = ⊥ := by
   rw [eq_bot_iff]; rintro φ ⟨h₁, h₂⟩
   obtain ⟨ε, _, h₁⟩ := mem_evenSignSubgroup_iff.mp h₁
   obtain ⟨σ, _, h₂⟩ := mem_altSubgroup_iff.mp h₂
-  obtain ⟨rfl, rfl⟩ := signedPermAut_injective (h₁.symm.trans h₂)
+  obtain ⟨rfl, rfl⟩ :=
+    signedPermAut_injective (h₁.symm.trans (h₂.trans (signedPermAut_true_eq_permAut σ).symm))
   ext1; rw [h₁, signedPermAut_refl]; rfl
 theorem natCard_evenSignedPermSubgroup {n : ℕ} (hn : 2 ≤ n) :
     Nat.card (evenSignedPermSubgroup n) = 2 ^ (n - 1) * (n.factorial / 2) := by
   let toD : altSubgroup n × evenSignSubgroup n → evenSignedPermSubgroup n := fun p ↦
-    ⟨p.1.1 * p.2.1, by
+    ⟨p.1.val * p.2.val, by
       rw [evenSignedPermSubgroup_eq_sup]
-      exact Subgroup.mul_mem _ (Subgroup.mem_sup_right p.1.2) (Subgroup.mem_sup_left p.2.2)⟩
+      exact Subgroup.mul_mem _ (Subgroup.mem_sup_right p.1.property)
+        (Subgroup.mem_sup_left p.2.property)⟩
   have hbij : Function.Bijective toD := by
     refine ⟨fun ⟨⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩⟩ ⟨⟨a₂, ha₂⟩, ⟨b₂, hb₂⟩⟩ h ↦ ?_, fun ⟨φ, hφ⟩ ↦ ?_⟩
     · obtain ⟨σ₁, _, ha₁_eq⟩ := mem_altSubgroup_iff.mp ha₁
       obtain ⟨ε₁, _, hb₁_eq⟩ := mem_evenSignSubgroup_iff.mp hb₁
       obtain ⟨σ₂, _, ha₂_eq⟩ := mem_altSubgroup_iff.mp ha₂
       obtain ⟨ε₂, _, hb₂_eq⟩ := mem_evenSignSubgroup_iff.mp hb₂
-      have heq : a₁.1 * b₁.1 = a₂.1 * b₂.1 := congrArg (fun x ↦ x.1.1) h
-      rw [ha₁_eq, hb₁_eq, ha₂_eq, hb₂_eq, signedPermAut_mul_signedPermAut,
+      have heq : a₁.val * b₁.val = a₂.val * b₂.val := congrArg (fun x ↦ x.val.val) h
+      rw [ha₁_eq, hb₁_eq, ha₂_eq, hb₂_eq, ← signedPermAut_true_eq_permAut σ₁,
+        ← signedPermAut_true_eq_permAut σ₂, signedPermAut_mul_signedPermAut,
         signedPermAut_mul_signedPermAut] at heq
       obtain ⟨hσ, hε⟩ := signedPermAut_injective heq
       have hσ' : σ₁ = σ₂ := by simpa using hσ
@@ -516,7 +507,7 @@ theorem natCard_evenSignedPermSubgroup {n : ℕ} (hn : 2 ≤ n) :
         rw [signedPermAut_mem_specialAut_iff_even]; exact iff_of_true hσ (by simp)
       have hε_mem : signedPermAut (Equiv.refl (Fin n)) ε ∈ specialAut n := by
         rw [signedPermAut_mem_specialAut_iff_even]; exact iff_of_true (Subgroup.one_mem _) hε
-      refine ⟨(⟨⟨_, hσ_mem⟩, mem_altSubgroup_iff.mpr ⟨σ, hσ, rfl⟩⟩,
+      refine ⟨(⟨⟨_, hσ_mem⟩, mem_altSubgroup_iff.mpr ⟨σ, hσ, signedPermAut_true_eq_permAut σ⟩⟩,
         ⟨⟨_, hε_mem⟩, mem_evenSignSubgroup_iff.mpr ⟨ε, hε, rfl⟩⟩), ?_⟩
       ext1; ext1; dsimp only [toD]; rw [Subgroup.coe_mul, hφ_eq, signedPermAut_mul_signedPermAut]
       congr 1
@@ -527,14 +518,21 @@ theorem evenSignedPermSubgroup_lt_signedSpecialSubgroup {n : ℕ} (hn : 2 ≤ n)
   refine lt_of_le_of_ne (evenSignedPermSubgroup_le_signedSpecialSubgroup n) fun heq ↦ ?_
   let i₀ : Fin n := ⟨0, by omega⟩; let i₁ : Fin n := ⟨1, by omega⟩
   have hne : i₀ ≠ i₁ := by simp [i₀, i₁, Fin.ext_iff]
-  have hmem : flipAut i₀ * swapAut i₀ i₁ ∈ specialAut n := by
-    rw [mem_specialAut_iff, abMatrix_mul, Matrix.det_mul, det_abMatrix_flipAut,
-      det_abMatrix_swapAut, Equiv.Perm.sign_swap hne]; norm_num
-  have h1 : flipAut i₀ * swapAut i₀ i₁ =
-      signedPermAut (Equiv.swap i₀ i₁) (fun k ↦ decide (Equiv.swap i₀ i₁ k ≠ i₀)) := by
-    rw [flipAut_def, swapAut_def, signedPermAut_mul_signedPermAut]; congr 1
+  have hmem :
+      TauCeti.FreeGroup.invertAut i₀ * TauCeti.FreeGroup.permAut (Equiv.swap i₀ i₁) ∈
+        specialAut n := by
+    rw [mem_specialAut_iff, abMatrix_mul, Matrix.det_mul, det_abMatrix_invertAut,
+      det_abMatrix_permAut, Equiv.Perm.sign_swap hne]
+    rfl
+  have h1 :
+      TauCeti.FreeGroup.invertAut i₀ * TauCeti.FreeGroup.permAut (Equiv.swap i₀ i₁) =
+        signedPermAut (Equiv.swap i₀ i₁) (fun k ↦ decide (Equiv.swap i₀ i₁ k ≠ i₀)) := by
+    rw [← signedPermAut_refl_decide_ne_eq_invertAut, ← signedPermAut_true_eq_permAut,
+      signedPermAut_mul_signedPermAut]; congr 1
     ext k; cases decide (Equiv.swap i₀ i₁ k ≠ i₀) <;> rfl
-  have hK : (⟨flipAut i₀ * swapAut i₀ i₁, hmem⟩ : specialAut n) ∈ signedSpecialSubgroup n :=
+  have hK :
+      (⟨TauCeti.FreeGroup.invertAut i₀ * TauCeti.FreeGroup.permAut (Equiv.swap i₀ i₁), hmem⟩ :
+          specialAut n) ∈ signedSpecialSubgroup n :=
     ⟨Equiv.swap i₀ i₁, fun k ↦ decide (Equiv.swap i₀ i₁ k ≠ i₀), h1⟩
   rw [← heq, mem_evenSignedPermSubgroup_iff] at hK
   obtain ⟨σ, _, hσ, _, hσ_eq⟩ := hK
@@ -542,12 +540,13 @@ theorem evenSignedPermSubgroup_lt_signedSpecialSubgroup {n : ℕ} (hn : 2 ≤ n)
   rw [← hswap, Equiv.Perm.mem_alternatingGroup, Equiv.Perm.sign_swap hne] at hσ
   exact absurd hσ (by decide)
 lemma expSum_lastCases_of {n : ℕ} (i : Fin n) (k : Fin (n + 1)) :
-    expSum i (Fin.lastCases (motive := fun _ ↦ FreeGroup (Fin n)) 1 of k) =
+    (expSum (Fin.lastCases (motive := fun _ ↦ FreeGroup (Fin n)) 1 of k)).toAdd i =
       if k = i.castSucc then 1 else 0 := by
   induction k using Fin.lastCases with
   | last => simp [Fin.lastCases_last, (Fin.castSucc_ne_last i).symm]
-  | cast j => rw [Fin.lastCases_castSucc, expSum_of]; by_cases h : j = i <;>
-      simp [h, Fin.castSucc_inj]
+  | cast j =>
+    rw [Fin.lastCases_castSucc, expSum_of, toAdd_ofAdd, Pi.single_apply]
+    by_cases h : j = i <;> simp [h, Ne.symm, Fin.castSucc_inj]
 
 /-- Generator image homomorphism $F_n \to F_n$ underlying `FreeGroup.symmNextHom`. -/
 def symmNextEnd {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) : FreeGroup (Fin n) →* FreeGroup (Fin n) :=
@@ -598,22 +597,23 @@ theorem symmNextHom_injective (n : ℕ) : Function.Injective (symmNextHom n) := 
   rw [injective_iff_map_eq_one]; intro σ hσ
   have hlast : σ (Fin.last n) = Fin.last n := by
     by_contra hne; obtain ⟨j, hj⟩ := Fin.exists_castSucc_eq.mpr hne
-    have hexp := congrArg (expSum j) (DFunLike.congr_fun hσ (of j))
-    rw [symmNextHom_of, MulAut.one_apply, ← hj, Fin.lastCases_castSucc, expSum_mul, expSum_inv,
-      expSum_of_self, expSum_lastCases_of] at hexp
+    have hexp := congrArg (fun w ↦ (expSum w).toAdd j) (DFunLike.congr_fun hσ (of j))
+    rw [symmNextHom_of, MulAut.one_apply, ← hj, Fin.lastCases_castSucc, _root_.map_mul,
+      _root_.map_inv, toAdd_mul, toAdd_inv, Pi.add_apply, Pi.neg_apply, expSum_of, toAdd_ofAdd,
+      Pi.single_eq_same, expSum_lastCases_of] at hexp
     split_ifs at hexp <;> omega
   refine Equiv.ext fun k ↦ ?_; induction k using Fin.lastCases with
   | last => exact hlast
   | cast i =>
-    have hexp := congrArg (expSum i) (DFunLike.congr_fun hσ (of i))
+    have hexp := congrArg (fun w ↦ (expSum w).toAdd i) (DFunLike.congr_fun hσ (of i))
     rw [symmNextHom_of, MulAut.one_apply, hlast, Fin.lastCases_last, inv_one, mul_one,
-      expSum_of_self, expSum_lastCases_of] at hexp
+      expSum_of, toAdd_ofAdd, Pi.single_eq_same, expSum_lastCases_of] at hexp
     split_ifs at hexp with heq; · exact heq
     · omega
 private def symmNextGen {n : ℕ} (i : Fin (n + 1)) : MulAut (FreeGroup (Fin n)) :=
   symmNextHom n (Equiv.swap i (Fin.last n))
 @[simp, grind =] theorem symmNextHom_swap_castSucc {n : ℕ} (i j : Fin n) :
-    symmNextHom n (Equiv.swap i.castSucc j.castSucc) = swapAut i j :=
+    symmNextHom n (Equiv.swap i.castSucc j.castSucc) = TauCeti.FreeGroup.permAut (Equiv.swap i j) :=
   mulAut_ext_of fun k ↦ by
     have hlast : Equiv.swap i.castSucc j.castSucc (Fin.last n) = Fin.last n :=
       Equiv.swap_apply_of_ne_of_ne (Fin.castSucc_ne_last i).symm (Fin.castSucc_ne_last j).symm
@@ -625,18 +625,20 @@ private def symmNextGen {n : ℕ} (i : Fin (n + 1)) : MulAut (FreeGroup (Fin n))
       · simp [Equiv.swap_apply_of_ne_of_ne, hki, hkj, Fin.castSucc_inj.ne.mpr hki,
           Fin.castSucc_inj.ne.mpr hkj]
     rw [symmNextHom_of, hlast, hsw, Fin.lastCases_last, Fin.lastCases_castSucc, inv_one,
-      mul_one, swapAut_of]
+      mul_one, TauCeti.FreeGroup.permAut_of]
 lemma abMatrix_nielsenMul {n : ℕ} {i j : Fin n} (hij : i ≠ j) (m : ℤ) :
     abMatrix (TauCeti.FreeGroup.nielsenMul i j hij m) = Matrix.transvection j i m := by
   ext a b; rw [abMatrix_apply, Matrix.transvection, Matrix.add_apply, Matrix.one_apply,
     Matrix.single_apply]
   by_cases hbi : b = i
-  · subst hbi; rw [TauCeti.FreeGroup.nielsenMul_of_left, expSum_mul, expSum_zpow, expSum_of,
-      expSum_of]
-    by_cases ha : a = b; · subst ha; simp [hij.symm]
-    · by_cases hj : a = j; · subst hj; simp [ha, Ne.symm ha]
-      · simp [ha, Ne.symm ha, Ne.symm hj]
-  · rw [TauCeti.FreeGroup.nielsenMul_of_ne i j b hij m hbi, expSum_of]
+  · subst hbi
+    rw [TauCeti.FreeGroup.nielsenMul_of_left, _root_.map_mul, _root_.map_zpow, toAdd_mul,
+      toAdd_zpow, Pi.add_apply, Pi.smul_apply, zsmul_eq_mul, expSum_of, expSum_of, toAdd_ofAdd,
+      toAdd_ofAdd, Pi.single_apply, Pi.single_apply]
+    by_cases ha : a = b; · subst ha; simp [hij, hij.symm]
+    · by_cases hj : a = j; · subst hj; simp [ha]
+      · simp [ha, hj, Ne.symm hj]
+  · rw [TauCeti.FreeGroup.nielsenMul_of_ne i j b hij m hbi, expSum_of, toAdd_ofAdd, Pi.single_apply]
     by_cases ha : a = b <;> simp [ha, Ne.symm, hbi]
 theorem nielsenMul_mem_specialAut {n : ℕ} {i j : Fin n} (hij : i ≠ j) (m : ℤ) :
     TauCeti.FreeGroup.nielsenMul i j hij m ∈ specialAut n := by
@@ -661,8 +663,8 @@ private lemma prod_nielsenStep_apply {n : ℕ} (i : Fin n) :
         · exact TauCeti.FreeGroup.nielsenMul_of_ne a i i hai (-1) (Ne.symm hai)
       split_ifs with hkl; · rw [_root_.map_mul, _root_.map_inv, h1, h2]
       · exact h1
-private lemma symmNextGen_castSucc_eq_prod_mul_flipAut {n : ℕ} (i : Fin n) :
-    ∃ Q ∈ specialAut n, symmNextGen i.castSucc = Q * flipAut i := by
+private lemma symmNextGen_castSucc_eq_prod_mul_invertAut {n : ℕ} (i : Fin n) :
+    ∃ Q ∈ specialAut n, symmNextGen i.castSucc = Q * TauCeti.FreeGroup.invertAut i := by
   let step : Fin n → MulAut (FreeGroup (Fin n)) := fun k ↦
     if h : k = i then 1 else TauCeti.FreeGroup.nielsenMul k i h (-1)
   refine ⟨((Finset.univ.erase i).toList.map step).prod, Subgroup.list_prod_mem _ fun x hx ↦ ?_,
@@ -674,34 +676,37 @@ private lemma symmNextGen_castSucc_eq_prod_mul_flipAut {n : ℕ} (i : Fin n) :
     have hst := prod_nielsenStep_apply i (Finset.univ.erase i).toList (Finset.nodup_toList _) k
     by_cases hki : k = i
     · subst hki; rw [symmNextGen, symmNextHom_of, Equiv.swap_apply_left, Equiv.swap_apply_right,
-        Fin.lastCases_last, Fin.lastCases_castSucc, one_mul, flipAut_of_self, _root_.map_inv, hst]
+        Fin.lastCases_last, Fin.lastCases_castSucc, one_mul, TauCeti.FreeGroup.invertAut_of_self,
+        _root_.map_inv, hst]
       simp
     · rw [symmNextGen, symmNextHom_of, Equiv.swap_apply_of_ne_of_ne (Fin.castSucc_inj.ne.mpr hki)
         (Fin.castSucc_ne_last k), Equiv.swap_apply_right, Fin.lastCases_castSucc,
-        Fin.lastCases_castSucc, flipAut_of_ne hki, hst]; simp [hki]
+        Fin.lastCases_castSucc, TauCeti.FreeGroup.invertAut_of_ne hki, hst]; simp [hki]
 theorem det_abMatrix_symmNextHom (n : ℕ) (σ : Equiv.Perm (Fin (n + 1))) :
     (abMatrix (symmNextHom n σ)).det = (Equiv.Perm.sign σ : ℤ) := by
   let φ : Equiv.Perm (Fin (n + 1)) →* ℤˣ :=
     Matrix.GeneralLinearGroup.det.comp ((abGLHom n).comp (symmNextHom n))
   suffices h : φ σ = Equiv.Perm.sign σ by simpa [φ, Units.ext_iff] using h
   refine Equiv.Perm.swap_induction_on σ (by simp) fun π a b hab ih ↦ ?_
-  rw [_root_.map_mul, _root_.map_mul, ih, Equiv.Perm.sign_swap hab]; congr 1; rw [Units.ext_iff]
+  rw [_root_.map_mul, _root_.map_mul, ih, Equiv.Perm.sign_swap hab]; congr 1
+  apply Units.ext
   change (abMatrix (symmNextHom n (Equiv.swap a b))).det = -1
   induction a using Fin.lastCases with
   | last => induction b using Fin.lastCases with
     | last => exact (hab rfl).elim
     | cast j =>
-      rw [Equiv.swap_comm]; obtain ⟨Q, hQ, hfac⟩ := symmNextGen_castSucc_eq_prod_mul_flipAut j
-      rw [← symmNextGen.eq_1, hfac, abMatrix_mul, Matrix.det_mul, mem_specialAut_iff.mp hQ,
-        det_abMatrix_flipAut, one_mul]
+      rw [Equiv.swap_comm]
+      obtain ⟨Q, hQ, hfac⟩ := symmNextGen_castSucc_eq_prod_mul_invertAut j
+      rw [← symmNextGen.eq_1, hfac, abMatrix_mul, Matrix.det_mul,
+        mem_specialAut_iff.mp hQ, det_abMatrix_invertAut, one_mul]
   | cast i => induction b using Fin.lastCases with
     | last =>
-      obtain ⟨Q, hQ, hfac⟩ := symmNextGen_castSucc_eq_prod_mul_flipAut i
-      rw [← symmNextGen.eq_1, hfac, abMatrix_mul, Matrix.det_mul, mem_specialAut_iff.mp hQ,
-        det_abMatrix_flipAut, one_mul]
+      obtain ⟨Q, hQ, hfac⟩ := symmNextGen_castSucc_eq_prod_mul_invertAut i
+      rw [← symmNextGen.eq_1, hfac, abMatrix_mul, Matrix.det_mul,
+        mem_specialAut_iff.mp hQ, det_abMatrix_invertAut, one_mul]
     | cast j =>
       have hij : i ≠ j := fun h ↦ hab (congrArg Fin.castSucc h)
-      rw [symmNextHom_swap_castSucc, det_abMatrix_swapAut, Equiv.Perm.sign_swap hij]; rfl
+      rw [symmNextHom_swap_castSucc, det_abMatrix_permAut, Equiv.Perm.sign_swap hij]; rfl
 @[grind =] theorem symmNextHom_mem_specialAut_iff (n : ℕ)
     (σ : Equiv.Perm (Fin (n + 1))) :
     symmNextHom n σ ∈ specialAut n ↔ σ ∈ alternatingGroup (Fin (n + 1)) := by
@@ -710,17 +715,17 @@ theorem det_abMatrix_symmNextHom (n : ℕ) (σ : Equiv.Perm (Fin (n + 1))) :
 
 /-- Canonical embedding $A_{n+1} \hookrightarrow \mathrm{SAut}(F_n)$. -/
 noncomputable def altNextHom (n : ℕ) : alternatingGroup (Fin (n + 1)) →* specialAut n where
-  toFun σ := ⟨symmNextHom n σ.1, (symmNextHom_mem_specialAut_iff n σ.1).mpr σ.2⟩
+  toFun σ := ⟨symmNextHom n σ.val, (symmNextHom_mem_specialAut_iff n σ.val).mpr σ.property⟩
   map_one' := Subtype.ext (_root_.map_one (symmNextHom n))
-  map_mul' σ₁ σ₂ := Subtype.ext (_root_.map_mul (symmNextHom n) σ₁.1 σ₂.1)
+  map_mul' σ₁ σ₂ := Subtype.ext (_root_.map_mul (symmNextHom n) σ₁.val σ₂.val)
 @[simp, grind =] lemma coe_altNextHom (n : ℕ) (σ : alternatingGroup (Fin (n + 1))) :
-    (altNextHom n σ : MulAut (FreeGroup (Fin n))) = symmNextHom n σ.1 := rfl
+    (altNextHom n σ : MulAut (FreeGroup (Fin n))) = symmNextHom n σ.val := rfl
 theorem altNextHom_injective (n : ℕ) : Function.Injective (altNextHom n) :=
   fun _ _ h ↦ Subtype.ext (symmNextHom_injective n (Subtype.ext_iff.mp h))
 /-- Canonical stabilized alternating subgroup $A_{n+1} \le \mathrm{SAut}(F_n)$. -/
 noncomputable def altNextSubgroup (n : ℕ) : Subgroup (specialAut n) := (altNextHom n).range
 @[simp, grind =] lemma mem_altNextSubgroup_iff {n : ℕ} {φ : specialAut n} :
-    φ ∈ altNextSubgroup n ↔ ∃ σ ∈ alternatingGroup (Fin (n + 1)), φ.1 = symmNextHom n σ :=
+    φ ∈ altNextSubgroup n ↔ ∃ σ ∈ alternatingGroup (Fin (n + 1)), φ.val = symmNextHom n σ :=
   ⟨fun ⟨⟨σ, hσ⟩, h⟩ ↦ ⟨σ, hσ, by rw [← h]; rfl⟩,
    fun ⟨σ, hσ, hφ⟩ ↦ ⟨⟨σ, hσ⟩, Subtype.ext hφ.symm⟩⟩
 theorem natCard_altNextSubgroup {n : ℕ} (hn : 1 ≤ n) :
@@ -760,30 +765,30 @@ def permCastSuccHom (n : ℕ) : Equiv.Perm (Fin n) →* Equiv.Perm (Fin (n + 1))
   simp only [_root_.map_mul, ih, hsw, Equiv.Perm.sign_swap hij,
     Equiv.Perm.sign_swap (Fin.castSucc_inj.ne.mpr hij)]
 theorem symmNextHom_permCastSuccHom (n : ℕ) (τ : Equiv.Perm (Fin n)) :
-    symmNextHom n (permCastSuccHom n τ) = permSubgroupHom n τ :=
+    symmNextHom n (permCastSuccHom n τ) = TauCeti.FreeGroup.permAut τ :=
   mulAut_ext_of fun i ↦ by
     rw [symmNextHom_of, permCastSuccHom_castSucc, permCastSuccHom_last, Fin.lastCases_last,
-      Fin.lastCases_castSucc, inv_one, mul_one, permSubgroupHom_of]
+      Fin.lastCases_castSucc, inv_one, mul_one, TauCeti.FreeGroup.permAut_of]
 theorem altNextHom_mem_altSubgroup_of_fix_last {n : ℕ} (σ : alternatingGroup (Fin (n + 1)))
-    (hlast : σ.1 (Fin.last n) = Fin.last n) : altNextHom n σ ∈ altSubgroup n := by
-  have himg : ∀ i : Fin n, ∃ j : Fin n, σ.1 i.castSucc = j.castSucc := fun i ↦ by
+    (hlast : σ.val (Fin.last n) = Fin.last n) : altNextHom n σ ∈ altSubgroup n := by
+  have himg : ∀ i : Fin n, ∃ j : Fin n, σ.val i.castSucc = j.castSucc := fun i ↦ by
     obtain ⟨j, hj⟩ := Fin.exists_castSucc_eq.mpr
-      (fun h ↦ (Fin.castSucc_ne_last i) (σ.1.injective (h.trans hlast.symm)))
+      (fun h ↦ (Fin.castSucc_ne_last i) (σ.val.injective (h.trans hlast.symm)))
     exact ⟨j, hj.symm⟩
   let f : Fin n → Fin n := fun i ↦ (himg i).choose
-  have hf : ∀ i : Fin n, σ.1 i.castSucc = (f i).castSucc := fun i ↦ (himg i).choose_spec
+  have hf : ∀ i : Fin n, σ.val i.castSucc = (f i).castSucc := fun i ↦ (himg i).choose_spec
   let τ : Equiv.Perm (Fin n) := Equiv.ofBijective f
     ((Fintype.bijective_iff_injective_and_card f).mpr
-      ⟨fun i₁ i₂ h ↦ Fin.castSucc_inj.mp (σ.1.injective (by rw [hf, hf, h])), rfl⟩)
-  have hσ_eq : σ.1 = permCastSuccHom n τ := by
+      ⟨fun i₁ i₂ h ↦ Fin.castSucc_inj.mp (σ.val.injective (by rw [hf, hf, h])), rfl⟩)
+  have hσ_eq : σ.val = permCastSuccHom n τ := by
     refine Equiv.ext fun k ↦ ?_; induction k using Fin.lastCases with
     | last => rw [permCastSuccHom_last]; exact hlast
     | cast i => rw [permCastSuccHom_castSucc, hf]; rfl
   have hτ_alt : τ ∈ alternatingGroup (Fin n) := by
     rw [Equiv.Perm.mem_alternatingGroup, ← sign_permCastSuccHom, ← hσ_eq]
-    exact Equiv.Perm.mem_alternatingGroup.mp σ.2
+    exact Equiv.Perm.mem_alternatingGroup.mp σ.property
   exact mem_altSubgroup_iff.mpr ⟨τ, hτ_alt,
-    by rw [coe_altNextHom, hσ_eq, symmNextHom_permCastSuccHom, permSubgroupHom_def]⟩
+    by rw [coe_altNextHom, hσ_eq, symmNextHom_permCastSuccHom]⟩
 
 end FiniteSubgroupEmbeddings
 
@@ -798,96 +803,108 @@ lemma coe_rhoTransvection {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
     (rhoTransvection hij : MulAut (FreeGroup (Fin n))) = TauCeti.FreeGroup.nielsenMul i j hij 1 :=
   rfl
 @[simp, grind =] lemma rhoTransvection_of_left {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    (rhoTransvection hij).1 (of i) = of i * of j := by simp [coe_rhoTransvection]
+    (rhoTransvection hij).val (of i) = of i * of j := by simp [coe_rhoTransvection]
 @[simp, grind =] lemma rhoTransvection_of_ne {n : ℕ} {i j k : Fin n} (hij : i ≠ j)
-    (hki : k ≠ i) : (rhoTransvection hij).1 (of k) = of k := by simp [coe_rhoTransvection, hki]
+    (hki : k ≠ i) : (rhoTransvection hij).val (of k) = of k := by simp [coe_rhoTransvection, hki]
 @[simp, grind =] lemma rhoTransvection_symm_of_left {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    (rhoTransvection hij).1.symm (of i) = of i * (of j)⁻¹ := by
-  change ((rhoTransvection hij)⁻¹).1 (of i) = _; rw [Subgroup.coe_inv, coe_rhoTransvection]; simp
+    (rhoTransvection hij).val.symm (of i) = of i * (of j)⁻¹ := by
+  change ((rhoTransvection hij)⁻¹).val (of i) = _; rw [Subgroup.coe_inv, coe_rhoTransvection]; simp
 @[simp, grind =] lemma rhoTransvection_symm_of_ne {n : ℕ} {i j k : Fin n} (hij : i ≠ j)
-    (hki : k ≠ i) : (rhoTransvection hij).1.symm (of k) = of k := by
-  change ((rhoTransvection hij)⁻¹).1 (of k) = _
+    (hki : k ≠ i) : (rhoTransvection hij).val.symm (of k) = of k := by
+  change ((rhoTransvection hij)⁻¹).val (of k) = _
   rw [Subgroup.coe_inv, coe_rhoTransvection]; simp [hki]
 @[simp, grind =] theorem specialAutToSL_rhoTransvection {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
     specialAutToSL n (rhoTransvection hij) = Matrix.SpecialLinearGroup.transvection hij.symm 1 :=
-  Subtype.ext (abMatrix_nielsenMul hij 1)
+  Subtype.ext <| by
+    rw [coe_specialAutToSL, coe_rhoTransvection, abMatrix_nielsenMul,
+      Matrix.SpecialLinearGroup.transvection_coe, Matrix.transvection]
 
 /-- Left elementary transvection $\lambda_{ij} \in \mathrm{SAut}(F_n)$ ($a_i \mapsto a_j a_i$). -/
 noncomputable def lambdaTransvection {n : ℕ} {i j : Fin n} (hij : i ≠ j) : specialAut n :=
-  ⟨flipAut i * (TauCeti.FreeGroup.nielsenMul i j hij (-1) : MulAut (FreeGroup (Fin n))) * flipAut i,
+  ⟨TauCeti.FreeGroup.invertAut i *
+      (TauCeti.FreeGroup.nielsenMul i j hij (-1) : MulAut (FreeGroup (Fin n))) *
+      TauCeti.FreeGroup.invertAut i,
     by rw [mem_specialAut_iff, abMatrix_mul, abMatrix_mul, Matrix.det_mul, Matrix.det_mul,
-         det_abMatrix_flipAut, mem_specialAut_iff.mp (nielsenMul_mem_specialAut hij (-1))]
+         det_abMatrix_invertAut, abMatrix_nielsenMul,
+         Matrix.det_transvection_of_ne j i hij.symm (-1)]
        norm_num⟩
 lemma coe_lambdaTransvection {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
     (lambdaTransvection hij : MulAut (FreeGroup (Fin n))) =
-      flipAut i * (TauCeti.FreeGroup.nielsenMul i j hij (-1) : MulAut (FreeGroup (Fin n))) *
-        flipAut i := rfl
+      TauCeti.FreeGroup.invertAut i *
+        (TauCeti.FreeGroup.nielsenMul i j hij (-1) : MulAut (FreeGroup (Fin n))) *
+        TauCeti.FreeGroup.invertAut i := rfl
 @[simp, grind =] lemma lambdaTransvection_of_left {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    (lambdaTransvection hij).1 (of i) = of j * of i := by
-  rw [coe_lambdaTransvection, MulAut.mul_apply, MulAut.mul_apply, flipAut_of_self, _root_.map_inv,
-    TauCeti.FreeGroup.nielsenMul_of_left, zpow_neg_one, mul_inv_rev, inv_inv, _root_.map_mul,
-    _root_.map_inv, flipAut_of_ne hij.symm, flipAut_of_self, inv_inv]
+    (lambdaTransvection hij).val (of i) = of j * of i := by
+  rw [coe_lambdaTransvection, MulAut.mul_apply, MulAut.mul_apply,
+    TauCeti.FreeGroup.invertAut_of_self, _root_.map_inv, TauCeti.FreeGroup.nielsenMul_of_left,
+    zpow_neg_one, mul_inv_rev, inv_inv, _root_.map_mul, _root_.map_inv,
+    TauCeti.FreeGroup.invertAut_of_ne hij.symm, TauCeti.FreeGroup.invertAut_of_self, inv_inv]
 @[simp, grind =] lemma lambdaTransvection_of_ne {n : ℕ} {i j k : Fin n} (hij : i ≠ j)
-    (hki : k ≠ i) : (lambdaTransvection hij).1 (of k) = of k := by
-  rw [coe_lambdaTransvection, MulAut.mul_apply, MulAut.mul_apply, flipAut_of_ne hki,
-    TauCeti.FreeGroup.nielsenMul_of_ne i j k hij (-1) hki, flipAut_of_ne hki]
+    (hki : k ≠ i) : (lambdaTransvection hij).val (of k) = of k := by
+  rw [coe_lambdaTransvection, MulAut.mul_apply, MulAut.mul_apply,
+    TauCeti.FreeGroup.invertAut_of_ne hki, TauCeti.FreeGroup.nielsenMul_of_ne i j k hij (-1) hki,
+    TauCeti.FreeGroup.invertAut_of_ne hki]
 @[simp, grind =] lemma lambdaTransvection_symm_of_left {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    (lambdaTransvection hij).1.symm (of i) = (of j)⁻¹ * of i := by
-  change ((lambdaTransvection hij)⁻¹).1 (of i) = _
-  rw [Subgroup.coe_inv, coe_lambdaTransvection, mul_inv_rev, mul_inv_rev, flipAut_inv,
-    MulAut.mul_apply, MulAut.mul_apply, flipAut_of_self, _root_.map_inv,
+    (lambdaTransvection hij).val.symm (of i) = (of j)⁻¹ * of i := by
+  change ((lambdaTransvection hij)⁻¹).val (of i) = _
+  rw [Subgroup.coe_inv, coe_lambdaTransvection, mul_inv_rev, mul_inv_rev,
+    MulAut.inv_def, TauCeti.FreeGroup.invertAut_symm,
+    MulAut.mul_apply, MulAut.mul_apply, TauCeti.FreeGroup.invertAut_of_self, _root_.map_inv,
     show ((TauCeti.FreeGroup.nielsenMul i j hij (-1) : MulAut (FreeGroup (Fin n)))⁻¹) =
       TauCeti.FreeGroup.nielsenMul i j hij 1 from MulEquiv.ext fun x ↦ by simp,
     TauCeti.FreeGroup.nielsenMul_of_left, zpow_one, mul_inv_rev, _root_.map_mul, _root_.map_inv,
-    _root_.map_inv, flipAut_of_ne hij.symm, flipAut_of_self, inv_inv]
+    _root_.map_inv, TauCeti.FreeGroup.invertAut_of_ne hij.symm, TauCeti.FreeGroup.invertAut_of_self,
+    inv_inv]
 @[simp, grind =] lemma lambdaTransvection_symm_of_ne {n : ℕ} {i j k : Fin n} (hij : i ≠ j)
-    (hki : k ≠ i) : (lambdaTransvection hij).1.symm (of k) = of k := by
-  change ((lambdaTransvection hij)⁻¹).1 (of k) = _
-  rw [Subgroup.coe_inv, coe_lambdaTransvection, mul_inv_rev, mul_inv_rev, flipAut_inv,
-    MulAut.mul_apply, MulAut.mul_apply, flipAut_of_ne hki,
+    (hki : k ≠ i) : (lambdaTransvection hij).val.symm (of k) = of k := by
+  change ((lambdaTransvection hij)⁻¹).val (of k) = _
+  rw [Subgroup.coe_inv, coe_lambdaTransvection, mul_inv_rev, mul_inv_rev,
+    MulAut.inv_def, TauCeti.FreeGroup.invertAut_symm,
+    MulAut.mul_apply, MulAut.mul_apply, TauCeti.FreeGroup.invertAut_of_ne hki,
     show ((TauCeti.FreeGroup.nielsenMul i j hij (-1) : MulAut (FreeGroup (Fin n)))⁻¹) =
       TauCeti.FreeGroup.nielsenMul i j hij 1 from MulEquiv.ext fun x ↦ by simp,
-    TauCeti.FreeGroup.nielsenMul_of_ne i j k hij 1 hki, flipAut_of_ne hki]
+    TauCeti.FreeGroup.nielsenMul_of_ne i j k hij 1 hki, TauCeti.FreeGroup.invertAut_of_ne hki]
 @[simp, grind =] theorem specialAutToSL_lambdaTransvection {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
     specialAutToSL n (lambdaTransvection hij) =
       Matrix.SpecialLinearGroup.transvection hij.symm 1 := by
-  ext a b; rw [coe_specialAutToSL, abMatrix_apply, Matrix.SpecialLinearGroup.transvection_coe,
-    ← Matrix.transvection, ← abMatrix_nielsenMul hij 1, abMatrix_apply]
+  ext a b
+  rw [coe_specialAutToSL, abMatrix_apply, ← specialAutToSL_rhoTransvection hij,
+    coe_specialAutToSL, abMatrix_apply]
   by_cases hbi : b = i
-  · subst hbi; rw [lambdaTransvection_of_left, TauCeti.FreeGroup.nielsenMul_of_left, expSum_mul,
-      expSum_mul, zpow_one, add_comm]
-  · rw [lambdaTransvection_of_ne hij hbi, TauCeti.FreeGroup.nielsenMul_of_ne i j b hij 1 hbi]
-theorem permSubgroupHom_conj_rhoTransvection {n : ℕ} (σ : Equiv.Perm (Fin n)) {i j : Fin n}
+  · subst hbi
+    rw [lambdaTransvection_of_left, rhoTransvection_of_left, expSum.map_mul, expSum.map_mul,
+      toAdd_mul, toAdd_mul, Pi.add_apply, Pi.add_apply, add_comm]
+  · rw [lambdaTransvection_of_ne hij hbi, rhoTransvection_of_ne hij hbi]
+theorem permAut_conj_rhoTransvection {n : ℕ} (σ : Equiv.Perm (Fin n)) {i j : Fin n}
     (hij : i ≠ j) :
-    permSubgroupHom n σ * (rhoTransvection hij).1 * (permSubgroupHom n σ)⁻¹ =
-      (rhoTransvection (σ.injective.ne hij)).1 :=
+    TauCeti.FreeGroup.permAut σ * (rhoTransvection hij).val *
+        (TauCeti.FreeGroup.permAut σ)⁻¹ =
+      (rhoTransvection (σ.injective.ne hij)).val :=
+  TauCeti.FreeGroup.permAut_mul_nielsenMul_mul_inv σ hij 1
+theorem permAut_conj_lambdaTransvection {n : ℕ} (σ : Equiv.Perm (Fin n)) {i j : Fin n}
+    (hij : i ≠ j) :
+    TauCeti.FreeGroup.permAut σ * (lambdaTransvection hij).val *
+        (TauCeti.FreeGroup.permAut σ)⁻¹ =
+      (lambdaTransvection (σ.injective.ne hij)).val :=
   mulAut_ext_of fun k ↦ by
     rw [MulAut.mul_apply, MulAut.mul_apply, ← _root_.map_inv]
     by_cases hk : k = σ i
     · subst hk; simp [Equiv.Perm.inv_def]
     · have hne : σ⁻¹ k ≠ i := fun h ↦ hk (by rw [← h, Equiv.Perm.inv_def, σ.apply_symm_apply])
-      rw [permSubgroupHom_of, rhoTransvection_of_ne hij hne, permSubgroupHom_of,
-        rhoTransvection_of_ne (σ.injective.ne hij) hk, Equiv.Perm.inv_def, σ.apply_symm_apply]
-theorem permSubgroupHom_conj_lambdaTransvection {n : ℕ} (σ : Equiv.Perm (Fin n)) {i j : Fin n}
-    (hij : i ≠ j) :
-    permSubgroupHom n σ * (lambdaTransvection hij).1 * (permSubgroupHom n σ)⁻¹ =
-      (lambdaTransvection (σ.injective.ne hij)).1 :=
-  mulAut_ext_of fun k ↦ by
-    rw [MulAut.mul_apply, MulAut.mul_apply, ← _root_.map_inv]
-    by_cases hk : k = σ i
-    · subst hk; simp [Equiv.Perm.inv_def]
-    · have hne : σ⁻¹ k ≠ i := fun h ↦ hk (by rw [← h, Equiv.Perm.inv_def, σ.apply_symm_apply])
-      rw [permSubgroupHom_of, lambdaTransvection_of_ne hij hne, permSubgroupHom_of,
-        lambdaTransvection_of_ne (σ.injective.ne hij) hk, Equiv.Perm.inv_def, σ.apply_symm_apply]
-theorem flipAut_conj_rhoTransvection_left {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    flipAut i * (rhoTransvection hij).1 * flipAut i = ((lambdaTransvection hij)⁻¹).1 :=
+      rw [TauCeti.FreeGroup.permAut_of, lambdaTransvection_of_ne hij hne,
+        TauCeti.FreeGroup.permAut_of, lambdaTransvection_of_ne (σ.injective.ne hij) hk,
+        Equiv.Perm.inv_def, σ.apply_symm_apply]
+theorem invertAut_conj_rhoTransvection_left {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
+    TauCeti.FreeGroup.invertAut i * (rhoTransvection hij).val * TauCeti.FreeGroup.invertAut i =
+      ((lambdaTransvection hij)⁻¹).val :=
   mulAut_ext_of fun k ↦ by
     rw [MulAut.mul_apply, MulAut.mul_apply, Subgroup.coe_inv]
     by_cases hki : k = i
     · subst hki; simp [hij.symm]
     · simp [hki]
-theorem flipAut_conj_rhoTransvection_right {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    flipAut j * (rhoTransvection hij).1 * flipAut j = ((rhoTransvection hij)⁻¹).1 :=
+theorem invertAut_conj_rhoTransvection_right {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
+    TauCeti.FreeGroup.invertAut j * (rhoTransvection hij).val * TauCeti.FreeGroup.invertAut j =
+      ((rhoTransvection hij)⁻¹).val :=
   mulAut_ext_of fun k ↦ by
     rw [MulAut.mul_apply, MulAut.mul_apply, Subgroup.coe_inv]
     by_cases hkj : k = j
@@ -895,8 +912,9 @@ theorem flipAut_conj_rhoTransvection_right {n : ℕ} {i j : Fin n} (hij : i ≠ 
     · by_cases hki : k = i
       · subst hki; simp [hkj]
       · simp [hki, hkj]
-theorem flipAut_conj_rhoTransvection_ne {n : ℕ} {i j k : Fin n} (hij : i ≠ j)
-    (hki : k ≠ i) (hkj : k ≠ j) : Commute (flipAut k) (rhoTransvection hij).1 :=
+theorem invertAut_conj_rhoTransvection_ne {n : ℕ} {i j k : Fin n} (hij : i ≠ j)
+    (hki : k ≠ i) (hkj : k ≠ j) :
+    Commute (TauCeti.FreeGroup.invertAut k) (rhoTransvection hij).val :=
   mulAut_ext_of fun r ↦ by
     rw [MulAut.mul_apply, MulAut.mul_apply]; by_cases hrk : r = k
     · subst hrk; simp [hki]
@@ -990,22 +1008,23 @@ lemma gerstenW_def {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
     gerstenW hij =
       (lambdaTransvection hij.symm)⁻¹ * rhoTransvection hij * (rhoTransvection hij.symm)⁻¹ := rfl
 @[simp, grind =] lemma gerstenW_of_left {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    (gerstenW hij).1 (of i) = of j := by
+    (gerstenW hij).val (of i) = of j := by
   simp [gerstenW_def, Subgroup.coe_mul, MulAut.mul_apply, hij]
 @[simp, grind =] lemma gerstenW_of_right {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    (gerstenW hij).1 (of j) = (of i)⁻¹ := by
+    (gerstenW hij).val (of j) = (of i)⁻¹ := by
   simp [gerstenW_def, Subgroup.coe_mul, MulAut.mul_apply, hij, hij.symm]
 @[simp, grind =] lemma gerstenW_of_ne {n : ℕ} {i j k : Fin n} (hij : i ≠ j) (hki : k ≠ i)
-    (hkj : k ≠ j) : (gerstenW hij).1 (of k) = of k := by
+    (hkj : k ≠ j) : (gerstenW hij).val (of k) = of k := by
   simp [gerstenW_def, Subgroup.coe_mul, MulAut.mul_apply, hki, hkj]
-theorem gerstenW_eq_swapAut_mul_flipAut {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    (gerstenW hij).1 = swapAut i j * flipAut j :=
+theorem gerstenW_eq_permAut_swap_mul_invertAut {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
+    (gerstenW hij).val =
+      TauCeti.FreeGroup.permAut (Equiv.swap i j) * TauCeti.FreeGroup.invertAut j :=
   mulAut_ext_of fun k ↦ by
     rw [MulAut.mul_apply]; by_cases hki : k = i; · subst hki; simp [hij]
     · by_cases hkj : k = j; · subst hkj; simp
       · simp [hki, hkj, Equiv.swap_apply_of_ne_of_ne]
 @[grind =] theorem gerstenW_sq {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
-    (gerstenW hij ^ 2).1 = flipAut i * flipAut j :=
+    (gerstenW hij ^ 2).val = TauCeti.FreeGroup.invertAut i * TauCeti.FreeGroup.invertAut j :=
   mulAut_ext_of fun k ↦ by
     rw [sq, Subgroup.coe_mul, MulAut.mul_apply, MulAut.mul_apply]
     by_cases hki : k = i; · subst hki; simp [hij]
@@ -1014,10 +1033,17 @@ theorem gerstenW_eq_swapAut_mul_flipAut {n : ℕ} {i j : Fin n} (hij : i ≠ j) 
 @[simp, grind =] theorem gerstenW_pow_four {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
     gerstenW hij ^ 4 = 1 := by
   ext1; rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, Subgroup.coe_pow, gerstenW_sq, sq]
-  calc flipAut i * flipAut j * (flipAut i * flipAut j)
-      = flipAut i * (flipAut j * flipAut i) * flipAut j := by group
-    _ = flipAut i * (flipAut i * flipAut j) * flipAut j := by rw [(flipAut_comm j i).eq]
-    _ = 1 := by rw [← mul_assoc (flipAut i), flipAut_mul_self, one_mul, flipAut_mul_self]
+  calc TauCeti.FreeGroup.invertAut i * TauCeti.FreeGroup.invertAut j *
+        (TauCeti.FreeGroup.invertAut i * TauCeti.FreeGroup.invertAut j)
+      = TauCeti.FreeGroup.invertAut i *
+          (TauCeti.FreeGroup.invertAut j * TauCeti.FreeGroup.invertAut i) *
+          TauCeti.FreeGroup.invertAut j := by group
+    _ = TauCeti.FreeGroup.invertAut i *
+          (TauCeti.FreeGroup.invertAut i * TauCeti.FreeGroup.invertAut j) *
+          TauCeti.FreeGroup.invertAut j := by rw [(invertAut_comm j i).eq]
+    _ = 1 := by
+        rw [← mul_assoc (TauCeti.FreeGroup.invertAut i),
+          TauCeti.FreeGroup.invertAut_mul_self, one_mul, TauCeti.FreeGroup.invertAut_mul_self]
 theorem gerstenW_mul_symm {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
     gerstenW hij * gerstenW hij.symm = 1 := by
   ext1; refine mulAut_ext_of fun k ↦ ?_
@@ -1049,7 +1075,7 @@ theorem gerstenW_sq_conj_rhoTransvection {n : ℕ} {i j : Fin n} (hij : i ≠ j)
     · simp [hki, hkj]
 theorem gerstenW_mul_gerstenW_eq_three_cycle {n : ℕ} {i j k : Fin n} (hij : i ≠ j) (hjk : j ≠ k)
     (hik : i ≠ k) :
-    (gerstenW hij * gerstenW hjk).1 =
+    (gerstenW hij * gerstenW hjk).val =
       signedPermAut (Equiv.swap i j * Equiv.swap j k) (fun _ ↦ true) :=
   mulAut_ext_of fun r ↦ by
     rw [Subgroup.coe_mul, MulAut.mul_apply, signedPermAut_of, mk_singleton_eq, Equiv.Perm.mul_apply]
@@ -1090,7 +1116,7 @@ lemma gerstenW_mem_closure_transvectionGens {n : ℕ} {i j : Fin n} (hij : i ≠
     (Subgroup.inv_mem _ (Subgroup.subset_closure (rhoTransvection_mem_transvectionGens hij.symm)))
 private lemma whiteheadAut_mem_closure_transvections {n : ℕ} (A : Finset (Fin n × Bool))
     (a : Fin n × Bool) :
-    ∃ w ∈ Subgroup.closure (transvectionGens n), w.1 = whiteheadAut A a := by
+    ∃ w ∈ Subgroup.closure (transvectionGens n), w.val = whiteheadAut A a := by
   let H := Subgroup.closure (transvectionGens n)
   let step : Fin n → specialAut n := fun i ↦ if h : i = a.1 then 1 else
     (if (i, false) ∈ A then (if a.2 then (rhoTransvection h)⁻¹ else rhoTransvection h) else 1) *
@@ -1105,16 +1131,16 @@ private lemma whiteheadAut_mem_closure_transvections {n : ℕ} (A : Finset (Fin 
       | exact Subgroup.subset_closure (lambdaTransvection_mem_transvectionGens h)
       | exact H.inv_mem (Subgroup.subset_closure (lambdaTransvection_mem_transvectionGens h))
       | exact H.one_mem
-  have hstep_ne : ∀ b k : Fin n, k ≠ b → (step b).1 (of k) = of k := fun b k hkb ↦ by
+  have hstep_ne : ∀ b k : Fin n, k ≠ b → (step b).val (of k) = of k := fun b k hkb ↦ by
     dsimp only [step]; split_ifs with hba <;> simp [Subgroup.coe_mul, MulAut.mul_apply, hkb]
-  have hstep_self : ∀ k : Fin n, (step k).1 (of k) = whiteheadAut A a (of k) := fun k ↦ by
+  have hstep_self : ∀ k : Fin n, (step k).val (of k) = whiteheadAut A a (of k) := fun k ↦ by
     rw [whiteheadAut_of, whiteheadGenImg_def]
     by_cases hka : k = a.1; · subst hka; dsimp only [step]; simp
     · cases ha2 : a.2 <;> by_cases ht : (k, true) ∈ A <;> by_cases hf : (k, false) ∈ A <;>
         simp [step, hka, ht, hf, ha2, Subgroup.coe_mul, MulAut.mul_apply, mk_singleton_eq,
           Ne.symm hka, mul_assoc]
   have hprod : ∀ (L : List (Fin n)) (_ : L.Nodup) (k : Fin n),
-      ((L.map step).prod).1 (of k) = if k ∈ L then whiteheadAut A a (of k) else of k := by
+      ((L.map step).prod).val (of k) = if k ∈ L then whiteheadAut A a (of k) else of k := by
     intro L hL k; induction L with
     | nil => simp
     | cons b tl ih =>
@@ -1123,7 +1149,7 @@ private lemma whiteheadAut_mem_closure_transvections {n : ℕ} (A : Finset (Fin 
         List.mem_cons]
       by_cases hkb : k = b; · subst hkb; simp only [hb_not, ↓reduceIte, true_or]; exact hstep_self k
       · simp only [hkb, false_or]
-        have hfa : (step b).1 (of a.1) = of a.1 := by
+        have hfa : (step b).val (of a.1) = of a.1 := by
           by_cases hba : b = a.1; · subst hba; dsimp only [step]; simp
           · exact hstep_ne b a.1 (Ne.symm hba)
         split_ifs with hmem
@@ -1141,7 +1167,7 @@ private lemma evenSignSubgroup_le_closure_transvections {n : ℕ} :
   intro φ hφ; obtain ⟨ε, hε, hφ_eq⟩ := mem_evenSignSubgroup_iff.mp hφ
   suffices key : ∀ (m : ℕ) (ψ : specialAut n) (δ : Fin n → Bool),
       (Finset.univ.filter fun i : Fin n ↦ δ i = false).card = m →
-      Even m → ψ.1 = signedPermAut (Equiv.refl (Fin n)) δ →
+      Even m → ψ.val = signedPermAut (Equiv.refl (Fin n)) δ →
       ψ ∈ Subgroup.closure (transvectionGens n) from key _ φ ε rfl hε hφ_eq
   intro m; induction m using Nat.strongRecOn with | ind m ihm =>
   intro ψ δ hm heven hψ; by_cases hm0 : m = 0
@@ -1163,7 +1189,7 @@ private lemma evenSignSubgroup_le_closure_transvections {n : ℕ} :
         by_cases hki : k = i <;> by_cases hkj : k = j <;> simp [hki, hkj, hij, hij.symm]
       rw [hset, Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hij.symm, hj⟩),
         Finset.card_erase_of_mem hi, hm]; omega
-    have hmul : (ψ * gerstenW hij ^ 2).1 = signedPermAut (Equiv.refl (Fin n)) δ' :=
+    have hmul : (ψ * gerstenW hij ^ 2).val = signedPermAut (Equiv.refl (Fin n)) δ' :=
       mulAut_ext_of fun k ↦ by
         rw [Subgroup.coe_mul, MulAut.mul_apply, gerstenW_sq, hψ, MulAut.mul_apply]
         by_cases hki : k = i
@@ -1180,23 +1206,29 @@ private lemma signedSpecialSubgroup_le_closure_transvections {n : ℕ} :
     signedSpecialSubgroup n ≤ Subgroup.closure (transvectionGens n) := by
   intro φ ⟨σ, ε, hφ⟩
   suffices key : ∀ (π : Equiv.Perm (Fin n)) (ψ : specialAut n) (δ : Fin n → Bool),
-      ψ.1 = signedPermAut π δ → ψ ∈ Subgroup.closure (transvectionGens n) from key σ φ ε hφ
+      ψ.val = signedPermAut π δ → ψ ∈ Subgroup.closure (transvectionGens n) from key σ φ ε hφ
   intro π; refine Equiv.Perm.swap_induction_on π ?_ ?_
   · intro ψ δ hψ
     have hev : Even (Finset.univ.filter fun i : Fin n ↦ δ i = false).card :=
-      ((signedPermAut_mem_specialAut_iff_even 1 δ).mp (hψ ▸ ψ.2)).mp (Subgroup.one_mem _)
+      ((signedPermAut_mem_specialAut_iff_even 1 δ).mp (hψ ▸ ψ.property)).mp (Subgroup.one_mem _)
     exact evenSignSubgroup_le_closure_transvections (mem_evenSignSubgroup_iff.mpr ⟨δ, hev, hψ⟩)
   · intro τ i j hij ih ψ δ hψ
     let ψ' := (gerstenW hij)⁻¹ * ψ
     let δ' : Fin n → Bool := fun k ↦ if k = τ⁻¹ j then !δ k else δ k
-    have hψ' : ψ'.1 = signedPermAut τ δ' := mulAut_ext_of fun k ↦ by
-      have hinv : ((gerstenW hij)⁻¹).1 = flipAut j * swapAut i j := by
+    have hψ' : ψ'.val = signedPermAut τ δ' := mulAut_ext_of fun k ↦ by
+      have hinv : ((gerstenW hij)⁻¹).val =
+          TauCeti.FreeGroup.invertAut j * TauCeti.FreeGroup.permAut (Equiv.swap i j) := by
         rw [Subgroup.coe_inv]; exact inv_eq_of_mul_eq_one_right (by
-          rw [gerstenW_eq_swapAut_mul_flipAut hij]
-          calc (swapAut i j * flipAut j) * (flipAut j * swapAut i j)
-              = swapAut i j * (flipAut j * flipAut j) * swapAut i j := by group
-            _ = 1 := by rw [flipAut_mul_self, mul_one, swapAut_mul_self])
-      rw [show ψ'.1 = ((gerstenW hij)⁻¹).1 * ψ.1 from rfl, hinv, hψ, MulAut.mul_apply,
+          rw [gerstenW_eq_permAut_swap_mul_invertAut hij]
+          calc (TauCeti.FreeGroup.permAut (Equiv.swap i j) * TauCeti.FreeGroup.invertAut j) *
+                (TauCeti.FreeGroup.invertAut j * TauCeti.FreeGroup.permAut (Equiv.swap i j))
+              = TauCeti.FreeGroup.permAut (Equiv.swap i j) *
+                  (TauCeti.FreeGroup.invertAut j * TauCeti.FreeGroup.invertAut j) *
+                  TauCeti.FreeGroup.permAut (Equiv.swap i j) := by group
+            _ = 1 := by
+                rw [TauCeti.FreeGroup.invertAut_mul_self, mul_one, ← _root_.map_mul,
+                  Equiv.swap_mul_self, _root_.map_one])
+      rw [show ψ'.val = ((gerstenW hij)⁻¹).val * ψ.val from rfl, hinv, hψ, MulAut.mul_apply,
         MulAut.mul_apply, signedPermAut_of]
       by_cases hk : k = τ⁻¹ j
       · have htk : (Equiv.swap i j * τ) (τ⁻¹ j) = i := by
@@ -1214,10 +1246,10 @@ generated by the elementary transvections $\rho_{ij}, \lambda_{ij}$ ($i \ne j$).
 theorem closure_transvections_eq_top {n : ℕ} (hn : 2 ≤ n) :
     Subgroup.closure (transvectionGens n) = ⊤ := by
   rw [eq_top_iff]; intro φ _
-  obtain ⟨σ, ε, L, _, hfac⟩ := exists_signedPermAut_mul_prod_whiteheadAut hn φ.1
+  obtain ⟨σ, ε, L, _, hfac⟩ := exists_signedPermAut_mul_prod_whiteheadAut hn φ.val
   have hL_lift : ∀ M : List (Finset (Fin n × Bool) × (Fin n × Bool)),
       ∃ W ∈ Subgroup.closure (transvectionGens n),
-        W.1 = (M.map fun p ↦ whiteheadAut p.1 p.2).prod := by
+        W.val = (M.map fun p ↦ whiteheadAut p.1 p.2).prod := by
     intro M; induction M with
     | nil => exact ⟨1, Subgroup.one_mem _, rfl⟩
     | cons p tl ih =>
@@ -1225,7 +1257,7 @@ theorem closure_transvections_eq_top {n : ℕ} (hn : 2 ≤ n) :
       obtain ⟨W, hW, hW_eq⟩ := ih; exact ⟨w * W, Subgroup.mul_mem _ hw hW, by simp [hw_eq, hW_eq]⟩
   obtain ⟨W, hW, hW_eq⟩ := hL_lift L
   have hP : φ * W⁻¹ ∈ signedSpecialSubgroup n := by
-    refine ⟨σ, ε, ?_⟩; change (φ * W⁻¹).1 = signedPermAut σ ε
+    refine ⟨σ, ε, ?_⟩; change (φ * W⁻¹).val = signedPermAut σ ε
     rw [Subgroup.coe_mul, Subgroup.coe_inv, hfac, hW_eq]; group
   rw [show φ = (φ * W⁻¹) * W by group]
   exact Subgroup.mul_mem _ (signedSpecialSubgroup_le_closure_transvections hP) hW
@@ -1268,7 +1300,7 @@ lemma toSLModTwo_def (n : ℕ) (φ : specialAut n) :
       Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 2)) (specialAutToSL n φ) := rfl
 @[simp, grind =] theorem coe_toSLModTwo (n : ℕ) (φ : specialAut n) :
     (toSLModTwo n φ : Matrix (Fin n) (Fin n) (ZMod 2)) =
-      (abMatrix φ.1).map (Int.castRingHom (ZMod 2)) := rfl
+      (abMatrix φ.val).map (Int.castRingHom (ZMod 2)) := rfl
 theorem toSLModTwo_surjective (n : ℕ) : Function.Surjective (toSLModTwo n) := by
   rw [← MonoidHom.range_eq_top, eq_top_iff,
     ← Matrix.SpecialLinearGroup.closure_range_toSpecialLinearGroup_eq_top_of_field,
@@ -1279,7 +1311,7 @@ theorem toSLModTwo_surjective (n : ℕ) : Function.Surjective (toSLModTwo n) := 
     zsmul_eq_mul, (_root_.map_one (Int.castRingHom (ZMod 2))), mul_one, Int.cast_natCast,
     ZMod.natCast_zmod_val, Matrix.TransvectionStruct.toSpecialLinearGroup_mk]
 private lemma sl2Mod2_mulVec_inv (M : Matrix.SpecialLinearGroup (Fin 2) (ZMod 2))
-    (v : Fin 2 → ZMod 2) : M⁻¹.1.mulVec (M.1.mulVec v) = v := by
+    (v : Fin 2 → ZMod 2) : M⁻¹.val.mulVec (M.val.mulVec v) = v := by
   rw [Matrix.mulVec_mulVec, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
     Matrix.SpecialLinearGroup.coe_one, Matrix.one_mulVec]
 private lemma zmod2_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
@@ -1290,14 +1322,14 @@ private lemma zmod2_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
 theorem not_isPerfect_specialAut_two : ¬ Group.IsPerfect (specialAut 2) := by
   let V := { v : Fin 2 → ZMod 2 // v ≠ 0 }
   let invZero : ∀ (M : Matrix.SpecialLinearGroup (Fin 2) (ZMod 2)) (v : Fin 2 → ZMod 2),
-      v ≠ 0 → M.1.mulVec v ≠ 0 := fun M v hv h0 ↦
+      v ≠ 0 → M.val.mulVec v ≠ 0 := fun M v hv h0 ↦
     hv (by rw [← sl2Mod2_mulVec_inv M v, h0, Matrix.mulVec_zero])
   let act : Matrix.SpecialLinearGroup (Fin 2) (ZMod 2) →* Equiv.Perm V :=
     { toFun := fun M ↦
-        { toFun := fun v ↦ ⟨M.1.mulVec v.1, invZero M v.1 v.2⟩
-          invFun := fun v ↦ ⟨M⁻¹.1.mulVec v.1, invZero M⁻¹ v.1 v.2⟩
-          left_inv := fun v ↦ Subtype.ext (sl2Mod2_mulVec_inv M v.1)
-          right_inv := fun v ↦ Subtype.ext (by simpa using sl2Mod2_mulVec_inv M⁻¹ v.1) }
+        { toFun := fun v ↦ ⟨M.val.mulVec v.val, invZero M v.val v.property⟩
+          invFun := fun v ↦ ⟨M⁻¹.val.mulVec v.val, invZero M⁻¹ v.val v.property⟩
+          left_inv := fun v ↦ Subtype.ext (sl2Mod2_mulVec_inv M v.val)
+          right_inv := fun v ↦ Subtype.ext (by simpa using sl2Mod2_mulVec_inv M⁻¹ v.val) }
       map_one' := Equiv.ext fun v ↦ Subtype.ext (by simp)
       map_mul' := fun M N ↦ Equiv.ext fun v ↦ Subtype.ext (by
         simp [Equiv.Perm.mul_apply, Matrix.mulVec_mulVec]) }
@@ -1309,8 +1341,10 @@ theorem not_isPerfect_specialAut_two : ¬ Group.IsPerfect (specialAut 2) := by
   let ρ := rhoTransvection (by decide : (0 : Fin 2) ≠ 1)
   let T : Matrix (Fin 2) (Fin 2) (ZMod 2) := Matrix.transvection 1 0 1
   have hM : (toSLModTwo 2 ρ : Matrix (Fin 2) (Fin 2) (ZMod 2)) = T := by
-    rw [coe_toSLModTwo]; simp only [ρ, coe_rhoTransvection, abMatrix_nielsenMul]
-    ext a b; fin_cases a <;> fin_cases b <;> simp [T, Matrix.transvection]
+    rw [toSLModTwo_def, specialAutToSL_rhoTransvection,
+      Matrix.SpecialLinearGroup.map_transvection, Matrix.SpecialLinearGroup.transvection_coe,
+      _root_.map_one]
+    rfl
   have hmv01 : T.mulVec ![0, 1] = ![0, 1] := by ext i; fin_cases i <;> decide
   have hmv10 : T.mulVec ![1, 0] = ![1, 1] := by ext i; fin_cases i <;> decide
   have hmv11 : T.mulVec ![1, 1] = ![1, 0] := by ext i; fin_cases i <;> decide
@@ -1385,16 +1419,19 @@ theorem embMulAutSucc_injective (n : ℕ) : Function.Injective (embMulAutSucc n)
   rw [embMulAutSucc_castSucc, MulAut.one_apply] at hi
   exact FreeGroup.map_injective (Fin.castSucc_injective n) (by simpa using hi)
 private lemma expSum_map_castSucc {n : ℕ} (w : FreeGroup (Fin n)) (k : Fin (n + 1)) :
-    expSum k (FreeGroup.map Fin.castSucc w) = Fin.lastCases (0 : ℤ) (fun i ↦ expSum i w) k := by
+    (expSum (FreeGroup.map Fin.castSucc w)).toAdd k =
+      Fin.lastCases (0 : ℤ) (fun i ↦ (expSum w).toAdd i) k := by
   induction k using Fin.lastCases with
   | last => induction w using FreeGroup.induction_on with
-    | one => simp | of i => simp [(Fin.castSucc_ne_last i)]
-    | inv_of i _ => simp [(Fin.castSucc_ne_last i)]
-    | mul u v ihu ihv => simp [expSum_mul, ihu, ihv]
+    | one => simp
+    | of i => simp
+    | inv_of i _ => simp
+    | mul u v ihu ihv => simp [ihu, ihv]
   | cast j => induction w using FreeGroup.induction_on with
-    | one => simp | of i => by_cases h : i = j <;> simp [h, Fin.castSucc_inj]
-    | inv_of i _ => by_cases h : i = j <;> simp [h, Fin.castSucc_inj]
-    | mul u v ihu ihv => simp [expSum_mul, ihu, ihv]
+    | one => simp
+    | of i => by_cases h : j = i <;> simp [h, Pi.single_apply, Fin.castSucc_inj]
+    | inv_of i _ => by_cases h : j = i <;> simp [h, Pi.single_apply, Fin.castSucc_inj]
+    | mul u v ihu ihv => simp [ihu, ihv]
 theorem det_abMatrix_embMulAutSucc (n : ℕ) (φ : MulAut (FreeGroup (Fin n))) :
     (abMatrix (embMulAutSucc n φ)).det = (abMatrix φ).det := by
   rw [Matrix.det_apply, Matrix.det_apply, ← Finset.sum_filter_add_sum_filter_not Finset.univ
@@ -1405,7 +1442,7 @@ theorem det_abMatrix_embMulAutSucc (n : ℕ) (φ : MulAut (FreeGroup (Fin n))) :
     refine Finset.sum_eq_zero fun σ hσ ↦ ?_
     have hne : σ (Fin.last n) ≠ Fin.last n := (Finset.mem_filter.mp hσ).2
     have hf : abMatrix (embMulAutSucc n φ) (σ (Fin.last n)) (Fin.last n) = 0 := by
-      rw [abMatrix_apply, embMulAutSucc_last, expSum_of]; simp [hne.symm]
+      rw [abMatrix_apply, embMulAutSucc_last, expSum_of, toAdd_ofAdd, Pi.single_eq_of_ne hne]
     rw [Finset.prod_eq_zero (f := fun k ↦ abMatrix (embMulAutSucc n φ) (σ k) k)
       (Finset.mem_univ (Fin.last n)) hf, smul_zero]
   rw [hzero, add_zero]; symm
@@ -1428,23 +1465,26 @@ theorem det_abMatrix_embMulAutSucc (n : ℕ) (φ : MulAut (FreeGroup (Fin n))) :
     | last => rw [permCastSuccHom_last, hlast]
     | cast i => rw [permCastSuccHom_castSucc]; exact ((himg i).choose_spec).symm
   · rw [sign_permCastSuccHom, Fin.prod_univ_castSucc]
-    have hprod : ∏ i : Fin n, abMatrix (embMulAutSucc n φ) (permCastSuccHom n τ i.castSucc)
-        i.castSucc = ∏ i : Fin n, abMatrix φ (τ i) i := Finset.prod_congr rfl fun i _ ↦ by
-      rw [abMatrix_apply, permCastSuccHom_castSucc, embMulAutSucc_castSucc, expSum_map_castSucc,
-        Fin.lastCases_castSucc, abMatrix_apply]
-    have hlast_val : abMatrix (embMulAutSucc n φ) (permCastSuccHom n τ (Fin.last n))
-        (Fin.last n) = 1 := by
-      rw [permCastSuccHom_last, abMatrix_apply, embMulAutSucc_last, expSum_of_self]
+    have hprod : ∏ i : Fin n,
+        abMatrix (embMulAutSucc n φ) (permCastSuccHom n τ i.castSucc) i.castSucc =
+          ∏ i : Fin n, abMatrix φ (τ i) i :=
+      Finset.prod_congr rfl fun i _ ↦ by
+        rw [abMatrix_apply, permCastSuccHom_castSucc, embMulAutSucc_castSucc,
+          expSum_map_castSucc, Fin.lastCases_castSucc, abMatrix_apply]
+    have hlast_val :
+        abMatrix (embMulAutSucc n φ) (permCastSuccHom n τ (Fin.last n)) (Fin.last n) = 1 := by
+      rw [permCastSuccHom_last, abMatrix_apply, embMulAutSucc_last, expSum_of, toAdd_ofAdd,
+        Pi.single_eq_same]
     rw [hprod, hlast_val, mul_one]
 
 /-- Stabilization embedding $\mathrm{SAut}(F_n) \hookrightarrow \mathrm{SAut}(F_{n+1})$. -/
 noncomputable def embSpecialAutSucc (n : ℕ) : specialAut n →* specialAut (n + 1) where
-  toFun φ := ⟨embMulAutSucc n φ.1, by
-    rw [mem_specialAut_iff, det_abMatrix_embMulAutSucc, mem_specialAut_iff.mp φ.2]⟩
+  toFun φ := ⟨embMulAutSucc n φ.val, by
+    rw [mem_specialAut_iff, det_abMatrix_embMulAutSucc, mem_specialAut_iff.mp φ.property]⟩
   map_one' := Subtype.ext (_root_.map_one (embMulAutSucc n))
-  map_mul' φ ψ := Subtype.ext (_root_.map_mul (embMulAutSucc n) φ.1 ψ.1)
+  map_mul' φ ψ := Subtype.ext (_root_.map_mul (embMulAutSucc n) φ.val ψ.val)
 @[simp, grind =] lemma coe_embSpecialAutSucc (n : ℕ) (φ : specialAut n) :
-    (embSpecialAutSucc n φ : MulAut (FreeGroup (Fin (n + 1)))) = embMulAutSucc n φ.1 := rfl
+    (embSpecialAutSucc n φ : MulAut (FreeGroup (Fin (n + 1)))) = embMulAutSucc n φ.val := rfl
 theorem embSpecialAutSucc_injective (n : ℕ) : Function.Injective (embSpecialAutSucc n) :=
   fun _ _ h ↦ Subtype.ext (embMulAutSucc_injective n (Subtype.ext_iff.mp h))
 

@@ -5,7 +5,6 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.CoronaCauchyBeltrami.DiskEnergy
 public import PaperLib.Analysis.ReproducingKernel.Operators
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 
@@ -30,8 +29,7 @@ derivative reproducing kernels (`HardySpace.innerSubspaceKernel`, `HardySpace.bl
   `Complex.norm_deriv_finiteBlaschkeProd_le`,
   `Complex.norm_deriv_finiteBlaschkeProd_fin2_zero_one`,
   `Complex.norm_deriv_finiteBlaschkeProd_fin2_zero_one_eq_sum`: derivatives and sharp uniform
-  bounds on $\overline{B}(0, 1)$ for Blaschke factors and finite Blaschke products, re-exporting
-  `Complex.hasDerivAt_blaschkeFactor` from `PaperLib.Analysis.CoronaCauchyBeltrami.DiskEnergy`.
+  bounds on $\overline{B}(0, 1)$ for Blaschke factors and finite Blaschke products.
 - `HardySpace.innerSubspace`, `HardySpace.blaschkeSubspace`,
   `HardySpace.blaschkeSqSubspace`, `HardySpace.isInnerMultiplier_pow`,
   `HardySpace.isClosed_innerSubspace`,
@@ -49,6 +47,12 @@ derivative reproducing kernels (`HardySpace.innerSubspaceKernel`, `HardySpace.bl
   `HardySpace.diskFunction_coe_blaschkeSqDerivKernel_one`: orthogonal projections and closed-form
   reproducing and derivative reproducing kernels on $\theta H^2(\mathbb{T})$ and
   $B_\sigma^2 H^2(\mathbb{T})$.
+
+## References
+
+* Sushant Pokhriyal, Joel A Rosenfeld, *Restricted Liouville Operator for the study of
+  Non-Analytic Dynamics within the Disk*, arXiv:2511.02305 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -63,13 +67,28 @@ namespace Complex
 
 section BlaschkeDerivatives
 
+private lemma hasDerivAt_blaschkeFactor_aux {a z : ℂ} (hden : 1 - starRingEnd ℂ a * z ≠ 0) :
+    HasDerivAt (blaschkeFactor a)
+      ((1 - (‖a‖ : ℂ) ^ 2) / (1 - starRingEnd ℂ a * z) ^ 2) z := by
+  have hnum : HasDerivAt (fun u : ℂ ↦ u - a) 1 z := (hasDerivAt_id z).sub_const a
+  have hd : HasDerivAt (fun u : ℂ ↦ 1 - starRingEnd ℂ a * u) (-starRingEnd ℂ a) z := by
+    simpa using (hasDerivAt_const z (1 : ℂ)).fun_sub
+      ((hasDerivAt_id z).const_mul (starRingEnd ℂ a))
+  have hdiv : HasDerivAt (fun u : ℂ ↦ (u - a) / (1 - starRingEnd ℂ a * u)) _ z :=
+    hnum.fun_div hd hden
+  refine hdiv.congr_deriv ?_
+  have hnorm : (1 - (‖a‖ : ℂ) ^ 2) = 1 - a * starRingEnd ℂ a := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    push_cast
+    rfl
+  rw [hnorm]
+  ring
+
 /-- Complex derivative of the scalar Blaschke factor $b_a(z) = (z - a) / (1 - \overline{a} z)$ away
 from its pole $1 - \overline{a} z = 0$. -/
 theorem deriv_blaschkeFactor {a z : ℂ} (hden : 1 - starRingEnd ℂ a * z ≠ 0) :
-    deriv (blaschkeFactor a) z = (1 - (‖a‖ : ℂ) ^ 2) / (1 - starRingEnd ℂ a * z) ^ 2 := by
-  rw [(hasDerivAt_blaschkeFactor hden).deriv]
-  push_cast
-  rfl
+    deriv (blaschkeFactor a) z = (1 - (‖a‖ : ℂ) ^ 2) / (1 - starRingEnd ℂ a * z) ^ 2 :=
+  (hasDerivAt_blaschkeFactor_aux hden).deriv
 
 /-- Uniform derivative bound $\|b_a'(z)\| \le (1 + \|a\|) / (1 - \|a\|)$ for a scalar Blaschke
 factor with $\|a\| < 1$ on the closed unit disc $\|z\| \le 1$. -/
@@ -114,7 +133,7 @@ theorem hasDerivAt_finiteBlaschkeProd {n : ℕ} (σ : Fin n → ℂ)
     have hden : 1 - starRingEnd ℂ (σ k) * z ≠ 0 :=
       TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hz1
         (mem_ball_zero_iff.mp (hσ k))
-    exact (hasDerivAt_blaschkeFactor hden).congr_deriv (by push_cast; rfl)
+    exact hasDerivAt_blaschkeFactor_aux hden
   have hprod := HasDerivAt.fun_finsetProd hfac
   rw [show (fun w : ℂ ↦ ∏ k ∈ (Finset.univ : Finset (Fin n)), blaschkeFactor (σ k) w) =
       finiteBlaschkeProd σ from funext fun w ↦ (finiteBlaschkeProd_apply σ w).symm] at hprod
@@ -525,7 +544,7 @@ theorem diskFunction_coe_blaschkeSqKernel {q : ℕ} (σ : Fin q → ℂ)
         Complex.finiteBlaschkeProd σ z ^ 2 / (1 - starRingEnd ℂ (w : ℂ) * z) := by
   rw [blaschkeSqKernel_def, diskFunction_coe_innerSubspaceKernel _ w hz,
     diskFunction_toeplitz_blaschkeBoundaryMultiplier_pow σ hσ 2 (hardyBasis 0)
-      (mem_ball_zero_iff.mp w.2),
+      (mem_ball_zero_iff.mp w.property),
     diskFunction_toeplitz_blaschkeBoundaryMultiplier_pow σ hσ 2 (hardyBasis 0) hz]
   simp only [TauCeti.HardySpace.diskFunction_hardyBasis, pow_zero, mul_one]
 
@@ -588,7 +607,7 @@ theorem diskFunction_coe_blaschkeSqDerivKernel {q : ℕ} (σ : Fin q → ℂ)
   have hev : ((blaschkeSqKernel σ hσ ⟨z, hz⟩ : TauCeti.HardySpace)).diskFunction =ᶠ[𝓝 (w : ℂ)]
       fun ζ : ℂ ↦ starRingEnd ℂ (Complex.finiteBlaschkeProd σ z ^ 2) *
         (Complex.finiteBlaschkeProd σ ζ ^ 2 / (1 - starRingEnd ℂ z * ζ)) :=
-    eventuallyEq_iff_exists_mem.mpr ⟨Metric.ball (0 : ℂ) 1, isOpen_ball.mem_nhds w.2,
+    eventuallyEq_iff_exists_mem.mpr ⟨Metric.ball (0 : ℂ) 1, isOpen_ball.mem_nhds w.property,
       fun ζ hζ ↦ by
         rw [diskFunction_coe_blaschkeSqKernel σ hσ ⟨z, hz⟩ (mem_ball_zero_iff.mp hζ),
           mul_div_assoc]⟩

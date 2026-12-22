@@ -5,12 +5,13 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
 # Montel Envelope for Zero-Free Disks of Polynomial Recurrences
@@ -48,6 +49,8 @@ All results are proved under standard Lean axioms.
   ISBN `9780521400688`, DOI `10.1017/cbo9780511543074`.
 - B. Ya. Levin, *Lectures on Entire Functions*, Translations of Mathematical Monographs, Vol. 150,
   American Mathematical Society, 1996, DOI `10.1090/mmono/150`.
+* Marilena Jianu, Leonard Daus, Vlad-Florin Dragoi, Valeriu Beiu, *Consecutive k-out-of-n:F
+  Systems Have Unbounded Roots*, arXiv:2208.14173 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,7 +183,7 @@ private lemma linearRecurrenceSeq_eval_bound_closedBall_me {k : ℕ}
       rcases eq_or_ne n 0 with rfl | hn0
       · have h0 : (linearRecurrenceSeq f init 0).eval w = 0 := by
           rw [linearRecurrenceSeq_of_le f init hle, eval_finsetSum]
-          exact Finset.sum_eq_zero fun j _ ↦ absurd j.2 (by omega)
+          exact Finset.sum_eq_zero fun j _ ↦ absurd j.isLt (by omega)
         rw [h0, norm_zero, pow_zero, mul_one]
         linarith
       · rw [linearRecurrenceSeq_of_le f init hle, eval_finsetSum]
@@ -195,7 +198,7 @@ private lemma linearRecurrenceSeq_eval_bound_closedBall_me {k : ℕ}
               rw [eval_mul, norm_mul]
           _ ≤ ∑ j : Fin k, ‖(f j).eval w‖ * (C₀ * R_b ^ (n - 1 - (j : ℕ))) :=
               Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left
-                (ih (n - 1 - (j : ℕ)) (by have := j.2; omega) w hw) (norm_nonneg _)
+                (ih (n - 1 - (j : ℕ)) (by have := j.isLt; omega) w hw) (norm_nonneg _)
           _ ≤ ∑ j : Fin k, ‖(f j).eval w‖ * (C₀ * R_b ^ (n - 1)) :=
               Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left
                 (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hRb_ge (by omega)) hC₀_nn)

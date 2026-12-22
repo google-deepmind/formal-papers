@@ -44,6 +44,11 @@ develops their foundational structural properties, affine invariance, and canoni
   `not_isUnimodalPDF_bimodalGaussianDensity`,
   `not_isUnimodalMeasure_withDensity_bimodalGaussianDensity`: smooth balanced two-component
   Gaussian mixture probability density refuting unimodality at every candidate mode `m : ℝ`.
+
+## References
+
+* Li Tuobang, *Robust estimations from distribution structures: II. Central Moments*,
+  arXiv:2403.14570 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

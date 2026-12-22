@@ -66,6 +66,11 @@ dynamical low-rank approximation):
   `transpose_quasimatrixInner_eq_neg_of_eventually_orthonormal`,
   `inner_self_deriv_eq_zero_of_eventually_orthonormal`,
   `exists_orthonormal_and_not_orthonormal_quasimatrix_fin_two`.
+
+## References
+
+* V. Druskin, S. Moskow, M. Zaslavsky, *ROM inversion of monostatic data lifted to full MIMO*,
+  arXiv:2407.00822 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

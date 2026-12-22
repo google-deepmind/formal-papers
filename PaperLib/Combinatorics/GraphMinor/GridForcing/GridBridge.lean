@@ -253,15 +253,15 @@ theorem card_activePairs_le_of_not_isMinor_completeGraph [Fintype V] [DecidableE
   let compVerts : (Σ _ : ι, Finset (Finset V)) → Finset V := fun p ↦ p.2.biUnion id
   obtain ⟨hCV_ne, hCV_conn, hCV_disj⟩ := compAll_props hpart hC_conn hD_sub hD_disj
   let Gc : SimpleGraph CompAll :=
-    { Adj := fun p q ↦ p ≠ q ∧ (edgeBetween H (compVerts p.1) (compVerts q.1)).Nonempty
+    { Adj := fun p q ↦ p ≠ q ∧ (edgeBetween H (compVerts p.val) (compVerts q.val)).Nonempty
       symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [edgeBetween_comm]; exact h.2⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }
   have hGc_minor : IsMinor Gc H := by
-    refine ⟨fun p ↦ (compVerts p.1 : Set V), ?_, ?_, ?_, ?_⟩
-    · intro p; exact Finset.coe_nonempty.mpr (hCV_ne p.1 p.2)
-    · intro p; exact hCV_conn p.1 p.2
+    refine ⟨fun p ↦ (compVerts p.val : Set V), ?_, ?_, ?_, ?_⟩
+    · intro p; exact Finset.coe_nonempty.mpr (hCV_ne p.val p.property)
+    · intro p; exact hCV_conn p.val p.property
     · intro p q hne
-      exact Finset.disjoint_coe.mpr (hCV_disj p.2 q.2 (fun h ↦ hne (Subtype.ext h)))
+      exact Finset.disjoint_coe.mpr (hCV_disj p.property q.property (fun h ↦ hne (Subtype.ext h)))
     · intro p q hadj
       obtain ⟨e, he⟩ := hadj.2
       rcases e with ⟨u, v⟩
@@ -275,7 +275,7 @@ theorem card_activePairs_le_of_not_isMinor_completeGraph [Fintype V] [DecidableE
     p.1 ≠ p.2 ∧ 0 < wtBetween H (D p.1) (D p.2)
   let adjPairs := (Finset.univ ×ˢ Finset.univ).filter fun pq : CompAll × CompAll ↦
     Gc.Adj pq.1 pq.2
-  have hsurj : P_act ⊆ adjPairs.image fun pq ↦ (pq.1.1.1, pq.2.1.1) := by
+  have hsurj : P_act ⊆ adjPairs.image fun pq ↦ (pq.1.val.1, pq.2.val.1) := by
     intro ⟨i, j⟩ hij
     rcases Finset.mem_filter.mp hij with ⟨hIJ, hne, hwt⟩
     rcases Finset.mem_product.mp hIJ with ⟨hi, hj⟩
@@ -310,11 +310,11 @@ theorem card_activePairs_le_of_not_isMinor_completeGraph [Fintype V] [DecidableE
     rw [← wtBetween_eq_sum H hpart hK₁sub hK₂sub hKdisj] at hpos2
     let p₁ : CompAll := ⟨⟨i, K₁⟩, Finset.mem_sigma.mpr ⟨hi, hK₁⟩⟩
     let p₂ : CompAll := ⟨⟨j, K₂⟩, Finset.mem_sigma.mpr ⟨hj, hK₂⟩⟩
-    have hpne : p₁ ≠ p₂ := fun h ↦ hne (congrArg (fun z : CompAll ↦ z.1.1) h)
+    have hpne : p₁ ≠ p₂ := fun h ↦ hne (congrArg (fun z : CompAll ↦ z.val.1) h)
     refine Finset.mem_image.mpr ⟨(p₁, p₂), Finset.mem_filter.mpr
       ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩,
         hpne, Finset.card_pos.mp hpos2⟩, rfl⟩
-  calc #P_act ≤ #(adjPairs.image fun pq ↦ (pq.1.1.1, pq.2.1.1)) := Finset.card_le_card hsurj
+  calc #P_act ≤ #(adjPairs.image fun pq ↦ (pq.1.val.1, pq.2.val.1)) := Finset.card_le_card hsurj
     _ ≤ #adjPairs := Finset.card_image_le
     _ ≤ 2 * 2 ^ t * Fintype.card CompAll := hGc_edges
     _ = 2 * 2 ^ t * #CompAll := by rw [Fintype.card_coe]
@@ -440,8 +440,8 @@ theorem card_highDegree_clusters_le_of_not_isMinor_completeGraph [Fintype V] [De
   obtain ⟨hCV_ne, hCV_conn, hCV_disj⟩ := compAll_props hpart hC_conn hD_sub hD_disj
   let GB : SimpleGraph (CompAll ⊕ R) :=
     { Adj := fun a b ↦ match a, b with
-        | Sum.inl p, Sum.inr x => (edgeBetween H (compVerts p.1) x.1).Nonempty
-        | Sum.inr x, Sum.inl p => (edgeBetween H x.1 (compVerts p.1)).Nonempty
+        | Sum.inl p, Sum.inr x => (edgeBetween H (compVerts p.val) x.val).Nonempty
+        | Sum.inr x, Sum.inl p => (edgeBetween H x.val (compVerts p.val)).Nonempty
         | _, _ => False
       symm := ⟨fun a b h ↦ by
         rcases a with p | x <;> rcases b with q | y <;>
@@ -449,36 +449,36 @@ theorem card_highDegree_clusters_le_of_not_isMinor_completeGraph [Fintype V] [De
       loopless := ⟨fun a ↦ by cases a <;> simp⟩ }
   have hGB_minor : IsMinor GB H := by
     refine ⟨fun a ↦ match a with
-      | Sum.inl p => (compVerts p.1 : Set V)
-      | Sum.inr x => (x.1 : Set V), ?_, ?_, ?_, ?_⟩
+      | Sum.inl p => (compVerts p.val : Set V)
+      | Sum.inr x => (x.val : Set V), ?_, ?_, ?_, ?_⟩
     · rintro (p | x)
-      · exact Finset.coe_nonempty.mpr (hCV_ne p.1 p.2)
-      · exact Finset.coe_nonempty.mpr (hpart.1 x.1 (hRS_sub x.2))
+      · exact Finset.coe_nonempty.mpr (hCV_ne p.val p.property)
+      · exact Finset.coe_nonempty.mpr (hpart.1 x.val (hRS_sub x.property))
     · rintro (p | x)
-      · exact hCV_conn p.1 p.2
-      · exact hC_conn x.1 (hRS_sub x.2)
+      · exact hCV_conn p.val p.property
+      · exact hC_conn x.val (hRS_sub x.property)
     · rintro (p₁ | x₁) (p₂ | x₂) hne
-      · exact Finset.disjoint_coe.mpr (hCV_disj p₁.2 p₂.2
+      · exact Finset.disjoint_coe.mpr (hCV_disj p₁.property p₂.property
           (fun h ↦ hne (congrArg Sum.inl (Subtype.ext h))))
       · refine Finset.disjoint_coe.mpr (Finset.disjoint_left.mpr fun v hv1 hv2 ↦ ?_)
         rcases Finset.mem_biUnion.mp hv1 with ⟨C, hC, hvC⟩
-        rcases Finset.mem_sigma.mp p₁.2 with ⟨hi, hK⟩
-        have hc := clusterComps_props hpart (hD_sub p₁.1.1 hi) hC_conn
+        rcases Finset.mem_sigma.mp p₁.property with ⟨hi, hK⟩
+        have hc := clusterComps_props hpart (hD_sub p₁.val.1 hi) hC_conn
         have hCU : C ∈ U_all :=
-          Finset.mem_biUnion.mpr ⟨p₁.1.1, hi, (hc.1 p₁.1.2 hK).2 hC⟩
-        have hxS := hR_sub x₂.2
-        have hCne : C ≠ x₂.1 := fun h ↦ (Finset.mem_sdiff.mp hxS).2 (h ▸ hCU)
-        exact Finset.disjoint_left.mp (hpart.2.1 (hU_sub hCU) (hRS_sub x₂.2) hCne) hvC hv2
+          Finset.mem_biUnion.mpr ⟨p₁.val.1, hi, (hc.1 p₁.val.2 hK).2 hC⟩
+        have hxS := hR_sub x₂.property
+        have hCne : C ≠ x₂.val := fun h ↦ (Finset.mem_sdiff.mp hxS).2 (h ▸ hCU)
+        exact Finset.disjoint_left.mp (hpart.2.1 (hU_sub hCU) (hRS_sub x₂.property) hCne) hvC hv2
       · refine Finset.disjoint_coe.mpr (Finset.disjoint_right.mpr fun v hv2 hv1 ↦ ?_)
         rcases Finset.mem_biUnion.mp hv2 with ⟨C, hC, hvC⟩
-        rcases Finset.mem_sigma.mp p₂.2 with ⟨hi, hK⟩
-        have hc := clusterComps_props hpart (hD_sub p₂.1.1 hi) hC_conn
+        rcases Finset.mem_sigma.mp p₂.property with ⟨hi, hK⟩
+        have hc := clusterComps_props hpart (hD_sub p₂.val.1 hi) hC_conn
         have hCU : C ∈ U_all :=
-          Finset.mem_biUnion.mpr ⟨p₂.1.1, hi, (hc.1 p₂.1.2 hK).2 hC⟩
-        have hxS := hR_sub x₁.2
-        have hCne : x₁.1 ≠ C := fun h ↦ (Finset.mem_sdiff.mp hxS).2 (h ▸ hCU)
-        exact Finset.disjoint_left.mp (hpart.2.1 (hRS_sub x₁.2) (hU_sub hCU) hCne) hv1 hvC
-      · exact Finset.disjoint_coe.mpr (hpart.2.1 (hRS_sub x₁.2) (hRS_sub x₂.2)
+          Finset.mem_biUnion.mpr ⟨p₂.val.1, hi, (hc.1 p₂.val.2 hK).2 hC⟩
+        have hxS := hR_sub x₁.property
+        have hCne : x₁.val ≠ C := fun h ↦ (Finset.mem_sdiff.mp hxS).2 (h ▸ hCU)
+        exact Finset.disjoint_left.mp (hpart.2.1 (hRS_sub x₁.property) (hU_sub hCU) hCne) hv1 hvC
+      · exact Finset.disjoint_coe.mpr (hpart.2.1 (hRS_sub x₁.property) (hRS_sub x₂.property)
           (fun h ↦ hne (congrArg Sum.inr (Subtype.ext h))))
     · rintro (p₁ | x₁) (p₂ | x₂) hadj
       · exact False.elim hadj
@@ -500,27 +500,27 @@ theorem card_highDegree_clusters_le_of_not_isMinor_completeGraph [Fintype V] [De
   have hdeg_R : ∀ x : R,
       k ≤ #(Finset.univ.filter fun p : CompAll ↦ GB.Adj (Sum.inr x) (Sum.inl p)) := by
     intro x
-    refine (hdeg x.1 x.2).trans ?_
-    have hsurj : (I.filter fun i ↦ 0 < wtBetween H {x.1} (D i)) ⊆
+    refine (hdeg x.val x.property).trans ?_
+    have hsurj : (I.filter fun i ↦ 0 < wtBetween H {x.val} (D i)) ⊆
         (Finset.univ.filter fun p : CompAll ↦ GB.Adj (Sum.inr x) (Sum.inl p)).image
-          fun p ↦ p.1.1 := by
+          fun p ↦ p.val.1 := by
       intro i hi_f
       rcases Finset.mem_filter.mp hi_f with ⟨hiI, hwt⟩
       have hc := clusterComps_props hpart (hD_sub i hiI) hC_conn
-      have hxS := hR_sub x.2
-      have hxnDi : x.1 ∉ D i := fun h ↦
+      have hxS := hR_sub x.property
+      have hxnDi : x.val ∉ D i := fun h ↦
         (Finset.mem_sdiff.mp hxS).2 (Finset.mem_biUnion.mpr ⟨i, hiI, h⟩)
-      rw [wtBetween_singleton_left H hpart (hRS_sub x.2) (hD_sub i hiI) hxnDi,
+      rw [wtBetween_singleton_left H hpart (hRS_sub x.property) (hD_sub i hiI) hxnDi,
         ← hc.2.2.1, Finset.sum_biUnion hc.2.1] at hwt
       simp only [id_eq] at hwt
-      have hex : ∃ K ∈ clusterComps H (D i), 0 < ∑ C ∈ K, #(edgeBetween H x.1 C) := by
+      have hex : ∃ K ∈ clusterComps H (D i), 0 < ∑ C ∈ K, #(edgeBetween H x.val C) := by
         by_contra hall; push Not at hall
-        have hz : ∑ K ∈ clusterComps H (D i), ∑ C ∈ K, #(edgeBetween H x.1 C) = 0 :=
+        have hz : ∑ K ∈ clusterComps H (D i), ∑ C ∈ K, #(edgeBetween H x.val C) = 0 :=
           Finset.sum_eq_zero fun K hK ↦ Nat.eq_zero_of_le_zero (hall K hK)
         omega
       obtain ⟨K, hK, hpos⟩ := hex
       have hKsub : K ⊆ D i := (hc.1 K hK).2
-      rw [← wtBetween_singleton_left H hpart (hRS_sub x.2) (hKsub.trans (hD_sub i hiI))
+      rw [← wtBetween_singleton_left H hpart (hRS_sub x.property) (hKsub.trans (hD_sub i hiI))
         (fun h ↦ hxnDi (hKsub h))] at hpos
       let p : CompAll := ⟨⟨i, K⟩, Finset.mem_sigma.mpr ⟨hiI, hK⟩⟩
       refine Finset.mem_image.mpr
@@ -958,7 +958,7 @@ theorem exists_merge_bridge [Fintype V] [DecidableEq V]
         Nat.eq_zero_of_le_zero ((hsStar_max x i hi).trans h0)
       omega
     have hex_comp (x : Finset V) (hx : x ∈ S_act) :
-        ∃ p : CompAll, p.1.1 = sStar x ∧ (edgeBetween H (compVerts p.1) x).Nonempty := by
+        ∃ p : CompAll, p.val.1 = sStar x ∧ (edgeBetween H (compVerts p.val) x).Nonempty := by
       have hxL := (Finset.mem_filter.mp hx).1
       have hpr := hSlow_props x hxL
       have hpos : 0 < wtBetween H {x} (D (sStar x)) :=
@@ -985,13 +985,14 @@ theorem exists_merge_bridge [Fintype V] [DecidableEq V]
           simpa [compVerts, Finset.biUnion_singleton] using hKpos)⟩
     let compOfX (x : Finset V) (hx : x ∈ S_act) : CompAll := (hex_comp x hx).choose
     let expCluster (p : CompAll) : Finset V :=
-      compVerts p.1 ∪ (S_act.attach.filter fun x ↦ compOfX x.1 x.2 = p).biUnion fun x ↦ x.1
+      compVerts p.val ∪ (S_act.attach.filter fun x ↦ compOfX x.val x.property =
+          p).biUnion fun x ↦ x.val
     have hexp_ne (p : CompAll) : (expCluster p).Nonempty :=
-      (hCV_ne p.1 p.2).mono Finset.subset_union_left
+      (hCV_ne p.val p.property).mono Finset.subset_union_left
     have hexp_conn (p : CompAll) : (H.induce (expCluster p : Set V)).Connected := by
       let S_star : Finset (Finset V) :=
-        insert (compVerts p.1)
-          ((S_act.attach.filter fun x ↦ compOfX x.1 x.2 = p).image fun x ↦ x.1)
+        insert (compVerts p.val)
+          ((S_act.attach.filter fun x ↦ compOfX x.val x.property = p).image fun x ↦ x.val)
       have heq_bi : S_star.biUnion id = expCluster p := by
         ext v
         simp only [S_star, expCluster, Finset.biUnion_insert, Finset.mem_union, id_eq,
@@ -1002,58 +1003,58 @@ theorem exists_merge_bridge [Fintype V] [DecidableEq V]
           · exact Or.inr ⟨x, hx, hv⟩
         · rintro (h | ⟨x, hx, hv⟩)
           · exact Or.inl h
-          · exact Or.inr ⟨x.1, ⟨x, hx, rfl⟩, hv⟩
+          · exact Or.inr ⟨x.val, ⟨x, hx, rfl⟩, hv⟩
       rw [← heq_bi]
       refine connected_induce_biUnion_of_star_pub (Finset.mem_insert_self _ _) ?_ ?_ ?_
       · intro C hC
         rcases Finset.mem_insert.mp hC with rfl | hC'
-        · exact hCV_ne p.1 p.2
+        · exact hCV_ne p.val p.property
         · rcases Finset.mem_image.mp hC' with ⟨x, _, rfl⟩
-          exact hpart.1 x.1 (hS_sub (hSlow_props x.1 (Finset.mem_filter.mp x.2).1).1)
+          exact hpart.1 x.val (hS_sub (hSlow_props x.val (Finset.mem_filter.mp x.property).1).1)
       · intro C hC
         rcases Finset.mem_insert.mp hC with rfl | hC'
-        · exact hCV_conn p.1 p.2
+        · exact hCV_conn p.val p.property
         · rcases Finset.mem_image.mp hC' with ⟨x, _, rfl⟩
-          exact hC_conn x.1 (hS_sub (hSlow_props x.1 (Finset.mem_filter.mp x.2).1).1)
+          exact hC_conn x.val (hS_sub (hSlow_props x.val (Finset.mem_filter.mp x.property).1).1)
       · intro C hC hne
         rcases Finset.mem_insert.mp hC with rfl | hC'
         · exact (hne rfl).elim
         · rcases Finset.mem_image.mp hC' with ⟨x, hx, rfl⟩
-          have hp_eq : compOfX x.1 x.2 = p := (Finset.mem_filter.mp hx).2
-          have hspec := (hex_comp x.1 x.2).choose_spec.2
+          have hp_eq : compOfX x.val x.property = p := (Finset.mem_filter.mp hx).2
+          have hspec := (hex_comp x.val x.property).choose_spec.2
           rw [← hp_eq, edgeBetween_comm]
           exact hspec
     have hexp_disj (p₁ p₂ : CompAll) (hne : p₁ ≠ p₂) :
         Disjoint (expCluster p₁) (expCluster p₂) := by
-      have hCV_x (p : CompAll) (x : {z // z ∈ S_act}) : Disjoint (compVerts p.1) x.1 := by
+      have hCV_x (p : CompAll) (x : {z // z ∈ S_act}) : Disjoint (compVerts p.val) x.val := by
         rw [Finset.disjoint_left]
         intro v hv1 hv2
         rcases Finset.mem_biUnion.mp hv1 with ⟨C, hC, hvC⟩
-        rcases Finset.mem_sigma.mp p.2 with ⟨hi, hK⟩
-        have hc := clusterComps_props hpart (hD_sub p.1.1 hi) hC_conn
-        have hCU : C ∈ U_all := Finset.mem_biUnion.mpr ⟨p.1.1, hi, (hc.1 p.1.2 hK).2 hC⟩
-        have hxS := (hSlow_props x.1 (Finset.mem_filter.mp x.2).1).1
-        have hCne : C ≠ x.1 := fun h ↦ (Finset.mem_sdiff.mp hxS).2 (h ▸ hCU)
+        rcases Finset.mem_sigma.mp p.property with ⟨hi, hK⟩
+        have hc := clusterComps_props hpart (hD_sub p.val.1 hi) hC_conn
+        have hCU : C ∈ U_all := Finset.mem_biUnion.mpr ⟨p.val.1, hi, (hc.1 p.val.2 hK).2 hC⟩
+        have hxS := (hSlow_props x.val (Finset.mem_filter.mp x.property).1).1
+        have hCne : C ≠ x.val := fun h ↦ (Finset.mem_sdiff.mp hxS).2 (h ▸ hCU)
         exact Finset.disjoint_left.mp (hpart.2.1 (hU_sub hCU) (hS_sub hxS) hCne) hvC hv2
       rw [Finset.disjoint_left]
       intro v hv1 hv2
       rcases Finset.mem_union.mp hv1 with hv1c | hv1b <;>
       rcases Finset.mem_union.mp hv2 with hv2c | hv2b
       · exact Finset.disjoint_left.mp
-          (hCV_disj p₁.2 p₂.2 (fun h ↦ hne (Subtype.ext h))) hv1c hv2c
+          (hCV_disj p₁.property p₂.property (fun h ↦ hne (Subtype.ext h))) hv1c hv2c
       · rcases Finset.mem_biUnion.mp hv2b with ⟨x, -, hvx⟩
         exact Finset.disjoint_left.mp (hCV_x p₁ x) hv1c hvx
       · rcases Finset.mem_biUnion.mp hv1b with ⟨x, -, hvx⟩
         exact Finset.disjoint_left.mp (hCV_x p₂ x) hv2c hvx
       · rcases Finset.mem_biUnion.mp hv1b with ⟨x, hx, hvx⟩
         rcases Finset.mem_biUnion.mp hv2b with ⟨y, hy, hvy⟩
-        have hxy : x.1 ≠ y.1 := fun heq ↦ by
+        have hxy : x.val ≠ y.val := fun heq ↦ by
           have hx' : x = y := Subtype.ext heq
           subst hx'
           exact hne ((Finset.mem_filter.mp hx).2.symm.trans (Finset.mem_filter.mp hy).2)
         exact Finset.disjoint_left.mp
-          (hpart.2.1 (hS_sub (hSlow_props x.1 (Finset.mem_filter.mp x.2).1).1)
-            (hS_sub (hSlow_props y.1 (Finset.mem_filter.mp y.2).1).1) hxy) hvx hvy
+          (hpart.2.1 (hS_sub (hSlow_props x.val (Finset.mem_filter.mp x.property).1).1)
+            (hS_sub (hSlow_props y.val (Finset.mem_filter.mp y.property).1).1) hxy) hvx hvy
     let Gexp : SimpleGraph CompAll :=
       { Adj := fun p q ↦ p ≠ q ∧ (edgeBetween H (expCluster p) (expCluster q)).Nonempty
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [edgeBetween_comm]; exact h.2⟩⟩
@@ -1080,7 +1081,7 @@ theorem exists_merge_bridge [Fintype V] [DecidableEq V]
     have hP_card : #P_act ≤ 2 * d * C_tot := by
       let adjPairs := (Finset.univ ×ˢ Finset.univ).filter fun pq : CompAll × CompAll ↦
         Gexp.Adj pq.1 pq.2
-      have hsurj : P_act ⊆ adjPairs.image fun pq ↦ (pq.1.1.1, pq.2.1.1) := by
+      have hsurj : P_act ⊆ adjPairs.image fun pq ↦ (pq.1.val.1, pq.2.val.1) := by
         intro ⟨i₁, i₂⟩ hp
         rcases Finset.mem_filter.mp hp with ⟨hIJ, hne, ⟨x, hxX⟩⟩
         rcases Finset.mem_product.mp hIJ with ⟨hi₁, hi₂⟩
@@ -1107,9 +1108,9 @@ theorem exists_merge_bridge [Fintype V] [DecidableEq V]
         obtain ⟨e, he⟩ := Finset.card_pos.mp hK₂pos
         let p₁ : CompAll := compOfX x hxA
         let p₂ : CompAll := ⟨⟨i₂, K₂⟩, Finset.mem_sigma.mpr ⟨hi₂, hK₂⟩⟩
-        have hp₁_id : p₁.1.1 = i₁ := ((hex_comp x hxA).choose_spec.1).trans hsx
+        have hp₁_id : p₁.val.1 = i₁ := ((hex_comp x hxA).choose_spec.1).trans hsx
         have hpne : p₁ ≠ p₂ := fun h ↦
-          hne (hp₁_id.symm.trans (congrArg (fun z : CompAll ↦ z.1.1) h))
+          hne (hp₁_id.symm.trans (congrArg (fun z : CompAll ↦ z.val.1) h))
         have hx_sub : x ⊆ expCluster p₁ := fun v hv ↦ Finset.mem_union_right _
           (Finset.mem_biUnion.mpr
             ⟨⟨x, hxA⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, rfl⟩, hv⟩)
@@ -1124,7 +1125,7 @@ theorem exists_merge_bridge [Fintype V] [DecidableEq V]
           ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩,
             hpne, ⟨e, he_exp⟩⟩, ?_⟩
         exact Prod.ext hp₁_id rfl
-      calc #P_act ≤ #(adjPairs.image fun pq ↦ (pq.1.1.1, pq.2.1.1)) := Finset.card_le_card hsurj
+      calc #P_act ≤ #(adjPairs.image fun pq ↦ (pq.1.val.1, pq.2.val.1)) := Finset.card_le_card hsurj
         _ ≤ #adjPairs := Finset.card_image_le
         _ ≤ 2 * d * Fintype.card CompAll := hGexp_edges
         _ = 2 * d * C_tot := by rw [Fintype.card_coe]

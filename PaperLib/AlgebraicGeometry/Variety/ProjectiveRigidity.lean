@@ -2,16 +2,24 @@ module
 
 public import PaperLib.AlgebraicGeometry.Variety.AffineProper
 public import TauCeti.AlgebraicGeometry.Curves.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Coproduct
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.ReesAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Spreading
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 
 import PaperLib.AlgebraicGeometry.Compactification.Existence
 import TauCeti.AlgebraicGeometry.Descent.Contraction
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.DominantPart
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 import TauCeti.AlgebraicGeometry.Rigidity.Relative
-import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 
 /-!
 # Projective and Quasi-Projective Varieties, Projective Spaces, and Product Rigidity
@@ -62,6 +70,11 @@ rigidity and projection factorization on `X ×_K Y` and `X ×_K T`.
   `AlgebraicGeometry.Scheme.not_exists_pullbackSnd_comp_eq_fst_spec_polynomial`:
   curve bridge, pointed Mumford rigidity, universal quotient descent along `pr₂`, unpointed
   quasi-affine projection factorization, and `[Nontrivial]` affine-line sharpness witness.
+
+## References
+
+* Tanuj Gomez, *The stable and augmented base locus under finite morphisms*, arXiv:2209.07876
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -313,17 +326,6 @@ private theorem exists_pullback_proj_lift {R S M : Type u} [CommRing R] [CommRin
     Category.assoc, Proj.symmetricAlgebraBaseChangeIso_inv_toSpecCoeff]
   exact pullback.lift_snd _ _ _
 
-/-- Projectivity over an affine base is preserved under base change along any ring map `R → S`. -/
-theorem isProjectiveOver_baseChange {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
-    {W : Scheme.{u}} [Scheme.Over W (Spec (.of R))] [W.IsProjectiveOver R] :
-    let W_S := pullback (W ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom (algebraMap R S)))
-    let _ : Scheme.Over W_S (Spec (.of S)) := ⟨pullback.snd _ _⟩
-    W_S.IsProjectiveOver S := by
-  intro W_S _
-  obtain ⟨M, _, _, _, i, hi, _⟩ := IsProjectiveOver.exists_isClosedImmersion (R := R) (X := W)
-  obtain ⟨i', hi', hi'_over⟩ := exists_pullback_proj_lift (S := S) i (P := @IsClosedImmersion) hi
-  exact ⟨⟨S ⊗[R] M, inferInstance, inferInstance, inferInstance, i', hi', ⟨hi'_over⟩⟩⟩
-
 end BaseChangeProjAux
 
 section QuasiAffineToQuasiProjective
@@ -350,14 +352,15 @@ instance toIsQuasiProjectiveVarietyOver (K : Type u) {instK : Field K}
   let _ : Algebra K A := ((algebraMap Γ(Spec (.of K), ⊤) A).comp eK.toRingHom).toAlgebra
   have : IsScalarTower K Γ(Spec (.of K), ⊤) A := IsScalarTower.of_algebraMap_eq' rfl
   have : Algebra.FiniteType K Γ(Spec (.of K), ⊤) :=
-    Algebra.FiniteType.of_surjective (AlgEquiv.ofRingEquiv (f := eK) fun _ ↦ rfl).toAlgHom
+    Algebra.FiniteType.of_surjective (AlgEquiv.ofCommutes eK fun _ ↦ rfl).toAlgHom
       eK.surjective
   have hA_ftK : Algebra.FiniteType K A :=
     @Algebra.FiniteType.trans K Γ(Spec (.of K), ⊤) A _ _ _ _ _ _ _ inferInstance hA_ft
   obtain ⟨n, π, hπ⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp hA_ftK
+  let I := RingHom.ker (π : MvPolynomial (Fin n) K →+* A)
   let eqQ := Ideal.quotientKerAlgEquivOfSurjective hπ
-  let C := TauCeti.DenseCompactification.projectiveClosure (RingHom.ker π)
-  let j₀ : X ⟶ Proj (((RingHom.ker π).homogenization 0).quotientGrading) :=
+  let C := TauCeti.DenseCompactification.projectiveClosure I
+  let j₀ : X ⟶ Proj ((I.homogenization 0).quotientGrading) :=
     ι ≫ Spec.map eqQ.toRingEquiv.toCommRingCatIso.hom ≫ C.obj.j
   have hι_K : ι ≫ Spec.map (CommRingCat.ofHom (algebraMap K A)) = f := by
     let gMap : Γ(Spec (.of K), ⊤) ⟶ CommRingCat.of A :=
@@ -369,10 +372,9 @@ instance toIsQuasiProjectiveVarietyOver (K : Type u) {instK : Field K}
         ← SpecMap_ΓSpecIso_hom, ← Spec.map_comp, Iso.inv_hom_id, Spec.map_id]
     rw [hmap, Spec.map_comp, hiso]
     exact hι_fac
-  have hj₀_fac : j₀ ≫ (Proj (((RingHom.ker π).homogenization 0).quotientGrading) ↘ Spec (.of K)) =
-      f := by
+  have hj₀_fac : j₀ ≫ (Proj ((I.homogenization 0).quotientGrading) ↘ Spec (.of K)) = f := by
     have hC : C.obj.j ≫ C.obj.p =
-        Spec.map (CommRingCat.ofHom (algebraMap K (MvPolynomial (Fin n) K ⧸ RingHom.ker π))) :=
+        Spec.map (CommRingCat.ofHom (algebraMap K (MvPolynomial (Fin n) K ⧸ I))) :=
       C.obj.obj.ι_π
     have he : CommRingCat.ofHom (algebraMap K _) ≫ eqQ.toRingEquiv.toCommRingCatIso.hom =
         CommRingCat.ofHom (algebraMap K A) := by ext1; exact eqQ.toAlgHom.comp_algebraMap
@@ -380,8 +382,7 @@ instance toIsQuasiProjectiveVarietyOver (K : Type u) {instK : Field K}
     rw [← TauCeti.DenseCompactification.projectiveClosure_p, Category.assoc, Category.assoc, hC,
       ← Spec.map_comp, he, hι_K]
   obtain ⟨M, hAdd, hMod, hFin, emb, _, _⟩ :=
-    (TauCeti.DenseCompactification.isProjectiveOver_projectiveClosure
-      (RingHom.ker π)).exists_isClosedImmersion
+    (TauCeti.DenseCompactification.isProjectiveOver_projectiveClosure I).exists_isClosedImmersion
   refine ⟨⟨M, hAdd, hMod, hFin, j₀ ≫ emb, inferInstance, ?_⟩⟩
   rw [Hom.isOver_iff, Category.assoc, comp_over emb (Spec (.of K)), hj₀_fac]
 
@@ -488,7 +489,8 @@ instance instIsProjectiveVarietyOverScalarExtend (L : Type u) [Field L] [Algebra
   have : (X.scalarExtend K L).IsVarietyOver L :=
     (instIsGeometricallyIntegralVarietyOverScalarExtend K L X).toIsVarietyOver
   have : (X.scalarExtend K L).IsProjectiveOver L :=
-    isProjectiveOver_baseChange (W := X) (R := K) (S := L)
+    IsProjectiveOver.of_isPullback
+      (IsPullback.of_hasPullback (X ↘ Spec (.of K)) (Spec.map (CommRingCat.ofHom (algebraMap K L))))
   exact ⟨⟩
 
 /-- **Scalar-extension stability of geometrically integral smooth projective varieties**. -/
@@ -564,44 +566,6 @@ namespace TauCeti.SymmetricAlgebra
 section ProjectiveSpaceModel
 open _root_.AlgebraicGeometry
 
-attribute [local instance] MvPolynomial.gradedAlgebra in
-private theorem smoothOfRelativeDimension_projQuotBot (K : Type u) [Field K] (n : ℕ) :
-    SmoothOfRelativeDimension n
-      (Proj ((⊥ : HomogeneousIdeal
-        (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K)).quotientGrading) ↘ Spec (.of K)) := by
-  let I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K) := ⊥
-  let c (j : Fin (n + 1)) := Ideal.Quotient.mk I.toIdeal (MvPolynomial.X j)
-  have hc (j : Fin (n + 1)) := I.mk_X_mem_quotientGrading j
-  let chart (j : Fin (n + 1)) := Proj.awayι I.quotientGrading (c j) (hc j) one_pos
-  have hcov : ∀ x : Proj I.quotientGrading, ∃ j, x ∈ Set.range (chart j) := fun x ↦ by
-    have hx : x ∈ (⊤ : (Proj I.quotientGrading).Opens) := trivial
-    rw [← I.iSup_basicOpen_eq_top, TopologicalSpace.Opens.mem_iSup] at hx; obtain ⟨j, hj⟩ := hx
-    refine ⟨j, ?_⟩
-    rw [← Scheme.Hom.coe_opensRange, Proj.opensRange_awayι]
-    exact hj
-  let 𝒰 : (Proj I.quotientGrading).OpenCover := Scheme.Cover.mkOfCovers (Fin (n + 1)) _ chart hcov
-  have (j : 𝒰.I₀) : IsAffine (𝒰.X j) := inferInstanceAs (IsAffine (Spec _))
-  refine HasRingHomProperty.of_source_openCover (P := @SmoothOfRelativeDimension n) 𝒰 fun j ↦ ?_
-  rw [← HasRingHomProperty.iff_of_isAffine (P := @SmoothOfRelativeDimension n)]
-  have hbot : I.toIdeal.map (TauCeti.dehomogenize j) = ⊥ := Ideal.map_bot
-  let e := (I.awayEquivDehomogenize j).trans (AlgEquiv.ofRingEquiv
-    (f := (Ideal.quotEquivOfEq hbot).trans (AlgEquiv.quotientBot K _).toRingEquiv) fun r ↦ by
-    change (AlgEquiv.quotientBot K _) ((Ideal.quotEquivOfEq hbot)
-      (Ideal.Quotient.mk _ (algebraMap K _ r))) = algebraMap K _ r
-    rw [Ideal.quotEquivOfEq_mk]; exact RingEquiv.quotientBot_mk _)
-  have hφ : (Scheme.Spec.mapIso e.symm.toRingEquiv.toCommRingCatIso.op).hom ≫
-      (Spec (.of (MvPolynomial (Fin n) K)) ↘ Spec (.of K)) =
-      chart j ≫ (Proj I.quotientGrading ↘ Spec (.of K)) := by
-    rw [HomogeneousIdeal.over_proj_quotientGrading,
-      Proj.awayι_toSpecCoeff I.quotientGrading (hc j) one_pos, specOverSpec_over]
-    change Spec.map (CommRingCat.ofHom e.symm.toRingHom) ≫ _ = _
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]; congr 2; exact e.symm.toAlgHom.comp_algebraMap
-  change SmoothOfRelativeDimension n (chart j ≫ (Proj I.quotientGrading ↘ Spec (.of K)))
-  rw [← hφ]
-  simpa only [zero_add] using (inferInstance : SmoothOfRelativeDimension (0 + n)
-    ((Scheme.Spec.mapIso e.symm.toRingEquiv.toCommRingCatIso.op).hom ≫
-      (Spec (.of (MvPolynomial (Fin n) K)) ↘ Spec (.of K))))
-
 variable (K : Type u) (M : Type u) [Field K] [AddCommGroup M] [Module K M]
 
 /-- For any nonzero `K`-vector space `M`, `Proj (Sym_K M)` is geometrically integral over `K`. -/
@@ -622,58 +586,13 @@ instance geometricallyIntegral_proj [Nontrivial M] :
   have : Nonempty Z := Nonempty.map e.inv inferInstance
   exact isIntegral_of_isOpenImmersion e.hom
 
-attribute [local instance] MvPolynomial.gradedAlgebra in
 /-- For a nonzero finite-dimensional `K`-vector space `M`, `Proj (Sym_K M)` is smooth of relative
 dimension `Module.finrank K M - 1` over `Spec (.of K)`. -/
 instance smoothOfRelativeDimension_proj [Module.Finite K M] [Nontrivial M] :
     SmoothOfRelativeDimension (Module.finrank K M - 1)
       (Proj (homogeneousSubmodule K M) ↘ Spec (.of K)) := by
-  have hpos : 0 < Module.finrank K M := Module.finrank_pos
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, Module.finrank K M = n + 1 :=
-    ⟨Module.finrank K M - 1, (Nat.sub_add_cancel hpos).symm⟩
-  rw [show Module.finrank K M - 1 = n by omega]
-  let b : Module.Basis (Fin (n + 1)) K M := (Module.finBasis K M).reindex (finCongr hn)
-  let I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K) := ⊥
-  let eMv : _root_.SymmetricAlgebra K M ≃ₐ[K] MvPolynomial (Fin (n + 1)) K ⧸ I.toIdeal :=
-    (_root_.SymmetricAlgebra.equivMvPolynomial b).trans (AlgEquiv.quotientBot K _).symm
-  have hev_mk (p : MvPolynomial (Fin (n + 1)) K) :
-      eMv.symm (Ideal.Quotient.mk ⊥ p) = (_root_.SymmetricAlgebra.equivMvPolynomial b).symm p :=
-    congrArg (_root_.SymmetricAlgebra.equivMvPolynomial b).symm (RingEquiv.quotientBot_mk p)
-  let fGr : homogeneousSubmodule K M →+*ᵍ I.quotientGrading :=
-    { toRingHom := eMv.toRingHom
-      map_mem := fun {i x} hx ↦ by
-        change Ideal.Quotient.mk I.toIdeal (_root_.SymmetricAlgebra.equivMvPolynomial b x) ∈
-          I.quotientGrading i
-        exact TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _
-          ((MvPolynomial.mem_homogeneousSubmodule i _).mpr
-            ((_root_.SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff K M b i x).mpr hx)) }
-  let gGr : I.quotientGrading →+*ᵍ homogeneousSubmodule K M :=
-    { toRingHom := eMv.symm.toRingHom
-      map_mem := fun {i x} hx ↦ by
-        obtain ⟨y, hy, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).mp hx
-        rw [← _root_.SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff K M b]
-        change (_root_.SymmetricAlgebra.equivMvPolynomial b
-          (eMv.symm (Ideal.Quotient.mk ⊥ y))).IsHomogeneous i
-        rw [hev_mk, AlgEquiv.apply_symm_apply]
-        exact (MvPolynomial.mem_homogeneousSubmodule i y).mp hy }
-  have hfGr_right : Function.RightInverse gGr fGr := fun x ↦ eMv.apply_symm_apply x
-  have hfGr_left : Function.LeftInverse gGr fGr := fun x ↦ eMv.symm_apply_apply x
-  let iso : Proj I.quotientGrading ≅ Proj (homogeneousSubmodule K M) :=
-    Proj.mapIso fGr gGr hfGr_right hfGr_left
-  have hover : iso.inv ≫ (Proj I.quotientGrading ↘ Spec (.of K)) =
-      (Proj (homogeneousSubmodule K M) ↘ Spec (.of K)) := by
-    rw [Iso.inv_comp_eq]; symm; dsimp only [iso]
-    rw [Proj.mapIso_hom, over_eq_projToSpec, ← Proj.toSpecCoeff_homogeneousSubmodule,
-      HomogeneousIdeal.over_proj_quotientGrading]
-    exact Proj.map_toSpecCoeff _ _ _ fun r ↦ Subtype.ext (eMv.commutes r)
-  have := smoothOfRelativeDimension_projQuotBot K n; rw [← hover]
-  simpa only [zero_add] using (inferInstance : SmoothOfRelativeDimension (0 + n)
-    (iso.inv ≫ (Proj I.quotientGrading ↘ Spec (.of K))))
-
-/-- For a nonzero finite-dimensional `K`-vector space `M`, `Proj (Sym_K M)` is smooth over `K`. -/
-instance smooth_proj [Module.Finite K M] [Nontrivial M] :
-    Smooth (Proj (homogeneousSubmodule K M) ↘ Spec (.of K)) :=
-  SmoothOfRelativeDimension.smooth (Module.finrank K M - 1) _
+  rw [over_eq_projToSpec, ← Nat.card_fin (Module.finrank K M)]
+  exact smoothOfRelativeDimension_projToSpec K (Module.finBasis K M)
 
 /-- For a nonzero finite-dimensional `K`-vector space `M`, `Proj (Sym_K M)` is a smooth projective
 variety over `K`. -/

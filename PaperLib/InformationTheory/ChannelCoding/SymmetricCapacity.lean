@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.InformationTheory.ChannelCapacity.Defs
 public import PaperLib.InformationTheory.ChannelCoding.Basic
 public import PaperLib.InformationTheory.Coding.CoveringRate
 public import PaperLib.InformationTheory.Entropy.SourceCoding
@@ -11,49 +12,62 @@ import TauCeti.Probability.ProbabilityMassFunction.Finite
 # Memoryless Block Extensions, Operational Decoder Capacity, and Symmetric Channel Capacity
 
 This module develops the operational average-error block-coding theory built directly on
-finite-output discrete channels `W : α → PMF β` and the decoder error functionals `decoderErrProb`
-and `avgDecoderErrProb`. We define the $n$-fold memoryless product channel `pmfBlockChannel`,
-achievable communication rates `IsAchievableDecoderAvgRate`, and the operational capacity
-`decoderAvgCapacity`, establishing universal finite-alphabet boundedness (`R ≤ log₂ |β|`) and
-nonnegativity on nonempty input alphabets. For arbitrary finite $q$-ary alphabets `α` with
-`2 ≤ Fintype.card α` and crossover probability `ε ∈ [0, 1 - 1 / |α|]`, we prove uniform
-random-coding achievability and the Chebyshev–likelihood converse for `symChannel α`, showing that
-the operational capacity equals `(log₂ |α|) * (1 - H_{|α|}(ε))` bits per channel use. Combining
-the $q = 2$ specialization with output bit complementation extends the characterization to the
-entire interval `ε ∈ [0, 1]` for the binary symmetric channel `symChannel Bool`.
-
-(This module extends `ChannelCoding.Basic` rather than `ChannelCapacity.Defs` so it remains
-transitively compatible with `KullbackLeibler.ChannelCapacity`, which also declares
-`InformationTheory.channelMutualInfo`.)
+finite-output discrete channels `W : DiscreteChannel α β` and the decoder error functionals
+`decoderErrProb` and `avgDecoderErrProb`, unified with `InformationTheory.dmcExtend`,
+`InformationTheory.ChannelBlockCode`, `InformationTheory.codeWordError`,
+`InformationTheory.avgBlockError`, `InformationTheory.IsAchievableAvgRate`,
+`InformationTheory.operationalAvgCapacity`, and `InformationTheory.binarySymmetricChannel` from
+`PaperLib.InformationTheory.ChannelCapacity.Defs`. We identify the $n$-fold memoryless product
+channel `pmfBlockChannel` with `dmcExtend`, bridge `IsAchievableDecoderAvgRate` and
+`decoderAvgCapacity` to `IsAchievableAvgRate` and `operationalAvgCapacity`, establishing universal
+finite-alphabet boundedness (`R ≤ log₂ |β|`) and nonnegativity on nonempty input alphabets. For
+arbitrary finite $q$-ary alphabets `α` with `2 ≤ Fintype.card α` and crossover probability
+`ε ∈ [0, 1 - 1 / |α|]`, we prove uniform random-coding achievability and the Chebyshev–likelihood
+converse for `symChannel α`, showing that the operational capacity equals
+`(log₂ |α|) * (1 - H_{|α|}(ε))` bits per channel use. Combining the $q = 2$ specialization with
+output bit complementation extends the characterization to the entire interval `ε ∈ [0, 1]` for the
+binary symmetric channel `symChannel Bool` (= `binarySymmetricChannel`).
 
 All results are proved under standard Lean axioms.
 
 ## Main declarations
 
-* `InformationTheory.pmfBlockChannel`, `InformationTheory.pmfBlockChannel_apply`,
+* `InformationTheory.pmfBlockChannel`, `InformationTheory.pmfBlockChannel_def`,
+  `InformationTheory.pmfBlockChannel_eq_dmcExtend`, `InformationTheory.pmfBlockChannel_apply`,
   `InformationTheory.pmfBlockChannel_apply_word`,
   `InformationTheory.toReal_pmfBlockChannel_apply`: $n$-fold memoryless product extension of a
-  discrete channel `W : α → PMF β`.
+  discrete channel `W : α → PMF β`, unified with `dmcExtend`.
 * `InformationTheory.IsAchievableDecoderAvgRate`,
+  `InformationTheory.decoderErrProb_pmfBlockChannel_eq_codeWordError`,
+  `InformationTheory.avgDecoderErrProb_pmfBlockChannel_eq_avgBlockError`,
+  `InformationTheory.isAchievableDecoderAvgRate_iff_isAchievableAvgRate`,
+  `InformationTheory.decoderAvgCapacity_eq_operationalAvgCapacity`,
   `InformationTheory.IsAchievableDecoderAvgRate.nonneg`,
   `InformationTheory.IsAchievableDecoderAvgRate.mono`,
   `InformationTheory.isAchievableDecoderAvgRate_zero`,
   `InformationTheory.isAchievableDecoderAvgRate_le_logb_card`,
   `InformationTheory.bddAbove_isAchievableDecoderAvgRate`,
   `InformationTheory.decoderAvgCapacity`, `InformationTheory.decoderAvgCapacity_nonneg`:
-  operational achievable rates, output-cardinality rate bound, and operational average-error
-  capacity.
+  operational achievable rates, bridges to `ChannelCapacity.Defs`, output-cardinality rate bound,
+  and operational average-error capacity.
 * `InformationTheory.isAchievableDecoderAvgRate_symChannel_of_lt`,
   `InformationTheory.isAchievableDecoderAvgRate_symChannel_le`,
   `InformationTheory.decoderAvgCapacity_symChannel`: operational achievability, converse, and
   exact capacity `(log₂ |α|) * (1 - H_{|α|}(ε))` of $q$-ary symmetric channels on
   `ε ∈ [0, 1 - 1 / |α|]`.
-* `InformationTheory.isAchievableDecoderAvgRate_symChannel_bool_of_lt`,
+* `InformationTheory.symChannel_bool_eq_binarySymmetricChannel`,
+  `InformationTheory.isAchievableDecoderAvgRate_symChannel_bool_of_lt`,
   `InformationTheory.isAchievableDecoderAvgRate_symChannel_bool_le`,
   `InformationTheory.decoderAvgCapacity_symChannel_bool`,
   `InformationTheory.exists_symChannel_bool_achievable_and_unachievable`: exact operational
   capacity $1 - H_2(\varepsilon)$ of the binary symmetric channel across $\varepsilon \in [0, 1]$
   and concrete achievable / unachievable rate witnesses at $\varepsilon = 1 / 4$.
+
+## References
+
+* Hibatallah Alwazani, Anas Chaaban, *Disruptive RIS for Enhancing Key Generation and Secret
+  Transmission in Low-Entropy Environments*, arXiv:2409.15303 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -67,15 +81,19 @@ namespace InformationTheory
 
 section BlockChannel
 
-/-- The $n$-fold memoryless block extension of a discrete channel `W : α → PMF β`, mapping an
-input word `x : Fin n → α` to the product distribution `PMF.pi (fun i ↦ W (x i))`. -/
+/-- The $n$-fold memoryless block extension of a discrete channel `W : α → PMF β`, unified with
+`InformationTheory.dmcExtend n W`. -/
 noncomputable def pmfBlockChannel {α β : Type*} (n : ℕ) (W : α → PMF β) :
     (Fin n → α) → PMF (Fin n → β) :=
-  fun x ↦ PMF.pi fun i ↦ W (x i)
+  dmcExtend n W
 
 /-- Definitional unfolding of `pmfBlockChannel`. -/
 theorem pmfBlockChannel_def {α β : Type*} (n : ℕ) (W : α → PMF β) :
     pmfBlockChannel n W = fun x ↦ PMF.pi fun i ↦ W (x i) := by rfl
+
+/-- Identification of `pmfBlockChannel n W` with canonical `InformationTheory.dmcExtend n W`. -/
+theorem pmfBlockChannel_eq_dmcExtend {α β : Type*} (n : ℕ) (W : α → PMF β) :
+    pmfBlockChannel n W = dmcExtend n W := by rfl
 
 /-- Pointwise evaluation of `pmfBlockChannel n W` at input word `x`. -/
 @[simp, grind =]
@@ -132,6 +150,37 @@ theorem isAchievableDecoderAvgRate_iff {W : α → PMF β} {R : ℝ} :
           Tendsto (fun n ↦ avgDecoderErrProb (pmfBlockChannel n W) (c n) (g n))
             atTop (nhds 0) := by rfl
 
+/-- Per-message error probability `decoderErrProb (pmfBlockChannel n W) c g m` coincides with
+canonical `codeWordError W ⟨c, g⟩ m`. -/
+theorem decoderErrProb_pmfBlockChannel_eq_codeWordError {n M : ℕ} (W : DiscreteChannel α β)
+    (c : Fin M → (Fin n → α)) (g : (Fin n → β) → Fin M) (m : Fin M) :
+    decoderErrProb (pmfBlockChannel n W) c g m = codeWordError W ⟨c, g⟩ m := by
+  rw [decoderErrProb_def, codeWordError_def, pmfBlockChannel_eq_dmcExtend]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  by_cases hy : g y = m <;> simp [hy]
+
+/-- Average decoding error `avgDecoderErrProb (pmfBlockChannel n W) c g` coincides with canonical
+`avgBlockError W ⟨c, g⟩`. -/
+theorem avgDecoderErrProb_pmfBlockChannel_eq_avgBlockError {n M : ℕ} (W : DiscreteChannel α β)
+    (c : Fin M → (Fin n → α)) (g : (Fin n → β) → Fin M) :
+    avgDecoderErrProb (pmfBlockChannel n W) c g = avgBlockError W ⟨c, g⟩ := by
+  rw [avgDecoderErrProb_def, avgBlockError_def]
+  congr 1
+  exact Finset.sum_congr rfl fun m _ ↦ decoderErrProb_pmfBlockChannel_eq_codeWordError W c g m
+
+/-- Operational average-error achievability `IsAchievableDecoderAvgRate` is equivalent to
+canonical `IsAchievableAvgRate`. -/
+theorem isAchievableDecoderAvgRate_iff_isAchievableAvgRate {W : DiscreteChannel α β} {R : ℝ} :
+    IsAchievableDecoderAvgRate W R ↔ IsAchievableAvgRate W R := by
+  rw [isAchievableDecoderAvgRate_iff, isAchievableAvgRate_iff]
+  constructor
+  · rintro ⟨hR0, M, c, g, hM, herr⟩
+    refine ⟨hR0, M, fun n ↦ ⟨c n, g n⟩, hM, ?_⟩
+    simpa only [← avgDecoderErrProb_pmfBlockChannel_eq_avgBlockError] using herr
+  · rintro ⟨hR0, M, C, hM, herr⟩
+    refine ⟨hR0, M, fun n ↦ (C n).encoder, fun n ↦ (C n).decoder, hM, ?_⟩
+    simpa only [avgDecoderErrProb_pmfBlockChannel_eq_avgBlockError] using herr
+
 /-- Every achievable average-error rate is nonnegative. -/
 theorem IsAchievableDecoderAvgRate.nonneg {W : α → PMF β} {R : ℝ}
     (h : IsAchievableDecoderAvgRate W R) : 0 ≤ R := h.1
@@ -144,18 +193,10 @@ theorem IsAchievableDecoderAvgRate.mono {W : α → PMF β} {R₁ R₂ : ℝ}
   exact ⟨hR₁, M, c, g, fun n hn ↦ ⟨(hM n hn).1, le_trans hle (hM n hn).2⟩, herr⟩
 
 /-- Zero rate `R = 0` is achievable under average error on any nonempty input alphabet via
-single-message codebooks (`M n = 1`). -/
+canonical `isAchievableAvgRate_zero`. -/
 theorem isAchievableDecoderAvgRate_zero [Nonempty α] (W : α → PMF β) :
-    IsAchievableDecoderAvgRate W 0 := by
-  obtain ⟨x₀⟩ := ‹Nonempty α›
-  let c : ∀ n, Fin 1 → (Fin n → α) := fun _ _ _ ↦ x₀
-  let g : ∀ n, (Fin n → β) → Fin 1 := fun _ _ ↦ 0
-  refine ⟨le_rfl, fun _ ↦ 1, c, g, fun n _ ↦ ⟨le_rfl, by simp⟩, ?_⟩
-  have herr0 : ∀ n, avgDecoderErrProb (pmfBlockChannel n W) (c n) (g n) = 0 := fun n ↦ by
-    rw [avgDecoderErrProb_def, Nat.cast_one, div_one, Fin.sum_univ_one, decoderErrProb_def]
-    exact Finset.sum_eq_zero fun y _ ↦ by simp [Subsingleton.elim (g n y) 0]
-  simp_rw [herr0]
-  exact tendsto_const_nhds
+    IsAchievableDecoderAvgRate W 0 :=
+  isAchievableDecoderAvgRate_iff_isAchievableAvgRate.mpr (isAchievableAvgRate_zero W)
 
 /-- For any finite-output channel `W : α → PMF β`, every achievable average-error rate satisfies
 `R ≤ log₂ |β|`. -/
@@ -259,6 +300,15 @@ theorem decoderAvgCapacity_nonneg [Nonempty α] (W : α → PMF β) :
     0 ≤ decoderAvgCapacity W := by
   rw [decoderAvgCapacity_def]
   exact le_csSup (bddAbove_isAchievableDecoderAvgRate W) (isAchievableDecoderAvgRate_zero W)
+
+/-- Operational average-error capacity `decoderAvgCapacity W` coincides with canonical
+`operationalAvgCapacity W`. -/
+theorem decoderAvgCapacity_eq_operationalAvgCapacity (W : DiscreteChannel α β) :
+    decoderAvgCapacity W = operationalAvgCapacity W := by
+  rw [decoderAvgCapacity_def, operationalAvgCapacity_def]
+  congr 1
+  ext R
+  exact isAchievableDecoderAvgRate_iff_isAchievableAvgRate
 
 end OperationalCapacity
 
@@ -1294,6 +1344,18 @@ private theorem isAchievableDecoderAvgRate_symChannel_bool_one_sub
     rw [hinv, hprob]
   simp_rw [heq]
   exact herr
+
+/-- The binary specialization `symChannel Bool (by decide) ε hε0 hε1` coincides with canonical
+`InformationTheory.binarySymmetricChannel ε hε0 hε1`. -/
+theorem symChannel_bool_eq_binarySymmetricChannel
+    (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
+    symChannel Bool (by decide) ε hε0 hε1 = binarySymmetricChannel ε hε0 hε1 := by
+  funext x
+  ext y
+  rw [symChannel_apply, binarySymmetricChannel_apply]
+  have hcard1 : ((Fintype.card Bool - 1 : ℕ) : ℝ) = 1 := by norm_num
+  rw [hcard1, div_one]
+  split_ifs <;> rfl
 
 /-- Operational average-error achievability for the binary symmetric channel: every rate
 `0 ≤ R < 1 - H_2(ε)` is achievable under average decoding error on

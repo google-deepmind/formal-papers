@@ -47,6 +47,11 @@ CDF-expectation integration by parts, and explicit boundary-Dirac and pure-drift
   `not_isKimuraWeakSteadyState_pureDrift_dirac_mid`: boundary-Dirac weak solutions with mass and
   $\theta$-moment conservation, pure-drift convex steady states, and interior-Dirac
   non-stationarity.
+
+## References
+
+* Chenghua Duan, Chun Liu, Xingye Yue, *The Cumulative Distribution Function Based Method for
+  Random Drift Model*, arXiv:2310.17117 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

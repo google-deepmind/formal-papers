@@ -46,6 +46,12 @@ nontrivial Fourier-mode witnesses.
 * `SmoothTorusFun.const_one_ne_zero`, `SmoothTorusFun.instNontrivial`,
   `SmoothTorusFun.exists_nonconst_fourier_two_pi`: non-vacuity and non-constant Fourier witnesses on
   `(Fin 2 → AddCircle (2 * Real.pi))`.
+
+## References
+
+* Maria V. Bartmeyer, Paulo L. Dattori da Silva, Rafael B. Gonzalez, *Global hypoellipticity for
+  perturbations of complex vector fields on the torus*, arXiv:2602.21159 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -352,12 +358,12 @@ theorem exp_add (f g : SmoothTorusFun d T) : (f + g).exp = f.exp * g.exp := by
 /-- Fourier exponential monomial `z ↦ ∏ i, fourier (n i) (z i)` as a smooth torus function on
 `d → AddCircle T`. -/
 def fourierMode (n : d → ℤ) : SmoothTorusFun d T where
-  toFun z := ∏ i : d, fourier (n i) (z i)
+  toFun z := ∏ i : d, AddCircle.fourier (n i) (z i)
   contDiff_lift' := by
-    have hlift : (fun x : d → ℝ ↦ ∏ i : d, fourier (n i) (x i : AddCircle T)) =
+    have hlift : (fun x : d → ℝ ↦ ∏ i : d, AddCircle.fourier (n i) (x i : AddCircle T)) =
         fun x : d → ℝ ↦ cexp (∑ i : d, 2 * π * I * (n i : ℂ) * (x i : ℂ) / (T : ℂ)) := by
       funext x
-      simp only [fourier_coe_apply, ← Complex.exp_sum]
+      simp only [AddCircle.fourier_coe_apply, ← Complex.exp_sum]
     rw [hlift]
     refine Complex.contDiff_exp.comp (ContDiff.sum fun i _ ↦ ?_)
     have hx : ContDiff ℝ ∞ (fun x : d → ℝ ↦ ((x i : ℝ) : ℂ)) :=
@@ -367,7 +373,7 @@ def fourierMode (n : d → ℤ) : SmoothTorusFun d T where
 
 @[simp, grind =]
 theorem fourierMode_apply (n : d → ℤ) (z : d → AddCircle T) :
-    (fourierMode n : SmoothTorusFun d T) z = ∏ i : d, fourier (n i) (z i) := by
+    (fourierMode n : SmoothTorusFun d T) z = ∏ i : d, AddCircle.fourier (n i) (z i) := by
   rfl
 
 end Algebra
@@ -419,7 +425,7 @@ def toUnitTorusEquiv : SmoothTorusFun d T ≃ₐ[ℂ] SmoothTorusFun d 1 where
     (AddCircle.equivAddCircle T (1 : ℝ) hT.out.ne' one_ne_zero).right_inv (z i)
   map_mul' _ _ := ext fun _ ↦ rfl
   map_add' _ _ := ext fun _ ↦ rfl
-  commutes' _ := ext fun _ ↦ rfl
+  map_smul' _ _ := ext fun _ ↦ rfl
 
 @[simp, grind =]
 theorem toUnitTorusEquiv_apply (f : SmoothTorusFun d T) (z : d → AddCircle 1) :
@@ -449,7 +455,7 @@ theorem lift_toUnitTorusEquiv_symm (g : SmoothTorusFun d 1) (x : d → ℝ) :
 `TauCeti.UnitAddTorus.smoothFunctions d`. -/
 def toTauCetiEquiv : SmoothTorusFun d 1 ≃ₗ[ℂ] TauCeti.UnitAddTorus.smoothFunctions d where
   toFun f := ⟨f, TauCeti.UnitAddTorus.mem_smoothFunctions.2 f.lift_contDiff⟩
-  invFun g := ⟨g, TauCeti.UnitAddTorus.mem_smoothFunctions.1 g.2⟩
+  invFun g := ⟨g, TauCeti.UnitAddTorus.mem_smoothFunctions.1 g.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -948,7 +954,8 @@ theorem exists_nonconst_fourier_two_pi :
       simp [f]
     have hfz1 : f z₁ = -1 := by
       simp only [f, z₁, n, fourierMode_apply, Fin.prod_univ_two, Matrix.cons_val_zero,
-        Matrix.cons_val_one, fourier_eval_zero, mul_one, fourier_coe_apply, Int.cast_one]
+        Matrix.cons_val_one, AddCircle.fourier_eval_zero, mul_one, AddCircle.fourier_coe_apply,
+            Int.cast_one]
       have harg : 2 * (π : ℂ) * I * (π : ℂ) / ((2 * Real.pi : ℝ) : ℂ) = π * I := by
         push_cast
         have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
@@ -959,7 +966,7 @@ theorem exists_nonconst_fourier_two_pi :
   · have hlift : f.lift = fun x : Fin 2 → ℝ ↦ cexp (I * (x 0 : ℂ)) := by
       funext x
       simp only [f, n, lift_apply, fourierMode_apply, Fin.prod_univ_two, Matrix.cons_val_zero,
-        Matrix.cons_val_one, fourier_coe_apply, Int.cast_one, Int.cast_zero, mul_one]
+        Matrix.cons_val_one, AddCircle.fourier_coe_apply, Int.cast_one, Int.cast_zero, mul_one]
       have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
       have harg : 2 * (π : ℂ) * I * (x 0 : ℂ) / ((2 * Real.pi : ℝ) : ℂ) = I * (x 0 : ℂ) := by
         push_cast

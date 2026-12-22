@@ -368,14 +368,14 @@ lemma numActiveClasses_def :
       ((Finset.univ.filter fun v : V ↦ 0 < G.degree v).image fun v ↦ G.degree v).card := rfl
 
 private lemma lt_length_sort_activeDegrees (i : Fin (numActiveClasses G)) :
-    i.1 < (((Finset.univ.filter fun u : V ↦ 0 < G.degree u).image
+    i.val < (((Finset.univ.filter fun u : V ↦ 0 < G.degree u).image
       fun u ↦ G.degree u).sort (· ≥ ·)).length := by
   rw [Finset.length_sort]; exact i.isLt
 
 /-- The `i`-th largest positive vertex degree of `G`. -/
 def activeDegree (i : Fin (numActiveClasses G)) : ℕ :=
   (((Finset.univ.filter fun u : V ↦ 0 < G.degree u).image fun u ↦ G.degree u).sort
-    (· ≥ ·))[i.1]'(by rw [Finset.length_sort]; exact i.isLt)
+    (· ≥ ·))[i.val]'(by rw [Finset.length_sort]; exact i.isLt)
 
 /-- The `i`-th active degree class of `G`, ordered by strictly decreasing vertex degree. -/
 def activeClass (i : Fin (numActiveClasses G)) : Finset V :=
@@ -388,12 +388,12 @@ lemma activeClass_def (i : Fin (numActiveClasses G)) :
 /-- Cumulative vertex count `∑_{j < k} |activeClass G j|` across the first `k` active classes.
 -/
 def activeClassPartialSum (k : ℕ) : ℕ :=
-  ∑ i : Fin (numActiveClasses G), if i.1 < k then (activeClass G i).card else 0
+  ∑ i : Fin (numActiveClasses G), if i.val < k then (activeClass G i).card else 0
 
 /-- Definitional expansion of `SimpleGraph.activeClassPartialSum`. -/
 lemma activeClassPartialSum_def (k : ℕ) :
     activeClassPartialSum G k =
-      ∑ i : Fin (numActiveClasses G), if i.1 < k then (activeClass G i).card else 0 := rfl
+      ∑ i : Fin (numActiveClasses G), if i.val < k then (activeClass G i).card else 0 := rfl
 
 /-- At `k = 0`, `activeClassPartialSum G 0` equals `0`. -/
 @[simp]
@@ -417,11 +417,11 @@ theorem activeDegree_pos (i : Fin (numActiveClasses G)) : 0 < activeDegree G i :
 theorem activeDegree_strictAnti : StrictAnti (activeDegree G) := by
   intro i j hij
   let s := (Finset.univ.filter fun u : V ↦ 0 < G.degree u).image fun u ↦ G.degree u
-  have hge : (s.sort (· ≥ ·))[j.1]'(lt_length_sort_activeDegrees G j) ≤
-      (s.sort (· ≥ ·))[i.1]'(lt_length_sort_activeDegrees G i) :=
+  have hge : (s.sort (· ≥ ·))[j.val]'(lt_length_sort_activeDegrees G j) ≤
+      (s.sort (· ≥ ·))[i.val]'(lt_length_sort_activeDegrees G i) :=
     (s.pairwise_sort (· ≥ ·)).rel_get_of_le hij.le
-  have hne : (s.sort (· ≥ ·))[i.1]'(lt_length_sort_activeDegrees G i) ≠
-      (s.sort (· ≥ ·))[j.1]'(lt_length_sort_activeDegrees G j) :=
+  have hne : (s.sort (· ≥ ·))[i.val]'(lt_length_sort_activeDegrees G i) ≠
+      (s.sort (· ≥ ·))[j.val]'(lt_length_sort_activeDegrees G j) :=
     fun heq ↦ hij.ne (Fin.ext ((s.sort_nodup (· ≥ ·)).getElem_inj_iff.mp heq))
   change activeDegree G j ≤ activeDegree G i at hge
   change activeDegree G i ≠ activeDegree G j at hne
@@ -494,18 +494,18 @@ theorem activeClassPartialSum_succ {k : ℕ} (hk : k < numActiveClasses G) :
       activeClassPartialSum G k + (activeClass G ⟨k, hk⟩).card := by
   simp only [activeClassPartialSum]
   have hsplit (i : Fin (numActiveClasses G)) :
-      (if i.1 < k + 1 then (activeClass G i).card else 0) =
-        (if i.1 < k then (activeClass G i).card else 0) +
+      (if i.val < k + 1 then (activeClass G i).card else 0) =
+        (if i.val < k then (activeClass G i).card else 0) +
           (if i = ⟨k, hk⟩ then (activeClass G i).card else 0) := by
-    by_cases hlt : i.1 < k
+    by_cases hlt : i.val < k
     · have hne : i ≠ ⟨k, hk⟩ := fun h ↦ hlt.ne (congrArg Fin.val h)
-      have hlt1 : i.1 < k + 1 := Nat.lt_succ_of_lt hlt
+      have hlt1 : i.val < k + 1 := Nat.lt_succ_of_lt hlt
       simp [hlt, hlt1, hne]
     · by_cases heq : i = ⟨k, hk⟩
       · subst heq
         simp
-      · have hne_val : i.1 ≠ k := fun h ↦ heq (Fin.ext h)
-        have hnlt1 : ¬ (i.1 < k + 1) := by omega
+      · have hne_val : i.val ≠ k := fun h ↦ heq (Fin.ext h)
+        have hnlt1 : ¬ (i.val < k + 1) := by omega
         simp [hlt, hnlt1, heq]
   simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
@@ -514,7 +514,7 @@ theorem activeClassPartialSum_succ {k : ℕ} (hk : k < numActiveClasses G) :
 theorem activeClassPartialSum_eq_sum {k : ℕ} (hk : numActiveClasses G ≤ k) :
     activeClassPartialSum G k = ∑ i : Fin (numActiveClasses G), (activeClass G i).card := by
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hlt : i.1 < k := lt_of_lt_of_le i.isLt hk
+  have hlt : i.val < k := lt_of_lt_of_le i.isLt hk
   simp [hlt]
 
 end ActiveTwinClasses
@@ -522,8 +522,8 @@ end ActiveTwinClasses
 section ActiveStaircase
 
 private lemma strictAnti_fin_eq_rev {r : ℕ} (f : Fin r → Fin r) (hf : StrictAnti f) (i : Fin r) :
-    (f i).1 = r - 1 - i.1 := by
-  have hupper : ∀ k : ℕ, ∀ j : Fin r, j.1 = k → (f j).1 + k ≤ r - 1 := by
+    (f i).val = r - 1 - i.val := by
+  have hupper : ∀ k : ℕ, ∀ j : Fin r, j.val = k → (f j).val + k ≤ r - 1 := by
     intro k
     induction k with
     | zero =>
@@ -537,9 +537,9 @@ private lemma strictAnti_fin_eq_rev {r : ℕ} (f : Fin r → Fin r) (hf : Strict
       have hlt : j' < j := Fin.mk_lt_mk.mpr (by omega)
       have hflt : f j < f j' := hf hlt
       have hprev := ih j' rfl
-      have : (f j).1 < (f j').1 := hflt
+      have : (f j).val < (f j').val := hflt
       omega
-  have hlower : ∀ d : ℕ, ∀ j : Fin r, r - 1 - j.1 = d → d ≤ (f j).1 := by
+  have hlower : ∀ d : ℕ, ∀ j : Fin r, r - 1 - j.val = d → d ≤ (f j).val := by
     intro d
     induction d with
     | zero =>
@@ -547,15 +547,15 @@ private lemma strictAnti_fin_eq_rev {r : ℕ} (f : Fin r → Fin r) (hf : Strict
       exact Nat.zero_le _
     | succ d ih =>
       intro j hj
-      have hj1 : j.1 + 1 < r := by have := j.isLt; omega
-      let j' : Fin r := ⟨j.1 + 1, hj1⟩
+      have hj1 : j.val + 1 < r := by have := j.isLt; omega
+      let j' : Fin r := ⟨j.val + 1, hj1⟩
       have hlt : j < j' := Fin.mk_lt_mk.mpr (by omega)
       have hflt : f j' < f j := hf hlt
       have hprev := ih j' (by dsimp [j']; omega)
-      have : (f j').1 < (f j).1 := hflt
+      have : (f j').val < (f j).val := hflt
       omega
-  have hu := hupper i.1 i rfl
-  have hl := hlower (r - 1 - i.1) i rfl
+  have hu := hupper i.val i rfl
+  have hl := hlower (r - 1 - i.val) i rfl
   have hi := i.isLt
   omega
 
@@ -587,11 +587,11 @@ private lemma activeClassPartialSum_mono {V : Type*} [Fintype V] (G : SimpleGrap
   · exact le_rfl
 
 private lemma activeClassPartialSum_add_card_le {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {a : ℕ} {b : Fin (numActiveClasses G)} (hab : a ≤ b.1) :
-    activeClassPartialSum G a + (activeClass G b).card ≤ activeClassPartialSum G (b.1 + 1) := by
+    [DecidableRel G.Adj] {a : ℕ} {b : Fin (numActiveClasses G)} (hab : a ≤ b.val) :
+    activeClassPartialSum G a + (activeClass G b).card ≤ activeClassPartialSum G (b.val + 1) := by
   rw [activeClassPartialSum_succ G b.isLt]
   have hle := activeClassPartialSum_mono G hab
-  have hcast : (⟨b.1, b.isLt⟩ : Fin (numActiveClasses G)) = b := Fin.eta b b.isLt
+  have hcast : (⟨b.val, b.isLt⟩ : Fin (numActiveClasses G)) = b := Fin.eta b b.isLt
   rw [hcast]
   omega
 
@@ -648,7 +648,7 @@ private lemma degree_eq_partialSum_maxNeighborClass {V : Type*} [Fintype V] {G :
     [DecidableRel G.Adj] (hG : G.IsThresholdGraph) {i : Fin (numActiveClasses G)} {u : V}
     (hu : u ∈ activeClass G i) :
     let m := maxNeighborClass G u (degree_pos_of_mem_activeClass G hu)
-    G.degree u = activeClassPartialSum G (m.1 + 1) - (if i ≤ m then 1 else 0) := by
+    G.degree u = activeClassPartialSum G (m.val + 1) - (if i ≤ m then 1 else 0) := by
   classical
   intro m
   have hu_pos : 0 < G.degree u := degree_pos_of_mem_activeClass G hu
@@ -670,7 +670,7 @@ private lemma degree_eq_partialSum_maxNeighborClass {V : Type*} [Fintype V] {G :
       obtain ⟨k, hkK, hwk⟩ := Finset.mem_biUnion.mp hwB
       have hkm : k ≤ m := (Finset.mem_filter.mp hkK).2
       exact (adj_iff_le_maxNeighborClass hG hu_pos hwk hwu).mpr hkm
-  have hB_card : B.card = activeClassPartialSum G (m.1 + 1) := by
+  have hB_card : B.card = activeClassPartialSum G (m.val + 1) := by
     rw [Finset.card_biUnion]
     · rw [activeClassPartialSum, ← Finset.sum_filter]
       refine Finset.sum_congr ?_ fun _ _ ↦ rfl
@@ -694,8 +694,8 @@ private lemma degree_eq_partialSum_maxNeighborClass {V : Type*} [Fintype V] {G :
 private lemma maxNeighborClass_val_eq {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.IsThresholdGraph) {i : Fin (numActiveClasses G)} {u : V}
     (hu : u ∈ activeClass G i) :
-    (maxNeighborClass G u (degree_pos_of_mem_activeClass G hu)).1 =
-      numActiveClasses G - 1 - i.1 := by
+    (maxNeighborClass G u (degree_pos_of_mem_activeClass G hu)).val =
+      numActiveClasses G - 1 - i.val := by
   classical
   let rep : Fin (numActiveClasses G) → V := fun j ↦
     if j = i then u else (activeClass_nonempty G j).choose
@@ -723,22 +723,22 @@ private lemma maxNeighborClass_val_eq {V : Type*} [Fintype V] {G : SimpleGraph V
         · exact Nat.zero_le _
         · exact le_rfl
       change G.degree (rep a) =
-          activeClassPartialSum G ((f a).1 + 1) - (if a ≤ f a then 1 else 0) at hda
+          activeClassPartialSum G ((f a).val + 1) - (if a ≤ f a then 1 else 0) at hda
       change G.degree (rep b) =
-          activeClassPartialSum G ((f b).1 + 1) - (if b ≤ f b then 1 else 0) at hdb
+          activeClassPartialSum G ((f b).val + 1) - (if b ≤ f b then 1 else 0) at hdb
       rw [heq] at hda
       omega
-    · have hstep : activeClassPartialSum G ((f a).1 + 1) + (activeClass G (f b)).card ≤
-          activeClassPartialSum G ((f b).1 + 1) :=
+    · have hstep : activeClassPartialSum G ((f a).val + 1) + (activeClass G (f b)).card ≤
+          activeClassPartialSum G ((f b).val + 1) :=
         activeClassPartialSum_add_card_le G (Nat.succ_le_of_lt hlt)
       have hcard_pos : 1 ≤ (activeClass G (f b)).card :=
         Finset.card_pos.mpr (activeClass_nonempty G (f b))
       change G.degree (rep a) =
-          activeClassPartialSum G ((f a).1 + 1) - (if a ≤ f a then 1 else 0) at hda
+          activeClassPartialSum G ((f a).val + 1) - (if a ≤ f a then 1 else 0) at hda
       change G.degree (rep b) =
-          activeClassPartialSum G ((f b).1 + 1) - (if b ≤ f b then 1 else 0) at hdb
-      have h1 : G.degree (rep a) ≤ activeClassPartialSum G ((f a).1 + 1) := by omega
-      have h2 : activeClassPartialSum G ((f b).1 + 1) - 1 ≤ G.degree (rep b) := by
+          activeClassPartialSum G ((f b).val + 1) - (if b ≤ f b then 1 else 0) at hdb
+      have h1 : G.degree (rep a) ≤ activeClassPartialSum G ((f a).val + 1) := by omega
+      have h2 : activeClassPartialSum G ((f b).val + 1) - 1 ≤ G.degree (rep b) := by
         split_ifs at hdb <;> omega
       omega
   have hfi := strictAnti_fin_eq_rev f hf_anti i
@@ -766,7 +766,7 @@ for `i ≠ j`, `u ∈ activeClass G i`, and `v ∈ activeClass G j`, `G.Adj u v`
 theorem IsThresholdGraph.activeClass_adj_iff_of_ne (hG : G.IsThresholdGraph)
     {i j : Fin (numActiveClasses G)} (hij : i ≠ j) {u v : V}
     (hu : u ∈ activeClass G i) (hv : v ∈ activeClass G j) :
-    G.Adj u v ↔ i.1 + j.1 + 1 ≤ numActiveClasses G := by
+    G.Adj u v ↔ i.val + j.val + 1 ≤ numActiveClasses G := by
   have hvu : v ≠ u := fun h ↦ hij (activeClass_index_unique G hu (h ▸ hv))
   rw [adj_iff_le_maxNeighborClass hG (degree_pos_of_mem_activeClass G hu) hv hvu,
     Fin.le_def, maxNeighborClass_val_eq hG hu]
@@ -776,7 +776,7 @@ theorem IsThresholdGraph.activeClass_adj_iff_of_ne (hG : G.IsThresholdGraph)
 /-- Every active twin class `activeClass G i` of a finite threshold graph with
 `2 * i.1 + 1 ≤ numActiveClasses G` is a clique. -/
 theorem IsThresholdGraph.activeClass_isClique_of_le (hG : G.IsThresholdGraph)
-    (i : Fin (numActiveClasses G)) (hi : 2 * i.1 + 1 ≤ numActiveClasses G) :
+    (i : Fin (numActiveClasses G)) (hi : 2 * i.val + 1 ≤ numActiveClasses G) :
     G.IsClique (activeClass G i : Set V) := by
   intro u hu v hv huv
   rw [Finset.mem_coe] at hu hv
@@ -787,7 +787,7 @@ theorem IsThresholdGraph.activeClass_isClique_of_le (hG : G.IsThresholdGraph)
 /-- Every active twin class `activeClass G i` of a finite threshold graph with
 `numActiveClasses G < 2 * i.1 + 1` is an independent set. -/
 theorem IsThresholdGraph.activeClass_isIndepSet_of_gt (hG : G.IsThresholdGraph)
-    (i : Fin (numActiveClasses G)) (hi : numActiveClasses G < 2 * i.1 + 1) :
+    (i : Fin (numActiveClasses G)) (hi : numActiveClasses G < 2 * i.val + 1) :
     G.IsIndepSet (activeClass G i : Set V) := by
   intro u hu v hv huv hadj
   rw [Finset.mem_coe] at hu hv
@@ -800,7 +800,7 @@ theorem IsThresholdGraph.activeClass_isIndepSet_of_gt (hG : G.IsThresholdGraph)
 theorem IsThresholdGraph.activeClass_isClique_or_isIndepSet (hG : G.IsThresholdGraph)
     (i : Fin (numActiveClasses G)) :
     G.IsClique (activeClass G i : Set V) ∨ G.IsIndepSet (activeClass G i : Set V) := by
-  by_cases hi : 2 * i.1 + 1 ≤ numActiveClasses G
+  by_cases hi : 2 * i.val + 1 ≤ numActiveClasses G
   · exact Or.inl (hG.activeClass_isClique_of_le i hi)
   · exact Or.inr (hG.activeClass_isIndepSet_of_gt i (by omega))
 
@@ -808,16 +808,16 @@ theorem IsThresholdGraph.activeClass_isClique_or_isIndepSet (hG : G.IsThresholdG
 has degree `activeClassPartialSum G (numActiveClasses G - i.1) - 1_{2 * i + 1 ≤ r}`. -/
 theorem IsThresholdGraph.degree_of_mem_activeClass (hG : G.IsThresholdGraph)
     (i : Fin (numActiveClasses G)) {v : V} (hv : v ∈ activeClass G i) :
-    G.degree v = activeClassPartialSum G (numActiveClasses G - i.1) -
-      (if 2 * i.1 + 1 ≤ numActiveClasses G then 1 else 0) := by
+    G.degree v = activeClassPartialSum G (numActiveClasses G - i.val) -
+      (if 2 * i.val + 1 ≤ numActiveClasses G then 1 else 0) := by
   have hdeg := degree_eq_partialSum_maxNeighborClass hG hv
   dsimp only at hdeg
   have hm := maxNeighborClass_val_eq hG hv
   have hi := i.isLt
-  have hidx : (maxNeighborClass G v (degree_pos_of_mem_activeClass G hv)).1 + 1 =
-      numActiveClasses G - i.1 := by omega
+  have hidx : (maxNeighborClass G v (degree_pos_of_mem_activeClass G hv)).val + 1 =
+      numActiveClasses G - i.val := by omega
   have hcond : i ≤ maxNeighborClass G v (degree_pos_of_mem_activeClass G hv) ↔
-      2 * i.1 + 1 ≤ numActiveClasses G := by
+      2 * i.val + 1 ≤ numActiveClasses G := by
     rw [Fin.le_def, hm]
     omega
   simp only [hdeg, hidx, hcond]
@@ -830,14 +830,14 @@ theorem IsThresholdGraph.exists_activeStaircase (hG : G.IsThresholdGraph) :
       ∀ u ∈ activeClass G i, ∀ v ∈ activeClass G j, G.degree v < G.degree u) ∧
     (∀ {i j : Fin (numActiveClasses G)}, i ≠ j →
       ∀ u ∈ activeClass G i, ∀ v ∈ activeClass G j,
-        G.Adj u v ↔ i.1 + j.1 + 1 ≤ numActiveClasses G) ∧
+        G.Adj u v ↔ i.val + j.val + 1 ≤ numActiveClasses G) ∧
     (∀ i : Fin (numActiveClasses G),
-      2 * i.1 + 1 ≤ numActiveClasses G → G.IsClique (activeClass G i : Set V)) ∧
+      2 * i.val + 1 ≤ numActiveClasses G → G.IsClique (activeClass G i : Set V)) ∧
     (∀ i : Fin (numActiveClasses G),
-      numActiveClasses G < 2 * i.1 + 1 → G.IsIndepSet (activeClass G i : Set V)) ∧
+      numActiveClasses G < 2 * i.val + 1 → G.IsIndepSet (activeClass G i : Set V)) ∧
     (∀ (i : Fin (numActiveClasses G)) {v : V}, v ∈ activeClass G i →
-      G.degree v = activeClassPartialSum G (numActiveClasses G - i.1) -
-        (if 2 * i.1 + 1 ≤ numActiveClasses G then 1 else 0)) :=
+      G.degree v = activeClassPartialSum G (numActiveClasses G - i.val) -
+        (if 2 * i.val + 1 ≤ numActiveClasses G then 1 else 0)) :=
   ⟨fun i _ _ hu hv ↦ hG.activeClass_isTwinEquiv i hu hv,
    fun hij _ hu _ hv ↦ hG.activeClass_degree_strictAnti hij hu hv,
    fun hij _ hu _ hv ↦ hG.activeClass_adj_iff_of_ne hij hu hv,

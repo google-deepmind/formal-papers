@@ -50,6 +50,11 @@ positive-semidefinite Schatten `p`-balls across extended exponents `1 ≤ p ≤ 
   `Matrix.posSemidef_projShiftedPsdSchattenBall_sub`,
   `Matrix.projPsdSchattenBall_eq_projSymmSchattenBall_fin_two`,
   `Matrix.projPsdSchattenBall_ne_projSymmSchattenBall_fin_two`.
+
+## References
+
+* Feras Al Taha, Eilyan Bitar, *Distributionally Robust Regret Optimal Control Under
+  Moment-Based Ambiguity Sets*, arXiv:2512.10906 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -698,7 +703,7 @@ theorem norm_toLp_diag_le_schattenLPNorm {M : Matrix n n ℝ} (hM : M.IsSymm)
   let _ : Fact (1 ≤ p) := ⟨hp⟩
   have hH : M.IsHermitian := isHermitian_iff_isSymm.mpr hM
   let V : Matrix n n ℝ := hH.eigenvectorUnitary
-  have hV : V ∈ Matrix.orthogonalGroup n ℝ := hH.eigenvectorUnitary.2
+  have hV : V ∈ Matrix.orthogonalGroup n ℝ := hH.eigenvectorUnitary.property
   let ν : n → ℝ := hH.eigenvalues
   have hM_eq : M = V * Matrix.diagonal ν * Vᵀ := isHermitian_eq_orthogonal_conj_diagonal_aux hH
   have hschat : schattenLPNorm p M = ‖WithLp.toLp p ν‖ := by
@@ -824,7 +829,7 @@ theorem posSemidef_projSymmSchattenBall_of_posSemidef {p : ℝ≥0∞} (hp : 1 �
     {X : Matrix n n ℝ} (hX : X.PosSemidef) :
     (projSymmSchattenBall p hp r hr X).PosSemidef := by
   let U : Matrix n n ℝ := hX.isHermitian.eigenvectorUnitary
-  have hU : U ∈ Matrix.orthogonalGroup n ℝ := hX.isHermitian.eigenvectorUnitary.2
+  have hU : U ∈ Matrix.orthogonalGroup n ℝ := hX.isHermitian.eigenvectorUnitary.property
   let lam : EuclideanSpace ℝ n := WithLp.toLp 2 hX.isHermitian.eigenvalues
   have hX_eq : X = U * Matrix.diagonal lam.ofLp * Uᵀ :=
     isHermitian_eq_orthogonal_conj_diagonal_aux hX.isHermitian

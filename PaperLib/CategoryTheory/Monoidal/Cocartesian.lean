@@ -64,6 +64,8 @@ All results are proved under standard Lean axioms.
   doi:10.1007/978-1-4612-9839-7.
 * P. Selinger, *A survey of graphical languages for monoidal categories*, Lecture Notes in Phys.
   813 (2010), 289–355, doi:10.1007/978-3-642-12821-9_4.
+* Masahito Hasegawa, Jean-Simon Pacaud Lemay, *Traced Monads and Hopf Monads*, arXiv:2208.06529
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,22 +135,22 @@ lemma fromUnit_comp {X Y : C} (f : X ⟶ Y) : fromUnit X ≫ f = fromUnit Y :=
 /-- The copairing morphism `desc f g : X ⊗ Y ⟶ Z` induced by `f : X ⟶ Z` and `g : Y ⟶ Z`. -/
 @[expose]
 def desc {X Y Z : C} (f : X ⟶ Z) (g : Y ⟶ Z) : X ⊗ Y ⟶ Z :=
-  (Limits.BinaryCofan.IsColimit.desc' (tensorProductIsBinaryCoproduct X Y) f g).1
+  (Limits.BinaryCofan.IsColimit.desc' (tensorProductIsBinaryCoproduct X Y) f g).val
 
 /-- Definitional unfolding of `CocartesianMonoidalCategory.desc`. -/
 lemma desc_def {X Y Z : C} (f : X ⟶ Z) (g : Y ⟶ Z) :
-    desc f g = (Limits.BinaryCofan.IsColimit.desc' (tensorProductIsBinaryCoproduct X Y) f g).1 :=
+    desc f g = (Limits.BinaryCofan.IsColimit.desc' (tensorProductIsBinaryCoproduct X Y) f g).val :=
   rfl
 
 /-- Precomposing `desc f g` with `inl X Y` yields `f`. -/
 @[reassoc, simp]
 lemma inl_desc {X Y Z : C} (f : X ⟶ Z) (g : Y ⟶ Z) : inl X Y ≫ desc f g = f :=
-  (Limits.BinaryCofan.IsColimit.desc' (tensorProductIsBinaryCoproduct X Y) f g).2.1
+  (Limits.BinaryCofan.IsColimit.desc' (tensorProductIsBinaryCoproduct X Y) f g).property.1
 
 /-- Precomposing `desc f g` with `inr X Y` yields `g`. -/
 @[reassoc, simp]
 lemma inr_desc {X Y Z : C} (f : X ⟶ Z) (g : Y ⟶ Z) : inr X Y ≫ desc f g = g :=
-  (Limits.BinaryCofan.IsColimit.desc' (tensorProductIsBinaryCoproduct X Y) f g).2.2
+  (Limits.BinaryCofan.IsColimit.desc' (tensorProductIsBinaryCoproduct X Y) f g).property.2
 
 /-- Extensionality for morphisms out of `X ⊗ Y` in a cocartesian monoidal category. -/
 @[ext]

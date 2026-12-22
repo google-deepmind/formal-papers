@@ -62,7 +62,7 @@ lemma truncSeq_apply (M : ℕ) (ξ : HilbertSeq H) (n : ℕ) :
     induction S using Finset.induction_on with
     | empty => simp
     | insert a s ha ih =>
-      rw [Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, Finset.sum_insert ha, ih]
+      rw [Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, Finset.sum_insert ha, ih]
   change (∑ k ∈ Finset.range M, coordIncl H k (ξ k)) n = _
   rw [heval]
   by_cases hn : n < M
@@ -121,7 +121,7 @@ lemma tendsto_truncSeq (ξ : HilbertSeq H) :
     have hfun : (fun k : ℕ ↦ ‖(ξ - truncSeq H M ξ) k‖ ^ 2 +
         if k < M then ‖ξ k‖ ^ 2 else 0) = fun k ↦ ‖ξ k‖ ^ 2 := by
       ext k
-      rw [lp.coeFn_sub, Pi.sub_apply, truncSeq_apply]
+      rw [FunLike.coe_sub, Pi.sub_apply, truncSeq_apply]
       by_cases hk : k < M <;> simp [hk]
     rw [hfun] at hadd
     have heq := hadd.unique (hasSum_norm_sq_hilbertSeq ξ)
@@ -304,17 +304,17 @@ lemma diagRep_mul_mem_compactSubalgebra {A : Type*} [NonUnitalCStarAlgebra A] [C
         change unitizationFstHom A (Unitization.inr _) = 0; simp⟩
   have heq : diagRp π a * compactEmbed π (n + 1) M = compactEmbed π (n + 1) M' := by
     change diagRp π a * (∑ i : Fin (n + 1), ∑ j : Fin (n + 1),
-        (coordIncl H i.1).comp
-          ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.1))) =
+        (coordIncl H i.val).comp
+          ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.val))) =
       ∑ i : Fin (n + 1), ∑ j : Fin (n + 1),
-        (coordIncl H i.1).comp
-          ((π (nonUnitalMatrixVal (n + 1) A M' i j).snd).comp (coordEval H j.1))
+        (coordIncl H i.val).comp
+          ((π (nonUnitalMatrixVal (n + 1) A M' i j).snd).comp (coordEval H j.val))
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    change (diagRp π a).comp ((coordIncl H i.1).comp
-        ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.1))) = _
+    change (diagRp π a).comp ((coordIncl H i.val).comp
+        ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.val))) = _
     rw [← ContinuousLinearMap.comp_assoc, diagRep_comp_coordIncl,
       ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.comp_assoc (π a)]
     have hmul : (π a).comp (π (nonUnitalMatrixVal (n + 1) A M i j).snd) =
@@ -494,7 +494,7 @@ private lemma hilbertShift_pow_mul_star_pow_sub_mem {A : Type*} [NonUnitalCStarA
             mul_assoc (hilbertShift H ^ k), htop, mul_assoc]
         rw [hrewrite]
         exact shiftPow_mul_mem_compactSubalgebra π (k : ℤ)
-          (mul_shiftPow_mem_compactSubalgebra π (-(r : ℤ)) (compactTopLeft π a).2)
+          (mul_shiftPow_mem_compactSubalgebra π (-(r : ℤ)) (compactTopLeft π a).property)
       rw [hdecomp, hsub_eq]
       have hlin :
           (hilbertShift H ^ k * star (hilbertShift H) ^ r -
@@ -625,7 +625,7 @@ noncomputable def laurentLoop {A : Type*} [NonUnitalCStarAlgebra A] (N : ℕ) (c
   LoopCStar.mk
     ⟨fun t ↦ ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), circlePhase (t : ℝ) ^ k • c k,
       continuous_finsetSum _ fun k _ ↦
-        ((continuous_circlePhase.comp continuous_subtype_val).zpow₀ k
+        ((continuous_circlePhase.comp continuous_subtypeVal).zpow₀ k
           (fun (t : unitInterval) ↦ Or.inl (circlePhase_ne_zero (t : ℝ)))).smul continuous_const⟩
     (by
       change (∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), circlePhase (0 : ℝ) ^ k • c k) =
@@ -1254,7 +1254,7 @@ theorem toeplitzOp_const {A : Type*} [NonUnitalCStarAlgebra A]
 noncomputable def phaseMulConst {A : Type*} [NonUnitalCStarAlgebra A] (a : A) : LoopCStar A :=
   LoopCStar.mk
     ⟨fun t ↦ circlePhase (t : ℝ) • a,
-      (continuous_circlePhase.comp continuous_subtype_val).smul continuous_const⟩
+      (continuous_circlePhase.comp continuous_subtypeVal).smul continuous_const⟩
     (by
       change circlePhase (0 : ℝ) • a = circlePhase (1 : ℝ) • a
       rw [circlePhase_zero, circlePhase_one])

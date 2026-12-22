@@ -46,6 +46,11 @@ linearly ordered commutative additive monoid `K` extended to `WithTop K`, coveri
   `PaperLib.Quiver.isAStarInvariant_astarRun`, `PaperLib.Quiver.astarRun_card_eq_shortestPathDist`.
 - `PaperLib.Quiver.astarRun_fin3_optimal`,
   `PaperLib.Quiver.astarState_nonadmissible_suboptimal_fin3`.
+
+## References
+
+* Benedikt Lienkamp, Maximilian Schiffer, *Optimizing intermodal transportation networks at
+  scale via column generation*, arXiv:2210.09190 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -729,11 +734,12 @@ theorem astarRun_fin3_optimal :
 /-- Non-admissible heuristic on `Fin 3` for target `2`: `h(0) = 3`, `h(1) = 10 > 2 = d_c(1, 2)`,
 `h(2) = 0`. -/
 def finThreeNonAdmissibleHeuristic (v : Fin 3) : WithTop ℤ :=
-  if v.1 = 0 then ((3 : ℤ) : WithTop ℤ) else if v.1 = 1 then ((10 : ℤ) : WithTop ℤ) else 0
+  if v.val = 0 then ((3 : ℤ) : WithTop ℤ) else if v.val = 1 then ((10 : ℤ) : WithTop ℤ) else 0
 
 @[simp, grind =] lemma finThreeNonAdmissibleHeuristic_apply (v : Fin 3) :
     finThreeNonAdmissibleHeuristic v =
-      if v.1 = 0 then ((3 : ℤ) : WithTop ℤ) else if v.1 = 1 then ((10 : ℤ) : WithTop ℤ) else 0 := by
+      if v.val = 0 then ((3 : ℤ) : WithTop ℤ) else if v.val =
+          1 then ((10 : ℤ) : WithTop ℤ) else 0 := by
   rfl
 
 /-- **Admissibility-sharpness failure witness on `Fin 3`**: when `h` violates admissibility via

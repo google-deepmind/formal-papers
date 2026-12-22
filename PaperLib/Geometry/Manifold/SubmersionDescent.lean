@@ -54,6 +54,12 @@ embedded submanifolds:
 - `Manifold.IsEmbeddedSubmanifold.exists_inducedManifold_isSmoothEmbedding_of_boundaryless`,
   `Manifold.IsEmbeddedSubmanifold.range_mfderiv_subtypeVal`,
   `Manifold.IsEmbeddedSubmanifold.isSubmersion_comp_subtypeVal_iff`.
+
+## References
+
+* Alessandro Benfenati, Alessio Marta, *A singular Riemannian geometry approach to Deep Neural
+  Networks I. Theoretical foundations*, arXiv:2201.09656 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public noncomputable section
@@ -221,7 +227,7 @@ theorem IsEmbeddedSubmanifold.exists_inducedManifold_isSmoothEmbedding_of_bounda
       IsSmoothEmbedding 𝓘(ℝ, Fin d → ℝ) I r (Subtype.val : Z → M) := by
   classical
   obtain ⟨hd, hZ_charts⟩ := (isEmbeddedSubmanifold_def I r d Z).1 hZ
-  choose e hcover hslice hs hi using fun y : Z ↦ hZ_charts y y.2
+  choose e hcover hslice hs hi using fun y : Z ↦ hZ_charts y y.property
   let F := Fin d → ℝ
   let G := Fin (Module.finrank ℝ E - d) → ℝ
   have hdim : Module.finrank ℝ (F × G) = Module.finrank ℝ E := by
@@ -258,17 +264,17 @@ theorem IsEmbeddedSubmanifold.range_mfderiv_subtypeVal
     (hdim : Module.finrank ℝ F = d)
     (hι : IsSmoothEmbedding 𝓘(ℝ, F) I r (Subtype.val : Z → M)) (p : Z) :
     LinearMap.range (mfderiv 𝓘(ℝ, F) I (Subtype.val : Z → M) p).toLinearMap =
-      submanifoldTangentSubspace I Z p.1 := by
+      submanifoldTangentSubspace I Z p.val := by
   have hr0 : r ≠ 0 := ENat.one_le_iff_ne_zero_withTop.mp hr
   have hinj : Injective (mfderiv 𝓘(ℝ, F) I (Subtype.val : Z → M) p) :=
     (hι.contMDiff.contMDiffOn.isImmersionAt_iff_injective_mfderiv isOpen_univ (mem_univ p) hr).1
       (TauCeti.isImmersion_iff_forall_isImmersionAt.1 hι.isImmersion p)
-  obtain ⟨U, g, hU, hpU, hg, hZU, -, hker⟩ := hZ.exists_local_submersion hr p.2
+  obtain ⟨U, g, hU, hpU, hg, hZU, -, hker⟩ := hZ.exists_local_submersion hr p.property
   have hg_zero :
       g ∘ (Subtype.val : Z → M) =ᶠ[𝓝 p] fun _ ↦ (0 : Fin (Module.finrank ℝ E - d) → ℝ) := by
-    filter_upwards [(hU.preimage continuous_subtype_val).mem_nhds hpU] with q hqU
-    have hqZU : (q : M) ∈ Z ∩ U := ⟨q.2, hqU⟩; rw [hZU] at hqZU; exact hqZU.2
-  have hcomp_zero : (mfderiv I 𝓘(ℝ, Fin (Module.finrank ℝ E - d) → ℝ) g p.1).comp
+    filter_upwards [(hU.preimage continuous_subtypeVal).mem_nhds hpU] with q hqU
+    have hqZU : (q : M) ∈ Z ∩ U := ⟨q.property, hqU⟩; rw [hZU] at hqZU; exact hqZU.2
+  have hcomp_zero : (mfderiv I 𝓘(ℝ, Fin (Module.finrank ℝ E - d) → ℝ) g p.val).comp
       (mfderiv 𝓘(ℝ, F) I (Subtype.val : Z → M) p) = 0 := by
     rw [← mfderiv_comp p ((hg.contMDiffAt (hU.mem_nhds hpU)).mdifferentiableAt hr0)
       ((hι.contMDiff p).mdifferentiableAt hr0), hg_zero.mfderiv_eq]
@@ -276,7 +282,7 @@ theorem IsEmbeddedSubmanifold.range_mfderiv_subtypeVal
   refine Submodule.eq_of_le_of_finrank_eq
     (by rw [← hker]; rintro _ ⟨v, rfl⟩; exact DFunLike.congr_fun hcomp_zero v) ?_
   rw [LinearMap.finrank_range_of_inj hinj, TauCeti.finrank_tangentSpace, hdim,
-    hZ.finrank_submanifoldTangentSubspace hr p.2]
+    hZ.finrank_submanifoldTangentSubspace hr p.property]
 
 /-- **Intrinsic tangent characterization of restricted submersions**: for `1 ≤ r`, a `C^r` map
 `f : M → N` into a finite-dimensional `C^r` manifold `N` restricts to a `C^r` submersion on a
@@ -305,12 +311,12 @@ theorem IsEmbeddedSubmanifold.isSubmersion_comp_subtypeVal_iff
     exact LinearMap.range_eq_top.2 hsurj
   · intro htop
     refine (hfZ.isSubmersionOfComplement_of_surjective_mfderiv hr fun q ↦ ?_).isSubmersion
-    rw [mfderiv_comp q ((hf q.1).mdifferentiableAt hr0) ((hι.contMDiff q).mdifferentiableAt hr0)]
+    rw [mfderiv_comp q ((hf q.val).mdifferentiableAt hr0) ((hι.contMDiff q).mdifferentiableAt hr0)]
     refine LinearMap.range_eq_top.1 ?_
-    change LinearMap.range ((mfderiv I J f q.1).toLinearMap.comp
+    change LinearMap.range ((mfderiv I J f q.val).toLinearMap.comp
       (mfderiv 𝓘(ℝ, F) I (Subtype.val : Z → M) q).toLinearMap) = ⊤
     rw [LinearMap.range_comp, hZ.range_mfderiv_subtypeVal hr hdim hι q]
-    exact htop q.1 q.2
+    exact htop q.val q.property
 
 end EmbeddedSubmanifoldSubmersion
 

@@ -59,6 +59,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Problems*, Oxford Univ. Press, 2000, doi:10.1093/oso/9780198502456.001.0001.
 * E. Giusti, *Minimal Surfaces and Functions of Bounded Variation*, Birkhäuser, 1984,
   doi:10.1007/978-1-4684-9486-0.
+* Siniša Miličić, *Box counting dimensions of generalised fractal nests*, arXiv:1802.00870
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -370,9 +372,9 @@ private lemma volume_cubePiece_preimage {m n : ℕ} (ε : ℝ)
           ∀ i ∈ M, i ∈ J ↔ x i ∈ Set.Icc (0 : ℝ) 1} =
       (Set.univ.pi fun _ : {i : Fin n // memFinsetPred J i} ↦ Set.Icc (0 : ℝ) 1) ×ˢ
       (Set.univ.pi (fun i : {i : Fin n // ¬ memFinsetPred J i} ↦
-        if i.1 ∈ M then (Set.Icc (0 : ℝ) 1)ᶜ else Set.univ) ∩
+        if i.val ∈ M then (Set.Icc (0 : ℝ) 1)ᶜ else Set.univ) ∩
       (fun y (i : {i : Fin n // ¬ memFinsetPred J i}) ↦
-        if i.1 ∈ M then unitComplShift (y i) else y i) ⁻¹'
+        if i.val ∈ M then unitComplShift (y i) else y i) ⁻¹'
         {z : {i : Fin n // ¬ memFinsetPred J i} → ℝ | ∑ i, z i ^ 2 ≤ ε ^ 2}) := by
   classical
   let p := memFinsetPred J
@@ -380,53 +382,53 @@ private lemma volume_cubePiece_preimage {m n : ℕ} (ε : ℝ)
   ext ⟨y₁, y₂⟩
   have hsplit : ∀ f : Fin n → ℝ,
       ∑ i : Fin n, f i =
-        (∑ i : {i : Fin n // p i}, f i.1) + (∑ i : {i : Fin n // ¬ p i}, f i.1) :=
+        (∑ i : {i : Fin n // p i}, f i.val) + (∑ i : {i : Fin n // ¬ p i}, f i.val) :=
     fun f ↦ (Fintype.sum_subtype_add_sum_subtype p f).symm
   have hsum_eq :
       ∑ i : Fin n,
         (if (i : ℕ) < m then unitDistCoord (e.symm (y₁, y₂) i) else e.symm (y₁, y₂) i) ^ 2 =
         (∑ i : {i : Fin n // p i}, (unitDistCoord (y₁ i)) ^ 2) +
         (∑ i : {i : Fin n // ¬ p i},
-          (if i.1 ∈ M then unitDistCoord (y₂ i) else y₂ i) ^ 2) := by
+          (if i.val ∈ M then unitDistCoord (y₂ i) else y₂ i) ^ 2) := by
     rw [hsplit]
     congr 1
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hiM : (i.1 : ℕ) < m := by
-        have := hJM i.2
+      have hiM : (i.val : ℕ) < m := by
+        have := hJM i.property
         rw [hM, Finset.mem_filter] at this
         exact this.2
-      have hval : e.symm (y₁, y₂) i.1 = y₁ i := by
-        simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.2]
+      have hval : e.symm (y₁, y₂) i.val = y₁ i := by
+        simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.property]
       simp only [hiM, ↓reduceIte, hval]
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hval : e.symm (y₁, y₂) i.1 = y₂ i := by
-        simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.2]
+      have hval : e.symm (y₁, y₂) i.val = y₂ i := by
+        simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.property]
       rw [hval]
-      by_cases him : (i.1 : ℕ) < m
-      · have himM : i.1 ∈ M := by simp [hM, him]
+      by_cases him : (i.val : ℕ) < m
+      · have himM : i.val ∈ M := by simp [hM, him]
         simp [him, himM]
-      · have himM : i.1 ∉ M := by simp [hM, him]
+      · have himM : i.val ∉ M := by simp [hM, him]
         simp [him, himM]
   simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_prod, Set.mem_inter_iff,
     Set.mem_pi, Set.mem_univ, forall_true_left]
   constructor
   · rintro ⟨hsum, hiff⟩
     have hy₁ : ∀ i : {i : Fin n // p i}, y₁ i ∈ Set.Icc (0 : ℝ) 1 := fun i ↦ by
-      have hval : e.symm (y₁, y₂) i.1 = y₁ i := by
-        simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.2]
-      exact hval ▸ (hiff i.1 (hJM i.2)).mp i.2
+      have hval : e.symm (y₁, y₂) i.val = y₁ i := by
+        simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.property]
+      exact hval ▸ (hiff i.val (hJM i.property)).mp i.property
     have hy₂_S : ∀ i : {i : Fin n // ¬ p i},
-        y₂ i ∈ if i.1 ∈ M then (Set.Icc (0 : ℝ) 1)ᶜ else Set.univ := fun i ↦ by
+        y₂ i ∈ if i.val ∈ M then (Set.Icc (0 : ℝ) 1)ᶜ else Set.univ := fun i ↦ by
       split_ifs with hiM
-      · have hval : e.symm (y₁, y₂) i.1 = y₂ i := by
-          simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.2]
-        rw [← hval, Set.mem_compl_iff, ← hiff i.1 hiM]
-        exact i.2
+      · have hval : e.symm (y₁, y₂) i.val = y₂ i := by
+          simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.property]
+        rw [← hval, Set.mem_compl_iff, ← hiff i.val hiM]
+        exact i.property
       · trivial
     have hzero₁ : ∑ i : {i : Fin n // p i}, (unitDistCoord (y₁ i)) ^ 2 = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by simp [unitDistCoord, hy₁ i]
     have hsum₂ : ∑ i : {i : Fin n // ¬ p i},
-        (if i.1 ∈ M then unitComplShift (y₂ i) else y₂ i) ^ 2 ≤ ε ^ 2 := by
+        (if i.val ∈ M then unitComplShift (y₂ i) else y₂ i) ^ 2 ≤ ε ^ 2 := by
       rw [hsum_eq, hzero₁, zero_add] at hsum
       refine le_trans (le_of_eq ?_) hsum
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -471,9 +473,9 @@ private lemma volume_cubePiece {m n : ℕ} {ε : ℝ} (hε : 0 ≤ ε)
     (volume_preserving_piEquivPiSubtypeProd (fun _ : Fin n ↦ ℝ) p).symm
   let A : Set ({i : Fin n // p i} → ℝ) := Set.univ.pi fun _ ↦ Set.Icc (0 : ℝ) 1
   let S : {i : Fin n // ¬ p i} → Set ℝ :=
-    fun i ↦ if i.1 ∈ M then (Set.Icc (0 : ℝ) 1)ᶜ else Set.univ
+    fun i ↦ if i.val ∈ M then (Set.Icc (0 : ℝ) 1)ᶜ else Set.univ
   let F : ({i : Fin n // ¬ p i} → ℝ) → ({i : Fin n // ¬ p i} → ℝ) :=
-    fun y i ↦ if i.1 ∈ M then unitComplShift (y i) else y i
+    fun y i ↦ if i.val ∈ M then unitComplShift (y i) else y i
   let C : Set ({i : Fin n // ¬ p i} → ℝ) := {z | ∑ i, z i ^ 2 ≤ ε ^ 2}
   let B : Set ({i : Fin n // ¬ p i} → ℝ) := Set.univ.pi S ∩ F ⁻¹' C
   have hpre : e.symm ⁻¹' {x : Fin n → ℝ |
@@ -490,7 +492,7 @@ private lemma volume_cubePiece {m n : ℕ} {ε : ℝ} (hε : 0 ≤ ε)
       volume := by
     rw [MeasureTheory.volume_pi]
     refine measurePreserving_pi (fun i ↦ (volume : Measure ℝ).restrict (S i))
-      (fun _ ↦ (volume : Measure ℝ)) (f := fun i t ↦ if i.1 ∈ M then unitComplShift t else t)
+      (fun _ ↦ (volume : Measure ℝ)) (f := fun i t ↦ if i.val ∈ M then unitComplShift t else t)
       fun i ↦ ?_
     dsimp only [S]
     split_ifs

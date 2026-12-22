@@ -44,7 +44,8 @@ spherical slice Funk–Hecke formula.
   Monogr. Math., Springer, New York, 2013, `doi:10.1007/978-1-4614-6660-4`.
 * C. Müller, *Spherical Harmonics*, Lecture Notes in Math. **17**, Springer, Berlin, 1966,
   `doi:10.1007/bfb0094775`.
--/
+* K. Castillo, *A proof of the Szegő conjecture on Jacobi extrema*, arXiv:2608.01404 (2026) (CC0
+  1.0). -/
 
 public section
 
@@ -97,7 +98,7 @@ theorem zonalHarmonicKernel_eq_sum_outerProdKernel (d l : ℕ) {J : Type*} [Fint
         (((sphericalHarmonicEquivLp l).symm (b j) : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
           ℝ))) := by
   ext p; rw [zonalHarmonicKernel_apply, zonalHarmonic_apply_eq_sum_orthonormalBasis l b p.1 p.2,
-    _root_.ContinuousMap.sum_apply]
+    sum_apply]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [ContinuousMap.outerProdKernel_apply, mul_comm]
 
 /-- For every `d` and `l`, `zonalHarmonicKernel d l` is a continuous positive-semidefinite
@@ -125,8 +126,8 @@ def sphericalLegendreKernel (d l : ℕ) : C((sphere (0 : EuclideanSpace ℝ (Fin
   toFun p := (sphericalLegendrePoly d l).eval ⟪(p.1 : EuclideanSpace ℝ (Fin d)),
     (p.2 : EuclideanSpace ℝ (Fin d))⟫_ℝ
   continuous_toFun := (sphericalLegendrePoly d l).continuous.comp
-    (continuous_inner.comp ((continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd)))
+    (continuous_inner.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp continuous_snd)))
 
 /-- Definitional unfolding of `PaperLib.MvPolynomial.sphericalLegendreKernel`. -/
 theorem sphericalLegendreKernel_def (d l : ℕ) : (sphericalLegendreKernel d l : (sphere (0 :
@@ -158,7 +159,7 @@ theorem zonalHarmonicKernel_eq_finrank_smul_sphericalLegendreKernel {d : ℕ} (h
       (Module.finrank ℝ (harmonicSubmodule (Fin d) ℝ l) : ℝ) • sphericalLegendreKernel d l := by
   have hd3 : (3 : ℝ) ≤ d := by exact_mod_cast hd
   ext ⟨η, ξ⟩
-  rw [zonalHarmonicKernel_apply, _root_.ContinuousMap.smul_apply, smul_eq_mul,
+  rw [zonalHarmonicKernel_apply, smul_apply, smul_eq_mul,
     sphericalLegendreKernel_apply, zonalHarmonic_fin_apply hd l η ξ,
     finrank_harmonicSubmodule_fin hd l, eval_sphericalLegendrePoly_eq_div]
   have hpos := (Polynomial.eval_one_gegenbauerPoly_pos (by linarith : 0 < ((d : ℝ) - 2) / 2) l).ne'
@@ -191,7 +192,7 @@ theorem integral_zonalHarmonicKernel_right {d : ℕ} (hd : 3 ≤ d) (l : ℕ) (�
   have : Nontrivial (EuclideanSpace ℝ (Fin d)) := inferInstance
   rcases eq_or_ne l 0 with rfl | hl; · simp [zonalHarmonicKernel_apply, zonalHarmonic_zero]
   simp only [hl, ↓reduceIte]
-  rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic l η).2 with ⟨p, hp, hpeq⟩
+  rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic l η).property with ⟨p, hp, hpeq⟩
   have h1 : (1 : MvPolynomial (Fin d) ℝ) ∈ harmonicSubmodule (Fin d) ℝ 0 :=
     mem_harmonicSubmodule_iff.mpr ⟨isHomogeneous_one (Fin d) ℝ,
       (isHomogeneous_one (Fin d) ℝ).laplacian_eq_zero_of_le_one (by omega)⟩
@@ -199,7 +200,7 @@ theorem integral_zonalHarmonicKernel_right {d : ℕ} (hd : 3 ≤ d) (l : ℕ) (�
     (integral_sphereEval_mul_uniformSphereMeasure_eq_zero_of_ne hp h1 hl)
   change (zonalHarmonic l η : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1, ℝ)) ξ =
     sphereEval p ξ * sphereEval 1 ξ
-  rw [hpeq, map_one, _root_.ContinuousMap.one_apply, mul_one]
+  rw [hpeq, map_one, one_apply, mul_one]
 
 /-- Integrating `sphericalLegendreKernel d l (η, ξ)` in `ξ` against `uniformSphereMeasure` gives
 `1` when `l = 0` and `0` when `l ≠ 0` (`3 ≤ d`). -/
@@ -523,13 +524,13 @@ private lemma sliceInv_mem_sphere {d : ℕ} [NeZero d] (x : sphere (0 : Euclidea
   {t : ℝ} (ht : |t| < 1)
     (y : {y : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 | ⟪(x : EuclideanSpace ℝ (Fin d)),
       (y : EuclideanSpace ℝ (Fin d))⟫_ℝ = t}) :
-    (Real.sqrt (1 - t ^ 2))⁻¹ • sphereEquatorialProj d (sphereHouseholder x (y.1 : EuclideanSpace ℝ
-      (Fin d))) ∈
+    (Real.sqrt (1 - t ^ 2))⁻¹ •
+        sphereEquatorialProj d (sphereHouseholder x (y.val : EuclideanSpace ℝ (Fin d))) ∈
       sphere (0 : EuclideanSpace ℝ (Fin (d - 1))) 1 := by
   rw [mem_sphere_zero_iff_norm]
   have hr : 0 < Real.sqrt (1 - t ^ 2) := Real.sqrt_pos.mpr (by nlinarith [abs_lt.mp ht])
   rw [norm_smul, norm_inv, Real.norm_of_nonneg hr.le,
-    norm_sphereEquatorialProj_householder y.2, inv_mul_cancel₀ hr.ne']
+    norm_sphereEquatorialProj_householder y.property, inv_mul_cancel₀ hr.ne']
 
 /-- When `|t| < 1`, `sphericalSliceSphere` restricts to a homeomorphism between `S^{d-2}` and
 `{y ∈ S^{d-1} | ⟪x, y⟫ = t}`. -/
@@ -539,7 +540,7 @@ def sphericalSliceHomeomorph {d : ℕ} [NeZero d] (x : sphere (0 : EuclideanSpac
       | ⟪(x : EuclideanSpace ℝ (Fin d)), (y : EuclideanSpace ℝ (Fin d))⟫_ℝ = t} where
   toFun u := ⟨sphericalSliceSphere x (Set.mem_Icc.mpr (abs_le.mp ht.le)) u,
     inner_sphericalSliceSphere x (Set.mem_Icc.mpr (abs_le.mp ht.le)) u⟩
-  invFun y := ⟨(Real.sqrt (1 - t ^ 2))⁻¹ • sphereEquatorialProj d (sphereHouseholder x (y.1 :
+  invFun y := ⟨(Real.sqrt (1 - t ^ 2))⁻¹ • sphereEquatorialProj d (sphereHouseholder x (y.val :
     EuclideanSpace ℝ (Fin d))),
     sliceInv_mem_sphere x ht y⟩
   left_inv u := by
@@ -555,16 +556,16 @@ def sphericalSliceHomeomorph {d : ℕ} [NeZero d] (x : sphere (0 : EuclideanSpac
     have hr : Real.sqrt (1 - t ^ 2) ≠ 0 := (Real.sqrt_pos.mpr (by nlinarith [abs_lt.mp ht])).ne'
     refine Subtype.ext (Subtype.ext ?_)
     change (sphericalSliceSphere x (Set.mem_Icc.mpr (abs_le.mp ht.le))
-      ⟨(Real.sqrt (1 - t ^ 2))⁻¹ • sphereEquatorialProj d (sphereHouseholder x (y.1 :
+      ⟨(Real.sqrt (1 - t ^ 2))⁻¹ • sphereEquatorialProj d (sphereHouseholder x (y.val :
         EuclideanSpace ℝ (Fin d))),
-        sliceInv_mem_sphere x ht y⟩ : EuclideanSpace ℝ (Fin d)) = (y.1 : EuclideanSpace ℝ (Fin d))
+        sliceInv_mem_sphere x ht y⟩ : EuclideanSpace ℝ (Fin d)) = (y.val : EuclideanSpace ℝ (Fin d))
     rw [coe_sphericalSliceSphere, map_smul, smul_inv_smul₀ hr]
-    set z : EuclideanSpace ℝ (Fin d) := sphereHouseholder x (y.1 : EuclideanSpace ℝ (Fin d))
+    set z : EuclideanSpace ℝ (Fin d) := sphereHouseholder x (y.val : EuclideanSpace ℝ (Fin d))
     have hz_inner : ⟪(sphereNorthPole d : EuclideanSpace ℝ (Fin d)), z⟫_ℝ = t := by
       rw [← (sphereHouseholder x).inner_map_map, sphereHouseholder_sphereNorthPole,
-        sphereHouseholder_sphereHouseholder, y.2]
+        sphereHouseholder_sphereHouseholder, y.property]
     have hz_decomp := eq_inner_northPole_smul_add_emb_proj z; rw [hz_inner] at hz_decomp
-    rw [← hz_decomp]; exact sphereHouseholder_sphereHouseholder x (y.1 : EuclideanSpace ℝ (Fin d))
+    rw [← hz_decomp]; exact sphereHouseholder_sphereHouseholder x (y.val : EuclideanSpace ℝ (Fin d))
   continuous_toFun := (continuous_sphericalSliceSphere x
     (Set.mem_Icc.mpr (abs_le.mp ht.le))).subtype_mk _
   continuous_invFun := Continuous.subtype_mk (by fun_prop) (sliceInv_mem_sphere x ht)
@@ -589,8 +590,8 @@ theorem sphericalSliceHomeomorph_def {d : ℕ} [NeZero d] (x : sphere (0 : Eucli
     {t : ℝ} (ht : |t| < 1) (y : {y : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 | ⟪(x : EuclideanSpace
       ℝ (Fin d)), (y : EuclideanSpace ℝ (Fin d))⟫_ℝ = t}) :
     ((sphericalSliceHomeomorph x ht).symm y : EuclideanSpace ℝ (Fin (d - 1))) =
-      (Real.sqrt (1 - t ^ 2))⁻¹ • sphereEquatorialProj d (sphereHouseholder x (y.1 : EuclideanSpace
-        ℝ (Fin d))) := by
+      (Real.sqrt (1 - t ^ 2))⁻¹ •
+        sphereEquatorialProj d (sphereHouseholder x (y.val : EuclideanSpace ℝ (Fin d))) := by
   rw [sphericalSliceHomeomorph]; rfl
 
 end HouseholderSlice
@@ -605,14 +606,13 @@ def spherePoissonKernel (d : ℕ) (r : ℝ) (η ξ : sphere (0 : EuclideanSpace 
     r ^ 2) ^ ((d : ℝ) / 2)
 
 /-- Definitional unfolding of `PaperLib.MvPolynomial.spherePoissonKernel`. -/
-theorem spherePoissonKernel_def (d : ℕ) (r : ℝ) (η ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1)
-  : spherePoissonKernel d r η ξ =
+theorem spherePoissonKernel_def (d : ℕ) (r : ℝ) (η ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1) :
+    spherePoissonKernel d r η ξ =
     (1 - r ^ 2) / (1 - 2 * r * ⟪(η : EuclideanSpace ℝ (Fin d)), (ξ : EuclideanSpace ℝ (Fin d))⟫_ℝ +
       r ^ 2) ^ ((d : ℝ) / 2) := (rfl)
 
 /-- Symmetry of `spherePoissonKernel` in `(η, ξ)`. -/
-theorem spherePoissonKernel_symm (d : ℕ) (r : ℝ) (η ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1)
-  :
+theorem spherePoissonKernel_symm (d : ℕ) (r : ℝ) (η ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1) :
     spherePoissonKernel d r η ξ = spherePoissonKernel d r ξ η := by
   simp [spherePoissonKernel_def, real_inner_comm]
 
@@ -650,8 +650,8 @@ theorem continuous_spherePoissonKernel (d : ℕ) {r : ℝ} (hr : |r| < 1) :
     EuclideanSpace ℝ (Fin d)) 1) ↦
       1 - 2 * r * ⟪(p.1 : EuclideanSpace ℝ (Fin d)), (p.2 : EuclideanSpace ℝ (Fin d))⟫_ℝ + r ^ 2) :=
     (continuous_const.sub (continuous_const.mul (continuous_inner.comp
-      ((continuous_subtype_val.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp continuous_snd))))).add continuous_const
+      ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp continuous_snd))))).add continuous_const
   exact continuous_const.div
     (hden.rpow_const fun p ↦ Or.inl (poisson_denom_pos hr p.1 p.2).ne')
     (fun p ↦ (Real.rpow_pos_of_pos (poisson_denom_pos hr p.1 p.2) _).ne')
@@ -1309,7 +1309,7 @@ private lemma integral_northPole_slice_eq_universal {d l : ℕ} [NeZero d] (hd :
               ∫ u : sphere (0 : EuclideanSpace ℝ (Fin (d - 1))) 1,
                 sphereEval ((slicePolyMap d p).coeff (l - k)) u
                 ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin (d - 1))) := by
-          simp only [_root_.ContinuousMap.neg_apply, _root_.ContinuousMap.smul_apply, smul_eq_mul,
+          simp only [neg_apply, smul_apply, smul_eq_mul,
             ← neg_mul, integral_const_mul]
         rw [hsmul_int, ih k (by omega) (by omega)] at hlap
         have hden : ((k : ℝ) + 2) * ((k : ℝ) + ((d - 1 : ℕ) : ℝ)) ≠ 0 := by positivity
@@ -1334,7 +1334,8 @@ private lemma integral_northPole_slice_eq_universal {d l : ℕ} [NeZero d] (hd :
     simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_eq_eval, F]
     rw [show (Real.sqrt (1 - t ^ 2) • (u : EuclideanSpace ℝ (Fin (d - 1)))).ofLp =
       Real.sqrt (1 - t ^ 2) • (u : EuclideanSpace ℝ (Fin (d - 1))).ofLp from rfl,
-      (hhom k hkl).eval_smul, sphereEval_apply]; ring
+      (hhom k hkl).eval_smul, sphereEval_apply]
+    simp only [Algebra.algebraMap_self, RingHom.id_apply]; ring
   rw [hexp_u, integral_finsetSum (Finset.range (l + 1)) (f := F) fun k _ ↦
     integrable_of_continuous_sphere (continuous_const.mul (sphereEval _).continuous),
     Finset.sum_mul]
@@ -1393,7 +1394,7 @@ theorem integral_sphericalSliceSphere_harmonic {d : ℕ} [NeZero d] (hd : 3 ≤ 
   set Φ : ℝ := ∑ k ∈ Finset.range (l + 1),
     t ^ (l - k) * (Real.sqrt (1 - t ^ 2)) ^ k * sliceMomentCoeff d l k
   have hΦ : Φ = (sphericalLegendrePoly d l).eval t := by
-    rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic l (sphereNorthPole d)).2 with
+    rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic l (sphereNorthPole d)).property with
       ⟨p₀, hp₀, hp₀_eq⟩
     have huniv₀ := integral_northPole_slice_eq_universal hd hp₀ ht
     rw [hp₀_eq] at huniv₀
@@ -1405,13 +1406,13 @@ theorem integral_sphericalSliceSphere_harmonic {d : ℕ} [NeZero d] (hd : 3 ≤ 
       have hz := congrArg (fun K : C(_, ℝ) ↦
         K (sphereNorthPole d, sphericalSliceSphere (sphereNorthPole d) ht u))
         (zonalHarmonicKernel_eq_finrank_smul_sphericalLegendreKernel hd l)
-      rwa [zonalHarmonicKernel_apply, _root_.ContinuousMap.smul_apply, smul_eq_mul,
+      rwa [zonalHarmonicKernel_apply, smul_apply, smul_eq_mul,
         sphericalLegendreKernel_apply, inner_sphericalSliceSphere] at hz
     simp_rw [hconst] at huniv₀
     rw [integral_const, probReal_univ, one_smul, zonalHarmonic_apply_self] at huniv₀
     exact mul_right_cancel₀ (finrank_harmonicSubmodule_fin_pos hd l).ne'
       (by dsimp [Φ]; linarith [huniv₀])
-  rcases mem_sphericalHarmonicSubmodule_iff.mp H.2 with ⟨p, hp, hp_eq⟩
+  rcases mem_sphericalHarmonicSubmodule_iff.mp H.property with ⟨p, hp, hp_eq⟩
   obtain ⟨q, hq, hqp⟩ := linearSubst_orthogonal_householder x hp
   have hslice_eq : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin (d - 1))) 1,
     sphereEval p (sphericalSliceSphere x ht u) =

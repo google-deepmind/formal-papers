@@ -52,6 +52,11 @@ corollaries, and proves a bounded-degree Hall transversal theorem for finite inc
   - `Finset.boundedDegree_hall_sharp_d_zero`: sharpness witness showing `d ≠ 0` is essential.
   - `Finset.boundedDegree_hall_sharp_right_degree`: sharpness witness showing the right-degree
     bound `≤ d` is essential.
+
+## References
+
+* Ghurumuruhan Ganesan, *A Schwartz-Zippel Type Estimate for Homogenous Finite Field
+  Polynomials*, arXiv:2112.05618 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,25 +98,25 @@ private lemma sum_single_eq_sum_single_iff {ι : Type*} [Fintype ι] {σ τ : Eq
   · intro h
     ext i
     have hi := DFunLike.congr_fun h (i, τ i)
-    simp only [Finset.sum_apply', Finsupp.single_apply, Prod.mk.injEq] at hi
-    have hlhs : (∑ x : ι, if x = i ∧ τ x = τ i then (1 : ℕ) else 0) = 1 := by
+    simp only [sum_apply, Finsupp.single_apply, Prod.mk.injEq] at hi
+    have hlhs : (∑ x : ι, if i = x ∧ τ i = τ x then (1 : ℕ) else 0) = 1 := by
       rw [Finset.sum_eq_single i]
       · simp
       · intro x _ hxi
-        simp [hxi]
+        simp [hxi.symm]
       · intro hi'
         exact absurd (Finset.mem_univ i) hi'
-    have hrhs : (∑ x : ι, if x = i ∧ σ x = τ i then (1 : ℕ) else 0) =
-        if σ i = τ i then 1 else 0 := by
+    have hrhs : (∑ x : ι, if i = x ∧ τ i = σ x then (1 : ℕ) else 0) =
+        if τ i = σ i then 1 else 0 := by
       rw [Finset.sum_eq_single i]
       · simp
       · intro x _ hxi
-        simp [hxi]
+        simp [hxi.symm]
       · intro hi'
         exact absurd (Finset.mem_univ i) hi'
     rw [hlhs, hrhs] at hi
-    by_cases hEq : σ i = τ i
-    · exact hEq.symm
+    by_cases hEq : τ i = σ i
+    · exact hEq
     · simp [hEq] at hi
   · rintro rfl
     rfl
@@ -152,7 +157,7 @@ private lemma coeff_prod_edmondsMatrix (R : Type*) [CommRing R] {ι : Type*} [Fi
     by_cases hEq : τ = σ
     · subst hEq
       simp [hτ]
-    · simp [hEq]
+    · simp [hEq, Ne.symm hEq]
   · obtain ⟨i₀, hi₀⟩ := not_forall.mp hτ
     have hzero : (∏ i : ι, edmondsMatrix R adj i (τ i)) = 0 :=
       Finset.prod_eq_zero (Finset.mem_univ i₀) (by simp [edmondsMatrix_apply, hi₀])
@@ -183,7 +188,7 @@ theorem coeff_det_edmondsMatrix (adj : ι → ι → Prop) [DecidableRel adj] (�
           (∑ i : ι, Finsupp.single (i, σ i) 1) =
         if τ = σ ∧ ∀ i, adj i (σ i) then (Equiv.Perm.sign σ : R) else 0 := by
     intro τ
-    rw [← zsmul_eq_mul, MvPolynomial.coeff_smul, coeff_prod_edmondsMatrix]
+    rw [← zsmul_eq_mul, AddMonoidAlgebra.coeff_smul, smul_apply, coeff_prod_edmondsMatrix]
     split_ifs with h
     · rcases h with ⟨rfl, _⟩
       simp
@@ -248,7 +253,7 @@ theorem exists_injective_of_rank_eq_card {K m n : Type*} [Field K]
   classical
   have hspan_top : Submodule.span K (Set.range A.row) = ⊤ := by
     apply Submodule.eq_top_of_finrank_eq
-    rw [← Matrix.rank_eq_finrank_span_row, hrank, Module.finrank_pi K]
+    rw [Matrix.finrank_span_range_row, hrank, Module.finrank_pi K]
   obtain ⟨κ, r, hr_inj, hr_span, hr_li⟩ := exists_linearIndependent' K A.row
   rw [hspan_top] at hr_span
   have : Finite κ := Finite.of_injective r hr_inj

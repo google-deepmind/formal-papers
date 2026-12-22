@@ -5,7 +5,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 
-import PaperLib.Analysis.NonlinearPotentialPDE.PLaplacian.Vector
 import Mathlib.Basic.Real.ConjExponents
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -68,13 +67,18 @@ $A : \Omega \times \mathbb{R}^N \to \mathbb{R}^N$ ($1 < p < \infty$):
   `EllipticPDE.IsCaratheodoryEllipticSupersol.sub_const_supersol`,
   `EllipticPDE.exists_isCaratheodoryEllipticSupersol_and_not`
 * `EllipticPDE.caratheodory_generalized_kato`, `EllipticPDE.caratheodory_supersol_min_const`
+
+## References
+
+* A. A. Kon'kov, A. E. Shishkov, *On global solutions of quasilinear second-order elliptic
+  inequalities*, arXiv:2401.07095 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 noncomputable section
 
-open Filter InnerProductSpace MeasureTheory Metric Set TopologicalSpace TauCeti TauCeti.PDE
+open Filter InnerProductSpace MeasureTheory Metric Set TopologicalSpace TauCeti
 open scoped ContDiff Convolution Distributions ENNReal Gradient InnerProductSpace Topology
 
 namespace EllipticPDE
@@ -162,14 +166,22 @@ theorem IsCaratheodoryPElliptic.aestronglyMeasurable_comp {N : ℕ} {Ω : Set �
 `p`-elliptic on any set `Ω ⊆ ℝ^[N]` with constants `C₁ = 1`, `C₂ = 1` whenever `1 < p`. -/
 theorem isCaratheodoryPElliptic_pLaplace {N : ℕ} (Ω : Set ℝ^[N]) {p : ℝ} (hp : 1 < p) :
     IsCaratheodoryPElliptic Ω (fun _ ξ : ℝ^[N] ↦ ‖ξ‖ ^ (p - 2) • ξ) p 1 1 := by
-  have hcont : Continuous (fun ξ : ℝ^[N] ↦ ‖ξ‖ ^ (p - 2) • ξ) :=
-    (continuous_pLaplaceVec (E := ℝ^[N]) hp).congr fun ξ ↦ pLaplaceVec_def p ξ
+  have hp1 : 0 < p - 1 := sub_pos.mpr hp
+  have hnorm (ξ : ℝ^[N]) : ‖‖ξ‖ ^ (p - 2) • ξ‖ = ‖ξ‖ ^ (p - 1) := by
+    rcases eq_or_ne ξ 0 with rfl | hξ; · simp [Real.zero_rpow hp1.ne']
+    rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
+      ← Real.rpow_add_one (norm_pos_iff.mpr hξ).ne', show p - 2 + 1 = p - 1 by ring]
   refine ⟨hp, zero_lt_one, zero_lt_one, fun _ ↦ aestronglyMeasurable_const,
-    Eventually.of_forall fun _ ↦ ⟨hcont, fun ξ ↦ ?_⟩⟩
-  rw [one_mul, one_mul, real_inner_comm]
-  refine ⟨?_, ?_⟩
-  · dsimp only; rw [← pLaplaceVec_def p ξ]; exact (inner_pLaplaceVec_self hp ξ).ge
-  · dsimp only; rw [← pLaplaceVec_def p ξ]; exact (norm_pLaplaceVec hp ξ).le
+    Eventually.of_forall fun _ ↦ ⟨continuous_iff_continuousAt.mpr fun ξ ↦ ?_,
+      fun ξ ↦ ⟨?_, by simpa using (hnorm ξ).le⟩⟩⟩
+  · rcases eq_or_ne ξ 0 with rfl | hξ
+    · dsimp only; rw [ContinuousAt, norm_zero, smul_zero, tendsto_zero_iff_norm_tendsto_zero]
+      simpa [hnorm, Real.zero_rpow hp1.ne'] using
+        (continuous_norm.continuousAt.rpow_const (.inr hp1.le) : ContinuousAt _ (0 : ℝ^[N])).tendsto
+    exact (continuous_norm.continuousAt.rpow_const (.inl (by simp [hξ]))).smul continuousAt_id
+  · rcases eq_or_ne ξ 0 with rfl | hξ; · simp [Real.zero_rpow (zero_lt_one.trans hp).ne']
+    rw [one_mul, real_inner_smul_right, real_inner_self_eq_norm_sq, ← Real.rpow_natCast ‖ξ‖ 2,
+      ← Real.rpow_add (norm_pos_iff.mpr hξ), show p - 2 + (2 : ℕ) = p by push_cast; ring]
 
 /-- Negative witness: for `1 ≤ N`, the negated identity `fun _ ξ ↦ -ξ` is not Carathéodory
 `p`-elliptic on `ℝ^[N]` for any `p, C₁, C₂`. -/
@@ -331,11 +343,21 @@ gradient `∇ u`. -/
 theorem IsLocW1pOn.of_contDiffOn {N : ℕ} {p : ℝ} (hp : 1 ≤ p) {Ω : Opens ℝ^[N]}
     {u : ℝ^[N] → ℝ} (hu : ContDiffOn ℝ 1 u Ω) :
     IsLocW1pOn p Ω u (∇ u) := by
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp⟩
+  have _ : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp⟩
   refine ⟨hasWeakFDerivOn_gradient_of_contDiffOn (μ := volume) hu, fun V hVc hVO ↦ ?_⟩
-  obtain ⟨W, hWv, hWg⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
-    (mu := volume) (Omega := V) (p := ENNReal.ofReal p) Ω.isOpen hu hVc subset_closure hVO
-  exact ⟨(Lp.memLp (W1p.value W)).ae_eq hWv, (Lp.memLp (W1p.gradient W)).ae_eq hWg⟩
+  have hfin : IsFiniteMeasure (volume.restrict (closure V)) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact hVc.measure_lt_top (μ := volume)⟩
+  have hmem_of_cont : ∀ {F : Type} [NormedAddCommGroup F] {f : ℝ^[N] → F},
+      ContinuousOn f (closure V) → MemLp f (ENNReal.ofReal p) (volume.restrict V) := by
+    intro F _ f hf
+    obtain ⟨C, hC⟩ := hVc.exists_bound_of_continuousOn hf
+    exact (MemLp.of_bound (hf.aestronglyMeasurable isClosed_closure.measurableSet) C
+      ((ae_restrict_iff' isClosed_closure.measurableSet).mpr (ae_of_all _ hC))).mono_measure
+      (Measure.restrict_mono subset_closure le_rfl)
+  have hgrad_cont : ContinuousOn (∇ u) (closure V) :=
+    (InnerProductSpace.toDual ℝ ℝ^[N]).symm.continuous.comp_continuousOn
+      ((hu.fderiv_of_isOpen Ω.isOpen (m := 0) le_rfl).continuousOn.mono hVO)
+  exact ⟨hmem_of_cont (hu.continuousOn.mono hVO), hmem_of_cont hgrad_cont⟩
 
 private lemma real_holderConjugate {p : ℝ} (hp : 1 < p) :
     Real.HolderConjugate (p / (p - 1)) p :=
@@ -365,7 +387,8 @@ theorem memLp_caratheodory_comp {N : ℕ} {V : Set ℝ^[N]} {A : ℝ^[N] → ℝ
   have hq_ne0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr hq0).ne'
   have hp_ne0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp0).ne'
   have hm := hA.aestronglyMeasurable_comp hgrad.aestronglyMeasurable
-  rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal hq_ne0 ENNReal.ofReal_ne_top hm,
+  rw [memLp_iff_eLpNorm_of_ne_zero hq_ne0,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hq_ne0 ENNReal.ofReal_ne_top hm,
     ENNReal.toReal_ofReal hq0.le]
   have hgrad_fin : ∫⁻ x in V, ‖grad_u x‖ₑ ^ p ∂volume < ⊤ := by
     have hlt := hgrad.eLpNorm_lt_top
@@ -601,7 +624,7 @@ theorem exists_nonneg_testFunction_tendsto_w1p {N : ℕ} {p : ℝ} (hp : 1 ≤ p
           (volume.restrict ((⊤ : Opens ℝ^[N]) : Set ℝ^[N]))] with x hx hz
       simpa [hz] using hx (notMem_empty x)
     have hw0 : w = 0 := W1p.ext_value (by
-      simpa only [← W1p.valueL_apply, map_zero] using hw_val0)
+      simpa only [map_zero] using hw_val0)
     refine ⟨fun _ ↦ 0, fun _ _ ↦ ⟨le_rfl, hM0⟩, fun _ ↦ by simp, ?_⟩
     have heq : (fun k : ℕ ↦ W1p.ofTestFunctionₗ volume (⊤ : Opens ℝ^[N]) (ENNReal.ofReal p)
         ⟨((fun _ : ℕ ↦ (0 : 𝓓(Ω, ℝ))) k : ℝ^[N] → ℝ),
@@ -642,7 +665,7 @@ theorem exists_nonneg_testFunction_tendsto_w1p {N : ℕ} {p : ℝ} (hp : 1 ≤ p
   have hf_mem_vol : MemLp f (ENNReal.ofReal p) volume := by
     simpa only [Opens.coe_top, Measure.restrict_univ] using hf_mem
   have hf_toLp : hf_mem.toLp f = W1p.value w := Lp.ext (hf_mem.coeFn_toLp.trans hf_ae.symm)
-  have hf_Icc : ∀ y, f y ∈ Icc 0 M := fun y ↦ by
+  have hf_Icc : ∀ᵐ y ∂volume, f y ∈ Icc 0 M := Eventually.of_forall fun y ↦ by
     by_cases hy : y ∈ K
     · simp only [f, indicator_of_mem hy, mem_Icc]
       exact ⟨le_max_left _ _, max_le hM0 (min_le_left _ _)⟩

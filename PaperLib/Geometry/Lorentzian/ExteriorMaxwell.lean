@@ -7,7 +7,11 @@ module
 
 public import PaperLib.Geometry.Lorentzian.HodgeStar
 public import PaperLib.Geometry.Lorentzian.NullTetrad
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ShortExact
 
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.DifferentialForm.Leibniz
@@ -51,6 +55,11 @@ Lorentzian null tetrads $(s, l, \alpha, n)$.
   Levi-Civita formula for $d(V^\flat)$, exterior derivative and Maxwell current expansions on null
   tetrads, and pointwise characterization of force-free simple null fields by diagonal expansion
   equality $g(\nabla_s l, s) = g(\nabla_\alpha l, \alpha)$.
+
+## References
+
+* Govind Menon, Rakshak Adhikari, *Further Results on Null and Force-free Electromagnetic
+  Fields*, arXiv:2603.14046 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,14 +84,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 $x \in M$, defined as twice the induced metric bilinear pairing on $\Lambda^2 T_x M$. -/
 def emInvariantSq (F : SmoothForm I M ℝ 2) (x : M) : ℝ :=
   2 * (g x).toBilinForm.exteriorPower 2
-    ((bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2).symm (F.1 x))
-    ((bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2).symm (F.1 x))
+    ((bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2).symm (F.val x))
+    ((bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2).symm (F.val x))
 
 theorem emInvariantSq_def (F : SmoothForm I M ℝ 2) (x : M) :
     emInvariantSq g F x =
       2 * (g x).toBilinForm.exteriorPower 2
-        ((bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2).symm (F.1 x))
-        ((bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2).symm (F.1 x)) :=
+        ((bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2).symm (F.val x))
+        ((bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2).symm (F.val x))
+          :=
   by rfl
 
 /-- Evaluation of the quadratic invariant on a decomposable flat wedge $U^\flat \wedge V^\flat$:
@@ -91,7 +101,7 @@ theorem emInvariantSq_wedge_flat
     (U V : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) (x : M) :
     emInvariantSq g (SmoothForm.wedge (flatForm g U) (flatForm g V)) x =
       2 * (g x (U x) (U x) * g x (V x) (V x) - g x (U x) (V x) ^ 2) := by
-  have hw : (SmoothForm.wedge (flatForm g U) (flatForm g V)).1 x =
+  have hw : (SmoothForm.wedge (flatForm g U) (flatForm g V)).val x =
       bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2
         (exteriorPower.ιMulti ℝ 2 ![U x, V x]) := by
     rw [wedge_flat_eq_pairedWedge, flatOneFormAt_eq_oneFormOfLinear,
@@ -106,10 +116,10 @@ theorem emInvariantSq_wedge_flat
 $g(\alpha, l) = 0$ at $x$, the quadratic invariant $F_{\mu\nu} F^{\mu\nu}$ vanishes at $x$. -/
 theorem emInvariantSq_eq_zero_of_null_orth
     (α l : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) (F : SmoothForm I M ℝ 2) (ψ : M → ℝ)
-    (hF : ∀ x, F.1 x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).1 x)
+    (hF : ∀ x, F.val x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).val x)
     {x : M} (hll : g x (l x) (l x) = 0) (hαl : g x (α x) (l x) = 0) :
     emInvariantSq g F x = 0 := by
-  have hw : F.1 x = bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2
+  have hw : F.val x = bilinFormExteriorEquiv (g x).toBilinForm (bijective_toBilinForm g x) 2
       (ψ x • exteriorPower.ιMulti ℝ 2 ![α x, l x]) := by
     rw [map_smul, bilinFormExteriorEquiv_ιMulti_two, ← flatOneFormAt_eq_oneFormOfLinear,
       ← flatOneFormAt_eq_oneFormOfLinear, ← wedge_flat_eq_pairedWedge]
@@ -142,11 +152,11 @@ theorem isElectricallyDominatedAt_iff (F : SmoothForm I M ℝ 2) (x : M) :
 /-- A smooth 2-form $F$ is algebraically null at $x \in M$ if both $F_{\mu\nu}F^{\mu\nu}(x) = 0$
 and $(F \wedge F)_x = 0$. -/
 def IsNullEMFieldAt (F : SmoothForm I M ℝ 2) (x : M) : Prop :=
-  emInvariantSq g F x = 0 ∧ (F.wedge F).1 x = 0
+  emInvariantSq g F x = 0 ∧ (F.wedge F).val x = 0
 
 @[simp, grind =]
 theorem isNullEMFieldAt_iff (F : SmoothForm I M ℝ 2) (x : M) :
-    IsNullEMFieldAt g F x ↔ emInvariantSq g F x = 0 ∧ (F.wedge F).1 x = 0 := by
+    IsNullEMFieldAt g F x ↔ emInvariantSq g F x = 0 ∧ (F.wedge F).val x = 0 := by
   rfl
 
 omit [FiniteDimensional ℝ E] g in
@@ -194,18 +204,19 @@ private theorem sum_perm_four_alt_wedge_self (a b : Fin 4 → ℝ) :
 $g(\alpha, l) = 0$ at $x$ satisfies both $F_{\mu\nu}F^{\mu\nu}(x) = 0$ and $(F \wedge F)_x = 0$. -/
 theorem isNullEMFieldAt_of_smul_wedge_flat
     (α l : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) (F : SmoothForm I M ℝ 2) (ψ : M → ℝ)
-    (hF : ∀ x, F.1 x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).1 x)
+    (hF : ∀ x, F.val x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).val x)
     {x : M} (hll : g x (l x) (l x) = 0) (hαl : g x (α x) (l x) = 0) :
     IsNullEMFieldAt g F x := by
   refine ⟨emInvariantSq_eq_zero_of_null_orth g α l F ψ hF hll hαl, ?_⟩
   ext w
   rw [SmoothForm.wedge_apply]
-  simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply, Units.smul_def, zsmul_eq_mul,
+  simp only [FunLike.coe_zero, Pi.zero_apply, Units.smul_def, zsmul_eq_mul,
     smul_eq_mul, mul_eq_zero]
   right
   have hterm : ∀ σ : Equiv.Perm (Fin 4),
       (Equiv.Perm.sign σ : ℝ) *
-        (F.1 x (fun i ↦ w (σ (Fin.castAdd 2 i))) * F.1 x (fun j ↦ w (σ (Fin.natAdd 2 j)))) =
+        (F.val x (fun i ↦ w (σ (Fin.castAdd 2 i))) *
+          F.val x (fun j ↦ w (σ (Fin.natAdd 2 j)))) =
       (ψ x) ^ 2 * ((Equiv.Perm.sign σ : ℝ) *
         ((g x (α x) (w (σ 0)) * g x (l x) (w (σ 1)) -
             g x (l x) (w (σ 0)) * g x (α x) (w (σ 1))) *
@@ -216,7 +227,7 @@ theorem isNullEMFieldAt_of_smul_wedge_flat
         funext fun i ↦ by fin_cases i <;> rfl,
       show (fun j : Fin 2 ↦ w (σ (Fin.natAdd 2 j))) = ![w (σ 2), w (σ 3)] from
         funext fun j ↦ by fin_cases j <;> rfl, hF x]
-    simp only [ContinuousAlternatingMap.smul_apply, SmoothForm.wedge_apply_one_one,
+    simp only [smul_apply, SmoothForm.wedge_apply_one_one,
       flatForm_apply, Matrix.cons_val_zero, smul_eq_mul]
     ring
   simp_rw [hterm, ← Finset.mul_sum,
@@ -238,21 +249,23 @@ omit [FiniteDimensional ℝ E] g in
 lying pointwise in $\ker F$ have Lie bracket $[U, V]$ pointwise in $\ker F$. -/
 theorem mlieBracket_mem_ker_of_isClosed (F : SmoothForm I M ℝ 2) (hclosed : F.IsClosed)
     (U V : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯)
-    (hU : ∀ y w, F.1 y ![U y, w] = 0) (hV : ∀ y w, F.1 y ![V y, w] = 0)
+    (hU : ∀ y w, F.val y ![U y, w] = 0) (hV : ∀ y w, F.val y ![V y, w] = 0)
     (x : M) (w : TangentSpace I x) :
-    F.1 x ![VectorField.mlieBracket I U V x, w] = 0 := by
+    F.val x ![VectorField.mlieBracket I U V x, w] = 0 := by
   let W : (y : M) → TangentSpace I y := FiberBundle.extend E w
-  have hd : mextDeriv F.1 x ![U x, V x, W x] = 0 := by
+  have hd : mextDeriv F.val x ![U x, V x, W x] = 0 := by
     rw [(SmoothForm.isClosed_def F).mp hclosed]; simp
   have hform := SmoothForm.mextDeriv_apply_two (φ := F) (U := U) (V := V) (W := W)
     (U.contMDiff.mdifferentiable (by simp)).mdifferentiableAt
     (V.contMDiff.mdifferentiable (by simp)).mdifferentiableAt
     (FiberBundle.mdifferentiableAt_extend I E w)
-  have h1 : (fun y ↦ F.1 y ![V y, W y]) = fun _ ↦ (0 : ℝ) := funext fun y ↦ hV y (W y)
-  have h2 : (fun y ↦ F.1 y ![U y, W y]) = fun _ ↦ (0 : ℝ) := funext fun y ↦ hU y (W y)
-  have h3 : (fun y ↦ F.1 y ![U y, V y]) = fun _ ↦ (0 : ℝ) := funext fun y ↦ hU y (V y)
-  have h4 := continuousAlternatingMap_swap_eq_zero (F.1 x) (hV x (VectorField.mlieBracket I U W x))
-  have h5 := continuousAlternatingMap_swap_eq_zero (F.1 x) (hU x (VectorField.mlieBracket I V W x))
+  have h1 : (fun y ↦ F.val y ![V y, W y]) = fun _ ↦ (0 : ℝ) := funext fun y ↦ hV y (W y)
+  have h2 : (fun y ↦ F.val y ![U y, W y]) = fun _ ↦ (0 : ℝ) := funext fun y ↦ hU y (W y)
+  have h3 : (fun y ↦ F.val y ![U y, V y]) = fun _ ↦ (0 : ℝ) := funext fun y ↦ hU y (V y)
+  have h4 :=
+    continuousAlternatingMap_swap_eq_zero (F.val x) (hV x (VectorField.mlieBracket I U W x))
+  have h5 :=
+    continuousAlternatingMap_swap_eq_zero (F.val x) (hU x (VectorField.mlieBracket I V W x))
   rw [hd, h1, h2, h3, h4, h5] at hform
   dsimp only [W] at hform
   rw [FiberBundle.extend_apply_self E w] at hform
@@ -288,13 +301,13 @@ $g_x(j^\sharp_x, v) = j_x(v)$. -/
 def emCurrentVec (o : Orientation I M (Fin 4)) (h4 : Module.finrank ℝ E = 4)
     (F : SmoothForm I M ℝ 2) (x : M) : TangentSpace I x :=
   g.sharp x ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm
-    ((emCurrentForm g o h4 F).1 x))
+    ((emCurrentForm g o h4 F).val x))
 
 theorem emCurrentVec_def (o : Orientation I M (Fin 4)) (h4 : Module.finrank ℝ E = 4)
     (F : SmoothForm I M ℝ 2) (x : M) :
     emCurrentVec g o h4 F x =
       g.sharp x ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm
-        ((emCurrentForm g o h4 F).1 x)) := by
+        ((emCurrentForm g o h4 F).val x)) := by
   rfl
 
 /-- Smoothness of the Maxwell current vector field $x \mapsto j^\sharp_x$ as a section of $TM$. -/
@@ -320,20 +333,20 @@ theorem emCurrentSection_apply (o : Orientation I M (Fin 4)) (h4 : Module.finran
 @[simp, grind =]
 theorem g_emCurrentVec_eq (o : Orientation I M (Fin 4)) (h4 : Module.finrank ℝ E = 4)
     (F : SmoothForm I M ℝ 2) (x : M) (v : TangentSpace I x) :
-    g x (emCurrentVec g o h4 F x) v = (emCurrentForm g o h4 F).1 x ![v] := by
+    g x (emCurrentVec g o h4 F x) v = (emCurrentForm g o h4 F).val x ![v] := by
   rw [emCurrentVec, g.apply_sharp_apply]
   simp [Matrix.vec_single_eq_const]
 
 /-- Pointwise force-free condition $F_x(j^\sharp_x, \cdot) = 0$ at $x \in M$. -/
 def IsForceFreeEMFieldAt (o : Orientation I M (Fin 4)) (h4 : Module.finrank ℝ E = 4)
     (F : SmoothForm I M ℝ 2) (x : M) : Prop :=
-  ∀ v : TangentSpace I x, F.1 x ![emCurrentVec g o h4 F x, v] = 0
+  ∀ v : TangentSpace I x, F.val x ![emCurrentVec g o h4 F x, v] = 0
 
 @[simp, grind =]
 theorem isForceFreeEMFieldAt_iff (o : Orientation I M (Fin 4)) (h4 : Module.finrank ℝ E = 4)
     (F : SmoothForm I M ℝ 2) (x : M) :
     IsForceFreeEMFieldAt g o h4 F x ↔
-      ∀ v : TangentSpace I x, F.1 x ![emCurrentVec g o h4 F x, v] = 0 := by
+      ∀ v : TangentSpace I x, F.val x ![emCurrentVec g o h4 F x, v] = 0 := by
   rfl
 
 /-- Global force-free condition $F(j^\sharp, \cdot) = 0$ everywhere on $M$. -/
@@ -373,15 +386,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 in terms of the Levi-Civita connection: $d(V^\flat)(X, Y) = g(\nabla_X V, Y) - g(\nabla_Y V, X)$. -/
 theorem mextDeriv_flatForm_apply
     (V X Y : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) (x : M) :
-    mextDeriv (flatForm g V).1 x ![X x, Y x] =
+    mextDeriv (flatForm g V).val x ![X x, Y x] =
       g x (g.leviCivitaConnection V x (X x)) (Y x) -
         g x (g.leviCivitaConnection V x (Y x)) (X x) := by
   have h1 := SmoothForm.mextDeriv_apply_one (φ := flatForm g V) (V := X) (W := Y)
     (x := x) ((X.contMDiff.mdifferentiable (by simp)).mdifferentiableAt)
     ((Y.contMDiff.mdifferentiable (by simp)).mdifferentiableAt)
-  have hXY : (fun y ↦ (flatForm g V).1 y ![Y y]) = fun y ↦ g y (V y) (Y y) := by
+  have hXY : (fun y ↦ (flatForm g V).val y ![Y y]) = fun y ↦ g y (V y) (Y y) := by
     funext y; simp
-  have hYX : (fun y ↦ (flatForm g V).1 y ![X y]) = fun y ↦ g y (V y) (X y) := by
+  have hYX : (fun y ↦ (flatForm g V).val y ![X y]) = fun y ↦ g y (V y) (X y) := by
     funext y; simp
   rw [hXY, hYX, flatForm_apply] at h1
   rw [h1, mvfderiv_g_eq g V Y x (X x), mvfderiv_g_eq g V X x (Y x),
@@ -398,63 +411,66 @@ private theorem mextDeriv_smul_wedge_flat_three
     (hll : ∀ x, g x (l x) (l x) = 0) (hnl : ∀ x, g x (n x) (l x) = -1)
     (hgeod : ∀ x, g.leviCivitaConnection l x (l x) = 0)
     (F : SmoothForm I M ℝ 2)
-    (hF : ∀ x, F.1 x = φ x • (SmoothForm.wedge (flatForm g u) (flatForm g l)).1 x)
+    (hF : ∀ x, F.val x = φ x • (SmoothForm.wedge (flatForm g u) (flatForm g l)).val x)
     (x : M) :
-    mextDeriv F.1 x ![v x, l x, n x] =
+    mextDeriv F.val x ![v x, l x, n x] =
       φ x * (g x (g.leviCivitaConnection u x (l x)) (v x) +
         g x (g.leviCivitaConnection l x (v x)) (u x)) ∧
-    mextDeriv F.1 x ![l x, u x, n x] =
+    mextDeriv F.val x ![l x, u x, n x] =
       -mvfderiv I φ x (l x) - φ x * g x (g.leviCivitaConnection l x (u x)) (u x) ∧
-    mextDeriv F.1 x ![v x, l x, u x] = 0 := by
+    mextDeriv F.val x ![v x, l x, u x] = 0 := by
   let η : SmoothForm I M ℝ 2 := SmoothForm.wedge (flatForm g u) (flatForm g l)
-  have hF_eq : F.1 = fun y ↦ φ y • η.1 y := funext hF
+  have hF_eq : F.val = fun y ↦ φ y • η.val y := funext hF
   have hη_eval : ∀ (y : M) (a b : TangentSpace I y),
-      η.1 y ![a, b] = g y (u y) a * g y (l y) b - g y (l y) a * g y (u y) b := by
+      η.val y ![a, b] = g y (u y) a * g y (l y) b - g y (l y) a * g y (u y) b := by
     intro y a b
     simp only [η, SmoothForm.wedge_apply_one_one, flatForm_apply, Matrix.cons_val_zero]
     ring
   have hln : g x (l x) (n x) = -1 := (g.apply_comm x (l x) (n x)).trans (hnl x)
   have hlu : g x (l x) (u x) = 0 := (g.apply_comm x (l x) (u x)).trans (hul x)
   have hlv : g x (l x) (v x) = 0 := (g.apply_comm x (l x) (v x)).trans (hvl x)
-  have hη_vln : η.1 x ![v x, l x] = 0 ∧ η.1 x ![v x, n x] = 0 ∧ η.1 x ![l x, n x] = 0 := by
+  have hη_vln : η.val x ![v x, l x] = 0 ∧ η.val x ![v x, n x] = 0 ∧
+      η.val x ![l x, n x] = 0 := by
     refine ⟨?_, ?_, ?_⟩ <;>
       simp only [hη_eval, huv x, hlv, hll x, hul x, hln, hun x] <;> norm_num
-  have hη_lun : η.1 x ![l x, u x] = 0 ∧ η.1 x ![l x, n x] = 0 ∧ η.1 x ![u x, n x] = -1 := by
+  have hη_lun : η.val x ![l x, u x] = 0 ∧ η.val x ![l x, n x] = 0 ∧
+      η.val x ![u x, n x] = -1 := by
     refine ⟨?_, hη_vln.2.2, ?_⟩
     · simp only [hη_eval, hul x, hlu, hll x, huu x]; norm_num
     · simp only [hη_eval, huu x, hln, hun x, hlu]; norm_num
-  have hη_vlu : η.1 x ![v x, l x] = 0 ∧ η.1 x ![v x, u x] = 0 ∧ η.1 x ![l x, u x] = 0 :=
+  have hη_vlu : η.val x ![v x, l x] = 0 ∧ η.val x ![v x, u x] = 0 ∧
+      η.val x ![l x, u x] = 0 :=
     ⟨hη_vln.1, by simp only [hη_eval, huv x, hlv, hlu]; norm_num, hη_lun.1⟩
   have hdη : ∀ a b c : Cₛ^∞⟮I; E, fun y : M ↦ TangentSpace I y⟯,
-      mextDeriv η.1 x ![a x, b x, c x] =
-        (mextDeriv (flatForm g u).1 x ![a x, b x] * g x (l x) (c x) -
-          mextDeriv (flatForm g u).1 x ![a x, c x] * g x (l x) (b x) +
-          mextDeriv (flatForm g u).1 x ![b x, c x] * g x (l x) (a x)) -
-        (g x (u x) (a x) * mextDeriv (flatForm g l).1 x ![b x, c x] -
-          g x (u x) (b x) * mextDeriv (flatForm g l).1 x ![a x, c x] +
-          g x (u x) (c x) * mextDeriv (flatForm g l).1 x ![a x, b x]) := by
+      mextDeriv η.val x ![a x, b x, c x] =
+        (mextDeriv (flatForm g u).val x ![a x, b x] * g x (l x) (c x) -
+          mextDeriv (flatForm g u).val x ![a x, c x] * g x (l x) (b x) +
+          mextDeriv (flatForm g u).val x ![b x, c x] * g x (l x) (a x)) -
+        (g x (u x) (a x) * mextDeriv (flatForm g l).val x ![b x, c x] -
+          g x (u x) (b x) * mextDeriv (flatForm g l).val x ![a x, c x] +
+          g x (u x) (c x) * mextDeriv (flatForm g l).val x ![a x, b x]) := by
     intro a b c
     have hw := SmoothForm.mextDeriv_wedge_apply (flatForm g u) (flatForm g l) x ![a x, b x, c x]
     have hcast : (![a x, b x, c x] ∘ Fin.cast (show 1 + 1 + 1 = 1 + 1 + 1 by rfl) :
         Fin 3 → TangentSpace I x) = ![a x, b x, c x] := funext fun i ↦ by fin_cases i <;> rfl
-    change mextDeriv (SmoothForm.wedge (flatForm g u) (flatForm g l)).1 x ![a x, b x, c x] = _
+    change mextDeriv (SmoothForm.wedge (flatForm g u) (flatForm g l)).val x ![a x, b x, c x] = _
     rw [SmoothForm.coe_wedge, hw, hcast]
     simp only [pow_one, neg_smul, one_smul]
-    let duForm : SmoothForm I M ℝ 2 := ⟨mextDeriv (flatForm g u).1,
+    let duForm : SmoothForm I M ℝ 2 := ⟨mextDeriv (flatForm g u).val,
       mextDeriv_mem_smoothBundleForms (flatForm g u).isSmoothForm.mem_smoothBundleForms⟩
-    let dlForm : SmoothForm I M ℝ 2 := ⟨mextDeriv (flatForm g l).1,
+    let dlForm : SmoothForm I M ℝ 2 := ⟨mextDeriv (flatForm g l).val,
       mextDeriv_mem_smoothBundleForms (flatForm g l).isSmoothForm.mem_smoothBundleForms⟩
-    change (RoughForm.wedge duForm.1 (flatForm g l).1) x ![a x, b x, c x] -
-        (RoughForm.wedge (flatForm g u).1 dlForm.1) x ![a x, b x, c x] = _
+    change (RoughForm.wedge duForm.val (flatForm g l).val) x ![a x, b x, c x] -
+        (RoughForm.wedge (flatForm g u).val dlForm.val) x ![a x, b x, c x] = _
     rw [← SmoothForm.coe_wedge duForm (flatForm g l), ← SmoothForm.coe_wedge (flatForm g u) dlForm,
       wedge_two_one_apply duForm (flatForm g l) x (a x) (b x) (c x),
       wedge_one_two_apply (flatForm g u) dlForm x (a x) (b x) (c x)]
     simp only [duForm, dlForm, flatForm_apply, Matrix.cons_val_zero]
   have hdF_apply : ∀ a b c : TangentSpace I x,
-      mextDeriv F.1 x ![a, b, c] =
-        (mvfderiv I φ x a * η.1 x ![b, c] - mvfderiv I φ x b * η.1 x ![a, c] +
-          mvfderiv I φ x c * η.1 x ![a, b]) +
-        φ x * mextDeriv η.1 x ![a, b, c] := by
+      mextDeriv F.val x ![a, b, c] =
+        (mvfderiv I φ x a * η.val x ![b, c] - mvfderiv I φ x b * η.val x ![a, c] +
+          mvfderiv I φ x c * η.val x ![a, b]) +
+        φ x * mextDeriv η.val x ![a, b, c] := by
     intro a b c
     rw [hF_eq, mextDeriv_fun_smul ((hφ.mdifferentiable (by simp)).mdifferentiableAt)
       (η.mdifferentiableAt x) ![a, b, c]]
@@ -463,28 +479,29 @@ private theorem mextDeriv_smul_wedge_flat_three
     rw [hcast]
     let dφForm : SmoothForm I M ℝ 1 := ⟨mextDeriv (RoughForm.ofFunction I φ),
       mextDeriv_mem_smoothBundleForms (isSmoothForm_ofFunction_iff.mpr hφ).mem_smoothBundleForms⟩
-    change (RoughForm.wedge dφForm.1 η.1) x ![a, b, c] + φ x • mextDeriv η.1 x ![a, b, c] = _
+    change (RoughForm.wedge dφForm.val η.val) x ![a, b, c] +
+        φ x • mextDeriv η.val x ![a, b, c] = _
     rw [← SmoothForm.coe_wedge dφForm η, wedge_one_two_apply dφForm η x a b c]
     simp only [dφForm, mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
       Matrix.cons_val_zero, smul_eq_mul]
-  have hdu_lv : mextDeriv (flatForm g u).1 x ![v x, l x] =
+  have hdu_lv : mextDeriv (flatForm g u).val x ![v x, l x] =
       -(g x (g.leviCivitaConnection u x (l x)) (v x) +
         g x (g.leviCivitaConnection l x (v x)) (u x)) := by
     rw [mextDeriv_flatForm_apply g u v l x]
     have h1 := g_leviCivita_add_symm_eq_zero_of_ortho g u l hul x (v x)
     rw [g.apply_comm x (u x) (g.leviCivitaConnection l x (v x))] at h1
     linarith
-  have hdu_lu : mextDeriv (flatForm g u).1 x ![l x, u x] =
+  have hdu_lu : mextDeriv (flatForm g u).val x ![l x, u x] =
       g x (g.leviCivitaConnection l x (u x)) (u x) := by
     rw [mextDeriv_flatForm_apply g u l u x,
       g_leviCivita_self_eq_zero_of_const g u huu x (l x), zero_sub]
     have h1 := g_leviCivita_add_symm_eq_zero_of_ortho g u l hul x (u x)
     rw [g.apply_comm x (u x) (g.leviCivitaConnection l x (u x))] at h1
     linarith
-  have hdl_ln : mextDeriv (flatForm g l).1 x ![l x, n x] = 0 := by
+  have hdl_ln : mextDeriv (flatForm g l).val x ![l x, n x] = 0 := by
     rw [mextDeriv_flatForm_apply g l l n x, hgeod x, (g x).map_zero, zero_apply,
       g_leviCivita_self_eq_zero_of_const g l hll x (n x), sub_zero]
-  have hdl_vl : mextDeriv (flatForm g l).1 x ![v x, l x] = 0 := by
+  have hdl_vl : mextDeriv (flatForm g l).val x ![v x, l x] = 0 := by
     rw [mextDeriv_flatForm_apply g l v l x, hgeod x, (g x).map_zero, zero_apply,
       g_leviCivita_self_eq_zero_of_const g l hll x (v x), sub_zero]
   refine ⟨?_, ?_, ?_⟩
@@ -505,14 +522,14 @@ theorem mextDeriv_wedge_flat_tetrad
     {s l α n : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯}
     (htet : IsNullTetrad g s l α n) (hgeod : IsNullGeodesicField g l)
     (ψ : M → ℝ) (hψ : ContMDiff I 𝓘(ℝ, ℝ) ∞ ψ) (F : SmoothForm I M ℝ 2)
-    (hF : ∀ x, F.1 x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).1 x)
+    (hF : ∀ x, F.val x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).val x)
     (x : M) :
-    mextDeriv F.1 x ![s x, l x, n x] =
+    mextDeriv F.val x ![s x, l x, n x] =
       ψ x * (g x (g.leviCivitaConnection α x (l x)) (s x) +
         g x (g.leviCivitaConnection l x (s x)) (α x)) ∧
-    mextDeriv F.1 x ![l x, α x, n x] =
+    mextDeriv F.val x ![l x, α x, n x] =
       -mvfderiv I ψ x (l x) - ψ x * g x (g.leviCivitaConnection l x (α x)) (α x) ∧
-    mextDeriv F.1 x ![s x, l x, α x] = 0 :=
+    mextDeriv F.val x ![s x, l x, α x] = 0 :=
   mextDeriv_smul_wedge_flat_three g α s l n ψ hψ
     (fun y ↦ ((isNullTetrad_iff g s l α n).mp htet y).2.1)
     (fun y ↦ (g.apply_comm y (α y) (l y)).trans
@@ -536,17 +553,17 @@ theorem emCurrentForm_wedge_flat_tetrad (o : Orientation I M (Fin 4))
     {s l α n : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯}
     (htet : IsNullTetrad g s l α n) (hgeod : IsNullGeodesicField g l)
     (ψ : M → ℝ) (hψ : ContMDiff I 𝓘(ℝ, ℝ) ∞ ψ) (F : SmoothForm I M ℝ 2)
-    (hF : ∀ x, F.1 x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).1 x)
+    (hF : ∀ x, F.val x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).val x)
     (x : M) :
-    (emCurrentForm g o h4 F).1 x ![l x] = 0 ∧
-    (emCurrentForm g o h4 F).1 x ![α x] =
+    (emCurrentForm g o h4 F).val x ![l x] = 0 ∧
+    (emCurrentForm g o h4 F).val x ![α x] =
       mvfderiv I ψ x (l x) + ψ x * g x (g.leviCivitaConnection l x (s x)) (s x) ∧
-    (emCurrentForm g o h4 F).1 x ![s x] =
+    (emCurrentForm g o h4 F).val x ![s x] =
       -ψ x * (g x (g.leviCivitaConnection s x (l x)) (α x) +
         g x (g.leviCivitaConnection l x (α x)) (s x)) := by
   have htet' := (isNullTetrad_iff g s l α n).mp htet
   have hgeod' := (isNullGeodesicField_iff g l).mp hgeod
-  let ε : M → ℝ := fun y ↦ (metricVolumeForm g o h4).1 y ![s y, l y, α y, n y]
+  let ε : M → ℝ := fun y ↦ (metricVolumeForm g o h4).val y ![s y, l y, α y, n y]
   have hε_sq : ∀ y, (ε y) ^ 2 = 1 := fun y ↦ by
     obtain ⟨hss, hαα, hnl, hll, hnn, hsl, hsα, hsn, hlα, hαn⟩ := htet' y
     exact metricVolumeForm_tetrad_sq g o h4 (s y) (l y) (α y) (n y)
@@ -569,7 +586,7 @@ theorem emCurrentForm_wedge_flat_tetrad (o : Orientation I M (Fin 4))
     contMDiffAt_const.congr_of_eventuallyEq (hε_ev y)
   let starF : SmoothForm I M ℝ 2 := hodgeStarForm g o h4 (show 2 + 2 = 4 by rfl) F
   have hstarF : ∀ y,
-      starF.1 y = (ψ y * ε y) • (SmoothForm.wedge (flatForm g s) (flatForm g l)).1 y := by
+      starF.val y = (ψ y * ε y) • (SmoothForm.wedge (flatForm g s) (flatForm g l)).val y := by
     intro y
     have hstar_al := congrFun (hodgeStarForm_two_tetrad_wedge g o h4 s l α n htet') y
     rw [hodgeStarForm_apply] at hstar_al
@@ -585,37 +602,36 @@ theorem emCurrentForm_wedge_flat_tetrad (o : Orientation I M (Fin 4))
   have hswap01 : ∀ (η3 : RoughForm I M ℝ 3) (a b c : TangentSpace I x),
       η3 x ![b, a, c] = -η3 x ![a, b, c] := fun η3 a b c ↦ by
     simpa [Matrix.cons_swap] using (η3 x).map_swap ![a, b, c] (show (0 : Fin 3) ≠ 1 by decide)
-  have hd_lan : mextDeriv starF.1 x ![l x, α x, n x] =
+  have hd_lan : mextDeriv starF.val x ![l x, α x, n x] =
       -(ψ x * ε x) * (g x (g.leviCivitaConnection s x (l x)) (α x) +
         g x (g.leviCivitaConnection l x (α x)) (s x)) := by
-    have hs := hswap01 (mextDeriv starF.1) (l x) (α x) (n x)
+    have hs := hswap01 (mextDeriv starF.val) (l x) (α x) (n x)
     rw [h3.1] at hs
     linarith
-  have hd_sln : mextDeriv starF.1 x ![s x, l x, n x] =
+  have hd_sln : mextDeriv starF.val x ![s x, l x, n x] =
       ε x * (mvfderiv I ψ x (l x) + ψ x * g x (g.leviCivitaConnection l x (s x)) (s x)) := by
-    have hs := hswap01 (mextDeriv starF.1) (s x) (l x) (n x)
+    have hs := hswap01 (mextDeriv starF.val) (s x) (l x) (n x)
     rw [h3.2.1] at hs
     have hderiv_mul : mvfderiv I (fun y ↦ ψ y * ε y) x (l x) = ε x * mvfderiv I ψ x (l x) := by
       have heq_ev : (fun y ↦ ψ y * ε y) =ᶠ[𝓝 x] fun y ↦ ε x • ψ y := by
         filter_upwards [hε_ev x] with y hy; simp [hy, mul_comm]
-      rw [heq_ev.mvfderiv_eq,
-        mvfderiv_const_smul ((hψ.mdifferentiable (by simp)).mdifferentiableAt)]
+      rw [heq_ev.mvfderiv_eq, mvfderiv_fun_const_smul (ε x)]
       rfl
     rw [hderiv_mul] at hs
     linarith
-  have hd_sla : mextDeriv starF.1 x ![s x, l x, α x] = 0 := by
-    have hs := (mextDeriv starF.1 x).map_swap ![s x, l x, α x] (show (0 : Fin 3) ≠ 2 by decide)
+  have hd_sla : mextDeriv starF.val x ![s x, l x, α x] = 0 := by
+    have hs := (mextDeriv starF.val x).map_swap ![s x, l x, α x] (show (0 : Fin 3) ≠ 2 by decide)
     rw [show (![s x, l x, α x] ∘ Equiv.swap (0 : Fin 3) 2 : Fin 3 → TangentSpace I x) =
         ![α x, l x, s x] from funext fun i ↦ by fin_cases i <;> rfl] at hs
-    change mextDeriv starF.1 x ![α x, l x, s x] = -mextDeriv starF.1 x ![s x, l x, α x] at hs
+    change mextDeriv starF.val x ![α x, l x, s x] = -mextDeriv starF.val x ![s x, l x, α x] at hs
     linarith [h3.2.2, hs]
   have hhod := hodgeStarForm_three_tetrad g o h4 (s x) (l x) (α x) (n x)
     hss hαα hnl hll hnn hsl hsα hsn hlα hαn (mextDerivₗ I 2 starF)
   dsimp only at hhod
   rw [emCurrentForm_def]
-  change (hodgeStarForm g o h4 (show 3 + 1 = 4 by rfl) (mextDerivₗ I 2 starF)).1 x ![l x] = 0 ∧
-    (hodgeStarForm g o h4 (show 3 + 1 = 4 by rfl) (mextDerivₗ I 2 starF)).1 x ![α x] = _ ∧
-    (hodgeStarForm g o h4 (show 3 + 1 = 4 by rfl) (mextDerivₗ I 2 starF)).1 x ![s x] = _
+  change (hodgeStarForm g o h4 (show 3 + 1 = 4 by rfl) (mextDerivₗ I 2 starF)).val x ![l x] = 0 ∧
+    (hodgeStarForm g o h4 (show 3 + 1 = 4 by rfl) (mextDerivₗ I 2 starF)).val x ![α x] = _ ∧
+    (hodgeStarForm g o h4 (show 3 + 1 = 4 by rfl) (mextDerivₗ I 2 starF)).val x ![s x] = _
   rw [hhod.2.1, hhod.2.2.1, hhod.1, mextDerivₗ_apply, hd_sla, hd_sln, hd_lan]
   have hsq : ε x * ε x = 1 := by simpa [sq] using hε_sq x
   refine ⟨mul_zero _, ?_, ?_⟩
@@ -650,16 +666,16 @@ theorem emCurrentForm_wedge_flat_tetrad_two (o : Orientation I M (Fin 4))
     (ψ₁ ψ₂ : M → ℝ) (hψ₁ : ContMDiff I 𝓘(ℝ, ℝ) ∞ ψ₁)
     (hψ₂ : ContMDiff I 𝓘(ℝ, ℝ) ∞ ψ₂)
     (F₁ F₂ F : SmoothForm I M ℝ 2)
-    (hF₁ : ∀ x, F₁.1 x = ψ₁ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).1 x)
-    (hF₂ : ∀ x, F₂.1 x = ψ₂ x • (SmoothForm.wedge (flatForm g s) (flatForm g l)).1 x)
+    (hF₁ : ∀ x, F₁.val x = ψ₁ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).val x)
+    (hF₂ : ∀ x, F₂.val x = ψ₂ x • (SmoothForm.wedge (flatForm g s) (flatForm g l)).val x)
     (hF : F = F₁ + F₂)
     (x : M) :
-    (emCurrentForm g o h4 F).1 x ![l x] = 0 ∧
-    (emCurrentForm g o h4 F).1 x ![α x] =
+    (emCurrentForm g o h4 F).val x ![l x] = 0 ∧
+    (emCurrentForm g o h4 F).val x ![α x] =
       mvfderiv I ψ₁ x (l x) + ψ₁ x * g x (g.leviCivitaConnection l x (s x)) (s x) -
         ψ₂ x * (g x (g.leviCivitaConnection α x (l x)) (s x) +
           g x (g.leviCivitaConnection l x (s x)) (α x)) ∧
-    (emCurrentForm g o h4 F).1 x ![s x] =
+    (emCurrentForm g o h4 F).val x ![s x] =
       mvfderiv I ψ₂ x (l x) + ψ₂ x * g x (g.leviCivitaConnection l x (α x)) (α x) -
         ψ₁ x * (g x (g.leviCivitaConnection s x (l x)) (α x) +
           g x (g.leviCivitaConnection l x (α x)) (s x)) := by
@@ -667,13 +683,13 @@ theorem emCurrentForm_wedge_flat_tetrad_two (o : Orientation I M (Fin 4))
   have htet' := isNullTetrad_swap_neg g htet
   have hneg_fn : ∀ y : M, ((-s : Cₛ^∞⟮I; E, fun z : M ↦ TangentSpace I z⟯) y) = -(s y) :=
     fun _ ↦ rfl
-  have hF₂' : ∀ y, F₂.1 y =
-      (-ψ₂ y) • (SmoothForm.wedge (flatForm g (-s)) (flatForm g l)).1 y := by
+  have hF₂' : ∀ y, F₂.val y =
+      (-ψ₂ y) • (SmoothForm.wedge (flatForm g (-s)) (flatForm g l)).val y := by
     intro y
     ext w
     have hw : w = ![w 0, w 1] := funext fun i ↦ by fin_cases i <;> rfl
     rw [hF₂ y, hw]
-    simp only [ContinuousAlternatingMap.smul_apply, SmoothForm.wedge_apply_one_one,
+    simp only [smul_apply, SmoothForm.wedge_apply_one_one,
       flatForm_apply, Matrix.cons_val_zero, smul_eq_mul, hneg_fn y, map_neg, neg_apply]
     ring
   have hj₂ := emCurrentForm_wedge_flat_tetrad g o h4 htet' hgeod (fun y ↦ -ψ₂ y) hψ₂.neg
@@ -685,16 +701,16 @@ theorem emCurrentForm_wedge_flat_tetrad_two (o : Orientation I M (Fin 4))
     rw [mvfderiv_neg]
     simp
   rw [hlin]
-  simp only [SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply]
-  have hj₂_s : (emCurrentForm g o h4 F₂).1 x ![s x] =
+  simp only [SmoothForm.add_toRoughForm, Pi.add_apply, add_apply]
+  have hj₂_s : (emCurrentForm g o h4 F₂).val x ![s x] =
       mvfderiv I ψ₂ x (l x) + ψ₂ x * g x (g.leviCivitaConnection l x (α x)) (α x) := by
-    have hneg_eval : (emCurrentForm g o h4 F₂).1 x ![-s x] =
-        -(emCurrentForm g o h4 F₂).1 x ![s x] := by
+    have hneg_eval : (emCurrentForm g o h4 F₂).val x ![-s x] =
+        -(emCurrentForm g o h4 F₂).val x ![s x] := by
       rw [← g_emCurrentVec_eq, ← g_emCurrentVec_eq, map_neg]
     have hj2_1 := hj₂.2.1
     rw [hneg_fn x, hneg_eval, hderiv_neg] at hj2_1
     linarith
-  have hj₂_α : (emCurrentForm g o h4 F₂).1 x ![α x] =
+  have hj₂_α : (emCurrentForm g o h4 F₂).val x ![α x] =
       -ψ₂ x * (g x (g.leviCivitaConnection α x (l x)) (s x) +
         g x (g.leviCivitaConnection l x (s x)) (α x)) := by
     have hj2_2 := hj₂.2.2
@@ -713,20 +729,20 @@ theorem f_emCurrentVec_eq_of_isClosed (o : Orientation I M (Fin 4))
     {s l α n : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯}
     (htet : IsNullTetrad g s l α n) (hgeod : IsNullGeodesicField g l)
     (ψ : M → ℝ) (hψ : ContMDiff I 𝓘(ℝ, ℝ) ∞ ψ) (F : SmoothForm I M ℝ 2)
-    (hF : ∀ x, F.1 x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).1 x)
+    (hF : ∀ x, F.val x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).val x)
     (hclosed : F.IsClosed) (x : M) (v : TangentSpace I x) :
-    F.1 x ![emCurrentVec g o h4 F x, v] =
+    F.val x ![emCurrentVec g o h4 F x, v] =
       (ψ x) ^ 2 *
         (g x (g.leviCivitaConnection l x (s x)) (s x) -
           g x (g.leviCivitaConnection l x (α x)) (α x)) *
         g x (l x) v := by
-  have hd0 : mextDeriv F.1 x ![l x, α x, n x] = 0 := by
+  have hd0 : mextDeriv F.val x ![l x, α x, n x] = 0 := by
     rw [(SmoothForm.isClosed_def F).mp hclosed]; simp
   have hd_exp := (mextDeriv_wedge_flat_tetrad g htet hgeod ψ hψ F hF x).2.1
   have hlψ : mvfderiv I ψ x (l x) = -ψ x * g x (g.leviCivitaConnection l x (α x)) (α x) := by
     linarith
   have hj := emCurrentForm_wedge_flat_tetrad g o h4 htet hgeod ψ hψ F hF x
-  rw [hF x, ContinuousAlternatingMap.smul_apply, SmoothForm.wedge_apply_one_one]
+  rw [hF x, smul_apply, SmoothForm.wedge_apply_one_one]
   simp only [flatForm_apply, Matrix.cons_val_zero]
   rw [g.apply_comm x (α x) (emCurrentVec g o h4 F x),
     g.apply_comm x (l x) (emCurrentVec g o h4 F x),
@@ -743,7 +759,7 @@ theorem isForceFreeEMFieldAt_wedge_flat_iff (o : Orientation I M (Fin 4))
     {s l α n : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯}
     (htet : IsNullTetrad g s l α n) (hgeod : IsNullGeodesicField g l)
     (ψ : M → ℝ) (hψ : ContMDiff I 𝓘(ℝ, ℝ) ∞ ψ) (F : SmoothForm I M ℝ 2)
-    (hF : ∀ x, F.1 x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).1 x)
+    (hF : ∀ x, F.val x = ψ x • (SmoothForm.wedge (flatForm g α) (flatForm g l)).val x)
     (hclosed : F.IsClosed) {x : M} (hψx : ψ x ≠ 0) :
     IsForceFreeEMFieldAt g o h4 F x ↔
       g x (g.leviCivitaConnection l x (s x)) (s x) =

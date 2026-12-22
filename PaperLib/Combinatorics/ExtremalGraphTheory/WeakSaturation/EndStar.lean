@@ -93,6 +93,8 @@ graphs with leaves and end-stars:
   Structures & Algorithms (2012), DOI: `10.1002/rsa.20458`.
 - Oleg Pikhurko, *Weakly Saturated Hypergraphs and Exterior Algebra*, Combinatorics, Probability
   and Computing (2001), DOI: `10.1017/s0963548301004746`.
+* Wenchong Chen, Xiao-Chuan Liu, Xu Yang, *A Note on Weak Saturation Number of Trees*,
+  arXiv:2502.15626 (2025) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -188,7 +190,7 @@ private theorem exists_copy_of_leaf_embed {W V : Type*} [Finite W] [Finite V] {F
   have hfx : f x = u := by simp [f]
   have hfy : f y = v := by simp [f, hxy_ne.symm]
   have hf_mem : ∀ w : W, w ≠ x → w ≠ y → f w ∈ T := fun w hwx hwy ↦ by
-    simp only [f, hwx, hwy, ↓reduceDIte]; exact (g _).2
+    simp only [f, hwx, hwy, ↓reduceDIte]; exact (g _).property
   have hf_inj : Injective f := fun a b hab ↦ by
     by_cases hax : a = x
     · by_cases hbx : b = x; · exact hax.trans hbx.symm
@@ -524,7 +526,7 @@ private theorem copy_of_endStar_adj_v2 [Finite W] {V : Type*} [Finite V]
       ⟨w, fun h ↦ h.elim hwc hwL, rfl⟩
   have hf_L : ∀ w ∈ L, f w ∈ T := fun w hw ↦ by
     have hwc : w ≠ c := fun h ↦ hc_notL (h ▸ hw)
-    simp only [f, hwc, hw, ↓reduceDIte, ↓reduceIte]; exact (g ⟨w, hw⟩).2
+    simp only [f, hwc, hw, ↓reduceDIte, ↓reduceIte]; exact (g ⟨w, hw⟩).property
   have hf_inj : Injective f := fun a b hab ↦ by
     by_cases hac : a = c
     · by_cases hbc : b = c; · exact hac.trans hbc.symm
@@ -589,7 +591,7 @@ private theorem copy_of_endStar_adj_leaf [Finite W] {V : Type*} [Finite V]
   have hf_Ls : ∀ w ∈ L \ {l₀}, f w ∈ T := fun w hw ↦ by
     have hwc : w ≠ c := fun h ↦ hc_notL (h ▸ hw.1)
     have hwl₀ : w ≠ l₀ := hw.2
-    simp only [f, hwc, hwl₀, hw, ↓reduceDIte, ↓reduceIte]; exact (g ⟨w, hw⟩).2
+    simp only [f, hwc, hwl₀, hw, ↓reduceDIte, ↓reduceIte]; exact (g ⟨w, hw⟩).property
   have hf_c : f c = z := by simp [f]
   have hf_l₀ : f l₀ = y₀ := by simp [f, hl₀_ne_c]
   have hdisj_case : ∀ {a b : W}, f a = f b → a ≠ c → a ≠ l₀ →
@@ -1063,8 +1065,8 @@ private theorem starGraph_lower_invariant {V : Type*} [Finite W] [Fintype V]
           | _ a b =>
             refine ⟨(top_adj _ _).mpr (Subtype.coe_ne_coe.mpr ((top_adj a b).mp he)), fun z hz ↦ ?_⟩
             rcases Sym2.mem_iff.mp hz with rfl | rfl
-            · exact a.2
-            · exact b.2⟩
+            · exact a.property
+            · exact b.property⟩
         invFun := fun ⟨e, he⟩ ↦ ⟨e.pmap (fun x hx ↦ ⟨x, hx⟩) (fun x hx ↦ he.2 x hx), by
           rcases he with ⟨he_top, _⟩
           induction e using Sym2.ind with

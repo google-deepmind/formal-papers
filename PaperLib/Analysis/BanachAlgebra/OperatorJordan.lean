@@ -63,6 +63,11 @@ isomorphisms `(X →L[ℂ] X) ≃ₗ[ℂ] (Y →L[ℂ] Y)`:
 * `BanachAlgebra.finTwoComplex_operatorAlgebra_structure`,
   `BanachAlgebra.finTwoComplex_jordanEquiv_conj_witness`,
   `BanachAlgebra.finTwoComplex_jordanEquiv_dualConj_witness`.
+
+## References
+
+* Francois Schulz, *Banach algebra mappings preserving the invertibility of linear pencils*,
+  arXiv:2402.03950 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

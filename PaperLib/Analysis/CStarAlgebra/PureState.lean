@@ -94,7 +94,7 @@ theorem exists_mem_extremePoints_stateSpace_norm_eq [Nontrivial A] (a : A) [IsSt
     ⟨(toStrongDual (χ : WeakDual ℂ B)).toLinearMap, (toStrongDual (χ : WeakDual ℂ B)).cont⟩
   have hgB_norm : ‖gB‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦
     ((toStrongDual (χ : WeakDual ℂ B)).le_opNorm x).trans <| mul_le_mul_of_nonneg_right
-      (by simpa using WeakDual.CharacterSpace.norm_le_norm_one χ) (norm_nonneg _)
+      (by simpa using CharacterSpace.norm_toStrongDual_le_one χ) (norm_nonneg _)
   obtain ⟨g, hg_ext, hg_norm⟩ := exists_extension_norm_eq B.toSubalgebra.toSubmodule gB
   have hg1 : g 1 = 1 := (hg_ext ⟨1, B.one_mem⟩).trans (map_one χ)
   have hgnorm1 : ‖g‖ = 1 :=
@@ -106,7 +106,8 @@ theorem exists_mem_extremePoints_stateSpace_norm_eq [Nontrivial A] (a : A) [IsSt
   have hF_ne : F.Nonempty :=
     ⟨χ_ext, hχ_ext_mem, by rw [show χ_ext a = χ aB from hg_ext aB, hζ_mul, Complex.ofReal_re]⟩
   have hF_closed : IsClosed F := isClosed_stateSpace.inter <| isClosed_eq
-    (Complex.continuous_re.comp (continuous_const.mul (eval_continuous a))) continuous_const
+    (Complex.continuous_re.comp (continuous_const.mul (continuous_eval continuous_id a)))
+    continuous_const
   have hF_extr : IsExtreme ℝ (stateSpace A) F := by
     refine ⟨sep_subset _ _, fun ψ₁ hψ₁ ψ₂ hψ₂ φ hφF ⟨u, v, hu, hv, huv, hcomb⟩ ↦ ?_⟩
     subst hcomb
@@ -154,12 +155,12 @@ theorem isSelfAdjoint_iff_forall_extremePoints_im_eq_zero {a : A} :
   · rcases subsingleton_or_nontrivial A with hsub | hnt
     · exact Subsingleton.elim a 0 ▸ IsSelfAdjoint.zero A
     · let b : A := (imaginaryPart a : A)
-      have hb_sa : IsSelfAdjoint b := (imaginaryPart a).2
+      have hb_sa : IsSelfAdjoint b := (imaginaryPart a).property
       have : IsStarNormal b := hb_sa.isStarNormal
       obtain ⟨φ, hφ, hnorm⟩ := exists_mem_extremePoints_stateSpace_norm_eq b
       have hφb : φ b = 0 := by
         have hre_im : (φ (realPart a : A)).im = 0 := Complex.conj_eq_iff_im.mp
-          ((realPart a).2.star_eq ▸ map_star_of_mem_stateSpace hφ.1 (realPart a : A)).symm
+          ((realPart a).property.star_eq ▸ map_star_of_mem_stateSpace hφ.1 (realPart a : A)).symm
         have him_b : (φ b).im = 0 :=
           Complex.conj_eq_iff_im.mp (hb_sa.star_eq ▸ map_star_of_mem_stateSpace hφ.1 b).symm
         have hexp : φ a = φ (realPart a : A) + Complex.I * φ b := by
@@ -172,7 +173,7 @@ theorem isSelfAdjoint_iff_forall_extremePoints_im_eq_zero {a : A} :
       have hb0 : b = 0 := norm_eq_zero.mp (by rw [← hnorm, hφb, norm_zero])
       rw [(realPart_add_I_smul_imaginaryPart a).symm, show (imaginaryPart a : A) = b from rfl,
         hb0, smul_zero, add_zero]
-      exact (realPart a).2
+      exact (realPart a).property
 
 /-- **State detection of self-adjointness.** In a unital complex $C^*$-algebra `A`, `a : A` is
 self-adjoint iff `(φ a).im = 0` for every state `φ ∈ stateSpace A`. -/
@@ -237,7 +238,7 @@ theorem nonneg_iff_forall_extremePoints_nonneg {a : A} :
         map_smul, map_one, smul_eq_mul, mul_one, Complex.ofReal_add]
     have hle_b : ‖a⁺‖ + ‖a⁻‖ ≤ ‖b‖ := by
       have h3 : ‖ω bB‖ ≤ ‖bB‖ := (((toStrongDual (ω : WeakDual ℂ B)).le_opNorm bB).trans
-        (mul_le_mul_of_nonneg_right (by simpa using WeakDual.CharacterSpace.norm_le_norm_one ω)
+        (mul_le_mul_of_nonneg_right (by simpa using CharacterSpace.norm_toStrongDual_le_one ω)
           (norm_nonneg _))).trans_eq (one_mul _)
       rwa [hω_b, Complex.norm_real, Real.norm_of_nonneg (by positivity)] at h3
     linarith [norm_pos_iff.mpr han_ne]
@@ -262,7 +263,7 @@ theorem exists_mem_stateSpace_star_mul_self {x : A} (hx : x ≠ 0) :
   let φ : WeakDual ℂ A := pullbackFunctional A (Unitization.inrNonUnitalStarAlgHom ℂ A) φ₁
   have hφ_pos : ∀ a : A, 0 ≤ a → 0 ≤ φ a := fun a ha ↦ by
     rw [pullbackFunctional_apply]
-    exact map_nonneg_of_mem_stateSpace hφ₁.1 (Unitization.inr_nonneg_iff.mpr ha)
+    exact map_nonneg_of_mem_stateSpace hφ₁.1 ((Unitization.inr_nonneg_iff ℂ).mpr ha)
   have hφ_val : φ (star x * x) = (‖x‖ ^ 2 : ℂ) := by
     rw [pullbackFunctional_apply, Unitization.inrNonUnitalStarAlgHom_apply,
       Unitization.inr_mul, Unitization.inr_star, hval, Unitization.norm_inr]
@@ -551,22 +552,25 @@ noncomputable def gnsRadonNikodymOrderIso (φ : A →ₚ[ℂ] ℂ) :
     {T : φ.GNS →L[ℂ] φ.GNS //
         T ∈ φ.gnsStarAlgHom.toNonUnitalStarAlgHom.commutant ∧ 0 ≤ T ∧ T ≤ 1} ≃o
       {ψ : A →ₚ[ℂ] ℂ // ψ ≤ φ} where
-  toFun T := ⟨φ.gnsRadonNikodymFunctional T.1 T.2.1 T.2.2.1,
-    φ.gnsRadonNikodymFunctional_le_self T.1 T.2.1 T.2.2.1 T.2.2.2⟩
-  invFun ψ := ⟨gnsRadonNikodymOp ψ.2, gnsRadonNikodymOp_mem_commutant ψ.2,
-    gnsRadonNikodymOp_nonneg ψ.2, gnsRadonNikodymOp_le_one ψ.2⟩
+  toFun T := ⟨φ.gnsRadonNikodymFunctional T.val T.property.1 T.property.2.1,
+    φ.gnsRadonNikodymFunctional_le_self T.val T.property.1 T.property.2.1 T.property.2.2⟩
+  invFun ψ := ⟨gnsRadonNikodymOp ψ.property, gnsRadonNikodymOp_mem_commutant ψ.property,
+    gnsRadonNikodymOp_nonneg ψ.property, gnsRadonNikodymOp_le_one ψ.property⟩
   left_inv T := Subtype.ext <| le_antisymm
-    ((φ.gnsRadonNikodymFunctional_le_iff _ _ T.2.1 T.2.2.1).mp (gnsRadonNikodymFunctional_op _).le)
-    ((φ.gnsRadonNikodymFunctional_le_iff T.2.1 T.2.2.1 _ _).mp (gnsRadonNikodymFunctional_op _).ge)
-  right_inv ψ := Subtype.ext (gnsRadonNikodymFunctional_op ψ.2)
-  map_rel_iff' {T₁ T₂} := φ.gnsRadonNikodymFunctional_le_iff T₁.2.1 T₁.2.2.1 T₂.2.1 T₂.2.2.1
+    ((φ.gnsRadonNikodymFunctional_le_iff _ _ T.property.1 T.property.2.1).mp
+        (gnsRadonNikodymFunctional_op _).le)
+    ((φ.gnsRadonNikodymFunctional_le_iff T.property.1 T.property.2.1 _ _).mp
+        (gnsRadonNikodymFunctional_op _).ge)
+  right_inv ψ := Subtype.ext (gnsRadonNikodymFunctional_op ψ.property)
+  map_rel_iff' {T₁ T₂} :=
+      φ.gnsRadonNikodymFunctional_le_iff T₁.property.1 T₁.property.2.1 T₂.property.1 T₂.property.2.1
 
 /-- Pointwise evaluation formula for `PositiveLinearMap.gnsRadonNikodymOrderIso`. -/
 @[simp] theorem gnsRadonNikodymOrderIso_apply (φ : A →ₚ[ℂ] ℂ)
     (T : {T : φ.GNS →L[ℂ] φ.GNS //
       T ∈ φ.gnsStarAlgHom.toNonUnitalStarAlgHom.commutant ∧ 0 ≤ T ∧ T ≤ 1}) (a : A) :
     ((φ.gnsRadonNikodymOrderIso T : {ψ : A →ₚ[ℂ] ℂ // ψ ≤ φ}) : A →ₚ[ℂ] ℂ) a =
-      ⟪φ.gnsVector, T.1 (φ.gnsStarAlgHom a φ.gnsVector)⟫_ℂ := rfl
+      ⟪φ.gnsVector, T.val (φ.gnsStarAlgHom a φ.gnsVector)⟫_ℂ := rfl
 
 /-- Underlying commutant operator of `PositiveLinearMap.gnsRadonNikodymOrderIso.symm ψ`. -/
 @[simp] theorem gnsRadonNikodymOrderIso_symm_apply (φ : A →ₚ[ℂ] ℂ)
@@ -574,7 +578,7 @@ noncomputable def gnsRadonNikodymOrderIso (φ : A →ₚ[ℂ] ℂ) :
     ((φ.gnsRadonNikodymOrderIso.symm ψ :
       {T : φ.GNS →L[ℂ] φ.GNS //
         T ∈ φ.gnsStarAlgHom.toNonUnitalStarAlgHom.commutant ∧ 0 ≤ T ∧ T ≤ 1}) :
-      φ.GNS →L[ℂ] φ.GNS) = gnsRadonNikodymOp ψ.2 := rfl
+      φ.GNS →L[ℂ] φ.GNS) = gnsRadonNikodymOp ψ.property := rfl
 
 private lemma inner_proj_self_eq_norm_sq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [CompleteSpace H] {P : H →L[ℂ] H} (hproj : IsStarProjection P) (v : H) :
@@ -776,7 +780,7 @@ theorem characterSpace_subset_stateSpace :
   intro φ hφ; let χ : characterSpace ℂ A := ⟨φ, hφ⟩; have h1 : φ 1 = 1 := map_one χ
   have : Nontrivial A :=
     ⟨1, 0, fun h10 ↦ one_ne_zero (h1.symm.trans (by rw [h10]; exact map_zero χ))⟩
-  have hle : ‖toStrongDual φ‖ ≤ 1 := by simpa using WeakDual.CharacterSpace.norm_le_norm_one χ
+  have hle : ‖toStrongDual φ‖ ≤ 1 := by simpa using CharacterSpace.norm_toStrongDual_le_one χ
   have hge : 1 ≤ ‖toStrongDual φ‖ := by simpa [h1] using (toStrongDual φ).le_opNorm 1
   exact mem_stateSpace_iff_norm_eq_one_and_map_one.mpr ⟨le_antisymm hle hge, h1⟩
 
@@ -862,21 +866,21 @@ def StateIndex : Type u :=
 
 /-- The universal Gelfand–Naimark Hilbert space $\bigoplus_{\omega}^{\ell^2} \mathcal{H}_\omega$
 residing in the same universe as `A`. -/
-abbrev UniversalGNSSpace : Type u := lp (fun ω : StateIndex A ↦ ω.1.GNS) 2
+abbrev UniversalGNSSpace : Type u := lp (fun ω : StateIndex A ↦ ω.val.GNS) 2
 
 /-- The **universal Gelfand–Naimark $\ast$-representation**
 $\pi_{\mathrm{univ}} : A \to \mathcal{B}(\mathcal{H}_{\mathrm{univ}}(A))$ acting coordinatewise on
 the Hilbert direct sum of state GNS spaces. -/
 noncomputable def gelfandNaimarkRep :
     A →⋆ₙₐ[ℂ] (UniversalGNSSpace A →L[ℂ] UniversalGNSSpace A) where
-  toFun a := lp.mapCLM 2 (fun ω : StateIndex A ↦ ω.1.gnsNonUnitalStarAlgHom a) (norm_nonneg a)
+  toFun a := lp.mapCLM 2 (fun ω : StateIndex A ↦ ω.val.gnsNonUnitalStarAlgHom a) (norm_nonneg a)
     fun ω ↦ NonUnitalStarAlgHom.norm_apply_le _ a
   map_zero' := by ext ξ ω; simp
   map_add' a b := by ext ξ ω; simp
   map_smul' c a := by ext ξ ω; simp
   map_mul' a b := by ext ξ ω; simp [mul_apply_eq_comp]
   map_star' a := by
-    have hstar : ∀ ω : StateIndex A, ‖(ω.1.gnsNonUnitalStarAlgHom a).adjoint‖ ≤ ‖a‖ := fun ω ↦ by
+    have hstar : ∀ ω : StateIndex A, ‖(ω.val.gnsNonUnitalStarAlgHom a).adjoint‖ ≤ ‖a‖ := fun ω ↦ by
       rw [LinearIsometryEquiv.norm_map]; exact NonUnitalStarAlgHom.norm_apply_le _ a
     rw [ContinuousLinearMap.star_eq_adjoint,
       lp.adjoint_mapCLM _ (norm_nonneg a) _ (norm_nonneg a) hstar]
@@ -885,13 +889,13 @@ noncomputable def gelfandNaimarkRep :
 /-- Definitional formula for the universal Gelfand–Naimark representation `gelfandNaimarkRep`. -/
 theorem gelfandNaimarkRep_def (a : A) :
     gelfandNaimarkRep A a =
-      lp.mapCLM 2 (fun ω : StateIndex A ↦ ω.1.gnsNonUnitalStarAlgHom a) (norm_nonneg a)
-        (fun ω ↦ NonUnitalStarAlgHom.norm_apply_le ω.1.gnsNonUnitalStarAlgHom a) := rfl
+      lp.mapCLM 2 (fun ω : StateIndex A ↦ ω.val.gnsNonUnitalStarAlgHom a) (norm_nonneg a)
+        (fun ω ↦ NonUnitalStarAlgHom.norm_apply_le ω.val.gnsNonUnitalStarAlgHom a) := rfl
 
 /-- Coordinatewise action of `gelfandNaimarkRep A a` on a vector `ξ : UniversalGNSSpace A`. -/
 @[simp, grind =] theorem gelfandNaimarkRep_apply (a : A) (ξ : UniversalGNSSpace A)
     (ω : StateIndex A) :
-    gelfandNaimarkRep A a ξ ω = ω.1.gnsNonUnitalStarAlgHom a (ξ ω) := rfl
+    gelfandNaimarkRep A a ξ ω = ω.val.gnsNonUnitalStarAlgHom a (ξ ω) := rfl
 
 /-- The universal Gelfand–Naimark representation is injective. -/
 theorem injective_gelfandNaimarkRep : Function.Injective (gelfandNaimarkRep A) := by
@@ -938,14 +942,14 @@ Gelfand–Naimark representation as a unital $\ast$-algebra homomorphism `A →�
 noncomputable def unitalGelfandNaimarkRep :
     A →⋆ₐ[ℂ] (UniversalGNSSpace A →L[ℂ] UniversalGNSSpace A) where
   toFun := gelfandNaimarkRep A
-  map_one' := by ext ξ ω; exact congr($(ω.1.gnsStarAlgHom.map_one) (ξ ω))
+  map_one' := by ext ξ ω; exact congr($(ω.val.gnsStarAlgHom.map_one) (ξ ω))
   map_mul' := (gelfandNaimarkRep A).map_mul'
   map_zero' := (gelfandNaimarkRep A).map_zero'
   map_add' := (gelfandNaimarkRep A).map_add'
   commutes' c := by
     ext ξ ω
     simp only [Algebra.algebraMap_eq_smul_one, map_smul, smul_apply, one_apply_eq_self]
-    exact congrArg (c • ·) (congr($(ω.1.gnsStarAlgHom.map_one) (ξ ω)))
+    exact congrArg (c • ·) (congr($(ω.val.gnsStarAlgHom.map_one) (ξ ω)))
   map_star' := (gelfandNaimarkRep A).map_star'
 
 /-- Underlying non-unital $\ast$-algebra homomorphism of `unitalGelfandNaimarkRep A`. -/
@@ -955,7 +959,7 @@ theorem unitalGelfandNaimarkRep_def :
 /-- Coordinatewise action of `unitalGelfandNaimarkRep A a` on `ξ : UniversalGNSSpace A`. -/
 @[simp, grind =] theorem unitalGelfandNaimarkRep_apply (a : A) (ξ : UniversalGNSSpace A)
     (ω : StateIndex A) :
-    unitalGelfandNaimarkRep A a ξ ω = ω.1.gnsStarAlgHom a (ξ ω) := rfl
+    unitalGelfandNaimarkRep A a ξ ω = ω.val.gnsStarAlgHom a (ξ ω) := rfl
 
 /-- The unital universal Gelfand–Naimark representation is injective. -/
 theorem injective_unitalGelfandNaimarkRep : Function.Injective (unitalGelfandNaimarkRep A) :=

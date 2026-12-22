@@ -7,7 +7,8 @@ public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Angle
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Dilation
-public import TauCeti.Topology.Compactification.OnePoint.CrossRatio
+public import TauCeti.Topology.Compactification.OnePoint.CrossRatio.Basic
+public import TauCeti.Topology.Compactification.OnePoint.CrossRatio.Scalar
 
 import PaperLib.Analysis.Complex.Fuchsian.TwoGeneratorFree
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -37,6 +38,11 @@ standard Lean axioms:
    `disjoint_collar_translate_of_isSimpleAxis`, `buserCollar_sinh_mul_sinh_ge_one`,
    `exists_intersecting_hyperbolic_sinh_mul_sinh_lt_one`, and
    `exists_intersecting_hyperbolic_sinh_mul_sinh_eq_one`.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -929,7 +935,7 @@ theorem dist_orthoInter_le_dist_of_areUltraparallel {u v : PSL(2, ℝ)} (hu : Ar
         Real.cosh (s + t) * Real.sinh (r / 2) ^ 2 := by
     rw [hdist_eq, cosh_dist_smul_I, hG00, hG11, hG01, hG10, hK.1, hK.2.1,
       mul_pow, mul_pow, mul_pow, mul_pow, hK.2.2.1, hK.2.2.2,
-      ← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_nat_mul]
+      ← exp_natCast_mul, ← exp_natCast_mul, ← exp_natCast_mul, ← exp_natCast_mul]
     rw [show (2 : ℕ) * ((-t + s) / 2) = s - t by ring,
       show (2 : ℕ) * (-(-t + s) / 2) = -(s - t) by ring,
       show (2 : ℕ) * ((-t - s) / 2) = -(s + t) by ring,

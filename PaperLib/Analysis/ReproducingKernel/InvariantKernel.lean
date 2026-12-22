@@ -10,7 +10,8 @@ public import Mathlib.RepresentationTheory.Basic
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.InnerProductSpace.Gram.PosSemidef
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Vector-Valued RKHS Point-Evaluation Bounds and Invariant Kernels
@@ -40,6 +41,11 @@ inner-product exponential, anisotropic Gaussian), and normalized diagonal spectr
   `RKHS.spectralMixtureKernelMatrix_invariant_of_affineOrthogonal`,
   `RKHS.spectralMixtureUnitaryPullback`, `RKHS.permEuclidAction`, `RKHS.swapInvariantSMKernel`,
   `RKHS.asymmetricSMKernel`.
+
+## References
+
+* Behrooz Tahmasebi, Melanie Weber, *Sparse Data Augmentation for Optimization with Provable
+  Guarantees*, arXiv:2609.08133 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -438,11 +444,11 @@ theorem diagRealKernelMatrix_posSemidef {p : ℕ} {X : Type*} (k : Fin p → X �
       ring
     rw [hsum]
     refine Finset.sum_nonneg fun r _ ↦ ?_
-    have hquad := ((hk r).submatrix (fun i : vv.support ↦ i.1)).dotProduct_mulVec_nonneg
-      (fun i : vv.support ↦ vv i.1 r)
-    have hsub : (fun i : vv.support ↦ vv i.1 r) ⬝ᵥ
-        (((Matrix.of (k r)).submatrix (fun i : vv.support ↦ i.1)
-          (fun i : vv.support ↦ i.1)) *ᵥ fun i : vv.support ↦ vv i.1 r) =
+    have hquad := ((hk r).submatrix (fun i : vv.support ↦ i.val)).dotProduct_mulVec_nonneg
+      (fun i : vv.support ↦ vv i.val r)
+    have hsub : (fun i : vv.support ↦ vv i.val r) ⬝ᵥ
+        (((Matrix.of (k r)).submatrix (fun i : vv.support ↦ i.val)
+          (fun i : vv.support ↦ i.val)) *ᵥ fun i : vv.support ↦ vv i.val r) =
         ∑ x ∈ vv.support, ∑ x' ∈ vv.support, vv x r * k r x x' * vv x' r := by
       simp only [dotProduct, Matrix.mulVec, Matrix.submatrix_apply, Matrix.of_apply,
         Finset.mul_sum]
@@ -497,13 +503,9 @@ type `X` is positive semidefinite. -/
 theorem posSemidef_mul {X : Type*} {k₁ k₂ : X → X → ℝ}
     (h₁ : (Matrix.of k₁).PosSemidef) (h₂ : (Matrix.of k₂).PosSemidef) :
     (Matrix.of fun x y ↦ k₁ x y * k₂ x y).PosSemidef := by
-  refine TauCeti.posSemidef_of_support_posSemidef (fun x y ↦ k₁ x y * k₂ x y) ?_ fun f ↦ ?_
-  · ext x y
-    simp only [Matrix.conjTranspose_apply, Matrix.of_apply, star_trivial]
-    have hs₁ : k₁ y x = k₁ x y := by simpa using h₁.isHermitian.apply x y
-    have hs₂ : k₂ y x = k₂ x y := by simpa using h₂.isHermitian.apply x y
-    rw [hs₁, hs₂]
-  · exact posSemidef_hadamard_spectral (h₁.submatrix Subtype.val) (h₂.submatrix Subtype.val)
+  rw [Matrix.posSemidef_iff_submatrix_finset]
+  intro s
+  exact posSemidef_hadamard_spectral (h₁.submatrix Subtype.val) (h₂.submatrix Subtype.val)
 
 /-- Rank-two cosine kernel `(x, y) ↦ Real.cos ⟪ω, x - y⟫_ℝ` on a real inner product space is
 positive semidefinite. -/
@@ -516,8 +518,8 @@ theorem posSemidef_cos_inner_sub {E : Type*} [NormedAddCommGroup E] [InnerProduc
     ext x y
     rw [Matrix.of_apply, Matrix.of_apply, inner_sub_right, Real.cos_sub]
   rw [heq]
-  exact (TauCeti.posSemidef_rankOne (fun x : E ↦ Real.cos ⟪ω, x⟫_ℝ)).add
-    (TauCeti.posSemidef_rankOne (fun x : E ↦ Real.sin ⟪ω, x⟫_ℝ))
+  exact (Matrix.posSemidef_vecMulVec_self (fun x : E ↦ Real.cos ⟪ω, x⟫_ℝ)).add
+    (Matrix.posSemidef_vecMulVec_self (fun x : E ↦ Real.sin ⟪ω, x⟫_ℝ))
 
 private theorem posSemidef_pow {X : Type*} {k : X → X → ℝ}
     (hk : (Matrix.of k).PosSemidef) (n : ℕ) :
@@ -582,7 +584,7 @@ semidefinite. -/
 theorem posSemidef_exp_inner {X F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     (φ : X → F) :
     (Matrix.of fun x y : X ↦ Real.exp ⟪φ x, φ y⟫_ℝ).PosSemidef :=
-  posSemidef_real_exp (TauCeti.posSemidef_gram ℝ φ)
+  posSemidef_real_exp (Matrix.posSemidef_gram ℝ φ)
 
 private lemma exists_transpose_mul_self_of_posSemidef {d : ℕ}
     {B : Matrix (Fin d) (Fin d) ℝ} (hB : B.PosSemidef) :
@@ -611,8 +613,7 @@ private lemma exists_transpose_mul_self_of_posSemidef {d : ℕ}
 private lemma inner_toEuclideanLin {d : ℕ} (B : Matrix (Fin d) (Fin d) ℝ)
     (u v : EuclideanSpace ℝ (Fin d)) :
     ⟪u, Matrix.toEuclideanLin B v⟫_ℝ = u.ofLp ⬝ᵥ (B *ᵥ v.ofLp) := by
-  rw [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, Matrix.toLin'_apply,
-    star_trivial, dotProduct_comm]
+  rw [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, star_trivial, dotProduct_comm]
 
 /-- Anisotropic Gaussian kernel `(x, y) ↦ Real.exp (-(1 / 2) * ⟪x - y, B (x - y)⟫_ℝ)` for any
 positive semidefinite symmetric real matrix `B : Matrix (Fin d) (Fin d) ℝ` is positive
@@ -646,7 +647,7 @@ theorem posSemidef_anisotropicGaussian_of_posSemidef {d : ℕ}
       ring
     rw [hexp, Real.exp_add, Real.exp_add]
   rw [heq]
-  exact posSemidef_mul (TauCeti.posSemidef_rankOne g) (posSemidef_exp_inner φ)
+  exact posSemidef_mul (Matrix.posSemidef_vecMulVec_self g) (posSemidef_exp_inner φ)
 
 /-- Anisotropic Gaussian kernel `(x, y) ↦ Real.exp (-(1 / 2) * ⟪x - y, B (x - y)⟫_ℝ)` for any
 positive definite symmetric real matrix `B : Matrix (Fin d) (Fin d) ℝ` is positive
@@ -808,7 +809,7 @@ private lemma inner_toEuclideanLin_eq_of_transpose_mul_self {d : ℕ}
     {Q : Matrix (Fin d) (Fin d) ℝ} (hQ : Qᵀ * Q = 1)
     (u v : EuclideanSpace ℝ (Fin d)) :
     ⟪Matrix.toEuclideanLin Q u, Matrix.toEuclideanLin Q v⟫_ℝ = ⟪u, v⟫_ℝ := by
-  simp only [inner_toEuclideanLin, Matrix.ofLp_toLpLin, Matrix.toLin'_apply]
+  simp only [inner_toEuclideanLin, Matrix.ofLp_toLpLin]
   calc (Q *ᵥ u.ofLp) ⬝ᵥ (Q *ᵥ v.ofLp)
     _ = (Q *ᵥ v.ofLp) ⬝ᵥ (Q *ᵥ u.ofLp) := dotProduct_comm _ _
     _ = ((Q *ᵥ v.ofLp) ᵥ* Q) ⬝ᵥ u.ofLp :=
@@ -823,7 +824,7 @@ private lemma inner_toEuclideanLin_conj {d : ℕ}
     (Q B : Matrix (Fin d) (Fin d) ℝ) (z : EuclideanSpace ℝ (Fin d)) :
     ⟪Matrix.toEuclideanLin Q z, Matrix.toEuclideanLin B (Matrix.toEuclideanLin Q z)⟫_ℝ =
       ⟪z, Matrix.toEuclideanLin (Qᵀ * B * Q) z⟫_ℝ := by
-  simp only [inner_toEuclideanLin, Matrix.ofLp_toLpLin, Matrix.toLin'_apply]
+  simp only [inner_toEuclideanLin, Matrix.ofLp_toLpLin]
   calc (Q *ᵥ z.ofLp) ⬝ᵥ (B *ᵥ (Q *ᵥ z.ofLp))
     _ = (B *ᵥ (Q *ᵥ z.ofLp)) ⬝ᵥ (Q *ᵥ z.ofLp) := dotProduct_comm _ _
     _ = ((B *ᵥ (Q *ᵥ z.ofLp)) ᵥ* Q) ⬝ᵥ z.ofLp :=

@@ -26,6 +26,12 @@ strict Sturm–Prüfer phase comparison theorems for $L^1$ Sturm–Liouville equ
 * `SturmLiouville.pruferAngle_le`: weak $L^1$ Prüfer phase comparison theorem.
 * `SturmLiouville.pruferAngle_lt_of_open`: strict $L^1$ Prüfer phase comparison under strict
   inequality a.e. on a nonempty open subinterval.
+
+## References
+
+* Y. Sh. Ilyasov, N. F. Valeev, *On an inverse spectral problem and a generalized Sturm's nodal
+  theorem for nonlinear boundary value problems*, arXiv:1809.00229 (2018) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

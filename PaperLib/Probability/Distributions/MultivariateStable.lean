@@ -11,11 +11,11 @@ public import TauCeti.Probability.Distributions.Stable.Tails
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Probability.Independence.CharacteristicFunction
 import PaperLib.MeasureTheory.Function.ValleePoussin
 import TauCeti.Analysis.Bochner.CharFun.Inversion
-import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Probability.Distributions.Stable.Asymptotics
 import TauCeti.Probability.Distributions.Stable.LevyKhintchine
 import TauCeti.Probability.Distributions.Stable.SmallJump.Basic
@@ -66,6 +66,12 @@ in `PaperLib.Probability.Distributions.StableDensity`:
   `ProbabilityTheory.iIndepFun.hasLaw_inv_rpow_smul_sum_multivariateStableMeasure`,
   `ProbabilityTheory.iIndepFun.identDistrib_sum_multivariateStableMeasure`,
   `ProbabilityTheory.tendstoInDistribution_of_tendsto_charFun_multivariateStable`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -1140,7 +1146,7 @@ theorem iIndepFun.hasLaw_sum_multivariateStableMeasure {Ω ι : Type*} {mΩ : Me
   rw [hsum_fn, hcf]
   have hterm : ∀ i : ι, charFun (P.map (X i)) u = Complex.exp (multivariateStableExponent α Γ u) :=
     fun i ↦ by rw [(hX_law i).map_eq, charFun_multivariateStableMeasure hα hΓ u]
-  simp_rw [hterm, Finset.prod_const, Finset.card_univ, ← Complex.exp_nat_mul]
+  simp_rw [hterm, Finset.prod_const, Finset.card_univ, ← Complex.exp_natCast_mul]
   rw [multivariateStableExponent_smul_spectral]
   simp
 
@@ -1217,33 +1223,16 @@ theorem tendstoInDistribution_of_tendsto_charFun_multivariateStable {Ω : ℕ �
     (hchar : ∀ u : E, Tendsto (fun m ↦ ∫ ω, Complex.exp ((⟪Y m ω, u⟫_ℝ : ℂ) * Complex.I) ∂(P m))
       atTop (𝓝 (Complex.exp (multivariateStableExponent α Γ u)))) :
     TendstoInDistribution Y atTop id P (multivariateStableMeasure α Γ) := by
-  let μseq : ℕ → ProbabilityMeasure E := fun m ↦
-    ⟨(P m).map (Y m), (Measure.isProbabilityMeasure_map_iff (hY m)).mpr inferInstance⟩
-  let f : E → ℂ := fun u ↦ Complex.exp (multivariateStableExponent α Γ u)
-  have hf_cont : ContinuousAt f 0 :=
-    (Complex.continuous_exp.comp (continuous_multivariateStableExponent hα.1 hΓ)).continuousAt
-  have hcf : ∀ u : E, Tendsto (fun m ↦ charFun (μseq m) u) atTop (𝓝 (f u)) := by
-    intro u
-    refine (hchar u).congr fun m ↦ ?_
-    have haesm : AEStronglyMeasurable (fun x : E ↦ Complex.exp ((⟪x, u⟫_ℝ : ℂ) * Complex.I))
-        ((P m).map (Y m)) :=
-      (Complex.continuous_exp.comp
-        ((Complex.continuous_ofReal.comp (continuous_id.inner continuous_const)).mul
-          continuous_const)).aestronglyMeasurable
-    simp only [μseq, ProbabilityMeasure.coe_mk, charFun_apply]
-    exact (integral_map (hY m) haesm).symm
-  obtain ⟨μ₀, ⟨hμ₀_cf, hμ₀_tend⟩, _⟩ :=
-    TauCeti.exists_probabilityMeasure_of_tendsto_charFun hf_cont hcf
-  have hμ₀_eq : (μ₀ : Measure E) = multivariateStableMeasure α Γ :=
-    eq_multivariateStableMeasure_of_charFun hα hΓ (fun u ↦ congrFun hμ₀_cf u)
-  refine ⟨hY, aemeasurable_id, ?_⟩
-  have hlim : (⟨(multivariateStableMeasure α Γ).map id,
-      (Measure.isProbabilityMeasure_map_iff aemeasurable_id).mpr inferInstance⟩ :
-      ProbabilityMeasure E) = μ₀ := by
-    ext1
-    simp [hμ₀_eq]
-  rw [hlim]
-  exact hμ₀_tend
+  refine TendstoInDistribution.of_tendsto_charFun hY aemeasurable_id fun u ↦ ?_
+  rw [Measure.map_id, charFun_multivariateStableMeasure hα hΓ u]
+  refine (hchar u).congr fun m ↦ ?_
+  have haesm : AEStronglyMeasurable (fun x : E ↦ Complex.exp ((⟪x, u⟫_ℝ : ℂ) * Complex.I))
+      ((P m).map (Y m)) :=
+    (Complex.continuous_exp.comp
+      ((Complex.continuous_ofReal.comp (continuous_id.inner continuous_const)).mul
+        continuous_const)).aestronglyMeasurable
+  rw [charFun_apply]
+  exact (integral_map (hY m) haesm).symm
 
 end MeasureDef
 

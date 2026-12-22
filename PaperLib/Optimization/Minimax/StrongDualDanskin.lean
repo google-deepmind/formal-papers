@@ -42,6 +42,11 @@ generated linear fan:
   `VariationalAnalysis.subdifferential_eExcess_compact_linear_of_mem_core`.
 - `VariationalAnalysis.subdifferential_abs_zero_danskin_witness`,
   `VariationalAnalysis.subdifferential_eExcess_id_neg_id_zero_witness`.
+
+## References
+
+* Amos Uderzo, *Marginal Analysis of Convex Optimization Problems with Set-Valued Inclusion
+  Constraints*, arXiv:2412.04155 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -335,28 +340,28 @@ theorem eExcess_image_continuousLinearMap_eq_ofReal_iSup {E Y : Type*} [NormedAd
     (hC0 : (0 : Y) ∈ C) (z : E) :
     eExcess ((fun Λ : E →L[ℝ] Y ↦ Λ z) '' G) C < ⊤ ∧
       eExcess ((fun Λ : E →L[ℝ] Y ↦ Λ z) '' G) C =
-        ENNReal.ofReal (⨆ Λ : G, Metric.infDist (Λ.1 z) C) := by
+        ENNReal.ofReal (⨆ Λ : G, Metric.infDist (Λ.val z) C) := by
   have : Nonempty G := ⟨⟨hGne.some, hGne.some_mem⟩⟩
   have : CompactSpace G := isCompact_iff_compactSpace.mp hGcpt
-  have hcont : Continuous (fun Λ : G ↦ Metric.infDist (Λ.1 z) C) :=
+  have hcont : Continuous (fun Λ : G ↦ Metric.infDist (Λ.val z) C) :=
     (Metric.continuous_infDist_pt (s := C)).comp
-      ((ContinuousLinearMap.apply ℝ Y z).continuous.comp continuous_subtype_val)
-  have hbdd : BddAbove (Set.range fun Λ : G ↦ Metric.infDist (Λ.1 z) C) := by
-    have himg : (fun Λ : G ↦ Metric.infDist (Λ.1 z) C) '' Set.univ =
-        Set.range (fun Λ : G ↦ Metric.infDist (Λ.1 z) C) := Set.image_univ
+      ((ContinuousLinearMap.apply ℝ Y z).continuous.comp continuous_subtypeVal)
+  have hbdd : BddAbove (Set.range fun Λ : G ↦ Metric.infDist (Λ.val z) C) := by
+    have himg : (fun Λ : G ↦ Metric.infDist (Λ.val z) C) '' Set.univ =
+        Set.range (fun Λ : G ↦ Metric.infDist (Λ.val z) C) := Set.image_univ
     rw [← himg]; exact (isCompact_univ.image hcont).bddAbove
   have hne_top : eExcess ((fun Λ : E →L[ℝ] Y ↦ Λ z) '' G) C ≠ ⊤ :=
     (eExcess_lt_top_of_isCBounded hC0 (isCBounded_of_isBounded
       ((hGcpt.image (ContinuousLinearMap.apply ℝ Y z).continuous).isBounded))).ne
   have h_eq : eExcess ((fun Λ : E →L[ℝ] Y ↦ Λ z) '' G) C =
-      ENNReal.ofReal (⨆ Λ : G, Metric.infDist (Λ.1 z) C) := by
+      ENNReal.ofReal (⨆ Λ : G, Metric.infDist (Λ.val z) C) := by
     refine le_antisymm ?_ (ENNReal.ofReal_le_iff_le_toReal hne_top |>.mpr (ciSup_le fun Λ ↦ ?_))
     · rw [eExcess_le_iff]
       rintro _ ⟨Λ, hΛ, rfl⟩
       rw [← ENNReal.ofReal_toReal (Metric.infEDist_ne_top ⟨0, hC0⟩), ← Metric.infDist]
       exact ENNReal.ofReal_le_ofReal (le_ciSup hbdd ⟨Λ, hΛ⟩)
     · exact (ENNReal.toReal_le_toReal (Metric.infEDist_ne_top ⟨0, hC0⟩) hne_top).mpr
-        (infEDist_le_eExcess ⟨Λ.1, Λ.2, rfl⟩)
+        (infEDist_le_eExcess ⟨Λ.val, Λ.property, rfl⟩)
   exact ⟨h_eq ▸ ENNReal.ofReal_lt_top, h_eq⟩
 
 /-- **Compact Danskin formula for `eExcess (H_G(z); C)`** where `G : Set (E →L[ℝ] Y)` is nonempty
@@ -378,13 +383,13 @@ theorem subdifferential_eExcess_compact_linear {E Y : Type*} [NormedAddCommGroup
   intro H Gact S
   have : Nonempty G := ⟨⟨hGne.some, hGne.some_mem⟩⟩
   have : CompactSpace G := isCompact_iff_compactSpace.mp hGcpt
-  let f : G → E → ℝ := fun Λ z ↦ Metric.infDist (Λ.1 z) C
+  let f : G → E → ℝ := fun Λ z ↦ Metric.infDist (Λ.val z) C
   have hf_conv : ∀ Λ : G, ConvexOn ℝ Set.univ (f Λ) := fun Λ ↦
     ⟨convex_univ, fun z₁ _ z₂ _ a b ha hb hab ↦ by
       simpa only [f, map_add, map_smul] using (convexOn_infDist_univ hCconv ⟨0, hC0⟩).2
-        (mem_univ (Λ.1 z₁)) (mem_univ (Λ.1 z₂)) ha hb hab⟩
+        (mem_univ (Λ.val z₁)) (mem_univ (Λ.val z₂)) ha hb hab⟩
   have hf_cont : Continuous (Function.uncurry f) := (Metric.continuous_infDist_pt (s := C)).comp
-    (isBoundedBilinearMap_apply.continuous.comp (continuous_subtype_val.prodMap continuous_id))
+    (isBoundedBilinearMap_apply.continuous.comp (continuous_subtypeVal.prodMap continuous_id))
   obtain ⟨_, _, _, _, _, h_eq1, h_eq2⟩ := subdifferential_sSup_of_isCompact f hf_conv hf_cont zBar
   dsimp only at h_eq1 h_eq2
   have hsup_nonneg : ∀ z : E, 0 ≤ ⨆ Λ : G, f Λ z := fun z ↦ by

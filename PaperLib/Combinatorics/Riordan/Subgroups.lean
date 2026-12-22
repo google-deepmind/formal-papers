@@ -48,6 +48,11 @@ power-series chain rule and parity calculus, and explicit non-vacuity and separa
   `Combinatorics.RiordanArray.pascal_mem_hittingTimeSubgroup`,
   `Combinatorics.RiordanArray.mk_invOneSubX_sq_mem_derivativeSubgroup`,
   `Combinatorics.RiordanArray.not_normal_lagrangeSubgroup_int`, and separation theorems over `ℤ`.
+
+## References
+
+* Tian-Xiao He, *The Vertical Recursive Relation of Riordan Arrays and Their Matrix
+  Representation*, arXiv:2206.12898 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -337,10 +342,10 @@ variable (R) in
 `u` to `(u, X)`. -/
 noncomputable def appellEquiv : R⟦X⟧ˣ ≃* appellSubgroup R where
   toFun u := ⟨appellOf (u : R⟦X⟧) (PowerSeries.isUnit_iff_constantCoeff.mp u.isUnit), rfl⟩
-  invFun A := A.1.isUnit_g.unit
+  invFun A := A.val.isUnit_g.unit
   left_inv _ := Units.ext rfl
-  right_inv A := Subtype.ext (RiordanArray.ext (IsUnit.unit_spec A.1.isUnit_g)
-    (mem_appellSubgroup.mp A.2).symm)
+  right_inv A := Subtype.ext (RiordanArray.ext (IsUnit.unit_spec A.val.isUnit_g)
+    (mem_appellSubgroup.mp A.property).symm)
   map_mul' _ _ := Subtype.ext (RiordanArray.ext (by simp) (by simp))
 
 @[simp, grind =]
@@ -350,8 +355,8 @@ theorem appellEquiv_apply_coe (u : R⟦X⟧ˣ) :
 
 @[simp]
 theorem appellEquiv_symm_apply_val (A : appellSubgroup R) :
-    ((appellEquiv R).symm A : R⟦X⟧) = A.1.g :=
-  IsUnit.unit_spec A.1.isUnit_g
+    ((appellEquiv R).symm A : R⟦X⟧) = A.val.g :=
+  IsUnit.unit_spec A.val.isUnit_g
 
 end Appell
 
@@ -554,8 +559,10 @@ theorem appellSubgroup_isComplement' : (appellSubgroup R).IsComplement' (lagrang
 the automorphism `A ↦ L * A * L⁻¹`. -/
 noncomputable def lagrangeConjAct : lagrangeSubgroup R →* MulAut (appellSubgroup R) where
   toFun L :=
-    { toFun A := ⟨L.1 * A.1 * L.1⁻¹, (appellSubgroup_normal R).conj_mem A.1 A.2 L.1⟩
-      invFun A := ⟨L.1⁻¹ * A.1 * L.1, (appellSubgroup_normal R).conj_mem' A.1 A.2 L.1⟩
+    { toFun A := ⟨L.val * A.val * L.val⁻¹,
+        (appellSubgroup_normal R).conj_mem A.val A.property L.val⟩
+      invFun A := ⟨L.val⁻¹ * A.val * L.val,
+          (appellSubgroup_normal R).conj_mem' A.val A.property L.val⟩
       left_inv A := Subtype.ext (by simp [mul_assoc])
       right_inv A := Subtype.ext (by simp [mul_assoc])
       map_mul' A₁ A₂ := Subtype.ext (by simp [mul_assoc]) }
@@ -564,31 +571,32 @@ noncomputable def lagrangeConjAct : lagrangeSubgroup R →* MulAut (appellSubgro
 
 /-- Definitional expansion of `Combinatorics.RiordanArray.lagrangeConjAct`. -/
 theorem lagrangeConjAct_def (L : lagrangeSubgroup R) (A : appellSubgroup R) :
-    ((lagrangeConjAct R L A : appellSubgroup R) : RiordanArray R) = L.1 * A.1 * L.1⁻¹ := rfl
+    ((lagrangeConjAct R L A : appellSubgroup R) : RiordanArray R) = L.val * A.val * L.val⁻¹ := rfl
 
 @[simp, grind =]
 theorem lagrangeConjAct_apply_coe (L : lagrangeSubgroup R) (A : appellSubgroup R) :
-    ((lagrangeConjAct R L A : appellSubgroup R) : RiordanArray R) = L.1 * A.1 * L.1⁻¹ := rfl
+    ((lagrangeConjAct R L A : appellSubgroup R) : RiordanArray R) = L.val * A.val * L.val⁻¹ := rfl
 
 /-- Explicit generating-series formula for the conjugation action of `lagrangeSubgroup R` on
 `appellSubgroup R`: conjugating `(g, X)` by `(1, f)` yields `(g(f), X)`. -/
 theorem lagrangeConjAct_g (L : lagrangeSubgroup R) (A : appellSubgroup R) :
-    ((lagrangeConjAct R L A : appellSubgroup R) : RiordanArray R).g = A.1.g.subst L.1.f := by
-  have hLg : L.1.g = 1 := mem_lagrangeSubgroup.mp L.2
-  have hLinv_g : (L.1⁻¹).g = 1 := mem_lagrangeSubgroup.mp ((lagrangeSubgroup R).inv_mem L.2)
-  have hAf : A.1.f = PowerSeries.X := mem_appellSubgroup.mp A.2
+    ((lagrangeConjAct R L A : appellSubgroup R) : RiordanArray R).g = A.val.g.subst L.val.f := by
+  have hLg : L.val.g = 1 := mem_lagrangeSubgroup.mp L.property
+  have hLinv_g : (L.val⁻¹).g = 1 :=
+      mem_lagrangeSubgroup.mp ((lagrangeSubgroup R).inv_mem L.property)
+  have hAf : A.val.f = PowerSeries.X := mem_appellSubgroup.mp A.property
   rw [lagrangeConjAct_apply_coe, mul_g, mul_g, mul_f, hLg, hLinv_g, hAf, one_mul,
-    PowerSeries.subst_X L.1.hasSubst_f, PowerSeries.subst_one, mul_one]
+    PowerSeries.subst_X L.val.hasSubst_f, PowerSeries.subst_one, mul_one]
 
 /-- External semidirect product isomorphism
 `(appellSubgroup R) ⋊[lagrangeConjAct R] (lagrangeSubgroup R) ≃* RiordanArray R` sending
 `(A, L)` to `A * L`. -/
 noncomputable def appellSemidirectEquiv :
     (appellSubgroup R) ⋊[lagrangeConjAct R] (lagrangeSubgroup R) ≃* RiordanArray R where
-  toFun x := x.left.1 * x.right.1
+  toFun x := x.left.val * x.right.val
   invFun D := ⟨⟨D.appellPart, D.appellPart_mem⟩, ⟨D.lagrangePart, D.lagrangePart_mem⟩⟩
   left_inv x := by
-    obtain ⟨h1, h2⟩ := eq_appellPart_and_lagrangePart_of_mul x.left.2 x.right.2 rfl
+    obtain ⟨h1, h2⟩ := eq_appellPart_and_lagrangePart_of_mul x.left.property x.right.property rfl
     exact SemidirectProduct.ext (Subtype.ext h1.symm) (Subtype.ext h2.symm)
   right_inv D := (eq_appellPart_mul_lagrangePart D).symm
   map_mul' x y := by
@@ -598,12 +606,12 @@ noncomputable def appellSemidirectEquiv :
 /-- Definitional expansion of `Combinatorics.RiordanArray.appellSemidirectEquiv`. -/
 theorem appellSemidirectEquiv_def
     (x : (appellSubgroup R) ⋊[lagrangeConjAct R] (lagrangeSubgroup R)) :
-    appellSemidirectEquiv R x = x.left.1 * x.right.1 := rfl
+    appellSemidirectEquiv R x = x.left.val * x.right.val := rfl
 
 @[simp, grind =]
 theorem appellSemidirectEquiv_apply
     (x : (appellSubgroup R) ⋊[lagrangeConjAct R] (lagrangeSubgroup R)) :
-    appellSemidirectEquiv R x = x.left.1 * x.right.1 := rfl
+    appellSemidirectEquiv R x = x.left.val * x.right.val := rfl
 
 /-- Left component of `(appellSemidirectEquiv R).symm D` is `D.appellPart`. -/
 theorem appellSemidirectEquiv_symm_left (D : RiordanArray R) :
@@ -623,7 +631,7 @@ noncomputable def quotientAppellMulEquiv :
     RiordanArray R ⧸ appellSubgroup R ≃* lagrangeSubgroup R :=
   (QuotientGroup.quotientMulEquivOfEq (ker_lagrangePartHom R).symm).trans
     (QuotientGroup.quotientKerEquivOfRightInverse (lagrangePartHom R) Subtype.val fun L ↦
-      Subtype.ext (RiordanArray.ext (mem_lagrangeSubgroup.mp L.2).symm rfl))
+      Subtype.ext (RiordanArray.ext (mem_lagrangeSubgroup.mp L.property).symm rfl))
 
 @[simp] theorem quotientAppellMulEquiv_mk (D : RiordanArray R) :
     quotientAppellMulEquiv R (QuotientGroup.mk D) = lagrangePartHom R D := rfl

@@ -4,13 +4,15 @@ public import PaperLib.Analysis.SpecialFunctions.LogCosine
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 import PaperLib.NumberTheory.BernoulliPolynomial.HyperbolicGenerating
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # Tangent Maclaurin Series, Zeta Monotonicity, and Bernoulli Identities
 
-This module develops the strict antitonicity of the real-axis Riemann zeta function on
+This module develops antitonicity and even-integer bounds of the real-axis Riemann zeta function on
 $(1, \infty)$, the tangent Maclaurin coefficients `Real.tanSeriesCoeff` with their Bernoulli,
 log-cosine, positivity, and geometric majorant estimates, and the convergent complex and real
 Maclaurin power series expansions of `Complex.tan` and `Real.tan` on the sharp disk of radius
@@ -18,9 +20,9 @@ $\pi / 2$.
 
 ## Main declarations
 
-* `Real.riemannZeta_re_strictAntiOn`, `Real.riemannZeta_re_antitoneOn`,
-  `Real.riemannZeta_two_mul_nat_le_two`, `Real.riemannZeta_re_pos_of_one_lt`: strict antitonicity,
-  positivity, and even-integer upper bound $\mathrm{Re}\,\zeta(2k) \le \pi^2 / 6$ on $(1, \infty)$.
+* `Real.riemannZeta_re_antitoneOn`, `Real.riemannZeta_two_mul_nat_le_two`,
+  `Real.riemannZeta_re_pos_of_one_lt`: antitonicity, positivity, and even-integer upper bound
+  $\mathrm{Re}\,\zeta(2k) \le \pi^2 / 6$ on $(1, \infty)$.
 * `Real.tanSeriesCoeff`, `Real.tanSeriesCoeff_def`, `Real.tanSeriesCoeff_eq_bernoulli`,
   `Real.tanSeriesCoeff_eq_logCosCoeff`, `Real.tanSeriesCoeff_zero`, `Real.tanSeriesCoeff_one`,
   `Real.tanSeriesCoeff_two`, `Real.tanSeriesCoeff_pos`, `Real.tanSeriesCoeff_nonneg`,
@@ -45,6 +47,11 @@ $\pi / 2$.
   `Complex.not_hasFPowerSeriesOnBall_tan_of_pi_div_two_lt`,
   `Real.not_antitoneOn_riemannZeta_re_Ici_zero`: concrete evaluation, convergence-radius sharpness,
   and hypothesis-sharpness witnesses.
+
+## References
+
+* Sergiy Koshkin, Ivan Rocha, *Caustics of light rays and Euler's angle of inclination*,
+  arXiv:2206.09510 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,43 +63,10 @@ namespace Real
 
 /-! ### Riemann zeta monotonicity and bounds on `(1, ∞)` -/
 
-private lemma hasSum_riemannZeta_re_of_one_lt {s : ℝ} (hs : 1 < s) :
-    HasSum (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 1) ^ s) (riemannZeta (s : ℂ)).re := by
-  have hsC : 1 < (s : ℂ).re := by simpa using hs
-  have hz := zeta_eq_tsum_one_div_nat_add_one_cpow hsC
-  have hsum : Summable (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 1) ^ s) := by
-    have h := (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_rpow.mpr hs)
-    exact h.congr fun n ↦ by push_cast; rfl
-  have hcast : ∑' n : ℕ, (1 : ℂ) / ((n : ℂ) + 1) ^ (s : ℂ) =
-      ((∑' n : ℕ, (1 : ℝ) / ((n : ℝ) + 1) ^ s : ℝ) : ℂ) := by
-    rw [Complex.ofReal_tsum]
-    refine tsum_congr fun n ↦ ?_
-    have hnonneg : (0 : ℝ) ≤ (n : ℝ) + 1 := by positivity
-    rw [Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_cpow hnonneg]
-    push_cast; rfl
-  rw [hz, hcast, Complex.ofReal_re]
-  exact hsum.hasSum
-
-/-- On `(1, ∞)`, `s ↦ (riemannZeta s).re` is strictly decreasing. -/
-theorem riemannZeta_re_strictAntiOn :
-    StrictAntiOn (fun s : ℝ ↦ (riemannZeta s).re) (Set.Ioi 1) := by
-  intro s₁ hs₁ s₂ hs₂ hlt
-  have h1 := hasSum_riemannZeta_re_of_one_lt hs₁
-  have h2 := hasSum_riemannZeta_re_of_one_lt hs₂
-  dsimp only
-  rw [← h1.tsum_eq, ← h2.tsum_eq]
-  refine h2.summable.tsum_lt_tsum (fun n ↦ ?_) (i := 1) ?_ h1.summable
-  · have hbase : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) n]
-    exact one_div_le_one_div_of_le (by positivity) (rpow_le_rpow_of_exponent_le hbase hlt.le)
-  · have h2pow : (2 : ℝ) ^ s₁ < (2 : ℝ) ^ s₂ := rpow_lt_rpow_of_exponent_lt one_lt_two hlt
-    have h12 : ((1 : ℕ) : ℝ) + 1 = 2 := by norm_num
-    rw [h12]
-    exact one_div_lt_one_div_of_lt (by positivity) h2pow
-
 /-- On `(1, ∞)`, `s ↦ (riemannZeta s).re` is antitone. -/
 theorem riemannZeta_re_antitoneOn :
     AntitoneOn (fun s : ℝ ↦ (riemannZeta s).re) (Set.Ioi 1) :=
-  riemannZeta_re_strictAntiOn.antitoneOn
+  TauCeti.strictAntiOn_riemannZeta_re.antitoneOn
 
 /-- At every even positive integer `2 * k` (`k ≥ 1`), `(riemannZeta (2 * k)).re ≤ π ^ 2 / 6`. -/
 theorem riemannZeta_two_mul_nat_le_two {k : ℕ} (hk : 1 ≤ k) :
@@ -110,14 +84,9 @@ theorem riemannZeta_two_mul_nat_le_two {k : ℕ} (hk : 1 ≤ k) :
     rw [hpi, Complex.ofReal_re]
   exact hanti.trans_eq hz2
 
-/-- For every `s > 1`, `(riemannZeta s).re` is strictly positive (in fact `≥ 1`). -/
-theorem riemannZeta_re_pos_of_one_lt {s : ℝ} (hs : 1 < s) : 0 < (riemannZeta s).re := by
-  have h := hasSum_riemannZeta_re_of_one_lt hs
-  have h0 : (1 : ℝ) / (((0 : ℕ) : ℝ) + 1) ^ s ≤ (riemannZeta s).re := by
-    rw [← h.tsum_eq]
-    exact h.summable.le_tsum 0 fun n _ ↦ by positivity
-  have h1 : (1 : ℝ) / (((0 : ℕ) : ℝ) + 1) ^ s = 1 := by simp
-  linarith
+/-- For every `s > 1`, `(riemannZeta s).re` is strictly positive (in fact `> 1`). -/
+theorem riemannZeta_re_pos_of_one_lt {s : ℝ} (hs : 1 < s) : 0 < (riemannZeta s).re :=
+  zero_lt_one.trans (TauCeti.one_lt_riemannZeta_re hs)
 
 /-! ### Tangent Maclaurin coefficients and estimates -/
 
@@ -219,7 +188,8 @@ theorem tanSeriesCoeff_pos (n : ℕ) : 0 < tanSeriesCoeff n := by
   have hpow : (1 : ℝ) < (2 : ℝ) ^ (2 * n + 2) :=
     one_lt_pow₀ one_lt_two (by omega : 2 * n + 2 ≠ 0)
   have hz : 0 < (riemannZeta ((2 * n + 2 : ℕ) : ℝ)).re :=
-    riemannZeta_re_pos_of_one_lt (by exact_mod_cast (by omega : 1 < 2 * n + 2))
+    zero_lt_one.trans <|
+      TauCeti.one_lt_riemannZeta_re (by exact_mod_cast (by omega : 1 < 2 * n + 2))
   have hpref : 0 < 2 * ((2 : ℝ) ^ (2 * n + 2) - 1) / π ^ (2 * n + 2) := by
     have hnum : 0 < (2 : ℝ) ^ (2 * n + 2) - 1 := sub_pos.mpr hpow
     positivity [pi_pos]
@@ -248,8 +218,10 @@ theorem tanSeriesCoeff_le (n : ℕ) :
     2 * ((2 : ℝ) ^ (2 * n + 2) - 1) / π ^ (2 * n + 2) *
         (riemannZeta ((2 * n + 2 : ℕ) : ℝ)).re
       ≤ (2 * (2 : ℝ) ^ (2 * n + 2) / π ^ (2 * n + 2)) * (π ^ 2 / 6) :=
-        mul_le_mul hpref_le hz (riemannZeta_re_pos_of_one_lt
-          (by exact_mod_cast (by omega : 1 < 2 * n + 2))).le (by positivity [pi_pos])
+        mul_le_mul hpref_le hz
+          (zero_lt_one.trans <|
+            TauCeti.one_lt_riemannZeta_re (by exact_mod_cast (by omega : 1 < 2 * n + 2))).le
+          (by positivity [pi_pos])
     _ = (4 / 3 : ℝ) * (2 / π) ^ (2 * n) := by
         rw [pow_add, pow_add, div_pow]
         field_simp [pi_ne_zero]
@@ -393,7 +365,8 @@ private lemma ofReal_pi_div_two_le_tanSeriesFPS_radius :
     have hdiv : (2 * m + 1) / 2 = m := by omega
     rw [ite_eq_left hodd, hdiv, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos (Real.tanSeriesCoeff_pos m)]
-    have hle := mul_le_mul_of_nonneg_right (Real.tanSeriesCoeff_le m) (pow_nonneg r.2 (2 * m + 1))
+    have hle := mul_le_mul_of_nonneg_right (Real.tanSeriesCoeff_le m) (pow_nonneg r.val_nonneg
+        (2 * m + 1))
     refine hle.trans_eq ?_
     rw [pow_succ, pow_succ, div_pow, div_pow, mul_pow]
     field_simp [Real.pi_ne_zero]
@@ -615,15 +588,8 @@ theorem iteratedDeriv_tan_five_zero : iteratedDeriv 5 tan 0 = 16 := by
 private lemma three_div_pi_le_tanSeriesCoeff_mul_pi_div_two (n : ℕ) :
     3 / π ≤ tanSeriesCoeff n * (π / 2) ^ (2 * n + 1) := by
   rw [tanSeriesCoeff_def]
-  have hz : (1 : ℝ) ≤ (riemannZeta ((2 * n + 2 : ℕ) : ℝ)).re := by
-    have hgt : (1 : ℝ) < ((2 * n + 2 : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 1 < 2 * n + 2)
-    have h := hasSum_riemannZeta_re_of_one_lt hgt
-    rw [← h.tsum_eq]
-    have h0 : (1 : ℝ) / (((0 : ℕ) : ℝ) + 1) ^ ((2 * n + 2 : ℕ) : ℝ) ≤
-        ∑' k : ℕ, (1 : ℝ) / ((k : ℝ) + 1) ^ ((2 * n + 2 : ℕ) : ℝ) :=
-      h.summable.le_tsum 0 fun k _ ↦ by positivity
-    simpa using h0
+  have hz : (1 : ℝ) ≤ (riemannZeta ((2 * n + 2 : ℕ) : ℝ)).re :=
+    (TauCeti.one_lt_riemannZeta_re (by exact_mod_cast (by omega : 1 < 2 * n + 2))).le
   have hpow4 : (4 : ℝ) ≤ (2 : ℝ) ^ (2 * n + 2) := by
     calc
       (4 : ℝ) = (2 : ℝ) ^ 2 := by norm_num

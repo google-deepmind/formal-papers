@@ -54,6 +54,11 @@ speeds, and finite-distance open-simplex non-functionality for finite Jensen–S
   `InformationTheory.isBigO_finiteJSDistBase2_sub_arccos_pow_three`,
   `InformationTheory.isBigO_finiteJSDistBase2_sub_arccos_sq`.
 - `InformationTheory.exists_open_simplex_same_bhattacharyya_ne_finiteJSDBase2`.
+
+## References
+
+* Brian Keith-Norambuena, *An Information-Geometric Justification for Composite Coherence in
+  Event-Based Narrative Extraction*, arXiv:2606.29118 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

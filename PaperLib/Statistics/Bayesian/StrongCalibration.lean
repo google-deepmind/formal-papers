@@ -96,6 +96,11 @@ possibly singular multivariate Gaussian approximations on finite-dimensional Euc
 * `ProbabilityTheory.exists_singular_isStronglyCalibrated_fin_two`,
   `ProbabilityTheory.exists_posDef_isStronglyCalibrated_fin_two`,
   `ProbabilityTheory.exists_not_isStronglyCalibrated_fin_two`.
+
+## References
+
+* Disha Hegde, Mohamed Adil, Jon Cockayne, *Calibrated Computation-Aware Gaussian Processes*,
+  arXiv:2410.08796 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,7 +179,7 @@ theorem IsOrthonormalCols.posDef_transpose_mul_mul_of_range_le
       _ = (v ᵥ* S) ⬝ᵥ u := Matrix.dotProduct_mulVec v S u
       _ = (S *ᵥ v) ⬝ᵥ u := by rw [← Matrix.mulVec_transpose, hSsymm]
       _ = 0 := by rw [hSv, zero_dotProduct]
-  simpa only [LinearMap.mem_ker, Matrix.toLin'_apply, star_trivial] using
+  simpa only [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply, star_trivial] using
     (dotProduct_self_star_eq_zero (v := Qᵀ *ᵥ v)).mp hdot
 
 end OrthonormalCols
@@ -263,8 +268,8 @@ theorem ker_eq_range_null (h : IsRangeNullBasis S R N) :
       _ = (R * Rᵀ + N * Nᵀ) *ᵥ v := (Matrix.add_mulVec (R * Rᵀ) (N * Nᵀ) v).symm
       _ = v := by rw [h.add_proj_eq_one, Matrix.one_mulVec]
   · rintro _ ⟨u, rfl⟩
-    simp only [LinearMap.mem_ker, Matrix.toLin'_apply, Matrix.mulVec_mulVec u S N, h.mul_null,
-      Matrix.zero_mulVec]
+    simp only [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+      Matrix.mulVec_mulVec u S N, h.mul_null, Matrix.zero_mulVec]
 
 /-- Construct `IsRangeNullBasis` from `LinearMap.ker S.toLin' ≤ LinearMap.range N.toLin'`. -/
 theorem of_ker_le_range (hRR : Rᵀ * R = 1) (hNN : Nᵀ * N = 1) (hRN : Rᵀ * N = 0)
@@ -273,8 +278,8 @@ theorem of_ker_le_range (hRR : Rᵀ * R = 1) (hNN : Nᵀ * N = 1) (hRN : Rᵀ * 
     IsRangeNullBasis S R N := by
   refine ⟨hRR, hNN, hRN, hI, hSN, fun v hv ↦ ?_⟩
   obtain ⟨u, rfl⟩ := hker hv
-  simp only [LinearMap.mem_ker, Matrix.toLin'_apply, Matrix.mulVec_mulVec u Rᵀ N, hRN,
-    Matrix.zero_mulVec]
+  simp only [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+    Matrix.mulVec_mulVec u Rᵀ N, hRN, Matrix.zero_mulVec]
 
 /-- Construct `IsRangeNullBasis` for a positive-semidefinite matrix from `(Rᵀ * S * R).PosDef`. -/
 theorem of_posDef_range (hRR : Rᵀ * R = 1) (hNN : Nᵀ * N = 1) (hRN : Rᵀ * N = 0)
@@ -347,7 +352,9 @@ theorem range_eq_range (h : IsRangeNullBasis S R N) (hS : S.PosSemidef) :
     refine ⟨R *ᵥ z, ?_⟩
     calc S.toLin' (R *ᵥ z)
         = (R * (Rᵀ * S * R) * Rᵀ) *ᵥ (R *ᵥ z) := by
-          conv_lhs => rw [Matrix.toLin'_apply, ← h.range_mul_transpose_self hS.isHermitian.isSymm]
+          conv_lhs =>
+            rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+              ← h.range_mul_transpose_self hS.isHermitian.isSymm]
       _ = (R * (Rᵀ * S * R) * Rᵀ * R) *ᵥ z :=
           Matrix.mulVec_mulVec z (R * (Rᵀ * S * R) * Rᵀ) R
       _ = (R * ((Rᵀ * S * R) * (Rᵀ * R))) *ᵥ z := by simp only [Matrix.mul_assoc]
@@ -397,8 +404,8 @@ theorem PosSemidef.exists_isRangeNullBasis {p : Type*} [Fintype p] [DecidableEq 
   let q : ℕ := Fintype.card ZeroIdx
   let ePos : PosIdx ≃ Fin r := Fintype.equivFin PosIdx
   let eZero : ZeroIdx ≃ Fin q := Fintype.equivFin ZeroIdx
-  let R : Matrix p (Fin r) ℝ := Matrix.of fun i k ↦ U i (ePos.symm k).1
-  let N : Matrix p (Fin q) ℝ := Matrix.of fun i l ↦ U i (eZero.symm l).1
+  let R : Matrix p (Fin r) ℝ := Matrix.of fun i k ↦ U i (ePos.symm k).val
+  let N : Matrix p (Fin q) ℝ := Matrix.of fun i l ↦ U i (eZero.symm l).val
   have hUtU : Uᵀ * U = 1 := by
     simpa only [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
       Unitary.coe_star_mul_self hH.eigenvectorUnitary
@@ -418,26 +425,26 @@ theorem PosSemidef.exists_isRangeNullBasis {p : Type*} [Fintype p] [DecidableEq 
   refine ⟨r, q, R, N, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · ext k₁ k₂
     simp only [Matrix.mul_apply, Matrix.transpose_apply, R, Matrix.of_apply,
-      hUtU_apply (ePos.symm k₁).1 (ePos.symm k₂).1, Matrix.one_apply,
+      hUtU_apply (ePos.symm k₁).val (ePos.symm k₂).val, Matrix.one_apply,
       Subtype.coe_inj, EmbeddingLike.apply_eq_iff_eq]
   · ext l₁ l₂
     simp only [Matrix.mul_apply, Matrix.transpose_apply, N, Matrix.of_apply,
-      hUtU_apply (eZero.symm l₁).1 (eZero.symm l₂).1, Matrix.one_apply,
+      hUtU_apply (eZero.symm l₁).val (eZero.symm l₂).val, Matrix.one_apply,
       Subtype.coe_inj, EmbeddingLike.apply_eq_iff_eq]
   · ext k l
-    have hne : (ePos.symm k).1 ≠ (eZero.symm l).1 := by
+    have hne : (ePos.symm k).val ≠ (eZero.symm l).val := by
       intro heq
-      have hpos : 0 < μ (ePos.symm k).1 := (ePos.symm k).2
-      have hzero : μ (eZero.symm l).1 = 0 := (eZero.symm l).2
+      have hpos : 0 < μ (ePos.symm k).val := (ePos.symm k).property
+      have hzero : μ (eZero.symm l).val = 0 := (eZero.symm l).property
       linarith [heq ▸ hpos]
     simp only [Matrix.mul_apply, Matrix.transpose_apply, R, N, Matrix.of_apply,
-      hUtU_apply (ePos.symm k).1 (eZero.symm l).1, Matrix.one_apply_ne hne, Matrix.zero_apply]
+      hUtU_apply (ePos.symm k).val (eZero.symm l).val, Matrix.one_apply_ne hne, Matrix.zero_apply]
   · ext i₁ i₂
     have hsumPos : (∑ k : Fin r, R i₁ k * R i₂ k) =
         ∑ j ∈ Finset.univ.filter (fun j : p ↦ 0 < μ j), U i₁ j * U i₂ j := by
-      refine Finset.sum_bij' (fun k _ ↦ (ePos.symm k).1)
+      refine Finset.sum_bij' (fun k _ ↦ (ePos.symm k).val)
         (fun j hj ↦ ePos ⟨j, (Finset.mem_filter.mp hj).2⟩)
-        (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (ePos.symm k).2⟩)
+        (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (ePos.symm k).property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun k _ ↦ by simp)
         (fun j hj ↦ by simp) (fun k _ ↦ by simp [R])
     have hfilterZero : Finset.univ.filter (fun j : p ↦ μ j = 0) =
@@ -448,20 +455,20 @@ theorem PosSemidef.exists_isRangeNullBasis {p : Type*} [Fintype p] [DecidableEq 
     have hsumZero : (∑ l : Fin q, N i₁ l * N i₂ l) =
         ∑ j ∈ Finset.univ.filter (fun j : p ↦ ¬ (0 < μ j)), U i₁ j * U i₂ j := by
       rw [← hfilterZero]
-      refine Finset.sum_bij' (fun l _ ↦ (eZero.symm l).1)
+      refine Finset.sum_bij' (fun l _ ↦ (eZero.symm l).val)
         (fun j hj ↦ eZero ⟨j, (Finset.mem_filter.mp hj).2⟩)
-        (fun l _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (eZero.symm l).2⟩)
+        (fun l _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (eZero.symm l).property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun l _ ↦ by simp)
         (fun j hj ↦ by simp) (fun l _ ↦ by simp [N])
     simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply]
     rw [hsumPos, hsumZero, Finset.sum_filter_add_sum_filter_not, hUUt_apply i₁ i₂]
   · ext i l
-    simp only [Matrix.mul_apply, N, Matrix.of_apply, hEig i (eZero.symm l).1,
-      (eZero.symm l).2, zero_mul, Matrix.zero_apply]
+    simp only [Matrix.mul_apply, N, Matrix.of_apply, hEig i (eZero.symm l).val,
+      (eZero.symm l).property, zero_mul, Matrix.zero_apply]
   · intro v hv
     ext k
-    set j : p := (ePos.symm k).1
-    have hpos : 0 < μ j := (ePos.symm k).2
+    set j : p := (ePos.symm k).val
+    have hpos : 0 < μ j := (ePos.symm k).property
     have hSv : S *ᵥ v = 0 := hv
     have hSsymm : Sᵀ = S := by
       simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hH.eq

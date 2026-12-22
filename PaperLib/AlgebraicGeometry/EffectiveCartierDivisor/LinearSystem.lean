@@ -94,7 +94,9 @@ theorem zeroLocusIdealSheaf_units_smul (L : InvertibleSheaf X) (u : Γ(X, ⊤)ˣ
     (s : Γ(L.obj, ⊤)) :
     L.zeroLocusIdealSheaf ((u : Γ(X, ⊤)) • s) = L.zeroLocusIdealSheaf s := by
   rw [zeroLocusIdealSheaf_def, zeroLocusIdealSheaf_def, L.dualEvaluationHom_smul]
-  exact Scheme.Modules.Hom.imageIdealSheaf_comp_of_isIso (L.dualEvaluationHom s)
+  have := Scheme.Modules.isIso_globalSectionsSmul_units (InvertibleSheaf.dual L).obj u
+  exact Scheme.Modules.Hom.imageIdealSheaf_comp_iso (L.dualEvaluationHom s)
+    (asIso ((InvertibleSheaf.dual L).obj.globalSectionsSmul (u : Γ(X, ⊤))))
 
 /-- Scaling a global section `s` by a global unit `u ∈ Γ(X, ⊤)ˣ` preserves and reflects regularity.
 -/
@@ -184,7 +186,7 @@ theorem exists_isRegularSection_zeroLocusIdealSheaf_eq_iff (L : InvertibleSheaf 
 /-- Scalar action of global units `Γ(X, ⊤)ˣ` on `{s : Γ(L.obj, ⊤) // L.IsRegularSection s}`. -/
 noncomputable instance instSMulUnitsRegularSection (L : InvertibleSheaf X) :
     SMul Γ(X, ⊤)ˣ {s : Γ(L.obj, ⊤) // L.IsRegularSection s} where
-  smul u s := ⟨(u : Γ(X, ⊤)) • s.1, (L.isRegularSection_units_smul_iff u s.1).mpr s.2⟩
+  smul u s := ⟨(u : Γ(X, ⊤)) • s.val, (L.isRegularSection_units_smul_iff u s.val).mpr s.property⟩
 
 /-- Coercing `u • s` on regular global sections to `Γ(L.obj, ⊤)` gives `(u : Γ(X, ⊤)) • s.1`. -/
 @[simp, grind =]
@@ -216,20 +218,20 @@ noncomputable def regularSectionOrbitEquivDivisor (L : InvertibleSheaf X) :
   Equiv.ofBijective
     (Quotient.lift
       (fun s : {s : Γ(L.obj, ⊤) // L.IsRegularSection s} ↦
-        ⟨L.zeroLocusIdealSheaf s.1, s.2.isEffectiveCartier_zeroLocusIdealSheaf,
-          s.2.mk_divisorLineBundle_zeroLocusIdealSheaf⟩)
+        ⟨L.zeroLocusIdealSheaf s.val, s.property.isEffectiveCartier_zeroLocusIdealSheaf,
+          s.property.mk_divisorLineBundle_zeroLocusIdealSheaf⟩)
       (fun s₁ s₂ hrel ↦ by
         obtain ⟨u, hu⟩ := hrel
         apply Subtype.ext
         dsimp only
-        have hu' : (u : Γ(X, ⊤)) • s₂.1 = s₁.1 := congrArg Subtype.val hu
+        have hu' : (u : Γ(X, ⊤)) • s₂.val = s₁.val := congrArg Subtype.val hu
         rw [← hu', L.zeroLocusIdealSheaf_units_smul]))
     ⟨fun q₁ q₂ h ↦ by
         induction q₁ using Quotient.inductionOn with | _ s₁ =>
         induction q₂ using Quotient.inductionOn with | _ s₂ =>
-        have hI : L.zeroLocusIdealSheaf s₁.1 = L.zeroLocusIdealSheaf s₂.1 :=
+        have hI : L.zeroLocusIdealSheaf s₁.val = L.zeroLocusIdealSheaf s₂.val :=
           congrArg Subtype.val h
-        obtain ⟨u, hu⟩ := (zeroLocusIdealSheaf_eq_iff s₂.2 s₁.2).mp hI.symm
+        obtain ⟨u, hu⟩ := (zeroLocusIdealSheaf_eq_iff s₂.property s₁.property).mp hI.symm
         exact Quotient.sound ⟨u, Subtype.ext hu⟩,
       fun ⟨I, hI, hmk⟩ ↦ by
         obtain ⟨s, hs, hIs⟩ := (L.exists_isRegularSection_zeroLocusIdealSheaf_eq_iff hI).mpr hmk
@@ -240,8 +242,8 @@ regular global section `s` of `L` on a scheme `X`. -/
 theorem regularSectionOrbitEquivDivisor_mk (L : InvertibleSheaf X)
     (s : {s : Γ(L.obj, ⊤) // L.IsRegularSection s}) :
     L.regularSectionOrbitEquivDivisor (Quotient.mk _ s) =
-      ⟨L.zeroLocusIdealSheaf s.1, s.2.isEffectiveCartier_zeroLocusIdealSheaf,
-        s.2.mk_divisorLineBundle_zeroLocusIdealSheaf⟩ := by
+      ⟨L.zeroLocusIdealSheaf s.val, s.property.isEffectiveCartier_zeroLocusIdealSheaf,
+        s.property.mk_divisorLineBundle_zeroLocusIdealSheaf⟩ := by
   rfl
 
 /-- Applying `regularSectionOrbitEquivDivisor` to the `Γ(X, ⊤)ˣ`-orbit of a regular section `s`
@@ -249,7 +251,7 @@ returns `L.zeroLocusIdealSheaf s`. -/
 @[simp, grind =]
 theorem regularSectionOrbitEquivDivisor_apply_mk (L : InvertibleSheaf X)
     (s : {s : Γ(L.obj, ⊤) // L.IsRegularSection s}) :
-    (L.regularSectionOrbitEquivDivisor (Quotient.mk _ s)).1 = L.zeroLocusIdealSheaf s.1 := by
+    (L.regularSectionOrbitEquivDivisor (Quotient.mk _ s)).val = L.zeroLocusIdealSheaf s.val := by
   rfl
 
 /-- Characterization of the inverse linear-system bijection on effective Cartier divisors in class
@@ -259,7 +261,7 @@ theorem regularSectionOrbitEquivDivisor_symm_eq_mk_iff (L : InvertibleSheaf X)
       ∃ hI : I.IsEffectiveCartier, LineBundleClass.mk hI.divisorLineBundle = LineBundleClass.mk L})
     (s : {s : Γ(L.obj, ⊤) // L.IsRegularSection s}) :
     L.regularSectionOrbitEquivDivisor.symm D = Quotient.mk _ s ↔
-      L.zeroLocusIdealSheaf s.1 = D.1 := by
+      L.zeroLocusIdealSheaf s.val = D.val := by
   rw [Equiv.symm_apply_eq, Subtype.ext_iff, regularSectionOrbitEquivDivisor_apply_mk]
   exact eq_comm
 
@@ -271,16 +273,16 @@ private lemma exists_affineOpen_tmulSection_coord (L₁ L₂ : InvertibleSheaf X
       (t₂ : _root_.SheafOfModules.free (R := X.ringCatSheaf.over V₂) PUnit ≅ L₂.obj.over V₂)
       (t₁₂ : _root_.SheafOfModules.free (R := X.ringCatSheaf.over V₁₂) PUnit ≅
         (L₁.tensorProduct L₂).obj.over V₁₂)
-      (U : X.affineOpens) (hUV₁ : U.1 ≤ V₁) (hUV₂ : U.1 ≤ V₂) (hUV₁₂ : U.1 ≤ V₁₂)
+      (U : X.affineOpens) (hUV₁ : U.val ≤ V₁) (hUV₂ : U.val ≤ V₂) (hUV₁₂ : U.val ≤ V₁₂)
       (c : Γ(X, U)),
-      x ∈ U.1 ∧ IsUnit c ∧
+      x ∈ U.val ∧ IsUnit c ∧
       ∀ (s₁ : Γ(L₁.obj, ⊤)) (s₂ : Γ(L₂.obj, ⊤)),
         Scheme.Modules.trivializationCoordinate (L₁.tensorProduct L₂).obj t₁₂ (homOfLE hUV₁₂)
-          ((L₁.tensorProduct L₂).obj.presheaf.map U.1.leTop.op (tmulSection L₁ L₂ ⊤ s₁ s₂)) =
+          ((L₁.tensorProduct L₂).obj.presheaf.map U.val.leTop.op (tmulSection L₁ L₂ ⊤ s₁ s₂)) =
           Scheme.Modules.trivializationCoordinate L₁.obj t₁ (homOfLE hUV₁)
-            (L₁.obj.presheaf.map U.1.leTop.op s₁) *
+            (L₁.obj.presheaf.map U.val.leTop.op s₁) *
           Scheme.Modules.trivializationCoordinate L₂.obj t₂ (homOfLE hUV₂)
-            (L₂.obj.presheaf.map U.1.leTop.op s₂) * c := by
+            (L₂.obj.presheaf.map U.val.leTop.op s₂) * c := by
   obtain ⟨V₁, t₁, hx₁⟩ := Scheme.Modules.exists_mem_trivialization L₁.obj x
   obtain ⟨V₂, t₂, hx₂⟩ := Scheme.Modules.exists_mem_trivialization L₂.obj x
   obtain ⟨V₁₂, t₁₂, hx₁₂⟩ :=
@@ -344,7 +346,7 @@ theorem zeroLocusIdealSheaf_tmulSection (L₁ L₂ : InvertibleSheaf X) (s₁ : 
     (s₂ : Γ(L₂.obj, ⊤)) :
     (L₁.tensorProduct L₂).zeroLocusIdealSheaf (tmulSection L₁ L₂ ⊤ s₁ s₂) =
       L₁.zeroLocusIdealSheaf s₁ * L₂.zeroLocusIdealSheaf s₂ := by
-  have hchart (x : X) : ∃ U : X.affineOpens, x ∈ U.1 ∧
+  have hchart (x : X) : ∃ U : X.affineOpens, x ∈ U.val ∧
       ((L₁.tensorProduct L₂).zeroLocusIdealSheaf (tmulSection L₁ L₂ ⊤ s₁ s₂)).ideal U =
         (L₁.zeroLocusIdealSheaf s₁ * L₂.zeroLocusIdealSheaf s₂).ideal U := by
     obtain ⟨V₁, V₂, V₁₂, t₁, t₂, t₁₂, U, hUV₁, hUV₂, hUV₁₂, c, hxU, hc, hcoord⟩ :=
@@ -490,16 +492,18 @@ theorem zeroLocusIdealSheaf_trivialSpecSection {R : Type u} [CommRing R] (r : R)
       _root_.SheafOfModules.isIso_evaluation_dual_of_isInvertible (R := Y.sheaf) M0
     have : IsIso ((ihom.ev U0.obj).app (𝟙_ Y.Modules)) := this
     exact IsIso.comp_isIso
-  rw [Scheme.Modules.Hom.imageIdealSheaf_comp_of_isIso ((𝟙_ Y.Modules).globalSectionsSmul g)]
+  rw [← asIso_hom (f := U0.dualEvaluationHom oneSec),
+    Scheme.Modules.Hom.imageIdealSheaf_comp_iso ((𝟙_ Y.Modules).globalSectionsSmul g)
+      (asIso (U0.dualEvaluationHom oneSec))]
   ext U s
   rw [Scheme.Modules.Hom.imageIdealSheaf_ideal, Scheme.Modules.Hom.mem_imageIdeal,
     Scheme.IdealSheafData.ofIdealTop_ideal, Ideal.map_map, Ideal.map_span, Set.image_singleton,
     Ideal.mem_span_singleton]
-  have happ (q : Γ(𝟙_ Y.Modules, U.1)) :
-      ((𝟙_ Y.Modules).globalSectionsSmul g).app U.1 q =
-        Y.presheaf.map U.1.leTop.op g * (show Γ(Y, U.1) from q) := by
+  have happ (q : Γ(𝟙_ Y.Modules, U.val)) :
+      ((𝟙_ Y.Modules).globalSectionsSmul g).app U.val q =
+        Y.presheaf.map U.val.leTop.op g * (show Γ(Y, U.val) from q) := by
     rw [Scheme.Modules.globalSectionsSmul_app, Scheme.Modules.smul_apply]
-    exact Scheme.Modules.unit_smul_eq_mul Y U.1 _ q
+    exact Scheme.Modules.unit_smul_eq_mul Y U.val _ q
   exact ⟨fun ⟨q, hq⟩ ↦ ⟨q, hq.symm.trans (happ q)⟩,
     fun ⟨q, hq⟩ ↦ ⟨q, (happ q).trans hq.symm⟩⟩
 

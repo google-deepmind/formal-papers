@@ -25,6 +25,11 @@ projector model of real projective space (`TauCeti.projectorLocus`).
   unitSphereLocus n` sending `OnePoint.infty` to `northPoleVec n`.
 * `TauCeti.isSemialgebraic_tfae_stereoNorthInv`, `TauCeti.sphereOuterProd`: global semialgebraicity
   criterion at $e_0$ and $2$-to-$1$ outer-product map onto `TauCeti.projectorLocus`.
+
+## References
+
+* Lalla Btissam Drissi, El Hassan Saidi, Mosto Bousmina, Omar Fassi-Fehri, *Magnetic Skyrmions:
+  Theory and Applications*, arXiv:2207.02892 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -599,7 +604,7 @@ private def mkSphereChart {n : ℕ} (pole : Fin (n + 1) → ℝ) (hpole : pole �
     (hright : ∀ w, fwd (inv w) = w)
     (hfwd : ContinuousOn fwd {u | u ≠ pole ∧ u ∈ unitSphereLocus n}) (hinv : Continuous inv) :
     OpenPartialHomeomorph (unitSphereLocus n) (Fin n → ℝ) where
-  toFun x := fwd x.1
+  toFun x := fwd x.val
   invFun w := ⟨inv w, hmem w⟩
   source := {⟨pole, hpole⟩}ᶜ
   target := univ
@@ -607,13 +612,13 @@ private def mkSphereChart {n : ℕ} (pole : Fin (n + 1) → ℝ) (hpole : pole �
   map_target' w _ := by simp only [mem_compl_iff, mem_singleton_iff, Subtype.ext_iff]; exact hne w
   left_inv' x hx := by
     simp only [mem_compl_iff, mem_singleton_iff, Subtype.ext_iff] at hx
-    exact Subtype.ext (hleft x.2 hx)
+    exact Subtype.ext (hleft x.property hx)
   right_inv' w _ := hright w
   open_source := isOpen_compl_singleton
   open_target := isOpen_univ
   continuousOn_toFun :=
-    hfwd.comp continuous_subtype_val.continuousOn fun x hx ↦
-      ⟨by simpa [Subtype.ext_iff] using hx, x.2⟩
+    hfwd.comp continuous_subtypeVal.continuousOn fun x hx ↦
+      ⟨by simpa [Subtype.ext_iff] using hx, x.property⟩
   continuousOn_invFun := hinv.subtype_mk _ |>.continuousOn
 
 private lemma isOpenEmbedding_and_range_of_sphereChart {n : ℕ} {pole : Fin (n + 1) → ℝ}
@@ -626,7 +631,7 @@ private lemma isOpenEmbedding_and_range_of_sphereChart {n : ℕ} {pole : Fin (n 
     (hinv : ∀ w i, IsNashAt (fun y ↦ inv y i) w) :
     IsOpenEmbedding (fun w : Fin n → ℝ ↦ (⟨inv w, hmem w⟩ : unitSphereLocus n)) ∧
       range (fun w : Fin n → ℝ ↦ (⟨inv w, hmem w⟩ : unitSphereLocus n)) =
-        {x : unitSphereLocus n | x.1 ≠ pole} := by
+        {x : unitSphereLocus n | x.val ≠ pole} := by
   let e := mkSphereChart pole hpole fwd inv hmem hne hleft hright
     (continuousOn_pi.2 fun j _ hu ↦ (hfwd hu.2 hu.1 j).analyticAt.continuousAt.continuousWithinAt)
     (continuous_pi fun i ↦ continuous_iff_continuousAt.2 fun w ↦ (hinv w i).analyticAt.continuousAt)
@@ -640,7 +645,7 @@ private lemma stereoNorthChart_openEmbedding_and_range (n : ℕ) :
       (⟨stereoNorthInv n w, stereoNorthInv_mem_unitSphereLocus n w⟩ : unitSphereLocus n)) ∧
       range (fun w : Fin n → ℝ ↦
         (⟨stereoNorthInv n w, stereoNorthInv_mem_unitSphereLocus n w⟩ : unitSphereLocus n)) =
-        {x : unitSphereLocus n | x.1 ≠ northPoleVec n} :=
+        {x : unitSphereLocus n | x.val ≠ northPoleVec n} :=
   isOpenEmbedding_and_range_of_sphereChart (northPoleVec_mem_unitSphereLocus n)
     (stereoNorthInv_mem_unitSphereLocus n) (stereoNorthInv_ne_northPoleVec n)
     stereoNorthInv_stereoNorthFwd (stereoNorthFwd_stereoNorthInv n)
@@ -653,7 +658,7 @@ private lemma stereoSouthChart_openEmbedding_and_range (n : ℕ) :
       (⟨stereoSouthInv n w, stereoSouthInv_mem_unitSphereLocus n w⟩ : unitSphereLocus n)) ∧
       range (fun w : Fin n → ℝ ↦
         (⟨stereoSouthInv n w, stereoSouthInv_mem_unitSphereLocus n w⟩ : unitSphereLocus n)) =
-        {x : unitSphereLocus n | x.1 ≠ -northPoleVec n} :=
+        {x : unitSphereLocus n | x.val ≠ -northPoleVec n} :=
   isOpenEmbedding_and_range_of_sphereChart (neg_northPoleVec_mem_unitSphereLocus n)
     (stereoSouthInv_mem_unitSphereLocus n) (stereoSouthInv_ne_neg_northPoleVec n)
     stereoSouthInv_stereoSouthFwd (stereoSouthFwd_stereoSouthInv n)
@@ -671,7 +676,7 @@ theorem isOpenEmbedding_stereoNorthInv_unitSphereLocus (n : ℕ) :
 theorem range_stereoNorthInv_unitSphereLocus (n : ℕ) :
     range (fun w : Fin n → ℝ ↦
       (⟨stereoNorthInv n w, stereoNorthInv_mem_unitSphereLocus n w⟩ : unitSphereLocus n)) =
-      {x : unitSphereLocus n | x.1 ≠ northPoleVec n} :=
+      {x : unitSphereLocus n | x.val ≠ northPoleVec n} :=
   (stereoNorthChart_openEmbedding_and_range n).2
 
 /-- `stereoSouthInv n` is an open topological embedding $\mathbb{R}^n \to \mathbb{S}^n$. -/
@@ -684,7 +689,7 @@ theorem isOpenEmbedding_stereoSouthInv_unitSphereLocus (n : ℕ) :
 theorem range_stereoSouthInv_unitSphereLocus (n : ℕ) :
     range (fun w : Fin n → ℝ ↦
       (⟨stereoSouthInv n w, stereoSouthInv_mem_unitSphereLocus n w⟩ : unitSphereLocus n)) =
-      {x : unitSphereLocus n | x.1 ≠ -northPoleVec n} :=
+      {x : unitSphereLocus n | x.val ≠ -northPoleVec n} :=
   (stereoSouthChart_openEmbedding_and_range n).2
 
 /-- Homeomorphism `OnePoint (Fin n → ℝ) ≃ₜ unitSphereLocus n` sending `∞ ↦ northPoleVec n`. -/

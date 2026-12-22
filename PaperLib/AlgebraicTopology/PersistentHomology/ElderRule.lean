@@ -144,8 +144,9 @@ theorem restrict_def (F : FiniteFiltration R M m) (W : Submodule R M) :
   have hfin (k : Fin (m + 1)) :
       Module.finrank R (F.restrict (⊤ : Submodule R M) k) = Module.finrank R (F k) :=
     LinearEquiv.finrank_eq
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-        invFun := fun y ↦ ⟨⟨y.1, Submodule.mem_top⟩, y.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' :=
+        fun _ _ ↦ rfl
+        invFun := fun y ↦ ⟨⟨y.val, Submodule.mem_top⟩, y.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [stepMultiplicity_def, stepMultiplicity_def, hfin, hfin]
 
@@ -265,7 +266,7 @@ private theorem finrank_apply_eq_restrict_add_quotient (F : FiniteFiltration K Z
       Module.finrank K (F.restrict W k) + Module.finrank K (F.quotient W k) := by
   let f : F k →ₗ[K] Z ⧸ W := W.mkQ.comp (F k).subtype
   have hrf : LinearMap.range f = F.quotient W k := by
-    ext q; simp [f, quotient_apply, LinearMap.mem_range, Submodule.mem_map]
+    ext q; simp [f, quotient_apply, Submodule.mem_map]
   have hsub : (LinearMap.ker f).map (F k).subtype = (F.restrict W k).map W.subtype := by
     ext x; simp [f, restrict_apply, LinearMap.mem_ker, Submodule.Quotient.mk_eq_zero, and_comm]
   have hk : Module.finrank K (LinearMap.ker f) = Module.finrank K (F.restrict W k) := by
@@ -335,10 +336,10 @@ division ring $K$ split additively: $\mu_{F_1 \times F_2}(i) = \mu_{F_1}(i) + \m
   have hfin (k : Fin (m + 1)) :
       Module.finrank K (F₁.prod F₂ k) = Module.finrank K (F₁ k) + Module.finrank K (F₂ k) := by
     let e : (F₁.prod F₂ k) ≃ₗ[K] (F₁ k × F₂ k) :=
-      { toFun := fun x ↦ (⟨x.1.1, (Submodule.mem_prod.mp x.2).1⟩,
-          ⟨x.1.2, (Submodule.mem_prod.mp x.2).2⟩)
+      { toFun := fun x ↦ (⟨x.val.1, (Submodule.mem_prod.mp x.property).1⟩,
+          ⟨x.val.2, (Submodule.mem_prod.mp x.property).2⟩)
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-        invFun := fun y ↦ ⟨(y.1.1, y.2.1), Submodule.mem_prod.mpr ⟨y.1.2, y.2.2⟩⟩
+        invFun := fun y ↦ ⟨(y.1.val, y.2.val), Submodule.mem_prod.mpr ⟨y.1.property, y.2.property⟩⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     rw [e.finrank_eq, Module.finrank_prod]
   have h1 := hfin i.succ
@@ -973,13 +974,13 @@ private theorem finrank_ker_proj_ratPlane (i : Fin 2) :
     Module.finrank ℚ (LinearMap.ker (LinearMap.proj (R := ℚ) (φ := fun _ : Fin 2 ↦ ℚ) i)) = 1 := by
   revert i; refine Fin.forall_fin_two.mpr ⟨?_, ?_⟩
   · let e : LinearMap.ker (LinearMap.proj (R := ℚ) (φ := fun _ : Fin 2 ↦ ℚ) 0) ≃ₗ[ℚ] ℚ :=
-      { toFun := fun x ↦ x.1 1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
+      { toFun := fun x ↦ x.val 1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
         invFun := fun q ↦ ⟨![0, q], rfl⟩
         left_inv := fun ⟨_, hv⟩ ↦ Subtype.ext (funext (Fin.forall_fin_two.mpr ⟨hv.symm, rfl⟩))
         right_inv := fun _ ↦ rfl }
     rw [e.finrank_eq, Module.finrank_self]
   · let e : LinearMap.ker (LinearMap.proj (R := ℚ) (φ := fun _ : Fin 2 ↦ ℚ) 1) ≃ₗ[ℚ] ℚ :=
-      { toFun := fun x ↦ x.1 0, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
+      { toFun := fun x ↦ x.val 0, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
         invFun := fun q ↦ ⟨![q, 0], rfl⟩
         left_inv := fun ⟨_, hv⟩ ↦ Subtype.ext (funext (Fin.forall_fin_two.mpr ⟨rfl, hv.symm⟩))
         right_inv := fun _ ↦ rfl }

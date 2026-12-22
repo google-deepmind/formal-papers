@@ -77,6 +77,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `doi:10.1007/978-1-84628-970-5`.
 * V. Chvátal and E. Szemerédi, *Short cycles in directed graphs*, J. Combin. Theory Ser. B **35**
   (1983), no. 3, 323–327, `doi:10.1016/0095-8956(83)90059-x`.
+* Hong-Jun Ge, Zixiang Xu, *The sharp asymptotic density of zero-sum-free spherical sets*,
+  arXiv:2607.05099 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -274,12 +276,12 @@ private lemma arcCount_le_induce_compl_pair_add [DecidableEq V] {D : Digraph V}
         exact mem_filter.mpr ⟨mem_univ _, induce_adj.mpr hpA⟩)
       (fun _ _ _ _ h ↦ Prod.ext (congrArg Subtype.val (Prod.mk.inj h).1)
         (congrArg Subtype.val (Prod.mk.inj h).2))
-      (fun q hq ↦ ⟨(q.1.1, q.2.1), mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _,
-        induce_adj.mp (mem_filter.mp hq).2⟩, q.1.2, q.2.2⟩,
+      (fun q hq ↦ ⟨(q.1.val, q.2.val), mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _,
+        induce_adj.mp (mem_filter.mp hq).2⟩, q.1.property, q.2.property⟩,
         Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)⟩)
   -- Step 2: Cover `Ainc` by `{(u, v), (v, u)}` and two `R`-indexed maps excluding cyclic triangles.
-  let f₁ : R → V × V := fun w ↦ if D.Adj u w.1 then (u, w.1) else (w.1, v)
-  let f₂ : R → V × V := fun w ↦ if D.Adj v w.1 then (v, w.1) else (w.1, u)
+  let f₁ : R → V × V := fun w ↦ if D.Adj u w.val then (u, w.val) else (w.val, v)
+  let f₂ : R → V × V := fun w ↦ if D.Adj v w.val then (v, w.val) else (w.val, u)
   have hinc_sub : Ainc ⊆ ({(u, v), (v, u)} : Finset (V × V)) ∪
       (Finset.univ.image f₁ ∪ Finset.univ.image f₂) := by
     rintro ⟨a, b⟩ hp
@@ -413,16 +415,16 @@ section Sharpness
 `{u | u.1 < n / 2}` of size `n / 2` and `{u | ¬ u.1 < n / 2}` of size `n - n / 2` and placing
 directed arcs in both directions between the two parts. -/
 @[expose] def balancedBidirectedBipartite (n : ℕ) : Digraph (Fin n) where
-  Adj u v := u.1 < n / 2 ↔ ¬ v.1 < n / 2
+  Adj u v := u.val < n / 2 ↔ ¬ v.val < n / 2
 
 /-- Definitional unfolding of `Digraph.balancedBidirectedBipartite`. -/
 lemma balancedBidirectedBipartite_def (n : ℕ) :
-    balancedBidirectedBipartite n = ⟨fun u v ↦ u.1 < n / 2 ↔ ¬ v.1 < n / 2⟩ := rfl
+    balancedBidirectedBipartite n = ⟨fun u v ↦ u.val < n / 2 ↔ ¬ v.val < n / 2⟩ := rfl
 
 /-- Adjacency in `balancedBidirectedBipartite n` holds iff one endpoint lies below `n / 2` and the
 other lies at or above `n / 2`. -/
 @[simp, grind =] theorem balancedBidirectedBipartite_adj {n : ℕ} (u v : Fin n) :
-    (balancedBidirectedBipartite n).Adj u v ↔ (u.1 < n / 2 ↔ ¬ v.1 < n / 2) := .rfl
+    (balancedBidirectedBipartite n).Adj u v ↔ (u.val < n / 2 ↔ ¬ v.val < n / 2) := .rfl
 
 /-- `balancedBidirectedBipartite n` is loopless for every `n : ℕ`. -/
 theorem isLoopless_balancedBidirectedBipartite (n : ℕ) :
@@ -445,21 +447,21 @@ theorem isDirectedTriangleFree_balancedBidirectedBipartite (n : ℕ) :
   tauto
 
 private lemma card_filter_lt_half (n : ℕ) :
-    #{u : Fin n | u.1 < n / 2} = n / 2 := by
+    #{u : Fin n | u.val < n / 2} = n / 2 := by
   refine (Finset.card_bij
-    (fun (i : Fin (n / 2)) _ ↦ (⟨i.1, lt_of_lt_of_le i.2 (Nat.div_le_self n 2)⟩ : Fin n))
-    (fun i _ ↦ mem_filter.mpr ⟨mem_univ _, i.2⟩)
+    (fun (i : Fin (n / 2)) _ ↦ (⟨i.val, lt_of_lt_of_le i.isLt (Nat.div_le_self n 2)⟩ : Fin n))
+    (fun i _ ↦ mem_filter.mpr ⟨mem_univ _, i.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.ext (congrArg (Fin.val : Fin n → ℕ) h))
-    (fun u hu ↦ ⟨⟨u.1, (mem_filter.mp hu).2⟩, mem_univ _, rfl⟩)).symm.trans ?_
+    (fun u hu ↦ ⟨⟨u.val, (mem_filter.mp hu).2⟩, mem_univ _, rfl⟩)).symm.trans ?_
   simp
 
 private lemma card_filter_not_lt_half (n : ℕ) :
-    #{u : Fin n | ¬ u.1 < n / 2} = n - n / 2 := by
-  have hunion := Finset.filter_union_filter_not_eq (p := fun u : Fin n ↦ u.1 < n / 2) Finset.univ
-  have hdisj : Disjoint (Finset.univ.filter fun u : Fin n ↦ u.1 < n / 2)
-      (Finset.univ.filter fun u : Fin n ↦ ¬ u.1 < n / 2) :=
+    #{u : Fin n | ¬ u.val < n / 2} = n - n / 2 := by
+  have hunion := Finset.filter_union_filter_not_eq (p := fun u : Fin n ↦ u.val < n / 2) Finset.univ
+  have hdisj : Disjoint (Finset.univ.filter fun u : Fin n ↦ u.val < n / 2)
+      (Finset.univ.filter fun u : Fin n ↦ ¬ u.val < n / 2) :=
     Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1
-  have hcard : #{u : Fin n | u.1 < n / 2} + #{u : Fin n | ¬ u.1 < n / 2} = n := by
+  have hcard : #{u : Fin n | u.val < n / 2} + #{u : Fin n | ¬ u.val < n / 2} = n := by
     rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ, Fintype.card_fin]
   have hleft := card_filter_lt_half n
   omega
@@ -486,11 +488,11 @@ theorem arcCount_balancedBidirectedBipartite (n : ℕ) :
     (balancedBidirectedBipartite n).arcCount = n ^ 2 / 2 := by
   classical
   rw [← sum_outDegree_eq_arcCount]
-  let A : Finset (Fin n) := Finset.univ.filter fun u ↦ u.1 < n / 2
-  let B : Finset (Fin n) := Finset.univ.filter fun u ↦ ¬ u.1 < n / 2
+  let A : Finset (Fin n) := Finset.univ.filter fun u ↦ u.val < n / 2
+  let B : Finset (Fin n) := Finset.univ.filter fun u ↦ ¬ u.val < n / 2
   have houtA : ∀ u ∈ A, (balancedBidirectedBipartite n).outDegree u = n - n / 2 := by
     intro u hu
-    have hu' : u.1 < n / 2 := (mem_filter.mp hu).2
+    have hu' : u.val < n / 2 := (mem_filter.mp hu).2
     rw [outDegree_eq_card_filter]
     have hset :
         (Finset.univ.filter fun v : Fin n ↦ (balancedBidirectedBipartite n).Adj u v) = B := by
@@ -498,7 +500,7 @@ theorem arcCount_balancedBidirectedBipartite (n : ℕ) :
     rw [hset]; exact card_filter_not_lt_half n
   have houtB : ∀ u ∈ B, (balancedBidirectedBipartite n).outDegree u = n / 2 := by
     intro u hu
-    have hu' : ¬ u.1 < n / 2 := (mem_filter.mp hu).2
+    have hu' : ¬ u.val < n / 2 := (mem_filter.mp hu).2
     rw [outDegree_eq_card_filter]
     have hset :
         (Finset.univ.filter fun v : Fin n ↦ (balancedBidirectedBipartite n).Adj u v) = A := by

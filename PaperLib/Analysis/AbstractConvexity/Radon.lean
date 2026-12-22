@@ -56,6 +56,11 @@ closure spaces `Convex.ClosureSpace X` (following van de Vel, *Theory of Convex 
   `Convex.ClosureSpace.radonNumber_one`.
 - `Convex.ClosureSpace.radonNumber_ofModule_real_two`,
   `Convex.ClosureSpace.radonNumber_discrete_fin`.
+
+## References
+
+* Boris Bukh, *Radon partitions in convexity spaces*, arXiv:1009.2384 (2010) (source licensed
+  under CC-PDDC).
 -/
 
 public section
@@ -177,7 +182,7 @@ theorem HasRadonPartition.mono_left {C : ClosureSpace X} {k₁ k₂ : ℕ} (hk�
     (h : k₁ ≤ k₂) {P : Set X} (hP : C.HasRadonPartition k₂ P) :
     C.HasRadonPartition k₁ P := by
   obtain ⟨parts, hdisj, hunion, hinter⟩ := hP
-  let f : Fin k₂ → Fin k₁ := fun j ↦ ⟨min j.1 (k₁ - 1), by omega⟩
+  let f : Fin k₂ → Fin k₁ := fun j ↦ ⟨min j.val (k₁ - 1), by omega⟩
   let parts' : Fin k₁ → Set X := fun i ↦ ⋃ (j : Fin k₂) (_ : f j = i), parts j
   refine ⟨parts', ?_, ?_, ?_⟩
   · intro i₁ i₂ hii
@@ -195,7 +200,7 @@ theorem HasRadonPartition.mono_left {C : ClosureSpace X} {k₁ k₂ : ℕ} (hk�
     exact ⟨fun ⟨_, j, _, hxj⟩ ↦ ⟨j, hxj⟩, fun ⟨j, hxj⟩ ↦ ⟨f j, j, rfl, hxj⟩⟩
   · obtain ⟨x, hx⟩ := hinter
     refine ⟨x, Set.mem_iInter.mpr fun i ↦ ?_⟩
-    let j : Fin k₂ := ⟨i.1, by omega⟩
+    let j : Fin k₂ := ⟨i.val, by omega⟩
     have hfj : f j = i := Fin.ext (by simp [f, j]; omega)
     have hsub : parts j ⊆ parts' i := fun y hy ↦
       Set.mem_iUnion.mpr ⟨j, Set.mem_iUnion.mpr ⟨hfj, hy⟩⟩
@@ -444,7 +449,7 @@ theorem radonNumber_one : C.radonNumber 1 = 1 := by
   rw [show (1 : ℕ∞) = ((1 : ℕ) : ℕ∞) from rfl, C.radonNumber_le_iff]
   intro P hP
   have hPne : P.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     rintro rfl
     rw [Set.encard_empty] at hP
     exact absurd hP (by decide)

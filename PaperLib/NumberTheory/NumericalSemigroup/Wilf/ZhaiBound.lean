@@ -45,6 +45,11 @@ sporadic-density lower bounds.
   `AddSubmonoid.zhai_equality_closure_two_three`,
   `AddSubmonoid.zhai_strict_closure_three_four_five`: boundary and sharpness witnesses at `⊤`,
   `⟨2, 3⟩` (equality), and `⟨3, 4, 5⟩` (strict inequality).
+
+## References
+
+* Michael Hellus, Anton Rechenauer, Rolf Waldi, *A lower bound for the Wilf density, deduced
+  from a result of Zhai*, arXiv:2107.06752 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,11 +89,11 @@ private lemma selmer_frobenius_eq_sSup_sub {S : AddSubmonoid ℕ} (hS : S.IsNume
 
 private noncomputable def selmerGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
-    S.numericalGaps ≃ Σ w : (hS.finite_aperySet (n := d)).toFinset, Fin (w.1 / d) := by
+    S.numericalGaps ≃ Σ w : (hS.finite_aperySet (n := d)).toFinset, Fin (w.val / d) := by
   classical
   let w_of : ℕ → ℕ := fun g ↦ (hS.aperySetEquivFin hd hd_pos).symm ⟨g % d, Nat.mod_lt g hd_pos⟩
   have hw_mem : ∀ g, w_of g ∈ S.aperySet d := fun g ↦
-    ((hS.aperySetEquivFin hd hd_pos).symm ⟨g % d, Nat.mod_lt g hd_pos⟩).2
+    ((hS.aperySetEquivFin hd hd_pos).symm ⟨g % d, Nat.mod_lt g hd_pos⟩).property
   have hw_mod : ∀ g, w_of g ≡ g [MOD d] := fun g ↦ by
     obtain ⟨w, ⟨hw_ap, hw_m⟩, _⟩ := existsUnique_aperySet_mem_modEq hS hd hd_pos (g % d)
     have hmem : (⟨g % d, Nat.mod_lt g hd_pos⟩ : Fin d) =
@@ -118,27 +123,28 @@ private noncomputable def selmerGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumeri
     · rw [show w_of g = g + d * k by omega, Nat.add_mul_div_left g k hd_pos]; omega
   refine
     { toFun := fun g ↦
-        ⟨⟨w_of g.1, (hS.finite_aperySet (n := d)).mem_toFinset.mpr (hw_mem g.1)⟩,
-          ⟨g.1 / d, hdiv_lt g.1 g.2⟩⟩
-      invFun := fun p ↦ ⟨p.2.1 * d + p.1.1 % d, by
+        ⟨⟨w_of g.val, (hS.finite_aperySet (n := d)).mem_toFinset.mpr (hw_mem g.val)⟩,
+          ⟨g.val / d, hdiv_lt g.val g.property⟩⟩
+      invFun := fun p ↦ ⟨p.2.val * d + p.1.val % d, by
         rw [mem_numericalGaps]
         intro hmem
-        have hw_ap : p.1.1 ∈ S.aperySet d := (hS.finite_aperySet (n := d)).mem_toFinset.mp p.1.2
+        have hw_ap : p.1.val ∈ S.aperySet d := (hS.finite_aperySet (n :=
+            d)).mem_toFinset.mp p.1.property
         have hleast := (mem_aperySet_iff_isLeast hd hd_pos).mp hw_ap
-        have hmod : p.2.1 * d + p.1.1 % d ≡ p.1.1 [MOD d] := by simp [Nat.ModEq, Nat.add_mod]
-        have hle : p.1.1 ≤ p.2.1 * d + p.1.1 % d := hleast.2 ⟨hmem, hmod⟩
-        have hde : p.1.1 = (p.1.1 / d) * d + p.1.1 % d := by
-          rw [mul_comm]; exact (Nat.div_add_mod p.1.1 d).symm
-        have hlt_q : p.2.1 < p.1.1 / d := p.2.2
-        have hmul : (p.2.1 + 1) * d ≤ (p.1.1 / d) * d := Nat.mul_le_mul_right d hlt_q
+        have hmod : p.2.val * d + p.1.val % d ≡ p.1.val [MOD d] := by simp [Nat.ModEq, Nat.add_mod]
+        have hle : p.1.val ≤ p.2.val * d + p.1.val % d := hleast.2 ⟨hmem, hmod⟩
+        have hde : p.1.val = (p.1.val / d) * d + p.1.val % d := by
+          rw [mul_comm]; exact (Nat.div_add_mod p.1.val d).symm
+        have hlt_q : p.2.val < p.1.val / d := p.2.isLt
+        have hmul : (p.2.val + 1) * d ≤ (p.1.val / d) * d := Nat.mul_le_mul_right d hlt_q
         rw [add_mul, one_mul] at hmul
         omega⟩
       left_inv := fun g ↦ by
         ext
         dsimp only
-        have hmod : g.1 % d = w_of g.1 % d := (hw_mod g.1).symm
+        have hmod : g.val % d = w_of g.val % d := (hw_mod g.val).symm
         rw [← hmod, mul_comm]
-        exact Nat.div_add_mod g.1 d
+        exact Nat.div_add_mod g.val d
       right_inv := fun ⟨⟨w, hw⟩, ⟨q, hq⟩⟩ ↦ by
         have hw_ap : w ∈ S.aperySet d := (hS.finite_aperySet (n := d)).mem_toFinset.mp hw
         have hmod : (q * d + w % d) % d = w % d := by simp [Nat.add_mod]
@@ -177,9 +183,9 @@ private lemma selmer_two_mul_genus_add {S : AddSubmonoid ℕ} (hS : S.IsNumerica
         (hS.aperySetEquivFin hd hd_pos)
     have hsort :
         ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w % d =
-          ∑ w : (hS.finite_aperySet (n := d)).toFinset, w.1 % d :=
+          ∑ w : (hS.finite_aperySet (n := d)).toFinset, w.val % d :=
       (Finset.sum_coe_sort (hS.finite_aperySet (n := d)).toFinset fun w ↦ w % d).symm
-    have hfin : ∑ w : (hS.finite_aperySet (n := d)).toFinset, w.1 % d = ∑ r : Fin d, r.1 := by
+    have hfin : ∑ w : (hS.finite_aperySet (n := d)).toFinset, w.val % d = ∑ r : Fin d, r.val := by
       refine Fintype.sum_equiv eFin _ _ fun x ↦ ?_
       simp [eFin]
     rw [hsort, hfin, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) d,
@@ -201,16 +207,16 @@ private lemma toLex_add_le_iff {d : ℕ} {f g z : Fin d →₀ ℕ} :
   refine ⟨fun ⟨i, hlt_eq, hlt⟩ ↦ ⟨i, fun k hk ↦ ?_, ?_⟩,
     fun ⟨i, hlt_eq, hlt⟩ ↦ ⟨i, fun k hk ↦ ?_, ?_⟩⟩
   · have h : (u + z) k = (v + z) k := hlt_eq k hk
-    rw [Finsupp.add_apply, Finsupp.add_apply] at h
+    rw [add_apply, add_apply] at h
     exact Nat.add_right_cancel h
   · have h : (u + z) i < (v + z) i := hlt
-    rw [Finsupp.add_apply, Finsupp.add_apply] at h
+    rw [add_apply, add_apply] at h
     exact Nat.lt_of_add_lt_add_right h
   · change (u + z) k = (v + z) k
-    rw [Finsupp.add_apply, Finsupp.add_apply, show u k = v k from hlt_eq k hk]
+    rw [add_apply, add_apply, show u k = v k from hlt_eq k hk]
   · change (u + z) i < (v + z) i
     have h : u i < v i := hlt
-    rw [Finsupp.add_apply, Finsupp.add_apply]
+    rw [add_apply, add_apply]
     exact Nat.add_lt_add_right h (z i)
 
 /-- Updating coordinate `i` of `u` (where `u i = 0`) by `t` agrees with adding
@@ -220,14 +226,14 @@ private lemma add_single_eq_of_apply_zero {d : ℕ} {u : Fin d →₀ ℕ} {i : 
     (u + Finsupp.single i t) i = t ∧
       ∀ j : Fin d, j ≠ i → (u + Finsupp.single i t) j = u j := by
   refine ⟨by simp [hu], fun j hj ↦ ?_⟩
-  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hj, add_zero]
+  rw [add_apply, Finsupp.single_eq_of_ne hj, add_zero]
 
 /-- Every `x : Fin d →₀ ℕ` decomposes uniquely into its `i`-erased base `x - single i (x i)` and
 `single i (x i)`. -/
 private lemma erase_coord_add_single {d : ℕ} (x : Fin d →₀ ℕ) (i : Fin d) :
     (x - Finsupp.single i (x i)) + Finsupp.single i (x i) = x := by
   ext j
-  simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+  simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
   split_ifs with h
   · subst h; omega
   · omega
@@ -246,7 +252,7 @@ private lemma mul_sum_weight_le_of_downwardClosed {d : ℕ} (L : Finset (Fin d �
   have hwt_add_single : ∀ (u : Fin d →₀ ℕ) (i : Fin d) (t : ℕ),
       wt (u + Finsupp.single i t) = wt u + t * a i := by
     intro u i t
-    simp only [wt, Finsupp.add_apply, add_mul, Finset.sum_add_distrib]
+    simp only [wt, add_apply, add_mul, Finset.sum_add_distrib]
     congr 1
     rw [Finset.sum_eq_single i]
     · simp
@@ -284,7 +290,7 @@ private lemma mul_sum_weight_le_of_downwardClosed {d : ℕ} (L : Finset (Fin d �
           · exact hu_not ⟨hdown hmem (by intro j; simp), hui0⟩
           · have hle : (u + Finsupp.single i B) i ≤ L.sup (fun x ↦ x i) :=
               Finset.le_sup (f := fun x : Fin d →₀ ℕ ↦ x i) hmem
-            simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hle
+            simp only [add_apply, Finsupp.single_eq_same] at hle
             omega⟩
     have hslice_iff : ∀ u ∈ P_i, ∀ t : ℕ,
         u + Finsupp.single i t ∈ L ↔ t < sliceLen u := by
@@ -299,7 +305,7 @@ private lemma mul_sum_weight_le_of_downwardClosed {d : ℕ} (L : Finset (Fin d �
         by_contra hge
         have hle_t : sliceLen u ≤ t := Nat.not_lt.mp hge
         exact hmin_notL (hdown hmem fun j ↦ by
-          simp only [Finsupp.add_apply, Finsupp.single_apply]
+          simp only [add_apply, Finsupp.single_apply]
           split_ifs <;> omega)
       · intro hlt
         have ht_B : t < B + 1 := by
@@ -338,7 +344,7 @@ private lemma mul_sum_weight_le_of_downwardClosed {d : ℕ} (L : Finset (Fin d �
       by_cases hji : j = i
       · subst hji; omega
       · have h_eq := congrArg (fun f : Fin d →₀ ℕ ↦ f j) h₂
-        rw [Finsupp.add_apply, Finsupp.add_apply, Finsupp.single_eq_of_ne hji,
+        rw [add_apply, add_apply, Finsupp.single_eq_of_ne hji,
           Finsupp.single_eq_of_ne hji, add_zero, add_zero] at h_eq
         exact h_eq.symm
     have hfiber_inj : ∀ u ∈ P_i,
@@ -401,17 +407,17 @@ variable {S : AddSubmonoid ℕ}
 `g : Fin d ≃ G` enumerates the finite set `G`. -/
 private lemma exists_apery_finsupp_rep {m d : ℕ} {G : Finset ℕ} (enumG : Fin d ≃ G)
     (hclos : closure (insert m (G : Set ℕ)) = S) {w : ℕ} (hw : w ∈ S.aperySet m) :
-    ∃ x : Fin d →₀ ℕ, ∑ i : Fin d, x i * (enumG i).1 = w := by
-  suffices ∀ s ∈ S, ∃ q : ℕ, ∃ x : Fin d →₀ ℕ, q * m + ∑ i : Fin d, x i * (enumG i).1 = s by
+    ∃ x : Fin d →₀ ℕ, ∑ i : Fin d, x i * (enumG i).val = w := by
+  suffices ∀ s ∈ S, ∃ q : ℕ, ∃ x : Fin d →₀ ℕ, q * m + ∑ i : Fin d, x i * (enumG i).val = s by
     obtain ⟨q, x, hqx⟩ := this w (aperySet_subset hw)
     rcases eq_or_ne q 0 with rfl | hq
     · exact ⟨x, by simpa using hqx⟩
     · exfalso
-      have hrestS : (q - 1) * m + ∑ i : Fin d, x i * (enumG i).1 ∈ S := by
+      have hrestS : (q - 1) * m + ∑ i : Fin d, x i * (enumG i).val ∈ S := by
         rw [← hclos]
         refine add_mem (by rw [← smul_eq_mul]; exact nsmul_mem (subset_closure (by simp)) _) ?_
         have hsum_mem : ∀ A : Finset (Fin d),
-            ∑ i ∈ A, x i * (enumG i).1 ∈ closure (insert m (G : Set ℕ)) := by
+            ∑ i ∈ A, x i * (enumG i).val ∈ closure (insert m (G : Set ℕ)) := by
           intro A
           classical
           induction A using Finset.induction_on with
@@ -420,7 +426,7 @@ private lemma exists_apery_finsupp_rep {m d : ℕ} {G : Finset ℕ} (enumG : Fin
             rw [Finset.sum_insert hj]
             refine add_mem ?_ ih
             rw [← smul_eq_mul]
-            exact nsmul_mem (subset_closure (Set.mem_insert_of_mem m (enumG j).2)) (x j)
+            exact nsmul_mem (subset_closure (Set.mem_insert_of_mem m (enumG j).property)) (x j)
         exact hsum_mem Finset.univ
       exact (mem_aperySet_iff.mp hw).2 _ hrestS (by
         have hqm : (q - 1) * m + m = q * m := by
@@ -446,7 +452,7 @@ private lemma exists_apery_finsupp_rep {m d : ℕ} {G : Finset ℕ} (enumG : Fin
     obtain ⟨q₁, x₁, rfl⟩ := ih1
     obtain ⟨q₂, x₂, rfl⟩ := ih2
     refine ⟨q₁ + q₂, x₁ + x₂, ?_⟩
-    simp only [Finsupp.add_apply, add_mul, Finset.sum_add_distrib]
+    simp only [add_apply, add_mul, Finset.sum_add_distrib]
     ring
 
 /-- **Zhai's Apéry-sum inequality**: for every numerical semigroup `S` (including `S = ⊤`), with
@@ -484,20 +490,20 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai (hS : S.IsNumericalSemigro
         · subst hzm; simp [hm_gen]
         · simp [Gset, hzm]
       rw [hins, S.closure_minimalGenerators]
-    have ha_pos : ∀ i : Fin d, 1 ≤ (enumG i).1 := by
+    have ha_pos : ∀ i : Fin d, 1 ≤ (enumG i).val := by
       intro i
-      have hi_mem : (enumG i).1 ∈ S.minimalGenerators :=
-        (hfin_G.mem_toFinset.mp (enumG i).2).1
+      have hi_mem : (enumG i).val ∈ S.minimalGenerators :=
+        (hfin_G.mem_toFinset.mp (enumG i).property).1
       exact ((isMinimalGenerator_iff S _).mp ((mem_minimalGenerators_iff S).mp hi_mem)).2.1
-    let wt (x : Fin d →₀ ℕ) : ℕ := ∑ i : Fin d, x i * (enumG i).1
+    let wt (x : Fin d →₀ ℕ) : ℕ := ∑ i : Fin d, x i * (enumG i).val
     have hwt_add : ∀ x y : Fin d →₀ ℕ, wt (x + y) = wt x + wt y := by
       intro x y
-      simp only [wt, Finsupp.add_apply, add_mul, Finset.sum_add_distrib]
+      simp only [wt, add_apply, add_mul, Finset.sum_add_distrib]
     have hwt_mem_S : ∀ x : Fin d →₀ ℕ, wt x ∈ S := by
       intro x
       rw [← hclos]
       have hsum_mem : ∀ A : Finset (Fin d),
-          ∑ i ∈ A, x i * (enumG i).1 ∈ closure (insert m (G : Set ℕ)) := by
+          ∑ i ∈ A, x i * (enumG i).val ∈ closure (insert m (G : Set ℕ)) := by
         intro A
         induction A using Finset.induction_on with
         | empty => simp
@@ -505,7 +511,7 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai (hS : S.IsNumericalSemigro
           rw [Finset.sum_insert hj]
           refine add_mem ?_ ih
           rw [← smul_eq_mul]
-          exact nsmul_mem (subset_closure (Set.mem_insert_of_mem m (enumG j).2)) (x j)
+          exact nsmul_mem (subset_closure (Set.mem_insert_of_mem m (enumG j).property)) (x j)
       exact hsum_mem Finset.univ
     -- Finite fiber R(w) = {x : Fin d →₀ ℕ | wt x = w} via coordinate bound x i ≤ w
     let box (w : ℕ) : Finset (Fin d →₀ ℕ) :=
@@ -515,10 +521,10 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai (hS : S.IsNumericalSemigro
       intro w x hxw
       simp only [box, Finset.mem_map, Fintype.mem_piFinset, Finset.mem_range]
       refine ⟨x, fun i ↦ ?_, by simp⟩
-      have hsingle : x i * (enumG i).1 ≤ wt x :=
-        Finset.single_le_sum (f := fun j ↦ x j * (enumG j).1) (fun _ _ ↦ Nat.zero_le _)
+      have hsingle : x i * (enumG i).val ≤ wt x :=
+        Finset.single_le_sum (f := fun j ↦ x j * (enumG j).val) (fun _ _ ↦ Nat.zero_le _)
           (Finset.mem_univ i)
-      have h1 : x i ≤ x i * (enumG i).1 := Nat.le_mul_of_pos_right _ (ha_pos i)
+      have h1 : x i ≤ x i * (enumG i).val := Nat.le_mul_of_pos_right _ (ha_pos i)
       omega
     let fib (w : ℕ) : Finset (Fin d →₀ ℕ) := (box w).filter fun x ↦ wt x = w
     have hmem_fib_iff : ∀ w x, x ∈ fib w ↔ wt x = w := fun w x ↦
@@ -572,7 +578,7 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai (hS : S.IsNumericalSemigro
       obtain ⟨hw_wt, hw_min⟩ := hminRep_spec w (hfib_ne w hw_ap)
       let z : Fin d →₀ ℕ := minRep w - y
       have hyz : y + z = minRep w := by
-        ext i; simp only [z, Finsupp.add_apply, Finsupp.tsub_apply]
+        ext i; simp only [z, add_apply, Finsupp.tsub_apply]
         exact Nat.add_sub_of_le (hyx i)
       have hy_ap : wt y ∈ S.aperySet m := by
         refine mem_aperySet_iff.mpr ⟨hwt_mem_S y, fun s' hs' heq_s ↦ ?_⟩
@@ -592,7 +598,7 @@ theorem IsNumericalSemigroup.mul_sum_aperySet_le_zhai (hS : S.IsNumericalSemigro
           rwa [hwt_add, hw_wt] at this)
       rw [hy_eq_min]
       exact Finset.mem_image_of_mem minRep ((hS.finite_aperySet (n := m)).mem_toFinset.mpr hy_ap)
-    have hbound := mul_sum_weight_le_of_downwardClosed L hL_down (fun i ↦ (enumG i).1) hL_le_M
+    have hbound := mul_sum_weight_le_of_downwardClosed L hL_down (fun i ↦ (enumG i).val) hL_le_M
     rw [hd_succ, hL_sum, hL_card] at hbound
     exact hbound
 

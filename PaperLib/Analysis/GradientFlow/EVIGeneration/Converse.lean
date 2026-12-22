@@ -8,9 +8,9 @@ public import PaperLib.Analysis.GradientFlow.EVIGeneration.CauchyComparison
 public import TauCeti.Analysis.GradientFlow.EVI.Semigroup
 
 import PaperLib.Analysis.GradientFlow.EVIGeneration.Semigroup
-import TauCeti.Analysis.Convex.EffectiveDomain
-import TauCeti.Analysis.GradientFlow.MinimizingMovement
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Daneri–Savaré Converse and Hilbert Indicator / Double-Well Witnesses

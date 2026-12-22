@@ -29,6 +29,11 @@ establishes the strip decomposition formulas (`QMC.localDiscrepancy_strip_decomp
   the `(t, m - 1, s)`-net property.
 - `QMC.localDiscrepancy_strip_decomp`, `QMC.localDiscrepancy_strip_full_decomp`: exact
   decomposition of `localDiscrepancy` across base-`b` strips along any coordinate `i₀`.
+
+## References
+
+* Vishnupriya Anupindi, Peter Kritzer, *Reduced digital nets*, arXiv:2501.13659 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

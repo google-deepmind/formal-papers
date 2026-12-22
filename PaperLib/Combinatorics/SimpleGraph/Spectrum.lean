@@ -6,9 +6,14 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.RingTheory.Polynomial.Chebyshev
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BoxProd
+public import TauCeti.Combinatorics.SimpleGraph.Charpoly.Sum
 
 /-!
 # Adjacency Characteristic Polynomials, Real Spectra, Box Products, and Path Spectra
@@ -17,6 +22,7 @@ This module develops the algebraic and spectral theory of adjacency characterist
 finite simple graphs, real Hermitian adjacency eigenvalues, Cartesian (box) product adjacency
 matrices, and path-graph Chebyshev/trigonometric spectra on top of
 `Mathlib.Combinatorics.SimpleGraph.AdjMatrix`, `Mathlib.Analysis.Matrix.Spectrum`,
+`TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues`,
 `PaperLib.Algebra.Polynomial.Parity`, `PaperLib.LinearAlgebra.Matrix.BlockDeterminant`, and
 `TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility`.
 
@@ -28,14 +34,14 @@ matrices, and path-graph Chebyshev/trigonometric spectra on top of
   `SimpleGraph.map_det_adjMatrix`, `SimpleGraph.signedAdjCharpoly_map`,
   `SimpleGraph.Iso.signedAdjCharpoly_eq`, `SimpleGraph.leadingCoeff_signedAdjCharpoly`,
   `SimpleGraph.natDegree_signedAdjCharpoly`.
-- **Real Hermitian adjacency spectrum**: `SimpleGraph.isHermitian_adjMatrix_real`,
-  `SimpleGraph.adjEigenvalues`, `SimpleGraph.adjEigenvalues_antitone`,
-  `SimpleGraph.roots_charpoly_adjMatrix_real`, `SimpleGraph.charpoly_adjMatrix_real_eq_prod`,
-  `SimpleGraph.signedAdjCharpoly_real_eq_prod`,
+- **Real Hermitian adjacency spectrum** (extending `SimpleGraph.adjEigenvalues` from
+  `TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues`):
+  `SimpleGraph.isHermitian_adjMatrix_real`, `SimpleGraph.roots_charpoly_adjMatrix_real`,
+  `SimpleGraph.charpoly_adjMatrix_real_eq_prod`, `SimpleGraph.signedAdjCharpoly_real_eq_prod`,
   `SimpleGraph.det_adjMatrix_real_eq_prod_adjEigenvalues`,
   `SimpleGraph.sum_adjEigenvalues_eq_zero`, `SimpleGraph.Iso.adjEigenvalues_eq`.
 - **Cartesian (box) products**: `SimpleGraph.instDecidableRelBoxProdAdj`,
-  `SimpleGraph.adjMatrix_boxProd`, `SimpleGraph.boxProdBlockMatrix`,
+  `SimpleGraph.boxProdBlockMatrix`,
   `SimpleGraph.boxProdBlockMatrix_eq_diagBlockOverride`, `SimpleGraph.comp_boxProdBlockMatrix`,
   `SimpleGraph.det_adjMatrix_boxProd_eq_det_aeval_neg_signedAdjCharpoly`,
   `SimpleGraph.det_adjMatrix_boxProd_comm`, `SimpleGraph.det_adjMatrix_boxProd_real_eq_prod_add`.
@@ -60,13 +66,6 @@ open scoped Polynomial
 namespace SimpleGraph
 
 /-! ### 1. Signed Adjacency Characteristic Polynomial -/
-
-private lemma map_adjMatrix_ringHom {V R S : Type*} [Semiring R] [Semiring S]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (f : R →+* S) :
-    (G.adjMatrix R).map f = G.adjMatrix S := by
-  ext i j
-  simp only [Matrix.map_apply, adjMatrix_apply]
-  split_ifs <;> simp [map_one, map_zero]
 
 section SignedAdjCharpoly
 
@@ -147,7 +146,7 @@ theorem eval_zero_signedAdjCharpoly (G : SimpleGraph V) (R : Type*) [CommRing R]
 theorem map_det_adjMatrix (G : SimpleGraph V) {R S : Type*} [CommRing R] [CommRing S]
     [DecidableRel G.Adj] (f : R →+* S) :
     f (G.adjMatrix R).det = (G.adjMatrix S).det := by
-  rw [RingHom.map_det, RingHom.mapMatrix_apply, map_adjMatrix_ringHom]
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, adjMatrix_map]
 
 /-- Mapping the coefficients of `G.signedAdjCharpoly R` along a ring homomorphism `f : R →+* S`
 yields `G.signedAdjCharpoly S`. -/
@@ -157,7 +156,7 @@ theorem signedAdjCharpoly_map (G : SimpleGraph V) {R S : Type*} [CommRing R] [Co
     (G.signedAdjCharpoly R).map f = G.signedAdjCharpoly S := by
   rw [signedAdjCharpoly_eq_neg_one_pow_mul_charpoly, signedAdjCharpoly_eq_neg_one_pow_mul_charpoly,
     Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_neg, Polynomial.map_one,
-    ← Matrix.charpoly_map, map_adjMatrix_ringHom]
+    ← Matrix.charpoly_map, adjMatrix_map]
 
 /-- Isomorphic finite simple graphs have equal adjacency determinants over every commutative ring
 `R`. -/
@@ -166,14 +165,6 @@ theorem Iso.det_adjMatrix_eq {W : Type*} [Fintype W] [DecidableEq W]
     (e : G ≃g H) (R : Type*) [CommRing R] :
     (G.adjMatrix R).det = (H.adjMatrix R).det := by
   rw [← e.reindex_adjMatrix R, Matrix.det_reindex_self]
-
-/-- Isomorphic finite simple graphs have equal monic adjacency characteristic polynomials over
-every commutative ring `R`. -/
-theorem Iso.charpoly_adjMatrix_eq {W : Type*} [Fintype W] [DecidableEq W]
-    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (e : G ≃g H) (R : Type*) [CommRing R] :
-    (G.adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
-  rw [← e.reindex_adjMatrix R, Matrix.charpoly_reindex]
 
 /-- Isomorphic finite simple graphs have equal signed adjacency characteristic polynomials over
 every commutative ring `R`. -/
@@ -255,41 +246,23 @@ section RealSpectrum
 
 /-- The real adjacency matrix of any simple graph is Hermitian. -/
 theorem isHermitian_adjMatrix_real {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] :
-    (G.adjMatrix ℝ).IsHermitian := by
-  rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial, transpose_adjMatrix]
+    (G.adjMatrix ℝ).IsHermitian :=
+  G.isHermitian_adjMatrix ℝ
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
-
-/-- The real adjacency eigenvalues of a finite simple graph `G`, indexed in nonincreasing order by
-`Fin (Fintype.card V)` via `Matrix.IsHermitian.eigenvalues₀`. -/
-noncomputable def adjEigenvalues (G : SimpleGraph V) [DecidableRel G.Adj] :
-    Fin (Fintype.card V) → ℝ :=
-  G.isHermitian_adjMatrix_real.eigenvalues₀
-
-/-- Definitional expansion of `SimpleGraph.adjEigenvalues`. -/
-theorem adjEigenvalues_def (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.adjEigenvalues = G.isHermitian_adjMatrix_real.eigenvalues₀ := by
-  rfl
-
-/-- The real adjacency eigenvalue tuple `G.adjEigenvalues` is antitone (nonincreasing). -/
-theorem adjEigenvalues_antitone (G : SimpleGraph V) [DecidableRel G.Adj] :
-    Antitone G.adjEigenvalues :=
-  G.isHermitian_adjMatrix_real.eigenvalues₀_antitone
 
 /-- The multiset of real roots of `(G.adjMatrix ℝ).charpoly` coincides with the multiset of entries
 of `G.adjEigenvalues`. -/
 theorem roots_charpoly_adjMatrix_real (G : SimpleGraph V) [DecidableRel G.Adj] :
     ((G.adjMatrix ℝ).charpoly).roots = Multiset.map G.adjEigenvalues Finset.univ.val := by
-  simpa [adjEigenvalues_def] using G.isHermitian_adjMatrix_real.roots_charpoly_eq_eigenvalues₀
+  simpa [adjEigenvalues_def] using (G.isHermitian_adjMatrix ℝ).roots_charpoly_eq_eigenvalues₀
 
 /-- Linear factorization of `(G.adjMatrix ℝ).charpoly` over `ℝ` into its real adjacency
 eigenvalues. -/
 theorem charpoly_adjMatrix_real_eq_prod (G : SimpleGraph V) [DecidableRel G.Adj] :
     (G.adjMatrix ℝ).charpoly =
       ∏ i : Fin (Fintype.card V), (Polynomial.X - Polynomial.C (G.adjEigenvalues i)) := by
-  rw [G.isHermitian_adjMatrix_real.charpoly_eq]
-  exact Fintype.prod_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))).symm
-    _ _ fun _ ↦ rfl
+  simpa [adjEigenvalues_def] using (G.isHermitian_adjMatrix ℝ).charpoly_eq_prod_eigenvalues₀
 
 /-- Signed monic factorization of `G.signedAdjCharpoly ℝ` in terms of `G.adjEigenvalues`. -/
 theorem signedAdjCharpoly_real_eq_neg_one_pow_mul_prod (G : SimpleGraph V) [DecidableRel G.Adj] :
@@ -328,18 +301,12 @@ theorem eval_signedAdjCharpoly_adjEigenvalues (G : SimpleGraph V) [DecidableRel 
 /-- The determinant of `G.adjMatrix ℝ` equals the product of its real adjacency eigenvalues. -/
 theorem det_adjMatrix_real_eq_prod_adjEigenvalues (G : SimpleGraph V) [DecidableRel G.Adj] :
     (G.adjMatrix ℝ).det = ∏ i : Fin (Fintype.card V), G.adjEigenvalues i := by
-  rw [G.isHermitian_adjMatrix_real.det_eq_prod_eigenvalues]
-  exact Fintype.prod_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))).symm
-    _ _ fun _ ↦ rfl
+  simpa [adjEigenvalues_def] using (G.isHermitian_adjMatrix ℝ).det_eq_prod_eigenvalues₀
 
 /-- The sum of the real adjacency eigenvalues of any finite simple graph is `0`. -/
 theorem sum_adjEigenvalues_eq_zero (G : SimpleGraph V) [DecidableRel G.Adj] :
-    ∑ i : Fin (Fintype.card V), G.adjEigenvalues i = 0 := by
-  have hsum : ∑ i : Fin (Fintype.card V), G.adjEigenvalues i =
-      ∑ v : V, G.isHermitian_adjMatrix_real.eigenvalues v :=
-    (Fintype.sum_equiv (Fintype.equivOfCardEq (Fintype.card_fin _)).symm _ _ fun _ ↦ rfl).symm
-  rw [hsum]
-  simpa [G.trace_adjMatrix ℝ] using G.isHermitian_adjMatrix_real.trace_eq_sum_eigenvalues.symm
+    ∑ i : Fin (Fintype.card V), G.adjEigenvalues i = 0 :=
+  G.sum_adjEigenvalues
 
 /-- Isomorphic finite simple graphs are cospectral: their ordered real adjacency eigenvalue tuples
 agree up to `finCongr` along the cardinality equivalence. -/
@@ -370,16 +337,6 @@ instance instDecidableRelBoxProdAdj {V W : Type*} {G : SimpleGraph V} {H : Simpl
     [DecidableEq V] [DecidableEq W] [DecidableRel G.Adj] [DecidableRel H.Adj] :
     DecidableRel (G □ H).Adj :=
   fun x y ↦ inferInstanceAs (Decidable (G.Adj x.1 y.1 ∧ x.2 = y.2 ∨ H.Adj x.2 y.2 ∧ x.1 = y.1))
-
-/-- Over any semiring `R`, the adjacency matrix of the Cartesian (box) product `G □ H` equals the
-Kronecker sum `(G.adjMatrix R).kroneckerSum (H.adjMatrix R) = A(G) ⊗ I + I ⊗ A(H)`. -/
-theorem adjMatrix_boxProd {V W : Type*} [DecidableEq V] [DecidableEq W]
-    (G : SimpleGraph V) (H : SimpleGraph W) (R : Type*) [Semiring R]
-    [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G □ H).adjMatrix R = (G.adjMatrix R).kroneckerSum (H.adjMatrix R) := by
-  ext ⟨u₁, w₁⟩ ⟨u₂, w₂⟩
-  simp only [adjMatrix_apply, boxProd_adj, Matrix.kroneckerSum_apply]
-  by_cases hu : u₁ = u₂ <;> by_cases hw : w₁ = w₂ <;> simp [hu, hw]
 
 section BlockMatrix
 
@@ -462,7 +419,8 @@ theorem det_adjMatrix_boxProd_eq_det_aeval_neg_signedAdjCharpoly {V W : Type*}
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
     ((G □ H).adjMatrix R).det =
       (Polynomial.aeval (-H.adjMatrix R) (G.signedAdjCharpoly R)).det := by
-  rw [adjMatrix_boxProd, Matrix.det_kroneckerSum_eq_det_aeval_neg, signedAdjCharpoly_def]
+  rw [adjMatrix_boxProd, ← Matrix.kroneckerSum_def, Matrix.det_kroneckerSum_eq_det_aeval_neg,
+    signedAdjCharpoly_def]
 
 /-- The adjacency determinant of a Cartesian (box) product is symmetric in its factors. -/
 theorem det_adjMatrix_boxProd_comm {V W : Type*} [Fintype V] [DecidableEq V]
@@ -489,7 +447,8 @@ theorem det_adjMatrix_boxProd_real_eq_prod_add {V W : Type*} [Fintype V] [Decida
         (G.adjEigenvalues i + H.adjEigenvalues j) := by
   let σV : V ≃ Fin (Fintype.card V) := (Fintype.equivOfCardEq (Fintype.card_fin _)).symm
   let σW : W ≃ Fin (Fintype.card W) := (Fintype.equivOfCardEq (Fintype.card_fin _)).symm
-  rw [adjMatrix_boxProd, Matrix.det_kroneckerSum_eq_prod_add _ _ (G.adjEigenvalues ∘ σV)
+  rw [adjMatrix_boxProd,
+    ← Matrix.kroneckerSum_def, Matrix.det_kroneckerSum_eq_prod_add _ _ (G.adjEigenvalues ∘ σV)
     (H.adjEigenvalues ∘ σW)
     (by rw [charpoly_adjMatrix_real_eq_prod]; exact (Equiv.prod_comp σV _).symm)
     (by rw [charpoly_adjMatrix_real_eq_prod]; exact (Equiv.prod_comp σW _).symm)]

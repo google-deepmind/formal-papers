@@ -324,7 +324,7 @@ private lemma mercer_completeness_aux [μ.IsOpenPosMeasure]
           (h_f f).coeFn_toLp (p := 2) (μ := μ) (𝕜 := ℝ),
           h_lim.coeFn_toLp (p := 2) (μ := μ) (𝕜 := ℝ),
           (h_f f - h_lim).coeFn_toLp (p := 2) (μ := μ) (𝕜 := ℝ)] with x hsub hf' hl hfl
-        rw [hsub, Pi.sub_apply, hf', hl, hfl, ContinuousMap.sub_apply]
+        rw [hsub, Pi.sub_apply, hf', hl, hfl, sub_apply]
       rw [hdiff_toLp]
       have hpt (x : X) : |h_f f x - h_lim x| ≤ δ * ((∫ y : X, |φ' j y| ∂μ) + 1) := by
         have hfx_int : h_f f x = ∫ y : X, (∑ i ∈ f, lam i * φ i x * φ i y) * φ' j y ∂μ := by
@@ -371,7 +371,7 @@ private lemma mercer_completeness_aux [μ.IsOpenPosMeasure]
             ∫ x : X, (h_f f x - h_lim x) ^ 2 ∂μ := by
           refine integral_congr_ae ?_
           filter_upwards [(h_f f - h_lim).coeFn_toLp (p := 2) (μ := μ) (𝕜 := ℝ)] with x hx
-          rw [hx, RCLike.inner_apply, RCLike.conj_to_real, ContinuousMap.sub_apply, sq]
+          rw [hx, RCLike.inner_apply, RCLike.conj_to_real, sub_apply, sq]
         rw [hint]
         calc ∫ x : X, (h_f f x - h_lim x) ^ 2 ∂μ
             ≤ ∫ _ : X, (δ * ((∫ y : X, |φ' j y| ∂μ) + 1)) ^ 2 ∂μ :=
@@ -695,7 +695,7 @@ theorem mercer_completeness_of_tsum_eq [μ.IsOpenPosMeasure] {K : C(X × X, ℝ)
       norm_eq_zero.1 (sq_eq_zero_iff.1 hnorm_diff)
     have hdiff_zero : diff = 0 := continuousMap_eq_zero_of_toLp_eq_zero_comp diff hdiff_toLp
     have hy0 := congrArg (fun f : C(X, ℝ) ↦ f y) hdiff_zero
-    simp only [diff, ContinuousMap.coe_mk, ContinuousMap.zero_apply, sub_eq_zero] at hy0
+    simp only [diff, ContinuousMap.coe_mk, zero_apply, sub_eq_zero] at hy0
     rw [hy0]
     exact (hterm'_summ x y).hasSum
   have hunif' : TendstoUniformly
@@ -728,58 +728,58 @@ theorem mercer_completeness_of_tsum_eq [μ.IsOpenPosMeasure] {K : C(X × X, ℝ)
   let fJ : Finset {j : ι' // lam' j = ν} := hfinJ.toFinset.subtype fun j ↦ lam' j = ν
   let fI : Finset {i : ι // lam i = ν} := hfinI.toFinset.subtype fun i ↦ lam i = ν
   have hfJ_mem (j : {j : ι' // lam' j = ν}) : j ∈ fJ := by
-    rw [Finset.mem_subtype, hfinJ.mem_toFinset]; exact j.2
+    rw [Finset.mem_subtype, hfinJ.mem_toFinset]; exact j.property
   have hfI_mem (i : {i : ι // lam i = ν}) : i ∈ fI := by
-    rw [Finset.mem_subtype, hfinI.mem_toFinset]; exact i.2
+    rw [Finset.mem_subtype, hfinI.mem_toFinset]; exact i.property
   let E_ν : Submodule ℝ (Lp ℝ 2 μ) :=
-    Submodule.span ℝ (Set.range fun i : {i : ι // lam i = ν} ↦ u i.1)
+    Submodule.span ℝ (Set.range fun i : {i : ι // lam i = ν} ↦ u i.val)
   let F_ν : Submodule ℝ (Lp ℝ 2 μ) :=
-    Submodule.span ℝ (Set.range fun j : {j : ι' // lam' j = ν} ↦ v j.1)
+    Submodule.span ℝ (Set.range fun j : {j : ι' // lam' j = ν} ↦ v j.val)
   have hEF : E_ν = F_ν := by
     refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
     · rintro _ ⟨i, rfl⟩
-      have hsum_fin : (∑ j ∈ fJ, ⟪u i.1, v j.1⟫_ℝ • v j.1) = u i.1 := by
-        have hhas : HasSum (fun j : ι' ↦ ⟪u i.1, v j⟫_ℝ • v j)
-            (∑ j ∈ fJ, ⟪u i.1, v j.1⟫_ℝ • v j.1) := by
+      have hsum_fin : (∑ j ∈ fJ, ⟪u i.val, v j.val⟫_ℝ • v j.val) = u i.val := by
+        have hhas : HasSum (fun j : ι' ↦ ⟪u i.val, v j⟫_ℝ • v j)
+            (∑ j ∈ fJ, ⟪u i.val, v j.val⟫_ℝ • v j.val) := by
           have hinj : Function.Injective (Subtype.val : {j : ι' // lam' j = ν} → ι') :=
             Subtype.coe_injective
-          rw [← (Function.Injective.hasSum_iff hinj (f := fun j : ι' ↦ ⟪u i.1, v j⟫_ℝ • v j)
+          rw [← (Function.Injective.hasSum_iff hinj (f := fun j : ι' ↦ ⟪u i.val, v j⟫_ℝ • v j)
             (fun j hj ↦ by
               have hne : lam' j ≠ ν := fun h ↦ hj ⟨⟨j, h⟩, rfl⟩
-              have h0 : ⟪u i.1, v j⟫_ℝ = 0 := by
+              have h0 : ⟪u i.val, v j⟫_ℝ = 0 := by
                 by_contra hc
-                exact hne ((hcoeff_eq i.1 j hc).symm.trans i.2)
+                exact hne ((hcoeff_eq i.val j hc).symm.trans i.property)
               rw [h0, zero_smul]))]
           exact hasSum_sum_of_ne_finset_zero fun j hj ↦ False.elim (hj (hfJ_mem j))
-        exact hhas.unique (hu_expand i.1)
+        exact hhas.unique (hu_expand i.val)
       dsimp only
       rw [← hsum_fin]
       exact Submodule.sum_mem F_ν fun j _ ↦
         Submodule.smul_mem F_ν _ (Submodule.subset_span ⟨j, rfl⟩)
     · rintro _ ⟨j, rfl⟩
-      have hsum_fin : (∑ i ∈ fI, ⟪u i.1, v j.1⟫_ℝ • u i.1) = v j.1 := by
-        have hhas : HasSum (fun i : ι ↦ ⟪u i, v j.1⟫_ℝ • u i)
-            (∑ i ∈ fI, ⟪u i.1, v j.1⟫_ℝ • u i.1) := by
+      have hsum_fin : (∑ i ∈ fI, ⟪u i.val, v j.val⟫_ℝ • u i.val) = v j.val := by
+        have hhas : HasSum (fun i : ι ↦ ⟪u i, v j.val⟫_ℝ • u i)
+            (∑ i ∈ fI, ⟪u i.val, v j.val⟫_ℝ • u i.val) := by
           have hinj : Function.Injective (Subtype.val : {i : ι // lam i = ν} → ι) :=
             Subtype.coe_injective
-          rw [← (Function.Injective.hasSum_iff hinj (f := fun i : ι ↦ ⟪u i, v j.1⟫_ℝ • u i)
+          rw [← (Function.Injective.hasSum_iff hinj (f := fun i : ι ↦ ⟪u i, v j.val⟫_ℝ • u i)
             (fun i hi ↦ by
               have hne : lam i ≠ ν := fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
-              have h0 : ⟪u i, v j.1⟫_ℝ = 0 := by
+              have h0 : ⟪u i, v j.val⟫_ℝ = 0 := by
                 by_contra hc
-                exact hne ((hcoeff_eq i j.1 hc).trans j.2)
+                exact hne ((hcoeff_eq i j.val hc).trans j.property)
               rw [h0, zero_smul]))]
           exact hasSum_sum_of_ne_finset_zero fun i hi ↦ False.elim (hi (hfI_mem i))
-        exact hhas.unique (hv_expand j.1)
+        exact hhas.unique (hv_expand j.val)
       dsimp only
       rw [← hsum_fin]
       exact Submodule.sum_mem E_ν fun i _ ↦
         Submodule.smul_mem E_ν _ (Submodule.subset_span ⟨i, rfl⟩)
   let _ : Fintype {j : ι' // lam' j = ν} := ⟨fJ, hfJ_mem⟩
   let _ : Fintype {i : ι // lam i = ν} := ⟨fI, hfI_mem⟩
-  have hu_li : LinearIndependent ℝ (fun i : {i : ι // lam i = ν} ↦ u i.1) :=
+  have hu_li : LinearIndependent ℝ (fun i : {i : ι // lam i = ν} ↦ u i.val) :=
     (hu_orth.comp _ Subtype.coe_injective).linearIndependent
-  have hv_li : LinearIndependent ℝ (fun j : {j : ι' // lam' j = ν} ↦ v j.1) :=
+  have hv_li : LinearIndependent ℝ (fun j : {j : ι' // lam' j = ν} ↦ v j.val) :=
     (hv_orth.comp _ Subtype.coe_injective).linearIndependent
   have hcard : Fintype.card {j : ι' // lam' j = ν} = Fintype.card {i : ι // lam i = ν} := by
     rw [← finrank_span_eq_card hv_li, ← finrank_span_eq_card hu_li]

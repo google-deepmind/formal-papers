@@ -16,7 +16,7 @@ and Claims 7.1–7.3) for properly edge-colored robust sublinear expanders:
 
 1. **Palette-restricted rainbow reachability (`SimpleGraph.rainbowReachable`)**: defines the finset
    of vertices reachable from a base vertex `x` by rainbow walks whose edge colors lie in
-   `A : Set α`, together with base-vertex membership, palette monotonicity, single-color blocking,
+   `A: Set α`, together with base-vertex membership, palette monotonicity, single-color blocking,
    single-edge extension, disjoint-palette closed-walk concatenation
    (`hasRainbowCycle_of_mem_rainbowReachable_inter`), and a concrete `K_3` witness.
 2. **Step-by-2 recurrence (`IsRobustSublinearExpander.le_rainbowReachable_step_by_two`)**:
@@ -41,7 +41,7 @@ and Claims 7.1–7.3) for properly edge-colored robust sublinear expanders:
 
 ## Source correspondence
 
-* `\label{lem:sg_rr_step_by_two}`:
+*
   `SimpleGraph.IsRobustSublinearExpander.le_rainbowReachable_step_by_two`
   (Alon–Bucić–Sauermann–Zakharov–Zamir, *Proc. London Math. Soc.* (3) 130 (2025), e70010,
   Lemma 6.1 and Claims 7.1–7.3).
@@ -450,10 +450,10 @@ private def setOfBool {α : Type*} (B : α → Bool) : Set α :=
   {a | B a = true}
 
 private def chainSet {α : Type*} {T : ℕ} (m : ℕ) (ω : α → Fin (T + 2)) : Set α :=
-  {a | m < (ω a).1}
+  {a | m < (ω a).val}
 
 private lemma chainSet_eq_setOfBool {α : Type*} {T : ℕ} (m : ℕ) (ω : α → Fin (T + 2)) :
-    chainSet m ω = setOfBool (fun a ↦ decide (m < (ω a).1)) := by
+    chainSet m ω = setOfBool (fun a ↦ decide (m < (ω a).val)) := by
   ext a
   simp [chainSet, setOfBool]
 
@@ -510,7 +510,7 @@ private lemma pow_pred_ge_third {T : ℕ} {p : ℝ} (hT : 2 ≤ T) (hp_lb : 1 - 
     calc (1 + 1 / ((T - 1 : ℕ) : ℝ)) ^ (T - 1)
         ≤ (Real.exp (1 / ((T - 1 : ℕ) : ℝ))) ^ (T - 1) :=
           pow_le_pow_left₀ hbase_pos.le hstep _
-      _ = Real.exp (((T - 1 : ℕ) : ℝ) * (1 / ((T - 1 : ℕ) : ℝ))) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp (((T - 1 : ℕ) : ℝ) * (1 / ((T - 1 : ℕ) : ℝ))) := (Real.exp_natCast_mul _ _).symm
       _ = Real.exp 1 := by rw [mul_one_div_cancel hn_pos.ne']
   have hle3 : (1 + 1 / ((T - 1 : ℕ) : ℝ)) ^ (T - 1) ≤ 3 := by
     have hbound := Real.exp_bound (x := 1) (by norm_num) (by norm_num : 0 < 3)
@@ -561,13 +561,13 @@ private lemma le_condProb_nestedChain_left {T : ℕ} {p : ℝ} {i j : ℕ}
     (hT : 2 ≤ T) (hp_lb : 1 - 1 / (T : ℝ) ≤ p) (hp1 : p < 1)
     (hij : i ≤ j) (hjT : j ≤ T) (b : Bool) :
     0 < distProb (nestedChainWeight T (1 / 2) p)
-        (fun r : Fin (T + 2) ↦ decide (j < r.1) = b) ∧
+        (fun r : Fin (T + 2) ↦ decide (j < r.val) = b) ∧
       ((j - i : ℕ) : ℝ) * (1 - p) / 6 ≤
         distProb (condCoordWeight (nestedChainWeight T (1 / 2) p)
-          (fun r ↦ decide (j < r.1) = b)) (fun r ↦ i < r.1) := by
+          (fun r ↦ decide (j < r.val) = b)) (fun r ↦ i < r.val) := by
   have hp0 : 0 < p := lt_of_lt_of_le (stepRetention_bounds hT).2.1 hp_lb
   have hpos : 0 < distProb (nestedChainWeight T (1 / 2) p)
-      (fun r : Fin (T + 2) ↦ decide (j < r.1) = b) := by
+      (fun r : Fin (T + 2) ↦ decide (j < r.val) = b) := by
     rw [distProb_nestedChainWeight_decide T (1 / 2) p hjT b]
     cases b
     · simp only [Bool.false_eq_true, ↓reduceIte]
@@ -637,16 +637,16 @@ private lemma le_condProb_nestedChain_mid {T : ℕ} {p : ℝ} {i j : ℕ}
     (hT : 2 ≤ T) (hp_lb : 1 - 1 / (T : ℝ) ≤ p) (hp1 : p < 1)
     (hij : i < j) (hjT : j ≤ T) (hspan : 2 * (j - i + 1) ≤ T) (b₂ : Bool) :
     0 < distProb (nestedChainWeight T (1 / 2) p)
-        (fun r : Fin (T + 2) ↦ i < r.1 ∧ decide (j < r.1) = b₂) ∧
+        (fun r : Fin (T + 2) ↦ i < r.val ∧ decide (j < r.val) = b₂) ∧
       ((T : ℝ) / ((j - i : ℕ) : ℝ)) * (1 - p) / 2 ≤
         distProb (condCoordWeight (nestedChainWeight T (1 / 2) p)
-          (fun r ↦ i < r.1 ∧ decide (j < r.1) = b₂)) (fun r ↦ j - 1 < r.1) := by
+          (fun r ↦ i < r.val ∧ decide (j < r.val) = b₂)) (fun r ↦ j - 1 < r.val) := by
   have hT_pos : (0 : ℝ) < (T : ℝ) := (stepRetention_bounds hT).1
   have hp0 : 0 < p := lt_of_lt_of_le (stepRetention_bounds hT).2.1 hp_lb
-  have hfun : (fun r : Fin (T + 2) ↦ i < r.1 ∧ decide (j < r.1) = b₂) =
-      (fun r ↦ decide (i < r.1) = true ∧ decide (j < r.1) = b₂) := funext fun r ↦ by simp
+  have hfun : (fun r : Fin (T + 2) ↦ i < r.val ∧ decide (j < r.val) = b₂) =
+      (fun r ↦ decide (i < r.val) = true ∧ decide (j < r.val) = b₂) := funext fun r ↦ by simp
   have hpos : 0 < distProb (nestedChainWeight T (1 / 2) p)
-      (fun r : Fin (T + 2) ↦ i < r.1 ∧ decide (j < r.1) = b₂) := by
+      (fun r : Fin (T + 2) ↦ i < r.val ∧ decide (j < r.val) = b₂) := by
     rw [hfun, distProb_nestedChainWeight_pair T (1 / 2) p hij.le hjT true b₂]
     cases b₂
     · simp only [↓reduceIte, Bool.false_eq_true]
@@ -705,12 +705,12 @@ private lemma le_condProb_nestedChain_mid {T : ℕ} {p : ℝ} {i j : ℕ}
 private lemma le_condProb_nestedChain_not_succ {T : ℕ} {p : ℝ} {i j : ℕ} {b₁ b₂ : Bool}
     (hp0 : 0 < p) (hp1 : p < 1) (hij : i < j) (hjT : j < T) (himp : b₂ = true → b₁ = true) :
     0 < distProb (nestedChainWeight T (1 / 2) p)
-        (fun r : Fin (T + 2) ↦ decide (i < r.1) = b₁ ∧ decide (j < r.1) = b₂) ∧
+        (fun r : Fin (T + 2) ↦ decide (i < r.val) = b₁ ∧ decide (j < r.val) = b₂) ∧
       1 - p ≤ distProb (condCoordWeight (nestedChainWeight T (1 / 2) p)
-          (fun r ↦ decide (i < r.1) = b₁ ∧ decide (j < r.1) = b₂))
-        (fun r ↦ ¬ (j + 1 < r.1)) := by
+          (fun r ↦ decide (i < r.val) = b₁ ∧ decide (j < r.val) = b₂))
+        (fun r ↦ ¬ (j + 1 < r.val)) := by
   have hpos : 0 < distProb (nestedChainWeight T (1 / 2) p)
-      (fun r : Fin (T + 2) ↦ decide (i < r.1) = b₁ ∧ decide (j < r.1) = b₂) := by
+      (fun r : Fin (T + 2) ↦ decide (i < r.val) = b₁ ∧ decide (j < r.val) = b₂) := by
     rw [distProb_nestedChainWeight_pair T (1 / 2) p hij.le hjT.le b₁ b₂]
     cases b₁ <;> cases b₂
     · simp only [Bool.false_eq_true, ↓reduceIte]
@@ -741,17 +741,17 @@ private lemma claim_7_1_badPairEvent_prob {V α : Type*} [Fintype V] [DecidableE
     let col : Sym2 V → α := fun e ↦ if h : e ∈ G.edgeSet then c ⟨e, h⟩ else a₀
     distProb (piWeight fun _ : α ↦ nestedChainWeight T (1 / 2) p)
       (fun ω ↦ badPairEvent G c x col ε L D
-        (fun a ↦ decide (i₀ < (ω a).1)) (fun a ↦ decide (m < (ω a).1))) ≤
+        (fun a ↦ decide (i₀ < (ω a).val)) (fun a ↦ decide (m < (ω a).val))) ≤
       15 * Real.exp (-ε * (L : ℝ) / 128) := by
   intro p col
   have ⟨hT_pos, hp_pos, hp_lt⟩ : (0 : ℝ) < (T : ℝ) ∧ 0 < p ∧ p < 1 := stepRetention_bounds hT
   have hw : ∀ _ : α, IsProbDist (nestedChainWeight T (1 / 2) p) :=
     fun _ ↦ isProbDist_nestedChainWeight (by norm_num) (by norm_num) hp_pos.le hp_lt.le
-  refine distProb_le_of_fiber_cond hw (fun r : Fin (T + 2) ↦ decide (m < r.1))
+  refine distProb_le_of_fiber_cond hw (fun r : Fin (T + 2) ↦ decide (m < r.val))
     (fun B₂ a ↦ (le_condProb_nestedChain_left hT le_rfl hp_lt hi₀m hmT (B₂ a)).1) ?_
   intro B₂
   let w_cond : α → Fin (T + 2) → ℝ :=
-    fun a ↦ condCoordWeight (nestedChainWeight T (1 / 2) p) (fun r ↦ decide (m < r.1) = B₂ a)
+    fun a ↦ condCoordWeight (nestedChainWeight T (1 / 2) p) (fun r ↦ decide (m < r.val) = B₂ a)
   have hw_cond : ∀ a, IsProbDist (w_cond a) := fun a ↦
     isProbDist_condCoordWeight (hw a)
       (le_condProb_nestedChain_left hT le_rfl hp_lt hi₀m hmT (B₂ a)).1
@@ -774,7 +774,7 @@ private lemma claim_7_1_badPairEvent_prob {V α : Type*} [Fintype V] [DecidableE
         _ = (ε / 7) * G.avgDegree * (#U : ℝ) := by ring
         _ ≤ (#Fblue : ℝ) := hFb_card
     have hprob_lb : ∀ e ∈ Fblue,
-        (L : ℝ) / (D : ℝ) ≤ distProb (w_cond (col e)) (fun r ↦ i₀ < r.1) := by
+        (L : ℝ) / (D : ℝ) ≤ distProb (w_cond (col e)) (fun r ↦ i₀ < r.val) := by
       intro e _
       have hc_lb := (le_condProb_nestedChain_left hT le_rfl hp_lt hi₀m hmT (B₂ (col e))).2
       have h1mp : 1 - p = 1 / (T : ℝ) := by dsimp [p]; ring
@@ -791,17 +791,17 @@ private lemma claim_7_1_badPairEvent_prob {V α : Type*} [Fintype V] [DecidableE
     have hinj := injOn_edgeColor_filter hc a₀ hFb_sub
     have hsamp := le_distProb_exists_unclustered_bipartite_subset hw_cond
       (ε := ε / 8) (by linarith) (by linarith) hL1 hLD U Fblue hbdry_plain hFb_card' hFb_deg
-      col hinj (fun _ r ↦ i₀ < r.1) hprob_lb
+      col hinj (fun _ r ↦ i₀ < r.val) hprob_lb
     have hnot_bad : distProb (piWeight w_cond)
         (fun ω ↦ badPairEvent G c x col ε L D
-          (fun a ↦ decide (i₀ < (ω a).1)) (fun a ↦ decide (m < (ω a).1))) ≤
+          (fun a ↦ decide (i₀ < (ω a).val)) (fun a ↦ decide (m < (ω a).val))) ≤
         distProb (piWeight w_cond) (fun ω ↦ ¬ ∃ F' ⊆ Fblue,
           ((ε / 8) / 12) * (L : ℝ) * (#U : ℝ) ≤ (#F' : ℝ) ∧
-          (∀ e ∈ F', i₀ < (ω (col e)).1) ∧
+          (∀ e ∈ F', i₀ < (ω (col e)).val) ∧
           ∀ v ∉ U, #(F'.filter fun e ↦ v ∈ e) ≤ 2 * L) := by
       refine distProb_mono_support (isProbDist_piWeight hw_cond) fun ω h0 hbad ⟨F', hF'sub,
           hF'card, hF'act, hF'deg⟩ ↦ ?_
-      have hfib_eq : (fun a ↦ decide (m < (ω a).1)) = B₂ :=
+      have hfib_eq : (fun a ↦ decide (m < (ω a).val)) = B₂ :=
         funext fun a ↦ mem_fiber_of_piWeight_condCoordWeight_ne_zero h0 a
       rw [hfib_eq] at hbad
       refine hbad.2 ⟨F', hF'sub.trans hFb_sub, ?_, ?_, hF'deg⟩
@@ -818,12 +818,12 @@ private lemma claim_7_1_badPairEvent_prob {V α : Type*} [Fintype V] [DecidableE
     linarith
   · have hzero : distProb (piWeight w_cond)
         (fun ω ↦ badPairEvent G c x col ε L D
-          (fun a ↦ decide (i₀ < (ω a).1)) (fun a ↦ decide (m < (ω a).1))) = 0 := by
+          (fun a ↦ decide (i₀ < (ω a).val)) (fun a ↦ decide (m < (ω a).val))) = 0 := by
       refine le_antisymm ?_ (IsProbDist.distProb_nonneg (isProbDist_piWeight hw_cond) _)
       have hle0 : distProb (piWeight w_cond) (fun _ ↦ False) = 0 := by simp [distProb_def]
       rw [← hle0]
       refine distProb_mono_support (isProbDist_piWeight hw_cond) fun ω h0 hbad ↦ ?_
-      have hfib_eq : (fun a ↦ decide (m < (ω a).1)) = B₂ :=
+      have hfib_eq : (fun a ↦ decide (m < (ω a).val)) = B₂ :=
         funext fun a ↦ mem_fiber_of_piWeight_condCoordWeight_ne_zero h0 a
       rw [hfib_eq] at hbad
       exact hclause1 hbad.1
@@ -846,7 +846,7 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
     let p := 1 - 1 / (T : ℝ)
     let w_cond : α → Fin (T + 2) → ℝ := fun a ↦
       condCoordWeight (nestedChainWeight T (1 / 2) p)
-        (fun r ↦ decide (i₀ < r.1) = B₁ a ∧ decide (m < r.1) = B₂ a)
+        (fun r ↦ decide (i₀ < r.val) = B₁ a ∧ decide (m < r.val) = B₂ a)
     0 ≤ distExpect (piWeight w_cond) (fun ω ↦
       (#(G.rainbowReachable c x (chainSet (m - 1) ω)) : ℝ) -
         (1 + ε / 400) * (#(G.rainbowReachable c x (chainSet (m + 1) ω)) : ℝ)) := by
@@ -888,7 +888,7 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
         rw [one_div_mul_eq_div, div_le_one hD_pos]
         exact hSu_le_D
       have hcoord_drop : ∀ i ∈ Ju,
-          1 / (D : ℝ) ≤ distProb (w_cond i) (fun r ↦ ¬ (m + 1 < r.1)) := by
+          1 / (D : ℝ) ≤ distProb (w_cond i) (fun r ↦ ¬ (m + 1 < r.val)) := by
         intro i _
         have hns := (le_condProb_nestedChain_not_succ hp_pos hp_lt hi₀m hmT (hvalid i)).2
         have h1mp : 1 - p = 1 / (T : ℝ) := by dsimp [p]; ring
@@ -898,8 +898,8 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
           exact one_div_le_one_div_of_le hT_pos hTD
         exact hstep.trans hns
       have hdisj := IsProbDist.le_distProb_exists_mem_of_piWeight hw_cond Ju
-        (fun _ r ↦ ¬ (m + 1 < r.1)) (by positivity) hp_prod hcoord_drop
-      have himp : distProb (piWeight w_cond) (fun ω ↦ ∃ i ∈ Ju, ¬ (m + 1 < (ω i).1)) ≤
+        (fun _ r ↦ ¬ (m + 1 < r.val)) (by positivity) hp_prod hcoord_drop
+      have himp : distProb (piWeight w_cond) (fun ω ↦ ∃ i ∈ Ju, ¬ (m + 1 < (ω i).val)) ≤
           distProb (piWeight w_cond)
             (fun ω ↦ u ∉ G.rainbowReachable c x (chainSet (m + 1) ω)) := by
         refine distProb_mono_support hdist fun ω h0 ⟨i, hiJu, hdrop⟩ ↦ ?_
@@ -914,9 +914,9 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
         subst hu_eq
         have hsub : chainSet (m + 1) ω ⊆ setOfBool B₂ \ {col e} := by
           intro a ha
-          have hfib_a : decide (i₀ < (ω a).1) = B₁ a ∧ decide (m < (ω a).1) = B₂ a :=
+          have hfib_a : decide (i₀ < (ω a).val) = B₁ a ∧ decide (m < (ω a).val) = B₂ a :=
             mem_fiber_of_piWeight_condCoordWeight_ne_zero h0 a
-          have hm_lt : m < (ω a).1 := by change m + 1 < (ω a).1 at ha; omega
+          have hm_lt : m < (ω a).val := by change m + 1 < (ω a).val at ha; omega
           have hB₂a : B₂ a = true := by rw [← hfib_a.2]; exact decide_eq_true hm_lt
           refine ⟨hB₂a, ?_⟩
           intro hameq
@@ -963,7 +963,7 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
           apply rainbowReachable_mono
           intro a ha
           have hfib_a := (mem_fiber_of_piWeight_condCoordWeight_ne_zero h0 a).2
-          have hm_lt : m < (ω a).1 := by change m + 1 < (ω a).1 at ha; omega
+          have hm_lt : m < (ω a).val := by change m + 1 < (ω a).val at ha; omega
           rw [setOfBool, Set.mem_ofPred_eq, ← hfib_a]
           exact decide_eq_true hm_lt
         have heq_in : U.filter (fun u ↦ u ∈ G.rainbowReachable c x (chainSet (m + 1) ω)) =
@@ -988,8 +988,8 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
         apply rainbowReachable_mono
         intro a ha
         have hfib_a := (mem_fiber_of_piWeight_condCoordWeight_ne_zero h0 a).2
-        have hm_lt : m < (ω a).1 := of_decide_eq_true (hfib_a.trans ha)
-        change m - 1 < (ω a).1
+        have hm_lt : m < (ω a).val := of_decide_eq_true (hfib_a.trans ha)
+        change m - 1 < (ω a).val
         omega
       exact_mod_cast Finset.card_le_card hsub
     rw [distExpect_sub, distExpect_const_mul]
@@ -1045,7 +1045,7 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
         rw [one_div_mul_eq_div, div_le_one (by positivity)]
         exact hJw_le
       have hcoord_gain : ∀ i ∈ Jw,
-          1 / (2 * (L : ℝ)) ≤ distProb (w_cond i) (fun r ↦ m - 1 < r.1) := by
+          1 / (2 * (L : ℝ)) ≤ distProb (w_cond i) (fun r ↦ m - 1 < r.val) := by
         intro i hiJw
         obtain ⟨e, heSw, rfl⟩ := Finset.mem_image.mp hiJw
         have ⟨heF', _⟩ := Finset.mem_filter.mp heSw
@@ -1064,18 +1064,18 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
           rw [hsimp]
           exact one_div_le_one_div_of_le (by positivity) (by linarith)
         have hprop_eq : (fun r : Fin (T + 2) ↦
-              decide (i₀ < r.1) = B₁ (col e) ∧ decide (m < r.1) = B₂ (col e)) =
-            (fun r : Fin (T + 2) ↦ i₀ < r.1 ∧ decide (m < r.1) = B₂ (col e)) := by
+              decide (i₀ < r.val) = B₁ (col e) ∧ decide (m < r.val) = B₂ (col e)) =
+            (fun r : Fin (T + 2) ↦ i₀ < r.val ∧ decide (m < r.val) = B₂ (col e)) := by
           funext r
           simp [hB₁_true]
         have heq_cond : w_cond (col e) = condCoordWeight (nestedChainWeight T (1 / 2) p)
-            (fun r ↦ i₀ < r.1 ∧ decide (m < r.1) = B₂ (col e)) :=
+            (fun r ↦ i₀ < r.val ∧ decide (m < r.val) = B₂ (col e)) :=
           congrArg (condCoordWeight (nestedChainWeight T (1 / 2) p)) hprop_eq
         rw [heq_cond]
         exact hstep.trans hmid
       have hdisj := IsProbDist.le_distProb_exists_mem_of_piWeight hw_cond Jw
-        (fun _ r ↦ m - 1 < r.1) (by positivity) hp_prod hcoord_gain
-      have himp : distProb (piWeight w_cond) (fun ω ↦ ∃ i ∈ Jw, m - 1 < (ω i).1) ≤
+        (fun _ r ↦ m - 1 < r.val) (by positivity) hp_prod hcoord_gain
+      have himp : distProb (piWeight w_cond) (fun ω ↦ ∃ i ∈ Jw, m - 1 < (ω i).val) ≤
           distProb (piWeight w_cond)
             (fun ω ↦ w ∈ G.rainbowReachable c x (chainSet (m - 1) ω)) := by
         refine distProb_mono_support hdist fun ω h0 ⟨i, hiJw, hact⟩ ↦ ?_
@@ -1099,8 +1099,8 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
         have hsub : setOfBool B₂ \ {c ⟨s(u', w), hadj⟩} ⊆ chainSet (m - 1) ω := by
           intro a ⟨hB₂a, _⟩
           have hfib_a := (mem_fiber_of_piWeight_condCoordWeight_ne_zero h0 a).2
-          have hm_lt : m < (ω a).1 := of_decide_eq_true (hfib_a.trans hB₂a)
-          change m - 1 < (ω a).1
+          have hm_lt : m < (ω a).val := of_decide_eq_true (hfib_a.trans hB₂a)
+          change m - 1 < (ω a).val
           omega
         exact mem_rainbowReachable_of_adj_of_mem_diff hadj hu'_reach hsub hact
       have hrewrite : (1 / (2 * (L : ℝ))) * (#Jw : ℝ) / 2 = (#Sw : ℝ) / (4 * (L : ℝ)) := by
@@ -1139,8 +1139,8 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
           apply rainbowReachable_mono
           intro a ha
           have hfib_a := (mem_fiber_of_piWeight_condCoordWeight_ne_zero h0 a).2
-          have hm_lt : m < (ω a).1 := of_decide_eq_true (hfib_a.trans ha)
-          change m - 1 < (ω a).1
+          have hm_lt : m < (ω a).val := of_decide_eq_true (hfib_a.trans ha)
+          change m - 1 < (ω a).val
           omega
         have hextra_eq : ((Finset.univ \ U).filter fun w ↦ w ∈ W) = W \ U := by
           ext w
@@ -1161,7 +1161,7 @@ private lemma claim_7_2_fiber_nonneg {V α : Type*} [Fintype V] [DecidableEq V]
         apply rainbowReachable_mono
         intro a ha
         have hfib_a := (mem_fiber_of_piWeight_condCoordWeight_ne_zero h0 a).2
-        have hm_lt : m < (ω a).1 := by change m + 1 < (ω a).1 at ha; omega
+        have hm_lt : m < (ω a).val := by change m + 1 < (ω a).val at ha; omega
         rw [setOfBool, Set.mem_ofPred_eq, ← hfib_a]
         exact decide_eq_true hm_lt
       exact_mod_cast Finset.card_le_card hsub
@@ -1191,14 +1191,14 @@ theorem IsRobustSublinearExpander.le_rainbowReachable_step_by_two
     (hd_pos : 0 < G.avgDegree) :
     let w0 : α → Fin (T + 2) → ℝ := fun _ ↦ nestedChainWeight T (1 / 2) (1 - 1 / (T : ℝ));
     let Ev : (α → Fin (T + 2)) → Prop := fun ω ↦
-      (#(G.rainbowReachable c x {a | i₀ < (ω a).1}) : ℝ) < (Fintype.card V : ℝ) ^ (1 - ε);
+      (#(G.rainbowReachable c x {a | i₀ < (ω a).val}) : ℝ) < (Fintype.card V : ℝ) ^ (1 - ε);
     -(15 * (ε / 400) * (Fintype.card V : ℝ) * Real.exp (-ε * (L : ℝ) / 128)) ≤
       distExpect (piWeight w0) (fun ω ↦
         @ite ℝ (Ev ω) (Classical.propDecidable _)
-          (#(G.rainbowReachable c x {a | m - 1 < (ω a).1}) : ℝ) 0) -
+          (#(G.rainbowReachable c x {a | m - 1 < (ω a).val}) : ℝ) 0) -
       (1 + ε / 400) * distExpect (piWeight w0) (fun ω ↦
         @ite ℝ (Ev ω) (Classical.propDecidable _)
-          (#(G.rainbowReachable c x {a | m + 1 < (ω a).1}) : ℝ) 0) := by
+          (#(G.rainbowReachable c x {a | m + 1 < (ω a).val}) : ℝ) 0) := by
   intro w0 Ev
   have hed_ne : G.edgeFinset.Nonempty := by
     apply Finset.card_pos.mp
@@ -1219,7 +1219,7 @@ theorem IsRobustSublinearExpander.le_rainbowReachable_step_by_two
   have hw0 : ∀ a, IsProbDist (w0 a) :=
     fun _ ↦ isProbDist_nestedChainWeight (by norm_num) (by norm_num) hp_pos.le hp_lt.le
   have hW : IsProbDist (piWeight w0) := isProbDist_piWeight hw0
-  let fib : Fin (T + 2) → Bool × Bool := fun s ↦ (decide (i₀ < s.1), decide (m < s.1))
+  let fib : Fin (T + 2) → Bool × Bool := fun s ↦ (decide (i₀ < s.val), decide (m < s.val))
   let Good : (α → Bool × Bool) → Prop := fun B ↦
     (∀ a, (B a).2 = true → (B a).1 = true) ∧
       (#(G.rainbowReachable c x (setOfBool fun a ↦ (B a).1)) : ℝ) <
@@ -1235,7 +1235,7 @@ theorem IsRobustSublinearExpander.le_rainbowReachable_step_by_two
     · intro B hGB a
       have heq_pred : (fun s : Fin (T + 2) ↦ fib s = B a) =
           (fun s : Fin (T + 2) ↦
-            decide (i₀ < s.1) = (B a).1 ∧ decide (m < s.1) = (B a).2) := by
+            decide (i₀ < s.val) = (B a).1 ∧ decide (m < s.val) = (B a).2) := by
         funext s
         simp [fib, Prod.ext_iff]
       rw [heq_pred]
@@ -1243,7 +1243,7 @@ theorem IsRobustSublinearExpander.le_rainbowReachable_step_by_two
     · intro B hGB
       have heq_w : (fun a ↦ condCoordWeight (w0 a) (fun s ↦ fib s = B a)) =
           (fun a ↦ condCoordWeight (nestedChainWeight T (1 / 2) p)
-            (fun r ↦ decide (i₀ < r.1) = (B a).1 ∧ decide (m < r.1) = (B a).2)) := by
+            (fun r ↦ decide (i₀ < r.val) = (B a).1 ∧ decide (m < r.val) = (B a).2)) := by
         funext a s
         simp [w0, condCoordWeight_def, distProb_def, fib, Prod.ext_iff, p]
       rw [heq_w]
@@ -1251,7 +1251,7 @@ theorem IsRobustSublinearExpander.le_rainbowReachable_step_by_two
         h12T hD_ub hd_pos hGB.1 hGB.2.1.le hGB.2.2
   let BadEv : (α → Fin (T + 2)) → Prop := fun ω ↦
     badPairEvent G c x col ε L D
-      (fun a ↦ decide (i₀ < (ω a).1)) (fun a ↦ decide (m < (ω a).1))
+      (fun a ↦ decide (i₀ < (ω a).val)) (fun a ↦ decide (m < (ω a).val))
   have hbad_prob : distProb (piWeight w0) BadEv ≤ 15 * Real.exp (-ε * (L : ℝ) / 128) :=
     claim_7_1_badPairEvent_prob hc x a₀ hε0 hε1 hT hL1 hLD hi₀m.le hmT.le hgap_lb h12T hD_ub
   have hY_lb : ∀ ω, -(ε / 400) * (Fintype.card V : ℝ) ≤ Y ω := by
@@ -1280,7 +1280,7 @@ theorem IsRobustSublinearExpander.le_rainbowReachable_step_by_two
           (piWeight w0 ω * Y ω) 0) := by
     rw [← distExpect_const_mul, ← distExpect_sub, distExpect_def, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun ω _ ↦ ?_
-    have himp_ω : ∀ a, decide (m < (ω a).1) = true → decide (i₀ < (ω a).1) = true := by
+    have himp_ω : ∀ a, decide (m < (ω a).val) = true → decide (i₀ < (ω a).val) = true := by
       intro a hm_tr
       exact decide_eq_true (lt_trans hi₀m (of_decide_eq_true hm_tr))
     have hEv_iff : (#(G.rainbowReachable c x

@@ -213,12 +213,12 @@ theorem mem_localBDMSpace_of_mem_localRTSpace_of_polyDiv_eq_zero {d k : ℕ} (hd
     v ∈ localBDMSpace d k := by
   rcases mem_localRTSpace_iff.mp hv with ⟨p, hp, q, hq, rfl⟩
   have hq_zero : q = 0 := by
-    ext s; rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    ext s; rw [AddMonoidAlgebra.coeff_zero, zero_apply]
     by_cases hdeg : s.degree = k
     · have hcoeff : (polyDiv (p + polyMulX q)).coeff s = 0 := by
-        rw [hdiv, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        rw [hdiv, AddMonoidAlgebra.coeff_zero, zero_apply]
       rw [map_add, polyDiv_polyMulX_of_isHomogeneous hq, AddMonoidAlgebra.coeff_add,
-        Finsupp.add_apply, MvPolynomial.coeff_smul, smul_eq_mul] at hcoeff
+        add_apply, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] at hcoeff
       have hp_coeff : (polyDiv p).coeff s = 0 := by
         rw [polyDiv_apply, MvPolynomial.coeff_sum]
         exact Finset.sum_eq_zero fun i _ ↦

@@ -90,20 +90,20 @@ instance instCompactSpaceIic (a : Ordinal) : CompactSpace (Set.Iic a) :=
 /-- In the subspace `Set.Iio a` of ordinals below $a$, every initial segment `Set.Iic b` is
 open. -/
 theorem isOpen_Iic_Iio {a : Ordinal} (b : Set.Iio a) : IsOpen (Set.Iic b) := by
-  have h : Set.Iic b = (Subtype.val : Set.Iio a → Ordinal) ⁻¹' Set.Iic b.1 := rfl
+  have h : Set.Iic b = (Subtype.val : Set.Iio a → Ordinal) ⁻¹' Set.Iic b.val := rfl
   rw [h]
-  exact (isOpen_Iic_ordinal b.1).preimage continuous_subtype_val
+  exact (isOpen_Iic_ordinal b.val).preimage continuous_subtypeVal
 
 /-- In the subspace `Set.Iio a` of ordinals below $a$, every initial segment `Set.Iic b` is
 compact. -/
 theorem isCompact_Iic_Iio {a : Ordinal} (b : Set.Iio a) : IsCompact (Set.Iic b) := by
   rw [IsEmbedding.subtypeVal.isCompact_iff]
-  have h : (Subtype.val : Set.Iio a → Ordinal) '' Set.Iic b = Set.Iic b.1 := by
+  have h : (Subtype.val : Set.Iio a → Ordinal) '' Set.Iic b = Set.Iic b.val := by
     ext x
     simp only [mem_image, mem_Iic, Subtype.exists]
-    exact ⟨fun ⟨_, _, hyb, eq⟩ ↦ eq ▸ hyb, fun hxb ↦ ⟨x, hxb.trans_lt b.2, hxb, rfl⟩⟩
+    exact ⟨fun ⟨_, _, hyb, eq⟩ ↦ eq ▸ hyb, fun hxb ↦ ⟨x, hxb.trans_lt b.property, hxb, rfl⟩⟩
   rw [h]
-  exact isCompact_Iic_ordinal b.1
+  exact isCompact_Iic_ordinal b.val
 
 /-- For every ordinal $a$, the space $[0, a) = \mathrm{Iio}\, a$ is weakly locally compact. -/
 instance instWeaklyLocallyCompactSpaceIio (a : Ordinal) :
@@ -130,16 +130,17 @@ theorem exists_subset_Iic_of_isCompact_Iio {a : Ordinal} (ha : 0 < a) {K : Set (
 closed ordinal interval `Set.Iic a`. -/
 noncomputable def onePointIioEquivIic (a : Ordinal) :
     OnePoint (Set.Iio a) ≃ Set.Iic a where
-  toFun p := p.elim ⟨a, self_mem_Iic⟩ (fun x ↦ ⟨x.1, mem_Iic.mpr x.2.le⟩)
-  invFun q := if h : q.1 < a then ((⟨q.1, h⟩ : Set.Iio a) : OnePoint (Set.Iio a)) else ∞
+  toFun p := p.elim ⟨a, self_mem_Iic⟩ (fun x ↦ ⟨x.val, mem_Iic.mpr x.property.le⟩)
+  invFun q := if h : q.val < a then ((⟨q.val, h⟩ : Set.Iio a) : OnePoint (Set.Iio a)) else ∞
   left_inv p := by
     induction p using OnePoint.rec with
     | infty => simp
-    | coe x => simp [mem_Iio.mp x.2]
+    | coe x => simp [mem_Iio.mp x.property]
   right_inv q := by
-    by_cases h : q.1 < a
+    by_cases h : q.val < a
     · simp [h]
-    · have hq : q = ⟨a, self_mem_Iic⟩ := Subtype.ext (le_antisymm (mem_Iic.mp q.2) (not_lt.mp h))
+    · have hq : q = ⟨a, self_mem_Iic⟩ :=
+      Subtype.ext (le_antisymm (mem_Iic.mp q.property) (not_lt.mp h))
       simp [hq]
 
 /-- `onePointIioEquivIic a` maps `∞` to the top endpoint `⟨a, self_mem_Iic⟩`. -/
@@ -150,12 +151,12 @@ theorem onePointIioEquivIic_apply_infty (a : Ordinal) :
 /-- `onePointIioEquivIic a` maps `(x : Set.Iio a)` to `⟨x.1, mem_Iic.mpr x.2.le⟩`. -/
 @[simp, grind =]
 theorem onePointIioEquivIic_apply_coe (a : Ordinal) (x : Set.Iio a) :
-    onePointIioEquivIic a x = ⟨x.1, mem_Iic.mpr x.2.le⟩ := rfl
+    onePointIioEquivIic a x = ⟨x.val, mem_Iic.mpr x.property.le⟩ := rfl
 
 /-- `(onePointIioEquivIic a).symm` maps an element `q` with `q.1 < a` to `⟨q.1, hq⟩`. -/
 @[simp, grind =]
-theorem onePointIioEquivIic_symm_apply_of_lt (a : Ordinal) {q : Set.Iic a} (hq : q.1 < a) :
-    (onePointIioEquivIic a).symm q = ((⟨q.1, hq⟩ : Set.Iio a) : OnePoint (Set.Iio a)) := by
+theorem onePointIioEquivIic_symm_apply_of_lt (a : Ordinal) {q : Set.Iic a} (hq : q.val < a) :
+    (onePointIioEquivIic a).symm q = ((⟨q.val, hq⟩ : Set.Iio a) : OnePoint (Set.Iio a)) := by
   simp [onePointIioEquivIic, hq]
 
 /-- `(onePointIioEquivIic a).symm` maps the top endpoint `⟨a, self_mem_Iic⟩` to `∞`. -/
@@ -166,13 +167,13 @@ theorem onePointIioEquivIic_symm_apply_top (a : Ordinal) :
 
 /-- The canonical bijection `onePointIioEquivIic a` is continuous. -/
 theorem continuous_onePointIioEquivIic (a : Ordinal) : Continuous (onePointIioEquivIic a) := by
-  let f : Set.Iio a → Set.Iic a := fun x ↦ ⟨x.1, mem_Iic.mpr x.2.le⟩
+  let f : Set.Iio a → Set.Iic a := fun x ↦ ⟨x.val, mem_Iic.mpr x.property.le⟩
   have hf : IsEmbedding f :=
     IsEmbedding.subtypeVal.of_comp_iff.mp IsEmbedding.subtypeVal
   let y : Set.Iic a := ⟨a, self_mem_Iic⟩
   have hy : range f = {y}ᶜ := by
     ext z
-    simp [f, y, Subtype.ext_iff, lt_iff_le_and_ne, mem_Iic.mp z.2]
+    simp [f, y, Subtype.ext_iff, lt_iff_le_and_ne, mem_Iic.mp z.property]
   have htend : Tendsto f (coclosedCompact (Set.Iio a)) (𝓝 y) := by
     rw [coclosedCompact_eq_cocompact, hasBasis_cocompact.tendsto_left_iff]
     intro N hN
@@ -199,12 +200,12 @@ theorem onePointIioHomeomorphIic_apply_infty (a : Ordinal) :
 /-- `onePointIioHomeomorphIic a` maps `(x : Set.Iio a)` to `⟨x.1, mem_Iic.mpr x.2.le⟩`. -/
 @[simp, grind =]
 theorem onePointIioHomeomorphIic_apply_coe (a : Ordinal) (x : Set.Iio a) :
-    onePointIioHomeomorphIic a x = ⟨x.1, mem_Iic.mpr x.2.le⟩ := rfl
+    onePointIioHomeomorphIic a x = ⟨x.val, mem_Iic.mpr x.property.le⟩ := rfl
 
 /-- `(onePointIioHomeomorphIic a).symm` maps an element `q` with `q.1 < a` to `⟨q.1, hq⟩`. -/
 @[simp, grind =]
-theorem onePointIioHomeomorphIic_symm_apply_of_lt (a : Ordinal) {q : Set.Iic a} (hq : q.1 < a) :
-    (onePointIioHomeomorphIic a).symm q = ((⟨q.1, hq⟩ : Set.Iio a) : OnePoint (Set.Iio a)) :=
+theorem onePointIioHomeomorphIic_symm_apply_of_lt (a : Ordinal) {q : Set.Iic a} (hq : q.val < a) :
+    (onePointIioHomeomorphIic a).symm q = ((⟨q.val, hq⟩ : Set.Iio a) : OnePoint (Set.Iio a)) :=
   onePointIioEquivIic_symm_apply_of_lt a hq
 
 /-- `(onePointIioHomeomorphIic a).symm` maps the top endpoint `⟨a, self_mem_Iic⟩` to `∞`. -/
@@ -225,7 +226,7 @@ noncomputable def onePointNatEquivIicOmega0 : OnePoint ℕ ≃ Set.Iic Ordinal.o
   toFun p := p.elim ⟨Ordinal.omega0, self_mem_Iic⟩
     (fun n : ℕ ↦ ⟨(n : Ordinal), mem_Iic.mpr (Ordinal.natCast_lt_omega0 n).le⟩)
   invFun q :=
-    if h : q.1 < Ordinal.omega0 then
+    if h : q.val < Ordinal.omega0 then
       ((Classical.choose (Ordinal.lt_omega0.mp h) : ℕ) : OnePoint ℕ)
     else ∞
   left_inv p := by
@@ -236,12 +237,12 @@ noncomputable def onePointNatEquivIicOmega0 : OnePoint ℕ ≃ Set.Iic Ordinal.o
       simp only [OnePoint.elim_some, Ordinal.natCast_lt_omega0, ↓reduceDIte, OnePoint.coe_eq_coe]
       exact Nat.cast_injective (Classical.choose_spec (Ordinal.lt_omega0.mp hn)).symm
   right_inv q := by
-    by_cases h : q.1 < Ordinal.omega0
+    by_cases h : q.val < Ordinal.omega0
     · have hspec := Classical.choose_spec (Ordinal.lt_omega0.mp h)
       ext
       simp [h, ← hspec]
     · have hq : q = ⟨Ordinal.omega0, self_mem_Iic⟩ :=
-        Subtype.ext (le_antisymm (mem_Iic.mp q.2) (not_lt.mp h))
+        Subtype.ext (le_antisymm (mem_Iic.mp q.property) (not_lt.mp h))
       simp [hq]
 
 /-- `onePointNatEquivIicOmega0` sends `∞` to `⟨Ordinal.omega0, self_mem_Iic⟩`. -/
@@ -335,7 +336,7 @@ instance instNontrivialIicOmegaOne : Nontrivial (Set.Iic (Ordinal.omega 1)) :=
 theorem not_countable_Iio_omega_one : ¬ Countable (Set.Iio (Ordinal.omega 1)) := by
   intro hcount
   have hlt : (⨆ x : Set.Iio (Ordinal.omega 1), (x : Ordinal)) < Ordinal.omega 1 :=
-    Ordinal.iSup_lt_omega_one fun x ↦ x.2
+    Ordinal.iSup_lt_omega_one fun x ↦ x.property
   let B : Ordinal := ⨆ x : Set.Iio (Ordinal.omega 1), (x : Ordinal)
   have hB1 : B + 1 < Ordinal.omega 1 := (Cardinal.isSuccLimit_omega 1).add_one_lt hlt
   have hle : B + 1 ≤ B :=
@@ -369,7 +370,7 @@ theorem exists_subset_Iic_of_isSigmaCompact_Iio_omega_one
   rcases hs with ⟨K, hKcomp, rfl⟩
   choose b hb using fun n ↦ exists_subset_Iic_of_isCompact_Iio (Ordinal.omega_pos 1) (hKcomp n)
   have hB : (⨆ n : ℕ, (b n : Ordinal)) < Ordinal.omega 1 :=
-    Ordinal.iSup_lt_omega_one fun n ↦ (b n).2
+    Ordinal.iSup_lt_omega_one fun n ↦ (b n).property
   refine ⟨⟨⨆ n : ℕ, (b n : Ordinal), hB⟩, iUnion_subset fun n x hx ↦ mem_Iic.mpr ?_⟩
   exact (mem_Iic.mp (hb n hx)).trans
     (le_ciSup (f := fun m : ℕ ↦ (b m : Ordinal)) bddAbove_of_small n)
@@ -381,7 +382,7 @@ theorem boundedRankOn_val_of_isSigmaCompact_Iio_omega_one
     TauCeti.BoundedRankOn Subtype.val s := by
   obtain ⟨b, hb⟩ := exists_subset_Iic_of_isSigmaCompact_Iio_omega_one hs
   refine TauCeti.boundedRankOn_iff.mpr
-    ⟨(b : Ordinal) + 1, (Cardinal.isSuccLimit_omega 1).add_one_lt b.2, fun x hx ↦ ?_⟩
+    ⟨(b : Ordinal) + 1, (Cardinal.isSuccLimit_omega 1).add_one_lt b.property, fun x hx ↦ ?_⟩
   exact (Subtype.coe_le_coe.mpr (mem_Iic.mp (hb hx))).trans_lt (lt_add_one (b : Ordinal))
 
 /-- The full half-open ordinal interval $[0, \omega_1)$ is rank-unbounded below $\omega_1$
@@ -426,7 +427,7 @@ theorem not_exists_isSigmaCompact_and_dense_Iio_omega_one_sum_nat :
   have hr : Continuous r := continuous_id.sumElim continuous_const
   obtain ⟨b, hb⟩ := exists_subset_Iic_of_isSigmaCompact_Iio_omega_one (hs.image hr)
   let b1 : Set.Iio (Ordinal.omega 1) :=
-    ⟨(b : Ordinal) + 1, (Cardinal.isSuccLimit_omega 1).add_one_lt b.2⟩
+    ⟨(b : Ordinal) + 1, (Cardinal.isSuccLimit_omega 1).add_one_lt b.property⟩
   have hUopen : IsOpen (Sum.inl '' (Set.Iic b)ᶜ : Set (Set.Iio (Ordinal.omega 1) ⊕ ℕ)) :=
     isOpenMap_inl _ (isCompact_Iic_Iio b).isClosed.isOpen_compl
   have hUnonempty : (Sum.inl '' (Set.Iic b)ᶜ :
@@ -473,7 +474,7 @@ def DeletedPlank.val (z : DeletedPlank) :
     OnePoint (Set.Iio (Ordinal.omega.{0} 1)) × OnePoint ℕ := Subtype.val z
 
 /-- Every point of `DeletedPlank` is distinct from the removed corner `(∞, ∞)`. -/
-theorem DeletedPlank.val_ne_infty (z : DeletedPlank) : z.val ≠ (∞, ∞) := z.2
+theorem DeletedPlank.val_ne_infty (z : DeletedPlank) : z.val ≠ (∞, ∞) := z.property
 
 /-- Extensionality for points of `DeletedPlank` via `DeletedPlank.val`. -/
 @[ext]
@@ -879,14 +880,14 @@ theorem exists_lt_top_forall_ge_eq_top_of_continuousMap
     ⟨⟨F ∘ OnePoint.some, hF_cont.comp OnePoint.continuous_coe⟩, h_tendsto⟩
   obtain ⟨b, hb⟩ := exists_lt_omega_one_forall_gt_eq_zero_of_zeroAtInfty g
   have hb1 : (b : Ordinal.{u}) + 1 < Ordinal.omega.{u} 1 :=
-    (Cardinal.isSuccLimit_omega 1).add_one_lt b.2
+    (Cardinal.isSuccLimit_omega 1).add_one_lt b.property
   refine ⟨⟨(b : Ordinal.{u}) + 1, mem_Iic.mpr hb1.le⟩, Subtype.mk_lt_mk.mpr hb1, fun β hβ ↦ ?_⟩
   rcases eq_or_lt_of_le (le_top : β ≤ ⊤) with rfl | hβ_lt
   · rfl
-  · have hβ_ord : β.1 < Ordinal.omega.{u} 1 := Subtype.mk_lt_mk.mp hβ_lt
-    have hbx : b < (⟨β.1, hβ_ord⟩ : Set.Iio (Ordinal.omega.{u} 1)) :=
+  · have hβ_ord : β.val < Ordinal.omega.{u} 1 := Subtype.mk_lt_mk.mp hβ_lt
+    have hbx : b < (⟨β.val, hβ_ord⟩ : Set.Iio (Ordinal.omega.{u} 1)) :=
       Subtype.mk_lt_mk.mpr ((lt_add_one (b : Ordinal.{u})).trans_le (Subtype.mk_le_mk.mp hβ))
-    have hval : f ⟨β.1, mem_Iic.mpr hβ_ord.le⟩ - f ⊤ = 0 := hb ⟨β.1, hβ_ord⟩ hbx
+    have hval : f ⟨β.val, mem_Iic.mpr hβ_ord.le⟩ - f ⊤ = 0 := hb ⟨β.val, hβ_ord⟩ hbx
     exact sub_eq_zero.mp hval
 
 end Ordinal

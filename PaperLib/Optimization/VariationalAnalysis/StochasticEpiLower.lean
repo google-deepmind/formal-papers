@@ -61,6 +61,8 @@ proved under standard Lean axioms.
 - S. Vogel and P. Lachout (2003), "On continuous convergence and epi-convergence of random
   functions. Part II: Sufficient conditions and stability", *Kybernetika* 39(1), 99–118.
 - R. T. Rockafellar and R. J.-B. Wets (2009), *Variational Analysis*, Chapter 7.
+* Vrishabh Patil, Kara Hoppe, Yonatan Mintz, *Applications of 0-1 Neural Networks in
+  Prescription and Prediction*, arXiv:2402.18851 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

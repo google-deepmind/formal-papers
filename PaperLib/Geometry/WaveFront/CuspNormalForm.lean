@@ -54,6 +54,12 @@ axioms.
   `WaveFront.isCusp52At_cuspModel`, `WaveFront.isCusp53At_cuspModel`,
   `WaveFront.not_isCusp52At_cuspModel_two_four`, `WaveFront.not_isCusp32At_cuspModel_52`,
   `WaveFront.not_isCusp43At_cuspModel_53`.
+
+## References
+
+* Michał Zwierzyński, *Singularities of the Wigner Caustic and the Centre Symmetry Set of
+  Frontal Curves in the Euclidean Plane*, arXiv:2609.14653 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

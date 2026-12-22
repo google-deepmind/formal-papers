@@ -58,6 +58,11 @@ semigroup construction of `DunfordSemigroup`, and the primary Dunford–Riesz fu
   calculus identities for general sectorial operators and bounded analytic $C_0$-semigroups.
 - `LinearPMap.sectorCalc_heatMonomial_diagDecaySemigroup_apply`: explicit evaluation witness on
   `diagDecaySemigroup`.
+
+## References
+
+* Anna Muranova, *$m$-sectorial discrete Laplacians and recurrence of complex-weighted graphs*,
+  arXiv:2606.16554 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -383,7 +388,7 @@ private lemma hasDerivAt_pow_exp_neg_smul {E : Type*} [NormedAddCommGroup E] [No
     simpa only [mul_one, neg_mul] using ((hasDerivAt_id z).const_mul (-w)).congr_of_eventuallyEq
       (Eventually.of_forall fun u ↦ by dsimp only [id_eq]; ring)
   convert (((h1.cexp.const_mul (w ^ k)).mul_const e).smul_const R) using 1
-  rw [← neg_smul, pow_succ]; congr 1; ring
+  rw [← _root_.neg_smul, pow_succ]; congr 1; ring
 
 private lemma hasDerivAt_rayDerivOp {A : X →ₗ.[ℂ] X} {ω γ : ℝ}
     (hA : A.IsSectorialOfAngle ω) (hωγ : ω < γ) (hγπ : γ < Real.pi / 2)
@@ -420,7 +425,7 @@ private lemma hasDerivAt_rayDerivOp {A : X →ₗ.[ℂ] X} {ω γ : ℝ}
               (A.resolvent (Complex.sectorRay γ t)) z)).congr_deriv
             (by dsimp only [rayDerivIntegrand]; abel))).2
   refine (hd.const_smul (2 * Real.pi * Complex.I : ℂ)⁻¹).congr_deriv ?_
-  dsimp only [rayDerivOp]; rw [integral_neg, smul_neg]
+  dsimp only [rayDerivOp]; rw [integral_neg, _root_.smul_neg]
 
 private lemma iteratedDeriv_clm_apply [CompleteSpace X] {U : Set ℂ} (hU : IsOpen U)
     {F : ℂ → X →L[ℂ] X} (hF : DifferentiableOn ℂ F U) (k : ℕ) {z : ℂ} (hz : z ∈ U) (x : X) :
@@ -474,7 +479,7 @@ theorem sectorCalc_hInftyDilate_heatMonomial_eq {A : X →ₗ.[ℂ] X} {ω θ α
     (k : ℕ) {z : ℂ} (hz : z ∈ Complex.openSector α) :
     A.sectorCalc ω (θ - α)
         (Complex.bcfZeroExtend
-          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).1) =
+          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).val) =
       A.sectorCalc ω (θ - α) (fun w : ℂ ↦ (z * w) ^ k * Complex.exp (-(z * w))) :=
   sectorCalc_congr hA.nonneg (by linarith) fun w hw ↦ by
     rw [Complex.bcfZeroExtend_of_mem _ hw, Complex.coe_hInftyDilate_apply,
@@ -513,7 +518,7 @@ theorem iteratedDeriv_dunfordSemigroupOp_eq_rayIntegral {A : X →ₗ.[ℂ] X} {
             fun w ↦ (-1 : ℂ) ^ (n + 1) • rayDerivOp A γ (n + 1) w).deriv_eq,
       show deriv (fun w ↦ (-1 : ℂ) ^ (n + 1) • rayDerivOp A γ (n + 1) w) z =
         (-1 : ℂ) ^ (n + 1) • (-rayDerivOp A γ (n + 2) z) from hd,
-      smul_neg, ← neg_smul]
+      _root_.smul_neg, ← _root_.neg_smul]
     congr 1; ring
 
 /-- **Operator-level heat-monomial Dunford calculus identity**: for a sectorial operator $A$ of
@@ -528,7 +533,7 @@ theorem sectorCalc_heatMonomial_eq_iteratedDeriv_dunfordSemigroupOp
     {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz : z ∈ Complex.openSector α) :
     A.sectorCalc ω (θ - α)
         (Complex.bcfZeroExtend
-          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).1) =
+          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).val) =
       (-z) ^ k • iteratedDeriv k (A.dunfordSemigroupOp γ) z := by
   let γ₀ : ℝ := (ω + (θ - α)) / 2
   have hωγ₀ : ω < γ₀ := by dsimp only [γ₀]; linarith
@@ -560,7 +565,8 @@ theorem sectorCalc_heatMonomial_apply_eq_iteratedDeriv_dunfordSemigroupOp
     {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz : z ∈ Complex.openSector α) (x : X) :
     A.sectorCalc ω (θ - α)
         (Complex.bcfZeroExtend
-          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).1) x =
+          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz
+              (Complex.heatMonomial θ hθ k)).val) x =
       (-z) ^ k • iteratedDeriv k (fun w : ℂ ↦ A.dunfordSemigroupOp γ w x) z := by
   rw [sectorCalc_heatMonomial_eq_iteratedDeriv_dunfordSemigroupOp hA hθ hα0 hα_sub hωγ hγπ hαγ
       hk hz,
@@ -579,7 +585,7 @@ theorem sectorCalc_heatMonomial_eq_iteratedDeriv
     {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz : z ∈ Complex.openSector α) :
     (-S.complexGenerator hS).sectorCalc ω (θ - α)
         (Complex.bcfZeroExtend
-          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).1) =
+          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).val) =
       (-z) ^ k • iteratedDeriv k T_ext z := by
   let γ : ℝ := (ω + (θ - α)) / 2
   have hωγ : ω < γ := by dsimp only [γ]; linarith
@@ -608,7 +614,8 @@ theorem sectorCalc_heatMonomial_apply_eq_iteratedDeriv
     {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz : z ∈ Complex.openSector α) (x : X) :
     (-S.complexGenerator hS).sectorCalc ω (θ - α)
         (Complex.bcfZeroExtend
-          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).1) x =
+          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz
+              (Complex.heatMonomial θ hθ k)).val) x =
       (-z) ^ k • iteratedDeriv k (fun w : ℂ ↦ T_ext w x) z := by
   rw [sectorCalc_heatMonomial_eq_iteratedDeriv hA hθ hα0 hα_sub hαβ hT hk hz,
     _root_.smul_apply, (hT.mono hα0 hαβ).iteratedDeriv_T_ext_apply_eq k hz x]
@@ -625,7 +632,8 @@ theorem sectorCalc_heatMonomial_apply_eq_pow_neg_complexGenerator
     {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz : z ∈ Complex.openSector α) (x : X) :
     (-S.complexGenerator hS).sectorCalc ω (θ - α)
         (Complex.bcfZeroExtend
-          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).1) x =
+          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz
+              (Complex.heatMonomial θ hθ k)).val) x =
       z ^ k • (-S.complexGenerator hS).pow k
         ⟨T_ext z x, (hT.mono hα0 hαβ).apply_mem_neg_complexGenerator_domainPow
           (by linarith [hA.nonneg]) hz k x⟩ := by
@@ -643,7 +651,8 @@ theorem sectorCalc_heatMonomial_apply_eq_pow_dunfordSemigroupOp
     {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz : z ∈ Complex.openSector α) (x : X) :
     (-S.complexGenerator hS).sectorCalc ω (θ - α)
         (Complex.bcfZeroExtend
-          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).1) x =
+          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz
+              (Complex.heatMonomial θ hθ k)).val) x =
       z ^ k • (-S.complexGenerator hS).pow k
         ⟨(-S.complexGenerator hS).dunfordSemigroupOp γ z x,
           (S.isBoundedAnalyticExtension_dunfordSemigroupOp hS hA hωγ hγπ hα0 hαγ)
@@ -667,7 +676,7 @@ theorem sectorCalc_heatMonomial_diagDecaySemigroup_apply
     (x : EuclideanSpace ℂ (Fin 2)) (i : Fin 2) :
     (-diagDecaySemigroup.complexGenerator isComplexLinear_diagDecaySemigroup).sectorCalc 0 (θ - α)
         (Complex.bcfZeroExtend
-          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).1)
+          (Complex.hInftyDilate (by linarith [Real.pi_pos]) hz (Complex.heatMonomial θ hθ k)).val)
         x i =
       ((![(1 : ℝ), 2] i : ℝ) * z) ^ k *
         Complex.exp (-(((![(1 : ℝ), 2] i : ℝ) : ℂ) * z)) * x i := by

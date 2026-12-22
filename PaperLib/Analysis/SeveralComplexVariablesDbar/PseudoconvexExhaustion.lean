@@ -8,6 +8,8 @@ import PaperLib.Analysis.SeveralComplexVariables.LeviCriterion
 import PaperLib.Analysis.SeveralComplexVariablesDbar.BargmannExtension
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff

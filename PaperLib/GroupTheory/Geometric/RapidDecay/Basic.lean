@@ -62,6 +62,8 @@ Jolissaint's rapid decay property (Property RD) for discrete groups:
 * Indira Chatterji, *Introduction to the rapid decay property*, Contemporary Mathematics,
   vol. 691, American Mathematical Society, Providence, RI, 2017, 53–72,
   `doi:10.1090/conm/691/13893`.
+* Isaac Goldbring, *Computable presentations of reduced group C*-algebras of groups with the
+  rapid decay property*, arXiv:2610.05990 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +141,7 @@ theorem sobolevNorm_smul (S : Set G) (s : ℝ) (c : ℂ) (f : MonoidAlgebra ℂ 
           ‖f.coeff g‖ ^ 2 * (1 + (Group.wordLength S g : ℝ)) ^ (2 * s) := by
       rw [hsupp, Finset.mul_sum]
       refine Finset.sum_congr rfl fun g _ ↦ ?_
-      rw [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, norm_mul, mul_pow, mul_assoc]
+      rw [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, norm_mul, mul_pow, mul_assoc]
     rw [sobolevNorm_def, sobolevNorm_def, hsum, Real.sqrt_mul (sq_nonneg ‖c‖),
       Real.sqrt_sq (norm_nonneg c)]
 

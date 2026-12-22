@@ -42,6 +42,11 @@ nontrivial partially ordered commutative group structure:
   `SetTheory.Game.instIsOrderedAddMonoid`, `SetTheory.Game.star_add_star`,
   `SetTheory.Game.exists_incomparable`: quotient of Conway games and its partially ordered abelian
   group structure.
+
+## References
+
+* Alexander Clow, Neil McKay, *Ordinal Sums of Numbers*, arXiv:2305.16516 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section

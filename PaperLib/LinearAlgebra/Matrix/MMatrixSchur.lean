@@ -4,11 +4,12 @@ public import PaperLib.LinearAlgebra.Matrix.HMatrixSplitting
 public import PaperLib.LinearAlgebra.Matrix.InverseMMatrix
 public import PaperLib.LinearAlgebra.Matrix.MMatrix
 public import PaperLib.LinearAlgebra.Matrix.MMatrixInverse
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 import PaperLib.LinearAlgebra.Matrix.NonsymmetricLaplacian.Sector
 
 import PaperLib.LinearAlgebra.Matrix.SmallGain
-import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
 
 /-!
 # M-Matrix Inverse Nonnegativity, Comparison, and Schur Complements
@@ -22,7 +23,7 @@ Crabtree–Haynsworth iterated disjoint Schur elimination formula for real M-mat
 
 ## Main declarations
 
-* Submatrix & transpose (`\label{prop:la-mmatrix-submatrix}`): `IsZMatrix.submatrix_injective`,
+* Submatrix & transpose: `IsZMatrix.submatrix_injective`,
   `IsAlmostNonsingularMMatrix.transpose`, `isAlmostNonsingularMMatrix_transpose_iff`,
   `isMMatrix_iff_isZMatrix_and_forall_principalMinor_nonneg`,
   `isNonsingularMMatrix_iff_isMMatrix_and_isUnit`, `IsNonsingularMMatrix.submatrix_injective`,
@@ -33,33 +34,38 @@ Crabtree–Haynsworth iterated disjoint Schur elimination formula for real M-mat
   `isAlmostNonsingularMMatrix_submatrix_equiv_iff` (building on `IsNonsingularMMatrix.transpose`,
   `IsMMatrix.transpose`, `IsMMatrix.submatrix_injective`,
   `isNonsingularMMatrix_submatrix_equiv_iff`, and `isMMatrix_submatrix_equiv_iff`).
-* Inverse nonnegativity, TFAE, & scaling (`\label{thm:la-mmatrix-inv-nonneg}`):
+* Inverse nonnegativity, TFAE, & scaling:
   `IsNonsingularMMatrix.exists_pos_vecMul_pos`,
   `IsZMatrix.isNonsingularMMatrix_of_exists_pos_mulVec_pos`,
   `IsZMatrix.isNonsingularMMatrix_of_inv_isEntrywiseNonneg`, `IsZMatrix.tfae_isNonsingularMMatrix`,
   `IsNonsingularMMatrix.mul_diagonal`, `IsMMatrix.add_diagonal`, `IsMMatrix.mul_diagonal`
   (building on `inv_diag_pos`, `inv_isEntrywiseNonneg`, `inv_nonneg`, and `exists_pos_mulVec_pos`).
-* Comparison & diagonal dominance (`\label{prop:la-mmatrix-comparison}`):
+* Comparison & diagonal dominance:
   `IsNonsingularMMatrix.inv_le_inv_of_le`, `IsZMatrix.isNonsingularMMatrix_of_rowSum_pos`,
   `IsZMatrix.isNonsingularMMatrix_of_isStrictlyRowDiagDominant_of_diag_pos`,
   `IsZMatrix.isMMatrix_of_colSum_nonneg` (building on `IsNonsingularMMatrix.of_le_of_isZMatrix` and
   `IsMMatrix.of_le_of_isZMatrix`).
-* Block Schur & sum preservation (`\label{thm:la-mmatrix-block-schur}`,
-  `\label{prop:la-mmatrix-schur-colsum}`): `fromBlocks_isZMatrix_iff`,
-  `det_fromBlocks_eq_mul_schurComplement₁₁`, `IsZMatrix.schurComplement₁₁_of_fromBlocks`,
+* Block Schur & sum preservation: `fromBlocks_isZMatrix_iff`,
+  `IsZMatrix.schurComplement₁₁_of_fromBlocks`,
   `IsNonsingularMMatrix.schurComplement₁₁`, `IsMMatrix.schurComplement₁₁`,
   `isNonsingularMMatrix_fromBlocks_iff_of_isZMatrix₁₁`, `isMMatrix_fromBlocks_iff_of_isZMatrix₁₁`,
   `IsAlmostNonsingularMMatrix.schurComplement₁₁`, `schurComplement₁₁_colSum_nonneg`,
   `schurComplement₁₁_colSum_eq_zero`, `schurComplement₁₁_rowSum_nonneg`.
-* `Finset`-indexed & iterated Schur (`\label{thm:la-mmatrix-iterated-schur}`): `finsetComplEquiv`,
+* `Finset`-indexed & iterated Schur: `finsetComplEquiv`,
   `finsetSchurComplement`, `det_eq_principalMinor_mul_det_finsetSchurComplement`,
   `IsNonsingularMMatrix.finsetSchurComplement`, `IsMMatrix.finsetSchurComplement`,
   `IsAlmostNonsingularMMatrix.finsetSchurComplement`, `complSubtypeComplEquiv`,
   `finsetSchurComplement_finsetSchurComplement`.
-* Witnesses (`\label{prop:la-mmatrix-schur-witnesses}`):
+* Witnesses:
   `exists_isNonsingularMMatrix_inv_pos_fin_two`,
   `exists_isNonsingularMMatrix_iterated_schur_fin_three`,
   `exists_isSingularMMatrix_colSum_zero_schur_fin_three`, `exists_isPMatrix_inv_neg_fin_two`.
+
+## References
+
+* Satoru Iwata, Taihei Oki, Shinsaku Sakaue, *Rate Constant Matrix Contraction Method for Stiff
+  Master Equations with Detailed Balance*, arXiv:2312.05470 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -374,9 +380,10 @@ theorem IsMMatrix.mul_diagonal {A : Matrix ι ι ℝ} (hA : A.IsMMatrix) {d : ι
   rw [isMMatrix_iff_isZMatrix_and_forall_principalMinor_nonneg]
   refine ⟨hA.isZMatrix.mul_diagonal hd, fun s ↦ ?_⟩
   rw [principalMinor_def, show (A * diagonal d).submatrix (Subtype.val : s → ι) Subtype.val =
-      A.submatrix (Subtype.val : s → ι) Subtype.val * diagonal (fun i : s ↦ d i.1) by ext r c; simp,
+      A.submatrix (Subtype.val : s →
+          ι) Subtype.val * diagonal (fun i : s ↦ d i.val) by ext r c; simp,
     det_mul, det_diagonal, ← principalMinor_def]
-  exact mul_nonneg (hA.principalMinor_nonneg s) (Finset.prod_nonneg fun i _ ↦ hd i.1)
+  exact mul_nonneg (hA.principalMinor_nonneg s) (Finset.prod_nonneg fun i _ ↦ hd i.val)
 
 /-- Left multiplication by a nonnegative diagonal matrix preserves M-matrix status. -/
 theorem IsMMatrix.diagonal_mul {A : Matrix ι ι ℝ} (hA : A.IsMMatrix) {d : ι → ℝ}
@@ -470,34 +477,6 @@ theorem fromBlocks_isZMatrix_iff {m n R : Type*} [LE R] [Zero R] {A : Matrix m m
   · exact hD fun heq ↦ hij (by subst heq; rfl)
 
 section BlockAlgebra
-section DetAndInv
-variable {m n R : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [CommRing R]
-
-/-- Block determinant factorization around an invertible top-left block `A` in terms of `A⁻¹`. -/
-theorem det_fromBlocks_eq_mul_schurComplement₁₁ (A : Matrix m m R) (B : Matrix m n R)
-    (C : Matrix n m R) (D : Matrix n n R) (hA : IsUnit A) :
-    (fromBlocks A B C D).det = A.det * (D - C * A⁻¹ * B).det := by
-  cases hA.nonempty_invertible; simpa [invOf_eq_nonsing_inv] using det_fromBlocks₁₁ A B C D
-
-/-- Block determinant factorization around an invertible bottom-right block `D` in terms of
-`D⁻¹`. -/
-theorem det_fromBlocks_eq_mul_schurComplement₂₂ (A : Matrix m m R) (B : Matrix m n R)
-    (C : Matrix n m R) (D : Matrix n n R) (hD : IsUnit D) :
-    (fromBlocks A B C D).det = D.det * (A - B * D⁻¹ * C).det := by
-  cases hD.nonempty_invertible; simpa [invOf_eq_nonsing_inv] using det_fromBlocks₂₂ A B C D
-
-/-- Under invertibility of `A` and `fromBlocks A B C D`, `D - C * A⁻¹ * B` is invertible and
-equals the inverse of the `(2, 2)` block of `(fromBlocks A B C D)⁻¹`. -/
-theorem inv_fromBlocks_toBlocks₂₂_of_isUnit (A : Matrix m m R) (B : Matrix m n R)
-    (C : Matrix n m R) (D : Matrix n n R) (hA : IsUnit A) (hM : IsUnit (fromBlocks A B C D)) :
-    IsUnit (D - C * A⁻¹ * B) ∧ (fromBlocks A B C D)⁻¹.toBlocks₂₂ = (D - C * A⁻¹ * B)⁻¹ := by
-  cases hA.nonempty_invertible; cases hM.nonempty_invertible
-  let _ : Invertible (D - C * ⅟A * B) := invertibleOfFromBlocks₁₁Invertible A B C D
-  have hinv := invOf_fromBlocks₁₁_eq A B C D; simp only [invOf_eq_nonsing_inv] at hinv
-  exact ⟨by simpa [invOf_eq_nonsing_inv] using isUnit_of_invertible (D - C * ⅟A * B),
-    by rw [hinv, toBlocks_fromBlocks₂₂]⟩
-end DetAndInv
-
 section VecIdentities
 variable {m n R : Type*} [Fintype m] [DecidableEq m] [Fintype n] [CommRing R]
 
@@ -586,7 +565,15 @@ theorem IsNonsingularMMatrix.schurComplement₁₁ {A : Matrix m m ℝ} {B : Mat
     {C : Matrix n m ℝ} {D : Matrix n n ℝ} (hM : (fromBlocks A B C D).IsNonsingularMMatrix) :
     (D - C * A⁻¹ * B).IsNonsingularMMatrix := by
   have hA : A.IsNonsingularMMatrix := hM.submatrix_injective Sum.inl_injective
-  obtain ⟨hu, hinv_eq⟩ := inv_fromBlocks_toBlocks₂₂_of_isUnit A B C D hA.isUnit hM.isUnit
+  have hAdet : IsUnit A.det := (isUnit_iff_isUnit_det A).mp hA.isUnit
+  have hMdet : IsUnit (fromBlocks A B C D).det := (isUnit_iff_isUnit_det _).mp hM.isUnit
+  have hdet_eq : (fromBlocks A B C D).det = A.det * (D - C * A⁻¹ * B).det := by
+    simpa using det_eq_det_toBlocks₁₁_mul_det_schurCompl (M := fromBlocks A B C D)
+      (by simpa using hAdet)
+  have hu : IsUnit (D - C * A⁻¹ * B) :=
+    (isUnit_iff_isUnit_det _).mpr (isUnit_of_mul_isUnit_right (hdet_eq ▸ hMdet))
+  have hinv_eq : (fromBlocks A B C D)⁻¹.toBlocks₂₂ = (D - C * A⁻¹ * B)⁻¹ := by
+    rw [inv_fromBlocks₁₁_eq hMdet hAdet, toBlocks_fromBlocks₂₂]
   exact
     (hM.isZMatrix.schurComplement₁₁_of_fromBlocks hA).isNonsingularMMatrix_of_inv_isEntrywiseNonneg
       hu (by rw [← hinv_eq]; exact isEntrywiseNonneg_iff.mpr fun i j ↦ hM.inv_nonneg _ _)
@@ -608,15 +595,19 @@ theorem isNonsingularMMatrix_fromBlocks_iff_of_isZMatrix₁₁ {A : Matrix m m �
     (hA : A.IsNonsingularMMatrix) :
     (fromBlocks A B C D).IsNonsingularMMatrix ↔ (D - C * A⁻¹ * B).IsNonsingularMMatrix := by
   refine ⟨IsNonsingularMMatrix.schurComplement₁₁, fun hS ↦ ?_⟩
-  cases hA.isUnit.nonempty_invertible; cases hS.isUnit.nonempty_invertible
-  have hinv_S : Invertible (D - C * ⅟A * B) := by rw [invOf_eq_nonsing_inv]; infer_instance
-  let _ : Invertible (fromBlocks A B C D) := fromBlocks₁₁Invertible A B C D
-  have hinv_eq := invOf_fromBlocks₁₁_eq A B C D; simp only [invOf_eq_nonsing_inv] at hinv_eq
+  have hAdet : IsUnit A.det := (isUnit_iff_isUnit_det A).mp hA.isUnit
+  have hSdet : IsUnit (D - C * A⁻¹ * B).det := (isUnit_iff_isUnit_det _).mp hS.isUnit
+  have hMdet : IsUnit (fromBlocks A B C D).det := by
+    have hdet_eq : (fromBlocks A B C D).det = A.det * (D - C * A⁻¹ * B).det := by
+      simpa using det_eq_det_toBlocks₁₁_mul_det_schurCompl (M := fromBlocks A B C D)
+        (by simpa using hAdet)
+    exact hdet_eq ▸ hAdet.mul hSdet
+  have hinv_eq := inv_fromBlocks₁₁_eq hMdet hAdet
   obtain ⟨_, _, hB, hC⟩ := fromBlocks_isZMatrix_iff.mp hZ
   have hnegB : (-B).IsEntrywiseNonneg := isEntrywiseNonneg_iff.mpr fun r c ↦ neg_nonneg.mpr (hB r c)
   have hnegC : (-C).IsEntrywiseNonneg := isEntrywiseNonneg_iff.mpr fun r c ↦ neg_nonneg.mpr (hC r c)
   have hAinv := hA.inv_isEntrywiseNonneg; have hSinv := hS.inv_isEntrywiseNonneg
-  refine hZ.isNonsingularMMatrix_of_inv_isEntrywiseNonneg (isUnit_of_invertible _) ?_
+  refine hZ.isNonsingularMMatrix_of_inv_isEntrywiseNonneg ((isUnit_iff_isUnit_det _).mpr hMdet) ?_
   rw [hinv_eq, isEntrywiseNonneg_iff]
   rintro (i | i) (j | j)
   · refine (show (A⁻¹ + A⁻¹ * B * (D - C * A⁻¹ * B)⁻¹ * C * A⁻¹).IsEntrywiseNonneg from by
@@ -672,7 +663,7 @@ theorem IsMMatrix.schurComplement₁₁ {A : Matrix m m ℝ} {B : Matrix m n ℝ
   have hsub_contAt : ContinuousAt (fun δ : ℝ ↦
       (S δ).submatrix (Subtype.val : s → n) (Subtype.val : s → n)) 0 :=
     continuousAt_pi.mpr fun r ↦ continuousAt_pi.mpr fun c ↦
-      (continuous_apply_apply r.1 c.1).continuousAt.comp hS_contAt
+      (continuous_apply_apply r.val c.val).continuousAt.comp hS_contAt
   have htend : Tendsto (fun δ : ℝ ↦ (S δ).principalMinor s) (𝓝[>] 0)
       (𝓝 ((D - C * A⁻¹ * B).principalMinor s)) := by
     rw [show D - C * A⁻¹ * B = S 0 by simp [S]]; simp only [principalMinor_def]
@@ -742,7 +733,10 @@ theorem IsAlmostNonsingularMMatrix.schurComplement₁₁ [Nonempty n] {A : Matri
   have hA : A.IsNonsingularMMatrix := hM.submatrix_injective_isNonsingularMMatrix Sum.inl_injective
     ⟨Sum.inr j₀, by rintro ⟨_, h⟩; cases h⟩
   have hSZ := hM.isZMatrix.schurComplement₁₁_of_fromBlocks hA
-  have hdet_eq := det_fromBlocks_eq_mul_schurComplement₁₁ A B C D hA.isUnit
+  have hAdet : IsUnit A.det := (isUnit_iff_isUnit_det A).mp hA.isUnit
+  have hdet_eq : (fromBlocks A B C D).det = A.det * (D - C * A⁻¹ * B).det := by
+    simpa using det_eq_det_toBlocks₁₁_mul_det_schurCompl (M := fromBlocks A B C D)
+      (by simpa using hAdet)
   have hS_almost : (D - C * A⁻¹ * B).IsAlmostNonsingularMMatrix := by
     refine isAlmostNonsingularMMatrix_iff.mpr ⟨hSZ,
       nonneg_of_mul_nonneg_right (hdet_eq ▸ hM.det_nonneg) hA.det_pos, fun s _ hs_ne ↦ ?_⟩
@@ -750,13 +744,14 @@ theorem IsAlmostNonsingularMMatrix.schurComplement₁₁ [Nonempty n] {A : Matri
       by_contra hall; push Not at hall; exact hs_ne (Finset.eq_univ_iff_forall.mpr hall)
     let f : m ⊕ s → m ⊕ n := Sum.map id Subtype.val
     have hnsurj : ∃ x : m ⊕ n, x ∉ Set.range f := ⟨Sum.inr j₁, by
-      rintro ⟨x | x, hx⟩ <;> [cases hx; exact hj₁ ((Sum.inr.inj hx) ▸ x.2)]⟩
+      rintro ⟨x | x, hx⟩ <;> [cases hx; exact hj₁ ((Sum.inr.inj hx) ▸ x.property)]⟩
     have hsub_det := (hM.submatrix_injective_isNonsingularMMatrix
       (Sum.map_injective.mpr ⟨Function.injective_id, Subtype.val_injective⟩) hnsurj).det_pos
     rw [show (fromBlocks A B C D).submatrix f f = fromBlocks A (B.submatrix id Subtype.val)
         (C.submatrix Subtype.val id) (D.submatrix Subtype.val Subtype.val) by
           ext (r | r) (c | c) <;> rfl,
-      det_fromBlocks_eq_mul_schurComplement₁₁ _ _ _ _ hA.isUnit,
+      det_eq_det_toBlocks₁₁_mul_det_schurCompl (by simpa using hAdet),
+      toBlocks_fromBlocks₁₁, schurCompl_fromBlocks,
       show D.submatrix (Subtype.val : s → n) (Subtype.val : s → n) -
         C.submatrix (Subtype.val : s → n) id * A⁻¹ * B.submatrix id (Subtype.val : s → n) =
         (D - C * A⁻¹ * B).submatrix (Subtype.val : s → n) (Subtype.val : s → n) by
@@ -880,17 +875,18 @@ variable {ι R : Type*} [Fintype ι] [DecidableEq ι]
 def finsetComplEquiv (S : Finset ι) : ↥S ⊕ ↥(Sᶜ : Finset ι) ≃ ι where
   toFun := Sum.elim Subtype.val Subtype.val
   invFun x := if hx : x ∈ S then Sum.inl ⟨x, hx⟩ else Sum.inr ⟨x, Finset.mem_compl.mpr hx⟩
-  left_inv | Sum.inl x => by simp [x.2] | Sum.inr x => by simp [Finset.mem_compl.mp x.2]
+  left_inv | Sum.inl x => by simp [x.property] | Sum.inr x => by simp [Finset.mem_compl.mp
+      x.property]
   right_inv x := by by_cases hx : x ∈ S <;> simp [hx]
 
 /-- Evaluating `Matrix.finsetComplEquiv` on the left summand `S`. -/
 @[simp, grind =]
-theorem finsetComplEquiv_inl (S : Finset ι) (x : S) : finsetComplEquiv S (Sum.inl x) = x.1 := rfl
+theorem finsetComplEquiv_inl (S : Finset ι) (x : S) : finsetComplEquiv S (Sum.inl x) = x.val := rfl
 
 /-- Evaluating `Matrix.finsetComplEquiv` on the right summand `Sᶜ`. -/
 @[simp, grind =]
 theorem finsetComplEquiv_inr (S : Finset ι) (x : (Sᶜ : Finset ι)) :
-    finsetComplEquiv S (Sum.inr x) = x.1 := rfl
+    finsetComplEquiv S (Sum.inr x) = x.val := rfl
 
 /-- Reindexing `A` along `finsetComplEquiv S` yields `[A_{SS}, A_{SSᶜ}; A_{SᶜS}, A_{SᶜSᶜ}]`. -/
 theorem submatrix_finsetComplEquiv (A : Matrix ι ι R) (S : Finset ι) :
@@ -907,10 +903,7 @@ variable [CommRing R]
 producing a square matrix on `↥(Sᶜ : Finset ι)`. -/
 noncomputable def finsetSchurComplement (A : Matrix ι ι R) (S : Finset ι) :
     Matrix (Sᶜ : Finset ι) (Sᶜ : Finset ι) R :=
-  A.submatrix Subtype.val Subtype.val -
-    A.submatrix (Subtype.val : (Sᶜ : Finset ι) → ι) (Subtype.val : S → ι) *
-      (A.submatrix (Subtype.val : S → ι) (Subtype.val : S → ι))⁻¹ *
-      A.submatrix (Subtype.val : S → ι) (Subtype.val : (Sᶜ : Finset ι) → ι)
+  (A.submatrix (finsetComplEquiv S) (finsetComplEquiv S)).schurCompl
 
 /-- Definitional expansion of `Matrix.finsetSchurComplement`. -/
 theorem finsetSchurComplement_def (A : Matrix ι ι R) (S : Finset ι) :
@@ -918,16 +911,18 @@ theorem finsetSchurComplement_def (A : Matrix ι ι R) (S : Finset ι) :
       A.submatrix Subtype.val Subtype.val -
         A.submatrix (Subtype.val : (Sᶜ : Finset ι) → ι) (Subtype.val : S → ι) *
           (A.submatrix (Subtype.val : S → ι) (Subtype.val : S → ι))⁻¹ *
-          A.submatrix (Subtype.val : S → ι) (Subtype.val : (Sᶜ : Finset ι) → ι) := rfl
+          A.submatrix (Subtype.val : S → ι) (Subtype.val : (Sᶜ : Finset ι) → ι) := by
+  rw [finsetSchurComplement, schurCompl_def]; rfl
 
 /-- Entrywise evaluation formula for `Matrix.finsetSchurComplement`. -/
 @[simp, grind =]
 theorem finsetSchurComplement_apply (A : Matrix ι ι R) (S : Finset ι) (i j : (Sᶜ : Finset ι)) :
     finsetSchurComplement A S i j =
-      A i.1 j.1 -
+      A i.val j.val -
         (A.submatrix (Subtype.val : (Sᶜ : Finset ι) → ι) (Subtype.val : S → ι) *
           (A.submatrix (Subtype.val : S → ι) (Subtype.val : S → ι))⁻¹ *
-          A.submatrix (Subtype.val : S → ι) (Subtype.val : (Sᶜ : Finset ι) → ι)) i j := rfl
+          A.submatrix (Subtype.val : S → ι) (Subtype.val : (Sᶜ : Finset ι) → ι)) i j := by
+  rw [finsetSchurComplement_def]; rfl
 
 /-- Eliminating the empty index set recovers the principal restriction of `A` to `∅ᶜ`. -/
 @[simp, grind =]
@@ -971,16 +966,18 @@ whenever `A[S, S]` is invertible. -/
 theorem det_eq_principalMinor_mul_det_finsetSchurComplement (A : Matrix ι ι R) (S : Finset ι)
     (hS : IsUnit (A.submatrix (Subtype.val : S → ι) (Subtype.val : S → ι))) :
     A.det = A.principalMinor S * (finsetSchurComplement A S).det := by
-  rw [← det_submatrix_equiv_self (finsetComplEquiv S), submatrix_finsetComplEquiv,
-    det_fromBlocks_eq_mul_schurComplement₁₁ _ _ _ _ hS, principalMinor_def,
-    finsetSchurComplement_def]
+  rw [← det_submatrix_equiv_self (finsetComplEquiv S),
+    det_eq_det_toBlocks₁₁_mul_det_schurCompl
+      (M := A.submatrix (finsetComplEquiv S) (finsetComplEquiv S))
+      ((isUnit_iff_isUnit_det _).mp hS), principalMinor_def]
+  rfl
 end FinsetDef
 
 section FinsetMMatrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 private lemma sum_finsetComplEquiv_eq {R : Type*} [AddCommMonoid R] (f : ι → R) (S : Finset ι) :
-    (∑ x : S, f x.1) + ∑ x : (Sᶜ : Finset ι), f x.1 = ∑ x : ι, f x := by
+    (∑ x : S, f x.val) + ∑ x : (Sᶜ : Finset ι), f x.val = ∑ x : ι, f x := by
   rw [← Equiv.sum_comp (finsetComplEquiv S), Fintype.sum_sum_type]; rfl
 
 /-- For a Z-matrix `A` with `A[S, S]` a nonsingular M-matrix, `A.finsetSchurComplement S` is a
@@ -990,7 +987,9 @@ theorem IsZMatrix.finsetSchurComplement {A : Matrix ι ι ℝ} (hZ : A.IsZMatrix
     (Matrix.finsetSchurComplement A S).IsZMatrix := by
   have hZblocks : (A.submatrix (finsetComplEquiv S) (finsetComplEquiv S)).IsZMatrix :=
     (isZMatrix_submatrix_equiv (finsetComplEquiv S)).mpr hZ
-  rw [submatrix_finsetComplEquiv] at hZblocks; exact hZblocks.schurComplement₁₁_of_fromBlocks hS
+  rw [submatrix_finsetComplEquiv] at hZblocks
+  rw [finsetSchurComplement_def]
+  exact hZblocks.schurComplement₁₁_of_fromBlocks hS
 
 /-- For any nonsingular M-matrix `A` and `S : Finset ι`, `A.finsetSchurComplement S` is a
 nonsingular M-matrix. -/
@@ -998,7 +997,9 @@ theorem IsNonsingularMMatrix.finsetSchurComplement {A : Matrix ι ι ℝ}
     (hA : A.IsNonsingularMMatrix) (S : Finset ι) :
     (Matrix.finsetSchurComplement A S).IsNonsingularMMatrix := by
   have hblocks := hA.submatrix_equiv (finsetComplEquiv S)
-  rw [submatrix_finsetComplEquiv] at hblocks; exact hblocks.schurComplement₁₁
+  rw [submatrix_finsetComplEquiv] at hblocks
+  rw [finsetSchurComplement_def]
+  exact hblocks.schurComplement₁₁
 
 /-- For any M-matrix `A` and `S : Finset ι` with invertible `A[S, S]`, `A.finsetSchurComplement S`
 is an M-matrix. -/
@@ -1007,6 +1008,7 @@ theorem IsMMatrix.finsetSchurComplement {A : Matrix ι ι ℝ} (hA : A.IsMMatrix
     (Matrix.finsetSchurComplement A S).IsMMatrix := by
   have hblocks := hA.submatrix_equiv (finsetComplEquiv S)
   rw [submatrix_finsetComplEquiv] at hblocks
+  rw [finsetSchurComplement_def]
   exact hblocks.schurComplement₁₁ (isNonsingularMMatrix_iff_isMMatrix_and_isUnit.mpr
     ⟨PaperLib.Matrix.IsMMatrix.submatrix_injective hA Subtype.val_injective, hS⟩)
 
@@ -1026,6 +1028,7 @@ theorem IsAlmostNonsingularMMatrix.finsetSchurComplement {A : Matrix ι ι ℝ}
   have hblocks := (isAlmostNonsingularMMatrix_submatrix_equiv_iff (finsetComplEquiv S)).mpr hA
   rw [submatrix_finsetComplEquiv] at hblocks
   obtain ⟨hS_ns, hsc, hdet⟩ := hblocks.schurComplement₁₁
+  rw [finsetSchurComplement_def]
   exact ⟨hS_ns, hsc, fun hA0 ↦ hdet (by
     rw [← submatrix_finsetComplEquiv, det_submatrix_equiv_self (finsetComplEquiv S)]; exact hA0)⟩
 
@@ -1037,17 +1040,20 @@ theorem finsetSchurComplement_colSum_nonneg {A : Matrix ι ι ℝ} (hZ : A.IsZMa
   have hZblocks : (A.submatrix (finsetComplEquiv S) (finsetComplEquiv S)).IsZMatrix :=
     (isZMatrix_submatrix_equiv (finsetComplEquiv S)).mpr hZ
   rw [submatrix_finsetComplEquiv] at hZblocks
+  simp only [finsetSchurComplement_def]
   refine schurComplement₁₁_colSum_nonneg hZblocks hS ?_ ?_ j <;> exact fun k ↦ by
-    simp only [submatrix_apply]; rw [sum_finsetComplEquiv_eq (fun i ↦ A i k.1)]; exact hcol k.1
+    simp only [submatrix_apply]; rw [sum_finsetComplEquiv_eq (fun i ↦ A i k.val)]; exact hcol k.val
 
 /-- Zero column-sum preservation for `Matrix.finsetSchurComplement`. -/
 theorem finsetSchurComplement_colSum_eq_zero {R : Type*} [CommRing R] {A : Matrix ι ι R}
     (S : Finset ι) (hS : IsUnit (A.submatrix (Subtype.val : S → ι) (Subtype.val : S → ι)))
     (hcol : ∀ j : ι, ∑ i : ι, A i j = 0) (j : (Sᶜ : Finset ι)) :
     ∑ i : (Sᶜ : Finset ι), finsetSchurComplement A S i j = 0 := by
+  simp only [finsetSchurComplement_def]
   refine schurComplement₁₁_colSum_eq_zero hS ?_ ?_ j <;>
     exact fun k ↦ by
-      simp only [submatrix_apply]; rw [sum_finsetComplEquiv_eq (fun i ↦ A i k.1)]; exact hcol k.1
+      simp only [submatrix_apply]; rw [sum_finsetComplEquiv_eq
+          (fun i ↦ A i k.val)]; exact hcol k.val
 
 /-- Row-sum nonnegativity for `Matrix.finsetSchurComplement`. -/
 theorem finsetSchurComplement_rowSum_nonneg {A : Matrix ι ι ℝ} (hZ : A.IsZMatrix) (S : Finset ι)
@@ -1076,46 +1082,44 @@ theorem finsetSchurComplement_rowSum_eq_zero {R : Type*} [CommRing R] {A : Matri
 theorem finsetSchurComplement_mulVec_eq_zero {R : Type*} [CommRing R] {A : Matrix ι ι R}
     (S : Finset ι) (hS : IsUnit (A.submatrix (Subtype.val : S → ι) (Subtype.val : S → ι)))
     {r : ι → R} (hr : A *ᵥ r = 0) :
-    finsetSchurComplement A S *ᵥ (fun i : (Sᶜ : Finset ι) ↦ r i.1) = 0 := by
+    finsetSchurComplement A S *ᵥ (fun i : (Sᶜ : Finset ι) ↦ r i.val) = 0 := by
+  rw [finsetSchurComplement_def]
   refine schurComplement₁₁_mulVec_eq_zero_of_fromBlocks_mulVec_eq_zero
-    (r₁ := fun i : S ↦ r i.1) hS ?_
+    (r₁ := fun i : S ↦ r i.val) hS ?_
   rw [fromBlocks_mulVec]; ext (i | i) <;>
     · simp only [Sum.elim_inl, Sum.elim_inr, Pi.add_apply, mulVec, dotProduct, submatrix_apply,
         Function.comp_apply, Pi.zero_apply]
-      rw [sum_finsetComplEquiv_eq (fun j ↦ A i.1 j * r j) S]; exact congrFun hr i.1
+      rw [sum_finsetComplEquiv_eq (fun j ↦ A i.val j * r j) S]; exact congrFun hr i.val
 
 /-- Left nullvector preservation for `Matrix.finsetSchurComplement`. -/
 theorem vecMul_finsetSchurComplement_eq_zero {R : Type*} [CommRing R] {A : Matrix ι ι R}
     (S : Finset ι) (hS : IsUnit (A.submatrix (Subtype.val : S → ι) (Subtype.val : S → ι)))
     {l : ι → R} (hl : l ᵥ* A = 0) :
-    (fun i : (Sᶜ : Finset ι) ↦ l i.1) ᵥ* finsetSchurComplement A S = 0 := by
+    (fun i : (Sᶜ : Finset ι) ↦ l i.val) ᵥ* finsetSchurComplement A S = 0 := by
+  rw [finsetSchurComplement_def]
   refine vecMul_schurComplement₁₁_eq_zero_of_vecMul_fromBlocks_eq_zero
-    (l₁ := fun i : S ↦ l i.1) hS ?_
+    (l₁ := fun i : S ↦ l i.val) hS ?_
   rw [vecMul_fromBlocks]; ext (j | j) <;>
     · simp only [Sum.elim_inl, Sum.elim_inr, Pi.add_apply, vecMul, dotProduct, submatrix_apply,
         Function.comp_apply, Pi.zero_apply]
-      rw [sum_finsetComplEquiv_eq (fun i ↦ l i * A i j.1) S]; exact congrFun hl j.1
+      rw [sum_finsetComplEquiv_eq (fun i ↦ l i * A i j.val) S]; exact congrFun hl j.val
 end FinsetMMatrix
 
 section IteratedElimination
-section BlockQuotient
-variable {m₁ m₂ m₃ R : Type*}
-variable [Fintype m₁] [DecidableEq m₁] [Fintype m₂] [DecidableEq m₂] [CommRing R]
-private lemma schurComplement₁₁_schurComplement₁₁
-    (A₁₁ : Matrix m₁ m₁ R) (A₁₂ : Matrix m₁ m₂ R) (A₁₃ : Matrix m₁ m₃ R)
-    (A₂₁ : Matrix m₂ m₁ R) (A₂₂ : Matrix m₂ m₂ R) (A₂₃ : Matrix m₂ m₃ R)
-    (A₃₁ : Matrix m₃ m₁ R) (A₃₂ : Matrix m₃ m₂ R) (A₃₃ : Matrix m₃ m₃ R)
-    (h₁₁ : IsUnit A₁₁) (h₁₂ : IsUnit (fromBlocks A₁₁ A₁₂ A₂₁ A₂₂)) :
-    (A₃₃ - A₃₁ * A₁₁⁻¹ * A₁₃) -
-      (A₃₂ - A₃₁ * A₁₁⁻¹ * A₁₂) * (A₂₂ - A₂₁ * A₁₁⁻¹ * A₁₂)⁻¹ * (A₂₃ - A₂₁ * A₁₁⁻¹ * A₁₃) =
-      A₃₃ - fromCols A₃₁ A₃₂ * (fromBlocks A₁₁ A₁₂ A₂₁ A₂₂)⁻¹ * fromRows A₁₃ A₂₃ := by
-  cases h₁₁.nonempty_invertible; cases h₁₂.nonempty_invertible
-  let _ : Invertible (A₂₂ - A₂₁ * ⅟A₁₁ * A₁₂) := invertibleOfFromBlocks₁₁Invertible A₁₁ A₁₂ A₂₁ A₂₂
-  have hinv := invOf_fromBlocks₁₁_eq A₁₁ A₁₂ A₂₁ A₂₂; simp only [invOf_eq_nonsing_inv] at hinv
-  rw [hinv, fromCols_mul_fromBlocks, fromCols_mul_fromRows]
-  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]; abel
-end BlockQuotient
+private lemma schurCompl_submatrix_sumCongr {m m' n n' R : Type*}
+    [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m'] [CommRing R]
+    (M : Matrix (m ⊕ n) (m ⊕ n) R) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
+    (M.submatrix (Equiv.sumCongr e₁ e₂) (Equiv.sumCongr e₁ e₂)).schurCompl =
+      M.schurCompl.submatrix e₂ e₂ := by
+  rw [schurCompl_def, schurCompl_def, submatrix_sub]
+  congr 1
+  have h11 : (M.submatrix (Equiv.sumCongr e₁ e₂) (Equiv.sumCongr e₁ e₂)).toBlocks₁₁ =
+      M.toBlocks₁₁.submatrix e₁ e₁ := rfl
+  have h12 : (M.submatrix (Equiv.sumCongr e₁ e₂) (Equiv.sumCongr e₁ e₂)).toBlocks₁₂ =
+      M.toBlocks₁₂.submatrix e₁ e₂ := rfl
+  have h21 : (M.submatrix (Equiv.sumCongr e₁ e₂) (Equiv.sumCongr e₁ e₂)).toBlocks₂₁ =
+      M.toBlocks₂₁.submatrix e₂ e₁ := rfl
+  rw [h11, h12, h21, inv_submatrix_equiv, submatrix_mul_equiv, submatrix_mul_equiv]
 
 variable {ι R : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -1123,14 +1127,15 @@ variable {ι R : Type*} [Fintype ι] [DecidableEq ι]
 `↥((I ∪ J)ᶜ)`. -/
 def complSubtypeComplEquiv (I J : Finset ι) :
     ↥(((J.subtype (· ∈ (Iᶜ : Finset ι)))ᶜ : Finset ↥(Iᶜ : Finset ι))) ≃ ↥((I ∪ J)ᶜ : Finset ι) where
-  toFun x := ⟨x.1.1, by
+  toFun x := ⟨x.val.val, by
     rw [Finset.mem_compl, Finset.mem_union]; rintro (hI | hJ)
-    · exact Finset.mem_compl.mp x.1.2 hI
-    · exact Finset.mem_compl.mp x.2 (Finset.mem_subtype.mpr hJ)⟩
-  invFun y := ⟨⟨y.1, by
-    rw [Finset.mem_compl]; exact fun hI ↦ Finset.mem_compl.mp y.2 (Finset.mem_union_left J hI)⟩,
+    · exact Finset.mem_compl.mp x.val.property hI
+    · exact Finset.mem_compl.mp x.property (Finset.mem_subtype.mpr hJ)⟩
+  invFun y := ⟨⟨y.val, by
+    rw [Finset.mem_compl]; exact fun hI ↦ Finset.mem_compl.mp y.property
+        (Finset.mem_union_left J hI)⟩,
     by rw [Finset.mem_compl, Finset.mem_subtype]
-       exact fun hJ ↦ Finset.mem_compl.mp y.2 (Finset.mem_union_right I hJ)⟩
+       exact fun hJ ↦ Finset.mem_compl.mp y.property (Finset.mem_union_right I hJ)⟩
   left_inv _ := Subtype.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext rfl
 
@@ -1138,17 +1143,18 @@ def complSubtypeComplEquiv (I J : Finset ι) :
 @[simp, grind =]
 theorem complSubtypeComplEquiv_apply_val (I J : Finset ι)
     (x : ↥(((J.subtype (· ∈ (Iᶜ : Finset ι)))ᶜ : Finset ↥(Iᶜ : Finset ι)))) :
-    ((complSubtypeComplEquiv I J x : ↥((I ∪ J)ᶜ : Finset ι)) : ι) = x.1.1 := rfl
+    ((complSubtypeComplEquiv I J x : ↥((I ∪ J)ᶜ : Finset ι)) : ι) = x.val.val := rfl
 
 private def unionSplitEquiv (I J : Finset ι) :
     ↥I ⊕ ↥(J.subtype (· ∈ (Iᶜ : Finset ι))) ≃ ↥(I ∪ J) where
-  toFun | Sum.inl x => ⟨x.1, Finset.mem_union_left J x.2⟩
-        | Sum.inr x => ⟨x.1.1, Finset.mem_union_right I (Finset.mem_subtype.mp x.2)⟩
-  invFun y := if hy : y.1 ∈ I then Sum.inl ⟨y.1, hy⟩ else
-    Sum.inr ⟨⟨y.1, Finset.mem_compl.mpr hy⟩,
-      Finset.mem_subtype.mpr ((Finset.mem_union.mp y.2).resolve_left hy)⟩
-  left_inv | Sum.inl x => by simp [x.2] | Sum.inr x => by simp [Finset.mem_compl.mp x.1.2]
-  right_inv y := by by_cases hy : y.1 ∈ I <;> simp [hy]
+  toFun | Sum.inl x => ⟨x.val, Finset.mem_union_left J x.property⟩
+        | Sum.inr x => ⟨x.val.val, Finset.mem_union_right I (Finset.mem_subtype.mp x.property)⟩
+  invFun y := if hy : y.val ∈ I then Sum.inl ⟨y.val, hy⟩ else
+    Sum.inr ⟨⟨y.val, Finset.mem_compl.mpr hy⟩,
+      Finset.mem_subtype.mpr ((Finset.mem_union.mp y.property).resolve_left hy)⟩
+  left_inv | Sum.inl x => by simp [x.property] | Sum.inr x => by simp [Finset.mem_compl.mp
+      x.val.property]
+  right_inv y := by by_cases hy : y.val ∈ I <;> simp [hy]
 
 /-- **Crabtree–Haynsworth iterated Schur elimination (quotient formula)**: eliminating `I` first
 and then `J` (restricted to `Iᶜ`) equals eliminating `I ∪ J`, up to `complSubtypeComplEquiv I J`. -/
@@ -1162,35 +1168,27 @@ theorem finsetSchurComplement_finsetSchurComplement [CommRing R] (A : Matrix ι 
   let J' : Finset ↥(Iᶜ : Finset ι) := J.subtype (· ∈ (Iᶜ : Finset ι))
   let e₁₂ : ↥I ⊕ ↥J' ≃ ↥(I ∪ J) := unionSplitEquiv I J
   let eK : ↥(J'ᶜ : Finset ↥(Iᶜ : Finset ι)) ≃ ↥((I ∪ J)ᶜ : Finset ι) := complSubtypeComplEquiv I J
-  let A₁₁ : Matrix ↥I ↥I R := A.submatrix Subtype.val Subtype.val
-  let A₁₂ : Matrix ↥I ↥J' R := A.submatrix Subtype.val (fun x ↦ x.1.1)
-  let A₁₃ : Matrix ↥I ↥(J'ᶜ) R := A.submatrix Subtype.val (fun x ↦ x.1.1)
-  let A₂₁ : Matrix ↥J' ↥I R := A.submatrix (fun x ↦ x.1.1) Subtype.val
-  let A₂₂ : Matrix ↥J' ↥J' R := A.submatrix (fun x ↦ x.1.1) (fun x ↦ x.1.1)
-  let A₂₃ : Matrix ↥J' ↥(J'ᶜ) R := A.submatrix (fun x ↦ x.1.1) (fun x ↦ x.1.1)
-  let A₃₁ : Matrix ↥(J'ᶜ) ↥I R := A.submatrix (fun x ↦ x.1.1) Subtype.val
-  let A₃₂ : Matrix ↥(J'ᶜ) ↥J' R := A.submatrix (fun x ↦ x.1.1) (fun x ↦ x.1.1)
-  let A₃₃ : Matrix ↥(J'ᶜ) ↥(J'ᶜ) R := A.submatrix (fun x ↦ x.1.1) (fun x ↦ x.1.1)
-  have hblocks_eq : (A.submatrix (Subtype.val : ↥(I ∪ J) → ι) Subtype.val).submatrix e₁₂ e₁₂ =
-      fromBlocks A₁₁ A₁₂ A₂₁ A₂₂ := by ext (r | r) (c | c) <;> rfl
-  have hq := schurComplement₁₁_schurComplement₁₁ A₁₁ A₁₂ A₁₃ A₂₁ A₂₂ A₂₃ A₃₁ A₃₂ A₃₃ hI
-    (by rw [← hblocks_eq, isUnit_submatrix_equiv]; exact hIJ)
-  have hlhs : Matrix.finsetSchurComplement (Matrix.finsetSchurComplement A I) J' =
-      (A₃₃ - A₃₁ * A₁₁⁻¹ * A₁₃) - (A₃₂ - A₃₁ * A₁₁⁻¹ * A₁₂) * (A₂₂ - A₂₁ * A₁₁⁻¹ * A₁₂)⁻¹ *
-        (A₂₃ - A₂₁ * A₁₁⁻¹ * A₁₃) := rfl
-  have hprod : fromCols A₃₁ A₃₂ * (fromBlocks A₁₁ A₁₂ A₂₁ A₂₂)⁻¹ * fromRows A₁₃ A₂₃ =
-      (A.submatrix (Subtype.val : ↥((I ∪ J)ᶜ) → ι) (Subtype.val : ↥(I ∪ J) → ι) *
-        (A.submatrix (Subtype.val : ↥(I ∪ J) → ι) (Subtype.val : ↥(I ∪ J) → ι))⁻¹ *
-        A.submatrix (Subtype.val : ↥(I ∪ J) → ι) (Subtype.val : ↥((I ∪ J)ᶜ) → ι)).submatrix
-        eK eK := by
-    rw [show fromCols A₃₁ A₃₂ = (A.submatrix (Subtype.val : ↥((I ∪ J)ᶜ) → ι)
-        (Subtype.val : ↥(I ∪ J) → ι)).submatrix eK e₁₂ by ext r (c | c) <;> rfl,
-      show fromRows A₁₃ A₂₃ = (A.submatrix (Subtype.val : ↥(I ∪ J) → ι)
-        (Subtype.val : ↥((I ∪ J)ᶜ) → ι)).submatrix e₁₂ eK by ext (r | r) c <;> rfl,
-      show (fromBlocks A₁₁ A₁₂ A₂₁ A₂₂)⁻¹ = (A.submatrix (Subtype.val : ↥(I ∪ J) → ι)
-        (Subtype.val : ↥(I ∪ J) → ι))⁻¹.submatrix e₁₂ e₁₂ by rw [← hblocks_eq, inv_submatrix_equiv],
-      submatrix_mul_equiv, submatrix_mul_equiv]
-  rw [hlhs, hq, hprod]; ext r c; simp [finsetSchurComplement_apply, A₃₃, eK]
+  let M : Matrix ((↥I ⊕ ↥J') ⊕ ↥(J'ᶜ : Finset ↥(Iᶜ : Finset ι)))
+      ((↥I ⊕ ↥J') ⊕ ↥(J'ᶜ : Finset ↥(Iᶜ : Finset ι))) R :=
+    (A.submatrix (finsetComplEquiv (I ∪ J)) (finsetComplEquiv (I ∪ J))).submatrix
+      (Equiv.sumCongr e₁₂ eK) (Equiv.sumCongr e₁₂ eK)
+  have hK : IsUnit M.toBlocks₁₁.toBlocks₁₁.det := (isUnit_iff_isUnit_det _).mp hI
+  have hE : IsUnit M.toBlocks₁₁.det := by
+    have hM11 : M.toBlocks₁₁ =
+        (A.submatrix (Subtype.val : ↥(I ∪ J) → ι) Subtype.val).submatrix e₁₂ e₁₂ := by
+      ext (r | r) (c | c) <;> rfl
+    rw [hM11, det_submatrix_equiv_self e₁₂]
+    exact (isUnit_iff_isUnit_det _).mp hIJ
+  have hassoc : M.submatrix (Equiv.sumAssoc ↥I ↥J' ↥(J'ᶜ : Finset ↥(Iᶜ : Finset ι))).symm
+        (Equiv.sumAssoc ↥I ↥J' ↥(J'ᶜ : Finset ↥(Iᶜ : Finset ι))).symm =
+      (A.submatrix (finsetComplEquiv I) (finsetComplEquiv I)).submatrix
+        (Equiv.sumCongr (Equiv.refl ↥I) (finsetComplEquiv J'))
+        (Equiv.sumCongr (Equiv.refl ↥I) (finsetComplEquiv J')) := by
+    ext (r | r | r) (c | c | c) <;> rfl
+  have hq := schurCompl_schurCompl M hK hE
+  rw [hassoc, schurCompl_submatrix_sumCongr] at hq
+  rw [finsetSchurComplement, finsetSchurComplement, finsetSchurComplement]
+  exact hq.trans (schurCompl_submatrix_sumCongr _ e₁₂ eK)
 
 /-- Iterated Schur elimination for nonsingular M-matrices needs no explicit invertibility. -/
 theorem IsNonsingularMMatrix.finsetSchurComplement_finsetSchurComplement {A : Matrix ι ι ℝ}
@@ -1212,12 +1210,12 @@ theorem IsMMatrix.finsetSchurComplement_finsetSchurComplement {A : Matrix ι ι 
         (J.subtype (· ∈ (Iᶜ : Finset ι))) =
       (Matrix.finsetSchurComplement A (I ∪ J)).submatrix
         (complSubtypeComplEquiv I J) (complSubtypeComplEquiv I J) := by
-  let f : ↥I → ↥(I ∪ J) := fun x ↦ ⟨x.1, Finset.mem_union_left J x.2⟩
+  let f : ↥I → ↥(I ∪ J) := fun x ↦ ⟨x.val, Finset.mem_union_left J x.property⟩
   have hI_ns : (A.submatrix (Subtype.val : I → ι) (Subtype.val : I → ι)).IsNonsingularMMatrix :=
     ((isNonsingularMMatrix_iff_isMMatrix_and_isUnit.mpr
       ⟨PaperLib.Matrix.IsMMatrix.submatrix_injective hA Subtype.val_injective,
         hIJ⟩).submatrix_injective (f := f) fun _ _ h ↦
-        Subtype.ext (congrArg (fun z : ↥(I ∪ J) ↦ z.1) h) :
+        Subtype.ext (congrArg (fun z : ↥(I ∪ J) ↦ z.val) h) :
       ((A.submatrix (Subtype.val : ↥(I ∪ J) → ι)
         (Subtype.val : ↥(I ∪ J) → ι)).submatrix f f).IsNonsingularMMatrix)
   exact _root_.Matrix.finsetSchurComplement_finsetSchurComplement A hI_ns.isUnit hIJ
@@ -1285,13 +1283,13 @@ theorem exists_isNonsingularMMatrix_iterated_schur_fin_three :
     · simp [B, hij]
   refine ⟨A, B, hA_ns, hA_ns.of_le_of_isZMatrix hBZ hle, hle,
     hA_ns.inv_le_inv_of_le hBZ hle, hA_ns.finsetSchurComplement {0}, fun x ↦ ?_⟩
-  have hx_val : x.1.1 = 2 := by
-    have h0' : x.1.1 ≠ 0 := by simpa using Finset.mem_compl.mp x.1.2
-    have h1' : x.1.1 ≠ 1 := fun h1 ↦
-      (Finset.mem_compl.mp x.2) (Finset.mem_subtype.mpr (by simp [h1]))
-    have hlt := x.1.1.isLt
-    have h0 : x.1.1.val ≠ 0 := fun h ↦ h0' (Fin.ext h)
-    have h1 : x.1.1.val ≠ 1 := fun h ↦ h1' (Fin.ext h)
+  have hx_val : x.val.val = 2 := by
+    have h0' : x.val.val ≠ 0 := by simpa using Finset.mem_compl.mp x.val.property
+    have h1' : x.val.val ≠ 1 := fun h1 ↦
+      (Finset.mem_compl.mp x.property) (Finset.mem_subtype.mpr (by simp [h1]))
+    have hlt := x.val.val.isLt
+    have h0 : x.val.val.val ≠ 0 := fun h ↦ h0' (Fin.ext h)
+    have h1 : x.val.val.val ≠ 1 := fun h ↦ h1' (Fin.ext h)
     exact Fin.ext (by omega)
   have hit := congrFun (congrFun
     (hA_ns.finsetSchurComplement_finsetSchurComplement ({0} : Finset (Fin 3)) {1}) x) x
@@ -1299,7 +1297,7 @@ theorem exists_isNonsingularMMatrix_iterated_schur_fin_three :
       (complSubtypeComplEquiv {0} {1} x) (complSubtypeComplEquiv {0} {1} x) = 8 / 5 := by
     let e : Fin 2 ≃ ↥({0} ∪ {1} : Finset (Fin 3)) :=
       { toFun := fun | 0 => ⟨0, by decide⟩ | 1 => ⟨1, by decide⟩
-        invFun := fun y ↦ if y.1 = 0 then 0 else 1
+        invFun := fun y ↦ if y.val = 0 then 0 else 1
         left_inv := fun i ↦ by fin_cases i <;> rfl
         right_inv := fun ⟨y, hy⟩ ↦ by rcases Finset.mem_union.mp hy with h | h <;> simp_all }
     let M : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of ![![(2 : ℝ), -1], ![-1, 3]]

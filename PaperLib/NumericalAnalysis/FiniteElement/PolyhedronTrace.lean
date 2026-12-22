@@ -24,6 +24,11 @@ distinct unit outer normals, together with an exact one-dimensional unit-interva
   integrand form).
 * `FiniteElement.unitInterval_polyhedronTrace_witness`: exact and sharp one-dimensional unit
   interval witness on $(0, 1) \subset \mathbb{R}$.
+
+## References
+
+* Omar Lakkis, Tristan Pryer, *An adaptive finite element method for the infinity Laplacian*,
+  arXiv:1311.3930 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section

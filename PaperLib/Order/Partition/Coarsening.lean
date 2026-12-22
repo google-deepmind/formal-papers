@@ -97,10 +97,10 @@ theorem card_parts_lt_of_lt {P Q : Finpartition a} (hPQ : P < Q) :
     #Q.parts < #P.parts := by
   classical
   refine lt_of_le_of_ne (card_mono hPQ.le) fun hcard ↦ hPQ.ne ?_
-  have hex : ∀ C : Q.parts, ∃ B ∈ P.parts, B ≤ C.1 := fun C ↦ exists_le_of_le hPQ.le C.2
+  have hex : ∀ C : Q.parts, ∃ B ∈ P.parts, B ≤ C.val := fun C ↦ exists_le_of_le hPQ.le C.property
   choose f hf_mem hf_le using hex
   have hinj : Set.InjOn f Q.parts.attach := fun C₁ _ C₂ _ heq ↦
-    Subtype.ext (Q.disjoint.elim C₁.2 C₂.2 fun hdisj ↦
+    Subtype.ext (Q.disjoint.elim C₁.property C₂.property fun hdisj ↦
       P.ne_bot (hf_mem C₁) (disjoint_self.1 (hdisj.mono (hf_le C₁) (heq.le.trans (hf_le C₂)))))
   have himg : Q.parts.attach.image f = P.parts :=
     eq_of_subset_of_card_le (image_subset_iff.mpr fun C _ ↦ hf_mem C)
@@ -112,7 +112,7 @@ theorem card_parts_lt_of_lt {P Q : Finpartition a} (hPQ : P < Q) :
     rcases eq_or_ne C' ⟨C, hC⟩ with rfl | hne
     · exact le_sup_left
     · exact (hf_le C').trans (le_sup_right.trans'
-        (le_sup (f := id) (mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr hne, C'.2⟩)))
+        (le_sup (f := id) (mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr hne, C'.property⟩)))
   rw [P.sup_parts] at hsup
   have hdisj : Disjoint C ((Q.parts.erase C).sup id) :=
     Q.supIndep (erase_subset _ _) hC (notMem_erase _ _)
@@ -450,24 +450,24 @@ theorem le_ker_comp_part (P : Finpartition (univ : Finset ι)) (f : P.parts → 
 assignments `P.parts → α`. -/
 noncomputable def constOnPartsEquiv (P : Finpartition (univ : Finset ι)) :
     {s : ι → α // P ≤ ker s} ≃ (P.parts → α) where
-  toFun s B := s.1 (P.partRep B.2)
+  toFun s B := s.val (P.partRep B.property)
   invFun f := ⟨fun i ↦ f ⟨P.part i, P.part_mem.2 (mem_univ i)⟩, P.le_ker_comp_part f⟩
-  left_inv s := Subtype.ext <| funext fun i ↦ (apply_eq_apply_partRep_of_le_ker s.2
+  left_inv s := Subtype.ext <| funext fun i ↦ (apply_eq_apply_partRep_of_le_ker s.property
     (P.part_mem.2 (mem_univ i)) (P.mem_part (mem_univ i))).symm
-  right_inv f := funext fun B ↦ congrArg f (Subtype.ext (P.part_partRep B.2))
+  right_inv f := funext fun B ↦ congrArg f (Subtype.ext (P.part_partRep B.property))
 
 /-- Forward evaluation of `Finpartition.constOnPartsEquiv` at a block `B : P.parts`. -/
 @[simp, grind =]
 theorem constOnPartsEquiv_apply (P : Finpartition (univ : Finset ι))
     (s : {s : ι → α // P ≤ ker s}) (B : P.parts) :
-    P.constOnPartsEquiv s B = s.1 (P.partRep B.2) := by
+    P.constOnPartsEquiv s B = s.val (P.partRep B.property) := by
   rfl
 
 /-- Inverse evaluation of `Finpartition.constOnPartsEquiv` at an index `i : ι`. -/
 @[simp, grind =]
 theorem constOnPartsEquiv_symm_apply (P : Finpartition (univ : Finset ι))
     (f : P.parts → α) (i : ι) :
-    (P.constOnPartsEquiv.symm f).1 i = f ⟨P.part i, P.part_mem.2 (mem_univ i)⟩ := by
+    (P.constOnPartsEquiv.symm f).val i = f ⟨P.part i, P.part_mem.2 (mem_univ i)⟩ := by
   rfl
 
 /-- Fiberwise decomposition of a sum over a finset `F` of tuples `s : ι → α` indexed by their
@@ -488,14 +488,14 @@ blocks of `κ` of the sum over `T`. -/
 theorem sum_prod_of_le_ker_eq_prod_sum {β : Type*} [CommSemiring β] (T : Finset α)
     (κ : Finpartition (univ : Finset ι)) (g : Finset ι → α → β) :
     ∑ s ∈ (Fintype.piFinset fun _ : ι ↦ T).filter (fun s ↦ κ ≤ ker s),
-        (∏ K ∈ κ.parts.attach, g K.1 (s (κ.partRep K.2))) =
-      ∏ K ∈ κ.parts.attach, ∑ a ∈ T, g K.1 a := by
-  have hpi := (Finset.sum_prod_piFinset (ι := κ.parts) T (fun K a ↦ g K.1 a)).symm
+        (∏ K ∈ κ.parts.attach, g K.val (s (κ.partRep K.property))) =
+      ∏ K ∈ κ.parts.attach, ∑ a ∈ T, g K.val a := by
+  have hpi := (Finset.sum_prod_piFinset (ι := κ.parts) T (fun K a ↦ g K.val a)).symm
   rw [univ_eq_attach] at hpi
   rw [hpi]
-  refine sum_bij (fun s _ K ↦ s (κ.partRep K.2)) ?_ ?_ ?_ (fun _ _ ↦ rfl)
+  refine sum_bij (fun s _ K ↦ s (κ.partRep K.property)) ?_ ?_ ?_ (fun _ _ ↦ rfl)
   · exact fun s hs ↦ Fintype.mem_piFinset.2 fun K ↦
-      (Fintype.mem_piFinset.1 (mem_filter.1 hs).1) (κ.partRep K.2)
+      (Fintype.mem_piFinset.1 (mem_filter.1 hs).1) (κ.partRep K.property)
   · intro s₁ hs₁ s₂ hs₂ h
     ext i
     have hi : i ∈ κ.part i := κ.mem_part (mem_univ i)
@@ -504,8 +504,8 @@ theorem sum_prod_of_le_ker_eq_prod_sum {β : Type*} [CommSemiring β] (T : Finse
       apply_eq_apply_partRep_of_le_ker (mem_filter.1 hs₂).2 hmem hi]
     exact congrFun h ⟨κ.part i, hmem⟩
   · intro f hf
-    refine ⟨(κ.constOnPartsEquiv.symm f).1,
-      mem_filter.2 ⟨Fintype.mem_piFinset.2 fun i ↦ ?_, (κ.constOnPartsEquiv.symm f).2⟩, ?_⟩
+    refine ⟨(κ.constOnPartsEquiv.symm f).val,
+      mem_filter.2 ⟨Fintype.mem_piFinset.2 fun i ↦ ?_, (κ.constOnPartsEquiv.symm f).property⟩, ?_⟩
     · simpa only [constOnPartsEquiv_symm_apply] using
         Fintype.mem_piFinset.1 hf ⟨κ.part i, κ.part_mem.2 (mem_univ i)⟩
     · ext K
@@ -517,13 +517,13 @@ theorem sum_prod_of_ker_eq_le_prod_sum {β : Type*} [CommSemiring β] [PartialOr
     [IsOrderedRing β] (T : Finset α) (κ : Finpartition (univ : Finset ι)) (g : Finset ι → α → β)
     (hg : ∀ K ∈ κ.parts, ∀ a ∈ T, 0 ≤ g K a) :
     ∑ s ∈ (Fintype.piFinset fun _ : ι ↦ T).filter (fun s ↦ ker s = κ),
-        (∏ K ∈ κ.parts.attach, g K.1 (s (κ.partRep K.2))) ≤
-      ∏ K ∈ κ.parts.attach, ∑ a ∈ T, g K.1 a := by
+        (∏ K ∈ κ.parts.attach, g K.val (s (κ.partRep K.property))) ≤
+      ∏ K ∈ κ.parts.attach, ∑ a ∈ T, g K.val a := by
   rw [← sum_prod_of_le_ker_eq_prod_sum]
   refine sum_le_sum_of_subset_of_nonneg (fun s hs ↦ ?_) (fun s hs _ ↦ ?_)
   · exact mem_filter.2 ⟨(mem_filter.1 hs).1, (mem_filter.1 hs).2.symm.le⟩
   · exact prod_induction _ (0 ≤ ·) (fun _ _ ha hb ↦ mul_nonneg ha hb) zero_le_one fun K _ ↦
-      hg K.1 K.2 _ (Fintype.mem_piFinset.1 (mem_filter.1 hs).1 (κ.partRep K.2))
+      hg K.val K.property _ (Fintype.mem_piFinset.1 (mem_filter.1 hs).1 (κ.partRep K.property))
 
 end KernelPartition
 

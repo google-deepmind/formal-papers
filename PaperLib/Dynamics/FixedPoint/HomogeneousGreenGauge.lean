@@ -95,6 +95,9 @@ standard Lean axioms:
 * A. Katok and B. Hasselblatt, *Introduction to the Modern Theory of Dynamical Systems*,
   Encyclopedia of Mathematics and its Applications **54**, Cambridge University Press, 1995,
   doi:10.1017/cbo9780511809187.
+* Florian Bridoux, Maximilien Gadouleau, David C. Kutner, Adrien Richard, *Period Piece:
+  NEXPTIME-complete problems on digraphs via Boolean network dynamics*, arXiv:2610.16561 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

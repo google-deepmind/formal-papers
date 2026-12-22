@@ -37,6 +37,12 @@ constellation examples.
 * `InformationTheory.qpskConstellation`, `InformationTheory.qpskConstellation_def`,
   `InformationTheory.qpskConstellation_witness`, `InformationTheory.zeroConstellation_witness`:
   canonical QPSK and degenerate constant-constellation examples.
+
+## References
+
+* Subin Shin, Jaehoon Lee, Seok-Hwan Park, Jeonghun Park, *Fronthaul Compression for Uplink
+  Cloud-RAN with Finite-Alphabet Inputs: A Reverse Mercury/Waterfilling Approach*,
+  arXiv:2609.21265 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -34,6 +34,12 @@ Kapovitch–Wilking and Cucinotta–Mondino:
   `Metric.IsThinSpace.metricProjImage_net_segment_of_interior`,
   `Metric.IsThinSpace.metricProjImage_net_ray`
 - `Metric.isThinSpace_real`, `Metric.not_isThinSpace_euclideanFinTwo`
+
+## References
+
+* Alessandro Cucinotta, Andrea Mondino, *On manifolds with almost non-negative Ricci curvature
+  and integrally-positive $k^{th}$-scalar curvature*, arXiv:2504.06865 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

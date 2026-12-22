@@ -87,6 +87,11 @@ characterizations on top of `PaperLib.Combinatorics.AssociationScheme.LovaszThet
   `SimpleGraph.exists_quantumDistColoring_two_top_fin_two_pinching_adjMatrix_sq_ne_zero`,
   `SimpleGraph.not_isQuantumColorable_one_top_fin_two`,
   `SimpleGraph.quantumDistChromaticNumber_cycleGraph_four_two`.
+
+## References
+
+* Aida Abiad, Benjamin Jany, *Eigenvalue bounds for the quantum chromatic number of graph
+  powers*, arXiv:2503.02367 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -509,26 +514,27 @@ theorem IsQuantumColoring.congr {G : SimpleGraph V} {H : SimpleGraph W} {d c : �
 with `0`). -/
 theorem IsQuantumColoring.mono {G : SimpleGraph V} {d c c' : ℕ} (hc : c ≤ c')
     {P : V → Fin c → Matrix (Fin d) (Fin d) ℂ} (hP : G.IsQuantumColoring d c P) :
-    G.IsQuantumColoring d c' (fun v h ↦ if hh : h.1 < c then P v ⟨h.1, hh⟩ else 0) := by
+    G.IsQuantumColoring d c' (fun v h ↦ if hh : h.val < c then P v ⟨h.val, hh⟩ else 0) := by
   rw [isQuantumColoring_iff] at hP ⊢
   rcases hP with ⟨hd, hproj, hsum, horth⟩
   refine ⟨hd, fun v h ↦ ?_, fun v ↦ ?_, fun v w h hadj ↦ ?_⟩
-  · by_cases hh : h.1 < c
-    · simp only [hh, ↓reduceDIte]; exact hproj v ⟨h.1, hh⟩
+  · by_cases hh : h.val < c
+    · simp only [hh, ↓reduceDIte]; exact hproj v ⟨h.val, hh⟩
     · simp only [hh, ↓reduceDIte]; exact IsStarProjection.zero _
-  · calc ∑ h : Fin c', (if hh : h.1 < c then P v ⟨h.1, hh⟩ else 0)
-        = ∑ h ∈ Finset.univ.filter (fun h : Fin c' ↦ h.1 < c),
-            if hh : h.1 < c then P v ⟨h.1, hh⟩ else 0 := (Finset.sum_filter_of_ne fun h _ hne ↦ by
+  · calc ∑ h : Fin c', (if hh : h.val < c then P v ⟨h.val, hh⟩ else 0)
+        = ∑ h ∈ Finset.univ.filter (fun h : Fin c' ↦ h.val < c),
+            if hh : h.val < c then P v ⟨h.val, hh⟩ else 0 :=
+                (Finset.sum_filter_of_ne fun h _ hne ↦ by
               by_contra hh; simp [hh] at hne).symm
       _ = ∑ h : Fin c, P v h :=
           (Finset.sum_bij (fun (h : Fin c) _ ↦ Fin.castLE hc h)
-            (fun h _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, h.2⟩)
+            (fun h _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, h.isLt⟩)
             (fun _ _ _ _ heq ↦ Fin.castLE_injective hc heq)
-            (fun h hh ↦ ⟨⟨h.1, (Finset.mem_filter.mp hh).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
-            (fun h _ ↦ by simp [h.2])).symm
+            (fun h hh ↦ ⟨⟨h.val, (Finset.mem_filter.mp hh).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+            (fun h _ ↦ by simp [h.isLt])).symm
       _ = 1 := hsum v
-  · by_cases hh : h.1 < c
-    · simp only [hh, ↓reduceDIte]; exact horth v w ⟨h.1, hh⟩ hadj
+  · by_cases hh : h.val < c
+    · simp only [hh, ↓reduceDIte]; exact horth v w ⟨h.val, hh⟩ hadj
     · simp only [hh, ↓reduceDIte, Matrix.zero_mul]
 
 /-- Passing to a subgraph preserves quantum colorings. -/
@@ -740,7 +746,7 @@ theorem quantumChromaticNumber_cycleGraph_four :
     (cycleGraph 4).quantumChromaticNumber = 2 := by
   refine le_antisymm ?_ ?_
   · refine quantumChromaticNumber_le_of_isQuantumColorable (Colorable.isQuantumColorable ?_)
-    refine ⟨Coloring.mk (fun i : Fin 4 ↦ ⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩) ?_⟩
+    refine ⟨Coloring.mk (fun i : Fin 4 ↦ ⟨i.val % 2, Nat.mod_lt _ (by decide)⟩) ?_⟩
     intro u v huv
     rw [cycleGraph_adj] at huv
     fin_cases u <;> fin_cases v <;> simp at huv <;> try contradiction

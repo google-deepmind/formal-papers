@@ -53,16 +53,17 @@ the characterization of bipartite graphs of radius `1` as stars, proved under st
 * `SimpleGraph.IsBipartite.isStar_of_radius_eq_one`,
   `SimpleGraph.isStar_iff_isBipartite_and_radius_eq_one`: bipartite graphs of radius `1` are
   stars.
-* Concrete `[Nontrivial]` witnesses and sharpness counterexamples:
+* Concrete `[Nontrivial]` witnesses:
   `SimpleGraph.wienerIndex_starGraph_fin_three`,
-  `SimpleGraph.wienerIndex_pathGraph_four`,
-  `SimpleGraph.isSelfCentered_completeBipartiteGraph_two_three_witness`,
-  `SimpleGraph.not_isSelfCentered_two_completeGraph_fin_three_witness`,
-  `SimpleGraph.wienerIndex_pathGraph_four_witness`,
-  `SimpleGraph.isBipartite_radius_one_star_witnesses`.
+  `SimpleGraph.wienerIndex_pathGraph_four`.
+
+## References
+
+* Yaser Alizadeh, Sandi Klavžar, Javaher Langari, *Extremal results on $k$-stepwise irregular
+  graphs*, arXiv:2411.15765 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Finset
 
@@ -109,7 +110,7 @@ private lemma even_double_sum_of_symm_diag_zero [Fintype V] (f : V → V → ℕ
 /-- The *Wiener index* `W(G)` of a finite simple graph `G`, defined as half the sum of all vertex
 transmissions (equivalently, the sum of shortest-path distances over unordered pairs of distinct
 vertices when `G` is connected; disconnected pairs contribute `0` via `SimpleGraph.dist`). -/
-noncomputable def wienerIndex (G : SimpleGraph V) [Fintype V] : ℕ :=
+@[expose] noncomputable def wienerIndex (G : SimpleGraph V) [Fintype V] : ℕ :=
   (∑ u : V, G.transmission u) / 2
 
 /-- Definitional unfolding of `SimpleGraph.wienerIndex`. -/
@@ -417,13 +418,13 @@ theorem IsTree.wienerIndex_eq_sum_edge_cuts {V : Type*} [Fintype V]
               if u ∈ A then #B else 0 := fun u ↦ by
             by_cases hu : u ∈ A <;> simp [hu]
           simp_rw [h1]
-          simp [smul_eq_mul]
+          simp
         have hBA : (∑ u : V, ∑ v : V, if u ∈ B ∧ v ∈ A then 1 else 0) = #B * #A := by
           have h1 : ∀ u : V, (∑ v : V, if u ∈ B ∧ v ∈ A then 1 else 0) =
               if u ∈ B then #A else 0 := fun u ↦ by
             by_cases hu : u ∈ B <;> simp [hu]
           simp_rw [h1]
-          simp [smul_eq_mul]
+          simp
         rw [hAB, hBA]
       rw [hsum_uv, hA_card, hB_card]
       change _ = 2 * ((T.bridgeReachSet x y).ncard * (T.bridgeReachSet y x).ncard)
@@ -587,7 +588,7 @@ section SelfCentered
 variable {V W : Type*}
 
 /-- A simple graph `G` is `d`-*self-centered* if every vertex has eccentricity `d`. -/
-def IsSelfCentered (G : SimpleGraph V) (d : ℕ) : Prop :=
+@[expose] def IsSelfCentered (G : SimpleGraph V) (d : ℕ) : Prop :=
   ∀ u : V, G.eccent u = d
 
 /-- Definitional unfolding of `SimpleGraph.IsSelfCentered`. -/
@@ -870,7 +871,7 @@ theorem wienerIndex_pathGraph_four : (pathGraph 4).wienerIndex = 10 := by
 /-- Concrete `[Nontrivial]` equality witness for `SimpleGraph.IsSelfCentered 2` and the
 Wiener-edge bound: `completeBipartiteGraph (Fin 2) (Fin 3)` is `2`-self-centered, has Wiener index
 `14` and `6` edges, and attains `5 * 4 = 14 + 6`. -/
-theorem isSelfCentered_completeBipartiteGraph_two_three_witness
+private theorem isSelfCentered_completeBipartiteGraph_two_three_witness
     [DecidableRel (completeBipartiteGraph (Fin 2) (Fin 3)).Adj] :
     let G := completeBipartiteGraph (Fin 2) (Fin 3)
     Nontrivial (Fin 2 ⊕ Fin 3) ∧
@@ -895,7 +896,7 @@ theorem isSelfCentered_completeBipartiteGraph_two_three_witness
 `SimpleGraph.Connected.card_mul_pred_eq_wienerIndex_add_card_edgeFinset_iff_isSelfCentered`:
 `(⊤ : SimpleGraph (Fin 3))` satisfies `3 * 2 = 6 = wienerIndex + #edgeFinset` and
 `IsSelfCentered 1`, yet has `radius = 1` and `¬ IsSelfCentered 2`. -/
-theorem not_isSelfCentered_two_completeGraph_fin_three_witness :
+private theorem not_isSelfCentered_two_completeGraph_fin_three_witness :
     let G : SimpleGraph (Fin 3) := ⊤
     Nontrivial (Fin 3) ∧
       G.IsSelfCentered 1 ∧
@@ -922,7 +923,7 @@ theorem not_isSelfCentered_two_completeGraph_fin_three_witness :
 
 /-- Strict-inequality witness for the Wiener-edge bound: `pathGraph 4` has `wienerIndex = 10`,
 `3` edges, `4 * 3 = 12 < 10 + 3`, `ediam = 3`, and `¬ (pathGraph 4).IsSelfCentered 2`. -/
-theorem wienerIndex_pathGraph_four_witness :
+private theorem wienerIndex_pathGraph_four_witness :
     let G := pathGraph 4
     Nontrivial (Fin 4) ∧
       G.wienerIndex = 10 ∧
@@ -961,7 +962,7 @@ theorem wienerIndex_pathGraph_four_witness :
 `SimpleGraph.IsBipartite.isStar_of_radius_eq_one`: `starGraph (0 : Fin 3)` is bipartite of
 radius `1` and hence a star, `(⊤ : SimpleGraph (Fin 3))` has radius `1` but is neither bipartite
 nor a star, and `cycleGraph 4` is bipartite of radius `2` and not a star. -/
-theorem isBipartite_radius_one_star_witnesses :
+private theorem isBipartite_radius_one_star_witnesses :
     ((starGraph (0 : Fin 3)).IsBipartite ∧ (starGraph (0 : Fin 3)).radius = 1 ∧
       (starGraph (0 : Fin 3)).IsStar) ∧
       ((⊤ : SimpleGraph (Fin 3)).radius = 1 ∧ ¬ (⊤ : SimpleGraph (Fin 3)).IsBipartite ∧
@@ -972,7 +973,7 @@ theorem isBipartite_radius_one_star_witnesses :
     (isStar_starGraph (0 : Fin 3)).radius_eq_one
   have hstar : (starGraph (0 : Fin 3)).IsStar :=
     hstar_bip.isStar_of_radius_eq_one hstar_rad
-  have htop_rad : (⊤ : SimpleGraph (Fin 3)).radius = 1 := radius_top_eq_one
+  have htop_rad : (⊤ : SimpleGraph (Fin 3)).radius = 1 := radius_top
   have htop_nbip : ¬ (⊤ : SimpleGraph (Fin 3)).IsBipartite := by
     rintro ⟨c⟩
     have h01 : c 0 ≠ c 1 := c.valid (by decide)

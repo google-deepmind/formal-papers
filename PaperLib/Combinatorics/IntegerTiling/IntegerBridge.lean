@@ -49,6 +49,12 @@ distinct prime factors, equivalence of `Finset.IntCovenMeyerowitzConjecture` wit
   `Finset.exists_not_intSatisfiesT1_and_not_isComplement_int`,
   `Finset.exists_intSatisfiesT1_and_not_intSatisfiesT2`: concrete `[Nontrivial]` positive,
   negative, large-diameter, and `(T1) ∧ ¬(T2)` witnesses on `Finset ℤ`.
+
+## References
+
+* Gergely Kiss, Itay Londner, Máté Matolcsi, Gábor Somlai, *Functional tilings and the
+  Coven-Meyerowitz tiling conditions*, arXiv:2411.03854 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -130,7 +136,7 @@ theorem intShiftMaskPoly_eq_zero_iff {A : Finset ℤ} :
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ intShiftMaskPoly_empty⟩
   by_contra hne
   have hpos : (0 : ℤ) < (A.card : ℤ) :=
-    Nat.cast_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hne).card_pos
+    Nat.cast_pos.mpr (Finset.ne_empty_iff_nonempty.mp hne).card_pos
   have heval := eval_one_intShiftMaskPoly A
   rw [h, eval_zero] at heval
   linarith
@@ -138,7 +144,8 @@ theorem intShiftMaskPoly_eq_zero_iff {A : Finset ℤ} :
 /-- `intShiftMaskPoly A` is nonzero if and only if $A$ is nonempty. -/
 theorem intShiftMaskPoly_ne_zero_iff {A : Finset ℤ} :
     intShiftMaskPoly A ≠ 0 ↔ A.Nonempty := by
-  rw [ne_eq, intShiftMaskPoly_eq_zero_iff, Finset.nonempty_iff_ne_empty]
+  rw [ne_eq, intShiftMaskPoly_eq_zero_iff]
+  exact Finset.ne_empty_iff_nonempty
 
 @[simp, grind =]
 theorem intShiftMaskPoly_vadd (c : ℤ) (A : Finset ℤ) :
@@ -325,7 +332,7 @@ theorem intSatisfiesT1_iff_nat {A : Finset ℤ} :
 
 /-- Any finite subset $A \subset \mathbb{Z}$ satisfying `IntSatisfiesT1 A` is nonempty. -/
 theorem IntSatisfiesT1.nonempty {A : Finset ℤ} (h : IntSatisfiesT1 A) : A.Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   rintro rfl
   rw [intSatisfiesT1_iff, eval_one_intShiftMaskPoly, intPrimePowDivisors_empty] at h
   simp at h

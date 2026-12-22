@@ -56,6 +56,8 @@ results are proved under standard Lean axioms.
   Wiley-Interscience, 2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
 * Imre Csiszár and János Körner, *Information Theory: Coding Theorems for Discrete Memoryless
   Systems*, 2nd ed., Cambridge University Press, 2011, ISBN 978-0-521-19681-9.
+* Borja Rodríguez-Gálvez, Ragnar Thobaben, Mikael Skoglund, *A Variational Approach to Privacy
+  and Fairness*, arXiv:2006.06332 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

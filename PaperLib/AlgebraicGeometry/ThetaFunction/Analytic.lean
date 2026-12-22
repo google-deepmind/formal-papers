@@ -266,7 +266,7 @@ theorem analyticWeilPairing_pow_N_eq_one (g : ℕ) {N : ℕ} (hN : N ≠ 0)
     (analyticWeilPairing g N
       (fun i ↦ (x₁ i : ℂ) / (N : ℂ), fun i ↦ (y₁ i : ℂ) / (N : ℂ))
       (fun i ↦ (x₂ i : ℂ) / (N : ℂ), fun i ↦ (y₂ i : ℂ) / (N : ℂ))) ^ N = 1 := by
-  rw [analyticWeilPairing_apply, ← Complex.exp_nat_mul]
+  rw [analyticWeilPairing_apply, ← Complex.exp_natCast_mul]
   have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN
   have hterm : ∀ a b : Fin g → ℤ,
       (N : ℂ) * ((N : ℂ) *
@@ -520,7 +520,7 @@ theorem analyticWeilFunc_add_latticePoint (g : ℕ) {N : ℕ} (hN : N ≠ 0)
     rw [mul_assoc, mul_div_mul_left _ _ hE, mul_div_assoc]
   rw [hratio, mul_pow]
   have hCN : C ^ N = 1 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hdot :
         (N : ℂ) * (2 * ↑Real.pi * Complex.I * (complexDot g a nc - complexDot g b mc)) =
           ((∑ i : Fin g, (x i * n i - y i * m i) : ℤ) : ℂ) * (2 * ↑Real.pi * Complex.I) := by
@@ -561,7 +561,7 @@ theorem analyticWeilFunc_add_int_char (g : ℕ) {N : ℕ} (hN : N ≠ 0)
   have hpow :
       (Complex.exp (2 * ↑Real.pi * Complex.I *
         complexDot g (fun i ↦ (x i : ℂ) / (N : ℂ)) (fun i ↦ (n i : ℂ)))) ^ N = 1 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hdot :
         (N : ℂ) * (2 * ↑Real.pi * Complex.I *
           complexDot g (fun i ↦ (x i : ℂ) / (N : ℂ)) (fun i ↦ (n i : ℂ))) =
@@ -640,7 +640,7 @@ theorem analyticWeilFunc_cocycle (g N : ℕ) {Ω : Matrix (Fin g) (Fin g) ℂ} (
       _ = (E₁ * E₂ * T) / θ₀ z := mul_div_mul_right _ _ hθz1
       _ = Complex.exp (-2 * ↑Real.pi * Complex.I * complexDot g a₁ b₂) * (E₁₂ * T / θ₀ z) := by
             rw [hE]; ring
-  rw [hbase, mul_pow, ← Complex.exp_nat_mul]
+  rw [hbase, mul_pow, ← Complex.exp_natCast_mul]
   congr 2
   ring
 
@@ -765,7 +765,7 @@ private lemma summable_oneDimThetaTerm {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ) :
         summable_geometric_of_lt_one hr0 hr
       have hnat' : Summable (fun k : ℕ ↦ Real.exp (-(Real.pi * τ.im / 2) * (k : ℝ))) := by
         refine hnat.congr fun k ↦ ?_
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         ring_nf
       rw [summable_int_iff_summable_nat_and_neg]
       refine ⟨?_, ?_⟩

@@ -50,6 +50,11 @@ Concretely:
 - `List.not_countable_ternary_squarefree_factors`,
   `List.not_countable_ternary_squarefree_indexed`:
   the Bean–Ehrenfeucht–McNulty uncountability theorem for infinite ternary squarefree words.
+
+## References
+
+* Jeffrey Shallit, *Ten Squares Force an Overlap*, arXiv:2605.28570 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 namespace List

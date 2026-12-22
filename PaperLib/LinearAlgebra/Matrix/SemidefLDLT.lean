@@ -47,6 +47,12 @@ in real inner product spaces.
   `Matrix.IsSemidefLDLT.rank_gram_add_rank_ldltOrthGram_le_finrank`: orthogonal-complement Gram
   matrix and rank additivity.
 * `Matrix.exists_semidefLDLT_singular_witnesses`: concrete rank-1 singular `3 × 3` witnesses.
+
+## References
+
+* Amir Kafshdar Goharshady, S. Hitarth, Fatemeh Mohammadi, Harshit Jitendra Motwani,
+  *Template-based Program Synthesis using Stellensätze*, arXiv:2209.03602 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,7 +231,7 @@ theorem IsSemidefLDLT.unique {M L₁ L₂ : Matrix (Fin n) (Fin n) ℝ} {d₁ d�
           ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j < k), L₁ a j * d₁ j * L₁ k j =
             ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j < k), L₂ a j * d₂ j * L₂ k j :=
         Finset.sum_congr rfl fun j hj ↦ by
-          have hjk := ih j.1 (Finset.mem_filter.mp hj).2 j.2
+          have hjk := ih j.val (Finset.mem_filter.mp hj).2 j.isLt
           rw [hjk.1, hjk.2 a, hjk.2 k]
       have hdk : d₁ k = d₂ k := by
         have h1 := congrFun (congrFun h₁.eq_mul_diagonal_mul_transpose k) k
@@ -247,7 +253,7 @@ theorem IsSemidefLDLT.unique {M L₁ L₂ : Matrix (Fin n) (Fin n) ℝ} {d₁ d�
           rw [mul_diagonal_mul_transpose_apply h₁.isUnitLowerTriangular i k] at h1
           rw [mul_diagonal_mul_transpose_apply h₂.isUnitLowerTriangular i k, ← hdk] at h2
           exact mul_right_cancel₀ hd0 (by linarith [hsum i])
-  exact ⟨Matrix.ext fun i j ↦ (hcol j.1 j.2).2 i, funext fun j ↦ (hcol j.1 j.2).1⟩
+  exact ⟨Matrix.ext fun i j ↦ (hcol j.val j.isLt).2 i, funext fun j ↦ (hcol j.val j.isLt).1⟩
 
 end SemidefLDLT
 
@@ -725,8 +731,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- **Rank of a real Gram matrix**: for any finite family `v : ι → E` in a real inner product space,
 `(gram ℝ v).rank` equals the dimension of `Submodule.span ℝ (Set.range v)`. -/
-theorem rank_gram_eq_finrank_span {ι : Type*} [Fintype ι] (v : ι → E) :
+theorem rank_gram_eq_finrank_span {ι : Type*} [Finite ι] (v : ι → E) :
     (gram ℝ v).rank = Module.finrank ℝ (Submodule.span ℝ (Set.range v)) := by
+  have := Fintype.ofFinite ι
   let T : (ι → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ v
   have hker : LinearMap.ker (gram ℝ v).mulVecLin = LinearMap.ker T := by
     ext x
@@ -735,10 +742,9 @@ theorem rank_gram_eq_finrank_span {ι : Type*} [Fintype ι] (v : ι → E) :
       inner_self_eq_zero]
   have h1 := LinearMap.finrank_range_add_finrank_ker (gram ℝ v).mulVecLin
   have h2 := LinearMap.finrank_range_add_finrank_ker T
-  rw [hker] at h1; rw [Fintype.range_linearCombination ℝ v] at h2
-  change Module.finrank ℝ (LinearMap.range (gram ℝ v).mulVecLin) =
-    Module.finrank ℝ (Submodule.span ℝ (Set.range v))
-  linarith
+  rw [hker, finrank_range_mulVecLin] at h1
+  rw [Fintype.range_linearCombination ℝ v] at h2
+  omega
 
 variable {n : ℕ} {t : Fin n → E} {L : Matrix (Fin n) (Fin n) ℝ} {d : Fin n → ℝ}
 

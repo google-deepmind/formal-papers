@@ -97,20 +97,21 @@ private lemma continuous_conjSobolevE3 {s : ℝ} : Continuous (conjSobolevE3 (s 
   rw [dist_eq_norm, dist_eq_norm, ← conjSobolevE3_sub, norm_conjSobolevE3]
 
 private lemma conj_fourier_mode {L : ℝ} (n : ℤ) (θ : AddCircle L) :
-    starRingEnd ℂ (fourier n θ) = fourier (-n) θ := by
+    starRingEnd ℂ (AddCircle.fourier n θ) = AddCircle.fourier (-n) θ := by
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
-  simp only [fourier_coe_apply, ← Complex.exp_conj, map_div₀, map_mul, map_ofNat,
+  simp only [AddCircle.fourier_coe_apply, ← Complex.exp_conj, map_div₀, map_mul, map_ofNat,
     Complex.conj_ofReal, Complex.conj_I, map_intCast, Int.cast_neg]
   congr 1; ring
 
 private lemma toContinuousMap_conjSobolevE3 (L : ℝ) [Fact (0 < L)] {s : ℝ} (hs : 1 / 2 < s)
     (u : CircleSobolev s E₃) (θ : AddCircle L) :
     toContinuousMap L hs (conjSobolevE3 u) θ = conjVec3 (toContinuousMap L hs u θ) := by
-  have hsum : HasSum (fun n : ℤ ↦ fourier n θ • u.coeff n) (toContinuousMap L hs u θ) := by
+  have hsum : HasSum (fun n : ℤ ↦ AddCircle.fourier n θ • u.coeff n)
+      (toContinuousMap L hs u θ) := by
     simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply',
       ContinuousMap.const_apply] using
       (hasSum_toContinuousMap L hs u).mapL (ContinuousMap.evalCLM ℂ θ)
-  have hsum_c : HasSum (fun n : ℤ ↦ fourier n θ • (conjSobolevE3 u).coeff n)
+  have hsum_c : HasSum (fun n : ℤ ↦ AddCircle.fourier n θ • (conjSobolevE3 u).coeff n)
       (toContinuousMap L hs (conjSobolevE3 u) θ) := by
     simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply',
       ContinuousMap.const_apply] using
@@ -140,7 +141,7 @@ private lemma toContinuousMap_rePeriodic (L : ℝ) [Fact (0 < L)] {s : ℝ} (hs 
     toContinuousMap L hs (rePeriodic hs c v) θ =
       ofRealE3 (reE3 (starRingEnd ℂ (toContinuousMap L hs c θ) • toContinuousMap L hs v θ)) := by
   ext i
-  simp only [rePeriodic, map_smul, map_add, ContinuousMap.smul_apply, ContinuousMap.add_apply,
+  simp only [rePeriodic, map_smul, map_add, smul_apply, add_apply,
     toContinuousMap_smulPeriodic, toContinuousMap_conjSobolev, toContinuousMap_conjSobolevE3,
     PiLp.smul_apply, PiLp.add_apply, conjVec3_apply, ofRealE3_apply, reE3_apply, smul_eq_mul]
   set z : ℂ := starRingEnd ℂ (toContinuousMap L hs c θ) * toContinuousMap L hs v θ i
@@ -497,7 +498,7 @@ private lemma exists_frame_tangent_h3 (L : ℝ) [Fact (0 < L)]
         hT₁_cont)
   have hGN₁_map (t : ℝ) : toContinuousMap L (by norm_num : (1 / 2 : ℝ) < 1) (GN₁ t) = gN_C t := by
     ext θ; obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective θ
-    simp only [GN₁, map_sub, map_smul, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
+    simp only [GN₁, map_sub, map_smul, sub_apply, smul_apply,
       toContinuousMap_smulPeriodic, w₁, toContinuousMap_inclusion, hN₁_map t s, hT₁_map t s,
       hgN_pt t s]
   obtain ⟨N₂, hN₂_cont, hN₂_inc, _⟩ :=
@@ -637,7 +638,7 @@ private lemma toContinuousMap_derivative_cross_tangent (L : ℝ) [Fact (0 < L)]
       (CircleSobolev.inclusion (by norm_num : (2 : ℝ) ≤ 3) T) =
       CircleSobolev.inclusion (by norm_num : (1 : ℝ) ≤ 2) dT :=
     CircleSobolev.ext (funext fun n ↦ by simp [dT])
-  rw [hle, hder_inc, map_add, ContinuousMap.add_apply, toContinuousMap_crossPeriodic,
+  rw [hle, hder_inc, map_add, add_apply, toContinuousMap_crossPeriodic,
     toContinuousMap_crossPeriodic, crossC3_self, zero_add,
     toContinuousMap_inclusion (T := L) (by norm_num : (1 / 2 : ℝ) < 1) (by norm_num : (1 : ℝ) ≤ 2),
     toContinuousMap_inclusion (T := L) (by norm_num : (1 / 2 : ℝ) < 2) (by norm_num : (2 : ℝ) ≤ 3),

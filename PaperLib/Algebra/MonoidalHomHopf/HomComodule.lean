@@ -45,6 +45,11 @@ their Hom-submodules of coinvariants over a commutative ring `R`, following Caen
   `MonoidalHom.one_mem_rightCoinvariants`, `MonoidalHom.hmul_mem_rightCoinvariants`,
   `MonoidalHom.leftCoinvariants_self_eq_span_one`,
   `MonoidalHom.rightCoinvariants_self_eq_span_one`.
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -637,7 +642,7 @@ instance instHomLeftComoduleQuotient {R C M : Type*} [CommRing R]
   coactLeft_twist := by
     ext m
     have hm := DFunLike.congr_fun (HomLeftComodule.coactLeft_twist (R := R) (C := C) (M := M)) m
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.mkQ_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply,
       twist_quotient_mk, Submodule.liftQ_apply] at hm ⊢
     have hmap :
         (TensorProduct.map (LinearMap.id (R := R) (M := C)) p.mkQ).comp
@@ -702,7 +707,7 @@ instance instHomLeftComoduleQuotient {R C M : Type*} [CommRing R]
   counit_coactLeft := by
     ext m
     have hm := counit_coactLeft_apply (R := R) (C := C) m
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.mkQ_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply,
       Submodule.liftQ_apply, twistInv_quotient_mk]
     have h_lid_nat :
         (TensorProduct.lid R (M ⧸ p)).toLinearMap.comp
@@ -716,7 +721,7 @@ instance instHomLeftComoduleQuotient {R C M : Type*} [CommRing R]
       intro c y
       simp
     have h_step := DFunLike.congr_fun h_lid_nat (coactLeft (R := R) (C := C) m)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h_step
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h_step
     rw [h_step, hm, Submodule.mkQ_apply]
 
 section QuotientLeftComoduleLemmas
@@ -809,7 +814,7 @@ instance instHomRightComoduleQuotient {R C M : Type*} [CommRing R]
   coactRight_twist := by
     ext m
     have hm := DFunLike.congr_fun (HomRightComodule.coactRight_twist (R := R) (C := C) (M := M)) m
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.mkQ_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply,
       twist_quotient_mk, Submodule.liftQ_apply] at hm ⊢
     have hmap :
         (TensorProduct.map p.mkQ (LinearMap.id (R := R) (M := C))).comp
@@ -873,7 +878,7 @@ instance instHomRightComoduleQuotient {R C M : Type*} [CommRing R]
   counit_coactRight := by
     ext m
     have hm := counit_coactRight_apply (R := R) (C := C) m
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.mkQ_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply,
       Submodule.liftQ_apply, twistInv_quotient_mk]
     have h_rid_nat :
         (TensorProduct.rid R (M ⧸ p)).toLinearMap.comp
@@ -887,7 +892,7 @@ instance instHomRightComoduleQuotient {R C M : Type*} [CommRing R]
       intro y c
       simp
     have h_step := DFunLike.congr_fun h_rid_nat (coactRight (R := R) (C := C) m)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h_step
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h_step
     rw [h_step, hm, Submodule.mkQ_apply]
 
 section QuotientRightComoduleLemmas
@@ -1204,7 +1209,7 @@ theorem mem_leftCoinvariants_self_iff (h : H) :
   constructor
   · intro hh
     have hr := DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_right (R := R) (C := H)) h
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hr
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hr
     rw [hh] at hr
     simp only [TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.rid_tmul,
       counit_twistInv_apply] at hr
@@ -1230,7 +1235,7 @@ theorem mem_rightCoinvariants_self_iff (h : H) :
   constructor
   · intro hh
     have hl := DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_left (R := R) (C := H)) h
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hl
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hl
     rw [hh] at hl
     simp only [TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.lid_tmul,
       counit_twistInv_apply] at hl

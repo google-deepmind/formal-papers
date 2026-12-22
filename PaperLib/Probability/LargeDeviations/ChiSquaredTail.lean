@@ -7,6 +7,7 @@ import PaperLib.Probability.LargeDeviations.Cramer
 import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Probability.ProductMeasure
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.Data.EReal.Operations
 
 /-!
@@ -41,6 +42,11 @@ $x = 1/2$.
   `ProbabilityTheory.cramerRate_chiSquaredMeasure_one_two_pos`,
   `ProbabilityTheory.cramerRate_chiSquaredMeasure_one_half`,
   `ProbabilityTheory.cramerRate_chiSquaredMeasure_one_half_pos`.
+
+## References
+
+* Yihan Zhang, Shashank Vatedka, *Multiple Packing: Lower and Upper Bounds*, arXiv:2211.04406
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -276,11 +282,11 @@ private lemma iid_infinitePi_chiSquaredMeasure_one :
   have hsum (n : ℕ) :
       P.map (fun ω ↦ ∑ k ∈ Finset.range (n + 1), X k ω) =
         chiSquaredMeasure ((n + 1 : ℕ) : ℝ) := by
-    have hlaw : ∀ i : Fin (n + 1), HasLaw (X i.1) (chiSquaredMeasure 1) P :=
-      fun i ↦ ⟨(measurable_pi_apply i.1).aemeasurable, hmap i.1⟩
+    have hlaw : ∀ i : Fin (n + 1), HasLaw (X i.val) (chiSquaredMeasure 1) P :=
+      fun i ↦ ⟨(measurable_pi_apply i.val).aemeasurable, hmap i.val⟩
     have h := TauCeti.Probability.iIndepFun.hasLaw_sum_chiSquared
       (hindep.precomp Fin.val_injective) hlaw
-    have hfn : (fun ω ↦ ∑ i : Fin (n + 1), X i.1 ω) =
+    have hfn : (fun ω ↦ ∑ i : Fin (n + 1), X i.val ω) =
         fun ω ↦ ∑ k ∈ Finset.range (n + 1), X k ω := by
       ext ω
       exact Fin.sum_univ_eq_sum_range (fun k ↦ X k ω) (n + 1)
@@ -489,17 +495,11 @@ theorem chiSquaredMeasure_real_eq_setIntegral {k : ℝ} (hk : 0 < k) {s : Set �
 private lemma abs_log_real_Gamma_sub_stirling_le {u : ℝ} (hu : 0 < u) :
     |Real.log (Real.Gamma u) -
       ((u - 1 / 2) * Real.log u - u + Real.log (2 * π) / 2)| ≤ 2 / u := by
-  have h := TauCeti.abs_log_norm_Gamma_sub_stirling_le
-    (s := (u : ℂ)) (δ := π / 2) Real.pi_div_two_pos (half_lt_self Real.pi_pos)
-    (by rw [Complex.arg_ofReal_of_nonneg hu.le, abs_zero]; linarith [Real.pi_pos])
-    (Complex.ofReal_ne_zero.mpr hu.ne')
-  have hnorm_u : ‖(u : ℂ)‖ = u := by rw [Complex.norm_real, Real.norm_of_nonneg hu.le]
-  have hnorm_G : ‖Complex.Gamma (u : ℂ)‖ = Real.Gamma u := by
-    rw [Complex.Gamma_ofReal, Complex.norm_real,
-      Real.norm_of_nonneg (Real.Gamma_pos_of_pos hu).le]
-  rw [hnorm_G, hnorm_u, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-    Real.cos_pi_div_two] at h
-  simpa using h
+  have h := TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (z := (u : ℂ))
+    (by simpa using hu.le) (Complex.ofReal_ne_zero.mpr hu.ne')
+  rw [TauCeti.stirlingRemainder_ofReal hu, Complex.norm_real, Real.norm_eq_abs,
+    Complex.norm_real, Real.norm_of_nonneg hu.le] at h
+  exact h.le.trans (by rw [div_le_div_iff₀ (by positivity) hu]; linarith)
 
 /-- Explicit non-asymptotic Stirling error bound for the chi-squared density at `x = k > 0`:
 `|log (chiSquaredPDFReal k k * (2 * √(π * k)))| ≤ 4 / k`. -/

@@ -38,6 +38,11 @@ framework (Ledoit and Wolf 2004).
   `ProbabilityTheory.ledoitWolf_meanEig_fourth_le`: exact independence decomposition and
   non-asymptotic bounds on $\beta_n^2$, $\mathbb{E}[(m_n - \mu_n)^2]$, and
   $\mathbb{E}[(m_n - \mu_n)^4]$.
+
+## References
+
+* Javier Enrique Aguilar, Paul-Christian Bürkner, *Dependency-Aware Shrinkage Priors for High
+  Dimensional Regression*, arXiv:2505.10715 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -217,8 +222,8 @@ theorem integral_pow_four_sum_le_of_iIndepFun [IsProbabilityMeasure P] {κ : Typ
     have hψ : Measurable ψ := by dsimp [ψ]; fun_prop
     have hind := (hu_indep.indepFun_finset {r} S hrS hu_meas).comp hφ hψ
     have hi := hind.integral_fun_mul_eq_mul_integral
-      (hφ.comp (Measurable.of_eval fun j ↦ hu_meas j.1)).aestronglyMeasurable
-      (hψ.comp (Measurable.of_eval fun j ↦ hu_meas j.1)).aestronglyMeasurable
+      (hφ.comp (Measurable.of_eval fun j ↦ hu_meas j.val)).aestronglyMeasurable
+      (hψ.comp (Measurable.of_eval fun j ↦ hu_meas j.val)).aestronglyMeasurable
     change ∫ ω, u r ω * (u a ω * u b ω * u c ω) ∂P =
         (∫ ω, u r ω ∂P) * ∫ ω, u a ω * u b ω * u c ω ∂P at hi
     rw [hi, hu_zero r, zero_mul]

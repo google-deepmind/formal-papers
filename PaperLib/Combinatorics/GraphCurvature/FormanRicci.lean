@@ -52,6 +52,12 @@ specializations.
   `SimpleGraph.IsAcyclic.augmentedFormanLengthLe_eq`,
   `SimpleGraph.IsAcyclic.afrcCurvature_eq_frcCurvature`,
   `SimpleGraph.IsAcyclic.afrcLeCurvature_eq_frcCurvature`.
+
+## References
+
+* Danillo Barros de Souza, Jonatas T. S. da Cunha, Fernando A. N. Santos, Jürgen Jost, Serafim
+  Rodrigues, *Efficient set-theoretic algorithms for computing high-order Forman-Ricci curvature
+  on abstract simplicial complexes*, arXiv:2308.11763 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -352,13 +358,13 @@ $(L_1)_{e_1, e_2} = (\partial_1^{\mathsf{T}} \partial_1 +
 cycle collection $\mathcal{C}$. -/
 noncomputable def hodgeLaplacianOne (G : SimpleGraph V) (C : Finset (SimpleCycle G))
     (e₁ e₂ : G.edgeSet) : ℤ :=
-  (∑ v : V, vertexIncidenceSign v e₁.1 * vertexIncidenceSign v e₂.1) +
-    ∑ γ ∈ C, cycleSignedBoundary γ e₁.1 * cycleSignedBoundary γ e₂.1
+  (∑ v : V, vertexIncidenceSign v e₁.val * vertexIncidenceSign v e₂.val) +
+    ∑ γ ∈ C, cycleSignedBoundary γ e₁.val * cycleSignedBoundary γ e₂.val
 
 lemma hodgeLaplacianOne_def (G : SimpleGraph V) (C : Finset (SimpleCycle G)) (e₁ e₂ : G.edgeSet) :
     hodgeLaplacianOne G C e₁ e₂ =
-      (∑ v : V, vertexIncidenceSign v e₁.1 * vertexIncidenceSign v e₂.1) +
-        ∑ γ ∈ C, cycleSignedBoundary γ e₁.1 * cycleSignedBoundary γ e₂.1 := rfl
+      (∑ v : V, vertexIncidenceSign v e₁.val * vertexIncidenceSign v e₂.val) +
+        ∑ γ ∈ C, cycleSignedBoundary γ e₁.val * cycleSignedBoundary γ e₂.val := rfl
 
 lemma hodgeLaplacianOne_symm (G : SimpleGraph V) (C : Finset (SimpleCycle G))
     (e₁ e₂ : G.edgeSet) : hodgeLaplacianOne G C e₁ e₂ = hodgeLaplacianOne G C e₂ e₁ := by
@@ -402,15 +408,16 @@ private lemma sum_vertexIncidenceSign_mul_of_disjoint {e₁ e₂ : Sym2 V}
 
 /-- Diagonal entry of the Hodge 1-Laplacian: $(L_1)_{e, e} = 2 + \Gamma_{\mathcal{C}}(e, e)$. -/
 theorem hodgeLaplacianOne_diag (G : SimpleGraph V) (C : Finset (SimpleCycle G)) (e : G.edgeSet) :
-    hodgeLaplacianOne G C e e = 2 + cycleCountMatrix C e.1 e.1 := by
+    hodgeLaplacianOne G C e e = 2 + cycleCountMatrix C e.val e.val := by
   classical
   rw [hodgeLaplacianOne_def,
-    sum_vertexIncidenceSign_mul_self (G.not_isDiag_of_mem_edgeSet e.2),
+    sum_vertexIncidenceSign_mul_self (G.not_isDiag_of_mem_edgeSet e.property),
     sum_cycleSignedBoundary_mul, cycleCountMatrix_self]
-  have h1 : (C.filter fun γ ↦ e.1 ∈ γ.edges ∧ e.1 ∈ γ.edges ∧ AreAlignedInCycle γ e.1 e.1) =
-      C.filter fun γ ↦ e.1 ∈ γ.edges := by
+  have h1 : (C.filter fun γ ↦ e.val ∈ γ.edges ∧ e.val ∈ γ.edges ∧ AreAlignedInCycle γ e.val e.val) =
+      C.filter fun γ ↦ e.val ∈ γ.edges := by
     ext γ; simp only [Finset.mem_filter, areAlignedInCycle_self_iff]; tauto
-  have h2 : (C.filter fun γ ↦ e.1 ∈ γ.edges ∧ e.1 ∈ γ.edges ∧ ¬ AreAlignedInCycle γ e.1 e.1) =
+  have h2 : (C.filter fun γ ↦ e.val ∈ γ.edges ∧ e.val ∈ γ.edges ∧
+      ¬ AreAlignedInCycle γ e.val e.val) =
       ∅ := by
     ext γ; simp only [Finset.mem_filter, Finset.notMem_empty, areAlignedInCycle_self_iff]; tauto
   rw [h1, h2, Finset.card_empty, Nat.cast_zero, sub_zero]
@@ -418,25 +425,25 @@ theorem hodgeLaplacianOne_diag (G : SimpleGraph V) (C : Finset (SimpleCycle G)) 
 /-- Off-diagonal magnitude of $L_1$ on adjacent edges: for $e' \sim e$,
 $|(L_1)_{e, e'}| = |\Gamma_{\mathcal{C}}(e, e') + \Gamma_{\mathcal{C}}(e', e) - 1|$. -/
 theorem abs_hodgeLaplacianOne_of_adjacent (G : SimpleGraph V) (C : Finset (SimpleCycle G))
-    {e e' : G.edgeSet} (hadj : e'.1 ∈ adjacentEdgeFinset G e.1) :
+    {e e' : G.edgeSet} (hadj : e'.val ∈ adjacentEdgeFinset G e.val) :
     |hodgeLaplacianOne G C e e'| =
-      |cycleCountMatrix C e.1 e'.1 + cycleCountMatrix C e'.1 e.1 - 1| := by
+      |cycleCountMatrix C e.val e'.val + cycleCountMatrix C e'.val e.val - 1| := by
   classical
-  rcases (mem_adjacentEdgeFinset_iff G e.1 e'.1).mp hadj with ⟨hne', _, w, hwe, hwe'⟩
-  have hne : e.1 ≠ e'.1 := hne'.symm
-  let s : ℤ := vertexIncidenceSign w e.1 * vertexIncidenceSign w e'.1
+  rcases (mem_adjacentEdgeFinset_iff G e.val e'.val).mp hadj with ⟨hne', _, w, hwe, hwe'⟩
+  have hne : e.val ≠ e'.val := hne'.symm
+  let s : ℤ := vertexIncidenceSign w e.val * vertexIncidenceSign w e'.val
   have hs_abs : |s| = 1 := by
-    have h1 := vertexIncidenceSign_mul_self_of_mem (G.not_isDiag_of_mem_edgeSet e.2) hwe
-    have h2 := vertexIncidenceSign_mul_self_of_mem (G.not_isDiag_of_mem_edgeSet e'.2) hwe'
+    have h1 := vertexIncidenceSign_mul_self_of_mem (G.not_isDiag_of_mem_edgeSet e.property) hwe
+    have h2 := vertexIncidenceSign_mul_self_of_mem (G.not_isDiag_of_mem_edgeSet e'.property) hwe'
     have hsq : |s| * |s| = 1 := by
       rw [← abs_mul]; change |s * s| = 1
       have : s * s = 1 := by dsimp [s]; nlinarith [h1, h2]
       rw [this, abs_one]
     nlinarith [abs_nonneg s]
   have hterm : ∀ γ ∈ C,
-      cycleSignedBoundary γ e.1 * cycleSignedBoundary γ e'.1 =
-        if e.1 ∈ γ.edges ∧ e'.1 ∈ γ.edges then -s else 0 := fun γ _ ↦ by
-    by_cases hm : e.1 ∈ γ.edges ∧ e'.1 ∈ γ.edges
+      cycleSignedBoundary γ e.val * cycleSignedBoundary γ e'.val =
+        if e.val ∈ γ.edges ∧ e'.val ∈ γ.edges then -s else 0 := fun γ _ ↦ by
+    by_cases hm : e.val ∈ γ.edges ∧ e'.val ∈ γ.edges
     · simp only [hm]
       exact cycleSignedBoundary_mul_eq_neg_vertexIncidenceSign_mul hne hwe hwe' hm.1 hm.2
     · simp only [hm, ↓reduceIte]
@@ -446,28 +453,28 @@ theorem abs_hodgeLaplacianOne_of_adjacent (G : SimpleGraph V) (C : Finset (Simpl
   rw [hodgeLaplacianOne_def, sum_vertexIncidenceSign_mul_of_mem_shared hne hwe hwe',
     Finset.sum_congr rfl hterm, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
     cycleCountMatrix_add_symm_of_ne C hne]
-  have hfact : s + ((C.filter fun γ ↦ e.1 ∈ γ.edges ∧ e'.1 ∈ γ.edges).card : ℤ) * (-s) =
-      (-s) * (((C.filter fun γ ↦ e.1 ∈ γ.edges ∧ e'.1 ∈ γ.edges).card : ℤ) - 1) := by ring
-  change |s + ((C.filter fun γ ↦ e.1 ∈ γ.edges ∧ e'.1 ∈ γ.edges).card : ℤ) * (-s)| = _
+  have hfact : s + ((C.filter fun γ ↦ e.val ∈ γ.edges ∧ e'.val ∈ γ.edges).card : ℤ) * (-s) =
+      (-s) * (((C.filter fun γ ↦ e.val ∈ γ.edges ∧ e'.val ∈ γ.edges).card : ℤ) - 1) := by ring
+  change |s + ((C.filter fun γ ↦ e.val ∈ γ.edges ∧ e'.val ∈ γ.edges).card : ℤ) * (-s)| = _
   rw [hfact, abs_mul, abs_neg, hs_abs, one_mul]
 
 /-- Off-diagonal magnitude of $L_1$ on non-adjacent edges: for $e' \not\sim e$,
 $|(L_1)_{e, e'}| = |\Gamma_{\mathcal{C}}(e, e') - \Gamma_{\mathcal{C}}(e', e)|$. -/
 theorem abs_hodgeLaplacianOne_of_nonAdjacent (G : SimpleGraph V) (C : Finset (SimpleCycle G))
-    {e e' : G.edgeSet} (hnonadj : e'.1 ∈ nonAdjacentEdgeFinset G e.1) :
+    {e e' : G.edgeSet} (hnonadj : e'.val ∈ nonAdjacentEdgeFinset G e.val) :
     |hodgeLaplacianOne G C e e'| =
-      |cycleCountMatrix C e.1 e'.1 - cycleCountMatrix C e'.1 e.1| := by
-  rcases (mem_nonAdjacentEdgeFinset_iff G e.1 e'.1).mp hnonadj with ⟨hne', _, hdisj⟩
+      |cycleCountMatrix C e.val e'.val - cycleCountMatrix C e'.val e.val| := by
+  rcases (mem_nonAdjacentEdgeFinset_iff G e.val e'.val).mp hnonadj with ⟨hne', _, hdisj⟩
   rw [hodgeLaplacianOne_def, sum_vertexIncidenceSign_mul_of_disjoint hdisj, zero_add,
     abs_cycleCountMatrix_sub_eq_abs_sum C hne'.symm]
 
 private lemma sum_edgeSet_filter_eq_sum_sym2 {G : SimpleGraph V} [DecidableRel G.Adj]
     {e : G.edgeSet} {p : G.edgeSet → Prop} [DecidablePred p] {T : Finset (Sym2 V)}
     {f : G.edgeSet → ℤ} {g : Sym2 V → ℤ}
-    (hmem : ∀ e' : G.edgeSet, e' ≠ e ∧ p e' ↔ e'.1 ∈ T)
-    (hsub : ∀ b ∈ T, b ∈ G.edgeSet) (hfg : ∀ e' : G.edgeSet, e'.1 ∈ T → f e' = g e'.1) :
+    (hmem : ∀ e' : G.edgeSet, e' ≠ e ∧ p e' ↔ e'.val ∈ T)
+    (hsub : ∀ b ∈ T, b ∈ G.edgeSet) (hfg : ∀ e' : G.edgeSet, e'.val ∈ T → f e' = g e'.val) :
     (∑ e' ∈ (Finset.univ.erase e).filter p, f e') = ∑ b ∈ T, g b :=
-  Finset.sum_bij (fun e' _ ↦ e'.1)
+  Finset.sum_bij (fun e' _ ↦ e'.val)
     (fun e' he' ↦ (hmem e').mp ⟨(Finset.mem_erase.mp (Finset.mem_filter.mp he').1).1,
       (Finset.mem_filter.mp he').2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
@@ -484,20 +491,20 @@ theorem hodgeLaplacianOne_diag_sub_sum_abs_offDiag_eq (G : SimpleGraph V) [Decid
     (C : Finset (SimpleCycle G)) (e : G.edgeSet) :
     hodgeLaplacianOne G C e e -
         ∑ e' ∈ Finset.univ.erase e, |hodgeLaplacianOne G C e e'| =
-      augmentedFormanCurvature G C e.1 := by
+      augmentedFormanCurvature G C e.val := by
   classical
   rw [hodgeLaplacianOne_diag, augmentedFormanCurvature_def,
     ← Finset.sum_filter_add_sum_filter_not (Finset.univ.erase e)
-      (fun e' : G.edgeSet ↦ ∃ v : V, v ∈ e.1 ∧ v ∈ e'.1),
+      (fun e' : G.edgeSet ↦ ∃ v : V, v ∈ e.val ∧ v ∈ e'.val),
     sum_edgeSet_filter_eq_sum_sym2
-      (g := fun b ↦ |cycleCountMatrix C e.1 b + cycleCountMatrix C b e.1 - 1|)
-      (fun e' ↦ by simp [Subtype.ext_iff, e'.2])
-      (fun _ hb ↦ ((mem_adjacentEdgeFinset_iff G e.1 _).mp hb).2.1)
+      (g := fun b ↦ |cycleCountMatrix C e.val b + cycleCountMatrix C b e.val - 1|)
+      (fun e' ↦ by simp [Subtype.ext_iff, e'.property])
+      (fun _ hb ↦ ((mem_adjacentEdgeFinset_iff G e.val _).mp hb).2.1)
       (fun _ h ↦ abs_hodgeLaplacianOne_of_adjacent G C h),
     sum_edgeSet_filter_eq_sum_sym2
-      (g := fun b ↦ |cycleCountMatrix C e.1 b - cycleCountMatrix C b e.1|)
-      (fun e' ↦ by simp [Subtype.ext_iff, e'.2])
-      (fun _ hb ↦ ((mem_nonAdjacentEdgeFinset_iff G e.1 _).mp hb).2.1)
+      (g := fun b ↦ |cycleCountMatrix C e.val b - cycleCountMatrix C b e.val|)
+      (fun e' ↦ by simp [Subtype.ext_iff, e'.property])
+      (fun _ hb ↦ ((mem_nonAdjacentEdgeFinset_iff G e.val _).mp hb).2.1)
       (fun _ h ↦ abs_hodgeLaplacianOne_of_nonAdjacent G C h)]
   ring
 
@@ -506,14 +513,14 @@ $\mathcal{C}$, and real $1$-cochain $x : E(G) \to \mathbb{R}$,
 $\sum_{e \in E(G)} \mathcal{AF}_{\mathcal{C}}(e) x(e)^2 \le \langle x, L_1 x \rangle$. -/
 theorem sum_augmentedFormanCurvature_mul_sq_le_hodgeLaplacianOne (G : SimpleGraph V)
     [DecidableRel G.Adj] (C : Finset (SimpleCycle G)) (x : G.edgeSet → ℝ) :
-    (∑ e : G.edgeSet, (augmentedFormanCurvature G C e.1 : ℝ) * (x e) ^ 2) ≤
+    (∑ e : G.edgeSet, (augmentedFormanCurvature G C e.val : ℝ) * (x e) ^ 2) ≤
       ∑ e₁ : G.edgeSet, ∑ e₂ : G.edgeSet,
         (hodgeLaplacianOne G C e₁ e₂ : ℝ) * x e₁ * x e₂ := by
   let L : G.edgeSet → G.edgeSet → ℝ := fun e₁ e₂ ↦ (hodgeLaplacianOne G C e₁ e₂ : ℝ)
   have hcurv : ∀ e : G.edgeSet,
-      (augmentedFormanCurvature G C e.1 : ℝ) = L e e - ∑ e' ∈ Finset.univ.erase e, |L e e'| := by
+      (augmentedFormanCurvature G C e.val : ℝ) = L e e - ∑ e' ∈ Finset.univ.erase e, |L e e'| := by
     intro e
-    have hR : (augmentedFormanCurvature G C e.1 : ℝ) =
+    have hR : (augmentedFormanCurvature G C e.val : ℝ) =
         ((hodgeLaplacianOne G C e e -
           ∑ e' ∈ Finset.univ.erase e, |hodgeLaplacianOne G C e e'| : ℤ) : ℝ) := by
       rw [hodgeLaplacianOne_diag_sub_sum_abs_offDiag_eq G C e]
@@ -563,7 +570,7 @@ theorem sum_augmentedFormanCurvature_mul_sq_le_hodgeLaplacianOne (G : SimpleGrap
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
     simp_rw [hsplit, Finset.sum_add_distrib, ← Finset.mul_sum]; rw [hswap]; ring
   have hcurv_sum :
-      (∑ e : G.edgeSet, (augmentedFormanCurvature G C e.1 : ℝ) * (x e) ^ 2) =
+      (∑ e : G.edgeSet, (augmentedFormanCurvature G C e.val : ℝ) * (x e) ^ 2) =
         (∑ e : G.edgeSet, L e e * (x e) ^ 2) -
           ∑ e : G.edgeSet, (∑ e' ∈ Finset.univ.erase e, |L e e'|) * (x e) ^ 2 := by
     simp_rw [hcurv, sub_mul, Finset.sum_sub_distrib]
@@ -574,7 +581,7 @@ theorem sum_augmentedFormanCurvature_mul_sq_le_hodgeLaplacianOne (G : SimpleGrap
 $\mathcal{AF}_{\mathcal{C}}(e)$, then every $L_1$-harmonic real $1$-cochain vanishes. -/
 theorem eq_zero_of_harmonic_of_pos_augmentedFormanCurvature {G : SimpleGraph V}
     [DecidableRel G.Adj] {C : Finset (SimpleCycle G)}
-    (hpos : ∀ e : G.edgeSet, 0 < augmentedFormanCurvature G C e.1) {x : G.edgeSet → ℝ}
+    (hpos : ∀ e : G.edgeSet, 0 < augmentedFormanCurvature G C e.val) {x : G.edgeSet → ℝ}
     (hharm : ∀ e₁ : G.edgeSet,
       (∑ e₂ : G.edgeSet, (hodgeLaplacianOne G C e₁ e₂ : ℝ) * x e₂) = 0) : x = 0 := by
   have hquad_zero :
@@ -586,7 +593,7 @@ theorem eq_zero_of_harmonic_of_pos_augmentedFormanCurvature {G : SimpleGraph V}
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring, hharm e₁, mul_zero]
   have hle := hquad_zero ▸ sum_augmentedFormanCurvature_mul_sq_le_hodgeLaplacianOne G C x
   have hnn : ∀ e ∈ (Finset.univ : Finset G.edgeSet),
-      0 ≤ (augmentedFormanCurvature G C e.1 : ℝ) * (x e) ^ 2 := fun e _ ↦
+      0 ≤ (augmentedFormanCurvature G C e.val : ℝ) * (x e) ^ 2 := fun e _ ↦
     mul_nonneg (by exact_mod_cast (hpos e).le) (sq_nonneg _)
   funext e
   have he0 := (Finset.sum_eq_zero_iff_of_nonneg hnn).mp

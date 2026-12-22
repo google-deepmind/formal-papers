@@ -14,6 +14,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Harmonic.Analytic
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -47,6 +48,11 @@ one-dimensional circle specialization (`twoPi1ToUnit`, `circleFunOfSmooth`, `smo
   `Fourier.PeriodicDist.tendstoInDist_ofCircleIntegrable_of_L1`,
   `Fourier.PeriodicDist.tendstoInDist_ofCircleIntegrable_of_L2`: $L^1$/$L^2$ embeddings on
   `UnitAddCircle` into `PeriodicDist 1 E`.
+
+## References
+
+* Thomas Ransford, *On the coefficient formula for de Branges-Rovnyak norms*, arXiv:2605.30114
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +80,7 @@ theorem coe_smoothOne : ((smoothOne : SmoothTwoPiFun d) : TwoPiTorus d → ℂ) 
 /-- Pointwise multiplication on `SmoothTwoPiFun d`. -/
 def smoothMul (φ ψ : SmoothTwoPiFun d) : SmoothTwoPiFun d :=
   ⟨(φ : TwoPiTorus d → ℂ) * (ψ : TwoPiTorus d → ℂ),
-    (mem_smoothTwoPiFun.1 φ.2).mul (mem_smoothTwoPiFun.1 ψ.2)⟩
+    (mem_smoothTwoPiFun.1 φ.property).mul (mem_smoothTwoPiFun.1 ψ.property)⟩
 
 @[simp]
 theorem coe_smoothMul (φ ψ : SmoothTwoPiFun d) :
@@ -117,7 +123,7 @@ theorem smoothMul_one (φ : SmoothTwoPiFun d) : smoothMul φ smoothOne = φ := b
 /-- Pointwise complex conjugation on `SmoothTwoPiFun d`. -/
 def smoothConj (φ : SmoothTwoPiFun d) : SmoothTwoPiFun d :=
   ⟨fun x ↦ star ((φ : TwoPiTorus d → ℂ) x),
-    Complex.conjCLE.contDiff.comp (mem_smoothTwoPiFun.1 φ.2)⟩
+    Complex.conjCLE.contDiff.comp (mem_smoothTwoPiFun.1 φ.property)⟩
 
 @[simp]
 theorem coe_smoothConj (φ : SmoothTwoPiFun d) :
@@ -354,11 +360,11 @@ theorem circleFunOfSmooth_conj (φ : SmoothTwoPiFun 1) :
 @[simp]
 theorem circleFunOfSmooth_twoPiCharSmooth (n : ℤ) :
     circleFunOfSmooth (twoPiCharSmooth (fun _ : Fin 1 ↦ n)) =
-      fun t : UnitAddCircle ↦ fourier (T := 1) n t := by
+      fun t : UnitAddCircle ↦ AddCircle.fourier (T := 1) n t := by
   ext t
   rw [circleFunOfSmooth_apply, coe_twoPiCharSmooth, twoPiChar_eq_mFourier_comp,
     twoPiToUnit_unitToTwoPi1]
-  change (∏ j : Fin 1, fourier (T := 1) n t) = fourier (T := 1) n t
+  change (∏ j : Fin 1, AddCircle.fourier (T := 1) n t) = AddCircle.fourier (T := 1) n t
   simp
 
 theorem circleFunOfSmooth_injective : Function.Injective circleFunOfSmooth := by
@@ -385,7 +391,7 @@ theorem contDiff_circleFunOfSmooth_lift (φ : SmoothTwoPiFun 1) :
     rw [Function.comp_apply, circleFunOfSmooth_apply, unitToTwoPi1_eq,
       smoothTwoPiLinearEquiv_apply]
   rw [heq]
-  exact (TauCeti.UnitAddTorus.mem_smoothFunctions.1 (smoothTwoPiLinearEquiv 1 φ).2).comp
+  exact (TauCeti.UnitAddTorus.mem_smoothFunctions.1 (smoothTwoPiLinearEquiv 1 φ).property).comp
     (contDiff_pi.2 fun _ ↦ contDiff_id)
 
 /-- Lift a smooth $1$-periodic function on `UnitAddCircle` to `SmoothTwoPiFun 1`. -/
@@ -414,23 +420,23 @@ theorem smoothOfCircleFun_circleFunOfSmooth (φ : SmoothTwoPiFun 1) :
 theorem mFourierCoeff_smoothTwoPiLinearEquiv_eq_fourierCoeff (φ : SmoothTwoPiFun 1) (n : ℤ) :
     UnitAddTorus.mFourierCoeff (smoothTwoPiLinearEquiv 1 φ : UnitAddTorus (Fin 1) → ℂ)
         (fun _ : Fin 1 ↦ n) =
-      _root_.fourierCoeff (circleFunOfSmooth φ) n := by
+      AddCircle.fourierCoeff (circleFunOfSmooth φ) n := by
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   have heq : (fun y : UnitAddTorus (Fin 1) ↦
       UnitAddTorus.mFourier (-(fun _ : Fin 1 ↦ n)) y •
         (smoothTwoPiLinearEquiv 1 φ : UnitAddTorus (Fin 1) → ℂ) y) =
       fun y : UnitAddTorus (Fin 1) ↦
-        (fourier (T := 1) (-n) (y 0) • circleFunOfSmooth φ (y 0)) := by
+        (AddCircle.fourier (T := 1) (-n) (y 0) • circleFunOfSmooth φ (y 0)) := by
     funext y
     have hy : (twoPiToUnit 1).symm y = unitToTwoPi1 (y 0) :=
       congrArg (twoPiToUnit 1).symm (funext fun j ↦ by fin_cases j; rfl)
     rw [smoothTwoPiLinearEquiv_apply, hy, circleFunOfSmooth_apply]
-    change (∏ j : Fin 1, fourier (T := 1) (-n) (y j)) • _ = _
+    change (∏ j : Fin 1, AddCircle.fourier (T := 1) (-n) (y j)) • _ = _
     simp
   rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, heq,
     TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle]
   exact (MeasureTheory.measurePreserving_funUnique (AddCircle.haarAddCircle (T := 1))
-    (Fin 1)).integral_comp' (g := fun t ↦ fourier (T := 1) (-n) t • circleFunOfSmooth φ t)
+    (Fin 1)).integral_comp' (g := fun t ↦ AddCircle.fourier (T := 1) (-n) t • circleFunOfSmooth φ t)
 
 /-- Smooth boundary slice `t ↦ f (r * e^{2π i t})` ($0 \le r < 1$) in `SmoothTwoPiFun 1`. -/
 def radialSlice {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
@@ -453,7 +459,7 @@ def radialSlice {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1
     have hfun : (fun x : ℝ ↦ f ((r : ℂ) * (AddCircle.toCircle (x : UnitAddCircle) : ℂ))) =
         f ∘ γ := by
       funext x; have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-      rw [← fourier_one, fourier_coe_apply]; dsimp [γ]; congr 2; simp
+      rw [← AddCircle.fourier_one, AddCircle.fourier_coe_apply]; dsimp [γ]; congr 2; simp
     rw [hfun]; exact hcdR.comp_contDiff hγ_cd hγ_mem)
 
 theorem circleFunOfSmooth_radialSlice {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
@@ -511,7 +517,7 @@ theorem circleFunOfSmooth_smoothAngDeriv_coe (j : ℕ) (φ : SmoothTwoPiFun 1) (
       let ψ := smoothTwoPiLinearEquiv 1 χ
       let F : (Fin 1 → ℝ) → ℂ := fun y ↦
         (ψ : UnitAddTorus (Fin 1) → ℂ) fun i ↦ (y i : UnitAddCircle)
-      have hF : ContDiff ℝ ∞ F := TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.2
+      have hF : ContDiff ℝ ∞ F := TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.property
       have hline : UnitAddTorus.lineDeriv (ψ : UnitAddTorus (Fin 1) → ℂ) (Pi.single 0 1)
           (fun _ : Fin 1 ↦ (t : UnitAddCircle)) =
           fderiv ℝ F (fun _ : Fin 1 ↦ t) (Pi.single 0 1) := by
@@ -544,7 +550,7 @@ theorem circleFunOfSmooth_smoothAngDeriv_coe (j : ℕ) (φ : SmoothTwoPiFun 1) (
       have hsp : smoothPartialDeriv (d := 1) 0 χ = (smoothTwoPiLinearEquiv 1).symm
           ⟨((2 * π : ℝ) : ℂ)⁻¹ • UnitAddTorus.lineDeriv
             (ψ : UnitAddTorus (Fin 1) → ℂ) (Pi.single 0 1),
-            Submodule.smul_mem _ _ (UnitAddTorus.lineDeriv_mem_smoothFunctions ψ.2 _)⟩ := rfl
+            Submodule.smul_mem _ _ (UnitAddTorus.lineDeriv_mem_smoothFunctions ψ.property _)⟩ := rfl
       rw [hsp, LinearEquiv.apply_symm_apply]
       change ((2 * π : ℝ) : ℂ)⁻¹ • UnitAddTorus.lineDeriv (ψ : UnitAddTorus (Fin 1) → ℂ)
         (Pi.single 0 1) (fun _ ↦ (t : UnitAddCircle)) = _
@@ -587,15 +593,15 @@ theorem smoothAngDeriv_smoothConj (j : ℕ) (φ : SmoothTwoPiFun 1) :
   rfl
 
 theorem fourierCoeff_circleFunOfSmooth_angDeriv (φ : SmoothTwoPiFun 1) (j : ℕ) (n : ℤ) :
-    _root_.fourierCoeff (circleFunOfSmooth (smoothAngDeriv j φ)) n =
-      (I * (n : ℂ)) ^ j * _root_.fourierCoeff (circleFunOfSmooth φ) n := by
+    AddCircle.fourierCoeff (circleFunOfSmooth (smoothAngDeriv j φ)) n =
+      (I * (n : ℂ)) ^ j * AddCircle.fourierCoeff (circleFunOfSmooth φ) n := by
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   induction j with
   | zero => simp
   | succ j ih =>
     have h1 : ∀ χ : SmoothTwoPiFun 1,
-        _root_.fourierCoeff (circleFunOfSmooth (smoothPartialDeriv 0 χ)) n =
-          (I * (n : ℂ)) * _root_.fourierCoeff (circleFunOfSmooth χ) n := by
+        AddCircle.fourierCoeff (circleFunOfSmooth (smoothPartialDeriv 0 χ)) n =
+          (I * (n : ℂ)) * AddCircle.fourierCoeff (circleFunOfSmooth χ) n := by
       intro χ
       rw [← mFourierCoeff_smoothTwoPiLinearEquiv_eq_fourierCoeff,
         ← mFourierCoeff_smoothTwoPiLinearEquiv_eq_fourierCoeff]
@@ -607,32 +613,35 @@ theorem fourierCoeff_circleFunOfSmooth_angDeriv (φ : SmoothTwoPiFun 1) (j : ℕ
             ⟨((2 * π : ℝ) : ℂ)⁻¹ • UnitAddTorus.lineDeriv
               (smoothTwoPiLinearEquiv 1 χ : UnitAddTorus (Fin 1) → ℂ) (Pi.single 0 1),
               Submodule.smul_mem _ _ (UnitAddTorus.lineDeriv_mem_smoothFunctions
-                (smoothTwoPiLinearEquiv 1 χ).2 _)⟩ := rfl
+                (smoothTwoPiLinearEquiv 1 χ).property _)⟩ := rfl
         rw [hsp, LinearEquiv.apply_symm_apply]
       rw [hline, UnitAddTorus.mFourierCoeff_smul,
-        UnitAddTorus.mFourierCoeff_lineDeriv (smoothTwoPiLinearEquiv 1 χ).2]
+        UnitAddTorus.mFourierCoeff_lineDeriv
+          ((TauCeti.UnitAddTorus.mem_smoothFunctions.1
+            (smoothTwoPiLinearEquiv 1 χ).property).of_le (by simp))]
       simp only [Fin.sum_univ_one, Pi.single_eq_same, smul_eq_mul, Complex.ofReal_one, mul_one]
       have hpi : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
       push_cast; field_simp [hpi]
     rw [smoothAngDeriv_succ, h1 (smoothAngDeriv j φ), ih, pow_succ']; ring
 
 theorem norm_fourierCoeff_circleFunOfSmooth_le_smoothSupNorm (φ : SmoothTwoPiFun 1) (n : ℤ) :
-    ‖_root_.fourierCoeff (circleFunOfSmooth φ) n‖ ≤ smoothSupNorm φ := by
+    ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) n‖ ≤ smoothSupNorm φ := by
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  rw [_root_.fourierCoeff]
+  rw [AddCircle.fourierCoeff]
   refine (norm_integral_le_integral_norm _).trans ?_
   calc
-    ∫ t : UnitAddCircle, ‖fourier (T := 1) (-n) t • circleFunOfSmooth φ t‖ ∂AddCircle.haarAddCircle
+    ∫ t : UnitAddCircle, ‖AddCircle.fourier (T := 1) (-n) t • circleFunOfSmooth φ t‖
+        ∂AddCircle.haarAddCircle
         ≤ ∫ _ : UnitAddCircle, smoothSupNorm φ ∂AddCircle.haarAddCircle := by
           refine integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ norm_nonneg _)
             (integrable_const _) (Eventually.of_forall fun t ↦ ?_)
           dsimp only
-          rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul, circleFunOfSmooth_apply]
+          rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul, circleFunOfSmooth_apply]
           exact norm_apply_le_smoothSupNorm φ (unitToTwoPi1 t)
     _ = smoothSupNorm φ := by simp
 
 theorem pow_mul_norm_fourierCoeff_circleFunOfSmooth_le (φ : SmoothTwoPiFun 1) (k : ℕ) (n : ℤ) :
-    |(n : ℝ)| ^ k * ‖_root_.fourierCoeff (circleFunOfSmooth φ) n‖ ≤
+    |(n : ℝ)| ^ k * ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) n‖ ≤
       smoothSupNorm (smoothAngDeriv k φ) := by
   have h := norm_fourierCoeff_circleFunOfSmooth_le_smoothSupNorm (smoothAngDeriv k φ) n
   rwa [fourierCoeff_circleFunOfSmooth_angDeriv, norm_mul, norm_pow, norm_mul, Complex.norm_I,
@@ -652,7 +661,7 @@ private lemma norm_iteratedFDeriv_eq_pow_mul_smoothAngDeriv (φ : SmoothTwoPiFun
   let F : (Fin 1 → ℝ) → ℂ := fun y ↦ (ψ : UnitAddTorus (Fin 1) → ℂ) fun i ↦ (y i : UnitAddCircle)
   let f : ℝ → ℂ := fun t ↦ circleFunOfSmooth φ (t : UnitAddCircle)
   have hf_cd : ContDiff ℝ ∞ f := contDiff_circleFunOfSmooth_lift φ
-  have hF_cd : ContDiff ℝ ∞ F := TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.2
+  have hF_cd : ContDiff ℝ ∞ F := TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.property
   let P : (Fin 1 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj (R := ℝ) (ι := Fin 1) (φ := fun _ ↦ ℝ) 0
   let L : ℝ →L[ℝ] (Fin 1 → ℝ) := ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (fun _ ↦ 1)
   have hP_norm : ‖P‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ by
@@ -730,14 +739,14 @@ theorem smoothSupNorm_smoothAngDeriv_le_of_derivBound {φ : SmoothTwoPiFun 1} {N
 holomorphic function `φ` on `Metric.ball (0 : ℂ) 1`. -/
 theorem fourierCoeff_radialSlice {φ : ℂ → ℂ} (hφ : DifferentiableOn ℂ φ (ball (0 : ℂ) 1))
     {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (n : ℤ) :
-    _root_.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) n =
+    AddCircle.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) n =
       if 0 ≤ n then (r : ℂ) ^ n.toNat * ((n.toNat.factorial : ℂ)⁻¹ * iteratedDeriv n.toNat φ 0)
       else 0 := by
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   rcases hr0.eq_or_lt with rfl | hr_pos
   · have hconst : circleFunOfSmooth (radialSlice hφ le_rfl hr1) = fun _ ↦ φ 0 := funext fun t ↦ by
       rw [circleFunOfSmooth_radialSlice, Complex.ofReal_zero, zero_mul]
-    rw [hconst, fourierCoeff_const]
+    rw [hconst, AddCircle.fourierCoeff_const]
     by_cases hn0 : n = 0
     · subst hn0; simp
     · split_ifs with hn
@@ -771,20 +780,20 @@ theorem fourierCoeff_radialSlice {φ : ℂ → ℂ} (hφ : DifferentiableOn ℂ 
       simp only [smul_eq_mul] at hcauchy
       rw [hcoeff] at hcauchy
       have hint_eq : (r : ℂ) ^ (-(m : ℤ)) *
-            _root_.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) m =
+            AddCircle.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) m =
           (m.factorial : ℂ)⁻¹ * iteratedDeriv m φ 0 := by
-        rw [hcauchy, ← hhaar (fun z : ℂ ↦ z ^ (-(m : ℤ)) * φ z), _root_.fourierCoeff,
+        rw [hcauchy, ← hhaar (fun z : ℂ ↦ z ^ (-(m : ℤ)) * φ z), AddCircle.fourierCoeff,
           ← integral_const_mul]
         refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
         dsimp only
-        rw [circleFunOfSmooth_radialSlice, smul_eq_mul, fourier_apply, AddCircle.toCircle_zsmul,
-          Circle.coe_zpow, mul_zpow]
+        rw [circleFunOfSmooth_radialSlice, smul_eq_mul, AddCircle.fourier_apply,
+          AddCircle.toCircle_zsmul, Circle.coe_zpow, mul_zpow]
         ring
       have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr_pos.ne'
       calc
-        _root_.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) m
+        AddCircle.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) m
             = (r : ℂ) ^ (m : ℤ) * ((r : ℂ) ^ (-(m : ℤ)) *
-                _root_.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) m) := by
+                AddCircle.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) m) := by
               rw [← mul_assoc, ← zpow_add₀ hrC, add_neg_cancel, zpow_zero, one_mul]
         _ = (r : ℂ) ^ m * ((m.factorial : ℂ)⁻¹ * iteratedDeriv m φ 0) := by
               rw [hint_eq, zpow_natCast]
@@ -792,17 +801,17 @@ theorem fourierCoeff_radialSlice {φ : ℂ → ℂ} (hφ : DifferentiableOn ℂ 
       have hdiff_cl : DiffContOnCl ℂ φ (ball (0 : ℂ) r) :=
         ⟨hcb.mono ball_subset_closedBall,
           hcb.continuousOn.mono (closure_minimal ball_subset_closedBall isClosed_closedBall)⟩
-      have hzero := hdiff_cl.intervalIntegral_circleMap_zpow_smul_eq_zero hr_pos hk
+      have hzero := hdiff_cl.intervalIntegral_circleMap_zpow_smul_eq_zero hr_pos.le hk
       have hint0 : (r : ℂ) ^ (-n) *
-            _root_.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) n = 0 := by
+            AddCircle.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) n = 0 := by
         have h2 := congrArg ((2 * π : ℂ)⁻¹ * ·) hzero
         simp only [mul_zero, smul_eq_mul] at h2
         rw [← hhaar (fun z : ℂ ↦ z ^ (-n) * φ z)] at h2
-        rw [← h2, _root_.fourierCoeff, ← integral_const_mul]
+        rw [← h2, AddCircle.fourierCoeff, ← integral_const_mul]
         refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
         dsimp only
-        rw [circleFunOfSmooth_radialSlice, smul_eq_mul, fourier_apply, AddCircle.toCircle_zsmul,
-          Circle.coe_zpow, mul_zpow]
+        rw [circleFunOfSmooth_radialSlice, smul_eq_mul, AddCircle.fourier_apply,
+          AddCircle.toCircle_zsmul, Circle.coe_zpow, mul_zpow]
         ring
       have hrC : (r : ℂ) ^ (-n) ≠ 0 := zpow_ne_zero (-n) (Complex.ofReal_ne_zero.mpr hr_pos.ne')
       exact (mul_eq_zero.mp hint0).resolve_left hrC
@@ -941,7 +950,7 @@ theorem apply_eq_tsum_fourierCoeffDist (u : PeriodicDist d E) (φ : SmoothTwoPiF
 `φ : SmoothTwoPiFun 1`. -/
 theorem hasSum_fourierCoeffDist_circle_mul (u : PeriodicDist 1 ℂ) (φ : SmoothTwoPiFun 1) :
     HasSum (fun n : ℤ ↦
-      Fourier.fourierCoeffDist u (fun _ ↦ n) * _root_.fourierCoeff (circleFunOfSmooth φ) (-n))
+      Fourier.fourierCoeffDist u (fun _ ↦ n) * AddCircle.fourierCoeff (circleFunOfSmooth φ) (-n))
       (u φ) := by
   let e : ℤ ≃ (Fin 1 → ℤ) := Equiv.funUnique (Fin 1) ℤ |>.symm
   have h := (e.hasSum_iff).mpr (hasSum_fourierCoeffDist_mul u φ)
@@ -952,7 +961,7 @@ theorem hasSum_fourierCoeffDist_circle_mul (u : PeriodicDist 1 ℂ) (φ : Smooth
 
 theorem apply_eq_tsum_fourierCoeffDist_circle (u : PeriodicDist 1 ℂ) (φ : SmoothTwoPiFun 1) :
     u φ = ∑' n : ℤ,
-      Fourier.fourierCoeffDist u (fun _ ↦ n) * _root_.fourierCoeff (circleFunOfSmooth φ) (-n) :=
+      Fourier.fourierCoeffDist u (fun _ ↦ n) * AddCircle.fourierCoeff (circleFunOfSmooth φ) (-n) :=
   (hasSum_fourierCoeffDist_circle_mul u φ).tsum_eq.symm
 
 /-- Multiplication of a periodic distribution `u : PeriodicDist d E` by a smooth test function
@@ -964,7 +973,8 @@ def mulSmooth (φ : SmoothTwoPiFun d) (u : PeriodicDist d E) : PeriodicDist d E 
       map_smul' := fun c ψ ↦ by rw [smoothMul_smul_right, map_smul_dist]; simp }
   bound' := by
     obtain ⟨C, N, hu⟩ := u.bound'
-    obtain ⟨Mφ, hMφ⟩ := TauCeti.UnitAddTorus.exists_derivBound (smoothTwoPiLinearEquiv d φ).2 N
+    obtain ⟨Mφ, hMφ⟩ :=
+      TauCeti.UnitAddTorus.exists_derivBound (smoothTwoPiLinearEquiv d φ).property N
     have hMφ_nn : 0 ≤ Mφ := hMφ.nonneg
     refine ⟨max C 0 * ((2 : ℝ) ^ N * Mφ), N, fun ψ M hM ↦ ?_⟩
     have hdb : TauCeti.UnitAddTorus.DerivBound N ((2 : ℝ) ^ N * Mφ * M)
@@ -976,9 +986,9 @@ def mulSmooth (φ : SmoothTwoPiFun d) (u : PeriodicDist d E) : PeriodicDist d E 
       let G : (Fin d → ℝ) → ℂ := fun y ↦
         (smoothTwoPiLinearEquiv d ψ : UnitAddTorus (Fin d) → ℂ) fun i ↦ (y i : UnitAddCircle)
       have hF : ContDiff ℝ ∞ F := TauCeti.UnitAddTorus.mem_smoothFunctions.1
-        (smoothTwoPiLinearEquiv d φ).2
+        (smoothTwoPiLinearEquiv d φ).property
       have hG : ContDiff ℝ ∞ G := TauCeti.UnitAddTorus.mem_smoothFunctions.1
-        (smoothTwoPiLinearEquiv d ψ).2
+        (smoothTwoPiLinearEquiv d ψ).property
       have hprod : (fun y : Fin d → ℝ ↦
           (smoothTwoPiLinearEquiv d (smoothMul φ ψ) : UnitAddTorus (Fin d) → ℂ)
             fun i ↦ (y i : UnitAddCircle)) = fun y ↦ F y * G y := by
@@ -1048,7 +1058,7 @@ def conjDist (u : PeriodicDist d ℂ) : PeriodicDist d ℂ where
       rw [heq]
       have hcd : ContDiff ℝ ∞ (fun y : Fin d → ℝ ↦
           (smoothTwoPiLinearEquiv d φ : UnitAddTorus (Fin d) → ℂ) fun i ↦ (y i : UnitAddCircle)) :=
-        TauCeti.UnitAddTorus.mem_smoothFunctions.1 (smoothTwoPiLinearEquiv d φ).2
+        TauCeti.UnitAddTorus.mem_smoothFunctions.1 (smoothTwoPiLinearEquiv d φ).property
       rw [Complex.conjCLE.toContinuousLinearMap.iteratedFDeriv_comp_left (hcd.contDiffAt (x := x))
         (WithTop.coe_le_coe.2 le_top)]
       have hnorm_le : ‖(Complex.conjCLE.toContinuousLinearMap : ℂ →L[ℝ] ℂ)‖ ≤ 1 :=
@@ -1125,7 +1135,7 @@ theorem fourierCoeffDist_mulSmooth (φ : SmoothTwoPiFun d) (u : PeriodicDist d E
 theorem fourierCoeffDist_mulSmooth_circle (φ : SmoothTwoPiFun 1) (u : PeriodicDist 1 ℂ)
     (m : ℤ) :
     fourierCoeffDist (u.mulSmooth φ) (fun _ ↦ m) =
-      ∑' n : ℤ, _root_.fourierCoeff (circleFunOfSmooth φ) (m - n) *
+      ∑' n : ℤ, AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - n) *
         fourierCoeffDist u (fun _ ↦ n) := by
   rw [fourierCoeffDist_mulSmooth]
   let e : ℤ ≃ (Fin 1 → ℤ) := (Equiv.funUnique (Fin 1) ℤ).symm
@@ -1140,11 +1150,11 @@ theorem fourierCoeffDist_mulSmooth_circle (φ : SmoothTwoPiFun 1) (u : PeriodicD
 nonnegative modes. -/
 theorem fourierCoeffDist_mulSmooth_eq_zero_of_coanalytic {φ : SmoothTwoPiFun 1}
     {u : PeriodicDist 1 ℂ}
-    (hφ : ∀ k : ℤ, 0 < k → _root_.fourierCoeff (circleFunOfSmooth φ) k = 0)
+    (hφ : ∀ k : ℤ, 0 < k → AddCircle.fourierCoeff (circleFunOfSmooth φ) k = 0)
     (hu : ∀ n : ℤ, 0 ≤ n → fourierCoeffDist u (fun _ ↦ n) = 0) {m : ℤ} (hm : 0 ≤ m) :
     fourierCoeffDist (u.mulSmooth φ) (fun _ ↦ m) = 0 := by
   rw [fourierCoeffDist_mulSmooth_circle]
-  have h0 : ∀ n : ℤ, _root_.fourierCoeff (circleFunOfSmooth φ) (m - n) *
+  have h0 : ∀ n : ℤ, AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - n) *
       fourierCoeffDist u (fun _ ↦ n) = 0 := fun n ↦ by
     rcases le_or_gt 0 n with hn | hn
     · rw [hu n hn, mul_zero]
@@ -1156,18 +1166,18 @@ negative Fourier modes and `u : PeriodicDist 1 ℂ` has vanishing nonnegative mo
 `u.mulSmooth (smoothConj α)` has vanishing nonnegative modes. -/
 theorem fourierCoeffDist_mulSmooth_conj_eq_zero_of_analytic {α : SmoothTwoPiFun 1}
     {u : PeriodicDist 1 ℂ}
-    (hα : ∀ k : ℤ, k < 0 → _root_.fourierCoeff (circleFunOfSmooth α) k = 0)
+    (hα : ∀ k : ℤ, k < 0 → AddCircle.fourierCoeff (circleFunOfSmooth α) k = 0)
     (hu : ∀ n : ℤ, 0 ≤ n → fourierCoeffDist u (fun _ ↦ n) = 0) {m : ℤ} (hm : 0 ≤ m) :
     fourierCoeffDist (u.mulSmooth (smoothConj α)) (fun _ ↦ m) = 0 := by
   refine fourierCoeffDist_mulSmooth_eq_zero_of_coanalytic (fun k hk ↦ ?_) hu hm
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  have hst : _root_.fourierCoeff (circleFunOfSmooth (smoothConj α)) k =
-      star (_root_.fourierCoeff (circleFunOfSmooth α) (-k)) := by
-    rw [_root_.fourierCoeff, _root_.fourierCoeff, Complex.star_def,
+  have hst : AddCircle.fourierCoeff (circleFunOfSmooth (smoothConj α)) k =
+      star (AddCircle.fourierCoeff (circleFunOfSmooth α) (-k)) := by
+    rw [AddCircle.fourierCoeff, AddCircle.fourierCoeff, Complex.star_def,
       ← integral_conj (μ := AddCircle.haarAddCircle (T := 1))]
     refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
-    have hf' : star (fourier (T := 1) (-(-k)) t) = fourier (T := 1) (-k) t := by
-      rw [neg_neg, Complex.star_def, fourier_neg]
+    have hf' : star (AddCircle.fourier (T := 1) (-(-k)) t) = AddCircle.fourier (T := 1) (-k) t := by
+      rw [neg_neg, Complex.star_def, AddCircle.fourier_neg]
     dsimp only
     rw [circleFunOfSmooth_conj, Pi.star_apply, smul_eq_mul, smul_eq_mul, map_mul,
       ← Complex.star_def, hf', Complex.star_def]
@@ -1302,9 +1312,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 theorem fourierCoeffDist_ofCircleIntegrable {f : UnitAddCircle → E}
     (hf : Integrable f (AddCircle.haarAddCircle (T := 1))) (n : ℤ) :
     fourierCoeffDist (PeriodicDist.ofCircleIntegrable hf) (fun _ ↦ n) =
-      _root_.fourierCoeff f n := by
+      AddCircle.fourierCoeff f n := by
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  rw [fourierCoeffDist_def, PeriodicDist.ofCircleIntegrable_apply, _root_.fourierCoeff]
+  rw [fourierCoeffDist_def, PeriodicDist.ofCircleIntegrable_apply, AddCircle.fourierCoeff]
   refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
   dsimp only
   have hn : -(fun _ : Fin 1 ↦ n) = fun _ : Fin 1 ↦ -n := rfl

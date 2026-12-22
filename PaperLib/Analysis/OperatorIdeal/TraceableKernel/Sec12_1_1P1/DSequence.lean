@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.Order.Zorn
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 
 /-!
 # D-sequences, Vitali coverings, and maximal inequalities on groups
@@ -433,11 +433,11 @@ measure indexed by `A : Set G` makes `A` countable. -/
 private theorem countable_of_pairwiseDisjoint_measure_pos [SigmaFinite μ] {A : Set G}
     {f : G → Set G} (hf_meas : ∀ x ∈ A, MeasurableSet (f x))
     (hf_pos : ∀ x ∈ A, 0 < μ (f x)) (hdisj : A.PairwiseDisjoint f) : A.Countable := by
-  have hpos : {x : A | 0 < μ (f x.1)} = univ :=
-    eq_univ_of_forall fun x ↦ hf_pos x.1 x.2
+  have hpos : {x : A | 0 < μ (f x.val)} = univ :=
+    eq_univ_of_forall fun x ↦ hf_pos x.val x.property
   have hc := Measure.countable_meas_pos_of_disjoint_iUnion (μ := μ)
-    (As := fun x : A ↦ f x.1) (fun x ↦ hf_meas x.1 x.2)
-    (fun x y hxy ↦ hdisj x.2 y.2 (Subtype.coe_injective.ne hxy))
+    (As := fun x : A ↦ f x.val) (fun x ↦ hf_meas x.val x.property)
+    (fun x y hxy ↦ hdisj x.property y.property (Subtype.coe_injective.ne hxy))
   rw [hpos] at hc
   exact Set.countable_coe_iff.1 (Set.countable_univ_iff.1 hc)
 
@@ -574,27 +574,27 @@ theorem mul_measure_lt_dSequenceMaximalFunction_le [MeasurableMul G] [SigmaFinit
     exact (ENNReal.mul_lt_of_lt_div hlt).le
   obtain ⟨A, hAS, hAcount, hAdisj, hAcov⟩ := U.exists_countable_pairwiseDisjoint_cover S idx
   have hcount : Countable A := hAcount.to_subtype
-  have hdisj : Pairwise (Function.onFun Disjoint fun y : A ↦ y.1 • U.sets (idx y.1)) :=
-    fun y₁ y₂ hy ↦ hAdisj y₁.2 y₂.2 (Subtype.coe_injective.ne hy)
+  have hdisj : Pairwise (Function.onFun Disjoint fun y : A ↦ y.val • U.sets (idx y.val)) :=
+    fun y₁ y₂ hy ↦ hAdisj y₁.property y₂.property (Subtype.coe_injective.ne hy)
   calc t * μ S
       ≤ t * μ (⋃ y ∈ A, y • (U.sets (idx y) * (U.sets (idx y))⁻¹)) := by gcongr
-    _ ≤ t * ∑' y : A, μ (y.1 • (U.sets (idx y.1) * (U.sets (idx y.1))⁻¹)) := by
+    _ ≤ t * ∑' y : A, μ (y.val • (U.sets (idx y.val) * (U.sets (idx y.val))⁻¹)) := by
         gcongr
         exact measure_biUnion_le μ hAcount _
-    _ = ∑' y : A, t * μ (U.sets (idx y.1) * (U.sets (idx y.1))⁻¹) := by
+    _ = ∑' y : A, t * μ (U.sets (idx y.val) * (U.sets (idx y.val))⁻¹) := by
         simp_rw [measure_smul, ENNReal.tsum_mul_left]
-    _ ≤ ∑' y : A, t * (ENNReal.ofReal U.doublingConst * μ (U.sets (idx y.1))) := by
+    _ ≤ ∑' y : A, t * (ENNReal.ofReal U.doublingConst * μ (U.sets (idx y.val))) := by
         refine _root_.tsum_le_tsum fun y ↦ mul_le_mul_right (U.measure_mul_inv_le _) t
-    _ = ENNReal.ofReal U.doublingConst * ∑' y : A, t * μ (y.1 • U.sets (idx y.1)) := by
+    _ = ENNReal.ofReal U.doublingConst * ∑' y : A, t * μ (y.val • U.sets (idx y.val)) := by
         simp_rw [mul_left_comm t (ENNReal.ofReal U.doublingConst), ENNReal.tsum_mul_left,
           U.measure_smul]
     _ ≤ ENNReal.ofReal U.doublingConst *
-          ∑' y : A, ∫⁻ z in y.1 • U.sets (idx y.1), ‖f z‖ₑ ∂μ := by
+          ∑' y : A, ∫⁻ z in y.val • U.sets (idx y.val), ‖f z‖ₑ ∂μ := by
         gcongr with y
-        exact hmul y.1 (hAS y.2)
+        exact hmul y.val (hAS y.property)
     _ = ENNReal.ofReal U.doublingConst *
-          ∫⁻ z in ⋃ y : A, y.1 • U.sets (idx y.1), ‖f z‖ₑ ∂μ := by
-        rw [lintegral_iUnion (fun y : A ↦ U.measurableSet_smul y.1 (idx y.1)) hdisj]
+          ∫⁻ z in ⋃ y : A, y.val • U.sets (idx y.val), ‖f z‖ₑ ∂μ := by
+        rw [lintegral_iUnion (fun y : A ↦ U.measurableSet_smul y.val (idx y.val)) hdisj]
     _ ≤ ENNReal.ofReal U.doublingConst * ∫⁻ y, ‖f y‖ₑ ∂μ :=
         mul_le_mul_right (setLIntegral_le_lintegral _ _) _
 

@@ -28,6 +28,12 @@ This module establishes the two-cycle cross-edge parity structure in closed-alte
 - `Graph.IsClosedAlternating.cycleHalf_crossEdges_of_no_merge`: complete monochromatic cross-edge
   blocks between same-parity and complementary subscript halves of unmergeable disjoint alternating
   cycles.
+
+## References
+
+* Alejandro Contreras-Balbuena, Hortensia Galeana-Sánchez, Ilan A. Goldfeder, *Alternating
+  Hamiltonian cycles in $2$-edge-colored multigraphs*, arXiv:1810.04372 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

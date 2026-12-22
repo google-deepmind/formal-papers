@@ -32,6 +32,11 @@ of operator $K$-theory.
 - `CStarAlgebra.obliqueIdempotentFinTwo`, `CStarAlgebra.rankOneProjLeftFinTwo`,
   `CStarAlgebra.rankOneProjAvgFinTwo`: `[Nontrivial]` separation and perturbation witnesses in
   $M_2(\mathbb{C})$.
+
+## References
+
+* Huanyin Chen, Marjan Sheibani, *Pseudo core invertibility in Banach *-algebras and its
+  applications*, arXiv:2209.10124 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -310,7 +315,7 @@ theorem closeProjUnitary_mul {p q : A}
 theorem closeProjUnitary_conj {p q : A}
     (hp : IsStarProjection p) (hq : IsStarProjection q) (hpq : ‖p - q‖ < 1) :
     (hp.closeProjUnitary hq hpq : A) * p * star (hp.closeProjUnitary hq hpq : A) = q := by
-  rw [hp.closeProjUnitary_mul hq hpq, mul_assoc, (hp.closeProjUnitary hq hpq).2.2, mul_one]
+  rw [hp.closeProjUnitary_mul hq hpq, mul_assoc, (hp.closeProjUnitary hq hpq).property.2, mul_one]
 
 /-- Norm bound $\|u - 1\| < \sqrt{2}$ for the polar unitary of $*$-projections within distance $1$.
 -/
@@ -351,7 +356,7 @@ theorem norm_closeProjUnitary_sub_one_lt_sqrt_two {p q : A}
       change CStarAlgebra.closeProjIntertwiner p q * h0 +
         star (CStarAlgebra.closeProjIntertwiner p q * h0) = (2 : ℝ) • (s * h0)
       rw [star_mul, hh0_sa.star_eq, ← hzs_h0.eq, ← add_mul, hsum, smul_mul_assoc]
-    have hu1 : star u * u = 1 := (hp.closeProjUnitary hq hpq).2.1
+    have hu1 : star u * u = 1 := (hp.closeProjUnitary hq hpq).property.1
     calc star (u - 1) * (u - 1)
         = star u * u + 1 - (u + star u) := by rw [star_sub, star_one]; noncomm_ring
       _ = (2 : ℝ) • (1 : A) - (2 : ℝ) • (s ^ (1 / 2 : ℝ)) := by
@@ -419,8 +424,8 @@ noncomputable def closeProjPath {p q : A}
     have hu : Continuous fun t : unitInterval ↦
         (selfAdjoint.expUnitary
           ((t : ℝ) • Unitary.argSelfAdjoint (hp.closeProjUnitary hq hpq)) : A) :=
-      continuous_subtype_val.comp
-        (selfAdjoint.continuous_expUnitary.comp (continuous_subtype_val.smul continuous_const))
+      continuous_subtypeVal.comp
+        (selfAdjoint.continuous_expUnitary.comp (continuous_subtypeVal.smul continuous_const))
     exact (hu.mul continuous_const).mul hu.star
   source' := by ext; simp
   target' := by
@@ -737,9 +742,9 @@ noncomputable def kaplanskyPath {e : A} (he : IsIdempotentElem e) :
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     have hc1 : Continuous fun t : unitInterval ↦ ((1 - (t : ℝ) : ℝ) : ℂ) :=
-      Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtype_val)
+      Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtypeVal)
     have hc2 : Continuous fun t : unitInterval ↦ ((t : ℝ) : ℂ) :=
-      Complex.continuous_ofReal.comp continuous_subtype_val
+      Complex.continuous_ofReal.comp continuous_subtypeVal
     exact (hc1.smul continuous_const).add (hc2.smul continuous_const)
   source' := by ext; simp
   target' := by ext; simp

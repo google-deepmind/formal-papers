@@ -1,6 +1,7 @@
 module
 
-public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface
+public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Basic
+public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Cover
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic
@@ -387,7 +388,7 @@ private theorem exists_bumpCapSum {E : Type*} [NormedAddCommGroup E] [InnerProdu
     · simp only [term, hxs, ↓reduceIte, (chartAt E (b : M)).right_inv hzt]
       rw [(χ b).one_of_mem_closedBall (ball_subset_closedBall hz), one_mul]
     · intro b' _ hb'; by_contra hne
-      exact hb' (Subtype.ext (hWd.elim b'.2 b.2
+      exact hb' (Subtype.ext (hWd.elim b'.property b.property
         (not_disjoint_iff.2 ⟨_, hterm_mem_W b' hne, hxW⟩)))
     · intro habs; exact absurd (Finset.mem_univ b) habs
   have hf₀_outside_C {x : M} (hx : x ∉ capC E B δ) : f₀ x ≤ 1 - (δ / 2) ^ 2 := by
@@ -397,7 +398,7 @@ private theorem exists_bumpCapSum {E : Type*} [NormedAddCommGroup E] [InnerProdu
     · push Not at hall; obtain ⟨b, hb_ne⟩ := hall
       have hxW : x ∈ W b := hterm_mem_W b hb_ne
       have hsum : f₀ x = term b x := Finset.sum_eq_single b
-        (fun b' _ hb' ↦ by by_contra hne; exact hb' (Subtype.ext (hWd.elim b'.2 b.2
+        (fun b' _ hb' ↦ by by_contra hne; exact hb' (Subtype.ext (hWd.elim b'.property b.property
           (not_disjoint_iff.2 ⟨x, hterm_mem_W b' hne, hxW⟩))))
         (fun h ↦ absurd (Finset.mem_univ b) h)
       rw [hsum]
@@ -471,7 +472,7 @@ private theorem finiteCWType_compl_capU₃ {E : Type*} [NormedAddCommGroup E] [I
     FiniteCWType ↥(capU₃ E B δ)ᶜ := by
   classical
   obtain ⟨b₀⟩ := ‹Nonempty B›
-  have : Nonempty M := ⟨b₀.1⟩
+  have : Nonempty M := ⟨b₀.val⟩
   obtain ⟨f₀, hf₀_on_ball, hf₀_outside_C, hf₀_mvfderiv_ne, hf₀_morse_V⟩ :=
     exists_bumpCapSum hWd hδ h3δ_le_one hK_sub_tgt hK_sub_W
   have hC_closed : IsClosed (capC E B δ) :=
@@ -512,7 +513,7 @@ private theorem finiteCWType_compl_capU₃ {E : Type*} [NormedAddCommGroup E] [I
       · intro hle hxU₃; obtain ⟨b', w, hw, hweq⟩ := mem_iUnion.1 hxU₃
         have hwW : (chartAt E (b' : M)).symm w ∈ W b' :=
           hK_sub_W b' ⟨w, ball_subset_closedBall (ball_subset_ball (by linarith) hw), rfl⟩
-        have hbb' : b' = b := Subtype.ext (hWd.elim b'.2 b.2
+        have hbb' : b' = b := Subtype.ext (hWd.elim b'.property b.property
           (not_disjoint_iff.2 ⟨_, hwW, hweq.symm ▸ hxW⟩))
         subst hbb'
         have hwt : w ∈ (chartAt E (b' : M)).target :=
@@ -635,7 +636,7 @@ private theorem Hfun_eq_locH {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
   have hex : ∃ b' : B, x ∈ capUIn E b' δ := ⟨b, hx⟩
   have hch : hex.choose = b := by
     by_contra hne
-    exact ((hWd hex.choose.2 b.2 (Subtype.coe_ne_coe.2 hne)).mono
+    exact ((hWd hex.choose.property b.property (Subtype.coe_ne_coe.2 hne)).mono
       (fun y hy ↦ hK_sub_W hex.choose (image_mono (ball_subset_closedBall.trans
         (closedBall_subset_closedBall (by linarith))) hy.1))
       (fun y hy ↦ hK_sub_W b (image_mono (ball_subset_closedBall.trans
@@ -667,13 +668,13 @@ private theorem continuous_Hfun {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     [∀ x : M, Decidable (∃ b : B, x ∈ capUIn E b δ)] (hWd : B.PairwiseDisjoint W) (hδ : 0 < δ)
     (hK_sub_tgt : ∀ b : B, closedBall (capCenter E b) (3 * δ) ⊆ (chartAt E (b : M)).target)
     (hK_sub_W : ∀ b : B, cballM E b (3 * δ) ⊆ W b) :
-    Continuous (fun p : I × ↥Bᶜ ↦ Hfun E B δ p.1 p.2.1) := by
+    Continuous (fun p : I × ↥Bᶜ ↦ Hfun E B δ p.1 p.2.val) := by
   rw [continuous_iff_continuousAt]; rintro ⟨t₀, x₀, hx₀B⟩
   by_cases hex : ∃ b : B, x₀ ∈ capUIn E b δ
   · obtain ⟨b, hxb⟩ := hex
     have hopen : IsOpen ((univ : Set I) ×ˢ (Subtype.val ⁻¹' capUIn E b δ : Set ↥Bᶜ)) :=
       isOpen_univ.prod (((isOpen_ballM hK_sub_tgt b (by linarith)).sdiff
-        isClosed_singleton).preimage continuous_subtype_val)
+        isClosed_singleton).preimage continuous_subtypeVal)
     have hmem : (t₀, (⟨x₀, hx₀B⟩ : ↥Bᶜ)) ∈ (univ : Set I) ×ˢ (Subtype.val ⁻¹' capUIn E b δ) :=
       ⟨mem_univ t₀, hxb⟩
     rcases hxb with ⟨⟨z₀, hz₀, hzx₀⟩, hne₀⟩
@@ -685,28 +686,28 @@ private theorem continuous_Hfun {E : Type*} [NormedAddCommGroup E] [NormedSpace 
       rw [← hzx₀, (chartAt E (b : M)).right_inv hzt₀]
       exact sub_ne_zero.2 fun heq ↦ hne₀ (by
         rw [← hzx₀, heq]; exact (chartAt E (b : M)).left_inv (mem_chart_source E _))
-    have hchart_at : ContinuousAt (fun p : I × ↥Bᶜ ↦ chartAt E (b : M) p.2.1) (t₀, ⟨x₀, hx₀B⟩) :=
+    have hchart_at : ContinuousAt (fun p : I × ↥Bᶜ ↦ chartAt E (b : M) p.2.val) (t₀, ⟨x₀, hx₀B⟩) :=
       ((chartAt E (b : M)).continuousAt hxs₀).comp
-        (continuous_subtype_val.continuousAt.comp continuous_snd.continuousAt)
-    have hnorm_at : ContinuousAt (fun p : I × ↥Bᶜ ↦ ‖chartAt E (b : M) p.2.1 - capCenter E b‖)
+        (continuous_subtypeVal.continuousAt.comp continuous_snd.continuousAt)
+    have hnorm_at : ContinuousAt (fun p : I × ↥Bᶜ ↦ ‖chartAt E (b : M) p.2.val - capCenter E b‖)
         (t₀, ⟨x₀, hx₀B⟩) :=
       continuous_norm.continuousAt.comp (hchart_at.sub continuousAt_const)
     have hscale_at : ContinuousAt (fun p : I × ↥Bᶜ ↦
-        radScale δ (p.1 : ℝ) (chartAt E (b : M) p.2.1 - capCenter E b)) (t₀, ⟨x₀, hx₀B⟩) := by
+        radScale δ (p.1 : ℝ) (chartAt E (b : M) p.2.val - capCenter E b)) (t₀, ⟨x₀, hx₀B⟩) := by
       dsimp only [radScale]
       have ht_at : ContinuousAt (fun p : I × ↥Bᶜ ↦ (p.1 : ℝ)) (t₀, ⟨x₀, hx₀B⟩) :=
-        continuous_subtype_val.continuousAt.comp continuous_fst.continuousAt
+        continuous_subtypeVal.continuousAt.comp continuous_fst.continuousAt
       exact (continuousAt_const.sub ht_at).add (ht_at.mul (continuousAt_const.max
         (continuousAt_const.div hnorm_at (norm_ne_zero_iff.2 hzc₀))))
     have harg_at : ContinuousAt (fun p : I × ↥Bᶜ ↦
-        capCenter E b + radScale δ (p.1 : ℝ) (chartAt E (b : M) p.2.1 - capCenter E b) •
-          (chartAt E (b : M) p.2.1 - capCenter E b)) (t₀, ⟨x₀, hx₀B⟩) :=
+        capCenter E b + radScale δ (p.1 : ℝ) (chartAt E (b : M) p.2.val - capCenter E b) •
+          (chartAt E (b : M) p.2.val - capCenter E b)) (t₀, ⟨x₀, hx₀B⟩) :=
       continuousAt_const.add (hscale_at.smul (hchart_at.sub continuousAt_const))
     have harg_mem : capCenter E b + radScale δ (t₀ : ℝ) (chartAt E (b : M) x₀ - capCenter E b) •
         (chartAt E (b : M) x₀ - capCenter E b) ∈ (chartAt E (b : M)).target :=
       hK_sub_tgt b (ball_subset_closedBall (ball_subset_ball (by linarith)
-        (locH_mem_ball hδ hK_sub_tgt b t₀.2 hxb).1))
-    have hloc_at : ContinuousAt (fun p : I × ↥Bᶜ ↦ locH E b δ (p.1 : ℝ) p.2.1)
+        (locH_mem_ball hδ hK_sub_tgt b t₀.property hxb).1))
+    have hloc_at : ContinuousAt (fun p : I × ↥Bᶜ ↦ locH E b δ (p.1 : ℝ) p.2.val)
         (t₀, ⟨x₀, hx₀B⟩) :=
       ContinuousAt.comp (g := (chartAt E (b : M)).symm)
         ((chartAt E (b : M)).continuousOn_symm.continuousAt
@@ -719,12 +720,12 @@ private theorem continuous_Hfun {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     have hx₀_out : x₀ ∈ U_out := by
       rw [mem_compl_iff, mem_iUnion]; rintro ⟨b, hxb⟩
       exact hex ⟨b, image_mono (closedBall_subset_ball (by linarith)) hxb,
-        fun heq ↦ hx₀B (heq ▸ b.2)⟩
+        fun heq ↦ hx₀B (heq ▸ b.property)⟩
     have hopen : IsOpen ((univ : Set I) ×ˢ (Subtype.val ⁻¹' U_out : Set ↥Bᶜ)) :=
-      isOpen_univ.prod (hU_out_open.preimage continuous_subtype_val)
+      isOpen_univ.prod (hU_out_open.preimage continuous_subtypeVal)
     have hsub_U₃ : U_out ⊆ (capU₃ E B δ)ᶜ := compl_subset_compl.2
       (iUnion_mono fun b ↦ image_mono ball_subset_closedBall)
-    exact (continuous_subtype_val.continuousAt.comp continuous_snd.continuousAt).congr
+    exact (continuous_subtypeVal.continuousAt.comp continuous_snd.continuousAt).congr
       (eventually_of_mem (hopen.mem_nhds ⟨mem_univ t₀, hx₀_out⟩) fun p hp ↦
         (Hfun_eq_self hWd hδ hK_sub_tgt hK_sub_W p.1 (hsub_U₃ hp.2)).symm)
 
@@ -738,29 +739,30 @@ private noncomputable def homotopyEquivCompl {E : Type*} [NormedAddCommGroup E] 
   classical
   have hBU₃ : B ⊆ capU₃ E B δ := fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, capCenter E ⟨x, hx⟩,
     mem_ball_self (by positivity), (chartAt E x).left_inv (mem_chart_source E x)⟩
-  have hHfun_mem_complB (t : I) (x : ↥Bᶜ) : Hfun E B δ t x.1 ∈ Bᶜ := by
-    by_cases hex : ∃ b : B, x.1 ∈ capUIn E b δ
+  have hHfun_mem_complB (t : I) (x : ↥Bᶜ) : Hfun E B δ t x.val ∈ Bᶜ := by
+    by_cases hex : ∃ b : B, x.val ∈ capUIn E b δ
     · obtain ⟨b, hxb⟩ := hex; rw [Hfun_eq_locH hWd hδ hK_sub_W b t hxb]
-      obtain ⟨hball_mem, hvec_ne⟩ := locH_mem_ball hδ hK_sub_tgt b t.2 hxb
-      set w := capCenter E b + radScale δ (t : ℝ) (chartAt E (b : M) x.1 - capCenter E b) •
-        (chartAt E (b : M) x.1 - capCenter E b)
+      obtain ⟨hball_mem, hvec_ne⟩ := locH_mem_ball hδ hK_sub_tgt b t.property hxb
+      set w := capCenter E b + radScale δ (t : ℝ) (chartAt E (b : M) x.val - capCenter E b) •
+        (chartAt E (b : M) x.val - capCenter E b)
       have hwt : w ∈ (chartAt E (b : M)).target :=
         hK_sub_tgt b (ball_subset_closedBall (ball_subset_ball (by linarith) hball_mem))
       have hwW : (chartAt E (b : M)).symm w ∈ W b :=
         hK_sub_W b ⟨w, ball_subset_closedBall (ball_subset_ball (by linarith) hball_mem), rfl⟩
       intro hmemB
-      have hbb' : (⟨(chartAt E (b : M)).symm w, hmemB⟩ : B) = b := Subtype.ext (hWd.elim hmemB b.2
+      have hbb' : (⟨(chartAt E (b : M)).symm w, hmemB⟩ : B) = b :=
+        Subtype.ext (hWd.elim hmemB b.property
         (not_disjoint_iff.2 ⟨_, (hW ((chartAt E (b : M)).symm w)).1, hwW⟩))
       have hwc : w = capCenter E b := by
         have := congrArg (chartAt E (b : M)) (congrArg Subtype.val hbb')
         rwa [(chartAt E (b : M)).right_inv hwt] at this
       exact hvec_ne (add_eq_left.1 hwc)
-    · simp only [Hfun, hex, ↓reduceDIte]; exact x.2
-  have hHfun_one_mem_U₃c (x : ↥Bᶜ) : Hfun E B δ 1 x.1 ∈ (capU₃ E B δ)ᶜ := by
-    by_cases hex : ∃ b : B, x.1 ∈ capUIn E b δ
+    · simp only [Hfun, hex, ↓reduceDIte]; exact x.property
+  have hHfun_one_mem_U₃c (x : ↥Bᶜ) : Hfun E B δ 1 x.val ∈ (capU₃ E B δ)ᶜ := by
+    by_cases hex : ∃ b : B, x.val ∈ capUIn E b δ
     · obtain ⟨b, hxb⟩ := hex; rw [Hfun_eq_locH hWd hδ hK_sub_W b 1 hxb]
       obtain ⟨hball_mem, -⟩ := locH_mem_ball hδ hK_sub_tgt b unitInterval.one_mem hxb
-      set u := chartAt E (b : M) x.1 - capCenter E b
+      set u := chartAt E (b : M) x.val - capCenter E b
       set w := capCenter E b + radScale δ 1 u • u
       have hwt : w ∈ (chartAt E (b : M)).target :=
         hK_sub_tgt b (ball_subset_closedBall (ball_subset_ball (by linarith) hball_mem))
@@ -783,7 +785,7 @@ private noncomputable def homotopyEquivCompl {E : Type*} [NormedAddCommGroup E] 
       rw [mem_compl_iff, mem_iUnion]; rintro ⟨b', w', hw', hweq⟩
       have hw'W : (chartAt E (b' : M)).symm w' ∈ W b' :=
         hK_sub_W b' ⟨w', ball_subset_closedBall (ball_subset_ball (by linarith) hw'), rfl⟩
-      have hbb' : b' = b := Subtype.ext (hWd.elim b'.2 b.2
+      have hbb' : b' = b := Subtype.ext (hWd.elim b'.property b.property
         (not_disjoint_iff.2 ⟨_, hw'W, hweq.symm ▸ hwW⟩))
       subst hbb'
       have hw't : w' ∈ (chartAt E (b' : M)).target :=
@@ -793,29 +795,31 @@ private noncomputable def homotopyEquivCompl {E : Type*} [NormedAddCommGroup E] 
       linarith
     · simp only [Hfun, hex, ↓reduceDIte]; rw [mem_compl_iff, mem_iUnion]
       rintro ⟨b, hxb⟩
-      exact hex ⟨b, image_mono (ball_subset_ball (by linarith)) hxb, fun heq ↦ x.2 (heq ▸ b.2)⟩
+      exact hex ⟨b, image_mono (ball_subset_ball (by linarith)) hxb,
+        fun heq ↦ x.property (heq ▸ b.property)⟩
   have hHfun_cont := continuous_Hfun hWd hδ hK_sub_tgt hK_sub_W
   let incl : C(↥(capU₃ E B δ)ᶜ, ↥Bᶜ) := ContinuousMap.inclusion (compl_subset_compl.2 hBU₃)
-  let ret : C(↥Bᶜ, ↥(capU₃ E B δ)ᶜ) := ⟨fun x ↦ ⟨Hfun E B δ 1 x.1, hHfun_one_mem_U₃c x⟩,
+  let ret : C(↥Bᶜ, ↥(capU₃ E B δ)ᶜ) := ⟨fun x ↦ ⟨Hfun E B δ 1 x.val, hHfun_one_mem_U₃c x⟩,
     (hHfun_cont.comp (Continuous.prodMk_right 1)).subtype_mk _⟩
   let hhom : (ContinuousMap.id ↥Bᶜ).Homotopy (incl.comp ret) :=
-    { toContinuousMap := ⟨fun p ↦ ⟨Hfun E B δ p.1 p.2.1, hHfun_mem_complB p.1 p.2⟩,
+    { toContinuousMap := ⟨fun p ↦ ⟨Hfun E B δ p.1 p.2.val, hHfun_mem_complB p.1 p.2⟩,
         hHfun_cont.subtype_mk _⟩
       map_zero_left x := Subtype.ext (by
-        change Hfun E B δ 0 x.1 = x.1
-        by_cases hex : ∃ b : B, x.1 ∈ capUIn E b δ
+        change Hfun E B δ 0 x.val = x.val
+        by_cases hex : ∃ b : B, x.val ∈ capUIn E b δ
         · obtain ⟨b, hxb⟩ := hex; rw [Hfun_eq_locH hWd hδ hK_sub_W b 0 hxb]
           obtain ⟨⟨z, hz, hzx⟩, -⟩ := hxb
           have hzt : z ∈ (chartAt E (b : M)).target :=
             hK_sub_tgt b (ball_subset_closedBall (ball_subset_ball (by linarith) hz))
-          have hsc0 : radScale δ 0 (chartAt E (b : M) x.1 - capCenter E b) = 1 := by simp [radScale]
+          have hsc0 : radScale δ 0 (chartAt E (b : M) x.val - capCenter E b) = 1 := by
+            simp [radScale]
           simp only [Set.Icc.coe_zero, locH, hsc0, one_smul, add_sub_cancel]
           rw [← hzx, (chartAt E (b : M)).right_inv hzt]
         · simp only [Hfun, hex, ↓reduceDIte])
       map_one_left _ := rfl }
   have hright : (ret.comp incl).Homotopic (ContinuousMap.id ↥(capU₃ E B δ)ᶜ) := by
     rw [show ret.comp incl = ContinuousMap.id ↥(capU₃ E B δ)ᶜ from
-      ContinuousMap.ext fun y ↦ Subtype.ext (Hfun_eq_self hWd hδ hK_sub_tgt hK_sub_W 1 y.2)]
+      ContinuousMap.ext fun y ↦ Subtype.ext (Hfun_eq_self hWd hδ hK_sub_tgt hK_sub_W 1 y.property)]
   exact { toFun := ret, invFun := incl, left_inv := ⟨hhom.symm⟩, right_inv := hright }
 
 end IsolatingCaps

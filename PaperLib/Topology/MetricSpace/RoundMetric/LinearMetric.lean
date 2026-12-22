@@ -27,6 +27,11 @@ This module develops the foundational theory of real linear pseudometric spaces
   `Metric.convex_ball_of_isBallConvexLinearMetric`,
   `Metric.isStrictlyConvexLinearMetric_of_isStrictlyBallConvex_of_isRound`,
   `Metric.isStrictlyConvexLinearMetric_of_isStrictlyBallConvex_of_isSleek`.
+
+## References
+
+* Jitender Singh, T. D. Narang, *Round and sleek subspaces of linear metric spaces and metric
+  spaces*, arXiv:2209.03101 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -30,6 +30,12 @@ theorems in `TauCeti.Probability.Distributions.Hypergeometric.Moments`.
 - `ProbabilityTheory.integral_descFactorial_mul_sub_hypergeometricMeasure`: exact expectation of
   `(k.descFactorial a : ℝ) * ((n - k).descFactorial b : ℝ)` under
   `TauCeti.Probability.hypergeometricMeasure N K n`.
+
+## References
+
+* Lucija Nora Farkaš, Sebastian Morel Balbi, Hrvoje Štefančić, István Zoltán Kiss, Vinko Zlatić,
+  *Variance of the $SIS$ Epidemic on Networks: A Diffusion Approximation*, arXiv:2607.03300
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

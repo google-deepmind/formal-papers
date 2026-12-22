@@ -41,9 +41,14 @@ Lipschitz constants, and uniform CDF error bounds.
   `ProbabilityTheory.continuous_edgeworthApprox`, `ProbabilityTheory.abs_edgeworthApprox_sub_le`,
   `ProbabilityTheory.abs_cdf_sub_edgeworthApprox_le`: first-order Edgeworth approximation,
   degenerate-parameter reductions, global Lipschitz regularity, and uniform CDF error bound.
+
+## References
+
+* Zoe Shapcott, *Approximating the distribution of the $L_q$-norm of a random point in a
+  $d$-dimensional cube*, arXiv:2312.05932 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory ProbabilityTheory Real Set
 open scoped NNReal
@@ -53,7 +58,7 @@ namespace ProbabilityTheory
 /-! ### First-Order Edgeworth Density Factor -/
 
 /-- The first-order Edgeworth density factor `(1 - x ^ 2) * gaussianPDFReal 0 1 x`. -/
-@[pp_nodot]
+@[expose, pp_nodot]
 noncomputable def edgeworthDensityFactor (x : ℝ) : ℝ :=
   (1 - x ^ 2) * gaussianPDFReal 0 1 x
 
@@ -266,7 +271,7 @@ private lemma abs_cdf_gaussianReal_zero_one_sub_le (u v : ℝ) :
 
 /-- The first-order Edgeworth approximation
 `Φ(x) + (κ₃ / (6 * σ ^ 3 * √n)) * (1 - x ^ 2) * φ(x)`. -/
-@[pp_nodot]
+@[expose, pp_nodot]
 noncomputable def edgeworthApprox (κ₃ σ : ℝ) (n : ℕ) (x : ℝ) : ℝ :=
   cdf (gaussianReal 0 1) x + (κ₃ / (6 * σ ^ 3 * √(n : ℝ))) * edgeworthDensityFactor x
 

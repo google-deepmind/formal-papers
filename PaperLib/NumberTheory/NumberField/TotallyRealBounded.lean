@@ -244,7 +244,7 @@ theorem finite_algebraMap_ringOfIntegers_of_forall_realEmbedding_abs_le (R : ℝ
     {x : K | (∃ α : 𝓞 K, (α : K) = x) ∧ ∀ σ : K →+* ℝ, |σ x| ≤ R}.Finite := by
   refine (NumberField.Embeddings.finite_of_norm_le K ℂ R).subset ?_
   rintro x ⟨⟨α, rfl⟩, hbdd⟩
-  refine ⟨α.2, fun φ ↦ ?_⟩
+  refine ⟨α.property, fun φ ↦ ?_⟩
   have hφ : ComplexEmbedding.IsReal φ := IsTotallyReal.complexEmbedding_isReal φ
   have hnorm : ‖φ (α : K)‖ = |hφ.embedding (α : K)| := by
     rw [← hφ.coe_embedding_apply, Complex.norm_real, Real.norm_eq_abs]

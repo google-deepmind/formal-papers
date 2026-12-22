@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Basic
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import TauCeti.Geometry.Manifold.Instances.Quotient
+public import TauCeti.Geometry.Manifold.Instances.Sphere.IntUnitsAction
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
@@ -15,7 +16,12 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 
 import PaperLib.Geometry.Riemannian.SphereSobolev.Volume
@@ -24,6 +30,7 @@ import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.FundamentalGroup.Classification
 import TauCeti.Geometry.Diffeomorphism.Sphere
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 import TauCeti.Topology.Covering.Convex
@@ -32,18 +39,17 @@ import TauCeti.Topology.Covering.Convex
 # Constant-Curvature-`1` Round Riemannian Geometry on Real Projective Space `RPⁿ`
 
 This module under standard Lean axioms equips `TauCeti.RealProjectiveSpace n` with its canonical
-analytic manifold
-structure and descended constant-curvature-`1` round Riemannian metric `roundMetric n` from `Sⁿ`,
-establishes that `projWithMetric n : Sⁿ → TauCeti.WithMetric (roundMetric n)` is a Riemannian
-covering map (local Riemannian isometry), computes sectional, Ricci, and scalar curvatures,
-proves the exact intrinsic distance and diameter `π / 2` for `1 ≤ n`, verifies `RPⁿ ≄ Sⁿ` for
-`2 ≤ n`, and computes the total Riemannian volume `(1 / 2) * TauCeti.roundSphereVolume n`.
+analytic manifold structure and descended constant-curvature-`1` round Riemannian metric
+`roundMetric n` from `Sⁿ`, establishes that
+`projWithMetric n : Sⁿ → TauCeti.WithMetric (roundMetric n)` is a Riemannian covering map (local
+Riemannian isometry), computes sectional, Ricci, and scalar curvatures, proves the exact intrinsic
+distance and diameter `π / 2` for `1 ≤ n`, verifies `RPⁿ ≄ Sⁿ` for `2 ≤ n`, and computes the total
+Riemannian volume `(1 / 2) * TauCeti.roundSphereVolume n`.
 
 ## Main declarations
 
 * `TauCeti.RealProjectiveSpace.instChartedSpace`,
   `TauCeti.RealProjectiveSpace.instIsManifold`,
-  `TauCeti.RealProjectiveSpace.instLindelofSpace`,
   `TauCeti.RealProjectiveSpace.isLocalDiffeomorph_mk`:
   analytic manifold structure on `RPⁿ` and local diffeomorphism `Sⁿ → RPⁿ`.
 * `TauCeti.RealProjectiveSpace.roundMetric`,
@@ -71,6 +77,11 @@ proves the exact intrinsic distance and diameter `π / 2` for `1 ≤ n`, verifie
 * `TauCeti.RealProjectiveSpace.riemannianTotalVolume_roundMetric`,
   `TauCeti.RealProjectiveSpace.riemannianVolume_roundMetric_univ_real`:
   total Riemannian volume `(1 / 2) * TauCeti.roundSphereVolume n`.
+
+## References
+
+* G. Pacelli Bessa, Vicent Gimeno i Garcia, Vicente Palmer, *Concentration of mean exit times*,
+  arXiv:2504.21599 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,102 +97,42 @@ attribute [local instance] TauCeti.finrank_euclideanSpace_fin_succ_fact
 
 section ManifoldAndMetric
 
-private theorem mk_deck (n : ℕ) (k : ℕ∞ω) :
-    ∀ z w : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1,
-      mk n z = mk n w →
-      ∃ φ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 →
-        Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1,
-      ContMDiffAt (𝓡 n) (𝓡 n) k φ z ∧ φ z = w ∧ mk n ∘ φ =ᶠ[𝓝 z] mk n := by
-  intro z w h
-  rcases (mk_eq_mk_iff n z w).1 h with rfl | rfl
-  · exact ⟨id, contMDiff_id.contMDiffAt, rfl, Eventually.of_forall fun _ ↦ rfl⟩
-  · have hneg : ContMDiff (𝓡 n) (𝓡 n) k
-        (Neg.neg : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 →
-          Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
-      have heq : (Neg.neg : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 →
-            Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) =
-          LinearIsometryEquiv.unitSphereEquiv
-            (LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ (Fin (n + 1)))) :=
-        funext fun y ↦ Subtype.ext (by simp)
-      rw [heq]
-      exact (LinearIsometryEquiv.contMDiff_unitSphereEquiv _).of_le le_top
-    exact ⟨Neg.neg, hneg.contMDiffAt, neg_neg w, Eventually.of_forall fun y ↦ mk_neg n y⟩
-
 /-- The smooth manifold charted space on `RealProjectiveSpace n`, pushed forward from `Sⁿ`. -/
 instance instChartedSpace (n : ℕ) :
     ChartedSpace (EuclideanSpace ℝ (Fin n)) (RealProjectiveSpace n) :=
-  ((isCoveringMap_mk n).isLocalHomeomorph).chartedSpaceOfRightInverse
-    (Function.rightInverse_surjInv (mk_surjective n))
+  inferInstanceAs (ChartedSpace (EuclideanSpace ℝ (Fin n))
+    (MulAction.orbitRel.Quotient ℤˣ (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)))
 
 /-- Real projective space `RPⁿ` is an analytic manifold of dimension `n`. -/
 instance instIsManifold (n : ℕ) : IsManifold (𝓡 n) ω (RealProjectiveSpace n) :=
-  ((isCoveringMap_mk n).isLocalHomeomorph).isManifold_chartedSpaceOfRightInverse
-    (Function.rightInverse_surjInv (mk_surjective n)) (mk_deck n ω)
-
-/-- Compact real projective space `RPⁿ` is Lindelöf. -/
-instance instLindelofSpace (n : ℕ) : LindelofSpace (RealProjectiveSpace n) :=
-  isLindelof_univ_iff.mp isCompact_univ.isLindelof
+  inferInstanceAs (IsManifold (𝓡 n) ω
+    (MulAction.orbitRel.Quotient ℤˣ (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)))
 
 /-- The antipodal covering projection `Sⁿ → RPⁿ` is an analytic local diffeomorphism. -/
 theorem isLocalDiffeomorph_mk (n : ℕ) :
-    IsLocalDiffeomorph (𝓡 n) (𝓡 n) ω (mk n) :=
-  ((isCoveringMap_mk n).isLocalHomeomorph).isLocalDiffeomorph_chartedSpaceOfRightInverse
-    (Function.rightInverse_surjInv (mk_surjective n)) (mk_deck n ω)
+    IsLocalDiffeomorph (𝓡 n) (𝓡 n) ω (mk n) := by
+  rw [mk_def]
+  exact TauCeti.isLocalDiffeomorph_quotientMk (I := 𝓡 n) (G := ℤˣ)
+    (M := Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (n := ω)
 
 /-- The canonical constant-curvature-`1` round Riemannian metric on `RealProjectiveSpace n`,
 descended from the round metric of `Sⁿ` along the antipodal quotient projection. -/
 def roundMetric (n : ℕ) :
     Bundle.ContMDiffRiemannianMetric (𝓡 n) ∞ (EuclideanSpace ℝ (Fin n))
       (fun x : RealProjectiveSpace n ↦ TangentSpace (𝓡 n) x) :=
-  let g := TauCeti.inducedRiemannianMetric (I := 𝓡 n) (n := ∞)
-    ((↑) : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 → EuclideanSpace ℝ (Fin (n + 1)))
-    (contMDiff_coe_sphere.of_le le_top) injective_mvfderiv_subtypeVal_sphere
-  have hinv : ∀ (x x' : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
-      (v w : TangentSpace (𝓡 n) x) (v' w' : TangentSpace (𝓡 n) x'),
-      mk n x = mk n x' →
-      mfderiv (𝓡 n) (𝓡 n) (mk n) x v = mfderiv (𝓡 n) (𝓡 n) (mk n) x' v' →
-      mfderiv (𝓡 n) (𝓡 n) (mk n) x w = mfderiv (𝓡 n) (𝓡 n) (mk n) x' w' →
-      g.inner x v w = g.inner x' v' w' := by
-    intro x x' v w v' w' hmk hv hw
-    have hinj := fun y ↦ (isLocalDiffeomorph_mk n y).isInvertible_mfderiv (by simp) |>.injective
-    rcases (mk_eq_mk_iff n x x').1 hmk with rfl | rfl
-    · rw [hinj x hv, hinj x hw]
-    · let Φ := LinearIsometryEquiv.unitSphereRiemannianIsometry (n := n) (k := n)
-        (LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ (Fin (n + 1))))
-      have hcomp : mk n ∘ Φ = mk n := funext fun y ↦ by
-        have hy : Φ y = -y := Subtype.ext (by simp [Φ])
-        rw [Function.comp_apply, hy, mk_neg]
-      have hxΦ : Φ x' = -x' := Subtype.ext (by simp [Φ])
-      have hcomp_deriv :
-          (mfderiv (𝓡 n) (𝓡 n) (mk n) (Φ x')).comp (mfderiv (𝓡 n) (𝓡 n) Φ x') =
-            mfderiv (𝓡 n) (𝓡 n) (mk n) x' := by
-        rw [← mfderiv_comp x' ((isLocalDiffeomorph_mk n (Φ x')).mdifferentiableAt (by simp))
-          (Φ.mdifferentiableAt x'), hcomp]
-      have hchain : ∀ {y} (hy : Φ x' = y) (u : TangentSpace (𝓡 n) x'),
-          mfderiv (𝓡 n) (𝓡 n) (mk n) y (hy ▸ mfderiv (𝓡 n) (𝓡 n) Φ x' u) =
-            mfderiv (𝓡 n) (𝓡 n) (mk n) x' u := by
-        rintro y rfl u; exact DFunLike.congr_fun hcomp_deriv u
-      have hv_eq : v = hxΦ ▸ mfderiv (𝓡 n) (𝓡 n) Φ x' v' :=
-        hinj (-x') (hv.trans (hchain hxΦ v').symm)
-      have hw_eq : w = hxΦ ▸ mfderiv (𝓡 n) (𝓡 n) Φ x' w' :=
-        hinj (-x') (hw.trans (hchain hxΦ w').symm)
-      rw [hv_eq, hw_eq]
-      have hinner_aux : ∀ {y} (hy : Φ x' = y),
-          g.inner y (hy ▸ mfderiv (𝓡 n) (𝓡 n) Φ x' v') (hy ▸ mfderiv (𝓡 n) (𝓡 n) Φ x' w') =
-            g.inner x' v' w' := by
-        rintro y rfl
-        simp only [g, TauCeti.inducedRiemannianMetric_inner, ← TauCeti.inner_tangentSpace_sphere]
-        exact Φ.inner_mfderiv x' v' w'
-      exact hinner_aux hxΦ
-  have hloc_mk : IsLocalDiffeomorph (𝓡 n) (𝓡 n) ((∞ : ℕ∞ω) + 1) (mk n) := by
-    have : IsManifold (𝓡 n) ((∞ : ℕ∞ω) + 1)
-        (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :=
-      (inferInstance : IsManifold (𝓡 n) ω
-        (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)).of_le le_top
-    exact IsLocalHomeomorph.isLocalDiffeomorph_chartedSpaceOfRightInverse
-      ((isCoveringMap_mk n).isLocalHomeomorph)
-      (Function.rightInverse_surjInv (mk_surjective n)) (mk_deck n ((∞ : ℕ∞ω) + 1))
-  g.descend hloc_mk (mk_surjective n) hinv
+  have hinv (a : ℤˣ) (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
+      (u v : TangentSpace (𝓡 n) x) :
+      ((TauCeti.sphereRoundMetric (E := EuclideanSpace ℝ (Fin (n + 1))) (n := n)).ofLE (m := ∞)
+          le_top).inner (a • x)
+          (mfderiv (𝓡 n) (𝓡 n) (a • ·) x u) (mfderiv (𝓡 n) (𝓡 n) (a • ·) x v) =
+        ((TauCeti.sphereRoundMetric (E := EuclideanSpace ℝ (Fin (n + 1))) (n := n)).ofLE (m := ∞)
+          le_top).inner x u v := by
+    simpa only [Bundle.ContMDiffRiemannianMetric.ofLE_inner, TauCeti.sphereRoundMetric_inner,
+      ← TauCeti.inner_tangentSpace_sphere] using
+      TauCeti.Sphere.inner_mfderiv_intUnits_smul (E := EuclideanSpace ℝ (Fin (n + 1))) (n := n)
+        a x u v
+  ((TauCeti.sphereRoundMetric (E := EuclideanSpace ℝ (Fin (n + 1))) (n := n)).ofLE (m := ∞)
+    le_top).quotient hinv
 
 /-- Definitional characterization of `roundMetric` at `mk n x`. -/
 @[simp]
@@ -191,10 +142,10 @@ theorem roundMetric_inner_mfderiv (n : ℕ)
     (roundMetric n).inner (mk n x)
         (mfderiv (𝓡 n) (𝓡 n) (mk n) x v) (mfderiv (𝓡 n) (𝓡 n) (mk n) x w) =
       inner ℝ v w := by
-  rw [roundMetric]
-  exact (Bundle.ContMDiffRiemannianMetric.descend_inner_mfderiv _ _ _ _ x v w).trans
-    ((TauCeti.inducedRiemannianMetric_inner _ _ _ x v w).trans
-      (TauCeti.inner_tangentSpace_sphere x v w).symm)
+  rw [roundMetric, mk_def]
+  exact (Bundle.ContMDiffRiemannianMetric.quotient_inner_mfderiv _ _ x v w).trans
+    (by rw [Bundle.ContMDiffRiemannianMetric.ofLE_inner, TauCeti.sphereRoundMetric_inner,
+      ← TauCeti.inner_tangentSpace_sphere])
 
 /-- The antipodal covering projection `Sⁿ → TauCeti.WithMetric (roundMetric n)` into `RPⁿ` equipped
 with its constant-curvature-`1` round metric. -/
@@ -230,17 +181,6 @@ theorem projWithMetric_eq_projWithMetric_iff (n : ℕ)
     (x y : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
     projWithMetric n x = projWithMetric n y ↔ x = y ∨ x = -y := by
   simp only [projWithMetric_def, TauCeti.WithMetric.toWithMetric.injEq, mk_eq_mk_iff]
-
-/-- `TauCeti.WithMetric (roundMetric n)` is Hausdorff. -/
-instance instT2SpaceWithMetricRoundMetric (n : ℕ) :
-    T2Space (TauCeti.WithMetric (roundMetric n)) :=
-  (TauCeti.WithMetric.homeomorph (roundMetric n)).isEmbedding.t2Space
-
-/-- `TauCeti.WithMetric (roundMetric n)` is connected. -/
-instance instConnectedSpaceWithMetricRoundMetric (n : ℕ) :
-    ConnectedSpace (TauCeti.WithMetric (roundMetric n)) :=
-  (TauCeti.WithMetric.homeomorph (roundMetric n)).symm.surjective.connectedSpace
-    (TauCeti.WithMetric.homeomorph (roundMetric n)).symm.continuous
 
 /-- `projWithMetric n : Sⁿ → TauCeti.WithMetric (roundMetric n)` is a covering map. -/
 theorem isCoveringMap_projWithMetric (n : ℕ) : IsCoveringMap (projWithMetric n) := by
@@ -363,10 +303,10 @@ theorem riemannianEDist_projWithMetric_eq_min {n : ℕ}
     exact lt_irrefl _ (hbound.trans hr2)
   refine le_antisymm (le_min (hle_pt y) (by simpa [projWithMetric_neg] using hle_pt (-y))) ?_
   refine TauCeti.Manifold.le_riemannianEDist_of_forall_le_pathELength fun γ h0 h1 hγ ↦ ?_
-  have hcont_sub : Continuous (fun t : Icc (0 : ℝ) 1 ↦ γ t.1) :=
-    hγ.continuousOn.comp_continuous continuous_subtype_val fun t ↦ t.2
+  have hcont_sub : Continuous (fun t : Icc (0 : ℝ) 1 ↦ γ t.val) :=
+    hγ.continuousOn.comp_continuous continuous_subtypeVal fun t ↦ t.property
   have hex := (isCoveringMap_projWithMetric n).existsUnique_continuousMap_lifts_of_convex
-    (convex_Icc (0 : ℝ) 1) ⟨fun t ↦ γ t.1, hcont_sub⟩
+    (convex_Icc (0 : ℝ) 1) ⟨fun t ↦ γ t.val, hcont_sub⟩
     ⟨0, left_mem_Icc.mpr zero_le_one⟩ x (by simpa using h0.symm)
   obtain ⟨F, ⟨hF0, hFp⟩, _⟩ := hex
   let gammaLift : ℝ → Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 :=
@@ -532,13 +472,13 @@ private lemma riemannianVolume_sphere_equator_eq_zero {n : ℕ} (hn : 1 ≤ n)
     refine ⟨fun hx ↦ by rw [hx, Real.arccos_zero], fun hx ↦ ?_⟩
     have hcos := congrArg Real.cos hx
     have habs : |⟪(x : E), (e₀ : E)⟫| ≤ 1 := by
-      simpa [mem_sphere_zero_iff_norm.mp x.2, mem_sphere_zero_iff_norm.mp e₀.2] using
+      simpa [mem_sphere_zero_iff_norm.mp x.property, mem_sphere_zero_iff_norm.mp e₀.property] using
         abs_real_inner_le_norm (x : E) (e₀ : E)
     rwa [Real.cos_arccos (abs_le.mp habs).1 (abs_le.mp habs).2, Real.cos_pi_div_two] at hcos
   have hcd : Continuous (fun x : S ↦ TauCeti.sphereDist x e₀) := by
     simp_rw [TauCeti.sphereDist_def]
     exact Real.continuous_arccos.comp
-      ((continuous_subtype_val (X := E) (p := (· ∈ S))).inner (continuous_const (y := (e₀ : E))))
+      ((continuous_subtypeVal (X := E) (p := (· ∈ S))).inner (continuous_const (y := (e₀ : E))))
   have hnull : (volume.restrict (Ioo (0 : ℝ) Real.pi)) {Real.pi / 2} = 0 := by simp
   change TauCeti.riemannianVolume (𝓡 n) S E0 = 0
   rw [hE0_sphereDist, show {x : S | TauCeti.sphereDist x e₀ = Real.pi / 2} =
@@ -561,7 +501,7 @@ private lemma two_mul_riemannianVolume_sphere_upperHemisphere {n : ℕ} (hn : 1 
   let Uneg : Set S := {x : S | (x : E) 0 < 0}
   let E0 : Set S := {x : S | (x : E) 0 = 0}
   have hcont0 : Continuous (fun x : S ↦ (x : E) 0) :=
-    (EuclideanSpace.proj 0).continuous.comp continuous_subtype_val
+    (EuclideanSpace.proj 0).continuous.comp continuous_subtypeVal
   have hUpos_open : IsOpen Upos := isOpen_lt continuous_const hcont0
   have hE0_closed : IsClosed E0 := isClosed_eq hcont0 continuous_const
   have hE0_eq : E0 = {x : S | ⟪(x : E), (e₀ : E)⟫ = 0} := by
@@ -621,7 +561,7 @@ private lemma riemannianVolume_projWithMetric_equator_eq_zero {n : ℕ} (hn : 1 
     ((EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := Fin (n + 1))).1 0)⟩
   let E0 : Set S := {x : S | (x : E) 0 = 0}
   have hcont0 : Continuous (fun x : S ↦ (x : E) 0) :=
-    (EuclideanSpace.proj 0).continuous.comp continuous_subtype_val
+    (EuclideanSpace.proj 0).continuous.comp continuous_subtypeVal
   have hE0_closed : IsClosed E0 := isClosed_eq hcont0 continuous_const
   have hμS_E0 : μS E0 = 0 := by
     have hE0_eq : E0 = {x : S | ⟪(x : E), (e₀ : E)⟫ = 0} := by
@@ -670,13 +610,13 @@ private lemma riemannianVolume_projWithMetric_equator_eq_zero {n : ℕ} (hn : 1 
         have hsub : ((-b : S) : E) - (b : E) = (-2 : ℝ) • (b : E) := by
           change -(b : E) - (b : E) = _; rw [neg_smul, two_smul]; abel
         rw [hsub, norm_smul, Real.norm_eq_abs, abs_neg,
-          abs_of_pos (by norm_num : (0 : ℝ) < 2), mem_sphere_zero_iff_norm.mp b.2, mul_one]
+          abs_of_pos (by norm_num : (0 : ℝ) < 2), mem_sphere_zero_iff_norm.mp b.property, mul_one]
       linarith
   have hchart_eq :=
     TauCeti.chartRiemannianVolume_image_of_inner_mfderiv (I := 𝓡 n) (I' := 𝓡 n)
       (α := z) (β := pproj z) hC_meas hC_inj
       (fun a (ha : a ∈ C) ↦ (hr_sub z ha.2).1.1) (fun a (ha : a ∈ C) ↦ (hr_sub z ha.2).2)
-      (fun a _ ↦ hloc.inner_mfderiv a)
+      (fun a _ ↦ hloc.inner_mfderiv a) rfl
   change μR (pproj '' C) = 0
   rw [TauCeti.riemannianVolume_apply_of_subset (I := 𝓡 n) (α := pproj z)
       (image_subset_iff.2 fun a (ha : a ∈ C) ↦ (hr_sub z ha.2).2),
@@ -703,7 +643,7 @@ private lemma riemannianVolume_projWithMetric_open_eq {n : ℕ} :
   let Upos : Set S := {x : S | 0 < (x : E) 0}
   let V : Set RP := pproj '' Upos
   have hcont0 : Continuous (fun x : S ↦ (x : E) 0) :=
-    (EuclideanSpace.proj 0).continuous.comp continuous_subtype_val
+    (EuclideanSpace.proj 0).continuous.comp continuous_subtypeVal
   have hUpos_open : IsOpen Upos := isOpen_lt continuous_const hcont0
   have hUpos_chart : Upos ⊆ (chartAt (EuclideanSpace ℝ (Fin n)) e₀).source := by
     intro x hx
@@ -776,7 +716,7 @@ private lemma riemannianVolume_projWithMetric_open_eq {n : ℕ} :
         (α := e₀) (β := βs i) (hA_meas i)
         (hUpos_inj.mono inter_subset_left) (inter_subset_left.trans hUpos_chart)
         (fun x hx ↦ (mem_preimage.1 hx.2).1.2)
-        (fun x _ ↦ hloc.inner_mfderiv x),
+        (fun x _ ↦ hloc.inner_mfderiv x) rfl,
       ← TauCeti.riemannianVolume_apply_of_subset (I := 𝓡 n) (α := e₀) (s := A i)
         (inter_subset_left.trans hUpos_chart)]
   change μR V = μS Upos
@@ -794,7 +734,7 @@ theorem riemannianTotalVolume_roundMetric {n : ℕ} (hn : 1 ≤ n) :
   let E0 : Set S := {x : S | (x : E) 0 = 0}
   let V : Set (TauCeti.WithMetric (roundMetric n)) := projWithMetric n '' Upos
   have hUpos_open : IsOpen Upos :=
-    isOpen_lt continuous_const ((EuclideanSpace.proj 0).continuous.comp continuous_subtype_val)
+    isOpen_lt continuous_const ((EuclideanSpace.proj 0).continuous.comp continuous_subtypeVal)
   have hV_open : IsOpen V := by
     rw [show V = (TauCeti.WithMetric.homeomorph (roundMetric n)).symm '' (mk n '' Upos) by
       ext; simp [V, projWithMetric]]

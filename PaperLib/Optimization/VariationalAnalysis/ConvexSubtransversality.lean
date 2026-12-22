@@ -58,6 +58,11 @@ finite-dimensional polyhedral spaces:
   `VariationalAnalysis.exists_hoffman_bound_isConvexPolyhedron`,
   `VariationalAnalysis.areGloballySubtransversal_of_isConvexPolyhedron_normed`,
   `VariationalAnalysis.areSubtransversalAt_of_isConvexPolyhedron_normed`.
+
+## References
+
+* Amos Uderzo, *Marginal Analysis of Convex Optimization Problems with Set-Valued Inclusion
+  Constraints*, arXiv:2412.04155 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,15 +157,6 @@ theorem dualNormalCone_eq_conicHull_subdifferential_infDist {Ω : Set E} {xBar :
     rw [Metric.mem_closedBall, dist_zero_right, norm_smul,
       Real.norm_of_nonneg (inv_nonneg.mpr hpos.le), inv_mul_cancel₀ hpos.ne']
 
-private lemma subdifferential_zero_eq_singleton_zero (xBar : X) :
-    TauCeti.subdifferential (topDualPairing ℝ X).flip (0 : X → EReal) xBar = {0} := by
-  ext ℓ; rw [TauCeti.mem_subdifferential_iff, Set.mem_singleton_iff]
-  refine ⟨fun ⟨_, _, h⟩ ↦ ContinuousLinearMap.ext fun v ↦ ?_, fun h ↦ by subst h; simp⟩
-  have h1 : (ℓ v : EReal) ≤ 0 := by simpa using h (xBar + v)
-  have h2 : (ℓ (-v) : EReal) ≤ 0 := by simpa using h (xBar - v)
-  rw [← EReal.coe_zero, EReal.coe_le_coe_iff] at h1 h2
-  rw [map_neg] at h2; rw [zero_apply]; linarith
-
 /-- Moreau–Rockafellar continuous linear composition rule for convex extended-real functionals:
 `∂(ψ ∘ Λ)(xBar) = adjointCLM Λ '' ∂ψ(Λ xBar)` when `ψ` is bounded above near `Λ xBar`. -/
 theorem subdifferential_comp_continuousLinearMap (Λ : X →L[ℝ] Y) {ψ : Y → EReal}
@@ -176,11 +172,19 @@ theorem subdifferential_comp_continuousLinearMap (Λ : X →L[ℝ] Y) {ψ : Y �
   have hadd := TauCeti.subdifferential_add_comp_eq Λ hzero_conv hψ_conv (fun _ ↦ by simp) hψ_bot
     ⟨xBar, by simp, hψ_top, hψ_bdd⟩ xBar
   have hfun : (fun z ↦ (0 : X → EReal) z + ψ (Λ z)) = fun x ↦ ψ (Λ x) := by ext z; simp
+  have hzero_sub :
+      TauCeti.subdifferential (topDualPairing ℝ X).flip (0 : X → EReal) xBar = {0} := by
+    ext u
+    rw [TauCeti.mem_subdifferential_iff, Set.mem_singleton_iff, ContinuousLinearMap.ext_iff]
+    refine ⟨fun ⟨_, _, hle⟩ v ↦ le_antisymm ?_ ?_, fun hu ↦ ⟨EReal.zero_ne_bot, EReal.zero_ne_top,
+      fun y ↦ by simp [hu]⟩⟩
+    · simpa [add_sub_cancel_left] using hle (xBar + v)
+    · simpa [sub_sub_cancel_left] using hle (xBar - v)
   have hrhs : TauCeti.subdifferential (topDualPairing ℝ X).flip (0 : X → EReal) xBar +
       (fun η : StrongDual ℝ Y ↦ η.comp Λ) ''
         TauCeti.subdifferential (topDualPairing ℝ Y).flip ψ (Λ xBar) =
       adjointCLM Λ '' TauCeti.subdifferential (topDualPairing ℝ Y).flip ψ (Λ xBar) := by
-    rw [subdifferential_zero_eq_singleton_zero, Set.singleton_add]
+    rw [hzero_sub, Set.singleton_add]
     ext ξ; simp [adjointCLM_apply]
   rwa [hfun, hrhs] at hadd
 
@@ -405,14 +409,14 @@ private lemma geom_series_mem_of_closed_convex {E : Type*} [NormedAddCommGroup E
       one_smul]; abel
   rw [hEq_part]
   let w : Option (Fin N) → ℝ := fun o ↦ match o with
-    | none => (2 : ℝ)⁻¹ ^ N | some k => (2 : ℝ)⁻¹ ^ (k.1 + 1)
+    | none => (2 : ℝ)⁻¹ ^ N | some k => (2 : ℝ)⁻¹ ^ (k.val + 1)
   let p : Option (Fin N) → E := fun o ↦ match o with
-    | none => xBar | some k => aSeq k.1
+    | none => xBar | some k => aSeq k.val
   have hmem := hc.sum_mem (t := (Finset.univ : Finset (Option (Fin N)))) (w := w) (z := p)
     (fun i _ ↦ match i with | none => by positivity | some _ => by positivity)
     (by dsimp [w]; rw [Fintype.sum_option, Fin.sum_univ_eq_sum_range (fun k ↦ (2 : ℝ)⁻¹ ^ (k + 1))]
         exact sum_geom_half_add_pow N)
-    (fun i _ ↦ match i with | none => hxBar | some k => ha k.1)
+    (fun i _ ↦ match i with | none => hxBar | some k => ha k.val)
   simp only [w, p, Fintype.sum_option] at hmem
   rwa [Fin.sum_univ_eq_sum_range (fun k ↦ ((2 : ℝ)⁻¹ ^ (k + 1)) • aSeq k) N] at hmem
 
@@ -453,7 +457,7 @@ private lemma closedBall_zero_subset_diff_of_zero_mem_interior {E : Type*} [Norm
   have hS_open : IsOpen S := Metric.isOpen_ball
   have : BaireSpace S := hS_open.baireSpace
   let f : ℕ → Set S := fun n ↦ Subtype.val ⁻¹' closure ((n + 1 : ℝ) • (A₁ - B₁))
-  have hf_cl : ∀ n, IsClosed (f n) := fun _ ↦ isClosed_closure.preimage continuous_subtype_val
+  have hf_cl : ∀ n, IsClosed (f n) := fun _ ↦ isClosed_closure.preimage continuous_subtypeVal
   have hf_univ : (⋃ n, f n) = Set.univ := eq_univ_iff_forall.mpr fun ⟨y, hyS⟩ ↦
     let ⟨n, hn⟩ := Set.mem_iUnion.mp (hAB_sub (hball_sub hyS))
     Set.mem_iUnion.mpr ⟨n, subset_closure hn⟩
@@ -466,14 +470,14 @@ private lemma closedBall_zero_subset_diff_of_zero_mem_interior {E : Type*} [Norm
   obtain ⟨n, hn_nd⟩ := hnot_nd
   have hn_int : (interior (f n)).Nonempty := by
     rw [IsNowhereDense, (hf_cl n).closure_eq] at hn_nd
-    exact Set.nonempty_iff_ne_empty.mpr hn_nd
+    exact Set.ne_empty_iff_nonempty.mp hn_nd
   let U : Set E := Subtype.val '' interior (f n)
   have hU_sub : U ⊆ S ∩ closure ((n + 1 : ℝ) • (A₁ - B₁)) := by
     rintro _ ⟨⟨y, hyS⟩, hy_int, rfl⟩
     exact ⟨hyS, (interior_subset hy_int : (⟨y, hyS⟩ : S) ∈ f n)⟩
   obtain ⟨w₀, hw₀U⟩ := hn_int.image Subtype.val
   obtain ⟨r₀, hr₀, hr₀_sub⟩ := Metric.mem_nhds_iff.mp
-    ((hS_open.isOpenMap_subtype_val _ isOpen_interior).mem_nhds hw₀U)
+    ((hS_open.isOpenMap_subtypeVal _ isOpen_interior).mem_nhds hw₀U)
   have hneg_w₀ : -w₀ ∈ A - B := hball_sub (by simpa [S, mem_ball_zero_iff] using (hU_sub hw₀U).1)
   have hn1 : (0 : ℝ) < n + 1 := by positivity
   let z₀ : E := (n + 1 : ℝ)⁻¹ • w₀
@@ -726,7 +730,7 @@ theorem exists_hoffman_bound_isConvexPolyhedron {E : Type*} [NormedAddCommGroup 
         (e : E →L[ℝ] EuclideanSpace ℝ (Fin d)).toLinearMap
     choose C_ hC0 hCI using fun I : Finset (Fin N) ↦
       TauCeti.exists_forall_abs_apply_sub_le_of_forall_neg_le
-        (fun i : I ↦ -(g i.1).contLinear.toLinearMap) b
+        (fun i : I ↦ -(g i.val).contLinear.toLinearMap) b
     let Cmax : ℝ := Finset.univ.sup' Finset.univ_nonempty C_
     let L : ℝ := max 1 (‖(e.symm : EuclideanSpace ℝ (Fin d) →L[ℝ] E)‖ * √(d : ℝ) * Cmax)
     refine ⟨L, lt_of_lt_of_le zero_lt_one (le_max_left _ _), fun x ↦ ?_⟩
@@ -744,11 +748,11 @@ theorem exists_hoffman_bound_isConvexPolyhedron {E : Type*} [NormedAddCommGroup 
       (Set.finite_range _).bddAbove
     have hc0 : 0 ≤ c := (le_max_right (g ⟨0, hNpos⟩ x) 0).trans (le_ciSup hc_bdd ⟨0, hNpos⟩)
     obtain ⟨w', hw'_cone, hw'_bd⟩ := hCI I c hc0 (x - yBar) fun i ↦ by
-      have hi0 : g i.1 yBar = 0 := (Finset.mem_filter.mp i.2).2
-      have hlin := (g i.1).contLinear_apply_vsub x yBar
+      have hi0 : g i.val yBar = 0 := (Finset.mem_filter.mp i.property).2
+      have hlin := (g i.val).contLinear_apply_vsub x yBar
       rw [vsub_eq_sub, vsub_eq_sub] at hlin
       rw [LinearMap.neg_apply, ContinuousLinearMap.coe_coe, hlin, hi0, sub_zero, neg_le_neg_iff]
-      exact (le_max_left _ 0).trans (le_ciSup hc_bdd i.1)
+      exact (le_max_left _ 0).trans (le_ciSup hc_bdd i.val)
     have hdir_mem : ∃ t > (0 : ℝ), yBar + t • w' ∈ P := by
       have hstrict : ∀ᶠ t : ℝ in 𝓝 (0 : ℝ), ∀ i : Fin N, i ∉ I → g i (yBar + t • w') ≤ 0 :=
         Filter.eventually_all.mpr fun i ↦ Filter.eventually_imp_distrib_left.mpr fun hi ↦ by

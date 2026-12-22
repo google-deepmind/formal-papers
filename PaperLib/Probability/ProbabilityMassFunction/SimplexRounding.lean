@@ -41,6 +41,12 @@ error bounds (`ProbabilityTheory.priorGridBucket`).
   `ProbabilityTheory.tvDist_toMeasure_roundPMF_le`,
   `ProbabilityTheory.finTvDist_le_of_priorGridBucket_eq`: discretized $(1 / K)$-grid count buckets
   and total variation discretization bounds.
+
+## References
+
+* Noel Teku, Sudarshan Adiga, Ravi Tandon, *Latency-Distortion Tradeoffs in Communicating
+  Classification Results over Noisy Channels*, arXiv:2404.14586 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

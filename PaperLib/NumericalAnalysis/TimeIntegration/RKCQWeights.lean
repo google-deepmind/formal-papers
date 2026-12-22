@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
@@ -26,6 +27,12 @@ Develops the spectral and Cauchy-integral foundations for Runge–Kutta convolut
 * Matrix-valued kernel symbol `K(γ(z) / h)` via the holomorphic functional calculus, contour
   weights `W_n = (2πi)⁻¹ ∮ z^{-n-1} K(γ(z)/h) dz`, Taylor-derivative formula, radius
   independence, entry reality under Schwarz conjugate symmetry, and Cauchy-product multiplicativity.
+
+## References
+
+* Khaled Hariz, Sina Ober-Blöbaum, Fernando Jimenez, *On Runge-Kutta convolution quadrature
+  based fractional variational integrators*, arXiv:2510.11082 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 open Complex MeasureTheory Metric Set Filter Topology
@@ -283,8 +290,7 @@ theorem exists_pos_re_bound_spectrum_rkcqSymbol {T : ButcherTableau s} (hA : IsU
     (differentiableOn_rkcqSymbol hA hinf).continuousOn.mono
       (Metric.closedBall_subset_ball hr1)
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) r).exists_bound_of_continuousOn hcont
-  set M₀ : ℝ := (max M 0 + 1) * (‖(1 : Matrix (Fin s) (Fin s) ℂ)‖ + 1)
-  have hM₀_pos : 0 < M₀ := by positivity
+  set M₀ : ℝ := max M 0 + 1
   set D : ℂ × ℂ → ℂ := fun p ↦ (p.2 • (1 : Matrix (Fin s) (Fin s) ℂ) - T.rkcqSymbol p.1).det
   have hD_cont : ContinuousOn D (Metric.closedBall (0 : ℂ) r ×ˢ Metric.closedBall (0 : ℂ) M₀) := by
     have hmat : ContinuousOn
@@ -307,10 +313,9 @@ theorem exists_pos_re_bound_spectrum_rkcqSymbol {T : ButcherTableau s} (hA : IsU
       ∀ μ ∈ spectrum ℂ (T.rkcqSymbol z), (z, μ) ∈ Z := by
     intro z hz μ hμ
     have hnorm_μ : ‖μ‖ ≤ M₀ := by
-      have h1 := spectrum.norm_le_norm_mul_of_mem hμ
+      have h1 := spectrum.norm_le_norm_of_mem hμ
       have h2 := hM z hz
-      have h3 : 0 ≤ ‖(1 : Matrix (Fin s) (Fin s) ℂ)‖ := norm_nonneg _
-      nlinarith [le_max_left M 0, le_max_right M 0]
+      linarith [le_max_left M 0]
     have hD0 : D (z, μ) = 0 := by
       by_contra hne
       have hunit : IsUnit (algebraMap ℂ (Matrix (Fin s) (Fin s) ℂ) μ - T.rkcqSymbol z) := by
@@ -324,7 +329,7 @@ theorem exists_pos_re_bound_spectrum_rkcqSymbol {T : ButcherTableau s} (hA : IsU
     rw [hZ_empty] at this
     exact False.elim this
   obtain ⟨p₀, hp₀Z, hp₀_min⟩ :=
-    hZ_comp.exists_isMinOn (Set.nonempty_iff_ne_empty.mpr hZ_empty)
+    hZ_comp.exists_isMinOn (Set.ne_empty_iff_nonempty.mp hZ_empty)
       (Complex.continuous_re.comp continuous_snd).continuousOn
   have hp₀_re_pos : 0 < p₀.2.re := by
     have hz_ball : ‖p₀.1‖ < 1 := by
@@ -548,58 +553,6 @@ theorem rkcqKernelSymbol_mul {s : ℕ} {T : ButcherTableau s} {K₁ K₂ : ℂ �
     ext w; simp
   rw [hmul, map_mul]
 
-private lemma eventually_spectrum_subset_of_isOpen {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
-    [CompleteSpace A] {a₀ : A} {V : Set ℂ} (hV : IsOpen V) (ha₀ : spectrum ℂ a₀ ⊆ V) :
-    ∀ᶠ b : A in 𝓝 a₀, spectrum ℂ b ⊆ V := by
-  let R : ℝ := (‖a₀‖ + 1) * ‖(1 : A)‖
-  let K : Set ℂ := Metric.closedBall 0 R \ V
-  have hK_comp : IsCompact K := (isCompact_closedBall 0 R).diff hV
-  have hK_res : ∀ w ∈ K, w ∈ resolventSet ℂ a₀ := fun w hw ↦
-    spectrum.notMem_iff.mp fun hs ↦ hw.2 (ha₀ hs)
-  have hres_cont : ContinuousOn (resolvent a₀) K :=
-    (spectrum.differentiableOn_resolvent a₀).continuousOn.mono hK_res
-  obtain ⟨M, hM⟩ := hK_comp.exists_bound_of_continuousOn hres_cont
-  let M' : ℝ := max M 0 + 1
-  have hM'_pos : 0 < M' := by positivity
-  let δ : ℝ := min 1 (M'⁻¹)
-  have hδ_pos : 0 < δ := lt_min zero_lt_one (inv_pos.mpr hM'_pos)
-  filter_upwards [Metric.ball_mem_nhds a₀ hδ_pos] with b hb
-  have hba : ‖b - a₀‖ < δ := by simpa [Metric.mem_ball, dist_eq_norm] using hb
-  have hb_norm : ‖b‖ ≤ ‖a₀‖ + 1 := by
-    have h1 : ‖b - a₀‖ < 1 := hba.trans_le (min_le_left _ _)
-    calc ‖b‖ = ‖(b - a₀) + a₀‖ := by rw [sub_add_cancel]
-      _ ≤ ‖b - a₀‖ + ‖a₀‖ := norm_add_le _ _
-      _ ≤ 1 + ‖a₀‖ := by linarith
-      _ = ‖a₀‖ + 1 := add_comm _ _
-  intro w hw
-  have hw_ball : w ∈ Metric.closedBall (0 : ℂ) R := by
-    have h1 := spectrum.norm_le_norm_mul_of_mem hw
-    have h2 : ‖b‖ * ‖(1 : A)‖ ≤ R := mul_le_mul_of_nonneg_right hb_norm (norm_nonneg _)
-    exact Metric.mem_closedBall.mpr (by simpa [dist_zero_right] using h1.trans h2)
-  by_contra hwV
-  have hwK : w ∈ K := ⟨hw_ball, hwV⟩
-  have hres_u : IsUnit (algebraMap ℂ A w - a₀) := spectrum.mem_resolventSet_iff.mp (hK_res w hwK)
-  have hmul_eq : algebraMap ℂ A w - b =
-      (algebraMap ℂ A w - a₀) * (1 - resolvent a₀ w * (b - a₀)) := by
-    have hinv : (algebraMap ℂ A w - a₀) * resolvent a₀ w = 1 := by
-      rw [resolvent, ← hres_u.unit_spec, Ring.inverse_unit]
-      exact Units.mul_inv hres_u.unit
-    calc algebraMap ℂ A w - b = (algebraMap ℂ A w - a₀) - (b - a₀) := by abel
-      _ = (algebraMap ℂ A w - a₀) - ((algebraMap ℂ A w - a₀) * resolvent a₀ w) * (b - a₀) := by
-          rw [hinv, one_mul]
-      _ = (algebraMap ℂ A w - a₀) * 1 - (algebraMap ℂ A w - a₀) * (resolvent a₀ w * (b - a₀)) := by
-          rw [mul_one, mul_assoc]
-      _ = (algebraMap ℂ A w - a₀) * (1 - resolvent a₀ w * (b - a₀)) := (mul_sub _ _ _).symm
-  have hnorm_lt : ‖resolvent a₀ w * (b - a₀)‖ < 1 := by
-    have hM1 : ‖resolvent a₀ w‖ ≤ M' := by linarith [hM w hwK, le_max_left M 0]
-    have hba2 : ‖b - a₀‖ < M'⁻¹ := hba.trans_le (min_le_right _ _)
-    calc ‖resolvent a₀ w * (b - a₀)‖ ≤ ‖resolvent a₀ w‖ * ‖b - a₀‖ := norm_mul_le _ _
-      _ ≤ M' * ‖b - a₀‖ := mul_le_mul_of_nonneg_right hM1 (norm_nonneg _)
-      _ < M' * M'⁻¹ := mul_lt_mul_of_pos_left hba2 hM'_pos
-      _ = 1 := mul_inv_cancel₀ hM'_pos.ne'
-  have hunit2 : IsUnit (1 - resolvent a₀ w * (b - a₀)) := isUnit_one_sub_of_norm_lt_one hnorm_lt
-  exact (spectrum.notMem_iff.mpr (hmul_eq ▸ hres_u.mul hunit2)) hw
-
 private lemma differentiableOn_holomorphicCalculusOn {A : Type*} [NormedRing A]
     [NormedAlgebra ℂ A] [CompleteSpace A] {a : ℂ → A} {K : ℂ → ℂ}
     {U : TopologicalSpace.Opens ℂ} (hU : DifferentiableOn ℂ K (U : Set ℂ))
@@ -612,23 +565,25 @@ private lemma differentiableOn_holomorphicCalculusOn {A : Type*} [NormedRing A]
     DifferentiableOn ℂ f S := by
   intro z₀ hz₀
   obtain ⟨Γ, hΓ, hn, hw⟩ :=
-    (spectrum.isCompact (a z₀)).exists_cycle_windingNumber_eq_one U.isOpen (hspec z₀ hz₀)
+    (spectrum.isCompact ℂ (a z₀)).exists_cycle_windingNumber_eq_one U.isOpen (hspec z₀ hz₀)
   let V₁ : Set {w : ℂ // w ∉ TauCeti.Contour.Cycle.trace Γ} :=
-    {w | TauCeti.Contour.Cycle.windingNumber w.1 Γ = 1}
+    {w | TauCeti.Contour.Cycle.windingNumber w.val Γ = 1}
   have hV₁_open : IsOpen V₁ :=
     (TauCeti.Contour.Cycle.isLocallyConstant_windingNumber Γ).isOpen_fiber 1
   have htr_open : IsOpen (TauCeti.Contour.Cycle.trace Γ)ᶜ :=
     (TauCeti.Contour.Cycle.isCompact_trace Γ).isClosed.isOpen_compl
   let V : Set ℂ := (U : Set ℂ) ∩ (Subtype.val '' V₁)
-  have hV_open : IsOpen V := U.isOpen.inter (htr_open.isOpenMap_subtype_val _ hV₁_open)
+  have hV_open : IsOpen V := U.isOpen.inter (htr_open.isOpenMap_subtypeVal _ hV₁_open)
   have ha₀V : spectrum ℂ (a z₀) ⊆ V := by
     intro w hwm
     have hwU : w ∈ (U : Set ℂ) := hspec z₀ hz₀ hwm
     have hw_not : w ∉ TauCeti.Contour.Cycle.trace Γ := fun hwt ↦
       (TauCeti.Contour.Cycle.isIn_iff.mp hΓ hwt).2 hwm
     exact ⟨hwU, ⟨⟨w, hw_not⟩, hw w hwm, rfl⟩⟩
-  have hev_a : ∀ᶠ b in 𝓝 (a z₀), spectrum ℂ b ⊆ V :=
-    eventually_spectrum_subset_of_isOpen hV_open ha₀V
+  have hev_a : ∀ᶠ b in 𝓝 (a z₀), spectrum ℂ b ⊆ V := by
+    simpa only [Set.disjoint_compl_left_iff_subset] using
+      spectrum.eventually_disjoint_of_isClosed hV_open.isClosed_compl
+        (Set.disjoint_compl_left_iff_subset.mpr ha₀V)
   have ha_cont : ContinuousAt a z₀ := (ha_diff.differentiableAt (hS_open.mem_nhds hz₀)).continuousAt
   obtain ⟨r₀, hr₀_pos, hr₀_sub⟩ := Metric.mem_nhds_iff.mp
     ((ha_cont.eventually hev_a).and (hS_open.mem_nhds hz₀))
@@ -654,7 +609,7 @@ private lemma differentiableOn_holomorphicCalculusOn {A : Type*} [NormedRing A]
   have hr₂_pos : 0 < r₀ / 2 := half_pos hr₀_pos
   have hclosed_sub : Metric.closedBall z₀ (r₀ / 2) ⊆ Metric.ball z₀ r₀ :=
     Metric.closedBall_subset_ball (half_lt_self hr₀_pos)
-  have hterm_diff : ∀ γ ∈ FreeAbelianGroup.support Γ,
+  have hterm_diff : ∀ γ ∈ FreeAddCommGroup.support Γ,
       DifferentiableAt ℂ
         (fun z ↦ ∫ t in γ.a..γ.b, deriv (⇑γ) t • (K (γ t) • resolvent (a z) (γ t))) z₀ := by
     intro γ hγ
@@ -755,19 +710,19 @@ private lemma differentiableOn_holomorphicCalculusOn {A : Type*} [NormedRing A]
       (fun z ↦ (2 * Real.pi * Complex.I : ℂ)⁻¹ •
         TauCeti.Contour.Cycle.integral (fun w ↦ K w • resolvent (a z) w) Γ) z₀ := by
     have hsum : DifferentiableAt ℂ
-        (fun z ↦ ∑ γ ∈ FreeAbelianGroup.support Γ,
-          ((FreeAbelianGroup.coeff γ Γ : ℂ)) •
+        (fun z ↦ ∑ γ ∈ FreeAddCommGroup.support Γ,
+          ((FreeAddCommGroup.coeff γ Γ : ℂ)) •
             ∫ t in γ.a..γ.b, deriv (⇑γ) t • (K (γ t) • resolvent (a z) (γ t))) z₀ :=
       DifferentiableAt.fun_sum fun γ hγ ↦
-        (hterm_diff γ hγ).const_smul ((FreeAbelianGroup.coeff γ Γ : ℂ))
+        (hterm_diff γ hγ).const_smul ((FreeAddCommGroup.coeff γ Γ : ℂ))
     have heq_int : ∀ z, TauCeti.Contour.Cycle.integral (fun w ↦ K w • resolvent (a z) w) Γ =
-        ∑ γ ∈ FreeAbelianGroup.support Γ,
-          ((FreeAbelianGroup.coeff γ Γ : ℂ)) •
+        ∑ γ ∈ FreeAddCommGroup.support Γ,
+          ((FreeAddCommGroup.coeff γ Γ : ℂ)) •
             ∫ t in γ.a..γ.b, deriv (⇑γ) t • (K (γ t) • resolvent (a z) (γ t)) := by
       intro z
       rw [TauCeti.Contour.Cycle.integral_eq_sum_support]
       refine Finset.sum_congr rfl fun γ _ ↦ ?_
-      exact (Int.cast_smul_eq_zsmul ℂ (FreeAbelianGroup.coeff γ Γ) _).symm
+      exact (Int.cast_smul_eq_zsmul ℂ (FreeAddCommGroup.coeff γ Γ) _).symm
     simp_rw [heq_int]
     exact hsum.const_smul ((2 * Real.pi * Complex.I : ℂ)⁻¹)
   have hev_eq : f =ᶠ[𝓝 z₀]
@@ -950,7 +905,7 @@ private lemma holomorphicCalculusOn_conj_eq_of_conjMat {s : ℕ}
     let r_f := TauCeti.HolomorphicFunctions.of U r hr
     have hfun : TauCeti.HolomorphicFunctions.of U K hU = q_f + p_f * r_f := by
       ext w
-      simpa [q_f, p_f, r_f, hchar_eq w.1] using hdecomp w.1 w.2
+      simpa [q_f, p_f, r_f, hchar_eq w.val] using hdecomp w.val w.property
     rw [hfun, map_add, map_mul, TauCeti.holomorphicCalculusOn_polynomial,
       TauCeti.holomorphicCalculusOn_polynomial, Matrix.aeval_self_charpoly, zero_mul, add_zero]
   let q_conj : Polynomial ℂ := q.map (starRingEnd ℂ)
@@ -986,7 +941,7 @@ private lemma holomorphicCalculusOn_conj_eq_of_conjMat {s : ℕ}
     let r_f := TauCeti.HolomorphicFunctions.of U r' hr'
     have hfun : TauCeti.HolomorphicFunctions.of U K hU = q_f + p_f * r_f := by
       ext w
-      simpa [q_f, p_f, r_f, hchar_eq w.1] using hdecomp' w.1 w.2
+      simpa [q_f, p_f, r_f, hchar_eq w.val] using hdecomp' w.val w.property
     rw [hfun, map_add, map_mul, TauCeti.holomorphicCalculusOn_polynomial,
       TauCeti.holomorphicCalculusOn_polynomial, Matrix.aeval_self_charpoly, zero_mul, add_zero]
   have haeval_map : (Polynomial.aeval a q).map (starRingEnd ℂ) =

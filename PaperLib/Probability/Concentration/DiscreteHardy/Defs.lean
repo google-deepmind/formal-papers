@@ -70,6 +70,8 @@ benchmark probability measures on `ℕ`, formalized under standard Lean axioms.
   American Mathematical Society, 2008, DOI `10.1090/mbk/058`.
 * L. Miclo, *An example of application of discrete Hardy's inequalities*,
   Markov Process. Relat. Fields **5** (1999), 319--330.
+* Bartłomiej Polaczyk, *$P$-log-Sobolev inequalities on $\mathbb{N}$*, arXiv:2309.01263 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -715,33 +717,34 @@ $\hat{C}_H = \sup_{f \in \mathcal{H},\,\mathcal{E}(f, f) > 0}
   \frac{\int (f(l) - f(0))^2\,d\mu(l)}{\mathcal{E}(f, f)}$. -/
 def discreteHardyConst (μ : Measure ℕ) : ℝ≥0∞ :=
   ⨆ f : {f : ℕ → ℝ // InBirthDeathDirichletDomain μ f ∧ 0 < birthDeathDirichletForm μ f f},
-    ENNReal.ofReal ((∫ l, (f.1 l - f.1 0) ^ 2 ∂μ) / birthDeathDirichletForm μ f.1 f.1)
+    ENNReal.ofReal ((∫ l, (f.val l - f.val 0) ^ 2 ∂μ) / birthDeathDirichletForm μ f.val f.val)
 
 theorem discreteHardyConst_def (μ : Measure ℕ) :
     discreteHardyConst μ =
       ⨆ f : {f : ℕ → ℝ // InBirthDeathDirichletDomain μ f ∧ 0 < birthDeathDirichletForm μ f f},
-        ENNReal.ofReal ((∫ l, (f.1 l - f.1 0) ^ 2 ∂μ) / birthDeathDirichletForm μ f.1 f.1) := by rfl
+        ENNReal.ofReal ((∫ l, (f.val l -
+          f.val 0) ^ 2 ∂μ) / birthDeathDirichletForm μ f.val f.val) := by rfl
 
 /-- Optimal $[0, \infty]$-valued birth–death Poincaré constant
 $\hat{C}_P = 2 \sup_{f \in \mathcal{H},\,\mathcal{E}(f, f) > 0}
   \frac{\mathrm{Var}_\mu(f)}{\mathcal{E}(f, f)}$. -/
 def birthDeathPoincareConst (μ : Measure ℕ) : ℝ≥0∞ :=
   2 * ⨆ f : {f : ℕ → ℝ // InBirthDeathDirichletDomain μ f ∧ 0 < birthDeathDirichletForm μ f f},
-    ENNReal.ofReal (variance f.1 μ / birthDeathDirichletForm μ f.1 f.1)
+    ENNReal.ofReal (variance f.val μ / birthDeathDirichletForm μ f.val f.val)
 
 theorem birthDeathPoincareConst_def (μ : Measure ℕ) :
     birthDeathPoincareConst μ =
       2 * ⨆ f : {f : ℕ → ℝ // InBirthDeathDirichletDomain μ f ∧ 0 < birthDeathDirichletForm μ f f},
-        ENNReal.ofReal (variance f.1 μ / birthDeathDirichletForm μ f.1 f.1) := by rfl
+        ENNReal.ofReal (variance f.val μ / birthDeathDirichletForm μ f.val f.val) := by rfl
 
 /-- Discrete Muckenhoupt–Miclo constant
 $C_\mu = \sup_{k \ge 1} \mu([k, \infty)) \sum_{l=0}^{k-1} \mu(\{l\})^{-1} \in [0, \infty]$. -/
 def muckenhouptMicloConst (μ : Measure ℕ) : ℝ≥0∞ :=
-  ⨆ k : {k : ℕ // 1 ≤ k}, μ (Set.Ici k.1) * ∑ l ∈ Finset.range k.1, (μ {l})⁻¹
+  ⨆ k : {k : ℕ // 1 ≤ k}, μ (Set.Ici k.val) * ∑ l ∈ Finset.range k.val, (μ {l})⁻¹
 
 theorem muckenhouptMicloConst_def (μ : Measure ℕ) :
     muckenhouptMicloConst μ =
-      ⨆ k : {k : ℕ // 1 ≤ k}, μ (Set.Ici k.1) * ∑ l ∈ Finset.range k.1, (μ {l})⁻¹ := by rfl
+      ⨆ k : {k : ℕ // 1 ≤ k}, μ (Set.Ici k.val) * ∑ l ∈ Finset.range k.val, (μ {l})⁻¹ := by rfl
 
 /-- Upper-bound characterization of `PaperLib.ProbabilityTheory.muckenhouptMicloConst` avoiding
 subtype coercions. -/
@@ -766,11 +769,13 @@ theorem discreteHardyConst_le_ofReal_iff {μ : Measure ℕ} [IsProbabilityMeasur
           ENNReal.ofReal C :=
         (le_iSup (fun g : {g : ℕ → ℝ //
             InBirthDeathDirichletDomain μ g ∧ 0 < birthDeathDirichletForm μ g g} ↦
-          ENNReal.ofReal ((∫ l, (g.1 l - g.1 0) ^ 2 ∂μ) / birthDeathDirichletForm μ g.1 g.1))
+          ENNReal.ofReal ((∫ l, (g.val l -
+            g.val 0) ^ 2 ∂μ) / birthDeathDirichletForm μ g.val g.val))
           ⟨f, hf, hpos⟩).trans hle
       exact (div_le_iff₀ hpos).mp ((ENNReal.ofReal_le_ofReal_iff hC).mp hterm)
   · rintro ⟨_, hH⟩
-    exact iSup_le fun f ↦ ENNReal.ofReal_le_ofReal ((div_le_iff₀ f.2.2).mpr (hH f.1 f.2.1))
+    exact iSup_le fun f ↦
+      ENNReal.ofReal_le_ofReal ((div_le_iff₀ f.property.2).mpr (hH f.val f.property.1))
 
 /-- For a fully supported probability measure $\mu$ on $\mathbb{N}$ and $C \ge 0$, the optimal
 constant bound $\hat{C}_P \le C$ holds if and only if $\mu$ satisfies the birth–death Poincaré
@@ -796,11 +801,12 @@ theorem birthDeathPoincareConst_le_ofReal_iff {μ : Measure ℕ} [IsProbabilityM
           ENNReal.ofReal (C / 2) :=
         (le_iSup (fun g : {g : ℕ → ℝ //
             InBirthDeathDirichletDomain μ g ∧ 0 < birthDeathDirichletForm μ g g} ↦
-          ENNReal.ofReal (variance g.1 μ / birthDeathDirichletForm μ g.1 g.1))
+          ENNReal.ofReal (variance g.val μ / birthDeathDirichletForm μ g.val g.val))
           ⟨f, hf, hpos⟩).trans hle
       exact (div_le_iff₀ hpos).mp ((ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hterm)
   · rintro ⟨_, hP⟩
-    exact iSup_le fun f ↦ ENNReal.ofReal_le_ofReal ((div_le_iff₀ f.2.2).mpr (hP f.1 f.2.1))
+    exact iSup_le fun f ↦
+      ENNReal.ofReal_le_ofReal ((div_le_iff₀ f.property.2).mpr (hP f.val f.property.1))
 
 /-- For any fully supported probability measure $\mu$ on $\mathbb{N}$, the discrete
 Muckenhoupt–Miclo constant $C_\mu$ is strictly positive. -/
@@ -808,7 +814,7 @@ theorem muckenhouptMicloConst_pos {μ : Measure ℕ} [IsProbabilityMeasure μ]
     (hsupp : ∀ k, μ {k} ≠ 0) : 0 < muckenhouptMicloConst μ := by
   rw [muckenhouptMicloConst_def]
   refine lt_of_lt_of_le ?_ (le_iSup (fun k : {k : ℕ // 1 ≤ k} ↦
-    μ (Set.Ici k.1) * ∑ l ∈ Finset.range k.1, (μ {l})⁻¹) ⟨1, le_rfl⟩)
+    μ (Set.Ici k.val) * ∑ l ∈ Finset.range k.val, (μ {l})⁻¹) ⟨1, le_rfl⟩)
   rw [Finset.sum_range_one]
   have hIci : μ (Set.Ici 1) ≠ 0 := fun h0 ↦
     hsupp 1 (measure_mono_null (Set.singleton_subset_iff.mpr (Set.mem_Ici.mpr le_rfl)) h0)
@@ -897,7 +903,8 @@ theorem birthDeathPoincareConst_le_two_mul_discreteHardyConst {μ : Measure ℕ}
     birthDeathPoincareConst μ ≤ 2 * discreteHardyConst μ := by
   rw [birthDeathPoincareConst_def, discreteHardyConst_def]
   refine mul_le_mul_right (iSup_le fun f ↦ le_iSup_of_le f (ENNReal.ofReal_le_ofReal ?_)) 2
-  exact div_le_div_of_nonneg_right (variance_le_integral_sub_sq f.2.1.1 (f.1 0)) f.2.2.le
+  exact div_le_div_of_nonneg_right (variance_le_integral_sub_sq f.property.1.1
+    (f.val 0)) f.property.2.le
 
 /-- Lower Hardy–Poincaré comparison $2 \mu(\{0\}) \hat{C}_H \le \hat{C}_P$ for any probability
 measure $\mu$ on $\mathbb{N}$. -/
@@ -912,7 +919,7 @@ theorem two_mul_discreteHardyConst_le_birthDeathPoincareConst {μ : Measure ℕ}
   refine ENNReal.ofReal_le_ofReal ?_
   rw [← mul_div_assoc]
   exact div_le_div_of_nonneg_right
-    (measureReal_zero_mul_integral_sub_zero_sq_le_variance f.2.1.1) f.2.2.le
+    (measureReal_zero_mul_integral_sub_zero_sq_le_variance f.property.1.1) f.property.2.le
 
 /-- If $\mu$ satisfies the discrete Hardy inequality with constant $C$, then $\mu$ satisfies the
 birth–death Poincaré inequality with constant $2 C$. -/
@@ -984,37 +991,37 @@ theorem muckenhouptMicloConst_geometricMeasure_le {p : unitInterval} (hp0 : 0 < 
   have hr0 : 0 < r := sub_pos.mpr hp1
   rw [muckenhouptMicloConst_def]
   refine iSup_le fun k ↦ ?_
-  have htail : geometricMeasure p (Set.Ici k.1) = ENNReal.ofReal (r ^ k.1) := by
-    rw [← ENNReal.ofReal_toReal (measure_ne_top (geometricMeasure p) (Set.Ici k.1)),
+  have htail : geometricMeasure p (Set.Ici k.val) = ENNReal.ofReal (r ^ k.val) := by
+    rw [← ENNReal.ofReal_toReal (measure_ne_top (geometricMeasure p) (Set.Ici k.val)),
       ← measureReal_def]
-    exact congrArg ENNReal.ofReal (TauCeti.Probability.geometricMeasure_real_Ici hp_ne0 k.1)
-  have hsum : (∑ l ∈ Finset.range k.1, (geometricMeasure p {l})⁻¹) =
-      ENNReal.ofReal (∑ l ∈ Finset.range k.1, (r ^ l * (p : ℝ))⁻¹) := by
+    exact congrArg ENNReal.ofReal (TauCeti.Probability.geometricMeasure_real_Ici hp_ne0 k.val)
+  have hsum : (∑ l ∈ Finset.range k.val, (geometricMeasure p {l})⁻¹) =
+      ENNReal.ofReal (∑ l ∈ Finset.range k.val, (r ^ l * (p : ℝ))⁻¹) := by
     rw [ENNReal.ofReal_sum_of_nonneg fun l _ ↦ inv_nonneg.mpr
       (mul_nonneg (pow_nonneg hr0.le l) hp0.le)]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [geometricMeasure_singleton hp_ne0, ENNReal.ofReal_inv_of_pos (mul_pos (pow_pos hr0 l) hp0)]
-  rw [htail, hsum, ← ENNReal.ofReal_mul (pow_nonneg hr0.le k.1)]
+  rw [htail, hsum, ← ENNReal.ofReal_mul (pow_nonneg hr0.le k.val)]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hreflect : r ^ k.1 * (∑ l ∈ Finset.range k.1, (r ^ l * (p : ℝ))⁻¹) =
-      r * (p : ℝ)⁻¹ * ∑ j ∈ Finset.range k.1, r ^ j := by
+  have hreflect : r ^ k.val * (∑ l ∈ Finset.range k.val, (r ^ l * (p : ℝ))⁻¹) =
+      r * (p : ℝ)⁻¹ * ∑ j ∈ Finset.range k.val, r ^ j := by
     rw [Finset.mul_sum]
-    have hcongr : (∑ l ∈ Finset.range k.1, r ^ k.1 * (r ^ l * (p : ℝ))⁻¹) =
-        ∑ l ∈ Finset.range k.1, r * (p : ℝ)⁻¹ * r ^ (k.1 - 1 - l) := by
+    have hcongr : (∑ l ∈ Finset.range k.val, r ^ k.val * (r ^ l * (p : ℝ))⁻¹) =
+        ∑ l ∈ Finset.range k.val, r * (p : ℝ)⁻¹ * r ^ (k.val - 1 - l) := by
       refine Finset.sum_congr rfl fun l hl ↦ ?_
-      have hlk : l < k.1 := Finset.mem_range.mp hl
-      have hexp : k.1 = l + 1 + (k.1 - 1 - l) := by omega
+      have hlk : l < k.val := Finset.mem_range.mp hl
+      have hexp : k.val = l + 1 + (k.val - 1 - l) := by omega
       have hrl : r ^ l ≠ 0 := (pow_pos hr0 l).ne'
       conv_lhs => rw [hexp, pow_add, pow_add, pow_one]
       field_simp [hrl, hp0.ne']
     rw [hcongr, ← Finset.mul_sum, Finset.sum_range_reflect]
-  have hgeom : (∑ j ∈ Finset.range k.1, r ^ j) * (p : ℝ) ≤ 1 := by
+  have hgeom : (∑ j ∈ Finset.range k.val, r ^ j) * (p : ℝ) ≤ 1 := by
     have hp_eq : (p : ℝ) = 1 - r := by simp [r]
-    rw [hp_eq, geom_sum_mul_neg]; linarith [pow_nonneg hr0.le k.1]
-  have hsum_le : ∑ j ∈ Finset.range k.1, r ^ j ≤ (p : ℝ)⁻¹ :=
+    rw [hp_eq, geom_sum_mul_neg]; linarith [pow_nonneg hr0.le k.val]
+  have hsum_le : ∑ j ∈ Finset.range k.val, r ^ j ≤ (p : ℝ)⁻¹ :=
     ((le_inv_mul_iff₀' hp0).mpr (by linarith)).trans_eq (mul_one _)
   rw [hreflect]
-  calc r * (p : ℝ)⁻¹ * ∑ j ∈ Finset.range k.1, r ^ j
+  calc r * (p : ℝ)⁻¹ * ∑ j ∈ Finset.range k.val, r ^ j
       ≤ r * (p : ℝ)⁻¹ * (p : ℝ)⁻¹ :=
         mul_le_mul_of_nonneg_left hsum_le (mul_nonneg hr0.le (inv_nonneg.mpr hp0.le))
     _ = r / (p : ℝ) ^ 2 := by field_simp [hp0.ne']
@@ -1232,7 +1239,7 @@ theorem muckenhouptMicloConst_telescopingNatMeasure :
     (Nat.le_ceil (r : ℝ)).trans (by simp only [k, Nat.cast_add, Nat.cast_one]; linarith)
   rw [muckenhouptMicloConst_def]
   refine le_trans ?_ (le_iSup (fun j : {j : ℕ // 1 ≤ j} ↦
-    telescopingNatMeasure (Set.Ici j.1) * ∑ l ∈ Finset.range j.1, (telescopingNatMeasure {l})⁻¹)
+    telescopingNatMeasure (Set.Ici j.val) * ∑ l ∈ Finset.range j.val, (telescopingNatMeasure {l})⁻¹)
     ⟨k, hk1⟩)
   have hsum : (∑ l ∈ Finset.range k, (telescopingNatMeasure {l})⁻¹) =
       ENNReal.ofReal (∑ l ∈ Finset.range k, ((l : ℝ) + 1) * ((l : ℝ) + 2)) := by
@@ -1308,8 +1315,8 @@ theorem discreteHardyConst_telescopingNatMeasure :
   refine le_trans ?_ (le_iSup (fun f : {f : ℕ → ℝ //
       InBirthDeathDirichletDomain telescopingNatMeasure f ∧
         0 < birthDeathDirichletForm telescopingNatMeasure f f} ↦
-    ENNReal.ofReal ((∫ l, (f.1 l - f.1 0) ^ 2 ∂telescopingNatMeasure) /
-      birthDeathDirichletForm telescopingNatMeasure f.1 f.1)) ⟨fk, hfk_dom, hE_pos⟩)
+    ENNReal.ofReal ((∫ l, (f.val l - f.val 0) ^ 2 ∂telescopingNatMeasure) /
+      birthDeathDirichletForm telescopingNatMeasure f.val f.val)) ⟨fk, hfk_dom, hE_pos⟩)
   dsimp only
   refine ENNReal.ofReal_le_ofReal ?_
   rw [le_div_iff₀ hE_pos, hE]

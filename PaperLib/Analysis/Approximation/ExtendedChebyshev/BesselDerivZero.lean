@@ -89,6 +89,11 @@ spherical Bessel generator `f_n(x)` used in Extended Chebyshev system constructi
   `PaperLib.Real.strictMonoOn_sphericalBesselFn_Icc`,
   `PaperLib.Real.besselJDerivOrderZero_lt_besselJOrderZero_sub_half`,
   `PaperLib.Real.besselJDerivOrderZero_half_lt_pi_div_two`.
+
+## References
+
+* Ognyan Kounchev, Hermann Render, *On the critical length conjecture for spherical Bessel
+  functions in CAGD*, arXiv:2505.09964 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

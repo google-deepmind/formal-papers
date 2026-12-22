@@ -8,21 +8,19 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
-public import TauCeti.Analysis.Complex.FiniteOrder
 public import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
 
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Algebra.Polynomial.Splits
-import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.Analysis.Complex.BorelCaratheodory
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Complex.Liouville
 
 /-!
 # Reciprocal Root Bounds, Newton Power-Sum Identities, and Slice Cauchy Formulas
@@ -30,58 +28,33 @@ import TauCeti.Analysis.Complex.Liouville
 This module establishes the univariate and line-slice analytic and algebraic prerequisites for
 multivariate polynomial-exponential divisor factorization:
 
-* `Complex.differentiable_exists_poly_of_cexp_orderLE`: an entire function `H : ℂ → ℂ` whose
-  exponential `exp ∘ H` has one-dimensional growth order at most `A` is a polynomial of degree at
-  most `⌊A⌋₊ + 1`.
 * `Complex.cauchy_bound_reciprocal_root`: Cauchy's modulus bound
   `‖α⁻¹‖ ≤ 1 + ∑ j, ‖q.coeff (j + 1)‖` for roots `α` of a normalized polynomial `q`
   (`q.eval 0 = 1`).
 * `Complex.coeff_eq_neg_one_pow_newtonCoeff`: expresses coefficients of a normalized complex
   polynomial `a` (`a.eval 0 = 1`) via Newton's identities in terms of reciprocal root power sums.
-* `Complex.iteratedDeriv_eq_circleIntegral`, `Complex.circleIntegral_zpow_multiset_sub_inv`,
-  `Complex.circleIntegral_zpow_poly_eq_zero`, `Complex.analyticAt_circleIntegral_zpow_logDeriv`,
-  `Complex.logDeriv_poly_mul_cexp`: Cauchy integral representations for iterated derivatives and
-  logarithmic derivatives of polynomial-exponential products on complex lines.
+* `Complex.circleIntegral_zpow_multiset_sub_inv`, `Complex.circleIntegral_zpow_poly_eq_zero`,
+  `Complex.analyticAt_circleIntegral_zpow_logDeriv`, `Complex.logDeriv_poly_mul_cexp`:
+  Cauchy integral representations for logarithmic derivatives of polynomial-exponential products on
+  complex lines.
 * `Complex.poly_coeff_eq_vandermonde_inv_sum`, `Complex.norm_mvPolynomial_eval_le`,
   `Complex.natDegree_mvToLine_zero_le`: Vandermonde coefficient recovery and multivariate
   polynomial growth and line-degree bounds.
+
+## References
+
+* Molla Basir Ahamed, Sanju Mandal, *Characterization of solutions of refined Fermat-type
+  functional equations in $ \mathbb{C}^n $*, arXiv:2307.05549 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
 
-open Filter Asymptotics Bornology Topology Metric Set
+open Filter Topology Metric Set
 
 namespace Complex
 
 section SliceRootBounds
-
-private lemma isLittleO_pow_succ_cobounded (n : ℕ) :
-    (fun z : ℂ ↦ z ^ n) =o[cobounded ℂ] (fun z : ℂ ↦ z ^ (n + 1)) := by
-  rw [isLittleO_iff]; intro c hc
-  filter_upwards [eventually_cobounded_le_norm c⁻¹] with z hz
-  rw [norm_pow, norm_pow, pow_succ, ← mul_assoc]
-  have h1 : 1 ≤ c * ‖z‖ :=
-    (mul_inv_cancel₀ hc.ne').symm.trans_le (mul_le_mul_of_nonneg_left hz hc.le)
-  calc ‖z‖ ^ n = 1 * ‖z‖ ^ n := (one_mul _).symm
-    _ ≤ (c * ‖z‖) * ‖z‖ ^ n := mul_le_mul_of_nonneg_right h1 (pow_nonneg (norm_nonneg z) n)
-    _ = c * ‖z‖ ^ n * ‖z‖ := by ring
-
-/-- An entire function `H : ℂ → ℂ` whose exponential `z ↦ exp (H z)` has one-dimensional growth
-order at most `A` is a polynomial of degree at most `⌊A⌋₊ + 1`. -/
-theorem differentiable_exists_poly_of_cexp_orderLE {H : ℂ → ℂ} (hH : Differentiable ℂ H)
-    {A : ℝ} (hord : TauCeti.OrderLE (fun z ↦ Complex.exp (H z)) A) :
-    ∃ p : Polynomial ℂ, p.natDegree ≤ ⌊A⌋₊ + 1 ∧ H = p.eval := by
-  set n : ℕ := ⌊A⌋₊ + 1
-  have hnA : A < (n : ℝ) := by dsimp [n]; push_cast; exact Nat.lt_floor_add_one A
-  have hn0 : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
-  have hO : H =O[cobounded ℂ] fun z ↦ ‖z‖ ^ (n : ℝ) :=
-    hH.isBigO_of_cexp_isBigO hn0 (hord.isBigO hnA)
-  have hOpow : H =O[cobounded ℂ] (fun z : ℂ ↦ z ^ n) := by
-    refine hO.trans (isBigO_of_le _ fun z ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _),
-      Real.rpow_natCast, norm_pow]
-  exact hH.exists_eq_polynomial_eval_of_isLittleO_pow
-    (hOpow.trans_isLittleO (isLittleO_pow_succ_cobounded n))
 
 /-- Cauchy's reciprocal root modulus bound: if `q : Polynomial ℂ` satisfies `q.eval 0 = 1` and
 `q.eval α = 0`, then `‖α⁻¹‖ ≤ 1 + ∑ j ∈ Finset.range q.natDegree, ‖q.coeff (j + 1)‖`. -/
@@ -271,58 +244,6 @@ theorem circleIntegral_zpow_poly_eq_zero {R : ℝ} (hR : 0 < R) (p : Polynomial 
       rw [circleIntegral.integral_add (hci_sum d) (hci d), ih (by omega), hterm, add_zero]
   rw [circleIntegral.integral_congr hR.le heval_sum, hsum_zero _ hdeg]
 
-/-- Cauchy's integral formula for the `m`-th iterated derivative at `0` of a function holomorphic on
-`closedBall (0 : ℂ) r`. -/
-theorem iteratedDeriv_eq_circleIntegral {r : ℝ} (hr : 0 < r) {f : ℂ → ℂ}
-    (hd : DifferentiableOn ℂ f (closedBall (0 : ℂ) r)) (m : ℕ) :
-    iteratedDeriv m f 0 =
-      (m.factorial : ℂ) * (2 * Real.pi * Complex.I : ℂ)⁻¹ *
-        ∮ ζ in C(0, r), ζ ^ (-((m + 1 : ℕ) : ℤ)) * f ζ := by
-  have hd_cl : DiffContOnCl ℂ f (ball (0 : ℂ) r) := hd.diffContOnCl_ball Subset.rfl
-  have heq_ball : EqOn f
-      (fun w ↦ (2 * Real.pi * Complex.I : ℂ)⁻¹ * ∮ ζ in C(0, r), (ζ - w)⁻¹ * f ζ)
-      (ball (0 : ℂ) r) := fun w hw ↦ by
-    simpa [smul_eq_mul] using (hd_cl.two_pi_i_inv_smul_circleIntegral_sub_inv_smul hw).symm
-  have hiter : ∀ k : ℕ, ∀ w ∈ ball (0 : ℂ) r,
-      iteratedDeriv k
-        (fun z ↦ (2 * Real.pi * Complex.I : ℂ)⁻¹ * ∮ ζ in C(0, r), (ζ - z)⁻¹ * f ζ) w =
-      (k.factorial : ℂ) * (2 * Real.pi * Complex.I : ℂ)⁻¹ *
-        ∮ ζ in C(0, r), (ζ - w) ^ (-((k + 1 : ℕ) : ℤ)) * f ζ := by
-    intro k
-    induction k with
-    | zero => intro w _; simp
-    | succ k ih =>
-      intro w hw
-      rw [iteratedDeriv_succ]
-      have hev : iteratedDeriv k
-          (fun z ↦ (2 * Real.pi * Complex.I : ℂ)⁻¹ * ∮ ζ in C(0, r), (ζ - z)⁻¹ * f ζ) =ᶠ[𝓝 w]
-          fun z ↦ (k.factorial : ℂ) * (2 * Real.pi * Complex.I : ℂ)⁻¹ *
-            ∮ ζ in C(0, r), (ζ - z) ^ (-((k + 1 : ℕ) : ℤ)) * f ζ := by
-        filter_upwards [isOpen_ball.mem_nhds hw] with z hz using ih z hz
-      rw [hev.deriv_eq]
-      have hci : CircleIntegrable f 0 r :=
-        (hd.continuousOn.mono sphere_subset_closedBall).circleIntegrable hr.le
-      have hws : w ∉ sphere (0 : ℂ) |r| := by
-        rw [abs_of_pos hr, Metric.mem_sphere, dist_zero_right]
-        rw [Metric.mem_ball, dist_zero_right] at hw; exact hw.ne
-      have hd_int : HasDerivAt
-          (fun z ↦ ∮ ζ in C(0, r), (ζ - z) ^ (-((k + 1 : ℕ) : ℤ)) * f ζ)
-          (((k + 1 : ℕ) : ℂ) *
-            ∮ ζ in C(0, r), (ζ - w) ^ (-((k + 1 : ℕ) : ℤ) - 1) * f ζ) w := by
-        simpa only [smul_eq_mul, Int.cast_neg, Int.cast_natCast, neg_neg] using
-          hasDerivAt_circleIntegral_sub_zpow_smul (n := -((k + 1 : ℕ) : ℤ)) hci hws
-      have hderiv := (hd_int.const_smul ((k.factorial : ℂ) * (2 * Real.pi * Complex.I : ℂ)⁻¹)).deriv
-      simp only [Pi.smul_def, smul_eq_mul] at hderiv
-      rw [hderiv]
-      have hexp : (-((k + 1 : ℕ) : ℤ)) - 1 = -((k + 2 : ℕ) : ℤ) := by omega
-      rw [hexp, Nat.factorial_succ, Nat.cast_mul, show k + (1 + 1) = k + 2 by omega]
-      ring
-  have h0_mem : (0 : ℂ) ∈ ball (0 : ℂ) r := mem_ball_self hr
-  have hev0 : f =ᶠ[𝓝 (0 : ℂ)]
-      fun w ↦ (2 * Real.pi * Complex.I : ℂ)⁻¹ * ∮ ζ in C(0, r), (ζ - w)⁻¹ * f ζ := by
-    filter_upwards [isOpen_ball.mem_nhds h0_mem] with w hw using heq_ball hw
-  rw [hev0.iteratedDeriv_eq, hiter m 0 h0_mem]; simp
-
 private lemma circleIntegral_zpow_sub_inv_of_notMem_closedBall {r : ℝ} (hr : 0 < r)
     {α : ℂ} (hα : α ∉ closedBall (0 : ℂ) r) (k : ℕ) (hk : 1 ≤ k) :
     ((2 * Real.pi * Complex.I : ℂ)⁻¹ * ∮ ζ in C(0, r), ζ ^ (-(k : ℤ)) * (ζ - α)⁻¹) =
@@ -355,21 +276,18 @@ private lemma circleIntegral_zpow_sub_inv_of_notMem_closedBall {r : ℝ} (hr : 0
       rw [hsq, pow_succ, pow_add]
       ring
   have h0α : (0 : ℂ) ≠ α := fun h ↦ hα (h ▸ mem_closedBall_self hr.le)
-  have hci : (m.factorial : ℂ) * (2 * Real.pi * Complex.I : ℂ)⁻¹ *
-      ∮ ζ in C(0, r), ζ ^ (-((m + 1 : ℕ) : ℤ)) * (ζ - α)⁻¹ =
-      (-1 : ℂ) ^ m * (m.factorial : ℂ) * (0 - α)⁻¹ ^ (m + 1) :=
-    (iteratedDeriv_eq_circleIntegral hr hd m).symm.trans (hiter m 0 h0α)
+  have hci := hd.circleIntegral_one_div_sub_center_pow_smul hr m
+  simp only [sub_zero, one_div, smul_eq_mul, ← zpow_natCast, ← zpow_neg] at hci
+  rw [hiter m 0 h0α] at hci
   have hfac : (m.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+  have h2piI : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+      Complex.I_ne_zero
   have hdiv : ((2 * Real.pi * Complex.I : ℂ)⁻¹ *
       ∮ ζ in C(0, r), ζ ^ (-((m + 1 : ℕ) : ℤ)) * (ζ - α)⁻¹) =
       (-1 : ℂ) ^ m * (0 - α)⁻¹ ^ (m + 1) := by
-    apply mul_left_cancel₀ hfac
-    calc (m.factorial : ℂ) * ((2 * Real.pi * Complex.I : ℂ)⁻¹ *
-            ∮ ζ in C(0, r), ζ ^ (-((m + 1 : ℕ) : ℤ)) * (ζ - α)⁻¹)
-        = (m.factorial : ℂ) * (2 * Real.pi * Complex.I : ℂ)⁻¹ *
-            ∮ ζ in C(0, r), ζ ^ (-((m + 1 : ℕ) : ℤ)) * (ζ - α)⁻¹ := by ring
-      _ = (-1 : ℂ) ^ m * (m.factorial : ℂ) * (0 - α)⁻¹ ^ (m + 1) := hci
-      _ = (m.factorial : ℂ) * ((-1 : ℂ) ^ m * (0 - α)⁻¹ ^ (m + 1)) := by ring
+    rw [hci]
+    field_simp [hfac, h2piI]
   rw [hdiv, zero_sub, inv_neg, neg_pow (α⁻¹), ← mul_assoc, ← pow_add]
   have hpow_m : (-1 : ℂ) ^ (m + (m + 1)) = -1 := by
     rw [← add_assoc, ← two_mul, pow_add, pow_mul, neg_one_sq, one_pow, pow_one, one_mul]

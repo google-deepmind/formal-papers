@@ -177,7 +177,7 @@ private lemma exp_neg_two_le_quarter : Real.exp (-2 : ℝ) ≤ 1 / 4 := by
   have he2 : (4 : ℝ) ≤ Real.exp (2 : ℝ) := by
     have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have hsq : (2 : ℝ) ^ 2 ≤ (Real.exp 1) ^ 2 := by nlinarith
-    rw [← Real.exp_nat_mul] at hsq
+    rw [← Real.exp_natCast_mul] at hsq
     norm_num at hsq
     exact hsq
   rw [Real.exp_neg]
@@ -200,7 +200,7 @@ private lemma sum_two_exp_neg_two_four_pow_lt_one (L : ℕ) :
     have hexp1 : Real.exp (-2 * (4 : ℝ) ^ i.val) ≤ Real.exp (-2 * ((i.val : ℝ) + 1)) :=
       Real.exp_le_exp.mpr (by linarith)
     have hexp2 : Real.exp (-2 * ((i.val : ℝ) + 1)) = Real.exp (-2) * (Real.exp (-2)) ^ i.val := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]
       congr 1; ring
     have hpow : (Real.exp (-2)) ^ i.val ≤ (1 / 4 : ℝ) ^ i.val :=
       pow_le_pow_left₀ (Real.exp_pos _).le exp_neg_two_le_quarter i.val
@@ -850,7 +850,7 @@ theorem haviv_regev_orthonormal_l2_discretization_proved.{w₁, w₂} :
     have hle : Real.log (1 / η) / Real.log 4 ≤ (L : ℝ) := Nat.le_ceil _
     have hmul : Real.log (1 / η) ≤ (L : ℝ) * Real.log 4 := (div_le_iff₀ hlog4_pos).mp hle
     have hexp := Real.exp_le_exp.mpr hmul
-    rw [Real.exp_log (div_pos one_pos hη_pos), Real.exp_nat_mul,
+    rw [Real.exp_log (div_pos one_pos hη_pos), Real.exp_natCast_mul,
       Real.exp_log (by norm_num : (0 : ℝ) < 4)] at hexp
     have h4pow : 0 < (4 : ℝ) ^ L := by positivity
     rw [inv_pow]
@@ -926,7 +926,7 @@ theorem haviv_regev_orthonormal_l2_discretization_proved.{w₁, w₂} :
     have hpow_eq : (((4 * Fintype.card I + 1) ^ (∑ j : Fin (i.val + 1), k j.val) : ℕ) : ℝ) =
         Real.exp (((∑ j : Fin (i.val + 1), k j.val : ℕ) : ℝ) *
           Real.log ((4 * Fintype.card I + 1 : ℕ) : ℝ)) := by
-      rw [Nat.cast_pow, Real.exp_nat_mul, Real.exp_log hB0_pos]
+      rw [Nat.cast_pow, Real.exp_natCast_mul, Real.exp_log hB0_pos]
     rw [hpow_eq]
     refine Real.exp_le_exp.mpr ?_
     have hmul := mul_le_mul_of_nonneg_right hsum_k hlog_nn

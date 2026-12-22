@@ -82,14 +82,14 @@ private noncomputable def gradedCoderivAlongComponent (G : InternalGrading R M �
     (n : ℕ) → TensorPower R n M →ₗ[R] ReducedTensorWords R N
   | n =>
     (if h : 0 < n then ofLetter R N ∘ₗ t ∘ₗ of R M ⟨n, h⟩ else 0) +
-      ∑ d : Fin n, if hd : 0 < d.1 then
-        (TensorProduct.lift ((prepend R N).compl₁₂ (t ∘ₗ of R M ⟨d.1, hd⟩) (coalgHom R g)) ∘ₗ
-            LinearMap.lTensor _ (of R M ⟨n - d.1, by have := d.isLt; omega⟩) ∘ₗ
-            TensorPower.splitAt R M n d.1 d.2.le) +
+      ∑ d : Fin n, if hd : 0 < d.val then
+        (TensorProduct.lift ((prepend R N).compl₁₂ (t ∘ₗ of R M ⟨d.val, hd⟩) (coalgHom R g)) ∘ₗ
+            LinearMap.lTensor _ (of R M ⟨n - d.val, by have := d.isLt; omega⟩) ∘ₗ
+            TensorPower.splitAt R M n d.val d.isLt.le) +
           (TensorProduct.lift ((prepend R N).compl₁₂
-              (f ∘ₗ ReducedTensorWords.map (R := R) (G.koszulTwist q) ∘ₗ of R M ⟨d.1, hd⟩)
-              (gradedCoderivAlongComponent G q f g t (n - d.1))) ∘ₗ
-            TensorPower.splitAt R M n d.1 d.2.le)
+              (f ∘ₗ ReducedTensorWords.map (R := R) (G.koszulTwist q) ∘ₗ of R M ⟨d.val, hd⟩)
+              (gradedCoderivAlongComponent G q f g t (n - d.val))) ∘ₗ
+            TensorPower.splitAt R M n d.val d.isLt.le)
         else 0
 termination_by n => n
 decreasing_by have := d.isLt; omega
@@ -99,7 +99,7 @@ with prescribed suspended Taylor components `t`. -/
 noncomputable def gradedCoderivAlong (G : InternalGrading R M ℤ) (q : ℤ)
     (f g t : ReducedTensorWords R M →ₗ[R] N) :
     ReducedTensorWords R M →ₗ[R] ReducedTensorWords R N :=
-  DirectSum.toModule R {n : ℕ // 0 < n} _ fun n ↦ gradedCoderivAlongComponent G q f g t n.1
+  DirectSum.toModule R {n : ℕ // 0 < n} _ fun n ↦ gradedCoderivAlongComponent G q f g t n.val
 
 
 private theorem gradedCoderivAlong_of_tprod (G : InternalGrading R M ℤ) (q : ℤ)
@@ -111,23 +111,27 @@ private theorem gradedCoderivAlong_of_tprod (G : InternalGrading R M ℤ) (q : �
             prepend R N
               (f (ReducedTensorWords.map (R := R) (G.koszulTwist q) (subword R x 0 d)))
               (gradedCoderivAlong G q f g t (subword R x d (n - d)))) := by
-  rw [gradedCoderivAlong, toModule_of, gradedCoderivAlongComponent, dite_eq_left hn,
-    ← of_tprod_eq_subword R hn x]
+  rw [gradedCoderivAlong, toModule_of, gradedCoderivAlongComponent]
+  dsimp only
+  rw [dite_eq_left hn, ← of_tprod_eq_subword R hn x]
   simp only [LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply, LinearMap.sum_apply]
   congr 1
   rw [Finset.sum_range]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rcases Nat.eq_zero_or_pos d.1 with hd | hd
+  rcases Nat.eq_zero_or_pos d.val with hd | hd
   · rw [dite_eq_right (by omega), hd, subword_length_zero]
     simp
   · have hdlt := d.isLt
     rw [dite_eq_left hd, subword_eq_of_tprod R x hd (by omega),
-      subword_eq_of_tprod R x (a := d.1) (b := n - d.1) (by omega) (by omega), toModule_of]
+      subword_eq_of_tprod R x (a := d.val) (b := n - d.val) (by omega) (by omega), toModule_of]
     simp only [LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply,
       TensorPower.splitAt_tprod, LinearMap.lTensor_tmul, TensorProduct.lift.tmul,
       LinearMap.compl₁₂_apply]
-    have hx : of R M ⟨d.1, hd⟩ (PiTensorProduct.tprod R fun i : Fin d.1 ↦ x (Fin.castLE d.2.le i)) =
-        of R M ⟨d.1, hd⟩ (PiTensorProduct.tprod R fun j : Fin d.1 ↦ x ⟨0 + j.1, by omega⟩) :=
+    have hx :
+        of R M ⟨d.val, hd⟩
+            (PiTensorProduct.tprod R fun i : Fin d.val ↦ x (Fin.castLE d.isLt.le i)) =
+          of R M ⟨d.val, hd⟩
+            (PiTensorProduct.tprod R fun j : Fin d.val ↦ x ⟨0 + j.val, by omega⟩) :=
       of_tprod_congr R M hd rfl fun j ↦ congrArg x (Fin.ext (by simp))
     rw [hx]
 
@@ -143,7 +147,7 @@ theorem gradedCoderivAlong_subword (G : InternalGrading R M ℤ) (q : ℤ)
               (gradedCoderivAlong G q f g t (subword R x (a + d) (b - d)))) := by
   by_cases h : 0 < b ∧ a + b ≤ n
   · obtain ⟨hb, hab⟩ := h
-    have hy : ∀ c d : ℕ, c + d ≤ b → subword R (fun j : Fin b ↦ x ⟨a + j.1, by omega⟩) c d =
+    have hy : ∀ c d : ℕ, c + d ≤ b → subword R (fun j : Fin b ↦ x ⟨a + j.val, by omega⟩) c d =
         subword R x (a + c) d := fun c d hcd ↦
       subword_congr R _ x hcd (by omega) fun j _ ↦ congrArg x (Fin.ext (by simp only; omega))
     have hx := congrArg (gradedCoderivAlong G q f g t) (subword_eq_of_tprod R x hb hab)
@@ -171,7 +175,7 @@ theorem letter_comp_gradedCoderivAlong (G : InternalGrading R M ℤ) (q : ℤ)
     (f g t : ReducedTensorWords R M →ₗ[R] N) :
     letter R N ∘ₗ gradedCoderivAlong G q f g t = t := by
   refine linearMap_ext R M fun n x ↦ ?_
-  rw [LinearMap.comp_apply, of_tprod_eq_subword R n.2, gradedCoderivAlong_subword, map_add,
+  rw [LinearMap.comp_apply, of_tprod_eq_subword R n.property, gradedCoderivAlong_subword, map_add,
     map_sum, letter_ofLetter]
   simp only [map_add, letter_prepend, add_zero, Finset.sum_const_zero]
 
@@ -268,8 +272,8 @@ theorem isGradedCoderivationAlong_gradedCoderivAlong (G : InternalGrading R M �
   rw [isGradedCoderivationAlong_iff]
   refine linearMap_ext R M fun n x ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearMap.comp_apply, of_tprod_eq_subword R n.2]
-  exact key x n.1 0
+    LinearMap.comp_apply, of_tprod_eq_subword R n.property]
+  exact key x n.val 0
 
 /-- Every `q`-twisted coderivation along coalgebra morphisms `F` and `G'` equals the recursive
 expansion `gradedCoderivAlong` of its letter component. -/
@@ -750,11 +754,11 @@ variable {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞} {hobj : ℱ.obj = 𝒢.obj} {p :
 /-- The suspended Taylor map of a reduced natural transformation. -/
 noncomputable def taylor (T : ℱ.reducedTransformationCochains hobj p) :
     ReducedTensorWords R (TotalHom R C) →ₗ[R] TotalHom R (InducedQuiver D ℱ.obj) :=
-  AInfinityHom.reducedTransformationCochains.taylor T.1
+  AInfinityHom.reducedTransformationCochains.taylor T.val
 
 /-- Defining equality of `reducedTransformationCochains.taylor`. -/
 theorem taylor_def (T : ℱ.reducedTransformationCochains hobj p) :
-    taylor T = AInfinityHom.reducedTransformationCochains.taylor T.1 :=
+    taylor T = AInfinityHom.reducedTransformationCochains.taylor T.val :=
   (rfl)
 
 /-- The Taylor map of the zero reduced natural transformation vanishes. -/
@@ -767,26 +771,26 @@ theorem taylor_zero :
 @[simp, grind =]
 theorem taylor_add (T₁ T₂ : ℱ.reducedTransformationCochains hobj p) :
     taylor (T₁ + T₂) = taylor T₁ + taylor T₂ :=
-  AInfinityHom.reducedTransformationCochains.taylor_add T₁.1 T₂.1
+  AInfinityHom.reducedTransformationCochains.taylor_add T₁.val T₂.val
 
 /-- The Taylor map of a scalar multiple of a reduced natural transformation is the corresponding
 scalar multiple of its Taylor map. -/
 @[simp, grind =]
 theorem taylor_smul (r : R) (T : ℱ.reducedTransformationCochains hobj p) :
     taylor (r • T) = r • taylor T :=
-  AInfinityHom.reducedTransformationCochains.taylor_smul r T.1
+  AInfinityHom.reducedTransformationCochains.taylor_smul r T.val
 
 /-- The suspended Taylor map of a reduced natural transformation is word-path-compatible. -/
 theorem isWordPathCompatible_taylor (T : ℱ.reducedTransformationCochains hobj p) :
     IsWordPathCompatible (InducedQuiver.mk (F := ℱ.obj)) (taylor T) :=
-  T.2
+  T.property
 
 /-- The suspended Taylor map of a degree-`p` reduced natural transformation has suspended degree
 `p`. -/
 theorem isHomogeneous_taylor (T : ℱ.reducedTransformationCochains hobj p) :
     LinearMap.IsHomogeneous (taylor T) (gradedPiece (ℬ.grading.shift 1))
       ((𝒞.induced ℱ.obj).grading.shift 1).piece p :=
-  AInfinityHom.reducedTransformationCochains.isHomogeneous_taylor T.1
+  AInfinityHom.reducedTransformationCochains.isHomogeneous_taylor T.val
 
 /-- Reduced natural transformations of a fixed degree are determined by their Taylor components. -/
 @[ext]
@@ -847,7 +851,8 @@ theorem coe_reducedTransformationDifferential {ℱ 𝒢 : AInfinityFunctor ℬ �
     (hobj : ℱ.obj = 𝒢.obj) (p : ℤ) (T : ℱ.reducedTransformationCochains hobj p) :
     (ℱ.reducedTransformationDifferential hobj p T :
         AInfinityHom.reducedTransformationCochains ℱ.toAInfinityHom (ℱ.toTargetHom hobj) (p + 1)) =
-      AInfinityHom.reducedTransformationDifferential ℱ.toAInfinityHom (ℱ.toTargetHom hobj) p T.1 :=
+      AInfinityHom.reducedTransformationDifferential ℱ.toAInfinityHom
+        (ℱ.toTargetHom hobj) p T.val :=
   (rfl)
 
 /-- The differential on path-compatible reduced natural transformations squares to zero. -/
@@ -858,7 +863,7 @@ theorem reducedTransformationDifferential_reducedTransformationDifferential
     ℱ.reducedTransformationDifferential hobj (p + 1)
       (ℱ.reducedTransformationDifferential hobj p T) = 0 := by
   apply Subtype.ext
-  exact AInfinityHom.reducedTransformationDifferential_reducedTransformationDifferential p T.1
+  exact AInfinityHom.reducedTransformationDifferential_reducedTransformationDifferential p T.val
 
 /-- Operator form of `δ ∘ δ = 0` on path-compatible reduced natural transformations. -/
 theorem reducedTransformationDifferential_comp_reducedTransformationDifferential
@@ -914,7 +919,7 @@ underlying total-algebra reduced transformation cochain. -/
 @[simp, grind =]
 theorem reducedTransformationComplexInclusion_f_apply {ℱ 𝒢 : AInfinityFunctor ℬ 𝒞}
     (hobj : ℱ.obj = 𝒢.obj) (p : ℤ) (T : ℱ.reducedTransformationCochains hobj p) :
-    ((ℱ.reducedTransformationComplexInclusion hobj).f p).hom T = T.1 :=
+    ((ℱ.reducedTransformationComplexInclusion hobj).f p).hom T = T.val :=
   (rfl)
 
 /-- The inclusion of path-compatible reduced natural transformations into total-algebra reduced

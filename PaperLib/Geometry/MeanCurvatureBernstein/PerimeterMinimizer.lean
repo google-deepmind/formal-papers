@@ -11,7 +11,8 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Coarea
 import TauCeti.Analysis.BoundedVariation.Compactness
-import TauCeti.Analysis.BoundedVariation.CutByBall
+import TauCeti.Analysis.BoundedVariation.CutByBall.Basic
+import TauCeti.Analysis.BoundedVariation.CutByBall.Hausdorff
 import TauCeti.Analysis.BoundedVariation.Dilation
 import TauCeti.Analysis.BoundedVariation.Isometry
 import TauCeti.Analysis.BoundedVariation.LowerDensityEstimates
@@ -601,7 +602,8 @@ theorem IsPerimeterMinimizerOn.preimage_lie {E' : Type*} [NormedAddCommGroup E']
         (hK.image e.continuous) (image_subset_iff.mpr hKΩ)
       refine ⟨⟨e ⁻¹' (U : Set E), U.isOpen.preimage e.continuous⟩,
         fun x hx ↦ hKU ⟨x, hx, rfl⟩, ?_⟩
-      rw [← perimeter_def, LinearIsometryEquiv.perimeter_preimage e he (Ω := U) (fun _ hx ↦ hx)
+      rw [← perimeter_def, LinearIsometryEquiv.perimeter_preimage e he
+        e.symm.continuous.measurable (Ω := U) (fun _ hx ↦ hx)
         (fun y hy ↦ by change e (e.symm y) ∈ U; simpa using hy)]
       rwa [← perimeter_def] at hUfin
   refine ⟨hloc, fun t K ht hK hKΩ hdiff V hKV hVΩ ↦ ?_⟩
@@ -628,13 +630,14 @@ theorem IsPerimeterMinimizerOn.preimage_lie {E' : Type*} [NormedAddCommGroup E']
   have hV_eq : V = ⟨e ⁻¹' (Ve : Set E), Ve.isOpen.preimage e.continuous⟩ := by
     ext x; simp [Ve]
   have hs_eq : perimeter volume V (e ⁻¹' s) = perimeter volume Ve s := by
-    rw [hV_eq]; exact LinearIsometryEquiv.perimeter_preimage e he (Ω := Ve) (fun _ hx ↦ hx)
-      (fun y hy ↦ by change e (e.symm y) ∈ Ve; simpa using hy)
+    rw [hV_eq]
+    exact LinearIsometryEquiv.perimeter_preimage e he e.symm.continuous.measurable (Ω := Ve)
+      (fun _ hx ↦ hx) (fun y hy ↦ by change e (e.symm y) ∈ Ve; simpa using hy)
   have ht_eq : perimeter volume V t = perimeter volume Ve te := by
     have hts : t = e ⁻¹' te := by ext x; simp [te]
     rw [hts, hV_eq]
-    exact LinearIsometryEquiv.perimeter_preimage e he (Ω := Ve) (fun _ hx ↦ hx)
-      (fun y hy ↦ by change e (e.symm y) ∈ Ve; simpa using hy)
+    exact LinearIsometryEquiv.perimeter_preimage e he e.symm.continuous.measurable (Ω := Ve)
+      (fun _ hx ↦ hx) (fun y hy ↦ by change e (e.symm y) ∈ Ve; simpa using hy)
   rw [hs_eq, ht_eq]
   exact hs.perimeter_le hte hKe hKeΩ hdiff' hKeVe hVeΩ
 
@@ -673,7 +676,7 @@ theorem HasLocallyFinitePerimeterOn.perimeter_ball_add_sdiff_le {Ω V : Opens E}
     intro x hx1 hx2
     exact hx2.2 (ball_subset_closedBall hx1)
   have hmeas : MeasurableSet (((↑) : Ω → E) ⁻¹' ((V : Set E) \ closedBall x₀ r)) :=
-    (V.isOpen.sdiff isClosed_closedBall).measurableSet.preimage continuous_subtype_val.measurable
+    (V.isOpen.sdiff isClosed_closedBall).measurableSet.preimage continuous_subtypeVal.measurable
   simp only [Opens.coe_mk]
   rw [← measure_union hdisj hmeas]
   exact measure_mono (union_subset (preimage_mono hBV) (preimage_mono sdiff_subset))

@@ -41,6 +41,11 @@ problem (under standard Lean axioms):
   `PaperLib.PDE.isOnePhaseStefanSolution_general_unique`,
   `PaperLib.PDE.exists_unique_isOnePhaseStefanSolution`.
 
+## References
+
+* Shumon Koga, Cenk Demir, Miroslav Krstic, *Event-Triggered Safe Stabilizing Boundary Control
+  for the Stefan PDE System with Actuator Dynamics*, arXiv:2210.01454 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -924,7 +929,7 @@ private theorem contDiffOn_one_of_hasDerivWithinAt_Icc {f g : ℝ → ℝ} {b : 
   refine ⟨by simp, fun x ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (g x), ?_,
     fun x hx ↦ (hd x hx).hasFDerivWithinAt⟩
   rw [show ((0 : ℕ) : ℕ∞ω) = 0 from rfl, contDiffOn_zero]
-  exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp_continuousOn hg
+  exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp_continuousOn hg
 
 private theorem exists_c1_majorant_init {s₀ G : ℝ} {u₀ : ℝ → ℝ}
     (hs₀ : 0 < s₀) (hu₀ : ContDiffOn ℝ 1 u₀ (Set.Icc 0 s₀))

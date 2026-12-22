@@ -61,6 +61,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1007/978-3-540-72234-2, Zbl 1165.47047.
 - R. P. Agarwal, M. Meehan, and D. O'Regan, *Fixed Point Theory and Applications* (2001),
   Cambridge University Press, ISBN 9780521802505, doi:10.1017/cbo9780511543005.
+* Nourredine Houari, Faouzi Haddouchi, *Solvability of a sixth-order boundary value problem with
+  multi-point and multi-term integral boundary conditions*, arXiv:2311.02755 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -25,7 +25,7 @@ and unconditional sublevel-volume linearity $V(c) = C c$ from virial modulation 
   `isSmoothCompactSupportSteadyEulerFlow_indicator_modulated`,
   `isGeneralizedBeltramiOn_modulated_of_injOn`, `isGeneralizedBeltramiOn_modulated_global`
 * `spatialConvection_eq_directionalConvection`, `vecCurl_smul_fun`,
-  `gradient_bernoulliFunction_eq_crossProduct3D`,
+  `gradient_bernoulliFunction_eq_euclideanCrossProduct`,
   `isPressureOrthogonal_and_vorticity_orthogonal_of_bernoulli_comp`
 * `virialField`, `pointwiseDiv_virialField`, `integral_pointwiseDiv_eq_zero`,
   `integral_norm_sq_add_three_mul_pressure_eq_zero`
@@ -595,7 +595,7 @@ theorem spatialConvection_eq_directionalConvection {u v : Vec3 → Vec3} {x : Ve
 $\nabla \times (f u)(x) = f(x) (\nabla \times u)(x) + \nabla f(x) \times u(x)$. -/
 theorem vecCurl_smul_fun {f : Vec3 → ℝ} {u : Vec3 → Vec3} {x : Vec3}
     (hf : DifferentiableAt ℝ f x) (hu : DifferentiableAt ℝ u x) :
-    vecCurl (fun y ↦ f y • u y) x = f x • vecCurl u x + crossProduct3D (∇ f x) (u x) := by
+    vecCurl (fun y ↦ f y • u y) x = f x • vecCurl u x + euclideanCrossProduct (∇ f x) (u x) := by
   have hmul : ∀ k i : Fin 3, fderiv ℝ (fun y ↦ f y * u y k) x (single i 1) =
       f x * fderiv ℝ (fun y ↦ u y k) x (single i 1) + ∇ f x i * u x k := fun k i ↦ by
     have huk : DifferentiableAt ℝ (fun y ↦ u y k) x :=
@@ -606,14 +606,14 @@ theorem vecCurl_smul_fun {f : Vec3 → ℝ} {u : Vec3 → Vec3} {x : Vec3}
   ext m; simp only [vecCurl_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
   rw [hmul (curlIndexPair m).2 (curlIndexPair m).1, hmul (curlIndexPair m).1 (curlIndexPair m).2]
   fin_cases m <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, curlIndexPair_zero,
-    curlIndexPair_one, curlIndexPair_two, crossProduct3D_apply_zero, crossProduct3D_apply_one,
-    crossProduct3D_apply_two] <;> ring
+    curlIndexPair_one, curlIndexPair_two, euclideanCrossProduct_apply_zero,
+    euclideanCrossProduct_apply_one, euclideanCrossProduct_apply_two] <;> ring
 
 /-- **Bernoulli gradient equals Lamb vector.** For a steady 3D Euler flow on an open set $\Omega$,
 $\nabla B(x) = u(x) \times (\nabla \times u)(x)$. -/
-theorem gradient_bernoulliFunction_eq_crossProduct3D {Ω : Set Vec3} (hΩ : IsOpen Ω)
+theorem gradient_bernoulliFunction_eq_euclideanCrossProduct {Ω : Set Vec3} (hΩ : IsOpen Ω)
     {u : Vec3 → Vec3} {p : Vec3 → ℝ} (heuler : IsSteadyEulerFlowOn Ω u p) {x : Vec3} (hx : x ∈ Ω) :
-    ∇ (bernoulliFunction u p) x = crossProduct3D (u x) (vecCurl u x) := by
+    ∇ (bernoulliFunction u p) x = euclideanCrossProduct (u x) (vecCurl u x) := by
   have hu : DifferentiableAt ℝ u x := heuler.differentiableOn_vel.differentiableAt (hΩ.mem_nhds hx)
   have hp : DifferentiableAt ℝ p x :=
     heuler.differentiableOn_pressure.differentiableAt (hΩ.mem_nhds hx)
@@ -635,13 +635,15 @@ theorem gradient_bernoulliFunction_eq_crossProduct3D {Ω : Set Vec3} (hΩ : IsOp
 theorem inner_vel_gradient_bernoulliFunction_eq_zero {Ω : Set Vec3} (hΩ : IsOpen Ω)
     {u : Vec3 → Vec3} {p : Vec3 → ℝ} (heuler : IsSteadyEulerFlowOn Ω u p) {x : Vec3} (hx : x ∈ Ω) :
     ⟪u x, ∇ (bernoulliFunction u p) x⟫_ℝ = 0 := by
-  rw [gradient_bernoulliFunction_eq_crossProduct3D hΩ heuler hx, inner_crossProduct3D_left]
+  rw [gradient_bernoulliFunction_eq_euclideanCrossProduct hΩ heuler hx,
+    inner_self_euclideanCrossProduct]
 
 /-- Vortex lines of a steady 3D Euler flow are orthogonal to $\nabla B$. -/
 theorem inner_vecCurl_gradient_bernoulliFunction_eq_zero {Ω : Set Vec3} (hΩ : IsOpen Ω)
     {u : Vec3 → Vec3} {p : Vec3 → ℝ} (heuler : IsSteadyEulerFlowOn Ω u p) {x : Vec3} (hx : x ∈ Ω) :
     ⟪vecCurl u x, ∇ (bernoulliFunction u p) x⟫_ℝ = 0 := by
-  rw [gradient_bernoulliFunction_eq_crossProduct3D hΩ heuler hx, inner_crossProduct3D_right]
+  rw [gradient_bernoulliFunction_eq_euclideanCrossProduct hΩ heuler hx,
+    inner_euclideanCrossProduct_self]
 
 /-- **Arnold Isobaric Tangency Theorem.** If a steady 3D Euler flow $(u, p)$ satisfies
 $B = \Phi \circ p$ near $x \in \Omega$ with $\Phi'(p(x)) = c \ne 0$, then both $u(x)$ and
@@ -665,18 +667,17 @@ theorem inner_vecCurl_modulatedVelocity_gradient_pressure_eq_zero {w : ℝ → �
     {p : Vec3 → ℝ} {x : Vec3} (hu : DifferentiableAt ℝ u x) (hp : DifferentiableAt ℝ p x)
     (hw : DifferentiableAt ℝ w (p x)) (hcurl : ⟪vecCurl u x, ∇ p x⟫_ℝ = 0) :
     ⟪vecCurl (modulatedVelocity w p u) x, ∇ p x⟫_ℝ = 0 := by
-  have hcross_smul : crossProduct3D (deriv w (p x) • ∇ p x) (u x) =
-      deriv w (p x) • crossProduct3D (∇ p x) (u x) := by
-    ext m; fin_cases m <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, PiLp.smul_apply,
-      smul_eq_mul, crossProduct3D_apply_zero, crossProduct3D_apply_one,
-      crossProduct3D_apply_two] <;> ring
+  have hcross_smul : euclideanCrossProduct (deriv w (p x) • ∇ p x) (u x) =
+      deriv w (p x) • euclideanCrossProduct (∇ p x) (u x) := by
+    rw [map_smul, LinearMap.smul_apply]
   have hwp : DifferentiableAt ℝ (fun y ↦ w (p y)) x := hw.comp x hp
   have hgrad_wp : ∇ (fun y ↦ w (p y)) x = deriv w (p x) • ∇ p x :=
     (hw.hasDerivAt.comp_hasGradientAt hp.hasGradientAt).gradient
   rw [show modulatedVelocity w p u = fun y ↦ w (p y) • u y from rfl,
     vecCurl_smul_fun hwp hu, hgrad_wp, hcross_smul, inner_add_left,
     real_inner_smul_left, real_inner_smul_left, hcurl, mul_zero, zero_add,
-    real_inner_comm (∇ p x) (crossProduct3D (∇ p x) (u x)), inner_crossProduct3D_left, mul_zero]
+    real_inner_comm (∇ p x) (euclideanCrossProduct (∇ p x) (u x)),
+    inner_self_euclideanCrossProduct, mul_zero]
 
 /-- Pressure modulation preserves isobaric tangency of vortex lines with respect to
 $\nabla (P \circ p)$. -/

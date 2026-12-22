@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Complex.HarmonicBloch.Defs
 
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Basic
@@ -55,6 +56,11 @@ the unit disc, and boundedness of composition operators $C_\varphi$ for $\alpha 
   `Complex.rpow_mul_norm_deriv_comp_le_of_one_le`,
   `Complex.HarmonicBlochSpace.compCLMOfOneLe`:
   Schwarz–Pick weight distortion bounds and bounded composition operators for $\alpha \ge 1$.
+
+## References
+
+* Y. Estaremi, S. Esmaeili, A. Ebadian, *Essential norm of composition operators Harmonic Bloch
+  spaces*, arXiv:2202.04326 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1157,9 +1163,9 @@ instance instCompleteSpace : CompleteSpace (HarmonicBlochSpace α) := by
       rw [sub_apply] at hdist; linarith
     have : Nonempty (ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self one_pos⟩⟩
     have hsup := ciSup_le fun z : ball (0 : ℂ) 1 ↦ show (1 - ‖(z : ℂ)‖ ^ 2) ^ α *
-        (‖planarWirtingerDeriv g z.1 - planarWirtingerDeriv (u m) z.1‖ +
-          ‖planarWirtingerDerivBar g z.1 - planarWirtingerDerivBar (u m) z.1‖) ≤
-        ε / 2 - ‖g 0 - u m 0‖ by linarith [hpt_b z.1 z.2]
+        (‖planarWirtingerDeriv g z.val - planarWirtingerDeriv (u m) z.val‖ +
+          ‖planarWirtingerDerivBar g z.val - planarWirtingerDerivBar (u m) z.val‖) ≤
+        ε / 2 - ‖g 0 - u m 0‖ by linarith [hpt_b z.val z.property]
     exact ⟨by linarith, fun z hz ↦ by linarith [hpt_b z hz]⟩
   obtain ⟨N₀, hN₀⟩ := htail 1 one_pos
   have hg_bd : SatisfiesHarmonicBlochBound α g := ⟨1 + (u N₀).seminorm, fun z hz ↦ by
@@ -1182,14 +1188,15 @@ instance instCompleteSpace : CompleteSpace (HarmonicBlochSpace α) := by
   refine ⟨N, fun n hn ↦ ?_⟩
   rw [dist_comm, dist_eq_norm, norm_eq_norm_zero_add_seminorm, sub_apply]
   have hsem_eq : (f - u n).seminorm = ⨆ z : ball (0 : ℂ) 1, (1 - ‖(z : ℂ)‖ ^ 2) ^ α *
-      (‖planarWirtingerDeriv g z.1 - planarWirtingerDeriv (u n) z.1‖ +
-        ‖planarWirtingerDerivBar g z.1 - planarWirtingerDerivBar (u n) z.1‖) := by
+      (‖planarWirtingerDeriv g z.val - planarWirtingerDeriv (u n) z.val‖ +
+        ‖planarWirtingerDerivBar g z.val - planarWirtingerDerivBar (u n) z.val‖) := by
     simp only [seminorm_def]; congr 1; ext z
     have hcoe : (⇑(f - u n) : ℂ → ℂ) = fun w ↦ f w - u n w := rfl
     rw [harmonicBlochWeight_apply, hcoe,
-      planarWirtingerDeriv_fun_sub (f.differentiableAt_real z.2) ((u n).differentiableAt_real z.2),
-      planarWirtingerDerivBar_fun_sub (f.differentiableAt_real z.2)
-        ((u n).differentiableAt_real z.2)]
+      planarWirtingerDeriv_fun_sub (f.differentiableAt_real z.property)
+          ((u n).differentiableAt_real z.property),
+      planarWirtingerDerivBar_fun_sub (f.differentiableAt_real z.property)
+        ((u n).differentiableAt_real z.property)]
     rfl
   rw [hsem_eq]
   exact ((hN n hn).1).trans_lt (half_lt_self hε)

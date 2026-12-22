@@ -74,6 +74,9 @@ the eleven associated starlike subclasses.
 * Priyanka Goel and S. Sivaprasad Kumar, *Certain Class of Starlike Functions Associated with
   Modified Sigmoid Function*, Bulletin of the Malaysian Mathematical Sciences Society 43(1) (2019),
   957–991, `doi:10.1007/s40840-019-00784-y`.
+* Swati Anand, Naveen Kumar Jain, Sushil Kumar, *Generalized radius problems for quotient
+  functions having fixed second coefficient*, arXiv:2203.08683 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

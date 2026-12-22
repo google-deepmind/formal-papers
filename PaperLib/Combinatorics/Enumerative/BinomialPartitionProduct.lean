@@ -48,6 +48,11 @@ complete normed fields under polynomial weight growth `Combinatorics.HasPolyWeig
   `Combinatorics.tsum_eq_tprod_pnat_of_hasProd_int`, `Combinatorics.tsum_eq_tprod_of_hasProd_int`,
   `Combinatorics.binomialPartitionSum_const_zero`, `Combinatorics.binomialPartitionSum_const_one`,
   `Combinatorics.exists_mem_boundedMultiplicityTuples_and_not`.
+
+## References
+
+* Sabi Biswas, Nipen Saikia, *Some restricted partition functions in terms of 2-adic valuation*,
+  arXiv:2410.20064 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,22 +66,22 @@ namespace Nat.Partition
 $\sum_{k=0}^{n-1} (k + 1) t_k = n$, where $t_k$ is the multiplicity of part $k + 1$. -/
 @[expose]
 def multiplicityTuples (n : ℕ) : Finset (Fin n → ℕ) :=
-  (Fintype.piFinset fun _ : Fin n ↦ Finset.Iic n).filter fun t ↦ ∑ k : Fin n, (k.1 + 1) * t k = n
+  (Fintype.piFinset fun _ : Fin n ↦ Finset.Iic n).filter fun t ↦ ∑ k : Fin n, (k.val + 1) * t k = n
 
 /-- Definitional unfolding of `Nat.Partition.multiplicityTuples`. -/
 theorem multiplicityTuples_def (n : ℕ) :
     multiplicityTuples n = (Fintype.piFinset fun _ : Fin n ↦ Finset.Iic n).filter
-      fun t ↦ ∑ k : Fin n, (k.1 + 1) * t k = n := rfl
+      fun t ↦ ∑ k : Fin n, (k.val + 1) * t k = n := rfl
 
 /-- Membership in `multiplicityTuples n` is equivalent to $\sum_{k=0}^{n-1} (k + 1) t_k = n$. -/
 @[simp, grind =]
 theorem mem_multiplicityTuples {n : ℕ} {t : Fin n → ℕ} :
-    t ∈ multiplicityTuples n ↔ ∑ k : Fin n, (k.1 + 1) * t k = n := by
+    t ∈ multiplicityTuples n ↔ ∑ k : Fin n, (k.val + 1) * t k = n := by
   rw [multiplicityTuples_def, Finset.mem_filter, Fintype.mem_piFinset]
   refine ⟨And.right, fun h ↦ ⟨fun k ↦ Finset.mem_Iic.mpr ?_, h⟩⟩
-  calc t k ≤ (k.1 + 1) * t k := Nat.le_mul_of_pos_left (t k) (Nat.succ_pos k.1)
-    _ ≤ ∑ j : Fin n, (j.1 + 1) * t j :=
-        Finset.single_le_sum (f := fun j : Fin n ↦ (j.1 + 1) * t j)
+  calc t k ≤ (k.val + 1) * t k := Nat.le_mul_of_pos_left (t k) (Nat.succ_pos k.val)
+    _ ≤ ∑ j : Fin n, (j.val + 1) * t j :=
+        Finset.single_le_sum (f := fun j : Fin n ↦ (j.val + 1) * t j)
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k)
     _ = n := h
 
@@ -84,21 +89,21 @@ theorem mem_multiplicityTuples {n : ℕ} {t : Fin n → ℕ} :
 $\sum_{k=0}^{n-1} (k + 1) t_k = n$ and $t_k \le v(k + 1)$ for every $k$. -/
 @[expose]
 def boundedMultiplicityTuples (v : ℕ → ℕ) (n : ℕ) : Finset (Fin n → ℕ) :=
-  (Fintype.piFinset fun k : Fin n ↦ Finset.Iic (v (k.1 + 1))).filter
-    fun t ↦ ∑ k : Fin n, (k.1 + 1) * t k = n
+  (Fintype.piFinset fun k : Fin n ↦ Finset.Iic (v (k.val + 1))).filter
+    fun t ↦ ∑ k : Fin n, (k.val + 1) * t k = n
 
 /-- Definitional unfolding of `Nat.Partition.boundedMultiplicityTuples`. -/
 theorem boundedMultiplicityTuples_def (v : ℕ → ℕ) (n : ℕ) :
     boundedMultiplicityTuples v n =
-      (Fintype.piFinset fun k : Fin n ↦ Finset.Iic (v (k.1 + 1))).filter
-        fun t ↦ ∑ k : Fin n, (k.1 + 1) * t k = n := rfl
+      (Fintype.piFinset fun k : Fin n ↦ Finset.Iic (v (k.val + 1))).filter
+        fun t ↦ ∑ k : Fin n, (k.val + 1) * t k = n := rfl
 
 /-- Membership in `boundedMultiplicityTuples v n` is equivalent to
 $\sum_{k=0}^{n-1} (k + 1) t_k = n$ together with $t_k \le v(k + 1)$ for all $k$. -/
 @[simp, grind =]
 theorem mem_boundedMultiplicityTuples {v : ℕ → ℕ} {n : ℕ} {t : Fin n → ℕ} :
     t ∈ boundedMultiplicityTuples v n ↔
-      (∑ k : Fin n, (k.1 + 1) * t k = n) ∧ ∀ k : Fin n, t k ≤ v (k.1 + 1) := by
+      (∑ k : Fin n, (k.val + 1) * t k = n) ∧ ∀ k : Fin n, t k ≤ v (k.val + 1) := by
   simp only [boundedMultiplicityTuples_def, Finset.mem_filter, Fintype.mem_piFinset,
     Finset.mem_Iic, and_comm]
 
@@ -124,7 +129,7 @@ private theorem card_finset_sum {α β : Type*} (s : Finset α) (f : α → Mult
   | cons a s _ ih => rw [Finset.sum_cons, Finset.sum_cons, Multiset.card_add, ih]
 
 private theorem parts_eq_sum_replicate_count {n : ℕ} (p : Nat.Partition n) :
-    p.parts = ∑ k : Fin n, Multiset.replicate (p.parts.count (k.1 + 1)) (k.1 + 1) := by
+    p.parts = ∑ k : Fin n, Multiset.replicate (p.parts.count (k.val + 1)) (k.val + 1) := by
   refine Multiset.ext.mpr fun m ↦ ?_; rw [count_finset_sum]
   rcases eq_or_ne m 0 with rfl | hm0
   · rw [Nat.Partition.count_parts_zero]; symm
@@ -132,7 +137,7 @@ private theorem parts_eq_sum_replicate_count {n : ℕ} (p : Nat.Partition n) :
   · by_cases hmn : m ≤ n
     · let k₀ : Fin n := ⟨m - 1, by omega⟩
       rw [Finset.sum_eq_single k₀]
-      · rw [show k₀.1 + 1 = m from Nat.sub_add_cancel (Nat.pos_of_ne_zero hm0),
+      · rw [show k₀.val + 1 = m from Nat.sub_add_cancel (Nat.pos_of_ne_zero hm0),
           Multiset.count_replicate_self]
       · intro k _ hne; rw [Multiset.count_replicate, ite_eq_right]
         intro heq; exact hne (Fin.ext (by dsimp [k₀]; omega))
@@ -146,16 +151,16 @@ private theorem parts_eq_sum_replicate_count {n : ℕ} (p : Nat.Partition n) :
 $k \mapsto \mathrm{count}_{k+1}(p)$ and reconstructing $\sum_{k=0}^{n-1} (k + 1)^{t_k}$. -/
 def partitionMultiplicityEquiv (n : ℕ) :
     Nat.Partition n ≃ {t : Fin n → ℕ // t ∈ multiplicityTuples n} where
-  toFun p := ⟨fun k ↦ p.parts.count (k.1 + 1), mem_multiplicityTuples.mpr <| by
+  toFun p := ⟨fun k ↦ p.parts.count (k.val + 1), mem_multiplicityTuples.mpr <| by
     have h := congrArg Multiset.sum (parts_eq_sum_replicate_count p)
     rw [p.parts_sum, sum_finset_sum] at h
     refine Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) h.symm
     rw [Multiset.sum_replicate, smul_eq_mul, mul_comm]⟩
-  invFun t := ⟨∑ k : Fin n, Multiset.replicate (t.1 k) (k.1 + 1),
+  invFun t := ⟨∑ k : Fin n, Multiset.replicate (t.val k) (k.val + 1),
     fun {a} ha ↦ by
       rcases eq_or_ne a 0 with rfl | ha0
       · exfalso
-        have hcnt : 0 < (∑ k : Fin n, Multiset.replicate (t.1 k) (k.1 + 1)).count 0 :=
+        have hcnt : 0 < (∑ k : Fin n, Multiset.replicate (t.val k) (k.val + 1)).count 0 :=
           Multiset.count_pos.mpr ha
         rw [count_finset_sum, Finset.sum_eq_zero fun k _ ↦ by
           simp [Multiset.count_replicate]] at hcnt
@@ -163,7 +168,7 @@ def partitionMultiplicityEquiv (n : ℕ) :
       · exact Nat.pos_of_ne_zero ha0,
     by
       rw [sum_finset_sum]
-      refine Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) (mem_multiplicityTuples.mp t.2)
+      refine Eq.trans (Finset.sum_congr rfl fun k _ ↦ ?_) (mem_multiplicityTuples.mp t.property)
       rw [Multiset.sum_replicate, smul_eq_mul, mul_comm]⟩
   left_inv p := by exact Nat.Partition.ext (parts_eq_sum_replicate_count p).symm
   right_inv t := by
@@ -177,7 +182,7 @@ def partitionMultiplicityEquiv (n : ℕ) :
 /-- Evaluating `partitionMultiplicityEquiv` at index $k$ yields the multiplicity of $k + 1$. -/
 @[simp, grind =]
 theorem partitionMultiplicityEquiv_apply (n : ℕ) (p : Nat.Partition n) (k : Fin n) :
-    (partitionMultiplicityEquiv n p).1 k = p.parts.count (k.1 + 1) := by
+    (partitionMultiplicityEquiv n p).val k = p.parts.count (k.val + 1) := by
   unfold partitionMultiplicityEquiv; rfl
 
 /-- Parts of `(partitionMultiplicityEquiv n).symm t` as a sum of replicated parts. -/
@@ -185,18 +190,18 @@ theorem partitionMultiplicityEquiv_apply (n : ℕ) (p : Nat.Partition n) (k : Fi
 theorem partitionMultiplicityEquiv_symm_apply_parts (n : ℕ)
     (t : {t : Fin n → ℕ // t ∈ multiplicityTuples n}) :
     ((partitionMultiplicityEquiv n).symm t).parts =
-      ∑ k : Fin n, Multiset.replicate (t.1 k) (k.1 + 1) := by
+      ∑ k : Fin n, Multiset.replicate (t.val k) (k.val + 1) := by
   unfold partitionMultiplicityEquiv; rfl
 
 /-- Count of $k + 1$ in `(partitionMultiplicityEquiv n).symm t`. -/
 theorem count_partitionMultiplicityEquiv_symm (n : ℕ)
     (t : {t : Fin n → ℕ // t ∈ multiplicityTuples n}) (k : Fin n) :
-    ((partitionMultiplicityEquiv n).symm t).parts.count (k.1 + 1) = t.1 k :=
+    ((partitionMultiplicityEquiv n).symm t).parts.count (k.val + 1) = t.val k :=
   congrFun (congrArg Subtype.val ((partitionMultiplicityEquiv n).right_inv t)) k
 
 /-- Part-count identity $\sum_{k=1}^n t_k = |\lambda|$ for a partition $\lambda$ of $n$. -/
 theorem sum_partitionMultiplicityEquiv {n : ℕ} (p : Nat.Partition n) :
-    ∑ k : Fin n, (partitionMultiplicityEquiv n p).1 k = p.parts.card := by
+    ∑ k : Fin n, (partitionMultiplicityEquiv n p).val k = p.parts.card := by
   have h := congrArg Multiset.card (parts_eq_sum_replicate_count p)
   rw [card_finset_sum] at h
   exact Eq.trans (Finset.sum_congr rfl fun k _ ↦ (Multiset.card_replicate _ _).symm) h.symm
@@ -209,13 +214,13 @@ namespace Combinatorics
 $\sum_{t_1 + 2 t_2 + \dots + n t_n = n,\, t_k \le v(k)} \prod_{k=1}^n \binom{v(k)}{t_k}$. -/
 @[expose]
 def binomialPartitionSum (v : ℕ → ℕ) (n : ℕ) : ℕ :=
-  ∑ t ∈ Nat.Partition.boundedMultiplicityTuples v n, ∏ k : Fin n, (v (k.1 + 1)).choose (t k)
+  ∑ t ∈ Nat.Partition.boundedMultiplicityTuples v n, ∏ k : Fin n, (v (k.val + 1)).choose (t k)
 
 /-- Definitional unfolding of `Combinatorics.binomialPartitionSum`. -/
 theorem binomialPartitionSum_def (v : ℕ → ℕ) (n : ℕ) :
     binomialPartitionSum v n =
       ∑ t ∈ Nat.Partition.boundedMultiplicityTuples v n,
-        ∏ k : Fin n, (v (k.1 + 1)).choose (t k) := rfl
+        ∏ k : Fin n, (v (k.val + 1)).choose (t k) := rfl
 
 /-- Base case: `binomialPartitionSum v 0 = 1` for every weight sequence $v$. -/
 @[simp]
@@ -228,7 +233,7 @@ theorem binomialPartitionSum_zero (v : ℕ → ℕ) : binomialPartitionSum v 0 =
 whenever $t_k > v(k)$. -/
 theorem binomialPartitionSum_eq_sum_multiplicityTuples (v : ℕ → ℕ) (n : ℕ) :
     binomialPartitionSum v n =
-      ∑ t ∈ Nat.Partition.multiplicityTuples n, ∏ k : Fin n, (v (k.1 + 1)).choose (t k) := by
+      ∑ t ∈ Nat.Partition.multiplicityTuples n, ∏ k : Fin n, (v (k.val + 1)).choose (t k) := by
   rw [binomialPartitionSum_def]
   refine Finset.sum_subset (Nat.Partition.boundedMultiplicityTuples_subset_multiplicityTuples v n)
     fun t ht hnot ↦ ?_
@@ -238,7 +243,7 @@ theorem binomialPartitionSum_eq_sum_multiplicityTuples (v : ℕ → ℕ) (n : �
   exact Finset.prod_eq_zero (Finset.mem_univ k) (Nat.choose_eq_zero_of_lt hk)
 
 private theorem prod_fin_eq_prod_Icc {M : Type*} [CommMonoid M] (n : ℕ) (g : ℕ → M) :
-    (∏ k : Fin n, g (k.1 + 1)) = ∏ k ∈ Finset.Icc 1 n, g k := by
+    (∏ k : Fin n, g (k.val + 1)) = ∏ k ∈ Finset.Icc 1 n, g k := by
   rw [Fin.prod_univ_eq_prod_range (fun k ↦ g (k + 1)) n]
   refine Finset.prod_nbij' (· + 1) (· - 1) ?_ ?_ ?_ ?_ ?_
   · intro a ha; simp only [Finset.mem_range, Finset.mem_Icc] at ha ⊢; omega
@@ -344,7 +349,7 @@ private theorem binomialPartitionSum_truncWeight_eq_zero_of_gt (v : ℕ → ℕ)
     (hn : truncMaxDeg v N < n) : binomialPartitionSum (truncWeight v N) n = 0 := by
   rw [binomialPartitionSum_def]; refine Finset.sum_eq_zero fun t ht ↦ ?_; exfalso
   obtain ⟨_, hbound⟩ := Nat.Partition.mem_boundedMultiplicityTuples.mp ht
-  have hle : ∑ k : Fin n, (k.1 + 1) * t k ≤ truncMaxDeg v N := by
+  have hle : ∑ k : Fin n, (k.val + 1) * t k ≤ truncMaxDeg v N := by
     have hsplit : ∀ k : ℕ, (if h : k < n then (k + 1) * t ⟨k, h⟩ else 0) ≤
         if k < N then (k + 1) * v (k + 1) else 0 := fun k ↦ by
       split_ifs with hkn hkN hkN
@@ -354,9 +359,9 @@ private theorem binomialPartitionSum_truncWeight_eq_zero_of_gt (v : ℕ → ℕ)
         rw [ite_eq_right (by omega : ¬ k + 1 ≤ N)] at htk; simp [Nat.le_zero.mp htk]
       · exact Nat.zero_le _
       · exact Nat.zero_le _
-    calc ∑ k : Fin n, (k.1 + 1) * t k
+    calc ∑ k : Fin n, (k.val + 1) * t k
         = ∑ k ∈ Finset.range n, if h : k < n then (k + 1) * t ⟨k, h⟩ else 0 := by
-            rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun k _ ↦ by simp [k.2]
+            rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun k _ ↦ by simp [k.isLt]
       _ ≤ ∑ k ∈ Finset.range (max n N), if h : k < n then (k + 1) * t ⟨k, h⟩ else 0 :=
             Finset.sum_le_sum_of_subset (Finset.range_mono (le_max_left n N))
       _ ≤ ∑ k ∈ Finset.range (max n N), if k < N then (k + 1) * v (k + 1) else 0 :=
@@ -476,7 +481,7 @@ private theorem summable_real_binomialPartitionSum_mul_pow {v : ℕ → ℕ}
     _ ≤ ∏ k ∈ Finset.range N, Real.exp ((v (k + 1) : ℝ) * r ^ (k + 1)) :=
         Finset.prod_le_prod₀ (fun _ _ ↦ pow_nonneg (by positivity) _) fun k _ ↦
           (pow_le_pow_left₀ (by positivity) (by rw [add_comm]; exact Real.add_one_le_exp _) _).trans
-            (Real.exp_nat_mul _ _).symm.le
+            (Real.exp_natCast_mul _ _).symm.le
     _ = Real.exp (∑ k ∈ Finset.range N, (v (k + 1) : ℝ) * r ^ (k + 1)) := (Real.exp_sum _ _).symm
     _ ≤ Real.exp (∑' k : ℕ, (v (k + 1) : ℝ) * r ^ (k + 1)) :=
         Real.exp_le_exp.mpr (hv_sum.sum_le_tsum (Finset.range N) fun _ _ ↦
@@ -588,7 +593,7 @@ theorem tsum_binomialPartitionSum_eq_tsum_multiplicityTuples {S : Type*} [CommSe
     [TopologicalSpace S] (v : ℕ → ℕ) (q : S) :
     (∑' n : ℕ, (binomialPartitionSum v n : S) * q ^ n) =
       ∑' n : ℕ, q ^ n *
-        ∑ t ∈ Nat.Partition.multiplicityTuples n, ∏ j : Fin n, ((v (j.1 + 1)).choose (t j) : S) :=
+        ∑ t ∈ Nat.Partition.multiplicityTuples n, ∏ j : Fin n, ((v (j.val + 1)).choose (t j) : S) :=
   tsum_congr fun n ↦ by
     rw [binomialPartitionSum_eq_sum_multiplicityTuples, Nat.cast_sum, mul_comm]
     exact congrArg (q ^ n * ·) (Finset.sum_congr rfl fun t _ ↦ Nat.cast_prod _ _)
@@ -657,7 +662,7 @@ theorem binomialPartitionSum_const_zero (n : ℕ) :
   · rw [ite_eq_right hn, binomialPartitionSum_def]
     refine Finset.sum_eq_zero fun t ht ↦ ?_; exfalso
     obtain ⟨_, hbound⟩ := Nat.Partition.mem_boundedMultiplicityTuples.mp ht
-    have hz : ∑ k : Fin n, (k.1 + 1) * t k = 0 :=
+    have hz : ∑ k : Fin n, (k.val + 1) * t k = 0 :=
       Finset.sum_eq_zero fun k _ ↦ by simp [Nat.le_zero.mp (hbound k)]
     omega
 
@@ -695,8 +700,8 @@ theorem exists_mem_boundedMultiplicityTuples_and_not :
       t₁ ∈ Nat.Partition.boundedMultiplicityTuples v n ∧
       t₂ ∈ Nat.Partition.multiplicityTuples n ∧
       t₂ ∉ Nat.Partition.boundedMultiplicityTuples v n := by
-  refine ⟨fun k ↦ k - 1, 2, fun i : Fin 2 ↦ if i.1 = 0 then 0 else 1,
-    fun i : Fin 2 ↦ if i.1 = 0 then 2 else 0, ?_, ?_, ?_⟩
+  refine ⟨fun k ↦ k - 1, 2, fun i : Fin 2 ↦ if i.val = 0 then 0 else 1,
+    fun i : Fin 2 ↦ if i.val = 0 then 2 else 0, ?_, ?_, ?_⟩
   · decide
   · decide
   · decide

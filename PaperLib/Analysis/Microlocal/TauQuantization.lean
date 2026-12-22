@@ -7,7 +7,8 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency
+import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
+import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Laplacian
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
@@ -38,6 +39,12 @@ reduction of compactly supported `S^m_{1,0}` symbols to uniform left Kohn–Nire
   `TauCeti.Symbol.quantizeSchwartzValue_ofTau`, `TauCeti.Symbol.quantizeSchwartzValue_ofWeyl`:
   uniform Kohn–Nirenberg left symbols of `Op_τ(a)` and `a^w(x, D)` and exact operator reduction on
   Schwartz space.
+
+## References
+
+* Abdelwaheb Ifa, Michel Rouleux, *The flux norm, Bohr-Sommerfeld Quantization Rules and the
+  scattering problem for h $Ψ$DO's on the real line*, arXiv:2407.18893 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -387,7 +394,7 @@ theorem tauQuantizeValue_inner_mul_inner [CompleteSpace V] (τ : ℝ) (v w : E) 
   rw [tauQuantizeValue_inner_mul_inner_eq_add]
   have hderiv : ∂_{v} (SchwartzMap.smulLeftCLM V (innerSL ℝ w) u) x =
       (⟪x, w⟫ : ℂ) • ∂_{v} u x + (⟪v, w⟫ : ℂ) • u x := by
-    rw [SchwartzMap.lineDerivOp_smulLeftCLM_clm (innerSL ℝ w) u v, add_apply, smul_apply,
+    rw [SchwartzMap.lineDerivOp_smulLeftCLM_clm u (innerSL ℝ w) v, add_apply, smul_apply,
       SchwartzMap.smulLeftCLM_apply_apply (innerSL ℝ w).hasTemperateGrowth, innerSL_apply_apply ℝ,
       innerSL_apply_apply ℝ, real_inner_comm w x, real_inner_comm w v, ← Complex.coe_smul,
       ← Complex.coe_smul]

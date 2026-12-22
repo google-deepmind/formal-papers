@@ -40,6 +40,11 @@ axioms:
   `HurwitzQuaternion.card_normShell_of_odd`, `HurwitzQuaternion.sum_odd_divisors_two_pow_mul`,
   `HurwitzQuaternion.card_normShell_eq_twenty_four_mul_sum_odd_divisors`: prime and composite
   Hurwitz norm-shell cardinality formulas.
+
+## References
+
+* Mircea Merca, *The two-block odd partition function*, arXiv:2609.33770 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

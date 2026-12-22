@@ -9,6 +9,7 @@ import TauCeti.Probability.Distributions.Beta.Basic
 import TauCeti.Probability.Distributions.Beta.Reflection
 import TauCeti.Probability.Distributions.Dirichlet.Density
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Sethuraman's Stick-Breaking Representation and Universal Existence of Dirichlet Processes
@@ -38,6 +39,12 @@ atomless base measures, and explicit positive and negative witnesses on `ℝ`.
   `ProbabilityTheory.ae_isProbabilityMeasure_and_pos_singleton_sethuramanMeasure`,
   `ProbabilityTheory.isDirichletProcess_canonical_restrict_Icc_volume`,
   `ProbabilityTheory.not_isProbabilityMeasure_sethuramanMeasure_zero`
+
+## References
+
+* Emanuele Dolera, Stefano Favaro, *The variance of the Pitman--Yor process:
+  Cifarelli--Regazzini-type identities and inversion formulas*, arXiv:2608.10215 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -345,7 +352,7 @@ private lemma sum_dirichletChartPDF_add_single {k : ℕ} [NeZero k] {a : Fin k �
         · subst hj
           have hrw : (∏ i : {i // i ≠ j}, x i ^ ((a i + if (i : Fin k) = j then 1 else 0) - 1)) =
               ∏ i : {i // i ≠ j}, x i ^ (a i - 1) :=
-            Finset.prod_congr rfl fun i _ ↦ by rw [ite_eq_right i.2, add_zero]
+            Finset.prod_congr rfl fun i _ ↦ by rw [ite_eq_right i.property, add_zero]
           rw [hrw, ite_eq_left rfl, ← dirichletChart_apply_self j x,
             show a j + 1 - 1 = 1 + (a j - 1) by ring, Real.rpow_add (hpos j), Real.rpow_one]; ring
         · let j' : {i // i ≠ i₀} := ⟨j, hj⟩
@@ -463,7 +470,7 @@ private lemma infinitePi_prod_infinitePi_map_zip {α β : Type*} [MeasurableSpac
   refine Measure.eq_infinitePi _ fun s t ht ↦ ?_
   change (((Measure.infinitePi μ).prod (Measure.infinitePi ν)).map zipMap) ((s : Set ℕ).pi t) = _
   rw [show (s : Set ℕ).pi t = s.restrict ⁻¹' (Set.univ.pi fun i : s ↦ t i) by ext; simp,
-    ← Measure.map_apply (Finset.measurable_restrict s) (.univ_pi fun i ↦ ht i),
+    ← Measure.map_apply (Finset.measurable_restrict s) (.univ_pi fun i ↦ ht i.val i.property),
     Measure.map_map (Finset.measurable_restrict s) hzip_meas,
     show s.restrict ∘ zipMap = (MeasurableEquiv.arrowProdEquivProdArrow α β s).symm ∘
       Prod.map s.restrict s.restrict from rfl,
@@ -474,27 +481,6 @@ private lemma infinitePi_prod_infinitePi_map_zip {α β : Type*} [MeasurableSpac
     (measurePreserving_arrowProdEquivProdArrow α β s
       (fun i : s ↦ μ i) (fun i : s ↦ ν i)).symm.map_eq, Measure.pi_pi]
   exact s.prod_coe_sort fun i ↦ (μ i).prod (ν i) (t i)
-
-private lemma infinitePi_map_zero_shift {γ : Type*} [MeasurableSpace γ] (ρ : Measure γ)
-    [IsProbabilityMeasure ρ] :
-    (Measure.infinitePi fun _ ↦ ρ).map (fun w : ℕ → γ ↦ (w 0, fun m : ℕ ↦ w (m + 1))) =
-      ρ.prod (Measure.infinitePi fun _ ↦ ρ) := by
-  have hdisj : Disjoint (Set.range fun _ : Unit ↦ (0 : ℕ)) (Set.range fun m : ℕ ↦ m + 1) := by
-    refine Set.disjoint_left.mpr ?_; rintro _ ⟨_, rfl⟩ ⟨m, hm⟩; exact Nat.succ_ne_zero m hm
-  have h1 := infinitePi_map_pair_comp (fun _ : ℕ ↦ ρ) (e := fun _ : Unit ↦ 0)
-    (g := fun m : ℕ ↦ m + 1) (fun _ _ h ↦ Nat.succ.inj h) hdisj
-  let pairMap : (ℕ → γ) → (Unit → γ) × (ℕ → γ) := fun w ↦ (fun _ ↦ w 0, fun m ↦ w (m + 1))
-  let evalFst : (Unit → γ) × (ℕ → γ) → γ × (ℕ → γ) := Prod.map (fun u : Unit → γ ↦ u ()) id
-  have hpair : Measurable pairMap := (Measurable.of_eval fun _ ↦ measurable_pi_apply 0).prodMk
-    (Measurable.of_eval fun m ↦ measurable_pi_apply (m + 1))
-  have heval : Measurable evalFst := (measurable_pi_apply ()).prodMap measurable_id
-  change (Measure.infinitePi fun _ : ℕ ↦ ρ).map (evalFst ∘ pairMap) = _
-  rw [← Measure.map_map heval hpair, h1,
-    ← Measure.map_prod_map _ _ (measurable_pi_apply ()) measurable_id, Measure.map_id,
-    Measure.map_map (measurable_pi_apply ()) (f := fun (x : ℕ → γ) (_ : Unit) ↦ x 0)
-      (Measurable.of_eval fun _ ↦ measurable_pi_apply 0)]
-  exact congrArg (fun ν : Measure γ ↦ ν.prod (Measure.infinitePi fun _ : ℕ ↦ ρ))
-    (Measure.infinitePi_map_eval _ 0)
 
 private lemma map_shift_prod {γ δ : Type*} [MeasurableSpace γ] [MeasurableSpace δ]
     (ρ : Measure γ) [IsProbabilityMeasure ρ] (μ : Measure δ) [IsProbabilityMeasure μ] :
@@ -507,7 +493,8 @@ private lemma map_shift_prod {γ δ : Type*} [MeasurableSpace γ] [MeasurableSpa
   change ((Measure.infinitePi fun _ : ℕ ↦ ρ).prod μ).map
     (MeasurableEquiv.prodAssoc ∘ Prod.map s0 id) = _
   rw [← Measure.map_map MeasurableEquiv.prodAssoc.measurable (hs0.prodMap measurable_id),
-    ← Measure.map_prod_map _ _ hs0 measurable_id, Measure.map_id, infinitePi_map_zero_shift,
+    ← Measure.map_prod_map _ _ hs0 measurable_id, Measure.map_id,
+    TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ (fun _ ↦ ρ),
     Measure.prodAssoc_prod]
 
 private def sethuramanStepZ {k : ℕ} (N : ℕ) (p : (ℕ → ℝ × Fin k) × EuclideanSpace ℝ (Fin k)) :

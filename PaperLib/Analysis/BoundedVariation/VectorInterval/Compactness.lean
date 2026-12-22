@@ -34,6 +34,12 @@ concrete non-vacuity and strict-vs-weak-$*$ separation witnesses on $(0, 1)$ and
 - `MeasureTheory.VectorIntervalBV.exists_jumpIndicator_operatorB_witness_Ioo`,
   `MeasureTheory.VectorIntervalBV.exists_tendstoWeakStarBV_not_tendstoStrictBV_Ioo`:
   non-vacuity and strict-vs-weak-$*$ separation witnesses on $(0, 1) \times \mathbb{R}^2$.
+
+## References
+
+* Philip Trautmann, Daniel Walter, *A fast Primal-Dual-Active-Jump method for minimization in
+  $\operatorname{BV}((0,T);\mathbb{R}^d)$*, arXiv:2106.00633 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -41,7 +47,7 @@ public section
 noncomputable section
 
 open Filter Set TopologicalSpace
-open scoped ENNReal NNReal Topology Distributions InnerProductSpace MeasureTheory.VectorIntervalBV
+open scoped ENNReal NNReal Topology Distributions InnerProductSpace
 
 namespace MeasureTheory.VectorIntervalBV
 

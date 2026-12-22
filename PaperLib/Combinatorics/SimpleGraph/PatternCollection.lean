@@ -39,6 +39,11 @@ It builds on `SimpleGraph.crossNeighbors` and `SimpleGraph.crossDegree` from
   `SimpleGraph.emptyFinThreeCollection`, `SimpleGraph.isPatternEmbedding_top_fin_three`,
   `SimpleGraph.not_isPatternEmbedding_bot_fin_three`, `SimpleGraph.isPatternPath_top_fin_three`,
   and `SimpleGraph.not_isPatternPath_repeated_fin_three`.
+
+## References
+
+* Candida Bowtell, Patrick Morris, Yanitsa Pehova, Katherine Staden, *Universality for
+  transversal Hamilton cycles*, arXiv:2310.04138 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +177,7 @@ lemma IsPatternEmbedding.comp {G : ι → SimpleGraph V} {J : SimpleGraph W} {K 
     {χ : J.edgeSet → ι} {f : W ↪ V} {g : U ↪ W}
     (hf : IsPatternEmbedding G J χ f)
     (hg : ∀ ⦃u v : U⦄, K.Adj u v → J.Adj (g u) (g v)) :
-    IsPatternEmbedding G K (fun e ↦ χ ⟨Sym2.map g e.1, by
+    IsPatternEmbedding G K (fun e ↦ χ ⟨Sym2.map g e.val, by
       rcases e with ⟨⟨u, v⟩, h⟩
       exact hg h⟩) (g.trans f) := by
   intro u v h

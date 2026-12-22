@@ -18,7 +18,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 
 /-!
@@ -47,6 +48,11 @@ under standard Lean axioms:
 * `PaperLib.OperatorBV.exists_finite_starShaped_cover_isBoundedLipschitzDomain`
 * `PaperLib.OperatorBV.wap_korn_embedding_of_finite_open_cover`
 * `PaperLib.OperatorBV.exists_smooth_compactSupport_approx_starShaped`
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,7 +210,8 @@ theorem exists_finite_starShaped_cover_isBoundedLipschitzDomain {d : ℕ} (hd : 
       ∃ (W : Opens (EuclideanSpace ℝ (Fin d))) (c : EuclideanSpace ℝ (Fin d)) (ρ : ℝ),
         (x : EuclideanSpace ℝ (Fin d)) ∈ W ∧
         IsStarShapedWrtBall ((W : Set (EuclideanSpace ℝ (Fin d))) ∩ Ω) c ρ := fun x ↦ by
-    obtain ⟨e, φ, a, b, hx0, hchart⟩ := (Set.isLipschitzDomainAtWith_iff _ L x.1).mp (hAt x.1 x.2)
+    obtain ⟨e, φ, a, b, hx0, hchart⟩ :=
+        (Set.isLipschitzDomainAtWith_iff _ L x.val).mp (hAt x.val x.property)
     exact exists_starShaped_nhds_lipschitzChart hx0 hchart
   choose Wb cb ρb hWb_mem hWb_star using hbdry_ex
   have hKbdry : IsCompact (frontier (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
@@ -221,14 +228,16 @@ theorem exists_finite_starShaped_cover_isBoundedLipschitzDomain {d : ℕ} (hd : 
       (hbdd.closure.subset sdiff_subset)
   have hK_sub : K ⊆ (Ω : Set (EuclideanSpace ℝ (Fin d))) := fun y hy ↦ by
     by_contra hyΩ; exact hy.2 (ht₁ ⟨hy.1, by rwa [Ω.isOpen.interior_eq]⟩)
-  choose ri hri_pos hri_sub using fun y : K ↦ Metric.isOpen_iff.mp Ω.isOpen y.1 (hK_sub y.2)
+  choose ri hri_pos hri_sub using fun y : K ↦ Metric.isOpen_iff.mp Ω.isOpen y.val
+      (hK_sub y.property)
   obtain ⟨t₂, ht₂⟩ := hK_cpt.elim_finite_subcover
     (fun y : K ↦ ball (y : EuclideanSpace ℝ (Fin d)) (ri y)) (fun _ ↦ isOpen_ball)
     (fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, mem_ball_self (hri_pos ⟨y, hy⟩)⟩)
   let e₁ : Fin t₁.card ≃ t₁ := t₁.equivFin.symm
   let e₂ : Fin t₂.card ≃ t₂ := t₂.equivFin.symm
   let W : Fin (t₁.card + t₂.card) → Opens (EuclideanSpace ℝ (Fin d)) :=
-    Fin.addCases (fun i ↦ Wb (e₁ i).1) (fun j ↦ ⟨ball (e₂ j).1.1 (ri (e₂ j).1), isOpen_ball⟩)
+    Fin.addCases (fun i ↦ Wb (e₁ i).val) (fun j ↦ ⟨ball (e₂ j).val.val (ri
+        (e₂ j).val), isOpen_ball⟩)
   have hcover : closure (Ω : Set (EuclideanSpace ℝ (Fin d))) ⊆
       ⋃ k, (W k : Set (EuclideanSpace ℝ (Fin d))) := fun y hy ↦ by
     by_cases hy₁ : y ∈ ⋃ x ∈ t₁, (Wb x : Set (EuclideanSpace ℝ (Fin d)))
@@ -239,20 +248,20 @@ theorem exists_finite_starShaped_cover_isBoundedLipschitzDomain {d : ℕ} (hd : 
       exact mem_iUnion.mpr ⟨Fin.natAdd t₁.card (e₂.symm ⟨z, hz⟩), by
         simpa [W, Fin.addCases_right, e₂] using hyz⟩
   refine ⟨t₁.card + t₂.card, fun k ↦ W k ⊓ Ω,
-    Fin.addCases (fun i ↦ cb (e₁ i).1) (fun j ↦ (e₂ j).1.1),
-    Fin.addCases (fun i ↦ ρb (e₁ i).1) (fun j ↦ ri (e₂ j).1 / 2),
+    Fin.addCases (fun i ↦ cb (e₁ i).val) (fun j ↦ (e₂ j).val.val),
+    Fin.addCases (fun i ↦ ρb (e₁ i).val) (fun j ↦ ri (e₂ j).val / 2),
     fun _ ↦ inf_le_right, ?_, fun k ↦ hbdd.subset (inf_le_right : W k ⊓ Ω ≤ Ω), fun k ↦ ?_⟩
   · refine Subset.antisymm (fun y hy ↦ ?_) (iUnion_subset fun k ↦ (inf_le_right : W k ⊓ Ω ≤ Ω))
     obtain ⟨k, hyk⟩ := mem_iUnion.mp (hcover (subset_closure hy))
     exact mem_iUnion.mpr ⟨k, hyk, hy⟩
   · refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k
-    · simp only [W, Fin.addCases_left]; exact hWb_star (e₁ i).1
+    · simp only [W, Fin.addCases_left]; exact hWb_star (e₁ i).val
     · simp only [W, Fin.addCases_right]
       change IsStarShapedWrtBall
-        (ball (e₂ j).1.1 (ri (e₂ j).1) ∩ (Ω : Set (EuclideanSpace ℝ (Fin d))))
-        (e₂ j).1.1 (ri (e₂ j).1 / 2)
-      rw [inter_eq_left.mpr (hri_sub (e₂ j).1)]
-      exact isStarShapedWrtBall_ball _ (hri_pos (e₂ j).1)
+        (ball (e₂ j).val.val (ri (e₂ j).val) ∩ (Ω : Set (EuclideanSpace ℝ (Fin d))))
+        (e₂ j).val.val (ri (e₂ j).val / 2)
+      rw [inter_eq_left.mpr (hri_sub (e₂ j).val)]
+      exact isStarShapedWrtBall_ball _ (hri_pos (e₂ j).val)
 
 end StarShapedCover
 
@@ -547,8 +556,12 @@ private lemma memLp_comp_affineDilate {d : ℕ} {F : Type*} [NormedAddCommGroup 
     (x₀ : EuclideanSpace ℝ (Fin d)) {lam : ℝ} (hlam : 0 < lam) {p : ℝ≥0∞}
     {f : EuclideanSpace ℝ (Fin d) → F} (hf : MemLp f p volume) :
     MemLp (fun x ↦ f (x₀ + lam • (x - x₀))) p volume := by
-  rw [memLp_iff, eLpNorm_comp_affineDilate x₀ hlam p hf.aestronglyMeasurable]
-  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top
+  have h1 : MemLp (fun y ↦ f (x₀ + y)) p volume :=
+    hf.comp_measurePreserving (measurePreserving_add_left volume x₀)
+  have h2 : MemLp (fun y ↦ f (x₀ + lam • y)) p volume := by
+    simpa using
+      h1.comp_continuousLinearEquiv (ContinuousLinearEquiv.smulLeft (Units.mk0 lam hlam.ne'))
+  exact h2.comp_measurePreserving (measurePreserving_sub_right volume x₀)
 
 private lemma integral_comp_affineDilate {d : ℕ} {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (x₀ : EuclideanSpace ℝ (Fin d)) {lam : ℝ} (hlam : 0 < lam)

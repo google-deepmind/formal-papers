@@ -10,7 +10,8 @@ public import PaperLib.NumberTheory.Padics.VolkenbornIntegral
 public import TauCeti.NumberTheory.Padics.TranslationDifference.Basic
 
 import Mathlib.Analysis.Normed.Group.FunctionSeries
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Mahler Primitives, Mahler Binomial Exponentials, and Falling-Factorial Moments
@@ -85,6 +86,8 @@ All results in this module are proved under standard Lean axioms (`propext`, `Cl
   Springer-Verlag, New York, 2000 (Ch. 4--5), `doi:10.1007/978-1-4757-3254-2`.
 * A. Volkenborn, *Ein $p$-adisches Integral und seine Anwendungen I*, Manuscripta Math. **7**
   (1972), 341--373.
+* Yilmaz Simsek, *Construction of a generalization of the Leibnitz numbers and their
+  properties*, arXiv:2011.13701 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,7 +172,7 @@ theorem mahlerPrimitive_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   rw [mahlerEquiv_symm_apply, mahlerSeries_apply hc0]
   have hs : Summable (fun n : ℕ ↦ mahler n x • c n) := by
     simpa only [mahlerTerm_apply] using
-      (ContinuousMap.hasSum_apply (hasSum_mahlerSeries (p := p) hc0) x).summable
+      (hasSum_apply (hasSum_mahlerSeries (p := p) hc0) x).summable
   rw [hs.tsum_eq_zero_add]
   simp only [c, cons_apply_zero, smul_zero, zero_add, cons_apply_succ,
     ← fwdDiff_iter_zero_eq_mahlerEquiv]

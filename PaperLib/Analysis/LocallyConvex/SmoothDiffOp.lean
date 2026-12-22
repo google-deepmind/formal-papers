@@ -47,6 +47,11 @@ $\Omega$.
   `MeasureTheory.SmoothLinearDiffOp.deriv1D`,
   `MeasureTheory.SmoothLinearDiffOp.formalAdjoint_deriv1D_apply`: identity and 1D derivative
   operators and their formal adjoint formulas.
+
+## References
+
+* Erik Duse, *A generalized Montel theorem for a class of first order elliptic equations with
+  measurable coefficients*, arXiv:2011.12185 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,9 +240,9 @@ section DiffOpDefs
 scoped instance instAddCommMonoidSubtypeContDiffOn {n : ℕ}
     {Ω : Opens (EuclideanSpace ℝ (Fin n))} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
     AddCommMonoid { u : EuclideanSpace ℝ (Fin n) → E // ContDiffOn ℝ ∞ u Ω } where
-  add u v := ⟨u.1 + v.1, u.2.add v.2⟩
+  add u v := ⟨u.val + v.val, u.property.add v.property⟩
   zero := ⟨0, contDiffOn_const (c := (0 : E)) |>.congr fun _ _ ↦ rfl⟩
-  nsmul k u := ⟨k • u.1, (contDiffOn_const (c := (k : ℝ))).smul u.2 |>.congr
+  nsmul k u := ⟨k • u.val, (contDiffOn_const (c := (k : ℝ))).smul u.property |>.congr
     fun _ _ ↦ (Nat.cast_smul_eq_nsmul ℝ k _).symm⟩
   add_assoc _ _ _ := Subtype.ext (add_assoc _ _ _); add_comm _ _ := Subtype.ext (add_comm _ _)
   zero_add _ := Subtype.ext (zero_add _); add_zero _ := Subtype.ext (add_zero _)
@@ -247,7 +252,7 @@ scoped instance instAddCommMonoidSubtypeContDiffOn {n : ℕ}
 scoped instance instModuleSubtypeContDiffOn {n : ℕ}
     {Ω : Opens (EuclideanSpace ℝ (Fin n))} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
     Module ℝ { u : EuclideanSpace ℝ (Fin n) → E // ContDiffOn ℝ ∞ u Ω } where
-  smul c u := ⟨c • u.1, contDiffOn_const.smul u.2⟩
+  smul c u := ⟨c • u.val, contDiffOn_const.smul u.property⟩
   one_smul _ := Subtype.ext (one_smul ℝ _); mul_smul _ _ _ := Subtype.ext (mul_smul _ _ _)
   smul_zero _ := Subtype.ext (smul_zero _); zero_smul _ := Subtype.ext (zero_smul ℝ _)
   smul_add _ _ _ := Subtype.ext (smul_add _ _ _); add_smul _ _ _ := Subtype.ext (add_smul _ _ _)
@@ -275,19 +280,19 @@ linear differential operator `P`. -/
 noncomputable def SmoothLinearDiffOp.apply (P : SmoothLinearDiffOp Ω E F)
     (u : EuclideanSpace ℝ (Fin n) → E) (x : EuclideanSpace ℝ (Fin n)) : F :=
   ∑ α : {α : Fin n → ℕ // ∑ i, α i ≤ P.order},
-    P.coeff α.1 x (coordIteratedDeriv (ContDiffCompactMap.wordOfMultiIndex α.1) u x)
+    P.coeff α.val x (coordIteratedDeriv (ContDiffCompactMap.wordOfMultiIndex α.val) u x)
 
 /-- Definitional expansion of `SmoothLinearDiffOp.apply`. -/
 theorem SmoothLinearDiffOp.apply_def (P : SmoothLinearDiffOp Ω E F)
     (u : EuclideanSpace ℝ (Fin n) → E) (x : EuclideanSpace ℝ (Fin n)) :
     P.apply u x = ∑ α : {α : Fin n → ℕ // ∑ i, α i ≤ P.order},
-      P.coeff α.1 x (coordIteratedDeriv (ContDiffCompactMap.wordOfMultiIndex α.1) u x) := by rfl
+      P.coeff α.val x (coordIteratedDeriv (ContDiffCompactMap.wordOfMultiIndex α.val) u x) := by rfl
 
 /-- Applying `P` to a smooth function on `Ω` produces a smooth function on `Ω`. -/
 theorem SmoothLinearDiffOp.contDiffOn_apply (P : SmoothLinearDiffOp Ω E F)
     {u : EuclideanSpace ℝ (Fin n) → E} (hu : ContDiffOn ℝ ∞ u Ω) :
     ContDiffOn ℝ ∞ (P.apply u) Ω :=
-  ContDiffOn.sum fun α _ ↦ (P.smooth_coeff α.1).clm_apply (contDiffOn_coordIteratedDeriv _ hu)
+  ContDiffOn.sum fun α _ ↦ (P.smooth_coeff α.val).clm_apply (contDiffOn_coordIteratedDeriv _ hu)
 
 /-- `P.apply 0 x = 0` at every point `x ∈ Ω`. -/
 theorem SmoothLinearDiffOp.apply_zero_on (P : SmoothLinearDiffOp Ω E F)
@@ -314,8 +319,8 @@ theorem SmoothLinearDiffOp.apply_smul_on (P : SmoothLinearDiffOp Ω E F) (c : �
 noncomputable def SmoothLinearDiffOp.formalAdjoint (P : SmoothLinearDiffOp Ω E F) :
     𝓓(Ω, F) →ₗ[ℝ] 𝓓(Ω, E) :=
   ∑ α : {α : Fin n → ℕ // ∑ i, α i ≤ P.order},
-    (formalAdjointCoord (ContDiffCompactMap.wordOfMultiIndex α.1)).comp
-      (testFuncAdjMul (P.coeff α.1) (P.smooth_coeff α.1))
+    (formalAdjointCoord (ContDiffCompactMap.wordOfMultiIndex α.val)).comp
+      (testFuncAdjMul (P.coeff α.val) (P.smooth_coeff α.val))
 
 private lemma integrableOn_inner_testFunc {G : Type*}
     [NormedAddCommGroup G] [InnerProductSpace ℝ G]
@@ -343,14 +348,14 @@ theorem SmoothLinearDiffOp.integral_inner_apply_eq_integral_inner_formalAdjoint
     ∫ x in Ω, ⟪P.apply u x, φ x⟫_ℝ = ∫ x in Ω, ⟪u x, P.formalAdjoint φ x⟫_ℝ := by
   have hsumL : (fun x ↦ ⟪P.apply u x, φ x⟫_ℝ) =
       fun x ↦ ∑ α : {α : Fin n → ℕ // ∑ i, α i ≤ P.order},
-        ⟪coordIteratedDeriv (ContDiffCompactMap.wordOfMultiIndex α.1) u x,
-          testFuncAdjMul (P.coeff α.1) (P.smooth_coeff α.1) φ x⟫_ℝ := by
+        ⟪coordIteratedDeriv (ContDiffCompactMap.wordOfMultiIndex α.val) u x,
+          testFuncAdjMul (P.coeff α.val) (P.smooth_coeff α.val) φ x⟫_ℝ := by
     ext x; simp only [SmoothLinearDiffOp.apply_def, sum_inner, testFuncAdjMul, LinearMap.coe_mk,
       AddHom.coe_mk, TestFunction.coe_mk, ContinuousLinearMap.adjoint_inner_right]
   have hsumR : (fun x ↦ ⟪u x, P.formalAdjoint φ x⟫_ℝ) =
       fun x ↦ ∑ α : {α : Fin n → ℕ // ∑ i, α i ≤ P.order},
-        ⟪u x, formalAdjointCoord (ContDiffCompactMap.wordOfMultiIndex α.1)
-          (testFuncAdjMul (P.coeff α.1) (P.smooth_coeff α.1) φ) x⟫_ℝ := by
+        ⟪u x, formalAdjointCoord (ContDiffCompactMap.wordOfMultiIndex α.val)
+          (testFuncAdjMul (P.coeff α.val) (P.smooth_coeff α.val) φ) x⟫_ℝ := by
     ext x; simp only [SmoothLinearDiffOp.formalAdjoint, LinearMap.sum_apply,
       testFunction_finsetSum_apply, LinearMap.comp_apply, inner_sum]
   rw [hsumL, MeasureTheory.integral_finsetSum _ (fun _ _ ↦
@@ -408,17 +413,17 @@ theorem isWeaklyHypoelliptic_iff {P : SmoothLinearDiffOp Ω E F} :
 `{ u ∈ C^∞(Ω, E) | ∀ x ∈ Ω, P u x = 0 }` of `P` on `Ω`. -/
 @[expose] def hypoellipticKernel (P : SmoothLinearDiffOp Ω E F) :
     Submodule ℝ { u : EuclideanSpace ℝ (Fin n) → E // ContDiffOn ℝ ∞ u Ω } where
-  carrier := { u | ∀ x ∈ Ω, P.apply u.1 x = 0 }
+  carrier := { u | ∀ x ∈ Ω, P.apply u.val x = 0 }
   zero_mem' _ hx := P.apply_zero_on hx
   add_mem' {u v} hu hv x hx :=
-    (P.apply_add_on u.2 v.2 hx).trans (by rw [hu x hx, hv x hx, add_zero])
-  smul_mem' c {u} hu x hx := (P.apply_smul_on c u.2 hx).trans (by rw [hu x hx, smul_zero])
+    (P.apply_add_on u.property v.property hx).trans (by rw [hu x hx, hv x hx, add_zero])
+  smul_mem' c {u} hu x hx := (P.apply_smul_on c u.property hx).trans (by rw [hu x hx, smul_zero])
 
 /-- Characterization of membership in `MeasureTheory.hypoellipticKernel P`. -/
 @[simp, grind =]
 theorem mem_hypoellipticKernel_iff {P : SmoothLinearDiffOp Ω E F}
     {u : { u : EuclideanSpace ℝ (Fin n) → E // ContDiffOn ℝ ∞ u Ω }} :
-    u ∈ hypoellipticKernel P ↔ ∀ x ∈ Ω, P.apply u.1 x = 0 := Iff.rfl
+    u ∈ hypoellipticKernel P ↔ ∀ x ∈ Ω, P.apply u.val x = 0 := Iff.rfl
 
 end DiffOpDefs
 
@@ -438,11 +443,11 @@ theorem ae_eq_zero_of_locallyIntegrableOn_of_forall_integral_inner_eq_zero
   let : MeasurableSpace G := borel G; have : BorelSpace G := ⟨rfl⟩
   let u' := hu.aestronglyMeasurable.mk u
   have hu_ae : u =ᵐ[volume.restrict Ω] u' := hu.aestronglyMeasurable.ae_eq_mk
-  have hu'_meas : Measurable (fun x : Ω ↦ u' x.1) :=
+  have hu'_meas : Measurable (fun x : Ω ↦ u' x.val) :=
     hu.aestronglyMeasurable.stronglyMeasurable_mk.measurable.comp
-      continuous_subtype_val.measurable
+      continuous_subtypeVal.measurable
   let : MeasureSpace Ω := Measure.Subtype.measureSpace
-  have hu_sub : LocallyIntegrable (fun x : Ω ↦ u' x.1) volume := by
+  have hu_sub : LocallyIntegrable (fun x : Ω ↦ u' x.val) volume := by
     rw [Measure.Subtype.volume_def]
     exact (locallyIntegrable_comap Ω.isOpen.measurableSet).mpr (hu.congr hu_ae)
   have hae := TauCeti.ae_enorm_le_of_forall_enorm_integral_inner_le
@@ -498,7 +503,7 @@ private lemma apply_constId {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin n))} 
     (u : EuclideanSpace ℝ (Fin n) → E) (x : EuclideanSpace ℝ (Fin n)) :
     P.apply u x = coordIteratedDeriv (ContDiffCompactMap.wordOfMultiIndex α₀) u x := by
   rw [SmoothLinearDiffOp.apply_def, Finset.sum_eq_single ⟨α₀, hα₀⟩ (fun α _ hne ↦ by
-    have h0 : α.1 ≠ α₀ := fun h ↦ hne (Subtype.ext h); simp [hcoeff, h0]) (by simp)]
+    have h0 : α.val ≠ α₀ := fun h ↦ hne (Subtype.ext h); simp [hcoeff, h0]) (by simp)]
   simp [hcoeff]
 
 private lemma formalAdjoint_constId {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin n))} {E : Type*}
@@ -510,8 +515,8 @@ private lemma formalAdjoint_constId {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (F
   ext x
   rw [SmoothLinearDiffOp.formalAdjoint, LinearMap.sum_apply, testFunction_finsetSum_apply,
     Finset.sum_eq_single ⟨α₀, hα₀⟩ (fun α _ hne ↦ by
-      have h0 : α.1 ≠ α₀ := fun h ↦ hne (Subtype.ext h)
-      have hz : testFuncAdjMul (P.coeff α.1) (P.smooth_coeff α.1) φ = 0 := by
+      have h0 : α.val ≠ α₀ := fun h ↦ hne (Subtype.ext h)
+      have hz : testFuncAdjMul (P.coeff α.val) (P.smooth_coeff α.val) φ = 0 := by
         ext y; simp [testFuncAdjMul, hcoeff, h0]
       rw [LinearMap.comp_apply, hz, map_zero, FunLike.coe_zero, Pi.zero_apply]) (by simp)]
   rw [LinearMap.comp_apply, show testFuncAdjMul (P.coeff α₀) (P.smooth_coeff α₀) φ = φ from by
@@ -573,7 +578,7 @@ theorem SmoothLinearDiffOp.formalAdjoint_deriv1D_apply (Ω : Opens (EuclideanSpa
       (fun _ _ ↦ rfl) φ, wordOfMultiIndex_one_fin1]
   dsimp only [formalAdjointCoord, LinearMap.comp_apply, LinearMap.id_apply, LinearMap.neg_apply,
     ContinuousLinearMap.coe_coe]
-  rw [FunLike.coe_neg, Pi.neg_apply, TestFunction.coe_lineDerivCLM]
+  rw [FunLike.coe_neg, Pi.neg_apply, TestFunction.coe_lineDerivCLM (hk := le_top)]
   exact congrArg Neg.neg ((φ.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv)
 
 end BasicExamples

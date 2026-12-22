@@ -31,6 +31,11 @@ theorem.
   `ConvolutionalNetwork.EDCNN.witness_pseudoDim_upper_fin2`,
   `ConvolutionalNetwork.EDCNN.witness_pseudoShatters_fin2`,
   `ConvolutionalNetwork.EDCNN.witness_not_hasPseudoDimLe_depth_zero`.
+
+## References
+
+* Shao-Bo Lin, Kaidong Wang, Yao Wang, Ding-Xuan Zhou, *Universal Consistency of Deep
+  Convolutional Neural Networks*, arXiv:2106.12498 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,7 +134,7 @@ private lemma card_boolSignImage_le_warren {n m deg : ℕ} (hdeg_pos : 1 ≤ deg
     (PaperLib.MvPolynomial.strictSignPatterns_finite Q).to_subtype
   have hfin_bool : Finite (PaperLib.MvPolynomial.strictBoolSignPatterns Q) :=
     Finite.of_equiv _ (PaperLib.MvPolynomial.strictSignPatternsEquivBool Q)
-  let emb : img → PaperLib.MvPolynomial.strictBoolSignPatterns Q := fun σ ↦ ⟨σ.1, hsub σ.2⟩
+  let emb : img → PaperLib.MvPolynomial.strictBoolSignPatterns Q := fun σ ↦ ⟨σ.val, hsub σ.property⟩
   have hemb_inj : Function.Injective emb := fun a b hab ↦
     Subtype.ext (congrArg
       (Subtype.val : PaperLib.MvPolynomial.strictBoolSignPatterns Q → Fin m → Bool) hab)

@@ -43,6 +43,11 @@ standard Lean axioms.
   `diagonalSigmaClass` does not lie in the range of `kunnethDegreeMap` in degree `0`.
 * `Manifold.DeRham.kunnethDegreeMap_not_surjective_sigma`:
   `kunnethDegreeMap 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Σ _ : ℕ, ℝ) (Σ _ : ℕ, ℝ) 0` is not surjective.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ def diagonalSigmaZeroForm :
 @[simp]
 theorem diagonalSigmaZeroForm_apply (p : (Σ _ : ℕ, ℝ) × (Σ _ : ℕ, ℝ))
     (v : Fin 0 → TangentSpace (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) p) :
-    diagonalSigmaZeroForm.1 p v = if p.1.1 = p.2.1 then (1 : ℝ) else 0 := by
+    diagonalSigmaZeroForm.val p v = if p.1.1 = p.2.1 then (1 : ℝ) else 0 := by
   rw [Subsingleton.elim v 0, diagonalSigmaZeroForm]
   exact congrFun (SmoothForm.ofFunction_apply_zero diagonalSigmaContMDiffMap) p
 
@@ -95,7 +100,7 @@ theorem diagonalSigmaZeroForm_apply (p : (Σ _ : ℕ, ℝ) × (Σ _ : ℕ, ℝ))
 def diagonalSigmaClosedForm :
     closedForms (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) ((Σ _ : ℕ, ℝ) × (Σ _ : ℕ, ℝ)) 0 :=
   ⟨diagonalSigmaZeroForm, (mem_closedForms_zero_iff _ _).mpr <| by
-    have hfun : (fun p ↦ diagonalSigmaZeroForm.1 p 0) = diagonalSigmaFun :=
+    have hfun : (fun p ↦ diagonalSigmaZeroForm.val p 0) = diagonalSigmaFun :=
       funext fun p ↦ diagonalSigmaZeroForm_apply p 0
     rw [hfun]
     exact isLocallyConstant_diagonalSigmaFun⟩
@@ -178,14 +183,14 @@ private theorem deRhamCohomologyZeroEquiv_kunnethDegreeMap_zero {E H E' H' M N :
     {J : ModelWithCorners ℝ E' H'}
     [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N]
-    (z : ⨁ q : Fin 1, deRhamCohomology I M q.1 ⊗[ℝ] deRhamCohomology J N (0 - q.1)) :
+    (z : ⨁ q : Fin 1, deRhamCohomology I M q.val ⊗[ℝ] deRhamCohomology J N (0 - q.val)) :
     ∃ (r : ℕ) (a : Fin r → deRhamCohomology I M 0) (b : Fin r → deRhamCohomology J N 0),
       ∀ p : M × N,
         deRhamCohomologyZeroEquiv (I.prod J) (M × N) (kunnethDegreeMap I J M N 0 z) p =
           ∑ l : Fin r,
             deRhamCohomologyZeroEquiv I M (a l) p.1 *
               deRhamCohomologyZeroEquiv J N (b l) p.2 := by
-  let F : Fin 1 → Type _ := fun q ↦ deRhamCohomology I M q.1 ⊗[ℝ] deRhamCohomology J N (0 - q.1)
+  let F : Fin 1 → Type _ := fun q ↦ deRhamCohomology I M q.val ⊗[ℝ] deRhamCohomology J N (0 - q.val)
   have hz : z = DirectSum.lof ℝ (Fin 1) F 0 (z 0) := by
     refine DFinsupp.ext fun q ↦ ?_
     rw [Subsingleton.elim q 0, DirectSum.lof_eq_of]
@@ -193,13 +198,13 @@ private theorem deRhamCohomologyZeroEquiv_kunnethDegreeMap_zero {E H E' H' M N :
   obtain ⟨r, a, b, hsum⟩ := exists_sum_tmul (z 0)
   refine ⟨r, a, b, fun p ↦ ?_⟩
   rw [hz, hsum, map_sum, map_sum, map_sum]
-  change (LocallyConstant.coeFnₗ ℝ
+  change (FunLike.coeLinearMap ℝ (LocallyConstant (M × N) ℝ)
       (∑ x : Fin r, (deRhamCohomologyZeroEquiv (I.prod J) (M × N))
         ((kunnethDegreeMap I J M N 0) ((DirectSum.lof ℝ (Fin 1) F 0) (a x ⊗ₜ[ℝ] b x))))) p = _
   rw [map_sum, Finset.sum_apply]
   dsimp only [F]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [LocallyConstant.coeFnₗ_apply, kunnethDegreeMap_lof_tmul I J M N 0 0 (a l) (b l),
+  rw [FunLike.coeLinearMap_apply, kunnethDegreeMap_lof_tmul I J M N 0 0 (a l) (b l),
     LinearEquiv.cast_apply, cast_eq]
   simp only [Fin.val_zero, Nat.sub_zero]
   exact deRhamCohomologyZeroEquiv_crossWedge (a l) (b l) p
@@ -214,7 +219,7 @@ theorem diagonalSigmaClass_notMem_range_kunnethDegreeMap :
   let T : (Fin (r + 1) → ℝ) →ₗ[ℝ] (Fin r → ℝ) :=
     { toFun := fun c l ↦
         ∑ i : Fin (r + 1),
-          c i * deRhamCohomologyZeroEquiv 𝓘(ℝ, ℝ) (Σ _ : ℕ, ℝ) (a l) ⟨i.1, 0⟩
+          c i * deRhamCohomologyZeroEquiv 𝓘(ℝ, ℝ) (Σ _ : ℕ, ℝ) (a l) ⟨i.val, 0⟩
       map_add' := fun c₁ c₂ ↦ funext fun l ↦ by
         simp [add_mul, Finset.sum_add_distrib]
       map_smul' := fun k c ↦ funext fun l ↦ by
@@ -226,7 +231,7 @@ theorem diagonalSigmaClass_notMem_range_kunnethDegreeMap :
     Submodule.exists_mem_ne_zero_of_ne_bot (LinearMap.ker_ne_bot_of_finrank_lt (f := T) hlt)
   have hc_zero : ∀ l : Fin r,
       ∑ i : Fin (r + 1),
-        c i * deRhamCohomologyZeroEquiv 𝓘(ℝ, ℝ) (Σ _ : ℕ, ℝ) (a l) ⟨i.1, 0⟩ = 0 :=
+        c i * deRhamCohomologyZeroEquiv 𝓘(ℝ, ℝ) (Σ _ : ℕ, ℝ) (a l) ⟨i.val, 0⟩ = 0 :=
     fun l ↦ congrFun (LinearMap.mem_ker.mp hc_ker) l
   obtain ⟨j, hj⟩ : ∃ j : Fin (r + 1), c j ≠ 0 := by
     by_contra h
@@ -236,24 +241,24 @@ theorem diagonalSigmaClass_notMem_range_kunnethDegreeMap :
   have hsum_diag :
       (∑ i : Fin (r + 1),
         c i * deRhamCohomologyZeroEquiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ))
-          ((Σ _ : ℕ, ℝ) × (Σ _ : ℕ, ℝ)) diagonalSigmaClass (⟨i.1, 0⟩, ⟨j.1, 0⟩)) = c j := by
+          ((Σ _ : ℕ, ℝ) × (Σ _ : ℕ, ℝ)) diagonalSigmaClass (⟨i.val, 0⟩, ⟨j.val, 0⟩)) = c j := by
     have hite : ∀ i : Fin (r + 1),
         c i * deRhamCohomologyZeroEquiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ))
-          ((Σ _ : ℕ, ℝ) × (Σ _ : ℕ, ℝ)) diagonalSigmaClass (⟨i.1, 0⟩, ⟨j.1, 0⟩) =
+          ((Σ _ : ℕ, ℝ) × (Σ _ : ℕ, ℝ)) diagonalSigmaClass (⟨i.val, 0⟩, ⟨j.val, 0⟩) =
         if i = j then c i else 0 := by
       intro i
       rw [deRhamCohomologyZeroEquiv_diagonalSigmaClass]
       by_cases hij : i = j
       · subst hij
         simp
-      · have hij1 : (⟨i.1, (0 : ℝ)⟩ : Σ _ : ℕ, ℝ).1 ≠ (⟨j.1, (0 : ℝ)⟩ : Σ _ : ℕ, ℝ).1 :=
+      · have hij1 : (⟨i.val, (0 : ℝ)⟩ : Σ _ : ℕ, ℝ).1 ≠ (⟨j.val, (0 : ℝ)⟩ : Σ _ : ℕ, ℝ).1 :=
           fun h ↦ hij (Fin.ext h)
         simp [hij, hij1]
     simp_rw [hite, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   have hsum_kunneth :
       (∑ i : Fin (r + 1),
         c i * deRhamCohomologyZeroEquiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ))
-          ((Σ _ : ℕ, ℝ) × (Σ _ : ℕ, ℝ)) diagonalSigmaClass (⟨i.1, 0⟩, ⟨j.1, 0⟩)) = 0 := by
+          ((Σ _ : ℕ, ℝ) × (Σ _ : ℕ, ℝ)) diagonalSigmaClass (⟨i.val, 0⟩, ⟨j.val, 0⟩)) = 0 := by
     rw [← hz]
     simp_rw [hval, Finset.mul_sum]
     rw [Finset.sum_comm]

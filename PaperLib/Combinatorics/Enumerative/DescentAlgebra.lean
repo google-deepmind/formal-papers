@@ -22,6 +22,12 @@ permutations, and proves Solomon's Mackey product formula under standard Lean ax
   `DescentAlgebra.perm_eq_of_image_compBlock`: canonical block-partition permutations.
 - `DescentAlgebra.bElemSet`, `DescentAlgebra.bElem`, `DescentAlgebra.NonnegCompMatrix`,
   `DescentAlgebra.bElem_mul_bElem`, `DescentAlgebra.descentSubalgebra`: Mackey formula & algebra.
+
+## References
+
+* Darij Grinberg, Ekaterina A. Vassilieva, *The left-to-right minima basis of the group algebra
+  of the symmetric group (updated version)*, arXiv:2601.02952 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -95,7 +101,7 @@ theorem compSet_def {n : ℕ} (α : Composition n) :
 
 /-- `compSet` is injective on `Composition n`. -/
 theorem compSet_injective (n : ℕ) : Function.Injective (compSet (n := n)) := fun α β h ↦ by
-  apply Composition.boundaries_injective n; ext b
+  apply PaperLib.Combinatorics.Enumerative.boundaries_injective n; ext b
   rcases eq_or_ne b 0 with rfl | hb0; · simp
   rcases eq_or_ne b (Fin.last n) with rfl | hblast; · simp
   have hb_pos : 0 < b.val := Nat.pos_of_ne_zero fun h0 ↦ hb0 (Fin.ext h0)

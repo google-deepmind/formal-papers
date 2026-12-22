@@ -32,6 +32,11 @@ This module supplies the `L¹` logarithmic majorant on `(0, π] × (0, π]` at b
   whenever `|q| θ √(μ₁ ν₁) √(μ₂ ν₂) ≤ 1`.
 * `ProbabilityTheory.hasSum_log_ratio_of_norm_lt_one`: Fourier sine series of the logarithmic ratio
   for `|u| < 1`.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -495,7 +500,7 @@ theorem hasSum_log_ratio_of_norm_lt_one {u : ℝ} (hu : |u| < 1) (φ₁ φ₂ : 
     have hpow : ((u : ℂ) * Complex.exp ((α : ℂ) * Complex.I)) ^ (n + 1) =
         ((u ^ (n + 1) : ℝ) : ℂ) *
           Complex.exp (((((n + 1 : ℕ) : ℝ) * α : ℝ) : ℂ) * Complex.I) := by
-      rw [mul_pow, ← Complex.exp_nat_mul]
+      rw [mul_pow, ← Complex.exp_natCast_mul]
       push_cast
       simp only [mul_assoc]
     rw [hpow, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,

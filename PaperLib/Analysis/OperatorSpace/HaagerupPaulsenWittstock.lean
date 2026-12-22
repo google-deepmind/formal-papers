@@ -30,6 +30,11 @@ dilation theorem (`PaperLib.Analysis.OperatorSpace.PaulsenDilation`):
 * `CStarAlgebra.exists_haagerup_paulsen_wittstock_contraction`.
 * `CStarAlgebra.exists_haagerup_paulsen_wittstock_cb`.
 * `CStarAlgebra.exists_haagerup_paulsen_wittstock_cb_isometry`.
+
+## References
+
+* Michael Hartz, John E. McCarthy, *From Clouâtre-Ostermann-Ransford to Okubo-Ando*,
+  arXiv:2606.02922 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +63,7 @@ theorem exists_haagerup_paulsen_wittstock {A : Type u} {H : Type v}
     ∃ (K₀ : Type (max u v)) (_ : NormedAddCommGroup K₀) (_ : InnerProductSpace ℂ K₀)
       (_ : CompleteSpace K₀) (π : A →⋆ₐ[ℂ] (K₀ →L[ℂ] K₀)) (V₁ V₂ : H →ₗᵢ[ℂ] K₀),
       ∀ x : E,
-        φ x = V₁.toContinuousLinearMap.adjoint.comp ((π x.1).comp V₂.toContinuousLinearMap) := by
+        φ x = V₁.toContinuousLinearMap.adjoint.comp ((π x.val).comp V₂.toContinuousLinearMap) := by
   let _ : PartialOrder A := CStarAlgebra.spectralOrder A
   have _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
   obtain ⟨ψ, hψ_cc, hψ_ext⟩ := Submodule.exists_isCompleteContraction_extension_cstar E φ hφ
@@ -73,7 +78,7 @@ theorem exists_haagerup_paulsen_wittstock {A : Type u} {H : Type v}
   have hV₂ : V₂.toContinuousLinearMap = D.op₂ := by ext; rfl
   refine ⟨D.Space, D.instNormedAddCommGroup, D.instInnerProductSpace, D.instCompleteSpace,
     D.rep, V₁, V₂, fun x ↦ ?_⟩
-  rw [hV₁, hV₂, D.compress_eq x.1]
+  rw [hV₁, hV₂, D.compress_eq x.val]
   exact (hψ_ext x).symm
 
 /-- **Haagerup–Paulsen–Wittstock factorization theorem** (contractive form for arbitrary unital
@@ -84,7 +89,7 @@ theorem exists_haagerup_paulsen_wittstock_contraction {A : Type u} {H : Type v}
     (E : Submodule ℂ A) (φ : E →L[ℂ] (H →L[ℂ] H)) (hφ : φ.IsCompleteContraction ℂ) :
     ∃ (K₀ : Type (max u v)) (_ : NormedAddCommGroup K₀) (_ : InnerProductSpace ℂ K₀)
       (_ : CompleteSpace K₀) (π : A →⋆ₐ[ℂ] (K₀ →L[ℂ] K₀)) (V₁ V₂ : H →L[ℂ] K₀),
-      ‖V₁‖ ≤ 1 ∧ ‖V₂‖ ≤ 1 ∧ ∀ x : E, φ x = V₁.adjoint.comp ((π x.1).comp V₂) := by
+      ‖V₁‖ ≤ 1 ∧ ‖V₂‖ ≤ 1 ∧ ∀ x : E, φ x = V₁.adjoint.comp ((π x.val).comp V₂) := by
   by_cases hA : Nontrivial A
   · obtain ⟨K₀, _, _, _, π, V₁, V₂, hfac⟩ := exists_haagerup_paulsen_wittstock E φ hφ
     exact ⟨K₀, _, _, _, π, V₁.toContinuousLinearMap, V₂.toContinuousLinearMap,
@@ -101,7 +106,7 @@ theorem exists_haagerup_paulsen_wittstock_contraction {A : Type u} {H : Type v}
         map_star' := fun _ ↦ (star_zero _).symm }
     refine ⟨K₀, inferInstance, inferInstance, inferInstance, π, 0, 0,
       by simp, by simp, fun x ↦ ?_⟩
-    have hx : x = 0 := Subtype.ext (Subsingleton.elim x.1 0)
+    have hx : x = 0 := Subtype.ext (Subsingleton.elim x.val 0)
     simp [hx]
 
 /-- **Haagerup–Paulsen–Wittstock factorization theorem** (completely bounded form for arbitrary
@@ -114,7 +119,7 @@ theorem exists_haagerup_paulsen_wittstock_cb {A : Type u} {H : Type v}
     ∃ (K₀ : Type (max u v)) (_ : NormedAddCommGroup K₀) (_ : InnerProductSpace ℂ K₀)
       (_ : CompleteSpace K₀) (π : A →⋆ₐ[ℂ] (K₀ →L[ℂ] K₀)) (V₁ V₂ : H →L[ℂ] K₀),
       ‖V₁‖ ≤ √φ.ecbNorm.toReal ∧ ‖V₂‖ ≤ √φ.ecbNorm.toReal ∧
-        ‖V₁‖ * ‖V₂‖ ≤ φ.ecbNorm.toReal ∧ ∀ x : E, φ x = V₁.adjoint.comp ((π x.1).comp V₂) := by
+        ‖V₁‖ * ‖V₂‖ ≤ φ.ecbNorm.toReal ∧ ∀ x : E, φ x = V₁.adjoint.comp ((π x.val).comp V₂) := by
   let M : ℝ := φ.ecbNorm.toReal
   have hM_nonneg : 0 ≤ M := ENNReal.toReal_nonneg
   rcases hM_nonneg.eq_or_lt with hM0 | hMpos
@@ -165,10 +170,10 @@ theorem exists_haagerup_paulsen_wittstock_cb {A : Type u} {H : Type v}
               Complex.ofReal_one, one_smul]
         _ = ((√M : ℝ) : ℂ) • (((√M : ℝ) : ℂ) • φ₁ x) := by
             rw [smul_smul, ← Complex.ofReal_mul, Real.mul_self_sqrt hM_nonneg]
-        _ = V₁.adjoint.comp ((π x.1).comp V₂) := by
+        _ = V₁.adjoint.comp ((π x.val).comp V₂) := by
             ext v
             have hfx := DFunLike.congr_fun (hfac x) v
-            have hcomp : U₁.adjoint (π x.1 (U₂ v)) = φ₁ x v := hfx.symm
+            have hcomp : U₁.adjoint (π x.val (U₂ v)) = φ₁ x v := hfx.symm
             rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hV₁_adj,
               show V₂ v = ((√M : ℝ) : ℂ) • U₂ v from rfl, map_smul, map_smul]
             simp only [smul_apply, hcomp]
@@ -184,7 +189,7 @@ theorem exists_haagerup_paulsen_wittstock_cb_isometry {A : Type u} {H : Type v}
     ∃ (K₀ : Type (max u v)) (_ : NormedAddCommGroup K₀) (_ : InnerProductSpace ℂ K₀)
       (_ : CompleteSpace K₀) (π : A →⋆ₐ[ℂ] (K₀ →L[ℂ] K₀)) (V₁ V₂ : H →ₗᵢ[ℂ] K₀),
       ∀ x : E, φ x = (φ.ecbNorm.toReal : ℂ) •
-        V₁.toContinuousLinearMap.adjoint.comp ((π x.1).comp V₂.toContinuousLinearMap) := by
+        V₁.toContinuousLinearMap.adjoint.comp ((π x.val).comp V₂.toContinuousLinearMap) := by
   let M : ℝ := φ.ecbNorm.toReal
   have hM_nonneg : 0 ≤ M := ENNReal.toReal_nonneg
   rcases hM_nonneg.eq_or_lt with hM0 | hMpos

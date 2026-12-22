@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Analytic.PartialDeriv
 public import Mathlib.Analysis.Calculus.VectorField
 
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Analysis.Calculus.FDeriv.Star
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -36,54 +37,6 @@ open PaperLib.Analysis.Analytic
 public section
 
 /-! ### Part 1: Complex-analytic local flow via Picard iteration -/
-
-/-- Auxiliary conjugation helper: conjugating input and output preserves complex
-differentiability. -/
-private lemma differentiableAt_conj_comp_conj {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F]
-    {σE : E → E} {σF : F → F} {f : E → F} {x : E}
-    (hσE_add : ∀ a b, σE (a + b) = σE a + σE b)
-    (hσE_smul : ∀ (c : ℂ) a, σE (c • a) = star c • σE a)
-    (hσE_norm : ∀ a, ‖σE a‖ = ‖a‖)
-    (hσF_add : ∀ a b, σF (a + b) = σF a + σF b)
-    (hσF_smul : ∀ (c : ℂ) a, σF (c • a) = star c • σF a)
-    (hσF_norm : ∀ a, ‖σF a‖ = ‖a‖)
-    (hf : DifferentiableAt ℂ f (σE x)) :
-    DifferentiableAt ℂ (fun y ↦ σF (f (σE y))) x := by
-  have hσE_sub : ∀ a b, σE (a - b) = σE a - σE b := fun a b ↦ by
-    have hneg : ∀ z, σE (-z) = -σE z := fun z ↦ by
-      simpa using hσE_smul (-1 : ℂ) z
-    rw [sub_eq_add_neg, hσE_add, hneg, ← sub_eq_add_neg]
-  have hσF_sub : ∀ a b, σF (a - b) = σF a - σF b := fun a b ↦ by
-    have hneg : ∀ z, σF (-z) = -σF z := fun z ↦ by
-      simpa using hσF_smul (-1 : ℂ) z
-    rw [sub_eq_add_neg, hσF_add, hneg, ← sub_eq_add_neg]
-  let L := fderiv ℂ f (σE x)
-  let L' : E →L[ℂ] F := LinearMap.mkContinuous
-    { toFun := fun v ↦ σF (L (σE v))
-      map_add' := fun a b ↦ by rw [hσE_add, map_add, hσF_add]
-      map_smul' := fun c a ↦ by
-        simp only [hσE_smul, map_smul, hσF_smul, star_star, RingHom.id_apply] }
-    ‖L‖ (fun v ↦ by
-      rw [LinearMap.coe_mk, AddHom.coe_mk, hσF_norm]
-      calc ‖L (σE v)‖ ≤ ‖L‖ * ‖σE v‖ := L.le_opNorm _
-        _ = ‖L‖ * ‖v‖ := by rw [hσE_norm])
-  refine ⟨L', ?_⟩
-  rw [hasFDerivAt_iff_isLittleO_nhds_zero]
-  have hfo := hasFDerivAt_iff_isLittleO_nhds_zero.mp hf.hasFDerivAt
-  rw [Asymptotics.isLittleO_iff] at hfo ⊢
-  intro c hc
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp (hfo hc)
-  refine Metric.eventually_nhds_iff.mpr ⟨δ, hδ, fun h hh ↦ ?_⟩
-  have hσh : dist (σE h) 0 < δ := by
-    simpa [dist_zero_right, hσE_norm] using hh
-  have h1 := hball hσh
-  have heq : σF (f (σE (x + h))) - σF (f (σE x)) - L' h =
-      σF (f (σE x + σE h) - f (σE x) - L (σE h)) := by
-    rw [hσE_add, hσF_sub, hσF_sub]
-    rfl
-  rw [heq, hσF_norm, ← hσE_norm h]
-  exact h1
 
 /-- Restricting a `ℂ`-differentiable curve to the real axis preserves its derivative. -/
 private lemma hasDerivAt_comp_ofReal {d : ℕ} {f : ℂ → (Fin d → ℂ)} {f' : Fin d → ℂ}
@@ -322,7 +275,7 @@ private lemma picard_integral_differentiableAt {d : ℕ}
     have hterm2 : ContinuousOn (fun s : ℝ ↦
         (ContinuousLinearMap.fst ℂ ℂ (Fin d → ℂ)).smulRight
           (Y (f (scaleCLM s q₀)))) (Icc 0 1) :=
-      (ContinuousLinearMap.smulRightL ℂ (ℂ × (Fin d → ℂ)) (Fin d → ℂ)
+      (ContinuousLinearMap.smulRightL ℂ ℂ ℂ (ℂ × (Fin d → ℂ)) (Fin d → ℂ)
         (ContinuousLinearMap.fst ℂ ℂ (Fin d → ℂ))).continuous.comp_continuousOn hYcomp
     dsimp only [F']
     exact ((continuousOn_const (c := q₀.1)).smul hterm1).add hterm2
@@ -388,12 +341,12 @@ theorem exists_holomorphic_flow {d : ℕ}
   let extFun : C(K, Fin d → ℂ) → (ℂ × (Fin d → ℂ) → (Fin d → ℂ)) :=
     fun φ q ↦ if hq : q ∈ K then φ ⟨q, hq⟩ else 0
   let S : Set C(K, Fin d → ℂ) :=
-    {φ | (∀ p : K, ‖φ p - p.1.2‖ ≤ r) ∧ DifferentiableOn ℂ (extFun φ) U}
+    {φ | (∀ p : K, ‖φ p - p.val.2‖ ≤ r) ∧ DifferentiableOn ℂ (extFun φ) U}
   have hS_closed : IsClosed S := by
     rw [← isSeqClosed_iff_isClosed]
     intro u φ hu hlim
     refine ⟨fun p ↦ ?_, ?_⟩
-    · have hpt : Tendsto (fun n ↦ ‖u n p - p.1.2‖) atTop (𝓝 ‖φ p - p.1.2‖) :=
+    · have hpt : Tendsto (fun n ↦ ‖u n p - p.val.2‖) atTop (𝓝 ‖φ p - p.val.2‖) :=
         ((ContinuousMap.tendsto_iff_tendstoUniformly.mp hlim).tendsto_at p).sub
           tendsto_const_nhds |>.norm
       exact le_of_tendsto hpt (Eventually.of_forall fun n ↦ (hu n).1 p)
@@ -412,44 +365,44 @@ theorem exists_holomorphic_flow {d : ℕ}
   have hS_maps : ∀ φ ∈ S, ∀ p : K, φ p ∈ closedBall p₀ (R / 2) := by
     intro φ hφ p
     rw [mem_closedBall, dist_eq_norm]
-    have h1 : ‖φ p - p.1.2‖ ≤ r := hφ.1 p
-    have h2 : ‖p.1.2 - p₀‖ ≤ r := by simpa [mem_closedBall, dist_eq_norm] using p.2.2
-    calc ‖φ p - p₀‖ = ‖(φ p - p.1.2) + (p.1.2 - p₀)‖ := by abel_nf
-      _ ≤ ‖φ p - p.1.2‖ + ‖p.1.2 - p₀‖ := norm_add_le _ _
+    have h1 : ‖φ p - p.val.2‖ ≤ r := hφ.1 p
+    have h2 : ‖p.val.2 - p₀‖ ≤ r := by simpa [mem_closedBall, dist_eq_norm] using p.property.2
+    calc ‖φ p - p₀‖ = ‖(φ p - p.val.2) + (p.val.2 - p₀)‖ := by abel_nf
+      _ ≤ ‖φ p - p.val.2‖ + ‖p.val.2 - p₀‖ := norm_add_le _ _
       _ ≤ r + r := add_le_add h1 h2
       _ = R / 2 := by dsimp only [r]; ring
-  have hscaleK : ∀ s ∈ Icc (0 : ℝ) 1, ∀ p : K, ((s : ℂ) * p.1.1, p.1.2) ∈ K := by
+  have hscaleK : ∀ s ∈ Icc (0 : ℝ) 1, ∀ p : K, ((s : ℂ) * p.val.1, p.val.2) ∈ K := by
     intro s hs p
-    refine ⟨?_, p.2.2⟩
+    refine ⟨?_, p.property.2⟩
     simp only [mem_closedBall, dist_zero_right, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg hs.1]
-    have ht : ‖p.1.1‖ ≤ τ := by simpa [mem_closedBall, dist_zero_right] using p.2.1
-    calc s * ‖p.1.1‖ ≤ 1 * τ := mul_le_mul hs.2 ht (norm_nonneg _) zero_le_one
+    have ht : ‖p.val.1‖ ≤ τ := by simpa [mem_closedBall, dist_zero_right] using p.property.1
+    calc s * ‖p.val.1‖ ≤ 1 * τ := mul_le_mul hs.2 ht (norm_nonneg _) zero_le_one
       _ = τ := one_mul τ
   have hG_mem : ∀ (p : K) (s : ℝ),
-      (((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2) ∈ K := fun p s ↦
+      (((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2) ∈ K := fun p s ↦
     hscaleK (max 0 (min 1 s)) ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩ p
   let picardRaw (φ : C(K, Fin d → ℂ)) (p : K) : Fin d → ℂ :=
-    p.1.2 + ∫ s in (0 : ℝ)..1, p.1.1 •
-      Y (φ ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2), hG_mem p s⟩)
+    p.val.2 + ∫ s in (0 : ℝ)..1, p.val.1 •
+      Y (φ ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2), hG_mem p s⟩)
   have hY_cont : ContinuousOn Y (closedBall p₀ (R / 2)) :=
     hY.continuousOn.mono (closedBall_subset_ball (by linarith))
   have hpicard_cont : ∀ φ ∈ S, Continuous (picardRaw φ) := by
     intro φ hφ
-    refine (continuous_snd.comp continuous_subtype_val).add ?_
+    refine (continuous_snd.comp continuous_subtypeVal).add ?_
     let G' : K → ℝ → (Fin d → ℂ) := fun p s ↦
-      p.1.1 • Y (φ ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2), hG_mem p s⟩)
+      p.val.1 • Y (φ ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2), hG_mem p s⟩)
     have hG'_cont : Continuous (Function.uncurry G') := by
       have harg : Continuous (fun q : K × ℝ ↦
-          (⟨(((max 0 (min 1 q.2) : ℝ) : ℂ) * q.1.1.1, q.1.1.2), hG_mem q.1 q.2⟩ : K)) := by
+          (⟨(((max 0 (min 1 q.2) : ℝ) : ℂ) * q.1.val.1, q.1.val.2), hG_mem q.1 q.2⟩ : K)) := by
         refine Continuous.subtype_mk ?_ _
         refine Continuous.prodMk ?_
-          (continuous_snd.comp (continuous_subtype_val.comp continuous_fst))
+          (continuous_snd.comp (continuous_subtypeVal.comp continuous_fst))
         refine Continuous.mul ?_
-          (continuous_fst.comp (continuous_subtype_val.comp continuous_fst))
+          (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst))
         exact Complex.continuous_ofReal.comp
           (continuous_const.max (continuous_const.min continuous_snd))
-      exact (continuous_fst.comp (continuous_subtype_val.comp continuous_fst)).smul
+      exact (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst)).smul
         (hY_cont.comp_continuous (φ.continuous.comp harg) fun q ↦ hS_maps φ hφ _)
     exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hG'_cont 0 1
   have hpicard_mem : ∀ (φ : C(K, Fin d → ℂ)) (hφ : φ ∈ S),
@@ -459,11 +412,11 @@ theorem exists_holomorphic_flow {d : ℕ}
     · dsimp only [ContinuousMap.coe_mk, picardRaw]
       rw [add_sub_cancel_left]
       have hbd : ∀ s ∈ Set.uIoc (0 : ℝ) 1,
-          ‖p.1.1 • Y (φ ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2),
+          ‖p.val.1 • Y (φ ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2),
             hG_mem p s⟩)‖ ≤ τ * M := by
         intro s _
         rw [norm_smul]
-        have ht : ‖p.1.1‖ ≤ τ := by simpa [mem_closedBall, dist_zero_right] using p.2.1
+        have ht : ‖p.val.1‖ ≤ τ := by simpa [mem_closedBall, dist_zero_right] using p.property.1
         exact mul_le_mul ht (hY_bd _ (hS_maps φ hφ _)) (norm_nonneg _) hτ.le
       calc ‖∫ s in (0 : ℝ)..1, _‖
           ≤ (τ * M) * |1 - 0| := intervalIntegral.norm_integral_le_of_norm_le_const hbd
@@ -490,7 +443,7 @@ theorem exists_holomorphic_flow {d : ℕ}
   have : CompleteSpace ↥S := hS_closed.completeSpace_coe
   have hS_ne : Nonempty ↥S := by
     let φ₀ : C(K, Fin d → ℂ) :=
-      ⟨fun p ↦ p.1.2, continuous_snd.comp continuous_subtype_val⟩
+      ⟨fun p ↦ p.val.2, continuous_snd.comp continuous_subtypeVal⟩
     refine ⟨⟨φ₀, fun p ↦ by simp [φ₀, hr.le], ?_⟩⟩
     intro q₀ hq₀
     have hev : extFun φ₀ =ᶠ[𝓝 q₀] Prod.snd := by
@@ -499,66 +452,66 @@ theorem exists_holomorphic_flow {d : ℕ}
       simp only [extFun, hqK, ↓reduceDIte, φ₀, ContinuousMap.coe_mk]
     exact (differentiableAt_snd.congr_of_eventuallyEq hev).differentiableWithinAt
   let T : ↥S → ↥S :=
-    fun φ ↦ ⟨⟨picardRaw φ.1, hpicard_cont φ.1 φ.2⟩, hpicard_mem φ.1 φ.2⟩
+    fun φ ↦ ⟨⟨picardRaw φ.val, hpicard_cont φ.val φ.property⟩, hpicard_mem φ.val φ.property⟩
   have hT_contr : ContractingWith (1 / 2 : ℝ≥0) T := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun φ₁ φ₂ ↦ ?_⟩
-    change dist (⟨picardRaw φ₁.1, hpicard_cont φ₁.1 φ₁.2⟩ : C(K, Fin d → ℂ))
-        ⟨picardRaw φ₂.1, hpicard_cont φ₂.1 φ₂.2⟩ ≤
-        ((1 / 2 : ℝ≥0) : ℝ) * dist φ₁.1 φ₂.1
+    change dist (⟨picardRaw φ₁.val, hpicard_cont φ₁.val φ₁.property⟩ : C(K, Fin d → ℂ))
+        ⟨picardRaw φ₂.val, hpicard_cont φ₂.val φ₂.property⟩ ≤
+        ((1 / 2 : ℝ≥0) : ℝ) * dist φ₁.val φ₂.val
     rw [ContinuousMap.dist_le (mul_nonneg (by positivity) dist_nonneg)]
     intro p
     simp only [ContinuousMap.coe_mk, picardRaw]
     rw [dist_eq_norm, add_sub_add_left_eq_sub]
     have hint : ∀ φ ∈ S, IntervalIntegrable
-        (fun s : ℝ ↦ p.1.1 •
-          Y (φ ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2), hG_mem p s⟩))
+        (fun s : ℝ ↦ p.val.1 •
+          Y (φ ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2), hG_mem p s⟩))
         volume 0 1 := by
       intro φ hφ
       have harg : Continuous (fun s : ℝ ↦
-          (⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2), hG_mem p s⟩ : K)) := by
+          (⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2), hG_mem p s⟩ : K)) := by
         refine Continuous.subtype_mk ?_ _
         refine Continuous.prodMk ?_ continuous_const
         exact (Complex.continuous_ofReal.comp
           (continuous_const.max (continuous_const.min continuous_id))).mul continuous_const
       have hcY : Continuous (fun s : ℝ ↦
-          Y (φ ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2), hG_mem p s⟩)) :=
+          Y (φ ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2), hG_mem p s⟩)) :=
         hY_cont.comp_continuous (φ.continuous.comp harg) fun s ↦ hS_maps φ hφ _
-      exact (hcY.const_smul p.1.1).intervalIntegrable 0 1
-    rw [← intervalIntegral.integral_sub (hint φ₁.1 φ₁.2) (hint φ₂.1 φ₂.2)]
+      exact (hcY.const_smul p.val.1).intervalIntegrable 0 1
+    rw [← intervalIntegral.integral_sub (hint φ₁.val φ₁.property) (hint φ₂.val φ₂.property)]
     have hbd : ∀ s ∈ Set.uIoc (0 : ℝ) 1,
-        ‖p.1.1 • Y (φ₁.1 ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2),
+        ‖p.val.1 • Y (φ₁.val ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2),
             hG_mem p s⟩) -
-          p.1.1 • Y (φ₂.1 ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2),
+          p.val.1 • Y (φ₂.val ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2),
             hG_mem p s⟩)‖ ≤
-          τ * (L * dist φ₁.1 φ₂.1) := by
+          τ * (L * dist φ₁.val φ₂.val) := by
       intro s _
       rw [← smul_sub, norm_smul]
-      have ht : ‖p.1.1‖ ≤ τ := by simpa [mem_closedBall, dist_zero_right] using p.2.1
-      let ps : K := ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2), hG_mem p s⟩
-      have hlip := hY_lip.dist_le_mul (φ₁.1 ps) (hS_maps φ₁.1 φ₁.2 ps)
-        (φ₂.1 ps) (hS_maps φ₂.1 φ₂.2 ps)
+      have ht : ‖p.val.1‖ ≤ τ := by simpa [mem_closedBall, dist_zero_right] using p.property.1
+      let ps : K := ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2), hG_mem p s⟩
+      have hlip := hY_lip.dist_le_mul (φ₁.val ps) (hS_maps φ₁.val φ₁.property ps)
+        (φ₂.val ps) (hS_maps φ₂.val φ₂.property ps)
       rw [Real.coe_toNNReal _ hL_nn, dist_eq_norm] at hlip
-      have hd := ContinuousMap.dist_apply_le_dist (f := φ₁.1) (g := φ₂.1) ps
-      have hYdiff : ‖Y (φ₁.1 ps) - Y (φ₂.1 ps)‖ ≤ L * dist φ₁.1 φ₂.1 :=
+      have hd := ContinuousMap.dist_apply_le_dist (f := φ₁.val) (g := φ₂.val) ps
+      have hYdiff : ‖Y (φ₁.val ps) - Y (φ₂.val ps)‖ ≤ L * dist φ₁.val φ₂.val :=
         hlip.trans (mul_le_mul_of_nonneg_left hd hL_nn)
       exact mul_le_mul ht hYdiff (norm_nonneg _) hτ.le
     calc ‖∫ s in (0 : ℝ)..1, _‖
-        ≤ (τ * (L * dist φ₁.1 φ₂.1)) * |1 - 0| :=
+        ≤ (τ * (L * dist φ₁.val φ₂.val)) * |1 - 0| :=
           intervalIntegral.norm_integral_le_of_norm_le_const hbd
-      _ = (τ * L) * dist φ₁.1 φ₂.1 := by norm_num; ring
-      _ ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist φ₁.1 φ₂.1 :=
+      _ = (τ * L) * dist φ₁.val φ₂.val := by norm_num; ring
+      _ ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist φ₁.val φ₂.val :=
           mul_le_mul_of_nonneg_right (by simpa using hτL) dist_nonneg
   let φ_fix : ↥S := hT_contr.fixedPoint T
   have hfix : T φ_fix = φ_fix := hT_contr.fixedPoint_isFixedPt
-  let Φ : ℂ → (Fin d → ℂ) → (Fin d → ℂ) := fun t w ↦ extFun φ_fix.1 (t, w)
+  let Φ : ℂ → (Fin d → ℂ) → (Fin d → ℂ) := fun t w ↦ extFun φ_fix.val (t, w)
   have hΦ_an : AnalyticOnNhd ℂ (Function.uncurry Φ) U := by
-    have hfun : Function.uncurry Φ = extFun φ_fix.1 := by ext ⟨t, w⟩ i; rfl
+    have hfun : Function.uncurry Φ = extFun φ_fix.val := by ext ⟨t, w⟩ i; rfl
     rw [hfun]
-    exact φ_fix.2.2.analyticOnNhd_of_finiteDimensional hU_open
-  have hΦ_eq : ∀ p : K, Φ p.1.1 p.1.2 = picardRaw φ_fix.1 p := by
+    exact φ_fix.property.2.analyticOnNhd_of_finiteDimensional hU_open
+  have hΦ_eq : ∀ p : K, Φ p.val.1 p.val.2 = picardRaw φ_fix.val p := by
     intro p
-    have h1 : (T φ_fix).1 p = φ_fix.1 p := congrArg (fun x : ↥S ↦ x.1 p) hfix
-    have h2 : Φ p.1.1 p.1.2 = φ_fix.1 p := by simp [Φ, extFun, p.2]
+    have h1 : (T φ_fix).val p = φ_fix.val p := congrArg (fun x : ↥S ↦ x.val p) hfix
+    have h2 : Φ p.val.1 p.val.2 = φ_fix.val p := by simp [Φ, extFun, p.property]
     rw [h2, ← h1]
     rfl
   have hΦ_zero : ∀ w ∈ ball p₀ r, Φ 0 w = w := by
@@ -570,7 +523,7 @@ theorem exists_holomorphic_flow {d : ℕ}
       Φ t w ∈ ball p₀ (R / 2) := by
     intro t ht w hw
     have hp : (t, w) ∈ K := hUK ⟨ht, hw⟩
-    have h1 : ‖Φ t w - w‖ ≤ r := by simpa [Φ, extFun, hp] using φ_fix.2.1 ⟨(t, w), hp⟩
+    have h1 : ‖Φ t w - w‖ ≤ r := by simpa [Φ, extFun, hp] using φ_fix.property.1 ⟨(t, w), hp⟩
     have h2 : dist w p₀ < r := mem_ball.mp hw
     rw [mem_ball]
     calc dist (Φ t w) p₀ ≤ dist (Φ t w) w + dist w p₀ := dist_triangle _ _ _
@@ -607,7 +560,7 @@ theorem exists_holomorphic_flow {d : ℕ}
       dsimp only [picardRaw]
       congr 1
       have hcongr : ∫ u in (0 : ℝ)..1,
-          (s : ℂ) • Y (φ_fix.1 ⟨(((max 0 (min 1 u) : ℝ) : ℂ) * (s : ℂ), w),
+          (s : ℂ) • Y (φ_fix.val ⟨(((max 0 (min 1 u) : ℝ) : ℂ) * (s : ℂ), w),
             hG_mem ⟨((s : ℂ), w), hp⟩ u⟩) =
           ∫ u in (0 : ℝ)..1, s • Y (g (((u * s : ℝ) : ℂ))) := by
         refine intervalIntegral.integral_congr fun u hu ↦ ?_
@@ -687,8 +640,6 @@ theorem exists_holomorphic_flow {d : ℕ}
   subst hp₀
   have hstar_pi_norm : ∀ z : Fin d → ℂ, ‖star z‖ = ‖z‖ := fun z ↦ by
     simp only [Pi.norm_def, Pi.star_apply, nnNorm_star]
-  have hstar_prod_norm : ∀ q : ℂ × (Fin d → ℂ), ‖star q‖ = ‖q‖ := fun q ↦ by
-    rw [Prod.norm_def, Prod.norm_def, Prod.fst_star, Prod.snd_star, norm_star, hstar_pi_norm]
   have hstar_ofRealPi : ∀ y : Fin d → ℝ, star (ofRealPi y) = ofRealPi y := fun y ↦ by
     ext i; simp
   have hstar_ballR : ∀ z : Fin d → ℂ,
@@ -699,13 +650,9 @@ theorem exists_holomorphic_flow {d : ℕ}
     exact hz
   have hY_conj : ∀ z ∈ ball (ofRealPi x₀) R, star (Y (star z)) = Y z := by
     let D : (Fin d → ℂ) → (Fin d → ℂ) := fun z ↦ star (Y (star z)) - Y z
-    have hD_an : AnalyticOnNhd ℂ D (ball (ofRealPi x₀) R) := by
-      have hdiff : DifferentiableOn ℂ (fun z ↦ star (Y (star z))) (ball (ofRealPi x₀) R) := by
-        intro z hz
-        exact (differentiableAt_conj_comp_conj (σE := star) (σF := star)
-          star_add star_smul hstar_pi_norm star_add star_smul hstar_pi_norm
-          (hY _ (hstar_ballR z hz)).differentiableAt).differentiableWithinAt
-      exact (hdiff.analyticOnNhd_of_finiteDimensional isOpen_ball).sub hY
+    have hD_an : AnalyticOnNhd ℂ D (ball (ofRealPi x₀) R) := fun z hz ↦
+      ((star_star z ▸ (hY _ (hstar_ballR z hz)).star_star :
+        AnalyticAt ℂ (fun u ↦ star (Y (star u))) z)).sub (hY z hz)
     have hD_real : ∀ y ∈ ball x₀ R, D (ofRealPi y) = 0 := by
       intro y hy
       dsimp only [D]
@@ -729,21 +676,21 @@ theorem exists_holomorphic_flow {d : ℕ}
         hstar_pi_norm]
       simpa [mem_ball, dist_eq_norm] using hp.2
   let φ_conj : C(K, Fin d → ℂ) :=
-    ⟨fun p ↦ star (φ_fix.1 ⟨star p.1, hstarK p.1 p.2⟩),
-      continuous_star.comp (φ_fix.1.continuous.comp
-        ((continuous_star.comp continuous_subtype_val).subtype_mk _))⟩
+    ⟨fun p ↦ star (φ_fix.val ⟨star p.val, hstarK p.val p.property⟩),
+      continuous_star.comp (φ_fix.val.continuous.comp
+        ((continuous_star.comp continuous_subtypeVal).subtype_mk _))⟩
   have hφ_conj_S : φ_conj ∈ S := by
     refine ⟨fun p ↦ ?_, fun q hq ↦ ?_⟩
     · dsimp only [φ_conj, ContinuousMap.coe_mk]
-      have h1 : star (φ_fix.1 ⟨star p.1, hstarK p.1 p.2⟩) - p.1.2 =
-          star (φ_fix.1 ⟨star p.1, hstarK p.1 p.2⟩ - (star p.1).2) := by
+      have h1 : star (φ_fix.val ⟨star p.val, hstarK p.val p.property⟩) - p.val.2 =
+          star (φ_fix.val ⟨star p.val, hstarK p.val p.property⟩ - (star p.val).2) := by
         rw [star_sub, Prod.snd_star, star_star]
       rw [h1, hstar_pi_norm]
-      exact φ_fix.2.1 ⟨star p.1, hstarK p.1 p.2⟩
-    · have hd := differentiableAt_conj_comp_conj (σE := star) (σF := star)
-        star_add star_smul hstar_prod_norm star_add star_smul hstar_pi_norm
-        (φ_fix.2.2.differentiableAt (hU_open.mem_nhds (hstarU q hq)))
-      have hev : extFun φ_conj =ᶠ[𝓝 q] fun u ↦ star (extFun φ_fix.1 (star u)) := by
+      exact φ_fix.property.1 ⟨star p.val, hstarK p.val p.property⟩
+    · have hd : DifferentiableAt ℂ (fun u ↦ star (extFun φ_fix.val (star u))) q :=
+        star_star q ▸ (φ_fix.property.2.differentiableAt
+          (hU_open.mem_nhds (hstarU q hq))).star_star
+      have hev : extFun φ_conj =ᶠ[𝓝 q] fun u ↦ star (extFun φ_fix.val (star u)) := by
         filter_upwards [hU_open.mem_nhds hq] with u hu
         have huK : u ∈ K := hUK hu
         have hsuK : star u ∈ K := hstarK u huK
@@ -752,68 +699,68 @@ theorem exists_holomorphic_flow {d : ℕ}
   have hconj_fix : T ⟨φ_conj, hφ_conj_S⟩ = ⟨φ_conj, hφ_conj_S⟩ := by
     apply Subtype.ext
     ext p i
-    change (picardRaw φ_conj p) i = (star (φ_fix.1 ⟨star p.1, hstarK p.1 p.2⟩)) i
-    have hfix_star := congrArg (fun x : ↥S ↦ x.1 ⟨star p.1, hstarK p.1 p.2⟩) hfix
-    change picardRaw φ_fix.1 ⟨star p.1, hstarK p.1 p.2⟩ =
-        φ_fix.1 ⟨star p.1, hstarK p.1 p.2⟩ at hfix_star
+    change (picardRaw φ_conj p) i = (star (φ_fix.val ⟨star p.val, hstarK p.val p.property⟩)) i
+    have hfix_star := congrArg (fun x : ↥S ↦ x.val ⟨star p.val, hstarK p.val p.property⟩) hfix
+    change picardRaw φ_fix.val ⟨star p.val, hstarK p.val p.property⟩ =
+        φ_fix.val ⟨star p.val, hstarK p.val p.property⟩ at hfix_star
     rw [← hfix_star]
     dsimp only [picardRaw]
     have hproj : ∀ (f : ℝ → Fin d → ℂ), IntervalIntegrable f volume 0 1 →
         (∫ s in (0 : ℝ)..1, f s) i = ∫ s in (0 : ℝ)..1, f s i := fun f hf ↦ by
       simpa using (ContinuousLinearMap.proj (R := ℝ) i).intervalIntegral_comp_comm hf |>.symm
-    have hint1 : IntervalIntegrable (fun s : ℝ ↦ p.1.1 •
-        Y (φ_conj ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2),
+    have hint1 : IntervalIntegrable (fun s : ℝ ↦ p.val.1 •
+        Y (φ_conj ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2),
           hG_mem p s⟩)) volume 0 1 := by
       have harg : Continuous (fun s : ℝ ↦
-          (⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2), hG_mem p s⟩ : K)) := by
+          (⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2), hG_mem p s⟩ : K)) := by
         refine Continuous.subtype_mk ?_ _
         refine Continuous.prodMk ?_ continuous_const
         exact (Complex.continuous_ofReal.comp
           (continuous_const.max (continuous_const.min continuous_id))).mul continuous_const
       have hc1 : Continuous (fun s : ℝ ↦
-          Y (φ_conj ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2), hG_mem p s⟩)) :=
+          Y (φ_conj ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2), hG_mem p s⟩)) :=
         hY_cont.comp_continuous (φ_conj.continuous.comp harg) fun s ↦ hS_maps _ hφ_conj_S _
-      exact (hc1.const_smul p.1.1).intervalIntegrable 0 1
-    have hint2 : IntervalIntegrable (fun s : ℝ ↦ (star p.1).1 •
-        Y (φ_fix.1 ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.1).1, (star p.1).2),
-          hG_mem ⟨star p.1, hstarK p.1 p.2⟩ s⟩)) volume 0 1 := by
+      exact (hc1.const_smul p.val.1).intervalIntegrable 0 1
+    have hint2 : IntervalIntegrable (fun s : ℝ ↦ (star p.val).1 •
+        Y (φ_fix.val ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.val).1, (star p.val).2),
+          hG_mem ⟨star p.val, hstarK p.val p.property⟩ s⟩)) volume 0 1 := by
       have harg : Continuous (fun s : ℝ ↦
-          (⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.1).1, (star p.1).2),
-            hG_mem ⟨star p.1, hstarK p.1 p.2⟩ s⟩ : K)) := by
+          (⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.val).1, (star p.val).2),
+            hG_mem ⟨star p.val, hstarK p.val p.property⟩ s⟩ : K)) := by
         refine Continuous.subtype_mk ?_ _
         refine Continuous.prodMk ?_ continuous_const
         exact (Complex.continuous_ofReal.comp
           (continuous_const.max (continuous_const.min continuous_id))).mul continuous_const
       have hc2 : Continuous (fun s : ℝ ↦
-          Y (φ_fix.1 ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.1).1, (star p.1).2),
-            hG_mem ⟨star p.1, hstarK p.1 p.2⟩ s⟩)) :=
-        hY_cont.comp_continuous (φ_fix.1.continuous.comp harg) fun s ↦ hS_maps _ φ_fix.2 _
-      exact (hc2.const_smul (star p.1).1).intervalIntegrable 0 1
-    have hsnd_eq : star ((star p.1).2 i) = p.1.2 i := by simp
+          Y (φ_fix.val ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.val).1, (star p.val).2),
+            hG_mem ⟨star p.val, hstarK p.val p.property⟩ s⟩)) :=
+        hY_cont.comp_continuous (φ_fix.val.continuous.comp harg) fun s ↦ hS_maps _ φ_fix.property _
+      exact (hc2.const_smul (star p.val).1).intervalIntegrable 0 1
+    have hsnd_eq : star ((star p.val).2 i) = p.val.2 i := by simp
     rw [Pi.add_apply, Pi.star_apply, Pi.add_apply, star_add, hsnd_eq,
       hproj _ hint1, hproj _ hint2]
     congr 1
     rw [Complex.star_def, ← intervalIntegral.intervalIntegral_conj]
     refine intervalIntegral.integral_congr fun s _ ↦ ?_
     rw [← Complex.star_def]
-    have hpt_eq : star ((((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2)) =
-        (((max 0 (min 1 s) : ℝ) : ℂ) * (star p.1).1, (star p.1).2) := by
+    have hpt_eq : star ((((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2)) =
+        (((max 0 (min 1 s) : ℝ) : ℂ) * (star p.val).1, (star p.val).2) := by
       ext <;> simp [mul_comm]
-    have hmem_ball : φ_fix.1 ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.1).1, (star p.1).2),
-        hG_mem ⟨star p.1, hstarK p.1 p.2⟩ s⟩ ∈ ball (ofRealPi x₀) R :=
-      closedBall_subset_ball (by linarith) (hS_maps _ φ_fix.2 _)
-    have hYeq : Y (star (φ_fix.1 ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.1).1, (star p.1).2),
-        hG_mem ⟨star p.1, hstarK p.1 p.2⟩ s⟩)) =
-        star (Y (φ_fix.1 ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.1).1, (star p.1).2),
-          hG_mem ⟨star p.1, hstarK p.1 p.2⟩ s⟩)) := by
+    have hmem_ball : φ_fix.val ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.val).1, (star p.val).2),
+        hG_mem ⟨star p.val, hstarK p.val p.property⟩ s⟩ ∈ ball (ofRealPi x₀) R :=
+      closedBall_subset_ball (by linarith) (hS_maps _ φ_fix.property _)
+    have hYeq : Y (star (φ_fix.val ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.val).1, (star p.val).2),
+        hG_mem ⟨star p.val, hstarK p.val p.property⟩ s⟩)) =
+        star (Y (φ_fix.val ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.val).1, (star p.val).2),
+          hG_mem ⟨star p.val, hstarK p.val p.property⟩ s⟩)) := by
       have h := hY_conj _ hmem_ball
       simpa using congrArg star h
     simp only [φ_conj, ContinuousMap.coe_mk, Pi.smul_apply, smul_eq_mul, Prod.fst_star,
       star_mul', star_star]
-    rw [show (⟨star ((((max 0 (min 1 s) : ℝ) : ℂ) * p.1.1, p.1.2)),
+    rw [show (⟨star ((((max 0 (min 1 s) : ℝ) : ℂ) * p.val.1, p.val.2)),
         hstarK _ (hG_mem p s)⟩ : K) =
-        ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.1).1, (star p.1).2),
-          hG_mem ⟨star p.1, hstarK p.1 p.2⟩ s⟩ from Subtype.ext hpt_eq]
+        ⟨(((max 0 (min 1 s) : ℝ) : ℂ) * (star p.val).1, (star p.val).2),
+          hG_mem ⟨star p.val, hstarK p.val p.property⟩ s⟩ from Subtype.ext hpt_eq]
     rw [hYeq, Pi.star_apply]
     simp only [Prod.fst_star]
   have huniq : (⟨φ_conj, hφ_conj_S⟩ : ↥S) = φ_fix := hT_contr.fixedPoint_unique hconj_fix
@@ -824,11 +771,11 @@ theorem exists_holomorphic_flow {d : ℕ}
     · simpa [mem_ball, dist_ofRealPi] using hx
   have hst : star ((t : ℂ), ofRealPi x) = ((t : ℂ), ofRealPi x) := by
     ext <;> simp
-  have heq := congrArg (fun u : ↥S ↦ u.1 ⟨((t : ℂ), ofRealPi x), htx⟩ i) huniq
+  have heq := congrArg (fun u : ↥S ↦ u.val ⟨((t : ℂ), ofRealPi x), htx⟩ i) huniq
   dsimp only [φ_conj, ContinuousMap.coe_mk, Pi.star_apply] at heq
   rw [show (⟨star ((t : ℂ), ofRealPi x), hstarK _ htx⟩ : K) =
       ⟨((t : ℂ), ofRealPi x), htx⟩ from Subtype.ext hst] at heq
-  have hΦeq : Φ (t : ℂ) (ofRealPi x) i = φ_fix.1 ⟨((t : ℂ), ofRealPi x), htx⟩ i := by
+  have hΦeq : Φ (t : ℂ) (ofRealPi x) i = φ_fix.val ⟨((t : ℂ), ofRealPi x), htx⟩ i := by
     simp [Φ, extFun, htx]
   rw [hΦeq]
   exact Complex.conj_eq_iff_im.mp heq

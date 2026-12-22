@@ -44,6 +44,11 @@ generators, mixed metric generators, metric dimension, and mixed metric dimensio
   `SimpleGraph.mixedMetricDim_starGraph`, `SimpleGraph.mixedMetricDim_starGraph_fin`.
 * `SimpleGraph.hypercubeBasis`, `SimpleGraph.isMixedMetricGenerator_hypercubeBasis`,
   `SimpleGraph.mixedMetricDim_hypercubeGraph_le`, `SimpleGraph.metricDim_hypercubeGraph_le`.
+
+## References
+
+* Min Feng, Xuanlong Ma, Huiling Xu, *Completeness-resolvable graphs*, arXiv:2101.02838 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,11 +91,11 @@ theorem edgeDist_def (G : SimpleGraph V) (v : V) (e : Sym2 V) :
 
 /-- The extended distance from a vertex `v` to a graph element in `V ⊕ G.edgeSet`. -/
 noncomputable def elemEDist (G : SimpleGraph V) (v : V) : V ⊕ G.edgeSet → ℕ∞ :=
-  Sum.elim (G.edist v) fun e ↦ G.edgeEDist v e.1
+  Sum.elim (G.edist v) fun e ↦ G.edgeEDist v e.val
 
 /-- Definitional expansion of `SimpleGraph.elemEDist`. -/
 theorem elemEDist_def (G : SimpleGraph V) (v : V) (x : V ⊕ G.edgeSet) :
-    G.elemEDist v x = Sum.elim (G.edist v) (fun e ↦ G.edgeEDist v e.1) x := rfl
+    G.elemEDist v x = Sum.elim (G.edist v) (fun e ↦ G.edgeEDist v e.val) x := rfl
 
 /-- Evaluation of `SimpleGraph.elemEDist` on a vertex `Sum.inl x`. -/
 @[simp, grind =] theorem elemEDist_inl (G : SimpleGraph V) (v x : V) :
@@ -98,15 +103,15 @@ theorem elemEDist_def (G : SimpleGraph V) (v : V) (x : V ⊕ G.edgeSet) :
 
 /-- Evaluation of `SimpleGraph.elemEDist` on an edge `Sum.inr e`. -/
 @[simp, grind =] theorem elemEDist_inr (G : SimpleGraph V) (v : V) (e : G.edgeSet) :
-    G.elemEDist v (.inr e) = G.edgeEDist v e.1 := rfl
+    G.elemEDist v (.inr e) = G.edgeEDist v e.val := rfl
 
 /-- The natural-number distance from a vertex `v` to a graph element in `V ⊕ G.edgeSet`. -/
 noncomputable def elemDist (G : SimpleGraph V) (v : V) : V ⊕ G.edgeSet → ℕ :=
-  Sum.elim (G.dist v) fun e ↦ G.edgeDist v e.1
+  Sum.elim (G.dist v) fun e ↦ G.edgeDist v e.val
 
 /-- Definitional expansion of `SimpleGraph.elemDist`. -/
 theorem elemDist_def (G : SimpleGraph V) (v : V) (x : V ⊕ G.edgeSet) :
-    G.elemDist v x = Sum.elim (G.dist v) (fun e ↦ G.edgeDist v e.1) x := rfl
+    G.elemDist v x = Sum.elim (G.dist v) (fun e ↦ G.edgeDist v e.val) x := rfl
 
 /-- Evaluation of `SimpleGraph.elemDist` on a vertex `Sum.inl x`. -/
 @[simp, grind =] theorem elemDist_inl (G : SimpleGraph V) (v x : V) :
@@ -114,7 +119,7 @@ theorem elemDist_def (G : SimpleGraph V) (v : V) (x : V ⊕ G.edgeSet) :
 
 /-- Evaluation of `SimpleGraph.elemDist` on an edge `Sum.inr e`. -/
 @[simp, grind =] theorem elemDist_inr (G : SimpleGraph V) (v : V) (e : G.edgeSet) :
-    G.elemDist v (.inr e) = G.edgeDist v e.1 := rfl
+    G.elemDist v (.inr e) = G.edgeDist v e.val := rfl
 
 /-- Extended vertex--edge distance is `0` if and only if the vertex is an endpoint of `e`. -/
 theorem edgeEDist_eq_zero_iff (G : SimpleGraph V) {v : V} {e : Sym2 V} :
@@ -148,7 +153,7 @@ theorem Connected.coe_elemDist_eq_elemEDist {G : SimpleGraph V} (hconn : G.Conne
     (v : V) (x : V ⊕ G.edgeSet) : (G.elemDist v x : ℕ∞) = G.elemEDist v x := by
   rcases x with u | e
   · exact (hconn v u).coe_dist_eq_edist
-  · exact hconn.coe_edgeDist_eq_edgeEDist v e.1
+  · exact hconn.coe_edgeDist_eq_edgeEDist v e.val
 
 /-- On a connected graph, `G.edgeDist v e = 0` if and only if `v ∈ e`. -/
 theorem Connected.edgeDist_eq_zero_iff {G : SimpleGraph V} (hconn : G.Connected)
@@ -273,7 +278,7 @@ theorem isMetricGenerator_univ (G : SimpleGraph V) : G.IsMetricGenerator (Set.un
   fun x y hxy ↦ ⟨x, Set.mem_univ x, by simp [(edist_pos_of_ne hxy).ne]⟩
 
 private lemma exists_mem_not_mem_of_ne_edgeSet {G : SimpleGraph V} {e₁ e₂ : G.edgeSet}
-    (hne : e₁ ≠ e₂) : ∃ v : V, v ∈ e₁.1 ∧ v ∉ e₂.1 := by
+    (hne : e₁ ≠ e₂) : ∃ v : V, v ∈ e₁.val ∧ v ∉ e₂.val := by
   rcases e₁ with ⟨s₁, hs₁⟩
   rcases e₂ with ⟨s₂, hs₂⟩
   induction s₁ using Sym2.ind with
@@ -294,7 +299,7 @@ private lemma exists_mem_not_mem_of_ne_edgeSet {G : SimpleGraph V} {e₁ e₂ : 
       · exact (hab rfl).elim
 
 private lemma exists_ne_mem_of_mem_edgeSet {G : SimpleGraph V} {u : V} {e : G.edgeSet}
-    (hu : u ∈ e.1) : ∃ v : V, v ∈ e.1 ∧ v ≠ u := by
+    (hu : u ∈ e.val) : ∃ v : V, v ∈ e.val ∧ v ≠ u := by
   rcases e with ⟨s, hs⟩
   induction s using Sym2.ind with
   | _ a b =>
@@ -309,13 +314,13 @@ theorem isMixedMetricGenerator_univ (G : SimpleGraph V) :
   rintro (u | e₁) (w | e₂) hxy
   · have hne : u ≠ w := fun h ↦ hxy (h ▸ rfl)
     exact ⟨u, Set.mem_univ u, by simp [(edist_pos_of_ne hne).ne]⟩
-  · by_cases hu : u ∈ e₂.1
+  · by_cases hu : u ∈ e₂.val
     · obtain ⟨v, hv, hvu⟩ := exists_ne_mem_of_mem_edgeSet hu
       exact ⟨v, Set.mem_univ v, by simp [(G.edgeEDist_eq_zero_iff).mpr hv, hvu]⟩
     · exact ⟨u, Set.mem_univ u, by
         simp only [elemEDist_inl, edist_self, elemEDist_inr, ne_eq]
         exact fun h ↦ hu ((G.edgeEDist_eq_zero_iff).mp h.symm)⟩
-  · by_cases hw : w ∈ e₁.1
+  · by_cases hw : w ∈ e₁.val
     · obtain ⟨v, hv, hvw⟩ := exists_ne_mem_of_mem_edgeSet hw
       exact ⟨v, Set.mem_univ v, by
         simp [(G.edgeEDist_eq_zero_iff).mpr hv, (edist_pos_of_ne hvw).ne]⟩
@@ -491,7 +496,7 @@ private lemma dist_starGraph_of_ne_of_ne {r w u : V} (hw : w ≠ r) (hu : u ≠ 
   omega
 
 private lemma exists_ne_eq_mk_of_mem_starGraph_edgeSet {r : V} (e : (starGraph r).edgeSet) :
-    ∃ a : V, a ≠ r ∧ e.1 = s(r, a) := by
+    ∃ a : V, a ≠ r ∧ e.val = s(r, a) := by
   rcases e with ⟨s, hs⟩
   induction s using Sym2.ind with
   | _ u v =>
@@ -509,7 +514,7 @@ private lemma edgeDist_starGraph_leaf_mk [DecidableEq V] {r w a : V} (hw : w ≠
 
 private lemma starGraph_compl_sep_vertex_edge [Fintype V] {r : V} (hV : 3 ≤ Fintype.card V)
     (u : V) (e : (starGraph r).edgeSet) :
-    ∃ w ∈ ({r}ᶜ : Set V), (starGraph r).dist w u ≠ (starGraph r).edgeDist w e.1 := by
+    ∃ w ∈ ({r}ᶜ : Set V), (starGraph r).dist w u ≠ (starGraph r).edgeDist w e.val := by
   classical
   obtain ⟨a, ha, he⟩ := exists_ne_eq_mk_of_mem_starGraph_edgeSet e
   by_cases hur : u = r
@@ -647,7 +652,7 @@ private lemma boolWeight_update_true {n : ℕ} {a : Fin n → Bool} {k : Fin n} 
 
 private lemma exists_edge_repr_hypercube {n : ℕ} (e : (hypercubeGraph n).edgeSet) :
     ∃ (a : Fin n → Bool) (k : Fin n),
-      a k = false ∧ e.1 = s(a, Function.update a k true) := by
+      a k = false ∧ e.val = s(a, Function.update a k true) := by
   rcases e with ⟨s, hs⟩
   induction s using Sym2.ind with
   | _ x y =>
@@ -746,7 +751,7 @@ private lemma hypercube_basis_not_eq_vertex_edge {n : ℕ} (hn : 3 ≤ n) (u : F
     (e : (hypercubeGraph n).edgeSet)
     (h : ∀ i : Fin n,
       (hypercubeGraph n).dist (Function.update (fun _ ↦ false) i true) u =
-        (hypercubeGraph n).edgeDist (Function.update (fun _ ↦ false) i true) e.1) : False := by
+        (hypercubeGraph n).edgeDist (Function.update (fun _ ↦ false) i true) e.val) : False := by
   obtain ⟨a, k, ha, he⟩ := exists_edge_repr_hypercube e
   have hcard : ({k} : Finset (Fin n)).card < (Finset.univ : Finset (Fin n)).card := by
     simpa using (by omega : 1 < n)
@@ -762,8 +767,8 @@ private lemma hypercube_basis_not_eq_vertex_edge {n : ℕ} (hn : 3 ≤ n) (u : F
 private lemma hypercube_basis_resolve_edges {n : ℕ} (hn : 3 ≤ n)
     {e₁ e₂ : (hypercubeGraph n).edgeSet}
     (h : ∀ i : Fin n,
-      (hypercubeGraph n).edgeDist (Function.update (fun _ ↦ false) i true) e₁.1 =
-        (hypercubeGraph n).edgeDist (Function.update (fun _ ↦ false) i true) e₂.1) : e₁ = e₂ := by
+      (hypercubeGraph n).edgeDist (Function.update (fun _ ↦ false) i true) e₁.val =
+        (hypercubeGraph n).edgeDist (Function.update (fun _ ↦ false) i true) e₂.val) : e₁ = e₂ := by
   obtain ⟨a₁, k₁, ha₁, he₁⟩ := exists_edge_repr_hypercube e₁
   obtain ⟨a₂, k₂, ha₂, he₂⟩ := exists_edge_repr_hypercube e₂
   have hk_eq : k₁ = k₂ := by

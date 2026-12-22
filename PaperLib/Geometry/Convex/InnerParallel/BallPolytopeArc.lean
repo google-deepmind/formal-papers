@@ -26,6 +26,12 @@ Cauchy perimeter formula in terms of pairwise center distances.
   $r(2\pi - \sum_{p \in V} 2\arcsin(\|p_1 - p_2\| / (2r)))$.
 - `Convex.planarCauchyPerimeter_planarBallInter_witness`:
   non-vacuity witness on a two-disk unit lens in $\mathbb{R}^2$.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *Stability of reverse isoperimetric inequalities in the
+  plane: Area, Cheeger, and inradius*, arXiv:2410.06096 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -174,7 +180,7 @@ private lemma integral_toSphere_finTwo_polar (x₀ : S₁) {f : S₁ → ℝ}
     rw [mem_sphere_zero_iff_norm]; change ‖perp₂ (x₀ : E₂)‖ = 1; rw [norm_perp₂, hx₀_norm]⟩
   have hw_dichot : ∀ w : Metric.sphere (0 : W) 1, w = w₀ ∨ w = -w₀ := fun w ↦ by
     have hdec := ortho_decomp_unit hx₀_norm ((w : W) : E₂)
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_left.mp (w : W).2,
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_left.mp (w : W).property,
       zero_smul, zero_add] at hdec
     have hn : ‖((w : W) : E₂)‖ = 1 :=
       (Submodule.norm_coe (w : W)).symm.trans (norm_eq_of_mem_sphere w)
@@ -228,7 +234,7 @@ private lemma toSphere_real_cap_eq (x₀ : S₁) {α : ℝ} (hα0 : 0 ≤ α) (h
       2 * α := by
   set C : Set S₁ := {u : S₁ | Real.cos α ≤ ⟪(u : E₂), (x₀ : E₂)⟫}
   have hC_meas : MeasurableSet C := isClosed_le continuous_const
-    (continuous_inner.comp (continuous_subtype_val.prodMk continuous_const)) |>.measurableSet
+    (continuous_inner.comp (continuous_subtypeVal.prodMk continuous_const)) |>.measurableSet
   have := isFiniteMeasure_toSphere_E₂
   rw [show (volume : Measure E₂).toSphere.real C =
       ∫ ω : S₁, C.indicator (fun _ ↦ (1 : ℝ)) ω ∂(volume : Measure E₂).toSphere by
@@ -996,7 +1002,7 @@ theorem planarCauchyPerimeter_planarBallInter_eq {T : Finset E₂} (hT : T.Nonem
       ring
   have hcap_meas : ∀ p : E₂ × E₂, MeasurableSet (vertCap p.1 p.2 r) := fun _ ↦
     isClosed_le continuous_const
-      (continuous_inner.comp (continuous_subtype_val.prodMk continuous_const)) |>.measurableSet
+      (continuous_inner.comp (continuous_subtypeVal.prodMk continuous_const)) |>.measurableSet
   have hg₁_meas : Measurable g₁ := measurable_const.mul (measurable_const.sub
     (Finset.measurable_sum V fun p _ ↦ measurable_const.indicator (hcap_meas p)))
   have hg₁_bdd : ∀ u : S₁, |g₁ u| ≤ r * (1 + V.card) := fun u ↦ by

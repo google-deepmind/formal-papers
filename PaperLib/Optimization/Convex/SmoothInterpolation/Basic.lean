@@ -43,11 +43,7 @@ positive-semidefinite reformulations and `[Nontrivial]` non-vacuity and sharpnes
   `isSmoothConvexInterpolable_iff_exists_convexOn_hasLipschitzGrad`,
   `isSmoothStronglyConvexInterpolable_iff_exists_strongConvexOn_hasLipschitzGrad` (in
   `PaperLib.Optimization`): sufficiency and exact `_iff` extension characterizations.
-* `PaperLib.Optimization.exists_euclideanSpace_inner_eq_of_posSemidef_of_rank_le`,
-  `PaperLib.Optimization.exists_euclideanSpace_inner_eq_of_posSemidef`,
-  `PaperLib.Optimization.posSemidef_and_rank_le_iff_exists_euclideanSpace_inner_eq`,
-  `PaperLib.Optimization.posSemidef_iff_exists_euclideanSpace_inner_eq`,
-  `PaperLib.Optimization.isSmoothConvexInterpolable_gram_iff`,
+* `PaperLib.Optimization.isSmoothConvexInterpolable_gram_iff`,
   `PaperLib.Optimization.isSmoothStronglyConvexInterpolable_gram_iff`.
 * `PaperLib.Optimization.exists_nontrivial_isSmoothConvexInterpolable`,
   `PaperLib.Optimization.exists_nontrivial_isSmoothStronglyConvexInterpolable`,
@@ -66,6 +62,9 @@ positive-semidefinite reformulations and `[Nontrivial]` non-vacuity and sharpnes
   Spaces*, 2nd ed., Springer, 2017. `doi:10.1007/978-3-319-48311-5`
 * Y. Nesterov, *Lectures on Convex Optimization*, 2nd ed., Springer, 2018.
   `doi:10.1007/978-3-319-91578-4`
+* Baptiste Goujaud, Aymeric Dieuleveut, Adrien Taylor, *Counter-examples in first-order
+  optimization: a constructive approach*, arXiv:2303.10503 (2023) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -661,62 +660,6 @@ end Sufficiency
 
 section GramRealization
 
-private lemma gram_inner_eq_of_eq_conjTranspose_mul_self {ι : Type*} [Finite ι] {d : ℕ}
-    {G : Matrix ι ι ℝ} {A : Matrix (Fin d) ι ℝ} (hG : G = A.conjTranspose * A) :
-    let v : ι → EuclideanSpace ℝ (Fin d) := fun i ↦ WithLp.toLp 2 (fun k ↦ A k i)
-    ∀ i j : ι, ⟪v i, v j⟫_ℝ = G i j := by
-  have := Fintype.ofFinite ι
-  intro v i j
-  rw [hG, Matrix.mul_apply]
-  simp only [v, PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Matrix.conjTranspose_apply,
-    star_trivial]
-  exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
-
-/-- **Rank-bounded Euclidean Gram realization**: every positive semidefinite `ι × ι` real matrix
-`G` with `G.rank ≤ d` is the Gram matrix of a family `v : ι → EuclideanSpace ℝ (Fin d)`. -/
-theorem exists_euclideanSpace_inner_eq_of_posSemidef_of_rank_le
-    {ι : Type*} [Fintype ι] {G : Matrix ι ι ℝ} {d : ℕ} (hG : G.PosSemidef)
-    (hrank : G.rank ≤ d) :
-    ∃ v : ι → EuclideanSpace ℝ (Fin d), ∀ i j : ι, ⟪v i, v j⟫_ℝ = G i j := by
-  obtain ⟨A, hA⟩ := hG.exists_eq_conjTranspose_mul_self_of_rank_le (m := Fin d)
-    (by simpa only [Fintype.card_fin] using hrank)
-  exact ⟨fun i ↦ WithLp.toLp 2 (fun k ↦ A k i),
-    @gram_inner_eq_of_eq_conjTranspose_mul_self ι _ d G A hA⟩
-
-/-- **Euclidean Gram realization**: every positive semidefinite `ι × ι` real matrix `G` is the
-Gram matrix of a family `v : ι → EuclideanSpace ℝ (Fin (Fintype.card ι))`. -/
-theorem exists_euclideanSpace_inner_eq_of_posSemidef
-    {ι : Type*} [Fintype ι] {G : Matrix ι ι ℝ} (hG : G.PosSemidef) :
-    ∃ v : ι → EuclideanSpace ℝ (Fin (Fintype.card ι)), ∀ i j : ι, ⟪v i, v j⟫_ℝ = G i j :=
-  exists_euclideanSpace_inner_eq_of_posSemidef_of_rank_le hG G.rank_le_card_height
-
-/-- Characterization of positive semidefinite matrices of rank at most `d` as Gram matrices of
-configurations in `EuclideanSpace ℝ (Fin d)`. -/
-theorem posSemidef_and_rank_le_iff_exists_euclideanSpace_inner_eq
-    {ι : Type*} [Fintype ι] (G : Matrix ι ι ℝ) (d : ℕ) :
-    G.PosSemidef ∧ G.rank ≤ d ↔
-      ∃ v : ι → EuclideanSpace ℝ (Fin d), ∀ i j : ι, ⟪v i, v j⟫_ℝ = G i j := by
-  refine ⟨fun ⟨hG, hrank⟩ ↦ exists_euclideanSpace_inner_eq_of_posSemidef_of_rank_le hG hrank, ?_⟩
-  rintro ⟨v, hv⟩
-  let A : Matrix (Fin d) ι ℝ := Matrix.of fun k i ↦ (v i).ofLp k
-  have hG : G = A.conjTranspose * A := by
-    ext i j
-    rw [Matrix.mul_apply, ← hv i j]
-    simp only [A, PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Matrix.conjTranspose_apply,
-      Matrix.of_apply, star_trivial]
-    exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
-  simpa only [Fintype.card_fin] using
-    (Matrix.posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self (m := Fin d) (B := G)).2 ⟨A, hG⟩
-
-/-- Characterization of positive semidefinite matrices as Euclidean Gram matrices. -/
-theorem posSemidef_iff_exists_euclideanSpace_inner_eq {ι : Type*} [Finite ι] (G : Matrix ι ι ℝ) :
-    G.PosSemidef ↔
-      ∃ (d : ℕ) (v : ι → EuclideanSpace ℝ (Fin d)), ∀ i j : ι, ⟪v i, v j⟫_ℝ = G i j := by
-  have := Fintype.ofFinite ι
-  refine ⟨fun hG ↦ ⟨Fintype.card ι, exists_euclideanSpace_inner_eq_of_posSemidef hG⟩, ?_⟩
-  rintro ⟨d, v, hv⟩
-  exact ((posSemidef_and_rank_le_iff_exists_euclideanSpace_inner_eq G d).2 ⟨v, hv⟩).1
-
 private lemma gram_norm_sub_sq_eq {n E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (v : n → E) (G : Matrix.SymmFrobenius n) (hG : ∀ a b : n, ⟪v a, v b⟫_ℝ = G.toMatrix a b)
     (a b : n) :
@@ -748,9 +691,12 @@ private lemma exists_euclideanSpace_elim_of_psd {ι : Type*} [Fintype ι]
     ∃ x g : ι → EuclideanSpace ℝ (Fin (Fintype.card (ι ⊕ ι))),
       ∀ a b : ι ⊕ ι, ⟪Sum.elim x g a, Sum.elim x g b⟫_ℝ = G.toMatrix a b := by
   rw [ProperCone.mem_psdCone_iff] at hpsd
-  obtain ⟨v, hv⟩ := exists_euclideanSpace_inner_eq_of_posSemidef hpsd
+  obtain ⟨v, hv⟩ := (Matrix.posSemidef_and_rank_le_iff_eq_gram
+    (m := Fin (Fintype.card (ι ⊕ ι)))).mp
+    ⟨hpsd, by simpa only [Fintype.card_fin] using G.toMatrix.rank_le_card_height⟩
   refine ⟨fun i ↦ v (.inl i), fun i ↦ v (.inr i), fun a b ↦ ?_⟩
-  cases a <;> cases b <;> exact hv _ _
+  have hgab := congrFun (congrFun hv a) b
+  cases a <;> cases b <;> exact hgab.symm
 
 private lemma smoothConvex_gram_iff_of_inner {ι E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (L : ℝ) (x g : ι → E) (fVal : ι → ℝ)
@@ -819,8 +765,11 @@ theorem isSmoothConvexInterpolable_gram_iff {ι : Type*} [Fintype ι] [Nonempty 
   constructor
   · rintro ⟨d, x, g, f, gExt, hG, hf_conv, hf_smooth, hf_val, hg_val⟩
     have hpsd : G ∈ ProperCone.psdCone (ι ⊕ ι) := by
-      rw [ProperCone.mem_psdCone_iff, posSemidef_iff_exists_euclideanSpace_inner_eq]
-      exact ⟨d, Sum.elim x g, hG⟩
+      rw [ProperCone.mem_psdCone_iff]
+      have hgram : G.toMatrix = Matrix.gram ℝ (Sum.elim x g) := by
+        ext a b
+        exact (hG a b).symm
+      exact hgram ▸ Matrix.posSemidef_gram ℝ (Sum.elim x g)
     have hinterp := (isSmoothConvexInterpolable_iff_exists_convexOn_hasLipschitzGrad hL x g fVal).2
       ⟨f, gExt, hf_conv, hf_smooth, hf_val, hg_val⟩
     exact ⟨hpsd, (smoothConvex_gram_iff_of_inner L x g fVal G hG).1 hinterp⟩
@@ -860,8 +809,11 @@ theorem isSmoothStronglyConvexInterpolable_gram_iff {ι : Type*} [Fintype ι] [N
   constructor
   · rintro ⟨d, x, g, f, gExt, hG, hf_sc, hf_smooth, hf_val, hg_val⟩
     have hpsd : G ∈ ProperCone.psdCone (ι ⊕ ι) := by
-      rw [ProperCone.mem_psdCone_iff, posSemidef_iff_exists_euclideanSpace_inner_eq]
-      exact ⟨d, Sum.elim x g, hG⟩
+      rw [ProperCone.mem_psdCone_iff]
+      have hgram : G.toMatrix = Matrix.gram ℝ (Sum.elim x g) := by
+        ext a b
+        exact (hG a b).symm
+      exact hgram ▸ Matrix.posSemidef_gram ℝ (Sum.elim x g)
     have hinterp :=
       (isSmoothStronglyConvexInterpolable_iff_exists_strongConvexOn_hasLipschitzGrad
         hμ hμL x g fVal).2 ⟨f, gExt, hf_sc, hf_smooth, hf_val, hg_val⟩

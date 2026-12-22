@@ -43,6 +43,12 @@ nontrivial Peano continua containing no simple closed curves (`TauCeti.IsJordanC
   and existence of a basis of connected open sets with finite boundary.
 - `TopologicalSpace.isDendrite_unitInterval`, `TopologicalSpace.not_isDendrite_circle`:
   positive and negative witnesses.
+
+## References
+
+* Jorge M. Martínez-Montejano, Héctor Méndez, Yajaida N. Velázquez-Inzunza, *The hyperspace ω(f)
+  when f is a transitive dendrite mapping*, arXiv:2502.02778 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -315,12 +321,12 @@ theorem IsDendrite.locallyConnectedSpace_of_isConnected (hX : IsDendrite X) {K :
   obtain ⟨W, hW_nhds, hW_sub⟩ := mem_nhds_induced Subtype.val x U |>.mp hU
   obtain ⟨V, hV_nhds, hVc, hVW⟩ :=
     locallyConnectedSpace_iff_connected_subsets.mp ‹LocallyConnectedSpace X› (x : X) W hW_nhds
-  refine ⟨Subtype.val ⁻¹' V, continuous_subtype_val.continuousAt hV_nhds, ?_, ?_⟩
+  refine ⟨Subtype.val ⁻¹' V, continuous_subtypeVal.continuousAt hV_nhds, ?_, ?_⟩
   · have himg : (Subtype.val : K → X) '' ((Subtype.val : K → X) ⁻¹' V) = K ∩ V := by
       rw [Subtype.image_preimage_coe, inter_comm]
     have hV_conn : IsConnected V := ⟨⟨(x : X), mem_of_mem_nhds hV_nhds⟩, hVc⟩
     have hKV : IsConnected (K ∩ V) :=
-      hX.isConnected_inter hK hV_conn ⟨(x : X), x.2, mem_of_mem_nhds hV_nhds⟩
+      hX.isConnected_inter hK hV_conn ⟨(x : X), x.property, mem_of_mem_nhds hV_nhds⟩
     exact Topology.IsInducing.subtypeVal.isPreconnected_image.mp (himg ▸ hKV).isPreconnected
   · exact (preimage_mono hVW).trans hW_sub
 
@@ -337,7 +343,7 @@ theorem IsDendrite.of_isContinuum (hX : IsDendrite X) {K : Set X}
   refine ⟨⟨hK_comp, hK_conn, hK_loc, hK_met⟩, ‹Nontrivial K›, fun C hC ↦ ?_⟩
   have := hX.t2Space
   exact hX.no_isJordanCurve (Subtype.val '' C)
-    (hC.image continuous_subtype_val.continuousOn Subtype.val_injective.injOn)
+    (hC.image continuous_subtypeVal.continuousOn Subtype.val_injective.injOn)
 
 /-- Variant of `IsDendrite.of_isContinuum` taking `K.Nontrivial` as an explicit hypothesis. -/
 theorem IsDendrite.of_isContinuum_nontrivial (hX : IsDendrite X) {K : Set X}
@@ -594,10 +600,10 @@ open Set
 /-- Positive witness: the closed unit interval `[0, 1]` is a dendrite. -/
 theorem isDendrite_unitInterval : IsDendrite unitInterval := by
   refine ⟨isPeanoContinuum_unitInterval, inferInstance, fun C hC ↦ ?_⟩
-  have himg := hC.image continuous_subtype_val.continuousOn Subtype.val_injective.injOn
+  have himg := hC.image continuous_subtypeVal.continuousOn Subtype.val_injective.injOn
   refine (Path.no_isJordanCurve_Icc_and_unique_arc_real.1 (Subtype.val '' C) ?_) himg
   rintro _ ⟨x, _, rfl⟩
-  exact x.2
+  exact x.property
 
 /-- Negative witness: the unit circle `Circle` is not a dendrite. -/
 theorem not_isDendrite_circle : ¬ IsDendrite Circle := fun h ↦

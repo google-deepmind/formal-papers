@@ -255,7 +255,7 @@ theorem eval_eq_sum_of_evalBody_eq_sum {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
     F.eval E z i conj g = (L.map fun F' ↦ F'.eval E z i conj g).sum := by
   let _ := E.hν_prob
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ vertexCoords i)
-  let P₁ := Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.1
+  let P₁ := Measure.pi fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.val
   have hslice := ae_supportEvent_slice E i hg
   have hint : ∀ F' ∈ L, Integrable (fun g₁ ↦ F'.evalBody E z i (e.symm (g₁, (e g).2))) P₁ := by
     intro F' hF'
@@ -1071,28 +1071,28 @@ theorem handshaking_capped_bound {N M : ℕ} (i_tup : Fin M → Fin N)
     obtain ⟨Fk, hsub, hcard⟩ := Finset.exists_subset_card_eq h2
     exact ⟨Fk, hcard, fun j hj ↦ (Finset.mem_filter.mp (hsub hj)).2⟩
   choose Fstar hFstar_card hFstar_mem using hex_F
-  let f (j : Fin slots.length) : ℕ := (L.attach.filter fun k ↦ j ∈ Fstar k.1 k.2).card
+  let f (j : Fin slots.length) : ℕ := (L.attach.filter fun k ↦ j ∈ Fstar k.val k.property).card
   have hfor_sum : 2 * L.card = ∑ j : Fin slots.length, f j := by
     simp_rw [f, Finset.card_filter]
     rw [Finset.sum_comm]
     calc 2 * L.card = ∑ _k ∈ L.attach, 2 := by
             rw [Finset.sum_const, Finset.card_attach, smul_eq_mul, mul_comm]
-      _ = ∑ k ∈ L.attach, (Fstar k.1 k.2).card :=
-            Finset.sum_congr rfl fun k _ ↦ (hFstar_card k.1 k.2).symm
+      _ = ∑ k ∈ L.attach, (Fstar k.val k.property).card :=
+            Finset.sum_congr rfl fun k _ ↦ (hFstar_card k.val k.property).symm
       _ = _ := Finset.sum_congr rfl fun k _ ↦ by simp
   have hof_le2 (j : Fin slots.length) : o j + f j ≤ 2 := by
     let a := (slots.get j).2.1
     let b := (slots.get j).2.2
     let w := i_tup (slots.get j).1
-    have hf_sub : (L.attach.filter fun k ↦ j ∈ Fstar k.1 k.2).image Subtype.val ⊆
+    have hf_sub : (L.attach.filter fun k ↦ j ∈ Fstar k.val k.property).image Subtype.val ⊆
         ({a, b} : Finset (Fin N)).erase w := by
       intro x hx
       rcases Finset.mem_image.mp hx with ⟨k, hk, rfl⟩
-      have hmem := hFstar_mem k.1 k.2 j (Finset.mem_filter.mp hk).2
+      have hmem := hFstar_mem k.val k.property j (Finset.mem_filter.mp hk).2
       exact Finset.mem_erase.mpr ⟨hmem.1.symm, by
         simpa [a, b] using hmem.2.elim (fun h ↦ Or.inl h.symm) (fun h ↦ Or.inr h.symm)⟩
     have hf_card : f j ≤ (({a, b} : Finset (Fin N)).erase w).card := by
-      calc f j = ((L.attach.filter fun k ↦ j ∈ Fstar k.1 k.2).image Subtype.val).card :=
+      calc f j = ((L.attach.filter fun k ↦ j ∈ Fstar k.val k.property).image Subtype.val).card :=
             (Finset.card_image_of_injective _ Subtype.val_injective).symm
         _ ≤ _ := Finset.card_le_card hf_sub
     have hcard_ab : ({a, b} : Finset (Fin N)).card = 2 :=
@@ -1153,10 +1153,10 @@ theorem handshaking_capped_bound {N M : ℕ} (i_tup : Fin M → Fin N)
       have hf_bd : ∑ j ∈ Eu, f j ≤ 4 := by
         simp_rw [f, Finset.card_filter]
         rw [Finset.sum_comm]
-        have hzero : ∀ k ∈ L.attach, k.1 ∉ ({u.1, u.2} : Finset (Fin N)) →
-            ∑ j ∈ Eu, (if j ∈ Fstar k.1 k.2 then 1 else 0) = 0 := fun k _ hku ↦ by
+        have hzero : ∀ k ∈ L.attach, k.val ∉ ({u.1, u.2} : Finset (Fin N)) →
+            ∑ j ∈ Eu, (if j ∈ Fstar k.val k.property then 1 else 0) = 0 := fun k _ hku ↦ by
           refine Finset.sum_eq_zero fun j hj ↦ ite_eq_right fun hjk ↦ hku ?_
-          have hmem := (hFstar_mem k.1 k.2 j hjk).2
+          have hmem := (hFstar_mem k.val k.property j hjk).2
           have hce : canonEdge (slots.get j).2 = u := (Finset.mem_filter.mp hj).2
           rw [canonEdge_def] at hce
           split_ifs at hce
@@ -1166,28 +1166,28 @@ theorem handshaking_capped_bound {N M : ℕ} (i_tup : Fin M → Fin N)
           · rcases hmem with h1 | h2
             · rw [← hce, h1]; simp
             · rw [← hce, h2]; simp
-        have hle_sub : ∑ k ∈ L.attach, ∑ j ∈ Eu, (if j ∈ Fstar k.1 k.2 then 1 else 0) =
-            ∑ k ∈ L.attach.filter (fun k ↦ k.1 ∈ ({u.1, u.2} : Finset (Fin N))),
-              ∑ j ∈ Eu, (if j ∈ Fstar k.1 k.2 then 1 else 0) := by
+        have hle_sub : ∑ k ∈ L.attach, ∑ j ∈ Eu, (if j ∈ Fstar k.val k.property then 1 else 0) =
+            ∑ k ∈ L.attach.filter (fun k ↦ k.val ∈ ({u.1, u.2} : Finset (Fin N))),
+              ∑ j ∈ Eu, (if j ∈ Fstar k.val k.property then 1 else 0) := by
           symm; exact Finset.sum_filter_of_ne fun k hk hne ↦ by
             by_contra hnot; exact hne (hzero k hk hnot)
         rw [hle_sub]
         have hcard_filt :
-            (L.attach.filter fun k ↦ k.1 ∈ ({u.1, u.2} : Finset (Fin N))).card ≤ 2 := by
-          calc _ = ((L.attach.filter fun k ↦ k.1 ∈ ({u.1, u.2} : Finset (Fin N))).image
+            (L.attach.filter fun k ↦ k.val ∈ ({u.1, u.2} : Finset (Fin N))).card ≤ 2 := by
+          calc _ = ((L.attach.filter fun k ↦ k.val ∈ ({u.1, u.2} : Finset (Fin N))).image
                 Subtype.val).card := (Finset.card_image_of_injective _ Subtype.val_injective).symm
             _ ≤ ({u.1, u.2} : Finset (Fin N)).card := Finset.card_le_card fun x hx ↦ by
                 rcases Finset.mem_image.mp hx with ⟨k, hk, rfl⟩
                 exact (Finset.mem_filter.mp hk).2
             _ ≤ 2 := Finset.card_le_two
-        calc _ ≤ ∑ _k ∈ L.attach.filter (fun k ↦ k.1 ∈ ({u.1, u.2} : Finset (Fin N))), 2 := by
+        calc _ ≤ ∑ _k ∈ L.attach.filter (fun k ↦ k.val ∈ ({u.1, u.2} : Finset (Fin N))), 2 := by
               refine Finset.sum_le_sum fun k _ ↦ ?_
-              have hle_f : ∑ j ∈ Eu, (if j ∈ Fstar k.1 k.2 then 1 else 0) ≤
-                  (Fstar k.1 k.2).card := by
+              have hle_f : ∑ j ∈ Eu, (if j ∈ Fstar k.val k.property then 1 else 0) ≤
+                  (Fstar k.val k.property).card := by
                 rw [← Finset.card_filter]
                 exact Finset.card_le_card fun j hj ↦ (Finset.mem_filter.mp hj).2
-              rw [hFstar_card k.1 k.2] at hle_f; exact hle_f
-          _ = 2 * (L.attach.filter fun k ↦ k.1 ∈ ({u.1, u.2} : Finset (Fin N))).card := by
+              rw [hFstar_card k.val k.property] at hle_f; exact hle_f
+          _ = 2 * (L.attach.filter fun k ↦ k.val ∈ ({u.1, u.2} : Finset (Fin N))).card := by
               rw [Finset.sum_const, smul_eq_mul, mul_comm]
           _ ≤ 4 := by omega
       omega

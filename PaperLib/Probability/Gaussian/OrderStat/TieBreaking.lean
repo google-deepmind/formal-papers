@@ -33,6 +33,12 @@ bound, level-set dominance, and marginal integral decomposition:
    `ProbabilityTheory.measureReal_kTildeMax_mem_eq_sum`)**:
    exact uniform marginal laws, the `1 / k` coupling lower bound, `k`-factor level-set
    dominance for `Statistics.descOrderStat`, and the weighted marginal integral formula.
+
+## References
+
+* Damian Kozbur, *Dimension-Free Anticoncentration Bounds for Gaussian Order Statistics with
+  Discussion of Applications to Multiple Testing*, arXiv:2107.10766 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -204,15 +210,15 @@ def randomArgmaxSet {ι : Type*} [Fintype ι] (k : ℕ) (x : ι → ℝ)
     (t : OrderStatTieSpace ι k) : Finset ι := by
   classical
   let S : Finset {A : Finset ι // #A = k} :=
-    Finset.univ.filter fun A ↦ A.1 ∈ kSubsetArgmax k x
-  exact if hS : S.Nonempty then (permArgmin S hS t.subsetPerm).1 else ∅
+    Finset.univ.filter fun A ↦ A.val ∈ kSubsetArgmax k x
+  exact if hS : S.Nonempty then (permArgmin S hS t.subsetPerm).val else ∅
 
 /-- Defining formula for `ProbabilityTheory.randomArgmaxSet`. -/
 theorem randomArgmaxSet_def {ι : Type*} [Fintype ι] [DecidableEq ι] (k : ℕ) (x : ι → ℝ)
     (t : OrderStatTieSpace ι k) :
     let S : Finset {A : Finset ι // #A = k} :=
-      Finset.univ.filter fun A ↦ A.1 ∈ kSubsetArgmax k x
-    randomArgmaxSet k x t = if hS : S.Nonempty then (permArgmin S hS t.subsetPerm).1 else ∅ := by
+      Finset.univ.filter fun A ↦ A.val ∈ kSubsetArgmax k x
+    randomArgmaxSet k x t = if hS : S.Nonempty then (permArgmin S hS t.subsetPerm).val else ∅ := by
   dsimp only [randomArgmaxSet]
   have heq_d : Classical.decEq ι = ‹DecidableEq ι› := Subsingleton.elim _ _
   cases heq_d
@@ -261,7 +267,7 @@ theorem randomArgmaxSet_mem_kSubsetArgmax {ι : Type*} [Fintype ι] [DecidableEq
     randomArgmaxSet k x t ∈ kSubsetArgmax k x := by
   obtain ⟨A₀, hA₀⟩ := kSubsetArgmax_nonempty hkp x
   rw [randomArgmaxSet_def]
-  let S : Finset {A : Finset ι // #A = k} := Finset.univ.filter fun A ↦ A.1 ∈ kSubsetArgmax k x
+  let S : Finset {A : Finset ι // #A = k} := Finset.univ.filter fun A ↦ A.val ∈ kSubsetArgmax k x
   have hS : S.Nonempty := ⟨⟨A₀, (mem_kSubsetArgmax.mp hA₀).1⟩,
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, hA₀⟩⟩
   rw [dite_eq_left hS]
@@ -311,8 +317,8 @@ private lemma measurableSet_randomArgmaxSet_eq {ι : Type*} [Fintype ι]
     MeasurableSet {x : ι → ℝ | randomArgmaxSet k x t = A} := by
   classical
   let f : Finset (Finset ι) → Finset ι := fun M ↦
-    let S : Finset {B : Finset ι // #B = k} := Finset.univ.filter fun B ↦ B.1 ∈ M
-    if hS : S.Nonempty then (permArgmin S hS t.subsetPerm).1 else ∅
+    let S : Finset {B : Finset ι // #B = k} := Finset.univ.filter fun B ↦ B.val ∈ M
+    if hS : S.Nonempty then (permArgmin S hS t.subsetPerm).val else ∅
   have hrand : ∀ x : ι → ℝ, randomArgmaxSet k x t = f (kSubsetArgmax k x) := fun x ↦ by
     rw [randomArgmaxSet_def]
   have heq : {x : ι → ℝ | randomArgmaxSet k x t = A} =
@@ -387,13 +393,13 @@ private lemma card_filter_randomArgmaxSet_eq {ι : Type*} [Fintype ι] [Decidabl
         randomArgmaxSet k x ⟨σ, (1 : Equiv.Perm ι)⟩ = A} * #(kSubsetArgmax k x) =
       Fintype.card (Equiv.Perm {B : Finset ι // #B = k}) := by
   classical
-  let S : Finset {B : Finset ι // #B = k} := Finset.univ.filter fun B ↦ B.1 ∈ kSubsetArgmax k x
+  let S : Finset {B : Finset ι // #B = k} := Finset.univ.filter fun B ↦ B.val ∈ kSubsetArgmax k x
   have hA_prop := mem_kSubsetArgmax.mp hA
   let A_sub : {B : Finset ι // #B = k} := ⟨A, hA_prop.1⟩
   have hAS : A_sub ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hA⟩
   have hS : S.Nonempty := ⟨A_sub, hAS⟩
   have hS_card : #S = #(kSubsetArgmax k x) :=
-    Finset.card_bij (fun B _ ↦ B.1) (fun _ hB ↦ (Finset.mem_filter.mp hB).2)
+    Finset.card_bij (fun B _ ↦ B.val) (fun _ hB ↦ (Finset.mem_filter.mp hB).2)
       (fun _ _ _ _ h12 ↦ Subtype.ext h12) fun B hB ↦
       ⟨⟨B, (mem_kSubsetArgmax.mp hB).1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hB⟩, rfl⟩
   have hfilt : Finset.univ.filter (fun σ : Equiv.Perm {B : Finset ι // #B = k} ↦

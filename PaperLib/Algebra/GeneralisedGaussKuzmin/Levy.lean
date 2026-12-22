@@ -64,6 +64,11 @@ with Lévy's First and Second Theorems (1936) under standard Lean axioms:
   `GenContFract.not_tendsto_log_abs_sub_convergent_div_golden`,
   `GenContFract.not_integrable_inv_gaussMeasure`: rational attainment, irrational sharpness, and
   integrability-boundary witnesses.
+
+## References
+
+* Slade Sanderson, *Superoptimal continued fractions*, arXiv:2508.19743 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

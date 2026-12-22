@@ -25,6 +25,11 @@ the Wang--Wu rectangle-to-rectangle mass transference principle.
 - `MeasureTheory.RectRound`, `MeasureTheory.RectRoundOk`
 - `MeasureTheory.exists_rect_vitali_pack`, `MeasureTheory.rectRound_children_props`,
   `MeasureTheory.exists_rect_rounds`
+
+## References
+
+* Gerardo González Robert, Mumtaz Hussain, Nikita Shulga, Benjamin Ward, *Approximation by
+  uniformly distributed sequences*, arXiv:2507.06583 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -270,21 +275,21 @@ private lemma rectGrid_meet_card_le {d : ℕ} (z R' : Fin d → ℝ) {δ : ℝ} 
       · let a_min := (Si i).min' hne; let a_max := (Si i).max' hne
         have hmin_mem := abs_lt.mp (Finset.mem_filter.mp ((Si i).min'_mem hne)).2
         have hmax_mem := abs_lt.mp (Finset.mem_filter.mp ((Si i).max'_mem hne)).2
-        have hmin_le : a_min.1 ≤ a_max.1 := (Si i).min'_le a_max ((Si i).max'_mem hne)
-        have hcard_le : (Si i).card ≤ a_max.1 - a_min.1 + 1 := by
-          have hsub_ico : (Si i).image Fin.val ⊆ Finset.Icc a_min.1 a_max.1 := fun n hn ↦ by
+        have hmin_le : a_min.val ≤ a_max.val := (Si i).min'_le a_max ((Si i).max'_mem hne)
+        have hcard_le : (Si i).card ≤ a_max.val - a_min.val + 1 := by
+          have hsub_ico : (Si i).image Fin.val ⊆ Finset.Icc a_min.val a_max.val := fun n hn ↦ by
             rcases Finset.mem_image.mp hn with ⟨q, hq, rfl⟩
             exact Finset.mem_Icc.mpr ⟨(Si i).min'_le q hq, (Si i).le_max' q hq⟩
           calc (Si i).card = ((Si i).image Fin.val).card :=
                 (Finset.card_image_of_injective _ Fin.val_injective).symm
-            _ ≤ (Finset.Icc a_min.1 a_max.1).card := Finset.card_le_card hsub_ico
-            _ = a_max.1 - a_min.1 + 1 := by rw [Nat.card_Icc]; omega
-        have hdiff_lt : 2 * ((a_max.1 : ℝ) - (a_min.1 : ℝ)) * δ < 4 * ρ := by linarith
+            _ ≤ (Finset.Icc a_min.val a_max.val).card := Finset.card_le_card hsub_ico
+            _ = a_max.val - a_min.val + 1 := by rw [Nat.card_Icc]; omega
+        have hdiff_lt : 2 * ((a_max.val : ℝ) - (a_min.val : ℝ)) * δ < 4 * ρ := by linarith
         have h1_le : (1 : ℝ) ≤ 4 * (ρ / δ) := by
           rw [← mul_div_assoc, one_le_div hδ]; linarith
-        have hdiff_div : ((a_max.1 - a_min.1 : ℕ) : ℝ) < 2 * (ρ / δ) := by
+        have hdiff_div : ((a_max.val - a_min.val : ℕ) : ℝ) < 2 * (ρ / δ) := by
           rw [← mul_div_assoc, Nat.cast_sub hmin_le, lt_div_iff₀ hδ]; linarith
-        have : ((Si i).card : ℝ) ≤ (a_max.1 - a_min.1 : ℕ) + 1 := by exact_mod_cast hcard_le
+        have : ((Si i).card : ℝ) ≤ (a_max.val - a_min.val : ℕ) + 1 := by exact_mod_cast hcard_le
         linarith
     rcases le_total (R' i) ρ with hle | hle
     · rw [min_eq_left hle]; linarith [div_nonneg (hδ.le.trans (hR' i)) hδ.le]

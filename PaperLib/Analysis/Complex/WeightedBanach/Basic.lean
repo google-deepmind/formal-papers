@@ -54,6 +54,11 @@ derivative point-evaluation bounds on weighted holomorphic spaces.
   `Complex.DiskGrowthSpace.norm_iteratedDeriv_le`:
   Cauchy derivative evaluation bounds
   $|f^{(k)}(z)| \le k!\, 4^{k+\gamma} M (1 - |z|^2)^{-(k+\gamma)}$.
+
+## References
+
+* Aakriti Sharma, Ajay K. Sharma, *Compact and order bounded sum of weighted differentiation
+  composition operators*, arXiv:2211.08845 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -224,7 +229,7 @@ theorem norm_le_of_forall_mem_ball (f : DiskWeightedBanachSpace ν) {C : ℝ}
     (hC : ∀ z ∈ ball (0 : ℂ) 1, ν z * ‖f z‖ ≤ C) :
     ‖f‖ ≤ C := by
   have : Nonempty (ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self zero_lt_one⟩⟩
-  exact ciSup_le fun z ↦ hC z.1 z.2
+  exact ciSup_le fun z ↦ hC z.val z.property
 
 /-- Zero element of `DiskWeightedBanachSpace ν`. -/
 instance instZero : Zero (DiskWeightedBanachSpace ν) where
@@ -234,7 +239,7 @@ instance instZero : Zero (DiskWeightedBanachSpace ν) where
 instance instNeg : Neg (DiskWeightedBanachSpace ν) where
   neg f :=
     ⟨-f, f.differentiableOn.neg, fun _ hz ↦ by simp [f.eq_zero_of_notMem hz],
-      ⟨‖f‖, by rintro _ ⟨z, rfl⟩; simpa using f.mul_norm_apply_le_norm z.2⟩⟩
+      ⟨‖f‖, by rintro _ ⟨z, rfl⟩; simpa using f.mul_norm_apply_le_norm z.property⟩⟩
 
 @[simp, grind =] theorem zero_apply (z : ℂ) : (0 : DiskWeightedBanachSpace ν) z = 0 := rfl
 
@@ -262,13 +267,13 @@ instance instAdd : Add (DiskWeightedBanachSpace ν) where
       fun _ hz ↦ by simp [f.eq_zero_of_notMem hz, g.eq_zero_of_notMem hz],
       ⟨‖f‖ + ‖g‖, by
         rintro _ ⟨z, rfl⟩
-        have hw := weight_nonneg ν z.2
-        calc ν z.1 * ‖((f : ℂ → ℂ) + (g : ℂ → ℂ)) z.1‖
-            ≤ ν z.1 * (‖f z.1‖ + ‖g z.1‖) :=
-              mul_le_mul_of_nonneg_left (norm_add_le (f z.1) (g z.1)) hw
-          _ = ν z.1 * ‖f z.1‖ + ν z.1 * ‖g z.1‖ := mul_add _ _ _
-          _ ≤ ‖f‖ + ‖g‖ := add_le_add (f.mul_norm_apply_le_norm z.2)
-              (g.mul_norm_apply_le_norm z.2)⟩⟩
+        have hw := weight_nonneg ν z.property
+        calc ν z.val * ‖((f : ℂ → ℂ) + (g : ℂ → ℂ)) z.val‖
+            ≤ ν z.val * (‖f z.val‖ + ‖g z.val‖) :=
+              mul_le_mul_of_nonneg_left (norm_add_le (f z.val) (g z.val)) hw
+          _ = ν z.val * ‖f z.val‖ + ν z.val * ‖g z.val‖ := mul_add _ _ _
+          _ ≤ ‖f‖ + ‖g‖ := add_le_add (f.mul_norm_apply_le_norm z.property)
+              (g.mul_norm_apply_le_norm z.property)⟩⟩
 
 /-- Pointwise subtraction on `DiskWeightedBanachSpace ν`. -/
 instance instSub : Sub (DiskWeightedBanachSpace ν) where
@@ -277,13 +282,13 @@ instance instSub : Sub (DiskWeightedBanachSpace ν) where
       fun _ hz ↦ by simp [f.eq_zero_of_notMem hz, g.eq_zero_of_notMem hz],
       ⟨‖f‖ + ‖g‖, by
         rintro _ ⟨z, rfl⟩
-        have hw := weight_nonneg ν z.2
-        calc ν z.1 * ‖((f : ℂ → ℂ) - (g : ℂ → ℂ)) z.1‖
-            ≤ ν z.1 * (‖f z.1‖ + ‖g z.1‖) :=
-              mul_le_mul_of_nonneg_left (norm_sub_le (f z.1) (g z.1)) hw
-          _ = ν z.1 * ‖f z.1‖ + ν z.1 * ‖g z.1‖ := mul_add _ _ _
-          _ ≤ ‖f‖ + ‖g‖ := add_le_add (f.mul_norm_apply_le_norm z.2)
-              (g.mul_norm_apply_le_norm z.2)⟩⟩
+        have hw := weight_nonneg ν z.property
+        calc ν z.val * ‖((f : ℂ → ℂ) - (g : ℂ → ℂ)) z.val‖
+            ≤ ν z.val * (‖f z.val‖ + ‖g z.val‖) :=
+              mul_le_mul_of_nonneg_left (norm_sub_le (f z.val) (g z.val)) hw
+          _ = ν z.val * ‖f z.val‖ + ν z.val * ‖g z.val‖ := mul_add _ _ _
+          _ ≤ ‖f‖ + ‖g‖ := add_le_add (f.mul_norm_apply_le_norm z.property)
+              (g.mul_norm_apply_le_norm z.property)⟩⟩
 
 /-- Complex scalar multiplication on `DiskWeightedBanachSpace ν`. -/
 instance instSMulComplex : SMul ℂ (DiskWeightedBanachSpace ν) where
@@ -292,11 +297,11 @@ instance instSMulComplex : SMul ℂ (DiskWeightedBanachSpace ν) where
       fun _ hz ↦ by simp [f.eq_zero_of_notMem hz],
       ⟨‖c‖ * ‖f‖, by
         rintro _ ⟨z, rfl⟩
-        have hw := weight_nonneg ν z.2
-        calc ν z.1 * ‖(c • (f : ℂ → ℂ)) z.1‖
-            = ‖c‖ * (ν z.1 * ‖f z.1‖) := by simp; ring
+        have hw := weight_nonneg ν z.property
+        calc ν z.val * ‖(c • (f : ℂ → ℂ)) z.val‖
+            = ‖c‖ * (ν z.val * ‖f z.val‖) := by simp; ring
           _ ≤ ‖c‖ * ‖f‖ :=
-              mul_le_mul_of_nonneg_left (f.mul_norm_apply_le_norm z.2) (norm_nonneg c)⟩⟩
+              mul_le_mul_of_nonneg_left (f.mul_norm_apply_le_norm z.property) (norm_nonneg c)⟩⟩
 
 /-- Real scalar multiplication on `DiskWeightedBanachSpace ν`. -/
 instance instSMulReal : SMul ℝ (DiskWeightedBanachSpace ν) where
@@ -306,11 +311,11 @@ instance instSMulReal : SMul ℝ (DiskWeightedBanachSpace ν) where
       fun _ hz ↦ by simp [f.eq_zero_of_notMem hz],
       ⟨‖r‖ * ‖f‖, by
         rintro _ ⟨z, rfl⟩
-        have hw := weight_nonneg ν z.2
-        calc ν z.1 * ‖(r • (f : ℂ → ℂ)) z.1‖
-            = ‖r‖ * (ν z.1 * ‖f z.1‖) := by simp [Complex.real_smul]; ring
+        have hw := weight_nonneg ν z.property
+        calc ν z.val * ‖(r • (f : ℂ → ℂ)) z.val‖
+            = ‖r‖ * (ν z.val * ‖f z.val‖) := by simp [Complex.real_smul]; ring
           _ ≤ ‖r‖ * ‖f‖ :=
-              mul_le_mul_of_nonneg_left (f.mul_norm_apply_le_norm z.2) (norm_nonneg r)⟩⟩
+              mul_le_mul_of_nonneg_left (f.mul_norm_apply_le_norm z.property) (norm_nonneg r)⟩⟩
 
 @[simp, grind =] theorem add_apply (f g : DiskWeightedBanachSpace ν) (z : ℂ) :
     (f + g) z = f z + g z := rfl
@@ -570,8 +575,8 @@ end DiskHInftySpace
 def diskHInftyEquivHInftyBanachAlg :
     DiskHInftySpace ≃ₗᵢ[ℂ] HInftyBanachAlg (ball (0 : ℂ) 1) where
   toFun f := toHInftyBanachAlg f.isBoundedHolomorphicOn
-  invFun F := DiskWeightedBanachSpace.mkOfDifferentiableOn (fun _ ↦ 1) (bcfZeroExtend F.1)
-    (mem_HInftyBanachAlg_iff.mp F.2) (C := ‖F‖) fun z _ ↦ by
+  invFun F := DiskWeightedBanachSpace.mkOfDifferentiableOn (fun _ ↦ 1) (bcfZeroExtend F.val)
+    (mem_HInftyBanachAlg_iff.mp F.property) (C := ‖F‖) fun z _ ↦ by
       rw [one_mul]
       exact norm_bcfZeroExtend_le_norm F z
   map_add' f g := by
@@ -584,20 +589,20 @@ def diskHInftyEquivHInftyBanachAlg :
     ext z hz
     dsimp only
     rw [DiskWeightedBanachSpace.mkOfDifferentiableOn_apply_of_mem _ _ _ _ hz]
-    exact bcfZeroExtend_of_mem (toHInftyBanachAlg f.isBoundedHolomorphicOn).1 hz
+    exact bcfZeroExtend_of_mem (toHInftyBanachAlg f.isBoundedHolomorphicOn).val hz
   right_inv F := by
     ext z
     dsimp only
     rw [coe_toHInftyBanachAlg_apply,
-      DiskWeightedBanachSpace.mkOfDifferentiableOn_apply_of_mem _ _ _ _ z.2,
-      bcfZeroExtend_of_mem F.1 z.2]
+      DiskWeightedBanachSpace.mkOfDifferentiableOn_apply_of_mem _ _ _ _ z.property,
+      bcfZeroExtend_of_mem F.val z.property]
   norm_map' f := by
     refine le_antisymm ((BoundedContinuousFunction.norm_le (norm_nonneg f)).mpr fun z ↦ ?_) ?_
-    · simpa using f.mul_norm_apply_le_norm z.2
+    · simpa using f.mul_norm_apply_le_norm z.property
     · refine DiskWeightedBanachSpace.norm_le_of_forall_mem_ball f fun z hz ↦ ?_
       rw [one_mul]
       exact BoundedContinuousFunction.norm_coe_le_norm
-        (toHInftyBanachAlg f.isBoundedHolomorphicOn).1 ⟨z, hz⟩
+        (toHInftyBanachAlg f.isBoundedHolomorphicOn).val ⟨z, hz⟩
 
 /-- The weighted growth space $A^{-\alpha}(\mathbb{D}) = H_{(1 - |z|^2)^\alpha}^\infty(\mathbb{D})$
 on `Metric.ball (0 : ℂ) 1`. -/
@@ -693,7 +698,7 @@ theorem le_norm_monomial (α : ℝ) (hα : 0 ≤ α) (m : ℕ) :
       have hpow_exp : (1 + (m : ℝ)⁻¹) ^ m ≤ Real.exp 1 := by
         calc (1 + (m : ℝ)⁻¹) ^ m
             ≤ (Real.exp ((m : ℝ)⁻¹)) ^ m := pow_le_pow_left₀ (by positivity) hexp1 m
-          _ = Real.exp ((m : ℝ) * (m : ℝ)⁻¹) := (Real.exp_nat_mul _ m).symm
+          _ = Real.exp ((m : ℝ) * (m : ℝ)⁻¹) := (Real.exp_natCast_mul m _).symm
           _ = Real.exp 1 := by rw [mul_inv_cancel₀ hm_pos.ne']
       rw [hu_inv, inv_pow, Real.exp_neg]
       exact inv_anti₀ (by positivity) hpow_exp
@@ -732,7 +737,7 @@ theorem norm_monomial_le (α : ℝ) (hα : 0 ≤ α) (m : ℕ) :
       linarith
     have hrm_exp : r ^ m ≤ Real.exp (-(m * x)) := by
       calc r ^ m ≤ (Real.exp (-x)) ^ m := pow_le_pow_left₀ hr0 hrx m
-        _ = Real.exp ((m : ℝ) * (-x)) := (Real.exp_nat_mul _ m).symm
+        _ = Real.exp ((m : ℝ) * (-x)) := (Real.exp_natCast_mul m _).symm
         _ = Real.exp (-(m * x)) := by ring_nf
     set y : ℝ := (m : ℝ) * x
     have hy_pos : 0 < y := mul_pos hm_pos hx_pos

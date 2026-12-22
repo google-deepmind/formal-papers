@@ -68,6 +68,9 @@ proved under standard Lean axioms.
   Springer, 2018, `doi:10.1007/978-3-319-91578-4`.
 * S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   `doi:10.1017/cbo9780511804441`.
+* Richard Cole, Christoph Hertrich, Yixin Tao, László A. Végh, *A First Order Method for Linear
+  Programming Parameterized by Circuit Imbalance*, arXiv:2311.01959 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -662,7 +665,8 @@ theorem rfgmEpoch_sub_le {f : H → ℝ} {g : H → H} {X : Set H} {L μ : ℝ}
     have hLne : L ≠ 0 := hL.ne'
     have hμne : μ ≠ 0 := hμ.ne'
     have hexp_inv : Real.exp (-2) = (Real.exp 1 ^ 2)⁻¹ := by
-      rw [show (-2 : ℝ) = -(((2 : ℕ) : ℝ) * (1 : ℝ)) by norm_num, Real.exp_neg, Real.exp_nat_mul]
+      rw [show (-2 : ℝ) =
+          -(((2 : ℕ) : ℝ) * (1 : ℝ)) by norm_num, Real.exp_neg, Real.exp_natCast_mul]
     have hdiv : 2 * L / ((hR : ℝ) + 1) ^ 2 ≤ 2 * L / (4 * Real.exp 1 ^ 2 * (L / μ)) :=
       div_le_div_of_nonneg_left (by positivity) (by positivity) hhR_sq
     refine hdiv.trans_eq ?_

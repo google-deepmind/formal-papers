@@ -37,6 +37,11 @@ and non-normal counterexample witnesses.
 - `ContinuousLinearMap.diag2Op`, `ContinuousLinearMap.hausdorffDist_spectrum_diag2Op_eq`,
   `ContinuousLinearMap.hausdorffDist_spectrum_shift2Op_perturbation_witness`: diagonal equality
   witness and non-normal perturbation counterexample on `WithLp 2 (ℂ × ℂ)`.
+
+## References
+
+* A. R. Mirotin, *On the spectra of multidimensional normal discrete Hausdorff operators*,
+  arXiv:2307.03271 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +127,7 @@ theorem infDist_spectrum_le_norm_sub_of_isStarNormal [Nontrivial H]
     exact norm_nonneg _
   · set d : ℝ := Metric.infDist μ (spectrum ℂ B)
     have hd_pos : 0 < d :=
-      (spectrum.isClosed B).notMem_iff_infDist_pos (spectrum.nonempty B) |>.mp hμB
+      (spectrum.isClosed ℂ B).notMem_iff_infDist_pos (spectrum.nonempty B) |>.mp hμB
     have hunit : IsUnit (B - μ • (1 : H →L[ℂ] H)) := by
       rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one] at hμB
       simpa [neg_sub] using hμB.neg
@@ -191,7 +196,7 @@ theorem directedHausdorffDist_spectrum_le_norm_sub_of_isStarNormal [Nontrivial H
     {A B : H →L[ℂ] H} (hA : IsStarNormal A) (hB : IsStarNormal B) :
     Metric.directedHausdorffDist (spectrum ℂ A) (spectrum ℂ B) ≤ ‖A - B‖ := by
   have : Nontrivial (H →L[ℂ] H) := nontrivial_clm_of_nontrivial
-  exact (Metric.directedHausdorffDist_le_iff (spectrum.isCompact A)
+  exact (Metric.directedHausdorffDist_le_iff (spectrum.isCompact ℂ A)
     (spectrum.nonempty A)).mpr fun _ hμ ↦
       infDist_spectrum_le_norm_sub_of_isStarNormal hA hB hμ
 
@@ -201,8 +206,8 @@ theorem hausdorffDist_spectrum_le_norm_sub_of_isStarNormal [Nontrivial H]
     {A B : H →L[ℂ] H} (hA : IsStarNormal A) (hB : IsStarNormal B) :
     Metric.hausdorffDist (spectrum ℂ A) (spectrum ℂ B) ≤ ‖A - B‖ := by
   have : Nontrivial (H →L[ℂ] H) := nontrivial_clm_of_nontrivial
-  rw [← Metric.max_directedHausdorffDist_eq_hausdorffDist (spectrum.isCompact A)
-    (spectrum.nonempty A) (spectrum.isCompact B) (spectrum.nonempty B)]
+  rw [← Metric.max_directedHausdorffDist_eq_hausdorffDist (spectrum.isCompact ℂ A)
+    (spectrum.nonempty A) (spectrum.isCompact ℂ B) (spectrum.nonempty B)]
   exact max_le (directedHausdorffDist_spectrum_le_norm_sub_of_isStarNormal hA hB)
     ((directedHausdorffDist_spectrum_le_norm_sub_of_isStarNormal hB hA).trans_eq
       (norm_sub_rev B A))
@@ -226,7 +231,7 @@ theorem hausdorffDist_spectrum_le_norm_sub_of_isStarNormal_commute [Nontrivial H
   have : IsMulCommutative S := by
     refine ⟨⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ Subtype.ext ?_⟩⟩
     have hxy : ∀ u ∈ (T0 : Set (H →L[ℂ] H)), ∀ v ∈ (T0 : Set (H →L[ℂ] H)), u * v = v * u :=
-      fun u hu v hv ↦ congrArg Subtype.val (hT0_comm.1.1 ⟨u, hu⟩ ⟨v, hv⟩)
+      fun u hu v hv ↦ congrArg Subtype.val (hT0_comm.is_comm.comm ⟨u, hu⟩ ⟨v, hv⟩)
     have hright : ∀ u ∈ (T0 : Set (H →L[ℂ] H)), ∀ v ∈ (S : Set (H →L[ℂ] H)), u * v = v * u :=
       fun u hu v hv ↦
         (isClosed_eq (continuous_const_mul u) (continuous_mul_const u)).closure_subset_iff.mpr
@@ -248,10 +253,8 @@ theorem hausdorffDist_spectrum_le_norm_sub_of_isStarNormal_commute [Nontrivial H
     refine (Metric.infDist_le_dist_of_mem hφb).trans ?_
     rw [← hφ, Complex.dist_eq, ← map_sub]
     calc
-      ‖φ (a - b)‖ ≤ ‖a - b‖ * ‖(1 : S)‖ := AlgHom.norm_apply_le_self_mul_norm_one φ (a - b)
-      _ = ‖A - B‖ := by
-          have h1 : ‖(1 : S)‖ = 1 := norm_one
-          rw [h1, mul_one]; rfl
+      ‖φ (a - b)‖ ≤ ‖a - b‖ := NonUnitalAlgHom.norm_apply_le_self φ (a - b)
+      _ = ‖A - B‖ := rfl
   · intro μ hμ
     rw [← hspecB] at hμ
     obtain ⟨φ, hφ⟩ := WeakDual.CharacterSpace.mem_spectrum_iff_exists.mp hμ
@@ -260,11 +263,8 @@ theorem hausdorffDist_spectrum_le_norm_sub_of_isStarNormal_commute [Nontrivial H
     refine (Metric.infDist_le_dist_of_mem hφa).trans ?_
     rw [← hφ, Complex.dist_eq, ← map_sub]
     calc
-      ‖φ (b - a)‖ ≤ ‖b - a‖ * ‖(1 : S)‖ := AlgHom.norm_apply_le_self_mul_norm_one φ (b - a)
-      _ = ‖A - B‖ := by
-          have h1 : ‖(1 : S)‖ = 1 := norm_one
-          rw [h1, mul_one]
-          exact norm_sub_rev B A
+      ‖φ (b - a)‖ ≤ ‖b - a‖ := NonUnitalAlgHom.norm_apply_le_self φ (b - a)
+      _ = ‖A - B‖ := norm_sub_rev B A
 
 end Commuting
 
@@ -405,7 +405,8 @@ theorem hausdorffDist_spectrum_diag2Op_eq :
   have hge : 1 ≤ Metric.hausdorffDist (spectrum ℂ A) (spectrum ℂ B) := by
     have hfin : Metric.hausdorffEDist (spectrum ℂ A) (spectrum ℂ B) ≠ ⊤ :=
       Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded
-        (spectrum.nonempty A) (spectrum.nonempty B) (spectrum.isBounded A) (spectrum.isBounded B)
+        (spectrum.nonempty A) (spectrum.nonempty B)
+        (spectrum.isBounded ℂ A) (spectrum.isBounded ℂ B)
     have h1A : (1 : ℂ) ∈ spectrum ℂ A := by simp [A, spectrum_diag2Op]
     have hinf : Metric.infDist (1 : ℂ) (spectrum ℂ B) ≤
         Metric.hausdorffDist (spectrum ℂ A) (spectrum ℂ B) :=

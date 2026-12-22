@@ -43,6 +43,11 @@ maximum label `k` in the odd-sum regime.
 - **Concrete witnesses & hypothesis sharpness**: `Nat.zerosumSetA_five_two`,
   `Nat.zerosumSetB_five_two`, `Nat.zerosumSetC_five_two`, `Nat.biUnion_zerosumBlock_five_two`,
   `Nat.not_exists_zerosum_partition_one_three`.
+
+## References
+
+* Johnny Sierra, Daphne Der-Fen Liu, Jessica Toy, *Antimagic Labelings of Forests*,
+  arXiv:2307.16836 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

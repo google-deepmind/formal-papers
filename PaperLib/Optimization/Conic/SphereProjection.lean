@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Optimization.Conic.FinitelyGenerated
 public import PaperLib.Optimization.Conic.ProperCone
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Convex.Caratheodory
@@ -54,6 +54,11 @@ the three-case polyhedral cone-sphere projection characterization:
 - `ProperCone.fgSpan_ne_bot_of_forall_norm_eq_one`, `ProperCone.notMem_polar_fgSpan_iff`,
   `ProperCone.sphereProj_fgSpan_of_pos`, `ProperCone.sphereProj_fgSpan_of_eq_zero`,
   `ProperCone.sphereProj_fgSpan_of_neg`.
+
+## References
+
+* Welington de Oliveira, Valentina Sessa, David Sossa, *Measuring dissimilarity between convex
+  cones by means of max-min angles*, arXiv:2511.10483 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -355,7 +360,7 @@ theorem mem_sphereProj_iff_norm_eq_infDist {Q : ProperCone ℝ E} {u v : E} :
     refine le_antisymm ?_ hle
     rw [← dist_eq_norm, Metric.infDist_eq_iInf]
     refine le_ciInf fun w ↦ ?_
-    simpa [dist_eq_norm] using hmin w.1 w.2
+    simpa [dist_eq_norm] using hmin w.val w.property
   · intro heq w hw
     rw [heq, ← dist_eq_norm u w]
     exact Metric.infDist_le_dist_of_mem hw

@@ -44,6 +44,12 @@ standard Lean axioms:
   blockwise continuity, and product-measure factorization of supremum probabilities.
 - `ProbabilityTheory.tendsto_cfc_sqrt_of_posSemidef`: continuity of the positive semidefinite
   matrix square root `CFC.sqrt` on real positive semidefinite matrices.
+
+## References
+
+* Nikita Karagodin, Mikhail Lifshits, *On the distribution of the last exit time over a slowly
+  growing linear boundary for a Gaussian process*, arXiv:2012.03222 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 open Function MeasureTheory Filter Asymptotics Set
@@ -61,14 +67,14 @@ private lemma hasGaussianLaw_eval_finite {κ Ω : Type*} [Finite κ] [Measurable
   have := Fintype.ofFinite κ
   let e : (↥(Finset.univ : Finset κ) → ℝ) ≃L[ℝ] (κ → ℝ) :=
     { toFun := fun f k ↦ f ⟨k, Finset.mem_univ k⟩
-      invFun := fun f k ↦ f k.1
+      invFun := fun f k ↦ f k.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       continuous_toFun := continuous_pi fun k ↦
         continuous_apply (⟨k, Finset.mem_univ k⟩ : ↥(Finset.univ : Finset κ))
-      continuous_invFun := continuous_pi fun k ↦ continuous_apply k.1 }
+      continuous_invFun := continuous_pi fun k ↦ continuous_apply k.val }
   exact (hU.hasGaussianLaw Finset.univ).map_equiv_fun e
 
 private lemma covarianceBilinDual_map_eval {κ Ω : Type*} [Fintype κ] [MeasurableSpace Ω]
@@ -493,14 +499,14 @@ theorem rescale (hY : IsCenteredStationaryGaussianProcess Y P ρ) (c lam : ℝ) 
 
 private lemma sSup_image_le_iff_dense {K : Set ℝ} (hK : IsCompact K) (hK_ne : K.Nonempty)
     {d : ℕ → K} (hd : DenseRange d) {f : ℝ → ℝ} (hf : ContinuousOn f K) (c : ℝ) :
-    sSup (f '' K) ≤ c ↔ ∀ m : ℕ, f (d m).1 ≤ c := by
+    sSup (f '' K) ≤ c ↔ ∀ m : ℕ, f (d m).val ≤ c := by
   have hbdd : BddAbove (f '' K) := (hK.image_of_continuousOn hf).bddAbove
   rw [csSup_le_iff hbdd (hK_ne.image f)]
-  refine ⟨fun h m ↦ h (f (d m).1) ⟨(d m).1, (d m).2, rfl⟩, ?_⟩
+  refine ⟨fun h m ↦ h (f (d m).val) ⟨(d m).val, (d m).property, rfl⟩, ?_⟩
   rintro h _ ⟨x, hx, rfl⟩
-  have hclosed : IsClosed {y : K | f y.1 ≤ c} := isClosed_le hf.domRestrict continuous_const
-  have hsub : range d ⊆ {y : K | f y.1 ≤ c} := by rintro _ ⟨m, rfl⟩; exact h m
-  have hall : (univ : Set K) ⊆ {y : K | f y.1 ≤ c} := by
+  have hclosed : IsClosed {y : K | f y.val ≤ c} := isClosed_le hf.domRestrict continuous_const
+  have hsub : range d ⊆ {y : K | f y.val ≤ c} := by rintro _ ⟨m, rfl⟩; exact h m
+  have hall : (univ : Set K) ⊆ {y : K | f y.val ≤ c} := by
     rw [← hd.closure_eq]; exact closure_minimal hsub hclosed
   exact hall (mem_univ ⟨x, hx⟩)
 
@@ -513,16 +519,16 @@ private lemma aemeasurable_sSup_Icc (hY : IsCenteredStationaryGaussianProcess Y 
   obtain ⟨d, hd⟩ := TopologicalSpace.exists_dense_seq (Icc a b)
   let g : ℕ → Ω → ℝ := fun M ω ↦
     (Finset.range (M + 1)).sup' ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ M)⟩
-      fun m ↦ Y (d m).1 ω
+      fun m ↦ Y (d m).val ω
   have hg_meas (M : ℕ) : AEMeasurable (g M) P := by
     induction M with
     | zero =>
-      have : g 0 = fun ω ↦ Y (d 0).1 ω := funext fun ω ↦ by simp [g]
-      rw [this]; exact hY.aemeasurable (d 0).1
+      have : g 0 = fun ω ↦ Y (d 0).val ω := funext fun ω ↦ by simp [g]
+      rw [this]; exact hY.aemeasurable (d 0).val
     | succ M ih =>
-      have hrec : g (M + 1) = fun ω ↦ max (g M ω) (Y (d (M + 1)).1 ω) := funext fun ω ↦ by
+      have hrec : g (M + 1) = fun ω ↦ max (g M ω) (Y (d (M + 1)).val ω) := funext fun ω ↦ by
         simp [g, Finset.range_add_one, Finset.sup'_insert, max_comm]
-      rw [hrec]; exact ih.sup (hY.aemeasurable (d (M + 1)).1)
+      rw [hrec]; exact ih.sup (hY.aemeasurable (d (M + 1)).val)
   refine aemeasurable_of_tendsto_metrizable_ae' hg_meas ?_
   filter_upwards [hY.ae_continuous] with ω hω
   have hmono : Monotone fun M ↦ g M ω := fun M₁ M₂ hM ↦
@@ -530,14 +536,14 @@ private lemma aemeasurable_sSup_Icc (hY : IsCenteredStationaryGaussianProcess Y 
   have hbdd : BddAbove ((Y · ω) '' Icc a b) :=
     (isCompact_Icc.image_of_continuousOn hω.continuousOn).bddAbove
   have hle (M : ℕ) : g M ω ≤ sSup ((Y · ω) '' Icc a b) :=
-    Finset.sup'_le _ _ fun m _ ↦ le_csSup hbdd ⟨(d m).1, (d m).2, rfl⟩
+    Finset.sup'_le _ _ fun m _ ↦ le_csSup hbdd ⟨(d m).val, (d m).property, rfl⟩
   have hlim := tendsto_atTop_ciSup hmono ⟨sSup ((Y · ω) '' Icc a b), by
     rintro _ ⟨M, rfl⟩; exact hle M⟩
   have hsup_eq : ⨆ M : ℕ, g M ω = sSup ((Y · ω) '' Icc a b) := by
     refine le_antisymm (ciSup_le hle) ?_
     rw [sSup_image_le_iff_dense isCompact_Icc hne hd hω.continuousOn]
     intro m
-    exact le_trans (Finset.le_sup' (fun k ↦ Y (d k).1 ω)
+    exact le_trans (Finset.le_sup' (fun k ↦ Y (d k).val ω)
       (Finset.mem_range.mpr (Nat.lt_succ_self m)))
       (le_ciSup ⟨sSup ((Y · ω) '' Icc a b), by rintro _ ⟨M, rfl⟩; exact hle M⟩ m)
   rwa [hsup_eq] at hlim
@@ -555,32 +561,32 @@ private lemma measure_forall_sSup_Icc_shift_le_eq {ι : Type*} [Finite ι]
     exact TopologicalSpace.exists_dense_seq (Icc (a j) (b j))
   choose d hd using hdense
   let dh (j : ι) (m : ℕ) : Icc (a j + h) (b j + h) :=
-    ⟨(d j m).1 + h, by constructor <;> linarith [(d j m).2.1, (d j m).2.2]⟩
+    ⟨(d j m).val + h, by constructor <;> linarith [(d j m).property.1, (d j m).property.2]⟩
   have hdh (j : ι) : DenseRange (dh j) := by
     let e : Icc (a j) (b j) ≃ₜ Icc (a j + h) (b j + h) :=
-      { toFun := fun x ↦ ⟨x.1 + h, by constructor <;> linarith [x.2.1, x.2.2]⟩
-        invFun := fun y ↦ ⟨y.1 + -h, by constructor <;> linarith [y.2.1, y.2.2]⟩
+      { toFun := fun x ↦ ⟨x.val + h, by constructor <;> linarith [x.property.1, x.property.2]⟩
+        invFun := fun y ↦ ⟨y.val + -h, by constructor <;> linarith [y.property.1, y.property.2]⟩
         left_inv := fun x ↦ by ext; simp
         right_inv := fun y ↦ by ext; simp
-        continuous_toFun := ((continuous_add_const h).comp continuous_subtype_val).subtype_mk
+        continuous_toFun := ((continuous_add_const h).comp continuous_subtypeVal).subtype_mk
           fun x ↦ by
             dsimp only [Function.comp_apply]
-            exact mem_Icc.mpr ⟨by linarith [x.2.1], by linarith [x.2.2]⟩
-        continuous_invFun := ((continuous_add_const (-h)).comp continuous_subtype_val).subtype_mk
+            exact mem_Icc.mpr ⟨by linarith [x.property.1], by linarith [x.property.2]⟩
+        continuous_invFun := ((continuous_add_const (-h)).comp continuous_subtypeVal).subtype_mk
           fun y ↦ by
             dsimp only [Function.comp_apply]
-            exact mem_Icc.mpr ⟨by linarith [y.2.1], by linarith [y.2.2]⟩ }
+            exact mem_Icc.mpr ⟨by linarith [y.property.1], by linarith [y.property.2]⟩ }
     exact e.surjective.denseRange.comp (hd j) e.continuous
-  let A : ℕ → Set Ω := fun M ↦ {ω | ∀ p : ι × Fin (M + 1), Y ((d p.1 p.2).1 + h) ω ≤ r p.1}
-  let B : ℕ → Set Ω := fun M ↦ {ω | ∀ p : ι × Fin (M + 1), Y (d p.1 p.2).1 ω ≤ r p.1}
+  let A : ℕ → Set Ω := fun M ↦ {ω | ∀ p : ι × Fin (M + 1), Y ((d p.1 p.2).val + h) ω ≤ r p.1}
+  let B : ℕ → Set Ω := fun M ↦ {ω | ∀ p : ι × Fin (M + 1), Y (d p.1 p.2).val ω ≤ r p.1}
   have hA_anti : Antitone A := fun _ _ hMN _ hω p ↦ hω (p.1, Fin.castLE (by omega) p.2)
   have hB_anti : Antitone B := fun _ _ hMN _ hω p ↦ hω (p.1, Fin.castLE (by omega) p.2)
   have hA_meas (M : ℕ) : NullMeasurableSet (A M) P := by
-    have : A M = ⋂ p : ι × Fin (M + 1), {ω | Y ((d p.1 p.2).1 + h) ω ≤ r p.1} := by ext; simp [A]
+    have : A M = ⋂ p : ι × Fin (M + 1), {ω | Y ((d p.1 p.2).val + h) ω ≤ r p.1} := by ext; simp [A]
     rw [this]; exact NullMeasurableSet.iInter fun p ↦
       (hY.aemeasurable _).nullMeasurableSet_preimage measurableSet_Iic
   have hB_meas (M : ℕ) : NullMeasurableSet (B M) P := by
-    have : B M = ⋂ p : ι × Fin (M + 1), {ω | Y (d p.1 p.2).1 ω ≤ r p.1} := by ext; simp [B]
+    have : B M = ⋂ p : ι × Fin (M + 1), {ω | Y (d p.1 p.2).val ω ≤ r p.1} := by ext; simp [B]
     rw [this]; exact NullMeasurableSet.iInter fun p ↦
       (hY.aemeasurable _).nullMeasurableSet_preimage measurableSet_Iic
   have hA_ae : {ω | ∀ j : ι, sSup ((Y · ω) '' Icc (a j + h) (b j + h)) ≤ r j} =ᵐ[P]
@@ -610,7 +616,7 @@ private lemma measure_forall_sSup_Icc_shift_le_eq {ι : Type*} [Finite ι]
     rw [measure_congr hB_ae]
     exact tendsto_measure_iInter_atTop hB_meas hB_anti ⟨0, measure_ne_top P _⟩
   have hAB (M : ℕ) : P (A M) = P (B M) := by
-    let f : ι × Fin (M + 1) → ℝ := fun p ↦ (d p.1 p.2).1
+    let f : ι × Fin (M + 1) → ℝ := fun p ↦ (d p.1 p.2).val
     let U : ι × Fin (M + 1) → Ω → ℝ := fun p ω ↦ Y (f p + h) ω
     let V : ι × Fin (M + 1) → Ω → ℝ := fun p ω ↦ Y (f p) ω
     have hU : IsGaussianProcess U P := (hY.shift h).isGaussianProcess.comp_right f

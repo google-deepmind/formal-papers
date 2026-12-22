@@ -8,7 +8,6 @@ import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Finite Presentability of Unstable Steinberg Groups
-
 This module proves that the unstable Steinberg group
 `PaperLib.Algebra.KTheory.UnstableSteinbergGroup n R` is
 finitely presented whenever `R` is a finitely presented associative unital ring and `4 ≤ n`
@@ -32,7 +31,8 @@ finitely presented whenever `R` is a finitely presented associative unital ring 
   (1999), 175–183, Theorem 3.
 * U. Rehmann and C. Soulé, *Finitely presented groups of matrices*, Lecture Notes in Mathematics
   551, Springer, 1976, 164–169.
--/
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (CC BY 4.0). -/
 
 public section
 open PaperLib.Algebra.KTheory
@@ -363,7 +363,7 @@ private abbrev FinSteinbergGen (n m : ℕ) : Type :=
   {p : Fin n × Fin n // p.1 ≠ p.2} × {w : List (Fin m) // w.length ≤ wordBound m}
 
 private theorem finite_list_le (m M : ℕ) : Finite {w : List (Fin m) // w.length ≤ M} := by
-  refine Finite.of_injective (fun ⟨w, _⟩ (i : Fin (M + 1)) ↦ w[i.1]?) ?_
+  refine Finite.of_injective (fun ⟨w, _⟩ (i : Fin (M + 1)) ↦ w[i.val]?) ?_
   rintro ⟨w₁, h₁⟩ ⟨w₂, h₂⟩ hEq
   refine Subtype.ext (List.ext_getElem? fun i ↦ ?_)
   by_cases hi : i < M + 1
@@ -377,11 +377,11 @@ private theorem finite_finSteinbergGen (n m : ℕ) : Finite (FinSteinbergGen n m
 private def finSteinbergRels (n m : ℕ) : Set (FreeGroup (FinSteinbergGen n m)) :=
   ((fun p : FinSteinbergGen n m × FinSteinbergGen n m ↦
       ⁅FreeGroup.of p.1, FreeGroup.of p.2⁆) ''
-    {p | p.1.1.1.2 ≠ p.2.1.1.1 ∧ p.1.1.1.1 ≠ p.2.1.1.2}) ∪
+    {p | p.1.1.val.2 ≠ p.2.1.val.1 ∧ p.1.1.val.1 ≠ p.2.1.val.2}) ∪
   ((fun t : FinSteinbergGen n m × FinSteinbergGen n m × FinSteinbergGen n m ↦
       ⁅FreeGroup.of t.1, FreeGroup.of t.2.1⁆ * (FreeGroup.of t.2.2)⁻¹) ''
-    {t | t.1.1.1.2 = t.2.1.1.1.1 ∧ t.1.1.1.1 = t.2.2.1.1.1 ∧ t.2.1.1.1.2 = t.2.2.1.1.2 ∧
-      t.1.2.1 ++ t.2.1.2.1 = t.2.2.2.1})
+    {t | t.1.1.val.2 = t.2.1.1.val.1 ∧ t.1.1.val.1 = t.2.2.1.val.1 ∧ t.2.1.1.val.2 = t.2.2.1.val.2 ∧
+      t.1.2.val ++ t.2.1.2.val = t.2.2.2.val})
 
 private theorem finite_finSteinbergRels (n m : ℕ) : (finSteinbergRels n m).Finite := by
   have : Finite (FinSteinbergGen n m) := finite_finSteinbergGen n m
@@ -729,8 +729,8 @@ private theorem LevelData.commute_sum_succ {n m L : ℕ} (hn : 4 ≤ n) (hL : wo
   obtain ⟨s₀, t₀, hlt, ht₀, hget₀⟩ : ∃ s₀ t₀ : ℕ, ∃ hlt : s₀ < t₀, ∃ ht : t₀ < w.length,
       w[s₀]'(Nat.lt_trans hlt ht) = w[t₀]'ht := by
     rcases Nat.lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h1 | h2
-    · exact ⟨s.1, t.1, h1, t.2, hget⟩
-    · exact ⟨t.1, s.1, h2, s.2, hget.symm⟩
+    · exact ⟨s.val, t.val, h1, t.isLt, hget⟩
+    · exact ⟨t.val, s.val, h2, s.isLt, hget.symm⟩
   obtain ⟨pref, mid, tail, a, hw_eq⟩ := list_split_pair w hlt ht₀ hget₀
   have hrot_eq : rot1^[pref.length] w = [a] ++ mid ++ [a] ++ (tail ++ pref) := by
     rw [hw_eq]; simpa [List.append_assoc] using rot1_iterate_append pref ([a] ++ mid ++ [a] ++ tail)
@@ -903,14 +903,14 @@ private theorem LevelData.commute_sum_succ_two {n m L : ℕ} (hn : 4 ≤ n) (hL 
   have hwlen : w.length = L + 2 := by simp [w, hsum]
   have hBnd : 4 * (m ^ 2 + 1) ≤ w.length := by unfold wordBound at hL; omega
   let blk : Fin (m ^ 2 + 1) → Fin m × Fin m :=
-    fun r ↦ (w[4 * r.1]'(by omega), w[4 * r.1 + 1]'(by omega))
+    fun r ↦ (w[4 * r.val]'(by omega), w[4 * r.val + 1]'(by omega))
   obtain ⟨s, t, hne, hblk⟩ := Fintype.exists_ne_map_eq_of_card_lt blk (by simp [sq])
-  obtain ⟨s₀, t₀, hlt, ht₀, h0, h1⟩ : ∃ s₀ t₀ : ℕ, ∃ hlt : s₀ + 4 ≤ t₀,
-      ∃ ht : t₀ + 1 < w.length,
+  obtain ⟨s₀, t₀, hlt, ht₀, h0, h1⟩ : ∃ s₀ t₀ : ℕ, ∃ hlt : s₀ + 4 ≤ t₀, ∃ ht : t₀ + 1 < w.length,
       w[s₀]'(by omega) = w[t₀]'(by omega) ∧ w[s₀ + 1]'(by omega) = w[t₀ + 1]'ht := by
     rcases Nat.lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-    · exact ⟨4 * s.1, 4 * t.1, by omega, by omega, congrArg Prod.fst hblk, congrArg Prod.snd hblk⟩
-    · exact ⟨4 * t.1, 4 * s.1, by omega, by omega,
+    · exact ⟨4 * s.val, 4 * t.val, by omega, by omega,
+        congrArg Prod.fst hblk, congrArg Prod.snd hblk⟩
+    · exact ⟨4 * t.val, 4 * s.val, by omega, by omega,
         (congrArg Prod.fst hblk).symm, (congrArg Prod.snd hblk).symm⟩
   obtain ⟨pref, mid, tail, x, y, c, d, hw_eq⟩ := list_split_blocks w hlt ht₀ h0 h1
   let w₁ := [x, y, c, d] ++ mid ++ [x, y] ++ (tail ++ pref)
@@ -1014,7 +1014,7 @@ private noncomputable def LevelData.stepNext {n m L : ℕ} (hn : 4 ≤ n) (hL : 
       | [], _ => D.Y hik [] (by simp)
       | a :: w', hw =>
         let j := pickMid hik
-        ⁅D.Y j.2.1.symm [a] (by simp; omega), D.Y j.2.2 w' (by simp at hw; omega)⁆
+        ⁅D.Y j.property.1.symm [a] (by simp; omega), D.Y j.property.2 w' (by simp at hw; omega)⁆
   have hY'_congr : ∀ {i k : Fin n} (hik : i ≠ k) {u v : List (Fin m)} (_ : u = v)
       (hu : u.length ≤ L + 1) (hv : v.length ≤ L + 1), Y' hik u hu = Y' hik v hv := by
     rintro i k hik u _ rfl _ _; rfl
@@ -1037,8 +1037,8 @@ private noncomputable def LevelData.stepNext {n m L : ℕ} (hn : 4 ≤ n) (hL : 
         · have hnot : ¬ (a :: v₁).length ≤ L := by simp at hs ⊢; omega
           rw [hY'_congr hik (show [a] ++ v₁ = a :: v₁ from rfl) _ (by simp at hs ⊢; omega)]
           simp only [Y', hnot, ↓reduceDIte]
-          exact D.commutator_mid_indep hn hL hij hjk (pickMid hik).2.1.symm (pickMid hik).2.2 hik
-            [a] v₁ (by simp) hv₁ hs
+          exact D.commutator_mid_indep hn hL hij hjk (pickMid hik).property.1.symm
+            (pickMid hik).property.2 hik [a] v₁ (by simp) hv₁ hs
         · simp at hu₁
       | succ t ih =>
         intro u₁ v₁ hut hv₁ hs
@@ -1202,13 +1202,13 @@ private noncomputable def LevelData.stepNext {n m L : ℕ} (hn : 4 ≤ n) (hL : 
 private noncomputable def levelSeq (n m : ℕ) (hn : 4 ≤ n) :
     ∀ k : ℕ, LevelData n m (wordBound m + k)
   | 0 => levelBase n m
-  | k + 1 => ((levelSeq n m hn k).stepNext hn (Nat.le_add_right _ _)).1
+  | k + 1 => ((levelSeq n m hn k).stepNext hn (Nat.le_add_right _ _)).val
 
 private theorem levelSeq_succ {n m : ℕ} (hn : 4 ≤ n) (k : ℕ) {i j : Fin n} (hij : i ≠ j)
     (w : List (Fin m)) (hw : w.length ≤ wordBound m + k) :
     (levelSeq n m hn (k + 1)).Y hij w (Nat.le_succ_of_le hw) =
     (levelSeq n m hn k).Y hij w hw :=
-  ((levelSeq n m hn k).stepNext hn (Nat.le_add_right _ _)).2 hij w hw
+  ((levelSeq n m hn k).stepNext hn (Nat.le_add_right _ _)).property hij w hw
 
 private theorem levelSeq_le {n m : ℕ} (hn : 4 ≤ n) {k₁ k₂ : ℕ} (hle : k₁ ≤ k₂)
     {i j : Fin n} (hij : i ≠ j) (w : List (Fin m))
@@ -1294,7 +1294,7 @@ private def closureCommGroup {α G : Type*} [Group G] (y : α → G)
 private noncomputable def finsuppLiftGroup {α G : Type*} [Group G] (y : α → G)
     (hy : ∀ a b, Commute (y a) (y b)) (f : α →₀ ℤ) : G :=
   (@Finsupp.prod _ _ (Subgroup.closure (Set.range y)) _ (closureCommGroup y hy).toCommMonoid f
-    (fun a c ↦ (⟨y a, Subgroup.subset_closure ⟨a, rfl⟩⟩ : Subgroup.closure (Set.range y)) ^ c)).1
+    (fun a c ↦ (⟨y a, Subgroup.subset_closure ⟨a, rfl⟩⟩ : Subgroup.closure (Set.range y)) ^ c)).val
 
 private theorem finsuppLiftGroup_zero {α G : Type*} [Group G] (y : α → G)
     (hy : ∀ a b, Commute (y a) (y b)) : finsuppLiftGroup y hy 0 = 1 := by
@@ -1346,17 +1346,17 @@ theorem isFinitelyPresented_unstableSteinbergGroup_freeAlgebra (m : ℕ) {n : �
   have hmon_mul : ∀ u v : List (Fin m), mon (u ++ v) = mon u * mon v := fun u v ↦ by
     simp only [mon, ← map_mul, MonoidAlgebra.single_mul_single, one_mul]; rfl
   let fGen : FinSteinbergGen n m → UnstableSteinbergGroup n (FreeAlgebra ℤ (Fin m)) :=
-    fun g ↦ IndexedSteinbergGroup.gen g.1.2 (mon g.2.1)
+    fun g ↦ IndexedSteinbergGroup.gen g.1.property (mon g.2.val)
   have hrels : ∀ r ∈ finSteinbergRels n m, FreeGroup.lift fGen r = 1 := by
     rintro r (⟨⟨g₁, g₂⟩, ⟨hjk, hil⟩, rfl⟩ | ⟨⟨g₁, g₂, g₃⟩, ⟨h1, h2, h3, h4⟩, rfl⟩)
     · simp only [map_commutatorElement, FreeGroup.lift_apply_of, fGen]
-      exact IndexedSteinbergGroup.commutatorElement_gen_of_ne g₁.1.2 g₂.1.2 hjk hil _ _
+      exact IndexedSteinbergGroup.commutatorElement_gen_of_ne
+        g₁.1.property g₂.1.property hjk hil _ _
     · simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of]
       rcases g₁ with ⟨⟨⟨i₁, j₁⟩, hij₁⟩, ⟨w₁, hw₁⟩⟩
       rcases g₂ with ⟨⟨⟨i₂, j₂⟩, hij₂⟩, ⟨w₂, hw₂⟩⟩
       rcases g₃ with ⟨⟨⟨i₃, j₃⟩, hij₃⟩, ⟨w₃, hw₃⟩⟩
-      dsimp only at h1 h2 h3 h4; subst h1; subst h2; subst h3; subst h4
-      simp only [fGen]
+      dsimp only at h1 h2 h3 h4; subst h1; subst h2; subst h3; subst h4; simp only [fGen]
       rw [IndexedSteinbergGroup.commutatorElement_gen hij₁ hij₂ hij₃, ← hmon_mul, mul_inv_cancel]
   let π : FinSteinbergGroup n m →* UnstableSteinbergGroup n (FreeAlgebra ℤ (Fin m)) :=
     PresentedGroup.toGroup hrels

@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Contiguous
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Summation
@@ -16,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Iterated Derivatives, Terminating Taylor Expansion, and Connection Formula for `₂F₁`
@@ -100,8 +100,8 @@ theorem iteratedDeriv_ordinaryHypergeometric (a b : 𝕂) {c : 𝕂} (hc : ∀ n
     have hck_ne : (ascPochhammer 𝕂 k).eval (c + 1) ≠ 0 := by
       rw [Ne, ascPochhammer_eval_eq_zero_iff]; rintro ⟨j, _, hj⟩
       exact hc1 j (by linear_combination hj)
-    rw [ascPochhammer_eval_succ_left k a, ascPochhammer_eval_succ_left k b,
-      ascPochhammer_eval_succ_left k c, Nat.cast_succ,
+    rw [TauCeti.ascPochhammer_succ_eval_left k a, TauCeti.ascPochhammer_succ_eval_left k b,
+      TauCeti.ascPochhammer_succ_eval_left k c, Nat.cast_succ,
       show a + 1 + (k : 𝕂) = a + (k + 1) by ring,
       show b + 1 + (k : 𝕂) = b + (k + 1) by ring,
       show c + 1 + (k : 𝕂) = c + (k + 1) by ring]
@@ -157,7 +157,7 @@ private lemma iteratedDeriv_ordinaryHypergeometric_neg_natCast_right_all (a : �
   have hdesc_div : ((k + i)! : ℝ)⁻¹ * ((k + i).descFactorial k : ℝ) = (i ! : ℝ)⁻¹ := by
     rw [← hdesc]; field_simp [hfac_i]
   rw [Nat.add_sub_cancel_left]
-  simp only [ordinaryHypergeometricCoefficient, ascPochhammer_eval_add]
+  simp only [ordinaryHypergeometricCoefficient, TauCeti.ascPochhammer_add_eval]
   rw [show -(m : ℝ) + (k : ℝ) = -((m - k : ℕ) : ℝ) by rw [Nat.cast_sub hkm]; ring]
   have hpull : (((k + i)! : ℝ)⁻¹ * ((ascPochhammer ℝ k).eval a * (ascPochhammer ℝ i).eval (a + k)) *
       ((ascPochhammer ℝ k).eval (-(m : ℝ)) * (ascPochhammer ℝ i).eval (-((m - k : ℕ) : ℝ))) *
@@ -799,15 +799,15 @@ private lemma hasDerivAt_second_branch_shift (p q α : ℝ) (hα : ∀ n : ℕ, 
       have hrel' : (ascPochhammer ℝ (m + 1)).eval (α + 1) =
           (α + 1) * (ascPochhammer ℝ (m + 1)).eval (α + 2) / (α + 1 + ((m : ℝ) + 1)) := by
         rw [eq_div_iff hαm]
-        have h1 := Hypergeometric.ascPochhammer_eval_succ_left (R := ℝ) (m + 1) (α + 1)
+        have h1 := TauCeti.ascPochhammer_succ_eval_left (R := ℝ) (m + 1) (α + 1)
         have h2 := ascPochhammer_succ_eval (S := ℝ) (m + 1) (α + 1)
         rw [show α + 1 + 1 = α + 2 by ring] at h1
         rw [← h1, h2]; push_cast; ring
       simp only [ordinaryHypergeometricCoefficient, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
         Nat.cast_one]
-      rw [Hypergeometric.ascPochhammer_eval_succ_left m p,
-        Hypergeometric.ascPochhammer_eval_succ_left m q,
-        hrel', Hypergeometric.ascPochhammer_eval_succ_left m (α + 2)]
+      rw [TauCeti.ascPochhammer_succ_eval_left m p,
+        TauCeti.ascPochhammer_succ_eval_left m q,
+        hrel', TauCeti.ascPochhammer_succ_eval_left m (α + 2)]
       field_simp [hα1_ne, hα2_ne, hpoch_m, Nat.cast_ne_zero.mpr m.factorial_ne_zero,
         (by positivity : ((m : ℝ) + 1) ≠ 0), hαm]
   rw [hrp]; linear_combination -(1 - x) ^ α * hseries
@@ -917,7 +917,7 @@ private lemma abs_ascPochhammer_le_of_abs_le {N : ℕ} (hN : (1 : ℝ) < N) {y :
       linarith [abs_add_le y (m : ℝ)]
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
   refine (h1 n).trans ?_
-  rw [Hypergeometric.ascPochhammer_eval_add]
+  rw [TauCeti.ascPochhammer_add_eval]
   exact le_mul_of_one_le_right (ascPochhammer_pos n (N : ℝ) hN0).le
     (one_le_ascPochhammer_of_one_le d (by linarith [Nat.cast_nonneg (α := ℝ) n]))
 

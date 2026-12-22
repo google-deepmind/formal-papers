@@ -38,7 +38,7 @@ Canonical infrastructure for the whole-line one-dimensional Hilbert Sobolev spac
    `inner_h2SecondDerivL_eq_neg_inner`, `inner_h2SecondDerivL_self`) and smooth constructor
    `h2OfContDiff`.
 4. Closed self-adjoint nonnegative Laplacian `-d²/dx²` (`realLineNegLaplacianPMap = D† D`) on
-   `L²(ℝ)` with negative real resolvent `(-c : ℝ) ∈ resolventSet` and `‖resolvent (-c)‖ ≤ c⁻¹`.
+   `L²(ℝ)` with `(-c : ℝ) ∈ continuousResolventSet` and `‖resolvent (-c)‖ ≤ c⁻¹`.
 5. Quasilinear divergence operator `quasilinearDivMap u = (u² u')' = 2 u (u')² + u² u''`, proved
    `ContDiff ℝ ⊤`, with exact first/second Fréchet derivatives and divergence-form identities.
 6. Explicit nontrivial Gaussian witness `realLineGaussianH2` (`x ↦ exp (-x²)`).
@@ -106,42 +106,42 @@ private lemma norm_apply_one_eq (L : ℝ →L[ℝ] ℝ) : ‖L 1‖ = ‖L‖ :=
 
 /-- Canonical value projection `H¹(ℝ) →L[ℝ] L²(ℝ)`. -/
 def h1ValueL : W1p (volume : Measure ℝ) ⊤ 2 →L[ℝ] Lp ℝ 2 (volume : Measure ℝ) :=
-  castTopL2.comp W1p.valueL
+  castTopL2.comp W1p.value
 
 theorem h1ValueL_def :
     h1ValueL = ((castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
       (by rw [Opens.coe_top, Measure.restrict_univ] :
         (volume : Measure ℝ).restrict ((⊤ : Opens ℝ) : Set ℝ) = (volume : Measure ℝ))
-      ).toLinearIsometry.toContinuousLinearMap).comp W1p.valueL := (rfl)
+      ).toLinearIsometry.toContinuousLinearMap).comp W1p.value := (rfl)
 
 /-- Canonical weak-derivative map `u ↦ u'` from `H¹(ℝ)` to `L²(ℝ)`. -/
 def h1DerivL : W1p (volume : Measure ℝ) ⊤ 2 →L[ℝ] Lp ℝ 2 (volume : Measure ℝ) :=
-  castTopL2.comp W1p.gradientL
+  castTopL2.comp W1p.gradient
 
 theorem h1DerivL_def :
     h1DerivL = ((castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
       (by rw [Opens.coe_top, Measure.restrict_univ] :
         (volume : Measure ℝ).restrict ((⊤ : Opens ℝ) : Set ℝ) = (volume : Measure ℝ))
-      ).toLinearIsometry.toContinuousLinearMap).comp W1p.gradientL := (rfl)
+      ).toLinearIsometry.toContinuousLinearMap).comp W1p.gradient := (rfl)
 
 @[grind =] theorem coeFn_h1ValueL (u : W1p (volume : Measure ℝ) ⊤ 2) (x : ℝ) :
     h1ValueL u x = W1p.value u x := by
-  rw [h1ValueL_def, comp_apply, W1p.valueL_apply]
+  rw [h1ValueL_def, comp_apply]
   exact coeFn_castLpₗᵢ restrict_top_volume_eq (W1p.value u) x
 
 @[grind =] theorem coeFn_h1DerivL (u : W1p (volume : Measure ℝ) ⊤ 2) (x : ℝ) :
     h1DerivL u x = W1p.gradient u x := by
-  rw [h1DerivL_def, comp_apply, W1p.gradientL_apply]
+  rw [h1DerivL_def, comp_apply]
   exact coeFn_castLpₗᵢ restrict_top_volume_eq (W1p.gradient u) x
 
 @[grind =] theorem norm_h1ValueL (u : W1p (volume : Measure ℝ) ⊤ 2) :
     ‖h1ValueL u‖ = ‖W1p.value u‖ := by
-  rw [h1ValueL_def, comp_apply, W1p.valueL_apply]
+  rw [h1ValueL_def, comp_apply]
   exact (castLpₗᵢ (𝕜 := ℝ) restrict_top_volume_eq).norm_map _
 
 @[grind =] theorem norm_h1DerivL (u : W1p (volume : Measure ℝ) ⊤ 2) :
     ‖h1DerivL u‖ = ‖W1p.gradient u‖ := by
-  rw [h1DerivL_def, comp_apply, W1p.gradientL_apply]
+  rw [h1DerivL_def, comp_apply]
   exact (castLpₗᵢ (𝕜 := ℝ) restrict_top_volume_eq).norm_map _
 
 /-- Norm bound `‖h1ValueL u‖ ≤ ‖u‖`. -/
@@ -160,7 +160,7 @@ theorem norm_sq_h1_eq (u : W1p (volume : Measure ℝ) ⊤ 2) :
 /-- The `L²(ℝ)` value determines an element of `H¹(ℝ)` uniquely. -/
 theorem h1ValueL_injective : Function.Injective h1ValueL := fun u v h ↦ by
   apply W1p.ext_value
-  rw [h1ValueL_def, comp_apply, comp_apply, W1p.valueL_apply, W1p.valueL_apply] at h
+  rw [h1ValueL_def, comp_apply, comp_apply] at h
   exact (castLpₗᵢ (𝕜 := ℝ) restrict_top_volume_eq).injective h
 
 /-- The weak derivative `h1DerivL u` satisfies `HasWeakLineDerivOn` in direction `1`. -/
@@ -294,18 +294,16 @@ private def h2DerivToH1LinearMap :
       W1p.value_mk _ _ _
     have h2 : W1p.value (h2DerivToH1Fun u + h2DerivToH1Fun v) =
         W1p.gradient (h2ToH1L u) + W1p.gradient (h2ToH1L v) := by
-      rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
+      rw [map_add]
       exact congrArg₂ (· + ·) (W1p.value_mk _ _ _) (W1p.value_mk _ _ _)
-    rw [h1, h2, map_add, ← W1p.gradientL_apply, map_add, W1p.gradientL_apply,
-      W1p.gradientL_apply]
+    rw [h1, h2, map_add, map_add]
   map_smul' c u := W1p.ext_value <| by
     have h1 : W1p.value (h2DerivToH1Fun (c • u)) = W1p.gradient (h2ToH1L (c • u)) :=
       W1p.value_mk _ _ _
     have h2 : W1p.value (c • h2DerivToH1Fun u) = c • W1p.gradient (h2ToH1L u) := by
-      rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+      rw [map_smul]
       exact congrArg (c • ·) (W1p.value_mk _ _ _)
-    rw [RingHom.id_apply, h1, h2, map_smul, ← W1p.gradientL_apply, map_smul,
-      W1p.gradientL_apply]
+    rw [RingHom.id_apply, h1, h2, map_smul, map_smul]
 
 private theorem norm_h2DerivToH1Fun_le (u : Wkp (volume : Measure ℝ) ⊤ 2 2) :
     ‖h2DerivToH1Fun u‖ ≤ ‖u‖ := by
@@ -331,14 +329,13 @@ def h2DerivToH1L : Wkp (volume : Measure ℝ) ⊤ 2 2 →L[ℝ] W1p (volume : Me
 
 @[grind =] theorem h1ValueL_h2DerivToH1L (u : Wkp (volume : Measure ℝ) ⊤ 2 2) :
     h1ValueL (h2DerivToH1L u) = h2DerivL u := by
-  rw [h1ValueL_def, h2DerivL_def, comp_apply, comp_apply, h1DerivL_def, comp_apply,
-    W1p.valueL_apply, W1p.gradientL_apply]
+  rw [h1ValueL_def, h2DerivL_def, comp_apply, comp_apply, h1DerivL_def, comp_apply]
   exact congrArg castTopL2 (W1p.value_mk _ _ _)
 
 @[grind =] theorem h1DerivL_h2DerivToH1L (u : Wkp (volume : Measure ℝ) ⊤ 2 2) :
     h1DerivL (h2DerivToH1L u) = h2SecondDerivL u := by
   rw [h1DerivL_def, h2SecondDerivL_def, comp_apply, comp_apply, comp_apply,
-    W1p.gradientL_apply, Wkp.iteratedGradientL_apply]
+    Wkp.iteratedGradientL_apply]
   exact congrArg castTopL2 (W1p.gradient_mk _ _ _)
 
 /-- Contraction bound `‖h2DerivToH1L u‖ ≤ ‖u‖`. -/
@@ -350,13 +347,12 @@ theorem norm_h2DerivToH1L_le (u : Wkp (volume : Measure ℝ) ⊤ 2 2) : ‖h2Der
 def h2MkOfH1Deriv (u v : W1p (volume : Measure ℝ) ⊤ 2) (h : h1ValueL v = h1DerivL u) :
     Wkp (volume : Measure ℝ) ⊤ 2 2 :=
   let u' : Wkp (volume : Measure ℝ) ⊤ 2 1 := u
-  let lift : ℝ →L[ℝ] (ℝ →L[ℝ] ℝ) := smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)
+  let lift : ℝ →L[ℝ] (ℝ →L[ℝ] ℝ) := smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)
   let D : Lp (IteratedGradient ℝ 1) 2 ((volume : Measure ℝ).restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
     lift.compLpL 2 _ (W1p.gradient v)
   Wkp.mk 0 u' D <| by
     have hv : W1p.value v = W1p.gradient u := by
-      rw [h1ValueL_def, h1DerivL_def, comp_apply, comp_apply, W1p.valueL_apply,
-        W1p.gradientL_apply] at h
+      rw [h1ValueL_def, h1DerivL_def, comp_apply, comp_apply] at h
       exact (castLpₗᵢ (𝕜 := ℝ) restrict_top_volume_eq).injective h
     rw [Wkp.iteratedGradient_zero u', show (u' : W1p (volume : Measure ℝ) ⊤ 2) = u from rfl, ← hv]
     refine (W1p.hasWeakFDerivOn v).congr_ae_deriv ?_
@@ -381,9 +377,9 @@ def h2MkOfH1Deriv (u v : W1p (volume : Measure ℝ) ⊤ 2) (h : h1ValueL v = h1D
   apply Lp.ext
   have h1 := h2SecondDerivL_ae (h2MkOfH1Deriv u v h)
   have hmk : Wkp.iteratedGradient 1 (h2MkOfH1Deriv u v h) =
-      (smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).compLpL 2 _ (W1p.gradient v) :=
+      (smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).compLpL 2 _ (W1p.gradient v) :=
     Wkp.iteratedGradient_mk 0 (u : Wkp (volume : Measure ℝ) ⊤ 2 1) _ _
-  have hlift := ((smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).coeFn_compLpL
+  have hlift := ((smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).coeFn_compLpL
     (W1p.gradient v)).filter_mono (ae_mono restrict_top_volume_eq.ge)
   filter_upwards [h1, hlift] with x hx hl
   rw [hx, hmk, hl, coeFn_h1DerivL, smulRightL_apply_apply, ContinuousLinearMap.smulRight_apply]
@@ -703,8 +699,8 @@ private theorem dense_domain_realLineDerivPMap :
     image_closure_subset_closure_image e.continuous ⟨e.symm y, hy, e.apply_symm_apply y⟩
   refine closure_mono ?_ him
   rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
-  refine mem_domain_realLineDerivPMap_iff.mpr ⟨u.1, ?_⟩
-  rw [h1ValueL_def, comp_apply, W1p.valueL_apply, W1p0.valueL_apply]
+  refine mem_domain_realLineDerivPMap_iff.mpr ⟨u.val, ?_⟩
+  rw [h1ValueL_def, comp_apply, W1p0.valueL_apply]
   rfl
 
 private theorem mem_adjoint_domain_realLineDerivPMap_iff {v : Lp ℝ 2 (volume : Measure ℝ)} :
@@ -756,11 +752,11 @@ private theorem mem_adjoint_domain_realLineDerivPMap_iff {v : Lp ℝ 2 (volume :
           conj_trivial, hx, Pi.neg_apply]
     refine ⟨W1p.mk ((castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) restrict_top_volume_eq).symm v)
       ((castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) restrict_top_volume_eq).symm (-g)) hfderiv, ?_⟩
-    rw [h1ValueL_def, comp_apply, W1p.valueL_apply, W1p.value_mk]
+    rw [h1ValueL_def, comp_apply, W1p.value_mk]
     exact (castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2) restrict_top_volume_eq).apply_symm_apply v
   · rintro ⟨w, rfl⟩
     refine LinearPMap.mem_adjoint_domain_of_exists _ ⟨-h1DerivL w, fun u ↦ ?_⟩
-    obtain ⟨u', hu'⟩ := mem_domain_realLineDerivPMap_iff.mp u.2
+    obtain ⟨u', hu'⟩ := mem_domain_realLineDerivPMap_iff.mp u.property
     rw [realLineDerivPMap_apply hu', ← hu', inner_neg_left,
       inner_h1DerivL_eq_neg_inner w u', neg_neg]
 
@@ -768,7 +764,7 @@ private theorem adjoint_realLineDerivPMap_apply {v : (realLineDerivPMap†).doma
     {w : W1p (volume : Measure ℝ) ⊤ 2} (h : h1ValueL w = v) :
     realLineDerivPMap† v = -h1DerivL w :=
   LinearPMap.adjoint_apply_eq dense_domain_realLineDerivPMap v fun u ↦ by
-    obtain ⟨u', hu'⟩ := mem_domain_realLineDerivPMap_iff.mp u.2
+    obtain ⟨u', hu'⟩ := mem_domain_realLineDerivPMap_iff.mp u.property
     rw [realLineDerivPMap_apply hu', ← hu', ← h, inner_neg_left,
       inner_h1DerivL_eq_neg_inner w u', neg_neg]
 
@@ -875,7 +871,7 @@ theorem isFormalAdjoint_realLineNegLaplacianPMap :
 /-- **Nonnegativity of `-d²/dx²` on `L²(ℝ)`**: `0 ≤ ⟪-u'', u⟫_{L²} = ‖u'‖_{L²}²`. -/
 theorem inner_realLineNegLaplacianPMap_nonneg (x : realLineNegLaplacianPMap.domain) :
     0 ≤ inner ℝ (realLineNegLaplacianPMap x) (x : Lp ℝ 2 (volume : Measure ℝ)) := by
-  obtain ⟨u, hu⟩ := mem_domain_realLineNegLaplacianPMap_iff.mp x.2
+  obtain ⟨u, hu⟩ := mem_domain_realLineNegLaplacianPMap_iff.mp x.property
   rw [realLineNegLaplacianPMap_apply hu, ← hu, inner_neg_left, inner_h2SecondDerivL_self, neg_neg]
   exact sq_nonneg _
 
@@ -901,8 +897,8 @@ private theorem norm_shift_realLineNegLaplacianPMap_ge {c : ℝ}
 
 /-- **Resolvent set contains `(-∞, 0)`**: for every `c > 0`, `-c ∈ ρ(-d²/dx²)`. -/
 theorem neg_mem_resolventSet_realLineNegLaplacianPMap {c : ℝ} (hc : 0 < c) :
-    (-c : ℝ) ∈ realLineNegLaplacianPMap.resolventSet :=
-  isSelfAdjoint_realLineNegLaplacianPMap.mem_resolventSet_of_norm_le hc
+    (-c : ℝ) ∈ realLineNegLaplacianPMap.continuousResolventSet :=
+  isSelfAdjoint_realLineNegLaplacianPMap.mem_continuousResolventSet_of_norm_le hc
     norm_shift_realLineNegLaplacianPMap_ge
 
 /-- **Sharp resolvent norm bound**: `‖(-d²/dx² + c)⁻¹‖ ≤ c⁻¹` for every `c > 0`. -/
@@ -1389,7 +1385,7 @@ private lemma memLp_pow_mul_gaussian (k : ℕ) :
   refine (integrable_rpow_mul_exp_neg_mul_sq (b := (2 : ℝ)) (by norm_num) hs).congr
     (Eventually.of_forall fun x ↦ ?_)
   dsimp only; rw [Real.rpow_natCast, mul_pow, ← pow_mul, mul_comm k 2]
-  congr 1; rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+  congr 1; rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
 
 private lemma memLp_gaussian :
     MemLp (fun x : ℝ ↦ Real.exp (-x ^ 2)) 2 (volume : Measure ℝ) := by

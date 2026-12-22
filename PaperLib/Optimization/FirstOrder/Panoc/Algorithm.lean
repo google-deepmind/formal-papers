@@ -87,6 +87,9 @@ Formalization of the fixed-parameter Proximal Averaged Newton-type method for Op
   doi:10.1137/1.9781611974997.
 - Jorge Nocedal and Stephen J. Wright, *Numerical Optimization*, 2nd ed., Springer Series in
   Operations Research and Financial Engineering, Springer, 2006, doi:10.1007/978-0-387-40065-5.
+* Ajay Sathya, Pantelis Sopasakis, Ruben Van Parys, Andreas Themelis, Goele Pipeleers, et al.,
+  *Embedded nonlinear model predictive control for obstacle avoidance using PANOC*,
+  arXiv:1904.10546 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

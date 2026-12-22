@@ -49,6 +49,12 @@ J \xi + \xi^\dagger J = 0\}$ over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$.
   `Matrix.mem_quadraticLieSubalgebra_ad_conj`,
   `Matrix.mul_inv_add_inv_conjTranspose_of_mem_quadraticLieSubalgebra`,
   `Matrix.exists_not_isConjTransposeClosed_quadraticLieSubalgebra`.
+
+## References
+
+* Clauson Carvalho da Silva, Christian Lessig, *Variational symplectic diagonally implicit
+  Runge-Kutta methods for isospectral systems*, arXiv:2112.13721 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 open scoped Matrix Matrix.Norms.Frobenius
@@ -128,20 +134,8 @@ private lemma frob_smul_eq (r : ℝ) (A : Matrix n n 𝕜) :
     @HSMul.hSMul ℝ (Matrix n n 𝕜) (Matrix n n 𝕜)
       (@instHSMul ℝ (Matrix n n 𝕜)
         ((Matrix.frobeniusInnerProductSpace (𝕜 := ℝ) (E := 𝕜)).toNormedSpace.toModule.toSMul))
-      r A = r • A := by
-  refine @ext_inner_right ℝ (Matrix n n 𝕜) _ _
-    (Matrix.frobeniusInnerProductSpace (𝕜 := ℝ) (E := 𝕜)) _ _ fun B ↦ ?_
-  have hl : @inner ℝ (Matrix n n 𝕜) _
-      (@HSMul.hSMul ℝ (Matrix n n 𝕜) (Matrix n n 𝕜)
-        (@instHSMul ℝ (Matrix n n 𝕜)
-          ((Matrix.frobeniusInnerProductSpace (𝕜 := ℝ) (E := 𝕜)).toNormedSpace.toModule.toSMul))
-        r A) B = r * inner ℝ A B := by
-    simpa [RCLike.conj_to_real] using
-      @inner_smul_left ℝ (Matrix n n 𝕜) _ _
-        (Matrix.frobeniusInnerProductSpace (𝕜 := ℝ) (E := 𝕜)) A B r
-  rw [hl, frobeniusRealInner_eq_trace, frobeniusRealInner_eq_trace, conjTranspose_real_smul,
-    Matrix.smul_mul, Matrix.trace_smul]
-  simp [RCLike.smul_re]
+      r A = r • A :=
+  rfl
 
 private noncomputable def toFrob (g : LieSubalgebra ℝ (Matrix n n 𝕜)) :
     @Submodule ℝ (Matrix n n 𝕜) _
@@ -579,11 +573,11 @@ theorem exists_not_isConjTransposeClosed_quadraticLieSubalgebra :
         ξ ∈ quadraticLieSubalgebra J ∧ μ ∈ quadraticLieSubalgebra J ∧
         ⁅ξᴴ, μ⁆ ∉ quadraticLieSubalgebra J := by
   let J : Matrix (Fin 3) (Fin 3) ℝ :=
-    Matrix.of fun i j ↦ if i = j then (if i.1 = 1 then 4 else 1) else 0
+    Matrix.of fun i j ↦ if i = j then (if i.val = 1 then 4 else 1) else 0
   let ξ : Matrix (Fin 3) (Fin 3) ℝ :=
-    Matrix.of fun i j ↦ if i.1 = 0 ∧ j.1 = 1 then 4 else if i.1 = 1 ∧ j.1 = 0 then -1 else 0
+    Matrix.of fun i j ↦ if i.val = 0 ∧ j.val = 1 then 4 else if i.val = 1 ∧ j.val = 0 then -1 else 0
   let μ : Matrix (Fin 3) (Fin 3) ℝ :=
-    Matrix.of fun i j ↦ if i.1 = 1 ∧ j.1 = 2 then 1 else if i.1 = 2 ∧ j.1 = 1 then -4 else 0
+    Matrix.of fun i j ↦ if i.val = 1 ∧ j.val = 2 then 1 else if i.val = 2 ∧ j.val = 1 then -4 else 0
   have hξ : ξ ∈ quadraticLieSubalgebra J := by
     rw [mem_quadraticLieSubalgebra]; ext i j
     fin_cases i <;> fin_cases j <;>

@@ -61,6 +61,8 @@ All results are proved unconditionally under standard Lean axioms
   doi:10.1017/cbo9780511626241.
 * M. Lothaire, *Algebraic Combinatorics on Words*, Encyclopedia of Mathematics and its
   Applications 90, Cambridge University Press (2002), Chapter 5.
+* Daniel Turaev, *Principal ideals in a plactic monoid always intersect*, arXiv:2410.11047
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

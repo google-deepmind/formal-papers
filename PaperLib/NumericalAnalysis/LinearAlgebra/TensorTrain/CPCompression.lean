@@ -41,6 +41,12 @@ for CP tensors via sequential Gaussian random embeddings:
   `TensorTrain.one_le_cpCompressionRank`
 * `TensorTrain.exists_admitsTTRankLe_norm_cpTensor_sub_le`,
   `TensorTrain.exists_strict_ttRank_lt_cpCompression_witness`
+
+## References
+
+* Stanislav Budzinskiy, *When big data actually are low-rank, or entrywise approximation of
+  certain function-generated matrices*, arXiv:2407.03250 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -111,8 +117,9 @@ theorem admitsTTRankLe_def [Semiring R] (r : ℕ) (X : ((p : Fin d) → Fin (n p
 admits a TT decomposition with uniform interior bond dimensions `r` (and boundary ranks `1`). -/
 theorem admitsTTRankLe_iff [Semiring R] (r : ℕ) (X : ((p : Fin d) → Fin (n p)) → R) :
     AdmitsTTRankLe r X ↔
-      1 ≤ r ∧ AdmitsTTWithRanks (fun k : Fin (d + 1) ↦ if k.1 = 0 ∨ k.1 = d then 1 else r) X := by
-  let r' : Fin (d + 1) → ℕ := fun k ↦ if k.1 = 0 ∨ k.1 = d then 1 else r
+      1 ≤ r ∧ AdmitsTTWithRanks (fun k : Fin (d + 1) ↦ if k.val = 0 ∨
+          k.val = d then 1 else r) X := by
+  let r' : Fin (d + 1) → ℕ := fun k ↦ if k.val = 0 ∨ k.val = d then 1 else r
   constructor
   · rintro ⟨b, hb, hXb⟩
     obtain ⟨hb0, hbd, T, hT⟩ := (admitsTTWithRanks_def b X).mp hXb
@@ -124,31 +131,31 @@ theorem admitsTTRankLe_iff [Semiring R] (r : ℕ) (X : ((p : Fin d) → Fin (n p
     have hr'd_pos : 0 < r' ⟨d, Nat.lt_succ_self d⟩ := by
       change 0 < r' (Fin.last d); rw [hr'd]; decide
     have hb_le_r' : ∀ k : Fin (d + 1), b k ≤ r' k := fun k ↦ by
-      by_cases hk0 : k.1 = 0
+      by_cases hk0 : k.val = 0
       · rw [show k = 0 from Fin.ext hk0, hb0, hr'0]
-      · by_cases hkd : k.1 = d
+      · by_cases hkd : k.val = d
         · rw [show k = Fin.last d from Fin.ext hkd, hbd, hr'd]
         · simp only [r', hk0, hkd, or_self, ↓reduceIte]; exact hb k
     let T' : TTDecomposition d n r' R :=
       { cores := fun p α s β ↦
-          if hα : α.1 < b p.castSucc then
-            if hβ : β.1 < b p.succ then T.cores p ⟨α.1, hα⟩ s ⟨β.1, hβ⟩ else 0
+          if hα : α.val < b p.castSucc then
+            if hβ : β.val < b p.succ then T.cores p ⟨α.val, hα⟩ s ⟨β.val, hβ⟩ else 0
           else 0 }
     have hpref : ∀ (k : ℕ) (hk : k ≤ d) (i : (p : Fin d) → Fin (n p))
         (β : Fin (r' ⟨k, Nat.lt_succ_of_le hk⟩)),
         T'.prefixMat k hk i ⟨0, hr'0_pos⟩ β =
-          if hβ : β.1 < b ⟨k, Nat.lt_succ_of_le hk⟩ then
-            T.prefixMat k hk i ⟨0, hb0_pos⟩ ⟨β.1, hβ⟩
+          if hβ : β.val < b ⟨k, Nat.lt_succ_of_le hk⟩ then
+            T.prefixMat k hk i ⟨0, hb0_pos⟩ ⟨β.val, hβ⟩
           else 0 := by
       intro k hk i
       induction k with
       | zero =>
         intro β
-        have hβ0 : β.1 = 0 := by
-          have hβlt : β.1 < r' ⟨0, Nat.zero_lt_succ d⟩ := β.2
-          change β.1 < r' 0 at hβlt; rw [hr'0] at hβlt; omega
-        have hlt : β.1 < b ⟨0, Nat.lt_succ_of_le hk⟩ := by
-          change β.1 < b 0; rw [hb0, hβ0]; exact Nat.zero_lt_one
+        have hβ0 : β.val = 0 := by
+          have hβlt : β.val < r' ⟨0, Nat.zero_lt_succ d⟩ := β.isLt
+          change β.val < r' 0 at hβlt; rw [hr'0] at hβlt; omega
+        have hlt : β.val < b ⟨0, Nat.lt_succ_of_le hk⟩ := by
+          change β.val < b 0; rw [hb0, hβ0]; exact Nat.zero_lt_one
         rw [dite_eq_left hlt, TTDecomposition.prefixMat_zero, TTDecomposition.prefixMat_zero]
         simp only [Matrix.one_apply, Fin.ext_iff, hβ0, ↓reduceIte]
       | succ k ih =>
@@ -159,7 +166,7 @@ theorem admitsTTRankLe_iff [Semiring R] (r : ℕ) (X : ((p : Fin d) → Fin (n p
         have hsum_eq : r' k_fin = b k_fin + (r' k_fin - b k_fin) :=
           (Nat.add_sub_cancel' (hb_le_r' k_fin)).symm
         rw [TTDecomposition.prefixMat_succ, Matrix.mul_apply]
-        by_cases hβ : β.1 < b k1_fin
+        by_cases hβ : β.val < b k1_fin
         · rw [dite_eq_left hβ, TTDecomposition.prefixMat_succ, Matrix.mul_apply,
             ← (finCongr hsum_eq).symm.sum_comp, Fin.sum_univ_add]
           have hright : (∑ y : Fin (r' k_fin - b k_fin),
@@ -168,47 +175,47 @@ theorem admitsTTRankLe_iff [Semiring R] (r : ℕ) (X : ((p : Fin d) → Fin (n p
               T'.slice ⟨k, hk⟩ (i ⟨k, hk⟩)
                 ((finCongr hsum_eq).symm (Fin.natAdd (b k_fin) y)) β) = 0 := by
             refine Finset.sum_eq_zero fun y _ ↦ ?_
-            have hnot : ¬ ((finCongr hsum_eq).symm (Fin.natAdd (b k_fin) y)).1 <
+            have hnot : ¬ ((finCongr hsum_eq).symm (Fin.natAdd (b k_fin) y)).val <
                 b (⟨k, hk⟩ : Fin d).castSucc := by
-              change ¬ (Fin.cast hsum_eq.symm (Fin.natAdd (b k_fin) y)).1 < b k_fin
+              change ¬ (Fin.cast hsum_eq.symm (Fin.natAdd (b k_fin) y)).val < b k_fin
               simp only [Fin.val_cast, Fin.val_natAdd]; omega
             rw [TTDecomposition.slice_apply]
             change _ * (if hα : _ < b (⟨k, hk⟩ : Fin d).castSucc then _ else 0) = 0
             rw [dite_eq_right hnot, mul_zero]
           rw [hright, add_zero]
           refine Finset.sum_congr rfl fun γ _ ↦ ?_
-          have hγ : ((finCongr hsum_eq).symm (Fin.castAdd _ γ)).1 < b k_fin := by
-            change (Fin.cast hsum_eq.symm (Fin.castAdd _ γ)).1 < b k_fin
-            simp only [Fin.val_cast, Fin.val_castAdd]; exact γ.2
+          have hγ : ((finCongr hsum_eq).symm (Fin.castAdd _ γ)).val < b k_fin := by
+            change (Fin.cast hsum_eq.symm (Fin.castAdd _ γ)).val < b k_fin
+            simp only [Fin.val_cast, Fin.val_castAdd]; exact γ.isLt
           rw [ih hk_le _, dite_eq_left hγ, TTDecomposition.slice_apply,
             TTDecomposition.slice_apply]
-          have hval : (⟨((finCongr hsum_eq).symm (Fin.castAdd _ γ)).1, hγ⟩ : Fin (b k_fin)) =
+          have hval : (⟨((finCongr hsum_eq).symm (Fin.castAdd _ γ)).val, hγ⟩ : Fin (b k_fin)) =
               γ := Fin.ext rfl
-          have hγ' : ((finCongr hsum_eq).symm (Fin.castAdd _ γ)).1 <
+          have hγ' : ((finCongr hsum_eq).symm (Fin.castAdd _ γ)).val <
               b (⟨k, hk⟩ : Fin d).castSucc := hγ
-          have hβ' : β.1 < b (⟨k, hk⟩ : Fin d).succ := hβ
+          have hβ' : β.val < b (⟨k, hk⟩ : Fin d).succ := hβ
           change T.prefixMat k hk_le i ⟨0, hb0_pos⟩
-              ⟨((finCongr hsum_eq).symm (Fin.castAdd _ γ)).1, hγ⟩ *
+              ⟨((finCongr hsum_eq).symm (Fin.castAdd _ γ)).val, hγ⟩ *
             (if hα : _ < b (⟨k, hk⟩ : Fin d).castSucc
-              then if hβ'' : β.1 < b (⟨k, hk⟩ : Fin d).succ then
-                T.cores ⟨k, hk⟩ ⟨_, hα⟩ (i ⟨k, hk⟩) ⟨β.1, hβ''⟩ else 0 else 0) =
+              then if hβ'' : β.val < b (⟨k, hk⟩ : Fin d).succ then
+                T.cores ⟨k, hk⟩ ⟨_, hα⟩ (i ⟨k, hk⟩) ⟨β.val, hβ''⟩ else 0 else 0) =
             T.prefixMat k hk_le i ⟨0, hb0_pos⟩ γ *
-              T.cores ⟨k, hk⟩ γ (i ⟨k, hk⟩) ⟨β.1, hβ⟩
+              T.cores ⟨k, hk⟩ γ (i ⟨k, hk⟩) ⟨β.val, hβ⟩
           rw [dite_eq_left hγ', dite_eq_left hβ', hval]
         · rw [dite_eq_right hβ]
           refine Finset.sum_eq_zero fun γ _ ↦ ?_
           rw [TTDecomposition.slice_apply]
-          change _ * (if hα : γ.1 < b (⟨k, hk⟩ : Fin d).castSucc then
-            if hβ' : β.1 < b (⟨k, hk⟩ : Fin d).succ then _ else 0 else 0) = 0
+          change _ * (if hα : γ.val < b (⟨k, hk⟩ : Fin d).castSucc then
+            if hβ' : β.val < b (⟨k, hk⟩ : Fin d).succ then _ else 0 else 0) = 0
           split_ifs with hα hβ' <;> first | exact absurd hβ' hβ | exact mul_zero _
     refine (admitsTTWithRanks_def r' X).mpr ⟨hr'0, hr'd, T', fun i ↦ ?_⟩
-    have hlt : (⟨0, hr'd_pos⟩ : Fin (r' ⟨d, Nat.lt_succ_self d⟩)).1 <
+    have hlt : (⟨0, hr'd_pos⟩ : Fin (r' ⟨d, Nat.lt_succ_self d⟩)).val <
         b ⟨d, Nat.lt_succ_self d⟩ := by change 0 < b (Fin.last d); rw [hbd]; exact Nat.zero_lt_one
     have hlast := hpref d le_rfl i ⟨0, hr'd_pos⟩
     rw [dite_eq_left hlt] at hlast; exact hlast.trans (hT i)
   · rintro ⟨hr1, hXr'⟩
     refine ⟨r', fun k ↦ ?_, hXr'⟩
-    by_cases hk : k.1 = 0 ∨ k.1 = d
+    by_cases hk : k.val = 0 ∨ k.val = d
     · simp only [r', hk, ↓reduceIte]; exact hr1
     · simp only [r', hk, ↓reduceIte, le_rfl]
 
@@ -254,7 +261,7 @@ theorem admitsTTRankLe_smul [CommSemiring R] {r : ℕ} {X : ((p : Fin d) → Fin
 `r`. -/
 theorem rank_prefixUnfolding_le_of_admitsTTRankLe [CommSemiring R] [StrongRankCondition R]
     {r : ℕ} {X : ((p : Fin d) → Fin (n p)) → R} (hX : AdmitsTTRankLe r X) (k : Fin (d + 1)) :
-    (prefixUnfolding X k.1).rank ≤ r := by
+    (prefixUnfolding X k.val).rank ≤ r := by
   obtain ⟨b, hb, hXb⟩ := hX
   exact (rank_prefixUnfolding_le_of_admitsTTWithRanks hXb k).trans (hb k)
 
@@ -357,7 +364,7 @@ private lemma norm_toLp_mul_le_one {m : ℕ} {u v : EuclideanSpace ℝ (Fin m)}
 
 private def tailProd {d m : ℕ} {n : Fin d → ℕ} (B : (p : Fin d) → Matrix (Fin (n p)) (Fin m) ℝ)
     (k : ℕ) (i : (p : Fin d) → Fin (n p)) (q : Fin m) : ℝ :=
-  ∏ p ∈ Finset.univ.filter (fun p : Fin d ↦ k ≤ p.1), B p (i p) q
+  ∏ p ∈ Finset.univ.filter (fun p : Fin d ↦ k ≤ p.val), B p (i p) q
 
 private def tailVec {d m : ℕ} {n : Fin d → ℕ} (B : (p : Fin d) → Matrix (Fin (n p)) (Fin m) ℝ)
     (k : ℕ) (i : (p : Fin d) → Fin (n p)) : EuclideanSpace ℝ (Fin m) :=
@@ -367,8 +374,8 @@ private lemma tailProd_step {d m : ℕ} {n : Fin d → ℕ}
     (B : (p : Fin d) → Matrix (Fin (n p)) (Fin m) ℝ) {k : ℕ} (hk : k < d)
     (i : (p : Fin d) → Fin (n p)) (q : Fin m) :
     tailProd B k i q = B ⟨k, hk⟩ (i ⟨k, hk⟩) q * tailProd B (k + 1) i q := by
-  have hfilt : Finset.univ.filter (fun p : Fin d ↦ k ≤ p.1) =
-      insert ⟨k, hk⟩ (Finset.univ.filter (fun p : Fin d ↦ k + 1 ≤ p.1)) := by
+  have hfilt : Finset.univ.filter (fun p : Fin d ↦ k ≤ p.val) =
+      insert ⟨k, hk⟩ (Finset.univ.filter (fun p : Fin d ↦ k + 1 ≤ p.val)) := by
     ext p
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
@@ -377,10 +384,10 @@ private lemma tailProd_step {d m : ℕ} {n : Fin d → ℕ}
 private lemma tailProd_last {d m : ℕ} {n : Fin d → ℕ} (hd : 1 ≤ d)
     (B : (p : Fin d) → Matrix (Fin (n p)) (Fin m) ℝ) (i : (p : Fin d) → Fin (n p)) (q : Fin m) :
     tailProd B (d - 1) i q = B ⟨d - 1, by omega⟩ (i ⟨d - 1, by omega⟩) q := by
-  have hfilt : Finset.univ.filter (fun p : Fin d ↦ d - 1 ≤ p.1) = {⟨d - 1, by omega⟩} := by
+  have hfilt : Finset.univ.filter (fun p : Fin d ↦ d - 1 ≤ p.val) = {⟨d - 1, by omega⟩} := by
     ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
       Fin.ext_iff]
-    have hp := p.2; omega
+    have hp := p.isLt; omega
   rw [tailProd, hfilt, Finset.prod_singleton]
 
 private lemma norm_tailVec_le_one {d m : ℕ} {n : Fin d → ℕ}
@@ -661,7 +668,7 @@ private lemma exists_admitsTTRankLe_norm_cpTensor_sub_le_normalized {d m : ℕ} 
   have hr_bound : 9 / δ ^ 2 * Real.log (2 * Real.exp 1 * ∏ p : Fin d, (n p : ℝ)) ≤ (r : ℝ) :=
     hdiv_eq ▸ Nat.le_ceil _
   obtain ⟨G, hGnorm, hGbilin⟩ := exists_good_gaussian_sequence hd hr1 hδ0 hδ1 hr_bound B hB
-  let r' : Fin (d + 1) → ℕ := fun k ↦ if k.1 = 0 ∨ k.1 = d then 1 else r
+  let r' : Fin (d + 1) → ℕ := fun k ↦ if k.val = 0 ∨ k.val = d then 1 else r
   have hr'0 : r' 0 = 1 := by simp [r']
   have hr'd : r' (Fin.last d) = 1 := by simp [r']
   have hr'0_pos : 0 < r' ⟨0, Nat.zero_lt_succ d⟩ := by change 0 < r' 0; rw [hr'0]; decide
@@ -669,25 +676,25 @@ private lemma exists_admitsTTRankLe_norm_cpTensor_sub_le_normalized {d m : ℕ} 
     change 0 < r' (Fin.last d); rw [hr'd]; decide
   have hr'k : ∀ (k : ℕ) (_ : 1 ≤ k) (hk2 : k < d), r' ⟨k, Nat.lt_succ_of_le hk2.le⟩ = r :=
     fun k hk1 hk2 ↦ by simp only [r']; exact ite_eq_right_iff.mpr fun h ↦ by omega
-  have hcast_lt : ∀ {p : Fin d}, p.1 ≠ 0 → ∀ {α : Fin (r' p.castSucc)}, α.1 < r :=
-    fun {p} hp0 {α} ↦ Nat.lt_of_lt_of_eq α.2 (by
-      have := p.2; simp only [r', Fin.val_castSucc]; exact ite_eq_right_iff.mpr fun h ↦ by omega)
-  have hsucc_lt : ∀ {p : Fin d}, p.1 + 1 ≠ d → ∀ {β : Fin (r' p.succ)}, β.1 < r :=
-    fun {p} hpd {β} ↦ Nat.lt_of_lt_of_eq β.2
+  have hcast_lt : ∀ {p : Fin d}, p.val ≠ 0 → ∀ {α : Fin (r' p.castSucc)}, α.val < r :=
+    fun {p} hp0 {α} ↦ Nat.lt_of_lt_of_eq α.isLt (by
+      have := p.isLt; simp only [r', Fin.val_castSucc]; exact ite_eq_right_iff.mpr fun h ↦ by omega)
+  have hsucc_lt : ∀ {p : Fin d}, p.val + 1 ≠ d → ∀ {β : Fin (r' p.succ)}, β.val < r :=
+    fun {p} hpd {β} ↦ Nat.lt_of_lt_of_eq β.isLt
       (by simp only [r', Fin.val_succ]; exact ite_eq_right_iff.mpr fun h ↦ by omega)
   let T : TTDecomposition d n r' ℝ :=
     { cores := fun p α s β ↦
-        if hp0 : p.1 = 0 then
-          (1 / √(r : ℝ)) * ∑ q : Fin m, G 0 ⟨β.1, hsucc_lt (by omega)⟩ q * B p s q
-        else if hpd : p.1 + 1 = d then
-          (1 / √(r : ℝ)) * ∑ q : Fin m, G (d - 2) ⟨α.1, hcast_lt hp0⟩ q * B p s q
+        if hp0 : p.val = 0 then
+          (1 / √(r : ℝ)) * ∑ q : Fin m, G 0 ⟨β.val, hsucc_lt (by omega)⟩ q * B p s q
+        else if hpd : p.val + 1 = d then
+          (1 / √(r : ℝ)) * ∑ q : Fin m, G (d - 2) ⟨α.val, hcast_lt hp0⟩ q * B p s q
         else (1 / (r : ℝ)) * ∑ q : Fin m,
-          G (p.1 - 1) ⟨α.1, hcast_lt hp0⟩ q * B p s q * G p.1 ⟨β.1, hsucc_lt hpd⟩ q }
+          G (p.val - 1) ⟨α.val, hcast_lt hp0⟩ q * B p s q * G p.val ⟨β.val, hsucc_lt hpd⟩ q }
   have hpref : ∀ (k : ℕ) (hk1 : 1 ≤ k) (hk2 : k ≤ d - 1) (i : (p : Fin d) → Fin (n p))
       (β : Fin (r' ⟨k, Nat.lt_succ_of_le (by omega)⟩)),
       T.prefixMat k (by omega) i ⟨0, hr'0_pos⟩ β =
         ProbabilityTheory.gaussianProjectionLinearMap (G (k - 1)) (vSeq B hhd G (k - 1) i)
-          ⟨β.1, by have := hr'k k hk1 (by omega); have hβ := β.2; omega⟩ := by
+          ⟨β.val, by have := hr'k k hk1 (by omega); have hβ := β.isLt; omega⟩ := by
     intro k hk1 hk2 i
     induction k with
     | zero => omega
@@ -705,7 +712,7 @@ private lemma exists_admitsTTRankLe_norm_cpTensor_sub_le_normalized {d m : ℕ} 
         have hrk : r' ⟨k, Nat.lt_succ_of_le hk_lt.le⟩ = r := hr'k k hk1' hk_lt
         have hrk1 : r' ⟨k + 1, Nat.lt_succ_of_le hk1_lt.le⟩ = r :=
           hr'k (k + 1) (Nat.succ_pos k) hk1_lt
-        have hβ_lt : β.1 < r := hrk1 ▸ β.2
+        have hβ_lt : β.val < r := hrk1 ▸ β.isLt
         have hkm1 : k - 1 + 1 = k := Nat.sub_add_cancel hk1'
         rw [TTDecomposition.prefixMat_succ, Matrix.mul_apply, ← (finCongr hrk).symm.sum_comp]
         have hsum_cores :
@@ -715,29 +722,29 @@ private lemma exists_admitsTTRankLe_norm_cpTensor_sub_le_normalized {d m : ℕ} 
             ∑ α : Fin r,
               ((1 / √(r : ℝ)) * ∑ p : Fin m, G (k - 1) α p * (vSeq B hhd G (k - 1) i) p) *
               ((1 / (r : ℝ)) * ∑ q : Fin m,
-                G (k - 1) α q * B ⟨k, hk_lt⟩ (i ⟨k, hk_lt⟩) q * G k ⟨β.1, hβ_lt⟩ q) := by
+                G (k - 1) α q * B ⟨k, hk_lt⟩ (i ⟨k, hk_lt⟩) q * G k ⟨β.val, hβ_lt⟩ q) := by
           refine Finset.sum_congr rfl fun α _ ↦ ?_
-          have hα_fin : (⟨((finCongr hrk).symm α).1, by
-              have h1 := ((finCongr hrk).symm α).2; omega⟩ : Fin r) = α := Fin.ext rfl
+          have hα_fin : (⟨((finCongr hrk).symm α).val, by
+              have h1 := ((finCongr hrk).symm α).isLt; omega⟩ : Fin r) = α := Fin.ext rfl
           rw [ih hk1' (by omega) ((finCongr hrk).symm α), hα_fin,
             ProbabilityTheory.gaussianProjectionLinearMap_apply, TTDecomposition.slice_apply]
           congr 1
-          have hp0 : (⟨k, hk_lt⟩ : Fin d).1 ≠ 0 := hk0
-          have hpd : (⟨k, hk_lt⟩ : Fin d).1 + 1 ≠ d := by dsimp; omega
+          have hp0 : (⟨k, hk_lt⟩ : Fin d).val ≠ 0 := hk0
+          have hpd : (⟨k, hk_lt⟩ : Fin d).val + 1 ≠ d := by dsimp; omega
           simp only [T, hp0, hpd, ↓reduceDIte, hα_fin]
         have hstep_eq :
             (∑ α : Fin r,
               ((1 / √(r : ℝ)) * ∑ p : Fin m, G (k - 1) α p * (vSeq B hhd G (k - 1) i) p) *
               ((1 / (r : ℝ)) * ∑ q : Fin m,
-                G (k - 1) α q * B ⟨k, hk_lt⟩ (i ⟨k, hk_lt⟩) q * G k ⟨β.1, hβ_lt⟩ q)) =
-            (1 / √(r : ℝ)) * ∑ q : Fin m, G k ⟨β.1, hβ_lt⟩ q * (B ⟨k, hk_lt⟩ (i ⟨k, hk_lt⟩) q *
+                G (k - 1) α q * B ⟨k, hk_lt⟩ (i ⟨k, hk_lt⟩) q * G k ⟨β.val, hβ_lt⟩ q)) =
+            (1 / √(r : ℝ)) * ∑ q : Fin m, G k ⟨β.val, hβ_lt⟩ q * (B ⟨k, hk_lt⟩ (i ⟨k, hk_lt⟩) q *
               ∑ α : Fin r, (1 / (r : ℝ)) *
                 (∑ p : Fin m, G (k - 1) α p * (vSeq B hhd G (k - 1) i) p) * G (k - 1) α q) := by
           have h1 : ∀ α : Fin r,
               ((1 / √(r : ℝ)) * ∑ p : Fin m, G (k - 1) α p * (vSeq B hhd G (k - 1) i) p) *
               ((1 / (r : ℝ)) * ∑ q : Fin m,
-                G (k - 1) α q * B ⟨k, hk_lt⟩ (i ⟨k, hk_lt⟩) q * G k ⟨β.1, hβ_lt⟩ q) =
-              ∑ q : Fin m, (1 / √(r : ℝ)) * G k ⟨β.1, hβ_lt⟩ q *
+                G (k - 1) α q * B ⟨k, hk_lt⟩ (i ⟨k, hk_lt⟩) q * G k ⟨β.val, hβ_lt⟩ q) =
+              ∑ q : Fin m, (1 / √(r : ℝ)) * G k ⟨β.val, hβ_lt⟩ q *
                 (B ⟨k, hk_lt⟩ (i ⟨k, hk_lt⟩) q * ((1 / (r : ℝ)) *
                   (∑ p : Fin m, G (k - 1) α p * (vSeq B hhd G (k - 1) i) p) *
                   G (k - 1) α q)) := fun α ↦ by
@@ -764,7 +771,7 @@ private lemma exists_admitsTTRankLe_norm_cpTensor_sub_le_normalized {d m : ℕ} 
     have hdm1_lt : d - 1 < d := by omega
     have hdm1_ge1 : 1 ≤ d - 1 := by omega
     have hrdm1 : r' ⟨d - 1, Nat.lt_succ_of_le hdm1_lt.le⟩ = r := hr'k (d - 1) hdm1_ge1 hdm1_lt
-    have hr'dm1_succ_pos : 0 < r' ⟨(⟨d - 1, hdm1_lt⟩ : Fin d).1 + 1, by omega⟩ := by
+    have hr'dm1_succ_pos : 0 < r' ⟨(⟨d - 1, hdm1_lt⟩ : Fin d).val + 1, by omega⟩ := by
       simp only [r', hd_succ, or_true, ↓reduceIte]; decide
     have hcast : ∀ {k₁ k₂ : ℕ} (hk : k₁ = k₂) (h1 : k₁ ≤ d) (h2 : k₂ ≤ d)
         (α : Fin (r' ⟨0, Nat.zero_lt_succ d⟩)) (β : Fin (r' ⟨k₁, Nat.lt_succ_of_le h1⟩)),
@@ -779,14 +786,14 @@ private lemma exists_admitsTTRankLe_norm_cpTensor_sub_le_normalized {d m : ℕ} 
         TTDecomposition.prefixMat_succ, Matrix.mul_apply, ← (finCongr hrdm1).symm.sum_comp]; rfl
     rw [hlast_mat, inner_gaussianProjection_eq]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    have hα_fin : (⟨((finCongr hrdm1).symm α).1, by
-        have h1 := ((finCongr hrdm1).symm α).2; omega⟩ : Fin r) = α := Fin.ext rfl
+    have hα_fin : (⟨((finCongr hrdm1).symm α).val, by
+        have h1 := ((finCongr hrdm1).symm α).isLt; omega⟩ : Fin r) = α := Fin.ext rfl
     rw [hpref (d - 1) hdm1_ge1 le_rfl i ((finCongr hrdm1).symm α), hα_fin,
       show d - 1 - 1 = d - 2 by omega, ProbabilityTheory.gaussianProjectionLinearMap_apply,
       TTDecomposition.slice_apply]
     congr 1
-    have hp0 : (⟨d - 1, hdm1_lt⟩ : Fin d).1 ≠ 0 := by dsimp; omega
-    have hpd : (⟨d - 1, hdm1_lt⟩ : Fin d).1 + 1 = d := by dsimp; omega
+    have hp0 : (⟨d - 1, hdm1_lt⟩ : Fin d).val ≠ 0 := by dsimp; omega
+    have hpd : (⟨d - 1, hdm1_lt⟩ : Fin d).val + 1 = d := by dsimp; omega
     simp only [T, hp0, hpd, ↓reduceDIte]; congr 1
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     simp only [tailVec, PiLp.toLp_apply, tailProd_last hhd B i q]; rfl
@@ -952,30 +959,32 @@ private lemma witness_rank_one_two (N : ℕ) :
   intro X
   have hlower : ∀ k : ℕ, k = 1 ∨ k = 2 → N ≤ (prefixUnfolding X k).rank := by
     intro k hk
-    let rIdx : Fin N → ((q : {q : Fin 3 // q.1 < k}) → Fin N) := fun a _ ↦ a
-    let cIdx : Fin N → ((q : {q : Fin 3 // k ≤ q.1}) → Fin N) := fun b _ ↦ b
+    let rIdx : Fin N → ((q : {q : Fin 3 // q.val < k}) → Fin N) := fun a _ ↦ a
+    let cIdx : Fin N → ((q : {q : Fin 3 // k ≤ q.val}) → Fin N) := fun b _ ↦ b
     have hsub : (prefixUnfolding X k).submatrix rIdx cIdx = (1 : Matrix (Fin N) (Fin N) ℝ) := by
       ext a b
       simp only [X, Matrix.submatrix_apply, prefixUnfolding_apply, witness_cp_val,
         Matrix.one_apply]
       rcases hk with rfl | rfl
-      · rw [spliceIdx_of_lt (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : (0 : Fin 3).1 < 1),
-          spliceIdx_of_ge (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : 1 ≤ (1 : Fin 3).1),
-          spliceIdx_of_ge (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : 1 ≤ (2 : Fin 3).1)]
+      · rw [spliceIdx_of_lt (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : (0 : Fin 3).val < 1),
+          spliceIdx_of_ge (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : 1 ≤ (1 : Fin 3).val),
+          spliceIdx_of_ge (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : 1 ≤ (2 : Fin 3).val)]
         simp [rIdx, cIdx]
-      · rw [spliceIdx_of_lt (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : (0 : Fin 3).1 < 2),
-          spliceIdx_of_lt (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : (1 : Fin 3).1 < 2),
-          spliceIdx_of_ge (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : 2 ≤ (2 : Fin 3).1)]
+      · rw [spliceIdx_of_lt (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : (0 : Fin 3).val < 2),
+          spliceIdx_of_lt (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : (1 : Fin 3).val < 2),
+          spliceIdx_of_ge (n := fun _ ↦ N) (rIdx a) (cIdx b) (by omega : 2 ≤ (2 : Fin 3).val)]
         simp [rIdx, cIdx]
     calc N = Fintype.card (Fin N) := (Fintype.card_fin N).symm
       _ = (1 : Matrix (Fin N) (Fin N) ℝ).rank := Matrix.rank_one.symm
       _ = ((prefixUnfolding X k).submatrix rIdx cIdx).rank := by rw [hsub]
       _ ≤ (prefixUnfolding X k).rank := Matrix.rank_submatrix_le _ _ _
-  have hu1 : Unique {q : Fin 3 // q.1 < 1} :=
-    { default := ⟨0, by decide⟩, uniq := fun q ↦ Subtype.ext (Fin.ext (Nat.lt_one_iff.mp q.2)) }
-  have hu2 : Unique {q : Fin 3 // 2 ≤ q.1} :=
+  have hu1 : Unique {q : Fin 3 // q.val < 1} :=
+    { default := ⟨0, by decide⟩, uniq :=
+        fun q ↦ Subtype.ext (Fin.ext (Nat.lt_one_iff.mp q.property)) }
+  have hu2 : Unique {q : Fin 3 // 2 ≤ q.val} :=
     { default := ⟨2, by decide⟩
-      uniq := fun q ↦ Subtype.ext (Fin.ext (le_antisymm (Nat.le_of_lt_succ q.1.2) q.2)) }
+      uniq := fun q ↦ Subtype.ext (Fin.ext (le_antisymm
+          (Nat.le_of_lt_succ q.val.isLt) q.property)) }
   refine ⟨le_antisymm ((Matrix.rank_le_card_height _).trans_eq ?_) (hlower 1 (Or.inl rfl)),
       le_antisymm ((Matrix.rank_le_card_width _).trans_eq ?_) (hlower 2 (Or.inr rfl))⟩
   · rw [Fintype.card_pi, Finset.prod_const, Finset.card_univ, @Fintype.card_unique _ hu1,

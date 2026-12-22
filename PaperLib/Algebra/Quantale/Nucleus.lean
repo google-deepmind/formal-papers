@@ -42,6 +42,11 @@ isomorphism to every surjective quantale homomorphism:
   `Quantale.Nucleus.quotientIsoOfSurjectiveHom_symm_apply`.
 - `Quantale.exists_nontrivial_quotient_nucleus`,
   `Quantale.exists_closureOperator_not_isNucleus`.
+
+## References
+
+* Hongwei Wu, *The quantale of order-preserving maps*, arXiv:2202.08018 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

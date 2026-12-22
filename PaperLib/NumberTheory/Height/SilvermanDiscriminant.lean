@@ -55,6 +55,11 @@ attain exact equality in Silverman's bound.
 - `NumberField.absNorm_relDiscr_rat_eq_silverman_bound`,
   `NumberField.absNorm_relDiscr_cyclotomicField_four_eq_silverman_bound`: concrete non-vacuity and
   sharpness witnesses over $\mathbb{Q}$ and $\mathbb{Q}(i)$.
+
+## References
+
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -529,10 +534,10 @@ private lemma exists_crt_primitive_int {F E L : Type*} [Field F] [NumberField F]
   classical
   let idx := {p : (E →ₐ[F] L) × (E →ₐ[F] L) // p.1 ≠ p.2}
   obtain ⟨k, hk⟩ := exists_avoiding_nat
-    (fun p : idx ↦ p.1.1 (γ₀ : E) - p.1.2 (γ₀ : E))
-    (fun p : idx ↦ (m₀ : L) * (p.1.1 (θ : E) - p.1.2 (θ : E)))
+    (fun p : idx ↦ p.val.1 (γ₀ : E) - p.val.2 (γ₀ : E))
+    (fun p : idx ↦ (m₀ : L) * (p.val.1 (θ : E) - p.val.2 (θ : E)))
     (fun p ↦ mul_ne_zero (Nat.cast_ne_zero.mpr hm₀_ne)
-      (sub_ne_zero.mpr fun h ↦ p.2 (algHom_apply_inj_of_adjoin_eq_top hθ_adjoin h)))
+      (sub_ne_zero.mpr fun h ↦ p.property (algHom_apply_inj_of_adjoin_eq_top hθ_adjoin h)))
   obtain ⟨γ, hγ_def⟩ : ∃ γ : 𝓞 E, γ = γ₀ + (k : 𝓞 E) * (m₀ : 𝓞 E) * θ := ⟨_, rfl⟩
   have hγ_coe : (γ : E) = (γ₀ : E) + (k : E) * (m₀ : E) * (θ : E) := by
     rw [hγ_def]; push_cast; rfl
@@ -672,7 +677,7 @@ private lemma exists_local_differentIdeal_bound {F E L : Type*} [Field F] [Numbe
         have hle : (P₁.asIdeal ^ N).map (RingOfIntegers.mapRingHom ρ.toRingHom) ≤
             Q.asIdeal ^ N := by
           rw [Ideal.map_pow]
-          exact pow_le_pow_left' (Ideal.map_le_iff_le_comap.mpr hcomap) N
+          exact pow_le_pow_left (Ideal.map_le_iff_le_comap.mpr hcomap) N
         exact hle (Ideal.mem_map_of_mem _ hz)
       have hw1 : w (ρ ((γ - r * x : 𝓞 E) : E)) ≤ (Q.asIdeal.absNorm : ℝ) ^ (-(N : ℤ)) := by
         have heq : ρ ((γ - r * x : 𝓞 E) : E) =

@@ -69,6 +69,11 @@ and inductive $k$-fold adaptive composition for Gaussian differential privacy:
   `PaperLib.InformationTheory.not_isGDP_bool_adaptive_twoStep_gaussianScalar_one`,
   `PaperLib.InformationTheory.isGDP_bool_const_kFold_gaussianScalar`: positive and negative
   sharpness witnesses for genuinely adaptive two-step and $k$-fold Gaussian mechanisms.
+
+## References
+
+* E Chen, Yang Cao, Yifei Ge, *Renyi Differential Privacy in the Shuffle Model: Enhanced
+  Amplification Bounds*, arXiv:2401.04306 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -730,7 +735,7 @@ private lemma adaptiveCompose_one {Y : Type*} [MeasurableSpace Y]
   rw [adaptiveCompose_succ, adaptiveCompose_zero]
   ext s hs
   rw [Measure.map_apply (finSnocMeasurableEquiv Y 0).measurable hs,
-    Measure.dirac_compProd_apply ((finSnocMeasurableEquiv Y 0).measurable hs),
+    Measure.dirac_compProd_apply _,
     Measure.map_apply (by
       rw [measurable_pi_iff]
       intro i

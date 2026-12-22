@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.UnivalentFunctions.BazilevicUnivalence
 public import PaperLib.Analysis.UnivalentFunctions.PinchukPadmanabhan
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -36,6 +37,11 @@ $\mathcal{B}_2(0, \rho) = \mathcal{S}^*(\rho)$ and $\mathcal{B}_2(1, 0) = \mathc
   `Complex.isBazilevicTypeTwo_one_iff_of_nonneg`, `Complex.isBazilevicTypeTwo_one_zero_iff`,
   `Complex.isBazilevicTypeTwo_id`, `Complex.exists_isBazilevicTypeTwo`,
   `Complex.exists_not_isBazilevicTypeTwo`, `Complex.exists_not_isBazilevicTypeOne`.
+
+## References
+
+* Om Ahuja, Asena Çetinkaya, Naveen Kumar Jain, *Mittag-Leffler Operator Connected with Certain
+  Subclasses of Bazilevič functions*, arXiv:2109.13509 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,7 +183,7 @@ theorem IsBazilevicTypeOne.cpow_dichotomy {ϑ ρ : ℝ} (hϑ : 0 < ϑ) (hρ : 0 
   refine ⟨hdich, fun z hz ↦ ?_⟩
   rcases hdich with ⟨n, _, rfl⟩ | hslit
   · rw [show (((n : ℝ) : ℂ)) = (n : ℂ) by norm_cast, Complex.cpow_natCast,
-      Complex.exp_nat_mul, exp_holomorphicLogBall hfA.differentiableOn_dslope hfA.dslope_zero
+      Complex.exp_natCast_mul, exp_holomorphicLogBall hfA.differentiableOn_dslope hfA.dslope_zero
         hne hz]
   · rw [holomorphicLogBall_eq_log_of_mapsTo_slitPlane hfA.differentiableOn_dslope hfA.dslope_zero
       (fun w hw ↦ hslit w hw) hz, mul_comm, ← Complex.cpow_def_of_ne_zero (hne z hz)]

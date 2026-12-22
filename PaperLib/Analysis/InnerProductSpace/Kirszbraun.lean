@@ -45,6 +45,11 @@ preserving both the Lipschitz constant `K` and containment in `closure (convexHu
   `InnerProductSpace.exists_lipschitzOnWith_supNorm_fin_two_no_extension`: nontrivial positive
   Euclidean witness, sharpness of the Lipschitz constant, and a two-dimensional `ℓ^∞` to
   Euclidean counterexample showing the inner-product hypothesis cannot be dropped.
+
+## References
+
+* Konstantin Makarychev, Yury Makarychev, *A Union of Euclidean Metric Spaces is Euclidean*,
+  arXiv:1602.08426 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,7 +129,7 @@ private lemma mem_convexHull_active_of_isMinOn {ι : Type*} {s : Finset ι} (hs 
       fun u hu ↦ hball ?_⟩
     rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hu.1]
     exact lt_of_lt_of_le hu.2 (min_le_right _ _)
-  choose τ hτ_pos hτ_lt hτ_bound using fun i : {i // i ∈ s \ A} ↦ hex_t i.1 i.2
+  choose τ hτ_pos hτ_lt hτ_bound using fun i : {i // i ∈ s \ A} ↦ hex_t i.val i.property
   let t : ℝ := if h : (s \ A).Nonempty then
     (Finset.univ.image (fun i : {i // i ∈ s \ A} ↦ τ i)).min'
       (by
@@ -209,7 +214,7 @@ private lemma active_value_nonpos_of_mem_convexHull {ι : Type*} {A : Finset ι}
     simpa only [B, Finset.coe_image] using hz₀A
   obtain ⟨v, hv_nonneg, hv_sum, hv_comb⟩ := Finset.mem_convexHull'.mp hz₀B
   have hidx : ∀ q ∈ B, ∃ i ∈ A, y i = q := fun q hq ↦ Finset.mem_image.mp hq
-  choose idx hidxA hidx_eq using fun q : {q // q ∈ B} ↦ hidx q.1 q.2
+  choose idx hidxA hidx_eq using fun q : {q // q ∈ B} ↦ hidx q.val q.property
   let f_idx : F → ι := fun q ↦ if hq : q ∈ B then idx ⟨q, hq⟩ else hA_ne.choose
   have hf_mem : ∀ q ∈ B, f_idx q ∈ A := fun q hq ↦ by simp [f_idx, hq, hidxA]
   have hf_eq : ∀ q ∈ B, y (f_idx q) = q := fun q hq ↦ by simp [f_idx, hq, hidx_eq]
@@ -509,7 +514,7 @@ theorem exists_mem_closed_convex_norm_sub_le {s : Set E} (hs : s.Nonempty) {K : 
     (hfs : f '' s ⊆ C) (x₀ : E) :
     ∃ y₀ ∈ C, ∀ x ∈ s, ‖y₀ - f x‖ ≤ K * ‖x₀ - x‖ := by
   classical
-  let A : s → Set F := fun x ↦ C ∩ Metric.closedBall (f x.1) (K * ‖x₀ - x.1‖)
+  let A : s → Set F := fun x ↦ C ∩ Metric.closedBall (f x.val) (K * ‖x₀ - x.val‖)
   obtain ⟨a, ha⟩ := hs
   have hne : (⋂ x : s, A x).Nonempty := by
     refine InnerProductSpace.nonempty_iInter_of_finite_inter_isClosed_convex
@@ -521,13 +526,13 @@ theorem exists_mem_closed_convex_norm_sub_le {s : Set E} (hs : s.Nonempty) {K : 
     · exact ⟨f a, by simp⟩
     obtain ⟨y₀, hy₀_hull, hy₀_dist⟩ :=
       InnerProductSpace.exists_mem_convexHull_norm_sub_le ht K.coe_nonneg
-        (x := fun x : s ↦ x.1) (y := fun x : s ↦ f x.1)
+        (x := fun x : s ↦ x.val) (y := fun x : s ↦ f x.val)
         (fun i _ j _ ↦ by
-          simpa [dist_eq_norm] using hf.dist_le_mul i.1 i.2 j.1 j.2) x₀
+          simpa [dist_eq_norm] using hf.dist_le_mul i.val i.property j.val j.property) x₀
     have hy₀C : y₀ ∈ C := by
-      have hsub : (fun x : s ↦ f x.1) '' (t : Set s) ⊆ C := by
+      have hsub : (fun x : s ↦ f x.val) '' (t : Set s) ⊆ C := by
         rintro _ ⟨x, -, rfl⟩
-        exact hfs ⟨x.1, x.2, rfl⟩
+        exact hfs ⟨x.val, x.property, rfl⟩
       exact convexHull_min hsub hC_conv hy₀_hull
     refine ⟨y₀, mem_iInter₂.mpr fun x hx ↦ ⟨hy₀C, ?_⟩⟩
     rw [Metric.mem_closedBall, dist_eq_norm]
@@ -665,7 +670,7 @@ theorem exists_lipschitzWith_extension_subtype {s : Set E} {K : ℝ≥0} {f : s 
     simpa [f', Subtype.dist_eq, hx, hy] using hf.dist_le_mul ⟨x, hx⟩ ⟨y, hy⟩
   obtain ⟨g, hg_lip, hg_eq⟩ := hf'.exists_kirszbraun_extension
   refine ⟨g, hg_lip, fun x ↦ ?_⟩
-  simpa [f', x.2] using hg_eq x.2
+  simpa [f', x.property] using hg_eq x.property
 
 end InnerProductSpace
 

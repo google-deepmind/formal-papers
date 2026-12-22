@@ -54,6 +54,12 @@ This module extends the conditional mutual information API in
   `InformationTheory.condMutualInfoRV_eq_zero_of_indepFun_comp_right`,
   `InformationTheory.condMutualInfoRV_eq_zero_of_indepFun_comp_cond`: deterministic vanishing and
   exogenous-noise Markov conditioning identities.
+
+## References
+
+* Milan S. Derpich, Eduardo I. Silva, Jan Østergaard, *Fundamental Inequalities and Identities
+  Involving Mutual and Directed Informations in Closed-Loop Systems*, arXiv:1301.6427 (2013)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

@@ -80,7 +80,7 @@ theorem integral_pow_two_mul_le_of_hasSubgaussianMGF {Ω : Type*} [MeasurableSpa
     simpa [mgf, neg_sq] using h
   have hexp_eq : Real.exp ((K : ℝ) * s ^ 2 / 2) = Real.exp 1 ^ m := by
     rw [hs_sq, show (K : ℝ) * (2 * (m : ℝ) / (K : ℝ)) / 2 = (m : ℝ) by field_simp [hK.ne'],
-      ← Real.exp_nat_mul, mul_one]
+      ← Real.exp_natCast_mul, mul_one]
   have hfac_le : ((2 * m).factorial : ℝ) ≤ (2 * (m : ℝ)) ^ (2 * m) := by
     have hnat : (2 * m).factorial ≤ (2 * m) ^ (2 * m) := Nat.factorial_le_pow (2 * m)
     exact_mod_cast hnat
@@ -501,7 +501,7 @@ theorem measureReal_exists_abs_eigenvalue_ge_le {N : ℕ} (hN : 1 ≤ N)
   have hsingle (s : EuclideanSpace ℝ (Fin N)) (hs : s ∈ S) :
       (Measure.pi ν).real (E_s s) ≤ 2 * Real.exp (-(4 * (N : ℝ))) := by
     let c : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ := fun e ↦
-      if e.1.1 = e.1.2 then s e.1.1 ^ 2 else 2 * s e.1.1 * s e.1.2
+      if e.val.1 = e.val.2 then s e.val.1 ^ 2 else 2 * s e.val.1 * s e.val.2
     have hquad_eq (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
         realSymQuad (symMatrixOfUpper x) s = ∑ e, c e * x e := by
       rw [realSymQuad_def]
@@ -550,18 +550,18 @@ theorem measureReal_exists_abs_eigenvalue_ge_le {N : ℕ} (hN : 1 ≤ N)
         · simp [not_le.mpr hji, ne_of_gt hji, not_lt.mpr hji.le]
       rw [hcomb, ← Finset.sum_filter]
       symm
-      refine Finset.sum_nbij' (fun e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ e.1)
+      refine Finset.sum_nbij' (fun e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ e.val)
         (fun p : Fin N × Fin N ↦
           if hp : p.1 ≤ p.2 then ⟨p, hp⟩ else ⟨(⟨0, hN⟩, ⟨0, hN⟩), le_rfl⟩)
         ?_ ?_ ?_ ?_ ?_
-      · intro e _; simp [e.2]
+      · intro e _; simp [e.property]
       · intro _ _; exact Finset.mem_univ _
-      · intro e _; simp [e.2]
+      · intro e _; simp [e.property]
       · intro p hp; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
         simp [hp]
       · intro e _
-        have hup : upperIdx e.1.1 e.1.2 = e := by
-          ext <;> simp [upperIdx_def, e.2]
+        have hup : upperIdx e.val.1 e.val.2 = e := by
+          ext <;> simp [upperIdx_def, e.property]
         simp [c, hup]
     have hcsq_le : ∑ e : {ij : Fin N × Fin N // ij.1 ≤ ij.2}, c e ^ 2 ≤ 2 := by
       have hsub_sum : ∑ e : {ij : Fin N × Fin N // ij.1 ≤ ij.2}, c e ^ 2 ≤
@@ -574,13 +574,13 @@ theorem measureReal_exists_abs_eigenvalue_ge_le {N : ℕ} (hN : 1 ≤ N)
               (if p.1 = p.2 then s p.1 ^ 4 else 4 * s p.1 ^ 2 * s p.2 ^ 2)
             else 0 := by
           rw [← Finset.sum_filter]
-          refine Finset.sum_nbij' (fun e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ e.1)
+          refine Finset.sum_nbij' (fun e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ e.val)
             (fun p : Fin N × Fin N ↦
               if hp : p.1 ≤ p.2 then ⟨p, hp⟩ else ⟨(⟨0, hN⟩, ⟨0, hN⟩), le_rfl⟩)
             ?_ ?_ ?_ ?_ ?_
-          · intro e _; simp [e.2]
+          · intro e _; simp [e.property]
           · intro _ _; exact Finset.mem_univ _
-          · intro e _; simp [e.2]
+          · intro e _; simp [e.property]
           · intro p hp; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
             simp [hp]
           · intro e _
@@ -666,12 +666,12 @@ theorem measureReal_exists_abs_eigenvalue_ge_le {N : ℕ} (hN : 1 ≤ N)
     have hcube : (9 : ℝ) ≤ (5 / 2 : ℝ) ^ 3 := by norm_num
     calc (9 : ℝ) ≤ (5 / 2 : ℝ) ^ 3 := hcube
       _ ≤ (Real.exp 1) ^ 3 := pow_le_pow_left₀ (by norm_num) h25 3
-      _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
   have hpow9 : (9 : ℝ) ^ N * Real.exp (-(4 * (N : ℝ))) ≤ Real.exp (-(N : ℝ)) := by
     calc (9 : ℝ) ^ N * Real.exp (-(4 * (N : ℝ)))
         ≤ (Real.exp 3) ^ N * Real.exp (-(4 * (N : ℝ))) :=
           mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) h9_le N) (Real.exp_pos _).le
-      _ = Real.exp ((N : ℝ) * 3) * Real.exp (-(4 * (N : ℝ))) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((N : ℝ) * 3) * Real.exp (-(4 * (N : ℝ))) := by rw [← Real.exp_natCast_mul]
       _ = Real.exp (-(N : ℝ)) := by rw [← Real.exp_add]; congr 1; ring
   calc (Measure.pi ν).real {x | ∃ k : Fin (Fintype.card (Fin N)),
           8 * Real.sqrt ((N : ℝ) * (K : ℝ)) ≤

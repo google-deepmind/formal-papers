@@ -51,6 +51,11 @@ finiteness of the center and local infinitude, and the irrational torus line neg
 * `LieGroup.irrationalLineHom`, `LieGroup.irrationalLineData`,
   `LieGroup.irrationalLine_not_isClosed_and_not_isSemisimple`: irrational torus line negative
   witness showing semisimplicity cannot be dropped.
+
+## References
+
+* Lorenzo Mattioli, Adam Sawicki, *On the universality and membership problems for quantum
+  gates*, arXiv:2110.04210 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +124,8 @@ theorem hasNoSmallSubgroups_of_lieGroup
 private def reindexUnitaryGroup {m n : Type*} [Fintype m] [DecidableEq m]
     [Fintype n] [DecidableEq n] (e : m ≃ n) :
     Matrix.unitaryGroup m ℂ →* Matrix.unitaryGroup n ℂ where
-  toFun A := ⟨Matrix.reindex e e (A : Matrix m m ℂ), Matrix.submatrix_equiv_mem_unitary.mpr A.2⟩
+  toFun A := ⟨Matrix.reindex e e
+      (A : Matrix m m ℂ), Matrix.submatrix_equiv_mem_unitary.mpr A.property⟩
   map_one' := Subtype.ext (by simp [Matrix.reindex_apply])
   map_mul' _ _ := Subtype.ext
     (by simp only [Matrix.reindex_apply, Submonoid.coe_mul, Matrix.submatrix_mul_equiv])
@@ -127,7 +133,7 @@ private def reindexUnitaryGroup {m n : Type*} [Fintype m] [DecidableEq m]
 private lemma continuous_reindexUnitaryGroup {m n : Type*} [Fintype m] [DecidableEq m]
     [Fintype n] [DecidableEq n] (e : m ≃ n) : Continuous (reindexUnitaryGroup e) :=
   continuous_induced_rng.mpr (continuous_pi fun i ↦ continuous_pi fun j ↦
-    (continuous_apply (e.symm j)).comp ((continuous_apply (e.symm i)).comp continuous_subtype_val))
+    (continuous_apply (e.symm j)).comp ((continuous_apply (e.symm i)).comp continuous_subtypeVal))
 
 private lemma continuous_unitarySum {m n : Type*} [Fintype m] [DecidableEq m]
     [Fintype n] [DecidableEq n] :
@@ -142,11 +148,11 @@ private lemma continuous_unitarySum {m n : Type*} [Fintype m] [DecidableEq m]
   rw [heq]
   have h1 : Continuous
       fun p : Matrix.unitaryGroup m ℂ × Matrix.unitaryGroup n ℂ ↦ (p.1 : Matrix m m ℂ) :=
-    (continuous_subtype_val : Continuous fun u : Matrix.unitaryGroup m ℂ ↦ (u : Matrix m m ℂ)).comp
+    (continuous_subtypeVal : Continuous fun u : Matrix.unitaryGroup m ℂ ↦ (u : Matrix m m ℂ)).comp
       continuous_fst
   have h2 : Continuous
       fun p : Matrix.unitaryGroup m ℂ × Matrix.unitaryGroup n ℂ ↦ (p.2 : Matrix n n ℂ) :=
-    (continuous_subtype_val : Continuous fun u : Matrix.unitaryGroup n ℂ ↦ (u : Matrix n n ℂ)).comp
+    (continuous_subtypeVal : Continuous fun u : Matrix.unitaryGroup n ℂ ↦ (u : Matrix n n ℂ)).comp
       continuous_snd
   cases i with
   | inl a => cases j with
@@ -160,7 +166,7 @@ private def combineUnitaryReps {K : Type*} [Group K] [TopologicalSpace K] :
     (L : List (Σ n : ℕ, {φ : K →* Matrix.unitaryGroup (Fin n) ℂ // Continuous φ})) →
     Σ D : ℕ,
       {Φ : K →* Matrix.unitaryGroup (Fin D) ℂ //
-        Continuous Φ ∧ ∀ g, Φ g = 1 ↔ ∀ p ∈ L, p.2.1 g = 1}
+        Continuous Φ ∧ ∀ g, Φ g = 1 ↔ ∀ p ∈ L, p.2.val g = 1}
   | [] => ⟨0, ⟨1, continuous_const, fun _ ↦ by simp⟩⟩
   | ⟨n, ⟨φ, hφ⟩⟩ :: rest =>
     let ⟨D', ⟨Ψ, hΨ, hker⟩⟩ := combineUnitaryReps rest
@@ -226,11 +232,11 @@ theorem exists_faithful_unitary_embedding
       simpa [ρ, one_apply_eq_self] using DFunLike.congr_fun hρ1 (e x)
   choose dim rep hrep_cont hrep_ne using hsep
   obtain ⟨s, hs⟩ := hV_open.isClosed_compl.isCompact.elim_finite_subcover
-    (fun g : (Vᶜ : Set K) ↦ {x : K | rep g.1 g.2 x ≠ 1})
-    (fun g ↦ isOpen_ne.preimage (hrep_cont g.1 g.2))
+    (fun g : (Vᶜ : Set K) ↦ {x : K | rep g.val g.property x ≠ 1})
+    (fun g ↦ isOpen_ne.preimage (hrep_cont g.val g.property))
     (fun g hg ↦ Set.mem_iUnion.mpr ⟨⟨g, hg⟩, hrep_ne g hg⟩)
   let L : List (Σ n : ℕ, {φ : K →* Matrix.unitaryGroup (Fin n) ℂ // Continuous φ}) :=
-    s.toList.map fun g ↦ ⟨dim g.1 g.2, ⟨rep g.1 g.2, hrep_cont g.1 g.2⟩⟩
+    s.toList.map fun g ↦ ⟨dim g.val g.property, ⟨rep g.val g.property, hrep_cont g.val g.property⟩⟩
   obtain ⟨D, Φ, hΦ_cont, hΦ_ker⟩ := combineUnitaryReps L
   refine ⟨D, Φ, hΦ_cont, (injective_iff_map_eq_one Φ).mpr fun g hg ↦ ?_⟩
   have hker_sub : (Φ.ker : Set K) ⊆ U := fun x hx ↦ hVU <| by
@@ -268,7 +274,7 @@ theorem toGLContinuousMonoidHom_apply {K : Type*} [Group K] [TopologicalSpace K]
 theorem toGLContinuousMonoidHom_mem_unitarySubgroup {K : Type*} [Group K] [TopologicalSpace K]
     {D : ℕ} (Φ : K →* Matrix.unitaryGroup (Fin D) ℂ) (hΦ : Continuous Φ) (k : K) :
     toGLContinuousMonoidHom Φ hΦ k ∈ unitarySubgroup (Matrix (Fin D) (Fin D) ℂ)ˣ :=
-  TauCeti.mem_unitary_units_iff.mpr (Φ k).2
+  TauCeti.mem_unitary_units_iff.mpr (Φ k).property
 
 /-- Injectivity of `Φ` lifts to injectivity of `toGLContinuousMonoidHom Φ hΦ`. -/
 theorem toGLContinuousMonoidHom_injective {K : Type*} [Group K] [TopologicalSpace K] {D : ℕ}
@@ -296,8 +302,8 @@ theorem injective_lieMap_toGLContinuousMonoidHom
     Function.Injective (ContinuousMonoidHom.lieMap (I := I)
       (I' := 𝓘(ℝ, Matrix (Fin D) (Fin D) ℂ)) (toGLContinuousMonoidHom Φ hΦ)) := by
   let _ : Subsingleton (toGLContinuousMonoidHom Φ hΦ).ker := ⟨fun x y ↦ Subtype.ext <|
-    ((toGLContinuousMonoidHom_injective hΦ hinj) (x.2.trans (map_one _).symm)).trans
-      ((toGLContinuousMonoidHom_injective hΦ hinj) (y.2.trans (map_one _).symm)).symm⟩
+    ((toGLContinuousMonoidHom_injective hΦ hinj) (x.property.trans (map_one _).symm)).trans
+      ((toGLContinuousMonoidHom_injective hΦ hinj) (y.property.trans (map_one _).symm)).symm⟩
   let _ : DiscreteTopology (toGLContinuousMonoidHom Φ hΦ).ker := Finite.instDiscreteTopology
   exact ContinuousMonoidHom.lieMap_injective_of_discreteTopology_ker
     (I := I) (I' := 𝓘(ℝ, Matrix (Fin D) (Fin D) ℂ)) (toGLContinuousMonoidHom Φ hΦ)
@@ -353,7 +359,7 @@ theorem exists_faithful_gl_unitary_embedding
     contMDiff_toGLContinuousMonoidHom Φ₀ hcont',
     injective_lieMap_toGLContinuousMonoidHom hcont' hinj,
     unitsLieAlgebraLieEquiv_lieMap_toGLContinuousMonoidHom_mem_u Φ₀ hcont', fun k ↦ ?_⟩
-  rw [toGLContinuousMonoidHom_apply]; exact (Φ₀ k).2
+  rw [toGLContinuousMonoidHom_apply]; exact (Φ₀ k).property
 
 end GLLift
 
@@ -465,7 +471,7 @@ private lemma derivedSeries_one_eq_top_of_isSemisimple_subalgebra
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   obtain ⟨B₀, hsymm₀, hpos₀, hAd₀⟩ := exists_isSymm_bilinForm_Ad_invariant (I := I) (G := K)
   let B : LinearMap.BilinForm ℝ L := B₀.compl₁₂ L.incl.toLinearMap L.incl.toLinearMap
-  have hpos : B.toQuadraticMap.PosDef := fun x hx ↦ hpos₀ x.1 (fun h ↦ hx (Subtype.ext h))
+  have hpos : B.toQuadraticMap.PosDef := fun x hx ↦ hpos₀ x.val (fun h ↦ hx (Subtype.ext h))
   have hcompl := B.isCompl_center_derivedSeries_one_of_anisotropic (hsymm₀.compl₁₂ _).isRefl
     hpos.anisotropic ((lieInvariant_of_isInvariantForm hAd₀).compl₁₂ L.incl)
   rw [LieAlgebra.center_eq_bot] at hcompl; simpa using hcompl.sup_eq_top
@@ -496,7 +502,7 @@ section EigenspaceProjHelpers
 variable {D d : ℕ} (E_μ : Submodule ℂ (EuclideanSpace ℂ (Fin D)))
   (b : Module.Basis (Fin d) ℂ E_μ) (proj : EuclideanSpace ℂ (Fin D) →ₗ[ℂ] E_μ)
 
-private lemma eigenspaceProjMap_mul (hproj : ∀ w : E_μ, proj w.1 = w)
+private lemma eigenspaceProjMap_mul (hproj : ∀ w : E_μ, proj w.val = w)
     {B₁ B₂ : Matrix (Fin D) (Fin D) ℂ}
     (_hB₁ : ∀ v ∈ E_μ, Matrix.toEuclideanLin B₁ v ∈ E_μ)
     (hB₂ : ∀ v ∈ E_μ, Matrix.toEuclideanLin B₂ v ∈ E_μ) :
@@ -510,7 +516,7 @@ private lemma eigenspaceProjMap_mul (hproj : ∀ w : E_μ, proj w.1 = w)
     Matrix.toLpLin_mul_same]
   rw [hproj ⟨Matrix.toEuclideanLin B₂ v, hB₂ v hv⟩]
 
-private lemma eigenspaceProjMap_one (hproj : ∀ w : E_μ, proj w.1 = w) :
+private lemma eigenspaceProjMap_one (hproj : ∀ w : E_μ, proj w.val = w) :
     eigenspaceProjMap E_μ b proj 1 = 1 := by
   change LinearMap.toMatrix b b (proj ∘ₗ Matrix.toEuclideanLin 1 ∘ₗ E_μ.subtype) = 1
   rw [← LinearMap.toMatrix_one b]; congr 1; ext ⟨v, hv⟩ i
@@ -518,7 +524,7 @@ private lemma eigenspaceProjMap_one (hproj : ∀ w : E_μ, proj w.1 = w) :
     Matrix.toLpLin_apply, Matrix.one_mulVec, WithLp.toLp_ofLp]
   exact congrArg (fun w : E_μ ↦ (w : EuclideanSpace ℂ (Fin D)) i) (hproj ⟨v, hv⟩)
 
-private lemma eigenspaceProjMap_exp {μ : ℂ} (hproj : ∀ w : E_μ, proj w.1 = w)
+private lemma eigenspaceProjMap_exp {μ : ℂ} (hproj : ∀ w : E_μ, proj w.val = w)
     {A B : Matrix (Fin D) (Fin D) ℂ} (hE : E_μ = Module.End.eigenspace (Matrix.toEuclideanLin A) μ)
     (hAB : Commute B A) : eigenspaceProjMap E_μ b proj (NormedSpace.exp B) =
       NormedSpace.exp (eigenspaceProjMap E_μ b proj B) := by
@@ -545,7 +551,7 @@ private lemma eigenspaceProjMap_exp {μ : ℂ} (hproj : ∀ w : E_μ, proj w.1 =
 
 private lemma eigenspace_trace_eq_zero_of_derivedSeries
     {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (hderived : LieAlgebra.derivedSeries ℝ 𝔤 1 = ⊤)
-    (hproj : ∀ w : E_μ, proj w.1 = w) (ψ : 𝔤 →ₗ⁅ℝ⁆ Matrix (Fin D) (Fin D) ℂ)
+    (hproj : ∀ w : E_μ, proj w.val = w) (ψ : 𝔤 →ₗ⁅ℝ⁆ Matrix (Fin D) (Fin D) ℂ)
     (hinv : ∀ W : 𝔤, ∀ v ∈ E_μ, Matrix.toEuclideanLin (ψ W) v ∈ E_μ) (Y : 𝔤) :
     (eigenspaceProjMap E_μ b proj (ψ Y)).trace = 0 := by
   let τ : 𝔤 →ₗ[ℝ] ℂ :=
@@ -581,7 +587,7 @@ private lemma eigenspace_det_vanishing_step {D : ℕ}
     (h_comm_gen : ∀ g ∈ G_sub, Commute (Φ g : Matrix (Fin D) (Fin D) ℂ) A)
     (h_det_gen : ∀ g ∈ G_sub, ∀ {d : ℕ} (E_μ : Submodule ℂ (EuclideanSpace ℂ (Fin D)))
       (b : Module.Basis (Fin d) ℂ E_μ) (proj : EuclideanSpace ℂ (Fin D) →ₗ[ℂ] E_μ) (μ : ℂ),
-      E_μ = Module.End.eigenspace (Matrix.toEuclideanLin A) μ → (∀ w : E_μ, proj w.1 = w) →
+      E_μ = Module.End.eigenspace (Matrix.toEuclideanLin A) μ → (∀ w : E_μ, proj w.val = w) →
       (∀ M : H, Commute (Φ M : Matrix _ _ ℂ) A) →
       (∀ M : Matrix (Fin D) (Fin D) ℂ, Commute M A → ∀ v ∈ E_μ, Matrix.toEuclideanLin M v ∈ E_μ) →
       (eigenspaceProjMap E_μ b proj (Φ g : Matrix (Fin D) (Fin D) ℂ)).det = 1)
@@ -610,7 +616,7 @@ private lemma eigenspace_det_vanishing_step {D : ℕ}
   have hfin_pos : 0 < Module.finrank ℂ E_μ := Module.finrank_pos_iff.mpr ⟨⟨⟨_, hv_mem⟩, 0,
     fun h ↦ hv_ne (congrArg (fun z : E_μ ↦ (z : EuclideanSpace ℂ (Fin D)).ofLp) h)⟩⟩
   obtain ⟨Q, hQ⟩ := Submodule.exists_isCompl E_μ; let proj := E_μ.projectionOnto Q hQ
-  have hproj_id : ∀ w : E_μ, proj w.1 = w := fun w ↦ E_μ.projectionOnto_apply_left hQ w
+  have hproj_id : ∀ w : E_μ, proj w.val = w := fun w ↦ E_μ.projectionOnto_apply_left hQ w
   let b := Module.finBasis ℂ E_μ
   have hcomm_all : ∀ h : H, Commute (Φ h : Matrix (Fin D) (Fin D) ℂ) A := fun h ↦ by
     have hcont : Continuous fun h : H ↦ (Φ h : Matrix (Fin D) (Fin D) ℂ) :=
@@ -674,12 +680,13 @@ private lemma range_lieMapToHom_eq_lieSubalgebraOfSubgroup_topologicalClosure
     { carrier := {X : 𝔥 | (X : LeftInvariantDerivation I K) ∈ 𝔤}, zero_mem' := 𝔤.zero_mem
       add_mem' := fun hX hY ↦ 𝔤.add_mem hX hY, smul_mem' := fun c {_} hX ↦ 𝔤.smul_mem c hX
       lie_mem := fun {X _} hY ↦
-        lie_mem_range_lieMapToHom_of_mem_lieSubalgebraOfSubgroup_topologicalClosure d X.2 hY }
+        lie_mem_range_lieMapToHom_of_mem_lieSubalgebraOfSubgroup_topologicalClosure d X.property
+            hY }
   have hderived_𝔤 := derivedSeries_one_eq_top_of_isSemisimple_subalgebra 𝔤
   obtain ⟨B₀, hsymm₀, hpos₀, hAd₀⟩ := exists_isSymm_bilinForm_Ad_invariant (I := I) (G := K)
   let B_𝔥 : LinearMap.BilinForm ℝ 𝔥 := B₀.compl₁₂ 𝔥.incl.toLinearMap 𝔥.incl.toLinearMap
   have hpos_𝔥 : B_𝔥.toQuadraticMap.PosDef := fun x hx ↦ by
-    change 0 < B₀ x.1 x.1; exact hpos₀ x.1 (fun h ↦ hx (Subtype.ext h))
+    change 0 < B₀ x.val x.val; exact hpos₀ x.val (fun h ↦ hx (Subtype.ext h))
   let 𝔞 : LieIdeal ℝ 𝔥 :=
     LieAlgebra.InvariantForm.orthogonal B_𝔥 ((lieInvariant_of_isInvariantForm hAd₀).compl₁₂ 𝔥.incl)
       𝔤_ideal
@@ -714,12 +721,12 @@ private lemma range_lieMapToHom_eq_lieSubalgebraOfSubgroup_topologicalClosure
     (unitsLieAlgebraLieEquiv (R := Matrix (Fin D) (Fin D) ℂ)).injective.comp
       (hlieΦ_inj.comp eH.lieEquivLieSubalgebraOfSubgroup.symm.injective)
   have hΦ_exp : ∀ (X : 𝔥) (t : ℝ), (Φ ⟨lieExp (I := I) (t • (X : LeftInvariantDerivation I K)),
-      (mem_lieSubalgebraOfSubgroup hH_closed).mp X.2 t⟩ : Matrix (Fin D) (Fin D) ℂ) =
+      (mem_lieSubalgebraOfSubgroup hH_closed).mp X.property t⟩ : Matrix (Fin D) (Fin D) ℂ) =
       NormedSpace.exp (t • ψ X) := fun X t ↦ by
     let XH := eH.lieEquivLieSubalgebraOfSubgroup.symm X
     have hsub : lieExp (I := 𝓘(ℝ, 𝔥.toSubmodule)) (t • XH) =
         ⟨lieExp (I := I) (t • (X : LeftInvariantDerivation I K)),
-          (mem_lieSubalgebraOfSubgroup hH_closed).mp X.2 t⟩ := Subtype.ext <| by
+          (mem_lieSubalgebraOfSubgroup hH_closed).mp X.property t⟩ := Subtype.ext <| by
       rw [← eH.subtypeVal_apply, map_lieExp eH.subtypeVal (t • XH), map_smul,
         ← eH.lieMapSubtypeVal_apply, ← eH.lieEquivLieSubalgebraOfSubgroup_apply XH]
       simp [XH]
@@ -737,7 +744,8 @@ private lemma range_lieMapToHom_eq_lieSubalgebraOfSubgroup_topologicalClosure
     rw [dense_iff_inter_open]; intro U hU_open ⟨h, hhU⟩
     obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.mp hU_open
     obtain ⟨g, hgV, hgG⟩ :=
-      (mem_closure_iff.mp (by rw [← Subgroup.topologicalClosure_coe]; exact h.2)) V hV_open hhU
+      (mem_closure_iff.mp (by rw [← Subgroup.topologicalClosure_coe]; exact h.property)) V hV_open
+          hhU
     exact ⟨⟨g, Subgroup.le_topologicalClosure G hgG⟩, hgV, hgG⟩
   have h𝔞_bot : 𝔞 = ⊥ := by
     rw [eq_bot_iff]; intro Z hZ; rw [LieSubmodule.mem_bot]; apply hψ_inj; rw [map_zero]
@@ -794,14 +802,14 @@ private lemma range_lieMapToHom_eq_lieSubalgebraOfSubgroup_topologicalClosure
         rw [hΦ_mkH Y₀ hY₀, eigenspaceProjMap_exp E_μ b proj hproj hE (hcomm_Z hY₀),
           matrix_det_exp_linfty]
         have htr := eigenspace_trace_eq_zero_of_derivedSeries E_μ b proj hderived_𝔤 hproj ψ𝔤
-          (fun W ↦ hinv_E _ (hcomm_Z W.2)) ⟨Y₀, hY₀⟩
+          (fun W ↦ hinv_E _ (hcomm_Z W.property)) ⟨Y₀, hY₀⟩
         change (eigenspaceProjMap E_μ b proj (ψ ⟨Y₀, h𝔤_le_𝔥 hY₀⟩)).trace = 0 at htr
         rw [htr, Complex.exp_zero]
       obtain ⟨h', hh', hval⟩ := hG_le (Subgroup.mem_subgroupOf.mp hg)
       exact (Subtype.ext hval.symm : g = h') ▸ hh'
     · intro t
       exact ⟨⟨lieExp (I := I) (t • (Z : LeftInvariantDerivation I K)),
-        (mem_lieSubalgebraOfSubgroup hH_closed).mp Z.2 t⟩, hΦ_exp Z t⟩
+        (mem_lieSubalgebraOfSubgroup hH_closed).mp Z.property t⟩, hΦ_exp Z t⟩
   have htop_𝔤 : 𝔤_ideal.toSubmodule = ⊤ := by simpa [h𝔞_bot] using hcompl.sup_eq_top
   intro X hX; exact (htop_𝔤 ▸ Submodule.mem_top : (⟨X, hX⟩ : 𝔥) ∈ 𝔤_ideal.toSubmodule)
 
@@ -939,7 +947,7 @@ theorem infinite_inter_nhds_one_of_nontrivial
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   obtain ⟨X, hX_ne⟩ := exists_ne (0 : d.lieMapToHom.range)
   have hX_val_ne : (X : LeftInvariantDerivation I K) ≠ 0 := fun h ↦ hX_ne (Subtype.ext h)
-  obtain ⟨X₀, hX₀⟩ := X.2
+  obtain ⟨X₀, hX₀⟩ := X.property
   let γ : ℝ → K := fun t ↦ lieExp (I := I) (t • (X : LeftInvariantDerivation I K))
   have hγ_cont : Continuous γ :=
     (contMDiff_lieExp (I := I) (G := K)).continuous.comp (continuous_id.smul continuous_const)
@@ -1130,7 +1138,8 @@ theorem irrationalLine_not_isClosed_and_not_isSemisimple :
   have habel : IsLieAbelian irrationalLineData.lieMapToHom.range := by
     let h_ab : IsLieAbelian (LeftInvariantDerivation 𝓘(ℝ, ℝ) (Multiplicative ℝ)) :=
       isLieAbelian_of_isMulCommutative
-    refine ⟨fun X Y ↦ Subtype.ext ?_⟩; obtain ⟨X₀, hX₀⟩ := X.2; obtain ⟨Y₀, hY₀⟩ := Y.2
+    refine ⟨fun X Y ↦ Subtype.ext ?_⟩; obtain ⟨X₀, hX₀⟩ := X.property; obtain ⟨Y₀, hY₀⟩ :=
+        Y.property
     rw [LieSubalgebra.coe_bracket, ← hX₀, ← hY₀]
     change ⁅irrationalLineData.lieMapToHom X₀, irrationalLineData.lieMapToHom Y₀⁆ = 0
     have htriv : ⁅(X₀ : LeftInvariantDerivation 𝓘(ℝ, ℝ) (Multiplicative ℝ)),

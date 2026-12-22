@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.ODE.LyapunovPerron.Basic
+import TauCeti.Analysis.ODE.LyapunovPerron.Linear
 
 /-!
 # Forward Half-Line Weighted Contraction and $C^m$ Invariant Trajectory Families
@@ -69,24 +70,6 @@ private lemma norm_oneSub_inv_le_two {E : Type*} [NormedAddCommGroup E] [NormedS
         (mul_le_mul_of_nonneg_right hT (norm_nonneg _)))))
   linarith
 
-private lemma hu_shiftLinearGen_aux {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [CompleteSpace Z] {A₀ P_Z : Z →L[ℝ] Z} {K₀ α₀ : ℝ≥0}
-    (huZ : ∀ t : ℝ, t ≤ 0 → ∀ z : Z,
-      ‖NormedSpace.exp (t • A₀) (z - P_Z z)‖ ≤ K₀ * Real.exp (α₀ * t) * ‖z‖)
-    {η : ℝ} (hη : 0 < η) (hηα : η ≤ (α₀ : ℝ) / 2) (t : ℝ) (ht : t ≤ 0) (z : Z) :
-    ‖NormedSpace.exp (t • shiftLinearGen A₀ η) (z - P_Z z)‖ ≤
-      K₀ * Real.exp ((⟨η, hη.le⟩ : ℝ≥0) * t) * ‖z‖ := by
-  rw [exp_shiftLinearGen_apply, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
-  have hexp_le : Real.exp (-η * t) * Real.exp ((α₀ : ℝ) * t) ≤ Real.exp (η * t) := by
-    rw [← Real.exp_add]
-    exact Real.exp_le_exp.mpr (by nlinarith)
-  calc Real.exp (-η * t) * ‖NormedSpace.exp (t • A₀) (z - P_Z z)‖
-      ≤ Real.exp (-η * t) * (K₀ * Real.exp (α₀ * t) * ‖z‖) :=
-        mul_le_mul_of_nonneg_left (huZ t ht z) (Real.exp_nonneg _)
-    _ = K₀ * (Real.exp (-η * t) * Real.exp ((α₀ : ℝ) * t)) * ‖z‖ := by ring
-    _ ≤ K₀ * Real.exp ((⟨η, hη.le⟩ : ℝ≥0) * t) * ‖z‖ :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp_le K₀.coe_nonneg) (norm_nonneg z)
-
 private structure HalfLPParams (Z : Type*) [NormedAddCommGroup Z] [NormedSpace ℝ Z] where
   A₀ : Z →L[ℝ] Z
   P_Z : Z →L[ℝ] Z
@@ -119,14 +102,28 @@ private noncomputable def hom {Z : Type*} [NormedAddCommGroup Z] [NormedSpace �
 private noncomputable def green {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
     [CompleteSpace Z] (p : HalfLPParams Z) {η : ℝ} (hη : 0 < η) (hηα : η ≤ (p.α₀ : ℝ) / 2) :
     (ℝ≥0 →ᵇ Z) →L[ℝ] (ℝ≥0 →ᵇ Z) :=
-  halfGreenCLM p.A₀ p.P_Z p.hsZ p.huZ hη hηα
+  ContinuousLinearMap.lyapunovPerronIntegralCLM (shiftLinearGen p.A₀ η) p.P_Z
+    (norm_exp_shiftLinearGen_proj_le p.hsZ hη)
+    (norm_exp_shiftLinearGen_sub_proj_le p.huZ hη hηα) (Real.toNNReal_pos.mpr hη)
 
 private lemma norm_green_le_eta0 {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
     [CompleteSpace Z] (p : HalfLPParams Z) {η : ℝ} (hη_lo : p.η_0 ≤ η)
     (hηα : η ≤ (p.α₀ : ℝ) / 2) :
     ‖p.green (p.hη0.trans_le hη_lo) hηα‖ ≤ 2 * (p.K₀ : ℝ) / p.η_0 :=
-  (norm_halfGreenCLM_le p.A₀ p.P_Z p.hsZ p.huZ (p.hη0.trans_le hη_lo) hηα).trans
-    (div_le_div_of_nonneg_left (by positivity) p.hη0 hη_lo)
+  (ContinuousLinearMap.norm_lyapunovPerronIntegralCLM_le
+    (norm_exp_shiftLinearGen_proj_le p.hsZ (p.hη0.trans_le hη_lo))
+    (norm_exp_shiftLinearGen_sub_proj_le p.huZ (p.hη0.trans_le hη_lo) hηα)
+    (Real.toNNReal_pos.mpr (p.hη0.trans_le hη_lo))).trans
+    (by
+      rw [Real.coe_toNNReal η (p.hη0.trans_le hη_lo).le]
+      exact div_le_div_of_nonneg_left (by positivity) p.hη0 hη_lo)
+
+private lemma decayShiftCLM_green {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+    [CompleteSpace Z] (p : HalfLPParams Z) {η₁ η₂ : ℝ} (hη₁ : 0 < η₁) (hη₁₂ : η₁ ≤ η₂)
+    (hη₂α : η₂ ≤ (p.α₀ : ℝ) / 2) (F : ℝ≥0 →ᵇ Z) :
+    decayShiftCLM (sub_nonneg.mpr hη₁₂) (p.green hη₁ (hη₁₂.trans hη₂α) F) =
+      p.green (hη₁.trans_le hη₁₂) hη₂α (decayShiftCLM (sub_nonneg.mpr hη₁₂) F) :=
+  decayShiftCLM_lyapunovPerronIntegralCLM p.A₀ p.P_Z hη₁₂ _ _ _ _ _ _ F
 
 private lemma norm_compWeighted_sub_le {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
     (p : HalfLPParams Z) {η : ℝ} (hη : 0 ≤ η) (u₁ u₂ : ℝ≥0 →ᵇ Z) :
@@ -265,9 +262,8 @@ private lemma decayShiftCLM_trajBCF {Z : Type*} [NormedAddCommGroup Z] [NormedSp
   calc p.lpMap (hη₁_lo.trans hη₁₂) hη₂α ξ (decayShiftCLM (sub_nonneg.mpr hη₁₂) u₁)
       = decayShiftCLM (sub_nonneg.mpr hη₁₂) (p.lpMap hη₁_lo (hη₁₂.trans hη₂α) ξ u₁) := by
         rw [lpMap, lpMap, map_add, hom, hom,
-          decayShiftCLM_halfHomCLM p.A₀ p.P_Z p.hsZ (p.hη0.trans_le hη₁_lo) hη₁₂, green, green,
-          decayShiftCLM_halfGreenCLM p.A₀ p.P_Z p.hsZ p.huZ (p.hη0.trans_le hη₁_lo) hη₁₂ hη₂α,
-          hcomp]
+          decayShiftCLM_halfHomCLM p.A₀ p.P_Z p.hsZ (p.hη0.trans_le hη₁_lo) hη₁₂,
+          p.decayShiftCLM_green (p.hη0.trans_le hη₁_lo) hη₁₂ hη₂α, hcomp]
     _ = decayShiftCLM (sub_nonneg.mpr hη₁₂) u₁ :=
         congrArg _ (p.trajBCF_eq hη₁_lo (hη₁₂.trans hη₂α) ξ).symm
 
@@ -278,8 +274,9 @@ private lemma proj_trajBCF_zero {Z : Type*} [NormedAddCommGroup Z] [NormedSpace 
   rw [p.trajBCF_eq hη_lo hηα ξ]
   change p.P_Z (p.hom (p.hη0.trans_le hη_lo) ξ 0 + _) = p.P_Z ξ
   rw [map_add, hom, halfHomCLM_apply, NNReal.coe_zero, zero_smul, NormedSpace.exp_zero,
-    one_apply_eq_self, ← mul_apply_eq_comp p.P_Z p.P_Z, p.hPZ.eq, green, halfGreenCLM_apply,
-    NNReal.coe_zero, ContinuousLinearMap.apply_lyapunovPerronIntegral_zero p.hPZ
+    one_apply_eq_self, ← mul_apply_eq_comp p.P_Z p.P_Z, p.hPZ.eq, green,
+    ContinuousLinearMap.lyapunovPerronIntegralCLM_apply, NNReal.coe_zero,
+    ContinuousLinearMap.apply_lyapunovPerronIntegral_zero p.hPZ
       (commute_shiftLinearGen p.hcomm η), add_zero]
 
 private lemma trajBCF_proj_eq {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
@@ -311,8 +308,9 @@ private lemma commute_trajBCF_zero_eq_zero {Z : Type*} [NormedAddCommGroup Z] [N
   have hstep (u : ℝ≥0 →ᵇ Z) (hu : ∀ t : ℝ≥0, Q (u t) = 0) (t : ℝ≥0) : Q (Φ u t) = 0 := by
     let F := compWeighted η (p.hη0.trans_le hη_lo).le p.hN_c1.continuous p.hN_cpt u
     change Q (p.hom (p.hη0.trans_le hη_lo) ξ t + p.green (p.hη0.trans_le hη_lo) hηα F t) = 0
-    rw [map_add, hom, halfHomCLM_apply, hQ_exp t (hQPZ hξ), zero_add,
-      green, halfGreenCLM_apply, ContinuousLinearMap.lyapunovPerronIntegral_def, map_sub]
+    rw [map_add, hom, halfHomCLM_apply, hQ_exp t (hQPZ hξ), zero_add, green,
+      ContinuousLinearMap.lyapunovPerronIntegralCLM_apply,
+      ContinuousLinearMap.lyapunovPerronIntegral_def, map_sub]
     have hF (s : ℝ) : Q (F s.toNNReal) = 0 := by
       change Q (Real.exp _ • p.N (Real.exp _ • u s.toNNReal)) = 0
       rw [map_smul, hQN _ (by rw [map_smul, hu s.toNNReal, smul_zero]), smul_zero]
@@ -321,11 +319,10 @@ private lemma commute_trajBCF_zero_eq_zero {Z : Type*} [NormedAddCommGroup Z] [N
         NormedSpace.exp (((t : ℝ) - s) • shiftLinearGen p.A₀ η) (p.P_Z (F s.toNNReal)) :=
       (((differentiable_exp_smul_const ℝ (shiftLinearGen p.A₀ η)).continuous.comp
         (continuous_const.sub continuous_id)).clm_apply (p.P_Z.continuous.comp hgF))
-    have hη_pos : (0 : ℝ≥0) < ⟨η, (p.hη0.trans_le hη_lo).le⟩ :=
-      by exact_mod_cast (p.hη0.trans_le hη_lo)
+    have hη_pos : (0 : ℝ≥0) < η.toNNReal := Real.toNNReal_pos.mpr (p.hη0.trans_le hη_lo)
     have hint2 := ContinuousLinearMap.integrableOn_lyapunovPerron_unstable
-      (hu_shiftLinearGen_aux p.huZ (p.hη0.trans_le hη_lo) hηα) hη_pos (t : ℝ) hgF.continuousOn
-      (fun s _ ↦ F.norm_coe_le_norm s.toNNReal)
+      (norm_exp_shiftLinearGen_sub_proj_le p.huZ (p.hη0.trans_le hη_lo) hηα) hη_pos (t : ℝ)
+      hgF.continuousOn (fun s _ ↦ F.norm_coe_le_norm s.toNNReal)
     rw [← Q.intervalIntegral_comp_comm (hint1.intervalIntegrable 0 t),
       ← Q.integral_comp_comm hint2]
     have hz1 (s : ℝ) : Q (NormedSpace.exp (((t : ℝ) - s) • shiftLinearGen p.A₀ η)
@@ -362,7 +359,7 @@ private lemma hasDerivWithinAt_lpMap_curve {Z : Type*} [NormedAddCommGroup Z] [N
         compWeighted η (p.hη0.trans_le hη_lo).le p.hN_c1.continuous p.hN_cpt u t.toNNReal)
       (Ici 0) t := by
   have hη : 0 < η := p.hη0.trans_le hη_lo
-  have hη_pos : (0 : ℝ≥0) < ⟨η, hη.le⟩ := by exact_mod_cast hη
+  have hη_pos : (0 : ℝ≥0) < η.toNNReal := Real.toNNReal_pos.mpr hη
   let F := compWeighted η hη.le p.hN_c1.continuous p.hN_cpt u
   have hg_cont : Continuous fun s : ℝ ↦ F s.toNNReal := F.continuous.comp continuous_real_toNNReal
   have hfull : HasDerivAt
@@ -376,7 +373,7 @@ private lemma hasDerivWithinAt_lpMap_curve {Z : Type*} [NormedAddCommGroup Z] [N
         (hasDerivAt_const t (p.P_Z ξ))).congr_deriv
         (by rw [map_zero, add_zero, mul_apply_eq_comp])
     have hd2 := ContinuousLinearMap.hasDerivAt_lyapunovPerronIntegral
-      (hu_shiftLinearGen_aux p.huZ hη hηα) hη_pos hg_cont
+      (norm_exp_shiftLinearGen_sub_proj_le p.huZ hη hηα) hη_pos hg_cont
       (fun s ↦ F.norm_coe_le_norm s.toNNReal) t
     refine (hd1.add hd2).congr_deriv ?_
     have heq_t : p.lpMap hη_lo hηα ξ u t.toNNReal =
@@ -384,14 +381,17 @@ private lemma hasDerivWithinAt_lpMap_curve {Z : Type*} [NormedAddCommGroup Z] [N
           ContinuousLinearMap.lyapunovPerronIntegral (shiftLinearGen p.A₀ η) p.P_Z
             (fun s ↦ F s.toNNReal) t := by
       change p.hom hη ξ t.toNNReal + p.green hη hηα F t.toNNReal = _
-      rw [hom, halfHomCLM_apply, green, halfGreenCLM_apply, Real.coe_toNNReal t ht]
+      rw [hom, halfHomCLM_apply, green, ContinuousLinearMap.lyapunovPerronIntegralCLM_apply,
+        Real.coe_toNNReal t ht]
     rw [heq_t, map_add]
     abel
   refine hfull.hasDerivWithinAt.congr (fun r hr ↦ ?_) ?_
   · change p.hom hη ξ r.toNNReal + p.green hη hηα F r.toNNReal = _
-    rw [hom, halfHomCLM_apply, green, halfGreenCLM_apply, Real.coe_toNNReal r hr]
+    rw [hom, halfHomCLM_apply, green, ContinuousLinearMap.lyapunovPerronIntegralCLM_apply,
+      Real.coe_toNNReal r hr]
   · change p.hom hη ξ t.toNNReal + p.green hη hηα F t.toNNReal = _
-    rw [hom, halfHomCLM_apply, green, halfGreenCLM_apply, Real.coe_toNNReal t ht]
+    rw [hom, halfHomCLM_apply, green, ContinuousLinearMap.lyapunovPerronIntegralCLM_apply,
+      Real.coe_toNNReal t ht]
 
 private lemma hasDerivWithinAt_unweightTraj {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
     [CompleteSpace Z] (p : HalfLPParams Z) {η : ℝ} (hη_lo : p.η_0 ≤ η)
@@ -494,12 +494,13 @@ private lemma unweightTraj_eq_trajBCF_zero {Z : Type*} [NormedAddCommGroup Z] [N
     dsimp only [d, w_lp, lpMap]
     rw [Real.toNNReal_zero, add_apply, map_sub, map_add, hom, halfHomCLM_apply, NNReal.coe_zero,
       zero_smul, NormedSpace.exp_zero, one_apply_eq_self, ← mul_apply_eq_comp p.P_Z p.P_Z,
-      p.hPZ.eq, green, halfGreenCLM_apply, NNReal.coe_zero,
+      p.hPZ.eq, green, ContinuousLinearMap.lyapunovPerronIntegralCLM_apply, NNReal.coe_zero,
       ContinuousLinearMap.apply_lyapunovPerronIntegral_zero p.hPZ
         (commute_shiftLinearGen p.hcomm η), add_zero, sub_self]
   have hd0_zero : d 0 = 0 :=
-    ContinuousLinearMap.eq_zero_of_norm_exp_smul_apply_le (hu_shiftLinearGen_aux p.huZ hη hηα)
-      (by exact_mod_cast hη) (commute_shiftLinearGen p.hcomm η) hP_d0 (C := ‖v‖ + ‖w_lp‖)
+    ContinuousLinearMap.eq_zero_of_norm_exp_smul_apply_le
+      (norm_exp_shiftLinearGen_sub_proj_le p.huZ hη hηα)
+      (Real.toNNReal_pos.mpr hη) (commute_shiftLinearGen p.hcomm η) hP_d0 (C := ‖v‖ + ‖w_lp‖)
       fun r hr ↦ by
         rw [← hd_exp r hr]
         exact (norm_sub_le _ _).trans (add_le_add (v.norm_coe_le_norm _) (w_lp.norm_coe_le_norm _))
@@ -596,8 +597,8 @@ private lemma decayShiftCLM_resolvent_trajBCF.{u} {Z : Type u} [NormedAddCommGro
       (p.varOp h₁_lo (h₁₂.trans h₂α) (p.trajBCF h₁_lo (h₁₂.trans h₂α) ξ) w₁) =
       p.varOp (h₁_lo.trans h₁₂) h₂α (p.trajBCF (h₁_lo.trans h₁₂) h₂α ξ)
         (decayShiftCLM (sub_nonneg.mpr h₁₂) w₁) := by
-    dsimp only [varOp, ContinuousLinearMap.comp_apply, green]
-    rw [decayShiftCLM_halfGreenCLM p.A₀ p.P_Z p.hsZ p.huZ (p.hη0.trans_le h₁_lo) h₁₂ h₂α]
+    dsimp only [varOp, ContinuousLinearMap.comp_apply]
+    rw [p.decayShiftCLM_green (p.hη0.trans_le h₁_lo) h₁₂ h₂α]
     congr 1
     ext t
     rw [← p.decayShiftCLM_trajBCF h₁_lo h₁₂ h₂α ξ]

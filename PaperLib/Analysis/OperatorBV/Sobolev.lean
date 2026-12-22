@@ -33,6 +33,8 @@ Fundamental Theorem of Calculus bound and sharpness counterexamples in
 
 * J. Van Schaftingen, *Limiting Sobolev inequalities for vector fields and canceling linear
   differential operators*, J. Eur. Math. Soc. (JEMS) 15 (2013), no. 3, 877–921, Theorem 1.3.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

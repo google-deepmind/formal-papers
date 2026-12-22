@@ -74,6 +74,12 @@ the $\ell^2$ direct sum `PiLp 2 E`:
   `GameTheory.exists_nontrivial_isDiagonallyStrictlyConcaveOn`,
   `GameTheory.exists_nontrivial_not_isDiagonallyStrictlyConcaveOn`: concrete two-player quadratic
   game witnesses and nontrivial separation witnesses.
+
+## References
+
+* Basharat Rashid, Majed Haddad, Shahid Mehraj Shah, *Bayesian Game Formulation of Power
+  Allocation in Multiple Access Wiretap Channel with Incomplete CSI*, arXiv:2306.09209 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

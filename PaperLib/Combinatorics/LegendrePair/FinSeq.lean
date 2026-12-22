@@ -55,6 +55,11 @@ symmetries, and Legendre pairs of odd length `ℓ`, bridged canonically to
   `PeriodicSeq.IsLegendrePair.normalizeSumOne`, `PeriodicSeq.isSignSeq_iff_combinatorics`,
   `PeriodicSeq.periodicAutocorr_eq_paf`, `PeriodicSeq.isLegendrePair_iff_combinatorics`,
   `PeriodicSeq.paf_eq_zmod_paf`, `PeriodicSeq.isLegendrePair_iff_zmod`.
+
+## References
+
+* Ilias Kotsireas, Christoph Koutschan, *Legendre pairs of lengths $\ell \equiv 0$ (mod $3$)*,
+  arXiv:2101.03116 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

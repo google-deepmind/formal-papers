@@ -426,20 +426,20 @@ def ofUpStepFinset {n : ℕ} (I : Finset (Fin (2 * n))) (hI : IsDyckUpStepSet I)
 /-- Equivalence between Dyck words of semilength `n` and Dyck up-step sets in `Fin (2 * n)`. -/
 def equivDyckUpStepSet (n : ℕ) :
     {p : DyckWord // p.semilength = n} ≃ {I : Finset (Fin (2 * n)) // IsDyckUpStepSet I} where
-  toFun p := ⟨p.1.upStepFinset p.2, isDyckUpStepSet_upStepFinset p.1 p.2⟩
-  invFun I := ofUpStepFinset I.1 I.2
+  toFun p := ⟨p.val.upStepFinset p.property, isDyckUpStepSet_upStepFinset p.val p.property⟩
+  invFun I := ofUpStepFinset I.val I.property
   left_inv p := by
     ext1; apply DyckWord.ext
     refine List.ext_getElem
-      (by simp [ofUpStepFinset, ← p.1.two_mul_semilength_eq_length, p.2]) fun i _ hi₂ ↦ ?_
+      (by simp [ofUpStepFinset, ← p.val.two_mul_semilength_eq_length, p.property]) fun i _ hi₂ ↦ ?_
     simp only [ofUpStepFinset, List.getElem_ofFn, mem_upStepFinset, List.getElem?_eq_getElem hi₂]
-    rcases DyckStep.dichotomy p.1.toList[i] with h | h <;> simp [h]
+    rcases DyckStep.dichotomy p.val.toList[i] with h | h <;> simp [h]
   right_inv I := by ext i; simp [ofUpStepFinset]
 @[simp, grind =] theorem equivDyckUpStepSet_apply (n : ℕ) (p : {p : DyckWord // p.semilength = n}) :
-    (equivDyckUpStepSet n p).1 = p.1.upStepFinset p.2 := (rfl)
+    (equivDyckUpStepSet n p).val = p.val.upStepFinset p.property := (rfl)
 @[simp, grind =] theorem equivDyckUpStepSet_symm_apply (n : ℕ)
     (I : {I : Finset (Fin (2 * n)) // IsDyckUpStepSet I}) :
-    (equivDyckUpStepSet n).symm I = ofUpStepFinset I.1 I.2 := (rfl)
+    (equivDyckUpStepSet n).symm I = ofUpStepFinset I.val I.property := (rfl)
 /-- Positive witness for `IsDyckUpStepSet` on `n = 2`. -/
 theorem exists_isDyckUpStepSet_two : ∃ I : Finset (Fin (2 * 2)), IsDyckUpStepSet I :=
   ⟨{0, 1}, by rw [isDyckUpStepSet_def]; decide⟩
@@ -944,7 +944,7 @@ def krattenthalerDyckWord {n : ℕ} (w : Equiv.Perm (Fin n)) : {p : DyckWord // 
 /-- Peak membership of `krattenthalerDyckWord w`: peaks are precisely `(n - 1 - w j) + j` for
 left-to-right minima `j` of `w`. -/
 theorem mem_peakFinset_krattenthalerDyckWord_iff {n : ℕ} (w : Equiv.Perm (Fin n)) (k : ℕ) :
-    k ∈ (krattenthalerDyckWord w).1.peakFinset ↔
+    k ∈ (krattenthalerDyckWord w).val.peakFinset ↔
       ∃ j ∈ lrMinFinset w, k = (n - 1 - (w j : ℕ)) + (j : ℕ) := by
   rw [DyckWord.mem_peakFinset, DyckWord.isPeak_def]
   change ((runLengthSteps n n (lrMinPairs w))[k]? = some U ∧
@@ -957,9 +957,9 @@ theorem mem_peakFinset_krattenthalerDyckWord_iff {n : ℕ} (w : Equiv.Perm (Fin 
       List.mem_map.mpr ⟨j, (Finset.mem_sort (· ≤ ·)).mpr hj, rfl⟩, hk⟩⟩
 private theorem counts_krattenthalerDyckWord_peak {n : ℕ} (w : Equiv.Perm (Fin n)) {j : Fin n}
     (hj : w.IsLRMin j) :
-    ((krattenthalerDyckWord w).1.toList.take ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1)).count U =
+    ((krattenthalerDyckWord w).val.toList.take ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1)).count U =
         n - (w j : ℕ) ∧
-      ((krattenthalerDyckWord w).1.toList.take ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1)).count D =
+      ((krattenthalerDyckWord w).val.toList.take ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1)).count D =
         (j : ℕ) := by
   change ((runLengthSteps n n (lrMinPairs w)).take _).count U = _ ∧
     ((runLengthSteps n n (lrMinPairs w)).take _).count D = _
@@ -970,10 +970,10 @@ private theorem counts_krattenthalerDyckWord_peak {n : ℕ} (w : Equiv.Perm (Fin
 /-- **Peak bijection**: `j ↦ (n - 1 - w j) + j` bijects `lrMinFinset w` onto the peaks of
 `krattenthalerDyckWord w`. -/
 noncomputable def krattenthalerPeakEquiv {n : ℕ} (w : Equiv.Perm (Fin n)) :
-    {j : Fin n // j ∈ lrMinFinset w} ≃ {k : ℕ // k ∈ (krattenthalerDyckWord w).1.peakFinset} :=
+    {j : Fin n // j ∈ lrMinFinset w} ≃ {k : ℕ // k ∈ (krattenthalerDyckWord w).val.peakFinset} :=
   Equiv.ofBijective
-    (fun j ↦ ⟨(n - 1 - (w j.1 : ℕ)) + (j.1 : ℕ),
-      (mem_peakFinset_krattenthalerDyckWord_iff w _).mpr ⟨j.1, j.2, rfl⟩⟩)
+    (fun j ↦ ⟨(n - 1 - (w j.val : ℕ)) + (j.val : ℕ),
+      (mem_peakFinset_krattenthalerDyckWord_iff w _).mpr ⟨j.val, j.property, rfl⟩⟩)
     ⟨fun ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩ h ↦ by
       have heq : (n - 1 - (w j₁ : ℕ)) + (j₁ : ℕ) = (n - 1 - (w j₂ : ℕ)) + (j₂ : ℕ) :=
         congrArg Subtype.val h
@@ -986,18 +986,18 @@ noncomputable def krattenthalerPeakEquiv {n : ℕ} (w : Equiv.Perm (Fin n)) :
       exact ⟨⟨j, hj⟩, rfl⟩⟩
 @[simp, grind =] theorem krattenthalerPeakEquiv_apply {n : ℕ} (w : Equiv.Perm (Fin n))
     (j : {j : Fin n // j ∈ lrMinFinset w}) :
-    (krattenthalerPeakEquiv w j).1 = (n - 1 - (w j.1 : ℕ)) + (j.1 : ℕ) := (rfl)
+    (krattenthalerPeakEquiv w j).val = (n - 1 - (w j.val : ℕ)) + (j.val : ℕ) := (rfl)
 /-- **Peak-height formula**: for every LR-minimum `j`, peak `(n - 1 - w j) + j` has height
 `n - w j - j`. -/
 theorem height_krattenthalerDyckWord_peak {n : ℕ} (w : Equiv.Perm (Fin n)) {j : Fin n}
     (hj : w.IsLRMin j) :
-    (krattenthalerDyckWord w).1.height ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1) =
+    (krattenthalerDyckWord w).val.height ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1) =
       n - (w j : ℕ) - (j : ℕ) := by
   obtain ⟨hU, hD⟩ := counts_krattenthalerDyckWord_peak w hj; rw [DyckWord.height_def, hU, hD]
 /-- Additive form of the peak-height formula: `height + w j + j = n` for every LR-minimum `j`. -/
 theorem height_add_apply_add_eq_krattenthalerDyckWord {n : ℕ} (w : Equiv.Perm (Fin n)) {j : Fin n}
     (hj : w.IsLRMin j) :
-    (krattenthalerDyckWord w).1.height ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1) + (w j : ℕ) + (j : ℕ) =
+    (krattenthalerDyckWord w).val.height ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1) + (w j : ℕ) + (j : ℕ) =
       n := by
   rw [height_krattenthalerDyckWord_peak w hj]
   have hle := Fin.le_def.mp hj.le_rev; rw [Fin.val_rev] at hle; omega
@@ -1005,7 +1005,7 @@ theorem height_add_apply_add_eq_krattenthalerDyckWord {n : ℕ} (w : Equiv.Perm 
 anti-fixed point of `w`. -/
 theorem height_krattenthalerDyckWord_peak_eq_one_iff {n : ℕ} (w : Equiv.Perm (Fin n)) {j : Fin n}
     (hj : w.IsLRMin j) :
-    (krattenthalerDyckWord w).1.height ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1) = 1 ↔
+    (krattenthalerDyckWord w).val.height ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1) = 1 ↔
       w.IsAntiFixedPt j := by
   rw [isAntiFixedPt_iff_add_add_one]
   have := height_add_apply_add_eq_krattenthalerDyckWord w hj; omega
@@ -1013,8 +1013,8 @@ theorem height_krattenthalerDyckWord_peak_eq_one_iff {n : ℕ} (w : Equiv.Perm (
 `(n - 1 - w j) + j` is a peak of `krattenthalerDyckWord w` with `height + w j + j = n`. -/
 theorem Avoids123.isLRMin_iff_isPeak_and_height {n : ℕ} {w : Equiv.Perm (Fin n)}
     (hw : w.Avoids123) (j : Fin n) :
-    w.IsLRMin j ↔ (krattenthalerDyckWord w).1.IsPeak ((n - 1 - (w j : ℕ)) + (j : ℕ)) ∧
-      (krattenthalerDyckWord w).1.height ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1) +
+    w.IsLRMin j ↔ (krattenthalerDyckWord w).val.IsPeak ((n - 1 - (w j : ℕ)) + (j : ℕ)) ∧
+      (krattenthalerDyckWord w).val.height ((n - 1 - (w j : ℕ)) + (j : ℕ) + 1) +
         (w j : ℕ) + (j : ℕ) = n := by
   refine ⟨fun hj ↦ ⟨(DyckWord.mem_peakFinset _ _).mp
     ((mem_peakFinset_krattenthalerDyckWord_iff w _).mpr ⟨j, (mem_lrMinFinset w j).mpr hj, rfl⟩),
@@ -1023,16 +1023,16 @@ theorem Avoids123.isLRMin_iff_isPeak_and_height {n : ℕ} {w : Equiv.Perm (Fin n
 /-- **Geometric NW property**: `DyckWord.reflect (krattenthalerDyckWord w).1` lies weakly northwest
 of the graph of `w`. -/
 theorem liesNWOfGraph_reflect_krattenthalerDyckWord {n : ℕ} (w : Equiv.Perm (Fin n)) :
-    (reflect (krattenthalerDyckWord w).1).LiesNWOfGraph w := by
-  have hsemi : (krattenthalerDyckWord w).1.semilength = n := (krattenthalerDyckWord w).2
-  set q := reflect (krattenthalerDyckWord w).1
+    (reflect (krattenthalerDyckWord w).val).LiesNWOfGraph w := by
+  have hsemi : (krattenthalerDyckWord w).val.semilength = n := (krattenthalerDyckWord w).property
+  set q := reflect (krattenthalerDyckWord w).val
   refine ⟨by rw [semilength_reflect, hsemi], fun j ↦ ?_⟩
   obtain ⟨i, hi, hij, hwij⟩ := exists_lrMin_le_and_apply_le w j
   have hi_lr : w.IsLRMin i := (mem_lrMinFinset w i).mp hi
   have hle_i := Fin.le_def.mp hi_lr.le_rev; rw [Fin.val_rev] at hle_i
   set ki := (w i : ℕ) + (n - (i : ℕ)); set kj := (w j : ℕ) + (n - (j : ℕ))
   have hU_i : (q.toList.take ki).count U = n - (i : ℕ) := by
-    have hcnt := DyckWord.count_U_take_reflect (krattenthalerDyckWord w).1 ki
+    have hcnt := DyckWord.count_U_take_reflect (krattenthalerDyckWord w).val ki
     rw [hsemi, show 2 * n - ki = (n - 1 - (w i : ℕ)) + (i : ℕ) + 1 by omega,
       (counts_krattenthalerDyckWord_peak w hi_lr).2] at hcnt
     exact Nat.eq_sub_of_add_eq hcnt
@@ -1050,9 +1050,9 @@ theorem liesNWOfGraph_reflect_krattenthalerDyckWord {n : ℕ} (w : Equiv.Perm (F
 Dyck word (under `DyckWord.HeightLe`) lying weakly northwest of the graph of `w`. -/
 theorem reflect_krattenthalerDyckWord_heightLe_of_liesNWOfGraph {n : ℕ} (w : Equiv.Perm (Fin n))
     {p : DyckWord} (hp : p.LiesNWOfGraph w) :
-    (reflect (krattenthalerDyckWord w).1).HeightLe p := by
-  have hsemi : (krattenthalerDyckWord w).1.semilength = p.semilength :=
-    (krattenthalerDyckWord w).2.trans hp.1.symm
+    (reflect (krattenthalerDyckWord w).val).HeightLe p := by
+  have hsemi : (krattenthalerDyckWord w).val.semilength = p.semilength :=
+    (krattenthalerDyckWord w).property.trans hp.1.symm
   rw [← DyckWord.heightLe_reflect_iff, reflect_reflect,
     DyckWord.heightLe_iff_forall_isPeak (by rw [semilength_reflect, hsemi])]
   intro k hk; obtain ⟨j, hj, rfl⟩ := (mem_peakFinset_krattenthalerDyckWord_iff w k).mp hk
@@ -1065,20 +1065,20 @@ theorem reflect_krattenthalerDyckWord_heightLe_of_liesNWOfGraph {n : ℕ} (w : E
 /-- **Inversion-reflection intertwining**: `krattenthalerDyckWord w⁻¹` is `DyckWord.reflect` of
 `krattenthalerDyckWord w`. -/
 theorem krattenthalerDyckWord_inv {n : ℕ} (w : Equiv.Perm (Fin n)) :
-    (krattenthalerDyckWord w⁻¹).1 = reflect (krattenthalerDyckWord w).1 := by
+    (krattenthalerDyckWord w⁻¹).val = reflect (krattenthalerDyckWord w).val := by
   have hle : ∀ (u : Equiv.Perm (Fin n)),
-      (krattenthalerDyckWord u⁻¹).1.HeightLe (reflect (krattenthalerDyckWord u).1) := by
+      (krattenthalerDyckWord u⁻¹).val.HeightLe (reflect (krattenthalerDyckWord u).val) := by
     intro u
-    rw [DyckWord.heightLe_iff_forall_isPeak (by rw [(krattenthalerDyckWord u⁻¹).2,
-      semilength_reflect, (krattenthalerDyckWord u).2])]
+    rw [DyckWord.heightLe_iff_forall_isPeak (by rw [(krattenthalerDyckWord u⁻¹).property,
+      semilength_reflect, (krattenthalerDyckWord u).property])]
     intro k hk; obtain ⟨a, ha, rfl⟩ := (mem_peakFinset_krattenthalerDyckWord_iff u⁻¹ k).mp hk
     have ha_lr : u⁻¹.IsLRMin a := (mem_lrMinFinset u⁻¹ a).mp ha; set j := u⁻¹ a
     have hj_lr : u.IsLRMin j := (isLRMin_inv_apply u j).mp (by simpa [j] using ha_lr)
     have haj : u j = a := Equiv.apply_symm_apply u a
     have hle_j := Fin.le_def.mp hj_lr.le_rev; rw [Fin.val_rev] at hle_j
     rw [height_krattenthalerDyckWord_peak u⁻¹ ha_lr,
-      DyckWord.height_reflect _ (by rw [(krattenthalerDyckWord u).2]; have := a.isLt; omega),
-      (krattenthalerDyckWord u).2,
+      DyckWord.height_reflect _ (by rw [(krattenthalerDyckWord u).property]; have := a.isLt; omega),
+      (krattenthalerDyckWord u).property,
       show 2 * n - ((n - 1 - (j : ℕ)) + (a : ℕ) + 1) = (n - 1 - (u j : ℕ)) + (j : ℕ) + 1
         by rw [haj]; omega, height_krattenthalerDyckWord_peak u hj_lr, haj]; omega
   refine DyckWord.heightLe_antisymm (hle w) ?_
@@ -1116,29 +1116,33 @@ private theorem peak_counts_lt {p : DyckWord} {n k₁ k₂ : ℕ} (hp : p.semile
   rw [List.take_length] at hUle; change _ ≤ p.semilength at hUle; omega
 private def peakDFinset (p : DyckWord) {n : ℕ} (hp : p.semilength = n) : Finset (Fin n) :=
   p.peakFinset.attach.image fun k ↦
-    ⟨(p.toList.take (k.1 + 1)).count D,
-      count_D_take_lt_of_isPeak hp ((DyckWord.mem_peakFinset p k.1).mp k.2)⟩
+    ⟨(p.toList.take (k.val + 1)).count D,
+      count_D_take_lt_of_isPeak hp ((DyckWord.mem_peakFinset p k.val).mp k.property)⟩
 private def peakVFinset (p : DyckWord) {n : ℕ} (hp : p.semilength = n) : Finset (Fin n) :=
   p.peakFinset.attach.image fun k ↦
-    ⟨n - (p.toList.take (k.1 + 1)).count U,
-      sub_count_U_take_lt_of_isPeak hp ((DyckWord.mem_peakFinset p k.1).mp k.2)⟩
+    ⟨n - (p.toList.take (k.val + 1)).count U,
+      sub_count_U_take_lt_of_isPeak hp ((DyckWord.mem_peakFinset p k.val).mp k.property)⟩
 private theorem card_peakDFinset (p : DyckWord) {n : ℕ} (hp : p.semilength = n) :
     #(peakDFinset p hp) = #p.peakFinset := by
   rw [peakDFinset, card_image_of_injective _ fun a b h ↦ Subtype.ext <|
-    (lt_trichotomy a.1 b.1).elim
+    (lt_trichotomy a.val b.val).elim
       (fun h1 ↦ absurd (congrArg Fin.val h) (peak_counts_lt hp
-        ((DyckWord.mem_peakFinset p _).mp a.2) ((DyckWord.mem_peakFinset p _).mp b.2) h1).1.ne)
+        ((DyckWord.mem_peakFinset p _).mp a.property)
+            ((DyckWord.mem_peakFinset p _).mp b.property) h1).1.ne)
       fun h1 ↦ h1.elim id fun h2 ↦ absurd (congrArg Fin.val h) (peak_counts_lt hp
-        ((DyckWord.mem_peakFinset p _).mp b.2) ((DyckWord.mem_peakFinset p _).mp a.2) h2).1.ne',
+        ((DyckWord.mem_peakFinset p _).mp b.property)
+            ((DyckWord.mem_peakFinset p _).mp a.property) h2).1.ne',
     card_attach]
 private theorem card_peakVFinset (p : DyckWord) {n : ℕ} (hp : p.semilength = n) :
     #(peakVFinset p hp) = #p.peakFinset := by
   rw [peakVFinset, card_image_of_injective _ fun a b h ↦ Subtype.ext <|
-    (lt_trichotomy a.1 b.1).elim
+    (lt_trichotomy a.val b.val).elim
       (fun h1 ↦ absurd (congrArg Fin.val h) (peak_counts_lt hp
-        ((DyckWord.mem_peakFinset p _).mp a.2) ((DyckWord.mem_peakFinset p _).mp b.2) h1).2.ne')
+        ((DyckWord.mem_peakFinset p _).mp a.property)
+            ((DyckWord.mem_peakFinset p _).mp b.property) h1).2.ne')
       fun h1 ↦ h1.elim id fun h2 ↦ absurd (congrArg Fin.val h) (peak_counts_lt hp
-        ((DyckWord.mem_peakFinset p _).mp b.2) ((DyckWord.mem_peakFinset p _).mp a.2) h2).2.ne,
+        ((DyckWord.mem_peakFinset p _).mp b.property)
+            ((DyckWord.mem_peakFinset p _).mp a.property) h2).2.ne,
     card_attach]
 private def antiBijection {n : ℕ} (S V : Finset (Fin n)) (hSV : #S = #V) : S ≃ V :=
   ((S.orderIsoOfFin rfl).symm.toEquiv.trans Fin.revPerm).trans
@@ -1181,9 +1185,9 @@ private theorem card_filter_gt_antiBijection {n : ℕ} (A B : Finset (Fin n)) (h
   refine card_nbij' (fun y ↦ if hy : y ∈ B then (e.symm ⟨y, hy⟩ : Fin n) else x)
     (fun a ↦ if ha : a ∈ A then (e ⟨a, ha⟩ : Fin n) else (e x : Fin n)) ?_ ?_ ?_ ?_
   · intro y hy; rw [mem_coe, mem_filter] at hy ⊢; simp only [hy.1, ↓reduceDIte]
-    exact ⟨(e.symm ⟨y, hy.1⟩).2, hanti.lt_iff_gt.mp (by simpa using hy.2)⟩
+    exact ⟨(e.symm ⟨y, hy.1⟩).property, hanti.lt_iff_gt.mp (by simpa using hy.2)⟩
   · intro a ha; rw [mem_coe, mem_filter] at ha ⊢; simp only [ha.1, ↓reduceDIte]
-    exact ⟨(e ⟨a, ha.1⟩).2, hanti ha.2⟩
+    exact ⟨(e ⟨a, ha.1⟩).property, hanti ha.2⟩
   · intro y hy; rw [mem_coe, mem_filter] at hy; simp [hy.1]
   · intro a ha; rw [mem_coe, mem_filter] at ha; simp [ha.1]
 private theorem card_filter_add_compl {n : ℕ} (A : Finset (Fin n)) (p : Fin n → Prop)
@@ -1196,8 +1200,8 @@ private theorem card_filter_add_compl {n : ℕ} (A : Finset (Fin n)) (p : Fin n 
 under the inverse of Krattenthaler's bijection. -/
 def ofKrattenthalerDyckWord {n : ℕ} (p : {p : DyckWord // p.semilength = n}) :
     {w : Equiv.Perm (Fin n) // w.Avoids123} :=
-  ⟨permOfTwoFinsets (peakDFinset p.1 p.2) (peakVFinset p.1 p.2)
-      ((card_peakDFinset p.1 p.2).trans (card_peakVFinset p.1 p.2).symm),
+  ⟨permOfTwoFinsets (peakDFinset p.val p.property) (peakVFinset p.val p.property)
+      ((card_peakDFinset p.val p.property).trans (card_peakVFinset p.val p.property).symm),
     permOfTwoFinsets_avoids123 _ _ _⟩
 
 private theorem valley_ineq_of_adj_peaks (p : DyckWord) {n : ℕ} (hp : p.semilength = n)
@@ -1230,56 +1234,60 @@ private theorem valley_ineq_of_adj_peaks (p : DyckWord) {n : ℕ} (hp : p.semile
   have := p.count_D_le_count_U (Nat.find hexU); omega
 private theorem krattenthalerDyckWord_ofKrattenthalerDyckWord {n : ℕ}
     (p : {p : DyckWord // p.semilength = n}) :
-    krattenthalerDyckWord (ofKrattenthalerDyckWord p).1 = p := by
+    krattenthalerDyckWord (ofKrattenthalerDyckWord p).val = p := by
   ext1; by_cases h0 : n = 0
   · subst h0; exact DyckWord.ext <| (List.length_eq_zero_iff.mp (by
       rw [← DyckWord.two_mul_semilength_eq_length,
-        (krattenthalerDyckWord (ofKrattenthalerDyckWord p).1).2])).trans
-      (List.length_eq_zero_iff.mp (by rw [← DyckWord.two_mul_semilength_eq_length, p.2])).symm
+        (krattenthalerDyckWord (ofKrattenthalerDyckWord p).val).property])).trans
+      (List.length_eq_zero_iff.mp
+          (by rw [← DyckWord.two_mul_semilength_eq_length, p.property])).symm
   have hpos : 0 < n := Nat.pos_of_ne_zero h0
-  have hlen : p.1.toList.length = 2 * n := by rw [← p.1.two_mul_semilength_eq_length, p.2]
-  have hne_p : p.1.toList ≠ [] := by rw [← List.length_pos_iff, hlen]; omega
-  have hhd_p : p.1.toList[0]? = some U := by
-    rw [List.getElem?_eq_getElem (by omega), ← List.head_eq_getElem_zero hne_p, p.1.head_eq_U hne_p]
-  have hlt_p : p.1.toList[2 * n - 1]? = some D := by
+  have hlen : p.val.toList.length = 2 * n := by
+      rw [← p.val.two_mul_semilength_eq_length, p.property]
+  have hne_p : p.val.toList ≠ [] := by rw [← List.length_pos_iff, hlen]; omega
+  have hhd_p : p.val.toList[0]? = some U := by
+    rw [List.getElem?_eq_getElem
+        (by omega), ← List.head_eq_getElem_zero hne_p, p.val.head_eq_U hne_p]
+  have hlt_p : p.val.toList[2 * n - 1]? = some D := by
     rw [List.getElem?_eq_getElem (by omega)]
-    simp only [show 2 * n - 1 = p.1.toList.length - 1 by omega, ← List.getLast_eq_getElem hne_p,
-      p.1.getLast_eq_D hne_p]
-  set S := peakDFinset p.1 p.2; set V := peakVFinset p.1 p.2
-  have hcardD : #S = #p.1.peakFinset := card_peakDFinset p.1 p.2
-  have hcardV : #V = #p.1.peakFinset := card_peakVFinset p.1 p.2
+    simp only [show 2 * n - 1 = p.val.toList.length - 1 by omega, ← List.getLast_eq_getElem hne_p,
+      p.val.getLast_eq_D hne_p]
+  set S := peakDFinset p.val p.property; set V := peakVFinset p.val p.property
+  have hcardD : #S = #p.val.peakFinset := card_peakDFinset p.val p.property
+  have hcardV : #V = #p.val.peakFinset := card_peakVFinset p.val p.property
   have hSV : #S = #V := hcardD.trans hcardV.symm
   set w := permOfTwoFinsets S V hSV
   have hw_avoids : w.Avoids123 := permOfTwoFinsets_avoids123 S V hSV
-  let kp : Fin #p.1.peakFinset ↪o ℕ := p.1.peakFinset.orderEmbOfFin rfl
-  let eS : Fin #p.1.peakFinset ≃o S := S.orderIsoOfFin hcardD
-  have hkp_pk : ∀ r, p.1.IsPeak (kp r) := fun r ↦
-    (DyckWord.mem_peakFinset p.1 _).mp (Finset.orderEmbOfFin_mem p.1.peakFinset rfl r)
-  have hkp_idx : ∀ k, p.1.IsPeak k → ∃ rk, kp rk = k := fun k hk ↦
-    ⟨(p.1.peakFinset.orderIsoOfFin rfl).symm ⟨k, (DyckWord.mem_peakFinset p.1 _).mpr hk⟩,
+  let kp : Fin #p.val.peakFinset ↪o ℕ := p.val.peakFinset.orderEmbOfFin rfl
+  let eS : Fin #p.val.peakFinset ≃o S := S.orderIsoOfFin hcardD
+  have hkp_pk : ∀ r, p.val.IsPeak (kp r) := fun r ↦
+    (DyckWord.mem_peakFinset p.val _).mp (Finset.orderEmbOfFin_mem p.val.peakFinset rfl r)
+  have hkp_idx : ∀ k, p.val.IsPeak k → ∃ rk, kp rk = k := fun k hk ↦
+    ⟨(p.val.peakFinset.orderIsoOfFin rfl).symm ⟨k, (DyckWord.mem_peakFinset p.val _).mpr hk⟩,
       by simp [kp, ← Finset.coe_orderIsoOfFin_apply]⟩
-  let fD : Fin #p.1.peakFinset → Fin n := fun r ↦
-    ⟨(p.1.toList.take (kp r + 1)).count D, count_D_take_lt_of_isPeak p.2 (hkp_pk r)⟩
-  let fV : Fin #p.1.peakFinset → Fin n := fun r ↦
-    ⟨n - (p.1.toList.take (kp r.rev + 1)).count U, sub_count_U_take_lt_of_isPeak p.2 (hkp_pk r.rev)⟩
+  let fD : Fin #p.val.peakFinset → Fin n := fun r ↦
+    ⟨(p.val.toList.take (kp r + 1)).count D, count_D_take_lt_of_isPeak p.property (hkp_pk r)⟩
+  let fV : Fin #p.val.peakFinset → Fin n := fun r ↦
+    ⟨n - (p.val.toList.take (kp r.rev +
+        1)).count U, sub_count_U_take_lt_of_isPeak p.property (hkp_pk r.rev)⟩
   have hfD_eq : ⇑(S.orderEmbOfFin hcardD) = fD := (Finset.orderEmbOfFin_unique hcardD
     (fun r ↦ mem_image.mpr ⟨⟨kp r, Finset.orderEmbOfFin_mem _ rfl r⟩, mem_attach _ _, rfl⟩)
     (fun a b hab ↦ Fin.lt_def.mpr
-      (peak_counts_lt p.2 (hkp_pk a) (hkp_pk b) (kp.strictMono hab)).1)).symm
+      (peak_counts_lt p.property (hkp_pk a) (hkp_pk b) (kp.strictMono hab)).1)).symm
   have hfV_eq : ⇑(V.orderEmbOfFin hcardV) = fV := (Finset.orderEmbOfFin_unique hcardV
     (fun r ↦ mem_image.mpr ⟨⟨kp r.rev, Finset.orderEmbOfFin_mem _ rfl r.rev⟩, mem_attach _ _, rfl⟩)
-    (fun a b hab ↦ Fin.lt_def.mpr (peak_counts_lt p.2 (hkp_pk b.rev) (hkp_pk a.rev)
+    (fun a b hab ↦ Fin.lt_def.mpr (peak_counts_lt p.property (hkp_pk b.rev) (hkp_pk a.rev)
       (kp.strictMono (Fin.rev_lt_rev.mpr hab))).2)).symm
   have hcast : ∀ {A : Finset (Fin n)} {m : ℕ} (hm : #A = m) (i : Fin m),
       (A.orderIsoOfFin rfl (Fin.cast hm.symm i) : Fin n) = A.orderEmbOfFin hm i := by
     rintro A _ rfl i; exact Finset.coe_orderIsoOfFin_apply A rfl i
-  have hDV_r : ∀ r : Fin #p.1.peakFinset,
-      ((eS r : Fin n) : ℕ) = (p.1.toList.take (kp r + 1)).count D ∧
-      (w (eS r : Fin n) : ℕ) = n - (p.1.toList.take (kp r + 1)).count U := fun r ↦ by
+  have hDV_r : ∀ r : Fin #p.val.peakFinset,
+      ((eS r : Fin n) : ℕ) = (p.val.toList.take (kp r + 1)).count D ∧
+      (w (eS r : Fin n) : ℕ) = n - (p.val.toList.take (kp r + 1)).count U := fun r ↦ by
     have hD : (eS r : Fin n) = fD r := by
       rw [← congrFun hfD_eq r]; exact Finset.coe_orderIsoOfFin_apply S hcardD r
     have hV : w (eS r : Fin n) = fV r.rev := by
-      rw [permOfTwoFinsets_mem S V hSV (eS r).2]
+      rw [permOfTwoFinsets_mem S V hSV (eS r).property]
       have hcastS : (S.orderIsoOfFin rfl).symm (eS r) = Fin.cast hcardD.symm r :=
         (S.orderIsoOfFin rfl).injective (Subtype.ext <| by
           rw [OrderIso.apply_symm_apply, hcast hcardD r]
@@ -1290,28 +1298,29 @@ private theorem krattenthalerDyckWord_ofKrattenthalerDyckWord {n : ℕ}
         _
       rw [hcastS, hrev, hcast hcardV r.rev, hfV_eq]
     exact ⟨congrArg Fin.val hD, by simpa [fV, Fin.rev_rev] using congrArg Fin.val hV⟩
-  have hU_le : ∀ r : Fin #p.1.peakFinset, (p.1.toList.take (kp r + 1)).count U ≤ n := fun r ↦ by
-    have h := DyckWord.count_take_mono U p.1.toList (a := kp r + 1) (b := p.1.toList.length)
+  have hU_le : ∀ r : Fin #p.val.peakFinset, (p.val.toList.take (kp r + 1)).count U ≤ n := fun r ↦ by
+    have h := DyckWord.count_take_mono U p.val.toList (a := kp r + 1) (b := p.val.toList.length)
       (by have := (hkp_pk r).add_one_lt_length; omega)
-    rw [List.take_length] at h; change _ ≤ p.1.semilength at h; omega
+    rw [List.take_length] at h; change _ ≤ p.val.semilength at h; omega
   have h0S : ⟨0, hpos⟩ ∈ S := by
     classical
-    have hexD : ∃ t, t < p.1.toList.length ∧ p.1.toList[t]? = some D := ⟨2 * n - 1, by omega, hlt_p⟩
+    have hexD : ∃ t, t < p.val.toList.length ∧ p.val.toList[t]? = some D :=
+        ⟨2 * n - 1, by omega, hlt_p⟩
     have ht := Nat.find_spec hexD
     have ht0 : 0 < Nat.find hexD := Nat.pos_of_ne_zero fun e ↦ by
       have h2 := ht.2; rw [e, hhd_p] at h2; cases h2
-    have hallU : ∀ r (hr : r < p.1.toList.length), 0 ≤ r → r < Nat.find hexD →
-        p.1.toList[r]'hr = U := fun r hr _ hrt ↦ (DyckStep.dichotomy _).resolve_right fun hD ↦
+    have hallU : ∀ r (hr : r < p.val.toList.length), 0 ≤ r → r < Nat.find hexD →
+        p.val.toList[r]'hr = U := fun r hr _ hrt ↦ (DyckStep.dichotomy _).resolve_right fun hD ↦
       Nat.find_min hexD hrt ⟨hr, by rw [List.getElem?_eq_getElem hr, hD]⟩
-    have hpk : p.1.IsPeak (Nat.find hexD - 1) :=
+    have hpk : p.val.IsPeak (Nat.find hexD - 1) :=
       ⟨by rw [List.getElem?_eq_getElem (by omega), hallU _ (by omega) (Nat.zero_le _) (by omega)],
         by rw [show Nat.find hexD - 1 + 1 = Nat.find hexD by omega]; exact ht.2⟩
-    have hU := DyckWord.count_U_take_eq_of_forall_eq p.1.toList U (a := 0) (b := Nat.find hexD)
+    have hU := DyckWord.count_U_take_eq_of_forall_eq p.val.toList U (a := 0) (b := Nat.find hexD)
       (Nat.zero_le _) (by omega) hallU
-    have hsum := List.count_U_add_count_D (p.1.toList.take (Nat.find hexD))
+    have hsum := List.count_U_add_count_D (p.val.toList.take (Nat.find hexD))
     rw [List.length_take, min_eq_left (by omega)] at hsum; simp at hU
-    exact mem_image.mpr ⟨⟨Nat.find hexD - 1, (DyckWord.mem_peakFinset p.1 _).mpr hpk⟩,
-      mem_attach _ _, Fin.ext (by change (p.1.toList.take (Nat.find hexD - 1 + 1)).count D = 0
+    exact mem_image.mpr ⟨⟨Nat.find hexD - 1, (DyckWord.mem_peakFinset p.val _).mpr hpk⟩,
+      mem_attach _ _, Fin.ext (by change (p.val.toList.take (Nat.find hexD - 1 + 1)).count D = 0
                                   rw [show Nat.find hexD - 1 + 1 = Nat.find hexD by omega]; omega)⟩
   have hnot_lr : ∀ j : Fin n, j ∉ S → ∃ i ∈ S, i < j ∧ w i < w j := fun j hj ↦ by
     have hne_lt : (S.filter (· < j)).Nonempty := ⟨⟨0, hpos⟩, mem_filter.mpr ⟨h0S,
@@ -1337,39 +1346,41 @@ private theorem krattenthalerDyckWord_ofKrattenthalerDyckWord {n : ℕ}
     rw [show Finset.univ.filter (w i < ·) = Ioi (w i) by ext; simp, Fin.card_Ioi,
       hcardV_wi] at hsumV
     let r := eS.symm ⟨i, hiS⟩; have hi_eq : (eS r : Fin n) = i := by simp [r]
-    have hwi_val : (w i : ℕ) = n - (p.1.toList.take (kp r + 1)).count U := hi_eq ▸ (hDV_r r).2
+    have hwi_val : (w i : ℕ) = n - (p.val.toList.take (kp r + 1)).count U := hi_eq ▸ (hDV_r r).2
     have hjwi : (j : ℕ) + (w i : ℕ) < n := by
-      by_cases hnext : r.val + 1 < #p.1.peakFinset
-      · let r' : Fin #p.1.peakFinset := ⟨r.val + 1, hnext⟩
+      by_cases hnext : r.val + 1 < #p.val.peakFinset
+      · let r' : Fin #p.val.peakFinset := ⟨r.val + 1, hnext⟩
         have hj_lt : j < (eS r' : Fin n) := by
           by_contra! hge; rcases eq_or_lt_of_le hge with e | hlt
-          · exact hj (e ▸ (eS r').2)
+          · exact hj (e ▸ (eS r').property)
           · have hle : (eS r' : Fin n) ≤ i := Finset.le_max' (S.filter (· < j)) (eS r' : Fin n)
-              (mem_filter.mpr ⟨(eS r').2, hlt⟩)
+              (mem_filter.mpr ⟨(eS r').property, hlt⟩)
             rw [← hi_eq] at hle; have := Fin.le_def.mp (eS.strictMono.le_iff_le.mp hle)
             simp only [r'] at this; omega
-        have hadj : ∀ k, kp r < k → k < kp r' → ¬ p.1.IsPeak k := fun k h1 h2 hk ↦ by
+        have hadj : ∀ k, kp r < k → k < kp r' → ¬ p.val.IsPeak k := fun k h1 h2 hk ↦ by
           obtain ⟨rk, hrk⟩ := hkp_idx k hk
           have h1' := Fin.lt_def.mp (kp.strictMono.lt_iff_lt.mp (hrk.symm ▸ h1))
           have h2' := Fin.lt_def.mp (kp.strictMono.lt_iff_lt.mp (hrk.symm ▸ h2))
           simp [r'] at h1' h2'; omega
-        have hval := valley_ineq_of_adj_peaks p.1 p.2 (hkp_pk r')
+        have hval := valley_ineq_of_adj_peaks p.val p.property (hkp_pk r')
           (kp.strictMono (Fin.lt_def.mpr (by simp [r']))) hadj
         have := (hDV_r r').1; have := Fin.lt_def.mp hj_lt; have := hU_le r; omega
-      · have hallD : ∀ t (ht : t < p.1.toList.length), kp r + 1 ≤ t → t < 2 * n →
-            p.1.toList[t]'ht = D := fun t ht h1 h2 ↦ (DyckStep.dichotomy _).resolve_left fun hU ↦ by
+      · have hallD : ∀ t (ht : t < p.val.toList.length), kp r + 1 ≤ t → t < 2 * n →
+            p.val.toList[t]'ht = D :=
+                fun t ht h1 h2 ↦ (DyckStep.dichotomy _).resolve_left fun hU ↦ by
           have htlt : t < 2 * n - 1 := by
             by_contra! hge; have e : t = 2 * n - 1 := by omega
             rw [← e, List.getElem?_eq_getElem ht, hU] at hlt_p; cases hlt_p
-          obtain ⟨k, _, _, hpk⟩ := DyckWord.exists_peak_between p.1 htlt (by omega)
+          obtain ⟨k, _, _, hpk⟩ := DyckWord.exists_peak_between p.val htlt (by omega)
             (by rw [List.getElem?_eq_getElem ht, hU]) hlt_p
           obtain ⟨rk, hrk⟩ := hkp_idx k hpk
           have := Fin.lt_def.mp (kp.strictMono.lt_iff_lt.mp (show kp r < kp rk by omega))
           have := rk.isLt; omega
-        have hU := DyckWord.count_U_take_eq_of_forall_eq p.1.toList D (a := kp r + 1) (b := 2 * n)
+        have hU := DyckWord.count_U_take_eq_of_forall_eq p.val.toList D (a := kp r + 1) (b := 2 * n)
           (by have := (hkp_pk r).add_one_lt_length; omega) (by omega) hallD
         simp only [reduceCtorEq, ↓reduceIte, add_zero] at hU
-        rw [← hlen, List.take_length] at hU; change p.1.semilength = _ at hU; have := j.isLt; omega
+        rw [← hlen, List.take_length] at hU; change p.val.semilength = _ at hU; have :=
+            j.isLt; omega
     refine ⟨i, hiS, hij, ?_⟩; by_contra! hge
     have hle_c := card_le_card (s := Vᶜ.filter (w i < ·)) (t := Vᶜ.filter (w j < ·))
       fun x hx ↦ mem_filter.mpr ⟨(mem_filter.mp hx).1, hge.trans_lt (mem_filter.mp hx).2⟩
@@ -1383,36 +1394,37 @@ private theorem krattenthalerDyckWord_ofKrattenthalerDyckWord {n : ℕ}
     let r := eS.symm ⟨j, hjS⟩; obtain ⟨h1, h2⟩ := hDV_r r
     rw [show (eS r : Fin n) = j by simp [r]] at h1 h2
     have hpos_h := (hkp_pk r).height_pos; rw [DyckWord.height_def] at hpos_h; have := hU_le r; omega
-  have hpeak_match : ∀ r : Fin #p.1.peakFinset,
+  have hpeak_match : ∀ r : Fin #p.val.peakFinset,
       (n - 1 - (w (eS r : Fin n) : ℕ)) + (eS r : Fin n).val = kp r ∧
-      (krattenthalerDyckWord w).1.height (kp r + 1) = p.1.height (kp r + 1) := fun r ↦ by
+      (krattenthalerDyckWord w).val.height (kp r + 1) = p.val.height (kp r + 1) := fun r ↦ by
     obtain ⟨hD_r, hV_r⟩ := hDV_r r
-    have hsum := List.count_U_add_count_D (p.1.toList.take (kp r + 1))
+    have hsum := List.count_U_add_count_D (p.val.toList.take (kp r + 1))
     rw [List.length_take, min_eq_left (by have := (hkp_pk r).add_one_lt_length; omega)] at hsum
     have hUpos := (hkp_pk r).height_pos; rw [DyckWord.height_def] at hUpos; have := hU_le r
     have hkeq : (n - 1 - (w (eS r : Fin n) : ℕ)) + (eS r : Fin n).val = kp r := by omega
-    have hj_lr : w.IsLRMin (eS r : Fin n) := (mem_lrMinFinset w _).mp (hlr_eq.symm ▸ (eS r).2)
+    have hj_lr : w.IsLRMin (eS r : Fin n) :=
+        (mem_lrMinFinset w _).mp (hlr_eq.symm ▸ (eS r).property)
     exact ⟨hkeq, by conv_lhs => rw [← hkeq]
                     rw [height_krattenthalerDyckWord_peak w hj_lr, DyckWord.height_def]; omega⟩
-  have hsemi : (krattenthalerDyckWord w).1.semilength = p.1.semilength :=
-    (krattenthalerDyckWord w).2.trans p.2.symm
+  have hsemi : (krattenthalerDyckWord w).val.semilength = p.val.semilength :=
+    (krattenthalerDyckWord w).property.trans p.property.symm
   refine DyckWord.heightLe_antisymm
     ((DyckWord.heightLe_iff_forall_isPeak hsemi).mpr fun k hk ↦ ?_)
     ((DyckWord.heightLe_iff_forall_isPeak hsemi.symm).mpr fun k hk ↦ ?_)
   · obtain ⟨j, hj, rfl⟩ := (mem_peakFinset_krattenthalerDyckWord_iff w k).mp hk
     let r := eS.symm ⟨j, hlr_eq ▸ hj⟩; obtain ⟨hk_eq, hh_eq⟩ := hpeak_match r
     rw [show (eS r : Fin n) = j by simp [r]] at hk_eq; rw [hk_eq, hh_eq]
-  · obtain ⟨rk, hrk⟩ := hkp_idx k ((DyckWord.mem_peakFinset p.1 k).mp hk)
+  · obtain ⟨rk, hrk⟩ := hkp_idx k ((DyckWord.mem_peakFinset p.val k).mp hk)
     exact (hrk ▸ (hpeak_match rk).2).ge
 /-- Injectivity of `krattenthalerDyckWord` on `123`-avoiding permutations. -/
 theorem Avoids123.eq_of_krattenthalerDyckWord_eq {n : ℕ} {w₁ w₂ : Equiv.Perm (Fin n)}
     (hw₁ : w₁.Avoids123) (hw₂ : w₂.Avoids123)
-    (hD : (krattenthalerDyckWord w₁).1 = (krattenthalerDyckWord w₂).1) : w₁ = w₂ := by
+    (hD : (krattenthalerDyckWord w₁).val = (krattenthalerDyckWord w₂).val) : w₁ = w₂ := by
   have hmem : ∀ {u₁ u₂ : Equiv.Perm (Fin n)},
-      (krattenthalerDyckWord u₁).1 = (krattenthalerDyckWord u₂).1 →
+      (krattenthalerDyckWord u₁).val = (krattenthalerDyckWord u₂).val →
       ∀ j ∈ lrMinFinset u₁, j ∈ lrMinFinset u₂ ∧ u₁ j = u₂ j := by
     intro u₁ u₂ heq j hj; have hj1 : u₁.IsLRMin j := (mem_lrMinFinset u₁ j).mp hj
-    have hpk : (n - 1 - (u₁ j : ℕ)) + (j : ℕ) ∈ (krattenthalerDyckWord u₂).1.peakFinset :=
+    have hpk : (n - 1 - (u₁ j : ℕ)) + (j : ℕ) ∈ (krattenthalerDyckWord u₂).val.peakFinset :=
       heq ▸ (mem_peakFinset_krattenthalerDyckWord_iff u₁ _).mpr ⟨j, hj, rfl⟩
     obtain ⟨j₂, hj₂, hkeq⟩ := (mem_peakFinset_krattenthalerDyckWord_iff u₂ _).mp hpk
     have hh1 := height_add_apply_add_eq_krattenthalerDyckWord u₁ hj1
@@ -1427,15 +1439,16 @@ theorem Avoids123.eq_of_krattenthalerDyckWord_eq {n : ℕ} {w₁ w₂ : Equiv.Pe
 semilength `n`. -/
 def krattenthalerDyckWordEquiv (n : ℕ) :
     {w : Equiv.Perm (Fin n) // w.Avoids123} ≃ {p : DyckWord // p.semilength = n} where
-  toFun w := krattenthalerDyckWord w.1
+  toFun w := krattenthalerDyckWord w.val
   invFun p := ofKrattenthalerDyckWord p
   left_inv w := Subtype.ext <|
-    (ofKrattenthalerDyckWord (krattenthalerDyckWord w.1)).2.eq_of_krattenthalerDyckWord_eq w.2
+    (ofKrattenthalerDyckWord
+        (krattenthalerDyckWord w.val)).property.eq_of_krattenthalerDyckWord_eq w.property
       (congrArg Subtype.val (krattenthalerDyckWord_ofKrattenthalerDyckWord _))
   right_inv p := krattenthalerDyckWord_ofKrattenthalerDyckWord p
 @[simp, grind =] theorem krattenthalerDyckWordEquiv_apply (n : ℕ)
     (w : {w : Equiv.Perm (Fin n) // w.Avoids123}) :
-    krattenthalerDyckWordEquiv n w = krattenthalerDyckWord w.1 := (rfl)
+    krattenthalerDyckWordEquiv n w = krattenthalerDyckWord w.val := (rfl)
 @[simp, grind =] theorem krattenthalerDyckWordEquiv_symm_apply (n : ℕ)
     (p : {p : DyckWord // p.semilength = n}) :
     (krattenthalerDyckWordEquiv n).symm p = ofKrattenthalerDyckWord p := (rfl)
@@ -1450,7 +1463,7 @@ theorem card_avoids123_eq_catalan (n : ℕ) :
 theorem krattenthalerDyckWord_example_seven :
     ∃ w : Equiv.Perm (Fin 7), w.Avoids123 ∧
       (∀ i : Fin 7, w i = ![5, 3, 6, 4, 2, 0, 1] i) ∧
-      (krattenthalerDyckWord w).1.toList = [U, U, D, U, U, D, D, D, U, D, U, U, D, D] := by
+      (krattenthalerDyckWord w).val.toList = [U, U, D, U, U, D, D, D, U, D, U, U, D, D] := by
   let w : Equiv.Perm (Fin 7) :=
     { toFun := ![5, 3, 6, 4, 2, 0, 1], invFun := ![5, 6, 4, 1, 3, 0, 2]
       left_inv := by decide, right_inv := by decide }

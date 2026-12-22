@@ -805,7 +805,7 @@ theorem asymZeroMeanWitness_oscillation_sum :
       (sSup (Set.range asymZeroMeanWitnessTwo) - sInf (Set.range asymZeroMeanWitnessTwo)) = 6 := by
   have hr₁ := range_fin3_pair asymZeroMeanWitnessOne (-1) 2 (by rfl) (by rfl) (by rfl)
   have hr₂ := range_fin3_pair asymZeroMeanWitnessTwo 1 (-2) (by rfl) (by rfl) (by rfl)
-  rw [hr₁, hr₂, csSup_pair, csInf_pair, csSup_pair, csInf_pair]; norm_num
+  rw [hr₁, hr₂, sSup_pair, sInf_pair, sSup_pair, sInf_pair]; norm_num
 
 /-- Sup-norm decoupling fails for centered functions: `2 + 2 = 4 > 3`. -/
 theorem asymZeroMeanWitness_sup_norm_sum_gt :
@@ -818,7 +818,7 @@ theorem asymZeroMeanWitness_sup_norm_sum_gt :
   have ha₂ := range_fin3_pair (fun i ↦ |asymZeroMeanWitnessTwo i|) 1 2
     (by simp [asymZeroMeanWitnessTwo_def]) (by simp [asymZeroMeanWitnessTwo_def])
     (by simp [asymZeroMeanWitnessTwo_def])
-  rw [ha₁, ha₂, csSup_pair]; norm_num
+  rw [ha₁, ha₂, sSup_pair]; norm_num
 
 end Witnesses
 

@@ -29,6 +29,11 @@ theorems for shortest descending collider walks along a minimum-score active tra
   `Digraph.trailScore_def`, `Digraph.exists_min_trailScore`
 - `Digraph.IsAcyclic.minTrail_dirWalk_inter_eq_start`,
   `Digraph.IsAcyclic.minTrail_dirWalk_disjoint_of_lt`
+
+## References
+
+* Batya Kenig, *Approximate Implication for Probabilistic Graphical Models*, arXiv:2310.13942
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -370,26 +375,26 @@ private lemma isPath_append_of_disjoint {G : SimpleGraph V} {a γ b : V}
       p.getVert i = q.getVert (j - p.length) → i = j := by
     intro i j hip hjp hjlen heq
     have hγ := hdisj _ (p.getVert_mem_support i) (heq ▸ q.getVert_mem_support (j - p.length))
-    have hi : i = p.length := hp.getVert_injOn (by rw [Set.mem_ofPred_eq]; exact hip)
-      (by rw [Set.mem_ofPred_eq]) (hγ.trans p.getVert_length.symm)
-    have hj : j - p.length = 0 := hq.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-      (by rw [Set.mem_ofPred_eq]; exact Nat.zero_le _)
+    have hi : i = p.length := hp.getVert_injOn (by rw [Set.mem_Iic]; exact hip)
+      (Set.mem_Iic.mpr le_rfl) (hγ.trans p.getVert_length.symm)
+    have hj : j - p.length = 0 := hq.getVert_injOn (by rw [Set.mem_Iic]; omega)
+      (by rw [Set.mem_Iic]; exact Nat.zero_le _)
       ((heq.symm.trans hγ).trans q.getVert_zero.symm)
     omega
   rw [← SimpleGraph.Walk.IsPath.getVert_injOn_iff]; intro i hi j hj heq
-  rw [Set.mem_ofPred_eq, SimpleGraph.Walk.length_append] at hi hj
+  rw [Set.mem_Iic, SimpleGraph.Walk.length_append] at hi hj
   rcases le_or_gt i p.length with hip | hip <;> rcases le_or_gt j p.length with hjp | hjp
   · rw [Digraph.getVert_append_of_le p q hip, Digraph.getVert_append_of_le p q hjp] at heq
-    exact hp.getVert_injOn (by rw [Set.mem_ofPred_eq]; exact hip)
-      (by rw [Set.mem_ofPred_eq]; exact hjp) heq
+    exact hp.getVert_injOn (by rw [Set.mem_Iic]; exact hip)
+      (by rw [Set.mem_Iic]; exact hjp) heq
   · rw [Digraph.getVert_append_of_le p q hip, Digraph.getVert_append_of_ge p q (by omega)] at heq
     exact hmid hip hjp hj heq
   · rw [Digraph.getVert_append_of_ge p q (by omega), Digraph.getVert_append_of_le p q hjp] at heq
     exact (hmid hjp hip hi heq.symm).symm
   · rw [Digraph.getVert_append_of_ge p q (by omega),
       Digraph.getVert_append_of_ge p q (by omega)] at heq
-    have hij := hq.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-      (by rw [Set.mem_ofPred_eq]; omega) heq
+    have hij := hq.getVert_injOn (by rw [Set.mem_Iic]; omega)
+      (by rw [Set.mem_Iic]; omega) heq
     omega
 
 private lemma isActiveTrail_reverse {D : Digraph V} {C : Set V} {a b : V}
@@ -548,8 +553,8 @@ private lemma dirWalk_vee_contradiction [Fintype V] {D : Digraph V}
     obtain ⟨m, hm_eq, hm_le⟩ := SimpleGraph.Walk.mem_support_iff_exists_getVert.mp hu2
     rw [SimpleGraph.Walk.drop_length] at hm_le; rw [SimpleGraph.Walk.drop_getVert] at hm_eq
     rcases Nat.eq_zero_or_pos s with rfl | hs0
-    · have := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; exact hu_le)
-        (by rw [Set.mem_ofPred_eq]; omega) ((W.getVert_zero.symm.trans hs_eq).trans hm_eq.symm)
+    · have := hP.2.getVert_injOn (by rw [Set.mem_Iic]; exact hu_le)
+        (by rw [Set.mem_Iic]; omega) ((W.getVert_zero.symm.trans hs_eq).trans hm_eq.symm)
       omega
     · rcases lt_or_eq_of_le hs_le with hslt | rfl
       · exact (hW_disj s hs0 hslt (hs_eq ▸ hm_eq ▸ P.getVert_mem_support (v_idx + m))).elim
@@ -566,15 +571,15 @@ private lemma dirWalk_vee_contradiction [Fintype V] {D : Digraph V}
       · exact hs_eq.symm.trans W.getVert_zero
       · rcases lt_or_eq_of_le hs_le with hslt | rfl
         · exact (hW_disj s hs0 hslt (hs_eq ▸ hm_eq ▸ P.getVert_mem_support m)).elim
-        · have := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-            (by rw [Set.mem_ofPred_eq]; exact hv_le)
+        · have := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+            (by rw [Set.mem_Iic]; exact hv_le)
             ((hm_eq.trans hs_eq.symm).trans W.getVert_length)
           omega
     · obtain ⟨r, hr_eq, hr_le⟩ := SimpleGraph.Walk.mem_support_iff_exists_getVert.mp
         (List.mem_of_mem_tail huD)
       rw [SimpleGraph.Walk.drop_length] at hr_le; rw [SimpleGraph.Walk.drop_getVert] at hr_eq
-      have := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; omega) (hm_eq.trans hr_eq.symm)
+      have := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+        (by rw [Set.mem_Iic]; omega) (hm_eq.trans hr_eq.symm)
       omega
   have hW_int : ∀ s, s + 1 < W.length →
       (D.Adj (W.getVert s) (W.getVert (s + 1)) ∧ D.Adj (W.getVert (s + 2)) (W.getVert (s + 1)) →
@@ -791,8 +796,8 @@ theorem IsAcyclic.minTrail_dirWalk_inter_eq_start [Fintype V] {D : Digraph V}
   classical
   suffices ht0 : t = 0 by
     subst ht0
-    exact ⟨rfl, hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; exact hj_le)
-      (by rw [Set.mem_ofPred_eq]; exact le_of_lt (mem_colliderIndices_iff.mp hi).2.1)
+    exact ⟨rfl, hP.2.getVert_injOn (by rw [Set.mem_Iic]; exact hj_le)
+      (by rw [Set.mem_Iic]; exact le_of_lt (mem_colliderIndices_iff.mp hi).2.1)
       (hQP.symm.trans Q.getVert_zero)⟩
   by_contra ht_ne
   have hex : ∃ s, 0 < s ∧ s ≤ Q.length ∧ Q.getVert s ∈ P.support :=
@@ -804,8 +809,8 @@ theorem IsAcyclic.minTrail_dirWalk_inter_eq_start [Fintype V] {D : Digraph V}
     Nat.find_min hex hslt ⟨hs0, le_of_lt (lt_of_lt_of_le hslt ht₀_le'), hmem⟩
   obtain ⟨j₀, hPj₀, hj₀_le⟩ := SimpleGraph.Walk.mem_support_iff_exists_getVert.mp ht₀_mem
   have hj₀_ne : j₀ ≠ i := fun heq ↦ by
-    have := (hQ.isPath hD hσ).getVert_injOn (by rw [Set.mem_ofPred_eq]; exact ht₀_le')
-      (by rw [Set.mem_ofPred_eq]; exact Nat.zero_le _)
+    have := (hQ.isPath hD hσ).getVert_injOn (by rw [Set.mem_Iic]; exact ht₀_le')
+      (by rw [Set.mem_Iic]; exact Nat.zero_le _)
       (hPj₀.symm.trans ((congrArg P.getVert heq).trans Q.getVert_zero.symm))
     omega
   have hi_mem := mem_colliderIndices_iff.mp hi
@@ -838,8 +843,8 @@ theorem IsAcyclic.minTrail_dirWalk_inter_eq_start [Fintype V] {D : Digraph V}
         refine ⟨rfl, ?_⟩
         by_contra hne
         rcases Nat.eq_zero_or_pos s₂ with rfl | hs₂0
-        · exact hj₀_ne (hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; exact hj₀_le)
-            (by rw [Set.mem_ofPred_eq]; exact le_of_lt hi_mem.2.1) (heq.trans Q.getVert_zero))
+        · exact hj₀_ne (hP.2.getVert_injOn (by rw [Set.mem_Iic]; exact hj₀_le)
+            (by rw [Set.mem_Iic]; exact le_of_lt hi_mem.2.1) (heq.trans Q.getVert_zero))
         · exact hfirst s₂ hs₂0 (by omega) (heq.symm ▸ P.getVert_mem_support j₀))
       hz_anc (.inl ⟨rfl, by rw [hQt_len]; exact ht₀_pos, hi, hdist_lt⟩)
   · exact dirWalk_vee_contradiction hσ hD ha hb hP hmin hj₀_gt hj₀_le
@@ -853,8 +858,8 @@ theorem IsAcyclic.minTrail_dirWalk_inter_eq_start [Fintype V] {D : Digraph V}
         refine ⟨?_, rfl⟩
         by_contra hne
         rcases Nat.eq_zero_or_pos s₁ with rfl | hs₁0
-        · exact hj₀_ne (hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; exact hj₀_le)
-            (by rw [Set.mem_ofPred_eq]; exact le_of_lt hi_mem.2.1) (heq.symm.trans Q.getVert_zero))
+        · exact hj₀_ne (hP.2.getVert_injOn (by rw [Set.mem_Iic]; exact hj₀_le)
+            (by rw [Set.mem_Iic]; exact le_of_lt hi_mem.2.1) (heq.symm.trans Q.getVert_zero))
         · exact hfirst s₁ hs₁0 (by omega) (heq ▸ P.getVert_mem_support j₀))
       hz_anc (.inr (.inl ⟨by rw [hQt_len]; exact ht₀_pos, rfl, hi, hdist_lt⟩))
 
@@ -937,8 +942,8 @@ theorem IsAcyclic.minTrail_dirWalk_disjoint_of_lt [Fintype V] {D : Digraph V}
       have hs₁_eq : s₁ = t₁' := by
         by_contra hne
         exact hfirst s₁ (by omega) (heq ▸ Q₂.getVert_mem_support s₂)
-      refine ⟨hs₁_eq, (hQ₂.isPath hD hσ).getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; exact ht₂'_le) (heq.symm.trans (hs₁_eq ▸ hQ₂₁'.symm))⟩)
+      refine ⟨hs₁_eq, (hQ₂.isPath hD hσ).getVert_injOn (by rw [Set.mem_Iic]; omega)
+        (by rw [Set.mem_Iic]; exact ht₂'_le) (heq.symm.trans (hs₁_eq ▸ hQ₂₁'.symm))⟩)
     ⟨c₁, hc₁, (hQ₁.drop t₁').reflTransGen⟩
     (.inr (.inr ⟨by simp [Nat.min_eq_left ht₁'_le']; omega, by rw [hR_len]; exact ht₂'_pos,
       hi₁, hi₂, hdist_lt⟩))

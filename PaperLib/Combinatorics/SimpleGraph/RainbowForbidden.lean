@@ -49,6 +49,11 @@ and a proof of the Thomason–Wagner theorem on rainbow $4$-vertex paths under s
   `SimpleGraph.RainbowPreorder.of_isContained_pathGraph_four`,
   `SimpleGraph.TopEdgeLabeling.exists_isRainbowGraphCopy_pathGraph_four_fin_four`,
   `SimpleGraph.TopEdgeLabeling.exists_three_color_isRainbowFree_pathGraph_four`.
+
+## References
+
+* Shun-ichi Maezawa, Akira Saito, *Preorder induced by rainbow forbidden subgraphs*,
+  arXiv:2502.00667 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -101,15 +106,15 @@ lemma IsRainbowLabeling.ne_of_adj {C : G.EdgeLabeling K} (hC : C.IsRainbowLabeli
 /-- Every edge labeling of the edgeless graph `⊥` is rainbow. -/
 @[simp]
 lemma isRainbowLabeling_bot (C : (⊥ : SimpleGraph V).EdgeLabeling K) : C.IsRainbowLabeling :=
-  fun e ↦ False.elim (by simpa using e.2)
+  fun e ↦ False.elim (by simpa using e.property)
 
 private lemma pullback_pullback (C : G.EdgeLabeling K) (g : G' →g G) (f : H →g G') :
     (C.pullback g).pullback f = C.pullback (g.comp f) := by
   funext e
   apply congrArg C
   apply Subtype.ext
-  change Sym2.map g (Sym2.map f e.1) = Sym2.map (g ∘ f) e.1
-  exact Sym2.map_map e.1
+  change Sym2.map g (Sym2.map f e.val) = Sym2.map (g ∘ f) e.val
+  exact Sym2.map_map e.val
 
 /-- Pulling back a rainbow edge labeling along a copy preserves rainbow-ness. -/
 lemma IsRainbowLabeling.pullback {C : G.EdgeLabeling K} (hC : C.IsRainbowLabeling) (f : Copy G' G) :
@@ -133,7 +138,7 @@ lemma IsRainbowLabeling.colorDegree_eq_degree {C : G.EdgeLabeling K} (hC : C.IsR
   classical
   refine le_antisymm (C.colorDegree_le_degree v) ?_
   let f : G.neighborFinset v → K := fun u ↦
-    C.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2)
+    C.get v u.val ((G.mem_neighborFinset v u.val).mp u.property)
   have hf_inj : Function.Injective f := by
     rintro ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩ heq
     have hs := isRainbowLabeling_iff_get.mp hC ((G.mem_neighborFinset v u₁).mp hu₁)
@@ -146,7 +151,7 @@ lemma IsRainbowLabeling.colorDegree_eq_degree {C : G.EdgeLabeling K} (hC : C.IsR
     intro c hc
     rw [Finset.mem_coe, Finset.mem_image] at hc
     obtain ⟨u, _, rfl⟩ := hc
-    exact C.mem_incidentColorSet_of_adj ((G.mem_neighborFinset v u.1).mp u.2)
+    exact C.mem_incidentColorSet_of_adj ((G.mem_neighborFinset v u.val).mp u.property)
   calc G.degree v = (G.neighborFinset v).attach.card := by
         simp [SimpleGraph.card_neighborFinset_eq_degree]
     _ = ((G.neighborFinset v).attach.image f).card :=
@@ -202,7 +207,7 @@ lemma IsRainbowGraphCopy.ne_of_adj {C : G.EdgeLabeling K} {f : Copy H G}
 @[simp]
 lemma isRainbowGraphCopy_of_isEmpty [IsEmpty W] (C : G.EdgeLabeling K) (f : Copy H G) :
     C.IsRainbowGraphCopy f :=
-  fun e ↦ False.elim (IsEmpty.false (Quot.out e.1).1)
+  fun e ↦ False.elim (IsEmpty.false (Quot.out e.val).1)
 
 /-- Any copy of the edgeless graph `⊥` is rainbow. -/
 @[simp]
@@ -325,7 +330,7 @@ theorem IsPath.isRainbowGraphCopy_pathGraphCopy [DecidableEq V] {u v : V} {p : G
     rintro ⟨s, hs⟩
     induction s using Sym2.ind with
     | _ x y =>
-      have hmem : s(x.1, y.1) ∈ p.edges := Walk.adj_toSubgraph_iff_mem_edges.mp hs
+      have hmem : s(x.val, y.val) ∈ p.edges := Walk.adj_toSubgraph_iff_mem_edges.mp hs
       exact Walk.mem_edgeList_iff.mpr hmem
   have hinj_sub : Function.Injective (C ∘ p.toSubgraph.coeCopy.toHom.mapEdgeSet) := by
     intro e₁ e₂ heq
@@ -356,10 +361,10 @@ theorem IsPath.isRainbowGraphCopy_pathGraphCopy [DecidableEq V] {u v : V} {p : G
     funext e
     apply congrArg C
     apply Subtype.ext
-    change Sym2.map (p.toSubgraph.coeCopy.toHom ∘ hp.pathGraphIsoToSubgraph.toHom) e.1 =
-      Sym2.map p.toSubgraph.coeCopy.toHom (Sym2.map hp.pathGraphIsoToSubgraph.toHom e.1)
+    change Sym2.map (p.toSubgraph.coeCopy.toHom ∘ hp.pathGraphIsoToSubgraph.toHom) e.val =
+      Sym2.map p.toSubgraph.coeCopy.toHom (Sym2.map hp.pathGraphIsoToSubgraph.toHom e.val)
     exact (Sym2.map_map (g := p.toSubgraph.coeCopy.toHom)
-      (f := hp.pathGraphIsoToSubgraph.toHom) e.1).symm
+      (f := hp.pathGraphIsoToSubgraph.toHom) e.val).symm
   rw [hcomp]
   exact hinj_sub.comp (Hom.mapEdgeSet.injective hp.pathGraphIsoToSubgraph.toHom
     hp.pathGraphIsoToSubgraph.injective)
@@ -396,7 +401,7 @@ theorem exists_isPath_isRainbow_of_isRainbowGraphCopy_pathGraph {V K : Type*} {G
         intro hmem
         rw [Walk.support_map, List.mem_map] at hmem
         obtain ⟨x, _, hx⟩ := hmem
-        have : x.1 = m + 1 := congrArg Fin.val hx
+        have : x.val = m + 1 := congrArg Fin.val hx
         omega
       refine ⟨q'.concat hadj, ?_, hq'p.concat hnotmem hadj⟩
       rw [Walk.length_concat, Walk.length_map, hlen]
@@ -688,7 +693,7 @@ theorem rainbowPreorder_iff_fin {H₁ : SimpleGraph W₁} {H₂ : SimpleGraph W�
   have hmap_cancel : ∀ e₀ : (⊤ : SimpleGraph V).edgeSet,
       eTop.toHom.mapEdgeSet (eTop.symm.toHom.mapEdgeSet e₀) = e₀ := fun e₀ ↦ by
     apply Subtype.ext
-    change Sym2.map e.symm (Sym2.map e e₀.1) = e₀.1
+    change Sym2.map e.symm (Sym2.map e e₀.val) = e₀.val
     rw [Sym2.map_map]
     simp
   have hcnt : C'.colorCount = C.colorCount := by
@@ -722,7 +727,7 @@ theorem RainbowPreorder.exists_threshold_forall_finite (h : RainbowPreorder H₁
   have hfin : C.usedColors.Finite := C.finite_usedColors
   let eC : hfin.toFinset ≃ Fin C.colorCount :=
     hfin.toFinset.equivFinOfCardEq (Set.ncard_eq_toFinset_card C.usedColors hfin).symm
-  let φ : K → ℕ := fun k ↦ if hk : k ∈ hfin.toFinset then (eC ⟨k, hk⟩).1 else 0
+  let φ : K → ℕ := fun k ↦ if hk : k ∈ hfin.toFinset then (eC ⟨k, hk⟩).val else 0
   have hφ_injOn : Set.InjOn φ C.usedColors := by
     intro k₁ hk₁ k₂ hk₂ heq
     have hk₁' : k₁ ∈ hfin.toFinset := hfin.mem_toFinset.mpr hk₁
@@ -737,7 +742,7 @@ theorem RainbowPreorder.exists_threshold_forall_finite (h : RainbowPreorder H₁
   have hmap_cancel : ∀ e' : (⊤ : SimpleGraph V).edgeSet,
       eTop.toHom.mapEdgeSet (eTop.symm.toHom.mapEdgeSet e') = e' := fun e' ↦ by
     apply Subtype.ext
-    change Sym2.map eV.symm (Sym2.map eV e'.1) = e'.1
+    change Sym2.map eV.symm (Sym2.map eV e'.val) = e'.val
     rw [Sym2.map_map]
     simp
   have hused₁ : C₁.usedColors = φ '' C.usedColors := by
@@ -764,7 +769,7 @@ theorem RainbowPreorder.exists_threshold_forall_finite (h : RainbowPreorder H₁
     have hstep : (gTop.comp f).toHom.mapEdgeSet e =
         eTop.symm.toHom.mapEdgeSet (f.toHom.mapEdgeSet e) := by
       apply Subtype.ext
-      exact (Sym2.map_map (g := eTop.symm.toHom) (f := f.toHom) e.1).symm
+      exact (Sym2.map_map (g := eTop.symm.toHom) (f := f.toHom) e.val).symm
     change φ (C (eTop.toHom.mapEdgeSet ((gTop.comp f).toHom.mapEdgeSet e))) =
       φ (C (f.toHom.mapEdgeSet e))
     rw [hstep, hmap_cancel]
@@ -1005,16 +1010,16 @@ theorem not_isRainbowFree_pathGraph_four_of_exists_four_colors (C : TopEdgeLabel
     (e : Fin 4 → (⊤ : SimpleGraph V).edgeSet) (hinj : Function.Injective (C ∘ e)) :
     ¬ C.IsRainbowFree (pathGraph 4) := by
   classical
-  have hpick : ∀ i : Fin 4, ∃ a b : V, a ≠ b ∧ (e i).1 = s(a, b) := fun i ↦ by
+  have hpick : ∀ i : Fin 4, ∃ a b : V, a ≠ b ∧ (e i).val = s(a, b) := fun i ↦ by
     obtain ⟨s, hs⟩ := e i
     induction s using Sym2.ind with
     | _ a b => exact ⟨a, b, hs, rfl⟩
-  by_cases hdisj : ∃ i j : Fin 4, Disjoint ((e i).1 : Set V) ((e j).1 : Set V)
+  by_cases hdisj : ∃ i j : Fin 4, Disjoint ((e i).val : Set V) ((e j).val : Set V)
   · obtain ⟨i, j, hij⟩ := hdisj
     have hne_ij : i ≠ j := by
       rintro rfl
       obtain ⟨a, b, _, heq⟩ := hpick i
-      have : a ∈ ((e i).1 : Set V) := by rw [heq]; simp
+      have : a ∈ ((e i).val : Set V) := by rw [heq]; simp
       exact Set.disjoint_left.mp hij this this
     have hk_ex : ∃ k : Fin 4, k ≠ i ∧ k ≠ j := by
       fin_cases i <;> fin_cases j <;> first | exact absurd rfl hne_ij | decide
@@ -1025,7 +1030,7 @@ theorem not_isRainbowFree_pathGraph_four_of_exists_four_colors (C : TopEdgeLabel
     have hd : ∀ {u v : V}, u ∈ s(a, b) → v ∈ s(x, y) → u ≠ v := fun hu hv heq ↦
       Set.disjoint_left.mp hij (hei ▸ hu) (hej ▸ heq ▸ hv)
     have hc_ne : ∀ {m n : Fin 4}, m ≠ n → C (e m) ≠ C (e n) := fun hmn ↦ hinj.ne hmn
-    have hget : ∀ {m : Fin 4} {u v : V} (huv : u ≠ v), (e m).1 = s(u, v) →
+    have hget : ∀ {m : Fin 4} {u v : V} (huv : u ≠ v), (e m).val = s(u, v) →
         C.get u v huv = C (e m) := fun huv hm ↦ congrArg C (Subtype.ext hm.symm)
     exact exists_rainbow_path4_of_disjoint_and_third_edge hab hxy
       (hd (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _))
@@ -1037,11 +1042,11 @@ theorem not_isRainbowFree_pathGraph_four_of_exists_four_colors (C : TopEdgeLabel
       (by rw [hget hpq hek, hget hab hei]; exact hc_ne hki)
       (by rw [hget hpq hek, hget hxy hej]; exact hc_ne hkj)
   · push Not at hdisj
-    have hmeet : ∀ i j : Fin 4, ∃ v : V, v ∈ (e i).1 ∧ v ∈ (e j).1 := fun i j ↦
+    have hmeet : ∀ i j : Fin 4, ∃ v : V, v ∈ (e i).val ∧ v ∈ (e j).val := fun i j ↦
       Set.not_disjoint_iff.mp (hdisj i j)
-    have hstar : ∀ (r : V), (∀ i : Fin 4, r ∈ (e i).1) → ¬ C.IsRainbowFree (pathGraph 4) := by
+    have hstar : ∀ (r : V), (∀ i : Fin 4, r ∈ (e i).val) → ¬ C.IsRainbowFree (pathGraph 4) := by
       intro r hr
-      have hnb : ∀ i : Fin 4, ∃ u : V, u ≠ r ∧ (e i).1 = s(r, u) := fun i ↦ by
+      have hnb : ∀ i : Fin 4, ∃ u : V, u ≠ r ∧ (e i).val = s(r, u) := fun i ↦ by
         obtain ⟨a, b, hab, hei⟩ := hpick i
         have hmem : r ∈ s(a, b) := hei ▸ hr i
         rcases Sym2.mem_iff.mp hmem with rfl | rfl
@@ -1055,24 +1060,24 @@ theorem not_isRainbowFree_pathGraph_four_of_exists_four_colors (C : TopEdgeLabel
         have h2 : C (e j) = C.get r (u j) (hur j).symm := congrArg C (Subtype.ext (heu j))
         exact h1.trans (heq.trans h2.symm)
     obtain ⟨a, b, hab, he0⟩ := hpick 0
-    by_cases ha : ∀ i : Fin 4, a ∈ (e i).1
+    by_cases ha : ∀ i : Fin 4, a ∈ (e i).val
     · exact hstar a ha
     · push Not at ha
       obtain ⟨i, hai⟩ := ha
       have hi0 : i ≠ 0 := fun h ↦ hai (h ▸ he0 ▸ Sym2.mem_mk_left _ _)
       obtain ⟨v0, hv0, hvi⟩ := hmeet 0 i
-      have hbi : b ∈ (e i).1 := by
+      have hbi : b ∈ (e i).val := by
         rw [he0, Sym2.mem_iff] at hv0
         rcases hv0 with rfl | rfl
         · exact absurd hvi hai
         · exact hvi
       obtain ⟨u, v, huv, hei⟩ := hpick i
-      have hx_ex : ∃ x : V, x ≠ a ∧ x ≠ b ∧ (e i).1 = s(b, x) := by
+      have hx_ex : ∃ x : V, x ≠ a ∧ x ≠ b ∧ (e i).val = s(b, x) := by
         rcases Sym2.mem_iff.mp (hei ▸ hbi) with rfl | rfl
         · exact ⟨v, fun h ↦ hai (h ▸ hei ▸ Sym2.mem_mk_right _ _), huv.symm, hei⟩
         · exact ⟨u, fun h ↦ hai (h ▸ hei ▸ Sym2.mem_mk_left _ _), huv, by rw [hei, Sym2.eq_swap]⟩
       obtain ⟨x, hxa, hxb, heix⟩ := hx_ex
-      by_cases hb : ∀ j : Fin 4, b ∈ (e j).1
+      by_cases hb : ∀ j : Fin 4, b ∈ (e j).val
       · exact hstar b hb
       · push Not at hb
         obtain ⟨j, hbj⟩ := hb
@@ -1080,13 +1085,13 @@ theorem not_isRainbowFree_pathGraph_four_of_exists_four_colors (C : TopEdgeLabel
         have hji : j ≠ i := fun h ↦ hbj (h ▸ heix ▸ Sym2.mem_mk_left _ _)
         obtain ⟨w0, hw0, hwj0⟩ := hmeet 0 j
         obtain ⟨wi, hwi, hwji⟩ := hmeet i j
-        have haj : a ∈ (e j).1 := by
+        have haj : a ∈ (e j).val := by
           rw [he0, Sym2.mem_iff] at hw0
           rcases hw0 with rfl | rfl <;> [exact hwj0; exact absurd hwj0 hbj]
-        have hxj : x ∈ (e j).1 := by
+        have hxj : x ∈ (e j).val := by
           rw [heix, Sym2.mem_iff] at hwi
           rcases hwi with rfl | rfl <;> [exact absurd hwji hbj; exact hwji]
-        have hej : (e j).1 = s(a, x) := by
+        have hej : (e j).val = s(a, x) := by
           obtain ⟨p, q, hpq, hejpq⟩ := hpick j
           rw [hejpq, Sym2.mem_iff] at haj hxj
           rcases haj with rfl | rfl <;> rcases hxj with rfl | rfl
@@ -1105,11 +1110,11 @@ theorem not_isRainbowFree_pathGraph_four_of_exists_four_colors (C : TopEdgeLabel
         rw [he0, Sym2.mem_iff] at hr0
         rw [heix, Sym2.mem_iff] at hri
         rw [hej, Sym2.mem_iff] at hrj
-        have htwo : (a ∈ (e k).1 ∧ b ∈ (e k).1) ∨ (b ∈ (e k).1 ∧ x ∈ (e k).1) ∨
-            (a ∈ (e k).1 ∧ x ∈ (e k).1) := by
+        have htwo : (a ∈ (e k).val ∧ b ∈ (e k).val) ∨ (b ∈ (e k).val ∧ x ∈ (e k).val) ∨
+            (a ∈ (e k).val ∧ x ∈ (e k).val) := by
           rcases hr0 with rfl | rfl <;> rcases hri with rfl | rfl <;> rcases hrj with rfl | rfl <;>
             tauto
-        have hsub : ∀ {u v : V}, u ≠ v → u ∈ (e k).1 → v ∈ (e k).1 → (e k).1 = s(u, v) := by
+        have hsub : ∀ {u v : V}, u ≠ v → u ∈ (e k).val → v ∈ (e k).val → (e k).val = s(u, v) := by
           intro u v huv huk hvk
           rw [hek, Sym2.mem_iff] at huk hvk
           rcases huk with rfl | rfl <;> rcases hvk with rfl | rfl
@@ -1132,11 +1137,11 @@ theorem not_isRainbowFree_pathGraph_four (C : TopEdgeLabeling V K) (hcnt : 4 ≤
   have hcard : Fintype.card hfin.toFinset = C.colorCount := by
     rw [Fintype.card_coe, EdgeLabeling.colorCount_def, Set.ncard_eq_toFinset_card _ hfin]
   let equivC := (Fintype.equivFinOfCardEq hcard).symm
-  let c4 : Fin 4 → hfin.toFinset := fun i ↦ equivC ⟨i.1, lt_of_lt_of_le i.2 hcnt⟩
+  let c4 : Fin 4 → hfin.toFinset := fun i ↦ equivC ⟨i.val, lt_of_lt_of_le i.isLt hcnt⟩
   have hc4_inj : Function.Injective c4 := fun i j h ↦
     Fin.ext (congrArg (Fin.val : Fin C.colorCount → ℕ) (equivC.injective h))
-  have he_ex : ∀ i : Fin 4, ∃ e : (⊤ : SimpleGraph V).edgeSet, C e = (c4 i).1 :=
-    fun i ↦ hfin.mem_toFinset.mp (c4 i).2
+  have he_ex : ∀ i : Fin 4, ∃ e : (⊤ : SimpleGraph V).edgeSet, C e = (c4 i).val :=
+    fun i ↦ hfin.mem_toFinset.mp (c4 i).property
   choose e he using he_ex
   exact not_isRainbowFree_pathGraph_four_of_exists_four_colors C e fun i j hij ↦
     hc4_inj (Subtype.ext (by rw [← he i, ← he j]; exact hij))
@@ -1161,9 +1166,9 @@ namespace TopEdgeLabeling
 
 private def fin4FourPairColor : Sym2 (Fin 4) → ℕ :=
   Sym2.lift ⟨fun a b ↦
-    if min a.1 b.1 = 0 ∧ max a.1 b.1 = 1 then 0
-    else if min a.1 b.1 = 1 ∧ max a.1 b.1 = 2 then 1
-    else if min a.1 b.1 = 2 ∧ max a.1 b.1 = 3 then 2
+    if min a.val b.val = 0 ∧ max a.val b.val = 1 then 0
+    else if min a.val b.val = 1 ∧ max a.val b.val = 2 then 1
+    else if min a.val b.val = 2 ∧ max a.val b.val = 3 then 2
     else 3, by
       intro a b
       simp only [min_comm, max_comm]⟩
@@ -1211,8 +1216,8 @@ theorem exists_isRainbowGraphCopy_pathGraph_four_fin_four :
 
 private def fin4ThreePairColor : Sym2 (Fin 4) → ℕ :=
   Sym2.lift ⟨fun a b ↦
-    if a.1 + b.1 = 1 ∨ a.1 + b.1 = 5 then 0
-    else if a.1 + b.1 = 2 ∨ a.1 + b.1 = 4 then 1
+    if a.val + b.val = 1 ∨ a.val + b.val = 5 then 0
+    else if a.val + b.val = 2 ∨ a.val + b.val = 4 then 1
     else 2, by
       intro a b
       simp only [add_comm]⟩
@@ -1223,11 +1228,11 @@ private noncomputable def fin4ThreeColorLabeling : TopEdgeLabeling (Fin 4) ℕ :
 private lemma fin4ThreePairColor_disjoint_eq {a b c d : Fin 4}
     (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d) :
     fin4ThreePairColor s(a, b) = fin4ThreePairColor s(c, d) := by
-  have ha : a.1 < 4 := a.2
-  have hb : b.1 < 4 := b.2
-  have hc : c.1 < 4 := c.2
-  have hd : d.1 < 4 := d.2
-  have hsum : a.1 + b.1 + c.1 + d.1 = 6 := by
+  have ha : a.val < 4 := a.isLt
+  have hb : b.val < 4 := b.isLt
+  have hc : c.val < 4 := c.isLt
+  have hd : d.val < 4 := d.isLt
+  have hsum : a.val + b.val + c.val + d.val = 6 := by
     fin_cases a <;> fin_cases b <;> simp_all <;> omega
   simp only [fin4ThreePairColor, Sym2.lift_mk]
   split_ifs <;> omega

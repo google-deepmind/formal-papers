@@ -46,6 +46,12 @@ with `fundC` and `fundS` on `[0, l]` for arbitrary real-valued potentials `q ∈
 * `SingularSturmLiouville.transmutedCos_eq_fundC`,
   `SingularSturmLiouville.transmutedSinc_eq_fundS`: identification of `transmutedCos` and
   `transmutedSinc` with `fundC` and `fundS` for real potentials `q ∈ L²(0, l)`.
+
+## References
+
+* Vladislav V. Kravchenko, L. Estefania Murcia-Lozano, Nikolaos Pallikarakis, *Neumann series of
+  Bessel functions in direct and inverse spherically symmetric transmission eigenvalue
+  problems*, arXiv:2507.16554 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Complex Filter MeasureTheory Set Topology

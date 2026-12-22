@@ -248,7 +248,7 @@ theorem distinctCard_eq_one_iff {s : Sym α (n + 1)} :
   · obtain ⟨f, rfl⟩ := ofFn_surjective s
     rw [distinctCard_ofFn, Nat.card_eq_one_iff_exists] at h
     obtain ⟨x₀, hx₀⟩ := h
-    refine ⟨x₀.1, ?_⟩
+    refine ⟨x₀.val, ?_⟩
     rw [replicate_eq_ofFn]
     exact congrArg ofFn (funext fun i ↦ (congrArg Subtype.val (hx₀ ⟨f i, i, rfl⟩)).symm)
   · rintro ⟨a, rfl⟩
@@ -272,18 +272,19 @@ theorem image_ofFn_orderedConfigSet :
 /-- The restricted projection `q_n : F_n(α) → C_n(α)` sending an injective `n`-tuple to its
 underlying collision-free unordered `n`-tuple. -/
 def configOfFn (p : ↥(orderedConfigSet α n)) : ↥(configSet α n) :=
-  ⟨ofFn p.1, mem_configSet.mpr (isCollisionFree_ofFn.mpr (mem_orderedConfigSet.mp p.2))⟩
+  ⟨ofFn p.val, mem_configSet.mpr (isCollisionFree_ofFn.mpr (mem_orderedConfigSet.mp p.property))⟩
 
 /-- Definitional unfolding of `PaperLib.Sym.configOfFn`. -/
 theorem configOfFn_def (p : ↥(orderedConfigSet α n)) :
     configOfFn p =
-      ⟨ofFn p.1, mem_configSet.mpr (isCollisionFree_ofFn.mpr (mem_orderedConfigSet.mp p.2))⟩ := by
+      ⟨ofFn p.val, mem_configSet.mpr (isCollisionFree_ofFn.mpr
+          (mem_orderedConfigSet.mp p.property))⟩ := by
   rfl
 
 /-- Coercing `PaperLib.Sym.configOfFn p` to `Sym α n` recovers `Sym.ofFn p.1`. -/
 @[simp, grind =]
 theorem coe_configOfFn (p : ↥(orderedConfigSet α n)) :
-    (configOfFn p : Sym α n) = ofFn p.1 := by
+    (configOfFn p : Sym α n) = ofFn p.val := by
   rfl
 
 /-- The restricted projection `PaperLib.Sym.configOfFn` is surjective onto
@@ -339,7 +340,7 @@ theorem isOpen_setOf_le_distinctCard [T2Space α] (k : ℕ) :
         exact Set.disjoint_left.mp hdisj (hyU i) (hyij ▸ hyU j)
       simpa only [Nat.card_fin] using Nat.card_le_card_of_injective _ hinj
     · exact isOpen_iInter_of_finite fun i ↦ isOpen_setOf_exists_mem (hU_open (x i)).2
-    · exact Set.mem_iInter.mpr fun i ↦ ⟨(x i : α), (x i).2, (hU_open (x i)).1⟩
+    · exact Set.mem_iInter.mpr fun i ↦ ⟨(x i : α), (x i).property, (hU_open (x i)).1⟩
 
 /-- Over a Hausdorff space `α`, the sublevel collision stratum
 `{s : Sym α n | distinctCard s ≤ k}` is closed in `Sym α n` for every `k : ℕ`. -/
@@ -411,26 +412,27 @@ reindexing `σ • p = ⟨p.1 ∘ ⇑(σ⁻¹), ...⟩`. -/
 instance instMulActionPermOrderedConfigSet :
     MulAction (Equiv.Perm (Fin n)) ↥(orderedConfigSet α n) where
   smul σ p :=
-    ⟨p.1 ∘ ⇑(σ⁻¹), mem_orderedConfigSet.mpr ((mem_orderedConfigSet.mp p.2).comp (σ⁻¹).injective)⟩
+    ⟨p.val ∘ ⇑(σ⁻¹), mem_orderedConfigSet.mpr ((mem_orderedConfigSet.mp p.property).comp
+        (σ⁻¹).injective)⟩
   one_smul p := Subtype.ext <| funext fun _ ↦ rfl
   mul_smul σ τ p := Subtype.ext <| funext fun i ↦ by
-    change p.1 ((σ * τ)⁻¹ i) = p.1 (τ⁻¹ (σ⁻¹ i))
+    change p.val ((σ * τ)⁻¹ i) = p.val (τ⁻¹ (σ⁻¹ i))
     rw [mul_inv_rev, Equiv.Perm.coe_mul, Function.comp_apply]
 
 /-- Coercing the reindexing action `σ • p` to `Fin n → α` yields `p.1 ∘ ⇑(σ⁻¹)`. -/
 @[simp, grind =]
 theorem coe_smul_orderedConfigSet (σ : Equiv.Perm (Fin n)) (p : ↥(orderedConfigSet α n)) :
-    ((σ • p : ↥(orderedConfigSet α n)) : Fin n → α) = p.1 ∘ ⇑(σ⁻¹) := by
+    ((σ • p : ↥(orderedConfigSet α n)) : Fin n → α) = p.val ∘ ⇑(σ⁻¹) := by
   rfl
 
 /-- The reindexing action of `Equiv.Perm (Fin n)` on `↥(orderedConfigSet α n)` is free. -/
 instance instIsCancelSMulPermOrderedConfigSet :
     IsCancelSMul (Equiv.Perm (Fin n)) ↥(orderedConfigSet α n) where
   right_cancel' σ τ p h := by
-    have hcoe : p.1 ∘ ⇑(σ⁻¹) = p.1 ∘ ⇑(τ⁻¹) := congrArg Subtype.val h
+    have hcoe : p.val ∘ ⇑(σ⁻¹) = p.val ∘ ⇑(τ⁻¹) := congrArg Subtype.val h
     have hinv : σ⁻¹ = τ⁻¹ := by
       ext i
-      exact congrArg Fin.val ((mem_orderedConfigSet.mp p.2) (congrFun hcoe i))
+      exact congrArg Fin.val ((mem_orderedConfigSet.mp p.property) (congrFun hcoe i))
     exact inv_injective hinv
 
 /-- Two ordered configurations map to the same unordered configuration under
@@ -490,7 +492,7 @@ variable {α : Type*} [TopologicalSpace α] {n : ℕ}
 on `α`. -/
 @[continuity, fun_prop]
 theorem continuous_configOfFn : Continuous (configOfFn (α := α) (n := n)) :=
-  (continuous_ofFn.comp continuous_subtype_val).subtype_mk _
+  (continuous_ofFn.comp continuous_subtypeVal).subtype_mk _
 
 /-- Unconditionally (without separation hypotheses on `α`), `PaperLib.Sym.configOfFn` is an open
 map. -/
@@ -503,7 +505,7 @@ theorem isOpenMap_configOfFn : IsOpenMap (configOfFn (α := α) (n := n)) := by
   · rintro ⟨f, hfV, rfl⟩
     exact ⟨⟨f, mem_orderedConfigSet.mpr (isCollisionFree_ofFn.mp (mem_configSet.mp hs))⟩, hfV, rfl⟩
   · rintro ⟨p, hpV, hp_eq⟩
-    exact ⟨p.1, hpV, congrArg Subtype.val hp_eq⟩
+    exact ⟨p.val, hpV, congrArg Subtype.val hp_eq⟩
 
 /-- Unconditionally (without separation hypotheses on `α`), `PaperLib.Sym.configOfFn` is an open
 quotient map. -/
@@ -522,7 +524,7 @@ theorem isClosedMap_configOfFn : IsClosedMap (configOfFn (α := α) (n := n)) :=
   · rintro ⟨f, hfF, rfl⟩
     exact ⟨⟨f, mem_orderedConfigSet.mpr (isCollisionFree_ofFn.mp (mem_configSet.mp hs))⟩, hfF, rfl⟩
   · rintro ⟨p, hpF, hp_eq⟩
-    exact ⟨p.1, hpF, congrArg Subtype.val hp_eq⟩
+    exact ⟨p.val, hpF, congrArg Subtype.val hp_eq⟩
 
 /-- Unconditionally (without separation hypotheses on `α`), `PaperLib.Sym.configOfFn` is a
 Bourbaki-proper map. -/
@@ -539,7 +541,7 @@ maps (hence by homeomorphisms). -/
 instance instContinuousConstSMulPermOrderedConfigSet :
     ContinuousConstSMul (Equiv.Perm (Fin n)) ↥(orderedConfigSet α n) where
   continuous_const_smul σ :=
-    ((Pi.continuous_precomp ⇑(σ⁻¹)).comp continuous_subtype_val).subtype_mk _
+    ((Pi.continuous_precomp ⇑(σ⁻¹)).comp continuous_subtypeVal).subtype_mk _
 
 end UnconditionalQuotient
 
@@ -554,16 +556,16 @@ theorem isQuotientCoveringMap_configOfFn :
   __ := isOpenQuotientMap_configOfFn.isQuotientMap
   apply_eq_iff_mem_orbit := configOfFn_eq_iff_mem_orbit
   disjoint p := by
-    obtain ⟨V, hV_open, hV_disj⟩ := (Set.finite_range p.1).t2_separation
-    let U : Set ↥(orderedConfigSet α n) := {q | ∀ i : Fin n, q.1 i ∈ V (p.1 i)}
+    obtain ⟨V, hV_open, hV_disj⟩ := (Set.finite_range p.val).t2_separation
+    let U : Set ↥(orderedConfigSet α n) := {q | ∀ i : Fin n, q.val i ∈ V (p.val i)}
     have hU_open : IsOpen U := by
-      have hU_eq : U = ⋂ i : Fin n, ((fun f : Fin n → α ↦ f i) ∘ Subtype.val) ⁻¹' V (p.1 i) := by
+      have hU_eq : U = ⋂ i : Fin n, ((fun f : Fin n → α ↦ f i) ∘ Subtype.val) ⁻¹' V (p.val i) := by
         ext q
         simp [U]
       rw [hU_eq]
       exact isOpen_iInter_of_finite fun i ↦
-        (hV_open (p.1 i)).2.preimage ((continuous_apply i).comp continuous_subtype_val)
-    have hpU : p ∈ U := fun i ↦ (hV_open (p.1 i)).1
+        (hV_open (p.val i)).2.preimage ((continuous_apply i).comp continuous_subtypeVal)
+    have hpU : p ∈ U := fun i ↦ (hV_open (p.val i)).1
     refine ⟨U, hU_open.mem_nhds hpU, fun σ hσ ↦ ?_⟩
     obtain ⟨_, ⟨q, hqU, rfl⟩, hσqU⟩ := hσ
     apply Equiv.ext
@@ -571,8 +573,8 @@ theorem isQuotientCoveringMap_configOfFn :
     simp only [Equiv.Perm.one_apply]
     by_contra hne
     have hne_inv : σ⁻¹ i ≠ i := fun h ↦ hne ((σ.apply_symm_apply i).symm.trans (congrArg σ h)).symm
-    have hdisj : Disjoint (V (p.1 i)) (V (p.1 (σ⁻¹ i))) :=
-      hV_disj ⟨i, rfl⟩ ⟨σ⁻¹ i, rfl⟩ ((mem_orderedConfigSet.mp p.2).ne hne_inv.symm)
+    have hdisj : Disjoint (V (p.val i)) (V (p.val (σ⁻¹ i))) :=
+      hV_disj ⟨i, rfl⟩ ⟨σ⁻¹ i, rfl⟩ ((mem_orderedConfigSet.mp p.property).ne hne_inv.symm)
     exact Set.disjoint_left.mp hdisj (hσqU i) (hqU (σ⁻¹ i))
 
 /-- Over a Hausdorff space `α`, `PaperLib.Sym.configOfFn` is a covering map. -/

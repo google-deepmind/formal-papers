@@ -41,6 +41,12 @@ unit-speed circle translation flow witnesses separating semiflow ergodicity from
   `MeasureTheory.tendsto_integral_norm_flowBirkhoffAverage_circleTranslationFlow`,
   `MeasureTheory.not_isErgodicSemiflow_stationary_addCircle`: unit-circle ergodic flow and
   non-ergodic witnesses.
+
+## References
+
+* Dominic Phillips, Charles Matthews, Benedict Leimkuhler, *Numerical Methods with Coordinate
+  Transforms for Efficient Brownian Dynamics Simulations*, arXiv:2307.02913 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

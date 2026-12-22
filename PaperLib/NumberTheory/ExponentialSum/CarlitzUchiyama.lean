@@ -49,6 +49,8 @@ standard Lean axioms:
 - A. A. Karatsuba, *On systems of congruences*, Izv. Akad. Nauk SSSR Ser. Mat. 29 (1965),
   935–944; and *Systems of congruences and equations of Waring type*, Dokl. Akad. Nauk SSSR 227
   (1976), 289–291.
+* Saveliy V. Skresanov, *On a polynomial bound for the orbital diameter of primitive affine
+  groups*, arXiv:2305.03460 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +279,7 @@ private lemma karatsuba_real_bound {p k m : ℕ} (hp : 2 ≤ p) (hk : 2 ≤ k) (
       linarith
     have hexp_ineq : (k : ℝ) ^ (2 * k) ≤ (3 : ℝ) ^ (m - 2 * k) := by
       have hexp := Real.exp_le_exp.mpr hlog_ineq
-      rwa [Real.exp_nat_mul, Real.exp_log hk_pos, Real.exp_nat_mul,
+      rwa [Real.exp_natCast_mul, Real.exp_log hk_pos, Real.exp_natCast_mul,
         Real.exp_log (by norm_num : (0 : ℝ) < 3)] at hexp
     have hk4_le : (k : ℝ) ^ (4 * k) ≤ (9 : ℝ) ^ (m - 2 * k) := by
       have hsq_exp : ((k : ℝ) ^ (2 * k)) ^ 2 ≤ ((3 : ℝ) ^ (m - 2 * k)) ^ 2 :=

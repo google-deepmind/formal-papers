@@ -398,6 +398,7 @@ instance instAddInverseSemigroup : AddInverseSemigroup (TrivialDualWeakBrace S) 
   add x y := ⟨x.val * y.val⟩
   add_assoc x y z := TrivialDualWeakBrace.ext (mul_assoc x.val y.val z.val)
   neg x := ⟨star x.val⟩; neg_neg x := TrivialDualWeakBrace.ext (star_star x.val)
+  sub x y := ⟨x.val * star y.val⟩; sub_eq_add_neg _ _ := rfl
   neg_add_rev x y := TrivialDualWeakBrace.ext (star_mul x.val y.val)
   add_neg_add_self x := TrivialDualWeakBrace.ext (InverseSemigroup.mul_star_mul_self x.val)
   add_comm_of_idempotent he hf := TrivialDualWeakBrace.ext <|
@@ -548,6 +549,8 @@ instance instStar : Star (StrongSemilatticeSkewBrace B) := ⟨fun x ↦ ⟨x.idx
 
 /-- Additive inverse semigroup structure on `StrongSemilatticeSkewBrace B`. -/
 instance instAddInverseSemigroup : AddInverseSemigroup (StrongSemilatticeSkewBrace B) where
+  sub x y := x + -y
+  sub_eq_add_neg _ _ := rfl
   add_assoc x y z := by
     have hidx : (x.idx ⊓ y.idx) ⊓ z.idx = x.idx ⊓ (y.idx ⊓ z.idx) := inf_assoc _ _ _
     refine StrongSemilatticeSkewBrace.ext hidx ?_

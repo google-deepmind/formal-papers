@@ -223,19 +223,20 @@ theorem finrank_eq_add_of_strict_shortExact
   let resπ : ΓM k →ₗ[K] Q := π.domRestrict (ΓM k)
   have hrn := LinearMap.finrank_range_add_finrank_ker resπ
   have hrange : LinearMap.range resπ = (ΓM k).map π := by
-    ext q; exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, x.2, hx⟩, fun ⟨x, hx, hq⟩ ↦ ⟨⟨x, hx⟩, hq⟩⟩
+    ext q; exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, x.property, hx⟩, fun ⟨x, hx, hq⟩ ↦ ⟨⟨x, hx⟩, hq⟩⟩
   let kerEquiv : (ΓM k).comap ι ≃ₗ[K] LinearMap.ker resπ :=
-    { toFun := fun x ↦ ⟨⟨ι x.1, x.2⟩, LinearMap.mem_ker.mpr (hexact.apply_apply_eq_zero x.1)⟩
+    { toFun := fun x ↦ ⟨⟨ι x.val, x.property⟩, LinearMap.mem_ker.mpr
+        (hexact.apply_apply_eq_zero x.val)⟩
       invFun := fun z ↦
-        ⟨Classical.choose ((hexact z.1.1).mp (LinearMap.mem_ker.mp z.2)), by
-          have hz := Classical.choose_spec ((hexact z.1.1).mp (LinearMap.mem_ker.mp z.2))
-          change ι _ ∈ ΓM k; rw [hz]; exact z.1.2⟩
+        ⟨Classical.choose ((hexact z.val.val).mp (LinearMap.mem_ker.mp z.property)), by
+          have hz := Classical.choose_spec ((hexact z.val.val).mp (LinearMap.mem_ker.mp z.property))
+          change ι _ ∈ ΓM k; rw [hz]; exact z.val.property⟩
       left_inv := fun x ↦ Subtype.ext <| hι <|
-        Classical.choose_spec ((hexact (ι x.1)).mp (hexact.apply_apply_eq_zero x.1))
+        Classical.choose_spec ((hexact (ι x.val)).mp (hexact.apply_apply_eq_zero x.val))
       right_inv := fun z ↦ Subtype.ext <| Subtype.ext <|
-        Classical.choose_spec ((hexact z.1.1).mp (LinearMap.mem_ker.mp z.2))
-      map_add' := fun x y ↦ Subtype.ext <| Subtype.ext (map_add ι x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext <| Subtype.ext (map_smul ι r x.1) }
+        Classical.choose_spec ((hexact z.val.val).mp (LinearMap.mem_ker.mp z.property))
+      map_add' := fun x y ↦ Subtype.ext <| Subtype.ext (map_add ι x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext <| Subtype.ext (map_smul ι r x.val) }
   rw [hrange, ← kerEquiv.finrank_eq] at hrn
   omega
 
@@ -249,23 +250,23 @@ private lemma moduleFinite_of_comap_and_map {K N M Q : Type*} [Field K]
   have hsur : Function.Surjective πS := by rintro ⟨_, ⟨m, hm, rfl⟩⟩; exact ⟨⟨m, hm⟩, rfl⟩
   obtain ⟨sec, hsec⟩ := πS.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hsur)
   let Φ : (S.comap ι × S.map π) →ₗ[K] S :=
-    { toFun := fun p ↦ ⟨ι p.1.1, p.1.2⟩ + sec p.2
+    { toFun := fun p ↦ ⟨ι p.1.val, p.1.property⟩ + sec p.2
       map_add' := fun p q ↦ Subtype.ext <| by
-        change ι (p.1.1 + q.1.1) + (sec (p.2 + q.2)).1 =
-          (ι p.1.1 + (sec p.2).1) + (ι q.1.1 + (sec q.2).1)
+        change ι (p.1.val + q.1.val) + (sec (p.2 + q.2)).val =
+          (ι p.1.val + (sec p.2).val) + (ι q.1.val + (sec q.2).val)
         rw [map_add, map_add, Submodule.coe_add]; abel
       map_smul' := fun r p ↦ Subtype.ext <| by
-        change ι (r • p.1.1) + (sec (r • p.2)).1 = r • (ι p.1.1 + (sec p.2).1)
+        change ι (r • p.1.val) + (sec (r • p.2)).val = r • (ι p.1.val + (sec p.2).val)
         rw [map_smul, map_smul, SetLike.val_smul, smul_add] }
   refine Module.Finite.of_surjective Φ fun m ↦ ?_
-  have hπ : π (m - sec ⟨π m.1, ⟨m.1, m.2, rfl⟩⟩).1 = 0 := by
-    have hs := congrArg Subtype.val (LinearMap.congr_fun hsec ⟨π m.1, ⟨m.1, m.2, rfl⟩⟩)
-    change π (sec ⟨π m.1, ⟨m.1, m.2, rfl⟩⟩).1 = π m.1 at hs
+  have hπ : π (m - sec ⟨π m.val, ⟨m.val, m.property, rfl⟩⟩).val = 0 := by
+    have hs := congrArg Subtype.val (LinearMap.congr_fun hsec ⟨π m.val, ⟨m.val, m.property, rfl⟩⟩)
+    change π (sec ⟨π m.val, ⟨m.val, m.property, rfl⟩⟩).val = π m.val at hs
     rw [Submodule.coe_sub, map_sub, hs, sub_self]
   obtain ⟨x, hx⟩ := (hexact _).mp hπ
-  have hxS : x ∈ S.comap ι := by change ι x ∈ S; rw [hx]; exact (m - sec _).2
-  refine ⟨(⟨x, hxS⟩, ⟨π m.1, ⟨m.1, m.2, rfl⟩⟩), ?_⟩
-  ext; change ι x + (sec _).1 = m.1; rw [hx, Submodule.coe_sub, sub_add_cancel]
+  have hxS : x ∈ S.comap ι := by change ι x ∈ S; rw [hx]; exact (m - sec _).property
+  refine ⟨(⟨x, hxS⟩, ⟨π m.val, ⟨m.val, m.property, rfl⟩⟩), ?_⟩
+  ext; change ι x + (sec _).val = m.val; rw [hx, Submodule.coe_sub, sub_add_cancel]
 
 /-- Along a strictly filtered short exact sequence `0 → N →[ι] M →[π] Q → 0`, if `ΓN = comap ι ΓM`
 and `ΓQ = map π ΓM` admit Hilbert–Bernstein polynomials `χN, χQ` of degrees `≤ n`, then `ΓM` admits
@@ -330,9 +331,9 @@ theorem hasHilbertBernsteinPoly_of_strict_shortExact_mid_right
   have hfinN : ∀ k, Module.Finite K ((ΓM k).comap ι) := fun k ↦ by
     have := hfinM k
     let emb : (ΓM k).comap ι →ₗ[K] ΓM k :=
-      { toFun := fun x ↦ ⟨ι x.1, x.2⟩
-        map_add' := fun x y ↦ Subtype.ext (map_add ι x.1 y.1)
-        map_smul' := fun r x ↦ Subtype.ext (map_smul ι r x.1) }
+      { toFun := fun x ↦ ⟨ι x.val, x.property⟩
+        map_add' := fun x y ↦ Subtype.ext (map_add ι x.val y.val)
+        map_smul' := fun r x ↦ Subtype.ext (map_smul ι r x.val) }
     exact Module.Finite.of_injective emb fun _ _ h ↦ Subtype.ext (hι (congrArg Subtype.val h))
   refine ⟨(hasHilbertBernsteinPoly_iff _ (χM - χQ)).mpr ⟨hfinN, max k₁ k₂, fun k hk ↦ ?_⟩,
     (Polynomial.natDegree_sub_le _ _).trans (max_le hdM hdQ)⟩

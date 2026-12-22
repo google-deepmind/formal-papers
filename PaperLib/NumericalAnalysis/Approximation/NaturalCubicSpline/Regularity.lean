@@ -40,6 +40,12 @@ standard Lean axioms:
   `NumericalAnalysis.naturalCubicSplineSecondDeriv_affine`,
   `NumericalAnalysis.naturalCubicSplineDeriv_witness_fin3_bump`,
   `NumericalAnalysis.not_differentiableAt_naturalCubicSplineSecondDeriv_witness`.
+
+## References
+
+* Sundar Ganesh, Fabio Nobile, *Gradient-based optimisation of the conditional-value-at-risk
+  using the multi-level Monte Carlo method*, arXiv:2210.03485 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -212,7 +218,7 @@ private lemma activeCellBranch_eq_of_mem_Icc_cell {a b : ℝ} (hab : a < b) {n :
     ht.2.trans (equidistantNode_mem_Icc hab.le n r.succ).2⟩]
   rcases ht.2.eq_or_lt with rfl | hlt
   · by_cases hr : (r : ℕ) < n
-    · let i : Fin n := ⟨r.1, hr⟩
+    · let i : Fin n := ⟨r.val, hr⟩
       have hcast : i.castSucc = r := Fin.ext rfl
       have hico : equidistantNode a b n r.succ ∈
           Set.Ico (equidistantNode a b n i.succ.castSucc)
@@ -479,7 +485,7 @@ private lemma hasDerivAt_piecewise_grid {a b : ℝ} (hab : a < b) (n : ℕ)
           · have hr0 : (r : ℕ) ≠ 0 := by
               intro h0; have hr_eq : r = 0 := Fin.ext h0
               rw [hr_eq, Fin.castSucc_zero, equidistantNode_zero] at htl; exact hat.ne htl
-            let i : Fin n := ⟨r.1 - 1, by omega⟩
+            let i : Fin n := ⟨r.val - 1, by omega⟩
             have hi_succ : i.castSucc.succ = r.castSucc := by
               ext; simp only [Fin.val_succ, Fin.val_castSucc, i]; omega
             exact hasDerivAt_interior_knot hab n hfC hdC hC' i (htl.symm.trans (by rw [hi_succ]))
@@ -488,7 +494,7 @@ private lemma hasDerivAt_piecewise_grid {a b : ℝ} (hab : a < b) (n : ℕ)
                 by_contra hge
                 have hrlast : r = Fin.last n := by ext; simp only [Fin.val_last]; omega
                 rw [hrlast, Fin.succ_last, equidistantNode_last] at htr; exact htb.ne htr
-              exact hasDerivAt_interior_knot hab n hfC hdC hC' ⟨r.1, hrn⟩ htr
+              exact hasDerivAt_interior_knot hab n hfC hdC hC' ⟨r.val, hrn⟩ htr
             · rw [hC' r t hcell]; refine (hdC r t).congr_of_eventuallyEq ?_
               filter_upwards [Ioo_mem_nhds htl htr] with x hx; exact hfC r x ⟨hx.1.le, hx.2.le⟩
 

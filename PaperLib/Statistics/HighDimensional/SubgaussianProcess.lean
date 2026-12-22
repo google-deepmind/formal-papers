@@ -71,12 +71,6 @@ section GeneralMeasure
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ} {c c' : ℝ≥0}
 
-/-- Any measure admitting a sub-Gaussian random variable is finite, because $\exp(0 \cdot X) = 1$
-is integrable. -/
-theorem isFiniteMeasure (h : HasSubgaussianMGF X c μ) : IsFiniteMeasure μ :=
-  (integrable_const_iff_isFiniteMeasure (c := (1 : ℝ)) one_ne_zero).mp
-    (by simpa using h.integrable_exp_mul 0)
-
 /-- When the variance proxy vanishes ($c = 0$), the strict deviation event $\{|X| > 0\}$ has
 measure zero. -/
 theorem measure_abs_pos_eq_zero_of_zero (h : HasSubgaussianMGF X 0 μ) :
@@ -470,7 +464,7 @@ $c$-sub-Gaussian. -/
 theorem hasSubgaussianMGF_inner_of_norm_le_one (hZ : IsSubgaussianVec Z c μ)
     {u : E} (hu : ‖u‖ ≤ 1) : HasSubgaussianMGF (fun ω ↦ inner ℝ u (Z ω)) c μ := by
   have hu_nn : ‖u‖₊ ≤ 1 := hu
-  have hsq : ‖u‖₊ ^ 2 ≤ 1 := by simpa using pow_le_pow_left' hu_nn 2
+  have hsq : ‖u‖₊ ^ 2 ≤ 1 := by simpa using pow_le_pow_left hu_nn 2
   exact (hZ u).mono (by simpa using mul_le_mul_of_nonneg_right hsq (zero_le : (0 : ℝ≥0) ≤ c))
 
 /-- Variance-proxy monotonicity for sub-Gaussian random vectors. -/

@@ -626,7 +626,7 @@ theorem IsSpectrallyHyperbolic.exists_blockDiagonal_similarity {m : ℕ}
   have hB₁ : B₁.IsHurwitzStable :=
     isHurwitzStable_toMatrix_of_subspace_decay hS_inv bS K.coe_nonneg (NNReal.coe_pos.2 hα)
       fun t ht w ↦ by
-        obtain ⟨y, hy⟩ := w.2
+        obtain ⟨y, hy⟩ := w.property
         simpa [show P (w : EuclideanSpace ℝ (Fin m)) = w by rw [← hy]; exact hP_idem y] using
           hs t ht (w : EuclideanSpace ℝ (Fin m))
   have hU_neg : ∀ x ∈ U, (-L).toLinearMap x ∈ U := fun x hx ↦ U.neg_mem (hU_inv x hx)
@@ -637,7 +637,7 @@ theorem IsSpectrallyHyperbolic.exists_blockDiagonal_similarity {m : ℕ}
     refine isHurwitzStable_toMatrix_of_subspace_decay hU_neg bU K.coe_nonneg (NNReal.coe_pos.2 hα)
       fun t ht w ↦ ?_
     simpa only [show (w : EuclideanSpace ℝ (Fin m)) - P (w : EuclideanSpace ℝ (Fin m)) = w by
-      rw [show P (w : EuclideanSpace ℝ (Fin m)) = 0 from w.2, sub_zero],
+      rw [show P (w : EuclideanSpace ℝ (Fin m)) = 0 from w.property, sub_zero],
       smul_neg, neg_smul, mul_neg, neg_mul] using
       hu (-t) (by linarith) (w : EuclideanSpace ℝ (Fin m))
   exact ⟨k, e, B, B₁, B₂, hk_le, hB_det, hblock, hB₁, hB₂⟩

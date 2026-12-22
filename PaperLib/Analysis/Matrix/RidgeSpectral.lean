@@ -49,6 +49,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Problems*, SIAM Review **19** (1977), no. 4, 634–662, `doi:10.1137/1019104`.
 * C. Y. Deng, *A generalization of the Sherman–Morrison–Woodbury formula*, Appl. Math. Lett.
   **24** (2011), no. 9, 1561–1564, `doi:10.1016/j.aml.2011.03.046`.
+* Austin Brown, *Geometric ergodicity of Gibbs samplers for Bayesian error-in-variable
+  regression*, arXiv:2209.08301 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -52,6 +52,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1090/s0025-5718-1987-0906185-4`.
 * R. Ramlau, *Morozov's Discrepancy Principle for Tikhonov-Regularization of Nonlinear
   Operators*, Numer. Funct. Anal. Optim. (2002), `doi:10.1081/nfa-120003676`.
+* Patricia Díaz de Alba, Luisa Fermo, Federica Pes, Giuseppe Rodriguez, *Regularized
+  minimal-norm solution of an overdetermined system of first kind integral equations*,
+  arXiv:2201.12054 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

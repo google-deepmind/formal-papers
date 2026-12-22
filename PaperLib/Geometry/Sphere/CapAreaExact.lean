@@ -82,6 +82,11 @@ spherical caps `Metric.openSphericalCap`, and intrinsic geodesic balls
   boundary evaluations and concrete separation witnesses on `EuclideanSpace ℝ (Fin 3)`.
 
 Every declaration in this module uses only standard Lean axioms.
+
+## References
+
+* Nikita Karagodin, Yury Polyanskiy, Philippe Rigollet, *Clustering in Causal Attention
+  Masking*, arXiv:2411.04990 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -213,7 +218,7 @@ theorem uniformSphereMeasure_openSphericalCap_eq_closedSphericalCap
     Set.disjoint_left.mpr fun x hx₁ hx₂ ↦
       (Metric.mem_openSphericalCap.1 hx₁).ne' hx₂
   have hZ_meas : MeasurableSet {x : sphere (0 : E) 1 | ⟪(x : E), v⟫_ℝ = t} :=
-    (isClosed_eq (continuous_subtype_val.inner continuous_const) continuous_const).measurableSet
+    (isClosed_eq (continuous_subtypeVal.inner continuous_const) continuous_const).measurableSet
   rw [hunion, measure_union hdisj hZ_meas, uniformSphereMeasure_inner_eq_const_zero hd hv t,
     add_zero]
 
@@ -273,7 +278,7 @@ private theorem toSphere_volume_eq_univ_mul_uniformSphereMeasure (s : Set (spher
       (volume : Measure E).toSphere Set.univ * uniformSphereMeasure E s := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · have : IsEmpty (sphere (0 : E) 1) :=
-      ⟨fun x ↦ by simpa [Subsingleton.elim (x : E) 0] using x.2⟩
+      ⟨fun x ↦ by simpa [Subsingleton.elim (x : E) 0] using x.property⟩
     simp [Set.eq_empty_of_isEmpty s]
   · have hσ₀ : (volume : Measure E).toSphere Set.univ ≠ 0 :=
       Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _)
@@ -341,7 +346,7 @@ theorem uniformSphereMeasure_closedSphericalCap_finrank_two
   let chart : AddCircle (2 * Real.pi) → ℝ :=
     fun θ ↦ (AddCircle.equivIco (2 * Real.pi) (-Real.pi) θ : ℝ)
   have hchart_meas : Measurable chart :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (2 * Real.pi) (-Real.pi)).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco (2 * Real.pi) (-Real.pi)).measurable
   have hpre : φ ⁻¹' Metric.closedSphericalCap a (Real.cos δ) = chart ⁻¹' Set.Icc (-δ) δ := by
     ext θ
     simp only [mem_preimage, Metric.mem_closedSphericalCap]

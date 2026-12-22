@@ -38,6 +38,12 @@ Benlolo--Sanderson invariants `benloloSandersonPoly c R hpq_lt hpq_eq` over any 
 * `LieAlgebra.SpecialLinear.comp121`, `LieAlgebra.SpecialLinear.isNeighbouringBlock_comp121`,
   `LieAlgebra.SpecialLinear.benloloSandersonPoly_comp121_ne_zero`,
   `LieAlgebra.SpecialLinear.not_mem_fixedPoints_X_03_comp121`.
+
+## References
+
+* Yasmine Fittouhi, Anthony Joseph, *The composition tableau and reconstruction of the canonical
+  Weierstrass section for parabolic adjoint action in type A*, arXiv:2211.06851 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -47,7 +53,7 @@ namespace LieAlgebra.SpecialLinear
 
 private theorem sum_eq_sum_subtype {α M : Type*} [Fintype α] [AddCommMonoid M]
     (P : α → Prop) [DecidablePred P] (f : α → M) (hf : ∀ x, ¬ P x → f x = 0) :
-    ∑ x : α, f x = ∑ x : {x // P x}, f x.1 := by
+    ∑ x : α, f x = ∑ x : {x // P x}, f x.val := by
   rw [← Finset.sum_subset (s₁ := Finset.univ.filter P) (Finset.subset_univ _)
     (fun x _ hx ↦ hf x (by simpa using hx)),
     Finset.sum_subtype (p := P) (Finset.univ.filter P) (fun _ ↦ by simp) f]
@@ -66,11 +72,11 @@ private theorem monotone_composition_index {n : ℕ} (c : Composition n) : Monot
 private def blockEquiv {n : ℕ} (c : Composition n) (b : Fin c.length) :
     Fin (c.blocksFun b) ≃ {i : Fin n // c.index i = b} where
   toFun r := ⟨c.embedding b r, c.index_embedding b r⟩
-  invFun i := Fin.cast (congrArg c.blocksFun i.2) (c.invEmbedding i.1)
+  invFun i := Fin.cast (congrArg c.blocksFun i.property) (c.invEmbedding i.val)
   left_inv r := Fin.ext (c.invEmbedding_comp b r)
   right_inv i := Subtype.ext <| Fin.ext <| by
-    simp only [Composition.coe_embedding, Fin.val_cast, ← congrArg Fin.val i.2]
-    exact congrArg Fin.val (c.embedding_comp_inv i.1)
+    simp only [Composition.coe_embedding, Fin.val_cast, ← congrArg Fin.val i.property]
+    exact congrArg Fin.val (c.embedding_comp_inv i.val)
 
 private theorem submatrix_embedding_mul {n : ℕ} (c : Composition n) {R : Type*} [CommRing R]
     {A B : Matrix (Fin n) (Fin n) R} (hA : A.BlockTriangular c.index)
@@ -110,21 +116,21 @@ private theorem det_submatrix_index_pred_eq_one {n : ℕ} (c : Composition n) {R
     (hGdet : ∀ b, (G.submatrix (c.embedding b) (c.embedding b)).det = 1) :
     (G.submatrix (Subtype.val : {i : Fin n // P (c.index i)} → Fin n) Subtype.val).det = 1 := by
   have hbt : (G.submatrix (Subtype.val : {i : Fin n // P (c.index i)} → Fin n)
-      Subtype.val).BlockTriangular (fun a ↦ c.index a.1) := hGbt.submatrix
+      Subtype.val).BlockTriangular (fun a ↦ c.index a.val) := hGbt.submatrix
   rw [hbt.det_fintype]; refine Finset.prod_eq_one fun r _ ↦ ?_
   by_cases hr : P r
-  · let e : Fin (c.blocksFun r) ≃ {a : {i : Fin n // P (c.index i)} // c.index a.1 = r} :=
+  · let e : Fin (c.blocksFun r) ≃ {a : {i : Fin n // P (c.index i)} // c.index a.val = r} :=
       { toFun := fun j ↦ ⟨⟨c.embedding r j, by simpa [c.index_embedding] using hr⟩,
           c.index_embedding r j⟩
-        invFun := fun a ↦ (blockEquiv c r).symm ⟨a.1.1, a.2⟩
+        invFun := fun a ↦ (blockEquiv c r).symm ⟨a.val.val, a.property⟩
         left_inv := fun j ↦ Fin.ext (c.invEmbedding_comp r j)
         right_inv := fun a ↦ Subtype.ext <| Subtype.ext <| Fin.ext <| by
           simp only [blockEquiv, Equiv.coe_fn_symm_mk, Composition.coe_embedding, Fin.val_cast,
-            ← congrArg Fin.val a.2]
-          exact congrArg Fin.val (c.embedding_comp_inv a.1.1) }
+            ← congrArg Fin.val a.property]
+          exact congrArg Fin.val (c.embedding_comp_inv a.val.val) }
     rw [← Matrix.det_reindex_self e.symm]; exact hGdet r
-  · have : IsEmpty {a : {i : Fin n // P (c.index i)} // c.index a.1 = r} :=
-      ⟨fun a ↦ hr (a.2 ▸ a.1.2)⟩
+  · have : IsEmpty {a : {i : Fin n // P (c.index i)} // c.index a.val = r} :=
+      ⟨fun a ↦ hr (a.property ▸ a.val.property)⟩
     exact Matrix.det_isEmpty
 
 /-! ### Section 1: Parabolic nilradical, derived parabolic Lie algebra, and subgroup -/
@@ -174,20 +180,20 @@ def nilradicalEquiv (c : Composition n) (R : Type*) [CommRing R] :
       rw [Matrix.traceLinearMap_apply, Matrix.trace]
       exact Finset.sum_eq_zero fun _ _ ↦ nilradicalToMatrix_apply_of_le c R x le_rfl⟩,
     fun _ _ hij ↦ nilradicalToMatrix_apply_of_le c R x hij⟩
-  invFun X p := X.val.val p.1.1 p.1.2
+  invFun X p := X.val.val p.val.1 p.val.2
   map_add' _ _ := Subtype.ext <| Subtype.ext <| map_add (nilradicalToMatrix c R) _ _
   map_smul' _ _ := Subtype.ext <| Subtype.ext <| map_smul (nilradicalToMatrix c R) _ _
-  left_inv x := funext fun p ↦ by simp [p.2]
+  left_inv x := funext fun p ↦ by simp [p.property]
   right_inv X := Subtype.ext <| Subtype.ext <| Matrix.ext fun i j ↦ by
-    change nilradicalToMatrix c R (fun p ↦ X.val.val p.1.1 p.1.2) i j = X.val.val i j
+    change nilradicalToMatrix c R (fun p ↦ X.val.val p.val.1 p.val.2) i j = X.val.val i j
     rw [nilradicalToMatrix_apply]; split_ifs with h
     · rfl
-    · exact (X.2 i j (not_lt.mp h)).symm
+    · exact (X.property i j (not_lt.mp h)).symm
 @[simp] theorem nilradicalEquiv_apply_val (c : Composition n) (R : Type*) [CommRing R]
     (x : NilradicalIdx c → R) : (nilradicalEquiv c R x).val.val = nilradicalToMatrix c R x := rfl
 @[simp] theorem nilradicalEquiv_symm_apply (c : Composition n) (R : Type*) [CommRing R]
     (X : parabolicNilradical c R) (p : NilradicalIdx c) :
-    (nilradicalEquiv c R).symm X p = X.val.val p.1.1 p.1.2 := rfl
+    (nilradicalEquiv c R).symm X p = X.val.val p.val.1 p.val.2 := rfl
 
 /-- Derived parabolic Lie subalgebra of `sl (Fin n) R`: block upper-triangular matrices with
 traceless diagonal blocks. -/
@@ -419,13 +425,14 @@ theorem derivedParabolicDiagCoroot_val (c : Composition n) {R : Type*} [CommRing
 private theorem nilradicalToMatrix_conj_eq {c : Composition n} {R : Type*} [CommRing R]
     (g : derivedParabolicSubgroup c R) (x : NilradicalIdx c → R) :
     nilradicalToMatrix c R (fun q : NilradicalIdx c ↦
-        ((g.1 : Matrix (Fin n) (Fin n) R) * nilradicalToMatrix c R x *
-          ((g⁻¹).1 : Matrix (Fin n) (Fin n) R)) q.1.1 q.1.2) =
-      (g.1 : Matrix (Fin n) (Fin n) R) * nilradicalToMatrix c R x *
-        ((g⁻¹).1 : Matrix (Fin n) (Fin n) R) := by
-  have hgbt : (g.1 : Matrix (Fin n) (Fin n) R).BlockTriangular c.index := fun _ _ h ↦ g.2.1 _ _ h
-  have hginv : ((g⁻¹).1 : Matrix (Fin n) (Fin n) R).BlockTriangular c.index :=
-    fun _ _ h ↦ (g⁻¹).2.1 _ _ h
+        ((g.val : Matrix (Fin n) (Fin n) R) * nilradicalToMatrix c R x *
+          ((g⁻¹).val : Matrix (Fin n) (Fin n) R)) q.val.1 q.val.2) =
+      (g.val : Matrix (Fin n) (Fin n) R) * nilradicalToMatrix c R x *
+        ((g⁻¹).val : Matrix (Fin n) (Fin n) R) := by
+  have hgbt : (g.val : Matrix (Fin n) (Fin n) R).BlockTriangular c.index :=
+    fun _ _ h ↦ g.property.1 _ _ h
+  have hginv : ((g⁻¹).val : Matrix (Fin n) (Fin n) R).BlockTriangular c.index :=
+    fun _ _ h ↦ (g⁻¹).property.1 _ _ h
   ext i j; rw [nilradicalToMatrix_apply]; split_ifs with hij
   · rfl
   · exact (strictBlockUpper_mul c (fun _ _ h ↦ mul_strictBlockUpper c hgbt
@@ -434,46 +441,46 @@ private theorem nilradicalToMatrix_conj_eq {c : Composition n} {R : Type*} [Comm
 /-- Left conjugation action of `derivedParabolicSubgroup c R` on `NilradicalIdx c → R`. -/
 instance instMulActionDerivedParabolicNilradical {c : Composition n} {R : Type*} [CommRing R] :
     MulAction (derivedParabolicSubgroup c R) (NilradicalIdx c → R) where
-  smul g x p := ((g.1 : Matrix (Fin n) (Fin n) R) * nilradicalToMatrix c R x *
-      ((g⁻¹).1 : Matrix (Fin n) (Fin n) R)) p.1.1 p.1.2
+  smul g x p := ((g.val : Matrix (Fin n) (Fin n) R) * nilradicalToMatrix c R x *
+      ((g⁻¹).val : Matrix (Fin n) (Fin n) R)) p.val.1 p.val.2
   one_smul x := funext fun p ↦ by
     dsimp only [HSMul.hSMul, SMul.smul]
     simp only [inv_one, OneMemClass.coe_one, Matrix.GeneralLinearGroup.coe_one, Matrix.one_mul,
-      Matrix.mul_one, nilradicalToMatrix_apply, dite_eq_left p.2]
+      Matrix.mul_one, nilradicalToMatrix_apply, dite_eq_left p.property]
   mul_smul g h x := funext fun p ↦ by
     dsimp only [HSMul.hSMul, SMul.smul]; rw [nilradicalToMatrix_conj_eq]
-    have h1 : ((g * h).1 : Matrix (Fin n) (Fin n) R) =
-        (g.1 : Matrix (Fin n) (Fin n) R) * (h.1 : Matrix (Fin n) (Fin n) R) := rfl
-    have h2 : (((g * h)⁻¹).1 : Matrix (Fin n) (Fin n) R) =
-        ((h⁻¹).1 : Matrix (Fin n) (Fin n) R) * ((g⁻¹).1 : Matrix (Fin n) (Fin n) R) := by
+    have h1 : ((g * h).val : Matrix (Fin n) (Fin n) R) =
+        (g.val : Matrix (Fin n) (Fin n) R) * (h.val : Matrix (Fin n) (Fin n) R) := rfl
+    have h2 : (((g * h)⁻¹).val : Matrix (Fin n) (Fin n) R) =
+        ((h⁻¹).val : Matrix (Fin n) (Fin n) R) * ((g⁻¹).val : Matrix (Fin n) (Fin n) R) := by
       rw [mul_inv_rev]; rfl
     rw [h1, h2]; simp only [Matrix.mul_assoc]
 
 /-- Entrywise formula for the conjugation action on `NilradicalIdx c → R`. -/
 theorem derivedParabolic_smul_apply {c : Composition n} {R : Type*} [CommRing R]
     (g : derivedParabolicSubgroup c R) (x : NilradicalIdx c → R) (p : NilradicalIdx c) :
-    (g • x) p = ((g.1 : Matrix (Fin n) (Fin n) R) * nilradicalToMatrix c R x *
-      ((g⁻¹).1 : Matrix (Fin n) (Fin n) R)) p.1.1 p.1.2 := rfl
+    (g • x) p = ((g.val : Matrix (Fin n) (Fin n) R) * nilradicalToMatrix c R x *
+      ((g⁻¹).val : Matrix (Fin n) (Fin n) R)) p.val.1 p.val.2 := rfl
 
 /-- `nilradicalToMatrix` intertwines the action of `derivedParabolicSubgroup c R` with conjugation.
 -/
 theorem nilradicalToMatrix_smul {c : Composition n} {R : Type*} [CommRing R]
     (g : derivedParabolicSubgroup c R) (x : NilradicalIdx c → R) :
-    nilradicalToMatrix c R (g • x) = (g.1 : Matrix (Fin n) (Fin n) R) * nilradicalToMatrix c R x *
-      ((g⁻¹).1 : Matrix (Fin n) (Fin n) R) := nilradicalToMatrix_conj_eq g x
+    nilradicalToMatrix c R (g • x) = (g.val : Matrix (Fin n) (Fin n) R) * nilradicalToMatrix c R x *
+      ((g⁻¹).val : Matrix (Fin n) (Fin n) R) := nilradicalToMatrix_conj_eq g x
 
 /-- Algebra endomorphism of `MvPolynomial (NilradicalIdx c) R` induced by `g`. -/
 noncomputable def derivedParabolicAlgHom {c : Composition n} {R : Type*} [CommRing R]
     (g : derivedParabolicSubgroup c R) :
     MvPolynomial (NilradicalIdx c) R →ₐ[R] MvPolynomial (NilradicalIdx c) R :=
   MvPolynomial.aeval fun p : NilradicalIdx c ↦ ∑ q : NilradicalIdx c, MvPolynomial.C
-    (((g⁻¹).1 : Matrix (Fin n) (Fin n) R) p.1.1 q.1.1 *
-      (g.1 : Matrix (Fin n) (Fin n) R) q.1.2 p.1.2) * MvPolynomial.X q
+    (((g⁻¹).val : Matrix (Fin n) (Fin n) R) p.val.1 q.val.1 *
+      (g.val : Matrix (Fin n) (Fin n) R) q.val.2 p.val.2) * MvPolynomial.X q
 @[simp] theorem derivedParabolicAlgHom_X {c : Composition n} {R : Type*} [CommRing R]
     (g : derivedParabolicSubgroup c R) (p : NilradicalIdx c) :
     derivedParabolicAlgHom g (MvPolynomial.X p) = ∑ q : NilradicalIdx c, MvPolynomial.C
-      (((g⁻¹).1 : Matrix (Fin n) (Fin n) R) p.1.1 q.1.1 *
-        (g.1 : Matrix (Fin n) (Fin n) R) q.1.2 p.1.2) * MvPolynomial.X q := by
+      (((g⁻¹).val : Matrix (Fin n) (Fin n) R) p.val.1 q.val.1 *
+        (g.val : Matrix (Fin n) (Fin n) R) q.val.2 p.val.2) * MvPolynomial.X q := by
   simp [derivedParabolicAlgHom]
 theorem derivedParabolicAlgHom_C {c : Composition n} {R : Type*} [CommRing R]
     (g : derivedParabolicSubgroup c R) (r : R) :
@@ -488,7 +495,7 @@ private theorem derivedParabolicAlgHom_one {c : Composition n} {R : Type*} [Comm
   rw [Finset.sum_eq_single p]
   · simp
   · intro q _ hqp
-    have hne : p.1.1 ≠ q.1.1 ∨ q.1.2 ≠ p.1.2 := by
+    have hne : p.val.1 ≠ q.val.1 ∨ q.val.2 ≠ p.val.2 := by
       by_contra h; push Not at h; exact hqp (Subtype.ext (Prod.ext h.1.symm h.2))
     rcases hne with h1 | h1 <;> simp [h1]
   · simp
@@ -503,21 +510,22 @@ private theorem derivedParabolicAlgHom_mul {c : Composition n} {R : Type*} [Comm
   simp_rw [Finset.mul_sum, ← mul_assoc, ← map_mul]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [← Finset.sum_mul, ← map_sum]; congr 2
-  have hgbt : (g.1 : Matrix (Fin n) (Fin n) R).BlockTriangular c.index := fun _ _ h ↦ g.2.1 _ _ h
-  have hginv : ((g⁻¹).1 : Matrix (Fin n) (Fin n) R).BlockTriangular c.index :=
-    fun _ _ h ↦ (g⁻¹).2.1 _ _ h
-  have hmul_inv : (((g * h)⁻¹).1 : Matrix (Fin n) (Fin n) R) =
-      ((h⁻¹).1 : Matrix (Fin n) (Fin n) R) * ((g⁻¹).1 : Matrix (Fin n) (Fin n) R) := by
+  have hgbt : (g.val : Matrix (Fin n) (Fin n) R).BlockTriangular c.index :=
+    fun _ _ h ↦ g.property.1 _ _ h
+  have hginv : ((g⁻¹).val : Matrix (Fin n) (Fin n) R).BlockTriangular c.index :=
+    fun _ _ h ↦ (g⁻¹).property.1 _ _ h
+  have hmul_inv : (((g * h)⁻¹).val : Matrix (Fin n) (Fin n) R) =
+      ((h⁻¹).val : Matrix (Fin n) (Fin n) R) * ((g⁻¹).val : Matrix (Fin n) (Fin n) R) := by
     rw [mul_inv_rev]; rfl
-  have hmul : ((g * h).1 : Matrix (Fin n) (Fin n) R) =
-      (g.1 : Matrix (Fin n) (Fin n) R) * (h.1 : Matrix (Fin n) (Fin n) R) := rfl
+  have hmul : ((g * h).val : Matrix (Fin n) (Fin n) R) =
+      (g.val : Matrix (Fin n) (Fin n) R) * (h.val : Matrix (Fin n) (Fin n) R) := rfl
   rw [hmul_inv, hmul, Matrix.mul_apply, Matrix.mul_apply, Finset.sum_mul_sum,
     ← Fintype.sum_prod_type']
   rw [sum_eq_sum_subtype (fun ij : Fin n × Fin n ↦ c.index ij.1 < c.index ij.2) _ fun ij hij ↦ by
     have hle : c.index ij.2 ≤ c.index ij.1 := not_lt.mp hij
-    by_cases h1 : c.index r.1.1 < c.index ij.1
+    by_cases h1 : c.index r.val.1 < c.index ij.1
     · rw [hginv h1]; ring
-    · rw [hgbt (lt_of_le_of_lt (hle.trans (not_lt.mp h1)) r.2)]; ring]
+    · rw [hgbt (lt_of_le_of_lt (hle.trans (not_lt.mp h1)) r.property)]; ring]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- Contragredient `MulSemiringAction` of `derivedParabolicSubgroup c R` on
@@ -554,7 +562,8 @@ theorem eval_derivedParabolic_smul {c : Composition n} {R : Type*} [CommRing R]
   simp_rw [Matrix.mul_apply, Finset.mul_sum]; rw [← Fintype.sum_prod_type']
   rw [sum_eq_sum_subtype (fun ij : Fin n × Fin n ↦ c.index ij.1 < c.index ij.2) _ fun ij hij ↦ by
     rw [nilradicalToMatrix_apply_of_le c R x (not_lt.mp hij), zero_mul, mul_zero]]
-  exact Finset.sum_congr rfl fun q _ ↦ by rw [nilradicalToMatrix_apply, dite_eq_left q.2]; ring
+  exact Finset.sum_congr rfl fun q _ ↦ by
+    rw [nilradicalToMatrix_apply, dite_eq_left q.property]; ring
 
 end ParabolicDerived
 
@@ -645,53 +654,55 @@ all intermediate blocks `p < r < q`. -/
 def bsRowColEquiv (c : Composition n) {p q : Fin c.length}
     (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q) :
     BsRowIdx c p q ≃ BsColIdx c p q where
-  toFun a := if h : c.index a.1 = p then
-    ⟨c.embedding q (Fin.cast hpq_eq (Fin.cast (congrArg c.blocksFun h) (c.invEmbedding a.1))),
+  toFun a := if h : c.index a.val = p then
+    ⟨c.embedding q (Fin.cast hpq_eq (Fin.cast (congrArg c.blocksFun h) (c.invEmbedding a.val))),
       by simp [hpq_lt]⟩
-    else ⟨a.1, lt_of_le_of_ne a.2.1 (Ne.symm h), le_of_lt a.2.2⟩
-  invFun b := if h : c.index b.1 = q then
-    ⟨c.embedding p (Fin.cast hpq_eq.symm (Fin.cast (congrArg c.blocksFun h) (c.invEmbedding b.1))),
+    else ⟨a.val, lt_of_le_of_ne a.property.1 (Ne.symm h), le_of_lt a.property.2⟩
+  invFun b := if h : c.index b.val = q then
+    ⟨c.embedding p
+        (Fin.cast hpq_eq.symm (Fin.cast (congrArg c.blocksFun h) (c.invEmbedding b.val))),
       by simp [hpq_lt]⟩
-    else ⟨b.1, le_of_lt b.2.1, lt_of_le_of_ne b.2.2 h⟩
+    else ⟨b.val, le_of_lt b.property.1, lt_of_le_of_ne b.property.2 h⟩
   left_inv a := by
-    by_cases h : c.index a.1 = p
+    by_cases h : c.index a.val = p
     · apply Subtype.ext; apply Fin.ext
       dsimp only; rw [dite_eq_left h]
       simp only [c.index_embedding, ↓reduceDIte, c.coe_embedding, Fin.val_cast,
         c.invEmbedding_comp, ← congrArg Fin.val h]
-      exact congrArg Fin.val (c.embedding_comp_inv a.1)
-    · simp [dite_eq_right h, dite_eq_right (ne_of_lt a.2.2)]
+      exact congrArg Fin.val (c.embedding_comp_inv a.val)
+    · simp [dite_eq_right h, dite_eq_right (ne_of_lt a.property.2)]
   right_inv b := by
-    by_cases h : c.index b.1 = q
+    by_cases h : c.index b.val = q
     · apply Subtype.ext; apply Fin.ext
       dsimp only; rw [dite_eq_left h]
       simp only [c.index_embedding, ↓reduceDIte, c.coe_embedding, Fin.val_cast,
         c.invEmbedding_comp, ← congrArg Fin.val h]
-      exact congrArg Fin.val (c.embedding_comp_inv b.1)
-    · simp [dite_eq_right h, dite_eq_right (ne_of_gt b.2.1)]
+      exact congrArg Fin.val (c.embedding_comp_inv b.val)
+    · simp [dite_eq_right h, dite_eq_right (ne_of_gt b.property.1)]
 @[simp] theorem index_bsRowColEquiv_of_eq (c : Composition n) {p q : Fin c.length}
     (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q)
-    {a : BsRowIdx c p q} (ha : c.index a.1 = p) :
-    c.index (bsRowColEquiv c hpq_lt hpq_eq a).1 = q := by simp [bsRowColEquiv, dite_eq_left ha]
+    {a : BsRowIdx c p q} (ha : c.index a.val = p) :
+    c.index (bsRowColEquiv c hpq_lt hpq_eq a).val = q := by simp [bsRowColEquiv, dite_eq_left ha]
 @[simp] theorem bsRowColEquiv_apply_of_gt (c : Composition n) {p q : Fin c.length}
     (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q)
-    {a : BsRowIdx c p q} (ha : p < c.index a.1) :
-    (bsRowColEquiv c hpq_lt hpq_eq a).1 = a.1 := by
+    {a : BsRowIdx c p q} (ha : p < c.index a.val) :
+    (bsRowColEquiv c hpq_lt hpq_eq a).val = a.val := by
   simp [bsRowColEquiv, dite_eq_right (ne_of_gt ha)]
 @[simp] theorem bsRowColEquiv_symm_apply_of_lt (c : Composition n) {p q : Fin c.length}
     (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q)
-    {b : BsColIdx c p q} (hb : c.index b.1 < q) :
-    ((bsRowColEquiv c hpq_lt hpq_eq).symm b).1 = b.1 := by
+    {b : BsColIdx c p q} (hb : c.index b.val < q) :
+    ((bsRowColEquiv c hpq_lt hpq_eq).symm b).val = b.val := by
   simp [bsRowColEquiv, dite_eq_right (ne_of_lt hb)]
-/-- A row index `a` agrees with `bsRowColEquiv a'` iff `p < c.index a.1` and `a = a'`. -/
+/-- A row index `a` agrees with `bsRowColEquiv a'` iff `p < c.index a.val` and `a = a'`. -/
 theorem eq_bsRowColEquiv_iff (c : Composition n) {p q : Fin c.length}
     (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q) (a a' : BsRowIdx c p q) :
-    a.1 = (bsRowColEquiv c hpq_lt hpq_eq a').1 ↔ p < c.index a.1 ∧ a = a' := by
+    a.val = (bsRowColEquiv c hpq_lt hpq_eq a').val ↔ p < c.index a.val ∧ a = a' := by
   constructor
   · intro heq
-    by_cases h' : c.index a'.1 = p
-    · exact absurd (by rw [heq, index_bsRowColEquiv_of_eq c hpq_lt hpq_eq h']) (ne_of_lt a.2.2)
-    · have hgt : p < c.index a'.1 := lt_of_le_of_ne a'.2.1 (Ne.symm h')
+    by_cases h' : c.index a'.val = p
+    · exact absurd (by rw [heq, index_bsRowColEquiv_of_eq c hpq_lt hpq_eq h'])
+        (ne_of_lt a.property.2)
+    · have hgt : p < c.index a'.val := lt_of_le_of_ne a'.property.1 (Ne.symm h')
       rw [bsRowColEquiv_apply_of_gt c hpq_lt hpq_eq hgt] at heq
       exact ⟨Subtype.ext heq ▸ hgt, Subtype.ext heq⟩
   · rintro ⟨hgt, rfl⟩; rw [bsRowColEquiv_apply_of_gt c hpq_lt hpq_eq hgt]
@@ -704,10 +715,11 @@ def bsHomogDeg (c : Composition n) (p q : Fin c.length) : ℕ :=
   ∑ r ∈ Finset.Ico p q, min (c.blocksFun r) (c.blocksFun p)
 
 private def bsRowIdxSigmaEquiv (c : Composition n) (p q : Fin c.length) :
-    BsRowIdx c p q ≃ Σ r : Finset.Ico p q, Fin (c.blocksFun r.1) where
-  toFun a := ⟨⟨c.index a.1, Finset.mem_Ico.mpr a.2⟩, c.invEmbedding a.1⟩
-  invFun x := ⟨c.embedding x.1.1 x.2, by simpa [c.index_embedding] using Finset.mem_Ico.mp x.1.2⟩
-  left_inv a := Subtype.ext (c.embedding_comp_inv a.1)
+    BsRowIdx c p q ≃ Σ r : Finset.Ico p q, Fin (c.blocksFun r.val) where
+  toFun a := ⟨⟨c.index a.val, Finset.mem_Ico.mpr a.property⟩, c.invEmbedding a.val⟩
+  invFun x :=
+    ⟨c.embedding x.1.val x.2, by simpa [c.index_embedding] using Finset.mem_Ico.mp x.1.property⟩
+  left_inv a := Subtype.ext (c.embedding_comp_inv a.val)
   right_inv x := by
     rcases x with ⟨⟨r, hr⟩, j⟩
     refine Sigma.ext (Subtype.ext (c.index_embedding r j)) ?_
@@ -734,14 +746,15 @@ theorem bsShiftDeg_add_bsHomogDeg (c : Composition n) (p q : Fin c.length) :
 noncomputable def bsMatrix (c : Composition n) {R : Type*} [CommRing R] {p q : Fin c.length}
     (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q) (A : Matrix (Fin n) (Fin n) R) :
     Matrix (BsRowIdx c p q) (BsRowIdx c p q) (Polynomial R) :=
-  Matrix.of fun a a' ↦ (if a.1 = (bsRowColEquiv c hpq_lt hpq_eq a').1 then Polynomial.X else 0) +
-    Polynomial.C (A a.1 (bsRowColEquiv c hpq_lt hpq_eq a').1)
+  Matrix.of fun a a' ↦
+    (if a.val = (bsRowColEquiv c hpq_lt hpq_eq a').val then Polynomial.X else 0) +
+      Polynomial.C (A a.val (bsRowColEquiv c hpq_lt hpq_eq a').val)
 @[simp] theorem bsMatrix_apply (c : Composition n) {R : Type*} [CommRing R] {p q : Fin c.length}
     (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q) (A : Matrix (Fin n) (Fin n) R)
     (a a' : BsRowIdx c p q) :
     bsMatrix c hpq_lt hpq_eq A a a' =
-      (if a.1 = (bsRowColEquiv c hpq_lt hpq_eq a').1 then Polynomial.X else 0) +
-        Polynomial.C (A a.1 (bsRowColEquiv c hpq_lt hpq_eq a').1) := rfl
+      (if a.val = (bsRowColEquiv c hpq_lt hpq_eq a').val then Polynomial.X else 0) +
+        Polynomial.C (A a.val (bsRowColEquiv c hpq_lt hpq_eq a').val) := rfl
 /-- Mapping `bsMatrix` through `Polynomial.mapRingHom φ` equals `bsMatrix` of `A.map φ`. -/
 theorem bsMatrix_map (c : Composition n) {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
     {p q : Fin c.length} (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q)
@@ -791,8 +804,8 @@ theorem eval_benloloSandersonPoly (c : Composition n) {R : Type*} [CommRing R]
 
 private def IsGoodBsPerm (c : Composition n) {p q : Fin c.length}
     (σ : Equiv.Perm (BsRowIdx c p q)) : Prop :=
-  ∀ a : BsRowIdx c p q, p < c.index a.1 → p < c.index (σ a).1 →
-    c.index a.1 ≤ c.index (σ a).1 ∧ (c.index (σ a).1 = c.index a.1 → σ a = a)
+  ∀ a : BsRowIdx c p q, p < c.index a.val → p < c.index (σ a).val →
+    c.index a.val ≤ c.index (σ a).val ∧ (c.index (σ a).val = c.index a.val → σ a = a)
 
 private instance instDecidableIsGoodBsPerm (c : Composition n) {p q : Fin c.length}
     (σ : Equiv.Perm (BsRowIdx c p q)) : Decidable (IsGoodBsPerm c σ) :=
@@ -800,44 +813,44 @@ private instance instDecidableIsGoodBsPerm (c : Composition n) {p q : Fin c.leng
 
 private theorem card_filter_index_bsRowIdx (c : Composition n) {p q r : Fin c.length}
     (hr1 : p ≤ r) (hr2 : r < q) :
-    (Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.1 = r).card = c.blocksFun r := by
+    (Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.val = r).card = c.blocksFun r := by
   rw [← Fintype.card_fin (c.blocksFun r), ← Finset.card_univ]
   refine Finset.card_bij
     (fun (a : BsRowIdx c p q) ha ↦ Fin.cast (congrArg c.blocksFun (Finset.mem_filter.mp ha).2)
-      (c.invEmbedding a.1))
+      (c.invEmbedding a.val))
     (fun _ _ ↦ Finset.mem_univ _) (fun a₁ ha₁ a₂ ha₂ heq ↦ ?_)
     (fun j _ ↦ ⟨⟨c.embedding r j, by simpa [c.index_embedding] using And.intro hr1 hr2⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.index_embedding r j⟩, Fin.ext (by simp)⟩)
-  have h1 : c.index a₁.1 = r := (Finset.mem_filter.mp ha₁).2
-  have h2 : c.index a₂.1 = r := (Finset.mem_filter.mp ha₂).2
-  have hval : (c.invEmbedding a₁.1 : ℕ) = (c.invEmbedding a₂.1 : ℕ) := by
+  have h1 : c.index a₁.val = r := (Finset.mem_filter.mp ha₁).2
+  have h2 : c.index a₂.val = r := (Finset.mem_filter.mp ha₂).2
+  have hval : (c.invEmbedding a₁.val : ℕ) = (c.invEmbedding a₂.val : ℕ) := by
     simpa [Fin.val_cast] using congrArg Fin.val heq
   apply Subtype.ext; apply Fin.ext
-  have hc1 := congrArg Fin.val (c.embedding_comp_inv a₁.1)
-  have hc2 := congrArg Fin.val (c.embedding_comp_inv a₂.1)
+  have hc1 := congrArg Fin.val (c.embedding_comp_inv a₁.val)
+  have hc2 := congrArg Fin.val (c.embedding_comp_inv a₂.val)
   simp only [c.coe_embedding, h1, h2] at hc1 hc2; omega
 
 private theorem bsShiftDeg_le_card_fixed (c : Composition n) {p q : Fin c.length}
     (hpq_lt : p < q) {σ : Equiv.Perm (BsRowIdx c p q)} (hσ : IsGoodBsPerm c σ) :
     bsShiftDeg c p q ≤
-      (Finset.univ.filter fun a : BsRowIdx c p q ↦ p < c.index a.1 ∧ σ a = a).card := by
-  let F := Finset.univ.filter fun a : BsRowIdx c p q ↦ p < c.index a.1 ∧ σ a = a
+      (Finset.univ.filter fun a : BsRowIdx c p q ↦ p < c.index a.val ∧ σ a = a).card := by
+  let F := Finset.univ.filter fun a : BsRowIdx c p q ↦ p < c.index a.val ∧ σ a = a
   have hbi : F = (Finset.Ioo p q).biUnion (fun r ↦
-      Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.1 = r ∧ σ a = a) := by
+      Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.val = r ∧ σ a = a) := by
     ext a; simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
       Finset.mem_Ioo]
-    exact ⟨fun ⟨hgt, hfix⟩ ↦ ⟨c.index a.1, ⟨hgt, a.2.2⟩, rfl, hfix⟩,
+    exact ⟨fun ⟨hgt, hfix⟩ ↦ ⟨c.index a.val, ⟨hgt, a.property.2⟩, rfl, hfix⟩,
       fun ⟨r, ⟨hpr, _⟩, hr, hfix⟩ ↦ ⟨hr ▸ hpr, hfix⟩⟩
   rw [show F.card = _ from congrArg Finset.card hbi, Finset.card_biUnion (fun _ _ _ _ hne ↦
     Finset.disjoint_left.mpr fun a h1 h2 ↦
       hne ((Finset.mem_filter.mp h1).2.1.symm.trans (Finset.mem_filter.mp h2).2.1)), bsShiftDeg]
   refine Finset.sum_le_sum fun r hr ↦ ?_
   obtain ⟨hpr, hrq⟩ := Finset.mem_Ioo.mp hr
-  let B_r := Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.1 = r
-  let F_r := Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.1 = r ∧ σ a = a
-  let U_r := Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.1 = r ∧ σ a ≠ a
-  let R_r := Finset.univ.filter fun a : BsRowIdx c p q ↦ r < c.index a.1
-  let B_p := Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.1 = p
+  let B_r := Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.val = r
+  let F_r := Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.val = r ∧ σ a = a
+  let U_r := Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.val = r ∧ σ a ≠ a
+  let R_r := Finset.univ.filter fun a : BsRowIdx c p q ↦ r < c.index a.val
+  let B_p := Finset.univ.filter fun a : BsRowIdx c p q ↦ c.index a.val = p
   have hFU : F_r.card + U_r.card = c.blocksFun r := by
     rw [show F_r = B_r.filter (fun a ↦ σ a = a) by ext; simp [F_r, B_r],
       show U_r = B_r.filter (fun a ↦ ¬ σ a = a) by ext; simp [U_r, B_r],
@@ -849,16 +862,16 @@ private theorem bsShiftDeg_le_card_fixed (c : Composition n) {p q : Fin c.length
     not_lt.mpr (le_of_lt hpr) ((Finset.mem_filter.mp h1).2 ▸ (Finset.mem_filter.mp h2).2)
   have himg : (U_r ∪ R_r).image σ ⊆ B_p ∪ R_r := by
     intro b hb; obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hb; rw [Finset.mem_union]
-    by_cases hσp : c.index (σ a).1 = p
+    by_cases hσp : c.index (σ a).val = p
     · exact Or.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hσp⟩)
     · right
-      have hσgt : p < c.index (σ a).1 := lt_of_le_of_ne (σ a).2.1 (Ne.symm hσp)
+      have hσgt : p < c.index (σ a).val := lt_of_le_of_ne (σ a).property.1 (Ne.symm hσp)
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
       rcases Finset.mem_union.mp ha with haU | haR
       · obtain ⟨har, hne⟩ := (Finset.mem_filter.mp haU).2
         have hgood := hσ a (har ▸ hpr) hσgt
         exact lt_of_le_of_ne (har ▸ hgood.1) fun heq ↦ hne (hgood.2 (heq.symm.trans har.symm))
-      · have har : r < c.index a.1 := (Finset.mem_filter.mp haR).2
+      · have har : r < c.index a.val := (Finset.mem_filter.mp haR).2
         exact lt_of_lt_of_le har (hσ a (lt_trans hpr har) hσgt).1
   have hcard_le : U_r.card + R_r.card ≤ B_p.card + R_r.card := by
     rw [← Finset.card_union_of_disjoint hdisjUR, ← Finset.card_union_of_disjoint hdisjBpR,
@@ -870,42 +883,42 @@ private theorem bsMatrix_add_prod_coeff {R : Type*} [CommRing R] (c : Compositio
     {p q : Fin c.length} (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q)
     {A : Matrix (Fin n) (Fin n) R} (hA : ∀ i j : Fin n, c.index j ≤ c.index i → A i j = 0)
     {E : Matrix (BsRowIdx c p q) (BsRowIdx c p q) R}
-    (hE : ∀ a a' : BsRowIdx c p q, p < c.index a.1 →
-      c.index (bsRowColEquiv c hpq_lt hpq_eq a').1 < q → E a a' = 0)
+    (hE : ∀ a a' : BsRowIdx c p q, p < c.index a.val →
+      c.index (bsRowColEquiv c hpq_lt hpq_eq a').val < q → E a a' = 0)
     (σ : Equiv.Perm (BsRowIdx c p q)) :
     (∀ d < bsShiftDeg c p q,
       (∏ a, (bsMatrix c hpq_lt hpq_eq A +
         (Polynomial.X : Polynomial R) • E.map Polynomial.C) a (σ a)).coeff d = 0) ∧
       (∏ a, (bsMatrix c hpq_lt hpq_eq A +
         (Polynomial.X : Polynomial R) • E.map Polynomial.C) a (σ a)).coeff (bsShiftDeg c p q) =
-        let F := Finset.univ.filter fun a : BsRowIdx c p q ↦ p < c.index a.1 ∧ σ a = a
+        let F := Finset.univ.filter fun a : BsRowIdx c p q ↦ p < c.index a.val ∧ σ a = a
         if IsGoodBsPerm c σ ∧ F.card = bsShiftDeg c p q then
-          ∏ a ∈ Fᶜ, A a.1 (bsRowColEquiv c hpq_lt hpq_eq (σ a)).1
+          ∏ a ∈ Fᶜ, A a.val (bsRowColEquiv c hpq_lt hpq_eq (σ a)).val
         else 0 := by
   let M' := bsMatrix c hpq_lt hpq_eq A + (Polynomial.X : Polynomial R) • E.map Polynomial.C
-  let F := Finset.univ.filter fun a : BsRowIdx c p q ↦ p < c.index a.1 ∧ σ a = a
+  let F := Finset.univ.filter fun a : BsRowIdx c p q ↦ p < c.index a.val ∧ σ a = a
   change (∀ d < bsShiftDeg c p q, (∏ a, M' a (σ a)).coeff d = 0) ∧
     (∏ a, M' a (σ a)).coeff (bsShiftDeg c p q) =
       if IsGoodBsPerm c σ ∧ F.card = bsShiftDeg c p q then
-        ∏ a ∈ Fᶜ, A a.1 (bsRowColEquiv c hpq_lt hpq_eq (σ a)).1
+        ∏ a ∈ Fᶜ, A a.val (bsRowColEquiv c hpq_lt hpq_eq (σ a)).val
       else 0
   by_cases hgood : IsGoodBsPerm c σ
   · have hFge : bsShiftDeg c p q ≤ F.card := bsShiftDeg_le_card_fixed c hpq_lt hgood
     have hprod : ∏ a : BsRowIdx c p q, M' a (σ a) = Polynomial.X ^ F.card *
-        ∏ a ∈ Fᶜ, (Polynomial.C (A a.1 (bsRowColEquiv c hpq_lt hpq_eq (σ a)).1) +
+        ∏ a ∈ Fᶜ, (Polynomial.C (A a.val (bsRowColEquiv c hpq_lt hpq_eq (σ a)).val) +
           Polynomial.X * Polynomial.C (E a (σ a))) := by
       rw [← Finset.prod_mul_prod_compl F]; congr 1
       · calc ∏ a ∈ F, M' a (σ a) = ∏ _a ∈ F, Polynomial.X := Finset.prod_congr rfl fun a ha ↦ by
               obtain ⟨hgt, hfix⟩ := (Finset.mem_filter.mp ha).2
-              have hβ : (bsRowColEquiv c hpq_lt hpq_eq (σ a)).1 = a.1 := by
+              have hβ : (bsRowColEquiv c hpq_lt hpq_eq (σ a)).val = a.val := by
                 rw [hfix, bsRowColEquiv_apply_of_gt c hpq_lt hpq_eq hgt]
-              have hE0 : E a (σ a) = 0 := hE a (σ a) hgt (by rw [hβ]; exact a.2.2)
-              have hA0 : A a.1 a.1 = 0 := hA _ _ le_rfl
+              have hE0 : E a (σ a) = 0 := hE a (σ a) hgt (by rw [hβ]; exact a.property.2)
+              have hA0 : A a.val a.val = 0 := hA _ _ le_rfl
               simp [M', hβ, hE0, hA0]
           _ = Polynomial.X ^ F.card := Finset.prod_const _
       · refine Finset.prod_congr rfl fun a ha ↦ ?_
-        have hnotF : ¬ (p < c.index a.1 ∧ σ a = a) := by simpa [F] using ha
-        have hne : a.1 ≠ (bsRowColEquiv c hpq_lt hpq_eq (σ a)).1 := by
+        have hnotF : ¬ (p < c.index a.val ∧ σ a = a) := by simpa [F] using ha
+        have hne : a.val ≠ (bsRowColEquiv c hpq_lt hpq_eq (σ a)).val := by
           rw [ne_eq, eq_bsRowColEquiv_iff]; exact fun ⟨hgt, heq⟩ ↦ hnotF ⟨hgt, heq.symm⟩
         simp [M', hne]
     refine ⟨fun d hd ↦ ?_, ?_⟩
@@ -918,16 +931,16 @@ private theorem bsMatrix_add_prod_coeff {R : Type*} [CommRing R] (c : Compositio
       · rw [ite_eq_right (not_le.mpr hlt), ite_eq_right (fun h ↦ ne_of_gt hlt h.2)]
   · have hgood' := hgood; simp only [IsGoodBsPerm, not_forall] at hgood'
     obtain ⟨a, ha_gt, hσa_gt, hbad⟩ := hgood'
-    have hβ : (bsRowColEquiv c hpq_lt hpq_eq (σ a)).1 = (σ a).1 :=
+    have hβ : (bsRowColEquiv c hpq_lt hpq_eq (σ a)).val = (σ a).val :=
       bsRowColEquiv_apply_of_gt c hpq_lt hpq_eq hσa_gt
-    have hE0 : E a (σ a) = 0 := hE a (σ a) ha_gt (by rw [hβ]; exact (σ a).2.2)
+    have hE0 : E a (σ a) = 0 := hE a (σ a) ha_gt (by rw [hβ]; exact (σ a).property.2)
     have hne : a ≠ σ a := fun heq ↦ hbad ⟨by rw [← heq], fun _ ↦ heq.symm⟩
-    have hle : c.index (σ a).1 ≤ c.index a.1 := by
+    have hle : c.index (σ a).val ≤ c.index a.val := by
       by_contra hlt; push Not at hlt
       exact hbad ⟨le_of_lt hlt, fun heq ↦ absurd heq (ne_of_gt hlt)⟩
-    have hne_val : a.1 ≠ (bsRowColEquiv c hpq_lt hpq_eq (σ a)).1 := by
+    have hne_val : a.val ≠ (bsRowColEquiv c hpq_lt hpq_eq (σ a)).val := by
       rw [hβ]; exact fun h ↦ hne (Subtype.ext h)
-    have hA0 : A a.1 (bsRowColEquiv c hpq_lt hpq_eq (σ a)).1 = 0 := by rw [hβ]; exact hA _ _ hle
+    have hA0 : A a.val (bsRowColEquiv c hpq_lt hpq_eq (σ a)).val = 0 := by rw [hβ]; exact hA _ _ hle
     have hM'0 : M' a (σ a) = 0 := by simp [M', hne_val, hA0, hE0]
     rw [Finset.prod_eq_zero (f := fun b ↦ M' b (σ b)) (Finset.mem_univ a) hM'0]
     exact ⟨fun _ _ ↦ by simp, by simp [hgood]⟩
@@ -938,8 +951,8 @@ theorem coeff_det_bsMatrix_add_X_mul_eq_zero_of_lt (c : Composition n) {R : Type
     {p q : Fin c.length} (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q)
     {A : Matrix (Fin n) (Fin n) R} (hA : ∀ i j : Fin n, c.index j ≤ c.index i → A i j = 0)
     {E : Matrix (BsRowIdx c p q) (BsRowIdx c p q) R}
-    (hE : ∀ a a' : BsRowIdx c p q, p < c.index a.1 →
-      c.index (bsRowColEquiv c hpq_lt hpq_eq a').1 < q → E a a' = 0)
+    (hE : ∀ a a' : BsRowIdx c p q, p < c.index a.val →
+      c.index (bsRowColEquiv c hpq_lt hpq_eq a').val < q → E a a' = 0)
     {d : ℕ} (hd : d < bsShiftDeg c p q) :
     (bsMatrix c hpq_lt hpq_eq A +
       (Polynomial.X : Polynomial R) • E.map Polynomial.C).det.coeff d = 0 := by
@@ -955,8 +968,8 @@ theorem coeff_det_bsMatrix_add_X_mul_eq (c : Composition n) {R : Type*} [CommRin
     {p q : Fin c.length} (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q)
     {A : Matrix (Fin n) (Fin n) R} (hA : ∀ i j : Fin n, c.index j ≤ c.index i → A i j = 0)
     {E : Matrix (BsRowIdx c p q) (BsRowIdx c p q) R}
-    (hE : ∀ a a' : BsRowIdx c p q, p < c.index a.1 →
-      c.index (bsRowColEquiv c hpq_lt hpq_eq a').1 < q → E a a' = 0) :
+    (hE : ∀ a a' : BsRowIdx c p q, p < c.index a.val →
+      c.index (bsRowColEquiv c hpq_lt hpq_eq a').val < q → E a a' = 0) :
     (bsMatrix c hpq_lt hpq_eq A +
         (Polynomial.X : Polynomial R) • E.map Polynomial.C).det.coeff (bsShiftDeg c p q) =
       (bsMatrix c hpq_lt hpq_eq A).det.coeff (bsShiftDeg c p q) := by
@@ -982,39 +995,40 @@ private theorem bsMatrix_conj_eq_add_X_mul (c : Composition n) {S : Type*} [Comm
     (hXstrict : ∀ i j, c.index j ≤ c.index i → Xmat i j = 0) :
     let β := bsRowColEquiv c hpq_lt hpq_eq
     let U := G.submatrix (Subtype.val : BsRowIdx c p q → Fin n) Subtype.val
-    let Vinv := Ginv.submatrix (fun a : BsRowIdx c p q ↦ (β a).1) (fun a ↦ (β a).1)
+    let Vinv := Ginv.submatrix (fun a : BsRowIdx c p q ↦ (β a).val) (fun a ↦ (β a).val)
     ∃ E : Matrix (BsRowIdx c p q) (BsRowIdx c p q) S,
-      (∀ a a' : BsRowIdx c p q, p < c.index a.1 → c.index (β a').1 < q → E a a' = 0) ∧
+      (∀ a a' : BsRowIdx c p q, p < c.index a.val → c.index (β a').val < q → E a a' = 0) ∧
       U.map Polynomial.C * bsMatrix c hpq_lt hpq_eq (Ginv * Xmat * G) * Vinv.map Polynomial.C =
         bsMatrix c hpq_lt hpq_eq Xmat + (Polynomial.X : Polynomial S) • E.map Polynomial.C := by
   intro β U Vinv
   let J₀ : Matrix (BsRowIdx c p q) (BsRowIdx c p q) S :=
-    Matrix.of fun a a' ↦ if a.1 = (β a').1 then 1 else 0
+    Matrix.of fun a a' ↦ if a.val = (β a').val then 1 else 0
   refine ⟨U * J₀ * Vinv - J₀, ?_, ?_⟩
   · intro a a' ha ha'
-    have ha'_gt : p < c.index a'.1 := lt_of_le_of_ne a'.2.1 fun heq ↦
+    have ha'_gt : p < c.index a'.val := lt_of_le_of_ne a'.property.1 fun heq ↦
       ne_of_lt ha' (index_bsRowColEquiv_of_eq c hpq_lt hpq_eq heq.symm)
-    have hβa' : (β a').1 = a'.1 := bsRowColEquiv_apply_of_gt c hpq_lt hpq_eq ha'_gt
+    have hβa' : (β a').val = a'.val := bsRowColEquiv_apply_of_gt c hpq_lt hpq_eq ha'_gt
     rw [Matrix.sub_apply, sub_eq_zero]
     have hLHS : (U * J₀ * Vinv) a a' =
-        ∑ k : BsRowIdx c p q, if p < c.index k.1 then G a.1 k.1 * Ginv k.1 a'.1 else 0 := by
+        ∑ k : BsRowIdx c p q,
+          if p < c.index k.val then G a.val k.val * Ginv k.val a'.val else 0 := by
       rw [Matrix.mul_apply]; simp_rw [Matrix.mul_apply, Finset.sum_mul]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      by_cases hk : p < c.index k.1
+      by_cases hk : p < c.index k.val
       · rw [ite_eq_left hk, Finset.sum_eq_single k]
-        · have hβk : (β k).1 = k.1 := bsRowColEquiv_apply_of_gt c hpq_lt hpq_eq hk
+        · have hβk : (β k).val = k.val := bsRowColEquiv_apply_of_gt c hpq_lt hpq_eq hk
           simp [U, Vinv, J₀, hβk, hβa']
         · intro k' _ hk'
-          have hne : k.1 ≠ (β k').1 := by
+          have hne : k.val ≠ (β k').val := by
             simp only [β, ne_eq, eq_bsRowColEquiv_iff]; exact fun ⟨_, h⟩ ↦ hk' h.symm
           simp [J₀, hne]
         · simp
       · rw [ite_eq_right hk]; refine Finset.sum_eq_zero fun k' _ ↦ ?_
-        have hne : k.1 ≠ (β k').1 := by
+        have hne : k.val ≠ (β k').val := by
           simp only [β, ne_eq, eq_bsRowColEquiv_iff]; exact fun ⟨h, _⟩ ↦ hk h
         simp [J₀, hne]
     rw [hLHS]
-    have h1 : (G * Ginv) a.1 a'.1 = J₀ a a' := by rw [hGGinv, Matrix.one_apply]; simp [J₀, hβa']
+    have h1 : (G * Ginv) a.val a'.val = J₀ a a' := by rw [hGGinv, Matrix.one_apply]; simp [J₀, hβa']
     rw [← h1, Matrix.mul_apply]; symm
     rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun i : Fin n ↦
         p < c.index i ∧ c.index i < q) (Finset.subset_univ _)]
@@ -1023,49 +1037,51 @@ private theorem bsMatrix_conj_eq_add_X_mul (c : Composition n) {S : Type*} [Comm
           (Finset.mem_filter.mp hi).2.2⟩)
         (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2.1⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun k hk ↦ ⟨k.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          (Finset.mem_filter.mp hk).2, k.2.2⟩, Subtype.ext rfl⟩)
+        (fun k hk ↦ ⟨k.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          (Finset.mem_filter.mp hk).2, k.property.2⟩, Subtype.ext rfl⟩)
         (fun _ _ ↦ rfl)
     · intro i _ hi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_and_or, not_lt] at hi
       rcases hi with hle | hge
       · rw [hGbt (lt_of_le_of_lt hle ha), zero_mul]
-      · rw [hGinv_bt (lt_of_lt_of_le a'.2.2 hge), mul_zero]
+      · rw [hGinv_bt (lt_of_lt_of_le a'.property.2 hge), mul_zero]
   · have hXG : ∀ i j, c.index j ≤ c.index i → (Xmat * G) i j = 0 :=
       fun _ _ h ↦ strictBlockUpper_mul c hXstrict hGbt h
     have hGXG : ∀ i j, c.index j ≤ c.index i → (Ginv * Xmat * G) i j = 0 :=
       fun _ _ h ↦ strictBlockUpper_mul c
         (fun _ _ h' ↦ mul_strictBlockUpper c hGinv_bt hXstrict h') hGbt h
     have hY (a a' : BsRowIdx c p q) :
-        (U * Matrix.of (fun (k₁ k₂ : BsRowIdx c p q) ↦ (Ginv * Xmat * G) k₁.1 (β k₂).1) *
-          Vinv) a a' = Xmat a.1 (β a').1 := by
+        (U * Matrix.of (fun (k₁ k₂ : BsRowIdx c p q) ↦ (Ginv * Xmat * G) k₁.val (β k₂).val) *
+          Vinv) a a' = Xmat a.val (β a').val := by
       have h1 (b : BsColIdx c p q) :
-          ∑ k₁ : BsRowIdx c p q, G a.1 k₁.1 * (Ginv * Xmat * G) k₁.1 b.1 = (Xmat * G) a.1 b.1 := by
-        have hm : (G * (Ginv * Xmat * G)) a.1 b.1 = (Xmat * G) a.1 b.1 := by
+          ∑ k₁ : BsRowIdx c p q, G a.val k₁.val * (Ginv * Xmat * G) k₁.val b.val =
+            (Xmat * G) a.val b.val := by
+        have hm : (G * (Ginv * Xmat * G)) a.val b.val = (Xmat * G) a.val b.val := by
           rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hGGinv, Matrix.one_mul]
         rw [← hm, Matrix.mul_apply,
           sum_eq_sum_subtype (fun i : Fin n ↦ p ≤ c.index i ∧ c.index i < q) _ fun i hi ↦ by
             simp only [not_and_or, not_le, not_lt] at hi
             rcases hi with hlt | hge
-            · rw [hGbt (lt_of_lt_of_le hlt a.2.1), zero_mul]
-            · rw [hGXG i b.1 (b.2.2.trans hge), mul_zero]]
+            · rw [hGbt (lt_of_lt_of_le hlt a.property.1), zero_mul]
+            · rw [hGXG i b.val (b.property.2.trans hge), mul_zero]]
       change ∑ k₂ : BsRowIdx c p q,
-          (∑ k₁ : BsRowIdx c p q, G a.1 k₁.1 * (Ginv * Xmat * G) k₁.1 (β k₂).1) *
-            Ginv (β k₂).1 (β a').1 = _
+          (∑ k₁ : BsRowIdx c p q, G a.val k₁.val * (Ginv * Xmat * G) k₁.val (β k₂).val) *
+            Ginv (β k₂).val (β a').val = _
       simp_rw [h1]
-      rw [Fintype.sum_equiv β _ (fun b : BsColIdx c p q ↦ (Xmat * G) a.1 b.1 * Ginv b.1 (β a').1)
+      rw [Fintype.sum_equiv β _
+        (fun b : BsColIdx c p q ↦ (Xmat * G) a.val b.val * Ginv b.val (β a').val)
         (fun _ ↦ rfl)]
-      have hm : ((Xmat * G) * Ginv) a.1 (β a').1 = Xmat a.1 (β a').1 := by
+      have hm : ((Xmat * G) * Ginv) a.val (β a').val = Xmat a.val (β a').val := by
         rw [Matrix.mul_assoc, hGGinv, Matrix.mul_one]
       rw [← hm, Matrix.mul_apply,
         sum_eq_sum_subtype (fun j : Fin n ↦ p < c.index j ∧ c.index j ≤ q) _ fun j hj ↦ by
           simp only [not_and_or, not_lt, not_le] at hj
           rcases hj with hle | hgt
-          · rw [hXG a.1 j (hle.trans a.2.1), zero_mul]
-          · rw [hGinv_bt (lt_of_le_of_lt (β a').2.2 hgt), mul_zero]]
+          · rw [hXG a.val j (hle.trans a.property.1), zero_mul]
+          · rw [hGinv_bt (lt_of_le_of_lt (β a').property.2 hgt), mul_zero]]
     have hsplit (A : Matrix (Fin n) (Fin n) S) :
         bsMatrix c hpq_lt hpq_eq A = (Polynomial.X : Polynomial S) • J₀.map Polynomial.C +
-          (Matrix.of fun a a' ↦ A a.1 (β a').1).map Polynomial.C := by
+          (Matrix.of fun a a' ↦ A a.val (β a').val).map Polynomial.C := by
       apply Matrix.ext; intro a a'
       simp only [bsMatrix_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply,
         J₀, Matrix.of_apply, smul_eq_mul, β]
@@ -1087,22 +1103,22 @@ theorem benloloSandersonPoly_mem_fixedPoints (c : Composition n) (R : Type*) [Co
   intro g
   let S := MvPolynomial (NilradicalIdx c) R
   let Xmat : Matrix (Fin n) (Fin n) S := nilradicalToMatrix c S MvPolynomial.X
-  let G : Matrix (Fin n) (Fin n) S := (g.1 : Matrix (Fin n) (Fin n) R).map MvPolynomial.C
-  let Ginv : Matrix (Fin n) (Fin n) S := ((g⁻¹).1 : Matrix (Fin n) (Fin n) R).map MvPolynomial.C
+  let G : Matrix (Fin n) (Fin n) S := (g.val : Matrix (Fin n) (Fin n) R).map MvPolynomial.C
+  let Ginv : Matrix (Fin n) (Fin n) S := ((g⁻¹).val : Matrix (Fin n) (Fin n) R).map MvPolynomial.C
   have hGbt : G.BlockTriangular c.index :=
-    fun i j hij ↦ by change MvPolynomial.C ((g.1 : Matrix (Fin n) (Fin n) R) i j) = 0
-                     rw [g.2.1 i j hij, map_zero]
+    fun i j hij ↦ by change MvPolynomial.C ((g.val : Matrix (Fin n) (Fin n) R) i j) = 0
+                     rw [g.property.1 i j hij, map_zero]
   have hGinv_bt : Ginv.BlockTriangular c.index :=
-    fun i j hij ↦ by change MvPolynomial.C (((g⁻¹).1 : Matrix (Fin n) (Fin n) R) i j) = 0
-                     rw [(g⁻¹).2.1 i j hij, map_zero]
+    fun i j hij ↦ by change MvPolynomial.C (((g⁻¹).val : Matrix (Fin n) (Fin n) R) i j) = 0
+                     rw [(g⁻¹).property.1 i j hij, map_zero]
   have hGdet (b : Fin c.length) : (G.submatrix (c.embedding b) (c.embedding b)).det = 1 := by
-    change (MvPolynomial.C.mapMatrix ((g.1 : Matrix (Fin n) (Fin n) R).submatrix
+    change (MvPolynomial.C.mapMatrix ((g.val : Matrix (Fin n) (Fin n) R).submatrix
       (c.embedding b) (c.embedding b))).det = 1
-    rw [← RingHom.map_det, g.2.2 b, map_one]
+    rw [← RingHom.map_det, g.property.2 b, map_one]
   have hGinv_det (b : Fin c.length) : (Ginv.submatrix (c.embedding b) (c.embedding b)).det = 1 := by
-    change (MvPolynomial.C.mapMatrix (((g⁻¹).1 : Matrix (Fin n) (Fin n) R).submatrix
+    change (MvPolynomial.C.mapMatrix (((g⁻¹).val : Matrix (Fin n) (Fin n) R).submatrix
       (c.embedding b) (c.embedding b))).det = 1
-    rw [← RingHom.map_det, (g⁻¹).2.2 b, map_one]
+    rw [← RingHom.map_det, (g⁻¹).property.2 b, map_one]
   have hGGinv : G * Ginv = 1 := by
     rw [← Matrix.map_mul, ← Matrix.GeneralLinearGroup.coe_mul, Subgroup.coe_inv, mul_inv_cancel,
       Matrix.GeneralLinearGroup.coe_one, Matrix.map_one MvPolynomial.C (map_zero _) (map_one _)]
@@ -1120,7 +1136,8 @@ theorem benloloSandersonPoly_mem_fixedPoints (c : Composition n) (R : Type*) [Co
             rw [nilradicalToMatrix_apply_of_le c S MvPolynomial.X (not_lt.mp huv), zero_mul,
               mul_zero]]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
-      simp only [nilradicalToMatrix_apply, dite_eq_left q.2, G, Ginv, Matrix.map_apply, map_mul]
+      simp only [nilradicalToMatrix_apply, dite_eq_left q.property, G, Ginv, Matrix.map_apply,
+        map_mul]
       ring
     · have hle : c.index j ≤ c.index i := not_lt.mp hij
       rw [hXstrict i j hle, map_zero, strictBlockUpper_mul c
@@ -1138,10 +1155,10 @@ theorem benloloSandersonPoly_mem_fixedPoints (c : Composition n) (R : Type*) [Co
       Polynomial.C).det = 1 := by
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det,
       det_submatrix_index_pred_eq_one c (P := fun r ↦ p ≤ r ∧ r < q) hGbt hGdet, map_one]
-  have hVdet : ((Ginv.submatrix (fun a : BsRowIdx c p q ↦ (β a).1) (fun a ↦ (β a).1)).map
+  have hVdet : ((Ginv.submatrix (fun a : BsRowIdx c p q ↦ (β a).val) (fun a ↦ (β a).val)).map
       Polynomial.C).det = 1 := by
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, ← Matrix.det_reindex_self β]
-    have hre : Matrix.reindex β β (Ginv.submatrix (fun a ↦ (β a).1) (fun a ↦ (β a).1)) =
+    have hre : Matrix.reindex β β (Ginv.submatrix (fun a ↦ (β a).val) (fun a ↦ (β a).val)) =
         Ginv.submatrix (Subtype.val : BsColIdx c p q → Fin n) Subtype.val := by ext; simp
     rw [hre, det_submatrix_index_pred_eq_one c (P := fun r ↦ p < r ∧ r ≤ q) hGinv_bt hGinv_det,
       map_one]
@@ -1171,11 +1188,11 @@ theorem isHomogeneous_benloloSandersonPoly (c : Composition n) (R : Type*) [Comm
   change (((Equiv.Perm.sign σ : ℤ) : MvPolynomial (NilradicalIdx c) R) *
     (∏ a, bsMatrix c hpq_lt hpq_eq Xmat a (σ⁻¹ a)).coeff (bsShiftDeg c p q)).IsHomogeneous _
   rw [h0]; dsimp only; split_ifs with hcond
-  · let F := Finset.univ.filter fun a : BsRowIdx c p q ↦ p < c.index a.1 ∧ σ⁻¹ a = a
+  · let F := Finset.univ.filter fun a : BsRowIdx c p q ↦ p < c.index a.val ∧ σ⁻¹ a = a
     have hcard : Fᶜ.card = bsHomogDeg c p q := by
       have h1 := F.card_compl; have h2 := bsShiftDeg_add_bsHomogDeg c p q
       have h3 : F.card = bsShiftDeg c p q := hcond.2; omega
-    have hhom : (∏ a ∈ Fᶜ, Xmat a.1 (bsRowColEquiv c hpq_lt hpq_eq (σ⁻¹ a)).1).IsHomogeneous
+    have hhom : (∏ a ∈ Fᶜ, Xmat a.val (bsRowColEquiv c hpq_lt hpq_eq (σ⁻¹ a)).val).IsHomogeneous
         (bsHomogDeg c p q) := by
       rw [show bsHomogDeg c p q = ∑ _a ∈ Fᶜ, 1 by simp [hcard]]
       refine MvPolynomial.IsHomogeneous.prod _ _ (fun _ ↦ 1) fun a _ ↦ ?_
@@ -1203,43 +1220,44 @@ theorem constantCoeff_benloloSandersonPoly (c : Composition n) (R : Type*) [Comm
 
 /-- Top-row index subtype `{a : BsRowIdx c p q // (c.invEmbedding a.1 : ℕ) < c.blocksFun p}`. -/
 abbrev BsTopIdx (c : Composition n) (p q : Fin c.length) : Type :=
-  {a : BsRowIdx c p q // (c.invEmbedding a.1 : ℕ) < c.blocksFun p}
+  {a : BsRowIdx c p q // (c.invEmbedding a.val : ℕ) < c.blocksFun p}
 
 /-- The top submatrix of `nilradicalToMatrix c R x` indexed by `BsTopIdx c p q`. -/
 def bsTopSubmatrix (c : Composition n) {R : Type*} [CommRing R] {p q : Fin c.length}
     (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q) (x : NilradicalIdx c → R) :
     Matrix (BsTopIdx c p q) (BsTopIdx c p q) R :=
-  Matrix.of fun a a' ↦ nilradicalToMatrix c R x a.1.1 (bsRowColEquiv c hpq_lt hpq_eq a'.1).1
+  Matrix.of fun a a' ↦ nilradicalToMatrix c R x a.val.val (bsRowColEquiv c hpq_lt hpq_eq a'.val).val
 @[simp] theorem bsTopSubmatrix_apply (c : Composition n) {R : Type*} [CommRing R]
     {p q : Fin c.length} (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q)
     (x : NilradicalIdx c → R) (a a' : BsTopIdx c p q) :
     bsTopSubmatrix c hpq_lt hpq_eq x a a' =
-      nilradicalToMatrix c R x a.1.1 (bsRowColEquiv c hpq_lt hpq_eq a'.1).1 := rfl
+      nilradicalToMatrix c R x a.val.val (bsRowColEquiv c hpq_lt hpq_eq a'.val).val := rfl
 
 private theorem index_gt_of_blocksFun_le_invEmbedding (c : Composition n) {p q : Fin c.length}
-    {a : BsRowIdx c p q} (hge : c.blocksFun p ≤ (c.invEmbedding a.1 : ℕ)) : p < c.index a.1 :=
-  lt_of_le_of_ne a.2.1 fun heq ↦ by
-    have hlt : (c.invEmbedding a.1 : ℕ) < c.blocksFun p :=
-      congrArg c.blocksFun heq.symm ▸ (c.invEmbedding a.1).2
+    {a : BsRowIdx c p q} (hge : c.blocksFun p ≤ (c.invEmbedding a.val : ℕ)) : p < c.index a.val :=
+  lt_of_le_of_ne a.property.1 fun heq ↦ by
+    have hlt : (c.invEmbedding a.val : ℕ) < c.blocksFun p :=
+      congrArg c.blocksFun heq.symm ▸ (c.invEmbedding a.val).isLt
     omega
 
 private def bsBotIdxSigmaEquiv (c : Composition n) (p q : Fin c.length) :
-    {a : BsRowIdx c p q // ¬ (c.invEmbedding a.1 : ℕ) < c.blocksFun p} ≃
-      Σ r : Finset.Ioo p q, Fin (c.blocksFun r.1 - c.blocksFun p) where
+    {a : BsRowIdx c p q // ¬ (c.invEmbedding a.val : ℕ) < c.blocksFun p} ≃
+      Σ r : Finset.Ioo p q, Fin (c.blocksFun r.val - c.blocksFun p) where
   toFun a :=
-    have hge : c.blocksFun p ≤ (c.invEmbedding a.1.1 : ℕ) := not_lt.mp a.2
-    ⟨⟨c.index a.1.1, Finset.mem_Ioo.mpr ⟨index_gt_of_blocksFun_le_invEmbedding c hge, a.1.2.2⟩⟩,
-      ⟨(c.invEmbedding a.1.1 : ℕ) - c.blocksFun p,
-        Nat.sub_lt_sub_right hge (c.invEmbedding a.1.1).2⟩⟩
+    have hge : c.blocksFun p ≤ (c.invEmbedding a.val.val : ℕ) := not_lt.mp a.property
+    ⟨⟨c.index a.val.val,
+        Finset.mem_Ioo.mpr ⟨index_gt_of_blocksFun_le_invEmbedding c hge, a.val.property.2⟩⟩,
+      ⟨(c.invEmbedding a.val.val : ℕ) - c.blocksFun p,
+        Nat.sub_lt_sub_right hge (c.invEmbedding a.val.val).isLt⟩⟩
   invFun x :=
-    let j : Fin (c.blocksFun x.1.1) := ⟨c.blocksFun p + x.2.1, by have := x.2.2; omega⟩
-    have hr := Finset.mem_Ioo.mp x.1.2
-    ⟨⟨c.embedding x.1.1 j, by simpa [c.index_embedding] using And.intro (le_of_lt hr.1) hr.2⟩,
+    let j : Fin (c.blocksFun x.1.val) := ⟨c.blocksFun p + x.2.val, by have := x.2.isLt; omega⟩
+    have hr := Finset.mem_Ioo.mp x.1.property
+    ⟨⟨c.embedding x.1.val j, by simpa [c.index_embedding] using And.intro (le_of_lt hr.1) hr.2⟩,
       by simp only [not_lt]; rw [c.invEmbedding_comp]; exact Nat.le_add_right _ _⟩
   left_inv a := by
     apply Subtype.ext; apply Subtype.ext; apply Fin.ext
-    have hge : c.blocksFun p ≤ (c.invEmbedding a.1.1 : ℕ) := not_lt.mp a.2
-    have hc := congrArg Fin.val (c.embedding_comp_inv a.1.1)
+    have hge : c.blocksFun p ≤ (c.invEmbedding a.val.val : ℕ) := not_lt.mp a.property
+    have hc := congrArg Fin.val (c.embedding_comp_inv a.val.val)
     dsimp only; rw [c.coe_embedding]; dsimp only
     rw [c.coe_embedding] at hc; omega
   right_inv x := by
@@ -1255,47 +1273,50 @@ then evaluating `benloloSandersonPoly c R hpq_lt hpq_eq` at `x` equals
 theorem eval_benloloSandersonPoly_eq_det_topSubmatrix (c : Composition n) {R : Type*} [CommRing R]
     {p q : Fin c.length} (hpq_lt : p < q) (hpq_eq : c.blocksFun p = c.blocksFun q)
     (x : NilradicalIdx c → R)
-    (hx : ∀ (a : BsRowIdx c p q), (c.invEmbedding a.1 : ℕ) < c.blocksFun p →
-      ∀ (b : BsColIdx c p q), c.index b.1 < q → c.blocksFun p ≤ (c.invEmbedding b.1 : ℕ) →
-        nilradicalToMatrix c R x a.1 b.1 = 0) :
+    (hx : ∀ (a : BsRowIdx c p q), (c.invEmbedding a.val : ℕ) < c.blocksFun p →
+      ∀ (b : BsColIdx c p q), c.index b.val < q → c.blocksFun p ≤ (c.invEmbedding b.val : ℕ) →
+        nilradicalToMatrix c R x a.val b.val = 0) :
     MvPolynomial.eval x (benloloSandersonPoly c R hpq_lt hpq_eq) =
       (bsTopSubmatrix c hpq_lt hpq_eq x).det := by
   rw [eval_benloloSandersonPoly]
   let M := bsMatrix c hpq_lt hpq_eq (nilradicalToMatrix c R x)
-  let P : BsRowIdx c p q → Prop := fun a ↦ (c.invEmbedding a.1 : ℕ) < c.blocksFun p
-  have hβ_bot (a : BsRowIdx c p q) (ha : ¬ P a) : (bsRowColEquiv c hpq_lt hpq_eq a).1 = a.1 :=
+  let P : BsRowIdx c p q → Prop := fun a ↦ (c.invEmbedding a.val : ℕ) < c.blocksFun p
+  have hβ_bot (a : BsRowIdx c p q) (ha : ¬ P a) : (bsRowColEquiv c hpq_lt hpq_eq a).val = a.val :=
     bsRowColEquiv_apply_of_gt c hpq_lt hpq_eq
       (index_gt_of_blocksFun_le_invEmbedding c (not_lt.mp ha))
   have hblock : ∀ a, P a → ∀ a', ¬ P a' → M a a' = 0 := fun a ha a' ha' ↦ by
     have hβ := hβ_bot a' ha'
-    have hne : a.1 ≠ (bsRowColEquiv c hpq_lt hpq_eq a').1 := fun h ↦ by
+    have hne : a.val ≠ (bsRowColEquiv c hpq_lt hpq_eq a').val := fun h ↦ by
       rw [hβ] at h; exact ha' (show P a' from by simpa [P, ← h] using ha)
-    have h0 := hx a ha (bsRowColEquiv c hpq_lt hpq_eq a') (by rw [hβ]; exact a'.2.2)
+    have h0 := hx a ha (bsRowColEquiv c hpq_lt hpq_eq a') (by rw [hβ]; exact a'.property.2)
       (by rw [hβ]; exact not_lt.mp ha')
     simp [M, hne, h0]
-  have hbot_ut : (M.toSquareBlockProp fun a ↦ ¬ P a).IsUpperTriangular := fun a a' hlt ↦ by
-    have hβ := hβ_bot a'.1 a'.2
-    have hval_lt : a'.1.1 < a.1.1 := hlt
-    have hne : a.1.1 ≠ (bsRowColEquiv c hpq_lt hpq_eq a'.1).1 := by rw [hβ]; exact ne_of_gt hval_lt
-    change M a.1 a'.1 = 0
+  have hbot_ut : (M.toBlock (fun a ↦ ¬ P a) (fun a ↦ ¬ P a)).IsUpperTriangular :=
+    fun a a' hlt ↦ by
+    have hβ := hβ_bot a'.val a'.property
+    have hval_lt : a'.val.val < a.val.val := hlt
+    have hne : a.val.val ≠ (bsRowColEquiv c hpq_lt hpq_eq a'.val).val := by
+      rw [hβ]; exact ne_of_gt hval_lt
+    change M a.val a'.val = 0
     simp only [M, bsMatrix_apply, hne, ↓reduceIte, zero_add]
     rw [hβ, nilradicalToMatrix_apply_of_le c R x (monotone_composition_index c (le_of_lt hval_lt)),
       map_zero]
-  have hbot_det : (M.toSquareBlockProp fun a ↦ ¬ P a).det = Polynomial.X ^ bsShiftDeg c p q := by
+  have hbot_det :
+      (M.toBlock (fun a ↦ ¬ P a) (fun a ↦ ¬ P a)).det = Polynomial.X ^ bsShiftDeg c p q := by
     rw [Matrix.det_of_isUpperTriangular hbot_ut]
     have hdiag (a : {a : BsRowIdx c p q // ¬ P a}) :
-        (M.toSquareBlockProp fun a ↦ ¬ P a) a a = Polynomial.X := by
-      change M a.1 a.1 = Polynomial.X
-      simp [M, hβ_bot a.1 a.2, nilradicalToMatrix_apply_of_le c R x le_rfl]
+        (M.toBlock (fun a ↦ ¬ P a) (fun a ↦ ¬ P a)) a a = Polynomial.X := by
+      change M a.val a.val = Polynomial.X
+      simp [M, hβ_bot a.val a.property, nilradicalToMatrix_apply_of_le c R x le_rfl]
     simp_rw [hdiag, Finset.prod_const, Finset.card_univ]; congr 1
     rw [Fintype.card_congr (bsBotIdxSigmaEquiv c p q), Fintype.card_sigma]
     simp only [Fintype.card_fin]
     exact Finset.sum_coe_sort (Finset.Ioo p q) (fun r ↦ c.blocksFun r - c.blocksFun p)
   rw [Matrix.twoBlockTriangular_det' M P hblock, hbot_det, Polynomial.coeff_mul_X_pow',
     ite_eq_left le_rfl, Nat.sub_self, Polynomial.coeff_zero_eq_eval_zero]
-  change (Polynomial.evalRingHom 0) (M.toSquareBlockProp P).det = _
+  change (Polynomial.evalRingHom 0) (M.toBlock P P).det = _
   rw [RingHom.map_det]; congr 1; ext a a'
-  change Polynomial.eval 0 (M a.1 a'.1) = _
+  change Polynomial.eval 0 (M a.val a'.val) = _
   simp only [M, bsMatrix_apply, Polynomial.eval_add, Polynomial.eval_C, bsTopSubmatrix_apply]
   split_ifs <;> simp
 
@@ -1338,7 +1359,7 @@ private theorem comp121_inv_2 : (comp121.invEmbedding 2 : ℕ) = 1 := by
 theorem isNeighbouringBlock_comp121 : IsNeighbouringBlock comp121 0 2 := by
   refine ⟨by decide, by decide, fun r h0 h2 ↦ ?_⟩
   have hr : r = 1 := Fin.ext (by
-    have h0' : (0 : ℕ) < r.1 := h0; have h2' : r.1 < 2 := h2; change r.1 = 1; omega)
+    have h0' : (0 : ℕ) < r.val := h0; have h2' : r.val < 2 := h2; change r.val = 1; omega)
   subst hr; decide
 
 /-- Negative witness: in `comp121 = (1, 2, 1)`, blocks `0` and `1` are not neighbouring blocks. -/
@@ -1350,11 +1371,11 @@ of `comp121 = (1, 2, 1)` is nonzero. -/
 theorem benloloSandersonPoly_comp121_ne_zero {R : Type*} [CommRing R] [Nontrivial R] :
     benloloSandersonPoly comp121 R (p := 0) (q := 2) (by decide) (by decide) ≠ 0 := by
   let x : NilradicalIdx comp121 → R := fun p ↦
-    if (p.1.1 = 0 ∧ p.1.2 = 1) ∨ (p.1.1 = 1 ∧ p.1.2 = 3) then 1 else 0
-  have hx : ∀ (a : BsRowIdx comp121 0 2), (comp121.invEmbedding a.1 : ℕ) < comp121.blocksFun 0 →
-      ∀ (b : BsColIdx comp121 0 2), comp121.index b.1 < 2 →
-        comp121.blocksFun 0 ≤ (comp121.invEmbedding b.1 : ℕ) →
-        nilradicalToMatrix comp121 R x a.1 b.1 = 0 := by
+    if (p.val.1 = 0 ∧ p.val.2 = 1) ∨ (p.val.1 = 1 ∧ p.val.2 = 3) then 1 else 0
+  have hx : ∀ (a : BsRowIdx comp121 0 2), (comp121.invEmbedding a.val : ℕ) < comp121.blocksFun 0 →
+      ∀ (b : BsColIdx comp121 0 2), comp121.index b.val < 2 →
+        comp121.blocksFun 0 ≤ (comp121.invEmbedding b.val : ℕ) →
+        nilradicalToMatrix comp121 R x a.val b.val = 0 := by
     intro a _ b hb1 hb2; rcases b with ⟨v, hv1, _⟩
     have hv : v = 2 := by
       have hb2' : 1 ≤ (comp121.invEmbedding v : ℕ) := hb2
@@ -1365,7 +1386,7 @@ theorem benloloSandersonPoly_comp121_ne_zero {R : Type*} [CommRing R] [Nontrivia
       · rfl
       · exfalso; change comp121.index 3 < 2 at hb1; rw [comp121_index_3] at hb1
         exact absurd hb1 (by decide)
-    change nilradicalToMatrix comp121 R x a.1 v = 0
+    change nilradicalToMatrix comp121 R x a.val v = 0
     rw [hv, nilradicalToMatrix_apply]; split_ifs <;> simp [x]
   have heval := eval_benloloSandersonPoly_eq_det_topSubmatrix comp121 (p := 0) (q := 2)
     (by decide) (by decide) x hx
@@ -1376,7 +1397,7 @@ theorem benloloSandersonPoly_comp121_ne_zero {R : Type*} [CommRing R] [Nontrivia
     ⟨⟨1, by rw [comp121_index_1]; decide⟩, by rw [comp121_inv_1, hbf0]; omega⟩
   let e : Fin 2 ≃ BsTopIdx comp121 0 2 :=
     { toFun := fun i ↦ if i = 0 then a0 else a1
-      invFun := fun a ↦ if a.1.1 = 0 then 0 else 1
+      invFun := fun a ↦ if a.val.val = 0 then 0 else 1
       left_inv := fun i ↦ by fin_cases i <;> rfl
       right_inv := fun a ↦ by
         apply Subtype.ext; apply Subtype.ext; rcases a with ⟨⟨v, _, hv2⟩, htop⟩
@@ -1388,12 +1409,12 @@ theorem benloloSandersonPoly_comp121_ne_zero {R : Type*} [CommRing R] [Nontrivia
           rw [comp121_inv_2] at htop'; omega
         · exfalso; change comp121.index 3 < 2 at hv2; rw [comp121_index_3] at hv2
           exact absurd hv2 (by decide) }
-  have hβ0 : (bsRowColEquiv comp121 (p := 0) (q := 2) (by decide) (by decide) a0.1).1 = 3 := by
+  have hβ0 : (bsRowColEquiv comp121 (p := 0) (q := 2) (by decide) (by decide) a0.val).val = 3 := by
     have hq : comp121.index
-        (bsRowColEquiv comp121 (p := 0) (q := 2) (by decide) (by decide) a0.1).1 = 2 :=
+        (bsRowColEquiv comp121 (p := 0) (q := 2) (by decide) (by decide) a0.val).val = 2 :=
       index_bsRowColEquiv_of_eq comp121 (by decide) (by decide) comp121_index_0
     generalize hv :
-      (bsRowColEquiv comp121 (p := 0) (q := 2) (by decide) (by decide) a0.1).1 = v at hq
+      (bsRowColEquiv comp121 (p := 0) (q := 2) (by decide) (by decide) a0.val).val = v at hq
     fin_cases v
     · exfalso; change comp121.index 0 = 2 at hq; rw [comp121_index_0] at hq
       exact absurd hq (by decide)
@@ -1402,9 +1423,9 @@ theorem benloloSandersonPoly_comp121_ne_zero {R : Type*} [CommRing R] [Nontrivia
     · exfalso; change comp121.index 2 = 2 at hq; rw [comp121_index_2] at hq
       exact absurd hq (by decide)
     · rfl
-  have hβ1 : (bsRowColEquiv comp121 (p := 0) (q := 2) (by decide) (by decide) a1.1).1 = 1 :=
+  have hβ1 : (bsRowColEquiv comp121 (p := 0) (q := 2) (by decide) (by decide) a1.val).val = 1 :=
     bsRowColEquiv_apply_of_gt comp121 (p := 0) (q := 2) (by decide) (by decide)
-      (by rw [show a1.1.1 = 1 from rfl, comp121_index_1]; decide)
+      (by rw [show a1.val.val = 1 from rfl, comp121_index_1]; decide)
   have hdet : (bsTopSubmatrix comp121 (p := 0) (q := 2) (by decide) (by decide) x).det = -1 := by
     rw [← Matrix.det_reindex_self e.symm, Matrix.det_fin_two]
     have hre (i j : Fin 2) : Matrix.reindex e.symm e.symm
@@ -1440,16 +1461,16 @@ theorem not_mem_fixedPoints_X_03_comp121 {R : Type*} [CommRing R] [Nontrivial R]
   let p03 : NilradicalIdx comp121 := ⟨(0, 3), by rw [comp121_index_0, comp121_index_3]; decide⟩
   let g : derivedParabolicSubgroup comp121 R := derivedParabolicTransvection comp121 0 1 (by decide)
     (by rw [comp121_index_0, comp121_index_1]; decide) (1 : R)
-  let x : NilradicalIdx comp121 → R := fun p ↦ if p.1.1 = 1 ∧ p.1.2 = 3 then 1 else 0
+  let x : NilradicalIdx comp121 → R := fun p ↦ if p.val.1 = 1 ∧ p.val.2 = 3 then 1 else 0
   have hfix : MvPolynomial.eval x (g • MvPolynomial.X p03) =
       MvPolynomial.eval x (MvPolynomial.X p03) := congrArg (MvPolynomial.eval x) (hmem g)
   rw [eval_derivedParabolic_smul, MvPolynomial.eval_X, MvPolynomial.eval_X,
     derivedParabolic_smul_apply, inv_inv] at hfix
   have h13 : comp121.index 1 < comp121.index 3 := by rw [comp121_index_1, comp121_index_3]; decide
-  have hleft : (((g⁻¹).1 : Matrix (Fin 4) (Fin 4) R) * nilradicalToMatrix comp121 R x *
-      (g.1 : Matrix (Fin 4) (Fin 4) R)) 0 3 = -1 := by
-    have hg1 : ((g⁻¹).1 : Matrix (Fin 4) (Fin 4) R) = Matrix.transvection 0 1 (-1 : R) := rfl
-    have hg2 : (g.1 : Matrix (Fin 4) (Fin 4) R) = Matrix.transvection 0 1 (1 : R) := rfl
+  have hleft : (((g⁻¹).val : Matrix (Fin 4) (Fin 4) R) * nilradicalToMatrix comp121 R x *
+      (g.val : Matrix (Fin 4) (Fin 4) R)) 0 3 = -1 := by
+    have hg1 : ((g⁻¹).val : Matrix (Fin 4) (Fin 4) R) = Matrix.transvection 0 1 (-1 : R) := rfl
+    have hg2 : (g.val : Matrix (Fin 4) (Fin 4) R) = Matrix.transvection 0 1 (1 : R) := rfl
     rw [hg1, hg2, Matrix.mul_apply]
     simp_rw [Matrix.mul_apply, Matrix.transvection, Matrix.add_apply, Matrix.one_apply,
       Matrix.single_apply, nilradicalToMatrix_apply]

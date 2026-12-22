@@ -36,6 +36,11 @@ threshold conjecture.
   exact correspondence `q(n) = P(n - 1)` for `4 ≤ n`, evaluation `q(4) = 2`, and asymptotic decay.
 - `Matroid.BHKLUniformThresholdConjecture`, `Matroid.bhklUniformThresholdConjecture_at_four`:
   statement of the open uniform rank-`2` threshold conjecture and verification at `n = 4`.
+
+## References
+
+* Eren Ercan, *Ptolemaic negative type and the values q(6) and q(7)*, arXiv:2608.20606 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -344,10 +349,10 @@ private lemma exists_inj_range_eq_of_card_eq {α : Type*} {r : ℕ} {B : Finset 
     ∃ x : Fin r → α, Function.Injective x ∧ Set.range x = (B : Set α) := by
   classical
   let e : B ≃ Fin r := B.equivFinOfCardEq hB
-  refine ⟨fun i ↦ (e.symm i).1, Subtype.coe_injective.comp e.symm.injective, ?_⟩
+  refine ⟨fun i ↦ (e.symm i).val, Subtype.coe_injective.comp e.symm.injective, ?_⟩
   ext a
   simp only [Set.mem_range, Finset.mem_coe]
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).2, fun ha ↦ ⟨e ⟨a, ha⟩, by simp⟩⟩
+  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).property, fun ha ↦ ⟨e ⟨a, ha⟩, by simp⟩⟩
 
 /-- For any matroid `M`, `Δ.basisWeights B ≠ 0` iff `(B : Set E)` is a base of `M`. -/
 theorem basisWeights_ne_zero_iff
@@ -436,7 +441,7 @@ private lemma sum_single_one_eq_iff {E : Type*} (B : Finset E) (m : E →₀ ℕ
     (∑ i ∈ B, Finsupp.single i (1 : ℕ)) = m ↔ B = m.support ∧ ∀ i, m i ≤ 1 := by
   classical
   have happ : ∀ i : E, (∑ e ∈ B, Finsupp.single e (1 : ℕ)) i = if i ∈ B then 1 else 0 := by
-    intro i; rw [Finset.sum_apply']; simp [Finsupp.single_apply, Finset.sum_ite_eq']
+    intro i; rw [sum_apply]; simp [Finsupp.single_apply]
   constructor
   · rintro rfl
     refine ⟨?_, fun i ↦ by rw [happ]; split_ifs <;> omega⟩
@@ -459,7 +464,7 @@ theorem coeff_multiaffineGenPoly {E : Type*} [Fintype E] (w : Finset E → ℝ) 
         if B = m.support ∧ ∀ i, m i ≤ 1 then w B else 0 := fun B ↦ by
     rw [finset_prod_X_eq_monomial, MvPolynomial.C_mul_monomial, mul_one,
       MvPolynomial.coeff_monomial]
-    simp_rw [sum_single_one_eq_iff]
+    simp_rw [eq_comm (a := m), sum_single_one_eq_iff]
   simp_rw [hterm]
   by_cases hle : ∀ i, m i ≤ 1
   · simp only [hle]
@@ -533,7 +538,7 @@ theorem scalarHessian_multiaffineGenPoly_of_card_two {E : Type*} [Fintype E] [De
     have hcard : B.card = 2 := hw B hwB
     let mB : E →₀ ℕ := ∑ k ∈ B, Finsupp.single k 1
     have hmB_val : ∀ k, mB k = if k ∈ B then 1 else 0 := fun k ↦ by
-      simp [mB, Finset.sum_apply', Finsupp.single_apply, Finset.sum_ite_eq']
+      simp [mB, sum_apply, Finsupp.single_apply]
     rw [MvPolynomial.iterPDeriv_monomial, MvPolynomial.constantCoeff_monomial]
     by_cases hij : i = j
     · subst hij
@@ -821,7 +826,7 @@ private lemma plucker_three_ineq {m : ℕ} (hm : 1 ≤ m) {q : ℝ} {hq : 0 < q}
   have hrank : (Matroid.unif 2 (m + 1)).rank = 2 := by rw [unif_rank_eq]; omega
   have h2 : 2 ≤ (Matroid.unif 2 (m + 1)).rank := by omega
   let z : Fin ((Matroid.unif 2 (m + 1)).rank - 2) → Fin (m + 1) :=
-    fun k ↦ Fin.elim0 ⟨k.1, by omega⟩
+    fun k ↦ Fin.elim0 ⟨k.val, by omega⟩
   have hp := (TriangularHyperfield.zero_mem_haddList_three_iff.mp
     (Δ.plucker h2 ![a, b, c, d] z)).1
   have h0 : ![a, b, c, d] 0 = a := rfl

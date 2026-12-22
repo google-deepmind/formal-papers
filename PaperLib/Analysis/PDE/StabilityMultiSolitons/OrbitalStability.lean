@@ -75,6 +75,8 @@ spaces under standard Lean axioms.
   DOI:10.1081/pde-200033754.
 - R. Temam, *Navier–Stokes Equations and Nonlinear Functional Analysis*, SIAM, 1995,
   DOI:10.1137/1.9781611970050, ISBN 9780898713404.
+* Alexander Komech, Elena Kopylova, *On orbital stability of solitons for 2D Maxwell-Lorentz
+  equations*, arXiv:2312.15294 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

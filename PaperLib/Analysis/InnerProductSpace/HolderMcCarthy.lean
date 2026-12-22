@@ -44,6 +44,12 @@ inner product spaces, together with concrete two-dimensional strict-inequality w
 - `ContinuousLinearMap.exists_re_inner_rpow_lt_finTwo`,
   `ContinuousLinearMap.exists_numericalRadius_pow_lt_finTwo`: two-dimensional strict-inequality
   witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* M. H. M. Rashid, *Certain Upper Bounds on the $A$-Numerical Radius of Operators in
+  Semi-Hilbertian Spaces and Their Applications*, arXiv:2507.05398 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -414,7 +420,7 @@ private lemma numericalRadius_pow_le_one_of_le_one {S : E →L[ℂ] E} (hS : S.n
   have hη_norm : ‖η‖ = 1 := Complex.norm_exp_ofReal_mul_I _
   have hη_pow : η ^ n = Complex.exp (((-θ : ℝ) : ℂ) * Complex.I) := by
     dsimp only [η]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     have hdiv : (n : ℂ) * ((-θ / n : ℝ) : ℂ) = ((-θ : ℝ) : ℂ) := by
       exact_mod_cast mul_div_cancel₀ (-θ) hn_ne

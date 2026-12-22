@@ -177,9 +177,9 @@ def pcomp (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F) : E →ₛₗ.[ρ] G
       (f.toFun.comp
         (Submodule.inclusion fun _ hx ↦
           let ⟨y, _, hyx⟩ := Submodule.mem_map.mp hx
-          hyx ▸ y.2)).codRestrict
+          hyx ▸ y.property)).codRestrict
         g.domain fun x ↦
-          let ⟨_, hy, hyx⟩ := Submodule.mem_map.mp x.2
+          let ⟨_, hy, hyx⟩ := Submodule.mem_map.mp x.property
           Eq.ndrec (motive := fun z ↦ f.toFun z ∈ g.domain)
             (Submodule.mem_comap.mp hy) (Subtype.ext hyx)
 
@@ -192,9 +192,9 @@ theorem pcomp_def (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F) :
             (f.toFun.comp
               (Submodule.inclusion fun _ hx ↦
                 let ⟨y, _, hyx⟩ := Submodule.mem_map.mp hx
-                hyx ▸ y.2)).codRestrict
+                hyx ▸ y.property)).codRestrict
               g.domain fun x ↦
-                let ⟨_, hy, hyx⟩ := Submodule.mem_map.mp x.2
+                let ⟨_, hy, hyx⟩ := Submodule.mem_map.mp x.property
                 Eq.ndrec (motive := fun z ↦ f.toFun z ∈ g.domain)
                   (Submodule.mem_comap.mp hy) (Subtype.ext hyx) } :=
   (rfl)
@@ -209,7 +209,7 @@ theorem pcomp_domain (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F) :
 theorem pcomp_domain_le (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F) :
     (pcomp g f).domain ≤ f.domain := by
   rintro _ ⟨y, -, rfl⟩
-  exact y.2
+  exact y.property
 
 /-- A vector `x : E` lies in `(pcomp g f).domain` if and only if `x ∈ f.domain` and its image under
 `f` lies in `g.domain`. -/
@@ -217,7 +217,7 @@ theorem pcomp_domain_le (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F) :
 theorem mem_pcomp_domain {g : F →ₛₗ.[τ] G} {f : E →ₛₗ.[σ] F} {x : E} :
     x ∈ (pcomp g f).domain ↔ ∃ hx : x ∈ f.domain, f ⟨x, hx⟩ ∈ g.domain := by
   rw [pcomp_domain]
-  exact ⟨fun ⟨y, hy, hyx⟩ ↦ ⟨hyx ▸ y.2, by obtain rfl := hyx; exact hy⟩,
+  exact ⟨fun ⟨y, hy, hyx⟩ ↦ ⟨hyx ▸ y.property, by obtain rfl := hyx; exact hy⟩,
     fun ⟨hx, hfx⟩ ↦ ⟨⟨x, hx⟩, hfx, rfl⟩⟩
 
 /-- If `x ∈ (pcomp g f).domain`, then `f ⟨x, pcomp_domain_le g f hx⟩` belongs to `g.domain`. -/
@@ -231,7 +231,7 @@ theorem apply_mem_domain_of_mem_pcomp_domain {g : F →ₛₗ.[τ] G} {f : E →
 @[simp, grind =]
 theorem pcomp_apply (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F) (x : (pcomp g f).domain) :
     pcomp g f x =
-      g ⟨f ⟨x, pcomp_domain_le g f x.2⟩, apply_mem_domain_of_mem_pcomp_domain x.2⟩ :=
+      g ⟨f ⟨x, pcomp_domain_le g f x.property⟩, apply_mem_domain_of_mem_pcomp_domain x.property⟩ :=
   (rfl)
 
 /-- Evaluation of `pcomp g f` on a subtype witness `⟨x, hx⟩` given domain memberships
@@ -286,7 +286,8 @@ theorem bot_pcomp (f : E →ₛₗ.[σ] F) :
   ext x hx _
   · rw [mem_pcomp_domain, LinearMap.toPMap_domain, mem_ker_iff]
     exact ⟨fun ⟨hxf, hfx⟩ ↦ ⟨⟨x, hxf⟩, rfl, (Submodule.mem_bot S).mp hfx⟩,
-      fun ⟨y, hyx, hy0⟩ ↦ ⟨hyx ▸ y.2, by obtain rfl := hyx; exact (Submodule.mem_bot S).mpr hy0⟩⟩
+      fun ⟨y, hyx, hy0⟩ ↦
+        ⟨hyx ▸ y.property, by obtain rfl := hyx; exact (Submodule.mem_bot S).mpr hy0⟩⟩
   · have hfx0 : f ⟨x, pcomp_domain_le (⊥ : F →ₛₗ.[τ] G) f hx⟩ = 0 :=
       (Submodule.mem_bot S).mp
         (apply_mem_domain_of_mem_pcomp_domain (g := (⊥ : F →ₛₗ.[τ] G)) hx)
@@ -330,7 +331,7 @@ theorem ker_le_ker_pcomp (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F) :
     f.ker ≤ (pcomp g f).ker := by
   intro x hx
   rcases mem_ker_iff.mp hx with ⟨y, rfl, hy0⟩
-  exact mem_ker_pcomp.mpr ⟨y.2, by rw [hy0]; exact g.ker.zero_mem⟩
+  exact mem_ker_pcomp.mpr ⟨y.property, by rw [hy0]; exact g.ker.zero_mem⟩
 
 end PComp
 

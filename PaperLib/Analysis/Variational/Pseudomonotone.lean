@@ -22,7 +22,10 @@ import TauCeti.Analysis.Normed.Module.Dual.Submodule
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Pseudomonotone Operators, Clarke Composition Operators, and Browder–Hess Surjectivity
@@ -1033,7 +1036,7 @@ private lemma exists_galerkin_solution
     simpa [T_F, g_F, ι] using hcoerc (x : E) hx η hη
   obtain ⟨x, hx_ball, _, ⟨η, hη_mem, rfl⟩, hxeq⟩ :=
     exists_mem_add_finiteDimensional hT_F_pseudo hG_F_pseudo hG_F_bdd g_F hR hcoerc_F
-  refine ⟨(x : E), x.2, mem_closedBall_zero_iff.mp hx_ball, η, hη_mem, fun w hw ↦ ?_⟩
+  refine ⟨(x : E), x.property, mem_closedBall_zero_iff.mp hx_ball, η, hη_mem, fun w hw ↦ ?_⟩
   have heq := DFunLike.congr_fun hxeq ⟨w, hw⟩
   simpa [T_F, g_F, ι] using sub_eq_zero.mpr heq
 

@@ -275,7 +275,7 @@ theorem l1FourierTransform_convStar (μG : Measure G) [μG.IsHaarMeasure]
       a (x * y) * star (b y) * star (χ x : ℂ)) :=
     ((a.continuous.comp continuous_mul).mul
       (continuous_star.comp (b.continuous.comp continuous_snd))).mul
-      (continuous_star.comp (continuous_subtype_val.comp ((map_continuous χ).comp continuous_fst)))
+      (continuous_star.comp (continuous_subtypeVal.comp ((map_continuous χ).comp continuous_fst)))
   have hsupp : HasCompactSupport (Function.uncurry fun x y : G ↦
       a (x * y) * star (b y) * star (χ x : ℂ)) := by
     refine HasCompactSupport.of_support_subset_isCompact
@@ -499,7 +499,7 @@ theorem integral_mul_integral_char_eq (μG : Measure G) [IsFiniteMeasureOnCompac
   obtain ⟨L, hLc, hLae⟩ := exists_compact_exhaustion_ae σ.toMeasure
   let F : G → PontryaginDual G → ℂ := fun y χ ↦ h y * (χ (y⁻¹ * x) : ℂ)
   have hcont : Continuous (Function.uncurry F) := (h.continuous.comp continuous_fst).mul <|
-    (continuous_subtype_val.comp (continuous_eval (F := G →ₜ* Circle))).comp
+    (continuous_subtypeVal.comp (continuous_eval (F := G →ₜ* Circle))).comp
       (continuous_snd.prodMk (continuous_fst.inv.mul continuous_const))
   obtain ⟨M, hM⟩ := h.continuous.bounded_above_of_compact_support hK
   have hint : Integrable (Function.uncurry F) (μK.prod σ.toMeasure) := Integrable.of_bound
@@ -594,7 +594,7 @@ private lemma exists_cc_l1FourierTransform_ne_zero (μG : Measure G) [μG.IsHaar
   obtain ⟨g, hg1, _, hg_supp, hg_range⟩ := exists_continuous_one_zero_of_isCompact
     (isCompact_singleton (x := (1 : G))) isClosed_empty (disjoint_empty _)
   refine ⟨⟨⟨fun x ↦ (g x : ℂ) * (χ₀ x : ℂ), (Complex.continuous_ofReal.comp g.continuous).mul
-    (continuous_subtype_val.comp (map_continuous χ₀))⟩,
+    (continuous_subtypeVal.comp (map_continuous χ₀))⟩,
     HasCompactSupport.of_support_subset_isCompact hg_supp fun x hx ↦ by
       by_contra hnot; exact hx (by simp [image_eq_zero_of_notMem_tsupport hnot])⟩, ?_⟩
   have hpos := g.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μG) hg_supp
@@ -625,12 +625,12 @@ theorem exists_fin_cc_sum_norm_sq_l1FourierTransform_pos (μG : Measure G) [μG.
   obtain ⟨s, hs⟩ := hK.elim_finite_subcover U (fun χ ↦ isOpen_lt continuous_const
     (((continuous_l1FourierTransform ((g χ).continuous.integrable_of_hasCompactSupport
       (g χ).hasCompactSupport)).norm).pow 2)) fun χ _ ↦ mem_iUnion.mpr ⟨χ, hg χ⟩
-  let e := s.equivFin; refine ⟨s.card, fun i ↦ g (e.symm i).1, fun χ hχ ↦ ?_⟩
+  let e := s.equivFin; refine ⟨s.card, fun i ↦ g (e.symm i).val, fun χ hχ ↦ ?_⟩
   obtain ⟨ψ, hψs, hχU⟩ := mem_iUnion₂.mp (hs hχ); let i₀ : Fin s.card := e ⟨ψ, hψs⟩
-  have hterm : 0 < ‖l1FourierTransform μG (g (e.symm i₀).1) χ‖ ^ 2 := by
-    rw [show (e.symm i₀).1 = ψ by simp [i₀, e]]; exact hχU
+  have hterm : 0 < ‖l1FourierTransform μG (g (e.symm i₀).val) χ‖ ^ 2 := by
+    rw [show (e.symm i₀).val = ψ by simp [i₀, e]]; exact hχU
   exact lt_of_lt_of_le hterm (Finset.single_le_sum
-    (f := fun i : Fin s.card ↦ ‖l1FourierTransform μG (g (e.symm i).1) χ‖ ^ 2)
+    (f := fun i : Fin s.card ↦ ‖l1FourierTransform μG (g (e.symm i).val) χ‖ ^ 2)
     (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i₀))
 
 private def sumNormSqHat (μG : Measure G) {n : ℕ} (f : Fin n → C_c(G, ℂ))
@@ -992,7 +992,7 @@ theorem integral_norm_sq_l1FourierTransform_eq (μG : Measure G) [μG.IsHaarMeas
 omit [LocallyCompactSpace G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   [MeasurableSpace (PontryaginDual G)] [BorelSpace (PontryaginDual G)] in
 private def mulCharCC (χ₀ : PontryaginDual G) (f : C_c(G, ℂ)) : C_c(G, ℂ) :=
-  ⟨⟨fun x ↦ (χ₀ x : ℂ) * f x, (continuous_subtype_val.comp (map_continuous χ₀)).mul f.continuous⟩,
+  ⟨⟨fun x ↦ (χ₀ x : ℂ) * f x, (continuous_subtypeVal.comp (map_continuous χ₀)).mul f.continuous⟩,
     f.hasCompactSupport.mul_left⟩
 
 omit [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [MeasurableSpace G] [BorelSpace G]

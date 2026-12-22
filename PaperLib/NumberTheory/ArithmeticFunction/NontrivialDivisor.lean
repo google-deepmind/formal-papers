@@ -45,6 +45,11 @@ associated divisor function $c_L^{(-L)} = (\mathbf{1} - \mu)^{*L}$ under standar
   `ArithmeticFunction.cast_nontrivialDivisor_eq_sum_ringChoose`,
   `ArithmeticFunction.assocDivisorNeg_eq_sum_ringChoose`,
   `ArithmeticFunction.assocDivisorNeg_eq_sum_choose`: MacMahon and Lettington–Schmidt formulas.
+
+## References
+
+* Harry Hylock, Matthew C. Lettington, Karl Michael Schmidt, *On c-polynomial factorisations*,
+  arXiv:2609.38567 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -29,6 +29,12 @@ multi-input multi-output (MIMO) linear time-invariant system `(A, B, C)` with
   `Matrix.hasRegularRelativeDegree_mul_left_iff_rank`,
   `Matrix.hasRegularRelativeDegree_mul_left_iff_rank_outputControllabilityIndex`: disjointness and
   invertibility-matrix rank criteria at `n` and `outputControllabilityIndex A B C`.
+
+## References
+
+* Shida Cao, Bin Zhou, Guang-Ren Duan, *Determination of the output injection of invertible
+  linear systems for guaranteeing a regular relative degree*, arXiv:2609.20018 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,9 +202,9 @@ theorem rank_outputControllabilityMatrix_mono {n m : ℕ} {K : Type*} [Field K]
     (C : Matrix (Fin m) (Fin n) K) :
     Monotone (fun i ↦ (outputControllabilityMatrix A B C i).rank) := by
   intro i j hij; dsimp only
-  rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols]
+  rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col]
   refine Submodule.finrank_mono (Submodule.span_le.mpr ?_); rintro _ ⟨⟨q, c⟩, rfl⟩
-  exact Submodule.subset_span ⟨(⟨q.1, lt_of_lt_of_le q.2 hij⟩, c),
+  exact Submodule.subset_span ⟨(⟨q.val, lt_of_lt_of_le q.isLt hij⟩, c),
     by ext a; simp [Matrix.col_apply, outputControllabilityMatrix_apply]⟩
 
 /-- The rank of `outputControllabilityMatrix A B C i` is bounded above by `m`. -/
@@ -213,7 +219,7 @@ private lemma outputControllabilityMatrix_mul_left {n m : ℕ} {K : Type*} [Semi
     (C : Matrix (Fin m) (Fin n) K) (T : Matrix (Fin m) (Fin m) K) (i : ℕ) :
     outputControllabilityMatrix A B (T * C) i = T * outputControllabilityMatrix A B C i := by
   ext a ⟨q, c⟩; rw [Matrix.mul_apply, outputControllabilityMatrix_apply,
-    show (T * C) * A ^ q.1 * B = T * (C * A ^ q.1 * B) by simp only [Matrix.mul_assoc],
+    show (T * C) * A ^ q.val * B = T * (C * A ^ q.val * B) by simp only [Matrix.mul_assoc],
     Matrix.mul_apply]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [outputControllabilityMatrix_apply]
 
@@ -327,26 +333,26 @@ private lemma reindex_vcatBlocks_apply {K : Type*} {i m : ℕ} {g : Fin i → �
 
 private lemma isUnit_det_of_rank_eq {K : Type*} [Field K] {m : ℕ}
     (M : Matrix (Fin m) (Fin m) K) (h : M.rank = m) : IsUnit M.det := by
-  have hsurj : Function.Surjective (Matrix.toLin' M.transpose) :=
+  have hsurj : Function.Surjective M.transpose.mulVecLin :=
     LinearMap.injective_iff_surjective.mp (Matrix.mulVec_injective_iff.mpr
       (linearIndependent_iff_card_eq_finrank_span.mpr (by
-        rw [Fintype.card_fin]; exact h.symm.trans (Matrix.rank_eq_finrank_span_row M))))
+        rw [Fintype.card_fin]; exact h.symm.trans (Matrix.finrank_span_range_row M).symm)))
   choose B hB using fun j : Fin m ↦ hsurj (Pi.single j 1)
   have hmul : M.transpose * Matrix.of (fun r c ↦ B c r) = 1 := by
-    ext r c; simpa [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
-      Matrix.one_apply, Pi.single_apply, eq_comm] using congr_fun (hB c) r
+    ext r c; simpa [Matrix.mulVecLin_apply, Matrix.vecMul, dotProduct, Matrix.mul_apply,
+      Matrix.one_apply, Pi.single_apply, mul_comm] using congr_fun (hB c) r
   exact IsUnit.of_mul_eq_one _ (by rw [← Matrix.det_transpose M, ← Matrix.det_mul, hmul, det_one])
 
 private lemma linearIndependent_row_of_isUnit_det {K : Type*} [Field K] {m : ℕ}
     (M : Matrix (Fin m) (Fin m) K) (hM : IsUnit M.det) : LinearIndependent K M.row :=
   linearIndependent_iff_card_eq_finrank_span.mpr (by
     change Fintype.card (Fin m) = Module.finrank K (Submodule.span K (Set.range M.row))
-    rw [Fintype.card_fin, ← Matrix.rank_eq_finrank_span_row,
+    rw [Fintype.card_fin, Matrix.finrank_span_range_row,
       Matrix.rank_of_isUnit M ((Matrix.isUnit_iff_isUnit_det (A := M)).mpr hM), Fintype.card_fin])
 
 private lemma sum_card_filter_eq {m i : ℕ} (r : Fin m → ℕ)
     (hr : ∀ k : Fin m, 1 ≤ r k ∧ r k ≤ i) :
-    (∑ j : Fin i, (Finset.univ.filter fun k : Fin m ↦ r k = j.1 + 1).card) = m := by
+    (∑ j : Fin i, (Finset.univ.filter fun k : Fin m ↦ r k = j.val + 1).card) = m := by
   let f : Fin m → Fin i := fun k ↦ ⟨r k - 1, by have := hr k; omega⟩
   have hpart := Finset.card_eq_sum_card_fiberwise (s := Finset.univ) (t := Finset.univ)
     (f := f) (fun _ _ ↦ Finset.mem_univ _)
@@ -392,7 +398,7 @@ private lemma mem_span_range_blockRrefDiagBlock_iff {K : Type*} [Field K] [Decid
       rw [← hwc, Finset.sum_eq_single k₀]
       · exact Finset.sum_congr rfl fun s _ ↦ by rw [blockRrefFullRow_apply_self]
       · intro j _ hne; rcases lt_or_gt_of_ne hne with hlt | hgt
-        · simp [ih j.1 hlt j.2 (hlt.trans hk₀)]
+        · simp [ih j.val hlt j.isLt (hlt.trans hk₀)]
         · simp [blockRrefFullRow_eq_zero_of_lt M hgt]
       · intro hmem; exact absurd (Finset.mem_univ k₀) hmem
     change v ∈ Submodule.span K (Set.range fun s ↦ blockRrefDiagBlock M k s)
@@ -401,7 +407,7 @@ private lemma mem_span_range_blockRrefDiagBlock_iff {K : Type*} [Field K] [Decid
     rw [← hwc, Finset.sum_eq_single k]
     · exact Finset.sum_congr rfl fun s _ ↦ by rw [blockRrefFullRow_apply_self]
     · intro j _ hne; rcases lt_or_gt_of_ne hne with hlt | hgt
-      · simp [hα_lt j.1 j.2 hlt]
+      · simp [hα_lt j.val j.isLt hlt]
       · simp [blockRrefFullRow_eq_zero_of_lt M hgt]
     · intro hmem; exact absurd (Finset.mem_univ k) hmem
 
@@ -431,7 +437,7 @@ private lemma exists_mul_blockUpper_of_blockRref {K : Type*} [Field K] [Decidabl
   have hrank_T : T.rank = m := le_antisymm (Matrix.rank_le_height T) (by
     calc m = M.rank := hsum.symm.trans (sum_blockRrefRank_eq_rank M)
       _ ≤ (T * M).rank := by
-        rw [Matrix.rank_eq_finrank_span_row, Matrix.rank_eq_finrank_span_row]
+        rw [← Matrix.finrank_span_range_row, ← Matrix.finrank_span_range_row]
         exact Submodule.finrank_mono hspan_le
       _ ≤ T.rank := Matrix.rank_mul_le_left T M)
   refine ⟨T, isUnit_det_of_rank_eq T hrank_T, fun j j' hlt s c ↦ ?_, fun j s c ↦ ?_⟩
@@ -459,8 +465,8 @@ private lemma blockUpper_coeffs_eq_zero_of_lt {K : Type*} [Field K] {i m : ℕ}
     (hdiag : ∀ (j : Fin i) (s : Fin (g j)) (c : Fin m),
       M ((finSigmaFinEquiv.trans (finCongr hg)) ⟨j, s⟩) (j, c) = G j s c)
     {w : Fin m → K} {k₀ : ℕ}
-    (hzero : ∀ j' : Fin i, j'.1 < k₀ → ∀ c : Fin m, (∑ a : Fin m, w a * M a (j', c)) = 0) :
-    ∀ (j : Fin i), j.1 < k₀ → ∀ (s : Fin (g j)),
+    (hzero : ∀ j' : Fin i, j'.val < k₀ → ∀ c : Fin m, (∑ a : Fin m, w a * M a (j', c)) = 0) :
+    ∀ (j : Fin i), j.val < k₀ → ∀ (s : Fin (g j)),
       w ((finSigmaFinEquiv.trans (finCongr hg)) ⟨j, s⟩) = 0 := by
   let e := finSigmaFinEquiv.trans (finCongr hg); intro ⟨j_val, hj_lt⟩
   induction j_val using Nat.strongRecOn with
@@ -473,7 +479,7 @@ private lemma blockUpper_coeffs_eq_zero_of_lt {K : Type*} [Field K] {i m : ℕ}
     · exact Finset.sum_congr rfl fun s' _ ↦ by rw [hdiag j s' c]
     · intro j' _ hne; exact Finset.sum_eq_zero fun s' _ ↦ by
         rcases lt_or_gt_of_ne hne with hlt | hgt
-        · rw [ih j'.1 hlt j'.2 (lt_trans hlt hjk) s', zero_mul]
+        · rw [ih j'.val hlt j'.isLt (lt_trans hlt hjk) s', zero_mul]
         · rw [hbelow j' j hgt s' c, mul_zero]
     · intro hmem; exact absurd (Finset.mem_univ j) hmem
 
@@ -491,7 +497,7 @@ private lemma blockUpper_apply_diag_of_zero_lt {K : Type*} [Field K] {i m : ℕ}
     (∑ a : Fin m, w a * M a (j₀, c)) =
       ∑ s : Fin (g j₀), w ((finSigmaFinEquiv.trans (finCongr hg)) ⟨j₀, s⟩) * G j₀ s c := by
   let e := finSigmaFinEquiv.trans (finCongr hg)
-  have hlt_zero := blockUpper_coeffs_eq_zero_of_lt hg hG_li hbelow hdiag (k₀ := j₀.1) hzero
+  have hlt_zero := blockUpper_coeffs_eq_zero_of_lt hg hG_li hbelow hdiag (k₀ := j₀.val) hzero
   rw [← Equiv.sum_comp e, Fintype.sum_sigma, Finset.sum_eq_single j₀]
   · exact Finset.sum_congr rfl fun s _ ↦ by rw [hdiag j₀ s c]
   · intro j' _ hne; exact Finset.sum_eq_zero fun s _ ↦ by
@@ -541,26 +547,26 @@ theorem hasRegularRelativeDegreeWith_of_blockUpper {n m i : ℕ} {K : Type*} [Fi
       (T_tilde * outputControllabilityMatrix A B C i)
         ((finSigmaFinEquiv.trans (finCongr hg)) ⟨j, s⟩) (j, c) = G_tilde j s c) :
     HasRegularRelativeDegreeWith A B (T_tilde * C)
-      (fun k ↦ ((finSigmaFinEquiv.trans (finCongr hg)).symm k).1.1 + 1) := by
-  let e := finSigmaFinEquiv.trans (finCongr hg); let r : Fin m → ℕ := fun k ↦ (e.symm k).1.1 + 1
+      (fun k ↦ ((finSigmaFinEquiv.trans (finCongr hg)).symm k).1.val + 1) := by
+  let e := finSigmaFinEquiv.trans (finCongr hg); let r : Fin m → ℕ := fun k ↦ (e.symm k).1.val + 1
   let coupl := (vcatBlocks G_tilde).reindex (finCongr hg) (Equiv.refl (Fin m))
   have hcoupl : mimoCouplingMatrix A B (T_tilde * C) r = coupl := by
     ext k c; obtain ⟨⟨j, s⟩, rfl⟩ := e.surjective k; dsimp only [coupl, e]
-    rw [mimoCouplingMatrix_apply, show r (e ⟨j, s⟩) = j.1 + 1 by simp [r], Nat.add_sub_cancel,
-      ← mul_outputControllabilityMatrix_apply A B C T_tilde (e ⟨j, s⟩) j.2 c, hdiag j s c,
+    rw [mimoCouplingMatrix_apply, show r (e ⟨j, s⟩) = j.val + 1 by simp [r], Nat.add_sub_cancel,
+      ← mul_outputControllabilityMatrix_apply A B C T_tilde (e ⟨j, s⟩) j.isLt c, hdiag j s c,
       reindex_vcatBlocks_apply]
   have hli := linearIndependent_row_of_isUnit_det coupl hG
   rw [hasRegularRelativeDegreeWith_iff, hasMimoRelativeDegree_iff]
   refine ⟨fun k ↦ ?_, by rw [hcoupl]; exact hG⟩
   obtain ⟨⟨j, s⟩, rfl⟩ := e.surjective k
   change HasMimoRowRelativeDegree A B (T_tilde * C) (e ⟨j, s⟩) (r (e ⟨j, s⟩))
-  rw [hasMimoRowRelativeDegree_iff, show r (e ⟨j, s⟩) = j.1 + 1 by simp [r], Nat.add_sub_cancel]
-  refine ⟨by omega, by have := j.2; omega, fun l hl ↦ ?_, fun hrow0 ↦ hli.ne_zero (e ⟨j, s⟩) ?_⟩
+  rw [hasMimoRowRelativeDegree_iff, show r (e ⟨j, s⟩) = j.val + 1 by simp [r], Nat.add_sub_cancel]
+  refine ⟨by omega, by have := j.isLt; omega, fun l hl ↦ ?_, fun hrow0 ↦ hli.ne_zero (e ⟨j, s⟩) ?_⟩
   · ext c; rw [← mul_outputControllabilityMatrix_apply A B C T_tilde (e ⟨j, s⟩)
-      (lt_trans hl j.2) c]; exact hbelow j ⟨l, lt_trans hl j.2⟩ hl s c
+      (lt_trans hl j.isLt) c]; exact hbelow j ⟨l, lt_trans hl j.isLt⟩ hl s c
   · ext c; dsimp only [coupl, e, Matrix.row_apply]
     rw [reindex_vcatBlocks_apply, ← hdiag j s c,
-      mul_outputControllabilityMatrix_apply A B C T_tilde (e ⟨j, s⟩) j.2 c]
+      mul_outputControllabilityMatrix_apply A B C T_tilde (e ⟨j, s⟩) j.isLt c]
     exact congr_fun hrow0 c
 
 private lemma rref_criterion_of_le {n m kmax : ℕ} {K : Type*} [Field K] [DecidableEq K]
@@ -578,24 +584,24 @@ private lemma rref_criterion_of_le {n m kmax : ℕ} {K : Type*} [Field K] [Decid
     rw [hasRegularRelativeDegreeWith_iff, hasMimoRelativeDegree_iff] at hr
     rcases hr with ⟨hr_deg, hr_det⟩; let D_Ty := mimoCouplingMatrix A B (Ty * C) r
     have hD_li := linearIndependent_row_of_isUnit_det D_Ty hr_det
-    let Sj (j : Fin kmax) := { k : Fin m // r k = j.1 + 1 }
-    have hle_span : ∀ j, Submodule.span K (Set.range fun k : Sj j ↦ D_Ty.row k.1) ≤
+    let Sj (j : Fin kmax) := { k : Fin m // r k = j.val + 1 }
+    have hle_span : ∀ j, Submodule.span K (Set.range fun k : Sj j ↦ D_Ty.row k.val) ≤
         Submodule.span K (Set.range (G j)) := by
       refine fun j ↦ Submodule.span_le.mpr ?_; rintro _ ⟨⟨k, hkj⟩, rfl⟩
       have hkr := (hasMimoRowRelativeDegree_iff _ _ _ _ _).mp (hr_deg k)
       rw [SetLike.mem_coe, mem_span_range_blockRrefDiagBlock_iff]
       exact ⟨(Ty * O).row k, hM_span ▸ Submodule.subset_span ⟨k, rfl⟩,
         fun j₀ hj₀ c ↦ by rw [Matrix.row_apply, mul_outputControllabilityMatrix_apply]
-                          exact congr_fun (hkr.2.2.1 j₀.1 (by omega)) c,
+                          exact congr_fun (hkr.2.2.1 j₀.val (by omega)) c,
         fun c ↦ by dsimp only [D_Ty, O]; rw [Matrix.row_apply, Matrix.row_apply,
           mul_outputControllabilityMatrix_apply, mimoCouplingMatrix_apply, hkj,
           Nat.add_sub_cancel]⟩
-    have hli_S : ∀ j, LinearIndependent K (fun k : Sj j ↦ D_Ty.row k.1) :=
+    have hli_S : ∀ j, LinearIndependent K (fun k : Sj j ↦ D_Ty.row k.val) :=
       fun j ↦ hD_li.comp Subtype.val Subtype.coe_injective
-    have hcard_le : ∀ j, (Finset.univ.filter fun k : Fin m ↦ r k = j.1 + 1).card ≤ g j := by
-      intro j; rw [← Fintype.card_subtype (fun k : Fin m ↦ r k = j.1 + 1)]
+    have hcard_le : ∀ j, (Finset.univ.filter fun k : Fin m ↦ r k = j.val + 1).card ≤ g j := by
+      intro j; rw [← Fintype.card_subtype (fun k : Fin m ↦ r k = j.val + 1)]
       calc Fintype.card (Sj j) = Module.finrank K (Submodule.span K
-            (Set.range fun k : Sj j ↦ D_Ty.row k.1)) := (finrank_span_eq_card (hli_S j)).symm
+            (Set.range fun k : Sj j ↦ D_Ty.row k.val)) := (finrank_span_eq_card (hli_S j)).symm
         _ ≤ Module.finrank K (Submodule.span K (Set.range (G j))) :=
           Submodule.finrank_mono (hle_span j)
         _ = g j := finrank_span_range_blockRrefDiagBlock O j
@@ -605,11 +611,11 @@ private lemma rref_criterion_of_le {n m kmax : ℕ} {K : Type*} [Field K] [Decid
       (by rw [sum_blockRrefRank_eq_rank O]; exact rank_outputControllabilityMatrix_le A B C kmax)
       (hsum_card ▸ Finset.sum_le_sum fun j _ ↦ hcard_le j)
     refine ⟨hsum, ?_⟩
-    have hcard_eq : ∀ j, (Finset.univ.filter fun k : Fin m ↦ r k = j.1 + 1).card = g j :=
+    have hcard_eq : ∀ j, (Finset.univ.filter fun k : Fin m ↦ r k = j.val + 1).card = g j :=
       fun j ↦ (Finset.sum_eq_sum_iff_of_le (fun j' _ ↦ hcard_le j')).mp
         (hsum_card.trans hsum.symm) j (Finset.mem_univ j)
     have hspan_eq : ∀ j, Submodule.span K (Set.range (G j)) =
-        Submodule.span K (Set.range fun k : Sj j ↦ D_Ty.row k.1) := fun j ↦
+        Submodule.span K (Set.range fun k : Sj j ↦ D_Ty.row k.val) := fun j ↦
       (Submodule.eq_of_le_of_finrank_eq (hle_span j) (by
         rw [finrank_span_eq_card (hli_S j), Fintype.card_subtype, hcard_eq j,
           finrank_span_range_blockRrefDiagBlock])).symm
@@ -618,24 +624,24 @@ private lemma rref_criterion_of_le {n m kmax : ℕ} {K : Type*} [Field K] [Decid
       rw [span_range_vcatBlocks_eq_iSup G]
       refine le_antisymm (iSup_le fun j ↦ (hspan_eq j).le.trans (Submodule.span_le.mpr ?_))
         (Submodule.span_le.mpr ?_)
-      · rintro _ ⟨k, rfl⟩; exact Submodule.subset_span ⟨k.1, rfl⟩
+      · rintro _ ⟨k, rfl⟩; exact Submodule.subset_span ⟨k.val, rfl⟩
       · rintro _ ⟨k, rfl⟩; have hk1 := ((hasMimoRowRelativeDegree_iff _ _ _ _ _).mp (hr_deg k)).1
         have hkl := hr_le k; let j : Fin kmax := ⟨r k - 1, by omega⟩
         exact Submodule.mem_iSup_of_mem j
           (hspan_eq j ▸ Submodule.subset_span ⟨⟨k, by dsimp [j]; omega⟩, rfl⟩)
     let V := (vcatBlocks G).reindex (finCongr hsum) (Equiv.refl (Fin m))
     exact isUnit_det_of_rank_eq V (by
-      rw [Matrix.rank_reindex, Matrix.rank_eq_finrank_span_row,
+      rw [Matrix.rank_reindex, ← Matrix.finrank_span_range_row,
         show (vcatBlocks G).row = vcatBlocks G from rfl, hvcat_span,
-        ← Matrix.rank_eq_finrank_span_row,
+        Matrix.finrank_span_range_row,
         Matrix.rank_of_isUnit D_Ty ((Matrix.isUnit_iff_isUnit_det (A := D_Ty)).mpr hr_det),
         Fintype.card_fin])
   · rintro ⟨hsum, hdet⟩
     obtain ⟨T_rref, hT, hbelow, hdiag⟩ := exists_mul_blockUpper_of_blockRref O hsum
     let e := finSigmaFinEquiv.trans (finCongr hsum)
-    refine ⟨T_rref, fun k ↦ (e.symm k).1.1 + 1, hT,
+    refine ⟨T_rref, fun k ↦ (e.symm k).1.val + 1, hT,
       hasRegularRelativeDegreeWith_of_blockUpper hk hsum G hdet hbelow hdiag,
-      fun k ↦ by dsimp only; have := (e.symm k).1.2; have := hk; omega⟩
+      fun k ↦ by dsimp only; have := (e.symm k).1.isLt; have := hk; omega⟩
 
 /-- **RREF criterion for output-transformable regular relative degree**: there exists an
 invertible output transformation `Ty` yielding regular relative degree for `(A, B, Ty * C)` if and
@@ -681,7 +687,7 @@ private lemma mul_inv_mul_ocm_apply {n m i : ℕ} {K : Type*} [CommRing K]
     (Ty : Matrix (Fin m) (Fin m) K) (k : Fin m) (j' : Fin i) (c : Fin m) :
     (∑ a : Fin m,
         (Ty * T_tilde⁻¹) k a * (T_tilde * outputControllabilityMatrix A B C i) a (j', c)) =
-      ((Ty * C) * A ^ j'.1 * B) k c := by
+      ((Ty * C) * A ^ j'.val * B) k c := by
   have hWM : (Ty * T_tilde⁻¹) * (T_tilde * outputControllabilityMatrix A B C i) =
       Ty * outputControllabilityMatrix A B C i := by
     simp only [← Matrix.mul_assoc, Matrix.mul_assoc Ty T_tilde⁻¹ T_tilde,
@@ -717,7 +723,7 @@ theorem hasMimoRelativeDegree_le_of_blockUpper {n m i : ℕ} {K : Type*} [Field 
     obtain ⟨⟨j, s⟩, rfl⟩ := e.surjective a
     exact blockUpper_coeffs_eq_zero_of_lt hg hG_li hbelow hdiag (fun j' _ c ↦ by
       rw [mul_inv_mul_ocm_apply A B C hT Ty k j' c]
-      exact congr_fun (hk.2.2.1 j'.1 (by omega)) c) j j.2 s)
+      exact congr_fun (hk.2.2.1 j'.val (by omega)) c) j j.isLt s)
 
 /-- Under an invertible block upper-triangularization of `outputControllabilityMatrix A B C i`
 with nonsingular stacked diagonal blocks, every invertible `Ty` yielding regular relative degree
@@ -735,17 +741,17 @@ theorem card_filter_eq_of_hasRegularRelativeDegreeWith_of_blockUpper {n m i : �
         ((finSigmaFinEquiv.trans (finCongr hg)) ⟨j, s⟩) (j, c) = G_tilde j s c)
     {Ty : Matrix (Fin m) (Fin m) K} (hTy : IsUnit Ty.det)
     {r : Fin m → ℕ} (hr : HasRegularRelativeDegreeWith A B (Ty * C) r) (j : Fin i) :
-    (Finset.univ.filter fun k : Fin m ↦ r k = j.1 + 1).card = g j := by
+    (Finset.univ.filter fun k : Fin m ↦ r k = j.val + 1).card = g j := by
   let e := finSigmaFinEquiv.trans (finCongr hg)
   have hG_li := linearIndependent_diagBlock_of_isUnit_vcatBlocks hg hG
   rw [hasRegularRelativeDegreeWith_iff] at hr
   have hle_i := hasMimoRelativeDegree_le_of_blockUpper hT hg G_tilde hG hbelow hdiag hTy hr.1
   rw [hasMimoRelativeDegree_iff] at hr; let D_Ty := mimoCouplingMatrix A B (Ty * C) r
   have hD_li := linearIndependent_row_of_isUnit_det D_Ty hr.2
-  have hcard_le : ∀ j' : Fin i, (Finset.univ.filter fun k : Fin m ↦ r k = j'.1 + 1).card ≤
+  have hcard_le : ∀ j' : Fin i, (Finset.univ.filter fun k : Fin m ↦ r k = j'.val + 1).card ≤
       g j' := fun j' ↦ by
-    let S := Finset.univ.filter fun k : Fin m ↦ r k = j'.1 + 1
-    have hspan_le : Submodule.span K (Set.range fun k : S ↦ D_Ty.row k.1) ≤
+    let S := Finset.univ.filter fun k : Fin m ↦ r k = j'.val + 1
+    have hspan_le : Submodule.span K (Set.range fun k : S ↦ D_Ty.row k.val) ≤
         Submodule.span K (Set.range (G_tilde j').row) := by
       refine Submodule.span_le.mpr ?_; rintro _ ⟨⟨k, hkS⟩, rfl⟩
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hkS
@@ -755,12 +761,12 @@ theorem card_filter_eq_of_hasRegularRelativeDegreeWith_of_blockUpper {n m i : �
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.row_apply]
       rw [← blockUpper_apply_diag_of_zero_lt hg hG_li hbelow hdiag (fun l hl c ↦ by
           rw [mul_inv_mul_ocm_apply A B C hT Ty k l c]
-          exact congr_fun (hk.2.2.1 l.1 (by omega)) c) c,
+          exact congr_fun (hk.2.2.1 l.val (by omega)) c) c,
         mul_inv_mul_ocm_apply A B C hT Ty k j' c]
       simp [D_Ty, mimoCouplingMatrix_apply, hkS]
-    have hli_S : LinearIndependent K (fun k : S ↦ D_Ty.row k.1) :=
-      hD_li.comp (fun k : S ↦ k.1) Subtype.coe_injective
-    calc S.card = Module.finrank K (Submodule.span K (Set.range fun k : S ↦ D_Ty.row k.1)) := by
+    have hli_S : LinearIndependent K (fun k : S ↦ D_Ty.row k.val) :=
+      hD_li.comp (fun k : S ↦ k.val) Subtype.coe_injective
+    calc S.card = Module.finrank K (Submodule.span K (Set.range fun k : S ↦ D_Ty.row k.val)) := by
           rw [finrank_span_eq_card hli_S, Fintype.card_coe]
       _ ≤ Module.finrank K (Submodule.span K (Set.range (G_tilde j').row)) :=
           Submodule.finrank_mono hspan_le
@@ -775,7 +781,7 @@ theorem card_filter_eq_blockRrefRank_of_hasRegularRelativeDegreeWith {n m : ℕ}
     [Field K] [DecidableEq K] {A : Matrix (Fin n) (Fin n) K} {B : Matrix (Fin n) (Fin m) K}
     {C : Matrix (Fin m) (Fin n) K} {Ty : Matrix (Fin m) (Fin m) K} (hTy : IsUnit Ty.det)
     {r : Fin m → ℕ} (hr : HasRegularRelativeDegreeWith A B (Ty * C) r) (j : Fin n) :
-    (Finset.univ.filter fun k : Fin m ↦ r k = j.1 + 1).card =
+    (Finset.univ.filter fun k : Fin m ↦ r k = j.val + 1).card =
       blockRrefRank (outputControllabilityMatrix A B C n) j := by
   obtain ⟨hsum, hdet⟩ := (hasRegularRelativeDegree_mul_left_iff_rref A B C).mp
     ⟨Ty, hTy, (hasRegularRelativeDegree_iff _ _ _).mpr ⟨r, hr⟩⟩
@@ -856,26 +862,26 @@ theorem hasRegularRelativeDegree_mul_left_iff_of_blockUpper {n m i : ℕ} {K : T
       ((hasRegularRelativeDegreeWith_iff _ _ _ _).mp hr).1
     have hcard := card_filter_eq_of_hasRegularRelativeDegreeWith_of_blockUpper
       hT hg G_tilde hG hbelow hdiag hTy hr
-    let φ : ∀ j : Fin i, { k : Fin m // r k = j.1 + 1 } ≃ Fin (g j) := fun j ↦
+    let φ : ∀ j : Fin i, { k : Fin m // r k = j.val + 1 } ≃ Fin (g j) := fun j ↦
       Fintype.equivFinOfCardEq (by rw [Fintype.card_subtype]; exact hcard j)
     have hstep : ∀ (j₀ j : Fin i) (_ : j₀ = j) (s : Fin (g j))
-        (hk₀ : r ((φ j).symm s).1 = j₀.1 + 1),
-        (⟨j₀, φ j₀ ⟨((φ j).symm s).1, hk₀⟩⟩ : Σ j, Fin (g j)) = ⟨j, s⟩ := by
+        (hk₀ : r ((φ j).symm s).val = j₀.val + 1),
+        (⟨j₀, φ j₀ ⟨((φ j).symm s).val, hk₀⟩⟩ : Σ j, Fin (g j)) = ⟨j, s⟩ := by
       rintro _ j rfl s _; simp
     let ψ : Fin m ≃ Σ j : Fin i, Fin (g j) :=
       { toFun := fun k ↦
           ⟨⟨r k - 1, by have := hr_bnd k; omega⟩, φ _ ⟨k, by have := hr_bnd k; dsimp; omega⟩⟩
-        invFun := fun p ↦ ((φ p.1).symm p.2).1
+        invFun := fun p ↦ ((φ p.1).symm p.2).val
         left_inv := fun k ↦ by dsimp only; simp
         right_inv := fun ⟨j, s⟩ ↦ hstep _ j (Fin.ext (by
-          have := ((φ j).symm s).2; dsimp only; omega)) s _ }
+          have := ((φ j).symm s).property; dsimp only; omega)) s _ }
     let σ : Equiv.Perm (Fin m) := ψ.trans e
     let Pσ : Matrix (Fin m) (Fin m) K := (1 : Matrix (Fin m) (Fin m) K).submatrix σ id
     let Pσ' : Matrix (Fin m) (Fin m) K := (1 : Matrix (Fin m) (Fin m) K).submatrix σ.symm id
     let U : Matrix (Fin m) (Fin m) K := Pσ' * Ty * T_tilde⁻¹
-    have hr_perm : ∀ j s, r (σ.symm (e ⟨j, s⟩)) = j.1 + 1 := fun j s ↦ by
-      change r (ψ.symm (e.symm (e ⟨j, s⟩))) = j.1 + 1
-      rw [Equiv.symm_apply_apply]; exact ((φ j).symm s).2
+    have hr_perm : ∀ j s, r (σ.symm (e ⟨j, s⟩)) = j.val + 1 := fun j s ↦ by
+      change r (ψ.symm (e.symm (e ⟨j, s⟩))) = j.val + 1
+      rw [Equiv.symm_apply_apply]; exact ((φ j).symm s).property
     have hU_det : IsUnit U.det := by
       have hT_inv : IsUnit (T_tilde⁻¹).det := IsUnit.of_mul_eq_one T_tilde.det
         (by rw [← Matrix.det_mul, Matrix.nonsing_inv_mul T_tilde hT, Matrix.det_one])
@@ -889,7 +895,7 @@ theorem hasRegularRelativeDegree_mul_left_iff_of_blockUpper {n m i : ℕ} {K : T
       (fun j₁ j₂ hlt s₁ s₂ ↦ ?_) hU_det, hTy_eq⟩
     have hrk := hr_perm j₁ s₁
     have hk := (hasMimoRowRelativeDegree_iff _ _ _ _ _).mp (hr.1 (σ.symm (e ⟨j₁, s₁⟩)))
-    refine blockUpper_coeffs_eq_zero_of_lt hg hG_li hbelow hdiag (k₀ := j₁.1) (fun j' hj' c ↦ ?_)
+    refine blockUpper_coeffs_eq_zero_of_lt hg hG_li hbelow hdiag (k₀ := j₁.val) (fun j' hj' c ↦ ?_)
       j₂ hlt s₂
     have hUO : U * (T_tilde * outputControllabilityMatrix A B C i) =
         Pσ' * (Ty * outputControllabilityMatrix A B C i) := by
@@ -900,7 +906,7 @@ theorem hasRegularRelativeDegree_mul_left_iff_of_blockUpper {n m i : ℕ} {K : T
     rw [Matrix.mul_apply, Finset.sum_eq_single (σ.symm (e ⟨j₁, s₁⟩))]
     · rw [Matrix.submatrix_apply, id_eq, Matrix.one_apply_eq, one_mul,
         mul_outputControllabilityMatrix_apply]
-      exact congr_fun (hk.2.2.1 j'.1 (by omega)) c
+      exact congr_fun (hk.2.2.1 j'.val (by omega)) c
     · intro b _ hb; rw [Matrix.submatrix_apply, id_eq,
         Matrix.one_apply_ne (fun heq ↦ hb heq.symm), zero_mul]
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
@@ -977,7 +983,7 @@ theorem disjoint_span_range_of_blockUpper_outputControllability {n m i : ℕ} {K
         (Fin.castLE hg (finSigmaFinEquiv ⟨j, s⟩)) (j, c) = Ghat j s c) :
     Disjoint
       (Submodule.span K (Set.range (Ghat ⟨i - 1, Nat.sub_lt hi Nat.zero_lt_one⟩)))
-      (⨆ (j : Fin i) (_ : j.1 < i - 1), Submodule.span K (Set.range (Ghat j))) := by
+      (⨆ (j : Fin i) (_ : j.val < i - 1), Submodule.span K (Set.range (Ghat j))) := by
   classical
   obtain ⟨hsum, hdet⟩ := (hasRegularRelativeDegree_mul_left_iff_rref A B C).mp hreg
   let O := outputControllabilityMatrix A B C n; let G := blockRrefDiagBlock O
@@ -990,20 +996,21 @@ theorem disjoint_span_range_of_blockUpper_outputControllability {n m i : ℕ} {K
     rw [← hcomp]; exact (linearIndependent_row_of_isUnit_det V hdet).comp e e.injective
   have hspan_O := span_row_mul_left T hT O
   have hsub : ∀ j : Fin i, Submodule.span K (Set.range (Ghat j)) ≤
-      Submodule.span K (Set.range (G ⟨j.1, lt_of_lt_of_le j.2 hin⟩)) := by
+      Submodule.span K (Set.range (G ⟨j.val, lt_of_lt_of_le j.isLt hin⟩)) := by
     intro j; refine Submodule.span_le.mpr ?_; rintro _ ⟨s, rfl⟩
-    rw [SetLike.mem_coe, mem_span_range_blockRrefDiagBlock_iff O ⟨j.1, lt_of_lt_of_le j.2 hin⟩]
+    rw [SetLike.mem_coe,
+      mem_span_range_blockRrefDiagBlock_iff O ⟨j.val, lt_of_lt_of_le j.isLt hin⟩]
     refine ⟨(T * O).row (Fin.castLE hg (finSigmaFinEquiv ⟨j, s⟩)),
       hspan_O ▸ Submodule.subset_span ⟨_, rfl⟩, fun k₀ hk₀ c ↦ ?_, fun c ↦ ?_⟩
-    · have hk₀i : k₀.1 < i := lt_trans hk₀ j.2
+    · have hk₀i : k₀.val < i := lt_trans hk₀ j.isLt
       rw [Matrix.row_apply, mul_outputControllabilityMatrix_apply,
         ← mul_outputControllabilityMatrix_apply A B C T _ hk₀i]
-      exact hbelow j ⟨k₀.1, hk₀i⟩ hk₀ s c
+      exact hbelow j ⟨k₀.val, hk₀i⟩ hk₀ s c
     · rw [Matrix.row_apply, mul_outputControllabilityMatrix_apply,
-        ← mul_outputControllabilityMatrix_apply A B C T _ j.2]
+        ← mul_outputControllabilityMatrix_apply A B C T _ j.isLt]
       exact hdiag j s c
   let k₀ : Fin i := ⟨i - 1, Nat.sub_lt hi Nat.zero_lt_one⟩
-  let k₀ₙ : Fin n := ⟨i - 1, lt_of_lt_of_le k₀.2 hin⟩
+  let k₀ₙ : Fin n := ⟨i - 1, lt_of_lt_of_le k₀.isLt hin⟩
   refine (hG_all_li.disjoint_span_image
     (s := { p : Σ j : Fin n, Fin (blockRrefRank O j) | p.1 = k₀ₙ })
     (t := { p : Σ j : Fin n, Fin (blockRrefRank O j) | p.1 < k₀ₙ })
@@ -1011,7 +1018,7 @@ theorem disjoint_span_range_of_blockUpper_outputControllability {n m i : ℕ} {K
     ((hsub k₀).trans (Submodule.span_mono ?_)) (iSup₂_le fun j hj ↦
       (hsub j).trans (Submodule.span_mono ?_))
   · rintro _ ⟨s, rfl⟩; exact ⟨⟨k₀ₙ, s⟩, rfl, rfl⟩
-  · rintro _ ⟨s, rfl⟩; exact ⟨⟨⟨j.1, lt_of_lt_of_le j.2 hin⟩, s⟩, hj, rfl⟩
+  · rintro _ ⟨s, rfl⟩; exact ⟨⟨⟨j.val, lt_of_lt_of_le j.isLt hin⟩, s⟩, hj, rfl⟩
 
 /-- Lattice-infimum formulation of
 `Matrix.disjoint_span_range_of_blockUpper_outputControllability`. -/
@@ -1029,7 +1036,7 @@ theorem inf_span_range_eq_bot_of_blockUpper_outputControllability {n m i : ℕ} 
       (T * outputControllabilityMatrix A B C i)
         (Fin.castLE hg (finSigmaFinEquiv ⟨j, s⟩)) (j, c) = Ghat j s c) :
     Submodule.span K (Set.range (Ghat ⟨i - 1, Nat.sub_lt hi Nat.zero_lt_one⟩)) ⊓
-      (⨆ (j : Fin i) (_ : j.1 < i - 1), Submodule.span K (Set.range (Ghat j))) = ⊥ :=
+      (⨆ (j : Fin i) (_ : j.val < i - 1), Submodule.span K (Set.range (Ghat j))) = ⊥ :=
   (disjoint_span_range_of_blockUpper_outputControllability hreg hi hin hT hg Ghat
     hbelow hdiag).eq_bot
 
@@ -1061,7 +1068,7 @@ theorem rank_invertibilityMatrix_le_sum_rank_outputControllabilityMatrix
     (A : Matrix (Fin n) (Fin n) K) (B : Matrix (Fin n) (Fin m) K)
     (C : Matrix (Fin m) (Fin n) K) (k : ℕ) :
     (invertibilityMatrix A B C k).rank ≤
-      ∑ j : Fin k, (outputControllabilityMatrix A B C (j.1 + 1)).rank := by
+      ∑ j : Fin k, (outputControllabilityMatrix A B C (j.val + 1)).rank := by
   let D := invertibilityMatrix A B C k
   let R : Fin k → Submodule K (Fin k × Fin m → K) := fun p ↦
     Submodule.span K (Set.range fun a : Fin m ↦ D.row (p, a))
@@ -1070,34 +1077,36 @@ theorem rank_invertibilityMatrix_le_sum_rank_outputControllabilityMatrix
     · rintro _ ⟨⟨p, a⟩, rfl⟩; exact Submodule.mem_iSup_of_mem p (Submodule.subset_span ⟨a, rfl⟩)
     · rintro _ ⟨a, rfl⟩; exact Submodule.subset_span ⟨(p, a), rfl⟩
   have hfin_R (p : Fin k) :
-      Module.finrank K (R p) = (outputControllabilityMatrix A B C (p.1 + 1)).rank := by
-    let Φ : (Fin (p.1 + 1) × Fin m → K) →ₗ[K] (Fin k × Fin m → K) :=
+      Module.finrank K (R p) = (outputControllabilityMatrix A B C (p.val + 1)).rank := by
+    let Φ : (Fin (p.val + 1) × Fin m → K) →ₗ[K] (Fin k × Fin m → K) :=
       { toFun := fun v (q', c) ↦
-          if hq : k - 1 - p.1 ≤ q'.1 then v (⟨q'.1 - (k - 1 - p.1), by omega⟩, c) else 0
+          if hq : k - 1 - p.val ≤ q'.val then v (⟨q'.val - (k - 1 - p.val), by omega⟩, c) else 0
         map_add' := fun u v ↦ by ext ⟨q', c⟩; dsimp; split_ifs <;> simp
         map_smul' := fun r v ↦ by ext ⟨q', c⟩; dsimp; split_ifs <;> simp }
     have hΦ_inj : Function.Injective Φ := fun u v huv ↦ by
       ext ⟨q, c⟩
-      have he := congr_fun huv (⟨q.1 + (k - 1 - p.1), by have := p.2; have := q.2; omega⟩, c)
+      have he := congr_fun huv
+        (⟨q.val + (k - 1 - p.val), by have := p.isLt; have := q.isLt; omega⟩, c)
       dsimp [Φ] at he; rw [dite_eq_left (Nat.le_add_left _ _), dite_eq_left (Nat.le_add_left _ _)]
         at he
-      simpa [show q.1 + (k - 1 - p.1) - (k - 1 - p.1) = q.1 by omega] using he
+      simpa [show q.val + (k - 1 - p.val) - (k - 1 - p.val) = q.val by omega] using he
     have hrow_eq (a : Fin m) :
-        Φ ((outputControllabilityMatrix A B C (p.1 + 1)).row a) = D.row (p, a) := by
-      ext ⟨q', c⟩; dsimp [Φ]; by_cases hq : k - 1 - p.1 ≤ q'.1
+        Φ ((outputControllabilityMatrix A B C (p.val + 1)).row a) = D.row (p, a) := by
+      ext ⟨q', c⟩; dsimp [Φ]; by_cases hq : k - 1 - p.val ≤ q'.val
       · rw [dite_eq_left hq]; simp [D, invertibilityMatrix_apply,
-          show ¬ p.1 + q'.1 < k - 1 by omega, show p.1 + q'.1 + 1 - k = q'.1 - (k - 1 - p.1)
-          by omega, outputControllabilityMatrix_apply]
+          show ¬ p.val + q'.val < k - 1 by omega,
+          show p.val + q'.val + 1 - k = q'.val - (k - 1 - p.val) by omega,
+          outputControllabilityMatrix_apply]
       · rw [dite_eq_right hq]
-        simp [D, invertibilityMatrix_apply, show p.1 + q'.1 < k - 1 by omega]
+        simp [D, invertibilityMatrix_apply, show p.val + q'.val < k - 1 by omega]
     have hR_map : R p = (Submodule.span K
-        (Set.range (outputControllabilityMatrix A B C (p.1 + 1)).row)).map Φ := by
+        (Set.range (outputControllabilityMatrix A B C (p.val + 1)).row)).map Φ := by
       rw [Submodule.map_span]; exact congrArg (Submodule.span K) (Set.ext fun w ↦
         ⟨by rintro ⟨a, rfl⟩; exact ⟨_, ⟨a, rfl⟩, hrow_eq a⟩,
          by rintro ⟨_, ⟨a, rfl⟩, rfl⟩; exact ⟨a, (hrow_eq a).symm⟩⟩)
     rw [hR_map, (Submodule.equivMapOfInjective Φ hΦ_inj _).finrank_eq.symm,
-      Matrix.rank_eq_finrank_span_row]
-  rw [Matrix.rank_eq_finrank_span_row, hspan_D]
+      Matrix.finrank_span_range_row]
+  rw [← Matrix.finrank_span_range_row, hspan_D]
   exact (finrank_iSup_le_sum_finrank R).trans_eq (Finset.sum_congr rfl fun p _ ↦ hfin_R p)
 
 private def blockDiagRepeat {m : ℕ} {K : Type*} [Zero K]
@@ -1130,8 +1139,8 @@ private lemma invertibilityMatrix_mul_left {n m : ℕ} {K : Type*} [CommRing K]
   · simp only [blockDiagRepeat, Matrix.of_apply, ↓reduceIte, invertibilityMatrix_apply]
     split_ifs with hlt
     · simp
-    · rw [show (T * C) * A ^ (p₁.1 + q₁.1 + 1 - k) * B =
-          T * (C * A ^ (p₁.1 + q₁.1 + 1 - k) * B) by simp only [Matrix.mul_assoc],
+    · rw [show (T * C) * A ^ (p₁.val + q₁.val + 1 - k) * B =
+          T * (C * A ^ (p₁.val + q₁.val + 1 - k) * B) by simp only [Matrix.mul_assoc],
         Matrix.mul_apply]
   · intro r _ hr; exact Finset.sum_eq_zero fun c _ ↦ by simp [blockDiagRepeat, hr.symm]
   · intro hmem; exact absurd (Finset.mem_univ p₁) hmem
@@ -1149,35 +1158,35 @@ private lemma rank_outputControllabilityMatrix_prefix_of_blockUpper
       (T * outputControllabilityMatrix A B C kmax)
         ((finSigmaFinEquiv.trans (finCongr hg)) ⟨j, s⟩) (j, c) = G j s c)
     (p : Fin kmax) :
-    (outputControllabilityMatrix A B C (p.1 + 1)).rank =
-      ∑ j ∈ Finset.univ.filter (fun j : Fin kmax ↦ j.1 ≤ p.1), g j := by
+    (outputControllabilityMatrix A B C (p.val + 1)).rank =
+      ∑ j ∈ Finset.univ.filter (fun j : Fin kmax ↦ j.val ≤ p.val), g j := by
   let e := finSigmaFinEquiv.trans (finCongr hg)
-  let Op := T * outputControllabilityMatrix A B C (p.1 + 1)
-  have hOp_eq : ∀ (k : Fin m) (q : Fin (p.1 + 1)) (c : Fin m), Op k (q, c) =
+  let Op := T * outputControllabilityMatrix A B C (p.val + 1)
+  have hOp_eq : ∀ (k : Fin m) (q : Fin (p.val + 1)) (c : Fin m), Op k (q, c) =
       (T * outputControllabilityMatrix A B C kmax) k
-        (⟨q.1, lt_of_lt_of_le q.2 (Nat.succ_le_of_lt p.2)⟩, c) := fun k q c ↦ by
+        (⟨q.val, lt_of_lt_of_le q.isLt (Nat.succ_le_of_lt p.isLt)⟩, c) := fun k q c ↦ by
     dsimp [Op]; rw [mul_outputControllabilityMatrix_apply, mul_outputControllabilityMatrix_apply]
-  let S := Finset.univ.filter (fun j : Fin kmax ↦ j.1 ≤ p.1)
-  let Idx := Σ j : S, Fin (g j.1)
+  let S := Finset.univ.filter (fun j : Fin kmax ↦ j.val ≤ p.val)
+  let Idx := Σ j : S, Fin (g j.val)
   have hspan_Op : Submodule.span K (Set.range Op.row) =
-      Submodule.span K (Set.range fun idx : Idx ↦ Op.row (e ⟨idx.1.1, idx.2⟩)) := by
+      Submodule.span K (Set.range fun idx : Idx ↦ Op.row (e ⟨idx.1.val, idx.2⟩)) := by
     refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
     · rintro _ ⟨k, rfl⟩; obtain ⟨⟨j, s⟩, rfl⟩ := e.surjective k
-      by_cases hj : j.1 ≤ p.1
+      by_cases hj : j.val ≤ p.val
       · exact Submodule.subset_span ⟨⟨⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩, s⟩, rfl⟩
       · rw [show Op.row (e ⟨j, s⟩) = 0 by
           ext ⟨q, c⟩; rw [Matrix.row_apply, hOp_eq]
-          exact hbelow j ⟨q.1, lt_of_lt_of_le q.2 (Nat.succ_le_of_lt p.2)⟩
-            (by change q.1 < j.1; have := q.2; omega) s c]
+          exact hbelow j ⟨q.val, lt_of_lt_of_le q.isLt (Nat.succ_le_of_lt p.isLt)⟩
+            (by change q.val < j.val; have := q.isLt; omega) s c]
         exact Submodule.zero_mem _
-    · rintro _ ⟨idx, rfl⟩; exact Submodule.subset_span ⟨e ⟨idx.1.1, idx.2⟩, rfl⟩
-  have hli_Op : LinearIndependent K (fun idx : Idx ↦ Op.row (e ⟨idx.1.1, idx.2⟩)) := by
+    · rintro _ ⟨idx, rfl⟩; exact Submodule.subset_span ⟨e ⟨idx.1.val, idx.2⟩, rfl⟩
+  have hli_Op : LinearIndependent K (fun idx : Idx ↦ Op.row (e ⟨idx.1.val, idx.2⟩)) := by
     rw [Fintype.linearIndependent_iff]; intro α hα
     have hα_lt : ∀ (m₀ : ℕ) (hm₀ : m₀ < kmax) (hmS : (⟨m₀, hm₀⟩ : Fin kmax) ∈ S) s,
         α ⟨⟨⟨m₀, hm₀⟩, hmS⟩, s⟩ = 0 := by
       intro m₀; induction m₀ using Nat.strongRecOn with
       | ind m₀ ih =>
-        intro hm₀ hmS s; have hjp : m₀ ≤ p.1 := (Finset.mem_filter.mp hmS).2
+        intro hm₀ hmS s; have hjp : m₀ ≤ p.val := (Finset.mem_filter.mp hmS).2
         refine Fintype.linearIndependent_iff.mp (hG_li ⟨m₀, hm₀⟩)
           (fun s' ↦ α ⟨⟨⟨m₀, hm₀⟩, hmS⟩, s'⟩) ?_ s
         ext c; have hαc := congr_fun hα (⟨m₀, by omega⟩, c)
@@ -1187,15 +1196,15 @@ private lemma rank_outputControllabilityMatrix_prefix_of_blockUpper
         · exact Finset.sum_congr rfl fun s' _ ↦ by
             rw [hOp_eq]; exact congrArg (_ * ·) (hdiag ⟨m₀, hm₀⟩ s' c)
         · intro j' _ hne; exact Finset.sum_eq_zero fun s' _ ↦ by
-            rcases lt_or_gt_of_ne (fun h ↦ hne (Subtype.ext h) : j'.1 ≠ ⟨m₀, hm₀⟩) with hlt | hgt
-            · rw [ih j'.1.1 hlt j'.1.2 j'.2 s', zero_mul]
-            · rw [hOp_eq]; exact mul_eq_zero_of_right _ (hbelow j'.1 ⟨m₀, hm₀⟩ hgt s' c)
+            rcases lt_or_gt_of_ne (fun h ↦ hne (Subtype.ext h) : j'.val ≠ ⟨m₀, hm₀⟩) with hlt | hgt
+            · rw [ih j'.val.val hlt j'.val.isLt j'.property s', zero_mul]
+            · rw [hOp_eq]; exact mul_eq_zero_of_right _ (hbelow j'.val ⟨m₀, hm₀⟩ hgt s' c)
         · intro hmem; exact absurd (Finset.mem_univ _) hmem
-    intro ⟨⟨j, hjS⟩, s⟩; exact hα_lt j.1 j.2 hjS s
-  rw [← rank_outputControllabilityMatrix_mul_left A B C hT (p.1 + 1),
+    intro ⟨⟨j, hjS⟩, s⟩; exact hα_lt j.val j.isLt hjS s
+  rw [← rank_outputControllabilityMatrix_mul_left A B C hT (p.val + 1),
     outputControllabilityMatrix_mul_left]
   change Op.rank = ∑ j ∈ S, g j
-  rw [Matrix.rank_eq_finrank_span_row, hspan_Op, finrank_span_eq_card hli_Op, Fintype.card_sigma]
+  rw [← Matrix.finrank_span_range_row, hspan_Op, finrank_span_eq_card hli_Op, Fintype.card_sigma]
   simp only [Fintype.card_fin]; rw [← Finset.sum_coe_sort S]
 
 private lemma rank_invertibilityMatrix_eq_iff_blockUpper
@@ -1204,7 +1213,7 @@ private lemma rank_invertibilityMatrix_eq_iff_blockUpper
     (C : Matrix (Fin m) (Fin n) K)
     (hrank : (outputControllabilityMatrix A B C kmax).rank = m) :
     (invertibilityMatrix A B C kmax).rank =
-        ∑ j : Fin kmax, (outputControllabilityMatrix A B C (j.1 + 1)).rank ↔
+        ∑ j : Fin kmax, (outputControllabilityMatrix A B C (j.val + 1)).rank ↔
       ∃ hsum : ∑ j : Fin kmax, blockRrefRank (outputControllabilityMatrix A B C kmax) j = m,
         IsUnit ((vcatBlocks (blockRrefDiagBlock (outputControllabilityMatrix A B C kmax))).reindex
           (finCongr hsum) (Equiv.refl (Fin m))).det := by
@@ -1213,76 +1222,77 @@ private lemma rank_invertibilityMatrix_eq_iff_blockUpper
   have hsum : ∑ j : Fin kmax, g j = m := by rw [sum_blockRrefRank_eq_rank O, hrank]
   obtain ⟨T, hT, hbelow, hdiag⟩ := exists_mul_blockUpper_of_blockRref O hsum
   let e := finSigmaFinEquiv.trans (finCongr hsum)
-  have hO_rank : ∀ p : Fin kmax, (outputControllabilityMatrix A B C (p.1 + 1)).rank =
-      ∑ j ∈ Finset.univ.filter (fun j : Fin kmax ↦ j.1 ≤ p.1), g j :=
+  have hO_rank : ∀ p : Fin kmax, (outputControllabilityMatrix A B C (p.val + 1)).rank =
+      ∑ j ∈ Finset.univ.filter (fun j : Fin kmax ↦ j.val ≤ p.val), g j :=
     fun p ↦ rank_outputControllabilityMatrix_prefix_of_blockUpper hT hsum
       (fun j ↦ linearIndependent_blockRrefDiagBlock O j) hbelow hdiag p
   let D' := invertibilityMatrix A B (T * C) kmax
   have hD'_rank : D'.rank = (invertibilityMatrix A B C kmax).rank := by
     dsimp [D']; rw [invertibilityMatrix_mul_left,
       Matrix.rank_mul_eq_right_of_isUnit_det _ _ (isUnit_det_blockDiagRepeat T hT kmax)]
-  let Idx := Σ p : Fin kmax, Σ j : { j : Fin kmax // j.1 ≤ p.1 }, Fin (g j.1)
+  let Idx := Σ p : Fin kmax, Σ j : { j : Fin kmax // j.val ≤ p.val }, Fin (g j.val)
   have hcard_Idx :
-      Fintype.card Idx = ∑ p : Fin kmax, (outputControllabilityMatrix A B C (p.1 + 1)).rank := by
+      Fintype.card Idx = ∑ p : Fin kmax, (outputControllabilityMatrix A B C (p.val + 1)).rank := by
     simp only [Idx, Fintype.card_sigma, Fintype.card_fin]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [hO_rank p, ← Finset.sum_coe_sort (Finset.univ.filter (fun j : Fin kmax ↦ j.1 ≤ p.1))]
+    rw [hO_rank p, ← Finset.sum_coe_sort (Finset.univ.filter (fun j : Fin kmax ↦ j.val ≤ p.val))]
     exact Finset.sum_equiv (Equiv.subtypeEquivRight fun _ ↦ by simp) (fun _ ↦ by simp)
       (fun _ _ ↦ rfl)
-  have hD'_row_lt : ∀ (p j : Fin kmax), p.1 < j.1 → ∀ (s : Fin (g j)) (q : Fin kmax) (c : Fin m),
+  have hD'_row_lt : ∀ (p j : Fin kmax), p.val < j.val →
+      ∀ (s : Fin (g j)) (q : Fin kmax) (c : Fin m),
       D' (p, e ⟨j, s⟩) (q, c) = 0 := fun p j hpj s q c ↦ by
     dsimp only [D']; rw [invertibilityMatrix_apply]; dsimp only; split_ifs with hlt
     · rfl
-    · have hexp_lt : p.1 + q.1 + 1 - kmax < j.1 := by have := q.2; omega
-      rw [← mul_outputControllabilityMatrix_apply A B C T _ (lt_trans hexp_lt j.2)]
-      exact hbelow j ⟨p.1 + q.1 + 1 - kmax, lt_trans hexp_lt j.2⟩ hexp_lt s c
+    · have hexp_lt : p.val + q.val + 1 - kmax < j.val := by have := q.isLt; omega
+      rw [← mul_outputControllabilityMatrix_apply A B C T _ (lt_trans hexp_lt j.isLt)]
+      exact hbelow j ⟨p.val + q.val + 1 - kmax, lt_trans hexp_lt j.isLt⟩ hexp_lt s c
   have hD'_span : Submodule.span K (Set.range D'.row) =
-      Submodule.span K (Set.range fun idx : Idx ↦ D'.row (idx.1, e ⟨idx.2.1.1, idx.2.2⟩)) := by
+      Submodule.span K (Set.range fun idx : Idx ↦ D'.row (idx.1, e ⟨idx.2.1.val, idx.2.2⟩)) := by
     refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
     · rintro _ ⟨⟨p, k⟩, rfl⟩; obtain ⟨⟨j, s⟩, rfl⟩ := e.surjective k
-      by_cases hjp : j.1 ≤ p.1
+      by_cases hjp : j.val ≤ p.val
       · exact Submodule.subset_span ⟨⟨p, ⟨j, hjp⟩, s⟩, rfl⟩
       · rw [show D'.row (p, e ⟨j, s⟩) = 0 by
           ext ⟨q, c⟩; exact hD'_row_lt p j (Nat.lt_of_not_ge hjp) s q c]
         exact Submodule.zero_mem _
-    · rintro _ ⟨idx, rfl⟩; exact Submodule.subset_span ⟨(idx.1, e ⟨idx.2.1.1, idx.2.2⟩), rfl⟩
+    · rintro _ ⟨idx, rfl⟩; exact Submodule.subset_span ⟨(idx.1, e ⟨idx.2.1.val, idx.2.2⟩), rfl⟩
   have hD'_diag_row : ∀ (j : Fin kmax) (s : Fin (g j)) (q : Fin kmax) (c : Fin m),
-      D' (j, e ⟨j, s⟩) (q, c) = if q.1 = kmax - 1 then G j s c else 0 := fun j s q c ↦ by
+      D' (j, e ⟨j, s⟩) (q, c) = if q.val = kmax - 1 then G j s c else 0 := fun j s q c ↦ by
     dsimp only [D']; rw [invertibilityMatrix_apply]; dsimp only; split_ifs with hlt hq
-    · exfalso; have := j.2; omega
+    · exfalso; have := j.isLt; omega
     · rfl
-    · have hexp : j.1 + q.1 + 1 - kmax = j.1 := by have := j.2; omega
+    · have hexp : j.val + q.val + 1 - kmax = j.val := by have := j.isLt; omega
       rw [← mul_outputControllabilityMatrix_apply A B C T _
-        (by omega : j.1 + q.1 + 1 - kmax < kmax)]
+        (by omega : j.val + q.val + 1 - kmax < kmax)]
       exact (congr_arg (fun idx : Fin kmax ↦
         (T * outputControllabilityMatrix A B C kmax) (e ⟨j, s⟩) (idx, c))
         (Fin.ext hexp)).trans (hdiag j s c)
-    · have hexp_lt : j.1 + q.1 + 1 - kmax < j.1 := by have := q.2; omega
-      rw [← mul_outputControllabilityMatrix_apply A B C T _ (lt_trans hexp_lt j.2)]
-      exact hbelow j ⟨j.1 + q.1 + 1 - kmax, lt_trans hexp_lt j.2⟩ hexp_lt s c
+    · have hexp_lt : j.val + q.val + 1 - kmax < j.val := by have := q.isLt; omega
+      rw [← mul_outputControllabilityMatrix_apply A B C T _ (lt_trans hexp_lt j.isLt)]
+      exact hbelow j ⟨j.val + q.val + 1 - kmax, lt_trans hexp_lt j.isLt⟩ hexp_lt s c
   constructor
   · intro heq; refine ⟨hsum, ?_⟩
     have hfin_eq : Fintype.card Idx = Module.finrank K (Submodule.span K (Set.range D'.row)) := by
-      rw [hcard_Idx, ← heq, ← hD'_rank, Matrix.rank_eq_finrank_span_row]
+      rw [hcard_Idx, ← heq, ← hD'_rank, Matrix.finrank_span_range_row]
     rw [hD'_span] at hfin_eq
     have hli_Idx := linearIndependent_iff_card_eq_finrank_span.mpr hfin_eq
     let V := (vcatBlocks G).reindex (finCongr hsum) (Equiv.refl (Fin m))
     have hli_V : LinearIndependent K V.row := by
       rw [Fintype.linearIndependent_iff]; intro α hα
       let β : Idx → K := fun idx ↦
-        if h : idx.2.1.1 = idx.1 then α (e ⟨idx.1, idx.2.2.cast (by rw [h])⟩) else 0
-      have hβ_sum : ∑ idx : Idx, β idx • D'.row (idx.1, e ⟨idx.2.1.1, idx.2.2⟩) = 0 := by
+        if h : idx.2.1.val = idx.1 then α (e ⟨idx.1, idx.2.2.cast (by rw [h])⟩) else 0
+      have hβ_sum : ∑ idx : Idx, β idx • D'.row (idx.1, e ⟨idx.2.1.val, idx.2.2⟩) = 0 := by
         ext ⟨q, c⟩
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.row_apply, Pi.zero_apply]
-        have hsplit (p : Fin kmax) : (∑ x : Σ j : { j : Fin kmax // j.1 ≤ p.1 }, Fin (g j.1),
-              β ⟨p, x⟩ * D' (p, e ⟨x.1.1, x.2⟩) (q, c)) =
+        have hsplit (p : Fin kmax) : (∑ x : Σ j : { j : Fin kmax // j.val ≤ p.val }, Fin (g j.val),
+              β ⟨p, x⟩ * D' (p, e ⟨x.1.val, x.2⟩) (q, c)) =
             ∑ s : Fin (g p), α (e ⟨p, s⟩) * D' (p, e ⟨p, s⟩) (q, c) := by
           rw [Fintype.sum_sigma, Finset.sum_eq_single ⟨p, le_rfl⟩]
           · exact Finset.sum_congr rfl fun s _ ↦ by simp [β]
           · intro j _ hne; exact Finset.sum_eq_zero fun s _ ↦ by
-              simp [β, show j.1 ≠ p from fun h ↦ hne (Subtype.ext h)]
+              simp [β, show j.val ≠ p from fun h ↦ hne (Subtype.ext h)]
           · intro hmem; exact absurd (Finset.mem_univ _) hmem
-        rw [Fintype.sum_sigma]; simp_rw [hsplit]; by_cases hq : q.1 = kmax - 1
+        rw [Fintype.sum_sigma]; simp_rw [hsplit]; by_cases hq : q.val = kmax - 1
         · have hαc := congr_fun hα c
           simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.row_apply,
             Pi.zero_apply] at hαc
@@ -1295,7 +1305,7 @@ private lemma rank_invertibilityMatrix_eq_iff_blockUpper
       have hβ0 := Fintype.linearIndependent_iff.mp hli_Idx β hβ_sum
       intro k; obtain ⟨⟨j, s⟩, rfl⟩ := e.surjective k; simpa [β] using hβ0 ⟨j, ⟨j, le_rfl⟩, s⟩
     exact isUnit_det_of_rank_eq V (by
-      rw [Matrix.rank_eq_finrank_span_row, finrank_span_eq_card hli_V, Fintype.card_fin])
+      rw [← Matrix.finrank_span_range_row, finrank_span_eq_card hli_V, Fintype.card_fin])
   · rintro ⟨hsum', hdet'⟩
     let V := (vcatBlocks G).reindex (finCongr hsum) (Equiv.refl (Fin m))
     have hV_det : IsUnit V.det := by convert hdet'
@@ -1305,61 +1315,61 @@ private lemma rank_invertibilityMatrix_eq_iff_blockUpper
         funext fun p ↦ funext fun c ↦ reindex_vcatBlocks_apply hsum G p.1 p.2 c
       rw [← hcomp]; exact (linearIndependent_row_of_isUnit_det V hV_det).comp e e.injective
     have hli_Idx :
-        LinearIndependent K (fun idx : Idx ↦ D'.row (idx.1, e ⟨idx.2.1.1, idx.2.2⟩)) := by
+        LinearIndependent K (fun idx : Idx ↦ D'.row (idx.1, e ⟨idx.2.1.val, idx.2.2⟩)) := by
       rw [Fintype.linearIndependent_iff]; intro α hα
       have hby_col : ∀ (q₀ : ℕ) (hq₀ : q₀ < kmax) (idx : Idx),
-          kmax - 1 - idx.1.1 + idx.2.1.1.1 = q₀ → α idx = 0 := by
+          kmax - 1 - idx.1.val + idx.2.1.val.val = q₀ → α idx = 0 := by
         intro q₀; induction q₀ using Nat.strongRecOn with
         | ind q₀ ih =>
           intro hq₀
           let β : (Σ j : Fin kmax, Fin (g j)) → K := fun p ↦
-            if h : p.1.1 + (kmax - 1 - q₀) < kmax then
-              α ⟨⟨p.1.1 + (kmax - 1 - q₀), h⟩, ⟨p.1, Nat.le_add_right _ _⟩, p.2⟩ else 0
+            if h : p.1.val + (kmax - 1 - q₀) < kmax then
+              α ⟨⟨p.1.val + (kmax - 1 - q₀), h⟩, ⟨p.1, Nat.le_add_right _ _⟩, p.2⟩ else 0
           have hG_comb : (∑ p : Σ j : Fin kmax, Fin (g j), β p • (G p.1).row p.2) = 0 := by
             ext c; have hαc := congr_fun hα (⟨q₀, hq₀⟩, c)
             simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.row_apply,
               Pi.zero_apply] at hαc ⊢
-            let P₁ : Idx → Prop := fun idx ↦ kmax - 1 - idx.1.1 + idx.2.1.1.1 = q₀
+            let P₁ : Idx → Prop := fun idx ↦ kmax - 1 - idx.1.val + idx.2.1.val.val = q₀
             have hterm (idx : Idx) :
-                α idx * D' (idx.1, e ⟨idx.2.1.1, idx.2.2⟩) (⟨q₀, hq₀⟩, c) =
-                  if P₁ idx then α idx * G idx.2.1.1 idx.2.2 c else 0 := by
+                α idx * D' (idx.1, e ⟨idx.2.1.val, idx.2.2⟩) (⟨q₀, hq₀⟩, c) =
+                  if P₁ idx then α idx * G idx.2.1.val idx.2.2 c else 0 := by
               rcases idx with ⟨p, ⟨j, hjp⟩, s⟩; dsimp only [P₁]
-              rcases Nat.lt_trichotomy (kmax - 1 - p.1 + j.1) q₀ with hlt | heq | hgt
+              rcases Nat.lt_trichotomy (kmax - 1 - p.val + j.val) q₀ with hlt | heq | hgt
               · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hlt.ne,
-                  ih _ hlt (by have := j.2; omega) ⟨p, ⟨j, hjp⟩, s⟩ rfl, zero_mul]
-              · have hnotlt : ¬ p.1 + q₀ < kmax - 1 := by omega
-                have hexp : p.1 + q₀ + 1 - kmax = j.1 := by have := p.2; omega
+                  ih _ hlt (by have := j.isLt; omega) ⟨p, ⟨j, hjp⟩, s⟩ rfl, zero_mul]
+              · have hnotlt : ¬ p.val + q₀ < kmax - 1 := by omega
+                have hexp : p.val + q₀ + 1 - kmax = j.val := by have := p.isLt; omega
                 rw [ite_eq_left_iff.mpr fun h ↦ absurd heq h]; dsimp only [D']
                 rw [invertibilityMatrix_apply]; dsimp only
                 rw [ite_eq_right_iff.mpr fun h ↦ absurd h hnotlt,
                   ← mul_outputControllabilityMatrix_apply A B C T _
-                    (by omega : p.1 + q₀ + 1 - kmax < kmax)]
+                    (by omega : p.val + q₀ + 1 - kmax < kmax)]
                 exact congrArg (α ⟨p, ⟨j, hjp⟩, s⟩ * ·) ((congr_arg (fun idx : Fin kmax ↦
                   (T * outputControllabilityMatrix A B C kmax) (e ⟨j, s⟩) (idx, c))
                   (Fin.ext hexp)).trans (hdiag j s c))
               · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hgt.ne']; dsimp only [D']
                 rw [invertibilityMatrix_apply]; dsimp only; split_ifs with hlt
                 · rw [mul_zero]
-                · have hexp_lt : p.1 + q₀ + 1 - kmax < j.1 := by omega
-                  rw [← mul_outputControllabilityMatrix_apply A B C T _ (lt_trans hexp_lt j.2),
-                    hbelow j ⟨p.1 + q₀ + 1 - kmax, lt_trans hexp_lt j.2⟩ hexp_lt s c, mul_zero]
+                · have hexp_lt : p.val + q₀ + 1 - kmax < j.val := by omega
+                  rw [← mul_outputControllabilityMatrix_apply A B C T _ (lt_trans hexp_lt j.isLt),
+                    hbelow j ⟨p.val + q₀ + 1 - kmax, lt_trans hexp_lt j.isLt⟩ hexp_lt s c, mul_zero]
             simp_rw [hterm, ← Finset.sum_filter] at hαc
             have hT_split := Finset.sum_filter_add_sum_filter_not Finset.univ
-              (fun p : Σ j : Fin kmax, Fin (g j) ↦ p.1.1 + (kmax - 1 - q₀) < kmax)
+              (fun p : Σ j : Fin kmax, Fin (g j) ↦ p.1.val + (kmax - 1 - q₀) < kmax)
               (fun p : Σ j : Fin kmax, Fin (g j) ↦ β p * G p.1 p.2 c)
             have hT₂ : (∑ p ∈ Finset.univ.filter (fun p : Σ j : Fin kmax, Fin (g j) ↦
-                  ¬ p.1.1 + (kmax - 1 - q₀) < kmax), β p * G p.1 p.2 c) = 0 :=
+                  ¬ p.1.val + (kmax - 1 - q₀) < kmax), β p * G p.1 p.2 c) = 0 :=
               Finset.sum_eq_zero fun p hp ↦ by
                 dsimp only [β]; rw [dite_eq_right (Finset.mem_filter.mp hp).2, zero_mul]
             rw [← hT_split, hT₂, add_zero, ← hαc]
             refine Finset.sum_bij'
-              (fun p hp ↦ ⟨⟨p.1.1 + (kmax - 1 - q₀), (Finset.mem_filter.mp hp).2⟩,
-                ⟨p.1, Nat.le_add_right _ _⟩, p.2⟩) (fun idx _ ↦ ⟨idx.2.1.1, idx.2.2⟩)
+              (fun p hp ↦ ⟨⟨p.1.val + (kmax - 1 - q₀), (Finset.mem_filter.mp hp).2⟩,
+                ⟨p.1, Nat.le_add_right _ _⟩, p.2⟩) (fun idx _ ↦ ⟨idx.2.1.val, idx.2.2⟩)
               (fun p hp ↦ by simp only [P₁, Finset.mem_filter, Finset.mem_univ, true_and]
                              at hp ⊢; omega)
               (fun idx hidx ↦ by
                 simp only [P₁, Finset.mem_filter, Finset.mem_univ, true_and] at hidx ⊢
-                have := idx.1.2; have := idx.2.1.2; omega)
+                have := idx.1.isLt; have := idx.2.1.property; omega)
               (fun _ _ ↦ rfl)
               (fun ⟨⟨p', hp'⟩, ⟨⟨j', hj'⟩, hjp'⟩, s'⟩ hidx ↦ by
                 simp only [P₁, Finset.mem_filter, Finset.mem_univ, true_and] at hidx
@@ -1372,8 +1382,8 @@ private lemma rank_invertibilityMatrix_eq_iff_blockUpper
           obtain rfl : j' + (kmax - 1 - q₀) = p' := by omega
           exact h0
       intro ⟨p, ⟨j, hjp⟩, s⟩
-      exact hby_col (kmax - 1 - p.1 + j.1) (by have := j.2; omega) ⟨p, ⟨j, hjp⟩, s⟩ rfl
-    rw [← hD'_rank, Matrix.rank_eq_finrank_span_row, hD'_span, finrank_span_eq_card hli_Idx,
+      exact hby_col (kmax - 1 - p.val + j.val) (by have := j.isLt; omega) ⟨p, ⟨j, hjp⟩, s⟩ rfl
+    rw [← hD'_rank, ← Matrix.finrank_span_range_row, hD'_span, finrank_span_eq_card hli_Idx,
       hcard_Idx]
 
 /-- **Rank criterion at order `n`**: there exists an invertible output transformation `Ty` such
@@ -1386,7 +1396,7 @@ theorem hasRegularRelativeDegree_mul_left_iff_rank {n m : ℕ} {K : Type*} [Fiel
     (C : Matrix (Fin m) (Fin n) K) :
     (∃ Ty : Matrix (Fin m) (Fin m) K, IsUnit Ty.det ∧ HasRegularRelativeDegree A B (Ty * C)) ↔
       (invertibilityMatrix A B C n).rank =
-        ∑ j : Fin n, (outputControllabilityMatrix A B C (j.1 + 1)).rank ∧
+        ∑ j : Fin n, (outputControllabilityMatrix A B C (j.val + 1)).rank ∧
       (outputControllabilityMatrix A B C n).rank = m := by
   classical
   constructor
@@ -1398,7 +1408,7 @@ theorem hasRegularRelativeDegree_mul_left_iff_rank {n m : ℕ} {K : Type*} [Fiel
     exact (hasRegularRelativeDegree_mul_left_iff_rref A B C).mpr
       ((rank_invertibilityMatrix_eq_iff_blockUpper A B C hrank).mp heq)
 
-private lemma row_ne_zero_of_rank_eq_height {m : ℕ} {ρ : Type*} [Fintype ρ] {K : Type*} [Field K]
+private lemma row_ne_zero_of_rank_eq_height {m : ℕ} {ρ : Type*} [Finite ρ] {K : Type*} [Field K]
     (M : Matrix (Fin m) ρ K) (hrank : M.rank = m) (k : Fin m) : M.row k ≠ 0 := by
   intro hrow0
   have hsub : M.rank ≤ (Finset.univ.erase k : Finset (Fin m)).card := by
@@ -1422,7 +1432,7 @@ theorem hasRegularRelativeDegree_mul_left_iff_rank_outputControllabilityIndex
     (∃ Ty : Matrix (Fin m) (Fin m) K, IsUnit Ty.det ∧ HasRegularRelativeDegree A B (Ty * C)) ↔
       let noc := outputControllabilityIndex A B C
       (invertibilityMatrix A B C noc).rank =
-        ∑ j : Fin noc, (outputControllabilityMatrix A B C (j.1 + 1)).rank ∧
+        ∑ j : Fin noc, (outputControllabilityMatrix A B C (j.val + 1)).rank ∧
       (outputControllabilityMatrix A B C n).rank = m := by
   classical
   dsimp only; set noc := outputControllabilityIndex A B C
@@ -1440,7 +1450,7 @@ theorem hasRegularRelativeDegree_mul_left_iff_rank_outputControllabilityIndex
           ((hasRegularRelativeDegreeWith_iff _ _ _ _).mp hr).1 k)
       have hrow0 : (Ty * outputControllabilityMatrix A B C noc).row k = 0 := by
         ext ⟨q, c⟩; rw [Matrix.row_apply, mul_outputControllabilityMatrix_apply]
-        exact congr_fun (hk.2.2.1 q.1 (by have := q.2; omega)) c
+        exact congr_fun (hk.2.2.1 q.val (by have := q.isLt; omega)) c
       exact row_ne_zero_of_rank_eq_height _
         (by rw [Matrix.rank_mul_eq_right_of_isUnit_det _ _ hTy, hrank_noc]) k hrow0
     exact ⟨(rank_invertibilityMatrix_eq_iff_blockUpper A B C hrank_noc).mpr

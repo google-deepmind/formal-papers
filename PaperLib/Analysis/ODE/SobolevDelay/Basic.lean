@@ -9,6 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -44,6 +45,12 @@ operators (`ODE.historyH1Segment`, `ODE.historyH1VecSegment`), and sharpness wit
   `ODE.historyH1VecSegment_lipschitz_of_gradient_h1`.
 * Sharpness & non-vacuity witnesses: `ODE.exists_hasBoundedWeakDeriv_and_shift_eq`,
   `ODE.exists_not_hasBoundedWeakDeriv`, `ODE.exists_not_lipschitz_historyH1Segment`.
+
+## References
+
+* Bernhard Aigner, Marcus Waurick, *A simple way to well-posedness in $H^{1}$ of a delay
+  differential equation from cell biology*, arXiv:2406.06630 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -255,8 +262,7 @@ theorem hasBoundedWeakDeriv_mono {α β : ℝ} (hαβ : α ≤ β) {u : Interval
 
 @[simp] theorem hasBoundedWeakDeriv_zero {α : ℝ} (hα : 0 ≤ α) :
     HasBoundedWeakDeriv α (0 : IntervalH1 a b) := by
-  have hg0 : TauCeti.W1p.gradient (0 : IntervalH1 a b) = 0 := by
-    rw [← TauCeti.W1p.gradientL_apply, map_zero]
+  have hg0 : TauCeti.W1p.gradient (0 : IntervalH1 a b) = 0 := map_zero _
   rw [hasBoundedWeakDeriv_iff, hg0]
   filter_upwards [Lp.coeFn_zero ℝ 2 (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ))]
     with t ht
@@ -265,7 +271,7 @@ theorem hasBoundedWeakDeriv_mono {α β : ℝ} (hαβ : α ≤ β) {u : Interval
 /-- Negating `u` preserves `ODE.HasBoundedWeakDeriv α`. -/
 theorem hasBoundedWeakDeriv_neg {α : ℝ} {u : IntervalH1 a b}
     (hu : HasBoundedWeakDeriv α u) : HasBoundedWeakDeriv α (-u) := by
-  rw [hasBoundedWeakDeriv_iff, TauCeti.W1p.gradient_neg]
+  rw [hasBoundedWeakDeriv_iff, map_neg]
   filter_upwards [hu, Lp.coeFn_neg (TauCeti.W1p.gradient u)] with t ht hneg
   simp only [Opens.coe_mk] at hneg; rw [hneg, Pi.neg_apply, abs_neg]; exact ht
 
@@ -277,7 +283,7 @@ theorem hasBoundedWeakDeriv_neg {α : ℝ} {u : IntervalH1 a b}
 theorem hasBoundedWeakDeriv_add {α β : ℝ} {u v : IntervalH1 a b}
     (hu : HasBoundedWeakDeriv α u) (hv : HasBoundedWeakDeriv β v) :
     HasBoundedWeakDeriv (α + β) (u + v) := by
-  rw [hasBoundedWeakDeriv_iff, TauCeti.W1p.gradient_add]
+  rw [hasBoundedWeakDeriv_iff, map_add]
   filter_upwards [hu, hv, Lp.coeFn_add (TauCeti.W1p.gradient u) (TauCeti.W1p.gradient v)]
     with t htu htv hadd
   simp only [Opens.coe_mk] at hadd; rw [hadd, Pi.add_apply]
@@ -292,8 +298,7 @@ theorem hasBoundedWeakDeriv_sub {α β : ℝ} {u v : IntervalH1 a b}
 /-- Scalar multiplication scales weak-derivative bounds by `|c|`. -/
 theorem hasBoundedWeakDeriv_smul {α : ℝ} (c : ℝ) {u : IntervalH1 a b}
     (hu : HasBoundedWeakDeriv α u) : HasBoundedWeakDeriv (|c| * α) (c • u) := by
-  have hsmul : TauCeti.W1p.gradient (c • u) = c • TauCeti.W1p.gradient u := by
-    simpa only [TauCeti.W1p.gradientL_apply] using map_smul TauCeti.W1p.gradientL c u
+  have hsmul : TauCeti.W1p.gradient (c • u) = c • TauCeti.W1p.gradient u := map_smul _ c u
   rw [hasBoundedWeakDeriv_iff, hsmul]
   filter_upwards [hu, Lp.coeFn_smul c (TauCeti.W1p.gradient u)] with t ht hc
   simp only [Opens.coe_mk] at hc; rw [hc, Pi.smul_apply, smul_eq_mul, abs_mul]
@@ -365,23 +370,25 @@ theorem hasBoundedWeakDeriv_iff_lipschitzWith {a b α : ℝ} (hab : a < b) (hα 
       (TauCeti.W1p.intervalRepresentativeL hab u t) ≤ α * dist s t
     rw [Real.dist_eq, Subtype.dist_eq, Real.dist_eq, abs_sub_comm,
       ← TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u s t, ← Real.norm_eq_abs]
-    have hsub_Ioc : uIoc s.1 t.1 ⊆ Ioc a b := fun _ hτ ↦
-      ⟨lt_of_le_of_lt (le_min s.2.1 t.2.1) hτ.1, le_trans hτ.2 (max_le s.2.2 t.2.2)⟩
+    have hsub_Ioc : uIoc s.val t.val ⊆ Ioc a b := fun _ hτ ↦
+      ⟨lt_of_le_of_lt (le_min s.property.1 t.property.1) hτ.1, le_trans hτ.2
+          (max_le s.property.2 t.property.2)⟩
     have hg_Ioc : IntegrableOn (TauCeti.W1p.gradient u) (Ioc a b) volume := by
       rw [integrableOn_Ioc_iff_integrableOn_Ioo]
       exact (Lp.memLp (TauCeti.W1p.gradient u)).integrable one_le_two
     have hu_Ioc : ∀ᵐ r ∂(volume.restrict (Ioc a b)), ‖TauCeti.W1p.gradient u r‖ ≤ α := by
       rw [← restrict_Ioo_eq_restrict_Ioc]
       exact (hasBoundedWeakDeriv_iff.mp hu).mono fun _ h ↦ by simpa only [Real.norm_eq_abs] using h
-    have hfin : volume (uIoc s.1 t.1) ≠ ⊤ := by rw [Real.volume_uIoc]; exact ENNReal.ofReal_ne_top
+    have hfin : volume (uIoc s.val t.val) ≠ ⊤ := by
+        rw [Real.volume_uIoc]; exact ENNReal.ofReal_ne_top
     calc
-      ‖∫ r in s.1..t.1, TauCeti.W1p.gradient u r‖
-          ≤ ∫ r in uIoc s.1 t.1, ‖TauCeti.W1p.gradient u r‖ :=
+      ‖∫ r in s.val..t.val, TauCeti.W1p.gradient u r‖
+          ≤ ∫ r in uIoc s.val t.val, ‖TauCeti.W1p.gradient u r‖ :=
             intervalIntegral.norm_integral_le_integral_norm_uIoc
-      _ ≤ ∫ _ in uIoc s.1 t.1, α :=
+      _ ≤ ∫ _ in uIoc s.val t.val, α :=
             integral_mono_ae (hg_Ioc.mono_set hsub_Ioc).norm (integrableOn_const hfin)
               (ae_restrict_of_ae_restrict_of_subset hsub_Ioc hu_Ioc)
-      _ = α * |s.1 - t.1| := by
+      _ = α * |s.val - t.val| := by
             rw [setIntegral_const, smul_eq_mul, measureReal_def, Real.volume_uIoc,
               ENNReal.toReal_ofReal (abs_nonneg _), abs_sub_comm, mul_comm]
   · intro hlip
@@ -458,7 +465,7 @@ theorem eval_lipschitzOn_hasBoundedWeakDeriv {a b α : ℝ} (hab : a < b) (hα :
       TauCeti.W1p.intervalRepresentativeL hab u₁ s₂| ≤ α * dist s₁ s₂ :=
     ((hasBoundedWeakDeriv_iff_lipschitzWith hab hα u₁).mp hu₁).dist_le_mul s₁ s₂
   have hemb := TauCeti.W1p.abs_intervalRepresentativeL_le_sobolevIntervalConst hab (u₁ - u₂) s₂
-  rw [map_sub, ContinuousMap.sub_apply] at hemb
+  rw [map_sub, sub_apply] at hemb
   set M := max α (TauCeti.sobolevIntervalConst (b - a))
   calc
     |TauCeti.W1p.intervalRepresentativeL hab u₁ s₁ -
@@ -566,30 +573,32 @@ def glueIntervalH1
 @[simp↓] theorem intervalRepresentativeL_glueIntervalH1_of_le (hac : a < c)
     (hmatch : TauCeti.W1p.intervalRepresentativeL hab u₁ ⟨b, right_mem_Icc.2 hab.le⟩ =
       TauCeti.W1p.intervalRepresentativeL hbc u₂ ⟨b, left_mem_Icc.2 hbc.le⟩)
-    {t : Icc a c} (ht : t.1 ≤ b) :
+    {t : Icc a c} (ht : t.val ≤ b) :
     TauCeti.W1p.intervalRepresentativeL hac (glueIntervalH1 hab hbc u₁ u₂ hmatch) t =
-      TauCeti.W1p.intervalRepresentativeL hab u₁ ⟨t.1, mem_Icc.mpr ⟨(mem_Icc.mp t.2).1, ht⟩⟩ := by
+      TauCeti.W1p.intervalRepresentativeL hab u₁ ⟨t.val, mem_Icc.mpr ⟨(mem_Icc.mp t.property).1,
+          ht⟩⟩ := by
   have hpr : TauCeti.W1p.intervalRepresentativeL hac (glueIntervalH1 hab hbc u₁ u₂ hmatch) t =
-      glueCurve hab hbc u₁ u₂ t.1 :=
+      glueCurve hab hbc u₁ u₂ t.val :=
     (TauCeti.W1p.existsUnique_intervalRepresentativeL_eq (p := 2) (hab.trans hbc)
       (absolutelyContinuousOnInterval_glueCurve hab hbc u₁ u₂ hmatch)
       (memLp_deriv_glueCurve hab hbc u₁ u₂)).choose_spec.1 t
   rw [hpr, glueCurve_eq_left hab hbc u₁ u₂ ht]
-  congr 1; exact projIcc_of_mem hab.le (mem_Icc.mpr ⟨(mem_Icc.mp t.2).1, ht⟩)
+  congr 1; exact projIcc_of_mem hab.le (mem_Icc.mpr ⟨(mem_Icc.mp t.property).1, ht⟩)
 
 @[simp↓] theorem intervalRepresentativeL_glueIntervalH1_of_ge (hac : a < c)
     (hmatch : TauCeti.W1p.intervalRepresentativeL hab u₁ ⟨b, right_mem_Icc.2 hab.le⟩ =
       TauCeti.W1p.intervalRepresentativeL hbc u₂ ⟨b, left_mem_Icc.2 hbc.le⟩)
-    {t : Icc a c} (ht : b ≤ t.1) :
+    {t : Icc a c} (ht : b ≤ t.val) :
     TauCeti.W1p.intervalRepresentativeL hac (glueIntervalH1 hab hbc u₁ u₂ hmatch) t =
-      TauCeti.W1p.intervalRepresentativeL hbc u₂ ⟨t.1, mem_Icc.mpr ⟨ht, (mem_Icc.mp t.2).2⟩⟩ := by
+      TauCeti.W1p.intervalRepresentativeL hbc u₂ ⟨t.val, mem_Icc.mpr ⟨ht,
+          (mem_Icc.mp t.property).2⟩⟩ := by
   have hpr : TauCeti.W1p.intervalRepresentativeL hac (glueIntervalH1 hab hbc u₁ u₂ hmatch) t =
-      glueCurve hab hbc u₁ u₂ t.1 :=
+      glueCurve hab hbc u₁ u₂ t.val :=
     (TauCeti.W1p.existsUnique_intervalRepresentativeL_eq (p := 2) (hab.trans hbc)
       (absolutelyContinuousOnInterval_glueCurve hab hbc u₁ u₂ hmatch)
       (memLp_deriv_glueCurve hab hbc u₁ u₂)).choose_spec.1 t
   rw [hpr, glueCurve_eq_right hab hbc u₁ u₂ hmatch ht]
-  congr 1; exact projIcc_of_mem hbc.le (mem_Icc.mpr ⟨ht, (mem_Icc.mp t.2).2⟩)
+  congr 1; exact projIcc_of_mem hbc.le (mem_Icc.mpr ⟨ht, (mem_Icc.mp t.property).2⟩)
 
 /-- Value of `ODE.glueIntervalH1` agrees a.e. on `(a, b)` with `u₁`. -/
 theorem value_glueIntervalH1_ae_left
@@ -722,9 +731,9 @@ theorem glueIntervalH1Vec_def
 
 @[simp] theorem intervalH1VecRepL_glueIntervalH1Vec_of_le (hac : a < c)
     (hmatch : intervalH1VecRepL hab u₁ ⟨b, right_mem_Icc.2 hab.le⟩ =
-      intervalH1VecRepL hbc u₂ ⟨b, left_mem_Icc.2 hbc.le⟩) {t : Icc a c} (ht : t.1 ≤ b) :
+      intervalH1VecRepL hbc u₂ ⟨b, left_mem_Icc.2 hbc.le⟩) {t : Icc a c} (ht : t.val ≤ b) :
     intervalH1VecRepL hac (glueIntervalH1Vec hab hbc u₁ u₂ hmatch) t =
-      intervalH1VecRepL hab u₁ ⟨t.1, mem_Icc.mpr ⟨(mem_Icc.mp t.2).1, ht⟩⟩ := by
+      intervalH1VecRepL hab u₁ ⟨t.val, mem_Icc.mpr ⟨(mem_Icc.mp t.property).1, ht⟩⟩ := by
   ext i
   rw [intervalH1VecRepL_apply, glueIntervalH1Vec_apply,
     intervalRepresentativeL_glueIntervalH1_of_le hab hbc (u₁ i) (u₂ i) hac _ ht,
@@ -732,9 +741,9 @@ theorem glueIntervalH1Vec_def
 
 @[simp] theorem intervalH1VecRepL_glueIntervalH1Vec_of_ge (hac : a < c)
     (hmatch : intervalH1VecRepL hab u₁ ⟨b, right_mem_Icc.2 hab.le⟩ =
-      intervalH1VecRepL hbc u₂ ⟨b, left_mem_Icc.2 hbc.le⟩) {t : Icc a c} (ht : b ≤ t.1) :
+      intervalH1VecRepL hbc u₂ ⟨b, left_mem_Icc.2 hbc.le⟩) {t : Icc a c} (ht : b ≤ t.val) :
     intervalH1VecRepL hac (glueIntervalH1Vec hab hbc u₁ u₂ hmatch) t =
-      intervalH1VecRepL hbc u₂ ⟨t.1, mem_Icc.mpr ⟨ht, (mem_Icc.mp t.2).2⟩⟩ := by
+      intervalH1VecRepL hbc u₂ ⟨t.val, mem_Icc.mpr ⟨ht, (mem_Icc.mp t.property).2⟩⟩ := by
   ext i
   rw [intervalH1VecRepL_apply, glueIntervalH1Vec_apply,
     intervalRepresentativeL_glueIntervalH1_of_ge hab hbc (u₁ i) (u₂ i) hac _ ht,
@@ -881,14 +890,14 @@ theorem historyH1Segment_at_zero {h T : ℝ} (u : IntervalH1 (-h) T) (ht : (0 : 
     TauCeti.W1p.intervalRepresentativeL hneg (historyH1Segment u ht) s =
       TauCeti.W1p.intervalRepresentativeL
         (hneg.trans_le ((mem_Icc.mp ht).1.trans (mem_Icc.mp ht).2)) u
-        ⟨s.1 + t, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp s.2).1, (mem_Icc.mp ht).1],
-          by linarith [(mem_Icc.mp s.2).2, (mem_Icc.mp ht).2]⟩⟩ := by
+        ⟨s.val + t, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp s.property).1, (mem_Icc.mp ht).1],
+          by linarith [(mem_Icc.mp s.property).2, (mem_Icc.mp ht).2]⟩⟩ := by
   set hT' : -h < T := hneg.trans_le ((mem_Icc.mp ht).1.trans (mem_Icc.mp ht).2)
   let w : C(Icc (-h) 0, ℝ) := ⟨fun r ↦ TauCeti.W1p.intervalRepresentativeL hT' u
-      ⟨r.1 + t, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp r.2).1, (mem_Icc.mp ht).1],
-        by linarith [(mem_Icc.mp r.2).2, (mem_Icc.mp ht).2]⟩⟩,
+      ⟨r.val + t, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp r.property).1, (mem_Icc.mp ht).1],
+        by linarith [(mem_Icc.mp r.property).2, (mem_Icc.mp ht).2]⟩⟩,
     (TauCeti.W1p.intervalRepresentativeL hT' u).continuous.comp
-      ((continuous_subtype_val.add continuous_const).subtype_mk _)⟩
+      ((continuous_subtypeVal.add continuous_const).subtype_mk _)⟩
   have heq : TauCeti.W1p.intervalRepresentativeL hneg (historyH1Segment u ht) = w := by
     rw [TauCeti.W1p.intervalRepresentativeL_eq_iff]
     filter_upwards [value_historyH1Segment_ae u ht,
@@ -937,51 +946,51 @@ theorem hasBoundedWeakDeriv_historyH1Segment {h T α : ℝ} {u : IntervalH1 (-h)
 
 private lemma tendsto_lp_shift_Ioo {h T : ℝ} (f : Lp ℝ 2 (volume.restrict (Ioo (-h) T)))
     (F : Icc (0 : ℝ) T → Lp ℝ 2 (volume.restrict (Ioo (-h) 0)))
-    (hF : ∀ t : Icc (0 : ℝ) T, F t =ᵐ[volume.restrict (Ioo (-h) 0)] fun s ↦ f (s + t.1))
+    (hF : ∀ t : Icc (0 : ℝ) T, F t =ᵐ[volume.restrict (Ioo (-h) 0)] fun s ↦ f (s + t.val))
     (t₀ : Icc (0 : ℝ) T) : Tendsto F (𝓝 t₀) (𝓝 (F t₀)) := by
   let g : ℝ → ℝ := (Ioo (-h) T).indicator f
   have hg : MemLp g 2 volume :=
     (memLp_indicator_iff_restrict measurableSet_Ioo.nullMeasurableSet).mpr (Lp.memLp f)
-  let g₀ : ℝ → ℝ := fun s ↦ g (s + t₀.1)
+  let g₀ : ℝ → ℝ := fun s ↦ g (s + t₀.val)
   have hg₀ : MemLp g₀ 2 volume :=
-    hg.comp_measurePreserving (measurePreserving_add_right volume t₀.1)
-  have htend_e := hg₀.tendsto_eLpNorm_comp_add_sub one_le_two ENNReal.ofNat_ne_top
-  have hcont_sub : Tendsto (fun t : Icc (0 : ℝ) T ↦ t.1 - t₀.1) (𝓝 t₀) (𝓝 0) := by
-    have hc : Continuous (fun t : Icc (0 : ℝ) T ↦ t.1 - t₀.1) :=
-      continuous_subtype_val.sub continuous_const
+    hg.comp_measurePreserving (measurePreserving_add_right volume t₀.val)
+  have htend_e := hg₀.tendsto_eLpNorm_comp_add_sub ENNReal.ofNat_ne_top
+  have hcont_sub : Tendsto (fun t : Icc (0 : ℝ) T ↦ t.val - t₀.val) (𝓝 t₀) (𝓝 0) := by
+    have hc : Continuous (fun t : Icc (0 : ℝ) T ↦ t.val - t₀.val) :=
+      continuous_subtypeVal.sub continuous_const
     simpa only [sub_self] using hc.continuousAt (x := t₀) |>.tendsto
   have htend_real : Tendsto (fun t : Icc (0 : ℝ) T ↦
-      (eLpNorm (fun s ↦ g₀ (s + (t.1 - t₀.1)) - g₀ s) 2 volume).toReal) (𝓝 t₀) (𝓝 0) := by
+      (eLpNorm (fun s ↦ g₀ (s + (t.val - t₀.val)) - g₀ s) 2 volume).toReal) (𝓝 t₀) (𝓝 0) := by
     simpa only [Function.comp_def, ENNReal.toReal_zero] using
       (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (htend_e.comp hcont_sub)
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun t ↦ ?_) htend_real
   have hae : ⇑(F t - F t₀) =ᵐ[volume.restrict (Ioo (-h) 0)]
-      fun s ↦ g₀ (s + (t.1 - t₀.1)) - g₀ s := by
+      fun s ↦ g₀ (s + (t.val - t₀.val)) - g₀ s := by
     filter_upwards [Lp.coeFn_sub (F t) (F t₀), hF t, hF t₀, ae_restrict_mem measurableSet_Ioo]
       with s hsub ht_ae ht0_ae hs_mem
     rw [hsub, Pi.sub_apply, ht_ae, ht0_ae]
-    have hadd : s + (t.1 - t₀.1) + t₀.1 = s + t.1 := by ring
-    simp only [g₀, g, hadd, indicator_of_mem (mapsTo_Ioo_shift t.2 hs_mem),
-      indicator_of_mem (mapsTo_Ioo_shift t₀.2 hs_mem)]
+    have hadd : s + (t.val - t₀.val) + t₀.val = s + t.val := by ring
+    simp only [g₀, g, hadd, indicator_of_mem (mapsTo_Ioo_shift t.property hs_mem),
+      indicator_of_mem (mapsTo_Ioo_shift t₀.property hs_mem)]
   rw [Lp.norm_def, eLpNorm_congr_ae hae]
-  have hfin : eLpNorm (fun s ↦ g₀ (s + (t.1 - t₀.1)) - g₀ s) 2 volume ≠ ⊤ :=
-    ((eLpNorm_comp_add_sub_le_two_mul hg₀.aestronglyMeasurable one_le_two (t.1 - t₀.1)).trans_lt
+  have hfin : eLpNorm (fun s ↦ g₀ (s + (t.val - t₀.val)) - g₀ s) 2 volume ≠ ⊤ :=
+    ((eLpNorm_comp_add_sub_le_two_mul hg₀.aestronglyMeasurable one_le_two (t.val - t₀.val)).trans_lt
       (ENNReal.mul_lt_top (by simp) hg₀.eLpNorm_lt_top)).ne
   exact ENNReal.toReal_mono hfin (eLpNorm_mono_measure _ Measure.restrict_le_self)
 
 /-- **Strong continuity of the history shift**: `t ↦ historyH1Segment u t.2` is continuous from
 `Icc 0 T` to `IntervalH1 (-h) 0`. -/
 theorem continuous_historyH1Segment {h T : ℝ} (u : IntervalH1 (-h) T) :
-    Continuous (fun t : Icc 0 T ↦ historyH1Segment u t.2) := by
+    Continuous (fun t : Icc 0 T ↦ historyH1Segment u t.property) := by
   rw [continuous_iff_continuousAt]; intro t₀
   rw [ContinuousAt, TauCeti.W1p.tendsto_iff_value_gradient]
   exact ⟨tendsto_lp_shift_Ioo (TauCeti.W1p.value u)
-      (fun t ↦ TauCeti.W1p.value (historyH1Segment u t.2))
-      (fun t ↦ value_historyH1Segment_ae u t.2) t₀,
+      (fun t ↦ TauCeti.W1p.value (historyH1Segment u t.property))
+      (fun t ↦ value_historyH1Segment_ae u t.property) t₀,
     tendsto_lp_shift_Ioo (TauCeti.W1p.gradient u)
-      (fun t ↦ TauCeti.W1p.gradient (historyH1Segment u t.2))
-      (fun t ↦ gradient_historyH1Segment_ae u t.2) t₀⟩
+      (fun t ↦ TauCeti.W1p.gradient (historyH1Segment u t.property))
+      (fun t ↦ gradient_historyH1Segment_ae u t.property) t₀⟩
 
 private lemma sq_setIntegral_Ioc_le {a b : ℝ} (hab : a < b) {f : ℝ → ℝ}
     (hf : IntegrableOn f (Ioc a b) volume) (hf2 : IntegrableOn (fun x ↦ f x ^ 2) (Ioc a b) volume) :
@@ -1140,7 +1149,7 @@ theorem historyH1Segment_lipschitz_of_gradient_h1 {h T t₁ t₂ : ℝ} (u du : 
         TauCeti.W1p.value (historyH1Segment du ht₂) s) ^ 2 := by
     have hgsub : TauCeti.W1p.gradient d =
         TauCeti.W1p.gradient (historyH1Segment u ht₁) -
-          TauCeti.W1p.gradient (historyH1Segment u ht₂) := TauCeti.W1p.gradient_sub _ _
+          TauCeti.W1p.gradient (historyH1Segment u ht₂) := map_sub _ _ _
     have hcoe := Lp.coeFn_sub (TauCeti.W1p.gradient (historyH1Segment u ht₁))
       (TauCeti.W1p.gradient (historyH1Segment u ht₂))
     simp only [Opens.coe_mk] at hcoe
@@ -1209,8 +1218,8 @@ theorem historyH1VecSegment_def {ι : Type*} {h T : ℝ} (u : IntervalH1Vec ι (
     (hneg : -h < 0) (u : IntervalH1Vec ι (-h) T) {t : ℝ} (ht : t ∈ Icc 0 T) (s : Icc (-h) 0) :
     intervalH1VecRepL hneg (historyH1VecSegment u ht) s =
       intervalH1VecRepL (hneg.trans_le ((mem_Icc.mp ht).1.trans (mem_Icc.mp ht).2)) u
-        ⟨s.1 + t, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp s.2).1, (mem_Icc.mp ht).1],
-          by linarith [(mem_Icc.mp s.2).2, (mem_Icc.mp ht).2]⟩⟩ := by
+        ⟨s.val + t, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp s.property).1, (mem_Icc.mp ht).1],
+          by linarith [(mem_Icc.mp s.property).2, (mem_Icc.mp ht).2]⟩⟩ := by
   ext i; rw [intervalH1VecRepL_apply, historyH1VecSegment_apply,
     intervalRepresentativeL_historyH1Segment, intervalH1VecRepL_apply]
 
@@ -1232,7 +1241,7 @@ theorem hasBoundedWeakDerivVec_historyH1VecSegment {ι : Type*} {h T α : ℝ}
 
 /-- **Strong continuity of the vector history shift**. -/
 theorem continuous_historyH1VecSegment {ι : Type*} {h T : ℝ} (u : IntervalH1Vec ι (-h) T) :
-    Continuous (fun t : Icc 0 T ↦ historyH1VecSegment u t.2) :=
+    Continuous (fun t : Icc 0 T ↦ historyH1VecSegment u t.property) :=
   (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ continuous_historyH1Segment (u i))
 
 /-- **Vector $L^2$-Lipschitz estimate for `ODE.historyH1VecSegment`**. -/
@@ -1375,7 +1384,7 @@ theorem exists_not_lipschitz_historyH1Segment :
   let hex := TauCeti.W1p.existsUnique_intervalRepresentativeL_eq (p := 2) zero_lt_one hid_ac hid_mem
   let u₂ : IntervalH1 0 1 := hex.choose
   have hu₂_rep : ∀ s : Icc (0 : ℝ) 1,
-      TauCeti.W1p.intervalRepresentativeL zero_lt_one u₂ s = s.1 := hex.choose_spec.1
+      TauCeti.W1p.intervalRepresentativeL zero_lt_one u₂ s = s.val := hex.choose_spec.1
   have hu₂_bd : HasBoundedWeakDeriv 1 u₂ :=
     (hasBoundedWeakDeriv_iff_lipschitzWith zero_lt_one h01_le u₂).mpr
       (LipschitzWith.of_dist_le_mul fun s t ↦ by
@@ -1394,7 +1403,7 @@ theorem exists_not_lipschitz_historyH1Segment :
   have hmatch : TauCeti.W1p.intervalRepresentativeL hneg (0 : IntervalH1 (-1) 0)
       ⟨0, right_mem_Icc.2 hneg.le⟩ =
       TauCeti.W1p.intervalRepresentativeL zero_lt_one u₂ ⟨0, left_mem_Icc.2 h01_le⟩ := by
-    rw [map_zero, ContinuousMap.zero_apply, hu₂_rep]
+    rw [map_zero, zero_apply, hu₂_rep]
   let u : IntervalH1 (-1) 1 := glueIntervalH1 hneg zero_lt_one 0 u₂ hmatch
   have hu_bd : HasBoundedWeakDeriv 1 u :=
     (hasBoundedWeakDeriv_glueIntervalH1_iff hneg zero_lt_one 0 u₂ hmatch).mpr

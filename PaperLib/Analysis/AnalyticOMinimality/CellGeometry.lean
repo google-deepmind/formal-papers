@@ -1075,8 +1075,8 @@ theorem isPathConnected_openProj_image {k n : ℕ} {τ : CellType n} {C : Set (F
     have hγ₁_in : ∀ t, γ₁ t ∈ VC := fun t ↦ (hfib (γ t) (hγ t)).1
     have hcont₂ : Continuous (fun t : unitInterval ↦
         (1 - (t : ℝ)) * s (Fin.init u) + (t : ℝ) * u (Fin.last d)) :=
-      ((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-        (continuous_subtype_val.mul continuous_const)
+      ((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+        (continuous_subtypeVal.mul continuous_const)
     let γ₂ : Path (Fin.snoc (Fin.init u) (s (Fin.init u))) u :=
       { toFun := fun t ↦ Fin.snoc (Fin.init u)
           ((1 - (t : ℝ)) * s (Fin.init u) + (t : ℝ) * u (Fin.last d))
@@ -1091,7 +1091,8 @@ theorem isPathConnected_openProj_image {k n : ℕ} {τ : CellType n} {C : Set (F
     have hγ₂_in : ∀ t, γ₂ t ∈ VC := fun t ↦ by
       have hu_snoc : Fin.snoc (Fin.init u) (u (Fin.last d)) ∈ VC := by
         simpa [Fin.snoc_init_self] using hu
-      exact (hfib (Fin.init u) (hproj u hu)).2 _ _ (hfib (Fin.init u) (hproj u hu)).1 hu_snoc t t.2
+      exact (hfib (Fin.init u) (hproj u hu)).2 _ _ (hfib (Fin.init u)
+          (hproj u hu)).1 hu_snoc t t.property
     exact (JoinedIn.trans ⟨γ₁, hγ₁_in⟩ ⟨γ₂, hγ₂_in⟩)
   have hconv_lt : ∀ {a b c t : ℝ}, a < b → a < c → t ∈ Set.Icc (0 : ℝ) 1 →
       a < (1 - t) * b + t * c := fun {a b c t} hab hac ht ↦ by

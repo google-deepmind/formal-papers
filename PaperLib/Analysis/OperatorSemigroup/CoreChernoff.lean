@@ -36,6 +36,12 @@ and `ContractionSemigroup` on real Banach spaces:
   `StronglyContinuousSemigroup.tendsto_chernoffApprox`: Chernoff's product theorem.
 * `TauCeti.Semigroups.backwardEulerStep`, `ContractionSemigroup.tendsto_backwardEuler_pos`,
   `ContractionSemigroup.tendsto_lieTrotter_of_hasCore`: backward-Euler and Lie–Trotter formulas.
+
+## References
+
+* Chien-Hong Cho, Hisashi Okamoto, *A discretization for the nonlinear parabolic evolution
+  equation of fractional order in space*, arXiv:2603.28155 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -61,11 +67,11 @@ private theorem hasCore_subScalar {A : X →ₗ.[ℝ] X} (hA : A.IsClosed) {D : 
         (fun p : X × X ↦ (p.1, p.2 + ω • p.1)) ⁻¹' (A.graph : Set (X × X)) := by
       ext ⟨x, y⟩; simp only [SetLike.mem_coe, LinearPMap.mem_graph_iff, mem_preimage]
       refine ⟨fun ⟨u, hx, hy⟩ ↦ ?_, fun ⟨u, hx, hAu⟩ ↦ ?_⟩
-      · subst hx hy; exact ⟨⟨u, by simpa only [LinearPMap.subScalar_domain] using u.2⟩, rfl,
+      · subst hx hy; exact ⟨⟨u, by simpa only [LinearPMap.subScalar_domain] using u.property⟩, rfl,
           by rw [LinearPMap.subScalar_apply]; abel⟩
       · subst hx; let u' : (LinearPMap.subScalar A ω).domain :=
-          ⟨u, by simpa only [LinearPMap.subScalar_domain] using u.2⟩
-        refine ⟨u', rfl, ?_⟩; change LinearPMap.subScalar A ω u' = y
+          ⟨u, by simpa only [LinearPMap.subScalar_domain] using u.property⟩
+        refine ⟨u', rfl, ?_⟩
         rw [LinearPMap.subScalar_apply, show (⟨(u' : X), _⟩ : A.domain) = u from Subtype.ext rfl,
           hAu]; abel
     rw [LinearPMap.IsClosed, heq]
@@ -77,13 +83,14 @@ private theorem hasCore_subScalar {A : X →ₗ.[ℝ] X} (hA : A.IsClosed) {D : 
     (continuous_fst.prodMk (continuous_snd.sub (continuous_fst.const_smul ω)))
   have hsub : ((A.domRestrict D).graph : Set (X × X)) ⊆ s := fun p hp ↦ by
     obtain ⟨u, rfl⟩ := (A.domRestrict D).mem_graph_iff'.mp hp
-    let v : ((LinearPMap.subScalar A ω).domRestrict D).domain := ⟨u, u.2.1, hD u.2.1⟩
+    let v : ((LinearPMap.subScalar A ω).domRestrict D).domain := ⟨u, u.property.1, hD u.property.1⟩
     refine subset_closure (((LinearPMap.subScalar A ω).domRestrict D).mem_graph_iff'.mpr
       ⟨v, Prod.ext rfl ?_⟩)
-    rw [LinearPMap.domRestrict_apply (x := v) (y := ⟨u, hD u.2.1⟩) rfl, LinearPMap.subScalar_apply,
-      LinearPMap.domRestrict_apply (x := u) (y := ⟨u, u.2.2⟩) rfl]
+    rw [LinearPMap.domRestrict_apply (x := v) (y :=
+        ⟨u, hD u.property.1⟩) rfl, LinearPMap.subScalar_apply,
+      LinearPMap.domRestrict_apply (x := u) (y := ⟨u, u.property.2⟩) rfl]
   intro q hq; obtain ⟨u, rfl⟩ := (LinearPMap.subScalar A ω).mem_graph_iff'.mp hq
-  have huA : (u : X) ∈ A.domain := by simpa only [LinearPMap.subScalar_domain] using u.2
+  have huA : (u : X) ∈ A.domain := by simpa only [LinearPMap.subScalar_domain] using u.property
   simpa only [s, mem_preimage, LinearPMap.subScalar_apply] using
     hcore.graph_subset_of_isClosed hs hsub (A.mem_graph ⟨u, huA⟩)
 end CoreHelpers
@@ -170,16 +177,11 @@ theorem hasCore_generator_of_dense_invariant (S : StronglyContinuousSemigroup X)
       (hGbar_closed.preimage ((continuous_setIntegral_realOperator S ht).prodMk
         ((S.realOperator t).continuous.sub continuous_id))) (hD_dense x)
   intro p hp; obtain ⟨x, rfl⟩ := S.generator.mem_graph_iff'.mp hp
-  have hxS : (x : X) ∈ S.domain := by simpa only [S.generator_domain] using x.2
+  have hxS : (x : X) ∈ S.domain := by simpa only [S.generator_domain] using x.property
   rw [← Submodule.topologicalClosure_coe]; refine hGbar_closed.mem_of_tendsto
     ((S.tendsto_average_orbit_zero (x : X)).prodMk_nhds (S.generator_tendsto ⟨x, hxS⟩)) ?_
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
   exact Gbar.smul_mem (1 / t) (horbit_all (x : X) ht)
-
-private theorem hasCore_generator_domain (S : StronglyContinuousSemigroup X) :
-    S.generator.HasCore S.generator.domain :=
-  S.hasCore_generator_of_dense_invariant (by simp) (S.generator_domain ▸ S.dense_domain)
-    fun t _ hx ↦ S.generator_domain ▸ S.map_mem_domain t (S.generator_domain ▸ hx)
 
 /-- The smooth-vector submodule `S.smoothVectors = ⨅ m, S.generator.domainPow m` is a core. -/
 theorem hasCore_generator_smoothVectors (S : StronglyContinuousSemigroup X) :
@@ -201,7 +203,8 @@ theorem dense_of_hasCore_generator (S : StronglyContinuousSemigroup X) {D : Subm
     (hcore : S.generator.HasCore D) : Dense (D : Set X) := by
   have hsub : ((S.generator.domRestrict D).graph : Set (X × X)) ⊆
       Prod.fst ⁻¹' closure (D : Set X) := fun p hp ↦ by
-    obtain ⟨u, rfl⟩ := (S.generator.domRestrict D).mem_graph_iff'.mp hp; exact subset_closure u.2.1
+    obtain ⟨u, rfl⟩ :=
+        (S.generator.domRestrict D).mem_graph_iff'.mp hp; exact subset_closure u.property.1
   have hgraph := hcore.graph_subset_of_isClosed (isClosed_closure.preimage continuous_fst) hsub
   have hdom : (S.domain : Set X) ⊆ closure (D : Set X) := fun v hv ↦
     hgraph (S.generator.mem_graph ⟨v, by rwa [S.generator_domain]⟩)
@@ -217,12 +220,14 @@ theorem generator_eq_of_hasCore {S T : StronglyContinuousSemigroup X} {D : Submo
   have hST : S.generator ≤ T.generator := LinearPMap.le_of_le_graph <|
     hcore.graph_subset_of_isClosed T.isClosed_generator fun p hp ↦ by
       obtain ⟨u, rfl⟩ := (S.generator.domRestrict D).mem_graph_iff'.mp hp
-      refine T.generator.mem_graph_iff'.mpr ⟨⟨u, hDT u.2.1⟩, Prod.ext rfl ?_⟩
-      rw [LinearPMap.domRestrict_apply (x := u) (y := ⟨u, u.2.2⟩) rfl, heq u u.2.1]
+      refine T.generator.mem_graph_iff'.mpr ⟨⟨u, hDT u.property.1⟩, Prod.ext rfl ?_⟩
+      rw [LinearPMap.domRestrict_apply (x := u) (y := ⟨u, u.property.2⟩) rfl, heq u u.property.1]
   obtain ⟨ωS, MS, hbS⟩ := S.existsGrowthBound; obtain ⟨ωT, MT, hbT⟩ := T.existsGrowthBound
-  exact (LinearPMap.eq_of_le_of_mem_resolventSet hST
-    (S.mem_resolventSet_generator hbS (by linarith [le_max_left ωS ωT] : ωS < max ωS ωT + 1))
-    (T.mem_resolventSet_generator hbT (by linarith [le_max_right ωS ωT] : ωT < max ωS ωT + 1))).symm
+  exact (LinearPMap.eq_of_le_of_mem_continuousResolventSet hST
+    (S.mem_continuousResolventSet_generator hbS
+      (by linarith [le_max_left ωS ωT] : ωS < max ωS ωT + 1))
+    (T.mem_continuousResolventSet_generator hbT
+      (by linarith [le_max_right ωS ωT] : ωT < max ωS ωT + 1))).symm
 
 /-- **Semigroup uniqueness from a generator core**: if `D` is a core for `S.generator` contained in
 `T.generator.domain` on which `T.generator` and `S.generator` agree, then `T = S`. -/
@@ -389,7 +394,7 @@ theorem IsChernoffPowerBounded.of_norm_le_exp {V : ℝ≥0 → X →L[ℝ] X} {�
       using ContinuousLinearMap.norm_id_le
   · calc ‖V t ^ m‖ ≤ ‖V t‖ ^ m := norm_pow_le' (V t) hm
       _ ≤ (Real.exp (ω * (t : ℝ))) ^ m := pow_le_pow_left₀ (norm_nonneg _) (hbound t) m
-      _ = Real.exp ((m : ℝ) * ω * (t : ℝ)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = Real.exp ((m : ℝ) * ω * (t : ℝ)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
 
 /-- Contraction criterion: if `V 0 = id` and `‖V t‖ ≤ 1` for all `t : ℝ≥0`, then
 `IsChernoffPowerBounded V 0 1`. -/
@@ -402,7 +407,7 @@ private theorem IsChernoffPowerBounded.exp_neg_smul {V : ℝ≥0 → X →L[ℝ]
     IsChernoffPowerBounded (fun t : ℝ≥0 ↦ Real.exp (-(ω * (t : ℝ))) • V t) 0 M := by
   refine ⟨by simp [hV.1], hV.2.1, fun t m ↦ ?_⟩
   rw [smul_pow, norm_smul, Real.norm_eq_abs, abs_pow, abs_of_pos (Real.exp_pos _),
-    ← Real.exp_nat_mul]
+    ← Real.exp_natCast_mul]
   calc Real.exp ((m : ℝ) * -(ω * (t : ℝ))) * ‖V t ^ m‖
       ≤ Real.exp ((m : ℝ) * -(ω * (t : ℝ))) * (M * Real.exp ((m : ℝ) * ω * (t : ℝ))) :=
         mul_le_mul_of_nonneg_left (hV.2.2 t m) (Real.exp_nonneg _)
@@ -439,7 +444,7 @@ private theorem IsChernoffConsistentOn.subScalar {V : ℝ≥0 → X →L[ℝ] X}
   have hslope : Tendsto (fun h : ℝ ↦ (Real.exp (-(ω * h)) - 1) / h) (𝓝[>] 0) (𝓝 (-ω)) := by
     simpa only [neg_mul] using
       (Real.tendsto_exp_mul_sub_one_div (-ω)).mono_left (nhdsGT_le_nhdsNE 0)
-  let xA : A.domain := ⟨x, by simpa only [LinearPMap.subScalar_domain] using x.2⟩
+  let xA : A.domain := ⟨x, by simpa only [LinearPMap.subScalar_domain] using x.property⟩
   have hlim := (hexp1.smul (hV.2.2 xA hx)).add (hslope.smul (tendsto_const_nhds (x := (x : X))))
   rw [show LinearPMap.subScalar A ω x = A xA - ω • (x : X) by rw [LinearPMap.subScalar_apply]]
   refine (by simpa only [one_smul, neg_smul, sub_eq_add_neg] using hlim : Tendsto _ _ _).congr' ?_
@@ -545,15 +550,15 @@ private theorem tendsto_resolvent_ofBounded_chernoffGenApprox (S : StronglyConti
   let T := fun h : ℝ ↦ StronglyContinuousSemigroup.ofBounded (chernoffGenApprox V h)
   have hbT : ∀ h : ℝ, (T h).HasGrowthBound 0 M :=
     fun h ↦ hasGrowthBound_ofBounded_chernoffGenApprox hV_pow h
-  have hresS : (1 : ℝ) ∈ LinearPMap.resolventSet S.generator :=
-    S.mem_resolventSet_generator hbS zero_lt_one
+  have hresS : (1 : ℝ) ∈ LinearPMap.continuousResolventSet S.generator :=
+    S.mem_continuousResolventSet_generator hbS zero_lt_one
   let W : Set X := {w : X | ∃ u : X, ∃ hu : u ∈ D, u - S.generator ⟨u, hcore.le_domain hu⟩ = w}
   have hdenseW : Dense W := by
     let s : Set (X × X) := (fun p : X × X ↦ p.1 - p.2) ⁻¹' closure W
     have hsub : ((S.generator.domRestrict D).graph : Set (X × X)) ⊆ s := fun p hp ↦ by
       obtain ⟨u, rfl⟩ := (S.generator.domRestrict D).mem_graph_iff'.mp hp
-      exact subset_closure ⟨u, u.2.1, by
-        dsimp only; rw [LinearPMap.domRestrict_apply (x := u) (y := ⟨u, u.2.2⟩) rfl]⟩
+      exact subset_closure ⟨u, u.property.1, by
+        dsimp only; rw [LinearPMap.domRestrict_apply (x := u) (y := ⟨u, u.property.2⟩) rfl]⟩
     have hgraph := hcore.graph_subset_of_isClosed
       (isClosed_closure.preimage (continuous_fst.sub continuous_snd)) hsub
     intro y; let x₀ : X := LinearPMap.resolvent S.generator 1 y
@@ -571,11 +576,11 @@ private theorem tendsto_resolvent_ofBounded_chernoffGenApprox (S : StronglyConti
     simpa only [one_smul] using LinearPMap.resolvent_smul_sub_apply hresS ⟨u, hcore.le_domain huD⟩]
   have hdiff_eq : ∀ h : ℝ, LinearPMap.resolvent (T h).generator 1 (u - Au) - u =
       LinearPMap.resolvent (T h).generator 1 (chernoffGenApprox V h u - Au) := fun h ↦ by
-    have hresT := (T h).mem_resolventSet_generator (hbT h) zero_lt_one
+    have hresT := (T h).mem_continuousResolventSet_generator (hbT h) zero_lt_one
     let uT : (T h).generator.domain := ⟨u, by
       rw [(T h).generator_domain]; exact StronglyContinuousSemigroup.mem_ofBounded_domain _ u⟩
     have hgenT : (T h).generator uT = chernoffGenApprox V h u :=
-      LinearPMap.congr_fun (StronglyContinuousSemigroup.ofBounded_generator _) uT.2
+      LinearPMap.congr_fun (StronglyContinuousSemigroup.ofBounded_generator _) uT.property
         Submodule.mem_top
     have hRT : LinearPMap.resolvent (T h).generator 1 (u - chernoffGenApprox V h u) = u := by
       simpa only [one_smul, hgenT] using LinearPMap.resolvent_smul_sub_apply hresT uT
@@ -721,7 +726,7 @@ theorem tendstoUniformlyOn_chernoffApprox (S : StronglyContinuousSemigroup X)
       have hn_ne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
       have hC' : chernoffApprox V' n t = Real.exp (-(ω * t)) • chernoffApprox V n t := by
         rw [chernoffApprox_of_pos V' hn ht_pos, chernoffApprox_of_pos V hn ht_pos]
-        dsimp only [V']; rw [smul_pow, Real.coe_toNNReal _ hdiv_pos.le, ← Real.exp_nat_mul]
+        dsimp only [V']; rw [smul_pow, Real.coe_toNNReal _ hdiv_pos.le, ← Real.exp_natCast_mul]
         congr 2; field_simp
       rw [hC', S.expShift_realOperator_of_nonneg ω t ht.1, smul_apply, smul_apply, ← smul_sub,
         smul_smul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_smul]
@@ -813,7 +818,7 @@ theorem ContractionSemigroup.isChernoffConsistentOn_backwardEulerStep
   let A := S.toStronglyContinuousSemigroup.generator
   refine ⟨backwardEulerStep_zero A, le_rfl, fun x _ ↦ ?_⟩
   refine ((S.toStronglyContinuousSemigroup.tendsto_yosidaApproximation_generator
-    ⟨x, by simpa only [StronglyContinuousSemigroup.generator_domain] using x.2⟩).comp
+    ⟨x, by simpa only [StronglyContinuousSemigroup.generator_domain] using x.property⟩).comp
     tendsto_inv_nhdsGT_zero).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
   rw [Function.comp_apply, backwardEulerStep_of_pos A (Real.toNNReal_pos.mpr hh),
@@ -828,7 +833,7 @@ theorem ContractionSemigroup.tendstoUniformlyOn_backwardEuler
       (fun t : ℝ ↦ S.realOperator t x) atTop (Icc 0 r) :=
   S.toStronglyContinuousSemigroup.tendstoUniformlyOn_chernoffApprox S.hasGrowthBound
     S.isChernoffPowerBounded_backwardEulerStep
-    S.toStronglyContinuousSemigroup.hasCore_generator_domain
+    S.toStronglyContinuousSemigroup.isClosed_generator.hasCore_domain
     S.isChernoffConsistentOn_backwardEulerStep x r
 
 /-- **Post–Widder / backward-Euler exponential formula**: for a contraction semigroup `S` on a real
@@ -840,7 +845,7 @@ theorem ContractionSemigroup.tendsto_backwardEuler_pos
       atTop (𝓝 (S t x)) := by
   refine (S.toStronglyContinuousSemigroup.tendsto_chernoffApprox S.hasGrowthBound
     S.isChernoffPowerBounded_backwardEulerStep
-    S.toStronglyContinuousSemigroup.hasCore_generator_domain
+    S.toStronglyContinuousSemigroup.isClosed_generator.hasCore_domain
     S.isChernoffConsistentOn_backwardEulerStep t x).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
   rw [backwardEulerStep_of_pos _ (div_pos ht (Nat.cast_pos.mpr hn)), NNReal.coe_div,

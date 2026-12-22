@@ -759,9 +759,9 @@ theorem exists_case_B2_factor_step {s d C_ih : ℕ} (hs : 1 ≤ s)
           rw [sq, hsgn_inv, mul_one]
         rw [h1, Int.cast_natCast]; ring
       choose zf hzf using hterm_int
-      refine ⟨∑ j ∈ (Finset.Icc 2 d_star).attach, zf j.1 j.2, ?_⟩
+      refine ⟨∑ j ∈ (Finset.Icc 2 d_star).attach, zf j.val j.property, ?_⟩
       rw [hPz_ev n', ← Finset.sum_attach (Finset.Icc 2 d_star), Int.cast_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ hzf j.1 j.2
+      exact Finset.sum_congr rfl fun j _ ↦ hzf j.val j.property
     have hPe_small (n' : ℕ) (hn' : n' ∈ Finset.Icc 1 N') :
         |Pe.eval (n' : ℝ)| ≤ δ_F / (16 * L) := by
       have hn'b := Finset.mem_Icc.mp hn'
@@ -969,7 +969,7 @@ theorem exists_case_B2_factor_step {s d C_ih : ℕ} (hs : 1 ≤ s)
               (by positivity)
         _ = R ^ (2 + E_ih) := by rw [pow_add]; ring
     let zScale : ℤ := (basisScale d D_c (m := m) r_star : ℤ) * m r_star
-    let k'0 : ℤ := k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩
+    let k'0 : ℤ := k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩
     let c_const : AddCircle (1 : ℝ) :=
       ((-(∑ j ∈ Finset.Icc 2 d_star,
           ((k'0 : ℝ) * δ_j j) * (choosePoly j).eval (n₀ : ℝ)) : ℝ) : AddCircle (1 : ℝ))

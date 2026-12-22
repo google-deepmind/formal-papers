@@ -31,6 +31,12 @@ Hypergeometric Functions*, §4.6; Prudnikov, Brychkov, and Marichev, *Integrals 
 * `Real.meijerG_one_zero_two_zero_half`, `Real.slater_four_zero_hypotheses_witness`,
   `Real.meijerG_four_zero_ne_slater_at_zero`, `Real.not_slater_distinct_poles_coincident`:
   concrete evaluation, non-vacuity, and boundary sharpness witnesses.
+
+## References
+
+* K. A. Penson, K. Górska, A. Horzela, G. H. E. Duchamp, *Hausdorff moment problem for
+  combinatorial numbers of Brown and Tutte: exact solution*, arXiv:2209.06574 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,7 +166,7 @@ private lemma exists_strip_meijerGKernel_bound {n : ℕ} (a b : Fin (n + 1) → 
       (fun j _ ↦ hcnum_bd j σ hσ t ht)).trans ?_
     simp_rw [Finset.prod_mul_distrib]
     rw [← Real.rpow_sum_of_pos ht_pos, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-      ← Real.exp_nat_mul, Nat.cast_add, Nat.cast_one]
+      ← exp_natCast_mul, Nat.cast_add, Nat.cast_one]
   have hprod2 : (∏ i : Fin (n + 1), ‖(Complex.Gamma ((a i : ℂ) + ((σ : ℂ) +
       (t : ℂ) * Complex.I)))⁻¹‖) ≤
       (∏ i : Fin (n + 1), cden i) * |t| ^ (∑ i : Fin (n + 1), -(a i + σ - 1 / 2)) *
@@ -169,7 +175,7 @@ private lemma exists_strip_meijerGKernel_bound {n : ℕ} (a b : Fin (n + 1) → 
       (fun i _ ↦ hcden_bd i σ hσ t ht)).trans ?_
     simp_rw [Finset.prod_mul_distrib]
     rw [← Real.rpow_sum_of_pos ht_pos, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-      ← Real.exp_nat_mul, Nat.cast_add, Nat.cast_one]
+      ← exp_natCast_mul, Nat.cast_add, Nat.cast_one]
   have hcnum_nn : 0 ≤ ∏ j : Fin (n + 1), cnum j := Finset.prod_nonneg fun j _ ↦ (hcnum_pos j).le
   refine (mul_le_mul hprod1 hprod2 (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
     (by positivity)).trans (le_of_eq ?_)

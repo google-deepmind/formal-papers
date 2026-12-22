@@ -51,6 +51,11 @@ This module extends one-dimensional Markov calculus
 * `NonemptyInterval.markovSub_subset_iUnion_lineSegment_of_hasMarkovFDerivAt`,
   `NonemptyInterval.markovSub_subset_iUnion_lineSegment_of_isEndpointDiffOn`.
 * `NonemptyInterval.not_hasMarkovFDerivAt_quadraticGap`.
+
+## References
+
+* Priyanka Roy, Geetanjali Panda, *On Critical Point for Functions with Bounded Parameters*,
+  arXiv:1907.09940 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

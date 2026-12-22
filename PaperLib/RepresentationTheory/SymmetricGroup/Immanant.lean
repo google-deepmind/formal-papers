@@ -69,17 +69,8 @@ theorem spechtChar_inv {n : ℕ} (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
 $\sum_{\sigma \in \mathfrak{S}_n} \chi^\mu(\sigma) \chi^\nu(\sigma) = n!\, \delta_{\mu, \nu}$. -/
 theorem sum_mul_spechtChar {n : ℕ} (μ ν : n.Partition) :
     ∑ σ : Equiv.Perm (Fin n), spechtChar μ σ * spechtChar ν σ =
-      if μ = ν then (n.factorial : ℤ) else 0 := by
-  let _ : Fintype (ConjClasses (Equiv.Perm (Fin n))) :=
-    Fintype.ofEquiv _ (partitionEquivConjClasses n)
-  have h := ClassFunction.sum_eq_sum_conjClasses (k := ℤ) (ClassFunction.ofConjClasses fun C ↦
-    symmetricCharacterTable n μ ((partitionEquivConjClasses n).symm C) *
-      symmetricCharacterTable n ν ((partitionEquivConjClasses n).symm C))
-  rw [← Equiv.sum_comp (partitionEquivConjClasses n)] at h
-  simp only [ClassFunction.ofConjClasses_apply, ClassFunction.toConjClasses_ofConjClasses,
-    Equiv.symm_apply_apply, card_carrier_partitionEquivConjClasses, ← mul_assoc] at h
-  rw [← symmetricCharacterTable_row_orthogonality μ ν, ← h]
-  exact Finset.sum_congr rfl fun σ _ ↦ by simp [spechtChar_eq_value]
+      if μ = ν then (n.factorial : ℤ) else 0 :=
+  sum_perm_spechtChar_mul_spechtChar μ ν
 end TauCeti
 
 namespace Matrix
@@ -448,7 +439,7 @@ theorem spechtCentralIdempotent_coeff (K : Type*) [CommRing K] [Algebra ℚ K] {
   rw [spechtCentralIdempotent_def, MonoidAlgebra.coeff_smul_apply, smul_eq_mul,
     MonoidAlgebra.coeff_sum]
   congr 1
-  rw [Finsupp.finsetSum_apply, Finset.sum_eq_single σ]
+  rw [sum_apply, Finset.sum_eq_single σ]
   · simp
   · exact fun τ _ hτ ↦ by simp [hτ]
   · exact fun hσ ↦ False.elim (hσ (Finset.mem_univ σ))
@@ -547,7 +538,7 @@ theorem asAlgebraHom_spechtCentralIdempotent_spechtModule {n : ℕ} (μ ν : n.P
     simp_rw [hchar]
     have hsum : ∑ σ : Equiv.Perm (Fin n), (spechtChar μ σ : ℚ) * (spechtChar ν σ : ℚ) =
         if μ = ν then (n.factorial : ℚ) else 0 := by
-      have h := congrArg (Int.cast : ℤ → ℚ) (sum_mul_spechtChar μ ν)
+      have h := congrArg (Int.cast : ℤ → ℚ) (sum_perm_spechtChar_mul_spechtChar μ ν)
       push_cast at h
       simpa [apply_ite (Int.cast : ℤ → ℚ)] using h
     rw [hsum, smul_eq_mul]
@@ -579,7 +570,7 @@ theorem spechtCentralIdempotent_mul_spechtCentralIdempotent
     let z := spechtCentralIdempotent ℚ μ
     have hz_sum : z = ∑ g : Equiv.Perm (Fin n), z.coeff g • MonoidAlgebra.single g 1 := by
       ext σ; classical
-      rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single σ]
+      rw [MonoidAlgebra.coeff_sum, sum_apply, Finset.sum_eq_single σ]
       · simp
       · exact fun τ _ hτ ↦ by simp [hτ]
       · exact fun hσ ↦ False.elim (hσ (Finset.mem_univ σ))
@@ -667,9 +658,8 @@ theorem sum_spechtCentralIdempotent (K : Type*) [CommRing K] [Algebra ℚ K] (n 
     ∑ μ : n.Partition, spechtCentralIdempotent K μ = 1 := by
   have hQ : ∑ μ : n.Partition, spechtCentralIdempotent ℚ μ = 1 := by
     ext σ; classical
-    rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.one_def,
+    rw [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.one_def,
       MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    simp only [@eq_comm _ (1 : Equiv.Perm (Fin n)) σ]
     simp_rw [spechtCentralIdempotent_coeff, Algebra.algebraMap_self, RingHom.id_apply,
       div_eq_mul_inv, mul_right_comm _ (n.factorial : ℚ)⁻¹, ← Finset.sum_mul]
     have hcol : ∑ μ : n.Partition,
@@ -902,7 +892,7 @@ theorem spechtColGeIdempotent_and_rowGeComp_two_ne_zero :
     rw [spechtCentralIdempotent_coeff_one, Algebra.algebraMap_self, RingHom.id_apply]
     positivity
   have hcol_pos : (0 : ℚ) < (spechtColGeIdempotent ℚ 2 2).coeff 1 := by
-    rw [spechtColGeIdempotent_def, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    rw [spechtColGeIdempotent_def, MonoidAlgebra.coeff_sum, sum_apply]
     have hmem : TauCeti.Nat.Partition.ones 2 ∈
         Finset.univ.filter (fun μ : Nat.Partition 2 ↦
           2 ≤ (YoungDiagram.ofPartition μ).colLen 0) := by
@@ -914,7 +904,7 @@ theorem spechtColGeIdempotent_and_rowGeComp_two_ne_zero :
     rw [spechtCentralIdempotent_coeff_one, Algebra.algebraMap_self, RingHom.id_apply,
       finrank_spechtModule_ones]; norm_num
   have hrow_pos : (0 : ℚ) < (spechtRowGeCompIdempotent ℚ 2 2).coeff 1 := by
-    rw [spechtRowGeCompIdempotent_def, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    rw [spechtRowGeCompIdempotent_def, MonoidAlgebra.coeff_sum, sum_apply]
     have hmem : Nat.Partition.indiscrete 2 ∈
         Finset.univ.filter (fun μ : Nat.Partition 2 ↦
           (YoungDiagram.ofPartition μ).colLen 0 < 2 ∧

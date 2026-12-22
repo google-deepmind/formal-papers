@@ -14,7 +14,7 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 
 1. **Coprime quadratic-residue characterization, witnesses, and hypothesis sharpness**:
    - `Nat.exists_coprime_mul_self_modEq_of_coprime_isSquare`: for $M \ge 1$, an integer $a$
-     satisfies $\gcd(a, M) = 1$ and `IsSquare (a : ZMod M)` if and only if there exists $b < M$
+     satisfies $\gcd(a, M) = 1$ and `IsSquare (a: ZMod M)` if and only if there exists $b < M$
      with $\gcd(b, M) = 1$ and $b^2 \equiv a \pmod M$.
    - `Nat.two_le_carmichaelCountMod_one_eight_1105`: concrete quadratic-residue progression
      witness exhibiting $561, 1105 \in \mathcal{C}_{1, 8}(1105)$ ($2 \le C_{1, 8}(1105)$).
@@ -26,14 +26,14 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
    - `Nat.carmichaelCountMod_zero_four_eq_zero`,
      `Nat.not_exists_rpow_le_carmichaelCountMod_zero_four`: coprimality sharpness at $a = 0$,
      $M = 4$ (where $0$ is a square in $\mathbb{Z}/4\mathbb{Z}$).
-2. **Matomäki's Quadratic-Residue Carmichael Number Theorem (`\label{thm:cn-matomaki-qr}`)**:
+2. **Matomäki's Quadratic-Residue Carmichael Number Theorem**:
    - `Nat.matomaki_carmichaelCountMod_quadraticResidue`: for every $M \ge 1$, there exists $X_0$
      such that every coprime quadratic residue $a \bmod M$ satisfies
      $X^{1 / 5} \le C_{a, M}(X)$ for all $X \ge X_0$ (Matomäki 2013), proved unconditionally by
      combining the shifted-smooth prime lower bound (`ShiftedPrimeProgression`), the
      exceptional-modulus prime lower bound at level $x^{373/1000}$ (`ExceptionalModuliPrimes`),
      and the AGP--Matomäki quadratic-residue subgroup assembly (`QuadraticResidueAssembly`).
-3. **Unconditional consequences (`\label{cor:cn-matomaki-corollaries}`)**:
+3. **Unconditional consequences**:
    - `Nat.exists_matomaki_carmichaelCountMod_ge_rpow_one_fifth`: threshold $X_0 \ge 561$ depending
      only on $M$, together with `Nat.infinite_isCarmichael_and_modEq_of_isSquare` (infinitude of
      Carmichael numbers in every coprime quadratic-residue progression).
@@ -50,6 +50,11 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - `Nat.matomaki_carmichaelCountMod_quadraticResidue`.
 - `Nat.exists_matomaki_carmichaelCountMod_ge_rpow_one_fifth`,
   `Nat.infinite_isCarmichael_and_modEq_of_isSquare`.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ theorem not_exists_rpow_le_carmichaelCountMod_zero_four :
     Real.rpow_pos_of_pos (lt_of_lt_of_le zero_lt_one (le_max_right _ _)) _
   linarith
 
-/-! ### 2. Matomäki's Quadratic-Residue Carmichael Number Theorem (`\label{thm:cn-matomaki-qr}`) -/
+/-! ### 2. Matomäki's Quadratic-Residue Carmichael Number Theorem -/
 
 /-- **Matomäki's Quadratic-Residue Carmichael Number Theorem**
 (K. Matomäki, *Carmichael numbers in arithmetic progressions*, J. Aust. Math. Soc. **94** (2013),
@@ -186,7 +191,7 @@ theorem matomaki_carmichaelCountMod_quadraticResidue {M : ℕ} (hM : 1 ≤ M) :
     (fun _ _ hW hc ↦ PaperLib.Nat.exists_card_smoothShiftedPrimesMod_ge hW hc)
     PaperLib.Nat.exists_exceptionalModuli_primeCountingMod_ge
 
-/-! ### 3. Unconditional Consequences (`\label{cor:cn-matomaki-corollaries}`) -/
+/-! ### 3. Unconditional Consequences -/
 
 /-- Unconditional form of Matomäki's quadratic-residue Carmichael lower bound recording the
 automatic threshold bound $561 \le X_0$. -/

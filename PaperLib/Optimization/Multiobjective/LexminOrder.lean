@@ -56,6 +56,11 @@ weighted lexicographic minimax ("lexmin") strict order on real coordinate spaces
   `Optimization.lexminLt_midpoint_of_not_lexminLt_midpoint`.
 - `Optimization.lexminLt_sum_iff_of_eq_right`, `Optimization.lexminLt_sum_iff_of_eq_left`,
   `Optimization.lexminLt_subtype_iff_of_eq`.
+
+## References
+
+* Vladimir Gurvich, *Balanced flows for transshipment problems*, arXiv:2011.05481 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -729,11 +734,11 @@ variable {ι : Type*} [Fintype ι]
 theorem lexminLt_subtype_iff_of_eq (P : ι → Prop) [DecidablePred P] {lam x y : ι → ℝ}
     (h : ∀ i : ι, ¬ P i → x i = y i) :
     LexminLt lam x y ↔
-      LexminLt (fun i : {i : ι // P i} ↦ lam i.1) (fun i : {i : ι // P i} ↦ x i.1)
-        (fun i : {i : ι // P i} ↦ y i.1) := by
+      LexminLt (fun i : {i : ι // P i} ↦ lam i.val) (fun i : {i : ι // P i} ↦ x i.val)
+        (fun i : {i : ι // P i} ↦ y i.val) := by
   let e : {i : ι // P i} ⊕ {i : ι // ¬ P i} ≃ ι := Equiv.sumCompl P
   rw [← lexminLt_comp_equiv e lam x y]
-  exact lexminLt_sum_iff_of_eq_right fun j ↦ h j.1 j.2
+  exact lexminLt_sum_iff_of_eq_right fun j ↦ h j.val j.property
 
 end SubtypeRestriction
 

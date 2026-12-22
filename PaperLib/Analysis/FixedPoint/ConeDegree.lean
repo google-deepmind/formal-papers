@@ -1,11 +1,12 @@
 module
 
 public import PaperLib.Analysis.FixedPoint.KrasnoselskiiCone
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
-public import Mathlib.Analysis.Normed.Lp.WithLp
+public import PaperLib.Analysis.FixedPoint.KrasnoselskiiOpen
 
 import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
+import Mathlib.Analysis.Normed.Lp.WithLp
 import Mathlib.Geometry.Manifold.HasGroupoid
 import Mathlib.Topology.TietzeExtension
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
@@ -22,9 +23,8 @@ vector spaces.
 
 ## Main declarations
 
-- `FixedPoint.IsCompletelyContinuousOn`, `FixedPoint.IsCompletelyContinuousOn.continuousOn`,
-  `FixedPoint.IsCompletelyContinuousOn.isCompact_closure_image`: nonlinear completely continuous
-  operators (continuous maps carrying bounded subsets to sets with compact closure).
+- `FixedPoint.isCompletelyContinuousOn_id_Icc`, `FixedPoint.not_isCompletelyContinuousOn_inv_Ioc`:
+  elementary 1D examples and non-examples of `IsCompletelyContinuousOn`.
 - `FixedPoint.exists_fixedPoint_coneShell_of_ray`,
   `FixedPoint.exists_fixedPoint_coneShell_of_ray_of_isCompletelyContinuousOn`,
   `FixedPoint.exists_fixedPoint_coneAnnulus_of_ray_norm_le`,
@@ -32,12 +32,16 @@ vector spaces.
   Guo–Lakshmikantham / O'Regan fixed-point theorem for cone shells $K \cap (\overline{\Lambda}_2
   \setminus \Lambda_1)$ with bounded outer open set $\Lambda_2$ and annular shells
   $K \cap (\overline{B}_R(0) \setminus B_r(0))$.
-- `FixedPoint.exists_witness_coneShell_Ici`, `FixedPoint.exists_witness_coneShell_euclideanTwo`,
-  `FixedPoint.exists_counterexample_coneShell_without_isBounded`: non-vacuity witnesses and
-  sharpness counterexample showing the boundedness hypothesis on $\Lambda_2$ cannot be omitted.
+- `FixedPoint.exists_counterexample_coneShell_without_isBounded`: sharpness counterexample showing
+  the boundedness hypothesis on $\Lambda_2$ cannot be omitted.
+
+## References
+
+* Xiaoxiao Cui, Yonghui Xia, *Second-order differential equation with indefinite and repulsive
+  singularities*, arXiv:2204.03908 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -48,54 +52,12 @@ namespace FixedPoint
 
 section CompletelyContinuousOn
 
-/-- An operator `T : E → F` is *completely continuous* on `s : Set E` if it is continuous on `s`
-and maps every bounded subset `b ⊆ s` to a set with compact closure in `F`. -/
-def IsCompletelyContinuousOn {E F : Type*} [TopologicalSpace E] [TopologicalSpace F]
-    [Bornology E] (T : E → F) (s : Set E) : Prop :=
-  ContinuousOn T s ∧ ∀ b ⊆ s, Bornology.IsBounded b → IsCompact (closure (T '' b))
+export _root_ (IsCompletelyContinuousOn isCompletelyContinuousOn_def
+  isCompletelyContinuousOn_iff isCompletelyContinuousOn_const)
 
-/-- Definitional equality expanding `IsCompletelyContinuousOn T s`. -/
-lemma isCompletelyContinuousOn_def {E F : Type*} [TopologicalSpace E] [TopologicalSpace F]
-    [Bornology E] (T : E → F) (s : Set E) :
-    IsCompletelyContinuousOn T s =
-      (ContinuousOn T s ∧ ∀ b ⊆ s, Bornology.IsBounded b → IsCompact (closure (T '' b))) :=
-  rfl
-
-/-- Characterization of `IsCompletelyContinuousOn T s`. -/
-@[simp, grind =]
-lemma isCompletelyContinuousOn_iff {E F : Type*} [TopologicalSpace E] [TopologicalSpace F]
-    [Bornology E] {T : E → F} {s : Set E} :
-    IsCompletelyContinuousOn T s ↔
-      ContinuousOn T s ∧ ∀ b ⊆ s, Bornology.IsBounded b → IsCompact (closure (T '' b)) :=
-  Iff.rfl
-
-/-- A completely continuous operator on `s` is continuous on `s`. -/
-lemma IsCompletelyContinuousOn.continuousOn {E F : Type*} [TopologicalSpace E]
-    [TopologicalSpace F] [Bornology E] {T : E → F} {s : Set E}
-    (hT : IsCompletelyContinuousOn T s) : ContinuousOn T s :=
-  hT.1
-
-/-- A completely continuous operator on `s` maps every bounded subset `b ⊆ s` into a set whose
-closure is compact. -/
-lemma IsCompletelyContinuousOn.isCompact_closure_image {E F : Type*} [TopologicalSpace E]
-    [TopologicalSpace F] [Bornology E] {T : E → F} {s b : Set E}
-    (hT : IsCompletelyContinuousOn T s) (hb : b ⊆ s) (hb_bdd : Bornology.IsBounded b) :
-    IsCompact (closure (T '' b)) :=
-  hT.2 b hb hb_bdd
-
-/-- Complete continuity restricts to any subset. -/
-lemma IsCompletelyContinuousOn.mono {E F : Type*} [TopologicalSpace E] [TopologicalSpace F]
-    [Bornology E] {T : E → F} {s t : Set E} (hT : IsCompletelyContinuousOn T s) (ht : t ⊆ s) :
-    IsCompletelyContinuousOn T t :=
-  ⟨hT.1.mono ht, fun b hb hb_bdd ↦ hT.2 b (hb.trans ht) hb_bdd⟩
-
-/-- Any constant map is completely continuous on every set in a `T₂` space. -/
-lemma isCompletelyContinuousOn_const {E F : Type*} [TopologicalSpace E] [TopologicalSpace F]
-    [T2Space F] [Bornology E] (y : F) (s : Set E) :
-    IsCompletelyContinuousOn (fun _ : E ↦ y) s := by
-  refine ⟨continuousOn_const, fun b _ _ ↦ ?_⟩
-  refine (isCompact_singleton (x := y)).of_isClosed_subset isClosed_closure ?_
-  exact closure_minimal (image_subset_iff.mpr fun _ _ ↦ rfl) isClosed_singleton
+namespace IsCompletelyContinuousOn
+export _root_.IsCompletelyContinuousOn (continuousOn isCompact_closure_image mono)
+end IsCompletelyContinuousOn
 
 /-- Non-vacuity witness: `id` is completely continuous on `[0, 1] ⊆ ℝ`. -/
 lemma isCompletelyContinuousOn_id_Icc :
@@ -271,10 +233,10 @@ private lemma localDegree_subtypeVal_of_mem {d : ℕ}
     let : ChartedSpace (EuclideanSpace ℝ (Fin d)) U :=
       hU.isOpenEmbedding_subtypeVal.singletonChartedSpace
     (oF.comap hU.isOpenEmbedding_subtypeVal).localDegree oF finrank_euclideanSpace_fin
-      ⟨Subtype.val, continuous_subtype_val⟩ z = 1 := by
+      ⟨Subtype.val, continuous_subtypeVal⟩ z = 1 := by
   intro _ _
   let oU := oF.comap hU.isOpenEmbedding_subtypeVal
-  let j : C(U, EuclideanSpace ℝ (Fin d)) := ⟨Subtype.val, continuous_subtype_val⟩
+  let j : C(U, EuclideanSpace ℝ (Fin d)) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hpre : j ⁻¹' {z} = {⟨z, hz⟩} := by
     ext x
     simp [j, Subtype.ext_iff]
@@ -300,7 +262,7 @@ private lemma localDegree_restrict_open_subset {d : ℕ}
     (f₂ : C(U₂, EuclideanSpace ℝ (Fin d))) {y : EuclideanSpace ℝ (Fin d)}
     (hK₂ : IsCompact (f₂ ⁻¹' {y}))
     (hsub : ∀ x : U₂, f₂ x = y → (x : EuclideanSpace ℝ (Fin d)) ∈ U₁) :
-    let : Nonempty U₂ := ⟨⟨(Classical.arbitrary U₁).1, h12 (Classical.arbitrary U₁).2⟩⟩
+    let : Nonempty U₂ := ⟨⟨(Classical.arbitrary U₁).val, h12 (Classical.arbitrary U₁).property⟩⟩
     let : ChartedSpace (EuclideanSpace ℝ (Fin d)) U₁ :=
       hU₁.isOpenEmbedding_subtypeVal.singletonChartedSpace
     let : ChartedSpace (EuclideanSpace ℝ (Fin d)) U₂ :=
@@ -316,7 +278,7 @@ private lemma localDegree_restrict_open_subset {d : ℕ}
   have hj_emb : Topology.IsEmbedding j := Topology.IsEmbedding.inclusion h12
   have hj_inj : Function.Injective j := hj_emb.injective
   have hj_range : f₂ ⁻¹' {y} ⊆ range j := fun x hx ↦
-    ⟨⟨x.1, hsub x (by simpa using hx)⟩, Subtype.ext rfl⟩
+    ⟨⟨x.val, hsub x (by simpa using hx)⟩, Subtype.ext rfl⟩
   have hpre12 : j ⁻¹' (f₂ ⁻¹' {y}) = f₁ ⁻¹' {y} := rfl
   have hK₁ : IsCompact (f₁ ⁻¹' {y}) := by
     rw [← hpre12]
@@ -338,7 +300,8 @@ private lemma localDegree_restrict_open_subset {d : ℕ}
     rw [← hnat2, ModuleCat.comp_apply,
       o₁.localHomologyRestriction_fundamentalClassOn finrank_euclideanSpace_fin hK₁ hx₁]
     simp only [o₁, o₂, TauCeti.HomologicalOrientation.comap_apply]
-    exact hU₂.localHomologyMap_inclusion_localOrientationEquiv_symm hU₁ h12 x₁.2 (oF x₁.1) hjx
+    exact hU₂.localHomologyMap_inclusion_localOrientationEquiv_symm hU₁ h12 x₁.property
+        (oF x₁.val) hjx
   refine (TauCeti.HomologicalOrientation.localDegree_eq_iff o₁ oF finrank_euclideanSpace_fin
     finrank_euclideanSpace_fin f₁ hK₁).mpr ?_
   rw [← TauCeti.HomologicalOrientation.localHomologyMap_fundamentalClassOn_preimage_singleton
@@ -352,8 +315,8 @@ private lemma isCompact_snd_homotopy_preimage_of_frontier {d : ℕ}
     (hfront : ∀ (t : unitInterval) (x : EuclideanSpace ℝ (Fin d)),
       x ∈ frontier U → H (t, x) ≠ y) :
     let Hsub : C(unitInterval × U, EuclideanSpace ℝ (Fin d)) :=
-      H.comp ⟨fun p ↦ (p.1, p.2.1),
-        continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)⟩
+      H.comp ⟨fun p ↦ (p.1, p.2.val),
+        continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)⟩
     IsCompact (Prod.snd '' (Hsub ⁻¹' {y})) := by
   intro Hsub
   let Z : Set (unitInterval × EuclideanSpace ℝ (Fin d)) :=
@@ -373,7 +336,7 @@ private lemma isCompact_snd_homotopy_preimage_of_frontier {d : ℕ}
     ext z
     constructor
     · rintro ⟨⟨t, u⟩, hz, rfl⟩
-      exact ⟨(t, u.1), ⟨subset_closure u.2, by simpa [Hsub] using hz⟩, rfl⟩
+      exact ⟨(t, u.val), ⟨subset_closure u.property, by simpa [Hsub] using hz⟩, rfl⟩
     · rintro ⟨⟨t, w⟩, ⟨_, hHz⟩, hwz⟩
       refine ⟨(t, z), ?_, rfl⟩
       simpa [Hsub, ← hwz] using hHz
@@ -408,25 +371,25 @@ private lemma finiteDim_coneShell_contradiction {d : ℕ}
   let o₁ := oF.comap hU₁.isOpenEmbedding_subtypeVal
   let o₂ := oF.comap hU₂.isOpenEmbedding_subtypeVal
   -- Step 1: Homotopy `H₂(t, x) = x - t • F x` on `U₂` from `id` to `id - F`.
-  let gId₂ : C(U₂, EuclideanSpace ℝ (Fin d)) := ⟨Subtype.val, continuous_subtype_val⟩
+  let gId₂ : C(U₂, EuclideanSpace ℝ (Fin d)) := ⟨Subtype.val, continuous_subtypeVal⟩
   let gSubF₂ : C(U₂, EuclideanSpace ℝ (Fin d)) :=
-    ⟨fun x ↦ x.1 - F x.1, continuous_subtype_val.sub (F.continuous.comp continuous_subtype_val)⟩
+    ⟨fun x ↦ x.val - F x.val, continuous_subtypeVal.sub (F.continuous.comp continuous_subtypeVal)⟩
   let H₂Amb : C(unitInterval × EuclideanSpace ℝ (Fin d), EuclideanSpace ℝ (Fin d)) :=
     ⟨fun p ↦ p.2 - (p.1 : ℝ) • F p.2,
-      continuous_snd.sub ((continuous_subtype_val.comp continuous_fst).smul
+      continuous_snd.sub ((continuous_subtypeVal.comp continuous_fst).smul
         (F.continuous.comp continuous_snd))⟩
   let H₂Hom : gId₂.Homotopy gSubF₂ :=
-    { toFun := fun p ↦ H₂Amb (p.1, p.2.1)
+    { toFun := fun p ↦ H₂Amb (p.1, p.2.val)
       continuous_toFun := H₂Amb.continuous.comp
-        (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+        (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
       map_zero_left := fun x ↦ by simp [H₂Amb, gId₂]
       map_one_left := fun x ↦ by simp [H₂Amb, gSubF₂] }
   have hH₂_front : ∀ (t : unitInterval) (x : EuclideanSpace ℝ (Fin d)),
       x ∈ frontier U₂ → H₂Amb (t, x) ≠ 0 := by
     intro t x hx hzero
     have hxeq : x = (t : ℝ) • F x := sub_eq_zero.mp hzero
-    have hxK : x ∈ K := hxeq ▸ hK.smul_mem t.2.1 (hF_K x)
-    exact h_front₂ x ⟨hxK, hx⟩ (t : ℝ) t.2 hxeq
+    have hxK : x ∈ K := hxeq ▸ hK.smul_mem t.property.1 (hF_K x)
+    exact h_front₂ x ⟨hxK, hx⟩ (t : ℝ) t.property hxeq
   have hH₂_comp : IsCompact (Prod.snd '' (H₂Hom ⁻¹' {0})) := by
     have hc := isCompact_snd_homotopy_preimage_of_frontier hU₂ hcl₂_comp hH₂_front
     exact hc
@@ -444,8 +407,9 @@ private lemma finiteDim_coneShell_contradiction {d : ℕ}
   have hgSubF₂_sub : ∀ x : U₂, gSubF₂ x = 0 → (x : EuclideanSpace ℝ (Fin d)) ∈ U₁ := by
     intro x hx
     by_contra hnot
-    have hmem : (x : EuclideanSpace ℝ (Fin d)) ∈ closure U₂ \ U₁ := ⟨subset_closure x.2, hnot⟩
-    exact hF_nofp x.1 hmem (sub_eq_zero.mp hx).symm
+    have hmem : (x : EuclideanSpace ℝ (Fin d)) ∈ closure U₂ \ U₁ :=
+        ⟨subset_closure x.property, hnot⟩
+    exact hF_nofp x.val hmem (sub_eq_zero.mp hx).symm
   have hdeg_exc : o₁.localDegree oF finrank_euclideanSpace_fin
         (gSubF₂.comp (ContinuousMap.inclusion (subset_closure.trans h12))) 0 =
       o₂.localDegree oF finrank_euclideanSpace_fin gSubF₂ 0 :=
@@ -461,16 +425,16 @@ private lemma finiteDim_coneShell_contradiction {d : ℕ}
   let gSubF₁ : C(U₁, EuclideanSpace ℝ (Fin d)) :=
     gSubF₂.comp (ContinuousMap.inclusion (subset_closure.trans h12))
   let gShift₁ : C(U₁, EuclideanSpace ℝ (Fin d)) :=
-    ⟨fun x ↦ x.1 - F x.1 - M • y₀,
-      (continuous_subtype_val.sub (F.continuous.comp continuous_subtype_val)).sub continuous_const⟩
+    ⟨fun x ↦ x.val - F x.val - M • y₀,
+      (continuous_subtypeVal.sub (F.continuous.comp continuous_subtypeVal)).sub continuous_const⟩
   let H₁Amb : C(unitInterval × EuclideanSpace ℝ (Fin d), EuclideanSpace ℝ (Fin d)) :=
     ⟨fun p ↦ p.2 - F p.2 - ((p.1 : ℝ) * M) • y₀,
       (continuous_snd.sub (F.continuous.comp continuous_snd)).sub
-        (((continuous_subtype_val.comp continuous_fst).mul continuous_const).smul continuous_const)⟩
+        (((continuous_subtypeVal.comp continuous_fst).mul continuous_const).smul continuous_const)⟩
   let H₁Hom : gSubF₁.Homotopy gShift₁ :=
-    { toFun := fun p ↦ H₁Amb (p.1, p.2.1)
+    { toFun := fun p ↦ H₁Amb (p.1, p.2.val)
       continuous_toFun := H₁Amb.continuous.comp
-        (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+        (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
       map_zero_left := fun x ↦ by simp [H₁Amb, gSubF₁, gSubF₂]
       map_one_left := fun x ↦ by simp [H₁Amb, gShift₁] }
   have hH₁_front : ∀ (t : unitInterval) (x : EuclideanSpace ℝ (Fin d)),
@@ -479,8 +443,9 @@ private lemma finiteDim_coneShell_contradiction {d : ℕ}
     have hxeq : x = F x + ((t : ℝ) * M) • y₀ := by
       have : x - (F x + ((t : ℝ) * M) • y₀) = 0 := by simpa [H₁Amb, sub_sub] using hzero
       exact sub_eq_zero.mp this
-    have hxK : x ∈ K := hxeq ▸ hK.add_mem (hF_K x) (hK.smul_mem (mul_nonneg t.2.1 hM_nonneg) hy₀K)
-    exact h_front₁ x ⟨hxK, hx⟩ ((t : ℝ) * M) (mul_nonneg t.2.1 hM_nonneg) hxeq
+    have hxK : x ∈ K :=
+        hxeq ▸ hK.add_mem (hF_K x) (hK.smul_mem (mul_nonneg t.property.1 hM_nonneg) hy₀K)
+    exact h_front₁ x ⟨hxK, hx⟩ ((t : ℝ) * M) (mul_nonneg t.property.1 hM_nonneg) hxeq
   have hH₁_comp : IsCompact (Prod.snd '' (H₁Hom ⁻¹' {0})) := by
     have hc := isCompact_snd_homotopy_preimage_of_frontier hU₁ hcl₁_comp hH₁_front
     exact hc
@@ -490,22 +455,23 @@ private lemma finiteDim_coneShell_contradiction {d : ℕ}
       finrank_euclideanSpace_fin H₁Hom hH₁_comp
   have hnot_range : (0 : EuclideanSpace ℝ (Fin d)) ∉ range gShift₁ := by
     rintro ⟨x, hx⟩
-    have hx_eq : x.1 = F x.1 + M • y₀ := by
-      have : x.1 - (F x.1 + M • y₀) = 0 := by simpa [gShift₁, sub_sub] using hx
+    have hx_eq : x.val = F x.val + M • y₀ := by
+      have : x.val - (F x.val + M • y₀) = 0 := by simpa [gShift₁, sub_sub] using hx
       exact sub_eq_zero.mp this
-    have hx_norm : ‖x.1‖ ≤ max R₁ 0 :=
-      (mem_closedBall_zero_iff.mp (hR₁ x.2)).trans (le_max_left _ _)
-    have hFx_norm : ‖F x.1‖ ≤ max RF 0 :=
-      (mem_closedBall_zero_iff.mp (hRF ⟨x.1, subset_closure x.2, rfl⟩)).trans (le_max_left _ _)
+    have hx_norm : ‖x.val‖ ≤ max R₁ 0 :=
+      (mem_closedBall_zero_iff.mp (hR₁ x.property)).trans (le_max_left _ _)
+    have hFx_norm : ‖F x.val‖ ≤ max RF 0 :=
+      (mem_closedBall_zero_iff.mp (hRF ⟨x.val, subset_closure x.property, rfl⟩)).trans
+          (le_max_left _ _)
     have hM_norm : ‖M • y₀‖ = max R₁ 0 + max RF 0 + 1 := by
       rw [norm_smul, Real.norm_of_nonneg hM_nonneg]
       dsimp [M]
       exact div_mul_cancel₀ _ hy₀_norm.ne'
-    have hlow : ‖M • y₀‖ - ‖F x.1‖ ≤ ‖x.1‖ := by
-      calc ‖M • y₀‖ - ‖F x.1‖ = ‖F x.1 + M • y₀ - F x.1‖ - ‖F x.1‖ := by
+    have hlow : ‖M • y₀‖ - ‖F x.val‖ ≤ ‖x.val‖ := by
+      calc ‖M • y₀‖ - ‖F x.val‖ = ‖F x.val + M • y₀ - F x.val‖ - ‖F x.val‖ := by
             rw [add_sub_cancel_left]
-        _ ≤ ‖F x.1 + M • y₀‖ := sub_le_iff_le_add.mpr (norm_sub_le _ _)
-        _ = ‖x.1‖ := by rw [← hx_eq]
+        _ ≤ ‖F x.val + M • y₀‖ := sub_le_iff_le_add.mpr (norm_sub_le _ _)
+        _ = ‖x.val‖ := by rw [← hx_eq]
     linarith
   have hdeg₁_zero : o₁.localDegree oF finrank_euclideanSpace_fin gShift₁ 0 = 0 :=
     o₁.localDegree_eq_zero_of_notMem_range oF finrank_euclideanSpace_fin
@@ -787,7 +753,7 @@ theorem exists_fixedPoint_coneShell_of_ray
       by simpa [hΛ₁.interior_eq] using ht₁_front.2⟩
   have hC₀_ne : C₀.Nonempty := ⟨T (t₁ • y₀), subset_closure ⟨_, hy₁_D, rfl⟩⟩
   obtain ⟨s, ρ, hρ⟩ := ContinuousMap.exists_partitionOfUnity_dist_finsum_smul_le
-    ⟨((↑) : C₀ → E), continuous_subtype_val⟩ hε
+    ⟨((↑) : C₀ → E), continuous_subtypeVal⟩ hε
   let sE : Set E := (↑) '' (s : Set C₀)
   let V : Submodule ℝ E := Submodule.span ℝ (insert y₀ sE)
   have : FiniteDimensional ℝ V :=
@@ -803,7 +769,7 @@ theorem exists_fixedPoint_coneShell_of_ray
     simp only [ι, ContinuousLinearMap.coe_comp, Submodule.coe_subtypeL,
       Submodule.coe_subtype, Function.comp_apply, mem_range, ContinuousLinearEquiv.coe_coe,
       SetLike.mem_coe]
-    exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ (e a).2,
+    exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ (e a).property,
       fun hz ↦ ⟨e.symm ⟨z, hz⟩, by simp⟩⟩
   let KV : Set (EuclideanSpace ℝ (Fin d)) := ι ⁻¹' K
   let U₁ : Set (EuclideanSpace ℝ (Fin d)) := ι ⁻¹' Λ₁
@@ -829,7 +795,7 @@ theorem exists_fixedPoint_coneShell_of_ray
   have hDV_sub : ∀ x ∈ DV, ι x ∈ D := fun x hx ↦
     ⟨hx.1, ι.continuous.closure_preimage_subset Λ₂ hx.2.1, hx.2.2⟩
   let SV : Set (EuclideanSpace ℝ (Fin d)) :=
-    range fun k : s ↦ e.symm ⟨(k : E), Submodule.subset_span (Or.inr ⟨k, k.2, rfl⟩)⟩
+    range fun k : s ↦ e.symm ⟨(k : E), Submodule.subset_span (Or.inr ⟨k, k.property, rfl⟩)⟩
   have hSV_fin : SV.Finite := Set.finite_range _
   have hSV_ne : SV.Nonempty := by
     obtain ⟨z₀, hz₀⟩ := hC₀_ne
@@ -840,35 +806,36 @@ theorem exists_fixedPoint_coneShell_of_ray
       intro k hk
       exact hsempty ⟨_, ⟨⟨k, hk⟩, rfl⟩⟩
     have hisEmpty : IsEmpty s := ⟨fun k ↦ by
-      have : (k : C₀) ∈ (∅ : Set C₀) := hs_empty ▸ k.2
+      have : (k : C₀) ∈ (∅ : Set C₀) := hs_empty ▸ k.property
       exact this⟩
     simp [finsum_of_isEmpty] at hsum
   have hSV_sub_KV : SV ⊆ KV := by
     rintro _ ⟨k, rfl⟩
     change ι (e.symm _) ∈ K
-    have : ι (e.symm ⟨(k : E), Submodule.subset_span (Or.inr ⟨k, k.2, rfl⟩)⟩) = (k : E) := by
+    have : ι (e.symm ⟨(k : E), Submodule.subset_span (Or.inr ⟨k, k.property, rfl⟩)⟩) = (k : E) := by
       simp [ι]
     rw [this]
-    exact hC₀_sub_K k.1.2
+    exact hC₀_sub_K k.val.property
   let gV : DV → EuclideanSpace ℝ (Fin d) := fun x ↦
-    ∑ᶠ k : s, ρ k ⟨T (ι x.1), subset_closure (mem_image_of_mem T (hDV_sub x.1 x.2))⟩ •
-      e.symm ⟨(k : E), Submodule.subset_span (Or.inr ⟨k, k.2, rfl⟩)⟩
+    ∑ᶠ k : s, ρ k ⟨T (ι x.val), subset_closure (mem_image_of_mem T (hDV_sub x.val x.property))⟩ •
+      e.symm ⟨(k : E), Submodule.subset_span (Or.inr ⟨k, k.property, rfl⟩)⟩
   have hgV_cont : Continuous gV := by
     rw [show gV = fun x : DV ↦ ∑ k : s,
-        ρ k ⟨T (ι x.1), subset_closure (mem_image_of_mem T (hDV_sub x.1 x.2))⟩ •
-          e.symm ⟨(k : E), Submodule.subset_span (Or.inr ⟨k, k.2, rfl⟩)⟩ from
+        ρ k ⟨T (ι x.val), subset_closure (mem_image_of_mem T (hDV_sub x.val x.property))⟩ •
+          e.symm ⟨(k : E), Submodule.subset_span (Or.inr ⟨k, k.property, rfl⟩)⟩ from
       funext fun x ↦ finsum_eq_sum_of_fintype _]
     refine continuous_finsetSum Finset.univ fun k _ ↦ ?_
-    have hT_D : Continuous fun x : DV ↦ (⟨T (ι x.1),
-        subset_closure (mem_image_of_mem T (hDV_sub x.1 x.2))⟩ : C₀) :=
+    have hT_D : Continuous fun x : DV ↦ (⟨T (ι x.val),
+        subset_closure (mem_image_of_mem T (hDV_sub x.val x.property))⟩ : C₀) :=
       Continuous.subtype_mk
-        ((hT_cont.comp_continuous (ι.continuous.comp continuous_subtype_val)
-          fun x ↦ hDV_sub x.1 x.2)) _
+        ((hT_cont.comp_continuous (ι.continuous.comp continuous_subtypeVal)
+          fun x ↦ hDV_sub x.val x.property)) _
     exact ((ρ k).continuous.comp hT_D).smul continuous_const
   have hgV_mem : ∀ x : DV, gV x ∈ convexHull ℝ SV := fun x ↦
     ρ.finsum_smul_mem_convex
-      (g := fun k _ ↦ e.symm ⟨(k : E), Submodule.subset_span (Or.inr ⟨k, k.2, rfl⟩)⟩)
-      (mem_univ (⟨T (ι x.1), subset_closure (mem_image_of_mem T (hDV_sub x.1 x.2))⟩ : C₀))
+      (g := fun k _ ↦ e.symm ⟨(k : E), Submodule.subset_span (Or.inr ⟨k, k.property, rfl⟩)⟩)
+      (mem_univ (⟨T (ι x.val), subset_closure (mem_image_of_mem T
+          (hDV_sub x.val x.property))⟩ : C₀))
       (fun k _ ↦ subset_convexHull ℝ SV ⟨k, rfl⟩) (convex_convexHull ℝ SV)
   obtain ⟨F, hF_hull, hF_eq⟩ := exists_continuous_extension_mapsTo_convexHull
     hSV_fin hSV_ne hDV_closed hgV_cont hgV_mem
@@ -1002,7 +969,7 @@ end GuoLakshmikantham
 section WitnessesAndSharpness
 
 /-- One-dimensional non-vacuity witness for `exists_fixedPoint_coneAnnulus_of_ray_norm_le`. -/
-theorem exists_witness_coneShell_Ici :
+private theorem exists_witness_coneShell_Ici :
     ∃ y ∈ coneAnnulus (Ici (0 : ℝ)) 1 4, (y + 3) / 2 = y := by
   refine exists_fixedPoint_coneAnnulus_of_ray_norm_le_of_isCompletelyContinuousOn
     isProperConvexCone_Ici zero_lt_one (by norm_num)
@@ -1032,7 +999,7 @@ theorem exists_witness_coneShell_Ici :
 
 /-- Two-dimensional non-vacuity witness on `EuclideanSpace ℝ (Fin 2)` verifying every hypothesis of
 `exists_fixedPoint_coneAnnulus_of_ray_norm_le_of_isCompletelyContinuousOn`. -/
-theorem exists_witness_coneShell_euclideanTwo :
+private theorem exists_witness_coneShell_euclideanTwo :
     let K : Set (EuclideanSpace ℝ (Fin 2)) := {x | 0 ≤ x 0 ∧ 0 ≤ x 1}
     let T : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) :=
       fun _ ↦ WithLp.toLp 2 ![2, 1]

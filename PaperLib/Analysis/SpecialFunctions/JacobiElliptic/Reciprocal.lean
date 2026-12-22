@@ -50,6 +50,12 @@ real-analyticity on all of `ℝ` hold unconditionally for every real modulus `k 
 * `TauCeti.Real.exists_jacobiDnExt_eq_zero_at_two`, `TauCeti.Real.jacobiExt_zero_modulus_witness`,
   `TauCeti.Real.jacobiExt_one_modulus_witness`: nontrivial witnesses at `k = 2, 0, 1` and
   sharpness counterexamples for `k ^ 2 ≤ 1` and `1 ≤ k ^ 2`.
+
+## References
+
+* Toshiaki Fujiwara, Ernesto Pérez-Chavela, Shuqiang Zhu, *Equivalence of Rigid Motions and
+  Relative Equilibria in the N-Body Problem on the Two-Sphere*, arXiv:2409.16545 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

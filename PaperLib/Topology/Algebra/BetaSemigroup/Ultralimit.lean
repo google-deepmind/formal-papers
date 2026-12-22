@@ -64,6 +64,8 @@ ultralimit formulas for products in `Ultrafilter S` under the `PaperLib.BetaSemi
 - N. Hindman and D. Strauss, *Algebra in the Stone–Čech Compactification*, 2nd ed., De Gruyter,
   Berlin, 2011. DOI: `10.1515/9783110258356`.
 - N. Bourbaki, *Elements of Mathematics: General Topology, Part 1*, Hermann / Addison-Wesley, 1966.
+* Pintu Debnath, Sayan Goswami, Sourav Kanti Patra, *Dynamical characterization of central sets
+  in adequate partial semigroups*, arXiv:2406.16918 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -294,15 +296,15 @@ theorem map_val_restrict {D : Type*} (p : Ultrafilter D) {A : Set D} (hA : A ∈
 /-- Relational `p`-limits are preserved under restricting the index set to any `A ∈ p`. -/
 theorem hasPLimit_restrict_iff {D X : Type*} [TopologicalSpace X] {p : Ultrafilter D} {A : Set D}
     (hA : A ∈ p) {x : D → X} {y : X} :
-    HasPLimit (restrict p hA) (fun t : A ↦ x t.1) y ↔ HasPLimit p x y := by
+    HasPLimit (restrict p hA) (fun t : A ↦ x t.val) y ↔ HasPLimit p x y := by
   rw [hasPLimit_iff, hasPLimit_iff]
   exact forall₂_congr fun U _ ↦ preimage_mem_restrict_iff hA (C := {s : D | x s ∈ U})
 
 /-- Congruence transfer for relational `p`-limits along subtype restriction `restrict p hA`. -/
 theorem hasPLimit_restrict_congr {D X : Type*} [TopologicalSpace X] {p : Ultrafilter D}
-    {A : Set D} (hA : A ∈ p) {f : A → X} {x : D → X} {y : X} (hfx : ∀ t : A, f t = x t.1) :
+    {A : Set D} (hA : A ∈ p) {f : A → X} {x : D → X} {y : X} (hfx : ∀ t : A, f t = x t.val) :
     HasPLimit (restrict p hA) f y ↔ HasPLimit p x y := by
-  have hfun : f = fun t : A ↦ x t.1 := funext hfx
+  have hfun : f = fun t : A ↦ x t.val := funext hfx
   rw [hfun]
   exact hasPLimit_restrict_iff hA
 
@@ -310,7 +312,7 @@ theorem hasPLimit_restrict_congr {D X : Type*} [TopologicalSpace X] {p : Ultrafi
 @[simp]
 theorem pLim_restrict {D X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X]
     (p : Ultrafilter D) {A : Set D} (hA : A ∈ p) (x : D → X) :
-    pLim (restrict p hA) (fun t : A ↦ x t.1) = pLim p x :=
+    pLim (restrict p hA) (fun t : A ↦ x t.val) = pLim p x :=
   ((hasPLimit_restrict_iff hA).mpr (hasPLimit_pLim p x)).pLim_eq
 
 end Restrict
@@ -414,7 +416,7 @@ private theorem exists_nontrivial_plimit_witnesses :
   have hd : DiscreteTopology (ZMod 2) := ⟨rfl⟩
   let par : Multiplicative ℕ+ → ZMod 2 := fun m ↦ ((m.toAdd : ℕ) : ZMod 2)
   obtain ⟨eSub, heSub⟩ := exists_mem_minimalIdempotents_filterClosure_cofinite_pnat
-  let e : Ultrafilter (Multiplicative ℕ+) := eSub.1
+  let e : Ultrafilter (Multiplicative ℕ+) := eSub.val
   have he_idem : e * e = e := congrArg Subtype.val heSub.2.eq
   have he_add : pLim e par + pLim e par = pLim e par := by
     rw [← pLim_zmod_mul_pnat 2 e e, he_idem]
@@ -426,7 +428,7 @@ private theorem exists_nontrivial_plimit_witnesses :
     rw [Filter.mem_cofinite] at hA
     change A ∈ (pure (Multiplicative.ofAdd (1 : ℕ+)) : Ultrafilter (Multiplicative ℕ+)) * e
     rw [pure_mul, Ultrafilter.mem_map]
-    exact eSub.2 (Filter.mem_cofinite.mpr (hA.preimage (mul_right_injective _).injOn))
+    exact eSub.property (Filter.mem_cofinite.mpr (hA.preimage (mul_right_injective _).injOn))
   have h1 :
       pLim (pure (Multiplicative.ofAdd (1 : ℕ+)) : Ultrafilter (Multiplicative ℕ+)) par =
         (1 : ZMod 2) := by
@@ -435,7 +437,7 @@ private theorem exists_nontrivial_plimit_witnesses :
   have hq1 : pLim q par = 1 := by
     rw [pLim_zmod_mul_pnat 2, h1, he0, add_zero]
   refine ⟨exists_nonunique_hasPLimit_indiscrete,
-    t, inferInstance, inferInstance, inferInstance, e, q, eSub.2, hq_free,
+    t, inferInstance, inferInstance, inferInstance, e, q, eSub.property, hq_free,
     pLim_zmod_mul_pnat 2 e q, he0, hq1, ?_, ?_⟩
   · rw [pLim_zmod_mul_pnat 2, he0, hq1, zero_add]
   · rw [pLim_zmod_mul_pnat 2, hq1]

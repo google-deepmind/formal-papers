@@ -34,6 +34,11 @@ principle on distance-barrier approximations of nonempty compact sets in
   `PaperLib.ProbabilityTheory.le_cdf_gaussianReal_iff_stdNormalQuantileEReal_le`.
 - `PaperLib.ProbabilityTheory.stdGaussian_ehrhard_compact`,
   `PaperLib.ProbabilityTheory.stdGaussian_ehrhard_compact_real`.
+
+## References
+
+* Colin B. Fogarty, *Gaussian comparison above the median*, arXiv:2607.06874 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -542,8 +547,8 @@ private lemma qFlow_lower_bound_ortho {m : ℕ} {w₀ : EuclideanSpace ℝ (Fin 
   have hv₀_orth : Orthonormal ℝ (s₀.domRestrict v₀) := by
     rw [orthonormal_iff_ite]
     intro a b
-    have ha : a.1 = 0 := a.2
-    have hb : b.1 = 0 := b.2
+    have ha : a.val = 0 := a.property
+    have hb : b.val = 0 := b.property
     have hab : a = b := Subtype.ext (ha.trans hb.symm)
     subst hab; simp [s₀, v₀, ha, he_norm]
   obtain ⟨b, hb0⟩ := hv₀_orth.exists_orthonormalBasis_extension_of_card_eq

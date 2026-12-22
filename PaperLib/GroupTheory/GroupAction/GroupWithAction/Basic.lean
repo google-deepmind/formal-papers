@@ -554,10 +554,10 @@ theorem closure_induction {s : Set G} {p : G → Prop}
   exact (hle hx).2
 /-- Induced `GroupWithAction` structure on the subtype `↥S` of a subobject `S`. -/
 instance instGroupWithActionSubtype (S : GroupWithActionSubobj G) : GroupWithAction ↥S where
-  act x y := ⟨GroupWithAction.act x.1 y.1, S.act_mem x.2 y.2⟩
-  add_act x y z := Subtype.ext (GroupWithAction.add_act x.1 y.1 z.1)
-  act_add x y z := Subtype.ext (GroupWithAction.act_add x.1 y.1 z.1)
-  act_zero x := Subtype.ext (GroupWithAction.act_zero x.1)
+  act x y := ⟨GroupWithAction.act x.val y.val, S.act_mem x.property y.property⟩
+  add_act x y z := Subtype.ext (GroupWithAction.add_act x.val y.val z.val)
+  act_add x y z := Subtype.ext (GroupWithAction.act_add x.val y.val z.val)
+  act_zero x := Subtype.ext (GroupWithAction.act_zero x.val)
 @[simp, norm_cast, grind =] lemma coe_act (S : GroupWithActionSubobj G) (x y : ↥S) :
     ((GroupWithAction.act x y : ↥S) : G) = GroupWithAction.act (x : G) (y : G) := rfl
 @[simp, norm_cast, grind =] lemma coe_dualAct (S : GroupWithActionSubobj G) (h g : ↥S) :
@@ -613,7 +613,7 @@ variable {G H : Type*} [AddGroup G] [GroupWithAction G] [AddGroup H] [GroupWithA
 @[simp, grind =]
 lemma mem_kerSubobj {f : GroupWithActionHom G H} {x : G} : x ∈ f.kerSubobj ↔ f x = 0 := Iff.rfl
 @[simp] lemma comp_kerSubobj_subtypeHom (f : GroupWithActionHom G H) :
-    f.comp f.kerSubobj.subtypeHom = 0 := by ext x; exact x.2
+    f.comp f.kerSubobj.subtypeHom = 0 := by ext x; exact x.property
 /-- Equalizer locus `{x : G | f x = g x}` of two parallel `GroupWithActionHom`s as a subobject. -/
 @[expose] def eqLocusSubobj (f g : GroupWithActionHom G H) : GroupWithActionSubobj G where
   toAddSubgroup := f.toAddMonoidHom.eqLocus g.toAddMonoidHom
@@ -1108,7 +1108,7 @@ theorem mono_iff_injective {X Y : GrpWithActionCat.{u}} (f : X ⟶ Y) :
   have hsub : f (x₁ - x₂) = 0 := by rw [map_sub, hx, sub_self]
   let u : of ↥f.hom.kerSubobj ⟶ X := ⟨f.hom.kerSubobj.subtypeHom⟩
   have hu : u ≫ f = (0 : of ↥f.hom.kerSubobj ⟶ X) ≫ f := by
-    rw [Limits.zero_comp]; exact ext fun z ↦ z.2
+    rw [Limits.zero_comp]; exact ext fun z ↦ z.property
   have hu₀ : u = 0 := (cancel_mono f).mp hu
   have hz : u ⟨x₁ - x₂, hsub⟩ = (0 : of ↥f.hom.kerSubobj ⟶ X) ⟨x₁ - x₂, hsub⟩ :=
     ConcreteCategory.congr_hom hu₀ ⟨x₁ - x₂, hsub⟩

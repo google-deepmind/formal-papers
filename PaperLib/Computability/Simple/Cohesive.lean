@@ -146,115 +146,6 @@ private lemma firstBelow_ne_zero_of_lt {α : Type*} {test : α × ℕ → Bool} 
 
 end OracleHelpers
 
-section BoundedQuantifiers
-
-private theorem sigma_exists_forall_lt (Z : Set ℕ) (n : ℕ) :
-    ∀ {α : Type u} [Primcodable α] {B : α → ℕ} {p : α × ℕ → Prop},
-      IsSigma Z n p → ComputableIn {Z.oracle} B →
-        IsSigma Z n (fun x ↦ ∃ k < B x, p (x, k)) ∧
-          IsSigma Z n (fun x ↦ ∀ k < B x, p (x, k)) := by
-  induction n with
-  | zero =>
-    intro α _ B p hp hB; obtain ⟨b, hb, heq⟩ := isSigma_zero_iff.1 hp
-    let fEx : α → Bool := fun x ↦ Nat.rec false (fun k acc ↦ acc || b (x, k)) (B x)
-    let fAll : α → Bool := fun x ↦ Nat.rec true (fun k acc ↦ acc && b (x, k)) (B x)
-    have hEx : ComputableIn {Z.oracle} fEx := ComputableIn.nat_rec hB (ComputableIn.const false)
-      (show ComputableIn₂ {Z.oracle} (fun (x : α) (q : ℕ × Bool) ↦ q.2 || b (x, q.1)) from
-        Primrec.or.computableIn.comp ((ComputableIn.snd.comp ComputableIn.snd).pair
-          (hb.comp (ComputableIn.fst.pair (ComputableIn.fst.comp ComputableIn.snd)))))
-    have hAll : ComputableIn {Z.oracle} fAll := ComputableIn.nat_rec hB (ComputableIn.const true)
-      (show ComputableIn₂ {Z.oracle} (fun (x : α) (q : ℕ × Bool) ↦ q.2 && b (x, q.1)) from
-        Primrec.and.computableIn.comp ((ComputableIn.snd.comp ComputableIn.snd).pair
-          (hb.comp (ComputableIn.fst.pair (ComputableIn.fst.comp ComputableIn.snd)))))
-    constructor
-    · refine isSigma_zero_iff.2 ⟨fEx, hEx, fun x ↦ ?_⟩
-      suffices h : ∀ m, Nat.rec false (fun k acc ↦ acc || b (x, k)) m = true ↔
-          ∃ k < m, p (x, k) from h (B x)
-      intro m; induction m with
-      | zero => simp
-      | succ m ih =>
-        simp only [Bool.or_eq_true, ih, Nat.lt_succ_iff_lt_or_eq, heq (x, m)]
-        exact ⟨fun h ↦ h.elim (fun ⟨k, hk, hp⟩ ↦ ⟨k, Or.inl hk, hp⟩) (fun hp ↦ ⟨m, Or.inr rfl, hp⟩),
-          fun ⟨k, hk, hp⟩ ↦ hk.elim (fun h ↦ Or.inl ⟨k, h, hp⟩) (fun h ↦ Or.inr (h ▸ hp))⟩
-    · refine isSigma_zero_iff.2 ⟨fAll, hAll, fun x ↦ ?_⟩
-      suffices h : ∀ m, Nat.rec true (fun k acc ↦ acc && b (x, k)) m = true ↔
-          ∀ k < m, p (x, k) from h (B x)
-      intro m; induction m with
-      | zero => simp
-      | succ m ih =>
-        simp only [Bool.and_eq_true, ih, Nat.lt_succ_iff_lt_or_eq, heq (x, m)]
-        exact ⟨fun ⟨h1, h2⟩ k hk ↦ hk.elim (h1 k) (fun h ↦ h ▸ h2),
-          fun h ↦ ⟨fun k hk ↦ h k (Or.inl hk), h m (Or.inr rfl)⟩⟩
-  | succ n ih =>
-    intro α _ B p hp hB; obtain ⟨q, hq, hpq⟩ := isSigma_succ_iff.1 hp
-    have hqNot : IsSigma Z n (fun a ↦ ¬q a) := isSigma_not_iff.2 hq
-    have hB' : ComputableIn {Z.oracle} (fun p' : α × ℕ ↦ B p'.1) := hB.comp ComputableIn.fst
-    constructor
-    · let r : α × ℕ → Prop := fun p' ↦ ∃ k < B p'.1, q ((p'.1, k), p'.2)
-      have hsArg : Computable (fun pn : (α × ℕ) × ℕ ↦ ((pn.1.1, pn.2), pn.1.2)) :=
-        ((Computable.fst.comp Computable.fst).pair Computable.snd).pair
-          (Computable.snd.comp Computable.fst)
-      have hrNot : IsSigma Z n (fun p' : α × ℕ ↦ ¬r p') :=
-        (ih (hqNot.preimage hsArg.computableIn) hB').2.of_eq fun p' ↦ by classical simp [r]
-      refine isSigma_succ_iff.2 ⟨r, isSigma_not_iff.1 hrNot, fun x ↦ ?_⟩
-      exact ⟨fun ⟨k, hk, hx⟩ ↦ let ⟨y, hy⟩ := (hpq (x, k)).1 hx; ⟨y, k, hk, hy⟩,
-        fun ⟨y, k, hk, hy⟩ ↦ ⟨k, hk, (hpq (x, k)).2 ⟨y, hy⟩⟩⟩
-    · classical
-      let getW : ℕ → ℕ → ℕ := fun m k ↦ ((decode (α := List ℕ) m).getD []).getD k 0
-      have hgetW : Primrec₂ getW := (Primrec.list_getD 0).comp
-        (Primrec.option_getD.comp (Primrec.decode.comp Primrec.fst) (Primrec.const [])) Primrec.snd
-      let r : α × ℕ → Prop := fun p' ↦ ∀ k < B p'.1, q ((p'.1, k), getW p'.2 k)
-      have hsArg : Computable (fun pn : (α × ℕ) × ℕ ↦ ((pn.1.1, pn.2), getW pn.1.2 pn.2)) :=
-        ((Computable.fst.comp Computable.fst).pair Computable.snd).pair
-          (hgetW.to_comp.comp (Computable.snd.comp Computable.fst) Computable.snd)
-      have hrNot : IsSigma Z n (fun p' : α × ℕ ↦ ¬r p') :=
-        (ih (hqNot.preimage hsArg.computableIn) hB').1.of_eq fun p' ↦ by simp [r]
-      refine isSigma_succ_iff.2 ⟨r, isSigma_not_iff.1 hrNot, fun x ↦ ?_⟩
-      refine ⟨fun hx ↦ ?_, fun ⟨m, hm⟩ k hk ↦ (hpq (x, k)).2 ⟨getW m k, hm k hk⟩⟩
-      let w : ℕ → ℕ := fun k ↦ if hk : k < B x then ((hpq (x, k)).1 (hx k hk)).choose else 0
-      let L : List ℕ := (List.range (B x)).map w
-      refine ⟨encode L, fun k hk ↦ ?_⟩
-      have hget : getW (encode L) k = w k := by
-        simp [getW, List.getD_eq_getElem?_getD,
-          List.getElem?_eq_getElem (by simpa [L] using hk : k < L.length), L]
-      rw [hget]; simpa [w, hk] using ((hpq (x, k)).1 (hx k hk)).choose_spec
-
-/-- Bounded existential quantification preserves `IsSigma Z n` at every level `n : ℕ`. -/
-theorem IsSigma.exists_lt {Z : Set ℕ} {n : ℕ} {α : Type u} [Primcodable α] {B : α → ℕ}
-    {p : α × ℕ → Prop} (hp : IsSigma Z n p) (hB : ComputableIn {Z.oracle} B) :
-    IsSigma Z n (fun x ↦ ∃ k < B x, p (x, k)) := (sigma_exists_forall_lt Z n hp hB).1
-
-/-- Bounded universal quantification preserves `IsSigma Z n` at every level `n : ℕ`. -/
-theorem IsSigma.forall_lt {Z : Set ℕ} {n : ℕ} {α : Type u} [Primcodable α] {B : α → ℕ}
-    {p : α × ℕ → Prop} (hp : IsSigma Z n p) (hB : ComputableIn {Z.oracle} B) :
-    IsSigma Z n (fun x ↦ ∀ k < B x, p (x, k)) := (sigma_exists_forall_lt Z n hp hB).2
-
-/-- Bounded existential quantification preserves `IsPi Z n` at every level `n : ℕ`. -/
-theorem IsPi.exists_lt {Z : Set ℕ} {n : ℕ} {α : Type u} [Primcodable α] {B : α → ℕ}
-    {p : α × ℕ → Prop} (hp : IsPi Z n p) (hB : ComputableIn {Z.oracle} B) :
-    IsPi Z n (fun x ↦ ∃ k < B x, p (x, k)) := by
-  classical exact isSigma_not_iff.1 (((isSigma_not_iff.2 hp).forall_lt hB).of_eq fun _ ↦ by simp)
-
-/-- Bounded universal quantification preserves `IsPi Z n` at every level `n : ℕ`. -/
-theorem IsPi.forall_lt {Z : Set ℕ} {n : ℕ} {α : Type u} [Primcodable α] {B : α → ℕ}
-    {p : α × ℕ → Prop} (hp : IsPi Z n p) (hB : ComputableIn {Z.oracle} B) :
-    IsPi Z n (fun x ↦ ∀ k < B x, p (x, k)) := by
-  classical exact isSigma_not_iff.1 (((isSigma_not_iff.2 hp).exists_lt hB).of_eq fun _ ↦ by simp)
-
-/-- Bounded existential quantification preserves `IsDelta Z n` at every level `n : ℕ`. -/
-theorem IsDelta.exists_lt {Z : Set ℕ} {n : ℕ} {α : Type u} [Primcodable α] {B : α → ℕ}
-    {p : α × ℕ → Prop} (hp : IsDelta Z n p) (hB : ComputableIn {Z.oracle} B) :
-    IsDelta Z n (fun x ↦ ∃ k < B x, p (x, k)) :=
-  isDelta_iff.2 ⟨(isDelta_iff.1 hp).1.exists_lt hB, (isDelta_iff.1 hp).2.exists_lt hB⟩
-
-/-- Bounded universal quantification preserves `IsDelta Z n` at every level `n : ℕ`. -/
-theorem IsDelta.forall_lt {Z : Set ℕ} {n : ℕ} {α : Type u} [Primcodable α] {B : α → ℕ}
-    {p : α × ℕ → Prop} (hp : IsDelta Z n p) (hB : ComputableIn {Z.oracle} B) :
-    IsDelta Z n (fun x ↦ ∀ k < B x, p (x, k)) :=
-  isDelta_iff.2 ⟨(isDelta_iff.1 hp).1.forall_lt hB, (isDelta_iff.1 hp).2.forall_lt hB⟩
-
-end BoundedQuantifiers
-
 section FinitePerturbationsAndImages
 
 private lemma isSigma_zero_of_computablePred {Z : Set ℕ} {α : Type*} [Primcodable α]
@@ -664,9 +555,10 @@ theorem classImmune_infiniteDeltaClass_empty_one_iff_immune {A : Set ℕ} :
     ClassImmune (infiniteDeltaClass ∅ 1) A ↔ A.Immune := by
   rw [Set.immune_iff_forall_computablePred]
   exact ⟨fun hA ↦ ⟨hA.1, fun C hC hCinf ↦
-      hA.2 C ⟨hCinf, isDelta_one_empty_iff_computablePred.2 hC⟩ hCinf⟩,
+      hA.2 C ⟨hCinf, TauCeti.ArithmeticalHierarchy.isDelta_one_empty_iff_computablePred.2 hC⟩
+        hCinf⟩,
     fun ⟨hAinf, hno⟩ ↦ ⟨hAinf, fun B hB hBinf ↦
-      hno B (isDelta_one_empty_iff_computablePred.1 hB.2) hBinf⟩⟩
+      hno B (TauCeti.ArithmeticalHierarchy.isDelta_one_empty_iff_computablePred.1 hB.2) hBinf⟩⟩
 
 end ClassImmunity
 
@@ -726,32 +618,34 @@ theorem exists_isCohesiveIn_and_not_isPi_one (Z : Set ℕ) :
       have hunion : A = (W e ∩ A) ∪ ((W e)ᶜ ∩ A) := by ext x; by_cases hx : x ∈ W e <;> simp [hx]
       exact hA (hunion ▸ (Set.not_infinite.1 h).union (Set.not_infinite.1 hfin))⟩
   let A : ℕ → {A : Set ℕ // A.Infinite} := Nat.rec ⟨Set.univ, Set.infinite_univ⟩ fun e s ↦
-    let B := nextB e s; let d₀ := Nat.find (B.2.exists_gt (Nat.find B.2.nonempty))
-    ⟨B.1 ∩ Set.Ioi d₀, (B.2.sdiff (Set.finite_Iic d₀)).mono
+    let B := nextB e s; let d₀ := Nat.find (B.property.exists_gt (Nat.find B.property.nonempty))
+    ⟨B.val ∩ Set.Ioi d₀, (B.property.sdiff (Set.finite_Iic d₀)).mono
       fun _ hx ↦ by simpa [Set.mem_Iic, Set.mem_Ioi, not_le] using hx⟩
-  have hnextB_sub : ∀ e s, (nextB e s).1 ⊆ s.1 := fun e ⟨_, _⟩ ↦ by
+  have hnextB_sub : ∀ e s, (nextB e s).val ⊆ s.val := fun e ⟨_, _⟩ ↦ by
     dsimp only [nextB]; split_ifs <;> exact Set.inter_subset_right
-  have hA_anti : ∀ ⦃e k⦄, e ≤ k → (A k).1 ⊆ (A e).1 := fun e k hek ↦ by
+  have hA_anti : ∀ ⦃e k⦄, e ≤ k → (A k).val ⊆ (A e).val := fun e k hek ↦ by
     induction k, hek using Nat.le_induction with
     | base => exact Set.Subset.rfl
     | succ k _ ih => exact Set.inter_subset_left.trans ((hnextB_sub k (A k)).trans ih)
-  let c : ℕ → ℕ := fun e ↦ Nat.find (nextB e (A e)).2.nonempty
-  let d : ℕ → ℕ := fun e ↦ Nat.find ((nextB e (A e)).2.exists_gt (c e))
-  have hc_mem : ∀ e, c e ∈ (nextB e (A e)).1 := fun e ↦ Nat.find_spec (nextB e (A e)).2.nonempty
-  have hd_mem : ∀ e, d e ∈ (nextB e (A e)).1 :=
-    fun e ↦ (Nat.find_spec ((nextB e (A e)).2.exists_gt (c e))).1
-  have hcd_lt : ∀ e, c e < d e := fun e ↦ (Nat.find_spec ((nextB e (A e)).2.exists_gt (c e))).2
-  have hA_gt_d : ∀ e x, x ∈ (A (e + 1)).1 → d e < x := fun _ _ hx ↦ hx.2
+  let c : ℕ → ℕ := fun e ↦ Nat.find (nextB e (A e)).property.nonempty
+  let d : ℕ → ℕ := fun e ↦ Nat.find ((nextB e (A e)).property.exists_gt (c e))
+  have hc_mem : ∀ e, c e ∈ (nextB e (A e)).val :=
+    fun e ↦ Nat.find_spec (nextB e (A e)).property.nonempty
+  have hd_mem : ∀ e, d e ∈ (nextB e (A e)).val :=
+    fun e ↦ (Nat.find_spec ((nextB e (A e)).property.exists_gt (c e))).1
+  have hcd_lt : ∀ e, c e < d e :=
+    fun e ↦ (Nat.find_spec ((nextB e (A e)).property.exists_gt (c e))).2
+  have hA_gt_d : ∀ e x, x ∈ (A (e + 1)).val → d e < x := fun _ _ hx ↦ hx.2
   have hc_strict : StrictMono c := strictMono_nat_of_lt_succ fun e ↦
     (hcd_lt e).trans (hA_gt_d e (c (e + 1)) (hnextB_sub (e + 1) (A (e + 1)) (hc_mem (e + 1))))
   let C : Set ℕ := Set.range c
-  have hc_nextB : ∀ ⦃e k⦄, e ≤ k → c k ∈ (nextB e (A e)).1 := fun e k hek ↦
+  have hc_nextB : ∀ ⦃e k⦄, e ≤ k → c k ∈ (nextB e (A e)).val := fun e k hek ↦
     hek.eq_or_lt.elim (fun h ↦ h ▸ hc_mem e)
       (fun hlt ↦ Set.inter_subset_left (hA_anti hlt (hnextB_sub k (A k) (hc_mem k))))
   refine ⟨C, ⟨Set.infinite_range_of_injective hc_strict.injective, fun V hV ↦ ?_⟩, fun hPi ↦ ?_⟩
   · obtain ⟨code, hcode⟩ := isSigma_one_iff_exists_code.1 hV; let e := encode code
     rw [show V = W e from Set.ext fun x ↦ by simpa [W, e, ofNat_encode] using hcode x]
-    by_cases hinf : (W e ∩ (A e).1).Infinite
+    by_cases hinf : (W e ∩ (A e).val).Infinite
     · refine Or.inr ((Set.finite_Iio e |>.image c).subset fun x ⟨hxW, hxC⟩ ↦ ?_)
       obtain ⟨k, rfl⟩ := hxC; refine ⟨k, ?_, rfl⟩
       by_contra hle; simp only [Set.mem_Iio, not_lt] at hle
@@ -764,7 +658,7 @@ theorem exists_isCohesiveIn_and_not_isPi_one (Z : Set ℕ) :
     let e := encode code
     have hCW : C = (W e)ᶜ := Set.ext fun x ↦ by
       simpa [W, e, ofNat_encode] using (not_iff_comm.1 (hcode x)).symm
-    by_cases hinf : (W e ∩ (A e).1).Infinite
+    by_cases hinf : (W e ∩ (A e).val).Infinite
     · have hcB := hc_mem e; simp only [nextB, hinf, ↓reduceDIte] at hcB
       have hce : c e ∈ C := ⟨e, rfl⟩; rw [hCW] at hce; exact hce hcB.1
     · have hdB := hd_mem e; simp only [nextB, hinf, ↓reduceDIte] at hdB
@@ -830,7 +724,8 @@ theorem exists_isDelta_one_subset_of_isSigma_one {Z W : Set ℕ} (hWinf : W.Infi
       ⟨by rintro ⟨k, -, hk⟩; exact ⟨k, hk⟩,
        by rintro ⟨k, rfl⟩; exact ⟨k, Nat.lt_succ_of_le (hgMono.id_le k), rfl⟩⟩
   exact ⟨Set.range g, Set.range_subset_iff.2 hgMem,
-    Set.infinite_range_of_injective hgMono.injective, isDelta_one_iff_isSigma_zero.2 hC0⟩
+    Set.infinite_range_of_injective hgMono.injective,
+    TauCeti.ArithmeticalHierarchy.isDelta_one_iff_isSigma_zero.2 hC0⟩
 
 /-- For every `n ≥ 1`, every infinite `Σ⁰ₙ(Z)` set of natural numbers contains an infinite
 `Δ⁰ₙ(Z)` subset. -/
@@ -841,7 +736,8 @@ theorem exists_isDelta_subset_of_isSigma {Z W : Set ℕ} {n : ℕ} (hn : 1 ≤ n
   obtain ⟨C, hCW, hCinf, hC⟩ :=
     exists_isDelta_one_subset_of_isSigma_one hWinf (isSigma_succ_iff_isSigma_one_iterate_jump.1 hW)
   exact ⟨C, hCW, hCinf,
-    isDelta_succ_iff_isSigma_zero_iterate_jump.2 (isDelta_one_iff_isSigma_zero.1 hC)⟩
+    isDelta_succ_iff_isSigma_zero_iterate_jump.2
+      (TauCeti.ArithmeticalHierarchy.isDelta_one_iff_isSigma_zero.1 hC)⟩
 
 /-- For every `n ≥ 1`, immunity against `Set.infiniteDeltaClass Z n` coincides with immunity against
 `Set.infiniteSigmaClass Z n`. -/
@@ -981,7 +877,8 @@ theorem ncard_postSimpleSetIn_inter_Iic_le (Z : Set ℕ) (n : ℕ) :
 
 /-- The complement `(Computability.postSimpleSetIn Z)ᶜ` is infinite. -/
 theorem infinite_compl_postSimpleSetIn (Z : Set ℕ) : (postSimpleSetIn Z)ᶜ.Infinite :=
-  Set.infinite_compl_of_ncard_inter_Iic_le (ncard_postSimpleSetIn_inter_Iic_le Z)
+  Set.infinite_compl_of_ncard_inter_Iic_le fun N ↦
+    ⟨N, le_rfl, ncard_postSimpleSetIn_inter_Iic_le Z N⟩
 
 /-- `Computability.postSimpleSetIn Z` meets every infinite `Σ⁰₁(Z)` set. -/
 theorem inter_postSimpleSetIn_nonempty {Z W : Set ℕ} (hWinf : W.Infinite)
@@ -1086,7 +983,8 @@ theorem exists_isDelta_two_and_classImmune_pi_one (Z : Set ℕ) :
   have hU0 : IsSigma Z.jump 0
       (fun p : ℕ × ℕ ↦ (TauCeti.Oracle.Single.Code.eval Z.oracle
         (ofNat TauCeti.Oracle.Single.Code p.1) p.2).Dom) :=
-    ((isSigma_zero_mem_iff_turingReducible.2 (TuringReducible.refl _)).preimage
+    ((TauCeti.ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible.2
+        (TuringReducible.refl _)).preimage
       (hfComp.comp (((Computable.ofNat TauCeti.Oracle.Single.Code).comp
         Computable.fst).pair Computable.snd)).computableIn).of_eq fun p ↦ (hfiff _).symm
   obtain ⟨dec, hdecComp, hdec⟩ := isSigma_zero_iff.1 hU0
@@ -1133,7 +1031,8 @@ theorem exists_isDelta_two_and_classImmune_pi_one (Z : Set ℕ) :
           Set.ncard_le_ncard_of_injOn φ hmaps hinj (Finset.finite_toSet _)
       _ = n := by rw [Set.ncard_coe_finset, Finset.card_range]
   have hSinf : S.Infinite := by
-    simpa only [compl_compl] using Set.infinite_compl_of_ncard_inter_Iic_le hcard
+    simpa only [compl_compl] using
+      Set.infinite_compl_of_ncard_inter_Iic_le fun N ↦ ⟨N, le_rfl, hcard N⟩
   refine ⟨S, hSinf, hSDelta, hSinf, fun P hP hPinf hPS ↦ ?_⟩
   obtain ⟨c, hc⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 hP.2); let e : ℕ := encode c
   have hPdec : ∀ x : ℕ, x ∈ P ↔ dec (e, x) = false := fun x ↦ by
@@ -1198,11 +1097,13 @@ theorem exists_turingReducible_and_classImmune_of_not_turingReducible {A B : Set
     let b : ℕ → Bool := fun m ↦ decide (m = pref (decLen m))
     have hb : ComputableIn {A.oracle} b := Primrec.eq.decide.computableIn.comp
       (ComputableIn.id.pair (hprefComp.comp hdecLen.computableIn))
-    refine isSigma_zero_mem_iff_turingReducible.1 (isSigma_zero_iff.2 ⟨b, hb, fun m ↦ ?_⟩)
+    refine TauCeti.ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible.1
+      (isSigma_zero_iff.2 ⟨b, hb, fun m ↦ ?_⟩)
     simp only [b, decide_eq_true_eq, S, Set.mem_range]
     exact ⟨fun hm ↦ ⟨decLen m, hm.symm⟩, fun ⟨n, hn⟩ ↦ by subst hn; simp [pref, decLen]⟩
   refine ⟨S, hSinf, hSA, hSinf, fun C hC hCinf hCS ↦ ?_⟩
-  obtain ⟨c, hcComp, hc⟩ := isSigma_zero_iff.1 (isDelta_one_iff_isSigma_zero.1 hC.2)
+  obtain ⟨c, hcComp, hc⟩ :=
+    isSigma_zero_iff.1 (TauCeti.ArithmeticalHierarchy.isDelta_one_iff_isSigma_zero.1 hC.2)
   let test : ℕ × ℕ → Bool := fun p ↦ c p.2 && decide (p.1 < decLen p.2)
   have htestComp : ComputableIn {B.oracle} test := Primrec.and.computableIn.comp
     ((hcComp.comp ComputableIn.snd).pair (Primrec.nat_lt.decide.computableIn.comp

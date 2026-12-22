@@ -256,15 +256,15 @@ restricting coordinates to `0 ≤ i ≤ N` gives a `K` -linear isomorphism
 def directSumTruncLinearEquiv {N : ℕ} (hN : ∀ n > N, Subsingleton (V n)) :
     (⨁ n : ℕ, V n) ≃ₗ[K] (∀ i : Fin (N + 1), V i) :=
   LinearEquiv.ofLinearMap
-    (LinearMap.pi fun i : Fin (N + 1) ↦ DirectSum.component K ℕ V i.1)
-    (∑ i : Fin (N + 1), (DirectSum.lof K ℕ V i.1).comp (LinearMap.proj i))
+    (LinearMap.pi fun i : Fin (N + 1) ↦ DirectSum.component K ℕ V i.val)
+    (∑ i : Fin (N + 1), (DirectSum.lof K ℕ V i.val).comp (LinearMap.proj i))
     (LinearMap.ext fun f ↦ funext fun j ↦ by
       simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.sum_apply,
         LinearMap.proj_apply, map_sum, LinearMap.id_apply]
       rw [Finset.sum_eq_single j]
       · simp
       · intro i _ hij
-        have hval : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+        have hval : i.val ≠ j.val := Fin.val_ne_of_ne hij
         simp [DirectSum.component.of, hval]
       · simp)
     (DirectSum.linearMap_ext K fun m ↦ LinearMap.ext fun v ↦ by
@@ -274,7 +274,7 @@ def directSumTruncLinearEquiv {N : ℕ} (hN : ∀ n > N, Subsingleton (V n)) :
       · rw [Finset.sum_eq_single ⟨m, hm⟩]
         · simp
         · intro i _ him
-          have hval : m ≠ i.1 := fun h ↦ him (Fin.ext h.symm)
+          have hval : m ≠ i.val := fun h ↦ him (Fin.ext h.symm)
           simp [DirectSum.component.of, hval]
         · simp
       · have := hN m (by omega); simp [Subsingleton.elim v 0])
@@ -283,19 +283,19 @@ def directSumTruncLinearEquiv {N : ℕ} (hN : ∀ n > N, Subsingleton (V n)) :
 `0, ..., N`. -/
 theorem directSumTruncLinearEquiv_def {N : ℕ} (hN : ∀ n > N, Subsingleton (V n)) :
     (directSumTruncLinearEquiv K V hN).toLinearMap =
-      LinearMap.pi fun i : Fin (N + 1) ↦ DirectSum.component K ℕ V i.1 := rfl
+      LinearMap.pi fun i : Fin (N + 1) ↦ DirectSum.component K ℕ V i.val := rfl
 
 /-- Coordinatewise evaluation of `directSumTruncLinearEquiv K V hN` extracts degree `i.1`. -/
 @[simp, grind =] theorem directSumTruncLinearEquiv_apply {N : ℕ} (hN : ∀ n > N, Subsingleton (V n))
     (x : ⨁ n : ℕ, V n) (i : Fin (N + 1)) :
-    directSumTruncLinearEquiv K V hN x i = x i.1 := rfl
+    directSumTruncLinearEquiv K V hN x i = x i.val := rfl
 
 /-- Explicit finite-sum formula for `(directSumTruncLinearEquiv K V hN).symm`. -/
 theorem directSumTruncLinearEquiv_symm_eq_sum {N : ℕ} (hN : ∀ n > N, Subsingleton (V n))
     (f : ∀ i : Fin (N + 1), V i) :
     (directSumTruncLinearEquiv K V hN).symm f =
-      ∑ i : Fin (N + 1), DirectSum.lof K ℕ V i.1 (f i) := by
-  change (∑ i : Fin (N + 1), (DirectSum.lof K ℕ V i.1).comp (LinearMap.proj i)) f = _; simp
+      ∑ i : Fin (N + 1), DirectSum.lof K ℕ V i.val (f i) := by
+  change (∑ i : Fin (N + 1), (DirectSum.lof K ℕ V i.val).comp (LinearMap.proj i)) f = _; simp
 
 /-- For `m < N + 1`, evaluating `(directSumTruncLinearEquiv K V hN).symm f` at `m` yields
 `f ⟨m, hm⟩`. -/
@@ -308,8 +308,8 @@ theorem directSumTruncLinearEquiv_symm_apply_lt {N : ℕ} (hN : ∀ n > N, Subsi
 /-- Evaluating `(directSumTruncLinearEquiv K V hN).symm f` at `i.1` recovers `f i`. -/
 theorem directSumTruncLinearEquiv_symm_apply_coe {N : ℕ} (hN : ∀ n > N, Subsingleton (V n))
     (f : ∀ i : Fin (N + 1), V i) (i : Fin (N + 1)) :
-    (directSumTruncLinearEquiv K V hN).symm f i.1 = f i :=
-  directSumTruncLinearEquiv_symm_apply_lt K V hN f i.2
+    (directSumTruncLinearEquiv K V hN).symm f i.val = f i :=
+  directSumTruncLinearEquiv_symm_apply_lt K V hN f i.isLt
 
 /-- For `m > N`, `(directSumTruncLinearEquiv K V hN).symm f` vanishes at degree `m`. -/
 @[simp, grind =]
@@ -500,26 +500,26 @@ variable (K : Type*) [CommRing K] (V W : ℕ → Type*)
 
 /-- Degree-`n` component `⨁ p : Fin (n + 1), (V p.1 ⊗[K] W (n - p.1))` of the graded tensor
 product of two `ℕ`-graded `K`-modules `V` and `W`. -/
-def GradedTensor (n : ℕ) : Type _ := ⨁ p : Fin (n + 1), (V p.1 ⊗[K] W (n - p.1))
+def GradedTensor (n : ℕ) : Type _ := ⨁ p : Fin (n + 1), (V p.val ⊗[K] W (n - p.val))
 
 /-- Definitional expansion of `TauCeti.GradedTensor`. -/
 theorem gradedTensor_def (n : ℕ) :
-    GradedTensor K V W n = ⨁ p : Fin (n + 1), (V p.1 ⊗[K] W (n - p.1)) := rfl
+    GradedTensor K V W n = ⨁ p : Fin (n + 1), (V p.val ⊗[K] W (n - p.val)) := rfl
 
 /-- Additive abelian group structure on `GradedTensor K V W n`. -/
 instance instAddCommGroupGradedTensor (n : ℕ) : AddCommGroup (GradedTensor K V W n) :=
-  inferInstanceAs (AddCommGroup (⨁ p : Fin (n + 1), (V p.1 ⊗[K] W (n - p.1))))
+  inferInstanceAs (AddCommGroup (⨁ p : Fin (n + 1), (V p.val ⊗[K] W (n - p.val))))
 
 /-- `K`-module structure on `GradedTensor K V W n`. -/
 instance instModuleGradedTensor (n : ℕ) : Module K (GradedTensor K V W n) :=
-  inferInstanceAs (Module K (⨁ p : Fin (n + 1), (V p.1 ⊗[K] W (n - p.1))))
+  inferInstanceAs (Module K (⨁ p : Fin (n + 1), (V p.val ⊗[K] W (n - p.val))))
 
 /-- If `V` and `W` are degreewise finitely generated `K`-modules, then every graded tensor
 piece `GradedTensor K V W n` is a finitely generated `K`-module. -/
 instance instModuleFiniteGradedTensor
     [∀ p, Module.Finite K (V p)] [∀ q, Module.Finite K (W q)] (n : ℕ) :
     Module.Finite K (GradedTensor K V W n) :=
-  inferInstanceAs (Module.Finite K (⨁ p : Fin (n + 1), (V p.1 ⊗[K] W (n - p.1))))
+  inferInstanceAs (Module.Finite K (⨁ p : Fin (n + 1), (V p.val ⊗[K] W (n - p.val))))
 
 /-- Explicit theorem form of degreewise `Module.Finite` preservation for `GradedTensor`. -/
 theorem moduleFinite_gradedTensor
@@ -529,32 +529,33 @@ theorem moduleFinite_gradedTensor
 /-- Canonical `K`-linear inclusion of the `p`-th summand `V p.1 ⊗[K] W (n - p.1)` into
 `GradedTensor K V W n`. -/
 def gradedTensorLof (n : ℕ) (p : Fin (n + 1)) :
-    (V p.1 ⊗[K] W (n - p.1)) →ₗ[K] GradedTensor K V W n :=
-  DirectSum.lof K (Fin (n + 1)) (fun i : Fin (n + 1) ↦ V i.1 ⊗[K] W (n - i.1)) p
+    (V p.val ⊗[K] W (n - p.val)) →ₗ[K] GradedTensor K V W n :=
+  DirectSum.lof K (Fin (n + 1)) (fun i : Fin (n + 1) ↦ V i.val ⊗[K] W (n - i.val)) p
 
 /-- Definitional expansion of `TauCeti.gradedTensorLof`. -/
 theorem gradedTensorLof_def (n : ℕ) (p : Fin (n + 1)) : gradedTensorLof K V W n p =
-      DirectSum.lof K (Fin (n + 1)) (fun i : Fin (n + 1) ↦ V i.1 ⊗[K] W (n - i.1)) p := rfl
+      DirectSum.lof K (Fin (n + 1)) (fun i : Fin (n + 1) ↦ V i.val ⊗[K] W (n - i.val)) p := rfl
 
 /-- Underlying `K`-linear swap map on graded tensor product summands, reindexing `p ↦ n - p`
 and swapping tensor factors via `TensorProduct.comm`. -/
-def gradedTensorCommMap (n : ℕ) : (⨁ p : Fin (n + 1), (V p.1 ⊗[K] W (n - p.1))) →ₗ[K]
-      (⨁ q : Fin (n + 1), (W q.1 ⊗[K] V (n - q.1))) :=
-  DirectSum.toModule K (Fin (n + 1)) (⨁ q : Fin (n + 1), (W q.1 ⊗[K] V (n - q.1))) fun p ↦
-    (DirectSum.lof K (Fin (n + 1)) (fun q : Fin (n + 1) ↦ W q.1 ⊗[K] V (n - q.1))
-      ⟨n - p.1, by omega⟩).comp
-      ((TensorProduct.comm K (V p.1) (W (n - p.1))).trans
-        (TensorProduct.congr (LinearEquiv.refl K (W (n - p.1)))
-          (degreeCastLinearEquiv K V (Nat.sub_sub_self (Nat.lt_succ_iff.mp p.2)).symm))).toLinearMap
+def gradedTensorCommMap (n : ℕ) : (⨁ p : Fin (n + 1), (V p.val ⊗[K] W (n - p.val))) →ₗ[K]
+      (⨁ q : Fin (n + 1), (W q.val ⊗[K] V (n - q.val))) :=
+  DirectSum.toModule K (Fin (n + 1)) (⨁ q : Fin (n + 1), (W q.val ⊗[K] V (n - q.val))) fun p ↦
+    (DirectSum.lof K (Fin (n + 1)) (fun q : Fin (n + 1) ↦ W q.val ⊗[K] V (n - q.val))
+      ⟨n - p.val, by omega⟩).comp
+      ((TensorProduct.comm K (V p.val) (W (n - p.val))).trans
+        (TensorProduct.congr (LinearEquiv.refl K (W (n - p.val)))
+          (degreeCastLinearEquiv K V (Nat.sub_sub_self
+            (Nat.lt_succ_iff.mp p.isLt)).symm))).toLinearMap
 
 private theorem gradedTensorCommMap_lof_tmul (n : ℕ) (p : Fin (n + 1))
-    (v : V p.1) (w : W (n - p.1)) :
+    (v : V p.val) (w : W (n - p.val)) :
     gradedTensorCommMap K V W n
-        (DirectSum.lof K (Fin (n + 1)) (fun i : Fin (n + 1) ↦ V i.1 ⊗[K] W (n - i.1)) p
+        (DirectSum.lof K (Fin (n + 1)) (fun i : Fin (n + 1) ↦ V i.val ⊗[K] W (n - i.val)) p
           (v ⊗ₜ[K] w)) =
-      DirectSum.lof K (Fin (n + 1)) (fun j : Fin (n + 1) ↦ W j.1 ⊗[K] V (n - j.1))
-        ⟨n - p.1, by omega⟩
-        (w ⊗ₜ[K] cast (congrArg V (Nat.sub_sub_self (Nat.lt_succ_iff.mp p.2)).symm) v) := by
+      DirectSum.lof K (Fin (n + 1)) (fun j : Fin (n + 1) ↦ W j.val ⊗[K] V (n - j.val))
+        ⟨n - p.val, by omega⟩
+        (w ⊗ₜ[K] cast (congrArg V (Nat.sub_sub_self (Nat.lt_succ_iff.mp p.isLt)).symm) v) := by
   simp [gradedTensorCommMap]
 
 private theorem gradedTensorCommMap_comp (n : ℕ) :
@@ -562,10 +563,10 @@ private theorem gradedTensorCommMap_comp (n : ℕ) :
   refine DirectSum.linearMap_ext K fun p ↦ TensorProduct.ext' fun v w ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.id_apply, gradedTensorCommMap_lof_tmul]
   exact dcongr3
-    (fun q (v' : V q.1) (w' : W (n - q.1)) ↦
-      DirectSum.lof K (Fin (n + 1)) (fun i : Fin (n + 1) ↦ V i.1 ⊗[K] W (n - i.1)) q
+    (fun q (v' : V q.val) (w' : W (n - q.val)) ↦
+      DirectSum.lof K (Fin (n + 1)) (fun i : Fin (n + 1) ↦ V i.val ⊗[K] W (n - i.val)) q
         (v' ⊗ₜ[K] w'))
-    (Fin.ext (Nat.sub_sub_self (Nat.lt_succ_iff.mp p.2)))
+    (Fin.ext (Nat.sub_sub_self (Nat.lt_succ_iff.mp p.isLt)))
     (cast_heq _ v) (cast_heq _ w)
 
 /-- Symmetry `K`-linear isomorphism `GradedTensor K V W n ≃ₗ[K] GradedTensor K W V n` swapping
@@ -582,21 +583,21 @@ theorem gradedTensorCommLinearEquiv_def (n : ℕ) :
 
 /-- Action of `gradedTensorCommLinearEquiv K V W n` on a `DirectSum.lof` pure tensor. -/
 @[simp, grind =] theorem gradedTensorCommLinearEquiv_lof_tmul (n : ℕ) (p : Fin (n + 1))
-    (v : V p.1) (w : W (n - p.1)) :
+    (v : V p.val) (w : W (n - p.val)) :
     gradedTensorCommLinearEquiv K V W n
-        (DirectSum.lof K (Fin (n + 1)) (fun i : Fin (n + 1) ↦ V i.1 ⊗[K] W (n - i.1)) p
+        (DirectSum.lof K (Fin (n + 1)) (fun i : Fin (n + 1) ↦ V i.val ⊗[K] W (n - i.val)) p
           (v ⊗ₜ[K] w)) =
-      DirectSum.lof K (Fin (n + 1)) (fun j : Fin (n + 1) ↦ W j.1 ⊗[K] V (n - j.1))
-        ⟨n - p.1, by omega⟩
-        (w ⊗ₜ[K] cast (congrArg V (Nat.sub_sub_self (Nat.lt_succ_iff.mp p.2)).symm) v) :=
+      DirectSum.lof K (Fin (n + 1)) (fun j : Fin (n + 1) ↦ W j.val ⊗[K] V (n - j.val))
+        ⟨n - p.val, by omega⟩
+        (w ⊗ₜ[K] cast (congrArg V (Nat.sub_sub_self (Nat.lt_succ_iff.mp p.isLt)).symm) v) :=
   gradedTensorCommMap_lof_tmul K V W n p v w
 
 /-- Action of `gradedTensorCommLinearEquiv K V W n` on a `gradedTensorLof` pure tensor. -/
 @[simp, grind =] theorem gradedTensorCommLinearEquiv_gradedTensorLof_tmul (n : ℕ) (p : Fin (n + 1))
-    (v : V p.1) (w : W (n - p.1)) :
+    (v : V p.val) (w : W (n - p.val)) :
     gradedTensorCommLinearEquiv K V W n (gradedTensorLof K V W n p (v ⊗ₜ[K] w)) =
-      gradedTensorLof K W V n ⟨n - p.1, by omega⟩
-        (w ⊗ₜ[K] cast (congrArg V (Nat.sub_sub_self (Nat.lt_succ_iff.mp p.2)).symm) v) :=
+      gradedTensorLof K W V n ⟨n - p.val, by omega⟩
+        (w ⊗ₜ[K] cast (congrArg V (Nat.sub_sub_self (Nat.lt_succ_iff.mp p.isLt)).symm) v) :=
   gradedTensorCommMap_lof_tmul K V W n p v w
 
 /-- The inverse of `gradedTensorCommLinearEquiv K V W n` is `gradedTensorCommLinearEquiv K W V n`.
@@ -623,7 +624,7 @@ finite-dimensional `ℕ` -graded vector spaces `V` and `W` , the dimension of
     [∀ p, Module.Finite K (V p)] [∀ q, Module.Finite K (W q)] (n : ℕ) :
     Module.finrank K (GradedTensor K V W n) =
       kunnethConv (fun p ↦ Module.finrank K (V p)) (fun q ↦ Module.finrank K (W q)) n := by
-  change Module.finrank K (⨁ p : Fin (n + 1), (V p.1 ⊗[K] W (n - p.1))) = _
+  change Module.finrank K (⨁ p : Fin (n + 1), (V p.val ⊗[K] W (n - p.val))) = _
   rw [Module.finrank_directSum, kunnethConv_def,
     ← Fin.sum_univ_eq_sum_range (fun p ↦ Module.finrank K (V p) * Module.finrank K (W (n - p)))
       (n + 1)]

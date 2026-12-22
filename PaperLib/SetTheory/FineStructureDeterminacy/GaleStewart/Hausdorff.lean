@@ -16,6 +16,9 @@ determinacy of all open Boolean combinations (`Descriptive.IsOpenBooleanComb.isD
 
 - `Descriptive.hausdorffDiff`, `Descriptive.hausdorffDiff_cons_univ`,
   `Descriptive.preimage_hausdorffDiff`: alternating Hausdorff set differences and basic calculus.
+- `Descriptive.IsResidualWinOne`, `Descriptive.IsResidualWinTwo`,
+  `Descriptive.isResidualWinOne_or_two_of_isDetermined`,
+  `Descriptive.isDetermined_of_prefixFree_cover`: prefix-free residual-game grafting.
 - `Descriptive.isDetermined_hausdorffDiff_and_compl`, `Descriptive.isDetermined_hausdorffDiff`,
   `Descriptive.isDetermined_compl_hausdorffDiff`: determinacy of alternating Hausdorff differences
   of descending open chains and their complements.
@@ -26,9 +29,11 @@ determinacy of all open Boolean combinations (`Descriptive.IsOpenBooleanComb.isD
   `Descriptive.isOpenBooleanComb_iff_exists_hausdorffDiff`,
   `Descriptive.IsOpenBooleanComb.isDetermined`: Hausdorff's representation theorem and determinacy
   of the open Boolean algebra.
+- `Descriptive.exists_tree_preserving_strategy_of_isDetermined_extension`: universe-polymorphic
+  strategy restriction from extended full-space determinacy onto nonempty pruned descriptive trees.
 -/
 
-@[expose] public section
+public section
 
 open PiNat Set TopologicalSpace Topology
 
@@ -40,6 +45,7 @@ section HausdorffDiffAPI
 
 variable {X Y : Type*}
 /-- Alternating **Hausdorff set difference** `hausdorffDiff (U :: Us) = U \ hausdorffDiff Us`. -/
+@[expose]
 def hausdorffDiff : List (Set X) → Set X
   | [] => ∅
   | U :: Us => U \ hausdorffDiff Us
@@ -114,15 +120,24 @@ private lemma seqPrefix_drop_eq (x : ℕ → A) (m n : ℕ) :
     (seqPrefix x (m + n)).drop m = seqPrefix (fun i ↦ x (m + i)) n :=
   List.ext_getElem (by simp) fun _ _ _ ↦ by simp
 
-private def IsResidualWinOne (P : Set (ℕ → A)) (s : List A) : Prop :=
+/-- A position `s : List A` is a **residual win for Player I** in payoff `P` if the shifted
+subgame `prependWord s ⁻¹' P` is won by the active player at `s` (`PlayerOneStrategy` when
+`Even s.length`, `PlayerTwoStrategy` on the complement when `Odd s.length`). -/
+@[expose]
+def IsResidualWinOne (P : Set (ℕ → A)) (s : List A) : Prop :=
   if Even s.length then ∃ σ : PlayerOneStrategy A, IsWinningOne (prependWord s ⁻¹' P) σ
   else ∃ τ : PlayerTwoStrategy A, IsWinningTwo (prependWord s ⁻¹' Pᶜ) τ
 
-private def IsResidualWinTwo (P : Set (ℕ → A)) (s : List A) : Prop :=
+/-- A position `s : List A` is a **residual win for Player II** in payoff `P` if the shifted
+subgame `prependWord s ⁻¹' P` is won by the opposing player at `s`. -/
+@[expose]
+def IsResidualWinTwo (P : Set (ℕ → A)) (s : List A) : Prop :=
   if Even s.length then ∃ τ : PlayerTwoStrategy A, IsWinningTwo (prependWord s ⁻¹' P) τ
   else ∃ σ : PlayerOneStrategy A, IsWinningOne (prependWord s ⁻¹' Pᶜ) σ
 
-private lemma isResidualWinOne_or_two_of_isDetermined {P : Set (ℕ → A)} (s : List A)
+/-- If the shifted residual subgame at `s` is determined (at even `s` for `P`, at odd `s` for
+`Pᶜ`), then either `IsResidualWinOne P s` or `IsResidualWinTwo P s`. -/
+theorem isResidualWinOne_or_two_of_isDetermined {P : Set (ℕ → A)} (s : List A)
     (heven : Even s.length → IsDetermined (prependWord s ⁻¹' P))
     (hodd : Odd s.length → IsDetermined (prependWord s ⁻¹' Pᶜ)) :
     IsResidualWinOne P s ∨ IsResidualWinTwo P s := by
@@ -131,45 +146,47 @@ private lemma isResidualWinOne_or_two_of_isDetermined {P : Set (ℕ → A)} (s :
   · simpa [IsResidualWinOne, IsResidualWinTwo, hev, or_comm] using
       hodd (Nat.not_even_iff_odd.mp hev)
 
-private noncomputable def evalResidualOne (U₀ P : Set (ℕ → A)) (s : List A)
-    (hs : isFrontierWord U₀ s ∧ IsResidualWinOne P s) (h : EvenHistory A) (hp : s <+: h.1) : A := by
+private noncomputable def evalResidualOne (P : Set (ℕ → A)) (s : List A)
+    (hs : IsResidualWinOne P s) (h : EvenHistory A) (hp : s <+: h.val) : A := by
   classical
-  have hd := List.length_drop (l := h.1) (i := s.length); have hl := hp.length_le
+  have hd := List.length_drop (l := h.val) (i := s.length); have hl := hp.length_le
   exact if hev : Even s.length then
-      (show ∃ σ, IsWinningOne (prependWord s ⁻¹' P) σ by simpa [IsResidualWinOne, hev] using hs.2)
-        |>.choose ⟨h.1.drop s.length, by
-          rcases h.2 with ⟨k, hk⟩; rcases hev with ⟨j, hj⟩; exact ⟨k - j, by omega⟩⟩
+      (show ∃ σ, IsWinningOne (prependWord s ⁻¹' P) σ by simpa [IsResidualWinOne, hev] using hs)
+        |>.choose ⟨h.val.drop s.length, by
+          rcases h.property with ⟨k, hk⟩; rcases hev with ⟨j, hj⟩; exact ⟨k - j, by omega⟩⟩
     else
       have hod := Nat.not_even_iff_odd.mp hev
-      (show ∃ τ, IsWinningTwo (prependWord s ⁻¹' Pᶜ) τ by simpa [IsResidualWinOne, hev] using hs.2)
-        |>.choose ⟨h.1.drop s.length, by
-          rcases h.2 with ⟨k, hk⟩; rcases hod with ⟨j, hj⟩; exact ⟨k - j - 1, by omega⟩⟩
+      (show ∃ τ, IsWinningTwo (prependWord s ⁻¹' Pᶜ) τ by simpa [IsResidualWinOne, hev] using hs)
+        |>.choose ⟨h.val.drop s.length, by
+          rcases h.property with ⟨k, hk⟩; rcases hod with ⟨j, hj⟩; exact ⟨k - j - 1, by omega⟩⟩
 
-private noncomputable def evalResidualTwo (U₀ P : Set (ℕ → A)) (s : List A)
-    (hs : isFrontierWord U₀ s ∧ IsResidualWinTwo P s) (h : OddHistory A) (hp : s <+: h.1) : A := by
+private noncomputable def evalResidualTwo (P : Set (ℕ → A)) (s : List A)
+    (hs : IsResidualWinTwo P s) (h : OddHistory A) (hp : s <+: h.val) : A := by
   classical
-  have hd := List.length_drop (l := h.1) (i := s.length); have hl := hp.length_le
+  have hd := List.length_drop (l := h.val) (i := s.length); have hl := hp.length_le
   exact if hev : Even s.length then
-      (show ∃ τ, IsWinningTwo (prependWord s ⁻¹' P) τ by simpa [IsResidualWinTwo, hev] using hs.2)
-        |>.choose ⟨h.1.drop s.length, by
-          rcases h.2 with ⟨k, hk⟩; rcases hev with ⟨j, hj⟩; exact ⟨k - j, by omega⟩⟩
+      (show ∃ τ, IsWinningTwo (prependWord s ⁻¹' P) τ by simpa [IsResidualWinTwo, hev] using hs)
+        |>.choose ⟨h.val.drop s.length, by
+          rcases h.property with ⟨k, hk⟩; rcases hev with ⟨j, hj⟩; exact ⟨k - j, by omega⟩⟩
     else
       have hod := Nat.not_even_iff_odd.mp hev
-      (show ∃ σ, IsWinningOne (prependWord s ⁻¹' Pᶜ) σ by simpa [IsResidualWinTwo, hev] using hs.2)
-        |>.choose ⟨h.1.drop s.length, by
-          rcases h.2 with ⟨k, hk⟩; rcases hod with ⟨j, hj⟩; exact ⟨k - j, by omega⟩⟩
+      (show ∃ σ, IsWinningOne (prependWord s ⁻¹' Pᶜ) σ by simpa [IsResidualWinTwo, hev] using hs)
+        |>.choose ⟨h.val.drop s.length, by
+          rcases h.property with ⟨k, hk⟩; rcases hod with ⟨j, hj⟩; exact ⟨k - j, by omega⟩⟩
 
-private lemma exists_isWinningOne_of_frontier_union (U₀ P : Set (ℕ → A)) (σ₀ : PlayerOneStrategy A)
-    (hσ₀ : IsWinningOne (⋃ (s : List A) (_ : isFrontierWord U₀ s ∧ IsResidualWinOne P s),
+private lemma exists_isWinningOne_of_prefixFree_union (P : Set (ℕ → A)) (F : List A → Prop)
+    (hpf : ∀ ⦃s₁ s₂ w : List A⦄, F s₁ → F s₂ → s₁ <+: w → s₂ <+: w → s₁ = s₂)
+    (σ₀ : PlayerOneStrategy A)
+    (hσ₀ : IsWinningOne (⋃ (s : List A) (_ : F s ∧ IsResidualWinOne P s),
       wordCylinder s) σ₀) : ∃ σ : PlayerOneStrategy A, IsWinningOne P σ := by
   classical
   let σ : PlayerOneStrategy A := fun h ↦
-    if hex : ∃ s, (isFrontierWord U₀ s ∧ IsResidualWinOne P s) ∧ s <+: h.1 then
-      evalResidualOne U₀ P hex.choose hex.choose_spec.1 h hex.choose_spec.2
+    if hex : ∃ s, (F s ∧ IsResidualWinOne P s) ∧ s <+: h.val then
+      evalResidualOne P hex.choose hex.choose_spec.1.2 h hex.choose_spec.2
     else σ₀ h
   refine ⟨σ, fun x hx ↦ ?_⟩
   let z := playAgainstOne σ₀ (fun k ↦ x (2 * k + 1))
-  rcases mem_iUnion₂.mp (hσ₀ (followsOne_playAgainstOne σ₀ _)) with ⟨s, ⟨hs_fr, hs_win⟩, hzs⟩
+  rcases mem_iUnion₂.mp (hσ₀ (followsOne_playAgainstOne σ₀ _)) with ⟨s, ⟨hs_F, hs_win⟩, hzs⟩
   have hzs_pref := mem_wordCylinder_iff_seqPrefix_eq.mp hzs
   have hxz_eq (n : ℕ) (hn : n ≤ s.length) : seqPrefix x n = seqPrefix z n := by
     induction n with
@@ -179,11 +196,13 @@ private lemma exists_isWinningOne_of_frontier_union (U₀ P : Set (ℕ → A)) (
       rw [seqPrefix_succ, seqPrefix_succ, ih']
       rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
       · congr 1; congr 1
-        have hno : ¬ ∃ s', (isFrontierWord U₀ s' ∧ IsResidualWinOne P s') ∧
-            s' <+: seqPrefix x (2 * k) := fun ⟨s', ⟨hs'_fr, _⟩, hp'⟩ ↦
-          isFrontierWord_not_prefix_proper hs'_fr hs_fr
-            (hzs_pref ▸ (ih' ▸ hp').trans (seqPrefix_prefix_of_le z hn_lt.le))
-            (Nat.lt_of_le_of_lt (by simpa using hp'.length_le) hn_lt)
+        have hno : ¬ ∃ s', (F s' ∧ IsResidualWinOne P s') ∧
+            s' <+: seqPrefix x (2 * k) := fun ⟨s', ⟨hs'_F, _⟩, hp'⟩ ↦ by
+          have hp'' : s' <+: s := hzs_pref ▸ (ih' ▸ hp').trans (seqPrefix_prefix_of_le z hn_lt.le)
+          have hlt : s'.length < s.length :=
+            Nat.lt_of_le_of_lt (by simpa using hp'.length_le) hn_lt
+          have heq : s' = s := hpf hs'_F hs_F hp'' (List.prefix_refl s)
+          subst heq; exact hlt.false
         rw [hx k]; dsimp only [σ]; rw [dite_eq_right hno]
         exact (playAgainstOne_two_mul σ₀ _ k).trans (congrArg σ₀ (evenHistory_ext ih'.symm)) |>.symm
       · simp [z]
@@ -191,14 +210,14 @@ private lemma exists_isWinningOne_of_frontier_union (U₀ P : Set (ℕ → A)) (
   let y : ℕ → A := fun i ↦ x (s.length + i)
   have hxy : prependWord s y = x := prependWord_tail_of_seqPrefix_eq hxs_pref
   have hgraft (m : ℕ) (hm_le : s.length ≤ 2 * m) :
-      x (2 * m) = evalResidualOne U₀ P s ⟨hs_fr, hs_win⟩
+      x (2 * m) = evalResidualOne P s hs_win
         ⟨seqPrefix x (2 * m), even_length_seqPrefix_two_mul x m⟩
         (hxs_pref ▸ seqPrefix_prefix_of_le x hm_le) := by
     have hp_s : s <+: seqPrefix x (2 * m) := hxs_pref ▸ seqPrefix_prefix_of_le x hm_le
-    have hex : ∃ s', (isFrontierWord U₀ s' ∧ IsResidualWinOne P s') ∧ s' <+: seqPrefix x (2 * m) :=
-      ⟨s, ⟨hs_fr, hs_win⟩, hp_s⟩
+    have hex : ∃ s', (F s' ∧ IsResidualWinOne P s') ∧ s' <+: seqPrefix x (2 * m) :=
+      ⟨s, ⟨hs_F, hs_win⟩, hp_s⟩
     rw [hx m]; dsimp only [σ]; rw [dite_eq_left hex]
-    cases unique_prefix_isFrontierWord hex.choose_spec.1.1 hs_fr hex.choose_spec.2 hp_s; rfl
+    cases hpf hex.choose_spec.1.1 hs_F hex.choose_spec.2 hp_s; rfl
   by_cases hev : Even s.length
   · have hex_s : ∃ σ, IsWinningOne (prependWord s ⁻¹' P) σ := by
       simpa [IsResidualWinOne, hev] using hs_win
@@ -222,19 +241,20 @@ private lemma exists_isWinningOne_of_frontier_union (U₀ P : Set (ℕ → A)) (
       exact congrArg hex_s.choose (oddHistory_ext hdrop)
     exact by_contra fun hxP ↦ hex_s.choose_spec hy (by simpa [hxy] using hxP)
 
-private lemma exists_isWinningTwo_of_frontier_avoid [TopologicalSpace A] {U₀ P : Set (ℕ → A)}
-    (hU₀ : IsOpen U₀) (hPU₀ : P ⊆ U₀)
-    (hdet : ∀ s : List A, isFrontierWord U₀ s → IsResidualWinOne P s ∨ IsResidualWinTwo P s)
+private lemma exists_isWinningTwo_of_prefixFree_avoid {P : Set (ℕ → A)} (F : List A → Prop)
+    (hpf : ∀ ⦃s₁ s₂ w : List A⦄, F s₁ → F s₂ → s₁ <+: w → s₂ <+: w → s₁ = s₂)
+    (hcov : ∀ x ∈ P, ∃ s, F s ∧ x ∈ wordCylinder s)
+    (hdet : ∀ s : List A, F s → IsResidualWinOne P s ∨ IsResidualWinTwo P s)
     (τ₀ : PlayerTwoStrategy A)
-    (hτ₀ : IsWinningTwo (⋃ (s : List A) (_ : isFrontierWord U₀ s ∧ IsResidualWinOne P s),
+    (hτ₀ : IsWinningTwo (⋃ (s : List A) (_ : F s ∧ IsResidualWinOne P s),
       wordCylinder s) τ₀) : ∃ τ : PlayerTwoStrategy A, IsWinningTwo P τ := by
   classical
   let τ : PlayerTwoStrategy A := fun h ↦
-    if hex : ∃ s, (isFrontierWord U₀ s ∧ IsResidualWinTwo P s) ∧ s <+: h.1 then
-      evalResidualTwo U₀ P hex.choose hex.choose_spec.1 h hex.choose_spec.2
+    if hex : ∃ s, (F s ∧ IsResidualWinTwo P s) ∧ s <+: h.val then
+      evalResidualTwo P hex.choose hex.choose_spec.1.2 h hex.choose_spec.2
     else τ₀ h
   refine ⟨τ, fun x hx hxP ↦ ?_⟩
-  obtain ⟨s, hs_fr, hxs⟩ := exists_isFrontierWord_of_mem hU₀ (hPU₀ hxP)
+  obtain ⟨s, hs_F, hxs⟩ := hcov x hxP
   have hxs_pref := mem_wordCylinder_iff_seqPrefix_eq.mp hxs
   let z := playAgainstTwo τ₀ (fun k ↦ x (2 * k))
   have hxz_eq (n : ℕ) (hn : n ≤ s.length) : seqPrefix x n = seqPrefix z n := by
@@ -246,29 +266,31 @@ private lemma exists_isWinningTwo_of_frontier_avoid [TopologicalSpace A] {U₀ P
       rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
       · simp [z]
       · congr 1; congr 1
-        have hno : ¬ ∃ s', (isFrontierWord U₀ s' ∧ IsResidualWinTwo P s') ∧
-            s' <+: seqPrefix x (2 * k + 1) := fun ⟨s', ⟨hs'_fr, _⟩, hp'⟩ ↦
-          isFrontierWord_not_prefix_proper hs'_fr hs_fr
-            (hxs_pref ▸ hp'.trans (seqPrefix_prefix_of_le x hn_lt.le))
-            (Nat.lt_of_le_of_lt (by simpa using hp'.length_le) hn_lt)
+        have hno : ¬ ∃ s', (F s' ∧ IsResidualWinTwo P s') ∧
+            s' <+: seqPrefix x (2 * k + 1) := fun ⟨s', ⟨hs'_F, _⟩, hp'⟩ ↦ by
+          have hp'' : s' <+: s := hxs_pref ▸ hp'.trans (seqPrefix_prefix_of_le x hn_lt.le)
+          have hlt : s'.length < s.length :=
+            Nat.lt_of_le_of_lt (by simpa using hp'.length_le) hn_lt
+          have heq : s' = s := hpf hs'_F hs_F hp'' (List.prefix_refl s)
+          subst heq; exact hlt.false
         rw [hx k]; dsimp only [τ]; rw [dite_eq_right hno]
         exact (playAgainstTwo_two_mul_add_one τ₀ _ k).trans
           (congrArg τ₀ (oddHistory_ext ih'.symm)) |>.symm
   have hzs := mem_wordCylinder_iff_seqPrefix_eq.mpr ((hxz_eq s.length le_rfl).symm.trans hxs_pref)
-  have hs_win : IsResidualWinTwo P s := (hdet s hs_fr).resolve_left fun h1 ↦
-    hτ₀ (followsTwo_playAgainstTwo τ₀ _) (mem_iUnion₂.mpr ⟨s, ⟨hs_fr, h1⟩, hzs⟩)
+  have hs_win : IsResidualWinTwo P s := (hdet s hs_F).resolve_left fun h1 ↦
+    hτ₀ (followsTwo_playAgainstTwo τ₀ _) (mem_iUnion₂.mpr ⟨s, ⟨hs_F, h1⟩, hzs⟩)
   let y : ℕ → A := fun i ↦ x (s.length + i)
   have hxy : prependWord s y = x := prependWord_tail_of_seqPrefix_eq hxs_pref
   have hy_in : y ∈ prependWord s ⁻¹' P := by simpa [hxy] using hxP
   have hgraft (m : ℕ) (hm_le : s.length ≤ 2 * m + 1) :
-      x (2 * m + 1) = evalResidualTwo U₀ P s ⟨hs_fr, hs_win⟩
+      x (2 * m + 1) = evalResidualTwo P s hs_win
         ⟨seqPrefix x (2 * m + 1), odd_length_seqPrefix_two_mul_add_one x m⟩
         (hxs_pref ▸ seqPrefix_prefix_of_le x hm_le) := by
     have hp_s : s <+: seqPrefix x (2 * m + 1) := hxs_pref ▸ seqPrefix_prefix_of_le x hm_le
-    have hex : ∃ s', (isFrontierWord U₀ s' ∧ IsResidualWinTwo P s') ∧
-        s' <+: seqPrefix x (2 * m + 1) := ⟨s, ⟨hs_fr, hs_win⟩, hp_s⟩
+    have hex : ∃ s', (F s' ∧ IsResidualWinTwo P s') ∧
+        s' <+: seqPrefix x (2 * m + 1) := ⟨s, ⟨hs_F, hs_win⟩, hp_s⟩
     rw [hx m]; dsimp only [τ]; rw [dite_eq_left hex]
-    cases unique_prefix_isFrontierWord hex.choose_spec.1.1 hs_fr hex.choose_spec.2 hp_s; rfl
+    cases hpf hex.choose_spec.1.1 hs_F hex.choose_spec.2 hp_s; rfl
   by_cases hev : Even s.length
   · have hex_s : ∃ τ, IsWinningTwo (prependWord s ⁻¹' P) τ := by
       simpa [IsResidualWinTwo, hev] using hs_win
@@ -292,15 +314,29 @@ private lemma exists_isWinningTwo_of_frontier_avoid [TopologicalSpace A] {U₀ P
       exact congrArg hex_s.choose (evenHistory_ext hdrop)
     exact (hex_s.choose_spec hy) hy_in
 
-private lemma isDetermined_of_frontier_subset_open [TopologicalSpace A] [DiscreteTopology A]
-    {U₀ P : Set (ℕ → A)} (hU₀ : IsOpen U₀) (hPU₀ : P ⊆ U₀)
-    (hdet : ∀ s : List A, isFrontierWord U₀ s → IsResidualWinOne P s ∨ IsResidualWinTwo P s) :
+/-- **Prefix-free strategy grafting**: if a prefix-free family `F : List A → Prop` covers `P`
+(`∀ x ∈ P, ∃ s, F s ∧ x ∈ wordCylinder s`) and every `s` satisfying `F` is residually determined
+for `P`, then `P` is determined. -/
+theorem isDetermined_of_prefixFree_cover {P : Set (ℕ → A)} (F : List A → Prop)
+    (hpf : ∀ ⦃s₁ s₂ w : List A⦄, F s₁ → F s₂ → s₁ <+: w → s₂ <+: w → s₁ = s₂)
+    (hcov : ∀ x ∈ P, ∃ s, F s ∧ x ∈ wordCylinder s)
+    (hdet : ∀ s : List A, F s → IsResidualWinOne P s ∨ IsResidualWinTwo P s) :
     IsDetermined P := by
-  let O := ⋃ (s : List A) (_ : isFrontierWord U₀ s ∧ IsResidualWinOne P s), wordCylinder s
+  let : TopologicalSpace A := ⊥
+  have : DiscreteTopology A := ⟨rfl⟩
+  let O := ⋃ (s : List A) (_ : F s ∧ IsResidualWinOne P s), wordCylinder s
   rcases (isOpen_iUnion fun s ↦ isOpen_iUnion fun _ ↦ isOpen_wordCylinder s :
       IsOpen O).isDetermined with ⟨σ₀, hσ₀⟩ | ⟨τ₀, hτ₀⟩
-  · exact Or.inl (exists_isWinningOne_of_frontier_union U₀ P σ₀ hσ₀)
-  · exact Or.inr (exists_isWinningTwo_of_frontier_avoid hU₀ hPU₀ hdet τ₀ hτ₀)
+  · exact Or.inl (exists_isWinningOne_of_prefixFree_union P F hpf σ₀ hσ₀)
+  · exact Or.inr (exists_isWinningTwo_of_prefixFree_avoid F hpf hcov hdet τ₀ hτ₀)
+
+private lemma isDetermined_of_frontier_subset_open [TopologicalSpace A]
+    {U₀ P : Set (ℕ → A)} (hU₀ : IsOpen U₀) (hPU₀ : P ⊆ U₀)
+    (hdet : ∀ s : List A, isFrontierWord U₀ s → IsResidualWinOne P s ∨ IsResidualWinTwo P s) :
+    IsDetermined P :=
+  isDetermined_of_prefixFree_cover (isFrontierWord U₀)
+    (fun _ _ _ h₁ h₂ ↦ unique_prefix_isFrontierWord h₁ h₂)
+    (fun _ hxP ↦ exists_isFrontierWord_of_mem hU₀ (hPU₀ hxP)) hdet
 
 private lemma isChain_superset_map_preimage {X Y : Type*} (f : X → Y) {Us : List (Set Y)}
     (hchain : List.IsChain (· ⊇ ·) Us) : List.IsChain (· ⊇ ·) (Us.map (fun U ↦ f ⁻¹' U)) :=
@@ -315,7 +351,9 @@ private lemma isDetermined_hausdorffDiff_of_length [TopologicalSpace A] [Discret
   | zero =>
     intro Us hlen _ _; obtain rfl := List.length_eq_zero_iff.mp hlen
     simp only [hausdorffDiff_nil, compl_empty]
-    exact ⟨isOpen_empty.isDetermined, isOpen_univ.isDetermined⟩
+    have huniv : wordCylinder ([] : List A) = univ := by ext; simp
+    have hu : IsOpen (univ : Set (ℕ → A)) := huniv ▸ isOpen_wordCylinder ([] : List A)
+    exact ⟨isOpen_empty.isDetermined, hu.isDetermined⟩
   | succ m ih =>
     have hpos {U₀ : Set (ℕ → A)} {Vs : List (Set (ℕ → A))}
         (hVlen : Vs.length = m) (hchain : List.IsChain (· ⊇ ·) (U₀ :: Vs))
@@ -508,7 +546,7 @@ private lemma exists_hausdorffDiff_of_profile {k : ℕ} (G : Fin k → Set X)
   | zero =>
     intro W S _ hSW _ hcard
     have hW_empty : W = ∅ := by
-      by_contra hne; rcases nonempty_iff_ne_empty.mpr hne with ⟨z, hzW⟩
+      by_contra hne; rcases ne_empty_iff_nonempty.mp hne with ⟨z, hzW⟩
       exact not_lt_of_ge hcard ((ncard_pos (toFinite _)).mpr ⟨prof z, z, hzW, rfl⟩)
     obtain rfl : S = ∅ := subset_empty_iff.mp (hW_empty ▸ hSW)
     exact ⟨[], List.isChain_singleton W, fun _ h ↦ False.elim (List.not_mem_nil h), rfl⟩
@@ -517,7 +555,7 @@ private lemma exists_hausdorffDiff_of_profile {k : ℕ} (G : Fin k → Set X)
     by_cases hS_empty : S = ∅
     · subst hS_empty
       exact ⟨[], List.isChain_singleton W, fun _ h ↦ False.elim (List.not_mem_nil h), rfl⟩
-    · rcases nonempty_iff_ne_empty.mpr hS_empty with ⟨x₀, hx₀S⟩
+    · rcases ne_empty_iff_nonempty.mp hS_empty with ⟨x₀, hx₀S⟩
       let U₀ := coneUnion S; let S' := U₀ \ S; let U₁ := coneUnion S'
       have hU₀W : U₀ ⊆ W := iUnion₂_subset fun x hxS y hy ↦
         hW_up x (hSW hxS) y fun i hxi ↦ hmem_cone.mp hy hxi
@@ -590,6 +628,166 @@ theorem IsOpenBooleanComb.isDetermined {A : Type*} [TopologicalSpace A] [Discret
   hEq ▸ isDetermined_hausdorffDiff hchain hopen
 
 end OpenBooleanAlgebra
+
+section PrunedTreeExtension
+
+/-- Restrict a determined full-space payoff `X : Set (ℕ → A)`—where Player I wins whenever a play
+first exits a nonempty pruned tree `T` on a Player II turn and Player II wins whenever a play first
+exits `T` on a Player I turn—to a `T`-preserving strategy winning (or avoiding) `X` on
+`Tree.body T`. -/
+theorem exists_tree_preserving_strategy_of_isDetermined_extension {A : Type*}
+    {T : tree A} (hpruned : Tree.IsPruned T) (hne : [] ∈ T)
+    {X : Set (ℕ → A)}
+    (hE₂ : ∀ x : ℕ → A, ∀ r : ℕ,
+      seqPrefix x (2 * r + 1) ∈ T → seqPrefix x (2 * r + 2) ∉ T → x ∈ X)
+    (hE₁ : ∀ x : ℕ → A, ∀ r : ℕ,
+      seqPrefix x (2 * r) ∈ T → seqPrefix x (2 * r + 1) ∉ T → x ∉ X)
+    (hdet : IsDetermined X) :
+    (∃ σ : PlayerOneStrategy A,
+      (∀ u : EvenHistory A, u.val ∈ T → u.val ++ [σ u] ∈ T) ∧
+      ∀ x ∈ PaperLib.SetTheory.Descriptive.body T, FollowsOne σ x → x ∈ X) ∨
+    (∃ τ : PlayerTwoStrategy A,
+      (∀ u : OddHistory A, u.val ∈ T → u.val ++ [τ u] ∈ T) ∧
+      ∀ x ∈ PaperLib.SetTheory.Descriptive.body T, FollowsTwo τ x → x ∉ X) := by
+  classical
+  obtain ⟨a₀, _⟩ := hpruned hne
+  rcases hdet with ⟨σ₀, hσ₀⟩ | ⟨τ₀, hτ₀⟩
+  · let ConsOne : List A → Prop := fun u ↦
+      ∀ j : ℕ, (hj : 2 * j < u.length) →
+        u[2 * j] = σ₀ ⟨u.take (2 * j), ⟨j, by rw [List.length_take, Nat.min_eq_left hj.le]; omega⟩⟩
+    have hstep (u : EvenHistory A) (huT : u.val ∈ T) (hu : ConsOne u.val) :
+        u.val ++ [σ₀ u] ∈ T := by
+      rcases u.property with ⟨r, hr⟩
+      have hlen_u : u.val.length = 2 * r := by omega
+      by_contra hnot
+      let b : ℕ → A := fun j ↦ if hj : 2 * j + 1 < u.val.length then u.val[2 * j + 1] else a₀
+      let x : ℕ → A := playAgainstOne σ₀ b
+      have hx_pref (n : ℕ) (hn : n ≤ u.val.length) : seqPrefix x n = u.val.take n := by
+        induction n with
+        | zero => simp
+        | succ n ih =>
+          have ih' := ih (Nat.le_of_succ_le hn)
+          rw [seqPrefix_succ, ih', List.take_succ_eq_append_getElem (by omega)]
+          congr 1
+          rcases Nat.even_or_odd' n with ⟨j, rfl | rfl⟩
+          · have h2j : 2 * j < u.val.length := by omega
+            simp only [List.cons.injEq, and_true, x, playAgainstOne_two_mul]
+            rw [hu j h2j]
+            exact congrArg σ₀ (Subtype.ext ih')
+          · simp [x, b, show 2 * j + 1 < u.val.length by omega]
+      have hx2r : seqPrefix x (2 * r) = u.val := by
+        have h := hx_pref u.val.length le_rfl
+        rwa [List.take_length, hlen_u] at h
+      have hx_out : seqPrefix x (2 * r + 1) ∉ T := by
+        rw [seqPrefix_succ, hx2r]
+        have hxmove : x (2 * r) = σ₀ u := by
+          simp only [x, playAgainstOne_two_mul]
+          exact congrArg σ₀ (Subtype.ext hx2r)
+        simpa [hxmove] using hnot
+      exact hE₁ x r (hx2r ▸ huT) hx_out (hσ₀ (followsOne_playAgainstOne σ₀ b))
+    let σ : PlayerOneStrategy A := fun u ↦
+      if hu : u.val ∈ T then
+        if _ : ConsOne u.val then σ₀ u else (hpruned hu).choose
+      else σ₀ u
+    refine Or.inl ⟨σ, fun u hu ↦ ?_, fun x hxT hx ↦ hσ₀ fun k ↦ ?_⟩
+    · dsimp only [σ]
+      rw [dite_eq_left hu]
+      split_ifs with hcons
+      · exact hstep u hu hcons
+      · exact (hpruned hu).choose_spec
+    · have hcons : ∀ n : ℕ, ConsOne (seqPrefix x n) := by
+        intro n
+        induction n with
+        | zero => intro j hj; simp at hj
+        | succ n ih =>
+          intro j hj
+          rw [length_seqPrefix] at hj
+          rcases lt_or_eq_of_le (show 2 * j ≤ n by omega) with hlt | heq
+          · have ih' := ih j (by simpa using hlt)
+            rw [getElem_seqPrefix] at ih' ⊢
+            rw [ih']
+            exact congrArg σ₀ (Subtype.ext (by
+              simp [take_seqPrefix, show 2 * j ≤ n + 1 by omega, show 2 * j ≤ n by omega]))
+          · rw [getElem_seqPrefix]
+            have hstep' := hx j
+            have ih' : ConsOne (seqPrefix x (2 * j)) := heq ▸ ih
+            dsimp only [σ] at hstep'
+            rw [dite_eq_left (hxT (2 * j)), dite_eq_left ih'] at hstep'
+            rw [hstep']
+            exact congrArg σ₀ (Subtype.ext (by
+              simp [take_seqPrefix, show 2 * j ≤ n + 1 by omega]))
+      have h2k := hx k
+      dsimp only [σ] at h2k
+      rwa [dite_eq_left (hxT (2 * k)), dite_eq_left (hcons (2 * k))] at h2k
+  · let ConsTwo : List A → Prop := fun u ↦
+      ∀ j : ℕ, (hj : 2 * j + 1 < u.length) →
+        u[2 * j + 1] = τ₀ ⟨u.take (2 * j + 1), ⟨j, by rw [List.length_take, Nat.min_eq_left hj.le]⟩⟩
+    have hstep (u : OddHistory A) (huT : u.val ∈ T) (hu : ConsTwo u.val) :
+        u.val ++ [τ₀ u] ∈ T := by
+      rcases u.property with ⟨r, hr⟩
+      by_contra hnot
+      let a : ℕ → A := fun j ↦ if hj : 2 * j < u.val.length then u.val[2 * j] else a₀
+      let x : ℕ → A := playAgainstTwo τ₀ a
+      have hx_pref (n : ℕ) (hn : n ≤ u.val.length) : seqPrefix x n = u.val.take n := by
+        induction n with
+        | zero => simp
+        | succ n ih =>
+          have ih' := ih (Nat.le_of_succ_le hn)
+          rw [seqPrefix_succ, ih', List.take_succ_eq_append_getElem (by omega)]
+          congr 1
+          rcases Nat.even_or_odd' n with ⟨j, rfl | rfl⟩
+          · simp [x, a, show 2 * j < u.val.length by omega]
+          · have h2j1 : 2 * j + 1 < u.val.length := by omega
+            simp only [List.cons.injEq, and_true, x, playAgainstTwo_two_mul_add_one]
+            rw [hu j h2j1]
+            exact congrArg τ₀ (Subtype.ext ih')
+      have hx2r1 : seqPrefix x (2 * r + 1) = u.val := by
+        have h := hx_pref u.val.length le_rfl
+        rwa [List.take_length, hr] at h
+      have hx_out : seqPrefix x (2 * r + 2) ∉ T := by
+        rw [show 2 * r + 2 = (2 * r + 1) + 1 by omega, seqPrefix_succ, hx2r1]
+        have hxmove : x (2 * r + 1) = τ₀ u := by
+          simp only [x, playAgainstTwo_two_mul_add_one]
+          exact congrArg τ₀ (Subtype.ext hx2r1)
+        simpa [hxmove] using hnot
+      exact hτ₀ (followsTwo_playAgainstTwo τ₀ a) (hE₂ x r (hx2r1 ▸ huT) hx_out)
+    let τ : PlayerTwoStrategy A := fun u ↦
+      if hu : u.val ∈ T then
+        if _ : ConsTwo u.val then τ₀ u else (hpruned hu).choose
+      else τ₀ u
+    refine Or.inr ⟨τ, fun u hu ↦ ?_, fun x hxT hx hxX ↦ hτ₀ (fun k ↦ ?_) hxX⟩
+    · dsimp only [τ]
+      rw [dite_eq_left hu]
+      split_ifs with hcons
+      · exact hstep u hu hcons
+      · exact (hpruned hu).choose_spec
+    · have hcons : ∀ n : ℕ, ConsTwo (seqPrefix x n) := by
+        intro n
+        induction n with
+        | zero => intro j hj; simp at hj
+        | succ n ih =>
+          intro j hj
+          rw [length_seqPrefix] at hj
+          rcases lt_or_eq_of_le (show 2 * j + 1 ≤ n by omega) with hlt | heq
+          · have ih' := ih j (by simpa using hlt)
+            rw [getElem_seqPrefix] at ih' ⊢
+            rw [ih']
+            exact congrArg τ₀ (Subtype.ext (by
+              simp [take_seqPrefix, show 2 * j + 1 ≤ n + 1 by omega,
+                show 2 * j + 1 ≤ n by omega]))
+          · rw [getElem_seqPrefix]
+            have hstep' := hx j
+            have ih' : ConsTwo (seqPrefix x (2 * j + 1)) := heq ▸ ih
+            dsimp only [τ] at hstep'
+            rw [dite_eq_left (hxT (2 * j + 1)), dite_eq_left ih'] at hstep'
+            rw [hstep']
+            exact congrArg τ₀ (Subtype.ext (by
+              simp [take_seqPrefix, show 2 * j + 1 ≤ n + 1 by omega]))
+      have h2k1 := hx k
+      dsimp only [τ] at h2k1
+      rwa [dite_eq_left (hxT (2 * k + 1)), dite_eq_left (hcons (2 * k + 1))] at h2k1
+
+end PrunedTreeExtension
 
 end HausdorffAndOpenBoolean
 

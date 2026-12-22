@@ -9,6 +9,7 @@ public import PaperLib.Analysis.CoronaCauchyBeltrami.CoronaAlgebra.Basic
 public import PaperLib.Analysis.Prestarlike.Basic
 
 import PaperLib.Analysis.Complex.BoundarySchwarz.Interior
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.Conformal.Moebius
@@ -80,6 +81,11 @@ required across Bohr-radius and Bohr–Rogosinski theory:
   `Complex.norm_taylorCoeffZero_blaschkeInvol_comp_pow_eq`,
   `Complex.norm_deriv_blaschkeInvol_eq_schwarzPick`,
   `Complex.tendsto_ruscheweyh_ratio_blaschkeInvol_one`.
+
+## References
+
+* Raju Biswas, Rajib Mandal, *The Bohr's Phenomenon for the class of K-quasiconformal harmonic
+  mappings*, arXiv:2411.03352 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -388,7 +394,7 @@ section WienerInequality
 private lemma rootOfUnity_pow_eq_one_iff {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
     Complex.exp (((2 * Real.pi / n : ℝ) : ℂ) * Complex.I) ^ m = 1 ↔ n ∣ m := by
   have hn_ne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hn)
-  rw [← Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   constructor
   · intro hexp
     obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp hexp

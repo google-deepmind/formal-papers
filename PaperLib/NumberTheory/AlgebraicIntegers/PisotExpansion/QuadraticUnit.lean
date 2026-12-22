@@ -40,6 +40,11 @@ This module specializes the greedy base-`β` expansion framework from
 * `PisotExpansion.ceil_twoAddSqrtThree`, `PisotExpansion.floor_twoAddSqrtThree`,
   `PisotExpansion.greedyDigits_twoAddSqrtThree_one_div_seven`,
   `PisotExpansion.not_one_lt_of_sq_eq_two_mul_sub_one`: concrete witnesses and sharpness.
+
+## References
+
+* Elizabeth Athaide, Emma Cardwell, Christina Thompson, *Class Number Formulas for Certain
+  Biquadratic Fields*, arXiv:2309.04066 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

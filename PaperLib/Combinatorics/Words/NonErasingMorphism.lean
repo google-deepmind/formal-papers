@@ -39,6 +39,11 @@ morphic witnesses:
 4. **Canonical witnesses (`InfiniteWord`)**: `fibonacciWord_isPureMorphic`,
    `fibonacciWord_isNonErasingPureMorphic`, `zeroOneOmega_isPureMorphic`, and
    `zeroOneOmega_isNonErasingPureMorphic`.
+
+## References
+
+* Shuo Li, *Letter frequency vs factor frequency in pure morphic words*, arXiv:2405.18696 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,7 +82,7 @@ section Morphisms
 variable {A B C : Type*}
 
 /-- The `k`-fold iterate of a free monoid endomorphism, bundled as a monoid homomorphism. -/
-def iterHom (φ : FreeMonoid A →* FreeMonoid A) : ℕ → (FreeMonoid A →* FreeMonoid A)
+@[expose] def iterHom (φ : FreeMonoid A →* FreeMonoid A) : ℕ → (FreeMonoid A →* FreeMonoid A)
   | 0 => MonoidHom.id (FreeMonoid A)
   | k + 1 => φ.comp (iterHom φ k)
 
@@ -136,12 +141,12 @@ theorem mem_toList_iterate_add (φ : FreeMonoid A →* FreeMonoid A) (m n : ℕ)
   simp only [iterHom_apply]
 
 /-- A free monoid morphism `φ` is non-erasing if `φ (of a) ≠ 1` for every letter `a`. -/
-def IsNonErasing (φ : FreeMonoid A →* FreeMonoid B) : Prop := ∀ a : A, φ (of a) ≠ 1
+@[expose] def IsNonErasing (φ : FreeMonoid A →* FreeMonoid B) : Prop := ∀ a : A, φ (of a) ≠ 1
 
 theorem isNonErasing_def (φ : FreeMonoid A →* FreeMonoid B) :
     IsNonErasing φ = ∀ a : A, φ (of a) ≠ 1 := (rfl)
 
-@[simp, grind =] theorem isNonErasing_iff {φ : FreeMonoid A →* FreeMonoid B} :
+@[grind =] theorem isNonErasing_iff {φ : FreeMonoid A →* FreeMonoid B} :
     IsNonErasing φ ↔ ∀ a : A, φ (of a) ≠ 1 := Iff.rfl
 
 /-- `φ` is non-erasing iff every letter image has a nonempty underlying list. -/
@@ -193,13 +198,13 @@ theorem IsNonErasing.iterate_length_mono {φ : FreeMonoid A →* FreeMonoid A}
     rw [Function.iterate_succ_apply', ← ofList_toList (φ^[k] x)]; exact hφ.length_le _
 
 /-- `φ` is `k`-uniform if `0 < k` and every letter image has length `k`. -/
-def IsUniformOf (φ : FreeMonoid A →* FreeMonoid B) (k : ℕ) : Prop :=
+@[expose] def IsUniformOf (φ : FreeMonoid A →* FreeMonoid B) (k : ℕ) : Prop :=
   0 < k ∧ ∀ a : A, (φ (of a)).toList.length = k
 
 theorem isUniformOf_def (φ : FreeMonoid A →* FreeMonoid B) (k : ℕ) :
     IsUniformOf φ k = (0 < k ∧ ∀ a : A, (φ (of a)).toList.length = k) := (rfl)
 
-@[simp, grind =] theorem isUniformOf_iff {φ : FreeMonoid A →* FreeMonoid B} {k : ℕ} :
+@[grind =] theorem isUniformOf_iff {φ : FreeMonoid A →* FreeMonoid B} {k : ℕ} :
     IsUniformOf φ k ↔ 0 < k ∧ ∀ a : A, (φ (of a)).toList.length = k := Iff.rfl
 
 /-- Every `k`-uniform morphism is non-erasing. -/
@@ -208,12 +213,12 @@ theorem IsUniformOf.isNonErasing {φ : FreeMonoid A →* FreeMonoid B} {k : ℕ}
   isNonErasing_iff_length_pos.mpr fun a ↦ by rw [h.2 a]; exact h.1
 
 /-- `φ` is uniform if it is `k`-uniform for some positive integer `k`. -/
-def IsUniform (φ : FreeMonoid A →* FreeMonoid B) : Prop := ∃ k : ℕ, IsUniformOf φ k
+@[expose] def IsUniform (φ : FreeMonoid A →* FreeMonoid B) : Prop := ∃ k : ℕ, IsUniformOf φ k
 
 theorem isUniform_def (φ : FreeMonoid A →* FreeMonoid B) :
     IsUniform φ = ∃ k : ℕ, IsUniformOf φ k := (rfl)
 
-@[simp, grind =] theorem isUniform_iff {φ : FreeMonoid A →* FreeMonoid B} :
+@[grind =] theorem isUniform_iff {φ : FreeMonoid A →* FreeMonoid B} :
     IsUniform φ ↔ ∃ k : ℕ, IsUniformOf φ k := Iff.rfl
 
 /-- Every uniform morphism is non-erasing. -/
@@ -221,12 +226,13 @@ theorem IsUniform.isNonErasing {φ : FreeMonoid A →* FreeMonoid B} (h : IsUnif
     IsNonErasing φ := let ⟨_, hk⟩ := h; hk.isNonErasing
 
 /-- `φ` is a coding if it is `1`-uniform. -/
-def IsCoding (φ : FreeMonoid A →* FreeMonoid B) : Prop := IsUniformOf φ 1
+@[expose] def IsCoding (φ : FreeMonoid A →* FreeMonoid B) : Prop := IsUniformOf φ 1
 
 theorem isCoding_def (φ : FreeMonoid A →* FreeMonoid B) : IsCoding φ = IsUniformOf φ 1 := (rfl)
 
-@[simp, grind =] theorem isCoding_iff {φ : FreeMonoid A →* FreeMonoid B} :
-    IsCoding φ ↔ ∀ a : A, (φ (of a)).toList.length = 1 := by simp [IsCoding]
+@[grind =] theorem isCoding_iff {φ : FreeMonoid A →* FreeMonoid B} :
+    IsCoding φ ↔ ∀ a : A, (φ (of a)).toList.length = 1 := by
+  rw [isCoding_def, isUniformOf_iff]; simp
 
 /-- Every coding is non-erasing. -/
 theorem IsCoding.isNonErasing {φ : FreeMonoid A →* FreeMonoid B} (h : IsCoding φ) :
@@ -243,18 +249,18 @@ theorem isCoding_iff_exists_map {φ : FreeMonoid A →* FreeMonoid B} :
 
 /-- An endomorphism `φ` is primitive if some positive iterate `φ^[n] (of b)` contains every
 letter `a`. -/
-def IsPrimitive (φ : FreeMonoid A →* FreeMonoid A) : Prop :=
+@[expose] def IsPrimitive (φ : FreeMonoid A →* FreeMonoid A) : Prop :=
   ∃ n : ℕ, 0 < n ∧ ∀ a b : A, a ∈ (φ^[n] (of b)).toList
 
 theorem isPrimitive_def (φ : FreeMonoid A →* FreeMonoid A) :
     IsPrimitive φ = ∃ n : ℕ, 0 < n ∧ ∀ a b : A, a ∈ (φ^[n] (of b)).toList := (rfl)
 
-@[simp, grind =] theorem isPrimitive_iff {φ : FreeMonoid A →* FreeMonoid A} :
+@[grind =] theorem isPrimitive_iff {φ : FreeMonoid A →* FreeMonoid A} :
     IsPrimitive φ ↔ ∃ n : ℕ, 0 < n ∧ ∀ a b : A, a ∈ (φ^[n] (of b)).toList := Iff.rfl
 
 /-- View an endomorphism `φ : FreeMonoid A →* FreeMonoid A` as a `WordMorphism A`. -/
-def toWordMorphism (φ : FreeMonoid A →* FreeMonoid A) : WordMorphism A :=
-  ⟨fun a ↦ (φ (of a)).toList⟩
+@[expose] def toWordMorphism (φ : FreeMonoid A →* FreeMonoid A) : WordMorphism A :=
+  WordMorphism.ofEnd φ
 
 theorem toWordMorphism_def (φ : FreeMonoid A →* FreeMonoid A) :
     toWordMorphism φ = ⟨fun a ↦ (φ (of a)).toList⟩ := (rfl)
@@ -263,21 +269,20 @@ theorem toWordMorphism_def (φ : FreeMonoid A →* FreeMonoid A) :
     (toWordMorphism φ).mapLetter a = (φ (of a)).toList := (rfl)
 
 @[simp, grind =] theorem expand_toWordMorphism (φ : FreeMonoid A →* FreeMonoid A) (u : List A) :
-    (toWordMorphism φ).expand u = (φ (ofList u)).toList := by
-  rw [WordMorphism.expand_def, toList_map_ofList]; rfl
+    (toWordMorphism φ).expand u = (φ (ofList u)).toList :=
+  WordMorphism.expand_ofEnd φ u
 
 @[simp, grind =] theorem iterWord_toWordMorphism (φ : FreeMonoid A →* FreeMonoid A)
     (a : A) (k : ℕ) :
     (toWordMorphism φ).iterWord a k = (φ^[k] (of a)).toList := by
-  induction k with
-  | zero => simp [WordMorphism.iterWord_zero]
-  | succ k ih =>
-    rw [WordMorphism.iterWord_succ, ih, expand_toWordMorphism, ofList_toList,
-      Function.iterate_succ_apply']
+  let φ' : Monoid.End (FreeMonoid A) := φ
+  rw [show toWordMorphism φ = WordMorphism.ofEnd φ' from rfl, WordMorphism.iterWord_ofEnd,
+    ← coe_iterHom_eq_coe_pow φ' k]
+  exact congrArg FreeMonoid.toList (iterHom_apply φ k (of a))
 
 /-- Lift a `WordMorphism A` to a free monoid endomorphism `FreeMonoid A →* FreeMonoid A`. -/
-def ofWordMorphism (ψ : WordMorphism A) : FreeMonoid A →* FreeMonoid A :=
-  FreeMonoid.lift fun a ↦ ofList (ψ.mapLetter a)
+@[expose] def ofWordMorphism (ψ : WordMorphism A) : FreeMonoid A →* FreeMonoid A :=
+  ψ.toEnd
 
 theorem ofWordMorphism_def (ψ : WordMorphism A) :
     ofWordMorphism ψ = FreeMonoid.lift fun a ↦ ofList (ψ.mapLetter a) := (rfl)
@@ -286,47 +291,20 @@ theorem ofWordMorphism_def (ψ : WordMorphism A) :
     ofWordMorphism ψ (of a) = ofList (ψ.mapLetter a) := (rfl)
 
 @[simp, grind =] theorem toList_ofWordMorphism_ofList (ψ : WordMorphism A) (u : List A) :
-    (ofWordMorphism ψ (ofList u)).toList = ψ.expand u := by
-  rw [toList_map_ofList, WordMorphism.expand_def]; simp
+    (ofWordMorphism ψ (ofList u)).toList = ψ.expand u :=
+  WordMorphism.toList_toEnd_ofList ψ u
 
 @[simp, grind =] theorem toList_iterate_ofWordMorphism (ψ : WordMorphism A) (a : A) (k : ℕ) :
     ((ofWordMorphism ψ)^[k] (of a)).toList = ψ.iterWord a k := by
-  induction k with
-  | zero => simp [WordMorphism.iterWord_zero]
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', ← ofList_toList ((ofWordMorphism ψ)^[k] (of a)), ih,
-      toList_ofWordMorphism_ofList, WordMorphism.iterWord_succ]
+  rw [← iterWord_toWordMorphism, toWordMorphism, ofWordMorphism, WordMorphism.ofEnd_toEnd]
 
 @[simp, grind =] theorem toWordMorphism_ofWordMorphism (ψ : WordMorphism A) :
-    toWordMorphism (ofWordMorphism ψ) = ψ := by
-  cases ψ; simp [toWordMorphism_def]
+    toWordMorphism (ofWordMorphism ψ) = ψ :=
+  WordMorphism.ofEnd_toEnd ψ
 
 @[simp, grind =] theorem ofWordMorphism_toWordMorphism (φ : FreeMonoid A →* FreeMonoid A) :
     ofWordMorphism (toWordMorphism φ) = φ :=
-  FreeMonoid.hom_eq fun a ↦ by simp
-
-private lemma end_pow_apply_eq_fun_iterate (φ : Monoid.End (FreeMonoid A)) (k : ℕ)
-    (x : FreeMonoid A) :
-    (φ ^ k) x = (@DFunLike.coe (FreeMonoid A →* FreeMonoid A) _ _ _ φ)^[k] x := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [pow_succ', Monoid.End.coe_mul, Function.comp_apply, ih, Function.iterate_succ_apply']
-    rfl
-
-private lemma end_pow_toList_eq_iterWord (φ : Monoid.End (FreeMonoid A)) (a : A) (k : ℕ) :
-    ((φ ^ k) (of a)).toList = (toWordMorphism φ).iterWord a k := by
-  have hexp : ∀ u : List A, (φ (ofList u)).toList = (toWordMorphism φ).expand u := fun u ↦ by
-    induction u with
-    | nil => simp [WordMorphism.expand_def]
-    | cons c u ihu =>
-      rw [ofList_cons, map_mul, toList_mul, WordMorphism.expand_def, List.flatMap_cons, ihu]
-      rfl
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [pow_succ', Monoid.End.coe_mul, Function.comp_apply, WordMorphism.iterWord_succ, ← ih,
-      ← hexp, ofList_toList]
+  WordMorphism.toEnd_ofEnd φ
 
 /-- A non-erasing endomorphism `φ` with `φ (of b) = of b * ofList v` (`v ≠ []`) is prolongable
 at `b` in the sense of `FreeMonoid.IsProlongableAt`. -/
@@ -344,38 +322,29 @@ theorem isProlongableAt_iff_nonErasing {φ : Monoid.End (FreeMonoid A)}
     (hφ : IsNonErasing φ) {b : A} :
     IsProlongableAt φ b ↔ ∃ v : List A, v ≠ [] ∧ φ (of b) = of b * ofList v := by
   refine ⟨fun h ↦ ?_, fun ⟨v, hv, hb⟩ ↦ isProlongableAt_of_nonErasing hφ hv hb⟩
-  obtain ⟨v, hv_eq⟩ := h.1
+  obtain ⟨v, hv_eq⟩ := (isProlongableAt_iff.mp h).1
   refine ⟨v, fun hnil ↦ ?_, FreeMonoid.ext (by simp [← hv_eq])⟩
   have h1 : φ (of b) = of b := FreeMonoid.ext (by simp [← hv_eq, hnil])
   have hpow : ∀ n : ℕ, (φ ^ n) (of b) = of b := fun n ↦ by
     induction n with
     | zero => rfl
     | succ n ih => rw [pow_succ', Monoid.End.coe_mul, Function.comp_apply, ih, h1]
-  obtain ⟨n, hn⟩ := h.2 2
-  rw [hpow n, toList_of, List.length_singleton] at hn
+  obtain ⟨n, hn⟩ := h.2 1
+  rw [WordMorphism.iterWord_ofEnd, hpow n, toList_of, List.length_singleton] at hn
   omega
 
 /-- Prolongability `FreeMonoid.IsProlongableAt φ b` coincides with `WordMorphism.IsProlongable`
 on `FreeMonoid.toWordMorphism φ`. -/
 theorem isProlongableAt_iff_wordMorphism {φ : Monoid.End (FreeMonoid A)} {b : A} :
-    IsProlongableAt φ b ↔ (toWordMorphism φ).IsProlongable b := by
-  have hmap : (toWordMorphism (φ : FreeMonoid A →* FreeMonoid A)).mapLetter b = (φ (of b)).toList :=
-    rfl
-  rw [isProlongableAt_iff, WordMorphism.isProlongable_iff, hmap]
-  refine and_congr Iff.rfl ⟨fun h n ↦ ?_, fun h N ↦ ?_⟩
-  · obtain ⟨k, hk⟩ := h (n + 1)
-    rw [end_pow_toList_eq_iterWord] at hk
-    exact ⟨k, Nat.lt_of_succ_le hk⟩
-  · obtain ⟨k, hk⟩ := h N
-    rw [← end_pow_toList_eq_iterWord] at hk
-    exact ⟨k, hk.le⟩
+    IsProlongableAt φ b ↔ (toWordMorphism φ).IsProlongable b :=
+  Iff.rfl
 
 /-- Prolongability `WordMorphism.IsProlongable ψ b` coincides with
 `FreeMonoid.IsProlongableAt (ofWordMorphism ψ) b`. -/
 theorem isProlongableAt_ofWordMorphism_iff {ψ : WordMorphism A} {b : A} :
-    IsProlongableAt (ofWordMorphism ψ) b ↔ ψ.IsProlongable b := by
-  simpa only [toWordMorphism_ofWordMorphism] using
-    isProlongableAt_iff_wordMorphism (φ := (ofWordMorphism ψ : Monoid.End (FreeMonoid A))) (b := b)
+    IsProlongableAt (ofWordMorphism ψ) b ↔ ψ.IsProlongable b :=
+  (isProlongableAt_iff_wordMorphism (φ := (ofWordMorphism ψ : Monoid.End (FreeMonoid A)))).trans
+    (by simp only [toWordMorphism_ofWordMorphism])
 
 end Morphisms
 
@@ -386,7 +355,7 @@ section BoundedUnbounded
 variable {A : Type*}
 
 /-- A letter `a` is bounded under `φ` if `(φ^[k] (of a)).toList.length` is bounded above. -/
-def IsBoundedLetter (φ : FreeMonoid A →* FreeMonoid A) (a : A) : Prop :=
+@[expose] def IsBoundedLetter (φ : FreeMonoid A →* FreeMonoid A) (a : A) : Prop :=
   BddAbove (Set.range fun k : ℕ ↦ (φ^[k] (of a)).toList.length)
 
 theorem isBoundedLetter_def (φ : FreeMonoid A →* FreeMonoid A) (a : A) :
@@ -401,17 +370,18 @@ theorem isBoundedLetter_iff_exists_pos {φ : FreeMonoid A →* FreeMonoid A} {a 
   | zero => simp
   | succ k => exact (hC (k + 1) (Nat.succ_pos k)).trans (le_max_left _ _)
 
-@[simp, grind =] theorem isBoundedLetter_iff {φ : FreeMonoid A →* FreeMonoid A} {a : A} :
+@[grind =] theorem isBoundedLetter_iff {φ : FreeMonoid A →* FreeMonoid A} {a : A} :
     IsBoundedLetter φ a ↔ ∃ C : ℕ, ∀ k : ℕ, (φ^[k] (of a)).toList.length ≤ C :=
   ⟨fun ⟨C, hC⟩ ↦ ⟨C, fun k ↦ hC ⟨k, rfl⟩⟩, fun ⟨C, hC⟩ ↦ ⟨C, by rintro _ ⟨k, rfl⟩; exact hC k⟩⟩
 
 /-- A letter `a` is unbounded under `φ` if it is not bounded under `φ`. -/
-def IsUnboundedLetter (φ : FreeMonoid A →* FreeMonoid A) (a : A) : Prop := ¬ IsBoundedLetter φ a
+@[expose] def IsUnboundedLetter (φ : FreeMonoid A →* FreeMonoid A) (a : A) : Prop :=
+  ¬ IsBoundedLetter φ a
 
 theorem isUnboundedLetter_def (φ : FreeMonoid A →* FreeMonoid A) (a : A) :
     IsUnboundedLetter φ a = ¬ IsBoundedLetter φ a := (rfl)
 
-@[simp, grind =] theorem isUnboundedLetter_iff {φ : FreeMonoid A →* FreeMonoid A} {a : A} :
+@[grind =] theorem isUnboundedLetter_iff {φ : FreeMonoid A →* FreeMonoid A} {a : A} :
     IsUnboundedLetter φ a ↔ ∀ C : ℕ, ∃ k : ℕ, C < (φ^[k] (of a)).toList.length := by
   rw [IsUnboundedLetter, isBoundedLetter_iff]; push Not; rfl
 
@@ -455,12 +425,12 @@ theorem eventually_periodic_of_isBoundedLetter [Finite A] (φ : FreeMonoid A →
   classical
   obtain ⟨k₁, hk₁_gt, hk₁⟩ := exists_bounded_length_lt φ
   let W := {u : List A // u.length < k₁}
-  have hinj : Function.Injective (fun (u : W) (i : Fin k₁) ↦ u.1[i.1]?) := fun u v heq ↦ by
+  have hinj : Function.Injective (fun (u : W) (i : Fin k₁) ↦ u.val[i.val]?) := fun u v heq ↦ by
     ext1; refine List.ext_getElem? fun j ↦ ?_
     by_cases hj : j < k₁
     · exact congrFun heq ⟨j, hj⟩
-    · rw [List.getElem?_eq_none (by have := u.2; omega),
-        List.getElem?_eq_none (by have := v.2; omega)]
+    · rw [List.getElem?_eq_none (by have := u.property; omega),
+        List.getElem?_eq_none (by have := v.property; omega)]
   have _ : Finite W := Finite.of_injective _ hinj
   let state : ℕ → (A → W) := fun n a ↦
     if ha : IsBoundedLetter φ a then ⟨(φ^[n] (of a)).toList, hk₁ a ha n⟩
@@ -469,13 +439,13 @@ theorem eventually_periodic_of_isBoundedLetter [Finite A] (φ : FreeMonoid A →
     ext1 a; dsimp only [state] at heq ⊢
     split_ifs with ha
     · have hval : (φ^[m] (of a)).toList = (φ^[n] (of a)).toList := by
-        have h := congrArg (fun f : A → W ↦ (f a).1) heq
+        have h := congrArg (fun f : A → W ↦ (f a).val) heq
         split_ifs at h; exact h
       congr 1; simp only [Function.iterate_succ_apply']
       exact congrArg FreeMonoid.toList (congrArg φ (FreeMonoid.ext hval))
     · rfl
   refine ⟨P, N₀, hP, fun a ha n hn ↦ ?_⟩
-  have hst := congrArg (fun f : A → W ↦ (f a).1) (hper n hn)
+  have hst := congrArg (fun f : A → W ↦ (f a).val) (hper n hn)
   dsimp only [state] at hst; split_ifs at hst; exact FreeMonoid.ext hst
 
 /-- Under a non-erasing morphism, the word length of iterates of any unbounded letter diverges
@@ -507,9 +477,9 @@ theorem exists_iterate_length_ge_of_isUnboundedLetter [Finite A]
 theorem isUnboundedLetter_of_isProlongableAt {φ : Monoid.End (FreeMonoid A)} {b : A}
     (hb : IsProlongableAt φ b) : IsUnboundedLetter φ b :=
   isUnboundedLetter_iff.mpr fun C ↦ by
-    obtain ⟨k, hk⟩ := hb.2 (C + 1)
-    rw [end_pow_apply_eq_fun_iterate] at hk
-    exact ⟨k, Nat.lt_of_succ_le hk⟩
+    obtain ⟨k, hk⟩ := hb.2 C
+    rw [WordMorphism.iterWord_ofEnd, ← coe_iterHom_eq_coe_pow] at hk
+    exact ⟨k, by rwa [iterHom_apply (φ : FreeMonoid A →* FreeMonoid A)] at hk⟩
 
 end BoundedUnbounded
 
@@ -525,7 +495,7 @@ variable {A B C : Type*}
 
 /-- Infinite substitution `φ(w) : ℕ → B` of a right-infinite word `w : ℕ → A` by a non-erasing
 morphism `φ : FreeMonoid A →* FreeMonoid B`. -/
-def subst (φ : FreeMonoid A →* FreeMonoid B) (hφ : FreeMonoid.IsNonErasing φ)
+@[expose] def subst (φ : FreeMonoid A →* FreeMonoid B) (hφ : FreeMonoid.IsNonErasing φ)
     (w : ℕ → A) (i : ℕ) : B :=
   (φ (FreeMonoid.ofList (infSlice w 0 (i + 1)))).toList[i]'(
     (Nat.lt_succ_self i).trans_le
@@ -648,9 +618,7 @@ theorem morphicFixedPoint_eq_wordMorphism_fixedPoint (φ : Monoid.End (FreeMonoi
     FreeMonoid.morphicFixedPoint φ b hb =
       (FreeMonoid.toWordMorphism φ).fixedPoint
         (FreeMonoid.isProlongableAt_iff_wordMorphism.mp hb) :=
-  (WordMorphism.eq_fixedPoint_iff (FreeMonoid.isProlongableAt_iff_wordMorphism.mp hb)).2 fun k ↦ by
-    simpa only [FreeMonoid.end_pow_toList_eq_iterWord] using
-      FreeMonoid.infPrefix_morphicFixedPoint φ b hb k
+  rfl
 
 /-- `WordMorphism.fixedPoint` coincides with `FreeMonoid.morphicFixedPoint` under
 `FreeMonoid.ofWordMorphism`. -/
@@ -660,13 +628,9 @@ theorem wordMorphism_fixedPoint_eq_morphicFixedPoint (ψ : WordMorphism A) (b : 
       FreeMonoid.morphicFixedPoint (FreeMonoid.ofWordMorphism ψ) b
         (FreeMonoid.isProlongableAt_ofWordMorphism_iff.mpr hb) :=
   ((WordMorphism.eq_fixedPoint_iff hb).2 fun k ↦ by
-    let φ : Monoid.End (FreeMonoid A) := FreeMonoid.ofWordMorphism ψ
-    have hb' : FreeMonoid.IsProlongableAt φ b :=
-      FreeMonoid.isProlongableAt_ofWordMorphism_iff.mpr hb
-    have hk := FreeMonoid.infPrefix_morphicFixedPoint φ b hb' k
-    have htw : FreeMonoid.toWordMorphism φ = ψ := FreeMonoid.toWordMorphism_ofWordMorphism ψ
-    rw [FreeMonoid.end_pow_toList_eq_iterWord, htw] at hk
-    exact hk).symm
+    have hk := FreeMonoid.infPrefix_morphicFixedPoint ψ.toEnd b
+      (FreeMonoid.isProlongableAt_ofWordMorphism_iff.mpr hb) k
+    rwa [WordMorphism.toList_toEnd_pow_of] at hk).symm
 
 /-- Fixed-point equation `φ(morphicFixedPoint φ b hb) = morphicFixedPoint φ b hb` for a
 non-erasing prolongable endomorphism. -/
@@ -686,7 +650,7 @@ theorem isUnboundedLetter_of_prolongable {φ : FreeMonoid A →* FreeMonoid A}
 
 /-- `w : ℕ → A` is pure morphic generated by `φ` if `φ` is non-erasing and `w = φ^ω(b)` for
 some prolongable letter `b` with nonempty tail `v`. -/
-def IsPureMorphicWith (w : ℕ → A) (φ : FreeMonoid A →* FreeMonoid A) : Prop :=
+@[expose] def IsPureMorphicWith (w : ℕ → A) (φ : FreeMonoid A →* FreeMonoid A) : Prop :=
   FreeMonoid.IsNonErasing φ ∧ ∃ (b : A) (v : List A), v ≠ [] ∧
     φ (FreeMonoid.of b) = FreeMonoid.of b * FreeMonoid.ofList v ∧
     ∀ n : ℕ, infSlice w 0 (φ^[n] (FreeMonoid.of b)).toList.length = (φ^[n] (FreeMonoid.of b)).toList
@@ -697,7 +661,7 @@ theorem isPureMorphicWith_def (w : ℕ → A) (φ : FreeMonoid A →* FreeMonoid
         infSlice w 0 (φ^[n] (FreeMonoid.of b)).toList.length =
           (φ^[n] (FreeMonoid.of b)).toList) := (rfl)
 
-@[simp, grind =] theorem isPureMorphicWith_iff {w : ℕ → A} {φ : FreeMonoid A →* FreeMonoid A} :
+@[grind =] theorem isPureMorphicWith_iff {w : ℕ → A} {φ : FreeMonoid A →* FreeMonoid A} :
     IsPureMorphicWith w φ ↔ FreeMonoid.IsNonErasing φ ∧ ∃ (b : A) (v : List A), v ≠ [] ∧
       φ (FreeMonoid.of b) = FreeMonoid.of b * FreeMonoid.ofList v ∧ ∀ n : ℕ,
         infSlice w 0 (φ^[n] (FreeMonoid.of b)).toList.length =
@@ -734,8 +698,9 @@ theorem IsPureMorphicWith.eq_morphicFixedPoint {w : ℕ → A} {φ : Monoid.End 
     simpa only [Function.iterate_zero, id_eq, FreeMonoid.toList_of, List.length_singleton,
       infSlice_one, List.cons.injEq, and_true] using h
   ext i
-  obtain ⟨n, hn⟩ := hprol.2 (i + 1)
-  have hlen : i < ((φ ^ n) (FreeMonoid.of (w 0))).toList.length := Nat.lt_of_succ_le hn
+  obtain ⟨n, hn⟩ := hprol.2 i
+  have hlen : i < ((φ ^ n) (FreeMonoid.of (w 0))).toList.length := by
+    rwa [← WordMorphism.iterWord_ofEnd]
   have hp1 : List.infPrefix w ((φ ^ n) (FreeMonoid.of (w 0))).toList.length =
       ((φ ^ n) (FreeMonoid.of (w 0))).toList := by
     rw [← infSlice_zero_eq_infPrefix_aux, h0, Monoid.End.coe_pow]
@@ -762,7 +727,11 @@ theorem isPureMorphicWith_morphicFixedPoint (φ : Monoid.End (FreeMonoid A))
   obtain ⟨v, hv, hbv⟩ := (FreeMonoid.isProlongableAt_iff_nonErasing hφ).mp hb
   refine ⟨hφ, b, v, hv, hbv, fun n ↦ ?_⟩
   have hk := FreeMonoid.infPrefix_morphicFixedPoint φ b hb n
-  rw [FreeMonoid.end_pow_apply_eq_fun_iterate, ← infSlice_zero_eq_infPrefix_aux] at hk
+  have hpow : (φ ^ n) (FreeMonoid.of b) =
+      (φ : FreeMonoid A →* FreeMonoid A)^[n] (FreeMonoid.of b) :=
+    (congrFun (FreeMonoid.coe_iterHom_eq_coe_pow φ n).symm _).trans
+      (FreeMonoid.iterHom_apply (φ : FreeMonoid A →* FreeMonoid A) n _)
+  rw [hpow, ← infSlice_zero_eq_infPrefix_aux] at hk
   exact hk
 
 /-- Every pure morphic word generated by `φ` is a fixed point `subst φ hφ w = w`. -/
@@ -793,14 +762,14 @@ theorem IsPureMorphicWith.isPureMorphic [Finite A] {w : ℕ → A}
 
 /-- An infinite word `w : ℕ → A` is non-erasing pure morphic if `A` is finite and `w` is
 generated by some non-erasing endomorphism on `A`. -/
-def IsNonErasingPureMorphic (w : ℕ → A) : Prop :=
+@[expose] def IsNonErasingPureMorphic (w : ℕ → A) : Prop :=
   Finite A ∧ ∃ φ : FreeMonoid A →* FreeMonoid A, IsPureMorphicWith w φ
 
 theorem isNonErasingPureMorphic_def (w : ℕ → A) :
     IsNonErasingPureMorphic w =
       (Finite A ∧ ∃ φ : FreeMonoid A →* FreeMonoid A, IsPureMorphicWith w φ) := (rfl)
 
-@[simp, grind =] theorem isNonErasingPureMorphic_iff {w : ℕ → A} :
+@[grind =] theorem isNonErasingPureMorphic_iff {w : ℕ → A} :
     IsNonErasingPureMorphic w ↔
       Finite A ∧ ∃ φ : FreeMonoid A →* FreeMonoid A, IsPureMorphicWith w φ :=
   Iff.rfl
@@ -851,7 +820,7 @@ private lemma isPureMorphicWith_map_equiv {B : Type u} {B' : Type v} (e : B ≃ 
 /-- An infinite word `w : ℕ → A` is non-erasing morphic if it is the coding image `ψ ∘ u` of a
 pure morphic word `u : ℕ → B` generated by a non-erasing morphism over a finite alphabet
 `B : Type`. -/
-def IsNonErasingMorphic {A : Type u} (w : ℕ → A) : Prop :=
+@[expose] def IsNonErasingMorphic {A : Type u} (w : ℕ → A) : Prop :=
   ∃ (B : Type) (_ : Finite B) (φ : FreeMonoid B →* FreeMonoid B) (ψ : B → A)
     (u : ℕ → B), IsPureMorphicWith u φ ∧ w = ψ ∘ u
 
@@ -859,7 +828,7 @@ theorem isNonErasingMorphic_def {A : Type u} (w : ℕ → A) :
     IsNonErasingMorphic w = ∃ (B : Type) (_ : Finite B) (φ : FreeMonoid B →* FreeMonoid B)
       (ψ : B → A) (u : ℕ → B), IsPureMorphicWith u φ ∧ w = ψ ∘ u := (rfl)
 
-@[simp, grind =] theorem isNonErasingMorphic_iff {A : Type u} {w : ℕ → A} :
+@[grind =] theorem isNonErasingMorphic_iff {A : Type u} {w : ℕ → A} :
     IsNonErasingMorphic w ↔ ∃ (B : Type) (_ : Finite B) (φ : FreeMonoid B →* FreeMonoid B)
       (ψ : B → A) (u : ℕ → B), IsPureMorphicWith u φ ∧ w = ψ ∘ u := Iff.rfl
 
@@ -890,7 +859,7 @@ theorem IsNonErasingMorphic.isMorphic {A : Type u} {w : ℕ → A}
 
 /-- An infinite word `w : ℕ → A` is primitive morphic if it is non-erasing morphic with a
 primitive generating morphism. -/
-def IsPrimitiveMorphic {A : Type u} (w : ℕ → A) : Prop :=
+@[expose] def IsPrimitiveMorphic {A : Type u} (w : ℕ → A) : Prop :=
   ∃ (B : Type) (_ : Finite B) (φ : FreeMonoid B →* FreeMonoid B) (ψ : B → A)
     (u : ℕ → B), FreeMonoid.IsPrimitive φ ∧ IsPureMorphicWith u φ ∧ w = ψ ∘ u
 
@@ -899,7 +868,7 @@ theorem isPrimitiveMorphic_def {A : Type u} (w : ℕ → A) :
       (ψ : B → A) (u : ℕ → B), FreeMonoid.IsPrimitive φ ∧ IsPureMorphicWith u φ ∧ w = ψ ∘ u :=
   (rfl)
 
-@[simp, grind =] theorem isPrimitiveMorphic_iff {A : Type u} {w : ℕ → A} :
+@[grind =] theorem isPrimitiveMorphic_iff {A : Type u} {w : ℕ → A} :
     IsPrimitiveMorphic w ↔ ∃ (B : Type) (_ : Finite B) (φ : FreeMonoid B →* FreeMonoid B)
       (ψ : B → A) (u : ℕ → B), FreeMonoid.IsPrimitive φ ∧ IsPureMorphicWith u φ ∧ w = ψ ∘ u :=
   Iff.rfl
@@ -939,15 +908,9 @@ theorem isAutomatic_iff_exists_isUniformOf_isPureMorphicWith {A : Type u} {k : �
   rw [TauCeti.isAutomatic_iff_exists_uniformMorphism hk]; constructor
   · rintro ⟨B, _, φᵤ, b₀, ψ, hprol, hw⟩
     let φ : FreeMonoid B →* FreeMonoid B :=
-      FreeMonoid.lift fun b ↦ FreeMonoid.ofList (φᵤ.wordBlock b)
-    have hexp : ∀ l : List B, (φ (FreeMonoid.ofList l)).toList = φᵤ.expandWord l := fun l ↦ by
-      rw [FreeMonoid.toList_map_ofList, φᵤ.expandWord_def]; simp [φ]
+      FreeMonoid.ofWordMorphism (WordMorphism.ofUniformMorphism φᵤ)
     have hiter : ∀ n : ℕ, (φ^[n] (FreeMonoid.of b₀)).toList = φᵤ.iterWord b₀ n := fun n ↦ by
-      induction n with
-      | zero => simp [φᵤ.iterWord_zero]
-      | succ n ih =>
-        rw [Function.iterate_succ_apply', ← FreeMonoid.ofList_toList (φ^[n] _), ih, hexp,
-          φᵤ.iterWord_succ]
+      rw [FreeMonoid.toList_iterate_ofWordMorphism, WordMorphism.iterWord_ofUniformMorphism]
     rcases hwb : φᵤ.wordBlock b₀ with _ | ⟨c, v⟩
     · have hlen := φᵤ.length_wordBlock b₀; rw [hwb, List.length_nil] at hlen; omega
     · have hc : c = b₀ := by
@@ -968,7 +931,7 @@ theorem isAutomatic_iff_exists_isUniformOf_isPureMorphicWith {A : Type u} {k : �
   · rintro ⟨B, _, φ, ψ, u, huni, ⟨hφ, b₀, v, hv, hb₀, hpre⟩, rfl⟩
     let _ : Fintype B := Fintype.ofFinite B
     let φᵤ : TauCeti.UniformMorphism k B :=
-      ⟨fun b d ↦ (φ (FreeMonoid.of b)).toList[d.1]'(by rw [huni.2 b]; exact d.isLt)⟩
+      ⟨fun b d ↦ (φ (FreeMonoid.of b)).toList[d.val]'(by rw [huni.2 b]; exact d.isLt)⟩
     have hprol : φᵤ.IsProlongable b₀ := by
       rw [TauCeti.UniformMorphism.isProlongable_iff]
       simp only [φᵤ, Fin.val_zero, hb₀, FreeMonoid.toList_mul, FreeMonoid.toList_of,
@@ -986,10 +949,10 @@ theorem isAutomatic_iff_exists_isUniformOf_isPureMorphicWith {A : Type u} {k : �
           ← FreeMonoid.ofList_toList (φ^[n] _), hexp]
     refine ⟨B, inferInstance, φᵤ, b₀, ψ, hprol, fun n ↦ ?_⟩
     let φ' : Monoid.End (FreeMonoid B) := φ
-    obtain ⟨m, hm⟩ := (FreeMonoid.isProlongableAt_of_nonErasing (φ := φ') hφ hv hb₀).2 (n + 1)
+    obtain ⟨m, hm⟩ := (FreeMonoid.isProlongableAt_of_nonErasing (φ := φ') hφ hv hb₀).2 n
     have hn_lt : n < (φ^[m] (FreeMonoid.of b₀)).toList.length := by
-      have hlt : n < ((φ' ^ m) (FreeMonoid.of b₀)).toList.length := Nat.lt_of_succ_le hm
-      rwa [FreeMonoid.end_pow_apply_eq_fun_iterate] at hlt
+      rwa [WordMorphism.iterWord_ofEnd, ← FreeMonoid.coe_iterHom_eq_coe_pow,
+        FreeMonoid.iterHom_apply] at hm
     have hn_iter : n < (φᵤ.iterWord b₀ m).length := by rwa [hiter m]
     have hget := congrArg (fun l : List B ↦ l[n]?) (hpre m)
     rw [List.getElem?_eq_getElem (by simpa only [length_infSlice] using hn_lt),

@@ -6,7 +6,12 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -48,6 +53,12 @@ develops deterministic and stochastic Polyak step-size convergence theory on can
   `TauCeti.exists_nontrivial_polyakStep_fejer_failure`,
   `TauCeti.exists_euclidean_fin2_sps_witness`: concrete non-vacuity and sharpness witnesses on
   nontrivial inner product spaces and `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Youngjun Song, Youngsik Hwang, Jonghun Lee, Heechang Lee, Dong-Young Lim, *DGSAM: Domain
+  Generalization via Individual Sharpness-Aware Minimization*, arXiv:2503.23430 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -8,6 +8,8 @@ public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.GroupTheory.QuotientGroup.Finite
+import TauCeti.GroupTheory.GroupAction.Transitive
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Intersection Density of Finite Permutation Groups
@@ -30,7 +32,7 @@ intersection density for finite permutation groups `G : Subgroup (Equiv.Perm V)`
    `PaperLib.Equiv.Perm.maxIntersectionDensity n`.
 3. **Structural bounds, prime-degree rigidity, and block quotients**: subgroup monotonicity
    `intersectionDensity G ≤ intersectionDensity H` (`H ≤ G` transitive), the fixed-point subgroup
-   lower bound, semiregular subgroups `PaperLib.Equiv.Perm.IsSemiregular S` and orbit bound
+   lower bound, semiregular (`IsCancelSMul S V`) subgroups and orbit bound
    `intersectionDensity G ≤ Nat.card V / Nat.card S`, prime-degree rigidity `intersectionDensity G
    = 1` (`I(p) = 1`), and the block-quotient bound `intersectionDensity G ≤ intersectionDensity
    (blockActionSubgroup G B)`.
@@ -54,15 +56,15 @@ intersection density for finite permutation groups `G : Subgroup (Equiv.Perm V)`
   `PaperLib.Equiv.Perm.intersectionDensity_eq_mul_div`,
   `PaperLib.Equiv.Perm.intersectionDensity_eq_one_iff`,
   `PaperLib.Equiv.Perm.intersectionDensity_map_permCongrHom`,
-  `PaperLib.Equiv.Perm.isPretransitive_map_permCongrHom_iff`,
   `PaperLib.Equiv.Perm.transitiveIntersectionDensities`,
   `PaperLib.Equiv.Perm.maxIntersectionDensity`,
   `PaperLib.Equiv.Perm.isGreatest_maxIntersectionDensity`.
 - `PaperLib.Equiv.Perm.div_maxStabilizerCard_le_intersectionDensity`,
-  `PaperLib.Equiv.Perm.isPretransitive_of_le`, `PaperLib.Equiv.Perm.intersectionDensity_le_of_le`,
-  `PaperLib.Equiv.Perm.IsSemiregular`,
-  `PaperLib.Equiv.Perm.ncard_inter_smul_le_one_of_isSemiregular`,
-  `PaperLib.Equiv.Perm.intersectionDensity_le_of_isSemiregular`,
+  `PaperLib.Equiv.Perm.intersectionDensity_le_of_le`,
+  `PaperLib.Equiv.Perm.isCancelSMul_iff_forall_ne_one_mem_derangements`,
+  `PaperLib.Equiv.Perm.ncard_inter_smul_le_one_of_isCancelSMul`,
+  `PaperLib.Equiv.Perm.natCard_mul_orbitRel_quotient_eq_of_isCancelSMul`,
+  `PaperLib.Equiv.Perm.intersectionDensity_le_of_isCancelSMul`,
   `PaperLib.Equiv.Perm.intersectionDensity_eq_one_of_prime_card`,
   `PaperLib.Equiv.Perm.transitiveIntersectionDensities_prime`,
   `PaperLib.Equiv.Perm.maxIntersectionDensity_prime`, `PaperLib.Equiv.Perm.blockActionSubgroup`,
@@ -74,6 +76,12 @@ intersection density for finite permutation groups `G : Subgroup (Equiv.Perm V)`
   `PaperLib.Equiv.Perm.prodPermSubgroup`, `PaperLib.Equiv.Perm.mem_prodPermSubgroup_iff`,
   `PaperLib.Equiv.Perm.intersectionDensity_prodPermSubgroup`,
   `PaperLib.Equiv.Perm.intersectionDensity_blockAction_imprimitiveDegSixSubgroup`.
+
+## References
+
+* Ademir Hujdurović, Klavdija Kutnar, Bojan Kuzma, Dragan Marušič, Štefko Miklavič, et al., *On
+  intersection density of transitive groups of degree a product of two odd primes*,
+  arXiv:2107.09327 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -455,26 +463,6 @@ theorem intersectionDensity_eq_one_iff {V : Type*} [Finite V] [Nonempty V]
   have hpos : (0 : ℚ) < maxStabilizerCard G := by exact_mod_cast maxStabilizerCard_pos G
   rw [intersectionDensity_def, div_eq_one_iff_eq hpos.ne', Nat.cast_inj, maxStabilizerCard_eq_div G]
 
-/-- Conjugating a permutation group along `e : V ≃ W` preserves pretransitivity. -/
-theorem isPretransitive_map_permCongrHom_iff {V W : Type*} (e : V ≃ W)
-    (G : Subgroup (Equiv.Perm V)) :
-    MulAction.IsPretransitive (G.map (e.permCongrHom : Equiv.Perm V →* Equiv.Perm W)) W ↔
-      MulAction.IsPretransitive G V := by
-  constructor
-  · intro _; refine ⟨fun x y ↦ ?_⟩
-    obtain ⟨⟨g', hg'⟩, hxy⟩ := MulAction.exists_smul_eq
-      (G.map (e.permCongrHom : Equiv.Perm V →* Equiv.Perm W)) (e x) (e y)
-    rcases Subgroup.mem_map.mp hg' with ⟨g, hgG, rfl⟩
-    change (e.permCongr g) (e x) = e y at hxy
-    simp only [Equiv.permCongr_apply, Equiv.symm_apply_apply] at hxy
-    exact ⟨⟨g, hgG⟩, e.injective hxy⟩
-  · intro _; refine ⟨fun x y ↦ ?_⟩
-    obtain ⟨⟨g, hgG⟩, hxy⟩ := MulAction.exists_smul_eq G (e.symm x) (e.symm y)
-    refine ⟨⟨e.permCongrHom g, Subgroup.mem_map.mpr ⟨g, hgG, rfl⟩⟩, ?_⟩
-    change (e.permCongr g) x = y
-    have hxy' : g (e.symm x) = e.symm y := hxy
-    simp [Equiv.permCongr_apply, hxy']
-
 private lemma natCard_stabilizer_map_permCongrHom {V W : Type*} (e : V ≃ W)
     (G : Subgroup (Equiv.Perm V)) (v : V) :
     Nat.card (MulAction.stabilizer (G.map (e.permCongrHom : Equiv.Perm V →* Equiv.Perm W)) (e v)) =
@@ -483,7 +471,7 @@ private lemma natCard_stabilizer_map_permCongrHom {V W : Type*} (e : V ≃ W)
   let φ := Subgroup.equivMapOfInjective G (e.permCongrHom : Equiv.Perm V →* Equiv.Perm W)
     e.permCongrHom.injective
   refine Nat.card_congr (φ.toEquiv.subtypeEquiv fun x ↦ ?_)
-  change x.1 v = v ↔ (e.permCongr x.1) (e v) = e v
+  change x.val v = v ↔ (e.permCongr x.val) (e v) = e v
   simp [Equiv.permCongr_apply, e.injective.eq_iff]
 
 /-- Conjugating `G` along `e : V ≃ W` preserves `maxStabilizerCard`. -/
@@ -601,7 +589,7 @@ theorem intersectionDensity_mem_transitiveIntersectionDensities {V : Type*} [Fin
     intersectionDensity G ∈ transitiveIntersectionDensities (Nat.card V) := by
   let e : V ≃ Fin (Nat.card V) := Finite.equivFinOfCardEq rfl
   exact ⟨G.map (e.permCongrHom : Equiv.Perm V →* Equiv.Perm (Fin (Nat.card V))),
-    (isPretransitive_map_permCongrHom_iff e G).mpr inferInstance,
+    (Equiv.isPretransitive_map_permCongrHom_iff e G).mpr inferInstance,
     intersectionDensity_map_permCongrHom e G⟩
 
 /-- Every transitive subgroup `G` on finite `V` satisfies
@@ -625,11 +613,6 @@ theorem div_maxStabilizerCard_le_intersectionDensity {V : Type*} [Finite V]
   rw [← ncard_coe_subgroup K, ← setIntersectionDensity_def]
   exact setIntersectionDensity_le_intersectionDensity hKG
     (isIntersectingSet_coe_of_forall_exists_apply_eq hK)
-
-/-- If `H ≤ G` and `H` acts pretransitively on `V`, then `G` acts pretransitively on `V`. -/
-theorem isPretransitive_of_le {V : Type*} {H G : Subgroup (Equiv.Perm V)} (hHG : H ≤ G)
-    [MulAction.IsPretransitive H V] : MulAction.IsPretransitive G V :=
-  ⟨fun x y ↦ let ⟨h, hh⟩ := MulAction.exists_smul_eq H x y; ⟨⟨h.1, hHG h.2⟩, hh⟩⟩
 
 private lemma double_count_cosets {Γ : Type*} [Group Γ] [Finite Γ] {S G : Subgroup Γ}
     (hSG : S ≤ G) {F : Set Γ} (hFG : F ⊆ G) {M : ℕ}
@@ -697,7 +680,7 @@ nonempty type `V`, then `intersectionDensity G ≤ intersectionDensity H`. -/
 theorem intersectionDensity_le_of_le {V : Type*} [Finite V] [Nonempty V]
     {H G : Subgroup (Equiv.Perm V)} (hHG : H ≤ G) [MulAction.IsPretransitive H V] :
     intersectionDensity G ≤ intersectionDensity H := by
-  have : MulAction.IsPretransitive G V := isPretransitive_of_le hHG
+  have : MulAction.IsPretransitive G V := MulAction.IsPretransitive.of_le hHG
   have hle := maxIntersectingCard_mul_natCard_le hHG
   rw [← maxStabilizerCard_mul_natCard_eq G, ← maxStabilizerCard_mul_natCard_eq H] at hle
   have hmul : (maxIntersectingCard G * maxStabilizerCard H) * Nat.card V ≤
@@ -711,104 +694,77 @@ theorem intersectionDensity_le_of_le {V : Type*} [Finite V] [Nonempty V]
       (by exact_mod_cast maxStabilizerCard_pos H)]
   exact_mod_cast Nat.le_of_mul_le_mul_right hmul Nat.card_pos
 
-/-- A subgroup `S ≤ Equiv.Perm V` is *semiregular* if only `1` fixes any point of `V`. -/
-@[expose] def IsSemiregular {V : Type*} (S : Subgroup (Equiv.Perm V)) : Prop :=
-  ∀ s ∈ S, (∃ v : V, s v = v) → s = 1
-
-/-- Definitional equality unfolding `PaperLib.Equiv.Perm.IsSemiregular`. -/
-theorem isSemiregular_def {V : Type*} (S : Subgroup (Equiv.Perm V)) :
-    IsSemiregular S = ∀ s ∈ S, (∃ v : V, s v = v) → s = 1 := rfl
-
-@[grind =]
-lemma isSemiregular_iff {V : Type*} {S : Subgroup (Equiv.Perm V)} :
-    IsSemiregular S ↔ ∀ s ∈ S, (∃ v : V, s v = v) → s = 1 := Iff.rfl
-
-/-- `S` is semiregular if and only if every non-identity element of `S` is a derangement on `V`. -/
-theorem isSemiregular_iff_forall_ne_one_mem_derangements {V : Type*}
+/-- `S ≤ Equiv.Perm V` acts semiregularly (`IsCancelSMul S V`) if and only if every non-identity
+element of `S` is a derangement on `V`. -/
+theorem isCancelSMul_iff_forall_ne_one_mem_derangements {V : Type*}
     {S : Subgroup (Equiv.Perm V)} :
-    IsSemiregular S ↔ ∀ s ∈ S, s ≠ 1 → s ∈ derangements V := by
-  simp only [isSemiregular_iff, derangements, Set.mem_ofPred_eq]
-  exact forall₂_congr fun _ _ ↦
-    ⟨fun h hne v hv ↦ hne (h ⟨v, hv⟩), fun h ⟨v, hv⟩ ↦ by by_contra hne; exact h hne v hv⟩
+    IsCancelSMul S V ↔ ∀ s ∈ S, s ≠ 1 → s ∈ derangements V := by
+  rw [isCancelSMul_iff_eq_one_of_smul_eq]
+  simp only [derangements, Set.mem_ofPred_eq]
+  constructor
+  · intro h s hs hne v hv
+    exact hne (congrArg Subtype.val (h ⟨s, hs⟩ v hv))
+  · rintro h ⟨s, hs⟩ v hv
+    apply Subtype.ext
+    by_contra hne
+    exact h s hs hne v hv
 
-/-- `S` is semiregular if and only if `IsCancelSMul S V` holds for the induced action on `V`. -/
-theorem isSemiregular_iff_isCancelSMul {V : Type*} {S : Subgroup (Equiv.Perm V)} :
-    IsSemiregular S ↔ IsCancelSMul S V := by
-  rw [isCancelSMul_iff_eq_one_of_smul_eq, isSemiregular_iff]
-  exact ⟨fun h ⟨s, hs⟩ v hsv ↦ Subtype.ext (h s hs ⟨v, hsv⟩),
-    fun h s hs ⟨v, hsv⟩ ↦ congrArg Subtype.val (h ⟨s, hs⟩ v hsv)⟩
-
-/-- Every left coset `g • S` of a semiregular subgroup `S` meets any intersecting set `F` in at
-most one element. -/
-theorem ncard_inter_smul_le_one_of_isSemiregular {V : Type*} {S : Subgroup (Equiv.Perm V)}
-    {F : Set (Equiv.Perm V)} (hS : IsSemiregular S) (hF : IsIntersectingSet F)
+/-- Every left coset `g • S` of a semiregular subgroup `S` (`IsCancelSMul S V`) meets any
+intersecting set `F` in at most one element. -/
+theorem ncard_inter_smul_le_one_of_isCancelSMul {V : Type*} {S : Subgroup (Equiv.Perm V)}
+    {F : Set (Equiv.Perm V)} [IsCancelSMul S V] (hF : IsIntersectingSet F)
     (g : Equiv.Perm V) : (F ∩ (g • (S : Set (Equiv.Perm V)))).ncard ≤ 1 := by
   have hsub : (F ∩ (g • (S : Set (Equiv.Perm V)))).Subsingleton := by
     rintro x₁ ⟨hx₁F, s₁, hs₁S, rfl⟩ x₂ ⟨hx₂F, s₂, hs₂S, rfl⟩
     obtain ⟨v, hv⟩ := hF (g * s₁) hx₁F (g * s₂) hx₂F
-    have hfix : (s₁⁻¹ * s₂) v = v := by simp [← g.injective hv]
-    rw [inv_mul_eq_one.mp (hS (s₁⁻¹ * s₂) (S.mul_mem (S.inv_mem hs₁S) hs₂S) ⟨v, hfix⟩)]
+    have hs : (⟨s₁, hs₁S⟩ : S) • v = (⟨s₂, hs₂S⟩ : S) • v := g.injective hv
+    have hEq : s₁ = s₂ :=
+      congrArg Subtype.val (IsCancelSMul.right_cancel ⟨s₁, hs₁S⟩ ⟨s₂, hs₂S⟩ v hs)
+    rw [hEq]
   obtain he | ⟨x, hx⟩ := hsub.eq_empty_or_singleton
   · rw [he, Set.ncard_empty]; exact Nat.zero_le 1
   · rw [hx, Set.ncard_singleton]
 
-/-- For a semiregular subgroup `S ≤ Perm V`, `Nat.card S * Nat.card (V / S) = Nat.card V`. -/
-theorem IsSemiregular.natCard_mul_orbitRel_quotient_eq {V : Type*}
-    {S : Subgroup (Equiv.Perm V)} (hS : IsSemiregular S) :
+/-- For a semiregular subgroup `S ≤ Perm V` (`IsCancelSMul S V`),
+`Nat.card S * Nat.card (V / S) = Nat.card V`. -/
+theorem natCard_mul_orbitRel_quotient_eq_of_isCancelSMul {V : Type*}
+    (S : Subgroup (Equiv.Perm V)) [IsCancelSMul S V] :
     Nat.card S * Nat.card (MulAction.orbitRel.Quotient S V) = Nat.card V := by
-  rw [← Nat.card_prod]
-  refine Nat.card_congr (Equiv.ofBijective
-    (fun p : S × MulAction.orbitRel.Quotient S V ↦ p.1 • Quotient.out p.2) ⟨?_, ?_⟩)
-  · rintro ⟨s₁, q₁⟩ ⟨s₂, q₂⟩ hEq
-    have hq : q₁ = q₂ := by
-      rw [← Quotient.out_eq q₁, ← Quotient.out_eq q₂]
-      refine Quotient.sound (⟨s₁⁻¹ * s₂, ?_⟩ : q₁.out ∈ MulAction.orbit S q₂.out)
-      change (s₁.1⁻¹ * s₂.1) q₂.out = q₁.out
-      have hEq' : s₁.1 q₁.out = s₂.1 q₂.out := hEq
-      simp [← hEq']
-    subst hq
-    have hEq' : s₁.1 q₁.out = s₂.1 q₁.out := hEq
-    have hfix : (s₁.1⁻¹ * s₂.1) q₁.out = q₁.out := by simp [← hEq']
-    have heq := hS (s₁.1⁻¹ * s₂.1) (S.mul_mem (S.inv_mem s₁.2) s₂.2) ⟨q₁.out, hfix⟩
-    exact Prod.ext (Subtype.ext (inv_mul_eq_one.mp heq)) rfl
-  · intro v
-    let q : MulAction.orbitRel.Quotient S V := ⟦v⟧
-    rcases (Quotient.exact (Quotient.out_eq q) : MulAction.orbitRel S V q.out v) with ⟨s, hs⟩
-    exact ⟨(s⁻¹, q), by simpa using inv_smul_eq_iff.mpr hs.symm⟩
+  rw [mul_comm, ← Nat.card_prod]
+  exact (Nat.card_congr
+    (MulAction.selfEquivOrbitsQuotientProd IsCancelSMul.stabilizer_eq_bot)).symm
 
-/-- The order of a semiregular subgroup `S ≤ Perm V` divides `Nat.card V`. -/
-theorem IsSemiregular.natCard_dvd {V : Type*} {S : Subgroup (Equiv.Perm V)}
-    (hS : IsSemiregular S) : Nat.card S ∣ Nat.card V :=
-  ⟨Nat.card (MulAction.orbitRel.Quotient S V), hS.natCard_mul_orbitRel_quotient_eq.symm⟩
-
-/-- Upper bound `maxIntersectingCard G * Nat.card S ≤ Nat.card G` for semiregular `S ≤ G`. -/
-theorem maxIntersectingCard_mul_natCard_le_of_isSemiregular {V : Type*} [Finite V]
-    {G S : Subgroup (Equiv.Perm V)} (hSG : S ≤ G) (hS : IsSemiregular S) :
+/-- Upper bound `maxIntersectingCard G * Nat.card S ≤ Nat.card G` for semiregular `S ≤ G`
+(`IsCancelSMul S V`). -/
+theorem maxIntersectingCard_mul_natCard_le_of_isCancelSMul {V : Type*} [Finite V]
+    {G S : Subgroup (Equiv.Perm V)} (hSG : S ≤ G) [IsCancelSMul S V] :
     maxIntersectingCard G * Nat.card S ≤ Nat.card G := by
   obtain ⟨F, hFG, hF, hcard⟩ := exists_isIntersectingSet_ncard_eq_maxIntersectingCard G
   rw [← hcard]
-  simpa using double_count_cosets hSG hFG fun g _ ↦ ncard_inter_smul_le_one_of_isSemiregular hS hF g
+  simpa using double_count_cosets hSG hFG fun g _ ↦ ncard_inter_smul_le_one_of_isCancelSMul hF g
 
 /-- **Semiregular subgroup upper bound**: if `G` acts pretransitively on finite nonempty `V` and
-`S ≤ G` is semiregular, then `intersectionDensity G ≤ Nat.card V / Nat.card S`. -/
-theorem intersectionDensity_le_of_isSemiregular {V : Type*} [Finite V] [Nonempty V]
+`S ≤ G` is semiregular (`IsCancelSMul S V`), then `intersectionDensity G ≤ Nat.card V / Nat.card S`.
+-/
+theorem intersectionDensity_le_of_isCancelSMul {V : Type*} [Finite V] [Nonempty V]
     {G S : Subgroup (Equiv.Perm V)} [MulAction.IsPretransitive G V] (hSG : S ≤ G)
-    (hS : IsSemiregular S) :
+    [IsCancelSMul S V] :
     intersectionDensity G ≤ (Nat.card V : ℚ) / (Nat.card S : ℚ) := by
-  have hle := maxIntersectingCard_mul_natCard_le_of_isSemiregular hSG hS
+  have hle := maxIntersectingCard_mul_natCard_le_of_isCancelSMul hSG
   rw [← maxStabilizerCard_mul_natCard_eq G, mul_comm (maxStabilizerCard G)] at hle
   rw [intersectionDensity_def, div_le_div_iff₀ (by exact_mod_cast maxStabilizerCard_pos G)
     (by exact_mod_cast (Nat.card_pos : 0 < Nat.card S))]
   exact_mod_cast hle
 
 /-- Orbit-count formulation `intersectionDensity G ≤ Nat.card (orbitRel.Quotient S V)`. -/
-theorem intersectionDensity_le_natCard_quotient_of_isSemiregular {V : Type*} [Finite V]
+theorem intersectionDensity_le_natCard_quotient_of_isCancelSMul {V : Type*} [Finite V]
     [Nonempty V] {G S : Subgroup (Equiv.Perm V)} [MulAction.IsPretransitive G V]
-    (hSG : S ≤ G) (hS : IsSemiregular S) :
+    (hSG : S ≤ G) [IsCancelSMul S V] :
     intersectionDensity G ≤ (Nat.card (MulAction.orbitRel.Quotient S V) : ℚ) := by
   have hSpos : (Nat.card S : ℚ) ≠ 0 := by exact_mod_cast (Nat.card_pos : 0 < Nat.card S).ne'
-  refine (intersectionDensity_le_of_isSemiregular hSG hS).trans_eq ?_
-  rw [← hS.natCard_mul_orbitRel_quotient_eq, Nat.cast_mul, mul_div_cancel_left₀ _ hSpos]
+  refine (intersectionDensity_le_of_isCancelSMul hSG).trans_eq ?_
+  rw [← natCard_mul_orbitRel_quotient_eq_of_isCancelSMul S, Nat.cast_mul,
+    mul_div_cancel_left₀ _ hSpos]
 
 /-- **Prime-degree theorem**: every transitive permutation group `G` on a finite set `V` of prime
 cardinality `(Nat.card V).Prime` has `intersectionDensity G = 1`. -/
@@ -823,11 +779,12 @@ theorem intersectionDensity_eq_one_of_prime_card {V : Type*} [Finite V]
   have : Fact (Nat.card V).Prime := ⟨hp⟩
   obtain ⟨g, hord⟩ := exists_prime_orderOf_dvd_card' (Nat.card V) hdvd
   let S : Subgroup (Equiv.Perm V) := Subgroup.zpowers (g : Equiv.Perm V)
-  have hSG : S ≤ G := Subgroup.zpowers_le.mpr g.2
+  have hSG : S ≤ G := Subgroup.zpowers_le.mpr g.property
   have hScard : Nat.card S = Nat.card V :=
     (Nat.card_zpowers (g : Equiv.Perm V)).trans ((Subgroup.orderOf_coe g).trans hord)
-  have hSsemi : IsSemiregular S := by
-    intro s hs ⟨v, hsv⟩
+  have : IsCancelSMul S V := isCancelSMul_iff_eq_one_of_smul_eq.mpr fun ⟨s, hs⟩ v hsv ↦ by
+    refine Subtype.ext ?_
+    have hsv : s v = v := hsv
     by_contra hne
     have hs_dvd : orderOf s ∣ Nat.card S := by
       rw [← Subgroup.orderOf_mk s hs]; exact orderOf_dvd_natCard (x := (⟨s, hs⟩ : S))
@@ -869,7 +826,7 @@ theorem intersectionDensity_eq_one_of_prime_card {V : Type*} [Finite V]
       _ = t⁻¹ v := congrArg (⇑t⁻¹) htw
       _ = v := htv
     exact hsw (hwv ▸ hsv)
-  have hle := intersectionDensity_le_of_isSemiregular hSG hSsemi
+  have hle := intersectionDensity_le_of_isCancelSMul hSG
   have hVne : (Nat.card V : ℚ) ≠ 0 := by exact_mod_cast hp.pos.ne'
   rw [hScard, div_self hVne] at hle
   exact le_antisymm hle (one_le_intersectionDensity G)
@@ -905,12 +862,12 @@ instance instIsPretransitiveBlockActionSubgroup {V : Type*} (G : Subgroup (Equiv
     ⟨⟨MulAction.toPermHom G (MulAction.orbit G B) g, ⟨g, rfl⟩⟩, hg⟩⟩
 
 /-- **Block-quotient bound**: if `G` acts pretransitively on finite nonempty `V`, `B` is a
-nonempty `G`-block, and `S ≤ G` is a semiregular subgroup of cardinality `B.ncard` fixing every
-block in `MulAction.orbit G B` setwise, then
+nonempty `G`-block, and `S ≤ G` is a semiregular (`IsCancelSMul S V`) subgroup of cardinality
+`B.ncard` fixing every block in `MulAction.orbit G B` setwise, then
 `intersectionDensity G ≤ intersectionDensity (blockActionSubgroup G B)`. -/
 theorem intersectionDensity_le_blockAction {V : Type*} [Finite V] [Nonempty V]
     {G S : Subgroup (Equiv.Perm V)} [MulAction.IsPretransitive G V] {B : Set V}
-    (hB : MulAction.IsBlock G B) (hBne : B.Nonempty) (hSG : S ≤ G) (hS : IsSemiregular S)
+    (hB : MulAction.IsBlock G B) (hBne : B.Nonempty) (hSG : S ≤ G) [IsCancelSMul S V]
     (hScard : Nat.card S = B.ncard)
     (hSfix : ∀ s ∈ S, ∀ C ∈ MulAction.orbit G B, s • C = C) :
     intersectionDensity G ≤ intersectionDensity (blockActionSubgroup G B) := by
@@ -929,12 +886,12 @@ theorem intersectionDensity_le_blockAction {V : Type*} [Finite V] [Nonempty V]
   let Fbar : Set (Equiv.Perm Ω) := (fun g : G ↦ π g) '' FG
   have hFbar_int : IsIntersectingSet Fbar := by
     rintro _ ⟨g₁, hg₁, rfl⟩ _ ⟨g₂, hg₂, rfl⟩
-    obtain ⟨v, hv⟩ := hF g₁.1 hg₁ g₂.1 hg₂
+    obtain ⟨v, hv⟩ := hF g₁.val hg₁ g₂.val hg₂
     obtain ⟨b₀, hb₀⟩ := hBne
     obtain ⟨h, hbv⟩ := MulAction.exists_smul_eq G b₀ v
     have hvB : v ∈ h • B := hbv ▸ Set.smul_mem_smul_set hb₀
     have hinter : ((g₁ * h) • B ∩ (g₂ * h) • B).Nonempty :=
-      ⟨g₁.1 v, by rw [mul_smul]; exact ⟨v, hvB, rfl⟩,
+      ⟨g₁.val v, by rw [mul_smul]; exact ⟨v, hvB, rfl⟩,
         by rw [hv, mul_smul]; exact ⟨v, hvB, rfl⟩⟩
     have hEq := hB.smul_eq_smul_of_nonempty hinter
     refine ⟨⟨h • B, ⟨h, rfl⟩⟩, Subtype.ext ?_⟩
@@ -943,7 +900,7 @@ theorem intersectionDensity_le_blockAction {V : Type*} [Finite V] [Nonempty V]
   have hFbar_le : Fbar.ncard ≤ maxIntersectingCard Gbar :=
     ncard_le_maxIntersectingCard (by rintro _ ⟨g, -, rfl⟩; exact ⟨g, rfl⟩) hFbar_int
   have hS_ker : S.subgroupOf G ≤ K := fun g hgS ↦ by
-    rw [MonoidHom.mem_ker]; ext ⟨C, hC⟩ : 1; exact Subtype.ext (hSfix g.1 hgS C hC)
+    rw [MonoidHom.mem_ker]; ext ⟨C, hC⟩ : 1; exact Subtype.ext (hSfix g.val hgS C hC)
   have hScard' : Nat.card (S.subgroupOf G) = B.ncard :=
     (Nat.card_congr (Subgroup.subgroupOfEquivOfLe hSG)).trans hScard
   have hfiber_bound : ∀ g : G, ({x ∈ FG | π x = π g}).ncard * B.ncard ≤ Nat.card K := fun g ↦ by
@@ -955,15 +912,15 @@ theorem intersectionDensity_le_blockAction {V : Type*} [Finite V] [Nonempty V]
       rw [MonoidHom.mem_ker, map_mul, map_inv, hx.2, inv_mul_cancel]
     rw [← hY_card, ← hScard']
     refine (double_count_cosets hS_ker hYK fun k _ ↦ ?_).trans_eq (mul_one _)
-    let φ : G → Equiv.Perm V := fun w ↦ (g * w).1
+    let φ : G → Equiv.Perm V := fun w ↦ (g * w).val
     have hφ : Function.Injective φ := fun u₁ u₂ hu ↦ mul_left_cancel (Subtype.ext hu)
     rw [← Set.ncard_image_of_injective _ hφ]
     refine (Set.ncard_le_ncard ?_ (Set.toFinite _)).trans
-      (ncard_inter_smul_le_one_of_isSemiregular hS hF (g.1 * k.1))
+      (ncard_inter_smul_le_one_of_isCancelSMul (S := S) hF (g.val * k.val))
     rintro _ ⟨w, ⟨⟨x, hx, hgx⟩, ⟨s, hsS, hks⟩⟩, rfl⟩
-    have hgw_x : φ w = x.1 := by simp [φ, ← hgx]
-    have hgw_s : φ w = (g.1 * k.1) * s.1 := by simp [φ, ← hks, mul_assoc]
-    exact ⟨hgw_x ▸ hx.1, s.1, hsS, hgw_s.symm⟩
+    have hgw_x : φ w = x.val := by simp [φ, ← hgx]
+    have hgw_s : φ w = (g.val * k.val) * s.val := by simp [φ, ← hks, mul_assoc]
+    exact ⟨hgw_x ▸ hx.1, s.val, hsS, hgw_s.symm⟩
   have hFB_le : maxIntersectingCard G * B.ncard ≤ maxIntersectingCard Gbar * Nat.card K := by
     let FGF := (Set.toFinite FG).toFinset
     let FbarF := (Set.toFinite Fbar).toFinset
@@ -1010,14 +967,14 @@ theorem intersectionDensity_le_blockAction {V : Type*} [Finite V] [Nonempty V]
   exact_mod_cast hnat
 
 /-- Cyclic-element specialization of `intersectionDensity_le_blockAction` for `α ∈ G` with
-`orderOf α = B.ncard`, `IsSemiregular (Subgroup.zpowers α)`, and `α • C = C` on every block. -/
+`orderOf α = B.ncard`, `IsCancelSMul (Subgroup.zpowers α) V`, and `α • C = C` on every block. -/
 theorem intersectionDensity_le_blockAction_of_zpowers {V : Type*} [Finite V] [Nonempty V]
     {G : Subgroup (Equiv.Perm V)} [MulAction.IsPretransitive G V] {B : Set V}
     (hB : MulAction.IsBlock G B) (hBne : B.Nonempty) {α : Equiv.Perm V} (hαG : α ∈ G)
-    (hord : orderOf α = B.ncard) (hsemi : IsSemiregular (Subgroup.zpowers α))
+    (hord : orderOf α = B.ncard) [IsCancelSMul (Subgroup.zpowers α) V]
     (hfix : ∀ C ∈ MulAction.orbit G B, α • C = C) :
     intersectionDensity G ≤ intersectionDensity (blockActionSubgroup G B) := by
-  refine intersectionDensity_le_blockAction hB hBne (Subgroup.zpowers_le.mpr hαG) hsemi
+  refine intersectionDensity_le_blockAction hB hBne (Subgroup.zpowers_le.mpr hαG)
     ((Nat.card_zpowers α).trans hord) fun s hs C hC ↦ ?_
   have hαC : α ∈ MulAction.stabilizer (Equiv.Perm V) C := hfix C hC
   exact Subgroup.zpowers_le.mpr hαC hs
@@ -1192,7 +1149,7 @@ private lemma natCard_evenWeightSubgroup : Nat.card evenWeightSubgroup = 4 := by
   let e : ZMod 2 × ZMod 2 ≃ evenWeightSubgroup :=
     { toFun := fun ab ↦ ⟨evenFlipPerm ![ab.1, ab.2, ab.1 + ab.2],
         ![ab.1, ab.2, ab.1 + ab.2], CharTwo.add_self_eq_zero (ab.1 + ab.2), rfl⟩
-      invFun := fun g ↦ ((g.1 (0, 0)).1, (g.1 (0, 1)).1)
+      invFun := fun g ↦ ((g.val (0, 0)).1, (g.val (0, 1)).1)
       left_inv := fun ⟨a, b⟩ ↦ by simp
       right_inv := by
         rintro ⟨_, c, hc, rfl⟩
@@ -1210,8 +1167,8 @@ private lemma natCard_evenWeightSubgroup : Nat.card evenWeightSubgroup = 4 := by
 private lemma natCard_imprimitiveDegSixSubgroup_le : Nat.card imprimitiveDegSixSubgroup ≤ 12 := by
   rw [imprimitiveDegSixSubgroup_eq_explicit]
   let f : evenWeightSubgroup × Fin 3 → explicitDegSixSubgroup := fun p ↦
-    ⟨p.1.1 * coordShiftPerm ^ p.2.val, by
-      rcases p.1.2 with ⟨c, hc, hgc⟩; exact ⟨c, p.2, hc, by rw [hgc]⟩⟩
+    ⟨p.1.val * coordShiftPerm ^ p.2.val, by
+      rcases p.1.property with ⟨c, hc, hgc⟩; exact ⟨c, p.2, hc, by rw [hgc]⟩⟩
   have hsurj : Function.Surjective f := by
     rintro ⟨_, c, k, hc, rfl⟩; exact ⟨(⟨evenFlipPerm c, c, hc, rfl⟩, k), rfl⟩
   exact (Nat.card_le_card_of_surjective f hsurj).trans_eq
@@ -1255,26 +1212,29 @@ theorem intersectionDensity_imprimitiveDegSixSubgroup :
       have h01 := congrArg (fun f : Equiv.Perm (ZMod 2 × Fin 3) ↦ (f (0, 0)).2) h1
       simp at h01
   have hS_card : Nat.card S = 3 := (Nat.card_zpowers coordShiftPerm).trans hord
-  have hS_semi : IsSemiregular S := by
-    intro s hs ⟨⟨i, j⟩, hsij⟩
-    rcases Subgroup.mem_zpowers_iff.mp hs with ⟨z, rfl⟩
-    let r : ℕ := (z % 3).toNat
-    have hr_lt : r < 3 := by
-      have hlt : z % 3 < 3 := Int.emod_lt_of_pos z (by decide)
-      omega
-    have hz : coordShiftPerm ^ z = coordShiftPerm ^ r := by
-      rw [← zpow_mod_orderOf, hord, show (↑(3 : ℕ) : ℤ) = 3 from rfl,
-        ← Int.toNat_of_nonneg (Int.emod_nonneg z (by decide)), zpow_natCast]
-    rw [hz] at hsij ⊢
-    have hj := congrArg Prod.snd hsij
-    rw [coordShiftPerm_pow_apply] at hj
-    have hr0 : r • (1 : Fin 3) = 0 := by simpa using hj
-    interval_cases r
-    · rfl
-    · exfalso; revert hr0; decide
-    · exfalso; revert hr0; decide
+  have : IsCancelSMul S (ZMod 2 × Fin 3) :=
+    isCancelSMul_iff_eq_one_of_smul_eq.mpr fun ⟨s, hs⟩ ⟨i, j⟩ hsij ↦ by
+      refine Subtype.ext ?_
+      change s = 1
+      have hsij : s (i, j) = (i, j) := hsij
+      rcases Subgroup.mem_zpowers_iff.mp hs with ⟨z, rfl⟩
+      let r : ℕ := (z % 3).toNat
+      have hr_lt : r < 3 := by
+        have hlt : z % 3 < 3 := Int.emod_lt_of_pos z (by decide)
+        omega
+      have hz : coordShiftPerm ^ z = coordShiftPerm ^ r := by
+        rw [← zpow_mod_orderOf, hord, show (↑(3 : ℕ) : ℤ) = 3 from rfl,
+          ← Int.toNat_of_nonneg (Int.emod_nonneg z (by decide)), zpow_natCast]
+      rw [hz] at hsij ⊢
+      have hj := congrArg Prod.snd hsij
+      rw [coordShiftPerm_pow_apply] at hj
+      have hr0 : r • (1 : Fin 3) = 0 := by simpa using hj
+      interval_cases r
+      · rfl
+      · exfalso; revert hr0; decide
+      · exfalso; revert hr0; decide
   have hupp : intersectionDensity imprimitiveDegSixSubgroup ≤ 2 := by
-    have hle := intersectionDensity_le_of_isSemiregular hS_le hS_semi
+    have hle := intersectionDensity_le_of_isCancelSMul hS_le
     rw [hVcard, hS_card] at hle; norm_num at hle; exact hle
   exact le_antisymm hupp hlow
 
@@ -1342,22 +1302,25 @@ theorem intersectionDensity_prodPermSubgroup : intersectionDensity prodPermSubgr
   have hα₀_ord : orderOf α₀ = 2 := orderOf_eq_prime hα₀_sq fun h1 ↦ by
     have h00 := congrArg (fun f : Equiv.Perm (ZMod 2 × Fin 3) ↦ (f (0, 0)).1) h1
     simp [α₀] at h00
-  have hα₀_semi : IsSemiregular (Subgroup.zpowers α₀) := by
-    intro s hs ⟨⟨i, j⟩, hsij⟩
-    rcases Subgroup.mem_zpowers_iff.mp hs with ⟨z, rfl⟩
-    let r : ℕ := (z % 2).toNat
-    have hr_lt : r < 2 := by
-      have hlt : z % 2 < 2 := Int.emod_lt_of_pos z (by decide)
-      omega
-    have hz : α₀ ^ z = α₀ ^ r := by
-      rw [← zpow_mod_orderOf, hα₀_ord, show (↑(2 : ℕ) : ℤ) = 2 from rfl,
-        ← Int.toNat_of_nonneg (Int.emod_nonneg z (by decide)), zpow_natCast]
-    rw [hz] at hsij ⊢
-    interval_cases r
-    · rfl
-    · exfalso
-      have hi : i + 1 = i := congrArg Prod.fst hsij
-      exact one_ne_zero (by simpa using congrArg (fun x ↦ x - i) hi : (1 : ZMod 2) = 0)
+  have : IsCancelSMul (Subgroup.zpowers α₀) (ZMod 2 × Fin 3) :=
+    isCancelSMul_iff_eq_one_of_smul_eq.mpr fun ⟨s, hs⟩ ⟨i, j⟩ hsij ↦ by
+      refine Subtype.ext ?_
+      change s = 1
+      have hsij : s (i, j) = (i, j) := hsij
+      rcases Subgroup.mem_zpowers_iff.mp hs with ⟨z, rfl⟩
+      let r : ℕ := (z % 2).toNat
+      have hr_lt : r < 2 := by
+        have hlt : z % 2 < 2 := Int.emod_lt_of_pos z (by decide)
+        omega
+      have hz : α₀ ^ z = α₀ ^ r := by
+        rw [← zpow_mod_orderOf, hα₀_ord, show (↑(2 : ℕ) : ℤ) = 2 from rfl,
+          ← Int.toNat_of_nonneg (Int.emod_nonneg z (by decide)), zpow_natCast]
+      rw [hz] at hsij ⊢
+      interval_cases r
+      · rfl
+      · exfalso
+        have hi : i + 1 = i := congrArg Prod.fst hsij
+        exact one_ne_zero (by simpa using congrArg (fun x ↦ x - i) hi : (1 : ZMod 2) = 0)
   have hα₀_fix : ∀ C ∈ MulAction.orbit prodPermSubgroup B, α₀ • C = C := by
     rintro _ ⟨⟨_, α, β, rfl⟩, rfl⟩
     change α₀ • ((Equiv.prodCongr α β) • B) = (Equiv.prodCongr α β) • B
@@ -1366,7 +1329,7 @@ theorem intersectionDensity_prodPermSubgroup : intersectionDensity prodPermSubgr
       exact ⟨Set.mem_univ _, (congrArg Prod.snd hEq).symm.trans hj'⟩
     · rintro ⟨-, hj⟩; exact ⟨(i - 1, j), ⟨Set.mem_univ _, hj⟩, by simp [α₀]⟩
   have hle := intersectionDensity_le_blockAction_of_zpowers hB hBne ⟨Equiv.addRight 1, 1, rfl⟩
-    (hα₀_ord.trans hBcard.symm) hα₀_semi hα₀_fix
+    (hα₀_ord.trans hBcard.symm) hα₀_fix
   have horb_card : Nat.card (MulAction.orbit prodPermSubgroup B) = 3 := by
     have hmul := hB.ncard_block_mul_ncard_orbit_eq hBne
     have hV : Nat.card (ZMod 2 × Fin 3) = 6 := by simp
@@ -1403,11 +1366,13 @@ theorem intersectionDensity_blockAction_imprimitiveDegSixSubgroup :
   have hB : MulAction.IsBlock imprimitiveDegSixSubgroup B := by
     rw [MulAction.isBlock_iff_smul_eq_smul_or_disjoint]
     intro g₁ g₂
-    rcases (imprimitiveDegSixSubgroup_eq_explicit ▸ g₁.2 : g₁.1 ∈ explicitDegSixSubgroup) with
+    rcases
+      (imprimitiveDegSixSubgroup_eq_explicit ▸ g₁.property : g₁.val ∈ explicitDegSixSubgroup) with
       ⟨c₁, k₁, -, hg₁_eq⟩
-    rcases (imprimitiveDegSixSubgroup_eq_explicit ▸ g₂.2 : g₂.1 ∈ explicitDegSixSubgroup) with
+    rcases
+      (imprimitiveDegSixSubgroup_eq_explicit ▸ g₂.property : g₂.val ∈ explicitDegSixSubgroup) with
       ⟨c₂, k₂, -, hg₂_eq⟩
-    change (g₁.1 • B : Set (ZMod 2 × Fin 3)) = g₂.1 • B ∨ Disjoint (g₁.1 • B) (g₂.1 • B)
+    change (g₁.val • B : Set (ZMod 2 × Fin 3)) = g₂.val • B ∨ Disjoint (g₁.val • B) (g₂.val • B)
     rw [hg₁_eq, hg₂_eq, hsmul, hsmul]
     by_cases hk : k₁ = k₂
     · exact Or.inl (by rw [hk])

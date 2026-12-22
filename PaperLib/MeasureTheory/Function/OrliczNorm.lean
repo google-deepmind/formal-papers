@@ -47,6 +47,9 @@ standard Lean axioms.
 * M. M. Rao and Z. D. Ren, *Theory of Orlicz Spaces*, Marcel Dekker, New York, 1991.
 * P. Harjulehto and P. Hästö, *Orlicz Spaces and Generalized Orlicz Spaces*,
   Lecture Notes in Mathematics 2236, Springer, 2019, `doi:10.1007/978-3-030-15100-3`.
+* Ning-An Lai, Nico Michele Schiavone, *Lifespan estimates for the compressible Euler equations
+  with damping via Orlicz spaces techniques*, arXiv:2211.11377 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public noncomputable section

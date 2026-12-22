@@ -67,6 +67,12 @@ general-form Tikhonov regularizing matrices over `ℝ`:
   `Matrix.exists_gcvScore_pos_fin_two`,
   `Matrix.residualDoF_genTikhonovRegMatrix_zero_omega_eq_zero_fin_two`: compact SVD spectral
   filter formulas and `Fin 2` witnesses.
+
+## References
+
+* Vladimir V Kryzhniy, *Exponential relaxation data analysis by parametrized regularization of
+  severely ill-posed Fredholm integral equations of the first kind*, arXiv:2307.05878 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -242,8 +248,8 @@ section OrthogonalInvariance
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 private lemma vecL2NormSq_orthogonal_mulVec (U : Matrix.orthogonalGroup m ℝ) (v : m → ℝ) :
-    vecL2NormSq (U.1 *ᵥ v) = vecL2NormSq v := by
-  have hU : U.1ᵀ * U.1 = 1 := (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U.2
+    vecL2NormSq (U.val *ᵥ v) = vecL2NormSq v := by
+  have hU : U.valᵀ * U.val = 1 := (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U.property
   rw [vecL2NormSq_eq_dotProduct, vecL2NormSq_eq_dotProduct, Matrix.dotProduct_mulVec,
     ← Matrix.mulVec_transpose, Matrix.mulVec_mulVec, hU, Matrix.one_mulVec]
 
@@ -251,13 +257,13 @@ private lemma vecL2NormSq_orthogonal_mulVec (U : Matrix.orthogonalGroup m ℝ) (
 `(U * K * Vᵀ, V * KSharp * Uᵀ)` conjugates by `U`. -/
 theorem influenceMatrix_orthogonal_conj (U : Matrix.orthogonalGroup m ℝ)
     (V : Matrix.orthogonalGroup n ℝ) (K : Matrix m n ℝ) (KSharp : Matrix n m ℝ) :
-    influenceMatrix (U.1 * K * V.1ᵀ) (V.1 * KSharp * U.1ᵀ) =
-      U.1 * influenceMatrix K KSharp * U.1ᵀ := by
-  have hV : V.1ᵀ * V.1 = 1 := (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V.2
-  calc influenceMatrix (U.1 * K * V.1ᵀ) (V.1 * KSharp * U.1ᵀ)
-      = U.1 * K * (V.1ᵀ * V.1) * KSharp * U.1ᵀ := by
+    influenceMatrix (U.val * K * V.valᵀ) (V.val * KSharp * U.valᵀ) =
+      U.val * influenceMatrix K KSharp * U.valᵀ := by
+  have hV : V.valᵀ * V.val = 1 := (Matrix.mem_orthogonalGroup_iff' n ℝ).mp V.property
+  calc influenceMatrix (U.val * K * V.valᵀ) (V.val * KSharp * U.valᵀ)
+      = U.val * K * (V.valᵀ * V.val) * KSharp * U.valᵀ := by
           simp only [influenceMatrix_def, Matrix.mul_assoc]
-    _ = U.1 * influenceMatrix K KSharp * U.1ᵀ := by
+    _ = U.val * influenceMatrix K KSharp * U.valᵀ := by
           rw [hV, Matrix.mul_one, influenceMatrix_def]
           simp only [Matrix.mul_assoc]
 
@@ -265,9 +271,9 @@ theorem influenceMatrix_orthogonal_conj (U : Matrix.orthogonalGroup m ℝ)
 `(U * K * Vᵀ, V * KSharp * Uᵀ)` conjugates by `U`. -/
 theorem residualMatrix_orthogonal_conj (U : Matrix.orthogonalGroup m ℝ)
     (V : Matrix.orthogonalGroup n ℝ) (K : Matrix m n ℝ) (KSharp : Matrix n m ℝ) :
-    residualMatrix (U.1 * K * V.1ᵀ) (V.1 * KSharp * U.1ᵀ) =
-      U.1 * residualMatrix K KSharp * U.1ᵀ := by
-  have hU : U.1 * U.1ᵀ = 1 := (Matrix.mem_orthogonalGroup_iff m ℝ).mp U.2
+    residualMatrix (U.val * K * V.valᵀ) (V.val * KSharp * U.valᵀ) =
+      U.val * residualMatrix K KSharp * U.valᵀ := by
+  have hU : U.val * U.valᵀ = 1 := (Matrix.mem_orthogonalGroup_iff m ℝ).mp U.property
   rw [residualMatrix_eq_one_sub_influenceMatrix, influenceMatrix_orthogonal_conj,
     residualMatrix_eq_one_sub_influenceMatrix, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hU]
 
@@ -276,8 +282,8 @@ theorem residualMatrix_orthogonal_conj (U : Matrix.orthogonalGroup m ℝ)
 `Matrix.residualDoF`. -/
 theorem residualDoF_orthogonal_conj (U : Matrix.orthogonalGroup m ℝ)
     (V : Matrix.orthogonalGroup n ℝ) (K : Matrix m n ℝ) (KSharp : Matrix n m ℝ) :
-    residualDoF (U.1 * K * V.1ᵀ) (V.1 * KSharp * U.1ᵀ) = residualDoF K KSharp := by
-  have hU : U.1ᵀ * U.1 = 1 := (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U.2
+    residualDoF (U.val * K * V.valᵀ) (V.val * KSharp * U.valᵀ) = residualDoF K KSharp := by
+  have hU : U.valᵀ * U.val = 1 := (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U.property
   rw [residualDoF_def, residualMatrix_orthogonal_conj, Matrix.trace_mul_comm, ← Matrix.mul_assoc,
     hU, Matrix.one_mul, residualDoF_def]
 
@@ -286,10 +292,10 @@ theorem residualDoF_orthogonal_conj (U : Matrix.orthogonalGroup m ℝ)
 `Matrix.gcvScore`. -/
 theorem gcvScore_orthogonal_conj (U : Matrix.orthogonalGroup m ℝ)
     (V : Matrix.orthogonalGroup n ℝ) (K : Matrix m n ℝ) (KSharp : Matrix n m ℝ) (g : m → ℝ) :
-    gcvScore (U.1 * K * V.1ᵀ) (V.1 * KSharp * U.1ᵀ) (U.1 *ᵥ g) = gcvScore K KSharp g := by
-  have hU : U.1ᵀ * U.1 = 1 := (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U.2
-  have hres : residualMatrix (U.1 * K * V.1ᵀ) (V.1 * KSharp * U.1ᵀ) *ᵥ (U.1 *ᵥ g) =
-      U.1 *ᵥ (residualMatrix K KSharp *ᵥ g) := by
+    gcvScore (U.val * K * V.valᵀ) (V.val * KSharp * U.valᵀ) (U.val *ᵥ g) = gcvScore K KSharp g := by
+  have hU : U.valᵀ * U.val = 1 := (Matrix.mem_orthogonalGroup_iff' m ℝ).mp U.property
+  have hres : residualMatrix (U.val * K * V.valᵀ) (V.val * KSharp * U.valᵀ) *ᵥ (U.val *ᵥ g) =
+      U.val *ᵥ (residualMatrix K KSharp *ᵥ g) := by
     rw [residualMatrix_orthogonal_conj, Matrix.mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc,
       hU, Matrix.mul_one, Matrix.mulVec_mulVec]
   rw [gcvScore_eq_vecL2NormSq_residualMatrix_div, hres, vecL2NormSq_orthogonal_mulVec,

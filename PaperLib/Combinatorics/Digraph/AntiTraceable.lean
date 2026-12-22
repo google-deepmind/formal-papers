@@ -49,6 +49,11 @@ regularity out-degree bounds, and complete-graph matching decompositions:
   `Digraph.isTournament_rotationalTournament`
 - `Digraph.card_filter_out_lt_of_isDirUniform`,
   `SimpleGraph.exists_top_matching_decomposition_card_le`
+
+## References
+
+* Bin Chen, Stefanie Gerke, Gregory Gutin, Hui Lei, Heis Parker-Cox, et al., *On the
+  $k$-anti-traceability Conjecture*, arXiv:2403.19312 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -699,12 +704,12 @@ theorem IsKAntiTraceable.induce [Fintype V] {D : Digraph V} {k : ℕ} (h : D.IsK
   have hS'card : #S' = k := by
     rw [card_image_of_injective _ Subtype.val_injective, hS]
   let φ : ((D.induce (T : Set V)).induce (S : Set T)).Iso (D.induce (S' : Set V)) :=
-    { toFun := fun x ↦ ⟨x.1.1, by simp [S']⟩
-      invFun := fun y ↦ ⟨⟨y.1, by
-        obtain ⟨x, _, heq⟩ := mem_image.mp (mem_coe.mp y.2); exact heq ▸ x.2⟩,
+    { toFun := fun x ↦ ⟨x.val.val, by simp [S']⟩
+      invFun := fun y ↦ ⟨⟨y.val, by
+        obtain ⟨x, _, heq⟩ := mem_image.mp (mem_coe.mp y.property); exact heq ▸ x.property⟩,
         by
-          obtain ⟨x, hx, heq⟩ := mem_image.mp (mem_coe.mp y.2)
-          have hxy : x = ⟨y.1, heq ▸ x.2⟩ := Subtype.ext heq
+          obtain ⟨x, hx, heq⟩ := mem_image.mp (mem_coe.mp y.property)
+          have hxy : x = ⟨y.val, heq ▸ x.property⟩ := Subtype.ext heq
           exact hxy ▸ hx⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
@@ -1086,8 +1091,8 @@ theorem isKAntiTraceable_two_iff_isTournament {V : Type*} [Fintype V] {D : Digra
     have hlen2 : P.length = 2 := by simpa [hS] using hlen
     rcases P with _ | ⟨x, _ | ⟨y, _ | z⟩⟩ <;> simp at hlen2
     have hxy : x ≠ y := (List.nodup_cons.mp hP.nodup).1 ∘ fun h ↦ by simp [h]
-    have hmem : ∀ z : ({u, v} : Finset V), z.1 = u ∨ z.1 = v := fun z ↦ by
-      have hz := z.2; simp only [mem_insert, mem_singleton] at hz; exact hz
+    have hmem : ∀ z : ({u, v} : Finset V), z.val = u ∨ z.val = v := fun z ↦ by
+      have hz := z.property; simp only [mem_insert, mem_singleton] at hz; exact hz
     rcases hmem x with hxu | hxv <;> rcases hmem y with hyu | hyv
     · exfalso; exact hxy (Subtype.ext (hxu.trans hyu.symm))
     · obtain ⟨b, hb⟩ := hP.2.2

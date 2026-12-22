@@ -166,8 +166,9 @@ theorem forall_dualCoupledBlockForm_eq_iff (aTilde : V →L[ℝ] V →L[ℝ] ℝ
 
 private def coupledSubmoduleEquiv (V_h : Submodule ℝ V) (M_h : Submodule ℝ M) :
     WithLp 2 (V_h × M_h) ≃ₗᵢ[ℝ] coupledSubmodule V_h M_h where
-  toFun x := ⟨WithLp.toLp 2 (x.fst.1, x.snd.1), (mem_coupledSubmodule _ _ _).mpr ⟨x.fst.2, x.snd.2⟩⟩
-  invFun y := WithLp.toLp 2 (⟨y.1.fst, y.2.1⟩, ⟨y.1.snd, y.2.2⟩)
+  toFun x := ⟨WithLp.toLp 2 (x.fst.val, x.snd.val),
+      (mem_coupledSubmodule _ _ _).mpr ⟨x.fst.property, x.snd.property⟩⟩
+  invFun y := WithLp.toLp 2 (⟨y.val.fst, y.property.1⟩, ⟨y.val.snd, y.property.2⟩)
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
   norm_map' x := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
     change ‖WithLp.toLp 2 ((x.fst : V), (x.snd : M))‖ ^ 2 = ‖x‖ ^ 2
@@ -321,8 +322,9 @@ theorem isCoercive_coupledBlockForm_add_garding (aTilde : V →L[ℝ] V →L[ℝ
       β • ((ContinuousLinearMap.toSesqForm (J.comp (WithLp.fstL 2 ℝ V M))).comp
         (J.comp (WithLp.fstL 2 ℝ V M)) :
           WithLp 2 (V × M) →L[ℝ] WithLp 2 (V × M) →L[ℝ] ℝ)) :=
-  TauCeti.isCoercive_add_smul_toSesqForm_comp_of_garding (lt_min hα₀ hγ)
-    (coupledBlockForm_garding aTilde b c J ha hc)
+  ⟨min α₀ γ, lt_min hα₀ hγ, fun w ↦ by
+    simpa [mul_assoc, sq, ContinuousLinearMap.toSesqForm_apply_coe, real_inner_self_eq_norm_sq]
+      using coupledBlockForm_garding aTilde b c J ha hc w⟩
 
 /-- When both `aTilde` and `c` are coercive, `coupledBlockForm aTilde b c` is coercive. -/
 theorem isCoercive_coupledBlockForm (aTilde : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ] M →L[ℝ] ℝ)
@@ -463,14 +465,15 @@ theorem norm_sub_le_strang_of_infSup {U V : Type*} [SeminormedAddCommGroup U] [N
   let d : U_h := ⟨u_h - w_h, U_h.sub_mem hu_h hw_h⟩
   have hB_h_le : ‖B_h d‖ ≤ M * ‖u - w_h‖ + ‖ε.comp V_h.subtypeL‖ := by
     refine (B_h d).opNorm_le_bound (by positivity) fun v_h ↦ ?_
-    have hEq : B_h d v_h = B (u - w_h) v_h.1 - ε v_h.1 := by
-      change B (u_h - w_h) v_h.1 = B (u - w_h) v_h.1 - ε v_h.1
-      rw [show u_h - w_h = (u - w_h) - (u - u_h) by abel, map_sub, sub_apply, hgal v_h.1 v_h.2]
+    have hEq : B_h d v_h = B (u - w_h) v_h.val - ε v_h.val := by
+      change B (u_h - w_h) v_h.val = B (u - w_h) v_h.val - ε v_h.val
+      rw [show u_h - w_h =
+          (u - w_h) - (u - u_h) by abel, map_sub, sub_apply, hgal v_h.val v_h.property]
     rw [hEq, Real.norm_eq_abs]
-    have h1 : |B (u - w_h) v_h.1| ≤ M * ‖u - w_h‖ * ‖v_h‖ := by
-      simpa only [Submodule.norm_coe] using hbdd (u - w_h) v_h.1
-    have h2 : |ε v_h.1| ≤ ‖ε.comp V_h.subtypeL‖ * ‖v_h‖ := (ε.comp V_h.subtypeL).le_opNorm v_h
-    linarith [abs_sub (B (u - w_h) v_h.1) (ε v_h.1)]
+    have h1 : |B (u - w_h) v_h.val| ≤ M * ‖u - w_h‖ * ‖v_h‖ := by
+      simpa only [Submodule.norm_coe] using hbdd (u - w_h) v_h.val
+    have h2 : |ε v_h.val| ≤ ‖ε.comp V_h.subtypeL‖ * ‖v_h‖ := (ε.comp V_h.subtypeL).le_opNorm v_h
+    linarith [abs_sub (B (u - w_h) v_h.val) (ε v_h.val)]
   have hd_div : ‖u_h - w_h‖ ≤ (M / β_h) * ‖u - w_h‖ + ‖ε.comp V_h.subtypeL‖ / β_h := by
     rw [show (M / β_h) * ‖u - w_h‖ + ‖ε.comp V_h.subtypeL‖ / β_h =
       (M * ‖u - w_h‖ + ‖ε.comp V_h.subtypeL‖) / β_h by ring, le_div_iff₀ hβh.pos, mul_comm]
@@ -513,13 +516,14 @@ theorem norm_add_norm_sub_le_strang_coupledBlockForm {V M : Type*} [SeminormedAd
   have hε_bound : ‖ε.comp (coupledSubmodule V_h M_h).subtypeL‖ ≤
       ‖ε₁.comp V_h.subtypeL‖ + ‖ε₂.comp M_h.subtypeL‖ := by
     refine (ε.comp (coupledSubmodule V_h M_h).subtypeL).opNorm_le_bound (by positivity) fun y_h ↦ ?_
-    have h1 : |ε₁ y_h.1.fst| ≤ ‖ε₁.comp V_h.subtypeL‖ * ‖y_h‖ :=
-      ((ε₁.comp V_h.subtypeL).le_opNorm ⟨y_h.1.fst, y_h.2.1⟩).trans
-        (mul_le_mul_of_nonneg_left (WithLp.norm_fst_le V y_h.1) (norm_nonneg _))
-    have h2 : |ε₂ y_h.1.snd| ≤ ‖ε₂.comp M_h.subtypeL‖ * ‖y_h‖ :=
-      ((ε₂.comp M_h.subtypeL).le_opNorm ⟨y_h.1.snd, y_h.2.2⟩).trans
-        (mul_le_mul_of_nonneg_left (WithLp.norm_snd_le V y_h.1) (norm_nonneg _))
-    change |ε₁ y_h.1.fst + ε₂ y_h.1.snd| ≤ (‖ε₁.comp V_h.subtypeL‖ + ‖ε₂.comp M_h.subtypeL‖) * ‖y_h‖
+    have h1 : |ε₁ y_h.val.fst| ≤ ‖ε₁.comp V_h.subtypeL‖ * ‖y_h‖ :=
+      ((ε₁.comp V_h.subtypeL).le_opNorm ⟨y_h.val.fst, y_h.property.1⟩).trans
+        (mul_le_mul_of_nonneg_left (WithLp.norm_fst_le V y_h.val) (norm_nonneg _))
+    have h2 : |ε₂ y_h.val.snd| ≤ ‖ε₂.comp M_h.subtypeL‖ * ‖y_h‖ :=
+      ((ε₂.comp M_h.subtypeL).le_opNorm ⟨y_h.val.snd, y_h.property.2⟩).trans
+        (mul_le_mul_of_nonneg_left (WithLp.norm_snd_le V y_h.val) (norm_nonneg _))
+    change |ε₁ y_h.val.fst + ε₂ y_h.val.snd| ≤
+        (‖ε₁.comp V_h.subtypeL‖ + ‖ε₂.comp M_h.subtypeL‖) * ‖y_h‖
     exact (abs_add_le _ _).trans (by linarith)
   have hβ_pos := hβh.pos
   have hrhs_w : ‖x - w_h‖ ≤ ‖u - v_h‖ + ‖φ - ψ_h‖ := norm_le_norm_fst_add_norm_snd (x - w_h)
@@ -583,20 +587,20 @@ theorem norm_map_le_of_adjoint_approx (B : E →L[ℝ] E →L[ℝ] ℝ) (J : E �
   · rw [← hg]; positivity
   · obtain ⟨ψ_g, hψ, hψ_norm, hψ_dist⟩ := hadj g
     let w_star : W_h := ⟨W_h.starProjection ψ_g, W_h.starProjection_apply_mem ψ_g⟩
-    have hdist : ‖ψ_g - w_star.1‖ ≤ σ_h * ‖g‖ := by
+    have hdist : ‖ψ_g - w_star.val‖ ≤ σ_h * ‖g‖ := by
       rw [← dist_eq_norm, W_h.dist_starProjection_eq_infDist]; exact hψ_dist
-    have h1 : |B w (ψ_g - w_star.1)| ≤ ‖B‖ * σ_h * ‖w‖ * ‖g‖ :=
+    have h1 : |B w (ψ_g - w_star.val)| ≤ ‖B‖ * σ_h * ‖w‖ * ‖g‖ :=
       (B.le_opNorm₂ w _).trans
         ((mul_le_mul_of_nonneg_left hdist (by positivity)).trans_eq (by ring))
-    have h2 : |B w w_star.1| ≤
+    have h2 : |B w w_star.val| ≤
         C_adj * ‖B.bilinearComp (ContinuousLinearMap.id ℝ E) W_h.subtypeL w‖ * ‖g‖ :=
       ((B.bilinearComp (ContinuousLinearMap.id ℝ E) W_h.subtypeL w).le_opNorm w_star).trans
         ((mul_le_mul_of_nonneg_left ((W_h.norm_starProjection_apply_le ψ_g).trans hψ_norm)
           (norm_nonneg _)).trans_eq (by ring))
-    have hpair : ‖g‖ * ‖g‖ = B w (ψ_g - w_star.1) + B w w_star.1 := by
+    have hpair : ‖g‖ * ‖g‖ = B w (ψ_g - w_star.val) + B w w_star.val := by
       rw [← real_inner_self_eq_norm_mul_norm, ← hψ w, map_sub, sub_add_cancel]
     refine le_of_mul_le_mul_right ?_ hg
-    calc ‖g‖ * ‖g‖ ≤ |B w (ψ_g - w_star.1)| + |B w w_star.1| := by
+    calc ‖g‖ * ‖g‖ ≤ |B w (ψ_g - w_star.val)| + |B w w_star.val| := by
           rw [hpair]; exact add_le_add (le_abs_self _) (le_abs_self _)
       _ ≤ (‖B‖ * σ_h * ‖w‖ +
             C_adj * ‖B.bilinearComp (ContinuousLinearMap.id ℝ E) W_h.subtypeL w‖) * ‖g‖ := by
@@ -637,7 +641,7 @@ theorem isAdjointNondegenerate_bilinearComp_of_garding_adjoint_approx
   let J_h : W_h →L[ℝ] H := J.comp W_h.subtypeL
   have hJ_h : IsCompactOperator J_h := hJ.comp_clm W_h.subtypeL
   have hG_h : ∀ w : W_h, α * ‖w‖ ^ 2 ≤ B_h w w + β * ‖J_h w‖ ^ 2 := fun w ↦ by
-    simpa [B_h, J_h] using hG w.1
+    simpa [B_h, J_h] using hG w.val
   have hfin_adj : FiniteDimensional ℝ B_h.flip.ker :=
     IsCompactOperator.finiteDimensional_ker_of_garding hJ_h hα fun w ↦ by simpa using hG_h w
   have hrank : Module.finrank ℝ B_h.flip.ker = Module.finrank ℝ B_h.ker :=
@@ -692,20 +696,20 @@ theorem satisfiesInfSupWith_bilinearComp_of_garding_adjoint_approx (B : E →L[�
     by_contra hwn
     have hw0 : ‖w‖ = 0 := le_antisymm (not_lt.mp hwn) (norm_nonneg w)
     rw [hw0, mul_zero] at hlt; exact (not_le_of_gt hlt) (norm_nonneg _)
-  have hB_le : B w.1 w.1 ≤ ‖B_h w‖ * ‖w‖ := (Real.le_norm_self _).trans ((B_h w).le_opNorm w)
-  have hnorm_sub_le : ‖B.bilinearComp (ContinuousLinearMap.id ℝ E) W_h.subtypeL w.1‖ ≤ ‖B_h w‖ :=
-    (B.bilinearComp (ContinuousLinearMap.id ℝ E) W_h.subtypeL w.1).opNorm_le_bound
+  have hB_le : B w.val w.val ≤ ‖B_h w‖ * ‖w‖ := (Real.le_norm_self _).trans ((B_h w).le_opNorm w)
+  have hnorm_sub_le : ‖B.bilinearComp (ContinuousLinearMap.id ℝ E) W_h.subtypeL w.val‖ ≤ ‖B_h w‖ :=
+    (B.bilinearComp (ContinuousLinearMap.id ℝ E) W_h.subtypeL w.val).opNorm_le_bound
       (norm_nonneg _) fun z ↦ (B_h w).le_opNorm z
-  have hJ_le : ‖J w.1‖ ≤ ‖B‖ * σ_h * ‖w‖ + C₀ * ‖B_h w‖ := by
-    have hbase := norm_map_le_of_adjoint_approx B J W_h hσ hC₀ hadj_bound w.1
+  have hJ_le : ‖J w.val‖ ≤ ‖B‖ * σ_h * ‖w‖ + C₀ * ‖B_h w‖ := by
+    have hbase := norm_map_le_of_adjoint_approx B J W_h hσ hC₀ hadj_bound w.val
     rw [Submodule.norm_coe] at hbase; linarith [mul_le_mul_of_nonneg_left hnorm_sub_le hC₀]
-  have hβ_le : β * ‖J w.1‖ ^ 2 ≤ β_pos * (‖B‖ * σ_h * ‖w‖ + C₀ * ‖B_h w‖) ^ 2 :=
+  have hβ_le : β * ‖J w.val‖ ^ 2 ≤ β_pos * (‖B‖ * σ_h * ‖w‖ + C₀ * ‖B_h w‖) ^ 2 :=
     (mul_le_mul_of_nonneg_right (le_max_left β 0) (sq_nonneg _)).trans
       (mul_le_mul_of_nonneg_left
         ((sq_le_sq₀ (norm_nonneg _) ((norm_nonneg _).trans hJ_le)).mpr hJ_le) hβ_pos_nn)
   have hA_bound : A * ‖w‖ ^ 2 ≤ K₁ * ‖w‖ * ‖B_h w‖ + K₂ * ‖B_h w‖ ^ 2 := by
-    have hg : α * ‖w‖ ^ 2 ≤ B w.1 w.1 + β * ‖J w.1‖ ^ 2 := by
-      simpa only [Submodule.norm_coe] using hG w.1
+    have hg : α * ‖w‖ ^ 2 ≤ B w.val w.val + β * ‖J w.val‖ ^ 2 := by
+      simpa only [Submodule.norm_coe] using hG w.val
     have hexp : β_pos * (‖B‖ * σ_h * ‖w‖ + C₀ * ‖B_h w‖) ^ 2 =
         β_pos * (‖B‖ * σ_h) ^ 2 * ‖w‖ ^ 2 +
           2 * β_pos * (‖B‖ * σ_h) * C₀ * ‖w‖ * ‖B_h w‖ + K₂ * ‖B_h w‖ ^ 2 := by

@@ -36,6 +36,12 @@ axioms:
   `InformationTheory.iUnion_acInterval`, `InformationTheory.acInterval_subset_Ico`,
   `InformationTheory.existsUnique_mem_acInterval`,
   `InformationTheory.exists_dyadicVal_mem_acInterval`.
+
+## References
+
+* Yunus Can Gültekin, Frans M. J. Willems, Alex Alvarado, *Log-CCDM: Distribution Matching via
+  Multiplication-free Arithmetic Coding*, arXiv:2207.04040 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -51,7 +57,7 @@ noncomputable def acWidth {A N : ℕ} (prob : (t : ℕ) → (Fin t → Fin A) �
   | 0 => 1
   | t + 1 =>
     if ht : t < N then
-      prob t (fun j : Fin t ↦ x ⟨j.1, Nat.lt_trans j.2 ht⟩) (x ⟨t, ht⟩) * acWidth prob x t
+      prob t (fun j : Fin t ↦ x ⟨j.val, Nat.lt_trans j.isLt ht⟩) (x ⟨t, ht⟩) * acWidth prob x t
     else acWidth prob x t
 
 /-- Definitional unfolding of `InformationTheory.acWidth`. -/
@@ -61,7 +67,7 @@ lemma acWidth_def {A N : ℕ} (prob : (t : ℕ) → (Fin t → Fin A) → Fin A 
       | 0 => 1
       | m + 1 =>
         if hm : m < N then
-          prob m (fun j : Fin m ↦ x ⟨j.1, Nat.lt_trans j.2 hm⟩) (x ⟨m, hm⟩) *
+          prob m (fun j : Fin m ↦ x ⟨j.val, Nat.lt_trans j.isLt hm⟩) (x ⟨m, hm⟩) *
             acWidth prob x m
         else acWidth prob x m := by
   cases t <;> rfl
@@ -76,7 +82,7 @@ lemma acWidth_def {A N : ℕ} (prob : (t : ℕ) → (Fin t → Fin A) → Fin A 
 lemma acWidth_succ {A N : ℕ} (prob : (t : ℕ) → (Fin t → Fin A) → Fin A → ℝ)
     (x : Fin N → Fin A) {t : ℕ} (ht : t < N) :
     acWidth prob x (t + 1) =
-      prob t (fun j : Fin t ↦ x ⟨j.1, Nat.lt_trans j.2 ht⟩) (x ⟨t, ht⟩) *
+      prob t (fun j : Fin t ↦ x ⟨j.val, Nat.lt_trans j.isLt ht⟩) (x ⟨t, ht⟩) *
         acWidth prob x t := by
   change (if ht : t < N then _ else _) = _
   split_ifs
@@ -92,7 +98,7 @@ noncomputable def acBase {A N : ℕ} (prob : (t : ℕ) → (Fin t → Fin A) →
       acBase prob x t +
         acWidth prob x t *
           ∑ a ∈ Finset.univ.filter (· < x ⟨t, ht⟩),
-            prob t (fun j : Fin t ↦ x ⟨j.1, Nat.lt_trans j.2 ht⟩) a
+            prob t (fun j : Fin t ↦ x ⟨j.val, Nat.lt_trans j.isLt ht⟩) a
     else acBase prob x t
 
 /-- Definitional unfolding of `InformationTheory.acBase`. -/
@@ -105,7 +111,7 @@ lemma acBase_def {A N : ℕ} (prob : (t : ℕ) → (Fin t → Fin A) → Fin A �
           acBase prob x m +
             acWidth prob x m *
               ∑ a ∈ Finset.univ.filter (· < x ⟨m, hm⟩),
-                prob m (fun j : Fin m ↦ x ⟨j.1, Nat.lt_trans j.2 hm⟩) a
+                prob m (fun j : Fin m ↦ x ⟨j.val, Nat.lt_trans j.isLt hm⟩) a
         else acBase prob x m := by
   cases t <;> rfl
 
@@ -122,7 +128,7 @@ lemma acBase_succ {A N : ℕ} (prob : (t : ℕ) → (Fin t → Fin A) → Fin A 
       acBase prob x t +
         acWidth prob x t *
           ∑ a ∈ Finset.univ.filter (· < x ⟨t, ht⟩),
-            prob t (fun j : Fin t ↦ x ⟨j.1, Nat.lt_trans j.2 ht⟩) a := by
+            prob t (fun j : Fin t ↦ x ⟨j.val, Nat.lt_trans j.isLt ht⟩) a := by
   change (if ht : t < N then _ else _) = _
   split_ifs
   rfl
@@ -185,8 +191,9 @@ private lemma acWidth_eq_prod_of_le {A N : ℕ}
     {t : ℕ} (ht : t ≤ N) :
     acWidth prob x t =
       ∏ j : Fin t,
-        prob j.1 (fun i : Fin j.1 ↦ x ⟨i.1, Nat.lt_trans i.2 (Nat.lt_of_lt_of_le j.2 ht)⟩)
-          (x ⟨j.1, Nat.lt_of_lt_of_le j.2 ht⟩) := by
+        prob j.val (fun i : Fin j.val ↦ x ⟨i.val, Nat.lt_trans i.isLt
+            (Nat.lt_of_lt_of_le j.isLt ht)⟩)
+          (x ⟨j.val, Nat.lt_of_lt_of_le j.isLt ht⟩) := by
   induction t with
   | zero => simp only [acWidth_zero, Fin.prod_univ_zero]
   | succ t ih =>
@@ -199,7 +206,7 @@ private lemma acWidth_eq_prod_of_le {A N : ℕ}
 theorem acWidth_eq_prod {A N : ℕ}
     (prob : (t : ℕ) → (Fin t → Fin A) → Fin A → ℝ) (x : Fin N → Fin A) :
     acWidth prob x N =
-      ∏ t : Fin N, prob t.1 (fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩) (x t) :=
+      ∏ t : Fin N, prob t.val (fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩) (x t) :=
   acWidth_eq_prod_of_le prob x le_rfl
 
 private lemma acWidth_snoc_of_le {A N : ℕ}
@@ -214,8 +221,8 @@ private lemma acWidth_snoc_of_le {A N : ℕ}
     rw [acWidth_succ prob (Fin.snoc u a) htN1, acWidth_succ prob u htN, ih htN.le]
     congr 2
     · ext j
-      rw [show (⟨j.1, Nat.lt_trans j.2 htN1⟩ : Fin (N + 1)) =
-        (⟨j.1, Nat.lt_trans j.2 htN⟩ : Fin N).castSucc from rfl, Fin.snoc_castSucc]
+      rw [show (⟨j.val, Nat.lt_trans j.isLt htN1⟩ : Fin (N + 1)) =
+        (⟨j.val, Nat.lt_trans j.isLt htN⟩ : Fin N).castSucc from rfl, Fin.snoc_castSucc]
     · rw [show (⟨t, htN1⟩ : Fin (N + 1)) = (⟨t, htN⟩ : Fin N).castSucc from rfl,
         Fin.snoc_castSucc]
 
@@ -234,11 +241,11 @@ private lemma acBase_snoc_of_le {A N : ℕ}
       rw [show (⟨t, htN1⟩ : Fin (N + 1)) = (⟨t, htN⟩ : Fin N).castSucc from rfl,
         Fin.snoc_castSucc]
     have h2 : (fun j : Fin t ↦ (Fin.snoc u a : Fin (N + 1) → Fin A)
-          ⟨j.1, Nat.lt_trans j.2 htN1⟩) =
-        fun j : Fin t ↦ u ⟨j.1, Nat.lt_trans j.2 htN⟩ := by
+          ⟨j.val, Nat.lt_trans j.isLt htN1⟩) =
+        fun j : Fin t ↦ u ⟨j.val, Nat.lt_trans j.isLt htN⟩ := by
       ext j
-      rw [show (⟨j.1, Nat.lt_trans j.2 htN1⟩ : Fin (N + 1)) =
-        (⟨j.1, Nat.lt_trans j.2 htN⟩ : Fin N).castSucc from rfl, Fin.snoc_castSucc]
+      rw [show (⟨j.val, Nat.lt_trans j.isLt htN1⟩ : Fin (N + 1)) =
+        (⟨j.val, Nat.lt_trans j.isLt htN⟩ : Fin N).castSucc from rfl, Fin.snoc_castSucc]
     rw [h1, h2]
 
 private lemma acWidth_snoc_succ {A N : ℕ}
@@ -249,7 +256,8 @@ private lemma acWidth_snoc_succ {A N : ℕ}
     acWidth_snoc_of_le prob u a le_rfl]
   congr 2
   · ext j
-    rw [show (⟨j.1, Nat.lt_trans j.2 (Nat.lt_succ_self N)⟩ : Fin (N + 1)) = j.castSucc from rfl,
+    rw [show (⟨j.val, Nat.lt_trans j.isLt (Nat.lt_succ_self N)⟩ : Fin (N + 1)) =
+        j.castSucc from rfl,
       Fin.snoc_castSucc]
   · rw [show (⟨N, Nat.lt_succ_self N⟩ : Fin (N + 1)) = Fin.last N from rfl, Fin.snoc_last]
 
@@ -264,10 +272,11 @@ private lemma acBase_snoc_succ {A N : ℕ}
   have h1 : (Fin.snoc u a : Fin (N + 1) → Fin A) ⟨N, Nat.lt_succ_self N⟩ = a := by
     rw [show (⟨N, Nat.lt_succ_self N⟩ : Fin (N + 1)) = Fin.last N from rfl, Fin.snoc_last]
   have h2 : (fun j : Fin N ↦ (Fin.snoc u a : Fin (N + 1) → Fin A)
-        ⟨j.1, Nat.lt_trans j.2 (Nat.lt_succ_self N)⟩) =
+        ⟨j.val, Nat.lt_trans j.isLt (Nat.lt_succ_self N)⟩) =
       u := by
     ext j
-    rw [show (⟨j.1, Nat.lt_trans j.2 (Nat.lt_succ_self N)⟩ : Fin (N + 1)) = j.castSucc from rfl,
+    rw [show (⟨j.val, Nat.lt_trans j.isLt (Nat.lt_succ_self N)⟩ : Fin (N + 1)) =
+        j.castSucc from rfl,
       Fin.snoc_castSucc]
   rw [h1, h2]
 
@@ -355,7 +364,7 @@ private lemma iUnion_subIco {A : ℕ} {b w : ℝ} (hw : 0 ≤ w) {p : Fin A → 
     have huniv : Finset.univ.filter (· ≤ aLast) = (Finset.univ : Finset (Fin A)) := by
       ext a'
       rw [Finset.mem_filter]
-      exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, Nat.le_sub_one_of_lt a'.2⟩⟩
+      exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, Nat.le_sub_one_of_lt a'.isLt⟩⟩
     rw [huniv, hp_sum, mul_one]
     exact hybw
   have hS : S.Nonempty := ⟨aLast, haLast_mem⟩
@@ -364,16 +373,17 @@ private lemma iUnion_subIco {A : ℕ} {b w : ℝ} (hw : 0 ≤ w) {p : Fin A → 
   have hy_lt : y < b + w * ∑ a' ∈ Finset.univ.filter (· ≤ a₀), p a' :=
     (Finset.mem_filter.mp ha₀_mem).2
   have hle_y : b + w * ∑ a' ∈ Finset.univ.filter (· < a₀), p a' ≤ y := by
-    by_cases ha₀_zero : a₀.1 = 0
+    by_cases ha₀_zero : a₀.val = 0
     · have hempty : Finset.univ.filter (· < a₀) = (∅ : Finset (Fin A)) :=
         Finset.filter_eq_empty_iff.mpr fun a' _ ↦
-          not_lt_of_ge (show a₀.1 ≤ a'.1 by omega)
+          not_lt_of_ge (show a₀.val ≤ a'.val by omega)
       rw [hempty, Finset.sum_empty, mul_zero, add_zero]
       exact hby
-    · have ha₀_pos : 0 < a₀.1 := Nat.pos_of_ne_zero ha₀_zero
-      let aPrev : Fin A := ⟨a₀.1 - 1, Nat.lt_of_lt_of_le (Nat.sub_lt ha₀_pos Nat.one_pos) a₀.2.le⟩
+    · have ha₀_pos : 0 < a₀.val := Nat.pos_of_ne_zero ha₀_zero
+      let aPrev : Fin A :=
+          ⟨a₀.val - 1, Nat.lt_of_lt_of_le (Nat.sub_lt ha₀_pos Nat.one_pos) a₀.isLt.le⟩
       have haPrev_lt : aPrev < a₀ := by
-        change a₀.1 - 1 < a₀.1
+        change a₀.val - 1 < a₀.val
         omega
       have haPrev_notMem : aPrev ∉ S := fun haPrev ↦
         not_le_of_gt haPrev_lt (S.min'_le aPrev haPrev)

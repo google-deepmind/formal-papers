@@ -163,13 +163,13 @@ theorem digraphOutBase_le_gabowWordBound (n m k : ℕ) :
 @[expose] def decodedArborescence (n : ℕ) (arcs : List (Fin n × Fin n)) (outMem : ℕ → ℕ)
     (color : ℕ) : Finset (Σ u v, ListArcIdx n arcs u v) :=
   (listArcFinset n arcs).filter fun a ↦
-    outMem (digraphOutBase arcs.length + 2 + n + a.2.2.1.val) = color
+    outMem (digraphOutBase arcs.length + 2 + n + a.2.2.val.val) = color
 
 /-- Membership characterization for `decodedArborescence`. -/
 @[simp, grind =] theorem mem_decodedArborescence_iff {n : ℕ} {arcs : List (Fin n × Fin n)}
     {outMem : ℕ → ℕ} {color : ℕ} {a : Σ u v, ListArcIdx n arcs u v} :
     a ∈ decodedArborescence n arcs outMem color ↔
-      outMem (digraphOutBase arcs.length + 2 + n + a.2.2.1.val) = color := by
+      outMem (digraphOutBase arcs.length + 2 + n + a.2.2.val.val) = color := by
   simp [decodedArborescence]
 
 /-- Every decoded color-class subgraph is a subset of `listArcFinset n arcs`. -/

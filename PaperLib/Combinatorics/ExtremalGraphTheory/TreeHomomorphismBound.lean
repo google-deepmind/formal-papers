@@ -42,6 +42,11 @@ matching counterexample showing that connectivity of `T` cannot be weakened to a
   bound for `pathGraph n` (`r : Fin n`).
 * `SimpleGraph.exists_forest_card_hom_gt_starGraph`: disconnected acyclic forest on `Fin 4`
   strictly exceeding the star homomorphism count into `⊤ : SimpleGraph (Fin 2)`.
+
+## References
+
+* David Galvin, Emily McMillon, JD Nir, Amanda Redlich, *Long paths need not minimize
+  $H$-colorings among trees*, arXiv:2510.18770 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,22 +70,23 @@ private lemma natCard_subtype_ne {α : Type*} [Fintype α] (a : α) :
   rw [h, Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ]
 
 private def starFiberEquiv [DecidableEq U] (r : U) {H : Digraph W} (hH : H.IsSymmetric) (w : W) :
-    {f : {f : U → W // IsRelHom (starGraph r) H.Adj f} // f.1 r = w} ≃
+    {f : {f : U → W // IsRelHom (starGraph r) H.Adj f} // f.val r = w} ≃
       ({u : U // u ≠ r} → {z : W // H.Adj w z}) where
-  toFun f u := ⟨f.1.1 u.1, by
-    have hadj : H.Adj (f.1.1 r) (f.1.1 u.1) := f.1.2 (starGraph_center_adj u.2.symm)
-    rwa [f.2] at hadj⟩
+  toFun f u := ⟨f.val.val u.val, by
+    have hadj : H.Adj (f.val.val r) (f.val.val u.val) :=
+        f.val.property (starGraph_center_adj u.property.symm)
+    rwa [f.property] at hadj⟩
   invFun g :=
-    ⟨⟨fun u ↦ if hu : u = r then w else (g ⟨u, hu⟩).1, fun x y hxy ↦ by
+    ⟨⟨fun u ↦ if hu : u = r then w else (g ⟨u, hu⟩).val, fun x y hxy ↦ by
         obtain ⟨hne, rfl | rfl⟩ := starGraph_adj.mp hxy
         · have hy : y ≠ x := hne.symm
-          simp only [↓reduceDIte, hy]; exact (g ⟨y, hy⟩).2
-        · simp only [hne, ↓reduceDIte]; exact hH (g ⟨x, hne⟩).2⟩, by simp⟩
+          simp only [↓reduceDIte, hy]; exact (g ⟨y, hy⟩).property
+        · simp only [hne, ↓reduceDIte]; exact hH (g ⟨x, hne⟩).property⟩, by simp⟩
   left_inv f := by
     ext u; by_cases hu : u = r
-    · subst hu; simpa using f.2.symm
+    · subst hu; simpa using f.property.symm
     · simp [hu]
-  right_inv g := by ext u; simp [u.2]
+  right_inv g := by ext u; simp [u.property]
 
 private lemma natCard_adj_subtype_eq_outDegree [Fintype W] (H : Digraph W) (w : W) :
     Nat.card {z : W // H.Adj w z} = H.outDegree w := by
@@ -97,7 +103,7 @@ theorem card_isRelHom_starGraph [Fintype U] [Fintype W] (r : U)
   classical
   rw [Nat.card_eq_fintype_card,
     Fintype.card_congr
-      (Equiv.sigmaFiberEquiv fun f : {f : U → W // IsRelHom (starGraph r) H.Adj f} ↦ f.1 r).symm,
+      (Equiv.sigmaFiberEquiv fun f : {f : U → W // IsRelHom (starGraph r) H.Adj f} ↦ f.val r).symm,
     Fintype.card_sigma]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [Fintype.card_congr (starFiberEquiv r hH w), Fintype.card_fun,
@@ -107,9 +113,9 @@ theorem card_isRelHom_starGraph [Fintype U] [Fintype W] (r : U)
 
 private def relHomEquivOfSubsingleton [Subsingleton U] (G : SimpleGraph U) (R : W → W → Prop)
     (v : U) : {f : U → W // IsRelHom G R f} ≃ W where
-  toFun f := f.1 v
+  toFun f := f.val v
   invFun w := ⟨fun _ ↦ w, fun x y hxy ↦ False.elim (G.ne_of_adj hxy (Subsingleton.elim x y))⟩
-  left_inv f := Subtype.ext <| funext fun u ↦ congrArg f.1 (Subsingleton.elim v u)
+  left_inv f := Subtype.ext <| funext fun u ↦ congrArg f.val (Subsingleton.elim v u)
   right_inv _ := rfl
 
 private lemma natCard_neighborSet_eq_degree [Fintype U] (G : SimpleGraph U)
@@ -129,46 +135,47 @@ private lemma exists_leaf_ne_of_isTree [Fintype U] [Nontrivial U] {T : SimpleGra
 private def leafRes {T : SimpleGraph U} {H : Digraph W} (ℓ : U)
     (f : {f : U → W // IsRelHom T H.Adj f}) :
     {f' : ({ℓ}ᶜ : Set U) → W // IsRelHom (T.induce {ℓ}ᶜ) H.Adj f'} :=
-  ⟨fun u' ↦ f.1 u'.1, fun _ _ h ↦ f.2 h⟩
+  ⟨fun u' ↦ f.val u'.val, fun _ _ h ↦ f.property h⟩
 
 private def leafFiberEquiv [DecidableEq U] {T : SimpleGraph U} {H : Digraph W}
     (hH : H.IsSymmetric) {ℓ p : U} (hℓp : T.Adj ℓ p) (hp_uniq : ∀ y, T.Adj ℓ y → y = p)
     (f' : {f' : ({ℓ}ᶜ : Set U) → W // IsRelHom (T.induce {ℓ}ᶜ) H.Adj f'}) :
     {f : {f : U → W // IsRelHom T H.Adj f} // leafRes ℓ f = f'} ≃
-      {y : W // H.Adj (f'.1 ⟨p, (T.ne_of_adj hℓp).symm⟩) y} where
-  toFun f := ⟨f.1.1 ℓ, by
-    have hp : f.1.1 p = f'.1 ⟨p, (T.ne_of_adj hℓp).symm⟩ :=
-      congrFun (congrArg Subtype.val f.2) ⟨p, (T.ne_of_adj hℓp).symm⟩
-    rw [← hp]; exact f.1.2 hℓp.symm⟩
+      {y : W // H.Adj (f'.val ⟨p, (T.ne_of_adj hℓp).symm⟩) y} where
+  toFun f := ⟨f.val.val ℓ, by
+    have hp : f.val.val p = f'.val ⟨p, (T.ne_of_adj hℓp).symm⟩ :=
+      congrFun (congrArg Subtype.val f.property) ⟨p, (T.ne_of_adj hℓp).symm⟩
+    rw [← hp]; exact f.val.property hℓp.symm⟩
   invFun y :=
-    ⟨⟨fun u ↦ if hu : u = ℓ then y.1 else f'.1 ⟨u, hu⟩, fun a b hab ↦ by
+    ⟨⟨fun u ↦ if hu : u = ℓ then y.val else f'.val ⟨u, hu⟩, fun a b hab ↦ by
         have hab_ne : a ≠ b := T.ne_of_adj hab
         by_cases ha : a = ℓ
         · subst ha; have hb : b ≠ a := hab_ne.symm
           have hbp := hp_uniq b hab; subst hbp
-          simp only [↓reduceDIte, hb]; exact hH y.2
+          simp only [↓reduceDIte, hb]; exact hH y.property
         · by_cases hb : b = ℓ
           · subst hb; have hap := hp_uniq a hab.symm; subst hap
-            simp only [ha, ↓reduceDIte]; exact y.2
-          · simp only [ha, hb, ↓reduceDIte]; exact f'.2 hab⟩, by
-        ext u'; have hu' : u'.1 ≠ ℓ := u'.2; simp [leafRes, hu']⟩
+            simp only [ha, ↓reduceDIte]; exact y.property
+          · simp only [ha, hb, ↓reduceDIte]; exact f'.property hab⟩, by
+        ext u'; have hu' : u'.val ≠ ℓ := u'.property; simp [leafRes, hu']⟩
   left_inv f := by
     ext u; by_cases hu : u = ℓ
     · subst hu; simp
-    · have hfu : f'.1 ⟨u, hu⟩ = f.1.1 u := (congrFun (congrArg Subtype.val f.2) ⟨u, hu⟩).symm
+    · have hfu : f'.val ⟨u, hu⟩ = f.val.val u :=
+        (congrFun (congrArg Subtype.val f.property) ⟨u, hu⟩).symm
       simpa [hu] using hfu
   right_inv _ := by ext; simp
 
 private lemma natCard_induce_neighborSet_of_ne {T : SimpleGraph U}
     {ℓ p : U} (hp_uniq : ∀ y, T.Adj ℓ y → y = p)
-    (u' : ({ℓ}ᶜ : Set U)) (hu' : u'.1 ≠ p) :
-    Nat.card ((T.induce {ℓ}ᶜ).neighborSet u') = Nat.card (T.neighborSet u'.1) :=
+    (u' : ({ℓ}ᶜ : Set U)) (hu' : u'.val ≠ p) :
+    Nat.card ((T.induce {ℓ}ᶜ).neighborSet u') = Nat.card (T.neighborSet u'.val) :=
   Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun x ↦ ⟨⟨x.1, fun hxℓ ↦ by
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun x ↦ ⟨⟨x.val, fun hxℓ ↦ by
         rw [Set.mem_singleton_iff] at hxℓ
-        have hadj : T.Adj x.1 u'.1 := x.2.symm
-        rw [hxℓ] at hadj; exact hu' (hp_uniq u'.1 hadj)⟩, x.2⟩
+        have hadj : T.Adj x.val u'.val := x.property.symm
+        rw [hxℓ] at hadj; exact hu' (hp_uniq u'.val hadj)⟩, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -183,8 +190,8 @@ private lemma natCard_induce_neighborSet_parent [Finite U] {T : SimpleGraph U}
   have heq : Nat.card ((T.induce {ℓ}ᶜ).neighborSet p') =
       Nat.card {x : T.neighborSet p // x ≠ ℓ_nb} :=
     Nat.card_congr
-      { toFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, fun h ↦ x.1.2 (congrArg Subtype.val h)⟩
-        invFun := fun x ↦ ⟨⟨x.1.1, fun h ↦ x.2 (Subtype.ext h)⟩, x.1.2⟩
+      { toFun := fun x ↦ ⟨⟨x.val.val, x.property⟩, fun h ↦ x.val.property (congrArg Subtype.val h)⟩
+        invFun := fun x ↦ ⟨⟨x.val.val, fun h ↦ x.property (Subtype.ext h)⟩, x.val.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [heq, natCard_subtype_ne ℓ_nb, Nat.card_eq_fintype_card]
@@ -194,15 +201,15 @@ private lemma natCard_induce_neighborSet_parent [Finite U] {T : SimpleGraph U}
 private lemma outDegree_mul_zpow_parent [Fintype W]
     {G : SimpleGraph U} {H : Digraph W}
     (f : {f : U → W // IsRelHom G H.Adj f}) (u : U) :
-    (H.outDegree (f.1 u) : ℝ) *
-        (H.outDegree (f.1 u) : ℝ) ^ (1 - ((Nat.card (G.neighborSet u) + 1 : ℕ) : ℤ)) =
-      (H.outDegree (f.1 u) : ℝ) ^ (1 - (Nat.card (G.neighborSet u) : ℤ)) := by
-  set d : ℝ := (H.outDegree (f.1 u) : ℝ)
+    (H.outDegree (f.val u) : ℝ) *
+        (H.outDegree (f.val u) : ℝ) ^ (1 - ((Nat.card (G.neighborSet u) + 1 : ℕ) : ℤ)) =
+      (H.outDegree (f.val u) : ℝ) ^ (1 - (Nat.card (G.neighborSet u) : ℤ)) := by
+  set d : ℝ := (H.outDegree (f.val u) : ℝ)
   set k : ℕ := Nat.card (G.neighborSet u)
-  by_cases hd : H.outDegree (f.1 u) = 0
+  by_cases hd : H.outDegree (f.val u) = 0
   · have hd0 : d = 0 := by simp [d, hd]
     have hempty : IsEmpty (G.neighborSet u) :=
-      ⟨fun ⟨q, hq⟩ ↦ H.outDegree_eq_zero_iff.mp hd (f.1 q) (f.2 hq)⟩
+      ⟨fun ⟨q, hq⟩ ↦ H.outDegree_eq_zero_iff.mp hd (f.val q) (f.property hq)⟩
     have hk : k = 0 := by simp [k]
     simp [hd0, hk]
   · have hd0 : d ≠ 0 := Nat.cast_ne_zero.mpr hd
@@ -217,13 +224,13 @@ private lemma leaf_peel_sum_eq [Fintype U] [Fintype W] {T : SimpleGraph U}
     [instF : Fintype {f : U → W // IsRelHom T H.Adj f}]
     [instF' : Fintype {f' : ({ℓ}ᶜ : Set U) → W // IsRelHom (T.induce {ℓ}ᶜ) H.Adj f'}] :
     ∑ f : {f : U → W // IsRelHom T H.Adj f},
-        (∏ u : U, (H.outDegree (f.1 u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
-          g (f.1 v) =
+        (∏ u : U, (H.outDegree (f.val u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
+          g (f.val v) =
       ∑ f' : {f' : ({ℓ}ᶜ : Set U) → W // IsRelHom (T.induce {ℓ}ᶜ) H.Adj f'},
         (∏ u' : ({ℓ}ᶜ : Set U),
-            (H.outDegree (f'.1 u') : ℝ) ^
+            (H.outDegree (f'.val u') : ℝ) ^
               (1 - (Nat.card ((T.induce {ℓ}ᶜ).neighborSet u') : ℤ))) *
-          g (f'.1 ⟨v, hℓv.symm⟩) := by
+          g (f'.val ⟨v, hℓv.symm⟩) := by
   classical
   let S : Set U := {ℓ}ᶜ
   let T' : SimpleGraph S := T.induce S
@@ -231,31 +238,31 @@ private lemma leaf_peel_sum_eq [Fintype U] [Fintype W] {T : SimpleGraph U}
   let p' : S := ⟨p, (T.ne_of_adj hℓp).symm⟩
   have hLHS :
       (∑ f ∈ @Finset.univ _ instF,
-          (∏ u : U, (H.outDegree (f.1 u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
-            g (f.1 v)) =
+          (∏ u : U, (H.outDegree (f.val u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
+            g (f.val v)) =
         ∑ f : {f : U → W // IsRelHom T H.Adj f},
-          (∏ u : U, (H.outDegree (f.1 u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
-            g (f.1 v) := by congr 1
+          (∏ u : U, (H.outDegree (f.val u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
+            g (f.val v) := by congr 1
   have hRHS :
       (∑ f' ∈ @Finset.univ _ instF',
-          (∏ u' : S, (H.outDegree (f'.1 u') : ℝ) ^ (1 - (Nat.card (T'.neighborSet u') : ℤ))) *
-            g (f'.1 v')) =
+          (∏ u' : S, (H.outDegree (f'.val u') : ℝ) ^ (1 - (Nat.card (T'.neighborSet u') : ℤ))) *
+            g (f'.val v')) =
         ∑ f' : {f' : S → W // IsRelHom T' H.Adj f'},
-          (∏ u' : S, (H.outDegree (f'.1 u') : ℝ) ^ (1 - (Nat.card (T'.neighborSet u') : ℤ))) *
-            g (f'.1 v') := by congr 1
+          (∏ u' : S, (H.outDegree (f'.val u') : ℝ) ^ (1 - (Nat.card (T'.neighborSet u') : ℤ))) *
+            g (f'.val v') := by congr 1
   rw [hLHS, hRHS, ← (Equiv.sigmaFiberEquiv (leafRes (H := H) ℓ)).sum_comp, Fintype.sum_sigma]
   simp only [Equiv.sigmaFiberEquiv_apply]
   refine Finset.sum_congr rfl fun f' _ ↦ ?_
   have hconst :
       ∀ f : {f : {f : U → W // IsRelHom T H.Adj f} // leafRes ℓ f = f'},
-        (∏ u : U, (H.outDegree (f.1.1 u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
-            g (f.1.1 v) =
+        (∏ u : U, (H.outDegree (f.val.val u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
+            g (f.val.val v) =
           (∏ u' : S,
-              (H.outDegree (f'.1 u') : ℝ) ^ (1 - (Nat.card (T.neighborSet u'.1) : ℤ))) *
-            g (f'.1 v') := by
+              (H.outDegree (f'.val u') : ℝ) ^ (1 - (Nat.card (T.neighborSet u'.val) : ℤ))) *
+            g (f'.val v') := by
     intro f
-    have hf_on_S : ∀ u' : S, f.1.1 u'.1 = f'.1 u' :=
-      fun u' ↦ congrFun (congrArg Subtype.val f.2) u'
+    have hf_on_S : ∀ u' : S, f.val.val u'.val = f'.val u' :=
+      fun u' ↦ congrFun (congrArg Subtype.val f.property) u'
     rw [hf_on_S v', ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ ℓ), hdegℓ]
     simp only [Nat.cast_one, sub_self, zpow_zero, one_mul]
     congr 1
@@ -266,13 +273,13 @@ private lemma leaf_peel_sum_eq [Fintype U] [Fintype W] {T : SimpleGraph U}
     exact Finset.prod_congr rfl fun u' _ ↦ by simp [hf_on_S u']
   rw [Finset.sum_congr rfl fun f _ ↦ hconst f, Finset.sum_const, Finset.card_univ,
     Fintype.card_congr (leafFiberEquiv hH hℓp hp_uniq f'),
-    ← Nat.card_eq_fintype_card (α := {y : W // H.Adj (f'.1 p') y}),
-    natCard_adj_subtype_eq_outDegree H (f'.1 p'), nsmul_eq_mul, ← mul_assoc]
+    ← Nat.card_eq_fintype_card (α := {y : W // H.Adj (f'.val p') y}),
+    natCard_adj_subtype_eq_outDegree H (f'.val p'), nsmul_eq_mul, ← mul_assoc]
   congr 1
   rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ p'), ← mul_assoc,
     natCard_induce_neighborSet_parent hℓp, outDegree_mul_zpow_parent f' p',
     ← Finset.mul_prod_erase Finset.univ
-      (fun u' : S ↦ (H.outDegree (f'.1 u') : ℝ) ^ (1 - (Nat.card (T'.neighborSet u') : ℤ)))
+      (fun u' : S ↦ (H.outDegree (f'.val u') : ℝ) ^ (1 - (Nat.card (T'.neighborSet u') : ℤ)))
       (Finset.mem_univ p')]
   congr 1
   refine Finset.prod_congr rfl fun u' hu' ↦ ?_
@@ -285,8 +292,8 @@ private lemma sum_degree_zpow_mul_isRelHom_aux.{u, v} {W : Type v} [Fintype W]
       [Fintype {f : U → W // IsRelHom T H.Adj f}],
       T.IsTree → Fintype.card U = n → ∀ (v : U),
       ∑ f : {f : U → W // IsRelHom T H.Adj f},
-          (∏ u : U, (H.outDegree (f.1 u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
-            g (f.1 v) =
+          (∏ u : U, (H.outDegree (f.val u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
+            g (f.val v) =
         ∑ w : W, (H.outDegree w : ℝ) * g w := by
   induction n with
   | zero =>
@@ -331,8 +338,8 @@ theorem IsTree.sum_degree_zpow_mul_isRelHom [Fintype U] [Fintype W]
     {H : Digraph W} (hH : H.IsSymmetric)
     [Fintype {f : U → W // IsRelHom T H.Adj f}] (g : W → ℝ) :
     ∑ f : {f : U → W // IsRelHom T H.Adj f},
-        (∏ u : U, (H.outDegree (f.1 u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
-          g (f.1 v) =
+        (∏ u : U, (H.outDegree (f.val u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))) *
+          g (f.val v) =
       ∑ w : W, (H.outDegree w : ℝ) * g w :=
   sum_degree_zpow_mul_isRelHom_aux hH g (Fintype.card U) hT rfl v
 
@@ -397,25 +404,25 @@ theorem IsTree.card_isRelHom_le_starGraph [Finite U] [Finite W]
         sum_degree_sub_one_eq_card_sub_two hT (by omega)]
       exact div_self hn2_ne
     let wT : {f : U → W // IsRelHom T H.Adj f} → ℝ :=
-      fun f ↦ ∏ u : U, (H.outDegree (f.1 u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))
+      fun f ↦ ∏ u : U, (H.outDegree (f.val u) : ℝ) ^ (1 - (Nat.card (T.neighborSet u) : ℤ))
     have hpointwise : ∀ f : {f : U → W // IsRelHom T H.Adj f},
-        (1 : ℝ) ≤ ∑ u : U, p u * (wT f * (H.outDegree (f.1 u) : ℝ) ^ (n - 2)) := by
+        (1 : ℝ) ≤ ∑ u : U, p u * (wT f * (H.outDegree (f.val u) : ℝ) ^ (n - 2)) := by
       intro f
-      have hd_pos : ∀ u : U, 0 < (H.outDegree (f.1 u) : ℝ) := fun u ↦ by
+      have hd_pos : ∀ u : U, 0 < (H.outDegree (f.val u) : ℝ) := fun u ↦ by
         have hpos_deg : 0 < T.degree u := by have := hdeg_ge u; omega
         obtain ⟨u', hu'⟩ := (T.degree_pos_iff_exists_adj u).mp hpos_deg
-        exact Nat.cast_pos.mpr (H.outDegree_pos_iff.mpr ⟨f.1 u', f.2 hu'⟩)
-      let z : U → ℝ := fun u ↦ (H.outDegree (f.1 u) : ℝ) ^ (n - 2)
+        exact Nat.cast_pos.mpr (H.outDegree_pos_iff.mpr ⟨f.val u', f.property hu'⟩)
+      let z : U → ℝ := fun u ↦ (H.outDegree (f.val u) : ℝ) ^ (n - 2)
       have hz_nonneg : ∀ u ∈ (Finset.univ : Finset U), 0 ≤ z u :=
         fun u _ ↦ pow_nonneg (hd_pos u).le _
       have hamgm := Real.geom_mean_le_arith_mean_weighted Finset.univ p z hp_nonneg hp_sum hz_nonneg
       have hgeom :
-          ∏ u : U, z u ^ p u = ∏ u : U, (H.outDegree (f.1 u) : ℝ) ^ (T.degree u - 1) := by
+          ∏ u : U, z u ^ p u = ∏ u : U, (H.outDegree (f.val u) : ℝ) ^ (T.degree u - 1) := by
         refine Finset.prod_congr rfl fun u _ ↦ ?_
-        rw [show z u = (H.outDegree (f.1 u) : ℝ) ^ (((n - 2 : ℕ) : ℝ)) from
+        rw [show z u = (H.outDegree (f.val u) : ℝ) ^ (((n - 2 : ℕ) : ℝ)) from
           (Real.rpow_natCast _ _).symm, ← Real.rpow_mul (hd_pos u).le,
           mul_div_cancel₀ _ hn2_ne, Real.rpow_natCast]
-      have hcancel : wT f * ∏ u : U, (H.outDegree (f.1 u) : ℝ) ^ (T.degree u - 1) = 1 := by
+      have hcancel : wT f * ∏ u : U, (H.outDegree (f.val u) : ℝ) ^ (T.degree u - 1) = 1 := by
         rw [← Finset.prod_mul_distrib]
         refine Finset.prod_eq_one fun u _ ↦ ?_
         have hdu : 1 ≤ T.degree u := hdeg_ge u
@@ -433,11 +440,11 @@ theorem IsTree.card_isRelHom_le_starGraph [Finite U] [Finite W]
       ← Nat.card_eq_fintype_card] at hsum
     rw [Finset.sum_comm] at hsum
     have hrhs : (∑ u : U, ∑ f : {f : U → W // IsRelHom T H.Adj f},
-        p u * (wT f * (H.outDegree (f.1 u) : ℝ) ^ (n - 2))) =
+        p u * (wT f * (H.outDegree (f.val u) : ℝ) ^ (n - 2))) =
           (Nat.card {f : U → W // IsRelHom (starGraph r) H.Adj f} : ℝ) := by
       have hinner : ∀ u : U,
           (∑ f : {f : U → W // IsRelHom T H.Adj f},
-              p u * (wT f * (H.outDegree (f.1 u) : ℝ) ^ (n - 2))) =
+              p u * (wT f * (H.outDegree (f.val u) : ℝ) ^ (n - 2))) =
             p u * ∑ w : W, (H.outDegree w : ℝ) ^ (n - 1) := fun u ↦ by
         rw [← Finset.mul_sum]; congr 1
         rw [hT.sum_degree_zpow_mul_isRelHom u hH (fun w ↦ (H.outDegree w : ℝ) ^ (n - 2))]

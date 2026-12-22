@@ -45,6 +45,11 @@ intersection.
   `StronglyContinuousSemigroup.disjoint_fixedSubmodule_closure_range_generator`.
 * `ContractionSemigroup.exists_fixedSubmodule_eq_bot_and_ergodicSubspace_eq_top`,
   `StronglyContinuousSemigroup.notMem_ofBounded_one_ergodicSubspace`.
+
+## References
+
+* Nazife Erkurşun-Özcan, Farrukh Mukhamedov, *Residualities and uniform ergodicities of Markov
+  semigroups*, arXiv:2410.20741 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,8 +141,9 @@ theorem fixedSubmodule_eq_ker_generator (S : StronglyContinuousSemigroup X) :
   have hsol : IsClassicalSolution S.generator (y : X) (fun _ ↦ (y : X)) :=
     isClassicalSolution_iff.mpr
       ⟨rfl, fun _ ↦ 0, continuousOn_const, fun t _ ↦
-        ⟨y.2, hasDerivWithinAt_const t (Ici 0) (y : X), hy0.symm⟩⟩
-  exact mem_fixedSubmodule_iff.mpr fun t ↦ S.realOperator_coe t ▸ (hsol.eq_realOperator t.2).symm
+        ⟨y.property, hasDerivWithinAt_const t (Ici 0) (y : X), hy0.symm⟩⟩
+  exact mem_fixedSubmodule_iff.mpr fun t ↦ S.realOperator_coe t ▸
+      (hsol.eq_realOperator t.val_nonneg).symm
 
 /-- On a Banach space, `x ∈ S.fixedSubmodule` if and only if `x ∈ LinearPMap.ker S.generator`. -/
 theorem mem_fixedSubmodule_iff_mem_ker_generator {S : StronglyContinuousSemigroup X} {x : X} :
@@ -154,9 +160,9 @@ theorem mem_fixedSubmodule_iff_smul_resolvent_eq (S : StronglyContinuousSemigrou
   constructor
   · intro hx
     rcases LinearPMap.mem_ker_iff.mp hx with ⟨y, rfl, hy0⟩
-    let y' : S.domain := ⟨(y : X), S.generator_domain ▸ y.2⟩
+    let y' : S.domain := ⟨(y : X), S.generator_domain ▸ y.property⟩
     have hleft := S.resolventLeftInv hb lambda hlambda y'
-    have hy0' : S.generator ⟨(y' : X), by rw [S.generator_domain]; exact y'.2⟩ = 0 :=
+    have hy0' : S.generator ⟨(y' : X), by rw [S.generator_domain]; exact y'.property⟩ = 0 :=
       (congrArg S.generator (Subtype.ext rfl)).trans hy0
     rw [hy0', sub_zero, _root_.map_smul] at hleft
     exact hleft
@@ -381,7 +387,7 @@ theorem sub_cesaroAverage_mem_closure_range_generator (S : StronglyContinuousSem
     have hcomm : ∫ s in Ioc 0 t, (x - S.realOperator s x) = K.subtypeL (∫ s in Ioc 0 t, g s) :=
       K.subtypeL.integral_comp_comm hg_int
     have hint_mem : (∫ s in Ioc 0 t, (x - S.realOperator s x)) ∈ K :=
-      hcomm ▸ (∫ s in Ioc 0 t, g s).2
+      hcomm ▸ (∫ s in Ioc 0 t, g s).property
     have hsplit : t⁻¹ • ∫ s in Ioc 0 t, (x - S.realOperator s x) = x - S.cesaroAverage t x := by
       rw [← intervalIntegral.integral_of_le ht.le,
         intervalIntegral.integral_sub (continuous_const.intervalIntegrable 0 t)
@@ -530,7 +536,8 @@ theorem norm_map_cesaroAverage_sub_le {S : StronglyContinuousSemigroup X} {M : �
       intervalIntegral.integral_congr fun s hs ↦ by
         rw [uIcc_of_le ht.le] at hs
         dsimp only [f]
-        rw [← S.realOperator_coe h, ← S.realOperator_add_apply (h : ℝ) s h.2 hs.1, add_comm]
+        rw [← S.realOperator_coe h,
+          ← S.realOperator_add_apply (h : ℝ) s h.val_nonneg hs.1, add_comm]
     rw [hcongr, intervalIntegral.integral_comp_add_right, zero_add]
   have hdiff : S h (S.cesaroAverage t x) - S.cesaroAverage t x =
       t⁻¹ • ((∫ u in t..t + (h : ℝ), f u) - ∫ u in (0 : ℝ)..(h : ℝ), f u) := by
@@ -589,12 +596,13 @@ theorem tendsto_cesaroAverage_zero_of_mem_closure_range {S : StronglyContinuousS
     (Eventually.of_forall (S.norm_cesaroCLM_le_of_hasGrowthBound_zero hb)) ?_ hcl
   intro z hz
   rcases PaperLib.LinearPMap.mem_range.mp hz with ⟨u, rfl⟩
-  let u' : S.domain := ⟨(u : X), S.generator_domain ▸ u.2⟩
+  let u' : S.domain := ⟨(u : X), S.generator_domain ▸ u.property⟩
   rw [tendsto_zero_iff_norm_tendsto_zero]
   refine squeeze_zero' (g := fun t : ℝ ↦ ((M + 1) * ‖(u : X)‖) / t)
     (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ (tendsto_const_nhds.div_atTop tendsto_id)
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-  have hgen_eq : S.generator u = S.generator ⟨(u' : X), by rw [S.generator_domain]; exact u'.2⟩ :=
+  have hgen_eq : S.generator u =
+      S.generator ⟨(u' : X), by rw [S.generator_domain]; exact u'.property⟩ :=
     congrArg S.generator (Subtype.ext rfl)
   rw [cesaroCLM_apply, hgen_eq, S.cesaroAverage_generator_apply u' ht, norm_smul,
     Real.norm_eq_abs, abs_inv, abs_of_pos ht]
@@ -625,7 +633,7 @@ theorem tendsto_smul_resolventFun_zero_of_mem_closure_range {S : StronglyContinu
   · simpa only [smul_apply] using hlim
   · intro z hz
     rcases PaperLib.LinearPMap.mem_range.mp hz with ⟨u, rfl⟩
-    let u' : S.domain := ⟨(u : X), S.generator_domain ▸ u.2⟩
+    let u' : S.domain := ⟨(u : X), S.generator_domain ▸ u.property⟩
     rw [tendsto_zero_iff_norm_tendsto_zero]
     have hid : Tendsto (fun lambda : ℝ ↦ lambda) (𝓝[>] 0) (𝓝 0) :=
       (continuous_id'.tendsto 0).mono_left nhdsWithin_le_nhds
@@ -635,7 +643,7 @@ theorem tendsto_smul_resolventFun_zero_of_mem_closure_range {S : StronglyContinu
     filter_upwards [self_mem_nhdsWithin] with lambda (hlam : 0 < lambda)
     rw [smul_apply, S.resolventFun_of_lt hb hlam]
     have hleft := S.resolventLeftInv hb lambda hlam u'
-    have hgen_eq : S.generator ⟨(u' : X), by rw [S.generator_domain]; exact u'.2⟩ =
+    have hgen_eq : S.generator ⟨(u' : X), by rw [S.generator_domain]; exact u'.property⟩ =
         S.generator u := congrArg S.generator (Subtype.ext rfl)
     rw [hgen_eq, _root_.map_sub, _root_.map_smul] at hleft
     have hRu : S.resolvent hb lambda hlam (S.generator u) =
@@ -914,7 +922,7 @@ theorem ContractionSemigroup.exists_fixedSubmodule_eq_bot_and_ergodicSubspace_eq
   let S₀ : StronglyContinuousSemigroup ℝ := StronglyContinuousSemigroup.ofBounded A
   have hS₀_contract : ∀ t : ℝ≥0, ‖S₀ t‖ ≤ 1 := fun t ↦
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
-      have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+      have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.val_nonneg
       have hval : S₀ t x = Real.exp (-1 * (t : ℝ)) * x :=
         S₀.realOperator_coe t ▸ ofBounded_smul_one_realOperator_apply (-1) (t : ℝ) x ht0
       rw [hval, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), one_mul]

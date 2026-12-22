@@ -6,7 +6,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import PaperLib.Analysis.SpecialFunctions.RieszMellin
-import PaperLib.Analysis.SpecialFunctions.Sinc
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
@@ -40,6 +40,11 @@ $p \in (1, 2)$, $p = 2$, and $p = 4$.
   `Real.not_integrable_abs_sinc`, `Real.exists_mem_Ioo_one_two_integral_abs_sinc_rpow_gt`:
   sharp attainment at $p = 2$, strictness at $p = 4$, non-integrability at $p = 1$, and failure
   of Ball's bound on $(1, 2)$.
+
+## References
+
+* Sergey Bobkov, Gennadiy Chistyakov, Friedrich Götze, *Richter's local limit theorem, its
+  refinement, and related results*, arXiv:2208.09534 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -500,10 +505,10 @@ theorem integral_abs_sinc_rpow_lt_of_four_le {p : ℝ} (hp : 4 ≤ p) :
       refine setIntegral_mono_on (hint_Ioi.mono_set Set.Ioc_subset_Ioi_self)
         (hgauss_int.mono_set Set.Ioc_subset_Ioi_self) measurableSet_Ioc fun u hu ↦ ?_
       have habs : |u| ≤ Real.pi := by rw [abs_of_pos hu.1]; exact hu.2
-      rw [Real.abs_sinc_eq_sinc_of_abs_le_pi habs]
+      rw [abs_of_nonneg (Real.sinc_nonneg habs)]
       calc
         Real.sinc u ^ p ≤ (Real.exp (-u ^ 2 / 6)) ^ p :=
-          rpow_le_rpow (Real.sinc_nonneg_of_abs_le_pi habs)
+          rpow_le_rpow (Real.sinc_nonneg habs)
             (sinc_le_exp_neg_sq_div_six habs) hp₀.le
         _ = Real.exp (-(p / 6) * u ^ 2) := by
           rw [← Real.exp_mul]
@@ -607,7 +612,7 @@ private lemma tail_sinc_sq_mass_ge :
       (hcont_poly.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self)
       measurableSet_Ioc fun u hu ↦ ?_
     have habs : |u| ≤ Real.pi := by rw [abs_of_pos hu.1]; exact hu.2
-    have hsinc_nn : 0 ≤ Real.sinc u := Real.sinc_nonneg_of_abs_le_pi habs
+    have hsinc_nn : 0 ≤ Real.sinc u := Real.sinc_nonneg habs
     have hsinc_le : Real.sinc u ≤ 1 - u ^ 2 / 6 + u ^ 4 / 120 := by
       rw [Real.sinc_of_ne_zero hu.1.ne']
       have hsin := sin_le_deg5 hu.1.le
@@ -857,7 +862,7 @@ private lemma head_deficit_integral_ge {s : ℝ} (hs₀ : 0 ≤ s) :
       (fun u hu ↦ ?_) measurableSet_Ioc
     have habs : |u| ≤ Real.pi := by rw [abs_of_pos hu.1]; exact hu.2
     dsimp only
-    rw [Real.abs_sinc_eq_sinc_of_abs_le_pi habs]
+    rw [abs_of_nonneg (Real.sinc_nonneg habs)]
   have hsub : Set.Ioc (0 : ℝ) 3 ⊆ Set.Ioc 0 Real.pi :=
     Set.Ioc_subset_Ioc_right pi_gt_three.le
   have hstep1 : ∫ u in Set.Ioc (0 : ℝ) 3, Real.sinc u ^ 2 * (1 - Real.sinc u ^ s) ≤
@@ -865,7 +870,7 @@ private lemma head_deficit_integral_ge {s : ℝ} (hs₀ : 0 ≤ s) :
     refine setIntegral_mono_set hint ?_ (Eventually.of_forall hsub)
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
     have habs : |u| ≤ Real.pi := by rw [abs_of_pos hu.1]; exact hu.2
-    have hnn := Real.sinc_nonneg_of_abs_le_pi habs
+    have hnn := Real.sinc_nonneg habs
     have hle1 : Real.sinc u ^ s ≤ 1 := rpow_le_one hnn (Real.sinc_le_one u) hs₀
     exact mul_nonneg (sq_nonneg _) (sub_nonneg.mpr hle1)
   let Q : ℝ → ℝ := fun u ↦ (1 - u ^ 2 / 6 + u ^ 4 / 120 - u ^ 6 / 5040) ^ 2
@@ -897,7 +902,7 @@ private lemma head_deficit_integral_ge {s : ℝ} (hs₀ : 0 ≤ s) :
     have hsinc_exp : Real.sinc u ^ s ≤ Real.exp (-(s * g u)) := by
       calc
         Real.sinc u ^ s ≤ (Real.exp (-u ^ 2 / 6 - u ^ 4 / 180)) ^ s :=
-          rpow_le_rpow (Real.sinc_nonneg_of_abs_le_pi hu_pi)
+          rpow_le_rpow (Real.sinc_nonneg hu_pi)
             (sinc_le_exp_neg_sq_sub_pow_four hu_pi) hs₀
         _ = Real.exp (-(s * g u)) := by
           rw [← Real.exp_mul]
@@ -1116,12 +1121,12 @@ private lemma integral_abs_sinc_rpow_le_of_mem_Icc {p : ℝ} (hp₂ : 2 ≤ p) (
         (fun u hu ↦ ?_) measurableSet_Ioc
       have habs : |u| ≤ Real.pi := by rw [abs_of_pos hu.1]; exact hu.2
       dsimp only
-      rw [Real.abs_sinc_eq_sinc_of_abs_le_pi habs]
+      rw [abs_of_nonneg (Real.sinc_nonneg habs)]
     rw [← integral_sub (hint_2.mono_set Set.Ioc_subset_Ioi_self) hint_diff]
     refine setIntegral_congr_fun measurableSet_Ioc fun u hu ↦ ?_
     have habs : |u| ≤ Real.pi := by rw [abs_of_pos hu.1]; exact hu.2
-    have hnn := Real.sinc_nonneg_of_abs_le_pi habs
-    rw [Real.abs_sinc_eq_sinc_of_abs_le_pi habs, hp_eq, rpow_add' hnn (by linarith), rpow_two]
+    have hnn := Real.sinc_nonneg habs
+    rw [abs_of_nonneg hnn, hp_eq, rpow_add' hnn (by linarith), rpow_two]
     ring
   have htail_le : ∫ u in Set.Ioi Real.pi, |Real.sinc u| ^ p ≤
       (1 / 4 : ℝ) ^ s * ∫ u in Set.Ioi Real.pi, Real.sinc u ^ 2 := by

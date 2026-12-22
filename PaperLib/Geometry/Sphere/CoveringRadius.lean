@@ -53,6 +53,11 @@ optSphericalCovRad 2 1`.
   `InnerProductGeometry.sphericalCovRad_antipodalCodeFinTwo`,
   `InnerProductGeometry.optSphericalCovRad_two_two_le`,
   `InnerProductGeometry.optSphericalCovRad_two_one_eq`.
+
+## References
+
+* Bardia Zadeh, George A. Constantinides, *Direction-Preserving Number Representations*,
+  arXiv:2605.07662 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -546,17 +551,17 @@ theorem infinite_sphere_of_two_le {n : ℕ} (hn : 2 ≤ n) :
   have he01 : ⟪(e₀ : EuclideanSpace ℝ (Fin n)), (e₁ : EuclideanSpace ℝ (Fin n))⟫_ℝ = 0 := by
     simp [e₀, e₁, EuclideanSpace.inner_single_right, hi01]
   let f : Set.Ioo (0 : ℝ) 1 → Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
-    fun θ ↦ TauCeti.greatCircle e₀ e₁ he01 θ.1
+    fun θ ↦ TauCeti.greatCircle e₀ e₁ he01 θ.val
   have hf : Function.Injective f := by
     intro θ₁ θ₂ hθ
     have hcoord := congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       (x : EuclideanSpace ℝ (Fin n)) i₀) hθ
-    have hcos : Real.cos θ₁.1 = Real.cos θ₂.1 := by
+    have hcos : Real.cos θ₁.val = Real.cos θ₂.val := by
       simpa [f, e₀, e₁, hi01.symm] using hcoord
-    have hIcc₁ : θ₁.1 ∈ Set.Icc 0 Real.pi :=
-      ⟨θ₁.2.1.le, θ₁.2.2.le.trans (by linarith [Real.two_le_pi])⟩
-    have hIcc₂ : θ₂.1 ∈ Set.Icc 0 Real.pi :=
-      ⟨θ₂.2.1.le, θ₂.2.2.le.trans (by linarith [Real.two_le_pi])⟩
+    have hIcc₁ : θ₁.val ∈ Set.Icc 0 Real.pi :=
+      ⟨θ₁.property.1.le, θ₁.property.2.le.trans (by linarith [Real.two_le_pi])⟩
+    have hIcc₂ : θ₂.val ∈ Set.Icc 0 Real.pi :=
+      ⟨θ₂.property.1.le, θ₂.property.2.le.trans (by linarith [Real.two_le_pi])⟩
     exact Subtype.ext (Real.strictAntiOn_cos.injOn hIcc₁ hIcc₂ hcos)
   have hIoo : Infinite (Set.Ioo (0 : ℝ) 1) := Set.Ioo.infinite (by norm_num)
   exact Infinite.of_injective f hf
@@ -591,7 +596,7 @@ private lemma bddBelow_optSphericalCovRadSet (n m : ℕ) :
   rcases n with _ | n
   · have hemp : IsEmpty (Metric.sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) :=
       ⟨fun x ↦ by
-        have hn := mem_sphere_zero_iff_norm.1 x.2
+        have hn := mem_sphere_zero_iff_norm.1 x.property
         rw [Subsingleton.elim (x : EuclideanSpace ℝ (Fin 0)) 0, norm_zero] at hn
         exact zero_ne_one hn⟩
     simp [sphericalCovRad_def]

@@ -26,6 +26,11 @@ enclosure, monotonicity, contractance, soundness, and closed-form endpoint rules
   `Optimization.projSubRight`, `Optimization.projMulRight`, `Optimization.projMulLeft`,
   `Optimization.projMulRight_pure_pos`, `Optimization.projSq`, `Optimization.projCube`,
   `Optimization.projLe`, `Optimization.projIcc`.
+
+## References
+
+* Charlie Vanaret, *Interval constraint programming for globally solving catalog-based
+  categorical optimization*, arXiv:2104.03652 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -52,8 +52,8 @@ open TauCeti TauCeti.OrientedPDCode
 private lemma toPermutationTriple_adjoinCircle {m : ℕ} (D : PDCode m) :
     D.adjoinCircle.toPermutationTriple = D.toPermutationTriple := by
   apply PermutationTriple.ext_of_two
-  · simp [PDCode.toPermutationTriple_σ0, PDCode.crossingRotation_def, PDCode.adjoinCircle_halfEdge]
-  · simp [PDCode.toPermutationTriple_σ1, PDCode.adjoinCircle_edgePair]
+  · simp [PDCode.toPermutationTriple_σ0, PDCode.crossingRotation_def]
+  · simp [PDCode.toPermutationTriple_σ1]
 
 /-- Adjoining a crossing-free oriented circle preserves planarity of the underlying PD-code. -/
 theorem adjoinCircle_isPlanar_iff {m : ℕ} (D : OrientedPDCode m) (o : Bool) :

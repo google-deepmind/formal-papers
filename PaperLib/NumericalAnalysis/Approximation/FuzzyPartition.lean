@@ -43,6 +43,11 @@ under standard Lean axioms.
   `UniformFuzzyPartition.integral_basis_interior`.
 - **Witnesses**: `exists_uniformFuzzyPartition_two`,
   `uniformFuzzyPartition_sharpness_two_nodes`.
+
+## References
+
+* Abha Tripathi, S. P. Tiwari, J. Kavikumar, *Granular F-transform and its application*,
+  arXiv:2211.09700 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

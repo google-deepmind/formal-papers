@@ -4,7 +4,7 @@ public import PaperLib.Statistics.Nonparametric.MultidimensionalFejerKernel.Tens
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Bartlett Lag Tapering, Periodogram Expectation, and Spectral Density Estimation
@@ -130,25 +130,23 @@ private lemma isPositiveDefiniteSub_of_integral_nonneg {G α : Type*} [AddCommGr
 
 namespace PaperLib.AddCircle
 
-open _root_.AddCircle
-
 /-- **Univariate Bartlett positive-definiteness**: for every bandwidth `N : ℕ`, the univariate
 Bartlett lag weight `k ↦ (bartlettWeight N k : ℂ)` is subtraction-positive-definite on `ℤ`. -/
 theorem isPositiveDefiniteSub_bartlettWeight (N : ℕ) :
     TauCeti.IsPositiveDefiniteSub (fun k : ℤ ↦ (bartlettWeight N k : ℂ)) := by
-  refine isPositiveDefiniteSub_of_integral_nonneg haarAddCircle
+  refine isPositiveDefiniteSub_of_integral_nonneg AddCircle.haarAddCircle
     ((continuous_fejerKernel N).integrable_of_hasCompactSupport (.of_compactSpace _))
     (fejerKernel_nonneg N)
-    (fun k ↦ (fourier (-k)).continuous.aestronglyMeasurable)
-    (fun k x ↦ by rw [fourier_apply, Circle.norm_coe])
+    (fun k ↦ (AddCircle.fourier (-k)).continuous.aestronglyMeasurable)
+    (fun k x ↦ by rw [AddCircle.fourier_apply, Circle.norm_coe])
     (fun a b x ↦ ?_)
     (fun k ↦ ?_)
-  · have hb : conj (fourier (-b) x) = fourier b x := by
-      rw [fourier_neg, Complex.conj_conj]
-    rw [hb, ← fourier_add]
+  · have hb : conj (AddCircle.fourier (-b) x) = AddCircle.fourier b x := by
+      rw [AddCircle.fourier_neg, Complex.conj_conj]
+    rw [hb, ← AddCircle.fourier_add]
     congr 2
     omega
-  · rw [← fourierCoeff_fejerKernel N k, fourierCoeff]
+  · rw [← fourierCoeff_fejerKernel N k, AddCircle.fourierCoeff]
     rfl
 
 end PaperLib.AddCircle
@@ -441,7 +439,7 @@ theorem dirichletSpectralSum_zero_left (γ : (d → ℤ) → ℂ) (x : UnitAddTo
       {0} := by
     ext k
     simp [funext_iff]
-  rw [hbox, Finset.sum_singleton, neg_zero, mFourier_zero, ContinuousMap.one_apply, mul_one]
+  rw [hbox, Finset.sum_singleton, neg_zero, mFourier_zero, one_apply, mul_one]
 
 /-- For the constant unit sequence `fun _ ↦ 1`, `dirichletSpectralSum N` reduces to
 `mDirichletKernel N`. -/
@@ -514,13 +512,13 @@ theorem bartlettSpectralEstimator_nonneg (N : d → ℕ) {γ : (d → ℤ) → �
       mFourier (-(fun i ↦ (a i : ℤ))) x *
         conj (mFourier (-(fun i ↦ (b i : ℤ))) x) *
         γ ((fun i ↦ (a i : ℤ)) - (fun i ↦ (b i : ℤ)))
-    have hsub : 0 ≤ ∑ a : grid, ∑ b : grid, term a.1 b.1 :=
+    have hsub : 0 ≤ ∑ a : grid, ∑ b : grid, term a.val b.val :=
       hγ.sum_nonneg
-        (fun a : grid ↦ mFourier (-(fun i ↦ (a.1 i : ℤ))) x)
-        (fun a : grid ↦ (fun i ↦ (a.1 i : ℤ)))
-    have hinner (a : grid) : (∑ b : grid, term a.1 b.1) = ∑ b ∈ grid, term a.1 b := by
+        (fun a : grid ↦ mFourier (-(fun i ↦ (a.val i : ℤ))) x)
+        (fun a : grid ↦ (fun i ↦ (a.val i : ℤ)))
+    have hinner (a : grid) : (∑ b : grid, term a.val b.val) = ∑ b ∈ grid, term a.val b := by
       rw [Finset.univ_eq_attach]
-      exact grid.sum_attach (fun b ↦ term a.1 b)
+      exact grid.sum_attach (fun b ↦ term a.val b)
     simp_rw [hinner] at hsub
     rw [Finset.univ_eq_attach, grid.sum_attach (fun a ↦ ∑ b ∈ grid, term a b)] at hsub
     exact hsub

@@ -5,6 +5,7 @@ public import PaperLib.NumberTheory.LFunctions.DirichletPerron
 public import Mathlib.NumberTheory.Chebyshev
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
@@ -385,18 +386,23 @@ private lemma rect_contour_shift_explicitIntegrand {x c T' : ℝ} (hx : 0 < x) (
       · linarith
       · linarith
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hF_diff
-    (fun s _ _ ↦ meromorphicAt_explicitIntegrand hx s)
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t))
     (by simp)
     (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
-  have hsum_res := sum_windingNumber_residue_explicitIntegrand hx hc hT' hno_zero
+  have hsum_res : ∑ s ∈ S_all,
+      TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 s *
+        TauCeti.Contour.residue F s =
+      -logDeriv riemannZeta 0 + (x : ℂ) -
+        ∑ ρ ∈ zetaZerosInBox 0 T', (zetaZeroOrder ρ : ℂ) * (x : ℂ) ^ ρ / ρ :=
+    sum_windingNumber_residue_explicitIntegrand hx hc hT' hno_zero
   have hF_cont_front : ContinuousOn F (frontier (Complex.Rectangle z_bl w_tr)) :=
     hF_diff.continuousOn.mono fun s hs ↦
       ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hs), hfront_off s hs⟩
   have hrect_int := Complex.integral_rectBoundary hF_cont_front
   rw [hz_re, hw_re, hz_im, hw_im] at hrect_int
+  simp only [smul_eq_mul] at hres hrect_int
   rw [hrect_int, hsum_res] at hres
   have hright_eq : (∫ y in (-T')..T', F ((c : ℂ) + (y : ℂ) * I)) =
       ∫ t in (-T')..T', (-logDeriv riemannZeta ((c : ℂ) + (t : ℂ) * I)) *
@@ -449,7 +455,7 @@ private lemma norm_horizontal_explicitIntegrand_le {x T y C_hor : ℝ}
   have hlog2_gt_half : (1 / 2 : ℝ) < Real.log 2 := by
     rw [Real.lt_log_iff_exp_lt (by norm_num)]
     have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 < (2 : ℝ) ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+      rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
     nlinarith [Real.exp_pos (1 / 2 : ℝ)]
   have hc_le3 : c ≤ 3 := by
     have hinv : 1 / Real.log 2 ≤ 2 := by rw [div_le_iff₀ hlog2]; linarith

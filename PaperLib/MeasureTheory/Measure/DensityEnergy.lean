@@ -248,7 +248,7 @@ theorem memLp_toReal_rnDeriv_of_sqDensityEnergy_lt_top {μ ν : Measure X}
     refine lintegral_mono fun x ↦ ?_
     rw [Real.eNorm_eq_ofReal (sq_nonneg _), Real.norm_of_nonneg ENNReal.toReal_nonneg,
       ENNReal.ofReal_pow ENNReal.toReal_nonneg]
-    exact pow_le_pow_left' ENNReal.ofReal_toReal_le 2
+    exact pow_le_pow_left ENNReal.ofReal_toReal_le 2
   exact lt_of_le_of_lt hle h
 
 /-- When `sqDensityEnergy μ ν < ⊤` with `μ` and `ν` finite, `sqDensityEnergy μ ν` equals the
@@ -508,7 +508,7 @@ theorem sqDensityEnergy_eq_iSup_continuousMap
           let t : ℝ := (M + 1) / (∫ x, φ x ∂μ)
           have hst := hdual_le (t • φ)
           have h1 : ∫ x, (t • φ) x ∂μ = t * ∫ x, φ x ∂μ := by
-            simp only [ContinuousMap.smul_apply, smul_eq_mul, integral_const_mul]
+            simp only [smul_apply, smul_eq_mul, integral_const_mul]
           have h2 : ∫ x, ((t • φ) x) ^ 2 ∂ν = t ^ 2 * ∫ x, (φ x) ^ 2 ∂ν := by
             have : (fun x ↦ ((t • φ) x) ^ 2) = fun x ↦ t ^ 2 * (φ x) ^ 2 := by
               ext x; simp [mul_pow]
@@ -524,7 +524,7 @@ theorem sqDensityEnergy_eq_iSup_continuousMap
             2 * t * (∫ x, φ x ∂μ) - t ^ 2 * ‖ContinuousMap.toLp 2 ν ℝ φ‖ ^ 2 ≤ M := fun t ↦ by
           have hst := hdual_le (t • φ)
           have h1 : ∫ x, (t • φ) x ∂μ = t * ∫ x, φ x ∂μ := by
-            simp only [ContinuousMap.smul_apply, smul_eq_mul, integral_const_mul]
+            simp only [smul_apply, smul_eq_mul, integral_const_mul]
           have h2 : ∫ x, ((t • φ) x) ^ 2 ∂ν = t ^ 2 * ∫ x, (φ x) ^ 2 ∂ν := by
             have : (fun x ↦ ((t • φ) x) ^ 2) = fun x ↦ t ^ 2 * (φ x) ^ 2 := by
               ext x; simp [mul_pow]
@@ -554,7 +554,7 @@ theorem sqDensityEnergy_eq_iSup_continuousMap
             (φ₁.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
             (φ₂.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
         map_smul' := fun c φ ↦ by
-          simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply, integral_const_mul] }
+          simp only [smul_apply, smul_eq_mul, RingHom.id_apply, integral_const_mul] }
     have hdense : DenseRange ιL :=
       ContinuousMap.toLp_denseRange (α := X) (E := ℝ) (𝕜 := ℝ) (p := 2) (μ := ν) (by norm_num)
     have hnorm_I : ∀ φ : C(X, ℝ), ‖Iμ φ‖ ≤ Real.sqrt M * ‖ιL φ‖ := fun φ ↦ by
@@ -644,9 +644,8 @@ theorem lowerSemicontinuous_sqDensityEnergy (ν : Measure X) [IsFiniteMeasure ν
     exact Measure.sqDensityEnergy_eq_iSup_continuousMap (μ : Measure X) ν
   rw [heq]
   refine lowerSemicontinuous_iSup fun φ ↦ ?_
-  have hcont_int : Continuous (fun μ : FiniteMeasure X ↦ ∫ x, φ x ∂(μ : Measure X)) := by
-    let φb : X →ᵇ ℝ := BoundedContinuousFunction.mkOfCompact φ
-    exact FiniteMeasure.continuous_integral_boundedContinuousFunction φb
+  have hcont_int : Continuous (fun μ : FiniteMeasure X ↦ ∫ x, φ x ∂(μ : Measure X)) :=
+    FiniteMeasure.continuous_integral_of_compactSpace φ
   exact (ENNReal.continuous_ofReal.comp
     ((continuous_const.mul hcont_int).sub continuous_const)).lowerSemicontinuous
 

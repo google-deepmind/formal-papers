@@ -67,6 +67,8 @@ proved under standard Lean axioms.
   Codes* (1971), *SIAM Journal on Applied Mathematics*, `doi:10.1137/0121057`.
 * C. E. Shannon, *A Mathematical Theory of Communication* (1948), *The Bell System Technical
   Journal*, `doi:10.1002/j.1538-7305.1948.tb01338.x`.
+* Martin Loncaric, Niels Jeppesen, Ben Zinberg, *Pcodec: Better Compression for Numerical
+  Sequences*, arXiv:2502.06112 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,8 +112,8 @@ variable {T : ℕ}
 /-- Extensionality for `IntervalPartition T` from equal bin counts and pointwise equal
 endpoints. -/
 theorem ext_of_numBins_eq {B₁ B₂ : IntervalPartition T} (hnum : B₁.numBins = B₂.numBins)
-    (hlo : ∀ i : Fin B₁.numBins, B₁.lower i = B₂.lower ⟨i.1, hnum ▸ i.2⟩)
-    (hhi : ∀ i : Fin B₁.numBins, B₁.upper i = B₂.upper ⟨i.1, hnum ▸ i.2⟩) : B₁ = B₂ := by
+    (hlo : ∀ i : Fin B₁.numBins, B₁.lower i = B₂.lower ⟨i.val, hnum ▸ i.isLt⟩)
+    (hhi : ∀ i : Fin B₁.numBins, B₁.upper i = B₂.upper ⟨i.val, hnum ▸ i.isLt⟩) : B₁ = B₂ := by
   rcases B₁ with ⟨n₁, l₁, u₁, _, _, _, _, _⟩
   rcases B₂ with ⟨n₂, l₂, u₂, _, _, _, _, _⟩
   dsimp only at hnum hlo hhi
@@ -143,12 +145,12 @@ private lemma upper_lt_lower_add (B : IntervalPartition T) :
 bin `j`. -/
 theorem upper_lt_of_lt (B : IntervalPartition T) {i j : Fin B.numBins} (hij : i < j) :
     B.upper i < B.lower j := by
-  let k : ℕ := j.1 - i.1 - 1
-  have hk : i.1 + k + 1 = j.1 := by omega
-  have hik : i.1 + k + 1 < B.numBins := hk ▸ j.2
-  have h := upper_lt_lower_add B k i.1 hik
-  have hj : (⟨i.1 + k + 1, hik⟩ : Fin B.numBins) = j := Fin.ext hk
-  have hi : (⟨i.1, by omega⟩ : Fin B.numBins) = i := rfl
+  let k : ℕ := j.val - i.val - 1
+  have hk : i.val + k + 1 = j.val := by omega
+  have hik : i.val + k + 1 < B.numBins := hk ▸ j.isLt
+  have h := upper_lt_lower_add B k i.val hik
+  have hj : (⟨i.val + k + 1, hik⟩ : Fin B.numBins) = j := Fin.ext hk
+  have hi : (⟨i.val, by omega⟩ : Fin B.numBins) = i := rfl
   rwa [hi, hj] at h
 
 /-- The lower endpoints `B.lower` are strictly increasing. -/
@@ -167,7 +169,7 @@ theorem numBins_pos (B : IntervalPartition T) (hT : 0 < T) : 0 < B.numBins :=
 
 /-- Every bin upper endpoint is strictly less than `T`. -/
 theorem upper_lt (B : IntervalPartition T) (i : Fin B.numBins) : B.upper i < T := by
-  have hpos : 0 < B.numBins := Nat.zero_lt_of_lt i.2
+  have hpos : 0 < B.numBins := Nat.zero_lt_of_lt i.isLt
   have hT : 0 < T := Nat.pos_of_ne_zero fun h ↦ by have := B.empty_iff.mpr h; omega
   let last : Fin B.numBins := ⟨B.numBins - 1, Nat.sub_lt hpos Nat.one_pos⟩
   have hle : B.upper i ≤ B.upper last :=
@@ -188,16 +190,16 @@ theorem numBins_le (B : IntervalPartition T) : B.numBins ≤ T := by
 
 /-- The subset of `Fin T` belonging to bin `i` of `B`. -/
 def binSet (B : IntervalPartition T) (i : Fin B.numBins) : Finset (Fin T) :=
-  Finset.univ.filter (fun x : Fin T ↦ B.lower i ≤ x.1 ∧ x.1 ≤ B.upper i)
+  Finset.univ.filter (fun x : Fin T ↦ B.lower i ≤ x.val ∧ x.val ≤ B.upper i)
 
 /-- Definitional unfolding of `IntervalPartition.binSet`. -/
 lemma binSet_def (B : IntervalPartition T) (i : Fin B.numBins) :
-    B.binSet i = Finset.univ.filter (fun x : Fin T ↦ B.lower i ≤ x.1 ∧ x.1 ≤ B.upper i) := by
+    B.binSet i = Finset.univ.filter (fun x : Fin T ↦ B.lower i ≤ x.val ∧ x.val ≤ B.upper i) := by
   rfl
 
 /-- Membership characterization for `IntervalPartition.binSet`. -/
 @[simp, grind =] lemma mem_binSet_iff (B : IntervalPartition T) (i : Fin B.numBins) (x : Fin T) :
-    x ∈ B.binSet i ↔ B.lower i ≤ x.1 ∧ x.1 ≤ B.upper i := by
+    x ∈ B.binSet i ↔ B.lower i ≤ x.val ∧ x.val ≤ B.upper i := by
   simp [binSet]
 
 /-- Every bin `B.binSet i` is nonempty. -/
@@ -222,34 +224,34 @@ theorem biUnion_binSet (B : IntervalPartition T) :
     Finset.univ.biUnion B.binSet = Finset.univ := by
   ext x
   simp only [Finset.mem_biUnion, Finset.mem_univ, B.mem_binSet_iff, true_and, iff_true]
-  have hT : 0 < T := Nat.zero_lt_of_lt x.2
+  have hT : 0 < T := Nat.zero_lt_of_lt x.isLt
   have hpos : 0 < B.numBins := B.numBins_pos hT
-  let S : Finset (Fin B.numBins) := Finset.univ.filter (fun i : Fin B.numBins ↦ B.lower i ≤ x.1)
+  let S : Finset (Fin B.numBins) := Finset.univ.filter (fun i : Fin B.numBins ↦ B.lower i ≤ x.val)
   have hS_ne : S.Nonempty := ⟨⟨0, hpos⟩, Finset.mem_filter.mpr
     ⟨Finset.mem_univ _, by rw [B.lower_zero hpos]; exact Nat.zero_le _⟩⟩
   let i : Fin B.numBins := S.max' hS_ne
   have hi_mem : i ∈ S := S.max'_mem hS_ne
-  have hi_lo : B.lower i ≤ x.1 := (Finset.mem_filter.mp hi_mem).2
-  have hi_lt : i.1 < B.numBins := i.2
+  have hi_lo : B.lower i ≤ x.val := (Finset.mem_filter.mp hi_mem).2
+  have hi_lt : i.val < B.numBins := i.isLt
   refine ⟨i, hi_lo, ?_⟩
   by_contra hnot
-  have hgt : B.upper i < x.1 := Nat.lt_of_not_ge hnot
-  have hi_succ : i.1 + 1 < B.numBins := by
+  have hgt : B.upper i < x.val := Nat.lt_of_not_ge hnot
+  have hi_succ : i.val + 1 < B.numBins := by
     by_contra hge
     have hilast : i = ⟨B.numBins - 1, Nat.sub_lt hpos Nat.one_pos⟩ := by
       ext
-      change (S.max' hS_ne).1 = B.numBins - 1
+      change (S.max' hS_ne).val = B.numBins - 1
       omega
     have hup : B.upper i = T - 1 := hilast ▸ B.upper_last hpos
     rw [hup] at hgt
     omega
-  let j : Fin B.numBins := ⟨i.1 + 1, hi_succ⟩
-  have hj_lo : B.lower j ≤ x.1 := by
-    rw [show B.lower j = B.upper i + 1 from B.succ_lower i.1 hi_succ]
+  let j : Fin B.numBins := ⟨i.val + 1, hi_succ⟩
+  have hj_lo : B.lower j ≤ x.val := by
+    rw [show B.lower j = B.upper i + 1 from B.succ_lower i.val hi_succ]
     omega
   have hj_mem : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj_lo⟩
   have hj_le : j ≤ i := S.le_max' j hj_mem
-  have hj_val : i.1 + 1 ≤ i.1 := hj_le
+  have hj_val : i.val + 1 ≤ i.val := hj_le
   omega
 
 /-- The integer length (cardinality) `upper i - lower i + 1` of bin `i`. -/
@@ -282,7 +284,7 @@ theorem card_binSet (B : IntervalPartition T) (i : Fin B.numBins) :
     rw [Nat.card_Icc, B.length_def]
     omega
   rw [← hcard_icc]
-  refine Finset.card_nbij' (fun x : Fin T ↦ x.1)
+  refine Finset.card_nbij' (fun x : Fin T ↦ x.val)
     (fun n ↦ if hn : n < T then ⟨n, hn⟩ else ⟨0, hT_pos⟩) ?_ ?_ ?_ ?_
   · intro x hx
     rw [Finset.mem_coe, B.mem_binSet_iff] at hx
@@ -368,8 +370,8 @@ section Constructors
 /-- The discrete partition of `{0, ..., T - 1}` into `T` singleton bins `[i, i]`. -/
 @[expose] def discrete (T : ℕ) : IntervalPartition T where
   numBins := T
-  lower := fun i ↦ i.1
-  upper := fun i ↦ i.1
+  lower := fun i ↦ i.val
+  upper := fun i ↦ i.val
   lower_le_upper := by intro _; exact le_rfl
   empty_iff := by rfl
   lower_zero := by intro _; rfl
@@ -379,10 +381,10 @@ section Constructors
 @[simp] lemma discrete_numBins (T : ℕ) : (discrete T).numBins = T := by rfl
 
 @[simp] lemma discrete_lower (T : ℕ) (i : Fin (discrete T).numBins) :
-    (discrete T).lower i = i.1 := by rfl
+    (discrete T).lower i = i.val := by rfl
 
 @[simp] lemma discrete_upper (T : ℕ) (i : Fin (discrete T).numBins) :
-    (discrete T).upper i = i.1 := by rfl
+    (discrete T).upper i = i.val := by rfl
 
 @[simp] lemma discrete_length (T : ℕ) (i : Fin (discrete T).numBins) :
     (discrete T).length i = 1 := by
@@ -393,7 +395,7 @@ lemma isTrivial_discrete (T : ℕ) (i : Fin (discrete T).numBins) :
   simp [isTrivial_iff]
 
 @[simp] lemma discrete_binSet (T : ℕ) (i : Fin (discrete T).numBins) :
-    (discrete T).binSet i = {⟨i.1, i.2⟩} := by
+    (discrete T).binSet i = {⟨i.val, i.isLt⟩} := by
   ext x
   simp only [mem_binSet_iff, Finset.mem_singleton, Fin.ext_iff]
   rw [discrete_lower, discrete_upper]
@@ -461,16 +463,16 @@ lemma reverse_upper {T : ℕ} (B : IntervalPartition T) (i : Fin B.numBins) :
     B.reverse.binSet i = (B.binSet (Fin.rev i)).map ⟨Fin.rev, Fin.rev_injective⟩ := by
   ext x
   simp only [mem_binSet_iff, Finset.mem_map, Function.Embedding.coeFn_mk]
-  have hx : x.1 < T := x.2
+  have hx : x.val < T := x.isLt
   have hlt : B.upper (Fin.rev i) < T := B.upper_lt (Fin.rev i)
   have hle : B.lower (Fin.rev i) ≤ B.upper (Fin.rev i) := B.lower_le_upper (Fin.rev i)
-  have hrev_x : (Fin.rev x).1 = T - 1 - x.1 := by
+  have hrev_x : (Fin.rev x).val = T - 1 - x.val := by
     rw [Fin.val_rev, Nat.sub_sub, add_comm]
   constructor
   · intro h
     refine ⟨Fin.rev x, ⟨?_, ?_⟩, Fin.rev_rev x⟩ <;> · rw [hrev_x]; omega
   · rintro ⟨y, ⟨hy1, hy2⟩, rfl⟩
-    have hrev_y : (Fin.rev y).1 = T - 1 - y.1 := by
+    have hrev_y : (Fin.rev y).val = T - 1 - y.val := by
       rw [Fin.val_rev, Nat.sub_sub, add_comm]
     rw [hrev_y]
     omega
@@ -489,14 +491,14 @@ lemma reverse_upper {T : ℕ} (B : IntervalPartition T) (i : Fin B.numBins) :
 /-- Order-preserving embedding of bin `j`'s local coordinates `Fin (Q.length j)` into `Fin T`. -/
 def blockEmbed {T : ℕ} (Q : IntervalPartition T) (j : Fin Q.numBins) :
     Fin (Q.length j) ↪ Fin T where
-  toFun x := ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩
+  toFun x := ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩
   inj' := by
     intro x y h
     exact Fin.ext (Nat.add_left_cancel (congrArg Fin.val h))
 
 @[simp] lemma blockEmbed_apply {T : ℕ} (Q : IntervalPartition T) (j : Fin Q.numBins)
     (x : Fin (Q.length j)) :
-    (Q.blockEmbed j x : ℕ) = Q.lower j + x.1 := by rfl
+    (Q.blockEmbed j x : ℕ) = Q.lower j + x.val := by rfl
 
 /-- The image of `Finset.univ : Finset (Fin (Q.length j))` under `Q.blockEmbed j` is
 `Q.binSet j`. -/
@@ -506,15 +508,15 @@ theorem map_univ_blockEmbed {T : ℕ} (Q : IntervalPartition T) (j : Fin Q.numBi
   simp only [Finset.mem_map, Finset.mem_univ, true_and, Q.mem_binSet_iff]
   constructor
   · rintro ⟨x, rfl⟩
-    have hx : x.1 < Q.upper j - Q.lower j + 1 := x.2
+    have hx : x.val < Q.upper j - Q.lower j + 1 := x.isLt
     have hle : Q.lower j ≤ Q.upper j := Q.lower_le_upper j
     simp only [blockEmbed_apply]
     omega
   · rintro ⟨hy1, hy2⟩
-    have hx : y.1 - Q.lower j < Q.length j := by
+    have hx : y.val - Q.lower j < Q.length j := by
       rw [Q.length_def]
       omega
-    refine ⟨⟨y.1 - Q.lower j, hx⟩, Fin.ext ?_⟩
+    refine ⟨⟨y.val - Q.lower j, hx⟩, Fin.ext ?_⟩
     simp only [blockEmbed_apply]
     omega
 
@@ -586,9 +588,9 @@ private lemma bind_upper_last {T : ℕ} (Q : IntervalPartition T)
     ext
     rw [finSigmaFinEquiv_apply]
     dsimp only
-    have hsum_rfl : (∑ r : Fin jLast.1, (B (Fin.castLE jLast.2.le r)).numBins) =
+    have hsum_rfl : (∑ r : Fin jLast.val, (B (Fin.castLE jLast.isLt.le r)).numBins) =
         ∑ r : Fin (Q.numBins - 1), (B (Fin.castLE (Nat.sub_le Q.numBins 1) r)).numBins := rfl
-    have hi_val : iLast.1 = (B jLast).numBins - 1 := rfl
+    have hi_val : iLast.val = (B jLast).numBins - 1 := rfl
     rw [hsum_rfl, hi_val]
     change (∑ r : Fin (Q.numBins - 1),
       (B (Fin.castLE (Nat.sub_le Q.numBins 1) r)).numBins) + ((B jLast).numBins - 1) = N - 1
@@ -614,16 +616,16 @@ private lemma bind_succ_lower {T : ℕ} (Q : IntervalPartition T)
   let kFin : Fin N := ⟨k, Nat.lt_of_succ_lt hk⟩
   let kSucc : Fin N := ⟨k + 1, hk⟩
   rcases hsymm_fin : finSigmaFinEquiv.symm kFin with ⟨j, i⟩
-  have hk_val : k = (∑ r : Fin j.1, (B (Fin.castLE j.2.le r)).numBins) + i.1 := by
+  have hk_val : k = (∑ r : Fin j.val, (B (Fin.castLE j.isLt.le r)).numBins) + i.val := by
     have h := congrArg Fin.val (finSigmaFinEquiv.apply_symm_apply kFin)
     rw [hsymm_fin, finSigmaFinEquiv_apply] at h
     exact h.symm
-  by_cases hi : i.1 + 1 < (B j).numBins
-  · let i' : Fin (B j).numBins := ⟨i.1 + 1, hi⟩
+  by_cases hi : i.val + 1 < (B j).numBins
+  · let i' : Fin (B j).numBins := ⟨i.val + 1, hi⟩
     have heq : finSigmaFinEquiv ⟨j, i'⟩ = kSucc := by
       ext
       rw [finSigmaFinEquiv_apply]
-      change (∑ r : Fin j.1, (B (Fin.castLE j.2.le r)).numBins) + (i.1 + 1) = k + 1
+      change (∑ r : Fin j.val, (B (Fin.castLE j.isLt.le r)).numBins) + (i.val + 1) = k + 1
       omega
     have hsymm : finSigmaFinEquiv.symm kSucc = ⟨j, i'⟩ :=
       finSigmaFinEquiv.symm_apply_eq.mpr heq.symm
@@ -631,49 +633,49 @@ private lemma bind_succ_lower {T : ℕ} (Q : IntervalPartition T)
     dsimp only
     rw [hkSucc_eq, hsymm]
     dsimp only
-    rw [(B j).succ_lower i.1 hi]
-    have hcongr : (⟨i.1, Nat.lt_of_succ_lt hi⟩ : Fin (B j).numBins) = i := rfl
+    rw [(B j).succ_lower i.val hi]
+    have hcongr : (⟨i.val, Nat.lt_of_succ_lt hi⟩ : Fin (B j).numBins) = i := rfl
     rw [hcongr]
     omega
-  · have hj : j.1 + 1 < Q.numBins := by
+  · have hj : j.val + 1 < Q.numBins := by
       by_contra hge
-      have hj_eq : j.1 + 1 = Q.numBins := by omega
-      have hsum := sum_fin_castLE_succ (fun r ↦ (B r).numBins) j.1 hj_eq.le
-      have hcast : (∑ r : Fin (j.1 + 1), (B (Fin.castLE hj_eq.le r)).numBins) = N :=
+      have hj_eq : j.val + 1 = Q.numBins := by omega
+      have hsum := sum_fin_castLE_succ (fun r ↦ (B r).numBins) j.val hj_eq.le
+      have hcast : (∑ r : Fin (j.val + 1), (B (Fin.castLE hj_eq.le r)).numBins) = N :=
         Finset.sum_equiv (finCongr hj_eq) (fun _ ↦ by simp) fun r _ ↦ rfl
       rw [hcast] at hsum
-      have hjeq : (⟨j.1, hj_eq.le⟩ : Fin Q.numBins) = j := rfl
-      have hsum_rfl : (∑ r : Fin j.1, (B (Fin.castLE (Nat.le_of_succ_le hj_eq.le) r)).numBins) =
-          ∑ r : Fin j.1, (B (Fin.castLE j.2.le r)).numBins := rfl
+      have hjeq : (⟨j.val, hj_eq.le⟩ : Fin Q.numBins) = j := rfl
+      have hsum_rfl : (∑ r : Fin j.val, (B (Fin.castLE (Nat.le_of_succ_le hj_eq.le) r)).numBins) =
+          ∑ r : Fin j.val, (B (Fin.castLE j.isLt.le r)).numBins := rfl
       rw [hjeq, hsum_rfl] at hsum
       omega
-    let j' : Fin Q.numBins := ⟨j.1 + 1, hj⟩
+    let j' : Fin Q.numBins := ⟨j.val + 1, hj⟩
     have hB' : 0 < (B j').numBins := (B j').numBins_pos (Q.length_pos j')
     let i' : Fin (B j').numBins := ⟨0, hB'⟩
     have heq : finSigmaFinEquiv ⟨j', i'⟩ = kSucc := by
       ext
       rw [finSigmaFinEquiv_apply]
-      have hsum := sum_fin_castLE_succ (fun r ↦ (B r).numBins) j.1 hj.le
-      have hjeq : (⟨j.1, hj.le⟩ : Fin Q.numBins) = j := rfl
-      have hsum_rfl : (∑ r : Fin j.1, (B (Fin.castLE (Nat.le_of_succ_le hj.le) r)).numBins) =
-          ∑ r : Fin j.1, (B (Fin.castLE j.2.le r)).numBins := rfl
+      have hsum := sum_fin_castLE_succ (fun r ↦ (B r).numBins) j.val hj.le
+      have hjeq : (⟨j.val, hj.le⟩ : Fin Q.numBins) = j := rfl
+      have hsum_rfl : (∑ r : Fin j.val, (B (Fin.castLE (Nat.le_of_succ_le hj.le) r)).numBins) =
+          ∑ r : Fin j.val, (B (Fin.castLE j.isLt.le r)).numBins := rfl
       rw [hjeq, hsum_rfl] at hsum
-      change (∑ r : Fin (j.1 + 1), (B (Fin.castLE hj.le r)).numBins) + 0 = k + 1
+      change (∑ r : Fin (j.val + 1), (B (Fin.castLE hj.le r)).numBins) + 0 = k + 1
       rw [hsum]
       omega
     have hsymm : finSigmaFinEquiv.symm kSucc = ⟨j', i'⟩ :=
       finSigmaFinEquiv.symm_apply_eq.mpr heq.symm
-    have hBj : 0 < (B j).numBins := Nat.zero_lt_of_lt i.2
+    have hBj : 0 < (B j).numBins := Nat.zero_lt_of_lt i.isLt
     have hi_last : i = ⟨(B j).numBins - 1, Nat.sub_lt hBj Nat.one_pos⟩ := by
       ext
-      change i.1 = (B j).numBins - 1
+      change i.val = (B j).numBins - 1
       omega
     have hkSucc_eq : (⟨k + 1, hk⟩ : Fin N) = kSucc := rfl
     dsimp only
     rw [hkSucc_eq, hsymm]
     dsimp only
-    rw [(B j').lower_zero hB', Q.succ_lower j.1 hj, hi_last, (B j).upper_last hBj, Q.length_def]
-    have hcongr : (⟨j.1, Nat.lt_of_succ_lt hj⟩ : Fin Q.numBins) = j := rfl
+    rw [(B j').lower_zero hB', Q.succ_lower j.val hj, hi_last, (B j).upper_last hBj, Q.length_def]
+    have hcongr : (⟨j.val, Nat.lt_of_succ_lt hj⟩ : Fin Q.numBins) = j := rfl
     rw [hcongr]
     have hle : Q.lower j ≤ Q.upper j := Q.lower_le_upper j
     omega
@@ -733,8 +735,8 @@ lemma bind_upper {T : ℕ} (Q : IntervalPartition T)
   constructor
   · rintro ⟨hy1, hy2⟩
     have hlt : (B j).upper i < Q.length j := (B j).upper_lt i
-    have hx : y.1 - Q.lower j < Q.length j := by omega
-    refine ⟨⟨y.1 - Q.lower j, hx⟩, ⟨?_, ?_⟩, Fin.ext ?_⟩
+    have hx : y.val - Q.lower j < Q.length j := by omega
+    refine ⟨⟨y.val - Q.lower j, hx⟩, ⟨?_, ?_⟩, Fin.ext ?_⟩
     · dsimp only [Fin.val_mk]; omega
     · dsimp only [Fin.val_mk]; omega
     · simp only [blockEmbed_apply]
@@ -749,7 +751,7 @@ theorem bind_binSet_eq_image {T : ℕ} (Q : IntervalPartition T)
     (j : Fin Q.numBins) (i : Fin (B j).numBins) :
     (Q.bind B).binSet (finSigmaFinEquiv ⟨j, i⟩) =
       ((B j).binSet i).image fun x : Fin (Q.length j) ↦
-        ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩ := by
+        ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩ := by
   rw [bind_binSet, Finset.map_eq_image]
   rfl
 
@@ -1095,7 +1097,7 @@ lemma blockPMF_def (Q : IntervalPartition T) (p : PMF (Fin T)) (j : Fin Q.numBin
 lemma blockPMF_apply_toReal (Q : IntervalPartition T) (p : PMF (Fin T))
     (j : Fin Q.numBins) (hj : Q.weight p j ≠ 0) (x : Fin (Q.length j)) :
     (Q.blockPMF p j hj x).toReal =
-      (p ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩).toReal / Q.weight p j := by
+      (p ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩).toReal / Q.weight p j := by
   rw [blockPMF_apply, ENNReal.toReal_ofReal
     (div_nonneg ENNReal.toReal_nonneg (Q.weight_nonneg p j))]
   rfl
@@ -1197,7 +1199,7 @@ theorem bitCostBase_bind_sub_pmfEntropyBase
     (pBlock : ∀ j : Fin Q.numBins, Q.weight p j ≠ 0 → PMF (Fin (Q.length j)))
     (hpBlock : ∀ (j : Fin Q.numBins) (hj : Q.weight p j ≠ 0) (x : Fin (Q.length j)),
       (pBlock j hj x).toReal =
-        (p ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩).toReal / Q.weight p j) :
+        (p ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩).toReal / Q.weight p j) :
     (Q.bind B).bitCostBase D p - pmfEntropyBase D p =
       ∑ j : Fin Q.numBins, if h : Q.weight p j = 0 then 0 else
         Q.weight p j * ((B j).bitCostBase D (pBlock j h) - pmfEntropyBase D (pBlock j h)) := by
@@ -1246,7 +1248,7 @@ theorem bitCostBase_bind_sub_pmfEntropyBase_of_forall
     (pBlock : ∀ j : Fin Q.numBins, PMF (Fin (Q.length j)))
     (hpBlock : ∀ (j : Fin Q.numBins), Q.weight p j ≠ 0 → ∀ (x : Fin (Q.length j)),
       (pBlock j x).toReal =
-        (p ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩).toReal / Q.weight p j) :
+        (p ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩).toReal / Q.weight p j) :
     (Q.bind B).bitCostBase D p - pmfEntropyBase D p =
       ∑ j : Fin Q.numBins, if Q.weight p j = 0 then 0 else
         Q.weight p j * ((B j).bitCostBase D (pBlock j) - pmfEntropyBase D (pBlock j)) := by

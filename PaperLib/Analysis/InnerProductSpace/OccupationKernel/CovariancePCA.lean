@@ -77,6 +77,9 @@ verified in Lean under standard Lean axioms.
 * B. Schölkopf, A. Smola, and K.-R. Müller, *Nonlinear Component Analysis as a Kernel Eigenvalue
   Problem*, Neural Computation 10 (1998), no. 5, 1299–1319,
   https://doi.org/10.1162/089976698300017467.
+* Zachary Morrison, Benjamin P. Russo, Yingzhao Lian, Rushikesh Kamalapurkar, *Fault Detection
+  via Occupation Kernel Principal Component Analysis*, arXiv:2303.11138 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -406,7 +409,7 @@ theorem finrank_range_featureCovOp_le_sub_one [Nonempty ι] (φ : ι → H)
   classical
   let i₀ : ι := Classical.arbitrary ι
   let ι' : Type _ := {i : ι // i ≠ i₀}
-  let ψ : ι' → H := fun i ↦ φ i.1
+  let ψ : ι' → H := fun i ↦ φ i.val
   have hcard : Fintype.card ι' = Fintype.card ι - 1 := by
     rw [Fintype.card_subtype_compl]
     simp
@@ -934,8 +937,8 @@ theorem norm_spectralEigenfunctions_eq_one [Nonempty ι] (φ : ι → H) {j : ι
 theorem orthonormal_spectralEigenfunctions [Nonempty ι] (φ : ι → H) :
     Orthonormal ℝ (fun j : {j : ι // 0 < (PaperLib.Matrix.IsHermitian.centerGram
       (_root_.Matrix.isHermitian_gram ℝ φ)).eigenvalues j} ↦
-      spectralEigenfunctions φ j.1) := by
-  refine ⟨fun j ↦ norm_spectralEigenfunctions_eq_one φ j.2, fun j k hjk ↦ ?_⟩
+      spectralEigenfunctions φ j.val) := by
+  refine ⟨fun j ↦ norm_spectralEigenfunctions_eq_one φ j.property, fun j k hjk ↦ ?_⟩
   exact inner_spectralEigenfunctions_eq_zero_of_ne φ (fun h ↦ hjk (Subtype.ext h))
 
 /-- Any injective selection `f : Fin N → ι` of positive-eigenvalue spectral indices produces an
@@ -955,10 +958,10 @@ theorem centeredFeature_eq_sum_spectralEigenfunctions [Nonempty ι] (φ : ι →
       ∑ j : {j : ι // 0 < (PaperLib.Matrix.IsHermitian.centerGram
         (_root_.Matrix.isHermitian_gram ℝ φ)).eigenvalues j},
         (Real.sqrt ((PaperLib.Matrix.IsHermitian.centerGram
-          (_root_.Matrix.isHermitian_gram ℝ φ)).eigenvalues j.1) *
+          (_root_.Matrix.isHermitian_gram ℝ φ)).eigenvalues j.val) *
           (PaperLib.Matrix.IsHermitian.centerGram
-            (_root_.Matrix.isHermitian_gram ℝ φ)).eigenvectorBasis j.1 i) •
-          spectralEigenfunctions φ j.1 := by
+            (_root_.Matrix.isHermitian_gram ℝ φ)).eigenvectorBasis j.val i) •
+          spectralEigenfunctions φ j.val := by
   let hK := PaperLib.Matrix.IsHermitian.centerGram (_root_.Matrix.isHermitian_gram ℝ φ)
   let b := hK.eigenvectorBasis
   let L : EuclideanSpace ℝ ι →ₗ[ℝ] H :=
@@ -978,19 +981,21 @@ theorem centeredFeature_eq_sum_spectralEigenfunctions [Nonempty ι] (φ : ι →
     simp [map_smul]
   rw [hdecomp,
     ← Fintype.sum_subtype_add_sum_subtype (fun j : ι ↦ 0 < hK.eigenvalues j)]
-  have hzero_part : ∑ j : {j : ι // ¬ 0 < hK.eigenvalues j}, b j.1 i • L (b j.1) = 0 := by
+  have hzero_part : ∑ j : {j : ι // ¬ 0 < hK.eigenvalues j}, b j.val i • L (b j.val) = 0 := by
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj_le : hK.eigenvalues j.1 ≤ 0 := not_lt.mp j.2
-    have hj_eq : hK.eigenvalues j.1 = 0 := le_antisymm hj_le (centerGram_eigenvalues_nonneg φ j.1)
-    have hker : _root_.Matrix.gram ℝ (centeredFeature φ) *ᵥ ⇑(b j.1) = 0 := by
-      rw [gram_centeredFeature_eq_centerGram, hK.mulVec_eigenvectorBasis j.1, hj_eq, zero_smul]
-    have hLb : L (b j.1) = 0 := (gram_mulVec_eq_zero_iff_sum_smul_eq_zero _ _).mp hker
+    have hj_le : hK.eigenvalues j.val ≤ 0 := not_lt.mp j.property
+    have hj_eq : hK.eigenvalues j.val = 0 :=
+      le_antisymm hj_le (centerGram_eigenvalues_nonneg φ j.val)
+    have hker : _root_.Matrix.gram ℝ (centeredFeature φ) *ᵥ ⇑(b j.val) = 0 := by
+      rw [gram_centeredFeature_eq_centerGram, hK.mulVec_eigenvectorBasis j.val, hj_eq, zero_smul]
+    have hLb : L (b j.val) = 0 := (gram_mulVec_eq_zero_iff_sum_smul_eq_zero _ _).mp hker
     rw [hLb, smul_zero]
   rw [hzero_part, add_zero]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hL_pos : L (b j.1) = Real.sqrt (hK.eigenvalues j.1) • spectralEigenfunctions φ j.1 := by
-    rw [spectralEigenfunctions_eq_sum_centeredFeature φ j.2, smul_smul,
-      mul_inv_cancel₀ (Real.sqrt_pos.mpr j.2).ne', one_smul]
+  have hL_pos : L (b j.val) =
+    Real.sqrt (hK.eigenvalues j.val) • spectralEigenfunctions φ j.val := by
+    rw [spectralEigenfunctions_eq_sum_centeredFeature φ j.property, smul_smul,
+      mul_inv_cancel₀ (Real.sqrt_pos.mpr j.property).ne', one_smul]
     rfl
   rw [hL_pos, smul_smul, mul_comm]
 

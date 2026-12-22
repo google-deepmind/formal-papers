@@ -51,6 +51,12 @@ on finite-dimensional real inner product spaces:
 * `convexOn_of_isViscosityConvexOn`, `convexOn_iff_isViscosityConvexOn`,
   `locallyLipschitzOn_of_isViscosityConvexOn`, `minEigenvalue_hessianMatrix_nonneg_iff`,
   `convexOn_of_viscosity_minEigenvalue_nonneg`.
+
+## References
+
+* Arunima Bhattacharya, Connor Mooney, Ravi Shankar, *Gradient estimates for the Lagrangian mean
+  curvature equation with critical and supercritical phase*, arXiv:2205.13096 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

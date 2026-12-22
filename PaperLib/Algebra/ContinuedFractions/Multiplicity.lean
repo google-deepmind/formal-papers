@@ -42,6 +42,11 @@ Combinatorial multiplicity theory of Euler continuants on Abelian word classes m
 - `GenContFract.continuant_multiplicity_four_witness`,
   `GenContFract.continuant_multiplicity_one_witness`,
   `GenContFract.continuant_multiplicity_three_witness`
+
+## References
+
+* Gerhard Ramharter, Luca Q. Zamboni, *Continuants with equal values, a combinatorial approach*,
+  arXiv:2105.09000 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

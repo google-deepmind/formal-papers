@@ -136,8 +136,8 @@ theorem isIndependentFamily_range_iff_of_injective {ι : Type*} {f : ι → Set 
   refine ⟨fun h I J hdisj ↦ h.card_biInter_compl_of_injective hf subset_rfl hdisj, ?_⟩
   classical
   intro h A B hA hB hdisj
-  choose gA hgA using fun X : A ↦ hA X.2
-  choose gB hgB using fun Y : B ↦ hB Y.2
+  choose gA hgA using fun X : A ↦ hA X.property
+  choose gB hgB using fun Y : B ↦ hB Y.property
   have hgA_inj : Injective gA := fun X₁ X₂ hX ↦
     Subtype.ext (by rw [← hgA X₁, ← hgA X₂, hX])
   have hgB_inj : Injective gB := fun Y₁ Y₂ hY ↦
@@ -149,10 +149,10 @@ theorem isIndependentFamily_range_iff_of_injective {ι : Type*} {f : ι → Set 
     intro i hiI hiJ
     rcases Finset.mem_map.mp hiI with ⟨X, -, rfl⟩
     rcases Finset.mem_map.mp hiJ with ⟨Y, -, hXY⟩
-    have hXeqY : X.1 = Y.1 := by
+    have hXeqY : X.val = Y.val := by
       rw [← hgA X, ← hgB Y]
       exact congrArg f hXY.symm
-    exact Finset.disjoint_left.mp hdisj X.2 (hXeqY ▸ Y.2)
+    exact Finset.disjoint_left.mp hdisj X.property (hXeqY ▸ Y.property)
   have heq : (⋂ X ∈ A, X) ∩ (⋂ Y ∈ B, Yᶜ) = (⋂ i ∈ I, f i) ∩ (⋂ j ∈ J, (f j)ᶜ) := by
     ext x
     simp only [mem_inter_iff, mem_iInter, mem_compl_iff]
@@ -160,9 +160,9 @@ theorem isIndependentFamily_range_iff_of_injective {ι : Type*} {f : ι → Set 
     · rintro ⟨hxA, hxB⟩
       refine ⟨fun i hi ↦ ?_, fun j hj ↦ ?_⟩
       · rcases Finset.mem_map.mp hi with ⟨X, -, rfl⟩
-        simpa [hgA X] using hxA X.1 X.2
+        simpa [hgA X] using hxA X.val X.property
       · rcases Finset.mem_map.mp hj with ⟨Y, -, rfl⟩
-        simpa [hgB Y] using hxB Y.1 Y.2
+        simpa [hgB Y] using hxB Y.val Y.property
     · rintro ⟨hxI, hxJ⟩
       refine ⟨fun X hX ↦ ?_, fun Y hY ↦ ?_⟩
       · have hi : gA ⟨X, hX⟩ ∈ I :=
@@ -197,10 +197,11 @@ private lemma isIndependentFamily_image_equiv {β : Type u} (e : α ≃ β) {ℱ
   have hcard_eq : #((⋂ X ∈ A, X) ∩ (⋂ Y ∈ B, Yᶜ) : Set β) =
       #(e ⁻¹' ((⋂ X ∈ A, X) ∩ (⋂ Y ∈ B, Yᶜ)) : Set α) := by
     refine Cardinal.mk_congr
-      { toFun := fun y ↦ ⟨e.symm y.1, by simpa only [mem_preimage, e.apply_symm_apply] using y.2⟩
-        invFun := fun x ↦ ⟨e x.1, x.2⟩
-        left_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-        right_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1) }
+      { toFun := fun y ↦ ⟨e.symm y.val, by simpa only [mem_preimage,
+        e.apply_symm_apply] using y.property⟩
+        invFun := fun x ↦ ⟨e x.val, x.property⟩
+        left_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+        right_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val) }
   rw [hcard_eq, hpre, hℱ A' B' hA' hB' ((Finset.disjoint_map pre).mpr hdisj), Cardinal.mk_congr e]
 
 /-- Independence of a set family is invariant under transporting sets along a bijection
@@ -324,9 +325,9 @@ private lemma exists_finset_sep_of_finset_set {α : Type u} (S : Finset (Set α)
       X ∩ (F₀ : Set α) = Y ∩ (F₀ : Set α) → X = Y := by
   classical
   refine Finset.induction_on S ⟨∅, by simp⟩ fun X T hXT ⟨F₀, hF₀⟩ ↦ ?_
-  have hdiff : ∀ Y : T, ∃ a : α, ¬ (a ∈ X ↔ a ∈ Y.1) := fun Y ↦ by
+  have hdiff : ∀ Y : T, ∃ a : α, ¬ (a ∈ X ↔ a ∈ Y.val) := fun Y ↦ by
     by_contra! hall
-    exact hXT ((Set.ext hall) ▸ Y.2)
+    exact hXT ((Set.ext hall) ▸ Y.property)
   choose witness hwitness using hdiff
   let F₁ : Finset α := F₀ ∪ Finset.univ.image witness
   refine ⟨F₁, fun A hA B hB hAB ↦ ?_⟩
@@ -351,7 +352,7 @@ private lemma mk_compl_finset_eq_of_infinite {α : Type u} [Infinite α] (F : Fi
   refine le_antisymm (Cardinal.mk_set_le _) ?_
   by_contra! hlt
   have hF_lt : #(F : Set α) < #α := by
-    have hF_fin : #(F : Set α) < ℵ₀ := Cardinal.lt_aleph0_iff_finite.mpr F.finite_toSet
+    have hF_fin : #(F : Set α) < ℵ₀ := Cardinal.mk_lt_aleph0_iff.mpr F.finite_toSet
     exact hF_fin.trans_le (Cardinal.infinite_iff.mp ‹Infinite α›)
   have hsum : #(F : Set α) + #((F : Set α)ᶜ : Set α) = #α := by
     simpa [Cardinal.mk_sum] using Cardinal.mk_congr (Equiv.Set.sumCompl (F : Set α))
@@ -373,10 +374,10 @@ theorem exists_isIndependentFamily_card_two_pow (α : Type u) [Infinite α] :
       exact (Cardinal.mk_le_of_injective Subtype.val_injective).trans_eq hpair
     · let ι : α → P := fun a ↦ ⟨({a}, ∅), by simp⟩
       have hι : Injective ι := fun a b hab ↦
-        Finset.singleton_injective (congrArg (fun p : P ↦ p.1.1) hab)
+        Finset.singleton_injective (congrArg (fun p : P ↦ p.val.1) hab)
       exact Cardinal.mk_le_of_injective hι
   let e : P ≃ α := Classical.choice (Cardinal.eq.mp hP_card)
-  let I : Set α → Set P := fun X ↦ { p : P | p.1.1.filter (· ∈ X) ∈ p.1.2 }
+  let I : Set α → Set P := fun X ↦ { p : P | p.val.1.filter (· ∈ X) ∈ p.val.2 }
   have hI_inj : Injective I := by
     have hsub : ∀ {X Y : Set α}, I X = I Y → X ⊆ Y := by
       intro X Y hXY a haX
@@ -389,7 +390,7 @@ theorem exists_isIndependentFamily_card_two_pow (α : Type u) [Infinite α] :
       by_contra haY
       have hfilt : ({a} : Finset α).filter (· ∈ Y) = ∅ := by simp [haY]
       rw [hfilt, Finset.mem_singleton] at hpY
-      exact Finset.singleton_ne_empty a hpY.symm
+      exact (Finset.singleton_nonempty a).ne_empty hpY.symm
     exact fun X Y hXY ↦ Subset.antisymm (hsub hXY) (hsub hXY.symm)
   have hI_indep : IsIndependentFamily (range I) := by
     rw [isIndependentFamily_range_iff_of_injective hI_inj]
@@ -397,7 +398,7 @@ theorem exists_isIndependentFamily_card_two_pow (α : Type u) [Infinite α] :
     refine le_antisymm (Cardinal.mk_subtype_le _) ?_
     obtain ⟨F₀, hF₀⟩ := exists_finset_sep_of_finset_set (A ∪ B)
     let pOf : {a : α // a ∉ F₀} → P := fun a ↦
-      ⟨(insert a.1 F₀, A.image (fun X ↦ (insert a.1 F₀).filter (· ∈ X))), by
+      ⟨(insert a.val F₀, A.image (fun X ↦ (insert a.val F₀).filter (· ∈ X))), by
         intro S hS
         rcases Finset.mem_image.mp hS with ⟨X, -, rfl⟩
         exact Finset.filter_subset _ _⟩
@@ -406,17 +407,17 @@ theorem exists_isIndependentFamily_card_two_pow (α : Type u) [Infinite α] :
       intro a
       simp only [mem_inter_iff, mem_iInter, mem_compl_iff]
       refine ⟨fun X hX ↦ ?_, fun Y hY hmem ↦ ?_⟩
-      · exact Finset.mem_image_of_mem (fun Z ↦ (insert a.1 F₀).filter (· ∈ Z)) hX
+      · exact Finset.mem_image_of_mem (fun Z ↦ (insert a.val F₀).filter (· ∈ Z)) hX
       · rcases Finset.mem_image.mp hmem with ⟨X, hX, hfilt⟩
         have hsep : X ∩ (F₀ : Set α) = Y ∩ (F₀ : Set α) := by
           ext z
           simp only [mem_inter_iff, Finset.mem_coe]
           refine ⟨fun ⟨hzX, hzF⟩ ↦ ⟨?_, hzF⟩, fun ⟨hzY, hzF⟩ ↦ ⟨?_, hzF⟩⟩
-          · have hz : z ∈ (insert a.1 F₀).filter (· ∈ X) :=
+          · have hz : z ∈ (insert a.val F₀).filter (· ∈ X) :=
               Finset.mem_filter.mpr ⟨Finset.mem_insert_of_mem hzF, hzX⟩
             rw [hfilt] at hz
             exact (Finset.mem_filter.mp hz).2
-          · have hz : z ∈ (insert a.1 F₀).filter (· ∈ Y) :=
+          · have hz : z ∈ (insert a.val F₀).filter (· ∈ Y) :=
               Finset.mem_filter.mpr ⟨Finset.mem_insert_of_mem hzF, hzY⟩
             rw [← hfilt] at hz
             exact (Finset.mem_filter.mp hz).2
@@ -426,11 +427,11 @@ theorem exists_isIndependentFamily_card_two_pow (α : Type u) [Infinite α] :
       fun a ↦ ⟨pOf a, hpOf_mem a⟩
     have hf_inj : Injective f := by
       intro a b hab
-      have hF : insert a.1 F₀ = insert b.1 F₀ := congrArg (fun x ↦ x.1.1.1) hab
-      have ha_mem : a.1 ∈ insert b.1 F₀ := hF ▸ Finset.mem_insert_self a.1 F₀
+      have hF : insert a.val F₀ = insert b.val F₀ := congrArg (fun x ↦ x.val.val.1) hab
+      have ha_mem : a.val ∈ insert b.val F₀ := hF ▸ Finset.mem_insert_self a.val F₀
       rcases Finset.mem_insert.mp ha_mem with h | haF₀
       · exact Subtype.ext h
-      · exact (a.2 haF₀).elim
+      · exact (a.property haF₀).elim
     calc #P = #α := hP_card
       _ = #((F₀ : Set α)ᶜ : Set α) := (mk_compl_finset_eq_of_infinite F₀).symm
       _ ≤ #((⋂ X ∈ A, I X) ∩ (⋂ Y ∈ B, (I Y)ᶜ) : Set P) := Cardinal.mk_le_of_injective hf_inj

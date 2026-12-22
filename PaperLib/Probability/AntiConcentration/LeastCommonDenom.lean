@@ -38,6 +38,12 @@ Reusable anti-concentration infrastructure for linear and vector random walks in
   `ProbabilityTheory.exists_net_unitSphere_euclidean`,
   `ProbabilityTheory.exists_net_closedBall_submodule`: volumetric `ε`-nets in Euclidean balls,
   spheres, and linear subspaces.
+
+## References
+
+* Vijay Bhattiprolu, Venkatesan Guruswami, Euiwoong Lee, Xuandi Ren, *Inapproximability of
+  Finding Sparse Vectors in Codes, Subspaces, and Lattices*, arXiv:2410.02636 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1012,7 +1018,7 @@ private lemma measureReal_sum_sq_le_of_lintegral_exp {Ω : Type*} [MeasurableSpa
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le, ← measureReal_def,
     ENNReal.toReal_pow, ENNReal.toReal_ofReal hq] at hreal
   have hexp_pow : (Real.exp (s * r)) ^ n * Real.exp (-s * (r * (n : ℝ))) = 1 := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add,
+    rw [← Real.exp_natCast_mul, ← Real.exp_add,
       show (n : ℝ) * (s * r) + -s * (r * (n : ℝ)) = 0 by ring, Real.exp_zero]
   calc P.real E
       = (Real.exp (s * r)) ^ n * (Real.exp (-s * (r * (n : ℝ))) * P.real E) := by
@@ -1077,7 +1083,7 @@ private lemma sum_shell_weights_le (M : ℕ) (hM : 2 ≤ M) :
       calc Real.exp (-(m : ℝ) ^ 2)
           ≤ Real.exp (-(2 * (m : ℝ))) := Real.exp_le_exp.mpr (by nlinarith)
         _ = (Real.exp (-1) ^ 2) ^ m := by
-            rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+            rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]; congr 1; push_cast; ring
         _ ≤ ((2 / 5 : ℝ) ^ 2) ^ m :=
             pow_le_pow_left₀ (by positivity) (pow_le_pow_left₀ (by positivity) he1 2) m
         _ = (4 / 25 : ℝ) ^ m := by norm_num
@@ -1129,7 +1135,7 @@ private lemma lintegral_exp_neg_div_sq_le_of_small_ball {Ω : Type*} [Measurable
         (by exact_mod_cast M.lt_two_pow_self))
     calc Real.exp (-(M : ℝ) ^ 2)
         ≤ Real.exp (-(M : ℝ)) := Real.exp_le_exp.mpr (by linarith)
-      _ = (Real.exp (-1)) ^ M := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = (Real.exp (-1)) ^ M := by rw [← Real.exp_natCast_mul]; ring_nf
       _ ≤ (1 / 2 : ℝ) ^ M := pow_le_pow_left₀ (by positivity) he_half M
       _ = ((2 : ℝ) ^ M)⁻¹ := by rw [one_div, inv_pow]
       _ ≤ (30 / (K * ε))⁻¹ := inv_anti₀ (by positivity) hpow.le
@@ -1431,7 +1437,7 @@ theorem exists_net_closedBall_submodule {n : ℕ}
   refine ⟨N₀.image emb, ?_, ?_, ?_⟩
   · intro x hx
     rcases Finset.mem_image.mp hx with ⟨u, hu, rfl⟩
-    refine ⟨(e.symm u).2, ?_⟩
+    refine ⟨(e.symm u).property, ?_⟩
     change ‖(e.symm u : W)‖ ≤ R
     rw [e.symm.norm_map]; exact hball₀ u hu
   · intro x hxW hxR

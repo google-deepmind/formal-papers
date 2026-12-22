@@ -4,26 +4,28 @@ public import PaperLib.Analysis.SeveralComplexVariablesDbar.PseudoconvexDomain
 public import PaperLib.Analysis.SeveralComplexVariablesDbar.WeylRegularity
 
 import PaperLib.Analysis.SeveralComplexVariablesDbar.CutoffFriedrichs
-import PaperLib.Analysis.SeveralComplexVariablesDbar.FriedrichsApproximation.Coercivity
-import PaperLib.Analysis.SeveralComplexVariablesDbar.FriedrichsApproximation.Mollifier
-import PaperLib.Analysis.SeveralComplexVariablesDbar.FriedrichsApproximation.WeightedSpace
+import PaperLib.Analysis.SeveralComplexVariablesDbar.DomainMollifier
 import PaperLib.Analysis.SeveralComplexVariablesDbar.Hypoellipticity
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Complex.LeviForm
+import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Analysis.Complex.LeviForm.Laplacian
+import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 /-! # Smooth `∂̄`-Solvability on Domains with Smooth Strictly PSH Exhaustions
 Proves `Complex.exists_contDiffOn_conjWirtingerDeriv_eq_of_exhaustion` under standard Lean axioms
-via Hörmander's
-three-weight exhaustion method (`φ₁ = φ - 2ρ`, `φ₂ = φ - ρ`, `φ`), localized Friedrichs commutator
-estimates (`Complex.cutoff_friedrichs_weighted_l2_on_open`), Riesz representation, and interior
-`C^∞` hypoellipticity (`Complex.exists_contDiffOn_ae_eq_of_hasWeakDelBarOn`).
+via Hörmander's three-weight exhaustion method (`φ₁ = φ - 2ρ`, `φ₂ = φ - ρ`, `φ`), localized
+Friedrichs commutator estimates (`Complex.cutoff_friedrichs_weighted_l2_on_open`), Riesz
+representation, and interior `C^∞` hypoellipticity
+(`Complex.exists_contDiffOn_ae_eq_of_hasWeakDelBarOn`).
 ## Main declarations
 * `Complex.exists_contDiffOn_conjWirtingerDeriv_eq_of_exhaustion`: every smooth `∂̄`-closed
   `(0, 1)`-form on an open set `Ω ⊆ ι → ℂ` admitting a smooth strictly plurisubharmonic exhaustion
   has a smooth `∂̄`-primitive on `Ω`. -/
 
-@[expose] public section
+public section
 
 open ComplexConjugate ContinuousLinearMap Filter Finset InnerProductSpace MeasureTheory Metric Set
   TauCeti TopologicalSpace
@@ -34,88 +36,6 @@ namespace Complex
 section MeasureAndSmoothHelpers
 
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
-
-private lemma measurable_indicator_of_continuousOn' {Ω : Set E} (hΩ : IsOpen Ω) {φ : E → ℝ}
-    (hφ : ContinuousOn φ Ω) : Measurable (Ω.indicator φ) := by
-  classical
-  refine measurable_of_isOpen fun U hU ↦ ?_
-  have heq : Ω.indicator φ ⁻¹' U = (Ω ∩ φ ⁻¹' U) ∪ (if (0 : ℝ) ∈ U then Ωᶜ else ∅) := by
-    ext z; by_cases hz : z ∈ Ω <;> simp [hz]
-  rw [heq]
-  refine (hφ.isOpen_inter_preimage hΩ hU).measurableSet.union ?_
-  split_ifs
-  · exact hΩ.measurableSet.compl
-  · exact MeasurableSet.empty
-
-private lemma integrableOn_exp_neg_iff_ind {μ : Measure E} {Ω : Set E} (hΩ : IsOpen Ω)
-    {φ : E → ℝ} {g : E → ℂ} :
-    IntegrableOn (fun z ↦ ‖g z‖ ^ 2 * Real.exp (-φ z)) Ω μ ↔
-      Integrable (fun z ↦ ‖g z‖ ^ 2 * Real.exp (-Ω.indicator φ z)) (μ.restrict Ω) :=
-  integrable_congr ((ae_restrict_iff' hΩ.measurableSet).mpr
-    (ae_of_all _ fun z hz ↦ by simp [indicator_of_mem hz]))
-
-private lemma locallyIntegrableOn_of_weighted_l2 {μ : Measure E} [IsLocallyFiniteMeasure μ]
-    {Ω : Set E} (hΩ : IsOpen Ω) {φ : E → ℝ} (hφ : ContinuousOn φ Ω) {g : E → ℂ}
-    (hg_meas : AEStronglyMeasurable g (μ.restrict Ω))
-    (hg_int : IntegrableOn (fun z ↦ ‖g z‖ ^ 2 * Real.exp (-φ z)) Ω μ) :
-    LocallyIntegrableOn g Ω μ := fun x hx ↦ by
-  obtain ⟨U, ⟨hxU, hUo⟩, hU_lt⟩ := (μ.finiteAt_nhds x).exists_mem_basis (nhds_basis_opens x)
-  obtain ⟨V, hVo, hxV, hVb⟩ := mem_nhdsWithin.mp <|
-    (hφ x hx).eventually (gt_mem_nhds (lt_add_one (φ x)))
-  let W := U ∩ V ∩ Ω
-  have hWo : IsOpen W := (hUo.inter hVo).inter hΩ
-  have hW_lt : μ W < ⊤ := (measure_mono (inter_subset_left.trans inter_subset_left)).trans_lt hU_lt
-  refine ⟨W, mem_nhdsWithin.mpr ⟨W, hWo, ⟨⟨hxU, hxV⟩, hx⟩, inter_subset_left⟩, ?_⟩
-  refine ((integrableOn_const (C := (1 : ℝ)) hW_lt.ne (by simp)).add
-    ((hg_int.mono_set inter_subset_right).const_mul (Real.exp (φ x + 1)))).mono'
-    (hg_meas.mono_measure (Measure.restrict_mono inter_subset_right le_rfl)) ?_
-  filter_upwards [ae_restrict_mem hWo.measurableSet] with z hz
-  have hzφ : φ z < φ x + 1 := hVb ⟨hz.1.2, hz.2⟩
-  have hexp : 1 ≤ Real.exp (φ x + 1) * Real.exp (-φ z) :=
-    Real.exp_add (φ x + 1) (-φ z) ▸ Real.one_le_exp (by linarith)
-  dsimp only [Pi.add_apply]; nlinarith [sq_nonneg (‖g z‖ - 1), sq_nonneg ‖g z‖]
-
-private lemma memLp_restrict_compact_of_weighted_l2 {μ : Measure E} {Ω K : Set E} (hΩ : IsOpen Ω)
-    (hK : IsCompact K) (hKΩ : K ⊆ Ω) {φ : E → ℝ} (hφ : ContinuousOn φ Ω) {g : E → ℂ}
-    (hg : MemLp g 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ))) :
-    MemLp g 2 (μ.restrict K) := by
-  have hφm := measurable_indicator_of_continuousOn' hΩ hφ
-  obtain ⟨hmeas, hint⟩ := (memLp_two_expWeightMeasure_iff hφm).mp hg
-  have hintΩ := (integrableOn_exp_neg_iff_ind hΩ).mpr hint
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hφ.mono hKΩ)
-  have hmeasK : AEStronglyMeasurable g (μ.restrict K) :=
-    hmeas.mono_measure (Measure.restrict_mono hKΩ le_rfl)
-  refine (memLp_two_iff_integrable_sq_norm hmeasK).mpr ?_
-  refine ((hintΩ.mono_set hKΩ).const_mul (Real.exp M)).mono' (hmeasK.norm.pow 2) ?_
-  filter_upwards [ae_restrict_mem hK.measurableSet] with z hz
-  rw [Real.norm_of_nonneg (sq_nonneg _), mul_comm (Real.exp M), mul_assoc, ← Real.exp_add]
-  have hle : φ z ≤ M := (le_abs_self _).trans (by simpa using hM z hz)
-  nlinarith [sq_nonneg ‖g z‖, Real.one_le_exp (by linarith : 0 ≤ -φ z + M)]
-
-private lemma memLp_weighted_of_continuousOn_compact {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
-    {Ω K : Set E} (hΩ : IsOpen Ω) (hK : IsCompact K) (hKΩ : K ⊆ Ω) {φ : E → ℝ}
-    (hφ : ContinuousOn φ Ω) {g : E → ℂ} (hg : ContinuousOn g Ω) (hg0 : ∀ z, z ∉ K → g z = 0) :
-    MemLp g 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ)) := by
-  have hφm := measurable_indicator_of_continuousOn' hΩ hφ
-  have hg_cont : Continuous g := continuous_iff_continuousAt.mpr fun z ↦ by
-    by_cases hz : z ∈ Ω
-    · exact hg.continuousAt (hΩ.mem_nhds hz)
-    · exact (continuousAt_const (y := (0 : ℂ))).congr (Eventually.mono
-        (hK.isClosed.isOpen_compl.mem_nhds fun hm ↦ hz (hKΩ hm)) fun y hy ↦ (hg0 y hy).symm)
-  rw [memLp_two_expWeightMeasure_iff hφm]
-  refine ⟨hg_cont.aestronglyMeasurable, (integrableOn_exp_neg_iff_ind hΩ).mp ?_⟩
-  have heq : (fun z ↦ ‖g z‖ ^ 2 * Real.exp (-φ z)) =ᵐ[μ.restrict Ω]
-      K.indicator (fun z ↦ ‖g z‖ ^ 2 * Real.exp (-φ z)) :=
-    (ae_restrict_iff' hΩ.measurableSet).mpr (.of_forall fun z _ ↦ by
-      dsimp only
-      by_cases hz : z ∈ K
-      · rw [indicator_of_mem hz]
-      · rw [indicator_of_notMem hz, hg0 z hz]; simp)
-  refine (Integrable.congr ?_ heq.symm)
-  rw [integrable_indicator_iff hK.measurableSet, IntegrableOn,
-    Measure.restrict_restrict hK.measurableSet, inter_eq_self_of_subset_left hKΩ]
-  exact ((hg_cont.norm.pow 2).continuousOn.mul
-    (Real.continuous_exp.comp_continuousOn (hφ.mono hKΩ).neg)).integrableOn_compact hK
 
 omit [MeasurableSpace E] [BorelSpace E] in
 private lemma contDiff_indicator_mul_of_contDiffOn [NormedSpace ℝ E] {Ω : Set E} (hΩ : IsOpen Ω)
@@ -268,219 +188,26 @@ private def c2CompactOneFormsOn (Ω : Set (ι → ℂ)) :
 
 private lemma continuousOn_weightedDelBarAdjOne_on {Ω : Set (ι → ℂ)} (hΩ : IsOpen Ω)
     {φ : (ι → ℂ) → ℝ} (hφ : ContDiffOn ℝ 2 φ Ω) (ψ : c2CompactOneFormsOn Ω) :
-    ContinuousOn (weightedDelBarAdjOne φ ψ.1) Ω ∧
-      (∀ z, z ∉ ⋃ j : ι, tsupport (ψ.1 j) → weightedDelBarAdjOne φ ψ.1 z = 0) := by
+    ContinuousOn (weightedDelBarAdjOne φ ψ.val) Ω ∧
+      (∀ z, z ∉ ⋃ j : ι, tsupport (ψ.val j) → weightedDelBarAdjOne φ ψ.val z = 0) := by
   refine ⟨ContinuousOn.neg (continuousOn_finsetSum Finset.univ fun j _ ↦ ?_), fun z hz ↦ ?_⟩
-  · have heq : twistedWirtingerDeriv φ j (ψ.1 j) = fun z ↦
-        wirtingerDeriv (ψ.1 j) z (Pi.single j 1) -
-          wirtingerDeriv (fun y ↦ (φ y : ℂ)) z (Pi.single j 1) * ψ.1 j z := by
+  · have heq : twistedWirtingerDeriv φ j (ψ.val j) = fun z ↦
+        wirtingerDeriv (ψ.val j) z (Pi.single j 1) -
+          wirtingerDeriv (fun y ↦ (φ y : ℂ)) z (Pi.single j 1) * ψ.val j z := by
       ext z; rfl
     rw [heq]
-    exact (continuous_wderiv_single ((ψ.2 j).1.of_le (by norm_num)) j).continuousOn.sub
-      ((contDiffOn_wirtingerDeriv_ofReal hΩ hφ j).mul (ψ.2 j).1.continuous.continuousOn)
+    exact (continuous_wderiv_single ((ψ.property j).1.of_le (by norm_num)) j).continuousOn.sub
+      ((contDiffOn_wirtingerDeriv_ofReal hΩ hφ j).mul (ψ.property j).1.continuous.continuousOn)
   · rw [weightedDelBarAdjOne_def, neg_eq_zero]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hzj : z ∉ tsupport (ψ.1 j) := fun hm ↦ hz (mem_iUnion.mpr ⟨j, hm⟩)
-    have h0 : ψ.1 j z = 0 := image_eq_zero_of_notMem_tsupport hzj
-    have hd0 : wirtingerDeriv (ψ.1 j) z (Pi.single j 1) = 0 :=
-      image_eq_zero_of_notMem_tsupport (f := fun y ↦ wirtingerDeriv (ψ.1 j) y (Pi.single j 1))
-        fun hm ↦ hzj (tsupport_wderiv_single_subset (ψ.1 j) j hm)
+    have hzj : z ∉ tsupport (ψ.val j) := fun hm ↦ hz (mem_iUnion.mpr ⟨j, hm⟩)
+    have h0 : ψ.val j z = 0 := image_eq_zero_of_notMem_tsupport hzj
+    have hd0 : wirtingerDeriv (ψ.val j) z (Pi.single j 1) = 0 :=
+      image_eq_zero_of_notMem_tsupport (f := fun y ↦ wirtingerDeriv (ψ.val j) y (Pi.single j 1))
+        fun hm ↦ hzj (tsupport_wderiv_single_subset (ψ.val j) j hm)
     simp [twistedWirtingerDeriv_def, h0, hd0]
 
-private abbrev SmoothCompactTestOn (Ω : Set (ι → ℂ)) :=
-  {η : (ι → ℂ) → ℂ // ContDiff ℝ ∞ η ∧ HasCompactSupport η ∧ tsupport η ⊆ Ω}
-
 variable [MeasurableSpace (ι → ℂ)] [BorelSpace (ι → ℂ)]
-
-private lemma memLp_testDualFunOn (μ : Measure (ι → ℂ)) [IsFiniteMeasureOnCompacts μ]
-    {Ω : Set (ι → ℂ)} (hΩ : IsOpen Ω) {φ : (ι → ℂ) → ℝ} (hφ : ContinuousOn φ Ω)
-    (η : SmoothCompactTestOn Ω) (j : ι) :
-    MemLp (fun z ↦ (Real.exp (Ω.indicator φ z) : ℂ) *
-      conj (conjWirtingerDeriv η.1 z (Pi.single j 1))) 2
-      (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ)) := by
-  have hφm := measurable_indicator_of_continuousOn' hΩ hφ
-  let dη : (ι → ℂ) → ℂ := fun z ↦ conjWirtingerDeriv η.1 z (Pi.single j 1)
-  have hdη_cont : Continuous dη := continuous_dbar_single (η.2.1.of_le (by simp)) j
-  have hdη_ts : tsupport dη ⊆ Ω := (tsupport_dbar_single_subset η.1 j).trans η.2.2.2
-  have hdη_cpt : HasCompactSupport dη :=
-    η.2.2.1.of_isClosed_subset (isClosed_tsupport _) (tsupport_dbar_single_subset η.1 j)
-  rw [memLp_two_expWeightMeasure_iff hφm]
-  refine ⟨((ofRealCLM.continuous.measurable.comp
-      (Real.continuous_exp.measurable.comp hφm)).aestronglyMeasurable.mul
-      (conjCLE.continuous.comp hdη_cont).aestronglyMeasurable), ?_⟩
-  have hint : Integrable (fun z ↦ ‖dη z‖ ^ 2 * Real.exp (Ω.indicator φ z)) (μ.restrict Ω) := by
-    have heq : (fun z ↦ ‖dη z‖ ^ 2 * Real.exp (Ω.indicator φ z)) =
-        (tsupport dη).indicator (fun z ↦ ‖dη z‖ ^ 2 * Real.exp (φ z)) := by
-      ext z; by_cases hz : z ∈ tsupport dη
-      · rw [indicator_of_mem hz, indicator_of_mem (hdη_ts hz)]
-      · rw [indicator_of_notMem hz, image_eq_zero_of_notMem_tsupport hz]; simp
-    rw [heq, integrable_indicator_iff (isClosed_tsupport dη).measurableSet, IntegrableOn,
-      Measure.restrict_restrict (isClosed_tsupport dη).measurableSet,
-      inter_eq_self_of_subset_left hdη_ts]
-    exact ((hdη_cont.norm.pow 2).continuousOn.mul
-      (Real.continuous_exp.comp_continuousOn (hφ.mono hdη_ts))).integrableOn_compact
-      hdη_cpt.isCompact
-  refine hint.congr (.of_forall fun z ↦ ?_)
-  dsimp only
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, norm_conj, mul_pow]
-  have hexp : Real.exp (Ω.indicator φ z) * Real.exp (-Ω.indicator φ z) = 1 := by
-    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-  linear_combination -‖dη z‖ ^ 2 * Real.exp (Ω.indicator φ z) * hexp
-
-private lemma inner_testDualFunOn_eq {μ : Measure (ι → ℂ)} [IsFiniteMeasureOnCompacts μ]
-    {Ω : Set (ι → ℂ)} (hΩ : IsOpen Ω) {φ : (ι → ℂ) → ℝ} (hφ : ContinuousOn φ Ω)
-    (η : SmoothCompactTestOn Ω) (j : ι)
-    (v : Lp ℂ 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ))) :
-    ⟪(memLp_testDualFunOn μ hΩ hφ η j).toLp _, v⟫_ℂ =
-      ∫ z, (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.1 z (Pi.single j 1) ∂μ := by
-  have hφm := measurable_indicator_of_continuousOn' hΩ hφ
-  have hv : MemLp (v : (ι → ℂ) → ℂ) 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ)) :=
-    Lp.memLp v
-  conv_lhs => rw [show v = hv.toLp (v : (ι → ℂ) → ℂ) from Lp.ext hv.coeFn_toLp.symm]
-  rw [inner_toLp_expWeightMeasure hφm]
-  have h1 : ∫ z in Ω, conj ((Real.exp (Ω.indicator φ z) : ℂ) *
-        conj (conjWirtingerDeriv η.1 z (Pi.single j 1))) *
-        (v : (ι → ℂ) → ℂ) z * Real.exp (-Ω.indicator φ z) ∂μ =
-      ∫ z in Ω, (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.1 z (Pi.single j 1) ∂μ := by
-    refine integral_congr_ae (.of_forall fun z ↦ ?_)
-    simp only [map_mul, conj_ofReal, conj_conj]
-    have hexp : (Real.exp (Ω.indicator φ z) : ℂ) * (Real.exp (-Ω.indicator φ z) : ℂ) = 1 := by
-      rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
-    linear_combination (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.1 z (Pi.single j 1) * hexp
-  rw [h1, ← integral_indicator hΩ.measurableSet]
-  refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  dsimp only
-  by_cases hz : z ∈ Ω
-  · rw [indicator_of_mem hz]
-  · rw [indicator_of_notMem hz]
-    have hz0 : z ∉ tsupport (fun y ↦ conjWirtingerDeriv η.1 y (Pi.single j 1)) := fun hm ↦
-      hz (η.2.2.2 (tsupport_dbar_single_subset η.1 j hm))
-    rw [show conjWirtingerDeriv η.1 z (Pi.single j 1) = 0 from
-      image_eq_zero_of_notMem_tsupport (f := fun y ↦ conjWirtingerDeriv η.1 y (Pi.single j 1)) hz0,
-      mul_zero]
-
-private noncomputable def curlPairCLMOn (μ : Measure (ι → ℂ)) [IsFiniteMeasureOnCompacts μ]
-    {Ω : Set (ι → ℂ)} (hΩ : IsOpen Ω) {φ : (ι → ℂ) → ℝ} (hφ : ContinuousOn φ Ω)
-    (η : SmoothCompactTestOn Ω) (j k : ι) :
-    PiLp 2 (fun _ : ι ↦ Lp ℂ 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ))) →L[ℂ] ℂ :=
-  (innerSL ℂ ((memLp_testDualFunOn μ hΩ hφ η j).toLp _)).comp
-    (PiLp.proj 2 (fun _ : ι ↦ Lp ℂ 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ))) k) -
-    (innerSL ℂ ((memLp_testDualFunOn μ hΩ hφ η k).toLp _)).comp
-      (PiLp.proj 2 (fun _ : ι ↦ Lp ℂ 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ))) j)
-
-private noncomputable def weakDelBarClosedSubspaceOn (μ : Measure (ι → ℂ)) {Ω : Set (ι → ℂ)}
-    (hΩ : IsOpen Ω) {φ : (ι → ℂ) → ℝ} (hφ : ContinuousOn φ Ω) :
-    Submodule ℂ
-      (PiLp 2 (fun _ : ι ↦ Lp ℂ 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ)))) where
-  carrier := {G | IsWeakDelBarClosedOn μ Ω fun j ↦ (G j : (ι → ℂ) → ℂ)}
-  zero_mem' := (isWeakDelBarClosedOn_zero μ Ω).congr_ae hΩ fun _ ↦
-    EventuallyEq.symm ((ae_expWeightMeasure_iff (measurable_indicator_of_continuousOn' hΩ hφ)).mp
-      (Lp.coeFn_zero _ _ _))
-  add_mem' := fun {G₁ G₂} h₁ h₂ ↦ (h₁.add h₂).congr_ae hΩ fun j ↦
-    EventuallyEq.symm ((ae_expWeightMeasure_iff (measurable_indicator_of_continuousOn' hΩ hφ)).mp
-      (Lp.coeFn_add (G₁ j) (G₂ j)))
-  smul_mem' := fun c {G} h ↦ (h.const_smul c).congr_ae hΩ fun j ↦
-    EventuallyEq.symm ((ae_expWeightMeasure_iff (measurable_indicator_of_continuousOn' hΩ hφ)).mp
-      (Lp.coeFn_smul c (G j)))
-
-private lemma isClosed_weakDelBarClosedSubspaceOn (μ : Measure (ι → ℂ))
-    [IsFiniteMeasureOnCompacts μ] {Ω : Set (ι → ℂ)} (hΩ : IsOpen Ω) {φ : (ι → ℂ) → ℝ}
-    (hφ : ContinuousOn φ Ω) :
-    IsClosed (weakDelBarClosedSubspaceOn μ hΩ hφ :
-      Set (PiLp 2 (fun _ : ι ↦ Lp ℂ 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ))))) := by
-  have hφm := measurable_indicator_of_continuousOn' hΩ hφ
-  have hker : weakDelBarClosedSubspaceOn μ hΩ hφ =
-      ⨅ (η : SmoothCompactTestOn Ω) (j : ι) (k : ι), (curlPairCLMOn μ hΩ hφ η j k).ker := by
-    ext G
-    change IsWeakDelBarClosedOn μ Ω (fun j ↦ (G j : (ι → ℂ) → ℂ)) ↔ _
-    rw [isWeakDelBarClosedOn_iff]
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker, coe_coe, curlPairCLMOn, sub_apply, comp_apply,
-      PiLp.proj_apply, innerSL_apply_apply, sub_eq_zero, inner_testDualFunOn_eq hΩ hφ]
-    refine ⟨fun ⟨_, h⟩ ⟨η, hη, hηc, hηΩ⟩ ↦ h η hη hηc hηΩ, fun h ↦ ⟨fun j ↦ ?_,
-      fun η hη hηc hηΩ ↦ h ⟨η, hη, hηc, hηΩ⟩⟩⟩
-    obtain ⟨hm, hi⟩ := (memLp_two_expWeightMeasure_iff hφm).mp (Lp.memLp (G j))
-    exact locallyIntegrableOn_of_weighted_l2 hΩ hφ hm ((integrableOn_exp_neg_iff_ind hΩ).mpr hi)
-  rw [hker]; simp only [Submodule.coe_iInf]
-  exact isClosed_iInter fun η ↦ isClosed_iInter fun j ↦ isClosed_iInter fun k ↦
-    (curlPairCLMOn μ hΩ hφ η j k).isClosed_ker
-
-private lemma exists_orth_proj_on {μ : Measure (ι → ℂ)} [μ.IsAddHaarMeasure]
-    {Ω : Set (ι → ℂ)} (hΩ : IsOpen Ω) {φ₂ : (ι → ℂ) → ℝ} (hφ₂ : ContDiffOn ℝ 2 φ₂ Ω)
-    {f : ι → (ι → ℂ) → ℂ}
-    (hf_mem : ∀ j, MemLp (f j) 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ₂)))
-    (hf_closed : IsWeakDelBarClosedOn μ Ω f) (ψ : c2CompactOneFormsOn Ω) :
-    ∃ g : ι → (ι → ℂ) → ℂ,
-      (∀ j, MemLp (g j) 2 (expWeightMeasure (μ.restrict Ω) (Ω.indicator φ₂))) ∧
-      (∑ j : ι, ∫ z in Ω, conj (f j z) * ψ.1 j z * Real.exp (-φ₂ z) ∂μ =
-        ∑ j : ι, ∫ z in Ω, conj (f j z) * g j z * Real.exp (-φ₂ z) ∂μ) ∧
-      IsWeakDelBarClosedOn μ Ω g ∧
-      (∀ w : (ι → ℂ) → ℂ, ContDiff ℝ 2 w → HasCompactSupport w → tsupport w ⊆ Ω →
-        ∑ j : ι, ∫ z, conj (conjWirtingerDeriv w z (Pi.single j 1)) * g j z *
-            Real.exp (-φ₂ z) ∂μ =
-          ∫ z, conj (w z) * weightedDelBarAdjOne φ₂ ψ.1 z * Real.exp (-φ₂ z) ∂μ) := by
-  have hφ₂_cont : ContinuousOn φ₂ Ω := hφ₂.continuousOn
-  have hφ₂m := measurable_indicator_of_continuousOn' hΩ hφ₂_cont
-  let ν₂ := expWeightMeasure (μ.restrict Ω) (Ω.indicator φ₂)
-  have hψ_mem (j : ι) : MemLp (ψ.1 j) 2 ν₂ :=
-    memLp_weighted_of_continuousOn_compact hΩ (ψ.2 j).2.1.isCompact (ψ.2 j).2.2 hφ₂_cont
-      (ψ.2 j).1.continuous.continuousOn fun _ hz ↦ image_eq_zero_of_notMem_tsupport hz
-  let Z := weakDelBarClosedSubspaceOn μ hΩ hφ₂_cont
-  have : CompleteSpace Z := (isClosed_weakDelBarClosedSubspaceOn μ hΩ hφ₂_cont).completeSpace_coe
-  obtain ⟨G_H, hG_Z, R_H, hR_orth, hΨ_split⟩ :=
-    Z.exists_add_mem_mem_orthogonal (WithLp.toLp 2 fun j ↦ (hψ_mem j).toLp (ψ.1 j))
-  let g_fn (j : ι) : (ι → ℂ) → ℂ := (G_H j : (ι → ℂ) → ℂ)
-  have hg_mem (j : ι) : MemLp (g_fn j) 2 ν₂ := Lp.memLp (G_H j)
-  have hinner_eq {p q : ι → (ι → ℂ) → ℂ} (hp : ∀ j, MemLp (p j) 2 ν₂)
-      (hq : ∀ j, MemLp (q j) 2 ν₂) :
-      ⟪WithLp.toLp 2 fun j ↦ (hp j).toLp (p j), WithLp.toLp 2 fun j ↦ (hq j).toLp (q j)⟫_ℂ =
-        ∑ j : ι, ∫ z in Ω, conj (p j z) * q j z * Real.exp (-φ₂ z) ∂μ := by
-    rw [PiLp.inner_apply]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    change ⟪(hp j).toLp (p j), (hq j).toLp (q j)⟫_ℂ = _
-    rw [inner_toLp_expWeightMeasure hφ₂m (hp j) (hq j)]
-    refine integral_congr_ae ((ae_restrict_iff' hΩ.measurableSet).mpr
-      (.of_forall fun z hz ↦ by simp [indicator_of_mem hz]))
-  have hpair {p : ι → (ι → ℂ) → ℂ} (hp : ∀ j, MemLp (p j) 2 ν₂)
-      (hpZ : (WithLp.toLp 2 fun j ↦ (hp j).toLp (p j)) ∈ Z) :
-      ∑ j : ι, ∫ z in Ω, conj (p j z) * ψ.1 j z * Real.exp (-φ₂ z) ∂μ =
-        ∑ j : ι, ∫ z in Ω, conj (p j z) * g_fn j z * Real.exp (-φ₂ z) ∂μ := by
-    have hG_eq : G_H = WithLp.toLp 2 fun j ↦ (hg_mem j).toLp (g_fn j) := by
-      ext1 j; exact Lp.ext (hg_mem j).coeFn_toLp.symm
-    let P_H : PiLp 2 (fun _ : ι ↦ Lp ℂ 2 ν₂) := WithLp.toLp 2 fun j ↦ (hp j).toLp (p j)
-    rw [← hinner_eq hp hψ_mem, hΨ_split, inner_add_right,
-      (Submodule.mem_orthogonal Z R_H).mp hR_orth P_H hpZ, add_zero, hG_eq, hinner_eq hp hg_mem]
-  have hf_Z : (WithLp.toLp 2 fun j ↦ (hf_mem j).toLp (f j)) ∈ Z :=
-    hf_closed.congr_ae hΩ fun j ↦
-      EventuallyEq.symm ((ae_expWeightMeasure_iff hφ₂m).mp (hf_mem j).coeFn_toLp)
-  refine ⟨g_fn, hg_mem, hpair hf_mem hf_Z, hG_Z, fun w hw hwc hwΩ ↦ ?_⟩
-  let dw : ι → (ι → ℂ) → ℂ := fun j z ↦ conjWirtingerDeriv w z (Pi.single j 1)
-  have hdw_mem (j : ι) : MemLp (dw j) 2 ν₂ :=
-    memLp_weighted_of_continuousOn_compact hΩ hwc.isCompact hwΩ hφ₂_cont
-      (continuous_dbar_single (hw.of_le (by norm_num)) j).continuousOn fun z hz ↦
-        image_eq_zero_of_notMem_tsupport fun hm ↦ hz (tsupport_dbar_single_subset w j hm)
-  have hdw_Z : (WithLp.toLp 2 fun j ↦ (hdw_mem j).toLp (dw j)) ∈ Z :=
-    (hasWeakDelBarOn_of_contDiffOn (μ := μ) hΩ (hw.of_le (by norm_num)).contDiffOn
-      ).isWeakDelBarClosedOn.congr_ae hΩ fun j ↦
-      EventuallyEq.symm ((ae_expWeightMeasure_iff hφ₂m).mp (hdw_mem j).coeFn_toLp)
-  have hres_eq {q : ι → (ι → ℂ) → ℂ} (j : ι) :
-      ∫ z, conj (dw j z) * q j z * Real.exp (-φ₂ z) ∂μ =
-        ∫ z in Ω, conj (dw j z) * q j z * Real.exp (-φ₂ z) ∂μ := by
-    rw [← integral_indicator hΩ.measurableSet]
-    refine integral_congr_ae (.of_forall fun z ↦ ?_)
-    dsimp only
-    by_cases hz : z ∈ Ω
-    · rw [indicator_of_mem hz]
-    · rw [indicator_of_notMem hz]
-      have hz0 : dw j z = 0 := image_eq_zero_of_notMem_tsupport fun hm ↦
-        hz (hwΩ (tsupport_dbar_single_subset w j hm))
-      rw [hz0, map_zero, zero_mul, zero_mul]
-  change ∑ j : ι, ∫ z, conj (dw j z) * g_fn j z * Real.exp (-φ₂ z) ∂μ = _
-  simp_rw [hres_eq]
-  rw [← hpair hdw_mem hdw_Z]
-  simp_rw [← hres_eq]
-  exact sum_integral_conj_conjWirtingerDeriv_eq_weightedDelBarAdjOne (μ := μ) hΩ
-    (hφ₂.of_le (by norm_num)) (hw.of_le (by norm_num)).contDiffOn
-    (fun j ↦ ((ψ.2 j).1.of_le (by norm_num)).contDiffOn) (Or.inl ⟨hwc, hwΩ⟩)
 
 /-! ### Weight Shift for Weak `ϑ`-Divergence -/
 
@@ -675,18 +402,16 @@ private lemma three_weight_cutoff_coercivity {μ : Measure (ι → ℂ)} [μ.IsA
   have hcφ_cont : ContinuousOn cφ Ω := (continuousOn_const.mul hGρ_cont).add continuousOn_const
   have hcφ_pos : ∀ z ∈ Ω, 0 < cφ z := fun z _ ↦ by dsimp only [cφ]; linarith [hGρ_nn z]
   have hφ₂_cont : ContinuousOn (φ - ρ) Ω := hφ.continuousOn.sub hρ.continuousOn
-  have hφ₂m := measurable_indicator_of_continuousOn' hΩ hφ₂_cont
-  have hφm := measurable_indicator_of_continuousOn' hΩ hφ.continuousOn
-  have hg_pair (j : ι) := (memLp_two_expWeightMeasure_iff hφ₂m).mp (hg_mem j)
+  have hg_pair (j : ι) := (memLp_two_expWeightMeasure_restrict_iff hΩ hφ₂_cont).mp (hg_mem j)
   have hg_l2₂ (j : ι) : IntegrableOn (fun z ↦ ‖g j z‖ ^ 2 * Real.exp (-(φ z - ρ z))) Ω μ :=
-    (integrableOn_exp_neg_iff_ind hΩ).mpr (hg_pair j).2
+    (hg_pair j).2
   have hθ_l2 : IntegrableOn (fun z ↦ ‖θ z‖ ^ 2 * Real.exp (-φ z)) Ω μ :=
-    (integrableOn_exp_neg_iff_ind hΩ).mpr ((memLp_two_expWeightMeasure_iff hφm).mp hθ_mem).2
+    ((memLp_two_expWeightMeasure_restrict_iff hΩ hφ.continuousOn).mp hθ_mem).2
   have hg_cpt (K : Set (ι → ℂ)) (hK : IsCompact K) (hKΩ : K ⊆ Ω) (j : ι) :
       MemLp (g j) 2 (μ.restrict K) :=
-    memLp_restrict_compact_of_weighted_l2 hΩ hK hKΩ hφ₂_cont (hg_mem j)
+    memLp_restrict_of_memLp_expWeightMeasure_restrict hΩ hK hKΩ hφ₂_cont (hg_mem j)
   have hθ_cpt (K : Set (ι → ℂ)) (hK : IsCompact K) (hKΩ : K ⊆ Ω) : MemLp θ 2 (μ.restrict K) :=
-    memLp_restrict_compact_of_weighted_l2 hΩ hK hKΩ hφ.continuousOn hθ_mem
+    memLp_restrict_of_memLp_expWeightMeasure_restrict hΩ hK hKΩ hφ.continuousOn hθ_mem
   let θ_tilde : (ι → ℂ) → ℂ := fun z ↦
     θ z + ∑ j : ι, wirtingerDeriv (fun y ↦ (ρ y : ℂ)) z (Pi.single j 1) * g j z
   have hθt_cpt (K : Set (ι → ℂ)) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
@@ -931,9 +656,6 @@ private lemma exists_hasWeakDelBarOn_of_three_weights {μ : Measure (ι → ℂ)
   let φ₂ : (ι → ℂ) → ℝ := fun z ↦ φ z - ρ z
   have hφ₁_c2 : ContDiffOn ℝ 2 φ₁ Ω := hφ.sub (contDiffOn_const.mul hρ)
   have hφ₂_c2 : ContDiffOn ℝ 2 φ₂ Ω := hφ.sub hρ
-  have hφm := measurable_indicator_of_continuousOn' hΩ hφ.continuousOn
-  have hφ₁m := measurable_indicator_of_continuousOn' hΩ hφ₁_c2.continuousOn
-  have hφ₂m := measurable_indicator_of_continuousOn' hΩ hφ₂_c2.continuousOn
   let ν₀ := expWeightMeasure (μ.restrict Ω) (Ω.indicator φ)
   let ν₁ := expWeightMeasure (μ.restrict Ω) (Ω.indicator φ₁)
   let ν₂ := expWeightMeasure (μ.restrict Ω) (Ω.indicator φ₂)
@@ -947,8 +669,8 @@ private lemma exists_hasWeakDelBarOn_of_three_weights {μ : Measure (ι → ℂ)
       exact mul_le_mul_of_nonneg_right
         (single_le_sum (fun i _ ↦ sq_nonneg ‖f i z‖) (Finset.mem_univ j)) (Real.exp_nonneg _))
   have hf_mem₂ (j : ι) : MemLp (f j) 2 ν₂ := by
-    rw [memLp_two_expWeightMeasure_iff hφ₂m]
-    refine ⟨hf_meas j, (integrableOn_exp_neg_iff_ind hΩ).mp <| (hf_l2₁ j).mono'
+    rw [memLp_two_expWeightMeasure_restrict_iff hΩ hφ₂_c2.continuousOn]
+    refine ⟨hf_meas j, (hf_l2₁ j).mono'
       (((hf_meas j).norm.pow 2).mul
         ((Real.continuous_exp.comp_continuousOn hφ₂_c2.continuousOn.neg).aestronglyMeasurable
           hΩ.measurableSet)) ?_⟩
@@ -956,22 +678,33 @@ private lemma exists_hasWeakDelBarOn_of_three_weights {μ : Measure (ι → ℂ)
     rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (Real.exp_nonneg _))]
     exact mul_le_mul_of_nonneg_left
       (Real.exp_le_exp.mpr (by dsimp only [φ₁, φ₂]; linarith [hρ_nn z hz])) (sq_nonneg _)
-  have hψ_mem₂ (ψ : c2CompactOneFormsOn Ω) (j : ι) : MemLp (ψ.1 j) 2 ν₂ :=
-    memLp_weighted_of_continuousOn_compact hΩ (ψ.2 j).2.1.isCompact (ψ.2 j).2.2
-      hφ₂_c2.continuousOn (ψ.2 j).1.continuous.continuousOn fun _ hz ↦
-        image_eq_zero_of_notMem_tsupport hz
+  have hψ_mem₂ (ψ : c2CompactOneFormsOn Ω) (j : ι) : MemLp (ψ.val j) 2 ν₂ :=
+    memLp_expWeightMeasure_restrict_of_continuousOn_tsupport_subset hΩ hφ₂_c2.continuousOn
+      (ψ.property j).1.continuous.continuousOn (ψ.property j).2.1 (ψ.property j).2.2
   have hT_mem (ψ : c2CompactOneFormsOn Ω) :
-      MemLp (fun z ↦ (Real.exp (-ρ z) : ℂ) * weightedDelBarAdjOne φ₂ ψ.1 z) 2 ν₁ := by
+      MemLp (fun z ↦ (Real.exp (-ρ z) : ℂ) * weightedDelBarAdjOne φ₂ ψ.val z) 2 ν₁ := by
     obtain ⟨hcont, hzero⟩ := continuousOn_weightedDelBarAdjOne_on hΩ hφ₂_c2 ψ
-    exact memLp_weighted_of_continuousOn_compact hΩ (isCompact_iUnion fun j ↦ (ψ.2 j).2.1.isCompact)
-      (iUnion_subset fun j ↦ (ψ.2 j).2.2) hφ₁_c2.continuousOn
+    let Kψ : Set (ι → ℂ) := ⋃ j : ι, tsupport (ψ.val j)
+    have hKψ_cl : IsClosed Kψ := isClosed_iUnion_of_finite fun j ↦ isClosed_tsupport _
+    have hKψ_cpt : IsCompact Kψ := isCompact_iUnion fun j ↦ (ψ.property j).2.1.isCompact
+    have hKψ_sub : Kψ ⊆ Ω := iUnion_subset fun j ↦ (ψ.property j).2.2
+    exact memLp_expWeightMeasure_restrict_of_continuousOn_tsupport_subset hΩ hφ₁_c2.continuousOn
       ((ofRealCLM.continuous.comp_continuousOn
         (Real.continuous_exp.comp_continuousOn hρ.continuousOn.neg)).mul hcont)
-      fun z hz ↦ by rw [hzero z hz, mul_zero]
-  have hθ_mem₀ (ψ : c2CompactOneFormsOn Ω) : MemLp (weightedDelBarAdjOne φ₂ ψ.1) 2 ν₀ := by
+      (HasCompactSupport.intro hKψ_cpt fun z hz ↦ by rw [hzero z hz, mul_zero])
+      ((closure_minimal
+        (fun z hz ↦ by_contra fun hm ↦ Function.mem_support.mp hz (by rw [hzero z hm, mul_zero]))
+        hKψ_cl).trans hKψ_sub)
+  have hθ_mem₀ (ψ : c2CompactOneFormsOn Ω) : MemLp (weightedDelBarAdjOne φ₂ ψ.val) 2 ν₀ := by
     obtain ⟨hcont, hzero⟩ := continuousOn_weightedDelBarAdjOne_on hΩ hφ₂_c2 ψ
-    exact memLp_weighted_of_continuousOn_compact hΩ (isCompact_iUnion fun j ↦ (ψ.2 j).2.1.isCompact)
-      (iUnion_subset fun j ↦ (ψ.2 j).2.2) hφ.continuousOn hcont hzero
+    let Kψ : Set (ι → ℂ) := ⋃ j : ι, tsupport (ψ.val j)
+    have hKψ_cl : IsClosed Kψ := isClosed_iUnion_of_finite fun j ↦ isClosed_tsupport _
+    have hKψ_cpt : IsCompact Kψ := isCompact_iUnion fun j ↦ (ψ.property j).2.1.isCompact
+    have hKψ_sub : Kψ ⊆ Ω := iUnion_subset fun j ↦ (ψ.property j).2.2
+    exact memLp_expWeightMeasure_restrict_of_continuousOn_tsupport_subset hΩ hφ.continuousOn
+      hcont (HasCompactSupport.intro hKψ_cpt hzero)
+      ((closure_minimal (fun z hz ↦ by_contra fun hm ↦ Function.mem_support.mp hz (hzero z hm))
+        hKψ_cl).trans hKψ_sub)
   -- Linear maps T : c2CompactOneFormsOn Ω →ₗ[ℂ] Lp ℂ 2 ν₁ and L : c2CompactOneFormsOn Ω →ₗ[ℂ] ℂ
   let T : c2CompactOneFormsOn Ω →ₗ[ℂ] Lp ℂ 2 ν₁ :=
     { toFun := fun ψ ↦ (hT_mem ψ).toLp _
@@ -980,15 +713,15 @@ private lemma exists_hasWeakDelBarOn_of_three_weights {μ : Measure (ι → ℂ)
           Lp.coeFn_add ((hT_mem ψ₁).toLp _) ((hT_mem ψ₂).toLp _),
           (hT_mem ψ₁).coeFn_toLp, (hT_mem ψ₂).coeFn_toLp] with z hz had h₁ h₂
         rw [hz, had, Pi.add_apply, h₁, h₂, Submodule.coe_add,
-          weightedDelBarAdjOne_add (fun j ↦ (ψ₁.2 j).1.differentiable (by norm_num) z)
-            (fun j ↦ (ψ₂.2 j).1.differentiable (by norm_num) z), mul_add]
+          weightedDelBarAdjOne_add (fun j ↦ (ψ₁.property j).1.differentiable (by norm_num) z)
+            (fun j ↦ (ψ₂.property j).1.differentiable (by norm_num) z), mul_add]
       map_smul' := fun c ψ ↦ Lp.ext <| by
         filter_upwards [(hT_mem (c • ψ)).coeFn_toLp, Lp.coeFn_smul c ((hT_mem ψ).toLp _),
           (hT_mem ψ).coeFn_toLp] with z hcz hsm hz
         rw [hcz, RingHom.id_apply, hsm, Pi.smul_apply, hz, Submodule.coe_smul,
-          weightedDelBarAdjOne_const_smul φ₂ c ψ.1 z, smul_eq_mul]; ring }
+          weightedDelBarAdjOne_const_smul φ₂ c ψ.val z, smul_eq_mul]; ring }
   let L : c2CompactOneFormsOn Ω →ₗ[ℂ] ℂ :=
-    { toFun := fun ψ ↦ ∑ j : ι, ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ ψ j).toLp (ψ.1 j)⟫_ℂ
+    { toFun := fun ψ ↦ ∑ j : ι, ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ ψ j).toLp (ψ.val j)⟫_ℂ
       map_add' := fun ψ₁ ψ₂ ↦ by
         rw [← sum_add_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -1001,26 +734,23 @@ private lemma exists_hasWeakDelBarOn_of_three_weights {μ : Measure (ι → ℂ)
       map_smul' := fun c ψ ↦ by
         rw [RingHom.id_apply, smul_eq_mul, mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        change ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ (c • ψ) j).toLp ((c • ψ).1 j)⟫_ℂ =
-          c * ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ ψ j).toLp (ψ.1 j)⟫_ℂ
+        change ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ (c • ψ) j).toLp ((c • ψ).val j)⟫_ℂ =
+          c * ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ ψ j).toLp (ψ.val j)⟫_ℂ
         rw [← inner_smul_right]
         refine congrArg _ (Lp.ext ?_)
         filter_upwards [(hψ_mem₂ (c • ψ) j).coeFn_toLp,
           Lp.coeFn_smul c ((hψ_mem₂ ψ j).toLp _), (hψ_mem₂ ψ j).coeFn_toLp] with z hcz hsm hz
         rw [hcz, hsm, Pi.smul_apply, hz]; rfl }
   have hL_eq (ψ : c2CompactOneFormsOn Ω) :
-      L ψ = ∑ j : ι, ∫ z in Ω, conj (f j z) * ψ.1 j z * Real.exp (-φ₂ z) ∂μ := by
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [inner_toLp_expWeightMeasure hφ₂m]
-    refine integral_congr_ae ((ae_restrict_iff' hΩ.measurableSet).mpr
-      (.of_forall fun z hz ↦ by simp [indicator_of_mem hz]))
+      L ψ = ∑ j : ι, ∫ z in Ω, conj (f j z) * ψ.val j z * Real.exp (-φ₂ z) ∂μ :=
+    Finset.sum_congr rfl fun j _ ↦
+      inner_toLp_expWeightMeasure_restrict hΩ hφ₂_c2.continuousOn _ _
   have hT_norm_sq (ψ : c2CompactOneFormsOn Ω) :
-      ‖T ψ‖ ^ 2 = ∫ z in Ω, ‖weightedDelBarAdjOne φ₂ ψ.1 z‖ ^ 2 * Real.exp (-φ z) ∂μ := by
+      ‖T ψ‖ ^ 2 = ∫ z in Ω, ‖weightedDelBarAdjOne φ₂ ψ.val z‖ ^ 2 * Real.exp (-φ z) ∂μ := by
     change ‖(hT_mem ψ).toLp _‖ ^ 2 = _
-    rw [norm_toLp_expWeightMeasure_sq hφ₁m (hT_mem ψ)]
-    refine integral_congr_ae ((ae_restrict_iff' hΩ.measurableSet).mpr (.of_forall fun z hz ↦ ?_))
-    dsimp only
-    rw [indicator_of_mem hz, norm_mul, Complex.norm_real,
+    rw [norm_toLp_expWeightMeasure_restrict_sq hΩ hφ₁_c2.continuousOn (hT_mem ψ)]
+    refine setIntegral_congr_fun hΩ.measurableSet fun z _ ↦ ?_
+    rw [norm_mul, Complex.norm_real,
       Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, mul_comm (Real.exp (-ρ z) ^ 2), mul_assoc,
       sq (Real.exp (-ρ z)), ← Real.exp_add, ← Real.exp_add]
     congr 2; dsimp only [φ₁]; ring
@@ -1034,31 +764,54 @@ private lemma exists_hasWeakDelBarOn_of_three_weights {μ : Measure (ι → ℂ)
   have he_dense : DenseRange e := fun y ↦ mem_closure_iff_nhds.mpr fun U hU ↦ by
     rw [nhds_induced] at hU
     obtain ⟨W, hW_nhds, hWU⟩ := hU
-    obtain ⟨_, hw_W, ψ, rfl⟩ := mem_closure_iff_nhds.mp y.2 W hW_nhds
+    obtain ⟨_, hw_W, ψ, rfl⟩ := mem_closure_iff_nhds.mp y.property W hW_nhds
     exact ⟨e ψ, hWU hw_W, ⟨ψ, rfl⟩⟩
   -- Key boundedness: ‖L ψ‖ ≤ (2 * √I_f) * ‖e ψ‖
   have hL_bound (ψ : c2CompactOneFormsOn Ω) : ‖L ψ‖ ≤ (2 * √I_f) * ‖e ψ‖ := by
-    obtain ⟨g, hg_mem, hsum_eq, hg_closed, hg_div₂⟩ :=
-      exists_orth_proj_on hΩ hφ₂_c2 hf_mem₂ hf_closed ψ
+    obtain ⟨g, hg_mem, hsum_eq, hg_closed, hg_divΩ⟩ :=
+      exists_memLp_isWeakDelBarClosedOn_div_eq_on hΩ hφ₂_c2 hf_mem₂ hf_closed ψ.property
+    have hg_div₂ : ∀ w : (ι → ℂ) → ℂ, ContDiff ℝ 2 w → HasCompactSupport w → tsupport w ⊆ Ω →
+        ∑ j : ι, ∫ z, conj (conjWirtingerDeriv w z (Pi.single j 1)) * g j z *
+            Real.exp (-φ₂ z) ∂μ =
+          ∫ z, conj (w z) * weightedDelBarAdjOne φ₂ ψ.val z * Real.exp (-φ₂ z) ∂μ := by
+      intro w hw hwc hwΩ
+      have h1 : ∑ j : ι, ∫ z, conj (conjWirtingerDeriv w z (Pi.single j 1)) * g j z *
+            Real.exp (-φ₂ z) ∂μ =
+          ∑ j : ι, ∫ z in Ω, conj (conjWirtingerDeriv w z (Pi.single j 1)) * g j z *
+            Real.exp (-φ₂ z) ∂μ :=
+        Finset.sum_congr rfl fun j _ ↦
+          (setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
+            have h0 : conjWirtingerDeriv w z (Pi.single j 1) = 0 :=
+              image_eq_zero_of_notMem_tsupport
+                (f := fun y ↦ conjWirtingerDeriv w y (Pi.single j 1))
+                fun hm ↦ hz (hwΩ (tsupport_dbar_single_subset w j hm))
+            simp [h0]).symm
+      have h2 : ∫ z, conj (w z) * weightedDelBarAdjOne φ₂ ψ.val z * Real.exp (-φ₂ z) ∂μ =
+          ∫ z in Ω, conj (w z) * weightedDelBarAdjOne φ₂ ψ.val z * Real.exp (-φ₂ z) ∂μ :=
+        (setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
+          have h0 : w z = 0 := image_eq_zero_of_notMem_tsupport fun hm ↦ hz (hwΩ hm)
+          simp [h0]).symm
+      rw [h1, h2]
+      exact hg_divΩ w hw hwc hwΩ
     obtain ⟨hg_int₀, hg_le₀⟩ := three_weight_cutoff_coercivity hΩ hφ hρ hlevi hη_sm hη_01
       hη_cpt hη_supp hη_ev_one hdη_err hg_mem (hθ_mem₀ ψ) hg_closed hg_div₂
     -- Cauchy–Schwarz in PiLp 2 (fun _ : ι ↦ Lp ℂ 2 ν₀)
     have hFρ_mem (j : ι) : MemLp (fun z ↦ (Real.exp (ρ z) : ℂ) * f j z) 2 ν₀ := by
-      rw [memLp_two_expWeightMeasure_iff hφm]
+      rw [memLp_two_expWeightMeasure_restrict_iff hΩ hφ.continuousOn]
       refine ⟨(ofRealCLM.continuous.comp_continuousOn
         (Real.continuous_exp.comp_continuousOn hρ.continuousOn)).aestronglyMeasurable
           hΩ.measurableSet |>.mul (hf_meas j),
-        (integrableOn_exp_neg_iff_ind hΩ).mp <| (hf_l2₁ j).congr (.of_forall fun z ↦ ?_)⟩
+        (hf_l2₁ j).congr (.of_forall fun z ↦ ?_)⟩
       dsimp only
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow,
         mul_comm (Real.exp (ρ z) ^ 2), mul_assoc, sq (Real.exp (ρ z)), ← Real.exp_add,
         ← Real.exp_add]
       congr 2; dsimp only [φ₁]; ring
     have hg_mem₀ (j : ι) : MemLp (g j) 2 ν₀ := by
-      rw [memLp_two_expWeightMeasure_iff hφm]
+      rw [memLp_two_expWeightMeasure_restrict_iff hΩ hφ.continuousOn]
       have hgm : AEStronglyMeasurable (g j) (μ.restrict Ω) :=
-        ((memLp_two_expWeightMeasure_iff hφ₂m).mp (hg_mem j)).1
-      refine ⟨hgm, (integrableOn_exp_neg_iff_ind hΩ).mp <| hg_int₀.mono'
+        ((memLp_two_expWeightMeasure_restrict_iff hΩ hφ₂_c2.continuousOn).mp (hg_mem j)).1
+      refine ⟨hgm, hg_int₀.mono'
         ((hgm.norm.pow 2).mul ((Real.continuous_exp.comp_continuousOn
           hφ.continuousOn.neg).aestronglyMeasurable hΩ.measurableSet)) (.of_forall fun z ↦ ?_)⟩
       rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (Real.exp_nonneg _))]
@@ -1070,10 +823,9 @@ private lemma exists_hasWeakDelBarOn_of_three_weights {μ : Measure (ι → ℂ)
       rw [hL_eq, hsum_eq, PiLp.inner_apply]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       change _ = ⟪(hFρ_mem j).toLp _, (hg_mem₀ j).toLp _⟫_ℂ
-      rw [inner_toLp_expWeightMeasure hφm]
-      refine integral_congr_ae ((ae_restrict_iff' hΩ.measurableSet).mpr (.of_forall fun z hz ↦ ?_))
-      dsimp only
-      rw [indicator_of_mem hz, map_mul, conj_ofReal]
+      rw [inner_toLp_expWeightMeasure_restrict hΩ hφ.continuousOn]
+      refine setIntegral_congr_fun hΩ.measurableSet fun z _ ↦ ?_
+      rw [map_mul, conj_ofReal]
       have hexp : (Real.exp (ρ z) : ℂ) * (Real.exp (-φ z) : ℂ) = Real.exp (-φ₂ z) := by
         rw [← ofReal_mul, ← Real.exp_add]; congr 2; dsimp only [φ₂]; ring
       linear_combination -(conj (f j z) * g j z) * hexp
@@ -1083,11 +835,9 @@ private lemma exists_hasWeakDelBarOn_of_three_weights {μ : Measure (ι → ℂ)
       rw [PiLp.norm_sq_eq_of_L2]
       have hterm (j : ι) : ‖SF j‖ ^ 2 = ∫ z in Ω, ‖f j z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ := by
         change ‖(hFρ_mem j).toLp _‖ ^ 2 = _
-        rw [norm_toLp_expWeightMeasure_sq hφm (hFρ_mem j)]
-        refine integral_congr_ae ((ae_restrict_iff' hΩ.measurableSet).mpr
-          (.of_forall fun z hz ↦ ?_))
-        dsimp only
-        rw [indicator_of_mem hz, norm_mul, Complex.norm_real,
+        rw [norm_toLp_expWeightMeasure_restrict_sq hΩ hφ.continuousOn (hFρ_mem j)]
+        refine setIntegral_congr_fun hΩ.measurableSet fun z _ ↦ ?_
+        rw [norm_mul, Complex.norm_real,
           Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, mul_comm (Real.exp (ρ z) ^ 2),
           mul_assoc, sq (Real.exp (ρ z)), ← Real.exp_add, ← Real.exp_add]
         congr 2; dsimp only [φ₁]; ring
@@ -1098,15 +848,12 @@ private lemma exists_hasWeakDelBarOn_of_three_weights {μ : Measure (ι → ℂ)
         rw [PiLp.norm_sq_eq_of_L2]
         have hterm (j : ι) : ‖SG j‖ ^ 2 = ∫ z in Ω, ‖g j z‖ ^ 2 * Real.exp (-φ z) ∂μ := by
           change ‖(hg_mem₀ j).toLp _‖ ^ 2 = _
-          rw [norm_toLp_expWeightMeasure_sq hφm (hg_mem₀ j)]
-          refine integral_congr_ae ((ae_restrict_iff' hΩ.measurableSet).mpr
-            (.of_forall fun z hz ↦ by dsimp only; rw [indicator_of_mem hz]))
+          exact norm_toLp_expWeightMeasure_restrict_sq hΩ hφ.continuousOn (hg_mem₀ j)
         have hg_l2₀ (j : ι) : IntegrableOn (fun z ↦ ‖g j z‖ ^ 2 * Real.exp (-φ z)) Ω μ :=
-          (integrableOn_exp_neg_iff_ind hΩ).mpr
-            ((memLp_two_expWeightMeasure_iff hφm).mp (hg_mem₀ j)).2
+          ((memLp_two_expWeightMeasure_restrict_iff hΩ hφ.continuousOn).mp (hg_mem₀ j)).2
         simp_rw [hterm, ← integral_finsetSum Finset.univ fun j _ ↦ hg_l2₀ j, ← sum_mul]
         calc ∫ z in Ω, (∑ j : ι, ‖g j z‖ ^ 2) * Real.exp (-φ z) ∂μ
-            ≤ 4 * ∫ z in Ω, ‖weightedDelBarAdjOne φ₂ ψ.1 z‖ ^ 2 * Real.exp (-φ z) ∂μ := hg_le₀
+            ≤ 4 * ∫ z in Ω, ‖weightedDelBarAdjOne φ₂ ψ.val z‖ ^ 2 * Real.exp (-φ z) ∂μ := hg_le₀
           _ = 4 * ‖T ψ‖ ^ 2 := by rw [hT_norm_sq ψ]
           _ = (2 * ‖e ψ‖) ^ 2 := by
               change 4 * ‖T ψ‖ ^ 2 = (2 * ‖T ψ‖) ^ 2; ring
@@ -1119,31 +866,30 @@ private lemma exists_hasWeakDelBarOn_of_three_weights {μ : Measure (ι → ℂ)
   -- Riesz representation on Vbar ⊆ Lp ℂ 2 ν₁
   let ℓ : StrongDual ℂ Vbar := L.extendOfNorm e
   let U_sub : Vbar := (InnerProductSpace.toDual ℂ Vbar).symm ℓ
-  let U_lp : Lp ℂ 2 ν₁ := U_sub.1
+  let U_lp : Lp ℂ 2 ν₁ := U_sub.val
   let u : (ι → ℂ) → ℂ := (U_lp : (ι → ℂ) → ℂ)
   have hu_mem : MemLp u 2 ν₁ := Lp.memLp U_lp
-  obtain ⟨hu_meas, hu_int_ind⟩ := (memLp_two_expWeightMeasure_iff hφ₁m).mp hu_mem
+  obtain ⟨hu_meas, hu_int⟩ :=
+    (memLp_two_expWeightMeasure_restrict_iff hΩ hφ₁_c2.continuousOn).mp hu_mem
   have hU_eq_toLp : U_lp = hu_mem.toLp u := Lp.ext hu_mem.coeFn_toLp.symm
   have hpair_id (ψ : c2CompactOneFormsOn Ω) :
-      ∫ z in Ω, conj (u z) * weightedDelBarAdjOne φ₂ ψ.1 z * Real.exp (-φ₂ z) ∂μ =
-        ∑ j : ι, ∫ z in Ω, conj (f j z) * ψ.1 j z * Real.exp (-φ₂ z) ∂μ := by
+      ∫ z in Ω, conj (u z) * weightedDelBarAdjOne φ₂ ψ.val z * Real.exp (-φ₂ z) ∂μ =
+        ∑ j : ι, ∫ z in Ω, conj (f j z) * ψ.val j z * Real.exp (-φ₂ z) ∂μ := by
     have h1 : ⟪U_sub, e ψ⟫_ℂ = L ψ :=
       InnerProductSpace.toDual_symm_apply.trans
         (LinearMap.extendOfNorm_eq he_dense ⟨2 * √I_f, hL_bound⟩ ψ)
     have hLHS : ⟪U_sub, e ψ⟫_ℂ =
-        ∫ z in Ω, conj (u z) * weightedDelBarAdjOne φ₂ ψ.1 z * Real.exp (-φ₂ z) ∂μ := by
+        ∫ z in Ω, conj (u z) * weightedDelBarAdjOne φ₂ ψ.val z * Real.exp (-φ₂ z) ∂μ := by
       change ⟪U_lp, (hT_mem ψ).toLp _⟫_ℂ = _
-      rw [hU_eq_toLp, inner_toLp_expWeightMeasure hφ₁m]
-      refine integral_congr_ae ((ae_restrict_iff' hΩ.measurableSet).mpr (.of_forall fun z hz ↦ ?_))
-      dsimp only
-      rw [indicator_of_mem hz]
+      rw [hU_eq_toLp, inner_toLp_expWeightMeasure_restrict hΩ hφ₁_c2.continuousOn]
+      refine setIntegral_congr_fun hΩ.measurableSet fun z _ ↦ ?_
       have hexp : (Real.exp (-ρ z) : ℂ) * (Real.exp (-φ₁ z) : ℂ) = Real.exp (-φ₂ z) := by
         rw [← ofReal_mul, ← Real.exp_add]; congr 2; dsimp only [φ₁, φ₂]; ring
-      linear_combination (conj (u z) * weightedDelBarAdjOne φ₂ ψ.1 z) * hexp
+      linear_combination (conj (u z) * weightedDelBarAdjOne φ₂ ψ.val z) * hexp
     exact hLHS.symm.trans (h1.trans (hL_eq ψ))
   -- Verify HasWeakDelBarOn μ Ω u f
-  refine ⟨u, locallyIntegrableOn_of_weighted_l2 hΩ hφ₁_c2.continuousOn hu_meas
-      ((integrableOn_exp_neg_iff_ind hΩ).mpr hu_int_ind),
+  refine ⟨u, locallyIntegrableOn_of_integrableOn_norm_sq_exp_neg hΩ hφ₁_c2.continuousOn hu_meas
+      hu_int,
     hf_closed.locallyIntegrableOn, fun η hη hηc hηΩ j₀ ↦ ?_⟩
   let eφ₂ : (ι → ℂ) → ℂ := fun z ↦ (Real.exp (φ₂ z) : ℂ)
   have heφ₂_c2 : ContDiffOn ℝ 2 eφ₂ Ω :=

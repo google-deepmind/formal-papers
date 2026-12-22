@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Moments.Determinacy
@@ -95,6 +96,11 @@ canonical `Mathlib` and `TauCeti` carriers:
   `ProbabilityTheory.posSemidef_jointGaussianCov_linear_left`,
   `ProbabilityTheory.selectionNormalMeasure_map_linear`,
   `ProbabilityTheory.hasLaw_linear_add_gaussian_of_selectionNormal`.
+
+## References
+
+* Daniel R. Kowal, Bohan Wu, *Semiparametric discrete data regression with Monte Carlo inference
+  and prediction*, arXiv:2110.12316 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -660,8 +666,9 @@ theorem multivariateGaussian_real_eq_integral_pdf
         ENNReal.ofReal (TauCeti.Probability.multivariateGaussianPDFReal μ S x) := by
     rw [TauCeti.Probability.multivariateGaussian_eq_withDensity hS μ]
     simp only [TauCeti.Probability.multivariateGaussianPDF_def]
-  rw [hdens, TauCeti.Probability.measureReal_withDensity_ofReal
-    (ae_of_all _ (TauCeti.Probability.multivariateGaussianPDFReal_nonneg μ S)) hC
+  rw [hdens, TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (ae_of_all _ (TauCeti.Probability.multivariateGaussianPDFReal_nonneg μ S))
+    hC.nullMeasurableSet
     (TauCeti.Probability.measurable_multivariateGaussianPDFReal μ S).aemeasurable.restrict]
 
 /-- **Selection-normal Lebesgue density theorem**: when the joint covariance is positive
@@ -740,9 +747,9 @@ theorem hasPDF_selectionNormalMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Mea
     (hC : MeasurableSet C) (hpos : 0 < (multivariateGaussian μz Sz).real C)
     (hθ : HasLaw θ (selectionNormalMeasure μz μθ Sz Sθ Szθ C) P) :
     HasPDF θ P :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
+  (by rwa [← selectionNormalMeasure_eq_withDensity μz μθ hS hSθ hC hpos] :
+      HasLaw θ (volume.withDensity (selectionNormalPDF μz μθ Sz Sθ Szθ C)) P).hasPDF
     (measurable_selectionNormalPDF μz μθ Sz Sθ Szθ hC).aemeasurable
-    (by rwa [← selectionNormalMeasure_eq_withDensity μz μθ hS hSθ hC hpos])
 
 /-- The Lebesgue PDF of a selection-normal random vector ($S_\theta \succ 0$) agrees
 almost everywhere with `selectionNormalPDF`. -/
@@ -755,9 +762,9 @@ theorem pdf_selectionNormalMeasure_ae_eq {Ω : Type*} [MeasurableSpace Ω] {P : 
     (hC : MeasurableSet C) (hpos : 0 < (multivariateGaussian μz Sz).real C)
     (hθ : HasLaw θ (selectionNormalMeasure μz μθ Sz Sθ Szθ C) P) :
     pdf θ P =ᵐ[volume] selectionNormalPDF μz μθ Sz Sθ Szθ C :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
+  (by rwa [← selectionNormalMeasure_eq_withDensity μz μθ hS hSθ hC hpos] :
+      HasLaw θ (volume.withDensity (selectionNormalPDF μz μθ Sz Sθ Szθ C)) P).pdf_eq
     (measurable_selectionNormalPDF μz μθ Sz Sθ Szθ hC).aemeasurable
-    (by rwa [← selectionNormalMeasure_eq_withDensity μz μθ hS hSθ hC hpos])
 
 end SelectionNormalDef
 

@@ -34,16 +34,6 @@ namespace TauCeti.PDE.DirichletW2p
 
 section BoundaryBootstrap
 
-private lemma memLp_comp_of_map_le_smul {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup F]
-    {μ ν : Measure E} {p : ℝ≥0∞} {Φ : E → E} {C : ℝ≥0∞} (hC : C ≠ ⊤)
-    (hΦ : AEMeasurable Φ μ) (hmap : μ.map Φ ≤ C • ν) {g : E → F} (hg : MemLp g p ν) :
-    MemLp (fun x ↦ g (Φ x)) p μ := by
-  have hgm_map : AEStronglyMeasurable g (μ.map Φ) :=
-    hg.aestronglyMeasurable.mono_ac (Measure.absolutelyContinuous_of_le_smul hmap)
-  change eLpNorm (g ∘ Φ) p μ < ⊤
-  rw [← eLpNorm_map_measure hgm_map hΦ]
-  exact (eLpNorm_mono_measure _ hmap).trans_lt (hg.smul_measure hC).eLpNorm_lt_top
-
 /-- Forward zero-trace localization across a `C^{1,1}` chart without composing smooth cutoffs with
 `C^{1,1}` maps: if `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and `v = u ∘ Ψ` on `H⁺ ∩ V`, then for any
 smooth cutoff `φ` supported in `V`, the zero-extension of `φ v` lies in
@@ -159,7 +149,7 @@ private lemma exists_flat_cutoff_zeroTrace {n : ℕ} {hn : 0 < n}
     by_cases hy : y ∈ (ch.flatSlice : Set (EuclideanSpace ℝ (Fin n)))
     · simp only [indicator_of_mem hy, h3 hy]
     · simp only [indicator_of_notMem hy]
-  exact ⟨w, hw_eq ▸ w_ext.2, hw_val⟩
+  exact ⟨w, hw_eq ▸ w_ext.property, hw_val⟩
 
 /-- Subcritical `Lˢ` gain for a zero-trace `W^{2,p}(H⁺)` function on `H⁺ ∩ ball y₀ r`, obtained by
 odd reflection across the boundary hyperplane `{y₀ = 0}`. -/
@@ -366,11 +356,10 @@ private lemma memLp_leibniz_rhs_halfSpace {n : ℕ} {hn : 0 < n} {p s : ℝ≥0}
       · have hyWη : y ∈ (Wη : Set (EuclideanSpace ℝ (Fin n))) := ⟨hyH, hη_one hyζ, hyB⟩
         have hvηy : Wkp.value 2 vη_E y = Wkp.value 2 v y := by
           rw [hvη, indicator_of_mem hyF, (interior_subset hyWη.2.1 : η y = 1), one_mul]
-        rw [hvηy, hgn hyWη]
+        rw [hvηy, hgn hyWη, leibnizRemainder_def]
         congr 1; congr 1
-        rw [ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_add,
-          ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_smul,
-          map_add, map_add, map_add, map_smul, smul_eq_mul, traceCLM_matrixToCLM_comp]
+        rw [ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_smul,
+          map_add, map_smul, smul_eq_mul, traceCLM_matrixToCLM_comp]
         have hprin : ∑ i : Fin n, ∑ j : Fin n, pushedMatrix ch a y i j *
             ⟪Wkp.iteratedGradient 1 v y (EuclideanSpace.single i 1),
               EuclideanSpace.single j 1⟫_ℝ =
@@ -380,10 +369,9 @@ private lemma memLp_leibniz_rhs_halfSpace {n : ℕ} {hn : 0 < n} {p s : ℝ≥0}
           have hp := hpde hyF
           rw [strongNonDivergenceOp_apply, Function.comp_apply] at hp
           linarith
-        rw [hprin, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_add, map_add, map_add]
-        ring
+        rw [hprin]
       · obtain ⟨hζ0, hgζ0, hD2ζ0⟩ := grad_and_hess_eq_zero_of_notMem_tsupport hyζ
-        simp [hζ0, hgζ0, hD2ζ0]
+        simp [hζ0, hgζ0, hD2ζ0, leibnizRemainder_eq_zero_of_notMem_tsupport hyζ]
     · have hyζ : y ∉ tsupport ζ := fun hy ↦ hyB (hζ_supp hy)
       rw [indicator_of_notMem hyB, indicator_of_notMem hyB, hval]
       by_cases hyF : y ∈ (ch.flatSlice : Set (EuclideanSpace ℝ (Fin n)))
@@ -547,8 +535,8 @@ private lemma memLp_leibniz_rhs_halfSpace {n : ℕ} {hn : 0 < n} {p s : ℝ≥0}
   have hcΨm : AEStronglyMeasurable (fun y ↦ c (ch.Ψ y)) (volume.restrict HB) :=
     (hc.mono_ac (Measure.absolutelyContinuous_of_le_smul hmapΨ_Ω)).comp_aemeasurable hΨ_aem
   refine memLp_leibniz_trace_rhs (le_max_right Ma 0) hβ'0 (le_max_right γ 0) hãm ?_ hb_push_m
-    hb_push_le hcΨm ?_ (memLp_comp_of_map_le_smul hc_ne hΨ_aem hmapΨ_Ω hf_s) hsub_vη.1 hsub_vη.2
-    hζ_cd hζ_cpt
+    hb_push_le hcΨm ?_ (((hf_s.smul_measure hc_ne).mono_measure hmapΨ_Ω).comp_of_map hΨ_aem)
+    hsub_vη.1 hsub_vη.2 hζ_cd hζ_cpt
   · filter_upwards [ae_restrict_mem ((upperHalfSpace hn).isOpen.inter isOpen_ball).measurableSet]
       with y hyHB
     have h1 := hMa_raw y ⟨subset_closure (hHB_flat hyHB), ball_subset_closedBall hyHB.2⟩
@@ -561,11 +549,11 @@ private lemma zeroTraceW2p_rel_zero {E : Type*} [MeasurableSpace E] [NormedAddCo
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
     {mu : Measure E} [mu.IsAddHaarMeasure] {Omega : Opens E}
     {p s : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ s)] :
-    (Wkp.value 2 ((0 : ZeroTraceW2p mu Omega p).1) : E → ℝ) =ᵐ[mu.restrict Omega]
-      Wkp.value 2 ((0 : ZeroTraceW2p mu Omega s).1) := by
-  have h0p : Wkp.value 2 ((0 : ZeroTraceW2p mu Omega p).1) = 0 := by
+    (Wkp.value 2 ((0 : ZeroTraceW2p mu Omega p).val) : E → ℝ) =ᵐ[mu.restrict Omega]
+      Wkp.value 2 ((0 : ZeroTraceW2p mu Omega s).val) := by
+  have h0p : Wkp.value 2 ((0 : ZeroTraceW2p mu Omega p).val) = 0 := by
     rw [Submodule.coe_zero, ← Wkp.valueL_apply]; exact (Wkp.valueL 2).map_zero
-  have h0s : Wkp.value 2 ((0 : ZeroTraceW2p mu Omega s).1) = 0 := by
+  have h0s : Wkp.value 2 ((0 : ZeroTraceW2p mu Omega s).val) = 0 := by
     rw [Submodule.coe_zero, ← Wkp.valueL_apply]; exact (Wkp.valueL 2).map_zero
   rw [h0p, h0s]
   exact Filter.EventuallyEq.trans (Lp.coeFn_zero ℝ p _)
@@ -576,18 +564,18 @@ private lemma zeroTraceW2p_rel_add {E : Type*} [MeasurableSpace E] [NormedAddCom
     {mu : Measure E} [mu.IsAddHaarMeasure] {Omega : Opens E}
     {p s : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ s)]
     {x₁ y₁ : ZeroTraceW2p mu Omega p} {x₂ y₂ : ZeroTraceW2p mu Omega s}
-    (hx : (Wkp.value 2 x₁.1 : E → ℝ) =ᵐ[mu.restrict Omega] Wkp.value 2 x₂.1)
-    (hy : (Wkp.value 2 y₁.1 : E → ℝ) =ᵐ[mu.restrict Omega] Wkp.value 2 y₂.1) :
-    (Wkp.value 2 (x₁ + y₁).1 : E → ℝ) =ᵐ[mu.restrict Omega] Wkp.value 2 (x₂ + y₂).1 := by
-  have hp_add : Wkp.value 2 (x₁ + y₁).1 = Wkp.value 2 x₁.1 + Wkp.value 2 y₁.1 := by
+    (hx : (Wkp.value 2 x₁.val : E → ℝ) =ᵐ[mu.restrict Omega] Wkp.value 2 x₂.val)
+    (hy : (Wkp.value 2 y₁.val : E → ℝ) =ᵐ[mu.restrict Omega] Wkp.value 2 y₂.val) :
+    (Wkp.value 2 (x₁ + y₁).val : E → ℝ) =ᵐ[mu.restrict Omega] Wkp.value 2 (x₂ + y₂).val := by
+  have hp_add : Wkp.value 2 (x₁ + y₁).val = Wkp.value 2 x₁.val + Wkp.value 2 y₁.val := by
     rw [Submodule.coe_add, ← Wkp.valueL_apply, ← Wkp.valueL_apply, ← Wkp.valueL_apply]
-    exact (Wkp.valueL 2).map_add x₁.1 y₁.1
-  have hs_add : Wkp.value 2 (x₂ + y₂).1 = Wkp.value 2 x₂.1 + Wkp.value 2 y₂.1 := by
+    exact (Wkp.valueL 2).map_add x₁.val y₁.val
+  have hs_add : Wkp.value 2 (x₂ + y₂).val = Wkp.value 2 x₂.val + Wkp.value 2 y₂.val := by
     rw [Submodule.coe_add, ← Wkp.valueL_apply, ← Wkp.valueL_apply, ← Wkp.valueL_apply]
-    exact (Wkp.valueL 2).map_add x₂.1 y₂.1
+    exact (Wkp.valueL 2).map_add x₂.val y₂.val
   rw [hp_add, hs_add]
-  filter_upwards [Lp.coeFn_add (Wkp.value 2 x₁.1) (Wkp.value 2 y₁.1),
-    Lp.coeFn_add (Wkp.value 2 x₂.1) (Wkp.value 2 y₂.1), hx, hy] with z h1 h2 h3 h4
+  filter_upwards [Lp.coeFn_add (Wkp.value 2 x₁.val) (Wkp.value 2 y₁.val),
+    Lp.coeFn_add (Wkp.value 2 x₂.val) (Wkp.value 2 y₂.val), hx, hy] with z h1 h2 h3 h4
   rw [h1, h2, Pi.add_apply, Pi.add_apply, h3, h4]
 
 private lemma zeroTraceW2p_rel_closed {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E]
@@ -597,24 +585,24 @@ private lemma zeroTraceW2p_rel_closed {E : Type*} [MeasurableSpace E] [NormedAdd
     {u₁ : ℕ → ZeroTraceW2p mu Omega p} {u₂ : ℕ → ZeroTraceW2p mu Omega s}
     {x₁ : ZeroTraceW2p mu Omega p} {x₂ : ZeroTraceW2p mu Omega s}
     (h1 : Tendsto u₁ atTop (nhds x₁)) (h2 : Tendsto u₂ atTop (nhds x₂))
-    (hrel : ∀ k, (Wkp.value 2 (u₁ k).1 : E → ℝ) =ᵐ[mu.restrict Omega] Wkp.value 2 (u₂ k).1) :
-    (Wkp.value 2 x₁.1 : E → ℝ) =ᵐ[mu.restrict Omega] Wkp.value 2 x₂.1 := by
-  have h1' : Tendsto (fun k ↦ Wkp.value 2 (u₁ k).1) atTop (nhds (Wkp.value 2 x₁.1)) := by
-    have hsub1 : Tendsto (fun k ↦ (u₁ k).1) atTop (nhds x₁.1) :=
-      (continuous_subtype_val.tendsto x₁).comp h1
-    have hv1 : Tendsto (fun k ↦ Wkp.valueL 2 (u₁ k).1) atTop (nhds (Wkp.valueL 2 x₁.1)) :=
-      ((Wkp.valueL 2).continuous.tendsto x₁.1).comp hsub1
-    have hfun1 : (fun k ↦ Wkp.valueL 2 (u₁ k).1) = fun k ↦ Wkp.value 2 (u₁ k).1 :=
-      funext fun k ↦ Wkp.valueL_apply 2 (u₁ k).1
+    (hrel : ∀ k, (Wkp.value 2 (u₁ k).val : E → ℝ) =ᵐ[mu.restrict Omega] Wkp.value 2 (u₂ k).val) :
+    (Wkp.value 2 x₁.val : E → ℝ) =ᵐ[mu.restrict Omega] Wkp.value 2 x₂.val := by
+  have h1' : Tendsto (fun k ↦ Wkp.value 2 (u₁ k).val) atTop (nhds (Wkp.value 2 x₁.val)) := by
+    have hsub1 : Tendsto (fun k ↦ (u₁ k).val) atTop (nhds x₁.val) :=
+      (continuous_subtypeVal.tendsto x₁).comp h1
+    have hv1 : Tendsto (fun k ↦ Wkp.valueL 2 (u₁ k).val) atTop (nhds (Wkp.valueL 2 x₁.val)) :=
+      ((Wkp.valueL 2).continuous.tendsto x₁.val).comp hsub1
+    have hfun1 : (fun k ↦ Wkp.valueL 2 (u₁ k).val) = fun k ↦ Wkp.value 2 (u₁ k).val :=
+      funext fun k ↦ Wkp.valueL_apply 2 (u₁ k).val
     rw [hfun1, Wkp.valueL_apply] at hv1
     exact hv1
-  have h2' : Tendsto (fun k ↦ Wkp.value 2 (u₂ k).1) atTop (nhds (Wkp.value 2 x₂.1)) := by
-    have hsub2 : Tendsto (fun k ↦ (u₂ k).1) atTop (nhds x₂.1) :=
-      (continuous_subtype_val.tendsto x₂).comp h2
-    have hv2 : Tendsto (fun k ↦ Wkp.valueL 2 (u₂ k).1) atTop (nhds (Wkp.valueL 2 x₂.1)) :=
-      ((Wkp.valueL 2).continuous.tendsto x₂.1).comp hsub2
-    have hfun2 : (fun k ↦ Wkp.valueL 2 (u₂ k).1) = fun k ↦ Wkp.value 2 (u₂ k).1 :=
-      funext fun k ↦ Wkp.valueL_apply 2 (u₂ k).1
+  have h2' : Tendsto (fun k ↦ Wkp.value 2 (u₂ k).val) atTop (nhds (Wkp.value 2 x₂.val)) := by
+    have hsub2 : Tendsto (fun k ↦ (u₂ k).val) atTop (nhds x₂.val) :=
+      (continuous_subtypeVal.tendsto x₂).comp h2
+    have hv2 : Tendsto (fun k ↦ Wkp.valueL 2 (u₂ k).val) atTop (nhds (Wkp.valueL 2 x₂.val)) :=
+      ((Wkp.valueL 2).continuous.tendsto x₂.val).comp hsub2
+    have hfun2 : (fun k ↦ Wkp.valueL 2 (u₂ k).val) = fun k ↦ Wkp.value 2 (u₂ k).val :=
+      funext fun k ↦ Wkp.valueL_apply 2 (u₂ k).val
     rw [hfun2, Wkp.valueL_apply] at hv2
     exact hv2
   exact ae_eq_of_tendsto_lp h1' h2' hrel
@@ -647,15 +635,15 @@ private lemma tracePerturbL_comp_ae_eq {E : Type*} [MeasurableSpace E]
     {ε : ℝ} (hε : 0 ≤ ε) (hBε : ∀ z, ‖B z‖ ≤ ε)
     {x₁ : ZeroTraceW2p (volume : Measure E) Omega p}
     {x₂ : ZeroTraceW2p (volume : Measure E) Omega s}
-    (hx : (Wkp.value 2 x₁.1 : E → ℝ) =ᵐ[volume.restrict (Omega : Set E)] Wkp.value 2 x₂.1) :
+    (hx : (Wkp.value 2 x₁.val : E → ℝ) =ᵐ[volume.restrict (Omega : Set E)] Wkp.value 2 x₂.val) :
     (((tracePerturbL Omega p B hBm hε hBε).comp zeroTraceW2pSubtypeL x₁ : Lp ℝ p _) : E → ℝ)
       =ᵐ[volume.restrict (Omega : Set E)]
       ((tracePerturbL Omega s B hBm hε hBε).comp zeroTraceW2pSubtypeL x₂ : Lp ℝ s _) := by
   have hH := (wkp2_ae_eq_of_value_ae_eq hx).2
   rw [ContinuousLinearMap.comp_apply, zeroTraceW2pSubtypeL_apply,
     ContinuousLinearMap.comp_apply, zeroTraceW2pSubtypeL_apply]
-  filter_upwards [tracePerturbL_apply_ae Omega p B hBm hε hBε x₁.1,
-    tracePerturbL_apply_ae Omega s B hBm hε hBε x₂.1, hH] with z h1 h2 h3
+  filter_upwards [tracePerturbL_apply_ae Omega p B hBm hε hBε x₁.val,
+    tracePerturbL_apply_ae Omega s B hBm hε hBε x₂.val, hH] with z h1 h2 h3
   rw [h1, h2, h3]
 
 private lemma cle_sub_comp_eq {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
@@ -696,15 +684,15 @@ private lemma halfSpace_neumann_upgrade {E : Type*} [MeasurableSpace E] [NormedA
     (hh_mem : MemLp
       ((halfSpaceConstOp (E := E) (p := (p : ℝ≥0∞)) A₀ w₁ -
         tracePerturbL (normalHalfSpace (E := E) 0) (p : ℝ≥0∞)
-          B_H hB_Hm hε hB_Hε w₁.1 :
+          B_H hB_Hm hε hB_Hε w₁.val :
           Lp ℝ (p : ℝ≥0∞) _) : WithLp 2 (ℝ × E) → ℝ)
       (s : ℝ≥0∞)
       (volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E))))) :
     ∃ w₂ : ZeroTraceW2p (volume : Measure (WithLp 2 (ℝ × E)))
         (normalHalfSpace (E := E) 0) (s : ℝ≥0∞),
-      (Wkp.value 2 w₁.1 : WithLp 2 (ℝ × E) → ℝ)
+      (Wkp.value 2 w₁.val : WithLp 2 (ℝ × E) → ℝ)
         =ᵐ[volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E)))]
-          Wkp.value 2 w₂.1 := by
+          Wkp.value 2 w₂.val := by
   let H_sp := WithLp 2 (ℝ × E)
   let H : Opens H_sp := normalHalfSpace (E := E) 0
   let Rp := (halfSpaceConstResolvent (E := E) (p := (p : ℝ≥0∞)) hp ENNReal.coe_ne_top hlam'
@@ -723,7 +711,7 @@ private lemma halfSpace_neumann_upgrade {E : Type*} [MeasurableSpace E] [NormedA
     halfSpaceConstOp (E := E) (p := (p : ℝ≥0∞)) A₀ w₁ - Pp w₁
   let h₂ : Lp ℝ (s : ℝ≥0∞) (volume.restrict (H : Set H_sp)) := hh_mem.toLp _
   have hh₁_eq : h₁ = halfSpaceConstOp (E := E) (p := (p : ℝ≥0∞)) A₀ w₁ -
-      tracePerturbL H (p : ℝ≥0∞) B_H hB_Hm hε hB_Hε w₁.1 := by
+      tracePerturbL H (p : ℝ≥0∞) B_H hB_Hm hε hB_Hε w₁.val := by
     dsimp only [h₁, Pp]
     rw [ContinuousLinearMap.comp_apply, zeroTraceW2pSubtypeL_apply]
   have hh₁₂ : (h₁ : H_sp → ℝ) =ᵐ[volume.restrict (H : Set H_sp)] h₂ := by
@@ -731,7 +719,8 @@ private lemma halfSpace_neumann_upgrade {E : Type*} [MeasurableSpace E] [NormedA
     exact Filter.EventuallyEq.symm hh_mem.coeFn_toLp
   let Rel : ZeroTraceW2p (volume : Measure H_sp) H (p : ℝ≥0∞) →
       ZeroTraceW2p (volume : Measure H_sp) H (s : ℝ≥0∞) → Prop :=
-    fun x₁ x₂ ↦ (Wkp.value 2 x₁.1 : H_sp → ℝ) =ᵐ[volume.restrict (H : Set H_sp)] Wkp.value 2 x₂.1
+    fun x₁ x₂ ↦ (Wkp.value 2 x₁.val : H_sp →
+        ℝ) =ᵐ[volume.restrict (H : Set H_sp)] Wkp.value 2 x₂.val
   have hRel_K : ∀ {x₁ x₂}, Rel x₁ x₂ → Rel (Kp x₁) (Ks x₂) := fun {x₁ x₂} hx ↦
     halfSpaceConstResolvent_symm_ae_eq hp ENNReal.coe_ne_top hs ENNReal.coe_ne_top hlam' hA₀
       (tracePerturbL_comp_ae_eq H hB_Hm hε hB_Hε hx)
@@ -769,7 +758,7 @@ private lemma halfSpace_diff_op_ae_eq {n : ℕ} {hn : 0 < n} {p : ℝ≥0}
       matrixToCLM (pushedMatrix ch a (ch.Φ x₀)) ∘L
       ((splitFirstEquiv hn).symm :
         WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))) →L[ℝ] EuclideanSpace ℝ (Fin n)))
-    (hw₁_def : w₁.1 = wkp2CompLinearIsometry (splitFirstEquiv hn).symm hHV w₁_E)
+    (hw₁_def : w₁.val = wkp2CompLinearIsometry (splitFirstEquiv hn).symm hHV w₁_E)
     (hB_H_def : B_H = (normalHalfSpace (E := EuclideanSpace ℝ (Fin (n - 1))) 0 : Set _).indicator
       (((splitFirstEquiv hn) '' ball (ch.Φ x₀) r).indicator fun z ↦
         ((splitFirstEquiv hn).symm.symm :
@@ -789,7 +778,7 @@ private lemma halfSpace_diff_op_ae_eq {n : ℕ} {hn : 0 < n} {p : ℝ≥0}
       (volume.restrict (upperHalfSpace hn : Set _))) :
     ((halfSpaceConstOp (p := (p : ℝ≥0∞)) A₀ w₁ -
         tracePerturbL (normalHalfSpace (E := EuclideanSpace ℝ (Fin (n - 1))) 0) (p : ℝ≥0∞)
-          B_H hB_Hm hε0 hB_Hε w₁.1 : Lp ℝ (p : ℝ≥0∞) _) :
+          B_H hB_Hm hε0 hB_Hε w₁.val : Lp ℝ (p : ℝ≥0∞) _) :
         WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))) → ℝ)
       =ᵐ[volume.restrict (normalHalfSpace (E := EuclideanSpace ℝ (Fin (n - 1))) 0 : Set _)]
       fun z ↦ Wkp.value 2 w₁_E ((splitFirstEquiv hn).symm z) -
@@ -803,9 +792,9 @@ private lemma halfSpace_diff_op_ae_eq {n : ℕ} {hn : 0 < n} {p : ℝ≥0}
   let H : Opens H_sp := normalHalfSpace 0
   let y₀ : EuclideanSpace ℝ (Fin n) := ch.Φ x₀
   filter_upwards [Lp.coeFn_sub (halfSpaceConstOp (p := (p : ℝ≥0∞)) A₀ w₁)
-      (tracePerturbL H (p : ℝ≥0∞) B_H hB_Hm hε0 hB_Hε w₁.1),
+      (tracePerturbL H (p : ℝ≥0∞) B_H hB_Hm hε0 hB_Hε w₁.val),
     halfSpaceConstOp_apply_ae A₀ w₁,
-    tracePerturbL_apply_ae H (p : ℝ≥0∞) B_H hB_Hm hε0 hB_Hε w₁.1,
+    tracePerturbL_apply_ae H (p : ℝ≥0∞) B_H hB_Hm hε0 hB_Hε w₁.val,
     wkp2CompLinearIsometry_value_ae f hHV w₁_E,
     wkp2CompLinearIsometry_hessian_ae f hHV w₁_E,
     hmp_symm.quasiMeasurePreserving.ae hw₁_E_hess_zero,
@@ -981,7 +970,7 @@ private lemma exists_flat_halfSpace_upgrade {n : ℕ} {hn : 0 < n} {p s : ℝ≥
   obtain ⟨w₁_E, hw₁_E0, hw₁_Eval⟩ := exists_flat_cutoff_zeroTrace ch ENNReal.coe_ne_top u hu0
     v hv_u hζ_cd hζ_cpt hζ_V
   obtain ⟨w₁, hw₁_def⟩ : ∃ w : ZeroTraceW2p (volume : Measure H_sp) H (p : ℝ≥0∞),
-      w.1 = wkp2CompLinearIsometry f hHV w₁_E :=
+      w.val = wkp2CompLinearIsometry f hHV w₁_E :=
     ⟨⟨wkp2CompLinearIsometry f hHV w₁_E,
       mem_zeroTraceW2pSubmodule.2
         ((wkp2CompLinearIsometry_firstOrder_mem_w1p0_iff f hHV w₁_E).2 hw₁_E0)⟩, rfl⟩
@@ -1067,14 +1056,13 @@ private lemma exists_flat_halfSpace_upgrade {n : ℕ} {hn : 0 < n} {p s : ℝ≥
     rw [h1y]
     by_cases hyF : y ∈ (ch.flatSlice : Set (EuclideanSpace ℝ (Fin n)))
     · rw [indicator_of_mem hyF, h2y hyF]
-      obtain ⟨hζ0, hgζ0, hD2ζ0⟩ := grad_and_hess_eq_zero_of_notMem_tsupport hyK
-      simp [hζ0, hgζ0, hD2ζ0]
+      simp [image_eq_zero_of_notMem_tsupport hyK, leibnizRemainder_eq_zero_of_notMem_tsupport hyK]
     · exact indicator_of_notMem hyF _
   have hmp_symm : MeasurePreserving f (volume.restrict (H : Set H_sp))
       (volume.restrict (upperHalfSpace hn : Set _)) :=
     hHV ▸ f.measurePreserving.restrict_preimage (upperHalfSpace hn).isOpen.measurableSet
   have hh₁_ae : ((halfSpaceConstOp (p := (p : ℝ≥0∞)) A₀ w₁ -
-        tracePerturbL H (p : ℝ≥0∞) B_H hB_Hm hε.le hB_Hε w₁.1 :
+        tracePerturbL H (p : ℝ≥0∞) B_H hB_Hm hε.le hB_Hε w₁.val :
           Lp ℝ (p : ℝ≥0∞) _) : H_sp → ℝ)
       =ᵐ[volume.restrict (H : Set H_sp)] fun z ↦
       Wkp.value 2 w₁_E (f z) -
@@ -1084,7 +1072,7 @@ private lemma exists_flat_halfSpace_upgrade {n : ℕ} {hn : 0 < n} {p s : ℝ≥
     halfSpace_diff_op_ae_eq hHV hA₀_def hw₁_def hB_H_def hB_Hm hε.le hB_Hε hζ_supp
       hw₁_E_hess_zero hmp_symm
   have hh_mem : MemLp ((halfSpaceConstOp (p := (p : ℝ≥0∞)) A₀ w₁ -
-        tracePerturbL H (p : ℝ≥0∞) B_H hB_Hm hε.le hB_Hε w₁.1 :
+        tracePerturbL H (p : ℝ≥0∞) B_H hB_Hm hε.le hB_Hε w₁.val :
           Lp ℝ (p : ℝ≥0∞) _) : H_sp → ℝ)
       (s : ℝ≥0∞) (volume.restrict (H : Set H_sp)) :=
     ((memLp_leibniz_rhs_halfSpace hps hgap ch ha_cont ha_ell hb hbβ hc hcγ hf_s u hu0 v hv_u
@@ -1092,16 +1080,17 @@ private lemma exists_flat_halfSpace_upgrade {n : ℕ} {hn : 0 < n} {p s : ℝ≥
       (Filter.EventuallyEq.symm hh₁_ae)
   obtain ⟨w₂, hw₁₂⟩ := halfSpace_neumann_upgrade hp hs hlam' hA₀ hB_Hm hε.le hB_Hε
     hsmall_p hsmall_s w₁ hh_mem
-  have hw₂_E0 : Wkp.firstOrder 1 (wkp2CompLinearIsometry e hUH w₂.1) ∈
+  have hw₂_E0 : Wkp.firstOrder 1 (wkp2CompLinearIsometry e hUH w₂.val) ∈
       w1p0Submodule volume (upperHalfSpace hn) (s : ℝ≥0∞) :=
-    (wkp2CompLinearIsometry_firstOrder_mem_w1p0_iff e hUH w₂.1).2 (mem_zeroTraceW2pSubmodule.1 w₂.2)
+    (wkp2CompLinearIsometry_firstOrder_mem_w1p0_iff e hUH w₂.val).2
+        (mem_zeroTraceW2pSubmodule.1 w₂.property)
   have hmp_e : MeasurePreserving e (volume.restrict (upperHalfSpace hn : Set _))
       (volume.restrict (H : Set H_sp)) :=
     hUH ▸ e.measurePreserving.restrict_preimage H.isOpen.measurableSet
-  have hw₂_Eval : (Wkp.value 2 (wkp2CompLinearIsometry e hUH w₂.1) : EuclideanSpace ℝ (Fin n) → ℝ)
+  have hw₂_Eval : (Wkp.value 2 (wkp2CompLinearIsometry e hUH w₂.val) : EuclideanSpace ℝ (Fin n) → ℝ)
       =ᵐ[volume.restrict (upperHalfSpace hn : Set _)]
         (ch.flatSlice : Set _).indicator (fun y ↦ ζ y * Wkp.value 2 v y) := by
-    filter_upwards [wkp2CompLinearIsometry_value_ae e hUH w₂.1,
+    filter_upwards [wkp2CompLinearIsometry_value_ae e hUH w₂.val,
       hmp_e.quasiMeasurePreserving.ae hw₁₂,
       hmp_e.quasiMeasurePreserving.ae (wkp2CompLinearIsometry_value_ae f hHV w₁_E),
       hw₁_Eval] with y h1 h2 h3 h4
@@ -1109,7 +1098,7 @@ private lemma exists_flat_halfSpace_upgrade {n : ℕ} {hn : 0 < n} {p s : ℝ≥
     have hfy : f (e y) = y := e.symm_apply_apply y
     rw [hfy, h4]
   exact ⟨r, hr, hball_cl, ζ, hζ_cd, hζ_cpt, hζ_one, hζ_supp,
-    wkp2CompLinearIsometry e hUH w₂.1, hw₂_E0, hw₂_Eval⟩
+    wkp2CompLinearIsometry e hUH w₂.val, hw₂_E0, hw₂_Eval⟩
 
 private lemma exists_chart_preimage_ball {n : ℕ} {hn : 0 < n}
     {Omega : Opens (EuclideanSpace ℝ (Fin n))} {x₀ : EuclideanSpace ℝ (Fin n)}
@@ -1250,7 +1239,7 @@ private lemma exists_pullback_from_flat {n : ℕ} {hn : 0 < n} {p s : ℝ≥0}
       g ∈ w1p0Submodule volume Omega (s : ℝ≥0∞) ∧
       (W1p.value g : EuclideanSpace ℝ (Fin n) → ℝ)
         =ᵐ[volume.restrict ((Omega ⊓ W : Opens _) : Set _)] Wkp.value 2 u := by
-    refine ⟨g_ext.1, g_ext.2, ?_⟩
+    refine ⟨g_ext.val, g_ext.property, ?_⟩
     rw [hg_ext_eq, W1p0.value_extendByZeroL]
     filter_upwards [ae_restrict_of_ae_restrict_of_subset
           (SetLike.coe_subset_coe.mpr (inf_le_left : Omega ⊓ W ≤ Omega))

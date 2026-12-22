@@ -8,7 +8,11 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Hilbert-Space Concentration for Sampling Without Replacement
@@ -39,6 +43,11 @@ requiring completeness, separability, or measurability on `H`.
 * `ProbabilityTheory.exists_nontrivial_hilbertWithoutReplacement_witness`,
   `ProbabilityTheory.exists_full_sample_hilbertWithoutReplacement_witness`: nontrivial
   two-dimensional Euclidean witness and deterministic boundary witness at `s = #A`.
+
+## References
+
+* George Wynne, *Bayes Hilbert Spaces for Posterior Approximation*, arXiv:2304.09053 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -679,11 +688,11 @@ private lemma injTuples_card_fiber {α : Type*} [DecidableEq α] {A : Finset α}
           exact Finset.mem_image_of_mem k (Finset.mem_univ i)⟩,
         fun i j hij ↦ (mem_injTuples.mp (Finset.mem_filter.mp hk).1).1 (congrArg Subtype.val hij)⟩
       invFun := fun f ↦
-        ⟨fun i ↦ (f i).1, Finset.mem_filter.mpr ⟨mem_injTuples.mpr
-          ⟨fun i j hij ↦ f.injective (Subtype.ext hij), fun i ↦ hQA (f i).2⟩, by
+        ⟨fun i ↦ (f i).val, Finset.mem_filter.mpr ⟨mem_injTuples.mpr
+          ⟨fun i j hij ↦ f.injective (Subtype.ext hij), fun i ↦ hQA (f i).property⟩, by
           refine Finset.eq_of_subset_of_card_le (fun u hu ↦ ?_) ?_
           · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hu
-            exact (f i).2
+            exact (f i).property
           · rw [Finset.card_image_of_injective _ (fun i j hij ↦ f.injective (Subtype.ext hij)),
               Finset.card_fin, hQc]⟩⟩
       left_inv := fun ⟨k, _⟩ ↦ Subtype.ext (funext fun _ ↦ rfl)
@@ -732,7 +741,7 @@ private lemma map_image_uniformOn_injTuples {α : Type*}
     exact hcard_filter (A.powersetCard s) Finset.Subset.rfl
   apply Measure.ext
   intro T hT
-  rw [Measure.map_apply_of_aemeasurable (Finset.aemeasurable_uniformOn_finset _ _) hT,
+  rw [Measure.map_apply_of_aemeasurable (Set.aemeasurable_uniformOn _ _) hT,
     ← uniformOn_inter_self (injTuples A s).finite_toSet,
     ← uniformOn_inter_self (A.powersetCard s).finite_toSet]
   let T' : Finset (Finset α) := (A.powersetCard s).filter fun Q ↦ Q ∈ T
@@ -783,8 +792,8 @@ theorem powersetCard_hilbert_cosh_le {A : Finset α} {s : ℕ} (hs1 : 1 ≤ s) (
   have hint_map : Integrable g ((uniformOn (injTuples A s : Set (Fin s → α))).map
       (fun k : Fin s → α ↦ Finset.univ.image k)) := by
     rw [hmap]
-    exact Finset.integrable_uniformOn_finset _ _
-  have h1 := integral_map (Finset.aemeasurable_uniformOn_finset (injTuples A s)
+    exact Set.integrable_uniformOn _ _
+  have h1 := integral_map (Set.aemeasurable_uniformOn (injTuples A s : Set (Fin s → α))
     (fun k : Fin s → α ↦ Finset.univ.image k)) hint_map.aestronglyMeasurable
   rw [hmap, Finset.integral_uniformOn_finset, Finset.integral_uniformOn_finset] at h1
   simp only [smul_eq_mul, inv_mul_eq_div] at h1
@@ -878,7 +887,7 @@ theorem powersetCard_hilbert_tail {A : Finset α} {s : ℕ} (hs1 : 1 ≤ s) (hsN
     have hV_pos : 0 < V := by positivity
     have htail := measureReal_norm_sub_ge_le_of_cosh_le
       (Z := fun Q : Finset α ↦ ‖(∑ u ∈ Q, f u) - (s : ℝ) • ((#A : ℝ)⁻¹ • ∑ u ∈ A, f u)‖)
-      hV_pos hr (fun t ↦ Finset.integrable_uniformOn_finset _ _) (fun t ↦ by
+      hV_pos hr (fun t ↦ Set.integrable_uniformOn _ _) (fun t ↦ by
         refine (powersetCard_hilbert_cosh_le hs1 hsN hf t).trans_eq ?_
         congr 1; dsimp [V]; ring)
     refine htail.trans_eq ?_
@@ -1058,7 +1067,7 @@ theorem sampleWithoutReplacement_hilbert_tail {s : ℕ} (hs1 : 1 ≤ s)
             (fun (k : Fin s → κ) (i : Fin s) ↦ f (k i))) :=
         aestronglyMeasurable_map_fintype_real hmeas_read g
       rw [integrable_map_measure haes_g hmeas_read.aemeasurable, ← injTuples_univ_coe]
-      exact Finset.integrable_uniformOn_finset _ _
+      exact Set.integrable_uniformOn _ _
     have htail := measureReal_norm_sub_ge_le_of_cosh_le
       (Z := fun ω : Fin s → H ↦ ‖(∑ i : Fin s, ω i) -
         (s : ℝ) • ((Fintype.card κ : ℝ)⁻¹ • ∑ k : κ, f k)‖)

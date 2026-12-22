@@ -52,6 +52,11 @@ Li–Mehta–Rodman constrained orthogonal-pair formula for `‖T - T.scalarCent
   `ContinuousLinearMap.norm_sub_scalarCenter_eq_sSup_orthog`,
   `ContinuousLinearMap.ciInf_norm_sub_smul_id_eq_sSup_orthog`: constrained orthogonal-pair
   supremum formula for the distance to scalars and rank-one emptiness sharpness.
+
+## References
+
+* Priyanka Grover, Sushil Singla, *A distance formula for tuples of operators*, arXiv:2206.01503
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,7 +457,7 @@ private lemma exists_span_pair_unit_inner_eq (T : H →L[ℂ] H) {u v : H} (hu :
   obtain ⟨w', hw'_norm, hw'_inner⟩ := mem_numericalRange_iff.mp hmem
   rw [comp_apply, comp_apply, Submodule.subtypeL_apply,
     M.inner_orthogonalProjectionOnto_eq_of_mem_left] at hw'_inner
-  obtain ⟨α, β, hαβ⟩ := Submodule.mem_span_pair.mp w'.2
+  obtain ⟨α, β, hαβ⟩ := Submodule.mem_span_pair.mp w'.property
   exact ⟨α, β, hαβ.symm ▸ hw'_norm, hαβ.symm ▸ hw'_inner⟩
 
 /-- **Stampfli's convexity theorem**: for every continuous linear operator `T : H →L[ℂ] H` on a

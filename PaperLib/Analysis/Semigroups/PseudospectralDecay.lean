@@ -34,6 +34,12 @@ comparison.
 * `OperatorSemigroup.norm_dampedScalar_realOperator_eq` and
   `OperatorSemigroup.not_exists_exponential_decay_faster_than_pseudospectralAbscissa` — exact
   norm evaluation and decay-rate optimality on `ℂ`.
+
+## References
+
+* Te Li, Le Zhang, *Enhanced dissipation and Taylor dispersion by a parallel shear flow in an
+  infinite cylinder with unbounded cross section*, arXiv:2510.13097 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -130,8 +136,9 @@ private lemma exists_linear_ode_solution {Ψ L : ℝ} (hΨ : 0 < Ψ) (hL : 0 < L
   have hclamp_id : ∀ s : I, clamp (s : ℝ) = s := fun ⟨s, hs⟩ ↦
     Subtype.ext (by simp [clamp, min_eq_right hs.2, max_eq_right hs.1])
   set φ : ℝ → ℝ := fun r ↦ fReg (clamp r)
-  have hφ_cont : Continuous φ := hfReg_cont.comp (continuous_subtype_val.comp hclamp_cont)
-  have hφ_bounds : ∀ r : ℝ, m₀ ≤ φ r ∧ φ r ≤ M₀ := fun r ↦ ⟨hs_min (clamp r).2, hs_max (clamp r).2⟩
+  have hφ_cont : Continuous φ := hfReg_cont.comp (continuous_subtypeVal.comp hclamp_cont)
+  have hφ_bounds : ∀ r : ℝ, m₀ ≤ φ r ∧ φ r ≤ M₀ :=
+      fun r ↦ ⟨hs_min (clamp r).property, hs_max (clamp r).property⟩
   set F : ℝ → (ℝ × ℝ) → (ℝ × ℝ) := fun r p ↦ ((Ψ / φ r) * p.2, -Ψ * φ r * p.1)
   set C_F : ℝ := max (Ψ / m₀) (Ψ * M₀)
   have hCF_pos : 0 < C_F := lt_of_lt_of_le (div_pos hΨ hm₀_pos) (le_max_left _ _)
@@ -160,10 +167,10 @@ private lemma exists_linear_ode_solution {Ψ L : ℝ} (hΨ : 0 < Ψ) (hL : 0 < L
           (continuous_fst.comp hw)))
   let Φ : ContinuousMap I (ℝ × ℝ) → ContinuousMap I (ℝ × ℝ) := fun w ↦
     ⟨fun s ↦ Real.exp (-K * (s : ℝ)) • (v₀ + ∫ r in (0 : ℝ)..(s : ℝ), stepFun w r),
-      (Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).smul
+      (Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).smul
         (continuous_const.add ((continuous_iff_continuousAt.mpr fun t ↦
           (hasDerivAt_integral_of_continuous (hstep_cont w) t).continuousAt).comp
-            continuous_subtype_val))⟩
+            continuous_subtypeVal))⟩
   have hcontract : ContractingWith (1 / 2 : ℝ≥0) Φ := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun w₁ w₂ ↦ ?_⟩
     rw [NNReal.coe_div, NNReal.coe_one, NNReal.coe_two]
@@ -177,7 +184,7 @@ private lemma exists_linear_ode_solution {Ψ L : ℝ} (hΨ : 0 < Ψ) (hL : 0 < L
       norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
     have hint_norm : ‖∫ r in (0 : ℝ)..(s : ℝ), (stepFun w₁ r - stepFun w₂ r)‖ ≤
         ∫ r in (0 : ℝ)..(s : ℝ), Real.exp (K * r) * (C_F * dist w₁ w₂) :=
-      intervalIntegral.norm_integral_le_of_norm_le s.2.1 (.of_forall fun r _ ↦ by
+      intervalIntegral.norm_integral_le_of_norm_le s.property.1 (.of_forall fun r _ ↦ by
         dsimp only [stepFun]
         rw [← smul_sub, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
         exact mul_le_mul_of_nonneg_left ((hF_lip r _ _).trans (mul_le_mul_of_nonneg_left
@@ -404,7 +411,7 @@ private lemma regularized_variational_pos {Ψ ε t₁ : ℝ} (hε : 0 < ε) {f :
   have halg_exp : ∀ s : ℝ,
       (y' s ^ 2 - Ψ ^ 2 * y s ^ 2) * Real.exp (-2 * Ψ * s) = η' s ^ 2 + B' s := fun s ↦ by
     have hexp2 : Real.exp (-Ψ * s) ^ 2 = Real.exp (-2 * Ψ * s) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     dsimp only [η', B']; rw [mul_pow, hexp2]; ring
   have hexp_int : ∫ s in (0 : ℝ)..t₁,
       (y' s ^ 2 - Ψ ^ 2 * y s ^ 2) * Real.exp (-2 * Ψ * s) = ∫ s in (0 : ℝ)..t₁, η' s ^ 2 := by
@@ -762,7 +769,7 @@ theorem norm_realOperator_le_exp_neg_mul_pseudospectralAbscissa_add_pi_div_two
     closure_minimal (fun y hy ↦ hdom_sq ⟨y, hy⟩) hclosed
       (by rw [hdense.closure_eq]; exact Set.mem_univ x)
   have hexp_sq : Real.exp (-t * Ψ + Real.pi / 2) ^ 2 = Real.exp (-2 * t * Ψ + Real.pi) := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity)
     (by rw [mul_pow, hexp_sq]; exact hmem_all)
 
@@ -811,7 +818,7 @@ theorem norm_le_exp_neg_mul_pseudospectralAbscissa_add_pi_div_two
           Real.pi / 2) := by
   change ‖S.toStronglyContinuousSemigroup t‖ ≤ _
   rw [← S.toStronglyContinuousSemigroup.realOperator_coe t]
-  exact S.norm_realOperator_le_exp_neg_mul_pseudospectralAbscissa_add_pi_div_two hS t.2
+  exact S.norm_realOperator_le_exp_neg_mul_pseudospectralAbscissa_add_pi_div_two hS t.val_nonneg
 
 /-- Native `ℝ≥0`-time operator-norm form of Wei's quantitative semigroup decay bound
 (`-A` accretive form). -/

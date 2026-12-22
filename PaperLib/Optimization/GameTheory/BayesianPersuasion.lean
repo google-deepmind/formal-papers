@@ -17,7 +17,7 @@ import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Convex.Caratheodory
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Data.EReal.Operations
 
@@ -71,6 +71,11 @@ heterogeneous-prior information design (Alonso–Câmara 2016) over standard pro
   `GameTheory.exists_kernel_card_eq_simplexBiconjugate`,
   `GameTheory.persuasionValue_eq_simplexBiconjugate`, `GameTheory.strict_persuasion_gain_fin_two`,
   `GameTheory.no_persuasion_gain_convex_fin_two`
+
+## References
+
+* Raj Kiriti Velicheti, Subhonmesh Bose, Tamer Başar, *Harnessing Information in Incentive
+  Design*, arXiv:2509.02493 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -481,7 +486,7 @@ theorem signalMarginal_fullRevelationKernel {Θ : Type*} [Fintype Θ]
   classical
   ext θ
   simp only [signalMarginal_apply, fullRevelationKernel_apply, Convexity.StdSimplex.weights_single,
-    Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
+    Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
     ↓reduceIte]
 
 /-- Full revelation achieves expected posterior value equal to the average over Dirac posteriors. -/

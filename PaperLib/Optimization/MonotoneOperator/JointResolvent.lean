@@ -32,6 +32,11 @@ nontrivial positive and monotonicity-sharpness witnesses.
 - `MonotoneOperator.resolvent_ofFun_id`
 - `MonotoneOperator.exists_isJointlyFirmlyNonexpansive_resolvent_nontrivial`
 - `MonotoneOperator.exists_not_isSetMonotone_resolvent_not_isJointlyFirmlyNonexpansive`
+
+## References
+
+* Horaţiu Cheval, Laurenţiu Leuştean, *Linear rates of asymptotic regularity for Halpern-type
+  iterations*, arXiv:2303.05406 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

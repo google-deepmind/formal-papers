@@ -141,7 +141,7 @@ theorem hasNineVertexTwoCore_iff_exists_embeds [DecidableEq V] (blocks : Finset 
     rintro ⟨S, edges, hS_card, hsub, hsupp, hdeg⟩
     have hcardS : Fintype.card S = 9 := by simpa using hS_card
     let φ : Fin 9 ≃ S := (Fintype.equivFinOfCardEq hcardS).symm
-    let emb : Fin 9 ↪ V := ⟨fun i ↦ (φ i).1, Subtype.val_injective.comp φ.injective⟩
+    let emb : Fin 9 ↪ V := ⟨fun i ↦ (φ i).val, Subtype.val_injective.comp φ.injective⟩
     let F_edges : Finset (Finset (Fin 9)) :=
       edges.preimage (Finset.map emb) (Finset.map_injective emb).injOn
     let F : TauCeti.UniformHypergraph 3 (Fin 9) := {
@@ -173,7 +173,7 @@ theorem hasNineVertexTwoCore_iff_exists_embeds [DecidableEq V] (blocks : Finset 
           change B.preimage emb emb.injective.injOn ∈ F_edges
           exact mem_preimage.mpr (hpre.symm ▸ hBe)
       rw [hdeg_eq]
-      exact hdeg (emb i) (φ i).2
+      exact hdeg (emb i) (φ i).property
     · rw [TauCeti.UniformHypergraph.isEmbed_iff]
       refine ⟨emb.injective, TauCeti.UniformHypergraph.isHom_iff.mpr fun e he ↦ ?_⟩
       change e ∈ F_edges at he

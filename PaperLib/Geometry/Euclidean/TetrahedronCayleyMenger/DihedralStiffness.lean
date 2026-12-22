@@ -38,6 +38,12 @@ formulas, and `EuclideanSpace ℝ (Fin 3)` nonobtuse and obtuse tetrahedron witn
   `Affine.Simplex.stdEuclideanSimplex_three_dihedralAngle_le_pi_div_two`,
   `Affine.Simplex.obtuseTetrahedron`, `Affine.Simplex.exists_nonobtuse_tetrahedron`,
   `Affine.Simplex.exists_obtuse_dihedralAngle_tetrahedron`.
+
+## References
+
+* Thibault Maurel-Oujia, Keigo Matsuda, Kai Schneider, *Computing differential operators of the
+  particle velocity in moving particle clouds using tessellations*, arXiv:2212.03580 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

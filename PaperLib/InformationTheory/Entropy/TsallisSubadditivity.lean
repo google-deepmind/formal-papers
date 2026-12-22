@@ -45,6 +45,8 @@ Lean axioms.
   Springer, New York, 2009, doi:10.1007/978-0-387-85359-8, ISBN 978-0-387-85358-1.
 - G. J. Klir and M. J. Wierman, *Uncertainty-Based Information: Elements of Generalized Information
   Theory*, Physica-Verlag, Heidelberg, 1998.
+* O. K. Kazemi, S. M. Taheri, *Entropy of spatial network with applications to non-extensive
+  statistical mechanics*, arXiv:2502.13225 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,11 +301,12 @@ theorem tsallisEntropy_pair_le_add {X Y : Type*} [Fintype X] [Fintype Y] {q : �
 
 private def splitInsertSubsetEquiv {ι : Type*} [DecidableEq ι] (X : ι → Type*) (i : ι)
     (s : Finset ι) (his : i ∉ s) :
-    (∀ j : {j : ι // j ∈ insert i s}, X j.1) ≃ X i × (∀ j : {j : ι // j ∈ s}, X j.1) where
-  toFun u := (u ⟨i, Finset.mem_insert_self i s⟩, fun j ↦ u ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+    (∀ j : {j : ι // j ∈ insert i s}, X j.val) ≃ X i × (∀ j : {j : ι // j ∈ s}, X j.val) where
+  toFun u := (u ⟨i, Finset.mem_insert_self i s⟩, fun j ↦ u ⟨j.val, Finset.mem_insert_of_mem
+      j.property⟩)
   invFun p j :=
-    if hji : j.1 = i then cast (congrArg X hji.symm) p.1
-    else p.2 ⟨j.1, (Finset.mem_insert.mp j.2).resolve_left hji⟩
+    if hji : j.val = i then cast (congrArg X hji.symm) p.1
+    else p.2 ⟨j.val, (Finset.mem_insert.mp j.property).resolve_left hji⟩
   left_inv u := by
     ext ⟨j1, hj1⟩
     dsimp only
@@ -319,12 +322,12 @@ private def splitInsertSubsetEquiv {ι : Type*} [DecidableEq ι] (X : ι → Typ
 
 private def splitComplInsertEquiv {ι : Type*} [DecidableEq ι] (X : ι → Type*) (i : ι)
     (s : Finset ι) (his : i ∉ s) :
-    (∀ j : {j : ι // j ∉ s}, X j.1) ≃
-      X i × (∀ j : {j : ι // j ∉ insert i s}, X j.1) where
-  toFun w := (w ⟨i, his⟩, fun j ↦ w ⟨j.1, fun h ↦ j.2 (Finset.mem_insert_of_mem h)⟩)
+    (∀ j : {j : ι // j ∉ s}, X j.val) ≃
+      X i × (∀ j : {j : ι // j ∉ insert i s}, X j.val) where
+  toFun w := (w ⟨i, his⟩, fun j ↦ w ⟨j.val, fun h ↦ j.property (Finset.mem_insert_of_mem h)⟩)
   invFun p j :=
-    if hji : j.1 = i then cast (congrArg X hji.symm) p.1
-    else p.2 ⟨j.1, fun h ↦ (Finset.mem_insert.mp h).elim hji j.2⟩
+    if hji : j.val = i then cast (congrArg X hji.symm) p.1
+    else p.2 ⟨j.val, fun h ↦ (Finset.mem_insert.mp h).elim hji j.property⟩
   left_inv w := by
     ext ⟨j1, hj1⟩
     dsimp only
@@ -339,8 +342,8 @@ private def splitComplInsertEquiv {ι : Type*} [DecidableEq ι] (X : ι → Type
       simp [hne]
 
 private lemma piEquivPiSubtypeProd_symm_insert {ι : Type*} [DecidableEq ι] (X : ι → Type*)
-    (i : ι) (s : Finset ι) (his : i ∉ s) (a : X i) (v : ∀ j : {j : ι // j ∈ s}, X j.1)
-    (w' : ∀ j : {j : ι // j ∉ insert i s}, X j.1) :
+    (i : ι) (s : Finset ι) (his : i ∉ s) (a : X i) (v : ∀ j : {j : ι // j ∈ s}, X j.val)
+    (w' : ∀ j : {j : ι // j ∉ insert i s}, X j.val) :
     (Equiv.piEquivPiSubtypeProd (fun j ↦ j ∈ insert i s) X).symm
         ((splitInsertSubsetEquiv X i s his).symm (a, v), w') =
       (Equiv.piEquivPiSubtypeProd (fun j ↦ j ∈ s) X).symm
@@ -364,13 +367,13 @@ private lemma sum_otherTypes_eq_filter {ι : Type*} [Fintype ι] [DecidableEq ι
   let e : OtherTypes X i ≃ S :=
     { toFun := fun w ↦
         ⟨extendProfile i a w, Finset.mem_filter.mpr ⟨Finset.mem_univ _, extendProfile_self i a w⟩⟩
-      invFun := fun x ↦ restrictOther i x.1
+      invFun := fun x ↦ restrictOther i x.val
       left_inv := fun w ↦ restrictOther_extendProfile i a w
       right_inv := fun x ↦ Subtype.ext (by
-        have hx : x.1 i = a := (Finset.mem_filter.mp x.2).2
-        conv_rhs => rw [← extendProfile_restrictOther_self i x.1, hx]) }
+        have hx : x.val i = a := (Finset.mem_filter.mp x.property).2
+        conv_rhs => rw [← extendProfile_restrictOther_self i x.val, hx]) }
   rw [← Finset.sum_coe_sort S π]
-  exact Fintype.sum_equiv e _ (fun x : S ↦ π x.1) (fun _ ↦ rfl)
+  exact Fintype.sum_equiv e _ (fun x : S ↦ π x.val) (fun _ ↦ rfl)
 
 /-- **Multipartite Tsallis entropy subadditivity for $q \ge 1$**: for every finite family of finite
 types $(X_i)_{i \in \iota}$, every $q \ge 1$, and every joint probability distribution $\pi$ on
@@ -385,14 +388,14 @@ theorem tsallisEntropy_pi_marginal_le_sum {ι : Type*} [Fintype ι] {X : ι → 
   classical
   obtain rfl : instPi = Pi.instFintype := Subsingleton.elim _ _
   -- Step 1: Define subset marginals `marg s` and verify each is a probability distribution.
-  let marg : ∀ s : Finset ι, (∀ i : {i : ι // i ∈ s}, X i.1) → ℝ := fun s u ↦
-    ∑ w : (∀ j : {j : ι // j ∉ s}, X j.1),
+  let marg : ∀ s : Finset ι, (∀ i : {i : ι // i ∈ s}, X i.val) → ℝ := fun s u ↦
+    ∑ w : (∀ j : {j : ι // j ∉ s}, X j.val),
       π ((Equiv.piEquivPiSubtypeProd (fun j ↦ j ∈ s) X).symm (u, w))
   have hmarg_prob : ∀ s : Finset ι, IsProbDist (marg s) := fun s ↦ by
     rw [isProbDist_iff]
     refine ⟨fun u ↦ Finset.sum_nonneg fun w _ ↦ hπ.nonneg _, ?_⟩
     rw [← Fintype.sum_prod_type
-      (f := fun p : (∀ i : {i : ι // i ∈ s}, X i.1) × (∀ j : {j : ι // j ∉ s}, X j.1) ↦
+      (f := fun p : (∀ i : {i : ι // i ∈ s}, X i.val) × (∀ j : {j : ι // j ∉ s}, X j.val) ↦
         π ((Equiv.piEquivPiSubtypeProd (fun j ↦ j ∈ s) X).symm p))]
     exact ((Equiv.piEquivPiSubtypeProd (fun j ↦ j ∈ s) X).symm.sum_comp π).trans hπ.sum_eq_one
   -- Step 2: Prove subadditivity `H_q(marg s) ≤ ∑ i ∈ s, H_q(π_i)` by Finset induction.
@@ -403,8 +406,8 @@ theorem tsallisEntropy_pi_marginal_le_sum {ι : Type*} [Fintype ι] {X : ι → 
     | empty =>
       rw [Finset.sum_empty]
       have hempty : IsEmpty {i : ι // i ∈ (∅ : Finset ι)} :=
-        ⟨fun i ↦ Finset.notMem_empty i.1 i.2⟩
-      have hcard : Fintype.card (∀ i : {i : ι // i ∈ (∅ : Finset ι)}, X i.1) = 1 :=
+        ⟨fun i ↦ Finset.notMem_empty i.val i.property⟩
+      have hcard : Fintype.card (∀ i : {i : ι // i ∈ (∅ : Finset ι)}, X i.val) = 1 :=
         Fintype.card_unique
       rcases hq.eq_or_lt with rfl | hgt
       · rw [tsallisEntropy_one]
@@ -421,24 +424,25 @@ theorem tsallisEntropy_pi_marginal_le_sum {ι : Type*} [Fintype ι] {X : ι → 
         (tsallisEntropy_comp_equiv q e.symm (marg (insert i s))).symm
       have hpair := tsallisEntropy_pair_le_add hq ((hmarg_prob (insert i s)).comp_equiv e.symm)
       have hfst : (fun a : X i ↦
-          ∑ v : (∀ j : {j : ι // j ∈ s}, X j.1), (marg (insert i s) ∘ e.symm) (a, v)) =
+          ∑ v : (∀ j : {j : ι // j ∈ s}, X j.val), (marg (insert i s) ∘ e.symm) (a, v)) =
           fun a : X i ↦ ∑ w : OtherTypes X i, π (extendProfile i a w) := by
         ext a
         dsimp only [Function.comp_apply, marg, e, eCompl]
         simp_rw [piEquivPiSubtypeProd_symm_insert X i s his]
         rw [← Fintype.sum_prod_type
-          (f := fun p : (∀ j : {j : ι // j ∈ s}, X j.1) × (∀ j : {j : ι // j ∉ insert i s}, X j.1) ↦
+          (f := fun p : (∀ j : {j : ι // j ∈ s}, X j.val) ×
+              (∀ j : {j : ι // j ∉ insert i s}, X j.val) ↦
             π ((Equiv.piEquivPiSubtypeProd (fun j ↦ j ∈ s) X).symm
               (p.1, (splitComplInsertEquiv X i s his).symm (a, p.2))))]
         let ePair :
-            ((∀ j : {j : ι // j ∈ s}, X j.1) × (∀ j : {j : ι // j ∉ insert i s}, X j.1)) ≃
+            ((∀ j : {j : ι // j ∈ s}, X j.val) × (∀ j : {j : ι // j ∉ insert i s}, X j.val)) ≃
               OtherTypes X i :=
           { toFun := fun p j ↦
-              if hjs : j.1 ∈ s then p.1 ⟨j.1, hjs⟩
-              else p.2 ⟨j.1, fun h ↦ (Finset.mem_insert.mp h).elim j.2 hjs⟩
+              if hjs : j.val ∈ s then p.1 ⟨j.val, hjs⟩
+              else p.2 ⟨j.val, fun h ↦ (Finset.mem_insert.mp h).elim j.property hjs⟩
             invFun := fun w ↦
-              (fun j ↦ w ⟨j.1, ne_of_mem_of_not_mem j.2 his⟩,
-               fun j ↦ w ⟨j.1, fun h ↦ j.2 (Finset.mem_insert.mpr (Or.inl h))⟩)
+              (fun j ↦ w ⟨j.val, ne_of_mem_of_not_mem j.property his⟩,
+               fun j ↦ w ⟨j.val, fun h ↦ j.property (Finset.mem_insert.mpr (Or.inl h))⟩)
             left_inv := fun p ↦ by
               rcases p with ⟨v, w'⟩
               refine Prod.ext (funext fun ⟨j1, hj1⟩ ↦ ?_) (funext fun ⟨j1, hj1⟩ ↦ ?_)
@@ -458,13 +462,13 @@ theorem tsallisEntropy_pi_marginal_le_sum {ι : Type*} [Fintype ι] {X : ι → 
         · by_cases hks : k ∈ s
           · simp [splitComplInsertEquiv, ePair, hki, hks]
           · simp [splitComplInsertEquiv, ePair, hki, hks]
-      have hsnd : (fun v : (∀ j : {j : ι // j ∈ s}, X j.1) ↦
+      have hsnd : (fun v : (∀ j : {j : ι // j ∈ s}, X j.val) ↦
           ∑ a : X i, (marg (insert i s) ∘ e.symm) (a, v)) = marg s := by
         ext v
         dsimp only [Function.comp_apply, marg, e, eCompl]
         simp_rw [piEquivPiSubtypeProd_symm_insert X i s his]
         rw [← Fintype.sum_prod_type
-          (f := fun p : X i × (∀ j : {j : ι // j ∉ insert i s}, X j.1) ↦
+          (f := fun p : X i × (∀ j : {j : ι // j ∉ insert i s}, X j.val) ↦
             π ((Equiv.piEquivPiSubtypeProd (fun j ↦ j ∈ s) X).symm
               (v, (splitComplInsertEquiv X i s his).symm p)))]
         exact eCompl.symm.sum_comp fun w ↦
@@ -473,16 +477,16 @@ theorem tsallisEntropy_pi_marginal_le_sum {ι : Type*} [Fintype ι] {X : ι → 
       rw [hcomp]
       linarith [hpair, ih]
   -- Step 3: Specialize `s = Finset.univ` and rewrite coordinate marginals via `Finset.filter`.
-  let eUniv : (∀ j : {j : ι // j ∈ (Finset.univ : Finset ι)}, X j.1) ≃ (∀ j : ι, X j) :=
+  let eUniv : (∀ j : {j : ι // j ∈ (Finset.univ : Finset ι)}, X j.val) ≃ (∀ j : ι, X j) :=
     { toFun := fun u j ↦ u ⟨j, Finset.mem_univ j⟩
-      invFun := fun x j ↦ x j.1
+      invFun := fun x j ↦ x j.val
       left_inv := fun u ↦ by ext ⟨j, hj⟩; rfl
       right_inv := fun x ↦ by ext j; rfl }
   have hpi_eq : π = marg Finset.univ ∘ eUniv.symm := by
     ext x
     dsimp only [Function.comp_apply, marg, eUniv]
     have hempty : IsEmpty {j : ι // j ∉ (Finset.univ : Finset ι)} :=
-      ⟨fun j ↦ j.2 (Finset.mem_univ j.1)⟩
+      ⟨fun j ↦ j.property (Finset.mem_univ j.val)⟩
     rw [Fintype.sum_unique]
     congr 1
     ext k

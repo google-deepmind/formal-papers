@@ -40,7 +40,7 @@ noncomputable def setOrdType (S : Set Ordinal.{u}) : Ordinal.{u} := by
 noncomputable def setEnum (S : Set Ordinal.{u}) (i : Ordinal.{u}) : Ordinal.{u} := by
   classical
   exact if hi : Ordinal.lift.{u + 1} i < Ordinal.type (· < · : S → S → Prop)
-    then (Ordinal.enum (· < · : S → S → Prop) ⟨Ordinal.lift.{u + 1} i, hi⟩).1 else 0
+    then (Ordinal.enum (· < · : S → S → Prop) ⟨Ordinal.lift.{u + 1} i, hi⟩).val else 0
 
 private lemma type_lt_eq_of_eq {A B : Set Ordinal.{u}} (h : A = B) :
     Ordinal.type (· < · : A → A → Prop) = Ordinal.type (· < · : B → B → Prop) := by
@@ -51,7 +51,8 @@ theorem type_lt_le_lift_of_subset_Iio {S : Set Ordinal.{u}} {α : Ordinal.{u}}
     (hS : S ⊆ Set.Iio α) :
     Ordinal.type (· < · : S → S → Prop) ≤ Ordinal.lift.{u + 1} α := by
   have hEmb : (· < · : S → S → Prop) ↪r (· < · : Set.Iio α → Set.Iio α → Prop) :=
-    ⟨⟨fun x ↦ ⟨x.1, hS x.2⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun z : Set.Iio α ↦ z.1) h)⟩,
+    ⟨⟨fun x ↦ ⟨x.val, hS x.property⟩, fun _ _ h ↦ Subtype.ext (congrArg
+        (fun z : Set.Iio α ↦ z.val) h)⟩,
       Iff.rfl⟩
   have hle : Ordinal.type (· < · : S → S → Prop) ≤
       Ordinal.type (· < · : Set.Iio α → Set.Iio α → Prop) :=
@@ -75,7 +76,7 @@ theorem lift_setOrdType_of_subset_Iio {S : Set Ordinal.{u}} {α : Ordinal.{u}}
 theorem setOrdType_empty : setOrdType (∅ : Set Ordinal.{u}) = 0 := by
   apply Ordinal.lift_inj.{u + 1}.mp
   rw [lift_setOrdType_of_subset_Iio (α := 0) (Set.empty_subset _), Ordinal.lift_zero]
-  exact Ordinal.type_eq_zero_of_empty (· < · : (∅ : Set Ordinal.{u}) → _ → Prop)
+  exact type_of_isEmpty (· < · : (∅ : Set Ordinal.{u}) → _ → Prop)
 
 theorem setOrdType_le_of_subset_Iio {S : Set Ordinal.{u}} {α : Ordinal.{u}}
     (hS : S ⊆ Set.Iio α) : setOrdType S ≤ α := by
@@ -98,7 +99,7 @@ theorem setEnum_mem {S : Set Ordinal.{u}} {α : Ordinal.{u}} (hS : S ⊆ Set.Iio
   have hli : Ordinal.lift.{u + 1} i < Ordinal.type (· < · : S → S → Prop) :=
     (lift_setOrdType_of_subset_Iio hS) ▸ Ordinal.lift_lt.mpr hi
   simp only [setEnum, hli, ↓reduceDIte]
-  exact (Ordinal.enum (· < · : S → S → Prop) ⟨Ordinal.lift.{u + 1} i, hli⟩).2
+  exact (Ordinal.enum (· < · : S → S → Prop) ⟨Ordinal.lift.{u + 1} i, hli⟩).property
 
 theorem setEnum_strictMono {S : Set Ordinal.{u}} {α : Ordinal.{u}} (hS : S ⊆ Set.Iio α)
     {i j : Ordinal.{u}} (hij : i < j) (hj : j < setOrdType S) :
@@ -186,12 +187,12 @@ theorem setOrdType_inter_Iio_setEnum {S : Set Ordinal.{u}} {α : Ordinal.{u}}
   let T : Set Ordinal.{u} := S ∩ Set.Iio (setEnum S k)
   have hT : T ⊆ Set.Iio α := fun _ hx ↦ hS hx.1
   let f : Set.Iio k → T := fun o ↦
-    ⟨setEnum S o.1, setEnum_mem hS (lt_trans o.2 hk), setEnum_strictMono hS o.2 hk⟩
+    ⟨setEnum S o.val, setEnum_mem hS (lt_trans o.property hk), setEnum_strictMono hS o.property hk⟩
   have hfRel : ∀ o₁ o₂ : Set.Iio k, f o₁ < f o₂ ↔ o₁ < o₂ := fun o₁ o₂ ↦
-    setEnum_lt_iff hS (lt_trans o₁.2 hk) (lt_trans o₂.2 hk)
+    setEnum_lt_iff hS (lt_trans o₁.property hk) (lt_trans o₂.property hk)
   have hfInj : Function.Injective f := fun o₁ o₂ h ↦
-    Subtype.ext (setEnum_inj hS (lt_trans o₁.2 hk) (lt_trans o₂.2 hk)
-      (congrArg (fun z : T ↦ z.1) h))
+    Subtype.ext (setEnum_inj hS (lt_trans o₁.property hk) (lt_trans o₂.property hk)
+      (congrArg (fun z : T ↦ z.val) h))
   have hfSurj : Function.Surjective f := by
     rintro ⟨x, hxS, hxk⟩
     obtain ⟨i, hi, rfl⟩ := (mem_iff_exists_setEnum hS).mp hxS
@@ -215,14 +216,14 @@ theorem setOrdType_inter_Iio_setEnum {S : Set Ordinal.{u}} {α : Ordinal.{u}}
     rw [hTypeIio]; exact Ordinal.lift_lt.mpr hik
   have hEqEnum := Ordinal.relIso_enum' hIso (Ordinal.lift.{u + 1} i) hliI hliT
   have hIioEnum : (Ordinal.enum (· < · : Set.Iio k → Set.Iio k → Prop)
-      ⟨Ordinal.lift.{u + 1} i, hliI⟩).1 = i := by
+      ⟨Ordinal.lift.{u + 1} i, hliI⟩).val = i := by
     have hti : Ordinal.typein (· < · : Set.Iio k → Set.Iio k → Prop) ⟨i, hik⟩ =
         Ordinal.lift.{u + 1} i := by
       change Ordinal.type (· < · : Set.Iio (⟨i, hik⟩ : Set.Iio k) → _ → Prop) =
         Ordinal.lift.{u + 1} i
       let he : (· < · : Set.Iio (⟨i, hik⟩ : Set.Iio k) → _ → Prop) ≃r
           (· < · : Set.Iio i → Set.Iio i → Prop) :=
-        ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, fun x ↦ ⟨⟨x.1, lt_trans x.2 hik⟩, x.2⟩,
+        ⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, fun x ↦ ⟨⟨x.val, lt_trans x.property hik⟩, x.property⟩,
           fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
       have hq : Ordinal.type (· < · : Set.Iio (⟨i, hik⟩ : Set.Iio k) → _ → Prop) =
           Ordinal.type (· < · : Set.Iio i → Set.Iio i → Prop) := Quotient.sound ⟨he⟩
@@ -234,7 +235,7 @@ theorem setOrdType_inter_Iio_setEnum {S : Set Ordinal.{u}} {α : Ordinal.{u}}
           Ordinal.typein_lt_type _ _⟩ := Subtype.ext hti.symm
     rw [hsub, h2]
   have hL : setEnum T i =
-      (Ordinal.enum (· < · : T → T → Prop) ⟨Ordinal.lift.{u + 1} i, hliT⟩).1 := by
+      (Ordinal.enum (· < · : T → T → Prop) ⟨Ordinal.lift.{u + 1} i, hliT⟩).val := by
     unfold setEnum
     split_ifs with h'
     · rfl
@@ -242,7 +243,7 @@ theorem setOrdType_inter_Iio_setEnum {S : Set Ordinal.{u}} {α : Ordinal.{u}}
   change setEnum T i = setEnum S i
   rw [hL, ← hEqEnum]
   change setEnum S (Ordinal.enum (· < · : Set.Iio k → Set.Iio k → Prop)
-    ⟨Ordinal.lift.{u + 1} i, hliI⟩).1 = setEnum S i
+    ⟨Ordinal.lift.{u + 1} i, hliI⟩).val = setEnum S i
   rw [hIioEnum]
 
 /-- Continuity of `setEnum` at limit indices when `S` is closed in `α`: `setEnum S k` is a limit
@@ -319,14 +320,14 @@ theorem type_image_setEnum {S A : Set Ordinal.{u}} {α : Ordinal.{u}}
     (hS : S ⊆ Set.Iio α) (hA : A ⊆ Set.Iio (setOrdType S)) :
     Ordinal.type (· < · : ↥(setEnum S '' A) → ↥(setEnum S '' A) → Prop) =
       Ordinal.type (· < · : A → A → Prop) := by
-  let f : A → ↥(setEnum S '' A) := fun i ↦ ⟨setEnum S i.1, i.1, i.2, rfl⟩
+  let f : A → ↥(setEnum S '' A) := fun i ↦ ⟨setEnum S i.val, i.val, i.property, rfl⟩
   have hfRel : ∀ i j : A, f i < f j ↔ i < j := fun i j ↦
-    setEnum_lt_iff hS (hA i.2) (hA j.2)
+    setEnum_lt_iff hS (hA i.property) (hA j.property)
   have hfSurj : Function.Surjective f := by
     rintro ⟨_, i, hiA, rfl⟩; exact ⟨⟨i, hiA⟩, rfl⟩
   let iso : (· < · : A → A → Prop) ≃r (· < · : ↥(setEnum S '' A) → ↥(setEnum S '' A) → Prop) :=
-    RelIso.ofSurjective ⟨⟨f, fun i j h ↦ Subtype.ext (setEnum_inj hS (hA i.2) (hA j.2)
-      (congrArg (fun z : ↥(setEnum S '' A) ↦ z.1) h))⟩, hfRel _ _⟩ hfSurj
+    RelIso.ofSurjective ⟨⟨f, fun i j h ↦ Subtype.ext (setEnum_inj hS (hA i.property) (hA j.property)
+      (congrArg (fun z : ↥(setEnum S '' A) ↦ z.val) h))⟩, hfRel _ _⟩ hfSurj
   exact Quotient.sound ⟨iso.symm⟩
 
 end Ordinal
@@ -377,7 +378,8 @@ theorem hasSquare_of_exists_small_coherent_clubs {κ : Cardinal.{u}}
     intro α h1 h2 h3
     rw [setOrdType_lt_iff_of_subset_Iio (hD'sub α h1 h2 h3)]
     have hEmb : (· < · : D' α → D' α → Prop) ↪r (· < · : D α → D α → Prop) :=
-      ⟨⟨fun x ↦ ⟨x.1, x.2.1⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun z : D α ↦ z.1) h)⟩, Iff.rfl⟩
+      ⟨⟨fun x ↦ ⟨x.val, x.property.1⟩, fun _ _ h ↦ Subtype.ext (congrArg
+          (fun z : D α ↦ z.val) h)⟩, Iff.rfl⟩
     exact lt_of_le_of_lt (Ordinal.type_le_iff'.mpr ⟨hEmb⟩) (hDotp α h1 h2 h3)
   have hD'coh : ∀ α, κ.ord < α → α < (Order.succ κ).ord → IsSuccLimit α →
       ∀ β < α, IsLimitPoint (D' α) β → D' β = D' α ∩ Set.Iio β := by
@@ -683,19 +685,19 @@ theorem hasSquare_of_limit_of_limits {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ)
       let T : Set Ordinal.{u} := {η : Ordinal.{u} | ∃ n : ℕ, η = γ + (n : Ordinal.{u})}
       have hE : E α = T := by simp only [E, hLL, hAdd, ↓reduceIte, ↓reduceDIte, T, γ]
       let idx : T → ℕ := fun x ↦
-        Classical.choose (show ∃ n : ℕ, x.1 = γ + (n : Ordinal.{u}) from x.2)
-      have hidx : ∀ x : T, x.1 = γ + (idx x : Ordinal.{u}) := fun x ↦
-        Classical.choose_spec (show ∃ n : ℕ, x.1 = γ + (n : Ordinal.{u}) from x.2)
+        Classical.choose (show ∃ n : ℕ, x.val = γ + (n : Ordinal.{u}) from x.property)
+      have hidx : ∀ x : T, x.val = γ + (idx x : Ordinal.{u}) := fun x ↦
+        Classical.choose_spec (show ∃ n : ℕ, x.val = γ + (n : Ordinal.{u}) from x.property)
       let f : T → Set.Iio (Ordinal.omega0.{u}) := fun x ↦
         ⟨(idx x : Ordinal.{u}), Ordinal.natCast_lt_omega0 _⟩
       have hfRel : ∀ x y : T, f x < f y ↔ x < y := fun x y ↦ by
-        change (idx x : Ordinal.{u}) < (idx y : Ordinal.{u}) ↔ x.1 < y.1
+        change (idx x : Ordinal.{u}) < (idx y : Ordinal.{u}) ↔ x.val < y.val
         rw [hidx x, hidx y, add_lt_add_iff_left]
       have hEmb : (· < · : T → T → Prop) ↪r
           (· < · : Set.Iio (Ordinal.omega0.{u}) → Set.Iio (Ordinal.omega0.{u}) → Prop) :=
         ⟨⟨f, fun x y h ↦ by
           have h1' : (idx x : Ordinal.{u}) = (idx y : Ordinal.{u}) :=
-            congrArg (fun z : Set.Iio (Ordinal.omega0.{u}) ↦ z.1) h
+            congrArg (fun z : Set.Iio (Ordinal.omega0.{u}) ↦ z.val) h
           exact Subtype.ext ((hidx x).trans ((congrArg (γ + ·) h1').trans (hidx y).symm))⟩,
           hfRel _ _⟩
       have hTypeT : Ordinal.type (· < · : T → T → Prop) ≤
@@ -793,7 +795,8 @@ theorem hasSquare_of_eventually_coherent {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ �
     exact ⟨hEcl α h1 h2 hLL β hβα hLimE, hbβ⟩
   · intro α h1 h2 hLL
     have hEmb : (· < · : D α → D α → Prop) ↪r (· < · : E α → E α → Prop) :=
-      ⟨⟨fun x ↦ ⟨x.1, x.2.1⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun z : E α ↦ z.1) h)⟩, Iff.rfl⟩
+      ⟨⟨fun x ↦ ⟨x.val, x.property.1⟩, fun _ _ h ↦ Subtype.ext (congrArg
+          (fun z : E α ↦ z.val) h)⟩, Iff.rfl⟩
     exact lt_of_le_of_lt (Ordinal.type_le_iff'.mpr ⟨hEmb⟩) (hEotp α h1 h2 hLL)
   · intro α h1 h2 hLL β hβα hκβ hLim
     obtain ⟨hLimE, hbβ⟩ := hLim_of_D α β hLim

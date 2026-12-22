@@ -62,6 +62,12 @@ This module develops inversion and block-diagonalization theory for centrosymmet
   `Matrix.isUnit_goodBlockMatrix_zmod_two_witness`,
   `Matrix.not_isUnit_goodBlockMatrix_of_sub_singular_witness`: concrete non-vacuity and sharpness
   witnesses.
+
+## References
+
+* T. Thuillier, *Meshing method to build a centrosymmetric matrix to solve partial differential
+  equations on an irreducible domain including a planar symmetry*, arXiv:2503.08227 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

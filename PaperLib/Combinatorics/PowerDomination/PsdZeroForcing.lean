@@ -49,6 +49,12 @@ at least one minimum PSD zero forcing set.
 - **Vertex inclusion in minimum PSD zero forcing sets (Ekstrand et al. 2013)**:
   `SimpleGraph.exists_isMinimumPsdZeroForcingSet_mem`,
   `SimpleGraph.exists_isMinimalPsdZeroForcingSet_mem`.
+
+## References
+
+* Novi H. Bong, Joshua Carlson, Bryan Curtis, Ruth Haas, Leslie Hogben, *Isomorphisms and
+  properties of TAR reconfiguration graphs for zero forcing and other $X$-set parameters*,
+  arXiv:2205.09668 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,15 +95,15 @@ theorem ZeroForces.psdZeroForces {G : SimpleGraph V} {B : Set V} {u w : V}
 
 private def induceMonoHom (G : SimpleGraph V) {S T : Set V} (hST : S ⊆ T) :
     G.induce S →g G.induce T where
-  toFun x := ⟨x.1, hST x.2⟩
+  toFun x := ⟨x.val, hST x.property⟩
   map_rel' h := h
 
 private def Iso.induceComplIso {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (B : Set V) : G.induce Bᶜ ≃g H.induce (e '' B)ᶜ where
-  toFun x := ⟨e x.1, fun h ↦ x.2 (e.injective.mem_set_image.mp h)⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ y.2 ⟨e.symm y.1, h, e.apply_symm_apply y.1⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun h ↦ x.property (e.injective.mem_set_image.mp h)⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ y.property ⟨e.symm y.val, h, e.apply_symm_apply y.val⟩⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_adj_iff
 
 lemma Iso.psdZeroForces_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
@@ -367,7 +373,7 @@ theorem isPsdZeroForcingSet_starGraph_center (r : V) :
       | @cons _ b _ hadj _ =>
         rcases (starGraph_adj.mp hadj).2 with h1 | h2
         · exact absurd h1 hvr
-        · exact absurd h2 b.2
+        · exact absurd h2 b.property
     exact (starGraph r).psdZeroForcingStep_subset_psdZeroForcingClosure {r}
       (((starGraph r).mem_psdZeroForcingStep {r} v).mpr (Or.inr ⟨r, hf⟩))
 
@@ -389,9 +395,9 @@ section DisjointUnions
 private lemma sigmaGraph_induce_reachable_mk {ι : Type*} {W : ι → Type*}
     (G : ∀ i, SimpleGraph (W i)) (S : Set (Σ i, W i)) {x y : (Sᶜ : Set (Σ i, W i))}
     (hr : ((sigmaGraph G).induce Sᶜ).Reachable x y) :
-    ∃ h : x.1.1 = y.1.1,
-      ((G x.1.1).induce (Sigma.mk x.1.1 ⁻¹' S)ᶜ).Reachable ⟨x.1.2, x.2⟩
-        ⟨h ▸ y.1.2, by
+    ∃ h : x.val.1 = y.val.1,
+      ((G x.val.1).induce (Sigma.mk x.val.1 ⁻¹' S)ᶜ).Reachable ⟨x.val.2, x.property⟩
+        ⟨h ▸ y.val.2, by
           rcases x with ⟨⟨i, u⟩, hx⟩; rcases y with ⟨⟨j, v⟩, hy⟩
           dsimp at h ⊢; subst h; exact hy⟩ := by
   obtain ⟨p⟩ := hr
@@ -418,7 +424,7 @@ theorem preimage_sigmaMk_psdZeroForcingStep {ι : Type*} {W : ι → Type*}
     obtain ⟨rfl, hadj'⟩ := (sigmaGraph_adj_mk G u w).mp hadj
     refine ⟨u, huS, hwS, hadj', fun z hz ⟨p⟩ huz ↦ ?_⟩
     let liftHom : (G j).induce (Sigma.mk j ⁻¹' S)ᶜ →g (sigmaGraph G).induce Sᶜ :=
-      { toFun := fun a ↦ ⟨⟨j, a.1⟩, a.2⟩
+      { toFun := fun a ↦ ⟨⟨j, a.val⟩, a.property⟩
         map_rel' := fun h ↦ (sigmaGraph_adj_mk_mk G _ _).mpr h }
     have heq := huniq ⟨j, z⟩ hz ⟨p.map liftHom⟩ ((sigmaGraph_adj_mk_mk G u z).mpr huz)
     exact sigma_mk_injective heq
@@ -468,7 +474,7 @@ theorem isPsdZeroForcingSet_connectedComponents_iff {V : Type*}
   refine forall_congr' fun c ↦ ?_
   have hpre : Sigma.mk c ⁻¹' (e '' S) = (Subtype.val : c → V) ⁻¹' S := by
     ext x; simp only [Set.mem_preimage, Set.mem_image]
-    refine ⟨fun ⟨u, hu, heq⟩ ↦ ?_, fun hx ↦ ⟨x.1, hx, ?_⟩⟩
+    refine ⟨fun ⟨u, hu, heq⟩ ↦ ?_, fun hx ↦ ⟨x.val, hx, ?_⟩⟩
     · have hu' := congrArg e.symm heq
       rw [e.symm_apply_apply, connectedComponentSigmaIso_symm_apply] at hu'
       exact hu' ▸ hu
@@ -817,19 +823,19 @@ private lemma uncoloredComp_closed_adj {G : SimpleGraph V} {B : Set V} {v : V} {
 
 private lemma induce_uncoloredComp_reachable {G : SimpleGraph V} {B : Set V} {v : V} {hv : v ∉ B}
     {a b : (Bᶜ : Set V)} (hr : (G.induce Bᶜ).Reachable a b)
-    (ha : a.1 ∈ uncoloredComp G B v hv) :
-    ∃ hb : b.1 ∈ uncoloredComp G B v hv,
+    (ha : a.val ∈ uncoloredComp G B v hv) :
+    ∃ hb : b.val ∈ uncoloredComp G B v hv,
       (G.induce (uncoloredComp G B v hv)ᶜᶜ).Reachable
-        ⟨a.1, Set.notMem_compl_iff.mpr ha⟩ ⟨b.1, Set.notMem_compl_iff.mpr hb⟩ := by
+        ⟨a.val, Set.notMem_compl_iff.mpr ha⟩ ⟨b.val, Set.notMem_compl_iff.mpr hb⟩ := by
   obtain ⟨p⟩ := hr
   induction p with
   | nil => exact ⟨ha, Reachable.rfl⟩
   | @cons x y z hadj _ ih =>
-    have hy : y.1 ∈ uncoloredComp G B v hv := uncoloredComp_closed_adj ha y.2 hadj
+    have hy : y.val ∈ uncoloredComp G B v hv := uncoloredComp_closed_adj ha y.property hadj
     obtain ⟨hz, hrz⟩ := ih hy
     have hadj_ind :
         (G.induce (uncoloredComp G B v hv)ᶜᶜ).Adj
-          ⟨x.1, Set.notMem_compl_iff.mpr ha⟩ ⟨y.1, Set.notMem_compl_iff.mpr hy⟩ := hadj
+          ⟨x.val, Set.notMem_compl_iff.mpr ha⟩ ⟨y.val, Set.notMem_compl_iff.mpr hy⟩ := hadj
     exact ⟨hz, hadj_ind.reachable.trans hrz⟩
 
 private lemma exists_mem_uncoloredComp_psdZeroForces {G : SimpleGraph V} {B : Set V} {v : V}
@@ -869,11 +875,11 @@ private lemma exists_mem_uncoloredComp_psdZeroForces {G : SimpleGraph V} {B : Se
 
 private lemma subset_closed_induce_reachable {G : SimpleGraph V} {U Y : Set V}
     (hclosed : ∀ a ∈ Y, ∀ b ∈ U, G.Adj a b → b ∈ Y)
-    {x z : U} (hr : (G.induce U).Reachable x z) (hx : x.1 ∈ Y) : z.1 ∈ Y := by
+    {x z : U} (hr : (G.induce U).Reachable x z) (hx : x.val ∈ Y) : z.val ∈ Y := by
   obtain ⟨p⟩ := hr
   induction p with
   | nil => exact hx
-  | @cons a b _ hadj _ ih => exact ih (hclosed a.1 hx b.1 b.2 hadj)
+  | @cons a b _ hadj _ ih => exact ih (hclosed a.val hx b.val b.property hadj)
 
 /-- **Ekstrand et al. (2013)**: every vertex `v` of a finite graph `G` belongs to at least one
 minimum PSD zero forcing set of `G`. -/

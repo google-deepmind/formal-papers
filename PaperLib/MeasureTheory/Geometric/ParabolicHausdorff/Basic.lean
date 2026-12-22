@@ -41,6 +41,11 @@ metric outer measure structure, countable stability, and Peres--Sousi $H$-parabo
 * `MeasureTheory.peresSousiContent`, `MeasureTheory.peresSousiDim`,
   `MeasureTheory.parabolicHausdorffDim_eq_div_peresSousiDim`: Peres--Sousi $H$-parabolic
   content scaling for $0 < H \le 1$ and `[NeZero d]`.
+
+## References
+
+* Peter Kern, Leonard Pleschberger, *Parabolic Fractal Geometry of Stable L\'evy Processes with
+  Drift*, arXiv:2312.13800 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -551,7 +556,8 @@ theorem isMetric_parabolicHausdorffOuterMeasure (d : ℕ) (α β : ℝ) :
   have : Nonempty {δ : ℝ // 0 < δ} := ⟨⟨1, zero_lt_one⟩⟩
   simp only [parabolicHausdorffOuterMeasure_apply, parabolicHausdorffMeasure_def]
   rw [iSup_subtype', ENNReal.iSup_add]; refine iSup_le fun δ₁ ↦ ?_
-  rw [iSup_subtype', ENNReal.add_iSup]; exact iSup_le fun δ₂ ↦ hpair δ₁.1 δ₁.2 δ₂.1 δ₂.2
+  rw [iSup_subtype',
+    ENNReal.add_iSup]; exact iSup_le fun δ₂ ↦ hpair δ₁.val δ₁.property δ₂.val δ₂.property
 
 /-- Every Borel subset is Carathéodory measurable for `parabolicHausdorffOuterMeasure`. -/
 theorem borel_le_caratheodory_parabolicHausdorffOuterMeasure (d : ℕ) (α β : ℝ) :
@@ -1050,10 +1056,11 @@ theorem parabolicHausdorffDim_eq_div_peresSousiDim {d : ℕ} [NeZero d] {H : ℝ
   · let β : ℝ≥0 := γ / h
     have hmul : H * (β : ℝ) = (γ : ℝ) := by rw [← hh, ← NNReal.coe_mul, mul_div_cancel₀ γ hh0]
     have h1 : parabolicHausdorffContent d (1 / H) (β : ℝ) A = 0 :=
-      (parabolicHausdorffContent_eq_zero_iff_peresSousiContent_eq_zero hH0 hH1 β.2 A).2
+      (parabolicHausdorffContent_eq_zero_iff_peresSousiContent_eq_zero hH0 hH1 β.val_nonneg A).2
         (by simpa [hmul] using hγ)
     have h0 : parabolicHausdorffMeasure d (1 / H) (β : ℝ) A = 0 :=
-      (parabolicHausdorffMeasure_eq_zero_iff_content_eq_zero (d := d) (α := 1 / H) β.2 A).2 h1
+      (parabolicHausdorffMeasure_eq_zero_iff_content_eq_zero (d := d) (α :=
+        1 / H) β.val_nonneg A).2 h1
     refine (parabolicHausdorffDim_le_of_measure_eq_zero h0).trans_eq ?_
     rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_coe_nnreal,
       ← ENNReal.ofReal_mul (one_div_nonneg.2 hH0.le)]
@@ -1061,9 +1068,9 @@ theorem parabolicHausdorffDim_eq_div_peresSousiDim {d : ℕ} [NeZero d] {H : ℝ
   · let γ : ℝ≥0 := h * β
     have hγ0 : peresSousiContent d H (γ : ℝ) A = 0 := by
       simpa [γ, NNReal.coe_mul, hh] using
-        (parabolicHausdorffContent_eq_zero_iff_peresSousiContent_eq_zero hH0 hH1 β.2 A).1
+        (parabolicHausdorffContent_eq_zero_iff_peresSousiContent_eq_zero hH0 hH1 β.val_nonneg A).1
           ((parabolicHausdorffMeasure_eq_zero_iff_content_eq_zero (d := d) (α := 1 / H)
-            β.2 A).1 hβ)
+            β.val_nonneg A).1 hβ)
     have hle : (⨅ γ : ℝ≥0, ⨅ (_ : peresSousiContent d H (γ : ℝ) A = 0),
         ENNReal.ofReal (1 / H) * (γ : ℝ≥0∞)) ≤ ENNReal.ofReal (1 / H) * (γ : ℝ≥0∞) :=
       iInf_le_of_le γ <| iInf_le_of_le hγ0 le_rfl

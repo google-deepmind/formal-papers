@@ -50,6 +50,11 @@ phase regimes:
   `ProbabilityTheory.integral_randomizedLevelCost_geometricLevelPMF_le`,
   `ProbabilityTheory.integrable_randomizedLevelCost_rpow_geometricLevelPMF`,
   `ProbabilityTheory.exists_measureReal_gt_randomizedLevelCost_le`
+
+## References
+
+* Hamza Ruzayqat, Neil K. Chada, Ajay Jasra, *Unbiased Estimation Using Underdamped Langevin
+  Dynamics*, arXiv:2206.07202 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

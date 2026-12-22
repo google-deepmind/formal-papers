@@ -35,6 +35,11 @@ demonstrate non-vacuity and sharpness of ultranormality.
   `UltranormalSpace.exists_pairwiseDisjoint_isClopen_cover_cantor`,
   `UltranormalSpace.not_exists_pairwiseDisjoint_isClopen_refinement_real`: positive and negative
   witnesses.
+
+## References
+
+* Yoshito Ishiki, *Strongly rigid metrics in spaces of metrics*, arXiv:2210.02170 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,11 +81,11 @@ theorem exists_precise_pairwiseDisjoint_isClopen_refinement [ParacompactSpace X]
   refine ⟨D, ?_, ?_, ?_, ?_⟩
   · intro i
     have hlt_closed : IsClosed (⋃ (j : ι) (_ : j < i), C j) := by
-      have heq : (⋃ (j : ι) (_ : j < i), C j) = ⋃ (j : {j : ι // j < i}), C j.1 := by
+      have heq : (⋃ (j : ι) (_ : j < i), C j) = ⋃ (j : {j : ι // j < i}), C j.val := by
         ext x
         simp
       rw [heq]
-      exact (hClf.comp_injective Subtype.val_injective).isClosed_iUnion fun j ↦ (hCc j.1).isClosed
+      exact (hClf.comp_injective Subtype.val_injective).isClosed_iUnion fun j ↦ (hCc j.val).isClosed
     have hlt_open : IsOpen (⋃ (j : ι) (_ : j < i), C j) :=
       isOpen_iUnion fun j ↦ isOpen_iUnion fun _ ↦ (hCc j).isOpen
     exact (hCc i).diff ⟨hlt_closed, hlt_open⟩
@@ -120,31 +125,31 @@ theorem exists_pairwiseDisjoint_isClopen_refinement [ParacompactSpace X] {ι : T
   let J : Type u := {S : Set X // ∃ i : ι, S = D i ∧ S.Nonempty}
   let O : J → Set X := Subtype.val
   have hemb : Nonempty (J ↪ X) := by
-    let f : J → X := fun j ↦ j.2.choose_spec.2.some
+    let f : J → X := fun j ↦ j.property.choose_spec.2.some
     have hf_inj : Injective f := by
       intro j₁ j₂ heq
       by_contra hne
-      have hSne : j₁.1 ≠ j₂.1 := fun h ↦ hne (Subtype.ext h)
-      obtain ⟨i₁, hi₁, hne₁⟩ := j₁.2
-      obtain ⟨i₂, hi₂, hne₂⟩ := j₂.2
+      have hSne : j₁.val ≠ j₂.val := fun h ↦ hne (Subtype.ext h)
+      obtain ⟨i₁, hi₁, hne₁⟩ := j₁.property
+      obtain ⟨i₂, hi₂, hne₂⟩ := j₂.property
       have hine : i₁ ≠ i₂ := fun h ↦ hSne (hi₁.trans (h ▸ hi₂.symm))
-      have hdisj : Disjoint j₁.1 j₂.1 := hi₁ ▸ hi₂ ▸ hDdisj hine
-      have hm₁ : f j₁ ∈ j₁.1 := j₁.2.choose_spec.2.some_mem
-      have hm₂ : f j₁ ∈ j₂.1 := heq ▸ j₂.2.choose_spec.2.some_mem
+      have hdisj : Disjoint j₁.val j₂.val := hi₁ ▸ hi₂ ▸ hDdisj hine
+      have hm₁ : f j₁ ∈ j₁.val := j₁.property.choose_spec.2.some_mem
+      have hm₂ : f j₁ ∈ j₂.val := heq ▸ j₂.property.choose_spec.2.some_mem
       exact Set.disjoint_left.mp hdisj hm₁ hm₂
     exact ⟨⟨f, hf_inj⟩⟩
   refine ⟨J, O, hemb, ?_, ?_, ?_, ?_, ?_⟩
   · intro j
-    obtain ⟨i, hi, _⟩ := j.2
+    obtain ⟨i, hi, _⟩ := j.property
     dsimp [O]
     rw [hi]
     exact hDc i
   · intro j
-    exact j.2.choose_spec.2
+    exact j.property.choose_spec.2
   · intro j₁ j₂ hne
-    have hSne : j₁.1 ≠ j₂.1 := fun h ↦ hne (Subtype.ext h)
-    obtain ⟨i₁, hi₁, _⟩ := j₁.2
-    obtain ⟨i₂, hi₂, _⟩ := j₂.2
+    have hSne : j₁.val ≠ j₂.val := fun h ↦ hne (Subtype.ext h)
+    obtain ⟨i₁, hi₁, _⟩ := j₁.property
+    obtain ⟨i₂, hi₂, _⟩ := j₂.property
     have hine : i₁ ≠ i₂ := fun h ↦ hSne (hi₁.trans (h ▸ hi₂.symm))
     dsimp [O, Function.onFun]
     rw [hi₁, hi₂]
@@ -153,7 +158,7 @@ theorem exists_pairwiseDisjoint_isClopen_refinement [ParacompactSpace X] {ι : T
     obtain ⟨i, hxi⟩ := mem_iUnion.mp (hDcov ▸ mem_univ x)
     exact mem_iUnion.mpr ⟨⟨D i, i, rfl, ⟨x, hxi⟩⟩, hxi⟩
   · intro j
-    obtain ⟨i, hi, _⟩ := j.2
+    obtain ⟨i, hi, _⟩ := j.property
     refine ⟨i, ?_⟩
     dsimp [O]
     rw [hi]
@@ -286,6 +291,8 @@ theorem exists_pairwiseDisjoint_isClopen_cover_cantor {ε : ℝ} (hε : 0 < ε) 
         @Metric.diam (ℕ → Bool)
           (PiNat.invFirstDiffMetricSpace Bool).toPseudoMetricSpace (O j) ≤ ε) :=
   let _ : UltranormalSpace (ℕ → Bool) := ultranormalSpace_of_lindelofSpace_zeroDimensionalSpace
+  let _ : MetrizableSpace (ℕ → Bool) :=
+    @EMetricSpace.metrizableSpace (ℕ → Bool) (PiNat.invFirstDiffMetricSpace Bool).toEMetricSpace
   exists_pairwiseDisjoint_isClopen_cover_of_metric (PiNat.invFirstDiffMetricSpace Bool) rfl hε
 
 /-- Negative sharpness witness: on paracompact metrizable `ℝ` (which is not ultranormal), the

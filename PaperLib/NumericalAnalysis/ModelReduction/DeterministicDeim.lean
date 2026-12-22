@@ -36,6 +36,12 @@ Deterministic smallest-index tie-breaking 1D and rank-one 2D Discrete Empirical 
   `Matrix.deimFirstIndicesPrefix_injective_and_isUnit`, `Matrix.deimFirstIndices_injective`,
   `Matrix.isUnit_transpose_deimSelectionMatrix_mul_deimFirstIndices`,
   `Matrix.deimFirstIndices_one_eq_id`.
+
+## References
+
+* Brij Nandan Tripathi, Hanumant Singh Shekhawat, Seip Weiland, *Tensor-based empirical
+  interpolation method and its application in model reduction*, arXiv:2410.21770 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -147,7 +153,7 @@ theorem deimFirstArgmaxMat_vecMulVec {n₁ n₂ : ℕ} [NeZero n₁] [NeZero n�
         lt_of_le_of_lt (mul_le_mul_of_nonneg_right ha₁ (abs_nonneg _))
           (mul_lt_mul_of_pos_left hlt ha₀)
       exact hprod.not_ge hmax
-    change (finProdFinEquiv (i₀, j₀)).1 ≤ (finProdFinEquiv (i₁, j₁)).1
+    change (finProdFinEquiv (i₀, j₀)).val ≤ (finProdFinEquiv (i₁, j₁)).val
     simp only [finProdFinEquiv, Equiv.coe_fn_mk]
     exact Nat.add_le_add hj (Nat.mul_le_mul_left n₂ hi)
 

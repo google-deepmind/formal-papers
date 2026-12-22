@@ -56,6 +56,11 @@ Thompson's groups $F \le T \le V$ on Cantor space:
   `ThompsonGroupV.cyclicBreakCount_mul_right_of_mem_thompsonT`, `ThompsonGroupV.thompsonF`,
   `ThompsonGroupV.thompsonF_le_thompsonT`, `ThompsonGroupV.mem_thompsonF_iff_strictMono_toLex`,
   `ThompsonGroupV.thompsonF_lt_thompsonT`, `ThompsonGroupV.thompsonT_lt_top`.
+
+## References
+
+* James Belk, Collin Bleak, Martyn Quick, Rachel Skipper, *The Maximality of $T$ in Thompson's
+  group $V$*, arXiv:2409.12621 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,17 +205,17 @@ private lemma eq_of_fin_equiv {m n : ℕ} (σ : Fin m ≃ Fin n) : m = n := by
 /-- A bijection `σ : Fin m ≃ Fin n` is a cyclic shift if there exists `k : ℕ` such that
 `(σ i : ℕ) = (i.1 + k) % n` for all `i : Fin m`. -/
 def IsCyclicEquiv {m n : ℕ} (σ : Fin m ≃ Fin n) : Prop :=
-  ∃ k : ℕ, ∀ i : Fin m, (σ i : ℕ) = (i.1 + k) % n
+  ∃ k : ℕ, ∀ i : Fin m, (σ i : ℕ) = (i.val + k) % n
 
 /-- Definitional expansion of `ThompsonGroupV.IsCyclicEquiv`. -/
 theorem isCyclicEquiv_def {m n : ℕ} (σ : Fin m ≃ Fin n) :
-    IsCyclicEquiv σ = ∃ k : ℕ, ∀ i : Fin m, (σ i : ℕ) = (i.1 + k) % n := by rfl
+    IsCyclicEquiv σ = ∃ k : ℕ, ∀ i : Fin m, (σ i : ℕ) = (i.val + k) % n := by rfl
 
 @[grind =] theorem isCyclicEquiv_iff {m n : ℕ} {σ : Fin m ≃ Fin n} :
-    IsCyclicEquiv σ ↔ ∃ k : ℕ, ∀ i : Fin m, (σ i : ℕ) = (i.1 + k) % n := by rfl
+    IsCyclicEquiv σ ↔ ∃ k : ℕ, ∀ i : Fin m, (σ i : ℕ) = (i.val + k) % n := by rfl
 
 @[simp] theorem isCyclicEquiv_refl (n : ℕ) : IsCyclicEquiv (Equiv.refl (Fin n)) :=
-  ⟨0, fun i ↦ by simp [Nat.mod_eq_of_lt i.2]⟩
+  ⟨0, fun i ↦ by simp [Nat.mod_eq_of_lt i.isLt]⟩
 
 /-- The inverse of a cyclic-shift equivalence is a cyclic-shift equivalence. -/
 theorem IsCyclicEquiv.symm {m n : ℕ} {σ : Fin m ≃ Fin n} (h : IsCyclicEquiv σ) :
@@ -220,15 +225,15 @@ theorem IsCyclicEquiv.symm {m n : ℕ} {σ : Fin m ≃ Fin n} (h : IsCyclicEquiv
   · exact ⟨0, fun i ↦ i.elim0⟩
   · obtain ⟨k, hk⟩ := h
     refine ⟨m - k % m, fun j ↦ ?_⟩
-    have hj : j.1 = ((σ.symm j).1 + k) % m := by
+    have hj : j.val = ((σ.symm j).val + k) % m := by
       simpa using congrArg Fin.val (σ.apply_symm_apply j).symm |>.trans (hk (σ.symm j))
     have hk_lt : k % m < m := Nat.mod_lt k hm
     calc (σ.symm j : ℕ)
-        = ((σ.symm j).1 + m + m * (k / m)) % m := by
-            rw [Nat.add_mul_mod_self_left, Nat.add_mod_right, Nat.mod_eq_of_lt (σ.symm j).2]
-      _ = ((σ.symm j).1 + k + (m - k % m)) % m :=
+        = ((σ.symm j).val + m + m * (k / m)) % m := by
+            rw [Nat.add_mul_mod_self_left, Nat.add_mod_right, Nat.mod_eq_of_lt (σ.symm j).isLt]
+      _ = ((σ.symm j).val + k + (m - k % m)) % m :=
             congrArg (· % m) (by have := Nat.div_add_mod k m; omega)
-      _ = (j.1 + (m - k % m)) % m := by rw [hj, Nat.mod_add_mod]
+      _ = (j.val + (m - k % m)) % m := by rw [hj, Nat.mod_add_mod]
 
 @[simp] theorem isCyclicEquiv_symm_iff {m n : ℕ} {σ : Fin m ≃ Fin n} :
     IsCyclicEquiv σ.symm ↔ IsCyclicEquiv σ := ⟨fun h ↦ h.symm, IsCyclicEquiv.symm⟩
@@ -242,14 +247,14 @@ theorem IsCyclicEquiv.trans {l m n : ℕ} {σ : Fin l ≃ Fin m} {τ : Fin m ≃
 
 /-- A bijection `σ : Fin m ≃ Fin n` is the order-preserving identity bijection if
 `(σ i : ℕ) = i.1` for every `i : Fin m`. -/
-def IsOrderEquiv {m n : ℕ} (σ : Fin m ≃ Fin n) : Prop := ∀ i : Fin m, (σ i : ℕ) = i.1
+def IsOrderEquiv {m n : ℕ} (σ : Fin m ≃ Fin n) : Prop := ∀ i : Fin m, (σ i : ℕ) = i.val
 
 /-- Definitional expansion of `ThompsonGroupV.IsOrderEquiv`. -/
 theorem isOrderEquiv_def {m n : ℕ} (σ : Fin m ≃ Fin n) :
-    IsOrderEquiv σ = ∀ i : Fin m, (σ i : ℕ) = i.1 := by rfl
+    IsOrderEquiv σ = ∀ i : Fin m, (σ i : ℕ) = i.val := by rfl
 
 @[grind =] theorem isOrderEquiv_iff {m n : ℕ} {σ : Fin m ≃ Fin n} :
-    IsOrderEquiv σ ↔ ∀ i : Fin m, (σ i : ℕ) = i.1 := by rfl
+    IsOrderEquiv σ ↔ ∀ i : Fin m, (σ i : ℕ) = i.val := by rfl
 
 @[simp] theorem isOrderEquiv_refl (n : ℕ) : IsOrderEquiv (Equiv.refl (Fin n)) := fun _ ↦ rfl
 
@@ -268,7 +273,7 @@ theorem IsOrderEquiv.trans {l m n : ℕ} {σ : Fin l ≃ Fin m} {τ : Fin m ≃ 
 /-- Every order-preserving leaf bijection is a cyclic shift (with shift `0`). -/
 theorem IsOrderEquiv.isCyclicEquiv {m n : ℕ} {σ : Fin m ≃ Fin n} (h : IsOrderEquiv σ) :
     IsCyclicEquiv σ := by
-  obtain rfl := eq_of_fin_equiv σ; exact ⟨0, fun i ↦ by simp [h i, Nat.mod_eq_of_lt i.2]⟩
+  obtain rfl := eq_of_fin_equiv σ; exact ⟨0, fun i ↦ by simp [h i, Nat.mod_eq_of_lt i.isLt]⟩
 
 /-- On `Fin n ≃ Fin n`, `IsOrderEquiv σ` holds iff `σ = Equiv.refl (Fin n)`. -/
 theorem isOrderEquiv_iff_eq_refl {n : ℕ} {σ : Fin n ≃ Fin n} :
@@ -291,20 +296,20 @@ theorem isOrderEquiv_iff_strictMono {m n : ℕ} {σ : Fin m ≃ Fin n} :
     rcases eq_or_lt_of_le (le_of_not_gt hge) with heq | hlt
     · exact hab.ne (σ.symm.injective heq).symm
     · exact lt_asymm hab (by simpa using hmono hlt)
-  exact fun i ↦ le_antisymm (by simpa using le_val_of_strictMono hsymm (σ i).1 (σ i).2)
-    (le_val_of_strictMono hmono i.1 i.2)
+  exact fun i ↦ le_antisymm (by simpa using le_val_of_strictMono hsymm (σ i).val (σ i).isLt)
+    (le_val_of_strictMono hmono i.val i.isLt)
 
 /-- The cyclic adjacency break count of a bijection `σ : Fin m ≃ Fin n`: the number of indices
 `i : Fin m` at which `σ ((i + 1) mod m)` differs from `(σ i + 1) mod n`. -/
 def cyclicBreakCountEquiv {m n : ℕ} (σ : Fin m ≃ Fin n) : ℕ :=
-  #{i : Fin m | (σ ⟨(i.1 + 1) % m, Nat.mod_lt _ i.pos⟩ : ℕ) ≠ ((σ i : ℕ) + 1) % n}
+  #{i : Fin m | (σ ⟨(i.val + 1) % m, Nat.mod_lt _ i.pos⟩ : ℕ) ≠ ((σ i : ℕ) + 1) % n}
 
 /-- Definitional expansion of `ThompsonGroupV.cyclicBreakCountEquiv`. -/
 theorem cyclicBreakCountEquiv_def {m n : ℕ} (σ : Fin m ≃ Fin n) :
     cyclicBreakCountEquiv σ =
-      #{i : Fin m | (σ ⟨(i.1 + 1) % m, Nat.mod_lt _ i.pos⟩ : ℕ) ≠ ((σ i : ℕ) + 1) % n} := by rfl
+      #{i : Fin m | (σ ⟨(i.val + 1) % m, Nat.mod_lt _ i.pos⟩ : ℕ) ≠ ((σ i : ℕ) + 1) % n} := by rfl
 
-private def finSucc {m : ℕ} (i : Fin m) : Fin m := ⟨(i.1 + 1) % m, Nat.mod_lt _ i.pos⟩
+private def finSucc {m : ℕ} (i : Fin m) : Fin m := ⟨(i.val + 1) % m, Nat.mod_lt _ i.pos⟩
 
 private lemma cyclicBreakCountEquiv_eq_card_finSucc {m n : ℕ} (σ : Fin m ≃ Fin n) :
     cyclicBreakCountEquiv σ = #{i : Fin m | σ (finSucc i) ≠ finSucc (σ i)} := by
@@ -313,8 +318,8 @@ private lemma cyclicBreakCountEquiv_eq_card_finSucc {m n : ℕ} (σ : Fin m ≃ 
 private lemma finSucc_comm_of_isCyclicEquiv {m n : ℕ} {σ : Fin m ≃ Fin n}
     (hσ : IsCyclicEquiv σ) (i : Fin m) : σ (finSucc i) = finSucc (σ i) := by
   obtain rfl := eq_of_fin_equiv σ; obtain ⟨k, hk⟩ := hσ; apply Fin.ext
-  change (σ ⟨(i.1 + 1) % m, Nat.mod_lt _ i.pos⟩ : ℕ) = ((σ i : ℕ) + 1) % m
-  rw [hk, hk, Nat.mod_add_mod, Nat.add_mod ((i.1 + k) % m), Nat.mod_mod, ← Nat.add_mod,
+  change (σ ⟨(i.val + 1) % m, Nat.mod_lt _ i.pos⟩ : ℕ) = ((σ i : ℕ) + 1) % m
+  rw [hk, hk, Nat.mod_add_mod, Nat.add_mod ((i.val + k) % m), Nat.mod_mod, ← Nat.add_mod,
     Nat.add_right_comm]
 
 @[simp] theorem cyclicBreakCountEquiv_refl (n : ℕ) :
@@ -330,7 +335,7 @@ private lemma val_add_step_of_no_break {m : ℕ} (τ : Fin m ≃ Fin m) (a : ℕ
       (∀ j (hj : j + 1 < m), a ≤ j → j < a + s →
         τ (finSucc ⟨j, by omega⟩) = finSucc (τ ⟨j, by omega⟩)) →
       (τ ⟨a + s, hs⟩ : ℕ) = ((τ ⟨a, ha⟩ : ℕ) + s) % m
-  | 0, _, _ => by simp [Nat.mod_eq_of_lt (τ ⟨a, ha⟩).2]
+  | 0, _, _ => by simp [Nat.mod_eq_of_lt (τ ⟨a, ha⟩).isLt]
   | s + 1, hs, hno => by
     have hstep := congrArg Fin.val (hno (a + s) (by omega) (by omega) (by omega))
     have hsucc : finSucc (⟨a + s, by omega⟩ : Fin m) = ⟨a + (s + 1), hs⟩ :=
@@ -385,20 +390,20 @@ theorem cyclicBreakCountEquiv_trans_of_isCyclicEquiv_left {l m n : ℕ}
   rw [cyclicBreakCountEquiv_trans_of_isCyclicEquiv_right τ.symm hσ.symm, cyclicBreakCountEquiv_symm]
 
 private def rotEquiv {n : ℕ} (hn : 0 < n) (k : ℕ) : Fin n ≃ Fin n where
-  toFun i := ⟨(i.1 + k) % n, Nat.mod_lt _ hn⟩
-  invFun j := ⟨(j.1 + (n - k % n)) % n, Nat.mod_lt _ hn⟩
+  toFun i := ⟨(i.val + k) % n, Nat.mod_lt _ hn⟩
+  invFun j := ⟨(j.val + (n - k % n)) % n, Nat.mod_lt _ hn⟩
   left_inv i := by
     apply Fin.ext; dsimp only
     have hsum : k + (n - k % n) = n + n * (k / n) := by
       have := Nat.div_add_mod k n; have := Nat.mod_lt k hn; omega
     rw [Nat.mod_add_mod, Nat.add_assoc, hsum, ← Nat.add_assoc, Nat.add_mul_mod_self_left,
-      Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+      Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
   right_inv j := by
     apply Fin.ext; dsimp only
     have hsum : n - k % n + k = n + n * (k / n) := by
       have := Nat.div_add_mod k n; have := Nat.mod_lt k hn; omega
     rw [Nat.mod_add_mod, Nat.add_assoc, hsum, ← Nat.add_assoc, Nat.add_mul_mod_self_left,
-      Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
+      Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
 
 private lemma isCyclicEquiv_rotEquiv {n : ℕ} (hn : 0 < n) (k : ℕ) :
     IsCyclicEquiv (rotEquiv hn k) := ⟨k, fun _ ↦ rfl⟩
@@ -411,21 +416,21 @@ private lemma exists_normalized_break_last {n : ℕ} (hn : 0 < n) (σ : Fin n �
         finSucc (τ ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩) := by
   rw [cyclicBreakCountEquiv_eq_card_finSucc, Finset.card_pos] at hpos
   obtain ⟨u, hu⟩ := hpos; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
-  let σ₁ := (rotEquiv hn (u.1 + 1)).trans σ
-  let k₀ := (σ₁ ⟨0, hn⟩).1
+  let σ₁ := (rotEquiv hn (u.val + 1)).trans σ
+  let k₀ := (σ₁ ⟨0, hn⟩).val
   let τ := σ₁.trans (rotEquiv hn k₀).symm
-  have hcyc₁ := isCyclicEquiv_rotEquiv hn (u.1 + 1)
+  have hcyc₁ := isCyclicEquiv_rotEquiv hn (u.val + 1)
   have hcyc₂ := (isCyclicEquiv_rotEquiv hn k₀).symm
   refine ⟨τ, ?_, ?_, ?_⟩
   · rw [cyclicBreakCountEquiv_trans_of_isCyclicEquiv_right σ₁ hcyc₂,
       cyclicBreakCountEquiv_trans_of_isCyclicEquiv_left hcyc₁ σ]
   · simp only [τ, Equiv.trans_apply]
     have hrot0 : rotEquiv hn k₀ ⟨0, hn⟩ = σ₁ ⟨0, hn⟩ :=
-      Fin.ext (by simp [rotEquiv, k₀, Nat.mod_eq_of_lt (σ₁ ⟨0, hn⟩).2])
+      Fin.ext (by simp [rotEquiv, k₀, Nat.mod_eq_of_lt (σ₁ ⟨0, hn⟩).isLt])
     rw [← hrot0]; exact (rotEquiv hn k₀).symm_apply_apply ⟨0, hn⟩
-  · have hrot_last : rotEquiv hn (u.1 + 1) ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ = u := by
+  · have hrot_last : rotEquiv hn (u.val + 1) ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ = u := by
       apply Fin.ext; dsimp [rotEquiv]
-      rw [show n - 1 + (u.1 + 1) = u.1 + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt u.2]
+      rw [show n - 1 + (u.val + 1) = u.val + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt u.isLt]
     intro hτ_eq
     have hσ₁_eq : σ₁ (finSucc ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩) =
         finSucc (σ₁ ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩) := (rotEquiv hn k₀).symm.injective
@@ -474,11 +479,11 @@ theorem cyclicBreakCountEquiv_ne_two {m n : ℕ} (σ : Fin m ≃ Fin n) :
     obtain ⟨u, hw⟩ := Finset.card_eq_one.mp
       (by rw [Finset.card_erase_of_mem hlast_mem, hB_card] : (B.erase last).card = 1)
     have hu_erase : u ∈ B.erase last := hw ▸ Finset.mem_singleton_self u
-    have hu_lt : u.1 < m - 1 := by
-      rcases lt_or_ge u.1 (m - 1) with h | h
+    have hu_lt : u.val < m - 1 := by
+      rcases lt_or_ge u.val (m - 1) with h | h
       · exact h
       · exact False.elim ((Finset.mem_erase.mp hu_erase).1 (Fin.ext (by dsimp [last]; omega)))
-    have hno : ∀ j (hj : j + 1 < m), j ≠ u.1 →
+    have hno : ∀ j (hj : j + 1 < m), j ≠ u.val →
         τ (finSucc ⟨j, by omega⟩) = finSucc (τ ⟨j, by omega⟩) := by
       intro j hj hju; by_contra hbr
       have hne_last : (⟨j, by omega⟩ : Fin m) ≠ last := fun h ↦ by
@@ -486,32 +491,32 @@ theorem cyclicBreakCountEquiv_ne_two {m n : ℕ} (σ : Fin m ≃ Fin n) :
       have hmem : (⟨j, by omega⟩ : Fin m) ∈ ({u} : Finset (Fin m)) :=
         hw ▸ Finset.mem_erase.mpr ⟨hne_last, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbr⟩⟩
       exact hju (congrArg Fin.val (Finset.mem_singleton.mp hmem))
-    have hr_lt : u.1 + 1 < m := by omega
-    have hlow : ∀ j (hj : j < u.1 + 1), (τ ⟨j, by omega⟩ : ℕ) = j := fun j hj ↦ by
+    have hr_lt : u.val + 1 < m := by omega
+    have hlow : ∀ j (hj : j < u.val + 1), (τ ⟨j, by omega⟩ : ℕ) = j := fun j hj ↦ by
       have := val_add_step_of_no_break τ 0 hm j (by omega) fun q hq _ _ ↦ hno q hq (by omega)
       simpa [congrArg Fin.val hτ0, Nat.mod_eq_of_lt (show j < m by omega)] using this
-    have hhigh_mod : ∀ s (hs : u.1 + 1 + s < m),
-        (τ ⟨u.1 + 1 + s, hs⟩ : ℕ) = ((τ ⟨u.1 + 1, hr_lt⟩ : ℕ) + s) % m := fun s hs ↦
-      val_add_step_of_no_break τ (u.1 + 1) hr_lt s hs fun q hq _ _ ↦ hno q hq (by omega)
-    have hr_val : (τ ⟨u.1 + 1, hr_lt⟩ : ℕ) = u.1 + 1 := by
-      rcases lt_trichotomy (τ ⟨u.1 + 1, hr_lt⟩ : ℕ) (u.1 + 1) with hlt | heq | hgt
-      · have heq : τ ⟨u.1 + 1, hr_lt⟩ = τ ⟨(τ ⟨u.1 + 1, hr_lt⟩).1, by omega⟩ :=
+    have hhigh_mod : ∀ s (hs : u.val + 1 + s < m),
+        (τ ⟨u.val + 1 + s, hs⟩ : ℕ) = ((τ ⟨u.val + 1, hr_lt⟩ : ℕ) + s) % m := fun s hs ↦
+      val_add_step_of_no_break τ (u.val + 1) hr_lt s hs fun q hq _ _ ↦ hno q hq (by omega)
+    have hr_val : (τ ⟨u.val + 1, hr_lt⟩ : ℕ) = u.val + 1 := by
+      rcases lt_trichotomy (τ ⟨u.val + 1, hr_lt⟩ : ℕ) (u.val + 1) with hlt | heq | hgt
+      · have heq : τ ⟨u.val + 1, hr_lt⟩ = τ ⟨(τ ⟨u.val + 1, hr_lt⟩).val, by omega⟩ :=
           Fin.ext (hlow _ hlt).symm
         have := congrArg Fin.val (τ.injective heq); dsimp at this; omega
       · exact heq
-      · let s := m - (τ ⟨u.1 + 1, hr_lt⟩ : ℕ)
-        have hlt_m := (τ ⟨u.1 + 1, hr_lt⟩).2
-        have hs_lt : u.1 + 1 + s < m := by omega
-        have hzero_s : τ ⟨u.1 + 1 + s, hs_lt⟩ = τ ⟨0, hm⟩ := by
+      · let s := m - (τ ⟨u.val + 1, hr_lt⟩ : ℕ)
+        have hlt_m := (τ ⟨u.val + 1, hr_lt⟩).isLt
+        have hs_lt : u.val + 1 + s < m := by omega
+        have hzero_s : τ ⟨u.val + 1 + s, hs_lt⟩ = τ ⟨0, hm⟩ := by
           rw [hτ0]; apply Fin.ext
-          rw [hhigh_mod s hs_lt, show (τ ⟨u.1 + 1, hr_lt⟩ : ℕ) + s = m by omega, Nat.mod_self]
+          rw [hhigh_mod s hs_lt, show (τ ⟨u.val + 1, hr_lt⟩ : ℕ) + s = m by omega, Nat.mod_self]
         have := congrArg Fin.val (τ.injective hzero_s); dsimp at this; omega
     have hord : IsOrderEquiv τ := fun ⟨j, hj⟩ ↦ by
-      rcases lt_or_ge j (u.1 + 1) with hjr | hjr
+      rcases lt_or_ge j (u.val + 1) with hjr | hjr
       · exact hlow j hjr
-      · have hfin : (⟨j, hj⟩ : Fin m) = ⟨u.1 + 1 + (j - (u.1 + 1)), by omega⟩ :=
+      · have hfin : (⟨j, hj⟩ : Fin m) = ⟨u.val + 1 + (j - (u.val + 1)), by omega⟩ :=
           Fin.ext (by dsimp; omega)
-        rw [hfin, hhigh_mod (j - (u.1 + 1)) (by omega), hr_val]
+        rw [hfin, hhigh_mod (j - (u.val + 1)) (by omega), hr_val]
         dsimp only; rw [Nat.mod_eq_of_lt (by omega)]
     have hzero := (cyclicBreakCountEquiv_eq_zero_iff hm τ).mpr hord.isCyclicEquiv
     have hcard0 : B.card = 0 := by rwa [← cyclicBreakCountEquiv_eq_card_finSucc]
@@ -528,21 +533,22 @@ theorem not_isCyclicEquiv_iff_three_le_cyclicBreakCountEquiv {m n : ℕ} (hm : 0
 
 private def splitPhi {t : BinaryTree Unit} (m k : Fin t.numLeaves) :
     Fin (t.splitLeaf m).numLeaves :=
-  ⟨if k.1 < m.1 then k.1 else k.1 + 1, by
-    rw [t.numLeaves_splitLeaf]; have := k.2; split_ifs <;> omega⟩
+  ⟨if k.val < m.val then k.val else k.val + 1, by
+    rw [t.numLeaves_splitLeaf]; have := k.isLt; split_ifs <;> omega⟩
 
 private def splitEta {t : BinaryTree Unit} (m k : Fin t.numLeaves) :
     Fin (t.splitLeaf m).numLeaves :=
-  ⟨if k.1 ≤ m.1 then k.1 else k.1 + 1, by
-    rw [t.numLeaves_splitLeaf]; have := k.2; split_ifs <;> omega⟩
+  ⟨if k.val ≤ m.val then k.val else k.val + 1, by
+    rw [t.numLeaves_splitLeaf]; have := k.isLt; split_ifs <;> omega⟩
 
 private def splitLeafSumEquiv (t : BinaryTree Unit) (i : Fin t.numLeaves) :
     Fin (t.splitLeaf i).numLeaves ≃ {k : Fin t.numLeaves // k ≠ i} ⊕ Bool where
   toFun p :=
-    if h₁ : p.1 < i.1 then .inl ⟨⟨p.1, lt_trans h₁ i.2⟩, fun heq ↦ h₁.ne (congrArg Fin.val heq)⟩
-    else if _ : p.1 = i.1 then .inr false
-    else if _ : p.1 = i.1 + 1 then .inr true
-    else .inl ⟨⟨p.1 - 1, by have := p.2.trans_eq (t.numLeaves_splitLeaf i); omega⟩,
+    if h₁ : p.val < i.val then
+      .inl ⟨⟨p.val, lt_trans h₁ i.isLt⟩, fun heq ↦ h₁.ne (congrArg Fin.val heq)⟩
+    else if _ : p.val = i.val then .inr false
+    else if _ : p.val = i.val + 1 then .inr true
+    else .inl ⟨⟨p.val - 1, by have := p.isLt.trans_eq (t.numLeaves_splitLeaf i); omega⟩,
       fun heq ↦ by have := congrArg Fin.val heq; dsimp at this; omega⟩
   invFun
     | .inl ⟨k, _⟩ => splitPhi i k
@@ -550,33 +556,36 @@ private def splitLeafSumEquiv (t : BinaryTree Unit) (i : Fin t.numLeaves) :
     | .inr true => splitPhi i i
   left_inv p := by
     apply Fin.ext; dsimp [splitPhi, splitEta]
-    by_cases h₁ : p.1 < i.1 <;> [simp [h₁]; by_cases h₂ : p.1 = i.1]
+    by_cases h₁ : p.val < i.val <;> [simp [h₁]; by_cases h₂ : p.val = i.val]
     · simp [h₂]
-    · by_cases h₃ : p.1 = i.1 + 1
+    · by_cases h₃ : p.val = i.val + 1
       · simp [h₃]
-      · simp [h₁, h₂, h₃, show ¬ p.1 - 1 < i.1 by omega]; omega
+      · simp [h₁, h₂, h₃, show ¬ p.val - 1 < i.val by omega]; omega
   right_inv
     | .inl ⟨k, hk⟩ => by
-      have hkne : k.1 ≠ i.1 := Fin.val_ne_iff.mpr hk
-      by_cases hlt : k.1 < i.1
+      have hkne : k.val ≠ i.val := Fin.val_ne_iff.mpr hk
+      by_cases hlt : k.val < i.val
       · simp [splitPhi, hlt]
-      · simp [splitPhi, hlt, show ¬ k.1 + 1 < i.1 by omega, show k.1 + 1 ≠ i.1 by omega, hkne]
+      · simp [splitPhi, hlt, show ¬ k.val + 1 < i.val by omega,
+          show k.val + 1 ≠ i.val by omega, hkne]
     | .inr false => by simp [splitEta]
-    | .inr true => by simp [splitPhi, show ¬ i.1 + 1 < i.1 by omega]
+    | .inr true => by simp [splitPhi, show ¬ i.val + 1 < i.val by omega]
 
 private lemma leafAddr_splitLeafSumEquiv_symm_inl (t : BinaryTree Unit) (i : Fin t.numLeaves)
     (k : {k : Fin t.numLeaves // k ≠ i}) :
-    (t.splitLeaf i).leafAddr ((splitLeafSumEquiv t i).symm (.inl k)) = t.leafAddr k.1 := by
-  by_cases hlt : k.1 < i
+    (t.splitLeaf i).leafAddr ((splitLeafSumEquiv t i).symm (.inl k)) = t.leafAddr k.val := by
+  by_cases hlt : k.val < i
   · have hidx : (splitLeafSumEquiv t i).symm (.inl k) =
-        ⟨k.1.1, by rw [t.numLeaves_splitLeaf]; exact lt_trans k.1.2 (Nat.lt_succ_self _)⟩ :=
+        ⟨k.val.val, by
+          rw [t.numLeaves_splitLeaf]; exact lt_trans k.val.isLt (Nat.lt_succ_self _)⟩ :=
       Fin.ext (by simp [splitLeafSumEquiv, splitPhi, hlt])
     rw [hidx, BinaryTree.leafAddr_splitLeaf_of_lt hlt]
   · have hidx : (splitLeafSumEquiv t i).symm (.inl k) =
-        ⟨k.1.1 + 1, by rw [t.numLeaves_splitLeaf]; exact Nat.succ_lt_succ k.1.2⟩ :=
+        ⟨k.val.val + 1, by rw [t.numLeaves_splitLeaf]; exact Nat.succ_lt_succ k.val.isLt⟩ :=
       Fin.ext (by simp [splitLeafSumEquiv, splitPhi, hlt])
-    have hgt : i.1 + 1 < k.1.1 + 1 := by
-      have : k.1.1 ≠ i.1 := Fin.val_ne_iff.mpr k.2; have : i.1 ≤ k.1.1 := le_of_not_gt hlt; omega
+    have hgt : i.val + 1 < k.val.val + 1 := by
+      have : k.val.val ≠ i.val := Fin.val_ne_iff.mpr k.property
+      have : i.val ≤ k.val.val := le_of_not_gt hlt; omega
     rw [hidx, BinaryTree.leafAddr_splitLeaf_of_gt hgt]; simp
 
 private lemma leafAddr_splitLeafSumEquiv_symm_inr (t : BinaryTree Unit) (i : Fin t.numLeaves)
@@ -607,18 +616,18 @@ private lemma splitLeafEquiv_symm_inr (D R : BinaryTree Unit)
 theorem splitLeafEquiv_def (D R : BinaryTree Unit) (σ : Fin D.numLeaves ≃ Fin R.numLeaves)
     (i : Fin D.numLeaves) (p : Fin (D.splitLeaf i).numLeaves) :
     (splitLeafEquiv D R σ i p : ℕ) =
-      if h₁ : p.1 < i.1 then
-        if (σ ⟨p.1, lt_trans h₁ i.2⟩).1 < (σ i).1 then (σ ⟨p.1, lt_trans h₁ i.2⟩).1
-        else (σ ⟨p.1, lt_trans h₁ i.2⟩).1 + 1
-      else if p.1 = i.1 then (σ i).1
-      else if p.1 = i.1 + 1 then (σ i).1 + 1
+      if h₁ : p.val < i.val then
+        if (σ ⟨p.val, lt_trans h₁ i.isLt⟩).val < (σ i).val then (σ ⟨p.val, lt_trans h₁ i.isLt⟩).val
+        else (σ ⟨p.val, lt_trans h₁ i.isLt⟩).val + 1
+      else if p.val = i.val then (σ i).val
+      else if p.val = i.val + 1 then (σ i).val + 1
       else
-        let r := σ ⟨p.1 - 1, by have := p.2.trans_eq (D.numLeaves_splitLeaf i); omega⟩
-        if r.1 < (σ i).1 then r.1 else r.1 + 1 := by
+        let r := σ ⟨p.val - 1, by have := p.isLt.trans_eq (D.numLeaves_splitLeaf i); omega⟩
+        if r.val < (σ i).val then r.val else r.val + 1 := by
   dsimp [splitLeafEquiv, splitLeafSumEquiv, splitPhi, splitEta]
-  by_cases h₁ : p.1 < i.1 <;> [simp [h₁]; by_cases h₂ : p.1 = i.1]
+  by_cases h₁ : p.val < i.val <;> [simp [h₁]; by_cases h₂ : p.val = i.val]
   · simp [h₂]
-  · by_cases h₃ : p.1 = i.1 + 1 <;> simp [h₁, h₂, h₃]
+  · by_cases h₃ : p.val = i.val + 1 <;> simp [h₁, h₂, h₃]
 
 /-- Simultaneous caret splitting of leaf `i` in `D` and leaf `σ i` in `R` leaves the Cantor-space
 homeomorphism `treePairHomeomorph D R σ` unchanged. -/
@@ -648,22 +657,23 @@ private lemma splitEta_injective {t : BinaryTree Unit} (m : Fin t.numLeaves) :
 
 private lemma finSucc_splitPhi {t : BinaryTree Unit} (m k : Fin t.numLeaves) :
     finSucc (splitPhi m k) = splitEta m (finSucc k) := by
-  apply Fin.ext; have hm := m.2; have hk := k.2
+  apply Fin.ext; have hm := m.isLt; have hk := k.isLt
   dsimp only [finSucc, splitPhi, splitEta]; rw [t.numLeaves_splitLeaf m]
-  by_cases hlt : k.1 < m.1
-  · simp [hlt, show k.1 + 1 ≤ m.1 by omega, Nat.mod_eq_of_lt (show k.1 + 1 < t.numLeaves by omega),
-      Nat.mod_eq_of_lt (show k.1 + 1 < t.numLeaves + 1 by omega)]
+  by_cases hlt : k.val < m.val
+  · simp [hlt, show k.val + 1 ≤ m.val by omega,
+      Nat.mod_eq_of_lt (show k.val + 1 < t.numLeaves by omega),
+      Nat.mod_eq_of_lt (show k.val + 1 < t.numLeaves + 1 by omega)]
   · rcases eq_or_lt_of_le (Nat.succ_le_of_lt hk) with hlast | hmid
-    · have hlast' : k.1 + 1 = t.numLeaves := hlast
-      simp [hlt, show (k.1 + 1) % t.numLeaves = 0 by rw [hlast', Nat.mod_self],
-        show (k.1 + 1 + 1) % (t.numLeaves + 1) = 0 by rw [hlast', Nat.mod_self]]
-    · simp [hlt, show ¬ k.1 + 1 ≤ m.1 by omega, Nat.mod_eq_of_lt hmid,
-        Nat.mod_eq_of_lt (show k.1 + 1 + 1 < t.numLeaves + 1 by omega)]
+    · have hlast' : k.val + 1 = t.numLeaves := hlast
+      simp [hlt, show (k.val + 1) % t.numLeaves = 0 by rw [hlast', Nat.mod_self],
+        show (k.val + 1 + 1) % (t.numLeaves + 1) = 0 by rw [hlast', Nat.mod_self]]
+    · simp [hlt, show ¬ k.val + 1 ≤ m.val by omega, Nat.mod_eq_of_lt hmid,
+        Nat.mod_eq_of_lt (show k.val + 1 + 1 < t.numLeaves + 1 by omega)]
 
 private lemma splitEta_eq_splitPhi {t : BinaryTree Unit} {m k : Fin t.numLeaves} (hne : k ≠ m) :
     splitEta m k = splitPhi m k := by
   apply Fin.ext; dsimp [splitPhi, splitEta]
-  have : k.1 ≠ m.1 := Fin.val_ne_iff.mpr hne; split_ifs <;> omega
+  have : k.val ≠ m.val := Fin.val_ne_iff.mpr hne; split_ifs <;> omega
 
 private lemma splitLeafEquiv_splitPhi (D R : BinaryTree Unit)
     (σ : Fin D.numLeaves ≃ Fin R.numLeaves) (i k : Fin D.numLeaves) :
@@ -681,10 +691,10 @@ private lemma splitLeafEquiv_splitEta (D R : BinaryTree Unit)
       splitEta_eq_splitPhi (σ.injective.ne hne)]
 
 private lemma exists_splitPhi_of_ne {t : BinaryTree Unit} {i : Fin t.numLeaves}
-    {p : Fin (t.splitLeaf i).numLeaves} (hp : p.1 ≠ i.1) : ∃ k, splitPhi i k = p := by
-  by_cases hlt : p.1 < i.1
-  · exact ⟨⟨p.1, lt_trans hlt i.2⟩, Fin.ext (by simp [splitPhi, hlt])⟩
-  · refine ⟨⟨p.1 - 1, by have := p.2.trans_eq (t.numLeaves_splitLeaf i); omega⟩, Fin.ext ?_⟩
+    {p : Fin (t.splitLeaf i).numLeaves} (hp : p.val ≠ i.val) : ∃ k, splitPhi i k = p := by
+  by_cases hlt : p.val < i.val
+  · exact ⟨⟨p.val, lt_trans hlt i.isLt⟩, Fin.ext (by simp [splitPhi, hlt])⟩
+  · refine ⟨⟨p.val - 1, by have := p.isLt.trans_eq (t.numLeaves_splitLeaf i); omega⟩, Fin.ext ?_⟩
     dsimp [splitPhi]; rw [ite_eq_right (by omega)]; omega
 
 /-- Simultaneous caret splitting of leaf `i` in `D` and leaf `σ i` in `R` preserves the cyclic
@@ -699,14 +709,14 @@ adjacency break count `cyclicBreakCountEquiv`. -/
     rw [finSucc_splitPhi, splitLeafEquiv_splitEta, splitLeafEquiv_splitPhi, finSucc_splitPhi]
     exact (splitEta_injective (σ i)).ne hk
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-    have hp_ne : p.1 ≠ i.1 := fun hpi ↦ hp <| by
+    have hp_ne : p.val ≠ i.val := fun hpi ↦ hp <| by
       have hp_eq : p = splitEta i i := Fin.ext (by simp [splitEta, hpi])
       have hsucc_eq : finSucc p = splitPhi i i := by
         rcases p with ⟨pv, hpv⟩; dsimp at hpi; apply Fin.ext; dsimp only [finSucc, splitPhi]
-        rw [D.numLeaves_splitLeaf i, hpi, Nat.mod_eq_of_lt (Nat.succ_lt_succ i.2)]; simp
+        rw [D.numLeaves_splitLeaf i, hpi, Nat.mod_eq_of_lt (Nat.succ_lt_succ i.isLt)]; simp
       rw [hsucc_eq, splitLeafEquiv_splitPhi, hp_eq, splitLeafEquiv_splitEta]
       apply Fin.ext; dsimp only [finSucc, splitPhi, splitEta]
-      rw [R.numLeaves_splitLeaf (σ i)]; simp [Nat.mod_eq_of_lt (Nat.succ_lt_succ (σ i).2)]
+      rw [R.numLeaves_splitLeaf (σ i)]; simp [Nat.mod_eq_of_lt (Nat.succ_lt_succ (σ i).isLt)]
     obtain ⟨k, rfl⟩ := exists_splitPhi_of_ne hp_ne
     refine ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ k, fun heq ↦ hp ?_⟩, rfl⟩
     rw [finSucc_splitPhi, splitLeafEquiv_splitEta, splitLeafEquiv_splitPhi, finSucc_splitPhi, heq]
@@ -723,19 +733,20 @@ adjacency break count `cyclicBreakCountEquiv`. -/
     IsOrderEquiv (splitLeafEquiv D R σ i) ↔ IsOrderEquiv σ := by
   constructor
   · intro h k
-    have hi_eq : (σ i).1 = i.1 := by
+    have hi_eq : (σ i).val = i.val := by
       have := h (splitEta i i); rw [splitLeafEquiv_splitEta] at this; simpa [splitEta] using this
     have hk_eq : (splitPhi (σ i) (σ k) : ℕ) = (splitPhi i k : ℕ) := by
       rw [← splitLeafEquiv_splitPhi, h]
     dsimp [splitPhi] at hk_eq; rw [hi_eq] at hk_eq; split_ifs at hk_eq <;> omega
   · intro h p; rw [splitLeafEquiv_def, h i]
-    by_cases h₁ : p.1 < i.1 <;> [simp [h₁, h ⟨p.1, lt_trans h₁ i.2⟩]; by_cases h₂ : p.1 = i.1]
+    by_cases h₁ : p.val < i.val <;>
+      [simp [h₁, h ⟨p.val, lt_trans h₁ i.isLt⟩]; by_cases h₂ : p.val = i.val]
     · simp [h₂]
-    · by_cases h₃ : p.1 = i.1 + 1
+    · by_cases h₃ : p.val = i.val + 1
       · simp [h₃]
-      · have hk_lt : p.1 - 1 < D.numLeaves := by
-          have := p.2.trans_eq (D.numLeaves_splitLeaf i); omega
-        simp [h₁, h₂, h₃, h ⟨p.1 - 1, hk_lt⟩, show ¬ p.1 - 1 < i.1 by omega]; omega
+      · have hk_lt : p.val - 1 < D.numLeaves := by
+          have := p.isLt.trans_eq (D.numLeaves_splitLeaf i); omega
+        simp [h₁, h₂, h₃, h ⟨p.val - 1, hk_lt⟩, show ¬ p.val - 1 < i.val by omega]; omega
 
 /-- **General refinement lifting**: for every tree-pair triple `(D, R, σ)` and every refinement
 `hDD' : BinaryTree.IsRefinement D D'`, there exist a refinement `R'` of `R` and a lifted bijection
@@ -975,7 +986,7 @@ theorem mkTreePair_mul_same (D M R : BinaryTree Unit)
 /-- Every element of `ThompsonGroupV` is represented by some tree-pair triple `(D, R, σ)`. -/
 theorem exists_mkTreePair (g : ThompsonGroupV) :
     ∃ (D R : BinaryTree Unit) (σ : Fin D.numLeaves ≃ Fin R.numLeaves), mkTreePair D R σ = g := by
-  obtain ⟨D, R, σ, h⟩ := g.2; exact ⟨D, R, σ, Subtype.ext h⟩
+  obtain ⟨D, R, σ, h⟩ := g.property; exact ⟨D, R, σ, Subtype.ext h⟩
 
 /-- Equal-domain uniqueness of `mkTreePair`. -/
 theorem mkTreePair_eq_iff_same_domain {D R₁ R₂ : BinaryTree Unit}

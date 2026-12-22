@@ -93,6 +93,8 @@ Reusable Euclidean/Hilbert convex metric projection and reflection infrastructur
   Quarterly (1956), DOI:10.1002/nav.3800030109.
 * S. Lacoste-Julien and M. Jaggi, *On the Global Linear Convergence of Frank-Wolfe Optimization
   Variants*, arXiv:1511.05932 (2015), DOI:10.48550/arxiv.1511.05932.
+* R. Díaz Millán, O. P. Ferreira, J. Ugon, *Approximate Douglas-Rachford algorithm for two-sets
+  convex feasibility problems*, arXiv:2105.13005 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

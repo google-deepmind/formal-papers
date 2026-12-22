@@ -5,6 +5,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Factorization.PrimePow
 import Mathlib.Tactic.FinCases
@@ -32,6 +33,11 @@ Equivalently, `∑ k ∈ K, (1 : ℚ) / (addOrderOf (g k) : ℚ) ≤ 1`.
   `1 : ZMod n`.
 - `ZMod.lemkeKleitman_composite_witness`: concrete mixed-order equality witness on `ZMod 6`
   alongside its length-`5` sharpness failure.
+
+## References
+
+* Lingwen Li, *Applying Hurlbert's Linear Optimization Technique to Establish Bounds on Pebbling
+  Numbers*, arXiv:2509.11024 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1033,20 +1039,20 @@ private lemma gridStep_realizable {n : ℕ} (g : Fin n → ZMod n) :
       have hsplit : taken ++ restL = L (y, v) := List.take_append_drop p (L (y, v))
       have hpair_split := List.pairwise_append.mp (hsplit.symm ▸ hpair (y, v))
       let d := m * vertVal ((p, e) :: rest) (y, v)
-      let f : Fin p → ZMod p := fun i ↦ ((∑ k ∈ taken[i.1]'(by omega), (g k).val) / d : ZMod p)
+      let f : Fin p → ZMod p := fun i ↦ ((∑ k ∈ taken[i.val]'(by omega), (g k).val) / d : ZMod p)
       obtain ⟨J, hJne, hJsum⟩ := exists_nonempty_zeroSum_zmod hp f
-      let K : Finset (Fin n) := J.biUnion fun i ↦ taken[i.1]'(by omega)
-      have hK_mem : ∀ i : Fin p, taken[i.1]'(by omega) ∈ L (y, v) := fun i ↦
+      let K : Finset (Fin n) := J.biUnion fun i ↦ taken[i.val]'(by omega)
+      have hK_mem : ∀ i : Fin p, taken[i.val]'(by omega) ∈ L (y, v) := fun i ↦
         List.mem_of_mem_take (List.getElem_mem _)
       have hK_ne : K.Nonempty := by
         obtain ⟨i, hi⟩ := hJne; obtain ⟨k, hk⟩ := hne (y, v) _ (hK_mem i)
         exact ⟨k, Finset.mem_biUnion.mpr ⟨i, hi, hk⟩⟩
       have hK_sub : K ⊆ U := Finset.biUnion_subset.mpr fun i _ ↦ hsub (y, v) _ (hK_mem i)
-      have hK_disj_J : (J : Set (Fin p)).PairwiseDisjoint fun i ↦ taken[i.1]'(by omega) := by
+      have hK_disj_J : (J : Set (Fin p)).PairwiseDisjoint fun i ↦ taken[i.val]'(by omega) := by
         intro i _ j _ hij
         rcases Nat.lt_or_gt_of_ne (fun h ↦ hij (Fin.ext h)) with hlt | hlt
-        · exact (List.pairwise_iff_getElem.mp hpair_split.1) i.1 j.1 (by omega) (by omega) hlt
-        · exact ((List.pairwise_iff_getElem.mp hpair_split.1) j.1 i.1
+        · exact (List.pairwise_iff_getElem.mp hpair_split.1) i.val j.val (by omega) (by omega) hlt
+        · exact ((List.pairwise_iff_getElem.mp hpair_split.1) j.val i.val
             (by omega) (by omega) hlt).symm
       have hK_disj_rest : ∀ B ∈ restL, Disjoint K B := fun B hB ↦
         Finset.disjoint_left.mpr fun k hk hkB ↦ by
@@ -1063,16 +1069,16 @@ private lemma gridStep_realizable {n : ℕ} (g : Fin n → ZMod n) :
       have hK_dvd : m * vertVal ((p, e) :: rest) (y', v) ∣ ∑ k ∈ K, (g k).val := by
         rw [hd_next]
         have hsumK : ∑ k ∈ K, (g k).val = d * ∑ i ∈ J,
-            (∑ k ∈ taken[i.1]'(by omega), (g k).val) / d := by
+            (∑ k ∈ taken[i.val]'(by omega), (g k).val) / d := by
           rw [Finset.sum_biUnion hK_disj_J, Finset.mul_sum]
           exact Finset.sum_congr rfl fun i _ ↦
             (Nat.mul_div_cancel' (hdvd (y, v) _ (hK_mem i))).symm
-        obtain ⟨q, hq⟩ : p ∣ ∑ i ∈ J, (∑ k ∈ taken[i.1]'(by omega), (g k).val) / d := by
+        obtain ⟨q, hq⟩ : p ∣ ∑ i ∈ J, (∑ k ∈ taken[i.val]'(by omega), (g k).val) / d := by
           rw [← ZMod.natCast_eq_zero_iff]; simpa [f, Nat.cast_sum] using hJsum
         exact ⟨q, by rw [hsumK, hq]; ring⟩
       have hK_gcd : ∑ k ∈ K, Nat.gcd (g k).val n ≤ m * vertVal ((p, e) :: rest) (y', v) := by
         rw [hd_next, Finset.sum_biUnion hK_disj_J]; have : NeZero p := ⟨by omega⟩
-        calc ∑ i ∈ J, ∑ k ∈ taken[i.1]'(by omega), Nat.gcd (g k).val n
+        calc ∑ i ∈ J, ∑ k ∈ taken[i.val]'(by omega), Nat.gcd (g k).val n
             ≤ ∑ _i ∈ J, d := Finset.sum_le_sum fun i _ ↦ hgcd (y, v) _ (hK_mem i)
           _ = J.card * d := by rw [Finset.sum_const, smul_eq_mul]
           _ ≤ p * d := Nat.mul_le_mul_right _ ((Finset.card_le_univ J).trans (by simp))

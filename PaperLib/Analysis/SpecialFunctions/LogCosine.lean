@@ -263,19 +263,6 @@ theorem hasSum_inv_odd_pow (m : ℕ) (hm : 1 ≤ m) :
     rw [← hfinal, ← hodd_val]; exact hodd_summable.hasSum
   exact hodd_hasSum.congr_fun fun k ↦ by push_cast; rw [one_div]
 
-private lemma bernoulli_four : bernoulli 4 = -1 / 30 := by
-  rw [bernoulli_eq_bernoulli'_of_ne_one (by decide : 4 ≠ 1), bernoulli'_four]
-
-private lemma bernoulli_six : bernoulli 6 = 1 / 42 := by
-  rw [bernoulli_eq_bernoulli'_of_ne_one (by decide : 6 ≠ 1)]
-  have h5 : bernoulli' 5 = 0 := by
-    have hc : Nat.choose 5 2 = 10 ∧ Nat.choose 5 3 = 10 := by decide
-    rw [bernoulli'_def]
-    norm_num [Finset.sum_range_succ, Finset.sum_range_zero, hc.1, hc.2]
-  have hc : Nat.choose 6 2 = 15 ∧ Nat.choose 6 3 = 20 ∧ Nat.choose 6 4 = 15 := by decide
-  rw [bernoulli'_def]
-  norm_num [Finset.sum_range_succ, Finset.sum_range_zero, h5, hc.1, hc.2.1, hc.2.2]
-
 /-- Specialization of `hasSum_inv_odd_pow` at `m = 1`: `∑_{k=0}^∞ (2 k + 1)^{-2} = π^2 / 8`. -/
 theorem hasSum_inv_odd_sq :
     HasSum (fun k : ℕ ↦ ((2 * k + 1 : ℝ) ^ 2)⁻¹) (π ^ 2 / 8) := by

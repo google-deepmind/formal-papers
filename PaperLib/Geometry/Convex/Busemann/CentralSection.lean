@@ -43,6 +43,12 @@ centered symmetric convex bodies $K$ in a finite-dimensional real inner product 
   `Convex.hausdorffMeasureReal_inter_vadd_orthogonal_eq`,
   `Convex.centralSectionVolume_eq_hausdorffMeasureReal`,
   `Convex.hausdorffMeasureReal_inter_hyperplane_le_centralSectionVolume`.
+
+## References
+
+* Joseph Kalarickal, David Rotunno, Salil Singh, Tomasz Tkocz, *Convexity properties of sections
+  of 1-symmetric bodies and Rademacher sums*, arXiv:2312.13922 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -60,11 +66,11 @@ private noncomputable def orthogonalComplementIso {E F : Type*} [NormedAddCommGr
   toLinearEquiv :=
     { toFun := fun y ↦ ⟨Φ y, by
         rw [Submodule.mem_orthogonal_singleton_iff_inner_right, Φ.inner_map_map]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2⟩
+        exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property⟩
       invFun := fun z ↦ ⟨Φ.symm z, by
         rw [Submodule.mem_orthogonal_singleton_iff_inner_right,
           ← Φ.inner_map_map x (Φ.symm z), Φ.apply_symm_apply]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp z.2⟩
+        exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp z.property⟩
       left_inv := fun y ↦ Subtype.ext (Φ.symm_apply_apply y)
       right_inv := fun z ↦ Subtype.ext (Φ.apply_symm_apply z)
       map_add' := fun y₁ y₂ ↦ Subtype.ext (Φ.map_add y₁ y₂)
@@ -300,7 +306,8 @@ theorem hausdorffMeasureReal_inter_hyperplane_eq (K : Set E) {x : E} (hx : x ≠
   have himg : f '' {y : (ℝ ∙ x)ᗮ | (y : E) + p ∈ K} = {z : E | z ∈ K ∧ ⟪x, z⟫_ℝ = t} := by
     ext z; simp only [mem_image, mem_ofPred_eq, f]; constructor
     · rintro ⟨y, hyK, rfl⟩; refine ⟨hyK, ?_⟩
-      rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2, zero_add,
+      rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property,
+        zero_add,
         inner_smul_right, real_inner_self_eq_norm_sq]
       exact div_mul_cancel₀ t (pow_ne_zero 2 (norm_ne_zero_iff.mpr hx))
     · rintro ⟨hzK, hxz⟩

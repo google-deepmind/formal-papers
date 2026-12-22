@@ -48,6 +48,9 @@ polynomial of affine vector-scalar Dirac kernels, and the free massive Dirac Ham
   Cambridge Stud. Adv. Math. 26, Cambridge University Press, 1991, `doi:10.1017/cbo9780511611582`.
 * N. Berline, E. Getzler, and M. Vergne, *Heat Kernels and Dirac Operators*, Grundlehren Math.
   Wiss. 298, Springer, 1992, `doi:10.1007/978-3-642-58088-8`.
+* Patrick Fischer, Claudio F. Paganini, *Causal Fermion Systems: Spacetime as the web of
+  correlations of a many-body quantum system*, arXiv:2504.19272 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -498,7 +501,7 @@ theorem finrank_le_two_of_spinorInner_pos (V : Submodule ℂ (Fin 4 → ℂ))
       simpa [spinorPairProj] using congrFun (LinearMap.mem_ker.mp hv) 0
     have h1 : (v : Fin 4 → ℂ) 1 = 0 := by
       simpa [spinorPairProj] using congrFun (LinearMap.mem_ker.mp hv) 1
-    have hpos := hV v v.2 (Subtype.coe_ne_coe.mpr hv0)
+    have hpos := hV v v.property (Subtype.coe_ne_coe.mpr hv0)
     rw [spinorInner_self_re, h0, h1] at hpos; norm_num at hpos
     linarith [sq_nonneg ‖(v : Fin 4 → ℂ) 2‖, sq_nonneg ‖(v : Fin 4 → ℂ) 3‖]
   simpa using LinearMap.finrank_le_finrank_of_injective hinj
@@ -513,7 +516,7 @@ theorem finrank_le_two_of_spinorInner_neg (V : Submodule ℂ (Fin 4 → ℂ))
       simpa [spinorPairProj] using congrFun (LinearMap.mem_ker.mp hv) 0
     have h3 : (v : Fin 4 → ℂ) 3 = 0 := by
       simpa [spinorPairProj] using congrFun (LinearMap.mem_ker.mp hv) 1
-    have hneg := hV v v.2 (Subtype.coe_ne_coe.mpr hv0)
+    have hneg := hV v v.property (Subtype.coe_ne_coe.mpr hv0)
     rw [spinorInner_self_re, h2, h3] at hneg; norm_num at hneg
     linarith [sq_nonneg ‖(v : Fin 4 → ℂ) 0‖, sq_nonneg ‖(v : Fin 4 → ℂ) 1‖]
   simpa using LinearMap.finrank_le_finrank_of_injective hinj
@@ -900,7 +903,8 @@ theorem finrank_upperSpinorSubspace : Module.finrank ℂ upperSpinorSubspace = 2
   let e : upperSpinorSubspace ≃ₗ[ℂ] (Fin 2 → ℂ) :=
     { (spinorPairProj 0 1).comp upperSpinorSubspace.subtype with
       invFun := fun w ↦ ⟨![w 0, w 1, 0, 0], ⟨rfl, rfl⟩⟩
-      left_inv := fun v ↦ by ext i; fin_cases i <;> simp [spinorPairProj, v.2.1, v.2.2]
+      left_inv := fun v ↦ by ext i; fin_cases i <;> simp [spinorPairProj, v.property.1,
+        v.property.2]
       right_inv := fun w ↦ by ext i; fin_cases i <;> simp [spinorPairProj] }
   simpa using e.finrank_eq
 
@@ -917,7 +921,8 @@ theorem finrank_lowerSpinorSubspace : Module.finrank ℂ lowerSpinorSubspace = 2
   let e : lowerSpinorSubspace ≃ₗ[ℂ] (Fin 2 → ℂ) :=
     { (spinorPairProj 2 3).comp lowerSpinorSubspace.subtype with
       invFun := fun w ↦ ⟨![0, 0, w 0, w 1], ⟨rfl, rfl⟩⟩
-      left_inv := fun v ↦ by ext i; fin_cases i <;> simp [spinorPairProj, v.2.1, v.2.2]
+      left_inv := fun v ↦ by ext i; fin_cases i <;> simp [spinorPairProj, v.property.1,
+        v.property.2]
       right_inv := fun w ↦ by ext i; fin_cases i <;> simp [spinorPairProj] }
   simpa using e.finrank_eq
 

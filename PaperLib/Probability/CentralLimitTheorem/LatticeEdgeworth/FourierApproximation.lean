@@ -24,6 +24,11 @@ lattice Edgeworth local central limit theorem:
    `ProbabilityTheory.tendsto_lattice_edgeworth_fourier_l1` combining the inner cumulant
    comparison, Edgeworth polynomial congruence modulo `Y ^ (s - 1)`, maximal-span outer
    contraction on `ε √n ≤ |u| ≤ π √n / h`, and Gaussian tail decay.
+
+## References
+
+* Zhen Fu, Jiange Li, *Central limit theorem in Rényi divergence for lattice random variables*,
+  arXiv:2608.16144 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

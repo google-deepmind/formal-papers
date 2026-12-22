@@ -769,7 +769,7 @@ theorem ediam_recoloringGraph_le_of_forall_vertexRecolorCount_le {G : SimpleGrap
   refine ediam_le_of_edist_le fun c₁ c₂ ↦ ?_
   obtain ⟨L, hL, hcnt⟩ := h c₁ c₂
   have hsum : ∑ v : V, vertexRecolorCount L v ≤ Fintype.card V * d :=
-    (Finset.sum_le_sum fun v _ ↦ hcnt v).trans (by simp [Finset.sum_const, smul_eq_mul])
+    (Finset.sum_le_sum fun v _ ↦ hcnt v).trans (by simp [Finset.sum_const])
   exact (edist_recoloringGraph_le_sum_vertexRecolorCount hL).trans (Nat.cast_le.mpr hsum)
 
 /-- Uniform per-vertex recolor count bounds `≤ d` yield

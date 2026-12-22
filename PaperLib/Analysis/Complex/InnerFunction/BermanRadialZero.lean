@@ -104,7 +104,7 @@ private lemma norm_circle_sub_mul_le_two_mul (ξ ζ : Circle) {r h : ℝ}
 private lemma le_exp_neg_one_sub_sq_div_two {x : ℝ} :
     x ≤ Real.exp (-(1 - x ^ 2) / 2) := by
   have hsq : x ^ 2 ≤ (Real.exp (-(1 - x ^ 2) / 2)) ^ 2 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     have h1 := Real.add_one_le_exp (x ^ 2 - 1)
     have h2 : (2 : ℕ) * (-(1 - x ^ 2) / 2) = x ^ 2 - 1 := by push_cast; ring
     rw [h2]
@@ -191,7 +191,7 @@ private lemma exists_pos_sep_closed_circle {K : Set Circle} (hK : IsClosed K)
     {ζ : Circle} (hζ : ζ ∉ K) :
     ∃ ε > 0, ∀ ξ ∈ K, ε ≤ ‖(ξ : ℂ) - (ζ : ℂ)‖ := by
   have hKC : IsClosed (((↑) : Circle → ℂ) '' K) :=
-    (hK.isCompact.image continuous_subtype_val).isClosed
+    (hK.isCompact.image continuous_subtypeVal).isClosed
   have hζC : (ζ : ℂ) ∉ ((↑) : Circle → ℂ) '' K := by
     rintro ⟨ξ, hξ, hEq⟩
     exact hζ (Subtype.ext hEq ▸ hξ)
@@ -212,18 +212,18 @@ private lemma exists_strictMono_radii {F : Set Circle} {ξ : ℕ → Circle} {m 
   let chooseR : ℕ → {r : ℝ // r ∈ Ioo (0 : ℝ) 1} := fun k ↦
     let h := hpot ((2 : ℝ) ^ (2 * k + 6) / c)
     ⟨Classical.choose h, (Classical.choose_spec h).1⟩
-  have hchooseR_spec : ∀ k, ∀ r ∈ Ico (chooseR k).1 1, ∀ ζ ∈ F,
+  have hchooseR_spec : ∀ k, ∀ r ∈ Ico (chooseR k).val 1, ∀ ζ ∈ F,
       (2 : ℝ) ^ (2 * k + 6) / c ≤
         ∑' j, m j * ((1 - r ^ 2) / ‖(ξ j : ℂ) - (r : ℂ) * (ζ : ℂ)‖ ^ 2) := fun k ↦
     (Classical.choose_spec (hpot ((2 : ℝ) ^ (2 * k + 6) / c))).2
-  let R : ℕ → ℝ := Nat.rec (chooseR 0).1 (fun k prev ↦ max ((1 + prev) / 2) (chooseR (k + 1)).1)
+  let R : ℕ → ℝ := Nat.rec (chooseR 0).val (fun k prev ↦ max ((1 + prev) / 2) (chooseR (k + 1)).val)
   have hR_mem : ∀ k, R k ∈ Ioo (0 : ℝ) 1 := by
     intro k
     induction k with
-    | zero => exact (chooseR 0).2
+    | zero => exact (chooseR 0).property
     | succ k ih =>
       have h1 : (1 + R k) / 2 ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [ih.1], by linarith [ih.2]⟩
-      exact ⟨lt_max_of_lt_left h1.1, max_lt h1.2 (chooseR (k + 1)).2.2⟩
+      exact ⟨lt_max_of_lt_left h1.1, max_lt h1.2 (chooseR (k + 1)).property.2⟩
   have hR_lt : ∀ k, R k < R (k + 1) := fun k ↦
     lt_of_lt_of_le (by linarith [(hR_mem k).2]) (le_max_left _ _)
   have hR_gap : ∀ k, 1 - R k ≤ (1 / 2 : ℝ) ^ k * (1 - R 0) := by
@@ -263,7 +263,7 @@ private lemma exists_finset_range_potential_bound {F : Set Circle} (hF : IsClose
       refine continuousOn_const.mul (ContinuousOn.div ?_ ?_ ?_)
       · exact continuousOn_const.sub (continuous_fst.continuousOn.pow 2)
       · exact ((continuousOn_const.sub ((Complex.continuous_ofReal.comp continuous_fst).mul
-          (continuous_subtype_val.comp continuous_snd)).continuousOn).norm).pow 2
+          (continuous_subtypeVal.comp continuous_snd)).continuousOn).norm).pow 2
       · intro p hp
         have hpos : 0 < ‖(ξ j : ℂ) - (p.1 : ℂ) * (p.2 : ℂ)‖ := by
           have h1 := norm_sub_norm_le (ξ j : ℂ) ((p.1 : ℂ) * (p.2 : ℂ))
@@ -318,10 +318,10 @@ private lemma exists_slice_params {J : ℕ} {m : ℕ → ℝ} (hm0 : ∀ j, 0 �
     ∃ (h : ℝ) (N : Fin J → ℕ),
       0 < h ∧ h ≤ 1 - Rnext ∧ h ≤ 1 / 2 ∧
       ∀ j : Fin J,
-        (1 / 2 : ℝ) * c * (1 / 2 : ℝ) ^ (k + 1) * m j.1 ≤ (N j : ℝ) * h ∧
-        (N j : ℝ) * h ≤ c * (1 / 2 : ℝ) ^ (k + 1) * m j.1 := by
+        (1 / 2 : ℝ) * c * (1 / 2 : ℝ) ^ (k + 1) * m j.val ≤ (N j : ℝ) * h ∧
+        (N j : ℝ) * h ≤ c * (1 / 2 : ℝ) ^ (k + 1) * m j.val := by
   let bound : Fin J → ℝ := fun j ↦
-    if 0 < m j.1 then c * (1 / 2 : ℝ) ^ (k + 1) * m j.1 else 1
+    if 0 < m j.val then c * (1 / 2 : ℝ) ^ (k + 1) * m j.val else 1
   let s : Finset ℝ := insert (1 - Rnext) (insert (1 / 2 : ℝ) (Finset.univ.image bound))
   let h : ℝ := s.inf' (Finset.insert_nonempty _ _) id
   have hh_pos : 0 < h := by
@@ -333,17 +333,17 @@ private lemma exists_slice_params {J : ℕ} {m : ℕ → ℝ} (hm0 : ∀ j, 0 �
     · dsimp only [id]; positivity
     · dsimp only [id, bound]; split_ifs <;> positivity
   let N : Fin J → ℕ := fun j ↦
-    if 0 < m j.1 then Nat.floor (c * (1 / 2 : ℝ) ^ (k + 1) * m j.1 / h) else 0
+    if 0 < m j.val then Nat.floor (c * (1 / 2 : ℝ) ^ (k + 1) * m j.val / h) else 0
   refine ⟨h, N, hh_pos, Finset.inf'_le id (Finset.mem_insert_self _ _),
     Finset.inf'_le id (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)), fun j ↦ ?_⟩
   dsimp only [N]
   split_ifs with hmj
-  · have hbound_le : h ≤ c * (1 / 2 : ℝ) ^ (k + 1) * m j.1 := by
+  · have hbound_le : h ≤ c * (1 / 2 : ℝ) ^ (k + 1) * m j.val := by
       have hmem : bound j ∈ s :=
         Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
           (Finset.mem_image.mpr ⟨j, Finset.mem_univ j, rfl⟩))
       simpa [bound, hmj] using Finset.inf'_le id hmem
-    set A := c * (1 / 2 : ℝ) ^ (k + 1) * m j.1
+    set A := c * (1 / 2 : ℝ) ^ (k + 1) * m j.val
     have hq_ge : 1 ≤ (Nat.floor (A / h) : ℝ) := by
       have h1 : 1 ≤ Nat.floor (A / h) :=
         Nat.le_floor (by exact_mod_cast (one_le_div hh_pos).mpr hbound_le)
@@ -353,7 +353,7 @@ private lemma exists_slice_params {J : ℕ} {m : ℕ → ℝ} (hm0 : ∀ j, 0 �
     exact ⟨by have := (div_le_iff₀ hh_pos).mp (by linarith : A / h ≤ 2 * (Nat.floor (A / h) : ℝ))
               linarith,
       (le_div_iff₀ hh_pos).mp hq_le⟩
-  · have hmj0 : m j.1 = 0 := le_antisymm (not_lt.mp hmj) (hm0 j.1)
+  · have hmj0 : m j.val = 0 := le_antisymm (not_lt.mp hmj) (hm0 j.val)
     simp [hmj0]
 
 private structure LayerData (F : Set Circle) (c : ℝ) where
@@ -378,9 +378,9 @@ private structure LayerData (F : Set Circle) (c : ℝ) where
   hh_R : ∀ k, h k ≤ 1 - R (k + 1)
   hh_half : ∀ k, h k ≤ 1 / 2
   hN_lower : ∀ k (j : Fin (J k)),
-    (1 / 2 : ℝ) * c * (1 / 2 : ℝ) ^ (k + 1) * m j.1 ≤ (N k j : ℝ) * h k
+    (1 / 2 : ℝ) * c * (1 / 2 : ℝ) ^ (k + 1) * m j.val ≤ (N k j : ℝ) * h k
   hN_upper : ∀ k (j : Fin (J k)),
-    (N k j : ℝ) * h k ≤ c * (1 / 2 : ℝ) ^ (k + 1) * m j.1
+    (N k j : ℝ) * h k ≤ c * (1 / 2 : ℝ) ^ (k + 1) * m j.val
 
 private lemma nonempty_layerData {F : Set Circle} (hF : IsClosed F) {c : ℝ} (hc : 0 < c)
     (hpot : ∃ (ξ : ℕ → Circle) (m : ℕ → ℝ),
@@ -403,8 +403,8 @@ private lemma nonempty_layerData {F : Set Circle} (hF : IsClosed F) {c : ℝ} (h
   have hslice : ∀ k, ∃ (h : ℝ) (N : Fin (J k) → ℕ),
       0 < h ∧ h ≤ 1 - R (k + 1) ∧ h ≤ 1 / 2 ∧
       ∀ j : Fin (J k),
-        (1 / 2 : ℝ) * c * (1 / 2 : ℝ) ^ (k + 1) * m j.1 ≤ (N j : ℝ) * h ∧
-        (N j : ℝ) * h ≤ c * (1 / 2 : ℝ) ^ (k + 1) * m j.1 := fun k ↦
+        (1 / 2 : ℝ) * c * (1 / 2 : ℝ) ^ (k + 1) * m j.val ≤ (N j : ℝ) * h ∧
+        (N j : ℝ) * h ≤ c * (1 / 2 : ℝ) ^ (k + 1) * m j.val := fun k ↦
     exists_slice_params hm0 hc (hR_mem (k + 1)).2 k
   choose h N hh_pos hh_R hh_half hN_bounds using hslice
   exact ⟨⟨ξ, m, R, J, h, N, hξF, hm0, hm_sum, hm_le, hR_mem, hR_lt, hR_tendsto, hJ_spec,
@@ -417,7 +417,7 @@ private lemma LayerData.sum_slice_h_le {F : Set Circle} {c : ℝ} (hc : 0 < c)
       = ∑ j : Fin (D.J k), ∑ _ : Fin (D.N k j), D.h k := Fintype.sum_sigma _
     _ = ∑ j : Fin (D.J k), (D.N k j : ℝ) * D.h k := by
         simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    _ ≤ ∑ j : Fin (D.J k), c * (1 / 2 : ℝ) ^ (k + 1) * D.m j.1 :=
+    _ ≤ ∑ j : Fin (D.J k), c * (1 / 2 : ℝ) ^ (k + 1) * D.m j.val :=
         Finset.sum_le_sum fun j _ ↦ D.hN_upper k j
     _ = c * (1 / 2 : ℝ) ^ (k + 1) * ∑ j ∈ Finset.range (D.J k), D.m j := by
         rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range]
@@ -466,7 +466,7 @@ private abbrev LayerZeroIdx {α : Type*} {F : α → Set Circle} {c : α → ℝ
 
 private def layerZero {α : Type*} {F : α → Set Circle} {c : α → ℝ}
     (D : ∀ a, LayerData (F a) (c a)) (p : LayerZeroIdx D) : ℂ :=
-  ((1 - (D p.1).h p.2.1 : ℝ) : ℂ) * ((D p.1).ξ p.2.2.1.1 : ℂ)
+  ((1 - (D p.1).h p.2.1 : ℝ) : ℂ) * ((D p.1).ξ p.2.2.1.val : ℂ)
 
 private lemma norm_layerZero {α : Type*} {F : α → Set Circle} {c : α → ℝ}
     (D : ∀ a, LayerData (F a) (c a)) (p : LayerZeroIdx D) :
@@ -492,7 +492,7 @@ private lemma isBlaschkeSeq_layerZero {α : Type*} {F : α → Set Circle} {c : 
 private lemma hasFiniteRadialLimitAt_zero_layerZero {α : Type*} {F : α → Set Circle} {c : α → ℝ}
     (hc : ∀ a, 0 < c a) (D : ∀ a, LayerData (F a) (c a)) (hz : IsBlaschkeSeq (layerZero D))
     (a : α) {ζ : Circle} (hζF : ζ ∈ F a) :
-    HasFiniteRadialLimitAt (bcfZeroExtend (blaschkeSeqHInfty 1 hz).1) (ζ : ℂ) 0 := by
+    HasFiniteRadialLimitAt (bcfZeroExtend (blaschkeSeqHInfty 1 hz).val) (ζ : ℂ) 0 := by
   rw [hasFiniteRadialLimitAt_iff, Metric.tendsto_nhds]
   intro ε hε
   have hexp_tendsto : Tendsto (fun K : ℕ ↦ Real.exp (-((2 : ℝ) ^ K))) atTop (𝓝 0) :=
@@ -523,7 +523,7 @@ private lemma hasFiniteRadialLimitAt_zero_layerZero {α : Type*} {F : α → Set
     ⟨fun x ↦ ⟨a, k, x⟩, fun x y hxy ↦
       eq_of_heq (Sigma.mk.inj_iff.mp (eq_of_heq (Sigma.mk.inj_iff.mp hxy).2)).2⟩
   let s : Finset (LayerZeroIdx D) := Finset.univ.map emb
-  have hprod_le : ‖bcfZeroExtend (blaschkeSeqHInfty 1 hz).1 ((r : ℂ) * (ζ : ℂ))‖ ≤
+  have hprod_le : ‖bcfZeroExtend (blaschkeSeqHInfty 1 hz).val ((r : ℂ) * (ζ : ℂ))‖ ≤
       ∏ p ∈ s, TauCeti.pseudoHyperbolicExpr ((r : ℂ) * (ζ : ℂ)) (layerZero D p) := by
     rw [bcfZeroExtend_of_mem _ hrζ_ball, norm_blaschkeSeqHInfty_apply]
     exact tprod_le_finset_prod_of_mem_Icc
@@ -553,25 +553,25 @@ private lemma hasFiniteRadialLimitAt_zero_layerZero {α : Type*} {F : α → Set
             (1 - TauCeti.pseudoHyperbolicExpr ((r : ℂ) * (ζ : ℂ)) (layerZero D (emb x)) ^ 2)
         = ∑ j : Fin ((D a).J k), ((D a).N k j : ℝ) *
             (1 - TauCeti.pseudoHyperbolicExpr ((r : ℂ) * (ζ : ℂ))
-              (((1 - (D a).h k : ℝ) : ℂ) * ((D a).ξ j.1 : ℂ)) ^ 2) := by
+              (((1 - (D a).h k : ℝ) : ℂ) * ((D a).ξ j.val : ℂ)) ^ 2) := by
           rw [Fintype.sum_sigma]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           change ∑ _ : Fin ((D a).N k j),
               (1 - TauCeti.pseudoHyperbolicExpr ((r : ℂ) * (ζ : ℂ))
-                (((1 - (D a).h k : ℝ) : ℂ) * ((D a).ξ j.1 : ℂ)) ^ 2) = _
+                (((1 - (D a).h k : ℝ) : ℂ) * ((D a).ξ j.val : ℂ)) ^ 2) = _
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       _ ≥ ∑ j : Fin ((D a).J k), ((D a).N k j : ℝ) *
-            (((D a).h k / 4) * ((1 - r ^ 2) / ‖((D a).ξ j.1 : ℂ) - (r : ℂ) * (ζ : ℂ)‖ ^ 2)) :=
+            (((D a).h k / 4) * ((1 - r ^ 2) / ‖((D a).ξ j.val : ℂ) - (r : ℂ) * (ζ : ℂ)‖ ^ 2)) :=
           Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left
-            (one_sub_pseudoHyperbolicExpr_sq_ge_of_le ((D a).ξ j.1) ζ hr0.le hr.2
+            (one_sub_pseudoHyperbolicExpr_sq_ge_of_le ((D a).ξ j.val) ζ hr0.le hr.2
               ((D a).hh_pos k) ((D a).hh_half k) (((D a).hh_R k).trans (by linarith)))
             (Nat.cast_nonneg _)
       _ = (1 / 4 : ℝ) * ∑ j : Fin ((D a).J k), (((D a).N k j : ℝ) * (D a).h k) *
-            ((1 - r ^ 2) / ‖((D a).ξ j.1 : ℂ) - (r : ℂ) * (ζ : ℂ)‖ ^ 2) := by
+            ((1 - r ^ 2) / ‖((D a).ξ j.val : ℂ) - (r : ℂ) * (ζ : ℂ)‖ ^ 2) := by
           rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ by ring
       _ ≥ (1 / 4 : ℝ) * ∑ j : Fin ((D a).J k),
-            ((1 / 2 : ℝ) * c a * (1 / 2 : ℝ) ^ (k + 1) * (D a).m j.1) *
-              ((1 - r ^ 2) / ‖((D a).ξ j.1 : ℂ) - (r : ℂ) * (ζ : ℂ)‖ ^ 2) :=
+            ((1 / 2 : ℝ) * c a * (1 / 2 : ℝ) ^ (k + 1) * (D a).m j.val) *
+              ((1 - r ^ 2) / ‖((D a).ξ j.val : ℂ) - (r : ℂ) * (ζ : ℂ)‖ ^ 2) :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦
             mul_le_mul_of_nonneg_right ((D a).hN_lower k j)
               (div_nonneg (one_sub_sq_nonneg hr0.le hr.2.le) (sq_nonneg _))) (by norm_num)
@@ -609,7 +609,7 @@ private lemma not_hasFiniteRadialLimitAt_zero_layerZero {α : Type*} {F : α →
     (hcd_sum : Summable (fun a ↦ c a / d a ^ 2))
     (D : ∀ a, LayerData (F a) (c a)) (hz : IsBlaschkeSeq (layerZero D))
     {ζ : Circle} (hsep : ∀ a, ∀ ξ ∈ F a, d a ≤ ‖(ξ : ℂ) - (ζ : ℂ)‖) :
-    ¬ HasFiniteRadialLimitAt (bcfZeroExtend (blaschkeSeqHInfty 1 hz).1) (ζ : ℂ) 0 := by
+    ¬ HasFiniteRadialLimitAt (bcfZeroExtend (blaschkeSeqHInfty 1 hz).val) (ζ : ℂ) 0 := by
   intro hlim0
   let C : ℝ := max 1 (∑' a, c a / d a ^ 2)
   have hC_pos : 0 < C := lt_max_of_lt_left zero_lt_one
@@ -641,9 +641,9 @@ private lemma not_hasFiniteRadialLimitAt_zero_layerZero {α : Type*} {F : α →
     have hterm_le : ∀ p : LayerZeroIdx D,
         1 - TauCeti.pseudoHyperbolicExpr ((r : ℂ) * (ζ : ℂ)) (layerZero D p) ^ 2 ≤
           8 * (1 - r ^ 2) * ((D p.1).h p.2.1 / d p.1 ^ 2) := fun p ↦
-      one_sub_pseudoHyperbolicExpr_sq_le_of_sep ((D p.1).ξ p.2.2.1.1) ζ hr.1.le hr.2
+      one_sub_pseudoHyperbolicExpr_sq_le_of_sep ((D p.1).ξ p.2.2.1.val) ζ hr.1.le hr.2
         ((D p.1).hh_pos p.2.1) (by linarith [(D p.1).hh_half p.2.1]) (hd p.1)
-        (hsep p.1 _ ((D p.1).hξF p.2.2.1.1))
+        (hsep p.1 _ ((D p.1).hξF p.2.2.1.val))
     calc ∑' p : LayerZeroIdx D,
             (1 - TauCeti.pseudoHyperbolicExpr ((r : ℂ) * (ζ : ℂ)) (layerZero D p) ^ 2)
         ≤ ∑' p : LayerZeroIdx D, 8 * (1 - r ^ 2) * ((D p.1).h p.2.1 / d p.1 ^ 2) :=
@@ -656,7 +656,7 @@ private lemma not_hasFiniteRadialLimitAt_zero_layerZero {α : Type*} {F : α →
   have hr₀_lt : r₀ < 1 :=
     max_lt (by norm_num) (by linarith [div_pos one_pos (by positivity : 0 < 32 * C)])
   have hlow : ∀ᶠ r : ℝ in 𝓝[<] (1 : ℝ),
-      Real.exp (-1) ≤ ‖bcfZeroExtend (blaschkeSeqHInfty 1 hz).1 ((r : ℂ) * (ζ : ℂ))‖ := by
+      Real.exp (-1) ≤ ‖bcfZeroExtend (blaschkeSeqHInfty 1 hz).val ((r : ℂ) * (ζ : ℂ))‖ := by
     filter_upwards [Ioo_mem_nhdsLT hr₀_lt] with r hr
     have hr0 : 0 < r := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2)
       ((le_max_left _ _).trans hr.1.le)
@@ -691,7 +691,7 @@ private lemma not_hasFiniteRadialLimitAt_zero_layerZero {α : Type*} {F : α →
     have hEq : -((1 / 2 : ℝ) / (2 * (1 / 2 : ℝ) ^ 2)) = -1 := by norm_num
     rwa [hEq] at hexp
   have hnorm0 : Tendsto
-      (fun r : ℝ ↦ ‖bcfZeroExtend (blaschkeSeqHInfty 1 hz).1 ((r : ℂ) * (ζ : ℂ))‖)
+      (fun r : ℝ ↦ ‖bcfZeroExtend (blaschkeSeqHInfty 1 hz).val ((r : ℂ) * (ζ : ℂ))‖)
       (𝓝[<] (1 : ℝ)) (𝓝 0) := by
     simpa using (hasFiniteRadialLimitAt_iff.mp hlim0).norm
   have hle0 : Real.exp (-1) ≤ 0 := le_of_tendsto_of_tendsto tendsto_const_nhds hnorm0 hlow
@@ -700,7 +700,7 @@ private lemma not_hasFiniteRadialLimitAt_zero_layerZero {α : Type*} {F : α →
 private lemma extendsAnalyticallyAcross_layerZero {α : Type*} [Countable α]
     {E : Set Circle} {F : α → Set Circle} {c : α → ℝ}
     (hFE : ∀ a, F a ⊆ E) (D : ∀ a, LayerData (F a) (c a)) (hz : IsBlaschkeSeq (layerZero D)) :
-    ExtendsAnalyticallyAcross (bcfZeroExtend (blaschkeSeqHInfty 1 hz).1)
+    ExtendsAnalyticallyAcross (bcfZeroExtend (blaschkeSeqHInfty 1 hz).val)
       (((↑) : Circle → ℂ) '' (closure E)ᶜ) := by
   have hB₀ : IsBlaschkeElement (blaschkeSeqHInfty 1 hz) :=
     isBlaschkeElement_blaschkeSeqHInfty 1 hz
@@ -713,11 +713,11 @@ private lemma extendsAnalyticallyAcross_layerZero {α : Type*} [Countable α]
   obtain ⟨ε, hε, hsep⟩ := exists_pos_sep_closed_circle isClosed_closure hζ_not_cl
   rw [Metric.mem_closure_iff] at hmem_cl
   obtain ⟨_, ⟨p, rfl⟩, hdist⟩ := hmem_cl (ε / 2) (by linarith)
-  have hξ_cl : (D p.1).ξ p.2.2.1.1 ∈ closure E :=
-    subset_closure (hFE p.1 ((D p.1).hξF p.2.2.1.1))
-  have h1 : ε ≤ ‖(ζ : ℂ) - ((D p.1).ξ p.2.2.1.1 : ℂ)‖ := by
+  have hξ_cl : (D p.1).ξ p.2.2.1.val ∈ closure E :=
+    subset_closure (hFE p.1 ((D p.1).hξF p.2.2.1.val))
+  have h1 : ε ≤ ‖(ζ : ℂ) - ((D p.1).ξ p.2.2.1.val : ℂ)‖ := by
     rw [norm_sub_rev]; exact hsep _ hξ_cl
-  have h2 := norm_circle_sub_le_two_mul ζ ((D p.1).ξ p.2.2.1.1)
+  have h2 := norm_circle_sub_le_two_mul ζ ((D p.1).ξ p.2.2.1.val)
     (t := 1 - (D p.1).h p.2.1) (by linarith [(D p.1).hh_half p.2.1])
     (by linarith [(D p.1).hh_pos p.2.1])
   rw [dist_eq_norm] at hdist
@@ -746,8 +746,8 @@ theorem exists_blaschke_radial_zero_of_atomic_potentials {E : Set Circle}
           M ≤ ∑' j, m j * ((1 - r ^ 2) / ‖(ξ j : ℂ) - (r : ℂ) * (ζ : ℂ)‖ ^ 2)) :
     ∃ B₀ : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement B₀ ∧
-      ExtendsAnalyticallyAcross (bcfZeroExtend B₀.1) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
-      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₀.1) (ζ : ℂ) 0 ↔ ζ ∈ E := by
+      ExtendsAnalyticallyAcross (bcfZeroExtend B₀.val) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
+      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₀.val) (ζ : ℂ) 0 ↔ ζ ∈ E := by
   by_cases hE_empty : E = ∅
   · refine ⟨1, isInterpolatingBlaschkeElement_one.isBlaschkeElement, ?_, fun ζ ↦ ?_⟩
     · exact (ExtendsAnalyticallyAcross.const 1 _).congr_ball
@@ -755,7 +755,7 @@ theorem exists_blaschke_radial_zero_of_atomic_potentials {E : Set Circle}
     · rw [hE_empty, mem_empty_iff_false, iff_false]
       intro hlim0
       have hlim1 : HasFiniteRadialLimitAt
-          (bcfZeroExtend (1 : HInftyBanachAlg (ball (0 : ℂ) 1)).1) (ζ : ℂ) 1 :=
+          (bcfZeroExtend (1 : HInftyBanachAlg (ball (0 : ℂ) 1)).val) (ζ : ℂ) 1 :=
         (HasFiniteRadialLimitAt.const (ζ : ℂ) 1).congr_ball
           (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe ζ))
           (fun z hz ↦ (bcfZeroExtend_one_of_mem hz).symm)
@@ -771,18 +771,19 @@ theorem exists_blaschke_radial_zero_of_atomic_potentials {E : Set Circle}
   have hc_sum : Summable c :=
     hasSum_half_pow_succ.summable.of_nonneg_of_le (fun n ↦ (hc_pos n).le) hc_le
   let ι₀ := {n : ℕ // (F n).Nonempty}
-  let F' : ι₀ → Set Circle := fun n ↦ F n.1
-  let c' : ι₀ → ℝ := fun n ↦ c n.1
+  let F' : ι₀ → Set Circle := fun n ↦ F n.val
+  let c' : ι₀ → ℝ := fun n ↦ c n.val
   have hD_nonempty : Nonempty (∀ n : ι₀, LayerData (F' n) (c' n)) :=
-    ⟨fun n ↦ Classical.choice (nonempty_layerData (hF_closed n.1) (hc_pos n.1) (hpot n.1 n.2))⟩
+    ⟨fun n ↦ Classical.choice (nonempty_layerData (hF_closed n.val) (hc_pos n.val)
+        (hpot n.val n.property))⟩
   obtain ⟨D⟩ := hD_nonempty
   have hz : IsBlaschkeSeq (layerZero D) :=
-    isBlaschkeSeq_layerZero (F := F') (c := c') (fun n ↦ hc_pos n.1)
+    isBlaschkeSeq_layerZero (F := F') (c := c') (fun n ↦ hc_pos n.val)
       (hc_sum.comp_injective Subtype.val_injective) D
   refine ⟨blaschkeSeqHInfty 1 hz, isBlaschkeElement_blaschkeSeqHInfty 1 hz, ?_,
     fun ζ ↦ ⟨?_, ?_⟩⟩
   · exact extendsAnalyticallyAcross_layerZero (F := F') (c := c')
-      (fun n ξ hξ ↦ hE_eq_iUnion.symm ▸ mem_iUnion.mpr ⟨n.1, hξ⟩) D hz
+      (fun n ξ hξ ↦ hE_eq_iUnion.symm ▸ mem_iUnion.mpr ⟨n.val, hξ⟩) D hz
   · intro hlim0
     by_contra hζ_notE
     have hζ_notInter : ζ ∉ ⋂ n, U n := hE_eq_iInter ▸ hζ_notE
@@ -809,26 +810,26 @@ theorem exists_blaschke_radial_zero_of_atomic_potentials {E : Set Circle}
       · exact (Finset.inf'_le id (Finset.mem_insert_of_mem
           (Finset.mem_image.mpr ⟨n, Finset.mem_range.mpr hlt, rfl⟩))).trans (hη_sep n ξ' hξ')
       · exact hδ_sep n ξ' hξ' ζ (fun hmem ↦ hm₀ (hU_anti (not_lt.mp hlt) hmem))
-    let d' : ι₀ → ℝ := fun n ↦ d n.1
+    let d' : ι₀ → ℝ := fun n ↦ d n.val
     have hcd_sum : Summable (fun n : ι₀ ↦ c' n / d' n ^ 2) := by
       refine ((hasSum_half_pow_succ.summable.mul_left (max 1 (1 / η₀ ^ 2))).comp_injective
         Subtype.val_injective).of_nonneg_of_le
-        (fun n ↦ div_nonneg (hc_pos n.1).le (sq_nonneg _)) fun n ↦ ?_
+        (fun n ↦ div_nonneg (hc_pos n.val).le (sq_nonneg _)) fun n ↦ ?_
       dsimp only [c', d', d]
       split_ifs with hlt
-      · calc c n.1 / η₀ ^ 2 ≤ (1 / 2 : ℝ) ^ (n.1 + 1) / η₀ ^ 2 :=
-              div_le_div_of_nonneg_right (hc_le n.1) (sq_nonneg η₀)
-          _ = (1 / η₀ ^ 2) * (1 / 2 : ℝ) ^ (n.1 + 1) := by ring
-          _ ≤ max 1 (1 / η₀ ^ 2) * (1 / 2 : ℝ) ^ (n.1 + 1) :=
+      · calc c n.val / η₀ ^ 2 ≤ (1 / 2 : ℝ) ^ (n.val + 1) / η₀ ^ 2 :=
+              div_le_div_of_nonneg_right (hc_le n.val) (sq_nonneg η₀)
+          _ = (1 / η₀ ^ 2) * (1 / 2 : ℝ) ^ (n.val + 1) := by ring
+          _ ≤ max 1 (1 / η₀ ^ 2) * (1 / 2 : ℝ) ^ (n.val + 1) :=
               mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
-      · exact (hc_div_δ n.1).trans
+      · exact (hc_div_δ n.val).trans
           (le_mul_of_one_le_left (by positivity) (le_max_left _ _))
     exact not_hasFiniteRadialLimitAt_zero_layerZero (F := F') (c := c') (d := d')
-      (fun n ↦ hc_pos n.1) (fun n ↦ hd_pos n.1) hcd_sum D hz
-      (fun n ξ' hξ' ↦ hd_sep n.1 ξ' hξ') hlim0
+      (fun n ↦ hc_pos n.val) (fun n ↦ hd_pos n.val) hcd_sum D hz
+      (fun n ξ' hξ' ↦ hd_sep n.val ξ' hξ') hlim0
   · intro hζE
     obtain ⟨n₀, hζF⟩ := mem_iUnion.mp (hE_eq_iUnion ▸ hζE)
     exact hasFiniteRadialLimitAt_zero_layerZero (F := F') (c := c')
-      (fun n ↦ hc_pos n.1) D hz ⟨n₀, ⟨ζ, hζF⟩⟩ hζF
+      (fun n ↦ hc_pos n.val) D hz ⟨n₀, ⟨ζ, hζF⟩⟩ hζF
 
 end PaperLib.Complex

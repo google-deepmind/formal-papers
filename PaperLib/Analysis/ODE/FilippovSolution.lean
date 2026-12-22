@@ -62,6 +62,11 @@ inclusion theory across codimension-one switching surfaces, extending
   `ODE.ae_hasDerivAt_filippovSlidingVec_Icc_of_mem_hyperplane`,
   `ODE.hasDerivAt_filippovSlidingVec_of_mem_hyperplane`.
 * `ODE.filippovSet_prod3_witnesses`, `ODE.isFilippovSol_prod3_witnesses`.
+
+## References
+
+* Martina Alutto, Giacomo Como, Fabio Fagnani, *On SIR epidemic models with feedback-controlled
+  interactions and network effects*, arXiv:2105.01538 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,7 +215,7 @@ theorem mem_filippovSet_of_isOpen_closure_tendsto {μ : Measure X} [μ.IsOpenPos
   let V : Set X := Metric.ball x (min δ η) ∩ S
   have hV_ne : V.Nonempty := mem_closure_iff.mp hx _ Metric.isOpen_ball
     (Metric.mem_ball_self (lt_min hδ hη))
-  have hVN_ne : (V \ N).Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
+  have hVN_ne : (V \ N).Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦
     (Metric.isOpen_ball.inter hS).measure_ne_zero μ hV_ne
       (measure_mono_null (sdiff_eq_empty.mp hemp) hN)
   obtain ⟨z, ⟨hz_ball, hzS⟩, hzN⟩ := hVN_ne

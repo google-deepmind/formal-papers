@@ -46,6 +46,12 @@ together with the multidimensional complex exponential process
   `ProbabilityTheory.norm_indepGirsanovComplexExp`,
   `ProbabilityTheory.indepGirsanovComplexExp_aestronglyMeasurable`,
   `ProbabilityTheory.setIntegral_indepGirsanovComplexExp_of_multiItoQuadVar_le`.
+
+## References
+
+* Shinji Kataoka, Kaoru Teranishi, Yasumasa Fujisaki, *Equivalence Between Continuous-Time
+  Risk-Sensitive Control and Rényi Divergence Minimization*, arXiv:2609.07045 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,7 +363,7 @@ private lemma lintegral_sq_norm_indepGirsanovComplexExp_le {ι Ω : Type*} [Fint
       coe_nnNorm, norm_pow, norm_indepGirsanovComplexExp fun i ↦
         (hB.coord_isFilteredPreBrownianReal i).stochasticExp_nonneg (H i) t ω]
     change ENNReal.ofReal ((Real.exp ((1 / 2) * (∑ i : ι, (θ i) ^ 2) * (t : ℝ)) * Z t ω) ^ 2) = _
-    rw [mul_pow, ← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) *
+    rw [mul_pow, ← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) *
       ((1 / 2 : ℝ) * (∑ i : ι, (θ i) ^ 2) * (t : ℝ)) =
       (∑ i : ι, (θ i) ^ 2) * (t : ℝ) by norm_num; ring]
   have hZ_sq_int : Integrable (fun ω ↦ (Z t ω) ^ 2) P :=
@@ -397,7 +403,8 @@ private lemma tendstoInMeasure_integral_Ioc_of_tendsto_eLpNorm {Ω : Type*} {mΩ
       (fun ω ↦ ∫ s in Ioc 0 t, H s ω ∂nnvolume) := by
   have h1_loc : LocallyBrownianIntegrable ℱ P (1 : ℝ≥0 → Ω → ℝ) :=
     ⟨stronglyMeasurable_const, .of_forall fun _ S ↦ by
-      rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]; exact memLp_const 1⟩
+      rw [show (0 : ℝ) = (0 : ℝ≥0).toReal from rfl,
+        Measure.comap_coe_nnreal_restrict_Ioc _ 0 S, ← timeMeasure_def]; exact memLp_const 1⟩
   have hL1_prod : Tendsto (fun m ↦ eLpNorm (Function.uncurry (Hm m) - Function.uncurry H) 1
       ((timeMeasure t).prod P)) atTop (𝓝 0) := by
     have hfin : ((timeMeasure t).prod P) univ ≠ ∞ := measure_ne_top _ _
@@ -736,7 +743,8 @@ private lemma setIntegral_indepGirsanovComplexExp_commonGrid {ι Ω : Type*} [Fi
       (fun i ↦ (hHm_bi i).locallyBrownianIntegrable) hqv θ
     have hmem : MemLp (indepGirsanovComplexExp B Hm
         (fun i ↦ (hW i).stochasticExp (Hm i)) θ u) 2 P := by
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (OfNat.ofNat_ne_zero 2)
+      rw [memLp_iff_eLpNorm_of_ne_zero (OfNat.ofNat_ne_zero 2),
+        eLpNorm_eq_lintegral_rpow_eNorm_toReal (OfNat.ofNat_ne_zero 2)
         ENNReal.ofNat_ne_top (indepGirsanovComplexExp_aestronglyMeasurable hB
           (fun i ↦ (hHm_bi i).locallyBrownianIntegrable) θ u),
         ENNReal.toReal_ofNat]

@@ -41,6 +41,11 @@ collinear-triples reduction to `AffineSubspace.pointLineIncidences_le_szemerediT
   upper bound on the summed cross-fiber multiplicative energy over `ℝ`.
 * `PaperLib.Finset.pow_four_mul_mulEnergy_le_of_degree_bounds`: combined multiplicative energy
   bound on a degree-regularized subset `Q ⊆ ℝ \ {0}`.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -421,7 +426,12 @@ theorem sum_mulEnergy_filter_add_mem_le {Q R S : Finset ℝ} (hQ0 : (0 : ℝ) �
       rw [hX_emp y₁ hy₁, mulEnergy_empty_left, Nat.cast_zero]
     change ∑ y₁ ∈ R, ∑ y₂ ∈ R, (Eₘ[X y₁, X y₂] : ℝ) ≤ _
     rw [hlhs0]
-    positivity
+    exact mul_nonneg (mul_nonneg (by positivity) (Nat.cast_nonneg _))
+      (add_nonneg (add_nonneg (add_nonneg (sq_nonneg _)
+        (mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _)))
+        (mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _)
+          (Real.rpow_nonneg (Nat.cast_nonneg _) _)))
+        (mul_nonneg (sq_nonneg _) (sq_nonneg _)))
   · have hD_pos : 0 < D := Nat.pos_of_ne_zero hD0
     let G' : Finset (ℝ × ℝ) := (R ×ˢ Q).filter fun yq ↦ yq.2 + yq.1 ∈ S
     have hG'_card : #G' = D := by
@@ -687,7 +697,12 @@ theorem sum_mulEnergy_filter_add_mem_le {Q R S : Finset ℝ} (hQ0 : (0 : ℝ) �
       4624 * (#R : ℝ) ^ (4 / 3 : ℝ) * (#S : ℝ) ^ (8 / 3 : ℝ) +
         16 * (#R : ℝ) ^ 2 * (#S : ℝ) ^ 2 +
         16448 * (D : ℝ) * (#S : ℝ) ^ 2
-    have hB_nonneg : 0 ≤ B_shell := by positivity
+    have hB_nonneg : 0 ≤ B_shell :=
+      add_nonneg (add_nonneg
+        (mul_nonneg (mul_nonneg (by norm_num) (Real.rpow_nonneg (Nat.cast_nonneg _) _))
+          (Real.rpow_nonneg (Nat.cast_nonneg _) _))
+        (mul_nonneg (mul_nonneg (by norm_num) (sq_nonneg _)) (sq_nonneg _)))
+        (mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (sq_nonneg _))
     have hThigh_real : (#T_high : ℝ) ≤ ((Nat.log 2 #S + 1 : ℕ) : ℝ) * B_shell := by
       have hcast : (#T_high : ℝ) ≤
           ∑ j ∈ J, 4 * ((L₀ * 2 ^ j : ℕ) : ℝ) ^ 2 *
@@ -737,9 +752,13 @@ theorem sum_mulEnergy_filter_add_mem_le {Q R S : Finset ℝ} (hQ0 : (0 : ℝ) �
     rw [hsum_real]
     have hbase_le : 4 * (D : ℝ) ^ 2 + (D : ℝ) * (#S : ℝ) ^ 2 ≤
         ((Nat.log 2 #S + 1 : ℕ) : ℝ) * (4 * (D : ℝ) ^ 2 + (D : ℝ) * (#S : ℝ) ^ 2) :=
-      le_mul_of_one_le_left (by positivity) hlog_ge1
+      le_mul_of_one_le_left
+        (add_nonneg (mul_nonneg (by norm_num) (sq_nonneg _))
+          (mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _)))
+        hlog_ge1
     dsimp only [B_shell] at hdiag_low_real
-    have hnn1 : 0 ≤ ((Nat.log 2 #S + 1 : ℕ) : ℝ) * (D : ℝ) ^ 2 := by positivity
+    have hnn1 : 0 ≤ ((Nat.log 2 #S + 1 : ℕ) : ℝ) * (D : ℝ) ^ 2 :=
+      mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _)
     have hnn2 : 0 ≤ ((Nat.log 2 #S + 1 : ℕ) : ℝ) *
         ((#R : ℝ) ^ (4 / 3 : ℝ) * (#S : ℝ) ^ (8 / 3 : ℝ)) := by positivity
     have hnn3 : 0 ≤ ((Nat.log 2 #S + 1 : ℕ) : ℝ) *

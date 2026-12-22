@@ -2,8 +2,10 @@ module
 
 public import PaperLib.Analysis.ODE.PlanarEquilibrium
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Subspace-Constrained Lyapunov Stability, Orbital Stability, and Chetaev's Instability Theorem
@@ -60,6 +62,11 @@ equations $\dot{x} = f(x)$ on real normed and proper Banach spaces:
   `ODE.chetaev_sharpness_nonempty_superlevel`, `ODE.nonIsochronousOscillator`,
   `ODE.nonIsochronousOrbit`, `ODE.isOrbitallyStableIn_nonIsochronousOrbit`,
   `ODE.not_isLyapunovStableTrajectoryIn_nonIsochronousOrbit`
+
+## References
+
+* Olga Rozanova, Marko Turzinsky, *On the properties of affine solutions of cold plasma
+  equations*, arXiv:2211.16894 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

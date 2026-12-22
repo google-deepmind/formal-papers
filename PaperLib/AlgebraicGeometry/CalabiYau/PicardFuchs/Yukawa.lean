@@ -27,6 +27,11 @@ quintic threefold recovering `n₁ = 2875` lines and `n₂ = 609250` conics.
   `AlgebraicGeometry.quinticGopakumarVafaSeq`,
   `AlgebraicGeometry.quinticGopakumarVafaSeq_one`,
   `AlgebraicGeometry.quinticGopakumarVafaSeq_two`.
+
+## References
+
+* You-Cheng Chou, Y. -P. Lee, *Quantum K-invariants and Gopakumar-Vafa invariants II. Calabi-Yau
+  threefolds at genus zero*, arXiv:2305.08480 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,11 +48,11 @@ section YukawaAndGopakumarVafa
 scoped instance instAddCommGroupZeroAtZero (A : Type*) [CommRing A] :
     AddCommGroup {f : ℕ → A // f 0 = 0} where
   zero := ⟨0, rfl⟩
-  add f g := ⟨f.1 + g.1, by simp [f.2, g.2]⟩
-  neg f := ⟨-f.1, by simp [f.2]⟩
-  sub f g := ⟨f.1 - g.1, by simp [f.2, g.2]⟩
-  nsmul n f := ⟨n • f.1, by simp [f.2]⟩
-  zsmul z f := ⟨z • f.1, by simp [f.2]⟩
+  add f g := ⟨f.val + g.val, by simp [f.property, g.property]⟩
+  neg f := ⟨-f.val, by simp [f.property]⟩
+  sub f g := ⟨f.val - g.val, by simp [f.property, g.property]⟩
+  nsmul n f := ⟨n • f.val, by simp [f.property]⟩
+  zsmul z f := ⟨z • f.val, by simp [f.property]⟩
   add_assoc _ _ _ := Subtype.ext (add_assoc _ _ _)
   zero_add _ := Subtype.ext (zero_add _)
   add_zero _ := Subtype.ext (add_zero _)
@@ -63,7 +68,7 @@ scoped instance instAddCommGroupZeroAtZero (A : Type*) [CommRing A] :
 /-- Pointwise `A`-module structure on sequences `{f : ℕ → A // f 0 = 0}` vanishing at `0`. -/
 scoped instance instModuleZeroAtZero (A : Type*) [CommRing A] :
     Module A {f : ℕ → A // f 0 = 0} where
-  smul c f := ⟨c • f.1, by simp [f.2]⟩
+  smul c f := ⟨c • f.val, by simp [f.property]⟩
   one_smul _ := Subtype.ext (one_smul _ _)
   mul_smul _ _ _ := Subtype.ext (mul_smul _ _ _)
   smul_zero _ := Subtype.ext (smul_zero _)
@@ -79,12 +84,12 @@ theorem coe_zero_zeroAtZero (A : Type*) [CommRing A] :
 /-- Coercion of a sum in `{f : ℕ → A // f 0 = 0}` to `ℕ → A`. -/
 @[scoped simp]
 theorem coe_add_zeroAtZero {A : Type*} [CommRing A] (f g : {f : ℕ → A // f 0 = 0}) :
-    ((f + g : {f : ℕ → A // f 0 = 0}) : ℕ → A) = f.1 + g.1 := rfl
+    ((f + g : {f : ℕ → A // f 0 = 0}) : ℕ → A) = f.val + g.val := rfl
 
 /-- Coercion of a scalar multiple in `{f : ℕ → A // f 0 = 0}` to `ℕ → A`. -/
 @[scoped simp]
 theorem coe_smul_zeroAtZero {A : Type*} [CommRing A] (c : A) (f : {f : ℕ → A // f 0 = 0}) :
-    ((c • f : {f : ℕ → A // f 0 = 0}) : ℕ → A) = c • f.1 := rfl
+    ((c • f : {f : ℕ → A // f 0 = 0}) : ℕ → A) = c • f.val := rfl
 
 /-- The A-model instanton prepotential formal power series `F_inst(N) = ∑_{d ≥ 1} N_d q^d ∈ A⟦X⟧`
 associated to an instanton sequence `N : ℕ → A` over a commutative ring `A`. -/
@@ -275,8 +280,8 @@ theorem gopakumarVafaToGW_gwToGopakumarVafa {A : Type*} [CommRing A] [Algebra �
 sequences vanishing at `0` over any commutative `ℚ`-algebra `A`. -/
 noncomputable def gopakumarVafaLinearEquiv (A : Type*) [CommRing A] [Algebra ℚ A] :
     {f : ℕ → A // f 0 = 0} ≃ₗ[A] {f : ℕ → A // f 0 = 0} where
-  toFun f := ⟨gopakumarVafaToGW f.1, gopakumarVafaToGW_zero f.1⟩
-  invFun g := ⟨gwToGopakumarVafa g.1, gwToGopakumarVafa_zero g.1⟩
+  toFun f := ⟨gopakumarVafaToGW f.val, gopakumarVafaToGW_zero f.val⟩
+  invFun g := ⟨gwToGopakumarVafa g.val, gwToGopakumarVafa_zero g.val⟩
   map_add' f g := Subtype.ext <| funext fun d ↦ by
     simp [gopakumarVafaToGW, mul_add, Finset.sum_add_distrib]
   map_smul' c f := Subtype.ext <| funext fun d ↦ by
@@ -284,21 +289,21 @@ noncomputable def gopakumarVafaLinearEquiv (A : Type*) [CommRing A] [Algebra ℚ
       gopakumarVafaToGW, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     ring
-  left_inv f := Subtype.ext (gwToGopakumarVafa_gopakumarVafaToGW f.2)
-  right_inv g := Subtype.ext (gopakumarVafaToGW_gwToGopakumarVafa g.2)
+  left_inv f := Subtype.ext (gwToGopakumarVafa_gopakumarVafaToGW f.property)
+  right_inv g := Subtype.ext (gopakumarVafaToGW_gwToGopakumarVafa g.property)
 
 /-- Pointwise evaluation of `gopakumarVafaLinearEquiv A` as `gopakumarVafaToGW`. -/
 @[simp, grind =]
 theorem gopakumarVafaLinearEquiv_apply {A : Type*} [CommRing A] [Algebra ℚ A]
     (f : {f : ℕ → A // f 0 = 0}) (d : ℕ) :
-    (gopakumarVafaLinearEquiv A f).1 d = gopakumarVafaToGW f.1 d :=
+    (gopakumarVafaLinearEquiv A f).val d = gopakumarVafaToGW f.val d :=
   rfl
 
 /-- Pointwise evaluation of `(gopakumarVafaLinearEquiv A).symm` as `gwToGopakumarVafa`. -/
 @[simp, grind =]
 theorem gopakumarVafaLinearEquiv_symm_apply {A : Type*} [CommRing A] [Algebra ℚ A]
     (g : {f : ℕ → A // f 0 = 0}) (d : ℕ) :
-    ((gopakumarVafaLinearEquiv A).symm g).1 d = gwToGopakumarVafa g.1 d :=
+    ((gopakumarVafaLinearEquiv A).symm g).val d = gwToGopakumarVafa g.val d :=
   rfl
 
 /-- Non-triviality witness for `gopakumarVafaLinearEquiv`: over any nontrivial commutative
@@ -309,8 +314,8 @@ theorem gopakumarVafaLinearEquiv_toLinearMap_ne_id (A : Type*) [CommRing A] [Alg
     (gopakumarVafaLinearEquiv A).toLinearMap ≠ LinearMap.id := by
   intro h
   let f : {f : ℕ → A // f 0 = 0} := ⟨fun n ↦ if n = 1 then 1 else 0, by simp⟩
-  have h2 : gopakumarVafaToGW f.1 2 = f.1 2 := by
-    have hf := congrArg (fun g : {f : ℕ → A // f 0 = 0} ↦ g.1 2) (DFunLike.congr_fun h f)
+  have h2 : gopakumarVafaToGW f.val 2 = f.val 2 := by
+    have hf := congrArg (fun g : {f : ℕ → A // f 0 = 0} ↦ g.val 2) (DFunLike.congr_fun h f)
     simpa using hf
   have hdiv : (2 : ℕ).divisors = ({1, 2} : Finset ℕ) := by decide
   rw [gopakumarVafaToGW_def, hdiv, Finset.sum_insert (by decide), Finset.sum_singleton] at h2
@@ -323,7 +328,7 @@ theorem gopakumarVafaLinearEquiv_toLinearMap_ne_id (A : Type*) [CommRing A] [Alg
 theorem gopakumarVafaToGW_ne_id (A : Type*) [CommRing A] [Algebra ℚ A] [Nontrivial A] :
     gopakumarVafaToGW (A := A) ≠ id := fun h ↦
   gopakumarVafaLinearEquiv_toLinearMap_ne_id A <|
-    LinearMap.ext fun f ↦ Subtype.ext (congrFun h f.1)
+    LinearMap.ext fun f ↦ Subtype.ext (congrFun h f.val)
 
 /-- Divisor-sum multiple-cover identity `d³ GV(n)_d = ∑_{r ∣ d} r³ n_r` over any commutative
 `ℚ`-algebra `A`. -/

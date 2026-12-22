@@ -55,6 +55,12 @@ formalizes:
   `Convex.zero_notMem_interior_convexHull_of_ssubset_crossPolytopeVertices`
 - `Convex.kirchberger_disjoint_convexHull`, `Convex.kirchberger_strict_separation`,
   `Convex.exists_kirchberger_sharpness`
+
+## References
+
+* Elena Ghazi, Jawad Nasser, Flavio Calmon, Ibrahim Issa, *Sort, Partition, Randomize: Optimal
+  Binary Hypothesis Testing under Local Differential Privacy*, arXiv:2606.07443 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

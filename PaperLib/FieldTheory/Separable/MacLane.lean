@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 
 import Mathlib.FieldTheory.RatFunc.Degree
 import Mathlib.FieldTheory.RatFunc.IntermediateField
+import Mathlib.RingTheory.AlgebraicIndependent.Adjoin
 import TauCeti.FieldTheory.PurelyInseparable.TensorProduct
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
 import TauCeti.RingTheory.TensorProduct.Reduced
@@ -72,6 +73,11 @@ and subextension closure properties, and linear disjointness from purely insepar
   `AdjoinPthRoots.not_isSeparablyGenerated_ratFunc_zmod_two`,
   `AdjoinPthRoots.not_surjective_algebraMap_ratFunc_zmod_two`: concrete `[Nontrivial]` positive and
   negative witnesses.
+
+## References
+
+* Dorin Popescu, *Immediate extensions of valuation rings and ultrapowers*, arXiv:2001.02930
+  (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -243,7 +249,7 @@ theorem Algebra.isReduced_adjoinPthRoots_tensorProduct_of_linearIndepOn_pow
       have hb_pow : LinearIndepOn k (· ^ p) ((S.image b : Finset A) : Set A) :=
         hpow (S.image b) hb_indep
       have hlin_b : LinearIndependent k (fun i : S ↦ b i ^ p) :=
-        hb_pow.comp (fun i : S ↦ (⟨b i, Finset.mem_coe.mpr (Finset.mem_image_of_mem b i.2)⟩ :
+        hb_pow.comp (fun i : S ↦ (⟨b i, Finset.mem_coe.mpr (Finset.mem_image_of_mem b i.property)⟩ :
             ((S.image b : Finset A) : Set A)))
           (fun i j hij ↦ Subtype.ext (b.injective (congrArg Subtype.val hij)))
       rw [Fintype.linearIndependent_iff] at hlin_b

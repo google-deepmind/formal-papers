@@ -195,11 +195,13 @@ theorem isEuclideanLpMultiplier_zero (d : ℕ) (q s : ℝ) :
     rw [euclideanFourierMultiplierOp_zero] <;> [exact MemLp.zero; simp]
 
 /-- The unit symbol $m \equiv 1$ is an $(L^q(\mathbb{R}^d), L^q(\mathbb{R}^d))$ Fourier multiplier
-with constant $C = 1$. -/
-theorem isEuclideanLpMultiplier_const_one (d : ℕ) (q : ℝ) :
+with constant $C = 1$ for every $q > 0$. -/
+theorem isEuclideanLpMultiplier_const_one (d : ℕ) {q : ℝ} (hq : 0 < q) :
     IsEuclideanLpMultiplier d q q 1 (fun _ ↦ 1) := by
   refine ⟨zero_le_one, fun φ ↦ ⟨by simpa using (𝓕 φ).integrable (μ := volume), ?_, ?_⟩⟩ <;>
-    rw [euclideanFourierMultiplierOp_const_one] <;> [exact φ.memLp (ENNReal.ofReal q) volume; simp]
+    rw [euclideanFourierMultiplierOp_const_one]
+  · exact φ.memLp (ENNReal.ofReal q) (ENNReal.ofReal_pos.mpr hq).ne' volume
+  · simp
 
 /-- Monotonicity of `IsEuclideanLpMultiplier` in the operator norm bound $C$. -/
 theorem IsEuclideanLpMultiplier.mono_const {d : ℕ} {q s C₁ C₂ : ℝ}
@@ -222,10 +224,10 @@ theorem IsEuclideanLpMultiplier.smul {d : ℕ} {q s C : ℝ} {m : EuclideanSpace
     exact mul_le_mul_of_nonneg_left hle (norm_nonneg c)
 
 /-- Every constant complex symbol $m \equiv c$ is an $(L^q(\mathbb{R}^d), L^q(\mathbb{R}^d))$
-Fourier multiplier with bound $\|c\|$. -/
-theorem isEuclideanLpMultiplier_const (d : ℕ) (q : ℝ) (c : ℂ) :
+Fourier multiplier with bound $\|c\|$ for every $q > 0$. -/
+theorem isEuclideanLpMultiplier_const (d : ℕ) {q : ℝ} (hq : 0 < q) (c : ℂ) :
     IsEuclideanLpMultiplier d q q ‖c‖ (fun _ ↦ c) := by
-  have h := (isEuclideanLpMultiplier_const_one d q).smul c
+  have h := (isEuclideanLpMultiplier_const_one d hq).smul c
   simpa [mul_one, Pi.smul_def, smul_eq_mul] using h
 
 /-- Additivity of `IsEuclideanLpMultiplier` for output exponent $s \ge 1$. -/
@@ -258,8 +260,39 @@ theorem IsEuclideanLpMultiplier.add {d : ℕ} {q s C₁ C₂ : ℝ}
 $q \in \mathbb{R}$, there exists a nonzero $(L^q(\mathbb{R}^d), L^q(\mathbb{R}^d))$ Fourier
 multiplier. -/
 theorem exists_nonzero_isEuclideanLpMultiplier (d : ℕ) (q : ℝ) :
-    ∃ m : EuclideanSpace ℝ (Fin d) → ℂ, m ≠ 0 ∧ IsEuclideanLpMultiplier d q q 1 m :=
-  ⟨fun _ ↦ 1, fun h ↦ one_ne_zero (congrFun h 0), isEuclideanLpMultiplier_const_one d q⟩
+    ∃ m : EuclideanSpace ℝ (Fin d) → ℂ, m ≠ 0 ∧ IsEuclideanLpMultiplier d q q 1 m := by
+  by_cases hq : 0 < q
+  · exact ⟨fun _ ↦ 1, fun h ↦ one_ne_zero (congrFun h 0), isEuclideanLpMultiplier_const_one d hq⟩
+  · have hq0 : ENNReal.ofReal q = 0 := ENNReal.ofReal_eq_zero.mpr (not_lt.mp hq)
+    cases d with
+    | zero =>
+      refine ⟨fun _ ↦ 1, fun h ↦ one_ne_zero (congrFun h 0), zero_le_one, fun φ ↦
+        ⟨by simp, ?_, ?_⟩⟩
+      · rw [euclideanFourierMultiplierOp_const_one, hq0, memLp_zero_iff]
+        exact ⟨φ.continuous.aestronglyMeasurable,
+          lt_of_le_of_lt (measure_mono (Set.subset_univ _)) isCompact_univ.measure_lt_top⟩
+      · rw [euclideanFourierMultiplierOp_const_one]; simp
+    | succ n =>
+      let m : EuclideanSpace ℝ (Fin (n + 1)) → ℂ := Set.indicator {0} 1
+      have hm_ne : m ≠ 0 := fun h ↦
+        (one_ne_zero : (1 : ℂ) ≠ 0) (by simpa [m] using congrFun h 0)
+      have hm_ae : m =ᵐ[volume] (0 : EuclideanSpace ℝ (Fin (n + 1)) → ℂ) := by
+        filter_upwards [compl_mem_ae_iff.mpr
+          (measure_singleton (0 : EuclideanSpace ℝ (Fin (n + 1))))] with ξ hξ
+        exact Set.indicator_of_notMem hξ _
+      refine ⟨m, hm_ne, zero_le_one, fun φ ↦ ?_⟩
+      have hprod : (fun ξ ↦ m ξ * 𝓕 φ ξ) =ᵐ[volume] 0 := by
+        filter_upwards [hm_ae] with ξ hξ
+        simp [hξ]
+      have hop : euclideanFourierMultiplierOp m φ = 0 := by
+        ext x
+        rw [euclideanFourierMultiplierOp_apply, Real.fourierInv_eq, Pi.zero_apply]
+        refine integral_eq_zero_of_ae ?_
+        filter_upwards [hprod] with ξ hξ
+        simp [hξ]
+      refine ⟨(integrable_zero _ _ _).congr hprod.symm, ?_, ?_⟩
+      · rw [hop]; exact MemLp.zero
+      · rw [hop, lpNorm_zero, one_mul]; exact lpNorm_nonneg
 
 /-- Non-degenerate negative witness: no symbol satisfies `IsEuclideanLpMultiplier` with a strictly
 negative bound $C < 0$. -/
@@ -307,7 +340,8 @@ theorem not_isEuclideanLpMultiplier_const_one_of_ne {d : ℕ} (hd : 1 ≤ d) {q 
   have hg₀_cs : HasCompactSupport g₀ := b.hasCompactSupport.comp_left Complex.ofReal_zero
   have hpos_lp (p : ℝ) (hp : 0 < p) : 0 < lpNorm g₀ (ENNReal.ofReal p) volume := by
     have hmem : MemLp g₀ (ENNReal.ofReal p) volume :=
-      (hg₀_cs.toSchwartzMap hg₀_cd).memLp (ENNReal.ofReal p) volume
+      (hg₀_cs.toSchwartzMap hg₀_cd).memLp (ENNReal.ofReal p)
+        (ENNReal.ofReal_pos.mpr hp).ne' volume
     refine lt_of_le_of_ne lpNorm_nonneg (Ne.symm fun h0 ↦ ?_)
     have he0 : eLpNorm g₀ (ENNReal.ofReal p) volume = 0 :=
       (ENNReal.toReal_eq_zero_iff _).mp h0 |>.resolve_right hmem.eLpNorm_lt_top.ne

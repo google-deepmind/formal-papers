@@ -30,6 +30,11 @@ pathwise tail quadratic variation limits in martingale central limit theorems.
   $n + 1$ and denominator $(n + k + 1)^2$.
 * `ProbabilityTheory.ae_tendsto_mul_tsum_tail_sq_div_nat`: 1-based index corollary
   $n \sum_{k=0}^\infty X_{n+k} / (n + k)^2 \to X_\infty$ almost surely.
+
+## References
+
+* Nina Gantert, Fabian Michel, Guilherme Reis, *Interacting Edge-Reinforced Random Walks*,
+  arXiv:2311.08796 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

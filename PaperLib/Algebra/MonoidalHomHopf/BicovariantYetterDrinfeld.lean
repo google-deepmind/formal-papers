@@ -16,6 +16,11 @@ and induced right `H`-Hom-coaction.
 ## Main declarations
 
 - `MonoidalHom.yetterDrinfeld_leftCoinvariants`.
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,10 +153,10 @@ private lemma ydCoalgLHS_eq_rhs {R H : Type*} [CommRing R]
               (TensorProduct.map (comul (R := R)) .id))
             ((TensorProduct.map (twistInv (R := R) (M := H)).toLinearMap (comul (R := R)))
               (comul (R := R) c)))) = ydCoalgLHS R H c := by
-    simp only [ydCoalgLHS, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [ydCoalgLHS, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     induction comul (R := R) c using TensorProduct.inductionOn with
     | tmul c₁ c₂ =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       induction comul (R := R) c₂ using TensorProduct.inductionOn with
       | tmul c₂₁ c₂₂ => rfl
       | add _ _ hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
@@ -171,7 +176,7 @@ private lemma ydCoalgLHS_eq_rhs {R H : Type*} [CommRing R]
         ((TensorProduct.map (comul (R := R)) .id) (comul (R := R) c)) := by
     induction comul (R := R) c using TensorProduct.inductionOn with
     | tmul c₁ c₂ =>
-      simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, LinearMap.comp_apply,
+      simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearMap.comp_apply,
         LinearMap.id_apply]
       induction comul (R := R) c₁ using TensorProduct.inductionOn with
       | tmul c₁₁ c₁₂ => rfl
@@ -188,12 +193,12 @@ private lemma ydCoalgLHS_eq_rhs {R H : Type*} [CommRing R]
     simp only [ydCoalgRHS, LinearMap.comp_apply]
     induction comul (R := R) c using TensorProduct.inductionOn with
     | tmul c₁ c₂ =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.id_apply]
       rw [← LinearMap.comp_apply (g := comul (R := R)), hom_coassoc_apply (R := R) (C := H) c₁]
-      simp only [LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     | add _ _ hx hy => simp only [map_add, hx, hy]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1
   rw [hL, hR1, hR2] at h1
   exact h1
 
@@ -224,9 +229,9 @@ private lemma ydCollapseMap_ydCoalgLHS {R H : Type*} [CommRing R]
   induction comul (R := R) c using TensorProduct.inductionOn with
   | tmul c₁ c₂ =>
     simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, TensorProduct.mk_apply]
+      LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply]
     have hl := DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_left (R := R) (C := H)) c₁
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hl
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hl
     have hstep :
         (TensorProduct.map
             ((mul (R := R)).comp (TensorProduct.map .id (antipode (R := R)))) .id)
@@ -237,7 +242,7 @@ private lemma ydCollapseMap_ydCoalgLHS {R H : Type*} [CommRing R]
       induction comul (R := R) c₁ using TensorProduct.inductionOn with
       | tmul c₁₁ c₁₂ =>
         simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.id_apply,
-          LinearEquiv.coe_coe, conv_id_antipode_apply, TensorProduct.lid_tmul, map_smul,
+          LinearEquiv.coe_toLinearMap, conv_id_antipode_apply, TensorProduct.lid_tmul, map_smul,
           TensorProduct.smul_tmul, TensorProduct.tmul_smul]
       | add _ _ hx hy =>
         simp only [map_add, TensorProduct.tmul_add, hx, hy]
@@ -258,7 +263,7 @@ private lemma projLeftVal_coe_hsmulRight (u : leftCoinvariants R H M) (g : H) :
           ((hract (R := R)).comp (TensorProduct.mk R M H (twistInv (R := R) (u : M)))))
           (comul (R := R) g)) := by
   rw [coe_hsmulRight_leftCoinvariants, projLeftVal_def, coactLeft_hsmulRight,
-    (mem_leftCoinvariants (u : M)).mp u.2]
+    (mem_leftCoinvariants (u : M)).mp u.property]
   induction comul (R := R) g using TensorProduct.inductionOn with
   | tmul g₁ g₂ =>
     simp [hsmulRight_tmul, hsmulRight_self, antipode_twist_apply]
@@ -275,23 +280,23 @@ private lemma ydOpComul_ydCollapseMap_ydCoalgLHS (u : leftCoinvariants R H M) (c
                 ((leftCoinvariants R H M).subtype.comp
                   ((hract (R := R)).comp (TensorProduct.mk R (leftCoinvariants R H M) H u)))))
             (comul (R := R) c))) := by
-  simp only [ydCollapseMap, ydCoalgLHS, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [ydCollapseMap, ydCoalgLHS, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   induction comul (R := R) c using TensorProduct.inductionOn with
   | tmul c₁ c₂ =>
-    simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.id_apply, TensorProduct.mk_apply, hract_tmul, Submodule.subtype_apply]
     rw [projLeftVal_coe_hsmulRight]
     induction comul (R := R) c₂ using TensorProduct.inductionOn with
     | tmul c₂₁ c₂₂ =>
-      simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, LinearMap.comp_apply,
+      simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearMap.comp_apply,
         LinearMap.id_apply, TensorProduct.mk_apply, hract_tmul, hlact_tmul,
         coactRight_hsmulLeft, coactRight_hsmulRight, coactRight_twistInv_apply,
         (isHomMap_comul (R := R) (C := H)).map_twist, comul_antipode]
       induction comul (R := R) c₂₁ using TensorProduct.inductionOn with
       | tmul c₂₁₁ c₂₁₂ =>
-        simp only [TensorProduct.assoc_symm_tmul, TensorProduct.map_tmul, LinearEquiv.coe_coe,
-          LinearMap.comp_apply, LinearMap.id_apply, TensorProduct.comm_tmul, twist_tmul,
-          ydOpComul_tmul]
+        simp only [TensorProduct.assoc_symm_tmul, TensorProduct.map_tmul,
+          LinearEquiv.coe_toLinearMap, LinearMap.comp_apply, LinearMap.id_apply,
+          TensorProduct.comm_tmul, twist_tmul, ydOpComul_tmul]
         induction comul (R := R) c₂₂ using TensorProduct.inductionOn with
         | tmul c₂₂₁ c₂₂₂ =>
           induction coactRight (R := R) (C := H) (u : M) using TensorProduct.inductionOn with
@@ -332,7 +337,7 @@ private lemma ydOpComul_collapsed_rhs (u : leftCoinvariants R H M) (c : H) :
   have h1 := congrArg
     (TensorProduct.map (TensorProduct.mk R H H (one (R := R))) .id)
     (hom_coassoc_apply (R := R) (C := H) (twistInv (R := R) c))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1
   have htwC : comul (R := R) (twistInv (R := R) c) =
       (TensorProduct.map (twistInv (R := R) (M := H)).toLinearMap
         (twistInv (R := R) (M := H)).toLinearMap) (comul (R := R) c) :=
@@ -378,7 +383,7 @@ private lemma ydOpComul_collapsed_rhs (u : leftCoinvariants R H M) (c : H) :
   | tmul u₀ u₁ =>
     induction comul (R := R) c using TensorProduct.inductionOn with
     | tmul c₁ c₂ =>
-      simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_coe,
+      simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.comp_apply, TensorProduct.tensorTensorTensorComm_tmul, hract_tmul, ← hmul_def,
         Submodule.subtype_apply, projLeftVal_coe_hsmulRight]
       have htwC₁ : comul (R := R) (twistInv (R := R) c₁) =
@@ -389,7 +394,7 @@ private lemma ydOpComul_collapsed_rhs (u : leftCoinvariants R H M) (c : H) :
       induction comul (R := R) c₁ using TensorProduct.inductionOn with
       | tmul c₁₁ c₁₂ =>
         simp only [TensorProduct.assoc_tmul, TensorProduct.map_tmul, TensorProduct.mk_apply,
-          LinearMap.id_apply, LinearEquiv.coe_coe, TensorProduct.lift.tmul, ydOp_tmul,
+          LinearMap.id_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lift.tmul, ydOp_tmul,
           LinearMap.comp_apply, antipode_twistInv_apply, twist_twistInv, twist_one, one_hmul,
           hract_tmul, hlact_tmul]
         rw [← hmul_twist, twist_twistInv]

@@ -51,6 +51,11 @@ $q$-rook polynomial $R_r(B; q) \in \mathbb{Z}[X]$:
   `Combinatorics.eval_one_qRookPoly`, `Combinatorics.coeff_qRookPoly_nonneg`,
   `Combinatorics.qRookPoly_ne_zero_iff`, `Combinatorics.natTrailingDegree_qRookPoly_eq_inf'`,
   `Combinatorics.qRookPoly_succ_col`.
+
+## References
+
+* Anina Gruica, Alberto Ravagnani, *Rook Theory of the Etzion-Silberstein Conjecture*,
+  arXiv:2209.05114 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,39 +156,39 @@ theorem colHeight_def (B : FerrersBoard n m) (j : Fin m) :
     B.colHeight j = (Finset.univ.filter fun i : Fin n ↦ (i, j) ∈ B).card := rfl
 
 private theorem card_filter_lt_fin {k : ℕ} (hk : k ≤ n) :
-    (Finset.univ.filter fun i : Fin n ↦ i.1 < k).card = k := by
-  have hbij : (Finset.univ.filter fun i : Fin n ↦ i.1 < k) =
+    (Finset.univ.filter fun i : Fin n ↦ i.val < k).card = k := by
+  have hbij : (Finset.univ.filter fun i : Fin n ↦ i.val < k) =
       Finset.univ.map (Fin.castLEEmb hk) := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Fin.castLEEmb_apply]
-    exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.2⟩
+    exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.isLt⟩
   rw [hbij, Finset.card_map, Finset.card_fin]
 
 @[simp, grind =]
 theorem mem_iff_lt_colHeight {B : FerrersBoard n m} {i : Fin n} {j : Fin m} :
-    (i, j) ∈ B ↔ i.1 < B.colHeight j := by
+    (i, j) ∈ B ↔ i.val < B.colHeight j := by
   let S : Finset (Fin n) := Finset.univ.filter fun i' : Fin n ↦ (i', j) ∈ B
-  change (i, j) ∈ B ↔ i.1 < S.card
+  change (i, j) ∈ B ↔ i.val < S.card
   constructor
   · intro hij
-    have hsub : (Finset.univ.filter fun i' : Fin n ↦ i'.1 < i.1 + 1) ⊆ S := by
+    have hsub : (Finset.univ.filter fun i' : Fin n ↦ i'.val < i.val + 1) ⊆ S := by
       intro i' hi'
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi'
       exact Finset.mem_filter.mpr
         ⟨Finset.mem_univ i', mem_cells.mp (B.up_mem (Nat.lt_succ_iff.mp hi') hij)⟩
     have hle := Finset.card_le_card hsub
-    rw [card_filter_lt_fin (Nat.succ_le_of_lt i.2)] at hle
+    rw [card_filter_lt_fin (Nat.succ_le_of_lt i.isLt)] at hle
     exact hle
   · intro hlt
     by_contra hnot
-    have hsub : S ⊆ Finset.univ.filter fun i' : Fin n ↦ i'.1 < i.1 := by
+    have hsub : S ⊆ Finset.univ.filter fun i' : Fin n ↦ i'.val < i.val := by
       intro i' hi'
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hi' ⊢
       by_contra hge
       exact hnot (B.up_mem (Fin.le_def.mpr (Nat.le_of_not_lt hge)) hi')
     have hle := Finset.card_le_card hsub
-    rw [card_filter_lt_fin i.2.le] at hle
+    rw [card_filter_lt_fin i.isLt.le] at hle
     omega
 
 /-- Column heights of a top-right-aligned Ferrers board are weakly increasing from left to
@@ -240,38 +245,38 @@ def ofColHeights (c : Fin m → ℕ) (hc_mono : Monotone c) (hc_le : ∀ j, c j 
   cells := (Finset.univ : Finset (Fin m)).biUnion fun j ↦
     (Finset.univ : Finset (Fin (c j))).map
       ⟨fun i ↦ (Fin.castLE (hc_le j) i, j),
-        fun _ _ h ↦ Fin.ext (by simpa using congrArg (fun p : Fin n × Fin m ↦ p.1.1) h)⟩
+        fun _ _ h ↦ Fin.ext (by simpa using congrArg (fun p : Fin n × Fin m ↦ p.1.val) h)⟩
   up_mem {i i' j} hi hp := by
     simp only [Finset.mem_biUnion, Finset.mem_univ, Finset.mem_map, true_and] at hp ⊢
     obtain ⟨j₀, a, ha⟩ := hp
     obtain ⟨h1, rfl⟩ := Prod.mk.inj ha
-    have hlt : i'.1 < c j₀ := lt_of_le_of_lt hi (by
-      have hv : i.1 = a.1 := by simpa using congrArg Fin.val h1.symm
-      exact hv ▸ a.2)
-    exact ⟨j₀, ⟨i'.1, hlt⟩, Prod.ext (Fin.ext rfl) rfl⟩
+    have hlt : i'.val < c j₀ := lt_of_le_of_lt hi (by
+      have hv : i.val = a.val := by simpa using congrArg Fin.val h1.symm
+      exact hv ▸ a.isLt)
+    exact ⟨j₀, ⟨i'.val, hlt⟩, Prod.ext (Fin.ext rfl) rfl⟩
   right_mem {i j j'} hj hp := by
     simp only [Finset.mem_biUnion, Finset.mem_univ, Finset.mem_map, true_and] at hp ⊢
     obtain ⟨j₀, a, ha⟩ := hp
     obtain ⟨h1, rfl⟩ := Prod.mk.inj ha
-    have hlt : i.1 < c j' := lt_of_lt_of_le (by
-      have hv : i.1 = a.1 := by simpa using congrArg Fin.val h1.symm
-      exact hv ▸ a.2) (hc_mono hj)
-    exact ⟨j', ⟨i.1, hlt⟩, Prod.ext (Fin.ext rfl) rfl⟩
+    have hlt : i.val < c j' := lt_of_lt_of_le (by
+      have hv : i.val = a.val := by simpa using congrArg Fin.val h1.symm
+      exact hv ▸ a.isLt) (hc_mono hj)
+    exact ⟨j', ⟨i.val, hlt⟩, Prod.ext (Fin.ext rfl) rfl⟩
 
 @[simp, grind =]
 theorem mem_ofColHeights (c : Fin m → ℕ) (hc_mono : Monotone c) (hc_le : ∀ j, c j ≤ n)
     (p : Fin n × Fin m) :
-    p ∈ ofColHeights c hc_mono hc_le ↔ p.1.1 < c p.2 := by
+    p ∈ ofColHeights c hc_mono hc_le ↔ p.1.val < c p.2 := by
   simp only [← mem_cells, ofColHeights, Finset.mem_biUnion, Finset.mem_univ, Finset.mem_map,
     true_and]
   constructor
   · rintro ⟨j, a, ha⟩
     obtain ⟨h1, h2⟩ := Prod.mk.inj ha
-    have hv : p.1.1 = a.1 := by simpa using congrArg Fin.val h1.symm
+    have hv : p.1.val = a.val := by simpa using congrArg Fin.val h1.symm
     rw [← h2, hv]
-    exact a.2
+    exact a.isLt
   · intro hlt
-    exact ⟨p.2, ⟨p.1.1, hlt⟩, Prod.ext (Fin.ext rfl) rfl⟩
+    exact ⟨p.2, ⟨p.1.val, hlt⟩, Prod.ext (Fin.ext rfl) rfl⟩
 
 @[simp]
 theorem colHeight_ofColHeights (c : Fin m → ℕ) (hc_mono : Monotone c) (hc_le : ∀ j, c j ≤ n)
@@ -306,10 +311,10 @@ theorem mem_transpose {B : FerrersBoard n m} {q : Fin m × Fin n} :
 /-- Coordinate characterization of `B.transpose` using explicit `n - 1 - i` and `m - 1 - j`
 indices. -/
 theorem mem_transpose_val {B : FerrersBoard n m} {i : Fin n} {j : Fin m} :
-    (⟨m - 1 - j.1, by omega⟩, ⟨n - 1 - i.1, by omega⟩) ∈ B.transpose ↔ (i, j) ∈ B := by
-  have hj : (⟨m - 1 - j.1, by omega⟩ : Fin m) = j.rev := by
+    (⟨m - 1 - j.val, by omega⟩, ⟨n - 1 - i.val, by omega⟩) ∈ B.transpose ↔ (i, j) ∈ B := by
+  have hj : (⟨m - 1 - j.val, by omega⟩ : Fin m) = j.rev := by
     ext; simp [Fin.val_rev]; omega
-  have hi : (⟨n - 1 - i.1, by omega⟩ : Fin n) = i.rev := by
+  have hi : (⟨n - 1 - i.val, by omega⟩ : Fin n) = i.rev := by
     ext; simp [Fin.val_rev]; omega
   rw [hj, hi, mem_transpose, Fin.rev_rev, Fin.rev_rev]
 
@@ -362,8 +367,8 @@ theorem card_cells_dropLastCol_add (B : FerrersBoard n (m + 1)) :
 `B.colHeight (Fin.last m)`. -/
 theorem lt_last_colHeight_of_mem_dropLastCol {B : FerrersBoard n (m + 1)} {i : Fin n} {j : Fin m}
     (h : (i, j) ∈ B.dropLastCol) :
-    i.1 < B.colHeight (Fin.last m) := by
-  have hi : i.1 < B.colHeight j.castSucc := mem_iff_lt_colHeight.mp (mem_dropLastCol.mp h)
+    i.val < B.colHeight (Fin.last m) := by
+  have hi : i.val < B.colHeight j.castSucc := mem_iff_lt_colHeight.mp (mem_dropLastCol.mp h)
   exact lt_of_lt_of_le hi (B.colHeight_mono (Fin.le_last j.castSucc))
 
 end Operations
@@ -475,7 +480,7 @@ theorem nonAttackingRooks_eq_empty_of_last_colHeight_lt {B : FerrersBoard n (m +
   intro C hC
   obtain ⟨hsub, hcard, hna⟩ := mem_nonAttackingRooks.mp hC
   have himg : C.image Prod.fst ⊆
-      Finset.univ.filter fun i : Fin n ↦ i.1 < B.colHeight (Fin.last m) := by
+      Finset.univ.filter fun i : Fin n ↦ i.val < B.colHeight (Fin.last m) := by
     intro i hi
     obtain ⟨⟨i', j'⟩, hpC, rfl⟩ := Finset.mem_image.mp hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -484,7 +489,7 @@ theorem nonAttackingRooks_eq_empty_of_last_colHeight_lt {B : FerrersBoard n (m +
       (B.colHeight_mono (Fin.le_last j'))
   have hle : r ≤ B.colHeight (Fin.last m) := by
     calc r = (C.image Prod.fst).card := by rw [hna.card_image_fst, hcard]
-      _ ≤ (Finset.univ.filter fun i : Fin n ↦ i.1 < B.colHeight (Fin.last m)).card :=
+      _ ≤ (Finset.univ.filter fun i : Fin n ↦ i.val < B.colHeight (Fin.last m)).card :=
         Finset.card_le_card himg
       _ ≤ B.colHeight (Fin.last m) := by
         by_cases hcn : B.colHeight (Fin.last m) ≤ n
@@ -645,7 +650,7 @@ theorem qRookPoly_ne_zero_iff (B : FerrersBoard n m) (r : ℕ) :
     qRookPoly B r ≠ 0 ↔ (nonAttackingRooks B r).Nonempty := by
   constructor
   · intro hne
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro heq
     exact hne (qRookPoly_eq_zero_of_eq_empty heq)
   · intro hne heq
@@ -754,7 +759,7 @@ private theorem mem_rookUncrossed_liftCell {B : FerrersBoard n (m + 1)}
 private theorem mem_rookUncrossed_last_lift {B : FerrersBoard n (m + 1)}
     {C' : Finset (Fin n × Fin m)} {i : Fin n} :
     (i, Fin.last m) ∈ rookUncrossed B (liftPlacement C') ↔
-      i.1 < B.colHeight (Fin.last m) ∧ i ∉ C'.image Prod.fst := by
+      i.val < B.colHeight (Fin.last m) ∧ i ∉ C'.image Prod.fst := by
   simp only [mem_rookUncrossed, FerrersBoard.mem_iff_lt_colHeight, mem_liftPlacement,
     Finset.mem_image, not_exists, not_and]
   constructor
@@ -796,10 +801,10 @@ private theorem rookInv_liftPlacement {B : FerrersBoard n (m + 1)} {r : ℕ}
   congr 1
   · exact card_filter_ne_last_eq fun _ _ ↦ mem_rookUncrossed_liftCell
   · let avail : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦
-      i.1 < B.colHeight (Fin.last m) ∧ i ∉ C'.image Prod.fst
+      i.val < B.colHeight (Fin.last m) ∧ i ∉ C'.image Prod.fst
     have hcard_avail : avail.card = B.colHeight (Fin.last m) - r := by
       let rows : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦
-        i.1 < B.colHeight (Fin.last m)
+        i.val < B.colHeight (Fin.last m)
       have hsub_rows : C'.image Prod.fst ⊆ rows := by
         intro i hi
         obtain ⟨⟨i', j'⟩, hp, rfl⟩ := Finset.mem_image.mp hi
@@ -828,7 +833,7 @@ private theorem rookInv_insert_last_lift {B : FerrersBoard n (m + 1)}
     rookInv B (insert (u, Fin.last m) (liftPlacement C')) =
       rookInv B.dropLastCol C' +
         (Finset.univ.filter fun i : Fin n ↦
-          u < i ∧ i.1 < B.colHeight (Fin.last m) ∧ i ∉ C'.image Prod.fst).card := by
+          u < i ∧ i.val < B.colHeight (Fin.last m) ∧ i ∉ C'.image Prod.fst).card := by
   let C := insert (u, Fin.last m) (liftPlacement C')
   have hpart :
       (rookUncrossed B C).card =
@@ -848,7 +853,7 @@ private theorem rookInv_insert_last_lift {B : FerrersBoard n (m + 1)}
     exact ⟨fun ⟨hB, _, hnc⟩ ↦ ⟨hB, hnc⟩, fun ⟨hB, hnc⟩ ↦ ⟨hB, hnc_last_lift i j, hnc⟩⟩
   · have hmem_last : ∀ i : Fin n,
         (i, Fin.last m) ∈ rookUncrossed B C ↔
-          u < i ∧ i.1 < B.colHeight (Fin.last m) ∧ i ∉ C'.image Prod.fst := by
+          u < i ∧ i.val < B.colHeight (Fin.last m) ∧ i ∉ C'.image Prod.fst := by
       intro i
       simp only [C, mem_rookUncrossed, Finset.mem_insert, forall_eq_or_imp]
       have hl := mem_rookUncrossed_last_lift (B := B) (C' := C') (i := i)
@@ -999,19 +1004,19 @@ private theorem qRookPoly_succ_col_unocc (B : FerrersBoard n (m + 1)) (r : ℕ) 
 private theorem qRookPoly_occ_sigma_sum (B : FerrersBoard n (m + 1)) (r : ℕ) :
     ∑ x ∈ (nonAttackingRooks B.dropLastCol r).sigma (fun C' ↦
         Finset.univ.filter fun u : Fin n ↦
-          u.1 < B.colHeight (Fin.last m) ∧ u ∉ C'.image Prod.fst),
+          u.val < B.colHeight (Fin.last m) ∧ u ∉ C'.image Prod.fst),
         (Polynomial.X : ℤ[X]) ^ rookInv B (insert (x.2, Fin.last m) (liftPlacement x.1)) =
       (∑ k ∈ Finset.range (B.colHeight (Fin.last m) - r), Polynomial.X ^ k) *
         qRookPoly B.dropLastCol r := by
   set c := B.colHeight (Fin.last m)
   set B' := B.dropLastCol
   let avail : Finset (Fin n × Fin m) → Finset (Fin n) := fun C' ↦
-    Finset.univ.filter fun u : Fin n ↦ u.1 < c ∧ u ∉ C'.image Prod.fst
+    Finset.univ.filter fun u : Fin n ↦ u.val < c ∧ u ∉ C'.image Prod.fst
   rw [Finset.sum_sigma, qRookPoly_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun C' hC' ↦ ?_
   obtain ⟨hsub, hcard, hna⟩ := mem_nonAttackingRooks.mp hC'
   have hcard_avail : (avail C').card = c - r := by
-    let rows := Finset.univ.filter fun i : Fin n ↦ i.1 < c
+    let rows := Finset.univ.filter fun i : Fin n ↦ i.val < c
     have hsub_rows : C'.image Prod.fst ⊆ rows := by
       intro i hi
       obtain ⟨⟨i', j'⟩, hp, rfl⟩ := Finset.mem_image.mp hi
@@ -1028,7 +1033,7 @@ private theorem qRookPoly_occ_sigma_sum (B : FerrersBoard n (m + 1)) (r : ℕ) :
     refine Finset.sum_congr rfl fun u hu ↦ ?_
     rw [rookInv_insert_last_lift, pow_add, mul_comm]
     have hfilt : (Finset.univ.filter fun i : Fin n ↦
-        u < i ∧ i.1 < B.colHeight (Fin.last m) ∧ i ∉ C'.image Prod.fst) =
+        u < i ∧ i.val < B.colHeight (Fin.last m) ∧ i ∉ C'.image Prod.fst) =
         (avail C').filter (u < ·) := by
       ext i; simp only [avail, Finset.mem_filter, Finset.mem_univ, true_and]; tauto
     rw [hfilt]
@@ -1066,7 +1071,7 @@ private theorem qRookPoly_succ_col_occ (B : FerrersBoard n (m + 1)) (r : ℕ) :
   set c := B.colHeight (Fin.last m)
   set B' := B.dropLastCol
   let avail : Finset (Fin n × Fin m) → Finset (Fin n) := fun C' ↦
-    Finset.univ.filter fun u : Fin n ↦ u.1 < c ∧ u ∉ C'.image Prod.fst
+    Finset.univ.filter fun u : Fin n ↦ u.val < c ∧ u ∉ C'.image Prod.fst
   refine Finset.sum_bij'
     (fun C hC ↦ ⟨(C.filter fun p ↦ p.2 ≠ Fin.last m).preimage liftCell
       (liftCell_injective n m).injOn,

@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.RepresentationTheory.Rep.MatrixRepresentation
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 import TauCeti.RepresentationTheory.Irreducible
 
@@ -46,6 +46,12 @@ diagonal gauge conjugation, and irreducibility criteria over fields.
   `Representation.isIrreducibleMatrixRep_of_swap_and_diagonal`: reducibility from a common
   eigenvector (for `2 ≤ n`) and irreducibility criteria from standard-basis capture and adjacent
   swap actions.
+
+## References
+
+* Vaibhav Keshari, Taher I. Mayassi, Madeti Prabhakar, Mohamad N. Nasser, *Presentations and
+  Representations of the Multi-Virtual Twin Group and Associated Subgroups*, arXiv:2605.13090
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -742,17 +748,17 @@ theorem det_blockTwo (n : ℕ) (i : Fin (n - 1)) (M : Matrix (Fin 2) (Fin 2) R) 
     rw [blockTwo_apply_of_left_ne i M hr']
     simp [hrs]
   rw [Matrix.twoBlockTriangular_det (blockTwo n i M) p htri]
-  have hcomp : toSquareBlockProp (blockTwo n i M) (fun r ↦ ¬ p r) = 1 := by
+  have hcomp : toBlock (blockTwo n i M) (fun r ↦ ¬ p r) (fun r ↦ ¬ p r) = 1 := by
     ext r s
-    have hr' : (r.1 : ℕ) ≠ i ∧ (r.1 : ℕ) ≠ (i : ℕ) + 1 :=
-      ⟨fun h ↦ r.2 (Or.inl h), fun h ↦ r.2 (Or.inr h)⟩
-    simp [toSquareBlockProp, blockTwo_apply_of_left_ne i M hr', Matrix.one_apply, Subtype.ext_iff]
+    have hr' : (r.val : ℕ) ≠ i ∧ (r.val : ℕ) ≠ (i : ℕ) + 1 :=
+      ⟨fun h ↦ r.property (Or.inl h), fun h ↦ r.property (Or.inr h)⟩
+    simp [toBlock, blockTwo_apply_of_left_ne i M hr', Matrix.one_apply, Subtype.ext_iff]
   rw [hcomp, Matrix.det_one, mul_one]
   let e : Fin 2 ≃ {r : Fin n // p r} :=
     { toFun a :=
         if a = 0 then ⟨⟨i, by omega⟩, Or.inl rfl⟩
         else ⟨⟨(i : ℕ) + 1, by omega⟩, Or.inr rfl⟩
-      invFun r := if (r.1 : ℕ) = i then 0 else 1
+      invFun r := if (r.val : ℕ) = i then 0 else 1
       left_inv a := by
         fin_cases a
         · simp
@@ -761,10 +767,10 @@ theorem det_blockTwo (n : ℕ) (i : Fin (n - 1)) (M : Matrix (Fin 2) (Fin 2) R) 
         rcases r with ⟨r, hr | hr⟩
         · simp [hr, Fin.ext_iff]
         · simp [hr, Fin.ext_iff] }
-  have hsub : (toSquareBlockProp (blockTwo n i M) p).reindex e.symm e.symm = M := by
+  have hsub : (toBlock (blockTwo n i M) p p).reindex e.symm e.symm = M := by
     ext a b
-    fin_cases a <;> fin_cases b <;> simp [e, toSquareBlockProp]
-  rw [← Matrix.det_reindex_self e.symm (toSquareBlockProp (blockTwo n i M) p), hsub]
+    fin_cases a <;> fin_cases b <;> simp [e, toBlock]
+  rw [← Matrix.det_reindex_self e.symm (toBlock (blockTwo n i M) p p), hsub]
 
 /-- Rescale the off-diagonal entries of a `2 × 2` matrix by a unit `y : Rˣ` and `y⁻¹`. -/
 def gaugeTwo (y : Rˣ) (M : Matrix (Fin 2) (Fin 2) R) : Matrix (Fin 2) (Fin 2) R :=
@@ -922,13 +928,13 @@ variable {R : Type*} [CommRing R]
 
 /-- The geometric-progression diagonal element `diag (r ↦ y ^ r)` in `GL (Fin n) R`. -/
 def gaugeDiag (n : ℕ) (y : Rˣ) : Matrix.GeneralLinearGroup (Fin n) R :=
-  TauCeti.diagGL fun r : Fin n ↦ y ^ (r : ℕ)
+  Matrix.GeneralLinearGroup.diagonal fun r : Fin n ↦ y ^ (r : ℕ)
 
 @[simp]
 theorem coe_gaugeDiag (n : ℕ) (y : Rˣ) :
     (gaugeDiag n y : Matrix (Fin n) (Fin n) R) =
       Matrix.diagonal fun r : Fin n ↦ (y : R) ^ (r : ℕ) :=
-  TauCeti.diagGL_coe _
+  Matrix.GeneralLinearGroup.coe_diagonal_apply _
 
 @[simp]
 theorem gaugeDiag_inv (n : ℕ) (y : Rˣ) :

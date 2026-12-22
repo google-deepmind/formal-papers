@@ -56,6 +56,11 @@ over any ring or field `𝕜 : Type u`:
   `LieSuperalgebra.svScaledWeylAction_orbit_finite_iff`, `LieSuperalgebra.superVecScaleEquiv`,
   `LieSuperalgebra.isEquivariantBijection_svTIso_svScaled`,
   `LieSuperalgebra.isEquivariantBijection_svTIsoWeyl_svScaledWeyl`.
+
+## References
+
+* Ian M. Musson, *Young diagrams, deformed Calogero-Moser systems and Cayley graphs*,
+  arXiv:2412.16259 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,17 +294,17 @@ def instGroupoidIsoRoot (n m : ℕ) : Groupoid.{0} (IsoRoot n m) where
   Hom := IsoRootHom
   id r := ⟨false, rfl⟩
   comp {r s t} f g :=
-    ⟨f.1 ^^ g.1, by
-      rw [← IsoRoot.apply_negate_bool f.1 g.1 r, f.2, g.2]⟩
+    ⟨f.val ^^ g.val, by
+      rw [← IsoRoot.apply_negate_bool f.val g.val r, f.property, g.property]⟩
   inv {r s} f :=
-    ⟨f.1, by
+    ⟨f.val, by
       rcases f with ⟨b, rfl⟩
       cases b <;> simp⟩
-  id_comp f := Subtype.ext (Bool.false_xor f.1)
-  comp_id f := Subtype.ext (Bool.xor_false f.1)
-  assoc f g h := Subtype.ext (Bool.xor_assoc f.1 g.1 h.1)
-  inv_comp f := Subtype.ext (Bool.xor_self f.1)
-  comp_inv f := Subtype.ext (Bool.xor_self f.1)
+  id_comp f := Subtype.ext (Bool.false_xor f.val)
+  comp_id f := Subtype.ext (Bool.xor_false f.val)
+  assoc f g h := Subtype.ext (Bool.xor_assoc f.val g.val h.val)
+  inv_comp f := Subtype.ext (Bool.xor_self f.val)
+  comp_inv f := Subtype.ext (Bool.xor_self f.val)
 
 attribute [instance] instGroupoidIsoRoot
 
@@ -310,13 +315,13 @@ def rhoMor {n m : ℕ} (r : IsoRoot n m) : r ⟶ r.negate :=
 
 /-- Characterization of `rhoMor`. -/
 @[simp, grind =]
-theorem rhoMor_val {n m : ℕ} (r : IsoRoot n m) : (rhoMor r).1 = true := by rfl
+theorem rhoMor_val {n m : ℕ} (r : IsoRoot n m) : (rhoMor r).val = true := by rfl
 
 private theorem isoRoot_id_val {n m : ℕ} (r : IsoRoot n m) :
-    (𝟙 r : r ⟶ r).1 = false := by rfl
+    (𝟙 r : r ⟶ r).val = false := by rfl
 
 private theorem isoRoot_comp_val {n m : ℕ} {r s t : IsoRoot n m} (f : r ⟶ s) (g : s ⟶ t) :
-    (f ≫ g).1 = (f.1 ^^ g.1) := by rfl
+    (f ≫ g).val = (f.val ^^ g.val) := by rfl
 
 /-- The Weyl group $W = S_n \times S_m$ of the even part of $\mathfrak{gl}(n|m)$. -/
 abbrev WeylGroup (n m : ℕ) : Type :=
@@ -408,13 +413,13 @@ theorem weylActRoot_negate {n m : ℕ} (w : WeylGroup n m) (r : IsoRoot n m) :
 /-- Action of $W$ on morphisms of $\mathfrak{T}_{\mathrm{iso}}$. -/
 def weylActHom {n m : ℕ} (w : WeylGroup n m) {r s : IsoRoot n m} (f : r ⟶ s) :
     weylActRoot w r ⟶ weylActRoot w s :=
-  ⟨f.1, by
+  ⟨f.val, by
     rcases f with ⟨b, rfl⟩
     cases b <;> simp [weylActRoot_def, IsoRoot.negate_def]⟩
 
 @[simp, grind =]
 theorem weylActHom_val {n m : ℕ} (w : WeylGroup n m) {r s : IsoRoot n m} (f : r ⟶ s) :
-    (weylActHom w f).1 = f.1 := by rfl
+    (weylActHom w f).val = f.val := by rfl
 
 /-- `W`-invariance of the super-bilinear form `superForm` on $\mathbb{k}^{n|m}$. -/
 theorem superForm_weylActVec {𝕜 : Type u} [Ring 𝕜] {n m : ℕ}
@@ -447,7 +452,7 @@ abbrev WeylGroupoidHom {n m : ℕ} : WeylGroupoidObj n m → WeylGroupoidObj n m
 
 private theorem sigma_weylHom_eq {n m : ℕ} {r s : IsoRoot n m} {w₁ w₂ : WeylGroup n m}
     (hw : w₁ = w₂) (s₁ : weylActRoot w₁ r ⟶ s) (s₂ : weylActRoot w₂ r ⟶ s)
-    (hs : s₁.1 = s₂.1) :
+    (hs : s₁.val = s₂.val) :
     (⟨w₁, s₁⟩ : Σ w, weylActRoot w r ⟶ s) = ⟨w₂, s₂⟩ := by
   subst hw
   cases s₁
@@ -466,7 +471,7 @@ def instGroupoidWeylGroupoid (n m : ℕ) : Groupoid.{0} (WeylGroupoidObj n m) wh
     match X, Y, Z, f, g with
     | Sum.inl _, Sum.inl _, Sum.inl _, w₁, w₂ => w₂ * w₁
     | Sum.inr r, Sum.inr s, Sum.inr t, ⟨w₁, s₁⟩, ⟨w₂, s₂⟩ =>
-      ⟨w₂ * w₁, ⟨s₁.1 ^^ s₂.1, by
+      ⟨w₂ * w₁, ⟨s₁.val ^^ s₂.val, by
         rcases s₁ with ⟨b₁, hb₁⟩
         rcases s₂ with ⟨b₂, hb₂⟩
         cases b₁ <;> cases b₂ <;>
@@ -480,7 +485,7 @@ def instGroupoidWeylGroupoid (n m : ℕ) : Groupoid.{0} (WeylGroupoidObj n m) wh
     match X, Y, f with
     | Sum.inl _, Sum.inl _, w => w⁻¹
     | Sum.inr r, Sum.inr s, ⟨w, s₁⟩ =>
-      ⟨w⁻¹, ⟨s₁.1, by
+      ⟨w⁻¹, ⟨s₁.val, by
         rcases s₁ with ⟨b, hb⟩
         cases b <;> simp only [Bool.false_eq_true, ↓reduceIte] at hb ⊢
         · rw [← hb, ← weylActRoot_mul, inv_mul_cancel, weylActRoot_one]
@@ -490,12 +495,12 @@ def instGroupoidWeylGroupoid (n m : ℕ) : Groupoid.{0} (WeylGroupoidObj n m) wh
     rcases X with ⟨⟩ | r <;> rcases Y with ⟨⟩ | s <;> try exact PEmpty.elim f
     · exact mul_one f
     · rcases f with ⟨w, s₁⟩
-      exact sigma_weylHom_eq (mul_one w) _ _ (Bool.false_xor s₁.1)
+      exact sigma_weylHom_eq (mul_one w) _ _ (Bool.false_xor s₁.val)
   comp_id {X Y} f := by
     rcases X with ⟨⟩ | r <;> rcases Y with ⟨⟩ | s <;> try exact PEmpty.elim f
     · exact one_mul f
     · rcases f with ⟨w, s₁⟩
-      exact sigma_weylHom_eq (one_mul w) _ _ (Bool.xor_false s₁.1)
+      exact sigma_weylHom_eq (one_mul w) _ _ (Bool.xor_false s₁.val)
   assoc {W₁ X Y Z} f g h := by
     rcases W₁ with ⟨⟩ | r₁ <;> rcases X with ⟨⟩ | r₂ <;>
       rcases Y with ⟨⟩ | r₃ <;> rcases Z with ⟨⟩ | r₄ <;>
@@ -504,17 +509,17 @@ def instGroupoidWeylGroupoid (n m : ℕ) : Groupoid.{0} (WeylGroupoidObj n m) wh
     · rcases f with ⟨w₁, s₁⟩
       rcases g with ⟨w₂, s₂⟩
       rcases h with ⟨w₃, s₃⟩
-      exact sigma_weylHom_eq (mul_assoc w₃ w₂ w₁) _ _ (Bool.xor_assoc s₁.1 s₂.1 s₃.1)
+      exact sigma_weylHom_eq (mul_assoc w₃ w₂ w₁) _ _ (Bool.xor_assoc s₁.val s₂.val s₃.val)
   inv_comp {X Y} f := by
     rcases X with ⟨⟩ | r <;> rcases Y with ⟨⟩ | s <;> try exact PEmpty.elim f
     · exact mul_inv_cancel f
     · rcases f with ⟨w, s₁⟩
-      exact sigma_weylHom_eq (mul_inv_cancel w) _ _ (Bool.xor_self s₁.1)
+      exact sigma_weylHom_eq (mul_inv_cancel w) _ _ (Bool.xor_self s₁.val)
   comp_inv {X Y} f := by
     rcases X with ⟨⟩ | r <;> rcases Y with ⟨⟩ | s <;> try exact PEmpty.elim f
     · exact inv_mul_cancel f
     · rcases f with ⟨w, s₁⟩
-      exact sigma_weylHom_eq (inv_mul_cancel w) _ _ (Bool.xor_self s₁.1)
+      exact sigma_weylHom_eq (inv_mul_cancel w) _ _ (Bool.xor_self s₁.val)
 
 attribute [instance] instGroupoidWeylGroupoid
 
@@ -524,7 +529,7 @@ private theorem weylGroupoid_id_inr_fst {n m : ℕ} (r : IsoRoot n m) :
 
 private theorem weylGroupoid_id_inr_snd_val {n m : ℕ} (r : IsoRoot n m) :
     ((𝟙 (Sum.inr r : WeylGroupoidObj n m) :
-      Σ w : WeylGroup n m, weylActRoot w r ⟶ r)).2.1 = false := by rfl
+      Σ w : WeylGroup n m, weylActRoot w r ⟶ r)).2.val = false := by rfl
 
 private theorem weylGroupoid_comp_inr_fst {n m : ℕ} {r s t : IsoRoot n m}
     (f : (Sum.inr r : WeylGroupoidObj n m) ⟶ Sum.inr s)
@@ -537,7 +542,7 @@ private theorem weylGroupoid_comp_inr_fst {n m : ℕ} {r s t : IsoRoot n m}
 private theorem weylGroupoid_comp_inr_snd_val {n m : ℕ} {r s t : IsoRoot n m}
     (f : (Sum.inr r : WeylGroupoidObj n m) ⟶ Sum.inr s)
     (g : (Sum.inr s : WeylGroupoidObj n m) ⟶ Sum.inr t) :
-    (f ≫ g).2.1 = (f.2.1 ^^ g.2.1) := by
+    (f ≫ g).2.val = (f.2.val ^^ g.2.val) := by
   rcases f with ⟨w₁, s₁⟩
   rcases g with ⟨w₂, s₂⟩
   rfl
@@ -550,7 +555,7 @@ private theorem weylGroupoid_inv_inr_fst {n m : ℕ} {r s : IsoRoot n m}
 
 private theorem weylGroupoid_inv_inr_snd_val {n m : ℕ} {r s : IsoRoot n m}
     (f : (Sum.inr r : WeylGroupoidObj n m) ⟶ Sum.inr s) :
-    (Groupoid.inv f).2.1 = f.2.1 := by
+    (Groupoid.inv f).2.val = f.2.val := by
   rcases f with ⟨w, s₁⟩
   rfl
 
@@ -658,29 +663,29 @@ def svTIsoAction (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (κ : 𝕜) :
   map {r s} f :=
     { toEquiv :=
         { toFun := fun x ↦
-            ⟨if f.1 then svTIsoStep κ r x.1 else x.1, by
+            ⟨if f.val then svTIsoStep κ r x.val else x.val, by
               rcases f with ⟨b, rfl⟩
               cases b
-              · exact x.2
-              · exact svTIsoStep_mem x.2⟩
+              · exact x.property
+              · exact svTIsoStep_mem x.property⟩
           invFun := fun y ↦
-            ⟨if f.1 then svTIsoStep κ s y.1 else y.1, by
+            ⟨if f.val then svTIsoStep κ s y.val else y.val, by
               rcases f with ⟨b, rfl⟩
               cases b
-              · exact y.2
-              · simpa [IsoRoot.negate_negate] using svTIsoStep_mem y.2⟩
+              · exact y.property
+              · simpa [IsoRoot.negate_negate] using svTIsoStep_mem y.property⟩
           left_inv := fun x ↦ by
             apply Subtype.ext
             rcases f with ⟨b, rfl⟩
             cases b
             · rfl
-            · exact svTIsoStep_negate_self κ r x.1
+            · exact svTIsoStep_negate_self κ r x.val
           right_inv := fun y ↦ by
             apply Subtype.ext
             rcases f with ⟨b, rfl⟩
             cases b
             · rfl
-            · simpa [IsoRoot.negate_negate] using svTIsoStep_negate_self κ r.negate y.1 } }
+            · simpa [IsoRoot.negate_negate] using svTIsoStep_negate_self κ r.negate y.val } }
   map_id r := by
     apply symmHom_ext
     intro x
@@ -703,15 +708,15 @@ theorem svTIsoAction_obj (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (κ : 𝕜) (r 
 @[simp, grind =]
 theorem svTIsoAction_map_apply (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (κ : 𝕜)
     {r s : IsoRoot n m} (f : r ⟶ s) (x : ↥((svTIsoAction 𝕜 n m κ).obj r).carrier) :
-    (symmHomApply ((svTIsoAction 𝕜 n m κ).map f) x).1 =
-      if f.1 then svTIsoStep κ r x.1 else x.1 := by
+    (symmHomApply ((svTIsoAction 𝕜 n m κ).map f) x).val =
+      if f.val then svTIsoStep κ r x.val else x.val := by
   rw [symmHomApply_def]
   rfl
 
 private def svWeylMapFn {𝕜 : Type u} [Ring 𝕜] {n m : ℕ} (κ : 𝕜)
     {r s : IsoRoot n m} (f : (Sum.inr r : WeylGroupoidObj n m) ⟶ Sum.inr s)
     (Λ : SuperVec 𝕜 n m) : SuperVec 𝕜 n m :=
-  if f.2.1 then svTIsoStep κ (weylActRoot f.1 r) (weylActVec f.1 Λ)
+  if f.2.val then svTIsoStep κ (weylActRoot f.1 r) (weylActVec f.1 Λ)
   else weylActVec f.1 Λ
 
 private theorem svWeylMapFn_mem {𝕜 : Type u} [Ring 𝕜] {n m : ℕ} {κ : 𝕜}
@@ -731,7 +736,7 @@ private theorem svWeylMapFn_inv_apply {𝕜 : Type u} [Ring 𝕜] {n m : ℕ} (�
     (Λ : SuperVec 𝕜 n m) :
     svWeylMapFn κ (Groupoid.inv f) (svWeylMapFn κ f Λ) = Λ := by
   have hinv_w : (Groupoid.inv f).1 = f.1⁻¹ := weylGroupoid_inv_inr_fst f
-  have hinv_b : (Groupoid.inv f).2.1 = f.2.1 := weylGroupoid_inv_inr_snd_val f
+  have hinv_b : (Groupoid.inv f).2.val = f.2.val := weylGroupoid_inv_inr_snd_val f
   rcases f with ⟨w, ⟨b, hb⟩⟩
   cases b
   · simp only [svWeylMapFn, hinv_w, hinv_b, Bool.false_eq_true, ↓reduceIte, ← weylActVec_mul,
@@ -754,8 +759,8 @@ def svWeylAction (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (κ : 𝕜) :
     match X, Y, f with
     | Sum.inl _, Sum.inl _, w =>
       { toEquiv :=
-          { toFun := fun x ↦ ⟨weylActVec (w : WeylGroup n m) x.1, Set.mem_univ _⟩
-            invFun := fun y ↦ ⟨weylActVec (w : WeylGroup n m)⁻¹ y.1, Set.mem_univ _⟩
+          { toFun := fun x ↦ ⟨weylActVec (w : WeylGroup n m) x.val, Set.mem_univ _⟩
+            invFun := fun y ↦ ⟨weylActVec (w : WeylGroup n m)⁻¹ y.val, Set.mem_univ _⟩
             left_inv := fun x ↦ by
               apply Subtype.ext
               simp [← weylActVec_mul]
@@ -766,13 +771,13 @@ def svWeylAction (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (κ : 𝕜) :
     | Sum.inr _, Sum.inl _, f => PEmpty.elim f
     | Sum.inr r, Sum.inr s, f =>
       { toEquiv :=
-          { toFun := fun x ↦ ⟨svWeylMapFn κ f x.1, svWeylMapFn_mem f x.2⟩
-            invFun := fun y ↦ ⟨svWeylMapFn κ (Groupoid.inv f) y.1,
-              svWeylMapFn_mem (Groupoid.inv f) y.2⟩
-            left_inv := fun x ↦ Subtype.ext (svWeylMapFn_inv_apply κ f x.1)
+          { toFun := fun x ↦ ⟨svWeylMapFn κ f x.val, svWeylMapFn_mem f x.property⟩
+            invFun := fun y ↦ ⟨svWeylMapFn κ (Groupoid.inv f) y.val,
+              svWeylMapFn_mem (Groupoid.inv f) y.property⟩
+            left_inv := fun x ↦ Subtype.ext (svWeylMapFn_inv_apply κ f x.val)
             right_inv := fun y ↦ by
               apply Subtype.ext
-              have hinv := svWeylMapFn_inv_apply κ (Groupoid.inv f) y.1
+              have hinv := svWeylMapFn_inv_apply κ (Groupoid.inv f) y.val
               rwa [weylGroupoid_inv_inv_inr f] at hinv } }
   map_id X := by
     apply symmHom_ext
@@ -792,9 +797,9 @@ def svWeylAction (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (κ : 𝕜) :
     rcases X with ⟨⟩ | r <;> rcases Y with ⟨⟩ | s <;> rcases Z with ⟨⟩ | t <;>
       try first | exact PEmpty.elim f | exact PEmpty.elim g
     · simp only [symmHomApply_mk, Equiv.coe_fn_mk]
-      exact weylActVec_mul (g : WeylGroup n m) (f : WeylGroup n m) x.1
+      exact weylActVec_mul (g : WeylGroup n m) (f : WeylGroup n m) x.val
     · have hfst : (f ≫ g).1 = g.1 * f.1 := weylGroupoid_comp_inr_fst f g
-      have hsnd : (f ≫ g).2.1 = (f.2.1 ^^ g.2.1) := weylGroupoid_comp_inr_snd_val f g
+      have hsnd : (f ≫ g).2.val = (f.2.val ^^ g.2.val) := weylGroupoid_comp_inr_snd_val f g
       rcases f with ⟨w₁, ⟨b₁, hb₁⟩⟩
       rcases g with ⟨w₂, ⟨b₂, hb₂⟩⟩
       simp only [symmHomApply_mk, Equiv.coe_fn_mk, svWeylMapFn, hfst, hsnd]
@@ -820,7 +825,7 @@ theorem svWeylAction_obj_inr (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (κ : 𝕜)
 theorem svWeylAction_map_inl_apply (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (κ : 𝕜)
     (w : (Sum.inl () : WeylGroupoidObj n m) ⟶ Sum.inl ())
     (x : ↥((svWeylAction 𝕜 n m κ).obj (Sum.inl ())).carrier) :
-    (symmHomApply ((svWeylAction 𝕜 n m κ).map w) x).1 = weylActVec (w : WeylGroup n m) x.1 := by
+    (symmHomApply ((svWeylAction 𝕜 n m κ).map w) x).val = weylActVec (w : WeylGroup n m) x.val := by
   rw [symmHomApply_def]
   rfl
 
@@ -828,9 +833,9 @@ theorem svWeylAction_map_inl_apply (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (κ :
 theorem svWeylAction_map_inr_apply (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (κ : 𝕜)
     {r s : IsoRoot n m} (f : (Sum.inr r : WeylGroupoidObj n m) ⟶ Sum.inr s)
     (x : ↥((svWeylAction 𝕜 n m κ).obj (Sum.inr r)).carrier) :
-    (symmHomApply ((svWeylAction 𝕜 n m κ).map f) x).1 =
-      if f.2.1 then svTIsoStep κ (weylActRoot f.1 r) (weylActVec f.1 x.1)
-      else weylActVec f.1 x.1 := by
+    (symmHomApply ((svWeylAction 𝕜 n m κ).map f) x).val =
+      if f.2.val then svTIsoStep κ (weylActRoot f.1 r) (weylActVec f.1 x.val)
+      else weylActVec f.1 x.val := by
   rw [symmHomApply_def]
   rfl
 
@@ -889,7 +894,7 @@ theorem orbitSet_svWeylAction (𝕜 : Type u) [Ring 𝕜] {n m : ℕ} (κ : 𝕜
         refine orbitRel_trans _ ih ?_
         rw [orbitRel_def]
         refine Relation.ReflTransGen.single ((cayleyDigraph_adj _ _ _).mpr
-          ⟨Sum.inr r, Sum.inr s, ⟨1, ⟨g.1, hg.symm ▸ g.2⟩⟩, hu, ?_⟩)
+          ⟨Sum.inr r, Sum.inr s, ⟨1, ⟨g.val, hg.symm ▸ g.property⟩⟩, hu, ?_⟩)
         simp only [svWeylAction_map_inr_apply, svTIsoAction_map_apply, weylActRoot_one,
           weylActVec_one]
     have hWeyl : OrbitRel (svWeylAction 𝕜 n m κ) Λ' (weylActVec w Λ') := by
@@ -1002,29 +1007,29 @@ def svScaledAction (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (p q : 𝕜) :
   map {r s} f :=
     { toEquiv :=
         { toFun := fun x ↦
-            ⟨if f.1 then svScaledStep p q r x.1 else x.1, by
+            ⟨if f.val then svScaledStep p q r x.val else x.val, by
               rcases f with ⟨b, rfl⟩
               cases b
-              · exact x.2
-              · exact svScaledStep_mem x.2⟩
+              · exact x.property
+              · exact svScaledStep_mem x.property⟩
           invFun := fun y ↦
-            ⟨if f.1 then svScaledStep p q s y.1 else y.1, by
+            ⟨if f.val then svScaledStep p q s y.val else y.val, by
               rcases f with ⟨b, rfl⟩
               cases b
-              · exact y.2
-              · simpa [IsoRoot.negate_negate] using svScaledStep_mem y.2⟩
+              · exact y.property
+              · simpa [IsoRoot.negate_negate] using svScaledStep_mem y.property⟩
           left_inv := fun x ↦ by
             apply Subtype.ext
             rcases f with ⟨b, rfl⟩
             cases b
             · rfl
-            · exact svScaledStep_negate_self p q r x.1
+            · exact svScaledStep_negate_self p q r x.val
           right_inv := fun y ↦ by
             apply Subtype.ext
             rcases f with ⟨b, rfl⟩
             cases b
             · rfl
-            · simpa [IsoRoot.negate_negate] using svScaledStep_negate_self p q r.negate y.1 } }
+            · simpa [IsoRoot.negate_negate] using svScaledStep_negate_self p q r.negate y.val } }
   map_id r := by
     apply symmHom_ext
     intro x
@@ -1047,15 +1052,15 @@ theorem svScaledAction_obj (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (p q : 𝕜) 
 @[simp, grind =]
 theorem svScaledAction_map_apply (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (p q : 𝕜)
     {r s : IsoRoot n m} (f : r ⟶ s) (x : ↥((svScaledAction 𝕜 n m p q).obj r).carrier) :
-    (symmHomApply ((svScaledAction 𝕜 n m p q).map f) x).1 =
-      if f.1 then svScaledStep p q r x.1 else x.1 := by
+    (symmHomApply ((svScaledAction 𝕜 n m p q).map f) x).val =
+      if f.val then svScaledStep p q r x.val else x.val := by
   rw [symmHomApply_def]
   rfl
 
 private def svScaledWeylMapFn {𝕜 : Type u} [Ring 𝕜] {n m : ℕ} (p q : 𝕜)
     {r s : IsoRoot n m} (f : (Sum.inr r : WeylGroupoidObj n m) ⟶ Sum.inr s)
     (Λ : SuperVec 𝕜 n m) : SuperVec 𝕜 n m :=
-  if f.2.1 then svScaledStep p q (weylActRoot f.1 r) (weylActVec f.1 Λ)
+  if f.2.val then svScaledStep p q (weylActRoot f.1 r) (weylActVec f.1 Λ)
   else weylActVec f.1 Λ
 
 private theorem svScaledWeylMapFn_mem {𝕜 : Type u} [Ring 𝕜] {n m : ℕ} {p q : 𝕜}
@@ -1075,7 +1080,7 @@ private theorem svScaledWeylMapFn_inv_apply {𝕜 : Type u} [Ring 𝕜] {n m : �
     (Λ : SuperVec 𝕜 n m) :
     svScaledWeylMapFn p q (Groupoid.inv f) (svScaledWeylMapFn p q f Λ) = Λ := by
   have hinv_w : (Groupoid.inv f).1 = f.1⁻¹ := weylGroupoid_inv_inr_fst f
-  have hinv_b : (Groupoid.inv f).2.1 = f.2.1 := weylGroupoid_inv_inr_snd_val f
+  have hinv_b : (Groupoid.inv f).2.val = f.2.val := weylGroupoid_inv_inr_snd_val f
   rcases f with ⟨w, ⟨b, hb⟩⟩
   cases b
   · simp only [svScaledWeylMapFn, hinv_w, hinv_b, Bool.false_eq_true, ↓reduceIte, ← weylActVec_mul,
@@ -1097,8 +1102,8 @@ def svScaledWeylAction (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (p q : 𝕜) :
     match X, Y, f with
     | Sum.inl _, Sum.inl _, w =>
       { toEquiv :=
-          { toFun := fun x ↦ ⟨weylActVec (w : WeylGroup n m) x.1, Set.mem_univ _⟩
-            invFun := fun y ↦ ⟨weylActVec (w : WeylGroup n m)⁻¹ y.1, Set.mem_univ _⟩
+          { toFun := fun x ↦ ⟨weylActVec (w : WeylGroup n m) x.val, Set.mem_univ _⟩
+            invFun := fun y ↦ ⟨weylActVec (w : WeylGroup n m)⁻¹ y.val, Set.mem_univ _⟩
             left_inv := fun x ↦ by
               apply Subtype.ext
               simp [← weylActVec_mul]
@@ -1109,13 +1114,13 @@ def svScaledWeylAction (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (p q : 𝕜) :
     | Sum.inr _, Sum.inl _, f => PEmpty.elim f
     | Sum.inr r, Sum.inr s, f =>
       { toEquiv :=
-          { toFun := fun x ↦ ⟨svScaledWeylMapFn p q f x.1, svScaledWeylMapFn_mem f x.2⟩
-            invFun := fun y ↦ ⟨svScaledWeylMapFn p q (Groupoid.inv f) y.1,
-              svScaledWeylMapFn_mem (Groupoid.inv f) y.2⟩
-            left_inv := fun x ↦ Subtype.ext (svScaledWeylMapFn_inv_apply p q f x.1)
+          { toFun := fun x ↦ ⟨svScaledWeylMapFn p q f x.val, svScaledWeylMapFn_mem f x.property⟩
+            invFun := fun y ↦ ⟨svScaledWeylMapFn p q (Groupoid.inv f) y.val,
+              svScaledWeylMapFn_mem (Groupoid.inv f) y.property⟩
+            left_inv := fun x ↦ Subtype.ext (svScaledWeylMapFn_inv_apply p q f x.val)
             right_inv := fun y ↦ by
               apply Subtype.ext
-              have hinv := svScaledWeylMapFn_inv_apply p q (Groupoid.inv f) y.1
+              have hinv := svScaledWeylMapFn_inv_apply p q (Groupoid.inv f) y.val
               rwa [weylGroupoid_inv_inv_inr f] at hinv } }
   map_id X := by
     apply symmHom_ext
@@ -1135,9 +1140,9 @@ def svScaledWeylAction (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (p q : 𝕜) :
     rcases X with ⟨⟩ | r <;> rcases Y with ⟨⟩ | s <;> rcases Z with ⟨⟩ | t <;>
       try first | exact PEmpty.elim f | exact PEmpty.elim g
     · simp only [symmHomApply_mk, Equiv.coe_fn_mk]
-      exact weylActVec_mul (g : WeylGroup n m) (f : WeylGroup n m) x.1
+      exact weylActVec_mul (g : WeylGroup n m) (f : WeylGroup n m) x.val
     · have hfst : (f ≫ g).1 = g.1 * f.1 := weylGroupoid_comp_inr_fst f g
-      have hsnd : (f ≫ g).2.1 = (f.2.1 ^^ g.2.1) := weylGroupoid_comp_inr_snd_val f g
+      have hsnd : (f ≫ g).2.val = (f.2.val ^^ g.2.val) := weylGroupoid_comp_inr_snd_val f g
       rcases f with ⟨w₁, ⟨b₁, hb₁⟩⟩
       rcases g with ⟨w₂, ⟨b₂, hb₂⟩⟩
       simp only [symmHomApply_mk, Equiv.coe_fn_mk, svScaledWeylMapFn, hfst, hsnd]
@@ -1164,8 +1169,8 @@ theorem svScaledWeylAction_obj_inr (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (p q 
 theorem svScaledWeylAction_map_inl_apply (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (p q : 𝕜)
     (w : (Sum.inl () : WeylGroupoidObj n m) ⟶ Sum.inl ())
     (x : ↥((svScaledWeylAction 𝕜 n m p q).obj (Sum.inl ())).carrier) :
-    (symmHomApply ((svScaledWeylAction 𝕜 n m p q).map w) x).1 =
-      weylActVec (w : WeylGroup n m) x.1 := by
+    (symmHomApply ((svScaledWeylAction 𝕜 n m p q).map w) x).val =
+      weylActVec (w : WeylGroup n m) x.val := by
   rw [symmHomApply_def]
   rfl
 
@@ -1173,9 +1178,9 @@ theorem svScaledWeylAction_map_inl_apply (𝕜 : Type u) [Ring 𝕜] (n m : ℕ)
 theorem svScaledWeylAction_map_inr_apply (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (p q : 𝕜)
     {r s : IsoRoot n m} (f : (Sum.inr r : WeylGroupoidObj n m) ⟶ Sum.inr s)
     (x : ↥((svScaledWeylAction 𝕜 n m p q).obj (Sum.inr r)).carrier) :
-    (symmHomApply ((svScaledWeylAction 𝕜 n m p q).map f) x).1 =
-      if f.2.1 then svScaledStep p q (weylActRoot f.1 r) (weylActVec f.1 x.1)
-      else weylActVec f.1 x.1 := by
+    (symmHomApply ((svScaledWeylAction 𝕜 n m p q).map f) x).val =
+      if f.2.val then svScaledStep p q (weylActRoot f.1 r) (weylActVec f.1 x.val)
+      else weylActVec f.1 x.val := by
   rw [symmHomApply_def]
   rfl
 
@@ -1233,7 +1238,7 @@ theorem orbitSet_svScaledWeylAction (𝕜 : Type u) [Ring 𝕜] {n m : ℕ} (p q
         refine orbitRel_trans _ ih ?_
         rw [orbitRel_def]
         refine Relation.ReflTransGen.single ((cayleyDigraph_adj _ _ _).mpr
-          ⟨Sum.inr r, Sum.inr s, ⟨1, ⟨g.1, hg.symm ▸ g.2⟩⟩, hu, ?_⟩)
+          ⟨Sum.inr r, Sum.inr s, ⟨1, ⟨g.val, hg.symm ▸ g.property⟩⟩, hu, ?_⟩)
         simp only [svScaledWeylAction_map_inr_apply, svScaledAction_map_apply, weylActRoot_one,
           weylActVec_one]
     have hWeyl : OrbitRel (svScaledWeylAction 𝕜 n m p q) Λ' (weylActVec w Λ') := by

@@ -39,6 +39,11 @@ with direct instantiations to the Tribonacci letter counts.
 * `Nat.lambekMoserDual`, `Nat.lambekMoser_disjoint`, `Nat.lambekMoser_partition`,
   `Nat.lambekMoserDual_tribZeroCount`, `Nat.lambekMoserDual_tribOneCount`: the general
   elementary Lambek–Moser dual theorem and its Tribonacci complementary partitions.
+
+## References
+
+* Jeffrey Shallit, *Some Tribonacci Conjectures*, arXiv:2210.03996 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,11 +56,11 @@ section MorphismAndWord
 
 /-- The Tribonacci word morphism on `Fin 3`, sending `0 ↦ [0, 1]`, `1 ↦ [0, 2]`, and `2 ↦ [0]`. -/
 def tribMorphism : WordMorphism (Fin 3) :=
-  ⟨fun a ↦ match a.1 with | 0 => [0, 1] | 1 => [0, 2] | _ => [0]⟩
+  ⟨fun a ↦ match a.val with | 0 => [0, 1] | 1 => [0, 2] | _ => [0]⟩
 
 /-- Definitional expansion of `List.tribMorphism`. -/
 theorem tribMorphism_def :
-    tribMorphism = ⟨fun a ↦ match a.1 with | 0 => [0, 1] | 1 => [0, 2] | _ => [0]⟩ := rfl
+    tribMorphism = ⟨fun a ↦ match a.val with | 0 => [0, 1] | 1 => [0, 2] | _ => [0]⟩ := rfl
 
 /-- Image of `0` under `List.tribMorphism`. -/
 @[simp, grind =] theorem tribMorphism_mapLetter_zero : tribMorphism.mapLetter 0 = [0, 1] := rfl
@@ -985,24 +990,24 @@ section Automata
 /-- The 4-state `TauCeti.DFAO` evaluating `tribWord` from MSB-first `No111` binary words. -/
 def tribWordDFAO : TauCeti.DFAO Bool (Fin 4) (Fin 3) where
   step q b :=
-    match q.1 with
+    match q.val with
     | 0 => if b then 1 else 0
     | 1 => if b then 2 else 0
     | 2 => if b then 3 else 0
     | _ => 3
   start := 0
-  output q := if h : q.1 < 3 then ⟨q.1, h⟩ else 0
+  output q := if h : q.val < 3 then ⟨q.val, h⟩ else 0
 
 /-- Definitional expansion of `List.tribWordDFAO`. -/
 theorem tribWordDFAO_def :
     tribWordDFAO =
-      { step := fun q b ↦ match q.1 with
+      { step := fun q b ↦ match q.val with
           | 0 => if b then 1 else 0
           | 1 => if b then 2 else 0
           | 2 => if b then 3 else 0
           | _ => 3
         start := 0
-        output := fun q ↦ if h : q.1 < 3 then ⟨q.1, h⟩ else 0 } := rfl
+        output := fun q ↦ if h : q.val < 3 then ⟨q.val, h⟩ else 0 } := rfl
 
 /-- Initial state of `List.tribWordDFAO`. -/
 @[simp, grind =] theorem tribWordDFAO_start : tribWordDFAO.start = 0 := rfl
@@ -1024,7 +1029,7 @@ theorem tribWordDFAO_def :
 
 /-- Output function of `List.tribWordDFAO`. -/
 @[simp, grind =] theorem tribWordDFAO_output (q : Fin 4) :
-    tribWordDFAO.output q = if h : q.1 < 3 then ⟨q.1, h⟩ else 0 := rfl
+    tribWordDFAO.output q = if h : q.val < 3 then ⟨q.val, h⟩ else 0 := rfl
 
 private lemma tribWordDFAO_eval_replicate_false (k : ℕ) :
     tribWordDFAO.eval (List.replicate k false) = 0 := by

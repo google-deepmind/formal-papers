@@ -47,6 +47,11 @@ group algebra product `LieAlgebra.WittType.groupMul`.
   `LieAlgebra.WittType.not_isLieAbelian_classicalWittRat`:
   group algebra multiplication on `WittType f` and non-abelianity of the classical rational Witt
   algebra.
+
+## References
+
+* Ivan Kaygorodov, Mykola Khrypchenko, *Transposed Poisson structures on generalized Witt
+  algebras and Block Lie algebras*, arXiv:2302.00403 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -227,7 +232,7 @@ theorem eq_zero_mul_of_isLieBracket_wittTypeBracket (f : A → F) (hf0 : f 0 = 0
     (hJ (AddMonoidAlgebra.single a 1) (AddMonoidAlgebra.single b 1)
       (AddMonoidAlgebra.single 0 1))
   rw [wittTypeBracket_jacobi_single] at hj
-  simp only [add_zero, zero_add, hf0, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+  simp only [add_zero, zero_add, hf0, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
     Pi.zero_apply, AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one,
     AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same] at hj
   have hneg : -((f (a + b) - f a - f b) * (f a - f b)) = 0 := by
@@ -394,7 +399,7 @@ theorem lie_e_e (a b : A) :
 theorem e_ne_zero [Nontrivial F] (a : A) : (e a : WittType f) ≠ 0 := by
   intro h
   have h1 := congrArg (fun x : WittType f ↦ toFinsuppEquiv x a) h
-  simp only [toFinsuppEquiv_e, Finsupp.single_eq_same, map_zero, Finsupp.coe_zero,
+  simp only [toFinsuppEquiv_e, Finsupp.single_eq_same, map_zero, FunLike.coe_zero,
     Pi.zero_apply] at h1
   exact one_ne_zero h1
 
@@ -436,8 +441,8 @@ theorem not_isLieAbelian_of_ne_zero (hf : f ≠ 0) : ¬IsLieAbelian (WittType f)
     trivial_lie_zero _ _ _ _
   have hc := congrArg (fun x : WittType f ↦ toFinsuppEquiv x a) hlie
   simp only [lie_e_e, add_zero, map_zero, zero_sub, map_smul, toFinsuppEquiv_e,
-    Finsupp.coe_smul, Pi.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one,
-    Finsupp.coe_zero, Pi.zero_apply, neg_eq_zero] at hc
+    FunLike.coe_smul, Pi.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one,
+    FunLike.coe_zero, Pi.zero_apply, neg_eq_zero] at hc
   exact hfa hc
 
 /-- Whenever `A` is nontrivial and `f : A →+ F` is injective, `WittType f` is not Lie abelian. -/

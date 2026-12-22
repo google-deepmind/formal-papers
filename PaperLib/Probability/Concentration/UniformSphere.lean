@@ -33,6 +33,11 @@ identity `𝔼[sᵀ G s] = tr(G) / d`, yields an explicit non-asymptotic upper q
   `ProbabilityTheory.quantile_rayleighQuad_uniformSphereMeasure_le`: Lipschitz constant, mean,
   tail bound, and quantile upper bound for `s ↦ ⟪s, G.toEuclideanLin s⟫` on the Euclidean unit
   sphere.
+
+## References
+
+* Guy Hay, Nir Sharon, *Anchor-Based Function Extrapolation with Proven Bounds and Projection
+  Guarantees*, arXiv:2603.09937 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,7 +357,7 @@ theorem measureReal_uniformSphereMeasure_abs_sub_integral_ge_le_of_lipschitzWith
     intro x hx y hy; dsimp only; split_ifs; exact hf.edist_le_mul ⟨x, hx⟩ ⟨y, hy⟩
   obtain ⟨g, hg_lip, hg_eq⟩ := hLipOn.extend_real
   have hg_sphere : ∀ s : sphere (0 : E) 1, g s = f s := fun s ↦ by
-    simpa [s.2] using (hg_eq s.2).symm
+    simpa [s.property] using (hg_eq s.property).symm
   let c : ℝ≥0 := ⟨(√(d : ℝ))⁻¹, inv_nonneg.mpr hsqrt_d_pos.le⟩
   have hscale_lip : LipschitzWith c (fun x : E ↦ (√(d : ℝ))⁻¹ • x) := by
     rw [lipschitzWith_iff_dist_le_mul]; intro x y
@@ -591,8 +596,8 @@ theorem quantile_rayleighQuad_uniformSphereMeasure_le [Nonempty ι] (G : Matrix 
     ⟪(s : EuclideanSpace ℝ ι), G.toEuclideanLin (s : EuclideanSpace ℝ ι)⟫_ℝ
   set μq : Measure ℝ := σ.map q
   have hq_cont : Continuous q :=
-    continuous_subtype_val.inner
-      ((Matrix.toEuclideanCLM (𝕜 := ℝ) G).continuous.comp continuous_subtype_val)
+    continuous_subtypeVal.inner
+      ((Matrix.toEuclideanCLM (𝕜 := ℝ) G).continuous.comp continuous_subtypeVal)
   have hq_meas : Measurable q := hq_cont.measurable
   have hprob_μq : IsProbabilityMeasure μq :=
     (Measure.isProbabilityMeasure_map_iff hq_meas.aemeasurable).mpr inferInstance

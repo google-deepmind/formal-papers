@@ -17,17 +17,22 @@ the modular $T$- and $S$-transformations for the level-$M$ Appell–Lerch functi
 $\Psi^{[M, 1; s; \varepsilon]}_{j, k}$ (`ModularForm.appellPsi`) and the modular $T$-shift for
 Dedekind's $\eta$.
 
-## Main declarations (`AppellLerchModular.tex`, `\label{sec:appell-lerch-modular}`)
+## Main declarations
 
-- `\label{lem:appell-psi-symmetries}`: `appellPsi_one_zero_add_int_mul`,
-  `appellPsi_one_zero_neg_pair_swap`, `appellPsi_one_zero_swap`, `appellPsi_one_zero_neg_pair`.
-- `\label{lem:eta-add-one}`, `\label{thm:appell-psi-modular}`: `eta_add_one`,
-  `appellPsi_one_zero_T_transform`, `appellPsi_one_zero_T_transform_half`,
+- `appellPsi_one_zero_add_int_mul`, `appellPsi_one_zero_neg_pair_swap`,
+  `appellPsi_one_zero_swap`, `appellPsi_one_zero_neg_pair`: lattice period-shift, swap, and negation
+  symmetries.
+- `eta_add_one`, `appellPsi_one_zero_T_transform`, `appellPsi_one_zero_T_transform_half`,
   `appellPsi_one_int_T_transform`, `appellPsi_one_zero_S_transform`,
-  `appellPsi_one_int_S_transform`.
+  `appellPsi_one_int_S_transform`: modular $T$- and $S$-transformations.
+
+## References
+
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -310,7 +315,7 @@ theorem appellPsi_one_zero_T_transform {M : ℕ} (hM : 0 < M) (ε ε' j k : ℝ)
     jacobiTheta11_add_natCast, jacobiTheta11_add_int _ _ (p + n₁ + n₂),
     jacobiTheta11_add_int _ _ n₁, jacobiTheta11_add_int _ _ (p + n₂),
     show (cexp (M * π * I / 12) * η (M * τ)) ^ 3 = cexp (M * π * I / 4) * η (M * τ) ^ 3 by
-      rw [mul_pow, ← Complex.exp_nat_mul]; congr 2; push_cast; ring,
+      rw [mul_pow, ← exp_natCast_mul]; congr 2; push_cast; ring,
     show (-1 : ℂ) ^ (p + n₁ + n₂) = (-1 : ℂ) ^ n₁ * (-1 : ℂ) ^ (p + n₂) by
       rw [show p + n₁ + n₂ = n₁ + (p + n₂) by ring, zpow_add₀ (by norm_num)],
     show cexp (2 * π * I * (j * k * (τ + 1) + k * z₁ + j * z₂ - t) / M) =
@@ -794,7 +799,7 @@ private lemma appellSR_num0_eval_wStar {M : ℕ} (hM : 0 < M) (ε ε' j k : ℝ)
           jacobiTheta11 (M * τ) (z₂ + ((ε : ℂ) + ((b : ℕ) : ℤ)) * τ - ε')) =
           (η (M * τ) ^ 3 * (-1 : ℂ) ^ l) *
           jacobiTheta11 (M * τ) (z₂ + ((ε : ℂ) + ((b : ℕ) : ℤ)) * τ - ε') by ring,
-          mul_div_cancel_right₀ _ hth], ← Complex.exp_nat_mul]; dsimp [appellSR_phase]
+          mul_div_cancel_right₀ _ hth], ← exp_natCast_mul]; dsimp [appellSR_phase]
     rw [show 2 * π * I * (((ε : ℂ) + ((0 : ℤ) : ℂ)) * ((ε : ℂ) + ((b : ℕ) : ℤ)) * τ +
         ((ε : ℂ) + ((b : ℕ) : ℤ)) * (-ε' + l - ε * τ) + ((ε : ℂ) + ((0 : ℤ) : ℂ)) * z₂ -
         ((ε : ℂ) + ((0 : ℤ) : ℂ)) * k - ((ε : ℂ) + ((b : ℕ) : ℤ)) * j) / M =
@@ -920,7 +925,7 @@ private lemma appellSL_sub_appellSR_tendsto_wStar {M : ℕ} (hM : 0 < M) (ε ε'
         exact hdvd ⟨m, by linarith⟩
       have hsum_zero : (∑ b ∈ Finset.range M, cexp (2 * π * I * (d : ℂ) / M) ^ b) = 0 := by
         have hgeom := geom_sum_mul (cexp (2 * π * I * (d : ℂ) / M)) M
-        rw [← Complex.exp_nat_mul, show (M : ℂ) * (2 * π * I * (d : ℂ) / M) =
+        rw [← exp_natCast_mul, show (M : ℂ) * (2 * π * I * (d : ℂ) / M) =
           (d : ℂ) * (2 * π * I) by field_simp [hM0], Complex.exp_int_mul_two_pi_mul_I,
           sub_self] at hgeom
         exact (mul_eq_zero.mp hgeom).resolve_right (sub_ne_zero.mpr hζ_ne)

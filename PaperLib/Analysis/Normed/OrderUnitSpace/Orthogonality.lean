@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Normed.OrderUnitSpace.Basic
 public import Mathlib.Algebra.Module.Submodule.Order
 
+import Mathlib.Algebra.Order.Star.Unitization
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Abs
 
@@ -59,6 +60,8 @@ and principal order ideals (`PaperLib.OrderUnitSpace.orderIdeal`).
   Anal. **15** (2021), no. 1, DOI `10.1007/s43037-020-00105-7`.
 - G. J. Murphy, *$C^*$-Algebras and Operator Theory*, Academic Press, 1990,
   DOI `10.1016/c2009-0-22289-6`.
+* Anil Kumar Karn, *Projections in an order unit space and orthogonality*, arXiv:2410.07623
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +69,7 @@ public section
 noncomputable section
 
 open Filter Metric Set Topology
-open scoped CStarAlgebra ENNReal NNReal
+open scoped ComplexOrder CStarAlgebra ENNReal NNReal
 
 namespace PaperLib.OrderUnitSpace
 
@@ -582,7 +585,7 @@ private lemma cstar_norm_add_eq_max_of_mul_eq_zero {A : Type*} [NonUnitalCStarAl
           (by rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, smul_smul,
             ← mul_assoc, inv_mul_cancel₀ hmpos.ne', one_mul])
       exact (CStarAlgebra.norm_le_iff_le_algebraMap _ hmpos.le
-        (Unitization.inr_nonneg_iff.mpr (add_nonneg hp hq))).mpr hle_alg
+        ((Unitization.inr_nonneg_iff ℂ).mpr (add_nonneg hp hq))).mpr hle_alg
     rw [Unitization.norm_inr] at h_inr; exact le_antisymm h_inr hlow
 
 /-- In any non-unital or unital C⋆-algebra, `a * b = 0` implies `a ⊥∞ᵃ b`. -/
@@ -674,16 +677,16 @@ private lemma cstar_cutoff_mul_eq_zero {A : Type*} [NonUnitalCStarAlgebra A] [Pa
       rw [Unitization.norm_inr, ← one_smul ℝ b, hpb_orth 1, one_smul, hb_norm]
       exact max_le hp_norm le_rfl
     have h1 := (CStarAlgebra.norm_le_iff_le_algebraMap ((p + b : A) : A⁺¹) zero_le_one
-      (Unitization.inr_nonneg_iff.mpr (add_nonneg hp0 hb))).mp hpb_norm
+      ((Unitization.inr_nonneg_iff ℂ).mpr (add_nonneg hp0 hb))).mp hpb_norm
     rwa [Unitization.inr_add, map_one] at h1
   have hqbq_eq : q * b * q = 0 := by
     have hqbq_le : q * b * q ≤ 0 := by
       have hconj :=
-        (Unitization.inr_nonneg_iff.mpr hq0).isSelfAdjoint.conjugate_le_conjugate hpb_le_one
+        ((Unitization.inr_nonneg_iff ℂ).mpr hq0).isSelfAdjoint.conjugate_le_conjugate hpb_le_one
       rw [mul_add, add_mul, mul_assoc,
         show (p : A⁺¹) * (q : A⁺¹) = (q : A⁺¹) from by rw [← Unitization.inr_mul, hpq],
         mul_one] at hconj
-      exact sub_nonneg.mp (Unitization.inr_nonneg_iff.mp (by
+      exact sub_nonneg.mp ((Unitization.inr_nonneg_iff ℂ).mp (by
         rw [Unitization.inr_sub, Unitization.inr_zero, Unitization.inr_mul, Unitization.inr_mul,
           sub_nonneg]
         exact le_of_add_le_add_left (by simpa only [add_zero] using hconj)))
@@ -768,26 +771,27 @@ instance instIsAbsoluteOrderUnitSpaceSelfAdjoint {A : Type*} [CStarAlgebra A]
     (CFC.posPart_nonneg (a : A)).isSelfAdjoint.add (CFC.negPart_nonneg (a : A)).isSelfAdjoint⟩
   abs_of_nonneg {a} ha := Subtype.ext (by
     change (a : A)⁺ + (a : A)⁻ = (a : A)
-    rw [CFC.posPart_add_negPart (a : A) a.2, CFC.abs_of_nonneg (a : A) ha])
+    rw [CFC.posPart_add_negPart (a : A) a.property, CFC.abs_of_nonneg (a : A) ha])
   neg_abs_le a := (by abel : -((a : A)⁺ + (a : A)⁻) =
       (a : A)⁺ - (a : A)⁻ - ((a : A)⁺ + (a : A)⁺)).trans_le
     ((sub_le_self _ (add_nonneg (CFC.posPart_nonneg _) (CFC.posPart_nonneg _))).trans_eq
-      (CFC.posPart_sub_negPart (a : A) a.2))
-  le_abs a := (by rw [← sub_eq_add_neg]; exact (CFC.posPart_sub_negPart (a : A) a.2).symm :
+      (CFC.posPart_sub_negPart (a : A) a.property))
+  le_abs a := (by rw [← sub_eq_add_neg]; exact (CFC.posPart_sub_negPart (a : A) a.property).symm :
       (a : A) = (a : A)⁺ + -((a : A)⁻)).trans_le
     (add_le_add_right (neg_le_self (CFC.negPart_nonneg _)) _)
   abs_smul c a := Subtype.ext (by
     change (c • (a : A))⁺ + (c • (a : A))⁻ = |c| • ((a : A)⁺ + (a : A)⁻)
-    rw [CFC.posPart_add_negPart (c • (a : A)) (IsSelfAdjoint.smul (star_trivial c) a.2),
-      CFC.posPart_add_negPart (a : A) a.2, CFC.abs_smul (𝕜 := ℝ) c (a : A), Real.norm_eq_abs])
+    rw [CFC.posPart_add_negPart (c • (a : A)) (IsSelfAdjoint.smul (star_trivial c) a.property),
+      CFC.posPart_add_negPart (a : A) a.property, CFC.abs_smul (𝕜 :=
+          ℝ) c (a : A), Real.norm_eq_abs])
   absInftyOrthogonal_add_sub a := by
     refine (selfAdjoint_absInftyOrthogonal_iff _ _).mpr
       (cstar_absInftyOrthogonal_of_mul_eq_zero ?_)
     have hadd : ((a : A)⁺ + (a : A)⁻) + (a : A) = (a : A)⁺ + (a : A)⁺ := by
-      conv_lhs => rhs; rw [← CFC.posPart_sub_negPart (a : A) a.2]
+      conv_lhs => rhs; rw [← CFC.posPart_sub_negPart (a : A) a.property]
       abel
     have hsub : ((a : A)⁺ + (a : A)⁻) - (a : A) = (a : A)⁻ + (a : A)⁻ := by
-      conv_lhs => rhs; rw [← CFC.posPart_sub_negPart (a : A) a.2]
+      conv_lhs => rhs; rw [← CFC.posPart_sub_negPart (a : A) a.property]
       abel
     change (((a : A)⁺ + (a : A)⁻) + (a : A)) * (((a : A)⁺ + (a : A)⁻) - (a : A)) = 0
     rw [hadd, hsub, add_mul, mul_add, CFC.posPart_mul_negPart (a : A), add_zero, add_zero]
@@ -807,14 +811,14 @@ instance instIsAbsoluteOrderUnitSpaceSelfAdjoint {A : Type*} [CStarAlgebra A]
       ((selfAdjoint_absInftyOrthogonal_iff u₂ w).mp h2)
     set d : A := (u₁ : A) - (u₂ : A)
     have habs_w : (d⁺ + d⁻ : A) * (w : A) = 0 := by
-      rw [CFC.posPart_add_negPart d (u₁.2.sub u₂.2)]
+      rw [CFC.posPart_add_negPart d (u₁.property.sub u₂.property)]
       exact norm_eq_zero.mp (mul_self_eq_zero.mp (by
         rw [← CStarRing.norm_star_mul_self,
           show star (CFC.abs d * (w : A)) * (CFC.abs d * (w : A)) = 0 from by
             simp only [star_mul, (show (0 : A) ≤ w from hw).star_eq,
               (CFC.abs_nonneg d).star_eq, mul_assoc]
             rw [← mul_assoc (CFC.abs d) (CFC.abs d) _, CFC.abs_mul_abs d,
-              (u₁.2.sub u₂.2).star_eq, mul_assoc _ d (w : A),
+              (u₁.property.sub u₂.property).star_eq, mul_assoc _ d (w : A),
               show d * (w : A) = 0 from by dsimp only [d]; rw [sub_mul, hmul1, hmul2, sub_zero],
               mul_zero, mul_zero], norm_zero]))
     exact (selfAdjoint_absInftyOrthogonal_iff _ w).mpr ((cstar_absInftyOrthogonal_iff_mul_eq_zero
@@ -986,7 +990,7 @@ theorem instIsOrderUnitSpaceOrderIdeal {V : Type*} [NormedAddCommGroup V] [Norme
   norm_le_iff v {r} hr := by
     change ‖(v : V)‖ ≤ r ↔ -(r • u) ≤ (v : V) ∧ (v : V) ≤ r • u
     refine ⟨fun hvr ↦ ?_, fun ⟨hlo, hhi⟩ ↦ ?_⟩
-    · obtain ⟨h1, h2⟩ := (mem_orderIdeal_iff_norm_le hu).mp v.2
+    · obtain ⟨h1, h2⟩ := (mem_orderIdeal_iff_norm_le hu).mp v.property
       have hru : ‖(v : V)‖ • u ≤ r • u := smul_le_smul_of_nonneg_right hvr hu.1
       exact ⟨(neg_le_neg hru).trans h1, h2.trans hru⟩
     · have hre : r • u ≤ r • e := smul_le_smul_of_nonneg_left hue hr

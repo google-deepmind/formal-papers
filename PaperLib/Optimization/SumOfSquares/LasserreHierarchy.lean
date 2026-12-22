@@ -49,34 +49,19 @@ Curto–Fialkow rank-flatness condition:
   `Optimization.SumOfSquares.SemialgebraicPOP.lasserreInf`,
   `Optimization.SumOfSquares.SemialgebraicPOP.lasserreInf_le_popInf`,
   `Optimization.SumOfSquares.SemialgebraicPOP.lasserreInf_mono`.
-- `Optimization.SumOfSquares.SemialgebraicPOP.tendsto_lasserreInf_of_isArchimedean`,
+- `SemialgebraicPOP.exists_order_forall_eval_nonneg_of_mem_popQuadraticModule`,
+  `Optimization.SumOfSquares.SemialgebraicPOP.tendsto_lasserreInf_of_isArchimedean`,
   `Optimization.SumOfSquares.SemialgebraicPOP.exists_feasible_atoms_of_isFlatMomentMatrix`,
   `Optimization.SumOfSquares.SemialgebraicPOP.eq_popInf_and_exists_globalMin_of_isFlatMomentMatrix`.
 - `Optimization.SumOfSquares.twoWellPOPFin2`,
   `Optimization.SumOfSquares.exists_flat_globalMin_extraction_twoWellPOPFin2`,
   `Optimization.SumOfSquares.exists_nonflat_momentSDPRelaxFeasible_fin2`.
 
-Following J. B. Lasserre, *Global optimization with polynomials and the problem of moments*, SIAM J.
-Optim.
-11(3) (2001), 796–817, and D. Henrion and J. B. Lasserre, *Detecting global optimality and
-extracting solutions in GloptiPoly*, in *Positive Polynomials in Control*, Lecture Notes in Control
-and Inform. Sci. 312, Springer, 2005, 293–310:
-- `\label{sec:lasserre-hierarchy}`: module overview and `Fin 2` witnesses `twoWellPOPFin2`,
-  `exists_flat_globalMin_extraction_twoWellPOPFin2`,
-  `exists_nonflat_momentSDPRelaxFeasible_fin2`.
-- `\label{def:lasserre-semialgebraic-pop}`: `SemialgebraicPOP`, `SemialgebraicPOP.popFeasibleSet`,
-  `SemialgebraicPOP.popQuadraticModule`, `SemialgebraicPOP.basicClosedSet_popQuadraticModule`,
-  `SemialgebraicPOP.popInf`.
-- `\label{def:lasserre-moment-sdp-relaxation}`: `SemialgebraicPOP.IsMomentSDPRelaxFeasible`,
-  `SemialgebraicPOP.lasserreInf`.
-- `\label{prop:lasserre-weak-duality-mono}`: `SemialgebraicPOP.isMomentSDPRelaxFeasible_eval`,
-  `SemialgebraicPOP.isMomentSDPRelaxFeasible_mono`, `SemialgebraicPOP.lasserreInf_le_popInf`,
-  `SemialgebraicPOP.lasserreInf_mono`.
-- `\label{thm:lasserre-archimedean-convergence}`:
-  `SemialgebraicPOP.tendsto_lasserreInf_of_isArchimedean`.
-- `\label{thm:lasserre-curto-fialkow-extraction}`:
-  `SemialgebraicPOP.exists_feasible_atoms_of_isFlatMomentMatrix`,
-  `SemialgebraicPOP.eq_popInf_and_exists_globalMin_of_isFlatMomentMatrix`.
+## References
+
+* Shucheng Kang, Yuxiao Chen, Heng Yang, Marco Pavone, *Verification and Synthesis of Robust
+  Control Barrier Functions: Multilevel Polynomial Optimization and Semidefinite Relaxation*,
+  arXiv:2303.10081 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +277,7 @@ section ArchimedeanConvergence
 
 /-- Any element of `P.popQuadraticModule` admits a finite relaxation threshold `κ` above which
 every order-`κ` moment-SDP feasible functional evaluates nonnegatively on it. -/
-private lemma exists_order_forall_eval_nonneg_of_mem_popQuadraticModule
+theorem exists_order_forall_eval_nonneg_of_mem_popQuadraticModule
     {σ ιEq ιIneq : Type*} [Finite σ] {P : SemialgebraicPOP σ ιEq ιIneq}
     {f : MvPolynomial σ ℝ} (hf : f ∈ P.popQuadraticModule) :
     ∃ κ₀ : ℕ, ∀ κ ≥ κ₀, ∀ L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ,
@@ -392,12 +377,12 @@ end ArchimedeanConvergence
 section FlatExtraction
 
 /-- **Curto–Fialkow Flatness and Feasible Support Extraction**: over finitely many variables
-`[Fintype σ]`, suppose `κ₀ ≤ κ'`, `κ' ≤ κ`, every equality and inequality constraint has
+`[Finite σ]`, suppose `κ₀ ≤ κ'`, `κ' ≤ κ`, every equality and inequality constraint has
 `polyHalfDegree ≤ κ₀`, `L` is feasible for the order-`κ` Lasserre moment-SDP relaxation, and
 `IsFlatMomentMatrix κ' κ₀ L` holds. Then there exist `r = (momentMatrix κ' L).rank` pairwise
 distinct points `pts : Fin r → σ → ℝ` in `P.popFeasibleSet` with strictly positive weights summing
 to `1` representing `L` on all polynomials of total degree at most `2 * κ'`. -/
-theorem exists_feasible_atoms_of_isFlatMomentMatrix {σ ιEq ιIneq : Type*} [Fintype σ]
+theorem exists_feasible_atoms_of_isFlatMomentMatrix {σ ιEq ιIneq : Type*} [Finite σ]
     (P : SemialgebraicPOP σ ιEq ιIneq) {κ κ' κ₀ : ℕ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
     (hκ₀' : κ₀ ≤ κ') (hκ' : κ' ≤ κ)
     (heq_deg : ∀ i, polyHalfDegree (P.eqCon i) ≤ κ₀)
@@ -411,6 +396,7 @@ theorem exists_feasible_atoms_of_isFlatMomentMatrix {σ ιEq ιIneq : Type*} [Fi
       ∑ k, w k = 1 ∧
       (∀ p : MvPolynomial σ ℝ, p.totalDegree ≤ 2 * κ' → L p = ∑ k, w k * eval (pts k) p) ∧
       (∀ k, pts k ∈ P.popFeasibleSet) := by
+  let : Fintype σ := Fintype.ofFinite σ
   have hfeas' : P.IsMomentSDPRelaxFeasible κ' L := P.isMomentSDPRelaxFeasible_mono hκ' hfeas
   rcases isMomentSDPRelaxFeasible_iff.mp hfeas' with ⟨hL1, hPSD', hloc', heq'⟩
   obtain ⟨pts, w, interp, hpts_inj, hw_pos, hw_sum1, -, hrep, hinterp_deg, hinterp_eval⟩ :=
@@ -426,7 +412,7 @@ theorem exists_feasible_atoms_of_isFlatMomentMatrix {σ ιEq ιIneq : Type*} [Fi
       hinterp_eval (hloc' j) k
 
 /-- **Curto–Fialkow Flatness and Global Minimizer Extraction (Henrion–Lasserre)**: over finitely
-many variables `[Fintype σ]`, suppose `κ₀ ≤ κ'`, `κ' ≤ κ`, every equality and inequality constraint
+many variables `[Finite σ]`, suppose `κ₀ ≤ κ'`, `κ' ≤ κ`, every equality and inequality constraint
 has `polyHalfDegree ≤ κ₀`, `P.obj.totalDegree ≤ 2 * κ'`, `L` is an optimal solution of the order-`κ`
 Lasserre moment-SDP relaxation (`P.IsMomentSDPRelaxFeasible κ L` and
 `(L P.obj : EReal) ≤ P.lasserreInf κ`), and `IsFlatMomentMatrix κ' κ₀ L` holds (which in particular
@@ -434,7 +420,7 @@ includes `1 ≤ κ₀`). Then `P.lasserreInf κ` and `P.popInf` both equal `(L P
 order-`κ` relaxation is exact), and there exist `r = (momentMatrix κ' L).rank` pairwise distinct
 global minimizers `pts : Fin r → σ → ℝ` in `P.popFeasibleSet` with strictly positive weights
 summing to `1` representing `L` up to degree `2 * κ'`. -/
-theorem eq_popInf_and_exists_globalMin_of_isFlatMomentMatrix {σ ιEq ιIneq : Type*} [Fintype σ]
+theorem eq_popInf_and_exists_globalMin_of_isFlatMomentMatrix {σ ιEq ιIneq : Type*} [Finite σ]
     (P : SemialgebraicPOP σ ιEq ιIneq) {κ κ' κ₀ : ℕ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
     (hκ₀' : κ₀ ≤ κ') (hκ' : κ' ≤ κ)
     (heq_deg : ∀ i, polyHalfDegree (P.eqCon i) ≤ κ₀)

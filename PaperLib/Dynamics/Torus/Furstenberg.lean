@@ -48,6 +48,11 @@ Lean axioms.
   subsets of rational points, irrational orbits are dense, and every nonempty closed
   $\Sigma$-invariant subset contains a rational point whose denominator is coprime to all of
   $\Sigma$).
+
+## References
+
+* Nikos Frantzikinakis, Bernard Host, Bryna Kra, *Bohr recurrence and density of non-lacunary
+  semigroups of $\mathbb{N}$*, arXiv:2406.01353 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -865,7 +870,8 @@ private lemma exists_minimal_closed_mul_invariant (S : Subsemigroup ℕ+) {A : S
       have : Nonempty c := hc_ne.to_subtype
       rw [show lb = ⋂ s : c, (s : Set UnitAddCircle) by ext x; simp [lb]]
       exact IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed _ hdir
-        (fun s ↦ (hcS s.2).1) (fun s ↦ (hcS s.2).2.1.isCompact) (fun s ↦ (hcS s.2).2.1)
+        (fun s ↦ (hcS s.property).1) (fun s ↦ (hcS s.property).2.1.isCompact)
+        (fun s ↦ (hcS s.property).2.1)
     have hcl : IsClosed lb := isClosed_sInter fun s hs ↦ (hcS hs).2.1
     have hinv : ∀ s ∈ S, ∀ x ∈ lb, (s : ℕ) • x ∈ lb := fun s hs x hx K hKc ↦
       (hcS hKc).2.2 s hs x (hx K hKc)
@@ -1001,8 +1007,8 @@ private lemma finite_or_eq_univ_of_minimal_mulGenPNat {p q : ℕ+}
         rwa [hMT₀_eq_Sset y hy] at huS
       obtain ⟨x₀, hx₀⟩ := hT₀_inf.nonempty
       refine ⟨x₀, hx₀.1, fun j ↦ ?_⟩
-      have hj : (j.1 : ZMod (n : ℕ)) ∈ T₀ := hT₀_univ.symm ▸ Finset.mem_univ _
-      have hmem := Set.mem_iInter₂.mp hx₀.2 (j.1 : ZMod (n : ℕ)) hj
+      have hj : (j.val : ZMod (n : ℕ)) ∈ T₀ := hT₀_univ.symm ▸ Finset.mem_univ _
+      have hmem := Set.mem_iInter₂.mp hx₀.2 (j.val : ZMod (n : ℕ)) hj
       simpa [ZMod.toAddCircle_natCast] using hmem
     rw [Set.eq_univ_iff_forall]
     intro y
@@ -1160,7 +1166,7 @@ private lemma exists_pow_fix_of_minimal_finite {S : Subsemigroup ℕ+} {M : Set 
       (hM_fin.image _).isClosed ?_
     rintro t ht _ ⟨x, hx, rfl⟩
     exact ⟨(t : ℕ) • x, hM_inv t ht x hx, smul_comm _ _ _⟩
-  let f : M → M := fun x ↦ ⟨(s : ℕ) • x.1, hM_inv s hs x.1 x.2⟩
+  let f : M → M := fun x ↦ ⟨(s : ℕ) • x.val, hM_inv s hs x.val x.property⟩
   have hf_surj : Function.Surjective f := by
     rintro ⟨y, hy⟩
     obtain ⟨x, hx, rfl⟩ := hsurj ▸ hy

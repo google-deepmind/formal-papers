@@ -8,8 +8,15 @@ module
 public import PaperLib.GroupTheory.LatticeNormalReflection.NonnormalConjClasses
 public import PaperLib.GroupTheory.PGroup.CyclicMaximal
 
+import Mathlib.GroupTheory.IndexNormal
 import PaperLib.GroupTheory.PGroup.Frattini
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 
 /-!
 # Classification of Odd-Prime $p$-Groups with a Cyclic Maximal Subgroup
@@ -59,6 +66,8 @@ and the Frattini subgroup and standard-complement-generator structure of
   2007 (reprint of 1968 ed.), Chapter 5, Theorem 5.4.4, ISBN 978-0-8218-4342-0.
 * B. Huppert, *Endliche Gruppen I*, Grundlehren der mathematischen Wissenschaften **134**,
   Springer, 1967, `doi:10.1007/978-3-642-64981-3`.
+* Fawaz Aseeri, Julian Kaspczyk, *The conjugacy diameters of non-abelian finite $p$-groups with
+  cyclic maximal subgroups*, arXiv:2401.09645 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -681,10 +690,10 @@ theorem nonempty_mulEquiv_modular_of_odd_of_card_pow_of_index_eq_prime {p n : �
     rw [hA, hcard', pow_succ] at hmul
     exact Nat.mul_right_cancel hp.pos hmul
   obtain ⟨a₀, ha₀⟩ := isCyclic_iff_exists_zpowers_eq_top.mp (inferInstance : IsCyclic A)
-  let a : G := a₀.1
+  let a : G := a₀.val
   have hA_eq : A = Subgroup.zpowers a := by
     ext g
-    refine ⟨fun hg ↦ ?_, fun hg ↦ Subgroup.zpowers_le.mpr a₀.2 hg⟩
+    refine ⟨fun hg ↦ ?_, fun hg ↦ Subgroup.zpowers_le.mpr a₀.property hg⟩
     obtain ⟨z, hz⟩ := Subgroup.mem_zpowers_iff.mp (ha₀.symm ▸ Subgroup.mem_top (⟨g, hg⟩ : A))
     exact Subgroup.mem_zpowers_iff.mpr ⟨z, congrArg Subtype.val hz⟩
   have hordA : orderOf a = p ^ (k + 2) := by rw [← Nat.card_zpowers, ← hA_eq, hcardA]
@@ -776,10 +785,11 @@ private lemma transport_not_comm_cyclic_maximal {H : Type*} [Group H] {p n : ℕ
     fun hcomm ↦ hnc ((MulEquiv.isMulCommutative e).mp hcomm),
     A.comap e.toMonoidHom, ?_, ?_⟩
   · let eA : A.comap e.toMonoidHom ≃* A :=
-      { toFun := fun x ↦ ⟨e x.1, x.2⟩, invFun := fun y ↦ ⟨e.symm y.1, by simp [y.2]⟩,
-        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1),
-        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1),
-        map_mul' := fun x y ↦ Subtype.ext (map_mul e x.1 y.1) }
+      { toFun := fun x ↦ ⟨e x.val, x.property⟩, invFun :=
+          fun y ↦ ⟨e.symm y.val, by simp [y.property]⟩,
+        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val),
+        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val),
+        map_mul' := fun x y ↦ Subtype.ext (map_mul e x.val y.val) }
     exact isCyclic_of_surjective eA.symm eA.symm.surjective
   · rw [Subgroup.index_comap_of_surjective A e.surjective, hAidx]
 
@@ -1100,7 +1110,7 @@ theorem witness_abelian_prod_three_nine :
     refine ⟨(MonoidHom.fst (Multiplicative (ZMod 3)) (Multiplicative (ZMod 9))).ker, ?_, ?_⟩
     · let e : Multiplicative (ZMod 9) ≃*
           (MonoidHom.fst (Multiplicative (ZMod 3)) (Multiplicative (ZMod 9))).ker :=
-        { toFun := fun y ↦ ⟨(1, y), rfl⟩, invFun := fun x ↦ x.1.2, left_inv := fun _ ↦ rfl,
+        { toFun := fun y ↦ ⟨(1, y), rfl⟩, invFun := fun x ↦ x.val.2, left_inv := fun _ ↦ rfl,
           right_inv := fun ⟨⟨_, _⟩, hx⟩ ↦ Subtype.ext (Prod.ext hx.symm rfl),
           map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext (mul_one 1).symm rfl) }
       exact isCyclic_of_surjective e e.surjective

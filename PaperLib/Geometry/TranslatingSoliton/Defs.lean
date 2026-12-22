@@ -7,6 +7,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 
@@ -54,6 +55,12 @@ extending `PaperLib.Geometry.MeanCurvatureBernstein`:
   `TranslatingSoliton.gradient_translatorMCFFlow`,
   `TranslatingSoliton.graphAreaElement_translatorMCFFlow`,
   `TranslatingSoliton.graphSecondFFNormSq_translatorMCFFlow`.
+
+## References
+
+* John Man Shun Ma, Yuan Shyong Ooi, Juncheol Pyo, *Rigidity results for mean curvature flow
+  graphical translators moving in non-graphical direction*, arXiv:2210.03707 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -380,25 +387,25 @@ variable {n : ℕ}
 private noncomputable def openTangentEquiv {Ω : Opens (EuclideanSpace ℝ (Fin n))} (p : Ω) :
     TangentSpace (𝓡 n) p ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
   (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) p).trans
-    (NormedSpace.fromTangentSpace (𝕜 := ℝ) p.1)
+    (NormedSpace.fromTangentSpace (𝕜 := ℝ) p.val)
 
 private lemma mvfderiv_comp_open_val {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
     (g : EuclideanSpace ℝ (Fin n) → W) (p : Ω) (X : TangentSpace (𝓡 n) p) :
-    mvfderiv (𝓡 n) (g ∘ Subtype.val) p X = fderiv ℝ g p.1 (openTangentEquiv p X) := by
+    mvfderiv (𝓡 n) (g ∘ Subtype.val) p X = fderiv ℝ g p.val (openTangentEquiv p X) := by
   calc mvfderiv (𝓡 n) (g ∘ Subtype.val) p X
-      = NormedSpace.fromTangentSpace (𝕜 := ℝ) (g p.1)
+      = NormedSpace.fromTangentSpace (𝕜 := ℝ) (g p.val)
           (mfderiv (𝓡 n) 𝓘(ℝ, W) (g ∘ Subtype.val) p X) := rfl
-    _ = NormedSpace.fromTangentSpace (𝕜 := ℝ) (g p.1)
-          (mfderiv (𝓡 n) 𝓘(ℝ, W) g p.1
+    _ = NormedSpace.fromTangentSpace (𝕜 := ℝ) (g p.val)
+          (mfderiv (𝓡 n) 𝓘(ℝ, W) g p.val
             (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) p X)) := by
         rw [TauCeti.Manifold.mfderiv_comp_subtype_val_apply
           (I := 𝓘(ℝ, W)) (J := 𝓡 n) X, TauCeti.Manifold.tangentSpaceOpenEquiv_apply]
-    _ = mvfderiv (𝓡 n) g p.1 (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) p X) := rfl
-    _ = fderiv ℝ g p.1 (openTangentEquiv p X) := by rw [mvfderiv_eq_fderiv]; rfl
+    _ = mvfderiv (𝓡 n) g p.val (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) p X) := rfl
+    _ = fderiv ℝ g p.val (openTangentEquiv p X) := by rw [mvfderiv_eq_fderiv]; rfl
 
 private lemma contMDiff_graphImmersion_open {Ω : Opens (EuclideanSpace ℝ (Fin n))}
-    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.1) :
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.carrier) :
     ContMDiff (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) ((∞ : ℕ∞ω) + 1)
       (graphImmersion u ∘ (Subtype.val : Ω → EuclideanSpace ℝ (Fin n))) := fun x ↦ by
   have hbase : ContDiff ℝ (∞ : ℕ∞ω)
@@ -406,7 +413,7 @@ private lemma contMDiff_graphImmersion_open {Ω : Opens (EuclideanSpace ℝ (Fin
         (EuclideanSpace.single i.castSucc (1 : ℝ)) :
         EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) :=
     ContinuousLinearMap.contDiff _
-  have hgi : ContDiffAt ℝ (∞ : ℕ∞ω) (graphImmersion u) x.1 := by
+  have hgi : ContDiffAt ℝ (∞ : ℕ∞ω) (graphImmersion u) x.val := by
     have heq : graphImmersion u = fun y ↦
         (∑ i : Fin n, (EuclideanSpace.proj i).smulRight
           (EuclideanSpace.single i.castSucc (1 : ℝ))) y +
@@ -416,25 +423,25 @@ private lemma contMDiff_graphImmersion_open {Ω : Opens (EuclideanSpace ℝ (Fin
         simp [Pi.single_apply, Fin.castSucc_ne_last, Fin.castSucc_inj]
     rw [heq]
     exact hbase.contDiffAt.add
-      ((hu.contDiffAt (Ω.isOpen.mem_nhds x.2)).smul contDiffAt_const)
+      ((hu.contDiffAt (Ω.isOpen.mem_nhds x.property)).smul contDiffAt_const)
   have hinf : (∞ : ℕ∞ω) + 1 = (∞ : ℕ∞ω) := rfl
   rw [hinf]
-  exact hgi.contMDiffAt.comp x contMDiff_subtype_val.contMDiffAt
+  exact hgi.contMDiffAt.comp x contMDiff_subtypeVal.contMDiffAt
 
 private lemma injective_mvfderiv_graphImmersion_open {Ω : Opens (EuclideanSpace ℝ (Fin n))}
-    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.1) (x : Ω) :
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.carrier) (x : Ω) :
     Function.Injective
       (mvfderiv (𝓡 n) (graphImmersion u ∘ (Subtype.val : Ω → EuclideanSpace ℝ (Fin n))) x) := by
   intro v w hvw
   rw [mvfderiv_comp_open_val, mvfderiv_comp_open_val] at hvw
-  have hdiff : DifferentiableAt ℝ u x.1 :=
-    (hu.contDiffAt (Ω.isOpen.mem_nhds x.2)).differentiableAt (by simp)
+  have hdiff : DifferentiableAt ℝ u x.val :=
+    (hu.contDiffAt (Ω.isOpen.mem_nhds x.property)).differentiableAt (by simp)
   exact (openTangentEquiv x).injective (injective_fderiv_graphImmersion hdiff hvw)
 
 /-- The smooth first fundamental form `g_u` pulled back to `Ω : Opens ℝⁿ` along `graphImmersion u`
 via `TauCeti.inducedRiemannianMetric`. -/
 noncomputable def graphInducedMetric (Ω : Opens (EuclideanSpace ℝ (Fin n)))
-    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.1) :
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.carrier) :
     ContMDiffRiemannianMetric (𝓡 n) (∞ : ℕ∞ω) (EuclideanSpace ℝ (Fin n))
       (fun x : Ω ↦ TangentSpace (𝓡 n) x) :=
   inducedRiemannianMetric (graphImmersion u ∘ Subtype.val)
@@ -442,7 +449,7 @@ noncomputable def graphInducedMetric (Ω : Opens (EuclideanSpace ℝ (Fin n)))
 
 @[simp, grind =]
 theorem graphInducedMetric_inner (Ω : Opens (EuclideanSpace ℝ (Fin n)))
-    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.1)
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.carrier)
     (x : Ω) (v w : TangentSpace (𝓡 n) x) :
     (graphInducedMetric Ω u hu).inner x v w =
       ⟪mvfderiv (𝓡 n) (graphImmersion u ∘ Subtype.val) x v,
@@ -451,7 +458,7 @@ theorem graphInducedMetric_inner (Ω : Opens (EuclideanSpace ℝ (Fin n)))
 
 /-- Induced Riemannian `EMetricSpace` structure on `WithMetric (graphInducedMetric Ω u hu)`. -/
 @[reducible] noncomputable def graphRiemannianEMetricSpace (Ω : Opens (EuclideanSpace ℝ (Fin n)))
-    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.1) :
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.carrier) :
     EMetricSpace (WithMetric (graphInducedMetric Ω u hu)) := by
   let M := WithMetric (graphInducedMetric Ω u hu)
   have : RegularSpace M := (WithMetric.homeomorph _).isInducing.regularSpace
@@ -461,13 +468,13 @@ theorem graphInducedMetric_inner (Ω : Opens (EuclideanSpace ℝ (Fin n)))
 
 /-- Intrinsic Riemannian metric completeness of the graphical hypersurface `(Ω, g_u)`. -/
 def IsIntrinsicCompleteGraphOn (Ω : Opens (EuclideanSpace ℝ (Fin n)))
-    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.1) : Prop :=
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.carrier) : Prop :=
   @CompleteSpace (WithMetric (graphInducedMetric Ω u hu))
     (graphRiemannianEMetricSpace Ω u hu).toUniformSpace
 
 @[simp, grind =]
 theorem isIntrinsicCompleteGraphOn_iff {Ω : Opens (EuclideanSpace ℝ (Fin n))}
-    {u : EuclideanSpace ℝ (Fin n) → ℝ} {hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.1} :
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} {hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.carrier} :
     IsIntrinsicCompleteGraphOn Ω u hu ↔
       @CompleteSpace (WithMetric (graphInducedMetric Ω u hu))
         (graphRiemannianEMetricSpace Ω u hu).toUniformSpace := Iff.rfl
@@ -484,19 +491,19 @@ theorem isComplete_image_graphImmersion_iff_isClosed {s : Set (EuclideanSpace �
 in `ℝ^{n+1}`. -/
 theorem isProperMap_graphImmersion_iff_isClosed {s : Set (EuclideanSpace ℝ (Fin n))}
     {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContinuousOn u s) :
-    IsProperMap (fun x : s ↦ graphImmersion u x.1) ↔ IsClosed (graphImmersion u '' s) := by
-  have hcont : Continuous (fun x : s ↦ graphImmersion u x.1) := by
-    have heq : (fun x : s ↦ graphImmersion u x.1) = fun x : s ↦
+    IsProperMap (fun x : s ↦ graphImmersion u x.val) ↔ IsClosed (graphImmersion u '' s) := by
+  have hcont : Continuous (fun x : s ↦ graphImmersion u x.val) := by
+    have heq : (fun x : s ↦ graphImmersion u x.val) = fun x : s ↦
         (∑ i : Fin n, (EuclideanSpace.proj i).smulRight
-          (EuclideanSpace.single i.castSucc (1 : ℝ))) x.1 +
-          u x.1 • EuclideanSpace.single (Fin.last n) (1 : ℝ) := by
+          (EuclideanSpace.single i.castSucc (1 : ℝ))) x.val +
+          u x.val • EuclideanSpace.single (Fin.last n) (1 : ℝ) := by
       ext x k
       refine Fin.lastCases ?_ (fun i ↦ ?_) k <;>
         simp [Pi.single_apply, Fin.castSucc_ne_last, Fin.castSucc_inj]
     rw [heq]
-    exact ((ContinuousLinearMap.continuous _).comp continuous_subtype_val).add
-      ((hu.comp_continuous continuous_subtype_val fun x ↦ x.2).smul continuous_const)
-  have hrange : Set.range (fun x : s ↦ graphImmersion u x.1) = graphImmersion u '' s := by
+    exact ((ContinuousLinearMap.continuous _).comp continuous_subtypeVal).add
+      ((hu.comp_continuous continuous_subtypeVal fun x ↦ x.property).smul continuous_const)
+  have hrange : Set.range (fun x : s ↦ graphImmersion u x.val) = graphImmersion u '' s := by
     ext p; simp
   constructor
   · intro hprop
@@ -507,7 +514,7 @@ theorem isProperMap_graphImmersion_iff_isClosed {s : Set (EuclideanSpace ℝ (Fi
     have hK_inter : IsCompact (K ∩ graphImmersion u '' s) := hK.inter_right hclosed
     have hproj_cpt : IsCompact (horizontalProj '' (K ∩ graphImmersion u '' s)) :=
       hK_inter.image horizontalProj.continuous
-    have himg : Subtype.val '' ((fun x : s ↦ graphImmersion u x.1) ⁻¹' K) =
+    have himg : Subtype.val '' ((fun x : s ↦ graphImmersion u x.val) ⁻¹' K) =
         horizontalProj '' (K ∩ graphImmersion u '' s) := by
       ext y; constructor
       · rintro ⟨⟨x, hx⟩, hmem, rfl⟩
@@ -535,8 +542,8 @@ theorem isClosed_range_graphImmersion {u : EuclideanSpace ℝ (Fin n) → ℝ} (
 /-- Every smooth graph `X_u(Ω)` that is closed in `ℝ^{n+1}` is intrinsically complete with respect
 to its induced Riemannian metric `graphInducedMetric Ω u hu`. -/
 theorem isIntrinsicCompleteGraphOn_of_isClosed_image {Ω : Opens (EuclideanSpace ℝ (Fin n))}
-    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.1)
-    (hclosed : IsClosed (graphImmersion u '' Ω.1)) :
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.carrier)
+    (hclosed : IsClosed (graphImmersion u '' Ω.carrier)) :
     IsIntrinsicCompleteGraphOn Ω u hu := by
   rw [isIntrinsicCompleteGraphOn_iff]
   let g := graphInducedMetric Ω u hu
@@ -569,14 +576,14 @@ theorem isIntrinsicCompleteGraphOn_of_isClosed_image {Ω : Opens (EuclideanSpace
     exact fun ε hε ↦ ⟨ε, hε, fun {p q} hpq ↦ (hF_edist p q).trans_lt hpq⟩
   refine ⟨fun {ℱ} hℱ ↦ ?_⟩
   have hℱ_map : Cauchy (ℱ.map F) := hℱ.map hF_uc
-  have hmem : ℱ.map F ≤ 𝓟 (graphImmersion u '' Ω.1) := by
+  have hmem : ℱ.map F ≤ 𝓟 (graphImmersion u '' Ω.carrier) := by
     rw [Filter.le_principal_iff, Filter.mem_map]
-    exact Filter.univ_mem' fun p ↦ ⟨p.ofWithMetric.1, p.ofWithMetric.2, rfl⟩
+    exact Filter.univ_mem' fun p ↦ ⟨p.ofWithMetric.val, p.ofWithMetric.property, rfl⟩
   obtain ⟨y₀, ⟨x₀, hx₀, rfl⟩, hy₀⟩ := hclosed.isComplete (ℱ.map F) hℱ_map hmem
   let p₀ : M := WithMetric.toWithMetric g ⟨x₀, hx₀⟩
   refine ⟨p₀, ?_⟩
-  have hproj : Tendsto (fun p : M ↦ p.ofWithMetric.1) ℱ (𝓝 x₀) := by
-    have hcomp : (fun p : M ↦ p.ofWithMetric.1) = horizontalProj ∘ F := by
+  have hproj : Tendsto (fun p : M ↦ p.ofWithMetric.val) ℱ (𝓝 x₀) := by
+    have hcomp : (fun p : M ↦ p.ofWithMetric.val) = horizontalProj ∘ F := by
       ext p; simp [F]
     rw [hcomp]
     have hx₀_eq : horizontalProj (graphImmersion u x₀) = x₀ := horizontalProj_graphImmersion u x₀
@@ -592,7 +599,7 @@ theorem isIntrinsicCompleteGraphOn_of_isClosed_image {Ω : Opens (EuclideanSpace
 
 /-- Every smooth entire graph `u ∈ C^∞(ℝⁿ)` is automatically intrinsically complete on `ℝⁿ`. -/
 theorem isIntrinsicCompleteGraphOn_univ {u : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u (⊤ : Opens (EuclideanSpace ℝ (Fin n))).1) :
+    (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u (⊤ : Opens (EuclideanSpace ℝ (Fin n))).carrier) :
     IsIntrinsicCompleteGraphOn (⊤ : Opens (EuclideanSpace ℝ (Fin n))) u hu := by
   have hcd : ContDiff ℝ (∞ : ℕ∞ω) u := contDiffOn_univ.mp hu
   refine isIntrinsicCompleteGraphOn_of_isClosed_image hu ?_
@@ -601,14 +608,15 @@ theorem isIntrinsicCompleteGraphOn_univ {u : EuclideanSpace ℝ (Fin n) → ℝ}
 /-- Restricting an intrinsically complete smooth graph on `Ω` to any connected component
 `connectedComponentIn Ω.1 x₀` (`x₀ ∈ Ω.1`) preserves intrinsic completeness. -/
 theorem isIntrinsicCompleteGraphOn_connectedComponentIn {Ω : Opens (EuclideanSpace ℝ (Fin n))}
-    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.1)
-    (hcomp : IsIntrinsicCompleteGraphOn Ω u hu) {x₀ : EuclideanSpace ℝ (Fin n)} (hx₀ : x₀ ∈ Ω.1) :
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiffOn ℝ (∞ : ℕ∞ω) u Ω.carrier)
+    (hcomp : IsIntrinsicCompleteGraphOn Ω u hu) {x₀ : EuclideanSpace ℝ (Fin n)}
+        (hx₀ : x₀ ∈ Ω.carrier) :
     let Ω₀ : Opens (EuclideanSpace ℝ (Fin n)) :=
-      ⟨connectedComponentIn Ω.1 x₀, Ω.isOpen.connectedComponentIn⟩
-    IsIntrinsicCompleteGraphOn Ω₀ u (hu.mono (connectedComponentIn_subset Ω.1 x₀)) := by
+      ⟨connectedComponentIn Ω.carrier x₀, Ω.isOpen.connectedComponentIn⟩
+    IsIntrinsicCompleteGraphOn Ω₀ u (hu.mono (connectedComponentIn_subset Ω.carrier x₀)) := by
   intro Ω₀
   rw [isIntrinsicCompleteGraphOn_iff] at hcomp ⊢
-  have hsub_le : Ω₀ ≤ Ω := connectedComponentIn_subset Ω.1 x₀
+  have hsub_le : Ω₀ ≤ Ω := connectedComponentIn_subset Ω.carrier x₀
   let g := graphInducedMetric Ω u hu
   let g₀ := graphInducedMetric Ω₀ u (hu.mono hsub_le)
   let M := WithMetric g
@@ -678,22 +686,22 @@ theorem isIntrinsicCompleteGraphOn_connectedComponentIn {Ω : Opens (EuclideanSp
   obtain ⟨q₀, hq₀⟩ := @CompleteSpace.complete M instEM.toUniformSpace hcomp _ (hℱ.map hι_uc)
   have hsub_tendsto : Tendsto (fun p : M₀ ↦ (ι p).ofWithMetric) ℱ (𝓝 q₀.ofWithMetric) :=
     ((WithMetric.continuous_ofWithMetric (g := g)).tendsto q₀).comp hq₀
-  have hval_tendsto : Tendsto (fun p : M₀ ↦ p.ofWithMetric.1) ℱ (𝓝 q₀.ofWithMetric.1) :=
-    (continuous_subtype_val.tendsto q₀.ofWithMetric).comp hsub_tendsto
-  have hcl : IsClosed {y : Ω | y.1 ∈ Ω₀.1} := by
-    have heq : {y : Ω | y.1 ∈ Ω₀.1} = connectedComponent (⟨x₀, hx₀⟩ : Ω) := by
+  have hval_tendsto : Tendsto (fun p : M₀ ↦ p.ofWithMetric.val) ℱ (𝓝 q₀.ofWithMetric.val) :=
+    (continuous_subtypeVal.tendsto q₀.ofWithMetric).comp hsub_tendsto
+  have hcl : IsClosed {y : Ω | y.val ∈ Ω₀.carrier} := by
+    have heq : {y : Ω | y.val ∈ Ω₀.carrier} = connectedComponent (⟨x₀, hx₀⟩ : Ω) := by
       ext y
       simp only [Ω₀, Set.mem_ofPred_eq, connectedComponentIn_eq_image hx₀,
         Subtype.val_injective.mem_set_image]
     rw [heq]; exact isClosed_connectedComponent
-  have hmem_Ω₀ : q₀.ofWithMetric.1 ∈ Ω₀.1 := by
-    have hev : ∀ᶠ p in ℱ, (ι p).ofWithMetric ∈ {y : Ω | y.1 ∈ Ω₀.1} :=
-      Filter.Eventually.of_forall fun p ↦ p.ofWithMetric.2
+  have hmem_Ω₀ : q₀.ofWithMetric.val ∈ Ω₀.carrier := by
+    have hev : ∀ᶠ p in ℱ, (ι p).ofWithMetric ∈ {y : Ω | y.val ∈ Ω₀.carrier} :=
+      Filter.Eventually.of_forall fun p ↦ p.ofWithMetric.property
     have : Filter.NeBot ℱ := hℱ.1
     exact hcl.mem_of_tendsto hsub_tendsto hev
-  let p₀ : M₀ := WithMetric.toWithMetric g₀ ⟨q₀.ofWithMetric.1, hmem_Ω₀⟩
+  let p₀ : M₀ := WithMetric.toWithMetric g₀ ⟨q₀.ofWithMetric.val, hmem_Ω₀⟩
   refine ⟨p₀, ?_⟩
-  have hsub₀ : Tendsto (WithMetric.ofWithMetric : M₀ → Ω₀) ℱ (𝓝 ⟨q₀.ofWithMetric.1, hmem_Ω₀⟩) :=
+  have hsub₀ : Tendsto (WithMetric.ofWithMetric : M₀ → Ω₀) ℱ (𝓝 ⟨q₀.ofWithMetric.val, hmem_Ω₀⟩) :=
     Topology.IsInducing.tendsto_nhds_iff Topology.IsInducing.subtypeVal |>.mpr hval_tendsto
   change Tendsto (id : M₀ → M₀) ℱ (𝓝 p₀)
   have hid : (id : M₀ → M₀) = WithMetric.toWithMetric g₀ ∘ WithMetric.ofWithMetric := by

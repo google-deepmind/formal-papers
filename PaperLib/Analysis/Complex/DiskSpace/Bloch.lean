@@ -41,6 +41,11 @@ analytic core for $(A^1(\mathbb{D}))^* \simeq_{\mathrm{anti}} \mathscr{B}(\mathb
   `Complex.integral_ball_star_mul_eq_blochBergmanWeight`,
   `Complex.integral_norm_one_sub_star_mul_rpow_neg_three_le`, `Complex.bergmanKernelEval`,
   `Complex.differentiableOn_and_satisfiesBlochBound_bergmanKernelEval`.
+
+## References
+
+* M. G. Cabrera-Padilla, A. Jiménez-Vargas, D. Ruiz-Casternado, *p-Summing Bloch mappings on the
+  complex unit disc*, arXiv:2308.03491 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,7 +67,7 @@ def SatisfiesBlochBound (f : ℂ → ℂ) : Prop :=
 lemma satisfiesBlochBound_iff_bddAbove {f : ℂ → ℂ} :
     SatisfiesBlochBound f ↔
       BddAbove (Set.range fun z : ball (0 : ℂ) 1 ↦ (1 - ‖(z : ℂ)‖ ^ 2) * ‖deriv f z‖) :=
-  ⟨fun ⟨C, hC⟩ ↦ ⟨C, by rintro _ ⟨z, rfl⟩; exact hC z.1 z.2⟩,
+  ⟨fun ⟨C, hC⟩ ↦ ⟨C, by rintro _ ⟨z, rfl⟩; exact hC z.val z.property⟩,
     fun ⟨C, hC⟩ ↦ ⟨C, fun z hz ↦ hC ⟨⟨z, hz⟩, rfl⟩⟩⟩
 /-- Congruence of `SatisfiesBlochBound` on `ball 0 1`. -/
 lemma SatisfiesBlochBound.congr {f g : ℂ → ℂ} (hf : SatisfiesBlochBound f)
@@ -153,7 +158,7 @@ lemma seminorm_le_iff (f : DiskBlochSpace) {C : ℝ} :
     f.seminorm ≤ C ↔ ∀ z ∈ ball (0 : ℂ) 1, (1 - ‖z‖ ^ 2) * ‖deriv f z‖ ≤ C :=
   ⟨fun h z hz ↦ (f.one_sub_sq_mul_norm_deriv_le_seminorm hz).trans h, fun h ↦ by
     have : Nonempty (ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self one_pos⟩⟩
-    exact ciSup_le fun z ↦ h z.1 z.2⟩
+    exact ciSup_le fun z ↦ h z.val z.property⟩
 private lemma one_sub_sq_pos {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : 0 < 1 - ‖z‖ ^ 2 := by
   nlinarith [mem_ball_zero_iff.mp hz, norm_nonneg z]
 private lemma linear_comb_weight_bound (a b : ℂ) (f g : DiskBlochSpace) {z : ℂ}
@@ -437,7 +442,7 @@ instance instCompleteSpace : CompleteSpace DiskBlochSpace := by
     have : Nonempty (ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self one_pos⟩⟩
     have hsup := ciSup_le fun z : ball (0 : ℂ) 1 ↦ show
       (1 - ‖(z : ℂ)‖ ^ 2) * ‖deriv g z - deriv (u m) z‖ ≤ ε / 2 - ‖g 0 - u m 0‖ by
-        linarith [hpt_b z.1 z.2]
+        linarith [hpt_b z.val z.property]
     exact ⟨by linarith, fun z hz ↦ by linarith [hpt_b z hz]⟩
   obtain ⟨N₀, hN₀⟩ := htail 1 one_pos
   let f : DiskBlochSpace := ⟨g, hg_diff, hg_zero, ⟨1 + (u N₀).seminorm, fun z hz ↦ by
@@ -452,37 +457,38 @@ instance instCompleteSpace : CompleteSpace DiskBlochSpace := by
         ⨆ z : ball (0 : ℂ) 1, (1 - ‖(z : ℂ)‖ ^ 2) * ‖deriv g z - deriv (u n) z‖ by
       simp only [seminorm_def]; congr 1; ext z
       rw [show ⇑(f - u n) = fun y ↦ g y - u n y from funext fun _ ↦ sub_apply _ _ _,
-        deriv_fun_sub (hg_diff.differentiableAt (isOpen_ball.mem_nhds z.2))
-          ((u n).differentiableOn.differentiableAt (isOpen_ball.mem_nhds z.2))]]
+        deriv_fun_sub (hg_diff.differentiableAt (isOpen_ball.mem_nhds z.property))
+          ((u n).differentiableOn.differentiableAt (isOpen_ball.mem_nhds z.property))]]
   exact (hN n hn).1.trans_lt (half_lt_self hε)
 /-! ### Bounded-analytic embedding, monomials, functionals, conjugation, and witnesses -/
 private lemma hinfty_bloch_bound (f : HInftyBanachAlg (ball (0 : ℂ) 1)) {z : ℂ}
-    (hz : z ∈ ball (0 : ℂ) 1) : (1 - ‖z‖ ^ 2) * ‖deriv (bcfZeroExtend f.1) z‖ ≤ ‖f‖ := by
+    (hz : z ∈ ball (0 : ℂ) 1) : (1 - ‖z‖ ^ 2) * ‖deriv (bcfZeroExtend f.val) z‖ ≤ ‖f‖ := by
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   have hpos : 0 < ‖f‖ + ε := by linarith [norm_nonneg f]
-  let gε : ℂ → ℂ := fun w ↦ bcfZeroExtend f.1 w / ((‖f‖ + ε : ℝ) : ℂ)
+  let gε : ℂ → ℂ := fun w ↦ bcfZeroExtend f.val w / ((‖f‖ + ε : ℝ) : ℂ)
   have hgε_maps : MapsTo gε (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := fun w _ ↦ by
     rw [mem_ball_zero_iff, norm_div, Complex.norm_of_nonneg hpos.le, div_lt_one hpos]
     linarith [norm_bcfZeroExtend_le_norm f w]
   have h1 : (1 - ‖z‖ ^ 2) * ‖deriv gε z‖ ≤ 1 := by
     have := (div_le_div_iff₀ (one_sub_sq_pos (hgε_maps hz)) (one_sub_sq_pos hz)).mp
-      (TauCeti.norm_deriv_div_one_sub_norm_sq_le (f.2.div_const ((‖f‖ + ε : ℝ) : ℂ)) hgε_maps hz)
+      (TauCeti.norm_deriv_div_one_sub_norm_sq_le (f.property.div_const ((‖f‖ +
+          ε : ℝ) : ℂ)) hgε_maps hz)
     nlinarith [norm_nonneg (gε z)]
-  rw [show deriv gε z = deriv (bcfZeroExtend f.1) z / ((‖f‖ + ε : ℝ) : ℂ) by
+  rw [show deriv gε z = deriv (bcfZeroExtend f.val) z / ((‖f‖ + ε : ℝ) : ℂ) by
     simp [gε, div_eq_mul_inv], norm_div, Complex.norm_of_nonneg hpos.le, mul_div_assoc',
     div_le_one hpos] at h1; exact h1
 /-- Bounded-analytic embedding $H^\infty_b(\mathbb{D}) \hookrightarrow \mathscr{B}(\mathbb{D})$. -/
 noncomputable def ofHInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1)) : DiskBlochSpace :=
-  mkOfDifferentiableOn (bcfZeroExtend f.1) (by exact f.2)
+  mkOfDifferentiableOn (bcfZeroExtend f.val) (by exact f.property)
     (by exact ⟨‖f‖, fun _ hz ↦ hinfty_bloch_bound f hz⟩)
 @[simp, grind =] lemma ofHInfty_apply_of_mem (f : HInftyBanachAlg (ball (0 : ℂ) 1)) {z : ℂ}
-    (hz : z ∈ ball (0 : ℂ) 1) : ofHInfty f z = f.1 ⟨z, hz⟩ := by
+    (hz : z ∈ ball (0 : ℂ) 1) : ofHInfty f z = f.val ⟨z, hz⟩ := by
   dsimp [ofHInfty]; rw [mkOfDifferentiableOn_of_mem _ _ _ hz, bcfZeroExtend_of_mem _ hz]
 /-- Operator-norm bound `‖ofHInfty f‖ ≤ 2 * ‖f‖`. -/
 theorem norm_ofHInfty_le (f : HInftyBanachAlg (ball (0 : ℂ) 1)) : ‖ofHInfty f‖ ≤ 2 * ‖f‖ := by
   have h0 : ‖ofHInfty f 0‖ ≤ ‖f‖ := by
     rw [ofHInfty_apply_of_mem f (mem_ball_self one_pos)]
-    exact BoundedContinuousFunction.norm_coe_le_norm f.1 ⟨0, mem_ball_self one_pos⟩
+    exact BoundedContinuousFunction.norm_coe_le_norm f.val ⟨0, mem_ball_self one_pos⟩
   have hsem : (ofHInfty f).seminorm ≤ ‖f‖ := (seminorm_le_iff _).mpr fun z hz ↦ by
     rw [ofHInfty, deriv_mkOfDifferentiableOn_of_mem _ _ _ hz]; exact hinfty_bloch_bound f hz
   rw [norm_eq_norm_zero_add_seminorm]; linarith
@@ -871,7 +877,7 @@ private lemma integral_star_exp_mul_exp (m n : ℕ) :
   have heq : ∀ θ : ℝ, (star (exp ((θ : ℂ) * I))) ^ m * (exp ((θ : ℂ) * I)) ^ n =
       exp ((((n : ℤ) - m : ℤ) * I) * (θ : ℂ)) := fun θ ↦ by
     rw [Complex.star_def, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I,
-      mul_neg, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1
+      mul_neg, ← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_add]; congr 1
     push_cast; ring
   simp_rw [heq]; split_ifs with hmn
   · subst hmn; simp; ring

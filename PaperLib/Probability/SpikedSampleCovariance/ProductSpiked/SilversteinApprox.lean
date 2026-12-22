@@ -865,7 +865,7 @@ theorem norm_integral_trace_mul_sub_detResolvent_le {p n : ℕ} (hn : 0 < n) {K 
           have hsq : ‖Qj ω i k‖ ^ 2 ≤ ‖(Qj ω).toEuclideanLin ek‖ ^ 2 := by
             rw [EuclideanSpace.norm_sq_eq]
             refine (Finset.single_le_sum (fun a _ ↦ sq_nonneg _) (Finset.mem_univ i)).trans_eq' ?_
-            simp [ek, Matrix.mulVec, dotProduct, Pi.single_apply]
+            simp [ek, Matrix.mulVec, dotProduct]
           exact le_of_sq_le_sq hsq (norm_nonneg _)
         calc ‖Qj ω i k‖ ≤ ‖(Qj ω).toEuclideanLin ek‖ := h1
           _ ≤ ‖Qj ω‖ * ‖ek‖ := (Qj ω).l2_opNorm_mulVec ek

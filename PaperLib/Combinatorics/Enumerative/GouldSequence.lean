@@ -46,6 +46,8 @@ the descending factorial `n.descFactorial d`, all proved under standard Lean axi
   modulus", *The Quarterly Journal of Pure and Applied Mathematics* **30** (1899), 150–156.
 * R. L. Graham, D. E. Knuth, and O. Patashnik, *Concrete Mathematics*, 2nd ed., Addison-Wesley,
   1994, ISBN 978-0-201-55802-9, Sections 5.2 and 6.1.
+* Daniel García Solla, *On the time complexity analysis of numerical percolation threshold
+  estimation*, arXiv:2410.11874 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

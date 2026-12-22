@@ -4,9 +4,11 @@ public import PaperLib.Analysis.HarmonicAnalysis.SphericalPolynomialAverage
 public import PaperLib.Analysis.OrthogonalPolynomials.ParabolicBiangle.ProductTranslate
 public import PaperLib.Analysis.OrthogonalPolynomials.ParabolicBiangle.SphericalAverage
 
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import PaperLib.Algebra.MvPolynomial.HomogeneousRename
 import PaperLib.Algebra.Polynomial.BinomialPoly
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Radial–Polar Monomial Moments and Half-Integer Polynomial Reduction
@@ -36,6 +38,8 @@ formalized under standard Lean axioms.
 * T. H. Koornwinder and A. L. Schwartz, *Product formulas and associated hypergroups for orthogonal
   polynomials on the simplex and on a parabolic biangle*, Constructive Approximation 13 (1997),
   537–567.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +86,7 @@ private lemma integral_parabolicRadialMeasure_pow_two_mul
       (ae_restrict_mem measurableSet_Ioo).mono fun r hr ↦
         mul_nonneg (mul_nonneg (mul_nonneg two_pos.le hc.le) (Real.rpow_nonneg hr.1.le _))
           (Real.rpow_nonneg (sub_nonneg.mpr (by nlinarith [hr.1, hr.2])) _)
-    rw [TauCeti.Probability.integral_withDensity_ofReal hρ_m hρ_nn]
+    rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hρ_m hρ_nn]
     have himg : (fun r : ℝ ↦ r ^ 2) '' Set.Ioo (0 : ℝ) 1 = Set.Ioo (0 : ℝ) 1 := by
       ext u; refine ⟨fun ⟨r, hr, h⟩ ↦ h ▸ ⟨sq_pos_of_pos hr.1, by nlinarith [hr.1, hr.2]⟩,
         fun hu ↦ ⟨Real.sqrt u, ⟨Real.sqrt_pos.mpr hu.1,
@@ -129,7 +133,7 @@ private lemma integral_parabolicPolarMeasure1_cos_pow {b : ℝ} (hb : 0 ≤ b) (
   have hρ_nn : 0 ≤ᵐ[volume.restrict (Set.Ioo (0 : ℝ) Real.pi)] ρ :=
     (ae_restrict_mem measurableSet_Ioo).mono fun ψ hψ ↦
       mul_nonneg hc.le (Real.rpow_nonneg (Real.sin_pos_of_pos_of_lt_pi hψ.1 hψ.2).le _)
-  rw [parabolicPolarMeasure1_def, TauCeti.Probability.integral_withDensity_ofReal hρ_m hρ_nn]
+  rw [parabolicPolarMeasure1_def, TauCeti.MeasureTheory.integral_withDensity_ofReal hρ_m hρ_nn]
   have hrew : (∫ φ in Set.Ioo (0 : ℝ) Real.pi, ρ φ • (Real.cos φ) ^ q) =
       GW b * ∫ φ in (0 : ℝ)..Real.pi, (Real.sin φ) ^ (2 * b) * (Real.cos φ) ^ q := by
     rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le Real.pi_pos.le,
@@ -818,7 +822,8 @@ private lemma avgV_add (p r : ℕ) (P Q : MvPolynomial (Fin (p + r)) ℝ) :
 private lemma avgV_smul (p r : ℕ) (c : ℝ) (Q : MvPolynomial (Fin (p + r)) ℝ) :
     avgV p r (c • Q) = C c * avgV p r Q := by
   rw [avgV_eq_sum_of_subset (support_smul : (c • Q).support ⊆ Q.support), avgV, mul_sum]
-  refine sum_congr rfl fun α _ ↦ by simp only [coeff_smul, smul_eq_mul, map_mul]; ring
+  refine sum_congr rfl fun α _ ↦ by
+    simp only [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, map_mul]; ring
 
 private lemma avgV_sum {ι : Type*} (p r : ℕ) (s : Finset ι)
     (f : ι → MvPolynomial (Fin (p + r)) ℝ) :
@@ -977,7 +982,8 @@ theorem eval_avgV {p r : ℕ} (_hr : 1 ≤ r) (Q : MvPolynomial (Fin (p + r)) �
         funext fun i ↦ Fin.append_left _ _ i,
       show Fin.append u (s • (η : EuclideanSpace ℝ (Fin r)).ofLp) ∘ Fin.natAdd p =
         s • (η : EuclideanSpace ℝ (Fin r)).ofLp from funext fun j ↦ Fin.append_right _ _ j,
-      hhomV.eval_smul, sphereEval_apply]; ring
+      hhomV.eval_smul, sphereEval_apply]
+    simp only [Algebra.algebraMap_self, RingHom.id_apply]; ring
   simp_rw [hterm, integral_const_mul, integral_uniformSphereMeasure_sphereEval]
   have hV_ev : eval (Fin.append u v) (vSq p r) = s ^ 2 := by
     simp [vSq_def, eval_rename, eval_normSq, Function.comp_def, Fin.append_right, hs2]

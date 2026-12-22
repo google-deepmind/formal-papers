@@ -35,6 +35,12 @@ statistic.
 - `PaperLib.Fintype.exists_mem_orderStatistic_le_of_card_ge`,
   `PaperLib.Fintype.orderStatistic_le_sup'_of_card_ge`
 - `PaperLib.Fintype.orderStatistic_fin3_witness`
+
+## References
+
+* Zhongyu Wang, Zhipeng Lin, Tiejun Lv, Wei Ni, *Energy-Efficient Resource Allocation in Massive
+  MIMO-NOMA Networks with Wireless Power Transfer: A Distributed ADMM Approach*,
+  arXiv:2103.13146 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

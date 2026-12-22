@@ -183,7 +183,7 @@ of $F / k$ for any idele $z \in \mathbb{A}_F^\times$. -/
 theorem hasFiniteSupport_completionOrd_mul_degree (z : FunctionFieldIdeleGroup k F) :
     (Function.support fun P : Place k F ↦
       (P.degree : ℤ) * P.completionPlace.ord (z.val P)).Finite := by
-  refine (z.val.2.and (z⁻¹).val.2).subset fun P hP ⟨hz1, hz2⟩ ↦ hP ?_
+  refine (z.val.property.and (z⁻¹).val.property).subset fun P hP ⟨hz1, hz2⟩ ↦ hP ?_
   have h1 : 0 ≤ P.completionPlace.ord (z.val P) :=
     P.completionPlace.mem_integers_iff_ord_nonneg.mp hz1
   have h2 : 0 ≤ P.completionPlace.ord ((z⁻¹).val P) :=
@@ -326,26 +326,24 @@ algebraic closure `algebraicClosure k L`. -/
 def galRestrictConstantField :
     (L ≃ₐ[K] L) →* (algebraicClosure k L ≃ₐ[k] algebraicClosure k L) where
   toFun σ :=
-    { toFun := fun c ↦ ⟨σ c.1, mem_algebraicClosure_iff.mpr
+    { toFun := fun c ↦ ⟨σ c.val, mem_algebraicClosure_iff.mpr
         ((isAlgebraic_algHom_iff (σ.restrictScalars k).toAlgHom σ.injective).mpr
-          (mem_algebraicClosure_iff.mp c.2))⟩
-      invFun := fun c ↦ ⟨σ.symm c.1, mem_algebraicClosure_iff.mpr
+          (mem_algebraicClosure_iff.mp c.property))⟩
+      invFun := fun c ↦ ⟨σ.symm c.val, mem_algebraicClosure_iff.mpr
         ((isAlgebraic_algHom_iff (σ.symm.restrictScalars k).toAlgHom σ.symm.injective).mpr
-          (mem_algebraicClosure_iff.mp c.2))⟩
-      left_inv := fun c ↦ Subtype.ext (σ.symm_apply_apply c.1)
-      right_inv := fun c ↦ Subtype.ext (σ.apply_symm_apply c.1)
-      map_mul' := fun a b ↦ Subtype.ext (map_mul σ a.1 b.1)
-      map_add' := fun a b ↦ Subtype.ext (map_add σ a.1 b.1)
-      commutes' := fun x ↦ Subtype.ext (by
-        change σ (algebraMap k L x) = algebraMap k L x
-        rw [IsScalarTower.algebraMap_apply k K L, σ.commutes]) }
+          (mem_algebraicClosure_iff.mp c.property))⟩
+      left_inv := fun c ↦ Subtype.ext (σ.symm_apply_apply c.val)
+      right_inv := fun c ↦ Subtype.ext (σ.apply_symm_apply c.val)
+      map_mul' := fun a b ↦ Subtype.ext (map_mul σ a.val b.val)
+      map_add' := fun a b ↦ Subtype.ext (map_add σ a.val b.val)
+      map_smul' := fun r c ↦ Subtype.ext (map_smul (σ.restrictScalars k) r c.val) }
   map_one' := by ext; rfl
   map_mul' _ _ := by ext; rfl
 
 /-- Coercion of `galRestrictConstantField` to $L$ coincides with the action of $\sigma$. -/
 @[simp, grind =]
 lemma galRestrictConstantField_apply_coe (σ : L ≃ₐ[K] L) (c : algebraicClosure k L) :
-    (galRestrictConstantField k K L σ c : L) = σ c.1 := rfl
+    (galRestrictConstantField k K L σ c : L) = σ c.val := rfl
 
 variable {k K L} in
 private lemma residueAut_conj_smul [Algebra.IsIntegral K L] {Q : Place k L} {σ : L ≃ₐ[K] L}
@@ -427,7 +425,7 @@ theorem isFrobeniusCompatibleAtDeg_of_isIntegrallyClosedIn
   rw [isFrobeniusCompatibleAtDeg_iff]
   apply AlgEquiv.ext
   intro c
-  have hmem : (c : L) ∈ (⊥ : IntermediateField Fq L) := hbot ▸ c.2
+  have hmem : (c : L) ∈ (⊥ : IntermediateField Fq L) := hbot ▸ c.property
   obtain ⟨x, hx⟩ := IntermediateField.mem_bot.mp hmem
   have hcx : algebraMap Fq (algebraicClosure Fq L) x = c := Subtype.ext hx
   rw [← hcx, AlgEquiv.commutes, AlgEquiv.commutes]
@@ -510,16 +508,16 @@ theorem HasUnramifiedPlaceArtinSymbol.isFrobeniusCompatibleAtDeg {P : Place Fq K
   rw [isFrobeniusCompatibleAtDeg_iff, zpow_natCast]
   ext c
   rw [galRestrictConstantField_apply_coe, constantFieldFrobenius_pow_coe]
-  let c' : Q.integers := ⟨c.1, Q.mem_integers_of_mem_algebraicClosure c.2⟩
+  let c' : Q.integers := ⟨c.val, Q.mem_integers_of_mem_algebraicClosure c.property⟩
   let g : Q.integers.decompositionSubgroup K := ⟨σ, hσ⟩
   have hres : IsLocalRing.residue Q.integers (g • c' - c' ^ (Fintype.card Fq ^ P.degree)) = 0 := by
     rw [map_sub, map_pow, ← Place.residueAut_residue K Q g c', hfrob, sub_self]
-  have hlt : Q.valuation (σ c.1 - c.1 ^ (Fintype.card Fq ^ P.degree)) < 1 := by
+  have hlt : Q.valuation (σ c.val - c.val ^ (Fintype.card Fq ^ P.degree)) < 1 := by
     simpa [c', g, ValuationSubring.coe_decompositionSubgroup_smul] using
       Q.residue_eq_zero_iff_valuation_lt_one.mp hres
-  have halg : IsAlgebraic Fq (σ c.1 - c.1 ^ (Fintype.card Fq ^ P.degree)) :=
+  have halg : IsAlgebraic Fq (σ c.val - c.val ^ (Fintype.card Fq ^ P.degree)) :=
     mem_algebraicClosure_iff.mp <|
-      sub_mem (galRestrictConstantField Fq K L σ c).2 (pow_mem c.2 _)
+      sub_mem (galRestrictConstantField Fq K L σ c).property (pow_mem c.property _)
   by_contra hne
   exact lt_irrefl 1 (Q.valuation_eq_one_of_isAlgebraic halg (sub_ne_zero.mpr hne) ▸ hlt)
 
@@ -568,7 +566,8 @@ theorem exists_hasUnramifiedPlaceArtinSymbol [FiniteDimensional K L] [IsGalois K
   let φ := FiniteField.frobeniusAlgEquivOfAlgebraic (Q.restrict Fq K).ResidueField Q.ResidueField
   obtain ⟨g, hg⟩ := Place.residueAut_surjective K Q φ
   exact ⟨(g : L ≃ₐ[K] L),
-    (hasUnramifiedPlaceArtinSymbol_iff_residueAut_eq_frobenius hK P _).mpr ⟨hP, Q, hQ, g.2, hg⟩⟩
+    (hasUnramifiedPlaceArtinSymbol_iff_residueAut_eq_frobenius hK P _).mpr ⟨hP, Q, hQ, g.property,
+      hg⟩⟩
 
 /-- **Uniqueness up to conjugacy of the unramified local Artin symbol**: in any finite Galois
 extension $L / K$, any two unramified local Artin symbols $\sigma_1, \sigma_2 \in \mathrm{Gal}(L/K)$
@@ -912,7 +911,7 @@ theorem chebotarevPlaceCount_ratFunc_self_eq_card_monicIrreduciblesOfDegree
     rw [Place.ratFuncEquivMonicIrreducible_symm_adicOfIrreducible Fq ⟨g₁, h₁.1, h₁.2.1⟩,
       Place.ratFuncEquivMonicIrreducible_symm_adicOfIrreducible Fq ⟨g₂, h₂.1, h₂.2.1⟩] at hval
     exact Subtype.ext <|
-      congrArg (fun x : {q : Fq[X] // q.Monic ∧ Irreducible q} ↦ x.1) (Option.some.inj hval)
+      congrArg (fun x : {q : Fq[X] // q.Monic ∧ Irreducible q} ↦ x.val) (Option.some.inj hval)
   · rintro ⟨P, hP⟩
     rcases hopt : (Place.ratFuncEquivMonicIrreducible Fq).symm P with _ | ⟨g, hm, hi⟩
     · exact False.elim <| hP.1 <| by

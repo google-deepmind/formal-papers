@@ -54,7 +54,7 @@ private lemma coeff_finset_sum_irr {ι G : Type*} (s : Finset ι)
   | empty => rfl
   | insert a s has ih =>
     rw [Finset.sum_insert has, Finset.sum_insert has, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 
 private lemma laurentSupport_nonempty_of_ne_zero {f : AddMonoidAlgebra ℂ (Fin 2 → ℤ)}
     (hf : f ≠ 0) : (laurentSupport f).Nonempty := by
@@ -100,7 +100,7 @@ private lemma isUnit_laurent_iff_card_eq_one {f : AddMonoidAlgebra ℂ (Fin 2 �
       have hne : (u * v).coeff (u₀ + v₀) ≠ 0 :=
         hc ▸ mul_ne_zero (Finsupp.mem_support_iff.1 hu₀) (Finsupp.mem_support_iff.1 hv₀)
       rw [huv, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply] at hne
-      by_cases h0 : (0 : Fin 2 → ℤ) = u₀ + v₀ <;> [exact h0.symm; simp [h0] at hne]
+      simpa using hne
     have hmin0 : u_min + v_min = 0 := hzero hu_min hv_min fun a ha b hb hs ↦ by
       have hlex : toLex a + toLex b = toLex u_min + toLex v_min := by
         simpa [toLex_add] using congrArg toLex hs
@@ -133,7 +133,7 @@ private lemma isUnit_laurent_iff_card_eq_one {f : AddMonoidAlgebra ℂ (Fin 2 �
       · subst heq; rfl
       · by_contra hne
         have hmem : m' ∈ laurentSupport f := (mem_laurentSupport_iff f m').2 hne
-        rw [hm, Finset.mem_singleton] at hmem; exact heq hmem.symm
+        rw [hm, Finset.mem_singleton] at hmem; exact heq hmem
     rw [hfeq]
     exact ⟨⟨AddMonoidAlgebra.single m (f.coeff m), AddMonoidAlgebra.single (-m) (f.coeff m)⁻¹,
       by rw [AddMonoidAlgebra.single_mul_single, add_neg_cancel, mul_inv_cancel₀ hcm]; rfl,
@@ -299,7 +299,7 @@ private lemma exists_noncollinear_triple_of_interior_nonempty
       exact (mul_ne_zero hv1 (half_pos hε).ne') this
 
 private lemma orderIso_fin_eq_id {n : ℕ} (e : Fin n ≃o Fin n) (i : Fin n) : e i = i := by
-  have hle : ∀ (f : Fin n ≃o Fin n) (k : ℕ) (hk : k < n), k ≤ (f ⟨k, hk⟩).1 := by
+  have hle : ∀ (f : Fin n ≃o Fin n) (k : ℕ) (hk : k < n), k ≤ (f ⟨k, hk⟩).val := by
     intro f k
     induction k with
     | zero => intro _; omega
@@ -308,9 +308,9 @@ private lemma orderIso_fin_eq_id {n : ℕ} (e : Fin n ≃o Fin n) (i : Fin n) : 
       have h1 := ih (by omega)
       have h2 : f ⟨k, by omega⟩ < f ⟨k + 1, hk⟩ := f.strictMono (by simp [Fin.lt_def])
       rw [Fin.lt_def] at h2; omega
-  have h1 : i.1 ≤ (e i).1 := hle e i.1 i.2
-  have h2 : (e i).1 ≤ i.1 := by
-    have h := hle e.symm (e i).1 (e i).2
+  have h1 : i.val ≤ (e i).val := hle e i.val i.isLt
+  have h2 : (e i).val ≤ i.val := by
+    have h := hle e.symm (e i).val (e i).isLt
     simpa only [Fin.eta, OrderIso.symm_apply_apply] using h
   exact Fin.ext (le_antisymm h2 h1)
 
@@ -328,99 +328,101 @@ theorem card_add_sub_one_lt_of_not_collinear
   set p := A₁.card; set q := A₂.card
   let e₁ : Fin p ≃o (A₁.map emb) := (A₁.map emb).orderIsoOfFin (by simp [p])
   let e₂ : Fin q ≃o (A₂.map emb) := (A₂.map emb).orderIsoOfFin (by simp [q])
-  let a : Fin p → Fin 2 → ℤ := fun i ↦ ofLex (e₁ i).1
-  let b : Fin q → Fin 2 → ℤ := fun j ↦ ofLex (e₂ j).1
+  let a : Fin p → Fin 2 → ℤ := fun i ↦ ofLex (e₁ i).val
+  let b : Fin q → Fin 2 → ℤ := fun j ↦ ofLex (e₂ j).val
   have ha_mem (i : Fin p) : a i ∈ A₁ := by
-    obtain ⟨x, hx, hx_eq⟩ := Finset.mem_map.1 (e₁ i).2
+    obtain ⟨x, hx, hx_eq⟩ := Finset.mem_map.1 (e₁ i).property
     simpa [a, ← hx_eq, emb] using hx
   have hb_mem (j : Fin q) : b j ∈ A₂ := by
-    obtain ⟨y, hy, hy_eq⟩ := Finset.mem_map.1 (e₂ j).2
+    obtain ⟨y, hy, hy_eq⟩ := Finset.mem_map.1 (e₂ j).property
     simpa [b, ← hy_eq, emb] using hy
   have ha_strict : StrictMono (fun i ↦ toLex (a i)) :=
     fun _ _ h ↦ by simpa [a] using e₁.strictMono h
   have hb_strict : StrictMono (fun j ↦ toLex (b j)) :=
     fun _ _ h ↦ by simpa [b] using e₂.strictMono h
   let chainOf (k : Fin p) (l : Fin q) : Fin (p + q - 1) → Fin 2 → ℤ := fun r ↦
-    if hr : r.1 ≤ l.1 then a ⟨0, by omega⟩ + b ⟨r.1, by omega⟩
-    else if hr2 : r.1 ≤ l.1 + k.1 then a ⟨r.1 - l.1, by omega⟩ + b l
-    else if hr3 : r.1 ≤ k.1 + (q - 1) then a k + b ⟨r.1 - k.1, by omega⟩
-    else a ⟨r.1 - (q - 1), by omega⟩ + b ⟨q - 1, by omega⟩
+    if hr : r.val ≤ l.val then a ⟨0, by omega⟩ + b ⟨r.val, by omega⟩
+    else if hr2 : r.val ≤ l.val + k.val then a ⟨r.val - l.val, by omega⟩ + b l
+    else if hr3 : r.val ≤ k.val + (q - 1) then a k + b ⟨r.val - k.val, by omega⟩
+    else a ⟨r.val - (q - 1), by omega⟩ + b ⟨q - 1, by omega⟩
   have hchain_mem (k : Fin p) (l : Fin q) (r : Fin (p + q - 1)) : chainOf k l r ∈ L := by
     dsimp only [chainOf]; split_ifs <;> exact hsum _ (ha_mem _) _ (hb_mem _)
   have hchain_strict (k : Fin p) (l : Fin q) :
       StrictMono (fun r ↦ toLex (chainOf k l r)) := by
     intro r₁ r₂ hlt
-    have hstep (r : Fin (p + q - 1)) (hr : r.1 + 1 < p + q - 1) :
-        toLex (chainOf k l r) < toLex (chainOf k l ⟨r.1 + 1, hr⟩) := by
+    have hstep (r : Fin (p + q - 1)) (hr : r.val + 1 < p + q - 1) :
+        toLex (chainOf k l r) < toLex (chainOf k l ⟨r.val + 1, hr⟩) := by
       dsimp only [chainOf]
-      by_cases h1 : r.1 + 1 ≤ l.1
-      · have h0 : r.1 ≤ l.1 := by omega
+      by_cases h1 : r.val + 1 ≤ l.val
+      · have h0 : r.val ≤ l.val := by omega
         simp only [h0, h1, ↓reduceDIte, toLex_add]
-        exact add_lt_add_right (hb_strict (show (⟨r.1, _⟩ : Fin q) < ⟨r.1 + 1, _⟩ by simp)) _
-      · by_cases h0 : r.1 ≤ l.1
-        · have hrl : r.1 = l.1 := by omega
-          by_cases hk0 : k.1 = 0
-          · have h2 : ¬ (r.1 + 1 ≤ l.1 + k.1) := by omega
-            by_cases h3 : r.1 + 1 ≤ k.1 + (q - 1)
+        exact add_lt_add_right (hb_strict (show (⟨r.val, _⟩ : Fin q) < ⟨r.val + 1, _⟩ by simp)) _
+      · by_cases h0 : r.val ≤ l.val
+        · have hrl : r.val = l.val := by omega
+          by_cases hk0 : k.val = 0
+          · have h2 : ¬ (r.val + 1 ≤ l.val + k.val) := by omega
+            by_cases h3 : r.val + 1 ≤ k.val + (q - 1)
             · simp only [h0, h1, h2, h3, ↓reduceDIte, toLex_add]
               have hakeq : a ⟨0, by omega⟩ = a k := congrArg a (Fin.ext hk0.symm)
               rw [hakeq]
               exact add_lt_add_right
                 (hb_strict (Fin.mk_lt_mk.2 (by omega))) _
-            · have hlq : r.1 = q - 1 := by omega
+            · have hlq : r.val = q - 1 := by omega
               simp only [h0, h1, h2, h3, ↓reduceDIte, toLex_add]
-              have hbeq : b ⟨r.1, by omega⟩ = b ⟨q - 1, by omega⟩ := congrArg b (Fin.ext hlq)
+              have hbeq : b ⟨r.val, by omega⟩ = b ⟨q - 1, by omega⟩ := congrArg b (Fin.ext hlq)
               rw [hbeq]
               exact add_lt_add_left
                 (ha_strict (Fin.mk_lt_mk.2 (by omega))) _
-          · have h2 : r.1 + 1 ≤ l.1 + k.1 := by omega
+          · have h2 : r.val + 1 ≤ l.val + k.val := by omega
             simp only [h0, h1, h2, ↓reduceDIte, toLex_add]
-            have hbeq : b ⟨r.1, by omega⟩ = b l := congrArg b (Fin.ext hrl)
+            have hbeq : b ⟨r.val, by omega⟩ = b l := congrArg b (Fin.ext hrl)
             rw [hbeq]
             exact add_lt_add_left (ha_strict (Fin.mk_lt_mk.2 (by omega))) _
-        · by_cases h2' : r.1 + 1 ≤ l.1 + k.1
-          · have h2 : r.1 ≤ l.1 + k.1 := by omega
+        · by_cases h2' : r.val + 1 ≤ l.val + k.val
+          · have h2 : r.val ≤ l.val + k.val := by omega
             simp only [h0, h1, h2, h2', ↓reduceDIte, toLex_add]
             exact add_lt_add_left (ha_strict (Fin.mk_lt_mk.2 (by omega))) _
-          · by_cases h2 : r.1 ≤ l.1 + k.1
-            · have hr2 : r.1 = l.1 + k.1 := by omega
-              by_cases h3' : r.1 + 1 ≤ k.1 + (q - 1)
+          · by_cases h2 : r.val ≤ l.val + k.val
+            · have hr2 : r.val = l.val + k.val := by omega
+              by_cases h3' : r.val + 1 ≤ k.val + (q - 1)
               · simp only [h0, h1, h2, h2', h3', ↓reduceDIte, toLex_add]
-                have haeq : a ⟨r.1 - l.1, by omega⟩ = a k := congrArg a (Fin.ext (by dsimp; omega))
+                have haeq : a ⟨r.val - l.val, by omega⟩ = a k :=
+                    congrArg a (Fin.ext (by dsimp; omega))
                 rw [haeq]
                 exact add_lt_add_right
-                  (hb_strict (show l < ⟨r.1 + 1 - k.1, _⟩ by rw [Fin.lt_def]; dsimp; omega)) _
-              · have hlq : l.1 = q - 1 := by omega
+                  (hb_strict (show l < ⟨r.val + 1 - k.val, _⟩ by rw [Fin.lt_def]; dsimp; omega)) _
+              · have hlq : l.val = q - 1 := by omega
                 simp only [h0, h1, h2, h2', h3', ↓reduceDIte, toLex_add]
                 have hbeq : b l = b ⟨q - 1, by omega⟩ := congrArg b (Fin.ext hlq)
                 rw [hbeq]
                 exact add_lt_add_left (ha_strict (Fin.mk_lt_mk.2 (by omega))) _
-            · by_cases h3' : r.1 + 1 ≤ k.1 + (q - 1)
-              · have h3 : r.1 ≤ k.1 + (q - 1) := by omega
+            · by_cases h3' : r.val + 1 ≤ k.val + (q - 1)
+              · have h3 : r.val ≤ k.val + (q - 1) := by omega
                 simp only [h0, h1, h2, h2', h3, h3', ↓reduceDIte, toLex_add]
                 exact add_lt_add_right (hb_strict (Fin.mk_lt_mk.2 (by omega))) _
-              · by_cases h3 : r.1 ≤ k.1 + (q - 1)
-                · have hr3 : r.1 = k.1 + (q - 1) := by omega
+              · by_cases h3 : r.val ≤ k.val + (q - 1)
+                · have hr3 : r.val = k.val + (q - 1) := by omega
                   simp only [h0, h1, h2, h2', h3, h3', ↓reduceDIte, toLex_add]
-                  have hbeq : b ⟨r.1 - k.1, by omega⟩ = b ⟨q - 1, by omega⟩ :=
+                  have hbeq : b ⟨r.val - k.val, by omega⟩ = b ⟨q - 1, by omega⟩ :=
                     congrArg b (Fin.ext (by dsimp; omega))
                   rw [hbeq]
                   exact add_lt_add_left
-                    (ha_strict (show k < ⟨r.1 + 1 - (q - 1), _⟩ by rw [Fin.lt_def]; dsimp; omega)) _
+                    (ha_strict (show k < ⟨r.val +
+                        1 - (q - 1), _⟩ by rw [Fin.lt_def]; dsimp; omega)) _
                 · simp only [h0, h1, h2, h2', h3, h3', ↓reduceDIte, toLex_add]
                   exact add_lt_add_left (ha_strict (Fin.mk_lt_mk.2 (by omega))) _
-    have hrec : ∀ m : ℕ, ∀ hm : r₁.1 + m < p + q - 1, 0 < m →
-        toLex (chainOf k l r₁) < toLex (chainOf k l ⟨r₁.1 + m, hm⟩) := by
+    have hrec : ∀ m : ℕ, ∀ hm : r₁.val + m < p + q - 1, 0 < m →
+        toLex (chainOf k l r₁) < toLex (chainOf k l ⟨r₁.val + m, hm⟩) := by
       intro m; induction m with
       | zero => intro _ h0; omega
       | succ m ih =>
         intro hm _
         rcases eq_or_ne m 0 with rfl | hm0
         · exact hstep r₁ hm
-        · exact (ih (by omega) (by omega)).trans (hstep ⟨r₁.1 + m, by omega⟩ hm)
-    have hdiff : 0 < r₂.1 - r₁.1 := by rw [Fin.lt_def] at hlt; omega
-    have hr2_eq : r₂ = ⟨r₁.1 + (r₂.1 - r₁.1), by omega⟩ := Fin.ext (by dsimp; omega)
-    rw [hr2_eq]; exact hrec (r₂.1 - r₁.1) (by omega) hdiff
+        · exact (ih (by omega) (by omega)).trans (hstep ⟨r₁.val + m, by omega⟩ hm)
+    have hdiff : 0 < r₂.val - r₁.val := by rw [Fin.lt_def] at hlt; omega
+    have hr2_eq : r₂ = ⟨r₁.val + (r₂.val - r₁.val), by omega⟩ := Fin.ext (by dsimp; omega)
+    rw [hr2_eq]; exact hrec (r₂.val - r₁.val) (by omega) hdiff
   have hle_card : p + q - 1 ≤ L.card := by
     have hinj : Function.Injective (chainOf ⟨0, by omega⟩ ⟨0, by omega⟩) :=
       fun x y hxy ↦ (hchain_strict _ _).injective (congrArg toLex hxy)
@@ -445,7 +447,7 @@ theorem card_add_sub_one_lt_of_not_collinear
     have hchain_eq (k₁ k₂ : Fin p) (l₁ l₂ : Fin q) (r : Fin (p + q - 1)) :
         chainOf k₁ l₁ r = chainOf k₂ l₂ r := by
       have hid := orderIso_fin_eq_id ((mkIso k₁ l₁).trans (mkIso k₂ l₂).symm) r
-      have happ := congrArg (fun x ↦ (mkIso k₂ l₂ x).1) hid
+      have happ := congrArg (fun x ↦ (mkIso k₂ l₂ x).val) hid
       simp only [OrderIso.trans_apply, OrderIso.apply_symm_apply] at happ
       exact toLex.injective (show toLex (chainOf k₁ l₁ r) = toLex (chainOf k₂ l₂ r) from happ)
     let d : Fin 2 → ℤ := b ⟨1, by omega⟩ - b ⟨0, by omega⟩
@@ -515,17 +517,17 @@ theorem card_add_sub_one_lt_of_not_collinear
         toLex.injective (show toLex (chainOf ⟨0, by omega⟩ ⟨0, by omega⟩ r) = toLex m from
           congrArg Subtype.val hr)
       rw [← hmr]; dsimp only [chainOf]
-      by_cases h1 : r.1 ≤ 0
+      by_cases h1 : r.val ≤ 0
       · simp only [h1, ↓reduceDIte]
-        refine ⟨r.1, ?_⟩; rw [hb_arith r.1 (by omega)]; abel
-      · by_cases h3 : r.1 ≤ 0 + (q - 1)
+        refine ⟨r.val, ?_⟩; rw [hb_arith r.val (by omega)]; abel
+      · by_cases h3 : r.val ≤ 0 + (q - 1)
         · simp only [h1, h3, ↓reduceDIte]
-          refine ⟨r.1, ?_⟩
-          have hr0 : (⟨r.1 - 0, by omega⟩ : Fin q) = ⟨r.1, by omega⟩ := rfl
-          rw [hr0, hb_arith r.1 (by omega)]; abel
+          refine ⟨r.val, ?_⟩
+          have hr0 : (⟨r.val - 0, by omega⟩ : Fin q) = ⟨r.val, by omega⟩ := rfl
+          rw [hr0, hb_arith r.val (by omega)]; abel
         · simp only [h1, h3, ↓reduceDIte]
-          refine ⟨((r.1 - (q - 1) : ℕ) : ℤ) + ((q - 1 : ℕ) : ℤ), ?_⟩
-          rw [ha_arith (r.1 - (q - 1)) (by omega), hb_arith (q - 1) (by omega), add_smul]; abel
+          refine ⟨((r.val - (q - 1) : ℕ) : ℤ) + ((q - 1 : ℕ) : ℤ), ?_⟩
+          rw [ha_arith (r.val - (q - 1)) (by omega), hb_arith (q - 1) (by omega), add_smul]; abel
     obtain ⟨p₀, hp₀, p₁, hp₁, p₂, hp₂, hdet⟩ := hnc
     obtain ⟨k₀, rfl⟩ := hL_line p₀ hp₀
     obtain ⟨k₁, rfl⟩ := hL_line p₁ hp₁
@@ -659,7 +661,7 @@ private lemma exists_bilinear_annihilator {L A₁ A₂ : Finset (Fin 2 → ℤ)}
     ∃ (Δ : MvPolynomial L ℂ) (d : ℕ), Δ ≠ 0 ∧ Δ.IsHomogeneous d ∧
       ∀ (g h : AddMonoidAlgebra ℂ (Fin 2 → ℤ)),
         laurentSupport g = A₁ → laurentSupport h = A₂ → g.coeff 0 = 1 →
-        ∀ c : L → ℂ, (∑ m : L, AddMonoidAlgebra.single m.1 (c m)) = g * h →
+        ∀ c : L → ℂ, (∑ m : L, AddMonoidAlgebra.single m.val (c m)) = g * h →
           aeval c Δ = 0 := by
   classical
   set A₁' : Finset (Fin 2 → ℤ) := A₁.erase 0
@@ -680,7 +682,7 @@ private lemma exists_bilinear_annihilator {L A₁ A₂ : Finset (Fin 2 → ℤ)}
   let hVar (b : Fin 2 → ℤ) : MvPolynomial (Fin p' ⊕ Fin q) ℂ :=
     if hb : b ∈ A₂ then X (Sum.inr (e₂.symm ⟨b, hb⟩)) else 0
   let Ψ_img (i : Fin n) : MvPolynomial (Fin p' ⊕ Fin q) ℂ :=
-    ∑ a ∈ A₁, ∑ b ∈ A₂, if a + b = (eL i).1 then gVar a * hVar b else 0
+    ∑ a ∈ A₁, ∑ b ∈ A₂, if a + b = (eL i).val then gVar a * hVar b else 0
   let Ψ : MvPolynomial (Fin n) ℂ →ₐ[ℂ] MvPolynomial (Fin p' ⊕ Fin q) ℂ := aeval Ψ_img
   -- Every monomial in `Ψ (X i)` has degree `≤ 1` on `Sum.inl` and degree `= 1` on `Sum.inr`.
   let degBd (d' : ℕ) (P : MvPolynomial (Fin p' ⊕ Fin q) ℂ) : Prop :=
@@ -701,8 +703,8 @@ private lemma exists_bilinear_annihilator {L A₁ A₂ : Finset (Fin 2 → ℤ)}
     obtain ⟨s₁, hs₁, s₂, hs₂, rfl⟩ := Finset.mem_add.1 (support_mul P Q hs)
     obtain ⟨ha1, hb1⟩ := hP s₁ hs₁; obtain ⟨ha2, hb2⟩ := hQ s₂ hs₂
     refine ⟨?_, ?_⟩
-    · simp only [Finsupp.add_apply, Finset.sum_add_distrib]; omega
-    · simp only [Finsupp.add_apply, Finset.sum_add_distrib]; omega
+    · simp only [add_apply, Finset.sum_add_distrib]; omega
+    · simp only [add_apply, Finset.sum_add_distrib]; omega
   have hdeg_one : degBd 0 (1 : MvPolynomial (Fin p' ⊕ Fin q) ℂ) := by
     intro s hs; rw [show (1 : MvPolynomial _ ℂ) = monomial 0 1 from rfl] at hs
     have hs0 : s = 0 := Finset.mem_singleton.1 (support_monomial_subset hs)
@@ -746,72 +748,74 @@ private lemma exists_bilinear_annihilator {L A₁ A₂ : Finset (Fin 2 → ℤ)}
   let toFinsupp (e : Fin n → ℕ) : Fin n →₀ ℕ := Finsupp.equivFunOnFinite.symm e
   let T : (E_src → ℂ) →ₗ[ℂ] (E_tgt → ℂ) :=
     { toFun := fun v t ↦
-        (Ψ (∑ e : E_src, monomial (toFinsupp e.1) (v e))).coeff
+        (Ψ (∑ e : E_src, monomial (toFinsupp e.val) (v e))).coeff
           (Finsupp.equivFunOnFinite.symm fun z ↦ match z with
-            | Sum.inl x => t.1.1 x.succ
-            | Sum.inr y => t.1.2 y)
+            | Sum.inl x => t.val.1 x.succ
+            | Sum.inr y => t.val.2 y)
       map_add' := fun v w ↦ by
         ext t
-        have hsum : (∑ e : E_src, monomial (toFinsupp e.1) ((v + w) e)) =
-            (∑ e : E_src, monomial (toFinsupp e.1) (v e)) +
-            (∑ e : E_src, monomial (toFinsupp e.1) (w e)) := by
+        have hsum : (∑ e : E_src, monomial (toFinsupp e.val) ((v + w) e)) =
+            (∑ e : E_src, monomial (toFinsupp e.val) (v e)) +
+            (∑ e : E_src, monomial (toFinsupp e.val) (w e)) := by
           rw [← Finset.sum_add_distrib]
           refine Finset.sum_congr rfl fun e _ ↦ ?_
           ext s; simp only [coeff_monomial, Pi.add_apply, AddMonoidAlgebra.coeff_add,
-            Finsupp.add_apply]
+            add_apply]
           split_ifs <;> simp
         rw [hsum, map_add, AddMonoidAlgebra.coeff_add]; rfl
       map_smul' := fun r v ↦ by
         ext t
-        have hsum : (∑ e : E_src, monomial (toFinsupp e.1) ((r • v) e)) =
-            r • (∑ e : E_src, monomial (toFinsupp e.1) (v e)) := by
+        have hsum : (∑ e : E_src, monomial (toFinsupp e.val) ((r • v) e)) =
+            r • (∑ e : E_src, monomial (toFinsupp e.val) (v e)) := by
           rw [Finset.smul_sum]
           refine Finset.sum_congr rfl fun e _ ↦ ?_
-          ext s; simp only [coeff_monomial, Pi.smul_apply, smul_eq_mul, MvPolynomial.coeff_smul]
+          ext s; simp only [coeff_monomial, Pi.smul_apply, smul_eq_mul,
+            AddMonoidAlgebra.coeff_smul, smul_apply]
           split_ifs <;> simp
-        rw [hsum, map_smul, MvPolynomial.coeff_smul]; rfl }
+        rw [hsum, map_smul, AddMonoidAlgebra.coeff_smul]; rfl }
   have hfin_lt : Module.finrank ℂ (E_tgt → ℂ) < Module.finrank ℂ (E_src → ℂ) := by
     simpa [Module.finrank_pi_fintype] using hcard_lt
   obtain ⟨v, hv_ker, hv_ne⟩ : ∃ v : E_src → ℂ, v ∈ LinearMap.ker T ∧ v ≠ 0 := by
     by_contra h; push Not at h
     have hinj : Function.Injective T := LinearMap.ker_eq_bot.1 ((Submodule.eq_bot_iff _).2 h)
     exact (LinearMap.finrank_le_finrank_of_injective hinj).not_gt hfin_lt
-  let Δ₀ : MvPolynomial (Fin n) ℂ := ∑ e : E_src, monomial (toFinsupp e.1) (v e)
+  let Δ₀ : MvPolynomial (Fin n) ℂ := ∑ e : E_src, monomial (toFinsupp e.val) (v e)
   have hΔ₀_ne : Δ₀ ≠ 0 := by
     obtain ⟨e₀, he₀⟩ : ∃ e₀ : E_src, v e₀ ≠ 0 := by by_contra! h; exact hv_ne (funext h)
     intro h0; apply he₀
-    have hc := congrArg (fun P : MvPolynomial (Fin n) ℂ ↦ P.coeff (toFinsupp e₀.1)) h0
+    have hc := congrArg (fun P : MvPolynomial (Fin n) ℂ ↦ P.coeff (toFinsupp e₀.val)) h0
     rw [AddMonoidAlgebra.coeff_zero, coeff_sum] at hc
     rw [Finset.sum_eq_single e₀] at hc
     · simpa using hc
     · intro e _ hne
-      have : toFinsupp e.1 ≠ toFinsupp e₀.1 := fun h ↦
-        hne (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective h))
+      have : toFinsupp e₀.val ≠ toFinsupp e.val := fun h ↦
+        hne (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective h.symm))
       simp [coeff_monomial, this]
     · intro hnot; exact absurd (Finset.mem_univ e₀) hnot
   have hΔ₀_hom : Δ₀.IsHomogeneous d := by
     refine IsHomogeneous.sum _ _ d fun e _ ↦ isHomogeneous_monomial (R := ℂ) (v e) ?_
-    change (toFinsupp e.1).sum (fun _ c ↦ c) = d
-    simpa [Finsupp.sum_fintype, toFinsupp] using mem_boundedSumFinsetIrr.1 e.2
+    change (toFinsupp e.val).sum (fun _ c ↦ c) = d
+    simpa [Finsupp.sum_fintype, toFinsupp] using mem_boundedSumFinsetIrr.1 e.property
   have hΨ_deg : degBd d (Ψ Δ₀) := by
     dsimp only [Δ₀]; rw [map_sum]
     refine hdeg_sum Finset.univ _ fun e _ ↦ ?_
-    have hmon : monomial (toFinsupp e.1) (v e) =
-        C (v e) * ∏ i : Fin n, X i ^ e.1 i := by
+    have hmon : monomial (toFinsupp e.val) (v e) =
+        C (v e) * ∏ i : Fin n, X i ^ e.val i := by
       rw [monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]; rfl
     rw [hmon, map_mul, algHom_C, map_prod]
     have hC_deg : degBd 0 (C (v e)) := fun s hs ↦ by
       have hs0 : s = 0 := Finset.mem_singleton.1 (support_monomial_subset hs)
       subst hs0; simp
-    have hprod_deg : ∀ (s : Finset (Fin n)), degBd (∑ i ∈ s, e.1 i) (∏ i ∈ s, Ψ (X i ^ e.1 i)) := by
+    have hprod_deg : ∀ (s : Finset (Fin n)), degBd (∑ i ∈ s, e.val i) (∏ i ∈ s, Ψ
+        (X i ^ e.val i)) := by
       intro s; induction s using Finset.induction_on with
       | empty => simpa using hdeg_one
       | insert i s his ih =>
         rw [Finset.sum_insert his, Finset.prod_insert his]
-        have hi : degBd (e.1 i) (Ψ (X i ^ e.1 i)) := by
-          rw [map_pow, aeval_X]; simpa using hdeg_pow (e.1 i) (hdeg_img i)
+        have hi : degBd (e.val i) (Ψ (X i ^ e.val i)) := by
+          rw [map_pow, aeval_X]; simpa using hdeg_pow (e.val i) (hdeg_img i)
         exact hdeg_mul hi ih
-    have hsum_e : ∑ i : Fin n, e.1 i = d := mem_boundedSumFinsetIrr.1 e.2
+    have hsum_e : ∑ i : Fin n, e.val i = d := mem_boundedSumFinsetIrr.1 e.property
     have hprod := hprod_deg Finset.univ
     rw [hsum_e] at hprod
     simpa using hdeg_mul hC_deg hprod
@@ -840,16 +844,16 @@ private lemma exists_bilinear_annihilator {L A₁ A₂ : Finset (Fin 2 → ℤ)}
   refine ⟨rename eL Δ₀, d, fun h0 ↦ hΔ₀_ne (rename_injective eL eL.injective (by simp [h0])),
     isHomogeneous_rename_irr eL hΔ₀_hom, fun g h hg hh hg0 c hgh ↦ ?_⟩
   let vals : Fin p' ⊕ Fin q → ℂ := fun z ↦ match z with
-    | Sum.inl x => g.coeff (e₁ x).1
-    | Sum.inr y => h.coeff (e₂ y).1
+    | Sum.inl x => g.coeff (e₁ x).val
+    | Sum.inr y => h.coeff (e₂ y).val
   have hcomp : (aeval vals).comp Ψ = aeval (c ∘ eL) := by
     apply algHom_ext; intro i
     simp only [AlgHom.comp_apply, Ψ, aeval_X, Function.comp_apply, Ψ_img, map_sum]
-    have hci : c (eL i) = (g * h).coeff (eL i).1 := by
-      have hcoef := congrArg (fun f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) ↦ f.coeff (eL i).1) hgh
+    have hci : c (eL i) = (g * h).coeff (eL i).val := by
+      have hcoef := congrArg (fun f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) ↦ f.coeff (eL i).val) hgh
       rw [coeff_finset_sum_irr, Finset.sum_eq_single (eL i)] at hcoef
       · simpa using hcoef
-      · intro m _ hne; simp [show m.1 ≠ (eL i).1 from fun heq ↦ hne (Subtype.ext heq)]
+      · intro m _ hne; simp [show m.val ≠ (eL i).val from fun heq ↦ hne (Subtype.ext heq)]
       · intro hnot; exact absurd (Finset.mem_univ (eL i)) hnot
     rw [hci, AddMonoidAlgebra.coeff_mul, Finsupp.sum]
     have hsupp_g : g.coeff.support = A₁ := by
@@ -883,7 +887,7 @@ theorem exists_irreducibility_poly
       ∀ j : ι, b j ≤ x 0 * (u j 0 : ℝ) + x 1 * (u j 1 : ℝ)) :
     ∃ (Δ : MvPolynomial L ℂ) (d : ℕ), Δ ≠ 0 ∧ Δ.IsHomogeneous d ∧
       ∀ c : L → ℂ, aeval c Δ ≠ 0 →
-        Irreducible (∑ m : L, AddMonoidAlgebra.single m.1 (c m)) := by
+        Irreducible (∑ m : L, AddMonoidAlgebra.single m.val (c m)) := by
   classical
   have hnc := exists_noncollinear_triple_of_interior_nonempty hInt hL
   have ⟨p₀, hp₀, p₁, hp₁, p₂, hp₂, hdet012⟩ := hnc
@@ -893,13 +897,13 @@ theorem exists_irreducibility_poly
     (L_diff.powerset ×ˢ L.powerset).filter fun P ↦
       (0 : Fin 2 → ℤ) ∈ P.1 ∧ 2 ≤ P.1.card ∧ 2 ≤ P.2.card ∧
       ∀ a ∈ P.1, ∀ b' ∈ P.2, a + b' ∈ L
-  have hPair_lt (P : {P // P ∈ Pairs}) : P.1.1.card + P.1.2.card - 1 < L.card := by
-    have hP := (Finset.mem_filter.1 P.2).2
+  have hPair_lt (P : {P // P ∈ Pairs}) : P.val.1.card + P.val.2.card - 1 < L.card := by
+    have hP := (Finset.mem_filter.1 P.property).2
     exact card_add_sub_one_lt_of_not_collinear hP.2.1 hP.2.2.1 hP.2.2.2 hnc
   choose Δ_p d_p hΔp_ne hΔp_hom hΔp_prop using fun P : {P // P ∈ Pairs} ↦
-    exists_bilinear_annihilator (L := L) (A₁ := P.1.1) (A₂ := P.1.2)
-      (Finset.mem_filter.1 P.2).2.1 (Finset.mem_filter.1 P.2).2.2.1
-      (Finset.mem_filter.1 P.2).2.2.2.1 (hPair_lt P)
+    exists_bilinear_annihilator (L := L) (A₁ := P.val.1) (A₂ := P.val.2)
+      (Finset.mem_filter.1 P.property).2.1 (Finset.mem_filter.1 P.property).2.2.1
+      (Finset.mem_filter.1 P.property).2.2.2.1 (hPair_lt P)
   let Δ_nonunit : MvPolynomial L ℂ := X ⟨p₀, hp₀⟩ * X ⟨p₁, hp₁⟩
   let Δ : MvPolynomial L ℂ := Δ_nonunit * ∏ P : {P // P ∈ Pairs}, Δ_p P
   refine ⟨Δ, 2 + ∑ P : {P // P ∈ Pairs}, d_p P, ?_, ?_, fun c hc ↦ ?_⟩
@@ -907,14 +911,14 @@ theorem exists_irreducibility_poly
       (Finset.prod_ne_zero_iff.2 fun P _ ↦ hΔp_ne P)
   · exact ((isHomogeneous_X ℂ _).mul (isHomogeneous_X ℂ _)).mul
       (IsHomogeneous.prod _ _ _ fun P _ ↦ hΔp_hom P)
-  · set f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+  · set f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
     have hf_coeff (m : Fin 2 → ℤ) : f.coeff m = if hm : m ∈ L then c ⟨m, hm⟩ else 0 := by
       rw [coeff_finset_sum_irr]; split_ifs with hm
       · rw [Finset.sum_eq_single (⟨m, hm⟩ : L)]
         · simp
-        · intro x _ hne; simp [show x.1 ≠ m from fun h ↦ hne (Subtype.ext h)]
+        · intro x _ hne; simp [show x.val ≠ m from fun h ↦ hne (Subtype.ext h)]
         · intro hnot; exact absurd (Finset.mem_univ _) hnot
-      · exact Finset.sum_eq_zero fun x _ ↦ by simp [show x.1 ≠ m from fun h ↦ hm (h ▸ x.2)]
+      · exact Finset.sum_eq_zero fun x _ ↦ by simp [show x.val ≠ m from fun h ↦ hm (h ▸ x.property)]
     have hf_supp : laurentSupport f ⊆ L := fun m hm ↦ by
       rw [mem_laurentSupport_iff, hf_coeff] at hm; split_ifs at hm with hL'
       · exact hL'

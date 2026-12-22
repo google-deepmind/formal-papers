@@ -28,6 +28,12 @@ functionals for Poisson linear functionals and finite set-count linear combinati
   `TauCeti.Probability.IsPoissonRandomMeasure.compensated_charFun_integral_eq`,
   `TauCeti.Probability.IsPoissonRandomMeasure.complex_campbell_finset_indicator_eq`:
   Laplace–Fourier, Lévy–Khintchine characteristic, and finite set-count Campbell formulas.
+
+## References
+
+* Mohammad Taha Shah, Gourab Ghatak, Shobha Sundar Ram, *Fine Grained Analysis and Optimization
+  of Large Scale Automotive Radar Networks*, arXiv:2412.00441 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -432,7 +438,7 @@ private lemma integral_exp_neg_sum_mul_natCast_pi_poissonMeasure {d : ℕ}
   have heq (y : Fin d → ℕ) :
       Complex.exp (- ∑ i, c i * (y i : ℂ)) = ∏ i, (Complex.exp (-c i)) ^ y i := by
     rw [← Finset.sum_neg_distrib, Complex.exp_sum]
-    exact Finset.prod_congr rfl fun i _ ↦ by rw [← Complex.exp_nat_mul]; congr 1; ring
+    exact Finset.prod_congr rfl fun i _ ↦ by rw [← Complex.exp_natCast_mul]; congr 1; ring
   simp_rw [heq]
   rw [integral_fintype_prod_eq_prod (fun i (k : ℕ) ↦ (Complex.exp (-c i)) ^ k), Complex.exp_sum]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
@@ -453,27 +459,30 @@ private lemma integral_exp_neg_sum_measureReal_disjoint_finset {ι : Type*}
       Complex.exp (∑ i ∈ s, (Λ.real (A i) : ℂ) * (Complex.exp (-c i) - 1)) := by
   let := h.isProbabilityMeasure
   let e : Fin s.card ≃ ↥s := s.equivFin.symm
-  let Y : Ω → Fin s.card → ℕ := fun ω j ↦ ⌊(N ω (A (e j).1)).toNNReal⌋₊
-  have hpi : HasLaw Y (Measure.pi fun j ↦ poissonMeasure (Λ (A (e j).1)).toNNReal) P :=
-    ((h.iIndepFun (fun j ↦ hA _ (e j).2) (fun j ↦ hfin _ (e j).2)
-      (fun _ _ hne ↦ hd (e _).2 (e _).2 (Subtype.val_injective.ne (e.injective.ne hne)))).comp
+  let Y : Ω → Fin s.card → ℕ := fun ω j ↦ ⌊(N ω (A (e j).val)).toNNReal⌋₊
+  have hpi : HasLaw Y (Measure.pi fun j ↦ poissonMeasure (Λ (A (e j).val)).toNNReal) P :=
+    ((h.iIndepFun (fun j ↦ hA _ (e j).property) (fun j ↦ hfin _ (e j).property)
+      (fun _ _ hne ↦
+        hd (e _).property (e _).property (Subtype.val_injective.ne (e.injective.ne hne)))).comp
       (fun _ x ↦ ⌊x.toNNReal⌋₊) (fun _ ↦ by fun_prop)).hasLaw_pi
-      fun j ↦ h.hasLaw_natFloor (hA _ (e j).2) (hfin _ (e j).2)
-  have hae : ∀ᵐ ω ∂P, ∀ j, (N ω).real (A (e j).1) = (Y ω j : ℝ) :=
-    ae_all_iff.mpr fun j ↦ (h.ae_natCast_natFloor_eq (hA _ (e j).2) (hfin _ (e j).2)).mono
+      fun j ↦ h.hasLaw_natFloor (hA _ (e j).property) (hfin _ (e j).property)
+  have hae : ∀ᵐ ω ∂P, ∀ j, (N ω).real (A (e j).val) = (Y ω j : ℝ) :=
+    ae_all_iff.mpr fun j ↦
+      (h.ae_natCast_natFloor_eq (hA _ (e j).property) (hfin _ (e j).property)).mono
       fun _ hω ↦ by rw [measureReal_def, ← hω, ENNReal.toReal_natCast]
   have hsum_lhs (ω : Ω) : (∑ i ∈ s, c i * ((N ω).real (A i) : ℂ)) =
-      ∑ j : Fin s.card, c (e j).1 * ((N ω).real (A (e j).1) : ℂ) :=
+      ∑ j : Fin s.card, c (e j).val * ((N ω).real (A (e j).val) : ℂ) :=
     (s.sum_attach _).symm.trans (Equiv.sum_comp e _).symm
   have hsum_rhs : (∑ i ∈ s, (Λ.real (A i) : ℂ) * (Complex.exp (-c i) - 1)) =
-      ∑ j : Fin s.card, (Λ.real (A (e j).1) : ℂ) * (Complex.exp (-c (e j).1) - 1) :=
+      ∑ j : Fin s.card, (Λ.real (A (e j).val) : ℂ) * (Complex.exp (-c (e j).val) - 1) :=
     (s.sum_attach _).symm.trans (Equiv.sum_comp e _).symm
-  have hlhs : ∫ ω, Complex.exp (- ∑ j : Fin s.card, c (e j).1 * ((N ω).real (A (e j).1) : ℂ)) ∂P =
-      ∫ ω, Complex.exp (- ∑ j : Fin s.card, c (e j).1 * (Y ω j : ℂ)) ∂P :=
+  have hlhs : ∫ ω, Complex.exp (- ∑ j : Fin s.card,
+    c (e j).val * ((N ω).real (A (e j).val) : ℂ)) ∂P =
+      ∫ ω, Complex.exp (- ∑ j : Fin s.card, c (e j).val * (Y ω j : ℂ)) ∂P :=
     integral_congr_ae (hae.mono fun ω hω ↦ by simp [hω])
   simp_rw [hsum_lhs, hsum_rhs]
   rw [hlhs, ← integral_map
-    (f := fun y : Fin s.card → ℕ ↦ Complex.exp (- ∑ j, c (e j).1 * (y j : ℂ)))
+    (f := fun y : Fin s.card → ℕ ↦ Complex.exp (- ∑ j, c (e j).val * (y j : ℂ)))
     hpi.aemeasurable Measurable.of_discrete.aestronglyMeasurable,
     hpi.map_eq, integral_exp_neg_sum_mul_natCast_pi_poissonMeasure]
   rfl

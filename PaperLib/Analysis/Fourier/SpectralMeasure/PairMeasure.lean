@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Fourier.SpectralMeasure.MomentumExtension
 public import Mathlib.Analysis.Fourier.LpSpace
+public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 
 import TauCeti.Analysis.Fourier.LpSpace
 
@@ -15,7 +16,7 @@ product spaces (`MeasureTheory.genPosExpChar`, `MeasureTheory.genFourierMeasure`
 `MeasureTheory.HasMeasureSpectrum`, `MeasureTheory.HasSetSpectrum`), and Pedersen's spectral pair
 measures $(L^2(\Omega) \simeq L^2(\mu))$ on possibly unbounded domains
 (`MeasureTheory.HasSpectralPairMeasure`, `MeasureTheory.IsUnboundedSpectralSet`,
-`MeasureTheory.spectralPairFourierEquiv`, `MeasureTheory.extendZeroLp`).
+`MeasureTheory.spectralPairFourierEquiv`).
 
 ## Main declarations
 
@@ -36,12 +37,17 @@ measures $(L^2(\Omega) \simeq L^2(\mu))$ on possibly unbounded domains
   `MeasureTheory.HasMeasureSpectrum.isLocallyFiniteMeasure_diracComb`
 * `MeasureTheory.HasSpectralPairMeasure`, `MeasureTheory.IsUnboundedSpectralSet`,
   `MeasureTheory.spectralPairFourierEquiv`,
-  `MeasureTheory.coeFn_spectralPairFourierEquiv_of_integrableOn`, `MeasureTheory.extendZeroLp`,
+  `MeasureTheory.coeFn_spectralPairFourierEquiv_of_integrableOn`,
   `MeasureTheory.coeFn_spectralPairFourierEquiv_of_le_smul_volume`,
   `MeasureTheory.hasSpectralPairMeasure_univ`, `MeasureTheory.hasSpectralPairMeasure_empty`,
   `MeasureTheory.HasSetSpectrum.hasSpectralPairMeasure_diracComb`,
   `MeasureTheory.HasSpectralPairMeasure.exists_hasSetSpectrum_of_volume_lt_top`,
   `MeasureTheory.isSpectralSet_iff_isUnboundedSpectralSet`
+
+## References
+
+* Piyali Chakraborty, Dorin Ervin Dutkay, *Some Plancherel identities for unbounded subsets of
+  $\mathbb R$ in duality*, arXiv:2510.23754 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,12 +184,12 @@ the subtype `Γ` along `Subtype.val : Γ → E`. -/
 lemma diracComb_def (Γ : Set E) : diracComb Γ = Measure.count.map (Subtype.val : Γ → E) := rfl
 /-- The Dirac comb on `Γ` equals the measure-theoretic sum of unit Dirac masses at points of `Γ`. -/
 theorem diracComb_eq_sum_dirac (Γ : Set E) :
-    diracComb Γ = Measure.sum (fun x : Γ ↦ Measure.dirac x.1) := by
+    diracComb Γ = Measure.sum (fun x : Γ ↦ Measure.dirac x.val) := by
   ext s hs
-  rw [diracComb_def, Measure.map_apply measurable_subtype_coe hs, Measure.count,
-    Measure.sum_apply _ (hs.preimage measurable_subtype_coe), Measure.sum_apply _ hs]
+  rw [diracComb_def, Measure.map_apply measurable_subtypeVal hs, Measure.count,
+    Measure.sum_apply _ (hs.preimage measurable_subtypeVal), Measure.sum_apply _ hs]
   congr 1; ext x
-  rw [Measure.dirac_apply' _ (hs.preimage measurable_subtype_coe), Measure.dirac_apply' _ hs]; rfl
+  rw [Measure.dirac_apply' _ (hs.preimage measurable_subtypeVal), Measure.dirac_apply' _ hs]; rfl
 @[simp] theorem diracComb_empty : diracComb (∅ : Set E) = 0 := by simp [diracComb_eq_sum_dirac]
 /-- The Dirac comb of a singleton `{x}` is the Dirac measure `Measure.dirac x`. -/
 theorem diracComb_singleton (x : E) : diracComb ({x} : Set E) = Measure.dirac x := by
@@ -201,7 +207,7 @@ section SingletonMeasurable
 variable {E F : Type*} [MeasurableSpace E] [MeasurableSingletonClass E]
 /-- Lebesgue integral against `diracComb Γ` reduces to the series over `Γ`. -/
 theorem lintegral_diracComb (Γ : Set E) (f : E → ℝ≥0∞) :
-    ∫⁻ x, f x ∂diracComb Γ = ∑' x : Γ, f x.1 := by
+    ∫⁻ x, f x ∂diracComb Γ = ∑' x : Γ, f x.val := by
   rw [diracComb_eq_sum_dirac, lintegral_sum_measure]; simp
 section Normed
 variable [NormedAddCommGroup F]
@@ -212,32 +218,31 @@ private lemma aestronglyMeasurable_diracComb_of_countable {Γ : Set E} (hΓ : Γ
   exact fun _ ↦ aestronglyMeasurable_const.congr (ae_eq_dirac f).symm
 /-- Bochner integral against `diracComb Γ` for a countable set `Γ` and finite-dimensional target. -/
 theorem integral_diracComb [NormedSpace ℝ F] [FiniteDimensional ℝ F] {Γ : Set E}
-    (hΓ : Γ.Countable) (f : E → F) : ∫ x, f x ∂diracComb Γ = ∑' x : Γ, f x.1 := by
+    (hΓ : Γ.Countable) (f : E → F) : ∫ x, f x ∂diracComb Γ = ∑' x : Γ, f x.val := by
   have : Countable Γ := hΓ.to_subtype
-  have hsum : diracComb Γ = Measure.sum (fun x : Γ ↦ (1 : ℝ≥0∞) • Measure.dirac x.1) := by
+  have hsum : diracComb Γ = Measure.sum (fun x : Γ ↦ (1 : ℝ≥0∞) • Measure.dirac x.val) := by
     simp [diracComb_eq_sum_dirac]
   rw [hsum, integral_sum_dirac (fun _ ↦ ENNReal.one_ne_top)]; simp
 /-- Bochner integral against `diracComb Γ` for any integrable function `f`. -/
 theorem Integrable.integral_diracComb [NormedSpace ℝ F] [CompleteSpace F] {Γ : Set E} {f : E → F}
-    (hf : Integrable f (diracComb Γ)) : ∫ x, f x ∂diracComb Γ = ∑' x : Γ, f x.1 := by
+    (hf : Integrable f (diracComb Γ)) : ∫ x, f x ∂diracComb Γ = ∑' x : Γ, f x.val := by
   rw [diracComb_eq_sum_dirac] at hf ⊢; rw [integral_sum_measure hf]; simp
 /-- For an a.e.-strongly-measurable function `f`, `MemLp f 2 (diracComb Γ)` holds if and only if
 `x ↦ ‖f x‖ ^ 2` is summable on `Γ`. -/
 theorem memLp_two_diracComb_iff_of_aestronglyMeasurable {Γ : Set E} {f : E → F}
     (hf : AEStronglyMeasurable f (diracComb Γ)) :
-    MemLp f 2 (diracComb Γ) ↔ Summable (fun x : Γ ↦ ‖f x.1‖ ^ 2) := by
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hf,
-    ENNReal.toReal_ofNat, one_div, ENNReal.rpow_lt_top_iff_of_pos (by positivity : (0 : ℝ) < 2⁻¹),
-    lintegral_diracComb]
-  have heq : (fun x : Γ ↦ ‖f x.1‖ₑ ^ (2 : ℝ)) = fun x ↦ ENNReal.ofReal (‖f x.1‖ ^ 2) :=
+    MemLp f 2 (diracComb Γ) ↔ Summable (fun x : Γ ↦ ‖f x.val‖ ^ 2) := by
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hf,
+    ENNReal.toReal_ofNat, lintegral_diracComb]
+  have heq : (fun x : Γ ↦ ‖f x.val‖ₑ ^ (2 : ℝ)) = fun x ↦ ENNReal.ofReal (‖f x.val‖ ^ 2) :=
     funext fun x ↦ by
       rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, ENNReal.rpow_natCast,
         ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   rw [heq]
-  refine ⟨fun hlt ↦ summable_of_sum_le (c := (∑' x : Γ, ENNReal.ofReal (‖f x.1‖ ^ 2)).toReal)
+  refine ⟨fun hlt ↦ summable_of_sum_le (c := (∑' x : Γ, ENNReal.ofReal (‖f x.val‖ ^ 2)).toReal)
     (fun _ ↦ sq_nonneg _) fun s ↦ ?_, fun hs ↦ ?_⟩
-  · have hle : ENNReal.ofReal (∑ x ∈ s, ‖f x.1‖ ^ 2) ≤
-        ∑' x : Γ, ENNReal.ofReal (‖f x.1‖ ^ 2) := by
+  · have hle : ENNReal.ofReal (∑ x ∈ s, ‖f x.val‖ ^ 2) ≤
+        ∑' x : Γ, ENNReal.ofReal (‖f x.val‖ ^ 2) := by
       rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _]; exact sum_le_tsum s
     simpa [ENNReal.toReal_ofReal (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)] using
       ENNReal.toReal_mono hlt.ne hle
@@ -245,18 +250,18 @@ theorem memLp_two_diracComb_iff_of_aestronglyMeasurable {Γ : Set E} {f : E → 
 /-- For a countable set `Γ`, `MemLp f 2 (diracComb Γ)` holds if and only if `x ↦ ‖f x‖ ^ 2` is
 summable on `Γ`. -/
 theorem memLp_two_diracComb_iff {Γ : Set E} (hΓ : Γ.Countable) {f : E → F} :
-    MemLp f 2 (diracComb Γ) ↔ Summable (fun x : Γ ↦ ‖f x.1‖ ^ 2) :=
+    MemLp f 2 (diracComb Γ) ↔ Summable (fun x : Γ ↦ ‖f x.val‖ ^ 2) :=
   memLp_two_diracComb_iff_of_aestronglyMeasurable
     (aestronglyMeasurable_diracComb_of_countable hΓ f)
 /-- For a countable set `Γ`, the integral of `‖f x‖ ^ 2` against `diracComb Γ` equals the series
 `∑' x : Γ, ‖f x.1‖ ^ 2`. -/
 theorem integral_norm_sq_diracComb {Γ : Set E} (hΓ : Γ.Countable) (f : E → F) :
-    ∫ x, ‖f x‖ ^ 2 ∂diracComb Γ = ∑' x : Γ, ‖f x.1‖ ^ 2 :=
+    ∫ x, ‖f x‖ ^ 2 ∂diracComb Γ = ∑' x : Γ, ‖f x.val‖ ^ 2 :=
   integral_diracComb hΓ (fun x ↦ ‖f x‖ ^ 2)
 /-- For any `f` in `L^2(diracComb Γ)`, the integral of `‖f x‖ ^ 2` against `diracComb Γ` equals
 the series `∑' x : Γ, ‖f x.1‖ ^ 2`. -/
 theorem MemLp.integral_norm_sq_diracComb {Γ : Set E} {f : E → F} (hf : MemLp f 2 (diracComb Γ)) :
-    ∫ x, ‖f x‖ ^ 2 ∂diracComb Γ = ∑' x : Γ, ‖f x.1‖ ^ 2 :=
+    ∫ x, ‖f x‖ ^ 2 ∂diracComb Γ = ∑' x : Γ, ‖f x.val‖ ^ 2 :=
   (hf.integrable_norm_pow two_ne_zero).integral_diracComb
 end Normed
 end SingletonMeasurable
@@ -271,8 +276,8 @@ theorem isLocallyFiniteMeasure_diracComb {Γ : Set E}
   obtain ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
   have hKm : MeasurableSet K := hK.isClosed.measurableSet
   refine ⟨K, hKx, ?_⟩
-  rw [diracComb_def, Measure.map_apply measurable_subtype_coe hKm,
-    Measure.count_apply_lt_top' (hKm.preimage measurable_subtype_coe)]
+  rw [diracComb_def, Measure.map_apply measurable_subtypeVal hKm,
+    Measure.count_apply_lt_top' (hKm.preimage measurable_subtypeVal)]
   have hsub : (Subtype.val : Γ → E) '' ((Subtype.val : Γ → E) ⁻¹' K) = K ∩ Γ := by
     rw [Set.image_preimage_eq_inter_range, Subtype.range_coe]
   exact (Set.finite_image_iff Subtype.coe_injective.injOn).mp (hsub ▸ hfin K hK)
@@ -360,15 +365,15 @@ theorem genFourierMeasure_smul (c : ℝ≥0∞) (μ : Measure E) (ξ : E) :
 characters `{μ(E)^{-1/2} e_λ : λ ∈ Λ}` represent a `HilbertBasis` of `Lp ℂ 2 μ`. -/
 @[expose] def HasMeasureSpectrum (μ : Measure E) (Λ : Set E) : Prop :=
   IsFiniteMeasure μ ∧ μ ≠ 0 ∧ ∃ b : HilbertBasis Λ ℂ (Lp ℂ 2 μ),
-    ∀ l : Λ, (b l : E → ℂ) =ᵐ[μ] fun x ↦ ((μ.real Set.univ).sqrt : ℂ)⁻¹ * genPosExpChar l.1 x
+    ∀ l : Λ, (b l : E → ℂ) =ᵐ[μ] fun x ↦ ((μ.real Set.univ).sqrt : ℂ)⁻¹ * genPosExpChar l.val x
 lemma hasMeasureSpectrum_def (μ : Measure E) (Λ : Set E) :
     HasMeasureSpectrum μ Λ = (IsFiniteMeasure μ ∧ μ ≠ 0 ∧ ∃ b : HilbertBasis Λ ℂ (Lp ℂ 2 μ),
       ∀ l : Λ, (b l : E → ℂ) =ᵐ[μ]
-        fun x ↦ ((μ.real Set.univ).sqrt : ℂ)⁻¹ * genPosExpChar l.1 x) := rfl
+        fun x ↦ ((μ.real Set.univ).sqrt : ℂ)⁻¹ * genPosExpChar l.val x) := rfl
 @[grind =] lemma hasMeasureSpectrum_iff {μ : Measure E} {Λ : Set E} :
     HasMeasureSpectrum μ Λ ↔ IsFiniteMeasure μ ∧ μ ≠ 0 ∧ ∃ b : HilbertBasis Λ ℂ (Lp ℂ 2 μ),
       ∀ l : Λ, (b l : E → ℂ) =ᵐ[μ]
-        fun x ↦ ((μ.real Set.univ).sqrt : ℂ)⁻¹ * genPosExpChar l.1 x := Iff.rfl
+        fun x ↦ ((μ.real Set.univ).sqrt : ℂ)⁻¹ * genPosExpChar l.val x := Iff.rfl
 lemma HasMeasureSpectrum.isFiniteMeasure {μ : Measure E} {Λ : Set E}
     (h : HasMeasureSpectrum μ Λ) : IsFiniteMeasure μ := h.1
 lemma HasMeasureSpectrum.ne_zero {μ : Measure E} {Λ : Set E}
@@ -500,7 +505,8 @@ theorem HasMeasureSpectrum.discreteTopology {μ : Measure E} {Λ : Set E}
   rw [discreteTopology_iff_isOpen_singleton]; intro l
   have heq : ({l} : Set Λ) = Metric.ball l δ := by
     ext y; refine ⟨by rintro rfl; simpa using hδ, fun hy ↦ ?_⟩
-    by_contra hne; exact (hsep y.1 y.2 l.1 l.2 fun hv ↦ hne (Subtype.ext hv)).not_gt hy
+    by_contra hne; exact (hsep y.val y.property l.val l.property fun hv ↦ hne
+        (Subtype.ext hv)).not_gt hy
   rw [heq]; exact Metric.isOpen_ball
 /-- Every spectrum `Λ` of a finite nonzero measure `μ` meets each compact set `K ⊆ E` in a finite
 set. -/
@@ -528,11 +534,11 @@ theorem hasSetSpectrum_euclideanSpace_iff {Ω Λ : Set (EuclideanSpace ℝ (Fin 
     rw [Measure.real_def, Measure.restrict_apply_univ, ← Measure.real_def]
   refine exists_congr fun b ↦ forall_congr' fun l ↦ ?_
   rw [Lp.ext_iff, hvol_eq]
-  have hrhs : ((((volume.real Ω).sqrt : ℂ)⁻¹ • posExpCharLp Ω l.1 :
+  have hrhs : ((((volume.real Ω).sqrt : ℂ)⁻¹ • posExpCharLp Ω l.val :
       Lp ℂ 2 (volume.restrict Ω)) : EuclideanSpace ℝ (Fin d) → ℂ) =ᵐ[volume.restrict Ω]
-      fun x ↦ ((volume.real Ω).sqrt : ℂ)⁻¹ * genPosExpChar l.1 x := by
-    filter_upwards [Lp.coeFn_smul ((volume.real Ω).sqrt : ℂ)⁻¹ (posExpCharLp Ω l.1),
-      posExpCharLp_ae_eq hfin l.1] with x h₁ h₂
+      fun x ↦ ((volume.real Ω).sqrt : ℂ)⁻¹ * genPosExpChar l.val x := by
+    filter_upwards [Lp.coeFn_smul ((volume.real Ω).sqrt : ℂ)⁻¹ (posExpCharLp Ω l.val),
+      posExpCharLp_ae_eq hfin l.val] with x h₁ h₂
     rw [h₁, Pi.smul_apply, smul_eq_mul, h₂, genPosExpChar_euclideanSpace_eq]
   exact ⟨fun h ↦ h.trans hrhs.symm, fun h ↦ h.trans hrhs⟩
 end EuclideanBridges
@@ -677,7 +683,7 @@ nonzero Borel measure `μ` has spectrum `Λ` if and only if
 theorem hasMeasureSpectrum_iff_tsum_norm_genFourierMeasure_sq {μ : Measure E} [IsFiniteMeasure μ]
     (hμ : μ ≠ 0) (Λ : Set E) :
     HasMeasureSpectrum μ Λ ↔
-      ∀ t : E, ∑' l : Λ, ‖genFourierMeasure μ (t + l.1)‖ ^ 2 = (μ.real Set.univ) ^ 2 := by
+      ∀ t : E, ∑' l : Λ, ‖genFourierMeasure μ (t + l.val)‖ ^ 2 = (μ.real Set.univ) ^ 2 := by
   let d := Module.finrank ℝ E
   let Φ : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d) := (stdOrthonormalBasis ℝ E).repr
   let eM : E ≃ᵐ EuclideanSpace ℝ (Fin d) := Φ.toMeasurableEquiv
@@ -696,13 +702,13 @@ theorem hasMeasureSpectrum_iff_tsum_norm_genFourierMeasure_sq {μ : Measure E} [
     congr 2; ext x; rw [expChar_def, LinearIsometryEquiv.coe_toMeasurableEquiv, Φ.inner_map_map]
   let Λ' : Set (EuclideanSpace ℝ (Fin d)) := Φ '' Λ
   have hsum_eq : (∀ ξ' : EuclideanSpace ℝ (Fin d), spectralSum ν Λ' ξ' = 1) ↔
-      ∀ t : E, ∑' l : Λ, ‖genFourierMeasure μ (t + l.1)‖ ^ 2 = m ^ 2 := by
+      ∀ t : E, ∑' l : Λ, ‖genFourierMeasure μ (t + l.val)‖ ^ 2 = m ^ 2 := by
     let eΦ : Λ ≃ Λ' := Equiv.Set.image Φ Λ Φ.injective
     have key : ∀ t : E, spectralSum ν Λ' (Φ t) =
-        m⁻¹ ^ 2 * ∑' l : Λ, ‖genFourierMeasure μ (t + l.1)‖ ^ 2 := fun t ↦ by
+        m⁻¹ ^ 2 * ∑' l : Λ, ‖genFourierMeasure μ (t + l.val)‖ ^ 2 := fun t ↦ by
       rw [spectralSum_def, ← eΦ.tsum_eq, ← tsum_mul_left]; refine tsum_congr fun l ↦ ?_
-      change ‖fourierMeasure ν (Φ t + Φ l.1)‖ ^ 2 = _
-      rw [← map_add Φ, hfour (t + l.1), norm_mul, norm_inv, Complex.norm_real,
+      change ‖fourierMeasure ν (Φ t + Φ l.val)‖ ^ 2 = _
+      rw [← map_add Φ, hfour (t + l.val), norm_mul, norm_inv, Complex.norm_real,
         Real.norm_of_nonneg hm_pos.le, mul_pow]
     refine ⟨fun h t ↦ ?_, fun h ξ' ↦ ?_⟩
     · have ht := (key t).symm.trans (h (Φ t))
@@ -719,9 +725,9 @@ theorem hasMeasureSpectrum_iff_tsum_norm_genFourierMeasure_sq {μ : Measure E} [
       show (eM.symm ∘ eM : E → E) = id from funext eM.symm_apply_apply, Measure.map_id]⟩
   have hmp₁ : MeasurePreserving eM μ (μ.map eM) := ⟨eM.measurable, rfl⟩
   let eNeg : Λ ≃ (-Λ' : Set (EuclideanSpace ℝ (Fin d))) :=
-    { toFun := fun l ↦ ⟨-Φ l.1, Set.neg_mem_neg.mpr ⟨l.1, l.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨Φ.symm (-y.1), by
-        obtain ⟨z, hz, hzy⟩ := Set.mem_neg.mp y.2; simpa [hzy.symm] using hz⟩
+    { toFun := fun l ↦ ⟨-Φ l.val, Set.neg_mem_neg.mpr ⟨l.val, l.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨Φ.symm (-y.val), by
+        obtain ⟨z, hz, hzy⟩ := Set.mem_neg.mp y.property; simpa [hzy.symm] using hz⟩
       left_inv := fun _ ↦ Subtype.ext (by simp)
       right_inv := fun _ ↦ Subtype.ext (by simp) }
   have hc_ne : ((m.sqrt : ℂ)) ≠ 0 :=
@@ -733,13 +739,13 @@ theorem hasMeasureSpectrum_iff_tsum_norm_genFourierMeasure_sq {μ : Measure E} [
     have hcomp := hmp₂.quasiMeasurePreserving.ae (hb (eNeg.symm y))
     filter_upwards [(transport_fwd_memLp eM hμ₀ (b (eNeg.symm y))).coeFn_toLp,
       ae_iff.mpr (by rw [smul_apply, ae_iff.mp hcomp, smul_zero]),
-      expCharLp_ae_eq ν y.1] with z hzU hzc hze
+      expCharLp_ae_eq ν y.val] with z hzU hzc hze
     change ((transport_fwd_memLp eM hμ₀ (b (eNeg.symm y))).toLp _ :
       EuclideanSpace ℝ (Fin d) → ℂ) z = _
     rw [hzU, hzc, LinearIsometryEquiv.coe_symm_toMeasurableEquiv, mul_inv_cancel_left₀ hc_ne,
       hze, genPosExpChar_def, expChar_def]
-    have heNeg : Φ (eNeg.symm y).1 = -y.1 := by simp [eNeg]
-    rw [← Φ.inner_map_map (eNeg.symm y).1 (Φ.symm z), heNeg, Φ.apply_symm_apply, inner_neg_left,
+    have heNeg : Φ (eNeg.symm y).val = -y.val := by simp [eNeg]
+    rw [← Φ.inner_map_map (eNeg.symm y).val (Φ.symm z), heNeg, Φ.apply_symm_apply, inner_neg_left,
       Complex.ofReal_neg, mul_neg, neg_mul]
   · rintro ⟨b', hb'⟩
     refine ⟨hilbertBasisTransport b' eNeg U.symm, fun l ↦ ?_⟩
@@ -747,13 +753,13 @@ theorem hasMeasureSpectrum_iff_tsum_norm_genFourierMeasure_sq {μ : Measure E} [
     have hmap_eq : μ.map eM = μ Set.univ • ν := by
       dsimp only [ν]; rw [smul_smul, ENNReal.mul_inv_cancel hμ₀ hμ_lt.ne, one_smul]
     have hexp_ae : ∀ᵐ z ∂(μ.map eM),
-        (expCharLp ν (eNeg l).1 : EuclideanSpace ℝ (Fin d) → ℂ) z = expChar (eNeg l).1 z := by
+        (expCharLp ν (eNeg l).val : EuclideanSpace ℝ (Fin d) → ℂ) z = expChar (eNeg l).val z := by
       rw [hmap_eq]
-      exact ae_iff.mpr (by rw [smul_apply, ae_iff.mp (expCharLp_ae_eq ν (eNeg l).1), smul_zero])
-    filter_upwards [(transport_inv_memLp eM hμ₀ hμ_lt.ne (expCharLp ν (eNeg l).1)).coeFn_toLp,
+      exact ae_iff.mpr (by rw [smul_apply, ae_iff.mp (expCharLp_ae_eq ν (eNeg l).val), smul_zero])
+    filter_upwards [(transport_inv_memLp eM hμ₀ hμ_lt.ne (expCharLp ν (eNeg l).val)).coeFn_toLp,
       hmp₁.quasiMeasurePreserving.ae hexp_ae] with x hx₁ hx₂
-    change ((transport_inv_memLp eM hμ₀ hμ_lt.ne (expCharLp ν (eNeg l).1)).toLp _ : E → ℂ) x = _
-    have heNeg : (eNeg l).1 = -Φ l.1 := rfl
+    change ((transport_inv_memLp eM hμ₀ hμ_lt.ne (expCharLp ν (eNeg l).val)).toLp _ : E → ℂ) x = _
+    have heNeg : (eNeg l).val = -Φ l.val := rfl
     rw [hx₁, hx₂, LinearIsometryEquiv.coe_toMeasurableEquiv, expChar_def, genPosExpChar_def,
       heNeg, inner_neg_left, Φ.inner_map_map, Complex.ofReal_neg, mul_neg, neg_mul, neg_neg]
 end FiniteDimensional
@@ -868,7 +874,7 @@ private def l1InterL2Submodule (Ω : Set E) : Submodule ℂ (E → ℂ) where
   smul_mem' c _ hf := ⟨hf.1.smul c, hf.2.const_smul c⟩
 private def l1InterL2ToLp (Ω : Set E) :
     l1InterL2Submodule Ω →ₗ[ℂ] Lp ℂ 2 (volume.restrict Ω) where
-  toFun f := f.2.2.toLp f.1
+  toFun f := f.property.2.toLp f.val
   map_add' _ _ := by rw [← MemLp.toLp_add]; rfl
   map_smul' _ _ := by rw [RingHom.id_apply, ← MemLp.toLp_const_smul]; rfl
 private lemma denseRange_l1InterL2ToLp (Ω : Set E) : DenseRange (l1InterL2ToLp Ω) := by
@@ -879,20 +885,20 @@ private lemma denseRange_l1InterL2ToLp (Ω : Set E) : DenseRange (l1InterL2ToLp 
   exact ⟨l1InterL2ToLp Ω ⟨f, hf₁, hf₂⟩, ⟨⟨f, hf₁, hf₂⟩, rfl⟩, hdist⟩
 private def fourierIndicatorLinear {Ω : Set E} {μ : Measure E} (h : HasSpectralPairMeasure Ω μ) :
     l1InterL2Submodule Ω →ₗ[ℂ] Lp ℂ 2 μ where
-  toFun f := (h.memLp_fourier f.2.1 f.2.2).toLp (𝓕 (Ω.indicator f.1))
+  toFun f := (h.memLp_fourier f.property.1 f.property.2).toLp (𝓕 (Ω.indicator f.val))
   map_add' f g := by
     rw [← MemLp.toLp_add]; apply MemLp.toLp_congr; refine EventuallyEq.of_eq ?_
-    have hind : Ω.indicator (f + g : l1InterL2Submodule Ω).1 =
-        Ω.indicator f.1 + Ω.indicator g.1 := by
+    have hind : Ω.indicator (f + g : l1InterL2Submodule Ω).val =
+        Ω.indicator f.val + Ω.indicator g.val := by
       ext x; by_cases hx : x ∈ Ω <;> simp [hx]
     rw [hind]
     exact VectorFourier.fourierIntegral_add Real.continuous_fourierChar (innerSL ℝ).continuous₂
-      ((integrable_indicator_iff h.measurableSet).mpr f.2.1)
-      ((integrable_indicator_iff h.measurableSet).mpr g.2.1)
+      ((integrable_indicator_iff h.measurableSet).mpr f.property.1)
+      ((integrable_indicator_iff h.measurableSet).mpr g.property.1)
   map_smul' c f := by
     rw [RingHom.id_apply, ← MemLp.toLp_const_smul]; apply MemLp.toLp_congr
     refine EventuallyEq.of_eq ?_
-    have hind : Ω.indicator (c • f : l1InterL2Submodule Ω).1 = c • Ω.indicator f.1 := by
+    have hind : Ω.indicator (c • f : l1InterL2Submodule Ω).val = c • Ω.indicator f.val := by
       ext x; by_cases hx : x ∈ Ω <;> simp [hx]
     rw [hind]; exact VectorFourier.fourierIntegral_const_smul _ _ _ _ c
 private lemma norm_fourierIndicatorLinear {Ω : Set E} {μ : Measure E}
@@ -901,7 +907,7 @@ private lemma norm_fourierIndicatorLinear {Ω : Set E} {μ : Measure E}
   have hsq : ‖fourierIndicatorLinear h f‖ ^ 2 = ‖l1InterL2ToLp Ω f‖ ^ 2 := by
     rw [fourierIndicatorLinear, LinearMap.coe_mk, AddHom.coe_mk, memLp_toLp_norm_sq_eq_integral,
       l1InterL2ToLp, LinearMap.coe_mk, AddHom.coe_mk, memLp_toLp_norm_sq_eq_integral,
-      h.integral_norm_fourier_sq f.2.1 f.2.2]
+      h.integral_norm_fourier_sq f.property.1 f.property.2]
   nlinarith [norm_nonneg (fourierIndicatorLinear h f), norm_nonneg (l1InterL2ToLp Ω f)]
 /-- The canonical unitary equivalence `Lp ℂ 2 (volume.restrict Ω) ≃ₗᵢ[ℂ] Lp ℂ 2 μ` extending
 `f ↦ 𝓕 (Ω.indicator f)` from the dense subspace `L^1(Ω) ∩ L^2(Ω)`. -/
@@ -939,51 +945,25 @@ private lemma indicator_ae_eq_of_restrict_ae_eq {Ω : Set E} (hΩ : MeasurableSe
   have hsub : {x : E | ¬ Ω.indicator f x = Ω.indicator g x} = {x : E | ¬ f x = g x} ∩ Ω := by
     ext x; by_cases hx : x ∈ Ω <;> simp [hx]
   rw [hsub, ← Measure.restrict_apply' hΩ]; exact ae_iff.mp hfg
-/-- The zero-extension linear isometry `Lp ℂ 2 (volume.restrict Ω) →ₗᵢ[ℂ] Lp ℂ 2 volume` sending
-an `L^2(Ω)` class to its zero-extended indicator on `E`. -/
-def extendZeroLp {Ω : Set E} (hΩ : MeasurableSet Ω) :
-    Lp ℂ 2 (volume.restrict Ω) →ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure E) :=
-  { toFun := fun f ↦ ((memLp_indicator_iff_restrict hΩ.nullMeasurableSet).mpr (Lp.memLp f)).toLp
-      (Ω.indicator f)
-    map_add' := fun f g ↦ by
-      rw [← MemLp.toLp_add]; apply MemLp.toLp_congr
-      refine (indicator_ae_eq_of_restrict_ae_eq hΩ (Lp.coeFn_add f g)).trans
-        (ae_of_all _ fun x ↦ ?_)
-      by_cases hx : x ∈ Ω <;> simp [hx]
-    map_smul' := fun c f ↦ by
-      rw [RingHom.id_apply, ← MemLp.toLp_const_smul]; apply MemLp.toLp_congr
-      refine (indicator_ae_eq_of_restrict_ae_eq hΩ (Lp.coeFn_smul c f)).trans
-        (ae_of_all _ fun x ↦ ?_)
-      by_cases hx : x ∈ Ω <;> simp [hx]
-    norm_map' := fun f ↦ by
-      change ‖((memLp_indicator_iff_restrict hΩ.nullMeasurableSet).mpr (Lp.memLp f)).toLp
-        (Ω.indicator f)‖ = ‖f‖
-      rw [Lp.norm_toLp, eLpNorm_indicator_eq_eLpNorm_restrict hΩ.nullMeasurableSet, ← Lp.norm_def] }
-lemma extendZeroLp_def {Ω : Set E} (hΩ : MeasurableSet Ω) (f : Lp ℂ 2 (volume.restrict Ω)) :
-    extendZeroLp hΩ f =
-      ((memLp_indicator_iff_restrict hΩ.nullMeasurableSet).mpr (Lp.memLp f)).toLp
-        (Ω.indicator f) := by rfl
-/-- The representative of `extendZeroLp hΩ f` agrees almost everywhere with `Ω.indicator f`. -/
-theorem coeFn_extendZeroLp {Ω : Set E} (hΩ : MeasurableSet Ω)
-    (f : Lp ℂ 2 (volume.restrict Ω)) :
-    (extendZeroLp hΩ f : E → ℂ) =ᵐ[volume] Ω.indicator f :=
-  ((memLp_indicator_iff_restrict hΩ.nullMeasurableSet).mpr (Lp.memLp f)).coeFn_toLp
 /-- Whenever `μ ≤ c • volume` for a finite constant `c ≠ ⊤`, `spectralPairFourierEquiv h f` agrees
-`μ`-almost everywhere with the `L^2(E)` Plancherel Fourier transform of `extendZeroLp _ f`. -/
+`μ`-almost everywhere with the `L^2(E)` Plancherel Fourier transform of
+`TauCeti.extendByZeroRestrict ℂ volume h.measurableSet.nullMeasurableSet f`. -/
 theorem coeFn_spectralPairFourierEquiv_of_le_smul_volume {Ω : Set E} {μ : Measure E}
     (h : HasSpectralPairMeasure Ω μ) {c : ℝ≥0∞} (hc : c ≠ ⊤) (hμ_le : μ ≤ c • volume)
     (f : Lp ℂ 2 (volume.restrict Ω)) :
     (spectralPairFourierEquiv h f : E → ℂ) =ᵐ[μ]
-      (𝓕 (extendZeroLp h.measurableSet f) : Lp ℂ 2 (volume : Measure E)) := by
+      (𝓕 (TauCeti.extendByZeroRestrict ℂ (volume : Measure E)
+        h.measurableSet.nullMeasurableSet f) : Lp ℂ 2 (volume : Measure E)) := by
+  let ext : Lp ℂ 2 (volume.restrict Ω) →ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure E) :=
+    TauCeti.extendByZeroRestrict ℂ (volume : Measure E) h.measurableSet.nullMeasurableSet
   let R : Lp ℂ 2 (volume : Measure E) →L[ℝ] Lp ℂ 2 μ := Lp.LpToLpOfMeasureLeSMul hc hμ_le
   let T₁ : Lp ℂ 2 (volume.restrict Ω) → Lp ℂ 2 μ := spectralPairFourierEquiv h
-  let T₂ : Lp ℂ 2 (volume.restrict Ω) → Lp ℂ 2 μ :=
-    fun u ↦ R (𝓕 (extendZeroLp h.measurableSet u))
+  let T₂ : Lp ℂ 2 (volume.restrict Ω) → Lp ℂ 2 μ := fun u ↦ R (𝓕 (ext u))
   have hT₁ : Continuous T₁ := (spectralPairFourierEquiv h).continuous
   have hT₂ : Continuous T₂ := R.continuous.comp
-    ((Lp.fourierTransformₗᵢ E ℂ).continuous.comp (extendZeroLp h.measurableSet).continuous)
+    ((Lp.fourierTransformₗᵢ E ℂ).continuous.comp ext.continuous)
   have hac : μ ≪ volume := Measure.AbsolutelyContinuous.mk fun s _ hs0 ↦
-    le_zero_iff.mp ((hμ_le s).trans (by simp [hs0]))
+    nonpos_iff_eq_zero.mp ((hμ_le s).trans (by simp [hs0]))
   have heq : T₁ f = T₂ f := by
     refine (denseRange_l1InterL2ToLp Ω).induction_on f (isClosed_eq hT₁ hT₂) ?_
     rintro ⟨g, hg₁, hg₂⟩; apply Lp.ext
@@ -991,11 +971,12 @@ theorem coeFn_spectralPairFourierEquiv_of_le_smul_volume {Ω : Set E} {μ : Meas
       (integrable_indicator_iff h.measurableSet).mpr hg₁
     have hind_mem : MemLp (Ω.indicator g) 2 volume :=
       (memLp_indicator_iff_restrict h.measurableSet.nullMeasurableSet).mpr hg₂
-    have hext_eq : extendZeroLp h.measurableSet (hg₂.toLp g) = hind_mem.toLp (Ω.indicator g) :=
-      Lp.ext <| (coeFn_extendZeroLp h.measurableSet (hg₂.toLp g)).trans <|
+    have hext_eq : ext (hg₂.toLp g) = hind_mem.toLp (Ω.indicator g) :=
+      Lp.ext <| (TauCeti.coeFn_extendByZeroRestrict ℂ h.measurableSet.nullMeasurableSet
+        (hg₂.toLp g)).trans <|
         (indicator_ae_eq_of_restrict_ae_eq h.measurableSet hg₂.coeFn_toLp).trans
           hind_mem.coeFn_toLp.symm
-    have hfour_ae : ((𝓕 (extendZeroLp h.measurableSet (hg₂.toLp g)) :
+    have hfour_ae : ((𝓕 (ext (hg₂.toLp g)) :
         Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[μ] 𝓕 (Ω.indicator g) := by
       rw [hext_eq]; exact ae_iff.mpr (hac (ae_iff.mp (hind_int.coeFn_fourier_toLp hind_mem)))
     exact (coeFn_spectralPairFourierEquiv_of_integrableOn h hg₁ hg₂).trans
@@ -1081,7 +1062,7 @@ theorem HasSetSpectrum.hasSpectralPairMeasure_diracComb {Ω Λ : Set E} (h : Has
   have hinv_lt : (volume Ω)⁻¹ < ⊤ := ENNReal.inv_lt_top.mpr h.volume_pos
   let μ : Measure E := (volume Ω)⁻¹ • diracComb Λ
   have hloc : IsLocallyFiniteMeasure μ := ⟨fun x ↦ by
-    obtain ⟨s, hs, hlt⟩ := hloc_comb.1 x
+    obtain ⟨s, hs, hlt⟩ := hloc_comb.finiteAtNhds x
     exact ⟨s, hs, by rw [smul_apply, smul_eq_mul]; exact ENNReal.mul_lt_top hinv_lt hlt⟩⟩
   let m : ℝ := volume.real Ω
   have hm_pos : 0 < m := ENNReal.toReal_pos h.volume_pos.ne' h.volume_lt_top.ne
@@ -1091,30 +1072,30 @@ theorem HasSetSpectrum.hasSpectralPairMeasure_diracComb {Ω Λ : Set E} (h : Has
     MemLp.of_bound (measurable_genPosExpChar lam).aestronglyMeasurable 1
       (ae_of_all _ fun _ ↦ by simp)
   obtain ⟨b, hb⟩ := h.hasMeasureSpectrum.2.2
-  have hb_eq : ∀ l : Λ, b l = ((m.sqrt : ℂ)⁻¹) • (hexp_mem l.1).toLp (genPosExpChar l.1) :=
+  have hb_eq : ∀ l : Λ, b l = ((m.sqrt : ℂ)⁻¹) • (hexp_mem l.val).toLp (genPosExpChar l.val) :=
     fun l ↦ Lp.ext <| (hb l).trans <| by
       rw [hm_eq]
-      filter_upwards [Lp.coeFn_smul ((m.sqrt : ℂ)⁻¹) ((hexp_mem l.1).toLp _),
-        (hexp_mem l.1).coeFn_toLp] with x hx₁ hx₂
+      filter_upwards [Lp.coeFn_smul ((m.sqrt : ℂ)⁻¹) ((hexp_mem l.val).toLp _),
+        (hexp_mem l.val).coeFn_toLp] with x hx₁ hx₂
       rw [hx₁, Pi.smul_apply, smul_eq_mul, hx₂]
   have hinner_eq : ∀ (f : E → ℂ) (hf₂ : MemLp f 2 (volume.restrict Ω)) (l : Λ),
-      ⟪b l, hf₂.toLp f⟫_ℂ = (m.sqrt : ℂ)⁻¹ * 𝓕 (Ω.indicator f) l.1 := fun f hf₂ l ↦ by
+      ⟪b l, hf₂.toLp f⟫_ℂ = (m.sqrt : ℂ)⁻¹ * 𝓕 (Ω.indicator f) l.val := fun f hf₂ l ↦ by
     rw [hb_eq l, inner_smul_left, map_inv₀, Complex.conj_ofReal,
-      inner_genPosExpChar_toLp_eq_fourier h.measurableSet (hexp_mem l.1) hf₂]
+      inner_genPosExpChar_toLp_eq_fourier h.measurableSet (hexp_mem l.val) hf₂]
   have hplanch : ∀ (f : E → ℂ) (hf₂ : MemLp f 2 (volume.restrict Ω)),
       MemLp (𝓕 (Ω.indicator f)) 2 μ ∧
         ∫ t, ‖𝓕 (Ω.indicator f) t‖ ^ 2 ∂μ = ∫ x in Ω, ‖f x‖ ^ 2 ∂volume := by
     intro f hf₂
     have hre := Complex.reCLM.hasSum (b.hasSum_inner_mul_inner (hf₂.toLp f) (hf₂.toLp f))
     have hterm : ∀ l : Λ, (⟪hf₂.toLp f, b l⟫_ℂ * ⟪b l, hf₂.toLp f⟫_ℂ).re =
-        m⁻¹ * ‖𝓕 (Ω.indicator f) l.1‖ ^ 2 := fun l ↦ by
+        m⁻¹ * ‖𝓕 (Ω.indicator f) l.val‖ ^ 2 := fun l ↦ by
       rw [← inner_conj_symm (hf₂.toLp f) (b l), mul_comm, Complex.mul_conj, Complex.ofReal_re,
         Complex.normSq_eq_norm_sq, hinner_eq f hf₂ l, norm_mul, norm_inv, Complex.norm_real,
         Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow, inv_pow, Real.sq_sqrt hm_pos.le]
     have hself : (⟪hf₂.toLp f, hf₂.toLp f⟫_ℂ).re = ‖hf₂.toLp f‖ ^ 2 :=
       (InnerProductSpace.norm_sq_eq_re_inner (𝕜 := ℂ) (hf₂.toLp f)).symm
     simp only [Complex.reCLM_apply, hterm, hself] at hre
-    have hsum_f : HasSum (fun l : Λ ↦ ‖𝓕 (Ω.indicator f) l.1‖ ^ 2) (m * ‖hf₂.toLp f‖ ^ 2) := by
+    have hsum_f : HasSum (fun l : Λ ↦ ‖𝓕 (Ω.indicator f) l.val‖ ^ 2) (m * ‖hf₂.toLp f‖ ^ 2) := by
       simpa [← mul_assoc, mul_inv_cancel₀ hm_pos.ne', one_mul] using hre.mul_left m
     have hmem_comb : MemLp (𝓕 (Ω.indicator f)) 2 (diracComb Λ) :=
       (memLp_two_diracComb_iff hΛ_cnt).mpr hsum_f.summable
@@ -1156,9 +1137,9 @@ theorem HasSetSpectrum.hasSpectralPairMeasure_diracComb {Ω Λ : Set E} (h : Has
     rw [← Submodule.topologicalClosure_coe, htop]; trivial
   rw [Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
   intro g hg; classical
-  have hg_zero : ∀ l₀ : Λ, (g : E → ℂ) l₀.1 = 0 := fun l₀ ↦ by
+  have hg_zero : ∀ l₀ : Λ, (g : E → ℂ) l₀.val = 0 := fun l₀ ↦ by
     have h0 : ⟪Fmap (b l₀), g⟫_ℂ = 0 := (Submodule.mem_orthogonal _ _).mp hg _ ⟨b l₀, rfl⟩
-    have hval : ∀ l : Λ, 𝓕 (Ω.indicator (b l₀)) l.1 =
+    have hval : ∀ l : Λ, 𝓕 (Ω.indicator (b l₀)) l.val =
         if l = l₀ then (m.sqrt : ℂ) else 0 := fun l ↦ by
       have hlin := hinner_eq (b l₀) (Lp.memLp (b l₀)) l
       have htoLp : (Lp.memLp (b l₀)).toLp (b l₀) = b l₀ := by simp
@@ -1180,10 +1161,10 @@ theorem HasSetSpectrum.hasSpectralPairMeasure_diracComb {Ω Λ : Set E} (h : Has
     rw [integral_congr_ae hae, integral_smul_measure,
       integral_diracComb hΛ_cnt (fun t ↦ star (𝓕 (Ω.indicator (b l₀)) t) * (g : E → ℂ) t),
       Complex.real_smul, ENNReal.toReal_inv, ← Measure.real_def] at h0
-    have htsum : (∑' l : Λ, star (𝓕 (Ω.indicator (b l₀)) l.1) * (g : E → ℂ) l.1) =
-        (m.sqrt : ℂ) * (g : E → ℂ) l₀.1 := by
-      have hcongr : (fun l : Λ ↦ star (𝓕 (Ω.indicator (b l₀)) l.1) * (g : E → ℂ) l.1) =
-          fun l : Λ ↦ if l = l₀ then (m.sqrt : ℂ) * (g : E → ℂ) l₀.1 else 0 := funext fun l ↦ by
+    have htsum : (∑' l : Λ, star (𝓕 (Ω.indicator (b l₀)) l.val) * (g : E → ℂ) l.val) =
+        (m.sqrt : ℂ) * (g : E → ℂ) l₀.val := by
+      have hcongr : (fun l : Λ ↦ star (𝓕 (Ω.indicator (b l₀)) l.val) * (g : E → ℂ) l.val) =
+          fun l : Λ ↦ if l = l₀ then (m.sqrt : ℂ) * (g : E → ℂ) l₀.val else 0 := funext fun l ↦ by
         rw [hval l]; by_cases hll : l = l₀
         · subst hll; simp [Complex.conj_ofReal]
         · simp [hll]
@@ -1270,7 +1251,7 @@ private lemma eq_smul_diracComb_of_hasSpectralPairMeasure {Ω : Set E} {μ : Mea
       _ = m⁻¹ := one_mul _
   let Λ : Set E := {l : E | 0 < μ {l}}
   have hatom : ∀ l ∈ Λ, μ {l} = (volume Ω)⁻¹ := fun l hl ↦ by
-    obtain ⟨V, hV, hVlt⟩ := hloc.1 l
+    obtain ⟨V, hV, hVlt⟩ := hloc.finiteAtNhds l
     have hl_lt : μ {l} < ⊤ :=
       (measure_mono (Set.singleton_subset_iff.mpr (mem_of_mem_nhds hV))).trans_lt hVlt
     have hreal_eq : μ.real {l} = m⁻¹ :=
@@ -1352,19 +1333,20 @@ private lemma eq_smul_diracComb_of_hasSpectralPairMeasure {Ω : Set E} {μ : Mea
     measure_mono_null (Set.sdiff_subset_sdiff_left (Set.subset_univ A)) hdiff_null
   rw [← measure_inter_add_sdiff A hΛ_meas, hA_diff, add_zero, smul_apply, diracComb_eq_sum_dirac,
     Measure.sum_apply _ hAm, smul_eq_mul, ← ENNReal.tsum_mul_left]
-  have hiU : A ∩ Λ = ⋃ l : Λ, (A ∩ {l.1}) := by
+  have hiU : A ∩ Λ = ⋃ l : Λ, (A ∩ {l.val}) := by
     ext x; simp only [Set.mem_inter_iff, Set.mem_iUnion, Set.mem_singleton_iff, Subtype.exists]
     exact ⟨fun ⟨hxA, hxΛ⟩ ↦ ⟨x, hxΛ, hxA, rfl⟩, fun ⟨_, hxΛ, hxA, hxl⟩ ↦ ⟨hxA, hxl ▸ hxΛ⟩⟩
-  have hdisj : Pairwise (Disjoint on fun l : Λ ↦ A ∩ {l.1}) := fun l₁ l₂ hne ↦
+  have hdisj : Pairwise (Disjoint on fun l : Λ ↦ A ∩ {l.val}) := fun l₁ l₂ hne ↦
     Set.disjoint_left.mpr fun _ ⟨_, hx₁⟩ ⟨_, hx₂⟩ ↦
       hne (Subtype.ext ((Set.mem_singleton_iff.mp hx₁).symm.trans (Set.mem_singleton_iff.mp hx₂)))
-  rw [hiU, measure_iUnion hdisj (fun l ↦ hAm.inter (measurableSet_singleton l.1))]
+  rw [hiU, measure_iUnion hdisj (fun l ↦ hAm.inter (measurableSet_singleton l.val))]
   refine tsum_congr fun l ↦ ?_
-  rw [Measure.dirac_apply' l.1 hAm]
-  by_cases hlA : l.1 ∈ A
-  · rw [Set.inter_eq_self_of_subset_right (Set.singleton_subset_iff.mpr hlA), hatom l.1 l.2,
+  rw [Measure.dirac_apply' l.val hAm]
+  by_cases hlA : l.val ∈ A
+  · rw [Set.inter_eq_self_of_subset_right
+      (Set.singleton_subset_iff.mpr hlA), hatom l.val l.property,
       Set.indicator_of_mem hlA, Pi.one_apply, mul_one]
-  · have hemp : A ∩ {l.1} = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun x ⟨hxA, hxl⟩ ↦
+  · have hemp : A ∩ {l.val} = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun x ⟨hxA, hxl⟩ ↦
       hlA (Set.mem_singleton_iff.mp hxl ▸ hxA)
     rw [hemp, measure_empty, Set.indicator_of_notMem hlA, mul_zero]
 /-- **Finite-Measure Bridge (Pedersen).** If `Ω ⊆ E` has positive finite Lebesgue measure and

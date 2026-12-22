@@ -24,6 +24,11 @@ comonad comultiplication `wittDeltaComul`.
   `WittVector.deltaRing_isDistinguished_iff`
 - `WittVector.mapDeltaRingHom`, `WittVector.deltaLift`, `WittVector.deltaLiftEquiv`,
   `WittVector.ghostComponent_deltaLift`, `WittVector.wittDeltaComul`
+
+## References
+
+* Maximilian Hauck, *A stacky comparison of the Hodge and Nygaard filtrations*, arXiv:2505.03546
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,7 +252,6 @@ private theorem sub_coeff_eq_of_lt_eq {x y : 𝕎 R} {n : ℕ} (h : ∀ i < n, x
   have hev := congrArg φ hP
   rwa [← map_coeff, map_sub (map φ), hφX, hφY, map_sub, ← map_coeff, hφX, ← map_coeff, hφY] at hev
 
-omit hp in
 private theorem init_eq_iff_coeff_lt {x y : 𝕎 R} {n : ℕ} :
     init n x = init n y ↔ ∀ i < n, x.coeff i = y.coeff i := by
   refine ⟨fun h i hi ↦ ?_, fun h ↦ ext fun i ↦ ?_⟩

@@ -20,6 +20,11 @@ with cyclic component maps $T_{\boldsymbol{\beta}, i}$, topological exactness an
   `Dynamics.periodicBetaMeasure`, `Dynamics.betaCompMeasure`, `Dynamics.alternateBaseMeasure`,
   `Dynamics.pairAlternateBaseMap`, `Dynamics.pairAlternateBaseMeasure`,
   `Dynamics.pairAlternateBaseMeasure_eq_iff`.
+
+## References
+
+* Karma Dajani, Niels Langeveld, *Coincidence of invariant measure for the alternate base
+  transformations*, arXiv:2603.12877 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,15 +58,15 @@ advancing the fibre coordinate $(i + 1) \bmod p$ and applying `betaMap (β i)` t
 coordinate. -/
 noncomputable def alternateBaseMap {p : ℕ} [NeZero p] (β : Fin p → ℝ) (z : Fin p × ℝ) :
     Fin p × ℝ :=
-  (⟨(z.1.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩, betaMap (β z.1) z.2)
+  (⟨(z.1.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩, betaMap (β z.1) z.2)
 
 lemma alternateBaseMap_def {p : ℕ} [NeZero p] (β : Fin p → ℝ) (z : Fin p × ℝ) :
     alternateBaseMap β z =
-      (⟨(z.1.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩, betaMap (β z.1) z.2) := rfl
+      (⟨(z.1.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩, betaMap (β z.1) z.2) := rfl
 
 @[simp, grind =]
 lemma alternateBaseMap_fst_val {p : ℕ} [NeZero p] (β : Fin p → ℝ) (z : Fin p × ℝ) :
-    ((alternateBaseMap β z).1 : ℕ) = (z.1.1 + 1) % p := rfl
+    ((alternateBaseMap β z).1 : ℕ) = (z.1.val + 1) % p := rfl
 
 @[simp, grind =]
 lemma alternateBaseMap_snd {p : ℕ} [NeZero p] (β : Fin p → ℝ) (z : Fin p × ℝ) :
@@ -70,9 +75,9 @@ lemma alternateBaseMap_snd {p : ℕ} [NeZero p] (β : Fin p → ℝ) (z : Fin p 
 lemma measurable_alternateBaseMap {p : ℕ} [NeZero p] (β : Fin p → ℝ) :
     Measurable (alternateBaseMap β) := by
   have h1 : Measurable fun z : Fin p × ℝ ↦
-      (⟨(z.1.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ : Fin p) :=
+      (⟨(z.1.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ : Fin p) :=
     (measurable_of_finite (fun j : Fin p ↦
-      (⟨(j.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ : Fin p))).comp measurable_fst
+      (⟨(j.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ : Fin p))).comp measurable_fst
   have h2 : Measurable fun z : Fin p × ℝ ↦ betaMap (β z.1) z.2 := by
     have hsplit : (fun z : Fin p × ℝ ↦ betaMap (β z.1) z.2) =
         fun z ↦ Int.fract (β z.1 * z.2) := funext fun z ↦ betaMap_apply _ _
@@ -92,9 +97,9 @@ lemma periodicBetaComp_def {p : ℕ} [NeZero p] (β : Fin p → ℝ) (i : Fin p)
 private lemma iterate_alternateBaseMap_eq {p : ℕ} [NeZero p] (β : Fin p → ℝ) (k : ℕ)
     (i : Fin p) (x : ℝ) :
     ((alternateBaseMap β)^[k] (i, x)).1 =
-      ⟨(i.1 + k) % p, Nat.mod_lt _ (NeZero.pos p)⟩ := by
+      ⟨(i.val + k) % p, Nat.mod_lt _ (NeZero.pos p)⟩ := by
   induction k generalizing i x with
-  | zero => exact Fin.ext (by simp [Nat.mod_eq_of_lt i.2])
+  | zero => exact Fin.ext (by simp [Nat.mod_eq_of_lt i.isLt])
   | succ m ih =>
     rw [Function.iterate_succ_apply, alternateBaseMap_def, ih]
     exact Fin.ext (by simp [Nat.add_mod, add_comm, add_left_comm])
@@ -103,13 +108,13 @@ private lemma iterate_alternateBaseMap_snd_succ {p : ℕ} [NeZero p] (β : Fin p
     (i : Fin p) (x : ℝ) :
     ((alternateBaseMap β)^[k + 1] (i, x)).2 =
       ((alternateBaseMap β)^[k]
-        (⟨(i.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩, betaMap (β i) x)).2 := by
+        (⟨(i.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩, betaMap (β i) x)).2 := by
   rw [Function.iterate_succ_apply, alternateBaseMap_def]
 
 private lemma iterate_alternateBaseMap_snd_succ' {p : ℕ} [NeZero p] (β : Fin p → ℝ) (k : ℕ)
     (i : Fin p) (x : ℝ) :
     ((alternateBaseMap β)^[k + 1] (i, x)).2 =
-      betaMap (β ⟨(i.1 + k) % p, Nat.mod_lt _ (NeZero.pos p)⟩)
+      betaMap (β ⟨(i.val + k) % p, Nat.mod_lt _ (NeZero.pos p)⟩)
         ((alternateBaseMap β)^[k] (i, x)).2 := by
   rw [Function.iterate_succ_apply', alternateBaseMap_def]
   simp only
@@ -121,7 +126,7 @@ theorem iterate_period_alternateBaseMap {p : ℕ} [NeZero p] (β : Fin p → ℝ
     (alternateBaseMap β)^[p] (i, x) = (i, periodicBetaComp β i x) := by
   ext1
   · rw [iterate_alternateBaseMap_eq]
-    exact Fin.ext (by simp [Nat.mod_eq_of_lt i.2])
+    exact Fin.ext (by simp [Nat.mod_eq_of_lt i.isLt])
   · rfl
 
 @[simp]
@@ -144,12 +149,12 @@ $T_{\boldsymbol{\beta}, (i+1)\bmod p} \circ T_{\beta_i} = T_{\beta_i} \circ
 T_{\boldsymbol{\beta}, i}$. -/
 theorem periodicBetaComp_succ_comp_betaMap {p : ℕ} [NeZero p] (β : Fin p → ℝ) (i : Fin p)
     (x : ℝ) :
-    periodicBetaComp β ⟨(i.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ (betaMap (β i) x) =
+    periodicBetaComp β ⟨(i.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ (betaMap (β i) x) =
       betaMap (β i) (periodicBetaComp β i x) := by
   rw [periodicBetaComp_def, ← iterate_alternateBaseMap_snd_succ β p i x,
     iterate_alternateBaseMap_snd_succ' β p i x]
-  have hi : (⟨(i.1 + p) % p, Nat.mod_lt _ (NeZero.pos p)⟩ : Fin p) = i :=
-    Fin.ext (by simp [Nat.mod_eq_of_lt i.2])
+  have hi : (⟨(i.val + p) % p, Nat.mod_lt _ (NeZero.pos p)⟩ : Fin p) = i :=
+    Fin.ext (by simp [Nat.mod_eq_of_lt i.isLt])
   rw [hi, ← periodicBetaComp_def]
 
 lemma measurable_periodicBetaComp {p : ℕ} [NeZero p] (β : Fin p → ℝ) (i : Fin p) :
@@ -176,26 +181,26 @@ private lemma isPiecewiseSlopeWith_iterate_alternateBaseMap {p : ℕ} [NeZero p]
     (hβ : ∀ j, 1 < β j) (k : ℕ) (hk : 1 ≤ k) (i : Fin p) :
     ∃ (M : ℕ) (b : Fin (M + 1) → ℝ),
       IsPiecewiseSlopeWith (fun x ↦ ((alternateBaseMap β)^[k] (i, x)).2)
-        (∏ r : Fin k, β ⟨(i.1 + r.1) % p, Nat.mod_lt _ (NeZero.pos p)⟩) b := by
+        (∏ r : Fin k, β ⟨(i.val + r.val) % p, Nat.mod_lt _ (NeZero.pos p)⟩) b := by
   induction k with
   | zero => exact absurd hk (by decide)
   | succ m ih =>
     rcases Nat.eq_zero_or_pos m with rfl | hm_pos
     · refine ⟨Nat.ceil (β i), betaBreakpoint (β i), ?_⟩
       have h1 : (fun x ↦ ((alternateBaseMap β)^[1] (i, x)).2) = betaMap (β i) := rfl
-      have h2 : (∏ r : Fin 1, β ⟨(i.1 + r.1) % p, Nat.mod_lt _ (NeZero.pos p)⟩) = β i := by
-        simp [Nat.mod_eq_of_lt i.2]
+      have h2 : (∏ r : Fin 1, β ⟨(i.val + r.val) % p, Nat.mod_lt _ (NeZero.pos p)⟩) = β i := by
+        simp [Nat.mod_eq_of_lt i.isLt]
       rw [h1, h2]
       exact isPiecewiseSlopeWith_betaMap (hβ i)
     · obtain ⟨M₁, b₁, hs₁⟩ := ih hm_pos
-      let γm : ℝ := β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩
-      have hs₂ := isPiecewiseSlopeWith_betaMap (hβ ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩)
+      let γm : ℝ := β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+      have hs₂ := isPiecewiseSlopeWith_betaMap (hβ ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩)
       have hcomp : (fun x ↦ ((alternateBaseMap β)^[m + 1] (i, x)).2) =
           betaMap γm ∘ (fun x ↦ ((alternateBaseMap β)^[m] (i, x)).2) :=
         funext fun x ↦ iterate_alternateBaseMap_snd_succ' β m i x
       obtain ⟨M, b, hs⟩ := hs₂.comp hs₁
-      have hprod : γm * ∏ r : Fin m, β ⟨(i.1 + r.1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ =
-          ∏ r : Fin (m + 1), β ⟨(i.1 + r.1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ := by
+      have hprod : γm * ∏ r : Fin m, β ⟨(i.val + r.val) % p, Nat.mod_lt _ (NeZero.pos p)⟩ =
+          ∏ r : Fin (m + 1), β ⟨(i.val + r.val) % p, Nat.mod_lt _ (NeZero.pos p)⟩ := by
         rw [Fin.prod_univ_castSucc, mul_comm]; rfl
       refine ⟨M, b, ?_⟩
       rw [hcomp, ← hprod]
@@ -209,29 +214,29 @@ theorem isPiecewiseSlopeWith_periodicBetaComp {p : ℕ} [NeZero p] {β : Fin p �
       IsPiecewiseSlopeWith (periodicBetaComp β i) (∏ j : Fin p, β j) b := by
   obtain ⟨M, b, hs⟩ := isPiecewiseSlopeWith_iterate_alternateBaseMap hβ p
     (Nat.succ_le_of_lt (NeZero.pos p)) i
-  have hprod : (∏ r : Fin p, β ⟨(i.1 + r.1) % p, Nat.mod_lt _ (NeZero.pos p)⟩) =
+  have hprod : (∏ r : Fin p, β ⟨(i.val + r.val) % p, Nat.mod_lt _ (NeZero.pos p)⟩) =
       ∏ j : Fin p, β j := by
     let e : Fin p ≃ Fin p :=
-      { toFun := fun r ↦ ⟨(i.1 + r.1) % p, Nat.mod_lt _ (NeZero.pos p)⟩
-        invFun := fun j ↦ ⟨(p - i.1 % p + j.1) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+      { toFun := fun r ↦ ⟨(i.val + r.val) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+        invFun := fun j ↦ ⟨(p - i.val % p + j.val) % p, Nat.mod_lt _ (NeZero.pos p)⟩
         left_inv := fun r ↦ Fin.ext (by
           dsimp only
           have hp := NeZero.pos p
           rw [Nat.add_mod, Nat.mod_mod_of_dvd _ (dvd_refl p), ← Nat.add_mod,
-            show p - i.1 % p + (i.1 + r.1) = (p - i.1 % p + i.1) + r.1 by omega,
-            show p - i.1 % p + i.1 = p * (1 + i.1 / p) by
-              have hdiv := Nat.div_add_mod i.1 p; have hml := Nat.mod_le i.1 p
+            show p - i.val % p + (i.val + r.val) = (p - i.val % p + i.val) + r.val by omega,
+            show p - i.val % p + i.val = p * (1 + i.val / p) by
+              have hdiv := Nat.div_add_mod i.val p; have hml := Nat.mod_le i.val p
               rw [mul_add, mul_one]; omega,
-            Nat.mul_add_mod, Nat.mod_eq_of_lt r.2])
+            Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt])
         right_inv := fun j ↦ Fin.ext (by
           dsimp only
           have hp := NeZero.pos p
           rw [Nat.add_mod, Nat.mod_mod_of_dvd _ (dvd_refl p), ← Nat.add_mod,
-            show i.1 + (p - i.1 % p + j.1) = (p - i.1 % p + i.1) + j.1 by omega,
-            show p - i.1 % p + i.1 = p * (1 + i.1 / p) by
-              have hdiv := Nat.div_add_mod i.1 p; have hml := Nat.mod_le i.1 p
+            show i.val + (p - i.val % p + j.val) = (p - i.val % p + i.val) + j.val by omega,
+            show p - i.val % p + i.val = p * (1 + i.val / p) by
+              have hdiv := Nat.div_add_mod i.val p; have hml := Nat.mod_le i.val p
               rw [mul_add, mul_one]; omega,
-            Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]) }
+            Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]) }
     exact Fintype.prod_equiv e _ _ fun _ ↦ rfl
   exact ⟨M, b, hprod ▸ hs⟩
 
@@ -253,8 +258,9 @@ private lemma image_Ico_zero_iter_eventually_Ico_one {p : ℕ} [NeZero p] {β : 
     (hβ : ∀ j, 1 < β j) (i : Fin p) {c₀ : ℝ} (hc₀ : c₀ ∈ Ioc (0 : ℝ) 1) :
     ∃ N : ℕ, (periodicBetaComp β i)^[N] '' Ico (0 : ℝ) c₀ = Ico (0 : ℝ) 1 := by
   classical
-  let S : ℕ → ℝ → ℝ := fun m ↦ betaMap (β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩)
-  let seq : ℕ → ℝ := Nat.rec c₀ fun m c ↦ min 1 (β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩ * c)
+  let S : ℕ → ℝ → ℝ := fun m ↦ betaMap (β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩)
+  let seq : ℕ → ℝ :=
+      Nat.rec c₀ fun m c ↦ min 1 (β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩ * c)
   have hseq_mem : ∀ m, seq m ∈ Ioc (0 : ℝ) 1 := fun m ↦ by
     induction m with
     | zero => exact hc₀
@@ -277,16 +283,16 @@ private lemma image_Ico_zero_iter_eventually_Ico_one {p : ℕ} [NeZero p] {β : 
   have hex_m : ∃ m : ℕ, seq m = 1 := by
     by_contra! hall
     have hmul : ∀ m : ℕ, seq m =
-        (∏ r ∈ Finset.range m, β ⟨(i.1 + r) % p, Nat.mod_lt _ (NeZero.pos p)⟩) * c₀ := by
+        (∏ r ∈ Finset.range m, β ⟨(i.val + r) % p, Nat.mod_lt _ (NeZero.pos p)⟩) * c₀ := by
       intro m
       induction m with
       | zero => simp [seq]
       | succ m ih =>
         have hlt1 : seq (m + 1) < 1 := lt_of_le_of_ne (hseq_mem (m + 1)).2 (hall (m + 1))
         have hrec : seq (m + 1) =
-            min 1 (β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩ * seq m) := rfl
-        have hlt2 : β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩ * seq m < 1 := by
-          rcases min_cases (1 : ℝ) (β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩ * seq m)
+            min 1 (β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩ * seq m) := rfl
+        have hlt2 : β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩ * seq m < 1 := by
+          rcases min_cases (1 : ℝ) (β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩ * seq m)
               with ⟨hmin, _⟩ | ⟨hmin, _⟩
           · rw [hrec, hmin] at hlt1; exact absurd hlt1 (lt_irrefl 1)
           · rw [hrec, hmin] at hlt1; exact hlt1
@@ -317,7 +323,7 @@ private lemma image_Ico_zero_iter_eventually_Ico_one {p : ℕ} [NeZero p] {β : 
       dsimp only
       have hfst : ((alternateBaseMap β)^[N * p] (i, x)).1 = i := by
         rw [iterate_alternateBaseMap_eq]
-        ext; simp [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.2]
+        ext; simp [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.isLt]
       calc periodicBetaComp β i ((alternateBaseMap β)^[N * p] (i, x)).2
           = ((alternateBaseMap β)^[p] (i, ((alternateBaseMap β)^[N * p] (i, x)).2)).2 := rfl
         _ = ((alternateBaseMap β)^[p] ((alternateBaseMap β)^[N * p] (i, x))).2 := by
@@ -358,25 +364,25 @@ theorem isTopologicallyExactOn_periodicBetaComp {p : ℕ} [NeZero p] {β : Fin p
       rw [Metric.mem_ball, Real.dist_eq, abs_of_pos (sub_pos.mpr hy.1)]
       exact (by linarith [hy.2] : y - x₀ < δ).trans_le (min_le_left _ _)),
       ⟨hx₀I.1.trans hy.1.le, hy.2.trans_le (by linarith [min_le_right ε (1 - x₀)])⟩⟩
-  let S : ℕ → ℝ → ℝ := fun m ↦ betaMap (β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩)
+  let S : ℕ → ℝ → ℝ := fun m ↦ betaMap (β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩)
   let F : ℕ → ℝ → ℝ := fun m x ↦ ((alternateBaseMap β)^[m] (i, x)).2
   have hF_succ : ∀ m x, F (m + 1) x = S m (F m x) := fun m x ↦
     iterate_alternateBaseMap_snd_succ' β m i x
   let singleBranch : ℕ → Prop := fun m ↦
-    ∃ k < Nat.ceil (β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩),
-      F m '' Ioo x₀ (x₀ + δ) ⊆ betaBranch (β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩) k
+    ∃ k < Nat.ceil (β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩),
+      F m '' Ioo x₀ (x₀ + δ) ⊆ betaBranch (β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩) k
   have hnot_all : ¬ ∀ m, singleBranch m := by
     intro hall
     have himg_len : ∀ m : ℕ, ∃ a d : ℝ,
         F m '' Ioo x₀ (x₀ + δ) = Ioo a d ∧
-          d - a = (∏ r ∈ Finset.range m, β ⟨(i.1 + r) % p, Nat.mod_lt _ (NeZero.pos p)⟩) * δ := by
+          d - a = (∏ r ∈ Finset.range m, β ⟨(i.val + r) % p, Nat.mod_lt _ (NeZero.pos p)⟩) * δ := by
       intro m
       induction m with
       | zero => exact ⟨x₀, x₀ + δ, by simp [F], by ring⟩
       | succ m ih =>
         obtain ⟨a, d, hF_eq, hlen⟩ := ih
         obtain ⟨k, _, hsub⟩ := hall m
-        let γm : ℝ := β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+        let γm : ℝ := β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩
         have hγm : 0 < γm := zero_lt_one.trans (hβ _)
         have himg_m : S m '' Ioo a d = Ioo (γm * a - k) (γm * d - k) := by
           ext z; refine ⟨fun ⟨y, hy, hyz⟩ ↦ ?_, fun hz ↦ ?_⟩
@@ -400,9 +406,9 @@ theorem isTopologicallyExactOn_periodicBetaComp {p : ℕ} [NeZero p] {β : Fin p
           dsimp only [γm]
           calc γm * d - (k : ℝ) - (γm * a - k) = γm * (d - a) := by ring
             _ = γm * ((∏ r ∈ Finset.range m,
-                  β ⟨(i.1 + r) % p, Nat.mod_lt _ (NeZero.pos p)⟩) * δ) := by rw [hlen]
-            _ = (∏ x ∈ Finset.range m, β ⟨(i.1 + x) % p, Nat.mod_lt _ (NeZero.pos p)⟩) *
-                  (β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩ * δ) := by ring
+                  β ⟨(i.val + r) % p, Nat.mod_lt _ (NeZero.pos p)⟩) * δ) := by rw [hlen]
+            _ = (∏ x ∈ Finset.range m, β ⟨(i.val + x) % p, Nat.mod_lt _ (NeZero.pos p)⟩) *
+                  (β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩ * δ) := by ring
     let B : ℝ := Finset.univ.inf' Finset.univ_nonempty β
     obtain ⟨j₀, _, hj₀⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty β
     have hB1 : 1 < B := by dsimp only [B]; rw [hj₀]; exact hβ j₀
@@ -440,7 +446,7 @@ theorem isTopologicallyExactOn_periodicBetaComp {p : ℕ} [NeZero p] {β : Fin p
       rw [hlen]
       refine mul_le_mul_of_nonneg_right ?_ hδ.le
       have hpow_le : ∀ n : ℕ, B ^ n ≤ ∏ r ∈ Finset.range n,
-          β ⟨(i.1 + r) % p, Nat.mod_lt _ (NeZero.pos p)⟩ := fun n ↦ by
+          β ⟨(i.val + r) % p, Nat.mod_lt _ (NeZero.pos p)⟩ := fun n ↦ by
         induction n with
         | zero => simp
         | succ n ihn =>
@@ -467,7 +473,7 @@ theorem isTopologicallyExactOn_periodicBetaComp {p : ℕ} [NeZero p] {β : Fin p
       | succ m ih =>
         obtain ⟨a, d, had, hF_eq⟩ := ih (Nat.le_of_succ_le hm)
         obtain ⟨k, _, hsub⟩ := hprev m hm
-        let γm : ℝ := β ⟨(i.1 + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+        let γm : ℝ := β ⟨(i.val + m) % p, Nat.mod_lt _ (NeZero.pos p)⟩
         have hγm : 0 < γm := zero_lt_one.trans (hβ _)
         have himg_m : S m '' Ioo a d = Ioo (γm * a - k) (γm * d - k) := by
           ext z; refine ⟨fun ⟨y, hy, hyz⟩ ↦ ?_, fun hz ↦ ?_⟩
@@ -489,7 +495,7 @@ theorem isTopologicallyExactOn_periodicBetaComp {p : ℕ} [NeZero p] {β : Fin p
         rw [hcomp, image_comp, hF_eq, himg_m]
     exact hrec m₀ le_rfl
   obtain ⟨a, d, had, hFm₀_eq⟩ := himg_open
-  let δ₀ : ℝ := β ⟨(i.1 + m₀) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+  let δ₀ : ℝ := β ⟨(i.val + m₀) % p, Nat.mod_lt _ (NeZero.pos p)⟩
   have hδ₀ : 1 < δ₀ := hβ _
   have hδ₀_pos : 0 < δ₀ := zero_lt_one.trans hδ₀
   have hIoo_sub_Ico : Ioo a d ⊆ Ico (0 : ℝ) 1 := by
@@ -586,7 +592,7 @@ theorem isTopologicallyExactOn_periodicBetaComp {p : ℕ} [NeZero p] {β : Fin p
     have hcomp : F (m₀ + 1) = S m₀ ∘ F m₀ := funext (hF_succ m₀)
     rw [hcomp, image_comp, hFm₀_eq]
     exact hS_img.trans (image_mono hJ_sub)
-  let i' : Fin p := ⟨(i.1 + (m₀ + 1)) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+  let i' : Fin p := ⟨(i.val + (m₀ + 1)) % p, Nat.mod_lt _ (NeZero.pos p)⟩
   obtain ⟨N₁, hN₁⟩ := image_Ico_zero_iter_eventually_Ico_one hβ i' ⟨hc₀_pos, hc₀_le⟩
   obtain ⟨q, hq⟩ : ∃ q : ℕ, m₀ + 1 ≤ q * p := ⟨m₀ + 1, Nat.le_mul_of_pos_right _ (NeZero.pos p)⟩
   let r : ℕ := q + N₁
@@ -644,7 +650,7 @@ theorem isTopologicallyExactOn_periodicBetaComp {p : ℕ} [NeZero p] {β : Fin p
       dsimp only [F]
       have hfst : ((alternateBaseMap β)^[r * p] (i, y)).1 = i := by
         rw [iterate_alternateBaseMap_eq]
-        ext; simp [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.2]
+        ext; simp [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.isLt]
       calc periodicBetaComp β i ((alternateBaseMap β)^[r * p] (i, y)).2
           = ((alternateBaseMap β)^[p] (i, ((alternateBaseMap β)^[r * p] (i, y)).2)).2 := rfl
         _ = ((alternateBaseMap β)^[p] ((alternateBaseMap β)^[r * p] (i, y))).2 := by
@@ -839,8 +845,8 @@ periodicBetaMeasure β ((i + 1) mod p)`. -/
 theorem map_betaMap_periodicBetaMeasure {p : ℕ} [NeZero p] {β : Fin p → ℝ}
     (hβ : ∀ j, 1 < β j) (i : Fin p) :
     (periodicBetaMeasure β i).map (betaMap (β i)) =
-      periodicBetaMeasure β ⟨(i.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ := by
-  let i' : Fin p := ⟨(i.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+      periodicBetaMeasure β ⟨(i.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ := by
+  let i' : Fin p := ⟨(i.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩
   let ν : Measure ℝ := (periodicBetaMeasure β i).map (betaMap (β i))
   have _ := isProbabilityMeasure_periodicBetaMeasure hβ i
   have hν_prob : IsProbabilityMeasure ν :=
@@ -909,8 +915,8 @@ theorem measurePreserving_alternateBaseMap {p : ℕ} [NeZero p] {β : Fin p → 
   · congr 1
     have hterm : ∀ i : Fin p,
         ((Measure.dirac i).prod (periodicBetaMeasure β i)).map (alternateBaseMap β) =
-          (Measure.dirac ⟨(i.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩).prod
-            (periodicBetaMeasure β ⟨(i.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩) := by
+          (Measure.dirac ⟨(i.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩).prod
+            (periodicBetaMeasure β ⟨(i.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩) := by
       intro i
       ext s hs
       rw [Measure.map_apply hmeas hs, Measure.prod_apply (hs.preimage hmeas),
@@ -920,28 +926,28 @@ theorem measurePreserving_alternateBaseMap {p : ℕ} [NeZero p] {β : Fin p → 
       rfl
     simp_rw [hterm]
     let e : Fin p ≃ Fin p :=
-      { toFun := fun i ↦ ⟨(i.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩
-        invFun := fun j ↦ ⟨(j.1 + p - 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+      { toFun := fun i ↦ ⟨(i.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+        invFun := fun j ↦ ⟨(j.val + p - 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩
         left_inv := fun i ↦ Fin.ext (by
           dsimp only
           have hp := NeZero.pos p
-          rcases eq_or_lt_of_le (Nat.succ_le_of_lt i.2) with h | h
-          · have hi1 : (i.1 + 1) % p = 0 := by rw [← Nat.succ_eq_add_one, h, Nat.mod_self]
+          rcases eq_or_lt_of_le (Nat.succ_le_of_lt i.isLt) with h | h
+          · have hi1 : (i.val + 1) % p = 0 := by rw [← Nat.succ_eq_add_one, h, Nat.mod_self]
             rw [hi1, zero_add, show (p - 1) % p = p - 1 from Nat.mod_eq_of_lt (by omega)]
             omega
-          · have hi1 : (i.1 + 1) % p = i.1 + 1 := Nat.mod_eq_of_lt h
-            rw [hi1, show i.1 + 1 + p - 1 = i.1 + p by omega, Nat.add_mod_right,
-              Nat.mod_eq_of_lt i.2])
+          · have hi1 : (i.val + 1) % p = i.val + 1 := Nat.mod_eq_of_lt h
+            rw [hi1, show i.val + 1 + p - 1 = i.val + p by omega, Nat.add_mod_right,
+              Nat.mod_eq_of_lt i.isLt])
         right_inv := fun j ↦ Fin.ext (by
           dsimp only
           have hp := NeZero.pos p
-          rcases Nat.eq_zero_or_pos j.1 with hj0 | hj_pos
+          rcases Nat.eq_zero_or_pos j.val with hj0 | hj_pos
           · rw [hj0, zero_add, show (p - 1) % p = p - 1 from Nat.mod_eq_of_lt (by omega),
               show p - 1 + 1 = p by omega, Nat.mod_self]
-          · have hj1 : (j.1 + p - 1) % p = j.1 - 1 := by
-              rw [show j.1 + p - 1 = (j.1 - 1) + p by omega, Nat.add_mod_right]
+          · have hj1 : (j.val + p - 1) % p = j.val - 1 := by
+              rw [show j.val + p - 1 = (j.val - 1) + p by omega, Nat.add_mod_right]
               exact Nat.mod_eq_of_lt (by omega)
-            rw [hj1, show j.1 - 1 + 1 = j.1 by omega, Nat.mod_eq_of_lt j.2]) }
+            rw [hj1, show j.val - 1 + 1 = j.val by omega, Nat.mod_eq_of_lt j.isLt]) }
     exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
   · exact hmeas.aemeasurable
 
@@ -988,55 +994,55 @@ theorem eq_alternateBaseMeasure_iff {p : ℕ} [NeZero p] {β : Fin p → ℝ} (h
   · have hp0 : (p : ℝ≥0∞) ≠ 0 := by exact_mod_cast NeZero.ne p
     have hp_top : (p : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top p
     have hrot : ∀ i : Fin p,
-        ν ({⟨(i.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩} ×ˢ univ) = ν ({i} ×ˢ univ) := by
+        ν ({⟨(i.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩} ×ˢ univ) = ν ({i} ×ˢ univ) := by
       intro i
       have hpre : alternateBaseMap β ⁻¹'
-          ({⟨(i.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩} ×ˢ univ) = ({i} ×ˢ univ) := by
+          ({⟨(i.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩} ×ˢ univ) = ({i} ×ˢ univ) := by
         ext ⟨j, x⟩
         simp only [mem_preimage, mem_prod, mem_singleton_iff, mem_univ, and_true,
           alternateBaseMap_def, Fin.ext_iff]
         have hp := NeZero.pos p
         constructor <;> intro h
-        · have h1 : ∀ a : Fin p, (a.1 + 1) % p + p - 1 = a.1 + p ∨
-              ((a.1 + 1) % p = 0 ∧ a.1 = p - 1) := fun a ↦ by
-            rcases eq_or_lt_of_le (Nat.succ_le_of_lt a.2) with ha | ha
+        · have h1 : ∀ a : Fin p, (a.val + 1) % p + p - 1 = a.val + p ∨
+              ((a.val + 1) % p = 0 ∧ a.val = p - 1) := fun a ↦ by
+            rcases eq_or_lt_of_le (Nat.succ_le_of_lt a.isLt) with ha | ha
             · right; exact ⟨by rw [← Nat.succ_eq_add_one, ha, Nat.mod_self], by omega⟩
             · left; rw [Nat.mod_eq_of_lt ha]; omega
           rcases h1 j with hj | ⟨_, hj⟩ <;> rcases h1 i with hi | ⟨_, hi⟩ <;> omega
         · rw [h]
       have hmap_ev := congr_arg (fun μ : Measure (Fin p × ℝ) ↦
-        μ ({⟨(i.1 + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩} ×ˢ univ)) hν_mp.map_eq
+        μ ({⟨(i.val + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩} ×ˢ univ)) hν_mp.map_eq
       rw [Measure.map_apply hν_mp.measurable
         ((measurableSet_singleton _).prod MeasurableSet.univ), hpre] at hmap_ev
       exact hmap_ev.symm
     have hrot_add : ∀ k : ℕ, ∀ i : Fin p,
-        ν ({⟨(i.1 + k) % p, Nat.mod_lt _ (NeZero.pos p)⟩} ×ˢ univ) = ν ({i} ×ˢ univ) := by
+        ν ({⟨(i.val + k) % p, Nat.mod_lt _ (NeZero.pos p)⟩} ×ˢ univ) = ν ({i} ×ˢ univ) := by
       intro k
       induction k with
-      | zero => intro i; simp [Nat.mod_eq_of_lt i.2]
+      | zero => intro i; simp [Nat.mod_eq_of_lt i.isLt]
       | succ k ih =>
         intro i
-        have hstep := hrot ⟨(i.1 + k) % p, Nat.mod_lt _ (NeZero.pos p)⟩
-        have hidx : (⟨((i.1 + k) % p + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ : Fin p) =
-            ⟨(i.1 + (k + 1)) % p, Nat.mod_lt _ (NeZero.pos p)⟩ := by
+        have hstep := hrot ⟨(i.val + k) % p, Nat.mod_lt _ (NeZero.pos p)⟩
+        have hidx : (⟨((i.val + k) % p + 1) % p, Nat.mod_lt _ (NeZero.pos p)⟩ : Fin p) =
+            ⟨(i.val + (k + 1)) % p, Nat.mod_lt _ (NeZero.pos p)⟩ := by
           ext; dsimp only; rw [Nat.add_mod, Nat.mod_mod_of_dvd _ (dvd_refl p), ← Nat.add_mod,
             add_assoc]
         rw [hidx] at hstep
         exact hstep.trans (ih i)
     have hfibre_eq : ∀ i j : Fin p, ν ({i} ×ˢ univ) = ν ({j} ×ˢ univ) := by
       intro i j
-      have : ∃ k : ℕ, (i.1 + k) % p = j.1 := by
-        refine ⟨(p - i.1 % p + j.1) % p, ?_⟩
+      have : ∃ k : ℕ, (i.val + k) % p = j.val := by
+        refine ⟨(p - i.val % p + j.val) % p, ?_⟩
         have hp := NeZero.pos p
-        have hml := Nat.mod_le i.1 p
+        have hml := Nat.mod_le i.val p
         rw [Nat.add_mod, Nat.mod_mod_of_dvd _ (dvd_refl p), ← Nat.add_mod,
-          show i.1 + (p - i.1 % p + j.1) = (p - i.1 % p + i.1) + j.1 by omega,
-          show p - i.1 % p + i.1 = p * (1 + i.1 / p) by
-            have hdiv := Nat.div_add_mod i.1 p; rw [mul_add, mul_one]; omega,
-          Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
+          show i.val + (p - i.val % p + j.val) = (p - i.val % p + i.val) + j.val by omega,
+          show p - i.val % p + i.val = p * (1 + i.val / p) by
+            have hdiv := Nat.div_add_mod i.val p; rw [mul_add, mul_one]; omega,
+          Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
       obtain ⟨k, hk⟩ := this
       have hrot_k := hrot_add k i
-      rw [show (⟨(i.1 + k) % p, Nat.mod_lt _ (NeZero.pos p)⟩ : Fin p) = j from Fin.ext hk]
+      rw [show (⟨(i.val + k) % p, Nat.mod_lt _ (NeZero.pos p)⟩ : Fin p) = j from Fin.ext hk]
         at hrot_k
       exact hrot_k.symm
     have hfibre_mass : ∀ i : Fin p, ν ({i} ×ˢ univ) = (p : ℝ≥0∞)⁻¹ := by
@@ -1086,12 +1092,12 @@ theorem eq_alternateBaseMeasure_iff {p : ℕ} [NeZero p] {β : Fin p → ℝ} (h
           constructor
           · rintro ⟨hj, hx⟩
             have hj1 : ((alternateBaseMap β)^[p] (j, x)).1 =
-                ⟨(j.1 + p) % p, Nat.mod_lt _ (NeZero.pos p)⟩ :=
+                ⟨(j.val + p) % p, Nat.mod_lt _ (NeZero.pos p)⟩ :=
               iterate_alternateBaseMap_eq β p j x
             rw [hj] at hj1
             have hji : j = i := Fin.ext (by
               have := congrArg Fin.val hj1
-              simpa [Nat.mod_eq_of_lt j.2] using this.symm)
+              simpa [Nat.mod_eq_of_lt j.isLt] using this.symm)
             subst hji
             exact ⟨rfl, hx⟩
           · rintro ⟨rfl, hx⟩

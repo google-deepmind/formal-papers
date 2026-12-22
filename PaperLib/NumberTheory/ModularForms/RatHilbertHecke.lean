@@ -157,21 +157,21 @@ private lemma rat_spanSingleton_pos_unique {q₁ q₂ : ℚ} (hq₁ : 0 < q₁) 
 fractional ideal $\mathfrak{a}$ of $\mathcal{O}_{\mathbb{Q}}$. -/
 noncomputable def ratFractionalIdealPosGen
     (𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}) : ℚ :=
-  (rat_fractionalIdeal_exists_pos_generator 𝔞.1 𝔞.2).choose
+  (rat_fractionalIdeal_exists_pos_generator 𝔞.val 𝔞.property).choose
 
 /-- Positivity of `PaperLib.HilbertModular.ratFractionalIdealPosGen`. -/
 theorem ratFractionalIdealPosGen_pos (𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}) :
     0 < ratFractionalIdealPosGen 𝔞 :=
-  (rat_fractionalIdeal_exists_pos_generator 𝔞.1 𝔞.2).choose_spec.1
+  (rat_fractionalIdeal_exists_pos_generator 𝔞.val 𝔞.property).choose_spec.1
 
 /-- Generating identity for `PaperLib.HilbertModular.ratFractionalIdealPosGen`. -/
 theorem ratFractionalIdealPosGen_span (𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}) :
-    FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (ratFractionalIdealPosGen 𝔞) = 𝔞.1 :=
-  (rat_fractionalIdeal_exists_pos_generator 𝔞.1 𝔞.2).choose_spec.2
+    FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (ratFractionalIdealPosGen 𝔞) = 𝔞.val :=
+  (rat_fractionalIdeal_exists_pos_generator 𝔞.val 𝔞.property).choose_spec.2
 
 /-- Uniqueness characterization of `PaperLib.HilbertModular.ratFractionalIdealPosGen`. -/
 theorem ratFractionalIdealPosGen_eq_of_span {𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}}
-    {q : ℚ} (hq : 0 < q) (hspan : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q = 𝔞.1) :
+    {q : ℚ} (hq : 0 < q) (hspan : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q = 𝔞.val) :
     ratFractionalIdealPosGen 𝔞 = q :=
   rat_spanSingleton_pos_unique (ratFractionalIdealPosGen_pos 𝔞) hq
     ((ratFractionalIdealPosGen_span 𝔞).trans hspan.symm)
@@ -184,33 +184,33 @@ theorem ratFractionalIdealPosGen_one :
 /-- Every matrix $h \in \mathrm{GL}_2^+(\mathbb{Q})$ factors as
 $h = \gamma \begin{pmatrix} \alpha & \beta \\ 0 & \delta \end{pmatrix}$ with
 $\gamma \in \mathrm{SL}_2(\mathbb{Z})$ and $\alpha, \delta > 0$. -/
-theorem gl2_rat_factor_sl2z (h : GL (Fin 2) ℚ) (hh : 0 < Matrix.det h.1) :
+theorem gl2_rat_factor_sl2z (h : GL (Fin 2) ℚ) (hh : 0 < Matrix.det h.val) :
     ∃ (γ : SL(2, ℤ)) (α β δ : ℚ), 0 < α ∧ 0 < δ ∧
-      h.1 = (Matrix.SpecialLinearGroup.mapGL ℚ γ).1 *
+      h.val = (Matrix.SpecialLinearGroup.mapGL ℚ γ).val *
         Matrix.of fun i j : Fin 2 ↦
           match i, j with | 0, 0 => α | 0, 1 => β | 1, 0 => 0 | 1, 1 => δ := by
-  have hac_ne : h.1 0 0 ≠ 0 ∨ h.1 1 0 ≠ 0 := by
+  have hac_ne : h.val 0 0 ≠ 0 ∨ h.val 1 0 ≠ 0 := by
     by_contra h0
     push Not at h0
-    have hdet0 : Matrix.det h.1 = 0 := by rw [Matrix.det_fin_two, h0.1, h0.2]; ring
+    have hdet0 : Matrix.det h.val = 0 := by rw [Matrix.det_fin_two, h0.1, h0.2]; ring
     linarith
-  let an : ℤ := (h.1 0 0).num
-  let ad : ℕ := (h.1 0 0).den
-  let cn : ℤ := (h.1 1 0).num
-  let cd : ℕ := (h.1 1 0).den
+  let an : ℤ := (h.val 0 0).num
+  let ad : ℕ := (h.val 0 0).den
+  let cn : ℤ := (h.val 1 0).num
+  let cd : ℕ := (h.val 1 0).den
   let D : ℕ := ad * cd
   let u₀ : ℤ := an * (cd : ℤ)
   let w₀ : ℤ := cn * (ad : ℤ)
-  have had_ne : (ad : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (h.1 0 0).pos.ne'
-  have hcd_ne : (cd : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (h.1 1 0).pos.ne'
-  have ha_eq : h.1 0 0 = (u₀ : ℚ) / (D : ℚ) := by
+  have had_ne : (ad : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (h.val 0 0).pos.ne'
+  have hcd_ne : (cd : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (h.val 1 0).pos.ne'
+  have ha_eq : h.val 0 0 = (u₀ : ℚ) / (D : ℚ) := by
     calc
-      h.1 0 0 = (an : ℚ) / (ad : ℚ) := (Rat.num_div_den (h.1 0 0)).symm
+      h.val 0 0 = (an : ℚ) / (ad : ℚ) := (Rat.num_div_den (h.val 0 0)).symm
       _ = ((an : ℚ) * (cd : ℚ)) / ((ad : ℚ) * (cd : ℚ)) := by field_simp
       _ = (u₀ : ℚ) / (D : ℚ) := by dsimp only [u₀, D]; push_cast; rfl
-  have hc_eq : h.1 1 0 = (w₀ : ℚ) / (D : ℚ) := by
+  have hc_eq : h.val 1 0 = (w₀ : ℚ) / (D : ℚ) := by
     calc
-      h.1 1 0 = (cn : ℚ) / (cd : ℚ) := (Rat.num_div_den (h.1 1 0)).symm
+      h.val 1 0 = (cn : ℚ) / (cd : ℚ) := (Rat.num_div_den (h.val 1 0)).symm
       _ = ((cn : ℚ) * (ad : ℚ)) / ((ad : ℚ) * (cd : ℚ)) := by field_simp
       _ = (w₀ : ℚ) / (D : ℚ) := by dsimp only [w₀, D]; push_cast; rfl
   let g : ℕ := Int.gcd u₀ w₀
@@ -238,34 +238,34 @@ theorem gl2_rat_factor_sl2z (h : GL (Fin 2) ℚ) (hh : 0 < Matrix.det h.1) :
     ⟨Matrix.of fun i j : Fin 2 ↦
       match i, j with | 0, 0 => u | 0, 1 => x | 1, 0 => w | 1, 1 => y,
       by rw [Matrix.det_fin_two]; exact hdetγ₀⟩
-  let M₀ : Matrix (Fin 2) (Fin 2) ℚ := (Matrix.SpecialLinearGroup.mapGL ℚ γ₀⁻¹).1 * h.1
-  have hγinv : (Matrix.SpecialLinearGroup.mapGL ℚ γ₀⁻¹).1 =
+  let M₀ : Matrix (Fin 2) (Fin 2) ℚ := (Matrix.SpecialLinearGroup.mapGL ℚ γ₀⁻¹).val * h.val
+  have hγinv : (Matrix.SpecialLinearGroup.mapGL ℚ γ₀⁻¹).val =
       Matrix.of fun i j : Fin 2 ↦
         match i, j with
         | 0, 0 => (y : ℚ) | 0, 1 => (-x : ℚ) | 1, 0 => (-w : ℚ) | 1, 1 => (u : ℚ) := by
-    have hZ : (γ₀⁻¹).1 =
+    have hZ : (γ₀⁻¹).val =
         Matrix.of fun i j : Fin 2 ↦
           match i, j with | 0, 0 => y | 0, 1 => -x | 1, 0 => -w | 1, 1 => u := by
       rw [Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two]
       ext i j; fin_cases i <;> fin_cases j <;> simp [γ₀]
     ext i j
     rw [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-    change (Int.castRingHom ℚ) ((γ₀⁻¹).1 i j) = _
+    change (Int.castRingHom ℚ) ((γ₀⁻¹).val i j) = _
     rw [hZ]
     fin_cases i <;> fin_cases j <;> simp
   have hM0_10 : M₀ 1 0 = 0 := by
-    rw [show M₀ = (Matrix.SpecialLinearGroup.mapGL ℚ γ₀⁻¹).1 * h.1 from rfl,
+    rw [show M₀ = (Matrix.SpecialLinearGroup.mapGL ℚ γ₀⁻¹).val * h.val from rfl,
       hγinv, Matrix.mul_apply, Fin.sum_univ_two]
     simp only [Matrix.of_apply]
     have hu' : (u₀ : ℚ) = (g : ℚ) * (u : ℚ) := by exact_mod_cast hu
     have hw' : (w₀ : ℚ) = (g : ℚ) * (w : ℚ) := by exact_mod_cast hw
     rw [ha_eq, hc_eq, hu', hw']; ring
-  have hM0_det : Matrix.det M₀ = Matrix.det h.1 := by
+  have hM0_det : Matrix.det M₀ = Matrix.det h.val := by
     dsimp only [M₀]
     rw [Matrix.det_mul, Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-    have h1 : ((Int.castRingHom ℚ).mapMatrix (γ₀⁻¹).1).det = 1 := by
+    have h1 : ((Int.castRingHom ℚ).mapMatrix (γ₀⁻¹).val).det = 1 := by
       rw [← RingHom.map_det, (γ₀⁻¹).det_coe, map_one]
-    change ((Int.castRingHom ℚ).mapMatrix (γ₀⁻¹).1).det * Matrix.det h.1 = Matrix.det h.1
+    change ((Int.castRingHom ℚ).mapMatrix (γ₀⁻¹).val).det * Matrix.det h.val = Matrix.det h.val
     rw [h1, one_mul]
   have hprod_pos : 0 < M₀ 0 0 * M₀ 1 1 := by
     have hdet : Matrix.det M₀ = M₀ 0 0 * M₀ 1 1 := by
@@ -275,19 +275,19 @@ theorem gl2_rat_factor_sl2z (h : GL (Fin 2) ℚ) (hh : 0 < Matrix.det h.1) :
   rcases lt_or_gt_of_ne h00_ne with hneg | hpos
   · have h11_neg : M₀ 1 1 < 0 := by nlinarith
     refine ⟨-γ₀, -M₀ 0 0, -M₀ 0 1, -M₀ 1 1, neg_pos.mpr hneg, neg_pos.mpr h11_neg, ?_⟩
-    have hfactor : h.1 = (Matrix.SpecialLinearGroup.mapGL ℚ γ₀).1 * M₀ := by
+    have hfactor : h.val = (Matrix.SpecialLinearGroup.mapGL ℚ γ₀).val * M₀ := by
       dsimp only [M₀]
       rw [← Matrix.mul_assoc, ← Units.val_mul, ← map_mul, mul_inv_cancel, map_one,
         Units.val_one, Matrix.one_mul]
     rw [hfactor]
-    have hneg_gl : (Matrix.SpecialLinearGroup.mapGL ℚ (-γ₀)).1 =
-        -(Matrix.SpecialLinearGroup.mapGL ℚ γ₀).1 := by
+    have hneg_gl : (Matrix.SpecialLinearGroup.mapGL ℚ (-γ₀)).val =
+        -(Matrix.SpecialLinearGroup.mapGL ℚ γ₀).val := by
       ext i j; simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
     rw [hneg_gl, Matrix.neg_mul, ← Matrix.mul_neg]
     congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp [hM0_10]
   · have h11_pos : 0 < M₀ 1 1 := by nlinarith
     refine ⟨γ₀, M₀ 0 0, M₀ 0 1, M₀ 1 1, hpos, h11_pos, ?_⟩
-    have hfactor : h.1 = (Matrix.SpecialLinearGroup.mapGL ℚ γ₀).1 * M₀ := by
+    have hfactor : h.val = (Matrix.SpecialLinearGroup.mapGL ℚ γ₀).val * M₀ := by
       dsimp only [M₀]
       rw [← Matrix.mul_assoc, ← Units.val_mul, ← map_mul, mul_inv_cancel, map_one,
         Units.val_one, Matrix.one_mul]
@@ -299,11 +299,11 @@ end PosGenAndFactorization
 section RatHeckeCosets
 
 private lemma gl_inv_val_eq {g : GL (Fin 2) ℚ} {B : Matrix (Fin 2) (Fin 2) ℚ}
-    (hB : B * g.1 = 1) : (g⁻¹).1 = B := by
+    (hB : B * g.val = 1) : (g⁻¹).val = B := by
   calc
-    (g⁻¹).1 = 1 * (g⁻¹).1 := (Matrix.one_mul _).symm
-    _ = (B * g.1) * (g⁻¹).1 := by rw [hB]
-    _ = B * (g.1 * (g⁻¹).1) := Matrix.mul_assoc _ _ _
+    (g⁻¹).val = 1 * (g⁻¹).val := (Matrix.one_mul _).symm
+    _ = (B * g.val) * (g⁻¹).val := by rw [hB]
+    _ = B * (g.val * (g⁻¹).val) := Matrix.mul_assoc _ _ _
     _ = B * 1 := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
     _ = B := Matrix.mul_one _
 
@@ -344,7 +344,7 @@ noncomputable def ratHeckeRep {N : ℕ} (𝔞 : {I : FractionalIdeal (𝓞 ℚ)�
       let p : ℚ := Ideal.absNorm v.asIdeal
       let q : ℚ := ratFractionalIdealPosGen 𝔞
       let M : Matrix (Fin 2) (Fin 2) ℚ := Matrix.of fun i j' : Fin 2 ↦
-        match i, j' with | 0, 0 => 1 | 0, 1 => (j.1 : ℚ) / (p * q) | 1, 0 => 0 | 1, 1 => 1
+        match i, j' with | 0, 0 => 1 | 0, 1 => (j.val : ℚ) / (p * q) | 1, 0 => 0 | 1, 1 => 1
       { toGL := Matrix.GeneralLinearGroup.mkOfDetNeZero M (by
           rw [Matrix.det_fin_two]; simp [M])
         det_pos := fun σ ↦ by
@@ -358,11 +358,11 @@ noncomputable def ratHeckeRep {N : ℕ} (𝔞 : {I : FractionalIdeal (𝓞 ℚ)�
               FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ p := by
             rw [← Rat.RingOfIntegers.ideal_span_absNorm_eq_self v.asIdeal,
               FractionalIdeal.coeIdeal_span_singleton]; simp [p]
-          change (j.1 : ℚ) / (p * q) ∈ _
+          change (j.val : ℚ) / (p * q) ∈ _
           rw [hv_span, ← ratFractionalIdealPosGen_span 𝔞, ← map_mul, ← map_inv₀,
             rat_mem_spanSingleton_iff
               (inv_ne_zero (mul_ne_zero hp (ratFractionalIdealPosGen_pos 𝔞).ne'))]
-          exact ⟨j.1, by simp [q, div_eq_mul_inv]⟩
+          exact ⟨j.val, by simp [q, div_eq_mul_inv]⟩
         entry10_mem := FractionalIdeal.zero_mem _
         entry11_mem := by
           have hp : p ≠ 0 := Nat.cast_ne_zero.mpr
@@ -383,7 +383,7 @@ noncomputable def ratHeckeRep {N : ℕ} (𝔞 : {I : FractionalIdeal (𝓞 ℚ)�
 /-- Explicit matrix entries of `PaperLib.HilbertModular.ratHeckeRep 𝔞 v none`. -/
 theorem ratHeckeRep_none_val {N : ℕ} (𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0})
     (v : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)) :
-    (ratHeckeRep (N := N) 𝔞 v none).toGL.1 =
+    (ratHeckeRep (N := N) 𝔞 v none).toGL.val =
       Matrix.of fun i j : Fin 2 ↦
         match i, j with
         | 0, 0 => (Ideal.absNorm v.asIdeal : ℚ)
@@ -395,11 +395,11 @@ theorem ratHeckeRep_none_val {N : ℕ} (𝔞 : {I : FractionalIdeal (𝓞 ℚ)�
 /-- Explicit matrix entries of `PaperLib.HilbertModular.ratHeckeRep 𝔞 v (some j)`. -/
 theorem ratHeckeRep_some_val {N : ℕ} (𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0})
     (v : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)) (j : Fin (Ideal.absNorm v.asIdeal)) :
-    (ratHeckeRep (N := N) 𝔞 v (some j)).toGL.1 =
+    (ratHeckeRep (N := N) 𝔞 v (some j)).toGL.val =
       Matrix.of fun i j' : Fin 2 ↦
         match i, j' with
         | 0, 0 => 1
-        | 0, 1 => (j.1 : ℚ) / ((Ideal.absNorm v.asIdeal : ℚ) * ratFractionalIdealPosGen 𝔞)
+        | 0, 1 => (j.val : ℚ) / ((Ideal.absNorm v.asIdeal : ℚ) * ratFractionalIdealPosGen 𝔞)
         | 1, 0 => 0
         | 1, 1 => 1 := by
   rfl
@@ -426,7 +426,7 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
   have hN_span : ((Ideal.span {(N : 𝓞 ℚ)} : Ideal (𝓞 ℚ)) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) =
       FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (N : ℚ) := by
     rw [FractionalIdeal.coeIdeal_span_singleton]; simp
-  have hinv_none : ((ratHeckeRep (N := N) 𝔞 v none).toGL⁻¹).1 =
+  have hinv_none : ((ratHeckeRep (N := N) 𝔞 v none).toGL⁻¹).val =
       Matrix.of fun i j' : Fin 2 ↦
         match i, j' with | 0, 0 => (pN : ℚ)⁻¹ | 0, 1 => 0 | 1, 0 => 0 | 1, 1 => (pN : ℚ) := by
     refine gl_inv_val_eq ?_
@@ -436,10 +436,10 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
           Nat.cast_ne_zero.mpr (Rat.HeightOneSpectrum.prime_natGenerator v).ne_zero
         simp [Matrix.mul_apply, Fin.sum_univ_two, hgen_ne]
   have hinv_some : ∀ j : Fin (Ideal.absNorm v.asIdeal),
-      ((ratHeckeRep (N := N) 𝔞 v (some j)).toGL⁻¹).1 =
+      ((ratHeckeRep (N := N) 𝔞 v (some j)).toGL⁻¹).val =
       Matrix.of fun i j' : Fin 2 ↦
         match i, j' with
-        | 0, 0 => 1 | 0, 1 => -((j.1 : ℚ) / ((pN : ℚ) * q)) | 1, 0 => 0 | 1, 1 => 1 := fun j ↦ by
+        | 0, 0 => 1 | 0, 1 => -((j.val : ℚ) / ((pN : ℚ) * q)) | 1, 0 => 0 | 1, 1 => 1 := fun j ↦ by
     refine gl_inv_val_eq ?_
     ext i j'; fin_cases i <;> fin_cases j' <;>
       · dsimp only [ratHeckeRep, Matrix.GeneralLinearGroup.mkOfDetNeZero, pN, q]
@@ -447,20 +447,20 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
   have hrel_iff : ∀ g₁ g₂ : _root_.HilbertModular.HeckeMatrix ℚ (Ideal.span {(N : 𝓞 ℚ)}) 𝔞 v,
       _root_.HilbertModular.HeckeCoset.mk g₁ = _root_.HilbertModular.HeckeCoset.mk g₂ ↔
         let h := g₁.toGL * g₂.toGL⁻¹
-        (∃ k : ℤ, (k : ℚ) = h.1 0 0) ∧
-        (∃ k : ℤ, (k : ℚ) = q * h.1 0 1) ∧
-        (∃ k : ℤ, (k : ℚ) * (N : ℚ) = q⁻¹ * h.1 1 0) ∧
-        (∃ k : ℤ, (k : ℚ) = h.1 1 1) := fun g₁ g₂ ↦ by
+        (∃ k : ℤ, (k : ℚ) = h.val 0 0) ∧
+        (∃ k : ℤ, (k : ℚ) = q * h.val 0 1) ∧
+        (∃ k : ℤ, (k : ℚ) * (N : ℚ) = q⁻¹ * h.val 1 0) ∧
+        (∃ k : ℤ, (k : ℚ) = h.val 1 1) := fun g₁ g₂ ↦ by
     have hdet_one : ∀ g : _root_.HilbertModular.HeckeMatrix ℚ (Ideal.span {(N : 𝓞 ℚ)}) 𝔞 v,
-        Matrix.det g.toGL.1 = 1 := fun g ↦ by
-      have hg_pos : 0 < Matrix.det g.toGL.1 := by
-        have h1 : (0 : ℝ) < ((Matrix.det g.toGL.1 : ℚ) : ℝ) := g.det_pos (Rat.castHom ℝ)
+        Matrix.det g.toGL.val = 1 := fun g ↦ by
+      have hg_pos : 0 < Matrix.det g.toGL.val := by
+        have h1 : (0 : ℝ) < ((Matrix.det g.toGL.val : ℚ) : ℝ) := g.det_pos (Rat.castHom ℝ)
         exact_mod_cast h1
       exact rat_spanSingleton_pos_unique hg_pos zero_lt_one (by simpa using g.spanSingleton_det_eq)
     rw [_root_.HilbertModular.HeckeCoset.mk_eq_mk_iff]
-    have hdet_h : Matrix.det (g₁.toGL * g₂.toGL⁻¹).1 = 1 := by
-      have hdet_inv : Matrix.det (g₂.toGL⁻¹).1 = 1 := by
-        have hmul : Matrix.det g₂.toGL.1 * Matrix.det (g₂.toGL⁻¹).1 = 1 := by
+    have hdet_h : Matrix.det (g₁.toGL * g₂.toGL⁻¹).val = 1 := by
+      have hdet_inv : Matrix.det (g₂.toGL⁻¹).val = 1 := by
+        have hmul : Matrix.det g₂.toGL.val * Matrix.det (g₂.toGL⁻¹).val = 1 := by
           rw [← Matrix.det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.det_one]
         rw [hdet_one g₂, one_mul] at hmul; exact hmul
       rw [Units.val_mul, Matrix.det_mul, hdet_one g₁, hdet_inv, one_mul]
@@ -475,7 +475,7 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
     · constructor
       · rintro ⟨k, hk⟩; exact ⟨k, by rw [← hk]; field_simp⟩
       · rintro ⟨k, hk⟩; exact ⟨k, by
-          have : (k : ℚ) * (N : ℚ) * q = q * (q⁻¹ * (g₁.toGL * g₂.toGL⁻¹).1 1 0) := by
+          have : (k : ℚ) * (N : ℚ) * q = q * (q⁻¹ * (g₁.toGL * g₂.toGL⁻¹).val 1 0) := by
             rw [hk]; ring
           rw [mul_inv_cancel_left₀ hq_ne] at this
           linarith⟩
@@ -489,7 +489,7 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
       | some j =>
         obtain ⟨k, hk⟩ := heq.2.2.2
         have h11 : ((ratHeckeRep (N := N) 𝔞 v none).toGL *
-            (ratHeckeRep (N := N) 𝔞 v (some j)).toGL⁻¹).1 1 1 = (pN : ℚ)⁻¹ := by
+            (ratHeckeRep (N := N) 𝔞 v (some j)).toGL⁻¹).val 1 1 = (pN : ℚ)⁻¹ := by
           rw [Units.val_mul, hinv_some j, Matrix.mul_apply, Fin.sum_univ_two]
           dsimp only [ratHeckeRep, Matrix.GeneralLinearGroup.mkOfDetNeZero, pN]
           simp
@@ -506,7 +506,7 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
       | none =>
         obtain ⟨k, hk⟩ := heq.1
         have h00 : ((ratHeckeRep (N := N) 𝔞 v (some j₁)).toGL *
-            (ratHeckeRep (N := N) 𝔞 v none).toGL⁻¹).1 0 0 = (pN : ℚ)⁻¹ := by
+            (ratHeckeRep (N := N) 𝔞 v none).toGL⁻¹).val 0 0 = (pN : ℚ)⁻¹ := by
           rw [Units.val_mul, hinv_none, Matrix.mul_apply, Fin.sum_univ_two]
           dsimp only [ratHeckeRep, Matrix.GeneralLinearGroup.mkOfDetNeZero, pN]
           simp
@@ -521,20 +521,20 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
       | some j₂ =>
         obtain ⟨k, hk⟩ := heq.2.1
         have h01 : ((ratHeckeRep (N := N) 𝔞 v (some j₁)).toGL *
-            (ratHeckeRep (N := N) 𝔞 v (some j₂)).toGL⁻¹).1 0 1 =
-            ((j₁.1 : ℚ) - (j₂.1 : ℚ)) / ((pN : ℚ) * q) := by
+            (ratHeckeRep (N := N) 𝔞 v (some j₂)).toGL⁻¹).val 0 1 =
+            ((j₁.val : ℚ) - (j₂.val : ℚ)) / ((pN : ℚ) * q) := by
           rw [Units.val_mul, hinv_some j₂, Matrix.mul_apply, Fin.sum_univ_two]
           dsimp only [ratHeckeRep, Matrix.GeneralLinearGroup.mkOfDetNeZero, pN, q]
           simp; ring
         rw [h01] at hk
-        have hZ : (k : ℤ) * (pN : ℤ) = (j₁.1 : ℤ) - (j₂.1 : ℤ) := by
-          have : ((k : ℤ) : ℚ) * (pN : ℚ) = (j₁.1 : ℚ) - (j₂.1 : ℚ) := by
+        have hZ : (k : ℤ) * (pN : ℤ) = (j₁.val : ℤ) - (j₂.val : ℤ) := by
+          have : ((k : ℤ) : ℚ) * (pN : ℚ) = (j₁.val : ℚ) - (j₂.val : ℚ) := by
             rw [hk]; field_simp
           exact_mod_cast this
         congr 1; apply Fin.ext
-        have hj1 := j₁.2; have hj2 := j₂.2
-        have hdiv : (pN : ℤ) ∣ (j₁.1 : ℤ) - (j₂.1 : ℤ) := ⟨k, by linarith⟩
-        have heq_mod : (j₁.1 : ℤ) % (pN : ℤ) = (j₂.1 : ℤ) % (pN : ℤ) :=
+        have hj1 := j₁.isLt; have hj2 := j₂.isLt
+        have hdiv : (pN : ℤ) ∣ (j₁.val : ℤ) - (j₂.val : ℤ) := ⟨k, by linarith⟩
+        have heq_mod : (j₁.val : ℤ) % (pN : ℤ) = (j₂.val : ℤ) % (pN : ℤ) :=
           Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr (Int.emod_eq_zero_of_dvd hdiv)
         rw [Int.emod_eq_of_lt (by omega) (by omega),
           Int.emod_eq_of_lt (by omega) (by omega)] at heq_mod
@@ -542,19 +542,19 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
   · intro c
     rw [← _root_.HilbertModular.HeckeCoset.mk_rep c]
     let g := c.rep
-    have hg_det : Matrix.det g.toGL.1 = 1 := by
-      have hg_pos : 0 < Matrix.det g.toGL.1 := by
-        have h1 : (0 : ℝ) < ((Matrix.det g.toGL.1 : ℚ) : ℝ) := g.det_pos (Rat.castHom ℝ)
+    have hg_det : Matrix.det g.toGL.val = 1 := by
+      have hg_pos : 0 < Matrix.det g.toGL.val := by
+        have h1 : (0 : ℝ) < ((Matrix.det g.toGL.val : ℚ) : ℝ) := g.det_pos (Rat.castHom ℝ)
         exact_mod_cast h1
       exact rat_spanSingleton_pos_unique hg_pos zero_lt_one (by simpa using g.spanSingleton_det_eq)
     obtain ⟨α, hα⟩ := (rat_mem_one_iff _).mp g.entry00_mem
-    obtain ⟨β, hβ⟩ : ∃ β : ℤ, (β : ℚ) = (pN : ℚ) * q * g.toGL.1 0 1 := by
+    obtain ⟨β, hβ⟩ : ∃ β : ℤ, (β : ℚ) = (pN : ℚ) * q * g.toGL.val 0 1 := by
       have hmem := g.entry01_mem
       rw [hv_span, ← ratFractionalIdealPosGen_span 𝔞, ← map_mul, ← map_inv₀,
         rat_mem_spanSingleton_iff (inv_ne_zero (mul_ne_zero hpQ hq_ne))] at hmem
       obtain ⟨β, hβ⟩ := hmem
       exact ⟨β, by rw [← hβ]; field_simp⟩
-    obtain ⟨γ₀, hγ₀⟩ : ∃ γ₀ : ℤ, (γ₀ : ℚ) * (N : ℚ) = q⁻¹ * g.toGL.1 1 0 := by
+    obtain ⟨γ₀, hγ₀⟩ : ∃ γ₀ : ℤ, (γ₀ : ℚ) * (N : ℚ) = q⁻¹ * g.toGL.val 1 0 := by
       have hmem := g.entry10_mem
       rw [hN_span, ← ratFractionalIdealPosGen_span 𝔞, ← map_mul,
         rat_mem_spanSingleton_iff
@@ -562,8 +562,8 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
       obtain ⟨γ₀, hγ₀⟩ := hmem
       exact ⟨γ₀, by rw [← hγ₀]; field_simp⟩
     let γ : ℤ := γ₀ * (N : ℤ)
-    have hγ : (γ : ℚ) = q⁻¹ * g.toGL.1 1 0 := by dsimp only [γ]; push_cast; exact hγ₀
-    obtain ⟨δ, hδ⟩ : ∃ δ : ℤ, (δ : ℚ) = (pN : ℚ) * g.toGL.1 1 1 := by
+    have hγ : (γ : ℚ) = q⁻¹ * g.toGL.val 1 0 := by dsimp only [γ]; push_cast; exact hγ₀
+    obtain ⟨δ, hδ⟩ : ∃ δ : ℤ, (δ : ℚ) = (pN : ℚ) * g.toGL.val 1 1 := by
       have hmem := g.entry11_mem
       rw [hv_span, ← map_inv₀, rat_mem_spanSingleton_iff (inv_ne_zero hpQ)] at hmem
       obtain ⟨δ, hδ⟩ := hmem
@@ -571,17 +571,17 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
     have hdet_A : α * δ - β * γ = (pN : ℤ) := by
       have hQ : ((α * δ - β * γ : ℤ) : ℚ) = (pN : ℚ) := by
         push_cast; rw [hα, hβ, hγ, hδ]
-        have h1 : g.toGL.1 0 0 * g.toGL.1 1 1 - g.toGL.1 0 1 * g.toGL.1 1 0 = 1 := by
+        have h1 : g.toGL.val 0 0 * g.toGL.val 1 1 - g.toGL.val 0 1 * g.toGL.val 1 0 = 1 := by
           rw [← Matrix.det_fin_two, hg_det]
         calc
-          g.toGL.1 0 0 * ((pN : ℚ) * g.toGL.1 1 1) -
-              (pN : ℚ) * q * g.toGL.1 0 1 * (q⁻¹ * g.toGL.1 1 0) =
-              (pN : ℚ) * (g.toGL.1 0 0 * g.toGL.1 1 1 -
-                (q * q⁻¹) * (g.toGL.1 0 1 * g.toGL.1 1 0)) := by ring
+          g.toGL.val 0 0 * ((pN : ℚ) * g.toGL.val 1 1) -
+              (pN : ℚ) * q * g.toGL.val 0 1 * (q⁻¹ * g.toGL.val 1 0) =
+              (pN : ℚ) * (g.toGL.val 0 0 * g.toGL.val 1 1 -
+                (q * q⁻¹) * (g.toGL.val 0 1 * g.toGL.val 1 0)) := by ring
           _ = (pN : ℚ) := by rw [mul_inv_cancel₀ hq_ne, one_mul, h1, mul_one]
       exact_mod_cast hQ
-    have hshow_some : ∀ j : Fin (Ideal.absNorm v.asIdeal), (pN : ℤ) ∣ (β - α * (j.1 : ℤ)) →
-        (pN : ℤ) ∣ (δ - γ * (j.1 : ℤ)) →
+    have hshow_some : ∀ j : Fin (Ideal.absNorm v.asIdeal), (pN : ℤ) ∣ (β - α * (j.val : ℤ)) →
+        (pN : ℤ) ∣ (δ - γ * (j.val : ℤ)) →
         _root_.HilbertModular.HeckeCoset.mk (ratHeckeRep (N := N) 𝔞 v (some j)) =
           _root_.HilbertModular.HeckeCoset.mk g := fun j hd1 hd2 ↦ by
       symm; rw [hrel_iff]
@@ -591,18 +591,18 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
       · rw [Units.val_mul, hinv_some j, Matrix.mul_apply, Fin.sum_univ_two]; simp [hα]
       · rw [Units.val_mul, hinv_some j, Matrix.mul_apply, Fin.sum_univ_two]
         simp only [Matrix.of_apply]
-        have hk1Q : ((β : ℚ) - (α : ℚ) * (j.1 : ℚ)) = (pN : ℚ) * (k₁ : ℚ) := by
+        have hk1Q : ((β : ℚ) - (α : ℚ) * (j.val : ℚ)) = (pN : ℚ) * (k₁ : ℚ) := by
           exact_mod_cast hk₁
         rw [hα] at hk1Q
-        have hg01 : g.toGL.1 0 1 = (β : ℚ) / ((pN : ℚ) * q) := by rw [hβ]; field_simp
+        have hg01 : g.toGL.val 0 1 = (β : ℚ) / ((pN : ℚ) * q) := by rw [hβ]; field_simp
         rw [hg01]; field_simp; linarith
       · rw [Units.val_mul, hinv_some j, Matrix.mul_apply, Fin.sum_univ_two]; simp [hγ₀]
       · rw [Units.val_mul, hinv_some j, Matrix.mul_apply, Fin.sum_univ_two]
         simp only [Matrix.of_apply]
-        have hk2Q : ((δ : ℚ) - (γ : ℚ) * (j.1 : ℚ)) = (pN : ℚ) * (k₂ : ℚ) := by
+        have hk2Q : ((δ : ℚ) - (γ : ℚ) * (j.val : ℚ)) = (pN : ℚ) * (k₂ : ℚ) := by
           exact_mod_cast hk₂
-        have hg10 : g.toGL.1 1 0 = q * (γ : ℚ) := by rw [hγ]; field_simp
-        have hg11 : g.toGL.1 1 1 = (δ : ℚ) / (pN : ℚ) := by rw [hδ]; field_simp
+        have hg10 : g.toGL.val 1 0 = q * (γ : ℚ) := by rw [hγ]; field_simp
+        have hg11 : g.toGL.val 1 1 = (δ : ℚ) / (pN : ℚ) := by rw [hδ]; field_simp
         rw [hg10, hg11]; field_simp; linarith
     by_cases hαp : (pN : ℤ) ∣ α
     · by_cases hγp : (pN : ℤ) ∣ γ
@@ -617,14 +617,14 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
         refine ⟨⟨α', ?_⟩, ⟨β, ?_⟩, ⟨γ₁, ?_⟩, ⟨δ, ?_⟩⟩
         · rw [Units.val_mul, hinv_none, Matrix.mul_apply, Fin.sum_univ_two]
           simp only [Matrix.of_apply, mul_zero, add_zero]
-          have hαQ : g.toGL.1 0 0 = (pN : ℚ) * (α' : ℚ) := by rw [← hα]; exact_mod_cast hα'
+          have hαQ : g.toGL.val 0 0 = (pN : ℚ) * (α' : ℚ) := by rw [← hα]; exact_mod_cast hα'
           rw [hαQ]; field_simp
         · rw [Units.val_mul, hinv_none, Matrix.mul_apply, Fin.sum_univ_two]
           simp only [Matrix.of_apply, mul_zero, zero_add]; rw [hβ]; ring
         · rw [Units.val_mul, hinv_none, Matrix.mul_apply, Fin.sum_univ_two]
           simp only [Matrix.of_apply, mul_zero, add_zero]
           have h1 : (γ₀ : ℚ) = (pN : ℚ) * (γ₁ : ℚ) := by exact_mod_cast hγ₁
-          have hg10 : g.toGL.1 1 0 = q * ((γ₀ : ℚ) * (N : ℚ)) := by rw [hγ₀]; field_simp
+          have hg10 : g.toGL.val 1 0 = q * ((γ₀ : ℚ) * (N : ℚ)) := by rw [hγ₀]; field_simp
           rw [hg10, h1]; field_simp
         · rw [Units.val_mul, hinv_none, Matrix.mul_apply, Fin.sum_univ_two]
           simp only [Matrix.of_apply, mul_zero, zero_add]; rw [hδ]; ring
@@ -639,19 +639,19 @@ private lemma ratHeckeCoset_bijective {N : ℕ} [NeZero N]
           ⟨((δ : ZMod pN) * (γ : ZMod pN)⁻¹).val, ZMod.val_lt _⟩
         refine ⟨some j, hshow_some j (dvd_sub hβp (dvd_mul_of_dvd_left hαp _)) ?_⟩
         rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-        have hj_cast : (j.1 : ZMod pN) = (δ : ZMod pN) * (γ : ZMod pN)⁻¹ := by simp [j]
+        have hj_cast : (j.val : ZMod pN) = (δ : ZMod pN) * (γ : ZMod pN)⁻¹ := by simp [j]
         push_cast; rw [hj_cast, mul_left_comm, mul_inv_cancel₀ hγ_ne, mul_one, sub_self]
     · have hα_ne : (α : ZMod pN) ≠ 0 := fun h0 ↦
         hαp ((ZMod.intCast_zmod_eq_zero_iff_dvd α pN).mp h0)
       let j : Fin (Ideal.absNorm v.asIdeal) :=
         ⟨((β : ZMod pN) * (α : ZMod pN)⁻¹).val, ZMod.val_lt _⟩
-      have hd1 : (pN : ℤ) ∣ (β - α * (j.1 : ℤ)) := by
+      have hd1 : (pN : ℤ) ∣ (β - α * (j.val : ℤ)) := by
         rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-        have hj_cast : (j.1 : ZMod pN) = (β : ZMod pN) * (α : ZMod pN)⁻¹ := by simp [j]
+        have hj_cast : (j.val : ZMod pN) = (β : ZMod pN) * (α : ZMod pN)⁻¹ := by simp [j]
         push_cast; rw [hj_cast, mul_left_comm, mul_inv_cancel₀ hα_ne, mul_one, sub_self]
-      have hd2 : (pN : ℤ) ∣ (δ - γ * (j.1 : ℤ)) := by
-        have hmul : (pN : ℤ) ∣ α * (δ - γ * (j.1 : ℤ)) := by
-          have heq : α * (δ - γ * (j.1 : ℤ)) = (pN : ℤ) + γ * (β - α * (j.1 : ℤ)) := by linarith
+      have hd2 : (pN : ℤ) ∣ (δ - γ * (j.val : ℤ)) := by
+        have hmul : (pN : ℤ) ∣ α * (δ - γ * (j.val : ℤ)) := by
+          have heq : α * (δ - γ * (j.val : ℤ)) = (pN : ℤ) + γ * (β - α * (j.val : ℤ)) := by linarith
           rw [heq]; exact dvd_add dvd_rfl (dvd_mul_of_dvd_right hd1 _)
         exact ((Int.prime_iff_natAbs_prime.mpr (by simpa using hp)).dvd_or_dvd hmul).resolve_left
           hαp
@@ -812,7 +812,7 @@ theorem gamma0_fourierIntegral_eq_qExpansion_coeff_one {N : ℕ} [NeZero N]
     rw [← mul_assoc, ← hs]
     refine tsum_congr fun m ↦ ?_
     dsimp only [term]
-    rw [Function.Periodic.qParam, ← Complex.exp_nat_mul, Complex.ofReal_exp, Complex.ofReal_exp]
+    rw [Function.Periodic.qParam, ← Complex.exp_natCast_mul, Complex.ofReal_exp, Complex.ofReal_exp]
     have harg : ((2 * Real.pi : ℝ) : ℂ) + (-2 * Real.pi * Complex.I * (x : ℂ)) +
         (m : ℂ) * (2 * Real.pi * Complex.I * ((x : ℂ) + Complex.I) / (1 : ℝ)) =
         ((2 * Real.pi * (1 - (m : ℝ)) : ℝ) : ℂ) +
@@ -843,7 +843,7 @@ theorem gamma0_fourierIntegral_eq_qExpansion_coeff_one {N : ℕ} [NeZero N]
       rw [hre, Real.exp_zero]
     have hsplit : Real.exp (2 * Real.pi * (1 - (m : ℝ))) =
         Real.exp (2 * Real.pi) * (Real.exp (-Real.pi)) ^ m * (Real.exp (-Real.pi)) ^ m := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_add]; congr 1; ring
+      rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_add]; congr 1; ring
     dsimp only [term]
     rw [norm_mul, norm_mul, hnorm1, mul_one, Complex.norm_real,
       Real.norm_of_nonneg (Real.exp_pos _).le, hsplit]

@@ -13,6 +13,7 @@ public import TauCeti.FieldTheory.FunctionField.Differential.Regular
 public import TauCeti.FieldTheory.FunctionField.Frobenius
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The Cartier Operator, Cartier Ranks, and the `a`-Number of Function Fields
@@ -41,6 +42,11 @@ regular differentials `Ω_F(0) = H^0(C, Ω^1)`.
   `PaperLib.FunctionField.ArtinSchreierMonomial.aNumber_functionField_three_two`,
   `PaperLib.FunctionField.ArtinSchreierMonomial.one_le_cartierRank_functionField_three_five`:
   concrete witnesses.
+
+## References
+
+* Vahid Nourozi, *Application of the Cartier Operator in Coding Theory*, arXiv:2401.01305 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -213,18 +219,18 @@ omit [PerfectField k] in
 theorem pow_mem_repartitionSpace (p : ℕ) {a : Place k F → F}
     (ha : a ∈ repartitionSpace k F) : (fun P ↦ a P ^ p) ∈ repartitionSpace k F := by
   rw [mem_repartitionSpace_iff] at ha ⊢
-  exact ha.mono fun P hP ↦ by rw [map_pow]; exact pow_le_one' hP p
+  exact ha.mono fun P hP ↦ by rw [map_pow]; exact pow_le_one hP p
 
 /-- Entrywise `p`-th power on `A_F`, as a `frobeniusEquiv k p`-semilinear map. -/
 def repartitionFrobenius (p : ℕ) [Fact p.Prime] [CharP k p] :
     ↥(repartitionSpace k F) →ₛₗ[(frobeniusEquiv k p : k →+* k)] ↥(repartitionSpace k F) where
-  toFun a := ⟨fun P ↦ (a : Place k F → F) P ^ p, pow_mem_repartitionSpace p a.2⟩
+  toFun a := ⟨fun P ↦ (a : Place k F → F) P ^ p, pow_mem_repartitionSpace p a.property⟩
   map_add' a b := by
     let _ : CharP F p := charP_of_injective_algebraMap' k p
-    exact Subtype.ext <| funext fun P ↦ add_pow_char (a.1 P) (b.1 P) p
+    exact Subtype.ext <| funext fun P ↦ add_pow_char (a.val P) (b.val P) p
   map_smul' c a := Subtype.ext <| funext fun P ↦ by
     simp only [Submodule.coe_smul_of_tower, Pi.smul_apply, Algebra.smul_def, mul_pow,
-      RingEquiv.coe_toRingHom, frobeniusEquiv_def, map_pow]
+      RingHom.coe_coe, frobeniusEquiv_def, map_pow]
 
 /-- Definitional unfolding of `repartitionFrobenius` at a place. -/
 @[simp, grind =]
@@ -265,7 +271,7 @@ theorem repartitionFrobenius_mem_adeleFiltration (p : ℕ) [Fact p.Prime] [CharP
   rw [mem_adeleFiltration_iff] at ha ⊢; intro P
   rw [coe_repartitionFrobenius_apply, map_pow, WeilDivisor.coeff_zsmul, ← nsmul_eq_mul,
     WithZero.exp_nsmul]
-  exact pow_le_pow_left' (ha P) p
+  exact pow_le_pow_left (ha P) p
 
 omit [PerfectField k] in
 private lemma zsmul_inf_zero_le (p : ℕ) [Fact p.Prime] (D : Divisor k F) :
@@ -316,14 +322,15 @@ theorem repartitionDualCartier_mem_weilDifferentialSpace (p : ℕ) [Fact p.Prime
 def weilCartier (p : ℕ) [Fact p.Prime] [CharP k p] :
     ↥(weilDifferentialSpace k F) →ₛₗ[((frobeniusEquiv k p).symm : k →+* k)]
       ↥(weilDifferentialSpace k F) where
-  toFun ω := ⟨repartitionDualCartier p ω.1, repartitionDualCartier_mem_weilDifferentialSpace p ω.2⟩
-  map_add' ω η := Subtype.ext (map_add (repartitionDualCartier p) ω.1 η.1)
-  map_smul' c ω := Subtype.ext (map_smulₛₗ (repartitionDualCartier p) c ω.1)
+  toFun ω := ⟨repartitionDualCartier p ω.val,
+    repartitionDualCartier_mem_weilDifferentialSpace p ω.property⟩
+  map_add' ω η := Subtype.ext (map_add (repartitionDualCartier p) ω.val η.val)
+  map_smul' c ω := Subtype.ext (map_smulₛₗ (repartitionDualCartier p) c ω.val)
 
 @[simp, grind =] theorem coe_weilCartier_apply (p : ℕ) [Fact p.Prime] [CharP k p]
     (ω : ↥(weilDifferentialSpace k F)) :
     (weilCartier p ω : Module.Dual k ↥(repartitionSpace k F)) =
-      repartitionDualCartier p ω.1 := (rfl)
+      repartitionDualCartier p ω.val := (rfl)
 
 /-- Definitional unfolding of `weilCartier` on a repartition. -/
 @[grind =] theorem weilCartier_def (p : ℕ) [Fact p.Prime] [CharP k p]
@@ -344,15 +351,16 @@ theorem weilCartier_mem_weilDifferentialFiltration (p : ℕ) [Fact p.Prime] [Cha
 def regularCartier (p : ℕ) [Fact p.Prime] [CharP k p] :
     ↥(weilDifferentialFiltration (0 : Divisor k F)) →ₛₗ[((frobeniusEquiv k p).symm : k →+* k)]
       ↥(weilDifferentialFiltration (0 : Divisor k F)) where
-  toFun ω := ⟨repartitionDualCartier p ω.1,
-    by simpa only [inf_idem] using repartitionDualCartier_mem_weilDifferentialFiltration p ω.2⟩
-  map_add' ω η := Subtype.ext (map_add (repartitionDualCartier p) ω.1 η.1)
-  map_smul' c ω := Subtype.ext (map_smulₛₗ (repartitionDualCartier p) c ω.1)
+  toFun ω := ⟨repartitionDualCartier p ω.val,
+    by simpa only [inf_idem] using
+      repartitionDualCartier_mem_weilDifferentialFiltration p ω.property⟩
+  map_add' ω η := Subtype.ext (map_add (repartitionDualCartier p) ω.val η.val)
+  map_smul' c ω := Subtype.ext (map_smulₛₗ (repartitionDualCartier p) c ω.val)
 
 @[simp, grind =] theorem coe_regularCartier_apply (p : ℕ) [Fact p.Prime] [CharP k p]
     (ω : ↥(weilDifferentialFiltration (0 : Divisor k F))) :
     (regularCartier p ω : Module.Dual k ↥(repartitionSpace k F)) =
-      repartitionDualCartier p ω.1 := (rfl)
+      repartitionDualCartier p ω.val := (rfl)
 
 /-- Definitional unfolding of `regularCartier` on a repartition. -/
 @[grind =] theorem regularCartier_def (p : ℕ) [Fact p.Prime] [CharP k p]
@@ -363,7 +371,7 @@ def regularCartier (p : ℕ) [Fact p.Prime] [CharP k p] :
 
 @[grind =] theorem coe_weilCartier_of_mem_zero (p : ℕ) [Fact p.Prime] [CharP k p]
     (ω : ↥(weilDifferentialFiltration (0 : Divisor k F))) :
-    (weilCartier p ⟨ω.1, weilDifferentialFiltration_le_weilDifferentialSpace 0 ω.2⟩ :
+    (weilCartier p ⟨ω.val, weilDifferentialFiltration_le_weilDifferentialSpace 0 ω.property⟩ :
         Module.Dual k ↥(repartitionSpace k F)) =
       (regularCartier p ω : Module.Dual k ↥(repartitionSpace k F)) := by ext a; rfl
 
@@ -419,11 +427,11 @@ theorem weilCartier_weilDifferentialCotrace {k k' F F' : Type*} [Field k] [Perfe
       weilDifferentialCotrace k' F' hF hF' (weilCartier p ω) := by
   let _ : CharP F p := charP_of_injective_algebraMap' k p
   refine Subtype.ext <| eq_of_trace_apply_relativeRepartitionPullback_eq (k := k) (F := F) hF'
-    (weilCartier p (weilDifferentialCotrace k' F' hF hF' ω)).2
-    (weilDifferentialCotrace k' F' hF hF' (weilCartier p ω)).2 fun β ↦ ?_
+    (weilCartier p (weilDifferentialCotrace k' F' hF hF' ω)).property
+    (weilDifferentialCotrace k' F' hF hF' (weilCartier p ω)).property fun β ↦ ?_
   let βp : ↥(relativeRepartitionSpace k F F') := ⟨fun P ↦ (β : Place k F → F') P ^ p,
     mem_relativeRepartitionSpace_iff.mpr
-      ((mem_relativeRepartitionSpace_iff.mp β.2).mono fun _ hP ↦ hP.pow p)⟩
+      ((mem_relativeRepartitionSpace_iff.mp β.property).mono fun _ hP ↦ hP.pow p)⟩
   have hpull : repartitionFrobenius p (relativeRepartitionPullback k k' F F' β) =
       relativeRepartitionPullback k k' F F' βp := Subtype.ext <| funext fun P' ↦ by simp [βp]
   have htr : repartitionTrace k F F' hF βp =
@@ -452,7 +460,7 @@ private lemma ratFunc_weilCartier_mem_filtration (p : ℕ) [Fact p.Prime] [CharP
       weilDifferentialFiltration ((-n) • WeilDivisor.ofPoint (Place.infty k)) := by
   set ωs := weilCartier p (weilDifferentialSpaceMul (IsFunctionField.ratFunc k)
     ((RatFunc.X : RatFunc k) ^ (s : ℕ)) ⟨ratFuncWeilDifferential k, ratFuncWeilDifferential_mem k⟩)
-  rw [mem_weilDifferentialFiltration_iff_repartitionDualComponent_eq_zero ωs.2]; intro P u hu
+  rw [mem_weilDifferentialFiltration_iff_repartitionDualComponent_eq_zero ωs.property]; intro P u hu
   rw [repartitionDualComponent_weilCartier, coe_weilDifferentialSpaceMul_apply,
     repartitionDualComponent_repartitionDualMul]
   refine (RingEquiv.map_eq_zero_iff (frobeniusEquiv k p).symm).mpr
@@ -473,7 +481,7 @@ private lemma ratFunc_weilCartier_mem_filtration (p : ℕ) [Fact p.Prime] [CharP
       WithZero.exp_zero] at hu ⊢
     have hXint := not_not.mp (Place.X_notMem_integers_iff_eq_infty.not.mpr hP)
     rw [map_mul, map_pow, map_pow]
-    exact mul_le_one' (pow_le_one' (P.mem_integers_iff.mp hXint) _) (pow_le_one' hu _)
+    exact mul_le_one (pow_le_one (P.mem_integers_iff.mp hXint) _) (pow_le_one hu _)
 
 /-- On `RatFunc k`, `weilCartier p (X ^ s · η)` equals `η` if `s = p - 1` and `0` otherwise. -/
 theorem weilCartier_pow_X_ratFuncWeilDifferential (p : ℕ) [Fact p.Prime] [CharP k p] (s : Fin p) :
@@ -504,11 +512,11 @@ theorem weilCartier_pow_X_ratFuncWeilDifferential (p : ℕ) [Fact p.Prime] [Char
     have hgreat : IsGreatest {D | (ωs : Module.Dual k _) ∈ weilDifferentialFiltration D}
         ((-2 : ℤ) • WeilDivisor.ofPoint (Place.infty k)) := by
       have hgreatW := isGreatest_weilDifferentialDivisor hFrat isIntegrallyClosedIn_ratFunc
-        ωs.2 hωs0
+        ωs.property hωs0
       have hdegW : Divisor.degree
-          (weilDifferentialDivisor hFrat isIntegrallyClosedIn_ratFunc ωs.2 hωs0) = -2 := by
+          (weilDifferentialDivisor hFrat isIntegrallyClosedIn_ratFunc ωs.property hωs0) = -2 := by
         simpa [genus_ratFunc] using
-          degree_weilDifferentialDivisor hFrat isIntegrallyClosedIn_ratFunc ωs.2 hωs0
+          degree_weilDifferentialDivisor hFrat isIntegrallyClosedIn_ratFunc ωs.property hωs0
       have hdeg2 : Divisor.degree ((-2 : ℤ) • WeilDivisor.ofPoint (Place.infty k)) = -2 := by
         rw [Divisor.degree_zsmul, Divisor.degree_ofPoint, Place.degree_infty]; norm_num
       rwa [Divisor.eq_of_le_of_degree_eq hFrat (hgreatW.2 hmem2) (hdeg2.trans hdegW.symm)]
@@ -792,33 +800,6 @@ private theorem finrank_range_add_finrank_ker_semilinear {k k' V W : Type*} [Fie
   rw [← finrank_eq_of_semilinearEquiv (LinearEquiv.ofBijective fbar hbij),
     Submodule.finrank_quotient_add_finrank]
 
-private theorem rank_map_of_ringHom {k k' ι : Type*} [Field k] [Field k'] [Fintype ι]
-    (f : k →+* k') (M : Matrix ι ι k) : (M.map f).rank = M.rank := by
-  classical
-  obtain ⟨V, U, e, hV, hU, hform⟩ := Matrix.exists_rank_normal_form M
-  have hVdet : IsUnit (V.map f).det := (Matrix.isUnit_iff_isUnit_det _).mp (hV.map f.mapMatrix)
-  have hUdet : IsUnit (U.map f).det := (Matrix.isUnit_iff_isUnit_det _).mp (hU.map f.mapMatrix)
-  have hform' : V.map f * M.map f * U.map f =
-      (Matrix.fromBlocks (1 : Matrix (Fin M.rank) (Fin M.rank) k')
-        (0 : Matrix (Fin M.rank) (Fin (Fintype.card ι - M.rank)) k')
-        (0 : Matrix (Fin (Fintype.card ι - M.rank)) (Fin M.rank) k')
-        (0 : Matrix (Fin (Fintype.card ι - M.rank)) (Fin (Fintype.card ι - M.rank)) k')).submatrix
-        e e := by
-    have hmap := congrArg (Matrix.map · f) hform
-    rw [Matrix.map_mul, Matrix.map_mul] at hmap; rw [hmap]; ext i j
-    simp only [Matrix.map_apply, Matrix.submatrix_apply]
-    cases e i <;> cases e j <;> simp [Matrix.one_apply]
-  have hrank : (V.map f * M.map f * U.map f).rank = M.rank := by
-    rw [hform', Matrix.rank_submatrix, ← Matrix.diagonal_one, ← Matrix.diagonal_zero,
-      Matrix.fromBlocks_diagonal, Matrix.rank_diagonal, Fintype.card_subtype]
-    have hfilt : (Finset.univ.filter fun x : Fin M.rank ⊕ Fin (Fintype.card ι - M.rank) ↦
-        Sum.elim (fun _ ↦ (1 : k')) (fun _ ↦ (0 : k')) x ≠ 0) =
-        Finset.univ.map ⟨Sum.inl, Sum.inl_injective⟩ := by ext x; cases x <;> simp
-    rw [hfilt, Finset.card_map, Finset.card_univ, Fintype.card_fin]
-  rw [Matrix.rank_mul_eq_left_of_isUnit_det (U.map f) (V.map f * M.map f) hUdet,
-    Matrix.rank_mul_eq_right_of_isUnit_det (V.map f) (M.map f) hVdet] at hrank
-  exact hrank
-
 end SemilinearLinearAlgebra
 
 section IteratesAndRanks
@@ -1011,7 +992,7 @@ theorem cartierMatrix_zero {ι : Type*} [DecidableEq ι]
     (b : Basis ι k ↥(weilDifferentialFiltration (0 : Divisor k F)))
     (p : ℕ) [Fact p.Prime] [CharP k p] : cartierMatrix b p 0 = 1 := by
   ext i j
-  simp [cartierMatrix_def, Matrix.one_apply, Basis.repr_self, Finsupp.single_apply, eq_comm]
+  simp [cartierMatrix_def, Matrix.one_apply, Basis.repr_self, Finsupp.single_apply]
 
 /-- Semilinear matrix product recurrence: `M(C^{r+1}) = M(C) * M(C^r)^{[1/p]}`. -/
 theorem cartierMatrix_succ {ι : Type*} [Fintype ι]
@@ -1021,16 +1002,17 @@ theorem cartierMatrix_succ {ι : Type*} [Fintype ι]
       cartierMatrix b p 1 * (cartierMatrix b p r).map (frobeniusEquiv k p).symm := by
   ext i j; rw [cartierMatrix_def, regularCartierIterate_succ_apply, Matrix.mul_apply]
   conv_lhs => rw [← b.sum_repr (regularCartierIterate p r (b j))]
-  rw [map_sum, map_sum, Finset.sum_apply']
+  rw [map_sum, map_sum, sum_apply]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [map_smulₛₗ, map_smul, Finsupp.smul_apply, smul_eq_mul, Matrix.map_apply, cartierMatrix_def,
+  rw [map_smulₛₗ, map_smul, smul_apply, smul_eq_mul, Matrix.map_apply, cartierMatrix_def,
     cartierMatrix_def, regularCartierIterate_one_apply, mul_comm]; rfl
 
 /-- **Rank of the Cartier–Manin matrix**: `(cartierMatrix b p r).rank = cartierRank k F p r`. -/
-theorem rank_cartierMatrix {ι : Type*} [Fintype ι]
+theorem rank_cartierMatrix {ι : Type*} [Finite ι]
     (b : Basis ι k ↥(weilDifferentialFiltration (0 : Divisor k F)))
     (p : ℕ) [Fact p.Prime] [CharP k p] (r : ℕ) :
     (cartierMatrix b p r).rank = cartierRank k F p r := by
+  have := Fintype.ofFinite ι
   let σ := ((frobeniusEquiv k p).symm ^ r : k ≃+* k)
   let σPi : (ι → k) ≃ₛₗ[(σ : k →+* k)] (ι → k) :=
     { toFun v i := σ (v i), invFun v i := σ.symm (v i),
@@ -1041,13 +1023,13 @@ theorem rank_cartierMatrix {ι : Type*} [Fintype ι]
   have hmulVec (v : ι → k) : (cartierMatrix b p r).mulVecLin (σPi v) =
       b.equivFun (regularCartierIterate p r (b.equivFun.symm v)) := by
     ext i; rw [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Basis.equivFun_apply,
-      Basis.equivFun_symm_apply, map_sum, map_sum, Finset.sum_apply']
+      Basis.equivFun_symm_apply, map_sum, map_sum, sum_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [map_smulₛₗ, map_smul, Finsupp.smul_apply, smul_eq_mul, cartierMatrix_def, mul_comm]; rfl
+    rw [map_smulₛₗ, map_smul, smul_apply, smul_eq_mul, cartierMatrix_def, mul_comm]; rfl
   have hrange : LinearMap.range (cartierMatrix b p r).mulVecLin =
       (LinearMap.range (regularCartierIterate (k := k) (F := F) p r)).map
         b.equivFun.toLinearMap := by
-    ext w; simp only [LinearMap.mem_range, Submodule.mem_map, LinearEquiv.coe_coe]
+    ext w; simp only [LinearMap.mem_range, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
     constructor
     · rintro ⟨u, rfl⟩
       exact ⟨regularCartierIterate p r (b.equivFun.symm (σPi.symm u)), ⟨_, rfl⟩,
@@ -1055,7 +1037,7 @@ theorem rank_cartierMatrix {ι : Type*} [Fintype ι]
     · rintro ⟨_, ⟨ω, rfl⟩, rfl⟩
       exact ⟨σPi (b.equivFun ω),
         by simpa only [LinearEquiv.symm_apply_apply] using hmulVec (b.equivFun ω)⟩
-  rw [Matrix.rank, hrange, LinearEquiv.finrank_map_eq, cartierRank_def]
+  rw [← Matrix.finrank_range_mulVecLin, hrange, LinearEquiv.finrank_map_eq, cartierRank_def]
 
 end CartierMatrix
 
@@ -1110,8 +1092,8 @@ theorem regularDifferentialEquivOfRingEquiv_regularCartierIterate (σ : k ≃+* 
   | succ r ih =>
     refine Subtype.ext ?_
     change repartitionDualEquivOfRingEquiv σ τ h
-        (repartitionDualCartier p (regularCartierIterate p r ω).1) =
-      repartitionDualCartier p (regularCartierIterate p r _).1
+        (repartitionDualCartier p (regularCartierIterate p r ω).val) =
+      repartitionDualCartier p (regularCartierIterate p r _).val
     rw [repartitionDualEquivOfRingEquiv_repartitionDualCartier σ τ h p, ← ih]; rfl
 
 /-- **Isomorphism invariance of Cartier ranks**. -/
@@ -1167,14 +1149,14 @@ theorem weilDifferentialCotrace_mem_weilDifferentialFiltration_zero [FiniteDimen
     let _ := finiteDimensional_of_constantCompositum_eq_top (k := k) h
     let _ := isSeparable_of_constantCompositum_eq_top (k := k) h
     (weilDifferentialCotrace k' F' hF (hF.of_constantCompositum_eq_top h)
-        ⟨ω.1, weilDifferentialFiltration_le_weilDifferentialSpace 0 ω.2⟩ :
+        ⟨ω.val, weilDifferentialFiltration_le_weilDifferentialSpace 0 ω.property⟩ :
         Module.Dual k' ↥(repartitionSpace k' F')) ∈
       weilDifferentialFiltration (0 : Divisor k' F') := by
   let _ := finiteDimensional_of_constantCompositum_eq_top (k := k) h
   let _ := isSeparable_of_constantCompositum_eq_top (k := k) h
   have hmem := weilDifferentialCotrace_mem_weilDifferentialFiltration hF
     (hF.of_constantCompositum_eq_top h)
-    ⟨ω.1, weilDifferentialFiltration_le_weilDifferentialSpace 0 ω.2⟩ ω.2
+    ⟨ω.val, weilDifferentialFiltration_le_weilDifferentialSpace 0 ω.property⟩ ω.property
   have hzero : Divisor.conorm k' F' (0 : Divisor k F) + Divisor.different k' F' hF = 0 := by
     rw [map_zero, zero_add]; refine WeilDivisor.ext fun P' ↦ ?_
     rw [Divisor.coeff_different, WeilDivisor.coeff_zero,
@@ -1220,14 +1202,14 @@ theorem cartierRank_eq_of_constantCompositum_eq_top [FiniteDimensional k k']
   let ω₀ : ↥(weilDifferentialSpace k F) := ⟨ω₀_raw, hω₀mem⟩
   have hω₀ : ω₀ ≠ 0 := fun h0 ↦ hω₀ne (congrArg Subtype.val h0)
   choose f hf using fun i : ι ↦ exists_repartitionDualMul_eq hF hex hω₀mem hω₀ne
-    (weilDifferentialFiltration_le_weilDifferentialSpace 0 (b i).2)
+    (weilDifferentialFiltration_le_weilDifferentialSpace 0 (b i).property)
   have hf_li : LinearIndependent k f := Fintype.linearIndependent_iff.mpr fun g hg i ↦ by
     have hsum : ∑ j : ι, g j • b j = 0 := Subtype.ext <| by
       rw [ZeroMemClass.coe_zero, Submodule.coe_sum]
       calc
-        _ = ∑ j : ι, repartitionDualMulRight hF ω₀.1 (g j • f j) := Finset.sum_congr rfl fun j _ ↦
+        _ = ∑ j : ι, repartitionDualMulRight hF ω₀.val (g j • f j) := Finset.sum_congr rfl fun j _ ↦
               by rw [SetLike.val_smul, ← hf j, map_smul, repartitionDualMulRight_apply]
-        _ = repartitionDualMulRight hF ω₀.1 (∑ j : ι, g j • f j) := (map_sum _ _ _).symm
+        _ = repartitionDualMulRight hF ω₀.val (∑ j : ι, g j • f j) := (map_sum _ _ _).symm
         _ = 0 := by rw [hg, map_zero]
     exact Fintype.linearIndependent_iff.mp b.linearIndependent g hsum i
   have hf'_li : LinearIndependent k' (algebraMap F F' ∘ f) :=
@@ -1239,8 +1221,8 @@ theorem cartierRank_eq_of_constantCompositum_eq_top [FiniteDimensional k k']
       have hsum : ∑ j : ι, g j • algebraMap F F' (f j) = 0 := by
         apply repartitionDualMulRight_injective hF' hcotr_ne; rw [map_zero, map_sum]
         have hterm (j : ι) :
-            repartitionDualMulRight hF' (weilDifferentialCotrace k' F' hF hF' ω₀).1
-              (g j • algebraMap F F' (f j)) = (g j • cotr0 (b j)).1 := by
+            repartitionDualMulRight hF' (weilDifferentialCotrace k' F' hF hF' ω₀).val
+              (g j • algebraMap F F' (f j)) = (g j • cotr0 (b j)).val := by
           rw [map_smul, repartitionDualMulRight_apply, SetLike.val_smul]; congr 1
           have hbi : toSp (b j) = f j • ω₀ :=
             Subtype.ext ((hf j).symm.trans (coe_weilDifferentialSpaceModule_smul hF (f j) ω₀).symm)
@@ -1263,13 +1245,13 @@ theorem cartierRank_eq_of_constantCompositum_eq_top [FiniteDimensional k k']
       conv_lhs => rw [← b.sum_repr (regularCartierIterate p r (b j))]
       rw [map_sum]
       exact Finset.sum_congr rfl fun l _ ↦ by rw [map_smul, hb'_apply, algebraMap_smul]
-    rw [hexp, map_sum, Finset.sum_apply', Finset.sum_eq_single i]
-    · rw [LinearEquiv.map_smul, Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same,
+    rw [hexp, map_sum, sum_apply, Finset.sum_eq_single i]
+    · rw [LinearEquiv.map_smul, Basis.repr_self, smul_apply, Finsupp.single_eq_same,
         smul_eq_mul, mul_one]
-    · intro l _ hli; rw [LinearEquiv.map_smul, Basis.repr_self, Finsupp.smul_apply,
+    · intro l _ hli; rw [LinearEquiv.map_smul, Basis.repr_self, smul_apply,
         Finsupp.single_eq_of_ne hli.symm, smul_zero]
     · intro hi; exact (hi (Finset.mem_univ i)).elim
-  rw [← rank_cartierMatrix b' p r, hmat, rank_map_of_ringHom, rank_cartierMatrix b p r]
+  rw [← rank_cartierMatrix b' p r, hmat, Matrix.rank_map, rank_cartierMatrix b p r]
 
 /-- **Invariance of Cartier kernel dimensions under finite constant field extension**. -/
 theorem cartierKerDim_eq_of_constantCompositum_eq_top [FiniteDimensional k k']
@@ -1323,7 +1305,7 @@ private theorem ArtinSchreierMonomial.weilDifferentialDivisor_cotrace_ratFunc
         (ArtinSchreierMonomial.isIntegrallyClosedIn k p m)
         (weilDifferentialCotrace k (ArtinSchreierMonomial.FunctionField k p m)
           (IsFunctionField.ratFunc k) (ArtinSchreierMonomial.isFunctionField k p m)
-          ⟨ratFuncWeilDifferential k, ratFuncWeilDifferential_mem k⟩).2
+          ⟨ratFuncWeilDifferential k, ratFuncWeilDifferential_mem k⟩).property
         (weilDifferentialCotrace_ratFuncWeilDifferential_ne_zero
           (ArtinSchreierMonomial.isFunctionField k p m)) =
       (((p - 1) * (m + 1) : ℕ) - 2 * (p : ℤ)) • WeilDivisor.ofPoint Pinf := by
@@ -1367,10 +1349,10 @@ theorem ArtinSchreierMonomial.regularCartier_functionField_three_two (k : Type*)
     ⟨ratFuncWeilDifferential k, ratFuncWeilDifferential_mem k⟩
   have hωx_ne := weilDifferentialCotrace_ratFuncWeilDifferential_ne_zero hF
   obtain ⟨Pinf, hPinf, -, -⟩ := ArtinSchreierMonomial.existsUnique_restrict_eq_infty k 3 2
-  have hdiv : weilDifferentialDivisor hF hex ωx.2 hωx_ne = 0 := by
+  have hdiv : weilDifferentialDivisor hF hex ωx.property hωx_ne = 0 := by
     rw [ArtinSchreierMonomial.weilDifferentialDivisor_cotrace_ratFunc k 3 2 hPinf]; norm_num
-  let ω₀ : ↥(weilDifferentialFiltration (0 : Divisor k F)) := ⟨ωx.1,
-    (mem_weilDifferentialFiltration_iff_le_weilDifferentialDivisor hF hex ωx.2 hωx_ne 0).mpr
+  let ω₀ : ↥(weilDifferentialFiltration (0 : Divisor k F)) := ⟨ωx.val,
+    (mem_weilDifferentialFiltration_iff_le_weilDifferentialDivisor hF hex ωx.property hωx_ne 0).mpr
       hdiv.ge⟩
   have hω₀_ne : ω₀ ≠ 0 := fun h0 ↦ hωx_ne (congrArg Subtype.val h0)
   have hCω₀ : regularCartier 3 ω₀ = 0 := Subtype.ext <| by
@@ -1422,20 +1404,21 @@ theorem ArtinSchreierMonomial.one_le_cartierRank_functionField_three_five (k : T
   have hωx_ne := weilDifferentialCotrace_ratFuncWeilDifferential_ne_zero hF
   obtain ⟨Pinf, hPinf, -, huniq⟩ := ArtinSchreierMonomial.existsUnique_restrict_eq_infty k 3 5
   have hdiv_ωx :
-      weilDifferentialDivisor hF hex ωx.2 hωx_ne = (6 : ℤ) • WeilDivisor.ofPoint Pinf := by
+      weilDifferentialDivisor hF hex ωx.property hωx_ne = (6 : ℤ) • WeilDivisor.ofPoint Pinf := by
     rw [ArtinSchreierMonomial.weilDifferentialDivisor_cotrace_ratFunc k 3 5 hPinf]; norm_num
   let x : F := ArtinSchreierMonomial.genX k 3 5
   have hx2_ne : x ^ 2 ≠ 0 := by
     rw [show x = algebraMap (RatFunc k) F RatFunc.X from ArtinSchreierMonomial.genX_def k 3 5]
     exact pow_ne_zero 2 ((map_ne_zero _).mpr RatFunc.X_ne_zero)
-  have hx2ωx_ne : (x ^ 2 • ωx).1 ≠ 0 := by
+  have hx2ωx_ne : (x ^ 2 • ωx).val ≠ 0 := by
     rw [coe_weilDifferentialSpaceModule_smul]; exact repartitionDualMul_ne_zero hF hx2_ne hωx_ne
-  have hx2ωx_reg : (x ^ 2 • ωx).1 ∈ weilDifferentialFiltration (0 : Divisor k F) := by
-    rw [mem_weilDifferentialFiltration_iff_le_weilDifferentialDivisor hF hex (x ^ 2 • ωx).2
+  have hx2ωx_reg : (x ^ 2 • ωx).val ∈ weilDifferentialFiltration (0 : Divisor k F) := by
+    rw [mem_weilDifferentialFiltration_iff_le_weilDifferentialDivisor hF hex (x ^ 2 • ωx).property
       hx2ωx_ne, WeilDivisor.le_iff]; intro Q
     rw [WeilDivisor.coeff_zero, coeff_weilDifferentialDivisor,
-      weilDifferentialOrder_eq_ord_add_of_eq_repartitionDualMul hF hex (x ^ 2 • ωx).2 hx2ωx_ne
-        ωx.2 hωx_ne (coe_weilDifferentialSpaceModule_smul hF (x ^ 2) ωx) Q,
+      weilDifferentialOrder_eq_ord_add_of_eq_repartitionDualMul hF hex
+        (x ^ 2 • ωx).property hx2ωx_ne
+        ωx.property hωx_ne (coe_weilDifferentialSpaceModule_smul hF (x ^ 2) ωx) Q,
       ← coeff_weilDifferentialDivisor, hdiv_ωx, WeilDivisor.coeff_zsmul, Place.ord_pow,
       show x = algebraMap (RatFunc k) F RatFunc.X from ArtinSchreierMonomial.genX_def k 3 5,
       Place.ord_algebraMap_restrict k (RatFunc k) Q RatFunc.X]
@@ -1448,7 +1431,7 @@ theorem ArtinSchreierMonomial.one_le_cartierRank_functionField_three_five (k : T
       have hord := (Place.mem_integers_iff_ord_nonneg _).mp
         (not_not.mp (Place.X_notMem_integers_iff_eq_infty.not.mpr hQ))
       positivity
-  have hne0 : regularCartier (k := k) (F := F) 3 ⟨(x ^ 2 • ωx).1, hx2ωx_reg⟩ ≠ 0 := by
+  have hne0 : regularCartier (k := k) (F := F) 3 ⟨(x ^ 2 • ωx).val, hx2ωx_reg⟩ ≠ 0 := by
     intro h0; have hval := congrArg Subtype.val h0
     rw [ZeroMemClass.coe_zero, ← coe_weilCartier_of_mem_zero] at hval
     have hC2 := weilCartier_pow_X_ratFuncWeilDifferential (k := k) 3 ⟨2, by decide⟩
@@ -1463,7 +1446,7 @@ theorem ArtinSchreierMonomial.one_le_cartierRank_functionField_three_five (k : T
     exact hωx_ne ((congrArg Subtype.val hCw).symm.trans hval)
   by_contra hlt
   have hzero := (cartierRank_eq_zero_iff hF 3 1).mp (Nat.eq_zero_of_not_pos fun hp ↦ hlt hp)
-  exact hne0 (LinearMap.congr_fun hzero ⟨(x ^ 2 • ωx).1, hx2ωx_reg⟩)
+  exact hne0 (LinearMap.congr_fun hzero ⟨(x ^ 2 • ωx).val, hx2ωx_reg⟩)
 end ArtinSchreierWitness
 end CartierWitnesses
 end PaperLib.FunctionField

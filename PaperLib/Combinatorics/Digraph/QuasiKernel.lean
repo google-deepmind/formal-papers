@@ -58,6 +58,11 @@ on arbitrary and finite vertex types, building on `PaperLib.Combinatorics.Digrap
 - `Digraph.exists_fin_one_not_isLoopless_not_exists_isQuasiKernel`,
   `Digraph.not_exists_isQuasiKernel_lt_nat`,
   `Digraph.cycTournamentFinThree_isQuasiKernel_singleton`
+
+## References
+
+* Jiangdong Ai, Xiangzhou Liu, Fei Peng, *A variable version of the quasi-kernel conjecture*,
+  arXiv:2406.04887 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,7 +140,7 @@ theorem IsIndepSet.induce_eq_bot {D : Digraph V} {I : Set V} (h : D.IsIndepSet I
     D.induce I = ⊥ := by
   ext x y
   simp only [induce_adj, bot_adj, iff_false]
-  exact h x.2 y.2
+  exact h x.property y.property
 
 /-- Every independent set induces an acyclic subdigraph. -/
 theorem IsIndepSet.isAcyclic_induce {D : Digraph V} {I : Set V} (h : D.IsIndepSet I) :
@@ -548,12 +553,12 @@ theorem mem_closedTwoStepInNeighborSet_iff_sInf_edist_le_two {D : Digraph V} {S 
 digraph. -/
 theorem subtype_val_mem_closedTwoStepInNeighborSet_of_induce {D : Digraph V} {U : Set V}
     {Q : Set U} {x : U} (hx : x ∈ (D.induce U).closedTwoStepInNeighborSet Q) :
-    x.1 ∈ D.closedTwoStepInNeighborSet (Subtype.val '' Q) := by
+    x.val ∈ D.closedTwoStepInNeighborSet (Subtype.val '' Q) := by
   rw [mem_closedTwoStepInNeighborSet_iff] at hx ⊢
   rcases hx with hx | ⟨y, hy, hxy⟩ | ⟨z, hxz, y, hy, hzy⟩
   · exact .inl ⟨x, hx, rfl⟩
-  · exact .inr (.inl ⟨y.1, ⟨y, hy, rfl⟩, induce_adj.mp hxy⟩)
-  · exact .inr (.inr ⟨z.1, induce_adj.mp hxz, y.1, ⟨y, hy, rfl⟩, induce_adj.mp hzy⟩)
+  · exact .inr (.inl ⟨y.val, ⟨y, hy, rfl⟩, induce_adj.mp hxy⟩)
+  · exact .inr (.inr ⟨z.val, induce_adj.mp hxz, y.val, ⟨y, hy, rfl⟩, induce_adj.mp hzy⟩)
 
 /-- Digraph isomorphisms commute with `closedInNeighborSet`. -/
 theorem Iso.closedInNeighborSet_image {W : Type*} {D : Digraph V} {E : Digraph W} (φ : D.Iso E)
@@ -722,7 +727,7 @@ theorem IsQuasiKernel.mem_closedTwoStepInNeighborSet {D : Digraph V} {Q : Set V}
 /-- Every quasi-kernel of a digraph on a nonempty vertex type is nonempty. -/
 theorem IsQuasiKernel.nonempty [Nonempty V] {D : Digraph V} {Q : Set V} (h : D.IsQuasiKernel Q) :
     Q.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty]
+  rw [← Set.ne_empty_iff_nonempty]
   rintro rfl
   exact not_isEmpty_of_nonempty V (isQuasiKernel_empty_iff.mp h)
 
@@ -777,7 +782,7 @@ theorem IsQuasiKernel.insert_isSink {D : Digraph V} {v : V} (hv_loop : ¬ D.Adj 
   refine ⟨?_, fun u ↦ ?_⟩
   · rw [isIndepSet_insert_iff]
     refine ⟨hv_loop, IsIndepSet.induce_iff.mp hQ.isIndepSet, fun w ⟨y, _, hyw⟩ ↦ ?_⟩
-    exact ⟨fun hvw ↦ hv w hvw, fun hwv ↦ y.2 (hyw ▸ (closedInNeighborSet_singleton_eq D v ▸
+    exact ⟨fun hvw ↦ hv w hvw, fun hwv ↦ y.property (hyw ▸ (closedInNeighborSet_singleton_eq D v ▸
       mem_closedInNeighborhood_of_adj hwv))⟩
   · by_cases hu : u ∈ D.closedInNeighborSet {v}
     · rw [mem_closedInNeighborSet_iff] at hu
@@ -899,7 +904,7 @@ theorem IsLoopless.exists_isQuasiKernel [Finite V] {D : Digraph V} (hD : D.IsLoo
         refine ⟨insert v (Subtype.val '' Q_U), isQuasiKernel_iff_forall.mpr ⟨?_, fun x ↦ ?_⟩⟩
         · rw [isIndepSet_insert_iff]
           refine ⟨hD v, IsIndepSet.induce_iff.mp hQ_U.isIndepSet, fun w ⟨y, _, hyw⟩ ↦ ?_⟩
-          refine ⟨hex w ⟨y, ‹_›, hyw⟩, fun hwv ↦ y.2 ?_⟩
+          refine ⟨hex w ⟨y, ‹_›, hyw⟩, fun hwv ↦ y.property ?_⟩
           rw [closedInNeighborSet_singleton_eq, hyw]
           exact mem_closedInNeighborhood_of_adj hwv
         · by_cases hx : x ∈ U

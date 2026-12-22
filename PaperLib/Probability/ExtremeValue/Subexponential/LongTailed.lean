@@ -86,6 +86,8 @@ This module builds on `PaperLib.Probability.ExtremeValue.Subexponential.Defs` (i
 * T. Watanabe and K. Yamamuro, *Ratio of the tail of an infinitely divisible distribution on the
   line to that of its Lévy measure*, Electron. J. Probab. 15 (2010), 1-35
   (`doi:10.1214/ejp.v15-732`).
+* Muneya Matsui, Toshiro Watanabe, *On convolution closure properties of subexponentiality
+  approaching from densities*, arXiv:2308.16727 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

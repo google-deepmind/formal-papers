@@ -42,6 +42,11 @@ bounded, not necessarily self-adjoint perturbations.
   analyticity, and Taylor derivative formula.
 * `LinearPMap.isArakiSmoothClass_zero_gaussian`, `LinearPMap.not_isArakiSmoothClass_cauchyWeight`:
   Gaussian $\mathcal{E}^0$ witness and Cauchy $\mathcal{E}^s$ moment-divergence counterexample.
+
+## References
+
+* Alain Connes, Walter D. van Suijlekom, *Quadratic Forms, Real Zeros and Echoes of the Spectral
+  Action*, arXiv:2511.23257 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,10 +130,10 @@ theorem isResolventTraceClass_iff_neg_pow (D : H →ₗ.[ℂ] H) (s : ℕ) :
 theorem isStarNormal_resolvent (D : H →ₗ.[ℂ] H) (hD : IsSelfAdjoint D) {z : ℂ} (hz : z.im ≠ 0) :
     IsStarNormal (D.resolvent z) := by
   rw [← spectralPVM_resolvent hD hz]; refine ⟨?_⟩
-  change star ((D.spectralPVM hD).integral (resolventSymbol z hz)) *
-      (D.spectralPVM hD).integral (resolventSymbol z hz) =
-    (D.spectralPVM hD).integral (resolventSymbol z hz) *
-      star ((D.spectralPVM hD).integral (resolventSymbol z hz))
+  change star ((D.spectralPVM hD).integral (BoundedBorelFunction.resolventSymbol z hz)) *
+      (D.spectralPVM hD).integral (BoundedBorelFunction.resolventSymbol z hz) =
+    (D.spectralPVM hD).integral (BoundedBorelFunction.resolventSymbol z hz) *
+      star ((D.spectralPVM hD).integral (BoundedBorelFunction.resolventSymbol z hz))
   rw [← map_star, ← map_mul, ← map_mul]; congr 1; ext r; exact mul_comm _ _
 
 private lemma norm_sq_apply_le_of_isStarNormal {T : H →L[ℂ] H} (hT : IsStarNormal T) (x : H) :
@@ -168,25 +173,27 @@ private lemma singularValue_pow_two_pow_le {B : H →L[ℂ] H} (hB : IsStarNorma
   have : Nonempty {V : Submodule ℂ H // Module.rank ℂ V ≤ n} := ⟨⟨⊥, by simp⟩⟩
   rw [(B ^ (2 ^ k)).singularValue_eq_iInf_nnnorm_comp_orthogonal n]; refine le_ciInf fun V ↦ ?_
   have hm_pos : (0 : ℝ) < (2 ^ k : ℕ) := by positivity
-  set M : ℝ := ‖(B ^ (2 ^ k)) ∘L V.1ᗮ.subtypeL‖
+  set M : ℝ := ‖(B ^ (2 ^ k)) ∘L V.valᗮ.subtypeL‖
   set c : ℝ := M ^ ((2 ^ k : ℕ) : ℝ)⁻¹
   have hc_pow : c ^ (2 ^ k) = M := by
     rw [← Real.rpow_natCast c (2 ^ k), ← Real.rpow_mul (norm_nonneg _),
       inv_mul_cancel₀ hm_pos.ne', Real.rpow_one]
-  have hnorm_le : ‖B ∘L V.1ᗮ.subtypeL‖ ≤ c := by
+  have hnorm_le : ‖B ∘L V.valᗮ.subtypeL‖ ≤ c := by
     refine ContinuousLinearMap.opNorm_le_bound _ (Real.rpow_nonneg (norm_nonneg _) _) fun y ↦ ?_
     refine le_of_pow_le_pow_left₀ (pow_ne_zero k two_ne_zero)
       (mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (norm_nonneg y)) ?_
     rw [mul_pow, hc_pow]
-    calc ‖(B ∘L V.1ᗮ.subtypeL) y‖ ^ (2 ^ k)
+    calc ‖(B ∘L V.valᗮ.subtypeL) y‖ ^ (2 ^ k)
         ≤ ‖(B ^ (2 ^ k)) (y : H)‖ * ‖y‖ ^ (2 ^ k - 1) := by
           simpa [Submodule.norm_coe] using norm_pow_two_pow_apply_le hB k (y : H)
       _ ≤ (M * ‖y‖) * ‖y‖ ^ (2 ^ k - 1) :=
-          mul_le_mul_of_nonneg_right (((B ^ (2 ^ k)) ∘L V.1ᗮ.subtypeL).le_opNorm y) (by positivity)
+          mul_le_mul_of_nonneg_right (((B ^ (2 ^ k)) ∘L V.valᗮ.subtypeL).le_opNorm y)
+            (by positivity)
       _ = M * ‖y‖ ^ (2 ^ k) := by rw [mul_assoc, ← pow_succ', Nat.sub_add_cancel Nat.one_le_two_pow]
   have hpow : ((B.singularValue n : ℝ)) ^ (2 ^ k) ≤ M :=
     (pow_le_pow_left₀ (NNReal.coe_nonneg _)
-      ((NNReal.coe_le_coe.mpr (B.singularValue_le_nnnorm_comp_orthogonal V.2)).trans hnorm_le)
+      ((NNReal.coe_le_coe.mpr (B.singularValue_le_nnnorm_comp_orthogonal V.property)).trans
+        hnorm_le)
       (2 ^ k)).trans_eq hc_pow
   exact_mod_cast hpow
 
@@ -638,7 +645,7 @@ theorem arakiFuncCalc_step_resolvent {h₀ g₀ g₁ : ℝ → ℂ} {C : ℝ}
     rw [integral_smul, Lξ.integral_comp_comm hτ_vec_int, ← Lξ.map_smul I,
       laplace_arakiExpansional_neg D hD R htR x]; congr 1
     have hRB : R.comp (-D.resolvent I) = -(R.comp (D.resolvent I)) := by ext v; simp
-    rw [hRB, smul_neg, ← sub_eq_add_neg]; simp
+    rw [hRB, _root_.smul_neg, ← sub_eq_add_neg]; simp
   simp_rw [hinner_pull]; rw [← arakiFuncCalc_apply hg₁ D hD R ht]; simp
 
 /-- Iterated $s$-fold resolvent factorization of `LinearPMap.arakiFuncCalc`. -/
@@ -666,8 +673,8 @@ theorem arakiFuncCalc_eq_comp_resolvent_pow {s : ℕ} {f fHat : ℝ → ℂ} {C 
           -(arakiFuncCalc D hD R (gHat ⟨k + 1, Nat.lt_succ_of_le hk⟩) t).comp U :=
         arakiFuncCalc_step_resolvent (hg ⟨k, by omega⟩) hgk1 D hD R ht
       have hU_pow : U.comp (U ^ k) = U ^ (k + 1) := by rw [pow_succ']; rfl
-      rw [hstep, ContinuousLinearMap.neg_comp, smul_neg, ContinuousLinearMap.comp_assoc, hU_pow,
-        ← neg_smul]
+      rw [hstep, ContinuousLinearMap.neg_comp, _root_.smul_neg, ContinuousLinearMap.comp_assoc,
+        hU_pow, ← _root_.neg_smul]
       congr 1; ring
 
 end ResolventFactorization

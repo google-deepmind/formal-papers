@@ -30,6 +30,11 @@ prime-degree Kummer extensions `L = K(γ^{1/ℓ})` over a nonarchimedean local f
   (`s < ℓ e_1`) regimes.
 * `TauCeti.triadic_tame_kummer_witness`, `TauCeti.dyadic_wild_kummer_witness`: concrete local
   witnesses over `ℚ_[3]` and `ℚ_[2]`.
+
+## References
+
+* Brody Lynch, *Equidistribution of realizable Steinitz classes for cyclic Kummer extensions*,
+  arXiv:2506.12999 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

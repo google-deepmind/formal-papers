@@ -43,6 +43,11 @@ steps `(-m)` while keeping all intermediate prefix heights non-negative.
   `Combinatorics.genDyckFinset_none_none`, `Combinatorics.card_genDyckFinset_mono_height`,
   `Combinatorics.card_genDyckFinset_mono_descent`, `Combinatorics.card_genDyckFinset_le_of_injOn`:
   height-bounded and descent-bounded path predicates and canonical finite sets.
+
+## References
+
+* Adam Sanitt, John Talbot, *The density Tur\'an problem for hypergraphs*, arXiv:2108.13709
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,14 +122,14 @@ instance instFintype : Fintype (GenDyckPath m s j l) :=
   Fintype.ofEquiv
     { f : Fin s → GenDyckStep //
       (∀ k : Fin (s + 1),
-        0 ≤ (j : ℤ) + ∑ i : Fin s, if (i : ℕ) < k.1 then stepDelta m (f i) else 0) ∧
+        0 ≤ (j : ℤ) + ∑ i : Fin s, if (i : ℕ) < k.val then stepDelta m (f i) else 0) ∧
       (j : ℤ) + ∑ i : Fin s, stepDelta m (f i) = (l : ℤ) }
     { toFun f :=
-        { steps := f.1
-          prefix_nonneg k hk := f.2.1 ⟨k, Nat.lt_succ_of_le hk⟩
-          final_eq := f.2.2 }
+        { steps := f.val
+          prefix_nonneg k hk := f.property.1 ⟨k, Nat.lt_succ_of_le hk⟩
+          final_eq := f.property.2 }
       invFun p :=
-        ⟨p.steps, ⟨fun k ↦ p.prefix_nonneg k.1 (Nat.lt_succ_iff.mp k.2), p.final_eq⟩⟩
+        ⟨p.steps, ⟨fun k ↦ p.prefix_nonneg k.val (Nat.lt_succ_iff.mp k.isLt), p.final_eq⟩⟩
       left_inv _ := rfl
       right_inv _ := rfl }
 
@@ -387,7 +392,7 @@ private theorem sum_prefix_castLE {r : ℕ} (hk : k ≤ s) (hr : r ≤ k)
   rw [← Finset.sum_filter, ← Finset.sum_filter]
   exact Finset.sum_bij (fun i _ ↦ Fin.castLE hk i) (fun _ hi ↦ by simpa using hi)
     (fun _ _ _ _ ha ↦ Fin.ext (by simpa using congrArg Fin.val ha))
-    (fun a ha ↦ ⟨⟨a.1, lt_of_lt_of_le (by simpa using ha) hr⟩, by simpa using ha, rfl⟩)
+    (fun a ha ↦ ⟨⟨a.val, lt_of_lt_of_le (by simpa using ha) hr⟩, by simpa using ha, rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- Prefix subpath of length `k ≤ s` from height `j` to `p.height k`. -/
@@ -412,7 +417,7 @@ def take (p : GenDyckPath m s j l) (k : ℕ) (hk : k ≤ s) : GenDyckPath m k j 
   rw [sum_prefix_castLE hk hr (fun a ↦ stepDelta m (p.steps a))]
 
 private theorem sum_prefix_drop {r : ℕ} (hk : k ≤ s) (p : GenDyckPath m s j l) :
-    (∑ i : Fin (s - k), if (i : ℕ) < r then stepDelta m (p.steps ⟨k + i.1, by omega⟩) else 0) =
+    (∑ i : Fin (s - k), if (i : ℕ) < r then stepDelta m (p.steps ⟨k + i.val, by omega⟩) else 0) =
       (j : ℤ) + p.prefixSum (k + r) - (p.height k : ℤ) := by
   have hsplit : p.prefixSum (k + r) = p.prefixSum k +
       ∑ a : Fin s, if k ≤ (a : ℕ) ∧ (a : ℕ) < k + r then stepDelta m (p.steps a) else 0 := by
@@ -424,13 +429,13 @@ private theorem sum_prefix_drop {r : ℕ} (hk : k ≤ s) (p : GenDyckPath m s j 
       · simp [h1, h2]
       · simp [h1, h2]
   have hbij : (∑ i : Fin (s - k),
-        if (i : ℕ) < r then stepDelta m (p.steps ⟨k + i.1, by omega⟩) else 0) =
+        if (i : ℕ) < r then stepDelta m (p.steps ⟨k + i.val, by omega⟩) else 0) =
       ∑ a : Fin s, if k ≤ (a : ℕ) ∧ (a : ℕ) < k + r then stepDelta m (p.steps a) else 0 := by
     rw [← Finset.sum_filter, ← Finset.sum_filter]
-    exact Finset.sum_bij (fun i _ ↦ ⟨k + i.1, by omega⟩)
+    exact Finset.sum_bij (fun i _ ↦ ⟨k + i.val, by omega⟩)
       (fun _ hi ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; omega)
       (fun _ _ _ _ ha ↦ Fin.ext (by have hv := congrArg Fin.val ha; dsimp at hv; omega))
-      (fun a ha ↦ ⟨⟨a.1 - k, by simp only [Finset.mem_filter] at ha; omega⟩,
+      (fun a ha ↦ ⟨⟨a.val - k, by simp only [Finset.mem_filter] at ha; omega⟩,
         by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢; omega,
         Fin.ext (by simp only [Finset.mem_filter] at ha; dsimp; omega)⟩)
       (fun _ _ ↦ rfl)
@@ -439,7 +444,7 @@ private theorem sum_prefix_drop {r : ℕ} (hk : k ≤ s) (p : GenDyckPath m s j 
 
 /-- Suffix subpath of length `s - k` from height `p.height k` to `l`. -/
 def drop (p : GenDyckPath m s j l) (k : ℕ) (hk : k ≤ s) : GenDyckPath m (s - k) (p.height k) l where
-  steps i := p.steps ⟨k + i.1, by omega⟩
+  steps i := p.steps ⟨k + i.val, by omega⟩
   prefix_nonneg r _ := by
     rw [sum_prefix_drop hk p]
     have hnonneg := p.zero_le_add_prefixSum (k + r)
@@ -450,7 +455,7 @@ def drop (p : GenDyckPath m s j l) (k : ℕ) (hk : k ≤ s) : GenDyckPath m (s -
     ring
 
 @[simp] theorem steps_drop (p : GenDyckPath m s j l) (k : ℕ) (hk : k ≤ s) (i : Fin (s - k)) :
-    (p.drop k hk).steps i = p.steps ⟨k + i.1, by omega⟩ := rfl
+    (p.drop k hk).steps i = p.steps ⟨k + i.val, by omega⟩ := rfl
 
 @[simp] theorem height_drop (p : GenDyckPath m s j l) (k : ℕ) (hk : k ≤ s) (r : ℕ) :
     (p.drop k hk).height r = p.height (k + r) := by
@@ -460,7 +465,7 @@ def drop (p : GenDyckPath m s j l) (k : ℕ) (hk : k ≤ s) : GenDyckPath m (s -
   have hsum : (∑ i : Fin (s - k),
         if (i : ℕ) < r then stepDelta m ((p.drop k hk).steps i) else 0) =
       ∑ i : Fin (s - k),
-        if (i : ℕ) < r then stepDelta m (p.steps ⟨k + i.1, by omega⟩) else 0 := rfl
+        if (i : ℕ) < r then stepDelta m (p.steps ⟨k + i.val, by omega⟩) else 0 := rfl
   rw [hsum, hdrop]
   ring
 
@@ -675,8 +680,8 @@ theorem isHeightBounded_iff (p : GenDyckPath m s j l) (h : ℕ) :
 /-- Decidability of `GenDyckPath.IsHeightBounded`. -/
 instance instDecidableIsHeightBounded (p : GenDyckPath m s j l) (h : ℕ) :
     Decidable (p.IsHeightBounded h) :=
-  decidable_of_iff (∀ k : Fin (s + 1), p.height k.1 ≤ h)
-    ⟨fun hk k hks ↦ hk ⟨k, Nat.lt_succ_of_le hks⟩, fun hk k ↦ hk k.1 (Nat.lt_succ_iff.mp k.2)⟩
+  decidable_of_iff (∀ k : Fin (s + 1), p.height k.val ≤ h)
+    ⟨fun hk k hks ↦ hk ⟨k, Nat.lt_succ_of_le hks⟩, fun hk k ↦ hk k.val (Nat.lt_succ_iff.mp k.isLt)⟩
 
 /-- Monotonicity of `IsHeightBounded` in the height cap `h`. -/
 theorem IsHeightBounded.mono {p : GenDyckPath m s j l} {h₁ h₂ : ℕ}
@@ -707,28 +712,28 @@ theorem isHeightBounded_repeatFall {m j r h' : ℕ} (h : r * m ≤ j) :
 `d`. -/
 def IsDescentBounded (p : GenDyckPath m s j l) (d : ℕ) : Prop :=
   ∀ a b : ℕ, a ≤ b → b ≤ s →
-    (∀ i : Fin s, a ≤ i.1 → i.1 < b → p.steps i = .fall) → b - a ≤ d
+    (∀ i : Fin s, a ≤ i.val → i.val < b → p.steps i = .fall) → b - a ≤ d
 
 /-- Definitional unfolding lemma for `GenDyckPath.IsDescentBounded`. -/
 theorem isDescentBounded_def (p : GenDyckPath m s j l) (d : ℕ) :
     p.IsDescentBounded d =
       (∀ a b : ℕ, a ≤ b → b ≤ s →
-        (∀ i : Fin s, a ≤ i.1 → i.1 < b → p.steps i = .fall) → b - a ≤ d) := rfl
+        (∀ i : Fin s, a ≤ i.val → i.val < b → p.steps i = .fall) → b - a ≤ d) := rfl
 
 theorem isDescentBounded_iff (p : GenDyckPath m s j l) (d : ℕ) :
     p.IsDescentBounded d ↔
       ∀ a b : ℕ, a ≤ b → b ≤ s →
-        (∀ i : Fin s, a ≤ i.1 → i.1 < b → p.steps i = .fall) → b - a ≤ d := Iff.rfl
+        (∀ i : Fin s, a ≤ i.val → i.val < b → p.steps i = .fall) → b - a ≤ d := Iff.rfl
 
 /-- Decidability of `GenDyckPath.IsDescentBounded`. -/
 instance instDecidableIsDescentBounded (p : GenDyckPath m s j l) (d : ℕ) :
     Decidable (p.IsDescentBounded d) :=
   decidable_of_iff
-    (∀ a b : Fin (s + 1), a.1 ≤ b.1 →
-      (∀ i : Fin s, a.1 ≤ i.1 → i.1 < b.1 → p.steps i = .fall) → b.1 - a.1 ≤ d)
+    (∀ a b : Fin (s + 1), a.val ≤ b.val →
+      (∀ i : Fin s, a.val ≤ i.val → i.val < b.val → p.steps i = .fall) → b.val - a.val ≤ d)
     ⟨fun h a b hab hbs hfall ↦
       h ⟨a, by omega⟩ ⟨b, by omega⟩ hab (fun i hi1 hi2 ↦ hfall i hi1 hi2),
-     fun h a b hab hfall ↦ h a.1 b.1 hab (Nat.lt_succ_iff.mp b.2) hfall⟩
+     fun h a b hab hfall ↦ h a.val b.val hab (Nat.lt_succ_iff.mp b.isLt) hfall⟩
 
 /-- Monotonicity of `IsDescentBounded` in the descent bound `d`. -/
 theorem IsDescentBounded.mono {p : GenDyckPath m s j l} {d₁ d₂ : ℕ}
@@ -939,7 +944,7 @@ theorem exists_descentBounded_and_not_descentBounded :
     ⟨arch, fun hbd ↦ ?_⟩⟩
   have h2 := hbd 2 4 (by omega) le_rfl fun i hi1 hi2 ↦ by
     have hi' : (i : ℕ) - 2 < 2 := by omega
-    have heq : i = Fin.natAdd 2 ⟨i.1 - 2, hi'⟩ := Fin.ext (by simp; omega)
+    have heq : i = Fin.natAdd 2 ⟨i.val - 2, hi'⟩ := Fin.ext (by simp; omega)
     rw [heq]
     exact GenDyckPath.steps_append_natAdd _ _ _
   omega

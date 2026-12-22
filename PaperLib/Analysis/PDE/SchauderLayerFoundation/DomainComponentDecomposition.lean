@@ -160,10 +160,10 @@ private lemma profile_lipschitz_of_bound {n : ℕ} (C : BoundaryGraphChart n) {M
 private lemma continuous_euclideanSplitJoin (n : ℕ) : Continuous
     (fun p : EuclideanSpace ℝ (Fin (n - 1)) × ℝ ↦ @euclideanSplitJoin n p.1 p.2) := by
   rw [show (fun p : EuclideanSpace ℝ (Fin (n - 1)) × ℝ ↦ @euclideanSplitJoin n p.1 p.2) =
-      fun p ↦ WithLp.toLp 2 fun i : Fin n ↦ if hi : i.1 < n - 1 then p.1 ⟨i.1, hi⟩ else p.2 from
+      fun p ↦ WithLp.toLp 2 fun i : Fin n ↦ if hi : i.val < n - 1 then p.1 ⟨i.val, hi⟩ else p.2 from
     funext fun p ↦ euclideanSplitJoin_def p.1 p.2]
   refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-  by_cases hi : i.1 < n - 1
+  by_cases hi : i.val < n - 1
   · simp only [hi, ↓reduceDIte]
     exact (continuous_apply _).comp ((PiLp.continuous_ofLp 2 _).comp continuous_fst)
   · simp only [hi, ↓reduceDIte]; exact continuous_snd
@@ -200,11 +200,12 @@ private lemma isPathConnected_chartCylSide {n : ℕ} {C : BoundaryGraphChart n}
       let f₁ : unitInterval → EuclideanSpace ℝ (Fin n) := fun t ↦
         euclideanSplitJoin y' ((1 - (t : ℝ)) * y_n + (t : ℝ) * (C.profile y' + sgn * r₀))
       refine ⟨⟨⟨f₁, (continuous_euclideanSplitJoin n).comp (continuous_const.prodMk
-          (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-            (continuous_subtype_val.mul continuous_const)))⟩,
+          (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+            (continuous_subtypeVal.mul continuous_const)))⟩,
         by simp [f₁, y', y_n, euclideanSplitJoin_tangentialCoord_verticalCoord],
         by simp [f₁, q]⟩, fun t ↦ ?_⟩
-      have ht0 : 0 ≤ (t : ℝ) := t.2.1; have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+      have ht0 : 0 ≤ (t : ℝ) := t.property.1; have ht1 : 0 ≤ 1 - (t : ℝ) :=
+          sub_nonneg.mpr t.property.2
       change f₁ t ∈ S; dsimp only [f₁]
       refine ⟨mem_boundaryCylinder.mpr
         ⟨by rw [tangentialCoord_euclideanSplitJoin]; exact hy_cyl.1, ?_⟩, ?_⟩
@@ -231,13 +232,13 @@ private lemma isPathConnected_chartCylSide {n : ℕ} {C : BoundaryGraphChart n}
       let f₂ : unitInterval → EuclideanSpace ℝ (Fin n) := fun t ↦
         euclideanSplitJoin ((1 - (t : ℝ)) • y') (C.profile ((1 - (t : ℝ)) • y') + sgn * r₀)
       have hsm : Continuous (fun t : unitInterval ↦ (1 - (t : ℝ)) • y') :=
-        (continuous_const.sub continuous_subtype_val).smul continuous_const
+        (continuous_const.sub continuous_subtypeVal).smul continuous_const
       refine ⟨⟨⟨f₂, (continuous_euclideanSplitJoin n).comp
           (hsm.prodMk ((hC_cont.comp hsm).add continuous_const))⟩,
         by simp [f₂, q], by simp [f₂, p₀, h0]⟩, fun t ↦ ?_⟩
       have hnt : ‖(1 - (t : ℝ)) • y'‖ < r₀ := by
-        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr t.2.2)]
-        nlinarith [t.2.1, norm_nonneg y', hy_cyl.1]
+        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr t.property.2)]
+        nlinarith [t.property.1, norm_nonneg y', hy_cyl.1]
       change f₂ t ∈ S; dsimp only [f₂]
       refine ⟨mem_boundaryCylinder.mpr ⟨by rw [tangentialCoord_euclideanSplitJoin]; exact hnt,
         by rw [verticalCoord_euclideanSplitJoin hn]; have := hprof_bd _ hnt; nlinarith⟩,

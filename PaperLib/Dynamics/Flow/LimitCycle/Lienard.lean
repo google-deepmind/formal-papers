@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.ODE.PlanarEquilibrium
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import PaperLib.Analysis.ODE.Bendixson
 
 /-!
@@ -89,6 +90,8 @@ oscillator, all proved under standard Lean axioms.
   Springer, 2006, `doi:10.1007/978-3-540-32902-2`.
 * Y.-Q. Ye and C. Lo, *Theory of Limit Cycles*, American Mathematical Society, 2009,
   `doi:10.1090/mmono/066`.
+* Souma Mazumdar, Premashis Kumar, Gautam Gangopadhyay, *Limit Cycle Analysis of 3-D Nonlinear
+  systems*, arXiv:2106.06456 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

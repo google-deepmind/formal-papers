@@ -6,9 +6,10 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.BanachAlgebra.DiscreteConvolution
-public import PaperLib.ModelTheory.Saturation.AlgebraicStar
+public import Mathlib.Algebra.Group.Pi.Hom
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Order.Filter.Germ.Basic
+public import Mathlib.Order.Filter.Ultrafilter.Basic
 public import Mathlib.Topology.Compactness.Compact
 
 import Mathlib.Analysis.Normed.Operator.Mul
@@ -56,6 +57,11 @@ unital algebra homomorphism `atomicUltralimitAlgHom U`, with witnesses on `Multi
   `DiscreteConvolution.MonoidLpOneAlgebra.exists_nonconst_atomicUltralimitAlgHom_witness`,
   `DiscreteConvolution.MonoidLpOneAlgebra.exists_commMonoid_atomicUltralimitLinear_mul_ne`:
   contractive atomic ultralimit homomorphism, diffuse vanishing, and sharpness witnesses.
+
+## References
+
+* Felipe I. Flores, *The convolution product is generally not an open map*, arXiv:2610.38722
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,20 +80,20 @@ variable {𝕜 M N P : Type*} [NontriviallyNormedField 𝕜]
 
 /-- Norms `‖a.ofConv m.1‖` are summable over every fiber `{m : M // f m = n}`. -/
 theorem summable_norm_ofConv_fiber (f : M → N) (a : MonoidLpOneAlgebra 𝕜 M) (n : N) :
-    Summable fun m : {m : M // f m = n} ↦ ‖a.ofConv m.1‖ :=
+    Summable fun m : {m : M // f m = n} ↦ ‖a.ofConv m.val‖ :=
   (summable_norm_ofConv a).subtype (fun m : M ↦ f m = n)
 
 /-- Coordinates `a.ofConv m.1` are summable over every fiber `{m : M // f m = n}`. -/
 theorem summable_ofConv_fiber [CompleteSpace 𝕜] (f : M → N) (a : MonoidLpOneAlgebra 𝕜 M) (n : N) :
-    Summable fun m : {m : M // f m = n} ↦ a.ofConv m.1 :=
+    Summable fun m : {m : M // f m = n} ↦ a.ofConv m.val :=
   (summable_norm_ofConv_fiber f a n).of_norm
 
 private theorem hasSum_tsum_norm_fiber (f : M → N) (a : MonoidLpOneAlgebra 𝕜 M) :
-    HasSum (fun n : N ↦ ∑' m : {m : M // f m = n}, ‖a.ofConv m.1‖) ‖a‖ :=
+    HasSum (fun n : N ↦ ∑' m : {m : M // f m = n}, ‖a.ofConv m.val‖) ‖a‖ :=
   (hasSum_norm a).tsum_fiberwise f
 
 private theorem memℓp_mapDomain (f : M → N) (a : MonoidLpOneAlgebra 𝕜 M) :
-    Memℓp (fun n : N ↦ ∑' m : {m : M // f m = n}, a.ofConv m.1) 1 := by
+    Memℓp (fun n : N ↦ ∑' m : {m : M // f m = n}, a.ofConv m.val) 1 := by
   refine memℓp_gen ?_; simp only [ENNReal.toReal_one, Real.rpow_one]
   exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
     (fun n ↦ norm_tsum_le_tsum_norm (summable_norm_ofConv_fiber f a n))
@@ -98,7 +104,7 @@ coordinates by fiberwise summation `n ↦ ∑' m : {m : M // f m = n}, a.ofConv 
 def mapDomainLinear [CompleteSpace 𝕜] (f : M → N) :
     MonoidLpOneAlgebra 𝕜 M →L[𝕜] MonoidLpOneAlgebra 𝕜 N :=
   LinearMap.mkContinuous
-    { toFun a := toConv ⟨fun n ↦ ∑' m : {m : M // f m = n}, a.ofConv m.1, by
+    { toFun a := toConv ⟨fun n ↦ ∑' m : {m : M // f m = n}, a.ofConv m.val, by
         exact memℓp_mapDomain f a⟩
       map_add' a b := by
         ext n; exact (summable_ofConv_fiber f a n).tsum_add (summable_ofConv_fiber f b n)
@@ -106,7 +112,7 @@ def mapDomainLinear [CompleteSpace 𝕜] (f : M → N) :
     1 (fun a ↦ by
       simpa only [LinearMap.coe_mk, AddHom.coe_mk, one_mul] using
         hasSum_le (fun n ↦ norm_tsum_le_tsum_norm (summable_norm_ofConv_fiber f a n))
-          (hasSum_norm (toConv ⟨fun n ↦ ∑' m : {m : M // f m = n}, a.ofConv m.1,
+          (hasSum_norm (toConv ⟨fun n ↦ ∑' m : {m : M // f m = n}, a.ofConv m.val,
             memℓp_mapDomain f a⟩)) (hasSum_tsum_norm_fiber f a))
 
 section CompleteField
@@ -114,11 +120,11 @@ variable [CompleteSpace 𝕜]
 
 /-- Unfolding equation for `mapDomainLinear f a`. -/
 theorem mapDomainLinear_def (f : M → N) (a : MonoidLpOneAlgebra 𝕜 M) :
-    mapDomainLinear f a = toConv ⟨fun n ↦ ∑' m : {m : M // f m = n}, a.ofConv m.1, by
+    mapDomainLinear f a = toConv ⟨fun n ↦ ∑' m : {m : M // f m = n}, a.ofConv m.val, by
       exact memℓp_mapDomain f a⟩ := (rfl)
 
 @[simp, grind =] theorem ofConv_mapDomainLinear_apply (f : M → N) (a : MonoidLpOneAlgebra 𝕜 M)
-    (n : N) : (mapDomainLinear f a).ofConv n = ∑' m : {m : M // f m = n}, a.ofConv m.1 := (rfl)
+    (n : N) : (mapDomainLinear f a).ofConv n = ∑' m : {m : M // f m = n}, a.ofConv m.val := (rfl)
 
 /-- `mapDomainLinear f` is norm-contractive: `‖mapDomainLinear f a‖ ≤ ‖a‖`. -/
 theorem norm_mapDomainLinear_le (f : M → N) (a : MonoidLpOneAlgebra 𝕜 M) :
@@ -243,7 +249,7 @@ theorem mapDomain_def (φ : M →* N) (a : MonoidLpOneAlgebra 𝕜 M) :
     mapDomain φ a = mapDomainLinear φ a := (rfl)
 
 @[simp, grind =] theorem ofConv_mapDomain_apply (φ : M →* N) (a : MonoidLpOneAlgebra 𝕜 M) (n : N) :
-    (mapDomain φ a).ofConv n = ∑' m : {m : M // φ m = n}, a.ofConv m.1 := (rfl)
+    (mapDomain φ a).ofConv n = ∑' m : {m : M // φ m = n}, a.ofConv m.val := (rfl)
 
 @[simp, grind =] theorem mapDomain_single (φ : M →* N) (m : M) (c : 𝕜) :
     mapDomain φ (single m c) = single (φ m) c := mapDomainLinear_single φ m c
@@ -404,15 +410,15 @@ theorem norm_trunc_add_norm_trunc_sub (s : Finset M) (a : MonoidLpOneAlgebra �
 
 /-- Exact tail-norm formula `‖trunc s a - a‖ = ∑' m : {m : M // m ∉ s}, ‖a.ofConv m.1‖`. -/
 theorem norm_trunc_sub (s : Finset M) (a : MonoidLpOneAlgebra 𝕜 M) :
-    ‖trunc s a - a‖ = ∑' m : {m : M // m ∉ s}, ‖a.ofConv m.1‖ := by
+    ‖trunc s a - a‖ = ∑' m : {m : M // m ∉ s}, ‖a.ofConv m.val‖ := by
   classical
   have hsplit := (summable_norm_ofConv a).sum_add_tsum_compl (s := s)
   rw [tsum_norm_ofConv, ← norm_trunc s a] at hsplit
   let e : (↑(s : Set M)ᶜ : Type _) ≃ {m : M // m ∉ s} :=
-    ⟨fun x ↦ ⟨x.1, fun h ↦ x.2 (Finset.mem_coe.2 h)⟩,
-     fun x ↦ ⟨x.1, fun h ↦ x.2 (Finset.mem_coe.1 h)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  have heq : (∑' x : (↑(s : Set M)ᶜ : Type _), ‖a.ofConv x.1‖) =
-      ∑' m : {m : M // m ∉ s}, ‖a.ofConv m.1‖ := e.tsum_eq fun m ↦ ‖a.ofConv m.1‖
+    ⟨fun x ↦ ⟨x.val, fun h ↦ x.property (Finset.mem_coe.2 h)⟩,
+     fun x ↦ ⟨x.val, fun h ↦ x.property (Finset.mem_coe.1 h)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  have heq : (∑' x : (↑(s : Set M)ᶜ : Type _), ‖a.ofConv x.val‖) =
+      ∑' m : {m : M // m ∉ s}, ‖a.ofConv m.val‖ := e.tsum_eq fun m ↦ ‖a.ofConv m.val‖
   linarith [norm_trunc_add_norm_trunc_sub s a, hsplit, heq]
 
 /-- Every finite truncation `trunc s a` belongs to `Set.range ofMonoidAlgebra`. -/
@@ -467,7 +473,7 @@ def ultrapowerNullAddSubgroup {ι : Type*} (U : Ultrafilter ι) (E : Type*)
   add_mem' {x y} hx hy := squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ norm_add_le (x i) (y i))
     (by simpa using hx.add hy)
   neg_mem' {x} hx := by
-    simpa only [Set.mem_ofPred_eq, lp.coeFn_neg, Pi.neg_apply, norm_neg] using hx
+    simpa only [Set.mem_ofPred_eq, FunLike.coe_neg, Pi.neg_apply, norm_neg] using hx
 
 @[simp] theorem mem_ultrapowerNullAddSubgroup_iff {ι E : Type*} [NormedAddCommGroup E]
     (U : Ultrafilter ι) {x : lp (fun _ : ι ↦ E) ∞} :
@@ -525,7 +531,7 @@ theorem ofLp_surjective : Function.Surjective (ofLp U : lp (fun _ : ι ↦ E) �
 /-- Induction principle on `BanachUltrapower U E` via bounded `ℓ^∞` representatives. -/
 @[elab_as_elim]
 theorem induction_on {p : BanachUltrapower U E → Prop} (u : BanachUltrapower U E)
-    (h : ∀ x : lp (fun _ : ι ↦ E) ∞, p (ofLp U x)) : p u := Quotient.inductionOn' u h
+    (h : ∀ x : lp (fun _ : ι ↦ E) ∞, p (ofLp U x)) : p u := Quotient.inductionOn u h
 
 @[simp] theorem ofLp_eq_zero_iff {x : lp (fun _ : ι ↦ E) ∞} :
     ofLp U x = 0 ↔ Tendsto (fun i : ι ↦ ‖x i‖) (U : Filter ι) (𝓝 0) :=
@@ -691,7 +697,7 @@ instance instSMul : SMul 𝕜 (BanachUltrapower U E) where
     rw [QuotientAddGroup.leftRel_apply, ← neg_mem_iff, neg_add_rev, neg_neg, add_comm,
       ← sub_eq_add_neg, mem_ultrapowerNullAddSubgroup_iff] at hxy ⊢
     rw [show (fun i : ι ↦ ‖(c • x - c • y) i‖) = fun i : ι ↦ ‖c‖ * ‖(x - y) i‖ by
-      ext i; rw [← smul_sub, lp.coeFn_smul, Pi.smul_apply, norm_smul]]
+      ext i; rw [← smul_sub, FunLike.coe_smul, Pi.smul_apply, norm_smul]]
     simpa using hxy.const_mul ‖c‖
 
 @[simp] theorem ofLp_smul (c : 𝕜) (x : lp (fun _ : ι ↦ E) ∞) :
@@ -1112,21 +1118,21 @@ variable {𝕜 M : Type*} [NontriviallyNormedField 𝕜]
 theorem norm_ofConv_mul_le_of_forall_norm_left_le [Monoid M] [IsRightCancelMul M]
     {a b : MonoidLpOneAlgebra 𝕜 M} {δ : ℝ} (hδ0 : 0 ≤ δ) (ha : ∀ m : M, ‖a.ofConv m‖ ≤ δ)
     (k : M) : ‖(a * b).ofConv k‖ ≤ δ * ‖b‖ := by
-  have hinj : Function.Injective (fun p : {p : M × M // p.1 * p.2 = k} ↦ p.1.2) := by
+  have hinj : Function.Injective (fun p : {p : M × M // p.1 * p.2 = k} ↦ p.val.2) := by
     rintro ⟨⟨_, n₁⟩, h₁⟩ ⟨⟨_, n₂⟩, h₂⟩ (hn : n₁ = n₂)
     subst hn; exact Subtype.ext (Prod.ext (mul_right_cancel (h₁.trans h₂.symm)) rfl)
   have hsub := (summable_norm_ofConv b).comp_injective hinj
   calc ‖(a * b).ofConv k‖
-      ≤ ∑' p : {p : M × M // p.1 * p.2 = k}, ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ :=
+      ≤ ∑' p : {p : M × M // p.1 * p.2 = k}, ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ :=
         (congrArg norm (ofConv_mul_apply a b k)).le.trans <|
           norm_tsum_le_tsum_norm (summable_norm_ofConv_mul_fiber a b k)
-    _ ≤ ∑' p : {p : M × M // p.1 * p.2 = k}, δ * ‖b.ofConv p.1.2‖ :=
+    _ ≤ ∑' p : {p : M × M // p.1 * p.2 = k}, δ * ‖b.ofConv p.val.2‖ :=
         (summable_norm_ofConv_mul_fiber a b k).tsum_le_tsum
           (fun p ↦ (norm_mul _ _).le.trans
-            (mul_le_mul_of_nonneg_right (ha p.1.1) (norm_nonneg _))) (hsub.mul_left δ)
-    _ = δ * ∑' p : {p : M × M // p.1 * p.2 = k}, ‖b.ofConv p.1.2‖ := tsum_mul_left
+            (mul_le_mul_of_nonneg_right (ha p.val.1) (norm_nonneg _))) (hsub.mul_left δ)
+    _ = δ * ∑' p : {p : M × M // p.1 * p.2 = k}, ‖b.ofConv p.val.2‖ := tsum_mul_left
     _ ≤ δ * ∑' m : M, ‖b.ofConv m‖ := mul_le_mul_of_nonneg_left (hsub.tsum_le_tsum_of_inj
-        (fun p ↦ p.1.2) hinj (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (summable_norm_ofConv b))
+        (fun p ↦ p.val.2) hinj (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (summable_norm_ofConv b))
         hδ0
     _ = δ * ‖b‖ := by rw [tsum_norm_ofConv]
 
@@ -1134,21 +1140,21 @@ theorem norm_ofConv_mul_le_of_forall_norm_left_le [Monoid M] [IsRightCancelMul M
 theorem norm_ofConv_mul_le_of_forall_norm_right_le [Monoid M] [IsLeftCancelMul M]
     {a b : MonoidLpOneAlgebra 𝕜 M} {δ : ℝ} (hδ0 : 0 ≤ δ) (hb : ∀ m : M, ‖b.ofConv m‖ ≤ δ)
     (k : M) : ‖(a * b).ofConv k‖ ≤ ‖a‖ * δ := by
-  have hinj : Function.Injective (fun p : {p : M × M // p.1 * p.2 = k} ↦ p.1.1) := by
+  have hinj : Function.Injective (fun p : {p : M × M // p.1 * p.2 = k} ↦ p.val.1) := by
     rintro ⟨⟨m₁, _⟩, h₁⟩ ⟨⟨m₂, _⟩, h₂⟩ (hm : m₁ = m₂)
     subst hm; exact Subtype.ext (Prod.ext rfl (mul_left_cancel (h₁.trans h₂.symm)))
   have hsub := (summable_norm_ofConv a).comp_injective hinj
   calc ‖(a * b).ofConv k‖
-      ≤ ∑' p : {p : M × M // p.1 * p.2 = k}, ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ :=
+      ≤ ∑' p : {p : M × M // p.1 * p.2 = k}, ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ :=
         (congrArg norm (ofConv_mul_apply a b k)).le.trans <|
           norm_tsum_le_tsum_norm (summable_norm_ofConv_mul_fiber a b k)
-    _ ≤ ∑' p : {p : M × M // p.1 * p.2 = k}, ‖a.ofConv p.1.1‖ * δ :=
+    _ ≤ ∑' p : {p : M × M // p.1 * p.2 = k}, ‖a.ofConv p.val.1‖ * δ :=
         (summable_norm_ofConv_mul_fiber a b k).tsum_le_tsum
           (fun p ↦ (norm_mul _ _).le.trans
-            (mul_le_mul_of_nonneg_left (hb p.1.2) (norm_nonneg _))) (hsub.mul_right δ)
-    _ = (∑' p : {p : M × M // p.1 * p.2 = k}, ‖a.ofConv p.1.1‖) * δ := tsum_mul_right
+            (mul_le_mul_of_nonneg_left (hb p.val.2) (norm_nonneg _))) (hsub.mul_right δ)
+    _ = (∑' p : {p : M × M // p.1 * p.2 = k}, ‖a.ofConv p.val.1‖) * δ := tsum_mul_right
     _ ≤ (∑' m : M, ‖a.ofConv m‖) * δ := mul_le_mul_of_nonneg_right (hsub.tsum_le_tsum_of_inj
-        (fun p ↦ p.1.1) hinj (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (summable_norm_ofConv a))
+        (fun p ↦ p.val.1) hinj (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (summable_norm_ofConv a))
         hδ0
     _ = ‖a‖ * δ := by rw [tsum_norm_ofConv]
 
@@ -1191,7 +1197,7 @@ private theorem atomicUltralimitLinear_mul_germAtomicTruncLp [Monoid M]
         (isBounded_range_single _ hcxy) := by
     apply congrArg (BanachUltrapower.ofLp U); ext i m
     change ((germTermLp U x α i) * (germTermLp U y β i)).ofConv m = _
-    simp only [germTermLp, single_mul_single]
+    simp only [germTermLp, lp.coe_mk, single_mul_single]
   have hout : (↑(fun i : ι ↦ germRep α i * germRep β i) : Filter.Germ (U : Filter ι) M) = α * β :=
     by
       change (germRep α : Filter.Germ (U : Filter ι) M) *
@@ -1315,7 +1321,8 @@ theorem tendsto_ofConv_atomicUltralimitAlgHom [CancelMonoid M]
 @[simp, grind =] theorem atomicUltralimitAlgHom_const [CancelMonoid M]
     (a : MonoidLpOneAlgebra 𝕜 M) :
     atomicUltralimitAlgHom U (BanachUltrapower.const U a) =
-      mapDomain (Filter.Germ.constMonoidHom (U : Filter ι)) a := atomicUltralimitLinear_const U a
+      mapDomain ((Filter.Germ.coeMulHom (U : Filter ι)).comp (Pi.constMonoidHom ι M)) a :=
+  atomicUltralimitLinear_const U a
 
 @[simp, grind =] theorem atomicUltralimitAlgHom_mk_single [CancelMonoid M]
     (g : ι → M) {c : ι → 𝕜} (hc : Bornology.IsBounded (Set.range c))
@@ -1339,7 +1346,8 @@ theorem exists_nonconst_atomicUltralimitAlgHom_witness :
       ‖u‖ = 1 ∧ ‖atomicUltralimitAlgHom U u‖ = 1 ∧
         ∀ m : Multiplicative ℤ,
           atomicUltralimitAlgHom U u ≠
-            mapDomain (Filter.Germ.constMonoidHom (U : Filter ℕ)) (single m 1) := by
+            mapDomain ((Filter.Germ.coeMulHom (U : Filter ℕ)).comp
+              (Pi.constMonoidHom ℕ (Multiplicative ℤ))) (single m 1) := by
   intro U; let g : ℕ → Multiplicative ℤ := fun n ↦ Multiplicative.ofAdd (n : ℤ)
   have hc : Bornology.IsBounded (Set.range fun _ : ℕ ↦ (1 : ℂ)) :=
     isBounded_range_of_norm_le fun _ ↦ le_rfl
@@ -1349,7 +1357,8 @@ theorem exists_nonconst_atomicUltralimitAlgHom_witness :
     rw [atomicUltralimitAlgHom_mk_single U g hc, tendsto_const_nhds.limUnder_eq]
   refine ⟨u, tendsto_nhds_unique (BanachUltrapower.tendsto_norm_mk U _) (by simp),
     by rw [hQ, norm_single, norm_one], fun m hm ↦ ?_⟩
-  rw [hQ, mapDomain_single, Filter.Germ.constMonoidHom_apply] at hm
+  rw [hQ, mapDomain_single] at hm
+  change single _ 1 = single (m : Filter.Germ (U : Filter ℕ) (Multiplicative ℤ)) 1 at hm
   have hgerm : (g : Filter.Germ (U : Filter ℕ) (Multiplicative ℤ)) = ↑m := by
     by_contra hne
     have hval := congrArg (fun a : MonoidLpOneAlgebra ℂ _ ↦ a.ofConv ↑g) hm

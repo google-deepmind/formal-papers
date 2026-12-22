@@ -75,6 +75,11 @@ non-Reed–Muller witnesses in $m = 4$ variables.
   `InformationTheory.nontrivial_monomialCode_exampleDecreasingSetFour`,
   `InformationTheory.hammingMinDist_monomialCode_exampleDecreasingSetFour`,
   `InformationTheory.monomialCode_exampleDecreasingSetFour_ne_reedMullerCode`.
+
+## References
+
+* Mohammad Rowshan, Vlad-Florin Dragoi, *Towards Weight Distribution-Aware Polar Codes*,
+  arXiv:2506.15467 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -205,11 +210,11 @@ def monomialEquivReducedExponents (m : ℕ) :
     Finset (Fin m) ≃ {i // i ∈ reducedExponents 2 m} where
   toFun S := ⟨fun j ↦ if j ∈ S then 1 else 0,
     mem_reducedExponents_iff.mpr fun j ↦ by split_ifs <;> decide⟩
-  invFun i := Finset.univ.filter fun j : Fin m ↦ i.1 j = 1
+  invFun i := Finset.univ.filter fun j : Fin m ↦ i.val j = 1
   left_inv S := by ext j; simp
   right_inv i := by
     ext j
-    have hj := mem_reducedExponents_iff.mp i.2 j
+    have hj := mem_reducedExponents_iff.mp i.property j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     split_ifs with h
     · exact h.symm
@@ -225,7 +230,7 @@ theorem monomialEquivReducedExponents_apply (m : ℕ) (S : Finset (Fin m)) :
 @[simp]
 theorem monomialEquivReducedExponents_symm_apply (m : ℕ)
     (i : {i // i ∈ reducedExponents 2 m}) :
-    (monomialEquivReducedExponents m).symm i = Finset.univ.filter fun j : Fin m ↦ i.1 j = 1 :=
+    (monomialEquivReducedExponents m).symm i = Finset.univ.filter fun j : Fin m ↦ i.val j = 1 :=
   (rfl)
 
 end SquareFreeMonomials
@@ -255,35 +260,35 @@ def monomialToNat {m : ℕ} (S : Finset (Fin m)) : Fin (2 ^ m) :=
 
 /-- Definitional formula for `InformationTheory.monomialToNat`. -/
 theorem monomialToNat_def {m : ℕ} (S : Finset (Fin m)) :
-    monomialToNat S = ⟨∑ j ∈ S, 2 ^ (j : ℕ), (monomialToNat S).2⟩ :=
+    monomialToNat S = ⟨∑ j ∈ S, 2 ^ (j : ℕ), (monomialToNat S).isLt⟩ :=
   (rfl)
 
 /-- Underlying natural number of `monomialToNat S`. -/
 @[simp, grind =]
 theorem monomialToNat_val {m : ℕ} (S : Finset (Fin m)) :
-    (monomialToNat S).1 = ∑ j ∈ S, 2 ^ (j : ℕ) :=
+    (monomialToNat S).val = ∑ j ∈ S, 2 ^ (j : ℕ) :=
   (rfl)
 
 /-- Decoding an index $i \in \mathrm{Fin}(2^m)$ to its binary support
 $\{j \in \mathrm{Fin}\, m \mid \mathrm{testBit}(i, j)\}$. -/
 def natToMonomial {m : ℕ} (i : Fin (2 ^ m)) : Finset (Fin m) :=
-  Finset.univ.filter fun j : Fin m ↦ Nat.testBit i.1 j.1
+  Finset.univ.filter fun j : Fin m ↦ Nat.testBit i.val j.val
 
 /-- Definitional formula for `InformationTheory.natToMonomial`. -/
 theorem natToMonomial_def {m : ℕ} (i : Fin (2 ^ m)) :
-    natToMonomial i = Finset.univ.filter fun j : Fin m ↦ Nat.testBit i.1 j.1 :=
+    natToMonomial i = Finset.univ.filter fun j : Fin m ↦ Nat.testBit i.val j.val :=
   (rfl)
 
 /-- Membership criterion for `InformationTheory.natToMonomial`. -/
 @[simp, grind =]
 theorem mem_natToMonomial_iff {m : ℕ} {i : Fin (2 ^ m)} {j : Fin m} :
-    j ∈ natToMonomial i ↔ Nat.testBit i.1 j.1 = true := by
+    j ∈ natToMonomial i ↔ Nat.testBit i.val j.val = true := by
   simp [natToMonomial]
 
 private lemma monomialToNat_val_succ {m : ℕ} (S : Finset (Fin (m + 1))) :
-    (monomialToNat S).1 =
+    (monomialToNat S).val =
       (if (0 : Fin (m + 1)) ∈ S then 1 else 0) +
-        2 * (monomialToNat (Finset.univ.filter fun k : Fin m ↦ k.succ ∈ S)).1 := by
+        2 * (monomialToNat (Finset.univ.filter fun k : Fin m ↦ k.succ ∈ S)).val := by
   classical
   let S' : Finset (Fin m) := Finset.univ.filter fun k : Fin m ↦ k.succ ∈ S
   have hf : S = Finset.univ.filter (· ∈ S) := by ext j; simp
@@ -291,7 +296,7 @@ private lemma monomialToNat_val_succ {m : ℕ} (S : Finset (Fin (m + 1))) :
   simp only [Fin.val_zero, pow_zero, Fin.val_succ]
   congr 1
   have hf' : S' = Finset.univ.filter (· ∈ S') := by ext k; simp
-  have hS' : (monomialToNat S').1 =
+  have hS' : (monomialToNat S').val =
       ∑ k : Fin m, if k.succ ∈ S then 2 ^ (k : ℕ) else 0 := by
     rw [monomialToNat_val, hf', Finset.sum_filter]
     simp [S']
@@ -308,7 +313,7 @@ theorem natToMonomial_monomialToNat :
     let S' : Finset (Fin m) := Finset.univ.filter fun k : Fin m ↦ k.succ ∈ S
     have ih := natToMonomial_monomialToNat S'
     have hval := monomialToNat_val_succ S
-    let N : ℕ := (monomialToNat S').1
+    let N : ℕ := (monomialToNat S').val
     ext j
     rw [mem_natToMonomial_iff]
     refine Fin.cases ?_ (fun k ↦ ?_) j
@@ -318,8 +323,8 @@ theorem natToMonomial_monomialToNat :
       have hk_iff : k.succ ∈ S ↔ k ∈ S' := by simp [S']
       rw [hk_iff, ← ih, mem_natToMonomial_iff]
       have hdiv :
-          ((if (0 : Fin (m + 1)) ∈ S then 1 else 0) + 2 * (monomialToNat S').1) / 2 =
-            (monomialToNat S').1 := by
+          ((if (0 : Fin (m + 1)) ∈ S then 1 else 0) + 2 * (monomialToNat S').val) / 2 =
+            (monomialToNat S').val := by
         split_ifs <;> omega
       rw [hdiv]
 
@@ -329,18 +334,18 @@ theorem monomialToNat_natToMonomial :
     ∀ {m : ℕ} (i : Fin (2 ^ m)), monomialToNat (natToMonomial i) = i
   | 0, i => by
     ext
-    have hi : i.1 < 2 ^ 0 := i.2
+    have hi : i.val < 2 ^ 0 := i.isLt
     simp at hi; omega
   | m + 1, i => by
-    let k : ℕ := i.1
-    have hk : k < 2 ^ (m + 1) := i.2
+    let k : ℕ := i.val
+    have hk : k < 2 ^ (m + 1) := i.isLt
     rw [pow_succ'] at hk
-    let q : Fin (2 ^ m) := ⟨i.1 / 2, Nat.div_lt_of_lt_mul hk⟩
+    let q : Fin (2 ^ m) := ⟨i.val / 2, Nat.div_lt_of_lt_mul hk⟩
     have ih := congrArg Fin.val (monomialToNat_natToMonomial q)
     dsimp [q] at ih
     ext
     rw [monomialToNat_val_succ]
-    have h0 : (0 : Fin (m + 1)) ∈ natToMonomial i ↔ i.1 % 2 = 1 := by
+    have h0 : (0 : Fin (m + 1)) ∈ natToMonomial i ↔ i.val % 2 = 1 := by
       rw [mem_natToMonomial_iff, Fin.val_zero, Nat.testBit_zero]; simp
     have hsub : (Finset.univ.filter fun k : Fin m ↦ k.succ ∈ natToMonomial i) =
         natToMonomial q := by
@@ -348,13 +353,13 @@ theorem monomialToNat_natToMonomial :
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_natToMonomial_iff,
         Fin.val_succ, q, Nat.testBit_succ]
     rw [hsub, ih]
-    have hmod := Nat.mod_lt i.1 (by omega : 0 < 2)
-    have hdiv := Nat.div_add_mod i.1 2
+    have hmod := Nat.mod_lt i.val (by omega : 0 < 2)
+    have hdiv := Nat.div_add_mod i.val 2
     by_cases hmem : (0 : Fin (m + 1)) ∈ natToMonomial i
-    · have hm1 : i.1 % 2 = 1 := h0.mp hmem
+    · have hm1 : i.val % 2 = 1 := h0.mp hmem
       simp [hmem]; omega
-    · have hm0 : i.1 % 2 = 0 := by
-        have hne : i.1 % 2 ≠ 1 := fun h ↦ hmem (h0.mpr h)
+    · have hm0 : i.val % 2 = 0 := by
+        have hne : i.val % 2 ≠ 1 := fun h ↦ hmem (h0.mpr h)
         omega
       simp [hmem]; omega
 
@@ -389,7 +394,7 @@ theorem subchannelIndex_def {m : ℕ} (S : Finset (Fin m)) :
 
 /-- Explicit natural-number formula `(subchannelIndex S).1 = 2 ^ m - 1 - (monomialToNat S).1`. -/
 theorem subchannelIndex_val {m : ℕ} (S : Finset (Fin m)) :
-    (subchannelIndex S).1 = 2 ^ m - 1 - (monomialToNat S).1 := by
+    (subchannelIndex S).val = 2 ^ m - 1 - (monomialToNat S).val := by
   rw [subchannelIndex_def, monomialEquivFin_apply, monomialToNat_val, monomialToNat_val]
   have hsdiff := Finset.sum_sdiff (Finset.subset_univ S) (f := fun j : Fin m ↦ 2 ^ (j : ℕ))
   rw [sum_two_pow_fin] at hsdiff
@@ -401,7 +406,7 @@ theorem subchannelIndex_involutive {m : ℕ} :
   intro i
   ext
   simp only [subchannelIndex_val, monomialToNat_natToMonomial]
-  have hi : i.1 < 2 ^ m := i.2
+  have hi : i.val < 2 ^ m := i.isLt
   omega
 
 /-- `InformationTheory.subchannelIndex` is injective on `Finset (Fin m)`. -/
@@ -470,9 +475,9 @@ theorem linearIndependent_monomialEval (m : ℕ) :
 
 private def monomialCodeBasis {m : ℕ} (I : Finset (Finset (Fin m))) :
     Module.Basis {S // S ∈ I} (ZMod 2) (monomialCode I) := by
-  have hli : LinearIndependent (ZMod 2) (fun S : {S // S ∈ I} ↦ monomialEval S.1) :=
+  have hli : LinearIndependent (ZMod 2) (fun S : {S // S ∈ I} ↦ monomialEval S.val) :=
     (linearIndependent_monomialEval m).comp Subtype.val Subtype.val_injective
-  have hspan : Submodule.span (ZMod 2) (Set.range fun S : {S // S ∈ I} ↦ monomialEval S.1) =
+  have hspan : Submodule.span (ZMod 2) (Set.range fun S : {S // S ∈ I} ↦ monomialEval S.val) =
       monomialCode I := by
     rw [monomialCode_def]
     congr 1
@@ -525,7 +530,7 @@ theorem monomialCode_le_reedMullerCode {m r : ℕ} {I : Finset (Finset (Fin m))}
   rw [monomialCode_def, Submodule.span_le]
   rintro _ ⟨S, hS, rfl⟩
   rw [monomialEval_eq_monomialFun]
-  refine monomialFun_mem_reedMullerCode (ZMod 2) (monomialEquivReducedExponents m S).2 ?_
+  refine monomialFun_mem_reedMullerCode (ZMod 2) (monomialEquivReducedExponents m S).property ?_
   have hsum : (∑ j : Fin m, (if j ∈ S then (1 : ℕ) else 0)) = S.card := by
     rw [← Finset.sum_filter]; simp
   rw [← Nat.cast_sum, hsum]
@@ -614,9 +619,9 @@ private lemma card_filter_lt_eq (m k : ℕ) :
       Finset.univ.image (Fin.castLE (Nat.min_le_right k m)) := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-    refine ⟨fun hj ↦ ⟨⟨j.1, lt_min hj j.2⟩, rfl⟩, fun ⟨i, hi⟩ ↦ ?_⟩
+    refine ⟨fun hj ↦ ⟨⟨j.val, lt_min hj j.isLt⟩, rfl⟩, fun ⟨i, hi⟩ ↦ ?_⟩
     rw [← hi, Fin.val_castLE]
-    exact lt_of_lt_of_le i.2 (Nat.min_le_left k m)
+    exact lt_of_lt_of_le i.isLt (Nat.min_le_left k m)
   rw [himg, Finset.card_image_of_injective _ (Fin.castLE_injective _), Finset.card_univ,
     Fintype.card_fin]
 
@@ -636,10 +641,10 @@ private lemma card_filter_le_orderEmb {m n : ℕ} {s : Finset (Fin m)} (h : s.ca
 
 private lemma card_filter_le_orderEmb_self {m n : ℕ} {s : Finset (Fin m)} (h : s.card = n)
     (k : Fin n) :
-    (s.filter (· ≤ s.orderEmbOfFin h k)).card = k.1 + 1 := by
+    (s.filter (· ≤ s.orderEmbOfFin h k)).card = k.val + 1 := by
   rw [card_filter_le_orderEmb h]
   have hfilt : (Finset.univ.filter fun k' : Fin n ↦ s.orderEmbOfFin h k' ≤ s.orderEmbOfFin h k) =
-      Finset.univ.filter fun k' : Fin n ↦ (k' : ℕ) < k.1 + 1 := by
+      Finset.univ.filter fun k' : Fin n ↦ (k' : ℕ) < k.val + 1 := by
     ext k'
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, (s.orderEmbOfFin h).le_iff_le,
       Fin.le_def]
@@ -661,11 +666,11 @@ theorem monomialShiftLE_iff_orderEmb {m : ℕ} {f g : Finset (Fin m)} :
     rw [card_filter_le_orderEmb_self hcard.symm k, card_filter_le_orderEmb rfl] at hle_card
     have hsub : (Finset.univ.filter fun k' : Fin f.card ↦
           f.orderEmbOfFin rfl k' ≤ g.orderEmbOfFin hcard.symm k) ⊆
-        Finset.univ.filter fun k' : Fin f.card ↦ (k' : ℕ) < k.1 := by
+        Finset.univ.filter fun k' : Fin f.card ↦ (k' : ℕ) < k.val := by
       intro k' hk'
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk' ⊢
       exact (f.orderEmbOfFin rfl).lt_iff_lt.mp (lt_of_le_of_lt hk' hlt)
-    have hbound := (Finset.card_le_card hsub).trans (card_filter_lt_eq f.card k.1).le
+    have hbound := (Finset.card_le_card hsub).trans (card_filter_lt_eq f.card k.val).le
     omega
   · rw [card_filter_le_orderEmb hcard.symm t, card_filter_le_orderEmb rfl t]
     exact Finset.card_le_card fun k' hk' ↦ by
@@ -849,12 +854,12 @@ theorem lowPrefix_mem_of_isDecreasing {m : ℕ} {I : Finset (Finset (Fin m))}
   have hshift : monomialShiftLE P f := by
     refine ⟨by rw [card_filter_lt_eq, min_eq_left hf_le], fun t ↦ ?_⟩
     have hP_filt : P.filter (· ≤ t) =
-        Finset.univ.filter fun j : Fin m ↦ (j : ℕ) < min f.card (t.1 + 1) := by
+        Finset.univ.filter fun j : Fin m ↦ (j : ℕ) < min f.card (t.val + 1) := by
       ext j; simp only [P, Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, lt_min_iff]
       omega
-    have huniv_filt : (Finset.univ.filter (· ≤ t)).card = t.1 + 1 := by
+    have huniv_filt : (Finset.univ.filter (· ≤ t)).card = t.val + 1 := by
       have heq : Finset.univ.filter (· ≤ t) =
-          Finset.univ.filter fun j : Fin m ↦ (j : ℕ) < t.1 + 1 := by
+          Finset.univ.filter fun j : Fin m ↦ (j : ℕ) < t.val + 1 := by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def]
         exact Nat.lt_succ_iff.symm
       rw [heq, card_filter_lt_eq]; omega

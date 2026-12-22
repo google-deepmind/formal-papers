@@ -44,6 +44,11 @@ enumeration formula together with its arithmetic divisibility and prime-length s
   `card_necklace_fin_five_two`, `necklace_mk_fin_two_four_eq`, `necklace_mk_fin_two_four_ne`:
   the Burnside–Moreau–MacMahon necklace-counting formulas over `ℕ` and `ℚ`, arithmetic divisibility
   `n ∣ ∑ d ∈ n.divisors, φ(n / d) * q ^ d`, prime-length specialization, and concrete benchmarks.
+
+## References
+
+* V. Ch. Venkaiah, *Efficient Methods in Counting Generalized Necklaces*, arXiv:1808.03155
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,7 +109,7 @@ theorem wordRotate_mod (n k : ℕ) (v : Fin n → α) :
 private lemma cyclicShiftPerm_pow_apply_val {n : ℕ} [NeZero n] (k : ℕ) (i : Fin n) :
     (((TauCeti.cyclicShiftPerm n) ^ k) i : ℕ) = ((i : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, TauCeti.cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -170,9 +175,9 @@ theorem necklaceSetoid_eq_eqvGen (α : Type*) (n : ℕ) :
 /-- For `n ≠ 0`, two words in `Fin n → α` are rotationally equivalent if and only if they differ by
 `wordRotate n k.1` for some `k : Fin n`. -/
 theorem necklaceSetoid_rel_iff_exists_fin {α : Type*} {n : ℕ} [NeZero n] {u v : Fin n → α} :
-    (necklaceSetoid α n).r u v ↔ ∃ k : Fin n, wordRotate n k.1 u = v := by
+    (necklaceSetoid α n).r u v ↔ ∃ k : Fin n, wordRotate n k.val u = v := by
   rw [necklaceSetoid_rel_iff]
-  refine ⟨fun ⟨k, hk⟩ ↦ ⟨⟨k % n, Nat.mod_lt k (NeZero.pos n)⟩, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨k.1, hk⟩⟩
+  refine ⟨fun ⟨k, hk⟩ ↦ ⟨⟨k % n, Nat.mod_lt k (NeZero.pos n)⟩, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨k.val, hk⟩⟩
   simpa only [wordRotate_mod] using hk
 
 /-- Decidability of `(necklaceSetoid α n).r` when `α` has decidable equality. -/
@@ -181,7 +186,7 @@ instance instDecidableRelNecklaceSetoid {α : Type*} [DecidableEq α] (n : ℕ) 
   match n, u, v with
   | 0, _, _ => isTrue ⟨0, Subsingleton.elim _ _⟩
   | m + 1, u, v =>
-    decidable_of_iff (∃ k : Fin (m + 1), wordRotate (m + 1) k.1 u = v)
+    decidable_of_iff (∃ k : Fin (m + 1), wordRotate (m + 1) k.val u = v)
       necklaceSetoid_rel_iff_exists_fin.symm
 
 /-- The type of `n`-bead **necklaces** over an alphabet `α`, defined as the quotient of length-`n`
@@ -379,7 +384,7 @@ theorem wordRotate_eq_self_iff_mod_gcd {α : Type*} {n : ℕ} [NeZero n] (i : �
     have hstep_qd : ∀ (q : ℕ) (x : Fin n),
         v ⟨((x : ℕ) + q * d) % n, Nat.mod_lt _ hn⟩ = v x := fun q ↦ by
       induction q with
-      | zero => intro x; congr 1; exact Fin.ext (by simp [Nat.mod_eq_of_lt x.2])
+      | zero => intro x; congr 1; exact Fin.ext (by simp [Nat.mod_eq_of_lt x.isLt])
       | succ q ih =>
         intro x
         have hassoc : ((x : ℕ) + (q + 1) * d) % n =
@@ -396,7 +401,7 @@ theorem wordRotate_eq_self_iff_mod_gcd {α : Type*} {n : ℕ} [NeZero n] (i : �
     let x₀ : Fin n := ⟨(k : ℕ) % d, Nat.lt_of_lt_of_le (Nat.mod_lt _ hd_pos) hd_le_n⟩
     have hkx : ((x₀ : ℕ) + ((k : ℕ) / d) * d) % n = (k : ℕ) := by
       change ((k : ℕ) % d + ((k : ℕ) / d) * d) % n = (k : ℕ)
-      rw [Nat.mul_comm, Nat.mod_add_div, Nat.mod_eq_of_lt k.2]
+      rw [Nat.mul_comm, Nat.mod_add_div, Nat.mod_eq_of_lt k.isLt]
     calc
       v k = v ⟨((x₀ : ℕ) + ((k : ℕ) / d) * d) % n, Nat.mod_lt _ hn⟩ := by
             congr 1; exact Fin.ext hkx.symm
@@ -418,7 +423,7 @@ theorem wordRotate_eq_self_iff_mod_gcd {α : Type*} {n : ℕ} [NeZero n] (i : �
 `wordRotate n i` and arbitrary tuples `Fin (Nat.gcd n i) → α`. -/
 def fixedByWordRotateEquiv (α : Type*) {n : ℕ} [NeZero n] (i : ℕ) :
     {v : Fin n → α // wordRotate n i v = v} ≃ (Fin (Nat.gcd n i) → α) where
-  toFun v j := v.1 ⟨j.1, Nat.lt_of_lt_of_le j.2
+  toFun v j := v.val ⟨j.val, Nat.lt_of_lt_of_le j.isLt
     (Nat.le_of_dvd (NeZero.pos n) (Nat.gcd_dvd_left n i))⟩
   invFun w :=
     ⟨fun k ↦ w ⟨(k : ℕ) % Nat.gcd n i,
@@ -427,24 +432,25 @@ def fixedByWordRotateEquiv (α : Type*) {n : ℕ} [NeZero n] (i : ℕ) :
         congr 1
         refine Fin.ext ?_
         exact (Nat.mod_mod _ _).symm⟩
-  left_inv v := Subtype.ext <| funext fun k ↦ ((wordRotate_eq_self_iff_mod_gcd i v.1).mp v.2 k).symm
+  left_inv v := Subtype.ext <| funext fun k ↦
+      ((wordRotate_eq_self_iff_mod_gcd i v.val).mp v.property k).symm
   right_inv w := funext fun j ↦ by
     dsimp only
     congr 1
-    exact Fin.ext (Nat.mod_eq_of_lt j.2)
+    exact Fin.ext (Nat.mod_eq_of_lt j.isLt)
 
 @[simp, grind =]
 theorem fixedByWordRotateEquiv_apply {α : Type*} {n : ℕ} [NeZero n] (i : ℕ)
     (v : {v : Fin n → α // wordRotate n i v = v}) (j : Fin (Nat.gcd n i)) :
     fixedByWordRotateEquiv α i v j =
-      v.1 ⟨j.1, Nat.lt_of_lt_of_le j.2
+      v.val ⟨j.val, Nat.lt_of_lt_of_le j.isLt
         (Nat.le_of_dvd (NeZero.pos n) (Nat.gcd_dvd_left n i))⟩ :=
   rfl
 
 @[simp, grind =]
 theorem fixedByWordRotateEquiv_symm_apply {α : Type*} {n : ℕ} [NeZero n] (i : ℕ)
     (w : Fin (Nat.gcd n i) → α) (k : Fin n) :
-    ((fixedByWordRotateEquiv α i).symm w).1 k =
+    ((fixedByWordRotateEquiv α i).symm w).val k =
       w ⟨(k : ℕ) % Nat.gcd n i, Nat.mod_lt _ (Nat.gcd_pos_of_pos_left i (NeZero.pos n))⟩ :=
   rfl
 
@@ -672,15 +678,15 @@ theorem card_necklace_fin_five_two : Fintype.card (Necklace (Fin 5) 2) = 15 := b
 /-- Non-vacuity witness on `Necklace (Fin 2) 4`: the words `0100` and `0010` determine the same
 necklace class. -/
 theorem necklace_mk_fin_two_four_eq :
-    Necklace.mk (fun i : Fin 4 ↦ if i.1 = 1 then (1 : Fin 2) else 0) =
-      Necklace.mk (fun i : Fin 4 ↦ if i.1 = 2 then (1 : Fin 2) else 0) := by
+    Necklace.mk (fun i : Fin 4 ↦ if i.val = 1 then (1 : Fin 2) else 0) =
+      Necklace.mk (fun i : Fin 4 ↦ if i.val = 2 then (1 : Fin 2) else 0) := by
   decide
 
 /-- Non-tautology witness on `Necklace (Fin 2) 4`: the alternating word `0101` and the block word
 `0011` determine distinct necklace classes. -/
 theorem necklace_mk_fin_two_four_ne :
-    Necklace.mk (fun i : Fin 4 ↦ if i.1 % 2 = 1 then (1 : Fin 2) else 0) ≠
-      Necklace.mk (fun i : Fin 4 ↦ if 2 ≤ i.1 then (1 : Fin 2) else 0) := by
+    Necklace.mk (fun i : Fin 4 ↦ if i.val % 2 = 1 then (1 : Fin 2) else 0) ≠
+      Necklace.mk (fun i : Fin 4 ↦ if 2 ≤ i.val then (1 : Fin 2) else 0) := by
   decide
 
 end MoreauEnumeration

@@ -44,6 +44,12 @@ separation of connected sets and convex hulls, and low-dimensional Euclidean wit
   - `EuclideanGeometry.isAffineHyperplane_verticalLine_r2`,
     `EuclideanGeometry.isKFlat_zero_singleton_r2`,
     `EuclideanGeometry.not_isAffineHyperplane_singleton_r2`
+
+## References
+
+* Sutanoya Chakraborty, Arijit Ghosh, Soumi Nandi, *A geometric proof of the infinite $(p,
+  q)$-theorem for hyperplane piercing*, arXiv:2402.10012 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -338,7 +344,7 @@ theorem isKFlat_iff_exists_orthonormal_eq {k : ℕ} (hk : k ≤ Module.finrank �
     have hU : Orthonormal ℝ U := ⟨fun i ↦ b.orthonormal.1 i, fun {i j} hij ↦ b.orthonormal.2 hij⟩
     have hspan : Submodule.span ℝ (Set.range U) = H.directionᗮ := by
       have hle : Submodule.span ℝ (Set.range U) ≤ H.directionᗮ :=
-        Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (b i).2)
+        Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (b i).property)
       apply Submodule.eq_of_le_of_finrank_eq hle
       rw [finrank_span_eq_card hU.linearIndependent, Fintype.card_fin, horth_dim]
     have hdir : H.direction = (Submodule.span ℝ (Set.range U))ᗮ := by

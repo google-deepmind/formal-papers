@@ -25,6 +25,11 @@ finite-sample Chebyshev concentration inequality for the stopped peeling pointer
   negative-hypergeometric suffix length `M - scanPos π W r` on `Equiv.Perm (Fin M)`.
 * `SimpleGraph.peelStoppedMartingale`, `SimpleGraph.peel_martingale_chebyshev_le`: stopped
   peeling martingale and Chebyshev deviation bound over uniform permutations.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -279,32 +284,32 @@ private theorem card_perm_image_symm_eq {M : ℕ} (W I : Finset (Fin M)) (hcard 
       ({p : Fin M // p ∈ I} ≃ {i : Fin M // i ∈ W}) ×
         ({p : Fin M // p ∉ I} ≃ {i : Fin M // i ∉ W}) := fun ⟨π, hπ⟩ ↦
     have hiff := (hI_iff π).mp hπ
-    (⟨fun p ↦ ⟨π p.1, (hiff p.1).mpr p.2⟩,
-      fun i ↦ ⟨π.symm i.1, (hiff (π.symm i.1)).mp (by simp [i.2])⟩,
-      fun p ↦ Subtype.ext (π.symm_apply_apply p.1),
-      fun i ↦ Subtype.ext (π.apply_symm_apply i.1)⟩,
-     ⟨fun p ↦ ⟨π p.1, fun hm ↦ p.2 ((hiff p.1).mp hm)⟩,
-      fun i ↦ ⟨π.symm i.1, fun hm ↦ i.2 (by simpa using (hiff (π.symm i.1)).mpr hm)⟩,
-      fun p ↦ Subtype.ext (π.symm_apply_apply p.1),
-      fun i ↦ Subtype.ext (π.apply_symm_apply i.1)⟩)
+    (⟨fun p ↦ ⟨π p.val, (hiff p.val).mpr p.property⟩,
+      fun i ↦ ⟨π.symm i.val, (hiff (π.symm i.val)).mp (by simp [i.property])⟩,
+      fun p ↦ Subtype.ext (π.symm_apply_apply p.val),
+      fun i ↦ Subtype.ext (π.apply_symm_apply i.val)⟩,
+     ⟨fun p ↦ ⟨π p.val, fun hm ↦ p.property ((hiff p.val).mp hm)⟩,
+      fun i ↦ ⟨π.symm i.val, fun hm ↦ i.property (by simpa using (hiff (π.symm i.val)).mpr hm)⟩,
+      fun p ↦ Subtype.ext (π.symm_apply_apply p.val),
+      fun i ↦ Subtype.ext (π.apply_symm_apply i.val)⟩)
   let fromPair : ({p : Fin M // p ∈ I} ≃ {i : Fin M // i ∈ W}) ×
       ({p : Fin M // p ∉ I} ≃ {i : Fin M // i ∉ W}) →
       {π : Equiv.Perm (Fin M) // W.image π.symm = I} := fun ⟨e₁, e₂⟩ ↦
     let π : Equiv.Perm (Fin M) :=
-      { toFun := fun p ↦ if hp : p ∈ I then (e₁ ⟨p, hp⟩).1 else (e₂ ⟨p, hp⟩).1
-        invFun := fun i ↦ if hi : i ∈ W then (e₁.symm ⟨i, hi⟩).1 else (e₂.symm ⟨i, hi⟩).1
+      { toFun := fun p ↦ if hp : p ∈ I then (e₁ ⟨p, hp⟩).val else (e₂ ⟨p, hp⟩).val
+        invFun := fun i ↦ if hi : i ∈ W then (e₁.symm ⟨i, hi⟩).val else (e₂.symm ⟨i, hi⟩).val
         left_inv := fun p ↦ by
           by_cases hp : p ∈ I
-          · simp [hp, (e₁ ⟨p, hp⟩).2]
-          · simp [hp, (e₂ ⟨p, hp⟩).2]
+          · simp [hp, (e₁ ⟨p, hp⟩).property]
+          · simp [hp, (e₂ ⟨p, hp⟩).property]
         right_inv := fun i ↦ by
           by_cases hi : i ∈ W
-          · simp [hi, (e₁.symm ⟨i, hi⟩).2]
-          · simp [hi, (e₂.symm ⟨i, hi⟩).2] }
+          · simp [hi, (e₁.symm ⟨i, hi⟩).property]
+          · simp [hi, (e₂.symm ⟨i, hi⟩).property] }
     ⟨π, (hI_iff π).mpr fun p ↦ by
       by_cases hp : p ∈ I
-      · simp [π, hp, (e₁ ⟨p, hp⟩).2]
-      · simp [π, hp, (e₂ ⟨p, hp⟩).2]⟩
+      · simp [π, hp, (e₁ ⟨p, hp⟩).property]
+      · simp [π, hp, (e₂ ⟨p, hp⟩).property]⟩
   let e : {π : Equiv.Perm (Fin M) // W.image π.symm = I} ≃
       ({p : Fin M // p ∈ I} ≃ {i : Fin M // i ∈ W}) ×
         ({p : Fin M // p ∉ I} ≃ {i : Fin M // i ∉ W}) :=
@@ -341,13 +346,13 @@ theorem card_filter_scanPos_eq {M : ℕ} (W : Finset (Fin M)) {r t : ℕ}
   let p₀ : Fin M := ⟨t - 1, by omega⟩
   let Good : Finset (Finset (Fin M)) :=
     Finset.univ.filter fun I : Finset (Fin M) ↦
-      I.card = W.card ∧ (I.filter fun p : Fin M ↦ p.1 < t).card = r ∧ p₀ ∈ I
+      I.card = W.card ∧ (I.filter fun p : Fin M ↦ p.val < t).card = r ∧ p₀ ∈ I
   have hiff : ∀ π : Equiv.Perm (Fin M), scanPos π W r = t ↔ W.image π.symm ∈ Good := fun π ↦ by
     rw [scanPos_eq_iff π W hr1 hrW]
     simp only [Good, Finset.mem_filter, Finset.mem_univ, true_and,
       Finset.card_image_of_injective W π.symm.injective, Finset.mem_image]
-    have hfilt : (W.image π.symm).filter (fun p : Fin M ↦ p.1 < t) =
-        (W.filter fun i ↦ (π.symm i).1 < t).image π.symm := by
+    have hfilt : (W.image π.symm).filter (fun p : Fin M ↦ p.val < t) =
+        (W.filter fun i ↦ (π.symm i).val < t).image π.symm := by
       ext p; simp only [Finset.mem_filter, Finset.mem_image]
       exact ⟨fun ⟨⟨i, hiW, hip⟩, hpt⟩ ↦ ⟨i, ⟨hiW, hip.symm ▸ hpt⟩, hip⟩,
         fun ⟨i, ⟨hiW, hilt⟩, hip⟩ ↦ ⟨⟨i, hiW, hip⟩, hip ▸ hilt⟩⟩
@@ -363,48 +368,49 @@ theorem card_filter_scanPos_eq {M : ℕ} (W : Finset (Fin M)) {r t : ℕ}
       Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ hne (h1.symm.trans h2),
     Finset.sum_congr rfl fun I hI ↦ card_perm_image_symm_eq W I (Finset.mem_filter.mp hI).2.1,
     Finset.sum_const, smul_eq_mul]
-  let L : Finset (Fin M) := Finset.univ.filter fun p : Fin M ↦ p.1 < t - 1
-  let R : Finset (Fin M) := Finset.univ.filter fun p : Fin M ↦ t ≤ p.1
+  let L : Finset (Fin M) := Finset.univ.filter fun p : Fin M ↦ p.val < t - 1
+  let R : Finset (Fin M) := Finset.univ.filter fun p : Fin M ↦ t ≤ p.val
   have hLcard : L.card = t - 1 := by
     have hL : L = (Finset.range (t - 1)).attach.image
-        fun x ↦ ⟨x.1, by have := Finset.mem_range.mp x.2; omega⟩ := by
+        fun x ↦ ⟨x.val, by have := Finset.mem_range.mp x.property; omega⟩ := by
       ext p; simp only [L, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
         Finset.mem_attach, Subtype.exists, Finset.mem_range]
-      exact ⟨fun hp ↦ ⟨p.1, hp, Fin.ext rfl⟩, fun ⟨_, ha, hq⟩ ↦ hq ▸ ha⟩
+      exact ⟨fun hp ↦ ⟨p.val, hp, Fin.ext rfl⟩, fun ⟨_, ha, hq⟩ ↦ hq ▸ ha⟩
     rw [hL, Finset.card_image_of_injective _ (fun _ _ h ↦ Subtype.ext (congrArg Fin.val h))]; simp
   have hRcard : R.card = M - t := by
     have hR : R = (Finset.range (M - t)).attach.image
-        fun x ↦ ⟨t + x.1, by have := Finset.mem_range.mp x.2; omega⟩ := by
+        fun x ↦ ⟨t + x.val, by have := Finset.mem_range.mp x.property; omega⟩ := by
       ext p; simp only [R, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
         Finset.mem_attach, Subtype.exists, Finset.mem_range]
-      exact ⟨fun hp ↦ ⟨p.1 - t, by omega, Fin.ext (by dsimp; omega)⟩,
+      exact ⟨fun hp ↦ ⟨p.val - t, by omega, Fin.ext (by dsimp; omega)⟩,
         fun ⟨_, _, hq⟩ ↦ by have := congrArg Fin.val hq; dsimp at this; omega⟩
     rw [hR, Finset.card_image_of_injective _ fun _ _ h ↦
       Subtype.ext (by have := congrArg Fin.val h; dsimp at this; omega)]; simp
   have hGood_card : Good.card = (t - 1).choose (r - 1) * (M - t).choose (W.card - r) := by
     have hbij : Good.card = ((L.powersetCard (r - 1)) ×ˢ (R.powersetCard (W.card - r))).card := by
       refine Finset.card_bij
-        (fun I _ ↦ (I.filter fun p ↦ p.1 < t - 1, I.filter fun p ↦ t ≤ p.1))
+        (fun I _ ↦ (I.filter fun p ↦ p.val < t - 1, I.filter fun p ↦ t ≤ p.val))
         (fun I hI ↦ ?_) (fun I₁ hI₁ I₂ hI₂ heq ↦ ?_) (fun ⟨I₁, I₂⟩ hmem ↦ ?_)
       · obtain ⟨hIc, hIlt, hp₀I⟩ := (Finset.mem_filter.mp hI).2
-        have hlt_eq : I.filter (fun p ↦ p.1 < t) = insert p₀ (I.filter fun p ↦ p.1 < t - 1) := by
+        have hlt_eq :
+            I.filter (fun p ↦ p.val < t) = insert p₀ (I.filter fun p ↦ p.val < t - 1) := by
           ext p; simp only [Finset.mem_filter, Finset.mem_insert]
           refine ⟨fun ⟨hpI, hpt⟩ ↦ ?_, fun h ↦ ?_⟩
           · by_cases heqp : p = p₀
             · exact Or.inl heqp
-            · exact Or.inr ⟨hpI, by have : p.1 ≠ t - 1 := fun h ↦ heqp (Fin.ext h); omega⟩
+            · exact Or.inr ⟨hpI, by have : p.val ≠ t - 1 := fun h ↦ heqp (Fin.ext h); omega⟩
           · rcases h with rfl | ⟨hpI, hpt⟩
             · exact ⟨hp₀I, by dsimp [p₀]; omega⟩
             · exact ⟨hpI, by omega⟩
-        have h1c : (I.filter fun p ↦ p.1 < t - 1).card = r - 1 := by
+        have h1c : (I.filter fun p ↦ p.val < t - 1).card = r - 1 := by
           rw [hlt_eq, Finset.card_insert_of_notMem (by simp [p₀])] at hIlt; omega
-        have hdisj : Disjoint (I.filter fun p ↦ p.1 < t) (I.filter fun p ↦ t ≤ p.1) :=
+        have hdisj : Disjoint (I.filter fun p ↦ p.val < t) (I.filter fun p ↦ t ≤ p.val) :=
           Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
-        have hunion : (I.filter fun p ↦ p.1 < t) ∪ (I.filter fun p ↦ t ≤ p.1) = I := by
+        have hunion : (I.filter fun p ↦ p.val < t) ∪ (I.filter fun p ↦ t ≤ p.val) = I := by
           ext p; simp only [Finset.mem_union, Finset.mem_filter]
           exact ⟨fun h ↦ h.elim And.left And.left,
-            fun hp ↦ (lt_or_ge p.1 t).elim (fun h ↦ Or.inl ⟨hp, h⟩) (fun h ↦ Or.inr ⟨hp, h⟩)⟩
-        have h2c : (I.filter fun p ↦ t ≤ p.1).card = W.card - r := by
+            fun hp ↦ (lt_or_ge p.val t).elim (fun h ↦ Or.inl ⟨hp, h⟩) (fun h ↦ Or.inr ⟨hp, h⟩)⟩
+        have h2c : (I.filter fun p ↦ t ≤ p.val).card = W.card - r := by
           have := Finset.card_union_of_disjoint hdisj; rw [hunion, hIc, hIlt] at this; omega
         exact Finset.mem_product.mpr
           ⟨Finset.mem_powersetCard.mpr ⟨fun _ hp ↦
@@ -415,16 +421,16 @@ theorem card_filter_scanPos_eq {M : ℕ} (W : Finset (Fin M)) {r t : ℕ}
         obtain ⟨_, _, hp₀2⟩ := (Finset.mem_filter.mp hI₂).2
         have h1 := congrArg Prod.fst heq; have h2 := congrArg Prod.snd heq
         ext p
-        rcases lt_trichotomy p.1 (t - 1) with hlt | heqp | hgt
+        rcases lt_trichotomy p.val (t - 1) with hlt | heqp | hgt
         · simpa [Finset.mem_filter, hlt] using Finset.ext_iff.mp h1 p
         · have : p = p₀ := Fin.ext heqp; subst this; exact ⟨fun _ ↦ hp₀2, fun _ ↦ hp₀1⟩
-        · have hge : t ≤ p.1 := by omega
+        · have hge : t ≤ p.val := by omega
           simpa [Finset.mem_filter, hge] using Finset.ext_iff.mp h2 p
       · obtain ⟨h1, h2⟩ := Finset.mem_product.mp hmem
         obtain ⟨h1L, h1c⟩ := Finset.mem_powersetCard.mp h1
         obtain ⟨h2R, h2c⟩ := Finset.mem_powersetCard.mp h2
-        have h1lt : ∀ p ∈ I₁, p.1 < t - 1 := fun p hp ↦ (Finset.mem_filter.mp (h1L hp)).2
-        have h2ge : ∀ p ∈ I₂, t ≤ p.1 := fun p hp ↦ (Finset.mem_filter.mp (h2R hp)).2
+        have h1lt : ∀ p ∈ I₁, p.val < t - 1 := fun p hp ↦ (Finset.mem_filter.mp (h1L hp)).2
+        have h2ge : ∀ p ∈ I₂, t ≤ p.val := fun p hp ↦ (Finset.mem_filter.mp (h2R hp)).2
         refine ⟨insert p₀ (I₁ ∪ I₂), ?_, ?_⟩
         · have hdisj : Disjoint I₁ I₂ := Finset.disjoint_left.mpr fun p hp1 hp2 ↦ by
             have := h1lt p hp1; have := h2ge p hp2; omega
@@ -435,7 +441,7 @@ theorem card_filter_scanPos_eq {M : ℕ} (W : Finset (Fin M)) {r t : ℕ}
           have hcardI : (insert p₀ (I₁ ∪ I₂)).card = W.card := by
             rw [Finset.card_insert_of_notMem hp₀_not, Finset.card_union_of_disjoint hdisj,
               h1c, h2c]; omega
-          have hfilt_lt : (insert p₀ (I₁ ∪ I₂)).filter (fun p ↦ p.1 < t) = insert p₀ I₁ := by
+          have hfilt_lt : (insert p₀ (I₁ ∪ I₂)).filter (fun p ↦ p.val < t) = insert p₀ I₁ := by
             ext p; simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_union]
             refine ⟨fun ⟨h, _⟩ ↦ h.elim Or.inl (fun h' ↦ h'.elim Or.inr
                 (fun hp2 ↦ by have := h2ge p hp2; omega)),
@@ -502,7 +508,7 @@ private theorem sum_Icc_choose_mul_choose {M A r : ℕ} (hr1 : 1 ≤ r) (hrA : r
 private theorem scanPos_mem_Icc {M : ℕ} (π : Equiv.Perm (Fin M)) (W : Finset (Fin M)) {r : ℕ}
     (hr1 : 1 ≤ r) (hrW : r ≤ W.card) : scanPos π W r ∈ Finset.Icc r M := by
   refine Finset.mem_Icc.mpr ⟨?_, scanPos_le π W r⟩
-  have hsub : (scanTake π W r).image (fun i ↦ (π.symm i).1) ⊆ Finset.range (scanPos π W r) := by
+  have hsub : (scanTake π W r).image (fun i ↦ (π.symm i).val) ⊆ Finset.range (scanPos π W r) := by
     intro a ha; obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp ha
     rw [scanTake_def, Finset.mem_filter] at hi; exact Finset.mem_range.mpr hi.2
   have hle := Finset.card_le_card hsub
@@ -785,11 +791,11 @@ theorem peelStoppedMartingale_zero {m n k : ℕ} (x : Fin (k * m) → Fin n)
 
 private def peelHist {m n k : ℕ} (x : Fin (k * m) → Fin n) (j : ℕ)
     (π : Equiv.Perm (Fin (k * m))) : ℕ × (Fin (k * m) → Option (Fin (k * m))) :=
-  (peelPtr x π j, fun a ↦ if a.1 < peelPtr x π j then some (π a) else none)
+  (peelPtr x π j, fun a ↦ if a.val < peelPtr x π j then some (π a) else none)
 
 private theorem peel_congr_prefix {m n k : ℕ} (hk : 2 ≤ k) (x : Fin (k * m) → Fin n)
     {π₁ π₂ : Equiv.Perm (Fin (k * m))} {j : ℕ} (hj : j ≤ m)
-    (hpre : ∀ a : Fin (k * m), a.1 < peelPtr x π₁ j → π₁ a = π₂ a) :
+    (hpre : ∀ a : Fin (k * m), a.val < peelPtr x π₁ j → π₁ a = π₂ a) :
     ∀ i ≤ j, peelAlive x π₂ i = peelAlive x π₁ i ∧ peelPtr x π₂ i = peelPtr x π₁ i := by
   intro i
   induction i with
@@ -822,7 +828,7 @@ private theorem peel_congr_prefix {m n k : ℕ} (hk : 2 ≤ k) (x : Fin (k * m) 
 private theorem peelHist_eq_iff_prefix {m n k : ℕ} (hk : 2 ≤ k) (x : Fin (k * m) → Fin n)
     {j : ℕ} (hj : j ≤ m) (π₀ π : Equiv.Perm (Fin (k * m))) :
     peelHist x j π = peelHist x j π₀ ↔
-      ∀ a : Fin (k * m), a.1 < peelPtr x π₀ j → π a = π₀ a := by
+      ∀ a : Fin (k * m), a.val < peelPtr x π₀ j → π a = π₀ a := by
   constructor
   · intro heq a ha
     have ht : peelPtr x π j = peelPtr x π₀ j := congrArg Prod.fst heq
@@ -862,71 +868,72 @@ private theorem stopTime_congr_of_alive {m n k : ℕ} (hk : 2 ≤ k) (x : Fin (k
 private def shiftPerm {N t : ℕ} (ht : t ≤ N) (σ : Equiv.Perm (Fin (N - t))) :
     Equiv.Perm (Fin N) where
   toFun a :=
-    if h : a.1 < t then a
-    else ⟨t + (σ ⟨a.1 - t, by omega⟩).1, by have := (σ ⟨a.1 - t, by omega⟩).2; omega⟩
+    if h : a.val < t then a
+    else ⟨t + (σ ⟨a.val - t, by omega⟩).val, by have := (σ ⟨a.val - t, by omega⟩).isLt; omega⟩
   invFun a :=
-    if h : a.1 < t then a
-    else ⟨t + (σ.symm ⟨a.1 - t, by omega⟩).1, by have := (σ.symm ⟨a.1 - t, by omega⟩).2; omega⟩
+    if h : a.val < t then a
+    else ⟨t + (σ.symm ⟨a.val - t, by omega⟩).val,
+      by have := (σ.symm ⟨a.val - t, by omega⟩).isLt; omega⟩
   left_inv a := by
-    by_cases h : a.1 < t
+    by_cases h : a.val < t
     · simp [h]
     · simp only [dite_eq_right_of_eq_false (eq_false h)]
-      have hge : ¬ t + (σ ⟨a.1 - t, by omega⟩).1 < t := by omega
+      have hge : ¬ t + (σ ⟨a.val - t, by omega⟩).val < t := by omega
       simp only [dite_eq_right_of_eq_false (eq_false hge)]
       apply Fin.ext; dsimp
-      have hq : (⟨t + (σ ⟨a.1 - t, by omega⟩).1 - t, by omega⟩ : Fin (N - t)) =
-          σ ⟨a.1 - t, by omega⟩ := Fin.ext (by dsimp; omega)
+      have hq : (⟨t + (σ ⟨a.val - t, by omega⟩).val - t, by omega⟩ : Fin (N - t)) =
+          σ ⟨a.val - t, by omega⟩ := Fin.ext (by dsimp; omega)
       rw [hq, σ.symm_apply_apply]; dsimp; omega
   right_inv a := by
-    by_cases h : a.1 < t
+    by_cases h : a.val < t
     · simp [h]
     · simp only [dite_eq_right_of_eq_false (eq_false h)]
-      have hge : ¬ t + (σ.symm ⟨a.1 - t, by omega⟩).1 < t := by omega
+      have hge : ¬ t + (σ.symm ⟨a.val - t, by omega⟩).val < t := by omega
       simp only [dite_eq_right_of_eq_false (eq_false hge)]
       apply Fin.ext; dsimp
-      have hq : (⟨t + (σ.symm ⟨a.1 - t, by omega⟩).1 - t, by omega⟩ : Fin (N - t)) =
-          σ.symm ⟨a.1 - t, by omega⟩ := Fin.ext (by dsimp; omega)
+      have hq : (⟨t + (σ.symm ⟨a.val - t, by omega⟩).val - t, by omega⟩ : Fin (N - t)) =
+          σ.symm ⟨a.val - t, by omega⟩ := Fin.ext (by dsimp; omega)
       rw [hq, σ.apply_symm_apply]; dsimp; omega
 
 private theorem scanPos_shiftPerm {N t : ℕ} (ht : t ≤ N) (π₀ : Equiv.Perm (Fin N))
     (σ : Equiv.Perm (Fin (N - t))) (S : Finset (Fin N)) {r : ℕ}
     (hr1 : 1 ≤ r) (hrS : r ≤ S.card) (hsub : S ⊆ suffixSet π₀ t) :
     let W : Finset (Fin (N - t)) :=
-      Finset.univ.filter fun q : Fin (N - t) ↦ π₀ ⟨t + q.1, by omega⟩ ∈ S
+      Finset.univ.filter fun q : Fin (N - t) ↦ π₀ ⟨t + q.val, by omega⟩ ∈ S
     W.card = S.card ∧ scanPos ((shiftPerm ht σ).trans π₀) S r = t + scanPos σ W r := by
   intro W
-  let emb : Fin (N - t) → Fin N := fun q ↦ π₀ ⟨t + q.1, by omega⟩
+  let emb : Fin (N - t) → Fin N := fun q ↦ π₀ ⟨t + q.val, by omega⟩
   have hemb_inj : Function.Injective emb := fun _ _ h ↦
     Fin.ext (by have := congrArg Fin.val (π₀.injective h); dsimp at this; omega)
   have hW_img : W.image emb = S := by
     ext i; simp only [W, emb, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
     refine ⟨fun ⟨_, hqS, h⟩ ↦ h ▸ hqS, fun hiS ↦ ?_⟩
     have hge := (mem_suffixSet π₀ t i).mp (hsub hiS)
-    have hfin : (⟨t + ((π₀.symm i).1 - t), by omega⟩ : Fin N) = π₀.symm i :=
+    have hfin : (⟨t + ((π₀.symm i).val - t), by omega⟩ : Fin N) = π₀.symm i :=
       Fin.ext (by dsimp; omega)
-    exact ⟨⟨(π₀.symm i).1 -
+    exact ⟨⟨(π₀.symm i).val -
       t, by omega⟩, by simpa [hfin] using hiS, by rw [hfin, π₀.apply_symm_apply]⟩
   have hWcard : W.card = S.card := by rw [← hW_img, Finset.card_image_of_injective W hemb_inj]
   refine ⟨hWcard, ?_⟩
   have hsymm_emb : ∀ q : Fin (N - t),
-      (((shiftPerm ht σ).trans π₀).symm (emb q)).1 = t + (σ.symm q).1 := fun q ↦ by
+      (((shiftPerm ht σ).trans π₀).symm (emb q)).val = t + (σ.symm q).val := fun q ↦ by
     simp only [emb, Equiv.symm_trans_apply, π₀.symm_apply_apply, shiftPerm, Equiv.coe_fn_symm_mk]
-    have hnot : ¬ t + q.1 < t := by omega
+    have hnot : ¬ t + q.val < t := by omega
     rw [dite_eq_right_of_eq_false (eq_false hnot)]
-    exact congrArg (fun a ↦ t + (σ.symm a).1) (Fin.ext (by dsimp; omega))
+    exact congrArg (fun a ↦ t + (σ.symm a).val) (Fin.ext (by dsimp; omega))
   rw [scanPos_eq_iff _ S hr1 hrS]
   obtain ⟨hcardW, q₀, hq₀W, hq₀eq⟩ := scanPos_spec σ W hr1 (hWcard ▸ hrS)
   refine ⟨?_, ⟨emb q₀, (Finset.mem_filter.mp hq₀W).2, by rw [hsymm_emb q₀]; omega⟩⟩
-  have hfilt : S.filter (fun i ↦ (((shiftPerm ht σ).trans π₀).symm i).1 < t + scanPos σ W r) =
+  have hfilt : S.filter (fun i ↦ (((shiftPerm ht σ).trans π₀).symm i).val < t + scanPos σ W r) =
       (scanTake σ W r).image emb := by
     ext i; simp only [Finset.mem_filter, Finset.mem_image, scanTake_def]
     constructor
     · rintro ⟨hiS, hilt⟩
       have hge := (mem_suffixSet π₀ t i).mp (hsub hiS)
-      let q : Fin (N - t) := ⟨(π₀.symm i).1 - t, by omega⟩
+      let q : Fin (N - t) := ⟨(π₀.symm i).val - t, by omega⟩
       have hembq : emb q = i := by
         dsimp [emb, q]
-        have hfin : (⟨t + ((π₀.symm i).1 - t), by omega⟩ : Fin N) = π₀.symm i :=
+        have hfin : (⟨t + ((π₀.symm i).val - t), by omega⟩ : Fin N) = π₀.symm i :=
           Fin.ext (by dsimp; omega)
         rw [hfin, π₀.apply_symm_apply]
       rw [← hembq, hsymm_emb q] at hilt
@@ -967,7 +974,7 @@ private theorem peel_fiber_step {m n k : ℕ} (hk : 3 ≤ k) (x : Fin (k * m) �
     have hSsub : S ⊆ suffixSet π₀ t :=
       (Finset.erase_subset h₀ A).trans (peelAlive_subset_suffixSet hk2 x π₀ hjle)
     let W : Finset (Fin M) :=
-      Finset.univ.filter fun q : Fin M ↦ π₀ ⟨t + q.1, by omega⟩ ∈ S
+      Finset.univ.filter fun q : Fin M ↦ π₀ ⟨t + q.val, by omega⟩ ∈ S
     have hWcard : W.card = k * m - k * j - 1 := by
       have := (scanPos_shiftPerm ht π₀ (Equiv.refl (Fin M)) S (r := k - 1) (by omega)
         (by omega) hSsub).1
@@ -976,55 +983,55 @@ private theorem peel_fiber_step {m n k : ℕ} (hk : 3 ≤ k) (x : Fin (k * m) �
     have hembed_mem : ∀ σ : Equiv.Perm (Fin M), embed σ ∈ C := fun σ ↦ by
       rw [hC, Finset.mem_filter]
       refine ⟨Finset.mem_univ _, (peelHist_eq_iff_prefix hk2 x hjle π₀ (embed σ)).mpr fun a ha ↦ ?_⟩
-      change π₀ (if h : a.1 < t then a else _) = π₀ a
+      change π₀ (if h : a.val < t then a else _) = π₀ a
       rw [dite_eq_left_of_eq_true (eq_true ha)]
     have hembed_inj : Function.Injective embed := fun σ₁ σ₂ heq ↦ by
       ext q
-      have h1 := π₀.injective (congrArg (fun τ ↦ τ ⟨t + q.1, by omega⟩) heq)
-      simp only [shiftPerm, Equiv.coe_fn_mk] at h1
-      have hnot : ¬ t + q.1 < t := by omega
+      have h1 := π₀.injective (congrArg (fun τ ↦ τ ⟨t + q.val, by omega⟩) heq)
+      simp only [shiftPerm] at h1
+      have hnot : ¬ t + q.val < t := by omega
       rw [dite_eq_right_of_eq_false (eq_false hnot),
         dite_eq_right_of_eq_false (eq_false hnot)] at h1
       have hv := congrArg Fin.val h1; dsimp at hv
-      have hq : (⟨t + q.1 - t, by omega⟩ : Fin M) = q := Fin.ext (by dsimp; omega)
+      have hq : (⟨t + q.val - t, by omega⟩ : Fin M) = q := Fin.ext (by dsimp; omega)
       rw [hq] at hv; omega
     have hembed_surj : ∀ π ∈ C, ∃ σ : Equiv.Perm (Fin M), embed σ = π := fun π hπ ↦ by
       rw [hC, Finset.mem_filter] at hπ
       have hpre := (peelHist_eq_iff_prefix hk2 x hjle π₀ π).mp hπ.2
       let τ : Equiv.Perm (Fin (k * m)) := π.trans π₀.symm
-      have hτ_lt : ∀ a : Fin (k * m), a.1 < t → τ a = a := fun a ha ↦ by simp [τ, hpre a ha]
-      have hτ_ge : ∀ q : Fin M, t ≤ (τ ⟨t + q.1, by omega⟩).1 := fun q ↦ by
+      have hτ_lt : ∀ a : Fin (k * m), a.val < t → τ a = a := fun a ha ↦ by simp [τ, hpre a ha]
+      have hτ_ge : ∀ q : Fin M, t ≤ (τ ⟨t + q.val, by omega⟩).val := fun q ↦ by
         by_contra hlt; push Not at hlt
         have := congrArg Fin.val (τ.injective (hτ_lt _ hlt)); dsimp at this; omega
-      have hτinv_ge : ∀ q : Fin M, t ≤ (τ.symm ⟨t + q.1, by omega⟩).1 := fun q ↦ by
+      have hτinv_ge : ∀ q : Fin M, t ≤ (τ.symm ⟨t + q.val, by omega⟩).val := fun q ↦ by
         by_contra hlt; push Not at hlt
-        have h1 := hτ_lt (τ.symm ⟨t + q.1, by omega⟩) hlt
+        have h1 := hτ_lt (τ.symm ⟨t + q.val, by omega⟩) hlt
         rw [τ.apply_symm_apply] at h1
         have := congrArg Fin.val h1; dsimp at this; omega
       let σ : Equiv.Perm (Fin M) :=
-        { toFun := fun q ↦ ⟨(τ ⟨t + q.1, by omega⟩).1 - t, by
-            have := (τ ⟨t + q.1, by omega⟩).2; have := hτ_ge q; omega⟩
-          invFun := fun q ↦ ⟨(τ.symm ⟨t + q.1, by omega⟩).1 - t, by
-            have := (τ.symm ⟨t + q.1, by omega⟩).2; have := hτinv_ge q; omega⟩
+        { toFun := fun q ↦ ⟨(τ ⟨t + q.val, by omega⟩).val - t, by
+            have := (τ ⟨t + q.val, by omega⟩).isLt; have := hτ_ge q; omega⟩
+          invFun := fun q ↦ ⟨(τ.symm ⟨t + q.val, by omega⟩).val - t, by
+            have := (τ.symm ⟨t + q.val, by omega⟩).isLt; have := hτinv_ge q; omega⟩
           left_inv := fun q ↦ Fin.ext (by
             dsimp; have := hτ_ge q
-            have hfin : (⟨t + ((τ ⟨t + q.1, by omega⟩).1 - t), by omega⟩ : Fin (k * m)) =
-                τ ⟨t + q.1, by omega⟩ := Fin.ext (by dsimp; omega)
+            have hfin : (⟨t + ((τ ⟨t + q.val, by omega⟩).val - t), by omega⟩ : Fin (k * m)) =
+                τ ⟨t + q.val, by omega⟩ := Fin.ext (by dsimp; omega)
             rw [hfin, τ.symm_apply_apply]; dsimp; omega)
           right_inv := fun q ↦ Fin.ext (by
             dsimp; have := hτinv_ge q
-            have hfin : (⟨t + ((τ.symm ⟨t + q.1, by omega⟩).1 - t), by omega⟩ : Fin (k * m)) =
-                τ.symm ⟨t + q.1, by omega⟩ := Fin.ext (by dsimp; omega)
+            have hfin : (⟨t + ((τ.symm ⟨t + q.val, by omega⟩).val - t), by omega⟩ : Fin (k * m)) =
+                τ.symm ⟨t + q.val, by omega⟩ := Fin.ext (by dsimp; omega)
             rw [hfin, τ.apply_symm_apply]; dsimp; omega) }
       refine ⟨σ, Equiv.ext fun a ↦ ?_⟩
       change π₀ (shiftPerm ht σ a) = π a
-      by_cases ha : a.1 < t
+      by_cases ha : a.val < t
       · simp only [shiftPerm, Equiv.coe_fn_mk, dite_eq_left_of_eq_true (eq_true ha), hpre a ha]
       · simp only [shiftPerm, Equiv.coe_fn_mk, dite_eq_right_of_eq_false (eq_false ha)]
-        have ha' : (⟨t + (a.1 - t), by omega⟩ : Fin (k * m)) = a := Fin.ext (by dsimp; omega)
-        have hgeτ : t ≤ (τ a).1 := by simpa [ha'] using hτ_ge ⟨a.1 - t, by omega⟩
-        have hfin : (⟨t + (σ ⟨a.1 - t, by omega⟩).1, by
-            have := (σ ⟨a.1 - t, by omega⟩).2; omega⟩ : Fin (k * m)) = τ a :=
+        have ha' : (⟨t + (a.val - t), by omega⟩ : Fin (k * m)) = a := Fin.ext (by dsimp; omega)
+        have hgeτ : t ≤ (τ a).val := by simpa [ha'] using hτ_ge ⟨a.val - t, by omega⟩
+        have hfin : (⟨t + (σ ⟨a.val - t, by omega⟩).val, by
+            have := (σ ⟨a.val - t, by omega⟩).isLt; omega⟩ : Fin (k * m)) = τ a :=
           Fin.ext (by dsimp [σ]; rw [ha']; omega)
         rw [hfin]; simp [τ]
     have hCcard : C.card = M.factorial := by

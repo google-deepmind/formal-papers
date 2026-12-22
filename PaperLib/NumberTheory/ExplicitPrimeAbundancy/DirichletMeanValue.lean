@@ -485,23 +485,23 @@ lemma sum_integral_unit_intervals_le (S : Finset ℝ) {A B : ℝ} (hAB : A ≤ B
   set J : ℝ → Set ℝ := fun τ ↦ Set.Ioc (τ - 1 / 2) (τ + 1 / 2)
   have hJ_sub : ∀ τ ∈ S, J τ ⊆ Set.Ioc A B := fun τ hτ t ht ↦
     ⟨(hsub τ hτ).1.trans_lt ht.1, ht.2.trans (hsub τ hτ).2⟩
-  have hJ_disj : Pairwise (Function.onFun Disjoint fun x : {τ // τ ∈ S} ↦ J x.1) :=
+  have hJ_disj : Pairwise (Function.onFun Disjoint fun x : {τ // τ ∈ S} ↦ J x.val) :=
     fun x y hxy ↦ Set.disjoint_left.mpr fun t htx hty ↦ by
-      have hsp : 1 ≤ |x.1 - y.1| := hsep x.2 y.2 (Subtype.coe_ne_coe.mpr hxy)
-      rcases le_total x.1 y.1 with hle | hle
+      have hsp : 1 ≤ |x.val - y.val| := hsep x.property y.property (Subtype.coe_ne_coe.mpr hxy)
+      rcases le_total x.val y.val with hle | hle
       · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hle)] at hsp; linarith [htx.2, hty.1]
       · rw [abs_of_nonneg (sub_nonneg.mpr hle)] at hsp; linarith [hty.2, htx.1]
   have hw_AB : IntegrableOn w (Set.Ioc A B) :=
     hw_cont.continuousOn.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
   have heq : ∑ τ ∈ S, ∫ t in (τ - 1 / 2)..(τ + 1 / 2), w t =
-      ∑ x : {τ // τ ∈ S}, ∫ t in J x.1, w t :=
+      ∑ x : {τ // τ ∈ S}, ∫ t in J x.val, w t :=
     (Finset.sum_congr rfl fun τ _ ↦ intervalIntegral.integral_of_le (by linarith)).trans
       (Finset.sum_attach S fun τ ↦ ∫ t in J τ, w t).symm
   rw [heq, ← MeasureTheory.integral_iUnion_fintype (fun _ ↦ measurableSet_Ioc) hJ_disj
-    (fun x ↦ hw_AB.mono_set (hJ_sub x.1 x.2)), intervalIntegral.integral_of_le hAB]
+    (fun x ↦ hw_AB.mono_set (hJ_sub x.val x.property)), intervalIntegral.integral_of_le hAB]
   exact setIntegral_mono_set hw_AB (Eventually.of_forall hw_nn)
     (Eventually.of_forall fun t ht ↦ by
-      rcases Set.mem_iUnion.mp ht with ⟨x, htx⟩; exact hJ_sub x.1 x.2 htx)
+      rcases Set.mem_iUnion.mp ht with ⟨x, htx⟩; exact hJ_sub x.val x.property htx)
 
 /-- **Discrete mean-value theorem for `1`-separated points on a dyadic range**: for any `N ≥ 1`,
 `T ≥ 2`, `a : ℕ → ℂ`, and finite set `S : Finset ℝ` of `1`-separated points in `[-T, T]`,

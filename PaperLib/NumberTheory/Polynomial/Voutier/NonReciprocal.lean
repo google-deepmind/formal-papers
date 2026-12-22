@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Minpoly.Basic
 public import TauCeti.NumberTheory.Height.MahlerMeasure
 
 import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -75,6 +76,8 @@ under standard Lean axioms:
   **74** (1996), no. 1, 81–95, `doi:10.4064/aa-74-1-81-95`.
 * C. J. Smyth, *On the product of the conjugates outside the unit circle of an algebraic integer*,
   *Bull. London Math. Soc.* **3** (1971), 169–175, `doi:10.1112/blms/3.2.169`.
+* Richard Mandel, Alexander Ushakov, *The Diophantine problem for systems of algebraic equations
+  with exponents*, arXiv:2210.00086 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,11 +125,11 @@ theorem two_div_log_three_mul_cube_lt_log_two {d : ℕ} (hd : 2 ≤ d) :
     rw [Real.lt_log_iff_exp_lt (by norm_num)]
     have h1 : Real.exp 1 < (2.72 : ℝ) := by linarith [Real.exp_one_lt_d9]
     have h7 : Real.exp (7 : ℝ) < (6 : ℝ) ^ 4 := by
-      rw [show (7 : ℝ) = (7 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (7 : ℝ) = (7 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
       calc (Real.exp 1) ^ 7 < (2.72 : ℝ) ^ 7 := by gcongr
         _ < (6 : ℝ) ^ 4 := by norm_num
     have hpow : (Real.exp (7 / 4 : ℝ)) ^ 4 < (6 : ℝ) ^ 4 := by
-      rw [← Real.exp_nat_mul, show (4 : ℕ) * (7 / 4 : ℝ) = 7 by norm_num]
+      rw [← Real.exp_natCast_mul, show (4 : ℕ) * (7 / 4 : ℝ) = 7 by norm_num]
       exact h7
     exact lt_of_pow_lt_pow_left₀ 4 (by norm_num) hpow
   have hlog3d : (7 / 4 : ℝ) < Real.log (3 * (d : ℝ)) :=
@@ -656,15 +659,15 @@ theorem two_div_log_three_mul_cube_lt_log_of_nonReciprocal {F : Type*} [Field F]
     have hlog32 : (1 / 5 : ℝ) < Real.log (32 / 25 : ℝ) := by
       rw [Real.lt_log_iff_exp_lt (by norm_num)]
       have hpow : (Real.exp (1 / 5 : ℝ)) ^ 5 < (32 / 25 : ℝ) ^ 5 := by
-        rw [← Real.exp_nat_mul, show (5 : ℕ) * (1 / 5 : ℝ) = 1 by norm_num]
+        rw [← Real.exp_natCast_mul, show (5 : ℕ) * (1 / 5 : ℝ) = 1 by norm_num]
         linarith [h1, show (2.72 : ℝ) < (32 / 25 : ℝ) ^ 5 by norm_num]
       exact lt_of_pow_lt_pow_left₀ 5 (by norm_num) hpow
     exact hlog32.trans (Real.log_lt_log (by norm_num) hM)
   have hlog9 : (35 / 16 : ℝ) < Real.log 9 := by
     rw [Real.lt_log_iff_exp_lt (by norm_num)]
     have hpow : (Real.exp (35 / 16 : ℝ)) ^ 16 < (9 : ℝ) ^ 16 := by
-      rw [← Real.exp_nat_mul, show (16 : ℕ) * (35 / 16 : ℝ) = 35 by norm_num]
-      rw [show (35 : ℝ) = (35 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul, show (16 : ℕ) * (35 / 16 : ℝ) = 35 by norm_num]
+      rw [show (35 : ℝ) = (35 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
       calc (Real.exp 1) ^ 35 < (2.72 : ℝ) ^ 35 := by gcongr
         _ < (9 : ℝ) ^ 16 := by norm_num
     exact lt_of_pow_lt_pow_left₀ 16 (by norm_num) hpow

@@ -40,6 +40,11 @@ $a^2$, and establishes its fundamental analytical and asymptotic properties.
 - `ProbabilityTheory.tendsto_marcumQ_atTop`: large-order and large-argument Gaussian limit
   $\lim_{M \to \infty} Q_{a M}(M - \epsilon, M) = Q(\epsilon - a)$ for $a > 0$ and
   $\epsilon \in \mathbb{R}$.
+
+## References
+
+* Ralf Müller, *Soft Interference Cancellation for Random Coding in Massive Gaussian
+  Multiple-Access*, arXiv:2005.03364 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

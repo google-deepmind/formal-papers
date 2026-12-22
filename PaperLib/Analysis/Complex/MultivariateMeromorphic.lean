@@ -2,6 +2,8 @@ module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -36,6 +38,12 @@ Note: `Complex.IsMeromorphicAtOn` and `Complex.IsMeromorphicExtOn` place no intr
 restriction on the singular locus `S` (so `S = U` satisfies the predicate vacuously on open `U`).
 Applications should externally certify that `S` is thin or nowhere dense, such as a countable union
 of affine hyperplanes.
+
+## References
+
+* Pawan Singh Mehta, Biswajyoti Saha, *Multiple polylogarithms, a regularisation process and an
+  admissible open domain of convergence*, arXiv:2511.00889 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

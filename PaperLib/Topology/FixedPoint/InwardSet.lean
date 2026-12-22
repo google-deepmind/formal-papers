@@ -84,6 +84,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   1207–1219, doi:10.1016/j.jmaa.2006.08.025.
 * L. Pasicki, *A short proof of the Caristi theorem*, *Topology Appl.* **158** (2011), 269–273,
   doi:10.1016/j.topol.2010.11.001.
+* Lech Pasicki, *Contractions, inwardness, tool theorems*, arXiv:2104.12393 (2021) (source
+  licensed under CC0 1.0).
 
 ## Tags
 

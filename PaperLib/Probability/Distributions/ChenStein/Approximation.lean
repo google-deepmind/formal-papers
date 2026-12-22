@@ -310,11 +310,12 @@ theorem abs_poissonBinomialMeasure_real_sub_poissonMeasure_le_barbourEagleson {�
       barbourEaglesonFactor (∑ i : ι, (p i : ℝ)) * ∑ i : ι, (p i : ℝ) ^ 2 := by
   classical
   set rReal : ℝ := ∑ i : ι, (p i : ℝ)
-  have hr_nonneg : 0 ≤ rReal := Finset.sum_nonneg fun i _ ↦ (p i).2.1
+  have hr_nonneg : 0 ≤ rReal := Finset.sum_nonneg fun i _ ↦ (p i).property.1
   rcases eq_or_lt_of_le hr_nonneg with hr0 | hr_pos
   · have hp0 : ∀ i : ι, p i = 0 := fun i ↦ by
       have h0 : (p i : ℝ) = 0 :=
-        (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ (p j).2.1)).mp hr0.symm i (Finset.mem_univ i)
+        (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ (p j).property.1)).mp hr0.symm i
+            (Finset.mem_univ i)
       exact Subtype.ext h0
     have hp_eq : p = 0 := funext hp0
     have hpb0 : TauCeti.Probability.poissonBinomialMeasure (0 : ι → unitInterval) =

@@ -39,6 +39,11 @@ constants, pointwise conjugation involution, harmonic monomials (`0 ≤ α`), is
   constant functions, conjugate-linear isometric conjugation involution, harmonic monomials for
   `0 ≤ α`, isometric embedding from `Complex.DiskBlochSpace`, closedness of the little harmonic
   $\alpha$-Bloch subspace, and the non-membership witness `z ↦ (1 - z)⁻¹`.
+
+## References
+
+* Y. Estaremi, S. Esmaeili, A. Ebadian, *Essential norm of composition operators Harmonic Bloch
+  spaces*, arXiv:2202.04326 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -219,7 +224,7 @@ lemma harmonicBlochESeminorm_le_iff {α : ℝ} {f : ℂ → ℂ} {C : ℝ≥0∞
     harmonicBlochESeminorm α f ≤ C ↔
       ∀ z ∈ ball (0 : ℂ) 1, ENNReal.ofReal (harmonicBlochWeight α f z) ≤ C := by
   rw [harmonicBlochESeminorm_def, iSup_le_iff]
-  exact ⟨fun h z hz ↦ h ⟨z, hz⟩, fun h z ↦ h z.1 z.2⟩
+  exact ⟨fun h z hz ↦ h ⟨z, hz⟩, fun h z ↦ h z.val z.property⟩
 
 /-- The extended harmonic $\alpha$-Bloch norm in `ℝ≥0∞`:
 `‖f 0‖ₑ + harmonicBlochESeminorm α f`. -/
@@ -259,7 +264,7 @@ lemma satisfiesHarmonicBlochBound_iff {α : ℝ} {f : ℂ → ℂ} :
 lemma satisfiesHarmonicBlochBound_iff_bddAbove {α : ℝ} {f : ℂ → ℂ} :
     SatisfiesHarmonicBlochBound α f ↔
       BddAbove (Set.range fun z : ball (0 : ℂ) 1 ↦ harmonicBlochWeight α f z) :=
-  ⟨fun ⟨C, hC⟩ ↦ ⟨C, by rintro _ ⟨z, rfl⟩; exact hC z.1 z.2⟩,
+  ⟨fun ⟨C, hC⟩ ↦ ⟨C, by rintro _ ⟨z, rfl⟩; exact hC z.val z.property⟩,
     fun ⟨C, hC⟩ ↦ ⟨C, fun z hz ↦ hC ⟨⟨z, hz⟩, rfl⟩⟩⟩
 
 /-- Equivalence between `SatisfiesHarmonicBlochBound` and finiteness of
@@ -537,7 +542,7 @@ lemma seminorm_le_iff (f : HarmonicBlochSpace α) {C : ℝ} :
     f.seminorm ≤ C ↔ ∀ z ∈ ball (0 : ℂ) 1, harmonicBlochWeight α f z ≤ C :=
   ⟨fun h z hz ↦ (f.harmonicBlochWeight_le_seminorm hz).trans h, fun h ↦ by
     have : Nonempty (ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self one_pos⟩⟩
-    exact ciSup_le fun z ↦ h z.1 z.2⟩
+    exact ciSup_le fun z ↦ h z.val z.property⟩
 
 private lemma linear_comb_weight_bound (a b : ℂ) (f g : HarmonicBlochSpace α) {z : ℂ}
     (hz : z ∈ ball (0 : ℂ) 1) :
@@ -637,7 +642,7 @@ lemma seminorm_neg (f : HarmonicBlochSpace α) : (-f).seminorm = f.seminorm := b
   simp only [seminorm_def]
   congr 1
   ext z
-  change harmonicBlochWeight α (fun w ↦ -f w) z.1 = harmonicBlochWeight α f z.1
+  change harmonicBlochWeight α (fun w ↦ -f w) z.val = harmonicBlochWeight α f z.val
   rw [harmonicBlochWeight_apply, planarWirtingerDeriv_neg, planarWirtingerDerivBar_neg,
     norm_neg, norm_neg]
   rfl
@@ -826,10 +831,11 @@ lemma seminorm_sub_const (f : HarmonicBlochSpace α) (c : ℂ) :
   ext z
   have hsub : EqOn (⇑(f - const α c)) (fun w ↦ f w - c) (ball (0 : ℂ) 1) :=
     fun w hw ↦ by rw [sub_apply, const_apply_of_mem α c hw]
-  have h1 : planarWirtingerDeriv (⇑(f - const α c)) z.1 = planarWirtingerDeriv f z.1 := by
-    rw [(eventuallyEq_on_ball hsub z.2).planarWirtingerDeriv, planarWirtingerDeriv_sub_const]
-  have h2 : planarWirtingerDerivBar (⇑(f - const α c)) z.1 = planarWirtingerDerivBar f z.1 := by
-    rw [(eventuallyEq_on_ball hsub z.2).planarWirtingerDerivBar, planarWirtingerDerivBar_sub_const]
+  have h1 : planarWirtingerDeriv (⇑(f - const α c)) z.val = planarWirtingerDeriv f z.val := by
+    rw [(eventuallyEq_on_ball hsub z.property).planarWirtingerDeriv, planarWirtingerDeriv_sub_const]
+  have h2 : planarWirtingerDerivBar (⇑(f - const α c)) z.val = planarWirtingerDerivBar f z.val := by
+    rw [(eventuallyEq_on_ball hsub z.property).planarWirtingerDerivBar,
+        planarWirtingerDerivBar_sub_const]
   rw [harmonicBlochWeight_apply, harmonicBlochWeight_apply, h1, h2]
 
 /-- Adding a constant leaves `HarmonicBlochSpace.seminorm` unchanged. -/
@@ -889,7 +895,7 @@ noncomputable def conjMap (α : ℝ) : HarmonicBlochSpace α ≃ₗᵢ⋆[ℂ] H
       simp only [seminorm_def]
       congr 1
       ext z
-      change harmonicBlochWeight α (fun w ↦ star (f w)) z.1 = harmonicBlochWeight α f z.1
+      change harmonicBlochWeight α (fun w ↦ star (f w)) z.val = harmonicBlochWeight α f z.val
       rw [harmonicBlochWeight_apply, planarWirtingerDeriv_star, planarWirtingerDerivBar_star,
         norm_star, norm_star, add_comm]
       rfl
@@ -1147,8 +1153,8 @@ noncomputable def ofDiskBlochSpace : DiskBlochSpace →ₗᵢ[ℂ] HarmonicBloch
     simp only [seminorm_def, DiskBlochSpace.seminorm_def]
     congr 1
     ext z
-    have hdf := f.differentiableOn.differentiableAt (isOpen_ball.mem_nhds z.2)
-    change harmonicBlochWeight 1 f z.1 = (1 - ‖(z : ℂ)‖ ^ 2) * ‖deriv f z.1‖
+    have hdf := f.differentiableOn.differentiableAt (isOpen_ball.mem_nhds z.property)
+    change harmonicBlochWeight 1 f z.val = (1 - ‖(z : ℂ)‖ ^ 2) * ‖deriv f z.val‖
     rw [harmonicBlochWeight_apply, planarWirtingerDeriv_of_differentiableAt hdf,
       planarWirtingerDerivBar_of_differentiableAt hdf, norm_zero, add_zero, Real.rpow_one]
 

@@ -33,6 +33,11 @@ $\mathbb{Z}/(p^2 q)\mathbb{Z}$ ($q < p$).
   `ZMod.IsT2Equivalent`, `ZMod.IsT2Equivalent.satisfiesT2_of_standardSet`.
 * `ZMod.isTiling_and_not_divSet_standardSet_subset_zmod_eighteen`,
   `ZMod.exists_isTiling_and_not_divSet_standardSet_subset`.
+
+## References
+
+* Izabella Laba, Itay Londner, *The Coven–Meyerowitz tiling conditions for 3 odd prime factors*,
+  arXiv:2106.14044 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -424,8 +429,8 @@ private lemma prod_eval_one_primePowDivisors_std [NeZero M] :
   refine Finset.prod_subset (fun s hs ↦ Finset.mem_erase.mpr
     ⟨(Finset.mem_filter.mp hs).2.ne_one, (Finset.mem_filter.mp hs).1⟩) fun s hs hnot ↦ ?_
   rcases Finset.mem_erase.mp hs with ⟨hs1, hsM⟩
-  exact eval_one_cyclotomic_not_prime_pow fun {p} hp k hpk ↦ hnot (Finset.mem_filter.mpr
-    ⟨hsM, hpk ▸ hp.isPrimePow.pow fun hk0 ↦ hs1 (by subst hk0; exact hpk.symm)⟩)
+  exact eval_one_cyclotomic_of_not_isPrimePow hs1 fun hP ↦
+    hnot (Finset.mem_filter.mpr ⟨hsM, hP⟩)
 
 private lemma cyclotomic_dvd_finset_prod_iff {ι : Type*} {s : ℕ} (hs : 0 < s) (I : Finset ι)
     (f : ι → Polynomial ℤ) :
@@ -488,7 +493,7 @@ theorem X_pow_sub_one_dvd_setMaskPoly_spectrumStandardSet_sub_prod [NeZero M] (S
         (Polynomial.cyclotomic p ℤ).comp (X ^ (primeCofactor M p * p ^ (α - 1)))) =
       ∑ x ∈ spectrumStandardSet M S,
         (X : Polynomial ℤ) ^ (∑ u ∈ (activePositions M S).attach,
-          arrayDigit x u.1.1 u.1.2 * (primeCofactor M u.1.1 * u.1.1 ^ u.1.2)) := by
+          arrayDigit x u.val.1 u.val.2 * (primeCofactor M u.val.1 * u.val.1 ^ u.val.2)) := by
     rw [Finset.prod_congr rfl hshift, ← Finset.prod_sigma M.primeFactors (activeDigits M S)
       (fun u ↦ ∑ c ∈ Finset.range u.1,
         (X : Polynomial ℤ) ^ (c * (primeCofactor M u.1 * u.1 ^ u.2))),
@@ -707,7 +712,7 @@ private lemma mem_primeFactors_and_pow_factorization_of_mem_coprime_prod {T : Fi
       hcop ht₀ (Finset.mem_of_mem_erase ht) fun h ↦ (Finset.mem_erase.mp ht).1 h.symm))
   have hfac : (∏ t ∈ T, t).factorization p = α := by
     rw [← Finset.mul_prod_erase T (fun t ↦ t) ht₀,
-      Nat.factorization_mul (pow_ne_zero α hp.ne_zero) hR_ne, Finsupp.add_apply,
+      Nat.factorization_mul (pow_ne_zero α hp.ne_zero) hR_ne, add_apply,
       hp.factorization_pow, Finsupp.single_eq_same,
       Nat.factorization_eq_zero_of_not_dvd hnot_dvd_R, add_zero]
   exact ⟨p, by rw [← Nat.support_factorization]; exact Finsupp.mem_support_iff.mpr (by lia),
@@ -959,13 +964,13 @@ private lemma primeFactors_sq_mul {p q : ℕ} (hp : p.Prime) (hq : q.Prime) :
 
 private lemma factorization_sq_mul_first {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) :
     (p ^ 2 * q).factorization p = 2 := by
-  rw [Nat.factorization_mul (pow_ne_zero 2 hp.ne_zero) hq.ne_zero, Finsupp.add_apply,
+  rw [Nat.factorization_mul (pow_ne_zero 2 hp.ne_zero) hq.ne_zero, add_apply,
     hp.factorization_pow, Finsupp.single_eq_same, hq.factorization,
     Finsupp.single_eq_of_ne hpq, add_zero]
 
 private lemma factorization_sq_mul_second {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) :
     (p ^ 2 * q).factorization q = 1 := by
-  rw [Nat.factorization_mul (pow_ne_zero 2 hp.ne_zero) hq.ne_zero, Finsupp.add_apply,
+  rw [Nat.factorization_mul (pow_ne_zero 2 hp.ne_zero) hq.ne_zero, add_apply,
     hp.factorization_pow, Finsupp.single_eq_of_ne hpq.symm, hq.factorization,
     Finsupp.single_eq_same, zero_add]
 
@@ -1018,7 +1023,7 @@ private lemma nonContainmentTiles_isTiling_and_tileB_eq {p q : ℕ} (hp : p.Prim
   refine ⟨?_, Finset.eq_of_subset_of_card_le (fun b hb ↦ ?_) ?_⟩
   · rw [isTiling_iff_isComplement]
     change Function.Bijective (fun u : ↥(nonContainmentTileA p q : Set (ZMod (p ^ 2 * q))) ×
-      ↥(nonContainmentTileB p q : Set (ZMod (p ^ 2 * q))) ↦ u.1.1 + u.2.1)
+      ↥(nonContainmentTileB p q : Set (ZMod (p ^ 2 * q))) ↦ u.1.val + u.2.val)
     rw [Fintype.bijective_iff_injective_and_card]
     refine ⟨?_, by simp only [Fintype.card_prod, Finset.coe_sort_coe, Fintype.card_coe, ZMod.card,
       hcardA, hcardB]; ring⟩

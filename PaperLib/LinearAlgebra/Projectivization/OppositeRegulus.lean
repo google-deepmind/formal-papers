@@ -44,6 +44,11 @@ regulus switching inside $1$-spreads, and regular $(t - 1)$-spreads:
   `Projectivization.exists_isPartialSpread_ncard_four_not_isRegulus_zmod_three`,
   `Projectivization.exists_not_isRegulus_fin_four_zmod_two`,
   `Projectivization.exists_isRegularSpread_fin_four_zmod_two`.
+
+## References
+
+* Jeremy M. Dover, *Nests and nest accessories*, arXiv:2610.05514 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,8 +83,8 @@ private lemma fin2_basis_lin_indep {M : Type*} [AddCommGroup M] [Module F M]
     (b : Module.Basis (Fin 2) F M) {a c : F} (h : a • b 0 + c • b 1 = 0) : a = 0 ∧ c = 0 := by
   have h0 := congrArg (fun x ↦ b.repr x 0) h
   have h1 := congrArg (fun x ↦ b.repr x 1) h
-  simp only [map_add, map_smul, map_zero, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply,
-    Pi.smul_apply, smul_eq_mul, Module.Basis.repr_self, Finsupp.coe_zero,
+  simp only [map_add, map_smul, map_zero, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
+    Pi.smul_apply, smul_eq_mul, Module.Basis.repr_self, FunLike.coe_zero,
     Pi.zero_apply] at h0 h1
   exact ⟨by simpa using h0, by simpa using h1⟩
 
@@ -236,7 +241,7 @@ private lemma biUnion_oppositeRegulus_regulusOfThree_eq [FiniteDimensional F V]
     obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp hy
     by_cases ha : a = 0
     · exact ⟨U₂, mem_regulusOfThree_self_mid U₁ U₂ U₃, by
-        rw [ha, zero_smul, zero_add]; exact U₂.smul_mem b (φ u₁).2⟩
+        rw [ha, zero_smul, zero_add]; exact U₂.smul_mem b (φ u₁).property⟩
     · refine ⟨regulusMember U₁ U₂ U₃ (a⁻¹ * b), Set.mem_insert_of_mem _ ⟨a⁻¹ * b, rfl⟩, ?_⟩
       rw [regulusMember_eq_range hV' h₁ h₂ h₃ h₁₂ h₁₃ h₂₃ (a⁻¹ * b), LinearMap.mem_range]
       exact ⟨a • u₁, by simp [regulusLinearMap_apply, map_smul, smul_smul,

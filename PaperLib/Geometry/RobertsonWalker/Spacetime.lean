@@ -4,6 +4,7 @@ public import PaperLib.Geometry.PseudoRiemannian.Curvature
 public import PaperLib.Geometry.RobertsonWalker.WarpedProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 public import TauCeti.Geometry.Manifold.VectorField.ModelChart
 
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -163,9 +164,9 @@ def negTimeMetric (U : Opens ℝ) :
 @[simp, grind =]
 lemma negTimeMetric_apply (U : Opens ℝ) (t : U) (u w : TangentSpace 𝓘(ℝ, ℝ) t) :
     negTimeMetric U t u w =
-      -(NormedSpace.fromTangentSpace t.1
+      -(NormedSpace.fromTangentSpace t.val
           (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t u) *
-        NormedSpace.fromTangentSpace t.1
+        NormedSpace.fromTangentSpace t.val
           (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t w)) := by
   unfold negTimeMetric
   rw [TauCeti.Manifold.ContMDiffNondegenerateMetric.restrictOpenTangentSpace_apply,
@@ -208,10 +209,10 @@ lemma grwWarpedMetric_apply (U : Opens ℝ)
     (gF : ContMDiffRiemannianMetric JF ∞ EF (fun y : F ↦ TangentSpace JF y))
     (p : U × F) (v w : TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
     grwWarpedMetric U f hf hf_pos gF p v w =
-      -(NormedSpace.fromTangentSpace p.1.1
+      -(NormedSpace.fromTangentSpace p.1.val
           (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1
             (TauCeti.Manifold.tangentSpaceProdEquiv p v).1) *
-        NormedSpace.fromTangentSpace p.1.1
+        NormedSpace.fromTangentSpace p.1.val
           (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1
             (TauCeti.Manifold.tangentSpaceProdEquiv p w).1)) +
         f p.1 ^ 2 * gF.inner p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
@@ -263,17 +264,17 @@ variable {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
 /-- The unit coordinate vector field `1` on an open subset `U : Opens ℝ`. -/
 def openRealUnitField (U : Opens ℝ) : Π t : U, TangentSpace 𝓘(ℝ, ℝ) t :=
   fun t ↦ (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t).symm
-    ((NormedSpace.fromTangentSpace t.1).symm (1 : ℝ))
+    ((NormedSpace.fromTangentSpace t.val).symm (1 : ℝ))
 
 /-- Scalar coordinate of `openRealUnitField U` at `t : U` equals `1`. -/
 @[grind =]
 lemma fromTangentSpace_openRealUnitField (U : Opens ℝ) (t : U) :
-    NormedSpace.fromTangentSpace t.1
+    NormedSpace.fromTangentSpace t.val
       (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t (openRealUnitField U t)) =
       (1 : ℝ) := by
   rw [openRealUnitField,
     (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t).apply_symm_apply,
-    (NormedSpace.fromTangentSpace t.1).apply_symm_apply]
+    (NormedSpace.fromTangentSpace t.val).apply_symm_apply]
 
 /-- `openRealUnitField U` is the pullback of `TauCeti.constVectorField 1` along `Subtype.val`. -/
 lemma openRealUnitField_eq_mpullback (U : Opens ℝ) :
@@ -337,7 +338,8 @@ theorem leviCivitaConnection_negTimeMetric_openRealUnitField (U : Opens ℝ) (t 
     have hmv_id : ∀ (r : ℝ) (w : TangentSpace 𝓘(ℝ, ℝ) r),
         mvfderiv 𝓘(ℝ, ℝ) (_root_.id : ℝ → ℝ) r w = NormedSpace.fromTangentSpace r w := by
       intro r w
-      rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_id, ContinuousLinearMap.id_apply]
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_id,
+        ContinuousLinearMap.id_apply]
       rfl
     have hbr_eval : ∀ {A B : Π r : ℝ, TangentSpace 𝓘(ℝ, ℝ) r},
         MDiffAt (T% A) s → MDiffAt (T% B) s →
@@ -375,7 +377,7 @@ theorem leviCivitaConnection_negTimeMetric_openRealUnitField (U : Opens ℝ) (t 
   have hiso := realNegTimeMetric.isLocalIsometry_subtype_val U
   have hnat := hiso.mfderiv_apply_mpullback_of_isLeviCivitaConnection
     (negTimeMetric U).isLeviCivitaConnection_leviCivitaConnection
-    realNegTimeMetric.isLeviCivitaConnection_leviCivitaConnection (hc1_diff t.1) u
+    realNegTimeMetric.isLeviCivitaConnection_leviCivitaConnection (hc1_diff t.val) u
   rw [← openRealUnitField_eq_mpullback, hpar_R, TauCeti.Manifold.mfderiv_subtype_val] at hnat
   exact (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t).injective
     (hnat.trans (map_zero _).symm)
@@ -392,21 +394,23 @@ lemma timeDeriv_def (U : Opens ℝ) (f : U → ℝ) (t : U) :
 `deriv h t.1`. -/
 @[simp, grind =]
 lemma timeDeriv_comp_subtypeVal (U : Opens ℝ) {h : ℝ → ℝ} {t : U}
-    (hh : DifferentiableAt ℝ h t.1) :
-    timeDeriv U (h ∘ Subtype.val) t = deriv h t.1 := by
+    (hh : DifferentiableAt ℝ h t.val) :
+    timeDeriv U (h ∘ Subtype.val) t = deriv h t.val := by
   have hsub : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Subtype.val : U → ℝ) t :=
-    (contMDiff_subtype_val (n := ∞) t).mdifferentiableAt (by simp)
-  rw [timeDeriv_def, mvfderiv_apply_eq_mfderiv_apply, mfderiv_comp t hh.mdifferentiableAt hsub,
-    ContinuousLinearMap.comp_apply, TauCeti.Manifold.mfderiv_subtype_val]
+    (contMDiff_subtypeVal (n := ∞) t).mdifferentiableAt (by simp)
+  rw [timeDeriv_def, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mfderiv_comp t hh.mdifferentiableAt hsub, ContinuousLinearMap.comp_apply,
+    TauCeti.Manifold.mfderiv_subtype_val]
   have hu : TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t (openRealUnitField U t) =
-      (NormedSpace.fromTangentSpace t.1).symm (1 : ℝ) :=
+      (NormedSpace.fromTangentSpace t.val).symm (1 : ℝ) :=
     (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t).apply_symm_apply _
   simp only [ContinuousLinearEquiv.coe_coe, hu]
-  change NormedSpace.fromTangentSpace (h t.1)
-      (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ) h t.1 ((NormedSpace.fromTangentSpace t.1).symm 1)) = deriv h t.1
-  rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_eq_fderiv, hh.hasDerivAt.hasFDerivAt.fderiv]
+  change NormedSpace.fromTangentSpace (h t.val)
+      (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ) h t.val ((NormedSpace.fromTangentSpace t.val).symm 1)) =
+    deriv h t.val
+  rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mvfderiv_eq_fderiv,
+    hh.hasDerivAt.hasFDerivAt.fderiv]
   simp
-  rfl
 
 /-- Smoothness of `timeDeriv U f` whenever `f : U → ℝ` is `C^∞`. -/
 theorem contMDiff_timeDeriv {U : Opens ℝ} {f : U → ℝ} (hf : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ f) :
@@ -416,10 +420,10 @@ theorem contMDiff_timeDeriv {U : Opens ℝ} {f : U → ℝ} (hf : ContMDiff 𝓘
 /-- On `U : Opens ℝ`, every tangent vector `u` decomposes as its scalar coordinate times
 `openRealUnitField U t`. -/
 lemma eq_smul_openRealUnitField (U : Opens ℝ) (t : U) (u : TangentSpace 𝓘(ℝ, ℝ) t) :
-    u = NormedSpace.fromTangentSpace t.1
+    u = NormedSpace.fromTangentSpace t.val
       (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t u) • openRealUnitField U t := by
   apply (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t).injective
-  apply (NormedSpace.fromTangentSpace t.1).injective
+  apply (NormedSpace.fromTangentSpace t.val).injective
   rw [map_smul, map_smul, fromTangentSpace_openRealUnitField, smul_eq_mul, mul_one]
 
 /-- Directional derivative of `h : U → ℝ` along any `u : TangentSpace 𝓘(ℝ, ℝ) t` equals its scalar
@@ -427,7 +431,7 @@ coordinate times `timeDeriv U h t`. -/
 lemma mvfderiv_openReal_eq_mul_timeDeriv {U : Opens ℝ} {h : U → ℝ} {t : U}
     (u : TangentSpace 𝓘(ℝ, ℝ) t) :
     mvfderiv 𝓘(ℝ, ℝ) h t u =
-      NormedSpace.fromTangentSpace t.1
+      NormedSpace.fromTangentSpace t.val
         (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t u) * timeDeriv U h t := by
   conv_lhs => rw [eq_smul_openRealUnitField U t u]
   rw [map_smul, smul_eq_mul, timeDeriv_def]

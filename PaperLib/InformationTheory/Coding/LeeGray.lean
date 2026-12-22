@@ -64,6 +64,12 @@ character-sum identities over `DualNumber (ZMod 2)`:
 * `TauCeti.negOnePow_zmod2_add`, `TauCeti.negOnePow_zmod2_mul`,
   `TauCeti.two_mul_leeWeightElem_eq`, `TauCeti.two_mul_leeWeight_eq`.
 * `TauCeti.leeWeight_grayMap_witness`, `TauCeti.isSelfOrthogonal_grayImage_witness`.
+
+## References
+
+* Pramod Kumar Kewat, Nilay Kumar Mondal, *A class of few-Lee weight $\mathbb{Z}_2[u]$-linear
+  codes using simplicial complexes and minimal codes via Gray map*, arXiv:2205.06470 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -321,8 +327,8 @@ theorem mem_grayImage_iff {ι : Type*} (C : LinearCode (DualNumber (ZMod 2)) ι)
 theorem natCard_grayImage {ι : Type*} (C : LinearCode (DualNumber (ZMod 2)) ι) :
     Nat.card (grayImage C) = Nat.card C := by
   let e₁ : C ≃ C.restrictScalars (ZMod 2) :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let e₂ : C.restrictScalars (ZMod 2) ≃ grayImage C :=
@@ -433,14 +439,14 @@ theorem weightDistribution_grayImage {ι : Type*} [Fintype ι]
       (C : Set (ι → DualNumber (ZMod 2))).leeWeightDistribution w := by
   rw [Set.weightDistribution_def, Set.leeWeightDistribution_def]
   refine Nat.card_congr
-    { toFun := fun v ↦ ⟨(grayMap ι).symm v.1, (mem_grayImage_iff C v.1).mp v.2.1, by
-        have h := hammingNorm_grayMap ((grayMap ι).symm v.1)
+    { toFun := fun v ↦ ⟨(grayMap ι).symm v.val, (mem_grayImage_iff C v.val).mp v.property.1, by
+        have h := hammingNorm_grayMap ((grayMap ι).symm v.val)
         simp only [LinearEquiv.apply_symm_apply] at h
-        exact h.symm.trans v.2.2⟩
-      invFun := fun c ↦ ⟨grayMap ι c.1, (mem_grayImage_iff C (grayMap ι c.1)).mpr
-        (by simpa using c.2.1), (hammingNorm_grayMap c.1).trans c.2.2⟩
-      left_inv := fun v ↦ Subtype.ext ((grayMap ι).apply_symm_apply v.1)
-      right_inv := fun c ↦ Subtype.ext ((grayMap ι).symm_apply_apply c.1) }
+        exact h.symm.trans v.property.2⟩
+      invFun := fun c ↦ ⟨grayMap ι c.val, (mem_grayImage_iff C (grayMap ι c.val)).mpr
+        (by simpa using c.property.1), (hammingNorm_grayMap c.val).trans c.property.2⟩
+      left_inv := fun v ↦ Subtype.ext ((grayMap ι).apply_symm_apply v.val)
+      right_inv := fun c ↦ Subtype.ext ((grayMap ι).symm_apply_apply c.val) }
 
 /-- The homogeneous binary Hamming weight enumerator of `grayImage C` equals the homogeneous Lee
 weight enumerator of `C`. -/

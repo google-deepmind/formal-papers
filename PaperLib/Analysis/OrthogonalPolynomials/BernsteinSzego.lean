@@ -1,10 +1,11 @@
 module
 
+public import PaperLib.Analysis.OrthogonalPolynomials.CircleMeasure
 public import PaperLib.Analysis.OrthogonalPolynomials.UnitCircle
-public import PaperLib.Analysis.Bochner.CaratheodoryToeplitz
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
+import PaperLib.Analysis.Bochner.CaratheodoryToeplitz
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.MeanValue
 import TauCeti.MeasureTheory.Integral.Circle.Haar
@@ -15,9 +16,14 @@ import TauCeti.MeasureTheory.Integral.Circle.Haar
 Normalized Haar measure on `Circle`, orthonormal OPUC, Simon's standard Verblunsky coefficients
 `opucGamma`, Szegő transfer matrices, Wall polynomials and Khrushchev identities, and
 Bernstein–Szegő approximations with moment matching and weak-* convergence.
+
+## References
+
+* Sergey A. Denisov, *Convergence of sparse square-summable NLFT*, arXiv:2606.06661 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open Complex Filter Finset MeasureTheory Metric Polynomial Set
@@ -27,11 +33,13 @@ namespace MeasureTheory
 
 /-! ### Section 1: Normalized Haar Measure on `Circle` and `UnitAddCircle` Bridge -/
 
-/-- Normalized arc-length (Haar) probability measure on `Circle`. -/
-def circleHaar : Measure Circle := TauCeti.circleDensityMeasure (fun _ ↦ 1)
+/-- Normalized arc-length (Haar) probability measure on `Circle`, factored onto
+`MeasureTheory.circleLebesgueMeasure`. -/
+@[expose] def circleHaar : Measure Circle := circleLebesgueMeasure
 
 /-- Definitional unfolding of `MeasureTheory.circleHaar`. -/
-theorem circleHaar_def : circleHaar = TauCeti.circleDensityMeasure (fun _ ↦ 1) := rfl
+theorem circleHaar_def : circleHaar = TauCeti.circleDensityMeasure (fun _ ↦ 1) :=
+  circleLebesgueMeasure_def
 
 private lemma circleIntegrable_of_continuousOn_sphere {φ : ℂ → ℝ}
     (hφc : ContinuousOn φ (Metric.sphere (0 : ℂ) 1)) : CircleIntegrable φ 0 1 :=
@@ -43,39 +51,22 @@ private lemma isFiniteMeasure_circleDensityMeasure_of_continuousOn {φ : ℂ →
     IsFiniteMeasure (TauCeti.circleDensityMeasure φ) :=
   TauCeti.isFiniteMeasure_circleDensityMeasure (circleIntegrable_of_continuousOn_sphere hφc)
 
-private lemma integral_circleDensityMeasure_of_continuousOn {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {φ : ℂ → ℝ} (hφc : ContinuousOn φ (Metric.sphere (0 : ℂ) 1))
-    (hφ_nonneg : ∀ z ∈ Metric.sphere (0 : ℂ) 1, 0 ≤ φ z) (g : ℂ → E) :
-    ∫ z : Circle, g (z : ℂ) ∂TauCeti.circleDensityMeasure φ =
-      Real.circleAverage (fun ζ ↦ φ ζ • g ζ) 0 1 := by
-  simpa using TauCeti.integral_circleDensityMeasure
-    (circleIntegrable_of_continuousOn_sphere hφc).1.aestronglyMeasurable hφ_nonneg g
-
 /-- Integration against `circleHaar` equals `Real.circleAverage · 0 1`. -/
 theorem integral_circleHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (g : ℂ → E) :
-    ∫ z : Circle, g (z : ℂ) ∂circleHaar = Real.circleAverage g 0 1 := by
-  rw [circleHaar_def]
-  simpa using integral_circleDensityMeasure_of_continuousOn continuousOn_const
-    (fun _ _ ↦ zero_le_one) g
+    ∫ z : Circle, g (z : ℂ) ∂circleHaar = Real.circleAverage g 0 1 :=
+  integral_circleLebesgueMeasure_eq_circleAverage g
 
 /-- `circleHaar` is a Borel probability measure on `Circle`. -/
-instance isProbabilityMeasure_circleHaar : IsProbabilityMeasure circleHaar := by
-  have : IsFiniteMeasure circleHaar :=
-    isFiniteMeasure_circleDensityMeasure_of_continuousOn continuousOn_const
-  refine ⟨?_⟩
-  have h1 : (circleHaar Set.univ).toReal = 1 := by
-    have hint := integral_circleHaar (fun _ : ℂ ↦ (1 : ℝ))
-    simp only [integral_const, smul_eq_mul, mul_one, Real.circleAverage_const] at hint
-    rwa [← Measure.real_def]
-  exact (ENNReal.toReal_eq_one_iff (circleHaar Set.univ)).mp h1
+instance isProbabilityMeasure_circleHaar : IsProbabilityMeasure circleHaar :=
+  inferInstanceAs (IsProbabilityMeasure circleLebesgueMeasure)
 
 /-- `circleHaar` has full support `Set.univ` on `Circle`. -/
 theorem support_circleHaar_eq_univ : circleHaar.support = Set.univ :=
-  support_circleDensityMeasure_eq_univ continuous_const (fun _ _ ↦ zero_lt_one)
+  support_circleLebesgueMeasure
 
 /-- `circleHaar` has infinite topological support. -/
 theorem infinite_support_circleHaar : circleHaar.support.Infinite :=
-  infinite_support_circleDensityMeasure continuous_const (fun _ _ ↦ zero_lt_one)
+  infinite_support_circleLebesgueMeasure
 
 /-- Any continuous nonnegative weight `φ` on `Metric.sphere 0 1` defines the `withDensity` measure
 `circleHaar.withDensity (fun z ↦ ENNReal.ofReal (φ (z : ℂ)))`. -/
@@ -86,20 +77,28 @@ theorem circleDensityMeasure_eq_withDensity {φ : ℂ → ℝ}
       circleHaar.withDensity (fun z ↦ ENNReal.ofReal (φ (z : ℂ))) := by
   have hfin₁ := isFiniteMeasure_circleDensityMeasure_of_continuousOn hφc
   have hφ_cont : Continuous (fun z : Circle ↦ φ (z : ℂ)) :=
-    hφc.comp_continuous continuous_subtype_val fun z ↦ mem_sphere_zero_iff_norm.mpr z.norm_coe
+    hφc.comp_continuous continuous_subtypeVal fun z ↦ mem_sphere_zero_iff_norm.mpr z.norm_coe
   have hdens_meas : Measurable (fun z : Circle ↦ ENNReal.ofReal (φ (z : ℂ))) :=
     ENNReal.continuous_ofReal.measurable.comp hφ_cont.measurable
-  have hfin₂ : IsFiniteMeasure (circleHaar.withDensity (fun z ↦ ENNReal.ofReal (φ (z : ℂ)))) :=
+  have hfin₂ :
+      IsFiniteMeasure (circleHaar.withDensity (fun z ↦ ENNReal.ofReal (φ (z : ℂ)))) :=
     isFiniteMeasure_withDensity_ofReal
       (hφ_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).2
-  refine Measure.ext_of_forall_integral_zpow_eq fun n ↦ ?_
-  rw [integral_circleDensityMeasure_of_continuousOn hφc hφ_nonneg (fun ζ : ℂ ↦ ζ ^ n),
-    integral_withDensity_eq_integral_toReal_smul hdens_meas
+  refine Measure.ext_of_forall_integral_circle_zpow_eq fun n ↦ ?_
+  have havg :
+      ∫ z : Circle, (z : ℂ) ^ n ∂TauCeti.circleDensityMeasure φ =
+        Real.circleAverage (fun ζ ↦ φ ζ • ζ ^ n) 0 1 := by
+    simpa using TauCeti.integral_circleDensityMeasure
+      (circleIntegrable_of_continuousOn_sphere hφc).1.aestronglyMeasurable
+      hφ_nonneg (fun ζ : ℂ ↦ ζ ^ n)
+  rw [havg, integral_withDensity_eq_integral_toReal_smul hdens_meas
       (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
   have htoReal : (fun z : Circle ↦ (ENNReal.ofReal (φ (z : ℂ))).toReal • (z : ℂ) ^ n) =
       fun z : Circle ↦ φ (z : ℂ) • (z : ℂ) ^ n := by
-    ext z; rw [ENNReal.toReal_ofReal (hφ_nonneg (z : ℂ) (mem_sphere_zero_iff_norm.mpr z.norm_coe))]
-  rw [htoReal]; exact (integral_circleHaar (fun ζ : ℂ ↦ φ ζ • ζ ^ n)).symm
+    ext z
+    rw [ENNReal.toReal_ofReal (hφ_nonneg (z : ℂ) (mem_sphere_zero_iff_norm.mpr z.norm_coe))]
+  rw [htoReal]
+  exact (integral_circleLebesgueMeasure_eq_circleAverage (fun ζ : ℂ ↦ φ ζ • ζ ^ n)).symm
 
 private lemma infinite_support_circleDensityMeasure_of_continuousOn {φ : ℂ → ℝ}
     (hφc : ContinuousOn φ (Metric.sphere (0 : ℂ) 1))
@@ -109,31 +108,34 @@ private lemma infinite_support_circleDensityMeasure_of_continuousOn {φ : ℂ �
   have hφ_nn : ∀ z ∈ Metric.sphere (0 : ℂ) 1, 0 ≤ φ z := fun z hz ↦ (hφ_pos z hz).le
   have huniv : (TauCeti.circleDensityMeasure φ).support = Set.univ := by
     ext z₀; simp only [Set.mem_univ, iff_true]
-    rw [circleDensityMeasure_eq_withDensity hφc hφ_nn, Measure.support_eq_forall_isOpen]
+    rw [circleDensityMeasure_eq_withDensity hφc hφ_nn]
+    change z₀ ∈
+      (circleLebesgueMeasure.withDensity (fun z ↦ ENNReal.ofReal (φ (z : ℂ)))).support
+    rw [Measure.support_eq_forall_isOpen]
     intro U hz₀U hUopen
     have hφ_cont : Continuous (fun z : Circle ↦ φ (z : ℂ)) :=
-      hφc.comp_continuous continuous_subtype_val fun z ↦ mem_sphere_zero_iff_norm.mpr z.norm_coe
+      hφc.comp_continuous continuous_subtypeVal fun z ↦ mem_sphere_zero_iff_norm.mpr z.norm_coe
     let V : Set Circle := {z : Circle | φ (z₀ : ℂ) / 2 < φ (z : ℂ)}
     have hz₀_pos : 0 < φ (z₀ : ℂ) := hφ_pos (z₀ : ℂ) (mem_sphere_zero_iff_norm.mpr z₀.norm_coe)
     have hUVopen : IsOpen (U ∩ V) := hUopen.inter (isOpen_lt continuous_const hφ_cont)
-    have hUVpos : 0 < circleHaar (U ∩ V) :=
-      (Measure.mem_support_iff_forall z₀).mp (by rw [support_circleHaar_eq_univ]; trivial)
+    have hUVpos : 0 < circleLebesgueMeasure (U ∩ V) :=
+      (Measure.mem_support_iff_forall z₀).mp (by rw [support_circleLebesgueMeasure]; trivial)
         (U ∩ V) (hUVopen.mem_nhds ⟨hz₀U, by dsimp [V, Set.mem_ofPred_eq]; linarith⟩)
     have hmeas : Measurable (fun z : Circle ↦ ENNReal.ofReal (φ (z : ℂ))) :=
       ENNReal.continuous_ofReal.measurable.comp hφ_cont.measurable
     refine lt_of_lt_of_le
       (ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (half_pos hz₀_pos)).ne' hUVpos.ne') ?_
-    calc ENNReal.ofReal (φ (z₀ : ℂ) / 2) * circleHaar (U ∩ V)
-        = ∫⁻ _ in U ∩ V, ENNReal.ofReal (φ (z₀ : ℂ) / 2) ∂circleHaar :=
+    calc ENNReal.ofReal (φ (z₀ : ℂ) / 2) * circleLebesgueMeasure (U ∩ V)
+        = ∫⁻ _ in U ∩ V, ENNReal.ofReal (φ (z₀ : ℂ) / 2) ∂circleLebesgueMeasure :=
             (setLIntegral_const _ _).symm
-      _ ≤ ∫⁻ z in U ∩ V, ENNReal.ofReal (φ (z : ℂ)) ∂circleHaar := setLIntegral_mono_ae
-            hmeas.aemeasurable
-            (Filter.Eventually.of_forall fun z hz ↦ ENNReal.ofReal_le_ofReal (le_of_lt hz.2))
-      _ = (circleHaar.withDensity (fun z ↦ ENNReal.ofReal (φ (z : ℂ)))) (U ∩ V) :=
+      _ ≤ ∫⁻ z in U ∩ V, ENNReal.ofReal (φ (z : ℂ)) ∂circleLebesgueMeasure :=
+            setLIntegral_mono_ae hmeas.aemeasurable
+              (Filter.Eventually.of_forall fun z hz ↦ ENNReal.ofReal_le_ofReal (le_of_lt hz.2))
+      _ = (circleLebesgueMeasure.withDensity (fun z ↦ ENNReal.ofReal (φ (z : ℂ)))) (U ∩ V) :=
             (withDensity_apply _ hUVopen.measurableSet).symm
-      _ ≤ (circleHaar.withDensity (fun z ↦ ENNReal.ofReal (φ (z : ℂ)))) U :=
+      _ ≤ (circleLebesgueMeasure.withDensity (fun z ↦ ENNReal.ofReal (φ (z : ℂ)))) U :=
             measure_mono Set.inter_subset_left
-  rw [huniv, ← support_circleHaar_eq_univ]; exact infinite_support_circleHaar
+  rw [huniv, ← support_circleLebesgueMeasure]; exact infinite_support_circleLebesgueMeasure
 
 /-- `AddCircle.toCircle` pushes normalized Haar measure on `UnitAddCircle` forward to
 `circleHaar`. -/
@@ -142,14 +144,14 @@ theorem measurePreserving_toCircle_circleHaar :
   have hmeas : Measurable (AddCircle.toCircle (T := 1)) := AddCircle.continuous_toCircle.measurable
   refine ⟨hmeas, ?_⟩
   have hfin := Measure.isFiniteMeasure_map AddCircle.haarAddCircle (AddCircle.toCircle (T := 1))
-  refine Measure.ext_of_forall_integral_zpow_eq fun n ↦ ?_
+  refine Measure.ext_of_forall_integral_circle_zpow_eq fun n ↦ ?_
   rw [integral_map hmeas.aemeasurable
-    ((continuous_subtype_val.comp (continuous_zpow (G := Circle) n)).congr
+    ((continuous_subtypeVal.comp (continuous_zpow (G := Circle) n)).congr
       fun z ↦ Circle.coe_zpow z n).aestronglyMeasurable]
   have hhaar := AddCircle.integral_haarAddCircle_comp_toCircle (T := (1 : ℝ))
     (fun z : ℂ ↦ z ^ n) 0 1
   simp only [Complex.ofReal_one, one_mul, add_zero] at hhaar
-  exact hhaar.trans (integral_circleHaar (fun z : ℂ ↦ z ^ n)).symm
+  exact hhaar.trans (integral_circleLebesgueMeasure_eq_circleAverage (fun z : ℂ ↦ z ^ n)).symm
 
 /-- Almost-everywhere statements on `Circle` with respect to `circleHaar` correspond to
 almost-everywhere statements on `UnitAddCircle` with respect to `AddCircle.haarAddCircle`. -/
@@ -174,7 +176,7 @@ def opucGamma (μ : Measure Circle) (n : ℕ) : ℂ := -starRingEnd ℂ (verblun
 
 /-- Definitional unfolding of `Polynomial.opucGamma`. -/
 theorem opucGamma_def (μ : Measure Circle) (n : ℕ) :
-    opucGamma μ n = -starRingEnd ℂ (verblunskyAlpha μ (n + 1)) := rfl
+    opucGamma μ n = -starRingEnd ℂ (verblunskyAlpha μ (n + 1)) := by rfl
 
 /-- Strict contraction of the standard Verblunsky coefficients: `‖opucGamma μ n‖ < 1`. -/
 theorem norm_opucGamma_lt_one {μ : Measure Circle} [IsFiniteMeasure μ]
@@ -207,11 +209,12 @@ def opucOrthonormalStar (μ : Measure Circle) (n : ℕ) : ℂ[X] :=
 
 /-- Definitional unfolding of `Polynomial.opucOrthonormal`. -/
 theorem opucOrthonormal_def (μ : Measure Circle) (n : ℕ) :
-    opucOrthonormal μ n = C (((Real.sqrt (opucNormSq μ n))⁻¹ : ℝ) : ℂ) * opucPhi μ n := rfl
+    opucOrthonormal μ n = C (((Real.sqrt (opucNormSq μ n))⁻¹ : ℝ) : ℂ) * opucPhi μ n := by rfl
 
 /-- Definitional unfolding of `Polynomial.opucOrthonormalStar`. -/
 theorem opucOrthonormalStar_def (μ : Measure Circle) (n : ℕ) :
-    opucOrthonormalStar μ n = C (((Real.sqrt (opucNormSq μ n))⁻¹ : ℝ) : ℂ) * opucPhiStar μ n := rfl
+    opucOrthonormalStar μ n = C (((Real.sqrt (opucNormSq μ n))⁻¹ : ℝ) : ℂ) * opucPhiStar μ n := by
+  rfl
 
 /-- `opucOrthonormalStar μ n` is the `n`-th reversal `circleStar n (opucOrthonormal μ n)`. -/
 @[simp, grind =]
@@ -304,7 +307,7 @@ theorem szegoStepMatrix_def (γ w : ℂ) :
       | 0, 0 => (((Real.sqrt (1 - ‖γ‖ ^ 2))⁻¹ : ℝ) : ℂ) * w
       | 0, 1 => -((((Real.sqrt (1 - ‖γ‖ ^ 2))⁻¹ : ℝ) : ℂ) * starRingEnd ℂ γ)
       | 1, 0 => -((((Real.sqrt (1 - ‖γ‖ ^ 2))⁻¹ : ℝ) : ℂ) * γ * w)
-      | 1, 1 => (((Real.sqrt (1 - ‖γ‖ ^ 2))⁻¹ : ℝ) : ℂ) := rfl
+      | 1, 1 => (((Real.sqrt (1 - ‖γ‖ ^ 2))⁻¹ : ℝ) : ℂ) := by rfl
 
 /-- Determinant of the normalized Szegő transfer matrix: when `‖γ‖ < 1`,
 `(szegoStepMatrix γ w).det = w`. -/
@@ -393,17 +396,19 @@ def opucWallB (γ : ℕ → ℂ) : ℕ → ℂ[X]
   | n + 1 => opucWallB γ n + C (γ (n + 1)) * X * circleStar n (opucWallA γ n)
 end
 
-@[simp, grind =] theorem opucWallA_zero (γ : ℕ → ℂ) : opucWallA γ 0 = C (γ 0) := rfl
+@[simp, grind =] theorem opucWallA_zero (γ : ℕ → ℂ) : opucWallA γ 0 = C (γ 0) := by rfl
 
-@[simp, grind =] theorem opucWallB_zero (γ : ℕ → ℂ) : opucWallB γ 0 = 1 := rfl
+@[simp, grind =] theorem opucWallB_zero (γ : ℕ → ℂ) : opucWallB γ 0 = 1 := by rfl
 
 /-- Step recurrence for the first Wall polynomial `opucWallA`. -/
 theorem opucWallA_succ (γ : ℕ → ℂ) (n : ℕ) :
-    opucWallA γ (n + 1) = opucWallA γ n + C (γ (n + 1)) * X * circleStar n (opucWallB γ n) := rfl
+    opucWallA γ (n + 1) =
+      opucWallA γ n + C (γ (n + 1)) * X * circleStar n (opucWallB γ n) := by rfl
 
 /-- Step recurrence for the second Wall polynomial `opucWallB`. -/
 theorem opucWallB_succ (γ : ℕ → ℂ) (n : ℕ) :
-    opucWallB γ (n + 1) = opucWallB γ n + C (γ (n + 1)) * X * circleStar n (opucWallA γ n) := rfl
+    opucWallB γ (n + 1) =
+      opucWallB γ n + C (γ (n + 1)) * X * circleStar n (opucWallA γ n) := by rfl
 
 /-- Definitional unfolding of `Polynomial.opucWallA`. -/
 theorem opucWallA_def (γ : ℕ → ℂ) (n : ℕ) : opucWallA γ n = match n with
@@ -614,12 +619,12 @@ namespace MeasureTheory
 /-! ### Section 4: Bernstein–Szegő Approximations, Moment Matching, and Weak-* Convergence -/
 
 /-- The Bernstein–Szegő weight `(‖φ_n(μ; z)‖^2)⁻¹` on `ℂ`. -/
-def bernsteinSzegoDensity (μ : Measure Circle) (n : ℕ) (z : ℂ) : ℝ :=
+@[expose] def bernsteinSzegoDensity (μ : Measure Circle) (n : ℕ) (z : ℂ) : ℝ :=
   (‖(opucOrthonormal μ n).eval z‖ ^ 2)⁻¹
 
 /-- Definitional unfolding of `MeasureTheory.bernsteinSzegoDensity`. -/
 theorem bernsteinSzegoDensity_def (μ : Measure Circle) (n : ℕ) (z : ℂ) :
-    bernsteinSzegoDensity μ n z = (‖(opucOrthonormal μ n).eval z‖ ^ 2)⁻¹ := rfl
+    bernsteinSzegoDensity μ n z = (‖(opucOrthonormal μ n).eval z‖ ^ 2)⁻¹ := by rfl
 
 /-- The `n`-th Bernstein–Szegő approximating measure on `Circle` associated to `μ`. -/
 def bernsteinSzegoMeasure (μ : Measure Circle) (n : ℕ) : Measure Circle :=
@@ -627,7 +632,7 @@ def bernsteinSzegoMeasure (μ : Measure Circle) (n : ℕ) : Measure Circle :=
 
 /-- Definitional unfolding of `MeasureTheory.bernsteinSzegoMeasure`. -/
 theorem bernsteinSzegoMeasure_def (μ : Measure Circle) (n : ℕ) :
-    bernsteinSzegoMeasure μ n = TauCeti.circleDensityMeasure (bernsteinSzegoDensity μ n) := rfl
+    bernsteinSzegoMeasure μ n = TauCeti.circleDensityMeasure (bernsteinSzegoDensity μ n) := by rfl
 
 private lemma continuousOn_bernsteinSzegoDensity {μ : Measure Circle} [IsFiniteMeasure μ]
     (hsupp : μ.support.Infinite) (n : ℕ) :
@@ -887,31 +892,31 @@ theorem integral_zpow_bernsteinSzegoMeasure {μ : Measure Circle} [IsFiniteMeasu
 private lemma exists_trigPoly_norm_sub_lt (f : C(Circle, ℂ)) {δ : ℝ} (hδ : 0 < δ) :
     ∃ s : Finset ℤ, ∃ c : ℤ → ℂ,
       ‖f - ∑ k ∈ s, c k • (⟨fun z : Circle ↦ (z : ℂ) ^ k,
-        (continuous_subtype_val.comp (continuous_zpow (G := Circle) k)).congr
+        (continuous_subtypeVal.comp (continuous_zpow (G := Circle) k)).congr
           fun z ↦ Circle.coe_zpow z k⟩ : C(Circle, ℂ))‖ < δ := by
   let e : UnitAddCircle ≃ₜ Circle := AddCircle.homeomorphCircle one_ne_zero
   let eMap : C(UnitAddCircle, Circle) := ⟨e, e.continuous⟩
   let f' : C(UnitAddCircle, ℂ) := f.comp eMap
-  have hcl : (Submodule.span ℂ (Set.range (fourier (T := 1)))).topologicalClosure = ⊤ :=
-    span_fourier_closure_eq_top (T := (1 : ℝ))
-  have hf'_mem : f' ∈ closure (Submodule.span ℂ (Set.range (fourier (T := 1))) :
+  have hcl : (Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1)))).topologicalClosure = ⊤ :=
+    AddCircle.span_fourier_closure_eq_top (T := (1 : ℝ))
+  have hf'_mem : f' ∈ closure (Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1))) :
       Set C(UnitAddCircle, ℂ)) := by rw [← Submodule.topologicalClosure_coe, hcl]; trivial
   obtain ⟨g', hg'_mem, hg'_dist⟩ := Metric.mem_closure_iff.mp hf'_mem δ hδ
   obtain ⟨a, ha⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (SetLike.mem_coe.mp hg'_mem)
   refine ⟨a.support, a, ?_⟩
   let mono : ℤ → C(Circle, ℂ) := fun k ↦ ⟨fun z : Circle ↦ (z : ℂ) ^ k,
-    (continuous_subtype_val.comp (continuous_zpow (G := Circle) k)).congr
+    (continuous_subtypeVal.comp (continuous_zpow (G := Circle) k)).congr
       fun z ↦ Circle.coe_zpow z k⟩
   let g : C(Circle, ℂ) := ∑ k ∈ a.support, a k • mono k
   have hcomp_g : g.comp eMap = g' := by
     ext θ
-    simp only [g, eMap, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.sum_apply,
-      ContinuousMap.smul_apply, ← ha, Finsupp.sum]
+    simp only [g, eMap, ContinuousMap.comp_apply, ContinuousMap.coe_mk, sum_apply,
+      smul_apply, ← ha, Finsupp.sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have heθ : (e θ : ℂ) = (AddCircle.toCircle θ : ℂ) :=
       congrArg ((↑) : Circle → ℂ) (AddCircle.homeomorphCircle_apply one_ne_zero θ)
-    change a k * ((e θ : ℂ) ^ k) = a k * (fourier k θ)
-    rw [heθ, fourier_apply, AddCircle.toCircle_zsmul, Circle.coe_zpow]
+    change a k * ((e θ : ℂ) ^ k) = a k * (AddCircle.fourier k θ)
+    rw [heθ, AddCircle.fourier_apply, AddCircle.toCircle_zsmul, Circle.coe_zpow]
   have hnorm_eq : ‖f - g‖ = ‖f' - g'‖ := by
     rw [ContinuousMap.norm_eq_iSup_norm, ContinuousMap.norm_eq_iSup_norm]
     have hbdd1 := (isCompact_range (f' - g').continuous.norm).bddAbove
@@ -935,7 +940,7 @@ theorem tendsto_integral_bernsteinSzegoMeasure_continuous {μ : Measure Circle}
   obtain ⟨s, c, happrox⟩ :=
     exists_trigPoly_norm_sub_lt f (show 0 < δ from div_pos hε (by positivity))
   let mono : ℤ → C(Circle, ℂ) := fun k ↦ ⟨fun z : Circle ↦ (z : ℂ) ^ k,
-    (continuous_subtype_val.comp (continuous_zpow (G := Circle) k)).congr
+    (continuous_subtypeVal.comp (continuous_zpow (G := Circle) k)).congr
       fun z ↦ Circle.coe_zpow z k⟩
   let p : C(Circle, ℂ) := ∑ k ∈ s, c k • mono k
   have happrox' : ‖f - p‖ < δ := happrox
@@ -1130,7 +1135,7 @@ private lemma sparse_witness_moments :
 `(3 / 4) / ‖1 - (1 / 2) * z ^ 3‖ ^ 2` is a Borel probability measure on `Circle` with infinite
 support whose standard Verblunsky coefficients satisfy `γ_0 = 0`, `γ_1 = 0`, `γ_2 = 1 / 2 ≠ 0`,
 and `γ_k = 0` for all `k ≥ 3`. -/
-theorem opucGamma_sparse_density_witness :
+private theorem opucGamma_sparse_density_witness :
     let μ := TauCeti.circleDensityMeasure
       (fun z : ℂ ↦ (3 / 4 : ℝ) / ‖1 - (1 / 2 : ℂ) * z ^ 3‖ ^ 2)
     IsProbabilityMeasure μ ∧ μ.support.Infinite ∧

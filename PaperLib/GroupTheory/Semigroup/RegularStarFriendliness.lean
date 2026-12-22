@@ -338,28 +338,28 @@ theorem mul_star_mem_projections_mul (a : S) {p : S} (hp : p ∈ projections S) 
 
 /-- The projection-algebra binary operation $\theta_p(q) = p q p$ on `projections S`. -/
 def projConj (p q : projections S) : projections S :=
-  ⟨p.1 * q.1 * p.1, projOp_mem_projections p.2 q.2⟩
+  ⟨p.val * q.val * p.val, projOp_mem_projections p.property q.property⟩
 
 /-- Definitional unfolding of `RegularStarSemigroup.projConj`. -/
 lemma projConj_def (p q : projections S) :
-    projConj p q = ⟨p.1 * q.1 * p.1, projOp_mem_projections p.2 q.2⟩ := rfl
+    projConj p q = ⟨p.val * q.val * p.val, projOp_mem_projections p.property q.property⟩ := rfl
 
 /-- Coercion to $S$ of `RegularStarSemigroup.projConj p q`. -/
 @[simp, grind =]
-theorem coe_projConj (p q : projections S) : (projConj p q : S) = p.1 * q.1 * p.1 := rfl
+theorem coe_projConj (p q : projections S) : (projConj p q : S) = p.val * q.val * p.val := rfl
 
 /-- Applying `projConj` to identical projections returns the same projection. -/
 @[simp]
 theorem projConj_self (p : projections S) : projConj p p = p :=
-  Subtype.ext (by simp only [coe_projConj, p.2.1])
+  Subtype.ext (by simp only [coe_projConj, p.property.1])
 
 /-- Applying `projConj p` is idempotent: `projConj p (projConj p q) = projConj p q`. -/
 @[simp]
 theorem projConj_projConj_self (p q : projections S) :
     projConj p (projConj p q) = projConj p q :=
   Subtype.ext (by
-    simp only [coe_projConj, mul_assoc, p.2.1]
-    rw [← mul_assoc p.1 p.1, p.2.1])
+    simp only [coe_projConj, mul_assoc, p.property.1]
+    rw [← mul_assoc p.val p.val, p.property.1])
 
 /-- Right absorption in `projConj`: `projConj (projConj p q) p = projConj p q`. -/
 @[simp]
@@ -367,10 +367,10 @@ theorem projConj_projConj_left (p q : projections S) :
     projConj (projConj p q) p = projConj p q :=
   Subtype.ext (by
     calc
-      (p.1 * q.1 * p.1) * p.1 * (p.1 * q.1 * p.1) =
-          (p.1 * q.1 * (p.1 * p.1)) * (p.1 * q.1 * p.1) := by simp only [mul_assoc]
-      _ = (p.1 * q.1 * p.1) * (p.1 * q.1 * p.1) := by rw [p.2.1]
-      _ = p.1 * q.1 * p.1 := (projOp_mem_projections p.2 q.2).1)
+      (p.val * q.val * p.val) * p.val * (p.val * q.val * p.val) =
+          (p.val * q.val * (p.val * p.val)) * (p.val * q.val * p.val) := by simp only [mul_assoc]
+      _ = (p.val * q.val * p.val) * (p.val * q.val * p.val) := by rw [p.property.1]
+      _ = p.val * q.val * p.val := (projOp_mem_projections p.property q.property).1)
 
 end ConjugationAndProjectionAlgebra
 

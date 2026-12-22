@@ -33,6 +33,11 @@ every `n ≥ 2`, we prove that `wielandtMatrix n` is primitive, that the `(n - 1
   `(n - 1) ^ 2 + 1 ≤ (wielandtMatrix n).primitiveIndex`.
 * `Matrix.primitiveIndex_wielandtMatrix_two`, `Matrix.not_isPrimitive_one_fin_two`: concrete
   evaluation at `n = 2` and non-primitivity of the `2 × 2` identity matrix.
+
+## References
+
+* Pingzhi Yuan, Zilong He, Lihua You, *A conjecture on the primitive degree of Tensors*,
+  arXiv:1310.8461 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -218,16 +223,6 @@ theorem wielandtMatrix_nonneg (n : ℕ) (i j : Fin n) : 0 ≤ wielandtMatrix n i
   split_ifs
   · exact zero_le_one
   · exact le_rfl
-
-private lemma pow_add_apply_pos {V R : Type*} [Fintype V] [DecidableEq V]
-    [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix V V R}
-    (hA : ∀ i j, 0 ≤ A i j) {p q : ℕ} {i u j : V}
-    (hp : 0 < (A ^ p) i u) (hq : 0 < (A ^ q) u j) :
-    0 < (A ^ (p + q)) i j := by
-  rw [pow_add, Matrix.mul_apply]
-  exact Finset.sum_pos'
-    (fun x _ ↦ mul_nonneg (pow_apply_nonneg hA p i x) (pow_apply_nonneg hA q x j))
-    ⟨u, Finset.mem_univ u, mul_pos hp hq⟩
 
 private lemma pow_mul_diag_pos {V R : Type*} [Fintype V] [DecidableEq V]
     [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix V V R}

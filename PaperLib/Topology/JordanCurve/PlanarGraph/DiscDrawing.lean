@@ -72,6 +72,11 @@ closed unit disc `Metric.closedBall (0 : ℂ) 1` with prescribed cyclic boundary
   `PaperLib.SimpleGraph.HasBoundaryDiscDrawing.not_disjoint_walks_of_sublist`
 - `PaperLib.SimpleGraph.hasBoundaryDiscDrawing_completeGraph_deleteEdges_fin4`,
   `PaperLib.SimpleGraph.not_hasBoundaryDiscDrawing_completeGraph_fin4`
+
+## References
+
+* Paul Seymour, *Thomassen's theorem on the two-linkage problem in acyclic digraphs: a shorter
+  proof*, arXiv:2409.09758 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,7 +203,7 @@ theorem IsBoundaryDiscDrawing.vertex_mem_sphere {G : SimpleGraph V} {B : List V}
   obtain ⟨L, -, hBL⟩ := hD.2
   have hmem : ν u ∈ L.map (fun z : Circle ↦ (z : ℂ)) := hBL ▸ List.mem_map_of_mem hu
   obtain ⟨z, -, hz⟩ := List.mem_map.mp hmem
-  exact hz ▸ z.2
+  exact hz ▸ z.property
 
 /-- The boundary vertex list `B` of a boundary-ordered disc drawing has no duplicates. -/
 theorem IsBoundaryDiscDrawing.nodup {G : SimpleGraph V} {B : List V} {ν : V → ℂ}
@@ -630,8 +635,8 @@ theorem IsBoundaryDiscDrawing.not_disjoint_walks_of_sublist {G : SimpleGraph V} 
   have hsep_curve : TauCeti.CurveSeparates (sphere (0 : ℂ) 1) (ν a) (ν c) (ν b) (ν d) := by
     rw [ha, hb, hc, hd]
     have heq := TauCeti.curveSeparates_iff_circleSeparates Circle.homeomorphSphere.symm
-      z₀.2 z₂.2 z₁.2 z₃.2
-    have hsymm (z : Circle) : Circle.homeomorphSphere.symm ⟨(z : ℂ), z.2⟩ = z := by ext; simp
+      z₀.property z₂.property z₁.property z₃.property
+    have hsymm (z : Circle) : Circle.homeomorphSphere.symm ⟨(z : ℂ), z.property⟩ = z := by ext; simp
     rw [hsymm z₀, hsymm z₂, hsymm z₁, hsymm z₃] at heq
     exact heq.mpr hsep_circ
   have hp_sub : range (walkPath γ p) ⊆ TauCeti.filledHull (sphere (0 : ℂ) 1) := by
@@ -675,8 +680,8 @@ private lemma segment_mem_closedBall {x y : ℂ} (hx : x ∈ Metric.closedBall (
     _root_.Path.segment x y t ∈ Metric.closedBall (0 : ℂ) 1 := by
   rw [mem_closedBall_zero_iff] at hx hy ⊢
   rw [_root_.Path.segment_apply, AffineMap.lineMap_apply_module]
-  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2.1
-  have ht1 : (t : ℝ) ≤ 1 := t.2.2
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property.1
+  have ht1 : (t : ℝ) ≤ 1 := t.property.2
   calc
     ‖(1 - (t : ℝ)) • x + (t : ℝ) • y‖
         ≤ ‖(1 - (t : ℝ)) • x‖ + ‖(t : ℝ) • y‖ := norm_add_le _ _

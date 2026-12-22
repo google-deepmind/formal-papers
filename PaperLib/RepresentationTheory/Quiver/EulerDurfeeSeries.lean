@@ -32,6 +32,11 @@ Euler--Durfee identity `Quiver.sum_colVol_eq_pVal_div_pPoch`.
   varieties over finite fields*, Ann. Sci. Éc. Norm. Supér. **53** (2020), no. 6, 1501--1544.
 * L. Gösmann and M. Reineke, *Motives of nullcones of quiver representations*, SIGMA **22**
   (2026), 020.
+
+## References
+
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -64,6 +64,11 @@ product spaces:
   `Convex.forall_exists_mem_boundedConvexHull_ceil_iff`,
   `Convex.exists_approxCaratheodory_simplex_witness`: singleton diameter-zero sharpness,
   positive-diameter equivalence, and explicit sub-Carathéodory simplex witness in $\mathbb{R}^4$.
+
+## References
+
+* Paria Abbasi, Andreas Klingler, Tim Netzer, *Approximate Completely Positive Semidefinite
+  Factorizations and Their Ranks*, arXiv:2012.06471 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

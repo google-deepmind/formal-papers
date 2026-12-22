@@ -78,9 +78,9 @@ def dropEquiv {k : ℕ} (m : Fin k) : Fin (k - 1) ≃ {j : Fin k // j ≠ m} whe
       ⟨⟨t.val + 1, by omega⟩, by
         intro heq; have := congrArg Fin.val heq; simp at this; omega⟩
   invFun j :=
-    if h : j.1.val < m.val then ⟨j.1.val, by omega⟩
-    else ⟨j.1.val - 1, by
-      have hne : j.1.val ≠ m.val := fun hv ↦ j.2 (Fin.ext hv); omega⟩
+    if h : j.val.val < m.val then ⟨j.val.val, by omega⟩
+    else ⟨j.val.val - 1, by
+      have hne : j.val.val ≠ m.val := fun hv ↦ j.property (Fin.ext hv); omega⟩
   left_inv t := by
     ext
     dsimp only
@@ -89,19 +89,19 @@ def dropEquiv {k : ℕ} (m : Fin k) : Fin (k - 1) ≃ {j : Fin k // j ≠ m} whe
     · have h2 : ¬ (t.val + 1 < m.val) := by omega
       simp [h1, h2]
   right_inv j := by
-    have hne : j.1.val ≠ m.val := fun hv ↦ j.2 (Fin.ext hv)
+    have hne : j.val.val ≠ m.val := fun hv ↦ j.property (Fin.ext hv)
     ext
     dsimp only
-    by_cases h1 : j.1.val < m.val
+    by_cases h1 : j.val.val < m.val
     · simp [h1]
-    · have h2 : ¬ (j.1.val - 1 < m.val) := by omega
+    · have h2 : ¬ (j.val.val - 1 < m.val) := by omega
       simp [h1, h2]
       omega
 
 /-- Splitting `Fin k → ZMod N` into the `k - 1` coordinates other than `m` and coordinate `m`. -/
 def splitCoordEquiv {N k : ℕ} (m : Fin k) :
     (Fin k → ZMod N) ≃ ({i : Fin k // i ≠ m} → ZMod N) × ZMod N where
-  toFun x := (fun i ↦ x i.1, x m)
+  toFun x := (fun i ↦ x i.val, x m)
   invFun p i := if h : i = m then p.2 else p.1 ⟨i, h⟩
   left_inv x := by
     ext i
@@ -110,7 +110,7 @@ def splitCoordEquiv {N k : ℕ} (m : Fin k) :
     · simp [h]
   right_inv p := by
     refine Prod.ext ?_ (by simp)
-    ext i; simp [i.2]
+    ext i; simp [i.property]
 
 theorem splitCoordEquiv_symm_apply_self {N k : ℕ} (m : Fin k)
     (p : ({i : Fin k // i ≠ m} → ZMod N) × ZMod N) :
@@ -218,7 +218,7 @@ theorem zmodAPCountGF_eq_hypergraph {N k : ℕ} [NeZero N] (hk : 2 ≤ k) (f : Z
   have h01 : i0 ≠ i1 := by intro h; have := congrArg Fin.val h; simp [i0, i1] at this
   have hsum_split : ∀ g : Fin k → ZMod N,
       (∑ i : Fin k, g i) =
-      g i0 + g i1 + ∑ i : {i : Fin k // 2 ≤ i.val}, g i.1 := by
+      g i0 + g i1 + ∑ i : {i : Fin k // 2 ≤ i.val}, g i.val := by
     intro g
     rw [← Finset.add_sum_erase Finset.univ g (Finset.mem_univ i0)]
     have h1mem : i1 ∈ Finset.univ.erase i0 :=
@@ -231,13 +231,13 @@ theorem zmodAPCountGF_eq_hypergraph {N k : ℕ} [NeZero N] (hk : 2 ≤ k) (f : Z
         omega)]
   let e : (Fin k → ZMod N) ≃ (ZMod N × ZMod N) × ({i : Fin k // 2 ≤ i.val} → ZMod N) :=
     { toFun := fun x ↦
-        ((∑ i : Fin k, (i.val : ZMod N) * x i, - ∑ i : Fin k, x i), fun i ↦ x i.1)
+        ((∑ i : Fin k, (i.val : ZMod N) * x i, - ∑ i : Fin k, x i), fun i ↦ x i.val)
       invFun := fun ⟨⟨a, d⟩, rest⟩ i ↦
         if h0 : i = i0 then
-          -d - (a - ∑ t : {t : Fin k // 2 ≤ t.val}, (t.1.val : ZMod N) * rest t) -
+          -d - (a - ∑ t : {t : Fin k // 2 ≤ t.val}, (t.val.val : ZMod N) * rest t) -
             ∑ t : {t : Fin k // 2 ≤ t.val}, rest t
         else if h1 : i = i1 then
-          a - ∑ t : {t : Fin k // 2 ≤ t.val}, (t.1.val : ZMod N) * rest t
+          a - ∑ t : {t : Fin k // 2 ≤ t.val}, (t.val.val : ZMod N) * rest t
         else
           rest ⟨i, by
             have h0' : i.val ≠ 0 := fun hv ↦ h0 (Fin.ext hv)
@@ -258,52 +258,56 @@ theorem zmodAPCountGF_eq_hypergraph {N k : ℕ} [NeZero N] (hk : 2 ≤ k) (f : Z
         · dsimp only
           rw [hsum_split]
           have hrest : (∑ t : {t : Fin k // 2 ≤ t.val},
-              (t.1.val : ZMod N) *
-                (if h0 : t.1 = i0 then
-                  -d - (a - ∑ s : {s : Fin k // 2 ≤ s.val}, (s.1.val : ZMod N) * rest s) -
+              (t.val.val : ZMod N) *
+                (if h0 : t.val = i0 then
+                  -d - (a - ∑ s : {s : Fin k // 2 ≤ s.val}, (s.val.val : ZMod N) * rest s) -
                     ∑ s : {s : Fin k // 2 ≤ s.val}, rest s
-                 else if h1 : t.1 = i1 then
-                   a - ∑ s : {s : Fin k // 2 ≤ s.val}, (s.1.val : ZMod N) * rest s
-                 else rest ⟨t.1, by
-                   have h0' : t.1.val ≠ 0 := fun hv ↦ h0 (Fin.ext hv)
-                   have h1' : t.1.val ≠ 1 := fun hv ↦ h1 (Fin.ext hv)
+                 else if h1 : t.val = i1 then
+                   a - ∑ s : {s : Fin k // 2 ≤ s.val}, (s.val.val : ZMod N) * rest s
+                 else rest ⟨t.val, by
+                   have h0' : t.val.val ≠ 0 := fun hv ↦ h0 (Fin.ext hv)
+                   have h1' : t.val.val ≠ 1 := fun hv ↦ h1 (Fin.ext hv)
                    omega⟩)) =
-              ∑ t : {t : Fin k // 2 ≤ t.val}, (t.1.val : ZMod N) * rest t := by
+              ∑ t : {t : Fin k // 2 ≤ t.val}, (t.val.val : ZMod N) * rest t := by
             refine Finset.sum_congr rfl fun t _ ↦ ?_
-            have ht0 : t.1 ≠ i0 := by intro h; have := t.2; rw [h] at this; simp [i0] at this
-            have ht1 : t.1 ≠ i1 := by intro h; have := t.2; rw [h] at this; simp [i1] at this
+            have ht0 : t.val ≠ i0 := by
+                intro h; have := t.property; rw [h] at this; simp [i0] at this
+            have ht1 : t.val ≠ i1 := by
+                intro h; have := t.property; rw [h] at this; simp [i1] at this
             simp [ht0, ht1]
           rw [hrest]
           simp [h01.symm, i0, i1]
         · dsimp only
           rw [hsum_split]
           have hrest : (∑ t : {t : Fin k // 2 ≤ t.val},
-              (if h0 : t.1 = i0 then
-                -d - (a - ∑ s : {s : Fin k // 2 ≤ s.val}, (s.1.val : ZMod N) * rest s) -
+              (if h0 : t.val = i0 then
+                -d - (a - ∑ s : {s : Fin k // 2 ≤ s.val}, (s.val.val : ZMod N) * rest s) -
                   ∑ s : {s : Fin k // 2 ≤ s.val}, rest s
-               else if h1 : t.1 = i1 then
-                 a - ∑ s : {s : Fin k // 2 ≤ s.val}, (s.1.val : ZMod N) * rest s
-               else rest ⟨t.1, by
-                 have h0' : t.1.val ≠ 0 := fun hv ↦ h0 (Fin.ext hv)
-                 have h1' : t.1.val ≠ 1 := fun hv ↦ h1 (Fin.ext hv)
+               else if h1 : t.val = i1 then
+                 a - ∑ s : {s : Fin k // 2 ≤ s.val}, (s.val.val : ZMod N) * rest s
+               else rest ⟨t.val, by
+                 have h0' : t.val.val ≠ 0 := fun hv ↦ h0 (Fin.ext hv)
+                 have h1' : t.val.val ≠ 1 := fun hv ↦ h1 (Fin.ext hv)
                  omega⟩)) =
               ∑ t : {t : Fin k // 2 ≤ t.val}, rest t := by
             refine Finset.sum_congr rfl fun t _ ↦ ?_
-            have ht0 : t.1 ≠ i0 := by intro h; have := t.2; rw [h] at this; simp [i0] at this
-            have ht1 : t.1 ≠ i1 := by intro h; have := t.2; rw [h] at this; simp [i1] at this
+            have ht0 : t.val ≠ i0 := by
+                intro h; have := t.property; rw [h] at this; simp [i0] at this
+            have ht1 : t.val ≠ i1 := by
+                intro h; have := t.property; rw [h] at this; simp [i1] at this
             simp [ht0, ht1]
           rw [hrest]
           simp only [↓reduceDIte, h01.symm]
           ring
         · ext t
-          have ht0 : t.1 ≠ i0 := by intro h; have := t.2; rw [h] at this; simp [i0] at this
-          have ht1 : t.1 ≠ i1 := by intro h; have := t.2; rw [h] at this; simp [i1] at this
+          have ht0 : t.val ≠ i0 := by intro h; have := t.property; rw [h] at this; simp [i0] at this
+          have ht1 : t.val ≠ i1 := by intro h; have := t.property; rw [h] at this; simp [i1] at this
           simp [ht0, ht1] }
   have hcard_tail : Fintype.card {i : Fin k // 2 ≤ i.val} = k - 2 := by
     let et : {i : Fin k // 2 ≤ i.val} ≃ Fin (k - 2) :=
-      { toFun := fun i ↦ ⟨i.1.val - 2, by have := i.2; omega⟩
+      { toFun := fun i ↦ ⟨i.val.val - 2, by have := i.property; omega⟩
         invFun := fun m ↦ ⟨⟨m.val + 2, by omega⟩, by simp⟩
-        left_inv := fun i ↦ by ext; dsimp only; have := i.2; omega
+        left_inv := fun i ↦ by ext; dsimp only; have := i.property; omega
         right_inv := fun m ↦ by ext; dsimp only; omega }
     rw [Fintype.card_congr et, Fintype.card_fin]
   simp only [zmodAPCountGF_def, boxAvg_def]
@@ -346,7 +350,7 @@ theorem evalCube_apply {N k : ℕ} (x : Fin k → Bool → ZMod N) (ω : Fin k �
 `ω j = false` and `ω (dropEquiv m t) = false` for all `t ≥ ℓ`. -/
 def cfzCubes {k : ℕ} (m j : Fin k) (ℓ : ℕ) : Finset (Fin k → Bool) :=
   Finset.univ.filter fun ω ↦
-    ω j = false ∧ ∀ t : Fin (k - 1), ℓ ≤ t.val → ω (dropEquiv m t).1 = false
+    ω j = false ∧ ∀ t : Fin (k - 1), ℓ ≤ t.val → ω (dropEquiv m t).val = false
 
 theorem cfzCubes_zero_self {k : ℕ} (m : Fin k) :
     cfzCubes m m 0 = {fun _ ↦ false} := by
@@ -383,11 +387,11 @@ theorem cfzCubes_zero_ne {k : ℕ} {m j : Fin k} (hjm : j ≠ m) :
   · rintro (rfl | rfl)
     · exact ⟨rfl, fun _ ↦ rfl⟩
     · refine ⟨by simp [hjm], fun t ↦ ?_⟩
-      simp [(dropEquiv m t).2]
+      simp [(dropEquiv m t).property]
 
 private lemma cfzCubes_step_self {k : ℕ} (m : Fin k) {ℓ : ℕ} (hℓ : ℓ < k - 1) :
-    cfzCubes m (dropEquiv m ⟨ℓ, hℓ⟩).1 (ℓ + 1) =
-      cfzCubes m (dropEquiv m ⟨ℓ, hℓ⟩).1 ℓ := by
+    cfzCubes m (dropEquiv m ⟨ℓ, hℓ⟩).val (ℓ + 1) =
+      cfzCubes m (dropEquiv m ⟨ℓ, hℓ⟩).val ℓ := by
   ext ω
   simp only [cfzCubes, Finset.mem_filter, Finset.mem_univ, true_and]
   constructor
@@ -401,11 +405,11 @@ private lemma cfzCubes_step_self {k : ℕ} (m : Fin k) {ℓ : ℕ} (hℓ : ℓ <
     exact ⟨hself, fun t ht ↦ hall t (Nat.le_of_succ_le ht)⟩
 
 private lemma cfzCubes_step_ne {k : ℕ} (m : Fin k) {ℓ : ℕ} (hℓ : ℓ < k - 1) {j : Fin k}
-    (hj : j ≠ (dropEquiv m ⟨ℓ, hℓ⟩).1) :
+    (hj : j ≠ (dropEquiv m ⟨ℓ, hℓ⟩).val) :
     cfzCubes m j (ℓ + 1) =
       cfzCubes m j ℓ ∪ (cfzCubes m j ℓ).image
-        (fun ω ↦ Function.update ω (dropEquiv m ⟨ℓ, hℓ⟩).1 true) := by
-  let j0 := (dropEquiv m ⟨ℓ, hℓ⟩).1
+        (fun ω ↦ Function.update ω (dropEquiv m ⟨ℓ, hℓ⟩).val true) := by
+  let j0 := (dropEquiv m ⟨ℓ, hℓ⟩).val
   ext ω
   simp only [cfzCubes, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
     Finset.mem_image]
@@ -425,7 +429,7 @@ private lemma cfzCubes_step_ne {k : ℕ} (m : Fin k) {ℓ : ℕ} (hℓ : ℓ < k
         rcases eq_or_lt_of_le ht with heq | hlt
         · have ht' : t = ⟨ℓ, hℓ⟩ := Fin.ext heq.symm
           subst ht'; simp [j0]
-        · have hne : (dropEquiv m t).1 ≠ j0 := by
+        · have hne : (dropEquiv m t).val ≠ j0 := by
             intro heq
             have ht' : t = ⟨ℓ, hℓ⟩ := (dropEquiv m).injective (Subtype.ext heq)
             have : t.val = ℓ := congrArg Fin.val ht'
@@ -438,7 +442,7 @@ private lemma cfzCubes_step_ne {k : ℕ} (m : Fin k) {ℓ : ℕ} (hℓ : ℓ < k
   · rintro (⟨hωj, hall⟩ | ⟨ω', ⟨hω'j, hall'⟩, rfl⟩)
     · exact ⟨hωj, fun t ht ↦ hall t (Nat.le_of_succ_le ht)⟩
     · refine ⟨by rw [Function.update_of_ne hj]; exact hω'j, fun t ht ↦ ?_⟩
-      have hne : (dropEquiv m t).1 ≠ j0 := by
+      have hne : (dropEquiv m t).val ≠ j0 := by
         intro heq
         have ht' : t = ⟨ℓ, hℓ⟩ := (dropEquiv m).injective (Subtype.ext heq)
         have : t.val = ℓ := congrArg Fin.val ht'
@@ -461,13 +465,13 @@ theorem abs_cube_prod_mix_sub_one_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k)
     (hw : ∀ p, 0 ≤ w p ∧ w p ≤ 1) :
     |(∑ x : Fin k → Bool → ZMod N,
         ∏ p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false},
-          (w p * ν (apForm p.1.1 (evalCube x p.1.2)) + (1 - w p))) /
+          (w p * ν (apForm p.val.1 (evalCube x p.val.2)) + (1 - w p))) /
         ((N : ℝ) ^ (2 * k)) - 1| ≤ η := by
   let ι := {p : Fin k × (Fin k → Bool) // p.2 p.1 = false}
   -- Compute `Fintype.card ι = k * 2 ^ (k - 1)`.
   have hcard : Fintype.card ι = k * 2 ^ (k - 1) := by
     let eι : ι ≃ Fin k × (Fin (k - 1) → Bool) :=
-      { toFun := fun p ↦ (p.1.1, fun t ↦ p.1.2 (dropEquiv p.1.1 t).1)
+      { toFun := fun p ↦ (p.val.1, fun t ↦ p.val.2 (dropEquiv p.val.1 t).val)
         invFun := fun q ↦
           ⟨(q.1, fun i ↦ if h : i = q.1 then false else q.2 ((dropEquiv q.1).symm ⟨i, h⟩)),
             by simp⟩
@@ -481,7 +485,7 @@ theorem abs_cube_prod_mix_sub_one_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k)
         right_inv := fun ⟨j, g⟩ ↦ by
           refine Prod.ext rfl ?_
           funext t
-          simp [(dropEquiv j t).2] }
+          simp [(dropEquiv j t).property] }
     rw [Fintype.card_congr eι, Fintype.card_prod, Fintype.card_fin, Fintype.card_fun,
       Fintype.card_fin, Fintype.card_bool]
   -- Variable reindexing `Fin k × Bool ≃ Fin (2 * k)`.
@@ -503,23 +507,23 @@ theorem abs_cube_prod_mix_sub_one_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k)
         · simp only [decide_eq_true_eq] at h; omega }
   let c : ι → Fin (2 * k) → ℤ := fun p a ↦
     let q := eVar.symm a
-    if q.2 = p.1.2 q.1 then (q.1.val : ℤ) - (p.1.1.val : ℤ) else 0
+    if q.2 = p.val.2 q.1 then (q.1.val : ℤ) - (p.val.1.val : ℤ) else 0
   have hc_eval : ∀ (y : Fin (2 * k) → ZMod N) (p : ι),
       (∑ a : Fin (2 * k), (c p a : ZMod N) * y a) =
-      apForm p.1.1 (evalCube (fun i b ↦ y (eVar (i, b))) p.1.2) := by
+      apForm p.val.1 (evalCube (fun i b ↦ y (eVar (i, b))) p.val.2) := by
     intro y p
     rw [← Equiv.sum_comp eVar, Fintype.sum_prod_type]
     unfold apForm evalCube
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Fintype.sum_bool]
-    cases hω : p.1.2 i <;> simp [c, hω]
+    cases hω : p.val.2 i <;> simp [c, hω]
   have hnz : ∀ p : ι, ∃ a : Fin (2 * k), c p a ≠ 0 := by
     intro p
-    let i : Fin k := if p.1.1.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
-    have hi : i.val ≠ p.1.1.val := by
+    let i : Fin k := if p.val.1.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+    have hi : i.val ≠ p.val.1.val := by
       dsimp only [i]
       split_ifs with h0 <;> simp <;> omega
-    refine ⟨eVar (i, p.1.2 i), ?_⟩
+    refine ⟨eVar (i, p.val.2 i), ?_⟩
     simp only [c, Equiv.symm_apply_apply, ↓reduceIte]
     omega
   have hcL : ∀ (p : ι) (a : Fin (2 * k)), |c p a| ≤ (k : ℤ) := by
@@ -527,34 +531,34 @@ theorem abs_cube_prod_mix_sub_one_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k)
     dsimp only [c]
     split_ifs
     · have h1 := (eVar.symm a).1.isLt
-      have h2 := p.1.1.isLt
+      have h2 := p.val.1.isLt
       rw [abs_le]; constructor <;> omega
     · simp
   have hlin : ∀ p₁ p₂ : ι, p₁ ≠ p₂ → ∃ a b : Fin (2 * k),
       c p₁ a * c p₂ b ≠ c p₁ b * c p₂ a := by
     intro p₁ p₂ hne
-    by_cases hj : p₁.1.1 = p₂.1.1
-    · have hω : p₁.1.2 ≠ p₂.1.2 := fun h ↦
+    by_cases hj : p₁.val.1 = p₂.val.1
+    · have hω : p₁.val.2 ≠ p₂.val.2 := fun h ↦
         hne (Subtype.ext (Prod.ext hj h))
-      have hex : ∃ i : Fin k, p₁.1.2 i ≠ p₂.1.2 i := by
+      have hex : ∃ i : Fin k, p₁.val.2 i ≠ p₂.val.2 i := by
         by_contra! hall
         exact hω (funext hall)
       obtain ⟨i, hi⟩ := hex
-      have hij : i ≠ p₁.1.1 := by
+      have hij : i ≠ p₁.val.1 := by
         intro heq
-        have h1 : p₁.1.2 p₁.1.1 = false := p₁.2
-        have h2 : p₂.1.2 p₁.1.1 = false := by rw [hj]; exact p₂.2
+        have h1 : p₁.val.2 p₁.val.1 = false := p₁.property
+        have h2 : p₂.val.2 p₁.val.1 = false := by rw [hj]; exact p₂.property
         exact hi (by rw [heq, h1, h2])
-      have hval : i.val ≠ p₁.1.1.val := fun hv ↦ hij (Fin.ext hv)
-      refine ⟨eVar (i, p₁.1.2 i), eVar (i, p₂.1.2 i), ?_⟩
+      have hval : i.val ≠ p₁.val.1.val := fun hv ↦ hij (Fin.ext hv)
+      refine ⟨eVar (i, p₁.val.2 i), eVar (i, p₂.val.2 i), ?_⟩
       simp only [c, Equiv.symm_apply_apply, ↓reduceIte, hi, hi.symm, mul_zero, ← hj]
-      have hd : (i.val : ℤ) - (p₁.1.1.val : ℤ) ≠ 0 := by omega
+      have hd : (i.val : ℤ) - (p₁.val.1.val : ℤ) ≠ 0 := by omega
       exact mul_ne_zero hd hd
-    · have hval : p₁.1.1.val ≠ p₂.1.1.val := fun hv ↦ hj (Fin.ext hv)
-      refine ⟨eVar (p₂.1.1, p₁.1.2 p₂.1.1), eVar (p₁.1.1, p₂.1.2 p₁.1.1), ?_⟩
+    · have hval : p₁.val.1.val ≠ p₂.val.1.val := fun hv ↦ hj (Fin.ext hv)
+      refine ⟨eVar (p₂.val.1, p₁.val.2 p₂.val.1), eVar (p₁.val.1, p₂.val.2 p₁.val.1), ?_⟩
       simp only [c, Equiv.symm_apply_apply, ↓reduceIte, sub_self, ite_self, mul_zero]
-      have hd1 : (p₂.1.1.val : ℤ) - (p₁.1.1.val : ℤ) ≠ 0 := by omega
-      have hd2 : (p₁.1.1.val : ℤ) - (p₂.1.1.val : ℤ) ≠ 0 := by omega
+      have hd1 : (p₂.val.1.val : ℤ) - (p₁.val.1.val : ℤ) ≠ 0 := by omega
+      have hd2 : (p₁.val.1.val : ℤ) - (p₂.val.1.val : ℤ) ≠ 0 := by omega
       exact mul_ne_zero hd1 hd2
   have hmain := abs_expect_prod_mix_sub_one_le hν hcard.le c hnz hcL hlin w hw
   let eX : (Fin (2 * k) → ZMod N) ≃ (Fin k → Bool → ZMod N) :=
@@ -564,7 +568,7 @@ theorem abs_cube_prod_mix_sub_one_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k)
       right_inv := fun x ↦ by ext i b; simp }
   have hsum_eq :
       (∑ x : Fin k → Bool → ZMod N,
-        ∏ p : ι, (w p * ν (apForm p.1.1 (evalCube x p.1.2)) + (1 - w p))) =
+        ∏ p : ι, (w p * ν (apForm p.val.1 (evalCube x p.val.2)) + (1 - w p))) =
       ∑ y : Fin (2 * k) → ZMod N,
         ∏ p : ι, (w p * ν (∑ a : Fin (2 * k), (c p a : ZMod N) * y a) + (1 - w p)) := by
     rw [← Equiv.sum_comp eX]
@@ -579,12 +583,12 @@ private noncomputable def cfzStage {N k : ℕ} [NeZero N] (m : Fin k) (ν : ZMod
   (∑ x : Fin k → Bool → ZMod N,
     (∏ ω ∈ cfzCubes m m ℓ, (ν (apForm m (evalCube x ω)) - 1)) *
     (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ t.val < ℓ),
-      ∏ ω ∈ cfzCubes m (dropEquiv m t).1 ℓ,
-        (w (dropEquiv m t).1 * ν (apForm (dropEquiv m t).1 (evalCube x ω)) +
-          (1 - w (dropEquiv m t).1))) *
+      ∏ ω ∈ cfzCubes m (dropEquiv m t).val ℓ,
+        (w (dropEquiv m t).val * ν (apForm (dropEquiv m t).val (evalCube x ω)) +
+          (1 - w (dropEquiv m t).val))) *
     (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ ℓ ≤ t.val),
-      ∏ ω ∈ cfzCubes m (dropEquiv m t).1 ℓ,
-        u (dropEquiv m t).1 (evalCube x ω))) / ((N : ℝ) ^ (2 * k))
+      ∏ ω ∈ cfzCubes m (dropEquiv m t).val ℓ,
+        u (dropEquiv m t).val (evalCube x ω))) / ((N : ℝ) ^ (2 * k))
 
 /-- **CFZ Majorant Removal Lemma**: replacing `ν(apForm m x)` by `1` against `F(x)^2` incurs an
 error bounded by `4 * η ^ (1 / 2^(k - 1))` (expressed purely via natural-number powers). -/
@@ -611,7 +615,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
     let e0 : (Fin k → Bool → ZMod N) ≃
         (({i : Fin k // i ≠ m} → ZMod N) × ({i : Fin k // i ≠ m} → ZMod N)) ×
           (ZMod N × ZMod N) :=
-      { toFun := fun x ↦ ((fun i ↦ x i.1 false, fun i ↦ x i.1 true), (x m false, x m true))
+      { toFun := fun x ↦ ((fun i ↦ x i.val false, fun i ↦ x i.val true), (x m false, x m true))
         invFun := fun ⟨⟨rf, rt⟩, ⟨vf, vt⟩⟩ i b ↦
           if h : i = m then (if b then vt else vf) else (if b then rt ⟨i, h⟩ else rf ⟨i, h⟩)
         left_inv := fun x ↦ by
@@ -621,8 +625,8 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           · cases b <;> simp [h]
         right_inv := fun ⟨⟨rf, rt⟩, ⟨vf, vt⟩⟩ ↦ by
           refine Prod.ext (Prod.ext ?_ ?_) (Prod.ext (by simp) (by simp))
-          · ext i; simp [i.2]
-          · ext i; simp [i.2] }
+          · ext i; simp [i.property]
+          · ext i; simp [i.property] }
     have hcard_sub : Fintype.card {i : Fin k // i ≠ m} = k - 1 := by
       rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
     -- Rewrite LHS in terms of `rest : {i // i ≠ m} → ZMod N`.
@@ -632,7 +636,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           (ν (apForm m ((splitCoordEquiv m).symm (rest, 0))) - 1) *
             (∑ v : ZMod N,
               ∏ t : Fin (k - 1),
-                u (dropEquiv m t).1 ((splitCoordEquiv m).symm (rest, v))) ^ 2) /
+                u (dropEquiv m t).val ((splitCoordEquiv m).symm (rest, v))) ^ 2) /
           ((N : ℝ) ^ (k + 1)) := by
       rw [boxAvg_def]
       rw [← Equiv.sum_comp (splitCoordEquiv m).symm, Fintype.sum_prod_type]
@@ -643,7 +647,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           (N : ℝ) * ((ν (apForm m ((splitCoordEquiv m).symm (rest, 0))) - 1) *
             ((∑ v : ZMod N,
               ∏ t : Fin (k - 1),
-                u (dropEquiv m t).1 ((splitCoordEquiv m).symm (rest, v))) / (N : ℝ)) ^ 2) := by
+                u (dropEquiv m t).val ((splitCoordEquiv m).symm (rest, v))) / (N : ℝ)) ^ 2) := by
         intro rest
         have hconst : ∀ u0 : ZMod N,
             (ν (apForm m ((splitCoordEquiv m).symm (rest, u0))) - 1) *
@@ -651,7 +655,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
             (ν (apForm m ((splitCoordEquiv m).symm (rest, 0))) - 1) *
               ((∑ v : ZMod N,
                 ∏ t : Fin (k - 1),
-                  u (dropEquiv m t).1 ((splitCoordEquiv m).symm (rest, v))) / (N : ℝ)) ^ 2 := by
+                  u (dropEquiv m t).val ((splitCoordEquiv m).symm (rest, v))) / (N : ℝ)) ^ 2 := by
           intro u0
           have hap : apForm m ((splitCoordEquiv m).symm (rest, u0)) =
               apForm m ((splitCoordEquiv m).symm (rest, 0)) :=
@@ -685,7 +689,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           (ν (apForm m ((splitCoordEquiv m).symm (rest, 0))) - 1) *
             (∑ v : ZMod N,
               ∏ t : Fin (k - 1),
-                u (dropEquiv m t).1 ((splitCoordEquiv m).symm (rest, v))) ^ 2) /
+                u (dropEquiv m t).val ((splitCoordEquiv m).symm (rest, v))) ^ 2) /
           ((N : ℝ) ^ (k + 1)) := by
       unfold cfzStage
       have hf0 : Finset.univ.filter (fun t : Fin (k - 1) ↦ t.val < 0) = ∅ := by
@@ -698,22 +702,22 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           (∑ p : ZMod N × ZMod N,
             (ν (apForm m (evalCube (e0.symm ((rf, rt), p)) (fun _ ↦ false))) - 1) *
               ∏ t : Fin (k - 1),
-                ∏ ω ∈ cfzCubes m (dropEquiv m t).1 0,
-                  u (dropEquiv m t).1 (evalCube (e0.symm ((rf, rt), p)) ω)) =
+                ∏ ω ∈ cfzCubes m (dropEquiv m t).val 0,
+                  u (dropEquiv m t).val (evalCube (e0.symm ((rf, rt), p)) ω)) =
           (ν (apForm m ((splitCoordEquiv m).symm (rf, 0))) - 1) *
             (∑ v : ZMod N,
               ∏ t : Fin (k - 1),
-                u (dropEquiv m t).1 ((splitCoordEquiv m).symm (rf, v))) ^ 2 := by
+                u (dropEquiv m t).val ((splitCoordEquiv m).symm (rf, v))) ^ 2 := by
         intro rf rt
         rw [Fintype.sum_prod_type]
         have hpair : ∀ vf vt : ZMod N,
             (ν (apForm m (evalCube (e0.symm ((rf, rt), (vf, vt))) (fun _ ↦ false))) - 1) *
               (∏ t : Fin (k - 1),
-                ∏ ω ∈ cfzCubes m (dropEquiv m t).1 0,
-                  u (dropEquiv m t).1 (evalCube (e0.symm ((rf, rt), (vf, vt))) ω)) =
+                ∏ ω ∈ cfzCubes m (dropEquiv m t).val 0,
+                  u (dropEquiv m t).val (evalCube (e0.symm ((rf, rt), (vf, vt))) ω)) =
             (ν (apForm m ((splitCoordEquiv m).symm (rf, 0))) - 1) *
-              ((∏ t : Fin (k - 1), u (dropEquiv m t).1 ((splitCoordEquiv m).symm (rf, vf))) *
-               (∏ t : Fin (k - 1), u (dropEquiv m t).1 ((splitCoordEquiv m).symm (rf, vt)))) := by
+              ((∏ t : Fin (k - 1), u (dropEquiv m t).val ((splitCoordEquiv m).symm (rf, vf))) *
+               (∏ t : Fin (k - 1), u (dropEquiv m t).val ((splitCoordEquiv m).symm (rf, vt)))) := by
           intro vf vt
           have hap : apForm m (evalCube (e0.symm ((rf, rt), (vf, vt))) (fun _ ↦ false)) =
               apForm m ((splitCoordEquiv m).symm (rf, 0)) := by
@@ -726,7 +730,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           congr 1
           rw [← Finset.prod_mul_distrib]
           refine Finset.prod_congr rfl fun t _ ↦ ?_
-          rw [cfzCubes_zero_ne (dropEquiv m t).2]
+          rw [cfzCubes_zero_ne (dropEquiv m t).property]
           have hne_upd :
               (fun _ : Fin k ↦ false) ≠ Function.update (fun _ : Fin k ↦ false) m true := by
             intro h
@@ -760,11 +764,11 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
         0 ≤ cfzStage m ν w u (ℓ + 1) := by
     intro ℓ hℓ
     let t0 : Fin (k - 1) := ⟨ℓ, hℓ⟩
-    let j0 : Fin k := (dropEquiv m t0).1
-    have hj0m : j0 ≠ m := (dropEquiv m t0).2
+    let j0 : Fin k := (dropEquiv m t0).val
+    have hj0m : j0 ≠ m := (dropEquiv m t0).property
     let eCoord : (Fin k → Bool → ZMod N) ≃
         ((({i : Fin k // i ≠ j0} → Bool → ZMod N) × ZMod N) × ZMod N) :=
-      { toFun := fun x ↦ ((fun i ↦ x i.1, x j0 true), x j0 false)
+      { toFun := fun x ↦ ((fun i ↦ x i.val, x j0 true), x j0 false)
         invFun := fun p i b ↦
           if h : i = j0 then (if b then p.1.2 else p.2) else p.1.1 ⟨i, h⟩ b
         left_inv := fun x ↦ by
@@ -774,7 +778,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           · simp [h]
         right_inv := fun ⟨⟨rest, t⟩, f⟩ ↦ by
           refine Prod.ext (Prod.ext ?_ (by simp)) (by simp)
-          ext i b; simp [i.2] }
+          ext i b; simp [i.property] }
     let S := ({i : Fin k // i ≠ j0} → Bool → ZMod N) × ZMod N
     let U0 : S → ℝ := fun s ↦
       ∏ ω ∈ cfzCubes m j0 ℓ, u j0 (evalCube (eCoord.symm (s, 0)) ω)
@@ -783,11 +787,11 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
     let A : S → ZMod N → ℝ := fun s v ↦
       (∏ ω ∈ cfzCubes m m ℓ, (ν (apForm m (evalCube (eCoord.symm (s, v)) ω)) - 1)) *
       (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ t.val < ℓ),
-        ∏ ω ∈ cfzCubes m (dropEquiv m t).1 ℓ,
-          W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube (eCoord.symm (s, v)) ω))) *
+        ∏ ω ∈ cfzCubes m (dropEquiv m t).val ℓ,
+          W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube (eCoord.symm (s, v)) ω))) *
       (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ ℓ + 1 ≤ t.val),
-        ∏ ω ∈ cfzCubes m (dropEquiv m t).1 ℓ,
-          u (dropEquiv m t).1 (evalCube (eCoord.symm (s, v)) ω))
+        ∏ ω ∈ cfzCubes m (dropEquiv m t).val ℓ,
+          u (dropEquiv m t).val (evalCube (eCoord.symm (s, v)) ω))
     have hw0_nn : ∀ s, 0 ≤ w0 s := fun s ↦
       Finset.prod_nonneg fun ω _ ↦ hW_nn j0 _
     have hU0_le : ∀ s, |U0 s| ≤ w0 s := fun s ↦ by
@@ -836,49 +840,49 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           (∑ s : S, w0 s) / ((N : ℝ) ^ (2 * k - 1)) =
           (∑ x : Fin k → Bool → ZMod N,
             ∏ p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false},
-              ((if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0) *
-                ν (apForm p.1.1 (evalCube x p.1.2)) +
-                (1 - (if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)))) /
+              ((if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0) *
+                ν (apForm p.val.1 (evalCube x p.val.2)) +
+                (1 - (if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)))) /
             ((N : ℝ) ^ (2 * k)) := by
         have hsum_x :
             (∑ x : Fin k → Bool → ZMod N,
               ∏ p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false},
-                ((if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0) *
-                  ν (apForm p.1.1 (evalCube x p.1.2)) +
-                  (1 - (if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)))) =
+                ((if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0) *
+                  ν (apForm p.val.1 (evalCube x p.val.2)) +
+                  (1 - (if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)))) =
             (N : ℝ) * ∑ s : S, w0 s := by
           rw [← Equiv.sum_comp eCoord.symm, Fintype.sum_prod_type]
           have hinner : ∀ s : S,
               (∑ v : ZMod N,
                 ∏ p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false},
-                  ((if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0) *
-                    ν (apForm p.1.1 (evalCube (eCoord.symm (s, v)) p.1.2)) +
-                    (1 - (if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)))) =
+                  ((if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0) *
+                    ν (apForm p.val.1 (evalCube (eCoord.symm (s, v)) p.val.2)) +
+                    (1 - (if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)))) =
               (N : ℝ) * w0 s := by
             intro s
             have hpt : ∀ v : ZMod N,
                 (∏ p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false},
-                  ((if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0) *
-                    ν (apForm p.1.1 (evalCube (eCoord.symm (s, v)) p.1.2)) +
-                    (1 - (if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)))) =
+                  ((if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0) *
+                    ν (apForm p.val.1 (evalCube (eCoord.symm (s, v)) p.val.2)) +
+                    (1 - (if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)))) =
                 w0 s := by
               intro v
               rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
                 (fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦
-                  p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ)]
+                  p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ)]
               have hnot : (∏ p ∈ Finset.univ.filter
                   (fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦
-                    ¬ (p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ)),
-                  ((if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0) *
-                    ν (apForm p.1.1 (evalCube (eCoord.symm (s, v)) p.1.2)) +
-                    (1 - (if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)))) = 1 :=
+                    ¬ (p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ)),
+                  ((if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0) *
+                    ν (apForm p.val.1 (evalCube (eCoord.symm (s, v)) p.val.2)) +
+                    (1 - (if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)))) = 1 :=
                 Finset.prod_eq_one fun p hp ↦ by
                   have hnp := (Finset.mem_filter.mp hp).2
                   simp [hnp]
               rw [hnot, mul_one]
               dsimp only [w0, W]
               refine Finset.prod_bij
-                (fun p _ ↦ p.1.2)
+                (fun p _ ↦ p.val.2)
                 (fun p hp ↦ (Finset.mem_filter.mp hp).2.2)
                 (fun p₁ hp₁ p₂ hp₂ h12 ↦ by
                   apply Subtype.ext
@@ -902,7 +906,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
         rw [hpow, mul_div_mul_left _ _ hNpos.ne']
       rw [hw0_eq]
       have hbd1 := abs_cube_prod_mix_sub_one_le hk hν
-        (fun p ↦ if p.1.1 = j0 ∧ p.1.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)
+        (fun p ↦ if p.val.1 = j0 ∧ p.val.2 ∈ cfzCubes m j0 ℓ then w j0 else 0)
         (fun p ↦ by
           split_ifs
           · exact hw j0
@@ -938,7 +942,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
               Finset.prod_congr rfl fun ω hω ↦ by rw [hev _ v ω hω]
       let eSplit : (Fin k → Bool → ZMod N) ≃
           ({i : Fin k // i ≠ j0} → Bool → ZMod N) × ZMod N × ZMod N :=
-        { toFun := fun x ↦ (fun i ↦ x i.1, x j0 true, x j0 false)
+        { toFun := fun x ↦ (fun i ↦ x i.val, x j0 true, x j0 false)
           invFun := fun ⟨rest, v1, v0⟩ i b ↦
             if h : i = j0 then (if b then v1 else v0) else rest ⟨i, h⟩ b
           left_inv := fun x ↦ by
@@ -948,7 +952,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
             · simp [h]
           right_inv := fun ⟨rest, v1, v0⟩ ↦ by
             refine Prod.ext ?_ (Prod.ext (by simp) (by simp))
-            ext i b; simp [i.2] }
+            ext i b; simp [i.property] }
       have hprod_double : ∀ (rest : {i : Fin k // i ≠ j0} → Bool → ZMod N) (v1 v0 : ZMod N)
           (j : Fin k) (hj : j ≠ j0) (G : (Fin k → ZMod N) → ℝ),
           (∏ ω ∈ cfzCubes m j (ℓ + 1), G (evalCube (eSplit.symm (rest, v1, v0)) ω)) =
@@ -1013,11 +1017,11 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           (∑ x : Fin k → Bool → ZMod N,
             (∏ ω ∈ cfzCubes m m (ℓ + 1), (ν (apForm m (evalCube x ω)) - 1)) *
             (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ t.val < ℓ + 1),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (ℓ + 1),
-                W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω))) *
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val (ℓ + 1),
+                W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω))) *
             (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ ℓ + 1 ≤ t.val),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (ℓ + 1),
-                u (dropEquiv m t).1 (evalCube x ω))) =
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val (ℓ + 1),
+                u (dropEquiv m t).val (evalCube x ω))) =
           ∑ rest : {i : Fin k // i ≠ j0} → Bool → ZMod N,
             ∑ v1 : ZMod N, ∑ v0 : ZMod N,
               w0 (rest, 0) * (A (rest, 0) v0 * A (rest, 0) v1) := by
@@ -1037,20 +1041,20 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
         have hm_eq := hprod_double rest v1 v0 m hj0m.symm (fun y ↦ ν (apForm m y) - 1)
         have hlt_eq :
             (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ t.val < ℓ),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (ℓ + 1),
-                W (dropEquiv m t).1
-                  (apForm (dropEquiv m t).1 (evalCube (eSplit.symm (rest, v1, v0)) ω))) =
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val (ℓ + 1),
+                W (dropEquiv m t).val
+                  (apForm (dropEquiv m t).val (evalCube (eSplit.symm (rest, v1, v0)) ω))) =
             (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ t.val < ℓ),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 ℓ,
-                W (dropEquiv m t).1
-                  (apForm (dropEquiv m t).1 (evalCube (eCoord.symm ((rest, 0), v0)) ω))) *
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val ℓ,
+                W (dropEquiv m t).val
+                  (apForm (dropEquiv m t).val (evalCube (eCoord.symm ((rest, 0), v0)) ω))) *
             (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ t.val < ℓ),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 ℓ,
-                W (dropEquiv m t).1
-                  (apForm (dropEquiv m t).1 (evalCube (eCoord.symm ((rest, 0), v1)) ω))) := by
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val ℓ,
+                W (dropEquiv m t).val
+                  (apForm (dropEquiv m t).val (evalCube (eCoord.symm ((rest, 0), v1)) ω))) := by
           rw [← Finset.prod_mul_distrib]
           refine Finset.prod_congr rfl fun t ht ↦ ?_
-          have hne : (dropEquiv m t).1 ≠ j0 := by
+          have hne : (dropEquiv m t).val ≠ j0 := by
             intro heq
             have : t = t0 := (dropEquiv m).injective (Subtype.ext heq)
             have htlt := (Finset.mem_filter.mp ht).2
@@ -1059,17 +1063,17 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           exact hprod_double rest v1 v0 _ hne (fun y ↦ W _ (apForm _ y))
         have hge_eq :
             (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ ℓ + 1 ≤ t.val),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (ℓ + 1),
-                u (dropEquiv m t).1 (evalCube (eSplit.symm (rest, v1, v0)) ω)) =
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val (ℓ + 1),
+                u (dropEquiv m t).val (evalCube (eSplit.symm (rest, v1, v0)) ω)) =
             (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ ℓ + 1 ≤ t.val),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 ℓ,
-                u (dropEquiv m t).1 (evalCube (eCoord.symm ((rest, 0), v0)) ω)) *
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val ℓ,
+                u (dropEquiv m t).val (evalCube (eCoord.symm ((rest, 0), v0)) ω)) *
             (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ ℓ + 1 ≤ t.val),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 ℓ,
-                u (dropEquiv m t).1 (evalCube (eCoord.symm ((rest, 0), v1)) ω)) := by
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val ℓ,
+                u (dropEquiv m t).val (evalCube (eCoord.symm ((rest, 0), v1)) ω)) := by
           rw [← Finset.prod_mul_distrib]
           refine Finset.prod_congr rfl fun t ht ↦ ?_
-          have hne : (dropEquiv m t).1 ≠ j0 := by
+          have hne : (dropEquiv m t).val ≠ j0 := by
             intro heq
             have : t = t0 := (dropEquiv m).injective (Subtype.ext heq)
             have htge := (Finset.mem_filter.mp ht).2
@@ -1086,11 +1090,11 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
       change _ = (∑ x : Fin k → Bool → ZMod N,
         (∏ ω ∈ cfzCubes m m (ℓ + 1), (ν (apForm m (evalCube x ω)) - 1)) *
         (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ t.val < ℓ + 1),
-          ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (ℓ + 1),
-            W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω))) *
+          ∏ ω ∈ cfzCubes m (dropEquiv m t).val (ℓ + 1),
+            W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω))) *
         (∏ t ∈ Finset.univ.filter (fun t : Fin (k - 1) ↦ ℓ + 1 ≤ t.val),
-          ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (ℓ + 1),
-            u (dropEquiv m t).1 (evalCube x ω))) / ((N : ℝ) ^ (2 * k))
+          ∏ ω ∈ cfzCubes m (dropEquiv m t).val (ℓ + 1),
+            u (dropEquiv m t).val (evalCube x ω))) / ((N : ℝ) ^ (2 * k))
       rw [hsum_rhs, pow_succ', mul_div_mul_left _ _ hNpos.ne']
     -- Nonnegativity of `cfzStage (ℓ + 1)` follows immediately from `hfac2`.
     have hnn : 0 ≤ cfzStage m ν w u (ℓ + 1) := by
@@ -1144,7 +1148,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
         cfzCubes_top m m
       rw [htopm]
       let eSm : {ω : Fin k → Bool // ω m = false} ≃ (Fin (k - 1) → Bool) :=
-        { toFun := fun ω t ↦ ω.1 (dropEquiv m t).1
+        { toFun := fun ω t ↦ ω.val (dropEquiv m t).val
           invFun := fun g ↦
             ⟨fun i ↦ if h : i = m then false else g ((dropEquiv m).symm ⟨i, h⟩), by simp⟩
           left_inv := fun ⟨ω, hω⟩ ↦ by
@@ -1152,7 +1156,7 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
             by_cases hi : i = m
             · subst hi; simp [hω]
             · simp [hi]
-          right_inv := fun g ↦ by funext t; simp [(dropEquiv m t).2] }
+          right_inv := fun g ↦ by funext t; simp [(dropEquiv m t).property] }
       rw [← Fintype.card_subtype, Fintype.card_congr eSm, Fintype.card_fun, Fintype.card_fin,
         Fintype.card_bool]
     -- Expand `∏ ω ∈ Sm, (ν(...) - 1)` over subsets `T ⊆ Sm`.
@@ -1181,37 +1185,37 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
         |(∑ x : Fin k → Bool → ZMod N,
             (∏ ω ∈ T, ν (apForm m (evalCube x ω))) *
             (∏ t : Fin (k - 1),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (k - 1),
-                W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω)))) /
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val (k - 1),
+                W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω)))) /
             ((N : ℝ) ^ (2 * k)) - 1| ≤ η := by
       intro T hT
       have hTsub : T ⊆ Sm := Finset.mem_powerset.mp hT
       let wT : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} → ℝ := fun p ↦
-        if p.1.1 = m then (if p.1.2 ∈ T then 1 else 0) else w p.1.1
+        if p.val.1 = m then (if p.val.2 ∈ T then 1 else 0) else w p.val.1
       have hwT : ∀ p, 0 ≤ wT p ∧ wT p ≤ 1 := fun p ↦ by
         dsimp only [wT]
         split_ifs
         · exact ⟨zero_le_one, le_rfl⟩
         · exact ⟨le_rfl, zero_le_one⟩
-        · exact hw p.1.1
+        · exact hw p.val.1
       have hprod_eq : ∀ x : Fin k → Bool → ZMod N,
           (∏ ω ∈ T, ν (apForm m (evalCube x ω))) *
             (∏ t : Fin (k - 1),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (k - 1),
-                W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω))) =
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val (k - 1),
+                W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω))) =
           ∏ p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false},
-            (wT p * ν (apForm p.1.1 (evalCube x p.1.2)) + (1 - wT p)) := by
+            (wT p * ν (apForm p.val.1 (evalCube x p.val.2)) + (1 - wT p)) := by
         intro x
         rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
-          (fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦ p.1.1 = m)]
+          (fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦ p.val.1 = m)]
         congr 1
         · rw [← Finset.prod_filter_mul_prod_filter_not
             (Finset.univ.filter fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦
-              p.1.1 = m) (fun p ↦ p.1.2 ∈ T)]
+              p.val.1 = m) (fun p ↦ p.val.2 ∈ T)]
           have hnot : (∏ p ∈ (Finset.univ.filter
-              (fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦ p.1.1 = m)).filter
-              (fun p ↦ p.1.2 ∉ T),
-              (wT p * ν (apForm p.1.1 (evalCube x p.1.2)) + (1 - wT p))) = 1 :=
+              (fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦ p.val.1 = m)).filter
+              (fun p ↦ p.val.2 ∉ T),
+              (wT p * ν (apForm p.val.1 (evalCube x p.val.2)) + (1 - wT p))) = 1 :=
             Finset.prod_eq_one fun p hp ↦ by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
               simp [wT, hp.1, hp.2]
@@ -1219,32 +1223,32 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           refine Finset.prod_bij
             (fun ω hω ↦ ⟨(m, ω), (Finset.mem_filter.mp (hTsub hω)).2.1⟩)
             (fun ω hω ↦ by simp [hω])
-            (fun ω₁ _ ω₂ _ h ↦ by simpa using congrArg (fun p ↦ p.1.2) h)
+            (fun ω₁ _ ω₂ _ h ↦ by simpa using congrArg (fun p ↦ p.val.2) h)
             (fun p hp ↦ by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-              exact ⟨p.1.2, hp.2, Subtype.ext (Prod.ext hp.1.symm rfl)⟩)
+              exact ⟨p.val.2, hp.2, Subtype.ext (Prod.ext hp.1.symm rfl)⟩)
             (fun ω hω ↦ by simp [wT, hω])
         · rw [Finset.prod_sigma']
           refine Finset.prod_bij
             (fun q hq ↦
-              ⟨((dropEquiv m q.1).1, q.2),
+              ⟨((dropEquiv m q.1).val, q.2),
                 (Finset.mem_filter.mp (Finset.mem_sigma.mp hq).2).2.1⟩)
-            (fun q _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (dropEquiv m q.1).2⟩)
+            (fun q _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (dropEquiv m q.1).property⟩)
             (fun q₁ _ q₂ _ h ↦ by
               have h1 : q₁.1 = q₂.1 :=
-                (dropEquiv m).injective (Subtype.ext (congrArg (fun p ↦ p.1.1) h))
-              have h2 : q₁.2 = q₂.2 := congrArg (fun p ↦ p.1.2) h
+                (dropEquiv m).injective (Subtype.ext (congrArg (fun p ↦ p.val.1) h))
+              have h2 : q₁.2 = q₂.2 := congrArg (fun p ↦ p.val.2) h
               exact Sigma.ext h1 (heq_of_eq h2))
             (fun p hp ↦ by
-              have hpm : p.1.1 ≠ m := (Finset.mem_filter.mp hp).2
-              refine ⟨⟨(dropEquiv m).symm ⟨p.1.1, hpm⟩, p.1.2⟩, ?_, ?_⟩
+              have hpm : p.val.1 ≠ m := (Finset.mem_filter.mp hp).2
+              refine ⟨⟨(dropEquiv m).symm ⟨p.val.1, hpm⟩, p.val.2⟩, ?_, ?_⟩
               · refine Finset.mem_sigma.mpr ⟨Finset.mem_univ _, ?_⟩
                 rw [cfzCubes_top]
-                simpa using p.2
+                simpa using p.property
               · apply Subtype.ext
                 refine Prod.ext ?_ rfl
                 simp)
-            (fun q _ ↦ by simp [wT, W, (dropEquiv m q.1).2])
+            (fun q _ ↦ by simp [wT, W, (dropEquiv m q.1).property])
       simp_rw [hprod_eq]
       exact abs_cube_prod_mix_sub_one_le hk hν wT hwT
     -- Combine expansion with `hsign_sum` and `hT_bd`.
@@ -1252,16 +1256,16 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
         (∑ x : Fin k → Bool → ZMod N,
           (∏ ω ∈ Sm, (ν (apForm m (evalCube x ω)) - 1)) *
           (∏ t : Fin (k - 1),
-            ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (k - 1),
-              W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω)))) /
+            ∏ ω ∈ cfzCubes m (dropEquiv m t).val (k - 1),
+              W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω)))) /
           ((N : ℝ) ^ (2 * k)) =
         ∑ T ∈ Sm.powerset,
           ((-1 : ℝ) ^ (Sm \ T).card) *
             ((∑ x : Fin k → Bool → ZMod N,
               (∏ ω ∈ T, ν (apForm m (evalCube x ω))) *
               (∏ t : Fin (k - 1),
-                ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (k - 1),
-                  W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω)))) /
+                ∏ ω ∈ cfzCubes m (dropEquiv m t).val (k - 1),
+                  W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω)))) /
               ((N : ℝ) ^ (2 * k)) - 1) := by
       simp_rw [hexp, Finset.sum_mul]
       rw [Finset.sum_comm, Finset.sum_div]
@@ -1274,14 +1278,14 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
           (∑ x : Fin k → Bool → ZMod N,
             ((-1 : ℝ) ^ (Sm \ T).card) * (∏ ω ∈ T, ν (apForm m (evalCube x ω))) *
               (∏ t : Fin (k - 1),
-                ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (k - 1),
-                  W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω)))) =
+                ∏ ω ∈ cfzCubes m (dropEquiv m t).val (k - 1),
+                  W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω)))) =
           ((-1 : ℝ) ^ (Sm \ T).card) *
             ∑ x : Fin k → Bool → ZMod N,
               (∏ ω ∈ T, ν (apForm m (evalCube x ω))) *
               (∏ t : Fin (k - 1),
-                ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (k - 1),
-                  W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω))) := by
+                ∏ ω ∈ cfzCubes m (dropEquiv m t).val (k - 1),
+                  W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω))) := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun x _ ↦ by ring
       rw [hmul, mul_div_assoc]
@@ -1289,8 +1293,8 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
     change (∑ x : Fin k → Bool → ZMod N,
       (∏ ω ∈ Sm, (ν (apForm m (evalCube x ω)) - 1)) *
       (∏ t : Fin (k - 1),
-        ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (k - 1),
-          W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω)))) /
+        ∏ ω ∈ cfzCubes m (dropEquiv m t).val (k - 1),
+          W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω)))) /
       ((N : ℝ) ^ (2 * k)) ≤ _
     rw [hrew]
     let term : Finset (Fin k → Bool) → ℝ := fun T ↦
@@ -1298,8 +1302,8 @@ theorem cfz_majorant_removal {N k : ℕ} [NeZero N] (hk : 2 ≤ k) {η : ℝ} (h
         ((∑ x : Fin k → Bool → ZMod N,
           (∏ ω ∈ T, ν (apForm m (evalCube x ω))) *
           (∏ t : Fin (k - 1),
-            ∏ ω ∈ cfzCubes m (dropEquiv m t).1 (k - 1),
-              W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω)))) /
+            ∏ ω ∈ cfzCubes m (dropEquiv m t).val (k - 1),
+              W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω)))) /
           ((N : ℝ) ^ (2 * k)) - 1)
     calc ∑ T ∈ Sm.powerset, term T
       ≤ |∑ T ∈ Sm.powerset, term T| := le_abs_self _

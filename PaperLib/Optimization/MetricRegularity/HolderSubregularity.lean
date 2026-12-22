@@ -39,6 +39,11 @@ Dontchev--Rockafellar 2004; Cibulka--Dontchev--Kruger 2018):
   `VariationalAnalysis.not_isStronglyMetricallySubregularAtMetric_sq_real`: positive and sharpness
   witnesses on `ℝ` (`x ↦ {x ^ k}` is HSMs-R with exponent `1 / k` at `(0, 0)`, while `x ↦ {x ^ 2}`
   is not Lipschitz strongly metrically subregular at `(0, 0)`).
+
+## References
+
+* Alberto Domínguez Corella, Vladimir Veliov, *Hölder regularity in bang-bang type affine
+  optimal control problems*, arXiv:2511.14459 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

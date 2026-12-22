@@ -23,7 +23,7 @@ import Mathlib.NumberTheory.LSeries.RiemannZetaLogDeriv
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # Left Half-Plane Estimates and Zero Orders of `riemannZeta`

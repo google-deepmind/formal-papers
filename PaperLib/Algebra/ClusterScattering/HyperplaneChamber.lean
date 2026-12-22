@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Order.Field.Basic
 public import PaperLib.Algebra.ClusterScattering.ScatteringLift
 public import PaperLib.Algebra.ClusterScattering.TruncatedOperator
 import Mathlib.Tactic.FieldSimp
@@ -1048,6 +1049,146 @@ theorem dotQ_seg_sign_of_lt_crossTime {I : Type*} [Fintype I] {d : I → ℤ} {q
     simp only [u]; field_simp; ring
   · simp [h0p, h1p]
 
+private theorem walkSeg_nil_eq {I : Type*} [Fintype I] {A : Finset (I → ℕ)} {d : I → ℤ}
+    {q₁ q₂ : I → ℚ} {t₀ t₁ : ℚ} (hle : t₀ ≤ t₁)
+    (ht₀ : ∀ a ∈ A, dotQ d a ((1 - t₀) • q₁ + t₀ • q₂) ≠ 0)
+    (ht₁ : ∀ a ∈ A, dotQ d a ((1 - t₁) • q₁ + t₁ • q₂) ≠ 0)
+    (hcov : ∀ a ∈ A, ∀ t : ℚ, t₀ < t → t < t₁ →
+      dotQ d a ((1 - t) • q₁ + t • q₂) = 0 → a ∈ ([] : List (I → ℕ))) :
+    chamberOfPoint A d ht₀ = chamberOfPoint A d ht₁ := by
+  ext a ha
+  rw [chamberOfPoint_sign ht₀ ha, chamberOfPoint_sign ht₁ ha]
+  refine dotQ_seg_sign_of_lt_crossTime (ht₀ a ha) (ht₁ a ha) (fun t hle0 hle1 hzero ↦ ?_) hle
+  have hlt0 : t₀ < t := lt_of_le_of_ne hle0 (fun h ↦ ht₀ a ha (by rwa [h]))
+  have hlt1 : t < t₁ := lt_of_le_of_ne hle1 (fun h ↦ ht₁ a ha (by rwa [← h]))
+  exact List.not_mem_nil (hcov a ha t hlt0 hlt1 hzero)
+
+private theorem walkSeg_cons_step {I : Type*} [Fintype I] {A : Finset (I → ℕ)} {d : I → ℤ}
+    {q₁ q₂ : I → ℚ} {a₀ : I → ℕ} {rest : List (I → ℕ)} {t₀ t₁ : ℚ} (h0 : 0 ≤ t₀)
+    (ht₀ : ∀ a ∈ A, dotQ d a ((1 - t₀) • q₁ + t₀ • q₂) ≠ 0)
+    (ht₁ : ∀ a ∈ A, dotQ d a ((1 - t₁) • q₁ + t₁ • q₂) ≠ 0)
+    (hws : ∀ a ∈ a₀ :: rest, a ∈ A ∧ t₀ < crossTime d q₁ q₂ a ∧ crossTime d q₁ q₂ a < t₁ ∧
+      dotQ d a q₁ ≠ dotQ d a q₂)
+    (hpw : (a₀ :: rest).Pairwise (fun a b ↦ crossTime d q₁ q₂ a < crossTime d q₁ q₂ b))
+    (hcov : ∀ a ∈ A, ∀ t : ℚ, t₀ < t → t < t₁ →
+      dotQ d a ((1 - t) • q₁ + t • q₂) = 0 → a ∈ a₀ :: rest) :
+    let tmid := rest.head?.elim t₁ (fun b ↦ (crossTime d q₁ q₂ a₀ + crossTime d q₁ q₂ b) / 2)
+    (∀ a ∈ A, dotQ d a ((1 - tmid) • q₁ + tmid • q₂) ≠ 0) ∧
+    (0 ≤ tmid ∧ tmid ≤ t₁) ∧
+    (∀ b ∈ rest, b ∈ A ∧ tmid < crossTime d q₁ q₂ b ∧ crossTime d q₁ q₂ b < t₁ ∧
+      dotQ d b q₁ ≠ dotQ d b q₂) ∧
+    (∀ a ∈ A, ∀ t : ℚ, tmid < t → t < t₁ → dotQ d a ((1 - t) • q₁ + t • q₂) = 0 → a ∈ rest) ∧
+    (∀ h : ∀ a ∈ A, dotQ d a ((1 - tmid) • q₁ + tmid • q₂) ≠ 0,
+      AdjacentSymm A d a₀ (chamberOfPoint A d ht₀) (chamberOfPoint A d h)) := by
+  intro tmid
+  set ta₀ := crossTime d q₁ q₂ a₀
+  have ha₀_info := hws a₀ (List.mem_cons_self ..)
+  have htmid_gt : ta₀ < tmid := by
+    cases rest with
+    | nil => exact ha₀_info.2.2.1
+    | cons b _ =>
+      have hlt : ta₀ < crossTime d q₁ q₂ b :=
+        (List.pairwise_cons.mp hpw).1 b (List.mem_cons_self ..)
+      simp only [tmid, List.head?_cons, Option.elim_some]; linarith
+  have htmid_le : tmid ≤ t₁ := by
+    cases rest with
+    | nil => exact le_rfl
+    | cons b _ =>
+      have hb := hws b (List.mem_cons_of_mem a₀ (List.mem_cons_self ..))
+      simp only [tmid, List.head?_cons, Option.elim_some]; linarith [ha₀_info.2.2.1, hb.2.2.1]
+  have htmid_lt_rest : ∀ b ∈ rest, tmid < crossTime d q₁ q₂ b := by
+    cases rest with
+    | nil => intro _ h; exact absurd h List.not_mem_nil
+    | cons b bs =>
+      intro c hc
+      have hlt_ab : ta₀ < crossTime d q₁ q₂ b :=
+        (List.pairwise_cons.mp hpw).1 b (List.mem_cons_self ..)
+      have hpw_rest := (List.pairwise_cons.mp hpw).2
+      rcases List.mem_cons.mp hc with rfl | hc'
+      · simp only [tmid, List.head?_cons, Option.elim_some]; linarith
+      · have hlt_bc := (List.pairwise_cons.mp hpw_rest).1 c hc'
+        simp only [tmid, List.head?_cons, Option.elim_some]; linarith
+  have htmid_ne : ∀ a ∈ A, dotQ d a ((1 - tmid) • q₁ + tmid • q₂) ≠ 0 := by
+    cases rest with
+    | nil => exact ht₁
+    | cons b bs =>
+      intro a ha hzero
+      have ha_mem := hcov a ha tmid (lt_trans ha₀_info.2.1 htmid_gt)
+        (by
+          have hb := hws b (List.mem_cons_of_mem a₀ (List.mem_cons_self ..))
+          simp only [tmid, List.head?_cons, Option.elim_some]
+          linarith [ha₀_info.2.2.1, hb.2.2.1]) hzero
+      have hdiff : dotQ d a q₁ ≠ dotQ d a q₂ := (hws a ha_mem).2.2.2
+      have ht_eq : tmid = crossTime d q₁ q₂ a := by
+        rw [dotQ_seg_eq] at hzero; unfold crossTime
+        have hsub : dotQ d a q₁ - dotQ d a q₂ ≠ 0 := sub_ne_zero.mpr hdiff
+        field_simp; linarith
+      rcases List.mem_cons.mp ha_mem with rfl | hrest
+      · linarith
+      · linarith [htmid_lt_rest a hrest]
+  refine ⟨htmid_ne, ⟨le_trans h0 (le_of_lt (lt_trans ha₀_info.2.1 htmid_gt)), htmid_le⟩,
+    fun b hb ↦ ?_, fun a ha t hltm hlt1 hzero ↦ ?_, fun htmid_ne' ↦ ?_⟩
+  · have hi := hws b (List.mem_cons_of_mem a₀ hb)
+    exact ⟨hi.1, htmid_lt_rest b hb, hi.2.2.1, hi.2.2.2⟩
+  · have ha_mem := hcov a ha t (lt_trans (lt_trans ha₀_info.2.1 htmid_gt) hltm) hlt1 hzero
+    rcases List.mem_cons.mp ha_mem with rfl | hrest
+    · exfalso
+      have hdiff : dotQ d a q₁ - dotQ d a q₂ ≠ 0 := sub_ne_zero.mpr ha₀_info.2.2.2
+      have hteq : t = ta₀ := by
+        rw [dotQ_seg_eq] at hzero; simp only [ta₀, crossTime]; field_simp; linarith
+      linarith
+    · exact hrest
+  · have ha₀_opp : decide (0 < dotQ d a₀ ((1 - t₀) • q₁ + t₀ • q₂)) ≠
+        decide (0 < dotQ d a₀ ((1 - tmid) • q₁ + tmid • q₂)) := by
+      have hdiff : dotQ d a₀ q₁ - dotQ d a₀ q₂ ≠ 0 := sub_ne_zero.mpr ha₀_info.2.2.2
+      have h0eq : dotQ d a₀ ((1 - t₀) • q₁ + t₀ • q₂) =
+          (ta₀ - t₀) * (dotQ d a₀ q₁ - dotQ d a₀ q₂) := by
+        rw [dotQ_seg_eq]; simp only [ta₀, crossTime]; field_simp
+      have hmeq : dotQ d a₀ ((1 - tmid) • q₁ + tmid • q₂) =
+          (ta₀ - tmid) * (dotQ d a₀ q₁ - dotQ d a₀ q₂) := by
+        rw [dotQ_seg_eq]; simp only [ta₀, crossTime]; field_simp
+      rw [h0eq, hmeq]
+      have hpos1 : 0 < ta₀ - t₀ := by linarith [ha₀_info.2.1]
+      have hneg2 : ta₀ - tmid < 0 := by linarith [htmid_gt]
+      rcases lt_or_gt_of_ne hdiff with hdneg | hdpos
+      · have h1 := mul_neg_of_pos_of_neg hpos1 hdneg
+        have h2 := mul_pos_of_neg_of_neg hneg2 hdneg
+        simp [not_lt.mpr h1.le, h2]
+      · have h1 := mul_pos hpos1 hdpos
+        have h2 := mul_neg_of_neg_of_pos hneg2 hdpos
+        simp [h1, not_lt.mpr h2.le]
+    have hsame : ∀ a ∈ A, a ≠ a₀ →
+        (chamberOfPoint A d ht₀).sign a = (chamberOfPoint A d htmid_ne').sign a := by
+      intro a ha hne_a
+      rw [chamberOfPoint_sign ht₀ ha, chamberOfPoint_sign htmid_ne' ha]
+      refine dotQ_seg_sign_of_lt_crossTime (ht₀ a ha) (htmid_ne' a ha)
+        (fun t hlt0 hltm hzero ↦ ?_) (le_of_lt (lt_trans ha₀_info.2.1 htmid_gt))
+      have hlt0' : t₀ < t := lt_of_le_of_ne hlt0 (fun h ↦ ht₀ a ha (by rwa [h]))
+      have hltm' : t < tmid := lt_of_le_of_ne hltm (fun h ↦ htmid_ne' a ha (by rwa [← h]))
+      have ha_mem := hcov a ha t hlt0' (lt_of_lt_of_le hltm' htmid_le) hzero
+      have hrest : a ∈ rest := (List.mem_cons.mp ha_mem).resolve_left hne_a
+      have hdiff : dotQ d a q₁ - dotQ d a q₂ ≠ 0 := sub_ne_zero.mpr (hws a ha_mem).2.2.2
+      have hteq : t = crossTime d q₁ q₂ a := by
+        rw [dotQ_seg_eq] at hzero; unfold crossTime; field_simp; linarith
+      linarith [htmid_lt_rest a hrest]
+    cases hs1 : (chamberOfPoint A d ht₀).sign a₀
+    · right
+      have hs2 : (chamberOfPoint A d htmid_ne').sign a₀ = true := by
+        rw [chamberOfPoint_sign ht₀ ha₀_info.1] at hs1
+        rw [chamberOfPoint_sign htmid_ne' ha₀_info.1]
+        cases hs' : decide (0 < dotQ d a₀ ((1 - tmid) • q₁ + tmid • q₂))
+        · exfalso; exact ha₀_opp (by rw [hs1, hs'])
+        · rfl
+      exact ⟨ha₀_info.1, hs2, hs1, fun a ha hne_a ↦ (hsame a ha hne_a).symm⟩
+    · left
+      have hs2 : (chamberOfPoint A d htmid_ne').sign a₀ = false := by
+        rw [chamberOfPoint_sign ht₀ ha₀_info.1] at hs1
+        rw [chamberOfPoint_sign htmid_ne' ha₀_info.1]
+        cases hs' : decide (0 < dotQ d a₀ ((1 - tmid) • q₁ + tmid • q₂))
+        · rfl
+        · exfalso; exact ha₀_opp (by rw [hs1, hs'])
+      exact ⟨ha₀_info.1, hs1, hs2, hsame⟩
+
 /-- Build a `ChamberPath` along the segment `t ↦ (1 - t) • q₁ + t • q₂` on `[t₀, t₁]` given the
 exact sorted list `ws` of walls vanishing in `(t₀, t₁)`. -/
 def walkSeg {I : Type*} [Fintype I] (A : Finset (I → ℕ)) (d : I → ℤ) (C : Finset (I → ℚ))
@@ -1061,144 +1202,32 @@ def walkSeg {I : Type*} [Fintype I] (A : Finset (I → ℕ)) (d : I → ℤ) (C 
       ws.Pairwise (fun a b ↦ crossTime d q₁ q₂ a < crossTime d q₁ q₂ b) →
       (∀ a ∈ A, ∀ t : ℚ, t₀ < t → t < t₁ →
         dotQ d a ((1 - t) • q₁ + t • q₂) = 0 → a ∈ ws) →
-      ChamberPath A d C (chamberOfPoint A d ht₀) (chamberOfPoint A d ht₁)
-  | [], t₀, t₁, h0, hle, h1, ht₀, ht₁, _, _, hcov =>
-    have heq : chamberOfPoint A d ht₀ = chamberOfPoint A d ht₁ := by
-      ext a ha
-      rw [chamberOfPoint_sign ht₀ ha, chamberOfPoint_sign ht₁ ha]
-      refine dotQ_seg_sign_of_lt_crossTime (ht₀ a ha) (ht₁ a ha) (fun t hle0 hle1 hzero ↦ ?_) hle
-      have hlt0 : t₀ < t := lt_of_le_of_ne hle0 (fun h ↦ ht₀ a ha (by rwa [h]))
-      have hlt1 : t < t₁ := lt_of_le_of_ne hle1 (fun h ↦ ht₁ a ha (by rwa [← h]))
-      exact List.not_mem_nil (hcov a ha t hlt0 hlt1 hzero)
-    heq ▸ ChamberPath.nil (chamberOfPoint A d ht₀)
-      ⟨(1 - t₀) • q₁ + t₀ • q₂, inChamber_chamberOfPoint ht₀,
-        coneCond_convex hc₁ hc₂ h0 (le_trans hle h1)⟩
-  | a₀ :: rest, t₀, t₁, h0, hle, h1, ht₀, ht₁, hws, hpw, hcov =>
-    let ta₀ := crossTime d q₁ q₂ a₀
-    have ha₀_info := hws a₀ (List.mem_cons_self ..)
-    let tmid : ℚ := match rest with
-      | [] => t₁
-      | b :: _ => (ta₀ + crossTime d q₁ q₂ b) / 2
-    have htmid_gt : ta₀ < tmid := by
-      cases rest with
-      | nil => exact ha₀_info.2.2.1
-      | cons b _ =>
-        have hlt : ta₀ < crossTime d q₁ q₂ b :=
-          (List.pairwise_cons.mp hpw).1 b (List.mem_cons_self ..)
-        simp only [tmid]; linarith
-    have htmid_le : tmid ≤ t₁ := by
-      cases rest with
-      | nil => exact le_rfl
-      | cons b _ =>
-        have hb := hws b (List.mem_cons_of_mem a₀ (List.mem_cons_self ..))
-        simp only [tmid]; linarith [ha₀_info.2.2.1, hb.2.2.1]
-    have htmid_lt_rest : ∀ b ∈ rest, tmid < crossTime d q₁ q₂ b := by
-      cases rest with
-      | nil => intro _ h; exact absurd h List.not_mem_nil
-      | cons b bs =>
-        intro c hc
-        have hlt_ab : ta₀ < crossTime d q₁ q₂ b :=
-          (List.pairwise_cons.mp hpw).1 b (List.mem_cons_self ..)
-        have hpw_rest := (List.pairwise_cons.mp hpw).2
-        rcases List.mem_cons.mp hc with rfl | hc'
-        · simp only [tmid]; linarith
-        · have hlt_bc := (List.pairwise_cons.mp hpw_rest).1 c hc'
-          simp only [tmid]; linarith
-    have htmid_ne : ∀ a ∈ A, dotQ d a ((1 - tmid) • q₁ + tmid • q₂) ≠ 0 := by
-      cases rest with
-      | nil => exact ht₁
-      | cons b bs =>
-        intro a ha hzero
-        have ha_mem := hcov a ha tmid (lt_trans ha₀_info.2.1 htmid_gt)
-          (by
-            have hb := hws b (List.mem_cons_of_mem a₀ (List.mem_cons_self ..))
-            simp only [tmid]; linarith [ha₀_info.2.2.1, hb.2.2.1]) hzero
-        have hdiff : dotQ d a q₁ ≠ dotQ d a q₂ := (hws a ha_mem).2.2.2
-        have ht_eq : tmid = crossTime d q₁ q₂ a := by
-          rw [dotQ_seg_eq] at hzero
-          unfold crossTime
-          have hsub : dotQ d a q₁ - dotQ d a q₂ ≠ 0 := sub_ne_zero.mpr hdiff
-          field_simp; linarith
-        rcases List.mem_cons.mp ha_mem with rfl | hrest
-        · linarith
-        · linarith [htmid_lt_rest a hrest]
-    have hadj : AdjacentSymm A d a₀ (chamberOfPoint A d ht₀) (chamberOfPoint A d htmid_ne) := by
-      have ha₀_opp : decide (0 < dotQ d a₀ ((1 - t₀) • q₁ + t₀ • q₂)) ≠
-          decide (0 < dotQ d a₀ ((1 - tmid) • q₁ + tmid • q₂)) := by
-        have hdiff : dotQ d a₀ q₁ - dotQ d a₀ q₂ ≠ 0 := sub_ne_zero.mpr ha₀_info.2.2.2
-        have h0eq : dotQ d a₀ ((1 - t₀) • q₁ + t₀ • q₂) =
-            (ta₀ - t₀) * (dotQ d a₀ q₁ - dotQ d a₀ q₂) := by
-          rw [dotQ_seg_eq]; simp only [ta₀, crossTime]; field_simp
-        have hmeq : dotQ d a₀ ((1 - tmid) • q₁ + tmid • q₂) =
-            (ta₀ - tmid) * (dotQ d a₀ q₁ - dotQ d a₀ q₂) := by
-          rw [dotQ_seg_eq]; simp only [ta₀, crossTime]; field_simp
-        rw [h0eq, hmeq]
-        have hpos1 : 0 < ta₀ - t₀ := by linarith [ha₀_info.2.1]
-        have hneg2 : ta₀ - tmid < 0 := by linarith [htmid_gt]
-        rcases lt_or_gt_of_ne hdiff with hdneg | hdpos
-        · have h1 : (ta₀ - t₀) * (dotQ d a₀ q₁ - dotQ d a₀ q₂) < 0 :=
-            mul_neg_of_pos_of_neg hpos1 hdneg
-          have h2 : 0 < (ta₀ - tmid) * (dotQ d a₀ q₁ - dotQ d a₀ q₂) :=
-            mul_pos_of_neg_of_neg hneg2 hdneg
-          simp [not_lt.mpr h1.le, h2]
-        · have h1 : 0 < (ta₀ - t₀) * (dotQ d a₀ q₁ - dotQ d a₀ q₂) :=
-            mul_pos hpos1 hdpos
-          have h2 : (ta₀ - tmid) * (dotQ d a₀ q₁ - dotQ d a₀ q₂) < 0 :=
-            mul_neg_of_neg_of_pos hneg2 hdpos
-          simp [h1, not_lt.mpr h2.le]
-      have hsame : ∀ a ∈ A, a ≠ a₀ →
-          (chamberOfPoint A d ht₀).sign a = (chamberOfPoint A d htmid_ne).sign a := by
-        intro a ha hne_a
-        rw [chamberOfPoint_sign ht₀ ha, chamberOfPoint_sign htmid_ne ha]
-        refine dotQ_seg_sign_of_lt_crossTime (ht₀ a ha) (htmid_ne a ha) (fun t hlt0 hltm hzero ↦ ?_)
-          (le_of_lt (lt_trans ha₀_info.2.1 htmid_gt))
-        have hlt0' : t₀ < t := lt_of_le_of_ne hlt0 (fun h ↦ ht₀ a ha (by rwa [h]))
-        have hltm' : t < tmid := lt_of_le_of_ne hltm (fun h ↦ htmid_ne a ha (by rwa [← h]))
-        have ha_mem := hcov a ha t hlt0' (lt_of_lt_of_le hltm' htmid_le) hzero
-        have hrest : a ∈ rest := (List.mem_cons.mp ha_mem).resolve_left hne_a
-        have hdiff : dotQ d a q₁ - dotQ d a q₂ ≠ 0 := sub_ne_zero.mpr (hws a ha_mem).2.2.2
-        have hteq : t = crossTime d q₁ q₂ a := by
-          rw [dotQ_seg_eq] at hzero; unfold crossTime; field_simp; linarith
-        linarith [htmid_lt_rest a hrest]
-      cases hs1 : (chamberOfPoint A d ht₀).sign a₀
-      · right
-        have hs2 : (chamberOfPoint A d htmid_ne).sign a₀ = true := by
-          rw [chamberOfPoint_sign ht₀ ha₀_info.1] at hs1
-          rw [chamberOfPoint_sign htmid_ne ha₀_info.1]
-          cases hs' : decide (0 < dotQ d a₀ ((1 - tmid) • q₁ + tmid • q₂))
-          · exfalso; exact ha₀_opp (by rw [hs1, hs'])
-          · rfl
-        exact ⟨ha₀_info.1, hs2, hs1, fun a ha hne_a ↦ (hsame a ha hne_a).symm⟩
-      · left
-        have hs2 : (chamberOfPoint A d htmid_ne).sign a₀ = false := by
-          rw [chamberOfPoint_sign ht₀ ha₀_info.1] at hs1
-          rw [chamberOfPoint_sign htmid_ne ha₀_info.1]
-          cases hs' : decide (0 < dotQ d a₀ ((1 - tmid) • q₁ + tmid • q₂))
-          · rfl
-          · exfalso; exact ha₀_opp (by rw [hs1, hs'])
-        exact ⟨ha₀_info.1, hs1, hs2, hsame⟩
-    have hrest_ws : ∀ b ∈ rest, b ∈ A ∧ tmid < crossTime d q₁ q₂ b ∧
-        crossTime d q₁ q₂ b < t₁ ∧ dotQ d b q₁ ≠ dotQ d b q₂ := fun b hb ↦ by
-      have hi := hws b (List.mem_cons_of_mem a₀ hb)
-      exact ⟨hi.1, htmid_lt_rest b hb, hi.2.2.1, hi.2.2.2⟩
-    have hrest_cov : ∀ a ∈ A, ∀ t : ℚ, tmid < t → t < t₁ →
-        dotQ d a ((1 - t) • q₁ + t • q₂) = 0 → a ∈ rest := by
-      intro a ha t hltm hlt1 hzero
-      have ha_mem := hcov a ha t (lt_trans (lt_trans ha₀_info.2.1 htmid_gt) hltm) hlt1 hzero
-      rcases List.mem_cons.mp ha_mem with rfl | hrest
-      · exfalso
-        have hdiff : dotQ d a q₁ - dotQ d a q₂ ≠ 0 := sub_ne_zero.mpr ha₀_info.2.2.2
-        have hteq : t = ta₀ := by
-          rw [dotQ_seg_eq] at hzero; simp only [ta₀, crossTime]; field_simp; linarith
-        linarith
-      · exact hrest
-    ChamberPath.cons
-      ⟨(1 - t₀) • q₁ + t₀ • q₂, inChamber_chamberOfPoint ht₀,
-        coneCond_convex hc₁ hc₂ h0 (le_trans hle h1)⟩
-      hadj
-      (walkSeg A d C q₁ q₂ hc₁ hc₂ rest tmid t₁
-        (le_trans h0 (le_of_lt (lt_trans ha₀_info.2.1 htmid_gt))) htmid_le h1
-        htmid_ne ht₁ hrest_ws (List.pairwise_cons.mp hpw).2 hrest_cov)
+      ChamberPath A d C (chamberOfPoint A d ht₀) (chamberOfPoint A d ht₁) :=
+  List.rec
+    (fun t₀ t₁ h0 hle h1 ht₀ ht₁ _ _ hcov ↦
+      have heq : chamberOfPoint A d ht₀ = chamberOfPoint A d ht₁ := by
+        exact walkSeg_nil_eq hle ht₀ ht₁ hcov
+      heq ▸ ChamberPath.nil (chamberOfPoint A d ht₀)
+        ⟨(1 - t₀) • q₁ + t₀ • q₂, inChamber_chamberOfPoint ht₀,
+          coneCond_convex hc₁ hc₂ h0 (le_trans hle h1)⟩)
+    (fun a₀ rest ih t₀ t₁ h0 hle h1 ht₀ ht₁ hws hpw hcov ↦
+      let tmid : ℚ :=
+        rest.head?.elim t₁ (fun b ↦ (crossTime d q₁ q₂ a₀ + crossTime d q₁ q₂ b) / 2)
+      have htmid_ne : ∀ a ∈ A, dotQ d a ((1 - tmid) • q₁ + tmid • q₂) ≠ 0 := by
+        exact (walkSeg_cons_step h0 ht₀ ht₁ hws hpw hcov).1
+      have hadj : AdjacentSymm A d a₀ (chamberOfPoint A d ht₀) (chamberOfPoint A d htmid_ne) := by
+        exact (walkSeg_cons_step h0 ht₀ ht₁ hws hpw hcov).2.2.2.2 htmid_ne
+      ChamberPath.cons
+        ⟨(1 - t₀) • q₁ + t₀ • q₂, inChamber_chamberOfPoint ht₀,
+          coneCond_convex hc₁ hc₂ h0 (le_trans hle h1)⟩
+        hadj
+        (ih tmid t₁
+          (by exact (walkSeg_cons_step h0 ht₀ ht₁ hws hpw hcov).2.1.1)
+          (by exact (walkSeg_cons_step h0 ht₀ ht₁ hws hpw hcov).2.1.2) h1
+          htmid_ne ht₁
+          (by exact (walkSeg_cons_step h0 ht₀ ht₁ hws hpw hcov).2.2.1)
+          (List.pairwise_cons.mp hpw).2
+          (by exact (walkSeg_cons_step h0 ht₀ ht₁ hws hpw hcov).2.2.2.1)))
 
 /-- Transporting the right endpoint of a `ChamberPath` preserves `pathWalls`. -/
 theorem pathWalls_eqRec_right {I : Type*} [Fintype I] {A : Finset (I → ℕ)} {d : I → ℤ}
@@ -1230,7 +1259,7 @@ theorem pathWalls_walkSeg {I : Type*} [Fintype I] (A : Finset (I → ℕ)) (d : 
   | nil =>
     simp only [walkSeg, pathWalls_eqRec_right, pathWalls]
   | cons a₀ rest ih =>
-    simp only [walkSeg, pathWalls, ih]
+    exact congrArg (a₀ :: ·) (ih ..)
 
 /-- Sorted list of walls in `A` crossed along the open segment `(q₁, q₂)`. -/
 noncomputable def segWalls {I : Type*} [Fintype I] (A : Finset (I → ℕ)) (d : I → ℤ)

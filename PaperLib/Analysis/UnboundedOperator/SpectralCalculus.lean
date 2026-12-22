@@ -6,9 +6,12 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.UnboundedOperator.Friedrichs
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Basic
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Cayley
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Cayley.Basic
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Cayley.Spectral
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
+public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
 
 import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 
@@ -17,36 +20,33 @@ import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 
 This module constructs the spectral projection-valued measure `LinearPMap.spectralPVM` of an
 unbounded self-adjoint partial linear map `A : H →ₗ.[ℂ] H` on a complex Hilbert space `H` by
-pushing forward the spectral measure of its unitary Cayley transform `A.cayley`, establishes
-domain, norm, quadratic-form, and resolvent representations (including spectral positivity and
-negative-real resolvents for nonnegative operators), and develops the unbounded Borel functional
-calculus `LinearPMap.borelFunc` for real Borel measurable functions together with its pushforward
-spectral mapping theorem.
+pushing forward the spectral measure of its unitary Cayley transform `A.cayley` along
+`Complex.inverseCayleyCoord`, establishes domain, norm, quadratic-form, and resolvent
+representations (including spectral positivity and negative-real resolvents for nonnegative
+operators), and develops the unbounded Borel functional calculus `LinearPMap.borelFunc` for real
+Borel measurable functions together with its pushforward spectral mapping theorem.
 
 ## Main declarations
 
-* `LinearPMap.inverseCayley`, `LinearPMap.ofReal_inverseCayley`,
-  `LinearPMap.inverseCayley_div_sub_add_I`, `LinearPMap.div_sub_add_I_inverseCayley`,
-  `LinearPMap.cayley_spectralPVM_proj_one`, `LinearPMap.spectralPVM`: inverse Cayley bijection on
-  `S¹ \ {1}`, absence of an atom at `1` for `A.cayley`, and the real-line spectral PVM.
-* `LinearPMap.resolventSymbol`, `LinearPMap.nonnegResolventSymbol`,
+* `LinearPMap.spectralPVM`, `LinearPMap.spectralPVM_def`: the real-line spectral projection-valued
+  measure via `Complex.inverseCayleyCoord` pushforward of `A.cayley.spectralPVM`.
+* `LinearPMap.nonnegResolventSymbol`, `LinearPMap.nonnegResolventSymbol_apply`,
   `LinearPMap.spectralPVM_resolvent`, `LinearPMap.IsNonnegative.spectralPVM_resolvent_neg_ofReal`:
   spectral-integral representation of the resolvent at nonreal and negative real parameters.
 * `LinearPMap.mem_domain_iff_integrable_sq`, `LinearPMap.norm_sq_apply_eq_integral`,
   `LinearPMap.inner_self_apply_eq_integral`, `LinearPMap.spectralProj_Icc_mem_domain`,
   `LinearPMap.tendsto_spectralProj_Icc`: domain, norm, quadratic-form, and spectral-cutoff
   characterizations.
-* `LinearPMap.IsNonnegative.neg_ofReal_mem_resolventSet`,
+* `LinearPMap.IsNonnegative.neg_ofReal_mem_continuousResolventSet`,
   `LinearPMap.IsNonnegative.norm_resolvent_neg_ofReal_le`,
   `LinearPMap.IsNonnegative.neg_resolvent_neg_ofReal_nonneg`,
   `LinearPMap.IsNonnegative.spectralPVM_proj_Iio_zero`,
   `LinearPMap.IsNonnegative.spectralPVM_ae_nonneg`: negative-real resolvent bounds and spectral
   positivity for nonnegative self-adjoint operators.
-* `LinearPMap.borelCutSymbol`, `LinearPMap.borelFuncDomain`, `LinearPMap.borelFunc`,
-  `LinearPMap.dense_borelFunc_domain`, `LinearPMap.tendsto_borelFunc_apply`,
-  `LinearPMap.norm_sq_borelFunc_apply`, `LinearPMap.inner_borelFunc_self`,
-  `LinearPMap.isSelfAdjoint_borelFunc`, `LinearPMap.isNonnegative_borelFunc`,
-  `LinearPMap.borelFunc_congr_ae`, `LinearPMap.borelFunc_id`,
+* `LinearPMap.borelFuncDomain`, `LinearPMap.borelFunc`, `LinearPMap.dense_borelFunc_domain`,
+  `LinearPMap.tendsto_borelFunc_apply`, `LinearPMap.norm_sq_borelFunc_apply`,
+  `LinearPMap.inner_borelFunc_self`, `LinearPMap.isSelfAdjoint_borelFunc`,
+  `LinearPMap.isNonnegative_borelFunc`, `LinearPMap.borelFunc_congr_ae`, `LinearPMap.borelFunc_id`,
   `LinearPMap.borelFunc_eq_integral_of_bdd`, `LinearPMap.spectralProj_Icc_mem_borelFunc_domain`,
   `LinearPMap.borelFunc_resolvent`, `LinearPMap.spectralPVM_borelFunc`: unbounded Borel functional
   calculus and its pushforward spectral measure.
@@ -59,6 +59,8 @@ spectral mapping theorem.
   Academic Press (1980), Chapter VIII.
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Springer GTM 265 (2012),
   Chapters 4–5 and 13.
+* Monica Conti, Lorenzo Liverani, Vittorino Pata, *On the Moore-Gibson-Thompson equation with
+  memory with nonconvex kernels*, arXiv:2106.12391 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +81,7 @@ section PVMAux
 variable {X : Type*} [MeasurableSpace X]
 
 private lemma pvm_diag_zero (P : ProjValMeasure X H) : P.diag 0 = 0 :=
-  Measure.measure_univ_eq_zero.mp (by simp [P.diag_univ])
+  Measure.measure_univ_eq_zero.mp (by simp)
 
 private lemma pvm_diag_smul (P : ProjValMeasure X H) (c : ℂ) (x : H) :
     P.diag (c • x) = (‖c‖ₑ ^ 2) • P.diag x := by
@@ -205,7 +207,7 @@ private lemma cauchySeq_integral_cutoff (P : ProjValMeasure ℝ H) (x : H) {g : 
     · have hm' := hN'.trans (Nat.cast_le.mpr hm); have hn' := hN'.trans (Nat.cast_le.mpr hn)
       have hnot : r ∉ S N := not_lt.mpr hN'; simp [hsym, hm', hn', hnot]
     · have hmem : r ∈ S N := lt_of_not_ge hN'
-      simp only [Set.indicator_of_mem hmem, BoundedBorelFunction.sub_apply, hsym]
+      simp only [Set.indicator_of_mem hmem, _root_.sub_apply, hsym]
       split_ifs <;> simp [Complex.norm_real, sq_nonneg]
   have hNN := hN N le_rfl
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (integral_nonneg fun r ↦
@@ -217,33 +219,19 @@ private lemma tendsto_pvm_proj_iUnion_univ (P : ProjValMeasure ℝ H) {S : ℕ �
     Tendsto (fun n : ℕ ↦ P.proj (S n) (hS n) x) atTop (𝓝 x) := by
   have hlim : Tendsto (fun n : ℕ ↦ P.integral (BoundedBorelFunction.indicator (S n) (hS n) 1) x)
       atTop (𝓝 (P.integral 1 x)) :=
-    P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
+    P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1) x
       (Eventually.of_forall fun n ↦ Eventually.of_forall fun r ↦ by
         by_cases hr : r ∈ S n <;> simp [hr])
       (Eventually.of_forall fun r ↦ by
         obtain ⟨N, hN⟩ := hcov r
-        exact tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ by simp [hN n hn]) x
+        exact tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ by simp [hN n hn])
   simpa only [P.integral_indicator, map_one, one_apply_eq_self] using hlim
 
 end PVMAux
 
-/-! ### Inverse Cayley map and spectral projection-valued measure -/
+/-! ### Spectral projection-valued measure -/
 
 section SpectralPVM
-
-/-- The inverse Cayley map `u ↦ Re(i (1 + u) / (1 - u))`, mapping `S¹ \ {1}` bijectively onto
-`ℝ` with real value `i (1 + u) / (1 - u)`. -/
-def inverseCayley (u : ℂ) : ℝ := (I * (1 + u) / (1 - u)).re
-
-/-- Explicit formula for `LinearPMap.inverseCayley`. -/
-theorem inverseCayley_def (u : ℂ) : inverseCayley u = (I * (1 + u) / (1 - u)).re := (rfl)
-
-/-- `LinearPMap.inverseCayley` is Borel measurable. -/
-@[fun_prop]
-theorem measurable_inverseCayley : Measurable inverseCayley :=
-  Complex.continuous_re.measurable.comp
-    ((measurable_const.mul (measurable_const.add measurable_id)).div
-      (measurable_const.sub measurable_id))
 
 private def cayleyVal (r : ℝ) : ℂ := ((r : ℂ) - I) / ((r : ℂ) + I)
 
@@ -252,105 +240,29 @@ private lemma cayleyVal_denom_ne_zero (r : ℝ) : (r : ℂ) + I ≠ 0 := by
 
 private lemma norm_cayleyVal (r : ℝ) : ‖cayleyVal r‖ = 1 := by
   rw [cayleyVal, norm_div]
-  have hpos : 0 < ‖(r : ℂ) + I‖ := norm_pos_iff.mpr (cayleyVal_denom_ne_zero r)
-  have hsq : ‖(r : ℂ) - I‖ ^ 2 = ‖(r : ℂ) + I‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]; simp
-  rw [(sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq, div_self hpos.ne']
-
-/-- On the unit circle `‖u‖ = 1`, `i (1 + u) / (1 - u)` is purely real and equals
-`(inverseCayley u : ℂ)`. -/
-theorem ofReal_inverseCayley {u : ℂ} (hu : ‖u‖ = 1) :
-    (inverseCayley u : ℂ) = I * (1 + u) / (1 - u) := by
-  have hsq : u.re * u.re + u.im * u.im = 1 := by
-    have := congrArg (fun t : ℝ ↦ t ^ 2) hu
-    rwa [Complex.sq_norm, Complex.normSq_apply, one_pow] at this
-  have him : (I * (1 + u) / (1 - u)).im = 0 := by
-    rw [Complex.div_im]
-    simp only [Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.add_re,
-      Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im, ← sub_div]
-    rw [show (0 * (0 + u.im) + 1 * (1 + u.re)) * (1 - u.re) -
-        (0 * (1 + u.re) - 1 * (0 + u.im)) * (0 - u.im) = 0 by nlinarith, zero_div]
-  exact Complex.ext rfl (by simp [him])
-
-/-- `LinearPMap.inverseCayley` is left-inverse to `r ↦ (r - i) / (r + i)` on `ℝ`. -/
-@[simp]
-theorem inverseCayley_div_sub_add_I (r : ℝ) :
-    inverseCayley (((r : ℂ) - I) / ((r : ℂ) + I)) = r := by
-  have hn : ‖((r : ℂ) - I) / ((r : ℂ) + I)‖ = 1 := norm_cayleyVal r
-  apply Complex.ofReal_injective; rw [ofReal_inverseCayley hn]
-  have hd := cayleyVal_denom_ne_zero r; field_simp [hd]; ring
-
-private lemma inverseCayley_cayleyVal (r : ℝ) : inverseCayley (cayleyVal r) = r :=
-  inverseCayley_div_sub_add_I r
-
-/-- On the punctured unit circle `S¹ \ {1}`, `r ↦ (r - i) / (r + i)` is left-inverse to
-`LinearPMap.inverseCayley`. -/
-theorem div_sub_add_I_inverseCayley {u : ℂ} (hu : ‖u‖ = 1) (hu1 : u ≠ 1) :
-    ((inverseCayley u : ℂ) - I) / ((inverseCayley u : ℂ) + I) = u := by
-  have h1u : 1 - u ≠ 0 := sub_ne_zero.mpr hu1.symm
-  have hd : (inverseCayley u : ℂ) + I ≠ 0 := cayleyVal_denom_ne_zero (inverseCayley u)
-  rw [ofReal_inverseCayley hu] at hd ⊢
-  field_simp [h1u, hd]; ring
-
-/-- `1` is not an atom of the spectral projection-valued measure of the Cayley transform of a
-self-adjoint operator. -/
-theorem cayley_spectralPVM_proj_one {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) :
-    have := hA.isStarNormal_cayley
-    A.cayley.spectralPVM.proj {u : _root_.spectrum ℂ A.cayley | (u : ℂ) = 1}
-      (isClosed_eq continuous_subtype_val continuous_const).measurableSet = 0 := by
-  have := hA.isStarNormal_cayley
-  set S₁ : Set (_root_.spectrum ℂ A.cayley) := {u | (u : ℂ) = 1}
-  have hS₁ : MeasurableSet S₁ := (isClosed_eq continuous_subtype_val continuous_const).measurableSet
-  let idC : BoundedBorelFunction (_root_.spectrum ℂ A.cayley) :=
-    BoundedBorelFunction.ofContinuousMap
-      ((ContinuousMap.id ℂ).restrict (_root_.spectrum ℂ A.cayley))
-  have hprod : (A.cayley - 1) * A.cayley.spectralPVM.proj S₁ hS₁ = 0 := by
-    rw [show A.cayley - 1 = A.cayley.spectralPVM.integral (idC - 1) by
-          rw [pvm_integral_sub, map_one, ContinuousLinearMap.integral_spectralPVM,
-            ContinuousLinearMap.borelCalculus_restrict_id],
-      ← A.cayley.spectralPVM.integral_indicator hS₁, ← map_mul,
-      show (idC - 1) * BoundedBorelFunction.indicator S₁ hS₁ 1 = 0 by
-        ext u; by_cases hu : u ∈ S₁
-        · have hu1 : (u : ℂ) = 1 := hu; simp [idC, hu, hu1]
-        · simp [hu],
-      pvm_integral_zero]
-  ext x
-  exact (cayley_apply_eq_self_iff hA.neg_I_mem_resolventSet).mp
-    (by simpa [sub_eq_zero] using congrArg (fun T : H →L[ℂ] H ↦ T x) hprod)
+  exact TauCeti.norm_sub_I_div_norm_add_I_ofReal r
 
 /-- The **spectral projection-valued measure** on `ℝ` of a self-adjoint partial linear map `A`,
 obtained by pushing forward the spectral measure of its unitary Cayley transform `A.cayley`
-along `LinearPMap.inverseCayley`. -/
+along `Complex.inverseCayleyCoord`. -/
 def spectralPVM (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) : ProjValMeasure ℝ H :=
   have := hA.isStarNormal_cayley
-  A.cayley.spectralPVM.map (fun u ↦ inverseCayley (u : ℂ))
-    (measurable_inverseCayley.comp measurable_subtype_coe)
+  A.cayley.spectralPVM.map (fun u ↦ Complex.inverseCayleyCoord (u : ℂ))
+    (Complex.measurable_inverseCayleyCoord.comp measurable_subtypeVal)
 
 /-- Explicit pushforward definition of `LinearPMap.spectralPVM`. -/
 theorem spectralPVM_def (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) :
     have := hA.isStarNormal_cayley
-    A.spectralPVM hA = A.cayley.spectralPVM.map (fun u ↦ inverseCayley (u : ℂ))
-      (measurable_inverseCayley.comp measurable_subtype_coe) := (rfl)
+    A.spectralPVM hA = A.cayley.spectralPVM.map (fun u ↦ Complex.inverseCayleyCoord (u : ℂ))
+      (Complex.measurable_inverseCayleyCoord.comp measurable_subtypeVal) := (rfl)
 
 private lemma cayley_spectralPVM_ae_ne_one {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) :
     have := hA.isStarNormal_cayley
     ∀ᶠ u : _root_.spectrum ℂ A.cayley in A.cayley.spectralPVM.ae, (u : ℂ) ≠ 1 := by
   have := hA.isStarNormal_cayley
-  exact (A.cayley.spectralPVM.proj_eq_zero_iff_compl_mem_ae _
-    (isClosed_eq continuous_subtype_val continuous_const).measurableSet).mp
-    (cayley_spectralPVM_proj_one hA)
-
-/-- The bounded Borel resolvent symbol `λ ↦ (z - λ)⁻¹` for a nonreal scalar `z`. -/
-def resolventSymbol (z : ℂ) (hz : z.im ≠ 0) : BoundedBorelFunction ℝ :=
-  BoundedBorelFunction.ofFunction (fun r : ℝ ↦ (z - (r : ℂ))⁻¹)
-    ((measurable_const.sub Complex.continuous_ofReal.measurable).inv)
-    ⟨|z.im|⁻¹, inv_nonneg.mpr (abs_nonneg _), fun r ↦ by
-      rw [norm_inv]; refine inv_anti₀ (abs_pos.mpr hz) ?_
-      simpa using Complex.abs_im_le_norm (z - (r : ℂ))⟩
-
-@[simp]
-theorem resolventSymbol_apply (z : ℂ) (hz : z.im ≠ 0) (r : ℝ) :
-    resolventSymbol z hz r = (z - (r : ℂ))⁻¹ := BoundedBorelFunction.ofFunction_apply ..
+  exact (A.cayley.spectralPVM.proj_eq_zero_iff_compl_mem_ae (Subtype.val ⁻¹' {1})
+    (measurable_subtypeVal (measurableSet_singleton 1))).mp
+    (spectralPVM_cayley_proj_preimage_singleton_one_eq_zero hA.neg_I_mem_continuousResolventSet)
 
 /-- The bounded Borel resolvent symbol `λ ↦ (-t - max(λ, 0))⁻¹` for `t > 0`, agreeing with
 `(-t - λ)⁻¹` on `[0, ∞)`. -/
@@ -373,11 +285,12 @@ theorem nonnegResolventSymbol_apply (t : ℝ) (ht : 0 < t) (r : ℝ) :
 /-- **Resolvent representation via the spectral PVM.** For every nonreal scalar `z`, integrating
 `λ ↦ (z - λ)⁻¹` against `A.spectralPVM hA` recovers `A.resolvent z`. -/
 theorem spectralPVM_resolvent {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) {z : ℂ} (hz : z.im ≠ 0) :
-    (A.spectralPVM hA).integral (resolventSymbol z hz) = A.resolvent z := by
+    (A.spectralPVM hA).integral (BoundedBorelFunction.resolventSymbol z hz) = A.resolvent z := by
   have := hA.isStarNormal_cayley
   set U := A.cayley; set P := U.spectralPVM
   have hnorm (u : _root_.spectrum ℂ U) : ‖(u : ℂ)‖ = 1 := by
-    simpa [Metric.mem_sphere] using spectrum.subset_circle_of_unitary hA.cayley_mem_unitary u.2
+    simpa [Metric.mem_sphere] using spectrum.subset_circle_of_unitary hA.cayley_mem_unitary
+        u.property
   have hden (u : _root_.spectrum ℂ U) : (z - I) - (z + I) * (u : ℂ) ≠ 0 := by
     intro h0
     have hn : ‖z - I‖ = ‖z + I‖ := by
@@ -389,55 +302,55 @@ theorem spectralPVM_resolvent {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) {z :
     exact hz (by nlinarith)
   let wSym : BoundedBorelFunction (_root_.spectrum ℂ U) :=
     BoundedBorelFunction.ofContinuousMap ⟨fun u ↦ ((z - I) - (z + I) * (u : ℂ))⁻¹,
-      (continuous_const.sub (continuous_const.mul continuous_subtype_val)).inv₀ hden⟩
-  let idSym : BoundedBorelFunction (_root_.spectrum ℂ U) :=
-    BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (_root_.spectrum ℂ U))
+      (continuous_const.sub (continuous_const.mul continuous_subtypeVal)).inv₀ hden⟩
   let W : H →L[ℂ] H := P.integral wSym
-  let Rz : H →L[ℂ] H := (A.spectralPVM hA).integral (resolventSymbol z hz)
-  have hid : P.integral idSym = U := by
-    rw [ContinuousLinearMap.integral_spectralPVM]; exact U.borelCalculus_restrict_id
+  let Rz : H →L[ℂ] H := (A.spectralPVM hA).integral (BoundedBorelFunction.resolventSymbol z hz)
+  have hid : P.integral U.spectrumId = U := by
+    rw [ContinuousLinearMap.integral_spectralPVM]; exact U.borelCalculus_spectrumId
   have hRz_eq : Rz = P.integral (BoundedBorelFunction.compStarAlgHom'
-      (fun u : _root_.spectrum ℂ U ↦ inverseCayley (u : ℂ))
-      (measurable_inverseCayley.comp measurable_subtype_coe) (resolventSymbol z hz)) :=
+      (fun u : _root_.spectrum ℂ U ↦ Complex.inverseCayleyCoord (u : ℂ))
+      (Complex.measurable_inverseCayleyCoord.comp measurable_subtypeVal)
+      (BoundedBorelFunction.resolventSymbol z hz)) :=
     ProjValMeasure.integral_map P _ _ _
   have hInv (u : _root_.spectrum ℂ U) (hu1 : (u : ℂ) ≠ 1) :
-      (z - (inverseCayley (u : ℂ) : ℂ))⁻¹ = (1 - (u : ℂ)) / ((z - I) - (z + I) * (u : ℂ)) := by
+      (z - (Complex.inverseCayleyCoord (u : ℂ) : ℂ))⁻¹ =
+        (1 - (u : ℂ)) / ((z - I) - (z + I) * (u : ℂ)) := by
     have h1u : 1 - (u : ℂ) ≠ 0 := sub_ne_zero.mpr hu1.symm
-    rw [ofReal_inverseCayley (hnorm u),
+    rw [Complex.ofReal_inverseCayleyCoord (hnorm u),
       show z - I * (1 + (u : ℂ)) / (1 - (u : ℂ)) =
         ((z - I) - (z + I) * (u : ℂ)) / (1 - (u : ℂ)) by field_simp [h1u]; ring, inv_div]
   have h1 : (1 - U) * W = Rz := by
-    rw [show (1 - U) * W = P.integral ((1 - idSym) * wSym) by
+    rw [show (1 - U) * W = P.integral ((1 - U.spectrumId) * wSym) by
         rw [map_mul, pvm_integral_sub, map_one, hid], hRz_eq]
     refine P.integral_congr_ae (by
       filter_upwards [cayley_spectralPVM_ae_ne_one hA] with u hu1
-      simp [idSym, wSym, hInv u hu1, div_eq_mul_inv])
+      simp [wSym, hInv u hu1, div_eq_mul_inv])
   have h2 : (I • (1 + U)) * W = z • Rz - 1 := by
-    rw [show (I • (1 + U)) * W = P.integral ((I • (1 + idSym)) * wSym) by
+    rw [show (I • (1 + U)) * W = P.integral ((I • (1 + U.spectrumId)) * wSym) by
           rw [map_mul, pvm_integral_smul, pvm_integral_add, map_one, hid],
       show z • Rz - 1 = P.integral (z • BoundedBorelFunction.compStarAlgHom'
-          (fun u : _root_.spectrum ℂ U ↦ inverseCayley (u : ℂ))
-          (measurable_inverseCayley.comp measurable_subtype_coe) (resolventSymbol z hz) - 1) by
+          (fun u : _root_.spectrum ℂ U ↦ Complex.inverseCayleyCoord (u : ℂ))
+          (Complex.measurable_inverseCayleyCoord.comp measurable_subtypeVal)
+          (BoundedBorelFunction.resolventSymbol z hz) - 1) by
           rw [pvm_integral_sub, pvm_integral_smul, map_one, ← hRz_eq]]
     refine P.integral_congr_ae (by
       filter_upwards [cayley_spectralPVM_ae_ne_one hA] with u hu1
       refine mul_right_cancel₀ (hden u) ?_
-      simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.add_apply,
-        BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-        BoundedBorelFunction.one_apply, BoundedBorelFunction.ofContinuousMap_apply,
-        BoundedBorelFunction.compStarAlgHom'_apply, resolventSymbol_apply, idSym, wSym,
-        ContinuousMap.restrict_apply, ContinuousMap.id_apply, ContinuousMap.coe_mk, hInv u hu1,
-        div_eq_mul_inv]
+      simp only [_root_.mul_apply, _root_.add_apply, _root_.sub_apply, _root_.smul_apply,
+        _root_.one_apply, ContinuousLinearMap.spectrumId_apply,
+        BoundedBorelFunction.compStarAlgHom'_apply, BoundedBorelFunction.resolventSymbol_apply,
+        BoundedBorelFunction.ofContinuousMap_apply, wSym, ContinuousMap.coe_mk, hInv u hu1,
+        div_eq_mul_inv, smul_eq_mul]
       rw [mul_assoc, mul_assoc, inv_mul_cancel₀ (hden u), sub_mul, one_mul, mul_assoc z,
         mul_assoc (1 - (u : ℂ)), inv_mul_cancel₀ (hden u)]
       ring)
   ext x
   have hgraph : (Rz x, z • Rz x - x) ∈ A.graph :=
-    (mem_graph_iff_exists_cayley hA.neg_I_mem_resolventSet).mpr ⟨W x, Prod.ext
+    (mem_graph_iff_exists_cayley hA.neg_I_mem_continuousResolventSet).mpr ⟨W x, Prod.ext
       (by simpa using congrArg (fun T : H →L[ℂ] H ↦ T x) h1)
       (by simpa using congrArg (fun T : H →L[ℂ] H ↦ T x) h2)⟩
   obtain ⟨y, hy1, hy2⟩ := A.mem_graph_iff.mp hgraph
-  have hsol := A.resolvent_smul_sub_apply (hA.mem_resolventSet_of_im_ne_zero hz) y
+  have hsol := A.resolvent_smul_sub_apply (hA.mem_continuousResolventSet_of_im_ne_zero hz) y
   rw [hy1, hy2, sub_sub_cancel] at hsol; exact hsol.symm
 
 end SpectralPVM
@@ -468,11 +381,11 @@ private lemma spectralProj_Icc_mem_domain_aux {A : H →ₗ.[ℂ] H} (hA : IsSel
   set P := A.spectralPVM hA
   set y : H := -I • P.proj (Set.Icc (-R) R) measurableSet_Icc x - P.integral (idCutSymbol R) x
   have heq : P.proj (Set.Icc (-R) R) measurableSet_Icc =
-      P.integral (resolventSymbol (-I) neg_I_im_ne_zero) *
+      P.integral (BoundedBorelFunction.resolventSymbol (-I) neg_I_im_ne_zero) *
         ((-I) • P.proj (Set.Icc (-R) R) measurableSet_Icc - P.integral (idCutSymbol R)) := by
-    rw [show P.integral (resolventSymbol (-I) neg_I_im_ne_zero) *
+    rw [show P.integral (BoundedBorelFunction.resolventSymbol (-I) neg_I_im_ne_zero) *
           ((-I) • P.proj (Set.Icc (-R) R) measurableSet_Icc - P.integral (idCutSymbol R)) =
-        P.integral (resolventSymbol (-I) neg_I_im_ne_zero *
+        P.integral (BoundedBorelFunction.resolventSymbol (-I) neg_I_im_ne_zero *
           ((-I) • BoundedBorelFunction.indicator (Set.Icc (-R) R) measurableSet_Icc 1 -
             idCutSymbol R)) by
         rw [map_mul, pvm_integral_sub, pvm_integral_smul, P.integral_indicator],
@@ -485,11 +398,12 @@ private lemma spectralProj_Icc_mem_domain_aux {A : H →ₗ.[ℂ] H} (hA : IsSel
     rw [← spectralPVM_resolvent hA neg_I_im_ne_zero]
     simpa [y] using congrArg (fun T : H →L[ℂ] H ↦ T x) heq
   have hdom : P.proj (Set.Icc (-R) R) measurableSet_Icc x ∈ A.domain :=
-    hP ▸ resolvent_mem_domain hA.neg_I_mem_resolventSet y
+    hP ▸ resolvent_mem_domain hA.neg_I_mem_continuousResolventSet y
   refine ⟨hdom, ?_⟩
   rw [show (⟨P.proj (Set.Icc (-R) R) measurableSet_Icc x, hdom⟩ : A.domain) =
-      ⟨A.resolvent (-I) y, resolvent_mem_domain hA.neg_I_mem_resolventSet y⟩ from Subtype.ext hP,
-    apply_resolvent hA.neg_I_mem_resolventSet y, ← hP]; simp [y]
+      ⟨A.resolvent (-I) y, resolvent_mem_domain hA.neg_I_mem_continuousResolventSet y⟩ from
+        Subtype.ext hP,
+    apply_resolvent hA.neg_I_mem_continuousResolventSet y, ← hP]; simp [y]
 
 /-- Every compact spectral cutoff `P([-R, R]) x` belongs to `A.domain`. -/
 theorem spectralProj_Icc_mem_domain {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (R : ℝ) (x : H) :
@@ -502,22 +416,24 @@ private lemma integral_idCutSymbol_eq_proj_apply {A : H →ₗ.[ℂ] H} (hA : Is
       (A.spectralPVM hA).proj (Set.Icc (-R) R) measurableSet_Icc (A x) := by
   set P := A.spectralPVM hA; set v : H := -I • (x : H) - A x
   have hx : (x : H) = A.resolvent (-I) v :=
-    (resolvent_smul_sub_apply hA.neg_I_mem_resolventSet x).symm
-  have hsym : idCutSymbol R * resolventSymbol (-I) neg_I_im_ne_zero =
+    (resolvent_smul_sub_apply hA.neg_I_mem_continuousResolventSet x).symm
+  have hsym : idCutSymbol R * BoundedBorelFunction.resolventSymbol (-I) neg_I_im_ne_zero =
       BoundedBorelFunction.indicator (Set.Icc (-R) R) measurableSet_Icc 1 *
-        (-1 - I • resolventSymbol (-I) neg_I_im_ne_zero) := by
+        (-1 - I • BoundedBorelFunction.resolventSymbol (-I) neg_I_im_ne_zero) := by
     ext r; by_cases hr : r ∈ Set.Icc (-R) R
     · have hne : -I - (r : ℂ) ≠ 0 := by intro h0; have := congrArg Complex.im h0; simp at this
-      simp only [BoundedBorelFunction.mul_apply, idCutSymbol_apply, hr, ↓reduceIte,
-        resolventSymbol_apply, BoundedBorelFunction.indicator_apply, Set.indicator_of_mem hr,
-        BoundedBorelFunction.one_apply, BoundedBorelFunction.sub_apply,
-        BoundedBorelFunction.neg_apply, BoundedBorelFunction.smul_apply, one_mul]
+      simp only [_root_.mul_apply, idCutSymbol_apply, hr, ↓reduceIte,
+        BoundedBorelFunction.resolventSymbol_apply, BoundedBorelFunction.indicator_apply,
+        Set.indicator_of_mem hr, _root_.one_apply, _root_.sub_apply, _root_.neg_apply,
+        _root_.smul_apply, smul_eq_mul, one_mul]
       field_simp [hne]; ring
     · simp [idCutSymbol_apply, hr]
-  have hop : P.integral (idCutSymbol R) * P.integral (resolventSymbol (-I) neg_I_im_ne_zero) =
-      P.proj (Set.Icc (-R) R) measurableSet_Icc * (-1 - I • A.resolvent (-I)) := by
+  have hop :
+      P.integral (idCutSymbol R) *
+          P.integral (BoundedBorelFunction.resolventSymbol (-I) neg_I_im_ne_zero) =
+        P.proj (Set.Icc (-R) R) measurableSet_Icc * (-1 - I • A.resolvent (-I)) := by
     rw [← map_mul, hsym, map_mul, P.integral_indicator,
-      show P.integral (-1 - I • resolventSymbol (-I) neg_I_im_ne_zero) =
+      show P.integral (-1 - I • BoundedBorelFunction.resolventSymbol (-I) neg_I_im_ne_zero) =
         -1 - I • A.resolvent (-I) by rw [← spectralPVM_resolvent hA neg_I_im_ne_zero]; simp [P]]
   have hv : (-1 - I • A.resolvent (-I)) v = A x := by
     rw [_root_.sub_apply, _root_.neg_apply, one_apply_eq_self, _root_.smul_apply, ← hx]
@@ -560,7 +476,7 @@ theorem mem_domain_iff_integrable_sq {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint 
           measurableSet_Icc)
         (Eventually.of_forall fun r ↦ Set.indicator_nonneg (fun _ _ ↦ sq_nonneg _) r),
       hsq, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-    exact pow_le_pow_left' (by
+    exact pow_le_pow_left (by
       rw [← ofReal_norm, ← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (P.norm_proj_apply_le ..)) 2
   · intro hint
     obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete <| cauchySeq_integral_cutoff P x measurable_id
@@ -581,7 +497,7 @@ theorem norm_sq_apply_eq_integral {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) 
       (F := fun n : ℕ ↦ (Set.Icc (-(n : ℝ)) n).indicator (fun r : ℝ ↦ r ^ 2))
       (f := fun r : ℝ ↦ r ^ 2) (bound := fun r : ℝ ↦ r ^ 2) (μ := P.diag (x : H))
       (fun n ↦ ((measurable_id.pow_const 2).indicator measurableSet_Icc).aestronglyMeasurable)
-      ((mem_domain_iff_integrable_sq hA (x : H)).mp x.2)
+      ((mem_domain_iff_integrable_sq hA (x : H)).mp x.property)
       (fun n ↦ Eventually.of_forall fun r ↦ by
         rw [Real.norm_of_nonneg (Set.indicator_nonneg (fun _ _ ↦ sq_nonneg _) r)]
         by_cases hr : r ∈ Set.Icc (-(n : ℝ)) n <;> simp [hr, sq_nonneg])
@@ -604,7 +520,7 @@ theorem inner_self_apply_eq_integral {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint 
       (F := fun n : ℕ ↦ fun r : ℝ ↦ idCutSymbol n r)
       (f := fun r : ℝ ↦ (r : ℂ)) (bound := fun r : ℝ ↦ 1 + r ^ 2) (μ := P.diag (x : H))
       (fun n ↦ (idCutSymbol n).measurable.aestronglyMeasurable)
-      ((integrable_const 1).add ((mem_domain_iff_integrable_sq hA (x : H)).mp x.2))
+      ((integrable_const 1).add ((mem_domain_iff_integrable_sq hA (x : H)).mp x.property))
       (fun n ↦ Eventually.of_forall fun r ↦ by
         rw [idCutSymbol_apply]; split_ifs
         · rw [Complex.norm_real, Real.norm_eq_abs]; nlinarith [sq_nonneg (|r| - 1), sq_abs r]
@@ -630,11 +546,12 @@ private lemma IsNonnegative.mul_norm_le_neg_smul_sub {A : H →ₗ.[ℂ] H} (hA_
       simp only [RCLike.ofReal_eq_complex_ofReal, Complex.ofReal_neg]; module, norm_neg] at h
   exact h
 
-/-- Every strictly negative real number lies in the resolvent set of a nonnegative self-adjoint
-operator. -/
-theorem IsNonnegative.neg_ofReal_mem_resolventSet {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
-    (hA_nn : A.IsNonnegative) {t : ℝ} (ht : 0 < t) : -(t : ℂ) ∈ A.resolventSet :=
-  hA.mem_resolventSet_of_norm_le ht fun x ↦ hA_nn.mul_norm_le_neg_smul_sub x
+/-- Every strictly negative real number lies in the continuous resolvent set of a nonnegative
+self-adjoint operator. -/
+theorem IsNonnegative.neg_ofReal_mem_continuousResolventSet {A : H →ₗ.[ℂ] H}
+    (hA : IsSelfAdjoint A) (hA_nn : A.IsNonnegative) {t : ℝ} (ht : 0 < t) :
+    -(t : ℂ) ∈ A.continuousResolventSet :=
+  hA.mem_continuousResolventSet_of_norm_le ht fun x ↦ hA_nn.mul_norm_le_neg_smul_sub x
 
 /-- For a nonnegative self-adjoint operator `A` and `t > 0`, `‖A.resolvent (-t)‖ ≤ t⁻¹`. -/
 theorem IsNonnegative.norm_resolvent_neg_ofReal_le {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
@@ -645,7 +562,7 @@ theorem IsNonnegative.norm_resolvent_neg_ofReal_le {A : H →ₗ.[ℂ] H} (hA : 
 is a bounded positive self-adjoint operator. -/
 theorem IsNonnegative.neg_resolvent_neg_ofReal_nonneg {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     (hA_nn : A.IsNonnegative) {t : ℝ} (ht : 0 < t) : 0 ≤ -A.resolvent (-(t : ℂ)) := by
-  have hz := hA_nn.neg_ofReal_mem_resolventSet hA ht
+  have hz := hA_nn.neg_ofReal_mem_continuousResolventSet hA ht
   rw [ContinuousLinearMap.nonneg_iff_isPositive]
   refine ⟨((hA.isSelfAdjoint_resolvent hz (by simp)).neg).isSymmetric, fun y ↦ ?_⟩
   set x : A.domain := ⟨A.resolvent (-(t : ℂ)) y, resolvent_mem_domain hz y⟩
@@ -715,9 +632,9 @@ theorem IsNonnegative.spectralPVM_resolvent_neg_ofReal {A : H →ₗ.[ℂ] H} (h
   have hfactor : R = A.resolvent (-I) * (1 + ((t : ℂ) - I) • R) := by
     rw [← spectralPVM_resolvent hA neg_I_im_ne_zero]
     change P.integral (nonnegResolventSymbol t ht) = _
-    rw [show P.integral (resolventSymbol (-I) neg_I_im_ne_zero) *
+    rw [show P.integral (BoundedBorelFunction.resolventSymbol (-I) neg_I_im_ne_zero) *
           (1 + ((t : ℂ) - I) • P.integral (nonnegResolventSymbol t ht)) =
-        P.integral (resolventSymbol (-I) neg_I_im_ne_zero *
+        P.integral (BoundedBorelFunction.resolventSymbol (-I) neg_I_im_ne_zero *
           (1 + ((t : ℂ) - I) • nonnegResolventSymbol t ht)) by
         rw [map_mul, pvm_integral_add, map_one, pvm_integral_smul]]
     refine P.integral_congr_ae (by
@@ -725,20 +642,22 @@ theorem IsNonnegative.spectralPVM_resolvent_neg_ofReal {A : H →ₗ.[ℂ] H} (h
       have h1 : -I - (r : ℂ) ≠ 0 := by intro h0; have := congrArg Complex.im h0; simp at this
       have h2 : -(t : ℂ) - (r : ℂ) ≠ 0 := by
         intro h0; have := congrArg Complex.re h0; simp at this; linarith
-      simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.add_apply,
-        BoundedBorelFunction.one_apply, BoundedBorelFunction.smul_apply, resolventSymbol_apply,
-        nonnegResolventSymbol_apply, max_eq_left hr]
+      simp only [_root_.mul_apply, _root_.add_apply, _root_.one_apply, _root_.smul_apply,
+        BoundedBorelFunction.resolventSymbol_apply, nonnegResolventSymbol_apply, max_eq_left hr,
+        smul_eq_mul]
       field_simp [h1, h2]; ring)
   ext x; set w : H := x + ((t : ℂ) - I) • R x
   have hRx : R x = A.resolvent (-I) w := by
     simpa [w] using congrArg (fun T : H →L[ℂ] H ↦ T x) hfactor
-  have hdom : R x ∈ A.domain := hRx ▸ resolvent_mem_domain hA.neg_I_mem_resolventSet w
+  have hdom : R x ∈ A.domain := hRx ▸ resolvent_mem_domain hA.neg_I_mem_continuousResolventSet w
   have hAx : A ⟨R x, hdom⟩ = -(t : ℂ) • R x - x := by
     rw [show (⟨R x, hdom⟩ : A.domain) =
-        ⟨A.resolvent (-I) w, resolvent_mem_domain hA.neg_I_mem_resolventSet w⟩ from Subtype.ext hRx,
-      apply_resolvent hA.neg_I_mem_resolventSet w, ← hRx]
+        ⟨A.resolvent (-I) w, resolvent_mem_domain hA.neg_I_mem_continuousResolventSet w⟩ from
+          Subtype.ext hRx,
+      apply_resolvent hA.neg_I_mem_continuousResolventSet w, ← hRx]
     simp only [w, sub_smul]; module
-  have hsol := A.resolvent_smul_sub_apply (hA_nn.neg_ofReal_mem_resolventSet hA ht) ⟨R x, hdom⟩
+  have hsol :=
+    A.resolvent_smul_sub_apply (hA_nn.neg_ofReal_mem_continuousResolventSet hA ht) ⟨R x, hdom⟩
   rw [hAx, sub_sub_cancel] at hsol; exact hsol.symm
 
 end Nonnegative
@@ -747,21 +666,11 @@ end Nonnegative
 
 section BorelFunc
 
-/-- Bounded cutoff of a real measurable function `f` at height `n`: equals `f λ` where `|f λ| ≤ n`
-and `0` elsewhere. -/
-def borelCutSymbol (f : ℝ → ℝ) (hf : Measurable f) (n : ℕ) : BoundedBorelFunction ℝ :=
-  BoundedBorelFunction.ofFunction (fun r : ℝ ↦ if |f r| ≤ (n : ℝ) then (f r : ℂ) else 0)
-    ((Complex.continuous_ofReal.measurable.comp hf).ite
-      (measurableSet_Iic.preimage (continuous_abs.measurable.comp hf)) measurable_const)
-    ⟨(n : ℝ), Nat.cast_nonneg n, fun r ↦ by
-      split_ifs with hr
-      · simpa [Complex.norm_real] using hr
-      · simp⟩
-
-@[simp]
-theorem borelCutSymbol_apply (f : ℝ → ℝ) (hf : Measurable f) (n : ℕ) (r : ℝ) :
-    borelCutSymbol f hf n r = if |f r| ≤ (n : ℝ) then (f r : ℂ) else 0 :=
-  BoundedBorelFunction.ofFunction_apply ..
+private lemma truncate_ofReal_apply {f : ℝ → ℝ} (hf : Measurable f) (n : ℕ) (r : ℝ) :
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ) r =
+      if |f r| ≤ (n : ℝ) then (f r : ℂ) else 0 := by
+  simp [BoundedBorelFunction.truncate_apply, Set.indicator_apply]
 
 /-- Domain submodule `{x | Integrable (fun λ ↦ (f λ)^2) (diag x)}` of `borelFunc A hA f hf`. -/
 def borelFuncDomain (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (f : ℝ → ℝ) : Submodule ℂ H where
@@ -778,11 +687,15 @@ theorem mem_borelFuncDomain_iff {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (f
     x ∈ borelFuncDomain A hA f ↔
       Integrable (fun r : ℝ ↦ (f r) ^ 2) ((A.spectralPVM hA).diag x) := (Iff.rfl)
 
-private lemma cauchySeq_borelCutSymbol_apply {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
+private lemma cauchySeq_truncate_ofReal_apply {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     {f : ℝ → ℝ} (hf : Measurable f) {x : H} (hx : x ∈ borelFuncDomain A hA f) :
-    CauchySeq fun n : ℕ ↦ (A.spectralPVM hA).integral (borelCutSymbol f hf n) x :=
-  cauchySeq_integral_cutoff (A.spectralPVM hA) x hf hx (borelCutSymbol f hf)
-    (borelCutSymbol_apply f hf)
+    CauchySeq fun n : ℕ ↦ (A.spectralPVM hA).integral
+      (BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+        (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)) x :=
+  cauchySeq_integral_cutoff (A.spectralPVM hA) x hf hx
+    (fun n ↦ BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ))
+    (truncate_ofReal_apply hf)
 
 /-- The **unbounded Borel functional calculus** `f(A)` of a self-adjoint operator `A` for a real
 Borel measurable function `f : ℝ → ℝ`, with domain `{x | Integrable (fun λ ↦ (f λ)^2) (diag x)}`
@@ -792,15 +705,20 @@ def borelFunc (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (f : ℝ → ℝ) (h
   domain := borelFuncDomain A hA f
   toFun :=
     { toFun := fun x ↦
-        limUnder atTop fun n : ℕ ↦ (A.spectralPVM hA).integral (borelCutSymbol f hf n) x
+        limUnder atTop fun n : ℕ ↦ (A.spectralPVM hA).integral
+          (BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+            (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)) x
       map_add' := fun x y ↦ by
-        obtain ⟨lx, hlx⟩ := cauchySeq_tendsto_of_complete (cauchySeq_borelCutSymbol_apply hA hf x.2)
-        obtain ⟨ly, hly⟩ := cauchySeq_tendsto_of_complete (cauchySeq_borelCutSymbol_apply hA hf y.2)
+        obtain ⟨lx, hlx⟩ :=
+            cauchySeq_tendsto_of_complete (cauchySeq_truncate_ofReal_apply hA hf x.property)
+        obtain ⟨ly, hly⟩ :=
+            cauchySeq_tendsto_of_complete (cauchySeq_truncate_ofReal_apply hA hf y.property)
         rw [Submodule.coe_add, hlx.limUnder_eq, hly.limUnder_eq,
           ((hlx.add hly).congr fun n ↦
             (ContinuousLinearMap.map_add _ (x : H) (y : H)).symm).limUnder_eq]
       map_smul' := fun c x ↦ by
-        obtain ⟨lx, hlx⟩ := cauchySeq_tendsto_of_complete (cauchySeq_borelCutSymbol_apply hA hf x.2)
+        obtain ⟨lx, hlx⟩ :=
+            cauchySeq_tendsto_of_complete (cauchySeq_truncate_ofReal_apply hA hf x.property)
         rw [Submodule.coe_smul, hlx.limUnder_eq, RingHom.id_apply,
           ((hlx.const_smul c).congr fun n ↦
             (ContinuousLinearMap.map_smul _ c (x : H)).symm).limUnder_eq] }
@@ -819,15 +737,20 @@ theorem mem_borelFunc_domain_iff {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
 theorem borelFunc_apply {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     {f : ℝ → ℝ} (hf : Measurable f) (x : (borelFunc A hA f hf).domain) :
     borelFunc A hA f hf x =
-      limUnder atTop fun n : ℕ ↦ (A.spectralPVM hA).integral (borelCutSymbol f hf n) (x : H) :=
+      limUnder atTop fun n : ℕ ↦ (A.spectralPVM hA).integral
+        (BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+          (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)) (x : H) :=
   (rfl)
 
 /-- On `dom(f(A))`, the truncated spectral integrals converge strongly to `f(A) x`. -/
 theorem tendsto_borelFunc_apply {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     {f : ℝ → ℝ} (hf : Measurable f) (x : (borelFunc A hA f hf).domain) :
-    Tendsto (fun n : ℕ ↦ (A.spectralPVM hA).integral (borelCutSymbol f hf n) (x : H))
+    Tendsto (fun n : ℕ ↦ (A.spectralPVM hA).integral
+      (BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+        (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)) (x : H))
       atTop (𝓝 (borelFunc A hA f hf x)) := by
-  obtain ⟨l, hl⟩ := cauchySeq_tendsto_of_complete (cauchySeq_borelCutSymbol_apply hA hf x.2)
+  obtain ⟨l, hl⟩ :=
+    cauchySeq_tendsto_of_complete (cauchySeq_truncate_ofReal_apply hA hf x.property)
   rw [borelFunc_apply, hl.limUnder_eq]; exact hl
 
 /-- Vector norm identity for the unbounded Borel functional calculus:
@@ -837,18 +760,22 @@ theorem norm_sq_borelFunc_apply {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     ‖borelFunc A hA f hf x‖ ^ 2 =
       ∫ r : ℝ, (f r) ^ 2 ∂((A.spectralPVM hA).diag (x : H)) := by
   set P := A.spectralPVM hA
+  let cut : ℕ → BoundedBorelFunction ℝ := fun n ↦
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)
   refine tendsto_nhds_unique (((tendsto_borelFunc_apply hA hf x).norm).pow 2) <|
     (tendsto_integral_of_dominated_convergence
-      (F := fun n : ℕ ↦ fun r : ℝ ↦ ‖borelCutSymbol f hf n r‖ ^ 2)
+      (F := fun n : ℕ ↦ fun r : ℝ ↦ ‖cut n r‖ ^ 2)
       (f := fun r : ℝ ↦ (f r) ^ 2) (bound := fun r : ℝ ↦ (f r) ^ 2) (μ := P.diag (x : H))
-      (fun n ↦ ((borelCutSymbol f hf n).measurable.norm.pow_const 2).aestronglyMeasurable) x.2
+      (fun n ↦ ((cut n).measurable.norm.pow_const 2).aestronglyMeasurable)
+          x.property
       (fun n ↦ Eventually.of_forall fun r ↦ by
-        rw [Real.norm_of_nonneg (sq_nonneg _), borelCutSymbol_apply]
+        rw [Real.norm_of_nonneg (sq_nonneg _), truncate_ofReal_apply hf]
         split_ifs <;> simp [sq_nonneg])
       (Eventually.of_forall fun r ↦ by
         obtain ⟨N, hN⟩ := exists_nat_ge |f r|
         exact tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ by
-          simp [hN.trans (Nat.cast_le.mpr hn)])).congr fun n ↦
+          simp [cut, truncate_ofReal_apply hf, hN.trans (Nat.cast_le.mpr hn)])).congr fun n ↦
       (P.norm_sq_integral_apply _ _).symm
 
 /-- Quadratic-form identity for the unbounded Borel functional calculus:
@@ -858,21 +785,24 @@ theorem inner_borelFunc_self {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     ⟪(x : H), borelFunc A hA f hf x⟫_ℂ =
       ∫ r : ℝ, (f r : ℂ) ∂((A.spectralPVM hA).diag (x : H)) := by
   set P := A.spectralPVM hA
+  let cut : ℕ → BoundedBorelFunction ℝ := fun n ↦
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)
   refine tendsto_nhds_unique
     (Tendsto.inner (𝕜 := ℂ) tendsto_const_nhds (tendsto_borelFunc_apply hA hf x)) <|
     (tendsto_integral_of_dominated_convergence
-      (F := fun n : ℕ ↦ fun r : ℝ ↦ borelCutSymbol f hf n r)
+      (F := fun n : ℕ ↦ fun r : ℝ ↦ cut n r)
       (f := fun r : ℝ ↦ (f r : ℂ)) (bound := fun r : ℝ ↦ 1 + (f r) ^ 2) (μ := P.diag (x : H))
-      (fun n ↦ (borelCutSymbol f hf n).measurable.aestronglyMeasurable)
-      ((integrable_const 1).add x.2)
+      (fun n ↦ (cut n).measurable.aestronglyMeasurable)
+      ((integrable_const 1).add x.property)
       (fun n ↦ Eventually.of_forall fun r ↦ by
-        rw [borelCutSymbol_apply]; split_ifs
+        rw [truncate_ofReal_apply hf]; split_ifs
         · rw [Complex.norm_real, Real.norm_eq_abs]; nlinarith [sq_nonneg (|f r| - 1), sq_abs (f r)]
         · rw [norm_zero]; positivity)
       (Eventually.of_forall fun r ↦ by
         obtain ⟨N, hN⟩ := exists_nat_ge |f r|
         exact tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ by
-          simp [hN.trans (Nat.cast_le.mpr hn)])).congr fun n ↦
+          simp [cut, truncate_ofReal_apply hf, hN.trans (Nat.cast_le.mpr hn)])).congr fun n ↦
       P.integral_diag_eq_inner_integral _ _
 
 private lemma proj_abs_le_mem_borelFunc_domain {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
@@ -881,7 +811,9 @@ private lemma proj_abs_le_mem_borelFunc_domain {A : H →ₗ.[ℂ] H} (hA : IsSe
     ∃ hmem : (A.spectralPVM hA).proj {r : ℝ | |f r| ≤ (n : ℝ)} hS x ∈
         (borelFunc A hA f hf).domain,
       borelFunc A hA f hf ⟨(A.spectralPVM hA).proj {r : ℝ | |f r| ≤ (n : ℝ)} hS x, hmem⟩ =
-        (A.spectralPVM hA).integral (borelCutSymbol f hf n) x := by
+        (A.spectralPVM hA).integral
+          (BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+            (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)) x := by
   set S : Set ℝ := {r : ℝ | |f r| ≤ (n : ℝ)}
   set P := A.spectralPVM hA
   have hmem : P.proj S hS x ∈ (borelFunc A hA f hf).domain := by
@@ -895,8 +827,10 @@ private lemma proj_abs_le_mem_borelFunc_domain {A : H →ₗ.[ℂ] H} (hA : IsSe
   rw [← mul_apply_eq_comp, ← P.integral_indicator hS, ← map_mul]
   congr 2; ext r; by_cases hr : r ∈ S
   · have hrm : |f r| ≤ (m : ℝ) := hr.trans (Nat.cast_le.mpr hm)
-    have hrn : |f r| ≤ (n : ℝ) := hr; simp [hr, hrm, hrn]
-  · have hrn : ¬ |f r| ≤ (n : ℝ) := hr; simp [hr, hrn]
+    have hrn : |f r| ≤ (n : ℝ) := hr
+    simp [truncate_ofReal_apply hf, hr, hrm, hrn]
+  · have hrn : ¬ |f r| ≤ (n : ℝ) := hr
+    simp [truncate_ofReal_apply hf, hr, hrn]
 
 /-- If `f` is bounded on `[-R, R]`, then the spectral cutoff `P([-R, R]) x` belongs to
 `dom(f(A))`. -/
@@ -929,15 +863,18 @@ function `f : ℝ → ℝ`, `f(A)` is self-adjoint. -/
 theorem isSelfAdjoint_borelFunc {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     {f : ℝ → ℝ} (hf : Measurable f) : IsSelfAdjoint (borelFunc A hA f hf) := by
   set P := A.spectralPVM hA; set B := borelFunc A hA f hf
-  have hsaCut (n : ℕ) : IsSelfAdjoint (P.integral (borelCutSymbol f hf n)) :=
-    isSelfAdjoint_pvm_integral P _ fun r ↦ by rw [borelCutSymbol_apply]; split_ifs <;> simp
+  let cut : ℕ → BoundedBorelFunction ℝ := fun n ↦
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)
+  have hsaCut (n : ℕ) : IsSelfAdjoint (P.integral (cut n)) :=
+    isSelfAdjoint_pvm_integral P _ fun r ↦ by rw [truncate_ofReal_apply hf]; split_ifs <;> simp
   have hsym : B.IsFormalAdjoint B := fun x y ↦ by
     have h1 := Tendsto.inner (𝕜 := ℂ) (tendsto_borelFunc_apply hA hf x)
       (tendsto_const_nhds (x := (y : H)))
     have h2 := Tendsto.inner (𝕜 := ℂ) (tendsto_const_nhds (x := (x : H)))
       (tendsto_borelFunc_apply hA hf y)
-    have heq : (fun n : ℕ ↦ ⟪P.integral (borelCutSymbol f hf n) (x : H), (y : H)⟫_ℂ) =
-        fun n : ℕ ↦ ⟪(x : H), P.integral (borelCutSymbol f hf n) (y : H)⟫_ℂ :=
+    have heq : (fun n : ℕ ↦ ⟪P.integral (cut n) (x : H), (y : H)⟫_ℂ) =
+        fun n : ℕ ↦ ⟪(x : H), P.integral (cut n) (y : H)⟫_ℂ :=
       funext fun n ↦ (hsaCut n).isSymmetric (x : H) (y : H)
     exact tendsto_nhds_unique (heq ▸ h1) h2
   let S : ℕ → Set ℝ := fun n ↦ {r : ℝ | |f r| ≤ (n : ℝ)}
@@ -948,10 +885,10 @@ theorem isSelfAdjoint_borelFunc {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
   have hdom : B.domain = B†.domain := by
     refine le_antisymm hle.1 fun y hy ↦ ?_
     set z : H := B† ⟨y, hy⟩
-    have hcut_eq (n : ℕ) : P.integral (borelCutSymbol f hf n) y = P.proj (S n) (hS n) z := by
+    have hcut_eq (n : ℕ) : P.integral (cut n) y = P.proj (S n) (hS n) z := by
       refine ext_inner_right ℂ fun v ↦ ?_
       obtain ⟨hv, hBv⟩ := proj_abs_le_mem_borelFunc_domain hA hf n (hS n) v
-      calc ⟪P.integral (borelCutSymbol f hf n) y, v⟫_ℂ
+      calc ⟪P.integral (cut n) y, v⟫_ℂ
           = ⟪y, B ⟨P.proj (S n) (hS n) v, hv⟩⟫_ℂ := by rw [hBv]; exact (hsaCut n).isSymmetric y v
         _ = ⟪P.proj (S n) (hS n) z, v⟫_ℂ := by
             rw [← adjoint_isFormalAdjoint hdense ⟨y, hy⟩ ⟨_, hv⟩]
@@ -966,8 +903,8 @@ theorem isSelfAdjoint_borelFunc {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
       rw [← hcut_eq n, P.norm_sq_integral_apply]
       exact integral_congr_ae (Eventually.of_forall fun r ↦ by
         by_cases hr : r ∈ S n
-        · have hr' : |f r| ≤ (n : ℝ) := hr; simp [hr, hr']
-        · have hr' : ¬ |f r| ≤ (n : ℝ) := hr; simp [hr, hr'])
+        · have hr' : |f r| ≤ (n : ℝ) := hr; simp [cut, truncate_ofReal_apply hf, hr, hr']
+        · have hr' : ¬ |f r| ≤ (n : ℝ) := hr; simp [cut, truncate_ofReal_apply hf, hr, hr'])
     have hint : Integrable ((S n).indicator (fun r : ℝ ↦ (f r) ^ 2)) (P.diag y) :=
       Integrable.of_bound ((hf.pow_const 2).indicator (hS n)).aestronglyMeasurable ((n : ℝ) ^ 2)
         (Eventually.of_forall fun r ↦ by
@@ -978,7 +915,7 @@ theorem isSelfAdjoint_borelFunc {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     rw [← ofReal_integral_eq_lintegral_ofReal hint
         (Eventually.of_forall fun r ↦ Set.indicator_nonneg (fun _ _ ↦ sq_nonneg _) r),
       hsq, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-    exact pow_le_pow_left' (by
+    exact pow_le_pow_left (by
       rw [← ofReal_norm, ← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (P.norm_proj_apply_le ..)) 2
   rw [LinearPMap.isSelfAdjoint_def]; exact (eq_of_le_of_domain_eq hle hdom).symm
 
@@ -1003,10 +940,14 @@ theorem borelFunc_congr_ae {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     ext x; simp only [mem_borelFunc_domain_iff]
     exact integrable_congr ((P.ae_diag_of_ae x hfg).mono fun r hr ↦ by dsimp only; rw [hr])
   refine LinearPMap.ext hdom fun x hx1 hx2 ↦ ?_
-  have heq : (fun n : ℕ ↦ P.integral (borelCutSymbol f hf n) x) =
-      fun n : ℕ ↦ P.integral (borelCutSymbol g hg n) x := funext fun n ↦
+  have heq :
+      (fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+        (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)) x) =
+      fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate (fun r : ℝ ↦ (g r : ℂ))
+        (Complex.continuous_ofReal.measurable.comp hg) (n : ℝ)) x := funext fun n ↦
     congrArg (fun T : H →L[ℂ] H ↦ T x) (P.integral_congr_ae <| by
-      filter_upwards [hfg] with r hr; simp only [borelCutSymbol_apply, hr])
+      filter_upwards [hfg] with r hr
+      simp only [truncate_ofReal_apply hf, truncate_ofReal_apply hg, hr])
   have h1 := tendsto_borelFunc_apply hA hf ⟨x, hx1⟩
   rw [heq] at h1; exact tendsto_nhds_unique h1 (tendsto_borelFunc_apply hA hg ⟨x, hx2⟩)
 
@@ -1016,14 +957,13 @@ theorem borelFunc_id {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) :
   have hdom : (borelFunc A hA id measurable_id).domain = A.domain := by
     ext x; rw [mem_borelFunc_domain_iff]; exact (mem_domain_iff_integrable_sq hA x).symm
   refine LinearPMap.ext hdom fun x hx1 hx2 ↦ ?_
-  have h1 := tendsto_borelFunc_apply hA measurable_id ⟨x, hx1⟩
-  simp_rw [show ∀ n : ℕ, (A.spectralPVM hA).integral (borelCutSymbol id measurable_id n) x =
-      (A.spectralPVM hA).proj (Set.Icc (-(n : ℝ)) n) measurableSet_Icc (A ⟨x, hx2⟩) from
-    fun n ↦ by
+  exact tendsto_nhds_unique
+    ((tendsto_borelFunc_apply hA measurable_id ⟨x, hx1⟩).congr fun n ↦ by
       rw [← integral_idCutSymbol_eq_proj_apply hA n ⟨x, hx2⟩]
-      congr 2; ext r; simp only [borelCutSymbol_apply, id_eq, idCutSymbol_apply, Set.mem_Icc,
-        abs_le]] at h1
-  exact tendsto_nhds_unique h1 (tendsto_spectralProj_Icc hA (A ⟨x, hx2⟩))
+      congr 2; ext r
+      rw [truncate_ofReal_apply measurable_id, idCutSymbol_apply]
+      simp only [id_eq, Set.mem_Icc, abs_le])
+    (tendsto_spectralProj_Icc hA (A ⟨x, hx2⟩))
 
 /-- For a bounded real measurable function `f`, `borelFunc A hA f hf` agrees with the everywhere
 defined bounded spectral integral `∫ f dP_A`. -/
@@ -1043,18 +983,20 @@ theorem borelFunc_eq_integral_of_bdd {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint 
   obtain ⟨N, hN⟩ := exists_nat_ge M
   exact tendsto_nhds_unique (tendsto_borelFunc_apply hA hf ⟨x, hx⟩)
     (tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ by
-      congr 2; ext r; simp [(hfM r).trans (hN.trans (Nat.cast_le.mpr hn))])
+      congr 2; ext r
+      simp [truncate_ofReal_apply hf, (hfM r).trans (hN.trans (Nat.cast_le.mpr hn))])
 
 /-- Resolvent of `borelFunc A hA f hf` at any nonreal scalar `z`. -/
 theorem borelFunc_resolvent {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     {f : ℝ → ℝ} (hf : Measurable f) {z : ℂ} (hz : z.im ≠ 0) :
     (borelFunc A hA f hf).resolvent z =
       (A.spectralPVM hA).integral
-        (BoundedBorelFunction.compStarAlgHom' f hf (resolventSymbol z hz)) := by
+        (BoundedBorelFunction.compStarAlgHom' f hf
+          (BoundedBorelFunction.resolventSymbol z hz)) := by
   set P := A.spectralPVM hA; set B := borelFunc A hA f hf
   have hB : IsSelfAdjoint B := isSelfAdjoint_borelFunc hA hf
   set g : BoundedBorelFunction ℝ :=
-    BoundedBorelFunction.compStarAlgHom' f hf (resolventSymbol z hz)
+    BoundedBorelFunction.compStarAlgHom' f hf (BoundedBorelFunction.resolventSymbol z hz)
   set R : H →L[ℂ] H := P.integral g
   have hM (r : ℝ) : ‖(f r : ℂ) * (z - (f r : ℂ))⁻¹‖ ≤ 1 + ‖z‖ * |z.im|⁻¹ := by
     have hne : z - (f r : ℂ) ≠ 0 := by intro h0; have := congrArg Complex.im h0; simp [hz] at this
@@ -1084,16 +1026,17 @@ theorem borelFunc_resolvent {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
       ext r; simp only [Pi.mul_apply, eNorm_mul, Real.eNorm_eq_ofReal (sq_nonneg _),
         ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, mul_comm]
     rw [hEq]; exact hint_bdd.hasFiniteIntegral
-  have hlim : Tendsto (fun n : ℕ ↦ P.integral (borelCutSymbol f hf n) (R x))
-      atTop (𝓝 (z • R x - x)) := by
-    simp_rw [show ∀ n : ℕ, P.integral (borelCutSymbol f hf n) (R x) =
-        P.integral (borelCutSymbol f hf n * g) x from
+  let cut : ℕ → BoundedBorelFunction ℝ := fun n ↦
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)
+  have hlim : Tendsto (fun n : ℕ ↦ P.integral (cut n) (R x)) atTop (𝓝 (z • R x - x)) := by
+    simp_rw [show ∀ n : ℕ, P.integral (cut n) (R x) = P.integral (cut n * g) x from
       fun n ↦ by rw [← mul_apply_eq_comp, ← map_mul]]
     rw [show z • R x - x = P.integral (z • g - 1) x by simp [R]]
-    refine P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1 + ‖z‖ * |z.im|⁻¹)
+    refine P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1 + ‖z‖ * |z.im|⁻¹) x
       (Eventually.of_forall fun n ↦ Eventually.of_forall fun r ↦ by
-        simp only [BoundedBorelFunction.mul_apply, borelCutSymbol_apply, g,
-          BoundedBorelFunction.compStarAlgHom'_apply, resolventSymbol_apply]
+        simp only [_root_.mul_apply, cut, truncate_ofReal_apply hf, g,
+          BoundedBorelFunction.compStarAlgHom'_apply, BoundedBorelFunction.resolventSymbol_apply]
         split_ifs
         · exact hM r
         · rw [zero_mul, norm_zero]; positivity)
@@ -1103,14 +1046,14 @@ theorem borelFunc_resolvent {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
         have hr : |f r| ≤ (n : ℝ) := hN.trans (Nat.cast_le.mpr hn)
         have hne : z - (f r : ℂ) ≠ 0 := by
           intro h0; have := congrArg Complex.im h0; simp [hz] at this
-        simp only [BoundedBorelFunction.mul_apply, borelCutSymbol_apply, hr, ↓reduceIte, g,
-          BoundedBorelFunction.compStarAlgHom'_apply, resolventSymbol_apply,
-          BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-          BoundedBorelFunction.one_apply]
-        field_simp [hne]; ring) x
+        simp only [_root_.mul_apply, cut, truncate_ofReal_apply hf, hr, ↓reduceIte, g,
+          BoundedBorelFunction.compStarAlgHom'_apply, BoundedBorelFunction.resolventSymbol_apply,
+          _root_.sub_apply, _root_.smul_apply, _root_.one_apply, smul_eq_mul]
+        field_simp [hne]; ring)
   have hBx : B ⟨R x, hdom⟩ = z • R x - x :=
     tendsto_nhds_unique (tendsto_borelFunc_apply hA hf ⟨R x, hdom⟩) hlim
-  have hsol := B.resolvent_smul_sub_apply (hB.mem_resolventSet_of_im_ne_zero hz) ⟨R x, hdom⟩
+  have hsol :=
+    B.resolvent_smul_sub_apply (hB.mem_continuousResolventSet_of_im_ne_zero hz) ⟨R x, hdom⟩
   rw [hBx, sub_sub_cancel] at hsol; exact hsol
 
 /-- **Spectral mapping theorem for PVMs.** The spectral projection-valued measure of
@@ -1129,8 +1072,8 @@ theorem spectralPVM_borelFunc {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     (((Complex.continuous_ofReal.measurable.comp hf).sub measurable_const).div
       ((Complex.continuous_ofReal.measurable.comp hf).add measurable_const)).subtype_mk
   let toCircle₂ : _root_.spectrum ℂ B.cayley → S1 :=
-    fun u ↦ ⟨(u : ℂ), spectrum.subset_circle_of_unitary hB.cayley_mem_unitary u.2⟩
-  have htoCircle₂ : Measurable toCircle₂ := measurable_subtype_coe.subtype_mk
+    fun u ↦ ⟨(u : ℂ), spectrum.subset_circle_of_unitary hB.cayley_mem_unitary u.property⟩
+  have htoCircle₂ : Measurable toCircle₂ := measurable_subtypeVal.subtype_mk
   let P₁ : ProjValMeasure S1 H := P.map toCircle₁ htoCircle₁
   let P₂ : ProjValMeasure S1 H := B.cayley.spectralPVM.map toCircle₂ htoCircle₂
   let Φ₁ : C(S1, ℂ) →⋆ₐ[ℂ] (H →L[ℂ] H) :=
@@ -1143,7 +1086,8 @@ theorem spectralPVM_borelFunc {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     (P₂.continuous_integral.comp
       (BoundedBorelFunction.isometry_ofContinuousMap (X := S1)).continuous) (by
     have hBcay : B.cayley = P.integral (1 + (2 * I) •
-        BoundedBorelFunction.compStarAlgHom' f hf (resolventSymbol (-I) neg_I_im_ne_zero)) := by
+        BoundedBorelFunction.compStarAlgHom' f hf
+          (BoundedBorelFunction.resolventSymbol (-I) neg_I_im_ne_zero)) := by
       rw [pvm_integral_add, map_one, pvm_integral_smul,
         ← borelFunc_resolvent hA hf neg_I_im_ne_zero]
       ext x; simp [B, cayley_apply]
@@ -1154,8 +1098,8 @@ theorem spectralPVM_borelFunc {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
       simp only [BoundedBorelFunction.compStarAlgHom'_apply,
         BoundedBorelFunction.ofContinuousMap_apply, Polynomial.toContinuousMapOnAlgHom_apply,
         Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply, Polynomial.eval_X,
-        BoundedBorelFunction.add_apply, BoundedBorelFunction.one_apply,
-        BoundedBorelFunction.smul_apply, resolventSymbol_apply, toCircle₁, cayleyVal]
+        _root_.add_apply, _root_.one_apply, _root_.smul_apply,
+        BoundedBorelFunction.resolventSymbol_apply, smul_eq_mul, toCircle₁, cayleyVal]
       field_simp [hd, hne]; ring
     have hright : Φ₂ (Polynomial.toContinuousMapOnAlgHom S1 Polynomial.X) = B.cayley := by
       rw [StarAlgHom.comp_apply, ProjValMeasure.integral_map,
@@ -1163,9 +1107,8 @@ theorem spectralPVM_borelFunc {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
         show BoundedBorelFunction.compStarAlgHom' toCircle₂ htoCircle₂
             (BoundedBorelFunction.ofContinuousMap
               (Polynomial.toContinuousMapOnAlgHom S1 Polynomial.X)) =
-          BoundedBorelFunction.ofContinuousMap
-            ((ContinuousMap.id ℂ).restrict (_root_.spectrum ℂ B.cayley)) by ext u; simp [toCircle₂],
-        ContinuousLinearMap.borelCalculus_restrict_id]
+          B.cayley.spectrumId by ext u; simp [toCircle₂, ContinuousLinearMap.spectrumId_apply],
+        ContinuousLinearMap.borelCalculus_spectrumId]
     rw [hleft, hright])
   have hP12 : P₁ = P₂ := ProjValMeasure.ext_of_diag fun ξ ↦
     Measure.ext_of_integral_eq_on_compactlySupported fun g ↦ by
@@ -1178,15 +1121,16 @@ theorem spectralPVM_borelFunc {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
         rw [P₁.integral_diag_eq_inner_integral, h3, ← P₂.integral_diag_eq_inner_integral]
       simpa [gc, integral_complex_ofReal] using hint
   have hpush := congrArg (fun Q : ProjValMeasure S1 H ↦
-    Q.map (fun u : S1 ↦ inverseCayley (u : ℂ))
-      (measurable_inverseCayley.comp measurable_subtype_coe)) hP12
+    Q.map (fun u : S1 ↦ Complex.inverseCayleyCoord (u : ℂ))
+      (Complex.measurable_inverseCayleyCoord.comp measurable_subtypeVal)) hP12
   rw [ProjValMeasure.map_map, ProjValMeasure.map_map] at hpush
   refine ProjValMeasure.ext fun S hS ↦ ?_
   have hproj := congrArg (fun Q : ProjValMeasure ℝ H ↦ Q.proj S hS) hpush
   simp only [ProjValMeasure.map_proj] at hproj
   rw [spectralPVM_def, ProjValMeasure.map_proj, ProjValMeasure.map_proj]
   exact (B.cayley.spectralPVM.proj_congr rfl _ _).trans <| hproj.symm.trans <|
-    P.proj_congr (by ext r; simp [toCircle₁, inverseCayley_cayleyVal]) _ (hf hS)
+    P.proj_congr (by ext r; simp [toCircle₁, cayleyVal, Complex.inverseCayleyCoord_cayley]) _
+      (hf hS)
 
 end BorelFunc
 
@@ -1202,18 +1146,18 @@ theorem borelFunc_zero :
 
 /-- Concrete witness on the nontrivial complex Hilbert space `EuclideanSpace ℂ (Fin 2)`: the
 unbounded Borel functional calculus of `id` on the zero operator is `0`, its spectral PVM vanishes
-on `(-∞, 0)`, and `-1` lies in its resolvent set with positive negated resolvent. -/
+on `(-∞, 0)`, and `-1` lies in its continuous resolvent set with positive negated resolvent. -/
 theorem borelFunc_zero_euclideanSpace :
     let E := EuclideanSpace ℂ (Fin 2)
     let Z : E →ₗ.[ℂ] E := 0
     borelFunc Z isSelfAdjoint_zero id measurable_id = Z ∧
       (Z.spectralPVM isSelfAdjoint_zero).proj (Set.Iio 0) measurableSet_Iio = 0 ∧
-      (-(1 : ℂ) ∈ Z.resolventSet ∧ 0 ≤ -Z.resolvent (-(1 : ℂ))) := by
+      (-(1 : ℂ) ∈ Z.continuousResolventSet ∧ 0 ≤ -Z.resolvent (-(1 : ℂ))) := by
   let E := EuclideanSpace ℂ (Fin 2)
   have hsa : IsSelfAdjoint (0 : E →ₗ.[ℂ] E) := isSelfAdjoint_zero
   have hnn : (0 : E →ₗ.[ℂ] E).IsNonnegative := isNonnegative_zero
   exact ⟨borelFunc_id hsa, hnn.spectralPVM_proj_Iio_zero hsa,
-    by simpa using hnn.neg_ofReal_mem_resolventSet hsa zero_lt_one,
+    by simpa using hnn.neg_ofReal_mem_continuousResolventSet hsa zero_lt_one,
     by simpa using hnn.neg_resolvent_neg_ofReal_nonneg hsa zero_lt_one⟩
 
 end Witnesses

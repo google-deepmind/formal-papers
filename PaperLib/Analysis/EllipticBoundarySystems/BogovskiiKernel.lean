@@ -92,7 +92,8 @@ theorem denseRange_testFunctionLpₗ {d : ℕ} (U : Opens (EuclideanSpace ℝ (F
           W1p0 volume U 2)) := by
       intro u
       rw [closure_subtype]
-      have hu : (u : W1p volume U 2) ∈ (w1p0Submodule volume U 2 : Set (W1p volume U 2)) := u.2
+      have hu : (u : W1p volume U 2) ∈ (w1p0Submodule volume U 2 : Set (W1p volume U 2)) :=
+          u.property
       rw [coe_w1p0Submodule] at hu
       simpa [← Set.range_comp, Function.comp_def] using hu
     exact hval.comp hrange W1p0.valueL.continuous
@@ -112,9 +113,9 @@ lemma integral_eq_subtype_comap {K : Set P} (hK : IsCompact K) (μ : Measure P)
     {H : P → G} (hsupp : ∀ z ∉ K, H z = 0) :
     ∫ z, H z ∂μ = ∫ y : K, H (y : P) ∂(Measure.comap (Subtype.val : K → P) μ) := by
   have hemb : MeasurableEmbedding (Subtype.val : K → P) :=
-    MeasurableEmbedding.subtype_coe hK.measurableSet
+    MeasurableEmbedding.subtypeVal hK.measurableSet
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hsupp,
-    ← map_comap_subtype_coe hK.measurableSet μ, hemb.integral_map]
+    ← map_comap_subtypeVal hK.measurableSet μ, hemb.integral_map]
 
 lemma isFiniteMeasure_comap_compact {K : Set P} (hK : IsCompact K)
     (μ : Measure P) [IsFiniteMeasureOnCompacts μ] :
@@ -122,9 +123,9 @@ lemma isFiniteMeasure_comap_compact {K : Set P} (hK : IsCompact K)
   constructor
   have h1 : (Measure.comap (Subtype.val : K → P) μ) univ =
       (Measure.map (Subtype.val : K → P) (Measure.comap (Subtype.val : K → P) μ)) univ := by
-    rw [Measure.map_apply (MeasurableEmbedding.subtype_coe hK.measurableSet).measurable
+    rw [Measure.map_apply (MeasurableEmbedding.subtypeVal hK.measurableSet).measurable
       MeasurableSet.univ, preimage_univ]
-  rw [h1, map_comap_subtype_coe hK.measurableSet, Measure.restrict_apply_univ]
+  rw [h1, map_comap_subtypeVal hK.measurableSet, Measure.restrict_apply_univ]
   exact hK.measure_lt_top
 
 private lemma integrable_comap_tsupport {μ : Measure P} [IsFiniteMeasureOnCompacts μ]
@@ -133,7 +134,7 @@ private lemma integrable_comap_tsupport {μ : Measure P} [IsFiniteMeasureOnCompa
   have : CompactSpace (tsupport g) := isCompact_iff_compactSpace.mp hg_supp
   have : IsFiniteMeasure (Measure.comap (Subtype.val : tsupport g → P) μ) :=
     isFiniteMeasure_comap_compact hg_supp μ
-  exact (hg_cont.comp continuous_subtype_val).integrable_of_hasCompactSupport
+  exact (hg_cont.comp continuous_subtypeVal).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
 private lemma integral_compact_smul_eq_comap {μ : Measure P}
@@ -155,7 +156,7 @@ lemma contDiff_integral_compact_smul {μ : Measure P} [IsFiniteMeasureOnCompacts
           ∂(Measure.comap (Subtype.val : tsupport g → P) μ) from
       funext fun x ↦ integral_compact_smul_eq_comap hg_supp (fun z ↦ F (x, z))]
   exact contDiffOn_univ.mp (TauCeti.contDiffOn_integral_smul_of_contDiffOn (W := univ) (U := univ)
-    (integrable_comap_tsupport hg_cont hg_supp) continuous_subtype_val isOpen_univ hF.contDiffOn
+    (integrable_comap_tsupport hg_cont hg_supp) continuous_subtypeVal isOpen_univ hF.contDiffOn
     (fun _ _ _ ↦ trivial))
 
 lemma hasFDerivAt_integral_compact_smul {μ : Measure P} [IsFiniteMeasureOnCompacts μ]
@@ -170,7 +171,7 @@ lemma hasFDerivAt_integral_compact_smul {μ : Measure P} [IsFiniteMeasureOnCompa
       funext fun x ↦ integral_compact_smul_eq_comap hg_supp (fun z ↦ F (x, z)),
     integral_compact_smul_eq_comap hg_supp (fun z ↦ fderiv ℝ (fun x ↦ F (x, z)) x₀)]
   exact TauCeti.hasFDerivAt_integral_smul_of_contDiffOn (W := univ)
-    (integrable_comap_tsupport hg_cont hg_supp) continuous_subtype_val isOpen_univ
+    (integrable_comap_tsupport hg_cont hg_supp) continuous_subtypeVal isOpen_univ
     (hF.of_le (by simp)).contDiffOn (fun _ ↦ trivial)
 
 private lemma intervalIntegral_unit_eq_subtype (H : ℝ → G) :
@@ -178,10 +179,10 @@ private lemma intervalIntegral_unit_eq_subtype (H : ℝ → G) :
       ∫ y : Icc (0 : ℝ) 1, (1 : ℝ) • H (y : ℝ)
         ∂(Measure.comap (Subtype.val : Icc (0 : ℝ) 1 → ℝ) volume) := by
   have hemb : MeasurableEmbedding (Subtype.val : Icc (0 : ℝ) 1 → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
   simp_rw [one_smul]
   rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc,
-    ← map_comap_subtype_coe measurableSet_Icc volume, hemb.integral_map]
+    ← map_comap_subtypeVal measurableSet_Icc volume, hemb.integral_map]
 
 lemma contDiff_intervalIntegral_unit {F : E × ℝ → G} (hF : ContDiff ℝ ∞ F) :
     ContDiff ℝ ∞ (fun x ↦ ∫ s in (0 : ℝ)..1, F (x, s)) := by
@@ -195,7 +196,7 @@ lemma contDiff_intervalIntegral_unit {F : E × ℝ → G} (hF : ContDiff ℝ ∞
     funext fun x ↦ intervalIntegral_unit_eq_subtype (fun s ↦ F (x, s))
   rw [heq]
   exact contDiffOn_univ.mp (TauCeti.contDiffOn_integral_smul_of_contDiffOn (W := univ) (U := univ)
-    (integrable_const (1 : ℝ)) continuous_subtype_val isOpen_univ hF.contDiffOn
+    (integrable_const (1 : ℝ)) continuous_subtypeVal isOpen_univ hF.contDiffOn
     (fun _ _ _ ↦ trivial))
 
 lemma hasFDerivAt_intervalIntegral_unit {F : E × ℝ → G} (hF : ContDiff ℝ ∞ F) (x₀ : E) :
@@ -215,7 +216,7 @@ lemma hasFDerivAt_intervalIntegral_unit {F : E × ℝ → G} (hF : ContDiff ℝ 
     intervalIntegral_unit_eq_subtype (fun s ↦ fderiv ℝ (fun x ↦ F (x, s)) x₀)
   rw [heq₁, heq₂]
   exact TauCeti.hasFDerivAt_integral_smul_of_contDiffOn (W := univ)
-    (integrable_const (1 : ℝ)) continuous_subtype_val isOpen_univ
+    (integrable_const (1 : ℝ)) continuous_subtypeVal isOpen_univ
     (hF.of_le (by simp)).contDiffOn (fun _ ↦ trivial)
 
 lemma iteratedFDeriv_integral_compact_smul {μ : Measure P} [IsFiniteMeasureOnCompacts μ]
@@ -246,14 +247,14 @@ lemma iteratedFDeriv_integral_compact_smul {μ : Measure P} [IsFiniteMeasureOnCo
         (hF.contDiffAt (x := (x', (y : P)))).iteratedFDeriv_prod_left k (by simp)]
     rw [heq]
     have hc1 : Continuous (fun p : tsupport g × E ↦ g p.1) :=
-      hg_cont.comp (continuous_subtype_val.comp continuous_fst)
+      hg_cont.comp (continuous_subtypeVal.comp continuous_fst)
     have hc2 : Continuous (fun p : tsupport g × E ↦
         (iteratedFDeriv ℝ k F (p.2, (p.1 : P))).compContinuousLinearMap
           (fun _ ↦ ContinuousLinearMap.inl ℝ E P)) :=
       (ContinuousMultilinearMap.compContinuousLinearMapL
         (fun _ : Fin k ↦ ContinuousLinearMap.inl ℝ E P)).continuous.comp
         ((hF.continuous_iteratedFDeriv (by simp)).comp
-          (continuous_snd.prodMk (continuous_subtype_val.comp continuous_fst)))
+          (continuous_snd.prodMk (continuous_subtypeVal.comp continuous_fst)))
     exact (hc1.smul hc2).continuousOn
   have h1 : (fun x' ↦ ∫ z, g z • F (x', z) ∂μ) =
       fun x' ↦ ∫ y : tsupport g, f y x' ∂(Measure.comap (Subtype.val : tsupport g → P) μ) :=
@@ -458,7 +459,7 @@ lemma continuous_bogovskiiT_slice {ϕ f : EuclideanSpace ℝ (Fin d) → ℝ}
     isFiniteMeasure_comap_compact hϕ_supp volume
   have hϕ_int : Integrable (fun y : K ↦ ϕ y)
       (Measure.comap (Subtype.val : K → EuclideanSpace ℝ (Fin d)) volume) :=
-    (hϕ_cont.comp continuous_subtype_val).integrable_of_hasCompactSupport
+    (hϕ_cont.comp continuous_subtypeVal).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hF : Continuous (fun p : ℝ × EuclideanSpace ℝ (Fin d) ↦
       (1 + p.1) ^ (d - 1) * f ((1 + p.1) • x - p.1 • p.2)) := by fun_prop
@@ -475,7 +476,7 @@ lemma continuous_bogovskiiT_slice {ϕ f : EuclideanSpace ℝ (Fin d) → ℝ}
         rw [image_eq_zero_of_notMem_tsupport hz, zero_smul]
   rw [heq]
   exact continuous_iff_continuousAt.2 fun _ ↦
-    TauCeti.continuousAt_integral_smul_of_continuousOn hϕ_int continuous_subtype_val isOpen_univ
+    TauCeti.continuousAt_integral_smul_of_continuousOn hϕ_int continuous_subtypeVal isOpen_univ
       hF.continuousOn (fun _ ↦ trivial)
 
 lemma continuous_bogovskiiA_slice {f g : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -489,7 +490,7 @@ lemma continuous_bogovskiiA_slice {f g : EuclideanSpace ℝ (Fin d) → ℝ}
     isFiniteMeasure_comap_compact hg_supp volume
   have hg_int : Integrable (fun y : K ↦ g y)
       (Measure.comap (Subtype.val : K → EuclideanSpace ℝ (Fin d)) volume) :=
-    (hg_cont.comp continuous_subtype_val).integrable_of_hasCompactSupport
+    (hg_cont.comp continuous_subtypeVal).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hF : Continuous (fun p : ℝ × EuclideanSpace ℝ (Fin d) ↦
       (1 + p.1) ^ (d - 1) • (f ((1 + p.1) • x - p.1 • p.2) • (p.2 - x))) := by fun_prop
@@ -508,7 +509,7 @@ lemma continuous_bogovskiiA_slice {f g : EuclideanSpace ℝ (Fin d) → ℝ}
         rw [image_eq_zero_of_notMem_tsupport hz, zero_smul]
   rw [heq]
   exact continuous_iff_continuousAt.2 fun _ ↦
-    TauCeti.continuousAt_integral_smul_of_continuousOn hg_int continuous_subtype_val isOpen_univ
+    TauCeti.continuousAt_integral_smul_of_continuousOn hg_int continuous_subtypeVal isOpen_univ
       hF.continuousOn (fun _ ↦ trivial)
 
 lemma bogovskiiA_add_left {f₁ f₂ g : EuclideanSpace ℝ (Fin d) → ℝ}

@@ -28,26 +28,32 @@ Canonical fractional Musielak--Sobolev Banach spaces `FractionalMusielakSobolev 
 two-point Gagliardo measure `fracGagliardoMeasure d Ω` and fractional difference quotient
 `fracDiffQuot s u`:
 
-1. **Two-point Gagliardo measure and difference quotient (`\label{def:ms-fs-measure}`)**:
+1. **Two-point Gagliardo measure and difference quotient**:
    `twoPointGagliardoKernel`, `fracGagliardoMeasure` (`SigmaFinite` and `IsSeparable`),
    off-diagonal Lebesgue integral identities, `fracDiffQuot`, and diagonal trace transfer
    (`uncurryTwoPoint`, `diagTrace`).
 2. **Modulars, seminorms, and Banach space `FractionalMusielakSobolev`
-   (`\label{def:ms-fs-space}`)**: `fracGagliardoModular`, `fracGagliardoIntegral`,
+**: `fracGagliardoModular`, `fracGagliardoIntegral`,
    `eFracGagliardoSeminorm`, `fracGagliardoSeminorm`, `MemFractionalMusielakSobolev`, the Banach
    space `FractionalMusielakSobolev d s G Ω`, closed graph embedding `graphCLM`, unconditional
    completeness, and Simonenko seminorm--modular bounds.
-3. **Joint modular and joint Luxemburg norm (`\label{prop:ms-fs-joint}`)**: `eJointModular`,
+3. **Joint modular and joint Luxemburg norm**: `eJointModular`,
    `jointModular`, `jointLuxemburgNorm` (`sInf` characterization, norm equivalence
    `1 / 2 * ‖u‖ ≤ jointLuxemburgNorm u ≤ 2 * ‖u‖`, unit-threshold Fatou attainment, and
    Simonenko modular--norm bounds).
-4. **Separability, reflexivity, and weak sequential compactness (`\label{thm:ms-fs-refl}`)**:
+4. **Separability, reflexivity, and weak sequential compactness**:
    under uniform scaling `(ℓ, m)` (`1 < ℓ ≤ m`), `SecondCountableTopology`, `SeparableSpace`,
    `surjective_inclusionInDoubleDual`, and `exists_subseq_weak_tendsto`.
 
 ##(Harjulehto--Hästö, Springer LNM
 2236, 2019; Fernández Bonder--Salort, *J. Funct. Anal.* 277, 2019; Azroul--Benkirane--Shimi--Srati,
 *Appl. Anal.* 100, 2021).
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 namespace MeasureTheory
@@ -491,7 +497,7 @@ structure FractionalMusielakSobolev (d : ℕ) (s : ℝ)
   /-- Underlying equivalence class in `L^{\widehat{G}_x}(\Omega)`. -/
   toMusielakOrlicz : MusielakOrliczSpace ℝ (diagTrace G) (volume.restrict Ω)
   /-- Membership of the fractional difference quotient in `L^{G_{x,y}}(fracGagliardoMeasure d Ω)`.
-  -/
+-/
   memGenMusielakOrlicz_fracDiffQuot :
     MemGenMusielakOrlicz (uncurryTwoPoint G) (fracDiffQuot s toMusielakOrlicz)
       (fracGagliardoMeasure d Ω)
@@ -1399,7 +1405,8 @@ private def graphRangeCLE (d : ℕ) (s : ℝ)
       change ‖e.symm y‖ ≤ 2 * ‖(y : MusielakOrliczSpace ℝ (diagTrace G) (volume.restrict Ω) ×
         MusielakOrliczSpace ℝ (uncurryTwoPoint G) (fracGagliardoMeasure d Ω))‖
       rw [hy]; exact norm_le_two_mul_norm_graphCLM_apply (e.symm y)
-  exact ContinuousLinearEquiv.equivOfInverse fwd inv e.left_inv e.right_inv
+  exact ContinuousLinearEquiv.ofContinuousLinearMap fwd inv
+    (ContinuousLinearMap.ext e.right_inv) (ContinuousLinearMap.ext e.left_inv)
 
 section RefVars
 variable {d : ℕ} {s : ℝ} {G : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ → ℝ}

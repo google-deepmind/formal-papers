@@ -107,9 +107,9 @@ private lemma filt_ge {V : Type*} [Fintype V] [DecidableEq V] {ℓ : ℕ} (F : F
         ⟨i, mem_univ _, mem_biUnion.mpr ⟨v, h2, mem_filter.mpr ⟨mem_univ _, hi⟩⟩⟩
     · rw [← Fintype.card_subtype]
       simpa [Fintype.card_subtype_compl] using Fintype.card_le_of_injective
-        (fun (w : {w : Fin ℓ → V // w i = v}) (t : {t : Fin ℓ // t ≠ i}) ↦ w.1 t.1)
+        (fun (w : {w : Fin ℓ → V // w i = v}) (t : {t : Fin ℓ // t ≠ i}) ↦ w.val t.val)
         fun a b e ↦ Subtype.ext <| funext fun t ↦
-          if ht : t = i then by rw [ht, a.2, b.2] else congrFun e ⟨t, ht⟩
+          if ht : t = i then by rw [ht, a.property, b.property] else congrFun e ⟨t, ht⟩
   have := card_filter_add_card_filter_not (s := F) (fun w ↦ Disjoint (univ.image w) S)
   have : (#F : ℝ) ≤ #(F.filter fun w ↦ Disjoint (univ.image w) S) +
       ℓ * #S * (Fintype.card V : ℝ) ^ (ℓ - 1) := by exact_mod_cast (by omega : #F ≤ _)
@@ -119,10 +119,11 @@ private lemma filt_ge {V : Type*} [Fintype V] [DecidableEq V] {ℓ : ℕ} (F : F
 theorem exists_injective_matching_of_deg {V ι : Type*}
     (W : Finset V) (S : Finset ι) (P : V → ι → Prop) [∀ w i, Decidable (P w i)]
     (hdeg : ∀ w ∈ W, #W ≤ #(S.filter fun i ↦ P w i)) :
-    ∃ φ : W → ι, Function.Injective φ ∧ ∀ w : W, φ w ∈ S ∧ P w.1 (φ w) := by
+    ∃ φ : W → ι, Function.Injective φ ∧ ∀ w : W, φ w ∈ S ∧ P w.val (φ w) := by
   classical
   induction W using Finset.induction_on with
-  | empty => refine ⟨fun w ↦ ?_, fun w ↦ ?_, fun w ↦ ?_⟩ <;> exact absurd w.2 (notMem_empty _)
+  | empty =>
+    refine ⟨fun w ↦ ?_, fun w ↦ ?_, fun w ↦ ?_⟩ <;> exact absurd w.property (notMem_empty _)
   | @insert a W' ha ih =>
     have h1 := card_insert_of_notMem ha
     obtain ⟨φ', h2, h3⟩ := ih fun w hw ↦ by have := hdeg w (mem_insert_of_mem hw); omega
@@ -131,16 +132,18 @@ theorem exists_injective_matching_of_deg {V ι : Type*}
         have := hdeg a (mem_insert_self a W')
         have : #(univ.image φ') ≤ #W' := by simpa using card_image_le (f := φ') (s := univ)
         omega)
-    refine ⟨fun w ↦ if h : w.1 = a then i₀ else φ' ⟨w.1, (mem_insert.mp w.2).resolve_left h⟩,
+    refine ⟨fun w ↦ if h : w.val = a then i₀
+        else φ' ⟨w.val, (mem_insert.mp w.property).resolve_left h⟩,
       fun x y e ↦ ?_, fun w ↦ ?_⟩
-    · by_cases h6 : x.1 = a <;> by_cases h7 : y.1 = a <;> simp only [h6, h7, ↓reduceDIte] at e
+    · by_cases h6 : x.val = a <;> by_cases h7 : y.val = a <;>
+        simp only [h6, h7, ↓reduceDIte] at e
       · exact Subtype.ext (h6.trans h7.symm)
-      · exact absurd (mem_image.mpr ⟨⟨y.1, _⟩, mem_univ _, e.symm⟩) h5
-      · exact absurd (mem_image.mpr ⟨⟨x.1, _⟩, mem_univ _, e⟩) h5
-      · exact Subtype.ext (congrArg (fun z : W' ↦ z.1) (h2 e))
-    · by_cases h6 : w.1 = a <;> simp only [h6, ↓reduceDIte]
+      · exact absurd (mem_image.mpr ⟨⟨y.val, _⟩, mem_univ _, e.symm⟩) h5
+      · exact absurd (mem_image.mpr ⟨⟨x.val, _⟩, mem_univ _, e⟩) h5
+      · exact Subtype.ext (congrArg (fun z : W' ↦ z.val) (h2 e))
+    · by_cases h6 : w.val = a <;> simp only [h6, ↓reduceDIte]
       · exact mem_filter.mp h4
-      · exact h3 ⟨w.1, (mem_insert.mp w.2).resolve_left h6⟩
+      · exact h3 ⟨w.val, (mem_insert.mp w.property).resolve_left h6⟩
 
 /-- Prefix of length `m` of a list `L` as a `Fin m`-indexed tuple. -/
 def listPre {V : Type*} (m : ℕ) (L : List V) (hL : m ≤ L.length) : Fin m → V :=
@@ -209,30 +212,31 @@ theorem tightWalk_of_complete_kpartite {k M : ℕ} {V : Type*} [DecidableEq V]
       L.toFinset = univ.image (fun p : Fin k × Fin M ↦ f p.1 p.2) ∧
       H.IsTightWalk L := by
   let g (p : Fin (k * M)) :=
-    f ⟨p.1 % k, Nat.mod_lt _ (by omega)⟩ ⟨p.1 / k, Nat.div_lt_of_lt_mul p.2⟩
+    f ⟨p.val % k, Nat.mod_lt _ (by omega)⟩ ⟨p.val / k, Nat.div_lt_of_lt_mul p.isLt⟩
   refine ⟨List.ofFn g, List.length_ofFn, List.nodup_ofFn.mpr fun a b h ↦ ?_, ?_, ?_⟩
   · rcases Prod.mk.inj (hinj (a₁ := (_, _)) (a₂ := (_, _)) h) with ⟨h1, h2⟩
     simp only [Fin.mk.injEq] at h1 h2
-    exact Fin.ext (by rw [← Nat.div_add_mod a.1 k, ← Nat.div_add_mod b.1 k, h1, h2])
+    exact Fin.ext (by rw [← Nat.div_add_mod a.val k, ← Nat.div_add_mod b.val k, h1, h2])
   · ext x; simp only [List.mem_toFinset, List.mem_ofFn, mem_image, mem_univ, true_and]
-    exact ⟨fun ⟨p, hp⟩ ↦ ⟨(_, _), hp⟩, fun ⟨⟨r, c⟩, hx⟩ ↦ ⟨⟨k * c.1 + r.1, by nlinarith [c.2, r.2]⟩,
-      by simpa [g, Nat.mul_add_div (by omega : 0 < k), Nat.mod_eq_of_lt r.2,
-        Nat.div_eq_of_lt r.2] using hx⟩⟩
+    exact ⟨fun ⟨p, hp⟩ ↦ ⟨(_, _), hp⟩, fun ⟨⟨r, c⟩, hx⟩ ↦
+      ⟨⟨k * c.val + r.val, by nlinarith [c.isLt, r.isLt]⟩,
+      by simpa [g, Nat.mul_add_div (by omega : 0 < k), Nat.mod_eq_of_lt r.isLt,
+        Nat.div_eq_of_lt r.isLt] using hx⟩⟩
   · rw [isTightWalk_iff]; intro i hi; rw [List.length_ofFn] at hi
-    let u (r : Fin k) : Fin k := ⟨(r.1 + k - i % k) % k, Nat.mod_lt _ (by omega)⟩
-    have h1 (r : Fin k) : (i + (u r).1) % k = r.1 := by
+    let u (r : Fin k) : Fin k := ⟨(r.val + k - i % k) % k, Nat.mod_lt _ (by omega)⟩
+    have h1 (r : Fin k) : (i + (u r).val) % k = r.val := by
       have := Nat.div_add_mod i k; have := Nat.mod_lt i (by omega : 0 < k)
-      rw [Nat.add_mod_mod, show i + (r.1 + k - i % k) = k * (i / k + 1) + r.1 by
-        rw [Nat.mul_succ]; omega, Nat.mul_add_mod, Nat.mod_eq_of_lt r.2]
-    let σ (r : Fin k) : Fin M := ⟨(i + (u r).1) / k, Nat.div_lt_of_lt_mul (by omega)⟩
+      rw [Nat.add_mod_mod, show i + (r.val + k - i % k) = k * (i / k + 1) + r.val by
+        rw [Nat.mul_succ]; omega, Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
+    let σ (r : Fin k) : Fin M := ⟨(i + (u r).val) / k, Nat.div_lt_of_lt_mul (by omega)⟩
     convert hedges σ using 1; ext x; simp only [mem_image, mem_univ, true_and]
     refine ⟨fun ⟨j, hj⟩ ↦ ?_, fun ⟨r, hr⟩ ↦ ⟨u r, by simpa [g, σ, h1 r] using hr⟩⟩
-    let r : Fin k := ⟨(i + j.1) % k, Nat.mod_lt _ (by omega)⟩
-    have h2 : (i + (u r).1) % k = (i + j.1) % k := h1 r
-    have := Nat.div_add_mod (i + (u r).1) k; have := Nat.div_add_mod (i + j.1) k
-    have h3 : (u r).1 = j.1 := by
-      rcases lt_trichotomy ((i + (u r).1) / k) ((i + j.1) / k) with h | h | h <;>
-        nlinarith [(u r).2, j.2]
+    let r : Fin k := ⟨(i + j.val) % k, Nat.mod_lt _ (by omega)⟩
+    have h2 : (i + (u r).val) % k = (i + j.val) % k := h1 r
+    have := Nat.div_add_mod (i + (u r).val) k; have := Nat.div_add_mod (i + j.val) k
+    have h3 : (u r).val = j.val := by
+      rcases lt_trichotomy ((i + (u r).val) / k) ((i + j.val) / k) with h | h | h <;>
+        nlinarith [(u r).isLt, j.isLt]
     exact ⟨r, by simpa [g, σ, r, h3] using hj⟩
 
 private lemma dseq {ℓ q : ℕ} {V : Type*} [Fintype V] [DecidableEq V]
@@ -283,7 +287,7 @@ theorem splice_absorbers_path {k ℓ r : ℕ} {V : Type*} [DecidableEq V]
     (hW_disjA : ∀ j : Fin r, Disjoint W (univ.image (A j)))
     (hW_disjC : ∀ t : Fin (r - 1), Disjoint W (univ.image (C t)))
     (φ : W → Fin r) (hφ_inj : Function.Injective φ)
-    (hφ_abs : ∀ w : W, H.IsAbsorber w.1 (A (φ w))) :
+    (hφ_abs : ∀ w : W, H.IsAbsorber w.val (A (φ w))) :
     ∃ P : List V,
       P.Nodup ∧
       H.IsTightWalk P ∧
@@ -295,14 +299,14 @@ theorem splice_absorbers_path {k ℓ r : ℕ} {V : Type*} [DecidableEq V]
   classical
   rcases r with _ | r'; · omega
   let m := k - 1
-  let ins (j : Fin (r' + 1)) : List V := if h : ∃ w : W, φ w = j then [h.choose.1] else []
+  let ins (j : Fin (r' + 1)) : List V := if h : ∃ w : W, φ w = j then [h.choose.val] else []
   let seg (j : Fin (r' + 1)) := (List.ofFn (A j)).take m ++ ins j ++ (List.ofFn (A j)).drop m
   have h1 (j) : 2 * m ≤ (seg j).length := by simp [seg, m]; omega
   have h2 (j) : (seg j).Nodup := by
     dsimp [seg, ins]; split_ifs with h
     · rw [List.append_assoc, List.singleton_append, List.nodup_middle, List.take_append_drop,
         List.nodup_cons]
-      exact ⟨fun hm ↦ disjoint_left.mp (hW_disjA j) h.choose.2
+      exact ⟨fun hm ↦ disjoint_left.mp (hW_disjA j) h.choose.property
         (by rwa [← toFin, List.mem_toFinset]), List.nodup_ofFn.mpr (hA_inj j)⟩
     · rw [List.append_nil, List.take_append_drop]; exact List.nodup_ofFn.mpr (hA_inj j)
   have h3 (j) : H.IsTightWalk (seg j) := by
@@ -317,8 +321,8 @@ theorem splice_absorbers_path {k ℓ r : ℕ} {V : Type*} [DecidableEq V]
     rw [ofFn_absSuf]; dsimp [seg]
     rw [List.drop_append, List.drop_eq_nil_of_le (by simp [m]; omega), List.nil_append,
       List.drop_drop]; congr 1; simp [m]; omega
-  have h6 (j x) : x ∈ (seg j).toFinset ↔ x ∈ univ.image (A j) ∨ ∃ w : W, φ w = j ∧ w.1 = x := by
-    have hi : x ∈ ins j ↔ ∃ w : W, φ w = j ∧ w.1 = x := by
+  have h6 (j x) : x ∈ (seg j).toFinset ↔ x ∈ univ.image (A j) ∨ ∃ w : W, φ w = j ∧ w.val = x := by
+    have hi : x ∈ ins j ↔ ∃ w : W, φ w = j ∧ w.val = x := by
       dsimp [ins]; split_ifs with h
       · exact ⟨fun e ↦ ⟨h.choose, h.choose_spec, (List.mem_singleton.mp e).symm⟩,
           fun ⟨w, hw, e⟩ ↦ List.mem_singleton.mpr
@@ -330,12 +334,12 @@ theorem splice_absorbers_path {k ℓ r : ℕ} {V : Type*} [DecidableEq V]
     disjoint_left.mpr fun x ha hb ↦ by
       rcases (h6 a x).mp ha with ha | ⟨u, hu, rfl⟩ <;> rcases (h6 b _).mp hb with hb | ⟨v, hv, h⟩
       · exact disjoint_left.mp (hA_disj a b e) ha hb
-      · exact disjoint_left.mp (hW_disjA a) v.2 (h ▸ ha)
-      · exact disjoint_left.mp (hW_disjA b) u.2 hb
+      · exact disjoint_left.mp (hW_disjA a) v.property (h ▸ ha)
+      · exact disjoint_left.mp (hW_disjA b) u.property hb
       · exact e (hu.symm.trans ((congrArg φ (Subtype.ext h.symm)).trans hv))
   have h8 (j t) : Disjoint (seg j).toFinset (univ.image (C t)) :=
     disjoint_left.mpr fun x ha hb ↦ ((h6 j x).mp ha).elim (fun h ↦ disjoint_left.mp (hC_disjA t j)
-      hb h) (fun ⟨w, _, e⟩ ↦ disjoint_left.mp (hW_disjC t) (e ▸ w.2) hb)
+      hb h) (fun ⟨w, _, e⟩ ↦ disjoint_left.mp (hW_disjC t) (e ▸ w.property) hb)
   obtain ⟨P, hp, ⟨Q, hq⟩, hw, hpd, hpf⟩ := chain (n := r') (H := H) [] (seg 0) (h2 0) (h3 0)
     (by have := h1 0; simp; omega) C (fun t : Fin r' ↦ seg t.succ) (fun j ↦ absSuf m (A j))
     (fun t : Fin r' ↦ absPre m (A t.succ)) (h5 0) (fun _ ↦ h2 _) (fun _ ↦ h3 _)
@@ -345,9 +349,9 @@ theorem splice_absorbers_path {k ℓ r : ℕ} {V : Type*} [DecidableEq V]
   refine ⟨P, hp, hw, by rw [hq]; simp; have := h1 0; omega,
     by rw [hq, List.take_append_of_le_length (by have := h1 0; omega), h4 0]; rfl, hpd, ?_⟩
   ext x; rw [hpf]
-  have hW : ((∃ w : W, φ w = 0 ∧ w.1 = x) ∨ ∃ t : Fin r', ∃ w : W, φ w = t.succ ∧ w.1 = x) ↔
-      x ∈ W := ⟨by rintro (⟨w, _, rfl⟩ | ⟨_, w, _, rfl⟩) <;> exact w.2, fun h ↦ by
-    have : ∃ j : Fin (r' + 1), ∃ w : W, φ w = j ∧ w.1 = x := ⟨φ ⟨x, h⟩, ⟨x, h⟩, rfl, rfl⟩
+  have hW : ((∃ w : W, φ w = 0 ∧ w.val = x) ∨ ∃ t : Fin r', ∃ w : W, φ w = t.succ ∧ w.val = x) ↔
+      x ∈ W := ⟨by rintro (⟨w, _, rfl⟩ | ⟨_, w, _, rfl⟩) <;> exact w.property, fun h ↦ by
+    have : ∃ j : Fin (r' + 1), ∃ w : W, φ w = j ∧ w.val = x := ⟨φ ⟨x, h⟩, ⟨x, h⟩, rfl, rfl⟩
     rwa [Fin.exists_fin_succ] at this⟩
   simp only [mem_union, mem_biUnion, mem_univ, true_and, Fin.exists_fin_succ, h6, exists_or, ← hW]
   constructor <;> rintro (((h | h) | h) | h | h)
@@ -488,9 +492,9 @@ theorem exists_absorbing_path_and_reservoir.{u} {k : ℕ} (hk : 3 ≤ k)
     obtain ⟨v⟩ := Fintype.card_pos_iff.mp (by omega : 0 < n)
     exact_mod_cast lt_of_lt_of_le (by positivity : (0 : ℝ) < α * n)
       ((hma.trans (hIh v)).trans (Nat.cast_le.mpr (card_filter_le _ _)))
-  let eA := Ia.equivFin.symm; let A : Fin r → Fin La → V := fun j ↦ Ta (eA j).1
+  let eA := Ia.equivFin.symm; let A : Fin r → Fin La → V := fun j ↦ Ta (eA j).val
   have hab (j) : ∃ v, H.IsAbsorber v (A j) :=
-    let ⟨v, hv⟩ := hIg (eA j).1 (eA j).2; ⟨v, mem_absorbers_iff.mp hv⟩
+    let ⟨v, hv⟩ := hIg (eA j).val (eA j).property; ⟨v, mem_absorbers_iff.mp hv⟩
   have hai (j) : Function.Injective (A j) := let ⟨_, h⟩ := hab j; (isAbsorber_iff.mp h).1
   let B := (univ : Finset (Fin r)).biUnion fun j ↦ univ.image (A j)
   have hB : ((#B + (r - 1) * ℓ : ℕ) : ℝ) ≤ ρa * (La + ℓ) * n := by
@@ -511,8 +515,8 @@ theorem exists_absorbing_path_and_reservoir.{u} {k : ℕ} (hk : 3 ≤ k)
       (pow_nonneg hn.le (ℓ - 1))
     rw [mul_assoc (c / 4), ← pow_succ', show ℓ - 1 + 1 = ℓ by omega] at h6; exact h6
   obtain ⟨C, hCc, hCb, hCd⟩ := dseq
-    (fun t : Fin (r - 1) ↦ H.connectors ℓ (absSuf (k - 1) (A ⟨t.1, by omega⟩))
-      (absPre (k - 1) (A ⟨t.1 + 1, by omega⟩))) B fun t ↦
+    (fun t : Fin (r - 1) ↦ H.connectors ℓ (absSuf (k - 1) (A ⟨t.val, by omega⟩))
+      (absPre (k - 1) (A ⟨t.val + 1, by omega⟩))) B fun t ↦
       (hℓb _ hB).trans_lt ((mul_lt_mul_of_pos_right (by linarith) (pow_pos hn ℓ)).trans_le
         (hC H (by omega) hd _ _ (injective_absSuf (hai _)) (injective_absPre (hai _))))
   let Va := B ∪ (univ : Finset (Fin (r - 1))).biUnion fun t ↦ univ.image (C t)
@@ -522,11 +526,11 @@ theorem exists_absorbing_path_and_reservoir.{u} {k : ℕ} (hk : 3 ≤ k)
     Function.Injective p.1 ∧ Function.Injective p.2}
   have ⟨hr1, hrl, hrβ, hru⟩ := sb h1 h4 (by positivity) hn (hce _ (by omega)) (hE2 n (by omega))
   obtain ⟨Tr, Ir, h5, h6, h7⟩ := exists_disjoint_tuple_sample (V := V) (ι := ιr) (by omega) hr1
-    (by omega) (fun p ↦ (H.connectors ℓ p.1.1 p.1.2).filter fun w ↦ Disjoint (univ.image w) Va)
+    (by omega) (fun p ↦ (H.connectors ℓ p.val.1 p.val.2).filter fun w ↦ Disjoint (univ.image w) Va)
     (min_le_left _ _)
     (fun p ↦ by
-      have := hC H (by omega) hd p.1.1 p.1.2 p.2.1 p.2.2
-      have := filt_ge (H.connectors ℓ p.1.1 p.1.2) Va
+      have := hC H (by omega) hd p.val.1 p.val.2 p.property.1 p.property.2
+      have := filt_ge (H.connectors ℓ p.val.1 p.val.2) Va
       have := hℓb (#Va : ℝ) ((Nat.cast_le.mpr hVa).trans hB)
       nlinarith [pow_nonneg hn.le ℓ])
     hrl (hru (Fintype.card ιr) (by
@@ -537,7 +541,7 @@ theorem exists_absorbing_path_and_reservoir.{u} {k : ℕ} (hk : 3 ≤ k)
       ((le_div_iff₀ h1).mp hrl)
   refine ⟨r, A, C, ⌊ρr * (n : ℝ) / ℓ⌋₊, Tr, Ir, hr, hai,
     fun j ↦ let ⟨_, h⟩ := hab j; (isAbsorber_iff.mp h).2.2.1,
-    fun a b h ↦ hId _ (eA a).2 _ (eA b).2 fun e ↦ h (eA.injective (Subtype.ext e)),
+    fun a b h ↦ hId _ (eA a).property _ (eA b).property fun e ↦ h (eA.injective (Subtype.ext e)),
     fun t ↦ mem_connectors_iff.mp (hCc t),
     fun t j ↦ (hCb t).mono_right (subset_biUnion_of_mem (fun i ↦ univ.image (A i)) (mem_univ j)),
     hCd, (Nat.cast_le.mpr hVa).trans (hB.trans (mul_le_mul_of_nonneg_right (by
@@ -551,7 +555,8 @@ theorem exists_absorbing_path_and_reservoir.{u} {k : ℕ} (hk : 3 ≤ k)
       fun i h ↦ mem_filter.mpr ⟨(mem_filter.mp h).1, (mem_filter.mp (mem_filter.mp h).2).1⟩))⟩
   have h8 : #((univ : Finset (Fin r)).filter fun j ↦ A j ∈ H.absorbers v) =
       #(Ia.filter fun i ↦ Ta i ∈ H.absorbers v) :=
-    card_bij (fun j _ ↦ (eA j).1) (fun j h ↦ mem_filter.mpr ⟨(eA j).2, (mem_filter.mp h).2⟩)
+    card_bij (fun j _ ↦ (eA j).val)
+      (fun j h ↦ mem_filter.mpr ⟨(eA j).property, (mem_filter.mp h).2⟩)
       (fun _ _ _ _ h ↦ eA.injective (Subtype.ext h)) fun i h ↦
         ⟨eA.symm ⟨i, (mem_filter.mp h).1⟩, mem_filter.mpr ⟨mem_univ _, by
           simpa only [A, Equiv.apply_symm_apply] using (mem_filter.mp h).2⟩, by simp⟩

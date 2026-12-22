@@ -37,6 +37,11 @@ and exponent-sharpness bounds.
   bound on `Finset.Icc 1 n` under standard Lean axioms.
 * `Real.exists_finset_maxAddSidonCard_lt_rpow_half_add`: sharpness of the `1 / 2` exponent in
   `Real.komlos_sulyok_szemeredi_addSidon` under standard Lean axioms.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

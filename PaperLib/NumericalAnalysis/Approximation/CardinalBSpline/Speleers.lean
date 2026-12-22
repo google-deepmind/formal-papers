@@ -39,6 +39,11 @@ identities (`BSpline.cellAverage`, `BSpline.cellAveragePoly`).
   `BSpline.speleersFunctional_succ_cellAverage_eq_of_deg_le`,
   `BSpline.speleersFunctional_succ_cellAverage_eq_of_even`,
   `BSpline.exists_speleersFunctional_succ_cellAverage_ne_of_odd`
+
+## References
+
+* Dionisio F. Yáñez, *Numerical integration rules based on B-spline bases*, arXiv:2405.11469
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -324,7 +329,7 @@ theorem speleersLinear_eval_eq_centeredDeBoorFix (p : ℕ) {P : ℝ[X]} (hP : P.
       · rw [hQ0, degree_zero]; exact WithBot.bot_lt_coe p
       · have hlt : Q.natDegree < p := lt_of_le_of_ne hQdeg_le fun heq ↦
           (by rw [← heq]; exact leadingCoeff_ne_zero.mpr hQ0 : Q.coeff p ≠ 0) (by
-            dsimp [Q]; rw [coeff_C_mul, show N.coeff p = 1 from by
+            dsimp only [Q]; rw [coeff_sub, coeff_C_mul, show N.coeff p = 1 from by
               rw [← hNdeg]; exact Lagrange.nodal_monic.coeff_natDegree, mul_one, sub_self])
         rw [degree_eq_natDegree hQ0]; exact WithBot.coe_lt_coe.mpr hlt
     rw [← Lagrange.eq_interpolate_of_eval_eq _ hinj hQdeg_lt fun j hj ↦ by

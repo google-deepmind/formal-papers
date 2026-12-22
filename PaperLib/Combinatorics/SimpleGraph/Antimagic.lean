@@ -40,6 +40,11 @@ Reusable Layer-3 theory of globally antimagic edge labelings on canonical Mathli
 - **Concrete `[Nontrivial]` witnesses (`rem:sg_antimagic_witnesses`)**:
   `SimpleGraph.isAntimagic_cycleGraph_four`,
   `SimpleGraph.not_isAntimagic_sum_completeGraph_fin_two_unit`.
+
+## References
+
+* Grégoire Beaudoire, Cédric Bentz, Christophe Picouleau, *Antimagicness of join graphs*,
+  arXiv:2609.35245 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -218,21 +223,21 @@ theorem IsBijectiveEdgeLabeling.swap [Finite G.edgeSet] {f : G.EdgeLabeling ℕ}
   exact hf.comp (Equiv.swap e₁ e₂).bijective.bijOn_univ
 
 private lemma inducedWeight_swap_of_mem_iff [AddCommMonoid M] [Finite G.edgeSet]
-    (f : G.EdgeLabeling M) {e₁ e₂ : G.edgeSet} {z : V} (hiff : z ∈ e₁.1 ↔ z ∈ e₂.1) :
+    (f : G.EdgeLabeling M) {e₁ e₂ : G.edgeSet} {z : V} (hiff : z ∈ e₁.val ↔ z ∈ e₂.val) :
     G.inducedWeight (f.swap e₁ e₂) z = G.inducedWeight f z := by
   classical
   have hmem : ∀ e : G.edgeSet, Equiv.swap e₁ e₂ e ∈
-      (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet z}).toFinset ↔
-      e ∈ (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet z}).toFinset := fun e ↦ by
+      (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet z}).toFinset ↔
+      e ∈ (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet z}).toFinset := fun e ↦ by
     simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
     by_cases h1 : e = e₁
     · rw [h1, Equiv.swap_apply_left]
-      change (e₂.1 ∈ G.edgeSet ∧ z ∈ e₂.1) ↔ (e₁.1 ∈ G.edgeSet ∧ z ∈ e₁.1)
-      exact ⟨fun ⟨_, hz⟩ ↦ ⟨e₁.2, hiff.mpr hz⟩, fun ⟨_, hz⟩ ↦ ⟨e₂.2, hiff.mp hz⟩⟩
+      change (e₂.val ∈ G.edgeSet ∧ z ∈ e₂.val) ↔ (e₁.val ∈ G.edgeSet ∧ z ∈ e₁.val)
+      exact ⟨fun ⟨_, hz⟩ ↦ ⟨e₁.property, hiff.mpr hz⟩, fun ⟨_, hz⟩ ↦ ⟨e₂.property, hiff.mp hz⟩⟩
     · by_cases h2 : e = e₂
       · rw [h2, Equiv.swap_apply_right]
-        change (e₁.1 ∈ G.edgeSet ∧ z ∈ e₁.1) ↔ (e₂.1 ∈ G.edgeSet ∧ z ∈ e₂.1)
-        exact ⟨fun ⟨_, hz⟩ ↦ ⟨e₂.2, hiff.mp hz⟩, fun ⟨_, hz⟩ ↦ ⟨e₁.2, hiff.mpr hz⟩⟩
+        change (e₁.val ∈ G.edgeSet ∧ z ∈ e₁.val) ↔ (e₂.val ∈ G.edgeSet ∧ z ∈ e₂.val)
+        exact ⟨fun ⟨_, hz⟩ ↦ ⟨e₂.property, hiff.mp hz⟩, fun ⟨_, hz⟩ ↦ ⟨e₁.property, hiff.mpr hz⟩⟩
       · rw [Equiv.swap_apply_of_ne_of_ne h1 h2]
   rw [inducedWeight_def, inducedWeight_def]
   refine Finset.sum_bij (fun e _ ↦ Equiv.swap e₁ e₂ e)
@@ -261,7 +266,7 @@ theorem inducedWeight_swap_incident_left_add [AddCommMonoid M] [Finite G.edgeSet
   classical
   let e₁ : G.edgeSet := ⟨s(u, w₁), G.mem_edgeSet.mpr hw₁⟩
   let e₂ : G.edgeSet := ⟨s(u, w₂), G.mem_edgeSet.mpr hw₂⟩
-  let I : Finset G.edgeSet := (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet w₁}).toFinset
+  let I : Finset G.edgeSet := (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet w₁}).toFinset
   have he₁ : e₁ ∈ I := by
     simp only [I, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
     exact G.mk'_mem_incidenceSet_right_iff.mpr hw₁
@@ -299,7 +304,7 @@ section UniversalAndBot
 
 /-- The edge set of an edgeless graph is finite. -/
 instance instFiniteEdgeSetBot {W : Type*} : Finite (⊥ : SimpleGraph W).edgeSet := by
-  have : IsEmpty (⊥ : SimpleGraph W).edgeSet := ⟨fun e ↦ by simpa [edgeSet_bot] using e.2⟩
+  have : IsEmpty (⊥ : SimpleGraph W).edgeSet := ⟨fun e ↦ by simpa [edgeSet_bot] using e.property⟩
   exact inferInstance
 
 /-- The edge set of a disjoint sum of two finite-edge simple graphs is finite. -/
@@ -311,10 +316,10 @@ private noncomputable def universalEdgeEquiv {V : Type*} {G : SimpleGraph V} (u 
     (hu : ∀ v : V, v ≠ u → G.Adj u v) {k : ℕ} (eU : Fin k ≃ ({u}ᶜ : Set V)) :
     (G.induce ({u}ᶜ : Set V)).edgeSet ⊕ Fin k ≃ G.edgeSet :=
   let emb : (G.induce ({u}ᶜ : Set V)).edgeSet → G.edgeSet := fun e ↦
-    ⟨Sym2.map Subtype.val e.1, by
+    ⟨Sym2.map Subtype.val e.val, by
       rcases e with ⟨e, he⟩; induction e using Sym2.ind with | _ a b => exact he⟩
   let starEdge : Fin k → G.edgeSet := fun i ↦
-    ⟨s(u, (eU i).1), G.mem_edgeSet.mpr (hu (eU i).1 (eU i).2)⟩
+    ⟨s(u, (eU i).val), G.mem_edgeSet.mpr (hu (eU i).val (eU i).property)⟩
   Equiv.ofBijective (Sum.elim emb starEdge)
     ⟨fun a b hab ↦ by
       rcases a with ⟨e₁, _⟩ | i₁ <;> rcases b with ⟨e₂, _⟩ | i₂
@@ -322,30 +327,32 @@ private noncomputable def universalEdgeEquiv {V : Type*} {G : SimpleGraph V} (u 
           (Sym2.map.injective Subtype.val_injective (congrArg Subtype.val hab)))
       · exfalso; induction e₁ using Sym2.ind with
         | _ a b =>
-          rcases Sym2.eq_iff.mp (congrArg Subtype.val hab : s(a.1, b.1) = s(u, (eU i₂).1)) with
+          rcases Sym2.eq_iff.mp (congrArg Subtype.val hab : s(a.val, b.val) =
+              s(u, (eU i₂).val)) with
             ⟨h1, _⟩ | ⟨_, h2⟩
-          · exact a.2 h1
-          · exact b.2 h2
+          · exact a.property h1
+          · exact b.property h2
       · exfalso; induction e₂ using Sym2.ind with
         | _ a b =>
-          rcases Sym2.eq_iff.mp (congrArg Subtype.val hab : s(u, (eU i₁).1) = s(a.1, b.1)) with
+          rcases Sym2.eq_iff.mp (congrArg Subtype.val hab : s(u, (eU i₁).val) =
+              s(a.val, b.val)) with
             ⟨h1, _⟩ | ⟨h1, _⟩
-          · exact a.2 h1.symm
-          · exact b.2 h1.symm
+          · exact a.property h1.symm
+          · exact b.property h1.symm
       · refine congrArg Sum.inr (eU.injective (Subtype.ext ?_))
-        have hs : s(u, (eU i₁).1) = s(u, (eU i₂).1) := congrArg Subtype.val hab
-        exact ((Sym2.eq_iff.mp hs).resolve_right fun h' ↦ (eU i₂).2 h'.1.symm).2,
+        have hs : s(u, (eU i₁).val) = s(u, (eU i₂).val) := congrArg Subtype.val hab
+        exact ((Sym2.eq_iff.mp hs).resolve_right fun h' ↦ (eU i₂).property h'.1.symm).2,
      fun ⟨e, he⟩ ↦ by
       induction e using Sym2.ind with
       | _ a b =>
         have hab : G.Adj a b := G.mem_edgeSet.mp he
         rcases eq_or_ne a u with rfl | ha
         · refine ⟨.inr (eU.symm ⟨b, hab.ne.symm⟩), Subtype.ext ?_⟩
-          change s(a, (eU (eU.symm ⟨b, hab.ne.symm⟩)).1) = s(a, b)
+          change s(a, (eU (eU.symm ⟨b, hab.ne.symm⟩)).val) = s(a, b)
           rw [eU.apply_symm_apply]
         · rcases eq_or_ne b u with rfl | hb
           · refine ⟨.inr (eU.symm ⟨a, ha⟩), Subtype.ext ?_⟩
-            change s(b, (eU (eU.symm ⟨a, ha⟩)).1) = s(a, b)
+            change s(b, (eU (eU.symm ⟨a, ha⟩)).val) = s(a, b)
             rw [eU.apply_symm_apply, Sym2.eq_swap]
           · exact ⟨.inl ⟨s(⟨a, ha⟩, ⟨b, hb⟩), hab⟩, rfl⟩⟩
 
@@ -409,12 +416,13 @@ theorem isAntimagic_of_exists_forall_adj {V : Type*} [Finite V] {G : SimpleGraph
   let gSum : G_U.edgeSet ⊕ Fin k → ℕ := Sum.elim f₀ fun i ↦ m₀ + i.val + 1
   let f : G.EdgeLabeling ℕ := gSum ∘ eEdge.symm
   have hf_emb : ∀ (x y : U) (hxy : G_U.Adj x y),
-      f ⟨s(x.1, y.1), G.mem_edgeSet.mpr hxy⟩ = f₀ ⟨s(x, y), G_U.mem_edgeSet.mpr hxy⟩ :=
+      f ⟨s(x.val, y.val), G.mem_edgeSet.mpr hxy⟩ = f₀ ⟨s(x, y), G_U.mem_edgeSet.mpr hxy⟩ :=
     fun x y hxy ↦ by
       change gSum (eEdge.symm (eEdge (.inl ⟨s(x, y), G_U.mem_edgeSet.mpr hxy⟩))) = _
       rw [eEdge.symm_apply_apply]; rfl
   have hf_star : ∀ i : Fin k,
-      f ⟨s(u, (eU i).1), G.mem_edgeSet.mpr (hu (eU i).1 (eU i).2)⟩ = m₀ + i.val + 1 := fun i ↦ by
+      f ⟨s(u, (eU i).val), G.mem_edgeSet.mpr (hu (eU i).val (eU i).property)⟩ =
+          m₀ + i.val + 1 := fun i ↦ by
     change gSum (eEdge.symm (eEdge (.inr i))) = m₀ + i.val + 1
     rw [eEdge.symm_apply_apply]; rfl
   have hf_bij : G.IsBijectiveEdgeLabeling f := by
@@ -448,47 +456,50 @@ theorem isAntimagic_of_exists_forall_adj {V : Type*} [Finite V] {G : SimpleGraph
         change m₀ + (t - m₀ - 1) + 1 = t
         omega
   have hw_U : ∀ i : Fin k,
-      G.inducedWeight f (eU i).1 = G_U.inducedWeight f₀ (eU i) + (m₀ + i.val + 1) := fun i ↦ by
+      G.inducedWeight f (eU i).val = G_U.inducedWeight f₀ (eU i) + (m₀ + i.val + 1) := fun i ↦ by
     rw [inducedWeight_eq_sum_neighborFinset, inducedWeight_eq_sum_neighborFinset]
-    have hu_mem : u ∈ G.neighborFinset (eU i).1 :=
-      (mem_neighborFinset G _ _).mpr (hu (eU i).1 (eU i).2).symm
-    let au : G.neighborFinset (eU i).1 := ⟨u, hu_mem⟩
-    have hsum_er : ∑ w ∈ ((G.neighborFinset (eU i).1).attach).erase au,
-        f ⟨s((eU i).1, w.1), G.mem_edgeSet.mpr ((mem_neighborFinset G _ _).mp w.2)⟩ =
+    have hu_mem : u ∈ G.neighborFinset (eU i).val :=
+      (mem_neighborFinset G _ _).mpr (hu (eU i).val (eU i).property).symm
+    let au : G.neighborFinset (eU i).val := ⟨u, hu_mem⟩
+    have hsum_er : ∑ w ∈ ((G.neighborFinset (eU i).val).attach).erase au,
+        f ⟨s((eU i).val, w.val), G.mem_edgeSet.mpr ((mem_neighborFinset G _ _).mp w.property)⟩ =
         ∑ w ∈ (G_U.neighborFinset (eU i)).attach,
-          f₀ ⟨s(eU i, w.1), G_U.mem_edgeSet.mpr ((mem_neighborFinset G_U _ _).mp w.2)⟩ := by
+          f₀ ⟨s(eU i, w.val), G_U.mem_edgeSet.mpr
+              ((mem_neighborFinset G_U _ _).mp w.property)⟩ := by
       symm
       refine Finset.sum_bij
-        (fun w _ ↦ (⟨w.1.1, (mem_neighborFinset G _ _).mpr
-          (show G.Adj (eU i).1 w.1.1 from (mem_neighborFinset G_U (eU i) w.1).mp w.2)⟩ :
-          G.neighborFinset (eU i).1))
-        (fun w _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ w.1.2 (congrArg Subtype.val h),
+        (fun w _ ↦ (⟨w.val.val, (mem_neighborFinset G _ _).mpr
+          (show G.Adj (eU i).val w.val.val from (mem_neighborFinset G_U
+              (eU i) w.val).mp w.property)⟩ :
+          G.neighborFinset (eU i).val))
+        (fun w _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ w.val.property (congrArg Subtype.val h),
           Finset.mem_attach _ _⟩)
         (fun _ _ _ _ h ↦
-          Subtype.ext (Subtype.ext (congrArg (fun x : G.neighborFinset (eU i).1 ↦ x.1) h)))
+          Subtype.ext (Subtype.ext (congrArg (fun x : G.neighborFinset (eU i).val ↦ x.val) h)))
         (fun w hw ↦ ?_)
-        (fun w _ ↦ (hf_emb (eU i) w.1 ((mem_neighborFinset G_U _ _).mp w.2)).symm)
-      have hw_ne : w.1 ≠ u := fun h ↦ Finset.ne_of_mem_erase hw (Subtype.ext h)
-      have hadj : G_U.Adj (eU i) ⟨w.1, hw_ne⟩ := (mem_neighborFinset G _ _).mp w.2
-      exact ⟨⟨⟨w.1, hw_ne⟩, (mem_neighborFinset G_U _ _).mpr hadj⟩, Finset.mem_attach _ _,
+        (fun w _ ↦ (hf_emb (eU i) w.val ((mem_neighborFinset G_U _ _).mp w.property)).symm)
+      have hw_ne : w.val ≠ u := fun h ↦ Finset.ne_of_mem_erase hw (Subtype.ext h)
+      have hadj : G_U.Adj (eU i) ⟨w.val, hw_ne⟩ := (mem_neighborFinset G _ _).mp w.property
+      exact ⟨⟨⟨w.val, hw_ne⟩, (mem_neighborFinset G_U _ _).mpr hadj⟩, Finset.mem_attach _ _,
         Subtype.ext rfl⟩
-    rw [← Finset.add_sum_erase ((G.neighborFinset (eU i).1).attach) _ (Finset.mem_attach _ au),
+    rw [← Finset.add_sum_erase ((G.neighborFinset (eU i).val).attach) _ (Finset.mem_attach _ au),
       hsum_er, add_comm]
     congr 1
     exact (congrArg f (Subtype.ext Sym2.eq_swap)).trans (hf_star i)
   have hw_u : G.inducedWeight f u = k * m₀ + k * (k + 1) / 2 := by
     rw [inducedWeight_eq_sum_neighborFinset]
     have hsum_u : ∑ w ∈ (G.neighborFinset u).attach,
-        f ⟨s(u, w.1), G.mem_edgeSet.mpr ((mem_neighborFinset G u w.1).mp w.2)⟩ =
+        f ⟨s(u, w.val), G.mem_edgeSet.mpr ((mem_neighborFinset G u w.val).mp w.property)⟩ =
         ∑ i : Fin k, (m₀ + i.val + 1) := by
       refine (Finset.sum_bij
-        (fun i _ ↦ (⟨(eU i).1, (mem_neighborFinset G u _).mpr (hu (eU i).1 (eU i).2)⟩ :
+        (fun i _ ↦ (⟨(eU i).val, (mem_neighborFinset G u _).mpr (hu (eU i).val (eU i).property)⟩ :
           G.neighborFinset u))
         (fun _ _ ↦ Finset.mem_attach _ _)
         (fun _ _ _ _ h ↦ eU.injective
-          (Subtype.ext (congrArg (fun x : G.neighborFinset u ↦ x.1) h)))
-        (fun w _ ↦ ⟨eU.symm ⟨w.1, ((mem_neighborFinset G u _).mp w.2).ne.symm⟩, Finset.mem_univ _,
-          Subtype.ext (show (eU (eU.symm ⟨w.1, _⟩)).1 = w.1 from
+          (Subtype.ext (congrArg (fun x : G.neighborFinset u ↦ x.val) h)))
+        (fun w _ ↦ ⟨eU.symm ⟨w.val,
+            ((mem_neighborFinset G u _).mp w.property).ne.symm⟩, Finset.mem_univ _,
+          Subtype.ext (show (eU (eU.symm ⟨w.val, _⟩)).val = w.val from
             congrArg Subtype.val (eU.apply_symm_apply _))⟩)
         (fun i _ ↦ (hf_star i).symm)).symm
     have hsplit : ∑ i : Fin k, (m₀ + i.val + 1) =
@@ -496,17 +507,19 @@ theorem isAntimagic_of_exists_forall_adj {V : Type*} [Finite V] {G : SimpleGraph
       rw [← Finset.sum_add_distrib]; refine Finset.sum_congr rfl fun i _ ↦ by omega
     rw [hsum_u, hsplit, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
       sum_fin_val_add_one_eq]
-  have hw_U_lt_u : ∀ i : Fin k, G.inducedWeight f (eU i).1 < G.inducedWeight f u := fun i ↦ by
+  have hw_U_lt_u : ∀ i : Fin k, G.inducedWeight f (eU i).val < G.inducedWeight f u := fun i ↦ by
     have hdeg_le : G_U.degree (eU i) ≤ k - 1 := by
       have hlt := G_U.degree_lt_card_verts (eU i); omega
     have hle_m₀ : G_U.inducedWeight f₀ (eU i) ≤ (k - 1) * m₀ := by
       rw [inducedWeight_eq_sum_neighborFinset]
       calc ∑ w ∈ (G_U.neighborFinset (eU i)).attach,
-              f₀ ⟨s(eU i, w.1), G_U.mem_edgeSet.mpr ((mem_neighborFinset G_U (eU i) w.1).mp w.2)⟩
+              f₀ ⟨s(eU i, w.val), G_U.mem_edgeSet.mpr ((mem_neighborFinset G_U
+                  (eU i) w.val).mp w.property)⟩
           ≤ ∑ _ ∈ (G_U.neighborFinset (eU i)).attach, m₀ :=
             Finset.sum_le_sum fun w _ ↦ by
               have hle := hf₀.le_ncard_edgeSet
-                ⟨s(eU i, w.1), G_U.mem_edgeSet.mpr ((mem_neighborFinset G_U (eU i) w.1).mp w.2)⟩
+                ⟨s(eU i, w.val), G_U.mem_edgeSet.mpr ((mem_neighborFinset G_U
+                    (eU i) w.val).mp w.property)⟩
               rwa [hm₀] at hle
         _ = G_U.degree (eU i) * m₀ := by
             rw [Finset.sum_const, Finset.card_attach, smul_eq_mul]; rfl
@@ -521,7 +534,7 @@ theorem isAntimagic_of_exists_forall_adj {V : Type*} [Finite V] {G : SimpleGraph
       have hmul : 2 * k < k * (k + 1) := by nlinarith
       rw [hq] at hmul ⊢
       omega
-    calc G.inducedWeight f (eU i).1
+    calc G.inducedWeight f (eU i).val
         = (G_U.inducedWeight f₀ (eU i) + m₀) + (i.val + 1) := by
           rw [hw_U i, add_assoc, add_assoc]
       _ ≤ k * m₀ + k := Nat.add_le_add hle_km i.isLt
@@ -532,22 +545,22 @@ theorem isAntimagic_of_exists_forall_adj {V : Type*} [Finite V] {G : SimpleGraph
   · exact hau.trans hbu.symm
   · exfalso
     have hlt := hw_U_lt_u (eU.symm ⟨b, hbu⟩)
-    have heq_b : (eU (eU.symm ⟨b, hbu⟩)).1 = b := congrArg Subtype.val (eU.apply_symm_apply _)
+    have heq_b : (eU (eU.symm ⟨b, hbu⟩)).val = b := congrArg Subtype.val (eU.apply_symm_apply _)
     rw [heq_b, ← hab, hau] at hlt
     exact hlt.false
   · exfalso
     have hlt := hw_U_lt_u (eU.symm ⟨a, hau⟩)
-    have heq_a : (eU (eU.symm ⟨a, hau⟩)).1 = a := congrArg Subtype.val (eU.apply_symm_apply _)
+    have heq_a : (eU (eU.symm ⟨a, hau⟩)).val = a := congrArg Subtype.val (eU.apply_symm_apply _)
     rw [heq_a, hab, hbu] at hlt
     exact hlt.false
-  · have hstrict : StrictMono fun i : Fin k ↦ G.inducedWeight f (eU i).1 := fun i j hij ↦ by
+  · have hstrict : StrictMono fun i : Fin k ↦ G.inducedWeight f (eU i).val := fun i j hij ↦ by
       dsimp only; rw [hw_U i, hw_U j]
       have hm := hmono_U hij.le; dsimp only at hm
       have hv : i.val < j.val := hij; omega
     have hij := hstrict.injective (by
       simpa only [Equiv.apply_symm_apply] using hab :
-        G.inducedWeight f (eU (eU.symm ⟨a, hau⟩)).1 =
-          G.inducedWeight f (eU (eU.symm ⟨b, hbu⟩)).1)
+        G.inducedWeight f (eU (eU.symm ⟨a, hau⟩)).val =
+          G.inducedWeight f (eU (eU.symm ⟨b, hbu⟩)).val)
     exact congrArg Subtype.val (eU.symm.injective hij)
 
 /-- Every finite simple graph on at least `3` vertices whose maximum degree equals `|V| - 1` is
@@ -609,7 +622,7 @@ theorem isAntimagic_sum_bot_subsingleton {V W : Type*} {G : SimpleGraph V}
       simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
       rcases e with ⟨e, heG⟩
       induction e using Sym2.ind with
-      | _ a b => exact ⟨(eEquiv _).2, Sym2.mem_map.mpr ⟨v, he.2, rfl⟩⟩
+      | _ a b => exact ⟨(eEquiv _).property, Sym2.mem_map.mpr ⟨v, he.2, rfl⟩⟩
     · simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he'
       rcases e' with ⟨e', heH⟩
       induction e' using Sym2.ind with
@@ -632,7 +645,7 @@ theorem isAntimagic_sum_bot_subsingleton {V W : Type*} {G : SimpleGraph V}
     obtain ⟨u, huv⟩ := hact v
     let e₀ : G.edgeSet := ⟨s(v, u), G.mem_edgeSet.mpr huv⟩
     let Iv : Finset G.edgeSet :=
-      (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset
+      (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset
     have he₀ : e₀ ∈ Iv := by simp [Iv, e₀, G.mem_incidenceSet, huv]
     have hle : f e₀ ≤ G.inducedWeight f v := by
       rw [inducedWeight_def]
@@ -786,13 +799,13 @@ theorem isAntimagic_sigmaSum_of_isRegularOfDegree {p : ℕ} {V : Fin p → Type*
     let _ : ∀ r : Fin p, Fintype (V r) := fun r ↦ Fintype.ofFinite (V r)
     rw [inducedWeight_eq_sum_neighborFinset, inducedWeight_eq_sum_neighborFinset]
     have hsum_eq : ∑ w ∈ ((K q).neighborFinset v).attach, (a q + g₀ q
-        ⟨s(v, w.1), (K q).mem_edgeSet.mpr ((mem_neighborFinset (K q) v w.1).mp w.2)⟩) =
+        ⟨s(v, w.val), (K q).mem_edgeSet.mpr ((mem_neighborFinset (K q) v w.val).mp w.property)⟩) =
         ∑ w ∈ ((sigmaSum K).neighborFinset ⟨q, v⟩).attach, f
-          ⟨s(⟨q, v⟩, w.1), (sigmaSum K).mem_edgeSet.mpr
-            ((mem_neighborFinset (sigmaSum K) ⟨q, v⟩ w.1).mp w.2)⟩ := by
+          ⟨s(⟨q, v⟩, w.val), (sigmaSum K).mem_edgeSet.mpr
+            ((mem_neighborFinset (sigmaSum K) ⟨q, v⟩ w.val).mp w.property)⟩ := by
       refine Finset.sum_bij (fun w _ ↦
-        (⟨⟨q, w.1⟩, (mem_neighborFinset _ _ _).mpr
-          (sigmaSum_adj_mk_same.mpr ((mem_neighborFinset (K q) v w.1).mp w.2))⟩ :
+        (⟨⟨q, w.val⟩, (mem_neighborFinset _ _ _).mpr
+          (sigmaSum_adj_mk_same.mpr ((mem_neighborFinset (K q) v w.val).mp w.property))⟩ :
           (sigmaSum K).neighborFinset ⟨q, v⟩))
         (fun _ _ ↦ Finset.mem_attach _ _)
         (fun _ _ _ _ h ↦ Subtype.ext (eq_of_heq (Sigma.ext_iff.mp (congrArg Subtype.val h)).2))
@@ -804,16 +817,17 @@ theorem isAntimagic_sigmaSum_of_isRegularOfDegree {p : ℕ} {V : Fin p → Type*
           rcases hadj with ⟨rfl, hvu⟩
           exact ⟨⟨u, (mem_neighborFinset _ _ _).mpr hvu⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩)
         (fun w _ ↦ by
-          have hadj : (K q).Adj v w.1 := (mem_neighborFinset (K q) v w.1).mp w.2
-          change a q + g₀ q ⟨s(v, w.1), (K q).mem_edgeSet.mpr hadj⟩ =
+          have hadj : (K q).Adj v w.val := (mem_neighborFinset (K q) v w.val).mp w.property
+          change a q + g₀ q ⟨s(v, w.val), (K q).mem_edgeSet.mpr hadj⟩ =
             (fun x : Σ r : Fin p, (K r).edgeSet ↦ a x.1 + g₀ x.1 x.2)
-              (eSigma (eSigma.symm ⟨q, ⟨s(v, w.1), (K q).mem_edgeSet.mpr hadj⟩⟩))
+              (eSigma (eSigma.symm ⟨q, ⟨s(v, w.val), (K q).mem_edgeSet.mpr hadj⟩⟩))
           rw [eSigma.apply_symm_apply])
     have hdeg : ((K q).neighborFinset v).card = d q := (hreg q).degree_eq v
     have hrhs : (∑ w ∈ ((K q).neighborFinset v).attach, (a q + g₀ q
-        ⟨s(v, w.1), (K q).mem_edgeSet.mpr ((mem_neighborFinset (K q) v w.1).mp w.2)⟩)) =
+        ⟨s(v, w.val), (K q).mem_edgeSet.mpr ((mem_neighborFinset (K q) v w.val).mp w.property)⟩)) =
         d q * a q + ∑ w ∈ ((K q).neighborFinset v).attach,
-          g q ⟨s(v, w.1), (K q).mem_edgeSet.mpr ((mem_neighborFinset (K q) v w.1).mp w.2)⟩ := by
+          g q ⟨s(v, w.val), (K q).mem_edgeSet.mpr ((mem_neighborFinset
+              (K q) v w.val).mp w.property)⟩ := by
       rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_attach, smul_eq_mul, hdeg]
     exact hsum_eq.symm.trans hrhs
   have hlt_between : ∀ {q₁ q₂ : Fin p} (v₁ : V q₁) (v₂ : V q₂),
@@ -823,7 +837,8 @@ theorem isAntimagic_sigmaSum_of_isRegularOfDegree {p : ℕ} {V : Fin p → Type*
       rw [inducedWeight_eq_sum_neighborFinset]
       have hdeg1 : (K q₁).degree v₁ = d q₁ := (hreg q₁).degree_eq v₁
       calc ∑ w ∈ ((K q₁).neighborFinset v₁).attach,
-              g q₁ ⟨s(v₁, w.1), (K q₁).mem_edgeSet.mpr ((mem_neighborFinset (K q₁) v₁ w.1).mp w.2)⟩
+              g q₁ ⟨s(v₁, w.val), (K q₁).mem_edgeSet.mpr ((mem_neighborFinset
+                  (K q₁) v₁ w.val).mp w.property)⟩
           ≤ ∑ _ ∈ ((K q₁).neighborFinset v₁).attach, m q₁ :=
             Finset.sum_le_sum fun w _ ↦ (hg q₁).1.le_ncard_edgeSet _
         _ = (K q₁).degree v₁ * m q₁ := by
@@ -873,13 +888,13 @@ section Witnesses
 
 private def cycleFourLabel : (cycleGraph 4).EdgeLabeling ℕ := by
   classical exact fun e ↦
-    if e.1 = s(0, 1) then 1
-    else if e.1 = s(1, 2) then 2
-    else if e.1 = s(2, 3) then 4
+    if e.val = s(0, 1) then 1
+    else if e.val = s(1, 2) then 2
+    else if e.val = s(2, 3) then 4
     else 3
 
 private lemma cycleFourEdge_cases (e : (cycleGraph 4).edgeSet) :
-    e.1 = s(0, 1) ∨ e.1 = s(1, 2) ∨ e.1 = s(2, 3) ∨ e.1 = s(3, 0) := by
+    e.val = s(0, 1) ∨ e.val = s(1, 2) ∨ e.val = s(2, 3) ∨ e.val = s(3, 0) := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with
   | _ a b =>
@@ -900,8 +915,8 @@ private lemma inducedWeight_cycleFourLabel (v : Fin 4) :
   have hsum : ∀ (u w : Fin 4) (hu : (cycleGraph 4).Adj v u) (hw : (cycleGraph 4).Adj v w),
       u ≠ w → (cycleGraph 4).neighborFinset v = {u, w} →
       (∑ x ∈ ((cycleGraph 4).neighborFinset v).attach,
-        cycleFourLabel ⟨s(v, x.1), (cycleGraph 4).mem_edgeSet.mpr
-          ((mem_neighborFinset (cycleGraph 4) v x.1).mp x.2)⟩) =
+        cycleFourLabel ⟨s(v, x.val), (cycleGraph 4).mem_edgeSet.mpr
+          ((mem_neighborFinset (cycleGraph 4) v x.val).mp x.property)⟩) =
         cycleFourLabel ⟨s(v, u), (cycleGraph 4).mem_edgeSet.mpr hu⟩ +
           cycleFourLabel ⟨s(v, w), (cycleGraph 4).mem_edgeSet.mpr hw⟩ := by
     intro u w hu hw huw hpair

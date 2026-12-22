@@ -61,6 +61,8 @@ bound `ProbabilityTheory.mgf_le_one_add_integral_mul_exp_sub_one` from
   University Press, 2013. DOI: `10.1093/acprof:oso/9780199535255.001.0001`.
 * Amir Dembo and Ofer Zeitouni, *Large Deviations Techniques and Applications*, Springer, 1998.
   DOI: `10.1007/978-1-4612-5320-4`.
+* Yiping Hu, *Active Phase for Activated Random Walk on $\mathbb Z^2$*, arXiv:2203.14406 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,12 +113,12 @@ private lemma mgf_sum_of_aemeasurable_aux {Ω ι : Type*} {mΩ : MeasurableSpace
     {μ : Measure Ω} {X : ι → Ω → ℝ} (hIndep : iIndepFun X μ) {s : Finset ι}
     (hMeas : ∀ i ∈ s, AEMeasurable (X i) μ) (t : ℝ) :
     mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ t = ∏ i ∈ s, mgf (X i) μ t := by
-  let Y : s → Ω → ℝ := fun i ↦ (hMeas i.1 i.2).mk (X i.1)
-  have hY_meas : ∀ i : s, Measurable (Y i) := fun i ↦ (hMeas i.1 i.2).measurable_mk
-  have hXY : ∀ i : s, X i.1 =ᵐ[μ] Y i := fun i ↦ (hMeas i.1 i.2).ae_eq_mk
+  let Y : s → Ω → ℝ := fun i ↦ (hMeas i.val i.property).mk (X i.val)
+  have hY_meas : ∀ i : s, Measurable (Y i) := fun i ↦ (hMeas i.val i.property).measurable_mk
+  have hXY : ∀ i : s, X i.val =ᵐ[μ] Y i := fun i ↦ (hMeas i.val i.property).ae_eq_mk
   have hY_indep : iIndepFun Y μ := (hIndep.precomp Subtype.val_injective).congr hXY
   have hsum_ae : (fun ω ↦ ∑ i ∈ s, X i ω) =ᵐ[μ] ∑ i ∈ (Finset.univ : Finset s), Y i := by
-    have hae : ∀ᵐ ω ∂μ, ∀ i : s, X i.1 ω = Y i ω := ae_all_iff.mpr hXY
+    have hae : ∀ᵐ ω ∂μ, ∀ i : s, X i.val ω = Y i ω := ae_all_iff.mpr hXY
     filter_upwards [hae] with ω hω
     rw [Finset.sum_apply, ← Finset.sum_attach (s := s) (f := fun i ↦ X i ω)]
     exact Finset.sum_congr rfl fun i _ ↦ hω i
@@ -220,7 +222,7 @@ theorem measureReal_sum_ge_le_exp_neg_card_mul_binaryKLDiv (hIndep : iIndepFun X
               gcongr
               exact mgf_sum_le_pow_one_add_mul_exp_sub_one hIndep hMeas hBdd hmean hk
           _ = (Real.exp (-(k : ℝ)) * (1 + p * (Real.exp (k : ℝ) - 1))) ^ s.card := by
-              rw [mul_pow, ← Real.exp_nat_mul]
+              rw [mul_pow, ← exp_natCast_mul]
               congr 2; ring
           _ = ((1 - p) * Real.exp (-(k : ℝ)) + p) ^ s.card := by
               congr 1
@@ -241,7 +243,7 @@ theorem measureReal_sum_ge_le_exp_neg_card_mul_binaryKLDiv (hIndep : iIndepFun X
           Real.exp (-(s.card : ℝ) * _root_.InformationTheory.binaryKLDiv 1 p) := by
         rw [_root_.InformationTheory.binaryKLDiv_one_left]
         conv_lhs => rw [← Real.exp_log hp0]
-        rw [← Real.exp_nat_mul]
+        rw [← exp_natCast_mul]
         congr 1; ring
       rwa [hpow_eq] at hle_pow
     · have hq_pos : 0 < q := hp0.trans hpq_lt
@@ -272,7 +274,7 @@ theorem measureReal_sum_ge_le_exp_neg_card_mul_binaryKLDiv (hIndep : iIndepFun X
             rw [hbase_eq]
             congr 1
             conv_lhs => rw [← Real.exp_log hratio_pos]
-            rw [← Real.exp_nat_mul]
+            rw [← exp_natCast_mul]
         _ = Real.exp (-(s.card : ℝ) * _root_.InformationTheory.binaryKLDiv q p) := by
             rw [← Real.exp_add]
             congr 1

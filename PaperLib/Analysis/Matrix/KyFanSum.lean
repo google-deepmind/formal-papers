@@ -44,6 +44,11 @@ thresholds, operator-norm Lipschitz stability, and explicit `Fin 2` witnesses.
   scaling, Loewner monotonicity, subspace threshold, and operator-norm Lipschitz bounds.
 - `exists_kyFan_minimum_attained_fin_two`, `exists_strict_superadditivity_fin_two`: explicit
   `Fin 2` attainment and strict superadditivity witnesses.
+
+## References
+
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

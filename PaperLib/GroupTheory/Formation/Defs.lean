@@ -2,6 +2,7 @@ module
 
 public import PaperLib.GroupTheory.Finite.UpperPSeries
 
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import Mathlib.Order.Atoms.Finite
 import TauCeti.LinearAlgebra.Projectivization.PSL.Simple
@@ -52,6 +53,8 @@ non-class groups, reusing `Group.IsPSolvable` and `Group.IsPNilpotent` from
   `doi:10.1007/bf01162386`.
 - B. Huppert, *Endliche Gruppen I*, Grundlehren der mathematischen Wissenschaften 134,
   Springer-Verlag, Berlin, 1967, `doi:10.1007/978-3-642-64981-3`.
+* M. Shahryari, M. Rostami, *On profinite polyadic groups*, arXiv:2102.00694 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -137,7 +140,7 @@ theorem IsSimpleSubquotient.of_surjective {f : G →* Q} (hf : Function.Surjecti
     (h : IsSimpleSubquotient A Q) : IsSimpleSubquotient A G := by
   rw [isSimpleSubquotient_iff_exists_surjective] at h ⊢
   obtain ⟨hA, H, ψ, hψ⟩ := h
-  let g : H.comap f →* H := (f.domRestrict (H.comap f)).codRestrict H fun x ↦ x.2
+  let g : H.comap f →* H := (f.domRestrict (H.comap f)).codRestrict H fun x ↦ x.property
   have hg : Function.Surjective g := fun ⟨y, hy⟩ ↦ by
     obtain ⟨x, rfl⟩ := hf y; exact ⟨⟨x, hy⟩, rfl⟩
   exact ⟨hA, H.comap f, ψ.comp g, hψ.comp hg⟩
@@ -183,9 +186,10 @@ theorem IsSimpleSubquotient.or_of_normal (N : Subgroup G) [N.Normal]
       obtain ⟨x, hx, rfl⟩ : a ∈ φ.ker.map ψ := htop.symm ▸ Subgroup.mem_top a
       exact ⟨⟨x, hx⟩, rfl⟩
     let ι : φ.ker →* N :=
-      (H.subtype.domRestrict φ.ker).codRestrict N fun x ↦ (QuotientGroup.eq_one_iff x.1.1).mp x.2
+      (H.subtype.domRestrict φ.ker).codRestrict N fun x ↦
+          (QuotientGroup.eq_one_iff x.val.val).mp x.property
     have hι : Function.Injective ι := fun _ _ hxy ↦
-      Subtype.ext (Subtype.ext (congrArg (fun z : N ↦ z.1) hxy))
+      Subtype.ext (Subtype.ext (congrArg (fun z : N ↦ z.val) hxy))
     exact (isSimpleSubquotient_of_surjective hrest).of_injective hι
 
 /-- For $N \trianglelefteq G$, $A$ is a simple subquotient of $G$ iff it is a simple subquotient of
@@ -416,10 +420,10 @@ theorem isFormation_top : IsFormation (⊤ : GroupClass.{u}) :=
   { ℭ : GroupClass.{u} // IsFormation ℭ }
 
 /-- The underlying group class of a bundled `Formation`. -/
-@[expose] def Formation.carrier (F : Formation.{u}) : GroupClass.{u} := F.1
+@[expose] def Formation.carrier (F : Formation.{u}) : GroupClass.{u} := F.val
 
 /-- Proof that the underlying group class of a bundled `Formation` is a formation. -/
-theorem Formation.isFormation (F : Formation.{u}) : IsFormation F.carrier := F.2
+theorem Formation.isFormation (F : Formation.{u}) : IsFormation F.carrier := F.property
 
 /-- Construct a bundled `Formation` from a `GroupClass` and a proof that it is a formation. -/
 @[expose] def Formation.mk (carrier : GroupClass.{u}) (h : IsFormation carrier) :
@@ -520,7 +524,7 @@ theorem isSimpleGroupFormationFunction_iff
 its `Group` structure. -/
 @[expose] def SimpleGroupFormationFunction.toFun (f : SimpleGroupFormationFunction.{u})
     (A : Type u) [Group A] [IsSimpleGroup A] : Option Formation.{u} :=
-  f.1 A
+  f.val A
 
 /-- Coercion from a `SimpleGroupFormationFunction` to a function on simple groups. -/
 instance instCoeFunSimpleGroupFormationFunction :
@@ -547,7 +551,7 @@ isomorphism invariance. -/
 theorem SimpleGroupFormationFunction.map_mulEquiv (f : SimpleGroupFormationFunction.{u})
     {A B : Type u} [Group A] [Group B] [IsSimpleGroup A] [IsSimpleGroup B]
     (e : A ≃* B) : f A = f B :=
-  f.2 e
+  f.property e
 
 /-- Extensionality for `SimpleGroupFormationFunction`. -/
 @[ext] theorem SimpleGroupFormationFunction.ext {f₁ f₂ : SimpleGroupFormationFunction.{u}}
@@ -731,7 +735,7 @@ private lemma upperPSeries_subgroupOf_le {p : ℕ} {G : Type*} [Group G] [Finite
       rw [MonoidHom.mem_ker] at hx ⊢
       exact (QuotientGroup.eq_one_iff (x : K)).mpr (ih ((QuotientGroup.eq_one_iff (x : G)).mp hx))
     let q : (N ⧸ φ.ker) →* N.map (QuotientGroup.mk' V) :=
-      QuotientGroup.lift φ.ker (ψ.codRestrict _ fun x ↦ ⟨x.1, x.2, rfl⟩) (fun x hx ↦ by
+      QuotientGroup.lift φ.ker (ψ.codRestrict _ fun x ↦ ⟨x.val, x.property, rfl⟩) (fun x hx ↦ by
         rw [MonoidHom.mem_ker, Subgroup.mk_eq_one]; exact hker_le hx)
     have hq_surj : Function.Surjective q := fun ⟨_, ⟨x, hx, rfl⟩⟩ ↦ ⟨QuotientGroup.mk ⟨x, hx⟩, rfl⟩
     have : (N.map (QuotientGroup.mk' V)).Normal :=
@@ -742,7 +746,7 @@ private lemma upperPSeries_subgroupOf_le {p : ℕ} {G : Type*} [Group G] [Finite
       refine Subgroup.le_piCore_of_isPiGroup ?_
       have hrange : φ.range ≤ Subgroup.piCore ({p}ᶜ : Set ℕ) (G ⧸ U) := by
         rintro _ ⟨x, rfl⟩
-        have hx := x.2
+        have hx := x.property
         rw [Subgroup.mem_subgroupOf, Subgroup.upperPSeries_succ p G n] at hx
         simp only [hmod, ↓reduceIte, Subgroup.mem_comap] at hx
         exact hx
@@ -753,7 +757,7 @@ private lemma upperPSeries_subgroupOf_le {p : ℕ} {G : Type*} [Group G] [Finite
       refine Subgroup.le_pCore_of_normal_of_isPGroup ?_
       have hrange : φ.range ≤ Subgroup.pCore p (G ⧸ U) := by
         rintro _ ⟨x, rfl⟩
-        have hx := x.2
+        have hx := x.property
         rw [Subgroup.mem_subgroupOf, Subgroup.upperPSeries_succ p G n] at hx
         simp only [hmod, ↓reduceIte, Subgroup.mem_comap] at hx
         exact hx
@@ -924,7 +928,7 @@ private lemma isSolvable_of_card_two_mul_prime {H : Type*} [Group H] [Finite H] 
   obtain ⟨P⟩ : Nonempty (Sylow p H) := inferInstance
   have hPcard : Nat.card P = p := by
     rw [P.card_eq_multiplicity, hc, Nat.factorization_mul (by decide) hp.ne_zero,
-      Finsupp.add_apply, Nat.factorization_eq_zero_of_not_dvd hndvd, hp.factorization_self,
+      add_apply, Nat.factorization_eq_zero_of_not_dvd hndvd, hp.factorization_self,
       zero_add, pow_one]
   have hPidx : (P : Subgroup H).index = 2 := by
     have hm := (P : Subgroup H).card_mul_index
@@ -957,7 +961,7 @@ private lemma isSolvable_of_card_mem {H : Type*} [Group H] [Finite H]
     obtain ⟨P⟩ : Nonempty (Sylow 2 H) := inferInstance
     have hPcard : Nat.card P = 4 := by
       rw [P.card_eq_multiplicity, h, show (12 : ℕ) = 2 ^ 2 * 3 by decide,
-        Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+        Nat.factorization_mul (by decide) (by decide), add_apply,
         Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
         Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 2 ∣ 3), add_zero]
       decide
@@ -1102,7 +1106,7 @@ private theorem witness_formationFunction :
       f ⟨3, Nat.prime_three⟩ = some ⊤ ∧
       ¬ Formation.ofOption (f ⟨2, Nat.prime_two⟩) (Multiplicative (ZMod 2)) ∧
       Formation.ofOption (f ⟨3, Nat.prime_three⟩) (Multiplicative (ZMod 2)) := by
-  refine ⟨fun p ↦ if p.1 = 2 then none else some ⊤, ?_, ?_, ?_, ?_⟩ <;> simp
+  refine ⟨fun p ↦ if p.val = 2 then none else some ⊤, ?_, ?_, ?_, ?_⟩ <;> simp
 
 private lemma rat_sq_ne_two (t : ℚ) : t ^ 2 ≠ 2 := by
   intro ht
@@ -1131,41 +1135,41 @@ private lemma psl2Rat_pow_four_eq_one_imp {g : Matrix.ProjectiveSpecialLinearGro
   rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] at hg4 ⊢
   let e12 : Matrix.SpecialLinearGroup (Fin 2) ℚ := ⟨!![1, 1; 0, 1], by norm_num⟩
   let e21 : Matrix.SpecialLinearGroup (Fin 2) ℚ := ⟨!![1, 0; 1, 1], by norm_num⟩
-  have h12 : (A ^ 4).1 * e12.1 = e12.1 * (A ^ 4).1 :=
+  have h12 : (A ^ 4).val * e12.val = e12.val * (A ^ 4).val :=
     congrArg Subtype.val (Subgroup.mem_center_iff.mp hg4 e12).symm
-  have h21 : (A ^ 4).1 * e21.1 = e21.1 * (A ^ 4).1 :=
+  have h21 : (A ^ 4).val * e21.val = e21.val * (A ^ 4).val :=
     congrArg Subtype.val (Subgroup.mem_center_iff.mp hg4 e21).symm
-  have hz10 : (A ^ 4).1 1 0 = 0 := by
+  have hz10 : (A ^ 4).val 1 0 = 0 := by
     have h := congrFun (congrFun h12 1) 1
     rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two,
       Matrix.SpecialLinearGroup.coe_pow] at h
     norm_num [e12] at h
     rw [Matrix.SpecialLinearGroup.coe_pow]
     exact h
-  have hz00_11 : (A ^ 4).1 0 0 = (A ^ 4).1 1 1 := by
+  have hz00_11 : (A ^ 4).val 0 0 = (A ^ 4).val 1 1 := by
     have h := congrFun (congrFun h12 0) 1
     rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two,
       Matrix.SpecialLinearGroup.coe_pow] at h
     norm_num [e12] at h
     rw [Matrix.SpecialLinearGroup.coe_pow]
     linarith
-  have hz01 : (A ^ 4).1 0 1 = 0 := by
+  have hz01 : (A ^ 4).val 0 1 = 0 := by
     have h := congrFun (congrFun h21 0) 0
     rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two,
       Matrix.SpecialLinearGroup.coe_pow] at h
     norm_num [e21] at h
     rw [Matrix.SpecialLinearGroup.coe_pow]
     exact h
-  set a := A.1 0 0
-  set b := A.1 0 1
-  set c := A.1 1 0
-  set d := A.1 1 1
+  set a := A.val 0 0
+  set b := A.val 0 1
+  set c := A.val 1 0
+  set d := A.val 1 1
   have hdet : a * d - b * c = 1 := by
-    have h := A.2
+    have h := A.property
     rw [Matrix.det_fin_two] at h
     exact h
   let t := a + d
-  have hA2_eq : A.1 ^ 2 = t • A.1 - 1 := by
+  have hA2_eq : A.val ^ 2 = t • A.val - 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       · simp only [sq, Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue, Matrix.sub_apply,
@@ -1175,30 +1179,30 @@ private lemma psl2Rat_pow_four_eq_one_imp {g : Matrix.ProjectiveSpecialLinearGro
         | (norm_num; exact show a * b + b * d = (a + d) * b by ring)
         | (norm_num; exact show c * a + d * c = (a + d) * c by ring)
         | (norm_num; exact show c * b + d * d = (a + d) * d - 1 by linear_combination -hdet)
-  have hpow4 : (A ^ 4).1 = A.1 ^ 4 := Matrix.SpecialLinearGroup.coe_pow A 4
-  have hA4_eq : (A ^ 4).1 = (t * (t ^ 2 - 2)) • A.1 - (t ^ 2 - 1) • 1 := by
+  have hpow4 : (A ^ 4).val = A.val ^ 4 := Matrix.SpecialLinearGroup.coe_pow A 4
+  have hA4_eq : (A ^ 4).val = (t * (t ^ 2 - 2)) • A.val - (t ^ 2 - 1) • 1 := by
     rw [hpow4, show (4 : ℕ) = 2 + 2 by rfl, pow_add, hA2_eq]
-    calc (t • A.1 - 1) * (t • A.1 - 1)
-        = (t ^ 2) • A.1 ^ 2 - (2 * t) • A.1 + 1 := by
+    calc (t • A.val - 1) * (t • A.val - 1)
+        = (t ^ 2) • A.val ^ 2 - (2 * t) • A.val + 1 := by
           ext i j
           simp only [Matrix.mul_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
             Matrix.one_apply, Fin.sum_univ_two, smul_eq_mul, sq]
           fin_cases i <;> fin_cases j <;> norm_num <;> ring
-      _ = (t ^ 2) • (t • A.1 - 1) - (2 * t) • A.1 + 1 := by rw [hA2_eq]
-      _ = (t * (t ^ 2 - 2)) • A.1 - (t ^ 2 - 1) • 1 := by
+      _ = (t ^ 2) • (t • A.val - 1) - (2 * t) • A.val + 1 := by rw [hA2_eq]
+      _ = (t * (t ^ 2 - 2)) • A.val - (t ^ 2 - 1) • 1 := by
           ext i j; simp [smul_eq_mul]; ring
-  have h01_eq : (A ^ 4).1 0 1 = t * (t ^ 2 - 2) * b := by
+  have h01_eq : (A ^ 4).val 0 1 = t * (t ^ 2 - 2) * b := by
     rw [hA4_eq]
     simp [b]
-  have h10_eq : (A ^ 4).1 1 0 = t * (t ^ 2 - 2) * c := by
+  have h10_eq : (A ^ 4).val 1 0 = t * (t ^ 2 - 2) * c := by
     rw [hA4_eq]
     simp [c]
-  have h00_11_eq : (A ^ 4).1 0 0 - (A ^ 4).1 1 1 = t * (t ^ 2 - 2) * (a - d) := by
+  have h00_11_eq : (A ^ 4).val 0 0 - (A ^ 4).val 1 1 = t * (t ^ 2 - 2) * (a - d) := by
     rw [hA4_eq]
     simp [a, d]
     ring
   by_cases ht : t = 0
-  · have hA2 : (A ^ 2).1 = -1 := by
+  · have hA2 : (A ^ 2).val = -1 := by
       rw [Matrix.SpecialLinearGroup.coe_pow, hA2_eq, ht, zero_smul, zero_sub]
     rw [Subgroup.mem_center_iff]
     intro B
@@ -1209,7 +1213,7 @@ private lemma psl2Rat_pow_four_eq_one_imp {g : Matrix.ProjectiveSpecialLinearGro
     have hc0 : c = 0 := (mul_eq_zero.mp (h10_eq ▸ hz10)).resolve_left hc_ne
     have had : a = d :=
       sub_eq_zero.mp ((mul_eq_zero.mp (h00_11_eq ▸ (sub_eq_zero.mpr hz00_11))).resolve_left hc_ne)
-    have hA_scalar : A.1 = a • 1 := by
+    have hA_scalar : A.val = a • 1 := by
       ext i j
       fin_cases i <;> fin_cases j <;> norm_num [Matrix.smul_apply, Matrix.one_apply]
       · rfl
@@ -1242,7 +1246,7 @@ private lemma psl3Rat_exists_order_four :
     exact Subgroup.one_mem _
   · intro h
     rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] at h
-    have hcomm := congrArg (fun M : Matrix.SpecialLinearGroup (Fin 3) ℚ ↦ M.1 0 2)
+    have hcomm := congrArg (fun M : Matrix.SpecialLinearGroup (Fin 3) ℚ ↦ M.val 0 2)
       (Subgroup.mem_center_iff.mp h e13)
     simp only [Matrix.SpecialLinearGroup.coe_mul, sq,
       Matrix.mul_apply, Fin.sum_univ_three, Fin.isValue] at hcomm
@@ -1265,7 +1269,7 @@ private lemma psl2Rat_infinite :
       · rw [Matrix.mul_apply, Fin.sum_univ_two]
         norm_num [u]
   rw [hinv_mul] at hab
-  have hcomm := congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) ℚ ↦ M.1 0 1)
+  have hcomm := congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) ℚ ↦ M.val 0 1)
     (Subgroup.mem_center_iff.mp hab d)
   simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two,
     Fin.isValue] at hcomm
@@ -1289,7 +1293,7 @@ private lemma psl3Rat_infinite :
       · rw [Matrix.mul_apply, Fin.sum_univ_three]
         norm_num [u]
   rw [hinv_mul] at hab
-  have hcomm := congrArg (fun M : Matrix.SpecialLinearGroup (Fin 3) ℚ ↦ M.1 0 2)
+  have hcomm := congrArg (fun M : Matrix.SpecialLinearGroup (Fin 3) ℚ ↦ M.val 0 2)
     (Subgroup.mem_center_iff.mp hab d)
   simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_three,
     Fin.isValue] at hcomm
@@ -1316,11 +1320,11 @@ private theorem witness_simpleGroupFormationFunction :
   have : Infinite G₂ := psl3Rat_infinite
   have : Countable (Matrix.SpecialLinearGroup (Fin 2) ℚ) :=
     Function.Injective.countable
-      (f := fun (M : Matrix.SpecialLinearGroup (Fin 2) ℚ) (i j : Fin 2) ↦ M.1 i j)
+      (f := fun (M : Matrix.SpecialLinearGroup (Fin 2) ℚ) (i j : Fin 2) ↦ M.val i j)
       fun A B h ↦ Subtype.ext (Matrix.ext fun i j ↦ congrFun (congrFun h i) j)
   have : Countable (Matrix.SpecialLinearGroup (Fin 3) ℚ) :=
     Function.Injective.countable
-      (f := fun (M : Matrix.SpecialLinearGroup (Fin 3) ℚ) (i j : Fin 3) ↦ M.1 i j)
+      (f := fun (M : Matrix.SpecialLinearGroup (Fin 3) ℚ) (i j : Fin 3) ↦ M.val i j)
       fun A B h ↦ Subtype.ext (Matrix.ext fun i j ↦ congrFun (congrFun h i) j)
   have : Countable G₁ := QuotientGroup.mk_surjective.countable
   have : Countable G₂ := QuotientGroup.mk_surjective.countable

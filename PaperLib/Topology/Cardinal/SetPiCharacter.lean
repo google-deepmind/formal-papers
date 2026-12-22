@@ -58,6 +58,11 @@ set.
   `TopologicalSpace.setPiCharacter_singleton_cantorCube`,
   `TopologicalSpace.setPiCharacter_singleton_cantorSet`: concrete evaluations and sharpness
   witnesses on Alexandroff one-point compactifications, Cantor cubes, and the Cantor set.
+
+## References
+
+* E. Shchepin, V. Valov, *On homogeneity of Cantor cubes*, arXiv:2109.07214 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -305,8 +310,8 @@ private lemma mk_iUnion_finset_lt {ι A : Type u} {tau : Cardinal.{u}}
     (htau : Cardinal.aleph0 ≤ tau) (hι : #ι < tau) (I : ι → Finset A) :
     #(⋃ i : ι, (I i : Set A)) < tau := by
   by_cases hfin : #ι < Cardinal.aleph0
-  · have : Finite ι := Cardinal.lt_aleph0_iff_finite.mp hfin
-    exact (Cardinal.lt_aleph0_iff_set_finite.mpr
+  · have : Finite ι := mk_lt_aleph0_iff.mp hfin
+    exact (mk_set_lt_aleph0_iff.mpr
       (Set.finite_iUnion fun i ↦ (I i).finite_toSet)).trans_le htau
   · exact (mk_iUnion_finset_le (le_of_not_gt hfin) le_rfl I).trans_lt hι
 
@@ -335,19 +340,19 @@ private lemma exists_open_sInter_eq_preimage_domRestrict_singleton
     fun d ↦ isGδ_iff_eq_iInter_nat.mp (Set.finite_singleton (z d)).isGδ
   choose V hVo hVeq using hgdelta
   let g : ↥D × ℕ → Set (∀ a, F a) := fun p ↦
-    (fun y : ∀ a, F a ↦ y p.1.1) ⁻¹' V p.1 p.2
+    (fun y : ∀ a, F a ↦ y p.1.val) ⁻¹' V p.1 p.2
   refine ⟨Set.range g, ?_, Cardinal.mk_range_le.trans_eq (by
       rw [Cardinal.mk_prod, Cardinal.lift_uzero, Cardinal.mk_nat, Cardinal.lift_aleph0]), ?_⟩
   · rintro _ ⟨p, rfl⟩
-    exact (hVo p.1 p.2).preimage (continuous_apply p.1.1)
+    exact (hVo p.1 p.2).preimage (continuous_apply p.1.val)
   · ext y
     simp only [Set.mem_sInter, Set.mem_range, forall_exists_index, forall_apply_eq_imp_iff,
       Set.mem_preimage, Set.mem_singleton_iff, g]
     refine ⟨fun hy ↦ funext fun d ↦ ?_, fun hy ⟨d, n⟩ ↦ ?_⟩
-    · have hmem : y d.1 ∈ ⋂ n, V d n := Set.mem_iInter.mpr fun n ↦ hy (d, n)
+    · have hmem : y d.val ∈ ⋂ n, V d n := Set.mem_iInter.mpr fun n ↦ hy (d, n)
       rwa [← hVeq d, Set.mem_singleton_iff] at hmem
-    · have hyd : y d.1 = z d := congr_fun hy d
-      have hmem : y d.1 ∈ ({z d} : Set (F d)) := Set.mem_singleton_iff.mpr hyd
+    · have hyd : y d.val = z d := congr_fun hy d
+      have hmem : y d.val ∈ ({z d} : Set (F d)) := Set.mem_singleton_iff.mpr hyd
       rw [hVeq d] at hmem
       exact Set.mem_iInter.mp hmem n
 
@@ -359,9 +364,9 @@ private lemma exists_domRestrict_singleton_subset_of_isSetPiBase
   classical
   let X := ∀ a, F a
   have hcyl : ∀ U : ↥𝒰, ∃ (I : Finset A) (V : ∀ a, Set (F a)),
-      (Set.pi (↑I) V).Nonempty ∧ Set.pi (↑I) V ⊆ U.1 := fun U ↦ by
-    obtain ⟨x, hxU⟩ := h𝒰.nonempty U.2
-    obtain ⟨I, V, hV, hVsub⟩ := exists_finset_open_pi_subset (h𝒰.isOpen U.2) hxU
+      (Set.pi (↑I) V).Nonempty ∧ Set.pi (↑I) V ⊆ U.val := fun U ↦ by
+    obtain ⟨x, hxU⟩ := h𝒰.nonempty U.property
+    obtain ⟨I, V, hV, hVsub⟩ := exists_finset_open_pi_subset (h𝒰.isOpen U.property) hxU
     exact ⟨I, V, ⟨x, fun b _ ↦ (hV b).2⟩, hVsub⟩
   choose I V hVne hVsub using hcyl
   let S : Set A := ⋃ U : ↥𝒰, (I U : Set A)
@@ -429,7 +434,7 @@ theorem aleph0_le_setPiCharacter_iff_interior_eq_empty {X : Type u} [Topological
     Cardinal.aleph0 ≤ setPiCharacter P ↔ interior P = ∅ := by
   refine ⟨fun hle ↦ ?_, fun hInt ↦ ?_⟩
   · by_contra hne
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
     have hpi : IsSetPiBase P {interior P} :=
       ⟨fun _ h ↦ (Set.mem_singleton_iff.mp h) ▸ ⟨isOpen_interior, ⟨x, hx⟩⟩,
         fun _ _ hPW ↦ ⟨interior P, rfl, interior_subset.trans hPW⟩⟩
@@ -438,12 +443,12 @@ theorem aleph0_le_setPiCharacter_iff_interior_eq_empty {X : Type u} [Topological
     exact not_lt_of_ge (hle.trans hle1) Cardinal.one_lt_aleph0
   · by_contra! hlt
     obtain ⟨𝒰, h𝒰, hfin⟩ := (setPiCharacter_lt_iff hP).mp hlt
-    have hpick : ∀ U : ↥𝒰, ∃ x : X, x ∈ U.1 ∧ x ∉ P := fun U ↦ by
+    have hpick : ∀ U : ↥𝒰, ∃ x : X, x ∈ U.val ∧ x ∉ P := fun U ↦ by
       by_contra hsub
       push Not at hsub
-      exact (hInt ▸ interior_maximal hsub (h𝒰.isOpen U.2)) (h𝒰.nonempty U.2).some_mem
+      exact (hInt ▸ interior_maximal hsub (h𝒰.isOpen U.property)) (h𝒰.nonempty U.property).some_mem
     choose f hfU hfnP using hpick
-    have : Finite ↥𝒰 := Cardinal.lt_aleph0_iff_finite.mp hfin
+    have : Finite ↥𝒰 := mk_lt_aleph0_iff.mp hfin
     obtain ⟨U, hU, hUK⟩ := h𝒰.exists_subset (Set.finite_range f).isClosed.isOpen_compl
       (fun p hp ⟨U, hUp⟩ ↦ hfnP U (hUp ▸ hp))
     exact hUK (hfU ⟨U, hU⟩) (Set.mem_range_self (⟨U, hU⟩ : ↥𝒰))
@@ -459,12 +464,12 @@ theorem aleph0_le_setPiCharacter_iff {X : Type u} [TopologicalSpace X] [T1Space 
   rw [aleph0_le_setPiCharacter_iff_interior_eq_empty hP]
   refine ⟨fun hInt 𝒰 h𝒰o h𝒰fin ⟨x, hx⟩ hsub ↦ ?_, fun h ↦ ?_⟩
   · have hopen : IsOpen (⋂₀ 𝒰) :=
-      (Cardinal.lt_aleph0_iff_set_finite.mp h𝒰fin).isOpen_sInter h𝒰o
+      (mk_set_lt_aleph0_iff.mp h𝒰fin).isOpen_sInter h𝒰o
     have hxint : x ∈ interior P := interior_maximal hsub hopen hx
     rw [hInt] at hxint
     exact hxint
   · by_contra hne
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
     exact h {interior P} (fun _ hu ↦ (Set.mem_singleton_iff.mp hu) ▸ isOpen_interior)
       (by simp) ⟨x, by simpa using hx⟩
       (by simpa using interior_subset)
@@ -481,9 +486,10 @@ theorem not_sInter_subset_of_le_setPiCharacter {X : Type u} [TopologicalSpace X]
   classical
   intro hsub
   obtain ⟨x₀, hx₀⟩ := hne
-  have hshrink : ∀ u : ↥𝒰, ∃ V : Set X, IsOpen V ∧ x₀ ∈ V ∧ closure V ⊆ u.1 := fun u ↦ by
+  have hshrink : ∀ u : ↥𝒰, ∃ V : Set X, IsOpen V ∧ x₀ ∈ V ∧ closure V ⊆ u.val := fun u ↦ by
     obtain ⟨V, ⟨hxV, hVo⟩, hcl⟩ :=
-      (hasBasis_opens_closure x₀).mem_iff.mp ((h𝒰o u.1 u.2).mem_nhds (hx₀ u.1 u.2))
+      (hasBasis_opens_closure x₀).mem_iff.mp ((h𝒰o u.val u.property).mem_nhds
+          (hx₀ u.val u.property))
     exact ⟨V, hVo, hxV, hcl⟩
   choose V hVo hxV hVcl using hshrink
   let ℬ : Set (Set X) := Set.range fun F : Finset ↥𝒰 ↦ ⋂ u ∈ F, V u
@@ -502,9 +508,9 @@ theorem not_sInter_subset_of_le_setPiCharacter {X : Type u} [TopologicalSpace X]
         (Set.mem_iInter₂.mpr fun u hu ↦ subset_closure (Set.mem_iInter₂.mp hy u hu))
   have hℬ_lt : #ℬ < τ := by
     by_cases hfin : #↥𝒰 < Cardinal.aleph0
-    · have : Finite ↥𝒰 := Cardinal.lt_aleph0_iff_finite.mp hfin
+    · have : Finite ↥𝒰 := mk_lt_aleph0_iff.mp hfin
       let := Fintype.ofFinite ↥𝒰
-      exact Cardinal.mk_range_le.trans_lt ((Cardinal.lt_aleph0_of_finite _).trans_le hτ)
+      exact Cardinal.mk_range_le.trans_lt ((mk_lt_aleph0 _).trans_le hτ)
     · have hinf : Cardinal.aleph0 ≤ #↥𝒰 := le_of_not_gt hfin
       exact (Cardinal.mk_range_le.trans ((mk_finset_le_max_aleph0 _).trans_eq
         (max_eq_right hinf))).trans_lt h𝒰card
@@ -595,7 +601,7 @@ theorem setPiCharacter_infty_onePoint {D : Type u} [TopologicalSpace D] [Discret
       (Cardinal.le_aleph0_iff_set_countable.mpr (Set.countable_range _))
   · rw [aleph0_le_setPiCharacter_iff_interior_eq_empty ⟨∞, rfl⟩]
     by_contra hne
-    obtain ⟨y, hy⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.mp hne
     have hy_eq : y = ∞ := interior_subset hy
     have hInt_eq : interior ({(∞ : OnePoint D)} : Set (OnePoint D)) = {∞} :=
       Subset.antisymm interior_subset (Set.singleton_subset_iff.mpr (hy_eq ▸ hy))
@@ -620,10 +626,10 @@ theorem not_sInter_subset_infty_onePoint {D : Type u} [TopologicalSpace D] [Disc
   intro hsub
   obtain ⟨y₀, hy₀⟩ := hne
   have hy₀_eq : y₀ = ∞ := hsub hy₀
-  have hfin : ∀ u : ↥𝒰, (((↑) : D → OnePoint D) ⁻¹' u.1)ᶜ.Finite := fun u ↦ by
-    have hinf_mem : (∞ : OnePoint D) ∈ u.1 := hy₀_eq ▸ hy₀ u.1 u.2
+  have hfin : ∀ u : ↥𝒰, (((↑) : D → OnePoint D) ⁻¹' u.val)ᶜ.Finite := fun u ↦ by
+    have hinf_mem : (∞ : OnePoint D) ∈ u.val := hy₀_eq ▸ hy₀ u.val u.property
     exact finite_of_isCompact_discrete
-      (((OnePoint.isOpen_iff_of_mem hinf_mem).mp (h𝒰o u.1 u.2)).2)
+      (((OnePoint.isOpen_iff_of_mem hinf_mem).mp (h𝒰o u.val u.property)).2)
   let I : ↥𝒰 → Finset D := fun u ↦ (hfin u).toFinset
   have hlt : #(⋃ u : ↥𝒰, (I u : Set D)) < #D := mk_iUnion_finset_lt hD.le h𝒰card I
   have hne_univ : (⋃ u : ↥𝒰, (I u : Set D)) ≠ Set.univ := fun huniv ↦ by
@@ -663,9 +669,9 @@ theorem setPiCharacter_singleton_cantorCube {A : Type u} [Infinite A] (x : A →
     intro 𝒰 h𝒰
     by_contra! hlt
     have hcyl : ∀ u : ↥𝒰, ∃ (I : Finset A) (V : ∀ a, Set Bool),
-        (Set.pi (↑I) V).Nonempty ∧ Set.pi (↑I) V ⊆ u.1 := fun u ↦ by
-      obtain ⟨z, hz⟩ := h𝒰.nonempty u.2
-      obtain ⟨I, V, hV, hVsub⟩ := exists_finset_open_pi_subset (h𝒰.isOpen u.2) hz
+        (Set.pi (↑I) V).Nonempty ∧ Set.pi (↑I) V ⊆ u.val := fun u ↦ by
+      obtain ⟨z, hz⟩ := h𝒰.nonempty u.property
+      obtain ⟨I, V, hV, hVsub⟩ := exists_finset_open_pi_subset (h𝒰.isOpen u.property) hz
       exact ⟨I, V, ⟨z, fun b _ ↦ (hV b).2⟩, hVsub⟩
     choose I V hVne hVsub using hcyl
     let S : Set A := ⋃ u : ↥𝒰, (I u : Set A)

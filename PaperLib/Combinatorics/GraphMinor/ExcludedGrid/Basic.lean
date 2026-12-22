@@ -13,7 +13,7 @@ finite rectangular grid graphs `Combinatorics.Grid.rectGridGraph`, together with
 hypothesis-sharpness counterexamples for excluded-grid treewidth bounds on canonical `SimpleGraph`
 carriers:
 
-1. **Exact grid pathwidth and treewidth (`\label{thm:gm_grid_treewidth}`)**:
+1. **Exact grid pathwidth and treewidth**:
    - Column-major sliding-window path decompositions establishing
      `SimpleGraph.pathwidth_rectGridGraph_le_left`,
      `SimpleGraph.pathwidth_rectGridGraph_le_min`, and
@@ -27,7 +27,7 @@ carriers:
      `SimpleGraph.treewidth_rectGridGraph_one`, and the converse
      `SimpleGraph.le_treewidth_of_isMinor_rectGridGraph`.
 2. **Base cases and hypothesis-sharpness counterexamples
-   (`\label{prop:gm_excluded_grid_base_and_sharpness}`)**:
+**:
    - Universal $0 \times 0$ grid minor (`SimpleGraph.isMinor_rectGridGraph_zero`), empty-graph
      collapse upon excluding the $1 \times 1$ grid
      (`SimpleGraph.treewidth_eq_zero_of_not_isMinor_rectGridGraph_one`), explicit isomorphism

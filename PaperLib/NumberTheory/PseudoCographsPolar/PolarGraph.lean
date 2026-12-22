@@ -29,6 +29,11 @@ eight-vertex non-polar cograph obstruction `wheelFour ⊕g pathGraph 3`.
 * `SimpleGraph.sum_isMonopolar_iff`, `SimpleGraph.sum_isPolar_iff`, `SimpleGraph.join_isPolar_iff`,
   `SimpleGraph.IsCograph.isPolar_of_card_le_seven`, `SimpleGraph.wheelFour`,
   `SimpleGraph.not_wheelFour_sum_pathGraph_three_isPolar`: sum/join dichotomies and `|V| ≤ 7`.
+
+## References
+
+* Stacie Baumann, Joseph Briggs, *A Proof of the $(n,k,t)$-Conjectures*, arXiv:2210.08370 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,12 +226,12 @@ theorem Iso.isClusterGraph_iff (e : G ≃g H) : G.IsClusterGraph ↔ H.IsCluster
 /-- Any clique in `G` induces a cluster graph. -/
 theorem IsClique.isClusterGraph_induce {s : Set V} (hs : G.IsClique s) :
     (G.induce s).IsClusterGraph :=
-  fun u _ w _ _ huw ↦ hs u.2 w.2 (Subtype.coe_ne_coe.mpr huw)
+  fun u _ w _ _ huw ↦ hs u.property w.property (Subtype.coe_ne_coe.mpr huw)
 
 /-- Any independent set in `G` induces an edgeless (hence cluster) graph. -/
 theorem IsIndepSet.isClusterGraph_induce {s : Set V} (hs : G.IsIndepSet s) :
     (G.induce s).IsClusterGraph :=
-  fun u v _ huv _ _ ↦ False.elim (hs u.2 v.2 (G.ne_of_adj huv) huv)
+  fun u v _ huv _ _ ↦ False.elim (hs u.property v.property (G.ne_of_adj huv) huv)
 
 /-- Every split graph is monopolar. -/
 theorem IsSplitGraph.isMonopolar (hG : G.IsSplitGraph) : G.IsMonopolar := by
@@ -249,11 +254,11 @@ theorem IsClusterGraph.isMonopolar (hG : G.IsClusterGraph) : G.IsMonopolar :=
 /-- Every monopolar graph is polar. -/
 theorem IsMonopolar.isPolar (hG : G.IsMonopolar) : G.IsPolar := by
   obtain ⟨A, hA, hAc⟩ := hG
-  exact ⟨A, ⟨fun u _ w _ _ hadj ↦ hA u.2 w.2 (G.ne_of_adj hadj) hadj⟩, hAc⟩
+  exact ⟨A, ⟨fun u _ w _ _ hadj ↦ hA u.property w.property (G.ne_of_adj hadj) hadj⟩, hAc⟩
 
 /-- Every complete multipartite graph is polar. -/
 theorem IsCompleteMultipartite.isPolar (hG : G.IsCompleteMultipartite) : G.IsPolar :=
-  ⟨Set.univ, hG.induce, fun u ↦ False.elim (u.2 (Set.mem_univ u.1))⟩
+  ⟨Set.univ, hG.induce, fun u ↦ False.elim (u.property (Set.mem_univ u.val))⟩
 
 /-- Every split graph is polar. -/
 theorem IsSplitGraph.isPolar (hG : G.IsSplitGraph) : G.IsPolar := hG.isMonopolar.isPolar
@@ -266,7 +271,7 @@ theorem IsClusterGraph.isPolar (hG : G.IsClusterGraph) : G.IsPolar := hG.isMonop
 
 private def inducePreimageEmbedding (f : H ↪g G) (s : Set V) :
     H.induce (f ⁻¹' s) ↪g G.induce s where
-  toFun x := ⟨f x.1, x.2⟩
+  toFun x := ⟨f x.val, x.property⟩
   inj' _ _ h := Subtype.ext (f.injective (congrArg Subtype.val h))
   map_rel_iff' := f.map_rel_iff
 
@@ -326,8 +331,8 @@ private lemma isSplitGraph_compl_of (hG : G.IsSplitGraph) : Gᶜ.IsSplitGraph :=
 private lemma isPolar_compl_of (hG : G.IsPolar) : Gᶜ.IsPolar := by
   obtain ⟨A, hA, hAc⟩ := hG
   refine ⟨Aᶜ, ?_, ?_⟩
-  · rw [← compl_induce, compl_isCompleteMultipartite_iff]; exact hAc
-  · rw [compl_compl, ← compl_induce, compl_isClusterGraph_iff]; exact hA
+  · rw [induce_compl, compl_isCompleteMultipartite_iff]; exact hAc
+  · rw [compl_compl, induce_compl, compl_isClusterGraph_iff]; exact hA
 
 /-- The complement of a graph is polar if and only if the graph itself is polar. -/
 @[simp] theorem isPolar_compl : Gᶜ.IsPolar ↔ G.IsPolar :=

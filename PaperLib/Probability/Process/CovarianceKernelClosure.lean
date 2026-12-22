@@ -39,6 +39,12 @@ filter-limit closure:
   `ProbabilityTheory.isCovarianceKernel_tsum`,
   `ProbabilityTheory.isCovarianceKernel_tsum_rankOne`.
 * `ProbabilityTheory.not_isCovarianceKernel_neg_rankOne`.
+
+## References
+
+* Ricardo Carrizo Vergara, *Necessary and sufficient conditions for a family of continuous
+  functions to form a Karhunen-Lo\`eve basis*, arXiv:2208.14779 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

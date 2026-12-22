@@ -33,6 +33,11 @@ under standard Lean axioms.
   `ProbabilityTheory.rmse_feynmanKacParticleUnnorm_le_of_uniformMixing`,
   `ProbabilityTheory.integral_sq_feynmanKacParticleUnnorm_bernoulli_eq`,
   `ProbabilityTheory.exists_regular_uniform_particle_rmse_bool`.
+
+## References
+
+* Rubén Aylwin, José Pinto, *A Multilevel Interacting Particle System Method for the estimation
+  of Failure Probabilities*, arXiv:2608.27275 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -66,6 +66,11 @@ via `G.unitConductance` and `ProbabilityTheory.effectiveConductanceInf`:
   `SimpleGraph.isRecurrentGraph_latticeGraph_two`,
   `SimpleGraph.not_isRecurrentGraph_latticeGraph_three`,
   `SimpleGraph.exists_locallyFinite_isQuasiIsometric_int_not_isRecurrentGraph`.
+
+## References
+
+* Nóra Gabriella Szőke, *Topological full groups of line-like minimal group actions are
+  amenable*, arXiv:2101.02042 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -564,7 +569,8 @@ theorem IsRecurrentGraph.of_adj_injective {V W : Type*} {G : SimpleGraph V}
     H.IsRecurrentGraph := by
   classical
   have hH_loc : H.LocallyFinite := fun u ↦
-    Fintype.ofInjective (fun v : H.neighborSet u ↦ (⟨ι v.1, hadj v.2⟩ : G.neighborSet (ι u)))
+    Fintype.ofInjective
+      (fun v : H.neighborSet u ↦ (⟨ι v.val, hadj v.property⟩ : G.neighborSet (ι u)))
       fun _ _ h ↦ Subtype.ext (hι (congrArg Subtype.val h))
   let hcG := G.isLocallyFiniteConductance_unitConductance
   let hcH := H.isLocallyFiniteConductance_unitConductance
@@ -1012,15 +1018,15 @@ private abbrev ExpChainVert : Type := {p : ℤ × ℕ // p.2 ≤ 2 ^ p.1.natAbs}
 
 private def expBackbone (n : ℤ) : ExpChainVert := ⟨(n, 0), Nat.zero_le _⟩
 
-private def expBranch (n : ℤ) (k : Fin (2 ^ n.natAbs)) : ExpChainVert := ⟨(n, k.1 + 1), k.2⟩
+private def expBranch (n : ℤ) (k : Fin (2 ^ n.natAbs)) : ExpChainVert := ⟨(n, k.val + 1), k.isLt⟩
 
 private lemma expBranch_inj (n : ℤ) : Function.Injective (expBranch n) := fun _ _ h ↦
-  Fin.ext (by have := congrArg (fun z : ExpChainVert ↦ z.1.2) h; dsimp [expBranch] at this; omega)
+  Fin.ext (by have := congrArg (fun z : ExpChainVert ↦ z.val.2) h; dsimp [expBranch] at this; omega)
 
 private def expParallelChainGraph : SimpleGraph ExpChainVert where
   Adj u v :=
-    (u.1.2 = 0 ∧ 0 < v.1.2 ∧ (v.1.1 = u.1.1 ∨ u.1.1 = v.1.1 + 1)) ∨
-    (v.1.2 = 0 ∧ 0 < u.1.2 ∧ (u.1.1 = v.1.1 ∨ v.1.1 = u.1.1 + 1))
+    (u.val.2 = 0 ∧ 0 < v.val.2 ∧ (v.val.1 = u.val.1 ∨ u.val.1 = v.val.1 + 1)) ∨
+    (v.val.2 = 0 ∧ 0 < u.val.2 ∧ (u.val.1 = v.val.1 ∨ v.val.1 = u.val.1 + 1))
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ by rcases h with h | h <;> omega⟩
 
@@ -1028,22 +1034,22 @@ private def expParallelChainGraph : SimpleGraph ExpChainVert where
 private noncomputable def expParallelChainGraph_locallyFinite :
     expParallelChainGraph.LocallyFinite := by
   intro u
-  by_cases hu0 : u.1.2 = 0
-  · let S : Set ExpChainVert := Set.range (expBranch u.1.1) ∪ Set.range (expBranch (u.1.1 - 1))
+  by_cases hu0 : u.val.2 = 0
+  · let S : Set ExpChainVert := Set.range (expBranch u.val.1) ∪ Set.range (expBranch (u.val.1 - 1))
     have hS_fin : S.Finite := (Set.finite_range _).union (Set.finite_range _)
     have hsub : expParallelChainGraph.neighborSet u ⊆ S := fun v hv ↦ by
       rcases hv with ⟨_, hvpos, hv1 | hv1⟩ | ⟨hv0, _, _⟩
-      · have hv2 : v.1.2 ≤ 2 ^ v.1.1.natAbs := v.2; rw [hv1] at hv2
-        exact Or.inl ⟨⟨v.1.2 - 1, by omega⟩,
+      · have hv2 : v.val.2 ≤ 2 ^ v.val.1.natAbs := v.property; rw [hv1] at hv2
+        exact Or.inl ⟨⟨v.val.2 - 1, by omega⟩,
           Subtype.ext (Prod.ext hv1.symm (by dsimp [expBranch]; omega))⟩
-      · have hv2 : v.1.2 ≤ 2 ^ v.1.1.natAbs := v.2
-        have h1 : v.1.1 = u.1.1 - 1 := by omega
+      · have hv2 : v.val.2 ≤ 2 ^ v.val.1.natAbs := v.property
+        have h1 : v.val.1 = u.val.1 - 1 := by omega
         rw [h1] at hv2
-        exact Or.inr ⟨⟨v.1.2 - 1, by omega⟩,
+        exact Or.inr ⟨⟨v.val.2 - 1, by omega⟩,
           Subtype.ext (Prod.ext h1.symm (by dsimp [expBranch]; omega))⟩
       · omega
     exact (hS_fin.subset hsub).fintype
-  · let S : Set ExpChainVert := {expBackbone u.1.1, expBackbone (u.1.1 + 1)}
+  · let S : Set ExpChainVert := {expBackbone u.val.1, expBackbone (u.val.1 + 1)}
     have hS_fin : S.Finite := (Set.finite_singleton _).insert _
     have hsub : expParallelChainGraph.neighborSet u ⊆ S := fun v hv ↦ by
       rcases hv with ⟨hu0', _, _⟩ | ⟨hv0, _, hu1 | hu1⟩
@@ -1079,15 +1085,15 @@ private lemma expParallelChainGraph_connected : expParallelChainGraph.Connected 
     · exact hpos m
     · exact (hneg m).symm
   refine ⟨fun u v ↦ ?_⟩
-  have hback : ∀ w : ExpChainVert, expParallelChainGraph.Reachable w (expBackbone w.1.1) :=
+  have hback : ∀ w : ExpChainVert, expParallelChainGraph.Reachable w (expBackbone w.val.1) :=
     fun w ↦ by
-    by_cases hw0 : w.1.2 = 0
-    · have hw : w = expBackbone w.1.1 := Subtype.ext (Prod.ext rfl hw0)
+    by_cases hw0 : w.val.2 = 0
+    · have hw : w = expBackbone w.val.1 := Subtype.ext (Prod.ext rfl hw0)
       conv_lhs => rw [hw]
     · exact Adj.reachable (Or.inr ⟨rfl, Nat.pos_of_ne_zero hw0, Or.inl rfl⟩)
-  exact (hback u).trans (((h0_none u.1.1).symm.trans (h0_none v.1.1)).trans (hback v).symm)
+  exact (hback u).trans (((h0_none u.val.1).symm.trans (h0_none v.val.1)).trans (hback v).symm)
 
-private def expChainProj (u : ExpChainVert) : ℤ := 2 * u.1.1 + if u.1.2 = 0 then 0 else 1
+private def expChainProj (u : ExpChainVert) : ℤ := 2 * u.val.1 + if u.val.2 = 0 then 0 else 1
 
 private lemma expChainProj_walk_le :
     ∀ {u v : ExpChainVert} (p : expParallelChainGraph.Walk u v),
@@ -1131,51 +1137,52 @@ private lemma expParallelChainGraph_isQuasiIsometric_int :
     let : Fact expParallelChainGraph.Connected := ⟨expParallelChainGraph_connected⟩
     Metric.IsQuasiIsometric expParallelChainGraph.WithGraphDist ℤ := by
   let : Fact expParallelChainGraph.Connected := ⟨expParallelChainGraph_connected⟩
-  refine ⟨1, 2, fun x ↦ 2 * x.toVert.1.1, Metric.isQuasiIsometricEmbedding_iff.mpr
+  refine ⟨1, 2, fun x ↦ 2 * x.toVert.val.1, Metric.isQuasiIsometricEmbedding_iff.mpr
     ⟨le_rfl, by norm_num, fun x y ↦ ?_⟩, fun z ↦ ?_⟩
   · simp only [inv_one, one_mul, Int.dist_eq, dist_withGraphDist, realDist_def]
     obtain ⟨p, hp⟩ := expParallelChainGraph_connected.exists_walk_length_eq_dist x.toVert y.toVert
     have h1 : |expChainProj x.toVert - expChainProj y.toVert| ≤
         (expParallelChainGraph.dist x.toVert y.toVert : ℤ) := hp ▸ expChainProj_walk_le p
-    have hx_diff : |expChainProj x.toVert - 2 * x.toVert.1.1| ≤ 1 := by
+    have hx_diff : |expChainProj x.toVert - 2 * x.toVert.val.1| ≤ 1 := by
       dsimp only [expChainProj]; split_ifs <;> norm_num
-    have hy_diff : |expChainProj y.toVert - 2 * y.toVert.1.1| ≤ 1 := by
+    have hy_diff : |expChainProj y.toVert - 2 * y.toVert.val.1| ≤ 1 := by
       dsimp only [expChainProj]; split_ifs <;> norm_num
-    have hlo_int : |2 * x.toVert.1.1 - 2 * y.toVert.1.1| - 2 ≤
+    have hlo_int : |2 * x.toVert.val.1 - 2 * y.toVert.val.1| - 2 ≤
         (expParallelChainGraph.dist x.toVert y.toVert : ℤ) := by
-      have hx := abs_sub_le (2 * x.toVert.1.1) (expChainProj x.toVert) (2 * y.toVert.1.1)
-      have hy := abs_sub_le (expChainProj x.toVert) (expChainProj y.toVert) (2 * y.toVert.1.1)
-      rw [abs_sub_comm (2 * x.toVert.1.1) (expChainProj x.toVert)] at hx; linarith
-    have hux : expParallelChainGraph.dist x.toVert (expBackbone x.toVert.1.1) ≤ 1 := by
-      by_cases hx0 : x.toVert.1.2 = 0
-      · have hx_eq : x.toVert = expBackbone x.toVert.1.1 := Subtype.ext (Prod.ext rfl hx0)
+      have hx := abs_sub_le (2 * x.toVert.val.1) (expChainProj x.toVert) (2 * y.toVert.val.1)
+      have hy := abs_sub_le (expChainProj x.toVert) (expChainProj y.toVert) (2 * y.toVert.val.1)
+      rw [abs_sub_comm (2 * x.toVert.val.1) (expChainProj x.toVert)] at hx; linarith
+    have hux : expParallelChainGraph.dist x.toVert (expBackbone x.toVert.val.1) ≤ 1 := by
+      by_cases hx0 : x.toVert.val.2 = 0
+      · have hx_eq : x.toVert = expBackbone x.toVert.val.1 := Subtype.ext (Prod.ext rfl hx0)
         exact le_trans (by conv_lhs => rw [hx_eq]; exact dist_self) zero_le_one
       · exact (dist_eq_one_iff_adj.mpr (Or.inr ⟨rfl, Nat.pos_of_ne_zero hx0, Or.inl rfl⟩)).le
-    have hvy : expParallelChainGraph.dist (expBackbone y.toVert.1.1) y.toVert ≤ 1 := by
-      by_cases hy0 : y.toVert.1.2 = 0
-      · have hy_eq : expBackbone y.toVert.1.1 = y.toVert := Subtype.ext (Prod.ext rfl hy0.symm)
+    have hvy : expParallelChainGraph.dist (expBackbone y.toVert.val.1) y.toVert ≤ 1 := by
+      by_cases hy0 : y.toVert.val.2 = 0
+      · have hy_eq : expBackbone y.toVert.val.1 = y.toVert := Subtype.ext (Prod.ext rfl hy0.symm)
         exact le_trans (by conv_lhs => rw [hy_eq]; exact dist_self) zero_le_one
       · exact (dist_eq_one_iff_adj.mpr (Or.inl ⟨rfl, Nat.pos_of_ne_zero hy0, Or.inl rfl⟩)).le
     have htri1 := expParallelChainGraph_connected.dist_triangle
-      (u := x.toVert) (v := expBackbone x.toVert.1.1) (w := y.toVert)
+      (u := x.toVert) (v := expBackbone x.toVert.val.1) (w := y.toVert)
     have htri2 := expParallelChainGraph_connected.dist_triangle
-      (u := expBackbone x.toVert.1.1) (v := expBackbone y.toVert.1.1) (w := y.toVert)
-    have hmid := expParallelChainGraph_dist_none_le x.toVert.1.1 y.toVert.1.1
+      (u := expBackbone x.toVert.val.1) (v := expBackbone y.toVert.val.1) (w := y.toVert)
+    have hmid := expParallelChainGraph_dist_none_le x.toVert.val.1 y.toVert.val.1
     have hhi_int : (expParallelChainGraph.dist x.toVert y.toVert : ℤ) ≤
-        |2 * x.toVert.1.1 - 2 * y.toVert.1.1| + 2 := by
-      have habs_nat : (2 * (x.toVert.1.1 - y.toVert.1.1).natAbs : ℤ) =
-          |2 * x.toVert.1.1 - 2 * y.toVert.1.1| := by
-        rw [show 2 * x.toVert.1.1 - 2 * y.toVert.1.1 = 2 * (x.toVert.1.1 - y.toVert.1.1) by ring,
+        |2 * x.toVert.val.1 - 2 * y.toVert.val.1| + 2 := by
+      have habs_nat : (2 * (x.toVert.val.1 - y.toVert.val.1).natAbs : ℤ) =
+          |2 * x.toVert.val.1 - 2 * y.toVert.val.1| := by
+        rw [show 2 * x.toVert.val.1 - 2 * y.toVert.val.1 =
+              2 * (x.toVert.val.1 - y.toVert.val.1) by ring,
           abs_mul, abs_of_pos (by norm_num : (0 : ℤ) < 2), Int.abs_eq_natAbs]
       have hhi' : (expParallelChainGraph.dist x.toVert y.toVert : ℤ) ≤
-          2 * (x.toVert.1.1 - y.toVert.1.1).natAbs + 2 := by
+          2 * (x.toVert.val.1 - y.toVert.val.1).natAbs + 2 := by
         exact_mod_cast (by omega : expParallelChainGraph.dist x.toVert y.toVert ≤
-          2 * (x.toVert.1.1 - y.toVert.1.1).natAbs + 2)
+          2 * (x.toVert.val.1 - y.toVert.val.1).natAbs + 2)
       linarith
-    have hlo_r : ((|2 * x.toVert.1.1 - 2 * y.toVert.1.1| - 2 : ℤ) : ℝ) ≤
+    have hlo_r : ((|2 * x.toVert.val.1 - 2 * y.toVert.val.1| - 2 : ℤ) : ℝ) ≤
         (expParallelChainGraph.dist x.toVert y.toVert : ℝ) := by exact_mod_cast hlo_int
     have hhi_r : (expParallelChainGraph.dist x.toVert y.toVert : ℝ) ≤
-        ((|2 * x.toVert.1.1 - 2 * y.toVert.1.1| + 2 : ℤ) : ℝ) := by exact_mod_cast hhi_int
+        ((|2 * x.toVert.val.1 - 2 * y.toVert.val.1| + 2 : ℤ) : ℝ) := by exact_mod_cast hhi_int
     push_cast at hlo_r hhi_r ⊢; exact ⟨by linarith, by linarith⟩
   · refine ⟨.ofVert (expBackbone (z / 2)), ?_⟩
     rw [Int.dist_eq]
@@ -1184,12 +1191,14 @@ private lemma expParallelChainGraph_isQuasiIsometric_int :
     simpa [expBackbone] using this
 
 private noncomputable def expHalfFlow (u v : ExpChainVert) : ℝ :=
-  if 0 ≤ u.1.1 ∧ ((u.1.2 = 0 ∧ v.1.1 = u.1.1 ∧ 0 < v.1.2) ∨
-      (0 < u.1.2 ∧ v.1 = (u.1.1 + 1, 0))) then 1 / (2 : ℝ) ^ u.1.1.natAbs else 0
+  if 0 ≤ u.val.1 ∧ ((u.val.2 = 0 ∧ v.val.1 = u.val.1 ∧ 0 < v.val.2) ∨
+      (0 < u.val.2 ∧ v.val = (u.val.1 + 1, 0))) then
+    1 / (2 : ℝ) ^ u.val.1.natAbs
+  else 0
 
 private noncomputable def expChainFlow (u v : ExpChainVert) : ℝ := expHalfFlow u v - expHalfFlow v u
 
-private lemma expHalfFlow_zero_of_neg {u v : ExpChainVert} (h : ¬ 0 ≤ u.1.1) :
+private lemma expHalfFlow_zero_of_neg {u v : ExpChainVert} (h : ¬ 0 ≤ u.val.1) :
     expHalfFlow u v = 0 := by
   dsimp only [expHalfFlow]; rw [ite_eq_right_iff]; exact fun c ↦ absurd c.1 h
 
@@ -1235,7 +1244,7 @@ private lemma expChainFlow_div_zero :
     have h1 : expHalfFlow (expBackbone 0) v = 0 := by
       dsimp only [expHalfFlow, expBackbone]; rw [ite_eq_right_iff]
       rintro ⟨_, ⟨_, hv1, hvpos⟩ | ⟨h0, _⟩⟩
-      · have hv2 : v.1.2 ≤ 2 ^ v.1.1.natAbs := v.2; rw [hv1] at hv2; simp at hv2
+      · have hv2 : v.val.2 ≤ 2 ^ v.val.1.natAbs := v.property; rw [hv1] at hv2; simp at hv2
         exact absurd (Subtype.ext (Prod.ext hv1 (by dsimp [v₀]; omega))) hne
       · omega
     have h2 : expHalfFlow v (expBackbone 0) = 0 := by
@@ -1254,9 +1263,9 @@ private lemma expChainFlow_div_ne {u : ExpChainVert} (hu : u ≠ expBackbone 0) 
     rw [Finset.mem_coe, expParallelChainGraph.mem_neighborFinset]; by_contra hnadj
     exact hv (expChainFlow_supp u v (expParallelChainGraph.unitConductance_of_not_adj hnadj))
   rw [finsum_eq_sum_of_support_subset _ hsub]
-  by_cases hu0 : u.1.2 = 0
-  · by_cases hn0 : u.1.1 ≤ 0
-    · have hnlt : u.1.1 < 0 := lt_of_le_of_ne hn0 fun h ↦ hu (Subtype.ext (Prod.ext h hu0))
+  by_cases hu0 : u.val.2 = 0
+  · by_cases hn0 : u.val.1 ≤ 0
+    · have hnlt : u.val.1 < 0 := lt_of_le_of_ne hn0 fun h ↦ hu (Subtype.ext (Prod.ext h hu0))
       refine Finset.sum_eq_zero fun v _ ↦ ?_
       have h2 : expHalfFlow v u = 0 := by
         dsimp only [expHalfFlow]; rw [ite_eq_right_iff]
@@ -1264,60 +1273,61 @@ private lemma expChainFlow_div_ne {u : ExpChainVert} (hu : u ≠ expBackbone 0) 
         · omega
         · exact absurd (congrArg Prod.fst hu2) (by omega)
       simp [expChainFlow, expHalfFlow_zero_of_neg (not_le.mpr hnlt), h2]
-    · have hnpos : 0 < u.1.1 := by omega
-      let S₁ : Finset ExpChainVert := Finset.univ.map ⟨expBranch u.1.1, expBranch_inj _⟩
-      let S₂ : Finset ExpChainVert := Finset.univ.map ⟨expBranch (u.1.1 - 1), expBranch_inj _⟩
+    · have hnpos : 0 < u.val.1 := by omega
+      let S₁ : Finset ExpChainVert := Finset.univ.map ⟨expBranch u.val.1, expBranch_inj _⟩
+      let S₂ : Finset ExpChainVert := Finset.univ.map ⟨expBranch (u.val.1 - 1), expBranch_inj _⟩
       have hdisj : Disjoint S₁ S₂ := Finset.disjoint_left.mpr fun v hv1 hv2 ↦ by
         rcases Finset.mem_map.mp hv1 with ⟨_, _, rfl⟩
         rcases Finset.mem_map.mp hv2 with ⟨_, _, h2⟩
-        have := congrArg (fun z : ExpChainVert ↦ z.1.1) h2; dsimp [expBranch] at this; omega
+        have := congrArg (fun z : ExpChainVert ↦ z.val.1) h2; dsimp [expBranch] at this; omega
       have hnb_eq : expParallelChainGraph.neighborFinset u = S₁ ∪ S₂ := by
         ext v; rw [expParallelChainGraph.mem_neighborFinset, Finset.mem_union]
         constructor
         · rintro (⟨_, hvpos, hv1 | hv1⟩ | ⟨hv0, _, _⟩)
-          · have hv2 : v.1.2 ≤ 2 ^ v.1.1.natAbs := v.2; rw [hv1] at hv2
-            exact Or.inl (Finset.mem_map.mpr ⟨⟨v.1.2 - 1, by omega⟩,
+          · have hv2 : v.val.2 ≤ 2 ^ v.val.1.natAbs := v.property; rw [hv1] at hv2
+            exact Or.inl (Finset.mem_map.mpr ⟨⟨v.val.2 - 1, by omega⟩,
               Finset.mem_univ _, Subtype.ext (Prod.ext hv1.symm (by dsimp [expBranch]; omega))⟩)
-          · have hv2 : v.1.2 ≤ 2 ^ v.1.1.natAbs := v.2
-            have h1 : v.1.1 = u.1.1 - 1 := by omega
+          · have hv2 : v.val.2 ≤ 2 ^ v.val.1.natAbs := v.property
+            have h1 : v.val.1 = u.val.1 - 1 := by omega
             rw [h1] at hv2
-            exact Or.inr (Finset.mem_map.mpr ⟨⟨v.1.2 - 1, by omega⟩,
+            exact Or.inr (Finset.mem_map.mpr ⟨⟨v.val.2 - 1, by omega⟩,
               Finset.mem_univ _, Subtype.ext (Prod.ext h1.symm (by dsimp [expBranch]; omega))⟩)
           · omega
         · rintro (h | h) <;> rcases Finset.mem_map.mp h with ⟨_, _, rfl⟩
           · exact Or.inl ⟨hu0, Nat.succ_pos _, Or.inl rfl⟩
-          · exact Or.inl ⟨hu0, Nat.succ_pos _, Or.inr (by change u.1.1 = (u.1.1 - 1) + 1; omega)⟩
+          · exact Or.inl ⟨hu0, Nat.succ_pos _,
+              Or.inr (by change u.val.1 = (u.val.1 - 1) + 1; omega)⟩
       rw [hnb_eq, Finset.sum_union hdisj]
       have hs1 : ∑ v ∈ S₁, expChainFlow u v = 1 := by
         rw [Finset.sum_map]; dsimp only [Function.Embedding.coeFn_mk]
-        have hterm : ∀ k : Fin (2 ^ u.1.1.natAbs),
-            expChainFlow u (expBranch u.1.1 k) = 1 / (2 : ℝ) ^ u.1.1.natAbs := fun k ↦ by
-          have hf1 : expHalfFlow u (expBranch u.1.1 k) = 1 / (2 : ℝ) ^ u.1.1.natAbs := by
+        have hterm : ∀ k : Fin (2 ^ u.val.1.natAbs),
+            expChainFlow u (expBranch u.val.1 k) = 1 / (2 : ℝ) ^ u.val.1.natAbs := fun k ↦ by
+          have hf1 : expHalfFlow u (expBranch u.val.1 k) = 1 / (2 : ℝ) ^ u.val.1.natAbs := by
             dsimp only [expHalfFlow, expBranch]
             rw [ite_eq_left_iff.mpr fun h ↦ absurd ⟨hnpos.le, Or.inl ⟨hu0, rfl, Nat.succ_pos _⟩⟩ h]
-          have hne0 : (1 / (2 : ℝ) ^ u.1.1.natAbs) ≠ 0 := by positivity
+          have hne0 : (1 / (2 : ℝ) ^ u.val.1.natAbs) ≠ 0 := by positivity
           rw [expChainFlow, hf1, expHalfFlow_anti_zero (hf1.symm ▸ hne0), sub_zero]
         simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         push_cast; exact mul_one_div_cancel (by positivity)
       have hs2 : ∑ v ∈ S₂, expChainFlow u v = -1 := by
         rw [Finset.sum_map]; dsimp only [Function.Embedding.coeFn_mk]
-        have hterm : ∀ k : Fin (2 ^ (u.1.1 - 1).natAbs),
-            expChainFlow u (expBranch (u.1.1 - 1) k) =
-              -(1 / (2 : ℝ) ^ (u.1.1 - 1).natAbs) := fun k ↦ by
-          have hf2 : expHalfFlow (expBranch (u.1.1 - 1) k) u =
-              1 / (2 : ℝ) ^ (u.1.1 - 1).natAbs := by
+        have hterm : ∀ k : Fin (2 ^ (u.val.1 - 1).natAbs),
+            expChainFlow u (expBranch (u.val.1 - 1) k) =
+              -(1 / (2 : ℝ) ^ (u.val.1 - 1).natAbs) := fun k ↦ by
+          have hf2 : expHalfFlow (expBranch (u.val.1 - 1) k) u =
+              1 / (2 : ℝ) ^ (u.val.1 - 1).natAbs := by
             dsimp only [expHalfFlow, expBranch]
             rw [ite_eq_left_iff.mpr fun h ↦ absurd ⟨by omega, Or.inr ⟨Nat.succ_pos _,
-              Prod.ext (by change u.1.1 = (u.1.1 - 1) + 1; omega) hu0⟩⟩ h]
-          have hne0 : (1 / (2 : ℝ) ^ (u.1.1 - 1).natAbs) ≠ 0 := by positivity
+              Prod.ext (by change u.val.1 = (u.val.1 - 1) + 1; omega) hu0⟩⟩ h]
+          have hne0 : (1 / (2 : ℝ) ^ (u.val.1 - 1).natAbs) ≠ 0 := by positivity
           rw [expChainFlow, hf2, expHalfFlow_anti_zero (hf2.symm ▸ hne0), zero_sub]
         simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         push_cast; rw [mul_neg, mul_one_div_cancel (by positivity)]
       rw [hs1, hs2, add_neg_cancel]
-  · have hne : expBackbone u.1.1 ≠ expBackbone (u.1.1 + 1) := fun h ↦ by
-      have := congrArg (fun z : ExpChainVert ↦ z.1.1) h; dsimp [expBackbone] at this; omega
+  · have hne : expBackbone u.val.1 ≠ expBackbone (u.val.1 + 1) := fun h ↦ by
+      have := congrArg (fun z : ExpChainVert ↦ z.val.1) h; dsimp [expBackbone] at this; omega
     have hnb_eq : expParallelChainGraph.neighborFinset u =
-        {expBackbone u.1.1, expBackbone (u.1.1 + 1)} := by
+        {expBackbone u.val.1, expBackbone (u.val.1 + 1)} := by
       ext v; rw [expParallelChainGraph.mem_neighborFinset, Finset.mem_insert, Finset.mem_singleton]
       constructor
       · rintro (⟨h1, _, _⟩ | ⟨hv0, _, hu1 | hu1⟩)
@@ -1327,19 +1337,19 @@ private lemma expChainFlow_div_ne {u : ExpChainVert} (hu : u ≠ expBackbone 0) 
       · rintro (rfl | rfl) <;> [exact Or.inr ⟨rfl, Nat.pos_of_ne_zero hu0, Or.inl rfl⟩;
           exact Or.inr ⟨rfl, Nat.pos_of_ne_zero hu0, Or.inr rfl⟩]
     rw [hnb_eq, Finset.sum_pair hne]
-    by_cases hn0 : 0 ≤ u.1.1
-    · have hf1 : expHalfFlow (expBackbone u.1.1) u = 1 / (2 : ℝ) ^ u.1.1.natAbs := by
+    by_cases hn0 : 0 ≤ u.val.1
+    · have hf1 : expHalfFlow (expBackbone u.val.1) u = 1 / (2 : ℝ) ^ u.val.1.natAbs := by
         dsimp only [expHalfFlow, expBackbone]
         rw [ite_eq_left_iff.mpr fun h ↦ absurd ⟨hn0, Or.inl ⟨rfl, rfl, Nat.pos_of_ne_zero hu0⟩⟩ h]
-      have hf2 : expHalfFlow u (expBackbone (u.1.1 + 1)) = 1 / (2 : ℝ) ^ u.1.1.natAbs := by
+      have hf2 : expHalfFlow u (expBackbone (u.val.1 + 1)) = 1 / (2 : ℝ) ^ u.val.1.natAbs := by
         dsimp only [expHalfFlow, expBackbone]
         rw [ite_eq_left_iff.mpr fun h ↦ absurd ⟨hn0, Or.inr ⟨Nat.pos_of_ne_zero hu0, rfl⟩⟩ h]
-      have hne0 : (1 / (2 : ℝ) ^ u.1.1.natAbs) ≠ 0 := by positivity
+      have hne0 : (1 / (2 : ℝ) ^ u.val.1.natAbs) ≠ 0 := by positivity
       simp [expChainFlow, hf1, hf2, expHalfFlow_anti_zero (hf1.symm ▸ hne0),
         expHalfFlow_anti_zero (hf2.symm ▸ hne0)]
-    · have h0b : expHalfFlow (expBackbone u.1.1) u = 0 :=
+    · have h0b : expHalfFlow (expBackbone u.val.1) u = 0 :=
         expHalfFlow_zero_of_neg (by dsimp [expBackbone]; exact hn0)
-      have h0d : expHalfFlow (expBackbone (u.1.1 + 1)) u = 0 := by
+      have h0d : expHalfFlow (expBackbone (u.val.1 + 1)) u = 0 := by
         dsimp only [expHalfFlow, expBackbone]; rw [ite_eq_right_iff]
         rintro ⟨_, ⟨_, hu1, _⟩ | ⟨h0, _⟩⟩ <;> omega
       simp [expChainFlow, expHalfFlow_zero_of_neg hn0, h0b, h0d]
@@ -1358,11 +1368,13 @@ private lemma expChainFlow_energy_le :
     let p := if dir then (expBackbone n, v) else (v, expBackbone (n + 1))
     if rev then (p.2, p.1) else p
   let inv : ExpChainVert × ExpChainVert → ℕ × Bool × Bool × ℕ := fun p ↦
-    if p.1.1.2 = 0 ∧ p.1.1.1 = p.2.1.1 then (p.1.1.1.natAbs, true, false, p.2.1.2 - 1)
-    else if p.2.1.2 = 0 ∧ p.1.1.1 = p.2.1.1 then (p.2.1.1.natAbs, true, true, p.1.1.2 - 1)
-    else if p.2.1.2 = 0 then (p.1.1.1.natAbs, false, false, p.1.1.2 - 1)
-    else (p.2.1.1.natAbs, false, true, p.2.1.2 - 1)
-  have hinv_φ : ∀ x : ι, inv (φ x) = (x.1, x.2.1.1, x.2.1.2, x.2.2.1) := by
+    if p.1.val.2 = 0 ∧ p.1.val.1 = p.2.val.1 then
+      (p.1.val.1.natAbs, true, false, p.2.val.2 - 1)
+    else if p.2.val.2 = 0 ∧ p.1.val.1 = p.2.val.1 then
+      (p.2.val.1.natAbs, true, true, p.1.val.2 - 1)
+    else if p.2.val.2 = 0 then (p.1.val.1.natAbs, false, false, p.1.val.2 - 1)
+    else (p.2.val.1.natAbs, false, true, p.2.val.2 - 1)
+  have hinv_φ : ∀ x : ι, inv (φ x) = (x.fst, x.snd.1.1, x.snd.1.2, x.snd.2.val) := by
     rintro ⟨n, ⟨d, r⟩, k⟩; cases d <;> cases r <;> simp [φ, inv, expBackbone, expBranch,
       show (n : ℤ) ≠ (n : ℤ) + 1 by omega, show (n : ℤ) + 1 ≠ (n : ℤ) by omega]
   have hφ_inj : Function.Injective φ := fun ⟨n₁, b₁, k₁⟩ ⟨n₂, b₂, k₂⟩ h ↦ by
@@ -1375,14 +1387,14 @@ private lemma expChainFlow_energy_le :
     intro a b h; dsimp only [expHalfFlow] at h; split_ifs at h with cond
     · obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le cond.1
       rcases cond.2 with ⟨ha0, hba, hbpos⟩ | ⟨hapos, hbv⟩
-      · have hbu : b.1.2 - 1 < 2 ^ m := by
-          have := b.2; rw [hba, hm, Int.natAbs_natCast] at this; omega
-        exact ⟨m, true, ⟨b.1.2 - 1, hbu⟩, Prod.ext (Subtype.ext (Prod.ext hm.symm ha0.symm))
+      · have hbu : b.val.2 - 1 < 2 ^ m := by
+          have := b.property; rw [hba, hm, Int.natAbs_natCast] at this; omega
+        exact ⟨m, true, ⟨b.val.2 - 1, hbu⟩, Prod.ext (Subtype.ext (Prod.ext hm.symm ha0.symm))
           (Subtype.ext (Prod.ext (by dsimp [φ, expBranch]; omega)
             (by dsimp [φ, expBranch]; omega)))⟩
-      · have hau : a.1.2 - 1 < 2 ^ m := by
-          have := a.2; rw [hm, Int.natAbs_natCast] at this; omega
-        exact ⟨m, false, ⟨a.1.2 - 1, hau⟩, Prod.ext
+      · have hau : a.val.2 - 1 < 2 ^ m := by
+          have := a.property; rw [hm, Int.natAbs_natCast] at this; omega
+        exact ⟨m, false, ⟨a.val.2 - 1, hau⟩, Prod.ext
           (Subtype.ext (Prod.ext hm.symm (by dsimp [φ, expBranch]; omega)))
           (Subtype.ext (Prod.ext (by have := congrArg Prod.fst hbv; dsimp [φ, expBackbone]; omega)
             (congrArg Prod.snd hbv).symm))⟩

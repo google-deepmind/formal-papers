@@ -45,6 +45,11 @@ and `gcd(s i, p) = 1` for all `i`, `v₀ - v₁` generates a cyclic sandpile gro
   `Sandpile.subdividedBananaGraph_pairing_formula`, `Sandpile.bananaMonodromyPairing_formula`.
 - `Sandpile.bananaOneTwoLengths`, `Sandpile.bananaOneTwo_witness`,
   `Sandpile.bananaThreeThreeThreeLengths`, `Sandpile.bananaThreeThreeThree_witness`.
+
+## References
+
+* Krisztián Dsupin, Szabolcs Tengely, *Discrete logarithm problem in some families of sandpile
+  groups*, arXiv:2011.08296 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,7 +179,7 @@ def subdividedBananaGraph : Graph (BananaVertex s) (BananaEdge s) where
   vertexSet := Set.univ
   edgeSet := Set.univ
   IsLink e x y :=
-    let u := bananaPathEndpoint s hs e.1 e.2.1; let v := bananaPathEndpoint s hs e.1 (e.2.1 + 1)
+    let u := bananaPathEndpoint s hs e.1 e.2.val; let v := bananaPathEndpoint s hs e.1 (e.2.val + 1)
     (x = u ∧ y = v) ∨ (x = v ∧ y = u)
   isLink_symm _ _ := ⟨fun _ _ h ↦ h.elim (fun p ↦ Or.inr ⟨p.2, p.1⟩) (fun p ↦ Or.inl ⟨p.2, p.1⟩)⟩
   eq_or_eq_of_isLink_of_isLink := by
@@ -190,13 +195,13 @@ def subdividedBananaGraph : Graph (BananaVertex s) (BananaEdge s) where
 
 @[simp, grind =] theorem subdividedBananaGraph_isLink (e : BananaEdge s) (x y : BananaVertex s) :
     (subdividedBananaGraph s hs).IsLink e x y ↔
-      (x = bananaPathEndpoint s hs e.1 e.2.1 ∧ y = bananaPathEndpoint s hs e.1 (e.2.1 + 1)) ∨
-      (x = bananaPathEndpoint s hs e.1 (e.2.1 + 1) ∧ y = bananaPathEndpoint s hs e.1 e.2.1) :=
+      (x = bananaPathEndpoint s hs e.1 e.2.val ∧ y = bananaPathEndpoint s hs e.1 (e.2.val + 1)) ∨
+      (x = bananaPathEndpoint s hs e.1 (e.2.val + 1) ∧ y = bananaPathEndpoint s hs e.1 e.2.val) :=
   Iff.rfl
 
 theorem subdividedBananaGraph_inc_iff (e : BananaEdge s) (x : BananaVertex s) :
     (subdividedBananaGraph s hs).Inc e x ↔
-      x = bananaPathEndpoint s hs e.1 e.2.1 ∨ x = bananaPathEndpoint s hs e.1 (e.2.1 + 1) :=
+      x = bananaPathEndpoint s hs e.1 e.2.val ∨ x = bananaPathEndpoint s hs e.1 (e.2.val + 1) :=
   ⟨fun ⟨_, h⟩ ↦ h.elim (fun p ↦ Or.inl p.1) (fun p ↦ Or.inr p.1),
    fun h ↦ h.elim (fun hx ↦ ⟨_, Or.inl ⟨hx, rfl⟩⟩) (fun hx ↦ ⟨_, Or.inr ⟨hx, rfl⟩⟩)⟩
 
@@ -212,8 +217,8 @@ instance instFintypeEdgeSetSubdividedBananaGraph : Fintype E(subdividedBananaGra
 instance instLooplessSubdividedBananaGraph : (subdividedBananaGraph s hs).Loopless where
   not_isLoopAt e _ h := by
     rcases h with ⟨rfl, h2⟩ | ⟨rfl, h2⟩
-    · exact bananaPathEndpoint_ne_succ s hs e.1 e.2.2 h2
-    · exact bananaPathEndpoint_ne_succ s hs e.1 e.2.2 h2.symm
+    · exact bananaPathEndpoint_ne_succ s hs e.1 e.2.isLt h2
+    · exact bananaPathEndpoint_ne_succ s hs e.1 e.2.isLt h2.symm
 
 private lemma bananaPath_reachable_interval {T : Set (BananaEdge s)} (j : Fin m) (a : ℕ) :
     ∀ b : ℕ, a ≤ b → b ≤ s j →
@@ -244,20 +249,20 @@ theorem subdividedBananaGraph_connected (hm : 0 < m) :
     rcases bananaVertex_eq_cases z with rfl | rfl | ⟨i, k, rfl⟩
     · exact Graph.Reachable.refl (Set.mem_univ _)
     · have hr := hreach (j := ⟨0, hm⟩) le_rfl; rwa [bananaPathEndpoint_self] at hr
-    · have hr := hreach (j := i) (b := k.1 + 1) (by omega)
+    · have hr := hreach (j := i) (b := k.val + 1) (by omega)
       rwa [bananaPathEndpoint_succ_of_lt s hs i (by omega)] at hr
   exact (h0 x).symm.trans (h0 y)
 
 private lemma eq_branch_of_isLink (hs2 : ∀ i, 2 ≤ s i) {i j : Fin m} {k : Fin (s i)}
     {l : Fin (s j)} {x y : BananaVertex s}
-    (he : x = bananaPathEndpoint s hs i k.1 ∧ y = bananaPathEndpoint s hs i (k.1 + 1))
+    (he : x = bananaPathEndpoint s hs i k.val ∧ y = bananaPathEndpoint s hs i (k.val + 1))
     (hf : (subdividedBananaGraph s hs).IsLink ⟨j, l⟩ x y) : i = j := by
   by_contra hne; rcases he with ⟨rfl, rfl⟩; have hsi := hs2 i
-  rcases hf with ⟨hx, hy⟩ | ⟨hx, hy⟩ <;> by_cases hk0 : k.1 = 0
-  · exact bananaPathEndpoint_ne_of_ne_branch s hs hne (Nat.succ_pos _) (by omega) (l.1 + 1) hy
-  · exact bananaPathEndpoint_ne_of_ne_branch s hs hne (Nat.pos_of_ne_zero hk0) k.2 l.1 hx
-  · exact bananaPathEndpoint_ne_of_ne_branch s hs hne (Nat.succ_pos _) (by omega) l.1 hy
-  · exact bananaPathEndpoint_ne_of_ne_branch s hs hne (Nat.pos_of_ne_zero hk0) k.2 (l.1 + 1) hx
+  rcases hf with ⟨hx, hy⟩ | ⟨hx, hy⟩ <;> by_cases hk0 : k.val = 0
+  · exact bananaPathEndpoint_ne_of_ne_branch s hs hne (Nat.succ_pos _) (by omega) (l.val + 1) hy
+  · exact bananaPathEndpoint_ne_of_ne_branch s hs hne (Nat.pos_of_ne_zero hk0) k.isLt l.val hx
+  · exact bananaPathEndpoint_ne_of_ne_branch s hs hne (Nat.succ_pos _) (by omega) l.val hy
+  · exact bananaPathEndpoint_ne_of_ne_branch s hs hne (Nat.pos_of_ne_zero hk0) k.isLt (l.val + 1) hx
 
 /-- If every branch has length at least `2`, then `subdividedBananaGraph s hs` is simple. -/
 theorem simple_subdividedBananaGraph (hs2 : ∀ i, 2 ≤ s i) :
@@ -268,15 +273,15 @@ theorem simple_subdividedBananaGraph (hs2 : ∀ i, 2 ≤ s i) :
     · obtain rfl := eq_branch_of_isLink s hs hs2 ⟨rfl, rfl⟩ hf
       rcases hf with ⟨hx, _⟩ | ⟨hx, hy⟩
       · exact congrArg (Sigma.mk i) <|
-          Fin.ext ((bananaPathEndpoint_injOn s hs i k.2.le l.2.le).mp hx)
-      · have := (bananaPathEndpoint_injOn s hs i k.2.le l.2).mp hx
-        have := (bananaPathEndpoint_injOn s hs i k.2 l.2.le).mp hy; omega
+          Fin.ext ((bananaPathEndpoint_injOn s hs i k.isLt.le l.isLt.le).mp hx)
+      · have := (bananaPathEndpoint_injOn s hs i k.isLt.le l.isLt).mp hx
+        have := (bananaPathEndpoint_injOn s hs i k.isLt l.isLt.le).mp hy; omega
     · obtain rfl := eq_branch_of_isLink s hs hs2 ⟨rfl, rfl⟩ hf.symm
       rcases hf with ⟨hx, hy⟩ | ⟨_, hy⟩
-      · have := (bananaPathEndpoint_injOn s hs i k.2 l.2.le).mp hx
-        have := (bananaPathEndpoint_injOn s hs i k.2.le l.2).mp hy; omega
+      · have := (bananaPathEndpoint_injOn s hs i k.isLt l.isLt.le).mp hx
+        have := (bananaPathEndpoint_injOn s hs i k.isLt.le l.isLt).mp hy; omega
       · exact congrArg (Sigma.mk i) <|
-          Fin.ext ((bananaPathEndpoint_injOn s hs i k.2.le l.2.le).mp hy)
+          Fin.ext ((bananaPathEndpoint_injOn s hs i k.isLt.le l.isLt.le).mp hy)
 
 end GraphDefinition
 
@@ -345,16 +350,16 @@ private lemma bananaSpanningTreeEdgeSet_connected (i : Fin m)
     · exact Graph.Reachable.refl (Set.mem_univ _)
     · exact h01
     · by_cases hji : j = i
-      · subst hji; have hr := hfull (b := k.1 + 1) (by omega)
+      · subst hji; have hr := hfull (b := k.val + 1) (by omega)
         rwa [bananaPathEndpoint_succ_of_lt s hs j (by omega)] at hr
-      · by_cases hle : k.1 + 1 ≤ (f ⟨j, hji⟩).1
+      · by_cases hle : k.val + 1 ≤ (f ⟨j, hji⟩).val
         · have hr := bananaPath_reachable_interval s hs (T := bananaSpanningTreeEdgeSet s i f)
-            j 0 (k.1 + 1) (Nat.zero_le _) (by omega) fun t _ htb ht _ hval ↦ by
-              have : t = (f ⟨j, hji⟩).1 := congrArg Fin.val hval; omega
+            j 0 (k.val + 1) (Nat.zero_le _) (by omega) fun t _ htb ht _ hval ↦ by
+              have : t = (f ⟨j, hji⟩).val := congrArg Fin.val hval; omega
           rwa [bananaPathEndpoint_zero, bananaPathEndpoint_succ_of_lt s hs j (by omega)] at hr
         · have hr := bananaPath_reachable_interval s hs (T := bananaSpanningTreeEdgeSet s i f)
-            j (k.1 + 1) (s j) (by omega) le_rfl fun t hat _ ht _ hval ↦ by
-              have : t = (f ⟨j, hji⟩).1 := congrArg Fin.val hval; omega
+            j (k.val + 1) (s j) (by omega) le_rfl fun t hat _ ht _ hval ↦ by
+              have : t = (f ⟨j, hji⟩).val := congrArg Fin.val hval; omega
           rw [bananaPathEndpoint_succ_of_lt s hs j (by omega), bananaPathEndpoint_self] at hr
           exact h01.trans hr.symm
   exact (h0 x).symm.trans (h0 y)
@@ -366,14 +371,14 @@ private lemma bananaSpanningTreeEdgeSet_mem (i : Fin m)
     ⟨fun _ _ ↦ Set.mem_univ _, bananaSpanningTreeEdgeSet_connected s hs i f, ?_⟩
   obtain ⟨hV, hS⟩ := subdividedBananaGraph_ncard_eq s hs
   have hcompl_eq : (bananaSpanningTreeEdgeSet s i f)ᶜ =
-      Set.range (fun j : {j : Fin m // j ≠ i} ↦ (⟨j.1, f j⟩ : BananaEdge s)) := by
+      Set.range (fun j : {j : Fin m // j ≠ i} ↦ (⟨j.val, f j⟩ : BananaEdge s)) := by
     ext ⟨j, k⟩; simp only [Set.mem_compl_iff, mem_bananaSpanningTreeEdgeSet_iff, not_forall,
       Classical.not_not, Set.mem_range]
     refine ⟨fun ⟨hj, hk⟩ ↦ ⟨⟨j, hj⟩, by simp [hk]⟩, fun ⟨⟨j', hj'⟩, hjk⟩ ↦ ?_⟩
     obtain rfl : j' = j := congrArg Sigma.fst hjk
     exact ⟨hj', (eq_of_heq (Sigma.ext_iff.mp hjk).2).symm⟩
   have hinj : Function.Injective
-      (fun j : {j : Fin m // j ≠ i} ↦ (⟨j.1, f j⟩ : BananaEdge s)) :=
+      (fun j : {j : Fin m // j ≠ i} ↦ (⟨j.val, f j⟩ : BananaEdge s)) :=
     fun ⟨j₁, _⟩ ⟨j₂, _⟩ hjk ↦ by obtain rfl : j₁ = j₂ := congrArg Sigma.fst hjk; rfl
   have hcompl := Set.ncard_add_ncard_compl (bananaSpanningTreeEdgeSet s i f)
   rw [hcompl_eq, Set.ncard_range_of_injective hinj, Nat.card_eq_fintype_card,
@@ -390,22 +395,22 @@ private lemma exists_full_branch_of_connected {T : Set (BananaEdge s)}
     ∃ i : Fin m, ∀ k : Fin (s i), ⟨i, k⟩ ∈ T := by
   by_contra hnone; push Not at hnone; choose g hg using hnone
   let inZero : BananaVertex s → Prop
-    | Sum.inl 0 => True | Sum.inl 1 => False | Sum.inr ⟨i, k⟩ => k.1 + 1 ≤ (g i).1
+    | Sum.inl 0 => True | Sum.inl 1 => False | Sum.inr ⟨i, k⟩ => k.val + 1 ≤ (g i).val
   have hin : ∀ (i : Fin m) (t : ℕ), t ≤ s i →
-      (inZero (bananaPathEndpoint s hs i t) ↔ t ≤ (g i).1) := fun i t ht ↦ by
+      (inZero (bananaPathEndpoint s hs i t) ↔ t ≤ (g i).val) := fun i t ht ↦ by
     by_cases ht0 : t = 0
     · subst ht0; rw [bananaPathEndpoint_zero, bananaPoleZero_def]; simp [inZero]
     · by_cases hti : t < s i
       · rw [bananaPathEndpoint_of_pos_lt s hs i (Nat.pos_of_ne_zero ht0) hti,
-          bananaBranchVertex_def]; change (t - 1 + 1 ≤ (g i).1) ↔ t ≤ (g i).1; omega
+          bananaBranchVertex_def]; change (t - 1 + 1 ≤ (g i).val) ↔ t ≤ (g i).val; omega
       · obtain rfl : t = s i := (by omega)
-        rw [bananaPathEndpoint_self, bananaPoleOne_def]; simp [inZero, (g i).2]
+        rw [bananaPathEndpoint_self, bananaPoleOne_def]; simp [inZero, (g i).isLt]
   obtain ⟨_, ⟨w⟩⟩ := Graph.reachable_def.mp
     (hconn.reachable (Set.mem_univ (bananaPoleZero s)) (Set.mem_univ (bananaPoleOne s)))
   have hiff := walk_iff_of_edge_invariant inZero (fun ⟨i, t⟩ x y ⟨heT, hlink⟩ ↦ by
-    have hne : t.1 ≠ (g i).1 := fun h ↦ hg i (Fin.ext h ▸ heT)
+    have hne : t.val ≠ (g i).val := fun h ↦ hg i (Fin.ext h ▸ heT)
     rcases hlink with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      rw [hin i t.1 t.2.le, hin i (t.1 + 1) t.2] <;> omega) w
+      rw [hin i t.val t.isLt.le, hin i (t.val + 1) t.isLt] <;> omega) w
   have ho := hiff.mp (by rw [bananaPoleZero_def]; trivial)
   rw [bananaPoleOne_def] at ho; exact ho
 
@@ -413,34 +418,34 @@ private lemma at_most_one_missing_of_connected {T : Set (BananaEdge s)}
     (hconn : ((subdividedBananaGraph s hs).restrict T).Connected)
     (j : Fin m) : ∀ {k₁ k₂ : Fin (s j)}, ⟨j, k₁⟩ ∉ T → ⟨j, k₂⟩ ∉ T → k₁ = k₂ := by
   intro k₁ k₂ hk₁ hk₂; by_contra hne
-  wlog hlt : k₁.1 < k₂.1 generalizing k₁ k₂
+  wlog hlt : k₁.val < k₂.val generalizing k₁ k₂
   · exact this hk₂ hk₁ (Ne.symm hne)
       (lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne (Ne.symm hne)))
   let inTrap : BananaVertex s → Prop
-    | Sum.inl _ => False | Sum.inr ⟨i, l⟩ => i = j ∧ k₁.1 ≤ l.1 ∧ l.1 < k₂.1
+    | Sum.inl _ => False | Sum.inr ⟨i, l⟩ => i = j ∧ k₁.val ≤ l.val ∧ l.val < k₂.val
   have hin : ∀ (i : Fin m) (t : ℕ), t ≤ s i →
-      (inTrap (bananaPathEndpoint s hs i t) ↔ i = j ∧ k₁.1 < t ∧ t ≤ k₂.1) := fun i t ht ↦ by
+      (inTrap (bananaPathEndpoint s hs i t) ↔ i = j ∧ k₁.val < t ∧ t ≤ k₂.val) := fun i t ht ↦ by
     by_cases ht0 : t = 0
     · subst ht0; rw [bananaPathEndpoint_zero, bananaPoleZero_def]
       simp only [inTrap, false_iff, not_and]; intro _ _; omega
     · by_cases hti : t < s i
       · rw [bananaPathEndpoint_of_pos_lt s hs i (Nat.pos_of_ne_zero ht0) hti,
           bananaBranchVertex_def]
-        change (i = j ∧ k₁.1 ≤ t - 1 ∧ t - 1 < k₂.1) ↔ i = j ∧ k₁.1 < t ∧ t ≤ k₂.1; omega
+        change (i = j ∧ k₁.val ≤ t - 1 ∧ t - 1 < k₂.val) ↔ i = j ∧ k₁.val < t ∧ t ≤ k₂.val; omega
       · obtain rfl : t = s i := (by omega)
         rw [bananaPathEndpoint_self, bananaPoleOne_def]
-        simp only [inTrap, false_iff, not_and, not_le]; rintro rfl _; exact k₂.2
-  let vMid : BananaVertex s := bananaBranchVertex s j ⟨k₁.1, by have := k₂.2; omega⟩
+        simp only [inTrap, false_iff, not_and, not_le]; rintro rfl _; exact k₂.isLt
+  let vMid : BananaVertex s := bananaBranchVertex s j ⟨k₁.val, by have := k₂.isLt; omega⟩
   obtain ⟨_, ⟨w⟩⟩ := Graph.reachable_def.mp
     (hconn.reachable (Set.mem_univ (bananaPoleZero s)) (Set.mem_univ vMid))
   have hiff := walk_iff_of_edge_invariant inTrap (fun ⟨i, t⟩ x y ⟨heT, hlink⟩ ↦ by
     rcases hlink with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      rw [hin i t.1 t.2.le, hin i (t.1 + 1) t.2] <;> by_cases hij : i = j
-    · subst hij; have h1 : t.1 ≠ k₁.1 := fun h ↦ hk₁ (Fin.ext h ▸ heT)
-      have h2 : t.1 ≠ k₂.1 := fun h ↦ hk₂ (Fin.ext h ▸ heT); omega
+      rw [hin i t.val t.isLt.le, hin i (t.val + 1) t.isLt] <;> by_cases hij : i = j
+    · subst hij; have h1 : t.val ≠ k₁.val := fun h ↦ hk₁ (Fin.ext h ▸ heT)
+      have h2 : t.val ≠ k₂.val := fun h ↦ hk₂ (Fin.ext h ▸ heT); omega
     · simp [hij]
-    · subst hij; have h1 : t.1 ≠ k₁.1 := fun h ↦ hk₁ (Fin.ext h ▸ heT)
-      have h2 : t.1 ≠ k₂.1 := fun h ↦ hk₂ (Fin.ext h ▸ heT); omega
+    · subst hij; have h1 : t.val ≠ k₁.val := fun h ↦ hk₁ (Fin.ext h ▸ heT)
+      have h2 : t.val ≠ k₂.val := fun h ↦ hk₂ (Fin.ext h ▸ heT); omega
     · simp [hij]) w
   have h0 : ¬ inTrap (bananaPoleZero s) := by rw [bananaPoleZero_def]; simp [inTrap]
   exact h0 (hiff.mpr (by
@@ -471,9 +476,9 @@ theorem mem_spanningTreeSets_subdividedBananaGraph_iff {T : Set (BananaEdge s)} 
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hcompl_card,
       Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
   have hsurj := (Fintype.bijective_iff_injective_and_card φ).mpr ⟨hinj, hcard_dom⟩ |>.2
-  have hex_missing : ∀ j : {j : Fin m // j ≠ i}, ∃ k : Fin (s j), ⟨j.1, k⟩ ∉ T := fun j ↦ by
+  have hex_missing : ∀ j : {j : Fin m // j ≠ i}, ∃ k : Fin (s j), ⟨j.val, k⟩ ∉ T := fun j ↦ by
     obtain ⟨⟨⟨j', k⟩, hk⟩, hφ⟩ := hsurj j
-    obtain rfl : j' = j.1 := congrArg Subtype.val hφ; exact ⟨k, hk⟩
+    obtain rfl : j' = j.val := congrArg Subtype.val hφ; exact ⟨k, hk⟩
   choose f hf using hex_missing; refine ⟨i, f, ?_⟩; ext ⟨j, k⟩
   simp only [mem_bananaSpanningTreeEdgeSet_iff]
   refine ⟨fun hjk hj hk ↦ hf ⟨j, hj⟩ (hk ▸ hjk), fun h ↦ ?_⟩
@@ -534,11 +539,11 @@ section PotentialOnly
 def bananaPotential : BananaVertex s → ℤ
   | Sum.inl 0 => (∏ j : Fin m, s j : ℤ)
   | Sum.inl 1 => 0
-  | Sum.inr ⟨i, k⟩ => ((s i - (k.1 + 1) : ℕ) : ℤ) * (bananaBranchWeight s i : ℤ)
+  | Sum.inr ⟨i, k⟩ => ((s i - (k.val + 1) : ℕ) : ℤ) * (bananaBranchWeight s i : ℤ)
 
 theorem bananaPotential_def (v : BananaVertex s) : bananaPotential s v = match v with
     | Sum.inl 0 => (∏ j : Fin m, s j : ℤ) | Sum.inl 1 => 0
-    | Sum.inr ⟨i, k⟩ => ((s i - (k.1 + 1) : ℕ) : ℤ) * (bananaBranchWeight s i : ℤ) := (rfl)
+    | Sum.inr ⟨i, k⟩ => ((s i - (k.val + 1) : ℕ) : ℤ) * (bananaBranchWeight s i : ℤ) := (rfl)
 
 @[simp, grind =] theorem bananaPotential_poleZero :
     bananaPotential s (bananaPoleZero s) = (∏ j : Fin m, s j : ℤ) := by
@@ -549,7 +554,7 @@ theorem bananaPotential_def (v : BananaVertex s) : bananaPotential s v = match v
 
 @[simp, grind =] theorem bananaPotential_branchVertex (i : Fin m) (k : Fin (s i - 1)) :
     bananaPotential s (bananaBranchVertex s i k) =
-      ((s i - (k.1 + 1) : ℕ) : ℤ) * (bananaBranchWeight s i : ℤ) := by
+      ((s i - (k.val + 1) : ℕ) : ℤ) * (bananaBranchWeight s i : ℤ) := by
   rw [bananaPotential_def, bananaBranchVertex_def]
 
 end PotentialOnly
@@ -559,7 +564,7 @@ variable (hs : ∀ i, 0 < s i)
 /-- The distinguished sink vertex `v₁ = bananaPoleOne s` of `subdividedBananaGraph s hs`. -/
 def bananaSink : V(subdividedBananaGraph s hs) := ⟨bananaPoleOne s, Set.mem_univ _⟩
 
-theorem bananaSink_def : (bananaSink s hs).1 = bananaPoleOne s := (rfl)
+theorem bananaSink_def : (bananaSink s hs).val = bananaPoleOne s := (rfl)
 
 /-- The pole `v₀` viewed as a non-sink vertex of
 `(subdividedBananaGraph s hs, bananaSink s hs)`. -/
@@ -567,7 +572,7 @@ def bananaPoleZeroNonSink : NonSink (subdividedBananaGraph s hs) (bananaSink s h
   ⟨⟨bananaPoleZero s, Set.mem_univ _⟩,
    fun h ↦ bananaPoleZero_ne_bananaPoleOne s (congrArg Subtype.val h)⟩
 
-theorem bananaPoleZeroNonSink_def : (bananaPoleZeroNonSink s hs).1.1 = bananaPoleZero s := (rfl)
+theorem bananaPoleZeroNonSink_def : (bananaPoleZeroNonSink s hs).val.val = bananaPoleZero s := (rfl)
 
 /-- An internal branch vertex viewed as a non-sink vertex. -/
 def bananaBranchVertexNonSink (i : Fin m) (k : Fin (s i - 1)) :
@@ -576,7 +581,7 @@ def bananaBranchVertexNonSink (i : Fin m) (k : Fin (s i - 1)) :
    fun h ↦ bananaBranchVertex_ne_bananaPoleOne s i k (congrArg Subtype.val h)⟩
 
 theorem bananaBranchVertexNonSink_def (i : Fin m) (k : Fin (s i - 1)) :
-    (bananaBranchVertexNonSink s hs i k).1.1 = bananaBranchVertex s i k := (rfl)
+    (bananaBranchVertexNonSink s hs i k).val.val = bananaBranchVertex s i k := (rfl)
 
 /-- The `k`-th vertex along branch `i` (`k < s i`) viewed as a non-sink vertex. -/
 def bananaPathEndpointNonSink (i : Fin m) {k : ℕ} (hk : k < s i) :
@@ -588,7 +593,7 @@ def bananaPathEndpointNonSink (i : Fin m) {k : ℕ} (hk : k < s i) :
       exact bananaBranchVertex_ne_bananaPoleOne s i _ hv⟩
 
 theorem bananaPathEndpointNonSink_def (i : Fin m) {k : ℕ} (hk : k < s i) :
-    (bananaPathEndpointNonSink s hs i hk).1.1 = bananaPathEndpoint s hs i k := (rfl)
+    (bananaPathEndpointNonSink s hs i hk).val.val = bananaPathEndpoint s hs i k := (rfl)
 
 @[simp, grind =] theorem bananaPathEndpointNonSink_zero (i : Fin m) :
     bananaPathEndpointNonSink s hs i (hs i) = bananaPoleZeroNonSink s hs := by
@@ -596,7 +601,7 @@ theorem bananaPathEndpointNonSink_def (i : Fin m) {k : ℕ} (hk : k < s i) :
     rw [bananaPathEndpointNonSink_def, bananaPathEndpoint_zero, bananaPoleZeroNonSink_def]))
 
 @[simp, grind =] theorem bananaPathEndpointNonSink_succ (i : Fin m) (k : Fin (s i - 1)) :
-    bananaPathEndpointNonSink s hs i (by omega : k.1 + 1 < s i) =
+    bananaPathEndpointNonSink s hs i (by omega : k.val + 1 < s i) =
       bananaBranchVertexNonSink s hs i k := by
   exact Subtype.ext (Subtype.ext (by
     rw [bananaPathEndpointNonSink_def, bananaPathEndpoint_succ_of_lt s hs i (by omega),
@@ -643,79 +648,81 @@ private lemma extendByZeroSink_poleOne {A : Type*} [AddCommGroup A]
 private lemma extendByZeroSink_nonSink {A : Type*} [AddCommGroup A]
     (f : NonSink (subdividedBananaGraph s hs) (bananaSink s hs) → A)
     (v : NonSink (subdividedBananaGraph s hs) (bananaSink s hs)) :
-    extendByZeroSink s hs f v.1.1 = f v := by
-  simp [extendByZeroSink, show v.1.1 ≠ bananaPoleOne s from fun h ↦ v.2 (Subtype.ext h)]
+    extendByZeroSink s hs f v.val.val = f v := by
+  simp [extendByZeroSink, show v.val.val ≠ bananaPoleOne s from fun h ↦ v.property (Subtype.ext h)]
 
 private lemma sum_erase_ite_eq_extend {A : Type*} [AddCommGroup A]
     (f : NonSink (subdividedBananaGraph s hs) (bananaSink s hs) → A)
     (v : NonSink (subdividedBananaGraph s hs) (bananaSink s hs))
-    {z : BananaVertex s} (hzv : z ≠ v.1.1) :
-    (∑ w ∈ Finset.univ.erase v, if w.1.1 = z then f w else 0) = extendByZeroSink s hs f z := by
+    {z : BananaVertex s} (hzv : z ≠ v.val.val) :
+    (∑ w ∈ Finset.univ.erase v, if w.val.val = z then f w else 0) = extendByZeroSink s hs f z := by
   classical
   by_cases hz1 : z = bananaPoleOne s
   · rw [hz1, extendByZeroSink_poleOne]; exact Finset.sum_eq_zero fun w _ ↦ by
-      simp [show w.1.1 ≠ bananaPoleOne s from fun h ↦ w.2 (Subtype.ext h)]
+      simp [show w.val.val ≠ bananaPoleOne s from fun h ↦ w.property (Subtype.ext h)]
   · let w₀ : NonSink (subdividedBananaGraph s hs) (bananaSink s hs) :=
       ⟨⟨z, Set.mem_univ _⟩, fun h ↦ hz1 (congrArg Subtype.val h)⟩
     rw [Finset.sum_eq_single w₀]
     · rw [← extendByZeroSink_nonSink s hs f w₀]; simp [w₀]
-    · intro w _ hww₀; simp [show w.1.1 ≠ z from fun h ↦ hww₀ (Subtype.ext (Subtype.ext h))]
+    · intro w _ hww₀; simp [show w.val.val ≠ z from fun h ↦ hww₀ (Subtype.ext (Subtype.ext h))]
     · exact fun h ↦ (h (Finset.mem_erase.mpr
-        ⟨fun h' ↦ hzv (congrArg (fun t ↦ t.1.1) h'), Finset.mem_univ _⟩)).elim
+        ⟨fun h' ↦ hzv (congrArg (fun t ↦ t.val.val) h'), Finset.mem_univ _⟩)).elim
 
 private lemma reducedLaplacianHom_banana_eq_sum_edges {A : Type*} [AddCommGroup A]
     (f : NonSink (subdividedBananaGraph s hs) (bananaSink s hs) → A)
     (v : NonSink (subdividedBananaGraph s hs) (bananaSink s hs)) :
     reducedLaplacianHom (subdividedBananaGraph s hs) (bananaSink s hs) A f v =
       ∑ e : BananaEdge s,
-        if v.1.1 = bananaPathEndpoint s hs e.1 e.2.1 then
-          extendByZeroSink s hs f (bananaPathEndpoint s hs e.1 (e.2.1 + 1)) - f v
-        else if v.1.1 = bananaPathEndpoint s hs e.1 (e.2.1 + 1) then
-          extendByZeroSink s hs f (bananaPathEndpoint s hs e.1 e.2.1) - f v
+        if v.val.val = bananaPathEndpoint s hs e.1 e.2.val then
+          extendByZeroSink s hs f (bananaPathEndpoint s hs e.1 (e.2.val + 1)) - f v
+        else if v.val.val = bananaPathEndpoint s hs e.1 (e.2.val + 1) then
+          extendByZeroSink s hs f (bananaPathEndpoint s hs e.1 e.2.val) - f v
         else 0 := by
   classical
   have hdiag : reducedLaplacianMatrix (subdividedBananaGraph s hs) (bananaSink s hs) v v =
-      -(∑ e : BananaEdge s, if (subdividedBananaGraph s hs).Inc e v.1.1 then (1 : ℤ) else 0) := by
+      -(∑ e : BananaEdge s, if (subdividedBananaGraph s hs).Inc e v.val.val then
+          (1 : ℤ) else 0) := by
     rw [reducedLaplacianMatrix_apply_self_of_loopless]
     change -(∑ᶠ e ∈ (Set.univ : Set (BananaEdge s)),
-      @ite ℤ ((subdividedBananaGraph s hs).Inc e v.1.1) (Classical.propDecidable _) 1 0) = _
+      @ite ℤ ((subdividedBananaGraph s hs).Inc e v.val.val) (Classical.propDecidable _) 1 0) = _
     rw [finsum_mem_univ, finsum_eq_sum_of_fintype]
   have hoff : ∀ w ≠ v, reducedLaplacianMatrix (subdividedBananaGraph s hs) (bananaSink s hs) v w =
       ∑ e : BananaEdge s,
-        if (subdividedBananaGraph s hs).IsLink e v.1.1 w.1.1 then (1 : ℤ) else 0 := fun w hne ↦ by
+        if (subdividedBananaGraph s hs).IsLink e v.val.val w.val.val then (1 : ℤ) else 0 :=
+            fun w hne ↦ by
     rw [reducedLaplacianMatrix_apply_of_ne (subdividedBananaGraph s hs) (bananaSink s hs)
       hne.symm]
     change (∑ᶠ e ∈ (Set.univ : Set (BananaEdge s)),
-      @ite ℤ ((subdividedBananaGraph s hs).IsLink e v.1.1 w.1.1)
+      @ite ℤ ((subdividedBananaGraph s hs).IsLink e v.val.val w.val.val)
         (Classical.propDecidable _) 1 0) = _
     rw [finsum_mem_univ, finsum_eq_sum_of_fintype]
   rw [reducedLaplacianHom_apply, ← Finset.add_sum_erase _ _ (Finset.mem_univ v), hdiag,
     show (-(∑ e : BananaEdge s,
-          if (subdividedBananaGraph s hs).Inc e v.1.1 then (1 : ℤ) else 0)) • f v =
+          if (subdividedBananaGraph s hs).Inc e v.val.val then (1 : ℤ) else 0)) • f v =
         ∑ e : BananaEdge s,
-          (-(if (subdividedBananaGraph s hs).Inc e v.1.1 then (1 : ℤ) else 0)) • f v by
+          (-(if (subdividedBananaGraph s hs).Inc e v.val.val then (1 : ℤ) else 0)) • f v by
       rw [← Finset.sum_neg_distrib, Finset.sum_smul],
     show ∑ w ∈ Finset.univ.erase v,
         reducedLaplacianMatrix (subdividedBananaGraph s hs) (bananaSink s hs) v w • f w =
         ∑ e : BananaEdge s, ∑ w ∈ Finset.univ.erase v,
-          (if (subdividedBananaGraph s hs).IsLink e v.1.1 w.1.1 then f w else 0) by
+          (if (subdividedBananaGraph s hs).IsLink e v.val.val w.val.val then f w else 0) by
       rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun w hw ↦ by
         rw [hoff w (Finset.mem_erase.mp hw).1, Finset.sum_smul]
         exact Finset.sum_congr rfl fun e _ ↦ by split_ifs <;> simp, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  have hne := bananaPathEndpoint_ne_succ s hs e.1 e.2.2; rw [subdividedBananaGraph_inc_iff]
-  by_cases h1 : v.1.1 = bananaPathEndpoint s hs e.1 e.2.1
-  · have h2 : v.1.1 ≠ bananaPathEndpoint s hs e.1 (e.2.1 + 1) := h1 ▸ hne
+  have hne := bananaPathEndpoint_ne_succ s hs e.1 e.2.isLt; rw [subdividedBananaGraph_inc_iff]
+  by_cases h1 : v.val.val = bananaPathEndpoint s hs e.1 e.2.val
+  · have h2 : v.val.val ≠ bananaPathEndpoint s hs e.1 (e.2.val + 1) := h1 ▸ hne
     rw [show (∑ w ∈ Finset.univ.erase v,
-        if (subdividedBananaGraph s hs).IsLink e v.1.1 w.1.1 then f w else 0) =
-        extendByZeroSink s hs f (bananaPathEndpoint s hs e.1 (e.2.1 + 1)) from by
+        if (subdividedBananaGraph s hs).IsLink e v.val.val w.val.val then f w else 0) =
+        extendByZeroSink s hs f (bananaPathEndpoint s hs e.1 (e.2.val + 1)) from by
       rw [← sum_erase_ite_eq_extend s hs f v h2.symm]
       exact Finset.sum_congr rfl fun w _ ↦ by simp [subdividedBananaGraph_isLink, h1, hne]]
     simp [h1, add_comm, sub_eq_add_neg]
-  · by_cases h2 : v.1.1 = bananaPathEndpoint s hs e.1 (e.2.1 + 1)
+  · by_cases h2 : v.val.val = bananaPathEndpoint s hs e.1 (e.2.val + 1)
     · rw [show (∑ w ∈ Finset.univ.erase v,
-          if (subdividedBananaGraph s hs).IsLink e v.1.1 w.1.1 then f w else 0) =
-          extendByZeroSink s hs f (bananaPathEndpoint s hs e.1 e.2.1) from by
+          if (subdividedBananaGraph s hs).IsLink e v.val.val w.val.val then f w else 0) =
+          extendByZeroSink s hs f (bananaPathEndpoint s hs e.1 e.2.val) from by
         rw [← sum_erase_ite_eq_extend s hs f v (Ne.symm h1)]
         exact Finset.sum_congr rfl fun w _ ↦ by simp [subdividedBananaGraph_isLink, h2, hne.symm]]
       simp [h2, hne.symm, add_comm, sub_eq_add_neg]
@@ -731,11 +738,11 @@ private lemma reducedLaplacianHom_banana_poleZero {A : Type*} [AddCommGroup A]
   rw [reducedLaplacianHom_banana_eq_sum_edges, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_eq_single (⟨0, hs i⟩ : Fin (s i))
     (fun t _ ht0 ↦ ?_) (fun h ↦ (h (Finset.mem_univ _)).elim)
-  have hne1 : bananaPoleZero s ≠ bananaPathEndpoint s hs i t.1 := by
-    rw [bananaPathEndpoint_of_pos_lt s hs i (Nat.pos_of_ne_zero fun h ↦ ht0 (Fin.ext h)) t.2]
+  have hne1 : bananaPoleZero s ≠ bananaPathEndpoint s hs i t.val := by
+    rw [bananaPathEndpoint_of_pos_lt s hs i (Nat.pos_of_ne_zero fun h ↦ ht0 (Fin.ext h)) t.isLt]
     exact bananaPoleZero_ne_bananaBranchVertex s i _
-  have hne2 : bananaPoleZero s ≠ bananaPathEndpoint s hs i (t.1 + 1) := by
-    by_cases hlt : t.1 + 1 < s i
+  have hne2 : bananaPoleZero s ≠ bananaPathEndpoint s hs i (t.val + 1) := by
+    by_cases hlt : t.val + 1 < s i
     · rw [bananaPathEndpoint_succ_of_lt s hs i hlt]
       exact bananaPoleZero_ne_bananaBranchVertex s i _
     · rw [bananaPathEndpoint_of_ge s hs i (by omega)]; exact bananaPoleZero_ne_bananaPoleOne s
@@ -746,58 +753,61 @@ private lemma reducedLaplacianHom_banana_branchVertex {A : Type*} [AddCommGroup 
     (k : Fin (s i - 1)) :
     reducedLaplacianHom (subdividedBananaGraph s hs) (bananaSink s hs) A f
         (bananaBranchVertexNonSink s hs i k) =
-      extendByZeroSink s hs f (bananaPathEndpoint s hs i k.1) -
+      extendByZeroSink s hs f (bananaPathEndpoint s hs i k.val) -
         (2 : ℤ) • f (bananaBranchVertexNonSink s hs i k) +
-        extendByZeroSink s hs f (bananaPathEndpoint s hs i (k.1 + 2)) := by
+        extendByZeroSink s hs f (bananaPathEndpoint s hs i (k.val + 2)) := by
   rw [reducedLaplacianHom_banana_eq_sum_edges, Fintype.sum_sigma]
-  have hlt1 : k.1 < s i := by omega
-  have hlt2 : k.1 + 1 < s i := by omega
-  have hv : (bananaBranchVertexNonSink s hs i k).1.1 = bananaPathEndpoint s hs i (k.1 + 1) := by
+  have hlt1 : k.val < s i := by omega
+  have hlt2 : k.val + 1 < s i := by omega
+  have hv : (bananaBranchVertexNonSink s hs i k).val.val =
+      bananaPathEndpoint s hs i (k.val + 1) := by
     rw [bananaBranchVertexNonSink_def, ← bananaPathEndpoint_succ_of_lt s hs i hlt2]
   rw [Finset.sum_eq_single i]
-  · let e₁ : Fin (s i) := ⟨k.1, hlt1⟩; let e₂ : Fin (s i) := ⟨k.1 + 1, hlt2⟩
+  · let e₁ : Fin (s i) := ⟨k.val, hlt1⟩; let e₂ : Fin (s i) := ⟨k.val + 1, hlt2⟩
     have he12 : e₁ ≠ e₂ := fun h ↦ by have := congrArg Fin.val h; dsimp [e₁, e₂] at this; omega
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e₁),
       ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨he12.symm, Finset.mem_univ e₂⟩),
       show ∑ t ∈ (Finset.univ.erase e₁).erase e₂,
-          (if (bananaBranchVertexNonSink s hs i k).1.1 = bananaPathEndpoint s hs i t.1 then
-            extendByZeroSink s hs f (bananaPathEndpoint s hs i (t.1 + 1)) -
+          (if (bananaBranchVertexNonSink s hs i k).val.val = bananaPathEndpoint s hs i t.val then
+            extendByZeroSink s hs f (bananaPathEndpoint s hs i (t.val + 1)) -
               f (bananaBranchVertexNonSink s hs i k)
-          else if (bananaBranchVertexNonSink s hs i k).1.1 = bananaPathEndpoint s hs i (t.1 + 1)
-          then extendByZeroSink s hs f (bananaPathEndpoint s hs i t.1) -
+          else if (bananaBranchVertexNonSink s hs i k).val.val =
+              bananaPathEndpoint s hs i (t.val + 1)
+          then extendByZeroSink s hs f (bananaPathEndpoint s hs i t.val) -
             f (bananaBranchVertexNonSink s hs i k) else 0) = 0 from
         Finset.sum_eq_zero fun t ht ↦ by
           have hte2 := (Finset.mem_erase.mp ht).1
           have hte1 := (Finset.mem_erase.mp (Finset.mem_erase.mp ht).2).1
-          have h1 : (bananaBranchVertexNonSink s hs i k).1.1 ≠ bananaPathEndpoint s hs i t.1 := by
+          have h1 : (bananaBranchVertexNonSink s hs i k).val.val ≠
+              bananaPathEndpoint s hs i t.val := by
             rw [hv]; exact fun h ↦
-              hte2 (Fin.ext ((bananaPathEndpoint_injOn s hs i hlt2.le t.2.le).mp h).symm)
-          have h2 : (bananaBranchVertexNonSink s hs i k).1.1 ≠
-              bananaPathEndpoint s hs i (t.1 + 1) := by
+              hte2 (Fin.ext ((bananaPathEndpoint_injOn s hs i hlt2.le t.isLt.le).mp h).symm)
+          have h2 : (bananaBranchVertexNonSink s hs i k).val.val ≠
+              bananaPathEndpoint s hs i (t.val + 1) := by
             rw [hv]; exact fun h ↦ hte1
-              (Fin.ext (Nat.succ.inj ((bananaPathEndpoint_injOn s hs i hlt2.le t.2).mp h)).symm)
+              (Fin.ext (Nat.succ.inj ((bananaPathEndpoint_injOn s hs i hlt2.le t.isLt).mp h)).symm)
           simp [h1, h2],
       add_zero]
     have hneq := (bananaPathEndpoint_ne_succ s hs i hlt1).symm
     simp only [e₁, e₂, hv, hneq, ↓reduceIte, two_zsmul]; abel
   · intro j _ hij; exact Finset.sum_eq_zero fun t _ ↦ by
-      simp [hv, bananaPathEndpoint_ne_of_ne_branch s hs hij.symm (Nat.succ_pos k.1) hlt2 t.1,
-        bananaPathEndpoint_ne_of_ne_branch s hs hij.symm (Nat.succ_pos k.1) hlt2 (t.1 + 1)]
+      simp [hv, bananaPathEndpoint_ne_of_ne_branch s hs hij.symm (Nat.succ_pos k.val) hlt2 t.val,
+        bananaPathEndpoint_ne_of_ne_branch s hs hij.symm (Nat.succ_pos k.val) hlt2 (t.val + 1)]
   · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
 
 private lemma extendByZeroSink_bananaPotential :
-    extendByZeroSink s hs (fun v ↦ bananaPotential s v.1) = bananaPotential s := by
+    extendByZeroSink s hs (fun v ↦ bananaPotential s v.val) = bananaPotential s := by
   ext x; by_cases hx : x = bananaPoleOne s
   · rw [hx, extendByZeroSink_poleOne, bananaPotential_poleOne]
-  · exact extendByZeroSink_nonSink s hs (fun w ↦ bananaPotential s w.1)
+  · exact extendByZeroSink_nonSink s hs (fun w ↦ bananaPotential s w.val)
       ⟨⟨x, Set.mem_univ _⟩, fun h ↦ hx (congrArg Subtype.val h)⟩
 
 /-- **Potential Laplacian identity**: `Δ(bananaPotential|_{NonSink}) = -τ(B_s) • (v₀ - v₁)`. -/
 theorem reducedLaplacianHom_bananaPotential :
     reducedLaplacianHom (subdividedBananaGraph s hs) (bananaSink s hs) ℤ
-        (fun v ↦ bananaPotential s v.1) =
+        (fun v ↦ bananaPotential s v.val) =
       -((subdividedBananaGraph s hs).spanningTreeCount : ℤ) • bananaPoleDiff s hs := by
-  ext v; rcases bananaVertex_eq_cases v.1.1 with h0 | h1 | ⟨i, k, hik⟩
+  ext v; rcases bananaVertex_eq_cases v.val.val with h0 | h1 | ⟨i, k, hik⟩
   · obtain rfl : v = bananaPoleZeroNonSink s hs := Subtype.ext (Subtype.ext h0)
     rw [reducedLaplacianHom_banana_poleZero, extendByZeroSink_bananaPotential]
     have hterm : ∀ i : Fin m, bananaPotential s (bananaPathEndpoint s hs i 1) -
@@ -808,7 +818,7 @@ theorem reducedLaplacianHom_bananaPotential :
     simp only [bananaPoleZeroNonSink_def, hterm, Finset.sum_neg_distrib, Pi.smul_apply,
       smul_eq_mul, bananaPoleDiff_apply_poleZero, mul_one,
       spanningTreeCount_subdividedBananaGraph s hs, Nat.cast_sum]
-  · exact (v.2 (Subtype.ext h1)).elim
+  · exact (v.property (Subtype.ext h1)).elim
   · obtain rfl : v = bananaBranchVertexNonSink s hs i k := Subtype.ext (Subtype.ext hik)
     rw [reducedLaplacianHom_banana_branchVertex, extendByZeroSink_bananaPotential,
       bananaPotential_bananaPathEndpoint s hs i (by omega),
@@ -816,14 +826,14 @@ theorem reducedLaplacianHom_bananaPotential :
       ← bananaPathEndpoint_succ_of_lt s hs i (by omega),
       bananaPotential_bananaPathEndpoint s hs i (by omega)]
     have hne : bananaBranchVertexNonSink s hs i k ≠ bananaPoleZeroNonSink s hs := fun h ↦
-      bananaBranchVertex_ne_bananaPoleZero s i k (congrArg (fun t ↦ t.1.1) h)
+      bananaBranchVertex_ne_bananaPoleZero s i k (congrArg (fun t ↦ t.val.val) h)
     simp only [Pi.smul_apply, smul_eq_mul, bananaPoleDiff_apply_of_ne s hs hne, mul_zero,
       Nat.cast_add, Nat.cast_ofNat]; ring
 
 /-- Matrix-vector form of the potential Laplacian identity. -/
 theorem reducedLaplacianMatrix_mulVec_bananaPotential :
     reducedLaplacianMatrix (subdividedBananaGraph s hs) (bananaSink s hs) *ᵥ
-        (fun v ↦ bananaPotential s v.1) =
+        (fun v ↦ bananaPotential s v.val) =
       -((subdividedBananaGraph s hs).spanningTreeCount : ℤ) • bananaPoleDiff s hs := by
   rw [← Matrix.mulVecLin_apply, ← reducedLaplacianHom_int_eq_mulVecLin]
   exact reducedLaplacianHom_bananaPotential s hs
@@ -831,13 +841,13 @@ theorem reducedLaplacianMatrix_mulVec_bananaPotential :
 /-- The `ℤ`-linear potential evaluation functional `f ↦ ∑ v, f v * bananaPotential s v.1`. -/
 noncomputable def bananaPotentialEval :
     (NonSink (subdividedBananaGraph s hs) (bananaSink s hs) → ℤ) →+ ℤ where
-  toFun f := ∑ v, f v * bananaPotential s v.1
+  toFun f := ∑ v, f v * bananaPotential s v.val
   map_zero' := by simp
   map_add' f g := by simp [add_mul, Finset.sum_add_distrib]
 
 @[simp, grind =] theorem bananaPotentialEval_apply
     (f : NonSink (subdividedBananaGraph s hs) (bananaSink s hs) → ℤ) :
-    bananaPotentialEval s hs f = ∑ v, f v * bananaPotential s v.1 := (rfl)
+    bananaPotentialEval s hs f = ∑ v, f v * bananaPotential s v.val := (rfl)
 
 theorem bananaPotentialEval_reducedLaplacianHom
     (u : NonSink (subdividedBananaGraph s hs) (bananaSink s hs) → ℤ) :
@@ -846,9 +856,9 @@ theorem bananaPotentialEval_reducedLaplacianHom
       -((subdividedBananaGraph s hs).spanningTreeCount : ℤ) * u (bananaPoleZeroNonSink s hs) := by
   rw [bananaPotentialEval_apply]
   calc ∑ v, reducedLaplacianHom (subdividedBananaGraph s hs) (bananaSink s hs) ℤ u v *
-        bananaPotential s v.1
+        bananaPotential s v.val
       = ∑ w, u w * (∑ v, reducedLaplacianMatrix (subdividedBananaGraph s hs)
-          (bananaSink s hs) w v * bananaPotential s v.1) := by
+          (bananaSink s hs) w v * bananaPotential s v.val) := by
         simp only [reducedLaplacianHom_apply, smul_eq_mul, Finset.sum_mul]; rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun w _ ↦ ?_; rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -881,7 +891,7 @@ noncomputable def bananaPotentialToZMod :
 @[simp, grind =] theorem bananaPotentialToZMod_mk
     (f : NonSink (subdividedBananaGraph s hs) (bananaSink s hs) → ℤ) :
     bananaPotentialToZMod s hs (Submodule.Quotient.mk f) =
-      ((∑ v, f v * bananaPotential s v.1 : ℤ) :
+      ((∑ v, f v * bananaPotential s v.val : ℤ) :
         ZMod (subdividedBananaGraph s hs).spanningTreeCount) := by rw [bananaPotentialToZMod]; rfl
 
 theorem bananaPotentialToZMod_poleDiff :
@@ -955,8 +965,8 @@ theorem bananaPathEndpoint_class_eq (i : Fin m) {k : ℕ} (hk : k < s i) :
           dsimp [g]; rw [← extendByZeroSink_nonSink s hs (bananaSandpileVertexClass s hs),
             bananaBranchVertexNonSink_def, ← bananaPathEndpoint_succ_of_lt s hs i (by omega)]
           congr 2; omega
-        rw [show k₀.1 = s i - (t₀ + 2) from rfl, hk0,
-          show k₀.1 + 2 = s i - t₀ by dsimp [k₀]; omega] at hlap
+        rw [show k₀.val = s i - (t₀ + 2) from rfl, hk0,
+          show k₀.val + 2 = s i - t₀ by dsimp [k₀]; omega] at hlap
         change g (t₀ + 2) - (2 : ℤ) • g (t₀ + 1) + g t₀ = 0 at hlap
         rw [ih (t₀ + 1) (by omega) (by omega), ih t₀ (by omega) (by omega)] at hlap
         have hcoef : (2 : ℤ) * ((t₀ + 1 : ℕ) : ℤ) - (t₀ : ℤ) = ((t₀ + 2 : ℕ) : ℤ) := by
@@ -1009,12 +1019,12 @@ theorem sandpileGroup_subdividedBananaGraph_span (hm : 0 < m) :
       ext w; simp [Finset.sum_apply, Pi.single_apply]
     rw [hf, ← Submodule.mkQ_apply, map_sum]; refine AddSubgroup.sum_mem _ fun v _ ↦ ?_
     rw [map_zsmul, Submodule.mkQ_apply]; refine AddSubgroup.zsmul_mem _ ?_ _
-    rcases bananaVertex_eq_cases v.1.1 with h0 | h1 | ⟨i, k, hik⟩
+    rcases bananaVertex_eq_cases v.val.val with h0 | h1 | ⟨i, k, hik⟩
     · obtain rfl : v = bananaPoleZeroNonSink s hs := Subtype.ext (Subtype.ext h0)
       change Submodule.Quotient.mk (bananaPoleDiff s hs) ∈ _
       rw [← smul_bananaBranchGen_eq_poleDiff s hs ⟨0, hm⟩]
       refine AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure ?_) _; exact ⟨⟨0, hm⟩, rfl⟩
-    · exact (v.2 (Subtype.ext h1)).elim
+    · exact (v.property (Subtype.ext h1)).elim
     · obtain rfl : v = bananaBranchVertexNonSink s hs i k := Subtype.ext (Subtype.ext hik)
       rw [← bananaPathEndpointNonSink_succ s hs i k, bananaPathEndpoint_class_eq]
       refine AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure ?_) _; exact ⟨i, rfl⟩
@@ -1050,7 +1060,7 @@ theorem bananaPotential_pairing_eq (hm : 0 < m)
     sandpilePairingSelf (subdividedBananaGraph s hs) (bananaSink s hs)
         (subdividedBananaGraph_connected s hs hm)
         (Submodule.Quotient.mk (bananaPoleDiff s hs)) (Submodule.Quotient.mk D₁) =
-      -((((∑ v, D₁ v * bananaPotential s v.1 : ℤ) : ℝ) /
+      -((((∑ v, D₁ v * bananaPotential s v.val : ℤ) : ℝ) /
         ((subdividedBananaGraph s hs).spanningTreeCount : ℝ)) : AddCircle (1 : ℝ)) := by
   let G := subdividedBananaGraph s hs; let s₀ := bananaSink s hs
   have hG := subdividedBananaGraph_connected s hs hm
@@ -1058,7 +1068,7 @@ theorem bananaPotential_pairing_eq (hm : 0 < m)
     (reducedLaplacianMatrix G s₀).map (Int.cast : ℤ → ℝ)
   have hu : IsUnit M.det := isUnit_iff_ne_zero.mpr (reducedLaplacianR_det_ne_zero G s₀ hG)
   have hNpos : (0 : ℝ) < (G.spanningTreeCount : ℝ) := Nat.cast_pos.mpr hG.spanningTreeCount_pos
-  have hMpot : M *ᵥ (fun v ↦ (bananaPotential s v.1 : ℝ)) =
+  have hMpot : M *ᵥ (fun v ↦ (bananaPotential s v.val : ℝ)) =
       -((G.spanningTreeCount : ℝ) • (fun v ↦ (bananaPoleDiff s hs v : ℝ))) := by
     ext v; have hv := congrArg (Int.cast : ℤ → ℝ)
       (congrFun (reducedLaplacianMatrix_mulVec_bananaPotential s hs) v)
@@ -1066,7 +1076,7 @@ theorem bananaPotential_pairing_eq (hm : 0 < m)
       Int.cast_sum, Int.cast_mul, Int.cast_neg, Int.cast_natCast, M, Matrix.map_apply] at hv ⊢
     exact hv
   have hMinv : M⁻¹ *ᵥ (fun w ↦ (bananaPoleDiff s hs w : ℝ)) =
-      fun v ↦ -((bananaPotential s v.1 : ℝ) / (G.spanningTreeCount : ℝ)) := by
+      fun v ↦ -((bananaPotential s v.val : ℝ) / (G.spanningTreeCount : ℝ)) := by
     have h1 := congrArg (M⁻¹ *ᵥ ·) hMpot
     rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M hu, Matrix.one_mulVec,
       Matrix.mulVec_neg, Matrix.mulVec_smul] at h1
@@ -1074,8 +1084,8 @@ theorem bananaPotential_pairing_eq (hm : 0 < m)
     have hne : (G.spanningTreeCount : ℝ) ≠ 0 := hNpos.ne'; field_simp [hne]; linarith
   rw [sandpilePairingSelf_mk, hMinv, dotProduct]
   have hsum : (∑ v : NonSink G s₀,
-      (D₁ v : ℝ) * -((bananaPotential s v.1 : ℝ) / (G.spanningTreeCount : ℝ))) =
-      -(((∑ v : NonSink G s₀, D₁ v * bananaPotential s v.1 : ℤ) : ℝ) /
+      (D₁ v : ℝ) * -((bananaPotential s v.val : ℝ) / (G.spanningTreeCount : ℝ))) =
+      -(((∑ v : NonSink G s₀, D₁ v * bananaPotential s v.val : ℤ) : ℝ) /
         (G.spanningTreeCount : ℝ)) := by
     simp only [div_eq_mul_inv, mul_neg, ← mul_assoc]
     rw [Finset.sum_neg_distrib, ← Finset.sum_mul]; push_cast; ring
@@ -1085,7 +1095,7 @@ theorem bananaMonodromyPairing_poleDiff_eq (hm : 0 < m)
     (D₁ : NonSink (subdividedBananaGraph s hs) (bananaSink s hs) → ℤ) :
     bananaMonodromyPairing s hs hm (Submodule.Quotient.mk (bananaPoleDiff s hs))
         (Submodule.Quotient.mk D₁) =
-      ((((∑ v, D₁ v * bananaPotential s v.1 : ℤ) : ℝ) /
+      ((((∑ v, D₁ v * bananaPotential s v.val : ℤ) : ℝ) /
         ((subdividedBananaGraph s hs).spanningTreeCount : ℝ)) : AddCircle (1 : ℝ)) := by
   rw [bananaMonodromyPairing_apply, bananaPotential_pairing_eq s hs hm, neg_neg]
 
@@ -1378,11 +1388,11 @@ theorem bananaThreeThreeThree_witness :
     let s := bananaThreeThreeThreeLengths; let hs := bananaThreeThreeThree_pos
     let uExt := extendByZeroSink s hs u
     have hstep : ∀ (i : Fin 3) (k : Fin 2),
-        uExt (bananaPathEndpoint s hs i k.1) - 2 * uExt (bananaPathEndpoint s hs i (k.1 + 1)) +
-          uExt (bananaPathEndpoint s hs i (k.1 + 2)) = 0 := fun i k ↦ by
-      have hk := congrFun hu (bananaBranchVertexNonSink s hs i ⟨k.1, by simp [s]; omega⟩)
+        uExt (bananaPathEndpoint s hs i k.val) - 2 * uExt (bananaPathEndpoint s hs i (k.val + 1)) +
+          uExt (bananaPathEndpoint s hs i (k.val + 2)) = 0 := fun i k ↦ by
+      have hk := congrFun hu (bananaBranchVertexNonSink s hs i ⟨k.val, by simp [s]; omega⟩)
       rw [reducedLaplacianHom_banana_branchVertex, bananaPoleDiff_apply_of_ne _ _
-        (fun h ↦ bananaBranchVertex_ne_bananaPoleZero _ i _ (congrArg (fun t ↦ t.1.1) h)),
+        (fun h ↦ bananaBranchVertex_ne_bananaPoleZero _ i _ (congrArg (fun t ↦ t.val.val) h)),
         ← extendByZeroSink_nonSink s hs u, bananaBranchVertexNonSink_def,
         ← bananaPathEndpoint_succ_of_lt s hs i (by simp [s]; omega)] at hk
       simpa only [smul_eq_mul] using hk

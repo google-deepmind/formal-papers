@@ -66,6 +66,11 @@ sums to dimension-independent codimension-`k` lower bounds:
 - `PaperLib.NormedSpace.degreeSixSpace_no_isOneComplemented_witness_fin_three`,
   `PaperLib.NormedSpace.not_exists_isShadyInCodim_dim_succ`: concrete `3`-dimensional witness and
   dimension-threshold sharpness.
+
+## References
+
+* Tomasz Kobos, *Finite-dimensional normed spaces without small-norm hyperplane projections*,
+  arXiv:2610.09113 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,13 +92,13 @@ noncomputable def chartObstructionBase {n : ℕ} (I J : Finset (Fin n))
     (yz : ChartSpace I J) : MonotoneTuple I 5 × ↥J → ℝ :=
   fun (α, j) ↦
     polarSixEuclid n
-      (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.1 r)) (chartBasisVec J yz.2 j))
+      (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.val r)) (chartBasisVec J yz.2 j))
 
 /-- Defining formula for `PaperLib.NormedSpace.chartObstructionBase`. -/
 theorem chartObstructionBase_def {n : ℕ} (I J : Finset (Fin n)) (yz : ChartSpace I J) :
     chartObstructionBase I J yz = fun (α, j) ↦
       polarSixEuclid n
-        (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.1 r)) (chartBasisVec J yz.2 j)) :=
+        (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.val r)) (chartBasisVec J yz.2 j)) :=
   (rfl)
 
 /-- Pointwise evaluation formula for `PaperLib.NormedSpace.chartObstructionBase`. -/
@@ -102,7 +107,7 @@ theorem chartObstructionBase_apply {n : ℕ} (I J : Finset (Fin n)) (yz : ChartS
     (α : MonotoneTuple I 5) (j : ↥J) :
     chartObstructionBase I J yz (α, j) =
       polarSixEuclid n
-        (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.1 r)) (chartBasisVec J yz.2 j)) :=
+        (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.val r)) (chartBasisVec J yz.2 j)) :=
   (rfl)
 
 /-- Perturbed six-fold polarization obstruction map `Ψ_{I, J}(Y, Z; t)` evaluated on chart basis
@@ -110,15 +115,15 @@ tuples `(α, j) : MonotoneTuple I 5 × ↥J`. -/
 noncomputable def chartObstructionMap {n : ℕ} (I J : Finset (Fin n))
     (yz : ChartSpace I J) (t : GridNonzero n → ℝ) : MonotoneTuple I 5 × ↥J → ℝ :=
   fun (α, j) ↦
-    polarSixPerturbed (fun q : GridNonzero n ↦ gridVec q.1) t
-      (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.1 r)) (chartBasisVec J yz.2 j))
+    polarSixPerturbed (fun q : GridNonzero n ↦ gridVec q.val) t
+      (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.val r)) (chartBasisVec J yz.2 j))
 
 /-- Defining formula for `PaperLib.NormedSpace.chartObstructionMap`. -/
 theorem chartObstructionMap_def {n : ℕ} (I J : Finset (Fin n))
     (yz : ChartSpace I J) (t : GridNonzero n → ℝ) :
     chartObstructionMap I J yz t = fun (α, j) ↦
-      polarSixPerturbed (fun q : GridNonzero n ↦ gridVec q.1) t
-        (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.1 r)) (chartBasisVec J yz.2 j)) :=
+      polarSixPerturbed (fun q : GridNonzero n ↦ gridVec q.val) t
+        (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.val r)) (chartBasisVec J yz.2 j)) :=
   (rfl)
 
 /-- Pointwise evaluation formula for `PaperLib.NormedSpace.chartObstructionMap`. -/
@@ -126,8 +131,8 @@ theorem chartObstructionMap_def {n : ℕ} (I J : Finset (Fin n))
 theorem chartObstructionMap_apply {n : ℕ} (I J : Finset (Fin n))
     (yz : ChartSpace I J) (t : GridNonzero n → ℝ) (α : MonotoneTuple I 5) (j : ↥J) :
     chartObstructionMap I J yz t (α, j) =
-      polarSixPerturbed (fun q : GridNonzero n ↦ gridVec q.1) t
-        (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.1 r)) (chartBasisVec J yz.2 j)) :=
+      polarSixPerturbed (fun q : GridNonzero n ↦ gridVec q.val) t
+        (Fin.snoc (fun r ↦ chartBasisVec I yz.1 (α.val r)) (chartBasisVec J yz.2 j)) :=
   (rfl)
 
 /-- Affine decomposition of `chartObstructionMap` into the Euclidean baseline
@@ -189,7 +194,7 @@ theorem mem_badWeightLocus_iff {n : ℕ} {t : GridNonzero n → ℝ} :
 /-- If `DegreeSixSpace (fun q ↦ gridVec q.1) t` possesses a `1`-complemented subspace `M` with
 `2 ≤ finrank ℝ M` and `finrank ℝ M + 1 ≤ n`, then `(fun q ↦ (t q : ℝ)) ∈ badWeightLocus n`. -/
 theorem mem_badWeightLocus_of_isOneComplemented {n : ℕ} {t : GridNonzero n → ℝ≥0}
-    {M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) t)}
+    {M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) t)}
     (hM : M.IsOneComplemented) (hM_lo : 2 ≤ Module.finrank ℝ M)
     (hM_hi : Module.finrank ℝ M + 1 ≤ n) :
     (fun q ↦ (t q : ℝ)) ∈ badWeightLocus n := by
@@ -228,28 +233,29 @@ theorem mem_badWeightLocus_of_isOneComplemented {n : ℕ} {t : GridNonzero n →
   ext ⟨α, j⟩
   rw [chartObstructionMap_apply, Pi.zero_apply]
   have hu_mem : ∀ r : Fin 5,
-      ofEuclidean (fun q : GridNonzero n ↦ gridVec q.1) t (chartBasisVec I yz.1 (α.1 r)) ∈ M := by
+      ofEuclidean (fun q : GridNonzero n ↦ gridVec q.val) t
+        (chartBasisVec I yz.1 (α.val r)) ∈ M := by
     intro r
-    obtain ⟨m, hm, hmeq⟩ := (hrange ▸ chartBasisVec_mem_chartRangeSubmodule I yz.1 (α.1 r) :
-      chartBasisVec I yz.1 (α.1 r) ∈ M')
+    obtain ⟨m, hm, hmeq⟩ := (hrange ▸ chartBasisVec_mem_chartRangeSubmodule I yz.1 (α.val r) :
+      chartBasisVec I yz.1 (α.val r) ∈ M')
     rw [← hmeq]
-    change ofEuclidean (fun q : GridNonzero n ↦ gridVec q.1) t (toEuclidean m) ∈ M
+    change ofEuclidean (fun q : GridNonzero n ↦ gridVec q.val) t (toEuclidean m) ∈ M
     rwa [ofEuclidean_toEuclidean]
   have hv_mem :
-      ofEuclidean (fun q : GridNonzero n ↦ gridVec q.1) t (chartBasisVec J yz.2 j) ∈ K := by
+      ofEuclidean (fun q : GridNonzero n ↦ gridVec q.val) t (chartBasisVec J yz.2 j) ∈ K := by
     obtain ⟨k, hk, hkeq⟩ := (hker ▸ chartBasisVec_mem_chartKerSubmodule J yz.2 j :
       chartBasisVec J yz.2 j ∈ K')
     rw [← hkeq]
-    change ofEuclidean (fun q : GridNonzero n ↦ gridVec q.1) t (toEuclidean k) ∈ K
+    change ofEuclidean (fun q : GridNonzero n ↦ gridVec q.val) t (toEuclidean k) ∈ K
     rwa [ofEuclidean_toEuclidean]
   let u : Fin 5 → M := fun r ↦
-    ⟨ofEuclidean (fun q : GridNonzero n ↦ gridVec q.1) t (chartBasisVec I yz.1 (α.1 r)),
+    ⟨ofEuclidean (fun q : GridNonzero n ↦ gridVec q.val) t (chartBasisVec I yz.1 (α.val r)),
       hu_mem r⟩
   let v : K :=
-    ⟨ofEuclidean (fun q : GridNonzero n ↦ gridVec q.1) t (chartBasisVec J yz.2 j), hv_mem⟩
+    ⟨ofEuclidean (fun q : GridNonzero n ↦ gridVec q.val) t (chartBasisVec J yz.2 j), hv_mem⟩
   have hsnoc : Fin.snoc (α := fun _ ↦ EuclideanSpace ℝ (Fin n))
-        (fun r ↦ chartBasisVec I yz.1 (α.1 r)) (chartBasisVec J yz.2 j) =
-      Fin.snoc (fun r ↦ toEuclidean (u r).1) (toEuclidean v.1) := by
+        (fun r ↦ chartBasisVec I yz.1 (α.val r)) (chartBasisVec J yz.2 j) =
+      Fin.snoc (fun r ↦ toEuclidean (u r).val) (toEuclidean v.val) := by
     funext i
     refine Fin.lastCases ?_ (fun r ↦ ?_) i
     · rw [Fin.snoc_last, Fin.snoc_last]
@@ -329,7 +335,7 @@ private theorem differentiable_obstructionMatrix_entry {n : ℕ} (I J : Finset (
   simp only [obstructionMatrix_apply]
   refine Differentiable.mul ?_ ?_
   · refine differentiable_finsetProd Finset.univ fun r _ ↦ ?_
-    exact (differentiable_const _).inner ℝ (differentiable_chartBasisVec_fst I J (α.1 r))
+    exact (differentiable_const _).inner ℝ (differentiable_chartBasisVec_fst I J (α.val r))
   · exact (differentiable_const _).inner ℝ (differentiable_chartBasisVec_snd I J j)
 
 private theorem differentiable_chartObstructionBase_entry {n : ℕ} (I J : Finset (Fin n))
@@ -340,11 +346,11 @@ private theorem differentiable_chartObstructionBase_entry {n : ℕ} (I J : Finse
   refine (differentiable_const _).mul (Differentiable.fun_sum fun σ _ ↦ ?_)
   let w : Fin 6 → ChartSpace I J → EuclideanSpace ℝ (Fin n) := fun k yz ↦
     Fin.snoc (α := fun _ ↦ EuclideanSpace ℝ (Fin n))
-      (fun r ↦ chartBasisVec I yz.1 (α.1 r)) (chartBasisVec J yz.2 j) k
+      (fun r ↦ chartBasisVec I yz.1 (α.val r)) (chartBasisVec J yz.2 j) k
   have hw_diff : ∀ k : Fin 6, Differentiable ℝ (w k) := fun k ↦ by
     refine Fin.lastCases ?_ (fun r ↦ ?_) k
     · simpa only [w, Fin.snoc_last] using differentiable_chartBasisVec_snd I J j
-    · simpa only [w, Fin.snoc_castSucc] using differentiable_chartBasisVec_fst I J (α.1 r)
+    · simpa only [w, Fin.snoc_castSucc] using differentiable_chartBasisVec_fst I J (α.val r)
   exact ((hw_diff (σ 0)).inner ℝ (hw_diff (σ 1))).mul
     ((hw_diff (σ 2)).inner ℝ (hw_diff (σ 3))) |>.mul
     ((hw_diff (σ 4)).inner ℝ (hw_diff (σ 5)))
@@ -361,14 +367,14 @@ private noncomputable def chartRangeEquiv {n : ℕ} {I J : Finset (Fin n)}
     (S₀ : MonotoneTuple I 5 × ↥J ↪ GridNonzero n) :
     (MonotoneTuple I 5 × ↥J) ≃ {q : GridNonzero n // chartRangePred S₀ q} where
   toFun p := ⟨S₀ p, Finset.mem_image_of_mem S₀ (Finset.mem_univ p)⟩
-  invFun q := (Finset.mem_image.1 q.2).choose
+  invFun q := (Finset.mem_image.1 q.property).choose
   left_inv p := S₀.injective (Finset.mem_image.1
     (Finset.mem_image_of_mem S₀ (Finset.mem_univ p))).choose_spec.2
-  right_inv q := Subtype.ext (Finset.mem_image.1 q.2).choose_spec.2
+  right_inv q := Subtype.ext (Finset.mem_image.1 q.property).choose_spec.2
 
 private theorem chartRangeEquiv_apply {n : ℕ} {I J : Finset (Fin n)}
     (S₀ : MonotoneTuple I 5 × ↥J ↪ GridNonzero n) (p : MonotoneTuple I 5 × ↥J) :
-    (chartRangeEquiv S₀ p).1 = S₀ p :=
+    (chartRangeEquiv S₀ p).val = S₀ p :=
   rfl
 
 private noncomputable def chartSolveMap {n : ℕ} (I J : Finset (Fin n))
@@ -402,15 +408,15 @@ private theorem chartObstructionMap_piEquiv_eq_zero_iff {n : ℕ} (I J : Finset 
     intro p
     change (Equiv.piEquivPiSubtypeProd (chartRangePred S₀) (fun _ ↦ ℝ)).symm (t₁, t₂) (S₀ p) =
       t₁ (chartRangeEquiv S₀ p)
-    have hp : chartRangePred S₀ (S₀ p) := (chartRangeEquiv S₀ p).2
+    have hp : chartRangePred S₀ (S₀ p) := (chartRangeEquiv S₀ p).property
     rw [Equiv.piEquivPiSubtypeProd_symm_apply]
     simp only [hp, ↓reduceDIte]
     rfl
-  have ht_out : ∀ q : {q : GridNonzero n // ¬ chartRangePred S₀ q}, t q.1 = t₂ q := by
+  have ht_out : ∀ q : {q : GridNonzero n // ¬ chartRangePred S₀ q}, t q.val = t₂ q := by
     intro q
-    change (Equiv.piEquivPiSubtypeProd (chartRangePred S₀) (fun _ ↦ ℝ)).symm (t₁, t₂) q.1 = t₂ q
+    change (Equiv.piEquivPiSubtypeProd (chartRangePred S₀) (fun _ ↦ ℝ)).symm (t₁, t₂) q.val = t₂ q
     rw [Equiv.piEquivPiSubtypeProd_symm_apply]
-    simp only [q.2, ↓reduceDIte]
+    simp only [q.property, ↓reduceDIte]
   have hmul : (obstructionMatrix I J yz).mulVec t =
       A.mulVec (t₁ ∘ chartRangeEquiv S₀) + B.mulVec t₂ := by
     ext p
@@ -421,9 +427,9 @@ private theorem chartObstructionMap_piEquiv_eq_zero_iff {n : ℕ} (I J : Finset 
       (fun i ↦ obstructionMatrix I J yz p i * t i)]
     congr 1
     · refine Fintype.sum_equiv (chartRangeEquiv S₀).symm _ _ fun q ↦ ?_
-      change obstructionMatrix I J yz p q.1 * t q.1 =
+      change obstructionMatrix I J yz p q.val * t q.val =
         A p ((chartRangeEquiv S₀).symm q) * t₁ (chartRangeEquiv S₀ ((chartRangeEquiv S₀).symm q))
-      have hq : q.1 = S₀ ((chartRangeEquiv S₀).symm q) :=
+      have hq : q.val = S₀ ((chartRangeEquiv S₀).symm q) :=
         congrArg Subtype.val ((chartRangeEquiv S₀).apply_symm_apply q).symm
       rw [hq, ht_in]
       rfl
@@ -466,7 +472,7 @@ private theorem chartSolveMap_apply {n : ℕ} (I J : Finset (Fin n))
               ((chartRangeEquiv S₀).symm q) m *
             (chartObstructionBase I J yz m +
               ∑ r : {r : GridNonzero n // ¬ chartRangePred S₀ r},
-                obstructionMatrix I J yz m r.1 * t₂ r)) := by
+                obstructionMatrix I J yz m r.val * t₂ r)) := by
   simp only [chartSolveMap, Matrix.inv_def, Ring.inverse_eq_inv, Matrix.smul_mulVec,
     Pi.neg_apply, Pi.smul_apply, smul_eq_mul, neg_inj, Matrix.mulVec, dotProduct]
   rfl
@@ -505,7 +511,7 @@ private theorem differentiableOn_chartSolveMap {n : ℕ} (I J : Finset (Fin n))
     · refine DifferentiableOn.add
         ((differentiable_chartObstructionBase_entry I J m).comp (by fun_prop)).differentiableOn
         (DifferentiableOn.fun_sum fun r _ ↦ DifferentiableOn.mul ?_ (by fun_prop))
-      exact ((differentiable_obstructionMatrix_entry I J m r.1).comp
+      exact ((differentiable_obstructionMatrix_entry I J m r.val).comp
         (by fun_prop)).differentiableOn
 
 private theorem differentiableOn_chartSolveMap_slice {n : ℕ} (I J : Finset (Fin n))
@@ -525,7 +531,7 @@ private theorem differentiableOn_chartSolveMap_slice {n : ℕ} (I J : Finset (Fi
     refine DifferentiableOn.add
       (differentiable_chartObstructionBase_entry I J m).differentiableOn
       (DifferentiableOn.fun_sum fun r _ ↦ ?_)
-    exact ((differentiable_obstructionMatrix_entry I J m r.1).mul
+    exact ((differentiable_obstructionMatrix_entry I J m r.val).mul
       (differentiable_const (t₂ r))).differentiableOn
 
 private theorem volume_badLocusBall_eq_zero {n : ℕ} {I J : Finset (Fin n)}
@@ -636,7 +642,7 @@ theorem volume_badWeightLocusChart_eq_zero {n : ℕ} {I J : Finset (Fin n)}
   have hdense : DenseRange seq := TopologicalSpace.denseRange_denseSeq (ChartSpace I J)
   let balls : {p : ℕ × ℕ // Metric.closedBall (seq p.1) (1 / ((p.2 : ℝ) + 1)) ⊆ U S₀} →
       Set (ChartSpace I J) := fun p ↦
-    Metric.closedBall (seq p.1.1) (1 / ((p.1.2 : ℝ) + 1))
+    Metric.closedBall (seq p.val.1) (1 / ((p.val.2 : ℝ) + 1))
   have hU_cover : U S₀ ⊆ ⋃ p, balls p := by
     intro yz hyz
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hU_open yz hyz
@@ -660,7 +666,8 @@ theorem volume_badWeightLocusChart_eq_zero {n : ℕ} {I J : Finset (Fin n)}
     obtain ⟨p, hp⟩ := Set.mem_iUnion.1 (hU_cover hyzU)
     exact Set.mem_iUnion.2 ⟨p, yz, hp, hzero⟩
   refine measure_mono_null hsub_ball (measure_iUnion_null fun p ↦ ?_)
-  exact volume_badLocusBall_eq_zero hI hJ hcard S₀ (seq p.1.1) (1 / ((p.1.2 : ℝ) + 1)) p.2
+  exact volume_badLocusBall_eq_zero hI hJ hcard S₀ (seq p.val.1)
+    (1 / ((p.val.2 : ℝ) + 1)) p.property
 
 /-- **Global measure-zero elimination (`lem:rns-measure-zero`).** The union
 `badWeightLocus n ⊆ (GridNonzero n → ℝ)` over all intermediate Grassmannian charts has Lebesgue
@@ -671,13 +678,14 @@ theorem volume_badWeightLocus_eq_zero (n : ℕ) :
   have heq : badWeightLocus n =
       ⋃ p : {p : Finset (Fin n) × Finset (Fin n) //
           2 ≤ p.1.card ∧ 1 ≤ p.2.card ∧ p.1.card + p.2.card = n},
-        badWeightLocusChart p.1.1 p.1.2 := by
+        badWeightLocusChart p.val.1 p.val.2 := by
     ext t
     simp only [mem_badWeightLocus_iff, Set.mem_iUnion, Subtype.exists, Prod.exists]
     exact ⟨fun ⟨I, J, hI, hJ, hcard, ht⟩ ↦ ⟨I, J, ⟨hI, hJ, hcard⟩, ht⟩,
       fun ⟨I, J, ⟨hI, hJ, hcard⟩, ht⟩ ↦ ⟨I, J, hI, hJ, hcard, ht⟩⟩
   rw [heq]
-  exact measure_iUnion_null fun p ↦ volume_badWeightLocusChart_eq_zero p.2.1 p.2.2.1 p.2.2.2
+  exact measure_iUnion_null fun p ↦
+    volume_badWeightLocusChart_eq_zero p.property.1 p.property.2.1 p.property.2.2
 
 end MeasureZero
 
@@ -691,7 +699,7 @@ dimension `2 ≤ d ≤ n - 1`. -/
 theorem exists_weights_degreeSixSpace_no_isOneComplemented (n : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ t : GridNonzero n → ℝ≥0,
       (∀ q, 0 < (t q : ℝ) ∧ (t q : ℝ) < δ) ∧
-      ∀ M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) t),
+      ∀ M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) t),
         2 ≤ Module.finrank ℝ M → Module.finrank ℝ M + 1 ≤ n → ¬ M.IsOneComplemented := by
   let box : Set (GridNonzero n → ℝ) := Set.univ.pi fun _ : GridNonzero n ↦ Set.Ioo (0 : ℝ) δ
   have hbox_pos : volume box ≠ 0 := by
@@ -720,12 +728,12 @@ theorem exists_degreeSixSpace_no_isOneComplemented (n : ℕ) {ε : ℝ} (hε : 0
     ∃ t : GridNonzero n → ℝ≥0,
       (∀ q, 0 < (t q : ℝ)) ∧
       TauCeti.banachMazurDist ℝ
-        (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) t)
+        (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) t)
         (EuclideanSpace ℝ (Fin n)) < 1 + ε ∧
-      ∀ M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) t),
+      ∀ M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) t),
         2 ≤ Module.finrank ℝ M → Module.finrank ℝ M + 1 ≤ n → ¬ M.IsOneComplemented := by
   obtain ⟨δ, hδ_pos, hδ_bm⟩ :=
-    exists_delta_banachMazurDist_degreeSixSpace_lt (fun q : GridNonzero n ↦ gridVec q.1) hε
+    exists_delta_banachMazurDist_degreeSixSpace_lt (fun q : GridNonzero n ↦ gridVec q.val) hε
   obtain ⟨t, ht_bounds, ht_rigid⟩ :=
     exists_weights_degreeSixSpace_no_isOneComplemented n hδ_pos
   exact ⟨t, fun q ↦ (ht_bounds q).1, hδ_bm t fun q ↦ (ht_bounds q).2, ht_rigid⟩
@@ -739,13 +747,13 @@ subspace (`2 ≤ finrank ℝ M ≤ n - 1`) has norm at least `c` (and relative p
 theorem exists_degreeSixSpace_uniform_lower_bound (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ (t : GridNonzero n → ℝ≥0) (c : ℝ), 1 < c ∧
       TauCeti.banachMazurDist ℝ
-        (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) t)
+        (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) t)
         (EuclideanSpace ℝ (Fin n)) < 1 + ε ∧
-      (∀ M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) t),
+      (∀ M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) t),
         2 ≤ Module.finrank ℝ M → Module.finrank ℝ M + 1 ≤ n →
-        ∀ P : DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) t →L[ℝ] M,
+        ∀ P : DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) t →L[ℝ] M,
           (∀ y : M, P y = y) → c ≤ ‖P‖) ∧
-      (∀ M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) t),
+      (∀ M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) t),
         2 ≤ Module.finrank ℝ M → Module.finrank ℝ M + 1 ≤ n →
         ENNReal.ofReal c ≤ M.relativeProjectionConstant) := by
   obtain ⟨t, _, hbm, hno⟩ := exists_degreeSixSpace_no_isOneComplemented n hε
@@ -764,7 +772,7 @@ weights `t` and `c > 1` such that `DegreeSixSpace (fun q ↦ gridVec q.1) t` is 
 codimension `k`. -/
 theorem exists_degreeSixSpace_isShadyInCodim {k n : ℕ} (hn : k + 2 ≤ n) :
     ∃ (t : GridNonzero n → ℝ≥0) (c : ℝ), 1 < c ∧
-      IsShadyInCodim c k (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) t) := by
+      IsShadyInCodim c k (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) t) := by
   obtain ⟨t, c, hc_gt, _, hc_bound, _⟩ :=
     exists_degreeSixSpace_uniform_lower_bound n zero_lt_one
   refine ⟨t, c, hc_gt, ?_⟩
@@ -891,13 +899,13 @@ theorem exists_uniform_isShadyInCodim (k : ℕ) (hk : 1 ≤ k) :
   obtain ⟨t₁, c₁, hc₁, hshady₁⟩ :=
     exists_degreeSixSpace_isShadyInCodim (k := k) (n := k + 3) (by omega)
   let V₀ : Type u :=
-    ULift.{u} (DegreeSixSpace (fun q : GridNonzero (k + 2) ↦ gridVec q.1) t₀)
+    ULift.{u} (DegreeSixSpace (fun q : GridNonzero (k + 2) ↦ gridVec q.val) t₀)
   let V₁ : Type u :=
-    ULift.{u} (DegreeSixSpace (fun q : GridNonzero (k + 3) ↦ gridVec q.1) t₁)
+    ULift.{u} (DegreeSixSpace (fun q : GridNonzero (k + 3) ↦ gridVec q.val) t₁)
   let e₀ := uliftLinearIsometryEquiv.{u}
-    (DegreeSixSpace (fun q : GridNonzero (k + 2) ↦ gridVec q.1) t₀)
+    (DegreeSixSpace (fun q : GridNonzero (k + 2) ↦ gridVec q.val) t₀)
   let e₁ := uliftLinearIsometryEquiv.{u}
-    (DegreeSixSpace (fun q : GridNonzero (k + 3) ↦ gridVec q.1) t₁)
+    (DegreeSixSpace (fun q : GridNonzero (k + 3) ↦ gridVec q.val) t₁)
   have hdim₀ : Module.finrank ℝ V₀ = k + 2 :=
     e₀.toLinearEquiv.finrank_eq.trans (finrank_degreeSixSpace _ _)
   have hdim₁ : Module.finrank ℝ V₁ = k + 3 :=
@@ -908,9 +916,9 @@ theorem exists_uniform_isShadyInCodim (k : ℕ) (hk : 1 ≤ k) :
     exists_uniform_isShadyInCodim_large k hk V₀ V₁ hdim₀ hdim₁
       ⟨c₀, hc₀, hshady₀'⟩ ⟨c₁, hc₁, hshady₁'⟩
   have hsmall_exists : ∀ m : {m : ℕ // k + 2 ≤ m},
-      ∃ (t : GridNonzero m.1 → ℝ≥0) (c : ℝ), 1 < c ∧
-        IsShadyInCodim c k (DegreeSixSpace (fun q : GridNonzero m.1 ↦ gridVec q.1) t) :=
-    fun m ↦ exists_degreeSixSpace_isShadyInCodim m.2
+      ∃ (t : GridNonzero m.val → ℝ≥0) (c : ℝ), 1 < c ∧
+        IsShadyInCodim c k (DegreeSixSpace (fun q : GridNonzero m.val ↦ gridVec q.val) t) :=
+    fun m ↦ exists_degreeSixSpace_isShadyInCodim m.property
   choose t_small c_small hc_small_gt hshady_small using hsmall_exists
   let S : Finset ℕ := Finset.Ico (k + 2) ((k + 1) * (k + 2))
   have hS_ne : S.Nonempty := by
@@ -931,8 +939,8 @@ theorem exists_uniform_isShadyInCodim (k : ℕ) (hk : 1 ≤ k) :
         _ ≤ c_map n := Finset.inf'_le c_map hnS
         _ = c_small ⟨n, hn⟩ := by simp [c_map, hn]
     let e := uliftLinearIsometryEquiv.{u}
-      (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) (t_small ⟨n, hn⟩))
-    exact ⟨ULift.{u} (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.1) (t_small ⟨n, hn⟩)),
+      (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) (t_small ⟨n, hn⟩))
+    exact ⟨ULift.{u} (DegreeSixSpace (fun q : GridNonzero n ↦ gridVec q.val) (t_small ⟨n, hn⟩)),
       inferInstance, inferInstance, inferInstance,
       e.toLinearEquiv.finrank_eq.trans (finrank_degreeSixSpace _ _),
       (LinearIsometryEquiv.isShadyInCodim_iff e).2 ((hshady_small ⟨n, hn⟩).mono hc_le)⟩
@@ -954,11 +962,11 @@ dimension `3`, Banach–Mazur distance `< 3 / 2` to `EuclideanSpace ℝ (Fin 3)`
 theorem degreeSixSpace_no_isOneComplemented_witness_fin_three :
     ∃ t : GridNonzero 3 → ℝ≥0,
       (∀ q, 0 < (t q : ℝ)) ∧
-      Module.finrank ℝ (DegreeSixSpace (fun q : GridNonzero 3 ↦ gridVec q.1) t) = 3 ∧
+      Module.finrank ℝ (DegreeSixSpace (fun q : GridNonzero 3 ↦ gridVec q.val) t) = 3 ∧
       TauCeti.banachMazurDist ℝ
-        (DegreeSixSpace (fun q : GridNonzero 3 ↦ gridVec q.1) t)
+        (DegreeSixSpace (fun q : GridNonzero 3 ↦ gridVec q.val) t)
         (EuclideanSpace ℝ (Fin 3)) < 3 / 2 ∧
-      ∀ M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero 3 ↦ gridVec q.1) t),
+      ∀ M : Submodule ℝ (DegreeSixSpace (fun q : GridNonzero 3 ↦ gridVec q.val) t),
         Module.finrank ℝ M = 2 → ¬ M.IsOneComplemented := by
   obtain ⟨t, ht_pos, hbm, hno⟩ :=
     exists_degreeSixSpace_no_isOneComplemented 3 (ε := 1 / 2) (by norm_num)
@@ -980,7 +988,7 @@ codimension-`1` `c`-shady `DegreeSixSpace` `V₀` (for some `c > 1`), the `6`-di
 `ℓ_∞`-direct sum `PiLp ⊤ (fun _ : Fin 2 ↦ V₀)` is also `c`-shady in codimension `1`. -/
 private theorem exists_isShadyInCodim_codim_one_fin_six_witness :
     ∃ (t : GridNonzero 3 → ℝ≥0) (c : ℝ),
-      let V₀ := DegreeSixSpace (fun q : GridNonzero 3 ↦ gridVec q.1) t
+      let V₀ := DegreeSixSpace (fun q : GridNonzero 3 ↦ gridVec q.val) t
       1 < c ∧
       Module.finrank ℝ V₀ = 3 ∧
       IsShadyInCodim c 1 V₀ ∧
@@ -988,7 +996,7 @@ private theorem exists_isShadyInCodim_codim_one_fin_six_witness :
       IsShadyInCodim c 1 (PiLp ⊤ (fun _ : Fin 2 ↦ V₀)) := by
   obtain ⟨t, c₀, hc₀, hshady₀⟩ :=
     exists_degreeSixSpace_isShadyInCodim (k := 1) (n := 3) (by omega)
-  let V₀ := DegreeSixSpace (fun q : GridNonzero 3 ↦ gridVec q.1) t
+  let V₀ := DegreeSixSpace (fun q : GridNonzero 3 ↦ gridVec q.val) t
   obtain ⟨c₁, hc₁, htransfer⟩ :=
     exists_isShadyInCodim_of_forall_isOneComplemented_isometry 1 le_rfl (fun _ : Unit ↦ V₀)
       (fun _ ↦ by dsimp [V₀]; rw [finrank_degreeSixSpace])

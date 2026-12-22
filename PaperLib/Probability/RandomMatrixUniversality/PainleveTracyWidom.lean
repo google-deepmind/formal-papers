@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.ODE.PainleveEquations
 public import PaperLib.Probability.RandomMatrixUniversality.EdgeUniversality
 public import PaperLib.Probability.SpikedSampleCovariance.PhaseTransition
 
@@ -14,7 +15,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 This module develops the (under standard Lean axioms) differential-equation and
 distribution-function
 theory of the
-Hastings--McLeod Painlevé II transcendent `q` (`IsPainleveII`, `IsHastingsMcLeodSolution`),
+Hastings--McLeod Painlevé II transcendent `q` (`IsPainleveII`, `ODE.IsPainleveII`,
+`IsHastingsMcLeodSolution`),
 deriving arbitrary-rate exponential right-tail decay, tail integrability, strict monotonicity,
 continuity, `(0, 1)`-boundedness, and `0`/`1` boundary limits of the Painlevé II Tracy--Widom
 functionals `tracyWidomGUEPainleve` and `tracyWidomGOEPainleve`. It then proves the
@@ -72,15 +74,19 @@ namespace ProbabilityTheory
 
 /-! ### standard Lean axioms Painlevé II equation and Hastings--McLeod exponential decay -/
 
-/-- Predicate asserting that `q : ℝ → ℝ` is a `C²` global solution of the homogeneous Painlevé II
-differential equation `q''(x) = x * q(x) + 2 * q(x) ^ 3`. -/
-def IsPainleveII (q : ℝ → ℝ) : Prop :=
-  ContDiff ℝ 2 q ∧ ∀ x : ℝ, deriv (deriv q) x = x * q x + 2 * (q x) ^ 3
+/-- Homogeneous (`α = 0`) Painlevé II predicate `ODE.IsPainleveII q 0`, asserting that
+`q : ℝ → ℝ` is a `C²` global solution of `q''(x) = x * q(x) + 2 * q(x) ^ 3`. -/
+abbrev IsPainleveII (q : ℝ → ℝ) : Prop :=
+  ODE.IsPainleveII q 0
 
-/-- Definitional unfolding of `ProbabilityTheory.IsPainleveII`. -/
+/-- Characterization of `ProbabilityTheory.IsPainleveII` in `x * q(x) + 2 * q(x) ^ 3` form. -/
 theorem isPainleveII_iff (q : ℝ → ℝ) :
     IsPainleveII q ↔
-      ContDiff ℝ 2 q ∧ ∀ x : ℝ, deriv (deriv q) x = x * q x + 2 * (q x) ^ 3 := Iff.rfl
+      ContDiff ℝ 2 q ∧ ∀ x : ℝ, deriv (deriv q) x = x * q x + 2 * (q x) ^ 3 := by
+  dsimp only [IsPainleveII]
+  rw [ODE.isPainleveII_iff]
+  refine and_congr_right fun _ ↦ forall_congr' fun x ↦ ?_
+  rw [add_zero, add_comm (2 * q x ^ 3)]
 
 /-- Predicate asserting that `q : ℝ → ℝ` is a Hastings--McLeod solution of Painlevé II:
 a globally positive `C²` solution decaying to `0` at `+∞` with Airy tail asymptotic
@@ -98,22 +104,18 @@ theorem isHastingsMcLeodSolution_iff (q : ℝ → ℝ) :
         Filter.Tendsto (fun x : ℝ ↦ q x / (TauCeti.airyAi (x : ℂ)).re) Filter.atTop (nhds 1) :=
   Iff.rfl
 
-private lemma isPainleveII_differentiable {q : ℝ → ℝ} (hq : IsPainleveII q) :
-    Differentiable ℝ q ∧ Differentiable ℝ (deriv q) := by
-  have h1 : ContDiff ℝ ((1 : ℕ∞) + 1) q := hq.1.of_le (by norm_num)
-  obtain ⟨hd, _, hcd⟩ := (contDiff_succ_iff_deriv (n := 1)).mp h1
-  exact ⟨hd, hcd.differentiable one_ne_zero⟩
-
 /-- Every Hastings--McLeod solution of Painlevé II has strictly negative first derivative on
 `[0, ∞)`. -/
 theorem IsHastingsMcLeodSolution.deriv_neg {q : ℝ → ℝ} (hq : IsHastingsMcLeodSolution q)
     {x : ℝ} (hx : 0 ≤ x) : deriv q x < 0 := by
-  obtain ⟨hdq, hddq⟩ := isPainleveII_differentiable hq.1
+  have hq_on := hq.1.on isOpen_univ
+  have hdq : Differentiable ℝ q := fun t ↦ hq_on.differentiableAt (mem_univ t)
+  have hddq : Differentiable ℝ (deriv q) := fun t ↦ hq_on.differentiableAt_deriv (mem_univ t)
   have hmono : StrictMonoOn (deriv q) (Set.Ici 0) := by
     refine strictMonoOn_of_deriv_pos (convex_Ici 0) hddq.continuous.continuousOn fun t ht ↦ ?_
-    rw [interior_Ici, mem_Ioi] at ht; rw [hq.1.2 t]
+    rw [interior_Ici, mem_Ioi] at ht; rw [hq_on.deriv_deriv_eq (mem_univ t), add_zero]
     have hqt : 0 < q t := hq.2.1 t
-    exact add_pos (mul_pos ht hqt) (by positivity)
+    exact add_pos (by positivity) (mul_pos ht hqt)
   by_contra hnot; push Not at hnot
   have h1 : 0 < deriv q (x + 1) :=
     hnot.trans_lt (hmono hx (show (0 : ℝ) ≤ x + 1 by linarith) (lt_add_one x))
@@ -144,7 +146,9 @@ for every `c > 0` and every `x ≥ c ^ 2`, `q x ≤ exp (c ^ 3) * q (c ^ 2) * ex
 theorem IsHastingsMcLeodSolution.le_exp_neg_mul {q : ℝ → ℝ} (hq : IsHastingsMcLeodSolution q)
     {c : ℝ} (hc : 0 < c) {x : ℝ} (hx : c ^ 2 ≤ x) :
     q x ≤ Real.exp (c ^ 3) * q (c ^ 2) * Real.exp (-c * x) := by
-  obtain ⟨hdq, hddq⟩ := isPainleveII_differentiable hq.1
+  have hq_on := hq.1.on isOpen_univ
+  have hdq : Differentiable ℝ q := fun t ↦ hq_on.differentiableAt (mem_univ t)
+  have hddq : Differentiable ℝ (deriv q) := fun t ↦ hq_on.differentiableAt_deriv (mem_univ t)
   let f : ℝ → ℝ := fun t ↦ deriv q t + c * q t
   let g : ℝ → ℝ := fun t ↦ Real.exp (-c * t) * f t
   have hdg (t : ℝ) : HasDerivAt g (Real.exp (-c * t) * (deriv (deriv q) t - c ^ 2 * q t)) t := by
@@ -158,7 +162,7 @@ theorem IsHastingsMcLeodSolution.le_exp_neg_mul {q : ℝ → ℝ} (hq : IsHastin
     refine monotoneOn_of_deriv_nonneg (convex_Ici (c ^ 2))
       (fun t _ ↦ (hdg t).continuousAt.continuousWithinAt)
       (fun t _ ↦ (hdg t).differentiableAt.differentiableWithinAt) fun t ht ↦ ?_
-    rw [interior_Ici, mem_Ioi] at ht; rw [(hdg t).deriv, hq.1.2 t]
+    rw [interior_Ici, mem_Ioi] at ht; rw [(hdg t).deriv, hq_on.deriv_deriv_eq (mem_univ t)]
     have hqt : 0 < q t := hq.2.1 t
     have hpos : 0 ≤ (t - c ^ 2) * q t + 2 * q t ^ 3 :=
       add_nonneg (mul_nonneg (sub_nonneg.mpr ht.le) hqt.le) (by positivity)
@@ -215,7 +219,7 @@ private lemma integrableOn_Ioi_of_continuous_of_exp_bound {f : ℝ → ℝ} (hf 
 /-- Every Hastings--McLeod solution `q` is integrable on `(s, ∞)` for every `s : ℝ`. -/
 theorem IsHastingsMcLeodSolution.integrableOn {q : ℝ → ℝ} (hq : IsHastingsMcLeodSolution q)
     (s : ℝ) : IntegrableOn q (Set.Ioi s) volume := by
-  refine integrableOn_Ioi_of_continuous_of_exp_bound hq.1.1.continuous
+  refine integrableOn_Ioi_of_continuous_of_exp_bound hq.1.contDiff_top.continuous
     (C := Real.exp 1 * q 1) (fun x hx ↦ ?_) s
   rw [Real.norm_eq_abs, abs_of_pos (hq.2.1 x)]
   simpa using hq.le_exp_neg_mul zero_lt_one (by simpa using hx)
@@ -224,7 +228,7 @@ theorem IsHastingsMcLeodSolution.integrableOn {q : ℝ → ℝ} (hq : IsHastings
 theorem IsHastingsMcLeodSolution.integrableOn_sq {q : ℝ → ℝ} (hq : IsHastingsMcLeodSolution q)
     (s : ℝ) : IntegrableOn (fun x : ℝ ↦ q x ^ 2) (Set.Ioi s) volume := by
   let C : ℝ := Real.exp 1 * q 1
-  refine integrableOn_Ioi_of_continuous_of_exp_bound (hq.1.1.continuous.pow 2)
+  refine integrableOn_Ioi_of_continuous_of_exp_bound (hq.1.contDiff_top.continuous.pow 2)
     (C := C ^ 2) (fun x hx ↦ ?_) s
   rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
   have h1 : q x ≤ C * Real.exp (-x) := by
@@ -241,7 +245,8 @@ theorem IsHastingsMcLeodSolution.integrableOn_mul_sq {q : ℝ → ℝ} (hq : IsH
     (s : ℝ) : IntegrableOn (fun x : ℝ ↦ x * q x ^ 2) (Set.Ioi s) volume := by
   let C : ℝ := Real.exp 1 * q 1
   refine integrableOn_Ioi_of_continuous_of_exp_bound
-    (show Continuous fun x : ℝ ↦ x * q x ^ 2 from continuous_id.mul (hq.1.1.continuous.pow 2))
+    (show Continuous fun x : ℝ ↦ x * q x ^ 2 from
+      continuous_id.mul (hq.1.contDiff_top.continuous.pow 2))
     (C := C ^ 2) (fun x hx ↦ ?_) s
   rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (by linarith) (sq_nonneg _))]
   have h1 : q x ≤ C * Real.exp (-x) := by
@@ -286,7 +291,7 @@ theorem tracyWidomGOEPainleve_def (q : ℝ → ℝ) (s : ℝ) :
 
 private lemma integral_Ioc_sq_pos {q : ℝ → ℝ} (hq : IsHastingsMcLeodSolution q) (a : ℝ) :
     0 < ∫ x in Set.Ioc a (a + 1), q x ^ 2 := by
-  have hcont : Continuous q := hq.1.1.continuous
+  have hcont : Continuous q := hq.1.contDiff_top.continuous
   obtain ⟨x₀, _, hmin⟩ := isCompact_Icc.exists_isMinOn
     (nonempty_Icc.mpr (by linarith : a ≤ a + 1)) hcont.continuousOn
   have hm_pos : 0 < q x₀ ^ 2 := sq_pos_of_pos (hq.2.1 x₀)
@@ -430,10 +435,12 @@ theorem continuous_tracyWidomGUEPainleve {q : ℝ → ℝ} (hq : IsHastingsMcLeo
       integral_const_mul]
   have h1 : Continuous fun s : ℝ ↦ ∫ x in Set.Ioi s, x * q x ^ 2 :=
     continuous_setIntegral_Ioi
-      (show Continuous fun x : ℝ ↦ x * q x ^ 2 from continuous_id.mul (hq.1.1.continuous.pow 2))
+      (show Continuous fun x : ℝ ↦ x * q x ^ 2 from
+        continuous_id.mul (hq.1.contDiff_top.continuous.pow 2))
       hq.integrableOn_mul_sq
   have h2 : Continuous fun s : ℝ ↦ ∫ x in Set.Ioi s, q x ^ 2 :=
-    continuous_setIntegral_Ioi (show Continuous fun x : ℝ ↦ q x ^ 2 from hq.1.1.continuous.pow 2)
+    continuous_setIntegral_Ioi
+      (show Continuous fun x : ℝ ↦ q x ^ 2 from hq.1.contDiff_top.continuous.pow 2)
       hq.integrableOn_sq
   rw [show tracyWidomGUEPainleve q = fun s : ℝ ↦
       Real.exp (-((∫ x in Set.Ioi s, x * q x ^ 2) - s * ∫ x in Set.Ioi s, q x ^ 2)) from
@@ -444,7 +451,7 @@ theorem continuous_tracyWidomGUEPainleve {q : ℝ → ℝ} (hq : IsHastingsMcLeo
 theorem continuous_tracyWidomGOEPainleve {q : ℝ → ℝ} (hq : IsHastingsMcLeodSolution q) :
     Continuous (tracyWidomGOEPainleve q) := by
   rw [funext (tracyWidomGOEPainleve_def q)]
-  have hq_cont := continuous_setIntegral_Ioi hq.1.1.continuous hq.integrableOn
+  have hq_cont := continuous_setIntegral_Ioi hq.1.contDiff_top.continuous hq.integrableOn
   exact (Real.continuous_sqrt.comp (continuous_tracyWidomGUEPainleve hq)).mul
     (Real.continuous_exp.comp (continuous_const.mul hq_cont))
 
@@ -453,7 +460,8 @@ theorem tendsto_tracyWidomGUEPainleve_atTop {q : ℝ → ℝ} (hq : IsHastingsMc
     Filter.Tendsto (tracyWidomGUEPainleve q) Filter.atTop (nhds 1) := by
   have hdom : Filter.Tendsto (fun s : ℝ ↦ ∫ x in Set.Ioi s, x * q x ^ 2) Filter.atTop (nhds 0) :=
     tendsto_setIntegral_Ioi_atTop
-      (show Continuous fun x : ℝ ↦ x * q x ^ 2 from continuous_id.mul (hq.1.1.continuous.pow 2))
+      (show Continuous fun x : ℝ ↦ x * q x ^ 2 from
+        continuous_id.mul (hq.1.contDiff_top.continuous.pow 2))
       (hq.integrableOn_mul_sq 0)
   have hint : Filter.Tendsto (fun s : ℝ ↦ ∫ x in Set.Ioi s, (x - s) * q x ^ 2)
       Filter.atTop (nhds 0) := by
@@ -500,7 +508,8 @@ theorem tendsto_tracyWidomGOEPainleve_atTop {q : ℝ → ℝ} (hq : IsHastingsMc
       (Real.continuous_sqrt.tendsto 1).comp (tendsto_tracyWidomGUEPainleve_atTop hq)
   have hq0' : Filter.Tendsto (fun s ↦ -(1 / 2 : ℝ) * ∫ x in Set.Ioi s, q x) Filter.atTop (nhds 0) :=
     by simpa only [mul_zero] using
-      (tendsto_setIntegral_Ioi_atTop hq.1.1.continuous (hq.integrableOn 0)).const_mul (-(1 / 2 : ℝ))
+      (tendsto_setIntegral_Ioi_atTop hq.1.contDiff_top.continuous (hq.integrableOn 0)).const_mul
+        (-(1 / 2 : ℝ))
   have h2 : Filter.Tendsto (fun s ↦ Real.exp (-(1 / 2) * ∫ x in Set.Ioi s, q x))
       Filter.atTop (nhds 1) := by
     simpa only [Function.comp_def, Real.exp_zero] using (Real.continuous_exp.tendsto 0).comp hq0'
@@ -528,10 +537,11 @@ theorem tracy_widom_painleve_representation :
     ∃ q : ℝ → ℝ, IsHastingsMcLeodSolution q ∧
       (∀ s : ℝ, tracyWidomGUECdf s = tracyWidomGUEPainleve q s) ∧
       (∀ s : ℝ, tracyWidomGOECdf s = tracyWidomGOEPainleve q s) := by
-  refine ⟨airyq 1, ⟨⟨contDiff_airyq_one, fun x ↦ ?_⟩, airyq_one_pos,
+  refine ⟨airyq 1, ⟨ODE.isPainleveII_iff.mpr ⟨contDiff_airyq_one, fun x ↦ ?_⟩, airyq_one_pos,
     tendsto_airyq_atTop zero_le_one, tendsto_airyq_one_div_re_airyAi_atTop⟩,
     fun s ↦ ?_, fun s ↦ ?_⟩
-  · exact deriv_deriv_airyq_eq zero_le_one (by rw [abs_one, one_mul]; exact airyOpNorm_lt_one x)
+  · rw [deriv_deriv_airyq_eq zero_le_one (by rw [abs_one, one_mul]; exact airyOpNorm_lt_one x)]
+    ring
   · rw [tracyWidomGUECdf_eq_exp_integral, tracyWidomGUEPainleve_def]
   · rw [tracyWidomGOECdf_eq_sqrt_mul_exp, tracyWidomGOEPainleve_def, tracyWidomGUEPainleve_def]
 
@@ -604,9 +614,7 @@ theorem tendsto_tracyWidomGOECdf_atBot :
 /-! ### Base-case (under standard Lean axioms) witnesses and sharpness counterexamples -/
 
 /-- **Base case 1**: the identically zero function solves the homogeneous Painlevé II equation. -/
-theorem isPainleveII_zero : IsPainleveII 0 := by
-  refine ⟨contDiff_const, fun x ↦ ?_⟩
-  change deriv (deriv fun _ : ℝ ↦ (0 : ℝ)) x = x * 0 + 2 * (0 : ℝ) ^ 3; simp
+theorem isPainleveII_zero : IsPainleveII 0 := ODE.isPainleveII_zero
 
 /-- At `q ≡ 0`, the GUE Painlevé II functional is identically `1`. -/
 @[simp, grind =]
@@ -625,10 +633,7 @@ theorem tracyWidom_fredholm_leading_terms (s : ℝ) :
 
 /-- **Odd reflection symmetry of Painlevé II**: if `q` solves Painlevé II, then so does `-q`. -/
 theorem IsPainleveII.neg {q : ℝ → ℝ} (hq : IsPainleveII q) : IsPainleveII (-q) := by
-  refine ⟨hq.1.neg, fun x ↦ ?_⟩
-  have h1 : deriv (-q) = -deriv q := funext fun _ ↦ deriv.neg
-  rw [h1, show deriv (-deriv q) x = -deriv (deriv q) x from deriv.neg, hq.2 x]
-  simp only [Pi.neg_apply]; ring
+  simpa only [neg_zero] using ODE.IsPainleveII.neg hq
 
 /-- **Sharpness counterexample 1**: although `q ≡ 0` solves Painlevé II, it fails the positivity
 condition of `IsHastingsMcLeodSolution`. -/
@@ -646,8 +651,8 @@ theorem not_tendsto_tracyWidomGUEPainleve_zero_atBot :
 
 /-- **Sharpness counterexample 2**: the globally positive constant function `q ≡ 1` fails
 Painlevé II (the ODE fails at `x = 0`, giving `0 = 2`). -/
-theorem not_isPainleveII_const_one : ¬ IsPainleveII (fun _ : ℝ ↦ (1 : ℝ)) := by
-  intro h; have h0 := h.2 0; simp at h0
+theorem not_isPainleveII_const_one : ¬ IsPainleveII (fun _ : ℝ ↦ (1 : ℝ)) :=
+  ODE.not_isPainleveII_const_one
 
 /-! ### standard Lean axioms Marchenko--Pastur edge scale and Gavish--Donoho shrinkage
 continuity -/

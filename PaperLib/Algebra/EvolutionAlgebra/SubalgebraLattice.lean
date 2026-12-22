@@ -38,6 +38,11 @@ algebras and their quotients.
   `EvolutionAlgebra.isEvolutionAlgebra_idealQuotient`, `EvolutionAlgebra.quotientNaturalBasis`,
   `EvolutionAlgebra.isNaturalBasis_quotientNaturalBasis`,
   `EvolutionAlgebra.isBasicIdeal_quotient_iff`
+
+## References
+
+* Manuel Ladra, Pilar Páez-Guillán, Andrés Pérez-Rodríguez, *On the subalgebra lattice of
+  solvable evolution algebras*, arXiv:2502.05619 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,7 +151,7 @@ def subalgebraQuotientOrderIso (hI : IsTwoSidedIdealSubmodule R I) :
   toFun U := ⟨U.comap (idealQuotientMk hI), fun x hx ↦ by
     change idealQuotientMk hI x ∈ U
     rw [(idealQuotientMk_eq_zero_iff hI x).mpr hx]; exact zero_mem U⟩
-  invFun S := S.1.map (idealQuotientMk hI)
+  invFun S := S.val.map (idealQuotientMk hI)
   left_inv U := by
     ext q; obtain ⟨x, rfl⟩ := idealQuotientMk_surjective hI q
     simp only [NonUnitalSubalgebra.mem_map, NonUnitalSubalgebra.mem_comap]
@@ -155,7 +160,7 @@ def subalgebraQuotientOrderIso (hI : IsTwoSidedIdealSubmodule R I) :
     ext x; simp only [NonUnitalSubalgebra.mem_comap, NonUnitalSubalgebra.mem_map]
     refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
     rw [show x = (x - y) + y from (sub_add_cancel x y).symm]
-    exact add_mem (S.2 ((idealQuotientMk_eq_iff hI x y).mp hyx.symm)) hy
+    exact add_mem (S.property ((idealQuotientMk_eq_iff hI x y).mp hyx.symm)) hy
   map_rel_iff' {U V} := ⟨fun h q hq ↦ by
     obtain ⟨x, rfl⟩ := idealQuotientMk_surjective hI q; exact h hq, fun h _ hx ↦ h hx⟩
 
@@ -168,7 +173,7 @@ omit [IsScalarTower R A A] [SMulCommClass R A A] in
 omit [IsScalarTower R A A] [SMulCommClass R A A] in
 @[simp, grind =] theorem subalgebraQuotientOrderIso_symm_apply (hI : IsTwoSidedIdealSubmodule R I)
     (S : Set.Ici (idealSubalgebra hI)) :
-    (subalgebraQuotientOrderIso hI).symm S = S.1.map (idealQuotientMk hI) := by rfl
+    (subalgebraQuotientOrderIso hI).symm S = S.val.map (idealQuotientMk hI) := by rfl
 
 private theorem orderIso_covBy_iff {α β : Type*} [Preorder α] [Preorder β]
     (e : α ≃o β) {x y : α} : e x ⋖ e y ↔ x ⋖ y :=
@@ -180,12 +185,12 @@ private theorem orderIso_covBy_iff {α β : Type*} [Preorder α] [Preorder β]
 
 private theorem ici_covBy_iff {α : Type*} [PartialOrder α] {a : α} {x y : Set.Ici a} :
     x ⋖ y ↔ (x : α) ⋖ (y : α) :=
-  ⟨fun ⟨hlt, hno⟩ ↦ ⟨hlt, fun z hxz hzy ↦ hno (c := ⟨z, le_trans x.2 hxz.le⟩) hxz hzy⟩,
+  ⟨fun ⟨hlt, hno⟩ ↦ ⟨hlt, fun z hxz hzy ↦ hno (c := ⟨z, le_trans x.property hxz.le⟩) hxz hzy⟩,
    fun ⟨hlt, hno⟩ ↦ ⟨hlt, fun _ hxz hzy ↦ hno hxz hzy⟩⟩
 
 private theorem iic_covBy_iff {α : Type*} [PartialOrder α] {a : α} {x y : Set.Iic a} :
     x ⋖ y ↔ (x : α) ⋖ (y : α) :=
-  ⟨fun ⟨hlt, hno⟩ ↦ ⟨hlt, fun z hxz hzy ↦ hno (c := ⟨z, le_trans hzy.le y.2⟩) hxz hzy⟩,
+  ⟨fun ⟨hlt, hno⟩ ↦ ⟨hlt, fun z hxz hzy ↦ hno (c := ⟨z, le_trans hzy.le y.property⟩) hxz hzy⟩,
    fun ⟨hlt, hno⟩ ↦ ⟨hlt, fun _ hxz hzy ↦ hno hxz hzy⟩⟩
 
 private theorem covBy_quotient_top_of_covBy (hI : IsTwoSidedIdealSubmodule R I)
@@ -210,7 +215,8 @@ theorem isUpperModular_subalgebra_idealQuotient_iff (hI : IsTwoSidedIdealSubmodu
     have hsup' := covBy_sup_of_inf_covBy_left hcov'
     rw [← map_sup e.symm, orderIso_covBy_iff] at hsup'; exact ici_covBy_iff.mp hsup'
   · rw [← orderIso_covBy_iff e, map_inf e] at hcov; rw [← orderIso_covBy_iff e, map_sup e]
-    exact ici_covBy_iff.mpr (h (e U).1 (e V).1 (e U).2 (e V).2 (ici_covBy_iff.mp hcov))
+    exact ici_covBy_iff.mpr (h (e U).val (e V).val (e U).property (e V).property
+        (ici_covBy_iff.mp hcov))
 
 /-- **Towers (1986), Lemma 1.2 (quotient preservation)**: if `NonUnitalSubalgebra R A` is upper
 modular, then so is `NonUnitalSubalgebra R (IdealQuotient hI)` for every two-sided ideal `I`. -/
@@ -333,14 +339,14 @@ private theorem sup_toSubmodule_eq_of_isTwoSidedIdealSubmodule
 private def subalgebraOrderIsoIic (W : NonUnitalSubalgebra K A) :
     NonUnitalSubalgebra K W ≃o Set.Iic W where
   toFun S := ⟨S.map (NonUnitalSubalgebraClass.subtype W), fun _ hx ↦ by
-    rcases NonUnitalSubalgebra.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.2⟩
-  invFun T := T.1.comap (NonUnitalSubalgebraClass.subtype W)
+    rcases NonUnitalSubalgebra.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.property⟩
+  invFun T := T.val.comap (NonUnitalSubalgebraClass.subtype W)
   left_inv S := by
     ext x; simp only [NonUnitalSubalgebra.mem_comap, NonUnitalSubalgebra.mem_map]
     exact ⟨fun ⟨y, hy, hyx⟩ ↦ Subtype.ext hyx ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
   right_inv T := Subtype.ext <| by
     ext x; simp only [NonUnitalSubalgebra.mem_map, NonUnitalSubalgebra.mem_comap]
-    exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, T.2 hx⟩, hx, rfl⟩⟩
+    exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, T.property hx⟩, hx, rfl⟩⟩
   map_rel_iff' {S₁ S₂} := ⟨fun h x hx ↦ by
     rcases NonUnitalSubalgebra.mem_map.mp (h (NonUnitalSubalgebra.mem_map.mpr ⟨x, hx, rfl⟩))
       with ⟨y, hy, hyx⟩
@@ -348,11 +354,11 @@ private def subalgebraOrderIsoIic (W : NonUnitalSubalgebra K A) :
 
 omit [IsScalarTower K A A] [SMulCommClass K A A] in
 private theorem subalgebraOrderIsoIic_symm_apply (W : NonUnitalSubalgebra K A) (T : Set.Iic W) :
-    (subalgebraOrderIsoIic W).symm T = T.1.comap (NonUnitalSubalgebraClass.subtype W) := rfl
+    (subalgebraOrderIsoIic W).symm T = T.val.comap (NonUnitalSubalgebraClass.subtype W) := rfl
 
 private theorem subalgebraOrderIsoIic_top (W : NonUnitalSubalgebra K A) :
     subalgebraOrderIsoIic W ⊤ = (⊤ : Set.Iic W) :=
-  Subtype.ext (le_antisymm (subalgebraOrderIsoIic W ⊤).2 fun x hx ↦
+  Subtype.ext (le_antisymm (subalgebraOrderIsoIic W ⊤).property fun x hx ↦
     NonUnitalSubalgebra.mem_map.mpr ⟨⟨x, hx⟩, trivial, rfl⟩)
 
 private theorem covBy_Iic_symm_top_iff {W U : NonUnitalSubalgebra K A} (hUW : U ≤ W) :
@@ -382,8 +388,8 @@ private theorem isUpperModularLattice_of_subalgebra
   let e := subalgebraOrderIsoIic W; refine ⟨fun {S₁ S₂} hcov ↦ ?_⟩
   rw [← orderIso_covBy_iff e, map_inf e] at hcov; rw [← orderIso_covBy_iff e, map_sup e]
   have hsupA := covBy_sup_of_inf_covBy_left
-    (⟨hcov.1, fun Z h1 h2 ↦ hcov.2 (c := ⟨Z, le_trans h2.le (e S₁).2⟩) h1 h2⟩ :
-      (e S₁).1 ⊓ (e S₂).1 ⋖ (e S₁).1)
+    (⟨hcov.1, fun Z h1 h2 ↦ hcov.2 (c := ⟨Z, le_trans h2.le (e S₁).property⟩) h1 h2⟩ :
+      (e S₁).val ⊓ (e S₂).val ⋖ (e S₁).val)
   exact ⟨hsupA.1, fun Z h1 h2 ↦ hsupA.2 h1 h2⟩
 
 private theorem isModularLattice_subalgebra_of_sup_eq
@@ -639,7 +645,7 @@ private theorem exists_complete_flag_of_isSolvable
       obtain ⟨c₀, hc₀, hhead₀, hlast₀, hlen₀⟩ := ih k (by omega)
         (isSolvable_of_subalgebra hsolv Halg) (by omega)
       let eH := subalgebraOrderIsoIic Halg
-      let c₁ : List (NonUnitalSubalgebra K A) := c₀.map fun X ↦ (eH X).1
+      let c₁ : List (NonUnitalSubalgebra K A) := c₀.map fun X ↦ (eH X).val
       have hc₁ : c₁.IsChain (· ⋖ ·) := by
         rw [List.isChain_map]
         exact hc₀.imp fun _ _ h ↦ iic_covBy_iff.mp ((orderIso_covBy_iff eH).mpr h)
@@ -647,7 +653,7 @@ private theorem exists_complete_flag_of_isSolvable
         rw [List.getLast?_map, hlast₀]
         exact congrArg some (Subtype.ext_iff.mp (subalgebraOrderIsoIic_top Halg))
       refine ⟨c₁ ++ [⊤], append_singleton_chain hc₁ hlast₁ hH_cov, ?_, by simp, by simp [c₁, hlen₀]⟩
-      have hbot : (eH (⊥ : NonUnitalSubalgebra K ↥Halg)).1 = ⊥ :=
+      have hbot : (eH (⊥ : NonUnitalSubalgebra K ↥Halg)).val = ⊥ :=
         le_antisymm (fun x hx ↦ by
           rcases NonUnitalSubalgebra.mem_map.mp hx with ⟨y, hy, rfl⟩
           rw [NonUnitalAlgebra.mem_bot.mp hy, map_zero]; exact zero_mem _) bot_le
@@ -828,7 +834,7 @@ private theorem isQuasiIdeal_of_isUpperModular_aux [FiniteDimensional K A]
       have hmap := congrArg (Submodule.map W.toSubmodule.subtype) hmod
       rw [subalgebraOrderIsoIic_symm_apply, subalgebraOrderIsoIic_symm_apply,
         subalgebraOrderIsoIic_symm_apply,
-        show ((⟨U, hUW⟩ : Set.Iic W) ⊔ ⟨V, hVW⟩).1 = U ⊔ V from rfl,
+        show ((⟨U, hUW⟩ : Set.Iic W) ⊔ ⟨V, hVW⟩).val = U ⊔ V from rfl,
         comap_subtype_toSubmodule_map (sup_le hUW hVW), Submodule.map_sup,
         comap_subtype_toSubmodule_map hUW, comap_subtype_toSubmodule_map hVW] at hmap
       exact hmap
@@ -1292,7 +1298,7 @@ theorem isEvolutionAlgebra_idealQuotient (hEvo : IsEvolutionAlgebra K A)
   let c : Module.Basis t K (NonAssocAlgebra.IdealQuotient hI) := Module.Basis.mk hli_t hspan_t
   refine IsEvolutionAlgebra.of_basis c fun u w huw ↦ ?_
   rw [Module.Basis.mk_apply, Module.Basis.mk_apply]
-  obtain ⟨i, hi⟩ := htsub u.2; obtain ⟨j, hj⟩ := htsub w.2; rw [← hi, ← hj]
+  obtain ⟨i, hi⟩ := htsub u.property; obtain ⟨j, hj⟩ := htsub w.property; rw [← hi, ← hj]
   have hij : i ≠ j := fun heq ↦ huw (Subtype.ext (hi.symm.trans ((congrArg v heq).trans hj)))
   change π (b i) * π (b j) = 0; rw [← map_mul π, hb i j hij, map_zero]
 
@@ -1303,26 +1309,26 @@ theorem isEvolutionAlgebra_idealQuotient (hEvo : IsEvolutionAlgebra K A)
     Module.Basis {i : ι // i ∉ S} K (NonAssocAlgebra.IdealQuotient hI) := by
   classical
   let π := NonAssocAlgebra.idealQuotientMk hI
-  exact Module.Basis.mk (v := fun j : {i : ι // i ∉ S} ↦ π (b j.1))
+  exact Module.Basis.mk (v := fun j : {i : ι // i ∉ S} ↦ π (b j.val))
     (by
       rw [linearIndependent_iff]; intro l hl; ext j
-      have hmap0 : π (∑ u ∈ l.support, l u • b u.1) = 0 := by
+      have hmap0 : π (∑ u ∈ l.support, l u • b u.val) = 0 := by
         rw [map_sum]; simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hl
       have hsupp := (mem_span_image_iff_support_subset b S _).mp
         ((NonAssocAlgebra.idealQuotientMk_eq_zero_iff hI _).mp hmap0)
       by_contra hlj
-      have hcoord : b.coord j.1 (∑ u ∈ l.support, l u • b u.1) = l j := by
+      have hcoord : b.coord j.val (∑ u ∈ l.support, l u • b u.val) = l j := by
         rw [map_sum]; by_cases hj_supp : j ∈ l.support
         · rw [Finset.sum_eq_single j]
           · simp [b.coord_apply, b.repr_self]
           · intro u _ huj
-            simp [b.coord_apply, b.repr_self, show u.1 ≠ j.1 from fun h ↦ huj (Subtype.ext h)]
+            simp [b.coord_apply, b.repr_self, show u.val ≠ j.val from fun h ↦ huj (Subtype.ext h)]
           · intro hni; exact (hni hj_supp).elim
         · rw [Finsupp.notMem_support_iff.mp hj_supp]
           exact Finset.sum_eq_zero fun u hu ↦ by
             simp [b.coord_apply, b.repr_self,
-              show u.1 ≠ j.1 from fun h ↦ hj_supp (Subtype.ext h ▸ hu)]
-      exact j.2 (hsupp (Finset.mem_coe.mpr
+              show u.val ≠ j.val from fun h ↦ hj_supp (Subtype.ext h ▸ hu)]
+      exact j.property (hsupp (Finset.mem_coe.mpr
         (mem_support_iff.mpr (by rw [← b.coord_apply, hcoord]; exact hlj)))))
     (by
       intro q _; obtain ⟨x, rfl⟩ := NonAssocAlgebra.idealQuotientMk_surjective hI q
@@ -1338,7 +1344,7 @@ omit [IsScalarTower K A A] [SMulCommClass K A A] in
 @[simp, grind =] theorem quotientNaturalBasis_apply (b : Module.Basis ι K A) {S : Set ι}
     (hI : NonAssocAlgebra.IsTwoSidedIdealSubmodule K (Submodule.span K (b '' S)))
     (j : {i : ι // i ∉ S}) :
-    quotientNaturalBasis b hI j = NonAssocAlgebra.idealQuotientMk hI (b j.1) := by
+    quotientNaturalBasis b hI j = NonAssocAlgebra.idealQuotientMk hI (b j.val) := by
   rw [quotientNaturalBasis, Module.Basis.mk_apply]
 
 omit [IsScalarTower K A A] [SMulCommClass K A A] in
@@ -1348,7 +1354,7 @@ theorem isNaturalBasis_quotientNaturalBasis (b : Module.Basis ι K A) (hb : IsNa
     IsNaturalBasis (quotientNaturalBasis b hI) := by
   intro j₁ j₂ hne
   rw [quotientNaturalBasis_apply, quotientNaturalBasis_apply, ← map_mul,
-    hb j₁.1 j₂.1 (fun h ↦ hne (Subtype.ext h)), map_zero]
+    hb j₁.val j₂.val (fun h ↦ hne (Subtype.ext h)), map_zero]
 
 omit [IsScalarTower K A A] [SMulCommClass K A A] in
 /-- **Remark 2.1 (basic ideal correspondence in quotients)**: for a basic ideal
@@ -1394,7 +1400,7 @@ theorem isBasicIdeal_quotient_iff (b : Module.Basis ι K A) {S : Set ι}
           (Submodule.subset_span ⟨i, hiS, rfl⟩)]; exact Submodule.zero_mem _
       · exact Submodule.subset_span ⟨j, hjT, quotientNaturalBasis_apply b hI j⟩
     · rintro _ ⟨j, hjT, rfl⟩
-      exact Submodule.subset_span ⟨b j.1, ⟨j.1, Or.inr ⟨j, hjT, rfl⟩, rfl⟩,
+      exact Submodule.subset_span ⟨b j.val, ⟨j.val, Or.inr ⟨j, hjT, rfl⟩, rfl⟩,
         (quotientNaturalBasis_apply b hI j).symm⟩
   have hker_le : ∀ P Q : Submodule K A,
       Submodule.span K (b '' S) ≤ Q → P.map f = Q.map f → P ≤ Q := by
@@ -1405,7 +1411,7 @@ theorem isBasicIdeal_quotient_iff (b : Module.Basis ι K A) {S : Set ι}
       (hker_le _ _ (Submodule.span_mono (Set.image_mono Set.subset_union_left))
         (hT.trans (hspan_map T).symm))
       (hker_le _ _ hIU (hT.trans (hspan_map T).symm).symm)⟩, fun ⟨R, hR⟩ ↦ ?_⟩
-  let T : Set {i : ι // i ∉ S} := {j | j.1 ∈ R}
+  let T : Set {i : ι // i ∉ S} := {j | j.val ∈ R}
   have hSR : S ⊆ R := fun i hiS ↦ by
     have hsupp := (mem_span_image_iff_support_subset b R (b i)).mp
       (hR ▸ hIU (Submodule.subset_span ⟨i, hiS, rfl⟩))

@@ -89,6 +89,8 @@ converse, proved under standard Lean axioms:
   doi:10.1007/bf01753431.
 - Peter J. Huber and Volker Strassen (1973), "Minimax Tests and the Neyman-Pearson Lemma for
   Capacities", *The Annals of Statistics*, doi:10.1214/aos/1176342363.
+* Larry G Epstein, Kaushil Patel, *Identifying Heterogeneous Decision Rules From Choices When
+  Menus Are Unobserved*, arXiv:2405.09500 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -197,7 +199,7 @@ only if `p` vanishes outside `C` and its restriction to `C` belongs to `capacity
 theorem mem_capacityCore_extend_iff [DecidableEq X] {C : Finset X} (hC : C.Nonempty)
     (ν : FiniteCapacity C) (p : X → ℝ) :
     p ∈ capacityCore (ν.extend hC) ↔
-      (∀ x ∉ C, p x = 0) ∧ (fun c : C ↦ p c.1) ∈ capacityCore ν := by
+      (∀ x ∉ C, p x = 0) ∧ (fun c : C ↦ p c.val) ∈ capacityCore ν := by
   rw [mem_capacityCore_iff, mem_capacityCore_iff]
   refine ⟨fun ⟨hp, hdom⟩ ↦ ?_, fun ⟨hout, hpC⟩ ↦ ?_⟩
   · have hC_ge : 1 ≤ ∑ x ∈ C, p x := by
@@ -212,10 +214,10 @@ theorem mem_capacityCore_extend_iff [DecidableEq X] {C : Finset X} (hC : C.Nonem
       intro x hx
       exact (Finset.sum_eq_zero_iff_of_nonneg fun y _ ↦ hp.nonneg y).mp hsdiff_zero x
         (Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hx⟩)
-    have hC_sum : ∑ c : C, p c.1 = 1 := by
+    have hC_sum : ∑ c : C, p c.val = 1 := by
       rw [Finset.sum_coe_sort C p]
       linarith
-    refine ⟨hout, isProbDist_iff.mpr ⟨fun c ↦ hp.nonneg c.1, hC_sum⟩, fun S ↦ ?_⟩
+    refine ⟨hout, isProbDist_iff.mpr ⟨fun c ↦ hp.nonneg c.val, hC_sum⟩, fun S ↦ ?_⟩
     let emb : C ↪ X := ⟨Subtype.val, Subtype.val_injective⟩
     have hsub : ((S.map emb) ∩ C).subtype (fun x ↦ x ∈ C) = S := by
       ext ⟨x, hx⟩
@@ -237,7 +239,7 @@ theorem mem_capacityCore_extend_iff [DecidableEq X] {C : Finset X} (hC : C.Nonem
     have hdom := hpC.2 ((K ∩ C).subtype (fun x ↦ x ∈ C))
     let emb : C ↪ X := ⟨Subtype.val, Subtype.val_injective⟩
     have hsub_sum :
-        (∑ c ∈ (K ∩ C).subtype (fun x ↦ x ∈ C), p c.1) = ∑ x ∈ K ∩ C, p x := by
+        (∑ c ∈ (K ∩ C).subtype (fun x ↦ x ∈ C), p c.val) = ∑ x ∈ K ∩ C, p x := by
       change (∑ c ∈ (K ∩ C).subtype (fun x ↦ x ∈ C), p (emb c)) = ∑ x ∈ K ∩ C, p x
       rw [← Finset.sum_map ((K ∩ C).subtype (fun x ↦ x ∈ C)) emb p]
       congr 1

@@ -210,7 +210,7 @@ theorem IsConvexThreePolytope.exists_mem_interior {P : Set (EuclideanSpace ℝ (
     have hbi : b i ∈ (fun y ↦ y - x₀) '' P := by
       have : b i = (e i : E3) := by simp [b, b_s]
       rw [this]
-      exact hs_sub (e i).2
+      exact hs_sub (e i).property
     rcases hbi with ⟨y, hy, hyEq⟩
     simpa [← hyEq] using hy
   let p : Fin 3 → E3 := fun i ↦ b i + x₀
@@ -369,10 +369,10 @@ theorem isPolytopeOneFace_translate_iff {P : Set (EuclideanSpace ℝ (Fin 3))}
 noncomputable def polytopeOneSkeletonTranslateIso (P : Set (EuclideanSpace ℝ (Fin 3)))
     (t : EuclideanSpace ℝ (Fin 3)) :
     polytopeOneSkeleton P ≃g polytopeOneSkeleton ((· + t) '' P) where
-  toFun v := ⟨v.1 + t, isPolytopeZeroFace_translate_iff.mpr v.2⟩
-  invFun w := ⟨w.1 - t, by
-    have : (w.1 - t) + t = w.1 := sub_add_cancel w.1 t
-    exact isPolytopeZeroFace_translate_iff.mp (this.symm ▸ w.2)⟩
+  toFun v := ⟨v.val + t, isPolytopeZeroFace_translate_iff.mpr v.property⟩
+  invFun w := ⟨w.val - t, by
+    have : (w.val - t) + t = w.val := sub_add_cancel w.val t
+    exact isPolytopeZeroFace_translate_iff.mp (this.symm ▸ w.property)⟩
   left_inv v := by ext; simp
   right_inv w := by ext; simp
   map_rel_iff' := isPolytopeOneFace_translate_iff
@@ -692,8 +692,8 @@ private lemma exists_injective_functional_on_finset (X : Finset E3) :
 
 private lemma reachable_in_face {P : Set E3} (hP : IsConvexThreePolytope P)
     (ℓ₀ : StrongDual ℝ E3) (c₀ : ℝ) (hle : ∀ x ∈ P, ℓ₀ x ≤ c₀)
-    {u v : {w : E3 // IsPolytopeZeroFace P w}} (hu : ℓ₀ u.1 = c₀) (hv : ℓ₀ v.1 = c₀) :
-    ((polytopeOneSkeleton P).induce {w | ℓ₀ w.1 = c₀}).Reachable ⟨u, hu⟩ ⟨v, hv⟩ := by
+    {u v : {w : E3 // IsPolytopeZeroFace P w}} (hu : ℓ₀ u.val = c₀) (hv : ℓ₀ v.val = c₀) :
+    ((polytopeOneSkeleton P).induce {w | ℓ₀ w.val = c₀}).Reachable ⟨u, hu⟩ ⟨v, hv⟩ := by
   classical
   let Z : Set E3 := {w | IsPolytopeZeroFace P w}
   have hZfin : Z.Finite := hP.finite_isPolytopeZeroFace
@@ -701,64 +701,66 @@ private lemma reachable_in_face {P : Set E3} (hP : IsConvexThreePolytope P)
   let Ff : Finset E3 := Zf.filter fun w ↦ ℓ₀ w = c₀
   obtain ⟨ψ, hψ_inj⟩ := exists_injective_functional_on_finset Zf
   have hFf_ne : Ff.Nonempty :=
-    ⟨u.1, Finset.mem_filter.mpr ⟨(Set.Finite.mem_toFinset hZfin).mpr u.2, hu⟩⟩
+    ⟨u.val, Finset.mem_filter.mpr ⟨(Set.Finite.mem_toFinset hZfin).mpr u.property, hu⟩⟩
   obtain ⟨vmax, hvmax_mem, hvmax_max⟩ := Finset.exists_max_image Ff ψ hFf_ne
   have hvmax_Z : IsPolytopeZeroFace P vmax :=
     (Set.Finite.mem_toFinset hZfin).mp (Finset.mem_filter.mp hvmax_mem).1
   have hvmax_F : ℓ₀ vmax = c₀ := (Finset.mem_filter.mp hvmax_mem).2
-  let target : {w : {x : E3 // IsPolytopeZeroFace P x} // ℓ₀ w.1 = c₀} :=
+  let target : {w : {x : E3 // IsPolytopeZeroFace P x} // ℓ₀ w.val = c₀} :=
     ⟨⟨vmax, hvmax_Z⟩, hvmax_F⟩
-  have hreach_max : ∀ n : ℕ, ∀ w : {x : {y : E3 // IsPolytopeZeroFace P y} // ℓ₀ x.1 = c₀},
-      (Ff.filter fun z ↦ ψ w.1.1 < ψ z).card ≤ n →
-        ((polytopeOneSkeleton P).induce {x | ℓ₀ x.1 = c₀}).Reachable w target := by
+  have hreach_max : ∀ n : ℕ, ∀ w : {x : {y : E3 // IsPolytopeZeroFace P y} // ℓ₀ x.val = c₀},
+      (Ff.filter fun z ↦ ψ w.val.val < ψ z).card ≤ n →
+        ((polytopeOneSkeleton P).induce {x | ℓ₀ x.val = c₀}).Reachable w target := by
     intro n
     induction n with
     | zero =>
       intro w hcard
-      have hemp : (Ff.filter fun z ↦ ψ w.1.1 < ψ z) = ∅ :=
+      have hemp : (Ff.filter fun z ↦ ψ w.val.val < ψ z) = ∅ :=
         Finset.card_eq_zero.mp (Nat.le_zero.mp hcard)
-      have hw_ge : ψ vmax ≤ ψ w.1.1 := by
+      have hw_ge : ψ vmax ≤ ψ w.val.val := by
         by_contra hlt
         push Not at hlt
-        have hmem : vmax ∈ Ff.filter fun z ↦ ψ w.1.1 < ψ z :=
+        have hmem : vmax ∈ Ff.filter fun z ↦ ψ w.val.val < ψ z :=
           Finset.mem_filter.mpr ⟨hvmax_mem, hlt⟩
         rw [hemp] at hmem
         exact Finset.notMem_empty _ hmem
-      have hw_Ff : w.1.1 ∈ Ff :=
-        Finset.mem_filter.mpr ⟨(Set.Finite.mem_toFinset hZfin).mpr w.1.2, w.2⟩
-      have hψ_eq : ψ w.1.1 = ψ vmax := le_antisymm (hvmax_max w.1.1 hw_Ff) hw_ge
-      have hval_eq : w.1.1 = vmax :=
-        hψ_inj ((Set.Finite.mem_toFinset hZfin).mpr w.1.2)
+      have hw_Ff : w.val.val ∈ Ff :=
+        Finset.mem_filter.mpr ⟨(Set.Finite.mem_toFinset hZfin).mpr w.val.property, w.property⟩
+      have hψ_eq : ψ w.val.val = ψ vmax := le_antisymm (hvmax_max w.val.val hw_Ff) hw_ge
+      have hval_eq : w.val.val = vmax :=
+        hψ_inj ((Set.Finite.mem_toFinset hZfin).mpr w.val.property)
           ((Set.Finite.mem_toFinset hZfin).mpr hvmax_Z) hψ_eq
       have : w = target := Subtype.ext (Subtype.ext hval_eq)
       rw [this]
     | succ n ih =>
       intro w hcard
-      by_cases hlt : ψ w.1.1 < ψ vmax
+      by_cases hlt : ψ w.val.val < ψ vmax
       · obtain ⟨u', hu'Z, hu'F, hu'adj, hu'ψ⟩ :=
-          exists_adj_lt_of_lt_on_face hP ℓ₀ c₀ hle w.1.2 w.2 ψ ⟨vmax, hvmax_Z, hvmax_F, hlt⟩
-        let w' : {x : {y : E3 // IsPolytopeZeroFace P y} // ℓ₀ x.1 = c₀} :=
+          exists_adj_lt_of_lt_on_face hP ℓ₀ c₀ hle w.val.property w.property ψ ⟨vmax, hvmax_Z,
+              hvmax_F, hlt⟩
+        let w' : {x : {y : E3 // IsPolytopeZeroFace P y} // ℓ₀ x.val = c₀} :=
           ⟨⟨u', hu'Z⟩, hu'F⟩
-        have hss : (Ff.filter fun z ↦ ψ w'.1.1 < ψ z) ⊂ (Ff.filter fun z ↦ ψ w.1.1 < ψ z) := by
+        have hss : (Ff.filter fun z ↦ ψ w'.val.val < ψ z) ⊂
+            (Ff.filter fun z ↦ ψ w.val.val < ψ z) := by
           rw [Finset.ssubset_iff_subset_ne]
           refine ⟨fun z hz ↦ ?_, fun hEq ↦ ?_⟩
           · rw [Finset.mem_filter] at hz ⊢
             exact ⟨hz.1, lt_trans hu'ψ hz.2⟩
-          · have hmem : u' ∈ Ff.filter fun z ↦ ψ w.1.1 < ψ z :=
+          · have hmem : u' ∈ Ff.filter fun z ↦ ψ w.val.val < ψ z :=
               Finset.mem_filter.mpr
                 ⟨Finset.mem_filter.mpr ⟨(Set.Finite.mem_toFinset hZfin).mpr hu'Z, hu'F⟩, hu'ψ⟩
             rw [← hEq, Finset.mem_filter] at hmem
             exact lt_irrefl _ hmem.2
-        have hcard' : (Ff.filter fun z ↦ ψ w'.1.1 < ψ z).card ≤ n :=
+        have hcard' : (Ff.filter fun z ↦ ψ w'.val.val < ψ z).card ≤ n :=
           Nat.lt_succ_iff.mp (lt_of_lt_of_le (Finset.card_lt_card hss) hcard)
-        have hadj : ((polytopeOneSkeleton P).induce {x | ℓ₀ x.1 = c₀}).Adj w w' := hu'adj
+        have hadj : ((polytopeOneSkeleton P).induce {x | ℓ₀ x.val = c₀}).Adj w w' := hu'adj
         exact hadj.reachable.trans (ih w' hcard')
       · push Not at hlt
-        have hw_Ff : w.1.1 ∈ Ff :=
-          Finset.mem_filter.mpr ⟨(Set.Finite.mem_toFinset hZfin).mpr w.1.2, w.2⟩
-        have hψ_eq : ψ w.1.1 = ψ vmax := le_antisymm (hvmax_max w.1.1 hw_Ff) hlt
-        have hval_eq : w.1.1 = vmax :=
-          hψ_inj ((Set.Finite.mem_toFinset hZfin).mpr w.1.2)
+        have hw_Ff : w.val.val ∈ Ff :=
+          Finset.mem_filter.mpr ⟨(Set.Finite.mem_toFinset hZfin).mpr w.val.property, w.property⟩
+        have hψ_eq : ψ w.val.val = ψ vmax := le_antisymm (hvmax_max w.val.val hw_Ff) hlt
+        have hval_eq : w.val.val = vmax :=
+          hψ_inj ((Set.Finite.mem_toFinset hZfin).mpr w.val.property)
             ((Set.Finite.mem_toFinset hZfin).mpr hvmax_Z) hψ_eq
         have : w = target := Subtype.ext (Subtype.ext hval_eq)
         rw [this]
@@ -796,13 +798,13 @@ theorem IsConvexThreePolytope.isVertexConnected_three {P : Set (EuclideanSpace �
       omega
     obtain ⟨v₀, hv₀⟩ := hcompl_ne
     -- Build a nonzero functional constant on S ∪ {v₀}
-    let U : Submodule ℝ E3 := Submodule.span ℝ ((fun x : V ↦ x.1 - v₀.1) '' S)
+    let U : Submodule ℝ E3 := Submodule.span ℝ ((fun x : V ↦ x.val - v₀.val) '' S)
     have hUdim : Module.finrank ℝ U < 3 := by
-      have hcard_img : ((fun x : V ↦ x.1 - v₀.1) '' S).ncard ≤ 2 :=
+      have hcard_img : ((fun x : V ↦ x.val - v₀.val) '' S).ncard ≤ 2 :=
         (Set.ncard_image_le hSfin).trans hScard
-      have hfin_img : ((fun x : V ↦ x.1 - v₀.1) '' S).Finite := hSfin.image _
+      have hfin_img : ((fun x : V ↦ x.val - v₀.val) '' S).Finite := hSfin.image _
       have hle : Module.finrank ℝ U ≤ hfin_img.toFinset.card := by
-        have := finrank_span_le_card (R := ℝ) ((fun x : V ↦ x.1 - v₀.1) '' S)
+        have := finrank_span_le_card (R := ℝ) ((fun x : V ↦ x.val - v₀.val) '' S)
         simpa [U, Nat.card_eq_fintype_card, Set.Finite.card_toFinset] using this
       rw [← Set.ncard_eq_toFinset_card _ hfin_img] at hle
       omega
@@ -812,20 +814,20 @@ theorem IsConvexThreePolytope.isVertexConnected_three {P : Set (EuclideanSpace �
       intro h0
       have h1 : ℓ₁ w₀ = 0 := by rw [h0]; rfl
       exact hw₀ne (inner_self_eq_zero.mp h1)
-    have hℓ₁_S : ∀ s ∈ S, ℓ₁ s.1 = ℓ₁ v₀.1 := fun s hs ↦ by
-      have h0 : ⟪s.1 - v₀.1, w₀⟫ = 0 :=
-        hw₀orth (s.1 - v₀.1) (Submodule.subset_span ⟨s, hs, rfl⟩)
+    have hℓ₁_S : ∀ s ∈ S, ℓ₁ s.val = ℓ₁ v₀.val := fun s hs ↦ by
+      have h0 : ⟪s.val - v₀.val, w₀⟫ = 0 :=
+        hw₀orth (s.val - v₀.val) (Submodule.subset_span ⟨s, hs, rfl⟩)
       rw [real_inner_comm, inner_sub_right] at h0
       exact sub_eq_zero.mp h0
     -- Since ℓ₁ ≠ 0 and affineSpan ℝ P = ⊤, ℓ₁ is not constant on vertices
-    have hnotconst : ∃ u : V, ℓ₁ u.1 ≠ ℓ₁ v₀.1 := by
+    have hnotconst : ∃ u : V, ℓ₁ u.val ≠ ℓ₁ v₀.val := by
       by_contra hall
       push Not at hall
-      have hconstP : ∀ x ∈ P, ℓ₁ x = ℓ₁ v₀.1 := by
+      have hconstP : ∀ x ∈ P, ℓ₁ x = ℓ₁ v₀.val := by
         intro x hx
         have hx' : x ∈ convexHull ℝ {v : E3 | IsPolytopeZeroFace P v} := by
           rwa [hP.convexHull_zeroFaces_eq]
-        refine convexHull_min (t := {y : E3 | ℓ₁ y = ℓ₁ v₀.1}) (fun z hz ↦ hall ⟨z, hz⟩) ?_ hx'
+        refine convexHull_min (t := {y : E3 | ℓ₁ y = ℓ₁ v₀.val}) (fun z hz ↦ hall ⟨z, hz⟩) ?_ hx'
         intro a ha b hb r s _ _ hrs
         simp only [Set.mem_ofPred_eq] at ha hb ⊢
         rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, ha, hb, ← add_mul, hrs, one_mul]
@@ -844,101 +846,101 @@ theorem IsConvexThreePolytope.isVertexConnected_three {P : Set (EuclideanSpace �
       exact hzero_vs (hvs_top ▸ Submodule.mem_top)
     obtain ⟨u_nc, hu_nc⟩ := hnotconst
     -- Pick sign of ℓ so that max ℓ > ℓ v₀
-    let ℓ : StrongDual ℝ E3 := if ℓ₁ v₀.1 < ℓ₁ u_nc.1 then ℓ₁ else -ℓ₁
-    have hℓ_S : ∀ s ∈ S, ℓ s.1 = ℓ v₀.1 := fun s hs ↦ by
+    let ℓ : StrongDual ℝ E3 := if ℓ₁ v₀.val < ℓ₁ u_nc.val then ℓ₁ else -ℓ₁
+    have hℓ_S : ∀ s ∈ S, ℓ s.val = ℓ v₀.val := fun s hs ↦ by
       dsimp [ℓ]; split_ifs
       · exact hℓ₁_S s hs
       · simp [hℓ₁_S s hs]
-    have hℓ_gt : ∃ u : V, ℓ v₀.1 < ℓ u.1 := by
+    have hℓ_gt : ∃ u : V, ℓ v₀.val < ℓ u.val := by
       dsimp [ℓ]
       split_ifs with hlt
       · exact ⟨u_nc, hlt⟩
       · refine ⟨u_nc, ?_⟩
-        have hlt' : ℓ₁ u_nc.1 < ℓ₁ v₀.1 := lt_of_le_of_ne (not_lt.mp hlt) hu_nc
+        have hlt' : ℓ₁ u_nc.val < ℓ₁ v₀.val := lt_of_le_of_ne (not_lt.mp hlt) hu_nc
         simp; linarith
     -- Helper: climbing along any functional ψ with ψ(s) = ψ(v₀) for s ∈ S
-    have hclimb : ∀ (ψ : StrongDual ℝ E3), (∀ s ∈ S, ψ s.1 = ψ v₀.1) →
-        (∃ u : V, ψ v₀.1 < ψ u.1) →
-          ∃ vmax : {x : V // x ∈ Sᶜ}, ∀ (v : {x : V // x ∈ Sᶜ}), ψ v₀.1 ≤ ψ v.1.1 →
+    have hclimb : ∀ (ψ : StrongDual ℝ E3), (∀ s ∈ S, ψ s.val = ψ v₀.val) →
+        (∃ u : V, ψ v₀.val < ψ u.val) →
+          ∃ vmax : {x : V // x ∈ Sᶜ}, ∀ (v : {x : V // x ∈ Sᶜ}), ψ v₀.val ≤ ψ v.val.val →
             ((polytopeOneSkeleton P).induce Sᶜ).Reachable v vmax := by
       intro ψ hψS ⟨u₁, hu₁⟩
       obtain ⟨vmax, _, hvmax_max⟩ :=
-        Finset.exists_max_image (Finset.univ : Finset V) (fun z ↦ ψ z.1) ⟨v₀, Finset.mem_univ _⟩
-      have hvmax_gt : ψ v₀.1 < ψ vmax.1 := lt_of_lt_of_le hu₁ (hvmax_max u₁ (Finset.mem_univ _))
+        Finset.exists_max_image (Finset.univ : Finset V) (fun z ↦ ψ z.val) ⟨v₀, Finset.mem_univ _⟩
+      have hvmax_gt : ψ v₀.val < ψ vmax.val := lt_of_lt_of_le hu₁ (hvmax_max u₁ (Finset.mem_univ _))
       have hvmax_c : vmax ∈ Sᶜ := fun hm ↦ by linarith [hψS vmax hm]
-      have hψleP : ∀ x ∈ P, ψ x ≤ ψ vmax.1 := by
+      have hψleP : ∀ x ∈ P, ψ x ≤ ψ vmax.val := by
         intro x hx
         have hx' : x ∈ convexHull ℝ {v : E3 | IsPolytopeZeroFace P v} := by
           rwa [hP.convexHull_zeroFaces_eq]
         exact convexHull_min (fun z hz ↦ hvmax_max ⟨z, hz⟩ (Finset.mem_univ _))
-          (convex_halfSpace_le ψ.isLinear (ψ vmax.1)) hx'
-      have hface_reach : ∀ (w : V) (hw : ψ w.1 = ψ vmax.1),
+          (convex_halfSpace_le ψ.isLinear (ψ vmax.val)) hx'
+      have hface_reach : ∀ (w : V) (hw : ψ w.val = ψ vmax.val),
           ((polytopeOneSkeleton P).induce Sᶜ).Reachable
             ⟨w, fun hm ↦ by linarith [hψS w hm]⟩ ⟨vmax, hvmax_c⟩ := by
         intro w hw
-        have hr := reachable_in_face hP ψ (ψ vmax.1) hψleP hw rfl
+        have hr := reachable_in_face hP ψ (ψ vmax.val) hψleP hw rfl
         rcases hr with ⟨walk⟩
-        let f : ((polytopeOneSkeleton P).induce {x | ψ x.1 = ψ vmax.1}) →g
+        let f : ((polytopeOneSkeleton P).induce {x | ψ x.val = ψ vmax.val}) →g
             ((polytopeOneSkeleton P).induce Sᶜ) :=
-          ⟨fun x ↦ ⟨x.1, fun hm ↦ by
-            have hx2 : ψ x.1.1 = ψ vmax.1 := x.2
-            linarith [hψS x.1 hm, hx2]⟩, fun h ↦ h⟩
+          ⟨fun x ↦ ⟨x.val, fun hm ↦ by
+            have hx2 : ψ x.val.val = ψ vmax.val := x.property
+            linarith [hψS x.val hm, hx2]⟩, fun h ↦ h⟩
         exact ⟨walk.map f⟩
-      have hind : ∀ n : ℕ, ∀ (v : V) (hv : v ∈ Sᶜ), ψ v₀.1 ≤ ψ v.1 →
-          (Finset.univ.filter fun z : V ↦ ψ v.1 < ψ z.1).card ≤ n →
+      have hind : ∀ n : ℕ, ∀ (v : V) (hv : v ∈ Sᶜ), ψ v₀.val ≤ ψ v.val →
+          (Finset.univ.filter fun z : V ↦ ψ v.val < ψ z.val).card ≤ n →
             ((polytopeOneSkeleton P).induce Sᶜ).Reachable ⟨v, hv⟩ ⟨vmax, hvmax_c⟩ := by
         intro n
         induction n with
         | zero =>
           intro v hv _ hcard
-          have hemp : (Finset.univ.filter fun z : V ↦ ψ v.1 < ψ z.1) = ∅ :=
+          have hemp : (Finset.univ.filter fun z : V ↦ ψ v.val < ψ z.val) = ∅ :=
             Finset.card_eq_zero.mp (Nat.le_zero.mp hcard)
-          have hEq : ψ v.1 = ψ vmax.1 := by
+          have hEq : ψ v.val = ψ vmax.val := by
             refine le_antisymm (hvmax_max v (Finset.mem_univ _)) ?_
             by_contra hlt
             push Not at hlt
-            have hm : vmax ∈ Finset.univ.filter fun z : V ↦ ψ v.1 < ψ z.1 :=
+            have hm : vmax ∈ Finset.univ.filter fun z : V ↦ ψ v.val < ψ z.val :=
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩
             rw [hemp] at hm
             exact Finset.notMem_empty _ hm
           exact hface_reach v hEq
         | succ n ih =>
           intro v hv hge hcard
-          by_cases hlt : ψ v.1 < ψ vmax.1
+          by_cases hlt : ψ v.val < ψ vmax.val
           · obtain ⟨u', hu'Z, _, hu'adj, hu'ψ⟩ :=
-              exists_adj_lt_of_lt_on_face hP 0 0 (fun _ _ ↦ le_rfl) v.2 rfl ψ
-                ⟨vmax.1, vmax.2, rfl, hlt⟩
+              exists_adj_lt_of_lt_on_face hP 0 0 (fun _ _ ↦ le_rfl) v.property rfl ψ
+                ⟨vmax.val, vmax.property, rfl, hlt⟩
             let v' : V := ⟨u', hu'Z⟩
-            have hv'_gt : ψ v₀.1 < ψ v'.1 := lt_of_le_of_lt hge hu'ψ
+            have hv'_gt : ψ v₀.val < ψ v'.val := lt_of_le_of_lt hge hu'ψ
             have hv'_c : v' ∈ Sᶜ := fun hm ↦ by linarith [hψS v' hm]
-            have hss : (Finset.univ.filter fun z : V ↦ ψ v'.1 < ψ z.1) ⊂
-                (Finset.univ.filter fun z : V ↦ ψ v.1 < ψ z.1) := by
+            have hss : (Finset.univ.filter fun z : V ↦ ψ v'.val < ψ z.val) ⊂
+                (Finset.univ.filter fun z : V ↦ ψ v.val < ψ z.val) := by
               rw [Finset.ssubset_iff_subset_ne]
               refine ⟨fun z hz ↦ ?_, fun hEq ↦ ?_⟩
               · rw [Finset.mem_filter] at hz ⊢
                 exact ⟨Finset.mem_univ _, lt_trans hu'ψ hz.2⟩
-              · have hm : v' ∈ Finset.univ.filter fun z : V ↦ ψ v.1 < ψ z.1 :=
+              · have hm : v' ∈ Finset.univ.filter fun z : V ↦ ψ v.val < ψ z.val :=
                   Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu'ψ⟩
                 rw [← hEq, Finset.mem_filter] at hm
                 exact lt_irrefl _ hm.2
-            have hcard' : (Finset.univ.filter fun z : V ↦ ψ v'.1 < ψ z.1).card ≤ n :=
+            have hcard' : (Finset.univ.filter fun z : V ↦ ψ v'.val < ψ z.val).card ≤ n :=
               Nat.lt_succ_iff.mp (lt_of_lt_of_le (Finset.card_lt_card hss) hcard)
             have hadj : ((polytopeOneSkeleton P).induce Sᶜ).Adj ⟨v, hv⟩ ⟨v', hv'_c⟩ := hu'adj
             exact hadj.reachable.trans (ih v' hv'_c (le_of_lt hv'_gt) hcard')
           · push Not at hlt
             exact hface_reach v (le_antisymm (hvmax_max v (Finset.mem_univ _)) hlt)
-      exact ⟨⟨vmax, hvmax_c⟩, fun v hge ↦ hind _ v.1 v.2 hge le_rfl⟩
+      exact ⟨⟨vmax, hvmax_c⟩, fun v hge ↦ hind _ v.val v.property hge le_rfl⟩
     obtain ⟨vmax, hreach_up⟩ := hclimb ℓ hℓ_S hℓ_gt
     have hv₀_up := hreach_up ⟨v₀, hv₀⟩ le_rfl
     intro a b
     have hto_v₀ : ∀ x : {x : V // x ∈ Sᶜ},
         ((polytopeOneSkeleton P).induce Sᶜ).Reachable x ⟨v₀, hv₀⟩ := by
       intro x
-      by_cases hge : ℓ v₀.1 ≤ ℓ x.1.1
+      by_cases hge : ℓ v₀.val ≤ ℓ x.val.val
       · exact (hreach_up x hge).trans hv₀_up.symm
       · push Not at hge
-        have hneg_S : ∀ s ∈ S, (-ℓ) s.1 = (-ℓ) v₀.1 := fun s hs ↦ by simp [hℓ_S s hs]
-        have hneg_gt : ∃ u : V, (-ℓ) v₀.1 < (-ℓ) u.1 := ⟨x.1, by simp; linarith⟩
+        have hneg_S : ∀ s ∈ S, (-ℓ) s.val = (-ℓ) v₀.val := fun s hs ↦ by simp [hℓ_S s hs]
+        have hneg_gt : ∃ u : V, (-ℓ) v₀.val < (-ℓ) u.val := ⟨x.val, by simp; linarith⟩
         obtain ⟨vmin, hreach_dn⟩ := hclimb (-ℓ) hneg_S hneg_gt
         have hx_dn := hreach_dn x (by simp; linarith)
         have hv₀_dn := hreach_dn ⟨v₀, hv₀⟩ le_rfl
@@ -1092,13 +1094,13 @@ private lemma isTopologicallyPlanar_of_zero_mem_interior {P : Set E3}
   let : Fintype V := hZfin.fintype
   -- Choose a unit vector p₀ avoiding the finite union of 2-planes spanned by pairs of vertices
   have hproper : ∀ p ∈ (Finset.univ : Finset (V × V)),
-      Submodule.span ℝ ({p.1.1, p.2.1} : Set E3) ≠ ⊤ := by
+      Submodule.span ℝ ({p.1.val, p.2.val} : Set E3) ≠ ⊤ := by
     intro p _ htop
-    have hle := finrank_span_pair_le_two p.1.1 p.2.1
+    have hle := finrank_span_pair_le_two p.1.val p.2.val
     rw [htop, finrank_top, finrank_euclideanSpace_fin] at hle
     omega
   obtain ⟨q₀, hq₀⟩ := exists_notMem_finset_submodules (Finset.univ : Finset (V × V))
-    (fun p ↦ Submodule.span ℝ ({p.1.1, p.2.1} : Set E3)) hproper
+    (fun p ↦ Submodule.span ℝ ({p.1.val, p.2.val} : Set E3)) hproper
   have hq₀_ne : q₀ ≠ 0 := by
     intro hEq
     have hne : Nonempty V := by
@@ -1114,14 +1116,14 @@ private lemma isTopologicallyPlanar_of_zero_mem_interior {P : Set E3}
   let p₀ : E3 := ‖q₀‖⁻¹ • q₀
   have hp₀_norm : ‖p₀‖ = 1 := by
     simp [p₀, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hq₀_ne)]
-  have hp₀_avoid : ∀ (u v : V) {x : E3}, x ∈ segment ℝ u.1 v.1 → x ≠ 0 → ‖x‖⁻¹ • x ≠ p₀ := by
+  have hp₀_avoid : ∀ (u v : V) {x : E3}, x ∈ segment ℝ u.val v.val → x ≠ 0 → ‖x‖⁻¹ • x ≠ p₀ := by
     intro u v x hx hx0 hEq
-    have hx_span : x ∈ Submodule.span ℝ ({u.1, v.1} : Set E3) := by
+    have hx_span : x ∈ Submodule.span ℝ ({u.val, v.val} : Set E3) := by
       rcases hx with ⟨a, b, _, _, _, rfl⟩
       exact Submodule.add_mem _
         (Submodule.smul_mem _ a (Submodule.subset_span (by simp)))
         (Submodule.smul_mem _ b (Submodule.subset_span (by simp)))
-    have hq_span : q₀ ∈ Submodule.span ℝ ({u.1, v.1} : Set E3) := by
+    have hq_span : q₀ ∈ Submodule.span ℝ ({u.val, v.val} : Set E3) := by
       have : q₀ = (‖q₀‖ * ‖x‖⁻¹) • x := by
         calc q₀ = ‖q₀‖ • p₀ := by
               simp [p₀, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hq₀_ne)]
@@ -1181,29 +1183,31 @@ private lemma isTopologicallyPlanar_of_zero_mem_interior {P : Set E3}
       congrArg Complex.im hEq
     have hr_eq : r x = r y := hstereo_inj_unit hrx_norm hry_norm hxp hyp hre him
     exact radial_injective_on_sdiff_interior hP.convex h0 hx hxInt hy hyInt hr_eq
-  have hvert_notInt : ∀ v : V, v.1 ∉ interior P := fun v ↦
-    Set.disjoint_left.mp (supportingHyperplaneFace_disjoint_interior v.2) (Set.mem_singleton v.1)
-  have hvert_avoid : ∀ v : V, r v.1 ≠ p₀ := fun v ↦
-    hp₀_avoid v v (left_mem_segment ℝ v.1 v.1) (fun h ↦ hvert_notInt v (h ▸ h0))
+  have hvert_notInt : ∀ v : V, v.val ∉ interior P := fun v ↦
+    Set.disjoint_left.mp (supportingHyperplaneFace_disjoint_interior v.property)
+        (Set.mem_singleton v.val)
+  have hvert_avoid : ∀ v : V, r v.val ≠ p₀ := fun v ↦
+    hp₀_avoid v v (left_mem_segment ℝ v.val v.val) (fun h ↦ hvert_notInt v (h ▸ h0))
   have hedge_notInt : ∀ {u v : V}, (polytopeOneSkeleton P).Adj u v →
-      ∀ x ∈ segment ℝ u.1 v.1, x ∉ interior P := fun h x hx ↦
+      ∀ x ∈ segment ℝ u.val v.val, x ∉ interior P := fun h x hx ↦
     Set.disjoint_left.mp (supportingHyperplaneFace_disjoint_interior h.2) hx
-  let ν : V → ℂ := fun v ↦ stereo v.1
+  let ν : V → ℂ := fun v ↦ stereo v.val
   have hν_inj : Function.Injective ν := fun u v hEq ↦
-    Subtype.ext (hstereo_inj u.2.mem (hvert_notInt u) (hvert_avoid u)
-      v.2.mem (hvert_notInt v) (hvert_avoid v) hEq)
-  let segPt : V → V → unitInterval → E3 := fun u v t ↦ (1 - (t : ℝ)) • u.1 + (t : ℝ) • v.1
-  have hsegPt_mem : ∀ (u v : V) (t : unitInterval), segPt u v t ∈ segment ℝ u.1 v.1 := fun u v t ↦
-    ⟨1 - (t : ℝ), (t : ℝ), sub_nonneg.mpr t.2.2, t.2.1, sub_add_cancel _ _, rfl⟩
+    Subtype.ext (hstereo_inj u.property.mem (hvert_notInt u) (hvert_avoid u)
+      v.property.mem (hvert_notInt v) (hvert_avoid v) hEq)
+  let segPt : V → V → unitInterval → E3 := fun u v t ↦ (1 - (t : ℝ)) • u.val + (t : ℝ) • v.val
+  have hsegPt_mem : ∀ (u v : V) (t : unitInterval), segPt u v t ∈ segment ℝ u.val v.val :=
+      fun u v t ↦
+    ⟨1 - (t : ℝ), (t : ℝ), sub_nonneg.mpr t.property.2, t.property.1, sub_add_cancel _ _, rfl⟩
   have hsegPt_open : ∀ {u v : V} {t : unitInterval}, t ∈ Set.Ioo (0 : unitInterval) 1 →
-      segPt u v t ∈ openSegment ℝ u.1 v.1 := fun {u v t} ht ↦
+      segPt u v t ∈ openSegment ℝ u.val v.val := fun {u v t} ht ↦
     ⟨1 - (t : ℝ), (t : ℝ), sub_pos.mpr ht.2, ht.1, sub_add_cancel _ _, rfl⟩
   let γ : ∀ ⦃u v : V⦄, (polytopeOneSkeleton P).Adj u v → _root_.Path (ν u) (ν v) := fun u v h ↦
     { toFun := fun t ↦ stereo (segPt u v t)
       continuous_toFun := by
         have hseg_cont : Continuous (segPt u v) :=
-          ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-            (continuous_subtype_val.smul continuous_const)
+          ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+            (continuous_subtypeVal.smul continuous_const)
         have hseg_ne : ∀ t : unitInterval, segPt u v t ≠ 0 := fun t hzero ↦
           hedge_notInt h (segPt u v t) (hsegPt_mem u v t) (hzero ▸ h0)
         have hr_cont : Continuous (fun t : unitInterval ↦ r (segPt u v t)) :=
@@ -1242,23 +1246,25 @@ private lemma isTopologicallyPlanar_of_zero_mem_interior {P : Set E3}
     have hpt_eq : segPt u v t₁ = segPt u v t₂ :=
       hstereo_inj (h.2.subset h1) (hedge_notInt h _ h1) (hp₀_avoid u v h1 hne1)
         (h.2.subset h2) (hedge_notInt h _ h2) (hp₀_avoid u v h2 hne2) hEq
-    have hdiff : ((t₁ : ℝ) - (t₂ : ℝ)) • (v.1 - u.1) = 0 := by
-      have : segPt u v t₁ - segPt u v t₂ = ((t₁ : ℝ) - (t₂ : ℝ)) • (v.1 - u.1) := by
+    have hdiff : ((t₁ : ℝ) - (t₂ : ℝ)) • (v.val - u.val) = 0 := by
+      have : segPt u v t₁ - segPt u v t₂ = ((t₁ : ℝ) - (t₂ : ℝ)) • (v.val - u.val) := by
         simp only [segPt]; module
       rw [← this, hpt_eq, sub_self]
-    have hvu : v.1 - u.1 ≠ 0 := sub_ne_zero.mpr (IsPolytopeOneFace.ne h).symm
+    have hvu : v.val - u.val ≠ 0 := sub_ne_zero.mpr (IsPolytopeOneFace.ne h).symm
     have htr : (t₁ : ℝ) = (t₂ : ℝ) := sub_eq_zero.mp ((smul_eq_zero.mp hdiff).resolve_right hvu)
     exact Subtype.ext htr
   · intro u v h w ⟨t, ht, hEq⟩
     have hm := hsegPt_mem u v t
     have hne : segPt u v t ≠ 0 := fun hz ↦ hedge_notInt h _ hm (hz ▸ h0)
-    have hpt_eq : segPt u v t = w.1 :=
+    have hpt_eq : segPt u v t = w.val :=
       hstereo_inj (h.2.subset hm) (hedge_notInt h _ hm) (hp₀_avoid u v hm hne)
-        w.2.mem (hvert_notInt w) (hvert_avoid w) hEq
-    have hopen : w.1 ∈ openSegment ℝ u.1 v.1 := hpt_eq ▸ hsegPt_open ht
-    have hsame1 : u.1 = w.1 := w.2.mem_extremePoints.2 u.2.mem v.2.mem hopen
-    have hsame2 : v.1 = w.1 :=
-      w.2.mem_extremePoints.2 v.2.mem u.2.mem (openSegment_symm ℝ u.1 v.1 ▸ hopen)
+        w.property.mem (hvert_notInt w) (hvert_avoid w) hEq
+    have hopen : w.val ∈ openSegment ℝ u.val v.val := hpt_eq ▸ hsegPt_open ht
+    have hsame1 : u.val = w.val :=
+        w.property.mem_extremePoints.2 u.property.mem v.property.mem hopen
+    have hsame2 : v.val = w.val :=
+      w.property.mem_extremePoints.2 v.property.mem u.property.mem
+          (openSegment_symm ℝ u.val v.val ▸ hopen)
     exact IsPolytopeOneFace.ne h (hsame1.trans hsame2.symm)
   · intro u v u' v' h h' hne
     rw [Set.disjoint_left]
@@ -1270,12 +1276,12 @@ private lemma isTopologicallyPlanar_of_zero_mem_interior {P : Set E3}
     have hpt_eq : segPt u' v' t₂ = segPt u v t₁ :=
       hstereo_inj (h'.2.subset hm2) (hedge_notInt h' _ hm2) (hp₀_avoid u' v' hm2 hne2)
         (h.2.subset hm1) (hedge_notInt h _ hm1) (hp₀_avoid u v hm1 hne1) hEq
-    have hne_val : s(u.1, v.1) ≠ s(u'.1, v'.1) := fun hval ↦ hne (by
+    have hne_val : s(u.val, v.val) ≠ s(u'.val, v'.val) := fun hval ↦ hne (by
       rcases Sym2.eq_iff.mp hval with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · rw [Subtype.ext h1, Subtype.ext h2]
       · rw [Subtype.ext h1, Subtype.ext h2, Sym2.eq_swap])
     exact Set.disjoint_left.mp
-      (openSegment_disjoint_of_ne_edge u.2 v.2 u'.2 v'.2 h h' hne_val)
+      (openSegment_disjoint_of_ne_edge u.property v.property u'.property v'.property h h' hne_val)
       (hsegPt_open ht₁) (hpt_eq ▸ hsegPt_open ht₂)
 
 /-- The $1$-skeleton of every convex $3$-polytope is topologically planar. -/

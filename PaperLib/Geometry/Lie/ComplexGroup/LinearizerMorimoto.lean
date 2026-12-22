@@ -52,6 +52,11 @@ compact holomorphic rigidity, the disconnected exponent-two counterexample
   `LieGroup.gaussianLattice`, `LieGroup.GaussianComplexTorus`,
   `LieGroup.morimotoSubgroup_gaussianComplexTorus`,
   `LieGroup.not_isComplexLinearLieGroup_gaussianComplexTorus`.
+
+## References
+
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -319,11 +324,12 @@ def ComplexLieEquiv.complexLinearizerCongr (e : ComplexLieEquiv E G E' G') :
   let hL := isComplexLieSubgroup_complexLinearizer (E := E) (G := G)
   let hL' := isComplexLieSubgroup_complexLinearizer (E := E') (G := G')
   let _ := hL.chartedSpace; let _ := hL'.chartedSpace
-  { toFun := fun x ↦ ⟨e x.1, e.map_complexLinearizer ▸ Subgroup.mem_map_of_mem _ x.2⟩
-    invFun := fun y ↦ ⟨e.symm y.1, e.symm.map_complexLinearizer ▸ Subgroup.mem_map_of_mem _ y.2⟩
-    left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-    right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-    map_mul' := fun x₁ x₂ ↦ Subtype.ext (map_mul e x₁.1 x₂.1)
+  { toFun := fun x ↦ ⟨e x.val, e.map_complexLinearizer ▸ Subgroup.mem_map_of_mem _ x.property⟩
+    invFun := fun y ↦ ⟨e.symm y.val, e.symm.map_complexLinearizer ▸ Subgroup.mem_map_of_mem _
+        y.property⟩
+    left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+    right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+    map_mul' := fun x₁ x₂ ↦ Subtype.ext (map_mul e x₁.val x₂.val)
     mdifferentiable_toFun := hL'.mdifferentiable_into_iff.mpr
       (e.mdifferentiable.comp hL.mdifferentiable_subtypeVal)
     mdifferentiable_invFun := hL.mdifferentiable_into_iff.mpr
@@ -673,22 +679,22 @@ private lemma finite_comm_involutions :
   | ind d ih =>
     intro V _ _ _ hd S hsq hcomm
     classical
-    by_cases hscal : ∀ g : S, ((g.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1 ∨
-        ((g.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = -1
-    · let tag : S → Bool := fun g ↦ decide (((g.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1)
+    by_cases hscal : ∀ g : S, ((g.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1 ∨
+        ((g.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = -1
+    · let tag : S → Bool := fun g ↦ decide (((g.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1)
       refine Finite.of_injective tag fun g₁ g₂ htag ↦ Subtype.ext (Units.ext ?_)
-      have htag_iff : (((g₁.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1) ↔
-          (((g₂.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1) := by
+      have htag_iff : (((g₁.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1) ↔
+          (((g₂.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1) := by
         simpa [tag] using htag
-      by_cases h1 : ((g₁.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1
+      by_cases h1 : ((g₁.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1
       · exact h1.trans (htag_iff.mp h1).symm
-      · have h2 : ¬ ((g₂.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1 := mt htag_iff.mpr h1
+      · have h2 : ¬ ((g₂.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) = 1 := mt htag_iff.mpr h1
         exact ((hscal g₁).resolve_left h1).trans ((hscal g₂).resolve_left h2).symm
     · push Not at hscal
       obtain ⟨g₀, hg₀_one, hg₀_neg⟩ := hscal
-      let T : V →ₗ[ℂ] V := (g₀.1 : V →ₗ[ℂ] V)
+      let T : V →ₗ[ℂ] V := (g₀.val : V →ₗ[ℂ] V)
       have hTT (v : V) : T (T v) = v :=
-        DFunLike.congr_fun (congrArg Units.val (by simpa [sq] using hsq g₀.1 g₀.2)) v
+        DFunLike.congr_fun (congrArg Units.val (by simpa [sq] using hsq g₀.val g₀.property)) v
       let Vp : Submodule ℂ V := LinearMap.ker (T - LinearMap.id)
       let Vn : Submodule ℂ V := LinearMap.ker (T + LinearMap.id)
       have hVp (v : V) : v ∈ Vp ↔ T v = v := by simp [Vp, LinearMap.mem_ker, sub_eq_zero]
@@ -704,21 +710,23 @@ private lemma finite_comm_involutions :
         refine Submodule.finrank_lt (fun ht ↦ hg₀_neg <| LinearMap.ext fun v ↦
           (hVn v).mp ?_)
         rw [ht]; exact Submodule.mem_top
-      have hinv_p (g : S) (v : Vp) : ((g.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) v.1 ∈ Vp := by
-        have hc := DFunLike.congr_fun (congrArg Units.val (hcomm g.1 g.2 g₀.1 g₀.2)) v.1
-        exact (hVp _).mpr ((hc.symm).trans (congrArg _ ((hVp v.1).mp v.2)))
-      have hinv_n (g : S) (v : Vn) : ((g.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) v.1 ∈ Vn := by
-        have hc := DFunLike.congr_fun (congrArg Units.val (hcomm g.1 g.2 g₀.1 g₀.2)) v.1
+      have hinv_p (g : S) (v : Vp) : ((g.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) v.val ∈ Vp := by
+        have hc := DFunLike.congr_fun (congrArg Units.val
+            (hcomm g.val g.property g₀.val g₀.property)) v.val
+        exact (hVp _).mpr ((hc.symm).trans (congrArg _ ((hVp v.val).mp v.property)))
+      have hinv_n (g : S) (v : Vn) : ((g.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) v.val ∈ Vn := by
+        have hc := DFunLike.congr_fun (congrArg Units.val
+            (hcomm g.val g.property g₀.val g₀.property)) v.val
         exact (hVn _).mpr ((hc.symm).trans
-          ((congrArg _ ((hVn v.1).mp v.2)).trans (map_neg (g.1 : V →ₗ[ℂ] V) v.1)))
+          ((congrArg _ ((hVn v.val).mp v.property)).trans (map_neg (g.val : V →ₗ[ℂ] V) v.val)))
       have hself {W : Submodule ℂ V}
-          (hW : ∀ g : S, ∀ w : V, w ∈ W → ((g.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) w ∈ W)
-          (g : S) : (((g.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V).restrict (hW g)) *
-            (((g.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V).restrict (hW g)) = 1 :=
+          (hW : ∀ g : S, ∀ w : V, w ∈ W → ((g.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) w ∈ W)
+          (g : S) : (((g.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V).restrict (hW g)) *
+            (((g.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V).restrict (hW g)) = 1 :=
         LinearMap.ext fun w ↦ Subtype.ext <|
-          DFunLike.congr_fun (congrArg Units.val (by simpa [sq] using hsq g.1 g.2)) w.1
+          DFunLike.congr_fun (congrArg Units.val (by simpa [sq] using hsq g.val g.property)) w.val
       let mkHom {W : Submodule ℂ V}
-          (hW : ∀ g : S, ∀ w : V, w ∈ W → ((g.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) w ∈ W) :
+          (hW : ∀ g : S, ∀ w : V, w ∈ W → ((g.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) w ∈ W) :
           S →* (W →ₗ[ℂ] W)ˣ :=
         { toFun := fun g ↦ ⟨_, _, hself hW g, hself hW g⟩
           map_one' := Units.ext (LinearMap.ext fun _ ↦ Subtype.ext rfl)
@@ -728,9 +736,11 @@ private lemma finite_comm_involutions :
       have hfinRange {W : Submodule ℂ V} (hdW : Module.finrank ℂ W < d)
           (φ : S →* (W →ₗ[ℂ] W)ˣ) : _root_.Finite φ.range := by
         refine ih _ hdW rfl φ.range ?_ ?_
-        · rintro _ ⟨g, rfl⟩; rw [← map_pow, show g ^ 2 = 1 from Subtype.ext (hsq g.1 g.2), map_one]
+        · rintro _ ⟨g, rfl⟩; rw [← map_pow, show g ^ 2 =
+            1 from Subtype.ext (hsq g.val g.property), map_one]
         · rintro _ ⟨g₁, rfl⟩ _ ⟨g₂, rfl⟩
-          rw [← map_mul, ← map_mul]; exact congrArg φ (Subtype.ext (hcomm g₁.1 g₁.2 g₂.1 g₂.2))
+          rw [← map_mul, ← map_mul]; exact congrArg φ (Subtype.ext
+              (hcomm g₁.val g₁.property g₂.val g₂.property))
       have _ := hfinRange hd_p resP; have _ := hfinRange hd_n resN
       let pair : S → resP.range × resN.range := fun g ↦ (resP.rangeRestrict g, resN.rangeRestrict g)
       refine Finite.of_injective pair fun g₁ g₂ hpair ↦ Subtype.ext (Units.ext (LinearMap.ext ?_))
@@ -738,17 +748,17 @@ private lemma finite_comm_involutions :
       let vp : Vp := ⟨(2⁻¹ : ℂ) • (v + T v), (hVp _).mpr (by rw [map_smul, map_add, hTT, add_comm])⟩
       let vn : Vn := ⟨(2⁻¹ : ℂ) • (v - T v),
         (hVn _).mpr (by rw [map_smul, map_sub, hTT, ← smul_neg, neg_sub])⟩
-      have hv : vp.1 + vn.1 = v := by
+      have hv : vp.val + vn.val = v := by
         dsimp only [vp, vn]; rw [← smul_add, add_add_sub_cancel, ← two_smul ℂ v, smul_smul]
         norm_num
       have hp := congrArg Subtype.val (DFunLike.congr_fun
         (congrArg (Units.val ∘ Subtype.val) (congrArg Prod.fst hpair)) vp)
       have hn := congrArg Subtype.val (DFunLike.congr_fun
         (congrArg (Units.val ∘ Subtype.val) (congrArg Prod.snd hpair)) vn)
-      change ((g₁.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) vp.1 =
-        ((g₂.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) vp.1 at hp
-      change ((g₁.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) vn.1 =
-        ((g₂.1 : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) vn.1 at hn
+      change ((g₁.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) vp.val =
+        ((g₂.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) vp.val at hp
+      change ((g₁.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) vn.val =
+        ((g₂.val : (V →ₗ[ℂ] V)ˣ) : V →ₗ[ℂ] V) vn.val at hn
       rw [← hv, map_add, map_add, hp, hn]
 
 /-- `InfiniteElemTwoGroup` has trivial complex linearizer, because finite-dimensional coordinate
@@ -826,7 +836,7 @@ theorem not_isComplexLinearLieGroup_infiniteElemTwoGroup :
     refine finite_comm_involutions (Module.finrank ℂ (Fin n → ℂ)) rfl ψ.range ?_ ?_
     · rintro _ ⟨y, rfl⟩; rw [← map_pow]
       have hy2 : y ^ 2 = 1 := Multiplicative.toAdd.injective <| Finsupp.ext fun k ↦ by
-        rw [toAdd_pow, two_nsmul, toAdd_one, Finsupp.coe_add, Pi.add_apply, Finsupp.coe_zero,
+        rw [toAdd_pow, two_nsmul, toAdd_one, FunLike.coe_add, Pi.add_apply, FunLike.coe_zero,
           Pi.zero_apply]
         generalize Multiplicative.toAdd y k = c; fin_cases c <;> decide
       rw [hy2, map_one]

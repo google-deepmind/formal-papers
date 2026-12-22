@@ -111,7 +111,7 @@ theorem totalFoxDeriv_single_one_mul (g : FreeGroup α) (u : MonoidAlgebra k (Fr
     rw [MonoidAlgebra.single_mul_single, one_mul, totalFoxDeriv_single, totalFoxDeriv_single,
       totalFoxDeriv_single, MonoidAlgebra.augmentation_single, one_smul, map_smul]
     refine Finsupp.ext fun i ↦ ?_
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, wordTotalFoxDeriv_apply,
+    simp only [add_apply, smul_apply, wordTotalFoxDeriv_apply,
       FreeGroup.foxGroupDeriv_mul, map_add, map_mul, MonoidAlgebra.of_apply,
       MonoidAlgebra.mapRingHom_single, map_one]
     have hlin : ∀ f : α →₀ MonoidAlgebra k (FreeGroup α),
@@ -163,7 +163,7 @@ private lemma finset_sum_finsupp_apply {β M : Type*} [AddCommMonoid M] (S : Fin
     (f : β → β →₀ M) (j : β) : (∑ b ∈ S, f b) j = ∑ b ∈ S, f b j := by
   classical
   refine Finset.induction_on S (by simp) fun a s ha ih ↦ by
-    rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finset.sum_insert ha]
+    rw [Finset.sum_insert ha, add_apply, ih, Finset.sum_insert ha]
 
 /-- Fox's fundamental identity over `k`: projecting `u` to `u - ε(u) · [1]` via `totalFoxDeriv`. -/
 theorem augmentationι_foxFreeToAugmentationIdeal_totalFoxDeriv
@@ -218,10 +218,12 @@ theorem augmentationι_foxFreeToAugmentationIdeal_totalFoxDeriv
       one_smul]
     classical
     refine Finsupp.ext fun j ↦ ?_
-    rw [Finsupp.sub_apply, wordTotalFoxDeriv_apply, wordTotalFoxDeriv_apply,
+    rw [sub_apply, wordTotalFoxDeriv_apply, wordTotalFoxDeriv_apply,
       FreeGroup.foxGroupDeriv_one, map_zero, sub_zero, FreeGroup.foxGroupDeriv_of,
       Finsupp.single_apply]
-    by_cases hij : i = j <;> simp [hij, MonoidAlgebra.one_def]
+    by_cases hij : i = j
+    · subst hij; simp [MonoidAlgebra.one_def]
+    · simp [hij, Ne.symm hij]
 
 /-- `Rep.augmentationIdealToFoxFree` followed by `Rep.foxFreeToAugmentationIdeal` is `𝟙`. -/
 @[reassoc (attr := simp)] theorem augmentationIdealToFoxFree_comp_foxFreeToAugmentationIdeal :
@@ -394,10 +396,10 @@ theorem finsuppToH1FreeGroup_bijective : Function.Bijective (finsuppToH1FreeGrou
           (d₂₁ A (Finsupp.single (u, v) a)) = 0
         rw [d₂₁_single (A := A), Representation.isTrivial_apply, map_add, map_sub]
         simp only [Finsupp.lsum_single, freeWordToFinsupp_mul]; abel
-    have hxf : Finsupp.lsum k (freeWordToFinsupp k (M := A.V)) x.1 = f := hret f
+    have hxf : Finsupp.lsum k (freeWordToFinsupp k (M := A.V)) x.val = f := hret f
     rw [← hxf, ← hd]; exact LinearMap.congr_fun hlin d
-  · refine H1_induction_on z fun x ↦ ⟨Finsupp.lsum k (freeWordToFinsupp k (M := A.V)) x.1, ?_⟩
-    rw [finsuppToH1FreeGroup_lsum_eq, show (cycles₁IsoOfIsTrivial A).inv.hom x.1 = x by ext; rfl]
+  · refine H1_induction_on z fun x ↦ ⟨Finsupp.lsum k (freeWordToFinsupp k (M := A.V)) x.val, ?_⟩
+    rw [finsuppToH1FreeGroup_lsum_eq, show (cycles₁IsoOfIsTrivial A).inv.hom x.val = x by ext; rfl]
 
 /-- **First Homology of Free Groups**: `H₁(F(α), A) ≃ₗ[k] (α →₀ A.V)` for trivial `A`. -/
 def H1FreeGroupLinearEquiv : groupHomology A 1 ≃ₗ[k] (α →₀ A.V) :=

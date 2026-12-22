@@ -63,6 +63,11 @@ decidability hypotheses:
   `AddSubgroup.coveringNumber_eq_three_iff_comm`.
 - `AddSubgroup.coveringNumber_zmod_two_prod_zmod_two`, `AddSubgroup.coveringNumber_int`,
   `AddSubgroup.coveringNumber_zmod_four`.
+
+## References
+
+* Malcolm Hoong Wai Chen, *Rings as unions of proper ideals*, arXiv:2508.05455 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +161,7 @@ theorem isCoverable_iff_exists_finset :
     rintro _ i rfl; exact hproper i
   · rintro ⟨s, hproper, hcov⟩
     let e := s.equivFin
-    refine ⟨s.card, fun i ↦ (e.symm i).1, fun i ↦ hproper _ (e.symm i).2, ?_⟩
+    refine ⟨s.card, fun i ↦ (e.symm i).val, fun i ↦ hproper _ (e.symm i).property, ?_⟩
     ext g; simp only [Set.mem_iUnion, SetLike.mem_coe, Set.mem_univ, iff_true]
     obtain ⟨K, hKs, hgK⟩ := Set.mem_iUnion₂.mp (hcov.symm ▸ Set.mem_univ g)
     exact ⟨e ⟨K, hKs⟩, by simpa using hgK⟩
@@ -166,7 +171,7 @@ theorem isCoverable_iff_exists_finset :
 theorem IsProperCover.isCoverable {s : Finset ι} {H : ι → Subgroup G} (h : IsProperCover s H) :
     IsCoverable G := by
   let e := s.equivFin
-  refine ⟨s.card, fun i ↦ H (e.symm i).1, fun i ↦ h.1 _ (e.symm i).2, ?_⟩
+  refine ⟨s.card, fun i ↦ H (e.symm i).val, fun i ↦ h.1 _ (e.symm i).property, ?_⟩
   ext g; simp only [Set.mem_iUnion, SetLike.mem_coe, Set.mem_univ, iff_true]
   obtain ⟨k, hks, hgk⟩ := h.exists_mem g
   exact ⟨e ⟨k, hks⟩, by simpa using hgk⟩
@@ -209,7 +214,8 @@ theorem coveringNumber_le_of_cover {n : ℕ} (H : Fin n → Subgroup G) (hproper
 theorem coveringNumber_le_card_of_isProperCover {s : Finset ι} {H : ι → Subgroup G}
     (h : IsProperCover s H) : coveringNumber G ≤ s.card := by
   let e := s.equivFin
-  refine coveringNumber_le_of_cover (fun i ↦ H (e.symm i).1) (fun i ↦ h.1 _ (e.symm i).2) ?_
+  refine coveringNumber_le_of_cover (fun i ↦ H (e.symm i).val) (fun i ↦ h.1 _
+      (e.symm i).property) ?_
   ext g; simp only [Set.mem_iUnion, SetLike.mem_coe, Set.mem_univ, iff_true]
   obtain ⟨k, hks, hgk⟩ := h.exists_mem g
   exact ⟨e ⟨k, hks⟩, by simpa using hgk⟩

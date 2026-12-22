@@ -51,6 +51,11 @@ of mixed graphs via $\alpha$-Hermitian adjacency matrices $H_\alpha(X)$ ($\alpha
   `MixedGraph.IsMonostore.alphaSpectrum_eq_ofSimpleGraph`,
   `MixedGraph.isMonostore_iff_exists_unitary_diagonal_conj_adjMatrix`,
   `MixedGraph.hermitianEigenvalues₀_of_isAcyclic`, `MixedGraph.alphaSpectrum_of_isAcyclic`
+
+## References
+
+* Omar Alomari, Mohammad Abudayah, Manal Ghanem, *The $\gamma$-Signless Laplacian Adjacency
+  Matrix of Mixed Graphs*, arXiv:2205.12359 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,7 +391,7 @@ theorem isHermitian_hermitianAdjMatrix : (X.hermitianAdjMatrix α).IsHermitian :
 theorem hermitianAdjMatrix_map_star :
     (X.hermitianAdjMatrix α).map star = X.hermitianAdjMatrix (star α) := by
   rw [hermitianAdjMatrix_star]
-  ext u v; simpa using (X.isHermitian_hermitianAdjMatrix α).apply v u
+  ext u v; exact (X.isHermitian_hermitianAdjMatrix α).apply v u
 
 private lemma hermitianAdjMatrix_symm (u v : V) :
     X.hermitianAdjMatrix α v u = star (X.hermitianAdjMatrix α u v) :=
@@ -811,7 +816,7 @@ theorem trace_cube_hermitianAdjMatrix_eq_sum_triangle_walkWeight [Fintype V] [De
     (X.hermitianAdjMatrix α ^ 3).trace =
       ∑ t : {t : V × V × V // X.underlyingGraph.Adj t.1 t.2.1 ∧
           X.underlyingGraph.Adj t.2.1 t.2.2 ∧ X.underlyingGraph.Adj t.2.2 t.1},
-        X.walkWeight α (.cons t.2.1 (.cons t.2.2.1 (.cons t.2.2.2 .nil))) := by
+        X.walkWeight α (.cons t.property.1 (.cons t.property.2.1 (.cons t.property.2.2 .nil))) := by
   let f : V × V × V → ℂ := fun t ↦
     X.hermitianAdjMatrix α t.1 t.2.1 * X.hermitianAdjMatrix α t.2.1 t.2.2 *
       X.hermitianAdjMatrix α t.2.2 t.1
@@ -834,8 +839,8 @@ theorem trace_cube_hermitianAdjMatrix_eq_sum_triangle_walkWeight [Fintype V] [De
         · dsimp only [f]; rw [X.hermitianAdjMatrix_of_not_adj α h2, mul_zero, zero_mul]
       · dsimp only [f]; rw [X.hermitianAdjMatrix_of_not_adj α h1, zero_mul, zero_mul]
   rw [hprod, ← hflt]; symm
-  exact Finset.sum_bij (fun (t : {t // P t}) _ ↦ t.1)
-    (fun t _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, t.2⟩)
+  exact Finset.sum_bij (fun (t : {t // P t}) _ ↦ t.val)
+    (fun t _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, t.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun t ht ↦ ⟨⟨t, (Finset.mem_filter.mp ht).2⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ by simp [f, mul_assoc])

@@ -287,16 +287,16 @@ noncomputable def stepOrderIdealEquivLowerSet (A : Set ℕ) :
     {B : Finset ℕ // IsStepOrderIdeal A B} ≃
       {I : Finset (StepPoset A) // IsLowerSet (I : Set (StepPoset A))} where
   toFun B :=
-    ⟨B.1.preimage StepPoset.val (StepPoset.val_injective A).injOn, by
+    ⟨B.val.preimage StepPoset.val (StepPoset.val_injective A).injOn, by
       rw [Finset.coe_preimage]
-      exact (isStepOrderIdeal_iff_isLowerSet.mp B.2).2⟩
+      exact (isStepOrderIdeal_iff_isLowerSet.mp B.property).2⟩
   invFun I :=
-    ⟨I.1.image StepPoset.val, isLowerSet_coe_iff_isStepOrderIdeal_image.mp I.2⟩
+    ⟨I.val.image StepPoset.val, isLowerSet_coe_iff_isStepOrderIdeal_image.mp I.property⟩
   left_inv B := Subtype.ext <| by
     ext n
     simp only [Finset.mem_image, Finset.mem_preimage]
     exact ⟨fun ⟨_, hx, heq⟩ ↦ heq ▸ hx,
-      fun hn ↦ ⟨⟨n, (isStepOrderIdeal_iff.mp B.2).1 hn⟩, hn, rfl⟩⟩
+      fun hn ↦ ⟨⟨n, (isStepOrderIdeal_iff.mp B.property).1 hn⟩, hn, rfl⟩⟩
   right_inv I := Subtype.ext <| by
     ext x
     simp [(StepPoset.val_injective A).eq_iff]
@@ -306,14 +306,14 @@ noncomputable def stepOrderIdealEquivLowerSet (A : Set ℕ) :
 theorem stepOrderIdealEquivLowerSet_apply (A : Set ℕ)
     (B : {B : Finset ℕ // IsStepOrderIdeal A B}) :
     (stepOrderIdealEquivLowerSet A B : Finset (StepPoset A)) =
-      B.1.preimage StepPoset.val (StepPoset.val_injective A).injOn :=
+      B.val.preimage StepPoset.val (StepPoset.val_injective A).injOn :=
   rfl
 
 /-- Inverse evaluation of `YoungDiagram.stepOrderIdealEquivLowerSet`. -/
 @[simp, grind =]
 theorem stepOrderIdealEquivLowerSet_symm_apply (A : Set ℕ)
     (I : {I : Finset (StepPoset A) // IsLowerSet (I : Set (StepPoset A))}) :
-    ((stepOrderIdealEquivLowerSet A).symm I : Finset ℕ) = I.1.image StepPoset.val :=
+    ((stepOrderIdealEquivLowerSet A).symm I : Finset ℕ) = I.val.image StepPoset.val :=
   rfl
 
 /-- When $P_A$ is finite, `YoungDiagram.StepPoset` at $A$ is a finite type. -/
@@ -333,7 +333,7 @@ theorem nonempty_fintype_stepPoset {A : Set ℕ} (hfin : (stepComplementSet A).F
 noncomputable def stepPosetEquivOfFinite {A : Set ℕ} (hfin : (stepComplementSet A).Finite) :
     StepPoset A ≃ hfin.toFinset where
   toFun x := ⟨x.val, hfin.mem_toFinset.mpr x.mem⟩
-  invFun x := ⟨x.1, hfin.mem_toFinset.mp x.2⟩
+  invFun x := ⟨x.val, hfin.mem_toFinset.mp x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -348,7 +348,7 @@ theorem stepPosetEquivOfFinite_apply {A : Set ℕ} (hfin : (stepComplementSet A)
 @[simp, grind =]
 theorem stepPosetEquivOfFinite_symm_apply {A : Set ℕ} (hfin : (stepComplementSet A).Finite)
     (x : hfin.toFinset) :
-    ((stepPosetEquivOfFinite hfin).symm x).val = x.1 :=
+    ((stepPosetEquivOfFinite hfin).symm x).val = x.val :=
   rfl
 
 /-- When $P_A$ is finite, arbitrary lower sets in `YoungDiagram.StepPoset` at $A$ correspond
@@ -361,8 +361,8 @@ noncomputable def lowerSetEquivStepOrderIdeal {A : Set ℕ} (hfin : (stepComplem
       rw [Set.Finite.coe_toFinset]
       exact L.lower⟩
   invFun B :=
-    ⟨((stepOrderIdealEquivLowerSet A B).1 : Set (StepPoset A)),
-      (stepOrderIdealEquivLowerSet A B).2⟩
+    ⟨((stepOrderIdealEquivLowerSet A B).val : Set (StepPoset A)),
+      (stepOrderIdealEquivLowerSet A B).property⟩
   left_inv L := by ext x; simp
   right_inv B := by
     ext n
@@ -370,20 +370,20 @@ noncomputable def lowerSetEquivStepOrderIdeal {A : Set ℕ} (hfin : (stepComplem
       Finset.mem_image, Set.Finite.mem_toFinset, SetLike.mem_coe, LowerSet.mem_mk,
       Finset.mem_preimage]
     exact ⟨fun ⟨_, hx, heq⟩ ↦ heq ▸ hx,
-      fun hn ↦ ⟨⟨n, (isStepOrderIdeal_iff.mp B.2).1 hn⟩, hn, rfl⟩⟩
+      fun hn ↦ ⟨⟨n, (isStepOrderIdeal_iff.mp B.property).1 hn⟩, hn, rfl⟩⟩
 
 /-- Membership characterization for `YoungDiagram.lowerSetEquivStepOrderIdeal`. -/
 @[simp, grind =]
 theorem lowerSetEquivStepOrderIdeal_apply {A : Set ℕ} (hfin : (stepComplementSet A).Finite)
     (L : LowerSet (StepPoset A)) (n : ℕ) :
-    n ∈ (lowerSetEquivStepOrderIdeal hfin L).1 ↔ ∃ x ∈ L, x.val = n := by
+    n ∈ (lowerSetEquivStepOrderIdeal hfin L).val ↔ ∃ x ∈ L, x.val = n := by
   simp [lowerSetEquivStepOrderIdeal]
 
 /-- Membership characterization for the inverse of `YoungDiagram.lowerSetEquivStepOrderIdeal`. -/
 @[simp, grind =]
 theorem lowerSetEquivStepOrderIdeal_symm_apply {A : Set ℕ} (hfin : (stepComplementSet A).Finite)
     (B : {B : Finset ℕ // IsStepOrderIdeal A B}) (x : StepPoset A) :
-    x ∈ (lowerSetEquivStepOrderIdeal hfin).symm B ↔ x.val ∈ B.1 := by
+    x ∈ (lowerSetEquivStepOrderIdeal hfin).symm B ↔ x.val ∈ B.val := by
   simp [lowerSetEquivStepOrderIdeal]
 
 /-- When $P_A$ is finite, simultaneous $A$-core Young diagrams correspond bijectively to
@@ -398,7 +398,7 @@ $x \in \mathrm{multiCoreEquivLowerSet}\; h_{\mathrm{fin}}\; \mu$ iff $x.\mathrm{
 @[simp, grind =]
 theorem multiCoreEquivLowerSet_apply {A : Set ℕ} (hfin : (stepComplementSet A).Finite)
     (μ : {μ : YoungDiagram // μ.IsMultiCore A}) (x : StepPoset A) :
-    x ∈ multiCoreEquivLowerSet hfin μ ↔ x.val ∈ μ.1.betaSet := by
+    x ∈ multiCoreEquivLowerSet hfin μ ↔ x.val ∈ μ.val.betaSet := by
   simp [multiCoreEquivLowerSet]
 
 /-- Inverse evaluation of `YoungDiagram.multiCoreEquivLowerSet` via `YoungDiagram.ofBetaSet`. -/
@@ -406,7 +406,7 @@ theorem multiCoreEquivLowerSet_apply {A : Set ℕ} (hfin : (stepComplementSet A)
 theorem multiCoreEquivLowerSet_symm_apply {A : Set ℕ} (hfin : (stepComplementSet A).Finite)
     (L : LowerSet (StepPoset A)) :
     ((multiCoreEquivLowerSet hfin).symm L : YoungDiagram) =
-      ofBetaSet (lowerSetEquivStepOrderIdeal hfin L).1 :=
+      ofBetaSet (lowerSetEquivStepOrderIdeal hfin L).val :=
   rfl
 
 /-- When $P_A$ is finite, there are only finitely many simultaneous $A$-core Young diagrams. -/
@@ -705,7 +705,7 @@ theorem finite_stepComplementSet_Icc {a b : ℕ} (ha : 1 ≤ a) (hab : a < b) :
 theorem mem_stepComplementSet_pair_iff {s t m : ℕ} :
     m ∈ stepComplementSet ({s, t} : Set ℕ) ↔ 0 < m ∧ ∀ a b : ℕ, a * s + b * t ≠ m := by
   rw [mem_stepComplementSet_iff, AddSubmonoid.mem_closure_pair]
-  simp [smul_eq_mul]
+  simp
 
 /-! ### Exact decreasing $\beta$-set row reconstruction -/
 
@@ -820,10 +820,10 @@ theorem isMultiCore_insert_iff_of_dvd {n : ℕ} {A : Set ℕ} {t s : ℕ} (ht : 
 sizes $n \in \mathbb{N}$) and simultaneous $A$-core Young diagrams. -/
 def multiCoreEquiv (A : Set ℕ) :
     (Σ n : ℕ, {p : n.Partition // p.IsMultiCore A}) ≃ {μ : YoungDiagram // μ.IsMultiCore A} where
-  toFun x := ⟨YoungDiagram.ofPartition x.2.1, isMultiCore_iff.mp x.2.2⟩
-  invFun μ := ⟨μ.1.card, ⟨TauCeti.shapePartition μ.1, by
+  toFun x := ⟨YoungDiagram.ofPartition x.2.val, isMultiCore_iff.mp x.2.property⟩
+  invFun μ := ⟨μ.val.card, ⟨TauCeti.shapePartition μ.val, by
     rw [isMultiCore_iff, TauCeti.ofPartition_shapePartition]
-    exact μ.2⟩⟩
+    exact μ.property⟩⟩
   left_inv x := by
     rcases x with ⟨n, ⟨p, hp⟩⟩
     have key : ∀ {m : ℕ} (hm : m = n) (q : m.Partition) (hq : q.IsMultiCore A),
@@ -833,27 +833,27 @@ def multiCoreEquiv (A : Set ℕ) :
       exact congrArg (fun r ↦ (⟨m, r⟩ : Σ k : ℕ, {r : k.Partition // r.IsMultiCore A}))
         (Subtype.ext (Nat.Partition.ext hparts))
     exact key (YoungDiagram.card_ofPartition p) _ _ (by simp)
-  right_inv μ := Subtype.ext (TauCeti.ofPartition_shapePartition μ.1)
+  right_inv μ := Subtype.ext (TauCeti.ofPartition_shapePartition μ.val)
 
 /-- Forward evaluation of `Nat.Partition.multiCoreEquiv` via `YoungDiagram.ofPartition`. -/
 @[simp, grind =]
 theorem multiCoreEquiv_apply (A : Set ℕ)
     (x : Σ n : ℕ, {p : n.Partition // p.IsMultiCore A}) :
-    (multiCoreEquiv A x).1 = YoungDiagram.ofPartition x.2.1 :=
+    (multiCoreEquiv A x).val = YoungDiagram.ofPartition x.2.val :=
   rfl
 
 /-- First projection of the inverse of `Nat.Partition.multiCoreEquiv`: the size of the
 reconstructed partition is `μ.1.card`. -/
 @[simp, grind =]
 theorem fst_multiCoreEquiv_symm (A : Set ℕ) (μ : {μ : YoungDiagram // μ.IsMultiCore A}) :
-    ((multiCoreEquiv A).symm μ).1 = μ.1.card :=
+    ((multiCoreEquiv A).symm μ).1 = μ.val.card :=
   rfl
 
 /-- Second projection of the inverse of `Nat.Partition.multiCoreEquiv` via
 `TauCeti.shapePartition`. -/
 @[simp, grind =]
 theorem multiCoreEquiv_symm_apply (A : Set ℕ) (μ : {μ : YoungDiagram // μ.IsMultiCore A}) :
-    ((multiCoreEquiv A).symm μ).2.1 = TauCeti.shapePartition μ.1 :=
+    ((multiCoreEquiv A).symm μ).2.val = TauCeti.shapePartition μ.val :=
   rfl
 
 /-- When $P_A$ is finite, there are only finitely many simultaneous $A$-core integer partitions

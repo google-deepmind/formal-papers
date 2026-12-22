@@ -96,6 +96,11 @@ monotonicity for affine operators on convex sets:
   `GameTheory.isStronglyMonotoneOperatorOn_twoLinkSimplex_twoLinkIndefiniteMatrix`,
   `GameTheory.isVariationalInequalitySol_twoLinkSimplex_twoLinkIndefiniteMatrix_iff`: concrete
   separation witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Louis Shuo Wang, *Introduction to Mathematical Programming with Equilibrium Constraints
+  (MPECs) and Bilevel Optimization*, arXiv:2605.00386 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

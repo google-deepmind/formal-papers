@@ -66,6 +66,11 @@ Bollobás–Thomason amplification, perfect matching thresholds, and $H$-subgrap
   `BooleanFunction.thresholdProb_one_sub_le_park_pham`,
   `BooleanFunction.one_sub_eps_le_pBiasedMeasure_of_park_pham`,
   `BooleanFunction.park_pham_perfectMatchingFamily`, `BooleanFunction.park_pham_subgraphFamily`
+
+## References
+
+* Eduard Inozemtsev, Andrey Kupavskii, *Frankl's diversity theorem for permutations*,
+  arXiv:2602.11796 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -832,7 +837,7 @@ private lemma falling_factorial_spread_bound {n s : ℕ} (hn : 1 ≤ n) (hs : s 
       intro _ _
       have hFacPos : (0 : ℝ) < (n.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos n
       simp only [h, Nat.sub_zero, Nat.sub_self, Nat.factorial_zero, Nat.cast_one, mul_one]
-      rw [div_le_iff₀ (pow_pos hExpPos n), ← div_le_iff₀' hFacPos, ← Real.exp_nat_mul, mul_one]
+      rw [div_le_iff₀ (pow_pos hExpPos n), ← div_le_iff₀' hFacPos, ← Real.exp_natCast_mul, mul_one]
       exact (Finset.single_le_sum (f := fun j : ℕ ↦ (n : ℝ) ^ j / (j.factorial : ℝ))
         (fun j _ ↦ div_nonneg (pow_nonneg (Nat.cast_nonneg n) j) (Nat.cast_nonneg _))
         (Finset.mem_range.mpr (Nat.lt_succ_self n))).trans
@@ -891,9 +896,10 @@ theorem isSpreadFamily_perfectMatchingGraphs {n : ℕ} (hn : 1 ≤ n) :
     let φ : {τ : Equiv.Perm (Fin n) // τ ∈ Q} → Equiv.Perm {i : Fin n // i ∉ D} := fun ⟨τ, hτ⟩ ↦
       have hFix : ∀ i ∈ D, τ i = i := (Finset.mem_filter.mp hτ).2
       have hFixI : ∀ i ∈ D, τ⁻¹ i = i := fun i hi ↦ (Equiv.Perm.inv_eq_iff_eq).mpr (hFix i hi).symm
-      ⟨fun x ↦ ⟨τ x.1, fun hM ↦ x.2 (τ.injective (hFix (τ x.1) hM) ▸ hM)⟩,
-       fun x ↦ ⟨τ⁻¹ x.1, fun hM ↦ x.2 (τ⁻¹.injective (hFixI (τ⁻¹ x.1) hM) ▸ hM)⟩,
-       fun x ↦ Subtype.ext (τ.symm_apply_apply x.1), fun x ↦ Subtype.ext (τ.apply_symm_apply x.1)⟩
+      ⟨fun x ↦ ⟨τ x.val, fun hM ↦ x.property (τ.injective (hFix (τ x.val) hM) ▸ hM)⟩,
+       fun x ↦ ⟨τ⁻¹ x.val, fun hM ↦ x.property (τ⁻¹.injective (hFixI (τ⁻¹ x.val) hM) ▸ hM)⟩,
+       fun x ↦ Subtype.ext (τ.symm_apply_apply x.val), fun x ↦ Subtype.ext
+           (τ.apply_symm_apply x.val)⟩
     have hφInj : Function.Injective φ := fun ⟨τ₁, h₁⟩ ⟨τ₂, h₂⟩ hEq ↦ Subtype.ext <|
       Equiv.ext fun i ↦ if hi : i ∈ D then
           ((Finset.mem_filter.mp h₁).2 i hi).trans ((Finset.mem_filter.mp h₂).2 i hi).symm

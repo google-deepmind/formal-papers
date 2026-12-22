@@ -39,6 +39,12 @@ conservation, and regular versus singular planar velocity Hessians.
 - **Regular vs. singular second-order Lagrangian witnesses**:
   `Dynamics.planarKineticLagrangian`, `Dynamics.not_isSingularLagrangian_planarKineticLagrangian`,
   `Dynamics.coupledVelocityLagrangian`, `Dynamics.isSingularLagrangian_coupledVelocityLagrangian`.
+
+## References
+
+* Jorge Mauricio Paulin Fuentes, Carlos Manuel López Arellano, Jaime Manuel Cabrera, *Singular
+  Lagrangians and the Faddeev-Jackiw Formalism in Classical Mechanics*, arXiv:2311.09407 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +245,8 @@ private lemma hasDerivAt_comp_vec_mulVec_coordJacobian {a : (Fin n → ℝ) → 
   have hai : DifferentiableAt ℝ (fun y ↦ a y i) (ξ t) := differentiableAt_pi.mp ha i
   have hc := hai.hasFDerivAt.comp_hasDerivAt t hξ.hasDerivAt
   refine hc.congr_deriv ?_
-  rw [fderiv_apply_eq_dotProduct_grad, Matrix.mulVec, coordJacobianMatrix_row]
+  simp only [fderiv_apply_eq_dotProduct_grad, Matrix.mulVec, dotProduct, grad_apply,
+    coordJacobianMatrix_apply]
 
 /-- Pointwise equivalence between the Euler–Lagrange equation of `faddeevJackiwLagrangian a V`
 at time `t` and the first-order Faddeev–Jackiw equation

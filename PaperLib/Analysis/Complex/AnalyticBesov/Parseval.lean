@@ -41,6 +41,11 @@ $H^2 \to \mathcal{B}^0_{2,2}$ and Bloch–$H^2$ interpolation estimates for
   (`2 ≤ q < ∞`).
 * `Complex.radialMean_one_le_of_besov_one_one`: elementary radial FTC bound for
   $\mathcal{B}^0_{1,1}(\mathbb{D}) \hookrightarrow H^1(\mathbb{D})$.
+
+## References
+
+* Anton Baranov, Michael Hartz, Ilgiz Kayumov, Rachid Zarouf, *Analytic capacities in Besov
+  spaces*, arXiv:2401.00235 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,14 +91,14 @@ private lemma summable_add_one_sq_mul_pow_two {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1
 
 private lemma integral_fourier_int_eq (m : ℤ) :
     let _ : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
-    ∫ θ : AddCircle (1 : ℝ), (fourier (T := 1) m θ : ℂ) ∂AddCircle.haarAddCircle =
+    ∫ θ : AddCircle (1 : ℝ), (AddCircle.fourier (T := 1) m θ : ℂ) ∂AddCircle.haarAddCircle =
       if m = 0 then 1 else 0 := by
   let _ : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   by_cases hm : m = 0
-  · subst hm; simp [MeasureTheory.probReal_univ]
-  · have hc := congrFun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-m)
+  · subst hm; simp
+  · have hc := congrFun (AddCircle.fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-m)
     rw [Pi.single_eq_of_ne (neg_ne_zero.mpr hm)] at hc
-    simpa [fourierCoeff, fourier_neg, smul_eq_mul, hm] using hc
+    simpa [AddCircle.fourierCoeff, AddCircle.fourier_neg, smul_eq_mul, hm] using hc
 
 /-- Parseval identity for a function `g : ℂ → ℂ` represented by a convergent power series
 `∑' n, c n * z ^ n` on the circle of radius `r ≥ 0`:
@@ -121,11 +126,13 @@ theorem radialMean_two_eq_tsum_of_hasSum {g : ℂ → ℂ} {c : ℕ → ℂ} {r 
     ContinuousMap.toLp (p := 2) (𝕜 := ℂ) AddCircle.haarAddCircle G
   have hG_ae : (GL2 : AddCircle (1 : ℝ) → ℂ) =ᵐ[AddCircle.haarAddCircle] G :=
     ContinuousMap.coeFn_toLp _ G
-  have hcoeff : ∀ k : ℤ, fourierCoeff (GL2 : AddCircle (1 : ℝ) → ℂ) k =
+  have hcoeff : ∀ k : ℤ, AddCircle.fourierCoeff (GL2 : AddCircle (1 : ℝ) → ℂ) k =
       match k with | Int.ofNat n => c n * (r : ℂ) ^ n | Int.negSucc _ => 0 := fun k ↦ by
-    have hfun : ∀ θ : AddCircle (1 : ℝ), fourier (T := 1) (-k) θ • G θ =
-        ∑' n : ℕ, (c n * (r : ℂ) ^ n) * (fourier (T := 1) ((n : ℤ) - k) θ : ℂ) := fun θ ↦ by
-      change (fourier (T := 1) (-k) θ : ℂ) * g ((r : ℂ) * PolydiscHardyCore.circleChar θ) = _
+    have hfun : ∀ θ : AddCircle (1 : ℝ), AddCircle.fourier (T := 1) (-k) θ • G θ =
+        ∑' n : ℕ, (c n * (r : ℂ) ^ n) * (AddCircle.fourier (T := 1) ((n : ℤ) - k) θ : ℂ) :=
+            fun θ ↦ by
+      change (AddCircle.fourier (T :=
+          1) (-k) θ : ℂ) * g ((r : ℂ) * PolydiscHardyCore.circleChar θ) = _
       have htsum_g : g ((r : ℂ) * PolydiscHardyCore.circleChar θ) =
           ∑' n : ℕ, (c n * (r : ℂ) ^ n) * PolydiscHardyCore.circleChar θ ^ n :=
         ((hrep θ).congr_fun fun n ↦ by rw [mul_pow, mul_assoc]).tsum_eq.symm
@@ -134,28 +141,28 @@ theorem radialMean_two_eq_tsum_of_hasSum {g : ℂ → ℂ} {c : ℕ → ℂ} {r 
           (c n * (r : ℂ) ^ n) * PolydiscHardyCore.circleChar θ ^ n :=
         Summable.of_norm_bounded hsum_a fun n ↦ by
           rw [norm_mul, norm_pow, PolydiscHardyCore.norm_circleChar, one_pow, mul_one]
-      rw [← (hterm_summ.hasSum.mul_left (fourier (T := 1) (-k) θ : ℂ)).tsum_eq]
+      rw [← (hterm_summ.hasSum.mul_left (AddCircle.fourier (T := 1) (-k) θ : ℂ)).tsum_eq]
       refine tsum_congr fun n ↦ ?_
-      rw [PolydiscHardyCore.circleChar_pow, mul_left_comm, ← fourier_add,
+      rw [PolydiscHardyCore.circleChar_pow, mul_left_comm, ← AddCircle.fourier_add,
         add_comm, ← sub_eq_add_neg]
-    have hint_eq : fourierCoeff (GL2 : AddCircle (1 : ℝ) → ℂ) k =
+    have hint_eq : AddCircle.fourierCoeff (GL2 : AddCircle (1 : ℝ) → ℂ) k =
         ∫ θ : AddCircle (1 : ℝ),
-          ∑' n : ℕ, (c n * (r : ℂ) ^ n) * (fourier (T := 1) ((n : ℤ) - k) θ : ℂ)
+          ∑' n : ℕ, (c n * (r : ℂ) ^ n) * (AddCircle.fourier (T := 1) ((n : ℤ) - k) θ : ℂ)
           ∂AddCircle.haarAddCircle := by
-      rw [fourierCoeff]
+      rw [AddCircle.fourierCoeff]
       refine integral_congr_ae (hG_ae.mono fun θ hθ ↦ ?_)
       dsimp only
       rw [hθ, hfun θ]
     rw [hint_eq, ← integral_tsum_of_summable_integral_norm
       (F := fun n : ℕ ↦ fun θ : AddCircle (1 : ℝ) ↦
-        (c n * (r : ℂ) ^ n) * (fourier (T := 1) ((n : ℤ) - k) θ : ℂ))
+        (c n * (r : ℂ) ^ n) * (AddCircle.fourier (T := 1) ((n : ℤ) - k) θ : ℂ))
       (fun n ↦ (continuous_const.mul
-        (fourier (T := 1) ((n : ℤ) - k)).continuous).integrable_of_hasCompactSupport
+        (AddCircle.fourier (T := 1) ((n : ℤ) - k)).continuous).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _))
       (hsum_a.congr fun n ↦ by
-        simp [fourier_apply, Circle.norm_coe, MeasureTheory.probReal_univ])]
+        simp [AddCircle.fourier_apply, Circle.norm_coe, MeasureTheory.probReal_univ])]
     have hsingle : ∀ n : ℕ, ∫ θ : AddCircle (1 : ℝ),
-        (c n * (r : ℂ) ^ n) * (fourier (T := 1) ((n : ℤ) - k) θ : ℂ)
+        (c n * (r : ℂ) ^ n) * (AddCircle.fourier (T := 1) ((n : ℤ) - k) θ : ℂ)
         ∂AddCircle.haarAddCircle = if (n : ℤ) = k then c n * (r : ℂ) ^ n else 0 := fun n ↦ by
       rw [integral_const_mul, integral_fourier_int_eq]
       by_cases hnk : (n : ℤ) = k <;> simp [hnk, sub_eq_zero]
@@ -170,7 +177,7 @@ theorem radialMean_two_eq_tsum_of_hasSum {g : ℂ → ℂ} {c : ℕ → ℂ} {r 
       have hite : (fun n : ℕ ↦ if (n : ℤ) = Int.negSucc m then c n * (r : ℂ) ^ n else 0) =
           fun _ ↦ 0 := funext fun n ↦ by simp
       rw [hite, tsum_zero]
-  have hparseval := hasSum_sq_fourierCoeff GL2
+  have hparseval := AddCircle.hasSum_sq_fourierCoeff GL2
   have hlhs : DiskHardySpace.radialMean 2 g r =
       ∫ θ : AddCircle (1 : ℝ), ‖GL2 θ‖ ^ 2 ∂AddCircle.haarAddCircle := by
     rw [DiskHardySpace.radialMean_def, PolydiscHardyCore.unitCircleMeasure_def]
@@ -178,11 +185,12 @@ theorem radialMean_two_eq_tsum_of_hasSum {g : ℂ → ℂ} {c : ℕ → ℂ} {r 
     change ‖g ((r : ℂ) * PolydiscHardyCore.circleChar θ)‖ ^ (2 : ℝ) = ‖GL2 θ‖ ^ 2
     rw [show g ((r : ℂ) * PolydiscHardyCore.circleChar θ) = GL2 θ from hθ, Real.rpow_two]
   rw [hlhs, ← hparseval.tsum_eq,
-    tsum_of_nat_of_neg_add_one (f := fun k : ℤ ↦ ‖fourierCoeff (GL2 : _ → ℂ) k‖ ^ 2)
+    tsum_of_nat_of_neg_add_one (f := fun k : ℤ ↦ ‖AddCircle.fourierCoeff (GL2 : _ → ℂ) k‖ ^ 2)
       (hparseval.summable.comp_injective fun _ _ h ↦ Int.ofNat.inj h)
       (hparseval.summable.comp_injective fun _ _ h ↦ by omega)]
-  have hz : ∑' n : ℕ, ‖fourierCoeff (GL2 : AddCircle (1 : ℝ) → ℂ) (-((n : ℤ) + 1))‖ ^ 2 = 0 := by
-    rw [show (fun n : ℕ ↦ ‖fourierCoeff (GL2 : _ → ℂ) (-((n : ℤ) + 1))‖ ^ 2) = fun _ ↦ 0 from
+  have hz : ∑' n : ℕ, ‖AddCircle.fourierCoeff (GL2 : _ → ℂ) (-((n : ℤ) + 1))‖ ^ 2 = 0 := by
+    rw [show (fun n : ℕ ↦ ‖AddCircle.fourierCoeff (GL2 : _ → ℂ) (-((n : ℤ) + 1))‖ ^ 2) =
+        fun _ ↦ 0 from
       funext fun n ↦ by rw [show (-((n : ℤ) + 1)) = Int.negSucc n from rfl, hcoeff]; simp,
       tsum_zero]
   rw [hz, add_zero]
@@ -499,16 +507,17 @@ theorem analyticBesovESeminorm_top_top_le_one_of_norm_le_one {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1)) (hbd : ∀ z ∈ ball (0 : ℂ) 1, ‖f z‖ ≤ 1) :
     analyticBesovESeminorm ⊤ ⊤ f ≤ ENNReal.ofReal 1 := by
   rw [analyticBesovESeminorm_top]; refine iSup_le fun r ↦ ?_
-  have h1r : 0 < 1 - r.1 := sub_pos.mpr r.2.2
-  have hslice : radialSliceELpNorm ⊤ (deriv f) r.1 ≤ ENNReal.ofReal ((1 - r.1)⁻¹) := by
-    refine radialSliceELpNorm_top_le_of_forall (hf.deriv isOpen_ball).continuousOn r.2.1.le r.2.2
+  have h1r : 0 < 1 - r.val := sub_pos.mpr r.property.2
+  have hslice : radialSliceELpNorm ⊤ (deriv f) r.val ≤ ENNReal.ofReal ((1 - r.val)⁻¹) := by
+    refine radialSliceELpNorm_top_le_of_forall
+        (hf.deriv isOpen_ball).continuousOn r.property.1.le r.property.2
       fun θ ↦ ?_
     rw [← ofReal_norm]; refine ENNReal.ofReal_le_ofReal ?_
-    set z : ℂ := (r.1 : ℂ) * PolydiscHardyCore.circleChar θ
-    have hz_norm : ‖z‖ = r.1 := by
-      dsimp [z]; rw [norm_mul, Complex.norm_of_nonneg r.2.1.le,
+    set z : ℂ := (r.val : ℂ) * PolydiscHardyCore.circleChar θ
+    have hz_norm : ‖z‖ = r.val := by
+      dsimp [z]; rw [norm_mul, Complex.norm_of_nonneg r.property.1.le,
         PolydiscHardyCore.norm_circleChar, mul_one]
-    have hle_R : ∀ R : ℝ, 0 < R → R < 1 - r.1 → ‖deriv f z‖ ≤ 1 / R := fun R hR0 hR1 ↦ by
+    have hle_R : ∀ R : ℝ, 0 < R → R < 1 - r.val → ‖deriv f z‖ ≤ 1 / R := fun R hR0 hR1 ↦ by
       have hsub : closedBall z R ⊆ ball (0 : ℂ) 1 := fun w hw ↦ by
         rw [mem_ball_zero_iff]
         have hd : ‖w - z‖ ≤ R := by simpa [dist_eq_norm] using mem_closedBall.mp hw
@@ -520,15 +529,15 @@ theorem analyticBesovESeminorm_top_top_le_one_of_norm_le_one {f : ℂ → ℂ}
         hbd w (hsub (sphere_subset_closedBall hw))
     by_contra hlt; push Not at hlt
     have hpos_d : 0 < ‖deriv f z‖ := lt_trans (inv_pos.mpr h1r) hlt
-    have hR_lt : ‖deriv f z‖⁻¹ < 1 - r.1 := (inv_lt_comm₀ hpos_d h1r).mpr hlt
-    set R : ℝ := (‖deriv f z‖⁻¹ + (1 - r.1)) / 2
+    have hR_lt : ‖deriv f z‖⁻¹ < 1 - r.val := (inv_lt_comm₀ hpos_d h1r).mpr hlt
+    set R : ℝ := (‖deriv f z‖⁻¹ + (1 - r.val)) / 2
     have hR0 : 0 < R := by dsimp [R]; linarith [inv_pos.mpr hpos_d]
     have h1 := hle_R R hR0 (by dsimp [R]; linarith)
     rw [one_div] at h1
     have : R⁻¹ < ‖deriv f z‖ := (inv_lt_comm₀ hR0 hpos_d).mpr (by dsimp [R]; linarith)
     linarith
-  calc ENNReal.ofReal (1 - r.1) * radialSliceELpNorm ⊤ (deriv f) r.1
-      ≤ ENNReal.ofReal (1 - r.1) * ENNReal.ofReal ((1 - r.1)⁻¹) :=
+  calc ENNReal.ofReal (1 - r.val) * radialSliceELpNorm ⊤ (deriv f) r.val
+      ≤ ENNReal.ofReal (1 - r.val) * ENNReal.ofReal ((1 - r.val)⁻¹) :=
         mul_le_mul_of_nonneg_left hslice zero_le
     _ = ENNReal.ofReal 1 := by rw [← ENNReal.ofReal_mul h1r.le, mul_inv_cancel₀ h1r.ne']
 
@@ -557,7 +566,7 @@ theorem analyticBesovESeminorm_le_of_norm_le_one {q : ℝ} (hq : 2 ≤ q) {f : �
     exact (mul_le_mul_of_nonneg_left
       (enorm_le_radialSliceELpNorm_top (hf.deriv isOpen_ball).continuousOn hρ.1.le hρ.2 θ)
       zero_le).trans (le_iSup (fun s : {s : ℝ // s ∈ Ioo (0 : ℝ) 1} ↦
-        ENNReal.ofReal (1 - s.1) * radialSliceELpNorm ⊤ (deriv f) s.1) ⟨ρ, hρ⟩)
+        ENNReal.ofReal (1 - s.val) * radialSliceELpNorm ⊤ (deriv f) s.val) ⟨ρ, hρ⟩)
   have h2_lint : ∫⁻ ρ in Ioo (0 : ℝ) 1,
         ENNReal.ofReal (1 - ρ) * radialSliceELpNorm 2 (deriv f) ρ ^ (2 : ℝ) ≤
       ENNReal.ofReal 4 := by

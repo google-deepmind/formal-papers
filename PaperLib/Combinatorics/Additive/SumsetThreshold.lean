@@ -51,6 +51,11 @@ cubes `S ^ n`:
   from shifted target sets on `S ^ n`.
 * `Finset.sumsetThreshold_witness_zmod_five`, `Finset.transSumsetThreshold_witness_zmod_five`:
   concrete separation witnesses on `ZMod 5`.
+
+## References
+
+* Thomas Karam, *On small densities defined without pseudorandomness*, arXiv:2405.04391 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,8 +342,8 @@ theorem linearForm_not_mapsTo_of_transSumsetThreshold_le {p n : ℕ} [Fact p.Pri
   have hle' : sumsetThreshold S (E.image (· - y)) ≤ φ.zmodSupport.card :=
     (sumsetThreshold_image_sub_le_transSumsetThreshold S E y).trans hle
   let e : φ.zmodSupport ≃ Fin φ.zmodSupport.card := φ.zmodSupport.equivFin
-  let c : Fin φ.zmodSupport.card → ZMod p := fun j ↦ φ (Pi.single (e.symm j).1 1)
-  have hc : ∀ j, c j ≠ 0 := fun j ↦ (LinearMap.mem_zmodSupport_iff φ _).mp (e.symm j).2
+  let c : Fin φ.zmodSupport.card → ZMod p := fun j ↦ φ (Pi.single (e.symm j).val 1)
+  have hc : ∀ j, c j ≠ 0 := fun j ↦ (LinearMap.mem_zmodSupport_iff φ _).mp (e.symm j).property
   have hnot := sumsetThreshold_spec hS (image_sub_ne_univ hE y) φ.zmodSupport.card hle' c hc
   rw [Finset.not_subset] at hnot
   obtain ⟨z, hz_sum, hz_not⟩ := hnot
@@ -351,11 +356,11 @@ theorem linearForm_not_mapsTo_of_transSumsetThreshold_le {p n : ℕ} [Fact p.Pri
       rw [LinearMap.linearForm_apply_eq_sum_zmodSupport]
       calc
         ∑ i ∈ φ.zmodSupport, x i * φ (Pi.single i 1)
-            = ∑ i ∈ φ.zmodSupport.attach, x i.1 * φ (Pi.single i.1 1) :=
+            = ∑ i ∈ φ.zmodSupport.attach, x i.val * φ (Pi.single i.val 1) :=
                 (Finset.sum_attach φ.zmodSupport fun i ↦ x i * φ (Pi.single i 1)).symm
-        _ = ∑ i : φ.zmodSupport, s (e i) * φ (Pi.single i.1 1) :=
+        _ = ∑ i : φ.zmodSupport, s (e i) * φ (Pi.single i.val 1) :=
                 Finset.sum_congr rfl fun i _ ↦ by
-                  dsimp only [x]; split_ifs with hi <;> [rfl; exact absurd i.2 hi]
+                  dsimp only [x]; split_ifs with hi <;> [rfl; exact absurd i.property hi]
         _ = ∑ j : Fin φ.zmodSupport.card, s j * c j :=
                 Fintype.sum_equiv e _ _ fun i ↦ by simp [c]
         _ = ∑ j : Fin φ.zmodSupport.card, c j * s j :=

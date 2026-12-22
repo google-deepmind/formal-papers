@@ -59,6 +59,8 @@ complex Gaussian scalars—follow the flat Dirichlet law `dirichletMeasure (fun 
   `doi:10.1007/BF01883491`.
 * I. Bengtsson, K. Życzkowski, *Geometry of Quantum States*, Cambridge University Press, 2006,
   Chapter 7, `ISBN 978-0-521-81451-5`.
+* Sangchul Oh, *Frozen-Tree Sampling Refutes Quantum Advantage of Random Circuit Sampling*,
+  arXiv:2607.04054 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

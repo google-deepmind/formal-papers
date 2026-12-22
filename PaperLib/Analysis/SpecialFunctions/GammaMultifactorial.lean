@@ -33,6 +33,11 @@ multifactorial `Nat.multiFactorial` from `PaperLib.Data.Nat.MultiFactorial`:
   `Complex.Gamma_add_one_div_eq_prod`, `Complex.Gamma_add_one_div_eq_multiFactorial`,
   `Complex.Gamma_natCast_add_natCast_div_eq_multiFactorial`, `Complex.Gamma_add_one_div_self`.
 - `Real.Gamma_add_one_div_three_witness`, `Real.Gamma_add_natCast_zero_witness`.
+
+## References
+
+* Precious Ugo Abara, Sandra Hirche, *Fisher Information of a Family of Generalized Normal
+  Distributions*, arXiv:2011.08683 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

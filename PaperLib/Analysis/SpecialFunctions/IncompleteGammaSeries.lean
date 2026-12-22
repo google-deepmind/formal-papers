@@ -38,6 +38,11 @@ asymptotic ratio limit for $P(\alpha, x)$ as $x \to 0^+$, and concrete strictnes
 * `Real.lowerIncompleteGamma_one_one_lt_one`, `Real.one_div_two_lt_lowerIncompleteGamma_one_one`:
   Concrete strictness witnesses at $(\alpha, x) = (1, 1)$ demonstrating non-degeneracy of the
   two-sided bounds.
+
+## References
+
+* Qi Cao, Huan Zhang, Zheng Shi, Hong Wang, Yaru Fu, et al., *Outage Performance Analysis of
+  HARQ-Aided Multi-RIS Systems*, arXiv:2209.11501 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

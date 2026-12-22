@@ -6,7 +6,13 @@ public import Mathlib.Combinatorics.SimpleGraph.Metric
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Graph-Induced Matrix Bandwidth and Off-Diagonal Decay of Matrix Inverses
@@ -53,8 +59,7 @@ matrices under standard Lean axioms:
   `Matrix.minSingularValue_pos_and_norm_toEuclideanLin_bounds_of_isUnit`,
   `Matrix.l2_opNorm_one_sub_two_div_smul_transpose_mul_self_le`,
   `Matrix.summable_gram_neumann_series`, `Matrix.inv_eq_tsum_gram_neumann_series`.
-- `Matrix.l2_opNorm_submatrix_le_of_injective`,
-  `Matrix.l2_opNorm_inv_submatrix_le_of_hasGraphBandwidth`,
+- `Matrix.l2_opNorm_inv_submatrix_le_of_hasGraphBandwidth`,
   `Matrix.l2_opNorm_inv_submatrix_subtype_le_of_hasGraphBandwidth`,
   `Matrix.abs_inv_apply_le_of_hasGraphBandwidth`,
   `Matrix.l2_opNorm_inv_submatrix_le_singularValues_of_hasGraphBandwidth`,
@@ -64,6 +69,11 @@ matrices under standard Lean axioms:
   `Matrix.exists_fin_three_not_hasGraphBandwidth_inv_decay_counterexample`,
   `Matrix.exists_fin_three_not_isUnit_gram_contraction_counterexample`,
   `Matrix.exists_fin_three_hasGraphBandwidth_inv_apply_gt`.
+
+## References
+
+* Lucas Fuentes Valenzuela, Robin Brown, Marco Pavone, *Decentralized Implicit Differentiation*,
+  arXiv:2403.01260 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -372,15 +382,6 @@ section GramNeumannContraction
 
 open scoped Matrix.Norms.L2Operator InnerProductSpace
 
-private lemma l2_opNorm_pow_le {μ 𝕜 : Type*} [RCLike 𝕜] [Fintype μ] [DecidableEq μ]
-    (A : Matrix μ μ 𝕜) (m : ℕ) : ‖A ^ m‖ ≤ ‖A‖ ^ m := by
-  induction m with
-  | zero => simpa only [pow_zero] using l2_opNorm_one_le
-  | succ m ih =>
-    rw [pow_succ, pow_succ]
-    exact (norm_mul_le (A ^ m) A).trans
-      (mul_le_mul_of_nonneg_right ih (norm_nonneg A))
-
 /-- **Euclidean coercivity implies matrix invertibility**: if `0 < σ_min` and
 `σ_min * ‖v‖ ≤ ‖X.toEuclideanLin v‖` for all `v : EuclideanSpace ℝ μ`, then `IsUnit X`. -/
 theorem isUnit_of_pos_mul_norm_le_toEuclideanLin {μ : Type*} [Fintype μ] [DecidableEq μ]
@@ -420,9 +421,9 @@ theorem minSingularValue_pos_and_norm_toEuclideanLin_bounds_of_isUnit {μ : Type
     WithLp.ofLp_injective 2 (X.mulVec_injective_iff_isUnit.mpr hX (congr_arg WithLp.ofLp hxy))
   refine ⟨(X.minSingularValue_pos_iff).mpr ⟨inferInstance, hinj⟩, X.minSingularValue_le_opNorm,
     fun v ↦ ⟨X.minSingularValue_mul_norm_le v, ?_⟩⟩
-  have h := X.l2_opNorm_mulVec v
-  have heq : (EuclideanSpace.equiv μ ℝ).symm (X *ᵥ v.ofLp) = X.toEuclideanLin v := rfl
-  rwa [heq] at h
+  have h := X.l2_opNorm_mulVec v.ofLp
+  change ‖X.toEuclideanLin v‖ ≤ ‖X‖ * ‖v‖ at h
+  exact h
 
 /-- For every real matrix `X : Matrix μ μ ℝ` and scalar `c : ℝ`, the damped Gram iteration matrix
 `1 - c • (Xᵀ * X)` is symmetric. -/
@@ -572,36 +573,6 @@ section ExponentialInverseDecay
 
 open scoped Matrix.Norms.L2Operator
 
-/-- **Contraction of injective submatrix extraction**: for injective `f : α → μ` and `g : β → ν`,
-`‖A.submatrix f g‖ ≤ ‖A‖` in `Matrix.Norms.L2Operator`. -/
-theorem l2_opNorm_submatrix_le_of_injective {μ ν α β 𝕜 : Type*} [RCLike 𝕜]
-    [Fintype μ] [Fintype ν] [DecidableEq ν] [Fintype α] [Fintype β] [DecidableEq β]
-    (A : Matrix μ ν 𝕜) {f : α → μ} {g : β → ν}
-    (hf : Function.Injective f) (hg : Function.Injective g) :
-    ‖A.submatrix f g‖ ≤ ‖A‖ := by
-  refine l2_opNorm_le_of_norm_toEuclideanLin_le (norm_nonneg A) fun w ↦ ?_
-  let v : EuclideanSpace 𝕜 ν := LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 ⟨g, hg⟩ w
-  have hv_norm : ‖v‖ = ‖w‖ := LinearIsometry.norm_map _ w
-  have hcoord : ∀ a : α, ((A.submatrix f g).toEuclideanLin w).ofLp a =
-      (A.toEuclideanLin v).ofLp (f a) := fun a ↦ by
-    have hsum := LinearIsometry.sum_mul_piLpExtendByZero (p := 2) (𝕜 := 𝕜) ⟨g, hg⟩ w (A (f a))
-    simpa [v, toEuclideanLin, toLpLin_apply, mulVec, dotProduct] using hsum.symm
-  have hsq : ‖(A.submatrix f g).toEuclideanLin w‖ ^ 2 ≤ ‖A.toEuclideanLin v‖ ^ 2 := by
-    rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2]
-    simp_rw [hcoord]
-    have hmap : (∑ a : α, ‖(A.toEuclideanLin v).ofLp (f a)‖ ^ 2) =
-        ∑ i ∈ Finset.univ.map ⟨f, hf⟩, ‖(A.toEuclideanLin v).ofLp i‖ ^ 2 :=
-      (Finset.sum_map Finset.univ ⟨f, hf⟩ fun i ↦ ‖(A.toEuclideanLin v).ofLp i‖ ^ 2).symm
-    rw [hmap]
-    exact Finset.sum_le_univ_sum_of_nonneg fun i ↦ sq_nonneg _
-  have hle_Av : ‖(A.submatrix f g).toEuclideanLin w‖ ≤ ‖A.toEuclideanLin v‖ :=
-    (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-  have hAv_le : ‖A.toEuclideanLin v‖ ≤ ‖A‖ * ‖v‖ := by
-    have h := A.l2_opNorm_mulVec v
-    have heq : (EuclideanSpace.equiv μ 𝕜).symm (A *ᵥ v.ofLp) = A.toEuclideanLin v := rfl
-    rwa [heq] at h
-  exact hle_Av.trans (hAv_le.trans_eq (by rw [hv_norm]))
-
 /-- **Bandwidth propagation for Gram Neumann summands**: if `X` has `(G, I, J)`-bandwidth `B`, `I`
 and `J` cover `μ`, and `J` is pairwise disjoint, then for every `c : ℝ` and `m : ℕ`,
 `c • ((1 - c • (Xᵀ * X)) ^ m * Xᵀ)` has `(G, J, I)`-bandwidth `(2 * m + 1) * B`. -/
@@ -698,7 +669,7 @@ theorem l2_opNorm_inv_submatrix_le_of_hasGraphBandwidth {V μ α β : Type*}
     have htr : ‖Xᵀ‖ = ‖X‖ := by rw [htr_eq, l2_opNorm_conjTranspose]
     exact htr.trans_le hX_le
   have hSm_le : ∀ m : ℕ, ‖S m‖ ≤ c * σ_max * q ^ m := fun m ↦ by
-    have h1 : ‖S m‖ ≤ ‖F m‖ := l2_opNorm_submatrix_le_of_injective (F m) hf hg
+    have h1 : ‖S m‖ ≤ ‖F m‖ := l2_opNorm_submatrix_le (F m) hf hg
     have h2 : ‖F m‖ ≤ c * (q ^ m * σ_max) := by
       dsimp [F]
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos hc_pos]
@@ -1081,9 +1052,9 @@ theorem exists_fin_three_not_hasGraphBandwidth_inv_decay_counterexample :
     simp [PiLp.norm_single]
   have hnorm_ge : 1 ≤ ‖P‖ := by
     let e0 : EuclideanSpace ℝ (Fin 3) := PiLp.single 2 0 1
-    have h1 := P.l2_opNorm_mulVec e0
-    have heq : (EuclideanSpace.equiv (Fin 3) ℝ).symm (P *ᵥ e0.ofLp) = P.toEuclideanLin e0 := rfl
-    rw [heq, hiso e0, he0, mul_one] at h1
+    have h1 := P.l2_opNorm_mulVec e0.ofLp
+    change ‖P.toEuclideanLin e0‖ ≤ ‖P‖ * ‖e0‖ at h1
+    rw [hiso e0, he0, mul_one] at h1
     exact h1
   have hP_norm : ‖P‖ = 1 := le_antisymm hnorm_le hnorm_ge
   have hP_min : P.minSingularValue = 1 := by

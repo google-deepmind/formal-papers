@@ -23,6 +23,11 @@ $$
   `gaussLyapunovExponent_eq_lintegral_log_abs_deriv`.
 - `gaussLyapunovExponent_lt_top`, `two_mul_sum_log_le_gaussLyapunovExponent`,
   `gaussLyapunovExponent_le_two_mul_sum_log_add_one`, `integrable_log_abs_deriv_gaussMap`.
+
+## References
+
+* Hiroki Takahasi, *Hausdorff dimension of sets with restricted, slowly growing partial
+  quotients*, arXiv:2111.02694 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

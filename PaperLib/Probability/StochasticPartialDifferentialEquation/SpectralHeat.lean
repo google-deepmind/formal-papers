@@ -100,7 +100,7 @@ lemma modalHeatVariance_nonneg {lam q : ℕ → ℝ} (t : ℝ≥0) {k : ℕ}
     (hlam : 0 < lam k) (hq : 0 ≤ q k) :
     0 ≤ modalHeatVariance lam q t k := by
   rw [modalHeatVariance_apply]
-  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.val_nonneg
   have hexp : Real.exp (-2 * lam k * (t : ℝ)) ≤ 1 := by
     rw [Real.exp_le_one_iff]
     nlinarith
@@ -218,7 +218,7 @@ theorem mul_stationaryModalHeatVariance_le_modalHeatVariance {lam q : ℕ → �
     (1 - Real.exp (-2 * lam_star * (t : ℝ))) * stationaryModalHeatVariance lam q k ≤
       modalHeatVariance lam q t k := by
   have hk_pos : 0 < lam k := hstar.trans_le (hlam k)
-  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.val_nonneg
   have hlam_k : lam_star ≤ lam k := hlam k
   have hexp_le : Real.exp (-2 * lam k * (t : ℝ)) ≤ Real.exp (-2 * lam_star * (t : ℝ)) := by
     rw [Real.exp_le_exp]
@@ -318,7 +318,7 @@ theorem ouCovarianceOp_ofLpMultiplication_diagonalCLM_apply
       (ouCovarianceOp T R t x) k := by
     simpa using lp.inner_single_right (𝕜 := ℝ) k (1 : ℝ) (ouCovarianceOp T R t x)
   rw [← hinner, inner_ouCovarianceOp_left]
-  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.val_nonneg
   rw [intervalIntegral.integral_congr
       (fun s hs ↦ inner_diagonal_ofLpMultiplication_single lam lam_star hlam d x k
         ((Set.uIcc_of_le ht0 ▸ hs).1)),
@@ -826,7 +826,7 @@ theorem exists_nontrivial_hilbert_kolmogorov_process_witness :
   let X : ℝ≥0 → ℝ → EuclideanSpace ℝ (Fin 2) := fun t ω ↦ A (timeClip t) ω
   have he₀_norm : ‖e₀‖ = 1 := by simp [e₀]
   have hclip_Icc : ∀ t : ℝ≥0, timeClip t ∈ Set.Icc (0 : ℝ) 1 :=
-    fun t ↦ ⟨le_min t.2 zero_le_one, min_le_right _ _⟩
+    fun t ↦ ⟨le_min t.val_nonneg zero_le_one, min_le_right _ _⟩
   have hsub_eq : ∀ s t : ℝ≥0, X t - X s = A (timeClip t - timeClip s) := by
     intro s t; ext ω i
     simp only [Pi.sub_apply, X, A, ContinuousLinearMap.smulRight_apply,
@@ -874,7 +874,7 @@ theorem exists_nontrivial_hilbert_kolmogorov_process_witness :
     have hp : (2 : ℝ) * (2 : ℕ) = 4 := by norm_num
     have hq : ((2 : ℕ) : ℝ) * 1 = 2 := by norm_num
     have hM : (⟨((2 * 2 - 1 : ℕ)‼ : ℝ) * (1 * ‖e₀‖ ^ 2) ^ 2, by positivity⟩ : ℝ≥0) = 3 := by
-      apply Subtype.ext
+      apply Nonneg.val_injective
       change (((2 * 2 - 1 : ℕ)‼ : ℝ) * (1 * ‖e₀‖ ^ 2) ^ 2) = (3 : ℝ)
       norm_num [Nat.doubleFactorial, he₀_norm]
     rwa [hp, hq, hM] at hkol

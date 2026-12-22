@@ -51,9 +51,9 @@ theorem linearFormPoly_def (a : Fin 3 → ℂ) :
 theorem linearFormPoly_isHomogeneous (a : Fin 3 → ℂ) :
     (linearFormPoly a).IsHomogeneous 1 := by
   have hsmul : ∀ (c : ℂ) (i : Fin 3),
-      (c • MvPolynomial.X i : MvPolynomial (Fin 3) ℂ).IsHomogeneous 1 := fun c i d hd ↦ by
-    rw [MvPolynomial.coeff_smul] at hd
-    exact MvPolynomial.isHomogeneous_X ℂ i (right_ne_zero_of_smul hd)
+      (c • MvPolynomial.X i : MvPolynomial (Fin 3) ℂ).IsHomogeneous 1 := fun c i ↦ by
+    rw [MvPolynomial.smul_eq_C_mul]
+    exact (MvPolynomial.isHomogeneous_X ℂ i).C_mul c
   exact ((hsmul (a 0) 0).add (hsmul (a 1) 1)).add (hsmul (a 2) 2)
 
 theorem linearFormPoly_ne_zero {a : Fin 3 → ℂ} (ha : a ≠ 0) : linearFormPoly a ≠ 0 := by
@@ -67,19 +67,19 @@ theorem linearFormPoly_ne_zero {a : Fin 3 → ℂ} (ha : a ≠ 0) : linearFormPo
 noncomputable def mulLinearFormHom (a : Fin 3 → ℂ) (k : ℤ) :
     GradedP2Hom (twistedPoly (k - 1)) (twistedPoly k) where
   map n :=
-    { toFun := fun p ↦ ⟨linearFormPoly a * p.1, by
+    { toFun := fun p ↦ ⟨linearFormPoly a * p.val, by
         rw [show n + k = (n + (k - 1)) + (1 : ℕ) by push_cast; omega]
-        exact mul_mem_homogSubmodule (linearFormPoly_isHomogeneous a) p.2⟩,
+        exact mul_mem_homogSubmodule (linearFormPoly_isHomogeneous a) p.property⟩,
       map_add' := fun p q ↦ Subtype.ext (mul_add _ _ _),
       map_smul' := fun c p ↦ Subtype.ext (mul_smul_comm _ _ _) }
   map_act i n p := Subtype.ext (by
-    change linearFormPoly a * (MvPolynomial.X i * p.1) =
-      MvPolynomial.X i * (linearFormPoly a * p.1)
+    change linearFormPoly a * (MvPolynomial.X i * p.val) =
+      MvPolynomial.X i * (linearFormPoly a * p.val)
     ring)
 
 @[simp] theorem mulLinearFormHom_apply_val (a : Fin 3 → ℂ) (k n : ℤ)
     (p : (twistedPoly (k - 1)).piece n) :
-    ((mulLinearFormHom a k).map n p).1 = linearFormPoly a * p.1 := rfl
+    ((mulLinearFormHom a k).map n p).val = linearFormPoly a * p.val := rfl
 
 /-- The image submodule `L · S(k - 1) ⊆ S(k)`. -/
 noncomputable def linearFormSubmodule (a : Fin 3 → ℂ) (k : ℤ) :
@@ -189,9 +189,10 @@ private lemma inv_pow_rel (M : GradedP2Module) (i j : Fin 3)
         intro a b hab; subst hab; intro _; rfl
       rw [hcongr (Nat.zero_mul N), pow_zero,
         show (1 : MvPolynomial (Fin 3) ℂ) = MvPolynomial.monomial 0 1 from rfl,
-        M.actHomog_monomial 0 0 1 (by simp), one_smul, GradedP2Module.actMonom_apply]
-      simp only [Finsupp.coe_zero, Pi.zero_apply, GradedP2Module.actPow_zero,
-        GradedP2Module.castPiece_trans]
+        M.actHomog_monomial 0 0 1 (by simp), one_smul]
+      change M.castPiece _ (M.actMonom 0 0 0 k x) = _
+      rw [GradedP2Module.actMonom_apply]
+      simp only [GradedP2Module.actPow_zero, GradedP2Module.castPiece_trans]
     rw [h0, h0', GradedP2Module.actPow_zero, GradedP2Module.castPiece_trans]
   | succ m ih =>
     have hmul : M.castPiece (show k + ((m + 1) * (N + 1) : ℕ) =
@@ -579,16 +580,16 @@ theorem cechComplex_supported_Dxyz (M : GradedP2Module)
       comm1 := fun t ↦ by
         rw [cechComplex_d1_apply]; rfl }
   let h0Equiv : (constComplex V).H0 ≃ₗ[ℂ] V :=
-    { toFun := fun s ↦ s.1.1,
+    { toFun := fun s ↦ s.val.1,
       invFun := fun v ↦ ⟨(v, v, v), by
         change (constComplex V).d0 (v, v, v) = 0
         exact Prod.ext (sub_self v) (Prod.ext (sub_self v) (sub_self v))⟩,
       map_add' := fun _ _ ↦ rfl,
       map_smul' := fun _ _ ↦ rfl,
       left_inv := fun s ↦ Subtype.ext (by
-        have hker := LinearMap.mem_ker.mp s.2
-        have h1 : s.1.2.1 = s.1.1 := sub_eq_zero.mp (congrArg Prod.fst hker)
-        have h2 : s.1.2.2 = s.1.1 := sub_eq_zero.mp (congrArg (fun p ↦ p.2.1) hker)
+        have hker := LinearMap.mem_ker.mp s.property
+        have h1 : s.val.2.1 = s.val.1 := sub_eq_zero.mp (congrArg Prod.fst hker)
+        have h2 : s.val.2.2 = s.val.1 := sub_eq_zero.mp (congrArg (fun p ↦ p.2.1) hker)
         exact Prod.ext rfl (Prod.ext h1.symm h2.symm)),
       right_inv := fun _ ↦ rfl }
   have h1Sub : Subsingleton (constComplex V).H1 := ⟨fun x y ↦ by
@@ -696,18 +697,18 @@ private noncomputable def serreDualPiece (M : GradedP2Module)
     { toFun := fun x ↦
         let m := (k - 3).toNat
         let p := (homogPolyEquivFun m).symm (serreDualCoeff M φ k hk x)
-        ⟨p.1, by rw [show k + (-3) = (m : ℤ) by omega]; exact p.2⟩,
+        ⟨p.val, by rw [show k + (-3) = (m : ℤ) by omega]; exact p.property⟩,
       map_add' := fun x y ↦ Subtype.ext (by
-        change ((homogPolyEquivFun _).symm (serreDualCoeff M φ k hk (x + y))).1 =
-          ((homogPolyEquivFun _).symm (serreDualCoeff M φ k hk x)).1 +
-          ((homogPolyEquivFun _).symm (serreDualCoeff M φ k hk y)).1
+        change ((homogPolyEquivFun _).symm (serreDualCoeff M φ k hk (x + y))).val =
+          ((homogPolyEquivFun _).symm (serreDualCoeff M φ k hk x)).val +
+          ((homogPolyEquivFun _).symm (serreDualCoeff M φ k hk y)).val
         rw [← Submodule.coe_add, ← map_add]
         congr 2; funext ab
         simp only [serreDualCoeff, Pi.add_apply, map_add]
         rw [← GradedLoc.mk_add_mk_same, map_add]),
       map_smul' := fun c x ↦ Subtype.ext (by
-        change ((homogPolyEquivFun _).symm (serreDualCoeff M φ k hk (c • x))).1 =
-          c • ((homogPolyEquivFun _).symm (serreDualCoeff M φ k hk x)).1
+        change ((homogPolyEquivFun _).symm (serreDualCoeff M φ k hk (c • x))).val =
+          c • ((homogPolyEquivFun _).symm (serreDualCoeff M φ k hk x)).val
         rw [← SetLike.val_smul, ← map_smul]
         congr 2; funext ab
         simp only [serreDualCoeff, Pi.smul_apply, map_smul]
@@ -716,13 +717,13 @@ private noncomputable def serreDualPiece (M : GradedP2Module)
 
 private lemma serreDualPiece_val (M : GradedP2Module)
     (φ : Module.Dual ℂ (cechComplex M).H2) (k : ℤ) (hk : 3 ≤ k) (x : M.piece k) :
-    (serreDualPiece M φ k x).1 =
-      ((homogPolyEquivFun (k - 3).toNat).symm (serreDualCoeff M φ k hk x)).1 := by
+    (serreDualPiece M φ k x).val =
+      ((homogPolyEquivFun (k - 3).toNat).symm (serreDualCoeff M φ k hk x)).val := by
   unfold serreDualPiece; split_ifs; rfl
 
 private lemma serreDualPiece_val_of_lt (M : GradedP2Module)
     (φ : Module.Dual ℂ (cechComplex M).H2) (k : ℤ) (hk : ¬ 3 ≤ k) (x : M.piece k) :
-    (serreDualPiece M φ k x).1 = 0 := by
+    (serreDualPiece M φ k x).val = 0 := by
   unfold serreDualPiece; split_ifs; rfl
 
 private lemma act_eq_actMonom_0 (M : GradedP2Module) (k : ℤ) (x : M.piece k) :
@@ -763,7 +764,7 @@ private lemma serreDualPiece_act (M : GradedP2Module)
           · rfl
           · change m' - e 0 - e 1 = e 2; omega
         have hL : ((homogPolyEquivFun m').symm
-            (serreDualCoeff M φ (k + 1) hk1 (M.act i k x))).1.coeff e =
+            (serreDualCoeff M φ (k + 1) hk1 (M.act i k x))).val.coeff e =
             serreDualCoeff M φ (k + 1) hk1 (M.act i k x) ab' := by
           have := congr_fun ((homogPolyEquivFun m').apply_symm_apply
             (serreDualCoeff M φ (k + 1) hk1 (M.act i k x))) ab'
@@ -782,7 +783,7 @@ private lemma serreDualPiece_act (M : GradedP2Module)
             · rfl
             · rfl
             · change m - e₀ 0 - e₀ 1 = e₀ 2; omega
-          have hR : ((homogPolyEquivFun m).symm (serreDualCoeff M φ k hk x)).1.coeff e₀ =
+          have hR : ((homogPolyEquivFun m).symm (serreDualCoeff M φ k hk x)).val.coeff e₀ =
               serreDualCoeff M φ k hk x ab := by
             have := congr_fun ((homogPolyEquivFun m).apply_symm_apply
               (serreDualCoeff M φ k hk x)) ab
@@ -1059,17 +1060,17 @@ private lemma serreDualPiece_act (M : GradedP2Module)
             · have h1 : e 1 = 0 := hei0; simp [m', h1]
             · have h2 : e 2 = 0 := hei0; simp [m', h2]) _
       · have hL0 : ((homogPolyEquivFun m').symm
-            (serreDualCoeff M φ (k + 1) hk1 (M.act i k x))).1.coeff e = 0 := by
+            (serreDualCoeff M φ (k + 1) hk1 (M.act i k x))).val.coeff e = 0 := by
           by_contra hne
           have := ((homogPolyEquivFun m').symm
-            (serreDualCoeff M φ (k + 1) hk1 (M.act i k x))).2 e
+            (serreDualCoeff M φ (k + 1) hk1 (M.act i k x))).property e
               (MvPolynomial.mem_support_iff.mpr hne)
           omega
         have hR0 : (MvPolynomial.X i * ((homogPolyEquivFun m).symm
-            (serreDualCoeff M φ k hk x)).1).coeff e = 0 := by
+            (serreDualCoeff M φ k hk x)).val).coeff e = 0 := by
           by_contra hne
           have hmem := mulX_mem_homogSubmodule i
-            ((homogPolyEquivFun m).symm (serreDualCoeff M φ k hk x)).2
+            ((homogPolyEquivFun m).symm (serreDualCoeff M φ k hk x)).property
           have := hmem e (MvPolynomial.mem_support_iff.mpr hne)
           omega
         rw [hL0, hR0]
@@ -1078,7 +1079,7 @@ private lemma serreDualPiece_act (M : GradedP2Module)
       apply Subtype.ext; ext e
       rw [twistedPoly_act_val, serreDualPiece_val M φ (2 + 1) hk1,
         serreDualPiece_val_of_lt M φ 2 hk, mul_zero]
-      change ((homogPolyEquivFun 0).symm (serreDualCoeff M φ 3 hk1 (M.act i 2 x))).1.coeff e = 0
+      change ((homogPolyEquivFun 0).symm (serreDualCoeff M φ 3 hk1 (M.act i 2 x))).val.coeff e = 0
       by_cases h0 : e 0 + e 1 + e 2 = 0
       · let ab0 : TriIndex 0 := ⟨(0, 0), by simp⟩
         have hab0 : triExp 0 ab0 = e := by
@@ -1086,7 +1087,8 @@ private lemma serreDualPiece_act (M : GradedP2Module)
           · change (0 : ℕ) = e 0; omega
           · change (0 : ℕ) = e 1; omega
           · change (0 : ℕ) - 0 - 0 = e 2; omega
-        have hL : ((homogPolyEquivFun 0).symm (serreDualCoeff M φ 3 hk1 (M.act i 2 x))).1.coeff e =
+        have hL : ((homogPolyEquivFun 0).symm (serreDualCoeff M φ 3 hk1
+            (M.act i 2 x))).val.coeff e =
             serreDualCoeff M φ 3 hk1 (M.act i 2 x) ab0 := by
           have := congr_fun ((homogPolyEquivFun 0).apply_symm_apply
             (serreDualCoeff M φ 3 hk1 (M.act i 2 x))) ab0
@@ -1124,7 +1126,8 @@ private lemma serreDualPiece_act (M : GradedP2Module)
           (by change 0 + 1 - (triExp 0 ab0) 2 - 1 = 0; rw [hab0]; omega) _
       · by_contra hne
         have := ((homogPolyEquivFun 0).symm
-          (serreDualCoeff M φ 3 hk1 (M.act i 2 x))).2 e (MvPolynomial.mem_support_iff.mpr hne)
+          (serreDualCoeff M φ 3 hk1 (M.act i 2 x))).property e
+              (MvPolynomial.mem_support_iff.mpr hne)
         omega
   · have : Subsingleton ((twistedPoly (-3)).piece (k + 1)) :=
       subsingleton_homogPoly_of_neg (by omega)
@@ -1137,8 +1140,8 @@ noncomputable def serreDualMap (M : GradedP2Module) :
   map_add' φ ψ := GradedP2Hom.ext fun k x ↦ by
     by_cases hk : 3 ≤ k
     · apply Subtype.ext
-      change (serreDualPiece M (φ + ψ) k x).1 =
-        (serreDualPiece M φ k x).1 + (serreDualPiece M ψ k x).1
+      change (serreDualPiece M (φ + ψ) k x).val =
+        (serreDualPiece M φ k x).val + (serreDualPiece M ψ k x).val
       rw [serreDualPiece_val M (φ + ψ) k hk, serreDualPiece_val M φ k hk,
         serreDualPiece_val M ψ k hk, ← Submodule.coe_add, ← map_add]
       congr 2
@@ -1147,7 +1150,7 @@ noncomputable def serreDualMap (M : GradedP2Module) :
   map_smul' c φ := GradedP2Hom.ext fun k x ↦ by
     by_cases hk : 3 ≤ k
     · apply Subtype.ext
-      change (serreDualPiece M (c • φ) k x).1 = c • (serreDualPiece M φ k x).1
+      change (serreDualPiece M (c • φ) k x).val = c • (serreDualPiece M φ k x).val
       rw [serreDualPiece_val M (c • φ) k hk, serreDualPiece_val M φ k hk,
         ← SetLike.val_smul, ← map_smul]
       congr 2
@@ -1175,15 +1178,15 @@ theorem serreDualMap_injective (M : GradedP2Module) :
     dsimp only at hrpos
     have hk : (3 : ℤ) ≤ (r * 3 : ℕ) := by omega
     have h0 := congrArg (fun f : GradedP2Hom M (twistedPoly (-3)) ↦
-      (f.map (r * 3 : ℕ) x).1) hφ
+      (f.map (r * 3 : ℕ) x).val) hφ
     let m : ℕ := (((r * 3 : ℕ) : ℤ) - 3).toNat
     have hm : m = 3 * r - 3 := by omega
     let ab : TriIndex m := ⟨(⟨r - 1, by omega⟩, ⟨r - 1, by omega⟩), by dsimp; omega⟩
     have hc := congrArg (fun p : MvPolynomial (Fin 3) ℂ ↦ p.coeff (triExp m ab)) h0
-    change ((serreDualPiece M φ (r * 3 : ℕ) x).1).coeff (triExp m ab) = 0 at hc
+    change ((serreDualPiece M φ (r * 3 : ℕ) x).val).coeff (triExp m ab) = 0 at hc
     rw [serreDualPiece_val M φ (r * 3 : ℕ) hk] at hc
     have hL : ((homogPolyEquivFun m).symm
-        (serreDualCoeff M φ (r * 3 : ℕ) hk x)).1.coeff (triExp m ab) =
+        (serreDualCoeff M φ (r * 3 : ℕ) hk x)).val.coeff (triExp m ab) =
         serreDualCoeff M φ (r * 3 : ℕ) hk x ab := by
       have := congr_fun ((homogPolyEquivFun m).apply_symm_apply
         (serreDualCoeff M φ (r * 3 : ℕ) hk x)) ab

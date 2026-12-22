@@ -214,11 +214,11 @@ theorem normTvDist_eq_iSup_sub_of_univ_eq [IsFiniteMeasure μ] (h : μ univ = ν
     normTvDist μ ν = ⨆ (A : Set α) (_ : MeasurableSet A), (μ.real A - ν.real A) := by
   have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
   have hbdd :
-      BddAbove (range fun A : {A : Set α // MeasurableSet A} ↦ μ.real A.1 - ν.real A.1) := by
+      BddAbove (range fun A : {A : Set α // MeasurableSet A} ↦ μ.real A.val - ν.real A.val) := by
     refine ⟨normTvDist μ ν, ?_⟩
     rintro _ ⟨⟨A, hA⟩, rfl⟩
     exact (le_abs_self _).trans (abs_measureReal_sub_le_normTvDist_of_univ_eq h hA)
-  have h0 : 0 ≤ ⨆ A : {A : Set α // MeasurableSet A}, (μ.real A.1 - ν.real A.1) := by
+  have h0 : 0 ≤ ⨆ A : {A : Set α // MeasurableSet A}, (μ.real A.val - ν.real A.val) := by
     have hempty := le_ciSup hbdd ⟨∅, MeasurableSet.empty⟩
     simpa using hempty
   rw [cbiSup_eq_ciSup_subtype hbdd (by simpa [Real.sSup_empty] using h0)]
@@ -235,11 +235,11 @@ theorem normTvDist_eq_iSup_abs_sub_of_univ_eq [IsFiniteMeasure μ] (h : μ univ 
     normTvDist μ ν = ⨆ (A : Set α) (_ : MeasurableSet A), |μ.real A - ν.real A| := by
   have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
   have hbdd :
-      BddAbove (range fun A : {A : Set α // MeasurableSet A} ↦ |μ.real A.1 - ν.real A.1|) := by
+      BddAbove (range fun A : {A : Set α // MeasurableSet A} ↦ |μ.real A.val - ν.real A.val|) := by
     refine ⟨normTvDist μ ν, ?_⟩
     rintro _ ⟨⟨A, hA⟩, rfl⟩
     exact abs_measureReal_sub_le_normTvDist_of_univ_eq h hA
-  have h0 : 0 ≤ ⨆ A : {A : Set α // MeasurableSet A}, |μ.real A.1 - ν.real A.1| := by
+  have h0 : 0 ≤ ⨆ A : {A : Set α // MeasurableSet A}, |μ.real A.val - ν.real A.val| := by
     have hempty := le_ciSup hbdd ⟨∅, MeasurableSet.empty⟩
     simpa using hempty
   rw [cbiSup_eq_ciSup_subtype hbdd (by simpa [Real.sSup_empty] using h0)]

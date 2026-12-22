@@ -254,7 +254,7 @@ theorem isTorsion_of_constantCoeff_eq_zero_of_smul_le {g : O⟦X⟧} (hg : g.con
     (Subsingleton.elim _ 0)
   refine ⟨⟨u, mem_nonZeroDivisors_of_ne_zero ?_⟩, hu⟩
   intro hu0
-  exact u.2 (hu0 ▸ P.zero_mem)
+  exact u.property (hu0 ▸ P.zero_mem)
 
 /-- Let $\mathcal{O}$ be an integral domain and $M$ a finitely generated
 $\mathcal{O}\llbracket X \rrbracket$-module. If the $X$-coinvariants $M / X M$ form a torsion

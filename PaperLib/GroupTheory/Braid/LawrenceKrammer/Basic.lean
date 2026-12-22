@@ -88,7 +88,7 @@ structure LawrenceKrammerIndex (n : ℕ) where
 def lawrenceKrammerIndexEquivSubtype (n : ℕ) :
     LawrenceKrammerIndex n ≃ {p : Fin n × Fin n // p.1 < p.2} where
   toFun p := ⟨(p.fst, p.snd), p.lt⟩
-  invFun p := ⟨p.1.1, p.1.2, p.2⟩
+  invFun p := ⟨p.val.1, p.val.2, p.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -370,31 +370,31 @@ theorem index_cases_single {n : ℕ} (k : Fin (n - 1)) (p : LawrenceKrammerIndex
     (p.fst < strand k ∧ strandSucc k < p.snd) ∨
     (p.snd < strand k ∨ strandSucc k < p.fst) := by
   rcases p with ⟨i, j, hij⟩
-  have hlt : i.1 < j.1 := hij
-  by_cases hi1 : i.1 = k.1
+  have hlt : i.val < j.val := hij
+  by_cases hi1 : i.val = k.val
   · have hia : i = strand k := Fin.ext (hi1.trans (val_strand k).symm)
-    by_cases hj1 : j.1 = k.1 + 1
+    by_cases hj1 : j.val = k.val + 1
     · left
       exact LawrenceKrammerIndex.ext (hia.trans (adjPair_fst k).symm)
         ((Fin.ext (hj1.trans (val_strandSucc k).symm)).trans (adjPair_snd k).symm)
     · right; right; right; left
       refine ⟨j, ?_, LawrenceKrammerIndex.ext hia rfl⟩
       rw [Fin.lt_def, val_strandSucc]; omega
-  · by_cases hi2 : i.1 < k.1
+  · by_cases hi2 : i.val < k.val
     · have hi : i < strand k := by rw [Fin.lt_def, val_strand]; exact hi2
-      by_cases hj1 : j.1 = k.1
+      by_cases hj1 : j.val = k.val
       · right; left
         exact ⟨i, hi, LawrenceKrammerIndex.ext rfl (Fin.ext (hj1.trans (val_strand k).symm))⟩
-      · by_cases hj2 : j.1 = k.1 + 1
+      · by_cases hj2 : j.val = k.val + 1
         · right; right; left
           exact ⟨i, hi, LawrenceKrammerIndex.ext rfl (Fin.ext (hj2.trans (val_strandSucc k).symm))⟩
-        · by_cases hj3 : j.1 < k.1
+        · by_cases hj3 : j.val < k.val
           · right; right; right; right; right; right; left
             rw [Fin.lt_def, val_strand]; exact hj3
           · right; right; right; right; right; left
             refine ⟨hi, ?_⟩
             dsimp only; rw [Fin.lt_def, val_strandSucc]; omega
-    · by_cases hi3 : i.1 = k.1 + 1
+    · by_cases hi3 : i.val = k.val + 1
       · right; right; right; right; left
         refine ⟨j, ?_, LawrenceKrammerIndex.ext (Fin.ext (hi3.trans (val_strandSucc k).symm)) rfl⟩
         rw [Fin.lt_def, val_strandSucc]; omega
@@ -474,13 +474,13 @@ theorem strandSucc_lt_of_ne {n : ℕ} (l : Fin (n - 1)) {x : Fin n}
     (h1 : x ≠ strand l) (h2 : x ≠ strandSucc l) (h3 : ¬ x < strand l) :
     strandSucc l < x := by
   rw [Fin.lt_def, val_strandSucc]
-  have h1' : x.1 ≠ l.1 := fun h ↦ h1 (Fin.ext (h.trans (val_strand l).symm))
-  have h2' : x.1 ≠ l.1 + 1 := fun h ↦ h2 (Fin.ext (h.trans (val_strandSucc l).symm))
-  have h3' : ¬ x.1 < l.1 := by rwa [Fin.lt_def, val_strand] at h3
+  have h1' : x.val ≠ l.val := fun h ↦ h1 (Fin.ext (h.trans (val_strand l).symm))
+  have h2' : x.val ≠ l.val + 1 := fun h ↦ h2 (Fin.ext (h.trans (val_strandSucc l).symm))
+  have h3' : ¬ x.val < l.val := by rwa [Fin.lt_def, val_strand] at h3
   omega
 
 private theorem lkGen_comm_of_add_two_le (t : R) {n : ℕ} {k l : Fin (n - 1)}
-    (hkl : k.1 + 2 ≤ l.1) :
+    (hkl : k.val + 2 ≤ l.val) :
     (lawrenceKrammerGen t k).comp (lawrenceKrammerGen t l) =
       (lawrenceKrammerGen t l).comp (lawrenceKrammerGen t k) := by
   have hksl : strandSucc k < strand l := by
@@ -609,7 +609,7 @@ private theorem lkGen_comm_of_add_two_le (t : R) {n : ℕ} {k l : Fin (n - 1)}
 
 /-- Commutation relation for distant Lawrence–Krammer generators `|k - l| ≥ 2`. -/
 theorem lawrenceKrammerGen_comm (t : R) {n : ℕ} {k l : Fin (n - 1)}
-    (hkl : k.1 + 2 ≤ l.1 ∨ l.1 + 2 ≤ k.1) :
+    (hkl : k.val + 2 ≤ l.val ∨ l.val + 2 ≤ k.val) :
     (lawrenceKrammerGen t k).comp (lawrenceKrammerGen t l) =
       (lawrenceKrammerGen t l).comp (lawrenceKrammerGen t k) := by
   rcases hkl with h | h
@@ -617,7 +617,7 @@ theorem lawrenceKrammerGen_comm (t : R) {n : ℕ} {k l : Fin (n - 1)}
   · exact (lkGen_comm_of_add_two_le t h).symm
 
 private theorem lkGen_braid_of_add_one (t : R) {n : ℕ} {k l : Fin (n - 1)}
-    (hkl : k.1 + 1 = l.1) :
+    (hkl : k.val + 1 = l.val) :
     (lawrenceKrammerGen t k).comp ((lawrenceKrammerGen t l).comp (lawrenceKrammerGen t k)) =
       (lawrenceKrammerGen t l).comp ((lawrenceKrammerGen t k).comp (lawrenceKrammerGen t l)) := by
   have hksl : strandSucc k = strand l :=
@@ -719,8 +719,8 @@ private theorem lkGen_braid_of_add_one (t : R) {n : ℕ} {k l : Fin (n - 1)}
               have hn : ¬ j < strand l := by
                 intro hlt
                 rw [Fin.lt_def, val_strand] at hlt
-                have h0' : ¬ j.1 < k.1 := by rwa [Fin.lt_def, val_strand] at hj0
-                have hne0 : j.1 ≠ k.1 := fun h ↦ hj_eq0 (Fin.ext (h.trans (val_strand k).symm))
+                have h0' : ¬ j.val < k.val := by rwa [Fin.lt_def, val_strand] at hj0
+                have hne0 : j.val ≠ k.val := fun h ↦ hj_eq0 (Fin.ext (h.trans (val_strand k).symm))
                 omega
               exact strandSucc_lt_of_ne l hj_eq1 hj_eq2 hn
             have hjs : strandSucc k < j := lt_trans hs02 hj2
@@ -761,7 +761,7 @@ private theorem lkGen_braid_of_add_one (t : R) {n : ℕ} {k l : Fin (n - 1)}
             have hn : ¬ j < strand l := by
               intro hlt
               rw [Fin.lt_def, val_strand] at hlt
-              have hij' : k.1 < j.1 := by rwa [Fin.lt_def, val_strand] at hij
+              have hij' : k.val < j.val := by rwa [Fin.lt_def, val_strand] at hij
               omega
             exact strandSucc_lt_of_ne l hj_eq1 hj_eq2 hn
           have hjs : strandSucc k < j := lt_trans hs02 hj2
@@ -826,8 +826,8 @@ private theorem lkGen_braid_of_add_one (t : R) {n : ℕ} {k l : Fin (n - 1)}
             have hn : ¬ i < strand l := by
               intro hlt
               rw [Fin.lt_def, val_strand] at hlt
-              have h0' : ¬ i.1 < k.1 := by rwa [Fin.lt_def, val_strand] at hi0
-              have hne0 : i.1 ≠ k.1 := fun h ↦ hi_eq0 (Fin.ext (h.trans (val_strand k).symm))
+              have h0' : ¬ i.val < k.val := by rwa [Fin.lt_def, val_strand] at hi0
+              have hne0 : i.val ≠ k.val := fun h ↦ hi_eq0 (Fin.ext (h.trans (val_strand k).symm))
               omega
             exact strandSucc_lt_of_ne l hi_eq1 hi_eq2 hn
           have his : strandSucc k < i := lt_trans hs02 hi2
@@ -836,7 +836,7 @@ private theorem lkGen_braid_of_add_one (t : R) {n : ℕ} {k l : Fin (n - 1)}
 
 /-- Adjacent Artin braid relation for Lawrence–Krammer generators `|k - l| = 1`. -/
 theorem lawrenceKrammerGen_braid (t : R) {n : ℕ} {k l : Fin (n - 1)}
-    (hkl : k.1 + 1 = l.1 ∨ l.1 + 1 = k.1) :
+    (hkl : k.val + 1 = l.val ∨ l.val + 1 = k.val) :
     (lawrenceKrammerGen t k).comp ((lawrenceKrammerGen t l).comp (lawrenceKrammerGen t k)) =
       (lawrenceKrammerGen t l).comp ((lawrenceKrammerGen t k).comp (lawrenceKrammerGen t l)) := by
   rcases hkl with h | h
@@ -1041,8 +1041,8 @@ theorem zeroSetStep_transitive {n : ℕ} (k : Fin (n - 1)) {Z : Set (LawrenceKra
       rw [mem_zeroSetStep_eq_gt k Z hbc]
       exact h2.2
     · have hbs : strandSucc k < b := by
-        have hlt : k.1 < b.1 := by simpa [Fin.lt_def, val_strand] using hab
-        have hne : b.1 ≠ k.1 + 1 := fun h ↦ hb1 (Fin.ext (h.trans (val_strandSucc k).symm))
+        have hlt : k.val < b.val := by simpa [Fin.lt_def, val_strand] using hab
+        have hne : b.val ≠ k.val + 1 := fun h ↦ hb1 (Fin.ext (h.trans (val_strandSucc k).symm))
         rw [Fin.lt_def, val_strandSucc]; omega
       have hcs : strandSucc k < c := lt_trans hbs hbc
       rw [mem_zeroSetStep_eq_gt k Z hbs] at h1
@@ -1066,8 +1066,8 @@ theorem zeroSetStep_transitive {n : ℕ} (k : Fin (n - 1)) {Z : Set (LawrenceKra
           rw [mem_zeroSetStep_lt_succ k Z hab]
           exact h1.1
         · have hcs : strandSucc k < c := by
-            have hlt : k.1 < c.1 := by simpa [Fin.lt_def, val_strand] using hbc
-            have hne : c.1 ≠ k.1 + 1 := fun h ↦ hc1 (Fin.ext (h.trans (val_strandSucc k).symm))
+            have hlt : k.val < c.val := by simpa [Fin.lt_def, val_strand] using hbc
+            have hne : c.val ≠ k.val + 1 := fun h ↦ hc1 (Fin.ext (h.trans (val_strandSucc k).symm))
             rw [Fin.lt_def, val_strandSucc]; omega
           rw [mem_zeroSetStep_eq_gt k Z hcs] at h2
           rw [mem_zeroSetStep_other k Z _ ha0 ha1 (ne_of_gt (lt_trans hks hcs)) (ne_of_gt hcs)]
@@ -1075,8 +1075,8 @@ theorem zeroSetStep_transitive {n : ℕ} (k : Fin (n - 1)) {Z : Set (LawrenceKra
       · by_cases hb1 : b = strandSucc k
         · subst hb1
           have hak : a < strand k := by
-            have hlt : a.1 < k.1 + 1 := by simpa [Fin.lt_def, val_strandSucc] using hab
-            have hne : a.1 ≠ k.1 := fun h ↦ ha0 (Fin.ext (h.trans (val_strand k).symm))
+            have hlt : a.val < k.val + 1 := by simpa [Fin.lt_def, val_strandSucc] using hab
+            have hne : a.val ≠ k.val := fun h ↦ ha0 (Fin.ext (h.trans (val_strand k).symm))
             rw [Fin.lt_def, val_strand]; omega
           rw [mem_zeroSetStep_lt_succ k Z hak] at h1
           rw [mem_zeroSetStep_succ_gt k Z hbc] at h2
@@ -1092,8 +1092,8 @@ theorem zeroSetStep_transitive {n : ℕ} (k : Fin (n - 1)) {Z : Set (LawrenceKra
           · by_cases hc1 : c = strandSucc k
             · subst hc1
               have hbk : b < strand k := by
-                have hlt : b.1 < k.1 + 1 := by simpa [Fin.lt_def, val_strandSucc] using hbc
-                have hne : b.1 ≠ k.1 := fun h ↦ hb0 (Fin.ext (h.trans (val_strand k).symm))
+                have hlt : b.val < k.val + 1 := by simpa [Fin.lt_def, val_strandSucc] using hbc
+                have hne : b.val ≠ k.val := fun h ↦ hb0 (Fin.ext (h.trans (val_strand k).symm))
                 rw [Fin.lt_def, val_strand]; omega
               have hak : a < strand k := lt_trans hab hbk
               rw [mem_zeroSetStep_other k Z _ ha0 ha1 hb0 hb1] at h1
@@ -1221,7 +1221,7 @@ private theorem lkZero_apply_lt_succ {n : ℕ} (k : Fin (n - 1)) (v : LawrenceKr
     rcases index_cases_single k q with rfl | ⟨i', hi', rfl⟩ | ⟨i', hi', rfl⟩ | ⟨j', hj', rfl⟩ |
         ⟨j', hj', rfl⟩ | ⟨hi', hj'⟩ | hdisj
     · rw [lkGen_adj, zero_smul]
-      simp [basisVec, p0, p1, LawrenceKrammerIndex.ext_iff, ne_of_lt hi]
+      simp [basisVec, p0, LawrenceKrammerIndex.ext_iff, ne_of_lt hi]
     · rw [lkGen_lt_eq 0 k hi']
       by_cases hii : i' = i
       · subst hii
@@ -1264,7 +1264,7 @@ private theorem lkZero_apply_eq_gt {n : ℕ} (k : Fin (n - 1)) (v : LawrenceKram
     rcases index_cases_single k q with rfl | ⟨i', hi', rfl⟩ | ⟨i', hi', rfl⟩ | ⟨j', hj', rfl⟩ |
         ⟨j', hj', rfl⟩ | ⟨hi', hj'⟩ | hdisj
     · rw [lkGen_adj, zero_smul]
-      simp [basisVec, p0, p1, LawrenceKrammerIndex.ext_iff, ne_of_gt hj]
+      simp [basisVec, p1, LawrenceKrammerIndex.ext_iff, ne_of_gt hj]
     · rw [lkGen_lt_eq 0 k hi']
       simp [basisVec, p0, p1, LawrenceKrammerIndex.ext_iff,
         ne_of_gt hi', ne_of_gt (lt_trans hi' (strand_lt_strandSucc k))]

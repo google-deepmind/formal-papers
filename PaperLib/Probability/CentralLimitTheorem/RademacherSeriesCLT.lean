@@ -60,6 +60,11 @@ multidimensional Gaussian limits:
 * `ProbabilityTheory.exists_rademacherSeriesVec_clt_witness`,
   `ProbabilityTheory.not_tendstoInDistribution_rademacherSeriesVec_of_nonnegligible`,
   `ProbabilityTheory.not_ae_tendsto_rademacherSeries_const_one`.
+
+## References
+
+* Rodrigo Angelo, Max Wenqiang Xu, *Oscillations of random multiplicative functions under
+  initial bias*, arXiv:2411.14447 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -339,26 +344,26 @@ private lemma prod_mul_measureReal_max_abs_sum_le {ι : Type*} {s : ℕ → Fins
       dsimp only [S]; rw [← Finset.sum_sdiff hk_sub, add_sub_cancel_right]
     have h_indep : IndepFun ((E k).indicator (S k)) (fun ω ↦ S N ω - S k ω) μ := by
       let T₁ := s k; let T₂ := s N \ s k
-      let f₁ : (T₁ → ℝ) → ℝ := fun u ↦ if (ε ≤ |∑ i : T₁, w i.1 * u i| ∧
-          ∀ j < k, |∑ i : T₁, if i.1 ∈ s j then w i.1 * u i else 0| < ε) then
-        ∑ i : T₁, w i.1 * u i else 0
-      let f₂ : (T₂ → ℝ) → ℝ := fun v ↦ ∑ i : T₂, w i.1 * v i
+      let f₁ : (T₁ → ℝ) → ℝ := fun u ↦ if (ε ≤ |∑ i : T₁, w i.val * u i| ∧
+          ∀ j < k, |∑ i : T₁, if i.val ∈ s j then w i.val * u i else 0| < ε) then
+        ∑ i : T₁, w i.val * u i else 0
+      let f₂ : (T₂ → ℝ) → ℝ := fun v ↦ ∑ i : T₂, w i.val * v i
       have hf₁_meas : Measurable f₁ := by
-        have hm0 : Measurable (fun u : T₁ → ℝ ↦ ∑ i : T₁, w i.1 * u i) :=
+        have hm0 : Measurable (fun u : T₁ → ℝ ↦ ∑ i : T₁, w i.val * u i) :=
           Finset.measurable_sum Finset.univ fun i _ ↦ (measurable_pi_apply i).const_mul _
         have hmj : ∀ j, Measurable (fun u : T₁ → ℝ ↦
-            ∑ i : T₁, if i.1 ∈ s j then w i.1 * u i else 0) := fun j ↦
+            ∑ i : T₁, if i.val ∈ s j then w i.val * u i else 0) := fun j ↦
           Finset.measurable_sum Finset.univ fun i _ ↦ by
-            by_cases hij : i.1 ∈ s j
+            by_cases hij : i.val ∈ s j
             · simp only [hij, ↓reduceIte]
-              exact (measurable_const_mul (w i.1)).comp (measurable_pi_apply i)
+              exact (measurable_const_mul (w i.val)).comp (measurable_pi_apply i)
             · simp only [hij, ↓reduceIte]; exact measurable_const
-        have hset : MeasurableSet {u : T₁ → ℝ | ε ≤ |∑ i : T₁, w i.1 * u i| ∧
-            ∀ j < k, |∑ i : T₁, if i.1 ∈ s j then w i.1 * u i else 0| < ε} := by
-          have h_eq : {u : T₁ → ℝ | ε ≤ |∑ i : T₁, w i.1 * u i| ∧
-              ∀ j < k, |∑ i : T₁, if i.1 ∈ s j then w i.1 * u i else 0| < ε} =
-              {u | ε ≤ |∑ i : T₁, w i.1 * u i|} ∩ ⋂ j : ℕ, ⋂ (_ : j < k),
-                {u | |∑ i : T₁, if i.1 ∈ s j then w i.1 * u i else 0| < ε} := by ext u; simp
+        have hset : MeasurableSet {u : T₁ → ℝ | ε ≤ |∑ i : T₁, w i.val * u i| ∧
+            ∀ j < k, |∑ i : T₁, if i.val ∈ s j then w i.val * u i else 0| < ε} := by
+          have h_eq : {u : T₁ → ℝ | ε ≤ |∑ i : T₁, w i.val * u i| ∧
+              ∀ j < k, |∑ i : T₁, if i.val ∈ s j then w i.val * u i else 0| < ε} =
+              {u | ε ≤ |∑ i : T₁, w i.val * u i|} ∩ ⋂ j : ℕ, ⋂ (_ : j < k),
+                {u | |∑ i : T₁, if i.val ∈ s j then w i.val * u i else 0| < ε} := by ext u; simp
           rw [h_eq]
           exact (measurableSet_le measurable_const (continuous_abs.measurable.comp hm0)).inter
             (MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun _ ↦
@@ -366,22 +371,24 @@ private lemma prod_mul_measureReal_max_abs_sum_le {ι : Type*} {s : ℕ → Fins
         exact Measurable.ite hset hm0 measurable_const
       have hf₂_meas : Measurable f₂ :=
         Finset.measurable_sum Finset.univ fun i _ ↦ (measurable_pi_apply i).const_mul _
-      have h_eq₁ : (fun ω : RademacherSeq ι ↦ f₁ (fun i : T₁ ↦ ω i.1)) = (E k).indicator (S k) := by
+      have h_eq₁ : (fun ω : RademacherSeq ι ↦ f₁ (fun i : T₁ ↦ ω i.val)) =
+        (E k).indicator (S k) := by
         ext ω
-        have hsum_eq : ∑ i : T₁, w i.1 * ω i.1 = S k ω := by
+        have hsum_eq : ∑ i : T₁, w i.val * ω i.val = S k ω := by
           dsimp only [S, T₁]; rw [← Finset.sum_attach (s k) fun i ↦ w i * ω i]; rfl
-        have hsum_j : ∀ j < k, (∑ i : T₁, if i.1 ∈ s j then w i.1 * ω i.1 else 0) = S j ω := by
+        have hsum_j : ∀ j < k, (∑ i : T₁, if i.val ∈ s j then w i.val * ω i.val else 0) =
+          S j ω := by
           intro j hjk; dsimp only [S, T₁]; rw [← Finset.sum_filter]
-          exact Finset.sum_bij (fun i _ ↦ i.1) (fun i hi ↦ by simpa using hi)
+          exact Finset.sum_bij (fun i _ ↦ i.val) (fun i hi ↦ by simpa using hi)
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun x hx ↦ ⟨⟨x, hs hjk.le hx⟩, by simpa using hx, rfl⟩) (fun _ _ ↦ rfl)
         dsimp only [f₁, E]; rw [Set.indicator_apply]; simp only [Set.mem_ofPred_eq, hsum_eq]
         have hcond : (ε ≤ |S k ω| ∧ ∀ j < k,
-            |∑ i : T₁, if i.1 ∈ s j then w i.1 * ω i.1 else 0| < ε) ↔
+            |∑ i : T₁, if i.val ∈ s j then w i.val * ω i.val else 0| < ε) ↔
             (ε ≤ |S k ω| ∧ ∀ j < k, |S j ω| < ε) :=
           and_congr_right fun _ ↦ forall₂_congr fun j hj ↦ by rw [hsum_j j hj]
         exact ite_congr (propext hcond) (fun _ ↦ rfl) (fun _ ↦ rfl)
-      have h_eq₂ : (fun ω : RademacherSeq ι ↦ f₂ (fun i : T₂ ↦ ω i.1)) =
+      have h_eq₂ : (fun ω : RademacherSeq ι ↦ f₂ (fun i : T₂ ↦ ω i.val)) =
           fun ω ↦ S N ω - S k ω := by
         ext ω; rw [hdiff_eq ω]; dsimp only [f₂, T₂]
         rw [← Finset.sum_attach (s N \ s k) fun i ↦ w i * ω i]; rfl
@@ -1267,8 +1274,8 @@ theorem tendsto_prob_forall_rademacherSeriesVec_ge (K : ℕ) {ι : Type*} {F : �
     exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [h_atom])
   let ν : ProbabilityMeasure (EuclideanSpace ℝ (Fin K)) :=
     ⟨independentGaussianVectorMeasure K μ σsq, inferInstance⟩
-  have h_ν_eq : ν = ⟨(independentGaussianVectorMeasure K μ σsq).map id, inferInstance⟩ :=
-    Subtype.ext (by simp [ν, Measure.map_id])
+  have h_ν_eq : ν = ((independentGaussianVectorMeasure K μ σsq).map id).toProbabilityMeasure :=
+    Subtype.ext (by simp [ν, Measure.map_id, Measure.toProbabilityMeasure])
   have h_null_ν : ν (frontier E) = 0 := by
     change ((independentGaussianVectorMeasure K μ σsq) (frontier E)).toNNReal = 0
     simp [h_null_frontier]

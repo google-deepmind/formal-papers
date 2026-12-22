@@ -30,6 +30,11 @@ characterizations via the finite log-sum inequality. All results use standard Le
   `InformationTheory.isMaxRelDivGrading_fin_iff`,
   `InformationTheory.isMaxRelDivGrading_self_iff`,
   `InformationTheory.rescaledGrading_finIndexingGrading_eq_finChainCDF_uniform`.
+
+## References
+
+* Alexander Dukhovny, *Conditional Probability formula as a consequence of the Insufficient
+  Reason Principle*, arXiv:2507.08040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,14 +332,14 @@ theorem rescaledGrading_finIndexingGrading_eq_finChainCDF_uniform {W : Type*} [L
     rescaledGrading w (finIndexingGrading w) 0 1 = finChainCDF w (PMF.uniformFintype (Fin n)) := by
   ext x
   rw [rescaledGrading_apply, finChainCDF_apply]
-  have hcard : ({i : Fin n | i.succ ≤ w.symm x} : Finset (Fin n)).card = (w.symm x).1 := by
+  have hcard : ({i : Fin n | i.succ ≤ w.symm x} : Finset (Fin n)).card = (w.symm x).val := by
     have hbij : ({i : Fin n | i.succ ≤ w.symm x} : Finset (Fin n)).map
-        ⟨Fin.val, Fin.val_injective⟩ = Finset.range (w.symm x).1 := by
+        ⟨Fin.val, Fin.val_injective⟩ = Finset.range (w.symm x).val := by
       ext m
       simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
         Function.Embedding.coeFn_mk, Finset.mem_range, Fin.le_def, Fin.val_succ]
       refine ⟨by rintro ⟨i, hi, rfl⟩; omega, fun hm ↦ ?_⟩
-      have hmn : m < n := by have := (w.symm x).2; omega
+      have hmn : m < n := by have := (w.symm x).isLt; omega
       exact ⟨⟨m, hmn⟩, hm, rfl⟩
     simpa using congrArg Finset.card hbij
   simp only [finIndexingGrading_apply, w.symm_apply_apply, Fin.val_last, Fin.val_zero,

@@ -29,6 +29,11 @@ bound.
   `SimpleGraph.not_exists_pathNumber_bound_without_clique`,
   `SimpleGraph.not_exists_pathNumber_bound_without_biclique`: sharpness witnesses via
   `pathGraph n`, `completeGraph (Fin n)`, and `completeBipartiteGraph (Fin n) (Fin n)`.
+
+## References
+
+* Maria Chudnovsky, Julien Codsi, Matjaž Krnc, Martin Milanič, *Excluding paths and bicliques*,
+  arXiv:2607.13995 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -296,7 +301,7 @@ private lemma pathNumber_le_grsBound_of_three_le {r k t : ℕ} (hr : 3 ≤ r)
     simp only [u, hxy, ↓reduceDIte, hk, ↓reduceIte, hget]
   -- Color 4-element subsets of `Fin R` by the `(r - 1) × (r - 1)` adjacency matrix.
   let c : {e : Finset (Fin R) // e.card = 4} → κ := fun e a b ↦
-    let q := e.1.orderEmbOfFin e.2
+    let q := e.val.orderEmbOfFin e.property
     decide (G.Adj (u (q 0) (q 1) a) (u (q 2) (q 3) b))
   obtain ⟨A, S, hScard, hmono⟩ := Finset.isHypergraphRamsey_iff.mp hRam c
   let z : Fin M ↪o Fin R := S.orderEmbOfFin hScard

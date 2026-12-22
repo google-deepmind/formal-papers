@@ -39,6 +39,12 @@ Lean axioms.
 - `Statistics.DirectedMixedGraph.threeVertexMAG`,
   `Statistics.DirectedMixedGraph.almostDirectedCycleFinThree`,
   `Statistics.DirectedMixedGraph.nonMaximalAncestralFinFour`
+
+## References
+
+* Xudong Sun, Alex Markham, Pratik Misra, Carsten Marr, *Addressing pitfalls in implicit
+  unobserved confounding synthesis using explicit block hierarchical ancestral sampling*,
+  arXiv:2503.09194 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,14 +187,14 @@ theorem IsAncestral.anti {G₁ G₂ : DirectedMixedGraph V} (hle : G₁ ≤ G₂
 theorem IsAncestral.induce {G : DirectedMixedGraph V} (hG : G.IsAncestral) (S : Set V) :
     (G.induce S).IsAncestral := by
   refine ⟨hG.1.induce S, fun ⟨u, v, hb, hs⟩ ↦ ?_⟩
-  have hbuv : G.bidirected.Adj u.1 v.1 := SimpleGraph.induce_adj.mp (G.induce_bidirected S ▸ hb)
-  have hsuv : u.1 ∈ G.strictAncestors v.1 := by
+  have hbuv : G.bidirected.Adj u.val v.val := SimpleGraph.induce_adj.mp (G.induce_bidirected S ▸ hb)
+  have hsuv : u.val ∈ G.strictAncestors v.val := by
     rw [mem_strictAncestors_iff] at hs ⊢
     clear hb hbuv
     induction hs with
     | single hadj => exact .single (Digraph.induce_adj.mp (G.induce_directed S ▸ hadj))
     | tail _ hadj ih => exact ih.tail (Digraph.induce_adj.mp (G.induce_directed S ▸ hadj))
-  exact hG.2 ⟨u.1, v.1, hbuv, hsuv⟩
+  exact hG.2 ⟨u.val, v.val, hbuv, hsuv⟩
 
 /-- A directed mixed graph `G` is **ordinary** (oriented and bow-free) if no pair of vertices has
 antiparallel directed edges (`u → v` and `v → u`) or a bow (`u → v` and `u ↔ v`). -/
@@ -241,7 +247,7 @@ def canonicalDAG (G : DirectedMixedGraph V) :
     Digraph (V ⊕ {e : Sym2 V // G.bidirEdgePred e}) where
   Adj x y := match x, y with
     | .inl u, .inl v => G.directed.Adj u v
-    | .inr e, .inl v => v ∈ e.1
+    | .inr e, .inl v => v ∈ e.val
     | _, .inr _ => False
 
 /-- Definitional equation for `DirectedMixedGraph.canonicalDAG`. -/
@@ -249,7 +255,7 @@ lemma canonicalDAG_def (G : DirectedMixedGraph V) :
     G.canonicalDAG =
       ⟨fun x y ↦ match x, y with
         | .inl u, .inl v => G.directed.Adj u v
-        | .inr e, .inl v => v ∈ e.1
+        | .inr e, .inl v => v ∈ e.val
         | _, .inr _ => False⟩ := by rfl
 
 /-- Characterization of directed adjacency in `G.canonicalDAG`. -/
@@ -258,7 +264,7 @@ lemma canonicalDAG_def (G : DirectedMixedGraph V) :
     G.canonicalDAG.Adj x y ↔
       match x, y with
       | .inl u, .inl v => G.directed.Adj u v
-      | .inr e, .inl v => v ∈ e.1
+      | .inr e, .inl v => v ∈ e.val
       | _, .inr _ => False := .rfl
 
 /-- Directed adjacency between observed vertices in `G.canonicalDAG` coincides with
@@ -270,7 +276,7 @@ theorem canonicalDAG_adj_inl_inl (G : DirectedMixedGraph V) (u v : V) :
 if and only if `v ∈ e.1`. -/
 theorem canonicalDAG_adj_inr_inl (G : DirectedMixedGraph V)
     (e : {e : Sym2 V // G.bidirEdgePred e}) (v : V) :
-    G.canonicalDAG.Adj (.inr e) (.inl v) ↔ v ∈ e.1 := .rfl
+    G.canonicalDAG.Adj (.inr e) (.inl v) ↔ v ∈ e.val := .rfl
 
 /-- No directed arc in `G.canonicalDAG` enters a latent edge vertex `Sum.inr e`. -/
 theorem canonicalDAG_adj_inr (G : DirectedMixedGraph V)

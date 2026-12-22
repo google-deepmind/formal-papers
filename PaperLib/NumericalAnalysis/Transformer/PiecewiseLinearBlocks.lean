@@ -40,6 +40,12 @@ together with exact one-dimensional piecewise-linear realizations and coordinate
   `NeuralNetwork.pointMover`, `NeuralNetwork.pointMoverFFN`,
   `NeuralNetwork.spikeTent`, `NeuralNetwork.spikeTentFFN`,
   `NeuralNetwork.killSwitch`, `NeuralNetwork.killSwitchFFN`.
+
+## References
+
+* Tran Anh Tuan, Nguyen Viet Dung, Tran Ngoc Thang, *A Hyper-Transformer model for Controllable
+  Pareto Front Learning with Split Feasibility Constraints*, arXiv:2402.05955 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -4,7 +4,8 @@ public import PaperLib.Combinatorics.BooleanFunction.HypercontractiveBasis
 public import PaperLib.Probability.Combinatorics.BinomialRandomGraph.Inhomogeneous
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
-public import TauCeti.Combinatorics.SimpleGraph.Measurable
+public import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -50,6 +51,11 @@ Erdős–Rényi null measure `SimpleGraph.binomialRandomMeasure V q`:
   `SimpleGraph.one_le_probNorm_lowDegreeLikelihoodRatio`,
   `SimpleGraph.probNorm_lowDegreeLikelihoodRatio_self`,
   `SimpleGraph.exists_one_lt_probNorm_lowDegreeLikelihoodRatio`.
+
+## References
+
+* Asaf Rotenberg, Wasim Huleihel, Ofer Shayevitz, *Planted Bipartite Graph Detection*,
+  arXiv:2302.03658 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -453,7 +459,7 @@ lemma card_nonDiagPair {V : Type*} [Fintype V] [DecidableEq V] :
 noncomputable def simpleGraphEquivNonDiagSubset (V : Type*) [Fintype V] [DecidableEq V] :
     SimpleGraph V ≃ Finset (NonDiagPair V) where
   toFun G := by
-    classical exact Finset.univ.filter fun e : NonDiagPair V ↦ e.1 ∈ G.edgeSet
+    classical exact Finset.univ.filter fun e : NonDiagPair V ↦ e.val ∈ G.edgeSet
   invFun A := fromEdgeSet (Subtype.val '' (A : Set (NonDiagPair V)))
   left_inv G := by
     ext u v
@@ -488,7 +494,7 @@ noncomputable def simpleGraphEquivNonDiagSubset (V : Type*) [Fintype V] [Decidab
 @[simp]
 lemma mem_simpleGraphEquivNonDiagSubset_iff {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {e : NonDiagPair V} :
-    e ∈ simpleGraphEquivNonDiagSubset V G ↔ e.1 ∈ G.edgeSet := by
+    e ∈ simpleGraphEquivNonDiagSubset V G ↔ e.val ∈ G.edgeSet := by
   classical
   simp [simpleGraphEquivNonDiagSubset]
 
@@ -496,7 +502,7 @@ lemma mem_simpleGraphEquivNonDiagSubset_iff {V : Type*} [Fintype V] [DecidableEq
 lemma card_simpleGraphEquivNonDiagSubset {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     #(simpleGraphEquivNonDiagSubset V G) = #G.edgeFinset := by
-  refine Finset.card_bij (fun e _ ↦ e.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun e _ ↦ e.val) ?_ ?_ ?_
   · intro e he
     rw [mem_edgeFinset]
     exact mem_simpleGraphEquivNonDiagSubset_iff.mp he
@@ -541,12 +547,12 @@ lemma binomialRandomMeasure_real_singleton_pos {V : Type*} [Finite V]
 /-- Edge-indicator monomial $\prod_{e \in S} \mathbf{1}_{e \in G}$ on `SimpleGraph V`. -/
 noncomputable def edgeIndicatorMonomial {V : Type*} (S : Finset (NonDiagPair V))
     (G : SimpleGraph V) : ℝ :=
-  ∏ e ∈ S, @ite ℝ (e.1 ∈ G.edgeSet) (Classical.propDecidable _) 1 0
+  ∏ e ∈ S, @ite ℝ (e.val ∈ G.edgeSet) (Classical.propDecidable _) 1 0
 
 /-- Definitional unfolding of `SimpleGraph.edgeIndicatorMonomial`. -/
 lemma edgeIndicatorMonomial_def {V : Type*} (S : Finset (NonDiagPair V)) (G : SimpleGraph V) :
     edgeIndicatorMonomial S G =
-      ∏ e ∈ S, @ite ℝ (e.1 ∈ G.edgeSet) (Classical.propDecidable _) 1 0 := rfl
+      ∏ e ∈ S, @ite ℝ (e.val ∈ G.edgeSet) (Classical.propDecidable _) 1 0 := rfl
 
 @[simp]
 lemma edgeIndicatorMonomial_empty {V : Type*} (G : SimpleGraph V) :
@@ -556,7 +562,7 @@ lemma edgeIndicatorMonomial_empty {V : Type*} (G : SimpleGraph V) :
 @[simp]
 lemma edgeIndicatorMonomial_singleton {V : Type*} (e : NonDiagPair V) (G : SimpleGraph V) :
     edgeIndicatorMonomial {e} G =
-      @ite ℝ (e.1 ∈ G.edgeSet) (Classical.propDecidable _) 1 0 := by
+      @ite ℝ (e.val ∈ G.edgeSet) (Classical.propDecidable _) 1 0 := by
   simp [edgeIndicatorMonomial_def]
 
 lemma edgeIndicatorMonomial_insert {V : Type*} [DecidableEq V] {e : NonDiagPair V}
@@ -607,12 +613,12 @@ lemma graphChar_empty {V : Type*} [Fintype V] [DecidableEq V] (p : ℝ) (G : Sim
 lemma graphChar_eq_prod {V : Type*} [Fintype V] [DecidableEq V] (p : ℝ)
     (S : Finset (NonDiagPair V)) (G : SimpleGraph V) :
     graphChar p S G =
-      ∏ e ∈ S, ((@ite ℝ (e.1 ∈ G.edgeSet) (Classical.propDecidable _) 1 0 - p) /
+      ∏ e ∈ S, ((@ite ℝ (e.val ∈ G.edgeSet) (Classical.propDecidable _) 1 0 - p) /
         Real.sqrt (p * (1 - p))) := by
   rw [graphChar_def, pBiasedBasis_def]
   refine Finset.prod_congr rfl fun e _ ↦ ?_
   rw [pBiasedChar_def]
-  by_cases he : e.1 ∈ G.edgeSet <;> simp [he]
+  by_cases he : e.val ∈ G.edgeSet <;> simp [he]
 
 lemma graphChar_insert {V : Type*} [DecidableEq V] [Fintype V] (p : ℝ)
     {e : NonDiagPair V} {S : Finset (NonDiagPair V)} (he : e ∉ S) (G : SimpleGraph V) :
@@ -626,7 +632,7 @@ lemma graphChar_mem_lowDegreeSubspace {V : Type*} [Fintype V] [DecidableEq V]
   set σ : ℝ := Real.sqrt (p * (1 - p))
   have hStepMul : ∀ U : Finset (NonDiagPair V),
       (fun G : SimpleGraph V ↦
-        ∏ x ∈ U, ((@ite ℝ (x.1 ∈ G.edgeSet) (Classical.propDecidable _) 1 0 - p) / σ)) ∈
+        ∏ x ∈ U, ((@ite ℝ (x.val ∈ G.edgeSet) (Classical.propDecidable _) 1 0 - p) / σ)) ∈
         Submodule.span ℝ ((fun R : Finset (NonDiagPair V) ↦ edgeIndicatorMonomial R) ''
           {R | R ⊆ U}) := by
     intro U
@@ -634,7 +640,7 @@ lemma graphChar_mem_lowDegreeSubspace {V : Type*} [Fintype V] [DecidableEq V]
     | empty =>
       have h1 : (fun G : SimpleGraph V ↦
           ∏ x ∈ (∅ : Finset (NonDiagPair V)),
-            ((@ite ℝ (x.1 ∈ G.edgeSet) (Classical.propDecidable _) 1 0 - p) / σ)) =
+            ((@ite ℝ (x.val ∈ G.edgeSet) (Classical.propDecidable _) 1 0 - p) / σ)) =
           edgeIndicatorMonomial ∅ := by
         ext G; simp
       rw [h1]
@@ -643,27 +649,27 @@ lemma graphChar_mem_lowDegreeSubspace {V : Type*} [Fintype V] [DecidableEq V]
       rcases (Submodule.mem_span_image_iff_exists_fun ℝ).mp ihU with ⟨t, htU, c, hcEq⟩
       have hSum : (fun G : SimpleGraph V ↦
           ∏ x ∈ insert a U,
-            ((@ite ℝ (x.1 ∈ G.edgeSet) (Classical.propDecidable _) 1 0 - p) / σ)) =
-          (∑ R : t, (c R * σ⁻¹) • edgeIndicatorMonomial (insert a R.1)) -
-          (∑ R : t, (c R * (p / σ)) • edgeIndicatorMonomial R.1) := by
+            ((@ite ℝ (x.val ∈ G.edgeSet) (Classical.propDecidable _) 1 0 - p) / σ)) =
+          (∑ R : t, (c R * σ⁻¹) • edgeIndicatorMonomial (insert a R.val)) -
+          (∑ R : t, (c R * (p / σ)) • edgeIndicatorMonomial R.val) := by
         ext G
         have hGc := congrFun hcEq G
         simp only [Finset.sum_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at hGc ⊢
         rw [Finset.prod_insert haU, ← hGc, Finset.mul_sum, ← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun R _ ↦ ?_
-        have hRU : R.1 ⊆ U := htU R.2
-        have haR : a ∉ R.1 := fun h ↦ haU (hRU h)
+        have hRU : R.val ⊆ U := htU R.property
+        have haR : a ∉ R.val := fun h ↦ haU (hRU h)
         rw [edgeIndicatorMonomial_insert haR, edgeIndicatorMonomial_singleton]
         ring
       rw [hSum]
       refine Submodule.sub_mem _ (Submodule.sum_mem _ fun R _ ↦ Submodule.smul_mem _ _ ?_)
         (Submodule.sum_mem _ fun R _ ↦ Submodule.smul_mem _ _ ?_)
-      · exact Submodule.subset_span ⟨insert a R.1,
-          Finset.insert_subset_insert a (htU R.2), rfl⟩
-      · exact Submodule.subset_span ⟨R.1, Finset.Subset.trans (htU R.2)
+      · exact Submodule.subset_span ⟨insert a R.val,
+          Finset.insert_subset_insert a (htU R.property), rfl⟩
+      · exact Submodule.subset_span ⟨R.val, Finset.Subset.trans (htU R.property)
           (Finset.subset_insert a U), rfl⟩
   have hFun : graphChar p S = fun G ↦
-      ∏ e ∈ S, ((@ite ℝ (e.1 ∈ G.edgeSet) (Classical.propDecidable _) 1 0 - p) / σ) :=
+      ∏ e ∈ S, ((@ite ℝ (e.val ∈ G.edgeSet) (Classical.propDecidable _) 1 0 - p) / σ) :=
     funext (graphChar_eq_prod p S)
   rw [hFun]
   exact Submodule.span_mono
@@ -687,29 +693,31 @@ lemma edgeIndicatorMonomial_mem_span_graphChar {V : Type*} [Fintype V] [Decidabl
   | @insert e S heS ih =>
     rcases (Submodule.mem_span_image_iff_exists_fun ℝ).mp ih with ⟨t, htS, c, hcEq⟩
     have hOne : ∀ G : SimpleGraph V,
-        @ite ℝ (e.1 ∈ G.edgeSet) (Classical.propDecidable _) 1 0 =
+        @ite ℝ (e.val ∈ G.edgeSet) (Classical.propDecidable _) 1 0 =
           σ * graphChar p {e} G + p := fun G ↦ by
       have hσEq : Real.sqrt (p * (1 - p)) = σ := rfl
       rw [graphChar_eq_prod, Finset.prod_singleton, hσEq]
       field_simp [hσNe]
       ring
     have hSum : edgeIndicatorMonomial (insert e S) =
-        (∑ T : t, (c T * σ) • graphChar p (insert e T.1)) +
-        (∑ T : t, (c T * p) • graphChar p T.1) := by
+        (∑ T : t, (c T * σ) • graphChar p (insert e T.val)) +
+        (∑ T : t, (c T * p) • graphChar p T.val) := by
       ext G
       have hGc := congrFun hcEq G
       simp only [Finset.sum_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hGc ⊢
       rw [edgeIndicatorMonomial_insert heS, edgeIndicatorMonomial_singleton, hOne G, ← hGc,
         Finset.mul_sum, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun T _ ↦ ?_
-      have heT : e ∉ T.1 := fun h ↦ heS (htS T.2 h)
+      have heT : e ∉ T.val := fun h ↦ heS (htS T.property h)
       rw [graphChar_insert p heT]
       ring
     rw [hSum]
     refine Submodule.add_mem _ (Submodule.sum_mem _ fun T _ ↦ Submodule.smul_mem _ _ ?_)
       (Submodule.sum_mem _ fun T _ ↦ Submodule.smul_mem _ _ ?_)
-    · exact Submodule.subset_span ⟨insert e T.1, Finset.insert_subset_insert e (htS T.2), rfl⟩
-    · exact Submodule.subset_span ⟨T.1, Finset.Subset.trans (htS T.2) (Finset.subset_insert e S),
+    · exact Submodule.subset_span ⟨insert e T.val, Finset.insert_subset_insert e
+        (htS T.property), rfl⟩
+    · exact Submodule.subset_span ⟨T.val, Finset.Subset.trans (htS T.property)
+        (Finset.subset_insert e S),
         rfl⟩
 
 theorem lowDegreeSubspace_eq_span_graphChar {V : Type*} [Fintype V] [DecidableEq V]
@@ -768,30 +776,30 @@ theorem probNormSq_lowDegreeLikelihoodRatio_eq_sum {V : Type*} [Fintype V] [Deci
         (∫ G, graphChar (q : ℝ) S G ∂ν) ^ 2 := by
   let ι := {S : Finset (NonDiagPair V) // S.card ≤ D}
   have hSpan :
-      lowDegreeSubspace V D = Submodule.span ℝ (Set.range fun S : ι ↦ graphChar (q : ℝ) S.1) := by
+      lowDegreeSubspace V D = Submodule.span ℝ (Set.range fun S : ι ↦ graphChar (q : ℝ) S.val) := by
     rw [lowDegreeSubspace_eq_span_graphChar hq D]
     congr 1
     ext f
     simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_range, ι]
     exact ⟨fun ⟨S, hS, hEq⟩ ↦ ⟨⟨S, hS⟩, hEq⟩, fun ⟨⟨S, hS⟩, hEq⟩ ↦ ⟨S, hS, hEq⟩⟩
   have hOrtho : ∀ i j : ι,
-      probInner (binomialRandomMeasure V q) (graphChar (q : ℝ) i.1) (graphChar (q : ℝ) j.1) =
+      probInner (binomialRandomMeasure V q) (graphChar (q : ℝ) i.val) (graphChar (q : ℝ) j.val) =
         if i = j then 1 else 0 := fun i j ↦ by
     rw [probInner_graphChar hq]
     by_cases hEq : i = j
     · subst hEq; simp
-    · have hVal : i.1 ≠ j.1 := fun h ↦ hEq (Subtype.ext h)
+    · have hVal : i.val ≠ j.val := fun h ↦ hEq (Subtype.ext h)
       rw [ite_eq_right (fun h ↦ hEq h), ite_eq_right (fun h ↦ hVal h)]
   rw [lowDegreeLikelihoodRatio_def,
     probNormSq_probProj_eq_sum_orthonormal
       (binomialRandomMeasure_real_singleton_pos hq) hSpan hOrtho]
   have hSum : (∑ i : ι,
       (probInner (binomialRandomMeasure V q)
-        (likelihoodRatio (binomialRandomMeasure V q) ν) (graphChar (q : ℝ) i.1)) ^ 2) =
+        (likelihoodRatio (binomialRandomMeasure V q) ν) (graphChar (q : ℝ) i.val)) ^ 2) =
       ∑ S ∈ Finset.univ.filter (fun S : Finset (NonDiagPair V) ↦ S.card ≤ D),
         (∫ G, graphChar (q : ℝ) S G ∂ν) ^ 2 := by
-    refine Finset.sum_bij (fun i _ ↦ i.1) ?_ ?_ ?_ ?_
-    · intro i _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩
+    refine Finset.sum_bij (fun i _ ↦ i.val) ?_ ?_ ?_ ?_
+    · intro i _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.property⟩
     · intro i₁ _ i₂ _ hEq; exact Subtype.ext hEq
     · intro S hS; exact ⟨⟨S, (Finset.mem_filter.mp hS).2⟩, Finset.mem_univ _, rfl⟩
     · intro i _
@@ -840,7 +848,7 @@ theorem probNorm_lowDegreeLikelihoodRatio_self {V : Type*} [Fintype V] [Decidabl
       (∫ G, graphChar (q : ℝ) S G ∂(binomialRandomMeasure V q)) ^ 2 = 0 := by
     intro S hS
     have hSpos : 1 ≤ S.card := (Finset.mem_filter.mp hS).2.1
-    have hSne : S ≠ ∅ := Finset.nonempty_iff_ne_empty.mp (Finset.card_pos.mp hSpos)
+    have hSne : S ≠ ∅ := Finset.ne_empty_iff_nonempty.mpr (Finset.card_pos.mp hSpos)
     have hMean : ∫ G, graphChar (q : ℝ) S G ∂(binomialRandomMeasure V q) = 0 := by
       have hInt : (∫ G, graphChar (q : ℝ) S G ∂(binomialRandomMeasure V q)) =
           probInner (binomialRandomMeasure V q) (graphChar (q : ℝ) S) (graphChar (q : ℝ) ∅) := by
@@ -866,7 +874,7 @@ theorem exists_one_lt_probNorm_lowDegreeLikelihoodRatio :
   have hTerm :
       (∫ G, graphChar (q : ℝ) {e₀} G ∂(Measure.dirac (⊤ : SimpleGraph (Fin 2)))) ^ 2 = 1 := by
     rw [integral_dirac]
-    have hTop : e₀.1 ∈ (⊤ : SimpleGraph (Fin 2)).edgeSet := by simp [e₀]
+    have hTop : e₀.val ∈ (⊤ : SimpleGraph (Fin 2)).edgeSet := by simp [e₀]
     rw [graphChar_eq_prod, Finset.prod_singleton]
     simp only [hTop, ↓reduceIte]
     have hqVal : (q : ℝ) = 1 / 2 := rfl

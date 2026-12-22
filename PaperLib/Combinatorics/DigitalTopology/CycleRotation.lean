@@ -32,6 +32,11 @@ Reusable digital topology theory for rotations on cycle graphs `SimpleGraph.cycl
 - `SimpleGraph.not_psiAdj_cycleRotate_of_ne`, `SimpleGraph.DigitalMap.eq_cycleRotate_of_psiAdj`,
   `SimpleGraph.eq_of_psiChain_cycleRotate`.
 - `SimpleGraph.not_exists_rotate_of_digitalHomotopic_id_four_witness`.
+
+## References
+
+* Laurence Boxer, *Hyperspaces and Function Graphs in Digital Topology*, arXiv:2108.13310 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -368,6 +373,7 @@ theorem not_exists_rotate_of_digitalHomotopic_id_four_witness :
     rintro ⟨j, hj⟩
     have h0 := DFunLike.congr_fun hj 0
     have h1' := DFunLike.congr_fun hj 1
+    clear hj
     revert j h0 h1'
     decide
   exact ⟨f, rfl, h1, ⟨1, h1⟩, hnot⟩

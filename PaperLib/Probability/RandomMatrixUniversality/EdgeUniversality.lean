@@ -225,7 +225,8 @@ theorem integral_sq_symmParetoMeasure {α : ℝ} (hα : 2 < α) :
       (hn.smul_measure (by simp)), integral_smul_measure, integral_smul_measure,
     integral_map measurable_neg.aemeasurable (by fun_prop)]
   simp only [neg_sq, smul_eq_mul, ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat]
-  rw [integral_sq_paretoMeasure ht hα, symmParetoScale_sq hα]
+  rw [integral_pow_paretoMeasure ht (n := 2) (by norm_cast), Nat.cast_ofNat,
+    symmParetoScale_sq hα]
   field_simp [(show α ≠ 0 by linarith), (show α - 2 ≠ 0 by linarith)]; norm_num
 
 private lemma paretoMeasure_singleton_zero {t α : ℝ} (x : ℝ) : paretoMeasure t α {x} = 0 := by
@@ -446,24 +447,25 @@ private lemma isAsymptoticWignerMatrix_wignerMatrix {Ω : Type*} [MeasurableSpac
     · simp_rw [TauCeti.wignerMatrix_apply_of_gt _ _ _ h]
       exact (continuous_star.measurable.comp (hξ_meas _)).const_mul _
   let e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → TauCeti.StrictUpper ⊕ ℕ := fun p ↦
-    if h : p.1.1.val < p.1.2.val then Sum.inl ⟨(p.1.1.val, p.1.2.val), h⟩ else Sum.inr p.1.1.val
+    if h : p.val.1.val < p.val.2.val then Sum.inl ⟨(p.val.1.val, p.val.2.val), h⟩ else Sum.inr
+        p.val.1.val
   have he : Function.Injective e := fun p q hpq ↦ by
     dsimp only [e] at hpq; split_ifs at hpq with hp hq hq
     · simp only [Sum.inl.injEq, Subtype.mk.injEq, Prod.mk.injEq] at hpq
       exact Subtype.ext (Prod.ext (Fin.ext hpq.1) (Fin.ext hpq.2))
     · simp only [Sum.inr.injEq] at hpq
-      have hp' : p.1.1 = p.1.2 := le_antisymm p.2 (not_lt.mp hp)
-      have hq' : q.1.1 = q.1.2 := le_antisymm q.2 (not_lt.mp hq)
-      have h1 : p.1.1 = q.1.1 := Fin.ext hpq
+      have hp' : p.val.1 = p.val.2 := le_antisymm p.property (not_lt.mp hp)
+      have hq' : q.val.1 = q.val.2 := le_antisymm q.property (not_lt.mp hq)
+      have h1 : p.val.1 = q.val.1 := Fin.ext hpq
       exact Subtype.ext (Prod.ext h1 (hp'.symm.trans (h1.trans hq')))
   have hind : iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-      fun ω ↦ TauCeti.wignerMatrix ξ η N ω p.1.1 p.1.2) P := by
+      fun ω ↦ TauCeti.wignerMatrix ξ η N ω p.val.1 p.val.2) P := by
     refine ((hindep.precomp he).comp (fun _ z ↦ ((Real.sqrt N : ℂ)⁻¹) * z)
       (fun _ ↦ measurable_const_mul _)).congr fun p ↦ .of_forall fun ω ↦ ?_
     dsimp only [Function.comp_apply, e]; split_ifs with h
     · exact (TauCeti.wignerMatrix_apply_of_lt ξ η ω h).symm
-    · have heq : p.1.1 = p.1.2 := le_antisymm p.2 (not_lt.mp h)
-      rw [← heq]; exact (TauCeti.wignerMatrix_apply_self ξ η ω p.1.1).symm
+    · have heq : p.val.1 = p.val.2 := le_antisymm p.property (not_lt.mp h)
+      rw [← heq]; exact (TauCeti.wignerMatrix_apply_self ξ η ω p.val.1).symm
   have hsq (i j : Fin N) :
       ∫ ω, ‖TauCeti.wignerMatrix ξ η N ω i j‖ ^ 2 ∂P = (if i = j then σ2 else 1) / N := by
     have hs : ‖(Real.sqrt N : ℂ)⁻¹‖ ^ 2 = (N : ℝ)⁻¹ := by
@@ -754,13 +756,14 @@ private lemma card_upperOffDiag_real (n : ℕ) :
 
 private lemma iIndepFun_extend_zero_diag {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {N : ℕ} {X : Upper N → Ω → ℂ} (hX : iIndepFun X P)
-    {Y : UpperLe N → Ω → ℂ} (hYlt : ∀ p : UpperLe N, (h : p.1.1 < p.1.2) → Y p = X ⟨p.1, h⟩)
-    (hYeq : ∀ p : UpperLe N, p.1.1 = p.1.2 → Y p = fun _ ↦ 0) : iIndepFun Y P := by
+    {Y : UpperLe N → Ω → ℂ} (hYlt : ∀ p : UpperLe N, (h : p.val.1 < p.val.2) → Y p = X ⟨p.val, h⟩)
+    (hYeq : ∀ p : UpperLe N, p.val.1 = p.val.2 → Y p = fun _ ↦ 0) : iIndepFun Y P := by
   classical
-  let e : Upper N ↪ UpperLe N := ⟨fun q ↦ ⟨q.1, q.2.le⟩, fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by simpa using h⟩
-  have hYe (q : Upper N) : Y (e q) = X q := hYlt (e q) q.2
+  let e : Upper N ↪ UpperLe N :=
+      ⟨fun q ↦ ⟨q.val, q.property.le⟩, fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by simpa using h⟩
+  have hYe (q : Upper N) : Y (e q) = X q := hYlt (e q) q.property
   rw [iIndepFun_iff_measure_inter_preimage_eq_mul]; intro S sets hsets
-  by_cases hzero : ∃ p ∈ S, p.1.1 = p.1.2 ∧ (0 : ℂ) ∉ sets p
+  by_cases hzero : ∃ p ∈ S, p.val.1 = p.val.2 ∧ (0 : ℂ) ∉ sets p
   · rcases hzero with ⟨p0, hp0, heq, hnot0⟩
     have hempty : Y p0 ⁻¹' sets p0 = ∅ := by ext ω; simp [hYeq p0 heq, hnot0]
     have hlhs : (⋂ p ∈ S, Y p ⁻¹' sets p) = ∅ :=
@@ -768,18 +771,18 @@ private lemma iIndepFun_extend_zero_diag {Ω : Type*} [MeasurableSpace Ω] {P : 
     rw [hlhs, measure_empty, Finset.prod_eq_zero hp0 (by rw [hempty, measure_empty])]
   · push Not at hzero; let T := S.preimage e e.injective.injOn
     have hEq_univ (p) (hp : p ∈ S) (hnot : p ∉ T.map e) : Y p ⁻¹' sets p = Set.univ := by
-      have heq : p.1.1 = p.1.2 := le_antisymm p.2 (not_lt.mp fun hlt ↦ hnot <|
-        Finset.mem_map.mpr ⟨⟨p.1, hlt⟩, Finset.mem_preimage.mpr hp, rfl⟩)
+      have heq : p.val.1 = p.val.2 := le_antisymm p.property (not_lt.mp fun hlt ↦ hnot <|
+        Finset.mem_map.mpr ⟨⟨p.val, hlt⟩, Finset.mem_preimage.mpr hp, rfl⟩)
       ext ω; simp [hYeq p heq, hzero p hp heq]
     have h1 : (⋂ p ∈ S, Y p ⁻¹' sets p) = ⋂ q ∈ T, X q ⁻¹' sets (e q) := by
       ext ω; simp only [Set.mem_iInter, Set.mem_preimage]
       refine ⟨fun h q hq ↦ by simpa [hYe q] using h (e q) (Finset.mem_preimage.mp hq),
         fun h p hp ↦ ?_⟩
-      by_cases hlt : p.1.1 < p.1.2
-      · simpa [hYlt p hlt, show e ⟨p.1, hlt⟩ = p from rfl] using
-          h ⟨p.1, hlt⟩ (Finset.mem_preimage.mpr hp)
+      by_cases hlt : p.val.1 < p.val.2
+      · simpa [hYlt p hlt, show e ⟨p.val, hlt⟩ = p from rfl] using
+          h ⟨p.val, hlt⟩ (Finset.mem_preimage.mpr hp)
       · have := hEq_univ p hp fun hm ↦ by
-          rcases Finset.mem_map.mp hm with ⟨q, _, rfl⟩; exact hlt q.2
+          rcases Finset.mem_map.mp hm with ⟨q, _, rfl⟩; exact hlt q.property
         simp [← Set.mem_preimage, this]
     rw [h1, ← Finset.prod_subset (Finset.map_subset_iff_subset_preimage.mpr subset_rfl)
         (fun p hp hnot ↦ by rw [hEq_univ p hp hnot, measure_univ]), Finset.prod_map,
@@ -819,7 +822,7 @@ private lemma isGeneralizedWignerMatrix_of_hollow_pi {E : Type*} [MeasurableSpac
   refine ⟨zero_lt_one, by norm_num, hherm, fun i j ↦ (he i j).1,
     iIndepFun_extend_zero_diag ((iIndepFun_pi (X := fun _ ↦ (id : E → E))
         fun _ ↦ aemeasurable_id).comp (fun _ ↦ f) (fun _ ↦ hf_meas))
-      (fun p hlt ↦ funext fun ω ↦ hH_lt ω p.1.1 p.1.2 hlt)
+      (fun p hlt ↦ funext fun ω ↦ hH_lt ω p.val.1 p.val.2 hlt)
       (fun p heq ↦ funext fun ω ↦ by rw [heq]; exact hH_diag ω _),
     fun i j ↦ (he i j).2.1, fun i j ↦ (he i j).2.2.1, fun i ↦ ?_, fun i j hij ↦ by
       rw [(he i j).2.2.2, ite_eq_right hij, one_div]; exact inv_anti₀ hN1 (by linarith),
@@ -864,7 +867,7 @@ private lemma tendsto_one_sub_pow_exp {m : ℕ → ℕ} {p : ℕ → ℝ} {L : �
           (show Real.log (1 - p n) ≤ -p n by linarith [Real.log_le_sub_one_of_pos h1])
           (Nat.cast_nonneg (m n)))
   exact (Real.continuous_exp.continuousAt.tendsto.comp hlog).congr' (hpos.mono fun n h1 ↦ by
-    simp [Real.exp_nat_mul, Real.exp_log h1])
+    simp [Real.exp_natCast_mul, Real.exp_log h1])
 
 private lemma tendsto_nat_add_two_cast : Tendsto (fun n : ℕ ↦ ((n + 2 : ℕ) : ℝ)) atTop atTop :=
   tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 2)
@@ -876,7 +879,7 @@ private lemma tendsto_hollow_pareto_edge_zero {E : Type*} [MeasurableSpace E]
     {H : ∀ N, (Upper N → E) → Matrix (Fin N) (Fin N) ℂ}
     (hH : ∀ N ω, (H N ω).IsHermitian) (hdiag : ∀ N ω i, H N ω i i = 0)
     (hle : ∀ n ω (p : Upper (n + 2)),
-      |proj (ω p)| / (c₀ * Real.sqrt (((n + 2 : ℕ) : ℝ) - 1)) ≤ ‖H (n + 2) ω p.1.1 p.1.2‖) :
+      |proj (ω p)| / (c₀ * Real.sqrt (((n + 2 : ℕ) : ℝ) - 1)) ≤ ‖H (n + 2) ω p.val.1 p.val.2‖) :
     (∀ M : ℝ, Tendsto (fun n : ℕ ↦ (Measure.pi fun _ : Upper (n + 2) ↦ μ).real
       {ω | (hH (n + 2) ω).eigenvalues₀ ⟨0, by simp⟩ ≤ M}) atTop (nhds 0)) ∧
     (∀ s : ℝ, Tendsto (fun n : ℕ ↦ (Measure.pi fun _ : Upper (n + 2) ↦ μ).real
@@ -903,14 +906,15 @@ private lemma tendsto_hollow_pareto_edge_zero {E : Type*} [MeasurableSpace E]
     have hsub : {ω | (hH (n + 2) ω).eigenvalues₀ ⟨0, by simp⟩ ≤ M} ⊆
         {ω | ∀ p, |proj (ω p)| ≤ u n} := fun ω hω p ↦ by
       have := (div_le_iff₀ (mul_pos hc₀ (Real.sqrt_pos.mpr hN1pos))).mp (((hle n ω p).trans
-        ((hH (n + 2) ω).norm_apply_le_eigenvalues₀_zero_of_diag_zero (hdiag (n + 2) ω) p.1.1 p.1.2)
+        ((hH (n + 2) ω).norm_apply_le_eigenvalues₀_zero_of_diag_zero (hdiag (n +
+            2) ω) p.val.1 p.val.2)
         ).trans hω)
       dsimp only [u, c, N] at *; linarith
     refine (measureReal_mono hsub).trans ((measureReal_pi_ball_pareto hα2 hn hproj n).trans_le ?_)
     set q : ℝ := (symmParetoScale α / u n) ^ α; set m : ℕ := Fintype.card (Upper (n + 2))
     have hq1 : q ≤ 1 := Real.rpow_le_one (by positivity) ((div_le_one (ht.trans_le hn)).mpr hn)
       hα0.le
-    refine (by rw [show -((m : ℝ) * q) = (m : ℝ) * (-q) by ring, Real.exp_nat_mul]
+    refine (by rw [show -((m : ℝ) * q) = (m : ℝ) * (-q) by ring, Real.exp_natCast_mul]
                exact pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-q)]) _ :
         (1 - q) ^ m ≤ Real.exp (-((m : ℝ) * q))).trans (Real.exp_le_exp.mpr (neg_le_neg ?_))
     have hm_ge : N n ^ 2 / 4 ≤ (m : ℝ) := by rw [card_upperOffDiag_real]; dsimp [N]; nlinarith
@@ -1028,14 +1032,14 @@ theorem heavy_tailed_pareto_real_edge_failure {α : ℝ} (hα : α ∈ Set.Ioo (
     (∀ r : ℝ, 0 < r → Filter.Tendsto (fun n : ℕ ↦ (hollowSymmMeasure α (n + 2)).real
       {x | (Finset.univ.sup' ⟨⟨(0, 1), by simp⟩, Finset.mem_univ _⟩
         fun p : {ij : Fin (n + 2) × Fin (n + 2) // ij.1 < ij.2} ↦
-          ‖hollowSymmMatrix (n + 2) x p.1.1 p.1.2‖) / paretoEdgeScale α (n + 2) ≤ r})
+          ‖hollowSymmMatrix (n + 2) x p.val.1 p.val.2‖) / paretoEdgeScale α (n + 2) ≤ r})
       Filter.atTop (nhds (Real.exp (-(r ^ (-α)))))) := by
   have hα2 : 2 < α := hα.1; have hα4 : α < 4 := hα.2; have hα0 : 0 < α := by linarith
   have ht := symmParetoScale_pos hα2; have _ := isProbabilityMeasure_symmParetoMeasure hα2
   let N (n : ℕ) : ℝ := ((n + 2 : ℕ) : ℝ)
   have hnorm (n : ℕ) (x) (p : Upper (n + 2)) :
-      ‖hollowSymmMatrix (n + 2) x p.1.1 p.1.2‖ = |x p| / Real.sqrt (N n - 1) := by
-    simp only [hollowSymmMatrix_def, Matrix.of_apply, dite_eq_left p.2, Complex.norm_real,
+      ‖hollowSymmMatrix (n + 2) x p.val.1 p.val.2‖ = |x p| / Real.sqrt (N n - 1) := by
+    simp only [hollowSymmMatrix_def, Matrix.of_apply, dite_eq_left p.property, Complex.norm_real,
       Real.norm_eq_abs, abs_div, abs_of_nonneg (Real.sqrt_nonneg _), N]
   have hedge := tendsto_hollow_pareto_edge_zero hα zero_lt_one (MeasurePreserving.id _)
     isHermitian_hollowSymmMatrix hollowSymmMatrix_diag
@@ -1098,7 +1102,7 @@ theorem heavy_tailed_pareto_real_edge_failure {α : ℝ} (hα : α ∈ Set.Ioo (
       rw [hnorm n x p, div_le_iff₀ hsq]; have := h p; dsimp only [u] at this; linarith,
     fun h p ↦ by
       have hp := (Finset.le_sup' (f := fun p : Upper (n + 2) ↦
-        ‖hollowSymmMatrix (n + 2) x p.1.1 p.1.2‖) (Finset.mem_univ p)).trans h
+        ‖hollowSymmMatrix (n + 2) x p.val.1 p.val.2‖) (Finset.mem_univ p)).trans h
       rw [hnorm n x p, div_le_iff₀ hsq] at hp; dsimp only [u]; linarith⟩
 
 /-- Hollow complex Hermitian matrix with `0` diagonal and upper-triangular entries
@@ -1316,17 +1320,18 @@ theorem heavy_tailed_pareto_complex_edge_failure {α : ℝ} (hα : α ∈ Set.Io
     (∀ r : ℝ, 0 < r → Filter.Tendsto (fun n : ℕ ↦ (hollowHermMeasure α (n + 2)).real
       {ω | (Finset.univ.sup' ⟨⟨(0, 1), by simp⟩, Finset.mem_univ _⟩
         fun p : {ij : Fin (n + 2) × Fin (n + 2) // ij.1 < ij.2} ↦
-          ‖hollowHermMatrix (n + 2) ω p.1.1 p.1.2‖) / paretoEdgeScaleComplex α (n + 2) ≤ r})
+          ‖hollowHermMatrix (n + 2) ω p.val.1 p.val.2‖) / paretoEdgeScaleComplex α (n + 2) ≤ r})
       Filter.atTop (nhds (Real.exp (-(r ^ (-α)))))) := by
   have hα2 : 2 < α := hα.1; have hα4 : α < 4 := hα.2; have hα0 : 0 < α := by linarith
   have ht := symmParetoScale_pos hα2; have _ := isProbabilityMeasure_symmParetoMeasure hα2
   have hedge := tendsto_hollow_pareto_edge_zero hα (Real.sqrt_pos.mpr zero_lt_two)
     (μ := (symmParetoMeasure α).prod (symmParetoMeasure α)) measurePreserving_fst
     isHermitian_hollowHermMatrix hollowHermMatrix_diag fun n ω p ↦ by
-      have habs := Complex.abs_re_le_norm (hollowHermMatrix (n + 2) ω p.1.1 p.1.2)
-      rwa [show (hollowHermMatrix (n + 2) ω p.1.1 p.1.2).re =
+      have habs := Complex.abs_re_le_norm (hollowHermMatrix (n + 2) ω p.val.1 p.val.2)
+      rwa [show (hollowHermMatrix (n + 2) ω p.val.1 p.val.2).re =
             (ω p).1 / Real.sqrt (2 * (((n + 2 : ℕ) : ℝ) - 1)) by
-            rw [hollowHermMatrix_def, Matrix.of_apply, dite_eq_left p.2, Complex.div_ofReal_re]
+            rw [hollowHermMatrix_def, Matrix.of_apply, dite_eq_left p.property,
+                Complex.div_ofReal_re]
             simp,
         abs_div, abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_mul zero_le_two] at habs
   refine ⟨fun N hN ↦ ⟨isGeneralizedWignerMatrix_hollowHermMatrix hα2 hN,
@@ -1446,16 +1451,17 @@ theorem heavy_tailed_pareto_complex_edge_failure {α : ℝ} (hα : α ∈ Set.Io
   have hsq : 0 < Real.sqrt (2 * (N n - 1)) :=
     Real.sqrt_pos.mpr (by dsimp [N]; push_cast; linarith [Nat.cast_nonneg (α := ℝ) n])
   have hnorm_p (ω) (idx : Upper (n + 2)) :
-      ‖hollowHermMatrix (n + 2) ω idx.1.1 idx.1.2‖ =
+      ‖hollowHermMatrix (n + 2) ω idx.val.1 idx.val.2‖ =
         Real.sqrt ((ω idx).1 ^ 2 + (ω idx).2 ^ 2) / Real.sqrt (2 * (N n - 1)) := by
-    rw [hollowHermMatrix_def, Matrix.of_apply, dite_eq_left idx.2, norm_div, Complex.norm_real,
+    rw [hollowHermMatrix_def, Matrix.of_apply, dite_eq_left idx.property, norm_div,
+        Complex.norm_real,
       Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
     congr 1
     rw [← Real.sqrt_sq (norm_nonneg _), ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
     congr 1; simp [pow_two]
   have hset : {ω : Upper (n + 2) → ℝ × ℝ |
       (Finset.univ.sup' ⟨⟨(0, 1), by simp⟩, Finset.mem_univ _⟩
-        fun idx : Upper (n + 2) ↦ ‖hollowHermMatrix (n + 2) ω idx.1.1 idx.1.2‖) /
+        fun idx : Upper (n + 2) ↦ ‖hollowHermMatrix (n + 2) ω idx.val.1 idx.val.2‖) /
         paretoEdgeScaleComplex α (n + 2) ≤ r} =
       Set.pi Set.univ fun _ : Upper (n + 2) ↦
         {z : ℝ × ℝ | Real.sqrt (z.1 ^ 2 + z.2 ^ 2) ≤ v n} := by
@@ -1463,7 +1469,7 @@ theorem heavy_tailed_pareto_complex_edge_failure {α : ℝ} (hα : α ∈ Set.Io
     rw [div_le_iff₀ (paretoEdgeScaleComplex_pos hα2 (Nat.succ_pos _))]
     refine ⟨fun h idx ↦ ?_, fun h ↦ Finset.sup'_le _ _ fun idx _ ↦ ?_⟩
     · have hp := (Finset.le_sup' (f := fun idx : Upper (n + 2) ↦
-        ‖hollowHermMatrix (n + 2) ω idx.1.1 idx.1.2‖) (Finset.mem_univ idx)).trans h
+        ‖hollowHermMatrix (n + 2) ω idx.val.1 idx.val.2‖) (Finset.mem_univ idx)).trans h
       rw [hnorm_p ω idx, div_le_iff₀ hsq] at hp; dsimp only [v]; linarith
     · rw [hnorm_p ω idx, div_le_iff₀ hsq]; have := h idx; dsimp only [v] at this; linarith
   have hmeas_lt : MeasurableSet {z : ℝ × ℝ | v n < Real.sqrt (z.1 ^ 2 + z.2 ^ 2)} :=

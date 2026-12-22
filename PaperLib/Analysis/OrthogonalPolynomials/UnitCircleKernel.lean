@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.OrthogonalPolynomials.UnitCircle
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.Poisson.Integral
@@ -50,6 +51,11 @@ integral representations live in the companion module
   `MeasureTheory.infinite_support_poissonKernelCircleMeasure`,
   `Polynomial.opucOrthonormalPhi_poissonKernelCircleMeasure`,
   `Polynomial.opucOrthonormalPhiStar_poissonKernelCircleMeasure`.
+
+## References
+
+* Roman Bessonov, *On rate of convergence for universality limits*, arXiv:2306.13722 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

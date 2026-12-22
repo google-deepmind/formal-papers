@@ -61,6 +61,11 @@ non-finitely-presented submonoid of the free monoid on three letters:
   `FreeMonoid.fg_nonFPSubmonoid`, `FreeMonoid.not_isFinitelyPresented_nonFPSubmonoid`,
   `Monoid.isFinitelyPresented_freeMonoid_fin2_witness`,
   `Monoid.not_isFinitelyPresented_nonFPSubmonoid_witness`.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -232,13 +237,13 @@ private lemma group_isFinitelyPresented_of_monoid {G : Type u} [Group G]
 private lemma monoid_isFinitelyPresented_of_group {G : Type u} [Group G]
     [hG : Group.IsFinitelyPresented G] : Monoid.IsFinitelyPresented G := by
   obtain ⟨n, S, hSfin, ⟨φ⟩⟩ := Group.IsFinitelyPresented.exists_mulEquiv_presentedGroup (G := G)
-  choose w hw using fun s : S ↦ PaperLib.FreeMonoid.toFreeGroup_surjective (α := Fin n) s.1
+  choose w hw using fun s : S ↦ PaperLib.FreeMonoid.toFreeGroup_surjective (α := Fin n) s.val
   let W : Set (FreeMonoid (Fin n × Bool)) := Set.range w
   have : Finite S := hSfin.to_subtype
   have hWfin : W.Finite := Set.finite_range w
   have himg : PaperLib.FreeMonoid.toFreeGroup '' W = S := by
     ext g
-    exact ⟨fun ⟨_, ⟨s, rfl⟩, h⟩ ↦ h ▸ (hw s ▸ s.2),
+    exact ⟨fun ⟨_, ⟨s, rfl⟩, h⟩ ↦ h ▸ (hw s ▸ s.property),
       fun hg ↦ ⟨w ⟨g, hg⟩, ⟨⟨g, hg⟩, rfl⟩, hw ⟨g, hg⟩⟩⟩
   have hSW :
       Subgroup.normalClosure (PaperLib.FreeMonoid.toFreeGroup '' W) = Subgroup.normalClosure S :=
@@ -1051,7 +1056,7 @@ theorem not_isFinitelyPresented_nonFPSubmonoid_witness :
   ⟨⟨⟨1, FreeMonoid.nonFPSubmonoid.one_mem⟩,
       ⟨FreeMonoid.of 0, Submonoid.subset_closure (by simp)⟩,
       fun h ↦ by
-        have hlen := congrArg (fun x : FreeMonoid.nonFPSubmonoid ↦ x.1.toList.length) h
+        have hlen := congrArg (fun x : FreeMonoid.nonFPSubmonoid ↦ x.val.toList.length) h
         simp at hlen⟩,
     FreeMonoid.fg_nonFPSubmonoid, FreeMonoid.not_isFinitelyPresented_nonFPSubmonoid⟩
 

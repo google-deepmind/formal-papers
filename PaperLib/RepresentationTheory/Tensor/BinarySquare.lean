@@ -397,7 +397,7 @@ theorem finrank_invariants_swapRepF2_tprod :
     abel
   let equivInv : (swapRepF2.tprod swapRepF2).invariants ≃ₗ[ZMod 2] ZMod 2 × ZMod 2 :=
     LinearEquiv.ofLinearMap
-      { toFun := fun z ↦ (e.symm z.1).1
+      { toFun := fun z ↦ (e.symm z.val).1
         map_add' := fun _ _ ↦ by simp
         map_smul' := fun _ _ ↦ by simp }
       { toFun := fun p ↦ ⟨e (p, (p.2, p.1)),
@@ -535,9 +535,9 @@ private def prodInvariantsLinearEquiv {R G V W : Type*} [CommRing R] [Group G]
     [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
     (ρ : Representation R G V) (σ : Representation R G W) :
     (ρ.prod σ).invariants ≃ₗ[R] ρ.invariants × σ.invariants where
-  toFun z := (⟨z.1.1, fun g ↦ congrArg Prod.fst (z.2 g)⟩,
-    ⟨z.1.2, fun g ↦ congrArg Prod.snd (z.2 g)⟩)
-  invFun p := ⟨(p.1.1, p.2.1), fun g ↦ Prod.ext (p.1.2 g) (p.2.2 g)⟩
+  toFun z := (⟨z.val.1, fun g ↦ congrArg Prod.fst (z.property g)⟩,
+    ⟨z.val.2, fun g ↦ congrArg Prod.snd (z.property g)⟩)
+  invFun p := ⟨(p.1.val, p.2.val), fun g ↦ Prod.ext (p.1.property g) (p.2.property g)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -570,7 +570,7 @@ theorem finrank_invariants_swapRepF2_symmetricExterior :
     abel
   let equivSym : (swapRepF2.symmetricPower 2).invariants ≃ₗ[ZMod 2] ZMod 2 × ZMod 2 :=
     LinearEquiv.ofLinearMap
-      { toFun := fun z ↦ ((eS.symm z.1).1, (eS.symm z.1).2.1)
+      { toFun := fun z ↦ ((eS.symm z.val).1, (eS.symm z.val).2.1)
         map_add' := fun _ _ ↦ by simp
         map_smul' := fun _ _ ↦ by simp }
       { toFun := fun p ↦ ⟨eS (p.1, p.2, p.1),

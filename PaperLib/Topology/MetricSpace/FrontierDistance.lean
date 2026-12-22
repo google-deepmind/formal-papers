@@ -42,6 +42,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   Heldermann Verlag, Berlin, 1989, ISBN 3-88538-006-4.
 * D. Burago, Y. Burago, and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
   Mathematics, vol. 33, American Mathematical Society, 2001, doi:10.1090/gsm/033.
+* Akhilesh Badra, Hemant Kumar Singh, *Center and radius of a subset of metric space*,
+  arXiv:2406.15772 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -175,10 +177,10 @@ theorem frontier_subtype_val_subset (Y A : Set X) :
   · have hmem : (y : X) ∈ Subtype.val '' closure ((Subtype.val : Y → X) ⁻¹' A) :=
       ⟨y, hy_cl, rfl⟩
     have hcl := image_closure_subset_closure_image (f := (Subtype.val : Y → X))
-      continuous_subtype_val hmem
+      continuous_subtypeVal hmem
     exact closure_mono (image_preimage_subset _ _) hcl
   · exact mem_interior.mpr ⟨Subtype.val ⁻¹' interior A, preimage_mono interior_subset,
-      isOpen_interior.preimage continuous_subtype_val, hy_int⟩
+      isOpen_interior.preimage continuous_subtypeVal, hy_int⟩
 
 end TopologicalFrontier
 
@@ -270,10 +272,10 @@ theorem nonempty_frontier_of_isLengthSpace {A : Set X}
     (hne : A.Nonempty) (hproper : A ≠ Set.univ) :
     (frontier A).Nonempty := by
   obtain ⟨a, ha⟩ := hne
-  have hcompl : Aᶜ.Nonempty := Set.nonempty_iff_ne_empty.mpr fun h ↦
+  have hcompl : Aᶜ.Nonempty := Set.ne_empty_iff_nonempty.mp fun h ↦
     hproper (Set.compl_empty_iff.mp h)
   obtain ⟨b, hb⟩ := hcompl
-  obtain ⟨γ⟩ := TauCeti.IsLengthSpace.joined a b
+  obtain ⟨γ⟩ := TauCeti.IsLengthSpace.joined_of_edist_ne_top (edist_ne_top a b)
   have hconn : IsPreconnected (Set.range γ) := by
     simpa using isConnected_univ.isPreconnected.image γ γ.continuous.continuousOn
   have h1 : (Set.range γ ∩ A).Nonempty := ⟨a, ⟨0, γ.source⟩, ha⟩
@@ -335,7 +337,7 @@ theorem infEDist_compl_eq_of_connectedComponentIn (A : Set X) (x : X) :
     change dist x (γ t) < s
     rw [← hγ.source]
     have hed : edist (γ 0) (γ t) < ENNReal.ofReal s :=
-      (eVariationOn.edist_le γ (left_mem_Icc.mpr zero_le_one) t.2).trans_lt hlen
+      (eVariationOn.edist_le γ (left_mem_Icc.mpr zero_le_one) t.property).trans_lt hlen
     rw [edist_dist] at hed
     exact (ENNReal.ofReal_lt_ofReal_iff hs_pos).mp hed
   -- Step 3: `ball x s ⊆ connectedComponentIn A x` forces `ENNReal.ofReal s` below the distance.

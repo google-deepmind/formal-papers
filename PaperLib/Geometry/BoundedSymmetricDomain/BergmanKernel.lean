@@ -4,7 +4,11 @@ public import PaperLib.Analysis.SeveralComplexVariables.Biholomorphism
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Function.L2Space
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 import Mathlib.Analysis.Complex.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
@@ -147,9 +151,9 @@ private lemma measurePreserving_restrict_of_equiv {α β : Type*} [MeasurableSpa
     preimage_inter, hmp.measure_preimage (hu.inter ht).nullMeasurableSet]⟩
 
 private noncomputable def circleRotCLM {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] (θ : ℝ)
-    : E ≃L[ℂ] E := ContinuousLinearEquiv.equivOfInverse
+    : E ≃L[ℂ] E := ContinuousLinearEquiv.ofContinuousLinearMap
   (exp (θ * I) • ContinuousLinearMap.id ℂ E) (exp (-(θ : ℂ) * I) • ContinuousLinearMap.id ℂ E)
-  (fun x ↦ by simp [smul_smul, ← exp_add]) (fun x ↦ by simp [smul_smul, ← exp_add])
+  (by ext x; simp [smul_smul, ← exp_add]) (by ext x; simp [smul_smul, ← exp_add])
 
 private lemma circleRotCLM_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] (θ : ℝ) (x :
     E) : circleRotCLM θ x = exp (θ * I) • x := rfl

@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.ProperRegularSet
-public import PaperLib.Combinatorics.Domination.Efficient
 public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
@@ -41,8 +40,7 @@ This module develops the group-algebra, character-theoretic, and parity theory o
   `SimpleGraph.mulCayley_isRegularOfDegree`,
   `SimpleGraph.mulCayley_isProperRegularSet_iff_monoidAlgebra`,
   `SimpleGraph.mulCayley_isProperRegularSet_iff_monoidAlgebra_left`
-* `SimpleGraph.mulCayleyAddCayleyIso`, `SimpleGraph.addCayley_eq_circulantGraph`,
-  `SimpleGraph.mulCayleyCirculantIso`
+* `SimpleGraph.mulCayleyAddCayleyIso`, `SimpleGraph.mulCayleyCirculantIso`
 * `Finset.eq_of_sum_addChar_eq`, `Finset.eq_of_sum_monoidHom_eq`
 * `SimpleGraph.mulCayley_adjMatrix_mulVec_monoidHom`, `SimpleGraph.mulCayley_charEig_im_eq_zero`,
   `SimpleGraph.IsProperRegularSet.exists_nontrivial_monoidHom_sum_ne_zero`,
@@ -57,6 +55,12 @@ This module develops the group-algebra, character-theoretic, and parity theory o
   `SimpleGraph.indicatorSum_perm_three_swap_mul_add_eq_zero`,
   `SimpleGraph.indicatorSum_perm_three_swap_mul_ne_mul`,
   `SimpleGraph.indicatorSum_perm_three_swap_left_mul_add_ne_zero`
+
+## References
+
+* A. Abdollahi, J. Bagherian, F. Jafari, M. Khatami, Z. Shokoohi, et al., *Existence of regular
+  sets in circulant quartic graphs: a complete characterization*, arXiv:2609.09414 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,12 +96,8 @@ theorem indicatorSum_singleton (g : G) : indicatorSum R ({g} : Finset G) = singl
 theorem coeff_indicatorSum [DecidableEq G] (A : Finset G) (g : G) :
     (indicatorSum R A).coeff g = if g ∈ A then 1 else 0 := by
   rw [indicatorSum_def, coeff_sum]
-  simp_rw [Finset.sum_apply', coeff_single, Finsupp.single_apply]
-  split_ifs with hg
-  · rw [Finset.sum_eq_single g (fun x _ hxg ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hxg)
-      (fun h ↦ (h hg).elim)]
-    simp
-  · exact Finset.sum_eq_zero fun x hx ↦ ite_eq_right_iff.mpr fun hxg ↦ absurd (hxg ▸ hx) hg
+  simp_rw [sum_apply, coeff_single, Finsupp.single_apply]
+  exact Finset.sum_ite_eq A g (fun _ ↦ (1 : R))
 
 /-- Evaluating the `g`-coefficient of `indicatorSum R A` when `g ∈ A`. -/
 theorem coeff_indicatorSum_of_mem {A : Finset G} {g : G} (hg : g ∈ A) :
@@ -270,8 +270,11 @@ def mulCayleyCirculantIso {A : Type*} [AddCommGroup A] (S : Set (Multiplicative 
   toEquiv := Multiplicative.toAdd
   map_rel_iff' := by
     intro u v
-    rw [← addCayley_eq_circulantGraph]
-    exact (mulCayleyAddCayleyIso S).map_rel_iff
+    have h : (addCayley (Multiplicative.toAdd '' S)).Adj u.toAdd v.toAdd ↔
+        (circulantGraph (Multiplicative.toAdd '' S)).Adj u.toAdd v.toAdd := by
+      simp only [addCayley_adj, circulantGraph_adj, neg_add_eq_sub]
+      rw [or_comm]
+    exact h.symm.trans (mulCayleyAddCayleyIso S).map_rel_iff
 
 @[simp]
 theorem mulCayleyCirculantIso_apply {A : Type*} [AddCommGroup A] (S : Set (Multiplicative A))
@@ -290,7 +293,7 @@ private lemma coeff_indicatorSum_mul_indicatorSum {G : Type*} [Group G] [Fintype
     (MonoidAlgebra.indicatorSum ℤ C * MonoidAlgebra.indicatorSum ℤ S).coeff v =
       (#((mulCayley (S : Set G)).neighborFinset v ∩ C) : ℤ) := by
   rw [MonoidAlgebra.indicatorSum_def ℤ S, Finset.mul_sum, MonoidAlgebra.coeff_sum]
-  simp_rw [Finset.sum_apply', MonoidAlgebra.coeff_mul_single_apply,
+  simp_rw [sum_apply, MonoidAlgebra.coeff_mul_single_apply,
     MonoidAlgebra.coeff_indicatorSum, mul_one]
   have hfilter :
       ∑ s ∈ S, (if v * s⁻¹ ∈ C then (1 : ℤ) else 0) =
@@ -329,8 +332,8 @@ theorem mulCayley_isProperRegularSet_iff_monoidAlgebra {G : Type*} [Group G] [Fi
   simp_rw [Finsupp.ext_iff]
   constructor
   · rintro ⟨hmem, hnmem⟩ v
-    simp only [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_smul, Finsupp.add_apply,
-      Finsupp.smul_apply, smul_eq_mul, coeff_indicatorSum_mul_indicatorSum h1 hsymm v,
+    simp only [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_smul, add_apply,
+      smul_apply, smul_eq_mul, coeff_indicatorSum_mul_indicatorSum h1 hsymm v,
       MonoidAlgebra.coeff_indicatorSum, Finset.mem_univ, ↓reduceIte, mul_one]
     by_cases hv : v ∈ C
     · simp only [hv, ↓reduceIte, mul_one]; rw [hmem v hv]; omega
@@ -339,14 +342,14 @@ theorem mulCayley_isProperRegularSet_iff_monoidAlgebra {G : Type*} [Group G] [Fi
     constructor
     · intro v hv
       have hv_eq := hcoeff v
-      simp only [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_smul, Finsupp.add_apply,
-        Finsupp.smul_apply, smul_eq_mul, coeff_indicatorSum_mul_indicatorSum h1 hsymm v,
+      simp only [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_smul, add_apply,
+        smul_apply, smul_eq_mul, coeff_indicatorSum_mul_indicatorSum h1 hsymm v,
         MonoidAlgebra.coeff_indicatorSum, hv, Finset.mem_univ, ↓reduceIte, mul_one] at hv_eq
       omega
     · intro v hv
       have hv_eq := hcoeff v
-      simp only [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_smul, Finsupp.add_apply,
-        Finsupp.smul_apply, smul_eq_mul, coeff_indicatorSum_mul_indicatorSum h1 hsymm v,
+      simp only [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_smul, add_apply,
+        smul_apply, smul_eq_mul, coeff_indicatorSum_mul_indicatorSum h1 hsymm v,
         MonoidAlgebra.coeff_indicatorSum, hv, Finset.mem_univ, ↓reduceIte, mul_zero,
         add_zero, mul_one] at hv_eq
       omega
@@ -426,7 +429,7 @@ theorem IsProperRegularSet.exists_nontrivial_monoidHom_sum_ne_zero {G : Type*} [
   cases nonempty_fintype G
   have hC_fin := isProperRegularSet_iff_finset.mp hC
   obtain ⟨u, hu⟩ := hC_fin.1
-  obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr (by simpa using hC_fin.2.1 : Cᶜ ≠ ∅)
+  obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp (by simpa using hC_fin.2.1 : Cᶜ ≠ ∅)
   rw [Finset.mem_compl] at hv
   by_contra hnone
   push Not at hnone
@@ -920,12 +923,10 @@ theorem indicatorSum_perm_three_swap_mul_ne_mul :
   have hlhs : (MonoidAlgebra.indicatorSum ℤ permThreeS *
       MonoidAlgebra.indicatorSum ℤ permThreeC).coeff w = 1 := by
     rw [permThree_indicator_S, permThree_indicator_C, mul_add, MonoidAlgebra.single_mul_single,
-      MonoidAlgebra.single_mul_single, MonoidAlgebra.coeff_add, Finsupp.add_apply,
+      MonoidAlgebra.single_mul_single, MonoidAlgebra.coeff_add, add_apply,
       MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single, Finsupp.single_apply,
       Finsupp.single_apply]
-    have hne : Equiv.swap (0 : Fin 3) 1 * (Equiv.swap 0 2 * Equiv.swap 0 1) ≠ w :=
-      fun h ↦ permThree_c1_ne_c2 (mul_left_cancel h).symm
-    simp [w, hne]
+    simp [w]
   rw [hlhs, hrhs] at hcoeff; exact one_ne_zero hcoeff
 
 /-- In `MonoidAlgebra ℤ (Equiv.Perm (Fin 3))`, the left-multiplication counterpart

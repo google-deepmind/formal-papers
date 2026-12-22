@@ -51,6 +51,11 @@ Sylvester–Lagrange interpolation formula for polynomials, matrix powers, and m
 - `Matrix.sylvesterWitnessFin2`, `Matrix.jordanNilpotentFin2`: non-normal `Fin 2` positive witness
   (both operator and closed-form entrywise verification) and Jordan-block repeated-eigenvalue
   sharpness counterexample.
+
+## References
+
+* Michał Jakubowski, Piotr Więcek, *Balancing cost and demand in a smart grid - a mean-field
+  game analysis*, arXiv:2610.17477 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

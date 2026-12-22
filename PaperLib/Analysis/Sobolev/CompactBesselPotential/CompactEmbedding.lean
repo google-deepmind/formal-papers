@@ -69,6 +69,8 @@ fractional-integral smoothing):
   doi:10.1007/978-3-642-15564-2.
 * G. Leoni, *A First Course in Sobolev Spaces*, American Mathematical Society, 2017,
   doi:10.1090/gsm/181.
+* Yannis Galanos, *Euler--Lagrange Flow Monotonicity for the Radon Transform*, arXiv:2610.39818
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -460,7 +462,8 @@ kernel `besselKernel s` belongs to `L^σ(E)`. -/
 theorem memLp_besselKernel {s : ℝ} (hs : 0 < s) {σ : ℝ≥0∞} (hσ : 1 ≤ σ) (hσ_top : σ ≠ ⊤)
     (hdim : (Module.finrank ℝ E : ℝ) * (1 - 1 / σ.toReal) < s) :
     MemLp (besselKernel s : E → ℝ) σ volume :=
-  memLp_iff.mpr ((eLpNorm_besselKernel_le hs hσ hσ_top hdim).trans_lt ENNReal.ofReal_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hσ)).mpr
+    ((eLpNorm_besselKernel_le hs hσ hσ_top hdim).trans_lt ENNReal.ofReal_lt_top)
 
 private lemma ofRealCLM_compLp_convolutionLp {s : ℝ} (hs : 0 < s) {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q ≠ ⊤) (g : Lp ℝ q (volume : Measure E)) :
@@ -758,11 +761,6 @@ private lemma isCompact_closure_lp_of_besselPotentialDomainNorm_le_of_le
   -- Hölder conjugate `ρ` with `1 / ρ + 1 / r' = 1 / r`, i.e. `1 / ρ = εr`.
   set ρ : ℝ≥0∞ := ENNReal.ofReal εr⁻¹
   have hρ_top : ρ ≠ ⊤ := ENNReal.ofReal_ne_top
-  have hρ_ge_one : 1 ≤ ρ := by
-    rw [← ENNReal.ofReal_one]
-    refine ENNReal.ofReal_le_ofReal ((one_le_inv₀ hεr_pos).mpr ?_)
-    have hr1 : 1 ≤ r.toReal := by exact_mod_cast ENNReal.toReal_mono hr_top hr
-    exact hεr_lt.le.trans (by rw [one_div]; exact inv_le_one_of_one_le₀ hr1)
   have hρ_holder : ENNReal.HolderTriple ρ r' r := by
     refine ⟨?_⟩
     have hρ_inv : ρ⁻¹ = ENNReal.ofReal εr := by
@@ -847,7 +845,7 @@ private lemma isCompact_closure_lp_of_besselPotentialDomainNorm_le_of_le
     have hK_tend : Tendsto (fun h : E ↦
         eLpNorm (fun t : E ↦ TauCeti.besselKernel s (t + h) - TauCeti.besselKernel s t) σ volume)
         (𝓝 0) (𝓝 0) :=
-      hKσ.tendsto_eLpNorm_comp_add_sub hσ1 hσ_top
+      hKσ.tendsto_eLpNorm_comp_add_sub hσ_top
     obtain ⟨η₁, hη₁_pos, hη₁_le⟩ : ∃ η₁ : ℝ≥0∞, 0 < η₁ ∧ η₁ * M₁ ≤ ε₂ := by
       obtain ⟨c, hc, hlt⟩ := ENNReal.exists_nnreal_pos_mul_lt hM₁ hε₂_pos.ne'
       exact ⟨c, ENNReal.coe_pos.mpr hc, hlt.le⟩
@@ -861,7 +859,7 @@ private lemma isCompact_closure_lp_of_besselPotentialDomainNorm_le_of_le
     have hind_tend : Tendsto (fun h : E ↦
         eLpNorm (fun x : E ↦ Ω.indicator (fun _ : E ↦ (1 : ℝ)) (x + h) -
           Ω.indicator (fun _ : E ↦ (1 : ℝ)) x) ρ volume) (𝓝 0) (𝓝 0) :=
-      hind_mem.tendsto_eLpNorm_comp_add_sub hρ_ge_one hρ_top
+      hind_mem.tendsto_eLpNorm_comp_add_sub hρ_top
     set B' : ℝ≥0∞ := eLpNorm (TauCeti.besselKernel s : E → ℝ) σ' volume * M₁
     have hB'_fin : B' ≠ ⊤ := ENNReal.mul_ne_top hKσ'.eLpNorm_ne_top hM₁
     obtain ⟨η₂, hη₂_pos, hη₂_le⟩ : ∃ η₂ : ℝ≥0∞, 0 < η₂ ∧ η₂ * B' ≤ ε₂ := by
@@ -990,7 +988,7 @@ theorem isCompact_closure_lp_of_besselPotentialDomainNorm_le
         exists_lp_ae_eq_convolution_besselKernel_of_besselPotentialNorm_lt_top hp_top hs hU_lt
       have hconv_mem : MemLp
           (TauCeti.besselKernel s ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] (g : E → ℂ)) p volume :=
-        memLp_iff.mpr <| calc
+        (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).mpr <| calc
           eLpNorm (TauCeti.besselKernel s ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
               (g : E → ℂ)) p volume
             ≤ ‖ContinuousLinearMap.lsmul ℝ ℝ (E := ℂ)‖ₑ *

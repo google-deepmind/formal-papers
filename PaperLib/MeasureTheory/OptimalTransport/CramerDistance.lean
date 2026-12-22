@@ -37,6 +37,12 @@ $\Pi_{\mathcal{C}}$:
    `gridProjMeasure_idem`).
 3. **Non-vacuity and sharpness witnesses on `ℝ`**: `cramerDist_dirac_zero_one`,
    `cramerDistSq_dirac_half_gridProjMeasure`, and `cramerDistSq_dirac_two_gridProjMeasure`.
+
+## References
+
+* Xian Yu, Minheng Xiao, Lei Ying, *On the Approximation and Convergence of Distributional
+  Policy Gradient Algorithms for Risk-Sensitive Reinforcement Learning*, arXiv:2405.14749 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 namespace MeasureTheory
@@ -125,7 +131,8 @@ theorem cramerEDist_ne_top_iff_integrable (μ ν : Measure ℝ) :
     cramerEDist μ ν ≠ ⊤ ↔ Integrable (fun x : ℝ ↦ (cdf μ x - cdf ν x) ^ 2) := by
   have hm : AEStronglyMeasurable (fun x : ℝ ↦ cdf μ x - cdf ν x) volume :=
     (measurable_cdf_sub μ ν).aestronglyMeasurable
-  rw [cramerEDist_eq_eLpNorm, ← memLp_two_iff_integrable_sq hm, memLp_iff, lt_top_iff_ne_top]
+  rw [cramerEDist_eq_eLpNorm, ← memLp_two_iff_integrable_sq hm, memLp_iff,
+    inhmgELpNorm_eq_eLpNorm (by norm_num), lt_top_iff_ne_top]
 
 /-- Bridge from `MeasureTheory.cramerDist` to `MeasureTheory.cramerEDist` under integrability. -/
 theorem cramerEDist_eq_ofReal_cramerDist {μ ν : Measure ℝ}
@@ -514,7 +521,7 @@ theorem gridNode_succ (zMin zMax : ℝ) {N k : ℕ} (hk : k + 1 < N) :
 theorem strictMono_gridNode {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N) (hz : zMin < zMax) :
     StrictMono (gridNode zMin zMax N) := fun i j hij ↦ by
   simpa [gridNode_apply] using
-    mul_lt_mul_of_pos_right (Nat.cast_lt.2 hij : (i.1 : ℝ) < (j.1 : ℝ)) (gridSpacing_pos hN hz)
+    mul_lt_mul_of_pos_right (Nat.cast_lt.2 hij : (i.val : ℝ) < (j.val : ℝ)) (gridSpacing_pos hN hz)
 
 /-- Every node of a uniform grid with `2 ≤ N` and `zMin ≤ zMax` lies in `Icc zMin zMax`. -/
 theorem gridNode_mem_Icc {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N) (hz : zMin ≤ zMax) (i : Fin N) :
@@ -523,9 +530,9 @@ theorem gridNode_mem_Icc {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N) (hz : zMin �
   have hsp : 0 ≤ gridSpacing zMin zMax N := div_nonneg (sub_nonneg.2 hz) (by linarith)
   refine ⟨le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) hsp), ?_⟩
   calc
-    gridNode zMin zMax N i = zMin + (i.1 : ℝ) * gridSpacing zMin zMax N := gridNode_apply ..
+    gridNode zMin zMax N i = zMin + (i.val : ℝ) * gridSpacing zMin zMax N := gridNode_apply ..
     _ ≤ zMin + ((N - 1 : ℕ) : ℝ) * gridSpacing zMin zMax N := by
-          gcongr; exact Nat.le_sub_one_of_lt i.2
+          gcongr; exact Nat.le_sub_one_of_lt i.isLt
     _ = zMax := gridNode_last zMin zMax hN
 
 /-- Piecewise-linear hat weight assigning to a sample `y : ℝ` its barycentric weight at grid
@@ -534,8 +541,8 @@ def gridProjPointWeight (zMin zMax : ℝ) (N : ℕ) (y : ℝ) (i : Fin N) : ℝ 
   if N ≤ 1 then 1
   else
     let h := gridSpacing zMin zMax N; let z := gridNode zMin zMax N i
-    if i.1 = 0 then min 1 (max (1 - (y - z) / h) 0)
-    else if i.1 + 1 = N then min 1 (max (1 - (z - y) / h) 0)
+    if i.val = 0 then min 1 (max (1 - (y - z) / h) 0)
+    else if i.val + 1 = N then min 1 (max (1 - (z - y) / h) 0)
     else max (1 - |y - z| / h) 0
 
 /-- Definitional equation for `MeasureTheory.gridProjPointWeight`. -/
@@ -544,8 +551,8 @@ theorem gridProjPointWeight_def (zMin zMax : ℝ) (N : ℕ) (y : ℝ) :
       if N ≤ 1 then 1
       else
         let h := gridSpacing zMin zMax N; let z := gridNode zMin zMax N i
-        if i.1 = 0 then min 1 (max (1 - (y - z) / h) 0)
-        else if i.1 + 1 = N then min 1 (max (1 - (z - y) / h) 0)
+        if i.val = 0 then min 1 (max (1 - (y - z) / h) 0)
+        else if i.val + 1 = N then min 1 (max (1 - (z - y) / h) 0)
         else max (1 - |y - z| / h) 0 := by rfl
 
 /-- Pointwise evaluation of `MeasureTheory.gridProjPointWeight`. -/
@@ -554,8 +561,8 @@ theorem gridProjPointWeight_def (zMin zMax : ℝ) (N : ℕ) (y : ℝ) :
       if N ≤ 1 then 1
       else
         let h := gridSpacing zMin zMax N; let z := gridNode zMin zMax N i
-        if i.1 = 0 then min 1 (max (1 - (y - z) / h) 0)
-        else if i.1 + 1 = N then min 1 (max (1 - (z - y) / h) 0)
+        if i.val = 0 then min 1 (max (1 - (y - z) / h) 0)
+        else if i.val + 1 = N then min 1 (max (1 - (z - y) / h) 0)
         else max (1 - |y - z| / h) 0 := by rfl
 
 end GridDefinitions
@@ -564,7 +571,7 @@ section GridPointWeights
 
 private lemma gridNode_sub_gridNode (zMin zMax : ℝ) (N : ℕ) (i j : Fin N) :
     gridNode zMin zMax N j - gridNode zMin zMax N i =
-      ((j.1 : ℝ) - (i.1 : ℝ)) * gridSpacing zMin zMax N := by
+      ((j.val : ℝ) - (i.val : ℝ)) * gridSpacing zMin zMax N := by
   simp only [gridNode_apply]; ring
 
 /-- Continuity of `y ↦ gridProjPointWeight zMin zMax N y i` for all parameters. -/
@@ -598,27 +605,27 @@ theorem gridProjPointWeight_le_one {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N) (h
       zero_le_one
 
 private lemma gridProjPointWeight_eq_zero_of_add_le {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N)
-    (hz : zMin < zMax) {y : ℝ} {i : Fin N} (hi1 : i.1 + 1 ≠ N)
+    (hz : zMin < zMax) {y : ℝ} {i : Fin N} (hi1 : i.val + 1 ≠ N)
     (hy : gridNode zMin zMax N i + gridSpacing zMin zMax N ≤ y) :
     gridProjPointWeight zMin zMax N y i = 0 := by
   have hsp := gridSpacing_pos hN hz
   have hdiv : 1 ≤ (y - gridNode zMin zMax N i) / gridSpacing zMin zMax N :=
     (one_le_div hsp).2 (by linarith)
   rw [gridProjPointWeight_apply, ite_eq_right (by omega : ¬ N ≤ 1)]
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · rw [ite_eq_left hi0, max_eq_right (by linarith), min_eq_right zero_le_one]
   · rw [ite_eq_right hi0, ite_eq_right hi1, abs_of_nonneg (by linarith),
       max_eq_right (by linarith)]
 
 private lemma gridProjPointWeight_eq_zero_of_le_sub {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N)
-    (hz : zMin < zMax) {y : ℝ} {i : Fin N} (hi0 : i.1 ≠ 0)
+    (hz : zMin < zMax) {y : ℝ} {i : Fin N} (hi0 : i.val ≠ 0)
     (hy : y ≤ gridNode zMin zMax N i - gridSpacing zMin zMax N) :
     gridProjPointWeight zMin zMax N y i = 0 := by
   have hsp := gridSpacing_pos hN hz
   have hdiv : 1 ≤ (gridNode zMin zMax N i - y) / gridSpacing zMin zMax N :=
     (one_le_div hsp).2 (by linarith)
   rw [gridProjPointWeight_apply, ite_eq_right (by omega : ¬ N ≤ 1), ite_eq_right hi0]
-  by_cases hi1 : i.1 + 1 = N
+  by_cases hi1 : i.val + 1 = N
   · rw [ite_eq_left hi1, max_eq_right (by linarith), min_eq_right zero_le_one]
   · rw [ite_eq_right hi1, abs_sub_comm, abs_of_nonneg (by linarith), max_eq_right (by linarith)]
 
@@ -626,7 +633,7 @@ private lemma gridProjPointWeight_of_le_zero {zMin zMax : ℝ} {N : ℕ} (hN : 2
     (hz : zMin < zMax) {y : ℝ} (hy : y ≤ zMin) (i : Fin N) :
     gridProjPointWeight zMin zMax N y i = if i = ⟨0, by omega⟩ then 1 else 0 := by
   have hsp := gridSpacing_pos hN hz
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · have hi_eq : i = ⟨0, by omega⟩ := Fin.ext hi0
     rw [ite_eq_left hi_eq, gridProjPointWeight_apply, ite_eq_right (by omega : ¬ N ≤ 1),
       ite_eq_left hi0, hi_eq, gridNode_zero zMin zMax (by omega)]
@@ -634,7 +641,7 @@ private lemma gridProjPointWeight_of_le_zero {zMin zMax : ℝ} {N : ℕ} (hN : 2
       (by linarith [div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hy) hsp.le]))
   · rw [ite_eq_right (fun h ↦ hi0 (congrArg Fin.val h))]
     refine gridProjPointWeight_eq_zero_of_le_sub hN hz hi0 ?_
-    have hge1 : (1 : ℝ) ≤ (i.1 : ℝ) := Nat.one_le_cast.2 (by omega)
+    have hge1 : (1 : ℝ) ≤ (i.val : ℝ) := Nat.one_le_cast.2 (by omega)
     have hsub := gridNode_sub_gridNode zMin zMax N ⟨0, by omega⟩ i
     rw [gridNode_zero zMin zMax (by omega), Fin.val_mk, Nat.cast_zero, sub_zero] at hsub
     nlinarith
@@ -643,76 +650,77 @@ private lemma gridProjPointWeight_of_last_le {zMin zMax : ℝ} {N : ℕ} (hN : 2
     (hz : zMin < zMax) {y : ℝ} (hy : zMax ≤ y) (i : Fin N) :
     gridProjPointWeight zMin zMax N y i = if i = ⟨N - 1, by omega⟩ then 1 else 0 := by
   have hsp := gridSpacing_pos hN hz
-  by_cases hi1 : i.1 + 1 = N
+  by_cases hi1 : i.val + 1 = N
   · have hi_eq : i = ⟨N - 1, by omega⟩ := Fin.ext (by simp; omega)
     rw [ite_eq_left hi_eq, gridProjPointWeight_apply, ite_eq_right (by omega : ¬ N ≤ 1),
-      ite_eq_right (by omega : i.1 ≠ 0), ite_eq_left hi1, hi_eq, gridNode_last zMin zMax hN]
+      ite_eq_right (by omega : i.val ≠ 0), ite_eq_left hi1, hi_eq, gridNode_last zMin zMax hN]
     exact min_eq_left (le_max_of_le_left
       (by linarith [div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hy) hsp.le]))
   · rw [ite_eq_right (fun h ↦ hi1 (by rw [h]; simp; omega))]
     refine gridProjPointWeight_eq_zero_of_add_le hN hz hi1 ?_
-    have hle : (i.1 : ℝ) + 1 ≤ ((N - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : i.1 + 1 ≤ N - 1)
+    have hle : (i.val : ℝ) + 1 ≤ ((N - 1 : ℕ) : ℝ) := by
+        exact_mod_cast (by omega : i.val + 1 ≤ N - 1)
     have hsub := gridNode_sub_gridNode zMin zMax N i ⟨N - 1, by omega⟩
     rw [gridNode_last zMin zMax hN, Fin.val_mk] at hsub
     nlinarith
 
 private lemma gridProjPointWeight_of_mem_Icc {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N)
-    (hz : zMin < zMax) {k : Fin N} (hk : k.1 + 1 < N) {y : ℝ}
-    (hlo : gridNode zMin zMax N k ≤ y) (hhi : y ≤ gridNode zMin zMax N ⟨k.1 + 1, hk⟩)
+    (hz : zMin < zMax) {k : Fin N} (hk : k.val + 1 < N) {y : ℝ}
+    (hlo : gridNode zMin zMax N k ≤ y) (hhi : y ≤ gridNode zMin zMax N ⟨k.val + 1, hk⟩)
     (i : Fin N) :
     gridProjPointWeight zMin zMax N y i =
-      if i = k then (gridNode zMin zMax N ⟨k.1 + 1, hk⟩ - y) / gridSpacing zMin zMax N
-      else if i = ⟨k.1 + 1, hk⟩ then (y - gridNode zMin zMax N k) / gridSpacing zMin zMax N
+      if i = k then (gridNode zMin zMax N ⟨k.val + 1, hk⟩ - y) / gridSpacing zMin zMax N
+      else if i = ⟨k.val + 1, hk⟩ then (y - gridNode zMin zMax N k) / gridSpacing zMin zMax N
       else 0 := by
   have hsp := gridSpacing_pos hN hz
-  have hstep : gridNode zMin zMax N ⟨k.1 + 1, hk⟩ - gridNode zMin zMax N k =
+  have hstep : gridNode zMin zMax N ⟨k.val + 1, hk⟩ - gridNode zMin zMax N k =
       gridSpacing zMin zMax N := by
-    have : gridNode zMin zMax N ⟨k.1 + 1, hk⟩ =
+    have : gridNode zMin zMax N ⟨k.val + 1, hk⟩ =
         gridNode zMin zMax N k + gridSpacing zMin zMax N := gridNode_succ zMin zMax hk
     linarith
   by_cases hik : i = k
   · subst hik
     have heq : 1 - (y - gridNode zMin zMax N i) / gridSpacing zMin zMax N =
-        (gridNode zMin zMax N ⟨i.1 + 1, hk⟩ - y) / gridSpacing zMin zMax N := by
+        (gridNode zMin zMax N ⟨i.val + 1, hk⟩ - y) / gridSpacing zMin zMax N := by
       field_simp [hsp.ne']; linarith
     have hnn := div_nonneg (sub_nonneg.2 hhi) hsp.le
     rw [ite_eq_left rfl, gridProjPointWeight_apply, ite_eq_right (by omega : ¬ N ≤ 1)]
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · rw [ite_eq_left hi0, heq, max_eq_left hnn, min_eq_right ((div_le_one hsp).2 (by linarith))]
     · rw [ite_eq_right hi0, ite_eq_right (by omega), abs_of_nonneg (sub_nonneg.2 hlo), heq,
         max_eq_left hnn]
   · rw [ite_eq_right hik]
-    by_cases hik1 : i = ⟨k.1 + 1, hk⟩
+    by_cases hik1 : i = ⟨k.val + 1, hk⟩
     · subst hik1
-      have heq : 1 - (gridNode zMin zMax N ⟨k.1 + 1, hk⟩ - y) / gridSpacing zMin zMax N =
+      have heq : 1 - (gridNode zMin zMax N ⟨k.val + 1, hk⟩ - y) / gridSpacing zMin zMax N =
           (y - gridNode zMin zMax N k) / gridSpacing zMin zMax N := by
         field_simp [hsp.ne']; linarith
       have hnn := div_nonneg (sub_nonneg.2 hlo) hsp.le
       rw [ite_eq_left rfl, gridProjPointWeight_apply, ite_eq_right (by omega : ¬ N ≤ 1),
-        ite_eq_right (by simp : (⟨k.1 + 1, hk⟩ : Fin N).1 ≠ 0)]
-      by_cases hiN : k.1 + 1 + 1 = N
+        ite_eq_right (by simp : (⟨k.val + 1, hk⟩ : Fin N).val ≠ 0)]
+      by_cases hiN : k.val + 1 + 1 = N
       · rw [ite_eq_left (by simp [hiN]), heq, max_eq_left hnn,
           min_eq_right ((div_le_one hsp).2 (by linarith))]
       · rw [ite_eq_right (by simp [hiN]), abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hhi), heq,
           max_eq_left hnn]
     · rw [ite_eq_right hik1]
-      rcases lt_or_gt_of_ne (fun h : i.1 = k.1 ↦ hik (Fin.ext h)) with hlt | hgt
+      rcases lt_or_gt_of_ne (fun h : i.val = k.val ↦ hik (Fin.ext h)) with hlt | hgt
       · refine gridProjPointWeight_eq_zero_of_add_le hN hz (by omega) ?_
-        have hle : (i.1 : ℝ) + 1 ≤ (k.1 : ℝ) := by exact_mod_cast (by omega : i.1 + 1 ≤ k.1)
+        have hle : (i.val : ℝ) + 1 ≤ (k.val : ℝ) := by exact_mod_cast (by omega : i.val + 1 ≤ k.val)
         have := gridNode_sub_gridNode zMin zMax N i k; nlinarith
       · refine gridProjPointWeight_eq_zero_of_le_sub hN hz (by omega) ?_
-        have hne2 : i.1 ≠ k.1 + 1 := fun h ↦ hik1 (Fin.ext h)
-        have hle : ((k.1 + 1 : ℕ) : ℝ) + 1 ≤ (i.1 : ℝ) := by
-          exact_mod_cast (by omega : k.1 + 1 + 1 ≤ i.1)
-        have := gridNode_sub_gridNode zMin zMax N ⟨k.1 + 1, hk⟩ i; nlinarith
+        have hne2 : i.val ≠ k.val + 1 := fun h ↦ hik1 (Fin.ext h)
+        have hle : ((k.val + 1 : ℕ) : ℝ) + 1 ≤ (i.val : ℝ) := by
+          exact_mod_cast (by omega : k.val + 1 + 1 ≤ i.val)
+        have := gridNode_sub_gridNode zMin zMax N ⟨k.val + 1, hk⟩ i; nlinarith
 
 private lemma exists_gridNode_interval {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N)
     {y : ℝ} (hlo : zMin ≤ y) (hhi : y ≤ zMax) :
-    ∃ (k : Fin N) (hk : k.1 + 1 < N),
-      gridNode zMin zMax N k ≤ y ∧ y ≤ gridNode zMin zMax N ⟨k.1 + 1, hk⟩ := by
+    ∃ (k : Fin N) (hk : k.val + 1 < N),
+      gridNode zMin zMax N k ≤ y ∧ y ≤ gridNode zMin zMax N ⟨k.val + 1, hk⟩ := by
   suffices h : ∀ m : ℕ, 1 ≤ m → (hmN : m < N) → y ≤ gridNode zMin zMax N ⟨m, hmN⟩ →
-      ∃ (k : Fin N) (hk : k.1 + 1 < N),
-        gridNode zMin zMax N k ≤ y ∧ y ≤ gridNode zMin zMax N ⟨k.1 + 1, hk⟩ from
+      ∃ (k : Fin N) (hk : k.val + 1 < N),
+        gridNode zMin zMax N k ≤ y ∧ y ≤ gridNode zMin zMax N ⟨k.val + 1, hk⟩ from
     h (N - 1) (by omega) (by omega) (by rwa [gridNode_last zMin zMax hN])
   intro m hm1 hmN hym
   induction m with
@@ -735,25 +743,25 @@ theorem sum_gridProjPointWeight_eq_one {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N
     · simp_rw [gridProjPointWeight_of_last_le hN hz hy1]; simp
     · obtain ⟨k, hk, hlo, hhi⟩ :=
         exists_gridNode_interval hN (not_le.1 hy0).le (not_le.1 hy1).le
-      have hne : k ≠ (⟨k.1 + 1, hk⟩ : Fin N) := fun h ↦ by
+      have hne : k ≠ (⟨k.val + 1, hk⟩ : Fin N) := fun h ↦ by
         have := congrArg Fin.val h; dsimp at this; omega
       have hsum : ∑ i : Fin N, gridProjPointWeight zMin zMax N y i =
           (∑ i : Fin N, if i = k then
-            (gridNode zMin zMax N ⟨k.1 + 1, hk⟩ - y) / gridSpacing zMin zMax N else 0) +
-          ∑ i : Fin N, if i = ⟨k.1 + 1, hk⟩ then
+            (gridNode zMin zMax N ⟨k.val + 1, hk⟩ - y) / gridSpacing zMin zMax N else 0) +
+          ∑ i : Fin N, if i = ⟨k.val + 1, hk⟩ then
             (y - gridNode zMin zMax N k) / gridSpacing zMin zMax N else 0 := by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [gridProjPointWeight_of_mem_Icc hN hz hk hlo hhi]
         by_cases h1 : i = k
         · subst h1; rw [ite_eq_left rfl, ite_eq_left rfl, ite_eq_right hne, add_zero]
-        · by_cases h2 : i = ⟨k.1 + 1, hk⟩
+        · by_cases h2 : i = ⟨k.val + 1, hk⟩
           · rw [ite_eq_right h1, ite_eq_left h2, ite_eq_right h1, zero_add]
           · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h1, add_zero]
       rw [hsum, Finset.sum_ite_eq', Finset.sum_ite_eq',
-        ite_eq_left (Finset.mem_univ k), ite_eq_left (Finset.mem_univ (⟨k.1 + 1, hk⟩ : Fin N))]
+        ite_eq_left (Finset.mem_univ k), ite_eq_left (Finset.mem_univ (⟨k.val + 1, hk⟩ : Fin N))]
       have hsp := (gridSpacing_pos hN hz).ne'
-      have hs : gridNode zMin zMax N ⟨k.1 + 1, hk⟩ =
+      have hs : gridNode zMin zMax N ⟨k.val + 1, hk⟩ =
           gridNode zMin zMax N k + gridSpacing zMin zMax N := gridNode_succ zMin zMax hk
       field_simp [hsp]; linarith
 
@@ -767,8 +775,8 @@ theorem isWeightVec_gridProjPointWeight {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ 
 theorem gridProjPointWeight_gridNode {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N)
     (hz : zMin < zMax) (j i : Fin N) :
     gridProjPointWeight zMin zMax N (gridNode zMin zMax N j) i = if i = j then 1 else 0 := by
-  by_cases hj : j.1 + 1 < N
-  · have hs : gridNode zMin zMax N ⟨j.1 + 1, hj⟩ =
+  by_cases hj : j.val + 1 < N
+  · have hs : gridNode zMin zMax N ⟨j.val + 1, hj⟩ =
         gridNode zMin zMax N j + gridSpacing zMin zMax N := gridNode_succ zMin zMax hj
     have hsp := gridSpacing_pos hN hz
     rw [gridProjPointWeight_of_mem_Icc hN hz hj le_rfl (by linarith)]
@@ -814,13 +822,13 @@ private lemma intervalIntegral_ite_le (a b y : ℝ) (hab : a ≤ b) :
 /-- Cumulative-weight identity expressing `∑ i ≤ k, gridProjPointWeight zMin zMax N y i` as the
 interval average of `t ↦ 1_{y ≤ t}` on `[z_k, z_{k+1}]`. -/
 theorem sum_le_gridProjPointWeight_eq {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N) (hz : zMin < zMax)
-    {k : Fin N} (hk : k.1 + 1 < N) (y : ℝ) :
+    {k : Fin N} (hk : k.val + 1 < N) (y : ℝ) :
     (∑ i : Fin N, if i ≤ k then gridProjPointWeight zMin zMax N y i else 0) =
       (gridSpacing zMin zMax N)⁻¹ *
-        ∫ t in gridNode zMin zMax N k..gridNode zMin zMax N ⟨k.1 + 1, hk⟩,
+        ∫ t in gridNode zMin zMax N k..gridNode zMin zMax N ⟨k.val + 1, hk⟩,
           (if y ≤ t then (1 : ℝ) else 0) := by
   have hsp := gridSpacing_pos hN hz
-  have hs : gridNode zMin zMax N ⟨k.1 + 1, hk⟩ =
+  have hs : gridNode zMin zMax N ⟨k.val + 1, hk⟩ =
       gridNode zMin zMax N k + gridSpacing zMin zMax N := gridNode_succ zMin zMax hk
   rw [intervalIntegral_ite_le _ _ y (by linarith), hs, add_sub_cancel_left]
   by_cases hyk : y ≤ gridNode zMin zMax N k
@@ -829,8 +837,9 @@ theorem sum_le_gridProjPointWeight_eq {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N)
     by_cases hik : i ≤ k
     · exact ite_eq_left hik
     · rw [ite_eq_right hik]
-      have hgt : k.1 < i.1 := not_le.1 hik
-      have hle_i : ((k.1 + 1 : ℕ) : ℝ) ≤ (i.1 : ℝ) := by exact_mod_cast (by omega : k.1 + 1 ≤ i.1)
+      have hgt : k.val < i.val := not_le.1 hik
+      have hle_i : ((k.val + 1 : ℕ) : ℝ) ≤ (i.val : ℝ) := by
+          exact_mod_cast (by omega : k.val + 1 ≤ i.val)
       have := gridNode_sub_gridNode zMin zMax N k i
       exact (gridProjPointWeight_eq_zero_of_le_sub hN hz (by omega)
         (by push_cast at hle_i; nlinarith)).symm
@@ -840,22 +849,22 @@ theorem sum_le_gridProjPointWeight_eq {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N)
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       by_cases hik : i ≤ k
       · rw [ite_eq_left hik]
-        have hle_i : (i.1 : ℝ) ≤ (k.1 : ℝ) := Nat.cast_le.2 hik
+        have hle_i : (i.val : ℝ) ≤ (k.val : ℝ) := Nat.cast_le.2 hik
         have := gridNode_sub_gridNode zMin zMax N i k
         exact gridProjPointWeight_eq_zero_of_add_le hN hz (by omega) (by nlinarith)
       · exact ite_eq_right hik
     · rw [ite_eq_right hyk1]
-      have hne : ¬ (⟨k.1 + 1, hk⟩ : Fin N) ≤ k := by simp only [Fin.le_def, not_le]; omega
+      have hne : ¬ (⟨k.val + 1, hk⟩ : Fin N) ≤ k := by simp only [Fin.le_def, not_le]; omega
       have hsum_k : (∑ i : Fin N, if i ≤ k then gridProjPointWeight zMin zMax N y i else 0) =
           ∑ i : Fin N, if i = k then
-            (gridNode zMin zMax N ⟨k.1 + 1, hk⟩ - y) / gridSpacing zMin zMax N else 0 :=
+            (gridNode zMin zMax N ⟨k.val + 1, hk⟩ - y) / gridSpacing zMin zMax N else 0 :=
         Finset.sum_congr rfl fun i _ ↦ by
           rw [gridProjPointWeight_of_mem_Icc hN hz hk (not_le.1 hyk).le (hs ▸ not_lt.1 hyk1)]
           by_cases h1 : i = k
           · subst h1; simp
           · by_cases h2 : i ≤ k
             · rw [ite_eq_left h2, ite_eq_right h1, ite_eq_right h1]
-              exact ite_eq_right fun h : i = ⟨k.1 + 1, hk⟩ ↦ hne (h ▸ h2)
+              exact ite_eq_right fun h : i = ⟨k.val + 1, hk⟩ ↦ hne (h ▸ h2)
             · rw [ite_eq_right h2, ite_eq_right h1]
       rw [hsum_k, Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ k), hs, div_eq_inv_mul]
 
@@ -995,11 +1004,11 @@ private lemma integral_intervalIntegral_ite_le (μ : Measure ℝ) [IsProbability
 `cdf (gridProjMeasure zMin zMax N μ) x` equals the uniform interval average
 `h⁻¹ * ∫ t in z_k..z_{k+1}, cdf μ t`. -/
 theorem cdf_gridProjMeasure_eq_intervalIntegral {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N)
-    (hz : zMin < zMax) (μ : Measure ℝ) [IsProbabilityMeasure μ] {k : Fin N} (hk : k.1 + 1 < N)
-    {x : ℝ} (hx : x ∈ Ico (gridNode zMin zMax N k) (gridNode zMin zMax N ⟨k.1 + 1, hk⟩)) :
+    (hz : zMin < zMax) (μ : Measure ℝ) [IsProbabilityMeasure μ] {k : Fin N} (hk : k.val + 1 < N)
+    {x : ℝ} (hx : x ∈ Ico (gridNode zMin zMax N k) (gridNode zMin zMax N ⟨k.val + 1, hk⟩)) :
     cdf (gridProjMeasure zMin zMax N μ) x =
       (gridSpacing zMin zMax N)⁻¹ *
-        ∫ t in gridNode zMin zMax N k..gridNode zMin zMax N ⟨k.1 + 1, hk⟩, cdf μ t := by
+        ∫ t in gridNode zMin zMax N k..gridNode zMin zMax N ⟨k.val + 1, hk⟩, cdf μ t := by
   have hmono := strictMono_gridNode hN hz
   have hind : ∀ i : Fin N, (gridNode zMin zMax N i ≤ x ↔ i ≤ k) := fun i ↦
     ⟨fun hix ↦ by_contra fun hik ↦ hx.2.not_ge ((hmono.monotone (not_le.1 hik)).trans hix),
@@ -1019,7 +1028,7 @@ theorem cdf_gridProjMeasure_eq_intervalIntegral {zMin zMax : ℝ} {N : ℕ} (hN 
   rw [hsum]
   simp_rw [sum_le_gridProjPointWeight_eq hN hz hk]
   rw [integral_const_mul,
-    integral_intervalIntegral_ite_le μ (hmono.monotone (Fin.le_def.2 (Nat.le_succ k.1)))]
+    integral_intervalIntegral_ite_le μ (hmono.monotone (Fin.le_def.2 (Nat.le_succ k.val)))]
 
 end GridProjection
 
@@ -1057,16 +1066,16 @@ private lemma intervalIntegral_congr_Ioo {a b : ℝ} (hab : a ≤ b) {f g : ℝ 
 
 private lemma cdf_eq_const_on_Ico_of_compl_range_eq_zero {zMin zMax : ℝ} {N : ℕ} (hN : 2 ≤ N)
     (hz : zMin < zMax) {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    (hν : ν (Set.range (gridNode zMin zMax N))ᶜ = 0) {k : Fin N} (hk : k.1 + 1 < N) {t : ℝ}
-    (ht : t ∈ Ico (gridNode zMin zMax N k) (gridNode zMin zMax N ⟨k.1 + 1, hk⟩)) :
+    (hν : ν (Set.range (gridNode zMin zMax N))ᶜ = 0) {k : Fin N} (hk : k.val + 1 < N) {t : ℝ}
+    (ht : t ∈ Ico (gridNode zMin zMax N k) (gridNode zMin zMax N ⟨k.val + 1, hk⟩)) :
     cdf ν t = cdf ν (gridNode zMin zMax N k) := by
   have hsub := (Measure.measureReal_Ioc_eq_cdf_sub ν ht.1).symm
   have hnull : ν (Ioc (gridNode zMin zMax N k) t) = 0 :=
     measure_mono_null (t := (Set.range (gridNode zMin zMax N))ᶜ) (fun _ hy ⟨j, hj⟩ ↦ by
       subst hj
       have hmono := strictMono_gridNode hN hz
-      have h1 : k.1 < j.1 := hmono.lt_iff_lt.1 hy.1
-      have h2 : j.1 < k.1 + 1 := hmono.lt_iff_lt.1 (hy.2.trans_lt ht.2)
+      have h1 : k.val < j.val := hmono.lt_iff_lt.1 hy.1
+      have h2 : j.val < k.val + 1 := hmono.lt_iff_lt.1 (hy.2.trans_lt ht.2)
       omega) hν
   rw [Measure.real, hnull, ENNReal.toReal_zero] at hsub; linarith
 

@@ -30,6 +30,11 @@ polyanalytic Bargmann--STFT identities for the first two Hermite windows $h_0$ a
   `norm_bargmannEta`, `stft_gaussianWindowLp_mul_bargmannEta`,
   `stft_hermiteWindowOneLp_mul_bargmannEta`, `gaussianWindowLp_ne_zero`,
   `hermiteWindowOneLp_ne_zero`, `inner_gaussianWindowLp_hermiteWindowOneLp`.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,14 +238,15 @@ private lemma integrable_norm_stft_sq_schwartz (φ ψ : 𝓢(ℝ, ℂ)) :
       ‖ψ.toLp 2 volume‖ ^ 2 * ‖φ.toLp 2 volume‖ ^ 2 := by
   let gLp := φ.toLp 2 (volume : Measure ℝ)
   let fLp := ψ.toLp 2 (volume : Measure ℝ)
-  have hg2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 volume
-  have hf2 : MemLp (ψ : ℝ → ℂ) 2 volume := ψ.memLp 2 volume
+  have hg2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
+  have hf2 : MemLp (ψ : ℝ → ℂ) 2 volume := ψ.memLp 2 two_ne_zero volume
+  have hg_eq : gLp = hg2.toLp φ := φ.toLp_of_ne_zero two_ne_zero
+  have hf_eq : fLp = hf2.toLp ψ := ψ.toLp_of_ne_zero two_ne_zero
   have hcont : Continuous fun p : ℝ × ℝ ↦ ‖stft gLp fLp p.1 p.2‖ ^ 2 :=
     (continuous_stft gLp fLp).norm.pow 2
   have hstft_ft : ∀ x ω : ℝ, stft gLp fLp x ω =
       𝓕 (fun t : ℝ ↦ (ψ : ℝ → ℂ) t * star ((φ : ℝ → ℂ) (t - x))) ω := fun x ω ↦ by
-    rw [show gLp = hg2.toLp φ from rfl, show fLp = hf2.toLp ψ from rfl,
-      stft_toLp_eq_stftFun hg2 hf2, stftFun_apply, Real.fourier_eq']
+    rw [hg_eq, hf_eq, stft_toLp_eq_stftFun hg2 hf2, stftFun_apply, Real.fourier_eq']
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
     simp only [smul_eq_mul, RCLike.inner_apply, conj_trivial]
     rw [show ↑(-2 * Real.pi * (ω * t)) * Complex.I =
@@ -310,16 +316,10 @@ private lemma integrable_norm_stft_sq_schwartz (φ ψ : 𝓢(ℝ, ℂ)) :
       have hmp := (volume : Measure ℝ).measurePreserving_sub_left t
       have hcomp := hmp.lintegral_comp_emb (measurableEmbedding_subLeft t)
         (fun y : ℝ ↦ ‖(φ : ℝ → ℂ) y‖ₑ ^ (2 : ℝ))
-      rw [hcomp, lintegral_enorm_sq_eq_ofReal_norm_sq hg2]
-      have hg_eq : hg2.toLp (φ : ℝ → ℂ) = gLp :=
-        Lp.ext (hg2.coeFn_toLp.trans (φ.coeFn_toLp 2 volume).symm)
-      rw [hg_eq]
+      rw [hcomp, lintegral_enorm_sq_eq_ofReal_norm_sq hg2, ← hg_eq]
     simp_rw [hinner]
     rw [lintegral_mul_const _ ((ψ.continuous.measurable.eNorm).pow_const 2),
-      lintegral_enorm_sq_eq_ofReal_norm_sq hf2, ← ENNReal.ofReal_mul (sq_nonneg _)]
-    have hf_eq : hf2.toLp (ψ : ℝ → ℂ) = fLp :=
-      Lp.ext (hf2.coeFn_toLp.trans (ψ.coeFn_toLp 2 volume).symm)
-    rw [hf_eq]
+      lintegral_enorm_sq_eq_ofReal_norm_sq hf2, ← ENNReal.ofReal_mul (sq_nonneg _), ← hf_eq]
   have hint : Integrable (fun p : ℝ × ℝ ↦ ‖stft gLp fLp p.1 p.2‖ ^ 2)
       (volume : Measure (ℝ × ℝ)) := by
     refine ⟨hcont.aestronglyMeasurable, ?_⟩

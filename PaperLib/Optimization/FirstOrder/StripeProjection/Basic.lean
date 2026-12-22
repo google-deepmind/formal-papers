@@ -106,6 +106,8 @@ quadratic projection inequalities, and `1`-Lipschitz nonexpansiveness.
   Math. 6 (1954), 393–404.
 * F. Schöpfer and T. Schuster, *Fast regularizing sequential subspace optimization in Banach
   spaces*, Inverse Problems 25 (2009), 015013.
+* Marius Nitzsche, Bernadette N Hahn, *Dynamic image reconstruction in MPI with
+  RESESOP-Kaczmarz*, arXiv:2401.14202 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -27,6 +27,11 @@ convergence of row sums `∑ m ∈ Finset.range (k n), X n m ω` to
   under the norm Lindeberg tail condition.
 * `ProbabilityTheory.tendstoInDistribution_norm_sq_hilbertGaussian`: continuous mapping corollary
   for squared norms `‖∑ m ∈ Finset.range (k n), X n m ω‖ ^ 2`.
+
+## References
+
+* Bruno Ebner, Daniel Hlubinka, *A goodness-of-fit test for the Zeta distribution with unknown
+  parameter*, arXiv:2512.24128 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,29 +221,29 @@ private lemma tendstoInDistribution_basisProjCLM_sum {Ω : ℕ → Type*}
   classical
   let π : H →L[ℝ] EuclideanSpace ℝ F :=
     (PiLp.continuousLinearEquiv 2 ℝ (fun _ : F ↦ ℝ)).symm.toContinuousLinearMap.comp
-      (ContinuousLinearMap.pi fun i : F ↦ innerSL ℝ (b i.1))
+      (ContinuousLinearMap.pi fun i : F ↦ innerSL ℝ (b i.val))
   let ι_F : EuclideanSpace ℝ F →L[ℝ] H :=
-    ∑ i : F, (EuclideanSpace.proj (𝕜 := ℝ) i).smulRight (b i.1)
-  have hπ_apply (x : H) (i : F) : π x i = ⟪x, b i.1⟫_ℝ := by simp [π, real_inner_comm]
-  have hι_apply (v : EuclideanSpace ℝ F) : ι_F v = ∑ i : F, v i • b i.1 := by
+    ∑ i : F, (EuclideanSpace.proj (𝕜 := ℝ) i).smulRight (b i.val)
+  have hπ_apply (x : H) (i : F) : π x i = ⟪x, b i.val⟫_ℝ := by simp [π, real_inner_comm]
+  have hι_apply (v : EuclideanSpace ℝ F) : ι_F v = ∑ i : F, v i • b i.val := by
     simp [ι_F, sum_apply]
   have hι_π (x : H) : ι_F (π x) = ∑ i ∈ F, ⟪x, b i⟫_ℝ • b i := by
     rw [hι_apply]
     simpa only [hπ_apply] using Finset.sum_coe_sort F (fun i ↦ ⟪x, b i⟫_ℝ • b i)
-  let S_F : Matrix F F ℝ := Matrix.of fun i j ↦ ⟪C (b i.1), b j.1⟫_ℝ
+  let S_F : Matrix F F ℝ := Matrix.of fun i j ↦ ⟪C (b i.val), b j.val⟫_ℝ
   have hS_F : S_F.PosSemidef := by
     refine Matrix.posSemidef_iff_dotProduct_mulVec.mpr ⟨?_, fun v ↦ ?_⟩
     · ext i j; simp only [Matrix.conjTranspose_apply, star_trivial, S_F, Matrix.of_apply]
-      rw [real_inner_comm (b i.1) (C (b j.1))]
-      exact (hC_pos.isSymmetric (b i.1) (b j.1)).symm
+      rw [real_inner_comm (b i.val) (C (b j.val))]
+      exact (hC_pos.isSymmetric (b i.val) (b j.val)).symm
     · have hquad : star v ⬝ᵥ S_F.mulVec v =
-          ⟪C (∑ i : F, v i • b i.1), ∑ j : F, v j • b j.1⟫_ℝ := by
+          ⟪C (∑ i : F, v i • b i.val), ∑ j : F, v j • b j.val⟫_ℝ := by
         simp only [star_trivial, dotProduct, map_sum, map_smul, sum_inner, inner_sum,
           real_inner_smul_left, real_inner_smul_right, Matrix.mulVec, S_F, Matrix.of_apply,
           Finset.mul_sum]
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
-      rw [hquad]; simpa using hC_pos.re_inner_nonneg_left (∑ i : F, v i • b i.1)
+      rw [hquad]; simpa using hC_pos.re_inner_nonneg_left (∑ i : F, v i • b i.val)
   have hmap_eq : (hilbertGaussian (0 : H) C).map π = multivariateGaussian 0 S_F := by
     apply Measure.ext_of_charFun; ext u
     have hinner_π (z : H) : ⟪π z, u⟫_ℝ = ⟪z, ι_F u⟫_ℝ := by
@@ -337,11 +342,10 @@ private lemma tendstoInDistribution_basisProjCLM_sum {Ω : ℕ → Type*}
         rw [integral_indicator₀
           (nullMeasurableSet_abs_inner_gt (hlind.memLp n hmk).aestronglyMeasurable (b i) δ)]
   have hmv := tendstoInDistribution_sum_multivariateGaussian_of_lindeberg hS_F hX_F_lp hX_F_indep
-    hX_F_mean hX_F_lind (fun a c ↦ by simpa [X_F, hπ_apply, S_F] using hcov a.1 c.1)
+    hX_F_mean hX_F_lind (fun a c ↦ by simpa [X_F, hπ_apply, S_F] using hcov a.val c.val)
     (HasLaw.id (μ := multivariateGaussian 0 S_F))
-  have hlim_eq : (⟨(hilbertGaussian (0 : H) C).map π, inferInstance⟩ :
-        ProbabilityMeasure (EuclideanSpace ℝ F)) =
-      ⟨(multivariateGaussian 0 S_F).map id, inferInstance⟩ :=
+  have hlim_eq : ((hilbertGaussian (0 : H) C).map π).toProbabilityMeasure =
+      ((multivariateGaussian 0 S_F).map id).toProbabilityMeasure :=
     ProbabilityMeasure.toMeasure_injective (hmap_eq.trans Measure.map_id.symm)
   have hmv_map : TendstoInDistribution (fun n ω ↦ ∑ m ∈ Finset.range (k n), X_F n m ω)
       atTop π P (hilbertGaussian 0 C) :=
@@ -387,7 +391,7 @@ theorem tendstoInDistribution_hilbertGaussian_of_lindeberg
   refine ⟨fun n ↦ (hS_lp n).aemeasurable, aemeasurable_id,
     tendsto_iff_forall_lipschitz_integral_tendsto.mpr ?_⟩
   rintro f ⟨C_f, hf_bdd⟩ ⟨L, hf_lip⟩
-  simp only [ProbabilityMeasure.coe_mk, Measure.map_id]
+  simp only [Measure.map_id, Measure.coe_toProbabilityMeasure]
   rw [Metric.tendsto_nhds]; intro ε hε
   let δ : ℝ := (ε / (4 * ((L : ℝ) + 1))) ^ 2
   have hδ : 0 < δ := by positivity
@@ -414,7 +418,7 @@ theorem tendstoInDistribution_hilbertGaussian_of_lindeberg
       funext fun z ↦ (hPF_apply z).symm
     have ht := (tendsto_iff_forall_lipschitz_integral_tendsto.mp hproj_dist.tendsto) f
       ⟨C_f, hf_bdd⟩ ⟨L, hf_lip⟩
-    simp only [ProbabilityMeasure.coe_mk, hrew_n, hrew_μ] at ht
+    simp only [hrew_n, hrew_μ, Measure.coe_toProbabilityMeasure] at ht
     have hμ_map : ∫ x, f x ∂(μ.map fun z ↦ P_F z) = ∫ z, f (P_F z) ∂μ :=
       integral_map P_F.measurable.aemeasurable hf_lip.continuous.aestronglyMeasurable
     rw [hμ_map] at ht
@@ -482,8 +486,8 @@ theorem tendstoInDistribution_of_hasLaw_hilbertGaussian_of_lindeberg
   have hclt := tendstoInDistribution_hilbertGaussian_of_lindeberg hC_pos hC_tc hindep hmean hlind
     hcov htrace
   refine ⟨hclt.forall_aemeasurable, hZ.aemeasurable, ?_⟩
-  have hpm : (⟨(hilbertGaussian (0 : H) C).map id, inferInstance⟩ : ProbabilityMeasure H) =
-      ⟨P'.map Z, inferInstance⟩ :=
+  have hpm : ((hilbertGaussian (0 : H) C).map id).toProbabilityMeasure =
+      (P'.map Z).toProbabilityMeasure :=
     ProbabilityMeasure.toMeasure_injective (Measure.map_id.trans hZ.map_eq.symm)
   exact hpm ▸ hclt.tendsto
 

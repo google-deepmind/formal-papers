@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import TauCeti.Analysis.Calculus.DifferentialForm.Complex
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.AlmostComplexType
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Assoc
@@ -307,13 +308,13 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
 
 /-- Interleaved real `2p`-tuple `(v 0, J (v 0), v 1, J (v 1), ..., v (p - 1), J (v (p - 1)))`. -/
 def interleaveJ (J : V →L[ℝ] V) {p : ℕ} (v : Fin p → V) : Fin (2 * p) → V :=
-  fun m ↦ if m.1 % 2 = 0 then v ⟨m.1 / 2, by omega⟩ else J (v ⟨m.1 / 2, by omega⟩)
+  fun m ↦ if m.val % 2 = 0 then v ⟨m.val / 2, by omega⟩ else J (v ⟨m.val / 2, by omega⟩)
 /-- Definitional formula for `TauCeti.interleaveJ`. -/
 theorem interleaveJ_def (J : V →L[ℝ] V) {p : ℕ} (v : Fin p → V) : interleaveJ J v =
-    fun m ↦ if m.1 % 2 = 0 then v ⟨m.1 / 2, by omega⟩ else J (v ⟨m.1 / 2, by omega⟩) := rfl
+    fun m ↦ if m.val % 2 = 0 then v ⟨m.val / 2, by omega⟩ else J (v ⟨m.val / 2, by omega⟩) := rfl
 @[simp, grind =] theorem interleaveJ_apply (J : V →L[ℝ] V) {p : ℕ} (v : Fin p → V)
     (m : Fin (2 * p)) : interleaveJ J v m =
-      if m.1 % 2 = 0 then v ⟨m.1 / 2, by omega⟩ else J (v ⟨m.1 / 2, by omega⟩) := rfl
+      if m.val % 2 = 0 then v ⟨m.val / 2, by omega⟩ else J (v ⟨m.val / 2, by omega⟩) := rfl
 @[simp] theorem interleaveJ_one (J : V →L[ℝ] V) (v : V) :
     interleaveJ J ![v] = ![v, J v] := by ext m; fin_cases m <;> simp
 /-- Weak nonnegativity of a `(p, p)`-form `φ` for `J`: `φ` has type `(p, p)` and evaluates to a
@@ -445,7 +446,7 @@ private theorem curryLeft_alternatingDerivation (J : V →L[ℝ] V) {p : ℕ}
     curryLeftTopological (J.alternatingDerivation ψ) u =
       J.alternatingDerivation (curryLeftTopological ψ u) + curryLeftTopological ψ (J u) := by
   ext w; simp only [curryLeftTopological_apply_apply, alternatingDerivation_apply,
-    ContinuousAlternatingMap.add_apply, Fin.sum_univ_succ, Matrix.vecCons, Fin.update_cons_zero,
+    _root_.add_apply, Fin.sum_univ_succ, Matrix.vecCons, Fin.update_cons_zero,
     Fin.cons_zero, Fin.cons_succ, ← Fin.cons_update]; exact add_comm _ _
 private theorem curryLeft_apply_J_p_zero {J : V →L[ℝ] V} (hJ : ∀ v, J (J v) = -v) {p : ℕ}
     {ψ : V [⋀^Fin (p + 1)]→L[ℝ] ℂ} (hψ : ψ.IsOfType J (p + 1) 0) (u : V) :
@@ -465,8 +466,8 @@ private theorem curryLeft_apply_J_p_zero {J : V →L[ℝ] V} (hJ : ∀ v, J (J v
         (((p : ℂ) + 1) * Complex.I) • curryLeftTopological ψ (J u) + curryLeftTopological ψ u := by
       linear_combination (norm := module) -hdJu
     simp only [η, map_sub, map_smul, h1, h2]; ext w
-    simp only [ContinuousAlternatingMap.coe_sub, ContinuousAlternatingMap.coe_add,
-      ContinuousAlternatingMap.coe_smul, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    simp only [FunLike.coe_sub, FunLike.coe_add, FunLike.coe_smul, Pi.sub_apply, Pi.add_apply,
+      Pi.smul_apply, smul_eq_mul]
     linear_combination (curryLeftTopological ψ u w) * Complex.I_sq
   let g : Polynomial ℂ := ∏ pq ∈ Finset.antidiagonal p,
     (Polynomial.X - Polynomial.C (((pq.1 : ℂ) - pq.2) * Complex.I))
@@ -494,9 +495,9 @@ private theorem curryLeft_isOfType_p_zero {J : V →L[ℝ] V} (hJ : ∀ v, J (J 
   have hdu := curryLeft_alternatingDerivation J ψ u
   rw [hψ.alternatingDerivation_eq, curryLeft_apply_J_p_zero hJ hψ u] at hdu
   ext w; have hw := congrArg (fun f ↦ f w) hdu
-  simp only [curryLeftTopological_apply_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.coe_smul, Pi.smul_apply, smul_eq_mul, Nat.cast_add, Nat.cast_one,
-    Nat.cast_zero, sub_zero] at hw ⊢; linear_combination -hw
+  simp only [curryLeftTopological_apply_apply, _root_.add_apply, FunLike.coe_smul, Pi.smul_apply,
+    smul_eq_mul, Nat.cast_add, Nat.cast_one, Nat.cast_zero, sub_zero] at hw ⊢
+  linear_combination -hw
 private theorem curryLeft_conjForm {p : ℕ} (ψ : V [⋀^Fin (p + 1)]→L[ℝ] ℂ) (u : V) :
     curryLeftTopological (conjForm ψ) u = conjForm (curryLeftTopological ψ u) := by
   ext w; simp [curryLeftTopological_apply_apply, conjForm_apply]
@@ -535,7 +536,7 @@ theorem strongPPAtom_apply_interleaveJ {J : V →L[ℝ] V} (hJ : ∀ v, J (J v) 
       strongPPAtom ψ (interleaveJ J v) = (((2 : ℝ) ^ p * ‖ψ v‖ ^ 2 : ℝ) : ℂ)
   | 0, ψ, _, v => by
     have h0 (w : Fin 0 → V) : w = 0 := Subsingleton.elim w 0
-    rw [strongPPAtom_def, ContinuousAlternatingMap.smul_apply, castFormC_apply,
+    rw [strongPPAtom_def, _root_.smul_apply, castFormC_apply,
       wedgeC_apply_zero_right, conjForm_apply, h0 (interleaveJ J v ∘ _), h0 v]
     simp [Complex.mul_conj']
   | p + 1, ψ, hψ, v => by
@@ -589,16 +590,16 @@ theorem strongPPAtom_apply_interleaveJ {J : V →L[ℝ] V} (hJ : ∀ v, J (J v) 
             ext ⟨n, hn⟩; rcases n with _ | n <;> rfl,
           wedgeC_apply_vecCons, wedgeC_apply_vecCons,
           curryLeft_curryLeft_J_p_zero hJ hψ u, hzero_c, wedgeC_zero_left, wedgeC_zero_right]
-        simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply, smul_zero, zero_add, add_zero,
+        simp only [FunLike.coe_zero, Pi.zero_apply, smul_zero, zero_add, add_zero,
           hcJu, hψJu, curryLeft_conjForm, wedgeC_smul_right, wedgeC_smul_left,
-          ContinuousAlternatingMap.smul_apply, Complex.real_smul, Complex.ofReal_pow,
+          _root_.smul_apply, Complex.real_smul, Complex.ofReal_pow,
           Complex.ofReal_neg, Complex.ofReal_one, smul_eq_mul]
         rw [show (interleaveJ J v' ∘ Fin.cast h2q') ∘
               Fin.cast (show q + 1 + (q + 1) = q + 1 + 1 + q by omega) =
               interleaveJ J v' ∘ Fin.cast (two_mul (q + 1)).symm from rfl,
           show interleaveJ J v' ∘ Fin.cast h2q =
               interleaveJ J v' ∘ Fin.cast (two_mul (q + 1)).symm from rfl, pow_succ]; ring
-    rw [strongPPAtom_def, ContinuousAlternatingMap.smul_apply, castFormC_apply, smul_eq_mul, hrec]
+    rw [strongPPAtom_def, _root_.smul_apply, castFormC_apply, smul_eq_mul, hrec]
     have hcoeff : Complex.I ^ ((p + 1) ^ 2) * (2 * (-1 : ℂ) ^ p * (-Complex.I)) =
         2 * Complex.I ^ (p ^ 2) := by
       have h1 : Complex.I ^ ((p + 1) ^ 2) = Complex.I ^ (p ^ 2) * (-1 : ℂ) ^ p * Complex.I := by
@@ -610,7 +611,7 @@ theorem strongPPAtom_apply_interleaveJ {J : V →L[ℝ] V} (hJ : ∀ v, J (J v) 
         (-2 * Complex.I ^ (p ^ 2) * Complex.I ^ 2) * h2
     rw [← mul_assoc, hcoeff, mul_assoc]
     have hih := strongPPAtom_apply_interleaveJ hJ hψu v'
-    rw [strongPPAtom_def, ContinuousAlternatingMap.smul_apply, castFormC_apply, smul_eq_mul] at hih
+    rw [strongPPAtom_def, _root_.smul_apply, castFormC_apply, smul_eq_mul] at hih
     rw [hih, show curryLeftTopological ψ u v' = ψ v by
       rw [curryLeftTopological_apply_apply]; congr 1; exact Fin.cons_self_tail v]
     push_cast; rw [pow_succ']; ring
@@ -1116,7 +1117,7 @@ theorem I_mul_apply_J_of_eq_sum_wedgeC {J : V →L[ℝ] V} {r k : ℕ}
     {A : Matrix (Fin r) (Fin k) (V [⋀^Fin 1]→L[ℝ] ℂ)} (hA : ∀ a u, (A a u).IsOfType J 1 0)
     (hΩ : ∀ a b, Ω a b = ∑ u : Fin k, wedgeC (A a u) (conjForm (A b u))) (v : V) (a b : Fin r) :
     Complex.I * Ω a b ![v, J v] = 2 * ∑ u : Fin k, A a u ![v] * star (A b u ![v]) := by
-  rw [hΩ a b, ContinuousAlternatingMap.sum_apply, Finset.mul_sum, Finset.mul_sum]
+  rw [hΩ a b, sum_apply, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   have h1 := (isOfType_one_zero_iff (A a u)).mp (hA a u) v
   have h2 := (isOfType_zero_one_iff (conjForm (A b u))).mp (isOfType_conjForm (hA b u)) v
@@ -1172,7 +1173,7 @@ theorem griffiths_nonneg_of_isBottChernNonnegMatrix {J : V →L[ℝ] V} {r : ℕ
 end BottChernImpliesGriffiths
 
 section BundleBridge
-open Bundle
+open _root_.Bundle
 open scoped ContDiff
 
 variable {E M F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -1264,7 +1265,7 @@ end BundleBridge
 /-! ### Part 6: Quotient Curvature Increasing and Bott–Chern Nonnegativity -/
 
 section QuotientCurvature
-open Bundle
+open _root_.Bundle
 open scoped ContDiff
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -1407,20 +1408,13 @@ end QuotientMatrix
 /-! ### Part 7: Non-Vacuity and Sharpness Witnesses on `ℂ` -/
 
 section Witnesses
-/-- Canonical `(1, 0)`-form `dz` on `ℂ`, evaluating `![v]` to `v`. -/
-def dzFormC : ℂ [⋀^Fin 1]→L[ℝ] ℂ :=
-  ContinuousAlternatingMap.ofSubsingleton ℝ ℂ ℂ (0 : Fin 1) (ContinuousLinearMap.id ℝ ℂ)
-/-- Definitional formula for `TauCeti.dzFormC`. -/
-theorem dzFormC_def : dzFormC = ContinuousAlternatingMap.ofSubsingleton ℝ ℂ ℂ (0 : Fin 1)
-    (ContinuousLinearMap.id ℝ ℂ) := rfl
-@[simp, grind =] theorem dzFormC_apply (v : Fin 1 → ℂ) : dzFormC v = v 0 := rfl
-/-- `dzFormC` has bidegree `(1, 0)` on `ℂ`. -/
-theorem isOfType_dzFormC : dzFormC.IsOfType (Complex.I • ContinuousLinearMap.id ℝ ℂ) 1 0 :=
-  (isOfType_one_zero_iff dzFormC).mpr fun _ ↦ rfl
+/-- `dzForm` has bidegree `(1, 0)` on `ℂ`. -/
+theorem isOfType_dzForm : dzForm.IsOfType (Complex.I • ContinuousLinearMap.id ℝ ℂ) 1 0 :=
+  (isOfType_one_zero_iff dzForm).mpr fun _ ↦ by simp
 /-- **Nontrivial positive and negative Bott–Chern witnesses on `ℂ`** (rank `1`). -/
 theorem exists_nontrivial_bottChern_witnesses :
     let J : ℂ →L[ℝ] ℂ := Complex.I • ContinuousLinearMap.id ℝ ℂ
-    let φ : ℂ [⋀^Fin 2]→L[ℝ] ℂ := wedgeC dzFormC (conjForm dzFormC)
+    let φ : ℂ [⋀^Fin 2]→L[ℝ] ℂ := wedgeC dzForm (conjForm dzForm)
     let Ωpos : Matrix (Fin 1) (Fin 1) (ℂ [⋀^Fin 2]→L[ℝ] ℂ) := Matrix.of fun _ _ ↦ φ
     let Ωneg : Matrix (Fin 1) (Fin 1) (ℂ [⋀^Fin 2]→L[ℝ] ℂ) := Matrix.of fun _ _ ↦ -φ
     Nontrivial ℂ ∧ IsBottChernNonnegMatrix J 1 Ωpos ∧
@@ -1434,35 +1428,35 @@ theorem exists_nontrivial_bottChern_witnesses :
   have hJ : ∀ v : ℂ, J (J v) = -v := fun v ↦ by
     simp only [J, _root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
       ← mul_assoc, Complex.I_mul_I, neg_one_mul]
-  let φ : ℂ [⋀^Fin 2]→L[ℝ] ℂ := wedgeC dzFormC (conjForm dzFormC)
+  let φ : ℂ [⋀^Fin 2]→L[ℝ] ℂ := wedgeC dzForm (conjForm dzForm)
   let Ωpos : Matrix (Fin 1) (Fin 1) (ℂ [⋀^Fin 2]→L[ℝ] ℂ) := Matrix.of fun _ _ ↦ φ
   let Ωneg : Matrix (Fin 1) (Fin 1) (ℂ [⋀^Fin 2]→L[ℝ] ℂ) := Matrix.of fun _ _ ↦ -φ
   have hφeval : φ ![1, J 1] = -2 * Complex.I := by
-    simp only [φ, wedgeC_apply_one_one, dzFormC_apply, conjForm_apply, J, _root_.smul_apply,
+    simp only [φ, wedgeC_apply_one_one, dzForm_apply, conjForm_apply, J, _root_.smul_apply,
       ContinuousLinearMap.id_apply, Matrix.cons_val_zero, smul_eq_mul, mul_one, star_one,
       show star Complex.I = -Complex.I by simp]; ring
   have hBCpos : IsBottChernNonnegMatrix J 1 Ωpos :=
-    ⟨1, Matrix.of fun _ _ ↦ dzFormC, fun _ _ ↦ isOfType_dzFormC, fun _ _ ↦ by simp [Ωpos, φ]⟩
+    ⟨1, Matrix.of fun _ _ ↦ dzForm, fun _ _ ↦ isOfType_dzForm, fun _ _ ↦ by simp [Ωpos, φ]⟩
   have hStrong : IsStrongNonnegPPForm J 1 (Complex.I • φ) := by
-    simpa [strongPPAtom_def, φ] using isStrongNonnegPPForm_strongPPAtom isOfType_dzFormC
+    simpa [strongPPAtom_def, φ] using isStrongNonnegPPForm_strongPPAtom isOfType_dzForm
   have hWeak : IsWeaklyNonnegPPForm J 1 (Complex.I • φ) := hStrong.isWeaklyNonnegPPForm hJ
   have hstrict : ∀ (v : ℂ) (ξ : Fin 1 → ℂ), v ≠ 0 → ξ ≠ 0 →
       0 < (∑ a : Fin 1, ∑ b : Fin 1, star (Complex.I * Ωpos a b ![v, J v] * ξ b) * ξ a).re := by
     intro v ξ hv hξ; have hξ0 : ξ 0 ≠ 0 := fun h0 ↦ hξ (funext fun i ↦ by fin_cases i; exact h0)
-    rw [griffithsQuad_eq_sum_norm_sq (k := 1) (A := Matrix.of fun _ _ ↦ dzFormC)
-      (fun _ _ ↦ isOfType_dzFormC) (fun _ _ ↦ by simp [Ωpos, φ]) v ξ, Complex.ofReal_re]
+    rw [griffithsQuad_eq_sum_norm_sq (k := 1) (A := Matrix.of fun _ _ ↦ dzForm)
+      (fun _ _ ↦ isOfType_dzForm) (fun _ _ ↦ by simp [Ωpos, φ]) v ξ, Complex.ofReal_re]
     simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, Matrix.of_apply,
-      dzFormC_apply, Matrix.cons_val_zero, norm_mul, norm_star]
+      dzForm_apply, Matrix.cons_val_zero, norm_mul, norm_star]
     exact mul_pos two_pos (sq_pos_of_pos (mul_pos (norm_pos_iff.mpr hv) (norm_pos_iff.mpr hξ0)))
   have hval : (Complex.I • (-φ)) (interleaveJ J ![1]) = -2 := by
-    rw [interleaveJ_one, ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.neg_apply,
+    rw [interleaveJ_one, _root_.smul_apply, _root_.neg_apply,
       hφeval, smul_eq_mul]; linear_combination 2 * Complex.I_sq
   have hNotWeak : ¬ IsWeaklyNonnegPPForm J 1 (Complex.I • (-φ)) := fun h ↦ by
     have hre := (h.2 ![1]).2; rw [hval] at hre; norm_num at hre
   have hNotBC : ¬ IsBottChernNonnegMatrix J 1 Ωneg := fun h ↦ by
     have h0 := griffiths_nonneg_of_isBottChernNonnegMatrix h (1 : ℂ) ![1]
     simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, Ωneg,
-      Matrix.of_apply, Matrix.cons_val_zero, mul_one, ContinuousAlternatingMap.neg_apply,
+      Matrix.of_apply, Matrix.cons_val_zero, mul_one, _root_.neg_apply,
       hφeval] at h0
     rw [show Complex.I * -(-2 * Complex.I) = (-2 : ℂ) by linear_combination 2 * Complex.I_sq] at h0
     norm_num at h0

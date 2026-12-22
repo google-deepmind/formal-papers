@@ -32,6 +32,12 @@ box dilation rescaling to the unit box `V_d = [0, 1]^d`, and zero-mean periodic 
   `PeriodicBox.IsSpatiallyPeriodic.setIntegral_negOne_two_le_unitPeriodicBox`.
 * `PeriodicBox.IsPeriodicZeroMean`,
   `PeriodicBox.IsSpatiallyPeriodic.isPeriodicZeroMean_sub_mean`.
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

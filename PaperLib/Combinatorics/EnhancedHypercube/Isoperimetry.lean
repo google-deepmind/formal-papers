@@ -69,6 +69,12 @@ $Q_{n, k}$ ($1 \le k \le n - 1$):
 - **Concrete witnesses**:
   `SimpleGraph.extraEdgeConnectivity_enhancedHypercubeGraph_four_two_four`,
   `SimpleGraph.extraEdgeConnectivity_enhancedHypercubeGraph_three_one_four`.
+
+## References
+
+* Yali Sun, Mingzu Zhang, Xing Feng, Xing Yang, *A concentration phenomenon for $h$-extra
+  edge-connectivity reliability analysis of enhanced hypercubes $Q_{n,2}$ with exponentially
+  many faulty links*, arXiv:2404.17150 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

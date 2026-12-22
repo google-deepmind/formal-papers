@@ -17,21 +17,21 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 # One-Dimensional Equidistribution and Diffeomorphic Mesh Generation
 
 This module develops the one-dimensional equidistribution formalism for constructing nonuniform
-grids from positive weight functions `g : ℝ → ℝ`:
+grids from positive weight functions `g: ℝ → ℝ`:
 
-1. **Cumulative equidistribution map and normalized coordinate** (`\label{def:equidist-1d-cdf}`,
-   `\label{thm:equidist-1d-bijection}`): `equidistCumul`, `equidistTotal`, `equidistCoord`,
+1. **Cumulative equidistribution map and normalized coordinate** (
+ ): `equidistCumul`, `equidistTotal`, `equidistCoord`,
    scaling invariance under positive scalar rescalings, constant-weight uniform specialization,
    strict monotonicity and continuity for positive weights with integrable reciprocals, and the
    inverse physical coordinate map `equidistPhysMap` inducing bijections `[0, 1] ↔ [a, b]` and
    `(0, 1) ↔ (a, b)`.
-2. **$C^1$ diffeomorphism and 1D harmonic ODE** (`\label{thm:equidist-1d-diffeomorph}`):
+2. **$C^1$ diffeomorphism and 1D harmonic ODE**:
    FTC differentiation formulas for `equidistCumul` and `equidistCoord`, inverse derivative
    `deriv (equidistPhysMap g a b) ξ = equidistTotal g a b * g (equidistPhysMap g a b ξ)`,
    satisfaction and uniqueness of the 1D harmonic grid ODE `(d/dξ)((g ∘ x)⁻¹ dx/dξ) = 0`, and
    higher $C^{m+1}$ regularity.
-3. **Discrete equidistributed grids** (`\label{def:equidist-1d-grid}`,
-   `\label{thm:equidist-1d-grid}`): `uniformCompNode`, `equidistNode`, `equidistStep`,
+3. **Discrete equidistributed grids** (
+ ): `uniformCompNode`, `equidistNode`, `equidistStep`,
    endpoint and strict ordering properties, exact integral equidistribution over each subinterval,
    uniform grid recovery, local step-size bounds from bounds on `g`, and reflection symmetry.
 4. **Non-vacuity and sharpness witnesses**: concrete smooth non-constant weight `1 + x²` on
@@ -72,6 +72,8 @@ grids from positive weight functions `g : ℝ → ℝ`:
   pp. 12–20. DOI: `10.1007/bfb0069121`.
 * Weizhang Huang and Robert D. Russell, *Adaptive Moving Mesh Methods*, Applied Mathematical
   Sciences 174, Springer, 2010. DOI: `10.1007/978-1-4419-7916-2`.
+* Mário B. Amaro, *A practical recipe for variable-step finite differences via
+  equidistribution*, arXiv:2412.05598 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -360,15 +362,16 @@ theorem continuousOn_equidistPhysMap :
   have hcont := continuousOn_equidistCoord hab.le hint
   have hbij := bijOn_equidistCoord_Icc hab hpos hint
   have he : Continuous hbij.equiv :=
-    (continuousOn_iff_continuous_domRestrict.mp hcont).subtype_mk fun x ↦ hbij.mapsTo x.2
+    (continuousOn_iff_continuous_domRestrict.mp hcont).subtype_mk fun x ↦ hbij.mapsTo x.property
   have : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
   let h : Icc a b ≃ₜ Icc (0 : ℝ) 1 := he.homeoOfEquivCompactToT2
   rw [continuousOn_iff_continuous_domRestrict,
     show (Icc (0 : ℝ) 1).domRestrict (equidistPhysMap g a b) = Subtype.val ∘ h.symm from
-      funext fun t ↦ (hbij.injOn (h.symm t).2 (equidistPhysMap_mem_Icc hab hpos hint t.2)
+      funext fun t ↦
+        (hbij.injOn (h.symm t).property (equidistPhysMap_mem_Icc hab hpos hint t.property)
         ((congrArg Subtype.val (h.apply_symm_apply t)).trans
-          (equidistCoord_equidistPhysMap hab hpos hint t.2).symm)).symm]
-  exact continuous_subtype_val.comp h.symm.continuous
+          (equidistCoord_equidistPhysMap hab hpos hint t.property).symm)).symm]
+  exact continuous_subtypeVal.comp h.symm.continuous
 
 end PhysMapProps
 
@@ -782,8 +785,8 @@ theorem equidistNode_rev_symm {g : ℝ → ℝ} {a b : ℝ} {N : ℕ} (hN : 1 �
     equidistNode g a b N i.rev = a + b - equidistNode g a b N i := by
   have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hcomp : uniformCompNode N i.rev = 1 - uniformCompNode N i := by
-    have hi : i.1 ≤ N := Nat.le_of_lt_succ i.isLt
-    have hrev : (i.rev : ℕ) = N - i.1 := by
+    have hi : i.val ≤ N := Nat.le_of_lt_succ i.isLt
+    have hrev : (i.rev : ℕ) = N - i.val := by
       rw [Fin.val_rev]
       omega
     rw [uniformCompNode_def, uniformCompNode_def, hrev, Nat.cast_sub hi]

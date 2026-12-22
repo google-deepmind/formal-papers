@@ -47,6 +47,14 @@ reducible sharpness witnesses.
 
 - Morris W. Hirsch, *SIAM J. Math. Anal.* 16 (1985), 423–439; Hal L. Smith, *Monotone Dynamical
   Systems*, Mathematical Surveys and Monographs, vol. 41, AMS, 1995, Chapters 3–4.
+
+## References
+
+* Joshua W. Moore, Trevor C. Dale, Thomas E. Woolley, *Modelling polarity-driven laminar
+  patterns in bilayer tissues with mixed signalling mechanisms*, arXiv:2209.06753 (2022) (source
+  licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2209.06753):
+  https://github.com/joshwillmoore1/Mixed_Signal_mechanisms.
 -/
 
 public section
@@ -240,7 +248,7 @@ theorem lt_of_forall_isIrreducibleMetzler {Z : Set (ι → ℝ)} (hZ : Convex �
     have hh_deriv_Icc : ∀ θ ∈ Icc (0 : ℝ) 1, HasDerivWithinAt h (h' θ) (Icc 0 1) θ := fun θ hθ ↦
       (hasDerivWithinAt_pi.mp ((hg (γ θ) (hγ_maps hθ)).comp_hasDerivWithinAt θ
         (hγ_deriv θ).hasDerivWithinAt hγ_maps) i).congr_deriv
-        (by simp [h', Matrix.toLin'_apply, Matrix.mulVec, dotProduct])
+        (by simp [h', Matrix.mulVec, dotProduct])
     have hterm_nn : ∀ θ ∈ Icc (0 : ℝ) 1, ∀ m : ι, 0 ≤ J (γ θ) i m * (y t_mid m - x t_mid m) :=
       fun θ hθ m ↦ by
         by_cases hmi : m = i
@@ -621,7 +629,7 @@ private lemma continuousOn_jacobian_of_contDiffOn {U : Set (ι → ℝ)} (hU : I
   refine hev.congr fun z hz ↦ ?_
   dsimp only
   rw [(hg z hz).fderiv]
-  simp [Matrix.toLin'_apply]
+  simp
 
 /-- **Global forward existence, uniqueness, and order-interval trapping for `C¹` cooperative
 ODEs**: on an open convex domain `U ⊆ (ι → ℝ)` containing `Set.Icc a b` (`0 ≤ g a`, `g b ≤ 0`),
@@ -792,10 +800,10 @@ theorem exists_irreducibleMetzler_nonlinear_witness_fin_two :
     fin_cases i
     · refine ((((p0.hasFDerivAt (x := u)).neg).add_const (2 : ℝ)).sub
         ((p1.hasFDerivAt (x := u)).neg.exp)).congr_fderiv ?_
-      ext v; simp [p0, p1, J, Matrix.toLin'_apply, dotProduct, Fin.sum_univ_two]
+      ext v; simp [p0, p1, J, dotProduct, Fin.sum_univ_two]
     · refine (((hasFDerivAt_const (2 : ℝ) u).sub ((p0.hasFDerivAt (x := u)).neg.exp)).sub
         (p1.hasFDerivAt (x := u))).congr_fderiv ?_
-      ext v; simp [p0, p1, J, Matrix.toLin'_apply, dotProduct, Fin.sum_univ_two]; ring
+      ext v; simp [p0, p1, J, dotProduct, Fin.sum_univ_two]; ring
   have hJ_irr : ∀ u, (J u).IsIrreducibleMetzler := fun u ↦
     Matrix.isIrreducibleMetzler_fin_two_iff.mpr ⟨Real.exp_pos _, Real.exp_pos _⟩
   have hg0 : 0 ≤ g 0 := fun i ↦ by fin_cases i <;> simp [g]

@@ -53,6 +53,11 @@ formula along geodesic segments in metric trees (`Metric.IsRealTree`):
   `Metric.setDist_Icc_overlapping_eq_zero_witness`, `Metric.isConnected_starTree_tripod_witness`,
   `Metric.not_isPreconnected_starTree_pair_witness`, `Metric.setDist_starTree_bridge_witness`,
   `Metric.setDist_starTree_overlapping_eq_zero_witness`.
+
+## References
+
+* Thu-Le Tran, Cao Minh Quang, Nguyen Chi Tam, Kien Trung Nguyen, *A Crawling Metric on the
+  Space of Subtrees of a Tree*, arXiv:2610.24448 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -319,8 +324,9 @@ theorem IsRealTree.isPreconnected_iff_isGeodesicallyConvex {X : Set T} :
     · exact isPreconnected_empty
     · refine IsPathConnected.isConnected ⟨x₀, hx₀, fun y hy ↦ ?_⟩ |>.isPreconnected
       obtain ⟨γ, hγ⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment x₀ y
-      exact ⟨⟨⟨fun s ↦ γ s.1, hγ.continuousOn.comp_continuous continuous_subtype_val fun s ↦ s.2⟩,
-        hγ.source, hγ.target⟩, fun s ↦ isGeodesicallyConvex_iff.mp hX hγ hx₀ hy s.1 s.2⟩
+      exact ⟨⟨⟨fun s ↦ γ s.val, hγ.continuousOn.comp_continuous continuous_subtypeVal fun s ↦
+          s.property⟩,
+        hγ.source, hγ.target⟩, fun s ↦ isGeodesicallyConvex_iff.mp hX hγ hx₀ hy s.val s.property⟩
 
 /-- In a metric tree, a subset `X` is connected iff it is nonempty and geodesically convex. -/
 theorem IsRealTree.isConnected_iff_nonempty_isGeodesicallyConvex {X : Set T} :
@@ -355,10 +361,10 @@ theorem IsRealTree.isCompact_metricSegment (x y : T) : IsCompact (metricSegment 
       (IsRealTree.metricSegmentIsometryEquiv x y s : T)) := by
     ext z; refine ⟨fun hz ↦ ⟨(IsRealTree.metricSegmentIsometryEquiv x y).symm ⟨z, hz⟩,
       congrArg Subtype.val ((IsRealTree.metricSegmentIsometryEquiv x y).apply_symm_apply ⟨z, hz⟩)⟩,
-      fun ⟨s, hs⟩ ↦ hs ▸ (IsRealTree.metricSegmentIsometryEquiv x y s).2⟩
+      fun ⟨s, hs⟩ ↦ hs ▸ (IsRealTree.metricSegmentIsometryEquiv x y s).property⟩
   rw [heq]
   exact isCompact_range
-    (continuous_subtype_val.comp (IsRealTree.metricSegmentIsometryEquiv x y).continuous)
+    (continuous_subtypeVal.comp (IsRealTree.metricSegmentIsometryEquiv x y).continuous)
 
 /-- Every metric segment `Metric.metricSegment T x y` in a metric tree is connected. -/
 theorem IsRealTree.isConnected_metricSegment (x y : T) : IsConnected (metricSegment T x y) := by
@@ -777,7 +783,7 @@ theorem IsRealTree.bridge_covering {X Y Z : Set T}
   · exact Or.inl (Or.inr (mem_bridge_of_branch hX_comp hX_conn hY_comp hY_conn hXU hYW))
 
 private lemma dist_pointAtDist_eq_abs {a b : T} (s₁ s₂ : Set.Icc (0 : ℝ) (dist a b)) :
-    dist (IsRealTree.pointAtDist a b s₁) (IsRealTree.pointAtDist a b s₂) = |s₁.1 - s₂.1| := by
+    dist (IsRealTree.pointAtDist a b s₁) (IsRealTree.pointAtDist a b s₂) = |s₁.val - s₂.val| := by
   rw [IsRealTree.dist_eq_abs_sub_of_mem_metricSegment
       (IsRealTree.pointAtDist_mem_metricSegment a b s₁)
       (IsRealTree.pointAtDist_mem_metricSegment a b s₂),
@@ -798,7 +804,7 @@ private lemma infDist_pointAtDist_of_end {X : Set T} (hX_comp : IsCompact X)
       IsRealTree.pointAtDist a b ⟨u, hu⟩ ∈ X →
         dist z (IsRealTree.pointAtDist a b ⟨u, hu⟩) = |t - u| ∧
         ∃ s : Set.Icc 0 (dist a b),
-          s.1 ∈ Set.Icc t₁ t₂ ∧ dist z p = |t - s.1| := fun {u} hu huX ↦ by
+          s.val ∈ Set.Icc t₁ t₂ ∧ dist z p = |t - s.val| := fun {u} hu huX ↦ by
     have hp_ab := hS_conv z (IsRealTree.pointAtDist_mem_metricSegment a b ⟨t, ht⟩)
       _ (IsRealTree.pointAtDist_mem_metricSegment a b ⟨u, hu⟩)
       (IsRealTree.closestPoint_mem_metricSegment hX_comp hX_conn z huX)
@@ -841,16 +847,16 @@ theorem IsRealTree.infDist_metricSegment_formula {X : Set T}
   by_cases hinter : (X ∩ metricSegment T a b).Nonempty
   · let φ : Set.Icc (0 : ℝ) (dist a b) → T := fun s ↦ IsRealTree.pointAtDist a b s
     let J : Set ℝ := Subtype.val '' (φ ⁻¹' X)
-    have hJ_comp : IsCompact J := (hX_comp.isClosed.preimage (continuous_subtype_val.comp
+    have hJ_comp : IsCompact J := (hX_comp.isClosed.preimage (continuous_subtypeVal.comp
       (IsRealTree.metricSegmentIsometryEquiv a b).continuous)).isCompact.image
-      continuous_subtype_val
+      continuous_subtypeVal
     have hJ_ne : J.Nonempty := by
       obtain ⟨w, hwX, hwS⟩ := hinter
       let s := (IsRealTree.metricSegmentIsometryEquiv a b).symm ⟨w, hwS⟩
       have hws : φ s = w := (IsRealTree.coe_metricSegmentIsometryEquiv_apply a b s).symm.trans
         (congrArg Subtype.val
           ((IsRealTree.metricSegmentIsometryEquiv a b).apply_symm_apply ⟨w, hwS⟩))
-      exact ⟨s.1, s, by simp [hws, hwX], rfl⟩
+      exact ⟨s.val, s, by simp [hws, hwX], rfl⟩
     have hJ_iff : ∀ (t : ℝ) (ht : t ∈ Set.Icc 0 (dist a b)),
         t ∈ J ↔ IsRealTree.pointAtDist a b ⟨t, ht⟩ ∈ X := fun t ht ↦
       ⟨fun ⟨⟨_, _⟩, hsX, rfl⟩ ↦ hsX, fun hx ↦ ⟨⟨t, ht⟩, hx, rfl⟩⟩
@@ -942,24 +948,24 @@ private lemma real_abs_add_abs_eq_iff {a b x : ℝ} (hab : a ≤ b) :
     linarith [neg_le_abs (a - x)]
   · rw [abs_of_nonpos (sub_nonpos.mpr h1), abs_of_nonpos (sub_nonpos.mpr h2)]; ring
 
-private lemma icc_mem_metricSegment_iff {a b x : Set.Icc (0 : ℝ) 1} (hab : a.1 ≤ b.1) :
-    x ∈ metricSegment (Set.Icc (0 : ℝ) 1) a b ↔ a.1 ≤ x.1 ∧ x.1 ≤ b.1 := by
-  rw [mem_metricSegment_iff]; change dist a.1 x.1 + dist x.1 b.1 = dist a.1 b.1 ↔ _
+private lemma icc_mem_metricSegment_iff {a b x : Set.Icc (0 : ℝ) 1} (hab : a.val ≤ b.val) :
+    x ∈ metricSegment (Set.Icc (0 : ℝ) 1) a b ↔ a.val ≤ x.val ∧ x.val ≤ b.val := by
+  rw [mem_metricSegment_iff]; change dist a.val x.val + dist x.val b.val = dist a.val b.val ↔ _
   simp only [Real.dist_eq]; exact real_abs_add_abs_eq_iff hab
 
 private lemma icc_left_eq_metricSegment (r : Set.Icc (0 : ℝ) 1) :
-    {x : Set.Icc (0 : ℝ) 1 | x.1 ≤ r.1} =
+    {x : Set.Icc (0 : ℝ) 1 | x.val ≤ r.val} =
       metricSegment (Set.Icc (0 : ℝ) 1) ⟨0, le_rfl, zero_le_one⟩ r := by
   ext x; simp only [Set.mem_ofPred_eq,
-    icc_mem_metricSegment_iff (a := ⟨0, le_rfl, zero_le_one⟩) (b := r) r.2.1]
-  exact ⟨fun hx ↦ ⟨x.2.1, hx⟩, fun ⟨_, hx⟩ ↦ hx⟩
+    icc_mem_metricSegment_iff (a := ⟨0, le_rfl, zero_le_one⟩) (b := r) r.property.1]
+  exact ⟨fun hx ↦ ⟨x.property.1, hx⟩, fun ⟨_, hx⟩ ↦ hx⟩
 
 private lemma icc_right_eq_metricSegment (r : Set.Icc (0 : ℝ) 1) :
-    {x : Set.Icc (0 : ℝ) 1 | r.1 ≤ x.1} =
+    {x : Set.Icc (0 : ℝ) 1 | r.val ≤ x.val} =
       metricSegment (Set.Icc (0 : ℝ) 1) r ⟨1, zero_le_one, le_rfl⟩ := by
   ext x; simp only [Set.mem_ofPred_eq,
-    icc_mem_metricSegment_iff (a := r) (b := ⟨1, zero_le_one, le_rfl⟩) r.2.2]
-  exact ⟨fun hx ↦ ⟨hx, x.2.2⟩, fun ⟨hx, _⟩ ↦ hx⟩
+    icc_mem_metricSegment_iff (a := r) (b := ⟨1, zero_le_one, le_rfl⟩) r.property.2]
+  exact ⟨fun hx ↦ ⟨hx, x.property.2⟩, fun ⟨hx, _⟩ ↦ hx⟩
 
 private lemma starTree_center_mem_metricSegment {ι : Type*} {i j : ι} (hij : i ≠ j)
     (r₁ r₂ : Set.Ioc (0 : ℝ) 1) :
@@ -971,36 +977,38 @@ private lemma starTree_mem_metricSegment_diff_spoke_mp {ι : Type*} {i j : ι} (
     (r₁ r₂ : Set.Ioc (0 : ℝ) 1) {z : StarTree ι}
     (hz : z ∈ metricSegment (StarTree ι) (StarTree.spoke i r₁) (StarTree.spoke j r₂)) :
     z = StarTree.center ∨
-      (∃ s : Set.Ioc (0 : ℝ) 1, s.1 ≤ r₁.1 ∧ z = StarTree.spoke i s) ∨
-      (∃ s : Set.Ioc (0 : ℝ) 1, s.1 ≤ r₂.1 ∧ z = StarTree.spoke j s) := by
+      (∃ s : Set.Ioc (0 : ℝ) 1, s.val ≤ r₁.val ∧ z = StarTree.spoke i s) ∨
+      (∃ s : Set.Ioc (0 : ℝ) 1, s.val ≤ r₂.val ∧ z = StarTree.spoke j s) := by
   rw [mem_metricSegment_iff, StarTree.dist_spoke_spoke_ne hij] at hz
   rcases StarTree.eq_center_or_spoke z with rfl | ⟨k, s, rfl⟩
   · exact Or.inl rfl
   · by_cases hki : k = i
     · subst hki; simp only [StarTree.dist_spoke_spoke_same, StarTree.dist_spoke_spoke_ne hij] at hz
       refine Or.inr (Or.inl ⟨s, ?_, rfl⟩)
-      by_contra hlt; push Not at hlt; rw [abs_of_neg (sub_neg.mpr hlt)] at hz; linarith [r₁.2.1]
+      by_contra hlt; push Not at hlt; rw [abs_of_neg
+          (sub_neg.mpr hlt)] at hz; linarith [r₁.property.1]
     · by_cases hkj : k = j
       · subst hkj
         simp only [StarTree.dist_spoke_spoke_ne (Ne.symm hki), StarTree.dist_spoke_spoke_same] at hz
         refine Or.inr (Or.inr ⟨s, ?_, rfl⟩)
-        by_contra hlt; push Not at hlt; rw [abs_of_pos (sub_pos.mpr hlt)] at hz; linarith [r₂.2.1]
+        by_contra hlt; push Not at hlt; rw [abs_of_pos
+            (sub_pos.mpr hlt)] at hz; linarith [r₂.property.1]
       · simp only [StarTree.dist_spoke_spoke_ne (Ne.symm hki), StarTree.dist_spoke_spoke_ne hkj]
           at hz
-        exfalso; linarith [s.2.1]
+        exfalso; linarith [s.property.1]
 
 /-- Positive nontrivial witness on `Set.Icc (0 : ℝ) 1`: `[1/4, 3/4]` is nontrivial, compact,
 connected, and geodesically convex. -/
 theorem isConnected_Icc_subinterval_witness :
-    let S : Set (Set.Icc (0 : ℝ) 1) := {x | x.1 ∈ Set.Icc (1 / 4 : ℝ) (3 / 4)}
+    let S : Set (Set.Icc (0 : ℝ) 1) := {x | x.val ∈ Set.Icc (1 / 4 : ℝ) (3 / 4)}
     Nontrivial S ∧ IsCompact S ∧ IsConnected S ∧ IsGeodesicallyConvex S := by
   let p : Set.Icc (0 : ℝ) 1 := ⟨1 / 4, by norm_num, by norm_num⟩
   let q : Set.Icc (0 : ℝ) 1 := ⟨3 / 4, by norm_num, by norm_num⟩
-  let S : Set (Set.Icc (0 : ℝ) 1) := {x | x.1 ∈ Set.Icc (1 / 4 : ℝ) (3 / 4)}
+  let S : Set (Set.Icc (0 : ℝ) 1) := {x | x.val ∈ Set.Icc (1 / 4 : ℝ) (3 / 4)}
   have hS_eq : S = metricSegment (Set.Icc (0 : ℝ) 1) p q := by
     ext x; exact (icc_mem_metricSegment_iff (a := p) (b := q) (by norm_num)).symm
   refine ⟨⟨⟨⟨p, by norm_num [S, p]⟩, ⟨q, by norm_num [S, q]⟩, fun h ↦ ?_⟩⟩, ?_, ?_, ?_⟩
-  · have hv := congrArg (fun u : S ↦ u.1.1) h; norm_num [p, q] at hv
+  · have hv := congrArg (fun u : S ↦ u.val.val) h; norm_num [p, q] at hv
   · change IsCompact S; rw [hS_eq]; exact IsRealTree.isCompact_metricSegment p q
   · change IsConnected S; rw [hS_eq]; exact IsRealTree.isConnected_metricSegment p q
   · change IsGeodesicallyConvex S; rw [hS_eq]
@@ -1025,14 +1033,14 @@ theorem not_isPreconnected_pair_Icc_zero_one :
     · have hv := congrArg Subtype.val h; norm_num [a] at hv
     · have hv := congrArg Subtype.val h; norm_num [b] at hv
   exact ⟨⟨⟨⟨a, Set.mem_insert a {b}⟩, ⟨b, Set.mem_insert_of_mem a rfl⟩, fun h ↦ by
-      have hv := congrArg (fun p : S ↦ p.1.1) h; norm_num [a, b] at hv⟩⟩,
+      have hv := congrArg (fun p : S ↦ p.val.val) h; norm_num [a, b] at hv⟩⟩,
     by rwa [IsRealTree.isPreconnected_iff_isGeodesicallyConvex], hnot_conv⟩
 
 /-- Positive bridge and `setDist` witness on `Set.Icc (0 : ℝ) 1`: `[0, 1/4]` and `[3/4, 1]` are
 disjoint compact connected subsets with `setDist = 1 / 2 > 0` and bridge endpoints `(1/4, 3/4)`. -/
 theorem setDist_Icc_subintervals_bridge_witness :
-    let X : Set (Set.Icc (0 : ℝ) 1) := {x | x.1 ≤ 1 / 4}
-    let Y : Set (Set.Icc (0 : ℝ) 1) := {x | 3 / 4 ≤ x.1}
+    let X : Set (Set.Icc (0 : ℝ) 1) := {x | x.val ≤ 1 / 4}
+    let Y : Set (Set.Icc (0 : ℝ) 1) := {x | 3 / 4 ≤ x.val}
     ∃ (hXc : IsCompact X) (hXconn : IsConnected X)
       (hYc : IsCompact Y) (hYconn : IsConnected Y) (hXY : Disjoint X Y),
       setDist X Y = 1 / 2 ∧
@@ -1040,8 +1048,8 @@ theorem setDist_Icc_subintervals_bridge_witness :
           (⟨1 / 4, by norm_num, by norm_num⟩, ⟨3 / 4, by norm_num, by norm_num⟩) := by
   let p : Set.Icc (0 : ℝ) 1 := ⟨1 / 4, by norm_num, by norm_num⟩
   let q : Set.Icc (0 : ℝ) 1 := ⟨3 / 4, by norm_num, by norm_num⟩
-  let X : Set (Set.Icc (0 : ℝ) 1) := {x | x.1 ≤ 1 / 4}
-  let Y : Set (Set.Icc (0 : ℝ) 1) := {x | 3 / 4 ≤ x.1}
+  let X : Set (Set.Icc (0 : ℝ) 1) := {x | x.val ≤ 1 / 4}
+  let Y : Set (Set.Icc (0 : ℝ) 1) := {x | 3 / 4 ≤ x.val}
   have hXc : IsCompact X := by
     dsimp only [X]; rw [icc_left_eq_metricSegment p]; exact IsRealTree.isCompact_metricSegment _ p
   have hXconn : IsConnected X := by
@@ -1052,7 +1060,7 @@ theorem setDist_Icc_subintervals_bridge_witness :
     dsimp only [Y]; rw [icc_right_eq_metricSegment q]
     exact IsRealTree.isConnected_metricSegment q _
   have hXY : Disjoint X Y := Set.disjoint_left.mpr fun x hxX hxY ↦ by
-    change x.1 ≤ 1 / 4 at hxX; change 3 / 4 ≤ x.1 at hxY; linarith
+    change x.val ≤ 1 / 4 at hxX; change 3 / 4 ≤ x.val at hxY; linarith
   have hPX : metricSegment (Set.Icc (0 : ℝ) 1) p q ∩ X = {p} := by
     ext x; simp only [Set.mem_inter_iff,
       icc_mem_metricSegment_iff (a := p) (b := q) (by norm_num), Set.mem_singleton_iff]
@@ -1073,14 +1081,14 @@ theorem setDist_Icc_subintervals_bridge_witness :
 /-- Negative disjointness / zero-distance witness on `Set.Icc (0 : ℝ) 1`: `[0, 3/4]` and
 `[1/4, 1]` overlap, so they are not disjoint and have `setDist = 0`. -/
 theorem setDist_Icc_overlapping_eq_zero_witness :
-    let X : Set (Set.Icc (0 : ℝ) 1) := {x | x.1 ≤ 3 / 4}
-    let Y : Set (Set.Icc (0 : ℝ) 1) := {x | 1 / 4 ≤ x.1}
+    let X : Set (Set.Icc (0 : ℝ) 1) := {x | x.val ≤ 3 / 4}
+    let Y : Set (Set.Icc (0 : ℝ) 1) := {x | 1 / 4 ≤ x.val}
     IsCompact X ∧ IsConnected X ∧ IsCompact Y ∧ IsConnected Y ∧ ¬ Disjoint X Y ∧
       setDist X Y = 0 := by
   let p : Set.Icc (0 : ℝ) 1 := ⟨3 / 4, by norm_num, by norm_num⟩
   let q : Set.Icc (0 : ℝ) 1 := ⟨1 / 4, by norm_num, by norm_num⟩
-  let X : Set (Set.Icc (0 : ℝ) 1) := {x | x.1 ≤ 3 / 4}
-  let Y : Set (Set.Icc (0 : ℝ) 1) := {x | 1 / 4 ≤ x.1}
+  let X : Set (Set.Icc (0 : ℝ) 1) := {x | x.val ≤ 3 / 4}
+  let Y : Set (Set.Icc (0 : ℝ) 1) := {x | 1 / 4 ≤ x.val}
   have hinter : (X ∩ Y).Nonempty :=
     ⟨⟨1 / 2, by norm_num, by norm_num⟩, by norm_num [X], by norm_num [Y]⟩
   exact ⟨icc_left_eq_metricSegment p ▸ IsRealTree.isCompact_metricSegment _ p,
@@ -1161,22 +1169,22 @@ theorem setDist_starTree_bridge_witness :
   have hYconn := IsRealTree.isConnected_metricSegment
     (StarTree.spoke (1 : Fin 3) rHalf) (StarTree.spoke 2 rHalf)
   have hX_mem : ∀ {z : StarTree (Fin 3)}, z ∈ X →
-      ∃ s : Set.Ioc (0 : ℝ) 1, 1 / 2 ≤ s.1 ∧ z = StarTree.spoke 0 s := fun {z} hz ↦ by
+      ∃ s : Set.Ioc (0 : ℝ) 1, 1 / 2 ≤ s.val ∧ z = StarTree.spoke 0 s := fun {z} hz ↦ by
     rw [mem_metricSegment_iff, StarTree.dist_spoke_spoke_same,
       abs_of_nonpos (by norm_num [rHalf, rOne])] at hz
     rcases StarTree.eq_center_or_spoke z with rfl | ⟨j, s, rfl⟩
     · simp only [StarTree.dist_spoke_center, StarTree.dist_center_spoke] at hz
-      exfalso; linarith [rHalf.2.1]
+      exfalso; linarith [rHalf.property.1]
     · by_cases hij : (0 : Fin 3) = j
       · subst hij; simp only [StarTree.dist_spoke_spoke_same] at hz; refine ⟨s, ?_, rfl⟩
         by_contra hlt; push Not at hlt; rw [abs_of_pos (sub_pos.mpr hlt)] at hz
-        linarith [neg_le_abs (s.1 - rOne.1)]
+        linarith [neg_le_abs (s.val - rOne.val)]
       · simp only [StarTree.dist_spoke_spoke_ne hij, StarTree.dist_spoke_spoke_ne (Ne.symm hij)]
           at hz
-        exfalso; linarith [rHalf.2.1, s.2.1]
+        exfalso; linarith [rHalf.property.1, s.property.1]
   have hY_mem : ∀ {z : StarTree (Fin 3)}, z ∈ Y →
-      z = StarTree.center ∨ (∃ s : Set.Ioc (0 : ℝ) 1, s.1 ≤ 1 / 2 ∧ z = StarTree.spoke 1 s) ∨
-        (∃ s : Set.Ioc (0 : ℝ) 1, s.1 ≤ 1 / 2 ∧ z = StarTree.spoke 2 s) := fun hz ↦
+      z = StarTree.center ∨ (∃ s : Set.Ioc (0 : ℝ) 1, s.val ≤ 1 / 2 ∧ z = StarTree.spoke 1 s) ∨
+        (∃ s : Set.Ioc (0 : ℝ) 1, s.val ≤ 1 / 2 ∧ z = StarTree.spoke 2 s) := fun hz ↦
     starTree_mem_metricSegment_diff_spoke_mp (by decide : (1 : Fin 3) ≠ 2) rHalf rHalf hz
   have hXY : Disjoint X Y := Set.disjoint_left.mpr fun z hzX hzY ↦ by
     obtain ⟨s, -, rfl⟩ := hX_mem hzX
@@ -1191,9 +1199,9 @@ theorem setDist_starTree_bridge_witness :
     · obtain ⟨s, hs_ge, rfl⟩ := hX_mem hzX
       rw [metricSegment_comm, mem_metricSegment_iff, StarTree.dist_center_spoke,
         StarTree.dist_center_spoke, StarTree.dist_spoke_spoke_same] at hzP
-      have hs_le : s.1 ≤ 1 / 2 := by
+      have hs_le : s.val ≤ 1 / 2 := by
         by_contra hlt; push Not at hlt; rw [abs_of_pos (sub_pos.mpr hlt)] at hzP
-        linarith [rHalf.2.1]
+        linarith [rHalf.property.1]
       have hseq : s = rHalf := Subtype.ext (le_antisymm hs_le hs_ge)
       rw [hseq]; rfl
     · rw [Set.mem_singleton_iff.mp h]
@@ -1205,10 +1213,10 @@ theorem setDist_starTree_bridge_witness :
       · rfl
       · exfalso; rw [metricSegment_comm, mem_metricSegment_iff, StarTree.dist_center_spoke,
           StarTree.dist_center_spoke, StarTree.dist_spoke_spoke_ne (by decide : (1 : Fin 3) ≠ 0)]
-          at hzP; linarith [s.2.1]
+          at hzP; linarith [s.property.1]
       · exfalso; rw [metricSegment_comm, mem_metricSegment_iff, StarTree.dist_center_spoke,
           StarTree.dist_center_spoke, StarTree.dist_spoke_spoke_ne (by decide : (2 : Fin 3) ≠ 0)]
-          at hzP; linarith [s.2.1]
+          at hzP; linarith [s.property.1]
     · rw [Set.mem_singleton_iff.mp h]; exact ⟨right_mem_metricSegment _ _, hqY⟩
   have hbe := IsRealTree.eq_bridgeEndpoints_of_inter_eq hXc hXconn hYc hYconn hXY
     (left_mem_metricSegment _ _) hqY hPX hPY

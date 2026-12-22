@@ -57,6 +57,11 @@ rank one over the universal enveloping algebra `U(H)` of an abelian Lie subalgeb
   `free_affineLineShiftModule_rat`, `finrank_affineLineShiftModule_rat`,
   `not_isTrivial_affineLineShiftModule_rat`, `free_prod_affineLineShiftModule_rat`,
   `finrank_prod_affineLineShiftModule_rat`, `finrank_prod_affineLineShiftModule_rat_ne_one`.
+
+## References
+
+* Jiajia Wen, Zhongyin Xu, Yanyong Hong, *Non-weight modules over a Schr{\"o}dinger-Virasoro
+  type algebra*, arXiv:2208.02636 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -676,20 +681,20 @@ theorem dilation_mem_affineLineDilationSubalgebra :
 instance instIsLieAbelianAffineLineDilationSubalgebra :
     IsLieAbelian (affineLineDilationSubalgebra K) where
   trivial x y := Subtype.ext <| by
-    have hx : (x : AffineLine K).2 = 0 := mem_affineLineDilationSubalgebra K |>.mp x.2
-    have hy : (y : AffineLine K).2 = 0 := mem_affineLineDilationSubalgebra K |>.mp y.2
+    have hx : (x : AffineLine K).2 = 0 := mem_affineLineDilationSubalgebra K |>.mp x.property
+    have hy : (y : AffineLine K).2 = 0 := mem_affineLineDilationSubalgebra K |>.mp y.property
     ext <;> simp [hx, hy]
 
 /-- The singleton `Unit`-indexed `K`-basis `{dilation K}` of `affineLineDilationSubalgebra K`. -/
 noncomputable def affineLineDilationBasis :
     Module.Basis Unit K (affineLineDilationSubalgebra K) :=
   Module.Basis.ofEquivFun
-    { toFun := fun u _ ↦ u.1.1
+    { toFun := fun u _ ↦ u.val.1
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun f ↦ ⟨(f (), 0), rfl⟩
       left_inv := fun u ↦ Subtype.ext <| by
-        have hu : (u : AffineLine K).2 = 0 := mem_affineLineDilationSubalgebra K |>.mp u.2
+        have hu : (u : AffineLine K).2 = 0 := mem_affineLineDilationSubalgebra K |>.mp u.property
         ext; exacts [rfl, hu.symm]
       right_inv := fun _ ↦ funext fun _ ↦ rfl }
 
@@ -734,22 +739,23 @@ instance instSMulAffineLineShiftModule {R₀ : Type*} [SMul R₀ (Polynomial K)]
 /-- Additive group structure on `AffineLineShiftModule K`. -/
 noncomputable instance instAddCommGroupAffineLineShiftModule :
     AddCommGroup (AffineLineShiftModule K) where
-  add_assoc a b c := AffineLineShiftModule.ext <| add_assoc a.1 b.1 c.1
-  zero_add a := AffineLineShiftModule.ext <| zero_add a.1
-  add_zero a := AffineLineShiftModule.ext <| add_zero a.1
+  add_assoc a b c :=
+    AffineLineShiftModule.ext <| add_assoc a.toPolynomial b.toPolynomial c.toPolynomial
+  zero_add a := AffineLineShiftModule.ext <| zero_add a.toPolynomial
+  add_zero a := AffineLineShiftModule.ext <| add_zero a.toPolynomial
   nsmul := nsmulRec; zsmul := zsmulRec
-  neg_add_cancel a := AffineLineShiftModule.ext <| neg_add_cancel a.1
-  sub_eq_add_neg a b := AffineLineShiftModule.ext <| sub_eq_add_neg a.1 b.1
-  add_comm a b := AffineLineShiftModule.ext <| add_comm a.1 b.1
+  neg_add_cancel a := AffineLineShiftModule.ext <| neg_add_cancel a.toPolynomial
+  sub_eq_add_neg a b := AffineLineShiftModule.ext <| sub_eq_add_neg a.toPolynomial b.toPolynomial
+  add_comm a b := AffineLineShiftModule.ext <| add_comm a.toPolynomial b.toPolynomial
 
 /-- `K`-module structure on `AffineLineShiftModule K`. -/
 noncomputable instance instModuleAffineLineShiftModule : Module K (AffineLineShiftModule K) where
-  one_smul a := AffineLineShiftModule.ext <| one_smul K a.1
-  mul_smul r s a := AffineLineShiftModule.ext <| mul_smul r s a.1
+  one_smul a := AffineLineShiftModule.ext <| one_smul K a.toPolynomial
+  mul_smul r s a := AffineLineShiftModule.ext <| mul_smul r s a.toPolynomial
   smul_zero r := AffineLineShiftModule.ext <| smul_zero r
-  smul_add r a b := AffineLineShiftModule.ext <| smul_add r a.1 b.1
-  add_smul r s a := AffineLineShiftModule.ext <| add_smul r s a.1
-  zero_smul a := AffineLineShiftModule.ext <| zero_smul K a.1
+  smul_add r a b := AffineLineShiftModule.ext <| smul_add r a.toPolynomial b.toPolynomial
+  add_smul r s a := AffineLineShiftModule.ext <| add_smul r s a.toPolynomial
+  zero_smul a := AffineLineShiftModule.ext <| zero_smul K a.toPolynomial
 
 /-- Canonical `K`-linear equivalence `AffineLineShiftModule K ≃ₗ[K] Polynomial K`. -/
 noncomputable def affineLineShiftModuleEquivPolynomial :

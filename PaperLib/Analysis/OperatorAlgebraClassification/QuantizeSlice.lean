@@ -32,9 +32,9 @@ variable {M : VonNeumannAlgebra H}
 /-- Unital `*`-homomorphism compressing elements of `M` to a central projection corner `w₀ M w₀`. -/
 noncomputable def centralCompressStarAlgHom {w₀ : M}
     (hw₀ : StarProjection.IsCentralStarProjection w₀) :
-    M →⋆ₐ[ℂ] cornerVonNeumannAlgebra M w₀.2 (isStarProjection_coe hw₀.isStarProjection) where
-  toFun x := ⟨compressOp w₀.1 x.1, compressOp_mem_cornerVonNeumannAlgebra w₀.2
-    (isStarProjection_coe hw₀.isStarProjection) x.2⟩
+    M →⋆ₐ[ℂ] cornerVonNeumannAlgebra M w₀.property (isStarProjection_coe hw₀.isStarProjection) where
+  toFun x := ⟨compressOp w₀.val x.val, compressOp_mem_cornerVonNeumannAlgebra w₀.property
+    (isStarProjection_coe hw₀.isStarProjection) x.property⟩
   map_one' := by
     apply Subtype.ext
     ext v
@@ -42,42 +42,44 @@ noncomputable def centralCompressStarAlgHom {w₀ : M}
   map_mul' x y := by
     let hw₀' := isStarProjection_coe hw₀.isStarProjection
     apply Subtype.ext
-    change compressOp w₀.1 (x.1 * y.1) = compressOp w₀.1 x.1 * compressOp w₀.1 y.1
-    rw [← compressOp_liftCornerOp w₀.1 (compressOp w₀.1 x.1 * compressOp w₀.1 y.1),
+    change compressOp w₀.val (x.val * y.val) = compressOp w₀.val x.val * compressOp w₀.val y.val
+    rw [← compressOp_liftCornerOp w₀.val (compressOp w₀.val x.val * compressOp w₀.val y.val),
       liftCornerOp_mul, liftCornerOp_compressOp hw₀', liftCornerOp_compressOp hw₀']
-    have hwa : w₀.1 * x.1 = x.1 * w₀.1 := congrArg Subtype.val (hw₀.mul_comm x).symm
-    have heq : (w₀.1 * x.1 * w₀.1) * (w₀.1 * y.1 * w₀.1) = w₀.1 * (x.1 * y.1) * w₀.1 := by
-      calc (w₀.1 * x.1 * w₀.1) * (w₀.1 * y.1 * w₀.1)
-          = w₀.1 * x.1 * (w₀.1 * w₀.1) * y.1 * w₀.1 := by simp only [mul_assoc]
-        _ = w₀.1 * x.1 * w₀.1 * y.1 * w₀.1 := by rw [hw₀'.isIdempotentElem.eq]
-        _ = w₀.1 * (x.1 * w₀.1) * y.1 * w₀.1 := by simp only [mul_assoc]
-        _ = w₀.1 * (w₀.1 * x.1) * y.1 * w₀.1 := by rw [hwa]
-        _ = (w₀.1 * w₀.1) * x.1 * y.1 * w₀.1 := by simp only [mul_assoc]
-        _ = w₀.1 * (x.1 * y.1) * w₀.1 := by rw [hw₀'.isIdempotentElem.eq]; simp only [mul_assoc]
+    have hwa : w₀.val * x.val = x.val * w₀.val := congrArg Subtype.val (hw₀.mul_comm x).symm
+    have heq : (w₀.val * x.val * w₀.val) * (w₀.val * y.val * w₀.val) =
+        w₀.val * (x.val * y.val) * w₀.val := by
+      calc (w₀.val * x.val * w₀.val) * (w₀.val * y.val * w₀.val)
+          = w₀.val * x.val * (w₀.val * w₀.val) * y.val * w₀.val := by simp only [mul_assoc]
+        _ = w₀.val * x.val * w₀.val * y.val * w₀.val := by rw [hw₀'.isIdempotentElem.eq]
+        _ = w₀.val * (x.val * w₀.val) * y.val * w₀.val := by simp only [mul_assoc]
+        _ = w₀.val * (w₀.val * x.val) * y.val * w₀.val := by rw [hwa]
+        _ = (w₀.val * w₀.val) * x.val * y.val * w₀.val := by simp only [mul_assoc]
+        _ = w₀.val * (x.val * y.val) * w₀.val := by
+            rw [hw₀'.isIdempotentElem.eq]; simp only [mul_assoc]
     rw [heq, ← liftCornerOp_compressOp hw₀', compressOp_liftCornerOp]
   map_zero' := by ext v; simp
   map_add' x y := by ext v; simp
   commutes' c := by
     apply Subtype.ext
-    change compressOp w₀.1 (c • 1) = c • (1 : cornerSubspace w₀.1 →L[ℂ] cornerSubspace w₀.1)
+    change compressOp w₀.val (c • 1) = c • (1 : cornerSubspace w₀.val →L[ℂ] cornerSubspace w₀.val)
     ext v; simp
   map_star' x := by
     let hw₀' := isStarProjection_coe hw₀.isStarProjection
     apply Subtype.ext
-    change compressOp w₀.1 (star x.1) = star (compressOp w₀.1 x.1)
-    rw [← compressOp_liftCornerOp w₀.1 (star (compressOp w₀.1 x.1)),
+    change compressOp w₀.val (star x.val) = star (compressOp w₀.val x.val)
+    rw [← compressOp_liftCornerOp w₀.val (star (compressOp w₀.val x.val)),
       liftCornerOp_star, liftCornerOp_compressOp hw₀', star_mul, star_mul,
       hw₀'.isSelfAdjoint.star_eq, ← mul_assoc, ← liftCornerOp_compressOp hw₀',
       compressOp_liftCornerOp]
 
 lemma cornerEmbed_centralCompress {w₀ : M}
     (hw₀ : StarProjection.IsCentralStarProjection w₀) (x : M) :
-    cornerEmbed M w₀.2 (isStarProjection_coe hw₀.isStarProjection)
+    cornerEmbed M w₀.property (isStarProjection_coe hw₀.isStarProjection)
       (centralCompressStarAlgHom hw₀ x) = w₀ * x := by
   let hw₀' := isStarProjection_coe hw₀.isStarProjection
   apply Subtype.ext
-  change liftCornerOp w₀.1 (compressOp w₀.1 x.1) = w₀.1 * x.1
-  have hxw : x.1 * w₀.1 = w₀.1 * x.1 := congrArg Subtype.val (hw₀.mul_comm x)
+  change liftCornerOp w₀.val (compressOp w₀.val x.val) = w₀.val * x.val
+  have hxw : x.val * w₀.val = w₀.val * x.val := congrArg Subtype.val (hw₀.mul_comm x)
   rw [liftCornerOp_compressOp hw₀', mul_assoc, hxw, ← mul_assoc, hw₀'.isIdempotentElem.eq]
 
 private lemma sq_le_self_of_nonneg_le_one {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : x ^ 2 ≤ x := by
@@ -824,7 +826,7 @@ lemma exists_quantized_on_slice_complete
     exact_mod_cast h2
   let q : M := q_part 0
   have hqp0 : IsStarProjection q := hqp 0
-  let qr : Fin k → M := fun r ↦ q_part ⟨r.1, lt_of_lt_of_le r.2 hk_le_N⟩
+  let qr : Fin k → M := fun r ↦ q_part ⟨r.val, lt_of_lt_of_le r.isLt hk_le_N⟩
   have hqrp : ∀ r : Fin k, IsStarProjection (qr r) := fun r ↦ hqp _
   have hqro : ∀ r s : Fin k, r ≠ s → qr r * qr s = 0 := fun r s hrs ↦
     hqo _ _ (fun h ↦ hrs (Fin.ext (by simpa using congrArg Fin.val h)))

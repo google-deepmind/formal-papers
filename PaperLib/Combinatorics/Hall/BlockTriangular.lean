@@ -89,6 +89,11 @@ decomposes the matched edges along the condensation of its strongly connected co
   `Digraph.cyclicRelFinThree`, `Digraph.hasStrongHallProperty_cyclicRelFinThree`,
   `Digraph.blockTriangularize_cyclicRelFinThree`,
   `Digraph.not_exists_lowerTriangular_equiv_cyclicRelFinThree`
+
+## References
+
+* Sakshi Naik, Lorenz Biegler, Russell Bent, Robert Parker, *Variable aggregation for nonlinear
+  optimization problems*, arXiv:2502.13869 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,13 +162,13 @@ theorem bipartiteProject_flip_symm (R : A → B → Prop) (μ : A ≃ B) :
 
 /-- Restriction of a binary incidence relation `R : A → B → Prop` to subtypes `S : Set A` and
 `W : Set B`. -/
-def restrictRel (R : A → B → Prop) (S : Set A) (W : Set B) (a : S) (b : W) : Prop := R a.1 b.1
+def restrictRel (R : A → B → Prop) (S : Set A) (W : Set B) (a : S) (b : W) : Prop := R a.val b.val
 
 lemma restrictRel_def (R : A → B → Prop) (S : Set A) (W : Set B) :
-    restrictRel R S W = fun a b ↦ R a.1 b.1 := rfl
+    restrictRel R S W = fun a b ↦ R a.val b.val := rfl
 
 @[simp, grind =] theorem restrictRel_apply (R : A → B → Prop) (S : Set A) (W : Set B)
-    (a : S) (b : W) : restrictRel R S W a b ↔ R a.1 b.1 := .rfl
+    (a : S) (b : W) : restrictRel R S W a b ↔ R a.val b.val := .rfl
 
 /-- Restriction of a bijection `μ : A ≃ B` to a subset `S : Set A` onto its image `μ '' S`. -/
 noncomputable def restrictMatching (μ : A ≃ B) (S : Set A) : S ≃ (μ '' S) :=
@@ -173,13 +178,13 @@ lemma restrictMatching_def (μ : A ≃ B) (S : Set A) :
     restrictMatching μ S = Equiv.Set.image μ S μ.injective := rfl
 
 @[simp] theorem coe_restrictMatching_apply (μ : A ≃ B) (S : Set A) (x : S) :
-    ((restrictMatching μ S x : μ '' S) : B) = μ x.1 := rfl
+    ((restrictMatching μ S x : μ '' S) : B) = μ x.val := rfl
 
 /-- Restricting a perfect matching `μ` for `R` to `S` and `μ '' S` yields a perfect matching for
 `restrictRel R S (μ '' S)`. -/
 theorem IsPerfectMatchingFor.restrict {R : A → B → Prop} {μ : A ≃ B}
     (hμ : IsPerfectMatchingFor R μ) (S : Set A) :
-    IsPerfectMatchingFor (restrictRel R S (μ '' S)) (restrictMatching μ S) := fun x ↦ hμ x.1
+    IsPerfectMatchingFor (restrictRel R S (μ '' S)) (restrictMatching μ S) := fun x ↦ hμ x.val
 
 /-- Projecting the restricted pair `(restrictRel R S (μ '' S), restrictMatching μ S)` coincides
 identically with the induced subdigraph `(bipartiteProject R μ).induce S`. -/
@@ -189,22 +194,22 @@ identically with the induced subdigraph `(bipartiteProject R μ).induce S`. -/
 
 /-- Restriction of `μ : A ≃ B` to a finite set `S : Finset A` onto `S.image μ`. -/
 def finsetRestrictMatching [DecidableEq B] (μ : A ≃ B) (S : Finset A) : S ≃ S.image μ where
-  toFun x := ⟨μ x.1, Finset.mem_image_of_mem μ x.2⟩
-  invFun y := ⟨μ.symm y.1, by
-    obtain ⟨a, ha, hay⟩ := Finset.mem_image.mp y.2
+  toFun x := ⟨μ x.val, Finset.mem_image_of_mem μ x.property⟩
+  invFun y := ⟨μ.symm y.val, by
+    obtain ⟨a, ha, hay⟩ := Finset.mem_image.mp y.property
     rw [← hay, μ.symm_apply_apply]; exact ha⟩
-  left_inv x := Subtype.ext (μ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (μ.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (μ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (μ.apply_symm_apply y.val)
 
 @[simp] theorem coe_finsetRestrictMatching_apply [DecidableEq B] (μ : A ≃ B) (S : Finset A)
-    (x : S) : ((finsetRestrictMatching μ S x : S.image μ) : B) = μ x.1 := rfl
+    (x : S) : ((finsetRestrictMatching μ S x : S.image μ) : B) = μ x.val := rfl
 
 /-- Restricting a perfect matching `μ` for `R` to `S : Finset A` and `S.image μ` yields a perfect
 matching. -/
 theorem IsPerfectMatchingFor.finsetRestrict [DecidableEq B] {R : A → B → Prop} {μ : A ≃ B}
     (hμ : IsPerfectMatchingFor R μ) (S : Finset A) :
     IsPerfectMatchingFor (restrictRel R S (S.image μ)) (finsetRestrictMatching μ S) :=
-  fun x ↦ by simp [hμ x.1]
+  fun x ↦ by simp [hμ x.val]
 
 /-- Projecting `(restrictRel R S (S.image μ), finsetRestrictMatching μ S)` coincides with the
 induced subdigraph `(bipartiteProject R μ).induce S`. -/
@@ -780,21 +785,21 @@ lemma edgeBlockRows_def [DecidableEq B] (T : Finset (A × B)) :
 def edgeBlockMatching [Fintype A] [DecidableEq A] [DecidableEq B] {R : A → B → Prop} {μ : A ≃ B}
     {T : Finset (A × B)} (hT : T ∈ blockTriangularize R μ) :
     edgeBlockCols T ≃ edgeBlockRows T where
-  toFun x := ⟨μ x.1, by
-    obtain ⟨p, hp, hpx⟩ := mem_edgeBlockCols_iff.mp x.2
+  toFun x := ⟨μ x.val, by
+    obtain ⟨p, hp, hpx⟩ := mem_edgeBlockCols_iff.mp x.property
     exact mem_edgeBlockRows_iff.mpr
       ⟨p, hp, (snd_eq_of_mem_blockTriangularize hT hp).trans (congrArg μ hpx)⟩⟩
-  invFun y := ⟨μ.symm y.1, by
-    obtain ⟨p, hp, hpy⟩ := mem_edgeBlockRows_iff.mp y.2
+  invFun y := ⟨μ.symm y.val, by
+    obtain ⟨p, hp, hpy⟩ := mem_edgeBlockRows_iff.mp y.property
     refine mem_edgeBlockCols_iff.mpr ⟨p, hp, ?_⟩
     rw [← hpy, snd_eq_of_mem_blockTriangularize hT hp, μ.symm_apply_apply]⟩
-  left_inv x := Subtype.ext (μ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (μ.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (μ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (μ.apply_symm_apply y.val)
 
 @[simp] theorem coe_edgeBlockMatching_apply [Fintype A] [DecidableEq A] [DecidableEq B]
     {R : A → B → Prop} {μ : A ≃ B} {T : Finset (A × B)} (hT : T ∈ blockTriangularize R μ)
     (x : edgeBlockCols T) :
-    ((edgeBlockMatching hT x : edgeBlockRows T) : B) = μ x.1 := rfl
+    ((edgeBlockMatching hT x : edgeBlockRows T) : B) = μ x.val := rfl
 
 /-- When `μ` is a perfect matching for `R`, `edgeBlockMatching hT` is a perfect matching for the
 induced block relation `restrictRel R (edgeBlockCols T) (edgeBlockRows T)`. -/
@@ -802,7 +807,7 @@ theorem IsPerfectMatchingFor.edgeBlock [Fintype A] [DecidableEq A] [DecidableEq 
     {R : A → B → Prop} {μ : A ≃ B} (hμ : IsPerfectMatchingFor R μ) {T : Finset (A × B)}
     (hT : T ∈ blockTriangularize R μ) :
     IsPerfectMatchingFor (restrictRel R (edgeBlockCols T) (edgeBlockRows T))
-      (edgeBlockMatching hT) := fun x ↦ by simp [hμ x.1]
+      (edgeBlockMatching hT) := fun x ↦ by simp [hμ x.val]
 
 /-- For every block `T ∈ blockTriangularize R μ`, the restricted Duff–Reid projection digraph on
 `T` is strongly connected. -/
@@ -820,8 +825,8 @@ theorem isStronglyConnected_bipartiteProject_edgeBlock [Fintype A] [DecidableEq 
         (bipartiteProject R μ).induce (S : Set A) := by ext x y; simp [S]
   rw [heq]
   let e : S ≃ C.carrier :=
-    { toFun := fun x ↦ ⟨x.1, (hmem x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨y.1, (hmem y.1).mpr y.2⟩
+    { toFun := fun x ↦ ⟨x.val, (hmem x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨y.val, (hmem y.val).mpr y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hmap : ((bipartiteProject R μ).induce (S : Set A)).mapEquiv e =

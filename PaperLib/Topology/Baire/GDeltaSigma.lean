@@ -47,6 +47,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   MR1321597.
 * [S. M. Srivastava, *A Course on Borel Sets*][srivastava1998] (1998), Graduate Texts in
   Mathematics 180, Springer-Verlag, New York, DOI `10.1007/b98956`.
+* Paweł Krupski, *On the descriptive complexity of homogeneous continua*, arXiv:2103.01202
+  (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -92,7 +94,7 @@ theorem exists_isGδ_iUnion_of_homeomorph
   obtain ⟨U, V, hAU, hBV, ehat, _, _, _, hVG, hAeq, hBeq⟩ :=
     exists_isGδ_homeomorph_extension e
   let φ : V → X := ((↑) : U → X) ∘ ehat.symm
-  have hφ : Continuous φ := continuous_subtype_val.comp ehat.symm.continuous
+  have hφ : Continuous φ := continuous_subtypeVal.comp ehat.symm.continuous
   refine ⟨fun k ↦ ((↑) : V → Y) '' (φ ⁻¹' G k), ?_, ?_⟩
   · intro k
     exact isGδ_image_val_of_isGδ hVG ((hG k).preimage hφ)
@@ -100,20 +102,20 @@ theorem exists_isGδ_iUnion_of_homeomorph
     simp only [mem_iUnion, mem_image, mem_preimage, φ, Function.comp_apply]
     constructor
     · intro hyB
-      have haA : (e.symm ⟨y, hyB⟩ : X) ∈ ⋃ k, G k := hAG ▸ (e.symm ⟨y, hyB⟩).2
+      have haA : (e.symm ⟨y, hyB⟩ : X) ∈ ⋃ k, G k := hAG ▸ (e.symm ⟨y, hyB⟩).property
       obtain ⟨k, hk⟩ := mem_iUnion.1 haA
       refine ⟨k, ⟨y, hBV hyB⟩, ?_, rfl⟩
       rwa [hBeq ⟨y, hyB⟩]
     · rintro ⟨k, v, hvGk, rfl⟩
       have hvA : (ehat.symm v : X) ∈ A := hAG ▸ mem_iUnion.2 ⟨k, hvGk⟩
       let a : A := ⟨(ehat.symm v : X), hvA⟩
-      have heq_u : (⟨a.1, hAU a.2⟩ : U) = ehat.symm v := Subtype.ext rfl
+      have heq_u : (⟨a.val, hAU a.property⟩ : U) = ehat.symm v := Subtype.ext rfl
       have hval : (v : Y) = (e a : Y) := by
-        have h1 : (ehat ⟨a.1, hAU a.2⟩ : Y) = (v : Y) := by
+        have h1 : (ehat ⟨a.val, hAU a.property⟩ : Y) = (v : Y) := by
           rw [heq_u, ehat.apply_symm_apply v]
         exact h1.symm.trans (hAeq a)
       rw [hval]
-      exact (e a).2
+      exact (e a).property
 
 /-- **Topological invariance of $G_{\delta\sigma}$ sets (equivalence)**: under a homeomorphism
 `e : A ≃ₜ B` between subsets `A ⊆ X` and `B ⊆ Y` of completely metrizable spaces, `A` is a
@@ -188,7 +190,7 @@ example :
     refine ⟨fun k ↦ {(f k : ℝ)}, fun _ ↦ isClosed_singleton.isGδ, ?_⟩
     ext x
     simp only [mem_iUnion, mem_singleton_iff]
-    refine ⟨fun hx ↦ ?_, fun ⟨k, hk⟩ ↦ hk ▸ (f k).2⟩
+    refine ⟨fun hx ↦ ?_, fun ⟨k, hk⟩ ↦ hk ▸ (f k).property⟩
     obtain ⟨k, hk⟩ := hf ⟨x, hx⟩
     exact ⟨k, congrArg Subtype.val hk.symm⟩
   have hto : ∀ x ∈ A, x⁻¹ + 1 ∈ B := by
@@ -202,15 +204,16 @@ example :
     simp only [mem_singleton_iff, inv_eq_zero, sub_eq_zero]
     exact hy1
   let e : A ≃ₜ B :=
-    { toFun := fun a ↦ ⟨a.1⁻¹ + 1, hto a.1 a.2⟩
-      invFun := fun b ↦ ⟨(b.1 - 1)⁻¹, hinv b.1 b.2⟩
+    { toFun := fun a ↦ ⟨a.val⁻¹ + 1, hto a.val a.property⟩
+      invFun := fun b ↦ ⟨(b.val - 1)⁻¹, hinv b.val b.property⟩
       left_inv := fun a ↦ Subtype.ext (by simp [add_sub_cancel_right, inv_inv])
       right_inv := fun b ↦ Subtype.ext (by simp [inv_inv, sub_add_cancel])
       continuous_toFun :=
-        Continuous.subtype_mk ((continuous_subtype_val.inv₀ fun a ↦ a.2.2).add continuous_const) _
+        Continuous.subtype_mk
+            ((continuous_subtypeVal.inv₀ fun a ↦ a.property.2).add continuous_const) _
       continuous_invFun :=
-        Continuous.subtype_mk ((continuous_subtype_val.sub continuous_const).inv₀
-          fun b ↦ sub_ne_zero.2 b.2.2) _ }
+        Continuous.subtype_mk ((continuous_subtypeVal.sub continuous_const).inv₀
+          fun b ↦ sub_ne_zero.2 b.property.2) _ }
   have hB_gdelsig : ∃ H : ℕ → Set ℝ, (∀ k : ℕ, IsGδ (H k)) ∧ B = ⋃ k : ℕ, H k :=
     exists_isGδ_iUnion_of_homeomorph e hA_gdelsig
   have hA_notGδ : ¬ IsGδ A := by

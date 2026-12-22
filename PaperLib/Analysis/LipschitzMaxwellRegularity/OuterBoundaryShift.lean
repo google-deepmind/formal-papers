@@ -335,7 +335,7 @@ private lemma exists_pullback_flat_dirichlet_data {Ω : Set Euclid3} (hΩ : IsOp
   have hu_flat_mem0 : u_flat ∈ TauCeti.w1p0Submodule (volume : Measure Euclid3) Ω_flat 2 :=
     TauCeti.W1p.compL_mem_w1p0Submodule_of_leftInvOn (chartUnflatten C) ENNReal.ofNat_ne_top
       hdiff_un.differentiableOn (chartUnflatten_injective C).injOn hmaps_un hL_un one_pos hdet_un
-      hcont_fl.continuousOn hmaps_fl (fun y _ ↦ chartFlatten_chartUnflatten C y) u.2
+      hcont_fl.continuousOn hmaps_fl (fun y _ ↦ chartFlatten_chartUnflatten C y) u.property
   have hu_flat_norm : ‖u_flat‖ ≤ (1 + M) * ‖u1‖ := by
     have h := TauCeti.W1p.norm_compL_le (chartUnflatten C) ENNReal.ofNat_ne_top
       hdiff_un.differentiableOn (chartUnflatten_injective C).injOn hmaps_un hL_un one_pos hdet_un u1
@@ -635,7 +635,7 @@ theorem exists_c11_dirichlet_poisson_wkp_two_shift {Ω : Set Euclid3} (hΩ : IsO
   change ∃ C : ℝ, 0 ≤ C ∧ DirichletGlobalShift hΩ κ C
   let Ω_op : Opens Euclid3 := ⟨Ω, hΩ⟩
   choose V_b C_b hVb_mem hCb0 hVb_sh using
-    fun z : frontier Ω ↦ exists_boundary_patch_at_frontier_c11 hΩ hC11 hκ z.2
+    fun z : frontier Ω ↦ exists_boundary_patch_at_frontier_c11 hΩ hC11 hκ z.property
   have hfr_cpt : IsCompact (frontier Ω) :=
     hbdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
   obtain ⟨s, hs_cov⟩ := hfr_cpt.elim_finite_subcover
@@ -674,10 +674,10 @@ theorem exists_c11_dirichlet_poisson_wkp_two_shift {Ω : Set Euclid3} (hΩ : IsO
     rw [← TauCeti.Wkp.value_lowerOrder_one W₀, hW₀_lo]
     exact TauCeti.W1p.value_restrictL_ae (SetLike.coe_subset_coe.mp (subset_closure.trans hV₀_cl))
       u1
-  choose W_b hWb_val hWb_norm using fun z : s ↦ hVb_sh z.1 f u hu
+  choose W_b hWb_val hWb_norm using fun z : s ↦ hVb_sh z.val f u hu
   let cover : Option s → Opens Euclid3
     | none => V₀
-    | some z => Ω_op ⊓ V_b z.1
+    | some z => Ω_op ⊓ V_b z.val
   have hcov_le : ∀ i : Option s, cover i ≤ Ω_op
     | none => SetLike.coe_subset_coe.mp (subset_closure.trans hV₀_cl)
     | some _ => inf_le_left
@@ -704,9 +704,9 @@ theorem exists_c11_dirichlet_poisson_wkp_two_shift {Ω : Set Euclid3} (hΩ : IsO
   refine ⟨W, hW_lo, hW_norm.trans ?_⟩
   rw [Fintype.sum_option]
   have hsum_b : ∑ z : s, ‖W_b z‖ ≤ (∑ z ∈ s, C_b z) * (‖f‖ + ‖u1‖) := by
-    calc ∑ z : s, ‖W_b z‖ ≤ ∑ z : s, C_b z.1 * (‖f‖ + ‖u1‖) :=
+    calc ∑ z : s, ‖W_b z‖ ≤ ∑ z : s, C_b z.val * (‖f‖ + ‖u1‖) :=
           Finset.sum_le_sum fun z _ ↦ hWb_norm z
-      _ = (∑ z : s, C_b z.1) * (‖f‖ + ‖u1‖) := (Finset.sum_mul _ _ _).symm
+      _ = (∑ z : s, C_b z.val) * (‖f‖ + ‖u1‖) := (Finset.sum_mul _ _ _).symm
       _ = (∑ z ∈ s, C_b z) * (‖f‖ + ‖u1‖) := by rw [Finset.sum_coe_sort]
   calc ‖W₀‖ + ∑ z : s, ‖W_b z‖
       ≤ C₀ * (‖f‖ + ‖u1‖) + (∑ z ∈ s, C_b z) * (‖f‖ + ‖u1‖) :=

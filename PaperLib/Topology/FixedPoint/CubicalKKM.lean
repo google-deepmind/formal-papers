@@ -43,6 +43,12 @@ Brouwer's fixed-point theorem (`TauCeti.brouwerFixedPoint_compactConvex_continuo
   `CubicalKKM.nonClosedCoverOneDim`, `CubicalKKM.singletonUnitCubeCover`,
   `CubicalKKM.degenerateKKMCover`: concrete non-vacuity, multiplicity-sharpness, and
   hypothesis-sharpness witnesses.
+
+## References
+
+* Jason Vander Woude, Peter Dixon, A. Pavan, Jamie Radcliffe, N. V. Vinodchandran, *Neighborhood
+  Variants of the KKM Lemma, Lebesgue Covering Theorem, and Sperner's Lemma on the Cube*,
+  arXiv:2306.12593 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -645,9 +651,9 @@ theorem lebesgue_covering_theorem {d : ℕ} {ι : Type*} [Finite ι]
     push Not at h_contra
     let I₀ := {i : ι // (C i ∩ unitCube d).Nonempty}
     have : Fintype I₀ := Fintype.ofFinite I₀
-    let D : I₀ → Set (Fin d → ℝ) := fun i ↦ C i.1 ∩ unitCube d
-    have hD_closed : ∀ i, IsClosed (D i) := fun i ↦ (hC_closed i.1).inter (isClosed_unitCube d)
-    have hD_ne : ∀ i, (D i).Nonempty := fun i ↦ i.2
+    let D : I₀ → Set (Fin d → ℝ) := fun i ↦ C i.val ∩ unitCube d
+    have hD_closed : ∀ i, IsClosed (D i) := fun i ↦ (hC_closed i.val).inter (isClosed_unitCube d)
+    have hD_ne : ∀ i, (D i).Nonempty := fun i ↦ i.property
     obtain ⟨i_init, hi_init⟩ := Set.mem_iUnion.mp (hC_cov (zero_mem_unitCube d))
     have : Nonempty I₀ := ⟨⟨i_init, 0, hi_init, zero_mem_unitCube d⟩⟩
     have hD_cov : ∀ x ∈ unitCube d, ∃ i : I₀, x ∈ D i := fun x hx ↦
@@ -744,7 +750,7 @@ theorem lebesgue_covering_theorem {d : ℕ} {ι : Type*} [Finite ι]
           have hdisj0 : ¬ (D i ∩ {z ∈ unitCube d | z j = 0}).Nonempty := by
             rintro ⟨a, haD, ha_cube, haj⟩
             obtain ⟨b, hbD, hb_cube, hbj⟩ := hndisj1
-            exact hC_opp i.1 a haD.1 b hbD.1 ⟨ha_cube, hb_cube, j, Or.inl ⟨haj, hbj⟩⟩
+            exact hC_opp i.val a haD.1 b hbD.1 ⟨ha_cube, hb_cube, j, Or.inl ⟨haj, hbj⟩⟩
           have hwij : w i j = 1 := by
             dsimp only [w]
             rw [ite_eq_right_iff.mpr fun h ↦ absurd h hdisj0,

@@ -39,6 +39,11 @@ on subsets $E \subseteq \mathbb{R}^n$.
   `MeasureTheory.VariableLebesgue.varLpDualPairing`,
   `MeasureTheory.VariableLebesgue.norm_varLpDualPairing_le`: uniform convexity, reflexivity, and
   continuous dual pairing of `VarLp p E`.
+
+## References
+
+* David Cruz-Uribe, Michael Penrod, Scott Rodney, *Poincaré Inequalities and Neumann Problems
+  for the Variable Exponent Setting*, arXiv:2108.09514 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -5,7 +5,10 @@ public import PaperLib.Geometry.Contact.GeneralizedContact
 -- Proof-only: expose unexposed `GeneralizedContact` definitions for local bridge lemmas.
 import all PaperLib.Geometry.Contact.GeneralizedContact
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Translate
@@ -37,6 +40,11 @@ almost generalized complex structures.
 - `PaperLib.GeneralizedContact.AlmostGeneralizedContactStructure.prodGeneralizedComplex`,
   `PaperLib.GeneralizedContact.AlmostGeneralizedContactStructure.atPoint_prodGeneralizedComplex`:
   smooth product almost generalized complex structure on `M₁ × M₂`.
+
+## References
+
+* Janet Talvacchia, *CR structures, k-contact structures, and generalized Sasakian structures*,
+  arXiv:2408.13835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -338,13 +346,13 @@ def prodGeneralizedComplex (𝓟₁ : LinearGeneralizedAlmostContact V₁)
       ((prodEndoAux 𝓟₁ 𝓟₂).comp
         (LinearGeneralizedComplexStructure.prodDualEquiv V₁ V₂).toLinearMap)
   sq_eq_neg_id := LinearMap.ext fun u ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       prodEndoAux_sq, LinearMap.neg_apply, LinearMap.id_apply]
     rw [map_neg, LinearEquiv.symm_apply_apply]
   skew_pairing u v := by
     let E := LinearGeneralizedComplexStructure.prodDualEquiv V₁ V₂
     rw [generalizedPairing_prodDualEquiv, generalizedPairing_prodDualEquiv]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
     let u₁ := (E u).1; let u₂ := (E u).2
     let v₁ := (E v).1; let v₂ := (E v).2
     change generalizedPairing (prodEndoAux 𝓟₁ 𝓟₂ (u₁, u₂)).1 v₁ +
@@ -719,10 +727,10 @@ private lemma prodGeneralizedComplex_toContinuousEndomorphism_eq
     (𝓟₂ : AlmostGeneralizedContactStructure I₂ M₂)
     (p : M₁ × M₂) (u : GeneralizedTangentFiber (I₁.prod I₂) (M₁ × M₂) p) :
     let u₁ : GeneralizedTangentFiber I₁ M₁ p.1 :=
-      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) p u.1)).1.2,
+      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) p u.1)).1.snd,
         u.2 ∘L mfderiv I₁ (I₁.prod I₂) (fun x : M₁ ↦ (x, p.2)) p.1)
     let u₂ : GeneralizedTangentFiber I₂ M₂ p.2 :=
-      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) p u.1)).2.2,
+      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) p u.1)).2.snd,
         u.2 ∘L mfderiv I₂ (I₁.prod I₂) (fun y : M₂ ↦ (p.1, y)) p.2)
     let out1 : GeneralizedTangentFiber I₁ M₁ p.1 :=
       (𝓟₁.atPoint p.1).toContinuousEndomorphism u₁ -
@@ -825,10 +833,10 @@ def prodGeneralizedComplex (𝓟₁ : AlmostGeneralizedContactStructure I₁ M�
     let Fib := GeneralizedTangentFiber (I₁.prod I₂) (M₁ × M₂)
     let Tot := TotalSpace ((E₁ × E₂) × ((E₁ × E₂) →L[ℝ] ℝ)) Fib
     have hq : ContMDiffAt TI ((I₁.prod I₂).prod 𝓘(ℝ, E₁ × E₂)) ∞
-        (fun r : Tot ↦ TotalSpace.mk' (E₁ × E₂) (E := TangentSpace (I₁.prod I₂)) r.proj r.2.1) q ∧
+        (fun r : Tot ↦ TotalSpace.mk' (E₁ × E₂) (E := TangentSpace (I₁.prod I₂)) r.proj r.snd.1) q ∧
         ContMDiffAt TI ((I₁.prod I₂).prod 𝓘(ℝ, (E₁ × E₂) →L[ℝ] ℝ)) ∞
         (fun r : Tot ↦ TotalSpace.mk' ((E₁ × E₂) →L[ℝ] ℝ)
-          (E := CotangentFiber (I₁.prod I₂) (M₁ × M₂)) r.proj r.2.2) q :=
+          (E := CotangentFiber (I₁.prod I₂) (M₁ × M₂)) r.proj r.snd.2) q :=
       (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace (I₁.prod I₂))
         (E₂ := CotangentFiber (I₁.prod I₂) (M₁ × M₂))).mp contMDiffAt_id
     have ht := (contMDiff_equivTangentBundleProd
@@ -837,26 +845,26 @@ def prodGeneralizedComplex (𝓟₁ : AlmostGeneralizedContactStructure I₁ M�
     have hc := cotSplit.contMDiff.contMDiffAt.comp q hq.2
     have hc1 : ContMDiffAt TI (I₁.prod 𝓘(ℝ, E₁ →L[ℝ] ℝ)) ∞
         (fun r : Tot ↦ TotalSpace.mk' (E₁ →L[ℝ] ℝ) (E := CotangentFiber I₁ M₁) r.proj.1
-          (r.2.2 ∘L mfderiv I₁ (I₁.prod I₂) (fun x : M₁ ↦ (x, r.proj.2)) r.proj.1)) q :=
+          (r.snd.2 ∘L mfderiv I₁ (I₁.prod I₂) (fun x : M₁ ↦ (x, r.proj.2)) r.proj.1)) q :=
       hc.fst.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦
         (CotangentBundle.prodDiffeomorph_fst
-          (TotalSpace.mk' ((E₁ × E₂) →L[ℝ] ℝ) r.proj r.2.2)).symm)
+          (TotalSpace.mk' ((E₁ × E₂) →L[ℝ] ℝ) r.proj r.snd.2)).symm)
     have hc2 : ContMDiffAt TI (I₂.prod 𝓘(ℝ, E₂ →L[ℝ] ℝ)) ∞
         (fun r : Tot ↦ TotalSpace.mk' (E₂ →L[ℝ] ℝ) (E := CotangentFiber I₂ M₂) r.proj.2
-          (r.2.2 ∘L mfderiv I₂ (I₁.prod I₂) (fun y : M₂ ↦ (r.proj.1, y)) r.proj.2)) q :=
+          (r.snd.2 ∘L mfderiv I₂ (I₁.prod I₂) (fun y : M₂ ↦ (r.proj.1, y)) r.proj.2)) q :=
       hc.snd.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦
         (CotangentBundle.prodDiffeomorph_snd
-          (TotalSpace.mk' ((E₁ × E₂) →L[ℝ] ℝ) r.proj r.2.2)).symm)
+          (TotalSpace.mk' ((E₁ × E₂) →L[ℝ] ℝ) r.proj r.snd.2)).symm)
     have hproj1 : ContMDiffAt TI I₁ ∞ (fun r : Tot ↦ r.proj.1) q :=
       contMDiff_fst.contMDiffAt.comp q ((contMDiff_proj _).contMDiffAt)
     have hproj2 : ContMDiffAt TI I₂ ∞ (fun r : Tot ↦ r.proj.2) q :=
       contMDiff_snd.contMDiffAt.comp q ((contMDiff_proj _).contMDiffAt)
     let u₁ : ∀ r : Tot, GeneralizedTangentFiber I₁ M₁ r.proj.1 := fun r ↦
-      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) r.proj r.2.1)).1.2,
-        r.2.2 ∘L mfderiv I₁ (I₁.prod I₂) (fun x : M₁ ↦ (x, r.proj.2)) r.proj.1)
+      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) r.proj r.snd.1)).1.snd,
+        r.snd.2 ∘L mfderiv I₁ (I₁.prod I₂) (fun x : M₁ ↦ (x, r.proj.2)) r.proj.1)
     let u₂ : ∀ r : Tot, GeneralizedTangentFiber I₂ M₂ r.proj.2 := fun r ↦
-      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) r.proj r.2.1)).2.2,
-        r.2.2 ∘L mfderiv I₂ (I₁.prod I₂) (fun y : M₂ ↦ (r.proj.1, y)) r.proj.2)
+      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) r.proj r.snd.1)).2.snd,
+        r.snd.2 ∘L mfderiv I₂ (I₁.prod I₂) (fun y : M₂ ↦ (r.proj.1, y)) r.proj.2)
     have hin1 : ContMDiffAt TI (I₁.prod 𝓘(ℝ, E₁ × (E₁ →L[ℝ] ℝ))) ∞
         (fun r : Tot ↦ TotalSpace.mk' (E₁ × (E₁ →L[ℝ] ℝ))
           (E := GeneralizedTangentFiber I₁ M₁) r.proj.1 (u₁ r)) q :=
@@ -965,7 +973,7 @@ def prodGeneralizedComplex (𝓟₁ : AlmostGeneralizedContactStructure I₁ M�
             (out2 r).2 ∘L mfderiv (I₁.prod I₂) I₂ Prod.snd r.proj))).mpr ⟨houtT', houtC⟩
     refine hout.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦ ?_)
     exact TotalSpace.ext rfl (heq_of_eq
-      (prodGeneralizedComplex_toContinuousEndomorphism_eq 𝓟₁ 𝓟₂ r.proj r.2))
+      (prodGeneralizedComplex_toContinuousEndomorphism_eq 𝓟₁ 𝓟₂ r.proj r.snd))
 
 @[simp]
 theorem atPoint_prodGeneralizedComplex (𝓟₁ : AlmostGeneralizedContactStructure I₁ M₁)

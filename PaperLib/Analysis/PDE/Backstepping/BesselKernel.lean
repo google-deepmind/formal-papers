@@ -6,7 +6,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.MeasureTheory.Integral.MovingBoundaryLeibniz
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -15,7 +15,22 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Balance
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CubeArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.ProductZeroOne
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 
 /-!
 # Entire Normalized Bessel Functions and Backstepping Goursat Kernels
@@ -47,6 +62,12 @@ backstepping operators.
   operators on continuous functions.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Shumon Koga, Miroslav Krstic, *State Estimation of the Stefan PDE: A Tutorial on Design and
+  Applications to Polar Ice and Batteries*, arXiv:2111.11617 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

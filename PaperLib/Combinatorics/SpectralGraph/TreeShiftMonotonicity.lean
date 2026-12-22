@@ -37,6 +37,12 @@ coefficientwise and $q^2$-evaluation monotonicity under Csikvári's generalized 
    `SimpleGraph.GenTreeShiftLE.coeff_qLaplacianPoly_le`,
    `SimpleGraph.GenTreeShiftLE.qLaplacianPoly_eval_sq_le`, together with concrete witnesses on
    `pathGraph 4`, `starGraph (0 : Fin 4)`, and `pathGraph 5`.
+
+## References
+
+* Arbind Kumar Lal, Mukesh Kumar Nagar, Sivaramakrishnan Sivasubramanian, *Inequalities among
+  two rowed immanants of the $q$-Laplacian of Trees and Odd height peaks in generalized Dyck
+  paths*, arXiv:2307.15985 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,8 +338,8 @@ theorem IsTree.isTree_induce_gtsPathRootSubset {V : Type*} [Fintype V] [Decidabl
   have hu : u ∈ S := hT.self_mem_gtsPathRootSubset hne
   have hacyc : (T.induce (S : Set V)).IsAcyclic := hT.isAcyclic.induce (S : Set V)
   have hreach : ∀ w : (S : Set V), (T.induce (S : Set V)).Reachable ⟨u, hu⟩ w := fun w ↦
-    ⟨walkInduce (hT.uniquePath u w.1)
-      (fun z hz ↦ uniquePath_mem_gtsPathRootSubset hT w.2 z hz) hu w.2⟩
+    ⟨walkInduce (hT.uniquePath u w.val)
+      (fun z hz ↦ uniquePath_mem_gtsPathRootSubset hT w.property z hz) hu w.property⟩
   have : Nonempty (S : Set V) := ⟨⟨u, hu⟩⟩
   exact ⟨⟨fun a b ↦ (hreach a).symm.trans (hreach b)⟩, hacyc⟩
 
@@ -362,7 +368,7 @@ private noncomputable def sectorChildBranch {V : Type*} [Fintype V] [DecidableEq
 private lemma mem_sector_induce_eq {V : Type*} [Fintype V] [DecidableEq V]
     {T H : SimpleGraph V} (hT : T.IsTree) {u : V} {A C : Finset V} {r : V} (hr : r ∈ A)
     (hHA : (H.induce (A : Set V)).IsTree)
-    (hchildren : ∀ y : (A : Set V), H.Adj r y.1 ↔ y.1 ∈ C)
+    (hchildren : ∀ y : (A : Set V), H.Adj r y.val ↔ y.val ∈ C)
     (hC_sub : ∀ c ∈ C, c ∈ A)
     (hsec_eq : ∀ (c : V) (hc : c ∈ C) (w : V),
       (∃ hw : w ∈ A, hHA.IsAncestor ⟨r, hr⟩ ⟨c, hC_sub c hc⟩ ⟨w, hw⟩) ↔
@@ -380,38 +386,38 @@ private lemma mem_sector_induce_eq {V : Type*} [Fintype V] [DecidableEq V]
   set HA := H.induce (A : Set V)
   set r0 : (A : Set V) := ⟨r, hr⟩
   let embC : C ↪ (A : Set V) :=
-    ⟨fun c ↦ ⟨c.1, hC_sub c.1 c.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun c ↦ ⟨c.val, hC_sub c.val c.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   have hch_eq : hHA.childrenFinset r0 r0 = C.attach.map embC := by
     rw [hHA.childrenFinset_root_eq_neighborFinset]
     ext y
     simp only [mem_neighborFinset, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists]
-    change H.Adj r y.1 ↔ _
+    change H.Adj r y.val ↔ _
     rw [hchildren y]
-    exact ⟨fun hy ↦ ⟨y.1, hy, Subtype.ext rfl⟩, fun ⟨_, hc, h⟩ ↦ h ▸ hc⟩
+    exact ⟨fun hy ↦ ⟨y.val, hy, Subtype.ext rfl⟩, fun ⟨_, hc, h⟩ ↦ h ▸ hc⟩
   have hiso : ∀ (c : V) (hc : c ∈ C),
       Nonempty (Σ e : (HA.induce (hHA.sectorFinset r0 ⟨c, hC_sub c hc⟩ : Set _)) ≃g
           (T.induce (hT.sectorFinset u c : Set V)),
         PLift (e ⟨⟨c, hC_sub c hc⟩, hHA.self_mem_sectorFinset r0 ⟨c, hC_sub c hc⟩⟩ =
           ⟨c, hT.self_mem_sectorFinset u c⟩)) := fun c hc ↦ by
     have hmem_iff : ∀ w : {x : (A : Set V) // x ∈ hHA.sectorFinset r0 ⟨c, hC_sub c hc⟩},
-        w.1.1 ∈ hT.sectorFinset u c := fun w ↦
-      (hsec_eq c hc w.1.1).mp ⟨w.1.2, (hHA.mem_sectorFinset_iff).mp w.2⟩
+        w.val.val ∈ hT.sectorFinset u c := fun w ↦
+      (hsec_eq c hc w.val.val).mp ⟨w.val.property, (hHA.mem_sectorFinset_iff).mp w.property⟩
     have hmem_inv : ∀ w : (hT.sectorFinset u c : Set V),
-        ∃ hw : w.1 ∈ A, ⟨w.1, hw⟩ ∈ hHA.sectorFinset r0 ⟨c, hC_sub c hc⟩ := fun w ↦ by
-      obtain ⟨hw, hanc⟩ := (hsec_eq c hc w.1).mpr w.2
+        ∃ hw : w.val ∈ A, ⟨w.val, hw⟩ ∈ hHA.sectorFinset r0 ⟨c, hC_sub c hc⟩ := fun w ↦ by
+      obtain ⟨hw, hanc⟩ := (hsec_eq c hc w.val).mpr w.property
       exact ⟨hw, (hHA.mem_sectorFinset_iff).mpr hanc⟩
     let eqv : {x : (A : Set V) // x ∈ hHA.sectorFinset r0 ⟨c, hC_sub c hc⟩} ≃
         (hT.sectorFinset u c : Set V) :=
-      { toFun := fun w ↦ ⟨w.1.1, hmem_iff w⟩
-        invFun := fun w ↦ ⟨⟨w.1, (hmem_inv w).1⟩, (hmem_inv w).2⟩
+      { toFun := fun w ↦ ⟨w.val.val, hmem_iff w⟩
+        invFun := fun w ↦ ⟨⟨w.val, (hmem_inv w).1⟩, (hmem_inv w).2⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl }
     let e : HA.induce (hHA.sectorFinset r0 ⟨c, hC_sub c hc⟩ : Set _) ≃g
         T.induce (hT.sectorFinset u c : Set V) :=
       { toEquiv := eqv
         map_rel_iff' := fun {a b} ↦ by
-          change T.Adj a.1.1 b.1.1 ↔ H.Adj a.1.1 b.1.1
-          exact (hadj_sec c hc a.1.1 b.1.1 (hmem_iff a) (hmem_iff b)).symm }
+          change T.Adj a.val.val b.val.val ↔ H.Adj a.val.val b.val.val
+          exact (hadj_sec c hc a.val.val b.val.val (hmem_iff a) (hmem_iff b)).symm }
     exact ⟨⟨e, ⟨Subtype.ext rfl⟩⟩⟩
   have hS_trans : ∀ (c : V) (hc : c ∈ C),
       (HA.induce (hHA.sectorFinset r0 ⟨c, hC_sub c hc⟩ : Set _)).rootedTreeSPoly
@@ -440,7 +446,7 @@ private lemma mem_sector_induce_eq {V : Type*} [Fintype V] [DecidableEq V]
     rw [hHA.rootedTreeFPoly_eq_prod r0, hch_eq, Finset.prod_map]
     rw [← Finset.prod_attach C (fun c ↦
       (T.induce (hT.sectorFinset u c : Set V)).rootedTreeSPoly ⟨c, hT.self_mem_sectorFinset u c⟩)]
-    exact Finset.prod_congr rfl fun c _ ↦ hS_trans c.1 c.2
+    exact Finset.prod_congr rfl fun c _ ↦ hS_trans c.val c.property
   have hG_eq : hHA.rootedTreeGPoly r0 = ∑ c ∈ C, sectorChildBranch hT u C c := by
     rw [IsTree.rootedTreeGPoly_def]
     let embAtt : C ↪ (hHA.childrenFinset r0 r0) :=
@@ -452,18 +458,18 @@ private lemma mem_sector_induce_eq {V : Type*} [Fintype V] [DecidableEq V]
       obtain ⟨y, hy⟩ := x
       rw [hch_eq, Finset.mem_map] at hy
       obtain ⟨c, _, rfl⟩ := hy
-      exact ⟨c.1, c.2, rfl⟩
+      exact ⟨c.val, c.property, rfl⟩
     rw [hattach, Finset.sum_map, ← Finset.sum_attach C (sectorChildBranch hT u C)]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    have hAtt_val : (embAtt c).1 = ⟨c.1, hC_sub c.1 c.2⟩ := rfl
+    have hAtt_val : (embAtt c).val = ⟨c.val, hC_sub c.val c.property⟩ := rfl
     dsimp only [sectorChildBranch]
-    rw [hAtt_val, hF_trans c.1 c.2, hG_trans c.1 c.2]
+    rw [hAtt_val, hF_trans c.val c.property, hG_trans c.val c.property]
     congr 1
-    let embErase : C.erase c.1 ↪ (A : Set V) :=
-      ⟨fun d ↦ ⟨d.1, hC_sub d.1 (Finset.mem_of_mem_erase d.2)⟩,
+    let embErase : C.erase c.val ↪ (A : Set V) :=
+      ⟨fun d ↦ ⟨d.val, hC_sub d.val (Finset.mem_of_mem_erase d.property)⟩,
         fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
-    have herase : (hHA.childrenFinset r0 r0).erase ⟨c.1, hC_sub c.1 c.2⟩ =
-        (C.erase c.1).attach.map embErase := by
+    have herase : (hHA.childrenFinset r0 r0).erase ⟨c.val, hC_sub c.val c.property⟩ =
+        (C.erase c.val).attach.map embErase := by
       rw [hch_eq]
       ext y
       simp only [Finset.mem_erase, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists]
@@ -472,10 +478,10 @@ private lemma mem_sector_induce_eq {V : Type*} [Fintype V] [DecidableEq V]
         fun ⟨z, ⟨hne, hz⟩, hy⟩ ↦
           ⟨fun h ↦ hne (Subtype.mk.inj (hy.trans h)), z, hz, hy⟩⟩
     rw [herase, Finset.prod_map]
-    rw [← Finset.prod_attach (C.erase c.1) fun c' ↦
+    rw [← Finset.prod_attach (C.erase c.val) fun c' ↦
       (T.induce (hT.sectorFinset u c' : Set V)).rootedTreeSPoly
         ⟨c', hT.self_mem_sectorFinset u c'⟩]
-    exact Finset.prod_congr rfl fun d _ ↦ hS_trans d.1 (Finset.mem_of_mem_erase d.2)
+    exact Finset.prod_congr rfl fun d _ ↦ hS_trans d.val (Finset.mem_of_mem_erase d.property)
   exact ⟨hF_eq, hG_eq⟩
 
 private lemma sector_uniquePath_ancestor_iff {V : Type*} [Fintype V] [DecidableEq V]
@@ -513,7 +519,8 @@ private lemma sector_rooted_dp_step {V : Type*} [Fintype V] [DecidableEq V]
     · intro hxy
       rcases (hT.adj_iff_isChild_or_isChild (o := u)).mp hxy with h | h
       · exact h
-      · exact absurd (hT.isAncestor_antisymm ((hT.mem_sectorFinset_iff).mp y.2) h.isAncestor).symm
+      · exact absurd (hT.isAncestor_antisymm
+          ((hT.mem_sectorFinset_iff).mp y.property) h.isAncestor).symm
           h.ne
     · exact fun h ↦ h.adj
   · intro c hc
@@ -553,11 +560,11 @@ private lemma gtsPathRootSubset_dp {V : Type*} [Fintype V] [DecidableEq V]
     rw [Finset.mem_erase, hT.mem_childrenFinset_iff]
     constructor
     · intro huy
-      have hy_ch : hT.IsChild u u y.1 := by
+      have hy_ch : hT.IsChild u u y.val := by
         rw [hT.isChild_iff_adj_and_dist_eq]
         exact ⟨huy, by simp [dist_eq_one_iff_adj.mpr huy]⟩
       refine ⟨fun h ↦ ?_, hy_ch⟩
-      have hy_not := y.2
+      have hy_not := y.property
       simp only [Finset.mem_coe, IsTree.gtsPathRootSubset_def, Finset.mem_sdiff,
         hT.mem_sectorFinset_iff] at hy_not
       exact hy_not.2 (h ▸ hT.isAncestor_refl u x1)
@@ -635,7 +642,7 @@ private lemma gtsPathRootSubset_dp_split {V : Type*} [Fintype V] [DecidableEq V]
         ⟨x1, hT.self_mem_sectorFinset u x1⟩ := by
     rw [IsTree.rootedTreeGPoly_def]
     change (∑ c ∈ (hT.childrenFinset u u).attach,
-      sectorChildBranch hT u (hT.childrenFinset u u) c.1) = _
+      sectorChildBranch hT u (hT.childrenFinset u u) c.val) = _
     rw [Finset.sum_attach (hT.childrenFinset u u) (sectorChildBranch hT u (hT.childrenFinset u u)),
       ← Finset.add_sum_erase (hT.childrenFinset u u) _ hx1_mem]
     congr 1
@@ -971,13 +978,13 @@ private lemma genTreeShift_sectorFinset_right_subsingleton {V : Type*} [Fintype 
   set hT' := hT.isTree_genTreeShift u v
   have hv_leaf : T'.IsLeaf v := hT.isLeaf_genTreeShift_right hne
   refine ⟨fun a b ↦ Subtype.ext ?_⟩
-  have h_eq : ∀ w : (hT'.sectorFinset u v : Set V), w.1 = v := fun w ↦ by
+  have h_eq : ∀ w : (hT'.sectorFinset u v : Set V), w.val = v := fun w ↦ by
     by_contra hwv
-    have hw_sec : w.1 ∈ hT'.sector u v := by
+    have hw_sec : w.val ∈ hT'.sector u v := by
       rw [← hT'.coe_sectorFinset]
-      exact w.2
+      exact w.property
     obtain ⟨c, ⟨hc, -⟩, -⟩ :=
-      (hT'.mem_sector_ne_iff_existsUnique_child (o := u) (u := v) (v := w.1)).mp ⟨hw_sec, hwv⟩
+      (hT'.mem_sector_ne_iff_existsUnique_child (o := u) (u := v) (v := w.val)).mp ⟨hw_sec, hwv⟩
     have hpc := hT'.isChild_treeParent hne.symm
     have hce : c = hT'.treeParent u v := hv_leaf.eq_of_adj hc.adj hpc.adj.symm
     have h1 := (hT'.isChild_iff_adj_and_dist_eq.mp hc).2
@@ -1204,8 +1211,8 @@ private lemma gts_genTreeShift_pathRootSubset_dp {V : Type*} [Fintype V] [Decida
           Finset.prod_union (Finset.disjoint_of_subset_right (Finset.erase_subset c C2) hdisj_C)]
         ring
   · intro y
-    have hy_ne_x1 : y.1 ≠ x1 := fun h ↦ by
-      have hy_not := y.2
+    have hy_ne_x1 : y.val ≠ x1 := fun h ↦ by
+      have hy_not := y.property
       simp only [Finset.mem_coe, IsTree.gtsPathRootSubset_def, Finset.mem_sdiff,
         hT'.mem_sectorFinset_iff, hgv] at hy_not
       exact hy_not.2 (h ▸ hT'.isAncestor_refl u x1)

@@ -39,6 +39,11 @@ Fejér--Egerváry--Szász extremal theory:
   `Real.sum_fejerWeight_eq`, `Real.sum_fejerWeight_mul_cos_one`,
   `Real.sum_fejerWeight_mul_cos_eq_zero`, `Real.sum_fejerWeight_mul_sin_int_eq_zero`,
   `Real.sum_fejerWeight_mul_sin_eq_zero`.
+
+## References
+
+* Dmitriy Dmitrishin, Daniel Gray, Alexander Stokolos, Iryna Tarasenko, *An extremal problem for
+  odd univalent polynomials*, arXiv:2208.02054 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,7 +209,7 @@ theorem sum_exp_fejerNode_mul_I_eq_zero {M : ℕ} {k : ℤ} (hk : ¬ (M : ℤ) �
     exact hk_eq
   have hwM : w ^ M = 1 := by
     dsimp [w]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hexp : (M : ℂ) * (2 * (k : ℂ) * (Real.pi : ℂ) * Complex.I / (M : ℂ)) =
         (k : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) := by
       field_simp [hMne]
@@ -214,7 +219,7 @@ theorem sum_exp_fejerNode_mul_I_eq_zero {M : ℕ} {k : ℤ} (hk : ¬ (M : ℤ) �
       Complex.exp ((k : ℤ) * (fejerNode M m : ℂ) * Complex.I) = c * w ^ m := by
     intro m _
     dsimp [c, w]
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1
     rw [fejerNode_def]
     push_cast

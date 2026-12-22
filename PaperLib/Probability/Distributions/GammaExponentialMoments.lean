@@ -70,6 +70,20 @@ Laplace-tilted moment calculations, together with strict positivity of the varia
   `ProbabilityTheory.not_integrable_id_mul_exp_gammaMeasure_one_one`,
   `ProbabilityTheory.not_integrable_inv_mul_exp_neg_one_gammaMeasure_one`:
   exponential specializations and boundary sharpness witnesses.
+- `ProbabilityTheory.gammaPDFReal_integral_eq_one`,
+  `ProbabilityTheory.gammaPDFReal_mean_eq_div`,
+  `ProbabilityTheory.gammaPDFReal_secondMoment_eq`,
+  `ProbabilityTheory.gammaPDFReal_variance_eq`,
+  `ProbabilityTheory.gammaPDFReal_exp_integrableOn`,
+  `ProbabilityTheory.gammaPDFReal_exp_integral`:
+  density-form unit normalization, raw moments, variance, and exponential moments of
+  `gammaPDFReal` on `(0, ∞)`.
+
+## References
+
+* Haiyan Wang, Melinda Wang, *Necessary and Sufficient Conditions for Existence of a Unique
+  Solution to Gamma Moment Closure for the Stochastic Ricker Equation*, arXiv:2601.20523 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -514,7 +528,7 @@ private lemma sq_id_mul_exp_neg_mul (τ : ℝ) :
     (fun x : ℝ ↦ (x * Real.exp (-(τ * x))) ^ 2) =
       fun x : ℝ ↦ x ^ 2 * Real.exp (-(2 * τ * x)) := by
   ext x
-  rw [mul_pow, ← Real.exp_nat_mul]
+  rw [mul_pow, ← exp_natCast_mul]
   congr 2
   ring
 
@@ -702,5 +716,109 @@ theorem not_integrable_inv_mul_exp_neg_one_gammaMeasure_one :
   norm_num
 
 end Witnesses
+
+/-! ### Section 5: Density-Form Moments and Exponential Integrability on `(0, ∞)` -/
+
+section GammaPDFReal
+
+private lemma integrableOn_Ioi_mul_gammaPDFReal {a r : ℝ} (ha : 0 < a) (hr : 0 < r)
+    {f : ℝ → ℝ} (hf : Integrable f (gammaMeasure a r)) :
+    IntegrableOn (fun s ↦ f s * gammaPDFReal a r s) (Ioi 0) := by
+  rw [TauCeti.Probability.integrable_gammaMeasure_iff_integrableOn_Ioi ha hr] at hf
+  refine hf.congr_fun (fun s hs ↦ ?_) measurableSet_Ioi
+  simp only [smul_eq_mul]
+  rw [TauCeti.Probability.gammaPDFReal_of_nonneg (mem_Ioi.mp hs).le, mul_comm]
+
+private lemma integral_Ioi_mul_gammaPDFReal {a r : ℝ} (ha : 0 < a) (hr : 0 < r) (f : ℝ → ℝ) :
+    ∫ s in Ioi (0 : ℝ), f s * gammaPDFReal a r s = ∫ s : ℝ, f s ∂gammaMeasure a r := by
+  rw [TauCeti.Probability.integral_gammaMeasure_eq_integral_Ioi ha hr f]
+  refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
+  simp only [smul_eq_mul]
+  rw [TauCeti.Probability.gammaPDFReal_of_nonneg (mem_Ioi.mp hs).le, mul_comm]
+
+private lemma integrableOn_pow_mul_gammaPDFReal {a r : ℝ} (ha : 0 < a) (hr : 0 < r) (k : ℕ) :
+    IntegrableOn (fun s : ℝ ↦ s ^ k * gammaPDFReal a r s) (Ioi 0) :=
+  integrableOn_Ioi_mul_gammaPDFReal ha hr (TauCeti.Probability.integrable_pow_gammaMeasure ha hr k)
+
+/-- Unit integral of `gammaPDFReal a r` on `(0, ∞)`:
+`∫ s in Ioi 0, gammaPDFReal a r s = 1`. -/
+theorem gammaPDFReal_integral_eq_one {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
+    ∫ s in Ioi (0 : ℝ), gammaPDFReal a r s = 1 := by
+  have _ : IsProbabilityMeasure (gammaMeasure a r) :=
+    isProbabilityMeasure_gammaMeasure ha hr
+  have h := integral_Ioi_mul_gammaPDFReal ha hr (fun _ : ℝ ↦ (1 : ℝ))
+  simp only [one_mul, integral_const, smul_eq_mul, Measure.real, measure_univ,
+    ENNReal.toReal_one, mul_one] at h
+  exact h
+
+/-- First moment of `gammaPDFReal a r` on `(0, ∞)`:
+`∫ s in Ioi 0, s * gammaPDFReal a r s = a / r`. -/
+theorem gammaPDFReal_mean_eq_div {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
+    ∫ s in Ioi (0 : ℝ), s * gammaPDFReal a r s = a / r :=
+  (integral_Ioi_mul_gammaPDFReal ha hr (fun s : ℝ ↦ s)).trans
+    (TauCeti.Probability.integral_id_gammaMeasure ha hr)
+
+/-- Second raw moment of `gammaPDFReal a r` on `(0, ∞)`:
+`∫ s in Ioi 0, s ^ 2 * gammaPDFReal a r s = a * (a + 1) / r ^ 2`. -/
+theorem gammaPDFReal_secondMoment_eq {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
+    ∫ s in Ioi (0 : ℝ), s ^ 2 * gammaPDFReal a r s = a * (a + 1) / r ^ 2 :=
+  (integral_Ioi_mul_gammaPDFReal ha hr (fun s : ℝ ↦ s ^ 2)).trans
+    (TauCeti.Probability.integral_sq_gammaMeasure ha hr)
+
+/-- Variance of `gammaPDFReal a r` on `(0, ∞)`:
+`∫ s in Ioi 0, (s - a / r) ^ 2 * gammaPDFReal a r s = a / r ^ 2`. -/
+theorem gammaPDFReal_variance_eq {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
+    ∫ s in Ioi (0 : ℝ), (s - a / r) ^ 2 * gammaPDFReal a r s = a / r ^ 2 := by
+  have h2 : IntegrableOn (fun s : ℝ ↦ s ^ 2 * gammaPDFReal a r s) (Ioi 0) :=
+    integrableOn_pow_mul_gammaPDFReal ha hr 2
+  have h1_base : IntegrableOn (fun s : ℝ ↦ s * gammaPDFReal a r s) (Ioi 0) := by
+    simpa only [pow_one] using integrableOn_pow_mul_gammaPDFReal ha hr 1
+  have h1 : IntegrableOn (fun s : ℝ ↦ (2 * (a / r)) * (s * gammaPDFReal a r s)) (Ioi 0) :=
+    h1_base.const_mul (2 * (a / r))
+  have h0 : IntegrableOn (fun s : ℝ ↦ (a / r) ^ 2 * gammaPDFReal a r s) (Ioi 0) :=
+    ((TauCeti.Probability.integrable_gammaPDFReal ha hr).integrableOn).const_mul ((a / r) ^ 2)
+  have hcongr : EqOn (fun s : ℝ ↦ (s - a / r) ^ 2 * gammaPDFReal a r s)
+      (fun s : ℝ ↦ (s ^ 2 * gammaPDFReal a r s -
+        (2 * (a / r)) * (s * gammaPDFReal a r s)) +
+        (a / r) ^ 2 * gammaPDFReal a r s) (Ioi 0) := fun s _ ↦ by ring1
+  rw [setIntegral_congr_fun measurableSet_Ioi hcongr]
+  have hadd : (∫ s in Ioi (0 : ℝ),
+      (s ^ 2 * gammaPDFReal a r s - (2 * (a / r)) * (s * gammaPDFReal a r s)) +
+      (a / r) ^ 2 * gammaPDFReal a r s) =
+      (∫ s in Ioi (0 : ℝ),
+        (s ^ 2 * gammaPDFReal a r s - (2 * (a / r)) * (s * gammaPDFReal a r s))) +
+      ∫ s in Ioi (0 : ℝ), (a / r) ^ 2 * gammaPDFReal a r s :=
+    integral_add (h2.sub h1) h0
+  have hsub : (∫ s in Ioi (0 : ℝ),
+      (s ^ 2 * gammaPDFReal a r s - (2 * (a / r)) * (s * gammaPDFReal a r s))) =
+      (∫ s in Ioi (0 : ℝ), s ^ 2 * gammaPDFReal a r s) -
+      ∫ s in Ioi (0 : ℝ), (2 * (a / r)) * (s * gammaPDFReal a r s) :=
+    integral_sub h2 h1
+  rw [hadd, hsub, integral_const_mul, integral_const_mul,
+    gammaPDFReal_secondMoment_eq ha hr, gammaPDFReal_mean_eq_div ha hr,
+    gammaPDFReal_integral_eq_one ha hr]
+  have hr0 : r ≠ 0 := hr.ne'
+  field_simp
+  ring1
+
+/-- Exponentially weighted integrability of `gammaPDFReal a r` on `(0, ∞)` for `ρ < r`. -/
+theorem gammaPDFReal_exp_integrableOn {a r ρ : ℝ} (ha : 0 < a) (hr : 0 < r) (hρ : ρ < r) :
+    IntegrableOn (fun s ↦ Real.exp (ρ * s) * gammaPDFReal a r s) (Ioi 0) := by
+  have hint : Integrable (fun x : ℝ ↦ x ^ 0 * Real.exp (-((-ρ) * x))) (gammaMeasure a r) :=
+    integrable_pow_mul_exp_neg_mul_gammaMeasure ha hr (by linarith) 0
+  refine (integrableOn_Ioi_mul_gammaPDFReal ha hr hint).congr_fun (fun s _ ↦ ?_) measurableSet_Ioi
+  simp only [pow_zero, one_mul, neg_mul, neg_neg]
+
+/-- Exponential moment of `gammaPDFReal a r` on `(0, ∞)`:
+`∫ s in Ioi 0, exp (ρ * s) * gammaPDFReal a r s = (r / (r - ρ)) ^ a` for `ρ < r`. -/
+theorem gammaPDFReal_exp_integral {a r ρ : ℝ} (ha : 0 < a) (hr : 0 < r) (hρ : ρ < r) :
+    ∫ s in Ioi (0 : ℝ), Real.exp (ρ * s) * gammaPDFReal a r s = (r / (r - ρ)) ^ a := by
+  have h := integral_Ioi_mul_gammaPDFReal ha hr (fun x : ℝ ↦ x ^ 0 * Real.exp (-((-ρ) * x)))
+  rw [integral_pow_mul_exp_neg_mul_gammaMeasure ha hr (by linarith) 0] at h
+  simp only [pow_zero, one_mul, neg_mul, neg_neg] at h
+  rw [h, Nat.cast_zero, add_zero, div_self (Real.Gamma_pos_of_pos ha).ne', one_mul,
+    ← sub_eq_add_neg, Real.div_rpow hr.le (sub_pos.mpr hρ).le]
+
+end GammaPDFReal
 
 end ProbabilityTheory

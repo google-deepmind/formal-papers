@@ -54,11 +54,11 @@ def relativizeBounded {k : ℕ} :
 
 private lemma realize_relabel_succ {M : ZFClass.{u}} {K : M} {k m : ℕ}
     {xs : Fin k → M} {ys : Fin m → M}
-    (hxs : ∀ i, (xs i).1 ∈ K.1) (hys : ∀ j, (ys j).1 ∈ K.1)
+    (hxs : ∀ i, (xs i).val ∈ K.val) (hys : ∀ j, (ys j).val ∈ K.val)
     (t : Language.set.Term (Fin k ⊕ Fin m)) :
-    ((t.relabel (Sum.map Fin.succ id)).realize (Sum.elim (Matrix.vecCons K xs) ys)).1 =
-      (t.realize (M := setClass K.1)
-        (Sum.elim (fun i ↦ ⟨(xs i).1, hxs i⟩) (fun j ↦ ⟨(ys j).1, hys j⟩))).1 := by
+    ((t.relabel (Sum.map Fin.succ id)).realize (Sum.elim (Matrix.vecCons K xs) ys)).val =
+      (t.realize (M := setClass K.val)
+        (Sum.elim (fun i ↦ ⟨(xs i).val, hxs i⟩) (fun j ↦ ⟨(ys j).val, hys j⟩))).val := by
   cases t with
   | func f _ => exact Empty.elim f
   | var v => cases v <;> simp
@@ -69,10 +69,10 @@ parameters `xs`, `ys` taking values in `K.1`, `relativizeBounded φ` holds in `M
 theorem relativizeBounded_realize {M : ZFClass.{u}} (hM : M.IsTransitiveClass) (K : M) {k m : ℕ}
     (φ : Language.set.BoundedFormula (Fin k) m) :
     ∀ (xs : Fin k → M) (ys : Fin m → M)
-      (hxs : ∀ i, (xs i).1 ∈ K.1) (hys : ∀ j, (ys j).1 ∈ K.1),
+      (hxs : ∀ i, (xs i).val ∈ K.val) (hys : ∀ j, (ys j).val ∈ K.val),
       (relativizeBounded φ).Realize (Matrix.vecCons K xs) ys ↔
-        φ.Realize (M := setClass K.1)
-          (fun i ↦ ⟨(xs i).1, hxs i⟩) (fun j ↦ ⟨(ys j).1, hys j⟩) := by
+        φ.Realize (M := setClass K.val)
+          (fun i ↦ ⟨(xs i).val, hxs i⟩) (fun j ↦ ⟨(ys j).val, hys j⟩) := by
   induction φ with
   | falsum => intro _ _ _ _; exact Iff.rfl
   | equal t₁ t₂ =>
@@ -83,9 +83,9 @@ theorem relativizeBounded_realize {M : ZFClass.{u}} (hM : M.IsTransitiveClass) (
     cases r
     intro xs ys hxs hys
     simp only [relativizeBounded, BoundedFormula.Realize]
-    change ((Term.relabel (Sum.map Fin.succ id) (ts 0)).realize (M := M) _).1 ∈
-        ((Term.relabel (Sum.map Fin.succ id) (ts 1)).realize (M := M) _).1 ↔
-      ((ts 0).realize (M := setClass K.1) _).1 ∈ ((ts 1).realize (M := setClass K.1) _).1
+    change ((Term.relabel (Sum.map Fin.succ id) (ts 0)).realize (M := M) _).val ∈
+        ((Term.relabel (Sum.map Fin.succ id) (ts 1)).realize (M := M) _).val ↔
+      ((ts 0).realize (M := setClass K.val) _).val ∈ ((ts 1).realize (M := setClass K.val) _).val
     rw [realize_relabel_succ hxs hys, realize_relabel_succ hxs hys]
   | imp φ ψ ihφ ihψ =>
     intro xs ys hxs hys
@@ -97,29 +97,31 @@ theorem relativizeBounded_realize {M : ZFClass.{u}} (hM : M.IsTransitiveClass) (
       Sum.elim_inr, Sum.elim_inl, Fin.snoc_last, Matrix.cons_val_zero]
     constructor
     · intro h z
-      have hzM : z.1 ∈ M := hM.mem_of_mem K.2 z.2
-      have hsnoc : ∀ j, (Fin.snoc (α := fun _ ↦ M) ys ⟨z.1, hzM⟩ j).1 ∈ K.1 := fun j ↦ by
+      have hzM : z.val ∈ M := hM.mem_of_mem K.property z.property
+      have hsnoc : ∀ j, (Fin.snoc (α := fun _ ↦ M) ys ⟨z.val, hzM⟩ j).val ∈ K.val := fun j ↦ by
         refine Fin.lastCases ?_ (fun i ↦ ?_) j
-        · simp only [Fin.snoc_last]; exact z.2
+        · simp only [Fin.snoc_last]; exact z.property
         · simpa using hys i
-      have h1 := (ih xs (Fin.snoc (α := fun _ ↦ M) ys ⟨z.1, hzM⟩) hxs hsnoc).mp (h ⟨z.1, hzM⟩ z.2)
-      have heq : (fun j ↦ (⟨(Fin.snoc (α := fun _ ↦ M) ys ⟨z.1, hzM⟩ j).1, hsnoc j⟩ :
-          setClass K.1)) = Fin.snoc (α := fun _ ↦ setClass K.1) (fun j ↦ ⟨(ys j).1, hys j⟩) z :=
+      have h1 := (ih xs (Fin.snoc (α :=
+          fun _ ↦ M) ys ⟨z.val, hzM⟩) hxs hsnoc).mp (h ⟨z.val, hzM⟩ z.property)
+      have heq : (fun j ↦ (⟨(Fin.snoc (α := fun _ ↦ M) ys ⟨z.val, hzM⟩ j).val, hsnoc j⟩ :
+          setClass K.val)) = Fin.snoc (α :=
+              fun _ ↦ setClass K.val) (fun j ↦ ⟨(ys j).val, hys j⟩) z :=
         funext fun j ↦ Fin.lastCases (by simp) (fun i ↦ by simp) j
       exact heq ▸ h1
     · intro h z hzK
-      have hsnoc : ∀ j, (Fin.snoc (α := fun _ ↦ M) ys z j).1 ∈ K.1 := fun j ↦ by
+      have hsnoc : ∀ j, (Fin.snoc (α := fun _ ↦ M) ys z j).val ∈ K.val := fun j ↦ by
         refine Fin.lastCases ?_ (fun i ↦ ?_) j
         · simpa using hzK
         · simpa using hys i
-      have heq : (fun j ↦ (⟨(Fin.snoc (α := fun _ ↦ M) ys z j).1, hsnoc j⟩ : setClass K.1)) =
-          Fin.snoc (α := fun _ ↦ setClass K.1) (fun j ↦ ⟨(ys j).1, hys j⟩) ⟨z.1, hzK⟩ :=
+      have heq : (fun j ↦ (⟨(Fin.snoc (α := fun _ ↦ M) ys z j).val, hsnoc j⟩ : setClass K.val)) =
+          Fin.snoc (α := fun _ ↦ setClass K.val) (fun j ↦ ⟨(ys j).val, hys j⟩) ⟨z.val, hzK⟩ :=
         funext fun j ↦ Fin.lastCases (by simp) (fun i ↦ by simp) j
-      exact (ih xs (Fin.snoc (α := fun _ ↦ M) ys z) hxs hsnoc).mpr (heq ▸ h ⟨z.1, hzK⟩)
+      exact (ih xs (Fin.snoc (α := fun _ ↦ M) ys z) hxs hsnoc).mpr (heq ▸ h ⟨z.val, hzK⟩)
 
 private theorem uDef_all_mem_head (n : ℕ) :
     UniformDef IsTransitiveClass.{u} (n + 1) fun _ xs ↦
-      ∀ i : Fin n, (xs i.succ).1 ∈ (xs 0).1 := by
+      ∀ i : Fin n, (xs i.succ).val ∈ (xs 0).val := by
   induction n with
   | zero =>
     exact UniformDef.congr (fun _ _ _ ↦ ⟨fun _ ↦ trivial, fun _ i ↦ Fin.elim0 i⟩) UniformDef.of_true
@@ -140,9 +142,9 @@ parameters `(xs i.succ).1`. -/
 theorem UniformDef.relativize {n : ℕ} {P : ∀ M : ZFClass.{u}, (Fin n → M) → Prop}
     (hP : UniformDef IsTransitiveClass.{u} n P) :
     UniformDef IsTransitiveClass.{u} (n + 1) (fun _ xs ↦
-      (xs 0).1.IsTransitive ∧
-      ∃ h : ∀ i : Fin n, (xs i.succ).1 ∈ (xs 0).1,
-        P (setClass (xs 0).1) (fun i ↦ ⟨(xs i.succ).1, h i⟩)) := by
+      (xs 0).val.IsTransitive ∧
+      ∃ h : ∀ i : Fin n, (xs i.succ).val ∈ (xs 0).val,
+        P (setClass (xs 0).val) (fun i ↦ ⟨(xs i.succ).val, h i⟩)) := by
   obtain ⟨φ, hφ⟩ := hP
   have hrel : UniformDef IsTransitiveClass.{u} (n + 1) (fun _ xs ↦
       (relativizeBounded φ).Realize xs Fin.elim0) :=
@@ -158,10 +160,10 @@ theorem UniformDef.relativize {n : ℕ} {P : ∀ M : ZFClass.{u}, (Fin n → M) 
     rw [← hcons]
     refine (relativizeBounded_realize hM (xs 0) φ (fun i ↦ xs i.succ) Fin.elim0 hall
       (fun j ↦ Fin.elim0 j)).mpr ?_
-    have h0 : (fun j : Fin 0 ↦ (⟨(Fin.elim0 j : M).1, Fin.elim0 j⟩ : setClass (xs 0).1)) =
+    have h0 : (fun j : Fin 0 ↦ (⟨(Fin.elim0 j : M).val, Fin.elim0 j⟩ : setClass (xs 0).val)) =
         default := Subsingleton.elim _ _
     rw [h0]
-    exact (hφ (setClass (xs 0).1) (setClass_isTransitiveClass hKtr) _).mp hPK
+    exact (hφ (setClass (xs 0).val) (setClass_isTransitiveClass hKtr) _).mp hPK
   · rintro ⟨hKtr, hall, hreal⟩
     refine ⟨hKtr, hall, ?_⟩
     have hcons : Matrix.vecCons (xs 0) (fun i : Fin n ↦ xs i.succ) = xs :=
@@ -169,10 +171,10 @@ theorem UniformDef.relativize {n : ℕ} {P : ∀ M : ZFClass.{u}, (Fin n → M) 
     rw [← hcons] at hreal
     have h1 := (relativizeBounded_realize hM (xs 0) φ (fun i ↦ xs i.succ) Fin.elim0 hall
       (fun j ↦ Fin.elim0 j)).mp hreal
-    have h0 : (fun j : Fin 0 ↦ (⟨(Fin.elim0 j : M).1, Fin.elim0 j⟩ : setClass (xs 0).1)) =
+    have h0 : (fun j : Fin 0 ↦ (⟨(Fin.elim0 j : M).val, Fin.elim0 j⟩ : setClass (xs 0).val)) =
         default := Subsingleton.elim _ _
     rw [h0] at h1
-    exact (hφ (setClass (xs 0).1) (setClass_isTransitiveClass hKtr) _).mpr h1
+    exact (hφ (setClass (xs 0).val) (setClass_isTransitiveClass hKtr) _).mpr h1
 
 end Relativize
 
@@ -427,10 +429,10 @@ theorem IsZFCModel.modelCard_trcl_subset_prod_le {M : ZFClass.{u}} (hM : M.IsZFC
       simp only [Matrix.cons_val_zero, Matrix.cons_val, Subtype.ext_iff]
       exact ⟨fun ⟨a, haA, hu⟩ ↦ ⟨⟨a, htr.mem_of_mem hAM haA⟩, haA,
         fun z ↦ by simp [hu, ZFSet.mem_singleton]⟩,
-        fun ⟨a, haA, hu⟩ ↦ ⟨a.1, haA, ZFSet.ext fun z ↦ by
+        fun ⟨a, haA, hu⟩ ↦ ⟨a.val, haA, ZFSet.ext fun z ↦ by
           rw [ZFSet.mem_singleton]
-          exact ⟨fun hz ↦ (hu ⟨z, htr.mem_of_mem (xs 0).2 hz⟩).mp hz,
-            fun hz ↦ (hu ⟨z, hz.symm ▸ a.2⟩).mpr hz⟩⟩⟩) <|
+          exact ⟨fun hz ↦ (hu ⟨z, htr.mem_of_mem (xs 0).property hz⟩).mp hz,
+            fun hz ↦ (hu ⟨z, hz.symm ▸ a.property⟩).mpr hz⟩⟩⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨A, hAM⟩).and <|
         ModelDef.all ((ModelDef.of_mem 0 2).iff (ModelDef.of_eq 0 1))).sep_mem
       htr hzf.satisfiesComprehension (hzf.powersetM_mem hAM)
@@ -444,11 +446,11 @@ theorem IsZFCModel.modelCard_trcl_subset_prod_le {M : ZFClass.{u}} (hM : M.IsZFC
         exact ⟨⟨a, haM⟩, ⟨{a}, hrud.singleton_mem haM⟩, haA, hp,
           fun z ↦ ZFSet.mem_singleton⟩
       · rintro ⟨a, u, haA, hp, hu⟩
-        have huEq : u.1 = {a.1} := ZFSet.ext fun z ↦ by
+        have huEq : u.val = {a.val} := ZFSet.ext fun z ↦ by
           rw [ZFSet.mem_singleton]
-          exact ⟨fun hz ↦ (hu ⟨z, htr.mem_of_mem u.2 hz⟩).mp hz,
-            fun hz ↦ (hu ⟨z, hz.symm ▸ a.2⟩).mpr hz⟩
-        exact ⟨a.1, haA, huEq ▸ hp⟩) <|
+          exact ⟨fun hz ↦ (hu ⟨z, htr.mem_of_mem u.property hz⟩).mp hz,
+            fun hz ↦ (hu ⟨z, hz.symm ▸ a.property⟩).mpr hz⟩
+        exact ⟨a.val, haA, huEq ▸ hp⟩) <|
       ModelDef.ex <| ModelDef.ex <| (ModelDef.of_mem_const 1 ⟨A, hAM⟩).and <|
         ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
         ModelDef.all ((ModelDef.of_mem 0 1).iff (ModelDef.of_eq 0 2))).sep_mem
@@ -476,7 +478,7 @@ theorem IsZFCModel.modelCard_trcl_subset_prod_le {M : ZFClass.{u}} (hM : M.IsZFC
       constructor
       · rintro ⟨a, haA, b, hbB, hu⟩
         exact ⟨⟨a, htr.mem_of_mem hAM haA⟩, ⟨b, htr.mem_of_mem hBM hbB⟩, haA, hbB, hu⟩
-      · rintro ⟨a, b, haA, hbB, hu⟩; exact ⟨a.1, haA, b.1, hbB, hu⟩) <|
+      · rintro ⟨a, b, haA, hbB, hu⟩; exact ⟨a.val, haA, b.val, hbB, hu⟩) <|
       ModelDef.ex <| ModelDef.ex <| (ModelDef.of_mem_const 1 ⟨A, hAM⟩).and <|
         (ModelDef.of_mem_const 0 ⟨B, hBM⟩).and
         ((uDef_isUpair.toModelDef htr).relabel ![1, 0, 2])).sep_mem
@@ -492,7 +494,7 @@ theorem IsZFCModel.modelCard_trcl_subset_prod_le {M : ZFClass.{u}} (hM : M.IsZFC
         exact ⟨⟨a, haM⟩, ⟨b, hbM⟩, ⟨ZFSet.pair a b, hrud.pair_mem haM hbM⟩,
           ⟨{a, b}, hrud.upair_mem haM hbM⟩, haA, hbB, rfl, rfl, hp⟩
       · rintro ⟨a, b, ab, u, haA, hbB, hab, hu, hp⟩
-        exact ⟨a.1, haA, b.1, hbB, hab ▸ hu ▸ hp⟩) <|
+        exact ⟨a.val, haA, b.val, hbB, hab ▸ hu ▸ hp⟩) <|
       ModelDef.ex <| ModelDef.ex <| ModelDef.ex <| ModelDef.ex <|
         (ModelDef.of_mem_const 3 ⟨A, hAM⟩).and <| (ModelDef.of_mem_const 2 ⟨B, hBM⟩).and <|
         ((uDef_isPair.toModelDef htr).relabel ![3, 2, 1]).and <|
@@ -658,19 +660,20 @@ def HasRankLt (C : ZFClass.{u}) (α y : ZFSet.{u}) : Prop :=
 
 /-- `HasRankLt` is uniformly definable across all transitive classes. -/
 theorem uDef_hasRankLt :
-    UniformDef IsTransitiveClass.{u} 2 (fun C xs ↦ HasRankLt C (xs 0).1 (xs 1).1) :=
+    UniformDef IsTransitiveClass.{u} 2 (fun C xs ↦ HasRankLt C (xs 0).val (xs 1).val) :=
   UniformDef.congr (fun C htr xs ↦ by
     simp only [HasRankLt, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     constructor
     · rintro ⟨T, hTC, r, hrC, hTtr, hyT, hrF, hmono⟩
       refine ⟨⟨T, hTC⟩, ⟨r, hrC⟩, hTtr, hyT, hrF, fun a haT b hba ra rb ha hb ↦
-        hmono a.1 haT b.1 hba ra.1 rb.1 ha hb⟩
+        hmono a.val haT b.val hba ra.val rb.val ha hb⟩
     · rintro ⟨T, r, hTtr, hyT, hrF, hmono⟩
-      refine ⟨T.1, T.2, r.1, r.2, hTtr, hyT, hrF, fun a haT b hba ra rb ha hb ↦
-        hmono ⟨a, htr.mem_of_mem T.2 haT⟩ haT ⟨b, htr.mem_of_mem (htr.mem_of_mem T.2 haT) hba⟩ hba
-          ⟨ra, pfa_pairR_mem htr (htr.mem_of_mem r.2 ha)⟩
-          ⟨rb, pfa_pairR_mem htr (htr.mem_of_mem r.2 hb)⟩ ha hb⟩) <|
+      refine ⟨T.val, T.property, r.val, r.property, hTtr, hyT, hrF, fun a haT b hba ra rb ha hb ↦
+        hmono ⟨a, htr.mem_of_mem T.property haT⟩ haT ⟨b, htr.mem_of_mem
+            (htr.mem_of_mem T.property haT) hba⟩ hba
+          ⟨ra, pfa_pairR_mem htr (htr.mem_of_mem r.property ha)⟩
+          ⟨rb, pfa_pairR_mem htr (htr.mem_of_mem r.property hb)⟩ ha hb⟩) <|
     UniformDef.ex <| UniformDef.ex <|
       (uDef_isTransitive.relabel ![1]).and <| (UniformDef.of_mem 3 1).and <|
       (uDef_isFunc.relabel ![1, 2, 0]).and <|
@@ -791,13 +794,13 @@ theorem UltCollapse.mem_jApp_rankSlice_kappa_of_trcl_card_le {M : ZFClass.{u}} (
       hzf.pfa_rSlice_mem hκ.2.1.1⟩
   -- Transfer the characterization `∀ z, z ∈ V_κ ↔ HasRankLt _ κ z` to `ucU.N`.
   have hCharDef : UniformDef IsTransitiveClass.{u} 2 fun C xs ↦
-      ∀ z : C, z.1 ∈ (xs 1).1 ↔ HasRankLt C (xs 0).1 z.1 :=
+      ∀ z : C, z.val ∈ (xs 1).val ↔ HasRankLt C (xs 0).val z.val :=
     UniformDef.all ((UniformDef.of_mem 0 2).iff (uDef_hasRankLt.relabel ![1, 0]))
   have hCharV : ∀ z : setClass (rankSlice M θ),
-      z.1 ∈ rankSlice M κ ↔ HasRankLt (setClass (rankSlice M θ)) κ.toZFSet z.1 := fun z ↦
-    (hasRankLt_iff_mem_rankSlice hM hκ.2.1.1 hκ2θ z.2).symm
+      z.val ∈ rankSlice M κ ↔ HasRankLt (setClass (rankSlice M θ)) κ.toZFSet z.val := fun z ↦
+    (hasRankLt_iff_mem_rankSlice hM hκ.2.1.1 hκ2θ z.property).symm
   have hCharN : ∀ z : setClass ucU.N,
-      z.1 ∈ ucU.jApp (rankSlice M κ) ↔ HasRankLt (setClass ucU.N) (ucU.jApp κ.toZFSet) z.1 :=
+      z.val ∈ ucU.jApp (rankSlice M κ) ↔ HasRankLt (setClass ucU.N) (ucU.jApp κ.toZFSet) z.val :=
     (ucU.elementary_uniformDef hM hU hVθM hVθtr hempθ hCharDef
       ![⟨κ.toZFSet, hκVθ⟩, ⟨rankSlice M κ, hVkVθ⟩]).mp hCharV
   -- Witness `HasRankLt (setClass ucU.N) (ucU.jApp κ.toZFSet) y` using `T = trcl {y}` and rank map.

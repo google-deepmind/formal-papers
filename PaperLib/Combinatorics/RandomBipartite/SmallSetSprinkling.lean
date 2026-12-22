@@ -29,6 +29,11 @@ entirely under standard Lean axioms.
 - `SimpleGraph.KLeftRegularConfig.exists_expansion_fail_prob_le_of_lpm_bound`: asymptotic
   `O(1 / n)` upgrade from a non-matching probability bound at density `α'` to a `(1 + η)`-expansion
   failure probability bound at any lower density `α < α'`.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +140,7 @@ private lemma nat_choose_le_three_mul_div_pow (n r : ℕ) (hr : 1 ≤ r) :
       (Finset.single_le_sum (f := fun i ↦ (r : ℝ) ^ i / (i ! : ℝ))
         (fun _ _ ↦ by positivity) (Finset.mem_range.mpr (Nat.lt_succ_self r))).trans
         (Real.sum_le_exp_of_nonneg (Nat.cast_nonneg r) (r + 1))
-    rw [show Real.exp (r : ℝ) = (Real.exp 1) ^ r by rw [← Real.exp_nat_mul, mul_one]] at hsum
+    rw [show Real.exp (r : ℝ) = (Real.exp 1) ^ r by rw [← Real.exp_natCast_mul, mul_one]] at hsum
     exact hsum.trans (pow_le_pow_left₀ (Real.exp_nonneg 1) Real.exp_one_lt_three.le r)
   have hfac_pos : (0 : ℝ) < (r ! : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos r)
   have hinv : (1 : ℝ) / (r ! : ℝ) ≤ (3 / (r : ℝ)) ^ r := by

@@ -20,12 +20,15 @@ import Mathlib.NumberTheory.LSeries.Nonvanishing
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserZetaLog
 import PaperLib.NumberTheory.LSeries.PerronRiesz
 import PaperLib.NumberTheory.LSeries.ZetaLeftBounds
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # Ingham's Integrated Explicit Formula for Chebyshev's Function `ψ₁(x)`
@@ -501,7 +504,7 @@ private lemma rect_contour_shift_psi1Integrand {x T' : ℝ} (hx : 1 < x) (hT' : 
         have hs_lt1 : s.re < 1 := by
           by_contra h1; push Not at h1; exact riemannZeta_ne_zero_of_one_le_re h1 h0
         have hξ0 : TauCeti.LFunctions.zetaEntireCompletion s = 0 :=
-          (Complex.zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero hre0 hs1).mpr h0
+          TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mpr ⟨h0, hre0⟩
         have hdiv_ne :
             MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ s ≠ 0 :=
           (Complex.divisor_zetaEntireCompletion_ne_zero_iff s).mpr hξ0
@@ -550,8 +553,7 @@ private lemma rect_contour_shift_psi1Integrand {x T' : ℝ} (hx : 1 < x) (hT' : 
       · linarith
       · linarith
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous
-    hU hF_diff (fun s _ _ ↦ meromorphicAt_psi1Integrand hx_pos s)
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    hU hF_diff (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp)
     (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -666,7 +668,9 @@ private lemma rect_contour_shift_psi1Integrand {x T' : ℝ} (hx : 1 < x) (hT' : 
   have hrect_int := Complex.integral_rectBoundary (hF_diff.continuousOn.mono fun s hs ↦
     ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hs), hfront_off s hs⟩)
   rw [hz_re, hw_re, hz_im, hw_im] at hrect_int
-  rw [hrect_int, hsum_res] at hres
+  rw [hrect_int] at hres
+  simp only [smul_eq_mul] at hres
+  rw [hsum_res] at hres
   have hpi_ne : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   have h2piI_ne : (2 * (Real.pi : ℂ) * I) ≠ 0 :=
     mul_ne_zero (mul_ne_zero two_ne_zero hpi_ne) Complex.I_ne_zero
@@ -677,7 +681,7 @@ private lemma rect_contour_shift_psi1Integrand {x T' : ℝ} (hx : 1 < x) (hT' : 
       I * (∫ t in (-T')..T', psi1Integrand x ((2 : ℂ) + (t : ℂ) * I)) -
       I * (∫ t in (-T')..T', psi1Integrand x ((a : ℂ) + (t : ℂ) * I)) =
       2 * (Real.pi : ℂ) * I * R_rhs := by
-    simpa only [smul_eq_mul, Complex.ofReal_neg, Complex.ofReal_ofNat] using hres
+    simpa only [Complex.ofReal_ofNat] using hres
   have hIinv : (2 * (Real.pi : ℂ))⁻¹ = (2 * (Real.pi : ℂ) * I)⁻¹ * I := by
     field_simp [hpi_ne, Complex.I_ne_zero]
   have hmul : (2 * (Real.pi : ℂ) * I)⁻¹ * (2 * (Real.pi : ℂ) * I * R_rhs) = R_rhs := by

@@ -596,15 +596,6 @@ theorem coneCoeff_eq_doubleBernoulli (α β : ℝ) (k : ℕ) {x : ℝ}
   field_simp [hAB, hk] at h1 ⊢
   linarith
 
-private lemma bernoulli_three_eq : bernoulli 3 = 0 :=
-  bernoulli_eq_zero_of_odd ⟨1, rfl⟩ (by decide)
-
-private lemma bernoulli_four_eq : bernoulli 4 = -1 / 30 := by
-  have h5 := sum_bernoulli 5
-  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-    bernoulli_zero, bernoulli_one, bernoulli_two, bernoulli_three_eq] at h5
-  norm_num [Nat.choose] at h5; linarith
-
 /-- Explicit value of `coneCoeff` at $k = 0$. -/
 theorem coneCoeff_zero (α β x : ℝ) :
     coneCoeff α β 0 x = 1 / ((1 + x) * (α + β * x)) := by
@@ -629,7 +620,7 @@ theorem coneCoeff_three (α β x : ℝ) :
     coneCoeff α β 3 x = (1 + x - (α + β * x)) / 24 := by
   rw [coneCoeff, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
     Finset.sum_range_one]
-  norm_num [bernoulli_zero, bernoulli_one, bernoulli_two, bernoulli_three_eq, Nat.factorial]; ring
+  norm_num [bernoulli_zero, bernoulli_one, bernoulli_two, bernoulli_three, Nat.factorial]; ring
 
 /-- Explicit value of `coneCoeff` at $k = 4$. -/
 theorem coneCoeff_four (α β x : ℝ) :
@@ -638,7 +629,7 @@ theorem coneCoeff_four (α β x : ℝ) :
         (α + β * x) ^ 3 / (720 * (1 + x)) := by
   rw [coneCoeff, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
     Finset.sum_range_succ, Finset.sum_range_one]
-  norm_num [bernoulli_zero, bernoulli_one, bernoulli_two, bernoulli_three_eq, bernoulli_four_eq,
+  norm_num [bernoulli_zero, bernoulli_one, bernoulli_two, bernoulli_three, bernoulli_four,
     Nat.factorial]
   simp only [div_eq_mul_inv, mul_inv]; ring
 

@@ -24,7 +24,7 @@ integrability condition `Integrable (fun y ↦ (1 + ‖y‖)^{-(n + 1)} * |f y|)
    `IsHarmonicOnUpperHalfSpace (poissonExtension f)`, and differentiation under the integral sign.
 2. Boundary convergence `poissonExtension f x t → f x₀` at continuity points and odd-reflection
    Liouville uniqueness for bounded harmonic functions on `E × (0, ∞)`.
-3. Exact vertical-shift Poisson representation (`\label{lem:uhc-harmonic-interior}`(iii)):
+3. Exact vertical-shift Poisson representation ( (iii)):
    for `α < 1`, `u ∈ H^{α, 2}`, and `δ > 0`, `u(x, t + δ) = poissonExtension (u · δ) x t`.
 -/
 
@@ -834,9 +834,10 @@ theorem eq_zero_of_isHarmonicOnUpperHalfSpace_bdd_tendsto_zero {v : E → ℝ �
   have hV_zero : V 0 = 0 := by dsimp [V]; simp
   rw [← hV_pos, hconst, hV_zero]
 
-/-- **Vertical-shift Poisson representation** (`\label{lem:uhc-harmonic-interior}`(iii)):
+/-- **Vertical-shift Poisson representation** ( (iii)):
 if `α < 1`, `u ∈ H^{α, 2}`, and `δ > 0`, then `u(x, t + δ) = poissonExtension (u · δ) x t`
-for all `x : E` and `t > 0`. -/
+for all `x: E` and `t > 0`.
+-/
 theorem harmonicCarleson_shift_eq_poissonExtension {α : ℝ} (hα : α < 1) {u : E → ℝ → ℝ}
     (hu : MemHarmonicCarleson α u) {δ : ℝ} (hδ : 0 < δ) (x : E) {t : ℝ} (ht : 0 < t) :
     u x (t + δ) = poissonExtension (fun y ↦ u y δ) x t := by

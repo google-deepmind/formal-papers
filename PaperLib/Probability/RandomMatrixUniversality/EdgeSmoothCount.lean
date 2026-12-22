@@ -1,33 +1,30 @@
 module
 
+public import PaperLib.Probability.RandomMatrixUniversality.EdgeResolvent
 public import PaperLib.Probability.RandomMatrixUniversality.GreenComparison
 public import PaperLib.Probability.RandomMatrixUniversality.SelfConsistentResolvent
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Smooth Edge Spectral Counting Observable and Leave-One-Out Derivatives
 
 Deterministic smooth edge-counting machinery for Lindeberg Green-function comparison at the
-spectral edge:
+spectral edge, built on the canonical `smoothedCount` and `smoothEdgeCutoff` carriers from
+`PaperLib.Probability.RandomMatrixUniversality.EdgeResolvent`:
 
-* `gueEdgeCut`: smooth `[0, 1]`-valued transition equal to `1` on `(-∞, 1/3]` and `0` on
+* `gueEdgeCut`: `smoothEdgeCutoff (1 / 3) (2 / 3)` equal to `1` on `(-∞, 1/3]` and `0` on
   `[2/3, ∞)`, with uniformly bounded derivatives of all orders.
-* `smoothedCount`: normalized Poisson-smoothed eigenvalue count
-  `(1 / π) ∫_{E₁}^{E₂} Im Tr (A - (x + i η) • 1)⁻¹ dx` on an interval `[E₁, E₂]` at scale `η > 0`,
-  together with its exact `arctan` spectral sum, upper/lower sandwich bounds against `λ_max(A)`,
-  and the exact leave-one-out difference identity `smoothedCount A - smoothedCount A⁽ⁱ⁾`.
-* Perturbation derivatives of `t ↦ smoothedCount (A + t • B) E₁ E₂ η` collapsing the energy
-  integral via the fundamental theorem of calculus to boundary evaluations at `E₁ + i η` and
-  `E₂ + i η`, explicit `2 × 2` traces for elementary Hermitian perturbations, and Woodbury
-  uniform bounds along rank-2 perturbations.
+* `eigenvalues₀_zero_le_iff`, `edgeCutoff_smoothedCount_eq_one`, `edgeCutoff_smoothedCount_eq_zero`:
+  sandwich bounds connecting `gueEdgeCut (smoothedCount A E₁ E₂ η)` to `λ_max(A)`.
+* Exact leave-one-out difference identity `smoothedCount A - smoothedCount A⁽ⁱ⁾`, explicit
+  `2 × 2` traces for elementary Hermitian perturbations, and Woodbury uniform bounds along rank-2
+  perturbations.
 -/
 
 public section
@@ -41,280 +38,42 @@ namespace ProbabilityTheory
 /-! ### Smooth `[0, 1]` cutoff function on `[1/3, 2/3]` -/
 
 /-- Smooth nonincreasing cutoff equal to `1` on `(-∞, 1/3]` and `0` on `[2/3, ∞)`. -/
-def gueEdgeCut (x : ℝ) : ℝ := Real.smoothTransition (2 - 3 * x)
+def gueEdgeCut (x : ℝ) : ℝ := smoothEdgeCutoff (1 / 3) (2 / 3) x
 
 /-- Definitional expansion of `ProbabilityTheory.gueEdgeCut`. -/
-theorem edgeCutoff_def (x : ℝ) : gueEdgeCut x = Real.smoothTransition (2 - 3 * x) := (rfl)
+theorem edgeCutoff_def (x : ℝ) : gueEdgeCut x = Real.smoothTransition (2 - 3 * x) := by
+  rw [gueEdgeCut, smoothEdgeCutoff_def]
+  ring_nf
 
 /-- `gueEdgeCut` is `C^∞` on `ℝ`. -/
 theorem contDiff_gueEdgeCut : ContDiff ℝ ∞ gueEdgeCut :=
-  Real.smoothTransition.contDiff.comp (contDiff_const.sub (contDiff_const.mul contDiff_id))
+  contDiff_smoothEdgeCutoff (1 / 3) (2 / 3)
 
 /-- `gueEdgeCut` takes values in `[0, 1]`. -/
 theorem edgeCutoff_mem_Icc (x : ℝ) : gueEdgeCut x ∈ Set.Icc (0 : ℝ) 1 :=
-  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+  smoothEdgeCutoff_mem_Icc (1 / 3) (2 / 3) x
 
 /-- `gueEdgeCut x = 1` whenever `x ≤ 1 / 3`. -/
 theorem edgeCutoff_eq_one {x : ℝ} (hx : x ≤ 1 / 3) : gueEdgeCut x = 1 :=
-  Real.smoothTransition.one_of_one_le (by linarith)
+  smoothEdgeCutoff_eq_one (by norm_num) hx
 
 /-- `gueEdgeCut x = 0` whenever `2 / 3 ≤ x`. -/
 theorem edgeCutoff_eq_zero {x : ℝ} (hx : 2 / 3 ≤ x) : gueEdgeCut x = 0 :=
-  Real.smoothTransition.zero_of_nonpos (by linarith)
+  smoothEdgeCutoff_eq_zero (by norm_num) hx
 
 /-- `gueEdgeCut` is antitone on `ℝ`. -/
-theorem antitone_gueEdgeCut : Antitone gueEdgeCut := fun _ _ hxy ↦
-  Real.smoothTransition.monotone (by linarith)
+theorem antitone_gueEdgeCut : Antitone gueEdgeCut :=
+  antitone_smoothEdgeCutoff (by norm_num)
 
 /-- For every order `k ≥ 1`, `iteratedDeriv k gueEdgeCut` vanishes outside `[1/3, 2/3]`. -/
 theorem iteratedDeriv_edgeCutoff_eq_zero_of_notMem {k : ℕ} (hk : 1 ≤ k) {x : ℝ}
-    (hx : x ∉ Set.Icc (1 / 3 : ℝ) (2 / 3)) : iteratedDeriv k gueEdgeCut x = 0 := by
-  simp only [Set.mem_Icc, not_and_or, not_le] at hx
-  rcases hx with hlt | hgt
-  · have hev : gueEdgeCut =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := by
-      filter_upwards [eventually_lt_nhds hlt] with y hy
-      exact edgeCutoff_eq_one hy.le
-    rw [hev.iteratedDeriv_eq k, iteratedDeriv_const]
-    simp [Nat.ne_of_gt (lt_of_lt_of_le zero_lt_one hk)]
-  · have hev : gueEdgeCut =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := by
-      filter_upwards [eventually_gt_nhds hgt] with y hy
-      exact edgeCutoff_eq_zero hy.le
-    rw [hev.iteratedDeriv_eq k, iteratedDeriv_const]
-    simp [Nat.ne_of_gt (lt_of_lt_of_le zero_lt_one hk)]
+    (hx : x ∉ Set.Icc (1 / 3 : ℝ) (2 / 3)) : iteratedDeriv k gueEdgeCut x = 0 :=
+  iteratedDeriv_smoothEdgeCutoff_eq_zero_of_notMem (by norm_num) hk hx
 
 /-- Every derivative of `gueEdgeCut` is uniformly bounded on `ℝ`. -/
 theorem exists_bound_iterDeriv_gueEdgeCut (k : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ x : ℝ, |iteratedDeriv k gueEdgeCut x| ≤ C := by
-  by_cases hk : k = 0
-  · subst hk
-    refine ⟨1, zero_le_one, fun x ↦ ?_⟩
-    rw [iteratedDeriv_zero, abs_of_nonneg (edgeCutoff_mem_Icc x).1]
-    exact (edgeCutoff_mem_Icc x).2
-  · have hcont : Continuous (fun x ↦ |iteratedDeriv k gueEdgeCut x|) :=
-      (contDiff_gueEdgeCut.continuous_iteratedDeriv k (by simp)).abs
-    obtain ⟨x₀, -, hx₀⟩ := isCompact_Icc.exists_isMaxOn
-      (Set.nonempty_Icc.mpr (by norm_num : (1 / 3 : ℝ) ≤ 2 / 3)) hcont.continuousOn
-    refine ⟨|iteratedDeriv k gueEdgeCut x₀|, abs_nonneg _, fun x ↦ ?_⟩
-    by_cases hx : x ∈ Set.Icc (1 / 3 : ℝ) (2 / 3)
-    · exact hx₀ hx
-    · rw [iteratedDeriv_edgeCutoff_eq_zero_of_notMem (Nat.one_le_iff_ne_zero.mpr hk) hx, abs_zero]
-      exact abs_nonneg _
-
-/-! ### Poisson-smoothed spectral counting function -/
-
-/-- Normalized Poisson-smoothed spectral count of a complex matrix `A` on `[E₁, E₂]` at `η`. -/
-def smoothedCount {n : Type*} [Fintype n] [DecidableEq n]
-    (A : Matrix n n ℂ) (E₁ E₂ η : ℝ) : ℝ :=
-  (Real.pi)⁻¹ * ∫ x in E₁..E₂, ((A - ((x : ℂ) + (η : ℂ) * I) • 1)⁻¹.trace).im
-
-/-- Definitional expansion of `ProbabilityTheory.smoothedCount`. -/
-theorem smoothedCount_def {n : Type*} [Fintype n] [DecidableEq n]
-    (A : Matrix n n ℂ) (E₁ E₂ η : ℝ) :
-    smoothedCount A E₁ E₂ η =
-      (Real.pi)⁻¹ * ∫ x in E₁..E₂, ((A - ((x : ℂ) + (η : ℂ) * I) • 1)⁻¹.trace).im := (rfl)
-
-private lemma im_inv_real_sub_complex (lam x η : ℝ) :
-    (((lam : ℂ) - ((x : ℂ) + (η : ℂ) * I))⁻¹).im = η / ((x - lam) ^ 2 + η ^ 2) := by
-  have h1 : (lam : ℂ) - ((x : ℂ) + (η : ℂ) * I) = ((lam - x : ℝ) : ℂ) + ((-η : ℝ) : ℂ) * I := by
-    push_cast; ring
-  rw [h1, Complex.inv_im]
-  have hre : (((lam - x : ℝ) : ℂ) + ((-η : ℝ) : ℂ) * I).re = lam - x := by simp
-  have him : (((lam - x : ℝ) : ℂ) + ((-η : ℝ) : ℂ) * I).im = -η := by simp
-  rw [Complex.normSq_apply, hre, him]
-  ring
-
-private lemma hasDerivAt_arctan_sub_div (lam η : ℝ) (hη : η ≠ 0) (x : ℝ) :
-    HasDerivAt (fun t ↦ Real.arctan ((t - lam) / η)) (η / ((x - lam) ^ 2 + η ^ 2)) x := by
-  have hlin : HasDerivAt (fun t : ℝ ↦ (t - lam) / η) (1 / η) x :=
-    ((hasDerivAt_id x).sub_const lam).div_const η
-  have hcomp := (Real.hasDerivAt_arctan ((x - lam) / η)).comp x hlin
-  have hpos : (x - lam) ^ 2 + η ^ 2 ≠ 0 := by
-    have : 0 < η ^ 2 := sq_pos_of_ne_zero hη
-    nlinarith [sq_nonneg (x - lam)]
-  have hval : 1 / (1 + ((x - lam) / η) ^ 2) * (1 / η) = η / ((x - lam) ^ 2 + η ^ 2) := by
-    field_simp [hη, hpos]; ring
-  simpa only [Function.comp_def, hval] using hcomp
-
-private lemma integral_poisson_kernel (lam E₁ E₂ η : ℝ) (hη : η ≠ 0) :
-    ∫ x in E₁..E₂, η / ((x - lam) ^ 2 + η ^ 2) =
-      Real.arctan ((E₂ - lam) / η) - Real.arctan ((E₁ - lam) / η) := by
-  have hcont : Continuous (fun x : ℝ ↦ η / ((x - lam) ^ 2 + η ^ 2)) := by
-    refine continuous_const.div (by fun_prop) fun x ↦ ?_
-    have : 0 < η ^ 2 := sq_pos_of_ne_zero hη
-    nlinarith [sq_nonneg (x - lam)]
-  exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun x _ ↦ hasDerivAt_arctan_sub_div lam η hη x) (hcont.intervalIntegrable E₁ E₂)
-
-/-- Exact spectral-sum formula for `smoothedCount` of a Hermitian matrix. -/
-theorem smoothedCount_eq_sum_arctan {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Matrix n n ℂ} (hA : A.IsHermitian) (E₁ E₂ : ℝ) {η : ℝ} (hη : η ≠ 0) :
-    smoothedCount A E₁ E₂ η =
-      (Real.pi)⁻¹ * ∑ k : n,
-        (Real.arctan ((E₂ - hA.eigenvalues k) / η) -
-          Real.arctan ((E₁ - hA.eigenvalues k) / η)) := by
-  rw [smoothedCount_def]
-  congr 1
-  have hintegrand (x : ℝ) :
-      ((A - ((x : ℂ) + (η : ℂ) * I) • 1)⁻¹.trace).im =
-        ∑ k : n, η / ((x - hA.eigenvalues k) ^ 2 + η ^ 2) := by
-    have hz : ((x : ℂ) + (η : ℂ) * I) ∉ spectrum ℂ A :=
-      hA.notMem_spectrum_of_im_ne_zero (by simp [hη])
-    rw [hA.trace_inv_sub_smul_one hz, Complex.im_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ im_inv_real_sub_complex (hA.eigenvalues k) x η
-  simp_rw [hintegrand]
-  rw [intervalIntegral.integral_finsetSum]
-  · exact Finset.sum_congr rfl fun k _ ↦ integral_poisson_kernel (hA.eigenvalues k) E₁ E₂ η hη
-  · intro k _
-    refine (continuous_const.div (by fun_prop) fun x ↦ ?_).intervalIntegrable _ _
-    have : 0 < η ^ 2 := sq_pos_of_ne_zero hη
-    nlinarith [sq_nonneg (x - hA.eigenvalues k)]
-
-/-- `smoothedCount` is nonnegative for any Hermitian matrix when `E₁ ≤ E₂` and `0 < η`. -/
-theorem smoothedCount_nonneg {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Matrix n n ℂ} (hA : A.IsHermitian) {E₁ E₂ η : ℝ} (hE : E₁ ≤ E₂) (hη : 0 < η) :
-    0 ≤ smoothedCount A E₁ E₂ η := by
-  rw [smoothedCount_eq_sum_arctan hA E₁ E₂ hη.ne']
-  refine mul_nonneg (inv_nonneg.mpr Real.pi_pos.le) (Finset.sum_nonneg fun k _ ↦ ?_)
-  exact sub_nonneg.mpr (Real.arctan_mono (div_le_div_of_nonneg_right (by linarith) hη.le))
-
-private lemma arctan_le_self_of_nonneg {u : ℝ} (hu : 0 ≤ u) : Real.arctan u ≤ u := by
-  have hcont : Continuous (fun t : ℝ ↦ 1 / (1 + t ^ 2)) :=
-    continuous_const.div (continuous_const.add (continuous_pow 2)) fun t ↦ by
-      have : 0 ≤ t ^ 2 := sq_nonneg t
-      linarith
-  have h1 : Real.arctan u - Real.arctan 0 = ∫ t in (0 : ℝ)..u, 1 / (1 + t ^ 2) :=
-    (intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ Real.hasDerivAt_arctan t)
-      (hcont.intervalIntegrable 0 u)).symm
-  rw [Real.arctan_zero, sub_zero] at h1
-  rw [h1]
-  calc ∫ t in (0 : ℝ)..u, 1 / (1 + t ^ 2)
-      ≤ ∫ _t in (0 : ℝ)..u, (1 : ℝ) := by
-        refine intervalIntegral.integral_mono_on hu (hcont.intervalIntegrable 0 u)
-          intervalIntegrable_const fun t _ ↦ ?_
-        rw [one_div]
-        exact inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg t])
-    _ = u := by simp
-
-private lemma arctan_ge_half_pi_sub_inv {t : ℝ} (ht : 0 < t) :
-    Real.pi / 2 - t⁻¹ ≤ Real.arctan t := by
-  have hinv := Real.arctan_inv_of_pos ht
-  have hle := arctan_le_self_of_nonneg (inv_nonneg.mpr ht.le)
-  linarith
-
-/-- Lower bound: if some eigenvalue lies in `[E₁ + l, E₂ - l]`, then
-`smoothedCount A E₁ E₂ η ≥ 1 - (2 / π) * (η / l)`. -/
-theorem smoothedCount_ge_of_mem_Icc {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Matrix n n ℂ} (hA : A.IsHermitian) {E₁ E₂ η l : ℝ} (hη : 0 < η) (hl : 0 < l)
-    (hmem : ∃ k : n, E₁ + l ≤ hA.eigenvalues k ∧ hA.eigenvalues k ≤ E₂ - l) :
-    1 - (2 / Real.pi) * (η / l) ≤ smoothedCount A E₁ E₂ η := by
-  rcases hmem with ⟨k₀, hk₁, hk₂⟩
-  have hE : E₁ ≤ E₂ := by linarith
-  rw [smoothedCount_eq_sum_arctan hA E₁ E₂ hη.ne']
-  have hterm_nonneg (k : n) :
-      0 ≤ Real.arctan ((E₂ - hA.eigenvalues k) / η) - Real.arctan ((E₁ - hA.eigenvalues k) / η) :=
-    sub_nonneg.mpr (Real.arctan_mono (div_le_div_of_nonneg_right (by linarith) hη.le))
-  have hsingle : Real.arctan ((E₂ - hA.eigenvalues k₀) / η) -
-      Real.arctan ((E₁ - hA.eigenvalues k₀) / η) ≤
-      ∑ k : n, (Real.arctan ((E₂ - hA.eigenvalues k) / η) -
-        Real.arctan ((E₁ - hA.eigenvalues k) / η)) :=
-    Finset.single_le_sum (fun k _ ↦ hterm_nonneg k) (Finset.mem_univ k₀)
-  have hpos : 0 < l / η := div_pos hl hη
-  have h1 : Real.arctan (l / η) ≤ Real.arctan ((E₂ - hA.eigenvalues k₀) / η) :=
-    Real.arctan_mono (div_le_div_of_nonneg_right (by linarith) hη.le)
-  have h2 : Real.arctan ((E₁ - hA.eigenvalues k₀) / η) ≤ Real.arctan (-(l / η)) :=
-    Real.arctan_mono (by rw [← neg_div]; exact div_le_div_of_nonneg_right (by linarith) hη.le)
-  rw [Real.arctan_neg] at h2
-  have h3 : Real.pi / 2 - η / l ≤ Real.arctan (l / η) := by
-    simpa [inv_div] using arctan_ge_half_pi_sub_inv hpos
-  have hpi : 0 < Real.pi := Real.pi_pos
-  have hmul : (Real.pi)⁻¹ * (Real.pi - 2 * (η / l)) ≤
-      (Real.pi)⁻¹ * ∑ k : n, (Real.arctan ((E₂ - hA.eigenvalues k) / η) -
-        Real.arctan ((E₁ - hA.eigenvalues k) / η)) := by
-    refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr hpi.le)
-    linarith
-  have hsimp : (Real.pi)⁻¹ * (Real.pi - 2 * (η / l)) = 1 - (2 / Real.pi) * (η / l) := by
-    field_simp [hpi.ne']
-  linarith
-
-/-- Upper bound: if every eigenvalue satisfies `λ_k ≤ E₁ - l` (`0 < l ≤ w`), then `smoothedCount`
-is controlled by the single resolvent trace evaluation `Im Tr (A - (E₁ + i w) • 1)⁻¹`. -/
-theorem smoothedCount_le_of_all_le {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Matrix n n ℂ} (hA : A.IsHermitian) {E₁ E₂ η l w : ℝ}
-    (hE : E₁ ≤ E₂) (hη : 0 < η) (hl : 0 < l) (hlw : l ≤ w)
-    (hall : ∀ k : n, hA.eigenvalues k ≤ E₁ - l) :
-    smoothedCount A E₁ E₂ η ≤
-      (2 / Real.pi) * (η * w / l + η * (E₂ - E₁) / w) *
-        ((A - ((E₁ : ℂ) + (w : ℂ) * I) • 1)⁻¹.trace).im := by
-  have hw : 0 < w := lt_of_lt_of_le hl hlw
-  have hz : ((E₁ : ℂ) + (w : ℂ) * I) ∉ spectrum ℂ A :=
-    hA.notMem_spectrum_of_im_ne_zero (by simp [hw.ne'])
-  have htr : ((A - ((E₁ : ℂ) + (w : ℂ) * I) • 1)⁻¹.trace).im =
-      ∑ k : n, w / ((E₁ - hA.eigenvalues k) ^ 2 + w ^ 2) := by
-    rw [hA.trace_inv_sub_smul_one hz, Complex.im_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ im_inv_real_sub_complex (hA.eigenvalues k) E₁ w
-  rw [smoothedCount_eq_sum_arctan hA E₁ E₂ hη.ne', htr]
-  have hpi : 0 < Real.pi := Real.pi_pos
-  have hterm (k : n) :
-      Real.arctan ((E₂ - hA.eigenvalues k) / η) - Real.arctan ((E₁ - hA.eigenvalues k) / η) ≤
-        2 * (η * w / l + η * (E₂ - E₁) / w) * (w / ((E₁ - hA.eigenvalues k) ^ 2 + w ^ 2)) := by
-    set d := E₁ - hA.eigenvalues k
-    have hd_ge : l ≤ d := by linarith [hall k]
-    have hd_pos : 0 < d := lt_of_lt_of_le hl hd_ge
-    have hden_pos : 0 < d ^ 2 + w ^ 2 := by positivity
-    by_cases hdw : d < w
-    · have h1 : Real.arctan ((E₂ - hA.eigenvalues k) / η) < Real.pi / 2 :=
-        Real.arctan_lt_pi_div_two _
-      have h2 : Real.pi / 2 - η / d ≤ Real.arctan (d / η) := by
-        simpa [inv_div] using arctan_ge_half_pi_sub_inv (div_pos hd_pos hη)
-      have h3 : Real.arctan ((E₂ - hA.eigenvalues k) / η) - Real.arctan (d / η) ≤ η / l := by
-        have : η / d ≤ η / l := div_le_div_of_nonneg_left hη.le hl hd_ge
-        linarith
-      have h4 : (2 * w)⁻¹ ≤ w / (d ^ 2 + w ^ 2) := by
-        rw [inv_eq_one_div, div_le_div_iff₀ (by positivity) hden_pos]
-        nlinarith
-      have h5 : η / l ≤ 2 * (η * w / l) * (w / (d ^ 2 + w ^ 2)) := by
-        have hmul : 2 * (η * w / l) * (2 * w)⁻¹ = η / l := by field_simp [hw.ne', hl.ne']
-        have hnonneg : 0 ≤ 2 * (η * w / l) := by positivity
-        linarith [mul_le_mul_of_nonneg_left h4 hnonneg]
-      have h6 : 0 ≤ 2 * (η * (E₂ - E₁) / w) * (w / (d ^ 2 + w ^ 2)) := by
-        have : 0 ≤ E₂ - E₁ := sub_nonneg.mpr hE
-        positivity
-      linarith
-    · push Not at hdw
-      have hInt : Real.arctan ((E₂ - hA.eigenvalues k) / η) - Real.arctan (d / η) =
-          ∫ x in E₁..E₂, η / ((x - hA.eigenvalues k) ^ 2 + η ^ 2) :=
-        (integral_poisson_kernel (hA.eigenvalues k) E₁ E₂ η hη.ne').symm
-      have hbound : ∫ x in E₁..E₂, η / ((x - hA.eigenvalues k) ^ 2 + η ^ 2) ≤
-          ∫ _x in E₁..E₂, η / d ^ 2 := by
-        refine intervalIntegral.integral_mono_on hE ?_ intervalIntegrable_const fun x hx ↦ ?_
-        · refine (continuous_const.div (by fun_prop) fun y ↦ ?_).intervalIntegrable _ _
-          have : 0 < η ^ 2 := sq_pos_of_ne_zero hη.ne'
-          nlinarith [sq_nonneg (y - hA.eigenvalues k)]
-        · refine div_le_div_of_nonneg_left hη.le (sq_pos_of_ne_zero hd_pos.ne') ?_
-          have hxd : d ≤ x - hA.eigenvalues k := by linarith [hx.1]
-          nlinarith [sq_nonneg η]
-      rw [intervalIntegral.integral_const, smul_eq_mul] at hbound
-      have hdw_sq : d ^ 2 + w ^ 2 ≤ 2 * d ^ 2 := by nlinarith
-      have h4 : (2 * d ^ 2)⁻¹ ≤ (d ^ 2 + w ^ 2)⁻¹ := inv_anti₀ hden_pos hdw_sq
-      have h5 : (E₂ - E₁) * (η / d ^ 2) ≤ 2 * (η * (E₂ - E₁) / w) * (w / (d ^ 2 + w ^ 2)) := by
-        have heq1 : (E₂ - E₁) * (η / d ^ 2) = 2 * (η * (E₂ - E₁)) * (2 * d ^ 2)⁻¹ := by
-          field_simp [hd_pos.ne']
-        have heq2 : 2 * (η * (E₂ - E₁) / w) * (w / (d ^ 2 + w ^ 2)) =
-            2 * (η * (E₂ - E₁)) * (d ^ 2 + w ^ 2)⁻¹ := by
-          field_simp [hw.ne', hden_pos.ne']
-        rw [heq1, heq2]
-        exact mul_le_mul_of_nonneg_left h4 (by nlinarith [hE, hη])
-      have h6 : 0 ≤ 2 * (η * w / l) * (w / (d ^ 2 + w ^ 2)) := by positivity
-      linarith
-  have hsum := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) ↦ hterm k
-  rw [← Finset.mul_sum] at hsum
-  calc (Real.pi)⁻¹ * ∑ k : n,
-        (Real.arctan ((E₂ - hA.eigenvalues k) / η) - Real.arctan ((E₁ - hA.eigenvalues k) / η))
-      ≤ (Real.pi)⁻¹ * (2 * (η * w / l + η * (E₂ - E₁) / w) *
-          ∑ k : n, w / ((E₁ - hA.eigenvalues k) ^ 2 + w ^ 2)) :=
-        mul_le_mul_of_nonneg_left hsum (inv_nonneg.mpr hpi.le)
-    _ = (2 / Real.pi) * (η * w / l + η * (E₂ - E₁) / w) *
-          ∑ k : n, w / ((E₁ - hA.eigenvalues k) ^ 2 + w ^ 2) := by ring
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x : ℝ, |iteratedDeriv k gueEdgeCut x| ≤ C :=
+  exists_bound_iteratedDeriv_smoothEdgeCutoff (by norm_num) k
 
 /-- Relation between `eigenvalues₀ ⟨0, _⟩` (largest eigenvalue) and `∀ k, eigenvalues k ≤ c`. -/
 theorem eigenvalues₀_zero_le_iff {N : ℕ} (hN : 0 < N) {A : Matrix (Fin N) (Fin N) ℂ}
@@ -361,16 +120,6 @@ theorem edgeCutoff_smoothedCount_eq_zero {N : ℕ} (hN : 0 < N)
   linarith
 
 /-! ### Exact leave-one-out identity for `smoothedCount` -/
-
-private lemma isHermitian_add_real_smul {m : Type*} {A B : Matrix m m ℂ}
-    (hA : A.IsHermitian) (hB : B.IsHermitian) (t : ℝ) : (A + t • B).IsHermitian := by
-  rw [Matrix.IsHermitian, Matrix.conjTranspose_add, hA.eq]
-  congr 1
-  ext i j
-  simp only [Matrix.conjTranspose_apply, Matrix.smul_apply, Complex.real_smul,
-    Complex.star_def, map_mul, Complex.conj_ofReal]
-  have := congrFun (congrFun hB.eq i) j
-  simpa [Matrix.conjTranspose_apply, Complex.star_def] using congrArg ((t : ℂ) * ·) this
 
 private lemma resolvent_real_eq_perturbed {m : Type*} [Fintype m] [DecidableEq m]
     (B : Matrix m m ℂ) (η x : ℝ) :
@@ -435,7 +184,7 @@ private lemma hasDerivAt_neg_inv_diag {n : Type*} [Fintype n] [DecidableEq n]
         star v ⬝ᵥ ((M - ((t : ℂ) + (η : ℂ) * I) • 1)⁻¹ *ᵥ v) := by
     funext t
     have hz : RCLike.im ((t : ℂ) + (η : ℂ) * I) ≠ 0 := by simp [hη]
-    rw [hA.inv_inv_sub_smul_one_apply_self hz i]
+    rw [hA.inv_inv_sub_smul_one_apply_self hz i, Matrix.minorResolvent_def]
     ring
   rw [hfun]
   have hlin : HasDerivAt (fun t : ℝ ↦ ((t : ℂ) + (η : ℂ) * I) - A i i) (1 : ℂ) x := by
@@ -596,12 +345,18 @@ theorem abs_smoothedCount_sub_minor_le_of_re_le {n : Type*} [Fintype n] [Decidab
   have hpos₁ : 0 < -g₁.re / g₁.im := div_pos (by linarith) him₁
   have hpos₂ : 0 < -g₂.re / g₂.im := div_pos (by linarith) him₂
   have hb₁ : Real.pi / 2 - 2 * g₁.im ≤ Real.arctan (-g₁.re / g₁.im) := by
-    have h0 := arctan_ge_half_pi_sub_inv hpos₁
+    have h0 : Real.pi / 2 - (-g₁.re / g₁.im)⁻¹ ≤ Real.arctan (-g₁.re / g₁.im) := by
+      have hinv := Real.arctan_inv_of_pos hpos₁
+      have hle := Real.arctan_le_self (inv_nonneg.mpr hpos₁.le)
+      linarith
     have hinv : (-g₁.re / g₁.im)⁻¹ ≤ 2 * g₁.im := by
       rw [inv_div, div_le_iff₀ (by linarith : 0 < -g₁.re)]; nlinarith
     linarith
   have hb₂ : Real.pi / 2 - 2 * g₂.im ≤ Real.arctan (-g₂.re / g₂.im) := by
-    have h0 := arctan_ge_half_pi_sub_inv hpos₂
+    have h0 : Real.pi / 2 - (-g₂.re / g₂.im)⁻¹ ≤ Real.arctan (-g₂.re / g₂.im) := by
+      have hinv := Real.arctan_inv_of_pos hpos₂
+      have hle := Real.arctan_le_self (inv_nonneg.mpr hpos₂.le)
+      linarith
     have hinv : (-g₂.re / g₂.im)⁻¹ ≤ 2 * g₂.im := by
       rw [inv_div, div_le_iff₀ (by linarith : 0 < -g₂.re)]; nlinarith
     linarith
@@ -614,333 +369,6 @@ theorem abs_smoothedCount_sub_minor_le_of_re_le {n : Type*} [Fintype n] [Decidab
       ≤ (Real.pi)⁻¹ * (2 * (g₁.im + g₂.im)) :=
         mul_le_mul_of_nonneg_left hdiff (inv_nonneg.mpr Real.pi_pos.le)
     _ = (2 / Real.pi) * (g₁.im + g₂.im) := by ring
-
-/-! ### Perturbation derivatives of `t ↦ smoothedCount (A + t • B) E₁ E₂ η` -/
-
-private lemma continuous_perturbedResolvent_2d {n : Type*} [Fintype n] [DecidableEq n]
-    {A B : Matrix n n ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian) {η : ℝ} (hη : η ≠ 0) :
-    Continuous (fun p : ℝ × ℝ ↦ Matrix.perturbedResolvent A B ((p.2 : ℂ) + (η : ℂ) * I) p.1) := by
-  let g : ℝ × ℝ → Matrix n n ℂ :=
-    fun q ↦ A + q.1 • B - ((q.2 : ℂ) + (η : ℂ) * I) • (1 : Matrix n n ℂ)
-  have hg : Continuous g := by fun_prop
-  have heq : (fun q : ℝ × ℝ ↦ Matrix.perturbedResolvent A B ((q.2 : ℂ) + (η : ℂ) * I) q.1) =
-      Ring.inverse ∘ g := by
-    funext q
-    rw [Function.comp_apply, Matrix.perturbedResolvent_def, Matrix.nonsing_inv_eq_ringInverse]
-  rw [heq, continuous_iff_continuousAt]
-  intro p
-  have hAt : (A + p.1 • B).IsHermitian := isHermitian_add_real_smul hA hB p.1
-  obtain ⟨u, hu⟩ := hAt.isUnit_sub_smul_one_of_im_ne_zero (z := (p.2 : ℂ) + (η : ℂ) * I)
-    (by simp [hη])
-  have hu' : (u : Matrix n n ℂ) = g p := hu
-  have hinv : ContinuousAt (Ring.inverse : Matrix n n ℂ → Matrix n n ℂ) (g p) :=
-    hu' ▸ (contDiffAt_ringInverse ℝ u (n := 0)).continuousAt
-  exact hinv.comp hg.continuousAt
-
-private lemma ftc_x_perturbedResolvent {n : Type*} [Fintype n] [DecidableEq n]
-    {A B : Matrix n n ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian) (E₁ E₂ : ℝ)
-    {η : ℝ} (hη : η ≠ 0) (u : ℝ) :
-    ∫ x in E₁..E₂,
-      (-(Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-        Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u).trace).im =
-      -((B * Matrix.perturbedResolvent A B ((E₂ : ℂ) + (η : ℂ) * I) u).trace.im -
-        (B * Matrix.perturbedResolvent A B ((E₁ : ℂ) + (η : ℂ) * I) u).trace.im) := by
-  have hAt : (A + u • B).IsHermitian := isHermitian_add_real_smul hA hB u
-  let L : Matrix n n ℂ →ₗ[ℝ] ℝ :=
-    { toFun := fun X ↦ (B * X).trace.im
-      map_add' := fun X Y ↦ by simp [mul_add, Matrix.trace_add]
-      map_smul' := fun r X ↦ by simp [Complex.real_smul] }
-  have hderiv_x (x : ℝ) :
-      HasDerivAt
-        (fun y : ℝ ↦ (B * Matrix.perturbedResolvent A B ((y : ℂ) + (η : ℂ) * I) u).trace.im)
-        ((Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-          Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u).trace.im) x := by
-    have hres := hasDerivAt_resolvent_real hAt hη x
-    have hcomp := L.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt x hres
-    have hfun : (L.toContinuousLinearMap ∘
-        fun y : ℝ ↦ (A + u • B - ((y : ℂ) + (η : ℂ) * I) • 1)⁻¹) =
-        fun y : ℝ ↦ (B * Matrix.perturbedResolvent A B ((y : ℂ) + (η : ℂ) * I) u).trace.im := by
-      funext y; change (B * (A + u • B - ((y : ℂ) + (η : ℂ) * I) • 1)⁻¹).trace.im = _
-      rw [Matrix.perturbedResolvent_def]
-    have hval : L.toContinuousLinearMap ((A + u • B - ((x : ℂ) + (η : ℂ) * I) • 1)⁻¹ *
-        (A + u • B - ((x : ℂ) + (η : ℂ) * I) • 1)⁻¹) =
-        (Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-          Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u).trace.im := by
-      change (B * ((A + u • B - ((x : ℂ) + (η : ℂ) * I) • 1)⁻¹ *
-        (A + u • B - ((x : ℂ) + (η : ℂ) * I) • 1)⁻¹)).trace.im = _
-      congr 1
-      rw [Matrix.perturbedResolvent_def, ← Matrix.mul_assoc, Matrix.trace_mul_cycle]
-    rwa [hfun, hval] at hcomp
-  have hcr : Continuous (fun x : ℝ ↦ Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u) :=
-    (continuous_perturbedResolvent_2d hA hB hη).comp (continuous_const.prodMk continuous_id)
-  have hcont_x : Continuous (fun x : ℝ ↦
-      (Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-        Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u).trace.im) :=
-    Complex.continuous_im.comp
-      ((Matrix.traceLinearMap n ℂ ℂ).toContinuousLinearMap.continuous.comp
-        ((hcr.mul continuous_const).mul hcr))
-  simp_rw [Complex.neg_im]
-  rw [intervalIntegral.integral_neg,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv_x x)
-      (hcont_x.intervalIntegrable E₁ E₂)]
-
-private lemma ftc_u_perturbedResolvent {n : Type*} [Fintype n] [DecidableEq n]
-    {A B : Matrix n n ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian) {η : ℝ} (hη : η ≠ 0)
-    (x s : ℝ) :
-    ((A + s • B - ((x : ℂ) + (η : ℂ) * I) • 1)⁻¹.trace).im -
-      ((A - ((x : ℂ) + (η : ℂ) * I) • 1)⁻¹.trace).im =
-    ∫ u in (0 : ℝ)..s,
-      (-(Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-        Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u).trace).im := by
-  let L : Matrix n n ℂ →ₗ[ℝ] ℝ :=
-    { toFun := fun X ↦ X.trace.im
-      map_add' := fun X Y ↦ by simp [Matrix.trace_add]
-      map_smul' := fun r X ↦ by simp [Complex.real_smul] }
-  have hdu (u : ℝ) :
-      HasDerivAt (fun r : ℝ ↦ (Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) r).trace.im)
-        ((-(Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-          Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u).trace).im) u := by
-    have hres := Matrix.hasDerivAt_perturbedResolvent hA hB (z := (x : ℂ) + (η : ℂ) * I)
-      (by simp [hη]) u
-    have hcomp := L.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt u hres
-    have hfun : (L.toContinuousLinearMap ∘ Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I)) =
-        fun r : ℝ ↦ (Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) r).trace.im := rfl
-    have hval : L.toContinuousLinearMap
-        (-(Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-          Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u)) =
-        (-(Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-          Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u).trace).im := by
-      change (-(Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-        Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u)).trace.im = _
-      rw [Matrix.trace_neg]
-    rwa [hfun, hval] at hcomp
-  have hcr : Continuous (fun u : ℝ ↦ Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u) :=
-    (continuous_perturbedResolvent_2d hA hB hη).comp (continuous_id.prodMk continuous_const)
-  have hcu : Continuous (fun u : ℝ ↦
-      (-(Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-        Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u).trace).im) :=
-    Complex.continuous_im.comp
-      (((Matrix.traceLinearMap n ℂ ℂ).toContinuousLinearMap.continuous.comp
-        ((hcr.mul continuous_const).mul hcr)).neg)
-  have h0 := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ ↦ hdu u)
-    (hcu.intervalIntegrable 0 s)
-  rw [h0]
-  simp [Matrix.perturbedResolvent_def]
-
-/-- Exact first derivative of `t ↦ smoothedCount (A + t • B) E₁ E₂ η`:
-the energy integral over `[E₁, E₂]` collapses via FTC to boundary resolvent evaluations. -/
-theorem hasDerivAt_smoothedCount_perturbed {n : Type*} [Fintype n] [DecidableEq n]
-    {A B : Matrix n n ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian) (E₁ E₂ : ℝ)
-    {η : ℝ} (hη : η ≠ 0) (t : ℝ) :
-    HasDerivAt (fun s : ℝ ↦ smoothedCount (A + s • B) E₁ E₂ η)
-      (-(Real.pi)⁻¹ *
-        ((B * Matrix.perturbedResolvent A B ((E₂ : ℂ) + (η : ℂ) * I) t).trace.im -
-          (B * Matrix.perturbedResolvent A B ((E₁ : ℂ) + (η : ℂ) * I) t).trace.im)) t := by
-  have hinv_cont := continuous_perturbedResolvent_2d hA hB hη
-  have hcont_2d : Continuous (fun p : ℝ × ℝ ↦
-      (-(Matrix.perturbedResolvent A B ((p.1 : ℂ) + (η : ℂ) * I) p.2 * B *
-        Matrix.perturbedResolvent A B ((p.1 : ℂ) + (η : ℂ) * I) p.2).trace).im) := by
-    have hinv_swap : Continuous (fun p : ℝ × ℝ ↦
-        Matrix.perturbedResolvent A B ((p.1 : ℂ) + (η : ℂ) * I) p.2) :=
-      hinv_cont.comp continuous_swap
-    exact Complex.continuous_im.comp
-      (((Matrix.traceLinearMap n ℂ ℂ).toContinuousLinearMap.continuous.comp
-        ((hinv_swap.mul continuous_const).mul hinv_swap)).neg)
-  have hdiff_s (s : ℝ) :
-      smoothedCount (A + s • B) E₁ E₂ η - smoothedCount A E₁ E₂ η =
-        -(Real.pi)⁻¹ * ∫ u in (0 : ℝ)..s,
-          ((B * Matrix.perturbedResolvent A B ((E₂ : ℂ) + (η : ℂ) * I) u).trace.im -
-            (B * Matrix.perturbedResolvent A B ((E₁ : ℂ) + (η : ℂ) * I) u).trace.im) := by
-    have hcontA := continuous_im_trace_resolvent_real hA hη
-    have hcontAs := continuous_im_trace_resolvent_real (isHermitian_add_real_smul hA hB s) hη
-    have hswap :
-        ∫ x in E₁..E₂, ∫ u in (0 : ℝ)..s,
-          (-(Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-            Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u).trace).im =
-        ∫ u in (0 : ℝ)..s, ∫ x in E₁..E₂,
-          (-(Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u * B *
-            Matrix.perturbedResolvent A B ((x : ℂ) + (η : ℂ) * I) u).trace).im := by
-      refine MeasureTheory.intervalIntegral_intervalIntegral_swap ?_
-      exact (hcont_2d.continuousOn.integrableOn_compact
-        (isCompact_uIcc.prod isCompact_uIcc)).mono_set
-        (Set.prod_mono Set.uIoc_subset_uIcc Set.uIoc_subset_uIcc)
-    rw [smoothedCount_def, smoothedCount_def, ← mul_sub,
-      ← intervalIntegral.integral_sub (hcontAs.intervalIntegrable E₁ E₂)
-        (hcontA.intervalIntegrable E₁ E₂)]
-    simp_rw [ftc_u_perturbedResolvent hA hB hη _ s]
-    rw [hswap]
-    simp_rw [ftc_x_perturbedResolvent hA hB E₁ E₂ hη, intervalIntegral.integral_neg]
-    ring
-  have hcont_g : Continuous (fun u : ℝ ↦
-      ((B * Matrix.perturbedResolvent A B ((E₂ : ℂ) + (η : ℂ) * I) u).trace.im -
-        (B * Matrix.perturbedResolvent A B ((E₁ : ℂ) + (η : ℂ) * I) u).trace.im)) := by
-    have h1 := (Matrix.contDiff_perturbedResolvent hA hB (z := (E₂ : ℂ) + (η : ℂ) * I)
-      (by simp [hη])).continuous
-    have h2 := (Matrix.contDiff_perturbedResolvent hA hB (z := (E₁ : ℂ) + (η : ℂ) * I)
-      (by simp [hη])).continuous
-    exact (Complex.continuous_im.comp
-      ((Matrix.traceLinearMap n ℂ ℂ).toContinuousLinearMap.continuous.comp
-        (continuous_const.mul h1))).sub
-      (Complex.continuous_im.comp
-        ((Matrix.traceLinearMap n ℂ ℂ).toContinuousLinearMap.continuous.comp
-          (continuous_const.mul h2)))
-  have hftc := intervalIntegral.integral_hasDerivAt_right (hcont_g.intervalIntegrable 0 t)
-    (hcont_g.stronglyMeasurableAtFilter _ _) hcont_g.continuousAt
-  have hfun : (fun s : ℝ ↦ smoothedCount (A + s • B) E₁ E₂ η) =
-      fun s : ℝ ↦ smoothedCount A E₁ E₂ η + -(Real.pi)⁻¹ *
-        ∫ u in (0 : ℝ)..s,
-          ((B * Matrix.perturbedResolvent A B ((E₂ : ℂ) + (η : ℂ) * I) u).trace.im -
-            (B * Matrix.perturbedResolvent A B ((E₁ : ℂ) + (η : ℂ) * I) u).trace.im) := by
-    funext s; linarith [hdiff_s s]
-  rw [hfun]
-  simpa using (hftc.const_mul (-(Real.pi)⁻¹)).const_add (smoothedCount A E₁ E₂ η)
-
-private lemma hasDerivAt_trace_pow_mul_perturbed {n : Type*} [Fintype n] [DecidableEq n]
-    {A B : Matrix n n ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian) {z : ℂ} (hz : z.im ≠ 0)
-    (k : ℕ) (t : ℝ) :
-    HasDerivAt (fun s : ℝ ↦ ((B * Matrix.perturbedResolvent A B z s) ^ (k + 1)).trace)
-      (-((k + 1 : ℂ) * ((B * Matrix.perturbedResolvent A B z t) ^ (k + 2)).trace)) t := by
-  have hres := Matrix.hasDerivAt_perturbedResolvent hA hB hz t
-  let L : Matrix n n ℂ →ₗ[ℝ] Matrix n n ℂ :=
-    { toFun := fun X ↦ B * X
-      map_add' := fun X Y ↦ mul_add B X Y
-      map_smul' := fun r X ↦ by simp }
-  have hmul : HasDerivAt (fun s : ℝ ↦ B * Matrix.perturbedResolvent A B z s)
-      (-(B * Matrix.perturbedResolvent A B z t * B * Matrix.perturbedResolvent A B z t)) t := by
-    have hcomp := L.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t hres
-    have hfun : (L.toContinuousLinearMap ∘ Matrix.perturbedResolvent A B z) =
-        fun s : ℝ ↦ B * Matrix.perturbedResolvent A B z s := rfl
-    have hval : L.toContinuousLinearMap
-        (-(Matrix.perturbedResolvent A B z t * B * Matrix.perturbedResolvent A B z t)) =
-        -(B * Matrix.perturbedResolvent A B z t * B * Matrix.perturbedResolvent A B z t) := by
-      change B * -(Matrix.perturbedResolvent A B z t * B * Matrix.perturbedResolvent A B z t) = _
-      simp [Matrix.mul_assoc]
-    rwa [hfun, hval] at hcomp
-  have hpow : ∀ m : ℕ, HasDerivAt (fun s : ℝ ↦ (B * Matrix.perturbedResolvent A B z s) ^ (m + 1))
-      (-((m + 1 : ℂ) • ((B * Matrix.perturbedResolvent A B z t) ^ (m + 2)))) t := by
-    intro m
-    induction m with
-    | zero =>
-      simpa [pow_one, pow_two, Matrix.mul_assoc] using hmul
-    | succ m ih =>
-      have hprod := HasDerivAt.fun_mul ih hmul
-      have hfun : (fun s : ℝ ↦ (B * Matrix.perturbedResolvent A B z s) ^ (m + 1 + 1)) =
-          fun s ↦ (B * Matrix.perturbedResolvent A B z s) ^ (m + 1) *
-            (B * Matrix.perturbedResolvent A B z s) :=
-        funext fun s ↦ pow_succ _ _
-      rw [hfun]
-      set X := B * Matrix.perturbedResolvent A B z t
-      have hval :
-          -((m + 1 : ℂ) • X ^ (m + 2)) * X +
-              X ^ (m + 1) * -(B * Matrix.perturbedResolvent A B z t * B *
-                Matrix.perturbedResolvent A B z t) =
-            -((m + 1 + 1 : ℂ) • X ^ (m + 3)) := by
-        have hX2 : -(B * Matrix.perturbedResolvent A B z t * B *
-            Matrix.perturbedResolvent A B z t) = -(X * X) := by
-          simp [X, Matrix.mul_assoc]
-        rw [hX2]
-        have hpow_step : X ^ (m + 2) * X = X ^ (m + 3) := (pow_succ X (m + 2)).symm
-        have hpow_step2 : X ^ (m + 1) * (X * X) = X ^ (m + 3) := by
-          rw [← Matrix.mul_assoc, ← pow_succ, ← pow_succ]
-        simp only [Matrix.neg_mul, Matrix.mul_neg, Matrix.smul_mul, hpow_step, hpow_step2]
-        module
-      have heq : (m + 1 + 2 : ℕ) = m + 3 := rfl
-      rw [heq]
-      exact hprod.congr_deriv (by simpa only [X, Nat.cast_add, Nat.cast_one] using hval)
-  let T : Matrix n n ℂ →ₗ[ℝ] ℂ :=
-    { toFun := Matrix.trace
-      map_add' := Matrix.trace_add
-      map_smul' := fun r X ↦ by simp [Complex.real_smul] }
-  have htr := T.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t (hpow k)
-  have hfun : (T.toContinuousLinearMap ∘
-      fun s : ℝ ↦ (B * Matrix.perturbedResolvent A B z s) ^ (k + 1)) =
-      fun s : ℝ ↦ ((B * Matrix.perturbedResolvent A B z s) ^ (k + 1)).trace := rfl
-  have hval : T.toContinuousLinearMap
-      (-((k + 1 : ℂ) • ((B * Matrix.perturbedResolvent A B z t) ^ (k + 2)))) =
-      -((k + 1 : ℂ) * ((B * Matrix.perturbedResolvent A B z t) ^ (k + 2)).trace) := by
-    change (-((k + 1 : ℂ) • ((B * Matrix.perturbedResolvent A B z t) ^ (k + 2)))).trace = _
-    rw [Matrix.trace_neg, Matrix.trace_smul, smul_eq_mul]
-  rwa [hfun, hval] at htr
-
-/-- Exact higher derivative formula for `t ↦ smoothedCount (A + t • B) E₁ E₂ η` (`k ≥ 1`). -/
-theorem iteratedDeriv_smoothedCount_perturbed {n : Type*} [Fintype n] [DecidableEq n]
-    {A B : Matrix n n ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian) (E₁ E₂ : ℝ)
-    {η : ℝ} (hη : η ≠ 0) (k : ℕ) (t : ℝ) :
-    iteratedDeriv (k + 1) (fun s : ℝ ↦ smoothedCount (A + s • B) E₁ E₂ η) t =
-      ((-1 : ℝ) ^ (k + 1) * (k.factorial : ℝ) / Real.pi) *
-        (((B * Matrix.perturbedResolvent A B ((E₂ : ℂ) + (η : ℂ) * I) t) ^ (k + 1)).trace.im -
-          ((B * Matrix.perturbedResolvent A B ((E₁ : ℂ) + (η : ℂ) * I) t) ^ (k + 1)).trace.im) := by
-  induction k generalizing t with
-  | zero =>
-    rw [iteratedDeriv_one]
-    have h1 := (hasDerivAt_smoothedCount_perturbed hA hB E₁ E₂ hη t).deriv
-    rw [h1]
-    simp only [zero_add, Nat.factorial_zero, Nat.cast_one, mul_one, pow_one]
-    ring
-  | succ k ih =>
-    rw [iteratedDeriv_succ]
-    have hfun : iteratedDeriv (k + 1) (fun s : ℝ ↦ smoothedCount (A + s • B) E₁ E₂ η) =
-        fun s ↦ ((-1 : ℝ) ^ (k + 1) * (k.factorial : ℝ) / Real.pi) *
-          (((B * Matrix.perturbedResolvent A B ((E₂ : ℂ) + (η : ℂ) * I) s) ^ (k + 1)).trace.im -
-            ((B * Matrix.perturbedResolvent A B ((E₁ : ℂ) + (η : ℂ) * I) s) ^ (k + 1)).trace.im) :=
-      funext ih
-    rw [hfun]
-    have hd₂ := Complex.imCLM.hasFDerivAt.comp_hasDerivAt t
-      (hasDerivAt_trace_pow_mul_perturbed hA hB (z := (E₂ : ℂ) + (η : ℂ) * I) (by simp [hη]) k t)
-    have hd₁ := Complex.imCLM.hasFDerivAt.comp_hasDerivAt t
-      (hasDerivAt_trace_pow_mul_perturbed hA hB (z := (E₁ : ℂ) + (η : ℂ) * I) (by simp [hη]) k t)
-    have hd : HasDerivAt
-        (fun s ↦ ((-1 : ℝ) ^ (k + 1) * (k.factorial : ℝ) / Real.pi) *
-          (((B * Matrix.perturbedResolvent A B ((E₂ : ℂ) + (η : ℂ) * I) s) ^ (k + 1)).trace.im -
-            ((B * Matrix.perturbedResolvent A B ((E₁ : ℂ) + (η : ℂ) * I) s) ^ (k + 1)).trace.im))
-        (((-1 : ℝ) ^ (k + 1) * (k.factorial : ℝ) / Real.pi) *
-          ((-((k + 1 : ℂ) *
-            ((B * Matrix.perturbedResolvent A B ((E₂ : ℂ) + (η : ℂ) * I) t) ^ (k + 2)).trace)).im -
-          (-((k + 1 : ℂ) *
-            ((B * Matrix.perturbedResolvent A B ((E₁ : ℂ) + (η : ℂ) * I) t) ^ (k + 2)).trace)).im))
-        t :=
-      (hd₂.sub hd₁).const_mul ((-1 : ℝ) ^ (k + 1) * (k.factorial : ℝ) / Real.pi)
-    rw [hd.deriv]
-    simp only [Complex.neg_im,
-      show ∀ (c : ℝ) (z : ℂ), ((c : ℂ) * z).im = c * z.im from fun c z ↦ by simp,
-      show ((k : ℂ) + 1) = (((k + 1 : ℕ) : ℝ) : ℂ) by push_cast; ring,
-      Nat.factorial_succ, Nat.cast_mul, pow_succ]
-    ring
-
-/-- Smoothness (`C^∞`) of `t ↦ smoothedCount (A + t • B) E₁ E₂ η`. -/
-theorem contDiff_smoothedCount_perturbed {n : Type*} [Fintype n] [DecidableEq n]
-    {A B : Matrix n n ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian) (E₁ E₂ : ℝ)
-    {η : ℝ} (hη : η ≠ 0) :
-    ContDiff ℝ ∞ (fun s : ℝ ↦ smoothedCount (A + s • B) E₁ E₂ η) := by
-  rw [contDiff_infty]
-  intro m
-  cases m with
-  | zero =>
-    rw [Nat.cast_zero, contDiff_zero]
-    exact Differentiable.continuous fun t ↦
-      (hasDerivAt_smoothedCount_perturbed hA hB E₁ E₂ hη t).differentiableAt
-  | succ m =>
-    rw [show ((m + 1 : ℕ) : WithTop ℕ∞) = (m : WithTop ℕ∞) + 1 by norm_cast,
-      contDiff_succ_iff_deriv]
-    refine ⟨fun t ↦ (hasDerivAt_smoothedCount_perturbed hA hB E₁ E₂ hη t).differentiableAt,
-      by simp, ?_⟩
-    have hderiv : deriv (fun s : ℝ ↦ smoothedCount (A + s • B) E₁ E₂ η) =
-        fun t ↦ -(Real.pi)⁻¹ *
-          ((B * Matrix.perturbedResolvent A B ((E₂ : ℂ) + (η : ℂ) * I) t).trace.im -
-            (B * Matrix.perturbedResolvent A B ((E₁ : ℂ) + (η : ℂ) * I) t).trace.im) :=
-      funext fun t ↦ (hasDerivAt_smoothedCount_perturbed hA hB E₁ E₂ hη t).deriv
-    rw [hderiv]
-    have hc₂ := Matrix.contDiff_perturbedResolvent hA hB (z := (E₂ : ℂ) + (η : ℂ) * I)
-      (by simp [hη])
-    have hc₁ := Matrix.contDiff_perturbedResolvent hA hB (z := (E₁ : ℂ) + (η : ℂ) * I)
-      (by simp [hη])
-    let L : Matrix n n ℂ →ₗ[ℝ] ℝ :=
-      { toFun := fun X ↦ (B * X).trace.im
-        map_add' := fun X Y ↦ by simp [mul_add, Matrix.trace_add]
-        map_smul' := fun r X ↦ by simp [Complex.real_smul] }
-    exact contDiff_const.mul
-      ((L.toContinuousLinearMap.contDiff.comp (hc₂.of_le (by simp))).sub
-        (L.toContinuousLinearMap.contDiff.comp (hc₁.of_le (by simp))))
 
 end MatrixCalculus
 
@@ -1116,7 +544,8 @@ private lemma perturbedResolvent_second_identity {n : Type*} [Fintype n] [Decida
     Matrix.perturbedResolvent A B z t =
       Matrix.perturbedResolvent A B z 0 -
         (t : ℂ) • (Matrix.perturbedResolvent A B z 0 * B * Matrix.perturbedResolvent A B z t) := by
-  have hAt : (A + t • B).IsHermitian := isHermitian_add_real_smul hA hB t
+  have hAt : (A + t • B).IsHermitian :=
+    hA.add <| by rw [Matrix.IsHermitian, Matrix.conjTranspose_smul, star_trivial, hB.eq]
   have hu0 : IsUnit (A - z • 1) := hA.isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz)
   have hut : IsUnit (A + t • B - z • 1) :=
     hAt.isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz)

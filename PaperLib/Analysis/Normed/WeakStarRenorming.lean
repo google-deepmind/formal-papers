@@ -81,9 +81,9 @@ private lemma weakStar_hahn_banach_closed_point {X : Type*} [NormedAddCommGroup 
     {w₀ : WeakDual ℝ X} (hw₀ : w₀ ∉ U) :
     ∃ (x : X) (c : ℝ), (∀ w ∈ U, w x < c) ∧ c < w₀ x := by
   have : LocallyConvexSpace ℝ (WeakDual ℝ X) :=
-    (LinearMap.weakBilin_withSeminorms (topDualPairing ℝ X)).toLocallyConvexSpace
+    LinearMap.IsWeak.locallyConvexSpace (WeakDual.pairing ℝ X)
   obtain ⟨φ, c, hU, hw⟩ := geometric_hahn_banach_closed_point hconv hclosed hw₀
-  obtain ⟨x, hx⟩ := LinearMap.dualEmbedding_surjective (topDualPairing ℝ X) φ
+  obtain ⟨x, hx⟩ := LinearMap.IsCompatibleDual.toStrongDual_surjective (WeakDual.pairing ℝ X) φ
   refine ⟨x, c, fun w hwU ↦ ?_, ?_⟩
   · exact (congrArg (fun ψ : StrongDual ℝ (WeakDual ℝ X) ↦ ψ w) hx).symm ▸ hU w hwU
   · exact (congrArg (fun ψ : StrongDual ℝ (WeakDual ℝ X) ↦ ψ w₀) hx).symm ▸ hw
@@ -311,7 +311,8 @@ private lemma isClosed_weakStar_norm_sub_le {X : Type*} [NormedAddCommGroup X]
     simpa [Real.norm_eq_abs] using h1
   rw [heq]
   exact isClosed_iInter fun x ↦
-    isClosed_le ((WeakDual.eval_continuous x).sub continuous_const).abs continuous_const
+    isClosed_le
+      ((WeakDual.continuous_eval continuous_id x).sub continuous_const).abs continuous_const
 
 private lemma convex_weakStar_norm_sub_le {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] (z : WeakDual ℝ X) (R : ℝ) :
@@ -458,27 +459,28 @@ private lemma exists_finite_eval_norming {X : Type*} [NormedAddCommGroup X] [Nor
   have : ProperSpace E := FiniteDimensional.proper_rclike ℝ E
   let A : Set E := {e : E | 9 * ε ≤ ‖(e : StrongDual ℝ X)‖ ∧ ‖(e : StrongDual ℝ X)‖ ≤ 4}
   have hA_closed : IsClosed A :=
-    (isClosed_le continuous_const continuous_subtype_val.norm).inter
-      (isClosed_le continuous_subtype_val.norm continuous_const)
+    (isClosed_le continuous_const continuous_subtypeVal.norm).inter
+      (isClosed_le continuous_subtypeVal.norm continuous_const)
   have hA_comp : IsCompact A :=
     (isCompact_closedBall (0 : E) 4).of_isClosed_subset hA_closed fun e he ↦
       mem_closedBall_zero_iff.mpr he.2
-  have hex_x : ∀ e : A, ∃ x : X, ‖x‖ ≤ 1 ∧ (17 / 2 : ℝ) * ε < |(e.1 : StrongDual ℝ X) x| :=
+  have hex_x : ∀ e : A, ∃ x : X, ‖x‖ ≤ 1 ∧ (17 / 2 : ℝ) * ε < |(e.val : StrongDual ℝ X) x| :=
     fun ⟨e, heA⟩ ↦ exists_unit_vector_eval_gt (by positivity) (by linarith [heA.1])
   choose a_e ha_norm ha_gt using hex_x
   let U : A → Set E := fun e ↦ {e' : E | (17 / 2 : ℝ) * ε < |(e' : StrongDual ℝ X) (a_e e)|}
   have hU_open : ∀ e : A, IsOpen (U e) := fun e ↦ by
     have hcont : Continuous (fun e' : E ↦ |(e' : StrongDual ℝ X) (a_e e)|) :=
-      ((ContinuousLinearMap.apply ℝ ℝ (a_e e)).continuous.comp continuous_subtype_val).abs
+      ((ContinuousLinearMap.apply ℝ ℝ (a_e e)).continuous.comp continuous_subtypeVal).abs
     exact isOpen_lt continuous_const hcont
   obtain ⟨t, ht⟩ := hA_comp.elim_finite_subcover U hU_open
     (fun e he ↦ mem_iUnion.mpr ⟨⟨e, he⟩, ha_gt ⟨e, he⟩⟩)
   let eqv := t.equivFin.symm
-  refine ⟨t.card, fun j ↦ a_e (eqv j).1, fun j ↦ ha_norm (eqv j).1, fun e heE hlo hhi ↦ ?_⟩
+  refine ⟨t.card, fun j ↦ a_e (eqv j).val, fun j ↦ ha_norm (eqv j).val, fun e heE hlo hhi ↦ ?_⟩
   have hmemA : (⟨e, heE⟩ : E) ∈ A := ⟨hlo, hhi⟩
   obtain ⟨i, hit, hiU⟩ := mem_iUnion₂.mp (ht hmemA)
   refine ⟨eqv.symm ⟨i, hit⟩, ?_⟩
-  have heq : (eqv (eqv.symm ⟨i, hit⟩)).1 = i := congrArg Subtype.val (eqv.apply_symm_apply ⟨i, hit⟩)
+  have heq : (eqv (eqv.symm ⟨i, hit⟩)).val = i :=
+    congrArg Subtype.val (eqv.apply_symm_apply ⟨i, hit⟩)
   dsimp only; rwa [heq]
 
 private lemma gauge_le_one_iff_of_closed_balanced {E : Type*} [NormedAddCommGroup E]
@@ -659,20 +661,22 @@ theorem exists_weakStarLscNorm_ukkAt_of_szlenkIter_eq_empty {X : Type u}
     rw [inv_pow]
     exact (inv_le_comm₀ (pow_pos hr_pos k) (by norm_num)).mpr
       (by linarith [hr_pow_ge.trans (pow_le_pow_of_le_one hr_pos.le hr_lt.le hk)])
-  let M : Set (WeakDual ℝ X) := ⋃ k : Fin n, ((r⁻¹ : ℝ) ^ k.1) • K k.1
+  let M : Set (WeakDual ℝ X) := ⋃ k : Fin n, ((r⁻¹ : ℝ) ^ k.val) • K k.val
   have hB_sub_M : B ⊆ M := fun w hw ↦
     mem_iUnion.mpr ⟨⟨0, hn⟩, by simp [K, szlenkIter_zero, hw]⟩
-  have hM_comp : IsCompact M := isCompact_iUnion fun k ↦ (hK_comp k.1).smul ((r⁻¹ : ℝ) ^ k.1)
+  have hM_comp : IsCompact M :=
+    isCompact_iUnion fun k ↦ (hK_comp k.val).smul ((r⁻¹ : ℝ) ^ k.val)
   have hM_sym : ∀ w ∈ M, -w ∈ M := fun w hw ↦ by
     obtain ⟨k, v, hv, rfl⟩ := mem_iUnion.mp hw
-    exact mem_iUnion.mpr ⟨k, -v, neg_mem_szlenkIter_nat k.1 hv, by simp⟩
+    exact mem_iUnion.mpr ⟨k, -v, neg_mem_szlenkIter_nat k.val hv, by simp⟩
   have hM_norm_le : ∀ w ∈ M, ‖WeakDual.toStrongDual w‖ ≤ 2 := fun w hw ↦ by
     obtain ⟨k, v, hv, rfl⟩ := mem_iUnion.mp hw
     rw [map_smul, norm_smul, Real.norm_eq_abs,
       abs_of_nonneg (pow_nonneg (inv_nonneg.mpr hr_pos.le) _)]
-    have hv1 : ‖WeakDual.toStrongDual v‖ ≤ 1 := mem_weakStarClosedUnitBall_iff.mp (hK_sub_B k.1 hv)
+    have hv1 : ‖WeakDual.toStrongDual v‖ ≤ 1 :=
+      mem_weakStarClosedUnitBall_iff.mp (hK_sub_B k.val hv)
     exact (mul_le_mul_of_nonneg_left hv1 (pow_nonneg (inv_nonneg.mpr hr_pos.le) _)).trans
-      (by rw [mul_one]; exact hrinv_pow_le k.1 k.2.le)
+      (by rw [mul_one]; exact hrinv_pow_le k.val k.isLt.le)
   let W : Set (WeakDual ℝ X) := closure (convexHull ℝ M)
   have hW_closed : IsClosed W := isClosed_closure
   have hW_conv : Convex ℝ W := (convex_convexHull ℝ M).closure
@@ -725,7 +729,7 @@ theorem exists_weakStarLscNorm_ukkAt_of_szlenkIter_eq_empty {X : Type u}
   have hc_pos : 0 < c := by
     have h0c := hcW 0 ⟨0, h0_mem_W, by simp⟩; rwa [weakDual_zero_apply] at h0c
   let evalW : Set ℝ := (fun w : WeakDual ℝ X ↦ w x₀) '' W
-  have hevalW_comp : IsCompact evalW := hW_comp.image (WeakDual.eval_continuous x₀)
+  have hevalW_comp : IsCompact evalW := hW_comp.image (WeakDual.continuous_eval continuous_id x₀)
   let s : ℝ := sSup evalW
   have hle_s : ∀ w ∈ W, w x₀ ≤ s := fun w hw ↦ le_csSup hevalW_comp.bddAbove ⟨w, hw, rfl⟩
   have hs_le : (1 - Δ) * s ≤ c := (le_div_iff₀' h1mΔ_pos).mp (csSup_le
@@ -742,56 +746,57 @@ theorem exists_weakStarLscNorm_ukkAt_of_szlenkIter_eq_empty {X : Type u}
         s⁻¹ * (StrongDual.toWeakDual (𝕜 := ℝ) (E := X) xStar) x₀ from map_smul _ s⁻¹ x₀]
     have hmul := mul_lt_mul_of_pos_left (lt_of_le_of_lt hs_le hcx) (inv_pos.mpr hs_pos)
     rwa [← mul_assoc, mul_comm s⁻¹ (1 - Δ), mul_assoc, inv_mul_cancel₀ hs_pos.ne', mul_one] at hmul
-  let F : Set (WeakDual ℝ X) := ⋃ k : Fin n, ((r⁻¹ : ℝ) ^ k.1) • K (k.1 + 1)
+  let F : Set (WeakDual ℝ X) := ⋃ k : Fin n, ((r⁻¹ : ℝ) ^ k.val) • K (k.val + 1)
   let Ω : Set (WeakDual ℝ X) := {w : WeakDual ℝ X | w x < (1 + r) / 2}
-  have hΩ_open : IsOpen Ω := isOpen_lt (WeakDual.eval_continuous x) continuous_const
+  have hΩ_open : IsOpen Ω := isOpen_lt (WeakDual.continuous_eval continuous_id x) continuous_const
   have hF_sub_Ω : F ⊆ Ω := fun w hw ↦ by
     obtain ⟨k, v, hv, rfl⟩ := mem_iUnion.mp hw
-    have hk1_lt : k.1 + 1 < n := (Nat.succ_le_of_lt k.2).lt_or_eq.resolve_right fun heq ↦ by
+    have hk1_lt : k.val + 1 < n :=
+      (Nat.succ_le_of_lt k.isLt).lt_or_eq.resolve_right fun heq ↦ by
       have hv' : v ∈ K n := heq ▸ hv; dsimp [K] at hv'; rw [hempty] at hv'; exact hv'
-    have hmemM : ((r⁻¹ : ℝ) ^ (k.1 + 1)) • v ∈ M :=
-      mem_iUnion.mpr ⟨⟨k.1 + 1, hk1_lt⟩, v, hv, rfl⟩
-    have hdecomp : ((r⁻¹ : ℝ) ^ k.1) • v = r • (((r⁻¹ : ℝ) ^ (k.1 + 1)) • v) := by
+    have hmemM : ((r⁻¹ : ℝ) ^ (k.val + 1)) • v ∈ M :=
+      mem_iUnion.mpr ⟨⟨k.val + 1, hk1_lt⟩, v, hv, rfl⟩
+    have hdecomp : ((r⁻¹ : ℝ) ^ k.val) • v = r • (((r⁻¹ : ℝ) ^ (k.val + 1)) • v) := by
       rw [smul_smul, pow_succ', ← mul_assoc, mul_inv_cancel₀ hr_pos.ne', one_mul]
-    change (((r⁻¹ : ℝ) ^ k.1) • v) x < (1 + r) / 2
-    rw [hdecomp]; change r * (((r⁻¹ : ℝ) ^ (k.1 + 1)) • v) x < (1 + r) / 2
+    change (((r⁻¹ : ℝ) ^ k.val) • v) x < (1 + r) / 2
+    rw [hdecomp]; change r * (((r⁻¹ : ℝ) ^ (k.val + 1)) • v) x < (1 + r) / 2
     nlinarith [hx_le _ (hM_sub_W hmemM)]
   let E₀ : Set (WeakDual ℝ X) := M ∩ {w : WeakDual ℝ X | w x ≤ (1 + r) / 2}
   have hE₀_ne : E₀.Nonempty := ⟨0, hB_sub_M (by rw [mem_weakStarClosedUnitBall_iff]; simp), by
     change (0 : WeakDual ℝ X) x ≤ (1 + r) / 2; rw [weakDual_zero_apply]; linarith⟩
-  have hloc : ∀ z : ↑(M \ Ω), ∃ Nz : Set (WeakDual ℝ X), IsClosed Nz ∧ Nz ∈ 𝓝 z.1 ∧
-      ∀ u ∈ Nz ∩ M, ‖WeakDual.toStrongDual u - WeakDual.toStrongDual z.1‖ ≤ 2 * ε := by
+  have hloc : ∀ z : ↑(M \ Ω), ∃ Nz : Set (WeakDual ℝ X), IsClosed Nz ∧ Nz ∈ 𝓝 z.val ∧
+      ∀ u ∈ Nz ∩ M, ‖WeakDual.toStrongDual u - WeakDual.toStrongDual z.val‖ ≤ 2 * ε := by
     rintro ⟨z, hzM, hzΩ⟩
     have hzF : z ∉ F := fun h ↦ hzΩ (hF_sub_Ω h)
     have hpiece : ∀ k : Fin n, ∃ Vk : Set (WeakDual ℝ X), IsOpen Vk ∧ z ∈ Vk ∧
-        ∀ u ∈ Vk ∩ (((r⁻¹ : ℝ) ^ k.1) • K k.1),
+        ∀ u ∈ Vk ∩ (((r⁻¹ : ℝ) ^ k.val) • K k.val),
           ‖WeakDual.toStrongDual u - WeakDual.toStrongDual z‖ ≤ 2 * ε := fun k ↦ by
-      let Mk : Set (WeakDual ℝ X) := ((r⁻¹ : ℝ) ^ k.1) • K k.1
+      let Mk : Set (WeakDual ℝ X) := ((r⁻¹ : ℝ) ^ k.val) • K k.val
       by_cases hzMk : z ∈ Mk
       · obtain ⟨z', hz'K, hz'eq⟩ := hzMk
-        have hz'_notD : z' ∉ szlenkDeriv ℝ ε (K k.1) := fun hD ↦ hzF (mem_iUnion.mpr ⟨k, z', by
+        have hz'_notD : z' ∉ szlenkDeriv ℝ ε (K k.val) := fun hD ↦ hzF (mem_iUnion.mpr ⟨k, z', by
           dsimp [K] at hD ⊢; rwa [Nat.cast_add, Nat.cast_one, szlenkIter_add_one], hz'eq⟩)
         rw [mem_szlenkDeriv_iff, not_and, not_forall] at hz'_notD
         obtain ⟨U', hU'⟩ := hz'_notD hz'K; push Not at hU'
         obtain ⟨U₀, hU₀_sub, hU₀_open, hz'U₀⟩ := mem_nhds_iff.mp hU'.1
-        refine ⟨(fun w : WeakDual ℝ X ↦ (r ^ k.1 : ℝ) • w) ⁻¹' U₀,
-          hU₀_open.preimage (continuous_id.const_smul (r ^ k.1)), ?_, ?_⟩
-        · change (r ^ k.1 : ℝ) • z ∈ U₀
+        refine ⟨(fun w : WeakDual ℝ X ↦ (r ^ k.val : ℝ) • w) ⁻¹' U₀,
+          hU₀_open.preimage (continuous_id.const_smul (r ^ k.val)), ?_, ?_⟩
+        · change (r ^ k.val : ℝ) • z ∈ U₀
           rwa [← hz'eq, smul_smul, ← mul_pow, mul_inv_cancel₀ hr_pos.ne', one_pow, one_smul]
         · rintro u ⟨huV, u', hu'K, rfl⟩
           have hu'U₀ : u' ∈ U₀ := by
-            change (r ^ k.1 : ℝ) • (((r⁻¹ : ℝ) ^ k.1) • u') ∈ U₀ at huV
+            change (r ^ k.val : ℝ) • (((r⁻¹ : ℝ) ^ k.val) • u') ∈ U₀ at huV
             rwa [smul_smul, ← mul_pow, mul_inv_cancel₀ hr_pos.ne', one_pow, one_smul] at huV
           have hdiff := hU'.2 u' ⟨hU₀_sub hu'U₀, hu'K⟩ z' ⟨hU₀_sub hz'U₀, hz'K⟩
           rw [← hz'eq, map_smul, map_smul]
-          have hsub_eq : ((r⁻¹ : ℝ) ^ k.1) • WeakDual.toStrongDual u' -
-              ((r⁻¹ : ℝ) ^ k.1) • WeakDual.toStrongDual z' =
-              ((r⁻¹ : ℝ) ^ k.1) • (WeakDual.toStrongDual u' - WeakDual.toStrongDual z') :=
+          have hsub_eq : ((r⁻¹ : ℝ) ^ k.val) • WeakDual.toStrongDual u' -
+              ((r⁻¹ : ℝ) ^ k.val) • WeakDual.toStrongDual z' =
+              ((r⁻¹ : ℝ) ^ k.val) • (WeakDual.toStrongDual u' - WeakDual.toStrongDual z') :=
             (smul_sub _ _ _).symm
           rw [hsub_eq, norm_smul, Real.norm_eq_abs,
             abs_of_nonneg (pow_nonneg (inv_nonneg.mpr hr_pos.le) _)]
-          exact mul_le_mul (hrinv_pow_le k.1 k.2.le) hdiff (norm_nonneg _) (by norm_num)
-      · exact ⟨Mkᶜ, ((hK_comp k.1).smul _).isClosed.isOpen_compl, hzMk,
+          exact mul_le_mul (hrinv_pow_le k.val k.isLt.le) hdiff (norm_nonneg _) (by norm_num)
+      · exact ⟨Mkᶜ, ((hK_comp k.val).smul _).isClosed.isOpen_compl, hzMk,
           fun _ ⟨h1, h2⟩ ↦ absurd h2 h1⟩
     choose Vk hVk_open hzVk hVk_diam using hpiece
     obtain ⟨Nz, hNz_nhds, hNz_closed, hNz_sub⟩ := exists_mem_nhds_isClosed_subset
@@ -804,8 +809,8 @@ theorem exists_weakStarLscNorm_ukkAt_of_szlenkIter_eq_empty {X : Type u}
     (fun z : ↑(M \ Ω) ↦ interior (Nz z)) (fun _ ↦ isOpen_interior)
     (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_interior_iff_mem_nhds.mpr (hNz_nhds ⟨z, hz⟩)⟩)
   let m : ℕ := t.card; let eqv : Fin m ≃ t := t.equivFin.symm
-  let z : Fin m → WeakDual ℝ X := fun i ↦ (eqv i).1.1
-  let Ez : Fin m → Set (WeakDual ℝ X) := fun i ↦ Nz (eqv i).1 ∩ M
+  let z : Fin m → WeakDual ℝ X := fun i ↦ (eqv i).val.val
+  let Ez : Fin m → Set (WeakDual ℝ X) := fun i ↦ Nz (eqv i).val ∩ M
   let C₀ : Set (WeakDual ℝ X) := closure (convexHull ℝ E₀)
   let C : Fin m → Set (WeakDual ℝ X) := fun i ↦ closure (convexHull ℝ (Ez i))
   have hC₀_sub_W : C₀ ⊆ W := closure_mono (convexHull_mono inter_subset_left)
@@ -815,10 +820,10 @@ theorem exists_weakStarLscNorm_ukkAt_of_szlenkIter_eq_empty {X : Type u}
       have h1 : u₁ x ≤ (1 + r) / 2 := hu₁
       have h2 : u₂ x ≤ (1 + r) / 2 := hu₂
       change a * u₁ x + b * u₂ x ≤ (1 + r) / 2; nlinarith)
-    (isClosed_le (WeakDual.eval_continuous x) continuous_const)
+    (isClosed_le (WeakDual.continuous_eval continuous_id x) continuous_const)
   have hC_diam : ∀ i : Fin m, ∀ u ∈ C i,
       ‖WeakDual.toStrongDual u - WeakDual.toStrongDual (z i)‖ ≤ 2 * ε := fun i ↦
-    closure_minimal (convexHull_min (fun u hu ↦ hNz_diam (eqv i).1 u hu)
+    closure_minimal (convexHull_min (fun u hu ↦ hNz_diam (eqv i).val u hu)
       (convex_weakStar_norm_sub_le (z i) (2 * ε)))
       (isClosed_weakStar_norm_sub_le (z i) (by positivity))
   let D : Option (Fin m) → Set (WeakDual ℝ X) := fun o ↦ match o with | none => C₀ | some i => C i
@@ -828,7 +833,7 @@ theorem exists_weakStarLscNorm_ukkAt_of_szlenkIter_eq_empty {X : Type u}
       exact mem_iUnion.mpr ⟨none, ((subset_convexHull ℝ E₀).trans subset_closure) ⟨hwM, hw_le⟩⟩
     · obtain ⟨j, hjt, hjint⟩ := mem_iUnion₂.mp (ht ⟨hwM, hwΩ⟩)
       let i : Fin m := eqv.symm ⟨j, hjt⟩
-      have heq : (eqv i).1 = j := congrArg Subtype.val (eqv.apply_symm_apply ⟨j, hjt⟩)
+      have heq : (eqv i).val = j := congrArg Subtype.val (eqv.apply_symm_apply ⟨j, hjt⟩)
       exact mem_iUnion.mpr ⟨some i,
         ((subset_convexHull ℝ (Ez i)).trans subset_closure) ⟨heq ▸ interior_subset hjint, hwM⟩⟩
   have hW_decomp : ∀ y ∈ W, ∃ (a : Option (Fin m) → ℝ) (u : Option (Fin m) → WeakDual ℝ X),
@@ -839,7 +844,7 @@ theorem exists_weakStarLscNorm_ukkAt_of_szlenkIter_eq_empty {X : Type u}
         | none => exact hE₀_ne.mono ((subset_convexHull ℝ E₀).trans subset_closure)
         | some i =>
           exact Set.Nonempty.mono ((subset_convexHull ℝ (Ez i)).trans subset_closure)
-            ⟨z i, mem_of_mem_nhds (hNz_nhds (eqv i).1), (eqv i).1.2.1⟩)
+            ⟨z i, mem_of_mem_nhds (hNz_nhds (eqv i).val), (eqv i).val.property.1⟩)
       (fun o ↦ by cases o with
         | none => exact hW_comp.of_isClosed_subset isClosed_closure hC₀_sub_W
         | some i => exact hW_comp.of_isClosed_subset isClosed_closure (hC_sub_W i))
@@ -893,17 +898,18 @@ theorem exists_weakStarLscNorm_ukkAt_of_szlenkIter_eq_empty {X : Type u}
     · calc ‖e‖ ≤ ∑ i : Fin m, ‖a (some i) • WeakDual.toStrongDual (z i)‖ := norm_sum_le _ _
         _ ≤ ∑ i : Fin m, a (some i) * 2 := Finset.sum_le_sum fun i _ ↦ by
             rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (ha0 (some i))]
-            exact mul_le_mul_of_nonneg_left (hM_norm_le _ (eqv i).1.2.1) (ha0 _)
+            exact mul_le_mul_of_nonneg_left (hM_norm_le _ (eqv i).val.property.1) (ha0 _)
         _ = (∑ i : Fin m, a (some i)) * 2 := (Finset.sum_mul _ _ _).symm
         _ ≤ 2 := by linarith [ha0 none]
   obtain ⟨N, a, ha_norm, ha_sep⟩ := exists_finite_eval_norming z hε0
   let xW : WeakDual ℝ X := StrongDual.toWeakDual (𝕜 := ℝ) (E := X) xStar
   let V : Set (WeakDual ℝ X) := {w : WeakDual ℝ X | 1 - 2 * Δ < w x} ∩
     ⋂ j : Fin N, {w : WeakDual ℝ X | |(w - xW) (a j)| < ε / 4}
-  have hV_open : IsOpen V := (isOpen_lt continuous_const (WeakDual.eval_continuous x)).inter
-    (isOpen_iInter_of_finite fun j ↦ isOpen_lt
-      (((WeakDual.eval_continuous (a j)).comp (continuous_id.sub continuous_const)).abs)
-      continuous_const)
+  have hV_open : IsOpen V :=
+    (isOpen_lt continuous_const (WeakDual.continuous_eval continuous_id x)).inter
+      (isOpen_iInter_of_finite fun j ↦ isOpen_lt
+        (WeakDual.continuous_eval (continuous_id.sub continuous_const) (a j)).abs
+        continuous_const)
   have hxW_V : xW ∈ V := ⟨by change 1 - 2 * Δ < xW x; dsimp only [xW]; linarith [hx_gt],
     mem_iInter.mpr fun j ↦ by
       change |(xW - xW) (a j)| < ε / 4; rw [sub_self, weakDual_zero_apply, abs_zero]; positivity⟩
@@ -1261,7 +1267,7 @@ private lemma exists_weakStarKerInterSubspace_subset_of_mem_nhds_zero_real
   have hW0 : W ∈ 𝓝 (0 : Y → ℝ) := hzero_fn ▸ hW
   obtain ⟨s, t, ht, hst⟩ := Filter.mem_pi'.mp (by rwa [nhds_pi] at hW0)
   let eFin : Fin s.card ≃ s := s.equivFin.symm
-  let x : Fin s.card → Y := fun i ↦ (eFin i).1
+  let x : Fin s.card → Y := fun i ↦ (eFin i).val
   refine ⟨s.card, x, fun z hz ↦ hWU (hst fun y hy ↦ ?_)⟩
   rw [AsymptoticConvexity.mem_weakStarKerInterSubspace_iff] at hz
   have hxy : x (eFin.symm ⟨y, hy⟩) = y := congrArg Subtype.val (eFin.apply_symm_apply ⟨y, hy⟩)
@@ -1318,7 +1324,7 @@ theorem isPWeakStarAUC_of_pUKKStar {Y : Type*} [NormedAddCommGroup Y] [NormedSpa
   have hw_in_V : StrongDual.toWeakDual (𝕜 := ℝ) (E := Y) wStar ∈ V := mem_of_mem_nhds hV
   have hwz₁_not_ball : wStar + z₁ ∉ Metric.closedBall (0 : StrongDual ℝ Y) 1 := fun hmem ↦ by
     have hle := hV_diam (wStar + z₁)
-      ⟨by simpa [U, wW, map_add] using hxU z₁ (Z.smul_mem _ zStar.2), hmem⟩
+      ⟨by simpa [U, wW, map_add] using hxU z₁ (Z.smul_mem _ zStar.property), hmem⟩
       wStar ⟨hw_in_V, hw_ball⟩
     rw [add_sub_cancel_left, hz₁_norm] at hle; nlinarith
   rw [mem_closedBall_zero_iff, not_le] at hwz₁_not_ball

@@ -46,6 +46,11 @@ commute time `4`), as well as failure of symmetry and detailed balance on the di
   `ProbabilityTheory.exists_not_isConductanceNetwork_fin_three`: `Fin 3` witnesses for strict
   Rayleigh separation, commute-time reduction (`8` to `4`), and failure of symmetry and detailed
   balance on a directed `3`-cycle.
+
+## References
+
+* Ernesto Estrada, Delio Mugnolo, *Hubs-biased resistance distances on graphs and networks*,
+  arXiv:2101.07103 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,10 +66,10 @@ section PathHelpers
 
 private lemma hittingAfter_zero_eq_one_of_notMem {S : Type*} {A : Set S} {ω : ℕ → S}
     (hω : ω 0 ∉ A) :
-    hittingAfter (fun k ω ↦ ω k) A 0 ω = hittingAfter (fun k ω ↦ ω k) A 1 ω := by
+    Function.hittingAfter ω A 0 = Function.hittingAfter ω A 1 := by
   apply WithTop.eq_of_forall_le_coe_iff
   intro m
-  rw [hittingAfter_le_iff (i := m), hittingAfter_le_iff (i := m)]
+  rw [Function.hittingAfter_le_iff (t := m), Function.hittingAfter_le_iff (t := m)]
   refine ⟨fun ⟨j, ⟨_, hjm⟩, hjA⟩ ↦ ?_, fun ⟨j, ⟨_, hjm⟩, hjA⟩ ↦ ⟨j, ⟨Nat.zero_le j, hjm⟩, hjA⟩⟩
   rcases eq_or_ne j 0 with rfl | hj0
   · exact absurd hjA hω
@@ -102,24 +107,24 @@ private lemma exit_prob_mem_and_harmonic (κ : Kernel V V) [IsMarkovKernel κ]
     {A B : Set V} (hAB : Disjoint A B) :
     let h : V → ℝ := fun x ↦
       (markovChainLaw (Measure.dirac x) κ).real
-        {ω | hittingAfter (fun k ω ↦ ω k) A 0 ω < hittingAfter (fun k ω ↦ ω k) B 0 ω}
+        {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0}
     h ∈ voltageSet A B ∧
       (∀ x, x ∉ A ∪ B → h x = ∑ y : V, (κ x).real {y} * h y) ∧
       (∀ x, markovChainLaw (Measure.dirac x) κ
-          {ω | hittingAfter (fun k ω ↦ ω k) (A ∪ B) 0 ω ≠ ⊤} = 1 →
+          {ω | Function.hittingAfter ω (A ∪ B) 0 ≠ ⊤} = 1 →
         h x + (markovChainLaw (Measure.dirac x) κ).real
-          {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) A 0 ω} = 1) := by
+          {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω A 0} = 1) := by
   intro h
   have hA : MeasurableSet A := A.to_countable.measurableSet
   have hB : MeasurableSet B := B.to_countable.measurableSet
-  have hτA : Measurable (hittingAfter (fun k (ω : ℕ → V) ↦ ω k) A 0) :=
+  have hτA : Measurable (fun ω : ℕ → V ↦ Function.hittingAfter ω A 0) :=
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hA).measurable'
-  have hτB : Measurable (hittingAfter (fun k (ω : ℕ → V) ↦ ω k) B 0) :=
+  have hτB : Measurable (fun ω : ℕ → V ↦ Function.hittingAfter ω B 0) :=
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hB).measurable'
   set EAB : Set (ℕ → V) :=
-    {ω | hittingAfter (fun k ω ↦ ω k) A 0 ω < hittingAfter (fun k ω ↦ ω k) B 0 ω}
+    {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0}
   set EBA : Set (ℕ → V) :=
-    {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) A 0 ω}
+    {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω A 0}
   have hEAB : MeasurableSet EAB := measurableSet_lt hτA hτB
   have hEBA : MeasurableSet EBA := measurableSet_lt hτB hτA
   refine ⟨mem_voltageSet_iff.mpr ⟨fun x hxA ↦ ?_, fun x hxB ↦ ?_⟩, fun x hxAB ↦ ?_,
@@ -127,16 +132,16 @@ private lemma exit_prob_mem_and_harmonic (κ : Kernel V V) [IsMarkovKernel κ]
   · have hxB : x ∉ B := Set.disjoint_left.mp hAB hxA
     have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, ω ∈ EAB := by
       filter_upwards [κ.ae_eval_zero_eq_self x] with ω hω0
-      change hittingAfter (fun k ω ↦ ω k) A 0 ω < hittingAfter (fun k ω ↦ ω k) B 0 ω
-      have hA0 : hittingAfter (fun k ω ↦ ω k) A 0 ω = (0 : WithTop ℕ) :=
-        le_bot_iff.mp (hittingAfter_le_of_mem (Nat.zero_le 0) (hω0 ▸ hxA))
+      change Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0
+      have hA0 : Function.hittingAfter ω A 0 = (0 : WithTop ℕ) :=
+        le_bot_iff.mp (Function.hittingAfter_le_of_mem (Nat.zero_le 0) (hω0 ▸ hxA))
       rw [hA0]
       by_contra hle
-      have hB0 : hittingAfter (fun k ω ↦ ω k) B 0 ω = (0 : WithTop ℕ) :=
+      have hB0 : Function.hittingAfter ω B 0 = (0 : WithTop ℕ) :=
         le_bot_iff.mp (not_lt.mp hle)
       have hmem : ω 0 ∈ B := by
-        have hne : hittingAfter (fun k ω ↦ ω k) B 0 ω ≠ ⊤ := by simp [hB0]
-        simpa [hB0] using hittingAfter_mem_set_of_ne_top hne
+        have hne : Function.hittingAfter ω B 0 ≠ ⊤ := by simp [hB0]
+        simpa [hB0] using Function.hittingAfter_mem_of_ne_top hne
       exact hxB (hω0 ▸ hmem)
     have hprob : markovChainLaw (Measure.dirac x) κ EAB = 1 :=
       (prob_compl_eq_zero_iff hEAB).mp (ae_iff.mp hae)
@@ -144,9 +149,9 @@ private lemma exit_prob_mem_and_harmonic (κ : Kernel V V) [IsMarkovKernel κ]
     simp [Measure.real, hprob]
   · have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, ω ∉ EAB := by
       filter_upwards [κ.ae_eval_zero_eq_self x] with ω hω0 hlt
-      have hB0 : hittingAfter (fun k ω ↦ ω k) B 0 ω = (0 : WithTop ℕ) :=
-        le_bot_iff.mp (hittingAfter_le_of_mem (Nat.zero_le 0) (hω0 ▸ hxB))
-      change hittingAfter (fun k ω ↦ ω k) A 0 ω < hittingAfter (fun k ω ↦ ω k) B 0 ω at hlt
+      have hB0 : Function.hittingAfter ω B 0 = (0 : WithTop ℕ) :=
+        le_bot_iff.mp (Function.hittingAfter_le_of_mem (Nat.zero_le 0) (hω0 ▸ hxB))
+      change Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0 at hlt
       exact not_lt_bot (hB0 ▸ hlt)
     have hnull : markovChainLaw (Measure.dirac x) κ EAB = 0 :=
       (Set.ext fun _ ↦ not_not : {ω : ℕ → V | ¬ ω ∉ EAB} = EAB) ▸ ae_iff.mp hae
@@ -156,46 +161,47 @@ private lemma exit_prob_mem_and_harmonic (κ : Kernel V V) [IsMarkovKernel κ]
       filter_upwards [κ.ae_eval_zero_eq_self x] with ω hω0
       have hωA : ω 0 ∉ A := fun h1 ↦ hxAB (Or.inl (hω0 ▸ h1))
       have hωB : ω 0 ∉ B := fun h1 ↦ hxAB (Or.inr (hω0 ▸ h1))
-      change hittingAfter (fun k ω ↦ ω k) A 0 ω < hittingAfter (fun k ω ↦ ω k) B 0 ω ↔
-        hittingAfter (fun k ω ↦ ω k) A 0 (shift V ω) <
-          hittingAfter (fun k ω ↦ ω k) B 0 (shift V ω)
+      change Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0 ↔
+        Function.hittingAfter (shift V ω) A 0 < Function.hittingAfter (shift V ω) B 0
       rw [hittingAfter_zero_eq_one_of_notMem hωA,
         Kernel.hittingAfter_one_eq_one_add_shift, hittingAfter_zero_eq_one_of_notMem hωB,
         Kernel.hittingAfter_one_eq_one_add_shift, withTop_one_add_lt_one_add]
     change (markovChainLaw (Measure.dirac x) κ).real EAB = _
     rw [measureReal_congr hae, markovChainLaw_shift_one_real κ hEAB x]
   · have hunion : EAB ∪ EBA =
-        {ω | hittingAfter (fun k ω ↦ ω k) (A ∪ B) 0 ω ≠ ⊤} := by
+        {ω | Function.hittingAfter ω (A ∪ B) 0 ≠ ⊤} := by
       ext ω
       simp only [EAB, EBA, Set.mem_union, Set.mem_ofPred_eq]
       refine ⟨?_, fun hne ↦ ?_⟩
       · rintro (hlt | hlt)
         · exact ne_top_of_le_ne_top (ne_top_of_lt hlt)
-            (hittingAfter_apply_anti _ 0 ω Set.subset_union_left)
+            (Function.hittingAfter_set_antitone ω 0 Set.subset_union_left)
         · exact ne_top_of_le_ne_top (ne_top_of_lt hlt)
-            (hittingAfter_apply_anti _ 0 ω Set.subset_union_right)
+            (Function.hittingAfter_set_antitone ω 0 Set.subset_union_right)
       · obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hne
-        have hmem : ω n ∈ A ∪ B := by have := hittingAfter_mem_set_of_ne_top hne; rwa [← hn] at this
-        rcases lt_trichotomy (hittingAfter (fun k ω ↦ ω k) A 0 ω)
-          (hittingAfter (fun k ω ↦ ω k) B 0 ω) with hlt | heq | hgt
+        have hmem : ω n ∈ A ∪ B := by
+          have := Function.hittingAfter_mem_of_ne_top hne; rwa [← hn] at this
+        rcases lt_trichotomy (Function.hittingAfter ω A 0)
+          (Function.hittingAfter ω B 0) with hlt | heq | hgt
         · exact Or.inl hlt
         · exfalso
-          have hleAB : hittingAfter (fun k ω ↦ ω k) B 0 ω ≤ (n : WithTop ℕ) := by
+          have hleAB : Function.hittingAfter ω B 0 ≤ (n : WithTop ℕ) := by
             rcases hmem with hA' | hB'
-            · exact heq ▸ hittingAfter_le_of_mem (Nat.zero_le n) hA'
-            · exact hittingAfter_le_of_mem (Nat.zero_le n) hB'
-          have hBne : hittingAfter (fun k ω ↦ ω k) B 0 ω ≠ ⊤ :=
+            · exact heq ▸ Function.hittingAfter_le_of_mem (Nat.zero_le n) hA'
+            · exact Function.hittingAfter_le_of_mem (Nat.zero_le n) hB'
+          have hBne : Function.hittingAfter ω B 0 ≠ ⊤ :=
             ne_top_of_le_ne_top WithTop.coe_ne_top hleAB
           obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hBne
-          have hmB : ω m ∈ B := by have := hittingAfter_mem_set_of_ne_top hBne; rwa [← hm] at this
+          have hmB : ω m ∈ B := by
+            have := Function.hittingAfter_mem_of_ne_top hBne; rwa [← hm] at this
           have hmA : ω m ∈ A := by
-            have := hittingAfter_mem_set_of_ne_top (heq ▸ hBne)
+            have := Function.hittingAfter_mem_of_ne_top (heq ▸ hBne)
             rwa [heq, ← hm] at this
           exact Set.disjoint_left.mp hAB hmA hmB
         · exact Or.inr hgt
     have hdisjE : Disjoint EAB EBA := Set.disjoint_left.mpr fun ω h1 h2 ↦ by
-      have h1' : hittingAfter (fun k ω ↦ ω k) A 0 ω < hittingAfter (fun k ω ↦ ω k) B 0 ω := h1
-      have h2' : hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) A 0 ω := h2
+      have h1' : Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0 := h1
+      have h2' : Function.hittingAfter ω B 0 < Function.hittingAfter ω A 0 := h2
       exact lt_asymm h1' h2'
     change (markovChainLaw (Measure.dirac x) κ).real EAB +
       (markovChainLaw (Measure.dirac x) κ).real EBA = 1
@@ -207,13 +213,11 @@ disjoint subsets `A, B ⊆ V`, the exit-before-set voltage `x ↦ ℙ_x(τ_A^(0)
 theorem effectiveConductance_eq_networkEnergy_exitProb {c : V → V → ℝ≥0}
     (hc : IsConductanceNetwork c) {A B : Set V} (hAB : Disjoint A B) :
     (fun x ↦ (markovChainLaw (Measure.dirac x) (conductanceKernel c)).real
-        {ω | hittingAfter (fun k ω ↦ ω k) A 0 ω <
-          hittingAfter (fun k ω ↦ ω k) B 0 ω}) ∈ voltageSet A B ∧
+        {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0}) ∈ voltageSet A B ∧
       effectiveConductance c A B =
         networkEnergy c (fun x ↦
           (markovChainLaw (Measure.dirac x) (conductanceKernel c)).real
-            {ω | hittingAfter (fun k ω ↦ ω k) A 0 ω <
-              hittingAfter (fun k ω ↦ ω k) B 0 ω}) := by
+            {ω | Function.hittingAfter ω A 0 < Function.hittingAfter ω B 0}) := by
   obtain ⟨hmem, hharm, -⟩ := exit_prob_mem_and_harmonic (conductanceKernel c) hAB
   exact ⟨hmem,
     effectiveConductance_eq_networkEnergy_of_harmonic hc hmem fun x hx ↦
@@ -225,20 +229,19 @@ almost-sure entrance into `{a} ∪ B` from every vertex, `effectiveConductance c
 theorem effectiveConductance_singleton_eq_mul_escape {c : V → V → ℝ≥0}
     (hc : IsConductanceNetwork c) {a : V} {B : Set V} (haB : a ∉ B)
     (hhit : ∀ x, markovChainLaw (Measure.dirac x) (conductanceKernel c)
-      {ω | hittingAfter (fun k ω ↦ ω k) ({a} ∪ B) 0 ω ≠ ⊤} = 1) :
+      {ω | Function.hittingAfter ω ({a} ∪ B) 0 ≠ ⊤} = 1) :
     effectiveConductance c {a} B =
       vertexConductance c a *
         (markovChainLaw (Measure.dirac a) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω <
-            hittingAfter (fun k ω ↦ ω k) {a} 1 ω} := by
+          {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 1} := by
   classical
   have hAB : Disjoint ({a} : Set V) B := Set.disjoint_singleton_left.mpr haB
   set h : V → ℝ := fun x ↦
     (markovChainLaw (Measure.dirac x) (conductanceKernel c)).real
-      {ω | hittingAfter (fun k ω ↦ ω k) {a} 0 ω < hittingAfter (fun k ω ↦ ω k) B 0 ω}
+      {ω | Function.hittingAfter ω {a} 0 < Function.hittingAfter ω B 0}
   set h' : V → ℝ := fun x ↦
     (markovChainLaw (Measure.dirac x) (conductanceKernel c)).real
-      {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 0 ω}
+      {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 0}
   obtain ⟨hmem, hharm, hsum1⟩ := exit_prob_mem_and_harmonic (conductanceKernel c) hAB
   have hmem' := mem_voltageSet_iff.mp hmem
   have heff : effectiveConductance c {a} B =
@@ -271,23 +274,22 @@ theorem effectiveConductance_singleton_eq_mul_escape {c : V → V → ℝ≥0}
     rw [← networkTransitionOp_apply c (fun y ↦ 1 - h y) a, hfun, networkTransitionOp_sub,
       networkTransitionOp_const]
   have hEBA : MeasurableSet
-      {ω : ℕ → V | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 0 ω} :=
+      {ω : ℕ → V | Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 0} :=
     measurableSet_lt
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
         B.to_countable.measurableSet).measurable'
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
         (measurableSet_singleton a)).measurable'
   have hae :
-      ({ω : ℕ → V | hittingAfter (fun k ω ↦ ω k) B 0 ω <
-        hittingAfter (fun k ω ↦ ω k) {a} 1 ω} : Set (ℕ → V)) =ᵐ[
+      ({ω : ℕ → V | Function.hittingAfter ω B 0 <
+        Function.hittingAfter ω {a} 1} : Set (ℕ → V)) =ᵐ[
       markovChainLaw (Measure.dirac a) (conductanceKernel c)]
       ((shift V)^[1] ⁻¹'
-        {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 0 ω}) := by
+        {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 0}) := by
     filter_upwards [(conductanceKernel c).ae_eval_zero_eq_self a] with ω hω0
     have hωB : ω 0 ∉ B := hω0.symm ▸ haB
-    change hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω ↔
-      hittingAfter (fun k ω ↦ ω k) B 0 (shift V ω) <
-        hittingAfter (fun k ω ↦ ω k) {a} 0 (shift V ω)
+    change Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 1 ↔
+      Function.hittingAfter (shift V ω) B 0 < Function.hittingAfter (shift V ω) {a} 0
     rw [hittingAfter_zero_eq_one_of_notMem hωB,
       Kernel.hittingAfter_one_eq_one_add_shift, Kernel.hittingAfter_one_eq_one_add_shift,
       withTop_one_add_lt_one_add]

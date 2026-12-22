@@ -60,12 +60,17 @@ This module develops two closely linked tools for concrete von Neumann algebras
 * `VonNeumannAlgebra.localStarHom_isJordanStarHom`: every linear local $*$-homomorphism from a
   concrete von Neumann algebra into a non-unital $C^*$-algebra is contractive, continuous,
   $*$-preserving, and square-preserving.
+
+## References
+
+* Antonio M. Peralta, *A note on 2-local representations of C$^*$-algebras*, arXiv:1312.6850
+  (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
 
 open Filter Topology TauCeti
-open scoped InnerProductSpace
+open scoped ComplexStarModule InnerProductSpace
 
 /-! ### Section 1: Algebraic Multiplicativity on Commuting Idempotents -/
 
@@ -195,7 +200,7 @@ private lemma spectralDiagMeasure_eq_realSpectralPVM_diag
   have h1 := ContinuousLinearMap.re_inner_cfc_eq_integral_spectralDiagMeasure A hA
     f.continuous.continuousOn ψ
   have hκ : Measurable (fun z : spectrum ℂ A ↦ (z : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   have hC : ∫ t : ℝ, (f t : ℂ) ∂((A.realSpectralPVM hA).diag ψ) =
       ⟪ψ, cfc (fun x : ℝ ↦ f x) A ψ⟫_ℂ := by
     rw [A.realSpectralPVM_diag hA ψ]
@@ -229,7 +234,7 @@ theorem spectralProj_eq_realSpectralPVM_proj
     let _ : IsStarNormal A := hA.isStarNormal
     A.spectralProj hA B hB =
       A.spectralPVM.proj ((fun z : spectrum ℂ A ↦ (z : ℂ).re) ⁻¹' B)
-        (hB.preimage (Complex.continuous_re.comp continuous_subtype_val).measurable) := by
+        (hB.preimage (Complex.continuous_re.comp continuous_subtypeVal).measurable) := by
   let _ : IsStarNormal A := hA.isStarNormal
   have hPsa : IsSelfAdjoint (A.spectralProj hA B hB) :=
     ContinuousLinearMap.isSelfAdjoint_spectralProj A hA B hB
@@ -280,7 +285,7 @@ theorem normalSpectralProj_mem {M : VonNeumannAlgebra H} (a : M)
     rw [mem_commutant_iff]
     intro y hy
     exact (((a : H →L[ℂ] H).forall_commute_spectralPVM_proj_iff y).mpr
-      (mem_commutant_iff.mp hy (a : H →L[ℂ] H) a.2).symm B hB).eq
+      (mem_commutant_iff.mp hy (a : H →L[ℂ] H) a.property).symm B hB).eq
   simpa only [M.commutant_commutant] using hmem
 
 /-- The Borel spectral projection `P_a(B)` of a normal element `a : M` over a Borel subset
@@ -333,7 +338,7 @@ theorem selfAdjointSpectralProj_mem {M : VonNeumannAlgebra H} (a : M)
   let _ : IsStarNormal (a : H →L[ℂ] H) := ha_coe.isStarNormal
   rw [ContinuousLinearMap.spectralProj_eq_realSpectralPVM_proj (a : H →L[ℂ] H) ha_coe B hB]
   exact normalSpectralProj_mem a ((fun z : spectrum ℂ (a : H →L[ℂ] H) ↦ (z : ℂ).re) ⁻¹' B)
-    (hB.preimage (Complex.continuous_re.comp continuous_subtype_val).measurable)
+    (hB.preimage (Complex.continuous_re.comp continuous_subtypeVal).measurable)
 
 /-- The real Borel spectral projection `ContinuousLinearMap.spectralProj` of a self-adjoint element
 `a : M` over a real Borel set `B : Set ℝ`, lifted into `M`. -/
@@ -389,7 +394,7 @@ theorem normalSpectralProj_preimage_re_eq_selfAdjointSpectralProj
     let ha_coe : IsSelfAdjoint (a : H →L[ℂ] H) := congrArg Subtype.val ha.star_eq
     let _ : IsStarNormal (a : H →L[ℂ] H) := ha_coe.isStarNormal
     normalSpectralProj a ((fun z : spectrum ℂ (a : H →L[ℂ] H) ↦ (z : ℂ).re) ⁻¹' B)
-      (hB.preimage (Complex.continuous_re.comp continuous_subtype_val).measurable) =
+      (hB.preimage (Complex.continuous_re.comp continuous_subtypeVal).measurable) =
       selfAdjointSpectralProj a ha B hB := by
   have ha_coe : IsSelfAdjoint (a : H →L[ℂ] H) := congrArg Subtype.val ha.star_eq
   let _ : IsStarNormal (a : H →L[ℂ] H) := ha_coe.isStarNormal
@@ -447,10 +452,8 @@ theorem spectralProj_mul_eq_zero_of_disjoint {M : VonNeumannAlgebra H} (a : M)
 private lemma spectrum_re_bounds_of_isSelfAdjoint {a : H →L[ℂ] H} (ha : IsSelfAdjoint a)
     (z : spectrum ℂ a) :
     ((z : ℂ).re : ℂ) = (z : ℂ) ∧ |(z : ℂ).re| ≤ ‖a‖ := by
-  have hre : ((z : ℂ).re : ℂ) = (z : ℂ) := (ha.mem_spectrum_eq_re z.2).symm
-  have hnorm : ‖(z : ℂ)‖ ≤ ‖a‖ * ‖(1 : H →L[ℂ] H)‖ := spectrum.norm_le_norm_mul_of_mem z.2
-  have h1 : ‖(1 : H →L[ℂ] H)‖ ≤ 1 := ContinuousLinearMap.norm_id_le
-  have hnorm' : ‖(z : ℂ)‖ ≤ ‖a‖ := hnorm.trans (mul_le_of_le_one_right (norm_nonneg a) h1)
+  have hre : ((z : ℂ).re : ℂ) = (z : ℂ) := (ha.mem_spectrum_eq_re z.property).symm
+  have hnorm' : ‖(z : ℂ)‖ ≤ ‖a‖ := spectrum.norm_le_norm_of_mem z.property
   refine ⟨hre, ?_⟩
   have hre_norm : |(z : ℂ).re| = ‖((z : ℂ).re : ℂ)‖ := (Complex.norm_real _).symm
   rw [hre_norm, hre]
@@ -462,7 +465,7 @@ private noncomputable def partitionSet (R : ℝ) (N : ℕ) (k : Fin N) : Set ℝ
   let h : ℝ := 2 * R / N
   let lo : ℝ := -R + (k : ℕ) * h
   let hi : ℝ := -R + ((k : ℕ) + 1) * h
-  if k.1 = 0 then Set.Icc lo hi else Set.Ioc lo hi
+  if k.val = 0 then Set.Icc lo hi else Set.Ioc lo hi
 
 private lemma measurableSet_partitionSet (R : ℝ) (N : ℕ) (k : Fin N) :
     MeasurableSet (partitionSet R N k) := by
@@ -482,7 +485,7 @@ private lemma partitionSet_pairwiseDisjoint (R : ℝ) (hR : 0 < R) (N : ℕ) :
   intro i j hij
   rw [Set.disjoint_left]
   intro x hxi hxj
-  have hj0 : j.1 ≠ 0 := Nat.ne_of_gt (Nat.zero_le i.1 |>.trans_lt hij)
+  have hj0 : j.val ≠ 0 := Nat.ne_of_gt (Nat.zero_le i.val |>.trans_lt hij)
   have hi_le : x ≤ -R + ((i : ℕ) + 1) * (2 * R / N) := by
     unfold partitionSet at hxi
     split_ifs at hxi with hi0
@@ -554,14 +557,6 @@ private lemma abs_sub_left_of_mem_partitionSet {R : ℝ} {N : ℕ} {k : Fin N} {
   rw [abs_le]
   constructor <;> linarith
 
-private lemma fin_sum_apply {X : Type*} [MeasurableSpace X] :
-    ∀ {N : ℕ} (f : Fin N → BoundedBorelFunction X) (z : X),
-      (∑ k : Fin N, f k) z = ∑ k : Fin N, f k z
-  | 0, f, z => by simp
-  | N + 1, f, z => by
-    rw [Fin.sum_univ_succ, Fin.sum_univ_succ, BoundedBorelFunction.add_apply,
-      fin_sum_apply (fun k : Fin N ↦ f k.succ) z]
-
 private lemma norm_sub_partition_step_lt (a : H →L[ℂ] H) (ha : IsSelfAdjoint a)
     {ε : ℝ} (hε : 0 < ε) :
     let _ : IsStarNormal a := ha.isStarNormal
@@ -570,7 +565,7 @@ private lemma norm_sub_partition_step_lt (a : H →L[ℂ] H) (ha : IsSelfAdjoint
       ‖a - ∑ k : Fin N, ((-R + (k : ℕ) * (2 * R / N) : ℝ) : ℂ) •
         a.spectralPVM.proj {z : spectrum ℂ a | (z : ℂ).re ∈ partitionSet R N k}
           ((measurableSet_partitionSet R N k).preimage
-            (Complex.continuous_re.comp continuous_subtype_val).measurable)‖ < ε := by
+            (Complex.continuous_re.comp continuous_subtypeVal).measurable)‖ < ε := by
   let _ : IsStarNormal a := ha.isStarNormal
   let R : ℝ := ‖a‖ + 1
   have hR : 0 < R := by positivity
@@ -589,15 +584,14 @@ private lemma norm_sub_partition_step_lt (a : H →L[ℂ] H) (ha : IsSelfAdjoint
   let S : Fin N → Set (spectrum ℂ a) := fun k ↦ {z | (z : ℂ).re ∈ partitionSet R N k}
   have hS_meas : ∀ k, MeasurableSet (S k) := fun k ↦
     (measurableSet_partitionSet R N k).preimage
-      (Complex.continuous_re.comp continuous_subtype_val).measurable
+      (Complex.continuous_re.comp continuous_subtypeVal).measurable
   let c : Fin N → ℝ := fun k ↦ -R + (k : ℕ) * (2 * R / N)
-  let idSym : BoundedBorelFunction (spectrum ℂ a) :=
-    BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ a))
+  let idSym : BoundedBorelFunction (spectrum ℂ a) := a.spectrumId
   let stepSym : BoundedBorelFunction (spectrum ℂ a) :=
     ∑ k : Fin N, (c k : ℂ) • BoundedBorelFunction.indicator (S k) (hS_meas k) 1
   have hcalc : a.borelCalculus (idSym - stepSym) =
       a - ∑ k : Fin N, (c k : ℂ) • a.spectralPVM.proj (S k) (hS_meas k) := by
-    rw [map_sub, a.borelCalculus_restrict_id, map_sum]
+    rw [map_sub, a.borelCalculus_spectrumId, map_sum]
     simp only [map_smul, a.borelCalculus_indicator]
   have hpt : ∀ z : spectrum ℂ a, ‖(idSym - stepSym) z‖ ≤ 2 * R / N := by
     intro z
@@ -607,26 +601,24 @@ private lemma norm_sub_partition_step_lt (a : H →L[ℂ] H) (ha : IsSelfAdjoint
       exact ⟨by linarith [hle.1], by linarith [hle.2]⟩
     obtain ⟨k0, hk0, huniq⟩ := exists_unique_mem_partitionSet hR hN_pos hz_mem
     have hstep_val : stepSym z = (c k0 : ℂ) := by
-      have hsum_univ :=
-        fin_sum_apply
+      have hsum_univ :
+          stepSym z =
+            ∑ k : Fin N, ((c k : ℂ) • BoundedBorelFunction.indicator (S k) (hS_meas k) 1) z :=
+        sum_apply Finset.univ
           (fun k : Fin N ↦ (c k : ℂ) • BoundedBorelFunction.indicator (S k) (hS_meas k) 1) z
-      change stepSym z = _ at hsum_univ
       rw [hsum_univ]
       rw [Finset.sum_eq_single k0]
       · have hzS : z ∈ S k0 := hk0
-        rw [BoundedBorelFunction.smul_apply, BoundedBorelFunction.indicator_apply,
-          Set.indicator_of_mem hzS, BoundedBorelFunction.one_apply, mul_one]
+        rw [smul_apply, smul_eq_mul, BoundedBorelFunction.indicator_apply,
+          Set.indicator_of_mem hzS, one_apply, mul_one]
       · intro k _ hk_ne
         have hnot : z ∉ S k := fun hmem ↦ hk_ne (huniq k hmem)
-        rw [BoundedBorelFunction.smul_apply, BoundedBorelFunction.indicator_apply,
+        rw [smul_apply, smul_eq_mul, BoundedBorelFunction.indicator_apply,
           Set.indicator_of_notMem hnot, mul_zero]
       · intro hmem
         exact absurd (Finset.mem_univ k0) hmem
     have hdiff : (idSym - stepSym) z = (((z : ℂ).re - c k0 : ℝ) : ℂ) := by
-      rw [BoundedBorelFunction.sub_apply, hstep_val]
-      have hidz : idSym z = (z : ℂ) := by
-        simp [idSym]
-      rw [hidz, Complex.ofReal_sub, hre]
+      rw [sub_apply, hstep_val, a.spectrumId_apply, Complex.ofReal_sub, hre]
     rw [hdiff, Complex.norm_real, Real.norm_eq_abs]
     exact abs_sub_left_of_mem_partitionSet hk0
   have hnorm_le : ‖a.borelCalculus (idSym - stepSym)‖ ≤ 2 * R / N :=
@@ -660,7 +652,7 @@ theorem exists_step_approx_of_isSelfAdjoint {M : VonNeumannAlgebra H} {a : M}
     have hproj_eq : ∀ k : Fin N,
         ((p k : M) : H →L[ℂ] H) = (a : H →L[ℂ] H).spectralPVM.proj
           {z : spectrum ℂ (a : H →L[ℂ] H) | (z : ℂ).re ∈ I k}
-          ((hI_meas k).preimage (Complex.continuous_re.comp continuous_subtype_val).measurable) :=
+          ((hI_meas k).preimage (Complex.continuous_re.comp continuous_subtypeVal).measurable) :=
       fun k ↦ (coe_selfAdjointSpectralProj a ha (I k) (hI_meas k)).trans
         (ContinuousLinearMap.spectralProj_eq_realSpectralPVM_proj
           (a : H →L[ℂ] H) ha_coe (I k) (hI_meas k))
@@ -668,7 +660,7 @@ theorem exists_step_approx_of_isSelfAdjoint {M : VonNeumannAlgebra H} {a : M}
         (a : H →L[ℂ] H) - ∑ k : Fin N, (c k : ℂ) • (a : H →L[ℂ] H).spectralPVM.proj
           {z : spectrum ℂ (a : H →L[ℂ] H) | (z : ℂ).re ∈ I k}
           ((hI_meas k).preimage
-            (Complex.continuous_re.comp continuous_subtype_val).measurable) := by
+            (Complex.continuous_re.comp continuous_subtypeVal).measurable) := by
       simp [hproj_eq]
     rw [hcoe]
     exact hnorm_lt
@@ -684,7 +676,7 @@ theorem exists_closed_interval_step_approx_of_isSelfAdjoint {M : VonNeumannAlgeb
     ∃ (m : ℕ) (d : Fin m → ℝ) (α β : Fin m → ℝ),
       ‖(a : H →L[ℂ] H) - ∑ k : Fin m, (d k : ℂ) •
         (a : H →L[ℂ] H).spectralPVM.proj {z | (z : ℂ).re ∈ Set.Icc (α k) (β k)}
-          (isClosed_Icc.preimage (Complex.continuous_re.comp continuous_subtype_val)).measurableSet‖
+          (isClosed_Icc.preimage (Complex.continuous_re.comp continuous_subtypeVal)).measurableSet‖
         < ε := by
   have ha_coe : IsSelfAdjoint (a : H →L[ℂ] H) := congrArg Subtype.val ha.star_eq
   let _ : IsStarNormal (a : H →L[ℂ] H) := ha_coe.isStarNormal
@@ -698,27 +690,27 @@ theorem exists_closed_interval_step_approx_of_isSelfAdjoint {M : VonNeumannAlgeb
     linarith
   let m : ℕ := N + N
   let d : Fin m → ℝ := Fin.addCases (fun k : Fin N ↦ lo k)
-    (fun k : Fin N ↦ if k.1 = 0 then 0 else -(lo k))
+    (fun k : Fin N ↦ if k.val = 0 then 0 else -(lo k))
   let α : Fin m → ℝ := Fin.addCases lo lo
   let β : Fin m → ℝ := Fin.addCases hi lo
   refine ⟨m, d, α, β, ?_⟩
   let hmeasIcc : ∀ r s : ℝ, MeasurableSet {z : spectrum ℂ (a : H →L[ℂ] H) |
       (z : ℂ).re ∈ Set.Icc r s} := fun r s ↦
-    (isClosed_Icc.preimage (Complex.continuous_re.comp continuous_subtype_val)).measurableSet
+    (isClosed_Icc.preimage (Complex.continuous_re.comp continuous_subtypeVal)).measurableSet
   let S : Fin N → Set (spectrum ℂ (a : H →L[ℂ] H)) := fun k ↦
     {z | (z : ℂ).re ∈ partitionSet R N k}
   have hS_meas : ∀ k, MeasurableSet (S k) := fun k ↦
     (measurableSet_partitionSet R N k).preimage
-      (Complex.continuous_re.comp continuous_subtype_val).measurable
+      (Complex.continuous_re.comp continuous_subtypeVal).measurable
   have hcell_eq : ∀ k : Fin N,
       (lo k : ℂ) • (a : H →L[ℂ] H).spectralPVM.proj (S k) (hS_meas k) =
         (lo k : ℂ) • (a : H →L[ℂ] H).spectralPVM.proj
             {z | (z : ℂ).re ∈ Set.Icc (lo k) (hi k)} (hmeasIcc (lo k) (hi k)) +
-          (((if k.1 = 0 then 0 else -(lo k) : ℝ) : ℂ)) •
+          (((if k.val = 0 then 0 else -(lo k) : ℝ) : ℂ)) •
             (a : H →L[ℂ] H).spectralPVM.proj
               {z | (z : ℂ).re ∈ Set.Icc (lo k) (lo k)} (hmeasIcc (lo k) (lo k)) := by
     intro k
-    by_cases hk0 : k.1 = 0
+    by_cases hk0 : k.val = 0
     · simp only [hk0, ↓reduceIte, Complex.ofReal_zero, zero_smul, add_zero]
       congr 1
       apply (a : H →L[ℂ] H).spectralPVM.proj_congr
@@ -763,23 +755,10 @@ theorem exists_closed_interval_step_approx_of_isSelfAdjoint {M : VonNeumannAlgeb
   rw [hsum_eq]
   exact hnorm_lt
 
-private lemma cartesian_decomp {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A] [StarModule ℂ A]
-    (a : A) :
-    ∃ h₁ h₂ : A, IsSelfAdjoint h₁ ∧ IsSelfAdjoint h₂ ∧ a = h₁ + Complex.I • h₂ := by
-  let h₁ : A := ((2 : ℂ)⁻¹) • (a + star a)
-  let h₂ : A := (-(Complex.I / 2)) • (a - star a)
-  refine ⟨h₁, h₂, ?_, ?_, ?_⟩
-  · change star h₁ = h₁
-    simp only [h₁, star_smul, star_add, star_star, RCLike.star_def, map_inv₀, map_ofNat, add_comm]
-  · change star h₂ = h₂
-    simp only [h₂, star_smul, star_sub, star_star, RCLike.star_def, map_neg, map_div₀,
-      Complex.conj_I, map_ofNat]
-    rw [← neg_sub a (star a), smul_neg, ← neg_smul, neg_neg, neg_div]
-  · simp only [h₁, h₂, smul_smul]
-    have hI : Complex.I * -(Complex.I / 2) = (2 : ℂ)⁻¹ := by
-      rw [mul_neg, mul_div_assoc', Complex.I_mul_I, neg_div, neg_neg, one_div]
-    rw [hI, ← smul_add, add_add_sub_cancel, ← two_smul ℂ a, smul_smul, inv_mul_cancel₀ two_ne_zero,
-      one_smul]
+private lemma cartesian_decomp {A : Type*} [AddCommGroup A] [StarAddMonoid A]
+    [Module ℂ A] [StarModule ℂ A] (a : A) :
+    ∃ h₁ h₂ : A, IsSelfAdjoint h₁ ∧ IsSelfAdjoint h₂ ∧ a = h₁ + Complex.I • h₂ :=
+  ⟨ℜ a, ℑ a, (ℜ a).property, (ℑ a).property, (realPart_add_I_smul_imaginaryPart a).symm⟩
 
 /-- In any concrete von Neumann algebra `M`, the $\mathbb{C}$-linear span of its $*$-projections is
 norm-dense in `M`. -/
@@ -854,13 +833,14 @@ theorem pop_localHom_mul_of_comm {M : VonNeumannAlgebra H} [IsMulCommutative M]
     have hcont₁ : Continuous (fun y : M ↦ T (x * y)) :=
       T.continuous.comp (continuous_const.mul continuous_id)
     have hcont₂ : Continuous (fun y : M ↦ T x * T y) := continuous_const.mul T.continuous
-    have heq := hdense.denseRange_val.equalizer hcont₁ hcont₂
-      (funext fun y ↦ hspan x hx y.1 y.2)
+    have heq := hdense.denseRange_subtypeVal.equalizer hcont₁ hcont₂
+      (funext fun y ↦ hspan x hx y.val y.property)
     exact fun y ↦ congrFun heq y
   have hcont₁ : Continuous (fun x : M ↦ T (x * b)) :=
     T.continuous.comp (continuous_id.mul continuous_const)
   have hcont₂ : Continuous (fun x : M ↦ T x * T b) := T.continuous.mul continuous_const
-  have heq := hdense.denseRange_val.equalizer hcont₁ hcont₂ (funext fun x ↦ hright x.1 x.2 b)
+  have heq := hdense.denseRange_subtypeVal.equalizer hcont₁ hcont₂
+      (funext fun x ↦ hright x.val x.property b)
   exact congrFun heq a
 
 /-- Every bounded $\mathbb{C}$-linear local homomorphism from a (not necessarily commutative)

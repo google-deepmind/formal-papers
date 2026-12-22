@@ -25,6 +25,11 @@ and exhibits the canonical two-dimensional non-Lie cyclic Leibniz algebra `Cycli
   `CyclicLeibniz.leibnizKernel_ne_bot`, `CyclicLeibniz.exists_lie_self_ne_zero`,
   `CyclicLeibniz.mul_notMem_range_d1`, `CyclicLeibniz.equivCocycleExtMul`: cyclic non-Lie left
   Leibniz algebra witness on `R × R`.
+
+## References
+
+* Yizheng Li, Dingguo Wang, *Cohomology and Deformation theory of Modified Rota-Baxter Leibniz
+  algebras*, arXiv:2211.09991 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -341,64 +346,64 @@ theorem exists_shear_map_lie_iff_mkHL2_eq (B : LeibnizBimodule R L M)
 /-- Split abelian extension carrier specialized to `2`-cocycles `ω : ker B.d2`, equipped globally
 with `LeftLeibnizRing` and `LeftLeibnizAlgebra R`. -/
 def CocycleExt (B : LeibnizBimodule R L M) (ω : LinearMap.ker B.d2) : Type (max v w) :=
-  B.AbelianExt ω.1
+  B.AbelianExt ω.val
 
 /-- Additive group structure on `B.CocycleExt ω`. -/
 instance instAddCommGroupCocycleExt (B : LeibnizBimodule R L M) (ω : LinearMap.ker B.d2) :
-    AddCommGroup (B.CocycleExt ω) := inferInstanceAs (AddCommGroup (B.AbelianExt ω.1))
+    AddCommGroup (B.CocycleExt ω) := inferInstanceAs (AddCommGroup (B.AbelianExt ω.val))
 
 /-- `R`-module structure on `B.CocycleExt ω`. -/
 instance instModuleCocycleExt (B : LeibnizBimodule R L M) (ω : LinearMap.ker B.d2) :
-    Module R (B.CocycleExt ω) := inferInstanceAs (Module R (B.AbelianExt ω.1))
+    Module R (B.CocycleExt ω) := inferInstanceAs (Module R (B.AbelianExt ω.val))
 
 /-- Bracket operation on `B.CocycleExt ω`. -/
 instance instBracketCocycleExt (B : LeibnizBimodule R L M) (ω : LinearMap.ker B.d2) :
     Bracket (B.CocycleExt ω) (B.CocycleExt ω) :=
-  inferInstanceAs (Bracket (B.AbelianExt ω.1) (B.AbelianExt ω.1))
+  inferInstanceAs (Bracket (B.AbelianExt ω.val) (B.AbelianExt ω.val))
 
 /-- `LeftLeibnizRing` instance on `B.CocycleExt ω` for any `2`-cocycle `ω : ker B.d2`. -/
 instance instLeftLeibnizRingCocycleExt (B : LeibnizBimodule R L M) (ω : LinearMap.ker B.d2) :
     LeftLeibnizRing (B.CocycleExt ω) where
   add_lie u v w := Prod.ext (LeftLeibnizRing.add_lie u.1 v.1 w.1) <| by
-    change B.lact (u.1 + v.1) w.2 + B.ract (u.2 + v.2) w.1 + ω.1 (u.1 + v.1) w.1 =
-      (B.lact u.1 w.2 + B.ract u.2 w.1 + ω.1 u.1 w.1) +
-        (B.lact v.1 w.2 + B.ract v.2 w.1 + ω.1 v.1 w.1)
+    change B.lact (u.1 + v.1) w.2 + B.ract (u.2 + v.2) w.1 + ω.val (u.1 + v.1) w.1 =
+      (B.lact u.1 w.2 + B.ract u.2 w.1 + ω.val u.1 w.1) +
+        (B.lact v.1 w.2 + B.ract v.2 w.1 + ω.val v.1 w.1)
     simp only [map_add, LinearMap.add_apply]; abel
   lie_add u v w := Prod.ext (LeftLeibnizRing.lie_add u.1 v.1 w.1) <| by
-    change B.lact u.1 (v.2 + w.2) + B.ract u.2 (v.1 + w.1) + ω.1 u.1 (v.1 + w.1) =
-      (B.lact u.1 v.2 + B.ract u.2 v.1 + ω.1 u.1 v.1) +
-        (B.lact u.1 w.2 + B.ract u.2 w.1 + ω.1 u.1 w.1)
+    change B.lact u.1 (v.2 + w.2) + B.ract u.2 (v.1 + w.1) + ω.val u.1 (v.1 + w.1) =
+      (B.lact u.1 v.2 + B.ract u.2 v.1 + ω.val u.1 v.1) +
+        (B.lact u.1 w.2 + B.ract u.2 w.1 + ω.val u.1 w.1)
     simp only [map_add]; abel
-  leibniz_lie := (B.abelianExt_leibniz_iff ω.1).mpr ω.2
+  leibniz_lie := (B.abelianExt_leibniz_iff ω.val).mpr ω.property
 
 /-- `LeftLeibnizAlgebra R` instance on `B.CocycleExt ω` for any `2`-cocycle `ω : ker B.d2`. -/
 instance instLeftLeibnizAlgebraCocycleExt (B : LeibnizBimodule R L M) (ω : LinearMap.ker B.d2) :
     LeftLeibnizAlgebra R (B.CocycleExt ω) where
   smul_lie r u v := Prod.ext (LeftLeibnizAlgebra.smul_lie r u.1 v.1) <| by
-    change B.lact (r • u.1) v.2 + B.ract (r • u.2) v.1 + ω.1 (r • u.1) v.1 =
-      r • (B.lact u.1 v.2 + B.ract u.2 v.1 + ω.1 u.1 v.1)
+    change B.lact (r • u.1) v.2 + B.ract (r • u.2) v.1 + ω.val (r • u.1) v.1 =
+      r • (B.lact u.1 v.2 + B.ract u.2 v.1 + ω.val u.1 v.1)
     simp only [map_smul, LinearMap.smul_apply, smul_add]
   lie_smul r u v := Prod.ext (LeftLeibnizAlgebra.lie_smul r u.1 v.1) <| by
-    change B.lact u.1 (r • v.2) + B.ract u.2 (r • v.1) + ω.1 u.1 (r • v.1) =
-      r • (B.lact u.1 v.2 + B.ract u.2 v.1 + ω.1 u.1 v.1)
+    change B.lact u.1 (r • v.2) + B.ract u.2 (r • v.1) + ω.val u.1 (r • v.1) =
+      r • (B.lact u.1 v.2 + B.ract u.2 v.1 + ω.val u.1 v.1)
     simp only [map_smul, smul_add]
 
 /-- Bundled left Leibniz `R`-algebra isomorphism `B.CocycleExt ω₁ ≃ B.CocycleExt ω₂` induced by
 the shear `(x, m) ↦ (x, m + h x)` when `ω₁.1 - ω₂.1 = B.d1 h`. -/
 def shearCocycleEquiv (B : LeibnizBimodule R L M) (ω₁ ω₂ : LinearMap.ker B.d2)
-    (h : L →ₗ[R] M) (hh : ω₁.1 - ω₂.1 = B.d1 h) :
+    (h : L →ₗ[R] M) (hh : ω₁.val - ω₂.val = B.d1 h) :
     LeibnizEquiv R (B.CocycleExt ω₁) (B.CocycleExt ω₂) where
-  toLinearEquiv := B.shearLinearEquiv ω₁.1 ω₂.1 h
-  map_lie' := (B.shear_map_lie_iff ω₁.1 ω₂.1 h).mpr hh
+  toLinearEquiv := B.shearLinearEquiv ω₁.val ω₂.val h
+  map_lie' := (B.shear_map_lie_iff ω₁.val ω₂.val h).mpr hh
 
 /-- First coordinate of `B.shearCocycleEquiv ω₁ ω₂ h hh u`. -/
 @[simp] theorem shearCocycleEquiv_fst (B : LeibnizBimodule R L M) (ω₁ ω₂ : LinearMap.ker B.d2)
-    (h : L →ₗ[R] M) (hh : ω₁.1 - ω₂.1 = B.d1 h) (u : B.CocycleExt ω₁) :
+    (h : L →ₗ[R] M) (hh : ω₁.val - ω₂.val = B.d1 h) (u : B.CocycleExt ω₁) :
     (B.shearCocycleEquiv ω₁ ω₂ h hh u).1 = u.1 := rfl
 
 /-- Second coordinate of `B.shearCocycleEquiv ω₁ ω₂ h hh u`. -/
 @[simp] theorem shearCocycleEquiv_snd (B : LeibnizBimodule R L M) (ω₁ ω₂ : LinearMap.ker B.d2)
-    (h : L →ₗ[R] M) (hh : ω₁.1 - ω₂.1 = B.d1 h) (u : B.CocycleExt ω₁) :
+    (h : L →ₗ[R] M) (hh : ω₁.val - ω₂.val = B.d1 h) (u : B.CocycleExt ω₁) :
     (B.shearCocycleEquiv ω₁ ω₂ h hh u).2 = u.2 + h u.1 := rfl
 
 end LodayPirashvili

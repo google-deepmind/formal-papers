@@ -39,6 +39,8 @@ Zhai's asymptotic genus theorem `N(g) / φ^g → (φ / √5) * (1 + ∑' M, zhao
   no. 2, 242–254.
 - A. Zhai, *Fibonacci-like growth of numerical semigroups of a given genus*, Semigroup Forum **86**
   (2013), no. 3, 634–662.
+* Sogol Cyrusian, Nathan Kaplan, *Ordinarization numbers of numerical semigroups*,
+  arXiv:2506.10222 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -877,11 +879,8 @@ theorem ncard_depthThreeSemigroupsOfGenus (g : ℕ) :
     set m := S.numericalMultiplicity
     have hm_pos := numericalMultiplicity_pos hSg.1
     have hm_mem := numericalMultiplicity_mem hSg.1
-    have hSne : S ≠ ⊤ := by
-      intro htop
-      rw [htop, numericalConductor_top] at hc_gt
-      omega
-    have hF_not : S.numericalConductor - 1 ∉ S := numericalConductor_sub_one_notMem hSg.1 hSne
+    have hF_not : S.numericalConductor - 1 ∉ S :=
+      numericalConductor_sub_one_notMem (by omega)
     have h2m_mem : 2 * m ∈ S := by
       simpa [two_mul] using S.add_mem hm_mem hm_mem
     have hF_ne2m : S.numericalConductor - 1 ≠ 2 * m := fun heq ↦ hF_not (heq ▸ h2m_mem)

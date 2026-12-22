@@ -23,6 +23,11 @@ transport, and the Anand–Geneson–Kaustav–Tsai linear sequence saturation c
 * `Combinatorics.SequenceSaturation.SeqSatLinearConjecture`,
   `Combinatorics.SequenceSaturation.seqSatLinearConjecture_iff_forall_type`: canonical `Prop`
   formulation of the linear sequence saturation conjecture.
+
+## References
+
+* Shihan Kanungo, *Upper Bounds for Sequence Saturation*, arXiv:2512.17683 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,14 +119,14 @@ private theorem seqExBound_aux :
                 hc_not_drop ((Fin.ext (by omega) : c = y) ▸ hy)
             simp [hdrop_nil]
           · let f_drop : Fin (n + 1) → Fin n := fun x ↦
-              if hx : x.1 < c.1 then ⟨x.1, by have := c.isLt; omega⟩
-              else if hgt : c.1 < x.1 then ⟨x.1 - 1, by have := x.isLt; omega⟩
+              if hx : x.val < c.val then ⟨x.val, by have := c.isLt; omega⟩
+              else if hgt : c.val < x.val then ⟨x.val - 1, by have := x.isLt; omega⟩
               else ⟨0, hn⟩
             let s_drop' : List (Fin n) := (s.drop p).map f_drop
             have hinj_drop : Set.InjOn f_drop {x | x ∈ s.drop p} := fun x hx y hy hxy ↦ by
-              have hxc : x.1 ≠ c.1 := fun h ↦ hc_not_drop (Fin.ext h ▸ hx)
-              have hyc : y.1 ≠ c.1 := fun h ↦ hc_not_drop (Fin.ext h ▸ hy)
-              have hval : (f_drop x).1 = (f_drop y).1 := congrArg Fin.val hxy
+              have hxc : x.val ≠ c.val := fun h ↦ hc_not_drop (Fin.ext h ▸ hx)
+              have hyc : y.val ≠ c.val := fun h ↦ hc_not_drop (Fin.ext h ▸ hy)
+              have hval : (f_drop x).val = (f_drop y).val := congrArg Fin.val hxy
               dsimp only [f_drop] at hval
               split_ifs at hval <;> dsimp only at hval <;> exact Fin.ext (by omega)
             have hiso_drop : IsSeqIso (s.drop p) s_drop' := isSeqIso_of_injOn hinj_drop
@@ -327,7 +332,8 @@ theorem seqSat_le_length_of_isSeqSaturated_set {A : Set α} {u : List β} {s : L
   let eA : ↥A ≃ ↥F := Equiv.subtypeEquivRight fun x ↦ by simp [F]
   let eFin : ↥A ≃ Fin A.ncard := eA.trans eF
   let inc : ↥A → α := Subtype.val
-  let s₀ : List ↥A := s.attach.map fun x ↦ ⟨x.1, (isSeqSaturated_iff.mp hs).1.2.1 x.1 x.2⟩
+  let s₀ : List ↥A :=
+      s.attach.map fun x ↦ ⟨x.val, (isSeqSaturated_iff.mp hs).1.2.1 x.val x.property⟩
   have hattach : s₀.map inc = s := by simp [s₀, inc]
   have hlen_s₀ : s₀.length = s.length := by simp [s₀]
   have hiso_s : IsSeqIso s s₀ := by
@@ -341,10 +347,10 @@ theorem seqSat_le_length_of_isSeqSaturated_set {A : Set α} {u : List β} {s : L
   have hs_sub : IsSeqSaturated (Set.univ : Set ↥A) u s₀ := by
     refine ⟨⟨hsat_s, fun _ _ ↦ trivial, fun i a _ ↦ ?_⟩, hav_s⟩
     let i' : Fin (s.length + 1) := Fin.cast (by rw [hlen_s₀]) i
-    have hmap_ins : (insertAt s₀ i a).map inc = insertAt s i' a.1 := by
+    have hmap_ins : (insertAt s₀ i a).map inc = insertAt s i' a.val := by
       simp only [insertAt_def, List.map_append, List.map_cons, List.map_take, List.map_drop,
         hattach, i', inc, Fin.val_cast]
-    have hstep := (isSeqSaturated_iff.mp hs).1.2.2 i' a.1 a.2
+    have hstep := (isSeqSaturated_iff.mp hs).1.2.2 i' a.val a.property
     have hinj : Set.InjOn inc {x | x ∈ insertAt s₀ i a} :=
       fun _ _ _ _ h ↦ Subtype.val_injective h
     rcases hstep with hsp | hcont

@@ -57,6 +57,11 @@ results:
   `CoxeterSystem.reflectionLength_wordProd_eq_sInf_finset`.
 * **Concrete non-vacuity witnesses on $S_3$**:
   `CoxeterSystem.exists_dyerDeletion_witness_permThree`.
+
+## References
+
+* Junjie Liao, *Palindromic Length in Free Groups: Reflections, Noncrossing Matchings, and
+  Catalan Forms*, arXiv:2609.17027 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,23 +124,23 @@ private lemma rightPrefixProd_eq_of_adj_pair {m : ℕ} (w : G) {r₁ r₂ : Fin 
     (h_mul : r₁ (strand idx) * r₁ (strandSucc idx) = r₂ (strand idx) * r₂ (strandSucc idx))
     (k : Fin (m + 1)) (hk : k ≠ (strand idx).succ) :
     rightPrefixProd w r₁ k = rightPrefixProd w r₂ k := by
-  have hidx_lt : idx.1 + 1 < m := by have := idx.isLt; omega
-  rcases lt_or_ge k.1 (idx.1 + 1) with hle | hge
-  · have hk_le : k.1 ≤ idx.1 := by omega
+  have hidx_lt : idx.val + 1 < m := by have := idx.isLt; omega
+  rcases lt_or_ge k.val (idx.val + 1) with hle | hge
+  · have hk_le : k.val ≤ idx.val := by omega
     have hfun : r₁ ∘ Fin.castLE (Nat.le_of_lt_succ k.isLt) =
         r₂ ∘ Fin.castLE (Nat.le_of_lt_succ k.isLt) := by
       ext j
       simp only [Function.comp_apply]
       refine h_ne _ ?_ ?_ <;> simp [Fin.ext_iff] <;> omega
     rw [rightPrefixProd, rightPrefixProd, hfun]
-  · have hk_ne_succ : k.1 ≠ idx.1 + 1 := fun heq ↦ hk (Fin.ext (by simpa using heq))
-    have hk_ge2 : idx.1 + 2 ≤ k.1 := by omega
+  · have hk_ne_succ : k.val ≠ idx.val + 1 := fun heq ↦ hk (Fin.ext (by simpa using heq))
+    have hk_ge2 : idx.val + 2 ≤ k.val := by omega
     have hbase0 : rightPrefixProd w r₁ (strand idx).castSucc =
         rightPrefixProd w r₂ (strand idx).castSucc := by
       have hfun : r₁ ∘ Fin.castLE (Nat.le_of_lt_succ (strand idx).castSucc.isLt) =
           r₂ ∘ Fin.castLE (Nat.le_of_lt_succ (strand idx).castSucc.isLt) := by
         ext j
-        have hj : j.1 < idx.1 := by simpa using j.isLt
+        have hj : j.val < idx.val := by simpa using j.isLt
         simp only [Function.comp_apply]
         refine h_ne _ ?_ ?_ <;> simp [Fin.ext_iff] <;> omega
       rw [rightPrefixProd, rightPrefixProd, hfun]
@@ -144,25 +149,25 @@ private lemma rightPrefixProd_eq_of_adj_pair {m : ℕ} (w : G) {r₁ r₂ : Fin 
         rightPrefixProd w r₂ (strandSucc idx).succ := by
       rw [rightPrefixProd_succ, hcs, rightPrefixProd_succ, mul_assoc, h_mul, hbase0, ← mul_assoc,
         ← rightPrefixProd_succ, ← hcs, ← rightPrefixProd_succ]
-    suffices hstep : ∀ d : ℕ, ∀ hd : idx.1 + 2 + d ≤ m,
-        rightPrefixProd w r₁ ⟨idx.1 + 2 + d, Nat.lt_succ_of_le hd⟩ =
-          rightPrefixProd w r₂ ⟨idx.1 + 2 + d, Nat.lt_succ_of_le hd⟩ by
-      have hkeq : k = ⟨idx.1 + 2 + (k.1 - (idx.1 + 2)), by omega⟩ := Fin.ext (by simp; omega)
+    suffices hstep : ∀ d : ℕ, ∀ hd : idx.val + 2 + d ≤ m,
+        rightPrefixProd w r₁ ⟨idx.val + 2 + d, Nat.lt_succ_of_le hd⟩ =
+          rightPrefixProd w r₂ ⟨idx.val + 2 + d, Nat.lt_succ_of_le hd⟩ by
+      have hkeq : k = ⟨idx.val + 2 + (k.val - (idx.val + 2)), by omega⟩ := Fin.ext (by simp; omega)
       rw [hkeq]
-      exact hstep (k.1 - (idx.1 + 2)) (by omega)
+      exact hstep (k.val - (idx.val + 2)) (by omega)
     intro d
     induction d with
     | zero =>
       intro hd
-      have heq : (⟨idx.1 + 2 + 0, Nat.lt_succ_of_le hd⟩ : Fin (m + 1)) =
+      have heq : (⟨idx.val + 2 + 0, Nat.lt_succ_of_le hd⟩ : Fin (m + 1)) =
           (strandSucc idx).succ := Fin.ext (by simp)
       rw [heq, hbase2]
     | succ d ih =>
       intro hd
-      let j : Fin m := ⟨idx.1 + 2 + d, by omega⟩
-      have hsucc : (⟨idx.1 + 2 + (d + 1), Nat.lt_succ_of_le hd⟩ : Fin (m + 1)) = j.succ :=
+      let j : Fin m := ⟨idx.val + 2 + d, by omega⟩
+      have hsucc : (⟨idx.val + 2 + (d + 1), Nat.lt_succ_of_le hd⟩ : Fin (m + 1)) = j.succ :=
         Fin.ext (by simp [j]; omega)
-      have hcast : j.castSucc = ⟨idx.1 + 2 + d, by omega⟩ := Fin.ext rfl
+      have hcast : j.castSucc = ⟨idx.val + 2 + d, by omega⟩ := Fin.ext rfl
       have hrj : r₁ j = r₂ j := by
         refine h_ne j ?_ ?_ <;> simp [Fin.ext_iff, j] <;> omega
       rw [hsucc, rightPrefixProd_succ, rightPrefixProd_succ, hcast, ih (by omega), hrj]
@@ -170,27 +175,27 @@ private lemma rightPrefixProd_eq_of_adj_pair {m : ℕ} (w : G) {r₁ r₂ : Fin 
 private lemma strictAnti_fin_of_lt_succ {m : ℕ} {f : Fin (m + 1) → ℕ}
     (h : ∀ k : Fin m, f k.succ < f k.castSucc) : StrictAnti f := by
   intro a b hab
-  have hab' : a.1 < b.1 := hab
-  suffices H : ∀ d : ℕ, ∀ hd : a.1 + 1 + d ≤ m,
-      f ⟨a.1 + 1 + d, Nat.lt_succ_of_le hd⟩ < f a by
-    have hb_eq : b = ⟨a.1 + 1 + (b.1 - (a.1 + 1)), by omega⟩ := Fin.ext (by simp; omega)
+  have hab' : a.val < b.val := hab
+  suffices H : ∀ d : ℕ, ∀ hd : a.val + 1 + d ≤ m,
+      f ⟨a.val + 1 + d, Nat.lt_succ_of_le hd⟩ < f a by
+    have hb_eq : b = ⟨a.val + 1 + (b.val - (a.val + 1)), by omega⟩ := Fin.ext (by simp; omega)
     rw [hb_eq]
-    exact H (b.1 - (a.1 + 1)) (by omega)
+    exact H (b.val - (a.val + 1)) (by omega)
   intro d
   induction d with
   | zero =>
     intro hd
-    have h0 := h ⟨a.1, by omega⟩
-    have hs : (⟨a.1, by omega⟩ : Fin m).succ = ⟨a.1 + 1 + 0, Nat.lt_succ_of_le hd⟩ :=
+    have h0 := h ⟨a.val, by omega⟩
+    have hs : (⟨a.val, by omega⟩ : Fin m).succ = ⟨a.val + 1 + 0, Nat.lt_succ_of_le hd⟩ :=
       Fin.ext (by simp)
-    have hc : (⟨a.1, by omega⟩ : Fin m).castSucc = a := Fin.ext rfl
+    have hc : (⟨a.val, by omega⟩ : Fin m).castSucc = a := Fin.ext rfl
     rwa [hs, hc] at h0
   | succ d ih =>
     intro hd
-    have hk := h ⟨a.1 + 1 + d, by omega⟩
-    have hs : (⟨a.1 + 1 + d, by omega⟩ : Fin m).succ =
-        ⟨a.1 + 1 + (d + 1), Nat.lt_succ_of_le hd⟩ := Fin.ext (by simp; omega)
-    have hc : (⟨a.1 + 1 + d, by omega⟩ : Fin m).castSucc = ⟨a.1 + 1 + d, by omega⟩ :=
+    have hk := h ⟨a.val + 1 + d, by omega⟩
+    have hs : (⟨a.val + 1 + d, by omega⟩ : Fin m).succ =
+        ⟨a.val + 1 + (d + 1), Nat.lt_succ_of_le hd⟩ := Fin.ext (by simp; omega)
+    have hc : (⟨a.val + 1 + d, by omega⟩ : Fin m).castSucc = ⟨a.val + 1 + d, by omega⟩ :=
       Fin.ext rfl
     rw [hs, hc] at hk
     exact hk.trans (ih (by omega))
@@ -240,7 +245,7 @@ theorem exists_hurwitzEquiv_right_length_strictAnti {w : W} {m : ℕ} {t : Fin m
     let i : Fin m := S.max' hS_ne
     have hi_le : cs.length (rightPrefixProd w r i.castSucc) ≤
         cs.length (rightPrefixProd w r i.succ) := (Finset.mem_filter.mp (S.max'_mem hS_ne)).2
-    have hi_lt_m : i.1 + 1 < m := by
+    have hi_lt_m : i.val + 1 < m := by
       by_contra hge
       have him : i.succ = Fin.last m := Fin.ext (by have := i.isLt; simp; omega)
       have hlen_succ : cs.length (rightPrefixProd w r i.succ) = 0 := by
@@ -255,7 +260,7 @@ theorem exists_hurwitzEquiv_right_length_strictAnti {w : W} {m : ℕ} {t : Fin m
       have hri_refl : cs.IsReflection (r i) := (cs.isReflectionTuple_iff.mp
         (cs.isReducedReflectionTuple_iff.mp hr_red).1) i
       exact Nat.not_odd_zero (cs.length_one ▸ hri_one ▸ hri_refl.odd_length)
-    let idx : Fin (m - 1) := ⟨i.1, by omega⟩
+    let idx : Fin (m - 1) := ⟨i.val, by omega⟩
     have hs_eq : strand idx = i := Fin.ext (by simp [idx])
     let i' : Fin m := strandSucc idx
     have hi_lt_i' : i < i' := by
@@ -399,24 +404,24 @@ theorem exists_hurwitzEquiv_left_length_strictAnti {w : W} {m : ℕ} {t : Fin m 
       HurwitzEquiv t q ∧
         cs.IsReducedReflectionTuple w q ∧
         monodromyProd
-            (fun j : Fin (0 : Fin (m + 1)).1 ↦
+            (fun j : Fin (0 : Fin (m + 1)).val ↦
               q (Fin.castLE (Nat.le_of_lt_succ (0 : Fin (m + 1)).isLt) j.rev)) * w = w ∧
         monodromyProd
-            (fun j : Fin (Fin.last m).1 ↦
+            (fun j : Fin (Fin.last m).val ↦
               q (Fin.castLE (Nat.le_of_lt_succ (Fin.last m).isLt) j.rev)) * w = 1 ∧
         (∀ k : Fin m,
           cs.length
               (monodromyProd
-                (fun j : Fin k.succ.1 ↦
+                (fun j : Fin k.succ.val ↦
                   q (Fin.castLE (Nat.le_of_lt_succ k.succ.isLt) j.rev)) * w) <
             cs.length
               (monodromyProd
-                (fun j : Fin k.castSucc.1 ↦
+                (fun j : Fin k.castSucc.val ↦
                   q (Fin.castLE (Nat.le_of_lt_succ k.castSucc.isLt) j.rev)) * w)) ∧
         StrictAnti fun k : Fin (m + 1) ↦
           cs.length
             (monodromyProd
-              (fun j : Fin k.1 ↦ q (Fin.castLE (Nat.le_of_lt_succ k.isLt) j.rev)) * w) := by
+              (fun j : Fin k.val ↦ q (Fin.castLE (Nat.le_of_lt_succ k.isLt) j.rev)) * w) := by
   have ht' : cs.IsReducedReflectionTuple w⁻¹⁻¹ t := by rwa [inv_inv]
   obtain ⟨q, hq_equiv, -, hu0, hulast, hstep, -⟩ :=
     cs.exists_hurwitzEquiv_right_length_strictAnti ht'
@@ -424,29 +429,29 @@ theorem exists_hurwitzEquiv_left_length_strictAnti {w : W} {m : ℕ} {t : Fin m 
   have hq_refl : ∀ i : Fin m, cs.IsReflection (q i) :=
     cs.isReflectionTuple_iff.mp (cs.isReducedReflectionTuple_iff.mp hq_red).1
   have hv_eq : ∀ k : Fin (m + 1),
-      monodromyProd (fun j : Fin k.1 ↦ q (Fin.castLE (Nat.le_of_lt_succ k.isLt) j.rev)) * w =
+      monodromyProd (fun j : Fin k.val ↦ q (Fin.castLE (Nat.le_of_lt_succ k.isLt) j.rev)) * w =
         (w⁻¹ * monodromyProd (q ∘ Fin.castLE (Nat.le_of_lt_succ k.isLt)))⁻¹ := fun k ↦ by
-    have hfun : (fun j : Fin k.1 ↦ q (Fin.castLE (Nat.le_of_lt_succ k.isLt) j.rev)) =
-        fun j : Fin k.1 ↦ ((q ∘ Fin.castLE (Nat.le_of_lt_succ k.isLt)) j.rev)⁻¹ := by
+    have hfun : (fun j : Fin k.val ↦ q (Fin.castLE (Nat.le_of_lt_succ k.isLt) j.rev)) =
+        fun j : Fin k.val ↦ ((q ∘ Fin.castLE (Nat.le_of_lt_succ k.isLt)) j.rev)⁻¹ := by
       ext j
       exact ((hq_refl _).inv).symm
     rw [hfun, monodromyProd_rev_inv_eq, mul_inv_rev, inv_inv]
   have hv0 : monodromyProd
-      (fun j : Fin (0 : Fin (m + 1)).1 ↦
+      (fun j : Fin (0 : Fin (m + 1)).val ↦
         q (Fin.castLE (Nat.le_of_lt_succ (0 : Fin (m + 1)).isLt) j.rev)) * w = w := by
     rw [hv_eq 0, hu0, inv_inv]
   have hvlast : monodromyProd
-      (fun j : Fin (Fin.last m).1 ↦
+      (fun j : Fin (Fin.last m).val ↦
         q (Fin.castLE (Nat.le_of_lt_succ (Fin.last m).isLt) j.rev)) * w = 1 := by
     rw [hv_eq (Fin.last m), hulast, inv_one]
   have hvstep : ∀ k : Fin m,
       cs.length
           (monodromyProd
-            (fun j : Fin k.succ.1 ↦
+            (fun j : Fin k.succ.val ↦
               q (Fin.castLE (Nat.le_of_lt_succ k.succ.isLt) j.rev)) * w) <
         cs.length
           (monodromyProd
-            (fun j : Fin k.castSucc.1 ↦
+            (fun j : Fin k.castSucc.val ↦
               q (Fin.castLE (Nat.le_of_lt_succ k.castSucc.isLt) j.rev)) * w) := fun k ↦ by
     rw [hv_eq k.succ, hv_eq k.castSucc, cs.length_inv, cs.length_inv]
     exact hstep k
@@ -459,26 +464,26 @@ theorem exists_isReducedReflectionTuple_left_length_strictAnti (w : W) :
     ∃ q : Fin (cs.reflectionLength w) → W,
       cs.IsReducedReflectionTuple w q ∧
         monodromyProd
-            (fun j : Fin (0 : Fin (cs.reflectionLength w + 1)).1 ↦
+            (fun j : Fin (0 : Fin (cs.reflectionLength w + 1)).val ↦
               q (Fin.castLE
                 (Nat.le_of_lt_succ (0 : Fin (cs.reflectionLength w + 1)).isLt) j.rev)) * w = w ∧
         monodromyProd
-            (fun j : Fin (Fin.last (cs.reflectionLength w)).1 ↦
+            (fun j : Fin (Fin.last (cs.reflectionLength w)).val ↦
               q (Fin.castLE
                 (Nat.le_of_lt_succ (Fin.last (cs.reflectionLength w)).isLt) j.rev)) * w = 1 ∧
         (∀ k : Fin (cs.reflectionLength w),
           cs.length
               (monodromyProd
-                (fun j : Fin k.succ.1 ↦
+                (fun j : Fin k.succ.val ↦
                   q (Fin.castLE (Nat.le_of_lt_succ k.succ.isLt) j.rev)) * w) <
             cs.length
               (monodromyProd
-                (fun j : Fin k.castSucc.1 ↦
+                (fun j : Fin k.castSucc.val ↦
                   q (Fin.castLE (Nat.le_of_lt_succ k.castSucc.isLt) j.rev)) * w)) ∧
         StrictAnti fun k : Fin (cs.reflectionLength w + 1) ↦
           cs.length
             (monodromyProd
-              (fun j : Fin k.1 ↦ q (Fin.castLE (Nat.le_of_lt_succ k.isLt) j.rev)) * w) := by
+              (fun j : Fin k.val ↦ q (Fin.castLE (Nat.le_of_lt_succ k.isLt) j.rev)) * w) := by
   obtain ⟨t, ht⟩ := cs.exists_isReducedReflectionTuple w
   obtain ⟨q, -, hq_red, hv0, hvlast, hvstep, hvanti⟩ :=
     cs.exists_hurwitzEquiv_left_length_strictAnti ht
@@ -533,10 +538,10 @@ private lemma sort_eq_filter_finRange {n : ℕ} (S : Finset (Fin n)) :
 /-- The subword of `ω : List B` obtained by retaining the positions in `S : Finset (Fin ω.length)`
 in increasing index order. -/
 def subwordAtIndices (ω : List B) (S : Finset (Fin ω.length)) : List B :=
-  (S.sort (· ≤ ·)).map fun i ↦ ω[i.1]
+  (S.sort (· ≤ ·)).map fun i ↦ ω[i.val]
 
 theorem subwordAtIndices_def (ω : List B) (S : Finset (Fin ω.length)) :
-    subwordAtIndices ω S = (S.sort (· ≤ ·)).map fun i ↦ ω[i.1] :=
+    subwordAtIndices ω S = (S.sort (· ≤ ·)).map fun i ↦ ω[i.val] :=
   (rfl)
 
 @[simp, grind =]
@@ -550,13 +555,13 @@ theorem subwordAtIndices_empty (ω : List B) : subwordAtIndices ω ∅ = [] := b
 
 @[simp, grind =]
 theorem subwordAtIndices_singleton (ω : List B) (i : Fin ω.length) :
-    subwordAtIndices ω {i} = [ω[i.1]] := by
+    subwordAtIndices ω {i} = [ω[i.val]] := by
   simp [subwordAtIndices]
 
 /-- Filter characterization of `subwordAtIndices`: filtering `List.finRange ω.length` by membership
 in `S` and indexing into `ω`. -/
 theorem subwordAtIndices_eq_map_filter (ω : List B) (S : Finset (Fin ω.length)) :
-    subwordAtIndices ω S = ((List.finRange ω.length).filter (· ∈ S)).map fun i ↦ ω[i.1] := by
+    subwordAtIndices ω S = ((List.finRange ω.length).filter (· ∈ S)).map fun i ↦ ω[i.val] := by
   rw [subwordAtIndices_def, sort_eq_filter_finRange]
 
 @[simp, grind =]

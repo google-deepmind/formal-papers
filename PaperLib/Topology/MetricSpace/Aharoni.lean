@@ -66,6 +66,8 @@ axioms.
   $c_0$*, Fund. Math. **199** (2008), 249–272, `doi:10.4064/fm199-3-4`.
 - Y. Benyamini and J. Lindenstrauss, *Geometric Nonlinear Functional Analysis*, Vol. 1,
   Amer. Math. Soc. Colloq. Publ. **48**, AMS, Providence, RI, 2000, `doi:10.1090/coll/048`.
+* Florent P. Baudier, Christian Rosendal, *Abstract embeddability ranks*, arXiv:2305.13505
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

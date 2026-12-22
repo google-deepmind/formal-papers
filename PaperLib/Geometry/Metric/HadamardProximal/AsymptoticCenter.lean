@@ -33,6 +33,12 @@ real Hilbert spaces.
   `Metric.deltaConverges_iff_forall_tendsto_inner`, `Metric.deltaConverges_lp_single_two`,
   `Metric.not_tendsto_lp_single_two`: equivalence of $\Delta$-convergence and weak convergence in
   real Hilbert spaces, separated from norm convergence on $\ell^2(\mathbb{N})$.
+
+## References
+
+* Muhammad Aqeel Ahmad Khan, Hafiza Arham Maqbool, *A multi-step approximant for fixed point
+  problem and convex optimization problem in Hadamard spaces*, arXiv:1802.09717 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -735,24 +741,27 @@ test vectors. -/
 private lemma tendsto_toWeakSpace_iff_forall_tendsto_inner {x : ℕ → E} {p : E} :
     Tendsto (fun n ↦ toWeakSpace ℝ E (x n)) atTop (𝓝 (toWeakSpace ℝ E p)) ↔
       ∀ v : E, Tendsto (fun n ↦ inner ℝ (x n) v) atTop (𝓝 (inner ℝ p v)) := by
-  have hinj : Function.Injective (topDualPairing ℝ E).flip := fun a b hab ↦ by
-    have h0 : innerSL ℝ (a - b) a = innerSL ℝ (a - b) b :=
-      LinearMap.congr_fun hab (innerSL ℝ (a - b))
+  have hinj : Function.Injective (WeakSpace.pairing ℝ E) := fun a b hab ↦ by
+    apply (toWeakSpace ℝ E).symm.injective
+    set a' := (toWeakSpace ℝ E).symm a
+    set b' := (toWeakSpace ℝ E).symm b
+    have h0 : innerSL ℝ (a' - b') a' = innerSL ℝ (a' - b') b' :=
+      LinearMap.congr_fun hab (innerSL ℝ (a' - b'))
     simp only [innerSL_apply_apply] at h0
     exact sub_eq_zero.1 ((inner_self_eq_zero (𝕜 := ℝ)).1 (by rw [inner_sub_right, h0, sub_self]))
-  refine (WeakBilin.tendsto_iff_forall_eval_tendsto (B := (topDualPairing ℝ E).flip)
+  refine (LinearMap.IsWeak.tendsto_iff_forall_eval_tendsto (B := WeakSpace.pairing ℝ E)
     (f := fun n ↦ toWeakSpace ℝ E (x n)) (x := toWeakSpace ℝ E p) hinj).trans ⟨?_, ?_⟩
   · intro hf v
     have hfv (u : E) :
-        (topDualPairing ℝ E).flip (toWeakSpace ℝ E u) (innerSL ℝ v) = inner ℝ u v := by
-      change innerSL ℝ v u = inner ℝ u v
-      rw [innerSL_apply_apply, real_inner_comm]
+        WeakSpace.pairing ℝ E (toWeakSpace ℝ E u) (innerSL ℝ v) = inner ℝ u v := by
+      rw [← WeakSpace.pairing_apply_apply, LinearEquiv.symm_apply_apply,
+        innerSL_apply_apply, real_inner_comm]
     simpa only [hfv] using hf (innerSL ℝ v)
   · intro hinn f
     set v := (InnerProductSpace.toDual ℝ E).symm f
-    have hfv (u : E) : (topDualPairing ℝ E).flip (toWeakSpace ℝ E u) f = inner ℝ u v := by
-      change f u = inner ℝ u v
-      rw [← InnerProductSpace.toDual_symm_apply, real_inner_comm]
+    have hfv (u : E) : WeakSpace.pairing ℝ E (toWeakSpace ℝ E u) f = inner ℝ u v := by
+      rw [← WeakSpace.pairing_apply_apply, LinearEquiv.symm_apply_apply,
+        ← InnerProductSpace.toDual_symm_apply, real_inner_comm]
     simpa only [hfv] using hinn v
 
 /-- Every real Hilbert space is reflexive (`inclusionInDoubleDual ℝ E` is surjective). -/

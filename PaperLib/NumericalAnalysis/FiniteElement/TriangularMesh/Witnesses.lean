@@ -36,6 +36,12 @@ Concrete non-vacuity and sharpness witnesses for
   `FiniteElement.not_isInteriorVertex_unitSquareOrigin`,
   `FiniteElement.sum_vertexOppositeOutwardNormalVec_unitSquareOrigin_ne_zero`,
   `FiniteElement.exists_ne_zero_forall_inner_unitSquareOrigin_eq_zero`.
+
+## References
+
+* Remi Abgrall, Yongle Liu, Mario Ricchiuto, *On the involution preserving properties of
+  semi-discrete Active Flux methods on simplex*, arXiv:2610.04349 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 namespace FiniteElement

@@ -65,6 +65,8 @@ involution, and the discrete Brouwer bad-cube parity theorem in namespace
   no. 7, 725–742.
 - X. Chen and X. Deng, *On algorithms for discrete and approximate Brouwer fixed points*,
   Proc. 37th Annu. ACM Symp. Theory Comput. (STOC 2005), ACM, 2005, 323–330.
+* Sergio Cabello, Kshitij Jain, Anna Lubiw, Debajyoti Mondal, *Minimum Shared-Power Edge Cut*,
+  arXiv:1806.04742 (2018) (source licensed under CC BY 4.0).
 
 ## Tags
 

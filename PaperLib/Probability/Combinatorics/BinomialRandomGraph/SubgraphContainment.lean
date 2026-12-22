@@ -5,8 +5,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Copy
 
 import PaperLib.Probability.Combinatorics.SetBernoulli.Basic
 import PaperLib.Probability.Combinatorics.SetBernoulli.Janson
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Sym.Card
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Subgraph Containment Threshold in the Binomial Random Graph
@@ -44,6 +46,11 @@ Theorem 3.9):
   probability of avoiding a copy of `F`.
 - `SimpleGraph.exists_nontrivial_subgraphContainment_witness`: nontrivial `K₂`/`K₃` evaluations
   and hypothesis-sharpness witnesses.
+
+## References
+
+* Xiaoyu He, Jiaxi Nie, *Generalized Erdős-Rogers problems for hypergraphs*, arXiv:2504.03138
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +83,7 @@ theorem minSubgraphExpectation_def {U : Type*} [Fintype U] (F : SimpleGraph U)
         {H : F.Subgraph | H.edgeSet.Nonempty}) := by
   classical
   rw [minSubgraphExpectation]
-  congr 2
+  refine congrArg sInf (congrArg (_ '' ·) ?_)
   ext H
   simp
 
@@ -85,7 +92,7 @@ private lemma minSubgraphExpectation_set_nonneg {U : Type*} (F : SimpleGraph U)
     ∀ x ∈ (fun H : F.Subgraph ↦ (n : ℝ) ^ H.verts.ncard * (p : ℝ) ^ H.edgeSet.ncard) ''
       {H : F.Subgraph | H.edgeSet.Nonempty}, 0 ≤ x := by
   rintro x ⟨H, -, rfl⟩
-  exact mul_nonneg (pow_nonneg (Nat.cast_nonneg n) _) (pow_nonneg p.2.1 _)
+  exact mul_nonneg (pow_nonneg (Nat.cast_nonneg n) _) (pow_nonneg p.property.1 _)
 
 /-- `minSubgraphExpectation F n p` is always nonnegative. -/
 theorem minSubgraphExpectation_nonneg {U : Type*} [Fintype U] (F : SimpleGraph U)
@@ -277,20 +284,20 @@ private lemma card_filter_shared_edges_le {U V : Type*} [Fintype U] [DecidableEq
   let V₀ : Finset U := E'.biUnion Sym2.toFinset
   let T : Finset (U ↪ V) := (Finset.univ : Finset (U ↪ V)).filter fun ι₂ : U ↪ V ↦
     ∀ e ∈ E', Sym2.map ι₁ e ∈ F.edgeFinset.image (Sym2.map ι₂)
-  let Tφ : (V₀ ↪ U) → Finset (U ↪ V) := fun φ ↦ T.filter fun ι₂ ↦ ∀ u : V₀, ι₂ (φ u) = ι₁ u.1
+  let Tφ : (V₀ ↪ U) → Finset (U ↪ V) := fun φ ↦ T.filter fun ι₂ ↦ ∀ u : V₀, ι₂ (φ u) = ι₁ u.val
   have hsub : T ⊆ (Finset.univ : Finset (V₀ ↪ U)).biUnion Tφ := by
     intro ι₂ hι₂
-    have hex : ∀ u : V₀, ∃ w : U, ι₂ w = ι₁ u.1 := by
+    have hex : ∀ u : V₀, ∃ w : U, ι₂ w = ι₁ u.val := by
       intro u
-      obtain ⟨e, heE', hue⟩ := Finset.mem_biUnion.mp u.2
+      obtain ⟨e, heE', hue⟩ := Finset.mem_biUnion.mp u.property
       have hmem := (Finset.mem_filter.mp hι₂).2 e heE'
       obtain ⟨e₂, _, he₂⟩ := Finset.mem_image.mp hmem
-      have h1 : ι₁ u.1 ∈ Sym2.map ι₁ e := Sym2.mem_map.mpr ⟨u.1, Sym2.mem_toFinset.mp hue, rfl⟩
+      have h1 : ι₁ u.val ∈ Sym2.map ι₁ e := Sym2.mem_map.mpr ⟨u.val, Sym2.mem_toFinset.mp hue, rfl⟩
       rw [← he₂] at h1
       obtain ⟨w, _, hw⟩ := Sym2.mem_map.mp h1
       exact ⟨w, hw⟩
     let φ₀ : V₀ → U := fun u ↦ Classical.choose (hex u)
-    have hφ₀_eq : ∀ u : V₀, ι₂ (φ₀ u) = ι₁ u.1 := fun u ↦ Classical.choose_spec (hex u)
+    have hφ₀_eq : ∀ u : V₀, ι₂ (φ₀ u) = ι₁ u.val := fun u ↦ Classical.choose_spec (hex u)
     have hφ₀_inj : Function.Injective φ₀ := fun u₁ u₂ h ↦ Subtype.ext <| by
       apply ι₁.injective
       rw [← hφ₀_eq u₁, ← hφ₀_eq u₂, h]
@@ -298,15 +305,15 @@ private lemma card_filter_shared_edges_le {U V : Type*} [Fintype U] [DecidableEq
     exact Finset.mem_biUnion.mpr ⟨φ, Finset.mem_univ φ, Finset.mem_filter.mpr ⟨hι₂, hφ₀_eq⟩⟩
   have hfiber : ∀ φ : V₀ ↪ U, #(Tφ φ) ≤ (Fintype.card V) ^ (Fintype.card U - #V₀) := by
     intro φ
-    let res : Tφ φ → ({w : U // w ∉ Set.range φ} → V) := fun ι₂ w ↦ ι₂.1 w.1
+    let res : Tφ φ → ({w : U // w ∉ Set.range φ} → V) := fun ι₂ w ↦ ι₂.val w.val
     have hres_inj : Function.Injective res := by
       intro a b hab
       apply Subtype.ext
       ext w
       by_cases hw : w ∈ Set.range φ
       · obtain ⟨u, rfl⟩ := hw
-        have ha := (Finset.mem_filter.mp a.2).2 u
-        have hb := (Finset.mem_filter.mp b.2).2 u
+        have ha := (Finset.mem_filter.mp a.property).2 u
+        have hb := (Finset.mem_filter.mp b.property).2 u
         exact ha.trans hb.symm
       · exact congrFun hab ⟨w, hw⟩
     have hcard_le := Fintype.card_le_of_injective res hres_inj
@@ -351,7 +358,7 @@ private lemma jansonDelta_mul_min_le {U V : Type*} [Fintype U]
   let m := F.edgeSet.ncard
   let Φ := minSubgraphExpectation F n p
   let M : ℝ := (n : ℝ) ^ u * (p : ℝ) ^ m
-  have hp_nn : 0 ≤ (p : ℝ) := p.2.1
+  have hp_nn : 0 ≤ (p : ℝ) := p.property.1
   have hΦ_nn : 0 ≤ Φ := minSubgraphExpectation_nonneg F n p
   have hm_eq : m = #F.edgeFinset := by
     dsimp [m]; rw [← coe_edgeFinset, Set.ncard_coe_finset]
@@ -437,7 +444,7 @@ private lemma jansonDelta_mul_min_le {U V : Type*} [Fintype U]
     have hsum_card : (∑ _ ∈ A.filter (fun x ↦ shared x.1 x.2 = E'), (p : ℝ) ^ (2 * m - #E')) ≤
         ((n : ℝ) ^ u * ((u : ℝ) ^ u * (n : ℝ) ^ (u - #V₀))) * (p : ℝ) ^ (2 * m - #E') := by
       rw [Finset.sum_const, nsmul_eq_mul]
-      refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg p.2.1 _)
+      refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg p.property.1 _)
       have hcard : #(A.filter (fun x ↦ shared x.1 x.2 = E')) ≤
           n ^ u * (u ^ u * n ^ (u - #V₀)) := (Finset.card_le_card hsubS).trans hS_le
       exact_mod_cast hcard
@@ -458,7 +465,7 @@ private lemma jansonDelta_mul_min_le {U V : Type*} [Fintype U]
     have hexp_n : u + (u - #V₀) + #V₀ = 2 * u := by omega
     have hexp_p : (2 * m - #E') + #E' = 2 * m := by omega
     have hsum_nn : 0 ≤ ∑ _ ∈ A.filter (fun x ↦ shared x.1 x.2 = E'),
-        (p : ℝ) ^ (2 * m - #E') := Finset.sum_nonneg fun _ _ ↦ pow_nonneg p.2.1 _
+        (p : ℝ) ^ (2 * m - #E') := Finset.sum_nonneg fun _ _ ↦ pow_nonneg p.property.1 _
     calc
       (∑ _ ∈ A.filter (fun x ↦ shared x.1 x.2 = E'), (p : ℝ) ^ (2 * m - #E')) * Φ
           ≤ (((n : ℝ) ^ u * ((u : ℝ) ^ u * (n : ℝ) ^ (u - #V₀))) * (p : ℝ) ^ (2 * m - #E')) *
@@ -514,8 +521,8 @@ theorem binomialRandomMeasure_real_not_isContained_le_exp_min
       minSubgraphExpectation_eq_zero_of_p_eq_zero F (Fintype.card V) hp0 hF
     rw [hΦ0, mul_zero, Real.exp_zero]
     exact measureReal_le_one
-  · have hp_pos : 0 < (p : ℝ) := lt_of_le_of_ne p.2.1 (Ne.symm hp0)
-    have hp_nn : 0 ≤ (p : ℝ) := p.2.1
+  · have hp_pos : 0 < (p : ℝ) := lt_of_le_of_ne p.property.1 (Ne.symm hp0)
+    have hp_nn : 0 ≤ (p : ℝ) := p.property.1
     let B : (U ↪ V) → Finset (Sym2 V) := fun ι ↦ F.edgeFinset.image (Sym2.map ι)
     let s : Finset (U ↪ V) := Finset.univ
     have hm_ev : MeasurableSet {G : SimpleGraph V | ¬ F ⊑ G} :=
@@ -543,14 +550,14 @@ theorem binomialRandomMeasure_real_not_isContained_le_exp_min
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_embedding_eq, nsmul_eq_mul]
     have hμ_le_M : μ ≤ M := by
       rw [hμ_eq]
-      refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg p.2.1 _)
+      refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg p.property.1 _)
       exact_mod_cast Nat.descFactorial_le_pow n u
     have hM_le_μ : M ≤ (u : ℝ) ^ u * μ := by
       rw [hμ_eq]
       calc
         M = (n : ℝ) ^ u * (p : ℝ) ^ m := rfl
         _ ≤ ((u : ℝ) ^ u * (n.descFactorial u : ℝ)) * (p : ℝ) ^ m :=
-          mul_le_mul_of_nonneg_right (descFactorial_lower_bound hUV) (pow_nonneg p.2.1 _)
+          mul_le_mul_of_nonneg_right (descFactorial_lower_bound hUV) (pow_nonneg p.property.1 _)
         _ = (u : ℝ) ^ u * ((n.descFactorial u : ℝ) * (p : ℝ) ^ m) := by ring
     have hM_sq_le : M ^ 2 ≤ (u : ℝ) ^ (2 * u) * μ ^ 2 := by
       have hM_nn : 0 ≤ M := by positivity
@@ -772,7 +779,7 @@ private lemma minSubgraphExpectation_top_fin_three_eight_half :
       omega
     rw [hv3]
     have hpow : (half : ℝ) ^ 3 ≤ (half : ℝ) ^ H.edgeSet.ncard :=
-      pow_le_pow_of_le_one half.2.1 half.2.2 he_le3
+      pow_le_pow_of_le_one half.property.1 half.property.2 he_le3
     have hmul : (8 : ℝ) ^ 3 * (half : ℝ) ^ 3 ≤ (8 : ℝ) ^ 3 * (half : ℝ) ^ H.edgeSet.ncard :=
       mul_le_mul_of_nonneg_left hpow (by norm_num)
     norm_num [half] at hmul ⊢

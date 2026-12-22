@@ -45,6 +45,11 @@ $\ell^2(\pi)$ and $\mathcal{E}_{\kappa,\pi}(f, g)$ is symmetric.
 - `ProbabilityTheory.Kernel.bottleneckRatio_cycleKernel_two`,
   `ProbabilityTheory.Kernel.dirichletEnergy_indicator_cycleKernel_two`: non-vacuity witnesses on
   `Fin 2` for `TauCeti.Probability.cycleKernel 2` under `uniformOn Set.univ`.
+
+## References
+
+* Youngwoo Kwon, Qian Qin, Guanyang Wang, Yuchen Wei, *A phase transition in sampling from
+  Restricted Boltzmann Machines*, arXiv:2410.08423 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

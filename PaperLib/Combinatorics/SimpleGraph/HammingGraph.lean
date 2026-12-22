@@ -58,6 +58,11 @@ edge counts, sphere-packing open-to-closed ball bridges, and binary antipodal ba
   `SimpleGraph.hammingBall_union_compl_eq_univ`,
   `SimpleGraph.hammingBall_union_compl_eq_univ_iff`,
   `SimpleGraph.hammingDist_add_hammingDist_not`, `SimpleGraph.hammingBall_union_not_eq_univ`.
+
+## References
+
+* David Eppstein, *Cuckoo Filter: Simplification and Analysis*, arXiv:1604.06067 (2016) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -7,7 +7,10 @@ import PaperLib.Analysis.CStarAlgebra.PureState
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Grothendieck–Takesaki State Decomposition and Weak-Space Convergence in $C^*$-Algebras
@@ -43,6 +46,11 @@ Every result in this module is proved strictly under standard Lean axioms.
 * `CStarAlgebra.exists_convex_forall_stateSpace_mem_image_notMem_closure`: concrete sharpness
   witness on $\mathbb{C} \times \mathbb{C}$ demonstrating the necessity of a common net across
   states.
+
+## References
+
+* Mikaël Pichot, Erik Séguin, *Separation theorems for bounded convex sets of bounded
+  operators*, arXiv:2405.17614 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,8 +174,8 @@ private lemma toWeakDual_mem_subState_polar [Nontrivial A] {g : StrongDual ℂ A
   obtain ⟨a, ha_eval⟩ := WeakDual.exists_forall_apply_eq_apply l
   let h : A := (realPart a : A)
   let k : A := (imaginaryPart a : A)
-  have hh : IsSelfAdjoint h := (realPart a).2
-  have hk : IsSelfAdjoint k := (imaginaryPart a).2
+  have hh : IsSelfAdjoint h := (realPart a).property
+  have hk : IsSelfAdjoint k := (imaginaryPart a).property
   have ha_eq : h + Complex.I • k = a := realPart_add_I_smul_imaginaryPart a
   obtain ⟨q₁, hq₁, q₂, hq₂, hq12⟩ := exists_subStateSet_re_sub_eq_norm hh
   obtain ⟨q₄, hq₄, q₃, hq₃, hq43⟩ := exists_subStateSet_re_sub_eq_norm hk

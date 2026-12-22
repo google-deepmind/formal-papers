@@ -38,24 +38,29 @@ holomorphic modules under standard Lean axioms.
   isometric splittings.
 * `QuantumKahler.FaithfulState`, `QuantumKahler.twistedInner`,
   `QuantumKahler.dimOneHodgeStar_twistedInner_conj_symm`: faithful normalized positive linear
-  functionals `τ : A → ℂ`, automatic `*`-preservation `τ(a*) = conj(τ(a))`, and the induced
+  functionals `τ: A → ℂ`, automatic `*`-preservation `τ(a*) = conj(τ(a))`, and the induced
   conjugate-symmetric `ℂ`-valued inner product `⟨x, y⟩_E = τ(g_E(y, x))`.
 * `QuantumKahler.addConnectionMap`, `QuantumKahler.subConnection`,
   `QuantumKahler.delBarCurvature`, `QuantumKahler.IsFlatDelBar`,
   `QuantumKahler.isFlatDelBar_of_dim_one`, `QuantumKahler.HolomorphicModule`: affine torsor
-  operations on `LeftConnection`, genuine Dolbeault `(0, 2)`-curvature `∂̄_E² : E → Ω^{0,2} ⊗_A E`,
+  operations on `LeftConnection`, genuine Dolbeault `(0, 2)`-curvature `∂̄_E²: E → Ω^{0,2} ⊗_A E`,
   left `A`-linearity of curvature from integrability, automatic flatness in complex dimension `1`,
   and finitely generated projective holomorphic left `A`-modules.
 
 ## Source correspondence
 
 Corresponds to the companion `QuantumKahler/HolomorphicHermitian.tex` blueprint
-(`\label{sec:qk-holomorphic-hermitian}`, `\label{def:qk-hermitian-module}`,
-`\label{thm:qk-twisted-metric-pos}`, `\label{prop:qk-faithful-state-inner}`,
-`\label{def:qk-dolbeault-curvature}`, `\label{thm:qk-curvature-linear-dim1}`); see also
+(
+
+  ); see also
 R. Ó Buachalla, *Noncommutative Kähler structures on quantum homogeneous spaces*, Adv. Math. 322
 (2017), 892–939, E. J. Beggs and S. Majid, *Quantum Riemannian Geometry*, Springer, 2020,
 Chapters 3–7, and M. Khalkhali, *Basic Noncommutative Geometry*, 2nd ed., EMS, 2013.
+
+## References
+
+* Soumalya Joardar, Atibur Rahaman, *Twisted edge Laplacians on finite graphs from a Kähler
+  structure*, arXiv:2407.11400 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -894,7 +899,8 @@ private lemma proj02_smul_right (a : A) (ω : Ω) :
 /-- Degree-`1` Dolbeault operator `∂̄₁ = proj02 ∘ d : Ω^{0,1} →ₗ[ℂ] Ω^{0,2}`. -/
 noncomputable def AlmostComplexStructure.dBar₁ (J : AlmostComplexStructure C) :
     ↥(J.formBidegree 0 1) →ₗ[ℂ] ↥(J.formBidegree 0 2) where
-  toFun ω := ⟨J.proj02 (C.d ω.1), proj02_mem_of_mem_two (C.d_mem (J.mem_formBidegree_iff.mp ω.2).1)⟩
+  toFun ω :=
+    ⟨J.proj02 (C.d ω.val), proj02_mem_of_mem_two (C.d_mem (J.mem_formBidegree_iff.mp ω.property).1)⟩
   map_add' ω η := Subtype.ext (by simp only [Submodule.coe_add, map_add])
   map_smul' c ω := Subtype.ext (by simp only [Submodule.coe_smul, map_smul]; rfl)
 
@@ -919,23 +925,23 @@ private lemma dBar₁_dBar₀_eq_zero (hJ : J.IsIntegrable) (a : A) :
 private lemma dBar₁_smul_right (a : A) (ω : ↥(J.formBidegree 0 1)) :
     J.dBar₁ (op a • ω) =
       op a • J.dBar₁ ω -
-        ⟨ω.1 * (J.dBar₀ a).1, J.mul_mem_formBidegree ω.2 (J.dBar₀ a).2⟩ := by
+        ⟨ω.val * (J.dBar₀ a).val, J.mul_mem_formBidegree ω.property (J.dBar₀ a).property⟩ := by
   apply Subtype.ext
   rw [Submodule.coe_sub, J.coe_bidegree_smul_right]
-  change J.proj02 (C.d (op a • ω : ↥(J.formBidegree 0 1)).1) =
-    op a • J.proj02 (C.d ω.1) - ω.1 * (J.dBar₀ a : Ω)
+  change J.proj02 (C.d (op a • ω : ↥(J.formBidegree 0 1)).val) =
+    op a • J.proj02 (C.d ω.val) - ω.val * (J.dBar₀ a : Ω)
   rw [J.coe_bidegree_smul_right, J.coe_dBar₀]
-  have hω1 : ω.1 ∈ C.grading 1 := (J.mem_formBidegree_iff.mp ω.2).1
+  have hω1 : ω.val ∈ C.grading 1 := (J.mem_formBidegree_iff.mp ω.property).1
   rw [C.smul_right_eq_mul, C.leibniz hω1 (C.ι a), pow_one, neg_one_smul, ← sub_eq_add_neg,
     ← C.smul_right_eq_mul, map_sub, proj02_smul_right]
   congr 1
   conv_lhs => rw [← J.proj10_add_proj01 (C.d (C.ι a))]
   rw [mul_add, map_add]
-  have hm11 : ω.1 * J.proj10 (C.d (C.ι a)) ∈ J.formBidegree 1 1 := by
+  have hm11 : ω.val * J.proj10 (C.d (C.ι a)) ∈ J.formBidegree 1 1 := by
     simpa only [zero_add, add_zero] using
-      J.mul_mem_formBidegree ω.2 (J.proj10_mem_of_mem_one (C.d_mem (C.ι_mem_zero a)))
-  have hm02 : ω.1 * J.proj01 (C.d (C.ι a)) ∈ J.formBidegree 0 2 :=
-    J.mul_mem_formBidegree ω.2 (J.proj01_mem_of_mem_one (C.d_mem (C.ι_mem_zero a)))
+      J.mul_mem_formBidegree ω.property (J.proj10_mem_of_mem_one (C.d_mem (C.ι_mem_zero a)))
+  have hm02 : ω.val * J.proj01 (C.d (C.ι a)) ∈ J.formBidegree 0 2 :=
+    J.mul_mem_formBidegree ω.property (J.proj01_mem_of_mem_one (C.d_mem (C.ι_mem_zero a)))
   rw [proj02_eq_zero_of_mem_11 hm11, proj02_eq_self_of_mem_02 hm02, zero_add]
 
 private noncomputable def wedge01Left {E : Type w}
@@ -946,40 +952,43 @@ private noncomputable def wedge01Left {E : Type w}
   BalancedTensorProduct.lift
     { toFun := fun η ↦
         { toFun := fun e ↦
-            BalancedTensorProduct.tmul ℂ A ⟨ω.1 * η.1, J.mul_mem_formBidegree ω.2 η.2⟩ e
+            BalancedTensorProduct.tmul ℂ A
+              ⟨ω.val * η.val, J.mul_mem_formBidegree ω.property η.property⟩ e
           map_add' := fun e₁ e₂ ↦ BalancedTensorProduct.tmul_add _ _ _ _ _
           map_smul' := fun c e ↦ BalancedTensorProduct.tmul_smul _ _ _ _ _ }
       map_add' := fun η₁ η₂ ↦ LinearMap.ext fun e ↦ by
         dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-        have hm : (⟨ω.1 * (η₁ + η₂).1, J.mul_mem_formBidegree ω.2 (η₁ + η₂).2⟩ :
-            ↥(J.formBidegree 0 2)) =
-            ⟨ω.1 * η₁.1, J.mul_mem_formBidegree ω.2 η₁.2⟩ +
-              ⟨ω.1 * η₂.1, J.mul_mem_formBidegree ω.2 η₂.2⟩ :=
-          Subtype.ext (mul_add ω.1 η₁.1 η₂.1)
+        have hm : (⟨ω.val * (η₁ + η₂).val,
+            J.mul_mem_formBidegree ω.property (η₁ + η₂).property⟩ : ↥(J.formBidegree 0 2)) =
+            ⟨ω.val * η₁.val, J.mul_mem_formBidegree ω.property η₁.property⟩ +
+              ⟨ω.val * η₂.val, J.mul_mem_formBidegree ω.property η₂.property⟩ :=
+          Subtype.ext (mul_add ω.val η₁.val η₂.val)
         rw [hm, BalancedTensorProduct.add_tmul]
         rfl
       map_smul' := fun c η ↦ LinearMap.ext fun e ↦ by
         rw [RingHom.id_apply]
-        have hm : (⟨ω.1 * (c • η).1, J.mul_mem_formBidegree ω.2 (c • η).2⟩ :
-            ↥(J.formBidegree 0 2)) =
-            c • ⟨ω.1 * η.1, J.mul_mem_formBidegree ω.2 η.2⟩ :=
-          Subtype.ext (mul_smul_comm c ω.1 η.1)
+        have hm : (⟨ω.val * (c • η).val,
+            J.mul_mem_formBidegree ω.property (c • η).property⟩ : ↥(J.formBidegree 0 2)) =
+            c • ⟨ω.val * η.val, J.mul_mem_formBidegree ω.property η.property⟩ :=
+          Subtype.ext (mul_smul_comm c ω.val η.val)
         change BalancedTensorProduct.tmul ℂ A
-            (⟨ω.1 * (c • η).1, J.mul_mem_formBidegree ω.2 (c • η).2⟩ : ↥(J.formBidegree 0 2)) e =
+            (⟨ω.val * (c • η).val,
+              J.mul_mem_formBidegree ω.property (c • η).property⟩ : ↥(J.formBidegree 0 2)) e =
           c • BalancedTensorProduct.tmul ℂ A
-            (⟨ω.1 * η.1, J.mul_mem_formBidegree ω.2 η.2⟩ : ↥(J.formBidegree 0 2)) e
+            (⟨ω.val * η.val,
+              J.mul_mem_formBidegree ω.property η.property⟩ : ↥(J.formBidegree 0 2)) e
         rw [hm, BalancedTensorProduct.smul_tmul] }
     fun a η e ↦ by
       dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-      have hm : (⟨ω.1 * (op a • η).1, J.mul_mem_formBidegree ω.2 (op a • η).2⟩ :
-          ↥(J.formBidegree 0 2)) =
-          op a • ⟨ω.1 * η.1, J.mul_mem_formBidegree ω.2 η.2⟩ :=
+      have hm : (⟨ω.val * (op a • η).val,
+          J.mul_mem_formBidegree ω.property (op a • η).property⟩ : ↥(J.formBidegree 0 2)) =
+          op a • ⟨ω.val * η.val, J.mul_mem_formBidegree ω.property η.property⟩ :=
         Subtype.ext (by
-          change ω.1 * (op a • η : ↥(J.formBidegree 0 1)).1 =
-            ((op a • (⟨ω.1 * η.1, J.mul_mem_formBidegree ω.2 η.2⟩ :
+          change ω.val * (op a • η : ↥(J.formBidegree 0 1)).val =
+            ((op a • (⟨ω.val * η.val, J.mul_mem_formBidegree ω.property η.property⟩ :
               ↥(J.formBidegree 0 2))) : Ω)
           rw [J.coe_bidegree_smul_right]
-          change ω.1 * (op a • η.1) = op a • (ω.1 * η.1)
+          change ω.val * (op a • η.val) = op a • (ω.val * η.val)
           rw [C.smul_right_eq_mul, C.smul_right_eq_mul, mul_assoc])
       rw [hm, BalancedTensorProduct.balance]
 
@@ -1004,11 +1013,11 @@ private noncomputable def delBarExt1 {E : Type w}
           | ht η f =>
             simp only [wedge01Left, BalancedTensorProduct.lift_tmul, LinearMap.coe_mk,
               AddHom.coe_mk]
-            have hm : (⟨(ω₁ + ω₂).1 * η.1, J.mul_mem_formBidegree (ω₁ + ω₂).2 η.2⟩ :
-                ↥(J.formBidegree 0 2)) =
-                ⟨ω₁.1 * η.1, J.mul_mem_formBidegree ω₁.2 η.2⟩ +
-                  ⟨ω₂.1 * η.1, J.mul_mem_formBidegree ω₂.2 η.2⟩ :=
-              Subtype.ext (add_mul ω₁.1 ω₂.1 η.1)
+            have hm : (⟨(ω₁ + ω₂).val * η.val,
+                J.mul_mem_formBidegree (ω₁ + ω₂).property η.property⟩ : ↥(J.formBidegree 0 2)) =
+                ⟨ω₁.val * η.val, J.mul_mem_formBidegree ω₁.property η.property⟩ +
+                  ⟨ω₂.val * η.val, J.mul_mem_formBidegree ω₂.property η.property⟩ :=
+              Subtype.ext (add_mul ω₁.val ω₂.val η.val)
             rw [hm, BalancedTensorProduct.add_tmul]
           | ha u v ihu ihv =>
             rw [map_add, map_add, map_add, ihu, ihv]
@@ -1025,10 +1034,10 @@ private noncomputable def delBarExt1 {E : Type w}
           | ht η f =>
             simp only [wedge01Left, BalancedTensorProduct.lift_tmul, LinearMap.coe_mk,
               AddHom.coe_mk]
-            have hm : (⟨(c • ω).1 * η.1, J.mul_mem_formBidegree (c • ω).2 η.2⟩ :
-                ↥(J.formBidegree 0 2)) =
-                c • ⟨ω.1 * η.1, J.mul_mem_formBidegree ω.2 η.2⟩ :=
-              Subtype.ext (smul_mul_assoc c ω.1 η.1)
+            have hm : (⟨(c • ω).val * η.val,
+                J.mul_mem_formBidegree (c • ω).property η.property⟩ : ↥(J.formBidegree 0 2)) =
+                c • ⟨ω.val * η.val, J.mul_mem_formBidegree ω.property η.property⟩ :=
+              Subtype.ext (smul_mul_assoc c ω.val η.val)
             rw [hm, BalancedTensorProduct.smul_tmul]
           | ha u v ihu ihv =>
             rw [map_add, map_add, ihu, ihv, smul_add]
@@ -1046,8 +1055,8 @@ private noncomputable def delBarExt1 {E : Type w}
       rw [dBar₁_smul_right, nabla.leibniz_left, map_add, hsub_tmul, BalancedTensorProduct.balance]
       have hw1 : wedge01Left ω (BalancedTensorProduct.tmul ℂ A (J.dBar₀ a) e) =
           BalancedTensorProduct.tmul ℂ A
-            ⟨ω.1 * (J.dBar₀ a).1, J.mul_mem_formBidegree ω.2 (J.dBar₀ a).2⟩ e := by
-        simp [wedge01Left]
+            ⟨ω.val * (J.dBar₀ a).val, J.mul_mem_formBidegree ω.property (J.dBar₀ a).property⟩ e :=
+        by simp [wedge01Left]
       have hw2 : ∀ z : BalancedTensorProduct ℂ A ↥(J.formBidegree 0 1) E,
           wedge01Left (op a • ω) z =
             wedge01Left ω
@@ -1062,8 +1071,8 @@ private noncomputable def delBarExt1 {E : Type w}
           simp only [wedge01Left, BalancedTensorProduct.lift_tmul, LinearMap.coe_mk, AddHom.coe_mk]
           congr 1
           apply Subtype.ext
-          change (op a • ω : ↥(J.formBidegree 0 1)).1 * η.1 =
-            ω.1 * (a • η : ↥(J.formBidegree 0 1)).1
+          change (op a • ω : ↥(J.formBidegree 0 1)).val * η.val =
+            ω.val * (a • η : ↥(J.formBidegree 0 1)).val
           rw [J.coe_bidegree_smul_right, J.coe_bidegree_smul_left,
             C.smul_right_eq_mul, C.smul_left_eq_mul, mul_assoc]
         | ha u v ihu ihv =>
@@ -1109,30 +1118,30 @@ theorem delBarCurvature_smul_left (hJ : J.IsIntegrable) {E : Type w}
       simp only [delBarExt1, BalancedTensorProduct.lift_tmul, LinearMap.coe_mk, AddHom.coe_mk]
       have hw0 : wedge01Left (J.dBar₀ a) (BalancedTensorProduct.tmul ℂ A ω f) =
           BalancedTensorProduct.tmul ℂ A
-            ⟨(J.dBar₀ a).1 * ω.1, J.mul_mem_formBidegree (J.dBar₀ a).2 ω.2⟩ f := by
-        simp [wedge01Left]
+            ⟨(J.dBar₀ a).val * ω.val, J.mul_mem_formBidegree (J.dBar₀ a).property ω.property⟩ f :=
+        by simp [wedge01Left]
       rw [hw0]
       have hd1 : J.dBar₁ (a • ω) =
-          ⟨(J.dBar₀ a).1 * ω.1, J.mul_mem_formBidegree (J.dBar₀ a).2 ω.2⟩ +
+          ⟨(J.dBar₀ a).val * ω.val, J.mul_mem_formBidegree (J.dBar₀ a).property ω.property⟩ +
             a • J.dBar₁ ω := by
         apply Subtype.ext
         rw [Submodule.coe_add, J.coe_bidegree_smul_left]
-        change J.proj02 (C.d (a • ω : ↥(J.formBidegree 0 1)).1) =
-          (J.dBar₀ a : Ω) * ω.1 + a • J.proj02 (C.d ω.1)
+        change J.proj02 (C.d (a • ω : ↥(J.formBidegree 0 1)).val) =
+          (J.dBar₀ a : Ω) * ω.val + a • J.proj02 (C.d ω.val)
         rw [J.coe_bidegree_smul_left, J.coe_dBar₀]
         have hproj_left : ∀ b : A, ∀ x : Ω, J.proj02 (b • x) = b • J.proj02 x := fun b x ↦ by
           simp only [AlmostComplexStructure.proj02, LinearMap.smul_apply, LinearMap.sub_apply,
             LinearMap.comp_apply, J.J_smul_left]
           rw [smul_comm (2 * Complex.I) b, ← smul_sub, smul_comm (8⁻¹ : ℂ) b]
-        rw [C.smul_left_eq_mul, C.leibniz (C.ι_mem_zero a) ω.1, pow_zero, one_smul,
+        rw [C.smul_left_eq_mul, C.leibniz (C.ι_mem_zero a) ω.val, pow_zero, one_smul,
           ← C.smul_left_eq_mul, map_add, hproj_left]
         congr 1
         conv_lhs => rw [← J.proj10_add_proj01 (C.d (C.ι a))]
         rw [add_mul, map_add]
-        have hm11 : J.proj10 (C.d (C.ι a)) * ω.1 ∈ J.formBidegree 1 1 :=
-          J.mul_mem_formBidegree (J.proj10_mem_of_mem_one (C.d_mem (C.ι_mem_zero a))) ω.2
-        have hm02 : J.proj01 (C.d (C.ι a)) * ω.1 ∈ J.formBidegree 0 2 :=
-          J.mul_mem_formBidegree (J.proj01_mem_of_mem_one (C.d_mem (C.ι_mem_zero a))) ω.2
+        have hm11 : J.proj10 (C.d (C.ι a)) * ω.val ∈ J.formBidegree 1 1 :=
+          J.mul_mem_formBidegree (J.proj10_mem_of_mem_one (C.d_mem (C.ι_mem_zero a))) ω.property
+        have hm02 : J.proj01 (C.d (C.ι a)) * ω.val ∈ J.formBidegree 0 2 :=
+          J.mul_mem_formBidegree (J.proj01_mem_of_mem_one (C.d_mem (C.ι_mem_zero a))) ω.property
         rw [proj02_eq_zero_of_mem_11 hm11, proj02_eq_self_of_mem_02 hm02, zero_add]
       have hw_smul : ∀ u : BalancedTensorProduct ℂ A ↥(J.formBidegree 0 1) E,
           wedge01Left (a • ω) u = a • wedge01Left ω u := fun u ↦ by
@@ -1142,11 +1151,11 @@ theorem delBarCurvature_smul_left (hJ : J.IsIntegrable) {E : Type w}
             BalancedTensorProduct.smul_tmul_left]
           congr 1
           apply Subtype.ext
-          change (a • ω : ↥(J.formBidegree 0 1)).1 * η.1 =
-            ((a • (⟨ω.1 * η.1, J.mul_mem_formBidegree ω.2 η.2⟩ :
+          change (a • ω : ↥(J.formBidegree 0 1)).val * η.val =
+            ((a • (⟨ω.val * η.val, J.mul_mem_formBidegree ω.property η.property⟩ :
               ↥(J.formBidegree 0 2))) : Ω)
           rw [J.coe_bidegree_smul_left]
-          change (a • ω.1) * η.1 = a • (ω.1 * η.1)
+          change (a • ω.val) * η.val = a • (ω.val * η.val)
           rw [C.smul_left_eq_mul, C.smul_left_eq_mul, mul_assoc]
         | ha u₁ u₂ ih₁ ih₂ =>
           rw [map_add, map_add, ih₁, ih₂, smul_add]

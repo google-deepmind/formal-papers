@@ -5,7 +5,7 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 import Mathlib.Data.Rat.Cast.Defs
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # Linear Independence Conjecture for Zeros of the Riemann Zeta Function
@@ -40,6 +40,11 @@ proves foundational algebraic consequences of the inhomogeneous form:
 * `RiemannZeta.LinearIndependenceConjecture.sub_ne_rat`: non-existence of nonzero rational gaps
   between critical-line zero ordinates.
 * `RiemannZeta.not_linearIndependenceConjecture_of_rat_sub`: refutation lemma from a rational gap.
+
+## References
+
+* William D. Banks, *Shifting the ordinates of zeros of the Riemann zeta function*,
+  arXiv:2405.11084 (2024) (source licensed under CC BY 4.0).
 -/
 
 namespace RiemannZeta

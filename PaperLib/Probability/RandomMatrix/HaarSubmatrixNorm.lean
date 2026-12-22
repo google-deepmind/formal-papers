@@ -28,6 +28,12 @@ submatrices of Haar-random orthogonal matrices in `O(n)`:
    `mul_integral_l2_opNorm_haar_le_stdGaussianMatrix`,
    `integral_l2_opNorm_submatrix_haarOrthogonalMeasure_le`,
    `integral_l2_opNorm_submatrix_emb_haarOrthogonalMeasure_le`, and boundary witnesses.
+
+## References
+
+* Jan Willem van Beek, Victorita Dolean, Ben Moseley, *Local Feature Filtering for Scalable and
+  Well-Conditioned Domain-Decomposed Random Feature Methods*, arXiv:2506.17626 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,10 +213,10 @@ private lemma two_thirds_rpow_step_le_sqrt {j : ℕ} (hj : 1 ≤ j) :
 /-- **Tropp's midpoint-concavity sum lower bound**: for `1 ≤ K ≤ n`,
 `K * √n / (1 + K / (2 * n)) ≤ ∑ i : Fin K, √(n - i - 1 / 2)`. -/
 theorem sum_sqrt_sub_half_ge_tropp {n K : ℕ} (hn : 1 ≤ n) (hK : 1 ≤ K) (hKn : K ≤ n) :
-    (K : ℝ) * √(n : ℝ) / (1 + (K : ℝ) / (2 * n)) ≤ ∑ i : Fin K, √((n : ℝ) - i.1 - 1 / 2) := by
+    (K : ℝ) * √(n : ℝ) / (1 + (K : ℝ) / (2 * n)) ≤ ∑ i : Fin K, √((n : ℝ) - i.val - 1 / 2) := by
   have hsum_step : ∑ i ∈ Finset.range K, (2 / 3 : ℝ) * (((n - i : ℕ) : ℝ) * √((n - i : ℕ) : ℝ) -
       ((n - (i + 1) : ℕ) : ℝ) * √((n - (i + 1) : ℕ) : ℝ)) ≤
-      ∑ i : Fin K, √((n : ℝ) - i.1 - 1 / 2) := by
+      ∑ i : Fin K, √((n : ℝ) - i.val - 1 / 2) := by
     conv_rhs => rw [Fin.sum_univ_eq_sum_range (fun i ↦ √((n : ℝ) - (i : ℝ) - 1 / 2))]
     refine Finset.sum_le_sum fun i hi ↦ ?_; have hiK : i < K := Finset.mem_range.mp hi
     have hstep := two_thirds_rpow_step_le_sqrt (by omega : 1 ≤ n - i)
@@ -247,7 +253,7 @@ private lemma measurable_cfcSqrt_transpose_mul (n K : ℕ) :
 private lemma orth_transpose_mul_self {K : ℕ} (Q : Matrix.orthogonalGroup (Fin K) ℝ) :
     (Q : Matrix (Fin K) (Fin K) ℝ)ᵀ * (Q : Matrix (Fin K) (Fin K) ℝ) = 1 := by
   simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-    (Matrix.mem_unitaryGroup_iff'.mp Q.2)
+    (Matrix.mem_unitaryGroup_iff'.mp Q.property)
 
 private lemma l2_opNorm_le_one_of_conjTranspose_mul {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
     (h : Aᴴ * A = 1) : ‖A‖ ≤ 1 := by
@@ -352,43 +358,43 @@ theorem integral_trace_cfcSqrt_transpose_mul_self_ge {n K : ℕ} (hn : 1 ≤ n) 
   set μP := μW.comap (Subtype.val :
     TauCeti.PosDefMatrix K → selfAdjoint.submodule ℝ (Matrix (Fin K) (Fin K) ℝ))
   have _ : IsProbabilityMeasure μP :=
-    (Measure.isProbabilityMeasure_map_iff measurable_subtype_coe.aemeasurable).mp
+    (Measure.isProbabilityMeasure_map_iff measurable_subtypeVal.aemeasurable).mp
       ((TauCeti.Probability.map_subtype_val_comap_nonsingularWishartMeasure (n : ℝ) 1).symm ▸
         TauCeti.Probability.isProbabilityMeasure_nonsingularWishartMeasure
           (p := K) Matrix.PosDef.one hn_lt)
   have hbartlett := TauCeti.Probability.bartlett_nonsingularWishartMeasure (p := K) (n := (n : ℝ))
     hn_lt (A := id) (HasLaw.id (μ := μP))
   have hdiag_int : ∀ i : Fin K,
-      Integrable (fun W : TauCeti.PosDefMatrix K ↦ (TauCeti.cholesky W).1 i i) μP ∧
-        ∫ W : TauCeti.PosDefMatrix K, (TauCeti.cholesky W).1 i i ∂μP =
-          chiDistMean ((n : ℝ) - i.1) := fun i ↦ by
-    have hi_pos : 0 < (n : ℝ) - i.1 := by
-      have : (i.1 : ℝ) + 1 ≤ K := by exact_mod_cast Nat.succ_le_of_lt i.isLt
+      Integrable (fun W : TauCeti.PosDefMatrix K ↦ (TauCeti.cholesky W).val i i) μP ∧
+        ∫ W : TauCeti.PosDefMatrix K, (TauCeti.cholesky W).val i i ∂μP =
+          chiDistMean ((n : ℝ) - i.val) := fun i ↦ by
+    have hi_pos : 0 < (n : ℝ) - i.val := by
+      have : (i.val : ℝ) + 1 ≤ K := by exact_mod_cast Nat.succ_le_of_lt i.isLt
       linarith
     have hlaw := hbartlett.2.1 i
     have hint_rpow := (TauCeti.Probability.integrable_rpow_chiSquaredMeasure_iff hi_pos (1 / 2)).mpr
       (by linarith)
     have hmeas_rpow := hint_rpow.aestronglyMeasurable
     refine ⟨?_, ?_⟩
-    · rw [show (fun W : TauCeti.PosDefMatrix K ↦ (TauCeti.cholesky W).1 i i) =
+    · rw [show (fun W : TauCeti.PosDefMatrix K ↦ (TauCeti.cholesky W).val i i) =
           (fun x : ℝ ↦ x ^ (1 / 2 : ℝ)) ∘
-            (fun W : TauCeti.PosDefMatrix K ↦ (TauCeti.cholesky W).1 i i ^ 2) by
+            (fun W : TauCeti.PosDefMatrix K ↦ (TauCeti.cholesky W).val i i ^ 2) by
         funext W; rw [Function.comp_apply, ← Real.sqrt_eq_rpow,
-          Real.sqrt_sq ((TauCeti.cholesky W).2.2 i).le]]
+          Real.sqrt_sq ((TauCeti.cholesky W).property.2 i).le]]
       exact (integrable_map_measure (hlaw.map_eq.symm ▸ hmeas_rpow) hlaw.aemeasurable).mp
         (hlaw.map_eq.symm ▸ hint_rpow)
     · have hmap_int := integral_map hlaw.aemeasurable (hlaw.map_eq.symm ▸ hmeas_rpow)
       simp_rw [show ∀ W : TauCeti.PosDefMatrix K,
-          ((TauCeti.cholesky (id W)).1 i i ^ 2) ^ (1 / 2 : ℝ) = (TauCeti.cholesky W).1 i i from
+          ((TauCeti.cholesky (id W)).val i i ^ 2) ^ (1 / 2 : ℝ) = (TauCeti.cholesky W).val i i from
         fun W ↦ by dsimp only [id_eq]; rw [← Real.sqrt_eq_rpow,
-          Real.sqrt_sq ((TauCeti.cholesky W).2.2 i).le]] at hmap_int
+          Real.sqrt_sq ((TauCeti.cholesky W).property.2 i).le]] at hmap_int
       rw [← hmap_int, hlaw.map_eq, TauCeti.Probability.integral_rpow_chiSquaredMeasure hi_pos
         (by linarith), chiDistMean_def, Real.sqrt_eq_rpow]; ring_nf
   let trW := fun W : selfAdjoint.submodule ℝ (Matrix (Fin K) (Fin K) ℝ) ↦
     (CFC.sqrt (W : Matrix (Fin K) (Fin K) ℝ)).trace
   have hmeas_W : Measurable trW :=
     ((Matrix.traceLinearMap (Fin K) ℝ ℝ).toContinuousLinearMap.measurable.comp
-      Matrix.measurable_cfc_sqrt).comp measurable_subtype_coe
+      Matrix.measurable_cfc_sqrt).comp measurable_subtypeVal
   have hmeas_gram : Measurable (TauCeti.Probability.gramSym ∘ Matrix.transpose) :=
     (TauCeti.Probability.measurable_gramSym K n).comp measurable_matrix_transpose
   have hW_μW : Integrable trW μW ∧ ∫ W, trW W ∂μW =
@@ -409,23 +415,24 @@ theorem integral_trace_cfcSqrt_transpose_mul_self_ge {n K : ℕ} (hn : 1 ≤ n) 
   have hμW_eq : μP.map Subtype.val = μW :=
     TauCeti.Probability.map_subtype_val_comap_nonsingularWishartMeasure (n : ℝ) 1
   rw [← hμW_eq] at hW_μW
-  calc (K : ℝ) * √(n : ℝ) / (1 + (K : ℝ) / (2 * n)) ≤ ∑ i : Fin K, √((n : ℝ) - i.1 - 1 / 2) :=
+  calc (K : ℝ) * √(n : ℝ) / (1 + (K : ℝ) / (2 * n)) ≤ ∑ i : Fin K, √((n : ℝ) - i.val - 1 / 2) :=
         sum_sqrt_sub_half_ge_tropp hn hK hKn
-    _ ≤ ∑ i : Fin K, chiDistMean ((n : ℝ) - i.1) := Finset.sum_le_sum fun i _ ↦ by
-        have hle := chiDistMean_ge_sqrt_sub_half (m := n - i.1) (by omega)
-        rwa [Nat.cast_sub (by omega : i.1 ≤ n)] at hle
-    _ = ∫ W : TauCeti.PosDefMatrix K, (TauCeti.cholesky W).1.trace ∂μP := by
+    _ ≤ ∑ i : Fin K, chiDistMean ((n : ℝ) - i.val) := Finset.sum_le_sum fun i _ ↦ by
+        have hle := chiDistMean_ge_sqrt_sub_half (m := n - i.val) (by omega)
+        rwa [Nat.cast_sub (by omega : i.val ≤ n)] at hle
+    _ = ∫ W : TauCeti.PosDefMatrix K, (TauCeti.cholesky W).val.trace ∂μP := by
         simp_rw [Matrix.trace, Matrix.diag]
         rw [integral_finsetSum Finset.univ fun i _ ↦ (hdiag_int i).1]
         exact Finset.sum_congr rfl fun i _ ↦ (hdiag_int i).2.symm
-    _ ≤ ∫ W : TauCeti.PosDefMatrix K, trW W.1 ∂μP :=
+    _ ≤ ∫ W : TauCeti.PosDefMatrix K, trW W.val ∂μP :=
         integral_mono (integrable_finsetSum Finset.univ fun i _ ↦ (hdiag_int i).1)
           ((integrable_map_measure hmeas_W.aestronglyMeasurable
-            measurable_subtype_coe.aemeasurable).mp hW_μW.1)
-          fun W ↦ trace_le_trace_cfcSqrt_of_mul_transpose_eq W.2 (TauCeti.cholesky_mul_transpose W)
+            measurable_subtypeVal.aemeasurable).mp hW_μW.1)
+          fun W ↦ trace_le_trace_cfcSqrt_of_mul_transpose_eq W.property
+              (TauCeti.cholesky_mul_transpose W)
     _ = ∫ G : Matrix (Fin n) (Fin K) ℝ, (CFC.sqrt (Gᵀ * G)).trace
           ∂TauCeti.Probability.stdGaussianMatrix n K :=
-        (integral_map measurable_subtype_coe.aemeasurable
+        (integral_map measurable_subtypeVal.aemeasurable
           hmeas_W.aestronglyMeasurable).symm.trans hW_μW.2
 
 /-- **Isotropy of the Gaussian radial square-root factor**: `𝔼[CFC.sqrt (Gᵀ * G)]` is a scalar
@@ -522,12 +529,12 @@ private lemma exists_orth_extension_of_posDef_transpose_mul_self {n K : ℕ} (hK
     rw [Matrix.transpose_mul, Matrix.transpose_nonsing_inv, hR_symm, Matrix.mul_assoc,
       ← Matrix.mul_assoc Gᵀ, ← hR_sq, Matrix.mul_assoc R R R⁻¹,
       Matrix.mul_nonsing_inv R hR_unit, Matrix.mul_one, Matrix.nonsing_inv_mul R hR_unit]
-  let s : Set (Fin n) := {i : Fin n | i.1 < K}
+  let s : Set (Fin n) := {i : Fin n | i.val < K}
   let v : Fin n → EuclideanSpace ℝ (Fin n) :=
-    fun i ↦ if h : i.1 < K then WithLp.toLp 2 (U.col ⟨i.1, h⟩) else 0
+    fun i ↦ if h : i.val < K then WithLp.toLp 2 (U.col ⟨i.val, h⟩) else 0
   have hv_ortho : Orthonormal ℝ (s.domRestrict v) := orthonormal_iff_ite.mpr fun a b ↦ by
-    have ha : a.1.1 < K := a.2; have hb : b.1.1 < K := b.2
-    have hdot : ⟪v a.1, v b.1⟫ = (Uᵀ * U) ⟨a.1.1, ha⟩ ⟨b.1.1, hb⟩ := by
+    have ha : a.val.val < K := a.property; have hb : b.val.val < K := b.property
+    have hdot : ⟪v a.val, v b.val⟫ = (Uᵀ * U) ⟨a.val.val, ha⟩ ⟨b.val.val, hb⟩ := by
       simp only [v, ha, hb, ↓reduceDIte, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
         Matrix.mul_apply, Matrix.transpose_apply]
       exact Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
@@ -583,7 +590,7 @@ theorem mul_integral_l2_opNorm_haar_le_stdGaussianMatrix {m n K : ℕ} (hKn : K 
       ← hLQ_eq, hcomm]
     exact norm_integral_le_integral_norm _
   have hQK_cont : Continuous QK :=
-    continuous_matrix fun i j ↦ continuous_subtype_val.matrix_elem i (Fin.castLE hKn j)
+    continuous_matrix fun i j ↦ continuous_subtypeVal.matrix_elem i (Fin.castLE hKn j)
   have hF_int : Integrable (Function.uncurry fun Q G ↦ ‖A * QK Q * R G‖) (ν.prod μG) := by
     refine (((integrable_l2_opNorm_stdGaussianMatrix n K).const_mul ‖A‖).comp_snd
       (μ := ν)).mono' (continuous_norm.measurable.comp (TauCeti.measurable_matrix_mul.comp
@@ -606,7 +613,7 @@ theorem mul_integral_l2_opNorm_haar_le_stdGaussianMatrix {m n K : ℕ} (hKn : K 
           refine (ae_map_iff measurable_matrix_transpose.aemeasurable ?_).mp hae_T
             |>.mono fun G hG ↦ by simpa [Matrix.transpose_transpose] using hG
           rw [show {G : Matrix (Fin K) (Fin n) ℝ | (G * Gᵀ).PosDef} =
-              TauCeti.Probability.gramSym (k := K) (n := n) ⁻¹' {W | W.1.PosDef} by
+              TauCeti.Probability.gramSym (k := K) (n := n) ⁻¹' {W | W.val.PosDef} by
             ext G; simp [TauCeti.Probability.coe_gramSym]]
           exact (TauCeti.measurableSet_posDefMatrix K).preimage
             (TauCeti.Probability.measurable_gramSym K n)
@@ -624,7 +631,7 @@ theorem mul_integral_l2_opNorm_haar_le_stdGaussianMatrix {m n K : ℕ} (hKn : K 
           refine (((integrable_l2_opNorm_stdGaussianMatrix n K).const_mul ‖A‖).comp_fst
             (ν := ν)).mono' (continuous_norm.comp
               ((continuous_const.matrix_mul
-                (continuous_subtype_val.comp continuous_snd)).matrix_mul
+                (continuous_subtypeVal.comp continuous_snd)).matrix_mul
                 continuous_fst)).aestronglyMeasurable (ae_of_all _ fun ⟨G, Q⟩ ↦ ?_)
           simp only [Function.uncurry]; rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)]
           exact l2_opNorm_mul3_le A
@@ -796,9 +803,9 @@ theorem integral_l2_opNorm_submatrix_fin_two_witness :
           (by decide : 1 ≤ 2) (Matrix.isHermitian_diagonal_of_self_adjoint ![1, 0]
             (funext fun _ ↦ star_trivial _))
     refine htr.symm.trans_le (integral_mono
-      (((continuous_subtype_val.matrix_elem 0 0).pow 2).integrable_of_hasCompactSupport
+      (((continuous_subtypeVal.matrix_elem 0 0).pow 2).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _))
-      ((continuous_norm.comp (continuous_matrix fun i j ↦ continuous_subtype_val.matrix_elem
+      ((continuous_norm.comp (continuous_matrix fun i j ↦ continuous_subtypeVal.matrix_elem
         (Fin.castLE (by decide) i) (Fin.castLE (by decide) j))).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)) fun Q ↦ ?_)
     have h1 : |(Q : Matrix (Fin 2) (Fin 2) ℝ) 0 0| ≤
@@ -809,7 +816,7 @@ theorem integral_l2_opNorm_submatrix_fin_two_witness :
           (Fin.castLE (by decide : 1 ≤ 2))) 0 0
     have hx_sq : ((Q : Matrix (Fin 2) (Fin 2) ℝ) 0 0) ^ 2 ≤
         |(Q : Matrix (Fin 2) (Fin 2) ℝ) 0 0| := by
-      nlinarith [entry_norm_bound_of_unitary Q.2 0 0,
+      nlinarith [entry_norm_bound_of_unitary Q.property 0 0,
         Real.norm_eq_abs ((Q : Matrix (Fin 2) (Fin 2) ℝ) 0 0),
         sq_abs ((Q : Matrix (Fin 2) (Fin 2) ℝ) 0 0),
         abs_nonneg ((Q : Matrix (Fin 2) (Fin 2) ℝ) 0 0)]

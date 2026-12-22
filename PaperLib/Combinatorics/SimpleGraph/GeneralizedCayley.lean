@@ -57,6 +57,11 @@ connection sets (`MulAut.IsGenCayleySubset`) over arbitrary groups:
   `SimpleGraph.dihedralFour_disconnected_genCayley_witness`,
   `SimpleGraph.dihedralFour_nonInvolutive_sharpness_witness`,
   `SimpleGraph.zmodFourProdTwo_nonVertexTransitive_witness`.
+
+## References
+
+* Liao Qianfen, Liu Weijun, *Generalized Cayley graphs and perfect code*, arXiv:2401.11180
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -831,22 +836,22 @@ theorem involutive_fixedPointFree_of_mem_genCayleyInvolutiveSet {α : MulAut G} 
 `MulAut.IsGenCayleySubset α s`. -/
 def genCayleyNeighborSetEquiv {s : Set G} {α : MulAut G} (hα : α ^ 2 = 1)
     (hs : MulAut.IsGenCayleySubset α s) (u : G) : (genCayley s α).neighborSet u ≃ s where
-  toFun v := ⟨(α u)⁻¹ * v.1, (genCayley_adj_of_isGenCayleySubset hα hs u v.1).mp v.2⟩
-  invFun x := ⟨α u * x.1, (genCayley_adj_iff_exists_mul_of_isGenCayleySubset hα hs u
-    (α u * x.1)).mpr ⟨x.1, x.2, rfl⟩⟩
+  toFun v := ⟨(α u)⁻¹ * v.val, (genCayley_adj_of_isGenCayleySubset hα hs u v.val).mp v.property⟩
+  invFun x := ⟨α u * x.val, (genCayley_adj_iff_exists_mul_of_isGenCayleySubset hα hs u
+    (α u * x.val)).mpr ⟨x.val, x.property, rfl⟩⟩
   left_inv v := by ext; simp [mul_inv_cancel_left]
   right_inv x := by ext; simp [inv_mul_cancel_left]
 
 @[simp, grind =]
 theorem genCayleyNeighborSetEquiv_apply {s : Set G} {α : MulAut G} (hα : α ^ 2 = 1)
     (hs : MulAut.IsGenCayleySubset α s) (u : G) (v : (genCayley s α).neighborSet u) :
-    ((genCayleyNeighborSetEquiv hα hs u v : s) : G) = (α u)⁻¹ * v.1 := rfl
+    ((genCayleyNeighborSetEquiv hα hs u v : s) : G) = (α u)⁻¹ * v.val := rfl
 
 @[simp, grind =]
 theorem genCayleyNeighborSetEquiv_symm_apply {s : Set G} {α : MulAut G} (hα : α ^ 2 = 1)
     (hs : MulAut.IsGenCayleySubset α s) (u : G) (x : s) :
     (((genCayleyNeighborSetEquiv hα hs u).symm x : (genCayley s α).neighborSet u) : G) =
-      α u * x.1 := rfl
+      α u * x.val := rfl
 
 /-- In any group, `((genCayley s α).neighborSet u).ncard = s.ncard` whenever `α ^ 2 = 1` and
 `MulAut.IsGenCayleySubset α s`. -/

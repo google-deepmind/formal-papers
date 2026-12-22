@@ -43,6 +43,11 @@ results, all unconditionally under standard Lean axioms.
   unconditionally under standard Lean axioms via `FourierLevelSet` and `GapGeometry`.
 * `ProbabilityTheory.nguyen_vu_optimal_inverse_closedNhbdInf`: simultaneous Euclidean and
   coordinatewise $\ell^\infty$ (`closedNhbdInf`) approximation corollary.
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

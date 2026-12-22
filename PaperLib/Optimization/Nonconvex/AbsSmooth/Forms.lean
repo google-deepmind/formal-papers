@@ -58,6 +58,11 @@ output map $g : \mathbb{R}^n \times \mathbb{R}^s \to \mathbb{R}$.
   three-stage multi-layer witness representing $\max(0, x_0, 2x_0 + 1)$, illustrating an
   essential kink at $x_0 = -1/2$ ($z_1 = 0$) and a smooth switching surface at $x_0 = -1$
   ($z_0 = 0$).
+
+## References
+
+* Timo Kreimeier, Sebastian Pokutta, Andrea Walther, Zev Woodstock, *On a Frank-Wolfe Approach
+  for Abs-smooth Functions*, arXiv:2303.09881 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,14 +226,14 @@ private lemma locallyLipschitz_truncSwitchVec_of_lt (R : AbsSmoothForm d n s) (i
     LocallyLipschitz (fun x ↦ truncSwitchVec (R.switchVec x) i) := by
   intro x
   let S := Finset.univ.filter (· < i)
-  choose K hK using fun j : S ↦ ih j.1 (Finset.mem_filter.mp j.2).2 x
+  choose K hK using fun j : S ↦ ih j.val (Finset.mem_filter.mp j.property).2 x
   choose t ht hLip using hK
   refine ⟨∑ j : S, K j, ⋂ j : S, t j, Filter.iInter_mem.mpr ht,
     LipschitzOnWith.of_dist_le_mul fun u hu v hv ↦ ?_⟩
   rw [dist_eq_norm, dist_eq_norm]
   have hsq :
       ‖truncSwitchVec (R.switchVec u) i - truncSwitchVec (R.switchVec v) i‖ ^ 2 ≤
-        (∑ j : S, |R.switchVec u j.1 - R.switchVec v j.1|) ^ 2 := by
+        (∑ j : S, |R.switchVec u j.val - R.switchVec v j.val|) ^ 2 := by
     rw [EuclideanSpace.real_norm_sq_eq]
     have hsum_eq :
         ∑ j : Fin s,
@@ -243,13 +248,13 @@ private lemma locallyLipschitz_truncSwitchVec_of_lt (R : AbsSmoothForm d n s) (i
         simp [truncSwitchVec_apply, hji]
     rw [hsum_eq, ← Finset.sum_attach]
     exact Finset.sum_sq_le_sq_sum_of_nonneg (s := Finset.univ)
-      (f := fun j : S ↦ |R.switchVec u j.1 - R.switchVec v j.1|) (fun _ _ ↦ abs_nonneg _)
+      (f := fun j : S ↦ |R.switchVec u j.val - R.switchVec v j.val|) (fun _ _ ↦ abs_nonneg _)
   have hnorm :
       ‖truncSwitchVec (R.switchVec u) i - truncSwitchVec (R.switchVec v) i‖ ≤
-        ∑ j : S, |R.switchVec u j.1 - R.switchVec v j.1| :=
+        ∑ j : S, |R.switchVec u j.val - R.switchVec v j.val| :=
     (sq_le_sq₀ (norm_nonneg _) (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)).mp hsq
   have hsum :
-      ∑ j : S, |R.switchVec u j.1 - R.switchVec v j.1| ≤
+      ∑ j : S, |R.switchVec u j.val - R.switchVec v j.val| ≤
         (∑ j : S, (K j : ℝ)) * ‖u - v‖ := by
     rw [Finset.sum_mul]
     refine Finset.sum_le_sum fun j _ ↦ ?_
@@ -652,8 +657,8 @@ private noncomputable def projInit (z : EuclideanSpace ℝ (Fin (s + 2))) :
 private noncomputable def extendTwo (z : EuclideanSpace ℝ (Fin s)) (a b : ℝ) :
     EuclideanSpace ℝ (Fin (s + 2)) :=
   WithLp.toLp 2 fun k ↦
-    if h : k.1 < s then z ⟨k.1, h⟩
-    else if k.1 = s then a else b
+    if h : k.val < s then z ⟨k.val, h⟩
+    else if k.val = s then a else b
 
 private lemma contDiff_projInit : ContDiff ℝ d (projInit (s := s)) := by
   let L : EuclideanSpace ℝ (Fin (s + 2)) →ₗ[ℝ] EuclideanSpace ℝ (Fin s) :=
@@ -736,7 +741,7 @@ noncomputable def absForm (R : AbsSmoothForm d n s) : AbsSmoothForm d n (s + 2) 
   strictLowerTriangular k x z z' w w' h := by
     simp only [extendTwo, PiLp.toLp_apply]
     split_ifs with hks hkeq
-    · refine R.strictLowerTriangular ⟨k.1, hks⟩ x _ _ _ _ fun j hj ↦ ?_
+    · refine R.strictLowerTriangular ⟨k.val, hks⟩ x _ _ _ _ fun j hj ↦ ?_
       have hlt : Fin.castAdd 2 j < k := Fin.lt_def.mpr hj
       exact h (Fin.castAdd 2 j) hlt
     · have hinit : projInit z = projInit z' := by
@@ -768,7 +773,7 @@ private lemma switchVec_absForm (R : AbsSmoothForm d n s) (x : EuclideanSpace �
   rw [hpi, hpai]
   simp only [extendTwo, PiLp.toLp_apply]
   split_ifs with hks hkeq
-  · exact congrFun (congrArg WithLp.ofLp (R.switchVec_eq x)) ⟨k.1, hks⟩
+  · exact congrFun (congrArg WithLp.ofLp (R.switchVec_eq x)) ⟨k.val, hks⟩
   · rw [eval_def]
   · simp [euclidAbs_apply]
 

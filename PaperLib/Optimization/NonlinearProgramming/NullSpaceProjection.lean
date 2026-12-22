@@ -51,6 +51,11 @@ programming and equality-constrained optimization:
   `Optimization.exists_kerProjector_perturbation_witness_fin1_fin2`,
   `Optimization.exists_kerProjector_formula_not_injective_counterexample_fin2`,
   `Optimization.exists_vector_taylor_sharp_witness_fin1_fin2`.
+
+## References
+
+* Figen Oztoprak, Richard Byrd, Jorge Nocedal, *Constrained Optimization in the Presence of
+  Noise*, arXiv:2110.04355 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -224,12 +229,11 @@ theorem sqrt_le_l2_opNorm_of_hasGramBounds [Nonempty κ] {G : Matrix κ ι ℝ} 
   have hu_norm : ‖u‖ = 1 := by simp [u]
   have hu_dot : u.ofLp ⬝ᵥ u.ofLp = 1 := by
     rw [← real_norm_sq_eq_dotProduct_null, hu_norm, one_pow]
-  have hlow : κ₁ ≤ ‖(EuclideanSpace.equiv ι ℝ).symm (Gᵀ *ᵥ u.ofLp)‖ ^ 2 := by
+  have hlow : κ₁ ≤ ‖(WithLp.toLp 2 (Gᵀ *ᵥ u.ofLp) : EuclideanSpace ℝ ι)‖ ^ 2 := by
     have h1 := (hquad u.ofLp).1
     rw [hu_dot, mul_one, dotProduct_mulVec_mul_transpose_null] at h1
-    change κ₁ ≤ ‖(WithLp.toLp 2 (Gᵀ *ᵥ u.ofLp) : EuclideanSpace ℝ ι)‖ ^ 2
     rwa [real_norm_sq_eq_dotProduct_null]
-  have hup : ‖(EuclideanSpace.equiv ι ℝ).symm (Gᵀ *ᵥ u.ofLp)‖ ≤ ‖G‖ := by
+  have hup : ‖(WithLp.toLp 2 (Gᵀ *ᵥ u.ofLp) : EuclideanSpace ℝ ι)‖ ≤ ‖G‖ := by
     simpa only [hu_norm, mul_one, l2_opNorm_transpose_eq] using Matrix.l2_opNorm_mulVec Gᵀ u
   have hsq : (Real.sqrt κ₁) ^ 2 ≤ ‖G‖ ^ 2 :=
     (Real.sq_sqrt hκ₁.le).symm ▸ hlow.trans ((sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mpr hup)

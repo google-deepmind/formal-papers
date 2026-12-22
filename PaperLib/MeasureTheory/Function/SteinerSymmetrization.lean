@@ -61,6 +61,12 @@ Horizontal functional Steiner symmetrization on `EuclideanSpace ℝ (Fin 2)` (re
   `MeasureTheory.exists_shifted_rect_steinerSymmFirst_witness`,
   `MeasureTheory.exists_integral_riesz_steinerSymmFirst_strict`,
   `MeasureTheory.exists_not_isSteinerSymmFirst_steinerSymmFirst`.
+
+## References
+
+* Shanfa Lai, Guolin Qin, Weicheng Zhan, *Existence and Stability of the Lamb Dipoles for the
+  Quasi-Geostrophic Shallow-Water Equations*, arXiv:2206.02174 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public noncomputable section
@@ -527,7 +533,9 @@ theorem memLp_steinerSymmFirst {T : Set ℝ} {f : E2 → ℝ} {p : ℝ≥0∞} (
     (hf_nn : 0 ≤ᵐ[volume.restrict {x | x 1 ∈ T}] f)
     (hf : MemLp f p (volume.restrict {x | x 1 ∈ T})) :
     MemLp (steinerSymmFirst f) p (volume.restrict {x | x 1 ∈ T}) := by
-  rw [memLp_iff, eLpNorm_steinerSymmFirst hp hptop hf_nn hf]; exact hf.eLpNorm_lt_top
+  rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp),
+    eLpNorm_steinerSymmFirst hp hptop hf_nn hf]
+  exact hf.eLpNorm_lt_top
 
 /-- `IntegrableOn` preservation under horizontal Steiner symmetrization. -/
 theorem integrableOn_steinerSymmFirst {T : Set ℝ} {f : E2 → ℝ}
@@ -1221,7 +1229,7 @@ private lemma integral_indicator_one_eq {A : Set E2} (hA : MeasurableSet A) (μ 
 private lemma integrable_indicator_one {E : Set E2} (hEm : MeasurableSet E) {μ : Measure E2}
     (hfin : μ E ≠ ∞) : Integrable (E.indicator (1 : E2 → ℝ)) μ := by
   have hEm1 : Measurable (E.indicator (1 : E2 → ℝ)) := measurable_const.indicator hEm
-  rw [← memLp_one_iff_integrable, memLp_iff,
+  rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
     eLpNorm_one_eq_lintegral_eNorm hEm1.aestronglyMeasurable,
     show (fun x : E2 ↦ ‖E.indicator (1 : E2 → ℝ) x‖ₑ) = E.indicator 1 from funext fun x ↦ by
       by_cases hx : x ∈ E <;> simp [hx], lintegral_indicator_one hEm]
@@ -1295,7 +1303,7 @@ theorem exists_shifted_rect_steinerSymmFirst_witness :
       ⟨1, by rintro _ ⟨t, rfl⟩; by_cases h : !₂[t, x₂] ∈ R₁ <;> simp [f, h]⟩,
     by rw [heLp_f]; norm_num, by rw [heLp_f]; norm_num,
     eLpNorm_steinerSymmFirst one_le_two ENNReal.ofNat_ne_top hf_nn
-      (by rw [memLp_iff, heLp_f]; norm_num),
+      (by rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, heLp_f]; norm_num),
     hwf_int, hwf_pos,
     integral_weight_mul_steinerSymmFirst measurableSet_Ioi (fun _ ht ↦ ht.le) hf_nn hwf_int⟩
 

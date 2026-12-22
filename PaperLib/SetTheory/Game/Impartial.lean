@@ -38,6 +38,12 @@ Sprague–Grundy theorem, and Bouton's bitwise exclusive-or theorem for finite N
   `SetTheory.PGame.IsImpartial.grundy_add_of_natCast`,
   `SetTheory.PGame.IsImpartial.exists_nat_grundy_add_of_isShort`: Sprague–Grundy and Bouton
   theorems.
+
+## References
+
+* Boris Alexeev, Paul Ellis, Michael Richter, Thotsaporn Aek Thanatipanonda, *The Penults of
+  Tak: Adventures in impartial, normal-play, positional games*, arXiv:2408.01837 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -298,14 +304,15 @@ namespace Ordinal
 /-- The *minimum excluded value* (`mex`) of a `u`-small set of ordinals `s : Set Ordinal.{u}`,
 defined as the least ordinal in the complement `sᶜ` (bounded above by `⨆ b : Shrink s, ... + 1`). -/
 noncomputable def mex (s : Set Ordinal.{u}) [Small.{u} s] : Ordinal.{u} :=
-  min (sInf sᶜ) (⨆ i : Shrink.{u} s, ((equivShrink s).symm i).1 + 1)
+  min (sInf sᶜ) (⨆ i : Shrink.{u} s, ((equivShrink s).symm i).val + 1)
 
 /-- `Ordinal.mex s` equals `sInf sᶜ` since `⨆ i : Shrink s, ... + 1` belongs to `sᶜ`. -/
 theorem mex_def (s : Set Ordinal.{u}) [Small.{u} s] : mex s = sInf sᶜ := by
   refine min_eq_left (csInf_le' fun hs ↦ ?_)
   let i : Shrink.{u} s := equivShrink s ⟨_, hs⟩
-  have hle : ((equivShrink s).symm i).1 + 1 ≤ ⨆ j : Shrink.{u} s, ((equivShrink s).symm j).1 + 1 :=
-    le_ciSup (f := fun j : Shrink.{u} s ↦ ((equivShrink s).symm j).1 + 1)
+  have hle : ((equivShrink s).symm i).val + 1 ≤
+      ⨆ j : Shrink.{u} s, ((equivShrink s).symm j).val + 1 :=
+    le_ciSup (f := fun j : Shrink.{u} s ↦ ((equivShrink s).symm j).val + 1)
       Ordinal.bddAbove_of_small i
   rw [Equiv.symm_apply_apply] at hle
   exact lt_irrefl _ (Order.add_one_le_iff.mp hle)
@@ -313,7 +320,7 @@ theorem mex_def (s : Set Ordinal.{u}) [Small.{u} s] : mex s = sInf sᶜ := by
 /-- `Ordinal.mex s` never belongs to `s`. -/
 theorem mex_notMem (s : Set Ordinal.{u}) [Small.{u} s] : mex s ∉ s := by
   rw [mex_def]
-  have hne : sᶜ.Nonempty := Set.nonempty_iff_ne_empty.mpr fun h ↦
+  have hne : sᶜ.Nonempty := Set.ne_empty_iff_nonempty.mp fun h ↦
     Ordinal.not_bddAbove_compl_of_small s (h ▸ bddAbove_empty)
   exact csInf_mem hne
 
@@ -336,12 +343,12 @@ theorem mex_eq_iff {s : Set Ordinal.{u}} [Small.{u} s] {m : Ordinal.{u}} :
 
 /-- For any `u`-small `s : Set Ordinal.{u}`, `mex s` is bounded above by `⨆ b : s, b.1 + 1`. -/
 theorem mex_le_iSup_subtype_add_one (s : Set Ordinal.{u}) [Small.{u} s] :
-    mex s ≤ ⨆ b : s, b.1 + 1 := by
+    mex s ≤ ⨆ b : s, b.val + 1 := by
   refine mex_le_of_notMem fun hs ↦ ?_
-  let u₀ : s := ⟨⨆ b : s, b.1 + 1, hs⟩
-  have hle : u₀.1 + 1 ≤ ⨆ b : s, b.1 + 1 :=
-    le_ciSup (f := fun b : s ↦ b.1 + 1) Ordinal.bddAbove_of_small u₀
-  exact lt_irrefl u₀.1 (Order.add_one_le_iff.mp hle)
+  let u₀ : s := ⟨⨆ b : s, b.val + 1, hs⟩
+  have hle : u₀.val + 1 ≤ ⨆ b : s, b.val + 1 :=
+    le_ciSup (f := fun b : s ↦ b.val + 1) Ordinal.bddAbove_of_small u₀
+  exact lt_irrefl u₀.val (Order.add_one_le_iff.mp hle)
 
 /-- For any `u`-small `ι` and `f : ι → Ordinal.{u}`, `mex (Set.range f) ≤ ⨆ i, f i + 1`. -/
 theorem mex_le_iSup_add_one {ι : Type*} [Small.{u} ι] (f : ι → Ordinal.{u}) :
@@ -370,14 +377,16 @@ so that both Left and Right may move to `nim b` for any ordinal `b < o`. -/
 noncomputable def nim (o : Ordinal.{u}) : PGame.{u} :=
   WellFoundedLT.fix (fun o ih ↦
     mk (Shrink.{u} (Set.Iio o)) (Shrink.{u} (Set.Iio o))
-      (fun i ↦ ih ((equivShrink (Set.Iio o)).symm i).1 ((equivShrink (Set.Iio o)).symm i).2)
-      (fun j ↦ ih ((equivShrink (Set.Iio o)).symm j).1 ((equivShrink (Set.Iio o)).symm j).2)) o
+      (fun i ↦ ih ((equivShrink (Set.Iio o)).symm i).val ((equivShrink
+          (Set.Iio o)).symm i).property)
+      (fun j ↦ ih ((equivShrink (Set.Iio o)).symm j).val ((equivShrink
+          (Set.Iio o)).symm j).property)) o
 
 /-- Recursive unfolding equation for `SetTheory.PGame.nim`. -/
 theorem nim_def (o : Ordinal.{u}) :
     nim o = mk (Shrink.{u} (Set.Iio o)) (Shrink.{u} (Set.Iio o))
-      (fun i ↦ nim ((equivShrink (Set.Iio o)).symm i).1)
-      (fun j ↦ nim ((equivShrink (Set.Iio o)).symm j).1) :=
+      (fun i ↦ nim ((equivShrink (Set.Iio o)).symm i).val)
+      (fun j ↦ nim ((equivShrink (Set.Iio o)).symm j).val) :=
   WellFoundedLT.fix_eq _ o
 
 /-- The Left move index type of `nim o` is `Shrink.{u} (Set.Iio o)`. -/
@@ -401,25 +410,25 @@ noncomputable def toRightMovesNim (o : Ordinal.{u}) : (nim o).RightMoves ≃ Set
 /-- Left option projection for `nim o` indexed directly by `(nim o).LeftMoves`. -/
 @[grind =]
 theorem nim_moveLeft' {o : Ordinal.{u}} (i : (nim o).LeftMoves) :
-    (nim o).moveLeft i = nim (toLeftMovesNim o i).1 :=
+    (nim o).moveLeft i = nim (toLeftMovesNim o i).val :=
   moveLeft_of_eq_mk (nim_def o) (leftMoves_nim o) i
 
 /-- Left option of `nim o` corresponding to `b : Set.Iio o` is `nim b.1`. -/
 @[simp, grind =]
 theorem nim_moveLeft {o : Ordinal.{u}} (b : Set.Iio o) :
-    (nim o).moveLeft ((toLeftMovesNim o).symm b) = nim b.1 := by
+    (nim o).moveLeft ((toLeftMovesNim o).symm b) = nim b.val := by
   rw [nim_moveLeft', Equiv.apply_symm_apply]
 
 /-- Right option projection for `nim o` indexed directly by `(nim o).RightMoves`. -/
 @[grind =]
 theorem nim_moveRight' {o : Ordinal.{u}} (j : (nim o).RightMoves) :
-    (nim o).moveRight j = nim (toRightMovesNim o j).1 :=
+    (nim o).moveRight j = nim (toRightMovesNim o j).val :=
   moveRight_of_eq_mk (nim_def o) (rightMoves_nim o) j
 
 /-- Right option of `nim o` corresponding to `b : Set.Iio o` is `nim b.1`. -/
 @[simp, grind =]
 theorem nim_moveRight {o : Ordinal.{u}} (b : Set.Iio o) :
-    (nim o).moveRight ((toRightMovesNim o).symm b) = nim b.1 := by
+    (nim o).moveRight ((toRightMovesNim o).symm b) = nim b.val := by
   rw [nim_moveRight', Equiv.apply_symm_apply]
 
 /-- Universal quantification over Left moves of `nim o` reduces to ordinals below `o`. -/
@@ -497,14 +506,14 @@ theorem neg_nim (o : Ordinal.{u}) : -(nim o) = nim o := by
   refine WellFoundedLT.induction (motive := fun x : Ordinal.{u} ↦ -(nim x) = nim x) o fun a ih ↦ ?_
   rw [nim_def a, neg_mk]
   congr <;> funext i <;>
-    exact ih ((equivShrink (Set.Iio a)).symm i).1 ((equivShrink (Set.Iio a)).symm i).2
+    exact ih ((equivShrink (Set.Iio a)).symm i).val ((equivShrink (Set.Iio a)).symm i).property
 
 /-- Every transfinite Nim heap `nim o` is impartial. -/
 instance instIsImpartialNim (o : Ordinal.{u}) : IsImpartial (nim o) := by
   refine WellFoundedLT.induction (motive := fun x : Ordinal.{u} ↦ IsImpartial (nim x)) o
     fun a ih ↦ IsImpartial.mk (by rw [neg_nim]) (fun i ↦ ?_) (fun j ↦ ?_)
-  · rw [nim_moveLeft']; exact ih (toLeftMovesNim a i).1 (toLeftMovesNim a i).2
-  · rw [nim_moveRight']; exact ih (toRightMovesNim a j).1 (toRightMovesNim a j).2
+  · rw [nim_moveLeft']; exact ih (toLeftMovesNim a i).val (toLeftMovesNim a i).property
+  · rw [nim_moveRight']; exact ih (toRightMovesNim a j).val (toRightMovesNim a j).property
 
 /-- The ordinal birthday of `nim o` is `o`. -/
 @[simp, grind =]
@@ -512,10 +521,10 @@ theorem birthday_nim (o : Ordinal.{u}) : (nim o).birthday = o := by
   refine WellFoundedLT.induction (motive := fun x : Ordinal.{u} ↦ (nim x).birthday = x) o
     fun a ih ↦ le_antisymm (birthday_le_iff.mpr ⟨fun i ↦ ?_, fun j ↦ ?_⟩)
       (le_of_forall_lt fun b hb ↦ ?_)
-  · rw [nim_moveLeft', ih (toLeftMovesNim a i).1 (toLeftMovesNim a i).2]
-    exact (toLeftMovesNim a i).2
-  · rw [nim_moveRight', ih (toRightMovesNim a j).1 (toRightMovesNim a j).2]
-    exact (toRightMovesNim a j).2
+  · rw [nim_moveLeft', ih (toLeftMovesNim a i).val (toLeftMovesNim a i).property]
+    exact (toLeftMovesNim a i).property
+  · rw [nim_moveRight', ih (toRightMovesNim a j).val (toRightMovesNim a j).property]
+    exact (toRightMovesNim a j).property
   · have hlt := birthday_moveLeft_lt (nim a) ((toLeftMovesNim a).symm ⟨b, hb⟩)
     rwa [nim_moveLeft, ih b hb] at hlt
 
@@ -524,17 +533,17 @@ theorem birthday_nim (o : Ordinal.{u}) : (nim o).birthday = o := by
 theorem grundy_nim (o : Ordinal.{u}) : (nim o).grundy = o := by
   refine WellFoundedLT.induction (motive := fun x : Ordinal.{u} ↦ (nim x).grundy = x) o
     fun a ih ↦ grundy_eq_iff.mpr ⟨fun i ↦ ?_, fun b hb ↦ ⟨(toLeftMovesNim a).symm ⟨b, hb⟩, ?_⟩⟩
-  · rw [nim_moveLeft', ih (toLeftMovesNim a i).1 (toLeftMovesNim a i).2]
-    exact (toLeftMovesNim a i).2.ne
+  · rw [nim_moveLeft', ih (toLeftMovesNim a i).val (toLeftMovesNim a i).property]
+    exact (toLeftMovesNim a i).property.ne
   · rw [nim_moveLeft, ih b hb]
 
 /-- Left has no legal moves from `nim 0`. -/
 instance instIsEmptyLeftMovesNimZero : IsEmpty (nim (0 : Ordinal.{u})).LeftMoves :=
-  ⟨fun i ↦ ((Set.mem_Iio.mp (toLeftMovesNim 0 i).2).not_ge zero_le).elim⟩
+  ⟨fun i ↦ ((Set.mem_Iio.mp (toLeftMovesNim 0 i).property).not_ge zero_le).elim⟩
 
 /-- Right has no legal moves from `nim 0`. -/
 instance instIsEmptyRightMovesNimZero : IsEmpty (nim (0 : Ordinal.{u})).RightMoves :=
-  ⟨fun j ↦ ((Set.mem_Iio.mp (toRightMovesNim 0 j).2).not_ge zero_le).elim⟩
+  ⟨fun j ↦ ((Set.mem_Iio.mp (toRightMovesNim 0 j).property).not_ge zero_le).elim⟩
 
 /-- Structural relabelling identifying `nim 0` with `(0 : PGame)`. -/
 noncomputable def nimZeroRelabelling : Relabelling (nim (0 : Ordinal.{u})) 0 :=
@@ -555,11 +564,11 @@ noncomputable instance instUniqueRightMovesNimOne : Unique (nim (1 : Ordinal.{u}
 noncomputable def nimOneRelabelling : Relabelling (nim (1 : Ordinal.{u})) star :=
   Relabelling.mk (Equiv.ofUnique _ _) (Equiv.ofUnique _ _)
     (fun i ↦ by
-      rw [nim_moveLeft', Order.lt_one_iff.mp (Set.mem_Iio.mp (toLeftMovesNim 1 i).2),
+      rw [nim_moveLeft', Order.lt_one_iff.mp (Set.mem_Iio.mp (toLeftMovesNim 1 i).property),
         star_moveLeft]
       exact nimZeroRelabelling)
     (fun j ↦ by
-      rw [nim_moveRight', Order.lt_one_iff.mp (Set.mem_Iio.mp (toRightMovesNim 1 _).2),
+      rw [nim_moveRight', Order.lt_one_iff.mp (Set.mem_Iio.mp (toRightMovesNim 1 _).property),
         star_moveRight]
       exact nimZeroRelabelling)
 
@@ -577,11 +586,11 @@ instance instIsShortNimNatCast (n : ℕ) : IsShort (nim (n : Ordinal.{u})) := by
     Finite.of_equiv (Set.Iio (k : Ordinal.{u})) (toRightMovesNim (k : Ordinal.{u})).symm
   refine IsShort.mk (fun i ↦ ?_) (fun j ↦ ?_)
   · rw [nim_moveLeft']
-    have hi := Set.mem_Iio.mp (toLeftMovesNim (k : Ordinal.{u}) i).2
+    have hi := Set.mem_Iio.mp (toLeftMovesNim (k : Ordinal.{u}) i).property
     obtain ⟨m, hm⟩ := Ordinal.eq_natCast_of_le_natCast hi.le
     rw [hm] at hi ⊢; exact ih m (Nat.cast_lt.mp hi)
   · rw [nim_moveRight']
-    have hj := Set.mem_Iio.mp (toRightMovesNim (k : Ordinal.{u}) j).2
+    have hj := Set.mem_Iio.mp (toRightMovesNim (k : Ordinal.{u}) j).property
     obtain ⟨m, hm⟩ := Ordinal.eq_natCast_of_le_natCast hj.le
     rw [hm] at hj ⊢; exact ih m (Nat.cast_lt.mp hj)
 
@@ -629,14 +638,14 @@ theorem IsImpartial.equiv_nim_grundy (x : PGame.{u}) [hx : IsImpartial x] :
         (ihL i).symm.trans (equiv_iff_add_equiv_zero.mpr heq)
       exact grundy_moveLeft_ne x i (nim_equiv_iff.mp hni)
     · rw [add_moveLeft_inr, nim_moveLeft']
-      obtain ⟨i₀, hi₀⟩ := exists_moveLeft_grundy_eq (toLeftMovesNim x.grundy k).2
+      obtain ⟨i₀, hi₀⟩ := exists_moveLeft_grundy_eq (toLeftMovesNim x.grundy k).property
       refine fuzzy_zero_iff_exists_moveLeft_equiv_zero.mpr
         ⟨toLeftMovesAdd.symm (Sum.inl i₀), ?_⟩
       rw [add_moveLeft_inl]
-      have hi₀_eq : (x.moveLeft i₀).Equiv (nim (toLeftMovesNim x.grundy k).1) :=
+      have hi₀_eq : (x.moveLeft i₀).Equiv (nim (toLeftMovesNim x.grundy k).val) :=
         hi₀ ▸ ihL i₀
       exact (hi₀_eq.add_congr (Equiv.refl _)).trans
-        (add_self_equiv_zero (nim (toLeftMovesNim x.grundy k).1))
+        (add_self_equiv_zero (nim (toLeftMovesNim x.grundy k).val))
 
 /-- An impartial pre-game `x` is Conway-equivalent to `nim o` if and only if `x.grundy = o`. -/
 theorem IsImpartial.equiv_nim_iff {x : PGame.{u}} [IsImpartial x] {o : Ordinal.{u}} :
@@ -699,7 +708,7 @@ theorem grundy_nim_add_nim (a b : ℕ) :
   refine Nat.strongRecOn n fun k ih x y hxy ↦ ?_
   refine grundy_eq_iff.mpr ⟨forall_leftMoves_add.mpr ⟨fun i ↦ ?_, fun j ↦ ?_⟩, fun c hc ↦ ?_⟩
   · rw [add_moveLeft_inl, nim_moveLeft']
-    have hi := Set.mem_Iio.mp (toLeftMovesNim (x : Ordinal.{u}) i).2
+    have hi := Set.mem_Iio.mp (toLeftMovesNim (x : Ordinal.{u}) i).property
     obtain ⟨x', hx'⟩ := Ordinal.eq_natCast_of_le_natCast hi.le
     rw [hx'] at hi ⊢
     have hx'lt : x' < x := Nat.cast_lt.mp hi
@@ -707,7 +716,7 @@ theorem grundy_nim_add_nim (a b : ℕ) :
     intro hxor
     exact hx'lt.ne (by simpa only [Nat.xor_xor_cancel_right] using congrArg (· ^^^ y) hxor)
   · rw [add_moveLeft_inr, nim_moveLeft']
-    have hj := Set.mem_Iio.mp (toLeftMovesNim (y : Ordinal.{u}) j).2
+    have hj := Set.mem_Iio.mp (toLeftMovesNim (y : Ordinal.{u}) j).property
     obtain ⟨y', hy'⟩ := Ordinal.eq_natCast_of_le_natCast hj.le
     rw [hy'] at hj ⊢
     have hy'lt : y' < y := Nat.cast_lt.mp hj

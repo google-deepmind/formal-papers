@@ -33,6 +33,11 @@ over a field.
   `LieAlgebra.pairExteriorToBracket_surjective`, `LieAlgebra.pairExteriorKerEquivPairMultiplier`,
   `LieAlgebra.finrank_pairExterior_eq`: the relative exterior product `L ∧ N = K₂ / ∂₃(K₃)`, its
   surjection onto `⁅⊤, N⁆` with kernel `PairMultiplier R L N`, and the rank-nullity identity.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -96,7 +101,7 @@ theorem pairChainSubmodule_one_eq_comap :
         N.mkQ.toLinearMap.comp (exteriorPower.oneEquiv R L).toLinearMap :=
     exteriorPower.oneEquiv_naturality N.mkQ.toLinearMap
   have h0 := LinearMap.congr_fun hnat w
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h0
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h0
   rw [h0]
   exact N.mkQ_eq_zero
 
@@ -118,9 +123,9 @@ private theorem ιMulti_two_add_left {A : Type*} [AddCommGroup A] [Module R A] (
 with `n ∈ N` and `x ∈ L`. -/
 theorem pairChainSubmodule_two_eq_span :
     pairChainSubmodule R L N 2 =
-      Submodule.span R {w | ∃ (n : N) (x : L), w = exteriorPower.ιMulti R 2 ![n.1, x]} := by
+      Submodule.span R {w | ∃ (n : N) (x : L), w = exteriorPower.ιMulti R 2 ![n.val, x]} := by
   set S : Submodule R (⋀[R]^2 L) :=
-    Submodule.span R {w | ∃ (n : N) (x : L), w = exteriorPower.ιMulti R 2 ![n.1, x]}
+    Submodule.span R {w | ∃ (n : N) (x : L), w = exteriorPower.ιMulti R 2 ![n.val, x]}
   refine le_antisymm ?_ ?_
   · set Q := (⋀[R]^2 L) ⧸ S
     let B : L →ₗ[R] L →ₗ[R] Q :=
@@ -185,10 +190,10 @@ theorem pairChainSubmodule_two_eq_span :
   · rw [Submodule.span_le]
     rintro _ ⟨n, x, rfl⟩
     rw [SetLike.mem_coe, mem_pairChainSubmodule_iff, exteriorPower.map_apply_ιMulti]
-    have hmk : N.mkQ.toLinearMap ∘ ![n.1, x] = ![0, N.mkQ x] := by
+    have hmk : N.mkQ.toLinearMap ∘ ![n.val, x] = ![0, N.mkQ x] := by
       ext i
       fin_cases i
-      · exact N.mkQ_eq_zero.mpr n.2
+      · exact N.mkQ_eq_zero.mpr n.property
       · rfl
     rw [hmk]
     exact (exteriorPower.ιMulti R 2).map_coord_zero 0 rfl
@@ -240,7 +245,7 @@ variable {R L N}
 /-- Coercion of `pairChainDiff R L N n w` to `⋀[R]^n L` agrees with `ceChainDiff R L n w.1`. -/
 @[simp, grind =]
 theorem coe_pairChainDiff (n : ℕ) (w : pairChainSubmodule R L N (n + 1)) :
-    (pairChainDiff R L N n w : ⋀[R]^n L) = ceChainDiff R L n w.1 := by
+    (pairChainDiff R L N n w : ⋀[R]^n L) = ceChainDiff R L n w.val := by
   rfl
 
 /-- In degree zero, `pairChainDiff R L N 0` vanishes identically. -/
@@ -301,8 +306,8 @@ theorem pairChainComplexIncl_f (n : ℕ) :
     rw [HomologicalComplex.comp_f, pairChainComplexIncl_f, ceChainComplexMap_f,
       HomologicalComplex.zero_f]
     refine ModuleCat.hom_ext <| LinearMap.ext fun w ↦ ?_
-    change exteriorPower.map n N.mkQ.toLinearMap w.1 = 0
-    exact mem_pairChainSubmodule_iff.mp w.2
+    change exteriorPower.map n N.mkQ.toLinearMap w.val = 0
+    exact mem_pairChainSubmodule_iff.mp w.property
 
 /-- The first object of `pairShortComplex R L N` is `pairChainComplex R L N`. -/
 @[simp]
@@ -402,7 +407,7 @@ private noncomputable def pairChainSubmoduleOneEquiv :
 @[simp]
 private theorem coe_pairChainSubmoduleOneEquiv (w : pairChainSubmodule R L N 1) :
     ((pairChainSubmoduleOneEquiv R L N w : N.toSubmodule) : L) =
-      exteriorPower.oneEquiv R L w.1 := by
+      exteriorPower.oneEquiv R L w.val := by
   rfl
 
 private theorem map_pairChainSubmoduleOneEquiv_range :
@@ -414,22 +419,22 @@ private theorem map_pairChainSubmoduleOneEquiv_range :
     rw [Submodule.mem_comap, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap,
       coe_pairChainSubmoduleOneEquiv, coe_pairChainDiff]
     have hspan : ∀ u ∈
-        Submodule.span R {t | ∃ (n : N) (x : L), t = exteriorPower.ιMulti R 2 ![n.1, x]},
+        Submodule.span R {t | ∃ (n : N) (x : L), t = exteriorPower.ιMulti R 2 ![n.val, x]},
         exteriorPower.oneEquiv R L (ceChainDiff R L 1 u) ∈ ⁅(⊤ : LieIdeal R L), N⁆ := by
       intro u hu
       induction hu using Submodule.span_induction with
       | mem _ hx =>
         rcases hx with ⟨n, x, rfl⟩
         rw [ceChainDiff_one_ιMulti, exteriorPower.oneEquiv_ιMulti]
-        change ⁅n.1, x⁆ ∈ ⁅(⊤ : LieIdeal R L), N⁆
+        change ⁅n.val, x⁆ ∈ ⁅(⊤ : LieIdeal R L), N⁆
         rw [← lie_skew]
-        exact neg_mem (LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) n.2)
+        exact neg_mem (LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) n.property)
       | zero => simp
       | add _ _ _ _ hx hy =>
         rw [map_add, map_add]; exact Submodule.add_mem _ hx hy
       | smul r _ _ hx =>
         rw [map_smul, map_smul]; exact Submodule.smul_mem _ r hx
-    exact hspan w.1 ((pairChainSubmodule_two_eq_span R L N).le w.2)
+    exact hspan w.val ((pairChainSubmodule_two_eq_span R L N).le w.property)
   · intro y hy
     rw [Submodule.mem_comap, Submodule.coe_subtype, LieSubmodule.mem_toSubmodule,
       ← LieSubmodule.mem_toSubmodule, LieSubmodule.lieIdeal_oper_eq_linear_span'] at hy
@@ -462,9 +467,9 @@ noncomputable def pairHomologyOneEquiv :
 theorem pairHomologyOneEquiv_homologyπ (c : (pairChainComplex R L N).cycles 1) :
     pairHomologyOneEquiv R L N ((pairChainComplex R L N).homologyπ 1 c) =
       Submodule.Quotient.mk
-        ⟨exteriorPower.oneEquiv R L ((pairChainComplex R L N).iCycles 1 c).1,
+        ⟨exteriorPower.oneEquiv R L ((pairChainComplex R L N).iCycles 1 c).val,
           (pairChainSubmodule_one_eq_comap R L N).le
-            ((pairChainComplex R L N).iCycles 1 c).2⟩ := by
+            ((pairChainComplex R L N).iCycles 1 c).property⟩ := by
   let S := pairScConcrete R L N 0
   have h1 : ((pairChainComplex R L N).isoHomologyι 1 0 (by simp)
         (pairChainComplex_d_one_zero R L N)).hom ((pairChainComplex R L N).homologyπ 1 c) =
@@ -503,7 +508,7 @@ abbrev pairExterior : Type (max uR uL) :=
   pairChainSubmodule R L N 2 ⧸ LinearMap.range (pairChainDiff R L N 2)
 
 private theorem oneEquiv_pairChainDiff_one_mem (w : pairChainSubmodule R L N 2) :
-    exteriorPower.oneEquiv R L (ceChainDiff R L 1 w.1) ∈ ⁅(⊤ : LieIdeal R L), N⁆ := by
+    exteriorPower.oneEquiv R L (ceChainDiff R L 1 w.val) ∈ ⁅(⊤ : LieIdeal R L), N⁆ := by
   have hw := map_pairChainSubmoduleOneEquiv_range R L N ▸
     Submodule.mem_map_of_mem (LinearMap.mem_range_self (pairChainDiff R L N 1) w)
   rw [Submodule.mem_comap, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap,
@@ -513,7 +518,7 @@ private theorem oneEquiv_pairChainDiff_one_mem (w : pairChainSubmodule R L N 2) 
 private noncomputable def pairChainDiffOneToBracket :
     pairChainSubmodule R L N 2 →ₗ[R] ↥⁅(⊤ : LieIdeal R L), N⁆ where
   toFun w :=
-    ⟨exteriorPower.oneEquiv R L (ceChainDiff R L 1 w.1), oneEquiv_pairChainDiff_one_mem R L N w⟩
+    ⟨exteriorPower.oneEquiv R L (ceChainDiff R L 1 w.val), oneEquiv_pairChainDiff_one_mem R L N w⟩
   map_add' _ _ := Subtype.ext <| by simp
   map_smul' _ _ := Subtype.ext <| by simp
 
@@ -525,7 +530,7 @@ noncomputable def pairExteriorToBracket :
     rintro _ ⟨z, rfl⟩
     rw [LinearMap.mem_ker]
     apply Subtype.ext
-    change exteriorPower.oneEquiv R L (ceChainDiff R L 1 (pairChainDiff R L N 2 z).1) = 0
+    change exteriorPower.oneEquiv R L (ceChainDiff R L 1 (pairChainDiff R L N 2 z).val) = 0
     simp
 
 /-- Evaluation of `pairExteriorToBracket` on the quotient class of
@@ -533,7 +538,7 @@ noncomputable def pairExteriorToBracket :
 @[simp, grind =]
 theorem pairExteriorToBracket_mk (w : pairChainSubmodule R L N 2) :
     (pairExteriorToBracket R L N (Submodule.Quotient.mk w) : L) =
-      exteriorPower.oneEquiv R L (ceChainDiff R L 1 w.1) := by
+      exteriorPower.oneEquiv R L (ceChainDiff R L 1 w.val) := by
   rfl
 
 /-- `LieAlgebra.pairExteriorToBracket` is surjective onto `⁅(⊤ : LieIdeal R L), N⁆`. -/
@@ -567,7 +572,7 @@ private theorem ker_pairExteriorToBracket_eq_map :
   rw [LinearMap.mem_ker, Submodule.mem_map]
   constructor
   · intro hw
-    have hw0 : exteriorPower.oneEquiv R L (ceChainDiff R L 1 w.1) = 0 :=
+    have hw0 : exteriorPower.oneEquiv R L (ceChainDiff R L 1 w.val) = 0 :=
       congrArg Subtype.val hw
     have hw1 : pairChainDiff R L N 1 w = 0 := Subtype.ext <| by
       rw [coe_pairChainDiff, ZeroMemClass.coe_zero]
@@ -578,11 +583,11 @@ private theorem ker_pairExteriorToBracket_eq_map :
     rw [Submodule.Quotient.eq] at hww'
     obtain ⟨z, hz⟩ := hww'
     apply Subtype.ext
-    change exteriorPower.oneEquiv R L (ceChainDiff R L 1 w.1) = 0
-    have hdiff : ceChainDiff R L 1 w.1 = ceChainDiff R L 1 w'.1 := by
+    change exteriorPower.oneEquiv R L (ceChainDiff R L 1 w.val) = 0
+    have hdiff : ceChainDiff R L 1 w.val = ceChainDiff R L 1 w'.val := by
       rw [← sub_eq_zero, ← map_sub, ← Submodule.coe_sub, ← neg_sub w' w, Submodule.coe_neg,
         map_neg, ← hz, coe_pairChainDiff, ceChainDiff_ceChainDiff, neg_zero]
-    rw [hdiff, show ceChainDiff R L 1 w'.1 = (pairChainDiff R L N 1 w').1 from rfl,
+    rw [hdiff, show ceChainDiff R L 1 w'.val = (pairChainDiff R L N 1 w').val from rfl,
       LinearMap.mem_ker.mp hw', ZeroMemClass.coe_zero, map_zero]
 
 private noncomputable def pairSc321ToKer :
@@ -590,9 +595,9 @@ private noncomputable def pairSc321ToKer :
       LinearMap.ker (pairExteriorToBracket R L N) :=
   Submodule.liftQ _
     { toFun := fun w ↦
-        ⟨Submodule.Quotient.mk w.1, by
+        ⟨Submodule.Quotient.mk w.val, by
           rw [ker_pairExteriorToBracket_eq_map]
-          exact Submodule.mem_map_of_mem w.2⟩
+          exact Submodule.mem_map_of_mem w.property⟩
       map_add' := fun _ _ ↦ Subtype.ext rfl
       map_smul' := fun _ _ ↦ Subtype.ext rfl }
     (by
@@ -610,7 +615,7 @@ private theorem pairSc321ToKer_bijective :
   · rw [← LinearMap.ker_eq_bot, eq_bot_iff]
     intro q hq
     obtain ⟨w, rfl⟩ := Submodule.mkQ_surjective _ q
-    have hmk : (Submodule.Quotient.mk w.1 : pairExterior R L N) = 0 := congrArg Subtype.val hq
+    have hmk : (Submodule.Quotient.mk w.val : pairExterior R L N) = 0 := congrArg Subtype.val hq
     obtain ⟨z, hz⟩ := (Submodule.Quotient.mk_eq_zero _).mp hmk
     exact (Submodule.mem_bot R).mpr
       ((Submodule.mkQ_apply _ _).trans

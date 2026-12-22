@@ -97,7 +97,7 @@ theorem memLp_two_of_lintegral_ofReal_norm_sq_lt_top {α F : Type*} [MeasurableS
     {μ : Measure α} [NormedAddCommGroup F] {f : α → F} (hm : AEStronglyMeasurable f μ)
     (hfin : ∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2) ∂μ < ⊤) :
     MemLp f 2 μ := by
-  change eLpNorm f 2 μ < ⊤
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (p := 2) (by norm_num) ENNReal.ofNat_ne_top hm]
   simp only [ENNReal.toReal_ofNat]
   have heq : ∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ) ∂μ = ∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2) ∂μ := by

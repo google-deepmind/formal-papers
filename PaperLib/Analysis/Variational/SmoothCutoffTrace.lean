@@ -62,6 +62,12 @@ boundary traces on open intervals `(0, w)` with values in a complete uniform spa
   `TauCeti.exists_open_interval_trace_witness`,
   `TauCeti.exists_continuousOn_Ioo_no_right_limit`:
   non-vacuity and sharpness witnesses on `ℝ`.
+
+## References
+
+* Alexandre M. Bayen, Alexander Keimer, Nils Müller, *A Proof of Kirchhoff's First Law for
+  Hyperbolic Conservation Laws on Networks*, arXiv:2211.13730 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

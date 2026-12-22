@@ -29,6 +29,11 @@ $\lvert \mathcal{I}^*(R) \rvert$ for non-domains.
 - `CommRing.BehboodiRakeeiProperty`, `CommRing.BehboodiRakeeiConjecture`,
   `CommRing.not_behboodiRakeeiConjecture_of_exists`: the Behboodi–Rakeei equicardinality property
   for non-domains and universe-polymorphic refutation transfer via `ULift`.
+
+## References
+
+* Reza Nikandish, *Ideal Structures in Idealizations and Cardinalities of Annihilating Ideals*,
+  arXiv:2609.25157 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -167,14 +172,14 @@ theorem orderIsoIdeal_symm_apply (e : R ≃+* S) (J : Ideal S) :
 `nonzeroProperIdeals S`. -/
 def nonzeroProperIdealsEquiv (e : R ≃+* S) :
     CommRing.nonzeroProperIdeals R ≃ CommRing.nonzeroProperIdeals S where
-  toFun I := ⟨e.orderIsoIdeal I.1,
-    by rw [ne_eq, map_eq_bot_iff]; exact I.2.1,
-    by rw [ne_eq, map_eq_top_iff]; exact I.2.2⟩
-  invFun J := ⟨e.orderIsoIdeal.symm J.1,
-    by rw [ne_eq, map_eq_bot_iff]; exact J.2.1,
-    by rw [ne_eq, map_eq_top_iff]; exact J.2.2⟩
-  left_inv I := Subtype.ext (e.orderIsoIdeal.left_inv I.1)
-  right_inv J := Subtype.ext (e.orderIsoIdeal.right_inv J.1)
+  toFun I := ⟨e.orderIsoIdeal I.val,
+    by rw [ne_eq, map_eq_bot_iff]; exact I.property.1,
+    by rw [ne_eq, map_eq_top_iff]; exact I.property.2⟩
+  invFun J := ⟨e.orderIsoIdeal.symm J.val,
+    by rw [ne_eq, map_eq_bot_iff]; exact J.property.1,
+    by rw [ne_eq, map_eq_top_iff]; exact J.property.2⟩
+  left_inv I := Subtype.ext (e.orderIsoIdeal.left_inv I.val)
+  right_inv J := Subtype.ext (e.orderIsoIdeal.right_inv J.val)
 
 /-- Definitional unfolding of `RingEquiv.nonzeroProperIdealsEquiv`. -/
 theorem nonzeroProperIdealsEquiv_def (e : R ≃+* S) (I : CommRing.nonzeroProperIdeals R) :
@@ -191,31 +196,31 @@ theorem nonzeroProperIdealsEquiv_apply (e : R ≃+* S) (I : CommRing.nonzeroProp
 `annihilatingNonzeroProperIdeals R` and `annihilatingNonzeroProperIdeals S`. -/
 def annihilatingNonzeroProperIdealsEquiv (e : R ≃+* S) :
     CommRing.annihilatingNonzeroProperIdeals R ≃ CommRing.annihilatingNonzeroProperIdeals S where
-  toFun I := ⟨e.orderIsoIdeal I.1,
-    by rw [ne_eq, map_eq_bot_iff]; exact I.2.1,
-    by rw [ne_eq, map_eq_top_iff]; exact I.2.2.1,
+  toFun I := ⟨e.orderIsoIdeal I.val,
+    by rw [ne_eq, map_eq_bot_iff]; exact I.property.1,
+    by rw [ne_eq, map_eq_top_iff]; exact I.property.2.1,
     by
-      have hann : (I.1.map e.toRingHom).annihilator = I.1.annihilator.map e.toRingHom :=
-        e.annihilator_map I.1
+      have hann : (I.val.map e.toRingHom).annihilator = I.val.annihilator.map e.toRingHom :=
+        e.annihilator_map I.val
       rw [orderIsoIdeal_apply, hann, ← orderIsoIdeal_apply, ne_eq, map_eq_bot_iff]
-      exact I.2.2.2⟩
-  invFun J := ⟨e.orderIsoIdeal.symm J.1,
-    by rw [ne_eq, map_eq_bot_iff]; exact J.2.1,
-    by rw [ne_eq, map_eq_top_iff]; exact J.2.2.1,
+      exact I.property.2.2⟩
+  invFun J := ⟨e.orderIsoIdeal.symm J.val,
+    by rw [ne_eq, map_eq_bot_iff]; exact J.property.1,
+    by rw [ne_eq, map_eq_top_iff]; exact J.property.2.1,
     by
-      have himg : (J.1.comap e.toRingHom).map e.toRingHom = J.1 :=
-        e.orderIsoIdeal.right_inv J.1
+      have himg : (J.val.comap e.toRingHom).map e.toRingHom = J.val :=
+        e.orderIsoIdeal.right_inv J.val
       intro hbot
-      have hbot' : (J.1.comap e.toRingHom).annihilator = ⊥ := hbot
-      have hmap : ((J.1.comap e.toRingHom).annihilator).map e.toRingHom = ⊥ := by
+      have hbot' : (J.val.comap e.toRingHom).annihilator = ⊥ := hbot
+      have hmap : ((J.val.comap e.toRingHom).annihilator).map e.toRingHom = ⊥ := by
         rw [hbot', Ideal.map_bot]
-      have hann : ((J.1.comap e.toRingHom).map e.toRingHom).annihilator =
-          (J.1.comap e.toRingHom).annihilator.map e.toRingHom :=
-        e.annihilator_map (J.1.comap e.toRingHom)
+      have hann : ((J.val.comap e.toRingHom).map e.toRingHom).annihilator =
+          (J.val.comap e.toRingHom).annihilator.map e.toRingHom :=
+        e.annihilator_map (J.val.comap e.toRingHom)
       rw [← hann, himg] at hmap
-      exact J.2.2.2 hmap⟩
-  left_inv I := Subtype.ext (e.orderIsoIdeal.left_inv I.1)
-  right_inv J := Subtype.ext (e.orderIsoIdeal.right_inv J.1)
+      exact J.property.2.2 hmap⟩
+  left_inv I := Subtype.ext (e.orderIsoIdeal.left_inv I.val)
+  right_inv J := Subtype.ext (e.orderIsoIdeal.right_inv J.val)
 
 /-- Definitional unfolding of `RingEquiv.annihilatingNonzeroProperIdealsEquiv`. -/
 theorem annihilatingNonzeroProperIdealsEquiv_def (e : R ≃+* S)

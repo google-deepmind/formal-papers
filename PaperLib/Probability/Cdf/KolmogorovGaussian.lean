@@ -74,6 +74,8 @@ All results are proved unconditionally under standard Lean axioms.
   `doi:10.1007/978-3-642-65809-9`.
 * R. N. Bhattacharya and R. Ranga Rao, *Normal Approximation and Asymptotic Expansions*, SIAM,
   2010, `doi:10.1137/1.9780898719895`.
+* Pandelis Dodos, Konstantinos Tyros, *Anticoncentration and Berry–Esseen bounds for random
+  tensors*, arXiv:2205.00708 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,7 +164,7 @@ private lemma mul_exp_neg_sq_div_two_le (x : ℝ) :
     x * Real.exp (-(x ^ 2 / 2)) ≤ Real.exp (-(1 / 2 : ℝ)) := by
   have h1 : x ^ 2 ≤ Real.exp (x ^ 2 - 1) := by linarith [Real.add_one_le_exp (x ^ 2 - 1)]
   have hsq : (x * Real.exp (-(x ^ 2 / 2))) ^ 2 ≤ (Real.exp (-(1 / 2 : ℝ))) ^ 2 := by
-    rw [mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul,
+    rw [mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul,
       show (2 : ℕ) * -(x ^ 2 / 2) = -x ^ 2 by push_cast; ring,
       show (2 : ℕ) * -(1 / 2 : ℝ) = -1 by push_cast; ring]
     calc x ^ 2 * Real.exp (-x ^ 2)
@@ -176,7 +178,7 @@ private lemma two_mul_exp_neg_half_le_sqrt_two_pi :
   have h_e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   have h_pi : (2 : ℝ) ≤ Real.pi := Real.two_le_pi
   have hsq : (2 * Real.exp (-(1 / 2 : ℝ))) ^ 2 ≤ (Real.sqrt (2 * Real.pi)) ^ 2 := by
-    rw [mul_pow, ← Real.exp_nat_mul, Real.sq_sqrt (by positivity),
+    rw [mul_pow, ← Real.exp_natCast_mul, Real.sq_sqrt (by positivity),
       show (2 : ℕ) * -(1 / 2 : ℝ) = -1 by push_cast; ring, Real.exp_neg]
     have hinv : (Real.exp 1)⁻¹ ≤ (2 : ℝ)⁻¹ := inv_anti₀ zero_lt_two h_e
     nlinarith

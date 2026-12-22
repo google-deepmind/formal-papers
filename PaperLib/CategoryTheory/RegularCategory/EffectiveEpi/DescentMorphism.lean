@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.CategoryTheory.RegularCategory.DescentMorphism
 public import PaperLib.CategoryTheory.RegularCategory.EffectiveEpi.Descent
 
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
@@ -7,10 +8,10 @@ import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Descent Morphisms, Discrete Fibrations, and Coequalizer Descent Criteria
-
 Develops categorical descent morphisms
-(`PaperLib.CategoryTheory.DescentCategory.IsDescentMorphism`), discrete fibrations of internal
-equivalence relations over kernel pairs (`PaperLib.CategoryTheory.DiscreteFibEqRel`), the
+(`PaperLib.CategoryTheory.DescentCategory.IsDescentMorphism`), unifies them with
+`CategoryTheory.IsDescent` and `CategoryTheory.IsStableRegularEpi`, discrete fibrations of
+internal equivalence relations over kernel pairs (`PaperLib.CategoryTheory.DiscreteFibEqRel`), the
 coequalizer left adjoint `PaperLib.CategoryTheory.DescentCategory.comparisonLeftAdjoint p` to
 `PaperLib.CategoryTheory.DescentCategory.comparison p`, the Janelidze–Tholen characterization,
 base-change reduction, and the Sobral–Tholen criteria.
@@ -18,10 +19,12 @@ base-change reduction, and the Sobral–Tholen criteria.
 ## Main declarations
 - `PaperLib.CategoryTheory.DescentCategory.IsDescentMorphism`,
   `PaperLib.CategoryTheory.DescentCategory.isDescentMorphism_iff`,
-  `PaperLib.CategoryTheory.DescentCategory.isDescentMorphism_iff_of_arrowIso`: descent morphisms
-  and invariance.
-- `PaperLib.CategoryTheory.DescentCategory.snd`,
-  `PaperLib.CategoryTheory.DescentCategory.symmIso`,
+  `PaperLib.CategoryTheory.DescentCategory.isDescentMorphism_iff_isDescent`,
+  `PaperLib.CategoryTheory.DescentCategory.isDescentMorphism_map_iff_of_equivalence`,
+  `PaperLib.CategoryTheory.DescentCategory.pi_isDescentMorphism_iff`,
+  `PaperLib.CategoryTheory.DescentCategory.isDescentMorphism_iff_of_arrowIso`: descent morphisms,
+  Bénabou–Roubaud unification with `CategoryTheory.IsDescent`, and invariance.
+- `PaperLib.CategoryTheory.DescentCategory.snd`, `PaperLib.CategoryTheory.DescentCategory.symmIso`,
   `PaperLib.CategoryTheory.DescentCategory.isInternalEqRel`,
   `PaperLib.CategoryTheory.DiscreteFibEqRel`,
   `PaperLib.CategoryTheory.DescentCategory.equivDiscreteFibEqRel`: equivalence with
@@ -43,7 +46,10 @@ base-change reduction, and the Sobral–Tholen criteria.
   `DescentCategory.hasEffectiveDescent_iff_forall_isColimit_universalEffectiveEpi`,
   `DescentCategory.hasEffectiveDescent_iff_forall_universalEffectiveEpi_coequalizer`,
   `DescentCategory.hasEffectiveDescent_of_exact_coequalizer_morphismProperty`.
--/
+
+## References
+* George Janelidze, Manuela Sobral, *Strict monadic topology II: descent for closure spaces*,
+  arXiv:2310.16636 (2023) (source licensed under CC0 1.0). -/
 
 public section
 
@@ -76,7 +82,7 @@ theorem isDescentMorphism_iff_nonempty_fullyFaithful {E B : C} (p : E ⟶ B) :
   ⟨fun ⟨_, _⟩ ↦ ⟨Functor.FullyFaithful.ofFullyFaithful (comparison p)⟩,
     fun ⟨h⟩ ↦ ⟨h.full, h.faithful⟩⟩
 /-- Bundled `(comparison p).FullyFaithful` witness associated to `IsDescentMorphism p`. -/
-noncomputable def IsDescentMorphism.fullyFaithful {E B : C} {p : E ⟶ B}
+@[expose] noncomputable def IsDescentMorphism.fullyFaithful {E B : C} {p : E ⟶ B}
     (h : IsDescentMorphism p) : (comparison p).FullyFaithful :=
   let _ := h.1; let _ := h.2; Functor.FullyFaithful.ofFullyFaithful (comparison p)
 /-- Every effective descent morphism (`HasEffectiveDescent p`) is a descent morphism. -/
@@ -119,7 +125,34 @@ lemma descentMorphisms_def : descentMorphisms C = fun _ _ p ↦ IsDescentMorphis
 /-- Membership in `descentMorphisms C` is equivalent to `IsDescentMorphism p`. -/
 @[simp, grind =] lemma descentMorphisms_iff {E B : C} (p : E ⟶ B) :
     descentMorphisms C p ↔ IsDescentMorphism p := Iff.rfl
+/-- **Bénabou–Roubaud Equivalence for Descent Morphisms**: `IsDescentMorphism p` holds if and
+only if `_root_.CategoryTheory.IsDescent p` holds. -/
+theorem isDescentMorphism_iff_isDescent {E B : C} (p : E ⟶ B) :
+    IsDescentMorphism p ↔ _root_.CategoryTheory.IsDescent p := by
+  rw [isDescentMorphism_iff, _root_.CategoryTheory.isDescent_iff,
+    ← comparison_comp_toMonadAlgebra p]
+  exact ⟨fun ⟨_, _⟩ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦
+    ⟨Functor.Full.of_comp_faithful (comparison p) (toMonadAlgebra p),
+      Functor.Faithful.of_comp (comparison p) (toMonadAlgebra p)⟩⟩
 end DescentCategory
+/-- `DescentCategory.IsDescentMorphism` is preserved and reflected by any equivalence between
+categories with pullbacks. -/
+theorem DescentCategory.isDescentMorphism_map_iff_of_equivalence {C : Type*} [Category C]
+    [HasPullbacks C] {D : Type*} [Category D] [HasPullbacks D]
+    (e : C ≌ D) {E B : C} (p : E ⟶ B) :
+    DescentCategory.IsDescentMorphism (e.functor.map p) ↔
+      DescentCategory.IsDescentMorphism p := by
+  rw [DescentCategory.isDescentMorphism_iff_isDescent,
+    DescentCategory.isDescentMorphism_iff_isDescent]
+  exact _root_.CategoryTheory.isDescent_map_iff_of_equivalence e p
+/-- In an indexed product category `∀ i, C i` with pullbacks, `p` satisfies `IsDescentMorphism`
+if and only if every component `p i` satisfies `IsDescentMorphism`. -/
+theorem DescentCategory.pi_isDescentMorphism_iff {I : Type w} {C : I → Type u}
+    [∀ i, Category.{v} (C i)] [∀ i, HasPullbacks (C i)] [HasPullbacks (∀ i, C i)]
+    {E B : ∀ i, C i} (p : E ⟶ B) :
+    DescentCategory.IsDescentMorphism p ↔ ∀ i, DescentCategory.IsDescentMorphism (p i) := by
+  rw [DescentCategory.isDescentMorphism_iff_isDescent, _root_.CategoryTheory.Pi.isDescent_iff]
+  simp_rw [DescentCategory.isDescentMorphism_iff_isDescent]
 end DescentMorphismBasic
 
 section DiscreteFibrations
@@ -711,62 +744,40 @@ noncomputable def comparisonAdjunction (p : E ⟶ B) :
   Adjunction.mkOfHomEquiv
     { homEquiv := comparisonHomEquiv p
       homEquiv_naturality_left_symm := fun {D₁ D₂ X₀} f φ ↦
-        Over.OverMorphism.ext (coequalizer.hom_ext (by
-          let φLeft : D₂.obj.left ⟶ pullback X₀.hom p := φ.hom.left
-          let ψ₂ : coequalizer D₂.datum.act D₂.snd ⟶ X₀.left := (descFromComparisonAdj φ).left
-          let mL : coequalizer D₁.datum.act D₁.snd ⟶ coequalizer D₂.datum.act D₂.snd :=
-            ((comparisonLeftAdjoint p).map f).left
-          have hcomp : ((f ≫ φ).hom.left : D₁.obj.left ⟶ pullback X₀.hom p) =
-              f.hom.left ≫ φLeft := congrArg Over.Hom.left (comp_hom f φ)
-          have hLHS : coequalizer.π D₁.datum.act D₁.snd ≫
-              ((descFromComparisonAdj (f ≫ φ)).left :
-                coequalizer D₁.datum.act D₁.snd ⟶ X₀.left) =
-              f.hom.left ≫ φLeft ≫ pullback.fst X₀.hom p :=
-            (π_descFromComparisonAdj_left (f ≫ φ)).trans
-              ((congrArg (· ≫ pullback.fst X₀.hom p) hcomp).trans (assoc _ _ _))
-          have hRHS : coequalizer.π D₁.datum.act D₁.snd ≫ (mL ≫ ψ₂) =
-              f.hom.left ≫ φLeft ≫ pullback.fst X₀.hom p :=
-            (assoc _ mL ψ₂).symm.trans
-              (((congrArg (· ≫ ψ₂) (π_comparisonLeftAdjoint_map_left p f)).trans
-                (assoc _ _ ψ₂)).trans (congrArg (f.hom.left ≫ ·) (π_descFromComparisonAdj_left φ)))
-          exact hLHS.trans hRHS.symm))
+        Over.OverMorphism.ext (coequalizer.hom_ext (
+          (π_descFromComparisonAdj_left (f ≫ φ)).trans
+            ((congrArg (· ≫ pullback.fst X₀.hom p) (congrArg Over.Hom.left (comp_hom f φ))).trans
+              ((assoc _ _ _).trans ((congrArg (f.hom.left ≫ ·)
+                (π_descFromComparisonAdj_left φ).symm).trans
+                ((assoc _ _ _).symm.trans ((congrArg (· ≫ (descFromComparisonAdj φ).left)
+                  (π_comparisonLeftAdjoint_map_left p f).symm).trans (assoc _ _ _))))))))
       homEquiv_naturality_right := fun {D X₀ Y₀} g h ↦ by
         apply hom_ext; apply Over.OverMorphism.ext
-        let gL : D.obj.left ⟶ pullback X₀.hom p := ((liftToComparisonAdj g).hom).left
-        let hMap : pullback X₀.hom p ⟶ pullback Y₀.hom p := ((Over.pullback p).map h).left
-        have hcomp : (((comparisonHomEquiv p D X₀ g ≫ (comparison p).map h).hom).left :
-            D.obj.left ⟶ pullback Y₀.hom p) = gL ≫ hMap :=
+        have hcomp : (((liftToComparisonAdj g ≫ (comparison p).map h).hom).left :
+            D.obj.left ⟶ pullback Y₀.hom p) =
+            (liftToComparisonAdj g).hom.left ≫ ((Over.pullback p).map h).left :=
           congrArg Over.Hom.left ((comp_hom _ _).trans (congrArg (_ ≫ ·) (comparison_map_hom h)))
-        have hm_fst : hMap ≫ pullback.fst Y₀.hom p = pullback.fst X₀.hom p ≫ h.left :=
-          pullback.lift_fst _ _ _
-        have hm_snd : hMap ≫ pullback.snd Y₀.hom p = pullback.snd X₀.hom p :=
-          pullback.lift_snd _ _ _
-        refine pullback.hom_ext (f := Y₀.hom) (g := p) ?_ ?_
-        · exact (liftToComparisonAdj_hom_left_fst (g ≫ h)).trans
-            ((congrArg (· ≫ pullback.fst Y₀.hom p) hcomp).trans
-              ((assoc gL hMap _).trans ((congrArg (gL ≫ ·) hm_fst).trans
-                ((assoc gL _ h.left).symm.trans
-                  ((congrArg (· ≫ h.left) (liftToComparisonAdj_hom_left_fst g)).trans
-                    (assoc _ _ h.left)))))).symm
-        · exact (liftToComparisonAdj_hom_left_snd (g ≫ h)).trans
-            ((congrArg (· ≫ pullback.snd Y₀.hom p) hcomp).trans
-              ((assoc gL hMap _).trans
-                ((congrArg (gL ≫ ·) hm_snd).trans (liftToComparisonAdj_hom_left_snd g)))).symm }
+        refine pullback.hom_ext (f := Y₀.hom) (g := p)
+          ((liftToComparisonAdj_hom_left_fst (g ≫ h)).trans ((assoc _ _ h.left).symm.trans
+            ((congrArg (· ≫ h.left) (liftToComparisonAdj_hom_left_fst g).symm).trans
+              ((assoc _ _ h.left).trans ((congrArg (_ ≫ ·) (pullback.lift_fst _ _ _ :
+                ((Over.pullback p).map h).left ≫ _ = _).symm).trans ((assoc _ _ _).symm.trans
+                (congrArg (· ≫ _) hcomp.symm)))))))
+          ((liftToComparisonAdj_hom_left_snd (g ≫ h)).trans
+            ((liftToComparisonAdj_hom_left_snd g).symm.trans ((congrArg (_ ≫ ·)
+              (pullback.lift_snd _ _ _ : ((Over.pullback p).map h).left ≫ _ = _).symm).trans
+              ((assoc _ _ _).symm.trans (congrArg (· ≫ _) hcomp.symm))))) }
 @[reassoc]
 lemma comparisonAdjunction_unit_app_hom_left_fst (p : E ⟶ B) (D : DescentCategory p) :
     ((((comparisonAdjunction p).unit.app D).hom).left :
       D.obj.left ⟶ pullback (((comparisonLeftAdjoint p).obj D).hom) p) ≫
       pullback.fst (((comparisonLeftAdjoint p).obj D).hom) p =
-      coequalizer.π D.datum.act D.snd := by
-  have hu : (comparisonAdjunction p).unit.app D =
-      liftToComparisonAdj (𝟙 ((comparisonLeftAdjoint p).obj D)) :=
-    Adjunction.mkOfHomEquiv_unit_app _ D
-  have huL : ((((comparisonAdjunction p).unit.app D).hom).left :
-      D.obj.left ⟶ pullback (((comparisonLeftAdjoint p).obj D).hom) p) =
-      (((liftToComparisonAdj (𝟙 ((comparisonLeftAdjoint p).obj D))).hom).left :
-        D.obj.left ⟶ pullback (((comparisonLeftAdjoint p).obj D).hom) p) := by rw [hu]
-  rw [huL]
-  exact (liftToComparisonAdj_hom_left_fst (𝟙 ((comparisonLeftAdjoint p).obj D))).trans (comp_id _)
+      coequalizer.π D.datum.act D.snd :=
+  (congrArg (fun φ ↦ φ.hom.left ≫ pullback.fst _ _)
+    (Adjunction.mkOfHomEquiv_unit_app _ D :
+      (comparisonAdjunction p).unit.app D =
+        liftToComparisonAdj (𝟙 ((comparisonLeftAdjoint p).obj D)))).trans
+    ((liftToComparisonAdj_hom_left_fst (𝟙 ((comparisonLeftAdjoint p).obj D))).trans (comp_id _))
 @[reassoc]
 lemma comparisonAdjunction_unit_app_hom_left_snd (p : E ⟶ B) (D : DescentCategory p) :
     ((((comparisonAdjunction p).unit.app D).hom).left :
@@ -778,21 +789,14 @@ lemma π_comparisonAdjunction_counit_app_left (p : E ⟶ B) (X₀ : Over B) :
     coequalizer.π (((comparison p).obj X₀).datum.act) (((comparison p).obj X₀).snd) ≫
       (((comparisonAdjunction p).counit.app X₀).left :
         coequalizer (((comparison p).obj X₀).datum.act) (((comparison p).obj X₀).snd) ⟶ X₀.left) =
-      pullback.fst X₀.hom p := by
-  have hc : (comparisonAdjunction p).counit.app X₀ =
-      descFromComparisonAdj (𝟙 ((comparison p).obj X₀)) :=
-    Adjunction.mkOfHomEquiv_counit_app _ X₀
-  have hcL : (((comparisonAdjunction p).counit.app X₀).left :
-      coequalizer (((comparison p).obj X₀).datum.act) (((comparison p).obj X₀).snd) ⟶ X₀.left) =
-      ((descFromComparisonAdj (𝟙 ((comparison p).obj X₀))).left :
-        coequalizer (((comparison p).obj X₀).datum.act) (((comparison p).obj X₀).snd) ⟶ X₀.left) :=
-    by rw [hc]
-  have hid : (((𝟙 ((comparison p).obj X₀) :
-      (comparison p).obj X₀ ⟶ (comparison p).obj X₀).hom).left :
-        pullback X₀.hom p ⟶ pullback X₀.hom p) = 𝟙 (pullback X₀.hom p) :=
-    congrArg Over.Hom.left (id_hom ((comparison p).obj X₀))
-  exact (congrArg (_ ≫ ·) hcL).trans ((π_descFromComparisonAdj_left _).trans
-    ((congrArg (· ≫ pullback.fst X₀.hom p) hid).trans (id_comp _)))
+      pullback.fst X₀.hom p :=
+  (congrArg (coequalizer.π _ _ ≫ Over.Hom.left ·)
+    (Adjunction.mkOfHomEquiv_counit_app _ X₀ :
+      (comparisonAdjunction p).counit.app X₀ =
+        descFromComparisonAdj (𝟙 ((comparison p).obj X₀)))).trans
+    ((π_descFromComparisonAdj_left _).trans
+      ((congrArg (Over.Hom.left · ≫ _) (id_hom ((comparison p).obj X₀))).trans
+        ((congrArg (· ≫ _) (Over.id_left _)).trans (id_comp _))))
 /-- When `[IsRegularEpi p]`, `((comparisonLeftAdjoint p).obj D).hom` coincides with the morphism
 between coequalizers induced by `(pullback.map ..., D.obj.hom)` into `(B, p)`. -/
 theorem comparisonLeftAdjoint_obj_hom_eq_coequalizer_desc (p : E ⟶ B) [IsRegularEpi p]
@@ -853,7 +857,7 @@ noncomputable def coequalizerFunctor (p : E ⟶ B) : DiscreteFibEqRel p ⥤ Over
     coequalizer.π F₁.d₁ F₁.d₂ ≫ ((coequalizerFunctor p).map f).left =
       f.uC ≫ coequalizer.π F₂.d₁ F₂.d₂ := coequalizer.π_desc _ _
 /-- Natural isomorphism `coequalizerFunctor p ≅ toDescentCategory p ⋙ comparisonLeftAdjoint p`. -/
-noncomputable def coequalizerFunctorIso (p : E ⟶ B) :
+@[expose] noncomputable def coequalizerFunctorIso (p : E ⟶ B) :
     coequalizerFunctor p ≅
       toDescentCategory p ⋙ DescentCategory.comparisonLeftAdjoint p := by
   let DF (F : DiscreteFibEqRel p) : DescentCategory p := (toDescentCategory p).obj F
@@ -994,6 +998,12 @@ theorem isDescentMorphism_iff_forall_isPullback_isRegularEpi (p : E ⟶ B) :
   refine ⟨fun h P A fst snd α hp ↦ (isRegularEpi_iff_effectiveEpi fst).mpr (h hp),
     fun h P A fst snd α hp ↦ ?_⟩
   have := h hp; infer_instance
+/-- Under `[HasCoequalizersOfInternalEqRel C]`, `IsDescentMorphism p` holds if and only if
+`_root_.CategoryTheory.IsStableRegularEpi p` holds. -/
+theorem isDescentMorphism_iff_isStableRegularEpi (p : E ⟶ B) :
+    IsDescentMorphism p ↔ _root_.CategoryTheory.IsStableRegularEpi p := by
+  rw [isDescentMorphism_iff_forall_isPullback_isRegularEpi,
+    _root_.CategoryTheory.isStableRegularEpi_iff]
 /-- When `C` has coequalizers of internal equivalence relations, `descentMorphisms C` coincides
 with `MorphismProperty.universalEffectiveEpimorphisms C`. -/
 @[simp, grind =] theorem descentMorphisms_eq_universalEffectiveEpimorphisms :

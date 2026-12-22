@@ -740,18 +740,18 @@ theorem exists_uniform_subdiffKL_of_isCompact {φ : E → EReal} {Ω : Set E} {c
     ∃ ε > (0 : ℝ), ∃ η ψ,
       SatisfiesSubdiffKLOn φ {x : E | Metric.infDist x Ω < ε} c_star η ψ := by
   have hex : ∀ x : Ω, ∃ (r η : ℝ) (ψ : ℝ → ℝ),
-      0 < r ∧ SatisfiesSubdiffKLOn φ (Metric.ball x.1 r) c_star η ψ := by
+      0 < r ∧ SatisfiesSubdiffKLOn φ (Metric.ball x.val r) c_star η ψ := by
     intro x
-    obtain ⟨_, _, U, hU, η, ψ, hsat⟩ := hkl x.1 x.2
+    obtain ⟨_, _, U, hU, η, ψ, hsat⟩ := hkl x.val x.property
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hU
-    have htr : (φ x.1).toReal = c_star := by rw [hconst x.1 x.2, EReal.toReal_coe]
+    have htr : (φ x.val).toReal = c_star := by rw [hconst x.val x.property, EReal.toReal_coe]
     rw [htr] at hsat
     exact ⟨r, η, ψ, hr, hsat.mono_set hball⟩
   choose r η ψ hr_pos hsat using hex
-  have hcover : Ω ⊆ ⋃ x : Ω, Metric.ball x.1 (r x / 2) := fun x hx ↦
+  have hcover : Ω ⊆ ⋃ x : Ω, Metric.ball x.val (r x / 2) := fun x hx ↦
     Set.mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self (half_pos (hr_pos ⟨x, hx⟩))⟩
   obtain ⟨s, hs_cover⟩ := hΩ_comp.elim_finite_subcover
-    (fun x : Ω ↦ Metric.ball x.1 (r x / 2)) (fun _ ↦ Metric.isOpen_ball) hcover
+    (fun x : Ω ↦ Metric.ball x.val (r x / 2)) (fun _ ↦ Metric.isOpen_ball) hcover
   have hs_ne : s.Nonempty := by
     obtain ⟨w, hw⟩ := hΩ_ne
     obtain ⟨x, hx, _⟩ := Set.mem_iUnion₂.1 (hs_cover hw)
@@ -767,10 +767,10 @@ theorem exists_uniform_subdiffKL_of_isCompact {φ : E → EReal} {Ω : Set E} {c
   refine ⟨ε, hε_pos, η₀, ψ₀, hdes, fun y hy hbot htop hval ξ hξ ↦ ?_⟩
   obtain ⟨w, hwΩ, hyw⟩ := (Metric.infDist_lt_iff hΩ_ne).1 hy
   obtain ⟨x, hxs, hwx⟩ := Set.mem_iUnion₂.1 (hs_cover hwΩ)
-  have hyx : y ∈ Metric.ball x.1 (r x) := by
+  have hyx : y ∈ Metric.ball x.val (r x) := by
     rw [Metric.mem_ball] at hwx ⊢
     have hε_le : ε ≤ r x / 2 := Finset.inf'_le (f := fun z ↦ r z / 2) hxs
-    have htri : dist y x.1 ≤ dist y w + dist w x.1 := dist_triangle y w x.1
+    have htri : dist y x.val ≤ dist y w + dist w x.val := dist_triangle y w x.val
     linarith
   have hη_le : η₀ ≤ η x := Finset.inf'_le (f := fun z ↦ η z) hxs
   have hval_x : (φ y).toReal ∈ Set.Ioo c_star (c_star + η x) :=

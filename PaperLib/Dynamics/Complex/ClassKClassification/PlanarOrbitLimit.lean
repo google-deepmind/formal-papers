@@ -57,11 +57,6 @@ open scoped ComplexConjugate ContDiff ENNReal Manifold OnePoint
 
 section PlanarHelpers
 
-private lemma mdifferentiableAt_coe_orb (z : ℂ) :
-    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun w : ℂ ↦ (w : OnePoint ℂ)) z :=
-  OnePoint.mdifferentiableAt_coe_comp_iff.mpr
-    (mdifferentiableAt_iff_differentiableAt.mpr differentiableAt_id)
-
 private lemma isOpen_image_coe_orb {S : Set ℂ} (hS : IsOpen S) :
     IsOpen (OnePoint.some '' S) := by
   have heq : OnePoint.some '' S = OnePoint.affineChart.symm '' S := by
@@ -75,24 +70,9 @@ private lemma mfderiv_apply_coe_eq_deriv_orb {g : OnePoint ℂ → OnePoint ℂ}
     (hxy : g (x : OnePoint ℂ) = (y : OnePoint ℂ)) :
     (mfderiv 𝓘(ℂ) 𝓘(ℂ) g (x : OnePoint ℂ) (1 : ℂ) : ℂ) =
       deriv (fun z : ℂ ↦ OnePoint.affineChart (g (z : OnePoint ℂ))) x := by
-  let φ : ℂ → ℂ := fun z ↦ OnePoint.affineChart (g (z : OnePoint ℂ))
-  have hg_fin : g (x : OnePoint ℂ) ≠ (∞ : OnePoint ℂ) := hxy ▸ OnePoint.coe_ne_infty y
-  have haff_md : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (OnePoint.affineChart ∘ g) (x : OnePoint ℂ) :=
-    ((OnePoint.mdifferentiableAt_iff_of_ne_infty hg_fin).mp hg).2
-  have hφ_diff : DifferentiableAt ℂ φ x :=
-    mdifferentiableAt_iff_differentiableAt.mp (haff_md.comp x (mdifferentiableAt_coe_orb x))
-  have hchart_x : chartAt ℂ (x : OnePoint ℂ) = OnePoint.affineChart := OnePoint.chartAt_coe x
-  have hchart_gx : chartAt ℂ (g (x : OnePoint ℂ)) = OnePoint.affineChart := by
-    rw [hxy]
-    exact OnePoint.chartAt_coe y
-  have hcx : chartAt ℂ (x : OnePoint ℂ) (x : OnePoint ℂ) = x := by
-    rw [hchart_x, OnePoint.affineChart_coe]
-  have hev : chartAt ℂ (g (x : OnePoint ℂ)) ∘ g ∘ (chartAt ℂ (x : OnePoint ℂ)).symm =ᶠ[
-      𝓝 (chartAt ℂ (x : OnePoint ℂ) (x : OnePoint ℂ))] φ := by
-    refine Eventually.of_forall fun z ↦ ?_
-    simp [hchart_x, hchart_gx, φ, OnePoint.affineChart_symm_apply]
-  have hmf := OnePoint.mfderiv_apply_eq_of_hasDerivAt hg hev (hcx.symm ▸ hφ_diff.hasDerivAt) (1 : ℂ)
-  simpa using hmf
+  rw [hg.mfderiv, OnePoint.writtenInExtChartAt_coe_of_ne_infty (hxy ▸ OnePoint.coe_ne_infty y)]
+  simp only [mfld_simps, OnePoint.chartAt_coe, OnePoint.affineChart_coe, fderivWithin_univ]
+  exact fderiv_apply_one_eq_deriv (𝕜 := ℂ) (F := ℂ)
 
 private lemma iterate_diffOn_orb {F : ℂ → ℂ} {Ω : Set ℂ} (hF : DifferentiableOn ℂ F Ω)
     (hm : MapsTo F Ω Ω) : ∀ n : ℕ, DifferentiableOn ℂ (F^[n]) Ω
@@ -817,26 +797,26 @@ theorem isAttractingBasin_of_const_interior_limit
     have : PreconnectedSpace (ball (0 : ℂ) r₁) :=
       isPreconnected_iff_preconnectedSpace.mp (convex_ball (0 : ℂ) r₁).isPreconnected
     let L₁ : ball (0 : ℂ) r₁ → ball (0 : ℂ) 1 :=
-      fun u ↦ ⟨G^[φ k] u.1, (hG_maps.iterate (φ k)) (ball_subset_ball hr₁_lt1.le u.2)⟩
+      fun u ↦ ⟨G^[φ k] u.val, (hG_maps.iterate (φ k)) (ball_subset_ball hr₁_lt1.le u.property)⟩
     let L₂ : ball (0 : ℂ) r₁ → ball (0 : ℂ) 1 :=
-      fun u ↦ ⟨s_inv (F^[φ k] (p u.1)),
-        hU₀_sub (hs_maps (hball_pU₀ (hFk_in u.1 u.2)))⟩
+      fun u ↦ ⟨s_inv (F^[φ k] (p u.val)),
+        hU₀_sub (hs_maps (hball_pU₀ (hFk_in u.val u.property)))⟩
     have hL₁_cont : Continuous L₁ := Continuous.subtype_mk
       (((iterate_diffOn_orb hG_diff hG_maps (φ k)).continuousOn.mono
-        (ball_subset_ball hr₁_lt1.le)).comp_continuous continuous_subtype_val (·.2)) _
+        (ball_subset_ball hr₁_lt1.le)).comp_continuous continuous_subtypeVal (·.property)) _
     have hFp_cont : ContinuousOn (fun u : ℂ ↦ F^[φ k] (p u)) (ball (0 : ℂ) r₁) :=
       ((iterate_diffOn_orb hF_diff hF_maps (φ k)).continuousOn).comp
         (hp_diff.continuousOn.mono (ball_subset_ball hr₁_lt1.le))
         fun u hu ↦ hmaps_p (ball_subset_ball hr₁_lt1.le hu)
     have hL₂_cont : Continuous L₂ := Continuous.subtype_mk
       ((hs_diff.continuousOn.comp hFp_cont
-        fun u hu ↦ hball_pU₀ (hFk_in u hu)).comp_continuous continuous_subtype_val (·.2)) _
+        fun u hu ↦ hball_pU₀ (hFk_in u hu)).comp_continuous continuous_subtypeVal (·.property)) _
     have hcomp_eq : hmaps_p.restrict p (ball (0 : ℂ) 1) Ω ∘ L₁ =
         hmaps_p.restrict p (ball (0 : ℂ) 1) Ω ∘ L₂ := by
       ext u
-      change p (G^[φ k] u.1) = p (s_inv (F^[φ k] (p u.1)))
-      rw [hpGn (φ k) u.1 (ball_subset_ball hr₁_lt1.le u.2),
-        hs_right _ (hball_pU₀ (hFk_in u.1 u.2))]
+      change p (G^[φ k] u.val) = p (s_inv (F^[φ k] (p u.val)))
+      rw [hpGn (φ k) u.val (ball_subset_ball hr₁_lt1.le u.property),
+        hs_right _ (hball_pU₀ (hFk_in u.val u.property))]
     have h0_eq : L₁ ⟨0, mem_ball_self hr₁_pos⟩ = L₂ ⟨0, mem_ball_self hr₁_pos⟩ := by
       apply Subtype.ext
       change G^[φ k] 0 = s_inv (F^[φ k] (p 0))

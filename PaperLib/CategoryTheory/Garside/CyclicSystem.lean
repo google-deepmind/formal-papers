@@ -22,6 +22,11 @@ RLC-systems on quivers, unit families, unital completions, and inductive path-gr
   `IsUnitPath`, `pathStar_unitPath_left`, `pathStar_unitPath_right`
 * `codiscreteBoolXorStar`, `codiscreteBoolXorLStar`, `witness_codiscreteBoolXorStar`,
   `witness_codiscreteBoolXorRLC`, `zmod3NonInjStar`, `witness_zmod3NonInjStar_completion_fails`
+
+## References
+
+* Davide Ferri, Youichi Shibukawa, *Structure groupoids of quiver-theoretic Yang–Baxter maps*,
+  arXiv:2503.10327 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -351,7 +356,7 @@ class IsWeakLC {V : Type u} [Quiver.{v} V]
   toIsWeakCoRC : IsWeakCoRC (lstarToBullet lstar)
 
 theorem isWeakLC_def (lstar : ∀ ⦃a b c : V⦄, (a ⟶ c) → (b ⟶ c) → Option (Quiver.Costar b)) :
-    IsWeakLC lstar ↔ IsWeakCoRC (lstarToBullet lstar) := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+    IsWeakLC lstar ↔ IsWeakCoRC (lstarToBullet lstar) := ⟨fun h ↦ h.toIsWeakCoRC, fun h ↦ ⟨h⟩⟩
 
 @[simp, grind =] theorem isWeakLC_iff
     (lstar : ∀ ⦃a b c : V⦄, (a ⟶ c) → (b ⟶ c) → Option (Quiver.Costar b)) :

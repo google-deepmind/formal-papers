@@ -40,6 +40,11 @@ $|D(p_{m, n}, t)|$.
   `List.card_deletionBall_periodicFinWord_eq_coeff_invOneSubPow`,
   `List.card_deletionBall_periodicFinWord_eq_coeff_field`:
   skipping-vector bijection and formal power series coefficient formulas over `ℤ⟦X⟧` and `K⟦X⟧`.
+
+## References
+
+* Boaz Moav, Ryan Gabrys, Eitan Yaakobi, *Complex DNA Synthesis Sequences*, arXiv:2510.21253
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -508,10 +513,10 @@ section PeriodicFinWordAndMaximality
 /-- The length-$n$ cyclic periodic word $p_{m, n}$ over `Fin m`, whose $i$-th letter is
 `Fin.ofNat m i.1` ($i \bmod m$). -/
 def periodicFinWord (m : ℕ) [NeZero m] (n : ℕ) : List (Fin m) :=
-  List.ofFn fun i : Fin n ↦ Fin.ofNat m i.1
+  List.ofFn fun i : Fin n ↦ Fin.ofNat m i.val
 
 lemma periodicFinWord_def (m : ℕ) [NeZero m] (n : ℕ) :
-    periodicFinWord m n = List.ofFn fun i : Fin n ↦ Fin.ofNat m i.1 := rfl
+    periodicFinWord m n = List.ofFn fun i : Fin n ↦ Fin.ofNat m i.val := rfl
 
 @[simp, grind =] theorem length_periodicFinWord (m : ℕ) [NeZero m] (n : ℕ) :
     (periodicFinWord m n).length = n := by simp [periodicFinWord_def]
@@ -566,8 +571,8 @@ private lemma add_mod_sub_mod {m : ℕ} (hm : 0 < m) {v : ℕ} (hv : v < m) (s :
 
 /-- The $k$-step cyclic shift permutation `x ↦ Fin.ofNat m (x.1 + k)` on `Fin m`. -/
 def periodicShiftPerm (m : ℕ) [NeZero m] (k : ℕ) : Equiv.Perm (Fin m) where
-  toFun x := Fin.ofNat m (x.1 + k)
-  invFun y := Fin.ofNat m (y.1 + m - k % m)
+  toFun x := Fin.ofNat m (x.val + k)
+  invFun y := Fin.ofNat m (y.val + m - k % m)
   left_inv x := by
     ext; simp only [Fin.val_ofNat]
     simpa [Nat.add_comm] using add_mod_sub_mod (NeZero.pos m) x.isLt k
@@ -576,19 +581,19 @@ def periodicShiftPerm (m : ℕ) [NeZero m] (k : ℕ) : Equiv.Perm (Fin m) where
     exact mod_add_sub_mod (NeZero.pos m) y.isLt k
 
 lemma periodicShiftPerm_def (m : ℕ) [NeZero m] (k : ℕ) (x : Fin m) :
-    periodicShiftPerm m k x = Fin.ofNat m (x.1 + k) := rfl
+    periodicShiftPerm m k x = Fin.ofNat m (x.val + k) := rfl
 
 @[simp, grind =] theorem periodicShiftPerm_apply (m : ℕ) [NeZero m] (k : ℕ) (x : Fin m) :
-    periodicShiftPerm m k x = Fin.ofNat m (x.1 + k) := rfl
+    periodicShiftPerm m k x = Fin.ofNat m (x.val + k) := rfl
 
 @[simp, grind =] theorem periodicShiftPerm_symm_apply (m : ℕ) [NeZero m] (k : ℕ) (y : Fin m) :
-    (periodicShiftPerm m k).symm y = Fin.ofNat m (y.1 + m - k % m) := rfl
+    (periodicShiftPerm m k).symm y = Fin.ofNat m (y.val + m - k % m) := rfl
 
 /-- Deleting the first `k` symbols of `periodicFinWord m n` yields the image of
 `periodicFinWord m (n - k)` under the cyclic shift `x ↦ Fin.ofNat m (x.1 + k)`. -/
 theorem drop_periodicFinWord (m : ℕ) [NeZero m] (n k : ℕ) :
     (periodicFinWord m n).drop k =
-      (periodicFinWord m (n - k)).map fun x ↦ Fin.ofNat m (x.1 + k) := by
+      (periodicFinWord m (n - k)).map fun x ↦ Fin.ofNat m (x.val + k) := by
   refine ext_getElem (by simp) fun i hi₁ hi₂ ↦ ?_
   rw [getElem_drop, getElem_periodicFinWord, getElem_map, getElem_periodicFinWord]
   ext; simp only [Fin.val_ofNat]; rw [Nat.add_comm k i, Nat.mod_add_mod]
@@ -598,39 +603,39 @@ radius `s : ℤ`, identifying them with those of `periodicFinWord m (n - k)`. -/
 theorem card_deletionBall_drop_periodicFinWord (m : ℕ) [NeZero m] (n k : ℕ) (s : ℤ) :
     (deletionBall ((periodicFinWord m n).drop k) s).card =
       (deletionBall (periodicFinWord m (n - k)) s).card := by
-  have hinj : Function.Injective (fun x : Fin m ↦ Fin.ofNat m (x.1 + k)) :=
+  have hinj : Function.Injective (fun x : Fin m ↦ Fin.ofNat m (x.val + k)) :=
     (periodicShiftPerm m k).injective
   rw [drop_periodicFinWord]; exact card_deletionBall_map_of_injective hinj _ s
 
-private lemma idxOf_periodicFinWord {m n : ℕ} [NeZero m] {a : Fin m} (ha : a.1 < n) :
-    (periodicFinWord m n).idxOf a = a.1 := by
-  have hlen : a.1 < (periodicFinWord m n).length := by simpa using ha
-  have hget : (periodicFinWord m n)[a.1] = a := by
+private lemma idxOf_periodicFinWord {m n : ℕ} [NeZero m] {a : Fin m} (ha : a.val < n) :
+    (periodicFinWord m n).idxOf a = a.val := by
+  have hlen : a.val < (periodicFinWord m n).length := by simpa using ha
+  have hget : (periodicFinWord m n)[a.val] = a := by
     rw [getElem_periodicFinWord]; ext; simp only [Fin.val_ofNat]; exact Nat.mod_eq_of_lt a.isLt
-  have htake_len : a.1 < ((periodicFinWord m n).take (a.1 + 1)).length := by simp; omega
-  have hmem_fs : a ∈ firstSymbols (periodicFinWord m n) a.1 := by
+  have htake_len : a.val < ((periodicFinWord m n).take (a.val + 1)).length := by simp; omega
+  have hmem_fs : a ∈ firstSymbols (periodicFinWord m n) a.val := by
     rw [mem_firstSymbols]
-    have hgt : ((periodicFinWord m n).take (a.1 + 1))[a.1] = a := by rw [getElem_take, hget]
+    have hgt : ((periodicFinWord m n).take (a.val + 1))[a.val] = a := by rw [getElem_take, hget]
     have hmem_take := getElem_mem htake_len; rwa [hgt] at hmem_take
   apply le_antisymm (mem_firstSymbols_iff_idxOf_le.mp hmem_fs).2
   by_contra hlt; push Not at hlt
   have hmem : a ∈ periodicFinWord m n := hget ▸ getElem_mem hlen
   have heq := getElem_idxOf (xs := periodicFinWord m n) (idxOf_lt_length_iff.mpr hmem)
   rw [getElem_periodicFinWord] at heq
-  have hval : ((periodicFinWord m n).idxOf a) % m = a.1 := congrArg Fin.val heq
+  have hval : ((periodicFinWord m n).idxOf a) % m = a.val := congrArg Fin.val heq
   rw [Nat.mod_eq_of_lt (lt_trans hlt a.isLt)] at hval; omega
 
 private lemma mem_firstSymbols_periodicFinWord_iff {m n t : ℕ} [NeZero m] (ht : t < n)
-    (a : Fin m) : a ∈ firstSymbols (periodicFinWord m n) t ↔ a.1 ≤ t := by
+    (a : Fin m) : a ∈ firstSymbols (periodicFinWord m n) t ↔ a.val ≤ t := by
   rw [mem_firstSymbols_iff_idxOf_le]
   refine ⟨fun ⟨hmem, hle⟩ ↦ ?_, fun hle ↦ ?_⟩
   · have heq := getElem_idxOf (xs := periodicFinWord m n) (idxOf_lt_length_iff.mpr hmem)
     rw [getElem_periodicFinWord] at heq
-    have hval : ((periodicFinWord m n).idxOf a) % m = a.1 := congrArg Fin.val heq
+    have hval : ((periodicFinWord m n).idxOf a) % m = a.val := congrArg Fin.val heq
     have hmod_le := Nat.mod_le ((periodicFinWord m n).idxOf a) m; omega
-  · have ha_lt_n : a.1 < n := lt_of_le_of_lt hle ht
-    have hlen : a.1 < (periodicFinWord m n).length := by simpa using ha_lt_n
-    have hget : (periodicFinWord m n)[a.1] = a := by
+  · have ha_lt_n : a.val < n := lt_of_le_of_lt hle ht
+    have hlen : a.val < (periodicFinWord m n).length := by simpa using ha_lt_n
+    have hget : (periodicFinWord m n)[a.val] = a := by
       rw [getElem_periodicFinWord]; ext; simp only [Fin.val_ofNat]; exact Nat.mod_eq_of_lt a.isLt
     exact ⟨hget ▸ getElem_mem hlen, by rw [idxOf_periodicFinWord ha_lt_n]; exact hle⟩
 
@@ -645,18 +650,18 @@ theorem card_deletionBall_periodicFinWord_eq_sum {m n t : ℕ} [NeZero m] (ht : 
   have hlen : t < (periodicFinWord m n).length := by simpa using ht
   rw [card_deletionBall_eq_sum_firstSymbols hlen]
   have hfilter : firstSymbols (periodicFinWord m n) t =
-      Finset.univ.filter (fun a : Fin m ↦ a.1 ≤ t) := by
+      Finset.univ.filter (fun a : Fin m ↦ a.val ≤ t) := by
     ext a; simp [mem_firstSymbols_periodicFinWord_iff ht]
   rw [hfilter]
   have hsum_univ :
-      ∑ a ∈ Finset.univ.filter (fun a : Fin m ↦ a.1 ≤ t),
+      ∑ a ∈ Finset.univ.filter (fun a : Fin m ↦ a.val ≤ t),
           (deletionBall ((periodicFinWord m n).drop ((periodicFinWord m n).idxOf a + 1))
             ((t : ℤ) - (periodicFinWord m n).idxOf a)).card =
         ∑ a : Fin m,
-          (deletionBall (periodicFinWord m (n - (a.1 + 1))) ((t : ℤ) - a.1)).card := by
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun a : Fin m ↦ a.1 ≤ t)]
-    have hzero : ∑ a ∈ Finset.univ.filter (fun a : Fin m ↦ ¬ a.1 ≤ t),
-        (deletionBall (periodicFinWord m (n - (a.1 + 1))) ((t : ℤ) - a.1)).card = 0 := by
+          (deletionBall (periodicFinWord m (n - (a.val + 1))) ((t : ℤ) - a.val)).card := by
+    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun a : Fin m ↦ a.val ≤ t)]
+    have hzero : ∑ a ∈ Finset.univ.filter (fun a : Fin m ↦ ¬ a.val ≤ t),
+        (deletionBall (periodicFinWord m (n - (a.val + 1))) ((t : ℤ) - a.val)).card = 0 := by
       refine Finset.sum_eq_zero fun a ha ↦ ?_
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at ha
       rw [deletionBall_of_neg (by omega), Finset.card_empty]
@@ -665,7 +670,7 @@ theorem card_deletionBall_periodicFinWord_eq_sum {m n t : ℕ} [NeZero m] (ht : 
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
     rw [idxOf_periodicFinWord (lt_of_le_of_lt ha ht), card_deletionBall_drop_periodicFinWord]
   rw [hsum_univ]
-  refine Finset.sum_bij (fun (a : Fin m) _ ↦ a.1 + 1)
+  refine Finset.sum_bij (fun (a : Fin m) _ ↦ a.val + 1)
     (fun a _ ↦ Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
     (fun a₁ _ a₂ _ h ↦ Fin.ext (by omega))
     (fun i hi ↦ ⟨⟨i - 1, by have := (Finset.mem_Icc.mp hi).2; omega⟩,
@@ -683,7 +688,7 @@ private lemma sum_eq_sum_orderEmbOfFin (I : Finset ℕ) (g : ℕ → ℕ) :
   obtain ⟨r, _, rfl⟩ := Finset.mem_map.mp hk_mem; exact ⟨r, Finset.mem_univ r, rfl⟩
 
 private lemma id_le_orderEmbOfFin (I : Finset ℕ) (r : Fin I.card) :
-    r.1 ≤ I.orderEmbOfFin rfl r := by
+    r.val ≤ I.orderEmbOfFin rfl r := by
   rcases r with ⟨rv, hrv⟩
   induction rv with
   | zero => exact Nat.zero_le _
@@ -752,17 +757,17 @@ theorem card_deletionBall_le_periodicFinWord {α : Type*} [Fintype α] [Decidabl
         exact (mem_firstSymbols_iff_idxOf_le.mp ha).2
       have hsum_I : ∑ a ∈ S, g (w.idxOf a) = ∑ r : Fin I.card, g (I.orderEmbOfFin rfl r) := by
         rw [← Finset.sum_image hinj, sum_eq_sum_orderEmbOfFin I g]
-      have hstep2 : ∑ r : Fin I.card, g (I.orderEmbOfFin rfl r) ≤ ∑ r : Fin I.card, g r.1 :=
+      have hstep2 : ∑ r : Fin I.card, g (I.orderEmbOfFin rfl r) ≤ ∑ r : Fin I.card, g r.val :=
         Finset.sum_le_sum fun r _ ↦
           hg_anti (id_le_orderEmbOfFin I r) (hI_le _ (Finset.orderEmbOfFin_mem I rfl r))
-      have hstep3 : ∑ r : Fin I.card, g r.1 ≤ ∑ r : Fin m, g r.1 := by
-        have hmap : ∑ r : Fin I.card, g r.1 =
-            ∑ r ∈ Finset.univ.map (Fin.castLEEmb hI_card), g r.1 := by rw [Finset.sum_map]; rfl
+      have hstep3 : ∑ r : Fin I.card, g r.val ≤ ∑ r : Fin m, g r.val := by
+        have hmap : ∑ r : Fin I.card, g r.val =
+            ∑ r ∈ Finset.univ.map (Fin.castLEEmb hI_card), g r.val := by rw [Finset.sum_map]; rfl
         rw [hmap]; exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _
-      have hstep4 : ∑ r : Fin m, g r.1 =
+      have hstep4 : ∑ r : Fin m, g r.val =
           ∑ i ∈ Finset.Icc 1 m,
             (deletionBall (periodicFinWord m (n - i)) ((t₀ : ℤ) - i + 1)).card :=
-        Finset.sum_bij (fun (r : Fin m) _ ↦ r.1 + 1)
+        Finset.sum_bij (fun (r : Fin m) _ ↦ r.val + 1)
           (fun r _ ↦ Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
           (fun r₁ _ r₂ _ h ↦ Fin.ext (by omega))
           (fun i hi ↦ ⟨⟨i - 1, by have := (Finset.mem_Icc.mp hi).2; omega⟩,
@@ -788,10 +793,10 @@ lemma periodicSkipVectors_def (m k t : ℕ) :
 /-- Greedy matched index `j + ∑_{r ≤ j} v r` associated to coordinate `j` of a skipping vector
 `v : Fin k → Fin m`. -/
 def skipPos {m k : ℕ} (v : Fin k → Fin m) (j : Fin k) : ℕ :=
-  j.1 + ∑ r ∈ Finset.univ.filter (· ≤ j), (v r : ℕ)
+  j.val + ∑ r ∈ Finset.univ.filter (· ≤ j), (v r : ℕ)
 
 lemma skipPos_def {m k : ℕ} (v : Fin k → Fin m) (j : Fin k) :
-    skipPos v j = j.1 + ∑ r ∈ Finset.univ.filter (· ≤ j), (v r : ℕ) := rfl
+    skipPos v j = j.val + ∑ r ∈ Finset.univ.filter (· ≤ j), (v r : ℕ) := rfl
 
 private lemma skipPos_zero {m k : ℕ} (v : Fin k → Fin m) (hk : 0 < k) :
     skipPos v ⟨0, hk⟩ = (v ⟨0, hk⟩ : ℕ) := by
@@ -826,8 +831,8 @@ private lemma skipPos_strictMono {m k : ℕ} (v : Fin k → Fin m) : StrictMono 
   fun ⟨_, ha⟩ ⟨_, hb⟩ hab ↦ skipPos_lt_of_lt v ha hb hab
 
 private lemma skipPos_le_add_sum {m k : ℕ} (v : Fin k → Fin m) (j : Fin k) :
-    skipPos v j ≤ j.1 + ∑ r, (v r : ℕ) :=
-  Nat.add_le_add_left (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _) j.1
+    skipPos v j ≤ j.val + ∑ r, (v r : ℕ) :=
+  Nat.add_le_add_left (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _) j.val
 
 /-- Word of length `k` over `Fin m` constructed from a skipping vector `v : Fin k → Fin m`. -/
 def wordOfSkipVector {m k : ℕ} [NeZero m] (v : Fin k → Fin m) : List (Fin m) :=
@@ -846,20 +851,21 @@ lemma wordOfSkipVector_def {m k : ℕ} [NeZero m] (v : Fin k → Fin m) :
 
 /-- Skipping vector reconstructed from a word `y : List (Fin m)`. -/
 def skipVectorOfWord {m : ℕ} [NeZero m] (y : List (Fin m)) (j : Fin y.length) : Fin m :=
-  if _ : j.1 = 0 then y[j]
-  else Fin.ofNat m (y[j].1 + m - (y[(⟨j.1 - 1, by omega⟩ : Fin y.length)].1 + 1) % m)
+  if _ : j.val = 0 then y[j]
+  else Fin.ofNat m (y[j].val + m - (y[(⟨j.val - 1, by omega⟩ : Fin y.length)].val + 1) % m)
 
 lemma skipVectorOfWord_def {m : ℕ} [NeZero m] (y : List (Fin m)) (j : Fin y.length) :
     skipVectorOfWord y j =
-      if _ : j.1 = 0 then y[j]
-      else Fin.ofNat m (y[j].1 + m - (y[(⟨j.1 - 1, by omega⟩ : Fin y.length)].1 + 1) % m) := rfl
+      if _ : j.val = 0 then y[j]
+      else Fin.ofNat m (y[j].val + m - (y[(⟨j.val - 1, by omega⟩ : Fin y.length)].val +
+          1) % m) := rfl
 
 @[simp] theorem skipVectorOfWord_zero {m : ℕ} [NeZero m] (y : List (Fin m)) (hy : 0 < y.length) :
     skipVectorOfWord y ⟨0, hy⟩ = y[0] := rfl
 
 @[simp] theorem skipVectorOfWord_succ {m : ℕ} [NeZero m] (y : List (Fin m)) {j : ℕ}
     (hj : j + 1 < y.length) :
-    skipVectorOfWord y ⟨j + 1, hj⟩ = Fin.ofNat m (y[j + 1].1 + m - (y[j].1 + 1) % m) := rfl
+    skipVectorOfWord y ⟨j + 1, hj⟩ = Fin.ofNat m (y[j + 1].val + m - (y[j].val + 1) % m) := rfl
 
 /-- `skipVectorOfWord` is a left inverse to `wordOfSkipVector`. -/
 @[simp] theorem skipVectorOfWord_wordOfSkipVector {m k : ℕ} [NeZero m] (v : Fin k → Fin m)
@@ -887,14 +893,14 @@ lemma skipVectorOfWord_def {m : ℕ} [NeZero m] (y : List (Fin m)) (j : Fin y.le
       (skipPos v ⟨jv, Nat.lt_of_succ_lt hjv⟩ + 1)
 
 private lemma skipPos_skipVectorOfWord_mod {m : ℕ} [NeZero m] (y : List (Fin m))
-    (j : Fin y.length) : (skipPos (skipVectorOfWord y) j) % m = y[j].1 := by
+    (j : Fin y.length) : (skipPos (skipVectorOfWord y) j) % m = y[j].val := by
   rcases j with ⟨jv, hjv⟩; induction jv with
   | zero => rw [skipPos_zero _ hjv, skipVectorOfWord_zero]; exact Nat.mod_eq_of_lt y[0].isLt
   | succ jv ih =>
     have hjv0 : jv < y.length := Nat.lt_of_succ_lt hjv
     rw [skipPos_succ _ hjv, skipVectorOfWord_succ, Fin.val_ofNat]
-    have ih0 : (skipPos (skipVectorOfWord y) ⟨jv, hjv0⟩) % m = y[jv].1 := by simpa using ih hjv0
-    rw [show (y[jv].1 + 1) % m = (skipPos (skipVectorOfWord y) ⟨jv, hjv0⟩ + 1) % m by
+    have ih0 : (skipPos (skipVectorOfWord y) ⟨jv, hjv0⟩) % m = y[jv].val := by simpa using ih hjv0
+    rw [show (y[jv].val + 1) % m = (skipPos (skipVectorOfWord y) ⟨jv, hjv0⟩ + 1) % m by
       rw [← ih0, Nat.mod_add_mod]]
     exact mod_add_sub_mod (NeZero.pos m) y[jv + 1].isLt
       (skipPos (skipVectorOfWord y) ⟨jv, hjv0⟩ + 1)
@@ -962,7 +968,7 @@ theorem skipVectorOfWord_mem_periodicSkipVectors {m n t : ℕ} [NeZero m] (ht : 
         have hf0 : y[0] = (periodicFinWord m n)[(f ⟨0, hjv⟩ : ℕ)] := by
           simpa [get_eq_getElem] using hf ⟨0, hjv⟩
         rw [getElem_periodicFinWord] at hf0
-        change y[0].1 ≤ (f ⟨0, hjv⟩ : ℕ); rw [congrArg Fin.val hf0]; exact Nat.mod_le _ _
+        change y[0].val ≤ (f ⟨0, hjv⟩ : ℕ); rw [congrArg Fin.val hf0]; exact Nat.mod_le _ _
       | succ jv ih =>
         intro hjv
         have hjv0 : jv < y.length := Nat.lt_of_succ_lt hjv
@@ -975,8 +981,8 @@ theorem skipVectorOfWord_mem_periodicSkipVectors {m n t : ℕ} [NeZero m] (ht : 
         have hf_get : y[jv + 1] = (periodicFinWord m n)[(f ⟨jv + 1, hjv⟩ : ℕ)] := by
           simpa [get_eq_getElem] using hf ⟨jv + 1, hjv⟩
         rw [getElem_periodicFinWord] at hf_get
-        have hy_mod : y[jv + 1].1 = (s + d) % m := by rw [hf_get, Fin.val_ofNat, hfd]
-        have hsp_mod : (s + (skipVectorOfWord y ⟨jv + 1, hjv⟩ : ℕ)) % m = y[jv + 1].1 := by
+        have hy_mod : y[jv + 1].val = (s + d) % m := by rw [hf_get, Fin.val_ofNat, hfd]
+        have hsp_mod : (s + (skipVectorOfWord y ⟨jv + 1, hjv⟩ : ℕ)) % m = y[jv + 1].val := by
           simpa [s, skipPos_succ _ hjv] using skipPos_skipVectorOfWord_mod y ⟨jv + 1, hjv⟩
         have hv_eq : (skipVectorOfWord y ⟨jv + 1, hjv⟩ : ℕ) = d % m := by
           have h1 := add_mod_sub_mod (NeZero.pos m) (skipVectorOfWord y ⟨jv + 1, hjv⟩).isLt s
@@ -1000,23 +1006,24 @@ theorem skipVectorOfWord_mem_periodicSkipVectors {m n t : ℕ} [NeZero m] (ht : 
 `periodicSkipVectors m (n - t) t`. -/
 def deletionBallPeriodicEquivSkipVectors {m n t : ℕ} [NeZero m] (ht : t ≤ n) :
     deletionBall (periodicFinWord m n) (t : ℤ) ≃ periodicSkipVectors m (n - t) t where
-  toFun y := ⟨fun j ↦ skipVectorOfWord y.1 (j.cast (by
-      have := (mem_deletionBall_nat.mp y.2).2.2; simp at this; omega)),
-    skipVectorOfWord_mem_periodicSkipVectors ht y.2⟩
-  invFun v := ⟨wordOfSkipVector v.1, wordOfSkipVector_mem_deletionBall ht v.2⟩
-  left_inv y := Subtype.ext (wordOfSkipVector_skipVectorOfWord_cast y.1
-    (by have := (mem_deletionBall_nat.mp y.2).2.2; simp at this; omega))
-  right_inv v := Subtype.ext (funext fun j ↦ skipVectorOfWord_wordOfSkipVector v.1 j)
+  toFun y := ⟨fun j ↦ skipVectorOfWord y.val (j.cast (by
+      have := (mem_deletionBall_nat.mp y.property).2.2; simp at this; omega)),
+    skipVectorOfWord_mem_periodicSkipVectors ht y.property⟩
+  invFun v := ⟨wordOfSkipVector v.val, wordOfSkipVector_mem_deletionBall ht v.property⟩
+  left_inv y := Subtype.ext (wordOfSkipVector_skipVectorOfWord_cast y.val
+    (by have := (mem_deletionBall_nat.mp y.property).2.2; simp at this; omega))
+  right_inv v := Subtype.ext (funext fun j ↦ skipVectorOfWord_wordOfSkipVector v.val j)
 
 @[simp] theorem deletionBallPeriodicEquivSkipVectors_symm_apply_coe {m n t : ℕ} [NeZero m]
     (ht : t ≤ n) (v : periodicSkipVectors m (n - t) t) :
-    ((deletionBallPeriodicEquivSkipVectors ht).symm v : List (Fin m)) = wordOfSkipVector v.1 := rfl
+    ((deletionBallPeriodicEquivSkipVectors ht).symm v : List (Fin m)) =
+        wordOfSkipVector v.val := rfl
 
 @[simp] theorem deletionBallPeriodicEquivSkipVectors_apply_coe {m n t : ℕ} [NeZero m] (ht : t ≤ n)
     (y : deletionBall (periodicFinWord m n) (t : ℤ)) (j : Fin (n - t)) :
     ((deletionBallPeriodicEquivSkipVectors ht y : Fin (n - t) → Fin m) j) =
-      skipVectorOfWord y.1 (j.cast (by
-        have := (mem_deletionBall_nat.mp y.2).2.2; simp at this; omega)) := rfl
+      skipVectorOfWord y.val (j.cast (by
+        have := (mem_deletionBall_nat.mp y.property).2.2; simp at this; omega)) := rfl
 
 /-- For `t ≤ n`, `(deletionBall (periodicFinWord m n) t).card` equals
 `(periodicSkipVectors m (n - t) t).card`. -/
@@ -1095,7 +1102,7 @@ private lemma card_periodicSkipVectors_eq_coeff_mk_one {R : Type*} [CommRing R]
       (fun j₁ hj₁ j₂ hj₂ h ↦ by
         have := (Finset.mem_Icc.mp hj₁).1; have := (Finset.mem_Icc.mp hj₂).1
         have hv : j₁ - 1 = j₂ - 1 := congrArg Fin.val h; omega)
-      (fun c _ ↦ ⟨c.1 + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Fin.ext (by simp)⟩)
+      (fun c _ ↦ ⟨c.val + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Fin.ext (by simp)⟩)
       (fun j hj ↦ by have := (Finset.mem_Icc.mp hj).1; simp only; rw [← pow_succ']; congr 1; omega)
   rw [hsum_X, mul_pow, mul_assoc]
   have hshift := PowerSeries.coeff_X_pow_mul

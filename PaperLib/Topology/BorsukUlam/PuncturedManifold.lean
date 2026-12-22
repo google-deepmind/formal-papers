@@ -85,18 +85,18 @@ noncomputable def orthoTransverseVec (hm : 2 ≤ m) (u : EuclideanSpace ℝ (Fin
     EuclideanSpace ℝ (Fin m) :=
   WithLp.toLp 2 fun j : Fin m ↦
     if u ⟨0, by omega⟩ = 0 ∧ u ⟨1, by omega⟩ = 0 then
-      if j.1 = 0 then 1 else 0
+      if j.val = 0 then 1 else 0
     else
-      if j.1 = 0 then -u ⟨1, by omega⟩ else if j.1 = 1 then u ⟨0, by omega⟩ else 0
+      if j.val = 0 then -u ⟨1, by omega⟩ else if j.val = 1 then u ⟨0, by omega⟩ else 0
 
 /-- Explicit formula for `orthoTransverseVec` on $\mathbb{R}^m$ ($2 \le m$). -/
 lemma orthoTransverseVec_def (hm : 2 ≤ m) (u : EuclideanSpace ℝ (Fin m)) :
     orthoTransverseVec hm u =
       WithLp.toLp 2 fun j : Fin m ↦
         if u ⟨0, by omega⟩ = 0 ∧ u ⟨1, by omega⟩ = 0 then
-          if j.1 = 0 then 1 else 0
+          if j.val = 0 then 1 else 0
         else
-          if j.1 = 0 then -u ⟨1, by omega⟩ else if j.1 = 1 then u ⟨0, by omega⟩ else 0 := by
+          if j.val = 0 then -u ⟨1, by omega⟩ else if j.val = 1 then u ⟨0, by omega⟩ else 0 := by
   rfl
 
 /-- Coordinate evaluation of `orthoTransverseVec` at $j \in \mathrm{Fin}\,m$. -/
@@ -104,9 +104,9 @@ lemma orthoTransverseVec_def (hm : 2 ≤ m) (u : EuclideanSpace ℝ (Fin m)) :
 lemma orthoTransverseVec_apply (hm : 2 ≤ m) (u : EuclideanSpace ℝ (Fin m)) (j : Fin m) :
     orthoTransverseVec hm u j =
       if u ⟨0, by omega⟩ = 0 ∧ u ⟨1, by omega⟩ = 0 then
-        if j.1 = 0 then 1 else 0
+        if j.val = 0 then 1 else 0
       else
-        if j.1 = 0 then -u ⟨1, by omega⟩ else if j.1 = 1 then u ⟨0, by omega⟩ else 0 := by
+        if j.val = 0 then -u ⟨1, by omega⟩ else if j.val = 1 then u ⟨0, by omega⟩ else 0 := by
   rfl
 
 /-- At the zero vector in $\mathbb{R}^m$ ($2 \le m$), `orthoTransverseVec` evaluates to the first
@@ -138,9 +138,9 @@ lemma orthoTransverseVec_apply_one_of_not_and (hm : 2 ≤ m) {u : EuclideanSpace
 
 /-- Every coordinate $j \ge 2$ of `orthoTransverseVec hm u` vanishes. -/
 lemma orthoTransverseVec_apply_of_two_le (hm : 2 ≤ m) (u : EuclideanSpace ℝ (Fin m))
-    {j : Fin m} (hj : 2 ≤ j.1) : orthoTransverseVec hm u j = 0 := by
-  have hj0 : j.1 ≠ 0 := by omega
-  have hj1 : j.1 ≠ 1 := by omega
+    {j : Fin m} (hj : 2 ≤ j.val) : orthoTransverseVec hm u j = 0 := by
+  have hj0 : j.val ≠ 0 := by omega
+  have hj1 : j.val ≠ 1 := by omega
   simp only [orthoTransverseVec_apply, hj0, hj1, ↓reduceIte, ite_self]
 
 /-- For every $u \in \mathbb{R}^m$ ($2 \le m$), `orthoTransverseVec hm u` is orthogonal to $u$ on
@@ -233,11 +233,11 @@ private lemma exists_mem_Ioo_notMem_finite {η : ℝ} (hη : 0 < η) {T : Set �
     ∃ t ∈ Set.Ioo 0 η, t ∉ T := by
   classical
   let B : Finset ℝ := hT.toFinset
-  let τ : Fin (B.card + 1) → ℝ := fun k ↦ η / ((k.1 : ℝ) + 2)
+  let τ : Fin (B.card + 1) → ℝ := fun k ↦ η / ((k.val : ℝ) + 2)
   have hτ_inj : Function.Injective τ := by
     intro k₁ k₂ heq
-    have hd₁ : (0 : ℝ) < (k₁.1 : ℝ) + 2 := by positivity
-    have hd₂ : (0 : ℝ) < (k₂.1 : ℝ) + 2 := by positivity
+    have hd₁ : (0 : ℝ) < (k₁.val : ℝ) + 2 := by positivity
+    have hd₂ : (0 : ℝ) < (k₂.val : ℝ) + 2 := by positivity
     dsimp only [τ] at heq
     rw [div_eq_div_iff hd₁.ne' hd₂.ne'] at heq
     have hk_eq := mul_left_cancel₀ hη.ne' heq
@@ -248,7 +248,7 @@ private lemma exists_mem_Ioo_notMem_finite {η : ℝ} (hη : 0 < η) {T : Set �
   obtain ⟨t, ht_img, ht_notB⟩ := Finset.not_subset.mp
     (fun hsub ↦ (not_le_of_gt hcard) (Finset.card_le_card hsub))
   obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp ht_img
-  have hk_den : (1 : ℝ) < (k.1 : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) k.1]
+  have hk_den : (1 : ℝ) < (k.val : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) k.val]
   exact ⟨τ k, ⟨div_pos hη (by linarith), div_lt_self hη hk_den⟩,
     fun h ↦ ht_notB (hT.mem_toFinset.mpr h)⟩
 
@@ -256,10 +256,10 @@ private lemma joinedIn_of_affine_segment {E : Type*} [NormedAddCommGroup E] [Nor
     {S : Set E} {a b : E} (hseg : ∀ s : ℝ, 0 ≤ s → s ≤ 1 → (1 - s) • a + s • b ∈ S) :
     JoinedIn S a b :=
   ⟨{ toFun := fun s : unitInterval ↦ (1 - (s : ℝ)) • a + (s : ℝ) • b
-     continuous_toFun := ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-       (continuous_subtype_val.smul continuous_const)
+     continuous_toFun := ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+       (continuous_subtypeVal.smul continuous_const)
      source' := by simp
-     target' := by simp }, fun s ↦ hseg (s : ℝ) s.2.1 s.2.2⟩
+     target' := by simp }, fun s ↦ hseg (s : ℝ) s.property.1 s.property.2⟩
 
 variable {m : ℕ}
 
@@ -273,20 +273,21 @@ private lemma finite_bad_midpoint_cone {F : Set (EuclideanSpace ℝ (Fin m))}
   let Bad := {t : ℝ | ∃ s : ℝ, 0 ≤ s ∧ s ≤ 1 ∧
     (1 - s) • p + s • (((1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q) + t • v) ∈ F}
   let fn : ↥Bad → ↥F := fun t ↦
-    ⟨(1 - t.2.choose) • p + t.2.choose • (((1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q) + t.1 • v),
-      t.2.choose_spec.2.2⟩
+    ⟨(1 - t.property.choose) • p + t.property.choose • (((1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q) +
+      t.val • v),
+      t.property.choose_spec.2.2⟩
   have hfn_inj : Function.Injective fn := by
     intro t₁ t₂ heq
-    have hs₁ := t₁.2.choose_spec
-    set s₁ := t₁.2.choose
-    set s₂ := t₂.2.choose
+    have hs₁ := t₁.property.choose_spec
+    set s₁ := t₁.property.choose
+    set s₂ := t₂.property.choose
     have hs₁_pos : 0 < s₁ := (eq_or_lt_of_le hs₁.1).resolve_left fun hs0 ↦ hpF (by
       have hmem := hs₁.2.2
       rwa [← hs0, sub_zero, one_smul, zero_smul, add_zero] at hmem)
-    have hcomb : ((s₁ - s₂) / 2) • (q - p) + (s₁ * t₁.1 - s₂ * t₂.1) • v = 0 := by
-      have hid : ((1 - s₁) • p + s₁ • (((1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q) + t₁.1 • v)) -
-          ((1 - s₂) • p + s₂ • (((1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q) + t₂.1 • v)) =
-          ((s₁ - s₂) / 2) • (q - p) + (s₁ * t₁.1 - s₂ * t₂.1) • v := by module
+    have hcomb : ((s₁ - s₂) / 2) • (q - p) + (s₁ * t₁.val - s₂ * t₂.val) • v = 0 := by
+      have hid : ((1 - s₁) • p + s₁ • (((1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q) + t₁.val • v)) -
+          ((1 - s₂) • p + s₂ • (((1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q) + t₂.val • v)) =
+          ((s₁ - s₂) / 2) • (q - p) + (s₁ * t₁.val - s₂ * t₂.val) • v := by module
       rw [← hid, sub_eq_zero]
       exact congrArg Subtype.val heq
     have hs_eq : s₁ = s₂ := by linarith [hind_left _ _ hcomb]
@@ -433,7 +434,7 @@ private lemma puncture_open_separation_contradiction {M : Type*} [TopologicalSpa
     (hdisj : (U \ {p}) ∩ (V₁ ∩ V₂) = ∅) : False := by
   have hBp_disj_V₂ : (B \ {p}) ∩ V₂ = ∅ := by
     by_contra hne_B₂
-    replace hne_B₂ := Set.nonempty_iff_ne_empty.mpr hne_B₂
+    replace hne_B₂ := Set.ne_empty_iff_nonempty.mp hne_B₂
     obtain ⟨w, hw⟩ := hBp_conn.isPreconnected V₁ V₂ hV₁ hV₂ (hBp_sub.trans hcov) hBp_hit₁ hne_B₂
     have hwU : w ∈ (U \ {p}) ∩ (V₁ ∩ V₂) := ⟨hBp_sub hw.1, hw.2⟩
     rw [hdisj] at hwU

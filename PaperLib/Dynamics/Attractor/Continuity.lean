@@ -68,6 +68,11 @@ attractors, and geometric Hausdorff and measure bounds:
 - `Dynamics.isDiscreteAttractor_zero_half_mul`, `Dynamics.not_isDiscreteAttractor_zero_id`,
   `Dynamics.exists_isDiscreteAttractor_real`, `Dynamics.exists_not_isDiscreteAttractor_real`,
   `Dynamics.continuous_const_attractor_family`.
+
+## References
+
+* Cristian Constantin Lalescu, *Patterns in the sine map bifurcation diagram*, arXiv:1011.6552
+  (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -111,12 +116,12 @@ lemma HasDenseForwardOrbitOn.nonempty {f : X → X} {A : Set X}
 
 omit [TopologicalSpace X] in
 private lemma mapsTo_restrict_iterate {f : X → X} {A : Set X} (hmap : MapsTo f A A) (n : ℕ)
-    (x : A) : ((hmap.restrict f A A)^[n] x : X) = f^[n] x.1 := by
+    (x : A) : ((hmap.restrict f A A)^[n] x : X) = f^[n] x.val := by
   induction n generalizing x with
   | zero => rfl
   | succ n ih =>
     simp only [Function.iterate_succ_apply, MapsTo.restrict]
-    exact ih ⟨f x.1, hmap x.2⟩
+    exact ih ⟨f x.val, hmap x.property⟩
 
 /-- When $A$ is forward-invariant under $f$, `HasDenseForwardOrbitOn f A` is equivalent to the
 existence of a transitive point for the restricted self-map $f|_A : A \to A$. -/
@@ -135,15 +140,15 @@ theorem hasDenseForwardOrbitOn_iff_exists_dense_subtype {f : X → X} {A : Set X
       ext z
       simp only [mem_image, mem_range, exists_exists_eq_and, mapsTo_restrict_iterate]
     rw [himg]
-    exact hsub y.2
+    exact hsub y.property
   · rintro ⟨x, hx⟩
-    refine ⟨x.1, x.2, fun y hyA ↦ ?_⟩
+    refine ⟨x.val, x.property, fun y hyA ↦ ?_⟩
     have hy : (⟨y, hyA⟩ : A) ∈ closure (Set.range fun n : ℕ ↦ (hmap.restrict f A A)^[n] x) := by
       rw [(isTransitivePoint_iff.mp hx).closure_eq]
       exact mem_univ _
     rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, mem_preimage] at hy
     have himg : Subtype.val '' (Set.range fun n : ℕ ↦ (hmap.restrict f A A)^[n] x) =
-        Set.range fun n : ℕ ↦ f^[n] x.1 := by
+        Set.range fun n : ℕ ↦ f^[n] x.val := by
       ext z
       simp only [mem_image, mem_range, exists_exists_eq_and, mapsTo_restrict_iterate]
     rwa [himg] at hy
@@ -229,14 +234,14 @@ theorem hasDenseForwardOrbitOn_of_topologicallyTransitive {f : X → X} {A : Set
   let B := {U : Set A | U ∈ TopologicalSpace.countableBasis A ∧ U.Nonempty}
   have hB : B.Countable := (TopologicalSpace.countable_countableBasis A).mono fun _ hu ↦ hu.1
   have : Countable B := hB.to_subtype
-  have hres : (⋂ b : B, ⋃ n : ℕ, g^[n] ⁻¹' b.1) ∈ residual A := by
+  have hres : (⋂ b : B, ⋃ n : ℕ, g^[n] ⁻¹' b.val) ∈ residual A := by
     refine countable_iInter_mem.mpr fun b ↦ residual_of_dense_open
       (isOpen_iUnion fun n ↦
-        ((TopologicalSpace.isBasis_countableBasis A).isOpen b.2.1).preimage (hg.iterate n))
+        ((TopologicalSpace.isBasis_countableBasis A).isOpen b.property.1).preimage (hg.iterate n))
       ((TopologicalSpace.isBasis_countableBasis A).dense_iff.mpr fun V hV hVne ↦ ?_)
-    obtain ⟨n, _, ⟨y, hyV, rfl⟩, hyb⟩ := htrans V b.1
+    obtain ⟨n, _, ⟨y, hyV, rfl⟩, hyb⟩ := htrans V b.val
       ((TopologicalSpace.isBasis_countableBasis A).isOpen hV) hVne
-      ((TopologicalSpace.isBasis_countableBasis A).isOpen b.2.1) b.2.2
+      ((TopologicalSpace.isBasis_countableBasis A).isOpen b.property.1) b.property.2
     exact ⟨y, hyV, mem_iUnion.mpr ⟨n, hyb⟩⟩
   obtain ⟨x, hx⟩ := (dense_of_mem_residual hres).nonempty
   refine (hasDenseForwardOrbitOn_iff_exists_dense_subtype hmap).mpr
@@ -408,11 +413,11 @@ theorem continuous_image_nonemptyCompacts
     refine ⟨U, hU, δ, hδ, fun μ hμ y hy ↦ ?_⟩
     have hpair : (μ, y) ∈ U ×ˢ V := ⟨hμ, hball hy⟩
     exact Metric.mem_ball.mp (hUV hpair)
-  choose U hU δ hδ hbound using fun x : (N μ₀ : Set X) ↦ hpt x.1 x.2
-  have hcov : (N μ₀ : Set X) ⊆ ⋃ x : (N μ₀ : Set X), Metric.ball x.1 (δ x / 2) := fun y hy ↦
+  choose U hU δ hδ hbound using fun x : (N μ₀ : Set X) ↦ hpt x.val x.property
+  have hcov : (N μ₀ : Set X) ⊆ ⋃ x : (N μ₀ : Set X), Metric.ball x.val (δ x / 2) := fun y hy ↦
     mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (half_pos (hδ ⟨y, hy⟩))⟩
   obtain ⟨t, ht⟩ := (N μ₀).isCompact.elim_finite_subcover
-    (fun x : (N μ₀ : Set X) ↦ Metric.ball x.1 (δ x / 2))
+    (fun x : (N μ₀ : Set X) ↦ Metric.ball x.val (δ x / 2))
     (fun _ ↦ Metric.isOpen_ball) hcov
   have htne : t.Nonempty := by
     obtain ⟨x₀, hx₀⟩ := (N μ₀).nonempty
@@ -437,33 +442,33 @@ theorem continuous_image_nonemptyCompacts
       obtain ⟨z, hzN₀, hyz⟩ := Metric.exists_dist_lt_of_hausdorffDist_lt hyN hμN' hfin
       obtain ⟨a, hat, hza⟩ := mem_iUnion₂.mp (ht hzN₀)
       have hδa : δ₀ ≤ δ a / 2 := Finset.inf'_le (f := fun x ↦ δ x / 2) hat
-      have hya : dist y a.1 < δ a := by
+      have hya : dist y a.val < δ a := by
         calc
-          dist y a.1 ≤ dist y z + dist z a.1 := dist_triangle y z a.1
+          dist y a.val ≤ dist y z + dist z a.val := dist_triangle y z a.val
           _ < δ₀ + δ a / 2 := add_lt_add hyz (Metric.mem_ball.mp hza)
           _ ≤ δ a / 2 + δ a / 2 := by linarith
           _ = δ a := add_halves _
-      exact ⟨f μ₀ a.1, ⟨a.1, a.2, rfl⟩,
+      exact ⟨f μ₀ a.val, ⟨a.val, a.property, rfl⟩,
         (hbound a μ (hμU' a hat) y hya).le.trans (by linarith)⟩
     · rintro _ ⟨z, hzN₀, rfl⟩
       obtain ⟨a, hat, hza⟩ := mem_iUnion₂.mp (ht hzN₀)
       have hδa : δ₀ ≤ δ a / 2 := Finset.inf'_le (f := fun x ↦ δ x / 2) hat
       obtain ⟨y, hyN, hyz⟩ := Metric.exists_dist_lt_of_hausdorffDist_lt' hzN₀ hμN' hfin
-      have hya : dist y a.1 < δ a := by
+      have hya : dist y a.val < δ a := by
         calc
-          dist y a.1 ≤ dist y z + dist z a.1 := dist_triangle y z a.1
+          dist y a.val ≤ dist y z + dist z a.val := dist_triangle y z a.val
           _ < δ₀ + δ a / 2 := add_lt_add hyz (Metric.mem_ball.mp hza)
           _ ≤ δ a / 2 + δ a / 2 := by linarith
           _ = δ a := add_halves _
-      have h1 : dist (f μ₀ z) (f μ₀ a.1) < ε / 4 :=
+      have h1 : dist (f μ₀ z) (f μ₀ a.val) < ε / 4 :=
         hbound a μ₀ (mem_of_mem_nhds (hU a)) z
           ((Metric.mem_ball.mp hza).trans (half_lt_self (hδ a)))
-      have h2 : dist (f μ y) (f μ₀ a.1) < ε / 4 := hbound a μ (hμU' a hat) y hya
+      have h2 : dist (f μ y) (f μ₀ a.val) < ε / 4 := hbound a μ (hμU' a hat) y hya
       refine ⟨f μ y, ⟨y, hyN, rfl⟩, ?_⟩
       calc
-        dist (f μ₀ z) (f μ y) ≤ dist (f μ₀ z) (f μ₀ a.1) + dist (f μ₀ a.1) (f μ y) :=
+        dist (f μ₀ z) (f μ y) ≤ dist (f μ₀ z) (f μ₀ a.val) + dist (f μ₀ a.val) (f μ y) :=
           dist_triangle _ _ _
-        _ = dist (f μ₀ z) (f μ₀ a.1) + dist (f μ y) (f μ₀ a.1) := by rw [dist_comm (f μ₀ a.1)]
+        _ = dist (f μ₀ z) (f μ₀ a.val) + dist (f μ y) (f μ₀ a.val) := by rw [dist_comm (f μ₀ a.val)]
         _ ≤ ε / 4 + ε / 4 := add_le_add h1.le h2.le
         _ = ε / 2 := by ring
   exact hle.trans_lt (half_lt_self hε)

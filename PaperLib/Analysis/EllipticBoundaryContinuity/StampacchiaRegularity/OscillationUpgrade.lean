@@ -4,6 +4,7 @@ public import PaperLib.Analysis.EllipticBoundaryContinuity.ExteriorDensity
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
@@ -39,8 +40,6 @@ $f \in L^r(\Omega, \mu)$ ($r > \max(1, n / 2)$):
   finite-measure open domain for zero-drift uniformly elliptic forms.
 * `TauCeti.PDE.norm_w1p0_le_of_coercive_and_ae_abs_le`: $W_0^{1,2}$ a priori norm estimate from
   coercivity and an a.e. $L^\infty$ bound in terms of $\|f\|_{L^r}$.
-* `TauCeti.PDE.integrable_mul_value_of_memLp`: integrability of $f \cdot v$ for supercritical
-  $f \in L^r(\Omega, \mu)$ and $v \in W_0^{1,2}(\Omega, \mu)$.
 * `TauCeti.PDE.absorb_reaction_term`: absorption of $c u$ into $g = f - c u \in L^r(\Omega, \mu)$
   with uniform $L^r$ norm control and reduction to pure principal weak form.
 * `TauCeti.PDE.interior_continuity_and_ball_oscillation`: interior continuity, uniform bound, and
@@ -91,8 +90,8 @@ theorem exists_poincare_coercive_constant [DecidableEq ι]
         P * ‖W1p.gradient (v : W1p mu Omega 2)‖ₑ :=
     ⟨_, ENNReal.mul_ne_top ENNReal.ofReal_ne_top
       (ENNReal.rpow_ne_top_of_nonneg (by rw [hfin, sub_zero]; positivity) hOmega), fun v ↦
-      W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt ENNReal.ofNat_ne_top hOmega
-        le_rfl (by simp) (by rw [hfin]; positivity) v.2⟩
+      W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt hOmega
+        (le_rfl : (2 : ℝ≥0∞) ≤ (2 : ℝ≥0)) (by simp) (by rw [hfin]; positivity) v.property⟩
   have hPR : ∀ v : W1p0 mu Omega 2,
       ‖W1p.value (v : W1p mu Omega 2)‖ ≤ P.toReal * ‖W1p.gradient (v : W1p mu Omega 2)‖ :=
     fun v ↦ by
@@ -166,30 +165,6 @@ theorem norm_w1p0_le_of_coercive_and_ae_abs_le {Omega : Opens (EuclideanSpace �
     _ = Real.sqrt (K_st * mu.real (Omega : Set _) ^ (1 - (r : ℝ)⁻¹) / c₀) * F := by
         rw [Real.sqrt_mul hrad_nn, Real.sqrt_sq hF_nn]
 
-/-- Integrability of `f * v` on a finite-measure open set `Omega ⊆ ℝ^ι` for supercritical forcing
-`f ∈ L^r(Omega, mu)` (`r > 1`, `|ι| < 2 r`) and test function `v ∈ W_0^{1,2}(Omega, mu)`. -/
-theorem integrable_mul_value_of_memLp {Omega : Opens (EuclideanSpace ℝ ι)}
-    {f : EuclideanSpace ℝ ι → ℝ} {r : ℝ≥0} (hOmega : mu Omega ≠ ∞) (hr : 1 < r)
-    (hrn : (Fintype.card ι : ℝ) < 2 * r) (hf : MemLp f r (mu.restrict Omega))
-    (v : W1p0 mu Omega 2) :
-    Integrable (fun x ↦ f x * W1p.value (v : W1p mu Omega 2) x) (mu.restrict Omega) := by
-  have hfin : finrank ℝ (EuclideanSpace ℝ ι) = Fintype.card ι := finrank_euclideanSpace
-  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
-    isFiniteMeasure_restrict.2 hOmega
-  obtain ⟨t, ht0, h2t, hτn, hrt⟩ := ENNReal.exists_nnreal_two_le_inv_sub_lt_and_inv_add_le_one
-    (by exact_mod_cast Fintype.card_pos (α := ι)) hr (card_mul_two_sub_lt_two_mul hr hrn)
-  have hτn' : 2⁻¹ - (t : ℝ)⁻¹ < (finrank ℝ (EuclideanSpace ℝ ι) : ℝ)⁻¹ := hfin.symm ▸ hτn
-  have hmemt : MemLp (W1p.value (v : W1p mu Omega 2)) t (mu.restrict Omega) :=
-    memLp_iff.2 ((W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt
-      ENNReal.ofNat_ne_top hOmega h2t (by rw [ENNReal.toReal_ofNat]) hτn' v.2).trans_lt
-      (ENNReal.mul_lt_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-        (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hτn'.le) hOmega)).lt_top eNorm_lt_top))
-  have hq1 : (1 : ℝ≥0∞) ≤ ((r : ℝ≥0∞)⁻¹ + (t : ℝ≥0∞)⁻¹)⁻¹ := by
-    rw [ENNReal.one_le_inv, ← ENNReal.coe_inv (zero_lt_one.trans hr).ne', ← ENNReal.coe_inv ht0.ne',
-      ← ENNReal.coe_add]
-    exact_mod_cast (show ((r⁻¹ + t⁻¹ : ℝ≥0) : ℝ) ≤ 1 by push_cast; exact hrt)
-  exact (hf.mul hmemt (hpqr := ENNReal.HolderTriple.of _ _)).integrable hq1
-
 /-- Absorbing the zeroth-order reaction term `c u` into `g = f - c u` preserves `L^r(Omega, mu)`
 integrability with a uniform constant and converts the weak equation `-div(a ∇u) + c u = f` to
 pure principal form `-div(a ∇u) = g`. -/
@@ -250,8 +225,11 @@ theorem absorb_reaction_term [DecidableEq ι] {Omega : Opens (EuclideanSpace ℝ
     rw [ENNReal.toReal_add hf.eLpNorm_ne_top hcu_mem.eLpNorm_ne_top] at hsum
     linarith
   refine ⟨hg_mem, hg_eLp, fun v ↦ ?_⟩
-  have hfv_int := integrable_mul_value_of_memLp hOmega hr hrn hf v
-  have hcuv_int := integrable_mul_value_of_memLp hOmega hr hrn hcu_mem v
+  have hrn' : (finrank ℝ (EuclideanSpace ℝ ι) : ℝ) * (2 - r) < 2 * r := by
+    rw [finrank_euclideanSpace]
+    exact card_mul_two_sub_lt_two_mul hr hrn
+  have hfv_int := W1p0.integrable_mul_value_of_memLp hOmega hr hrn' hf v
+  have hcuv_int := W1p0.integrable_mul_value_of_memLp hOmega hr hrn' hcu_mem v
   have hcoeff0 : MemLp (fun x ↦ energyIntegrand (a x) (0 : EuclideanSpace ℝ ι) (0 : ℝ)) ⊤ ν :=
     memLp_energyIntegrand_of_bounds (b := 0) (c := 0) (beta := 0) (gamma := 0) hell.upper_nonneg
       ha aestronglyMeasurable_const aestronglyMeasurable_const

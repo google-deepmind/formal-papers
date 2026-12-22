@@ -42,6 +42,11 @@ combined Jackson–Bernstein equivalence (`AddCircle.bestTrigError_rate_iff_smoo
   `AddCircle.bestTrigError_rate_iff_smoothModulus_rate`: direct $r$-th order Jackson theorem,
   Bernstein iterated-difference inequality, inverse Bernstein theorem, and Jackson–Bernstein
   equivalence.
+
+## References
+
+* Jessica Taylor, *Dice enterprises and polynomial approximation: uniform query tails*,
+  arXiv:2610.38964 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,7 +361,7 @@ private lemma translate_mem_trigPolySubspace {N : ℕ} {P : C(AddCircle T, ℂ)}
     rcases hg with ⟨k, hk, rfl⟩; rw [Finset.mem_coe, Finset.mem_Icc] at hk
     rw [show (⟨fun x ↦ fourier (T := T) k (x + a), _⟩ : C(AddCircle T, ℂ)) =
         fourier (T := T) k a • fourier (T := T) k by
-      ext x; simp only [ContinuousMap.coe_mk, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+      ext x; simp only [ContinuousMap.coe_mk, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       rw [← TauCeti.fourierAddChar_apply, AddChar.map_add_eq_mul, TauCeti.fourierAddChar_apply,
         TauCeti.fourierAddChar_apply, mul_comm]]
     exact Submodule.smul_mem _ _ (fourier_mem_trigPolySubspace (abs_le.mpr hk))
@@ -814,7 +819,7 @@ private lemma genJacksonOp_term_mem_trigPolySubspace {N j : ℕ} (hj : 1 ≤ j)
     rw [show (⟨fun x ↦ ∫ u : AddCircle T, (g₁ + g₂) u * f (x + j • u) ∂haarAddCircle,
         continuous_genJacksonOp_term j (g₁ + g₂) f⟩ : C(AddCircle T, ℂ)) =
       ⟨_, continuous_genJacksonOp_term j g₁ f⟩ + ⟨_, continuous_genJacksonOp_term j g₂ f⟩ by
-      ext x; simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, add_mul]
+      ext x; simp only [ContinuousMap.coe_mk, add_apply, add_mul]
       exact integral_add
         ((by fun_prop : Continuous fun u ↦ g₁ u * f (x + j • u)).integrable_of_hasCompactSupport
           (.of_compactSpace _))
@@ -825,7 +830,7 @@ private lemma genJacksonOp_term_mem_trigPolySubspace {N j : ℕ} (hj : 1 ≤ j)
     rw [show (⟨fun x ↦ ∫ u : AddCircle T, (c • g) u * f (x + j • u) ∂haarAddCircle,
         continuous_genJacksonOp_term j (c • g) f⟩ : C(AddCircle T, ℂ)) =
       c • ⟨_, continuous_genJacksonOp_term j g f⟩ by
-      ext x; simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, smul_eq_mul, mul_assoc,
+      ext x; simp only [ContinuousMap.coe_mk, smul_apply, smul_eq_mul, mul_assoc,
         integral_const_mul]]
     exact Submodule.smul_mem _ c ih
 
@@ -839,8 +844,8 @@ theorem genJacksonOp_mem_trigPolySubspace {m : ℕ} (hm : 1 ≤ m) (r p : ℕ)
       ((-1 : ℝ) ^ (j + 1) * (r.choose j : ℝ) : ℂ) •
         (⟨fun x ↦ ∫ u : AddCircle T, K u * f (x + j • u) ∂haarAddCircle,
           continuous_genJacksonOp_term j K f⟩ : C(AddCircle T, ℂ)) by
-    ext x; rw [genJacksonOp_apply, ContinuousMap.coe_sum, Finset.sum_apply]
-    simp only [ContinuousMap.coe_smul, Pi.smul_apply, ContinuousMap.coe_mk, smul_eq_mul,
+    ext x; rw [genJacksonOp_apply, FunLike.coe_sum, Finset.sum_apply]
+    simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousMap.coe_mk, smul_eq_mul,
       Finset.mul_sum]
     rw [integral_finsetSum _ fun j _ ↦
       (by fun_prop : Continuous fun u : AddCircle T ↦ powerFejerKernel (T := T) m p u *
@@ -931,7 +936,7 @@ theorem norm_sub_genJacksonOp_le {m r p : ℕ} (hm : 1 ≤ m) (hp : r + 2 ≤ 2 
       exact ⟨fun hj ↦ ⟨j - 1, by omega, by omega⟩, by rintro ⟨i, hi, rfl⟩; omega⟩
     rw [Finset.sum_congr rfl hsh, Finset.sum_neg_distrib, add_comm, ← sub_eq_add_neg, hIcc,
       Finset.sum_map]; rfl
-  rw [ContinuousMap.sub_apply, hfx_eq]
+  rw [sub_apply, hfx_eq]
   have hK_int : Integrable (fun u : AddCircle T ↦ (powerFejerKernel (T := T) m p u).re)
       haarAddCircle :=
     (Complex.continuous_re.comp (continuous_powerFejerKernel m p)).integrable_of_hasCompactSupport
@@ -949,8 +954,8 @@ theorem norm_sub_genJacksonOp_le {m r p : ℕ} (hm : 1 ≤ m) (hp : r + 2 ≤ 2 
     have hh_abs : |h| = dist u 0 := by
       have hbd : |h| ≤ |T| / 2 := by
         rw [abs_of_pos hT_pos, abs_le]
-        exact ⟨by linarith [(equivIoc T (-(T / 2)) u).2.1],
-          by linarith [(equivIoc T (-(T / 2)) u).2.2]⟩
+        exact ⟨by linarith [(equivIoc T (-(T / 2)) u).property.1],
+          by linarith [(equivIoc T (-(T / 2)) u).property.2]⟩
       rw [dist_zero_right, ← coe_equivIoc (p := T) (a := -(T / 2)) (y := u)]
       exact ((norm_coe_eq_abs_iff (p := T) hT_pos.ne').mpr hbd).symm
     have hdiff : ‖iterDiff r h f x‖ ≤ (1 + dist u 0 / δ) ^ r * smoothModulus r f δ := by
@@ -1100,7 +1105,7 @@ theorem smoothModulus_le_of_bestTrigError_rate {r : ℕ} {s : ℝ}
         ∑ j ∈ Finset.range m, iterDiff r h (Q (j + 1) - Q j) x by
       conv_lhs => rw [show (⇑f : AddCircle T → ℂ) =
         fun y ↦ (f - Q m) y + Q 0 y + ∑ j ∈ Finset.range m, (Q (j + 1) - Q j) y by
-        ext y; simp only [ContinuousMap.sub_apply, Finset.sum_range_sub (fun j ↦ Q j y)]; ring]
+        ext y; simp only [sub_apply, Finset.sum_range_sub (fun j ↦ Q j y)]; ring]
       rw [iterDiff_add, iterDiff_add, hsum_diff]]
     have hb1 : ‖iterDiff r h (f - Q m) x‖ ≤ C₂ * t ^ s := by
       refine (norm_iterDiff_le_of_norm_le r h (f - Q m).norm_coe_le_norm x).trans

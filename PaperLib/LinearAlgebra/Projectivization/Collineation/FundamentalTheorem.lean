@@ -20,6 +20,12 @@ field isomorphism `σ : K ≃+* L` (`Projectivization.IsCollineation.exists_semi
   `Projectivization.IsCollineation.exists_semilinearEquiv_apply`:
   every collineation `T : ℙ K V ≃ ℙ L W` (`3 ≤ Module.rank K V`) is `semilinearMapEquiv f` for
   a field isomorphism `σ : K ≃+* L` and a `σ`-semilinear equivalence `f : V ≃ₛₗ[σ.toRingHom] W`.
+
+## References
+
+* Ljiljana Arambašić, Alexander Guterman, Bojan Kuzma, Rajna Rajić, Svetlana Zhilina, *What does
+  Birkhoff-James orthogonality know about the norm?*, arXiv:2109.09414 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -920,7 +926,7 @@ theorem IsCollineation.exists_semilinearEquiv
         ((mk_eq_mk_iff_mem_span hw hp_prop.1).mp hmk.symm)
       obtain ⟨c, hc⟩ := σ.surjective d
       refine ⟨c • p.rep, ?_⟩
-      rw [hf_smul, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, hc, hd]
+      rw [hf_smul, RingEquiv.coe_toRingHom, hc, hd]
   let f : V ≃ₛₗ[σ.toRingHom] W := { fLin, Equiv.ofBijective fFun ⟨hf_inj, hf_surj⟩ with }
   refine ⟨σ, f, Equiv.ext fun p ↦ ?_⟩
   induction p using ind with | h v hv =>

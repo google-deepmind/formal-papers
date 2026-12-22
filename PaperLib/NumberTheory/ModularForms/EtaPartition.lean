@@ -6,7 +6,7 @@ public import Mathlib.NumberTheory.ModularForms.Derivative
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 
 import PaperLib.AlgebraicGeometry.ModuliCurveK3.ModularYukawaCalculus.WeightTenWeil
-import PaperLib.NumberTheory.ModularForms.FaberPolynomial
+import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 
 /-!
 # Dedekind Eta Partition Generating Series, Yau–Zaslow Counts, and $E_4 E_6 / \Delta$
@@ -277,7 +277,7 @@ theorem qExpansion_E2 :
         (EisensteinSeries.E2 τ) := fun τ ↦ by
     simpa [Function.Periodic.qParam, Complex.ofReal_one, div_one] using
       EisensteinSeries.hasSum_qExpansion_E2 (z := τ)
-  rw [← TauCeti.UpperHalfPlane.qExpansion_coeff_unique one_pos analyticAt_cuspFunction_E2 hsum m]
+  rw [← UpperHalfPlane.qExpansion_coeff_unique one_pos analyticAt_cuspFunction_E2 hsum m]
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   · simp [hm, PowerSeries.coeff_one, PowerSeries.coeff_ofNat_mul, TauCeti.coeff_divisorSumSeries]
@@ -361,7 +361,7 @@ theorem X_mul_derivative_shiftedDiscriminantPowerSeries :
       one_mem_strictPeriods_SL
   have hDΔ := qExpansion_normalizedDerivOfComplex hΔper CuspForm.discriminant.holo'
     (ModularFormClass.bdd_at_infty CuspForm.discriminant)
-  rw [normalizedDerivOfComplex_discriminant_faber_polynomial,
+  rw [normalizedDerivOfComplex_discriminant,
     UpperHalfPlane.qExpansion_mul analyticAt_cuspFunction_E2 hΔan,
     qExpansion_E2, qExpansion_discriminant_eq_X_mul_shifted] at hDΔ
   have hleib : PowerSeries.derivative (PowerSeries.X * shiftedDiscriminantPowerSeries) =
@@ -635,7 +635,7 @@ theorem hasSum_tprod_inv_eta_yauZaslow (τ : ℍ) :
   rw [qExpansion_qParam_mul_inv_discriminant] at hsum
   have hq : 𝕢 1 (τ : ℂ) ≠ 0 := Function.Periodic.qParam_ne_zero _
   have hmult : Multipliable fun n : ℕ ↦ (1 - eta_q n (τ : ℂ)) ^ 24 :=
-    (multipliableLocallyUniformlyOn_eta.multipliable τ.2).pow 24
+    (multipliableLocallyUniformlyOn_eta.multipliable τ.coe_im_pos).pow 24
   have hne : ∏' n : ℕ, (1 - eta_q n (τ : ℂ)) ^ 24 ≠ 0 := by
     intro h0
     have hΔ0 := discriminant_eq_q_prod τ

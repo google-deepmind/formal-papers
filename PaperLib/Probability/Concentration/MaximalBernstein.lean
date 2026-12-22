@@ -59,6 +59,12 @@ All results are proved entirely under standard Lean axioms (`propext`, `Classica
   `Finset.sup'` forms.
 - `ProbabilityTheory.exists_nontrivial_maximalBernstein_witness`: non-vacuity witness on an
   infinite product of Rademacher laws.
+
+## References
+
+* Jasmin Fiedler, Michael Gnewuch, Christian Weiß, *New Bounds for the Extreme and the Star
+  Discrepancy of Double-Infinite Matrices*, arXiv:2305.04686 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -75,8 +81,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : ℕ → 
 /-! ### Private helpers for the first-exceedance decomposition -/
 
 private lemma sum_filter_lt_eq_sum_range (f : ℕ → ℝ) {n k : ℕ} (hk : k ≤ n) :
-    ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f i.1 = ∑ i ∈ Finset.range k, f i := by
-  refine Finset.sum_bij (fun (i : Fin n) _ ↦ i.1) ?_ ?_ ?_ ?_
+    ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f i.val = ∑ i ∈ Finset.range k, f i := by
+  refine Finset.sum_bij (fun (i : Fin n) _ ↦ i.val) ?_ ?_ ?_ ?_
   · intro i hi
     exact Finset.mem_range.mpr (Finset.mem_filter.mp hi).2
   · intro a _ b _ hab
@@ -89,18 +95,18 @@ private lemma sum_filter_lt_eq_sum_range (f : ℕ → ℝ) {n k : ℕ} (hk : k �
 
 private lemma sum_subtype_ite_lt_eq_sum_range (f : ℕ → ℝ) {n k j : ℕ}
     (hjk : j ≤ k) (hk : k ≤ n) :
-    ∑ i : {i : Fin n // i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k)},
-      (if i.1.1 < j then f i.1.1 else 0) = ∑ i ∈ Finset.range j, f i := by
+    ∑ i : {i : Fin n // i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k)},
+      (if i.val.val < j then f i.val.val else 0) = ∑ i ∈ Finset.range j, f i := by
   have h1 :
-      (∑ i : {i : Fin n // i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k)},
-        if i.1.1 < j then f i.1.1 else 0) =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k),
-        if i.1 < j then f i.1 else 0 := by
-    exact Finset.sum_coe_sort (Finset.univ.filter (fun i : Fin n ↦ i.1 < k))
-      (fun i : Fin n ↦ if i.1 < j then f i.1 else 0)
+      (∑ i : {i : Fin n // i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k)},
+        if i.val.val < j then f i.val.val else 0) =
+      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k),
+        if i.val < j then f i.val else 0 := by
+    exact Finset.sum_coe_sort (Finset.univ.filter (fun i : Fin n ↦ i.val < k))
+      (fun i : Fin n ↦ if i.val < j then f i.val else 0)
   rw [h1, ← Finset.sum_filter, Finset.filter_filter]
-  have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.1 < k ∧ i.1 < j) =
-      Finset.univ.filter (fun i : Fin n ↦ i.1 < j) := by
+  have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.val < k ∧ i.val < j) =
+      Finset.univ.filter (fun i : Fin n ↦ i.val < j) := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
     exact fun h ↦ lt_of_lt_of_le h hjk
@@ -186,23 +192,23 @@ private lemma firstExceedance_exp_bound
         t ≤ ∑ i ∈ Finset.range k, X i ω}).indicator
           (fun ω ↦ Real.exp (lam * ∑ i ∈ Finset.range n, X i ω)) ω ∂μ := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
-  let Y : Fin n → Ω → ℝ := fun i ↦ X i.1
+  let Y : Fin n → Ω → ℝ := fun i ↦ X i.val
   have hY_indep : iIndepFun Y μ := h_indep.precomp Fin.val_injective
-  have hY_meas : ∀ i : Fin n, Measurable (Y i) := fun i ↦ hmeas i.1 i.2
-  have hY_int : ∀ i : Fin n, Integrable (Y i) μ := fun i ↦ hX i.1 i.2
-  have hY_mean : ∀ i : Fin n, μ[Y i] = 0 := fun i ↦ hmean i.1 i.2
+  have hY_meas : ∀ i : Fin n, Measurable (Y i) := fun i ↦ hmeas i.val i.isLt
+  have hY_int : ∀ i : Fin n, Integrable (Y i) μ := fun i ↦ hX i.val i.isLt
+  have hY_mean : ∀ i : Fin n, μ[Y i] = 0 := fun i ↦ hmean i.val i.isLt
   have hY_exp : ∀ i : Fin n, Integrable (fun ω ↦ Real.exp (lam * Y i ω)) μ :=
-    fun i ↦ h_exp i.1 i.2
+    fun i ↦ h_exp i.val i.isLt
   set Ak : Set Ω :=
     {ω | (∀ j ∈ Finset.Ico 1 k, ∑ i ∈ Finset.range j, X i ω < t) ∧
       t ≤ ∑ i ∈ Finset.range k, X i ω}
-  let Sk : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.1 < k)
-  let Tk : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ ¬ i.1 < k)
+  let Sk : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.val < k)
+  let Tk : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ ¬ i.val < k)
   let prefixSum : ℕ → (Sk → ℝ) → ℝ := fun j u ↦
-    ∑ i : Sk, if i.1.1 < j then u i else 0
+    ∑ i : Sk, if i.val.val < j then u i else 0
   have hprefix_meas : ∀ j : ℕ, Measurable (prefixSum j) := fun j ↦ by
     refine Finset.measurable_sum Finset.univ fun i _ ↦ ?_
-    by_cases h : i.1.1 < j
+    by_cases h : i.val.val < j
     · simpa [h] using measurable_pi_apply i
     · simp [h]
   let Bk : Set (Sk → ℝ) :=
@@ -216,10 +222,10 @@ private lemma firstExceedance_exp_bound
     ((hprefix_meas k).const_mul lam).exp.indicator hBk_meas
   have hψ_meas : Measurable ψ :=
     ((Finset.measurable_sum Finset.univ fun i _ ↦ measurable_pi_apply i).const_mul lam).exp
-  let U : Ω → (Sk → ℝ) := fun ω i ↦ Y i.1 ω
-  let V : Ω → (Tk → ℝ) := fun ω i ↦ Y i.1 ω
-  have hU_meas : Measurable U := Measurable.of_eval fun i ↦ hY_meas i.1
-  have hV_meas : Measurable V := Measurable.of_eval fun i ↦ hY_meas i.1
+  let U : Ω → (Sk → ℝ) := fun ω i ↦ Y i.val ω
+  let V : Ω → (Tk → ℝ) := fun ω i ↦ Y i.val ω
+  have hU_meas : Measurable U := Measurable.of_eval fun i ↦ hY_meas i.val
+  have hV_meas : Measurable V := Measurable.of_eval fun i ↦ hY_meas i.val
   have hUV : U ⟂ᵢ[μ] V :=
     hY_indep.indepFun_finset Sk Tk (Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1) hY_meas
   have hφψ_indep : (φ ∘ U) ⟂ᵢ[μ] (ψ ∘ V) := hUV.comp hφ_meas hψ_meas
@@ -254,7 +260,7 @@ private lemma firstExceedance_exp_bound
       congr 2
       have hSk : ∑ i ∈ Finset.range k, X i ω = ∑ i ∈ Sk, Y i ω :=
         (sum_filter_lt_eq_sum_range (fun i ↦ X i ω) hkn).symm
-      rw [hSk, Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin n ↦ i.1 < k)]
+      rw [hSk, Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin n ↦ i.val < k)]
       exact Fin.sum_univ_eq_sum_range (fun i ↦ X i ω) n
     · simp [Set.indicator_of_notMem hω]
   have hfactor :
@@ -329,11 +335,11 @@ private theorem measureReal_max_partialSum_ge_le_exp_mul_mgf_of_measurable
     μ.real {ω | ∃ k ∈ Finset.Icc 1 n, t ≤ ∑ i ∈ Finset.range k, X i ω} ≤
       Real.exp (-lam * t) * mgf (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) μ lam := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
-  let Y : Fin n → Ω → ℝ := fun i ↦ X i.1
+  let Y : Fin n → Ω → ℝ := fun i ↦ X i.val
   have hY_indep : iIndepFun Y μ := h_indep.precomp Fin.val_injective
-  have hY_meas : ∀ i : Fin n, Measurable (Y i) := fun i ↦ hmeas i.1 i.2
+  have hY_meas : ∀ i : Fin n, Measurable (Y i) := fun i ↦ hmeas i.val i.isLt
   have hY_exp : ∀ i : Fin n, Integrable (fun ω ↦ Real.exp (lam * Y i ω)) μ :=
-    fun i ↦ h_exp i.1 i.2
+    fun i ↦ h_exp i.val i.isLt
   let A : ℕ → Set Ω := fun k ↦
     {ω | (∀ j ∈ Finset.Ico 1 k, ∑ i ∈ Finset.range j, X i ω < t) ∧
       t ≤ ∑ i ∈ Finset.range k, X i ω}
@@ -558,17 +564,12 @@ theorem measureReal_max_partialSum_gt_eq_zero_of_sum_integral_sq_eq_zero
     (ht : 0 < t) :
     μ.real {ω | ∃ k ∈ Finset.Icc 1 n, t < ∑ i ∈ Finset.range k, X i ω} = 0 := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
-  have hterm : ∀ i ∈ Finset.range n, ∫ ω, X i ω ^ 2 ∂μ = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ integral_nonneg fun _ ↦ sq_nonneg _).mp hv
-  have hk_zero : ∀ k ∈ Finset.Icc 1 n, ∀ᵐ ω ∂μ, ∑ i ∈ Finset.range k, X i ω = 0 := by
-    intro k hk
-    have hkn : k ≤ n := (Finset.mem_Icc.mp hk).2
-    refine TauCeti.ae_sum_eq_zero_of_sum_integral_sq_eq_zero
-      (fun i hi ↦ hX i ((Finset.mem_range.mp hi).trans_le hkn)) ?_
-    exact Finset.sum_eq_zero fun i hi ↦
-      hterm i (Finset.mem_range.mpr ((Finset.mem_range.mp hi).trans_le hkn))
+  have hzero : ∀ᵐ ω ∂μ, ∀ i ∈ Finset.range n, X i ω = 0 :=
+    (TauCeti.sum_integral_sq_eq_zero_iff fun i hi ↦
+      (hX i (Finset.mem_range.mp hi)).integrable_sq).mp hv
   have hall : ∀ᵐ ω ∂μ, ∀ k ∈ Finset.Icc 1 n, ∑ i ∈ Finset.range k, X i ω = 0 :=
-    (Filter.eventually_all_finset (Finset.Icc 1 n)).mpr hk_zero
+    hzero.mono fun ω hω k hk ↦ Finset.sum_eq_zero fun i hi ↦
+      hω i (Finset.mem_range.mpr ((Finset.mem_range.mp hi).trans_le (Finset.mem_Icc.mp hk).2))
   rw [measureReal_eq_zero_iff]
   refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hall)
   simp only [Set.mem_ofPred_eq, not_forall]

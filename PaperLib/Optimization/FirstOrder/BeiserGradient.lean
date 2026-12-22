@@ -45,6 +45,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * Y. Nesterov, *Introductory Lectures on Convex Optimization: A Basic Course*, Springer, 2004,
   Section 2.1, doi:10.1007/978-1-4419-8853-9.
 * A. Beck, *First-Order Methods in Optimization*, SIAM, 2017, doi:10.1137/1.9781611974997.
+* Sundar Ganesh, Fabio Nobile, *Gradient-based optimisation of the conditional-value-at-risk
+  using the multi-level Monte Carlo method*, arXiv:2210.03485 (2022) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

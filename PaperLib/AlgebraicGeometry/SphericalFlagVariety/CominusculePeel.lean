@@ -50,7 +50,7 @@ variable (t : DynkinType) (ht : t.Valid) (K : Type u) [Field K] [CharZero K]
 preserves its Killing form. -/
 theorem killingForm_map_innerAut (g : t.innerAutGroup ht K)
     (x y : K ⊗[ℚ] t.lieAlgebra ht) :
-    killingForm K (K ⊗[ℚ] t.lieAlgebra ht) (g.1 • x) (g.1 • y) =
+    killingForm K (K ⊗[ℚ] t.lieAlgebra ht) (g.val • x) (g.val • y) =
       killingForm K (K ⊗[ℚ] t.lieAlgebra ht) x y :=
   LieAlgebra.killingForm_of_equiv_apply (t.innerAutLieEquiv ht K g) x y
 
@@ -119,16 +119,16 @@ private theorem repr_bracket_eq_zero_of_height_ne (J : Set (Fin t.rank))
     rw [← hrepr, TensorProduct.tmul_sum, map_sum, finsupp_sum_apply]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     rw [map_smul, LieSubalgebra.coe_incl, coe_cartanBasis, TensorProduct.tmul_smul,
-      ← algebraMap_smul K, map_smul, Finsupp.smul_apply, ← t.chevalleyBasisK_inl ht K i,
+      ← algebraMap_smul K, map_smul, smul_apply, ← t.chevalleyBasisK_inl ht K i,
       Module.Basis.repr_self, Finsupp.single_eq_of_ne' Sum.inl_ne_inr, smul_zero]
   rcases a with i | α <;> rcases b with j | β
   · rw [t.chevalleyBasisK_inl ht K i, t.chevalleyBasisK_inl ht K j,
       LieAlgebra.ExtendScalars.bracket_tmul, mul_one, LieAlgebra.Basis.lie_h_h,
-      TensorProduct.tmul_zero, map_zero, Finsupp.zero_apply]
+      TensorProduct.tmul_zero, map_zero, zero_apply]
   · rw [t.chevalleyBasisK_inl ht K i, t.chevalleyBasisK_inr ht K β,
       LieAlgebra.ExtendScalars.bracket_tmul, mul_one,
       t.lie_lieBasis_h_chevalleySystem ht β i, TensorProduct.tmul_smul,
-      ← algebraMap_smul K, map_smul, Finsupp.smul_apply, ← t.chevalleyBasisK_inr ht K β,
+      ← algebraMap_smul K, map_smul, smul_apply, ← t.chevalleyBasisK_inr ht K β,
       Module.Basis.repr_self]
     have hne' : Sum.inr β ≠ c := by
       intro h; subst h; simp only [basisHeight, zero_add] at hne; exact hne rfl
@@ -136,7 +136,7 @@ private theorem repr_bracket_eq_zero_of_height_ne (J : Set (Fin t.rank))
   · rw [t.chevalleyBasisK_inr ht K α, t.chevalleyBasisK_inl ht K j,
       LieAlgebra.ExtendScalars.bracket_tmul, mul_one, ← lie_skew,
       t.lie_lieBasis_h_chevalleySystem ht α j, TensorProduct.tmul_neg, TensorProduct.tmul_smul,
-      ← algebraMap_smul K, map_neg, map_smul, Finsupp.neg_apply, Finsupp.smul_apply,
+      ← algebraMap_smul K, map_neg, map_smul, neg_apply, smul_apply,
       ← t.chevalleyBasisK_inr ht K α, Module.Basis.repr_self]
     have hne' : Sum.inr α ≠ c := by
       intro h; subst h; simp only [basisHeight, add_zero] at hne; exact hne rfl
@@ -148,7 +148,7 @@ private theorem repr_bracket_eq_zero_of_height_ne (J : Set (Fin t.rank))
         Set.range (t.simplyConnectedRootDatum ht).root
     · obtain ⟨γ, hγ⟩ := hsum
       rw [lie_chevalleySystem_eq_structureConstant_zsmul hγ, ← Int.cast_smul_eq_zsmul ℚ,
-        TensorProduct.tmul_smul, ← algebraMap_smul K, map_smul, Finsupp.smul_apply,
+        TensorProduct.tmul_smul, ← algebraMap_smul K, map_smul, smul_apply,
         ← t.chevalleyBasisK_inr ht K γ, Module.Basis.repr_self]
       have hne' : Sum.inr γ ≠ c := by
         intro h; subst h
@@ -169,7 +169,7 @@ private theorem repr_bracket_eq_zero_of_height_ne (J : Set (Fin t.rank))
             add_neg_cancel]
         · exact hcartan _ γ
       · rw [lie_chevalleySystem_eq_zero hsum hzero, TensorProduct.tmul_zero, map_zero,
-          Finsupp.zero_apply]
+          zero_apply]
 
 /-- Over a characteristic-zero field `K`, the Killing orthogonal complement of
 `t.parabolicLieSubalgebra ht K J` is precisely the parabolic nilradical
@@ -195,7 +195,7 @@ theorem parabolicNilradical_eq_killingForm_orthogonal (J : Set (Fin t.rank)) :
     change B.repr ⁅B a, ⁅B b, B k⁆⁆ k = 0
     rw [← B.sum_repr ⁅B b, B k⁆, lie_sum, map_sum, finsupp_sum_apply]
     refine Finset.sum_eq_zero fun m _ ↦ ?_
-    rw [lie_smul, map_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [lie_smul, map_smul, smul_apply, smul_eq_mul]
     by_cases hm : t.basisHeight ht J m = t.basisHeight ht J b + t.basisHeight ht J k
     · have hne : t.basisHeight ht J k ≠ t.basisHeight ht J a + t.basisHeight ht J m := by
         linarith
@@ -248,7 +248,7 @@ for all `y₁, y₂ ∈ 𝔲_J`, then `t.IsLieSphericalDoubleFlag ht K J`. -/
 theorem isLieSphericalDoubleFlag_of_killing_disjoint (J : Set (Fin t.rank))
     (φ₁ φ₂ : t.innerAutGroup ht K)
     (hdisj : ∀ y₁ ∈ t.parabolicNilradical ht K J, ∀ y₂ ∈ t.parabolicNilradical ht K J,
-      φ₁.1 • y₁ + φ₂.1 • y₂ ∈ t.borelNilradical ht K → y₁ = 0 ∧ y₂ = 0) :
+      φ₁.val • y₁ + φ₂.val • y₂ ∈ t.borelNilradical ht K → y₁ = 0 ∧ y₂ = 0) :
     t.IsLieSphericalDoubleFlag ht K J := by
   let L := K ⊗[ℚ] t.lieAlgebra ht
   have hKill : IsKilling K L :=
@@ -265,7 +265,7 @@ theorem isLieSphericalDoubleFlag_of_killing_disjoint (J : Set (Fin t.rank))
     (t.parabolicNilradical ht K J).toSubmodule
     (t.parabolicNilradical_eq_killingForm_orthogonal ht K ∅)
     (t.parabolicNilradical_eq_killingForm_orthogonal ht K J)
-    φ₁.1 φ₂.1
+    φ₁.val φ₂.val
     (t.killingForm_map_innerAut ht K φ₁) (t.killingForm_map_innerAut ht K φ₂) hdisj⟩
 
 end KillingCriterion
@@ -278,9 +278,9 @@ private theorem exists_weyl_innerAut_reflection (α : Fin t.numRoots) :
     ∃ g : t.innerAutGroup ht K,
       (∀ i : Fin t.rank, ∀ γ : Fin t.numRoots,
         (t.chevalleyBasisK ht K).repr
-          (g.1 • ((1 : K) ⊗ₜ[ℚ] (t.lieBasis ht).h i)) (.inr γ) = 0) ∧
+          (g.val • ((1 : K) ⊗ₜ[ℚ] (t.lieBasis ht).h i)) (.inr γ) = 0) ∧
       (∀ γ : Fin t.numRoots, ∃ c : K, c ≠ 0 ∧
-        g.1 • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ) =
+        g.val • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ) =
           c • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht
             ((RootPairing.Equiv.reflection (t.rationalRootSystem ht) α).indexEquiv γ))) := by
   let B := t.chevalleyBasisK ht K
@@ -310,7 +310,7 @@ private theorem exists_weyl_innerAut_reflection (α : Fin t.numRoots) :
     rw [← hrepr, TensorProduct.tmul_sum, linearEquiv_map_sum B.repr, finsupp_sum_apply]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     rw [map_smul, LieSubalgebra.coe_incl, coe_cartanBasis, TensorProduct.tmul_smul,
-      ← algebraMap_smul K, LinearEquiv.map_smul B.repr, Finsupp.smul_apply,
+      ← algebraMap_smul K, LinearEquiv.map_smul B.repr, smul_apply,
       ← t.chevalleyBasisK_inl ht K j, Module.Basis.repr_self,
       Finsupp.single_eq_of_ne' Sum.inl_ne_inr, smul_zero]
   · intro γ
@@ -330,9 +330,9 @@ private theorem exists_weyl_innerAut (w : (t.rationalRootSystem ht).Aut)
     ∃ g : t.innerAutGroup ht K,
       (∀ i : Fin t.rank, ∀ γ : Fin t.numRoots,
         (t.chevalleyBasisK ht K).repr
-          (g.1 • ((1 : K) ⊗ₜ[ℚ] (t.lieBasis ht).h i)) (.inr γ) = 0) ∧
+          (g.val • ((1 : K) ⊗ₜ[ℚ] (t.lieBasis ht).h i)) (.inr γ) = 0) ∧
       (∀ γ : Fin t.numRoots, ∃ c : K, c ≠ 0 ∧
-        g.1 • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ) =
+        g.val • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ) =
           c • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht (w.indexEquiv γ))) := by
   let B := t.chevalleyBasisK ht K
   induction hw using RootPairing.weylGroup.induction with
@@ -349,14 +349,14 @@ private theorem exists_weyl_innerAut (w : (t.rationalRootSystem ht).Aut)
     obtain ⟨gx, hgxH, hgxR⟩ := ihx
     obtain ⟨gz, hgzH, hgzR⟩ := ihz
     have hsmul_x : ∀ (c : K) (u : K ⊗[ℚ] t.lieAlgebra ht),
-        gx.1 • (c • u) = c • (gx.1 • u) := fun c u ↦ map_smul gx.1.val c u
+        gx.val • (c • u) = c • (gx.val • u) := fun c u ↦ map_smul gx.val.val c u
     refine ⟨gx * gz, ?_, ?_⟩
     · intro i γ
-      let v := gz.1 • ((1 : K) ⊗ₜ[ℚ] (t.lieBasis ht).h i)
-      change B.repr (gx.1 • v) (.inr γ) = 0
+      let v := gz.val • ((1 : K) ⊗ₜ[ℚ] (t.lieBasis ht).h i)
+      change B.repr (gx.val • v) (.inr γ) = 0
       rw [← B.sum_repr v, Finset.smul_sum, linearEquiv_map_sum B.repr, finsupp_sum_apply]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      rw [hsmul_x, LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul]
+      rw [hsmul_x, LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul]
       rcases k with j | δ
       · rw [t.chevalleyBasisK_inl ht K j]
         exact mul_eq_zero_of_right _ (hgxH j γ)
@@ -372,21 +372,21 @@ private theorem exists_weyl_innerAut (w : (t.rationalRootSystem ht).Aut)
 private theorem w0_pos_eq_zero (w0 : t.innerAutGroup ht K)
     (hw0H : ∀ i : Fin t.rank, ∀ γ : Fin t.numRoots,
       (t.chevalleyBasisK ht K).repr
-        (w0.1 • ((1 : K) ⊗ₜ[ℚ] (t.lieBasis ht).h i)) (.inr γ) = 0)
+        (w0.val • ((1 : K) ⊗ₜ[ℚ] (t.lieBasis ht).h i)) (.inr γ) = 0)
     (hw0R : ∀ γ : Fin t.numRoots, ∃ c : K, c ≠ 0 ∧
-      w0.1 • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ) =
+      w0.val • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ) =
         c • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht
           (((t.rationalRootSystem ht).weylGroupToPerm
             (TauCeti.longestElement (t.rationalRootSystem ht) (t.rationalBase ht))) γ)))
-    (x : K ⊗[ℚ] t.lieAlgebra ht) (hx : w0.1 • x ∈ t.borelNilradical ht K) :
+    (x : K ⊗[ℚ] t.lieAlgebra ht) (hx : w0.val • x ∈ t.borelNilradical ht K) :
     ∀ γ : Fin t.numRoots, (t.rationalBase ht).IsPos γ →
       (t.chevalleyBasisK ht K).repr x (.inr γ) = 0 := by
   let B := t.chevalleyBasisK ht K
   let σ : Equiv.Perm (Fin t.numRoots) := (t.rationalRootSystem ht).weylGroupToPerm
     (TauCeti.longestElement (t.rationalRootSystem ht) (t.rationalBase ht))
   have hsmul_w0 : ∀ (c : K) (u : K ⊗[ℚ] t.lieAlgebra ht),
-      w0.1 • (c • u) = c • (w0.1 • u) := fun c u ↦ map_smul w0.1.val c u
-  obtain ⟨_, hxR⟩ := (t.mem_parabolicNilradical_iff_repr ht K ∅ (w0.1 • x)).mp hx
+      w0.val • (c • u) = c • (w0.val • u) := fun c u ↦ map_smul w0.val.val c u
+  obtain ⟨_, hxR⟩ := (t.mem_parabolicNilradical_iff_repr ht K ∅ (w0.val • x)).mp hx
   intro γ hγ
   have hnotpos : ¬ (t.rationalBase ht).IsPos (σ γ) := by
     rw [TauCeti.isPos_weylGroupToPerm_longestElement_iff]
@@ -395,28 +395,28 @@ private theorem w0_pos_eq_zero (w0 : t.innerAutGroup ht K)
     rw [t.mem_parabolicNilradicalRootSet_iff ht ∅, t.parabolicHeight_empty_root ht (σ γ)]
     intro hlt
     exact hnotpos ((RootPairing.Base.isPos_iff _).mpr (by exact_mod_cast hlt))
-  have h0 : B.repr (w0.1 • x) (.inr (σ γ)) = 0 := hxR (σ γ) hnotmem
+  have h0 : B.repr (w0.val • x) (.inr (σ γ)) = 0 := hxR (σ γ) hnotmem
   rw [← B.sum_repr x, Finset.smul_sum, linearEquiv_map_sum B.repr, finsupp_sum_apply,
     Fintype.sum_sum_type] at h0
   have hH0 : ∑ i : Fin t.rank,
-      B.repr (w0.1 • (B.repr x (.inl i) • B (.inl i))) (.inr (σ γ)) = 0 := by
+      B.repr (w0.val • (B.repr x (.inl i) • B (.inl i))) (.inr (σ γ)) = 0 := by
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [hsmul_w0, LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul,
+    rw [hsmul_w0, LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul,
       t.chevalleyBasisK_inl ht K i, hw0H i (σ γ), mul_zero]
   rw [hH0, zero_add] at h0
   obtain ⟨cγ, hcγ, hwγ⟩ := hw0R γ
   have hR : ∑ δ : Fin t.numRoots,
-      B.repr (w0.1 • (B.repr x (.inr δ) • B (.inr δ))) (.inr (σ γ)) =
+      B.repr (w0.val • (B.repr x (.inr δ) • B (.inr δ))) (.inr (σ γ)) =
       B.repr x (.inr γ) * cγ := by
     rw [Finset.sum_eq_single γ]
-    · rw [hsmul_w0, LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul,
-        t.chevalleyBasisK_inr ht K γ, hwγ, LinearEquiv.map_smul B.repr, Finsupp.smul_apply,
+    · rw [hsmul_w0, LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul,
+        t.chevalleyBasisK_inr ht K γ, hwγ, LinearEquiv.map_smul B.repr, smul_apply,
         smul_eq_mul, ← t.chevalleyBasisK_inr ht K (σ γ), Module.Basis.repr_self,
         Finsupp.single_eq_same, mul_one]
     · intro δ _ hδγ
       obtain ⟨cδ, _, hwδ⟩ := hw0R δ
-      rw [hsmul_w0, LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul,
-        t.chevalleyBasisK_inr ht K δ, hwδ, LinearEquiv.map_smul B.repr, Finsupp.smul_apply,
+      rw [hsmul_w0, LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul,
+        t.chevalleyBasisK_inr ht K δ, hwδ, LinearEquiv.map_smul B.repr, smul_apply,
         smul_eq_mul, ← t.chevalleyBasisK_inr ht K (σ δ), Module.Basis.repr_self]
       have hne : (Sum.inr (σ δ) : Fin t.rank ⊕ Fin t.numRoots) ≠ Sum.inr (σ γ) :=
         fun h ↦ hδγ (σ.injective (Sum.inr.inj h))
@@ -428,36 +428,36 @@ private theorem w0_pos_eq_zero (w0 : t.innerAutGroup ht K)
 private theorem w0_cartan_eq_zero (w0 : t.innerAutGroup ht K)
     (hw0H : ∀ i : Fin t.rank, ∀ γ : Fin t.numRoots,
       (t.chevalleyBasisK ht K).repr
-        (w0.1 • ((1 : K) ⊗ₜ[ℚ] (t.lieBasis ht).h i)) (.inr γ) = 0)
+        (w0.val • ((1 : K) ⊗ₜ[ℚ] (t.lieBasis ht).h i)) (.inr γ) = 0)
     (hw0R : ∀ γ : Fin t.numRoots, ∃ c : K, c ≠ 0 ∧
-      w0.1 • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ) =
+      w0.val • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht γ) =
         c • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht
           (((t.rationalRootSystem ht).weylGroupToPerm
             (TauCeti.longestElement (t.rationalRootSystem ht) (t.rationalBase ht))) γ)))
-    (x : K ⊗[ℚ] t.lieAlgebra ht) (hx : w0.1 • x ∈ t.borelNilradical ht K) :
+    (x : K ⊗[ℚ] t.lieAlgebra ht) (hx : w0.val • x ∈ t.borelNilradical ht K) :
     ∀ i : Fin t.rank, (t.chevalleyBasisK ht K).repr x (.inl i) = 0 := by
   let B := t.chevalleyBasisK ht K
   let σ : Equiv.Perm (Fin t.numRoots) := (t.rationalRootSystem ht).weylGroupToPerm
     (TauCeti.longestElement (t.rationalRootSystem ht) (t.rationalBase ht))
   have hsmul_w0 : ∀ (c : K) (u : K ⊗[ℚ] t.lieAlgebra ht),
-      w0.1 • (c • u) = c • (w0.1 • u) := fun c u ↦ map_smul w0.1.val c u
-  obtain ⟨hxH, _⟩ := (t.mem_parabolicNilradical_iff_repr ht K ∅ (w0.1 • x)).mp hx
+      w0.val • (c • u) = c • (w0.val • u) := fun c u ↦ map_smul w0.val.val c u
+  obtain ⟨hxH, _⟩ := (t.mem_parabolicNilradical_iff_repr ht K ∅ (w0.val • x)).mp hx
   let xH : K ⊗[ℚ] t.lieAlgebra ht := ∑ i : Fin t.rank, B.repr x (.inl i) • B (.inl i)
-  have hwxH : w0.1 • xH = 0 := by
+  have hwxH : w0.val • xH = 0 := by
     apply B.repr.injective
     ext k
-    rw [LinearEquiv.map_zero B.repr, Finsupp.zero_apply]
+    rw [LinearEquiv.map_zero B.repr, zero_apply]
     rcases k with j | γ
     · have h0 := hxH j
       rw [← B.sum_repr x, Fintype.sum_sum_type, smul_add, LinearEquiv.map_add B.repr,
-        Finsupp.add_apply] at h0
-      have hR0 : B.repr (w0.1 • ∑ δ : Fin t.numRoots, B.repr x (.inr δ) • B (.inr δ))
+        add_apply] at h0
+      have hR0 : B.repr (w0.val • ∑ δ : Fin t.numRoots, B.repr x (.inr δ) • B (.inr δ))
           (.inl j) = 0 := by
         rw [Finset.smul_sum, linearEquiv_map_sum B.repr, finsupp_sum_apply]
         refine Finset.sum_eq_zero fun δ _ ↦ ?_
         obtain ⟨cδ, _, hwδ⟩ := hw0R δ
-        rw [hsmul_w0, LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul,
-          t.chevalleyBasisK_inr ht K δ, hwδ, LinearEquiv.map_smul B.repr, Finsupp.smul_apply,
+        rw [hsmul_w0, LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul,
+          t.chevalleyBasisK_inr ht K δ, hwδ, LinearEquiv.map_smul B.repr, smul_apply,
           smul_eq_mul, ← t.chevalleyBasisK_inr ht K (σ δ), Module.Basis.repr_self,
           Finsupp.single_eq_of_ne' Sum.inr_ne_inl, mul_zero, mul_zero]
       rw [hR0, add_zero] at h0
@@ -465,21 +465,21 @@ private theorem w0_cartan_eq_zero (w0 : t.innerAutGroup ht K)
     · dsimp only [xH]
       rw [Finset.smul_sum, linearEquiv_map_sum B.repr, finsupp_sum_apply]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      rw [hsmul_w0, LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul,
+      rw [hsmul_w0, LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul,
         t.chevalleyBasisK_inl ht K i, hw0H i γ, mul_zero]
   have hxH0 : xH = 0 := by
-    have h := congrArg (fun z ↦ w0.1⁻¹ • z) hwxH
+    have h := congrArg (fun z ↦ w0.val⁻¹ • z) hwxH
     simpa only [inv_smul_smul, smul_zero] using h
   intro i
   have h := congrArg (fun z ↦ B.repr z (.inl i)) hxH0
-  rw [LinearEquiv.map_zero B.repr, Finsupp.zero_apply] at h
+  rw [LinearEquiv.map_zero B.repr, zero_apply] at h
   dsimp only [xH] at h
   rw [linearEquiv_map_sum B.repr, finsupp_sum_apply, Finset.sum_eq_single i] at h
-  · rw [LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul, Module.Basis.repr_self,
+  · rw [LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul, Module.Basis.repr_self,
       Finsupp.single_eq_same, mul_one] at h
     exact h
   · intro j _ hji
-    rw [LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul, Module.Basis.repr_self,
+    rw [LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul, Module.Basis.repr_self,
       Finsupp.single_eq_of_ne' (fun heq ↦ hji (Sum.inl.inj heq)), mul_zero]
   · intro hi; exact (hi (Finset.mem_univ i)).elim
 
@@ -489,12 +489,12 @@ positive-root coordinates. -/
 theorem exists_w0_innerAut :
     ∃ w0 : t.innerAutGroup ht K,
       ∀ x : K ⊗[ℚ] t.lieAlgebra ht,
-        w0.1 • x ∈ t.borelNilradical ht K →
+        w0.val • x ∈ t.borelNilradical ht K →
         (∀ i : Fin t.rank, (t.chevalleyBasisK ht K).repr x (.inl i) = 0) ∧
         (∀ γ : Fin t.numRoots, (t.rationalBase ht).IsPos γ →
           (t.chevalleyBasisK ht K).repr x (.inr γ) = 0) := by
   let w₀ := TauCeti.longestElement (t.rationalRootSystem ht) (t.rationalBase ht)
-  obtain ⟨w0, hw0H, hw0R⟩ := t.exists_weyl_innerAut ht K w₀.1 w₀.2
+  obtain ⟨w0, hw0H, hw0R⟩ := t.exists_weyl_innerAut ht K w₀.val w₀.property
   exact ⟨w0, fun x hx ↦ ⟨t.w0_cartan_eq_zero ht K w0 hw0H hw0R x hx,
     t.w0_pos_eq_zero ht K w0 hw0H hw0R x hx⟩⟩
 
@@ -547,7 +547,7 @@ private theorem bracket_mem_gradedHeightSubmodule (J : Set (Fin t.rank))
     simp only [basisHeight, negα, t.parabolicHeight_root_reflectionPerm_self ht J α, hα]
   rw [← B.sum_repr z, lie_sum, map_sum, finsupp_sum_apply]
   refine Finset.sum_eq_zero fun k _ ↦ ?_
-  rw [lie_smul, map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [lie_smul, map_smul, smul_apply, smul_eq_mul]
   by_cases hk : t.basisHeight ht J k = h
   · rw [← t.chevalleyBasisK_inr ht K negα]
     have hne : t.basisHeight ht J c ≠
@@ -580,7 +580,7 @@ private theorem exp_step_cominuscule (J : Set (Fin t.rank))
     rw [t.mem_gradedHeightSubmodule_iff ht K J] at hz
     apply B.repr.injective
     ext k
-    rw [map_zero, Finsupp.zero_apply]
+    rw [map_zero, zero_apply]
     refine hz k ?_
     rcases k with i | γ
     · simp only [basisHeight]; norm_num
@@ -645,7 +645,7 @@ private theorem prodExp_expand (J : Set (Fin t.rank))
     (hls : ∀ α ∈ ls, t.parabolicHeight ht J ((t.rationalRootSystem ht).root α) = 1)
     (y : K ⊗[ℚ] t.lieAlgebra ht) (hy : y ∈ t.gradedHeightSubmodule ht K J 1) :
     ∃ vm1 ∈ t.gradedHeightSubmodule ht K J (-1),
-      (t.prodExp ht K ls).1 • y =
+      (t.prodExp ht K ls).val • y =
         y + (ls.map fun α ↦ ⁅(1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht
           ((t.simplyConnectedRootDatum ht).reflectionPerm α α), y⁆).sum + vm1 := by
   induction ls with
@@ -669,9 +669,9 @@ private theorem prodExp_expand (J : Set (Fin t.rank))
       rwa [sub_self] at this
     obtain ⟨wm1, hwm1, hstep⟩ := t.exp_step_cominuscule ht K J hcomin α hα y _ vm1 hy hv₀ hvm1
     refine ⟨wm1, hwm1, ?_⟩
-    have hmul : (t.prodExp ht K (α :: rest)).1 • y =
+    have hmul : (t.prodExp ht K (α :: rest)).val • y =
         t.rootExpGL ht K ((t.simplyConnectedRootDatum ht).reflectionPerm α α) 1 •
-          ((t.prodExp ht K rest).1 • y) := by
+          ((t.prodExp ht K rest).val • y) := by
       simp only [prodExp, List.foldr_cons, Subgroup.coe_mul, mul_smul]
     rw [hmul, hrec, hstep, List.map_cons, List.sum_cons]
     abel
@@ -688,25 +688,25 @@ private theorem repr_bracket_neg_chevalley_inl
   let negα := (t.simplyConnectedRootDatum ht).reflectionPerm α α
   conv_lhs => rw [hy]
   rw [lie_sum, linearEquiv_map_sum B.repr, finsupp_sum_apply, Finset.sum_eq_single α]
-  · rw [lie_smul, LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul,
+  · rw [lie_smul, LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul,
       LieAlgebra.ExtendScalars.bracket_tmul, mul_one,
       ← lie_skew, t.lie_chevalleySystem_reflectionPerm_self ht α,
       t.coroot_rootEquiv_eq_sum_h ht α, TensorProduct.tmul_neg, linearEquiv_map_neg B.repr,
-      Finsupp.neg_apply, TensorProduct.tmul_sum, linearEquiv_map_sum B.repr, finsupp_sum_apply,
+      neg_apply, TensorProduct.tmul_sum, linearEquiv_map_sum B.repr, finsupp_sum_apply,
       Finset.sum_eq_single i]
     · rw [TensorProduct.tmul_smul, ← algebraMap_smul K, LinearEquiv.map_smul B.repr,
-        Finsupp.smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inl ht K i,
+        smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inl ht K i,
         Module.Basis.repr_self, Finsupp.single_eq_same, mul_one]
       simp only [map_intCast]
       ring
     · intro j _ hji
       rw [TensorProduct.tmul_smul, ← algebraMap_smul K, LinearEquiv.map_smul B.repr,
-        Finsupp.smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inl ht K j,
+        smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inl ht K j,
         Module.Basis.repr_self,
         Finsupp.single_eq_of_ne' (fun h ↦ hji (Sum.inl.inj h)), mul_zero]
     · intro hi; exact (hi (Finset.mem_univ i)).elim
   · intro β _ hβα
-    rw [lie_smul, LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul,
+    rw [lie_smul, LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul,
       LieAlgebra.ExtendScalars.bracket_tmul, mul_one]
     by_cases hsum : (t.simplyConnectedRootDatum ht).root negα +
         (t.simplyConnectedRootDatum ht).root β ∈
@@ -714,7 +714,7 @@ private theorem repr_bracket_neg_chevalley_inl
     · obtain ⟨γ, hγ⟩ := hsum
       rw [lie_chevalleySystem_eq_structureConstant_zsmul hγ, ← Int.cast_smul_eq_zsmul ℚ,
         TensorProduct.tmul_smul, ← algebraMap_smul K, LinearEquiv.map_smul B.repr,
-        Finsupp.smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inr ht K γ,
+        smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inr ht K γ,
         Module.Basis.repr_self, Finsupp.single_eq_of_ne' Sum.inr_ne_inl, mul_zero, mul_zero]
     · have hne0 : (t.simplyConnectedRootDatum ht).root negα +
           (t.simplyConnectedRootDatum ht).root β ≠ 0 := by
@@ -727,7 +727,7 @@ private theorem repr_bracket_neg_chevalley_inl
         rw [hna] at hz
         exact (eq_of_neg_add_eq_zero hz).symm
       rw [lie_chevalleySystem_eq_zero hsum hne0, TensorProduct.tmul_zero,
-        LinearEquiv.map_zero B.repr, Finsupp.zero_apply, mul_zero]
+        LinearEquiv.map_zero B.repr, zero_apply, mul_zero]
   · intro hα; exact (hα (Finset.mem_univ α)).elim
 
 private theorem repr_bracket_neg_chevalley_inr
@@ -750,7 +750,7 @@ private theorem repr_bracket_neg_chevalley_inr
   conv_rhs => rw [hy]
   rw [lie_sum, linearEquiv_map_sum B.repr, finsupp_sum_apply]
   refine Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [lie_smul, LinearEquiv.map_smul B.repr, Finsupp.smul_apply, smul_eq_mul,
+  rw [lie_smul, LinearEquiv.map_smul B.repr, smul_apply, smul_eq_mul,
     LieAlgebra.ExtendScalars.bracket_tmul, mul_one]
   by_cases hbeq : (t.simplyConnectedRootDatum ht).root β =
       (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root γ
@@ -760,7 +760,7 @@ private theorem repr_bracket_neg_chevalley_inr
       rw [hna, hbeq]; abel
     rw [lie_chevalleySystem_eq_structureConstant_zsmul hγeq, ← Int.cast_smul_eq_zsmul ℚ,
       TensorProduct.tmul_smul, ← algebraMap_smul K, LinearEquiv.map_smul B.repr,
-      Finsupp.smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inr ht K γ,
+      smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inr ht K γ,
       Module.Basis.repr_self, Finsupp.single_eq_same, mul_one, map_intCast, mul_comm]
   · simp only [eq_false hbeq, ↓reduceIte]
     symm
@@ -771,7 +771,7 @@ private theorem repr_bracket_neg_chevalley_inr
     · obtain ⟨δ, hδ⟩ := hsum
       rw [lie_chevalleySystem_eq_structureConstant_zsmul hδ, ← Int.cast_smul_eq_zsmul ℚ,
         TensorProduct.tmul_smul, ← algebraMap_smul K, LinearEquiv.map_smul B.repr,
-        Finsupp.smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inr ht K δ,
+        smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inr ht K δ,
         Module.Basis.repr_self]
       have hδγ : (Sum.inr δ : Fin t.rank ⊕ Fin t.numRoots) ≠ Sum.inr γ := by
         intro h
@@ -790,14 +790,14 @@ private theorem repr_bracket_neg_chevalley_inr
         subst hβα
         rw [← lie_skew, t.lie_chevalleySystem_reflectionPerm_self ht β,
           t.coroot_rootEquiv_eq_sum_h ht β, TensorProduct.tmul_neg, linearEquiv_map_neg B.repr,
-          Finsupp.neg_apply, TensorProduct.tmul_sum, linearEquiv_map_sum B.repr,
+          neg_apply, TensorProduct.tmul_sum, linearEquiv_map_sum B.repr,
           finsupp_sum_apply]
         rw [Finset.sum_eq_zero fun j _ ↦ ?_, neg_zero]
         rw [TensorProduct.tmul_smul, ← algebraMap_smul K, LinearEquiv.map_smul B.repr,
-          Finsupp.smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inl ht K j,
+          smul_apply, smul_eq_mul, ← t.chevalleyBasisK_inl ht K j,
           Module.Basis.repr_self, Finsupp.single_eq_of_ne' Sum.inl_ne_inr, mul_zero]
       · rw [lie_chevalleySystem_eq_zero hsum hzero, TensorProduct.tmul_zero,
-          LinearEquiv.map_zero B.repr, Finsupp.zero_apply]
+          LinearEquiv.map_zero B.repr, zero_apply]
 
 /-- **Cominuscule linear-peeling criterion** for `IsLieSphericalDoubleFlag` over a
 characteristic-zero field `K`: when every root has `parabolicHeight J ∈ {-1, 0, 1}`, choosing
@@ -860,24 +860,24 @@ theorem isLieSphericalDoubleFlag_of_cominuscule_peel
       · exact h
   have hy₁V : y₁ ∈ V 1 := hy_V1 y₁ hy₁
   have hy₂V : y₂ ∈ V 1 := hy_V1 y₂ hy₂
-  have hwx : w0.1 • (y₁ + u.1 • y₂) ∈ t.borelNilradical ht K := by
+  have hwx : w0.val • (y₁ + u.val • y₂) ∈ t.borelNilradical ht K := by
     rw [smul_add, ← mul_smul]
     exact hsum
-  obtain ⟨hCart, hPos⟩ := hw0 (y₁ + u.1 • y₂) hwx
+  obtain ⟨hCart, hPos⟩ := hw0 (y₁ + u.val • y₂) hwx
   obtain ⟨vm1, hvm1, hu_eq⟩ := t.prodExp_expand ht K J hcomin S hS_ht y₂ hy₂V
   let linSum : L := (S.map fun α ↦ ⁅(1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht
     ((t.simplyConnectedRootDatum ht).reflectionPerm α α), y₂⁆).sum
   have hlin_zero : ∀ k : Fin t.rank ⊕ Fin t.numRoots,
-      t.basisHeight ht J k = 0 → B.repr (y₁ + u.1 • y₂) k = 0 → B.repr linSum k = 0 := by
+      t.basisHeight ht J k = 0 → B.repr (y₁ + u.val • y₂) k = 0 → B.repr linSum k = 0 := by
     intro k hk h0
-    rw [show u.1 • y₂ = y₂ + linSum + vm1 from hu_eq] at h0
+    rw [show u.val • y₂ = y₂ + linSum + vm1 from hu_eq] at h0
     have hy₁k : B.repr y₁ k = 0 :=
       (t.mem_gradedHeightSubmodule_iff ht K J 1 y₁).mp hy₁V k (by linarith)
     have hy₂k : B.repr y₂ k = 0 :=
       (t.mem_gradedHeightSubmodule_iff ht K J 1 y₂).mp hy₂V k (by linarith)
     have hvm1k : B.repr vm1 k = 0 :=
       (t.mem_gradedHeightSubmodule_iff ht K J (-1) vm1).mp hvm1 k (by linarith)
-    simp only [LinearEquiv.map_add, Finsupp.add_apply, hy₁k, hy₂k, hvm1k, zero_add, add_zero] at h0
+    simp only [LinearEquiv.map_add, add_apply, hy₁k, hy₂k, hvm1k, zero_add, add_zero] at h0
     exact h0
   let f : Fin t.numRoots → K := fun β ↦ B.repr y₂ (.inr β)
   have hf_out : ∀ β : Fin t.numRoots,
@@ -922,7 +922,7 @@ theorem isLieSphericalDoubleFlag_of_cominuscule_peel
   have hy₂0 : y₂ = 0 := by
     apply B.repr.injective
     ext k
-    rw [LinearEquiv.map_zero B.repr, Finsupp.zero_apply]
+    rw [LinearEquiv.map_zero B.repr, zero_apply]
     rcases k with i | β
     · exact ((t.mem_parabolicNilradical_iff_repr ht K J y₂).mp hy₂).1 i
     · by_cases hβ : t.parabolicHeight ht J ((t.rationalRootSystem ht).root β) = 1
@@ -933,7 +933,7 @@ theorem isLieSphericalDoubleFlag_of_cominuscule_peel
   have h1pos := (hw0 y₁ hwx).2
   apply B.repr.injective
   ext k
-  rw [LinearEquiv.map_zero B.repr, Finsupp.zero_apply]
+  rw [LinearEquiv.map_zero B.repr, zero_apply]
   rcases k with i | γ
   · exact ((t.mem_parabolicNilradical_iff_repr ht K J y₁).mp hy₁).1 i
   · by_cases hγ : γ ∈ t.parabolicNilradicalRootSet ht J
@@ -1175,7 +1175,7 @@ noncomputable def weylWord (t : DynkinType) (ht : t.Valid) :
     simp only [weylWord, evalWeylCoroot]
     rw [RootPairing.coroot_reflectionPerm, RootPairing.coreflection_apply_coroot,
       t.coroot_simpleIndex ht s, ← RootPairing.root_coroot_eq_pairing,
-      t.toLinearMap_simplyConnectedRootDatum ht, t.root_simpleIndex ht s, ih]
+      t.toLinearMap_simplyConnectedRootDatum_apply_apply ht, t.root_simpleIndex ht s, ih]
 
 end WeylWordGenerator
 

@@ -69,6 +69,11 @@ This module develops reusable one-dimensional oscillatory integral infrastructur
   `Asymptotics.oscillatory_nonstationary_ibp2_eq`,
   `Asymptotics.norm_oscillatory_nonstationary_ibp2_le_of_Ioo`,
   `Asymptotics.norm_oscillatory_nonstationary_ibp2_le`.
+
+## References
+
+* Fedor Kuyanov, Alexey Slizkov, *Feynman checkers: number-theoretic properties*,
+  arXiv:2210.07306 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

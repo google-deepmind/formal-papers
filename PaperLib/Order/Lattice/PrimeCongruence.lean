@@ -37,6 +37,11 @@ order isomorphisms (`OrderIso.infPrimeSumEquiv`). It also re-exports
 - `OrderIso.infPrime_iff`, `Prod.infPrime_iff`, `OrderIso.infPrimeSumEquiv`: meet-primality in
   binary Cartesian products and the induced disjoint-sum bijection across product order
   isomorphisms.
+
+## References
+
+* Patrick Cégielski, Irène Guessarian, *Preorder Preservation versus Congruence Preservation*,
+  arXiv:2608.22424 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,19 +148,19 @@ lemma subtypeBoundedHom_apply (S : BoundedSublattice L) (x : S) :
 
 /-- Restriction of a `LatticeCon` to a `BoundedSublattice`. -/
 def restrictCon (S : BoundedSublattice L) (θ : LatticeCon L) : LatticeCon S where
-  r x y := θ x.1 y.1
-  iseqv := ⟨fun x ↦ θ.refl x.1, fun h ↦ θ.symm h, fun h₁ h₂ ↦ θ.trans h₁ h₂⟩
+  r x y := θ x.val y.val
+  iseqv := ⟨fun x ↦ θ.refl x.val, fun h ↦ θ.symm h, fun h₁ h₂ ↦ θ.trans h₁ h₂⟩
   inf h₁ h₂ := θ.inf h₁ h₂
   sup h₁ h₂ := θ.sup h₁ h₂
 
 /-- Underlying relation of `BoundedSublattice.restrictCon`. -/
 lemma restrictCon_def (S : BoundedSublattice L) (θ : LatticeCon L) :
-    (S.restrictCon θ : S → S → Prop) = fun x y ↦ θ x.1 y.1 := rfl
+    (S.restrictCon θ : S → S → Prop) = fun x y ↦ θ x.val y.val := rfl
 
 /-- Relation criterion for `BoundedSublattice.restrictCon`. -/
 @[simp, grind =]
 lemma restrictCon_apply (S : BoundedSublattice L) (θ : LatticeCon L) (x y : S) :
-    S.restrictCon θ x y ↔ θ x.1 y.1 :=
+    S.restrictCon θ x y ↔ θ x.val y.val :=
   of_eq (congrFun₂ (restrictCon_def S θ) x y)
 
 /-- Restricting congruences (`BoundedSublattice.restrictCon`) defines an `InfHom` on
@@ -220,13 +225,13 @@ def comapPrimeIdeal {L M : Type*} [Lattice L] [BoundedOrder L] [Lattice M] [Boun
 /-- Carrier set of `BoundedLatticeHom.comapPrimeIdeal f I` as the preimage `f ⁻¹' I`. -/
 lemma comapPrimeIdeal_def {L M : Type*} [Lattice L] [BoundedOrder L]
     [Lattice M] [BoundedOrder M] (f : BoundedLatticeHom L M) (I : Order.Ideal M) [I.IsPrime] :
-    ((f.comapPrimeIdeal I).1 : Set L) = f ⁻¹' I := rfl
+    ((f.comapPrimeIdeal I).val : Set L) = f ⁻¹' I := rfl
 
 /-- Membership criterion for `BoundedLatticeHom.comapPrimeIdeal`. -/
 @[simp, grind =]
 lemma mem_comapPrimeIdeal_iff {L M : Type*} [Lattice L] [BoundedOrder L]
     [Lattice M] [BoundedOrder M] (f : BoundedLatticeHom L M) (I : Order.Ideal M) [I.IsPrime]
-    (x : L) : x ∈ (f.comapPrimeIdeal I).1 ↔ f x ∈ I :=
+    (x : L) : x ∈ (f.comapPrimeIdeal I).val ↔ f x ∈ I :=
   Set.ext_iff.mp (comapPrimeIdeal_def f I) x
 
 /-- For any `BoundedLatticeHom` into `Bool`, its kernel (`LatticeCon.ker`) satisfies
@@ -731,36 +736,38 @@ noncomputable def OrderIso.infPrimeSumEquiv {A B C : Type*}
     (e : A × B ≃o C) :
     {a : A // InfPrime a} ⊕ {b : B // InfPrime b} ≃ {c : C // InfPrime c} where
   toFun
-    | Sum.inl a => ⟨e (a.1, ⊤), e.infPrime_iff.mpr (Prod.infPrime_iff.mpr (Or.inl ⟨a.2, rfl⟩))⟩
-    | Sum.inr b => ⟨e (⊤, b.1), e.infPrime_iff.mpr (Prod.infPrime_iff.mpr (Or.inr ⟨rfl, b.2⟩))⟩
+    | Sum.inl a => ⟨e (a.val, ⊤), e.infPrime_iff.mpr (Prod.infPrime_iff.mpr
+        (Or.inl ⟨a.property, rfl⟩))⟩
+    | Sum.inr b => ⟨e (⊤, b.val), e.infPrime_iff.mpr (Prod.infPrime_iff.mpr
+        (Or.inr ⟨rfl, b.property⟩))⟩
   invFun c :=
-    @dite _ ((e.symm c.1).2 = ⊤ ∧ (e.symm c.1).1 ≠ ⊤) (Classical.propDecidable _)
-      (fun h ↦ Sum.inl ⟨(e.symm c.1).1,
-        ((Prod.infPrime_iff.mp (e.symm.infPrime_iff.mpr c.2)).resolve_right
+    @dite _ ((e.symm c.val).2 = ⊤ ∧ (e.symm c.val).1 ≠ ⊤) (Classical.propDecidable _)
+      (fun h ↦ Sum.inl ⟨(e.symm c.val).1,
+        ((Prod.infPrime_iff.mp (e.symm.infPrime_iff.mpr c.property)).resolve_right
           fun h₂ ↦ h.2 h₂.1).1⟩)
-      (fun h ↦ Sum.inr ⟨(e.symm c.1).2,
-        ((Prod.infPrime_iff.mp (e.symm.infPrime_iff.mpr c.2)).resolve_left
+      (fun h ↦ Sum.inr ⟨(e.symm c.val).2,
+        ((Prod.infPrime_iff.mp (e.symm.infPrime_iff.mpr c.property)).resolve_left
           fun h₁ ↦ h ⟨h₁.2, h₁.1.ne_top⟩).2⟩)
   left_inv x := by
     rcases x with a | b
-    · have h : (e.symm (e (a.1, ⊤))).2 = ⊤ ∧ (e.symm (e (a.1, ⊤))).1 ≠ ⊤ := by
-        rw [e.symm_apply_apply]; exact ⟨rfl, a.2.ne_top⟩
+    · have h : (e.symm (e (a.val, ⊤))).2 = ⊤ ∧ (e.symm (e (a.val, ⊤))).1 ≠ ⊤ := by
+        rw [e.symm_apply_apply]; exact ⟨rfl, a.property.ne_top⟩
       dsimp only; rw [dite_eq_left_of_eq_true (eq_true h)]
-      exact congrArg Sum.inl (Subtype.ext (congrArg Prod.fst (e.symm_apply_apply (a.1, ⊤))))
-    · have h : ¬ ((e.symm (e (⊤, b.1))).2 = ⊤ ∧ (e.symm (e (⊤, b.1))).1 ≠ ⊤) := by
-        rw [e.symm_apply_apply]; exact fun hc ↦ b.2.ne_top hc.1
+      exact congrArg Sum.inl (Subtype.ext (congrArg Prod.fst (e.symm_apply_apply (a.val, ⊤))))
+    · have h : ¬ ((e.symm (e (⊤, b.val))).2 = ⊤ ∧ (e.symm (e (⊤, b.val))).1 ≠ ⊤) := by
+        rw [e.symm_apply_apply]; exact fun hc ↦ b.property.ne_top hc.1
       dsimp only; rw [dite_eq_right_of_eq_false (eq_false h)]
-      exact congrArg Sum.inr (Subtype.ext (congrArg Prod.snd (e.symm_apply_apply (⊤, b.1))))
+      exact congrArg Sum.inr (Subtype.ext (congrArg Prod.snd (e.symm_apply_apply (⊤, b.val))))
   right_inv c := by
-    rcases Prod.infPrime_iff.mp (e.symm.infPrime_iff.mpr c.2) with ⟨hp1, hp2⟩ | ⟨hp1, _⟩
-    · have h : (e.symm c.1).2 = ⊤ ∧ (e.symm c.1).1 ≠ ⊤ := ⟨hp2, hp1.ne_top⟩
+    rcases Prod.infPrime_iff.mp (e.symm.infPrime_iff.mpr c.property) with ⟨hp1, hp2⟩ | ⟨hp1, _⟩
+    · have h : (e.symm c.val).2 = ⊤ ∧ (e.symm c.val).1 ≠ ⊤ := ⟨hp2, hp1.ne_top⟩
       dsimp only; rw [dite_eq_left_of_eq_true (eq_true h)]
-      have hpair : ((e.symm c.1).1, (⊤ : B)) = e.symm c.1 := Prod.ext rfl hp2.symm
-      exact Subtype.ext ((congrArg e hpair).trans (e.apply_symm_apply c.1))
-    · have h : ¬ ((e.symm c.1).2 = ⊤ ∧ (e.symm c.1).1 ≠ ⊤) := fun hc ↦ hc.2 hp1
+      have hpair : ((e.symm c.val).1, (⊤ : B)) = e.symm c.val := Prod.ext rfl hp2.symm
+      exact Subtype.ext ((congrArg e hpair).trans (e.apply_symm_apply c.val))
+    · have h : ¬ ((e.symm c.val).2 = ⊤ ∧ (e.symm c.val).1 ≠ ⊤) := fun hc ↦ hc.2 hp1
       dsimp only; rw [dite_eq_right_of_eq_false (eq_false h)]
-      have hpair : ((⊤ : A), (e.symm c.1).2) = e.symm c.1 := Prod.ext hp1.symm rfl
-      exact Subtype.ext ((congrArg e hpair).trans (e.apply_symm_apply c.1))
+      have hpair : ((⊤ : A), (e.symm c.val).2) = e.symm c.val := Prod.ext hp1.symm rfl
+      exact Subtype.ext ((congrArg e hpair).trans (e.apply_symm_apply c.val))
 
 /-- Underlying function of `OrderIso.infPrimeSumEquiv` expressed via `Sum.elim`. -/
 lemma OrderIso.infPrimeSumEquiv_def {A B C : Type*}
@@ -768,8 +775,10 @@ lemma OrderIso.infPrimeSumEquiv_def {A B C : Type*}
     (e : A × B ≃o C) :
     (e.infPrimeSumEquiv : {a : A // InfPrime a} ⊕ {b : B // InfPrime b} → {c : C // InfPrime c}) =
       Sum.elim
-        (fun a ↦ ⟨e (a.1, ⊤), e.infPrime_iff.mpr (Prod.infPrime_iff.mpr (Or.inl ⟨a.2, rfl⟩))⟩)
-        (fun b ↦ ⟨e (⊤, b.1), e.infPrime_iff.mpr (Prod.infPrime_iff.mpr (Or.inr ⟨rfl, b.2⟩))⟩) := by
+        (fun a ↦ ⟨e (a.val, ⊤), e.infPrime_iff.mpr (Prod.infPrime_iff.mpr
+            (Or.inl ⟨a.property, rfl⟩))⟩)
+        (fun b ↦ ⟨e (⊤, b.val), e.infPrime_iff.mpr (Prod.infPrime_iff.mpr
+            (Or.inr ⟨rfl, b.property⟩))⟩) := by
   ext x; cases x <;> rfl
 
 /-- Evaluation of `OrderIso.infPrimeSumEquiv` on `Sum.inl`. -/
@@ -777,22 +786,22 @@ lemma OrderIso.infPrimeSumEquiv_def {A B C : Type*}
 lemma OrderIso.infPrimeSumEquiv_apply_inl {A B C : Type*}
     [SemilatticeInf A] [OrderTop A] [SemilatticeInf B] [OrderTop B] [SemilatticeInf C]
     (e : A × B ≃o C) (a : {a : A // InfPrime a}) :
-    (e.infPrimeSumEquiv (Sum.inl a)).1 = e (a.1, ⊤) := rfl
+    (e.infPrimeSumEquiv (Sum.inl a)).val = e (a.val, ⊤) := rfl
 
 /-- Evaluation of `OrderIso.infPrimeSumEquiv` on `Sum.inr`. -/
 @[simp, grind =]
 lemma OrderIso.infPrimeSumEquiv_apply_inr {A B C : Type*}
     [SemilatticeInf A] [OrderTop A] [SemilatticeInf B] [OrderTop B] [SemilatticeInf C]
     (e : A × B ≃o C) (b : {b : B // InfPrime b}) :
-    (e.infPrimeSumEquiv (Sum.inr b)).1 = e (⊤, b.1) := rfl
+    (e.infPrimeSumEquiv (Sum.inr b)).val = e (⊤, b.val) := rfl
 
 /-- Inverse evaluation of `OrderIso.infPrimeSumEquiv` on left-factor prime elements. -/
 @[simp, grind =]
 lemma OrderIso.infPrimeSumEquiv_symm_apply_inl {A B C : Type*}
     [SemilatticeInf A] [OrderTop A] [SemilatticeInf B] [OrderTop B] [SemilatticeInf C]
     (e : A × B ≃o C) (a : {a : A // InfPrime a}) :
-    e.infPrimeSumEquiv.symm ⟨e (a.1, ⊤),
-      e.infPrime_iff.mpr (Prod.infPrime_iff.mpr (Or.inl ⟨a.2, rfl⟩))⟩ = Sum.inl a :=
+    e.infPrimeSumEquiv.symm ⟨e (a.val, ⊤),
+      e.infPrime_iff.mpr (Prod.infPrime_iff.mpr (Or.inl ⟨a.property, rfl⟩))⟩ = Sum.inl a :=
   e.infPrimeSumEquiv.symm_apply_apply (Sum.inl a)
 
 /-- Inverse evaluation of `OrderIso.infPrimeSumEquiv` on right-factor prime elements. -/
@@ -800,8 +809,8 @@ lemma OrderIso.infPrimeSumEquiv_symm_apply_inl {A B C : Type*}
 lemma OrderIso.infPrimeSumEquiv_symm_apply_inr {A B C : Type*}
     [SemilatticeInf A] [OrderTop A] [SemilatticeInf B] [OrderTop B] [SemilatticeInf C]
     (e : A × B ≃o C) (b : {b : B // InfPrime b}) :
-    e.infPrimeSumEquiv.symm ⟨e (⊤, b.1),
-      e.infPrime_iff.mpr (Prod.infPrime_iff.mpr (Or.inr ⟨rfl, b.2⟩))⟩ = Sum.inr b :=
+    e.infPrimeSumEquiv.symm ⟨e (⊤, b.val),
+      e.infPrime_iff.mpr (Prod.infPrime_iff.mpr (Or.inr ⟨rfl, b.property⟩))⟩ = Sum.inr b :=
   e.infPrimeSumEquiv.symm_apply_apply (Sum.inr b)
 
 end InfPrimeSumEquiv

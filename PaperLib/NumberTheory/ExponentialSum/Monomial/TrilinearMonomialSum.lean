@@ -49,6 +49,8 @@ hold automatically whenever $\delta \ge 0$ or $|\delta| \le \frac{1}{2} M^\beta 
 - S. W. Graham and G. Kolesnik, *Van der Corput's Method of Exponential Sums*, London Math.
   Soc. Lecture Note Ser. **126**, Cambridge Univ. Press, 1991.
 - K. Liu, J. Wu, and Z. S. Yang, *Exponential sums with monomials and applications*.
+* Wei Zhang, *On fractional sums of the divisor functions*, arXiv:2207.00923 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section

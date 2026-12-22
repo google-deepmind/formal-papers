@@ -51,6 +51,11 @@ Finite-dimensional real convex geometry results complementing `Straszewicz`:
   intrinsic-interior face absorption, affine-span slicing, and minimal face extraction.
 * `Convex.mem_convexHull_fin_of_downwardClosed_sharp`: sharpness of the `finrank + 1` bound in
   downward-closed Carathéodory's theorem.
+
+## References
+
+* Eugenio Clerico, *Sequential testing of conditionally constrained hypotheses*,
+  arXiv:2606.06769 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,18 +68,6 @@ open scoped RealInnerProductSpace
 namespace Convex
 
 section ProperSeparation
-
-private lemma convex_intrinsicInterior {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {s : Set E} (hs : Convex ℝ s) : Convex ℝ (intrinsicInterior ℝ s) := by
-  intro x hx y hy a b ha hb hab
-  rcases eq_or_lt_of_le ha with rfl | ha_pos
-  · rw [zero_add] at hab
-    simpa [hab] using hy
-  · rcases eq_or_lt_of_le hb with rfl | hb_pos
-    · rw [add_zero] at hab
-      simpa [hab] using hx
-    · exact hs.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx
-        (subset_intrinsicClosure (intrinsicInterior_subset hy)) ⟨a, b, ha_pos, hb_pos, hab, rfl⟩
 
 private lemma subset_closure_intrinsicInterior {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {s : Set E} (hs : Convex ℝ s) :
@@ -112,8 +105,9 @@ private lemma exists_strongDual_nonpos_and_strict_of_zero_notMem {E : Type*}
   by_cases h0_span : (0 : E) ∈ affineSpan ℝ D
   · let V : Submodule ℝ E := (affineSpan ℝ D).direction
     let e : V ≃ₜ affineSpan ℝ D :=
-      { toFun v := ⟨(v : E), by simpa using AffineSubspace.vadd_mem_of_mem_direction v.2 h0_span⟩
-        invFun x := ⟨(x : E), by simpa using AffineSubspace.vsub_mem_direction x.2 h0_span⟩
+      { toFun v := ⟨(v : E), by
+          simpa using AffineSubspace.vadd_mem_of_mem_direction v.property h0_span⟩
+        invFun x := ⟨(x : E), by simpa using AffineSubspace.vsub_mem_direction x.property h0_span⟩
         left_inv _ := Subtype.ext rfl
         right_inv _ := Subtype.ext rfl
         continuous_toFun := by fun_prop
@@ -187,8 +181,8 @@ theorem exists_strongDual_properlySep {E : Type*} [NormedAddCommGroup E] [Normed
       ((∃ x ∈ C₁, f x < c) ∨ (∃ y ∈ C₂, c < f y)) := by
   let S₁ : Set E := intrinsicInterior ℝ C₁
   let S₂ : Set E := intrinsicInterior ℝ C₂
-  have hS₁_conv : Convex ℝ S₁ := convex_intrinsicInterior hC₁
-  have hS₂_conv : Convex ℝ S₂ := convex_intrinsicInterior hC₂
+  have hS₁_conv : Convex ℝ S₁ := hC₁.intrinsicInterior
+  have hS₂_conv : Convex ℝ S₂ := hC₂.intrinsicInterior
   have hS₁_ne : S₁.Nonempty := hC₁ne.intrinsicInterior hC₁
   have hS₂_ne : S₂.Nonempty := hC₂ne.intrinsicInterior hC₂
   let L : E × E →ₗ[ℝ] E := LinearMap.fst ℝ E E - LinearMap.snd ℝ E E
@@ -321,7 +315,7 @@ theorem exists_inner_properlySep_submodule {E : Type*} [NormedAddCommGroup E]
       change ⟪w₀, (⟨x - x₀, hx⟩ : W)⟫ = f ⟨x - x₀, hx⟩
       exact InnerProductSpace.toDual_symm_apply
     linarith
-  refine ⟨(w₀ : E), c₀ + ⟪(w₀ : E), x₀⟫, w₀.2, fun h0 ↦ hw₀_ne (Subtype.ext h0),
+  refine ⟨(w₀ : E), c₀ + ⟪(w₀ : E), x₀⟫, w₀.property, fun h0 ↦ hw₀_ne (Subtype.ext h0),
     fun x hx ↦ ?_, fun y hy ↦ ?_, ?_⟩
   · rw [hinner_eq x (hC₁W x hx)]
     linarith [hf₁ x hx]
@@ -626,11 +620,11 @@ theorem mem_convexHull_fin_of_downwardClosed {E : Type*} [AddCommGroup E] [Modul
       rw [Finset.not_nonempty_iff_eq_empty.mp h_empty, Finset.sum_empty] at hw'_t_sum
       norm_num at hw'_t_sum
     let et : Fin t.card ≃ ↥t := (finCongr (Fintype.card_coe t).symm).trans (Fintype.equivFin t).symm
-    refine ⟨t.card, fun j ↦ w' (et j).1, fun j ↦ p' (et j).1, ht_pos, ht_le,
-      fun j ↦ hp'_mem (et j).1, fun j ↦ ?_, ?_, ?_⟩
-    · have hne : w' (et j).1 ≠ 0 := (Finset.mem_filter.mp (et j).2).2
-      exact (hw'_nonneg (et j).1).lt_of_ne' hne
-    · exact (Fintype.sum_equiv et (fun j ↦ w' (et j).1) (fun x ↦ w' x.1)
+    refine ⟨t.card, fun j ↦ w' (et j).val, fun j ↦ p' (et j).val, ht_pos, ht_le,
+      fun j ↦ hp'_mem (et j).val, fun j ↦ ?_, ?_, ?_⟩
+    · have hne : w' (et j).val ≠ 0 := (Finset.mem_filter.mp (et j).property).2
+      exact (hw'_nonneg (et j).val).lt_of_ne' hne
+    · exact (Fintype.sum_equiv et (fun j ↦ w' (et j).val) (fun x ↦ w' x.val)
         (fun _ ↦ rfl)).trans ((Finset.sum_coe_sort t w').trans hw'_t_sum)
     · have hcomb_t : ∑ i ∈ t, w' i • p' i = (y, z) := by
         have hfull : ∑ i, w' i • p' i = (y, z) := by
@@ -641,7 +635,8 @@ theorem mem_convexHull_fin_of_downwardClosed {E : Type*} [AddCommGroup E] [Modul
         refine Finset.sum_filter_of_ne fun i _ hne contra ↦ ?_
         apply hne
         rw [contra, zero_smul]
-      exact (Fintype.sum_equiv et (fun j ↦ w' (et j).1 • p' (et j).1) (fun x ↦ w' x.1 • p' x.1)
+      exact (Fintype.sum_equiv et (fun j ↦ w' (et j).val • p' (et j).val)
+          (fun x ↦ w' x.val • p' x.val)
         (fun _ ↦ rfl)).trans ((Finset.sum_coe_sort t (fun x ↦ w' x • p' x)).trans hcomb_t)
 
 end CaratheodoryVariants
@@ -663,9 +658,9 @@ private lemma mem_hull_fin_le_finrank_finset {E : Type*} [AddCommGroup E] [Modul
   by_cases hlin : LinearIndependent ℝ ((↑) : t → E)
   · have hle : t.card ≤ Module.finrank ℝ E := hlin.finset_card_le_finrank
     let et : Fin t.card ≃ ↥t := (finCongr (Fintype.card_coe t).symm).trans (Fintype.equivFin t).symm
-    refine ⟨t.card, fun i ↦ c (et i).1, fun i ↦ (et i).1, hle,
-      fun i ↦ htS (et i).2, fun i ↦ hc_pos (et i).1 (et i).2, ?_⟩
-    exact (Fintype.sum_equiv et (fun i ↦ c (et i).1 • (et i).1) (fun v ↦ c v.1 • v.1)
+    refine ⟨t.card, fun i ↦ c (et i).val, fun i ↦ (et i).val, hle,
+      fun i ↦ htS (et i).property, fun i ↦ hc_pos (et i).val (et i).property, ?_⟩
+    exact (Fintype.sum_equiv et (fun i ↦ c (et i).val • (et i).val) (fun v ↦ c v.val • v.val)
       (fun _ ↦ rfl)).trans ((Finset.sum_coe_sort t (fun v ↦ c v • v)).trans hsum)
   · rw [Fintype.linearIndependent_iff] at hlin
     push Not at hlin
@@ -674,7 +669,7 @@ private lemma mem_hull_fin_le_finrank_finset {E : Type*} [AddCommGroup E] [Modul
     have hg₁_sum : ∑ v ∈ t, g₁ v • v = 0 := by
       have hcoe : ∑ v ∈ t, g₁ v • v = ∑ v : t, g₀ v • (v : E) := by
         rw [← Finset.sum_coe_sort t (fun v ↦ g₁ v • v)]
-        refine Finset.sum_congr rfl fun v _ ↦ by simp [g₁, v.2]
+        refine Finset.sum_congr rfl fun v _ ↦ by simp [g₁, v.property]
       rwa [hcoe]
     let g : E → ℝ := if 0 < g₀ v_ne then g₁ else -g₁
     have hg_sum : ∑ v ∈ t, g v • v = 0 := by
@@ -683,11 +678,11 @@ private lemma mem_hull_fin_le_finrank_finset {E : Type*} [AddCommGroup E] [Modul
       · exact hg₁_sum
       · simp [Finset.sum_neg_distrib, hg₁_sum]
     have hg_pos_ex : ∃ v ∈ t, 0 < g v := by
-      refine ⟨v_ne.1, v_ne.2, ?_⟩
+      refine ⟨v_ne.val, v_ne.property, ?_⟩
       dsimp only [g, g₁]
       split_ifs with hpos
-      · simp [v_ne.2, hpos]
-      · simp only [Pi.neg_apply, v_ne.2, ↓reduceDIte, neg_pos]
+      · simp [v_ne.property, hpos]
+      · simp only [Pi.neg_apply, v_ne.property, ↓reduceDIte, neg_pos]
         exact lt_of_le_of_ne (le_of_not_gt hpos) hv_ne
     let s_pos : Finset E := t.filter (fun v ↦ 0 < g v)
     have hs_pos_ne : s_pos.Nonempty :=
@@ -754,21 +749,21 @@ theorem mem_hull_fin_le_finrank_of_nonempty {E : Type*} [AddCommGroup E] [Module
   classical
   obtain ⟨k, c₀, v₀, hk, hv₀, hc₀, hsum⟩ := mem_hull_fin_le_finrank hx
   obtain ⟨s₀, hs₀⟩ := hS
-  let c : Fin (Module.finrank ℝ E) → ℝ := fun i ↦ if h : i.1 < k then c₀ ⟨i.1, h⟩ else 0
-  let v : Fin (Module.finrank ℝ E) → E := fun i ↦ if h : i.1 < k then v₀ ⟨i.1, h⟩ else s₀
+  let c : Fin (Module.finrank ℝ E) → ℝ := fun i ↦ if h : i.val < k then c₀ ⟨i.val, h⟩ else 0
+  let v : Fin (Module.finrank ℝ E) → E := fun i ↦ if h : i.val < k then v₀ ⟨i.val, h⟩ else s₀
   refine ⟨c, v, fun i ↦ ?_, fun i ↦ ?_, ?_⟩
   · dsimp only [v]
     split_ifs with h
-    · exact hv₀ ⟨i.1, h⟩
+    · exact hv₀ ⟨i.val, h⟩
     · exact hs₀
   · dsimp only [c]
     split_ifs with h
-    · exact (hc₀ ⟨i.1, h⟩).le
+    · exact (hc₀ ⟨i.val, h⟩).le
     · exact le_rfl
   · rw [← hsum]
     have hsplit : ∑ i : Fin (Module.finrank ℝ E), c i • v i =
         ∑ i : Fin (Module.finrank ℝ E),
-          if h : i.1 < k then c₀ ⟨i.1, h⟩ • v₀ ⟨i.1, h⟩ else 0 := by
+          if h : i.val < k then c₀ ⟨i.val, h⟩ • v₀ ⟨i.val, h⟩ else 0 := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       dsimp only [c, v]
       split_ifs with h
@@ -778,11 +773,11 @@ theorem mem_hull_fin_le_finrank_of_nonempty {E : Type*} [AddCommGroup E] [Module
     rw [Finset.sum_dite, Finset.sum_const_zero, add_zero]
     symm
     refine Finset.sum_bij
-      (fun (j : Fin k) _ ↦ ⟨⟨j.1, j.2.trans_le hk⟩, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, j.2⟩⟩)
+      (fun (j : Fin k) _ ↦ ⟨⟨j.val, j.isLt.trans_le hk⟩, Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, j.isLt⟩⟩)
       (fun _ _ ↦ Finset.mem_univ _)
-      (fun j₁ j₂ _ _ h ↦ Fin.ext (by simpa using congrArg (fun x ↦ x.1.1) h))
-      (fun i _ ↦ ⟨⟨i.1.1, (Finset.mem_filter.mp i.2).2⟩, Finset.mem_univ _, by ext; rfl⟩)
+      (fun j₁ j₂ _ _ h ↦ Fin.ext (by simpa using congrArg (fun x ↦ x.val.val) h))
+      (fun i _ ↦ ⟨⟨i.val.val, (Finset.mem_filter.mp i.property).2⟩, Finset.mem_univ _, by ext; rfl⟩)
       (fun j _ ↦ rfl)
 
 end ConicCaratheodory

@@ -36,6 +36,11 @@ concatenation (`exists_orderedChains_concat`), and `lo_markstrom_ordered_absorbi
 
 * J. Balogh, L. Li, and A. Treglown, *Tilings in vertex ordered graphs*, J. Combin. Theory Ser. B
   **155** (2022), 171–201 (Theorem 4.1).
+
+## References
+
+* Andrea Freschi, Andrew Treglown, *Dirac-type results for tilings and coverings in ordered
+  graphs*, arXiv:2112.02909 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,14 +92,14 @@ private def intervalPartition (n t : ℕ) (i : Fin t) : Finset (Fin n) :=
   let q := n / t
   let rem := n % t
   Finset.univ.filter fun v : Fin n ↦
-    i.1 * q + min i.1 rem ≤ v.1 ∧ v.1 < (i.1 + 1) * q + min (i.1 + 1) rem
+    i.val * q + min i.val rem ≤ v.val ∧ v.val < (i.val + 1) * q + min (i.val + 1) rem
 
 private lemma intervalPartition_strictOrd (n t : ℕ) {i j : Fin t} (hij : i < j)
     {u v : Fin n} (hu : u ∈ intervalPartition n t i) (hv : v ∈ intervalPartition n t j) :
     u < v := by
   simp only [intervalPartition, Finset.mem_filter, Finset.mem_univ, true_and] at hu hv
-  have hmul : (i.1 + 1) * (n / t) ≤ j.1 * (n / t) := Nat.mul_le_mul_right _ hij
-  have hmin : min (i.1 + 1) (n % t) ≤ min j.1 (n % t) := min_le_min_right _ hij
+  have hmul : (i.val + 1) * (n / t) ≤ j.val * (n / t) := Nat.mul_le_mul_right _ hij
+  have hmin : min (i.val + 1) (n % t) ≤ min j.val (n % t) := min_le_min_right _ hij
   exact Fin.lt_def.mpr (by omega)
 
 private lemma intervalPartition_pairwiseDisjoint (n t : ℕ) :
@@ -111,49 +116,50 @@ private lemma intervalPartition_biUnion {n t : ℕ} (ht : 0 < t) :
   set q := n / t; set rem := n % t
   have hstart_t : t * q + min t rem = n := by
     rw [min_eq_right (Nat.mod_lt n ht).le]; exact Nat.div_add_mod n t
-  let S := Finset.univ.filter fun i : Fin t ↦ i.1 * q + min i.1 rem ≤ v.1
+  let S := Finset.univ.filter fun i : Fin t ↦ i.val * q + min i.val rem ≤ v.val
   have h0 : (⟨0, ht⟩ : Fin t) ∈ S := by simp [S]
   let i₀ := S.max' ⟨⟨0, ht⟩, h0⟩
   refine ⟨i₀, (Finset.mem_filter.mp (Finset.max'_mem S ⟨⟨0, ht⟩, h0⟩)).2, ?_⟩
   by_contra hge; push Not at hge
-  by_cases hlast : i₀.1 + 1 < t
-  · exact not_lt_of_ge (Finset.le_max' S ⟨i₀.1 + 1, hlast⟩
+  by_cases hlast : i₀.val + 1 < t
+  · exact not_lt_of_ge (Finset.le_max' S ⟨i₀.val + 1, hlast⟩
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hge⟩)) (Fin.lt_def.mpr (Nat.lt_succ_self _))
-  · have hi₀_eq : i₀.1 + 1 = t := by have := i₀.isLt; omega
+  · have hi₀_eq : i₀.val + 1 = t := by have := i₀.isLt; omega
     rw [hi₀_eq, hstart_t] at hge; exact not_lt_of_ge hge v.isLt
 
 private lemma card_intervalPartition {n t : ℕ} (_ht : 0 < t) (i : Fin t) :
-    #(intervalPartition n t i) = n / t + if i.1 < n % t then 1 else 0 := by
+    #(intervalPartition n t i) = n / t + if i.val < n % t then 1 else 0 := by
   set q := n / t; set rem := n % t
-  set lo := i.1 * q + min i.1 rem
-  set hi := (i.1 + 1) * q + min (i.1 + 1) rem
-  have hmul_succ : (i.1 + 1) * q = i.1 * q + q := by rw [Nat.add_mul, one_mul]
+  set lo := i.val * q + min i.val rem
+  set hi := (i.val + 1) * q + min (i.val + 1) rem
+  have hmul_succ : (i.val + 1) * q = i.val * q + q := by rw [Nat.add_mul, one_mul]
   have hlo_le_hi : lo ≤ hi := by
     dsimp only [lo, hi, q, rem]
     rw [hmul_succ]
     exact Nat.add_le_add (Nat.le_add_right _ _) (min_le_min_right _ (Nat.le_succ _))
-  have hlen : hi - lo = q + if i.1 < rem then 1 else 0 := by
-    change ((i.1 + 1) * q + min (i.1 + 1) rem) - (i.1 * q + min i.1 rem) = _
+  have hlen : hi - lo = q + if i.val < rem then 1 else 0 := by
+    change ((i.val + 1) * q + min (i.val + 1) rem) - (i.val * q + min i.val rem) = _
     rw [hmul_succ]
     split_ifs with h
-    · rw [min_eq_left (by omega : i.1 ≤ rem), min_eq_left (by omega : i.1 + 1 ≤ rem)]; omega
-    · rw [min_eq_right (by omega : rem ≤ i.1), min_eq_right (by omega : rem ≤ i.1 + 1)]; omega
+    · rw [min_eq_left (by omega : i.val ≤ rem), min_eq_left (by omega : i.val + 1 ≤ rem)]; omega
+    · rw [min_eq_right (by omega : rem ≤ i.val), min_eq_right (by omega : rem ≤ i.val + 1)]; omega
   have hhi_le : hi ≤ n := by
     have hdiv : t * q + rem = n := Nat.div_add_mod n t
-    have h1 : (i.1 + 1) * q ≤ t * q := Nat.mul_le_mul_right q i.isLt
-    have h2 : min (i.1 + 1) rem ≤ rem := min_le_right _ _
-    change (i.1 + 1) * q + min (i.1 + 1) rem ≤ n; omega
+    have h1 : (i.val + 1) * q ≤ t * q := Nat.mul_le_mul_right q i.isLt
+    have h2 : min (i.val + 1) rem ≤ rem := min_le_right _ _
+    change (i.val + 1) * q + min (i.val + 1) rem ≤ n; omega
   have hEq : intervalPartition n t i = Finset.univ.map
       ⟨fun k : Fin (hi - lo) ↦
-        ⟨lo + k.1, (Nat.add_lt_of_lt_sub' k.isLt).trans_le hhi_le⟩,
+        ⟨lo + k.val, (Nat.add_lt_of_lt_sub' k.isLt).trans_le hhi_le⟩,
         fun _ _ hab ↦ Fin.ext (by have := congrArg Fin.val hab; dsimp at this; omega)⟩ := by
     ext v; simp only [intervalPartition, Finset.mem_filter, Finset.mem_univ, true_and,
       Finset.mem_map]
-    change (lo ≤ v.1 ∧ v.1 < hi) ↔ _
-    refine ⟨fun ⟨hlo, hhi⟩ ↦ ⟨⟨v.1 - lo, by omega⟩, Fin.ext (show lo + (v.1 - lo) = v.1 by omega)⟩,
+    change (lo ≤ v.val ∧ v.val < hi) ↔ _
+    refine ⟨fun ⟨hlo, hhi⟩ ↦ ⟨⟨v.val - lo, by omega⟩, Fin.ext (show lo + (v.val - lo) =
+        v.val by omega)⟩,
       fun ⟨k, hk⟩ ↦ by
-        have hv : v.1 = lo + k.1 := (congrArg Fin.val hk).symm
-        have hlt : lo + k.1 < hi := Nat.add_lt_of_lt_sub' k.isLt
+        have hv : v.val = lo + k.val := (congrArg Fin.val hk).symm
+        have hlt : lo + k.val < hi := Nat.add_lt_of_lt_sub' k.isLt
         omega⟩
   rw [hEq, Finset.card_map, Finset.card_univ, Fintype.card_fin, hlen]
 
@@ -318,8 +324,8 @@ private lemma hasPerfectOrderedTilingOn_insert_of_completePartite {h n r : ℕ}
     rwa [Finset.image_orderEmbOfFin_univ]
   obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp hmemIm
   let wSub := (fiber a).orderIsoOfFin rfl k
-  refine ⟨wSub.1, ?_⟩
-  dsimp only [f]; rw [hcast (Finset.mem_filter.mp wSub.2).2 wSub.1 rfl]
+  refine ⟨wSub.val, ?_⟩
+  dsimp only [f]; rw [hcast (Finset.mem_filter.mp wSub.property).2 wSub.val rfl]
   change (B a).orderEmbOfFin (hB_card a) (((fiber a).orderIsoOfFin rfl).symm wSub) = _
   simp [wSub]
 
@@ -613,9 +619,9 @@ index `i` to index `j` whenever `|i - j| ≤ s`, using adjacent-index and statio
 private lemma prop_walk_sorted_clique {t ℓ r : ℕ} (P : ℕ → Fin t × Fin ℓ → Prop)
     (f : Fin (r + 1) → Fin t × Fin ℓ)
     (hstep : ∀ k (i j : Fin (r + 1)), k < 2 * r →
-      (i = j ∨ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) → P k (f i) → P (k + 1) (f j))
+      (i = j ∨ i.val + 1 = j.val ∨ j.val + 1 = i.val) → P k (f i) → P (k + 1) (f j))
     {k₀ : ℕ} (i j : Fin (r + 1)) (s : ℕ) (hks : k₀ + s ≤ 2 * r)
-    (hdist : (i.1 : ℤ) - (j.1 : ℤ) ≤ s ∧ (j.1 : ℤ) - (i.1 : ℤ) ≤ s) (hP : P k₀ (f i)) :
+    (hdist : (i.val : ℤ) - (j.val : ℤ) ≤ s ∧ (j.val : ℤ) - (i.val : ℤ) ≤ s) (hP : P k₀ (f i)) :
     P (k₀ + s) (f j) := by
   induction s generalizing k₀ i with
   | zero =>
@@ -623,12 +629,12 @@ private lemma prop_walk_sorted_clique {t ℓ r : ℕ} (P : ℕ → Fin t × Fin 
     simpa [hij] using hP
   | succ s ih =>
     rcases lt_trichotomy i j with hij | rfl | hji
-    · let i' : Fin (r + 1) := ⟨i.1 + 1, by have := j.isLt; omega⟩
+    · let i' : Fin (r + 1) := ⟨i.val + 1, by have := j.isLt; omega⟩
       have h1 : P (k₀ + 1) (f i') := hstep k₀ i i' (by omega) (Or.inr (Or.inl rfl)) hP
       simpa [Nat.add_assoc, Nat.add_comm 1 s] using ih i' (by omega) (by dsimp [i']; omega) h1
     · have h1 : P (k₀ + 1) (f i) := hstep k₀ i i (by omega) (Or.inl rfl) hP
       simpa [Nat.add_assoc, Nat.add_comm 1 s] using ih i (by omega) (by omega) h1
-    · let i' : Fin (r + 1) := ⟨i.1 - 1, by have := i.isLt; omega⟩
+    · let i' : Fin (r + 1) := ⟨i.val - 1, by have := i.isLt; omega⟩
       have h1 : P (k₀ + 1) (f i') :=
         hstep k₀ i i' (by omega) (Or.inr (Or.inr (by dsimp [i']; omega))) hP
       simpa [Nat.add_assoc, Nat.add_comm 1 s] using ih i' (by omega) (by dsimp [i']; omega) h1
@@ -788,7 +794,7 @@ private lemma exists_richChain_base {h n r t ℓ m q : ℕ} {η' d ε α₂ β�
   have hj_gt : ∀ a : Fin r, a < j → (Q a).1 < ix := fun a ha ↦ by
     dsimp only [j] at ha; split_ifs at ha with hL
     · exact (hQ_ord a (Lset.max' hL) ha).trans (Finset.mem_filter.mp (Finset.max'_mem Lset hL)).2
-    · exact (Nat.not_lt_zero a.1 ha).elim
+    · exact (Nat.not_lt_zero a.val ha).elim
   have hj_lt : ∀ a : Fin r, j < a → ix < (Q a).1 := fun a ha ↦ by
     have hnotL : a ∉ Lset := fun haL ↦ by
       dsimp only [j] at ha; split_ifs at ha with hL
@@ -1027,44 +1033,45 @@ private lemma richChain_step {h n r t ℓ m q k : ℕ} {d ε α₂ α_c β₁ : 
 
 /-- Helper for embedding `Fin r → Fin (r + 1)` avoiding `drop` around `(i, j)`. -/
 private lemma sorted_clique_avoid_bounds {r : ℕ} {i j : Fin (r + 1)} (hr : 0 < r)
-    (hrel : i = j ∨ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) :
+    (hrel : i = j ∨ i.val + 1 = j.val ∨ j.val + 1 = i.val) :
     let drop : Fin (r + 1) :=
-      if i = j then (if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩)
+      if i = j then (if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩)
       else if i < j then j else i
     let emb : Fin r → Fin (r + 1) := fun b ↦
-      if b.1 < drop.1 then ⟨b.1, by omega⟩ else ⟨b.1 + 1, by omega⟩
+      if b.val < drop.val then ⟨b.val, by omega⟩ else ⟨b.val + 1, by omega⟩
     have ha_lt :
-        (if i = j then (if i.1 < drop.1 then i.1 else i.1 - 1) else min i.1 j.1) < r := by
+        (if i = j then (if i.val < drop.val then i.val else i.val -
+            1) else min i.val j.val) < r := by
       dsimp only [drop]; split_ifs <;> have := i.isLt <;> have := j.isLt <;> omega
     let a : Fin r :=
-      ⟨if i = j then (if i.1 < drop.1 then i.1 else i.1 - 1) else min i.1 j.1, ha_lt⟩
+      ⟨if i = j then (if i.val < drop.val then i.val else i.val - 1) else min i.val j.val, ha_lt⟩
     StrictMono emb ∧
     (∀ b : Fin r, b < a → emb b < i ∧ emb b < j) ∧
     (∀ b : Fin r, a < b → i < emb b ∧ j < emb b) := by
   intro drop emb ha_lt a
   have hmono : StrictMono emb := fun b₁ b₂ hlt ↦ Fin.lt_def.mpr (by
-    have h12 : b₁.1 < b₂.1 := hlt; dsimp only [emb]; split_ifs <;> dsimp only <;> omega)
+    have h12 : b₁.val < b₂.val := hlt; dsimp only [emb]; split_ifs <;> dsimp only <;> omega)
   have hlt_iff : ∀ b : Fin r,
-      ((emb b).1 < i.1 ∧ (emb b).1 < j.1 ↔ b.1 < a.1) ∧
-      (i.1 < (emb b).1 ∧ j.1 < (emb b).1 ↔ a.1 < b.1) := fun b ↦ by
+      ((emb b).val < i.val ∧ (emb b).val < j.val ↔ b.val < a.val) ∧
+      (i.val < (emb b).val ∧ j.val < (emb b).val ↔ a.val < b.val) := fun b ↦ by
     rcases hrel with rfl | hup | hdn
-    · by_cases hi0 : i.1 = 0
-      · have hd1 : drop.1 = 1 := by simp [drop, hi0]
-        have ha0 : a.1 = 0 := by simp [a, hd1, hi0]
+    · by_cases hi0 : i.val = 0
+      · have hd1 : drop.val = 1 := by simp [drop, hi0]
+        have ha0 : a.val = 0 := by simp [a, hd1, hi0]
         dsimp only [emb]; split_ifs <;> dsimp only <;> omega
-      · have hd0 : drop.1 = 0 := by simp [drop, hi0]
-        have hai : a.1 = i.1 - 1 := by simp [a, hd0]
-        have hemb : (emb b).1 = b.1 + 1 := by simp [emb, hd0]
+      · have hd0 : drop.val = 0 := by simp [drop, hi0]
+        have hai : a.val = i.val - 1 := by simp [a, hd0]
+        have hemb : (emb b).val = b.val + 1 := by simp [emb, hd0]
         omega
     · have hne : i ≠ j := fun h ↦ by subst h; omega
       have hij : i < j := Fin.lt_def.mpr (by omega)
-      have hdj : drop.1 = j.1 := by simp [drop, hne, hij]
-      have hai : a.1 = i.1 := by simp [a, hne, min_eq_left (by omega : i.1 ≤ j.1)]
+      have hdj : drop.val = j.val := by simp [drop, hne, hij]
+      have hai : a.val = i.val := by simp [a, hne, min_eq_left (by omega : i.val ≤ j.val)]
       dsimp only [emb]; split_ifs <;> dsimp only <;> omega
     · have hne : i ≠ j := fun h ↦ by subst h; omega
       have hnot : ¬ i < j := Fin.not_lt.mpr (Fin.le_def.mpr (by omega))
-      have hdi : drop.1 = i.1 := by simp [drop, hne, hnot]
-      have haj : a.1 = j.1 := by simp [a, hne, min_eq_right (by omega : j.1 ≤ i.1)]
+      have hdi : drop.val = i.val := by simp [drop, hne, hnot]
+      have haj : a.val = j.val := by simp [a, hne, min_eq_right (by omega : j.val ≤ i.val)]
       dsimp only [emb]; split_ifs <;> dsimp only <;> omega
   exact ⟨hmono, fun b hb ↦ ⟨Fin.lt_def.mpr ((hlt_iff b).1.mpr hb).1,
       Fin.lt_def.mpr ((hlt_iff b).1.mpr hb).2⟩,
@@ -1179,19 +1186,21 @@ private lemma blt_all_pairs_orderedChains {h n r t ℓ m q : ℕ} {η' d ε α�
     obtain ⟨f, -, hf_surj, hf_ord, hf_adj⟩ := exists_sorted_clique_of_ne_fst hR_ne_fst hKcard hKcl
     obtain ⟨ip, hip⟩ := hf_surj p (hsub2 (by simp))
     obtain ⟨iq, hiq⟩ := hf_surj q (hsub2 (by simp))
-    have hstep_f : ∀ k (i j : Fin (r + 1)), k < 2 * r → (i = j ∨ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) →
+    have hstep_f : ∀ k (i j : Fin (r + 1)), k < 2 * r →
+        (i = j ∨ i.val + 1 = j.val ∨ j.val + 1 = i.val) →
         Rich k x (f i) → Rich (k + 1) x (f j) := by
       intro k i j hk hrel ⟨Ap, hAp_sub, hAp_card, hAp_ch⟩
       let drop : Fin (r + 1) :=
-        if i = j then (if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩)
+        if i = j then (if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩)
         else if i < j then j else i
       let emb : Fin r → Fin (r + 1) := fun b ↦
-        if b.1 < drop.1 then ⟨b.1, by omega⟩ else ⟨b.1 + 1, by omega⟩
+        if b.val < drop.val then ⟨b.val, by omega⟩ else ⟨b.val + 1, by omega⟩
       have ha_lt :
-          (if i = j then (if i.1 < drop.1 then i.1 else i.1 - 1) else min i.1 j.1) < r := by
+          (if i = j then (if i.val < drop.val then i.val else i.val -
+              1) else min i.val j.val) < r := by
         dsimp only [drop]; split_ifs <;> have := i.isLt <;> have := j.isLt <;> omega
       let a : Fin r :=
-        ⟨if i = j then (if i.1 < drop.1 then i.1 else i.1 - 1) else min i.1 j.1, ha_lt⟩
+        ⟨if i = j then (if i.val < drop.val then i.val else i.val - 1) else min i.val j.val, ha_lt⟩
       obtain ⟨hemb_mono, hba_lt, hab_lt⟩ := sorted_clique_avoid_bounds (by omega) hrel
       exact richChain_step hh2 hr2 hm_pos hd_pos hd_le16 hα₂_pos hα₂_def hε_pos hε_le_α₂ hε₂_le
         hm_ge8 hα_c_le hq_ge hq_le hq_le_m2 hq_large hβ₁_le H hc hfib_pos G G'

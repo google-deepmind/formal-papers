@@ -35,6 +35,11 @@ witness `exists_not_gbmOperator_polyMollify_le_convex_kink`.
 ## Formalization notes
 
 None.
+
+## References
+
+* Shuqing Jiang, Zongxia Liang, Weiming Wu, *Stock loan with Automatic termination clause, cap
+  and margin*, arXiv:1005.1357 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -341,20 +346,20 @@ private lemma continuousAt_integral_Ioc_mul {l₀ r₀ : ℝ} {g : ℝ → ℝ}
   obtain ⟨Bg, hBg⟩ := IsCompact.exists_bound_of_continuousOn isCompact_Icc hg
   obtain ⟨BH, hBH⟩ := IsCompact.exists_bound_of_continuousOn (isCompact_Icc.prod isCompact_Icc)
     (hH_cont.continuousOn (s := Icc (x₀ - 1) (x₀ + 1) ×ˢ Icc l₀ r₀))
-  have hsub : Continuous fun x : Metric.ball x₀ 1 ↦ ∫ t in Ioc l₀ r₀, g t * H x.1 t := by
+  have hsub : Continuous fun x : Metric.ball x₀ 1 ↦ ∫ t in Ioc l₀ r₀, g t * H x.val t := by
     refine continuous_of_dominated
       (fun x ↦ ((hg.mul (hH_cont.comp (continuous_const.prodMk
         continuous_id)).continuousOn).aestronglyMeasurable measurableSet_Icc).mono_measure
         (Measure.restrict_mono Ioc_subset_Icc_self le_rfl))
       (fun x ↦ ?_) (integrable_const (max Bg 0 * max BH 0)) (.of_forall fun t ↦
-        continuous_const.mul (hH_cont.comp (continuous_subtype_val.prodMk continuous_const)))
+        continuous_const.mul (hH_cont.comp (continuous_subtypeVal.prodMk continuous_const)))
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-    have hx' : x.1 ∈ Icc (x₀ - 1) (x₀ + 1) := by
-      have hx := x.2; rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hx
+    have hx' : x.val ∈ Icc (x₀ - 1) (x₀ + 1) := by
+      have hx := x.property; rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hx
       exact ⟨by linarith, by linarith⟩
     rw [Real.norm_eq_abs, abs_mul]
     exact mul_le_mul ((hBg t (Ioc_subset_Icc_self ht)).trans (le_max_left _ _))
-      ((hBH (x.1, t) ⟨hx', Ioc_subset_Icc_self ht⟩).trans (le_max_left _ _)) (abs_nonneg _)
+      ((hBH (x.val, t) ⟨hx', Ioc_subset_Icc_self ht⟩).trans (le_max_left _ _)) (abs_nonneg _)
       (le_max_right _ _)
   exact (continuousOn_iff_continuous_domRestrict.mpr hsub).continuousAt
     (Metric.ball_mem_nhds x₀ one_pos)

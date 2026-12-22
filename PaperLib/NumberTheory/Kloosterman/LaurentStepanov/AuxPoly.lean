@@ -2,8 +2,9 @@ module
 
 public import PaperLib.NumberTheory.Kloosterman.LaurentStepanov.TracePoly
 
-import PaperLib.NumberTheory.LegendreSymbol.Stepanov
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import PaperLib.NumberTheory.LegendreSymbol.Stepanov
 import TauCeti.FieldTheory.ArtinSchreier.Basic
 
 /-!
@@ -475,8 +476,8 @@ theorem artinSchreierAuxPoly_ne_zero {E : Type*} [Field E] [Fintype E] (p d : �
     rw [eval_mul, eval_C, eval_X, map_mul, map_pow]
   have hdelta_ev : ψ deltaXYP = ψ xyP * delta_rf := by
     have hgQ : C a * (X ^ Q : E[X]) ^ 2 + C b = g ^ Q := by
-      have hcomp := pow_card_eq_comp_X_pow_card g
-      rw [hQ_eq] at hcomp; rw [hcomp]; dsimp [g]; simp [add_comp, mul_comp, pow_comp]
+      rw [← hQ_eq, ← FiniteField.Polynomial.expand_card g]
+      simp only [g, map_add, map_mul, map_pow, expand_C, expand_X]
     have hXQ : (X : E[X]) ^ Q = X * X ^ (Q - 1) := by
       have h1Q : 1 + (Q - 1) = Q := by have := Nat.one_le_pow d p hp_pos; omega
       conv_lhs => rw [← h1Q, pow_add, pow_one]

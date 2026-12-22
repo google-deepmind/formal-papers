@@ -5,7 +5,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Isentropic Compressible Euler Equations, Total Energy Entropy, and Weak-Strong Uniqueness
@@ -60,6 +60,11 @@ equations ($p(\rho) = C \rho^\gamma$):
   `CompressibleEuler.isenEntropyHessian`, `CompressibleEuler.dafermos_relEntropy_gronwall_le`,
   `CompressibleEuler.dafermos_weak_strong_uniqueness`,
   `CompressibleEuler.dafermos_weak_strong_uniqueness_radial`
+
+## References
+
+* Juhi Jang, Jiaqi Liu, Nader Masmoudi, *Waiting Time Solutions in gas dynamics*,
+  arXiv:2501.07831 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1299,8 +1304,10 @@ theorem dafermos_relEntropy_gronwall_le {X : Type*} [MeasurableSpace X]
       (((hCont.mono hsub).intervalIntegrable_of_Icc ht.1).const_mul K) hpt
     rw [intervalIntegral.integral_const_mul] at hint_le
     exact (hDafermos t ht).trans (add_le_add_right hint_le _)
-  simpa [K₀, K, sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral hCont (by positivity)
-    hgronwall
+  intro t ht
+  simpa [K₀, K, sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral hCont.integrableOn_Icc
+    (by positivity) (MeasureTheory.ae_restrict_of_forall_mem measurableSet_Icc hgronwall) ht
+    (hgronwall t ht)
 
 /-- **Dafermos Weak-Strong Uniqueness**: under the hypotheses of
 `dafermos_relEntropy_gronwall_le` with $C > 0$, if $U$ and $V$ share initial data

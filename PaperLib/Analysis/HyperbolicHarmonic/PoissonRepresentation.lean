@@ -11,7 +11,10 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Geometry.Euclidean.Volume.OrthogonalGroup
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Mean-Value Properties, Boundary Uniqueness, and Bounded Poisson Representation
@@ -46,6 +49,11 @@ This module completes on top of
   `InnerProductSpace.exists_mem_Icc_hyperbolicPoissonIntegral_eq_of_isHyperbolicHarmonic`:
   `σ^0`-a.e. boundary uniqueness and bounded integral representation theorems for Euclidean and
   hyperbolic harmonic functions on `Metric.ball (0 : E) 1`.
+
+## References
+
+* Adel Khalfallah, Bojana Purtić, Miodrag Mateljević, *Schwarz-Pick Lemma for Harmonic and
+  Hyperbolic Harmonic Functions*, arXiv:2111.02618 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,7 +251,7 @@ private lemma exists_orth_transfer_continuousAt {n : ℕ} (w₀ : SnR n) :
     rw [Topology.IsInducing.subtypeVal.continuousAt_iff]
     refine Matrix.continuous_toEuclideanCLM_symm.continuousAt.comp ?_
     have hc_cont : Continuous fun w : SnR n ↦ ⟪(w₀ : Rn n), (w : Rn n)⟫ :=
-      (innerSL ℝ (w₀ : Rn n)).continuous.comp continuous_subtype_val
+      (innerSL ℝ (w₀ : Rn n)).continuous.comp continuous_subtypeVal
     have hc_pos : 0 < ⟪(w₀ : Rn n), (w₀ : Rn n)⟫ := by
       rw [real_inner_self_eq_norm_sq, hw₀_norm, one_pow]; exact zero_lt_one
     have hev_sgn : sgn =ᶠ[𝓝 w₀] fun _ ↦ (1 : ℝ) := by
@@ -257,7 +265,7 @@ private lemma exists_orth_transfer_continuousAt {n : ℕ} (w₀ : SnR n) :
       (isBoundedBilinearMap_comp (𝕜 := ℝ) (E := Rn n) (F := Rn n) (G := Rn n)).continuous
     have hr1_c : ContinuousAt (fun w ↦ reflOp (u₁ w + (w : Rn n))) w₀ :=
       ContinuousAt.comp (g := reflOp) (f := fun w : SnR n ↦ u₁ w + (w : Rn n))
-        (hrefl_cont (hsum_ne w₀)) (hu₁_cont.add continuous_subtype_val.continuousAt)
+        (hrefl_cont (hsum_ne w₀)) (hu₁_cont.add continuous_subtypeVal.continuousAt)
     exact hsgn_cont.smul (hcomp_cont.continuousAt.comp (hr1_c.prodMk continuousAt_const))
   exact ⟨V, hVw, hV0, hcont_V⟩
 
@@ -402,7 +410,7 @@ private lemma meanValue_origin_rn {n : ℕ} [NeZero n] {h : Rn n → ℝ}
       (continuous_orthAct.comp
         (((ContinuousInv.continuous_inv (G := Matrix.orthogonalGroup (Fin n) ℝ)).comp
           continuous_snd).prodMk
-          ((continuous_const (y := r)).smul (continuous_subtype_val.comp continuous_fst))))
+          ((continuous_const (y := r)).smul (continuous_subtypeVal.comp continuous_fst))))
       fun p ↦ orthAct_mem_ball p.2⁻¹ (smul_mem_ball_of_mem_sphere hr0.le hr1 p.1))
   have hU_sph : ∀ U : Matrix.orthogonalGroup (Fin n) ℝ,
       ∫ w : SnR n, h (orthAct U⁻¹ (r • (w : Rn n))) ∂σ =
@@ -755,7 +763,7 @@ private lemma ae_eq_of_genPoissonIntegral_eq_core {E : Type*} [NormedAddCommGrou
             have hc1 : Continuous (fun p : sphere (0 : E) 1 × sphere (0 : E) 1 ↦
                 (1 - ‖r • (p.1 : E)‖ ^ 2) ^ α) := by
               refine (continuous_const.sub (((continuous_const.smul
-                (continuous_subtype_val.comp continuous_fst)).norm).pow 2)).rpow_const
+                (continuous_subtypeVal.comp continuous_fst)).norm).pow 2)).rpow_const
                 fun p ↦ Or.inl ?_
               change 1 - ‖r • (p.1 : E)‖ ^ 2 ≠ 0
               have h1 : ‖r • (p.1 : E)‖ = r := by
@@ -763,8 +771,8 @@ private lemma ae_eq_of_genPoissonIntegral_eq_core {E : Type*} [NormedAddCommGrou
               rw [h1]; nlinarith
             have hc2 : Continuous (fun p : sphere (0 : E) 1 × sphere (0 : E) 1 ↦
                 ‖r • (p.1 : E) - (p.2 : E)‖ ^ (2 * β)) :=
-              (((continuous_const.smul (continuous_subtype_val.comp continuous_fst)).sub
-                (continuous_subtype_val.comp continuous_snd)).norm).rpow_const
+              (((continuous_const.smul (continuous_subtypeVal.comp continuous_fst)).sub
+                (continuous_subtypeVal.comp continuous_snd)).norm).rpow_const
                 fun p ↦ Or.inl (hnorm_pos p).ne'
             have hdiv : Continuous (fun p : sphere (0 : E) 1 × sphere (0 : E) 1 ↦
                 (1 - ‖r • (p.1 : E)‖ ^ 2) ^ α / ‖r • (p.1 : E) - (p.2 : E)‖ ^ (2 * β)) :=
@@ -857,7 +865,7 @@ theorem ae_eq_of_genPoissonIntegral_one_half_dim_eq (hd : 1 ≤ Module.finrank �
     fun φ r hφ hr0 hr1 ↦
       (contDiffOn_genPoissonIntegral_one_half_dim
         (integrable_compact hφ)).continuousOn.comp_continuous
-        ((continuous_const (y := r)).smul continuous_subtype_val)
+        ((continuous_const (y := r)).smul continuous_subtypeVal)
         fun y ↦ smul_mem_ball_of_mem_sphere hr0 hr1 y
 
 /-- **Bounded Euclidean Poisson integral representation (signed `L^∞` bound)**:
@@ -875,7 +883,7 @@ theorem exists_genPoissonIntegral_one_half_dim_eq_of_harmonicOnNhd
   obtain ⟨rSeq, hr_pos, hr_lt, hr_lim⟩ := exists_radius_seq
   let g : ℕ → sphere (0 : E) 1 → ℝ := fun k w ↦ u (rSeq k • (w : E))
   have hg_cont : ∀ k, Continuous (g k) := fun k ↦
-    (hu.continuousOn).comp_continuous ((continuous_const (y := rSeq k)).smul continuous_subtype_val)
+    (hu.continuousOn).comp_continuous ((continuous_const (y := rSeq k)).smul continuous_subtypeVal)
       fun w ↦ smul_mem_ball_of_mem_sphere (hr_pos k).le (hr_lt k) w
   have hg_bd : ∀ k w, |g k w| ≤ M :=
     fun k w ↦ hbdd _ (smul_mem_ball_of_mem_sphere (hr_pos k).le (hr_lt k) w)
@@ -971,7 +979,7 @@ theorem ae_eq_of_hyperbolicPoissonIntegral_eq {E : Type*} [NormedAddCommGroup E]
     fun φ r hφ hr0 hr1 ↦ ?_
   change Continuous (fun y : sphere (0 : E) 1 ↦ hyperbolicPoissonIntegral φ (r • (y : E)))
   exact (contDiffOn_hyperbolicPoissonIntegral (integrable_compact hφ)).continuousOn.comp_continuous
-    ((continuous_const (y := r)).smul continuous_subtype_val)
+    ((continuous_const (y := r)).smul continuous_subtypeVal)
     fun y ↦ smul_mem_ball_of_mem_sphere hr0 hr1 y
 
 private lemma exists_orthApproxId (n : ℕ) :
@@ -986,7 +994,7 @@ private lemma exists_orthApproxId (n : ℕ) :
       ‖(U : Matrix (Fin n) (Fin n) ℝ) i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j‖
   have hdU_cont : Continuous dU :=
     continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
-      ((continuous_subtype_val.matrix_elem i j).sub continuous_const).norm
+      ((continuous_subtypeVal.matrix_elem i j).sub continuous_const).norm
   have hdU_one : dU 1 = 0 := by simp [dU]
   let φ : ℕ → Matrix.orthogonalGroup (Fin n) ℝ → ℝ := fun k U ↦
     max 0 (1 - ((k : ℝ) + 1) * dU U)
@@ -1024,7 +1032,7 @@ private lemma exists_orthApproxId (n : ℕ) :
       (∑ j : Fin n, ‖(U : Matrix (Fin n) (Fin n) ℝ) j i -
         (1 : Matrix (Fin n) (Fin n) ℝ) j i‖) * ‖z‖ := fun i ↦ by
     have hsub : (orthAct U⁻¹ z - z) i =
-        ∑ j : Fin n, ((U⁻¹ : Matrix.orthogonalGroup (Fin n) ℝ).1 i j -
+        ∑ j : Fin n, ((U⁻¹ : Matrix.orthogonalGroup (Fin n) ℝ).val i j -
           (1 : Matrix (Fin n) (Fin n) ℝ) i j) * z j := by
       simp only [PiLp.sub_apply, orthAct, Matrix.UnitaryGroup.toLinearIsometryEquiv_apply,
         Matrix.mulVec, dotProduct, sub_mul, Finset.sum_sub_distrib, Matrix.one_apply, ite_mul,
@@ -1035,9 +1043,9 @@ private lemma exists_orthApproxId (n : ℕ) :
     refine Finset.sum_le_sum fun j _ ↦ ?_
     rw [norm_mul]
     have hinv_entry :
-        ‖(U⁻¹ : Matrix.orthogonalGroup (Fin n) ℝ).1 i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j‖ =
+        ‖(U⁻¹ : Matrix.orthogonalGroup (Fin n) ℝ).val i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j‖ =
           ‖(U : Matrix (Fin n) (Fin n) ℝ) j i - (1 : Matrix (Fin n) (Fin n) ℝ) j i‖ := by
-      have hUinv : (U⁻¹ : Matrix.orthogonalGroup (Fin n) ℝ).1 =
+      have hUinv : (U⁻¹ : Matrix.orthogonalGroup (Fin n) ℝ).val =
           Matrix.conjTranspose (U : Matrix (Fin n) (Fin n) ℝ) := rfl
       rw [hUinv, Matrix.conjTranspose_apply, star_trivial,
         show (U : Matrix (Fin n) (Fin n) ℝ) j i - (1 : Matrix (Fin n) (Fin n) ℝ) i j =
@@ -1136,7 +1144,7 @@ private lemma exists_continuous_rep_of_orthConv {n : ℕ} (hn : 2 ≤ n)
     BoundedContinuousFunction.mkOfCompact
       ⟨fun w : SnR n ↦ F (rSeq j • (w : Rn n)),
         hF_hh.continuousOn.comp_continuous
-          ((continuous_const (y := rSeq j)).smul continuous_subtype_val)
+          ((continuous_const (y := rSeq j)).smul continuous_subtypeVal)
           fun w ↦ smul_mem_ball_of_mem_sphere (hr_pos j).le (hr_lt j) w⟩
   have hfk_mem : ∀ f ∈ range fk, ∀ w : SnR n, f w ∈ Icc (-M) M := by
     rintro _ ⟨j, rfl⟩ w

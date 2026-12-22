@@ -824,7 +824,7 @@ theorem finite_definable_subset_substructure_anStar {M : Type w} [LinearOrder M]
     match x with | Sum.inl a => {a} | Sum.inr _ => ∅
   let m : ℕ := sA.card
   let eA : ↥sA ≃ Fin m := sA.equivFin
-  let aParam : Fin m → A := fun j ↦ ⟨(eA.symm j).1.1, (eA.symm j).1.2⟩
+  let aParam : Fin m → A := fun j ↦ ⟨(eA.symm j).val.val, (eA.symm j).val.property⟩
   have hS_form : ∃ θ : L_anStar.Formula (Fin m ⊕ Fin 1),
       ∀ x : M, x ∈ S ↔ θ.Realize (Sum.elim (fun j ↦ (aParam j : M)) ![x]) := by
     let g : ((A : Set M) ⊕ Fin 1) → Fin m ⊕ Fin 1 := fun z ↦
@@ -848,7 +848,7 @@ theorem finite_definable_subset_substructure_anStar {M : Type w} [LinearOrder M]
   let strictList : List (L_anStar.BoundedFormula (Fin m) k) :=
     (List.finRange k).flatMap fun i ↦
       (List.finRange k).filterMap fun j ↦
-        if i.1 < j.1 then
+        if i.val < j.val then
           some (BoundedFormula.rel (L := L_anStar) RealExpansionRel.leSym
               ![Term.var (Sum.inr i), Term.var (Sum.inr j)] ⊓
             ∼(Term.var (Sum.inr i) =' Term.var (Sum.inr j)))
@@ -965,7 +965,7 @@ theorem finite_definable_subset_substructure_anStar {M : Type w} [LinearOrder M]
   intro y hy
   rw [hrangeA] at hy
   rcases hy with ⟨i, rfl⟩
-  exact (uA i).2
+  exact (uA i).property
 
 private noncomputable def intervalFormula (m : ℕ) (hasLo hasHi : Bool) :
     L_anStar.BoundedFormula (Fin m ⊕ Fin 2) 1 :=
@@ -1029,7 +1029,7 @@ theorem exists_embedding_adj_of_sameCut_anStar
     (hcut_gt : ∀ a : A, b < (a : M) ↔ b' < f a) :
     ∃ g : Substructure.closure (realExpansion anStarFamily) ((A : Set M) ∪ {b}) ↪[
         realExpansion anStarFamily] N,
-      (∀ a : A, g ⟨(a : M), Substructure.subset_closure (Or.inl a.2)⟩ = f a) ∧
+      (∀ a : A, g ⟨(a : M), Substructure.subset_closure (Or.inl a.property)⟩ = f a) ∧
       g ⟨b, Substructure.subset_closure (Or.inr rfl)⟩ = b' := by
   let E : L_anStar.ElementarySubstructure M := ⟨A, substructure_isElementary_anStar A⟩
   have hAT : A ⊨ T_anStar := E.theory_model
@@ -1057,7 +1057,7 @@ theorem exists_embedding_adj_of_sameCut_anStar
       match z with | Sum.inl a => {a} | Sum.inr _ => ∅
     let m : ℕ := sA.card
     let eA : ↥sA ≃ Fin m := sA.equivFin
-    let aParam : Fin m → A := fun j ↦ (eA.symm j).1
+    let aParam : Fin m → A := fun j ↦ (eA.symm j).val
     let gRel : (A ⊕ Unit) → Fin m ⊕ Fin 1 := fun z ↦
       match z with
       | Sum.inl a => if h : a ∈ sA then Sum.inl (eA ⟨a, h⟩) else Sum.inr 0
@@ -1089,7 +1089,8 @@ theorem exists_embedding_adj_of_sameCut_anStar
     let S : Set M := {x : M | ψ.Realize (Sum.elim (fun j ↦ (aParam j : M)) ![x])}
     have hS_def : (A : Set M).Definable₁ L_anStar S := by
       refine Set.definable_iff_exists_formula_sum.mpr
-        ⟨Formula.relabel (Sum.elim (fun j ↦ Sum.inl ⟨(aParam j : M), (aParam j).2⟩) Sum.inr) ψ,
+        ⟨Formula.relabel (Sum.elim (fun j ↦ Sum.inl ⟨(aParam j : M),
+            (aParam j).property⟩) Sum.inr) ψ,
           ?_⟩
       ext v
       simp only [Set.mem_ofPred_eq, Formula.realize_relabel, S]
@@ -1382,7 +1383,7 @@ theorem exists_embedding_adj_of_sameCut_anStar
     simp only [Set.mem_range, Set.mem_union, Set.mem_singleton_iff, aM]
     constructor
     · rintro ⟨a | u, rfl⟩
-      · exact Or.inl a.2
+      · exact Or.inl a.property
       · exact Or.inr rfl
     · rintro (hxA | rfl)
       · exact ⟨Sum.inl ⟨x, hxA⟩, rfl⟩
@@ -1395,9 +1396,9 @@ theorem exists_embedding_adj_of_sameCut_anStar
     ((Substructure.closure L_anStar (Set.range aN)).subtype.comp e.toEmbedding).comp eDom
   refine ⟨g, fun a ↦ ?_, ?_⟩
   · have h1 := congrArg Subtype.val (hqf.closureRangeEquiv_apply_range (Sum.inl a))
-    have hinc : eDom ⟨(a : M), Substructure.subset_closure (Or.inl a.2)⟩ =
+    have hinc : eDom ⟨(a : M), Substructure.subset_closure (Or.inl a.property)⟩ =
         ⟨aM (Sum.inl a), Substructure.subset_closure (Set.mem_range_self _)⟩ := Subtype.ext rfl
-    change (e (eDom ⟨(a : M), Substructure.subset_closure (Or.inl a.2)⟩) : N) = f a
+    change (e (eDom ⟨(a : M), Substructure.subset_closure (Or.inl a.property)⟩) : N) = f a
     rw [hinc]; exact h1
   · have h2 := congrArg Subtype.val (hqf.closureRangeEquiv_apply_range (Sum.inr ()))
     have hinc : eDom ⟨b, Substructure.subset_closure (Or.inr rfl)⟩ =

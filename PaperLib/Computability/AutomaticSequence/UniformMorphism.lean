@@ -42,6 +42,11 @@ prolongable initial symbol in Cobham's construction is genuinely necessary.
 - `TauCeti.digitsLengthParity`, `TauCeti.isAutomatic_digitsLengthParity`,
   `TauCeti.not_exists_card_le_two_uniformMorphism_digitsLengthParity`,
   `TauCeti.not_exists_bool_uniformMorphism_digitsLengthParity`.
+
+## References
+
+* Zhi-Xiong Wen, Wen Wu, Jie-Meng Zhang, *On the regular sum-free sets*, arXiv:1405.6493 (2014)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

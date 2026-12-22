@@ -45,6 +45,12 @@ $(s, t) \mapsto \frac{\log(t + a^s)}{1 + t}$ on $[0, \infty)^2$.
   `not_isCClassFunction_logAddRpowDivOneAdd`, `isCClassFunction_logAddRpowDivOneAdd_iff`:
   Ansari's base-$a$ and natural-logarithm $C$-class families and complete refutation of the
   unparenthesized quotient $(s, t) \mapsto \frac{\log(t + a^s)}{1 + t}$ on $[0, \infty)^2$.
+
+## References
+
+* D. K. Patel, P. R. Patle, L. Budhia, D. Gopal, *Coincidence point results involving a
+  generalized class of simulation functions*, arXiv:1708.05693 (2017) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -102,12 +108,13 @@ theorem isCClassFunction_comp_toNNReal_iff (f₀ : ℝ≥0 → ℝ≥0 → ℝ) 
     · have hemb : Continuous (fun p : ℝ≥0 × ℝ≥0 ↦ ((p.1 : ℝ), (p.2 : ℝ))) :=
         (NNReal.continuous_coe.comp continuous_fst).prodMk
           (NNReal.continuous_coe.comp continuous_snd)
-      have hcomp := hcont.comp_continuous hemb fun p : ℝ≥0 × ℝ≥0 ↦ ⟨p.1.2, p.2.2⟩
+      have hcomp := hcont.comp_continuous hemb fun p : ℝ≥0 × ℝ≥0 ↦ ⟨p.1.val_nonneg, p.2.val_nonneg⟩
       exact hcomp.congr fun p ↦ by simp [Function.uncurry, Real.toNNReal_coe]
     · intro s t
-      simpa [Real.toNNReal_coe] using hle s.1 s.2 t.1 t.2
+      simpa [Real.toNNReal_coe] using hle s.val s.val_nonneg t.val t.val_nonneg
     · intro s t hst
-      rcases heq s.1 s.2 t.1 t.2 (by simpa [Real.toNNReal_coe] using hst) with hs0 | ht0
+      rcases heq s.val s.val_nonneg t.val t.val_nonneg
+          (by simpa [Real.toNNReal_coe] using hst) with hs0 | ht0
       · exact Or.inl (NNReal.coe_eq_zero.mp hs0)
       · exact Or.inr (NNReal.coe_eq_zero.mp ht0)
   · rintro ⟨hcont, hle, heq⟩

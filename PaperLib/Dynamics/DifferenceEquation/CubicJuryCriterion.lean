@@ -32,6 +32,12 @@ escape outside $[-1, 1]$:
 - `Dynamics.exists_real_root_gt_one_of_cubic_eval_one_neg`
 - `Dynamics.cubic_roots_norm_lt_one_halfX`
 - `Dynamics.exists_real_root_lt_neg_one_twoX`
+
+## References
+
+* Luis Sanz, Rafael Bravo de la Parra, Marcos Marvá, Eva Sánchez, *Non-linear population
+  discrete models with two time scales: re-scaling of part of the slow process*,
+  arXiv:2402.04803 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

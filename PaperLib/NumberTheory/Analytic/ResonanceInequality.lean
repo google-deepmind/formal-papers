@@ -37,6 +37,11 @@ amplification methods in analytic number theory:
 - **Polynomial sign alignment**: `mul_sq_add_nonpos_of_mul_nonpos`,
   `exists_mul_nonpos_and_indiv_pos`, `cube_mul_add_sq_le_indiv_right`,
   `cube_mul_add_sq_le_indiv_left`.
+
+## References
+
+* Winston Heap, Junxian Li, *Simultaneous extreme values of zeta and L-functions*,
+  arXiv:2306.07777 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

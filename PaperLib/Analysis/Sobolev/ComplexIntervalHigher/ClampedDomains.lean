@@ -64,6 +64,12 @@ Hilbert Sobolev domain spaces on a bounded open interval `(a, b)` (`a < b`), bui
   `Sobolev.H4H20Complex.exists_deriv4L_eq`,
   `Sobolev.H4H20Complex.exists_of_inner_deriv2L_eq`,
   `Sobolev.H4H20Complex.exists_deriv4L_ne_zero`.
+
+## References
+
+* Kaïs Ammari, Vilmos Komornik, Mauricio Sepúlveda, Octavio Vera, *Stability of the Rao-Nakra
+  sandwich beam with a dissipation of fractional derivative type: theoretical and numerical
+  study*, arXiv:2405.18619 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -324,7 +330,7 @@ theorem norm_val {a b : ℝ} (u : H2H10Complex a b) : ‖u‖ = ‖u.val‖ := r
 private def toSubtypeLinearIsometryEquiv (a b : ℝ) :
     H2H10Complex a b ≃ₗᵢ[ℂ] h2h10Submodule a b where
   toFun u := ⟨u.val, u.mem⟩
-  invFun u := ⟨u.1, u.2⟩
+  invFun u := ⟨u.val, u.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -778,7 +784,7 @@ theorem norm_val {a b : ℝ} (w : H4H20Complex a b) : ‖w‖ = ‖w.val‖ := r
 private def toSubtypeLinearIsometryEquiv (a b : ℝ) :
     H4H20Complex a b ≃ₗᵢ[ℂ] h4h20Submodule a b where
   toFun w := ⟨w.val, w.mem⟩
-  invFun w := ⟨w.1, w.2⟩
+  invFun w := ⟨w.val, w.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl

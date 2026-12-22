@@ -69,6 +69,11 @@ Every totalized Mathlib operation is explicitly guarded:
   `Dynamics.upperBanachDensityNat_even`, `Dynamics.upperBanachDensityNat_range_sq`,
   `Dynamics.exists_upperNaturalDensity_zero_and_upperBanachDensityNat_one`: superlinear-gap and
   polynomial zero-density theorems together with concrete separation witnesses.
+
+## References
+
+* Ronnie Pavlov, *Minimal zero entropy subshifts can be unrestricted along any sparse set*,
+  arXiv:2308.08013 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

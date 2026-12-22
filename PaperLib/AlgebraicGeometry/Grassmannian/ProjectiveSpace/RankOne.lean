@@ -7,9 +7,6 @@ public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 import PaperLib.AlgebraicGeometry.Grassmannian.Functoriality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 
--- Proof-only: expose `scheme` and `chartι` multicoequalizer bodies for glued descent.
-import all TauCeti.AlgebraicGeometry.Grassmannian.Basic
-
 /-!
 # Canonical Isomorphism Between Rank-One Grassmannians and `Proj (Sym_R M)`
 
@@ -250,14 +247,14 @@ private noncomputable def rankOneChartToProj (x : Fin 1 → M) :
       (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule R M (x 0)) one_pos
 
 private theorem lift_comp_tupleOne_rankOneAway_eq {B : Type u} [CommRing B] [Algebra R B]
-    (y : Fin 1 → M) (f : ChartAlgebra R y →ₐ[R] B)
-    (hf : IsUnit ((f.comp ((ChartAlgebra.tupleOneAlgEquiv R).toAlgHom.comp
-      (ChartAlgebra.dehomogenize R (y 0)))).toRingHom (SymmetricAlgebra.ι R M (y 0)))) :
+    (y : Fin 1 → M) (f : ChartAlgebra R y →ₐ[R] B) (φ : SymmetricAlgebra R M →+* B)
+    (hφ : φ = (f.comp ((ChartAlgebra.tupleOneAlgEquiv R (x := y)).toAlgHom.comp
+      (ChartAlgebra.dehomogenize R (y 0)))).toRingHom)
+    (hf : IsUnit (φ (SymmetricAlgebra.ι R M (y 0)))) :
     (f : ChartAlgebra R y →+* B).comp ((ChartAlgebra.rankOneAwayAlgEquiv R (y 0)).trans
-        (ChartAlgebra.tupleOneAlgEquiv R) : _ →+* ChartAlgebra R y) =
+        (ChartAlgebra.tupleOneAlgEquiv R (x := y)) : _ →+* ChartAlgebra R y) =
       HomogeneousLocalization.Away.lift (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M)
-        (f.comp ((ChartAlgebra.tupleOneAlgEquiv R).toAlgHom.comp
-          (ChartAlgebra.dehomogenize R (y 0)))).toRingHom hf := by
+        φ hf := by
   refine RingHom.ext fun z ↦ ?_
   obtain ⟨n, a, ha, rfl⟩ := HomogeneousLocalization.Away.mk_surjective
     (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M)
@@ -266,11 +263,13 @@ private theorem lift_comp_tupleOne_rankOneAway_eq {B : Type u} [CommRing B] [Alg
     HomogeneousLocalization.Away.lift _ _ hf _
   rw [ChartAlgebra.rankOneAwayAlgEquiv_mk, HomogeneousLocalization.Away.lift_mk]
   have hu : hf.unit = 1 := Units.ext <| by
+    change φ (SymmetricAlgebra.ι R M (y 0)) = 1
+    rw [hφ]
     change f (ChartAlgebra.tupleOneAlgEquiv R
       (ChartAlgebra.dehomogenize R (y 0) (SymmetricAlgebra.ι R M (y 0)))) = 1
     rw [ChartAlgebra.dehomogenize_ι, ChartAlgebra.tupleOneAlgEquiv_universalLinearMap,
       congrFun (ChartAlgebra.universalLinearMap_apply_self R y 0) 0, Pi.single_eq_same, map_one]
-  rw [hu, one_pow, inv_one, Units.val_one, mul_one]; rfl
+  rw [hu, one_pow, inv_one, Units.val_one, mul_one, hφ]; rfl
 
 private theorem overlap_rankOneToProj_eq (x y : Fin 1 → M) :
     Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R x) (OverlapAlgebra R x y))) ≫
@@ -312,7 +311,7 @@ private theorem overlap_rankOneToProj_eq (x y : Fin 1 → M) :
           (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule R M (x 0)) one_pos := by
     rw [rankOneChartToProj, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp]
     exact congrArg (fun h ↦ Spec.map (CommRingCat.ofHom h) ≫ _)
-      (lift_comp_tupleOne_rankOneAway_eq R M x f₁ hx_unit)
+      (lift_comp_tupleOne_rankOneAway_eq R M x f₁ φₐ.toRingHom rfl hx_unit)
   have hrhs : (Spec.map (CommRingCat.ofHom (transitionAlgEquiv R x y : _ →+* _)) ≫
         Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R y) (OverlapAlgebra R y x)))) ≫
         rankOneChartToProj R M y =
@@ -322,7 +321,7 @@ private theorem overlap_rankOneToProj_eq (x y : Fin 1 → M) :
     rw [rankOneChartToProj, Category.assoc, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc,
       ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
     congr 3
-    refine (lift_comp_tupleOne_rankOneAway_eq R M y f₂ hψ_unit).trans
+    refine (lift_comp_tupleOne_rankOneAway_eq R M y f₂ ψₐ.toRingHom rfl hψ_unit).trans
       (HomogeneousLocalization.Away.lift_eq_of_forall_mem ψₐ.toRingHom φₐ.toRingHom hy_unit.unit
         (fun n a ha ↦ AlgHom.apply_eq_pow_mul_of_forall_ι_eq ψₐ φₐ
           (hy_unit.unit : OverlapAlgebra R x y) (fun m ↦ ?_) ha)
@@ -340,9 +339,10 @@ private theorem overlap_rankOneToProj_eq (x y : Fin 1 → M) :
 `Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M)`, glued from `rankOneAwayAlgEquiv`. -/
 noncomputable def rankOneToProj :
     scheme R M 1 ⟶ Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M) :=
-  Multicoequalizer.desc _ _ (rankOneChartToProj R M) fun p ↦ by
-    obtain ⟨x, y⟩ := p; rw [GlueData.diagram_fst, GlueData.diagram_snd]
-    exact overlap_rankOneToProj_eq R M x y
+  (chartOpenCover R M 1).glueMorphisms (rankOneChartToProj R M) fun x y ↦ by
+    have hpb := isPullback_chartι (R := R) x y
+    rw [← hpb.isoPullback_inv_fst_assoc, ← hpb.isoPullback_inv_snd_assoc]
+    exact congrArg (hpb.isoPullback.inv ≫ ·) (overlap_rankOneToProj_eq R M x y)
 
 /-- `rankOneToProj R M` intertwines the singleton Grassmannian chart at `x` with `Proj.awayι` at
 `SymmetricAlgebra.ι R M x` via `ChartAlgebra.rankOneAwayAlgEquiv R x`. -/
@@ -354,7 +354,8 @@ theorem chartι_singleton_rankOneToProj (x : M) :
         Proj.awayι (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M) (SymmetricAlgebra.ι R M x)
           (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule R M x) one_pos := by
   have h : chartι R (fun _ : Fin 1 ↦ x) ≫ rankOneToProj R M =
-      rankOneChartToProj R M (fun _ : Fin 1 ↦ x) := Multicoequalizer.π_desc _ _ _ _ _
+      rankOneChartToProj R M (fun _ : Fin 1 ↦ x) :=
+    (chartOpenCover R M 1).ι_glueMorphisms _ _ (fun _ : Fin 1 ↦ x)
   rw [h, rankOneChartToProj, ChartAlgebra.tupleOneAlgEquiv_const]; rfl
 
 private theorem irrelevant_le_span_ι :
@@ -533,7 +534,7 @@ private theorem chartι_eq_tupleOneAlgEquiv_chartι (x : Fin 1 → M) :
 
 private theorem rankOneToProj_projToRankOne :
     rankOneToProj R M ≫ projToRankOne R M = 𝟙 (scheme R M 1) := by
-  refine scheme_hom_ext fun x ↦ ?_
+  refine scheme_hom_ext_of_chartι fun x ↦ ?_
   rw [Category.comp_id, chartι_eq_tupleOneAlgEquiv_chartι R M x, Category.assoc,
     ← Category.assoc (chartι R (fun _ : Fin 1 ↦ x 0)), chartι_singleton_rankOneToProj,
     Category.assoc, awayι_projToRankOne]
@@ -593,7 +594,7 @@ theorem awayι_rankOneIsoProj_inv (x : M) :
 @[reassoc (attr := simp)]
 theorem rankOneToProj_projToSpec :
     rankOneToProj R M ≫ TauCeti.SymmetricAlgebra.projToSpec R M = toSpec R M 1 := by
-  refine scheme_hom_ext fun x ↦ ?_
+  refine scheme_hom_ext_of_chartι fun x ↦ ?_
   rw [chartι_eq_tupleOneAlgEquiv_chartι R M x, Category.assoc,
     chartι_singleton_rankOneToProj_assoc, TauCeti.SymmetricAlgebra.awayι_projToSpec,
     Category.assoc, chartι_toSpec, ← Spec.map_comp, ← Spec.map_comp, ← Spec.map_comp]

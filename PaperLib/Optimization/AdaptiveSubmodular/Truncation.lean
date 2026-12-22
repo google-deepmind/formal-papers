@@ -49,6 +49,11 @@ Optimization*, JAIR 42, 427–486) under standard Lean axioms:
   `AdaptiveSubmodular.IsAdaptiveMonotone.expectedUtility_truncate_mono`,
   `AdaptiveSubmodular.IsAdaptiveMonotone.expectedUtility_truncate_le`,
   `AdaptiveSubmodular.exists_expectedUtility_truncate_strict_lt`.
+
+## References
+
+* Shaojie Tang, *Robust Adaptive Submodular Maximization*, arXiv:2107.11333 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -618,7 +623,7 @@ private lemma condMarginal_benchFn {e : Fin 2} {ψ : PartialRealization (Fin 2) 
     if ψ.ConsistentWith φ then (benchPMF φ).toReal * (if φ e then 2 else 1) else 0
   have hflip_cons : ∀ φ, ψ.ConsistentWith (benchFlip e φ) ↔ ψ.ConsistentWith φ := fun φ ↦
     forall_congr' fun x ↦ by
-      have hx : x.1 ≠ e := fun h ↦ he (h ▸ x.2)
+      have hx : x.val ≠ e := fun h ↦ he (h ▸ x.property)
       simp [benchFlip, hx]
   have hg_sum : ∑ φ, g (benchFlip e φ) = ∑ φ, g φ := (benchFlipEquiv e).sum_comp g
   have hdouble : (∑ φ, g φ) + ∑ φ, g φ = 3 * probConsistent benchPMF ψ := by

@@ -6,6 +6,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Density
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
@@ -73,6 +74,11 @@ $$
   `ProbabilityTheory.savage_multivariate_mills_ratio_bivariateCorrelatedCov_four`: hypothesis
   sharpness for $\iota \ne \emptyset$ and $\Delta_i > 0$, together with an explicit non-diagonal
   correlated bivariate benchmark.
+
+## References
+
+* Nabaneet Das, Subir K. Bhandari, *Correction Factor of FWER for Normal Distribution in Nearly
+  Independent Setup*, arXiv:2306.10546 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,8 +241,8 @@ theorem multivariateGaussianQ_eq_setIntegral_pdf {ι : Type*} [Fintype ι] [Deci
     (TauCeti.Probability.measurable_multivariateGaussianPDFReal 0 V).aemeasurable
   have hnn := ae_of_all volume (TauCeti.Probability.multivariateGaussianPDFReal_nonneg 0 V)
   rw [multivariateGaussianQ_def, hd]
-  exact TauCeti.Probability.measureReal_withDensity_ofReal
-    (ae_restrict_of_ae hnn) (measurableSet_upperOrthant a) hmeas.restrict
+  exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (ae_restrict_of_ae hnn) (measurableSet_upperOrthant a).nullMeasurableSet hmeas.restrict
 
 /-- For any positive-definite covariance matrix $V$, the upper orthant tail $F(a, V)$ is strictly
 positive at every threshold $a \in \mathbb{R}^\iota$. -/
@@ -438,10 +444,11 @@ index set $I$ to a subset $J \subseteq I$. -/
 theorem multivariateGaussianQ_submatrix_finset
     {κ : Type*} [DecidableEq κ] {I J : Finset κ} {V : Matrix I I ℝ}
     (hV : V.PosSemidef) (hJI : J ⊆ I) (b : EuclideanSpace ℝ J) :
-    (multivariateGaussian 0 V).real {x | ∀ j : J, b j < x ⟨j.1, hJI j.2⟩} =
+    (multivariateGaussian 0 V).real {x | ∀ j : J, b j < x ⟨j.val, hJI j.property⟩} =
       multivariateGaussianQ
-        (V.submatrix (fun j : J ↦ ⟨j.1, hJI j.2⟩) (fun j : J ↦ ⟨j.1, hJI j.2⟩)) b := by
-  let e : J ↪ I := ⟨fun j ↦ ⟨j.1, hJI j.2⟩, fun j₁ j₂ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+        (V.submatrix (fun j : J ↦ ⟨j.val, hJI j.property⟩) (fun j : J ↦ ⟨j.val,
+          hJI j.property⟩)) b := by
+  let e : J ↪ I := ⟨fun j ↦ ⟨j.val, hJI j.property⟩, fun j₁ j₂ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   exact multivariateGaussianQ_submatrix_embedding e hV b
 
 /-! ### Exponential product moments on the positive orthant -/

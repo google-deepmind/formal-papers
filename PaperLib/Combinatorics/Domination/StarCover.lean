@@ -46,6 +46,11 @@ vertices, and additivity / canonical evaluations of `SimpleGraph.maxMatchingSize
   `SimpleGraph.dominationNumber_lt_maxMatchingSize_completeGraph_fin_four`,
   `SimpleGraph.dominationNumber_eq_maxMatchingSize_lt_indepNum_starGraph_fin_four`,
   `SimpleGraph.dominationNumber_eq_maxMatchingSize_pathGraph_four`.
+
+## References
+
+* Leyou Xu, Bo Zhou, *Distribution of signless Laplacian eigenvalues and graph invariants*,
+  arXiv:2312.04797 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,19 +205,19 @@ injective map `f : D → V` matching each `d : D` to an adjacent vertex `f d ∉
 theorem HasNoIsolatedVertices.exists_injective_adj_notMem [Fintype V]
     {G : SimpleGraph V} (hG : G.HasNoIsolatedVertices) {D : Finset V}
     (hD : G.IsDominatingSet (D : Set V)) (hcard : D.card = G.dominationNumber) :
-    ∃ f : D → V, Function.Injective f ∧ ∀ d : D, f d ∉ D ∧ G.Adj d.1 (f d) := by
+    ∃ f : D → V, Function.Injective f ∧ ∀ d : D, f d ∉ D ∧ G.Adj d.val (f d) := by
   classical
-  let t : D → Finset V := fun d ↦ G.neighborFinset d.1 \ D
+  let t : D → Finset V := fun d ↦ G.neighborFinset d.val \ D
   have hHall : ∀ s : Finset D, s.card ≤ (s.biUnion t).card := fun s ↦ by
     let S : Finset V := s.map ⟨Subtype.val, Subtype.val_injective⟩
     have hSD : S ⊆ D := fun x hx ↦ by
       rcases Finset.mem_map.mp hx with ⟨d, _, rfl⟩
-      exact d.2
+      exact d.property
     have heq : s.biUnion t = G.finsetNeighborFinset S \ D := by
       ext w
       simp only [t, S, Finset.mem_biUnion, Finset.mem_sdiff, mem_neighborFinset,
         mem_finsetNeighborFinset, Finset.mem_map, Function.Embedding.coeFn_mk]
-      refine ⟨fun ⟨d, hds, hadj, hwD⟩ ↦ ⟨⟨d.1, ⟨d, hds, rfl⟩, hadj⟩, hwD⟩,
+      refine ⟨fun ⟨d, hds, hadj, hwD⟩ ↦ ⟨⟨d.val, ⟨d, hds, rfl⟩, hadj⟩, hwD⟩,
         fun ⟨⟨_, ⟨d, hds, rfl⟩, hadj⟩, hwD⟩ ↦ ⟨d, hds, hadj, hwD⟩⟩
     rw [heq, ← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩]
     exact hG.card_le_card_finsetNeighborFinset_sdiff hD hcard hSD
@@ -236,8 +241,8 @@ theorem HasNoIsolatedVertices.dominationNumber_le_maxMatchingSize [Fintype V]
       rw [SetLike.mem_coe, Sym2.mem_iff] at hx₁ hx₂
       rcases hx₁ with rfl | rfl <;> rcases hx₂ with h | h
       · exact hne (Subtype.ext h)
-      · exact (hf d₂).1 (h ▸ d₁.2)
-      · exact (hf d₁).1 (h.symm ▸ d₂.2)
+      · exact (hf d₂).1 (h ▸ d₁.property)
+      · exact (hf d₁).1 (h.symm ▸ d₂.property)
       · exact hne (hfinj h)
   simpa [hcard] using hle
 
@@ -277,13 +282,13 @@ private noncomputable def starGraphIsoOptionFin {U : Type*} [Fintype U] (r : U) 
     { toFun := fun u ↦ if h : u = r then none else some (e ⟨u, h⟩)
       invFun := fun
         | none => r
-        | some i => (e.symm i).1
+        | some i => (e.symm i).val
       left_inv := fun u ↦ by
         by_cases h : u = r <;> simp [h]
       right_inv := fun x ↦ by
         rcases x with _ | i
         · simp
-        · simp [(e.symm i).2]
+        · simp [(e.symm i).property]
       map_rel_iff' := fun {u v} ↦ by
         by_cases hu : u = r <;> by_cases hv : v = r <;>
           simp [hu, hv, Ne.symm, starGraph_adj] }
@@ -304,16 +309,16 @@ theorem HasNoIsolatedVertices.exists_spanning_sigmaGraph_starGraph_option [Finty
     else if hex : ∃ d : D, f d = v then hex.choose
     else ⟨((isDominatingSet_iff.mp hD v).resolve_left hv).choose,
       ((isDominatingSet_iff.mp hD v).resolve_left hv).choose_spec.1⟩
-  have hc_coe : ∀ d : D, c d.1 = d := fun d ↦ by
+  have hc_coe : ∀ d : D, c d.val = d := fun d ↦ by
     dsimp only [c]
-    split_ifs with hv <;> first | rfl | exact absurd d.2 hv
+    split_ifs with hv <;> first | rfl | exact absurd d.property hv
   have hc_f : ∀ d : D, c (f d) = d := fun d ↦ by
     dsimp only [c]
     split_ifs with hv hex
     · exact absurd hv (hf d).1
     · exact hfinj hex.choose_spec
     · exact absurd ⟨d, rfl⟩ hex
-  have hc_adj : ∀ v : V, v ≠ (c v).1 → G.Adj (c v).1 v := fun v hne ↦ by
+  have hc_adj : ∀ v : V, v ≠ (c v).val → G.Adj (c v).val v := fun v hne ↦ by
     dsimp only [c] at hne ⊢
     split_ifs at hne ⊢ with hv hex
     · exact absurd rfl hne
@@ -323,22 +328,22 @@ theorem HasNoIsolatedVertices.exists_spanning_sigmaGraph_starGraph_option [Finty
       exact (hf d₀).2
     · exact ((isDominatingSet_iff.mp hD v).resolve_left hv).choose_spec.2.symm
   let H : SimpleGraph V :=
-    { Adj := fun u v ↦ c u = c v ∧ u ≠ v ∧ (u = (c u).1 ∨ v = (c u).1)
+    { Adj := fun u v ↦ c u = c v ∧ u ≠ v ∧ (u = (c u).val ∨ v = (c u).val)
       symm := ⟨fun u v ⟨hc, hne, hor⟩ ↦ ⟨hc.symm, hne.symm, hc ▸ hor.symm⟩⟩
       loopless := ⟨fun u ⟨_, hne, _⟩ ↦ hne rfl⟩ }
   have hHG : H ≤ G := by
     intro u v ⟨hcuv, hne, hor⟩
     rcases hor with hu | hv
-    · have hvc : v ≠ (c v).1 := by
+    · have hvc : v ≠ (c v).val := by
         rw [← hcuv, ← hu]
         exact hne.symm
       simpa [← hcuv, ← hu] using hc_adj v hvc
-    · have huc : u ≠ (c u).1 := by
+    · have huc : u ≠ (c u).val := by
         rw [← hv]
         exact hne
       exact (hv ▸ hc_adj u huc).symm
   let W : D → Type _ := fun d ↦ {v : V // c v = d}
-  let r : ∀ d : D, W d := fun d ↦ ⟨d.1, hc_coe d⟩
+  let r : ∀ d : D, W d := fun d ↦ ⟨d.val, hc_coe d⟩
   let hiso₁ : sigmaGraph (fun d : D ↦ starGraph (r d)) ≃g H :=
     { toEquiv := Equiv.sigmaFiberEquiv c
       map_rel_iff' := by
@@ -356,7 +361,7 @@ theorem HasNoIsolatedVertices.exists_spanning_sigmaGraph_starGraph_option [Finty
           exact hor.imp (fun h ↦ Subtype.ext h) (fun h ↦ Subtype.ext h)
         · rintro ⟨rfl, hadj⟩
           rcases starGraph_adj.mp hadj with ⟨hne, hor⟩
-          have hor' : u = d₁.1 ∨ v = d₁.1 :=
+          have hor' : u = d₁.val ∨ v = d₁.val :=
             hor.imp (congrArg Subtype.val) (congrArg Subtype.val)
           exact ⟨hu.trans hv.symm, Subtype.coe_ne_coe.mpr hne, hu.symm ▸ hor'⟩ }
   let eD : Fin G.dominationNumber ≃ D :=
@@ -367,8 +372,8 @@ theorem HasNoIsolatedVertices.exists_spanning_sigmaGraph_starGraph_option [Finty
     let x₁ : W d := r d
     let x₂ : W d := ⟨f d, hc_f d⟩
     have hne : x₁ ≠ x₂ := fun h ↦ by
-      have hval : d.1 = f d := congrArg Subtype.val h
-      exact (hf d).1 (hval ▸ d.2)
+      have hval : d.val = f d := congrArg Subtype.val h
+      exact (hf d).1 (hval ▸ d.property)
     have : Nontrivial (W d) := ⟨⟨x₁, x₂, hne⟩⟩
     have hgt : 1 < Fintype.card (W d) := Fintype.one_lt_card
     change 1 ≤ Fintype.card (W d) - 1
@@ -525,7 +530,7 @@ theorem maxMatchingSize_induce_add_le_of_disjoint [Fintype V] (G : SimpleGraph V
     (G.induce A).maxMatchingSize + (G.induce B).maxMatchingSize ≤ G.maxMatchingSize :=
   add_maxMatchingSize_le_of_disjoint_hom Subtype.val_injective Subtype.val_injective
     (fun _ _ h ↦ h) (fun _ _ h ↦ h) fun a b heq ↦
-      Set.disjoint_left.mp hAB a.2 (heq ▸ b.2)
+      Set.disjoint_left.mp hAB a.property (heq ▸ b.property)
 
 /-- For any vertex subset `S`, the sum of maximum matching sizes on `G[S]` and `G[Sᶜ]` is at most
 `G.maxMatchingSize`. -/
@@ -703,7 +708,7 @@ theorem maxMatchingSize_completeBipartiteGraph (α β : Type*) [Fintype α] [Fin
     refine ⟨maxMatchingSize_le_iff.mpr fun M hM ↦ ?_,
       maxMatchingSize_le_iff.mpr fun M hM ↦ ?_⟩
     · have hsub := ((completeBipartiteGraph α β).isMatchingSet_iff _).mp hM |>.1
-      have hex : ∀ e : M, ∃ a : α, (Sum.inl a : α ⊕ β) ∈ e.1 := fun e ↦ by
+      have hex : ∀ e : M, ∃ a : α, (Sum.inl a : α ⊕ β) ∈ e.val := fun e ↦ by
         rcases e with ⟨e, he⟩
         induction e using Sym2.ind with | _ x y =>
         have hadj : (completeBipartiteGraph α β).Adj x y :=
@@ -715,10 +720,10 @@ theorem maxMatchingSize_completeBipartiteGraph (α β : Type*) [Fintype α] [Fin
         · simp at hadj
       choose φ hφ using hex
       have hφ_inj : Function.Injective φ := fun e₁ e₂ heq ↦ Subtype.ext <|
-        hM.eq_of_mem e₁.2 e₂.2 (hφ e₁) (heq ▸ hφ e₂)
+        hM.eq_of_mem e₁.property e₂.property (hφ e₁) (heq ▸ hφ e₂)
       simpa using Fintype.card_le_of_injective φ hφ_inj
     · have hsub := ((completeBipartiteGraph α β).isMatchingSet_iff _).mp hM |>.1
-      have hex : ∀ e : M, ∃ b : β, (Sum.inr b : α ⊕ β) ∈ e.1 := fun e ↦ by
+      have hex : ∀ e : M, ∃ b : β, (Sum.inr b : α ⊕ β) ∈ e.val := fun e ↦ by
         rcases e with ⟨e, he⟩
         induction e using Sym2.ind with | _ x y =>
         have hadj : (completeBipartiteGraph α β).Adj x y :=
@@ -730,16 +735,16 @@ theorem maxMatchingSize_completeBipartiteGraph (α β : Type*) [Fintype α] [Fin
         · simp at hadj
       choose ψ hψ using hex
       have hψ_inj : Function.Injective ψ := fun e₁ e₂ heq ↦ Subtype.ext <|
-        hM.eq_of_mem e₁.2 e₂.2 (hψ e₁) (heq ▸ hψ e₂)
+        hM.eq_of_mem e₁.property e₂.property (hψ e₁) (heq ▸ hψ e₂)
       simpa using Fintype.card_le_of_injective ψ hψ_inj
   · set k := min (Fintype.card α) (Fintype.card β)
     let eα := Fintype.equivFin α
     let eβ := Fintype.equivFin β
     let fα : Fin k ↪ α :=
-      ⟨fun i ↦ eα.symm ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.min_le_left _ _)⟩,
+      ⟨fun i ↦ eα.symm ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.min_le_left _ _)⟩,
         fun i j h ↦ Fin.ext <| Fin.mk.inj <| eα.symm.injective h⟩
     let fβ : Fin k ↪ β :=
-      ⟨fun i ↦ eβ.symm ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.min_le_right _ _)⟩,
+      ⟨fun i ↦ eβ.symm ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.min_le_right _ _)⟩,
         fun i j h ↦ Fin.ext <| Fin.mk.inj <| eβ.symm.injective h⟩
     simpa using card_le_maxMatchingSize_of_disjoint_edges
       (fun i : Fin k ↦ (Sum.inl (fα i) : α ⊕ β)) (fun i ↦ Sum.inr (fβ i))
@@ -761,8 +766,8 @@ theorem maxMatchingSize_pathGraph (n : ℕ) : (pathGraph n).maxMatchingSize = n 
     rw [Fintype.card_fin] at h2
     omega
   · set k := n / 2
-    let u : Fin k → Fin n := fun i ↦ ⟨2 * i.1, by omega⟩
-    let v : Fin k → Fin n := fun i ↦ ⟨2 * i.1 + 1, by omega⟩
+    let u : Fin k → Fin n := fun i ↦ ⟨2 * i.val, by omega⟩
+    let v : Fin k → Fin n := fun i ↦ ⟨2 * i.val + 1, by omega⟩
     simpa using card_le_maxMatchingSize_of_disjoint_edges u v
       (fun _ ↦ pathGraph_adj.mpr (Or.inl rfl)) fun i j hij ↦ by
         rw [Set.disjoint_left]

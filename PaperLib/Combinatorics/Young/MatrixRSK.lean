@@ -59,6 +59,8 @@ gives `Matrix.robinsonSchenstedKnuth_transpose`, and composing `Matrix.toTwoLine
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 4.1.
 * R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge University Press (1999),
   Sections 7.11 and 7.13.
+* Ernesto Vallejo, Pedro David Sánchez Salazar, *On the computation of Kronecker coefficients I:
+  column-row polytopes*, arXiv:2510.16278 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -283,11 +285,11 @@ private lemma findIdx?_robinsonSchenstedKnuth_snd_ofFn_perm {N : ℕ} (π : Equi
     (k : Fin N) :
     (robinsonSchenstedKnuth (List.ofFn fun t : Fin N ↦ (t, π t))).2.findIdx?
         (fun row ↦ decide (k ∈ row)) =
-      some ((robinsonSchensted (List.ofFn π)).2[k.1]'(by simp)) := by
+      some ((robinsonSchensted (List.ofFn π)).2[k.val]'(by simp)) := by
   suffices ∀ m ≤ N,
       (robinsonSchenstedKnuth ((List.ofFn fun t : Fin N ↦ (t, π t)).take m)).2.findIdx?
           (fun row ↦ decide (k ∈ row)) =
-        if k.1 < m then some ((robinsonSchensted (List.ofFn π)).2[k.1]'(by simp)) else none by
+        if k.val < m then some ((robinsonSchensted (List.ofFn π)).2[k.val]'(by simp)) else none by
     have hN := this N le_rfl
     rw [take_of_length_le (by simp)] at hN
     simpa [k.isLt] using hN
@@ -297,7 +299,7 @@ private lemma findIdx?_robinsonSchenstedKnuth_snd_ofFn_perm {N : ℕ} (π : Equi
   | succ m ih =>
     have hm' : m ≤ N := Nat.le_of_succ_le hm
     rw [take_ofFn_succ (fun t : Fin N ↦ (t, π t)) hm, robinsonSchenstedKnuth_append_singleton]
-    rcases lt_trichotomy k.1 m with hlt | heq | hgt
+    rcases lt_trichotomy k.val m with hlt | heq | hgt
     · rw [findIdx?_mem_appendToRow_of_ne (Fin.ne_of_lt hlt), ih hm']
       simp [hlt, Nat.lt_succ_of_lt hlt]
     · obtain rfl : k = ⟨m, hm⟩ := Fin.ext heq
@@ -404,8 +406,8 @@ theorem robinsonSchenstedKnuth_eq_swap_of_perm_map_swap [LinearOrder α] [Linear
     (hws' : (ws'.map toLex).SortedLE) (hperm : ws'.Perm (ws.map Prod.swap)) :
     robinsonSchenstedKnuth ws' = (robinsonSchenstedKnuth ws).swap := by
   let N := ws.length
-  let u : Fin N → α := fun t ↦ (ws[t.1]'t.isLt).1
-  let v : Fin N → β := fun t ↦ (ws[t.1]'t.isLt).2
+  let u : Fin N → α := fun t ↦ (ws[t.val]'t.isLt).1
+  let v : Fin N → β := fun t ↦ (ws[t.val]'t.isLt).2
   have hws_ofFn : ws = List.ofFn fun t : Fin N ↦ (u t, v t) :=
     List.ext_getElem (by simp [N]) fun i hi _ ↦ by simp [u, v]
   have hlex_mono : Monotone fun t : Fin N ↦ toLex (u t, v t) := by
@@ -489,12 +491,12 @@ coordinate pairs `(i.1, j.1)` in lexicographic order, where `(i.1, j.1)` occurs 
 `B i j`. -/
 def toTwoLineArray (B : Matrix (Fin p) (Fin q) ℕ) : List (ℕ × ℕ) :=
   (List.finRange p).flatMap fun i ↦ (List.finRange q).flatMap fun j ↦
-    List.replicate (B i j) (i.1, j.1)
+    List.replicate (B i j) (i.val, j.val)
 
 /-- Unfolds `Matrix.toTwoLineArray`. -/
 theorem toTwoLineArray_def (B : Matrix (Fin p) (Fin q) ℕ) :
     B.toTwoLineArray = (List.finRange p).flatMap fun i ↦
-      (List.finRange q).flatMap fun j ↦ List.replicate (B i j) (i.1, j.1) :=
+      (List.finRange q).flatMap fun j ↦ List.replicate (B i j) (i.val, j.val) :=
   (rfl)
 
 /-- The zero matrix has the empty two-line array. -/
@@ -505,7 +507,7 @@ theorem toTwoLineArray_zero : (0 : Matrix (Fin p) (Fin q) ℕ).toTwoLineArray = 
 /-- A pair `w` belongs to `B.toTwoLineArray` iff `w = (i.1, j.1)` with `0 < B i j`. -/
 @[simp, grind =]
 theorem mem_toTwoLineArray_iff (B : Matrix (Fin p) (Fin q) ℕ) (w : ℕ × ℕ) :
-    w ∈ B.toTwoLineArray ↔ ∃ (i : Fin p) (j : Fin q), 0 < B i j ∧ w = (i.1, j.1) := by
+    w ∈ B.toTwoLineArray ↔ ∃ (i : Fin p) (j : Fin q), 0 < B i j ∧ w = (i.val, j.val) := by
   simp only [toTwoLineArray_def, List.mem_flatMap, List.mem_finRange, List.mem_replicate,
     true_and, ← Nat.pos_iff_ne_zero]
 
@@ -579,7 +581,7 @@ theorem count_toTwoLineArray (B : Matrix (Fin p) (Fin q) ℕ) (w : ℕ × ℕ) :
 /-- Multiplicity of `(i.1, j.1)` in `B.toTwoLineArray` equals `B i j`. -/
 @[simp, grind =]
 theorem count_toTwoLineArray_fin (B : Matrix (Fin p) (Fin q) ℕ) (i : Fin p) (j : Fin q) :
-    B.toTwoLineArray.count (i.1, j.1) = B i j := by
+    B.toTwoLineArray.count (i.val, j.val) = B i j := by
   rw [count_toTwoLineArray]; simp [i.isLt, j.isLt]
 
 /-- Multiplicity of `u : ℕ` in the top row `B.toTwoLineArray.map Prod.fst` equals the `u`-th row
@@ -591,7 +593,7 @@ theorem count_map_fst_toTwoLineArray (B : Matrix (Fin p) (Fin q) ℕ) (u : ℕ) 
   simp_rw [List.map_flatMap, count_flatMap_finRange, List.map_replicate, List.count_replicate,
     beq_iff_eq]
   split_ifs with hu
-  · rw [Finset.sum_eq_single (f := fun i : Fin p ↦ ∑ j : Fin q, if i.1 = u then B i j else 0)
+  · rw [Finset.sum_eq_single (f := fun i : Fin p ↦ ∑ j : Fin q, if i.val = u then B i j else 0)
       ⟨u, hu⟩]
     · simp
     · intro i _ hi
@@ -603,7 +605,7 @@ theorem count_map_fst_toTwoLineArray (B : Matrix (Fin p) (Fin q) ℕ) (u : ℕ) 
 /-- Multiplicity of `i.1` in `B.toTwoLineArray.map Prod.fst` equals the `i`-th row sum of `B`. -/
 @[simp, grind =]
 theorem count_map_fst_toTwoLineArray_fin (B : Matrix (Fin p) (Fin q) ℕ) (i : Fin p) :
-    (B.toTwoLineArray.map Prod.fst).count i.1 = ∑ j : Fin q, B i j := by
+    (B.toTwoLineArray.map Prod.fst).count i.val = ∑ j : Fin q, B i j := by
   rw [count_map_fst_toTwoLineArray]; simp [i.isLt]
 
 /-- Multiplicity of `v : ℕ` in the bottom row `B.toTwoLineArray.map Prod.snd` equals the `v`-th
@@ -616,7 +618,7 @@ theorem count_map_snd_toTwoLineArray (B : Matrix (Fin p) (Fin q) ℕ) (v : ℕ) 
     beq_iff_eq]
   split_ifs with hv
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.sum_eq_single (f := fun j : Fin q ↦ if j.1 = v then B i j else 0) ⟨v, hv⟩]
+    rw [Finset.sum_eq_single (f := fun j : Fin q ↦ if j.val = v then B i j else 0) ⟨v, hv⟩]
     · simp
     · intro j _ hj
       exact ite_eq_right_iff.mpr fun h ↦ absurd (Fin.ext h) hj
@@ -627,7 +629,7 @@ theorem count_map_snd_toTwoLineArray (B : Matrix (Fin p) (Fin q) ℕ) (v : ℕ) 
 /-- Multiplicity of `j.1` in `B.toTwoLineArray.map Prod.snd` equals the `j`-th column sum of `B`. -/
 @[simp, grind =]
 theorem count_map_snd_toTwoLineArray_fin (B : Matrix (Fin p) (Fin q) ℕ) (j : Fin q) :
-    (B.toTwoLineArray.map Prod.snd).count j.1 = ∑ i : Fin p, B i j := by
+    (B.toTwoLineArray.map Prod.snd).count j.val = ∑ i : Fin p, B i j := by
   rw [count_map_snd_toTwoLineArray]; simp [j.isLt]
 
 /-- The length of `B.toTwoLineArray` equals the sum of all entries of `B`. -/
@@ -645,17 +647,17 @@ theorem toTwoLineArray_injective :
 /-- Reconstructs a `p × q` nonnegative integer matrix from a list of coordinate pairs `ws` by
 counting occurrences of `(i.1, j.1)`. -/
 def ofTwoLineArray (ws : List (ℕ × ℕ)) : Matrix (Fin p) (Fin q) ℕ :=
-  Matrix.of fun i j ↦ ws.count (i.1, j.1)
+  Matrix.of fun i j ↦ ws.count (i.val, j.val)
 
 /-- Unfolds `Matrix.ofTwoLineArray`. -/
 theorem ofTwoLineArray_def (ws : List (ℕ × ℕ)) :
-    ofTwoLineArray (p := p) (q := q) ws = Matrix.of fun i j ↦ ws.count (i.1, j.1) :=
+    ofTwoLineArray (p := p) (q := q) ws = Matrix.of fun i j ↦ ws.count (i.val, j.val) :=
   (rfl)
 
 /-- Evaluates `Matrix.ofTwoLineArray` at `(i, j)`. -/
 @[simp, grind =]
 theorem ofTwoLineArray_apply (ws : List (ℕ × ℕ)) (i : Fin p) (j : Fin q) :
-    ofTwoLineArray (p := p) (q := q) ws i j = ws.count (i.1, j.1) :=
+    ofTwoLineArray (p := p) (q := q) ws i j = ws.count (i.val, j.val) :=
   (rfl)
 
 /-- `Matrix.ofTwoLineArray` is a left inverse to `Matrix.toTwoLineArray`. -/
@@ -685,9 +687,9 @@ def toTwoLineArrayEquiv (p q : ℕ) :
       {ws : List (ℕ × ℕ) // (ws.map toLex).SortedLE ∧ ∀ w ∈ ws, w.1 < p ∧ w.2 < q} where
   toFun B := ⟨B.toTwoLineArray, sortedLE_map_toLex_toTwoLineArray B,
     fun _ hw ↦ mem_toTwoLineArray_imp_lt hw⟩
-  invFun ws := ofTwoLineArray ws.1
+  invFun ws := ofTwoLineArray ws.val
   left_inv := ofTwoLineArray_toTwoLineArray
-  right_inv ws := Subtype.ext (toTwoLineArray_ofTwoLineArray ws.2.1 ws.2.2)
+  right_inv ws := Subtype.ext (toTwoLineArray_ofTwoLineArray ws.property.1 ws.property.2)
 
 /-- Forward evaluation of `Matrix.toTwoLineArrayEquiv`. -/
 @[simp, grind =]
@@ -699,7 +701,7 @@ theorem toTwoLineArrayEquiv_apply_coe {p q : ℕ} (B : Matrix (Fin p) (Fin q) �
 @[simp, grind =]
 theorem toTwoLineArrayEquiv_symm_apply {p q : ℕ}
     (ws : {ws : List (ℕ × ℕ) // (ws.map toLex).SortedLE ∧ ∀ w ∈ ws, w.1 < p ∧ w.2 < q}) :
-    (toTwoLineArrayEquiv p q).symm ws = ofTwoLineArray ws.1 :=
+    (toTwoLineArrayEquiv p q).symm ws = ofTwoLineArray ws.val :=
   (rfl)
 
 section RevColStack
@@ -712,28 +714,30 @@ matrix placing `A (r - 1)` in the top block (`b = 0`), down to `A 0` in the bott
 inner row `u.1 % p`. -/
 def revColStack (A : Fin r → Matrix (Fin p) (Fin q) ℕ) : Matrix (Fin (p * r)) (Fin q) ℕ :=
   Matrix.of fun u j ↦
-    A (Fin.rev ⟨u.1 / p, Nat.div_lt_of_lt_mul u.isLt⟩)
-      ⟨u.1 % p, Nat.mod_lt u.1 (Nat.pos_of_ne_zero fun hp ↦ absurd u.isLt (by simp [hp]))⟩ j
+    A (Fin.rev ⟨u.val / p, Nat.div_lt_of_lt_mul u.isLt⟩)
+      ⟨u.val % p, Nat.mod_lt u.val (Nat.pos_of_ne_zero fun hp ↦ absurd u.isLt (by simp [hp]))⟩ j
 
 /-- Unfolds `Matrix.revColStack`. -/
 theorem revColStack_def (A : Fin r → Matrix (Fin p) (Fin q) ℕ) :
     revColStack A = Matrix.of fun u j ↦
-      A (Fin.rev ⟨u.1 / p, Nat.div_lt_of_lt_mul u.isLt⟩)
-        ⟨u.1 % p, Nat.mod_lt u.1 (Nat.pos_of_ne_zero fun hp ↦ absurd u.isLt (by simp [hp]))⟩ j :=
+      A (Fin.rev ⟨u.val / p, Nat.div_lt_of_lt_mul u.isLt⟩)
+        ⟨u.val % p, Nat.mod_lt u.val (Nat.pos_of_ne_zero fun hp ↦
+          absurd u.isLt (by simp [hp]))⟩ j :=
   (rfl)
 
 /-- Evaluates `Matrix.revColStack` at `(u, j)`. -/
 @[simp, grind =]
 theorem revColStack_apply (A : Fin r → Matrix (Fin p) (Fin q) ℕ) (u : Fin (p * r)) (j : Fin q) :
     revColStack A u j =
-      A (Fin.rev ⟨u.1 / p, Nat.div_lt_of_lt_mul u.isLt⟩)
-        ⟨u.1 % p, Nat.mod_lt u.1 (Nat.pos_of_ne_zero fun hp ↦ absurd u.isLt (by simp [hp]))⟩ j :=
+      A (Fin.rev ⟨u.val / p, Nat.div_lt_of_lt_mul u.isLt⟩)
+        ⟨u.val % p, Nat.mod_lt u.val (Nat.pos_of_ne_zero fun hp ↦
+          absurd u.isLt (by simp [hp]))⟩ j :=
   (rfl)
 
 private def mkStackRow (b : Fin r) (i : Fin p) : Fin (p * r) :=
-  ⟨p * b.1 + i.1, by
-    calc p * b.1 + i.1 < p * b.1 + p := Nat.add_lt_add_left i.isLt _
-      _ = p * (b.1 + 1) := (Nat.mul_succ p b.1).symm
+  ⟨p * b.val + i.val, by
+    calc p * b.val + i.val < p * b.val + p := Nat.add_lt_add_left i.isLt _
+      _ = p * (b.val + 1) := (Nat.mul_succ p b.val).symm
       _ ≤ p * r := Nat.mul_le_mul_left p (Nat.succ_le_of_lt b.isLt)⟩
 
 private lemma finRange_mul_eq_flatMap (p r : ℕ) :
@@ -748,20 +752,20 @@ private lemma finRange_mul_eq_flatMap (p r : ℕ) :
     have hsort₂ : (rhs.map Fin.val).SortedLT := by
       rw [List.sortedLT_iff_pairwise, List.pairwise_map]
       refine pairwise_flatMap ?_ fun b _ ↦ List.pairwise_map.mpr
-        (List.Pairwise.imp (fun hlt ↦ Nat.add_lt_add_left hlt (p * b.1))
+        (List.Pairwise.imp (fun hlt ↦ Nat.add_lt_add_left hlt (p * b.val))
           (List.pairwise_lt_finRange p))
       refine List.Pairwise.imp (R := (· < ·)) (fun {b₁ b₂} hlt x hx y hy ↦ ?_)
         (List.pairwise_lt_finRange r)
       obtain ⟨i₁, -, rfl⟩ := List.mem_map.mp hx
       obtain ⟨i₂, -, rfl⟩ := List.mem_map.mp hy
-      exact calc p * b₁.1 + i₁.1 < p * b₁.1 + p := Nat.add_lt_add_left i₁.isLt _
-        _ = p * (b₁.1 + 1) := (Nat.mul_succ p b₁.1).symm
-        _ ≤ p * b₂.1 := Nat.mul_le_mul_left p (Nat.succ_le_of_lt hlt)
-        _ ≤ p * b₂.1 + i₂.1 := Nat.le_add_right _ _
+      exact calc p * b₁.val + i₁.val < p * b₁.val + p := Nat.add_lt_add_left i₁.isLt _
+        _ = p * (b₁.val + 1) := (Nat.mul_succ p b₁.val).symm
+        _ ≤ p * b₂.val := Nat.mul_le_mul_left p (Nat.succ_le_of_lt hlt)
+        _ ≤ p * b₂.val + i₂.val := Nat.le_add_right _ _
     have hmem_rhs : ∀ u : Fin (p * r), u ∈ rhs := fun u ↦ by
       simp only [rhs, List.mem_flatMap, List.mem_finRange, List.mem_map, true_and]
-      exact ⟨⟨u.1 / p, Nat.div_lt_of_lt_mul u.isLt⟩, ⟨u.1 % p, Nat.mod_lt u.1 hp⟩,
-        Fin.ext (Nat.div_add_mod u.1 p)⟩
+      exact ⟨⟨u.val / p, Nat.div_lt_of_lt_mul u.isLt⟩, ⟨u.val % p, Nat.mod_lt u.val hp⟩,
+        Fin.ext (Nat.div_add_mod u.val p)⟩
     have hperm : (List.finRange (p * r)).Perm rhs :=
       (List.subperm_of_subset (List.nodup_finRange _) fun u _ ↦ hmem_rhs u).perm_of_length_le
         (List.subperm_of_subset (List.Nodup.of_map Fin.val hsort₂.nodup)
@@ -785,11 +789,11 @@ theorem map_snd_toTwoLineArray_revColStack (A : Fin r → Matrix (Fin p) (Fin q)
     refine List.flatMap_congr fun i _ ↦ ?_
     simp only [List.map_flatMap, List.map_replicate, revColStack_apply, mkStackRow]
     refine List.flatMap_congr fun j _ ↦ ?_
-    have hdiv : (p * b.1 + i.1) / p = b.1 := by
+    have hdiv : (p * b.val + i.val) / p = b.val := by
       rw [Nat.mul_add_div hp, Nat.div_eq_zero_iff.mpr (Or.inr i.isLt), Nat.add_zero]
-    have hmod : (p * b.1 + i.1) % p = i.1 := by
+    have hmod : (p * b.val + i.val) % p = i.val := by
       rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt]
-    exact congrArg (List.replicate · j.1)
+    exact congrArg (List.replicate · j.val)
       (congrArg₂ (A · · j) (congrArg Fin.rev (Fin.ext hdiv)) (Fin.ext hmod))
 
 end RevColStack
@@ -845,7 +849,7 @@ column sum of `B`. -/
 @[simp, grind =]
 theorem count_flatten_robinsonSchenstedKnuth_toTwoLineArray_fst (B : Matrix (Fin p) (Fin q) ℕ)
     (j : Fin q) :
-    (TauCeti.robinsonSchenstedKnuth B.toTwoLineArray).1.flatten.count j.1 =
+    (TauCeti.robinsonSchenstedKnuth B.toTwoLineArray).1.flatten.count j.val =
       ∑ i : Fin p, B i j := by
   rw [(TauCeti.flatten_robinsonSchenstedKnuth_fst_perm B.toTwoLineArray).count_eq,
     count_map_snd_toTwoLineArray_fin]
@@ -855,7 +859,7 @@ row sum of `B`. -/
 @[simp, grind =]
 theorem count_flatten_robinsonSchenstedKnuth_toTwoLineArray_snd (B : Matrix (Fin p) (Fin q) ℕ)
     (i : Fin p) :
-    (TauCeti.robinsonSchenstedKnuth B.toTwoLineArray).2.flatten.count i.1 =
+    (TauCeti.robinsonSchenstedKnuth B.toTwoLineArray).2.flatten.count i.val =
       ∑ j : Fin q, B i j := by
   rw [(TauCeti.flatten_robinsonSchenstedKnuth_snd_perm B.toTwoLineArray).count_eq,
     count_map_fst_toTwoLineArray_fin]
@@ -880,7 +884,8 @@ noncomputable def rskRowsEquiv (p q : ℕ) :
       fun _ hx ↦ mem_flatten_robinsonSchenstedKnuth_toTwoLineArray_snd_lt B hx⟩
   invFun PQ :=
     ofTwoLineArray
-      (TauCeti.robinsonSchenstedKnuthEquiv.symm ⟨PQ.1, PQ.2.1, PQ.2.2.1, PQ.2.2.2.1⟩).1
+      (TauCeti.robinsonSchenstedKnuthEquiv.symm ⟨PQ.val, PQ.property.1, PQ.property.2.1,
+        PQ.property.2.2.1⟩).val
   left_inv B := by
     dsimp only
     have heq :
@@ -895,17 +900,21 @@ noncomputable def rskRowsEquiv (p q : ℕ) :
           ⟨B.toTwoLineArray, sortedLE_map_toLex_toTwoLineArray B⟩).symm)
     rw [congrArg Subtype.val heq, ofTwoLineArray_toTwoLineArray]
   right_inv PQ := by
-    let ws := TauCeti.robinsonSchenstedKnuthEquiv.symm ⟨PQ.1, PQ.2.1, PQ.2.2.1, PQ.2.2.2.1⟩
-    have hrsk : TauCeti.robinsonSchenstedKnuth ws.1 = PQ.1 :=
+    let ws := TauCeti.robinsonSchenstedKnuthEquiv.symm ⟨PQ.val, PQ.property.1, PQ.property.2.1,
+      PQ.property.2.2.1⟩
+    have hrsk : TauCeti.robinsonSchenstedKnuth ws.val = PQ.val :=
       (TauCeti.robinsonSchenstedKnuthEquiv_apply_coe ws).symm.trans
         (congrArg Subtype.val (TauCeti.robinsonSchenstedKnuthEquiv.apply_symm_apply _))
-    have hbdd : ∀ w ∈ ws.1, w.1 < p ∧ w.2 < q := fun w hw ↦
-      ⟨PQ.2.2.2.2.2 w.1 (hrsk ▸ (TauCeti.flatten_robinsonSchenstedKnuth_snd_perm ws.1).symm.subset
+    have hbdd : ∀ w ∈ ws.val, w.1 < p ∧ w.2 < q := fun w hw ↦
+      ⟨PQ.property.2.2.2.2 w.1 (hrsk ▸
+        (TauCeti.flatten_robinsonSchenstedKnuth_snd_perm ws.val).symm.subset
           (List.mem_map_of_mem hw)),
-        PQ.2.2.2.2.1 w.2 (hrsk ▸ (TauCeti.flatten_robinsonSchenstedKnuth_fst_perm ws.1).symm.subset
+        PQ.property.2.2.2.1 w.2 (hrsk ▸
+          (TauCeti.flatten_robinsonSchenstedKnuth_fst_perm ws.val).symm.subset
           (List.mem_map_of_mem hw))⟩
     exact Subtype.ext
-      ((congrArg TauCeti.robinsonSchenstedKnuth (toTwoLineArray_ofTwoLineArray ws.2 hbdd)).trans
+      ((congrArg TauCeti.robinsonSchenstedKnuth
+        (toTwoLineArray_ofTwoLineArray ws.property hbdd)).trans
         hrsk)
 
 /-- Forward evaluation of `Matrix.rskRowsEquiv`. -/
@@ -924,7 +933,8 @@ theorem rskRowsEquiv_symm_apply {p q : ℕ}
         (∀ x ∈ PQ.1.flatten, x < q) ∧ (∀ x ∈ PQ.2.flatten, x < p)}) :
     (rskRowsEquiv p q).symm PQ =
       ofTwoLineArray
-        (TauCeti.robinsonSchenstedKnuthEquiv.symm ⟨PQ.1, PQ.2.1, PQ.2.2.1, PQ.2.2.2.1⟩).1 :=
+        (TauCeti.robinsonSchenstedKnuthEquiv.symm ⟨PQ.val, PQ.property.1, PQ.property.2.1,
+          PQ.property.2.2.1⟩).val :=
   (rfl)
 
 /-- Under `Matrix.rskRowsEquiv`, transposing `B` swaps its insertion and recording tableaux. -/

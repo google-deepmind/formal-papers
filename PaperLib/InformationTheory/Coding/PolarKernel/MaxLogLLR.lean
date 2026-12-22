@@ -50,6 +50,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Hoboken, NJ, 2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
 * T. Richardson and R. Urbanke, *Modern Coding Theory*, Cambridge University Press, 2008,
   doi:10.1017/cbo9780511791338, ISBN 978-0-521-85229-6.
+* Grigorii Trofimiuk, Peter Trifonov, *Window Processing of Binary Polarization Kernels*,
+  arXiv:2010.07884 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -280,8 +282,8 @@ theorem arikanPathScore_eq_log_sub_max {Y : Type*} (W : ZMod 2 → Y → ℝ) (t
 $i = 1$. -/
 theorem arikanPathScore_eq_log_sub_max_bsc_witness :
     let W : ZMod 2 → ZMod 2 → ℝ := fun x y ↦ if x = y then 4 / 5 else 1 / 5
-    let v : Fin 2 → ZMod 2 := fun k ↦ if k.1 = 0 then 0 else 1
-    let yOut : Fin (2 ^ 1) → ZMod 2 := fun k ↦ if k.1 = 0 then 0 else 1
+    let v : Fin 2 → ZMod 2 := fun k ↦ if k.val = 0 then 0 else 1
+    let yOut : Fin (2 ^ 1) → ZMod 2 := fun k ↦ if k.val = 0 then 0 else 1
     arikanPathScore 1 1 v (fun k ↦ Real.log (W 0 (yOut k) / W 1 (yOut k))) =
       Real.log (polarApproxPrefixWeight W (polarTransformMatrix 1) 1 v yOut) -
         Real.log (⨆ w : Fin (2 ^ 1) → ZMod 2,

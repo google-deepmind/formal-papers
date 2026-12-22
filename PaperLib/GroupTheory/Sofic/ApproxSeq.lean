@@ -29,6 +29,11 @@ positive and negative witnesses on `Multiplicative ℤ`.
   `Group.not_tendsto_free_const_one`, `Group.not_isFree_const_int_soficApprox`:
   translation-mod-`(i + 1)` sofic approximation sequence for `Multiplicative ℤ` and failure of
   asymptotic freeness for the constant identity sequence.
+
+## References
+
+* Xianqiang Li, Zhuowei Liu, *Equivalence of Sofic $p$-Metric Mean Dimensions and a Tame-Metric
+  Variational Formula*, arXiv:2607.21376 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,7 +164,7 @@ theorem isSofic {G : Type*} [Group G] (S : SoficApproxSeq G) : Group.IsSofic G :
       rw [h0]
       exact tendsto_const_nhds
   have hmul_ev : ∀ p : F × F, ∀ᶠ i in Filter.atTop,
-      (σ i p.1.1 * σ i p.2.1).normHammingDist (σ i (p.1.1 * p.2.1)) < ε := by
+      (σ i p.1.val * σ i p.2.val).normHammingDist (σ i (p.1.val * p.2.val)) < ε := by
     rintro ⟨⟨g, _⟩, ⟨h, _⟩⟩
     have hsum : Filter.Tendsto (fun i ↦
         (σ i g).normHammingDist (S.map i g) + (σ i h).normHammingDist (S.map i h) +
@@ -179,7 +184,7 @@ theorem isSofic {G : Type*} [Group G] (S : SoficApproxSeq G) : Group.IsSofic G :
       rw [Equiv.Perm.normHammingDist_comm (S.map i (g * h)) (σ i (g * h))] at h3
       linarith
     exact htend.eventually (gt_mem_nhds hε)
-  have hfree_ev : ∀ x : F.erase 1, ∀ᶠ i in Filter.atTop, (σ i x.1).permTrace < ε := by
+  have hfree_ev : ∀ x : F.erase 1, ∀ᶠ i in Filter.atTop, (σ i x.val).permTrace < ε := by
     rintro ⟨g, hg⟩
     have hne : g ≠ 1 := Finset.ne_of_mem_erase hg
     have hσg : ∀ i, σ i g = S.map i g := fun i ↦ by simp [σ, hne]

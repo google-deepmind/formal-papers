@@ -68,6 +68,11 @@ of the small-codimension (`q = 0`, `q = 1`) and `(t₁, t₂) = (1, 1)` regimes:
 * `Finset.exists_franklBinary_witness_fin_four`,
   `Finset.exists_franklBinary_majority_witness_fin_four`,
   `Finset.exists_franklBinary_sharpness_fin_one`.
+
+## References
+
+* Peter Frankl, Andrey Kupavskii, *Intersection problems and a correlation inequality for
+  integer sequences*, arXiv:2408.08221 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -228,7 +233,7 @@ theorem card_franklBinaryFamily_eq_two_pow_sub {X₁ X₂ : Finset α} {t₁ t�
       rw [filter_true_of_mem h₁, filter_true_of_mem h₂, hX₁, hX₂]
       omega
   let e : {y : α → Fin 2 // y ∈ franklBinaryFamily X₁ X₂ t₁ t₂} ≃ (↥(X₁ ∪ X₂)ᶜ → Fin 2) :=
-    { toFun := fun y j ↦ y.1 j.1
+    { toFun := fun y j ↦ y.val j.val
       invFun := fun g ↦
         ⟨fun j ↦ if h₁ : j ∈ X₁ then 0 else if h₂ : j ∈ X₂ then 1 else
             g ⟨j, mem_compl.mpr (by simp [h₁, h₂])⟩,
@@ -236,7 +241,7 @@ theorem card_franklBinaryFamily_eq_two_pow_sub {X₁ X₂ : Finset α} {t₁ t�
             have hj₁ : j ∉ X₁ := disjoint_right.mp hdisj hj
             simp [hj₁, hj]⟩⟩
       left_inv := fun y ↦ by
-        obtain ⟨hy₁, hy₂⟩ := (hmem y.1).mp y.2
+        obtain ⟨hy₁, hy₂⟩ := (hmem y.val).mp y.property
         ext j
         by_cases hj₁ : j ∈ X₁
         · simp [hj₁, hy₁ j hj₁]

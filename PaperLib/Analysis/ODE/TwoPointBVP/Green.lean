@@ -36,6 +36,12 @@ problems $(L + M) u = \sigma$, $B u = h$ on compact intervals $[a, b]$ ($a < b$,
   `ODE.integral_isTwoPointGreen_isLinearBVPSol`, `ODE.integral_add_omegaBasis_isLinearBVPSol`.
 * Concrete witness: `ODE.dirichletGreen`, `ODE.twoPointGreen_dirichlet_eq`,
   `ODE.isTwoPointGreen_dirichletGreen`.
+
+## References
+
+* Alberto Cabada, Lucía López-Somoza, Mouhcine Yousfi, *Green's function related to a n order
+  linear differential equation coupled to arbitrary linear non local boundary conditions*,
+  arXiv:2107.05006 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -264,7 +270,7 @@ theorem continuous_iteratedDeriv_cauchyGreenKernel (L : LinearDiffOp a b n) (M :
           iteratedDeriv k (fun τ ↦ cauchyGreenKernel L M τ p.2) p.1) :=
       continuous_fintype_sum _ fun k ↦
         (((L.coeff k).continuous.comp continuous_projIcc).comp continuous_fst).mul
-          (hlt_cont k.1 k.isLt)
+          (hlt_cont k.val k.isLt)
     exact hsum.neg.sub (continuous_const.mul (hlt_cont 0 L.hn))
 
 /-- Joint continuity of `(t, s) ↦ cauchyGreenKernel L M t s` on `ℝ × ℝ`. -/
@@ -790,9 +796,9 @@ theorem IsTwoPointGreen.eqOn_twoPointGreen {L : LinearDiffOp a b n} {M : ℝ}
       have hGP_eq : GPlus = (fun τ ↦ cauchyGreenKernel L M τ s) + GMinus := rfl
       rw [hGP_eq, iteratedDeriv_add ((contDiff_cauchyGreenKernel_left L M s).contDiffAt.of_le hjle)
         (hcdGM.contDiffAt.of_le hjle)]
-      have hle : j.1 ≤ n - 1 := Nat.le_pred_of_lt j.isLt
+      have hle : j.val ≤ n - 1 := Nat.le_pred_of_lt j.isLt
       rcases lt_or_eq_of_le hle with hjlt | hjeq
-      · rw [hmatch j.1 hjlt, iteratedDeriv_cauchyGreenKernel_self_lt L M hjlt s, zero_add]
+      · rw [hmatch j.val hjlt, iteratedDeriv_cauchyGreenKernel_self_lt L M hjlt s, zero_add]
       · rw [hjeq, iteratedDeriv_cauchyGreenKernel_self_top L M s]
         linarith
     let y₀ : Fin n → ℝ := fun j ↦ iteratedDerivWithin j HPlus (Set.Icc s b) s

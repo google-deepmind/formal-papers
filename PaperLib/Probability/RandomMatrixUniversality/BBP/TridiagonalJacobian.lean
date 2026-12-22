@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.RandomMatrixUniversality.BBP.TridiagonalSpectral
 
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Integral.Prod
 

@@ -31,6 +31,11 @@ trail theorems, and resolves the Seven Bridges of Königsberg (`Graph.koenigsber
   `Graph.exists_isEulerianTrail_iff_of_ne`: Euler--Hierholzer trail theorems.
 * `Graph.koenigsbergGraph`, `Graph.not_isEulerianTrail_koenigsbergGraph`: Seven Bridges of
   Königsberg and Eulerian trail impossibility.
+
+## References
+
+* Mateja Šajna, Andrew Wagner, *Covering hypergraphs are eulerian*, arXiv:2101.04561 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ theorem isEven_bot : (⊥ : Graph α β).IsEven :=
 
 private theorem Iso.isEven_of_symm {α₁ : Type*} {β₁ : Type*} {α₂ : Type*} {β₂ : Type*}
     {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ β₂} (Φ : G₁.Iso G₂) (h₂ : G₂.IsEven) : G₁.IsEven :=
-  fun x hx ↦ let ⟨hf, he⟩ := h₂ (Φ.vertexEquiv ⟨x, hx⟩) (Φ.vertexEquiv ⟨x, hx⟩).2
+  fun x hx ↦ let ⟨hf, he⟩ := h₂ (Φ.vertexEquiv ⟨x, hx⟩) (Φ.vertexEquiv ⟨x, hx⟩).property
     ⟨(Φ.incidenceSetEquiv ⟨x, hx⟩).finite_iff.mpr hf, Φ.degree_eq ⟨x, hx⟩ ▸ he⟩
 
 /-- Multigraph isomorphism invariance of `Graph.IsEven`. -/
@@ -343,12 +348,12 @@ theorem isEven_iff_exists_cycle_decomposition [Finite V(G)] [Finite E(G)] :
     cases nonempty_fintype E(G)
     intro S
     let A : Fin k → Finset E(G) := fun i ↦
-      Finset.univ.filter fun e : E(G) ↦ e.1 ∈ C i ∩ G.edgeCut S
+      Finset.univ.filter fun e : E(G) ↦ e.val ∈ C i ∩ G.edgeCut S
     have hA_disj : Set.PairwiseDisjoint (Finset.univ : Finset (Fin k)) A := fun _ _ _ _ hij ↦
       Finset.disjoint_left.mpr fun _ hei hej ↦
         (disjoint_left.mp (hdisj hij)) (Finset.mem_filter.mp hei).2.1
           (Finset.mem_filter.mp hej).2.1
-    have hnc (T : Set β) (hT : T ⊆ E(G)) : {e : E(G) | e.1 ∈ T}.ncard = T.ncard :=
+    have hnc (T : Set β) (hT : T ⊆ E(G)) : {e : E(G) | e.val ∈ T}.ncard = T.ncard :=
       (Set.ncard_subtype (fun x ↦ x ∈ E(G)) T).trans (congrArg Set.ncard (inter_eq_left.mpr hT))
     have hcut_eq : (G.edgeCut S).ncard = (Finset.univ.biUnion A).card := by
       rw [← hnc _ G.edgeCut_subset_edgeSet, ← Set.ncard_coe_finset]
@@ -356,7 +361,7 @@ theorem isEven_iff_exists_cycle_decomposition [Finite V(G)] [Finite E(G)] :
       simp only [Finset.coe_biUnion, Finset.coe_univ, mem_iUnion, mem_univ, exists_true_left,
         Finset.mem_coe, A, Finset.mem_filter, Finset.mem_univ, true_and, mem_inter_iff,
         mem_ofPred_eq]
-      exact ⟨fun heS ↦ let ⟨i, hi⟩ := mem_iUnion.mp (hcov.symm ▸ e.2); ⟨i, hi, heS⟩,
+      exact ⟨fun heS ↦ let ⟨i, hi⟩ := mem_iUnion.mp (hcov.symm ▸ e.property); ⟨i, hi, heS⟩,
         fun ⟨_, _, heS⟩ ↦ heS⟩
     rw [hcut_eq, Finset.card_biUnion hA_disj]
     have heven_term : ∀ i : Fin k, Even (A i).card := fun i ↦ by
@@ -663,7 +668,7 @@ theorem exists_isEulerianTrail_iff_of_ne [Finite V(G)] [Finite E(G)] {u v : α} 
     obtain ⟨hv, hv_odd⟩ : v ∈ {x ∈ V(G) | Odd (G.degree x)} :=
       hodd.symm ▸ mem_insert_of_mem u (mem_singleton v)
     have hact_of_odd : ∀ {z : α}, Odd (G.degree z) → z ∈ G.activeVertexSet := fun {z} hz ↦ by
-      rw [mem_activeVertexSet_iff, nonempty_iff_ne_empty]
+      rw [mem_activeVertexSet_iff, ← ne_empty_iff_nonempty]
       intro hemp
       exact Nat.not_odd_zero ((G.degree_eq_zero_iff (G.finite_incidenceSet z)).mpr hemp ▸ hz)
     let G' := adjoinEdge G u v hu hv

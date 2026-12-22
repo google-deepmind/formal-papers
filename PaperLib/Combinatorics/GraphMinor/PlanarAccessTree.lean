@@ -344,7 +344,7 @@ lemma ne_compl_of_mem {A : Set U} (hA : A ∈ S.cuts) : A ≠ Aᶜ := fun h ↦ 
 
 /-- Setoid identifying each cut `A ∈ S.cuts` with its complement `Aᶜ`. -/
 def unorientedSetoid : Setoid S.cuts where
-  r A B := A.1 = B.1 ∨ A.1 = B.1ᶜ
+  r A B := A.val = B.val ∨ A.val = B.valᶜ
   iseqv :=
     { refl := fun _ ↦ Or.inl rfl
       symm := fun h ↦ h.elim (fun h ↦ Or.inl h.symm) (fun h ↦ Or.inr (by rw [h, compl_compl]))
@@ -363,7 +363,7 @@ def toUnoriented (A : S.cuts) : S.UnorientedCut := Quotient.mk S.unorientedSetoi
 
 @[simp]
 lemma toUnoriented_eq_iff {A B : S.cuts} :
-    S.toUnoriented A = S.toUnoriented B ↔ A.1 = B.1 ∨ A.1 = B.1ᶜ :=
+    S.toUnoriented A = S.toUnoriented B ↔ A.val = B.val ∨ A.val = B.valᶜ :=
   Quotient.eq (r := S.unorientedSetoid)
 
 /-- A vertex of the Dunwoody structure tree `T(S)`: a consistent orientation of `S` at finite
@@ -723,23 +723,25 @@ theorem cutTree_isTree [Nonempty U] : S.cutTree.IsTree := by
 /-- Canonical map sending an unoriented cut `{A, Aᶜ}` to its edge in `S.cutTree`. -/
 def unorientedToEdge : S.UnorientedCut → S.cutTree.edgeSet :=
   Quotient.lift (fun A : S.cuts ↦
-      ⟨s(S.edgeVertex A.1 A.2, S.edgeVertex A.1ᶜ (S.compl_mem A.1 A.2)),
-        S.cutTree_adj_edgeVertex A.2⟩) (fun A B hAB ↦ by
+      ⟨s(S.edgeVertex A.val A.property, S.edgeVertex A.valᶜ (S.compl_mem A.val A.property)),
+        S.cutTree_adj_edgeVertex A.property⟩) (fun A B hAB ↦ by
     apply Subtype.ext
-    change s(S.edgeVertex A.1 A.2, S.edgeVertex A.1ᶜ (S.compl_mem A.1 A.2)) =
-      s(S.edgeVertex B.1 B.2, S.edgeVertex B.1ᶜ (S.compl_mem B.1 B.2))
+    change s(S.edgeVertex A.val A.property, S.edgeVertex A.valᶜ (S.compl_mem A.val A.property)) =
+      s(S.edgeVertex B.val B.property, S.edgeVertex B.valᶜ (S.compl_mem B.val B.property))
     rcases hAB with h | h
     · have hEq : A = B := Subtype.ext h; subst hEq; rfl
-    · have h1 : S.edgeVertex A.1 A.2 = S.edgeVertex B.1ᶜ (S.compl_mem B.1 B.2) := by
+    · have h1 : S.edgeVertex A.val A.property =
+        S.edgeVertex B.valᶜ (S.compl_mem B.val B.property) := by
         ext C; simp [h]
-      have h2 : S.edgeVertex A.1ᶜ (S.compl_mem A.1 A.2) = S.edgeVertex B.1 B.2 := by
+      have h2 : S.edgeVertex A.valᶜ (S.compl_mem A.val A.property) =
+          S.edgeVertex B.val B.property := by
         ext C; simp [h, compl_compl]
       rw [h1, h2, Sym2.eq_swap])
 
 @[simp]
 lemma unorientedToEdge_toUnoriented (A : S.cuts) :
-    (S.unorientedToEdge (S.toUnoriented A)).1 =
-      s(S.edgeVertex A.1 A.2, S.edgeVertex A.1ᶜ (S.compl_mem A.1 A.2)) := rfl
+    (S.unorientedToEdge (S.toUnoriented A)).val =
+      s(S.edgeVertex A.val A.property, S.edgeVertex A.valᶜ (S.compl_mem A.val A.property)) := rfl
 
 /-- `S.unorientedToEdge` is a bijection between unoriented cuts of `S` and edges of `S.cutTree`. -/
 theorem unorientedToEdge_bijective : Function.Bijective S.unorientedToEdge := by
@@ -747,20 +749,22 @@ theorem unorientedToEdge_bijective : Function.Bijective S.unorientedToEdge := by
   · intro q₁ q₂ hEq
     induction q₁ using Quotient.inductionOn with | _ A =>
     induction q₂ using Quotient.inductionOn with | _ B =>
-    have hval : s(S.edgeVertex A.1 A.2, S.edgeVertex A.1ᶜ (S.compl_mem A.1 A.2)) =
-        s(S.edgeVertex B.1 B.2, S.edgeVertex B.1ᶜ (S.compl_mem B.1 B.2)) :=
+    have hval : s(S.edgeVertex A.val A.property, S.edgeVertex A.valᶜ
+        (S.compl_mem A.val A.property)) =
+        s(S.edgeVertex B.val B.property, S.edgeVertex B.valᶜ (S.compl_mem B.val B.property)) :=
       congrArg Subtype.val hEq
     apply Quotient.sound
     rcases Sym2.eq_iff.mp hval with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · left
-      have hset : ({A.1} : Set (Set U)) = {B.1} := by
-        rw [← S.diff_edgeVertex_compl A.2, ← S.diff_edgeVertex_compl B.2, h1, h2]
+      have hset : ({A.val} : Set (Set U)) = {B.val} := by
+        rw [← S.diff_edgeVertex_compl A.property, ← S.diff_edgeVertex_compl B.property, h1, h2]
       exact Set.singleton_eq_singleton_iff.mp hset
     · right
-      have hB2 : S.edgeVertex B.1ᶜᶜ (S.compl_mem B.1ᶜ (S.compl_mem B.1 B.2)) =
-          S.edgeVertex B.1 B.2 := by ext C; simp [compl_compl]
-      have hset : ({A.1} : Set (Set U)) = {B.1ᶜ} := by
-        rw [← S.diff_edgeVertex_compl A.2, ← S.diff_edgeVertex_compl (S.compl_mem B.1 B.2),
+      have hB2 : S.edgeVertex B.valᶜᶜ (S.compl_mem B.valᶜ (S.compl_mem B.val B.property)) =
+          S.edgeVertex B.val B.property := by ext C; simp [compl_compl]
+      have hset : ({A.val} : Set (Set U)) = {B.valᶜ} := by
+        rw [← S.diff_edgeVertex_compl A.property, ← S.diff_edgeVertex_compl
+            (S.compl_mem B.val B.property),
           hB2, h1, h2]
       exact Set.singleton_eq_singleton_iff.mp hset
   · rintro ⟨e, he⟩

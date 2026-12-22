@@ -39,6 +39,12 @@ two-bus/three-bus AC-exact, strict-interior SOCP, nonconvexity, and sharpness wi
   `Optimization.not_convex_isBranchACExact_twoBus`,
   `Optimization.not_isSOCPDistFlowFeasible_twoBus_voltageCap`,
   `Optimization.not_isSOCPDistFlowFeasible_twoBus_thermalCap`.
+
+## References
+
+* Alexander Konrad, Robert Gaugl, Christoph Maier, Sonja Wogrin, *Implementing Dynamic Power
+  Feed-In Limitations of Photovoltaic Systems in Distribution Grids for Generation Expansion
+  Planning*, arXiv:2503.20619 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

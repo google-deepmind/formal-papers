@@ -50,6 +50,12 @@ $\overline{C_n}$ of path and cycle graphs in terms of Fibonacci and Lucas number
   `SimpleGraph.graphicalBell_compl_cycleGraph_eq_lucasV`,
   `SimpleGraph.graphicalTwoBell_compl_cycleGraph`, `SimpleGraph.avgColorCount_compl_cycleGraph`,
   `SimpleGraph.avgColorCount_compl_cycleGraph_eq_lucasV`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,10 +147,10 @@ private def isoComplPathSupEdge (n : ℕ) :
 
 private def complPathMergeMap (n : ℕ) (x : {z : Fin (n + 3) // z ≠ 1}) :
     Fin (n + 1) ⊕ Unit :=
-  if x.1.val = 0 then Sum.inr ()
-  else Sum.inl ⟨x.1.val - 2, by
-    have hxlt : x.1.val < n + 3 := x.1.isLt
-    have hx1 : x.1.val ≠ 1 := fun h ↦ x.2 (Fin.ext (h.trans fin_val_one_of_three_le.symm))
+  if x.val.val = 0 then Sum.inr ()
+  else Sum.inl ⟨x.val.val - 2, by
+    have hxlt : x.val.val < n + 3 := x.val.isLt
+    have hx1 : x.val.val ≠ 1 := fun h ↦ x.property (Fin.ext (h.trans fin_val_one_of_three_le.symm))
     omega⟩
 
 private def complPathMergeInv (n : ℕ) :
@@ -420,10 +426,10 @@ private lemma cycleGraph_compl_four_last_adj (m : ℕ) (x : Fin (m + 4)) :
 
 private def complCycleMergeMap (m : ℕ) (x : {z : Fin (m + 4) // z ≠ Fin.last (m + 3)}) :
     Fin (m + 2) ⊕ Unit :=
-  if x.1.val = 0 then Sum.inr ()
-  else Sum.inl ⟨x.1.val - 1, by
-    have hxlt : x.1.val < m + 4 := x.1.isLt
-    have hv : x.1.val ≠ m + 3 := fun h ↦ x.2 (Fin.ext (h.trans (Fin.val_last _).symm))
+  if x.val.val = 0 then Sum.inr ()
+  else Sum.inl ⟨x.val.val - 1, by
+    have hxlt : x.val.val < m + 4 := x.val.isLt
+    have hv : x.val.val ≠ m + 3 := fun h ↦ x.property (Fin.ext (h.trans (Fin.val_last _).symm))
     omega⟩
 
 private lemma zero_ne_last_fin_four_add (m : ℕ) : (0 : Fin (m + 4)) ≠ Fin.last (m + 3) := by

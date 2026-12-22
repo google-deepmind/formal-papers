@@ -237,7 +237,7 @@ theorem HasMonotoneCubeStarBoundOn.exists_mem_of_nonempty {D : Finset α}
     ∃ x ∈ D, ∑ A ∈ 𝒜, w A ≤ ∑ A ∈ {A ∈ D.powerset | x ∈ A}, w A := by
   obtain ⟨A, hA⟩ := h𝒜ne
   have hAne : A.Nonempty :=
-    nonempty_iff_ne_empty.mpr fun h0 ↦ hinter hA hA (h0 ▸ disjoint_empty_left ∅)
+    ne_empty_iff_nonempty.mp fun h0 ↦ hinter hA hA (h0 ▸ disjoint_empty_left ∅)
   obtain ⟨a, ha⟩ := hAne
   exact (hasMonotoneCubeStarBoundOn_iff_exists_mem ⟨a, mem_powerset.mp (h𝒜 hA) ha⟩).mp
     h w hw h𝒜 hinter
@@ -407,14 +407,14 @@ private lemma filter_mem_map_eq {α β : Type*} [DecidableEq α] [DecidableEq β
   exact ⟨A, ⟨hA, f.injective hfa ▸ haA⟩, rfl⟩
 
 private noncomputable def finCardEmbedding {α : Type*} (D : Finset α) : Fin #D ↪ α where
-  toFun i := ((D.equivFin).symm i).1
+  toFun i := ((D.equivFin).symm i).val
   inj' _ _ hij := (D.equivFin).symm.injective (Subtype.ext hij)
 
 private lemma univ_map_finCardEmbedding {α : Type*} (D : Finset α) :
     univ.map (finCardEmbedding D) = D := by
   ext x; simp only [mem_map, mem_univ, true_and]
-  refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ ((D.equivFin).symm i).2, fun hx ↦ ⟨D.equivFin ⟨x, hx⟩, ?_⟩⟩
-  change ((D.equivFin).symm (D.equivFin ⟨x, hx⟩)).1 = x; rw [Equiv.symm_apply_apply]
+  refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ ((D.equivFin).symm i).property, fun hx ↦ ⟨D.equivFin ⟨x, hx⟩, ?_⟩⟩
+  change ((D.equivFin).symm (D.equivFin ⟨x, hx⟩)).val = x; rw [Equiv.symm_apply_apply]
 
 private lemma univ_map_ulift.{u} (n : ℕ) :
     (univ : Finset (Fin n)).map Equiv.ulift.{u}.symm.toEmbedding =
@@ -791,13 +791,13 @@ theorem hasKleitmanUpwardFlowOn_of_card_le_three {D : Finset α} (hD : #D ≤ 3)
         fun T hT ↦ by by_contra hxT; exact hinter hA𝒜 hT (disjoint_singleton_left.mpr hxT)
     · push Not at hsing
       have hge2 : ∀ A ∈ 𝒜, 2 ≤ #A := fun A hA𝒜 ↦ by
-        have hpos : 0 < #A := card_pos.mpr (nonempty_iff_ne_empty.mpr fun h0 ↦ hnotEmpty (h0 ▸ hA𝒜))
+        have hpos : 0 < #A := card_pos.mpr (ne_empty_iff_nonempty.mp fun h0 ↦ hnotEmpty (h0 ▸ hA𝒜))
         have hne1 : #A ≠ 1 := hsing A hA𝒜
         omega
       by_cases hD3 : #D = 3
       · exact (hasUpwardStarFlow_majority_of_card_eq_three hD3).mono
           fun A hA𝒜 ↦ mem_filter.mpr ⟨h𝒜 hA𝒜, hge2 A hA𝒜⟩
-      · obtain ⟨A₀, hA₀⟩ := nonempty_iff_ne_empty.mpr hA
+      · obtain ⟨A₀, hA₀⟩ := ne_empty_iff_nonempty.mp hA
         have hDge2 : 2 ≤ #D := (hge2 A₀ hA₀).trans (card_le_card (mem_powerset.mp (h𝒜 hA₀)))
         obtain ⟨x, hxD⟩ := card_pos.mp (by omega : 0 < #D)
         exact HasUpwardStarFlow.of_subset_star hxD h𝒜 fun T hT ↦

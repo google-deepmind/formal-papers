@@ -50,6 +50,11 @@ zero-flux drift inversion, and multivariate gradient-potential Boltzmann–Gibbs
   `ProbabilityTheory.multivariateFokkerPlanckAdjoint_gibbsStationaryWeight`,
   `ProbabilityTheory.isProbDensity_gibbsStationaryDensity`,
   `ProbabilityTheory.multivariateFokkerPlanckAdjoint_gibbsStationaryDensity`.
+
+## References
+
+* Xiaoli Chen, Hui Wang, Jinqiao Duan, *Detecting Stochastic Governing Laws with Observation on
+  Stationary Distributions*, arXiv:2302.08036 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

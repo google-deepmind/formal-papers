@@ -33,6 +33,11 @@ and compatibility with the `ℂ`-algebra structure over `ℝ`.
 - `Multicomplex.totalConj`: total conjugation `Λ_n = †_1 ⋯ †_n`.
 - `Multicomplex.tricomplex_conj_witness`, `Multicomplex.conjGroup_zmod_two_witness`: concrete
   tricomplex computation and characteristic-`2` sharpness witness.
+
+## References
+
+* Derek Courchesne, Sébastien Tremblay, *Multicomplex Ideals, Modules and Hilbert Spaces*,
+  arXiv:2405.04683 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,10 +95,10 @@ def stepConj (n : ℕ) : Multicomplex R (n + 1) ≃ₐ[R] Multicomplex R (n + 1)
   map_add' x y := by
     apply (equivSucc R n).injective
     simp [map_add]
-  commutes' r := by
+  map_smul' r x := by
     apply (equivSucc R n).injective
-    rw [AlgEquiv.apply_symm_apply, AlgEquiv.commutes,
-      IsScalarTower.algebraMap_apply R (Multicomplex R n), AlgEquiv.commutes]
+    simp only [AlgEquiv.apply_symm_apply, Algebra.smul_def, map_mul, AlgEquiv.commutes]
+    rw [IsScalarTower.algebraMap_apply R (Multicomplex R n), AlgEquiv.commutes]
 
 /-- Lifting an `R`-algebra automorphism of `Multicomplex R n` to `Multicomplex R (n + 1)`
 componentwise on `reSucc` and `imSucc`. -/
@@ -109,7 +114,7 @@ def mapSuccAlgEquiv {n : ℕ} (φ : Multicomplex R n ≃ₐ[R] Multicomplex R n)
     ext <;> simp [sub_eq_add_neg]
   map_add' x y := by
     ext <;> simp [reSucc_add, imSucc_add]
-  commutes' r := by
+  map_smul' r x := by
     ext <;> simp
 
 end StepAndLift
@@ -701,8 +706,8 @@ theorem range_conjWord_eq_conjGroup (n : ℕ) :
 
 /-- Elements of `conjGroup R n` commute pairwise. -/
 theorem conjGroup_mul_comm (n : ℕ) (φ ψ : conjGroup R n) : φ * ψ = ψ * φ := by
-  obtain ⟨u, hu⟩ := φ.2
-  obtain ⟨v, hv⟩ := ψ.2
+  obtain ⟨u, hu⟩ := φ.property
+  obtain ⟨v, hv⟩ := ψ.property
   apply Subtype.ext
   change (φ : Multicomplex R n ≃ₐ[R] Multicomplex R n) *
     (ψ : Multicomplex R n ≃ₐ[R] Multicomplex R n) =
@@ -722,7 +727,7 @@ instance instFiniteConjGroup (n : ℕ) : Finite (conjGroup R n) := by
 /-- Every element of `conjGroup R n` is self-inverse. -/
 @[simp]
 theorem conjGroup_inv_eq_self (n : ℕ) (φ : conjGroup R n) : φ⁻¹ = φ := by
-  obtain ⟨u, hu⟩ := φ.2
+  obtain ⟨u, hu⟩ := φ.property
   apply Subtype.ext
   change ((φ : Multicomplex R n ≃ₐ[R] Multicomplex R n)⁻¹) =
     (φ : Multicomplex R n ≃ₐ[R] Multicomplex R n)

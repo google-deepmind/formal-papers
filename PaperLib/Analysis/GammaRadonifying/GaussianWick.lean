@@ -20,7 +20,9 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Positive
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Circular Complex Gaussian Integration by Parts and Spectral Young Inequalities
@@ -174,9 +176,9 @@ theorem exists_pos_eigenbasis_of_finite_range {P : K →L[ℂ] K} (hP : P.IsPosi
   have hPb' (α : s) : P (b α) = (lam α : ℂ) • b α := by rw [hPb α, hν_eq α]
   have hsupp_fin : {α : s | ν α ≠ 0}.Finite := by
     let g : {α : s | ν α ≠ 0} → LinearMap.range (P : K →ₗ[ℂ] K) := fun α ↦
-      ⟨b α.1, ⟨(ν α.1)⁻¹ • b α.1, by
-        change P ((ν α.1)⁻¹ • b α.1) = b α.1
-        rw [map_smul, hPb α.1, smul_smul, inv_mul_cancel₀ α.2, one_smul]⟩⟩
+      ⟨b α.val, ⟨(ν α.val)⁻¹ • b α.val, by
+        change P ((ν α.val)⁻¹ • b α.val) = b α.val
+        rw [map_smul, hPb α.val, smul_smul, inv_mul_cancel₀ α.property, one_smul]⟩⟩
     exact Set.finite_coe_iff.mp (LinearIndependent.of_comp (v := g)
       (LinearMap.range (P : K →ₗ[ℂ] K)).subtype
       (b.orthonormal.linearIndependent.comp Subtype.val Subtype.val_injective)).finite
@@ -339,14 +341,13 @@ theorem re_operatorTrace_pow_middle_le {ι : Type*} [Fintype ι]
   set R2 : K →L[ℂ] K := ∑ j : ι, (x j).comp (adjoint (x j))
   have hA_pos : A.IsPositive := isPositive_adjoint_comp_self T
   have hB_pos : B.IsPositive := by
-    simpa [B, adjoint_adjoint] using isPositive_adjoint_comp_self (adjoint T)
+    simp [B]
   have hC2_pos : C2.IsPositive :=
     nonneg_iff_isPositive.1 (Finset.sum_nonneg fun j _ ↦
       nonneg_iff_isPositive.2 (isPositive_adjoint_comp_self (x j)))
   have hR2_pos : R2.IsPositive :=
     nonneg_iff_isPositive.1 (Finset.sum_nonneg fun j _ ↦
-      nonneg_iff_isPositive.2 (by simpa [adjoint_adjoint] using
-        isPositive_adjoint_comp_self (adjoint (x j))))
+      nonneg_iff_isPositive.2 (by simp))
   have hA_fin : Module.Finite ℂ (LinearMap.range (A : K →ₗ[ℂ] K)) := by
     have : FiniteDimensional ℂ (LinearMap.range ((adjoint T : K →L[ℂ] K) : K →ₗ[ℂ] K)) :=
       finite_range_adjoint_clm hT
@@ -470,7 +471,7 @@ theorem re_operatorTrace_pow_middle_le {ι : Type*} [Fintype ι]
       rw [Real.holderConjugate_iff]
       refine ⟨(one_lt_div hm1_pos).2 (by linarith), ?_⟩
       field_simp [hm_pos.ne', hm1_pos.ne']; ring
-    have hJA_ortho : Orthonormal ℂ (fun α : JA ↦ bA α.1) :=
+    have hJA_ortho : Orthonormal ℂ (fun α : JA ↦ bA α.val) :=
       bA.orthonormal.comp Subtype.val Subtype.val_injective
     have hholder := Real.inner_le_Lp_mul_Lq_of_nonneg JA hpq
       (fun α _ ↦ pow_nonneg (hlamA_nn α) (m - 1))
@@ -519,7 +520,7 @@ theorem re_operatorTrace_pow_middle_le {ι : Type*} [Fintype ι]
       rw [Real.holderConjugate_iff]
       refine ⟨(one_lt_div hm1_pos).2 (by linarith), ?_⟩
       field_simp [hm_pos.ne', hm1_pos.ne']; ring
-    have hJB_ortho : Orthonormal ℂ (fun β : JB ↦ bB β.1) :=
+    have hJB_ortho : Orthonormal ℂ (fun β : JB ↦ bB β.val) :=
       bB.orthonormal.comp Subtype.val Subtype.val_injective
     have hholder := Real.inner_le_Lp_mul_Lq_of_nonneg JB hpq
       (fun β _ ↦ pow_nonneg (hlamB_nn β) (m - 1))

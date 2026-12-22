@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.Asymptotics.GevreyBorel.BorelDisc
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -29,8 +31,26 @@ counterexample $z \mapsto e^{-1/z}$:
   (zero asymptotic expansion case).
 - `Asymptotics.eqOn_of_hasUniformGevrey1On_borelDisc`: Nevanlinna--Sokal uniqueness theorem
   (two-function equality case).
+- `Asymptotics.eqOn_zero_of_hasUniformGevrey1On_laplaceHalfPlane`,
+  `Asymptotics.eqOn_of_hasUniformGevrey1On_laplaceHalfPlane`: $\theta = 0$ specializations to
+  `laplaceHalfPlane R⁻¹`.
 - `Asymptotics.not_hasUniformGevrey1On_exp_neg_inv_zero`: sharpness counterexample showing that
   $z \mapsto e^{-1/z}$ fails `Asymptotics.HasUniformGevrey1On (borelDisc 0 R) _ 0`.
+
+## References
+
+* É. Borel, *Mémoire sur les séries divergentes*, Ann. Sci. Éc. Norm. Supér. (3) **16** (1899),
+  DOI `10.24033/asens.463`.
+* G. N. Watson, *A theory of asymptotic series*, Philos. Trans. R. Soc. Lond. Ser. A **211**
+  (1912), DOI `10.1098/rsta.1912.0007`.
+* F. Nevanlinna, *Zur Theorie der asymptotischen Potenzreihen*, Ann. Acad. Sci. Fenn. Ser. A
+  **12** (1919), no. 3, 1–81.
+* A. D. Sokal, *An improvement of Watson's theorem on Borel summability*, J. Math. Phys. **21**
+  (1980), DOI `10.1063/1.524408`.
+* W. Balser, *From Divergent Power Series to Analytic Functions*, Springer, 1994,
+  DOI `10.1007/bfb0073564`.
+* O. Costin, *Asymptotics and Borel Summability*, Chapman & Hall/CRC, 2008,
+  DOI `10.1201/9781420070323`.
 -/
 
 public section
@@ -175,7 +195,7 @@ private lemma eqOn_zero_of_hasUniformGevrey1On_borelDisc_zero {R : ℝ} (hR : 0 
             ≤ (M * (n : ℝ) / ‖u‖) ^ n := hstep1
           _ ≤ ((Real.exp 1)⁻¹) ^ n := pow_le_pow_left₀ (by positivity) hstep2 n
           _ = Real.exp (-(n : ℝ)) := by
-              rw [← Real.exp_neg, ← Real.exp_nat_mul, mul_neg_one]
+              rw [← Real.exp_neg, ← Real.exp_natCast_mul, mul_neg_one]
       calc ‖h u‖ ≤ C * (M ^ n * (n.factorial : ℝ) * ‖(u + (s₀ : ℂ))⁻¹‖ ^ n) := by
             simpa [mul_assoc] using hmain
         _ ≤ C * Real.exp (-(n : ℝ)) := mul_le_mul_of_nonneg_left hfac_bound hC.le
@@ -472,7 +492,8 @@ private lemma eqOn_zero_of_hasUniformGevrey1On_borelDisc_zero {R : ℝ} (hR : 0 
     rw [hsub, abs_neg, abs_of_pos hmin_pos]
     exact (min_le_left _ _).trans_lt (half_lt_self hε)
   have hF_zero_Sα : EqOn F 0 Sα :=
-    hF_an.eqOn_of_preconnected_of_frequently_eq h0_an hSα_conn (by simp [Sα, hα]) hfreq
+    AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq hF_an h0_an hSα_conn
+      (by simp [Sα, hα]) hfreq
   -- Apply Fourier inversion to `ψ(y) = h(y * I)` since `𝓕 ψ (w) = F (-2π w) = 0`.
   let ψ : ℝ → E := fun y ↦ h ((y : ℂ) * Complex.I)
   have hψ_cont : Continuous ψ := hh_cont_axis
@@ -510,9 +531,10 @@ private lemma eqOn_zero_of_hasUniformGevrey1On_borelDisc_zero {R : ℝ} (hR : 0 
       exact half_lt_self hε
     · exact mul_ne_zero (Complex.ofReal_ne_zero.mpr (half_pos hε).ne') Complex.I_ne_zero
   have hh_zero : EqOn h 0 U :=
-    (hh_diff.analyticOnNhd hU_open).eqOn_of_preconnected_of_frequently_eq analyticOnNhd_const
-      hU_conn (by change -(1 / R) < (0 : ℂ).re; simp only [Complex.zero_re, neg_lt_zero]
-                  exact one_div_pos.mpr hR) hh_freq
+    AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq (hh_diff.analyticOnNhd hU_open)
+      analyticOnNhd_const hU_conn (by
+        change -(1 / R) < (0 : ℂ).re; simp only [Complex.zero_re, neg_lt_zero]
+        exact one_div_pos.mpr hR) hh_freq
   -- Finally, `f = 0` on `borelDisc 0 R` since `borelDisc 0 R` is open and preconnected and
   -- `z ↦ z⁻¹ - s₀` maps `borelDisc 0 (R / 2)` into `U`.
   have hf_small : ∀ z ∈ borelDisc 0 (R / 2), f z = 0 := by
@@ -536,7 +558,7 @@ private lemma eqOn_zero_of_hasUniformGevrey1On_borelDisc_zero {R : ℝ} (hR : 0 
     borelDisc_mono (by linarith) (by linarith) hz₀_small
   have hev : f =ᶠ[𝓝 z₀] (0 : ℂ → E) :=
     Eventually.mono ((isOpen_borelDisc 0 (R / 2)).mem_nhds hz₀_small) hf_small
-  exact (hf.analyticOnNhd (isOpen_borelDisc 0 R)).eqOn_of_preconnected_of_eventuallyEq
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (hf.analyticOnNhd (isOpen_borelDisc 0 R))
     analyticOnNhd_const (isPreconnected_borelDisc 0 R) hz₀_mem hev
 
 /-- **Nevanlinna--Sokal Uniqueness Theorem (zero case)**: a holomorphic function on
@@ -581,6 +603,30 @@ theorem eqOn_of_hasUniformGevrey1On_borelDisc {θ R : ℝ} (hR : 0 < R) {f g : �
   have h0 := eqOn_zero_of_hasUniformGevrey1On_borelDisc hR (hf.sub hg) hsub_zero
   intro z hz
   exact sub_eq_zero.mp (h0 hz)
+
+/-- **Nevanlinna--Sokal Uniqueness Theorem** at angle $\theta = 0$ on `laplaceHalfPlane R⁻¹`
+($R > 0$, zero asymptotic expansion case). -/
+theorem eqOn_zero_of_hasUniformGevrey1On_laplaceHalfPlane {R : ℝ} (hR : 0 < R) {f : ℂ → E}
+    (hf : DifferentiableOn ℂ f (laplaceHalfPlane R⁻¹))
+    (hzero : HasUniformGevrey1On (laplaceHalfPlane R⁻¹) f 0) :
+    EqOn f 0 (laplaceHalfPlane R⁻¹) := by
+  have hdisc : borelDisc 0 R = laplaceHalfPlane R⁻¹ := by
+    rw [borelDisc_zero_eq_laplaceHalfPlane, one_div]
+  rw [← hdisc] at hf hzero ⊢
+  exact eqOn_zero_of_hasUniformGevrey1On_borelDisc hR hf hzero
+
+/-- **Nevanlinna--Sokal Uniqueness Theorem** at angle $\theta = 0$ on `laplaceHalfPlane R⁻¹`
+($R > 0$, two-function equality case). -/
+theorem eqOn_of_hasUniformGevrey1On_laplaceHalfPlane {R : ℝ} (hR : 0 < R) {f g : ℂ → E}
+    {c : ℕ → E} (hf : DifferentiableOn ℂ f (laplaceHalfPlane R⁻¹))
+    (hg : DifferentiableOn ℂ g (laplaceHalfPlane R⁻¹))
+    (hfc : HasUniformGevrey1On (laplaceHalfPlane R⁻¹) f c)
+    (hgc : HasUniformGevrey1On (laplaceHalfPlane R⁻¹) g c) :
+    EqOn f g (laplaceHalfPlane R⁻¹) := by
+  have hdisc : borelDisc 0 R = laplaceHalfPlane R⁻¹ := by
+    rw [borelDisc_zero_eq_laplaceHalfPlane, one_div]
+  rw [← hdisc] at hf hg hfc hgc ⊢
+  exact eqOn_of_hasUniformGevrey1On_borelDisc hR hf hg hfc hgc
 
 end Uniqueness
 

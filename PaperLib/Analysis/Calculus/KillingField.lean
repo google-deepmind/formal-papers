@@ -70,6 +70,11 @@ inner product spaces and Hilbert spaces:
   `InnerProductSpace.killing_affine_rotation_witness_fin2`,
   `InnerProductSpace.sin_rot_not_isSkewSymmetricOp_and_not_affine_fin2`,
   `InnerProductSpace.quarter_turn_not_symmetric_and_not_hasGradientAt_fin2`.
+
+## References
+
+* Alberto Bemporad, Tatiana Tatarenko, *Learning Parametric Monotone Games*, arXiv:2609.02494
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -619,8 +624,7 @@ theorem quarter_turn_not_symmetric_and_not_hasGradientAt_fin2 :
     exact hS_skew
   have hnot_symm : ⟪fderiv ℝ F 0 e₀, e₁⟫_ℝ ≠ ⟪e₀, fderiv ℝ F 0 e₁⟫_ℝ := by
     rw [hfderiv 0]
-    simp [PiLp.inner_apply, Fin.sum_univ_two, e₀, e₁, S, Matrix.toEuclideanCLM_apply,
-      Matrix.mulVec, dotProduct]
+    simp [PiLp.inner_apply, e₀, e₁, S, Matrix.toEuclideanCLM_apply, Matrix.mulVec, dotProduct]
     norm_num
   have hnot_pot : ¬ ∃ Ψ : EuclideanSpace ℝ (Fin 2) → ℝ, ∀ x, HasGradientAt Ψ (F x) x := by
     rintro ⟨Ψ, hΨ⟩

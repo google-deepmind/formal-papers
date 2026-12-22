@@ -25,18 +25,18 @@ All results are proved unconditionally under standard Lean axioms:
 1. **Non-completeness implies nontriviality (`PaperLib.SimpleGraph.nontrivial_of_ne_top`)** and
    the subsingleton trivial bound
    `PaperLib.SimpleGraph.algebraicConnectivity_le_vertexConnectivity_of_subsingleton`.
-2. **Spectral-vertex-connectivity bound**
-   (`PaperLib.SimpleGraph.algebraicConnectivity_le_vertexConnectivity`): for any finite simple
-   graph `G ≠ ⊤`, `G.algebraicConnectivity ≤ (G.vertexConnectivity.toNat : ℝ)`.
-3. **Spectral-edge-connectivity bound**
-   (`PaperLib.SimpleGraph.algebraicConnectivity_le_edgeConnectivity`): for any finite simple graph
+2. **Spectral-edge-connectivity bound**
+   (`PaperLib.SimpleGraph.algebraicConnectivity_le_edgeConnectivity`): building on Fiedler's
+   vertex-connectivity bound (superseded upstream by
+   `SimpleGraph.algebraicConnectivity_le_vertexConnectivity` in
+   `TauCeti.Combinatorics.SimpleGraph.LapMatrix.Connectivity`), for any finite simple graph
    `G ≠ ⊤`, `G.algebraicConnectivity ≤ (G.edgeConnectivity.toNat : ℝ)`.
-4. **Vertex-connectivity-minimum-degree and spectral-minimum-degree bounds**:
+3. **Vertex-connectivity-minimum-degree and spectral-minimum-degree bounds**:
    `PaperLib.SimpleGraph.vertexConnectivity_le_minDegree`,
    `PaperLib.SimpleGraph.vertexConnectivity_toNat_le_minDegree`,
    `PaperLib.SimpleGraph.algebraicConnectivity_le_minDegree`, and the combined chain
    `PaperLib.SimpleGraph.fiedler_inequality`.
-5. **Sharpness and strict-inequality witnesses**:
+4. **Sharpness and strict-inequality witnesses**:
    - `PaperLib.SimpleGraph.fiedler_inequality_cycleGraph_four`: $C_4 \neq K_4$ achieves equality
      throughout, $a(C_4) = \kappa(C_4) = \kappa'(C_4) = \delta(C_4) = 2$.
    - `PaperLib.SimpleGraph.fiedler_inequality_top_fin_three_sharp`: on $K_3$,
@@ -49,7 +49,6 @@ All results are proved unconditionally under standard Lean axioms:
 
 - `PaperLib.SimpleGraph.nontrivial_of_ne_top`
 - `PaperLib.SimpleGraph.algebraicConnectivity_le_vertexConnectivity_of_subsingleton`
-- `PaperLib.SimpleGraph.algebraicConnectivity_le_vertexConnectivity`
 - `PaperLib.SimpleGraph.algebraicConnectivity_le_edgeConnectivity`
 - `PaperLib.SimpleGraph.vertexConnectivity_le_minDegree`
 - `PaperLib.SimpleGraph.vertexConnectivity_toNat_le_minDegree`
@@ -69,6 +68,8 @@ All results are proved unconditionally under standard Lean axioms:
   doi:10.1007/978-1-4612-0619-4.
 * L. W. Beineke and R. J. Wilson (eds.), *Topics in Algebraic Graph Theory*, Cambridge University
   Press, 2004, doi:10.1017/cbo9780511529993.
+* Jun Wu, Yue-Jin Tan, Hong-Zhong Deng, Yong Li, Bin Liu, et al., *Spectral Measure of
+  Robustness in Complex Networks*, arXiv:0802.2564 (2008) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -93,7 +94,8 @@ theorem nontrivial_of_ne_top {V : Type*} {G : SimpleGraph V} (hG : G ≠ ⊤) : 
 /-- On a vertex type with at most one vertex,
 `G.algebraicConnectivity ≤ G.vertexConnectivity.toNat` holds unconditionally (`0 ≤ 0`). -/
 theorem algebraicConnectivity_le_vertexConnectivity_of_subsingleton
-    {V : Type*} [Fintype V] [Subsingleton V] (G : SimpleGraph V) :
+    {V : Type*} [Fintype V] [Subsingleton V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] :
     G.algebraicConnectivity ≤ (G.vertexConnectivity.toNat : ℝ) := by
   simp [algebraicConnectivity_of_subsingleton, vertexConnectivity_of_subsingleton]
 
@@ -128,13 +130,13 @@ private lemma not_isVertexConnected_card_sub_one_of_ne_top
           simpa [S, hzy] using hz
         exact (G.induce ((S : Set V)ᶜ)).loopless.irrefl ⟨x, hx⟩ (by subst hzx; exact hadj)
 
-/-- **Fiedler's vertex-connectivity inequality**: for any finite non-complete simple graph
-`G ≠ ⊤`, its algebraic connectivity is at most its vertex connectivity,
-`G.algebraicConnectivity ≤ (G.vertexConnectivity.toNat : ℝ)`. -/
-theorem algebraicConnectivity_le_vertexConnectivity
-    {V : Type*} [Fintype V] (G : SimpleGraph V) (hG : G ≠ ⊤) :
+/-- Private helper for Fiedler's vertex-connectivity inequality (superseded publicly by
+`SimpleGraph.algebraicConnectivity_le_vertexConnectivity` in
+`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Connectivity`). -/
+private lemma algebraicConnectivity_le_vertexConnectivity_aux
+    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (hG : G ≠ ⊤) :
     G.algebraicConnectivity ≤ (G.vertexConnectivity.toNat : ℝ) := by
-  classical
   have : Nontrivial V := nontrivial_of_ne_top hG
   have hcard2 : 2 ≤ Fintype.card V := Fintype.one_lt_card
   set k : ℕ := G.vertexConnectivity.toNat
@@ -161,7 +163,17 @@ theorem algebraicConnectivity_le_vertexConnectivity
   have hs_nat : s.card < k + 1 := by exact_mod_cast hs
   have hU : s.card + 2 ≤ Fintype.card V := by omega
   have hdisc : ¬ (G.induce (sᶜ : Set V)).Connected := fun hconn ↦ hpre hconn.preconnected
-  have hle := algebraicConnectivity_le_card_of_not_connected_induce_compl G s hU hdisc
+  have hcard_s : Fintype.card ↑(sᶜ : Set V) = Fintype.card V - s.card := by
+    have heq : Fintype.card ↑(sᶜ : Set V) = Fintype.card {x : V // x ∉ s} :=
+      Fintype.card_congr (Equiv.refl _)
+    rw [heq, Fintype.card_subtype_compl]
+    simp
+  have hzero : (G.induce (sᶜ : Set V)).algebraicConnectivity = 0 := by
+    have hnpos : ¬ 0 < (G.induce (sᶜ : Set V)).algebraicConnectivity := by
+      rwa [algebraicConnectivity_pos_iff_connected _ (by omega)]
+    exact le_antisymm (not_lt.mp hnpos) (algebraicConnectivity_nonneg _)
+  have hle := algebraicConnectivity_le_induce_compl_add_card G s hU
+  rw [hzero, zero_add] at hle
   have hcast : (s.card : ℝ) ≤ (k : ℝ) := by exact_mod_cast (by omega : s.card ≤ k)
   exact hle.trans hcast
 
@@ -169,14 +181,15 @@ theorem algebraicConnectivity_le_vertexConnectivity
 its algebraic connectivity is at most its edge connectivity,
 `G.algebraicConnectivity ≤ (G.edgeConnectivity.toNat : ℝ)`. -/
 theorem algebraicConnectivity_le_edgeConnectivity
-    {V : Type*} [Fintype V] (G : SimpleGraph V) (hG : G ≠ ⊤) :
+    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (hG : G ≠ ⊤) :
     G.algebraicConnectivity ≤ (G.edgeConnectivity.toNat : ℝ) := by
   have : Nontrivial V := nontrivial_of_ne_top hG
   have hedge_ne_top : G.edgeConnectivity ≠ ⊤ :=
     edgeConnectivity_eq_top_iff.not.mpr (not_subsingleton V)
   have hle_nat : G.vertexConnectivity.toNat ≤ G.edgeConnectivity.toNat :=
     ENat.toNat_le_toNat G.vertexConnectivity_le_edgeConnectivity hedge_ne_top
-  exact (algebraicConnectivity_le_vertexConnectivity G hG).trans (Nat.cast_le.mpr hle_nat)
+  exact (algebraicConnectivity_le_vertexConnectivity_aux G hG).trans (Nat.cast_le.mpr hle_nat)
 
 /-- **Whitney's vertex-connectivity bound**: on a finite vertex type, vertex connectivity is at
 most the minimum degree, `G.vertexConnectivity ≤ G.minDegree`. -/
@@ -198,15 +211,17 @@ theorem vertexConnectivity_toNat_le_minDegree
 its algebraic connectivity is at most its minimum degree,
 `G.algebraicConnectivity ≤ (G.minDegree : ℝ)`. -/
 theorem algebraicConnectivity_le_minDegree
-    {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (hG : G ≠ ⊤) :
+    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (hG : G ≠ ⊤) :
     G.algebraicConnectivity ≤ (G.minDegree : ℝ) :=
-  (algebraicConnectivity_le_vertexConnectivity G hG).trans
+  (algebraicConnectivity_le_vertexConnectivity_aux G hG).trans
     (Nat.cast_le.mpr (vertexConnectivity_toNat_le_minDegree G))
 
 /-- **Fiedler's inequality**: for any finite non-complete simple graph `G ≠ ⊤`,
 `a(G) ≤ κ(G) ≤ κ'(G) ≤ δ(G)`. -/
 theorem fiedler_inequality
-    {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (hG : G ≠ ⊤) :
+    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (hG : G ≠ ⊤) :
     G.algebraicConnectivity ≤ (G.vertexConnectivity.toNat : ℝ) ∧
       (G.vertexConnectivity.toNat : ℝ) ≤ (G.edgeConnectivity.toNat : ℝ) ∧
       (G.edgeConnectivity.toNat : ℝ) ≤ (G.minDegree : ℝ) := by
@@ -217,7 +232,7 @@ theorem fiedler_inequality
     ENat.toNat_le_toNat G.vertexConnectivity_le_edgeConnectivity hedge_ne_top
   have hkm : G.edgeConnectivity.toNat ≤ G.minDegree :=
     ENat.toNat_le_of_le_natCast G.edgeConnectivity_le_minDegree
-  exact ⟨algebraicConnectivity_le_vertexConnectivity G hG, Nat.cast_le.mpr hkv,
+  exact ⟨algebraicConnectivity_le_vertexConnectivity_aux G hG, Nat.cast_le.mpr hkv,
     Nat.cast_le.mpr hkm⟩
 
 end FiedlerInequality

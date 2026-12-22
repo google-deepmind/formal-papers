@@ -39,9 +39,11 @@ across rows under both row insertion and column insertion.
   179--191.
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 1.2 and Appendix A.2.
 * B. E. Sagan, *The Symmetric Group*, 2nd ed., Springer GTM 203 (2001), Sections 3.2 and 3.3.
+* Bruce E. Sagan, Alexander N. Wilson, *Centralizers in the plactic monoid*, arXiv:2410.20460
+  (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace List
 
@@ -165,7 +167,7 @@ variable {α : Type*} [LinearOrder α]
 
 /-- Insert `x` into a strictly increasing column `col`, replacing and bumping the first entry
 weakly greater than `x`, or appending `x` at the bottom when all entries are strictly smaller. -/
-def colBump (x : α) : List α → List α × Option α
+@[expose] def colBump (x : α) : List α → List α × Option α
   | [] => ([x], none)
   | y :: col => if x ≤ y then (x :: col, some y) else
       let result := colBump x col
@@ -382,7 +384,7 @@ variable {α : Type*}
 
 /-- Transpose a Ferrers-shaped list of lists (rows to columns, or columns to rows) by collecting
 the `j`-th entries of all lists for `0 ≤ j < (M.headD []).length`. -/
-def transposeTableau (M : List (List α)) : List (List α) :=
+@[expose] def transposeTableau (M : List (List α)) : List (List α) :=
   (List.range (M.headD []).length).map fun j ↦ M.filterMap fun r ↦ r[j]?
 
 /-- Definitional unfolding of `Plactic.transposeTableau`. -/
@@ -720,7 +722,7 @@ variable {α : Type*} [LinearOrder α]
 /-- Schensted column insertion `x → C` on a list of columns `C`: insert `x` into the first column
 via `Plactic.colBump`, propagate any bumped letter to the next column, and stop when a letter is
 appended at the bottom of a column (possibly starting a new rightmost singleton column). -/
-def colInsertCols (x : α) : List (List α) → List (List α)
+@[expose] def colInsertCols (x : α) : List (List α) → List (List α)
   | [] => [[x]]
   | col :: cols => (colBump x col).1 :: (colBump x col).2.elim cols (colInsertCols · cols)
 
@@ -871,7 +873,7 @@ theorem _root_.List.IsTableauCols.colInsertCols {cols : List (List α)} (h : col
 
 /-- **Schensted column insertion** `x → T` on a tableau `T` given by its rows: transpose `T` to
 its columns, apply `Plactic.colInsertCols x`, and transpose back to rows. -/
-def colInsert (x : α) (T : List (List α)) : List (List α) :=
+@[expose] def colInsert (x : α) (T : List (List α)) : List (List α) :=
   transposeTableau (colInsertCols x (transposeTableau T))
 
 /-- Definitional unfolding of `Plactic.colInsert`. -/
@@ -955,7 +957,7 @@ variable {α : Type*}
 
 /-- The **column reading word** of a list of columns: read each column from bottom to top,
 scanning columns from left to right. -/
-def colReadingWord (cols : List (List α)) : List α :=
+@[expose] def colReadingWord (cols : List (List α)) : List α :=
   (cols.map List.reverse).flatten
 
 /-- Definitional unfolding of `Plactic.colReadingWord`. -/

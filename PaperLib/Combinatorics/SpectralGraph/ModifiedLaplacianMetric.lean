@@ -33,6 +33,11 @@ under standard Lean axioms.
 - **Discrete heat-equation matrix exponential identities**:
   `SimpleGraph.exp_smul_lapMatrix_eq_mul_exp_modLapMatrix` and
   `SimpleGraph.exp_smul_lapMatrix_eq_smul_exp_modLapMatrix`.
+
+## References
+
+* Enide Andrade, Geir Dahl, *Doubly Stochastic Matrices and Modified Laplacian Matrices of
+  Graphs*, arXiv:2509.18773 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -45,6 +45,12 @@ minorization on arbitrary nonempty measurable spaces.
 * `ProbabilityTheory.exists_nontrivial_univariateDrift_tvDist_geometric`,
   `ProbabilityTheory.exists_nontrivial_univariateDrift_not_unique_invariant`: `[Nontrivial]`
   positive and sharpness witnesses showing necessity of minorization.
+
+## References
+
+* Ibrahim Merad, Stéphane Gaïffas, *Convergence and concentration properties of constant
+  step-size SGD through Markov chains*, arXiv:2306.11497 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

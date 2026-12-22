@@ -3,6 +3,7 @@ module
 public import PaperLib.RingTheory.Ideal.PrimaryDecomposition
 public import Mathlib.RingTheory.GradedAlgebra.Radical
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.GradedAlgebra.Nakayama
@@ -22,7 +23,7 @@ decomposition for internally graded commutative semirings and rings:
 
 ## Main declarations
 
-* `Ideal.IsHomogeneous.colon_singleton`, `Ideal.IsHomogeneous.colon`, `Ideal.IsHomogeneous.pow`,
+* `Ideal.IsHomogeneous.colon`, `Ideal.IsHomogeneous.pow`,
   `Ideal.IsHomogeneous.idealSaturation`, `Ideal.IsHomogeneous.elemSaturation`.
 * `HomogeneousIdeal.colon`, `HomogeneousIdeal.mul_le_iff_le_colon`, `HomogeneousIdeal.saturation`,
   `HomogeneousIdeal.irrelevantSaturation`, `HomogeneousIdeal.irrelevantSaturation_eq_iff`.
@@ -99,9 +100,8 @@ private lemma proj_mul_of_right_mem {d : ι} {h : A} (hd : h ∈ 𝒜 d) (x : A)
     exact DirectSum.decompose_of_mem_ne 𝒜 (SetLike.GradedMul.mul_mem (SetLike.coe_mem _) hd)
       (fun heq ↦ hi (add_right_cancel heq ▸ hk))
 
-/-- Dividing a homogeneous ideal `J` by `{h}` for homogeneous `h` preserves homogeneity. -/
-theorem Ideal.IsHomogeneous.colon_singleton {J : Ideal A} (hJ : J.IsHomogeneous 𝒜) {h : A}
-    (hh : SetLike.IsHomogeneousElem 𝒜 h) :
+private lemma colon_singleton_of_isRightCancelAdd {J : Ideal A} (hJ : J.IsHomogeneous 𝒜)
+    {h : A} (hh : SetLike.IsHomogeneousElem 𝒜 h) :
     (J.colon ({h} : Set A)).IsHomogeneous 𝒜 := by
   obtain ⟨d, hd⟩ := hh
   intro i x hx
@@ -117,7 +117,7 @@ theorem Ideal.IsHomogeneous.colon {J K : Ideal A} (hJ : J.IsHomogeneous 𝒜)
     (J.colon (K : Set A)).IsHomogeneous 𝒜 := by
   obtain ⟨S, rfl⟩ := (Ideal.IsHomogeneous.iff_exists 𝒜 K).mp hK
   have heq : J.colon ((Ideal.span ((↑) '' S) : Ideal A) : Set A) =
-      ⨅ s : S, J.colon ({(s.1 : A)} : Set A) := by
+      ⨅ s : S, J.colon ({(s.val : A)} : Set A) := by
     rw [Ideal.colon_span]; ext x
     rw [Submodule.mem_colon, Ideal.mem_iInf]
     simp only [Set.mem_image, Subtype.exists, exists_and_right, exists_eq_right,
@@ -125,7 +125,7 @@ theorem Ideal.IsHomogeneous.colon {J K : Ideal A} (hJ : J.IsHomogeneous 𝒜)
     exact ⟨fun hx ⟨⟨a, ha⟩, haS⟩ ↦ hx a ⟨ha, haS⟩,
       fun hx a ⟨ha, haS⟩ ↦ hx ⟨⟨a, ha⟩, haS⟩⟩
   rw [heq]
-  exact Ideal.IsHomogeneous.iInf fun s ↦ hJ.colon_singleton s.1.2
+  exact Ideal.IsHomogeneous.iInf fun s ↦ colon_singleton_of_isRightCancelAdd hJ s.val.property
 
 /-- **Homogeneity of ideal saturations.** Over a right-cancellative additive grading monoid, the
 saturation `J.idealSaturation K` of any two homogeneous ideals `J, K : Ideal A` is homogeneous. -/
@@ -364,18 +364,18 @@ private lemma irrelevant_pow_mem_of_adjoin_eq_top {s : Finset A}
       Finset.setOfPred_mem]
     exact hadj
   have hmon (e : s →₀ ℕ) (r : 𝒜 0) :
-      φ (MvPolynomial.monomial e r) ∈ 𝒜 (e.sum fun g k ↦ k * deg g.1) ∧
+      φ (MvPolynomial.monomial e r) ∈ 𝒜 (e.sum fun g k ↦ k * deg g.val) ∧
       φ (MvPolynomial.monomial e r) ∈ (irrelevant 𝒜).toIdeal ^ (e.sum fun _ k ↦ k) := by
     rw [MvPolynomial.monomial_eq, map_mul, MvPolynomial.aeval_C, Finsupp.prod_pow, map_prod]
     simp_rw [map_pow]
-    have hterm (g : s) : φ (MvPolynomial.X g) ^ e g ∈ 𝒜 (e g * deg g.1) ∧
+    have hterm (g : s) : φ (MvPolynomial.X g) ^ e g ∈ 𝒜 (e g * deg g.val) ∧
         φ (MvPolynomial.X g) ^ e g ∈ (irrelevant 𝒜).toIdeal ^ e g := by
       simp only [φ, MvPolynomial.aeval_X]
       refine ⟨?_, Ideal.pow_mem_pow
-        (mem_irrelevant_of_mem 𝒜 (hdeg_pos g.1 g.2) (hdeg_mem g.1 g.2)) (e g)⟩
-      simpa only [smul_eq_mul] using SetLike.pow_mem_graded (e g) (hdeg_mem g.1 g.2)
+        (mem_irrelevant_of_mem 𝒜 (hdeg_pos g.val g.property) (hdeg_mem g.val g.property)) (e g)⟩
+      simpa only [smul_eq_mul] using SetLike.pow_mem_graded (e g) (hdeg_mem g.val g.property)
     have hprod (u : Finset s) :
-        (∏ g ∈ u, φ (MvPolynomial.X g) ^ e g) ∈ 𝒜 (∑ g ∈ u, e g * deg g.1) ∧
+        (∏ g ∈ u, φ (MvPolynomial.X g) ^ e g) ∈ 𝒜 (∑ g ∈ u, e g * deg g.val) ∧
         (∏ g ∈ u, φ (MvPolynomial.X g) ^ e g) ∈ (irrelevant 𝒜).toIdeal ^ (∑ g ∈ u, e g) := by
       induction u using Finset.induction_on with
       | empty =>
@@ -384,12 +384,12 @@ private lemma irrelevant_pow_mem_of_adjoin_eq_top {s : Finset A}
       | insert g u hgu ih =>
         rw [Finset.prod_insert hgu, Finset.sum_insert hgu, Finset.sum_insert hgu, pow_add]
         exact ⟨SetLike.GradedMul.mul_mem (hterm g).1 ih.1, Ideal.mul_mem_mul (hterm g).2 ih.2⟩
-    have h1 : (e.sum fun g k ↦ k * deg g.1) = ∑ g : s, e g * deg g.1 :=
+    have h1 : (e.sum fun g k ↦ k * deg g.val) = ∑ g : s, e g * deg g.val :=
       Finsupp.sum_fintype e _ fun _ ↦ zero_mul _
     have h2 : (e.sum fun _ k ↦ k) = ∑ g : s, e g := Finsupp.sum_fintype e _ fun _ ↦ rfl
     rw [h1, h2, SetLike.GradeZero.algebraMap_apply]
     refine ⟨?_, Ideal.mul_mem_left _ _ (hprod Finset.univ).2⟩
-    simpa only [zero_add] using SetLike.GradedMul.mul_mem r.2 (hprod Finset.univ).1
+    simpa only [zero_add] using SetLike.GradedMul.mul_mem r.property (hprod Finset.univ).1
   refine ⟨D, hD_pos, fun M m hm x hxm ↦ ?_⟩
   obtain ⟨p, rfl⟩ := hsurj x
   rw [← DirectSum.decompose_of_mem_same 𝒜 hxm, ← GradedRing.proj_apply,
@@ -397,11 +397,11 @@ private lemma irrelevant_pow_mem_of_adjoin_eq_top {s : Finset A}
   refine Ideal.sum_mem _ fun e _ ↦ ?_
   obtain ⟨hdeg_e, hpow_e⟩ := hmon e (p.coeff e)
   rw [GradedRing.proj_apply]
-  by_cases hem : (e.sum fun g k ↦ k * deg g.1) = m
+  by_cases hem : (e.sum fun g k ↦ k * deg g.val) = m
   · rw [DirectSum.decompose_of_mem_same 𝒜 (hem ▸ hdeg_e)]
-    have hsum_le : (e.sum fun g k ↦ k * deg g.1) ≤ (e.sum fun _ k ↦ k) * D := by
+    have hsum_le : (e.sum fun g k ↦ k * deg g.val) ≤ (e.sum fun _ k ↦ k) * D := by
       rw [Finsupp.sum_mul]
-      exact Finsupp.sum_le_sum fun g _ ↦ Nat.mul_le_mul_left (e g) (hdeg_le g.1 g.2)
+      exact Finsupp.sum_le_sum fun g _ ↦ Nat.mul_le_mul_left (e g) (hdeg_le g.val g.property)
     exact Ideal.pow_le_pow_right
       (Nat.le_of_mul_le_mul_right (hm.trans (hem ▸ hsum_le)) hD_pos) hpow_e
   · rw [DirectSum.decompose_of_mem_ne 𝒜 hdeg_e hem]; exact Submodule.zero_mem _
@@ -419,7 +419,7 @@ theorem eventually_le_of_le_irrelevantSaturation [IsNoetherianRing A]
       fun n ↦ (DirectSum.decompose 𝒜 f n : A)
   have hs_irr_pos (x : A) (hx : x ∈ s_irr) : ∃ i, 0 < i ∧ x ∈ 𝒜 i := by
     simp only [s_irr, Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter] at hx
-    obtain ⟨f, -, n, ⟨-, hn⟩, rfl⟩ := hx; exact ⟨n, hn, (DirectSum.decompose 𝒜 f n).2⟩
+    obtain ⟨f, -, n, ⟨-, hn⟩, rfl⟩ := hx; exact ⟨n, hn, (DirectSum.decompose 𝒜 f n).property⟩
   have hs_irr_span : (irrelevant 𝒜).toIdeal ≤ Ideal.span (s_irr : Set A) := by
     rw [← hF_irr, Ideal.span_le]; intro f hf
     have hfI : f ∈ (irrelevant 𝒜).toIdeal := hF_irr ▸ Ideal.subset_span hf
@@ -436,10 +436,10 @@ theorem eventually_le_of_le_irrelevantSaturation [IsNoetherianRing A]
       (hs_irr_span.trans le_sup_left))
   obtain ⟨F_J, hF_J⟩ := IsNoetherian.noetherian J.toIdeal
   let genJ : Finset (Σ c : ℕ, 𝒜 c) := F_J.biUnion fun f ↦
-    (DirectSum.decompose 𝒜 f).support.attach.image fun n ↦ ⟨n.1, DirectSum.decompose 𝒜 f n.1⟩
+    (DirectSum.decompose 𝒜 f).support.attach.image fun n ↦ ⟨n.val, DirectSum.decompose 𝒜 f n.val⟩
   have hgenJ_mem (g : Σ c : ℕ, 𝒜 c) (hg : g ∈ genJ) : (g.2 : A) ∈ J.toIdeal := by
     simp only [genJ, Finset.mem_biUnion, Finset.mem_image, Finset.mem_attach, true_and] at hg
-    obtain ⟨f, hf, n, rfl⟩ := hg; exact J.isHomogeneous n.1 (hF_J ▸ Ideal.subset_span hf)
+    obtain ⟨f, hf, n, rfl⟩ := hg; exact J.isHomogeneous n.val (hF_J ▸ Ideal.subset_span hf)
   have hgenJ_span : J.toIdeal ≤ Ideal.span ((fun g : Σ c : ℕ, 𝒜 c ↦ (g.2 : A)) '' genJ) := by
     rw [← hF_J, Ideal.span_le]; intro f hf
     rw [← DirectSum.sum_support_decompose 𝒜 f]
@@ -448,10 +448,10 @@ theorem eventually_le_of_le_irrelevantSaturation [IsNoetherianRing A]
       true_and]
     exact ⟨f, hf, ⟨n, hn⟩, rfl⟩
   choose m_exp hm_exp using fun g : genJ ↦
-    Ideal.mem_idealSaturation_iff.mp (hle (hgenJ_mem g.1 g.2))
+    Ideal.mem_idealSaturation_iff.mp (hle (hgenJ_mem g.val g.property))
   let M : ℕ := genJ.attach.sup m_exp
   have hM_colon (g : genJ) :
-      (g.1.2 : A) ∈ K.toIdeal.colon (((irrelevant 𝒜).toIdeal ^ M : Ideal A) : Set A) :=
+      (g.val.2 : A) ∈ K.toIdeal.colon (((irrelevant 𝒜).toIdeal ^ M : Ideal A) : Set A) :=
     Ideal.monotone_colon_pow K.toIdeal _ (Finset.le_sup (Finset.mem_attach genJ g)) (hm_exp g)
   let C : ℕ := genJ.sup Sigma.fst
   refine ⟨C + M * D, fun n hn x hxn hxJ ↦ ?_⟩
@@ -459,9 +459,9 @@ theorem eventually_le_of_le_irrelevantSaturation [IsNoetherianRing A]
   rw [← HomogeneousIdeal.mem_iff, ← DirectSum.decompose_of_mem_same 𝒜 hxn,
     ← GradedRing.proj_apply, ← hsum, map_sum]
   refine Ideal.sum_mem _ fun u _ ↦ ?_
-  obtain ⟨g, hg_mem, hg_eq⟩ := (elem u).2
-  change GradedRing.proj 𝒜 n (coeff u * (elem u).1) ∈ K.toIdeal
-  rw [← hg_eq, GradedRing.proj_apply, DirectSum.coe_decompose_mul_of_right_mem 𝒜 n g.2.2]
+  obtain ⟨g, hg_mem, hg_eq⟩ := (elem u).property
+  change GradedRing.proj 𝒜 n (coeff u * (elem u).val) ∈ K.toIdeal
+  rw [← hg_eq, GradedRing.proj_apply, DirectSum.coe_decompose_mul_of_right_mem 𝒜 n g.2.property]
   split_ifs with hgn
   · have hdeg_C : g.1 ≤ C := Finset.le_sup (f := Sigma.fst) hg_mem
     have hcoeff_irr : (DirectSum.decompose 𝒜 (coeff u) (n - g.1) : A) ∈
@@ -527,7 +527,7 @@ theorem Ideal.IsHomogeneous.isPrimary_iff {Q : Ideal A} (hQ : Q.IsHomogeneous �
   · have hy0 : y = 0 := by rw [← DirectSum.sum_support_decompose 𝒜 y, hemp, Finset.sum_empty]
     exact hy0 ▸ Q.radical.zero_mem
   have hy_nonempty : (DirectSum.decompose 𝒜 y).support.Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr hemp
+    Finset.ne_empty_iff_nonempty.mp hemp
   let j₀ := (DirectSum.decompose 𝒜 y).support.min' hy_nonempty
   have hj₀_mem : j₀ ∈ (DirectSum.decompose 𝒜 y).support := Finset.min'_mem _ hy_nonempty
   let y₁ : A := DirectSum.decompose 𝒜 y j₀
@@ -897,8 +897,8 @@ theorem HomogeneousIdeal.irrelevantSaturation_mvPolySq_eq_irrelevantSaturation_m
       Ideal.span_le]
     rintro _ ⟨b, rfl⟩; rw [Subsingleton.elim b 0]
     exact Ideal.mem_radical_iff.mpr ⟨k, Ideal.mem_span_singleton_self _⟩
-  exact ⟨(HomogeneousIdeal.eq_top_iff _).mpr (htop 2),
-    (HomogeneousIdeal.eq_top_iff _).mpr (htop 3)⟩
+  exact ⟨HomogeneousIdeal.toIdeal_eq_top.mp (htop 2),
+    HomogeneousIdeal.toIdeal_eq_top.mp (htop 3)⟩
 
 /-- The monomial ideal `Ideal.embIdeal = (X₀^2, X₀ X₁)` in `MvPolynomial (Fin 2) ℚ` is
 homogeneous with respect to the standard total-degree grading. -/

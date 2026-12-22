@@ -69,6 +69,8 @@ $\theta(n, 0) = 0$. All results are proved unconditionally under standard Lean a
   `doi:10.1007/978-3-662-28579-4`.
 * L. Tóth, *Menon's identity and arithmetical sums representing functions of several variables*,
   Rend. Semin. Mat. Univ. Politec. Torino **69** (2011), 97–110, `arXiv:1103.5861`.
+* Steven Brown, *Distance between consecutive elements of the multiplicative group of integers
+  modulo $n$*, arXiv:2311.06873 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -229,7 +231,7 @@ theorem nagellTotient_le_totient (n : ℤ) (k : ℕ) : nagellTotient n k ≤ k.t
   · let _ : NeZero k := ⟨hk⟩
     rw [nagellTotient_eq_natCard_isUnit, ← ZMod.card_units_eq_totient,
       ← _root_.Nat.card_eq_fintype_card]
-    exact _root_.Nat.card_le_card_of_injective (fun x ↦ x.2.1.unit) fun _ _ h ↦
+    exact _root_.Nat.card_le_card_of_injective (fun x ↦ x.property.1.unit) fun _ _ h ↦
       Subtype.ext (congrArg Units.val h)
 
 /-- Summing Nagell's totient over a complete residue system modulo `k` yields `k.totient ^ 2`. -/

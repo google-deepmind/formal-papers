@@ -73,6 +73,11 @@ standard axioms:
   `Chebyshev.not_exists_siegelWalfisz_bound_of_not_isCoprime`,
   `Chebyshev.not_exists_siegelWalfisz_bound_mod_four_two`: necessity and sharpness of the
   coprimality condition $\gcd(r, q) = 1$.
+
+## References
+
+* Jin Li, *Large Even Number Represent The Sum Of Odd Primes*, arXiv:1404.3296 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

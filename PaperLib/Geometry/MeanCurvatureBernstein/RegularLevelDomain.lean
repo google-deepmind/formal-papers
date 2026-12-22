@@ -13,7 +13,8 @@ import Mathlib.MeasureTheory.Integral.Indicator
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Sard.OutermostStratum
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Continuity
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.LocallyConstant
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.TangentJump
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.UnboundedComponent
@@ -695,13 +696,14 @@ theorem exists_regularLevelBoundary {v : ℂ → ℝ} {r : ℝ} (hv : ContDiff �
   -- Step 4: Finite subcover of compact `K` by flow boxes, periodicity, and finite orbit family.
   choose boxEps boxU hboxEps hboxOpen hboxMem hboxSubK hboxInterK hboxDisjRet hboxIn hboxOut
     hboxPreconn hboxOutMem using hflow_box
-  have hcover : K ⊆ ⋃ z : K, boxU z.1 z.2 := fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, hboxMem z hz⟩
-  obtain ⟨finCov, hfinCov⟩ := hK_cpt.elim_finite_subcover (fun z : K ↦ boxU z.1 z.2)
-    (fun z ↦ hboxOpen z.1 z.2) hcover
+  have hcover : K ⊆ ⋃ z : K, boxU z.val z.property :=
+      fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, hboxMem z hz⟩
+  obtain ⟨finCov, hfinCov⟩ := hK_cpt.elim_finite_subcover (fun z : K ↦ boxU z.val z.property)
+    (fun z ↦ hboxOpen z.val z.property) hcover
   set N : ℕ := finCov.card
   let eCov : Fin N ≃ finCov := finCov.equivFin.symm
-  let xCov : Fin N → ℂ := fun i ↦ (eCov i).1.1
-  have hxCov_K : ∀ i : Fin N, xCov i ∈ K := fun i ↦ (eCov i).1.2
+  let xCov : Fin N → ℂ := fun i ↦ (eCov i).val.val
+  have hxCov_K : ∀ i : Fin N, xCov i ∈ K := fun i ↦ (eCov i).val.property
   let εCov : Fin N → ℝ := fun i ↦ boxEps (xCov i) (hxCov_K i)
   let UCov : Fin N → Set ℂ := fun i ↦ boxU (xCov i) (hxCov_K i)
   have hUCov_cover : K ⊆ ⋃ i : Fin N, UCov i := fun z hz ↦ by

@@ -245,11 +245,13 @@ variable {α β : Type*}
 /-- Multiplicative cascade weight along a length-$k$ word $u : \mathrm{Fin}\,k \to \beta$:
 $\prod_{r=0}^{k-1} W_{u(r)}(\omega(u(0),\dots,u(r-1)))$. -/
 def cascadeWordWeight (W : β → α → ℝ) (k : ℕ) (u : Fin k → β) (ω : List β → α) : ℝ :=
-  ∏ r : Fin k, W (u r) (ω (List.ofFn (fun j : Fin r.1 ↦ u ⟨j.1, j.2.trans r.2⟩)))
+  ∏ r : Fin k, W (u r) (ω (List.ofFn (fun j : Fin r.val ↦ u ⟨j.val, j.isLt.trans r.isLt⟩)))
 
 theorem cascadeWordWeight_def (W : β → α → ℝ) (k : ℕ) (u : Fin k → β) (ω : List β → α) :
     cascadeWordWeight W k u ω =
-      ∏ r : Fin k, W (u r) (ω (List.ofFn (fun j : Fin r.1 ↦ u ⟨j.1, j.2.trans r.2⟩))) := by rfl
+      ∏ r : Fin k, W (u r) (ω (List.ofFn (fun j : Fin r.val ↦ u ⟨j.val, j.isLt.trans r.isLt⟩))) :=
+        by
+        rfl
 
 @[simp]
 theorem cascadeWordWeight_zero (W : β → α → ℝ) (u : Fin 0 → β) (ω : List β → α) :

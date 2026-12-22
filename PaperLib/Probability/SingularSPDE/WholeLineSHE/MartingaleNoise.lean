@@ -68,7 +68,7 @@ private abbrev splitDetSub [IsProbabilityMeasure μ] (ℱ : Filtration ℝ mΩ) 
 
 private lemma splitDetSub_coeFn_ae [IsProbabilityMeasure μ] (ℱ : Filtration ℝ mΩ) (T : ℝ)
     {ψ : ℝ × ℝ → ℝ} (hψ : MemLp ψ 2 posHalfLineSpaceTimeMeasure) :
-    ((splitDetSub (μ := μ) ℱ T hψ).1 : (ℝ × ℝ) × Ω → ℝ) =ᵐ[posHalfLineSpaceTimeMeasure.prod μ]
+    ((splitDetSub (μ := μ) ℱ T hψ).val : (ℝ × ℝ) × Ω → ℝ) =ᵐ[posHalfLineSpaceTimeMeasure.prod μ]
       fun p ↦ splitIocT T ψ p.1 :=
   (isLinePredictableWalshIntegrand_of_det (μ := μ) (ℱ := ℱ) (T := T)
     (memLp_splitIocT hψ) (fun _ hz ↦ ite_eq_right fun h ↦ hz (mem_Ioc.mpr h))).memLp.coeFn_toLp
@@ -77,15 +77,15 @@ private abbrev splitUNZ [IsProbabilityMeasure μ] (hZ : IsPosTimeSheMartingale �
     (hlam : lam ≠ 0) {ψ : ℝ × ℝ → ℝ} (hψ : MemLp ψ 2 posHalfLineSpaceTimeMeasure) :
     orthoSubspace hZ :=
   ⟨walshMulBddL2 (memLp_top_posIndNZ (μ := μ) (T := T) hZ.measurable)
-      (splitDetSub (μ := μ) ℱ T hψ).1,
-    walshMulBddL2_posIndNZ_mem_orthoSubspace hZ hlam (splitDetSub (μ := μ) ℱ T hψ).2⟩
+      (splitDetSub (μ := μ) ℱ T hψ).val,
+    walshMulBddL2_posIndNZ_mem_orthoSubspace hZ hlam (splitDetSub (μ := μ) ℱ T hψ).property⟩
 
 private abbrev splitUZ0 [IsProbabilityMeasure μ] (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
     {ψ : ℝ × ℝ → ℝ} (hψ : MemLp ψ 2 posHalfLineSpaceTimeMeasure) :
     lineWalshPredictableSubspace μ ℱ T :=
   ⟨walshMulBddL2 (memLp_top_posIndZ0 (μ := μ) (T := T) hZ.measurable)
-      (splitDetSub (μ := μ) ℱ T hψ).1,
-    walshMulBddL2_posIndZ0_mem_predictable hZ (splitDetSub (μ := μ) ℱ T hψ).2⟩
+      (splitDetSub (μ := μ) ℱ T hψ).val,
+    walshMulBddL2_posIndZ0_mem_predictable hZ (splitDetSub (μ := μ) ℱ T hψ).property⟩
 
 /-- Identifies the Walsh integral `J` of a split white noise `W = I_o ∘ Mnz + I_w ∘ Mz0` on
 predictable integrands and concludes the martingale representation for all $C_c^\infty(\mathbb{R})$
@@ -109,11 +109,11 @@ private lemma walshIntegral_rep_of_split [IsProbabilityMeasure μ]
         (fun _ hz ↦ ite_eq_right fun h ↦ hz ⟨ha.trans h.1, h.2.trans hb⟩)
       let d : lineWalshPredictableSubspace μp ℱp T := ⟨hpred.memLp.toLp _, hpred.choose_spec⟩
       let uNZ : orthoSubspace hZp :=
-        ⟨walshMulBddL2 (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable) d.1,
-          walshMulBddL2_posIndNZ_mem_orthoSubspace hZp hlam d.2⟩
+        ⟨walshMulBddL2 (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable) d.val,
+          walshMulBddL2_posIndNZ_mem_orthoSubspace hZp hlam d.property⟩
       let uZ0 : lineWalshPredictableSubspace μp ℱp T :=
-        ⟨walshMulBddL2 (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable) d.1,
-          walshMulBddL2_posIndZ0_mem_predictable hZp d.2⟩
+        ⟨walshMulBddL2 (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable) d.val,
+          walshMulBddL2_posIndZ0_mem_predictable hZp d.property⟩
       W ψab =ᵐ[μp] fun p ↦ (orthoIntegralIsometry hZp uNZ) p + (hJ'.toLpIsometry uZ0) p) :
     ∀ (a b : ℝ) (ha : 0 < a) (_ : a ≤ b) (hb : b ≤ T) (φ : ℝ → ℝ)
       (_ : ContDiff ℝ ∞ φ) (_ : HasCompactSupport φ),
@@ -135,10 +135,10 @@ private lemma walshIntegral_rep_of_split [IsProbabilityMeasure μ]
   let Mz0 := walshMulBddL2 (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable)
   let Tnz : P →L[ℝ] orthoSubspace hZp :=
     ContinuousLinearMap.codRestrict (Mnz.comp P.subtypeL) (orthoSubspace hZp)
-      (fun u ↦ walshMulBddL2_posIndNZ_mem_orthoSubspace hZp hlam u.2)
+      (fun u ↦ walshMulBddL2_posIndNZ_mem_orthoSubspace hZp hlam u.property)
   let Tz0 : P →L[ℝ] P :=
     ContinuousLinearMap.codRestrict (Mz0.comp P.subtypeL) P
-      (fun u ↦ walshMulBddL2_posIndZ0_mem_predictable hZp u.2)
+      (fun u ↦ walshMulBddL2_posIndZ0_mem_predictable hZp u.property)
   let L₁ : P →L[ℝ] Lp ℝ 2 μp := hJ.toLpIsometry.toContinuousLinearMap
   let L₂ : P →L[ℝ] Lp ℝ 2 μp :=
     (I_o.toContinuousLinearMap.comp Tnz) + (I_w.toContinuousLinearMap.comp Tz0)
@@ -181,23 +181,23 @@ private lemma walshIntegral_rep_of_split [IsProbabilityMeasure μ]
         (fun _ hz ↦ ite_eq_right fun h ↦ hz ⟨ha.trans h.1, h.2.trans hb⟩)
       let d : P := ⟨hdet_pred.memLp.toLp _, hdet_pred.choose_spec⟩
       let uNZ : orthoSubspace hZp :=
-        ⟨Mnz d.1, walshMulBddL2_posIndNZ_mem_orthoSubspace hZp hlam d.2⟩
-      let uZ0 : P := ⟨Mz0 d.1, walshMulBddL2_posIndZ0_mem_predictable hZp d.2⟩
-      have hd_coe : (d.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) =ᵐ[ν.prod μp] fun p ↦ ψab p.1 :=
+        ⟨Mnz d.val, walshMulBddL2_posIndNZ_mem_orthoSubspace hZp hlam d.property⟩
+      let uZ0 : P := ⟨Mz0 d.val, walshMulBddL2_posIndZ0_mem_predictable hZp d.property⟩
+      have hd_coe : (d.val : (ℝ × ℝ) × Ω × Ω' → ℝ) =ᵐ[ν.prod μp] fun p ↦ ψab p.1 :=
         hdet_pred.memLp.coeFn_toLp
       have hTnz_eq : Tnz u =
-          ⟨walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μp) a hYinf) uNZ.1,
+          ⟨walshMulBddL2 (memLp_top_Ioi_mul_spaceTime (μ := μp) a hYinf) uNZ.val,
             walshMulBddL2_Ioi_mul_mem_orthoSubspace hZp hYm hYinf uNZ⟩ := by
         refine Subtype.ext (Lp.ext ?_)
         filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T)
-            hZp.measurable) u.1,
+            hZp.measurable) u.val,
           (memLp_two_rect_prod (a := a) (b := b) hφ_lp hYinf).coeFn_toLp,
-          walshMulBddL2_coeFn_ae (memLp_top_Ioi_mul_spaceTime (μ := μp) a hYinf) uNZ.1,
-          walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable) d.1,
+          walshMulBddL2_coeFn_ae (memLp_top_Ioi_mul_spaceTime (μ := μp) a hYinf) uNZ.val,
+          walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable) d.val,
           hd_coe] with q h1 h2 h3 h4 h5
-        change ((Mnz u.1 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
-          ((walshMulBddL2 _ uNZ.1 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q
-        rw [h1, show (u.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _ from h2, h3, h4, h5]
+        change ((Mnz u.val : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+          ((walshMulBddL2 _ uNZ.val : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q
+        rw [h1, show (u.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _ from h2, h3, h4, h5]
         dsimp only [ψab]
         by_cases h1q : a < q.1.1 ∧ q.1.1 ≤ b
         · simp only [ite_eq_left h1q, ite_eq_left h1q.1]; ring
@@ -205,13 +205,13 @@ private lemma walshIntegral_rep_of_split [IsProbabilityMeasure μ]
           · have hnb : ¬ q.1.1 ≤ b := fun hb' ↦ h1q ⟨haq, hb'⟩
             simp [haq, hnb]
           · simp [haq]
-      have hIoi_uNZ : (⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) a) uNZ.1,
+      have hIoi_uNZ : (⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) a) uNZ.val,
           walshMulBddL2_Ioi_mem_orthoSubspace hZp a uNZ⟩ : orthoSubspace hZp) = uNZ := by
         refine Subtype.ext (Lp.ext ?_)
-        filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μp) a) uNZ.1,
-          walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable) d.1,
+        filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μp) a) uNZ.val,
+          walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable) d.val,
           hd_coe] with q h1 h2 h3
-        change ((walshMulBddL2 _ uNZ.1 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+        change ((walshMulBddL2 _ uNZ.val : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
         rw [h1, h2, h3]; dsimp only [ψab]; by_cases haq : a < q.1.1 <;> simp [haq]
       have hIo_Tnz : (I_o (Tnz u) : Ω × Ω' → ℝ) =ᵐ[μp] fun p ↦ Y p * (I_o uNZ) p := by
         rw [hTnz_eq, orthoIntegralIsometry_Ioi_mul hZp hYm hYinf uNZ, hIoi_uNZ]
@@ -222,13 +222,13 @@ private lemma walshIntegral_rep_of_split [IsProbabilityMeasure μ]
       have hTz0_eq : Tz0 u = ⟨hpredZ0_Y.memLp.toLp _, hpredZ0_Y.choose_spec⟩ := by
         refine Subtype.ext (Lp.ext ?_)
         filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T)
-            hZp.measurable) u.1,
+            hZp.measurable) u.val,
           (memLp_two_rect_prod (a := a) (b := b) hφ_lp hYinf).coeFn_toLp,
           hpredZ0_Y.memLp.coeFn_toLp,
-          walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable) d.1,
+          walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable) d.val,
           hd_coe] with q h1 h2 h3 h4 h5
-        change ((Mz0 u.1 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
-        rw [h1, show (u.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _ from h2, h3]
+        change ((Mz0 u.val : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+        rw [h1, show (u.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _ from h2, h3]
         dsimp only [Function.uncurry, Function.curry]
         rw [h4, h5]; dsimp only [ψab]
         by_cases h1q : a < q.1.1 ∧ q.1.1 ≤ b
@@ -240,8 +240,8 @@ private lemma walshIntegral_rep_of_split [IsProbabilityMeasure μ]
       have hZ0_1_eq : uZ0 = ⟨hpredZ0_1.memLp.toLp _, hpredZ0_1.choose_spec⟩ := by
         refine Subtype.ext (Lp.ext ?_)
         filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T)
-            hZp.measurable) d.1, hd_coe, hpredZ0_1.memLp.coeFn_toLp] with q h1 h2 h3
-        change (uZ0.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+            hZp.measurable) d.val, hd_coe, hpredZ0_1.memLp.coeFn_toLp] with q h1 h2 h3
+        change (uZ0.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
         rw [h3]; dsimp only [Function.uncurry, Function.curry]
         by_cases haq : a < q.1.1
         · rw [ite_eq_left haq]
@@ -249,7 +249,7 @@ private lemma walshIntegral_rep_of_split [IsProbabilityMeasure μ]
       have hIw_Tz0 : (I_w (Tz0 u) : Ω × Ω' → ℝ) =ᵐ[μp] fun p ↦ Y p * (I_w uZ0) p := by
         rw [hTz0_eq]
         have hI_uZ0 : (I_w uZ0 : Ω × Ω' → ℝ) =ᵐ[μp]
-            J' (fun z om ↦ if a < z.1 then Function.curry (uZ0.1 : _) z om else 0) := by
+            J' (fun z om ↦ if a < z.1 then Function.curry (uZ0.val : _) z om else 0) := by
           conv_lhs => rw [hZ0_1_eq]
           exact hJ'.toLpIsometry_coeFn_ae hpredZ0_1.memLp hpredZ0_1.choose_spec
         filter_upwards [hJ'.toLpIsometry_coeFn_ae hpredZ0_Y.memLp hpredZ0_Y.choose_spec,
@@ -268,7 +268,7 @@ private lemma walshIntegral_rep_of_split [IsProbabilityMeasure μ]
         Ω × Ω' → ℝ) p
       rw [h1', h2, h3, h4, Pi.add_apply, h5, h6]
       ring
-    exact fun u ↦ (hP_le u.2).2
+    exact fun u ↦ (hP_le u.property).2
   intro a b ha hab hb φ hφ hsupp
   let g : OrthoGen μp ℱp T α lam Zp :=
     ⟨a, b, ha, hab, hb, φ, hφ, hsupp, fun _ ↦ 1, measurable_const, memLp_const 1⟩
@@ -289,7 +289,7 @@ private lemma walshIntegral_rep_of_split [IsProbabilityMeasure μ]
   have hTnz_u : Tnz u = g.toSub hZp := by
     refine Subtype.ext (Lp.ext ?_)
     filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable)
-        u.1, (g.fnMemLp hZp).coeFn_toLp] with p h1 h2
+        u.val, (g.fnMemLp hZp).coeFn_toLp] with p h1 h2
     change ((Mnz (g.toLp hZp) : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) p =
       (g.toLp hZp : (ℝ × ℝ) × Ω × Ω' → ℝ) p
     rw [h1, show (g.toLp hZp) p = g.fn p from h2, posIndNZ_def, OrthoGen.fn_def]
@@ -304,7 +304,7 @@ private lemma walshIntegral_rep_of_split [IsProbabilityMeasure μ]
   have hTz0_u : Tz0 u = 0 := by
     refine Subtype.ext (Lp.ext ?_)
     filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable)
-        u.1, (g.fnMemLp hZp).coeFn_toLp, Lp.coeFn_zero ℝ 2 (ν.prod μp)] with p h1 h2 h0
+        u.val, (g.fnMemLp hZp).coeFn_toLp, Lp.coeFn_zero ℝ 2 (ν.prod μp)] with p h1 h2 h0
     change ((Mz0 (g.toLp hZp) : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) p =
       ((0 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) p
     rw [h1, show (g.toLp hZp) p = g.fn p from h2, h0, Pi.zero_apply, posIndZ0_def, OrthoGen.fn_def]
@@ -388,7 +388,7 @@ private lemma splitNoise_rect_condCharFun [IsProbabilityMeasure μ]
   let ψIocT := splitIocT T
   let detSub : ∀ {ψ : ℝ × ℝ → ℝ}, MemLp ψ 2 ν → P := fun hψ ↦ splitDetSub (μ := μp) ℱp T hψ
   let hdet_coe : ∀ {ψ} (hψ : MemLp ψ 2 ν),
-      ((detSub hψ).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) =ᵐ[ν.prod μp] fun p ↦ ψIocT ψ p.1 :=
+      ((detSub hψ).val : (ℝ × ℝ) × Ω × Ω' → ℝ) =ᵐ[ν.prod μp] fun p ↦ ψIocT ψ p.1 :=
     fun hψ ↦ splitDetSub_coeFn_ae (μ := μp) ℱp T hψ
   let uNZ : ∀ {ψ : ℝ × ℝ → ℝ}, MemLp ψ 2 ν → orthoSubspace hZp := fun hψ ↦ splitUNZ hZp hlam hψ
   let uZ0 : ∀ {ψ : ℝ × ℝ → ℝ}, MemLp ψ 2 ν → P := fun hψ ↦ splitUZ0 hZp hψ
@@ -447,35 +447,35 @@ private lemma splitNoise_rect_condCharFun [IsProbabilityMeasure μ]
     -- B r agrees a.e. with W (rect r) for all r : ℝ≥0
     have hB_ae_W : ∀ r : ℝ≥0, B r =ᵐ[μp] W (rect r) := fun r ↦ by
       have hunz_r : (⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) (r : ℝ))
-            (uNZ (hrect_lp rT)).1,
+            (uNZ (hrect_lp rT)).val,
           walshMulBddL2_Iic_mem_orthoSubspace hZp (r : ℝ) (uNZ (hrect_lp rT))⟩ :
           orthoSubspace hZp) = uNZ (hrect_lp r) := by
         refine Subtype.ext (Lp.ext ?_)
         filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (r : ℝ))
-            (uNZ (hrect_lp rT)).1,
+            (uNZ (hrect_lp rT)).val,
           walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable)
-            (detSub (hrect_lp rT)).1,
+            (detSub (hrect_lp rT)).val,
           walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable)
-            (detSub (hrect_lp r)).1,
+            (detSub (hrect_lp r)).val,
           hdet_coe (hrect_lp rT), hdet_coe (hrect_lp r)] with q h1 h2 h3 h4 h5
-        change ((walshMulBddL2 _ (uNZ (hrect_lp rT)).1 : Lp ℝ 2 (ν.prod μp)) :
+        change ((walshMulBddL2 _ (uNZ (hrect_lp rT)).val : Lp ℝ 2 (ν.prod μp)) :
           (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
         rw [h1]; dsimp only [uNZ]; rw [h2, h3, h4, h5]; dsimp only [ψIocT, rect]; rw [hrT_val]
         by_cases h0 : 0 < q.1.1 <;> by_cases hT' : q.1.1 ≤ T <;>
           by_cases hr' : q.1.1 ≤ (r : ℝ) <;> simp [h0, hT', hr']
       have huz0_r : (⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) (r : ℝ))
-            (uZ0 (hrect_lp rT)).1,
+            (uZ0 (hrect_lp rT)).val,
           walshMulBddL2_Iic_mem_predictable (r : ℝ) (uZ0 (hrect_lp rT))⟩ : P) =
           uZ0 (hrect_lp r) := by
         refine Subtype.ext (Lp.ext ?_)
         filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) (r : ℝ))
-            (uZ0 (hrect_lp rT)).1,
+            (uZ0 (hrect_lp rT)).val,
           walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable)
-            (detSub (hrect_lp rT)).1,
+            (detSub (hrect_lp rT)).val,
           walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable)
-            (detSub (hrect_lp r)).1,
+            (detSub (hrect_lp r)).val,
           hdet_coe (hrect_lp rT), hdet_coe (hrect_lp r)] with q h1 h2 h3 h4 h5
-        change ((walshMulBddL2 _ (uZ0 (hrect_lp rT)).1 : Lp ℝ 2 (ν.prod μp)) :
+        change ((walshMulBddL2 _ (uZ0 (hrect_lp rT)).val : Lp ℝ 2 (ν.prod μp)) :
           (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
         rw [h1]; dsimp only [uZ0]; rw [h2, h3, h4, h5]; dsimp only [ψIocT, rect]; rw [hrT_val]
         by_cases h0 : 0 < q.1.1 <;> by_cases hT' : q.1.1 ≤ T <;>
@@ -563,14 +563,14 @@ private lemma splitNoise_rect_condCharFun [IsProbabilityMeasure μ]
         rw [integral_add hi12 hi3, integral_add hi1 hi2]
         have h1 : ∫ p in A, (I_o (uNZ hrect_st_lp)) p ∂μp = 0 := by
           have hu_ioi : uNZ hrect_st_lp =
-              ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) (s' : ℝ)) (uNZ hrect_st_lp).1,
+              ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) (s' : ℝ)) (uNZ hrect_st_lp).val,
                 walshMulBddL2_Ioi_mem_orthoSubspace hZp (s' : ℝ) (uNZ hrect_st_lp)⟩ := by
             refine Subtype.ext (Lp.ext ?_)
             filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μp) (s' : ℝ))
-                (uNZ hrect_st_lp).1,
+                (uNZ hrect_st_lp).val,
               walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable)
-                (detSub hrect_st_lp).1, hdet_coe hrect_st_lp] with q h1 h2 h3
-            change ((uNZ hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+                (detSub hrect_st_lp).val, hdet_coe hrect_st_lp] with q h1 h2 h3
+            change ((uNZ hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
             rw [h1]; dsimp only [uNZ]; rw [h2, h3]; dsimp only [ψIocT, rect_st]
             by_cases hgt : (s' : ℝ) < q.1.1 <;> simp [hgt]
           rw [hu_ioi, ← setIntegral_condExp (ℱp.le (s' : ℝ))
@@ -584,9 +584,9 @@ private lemma splitNoise_rect_condCharFun [IsProbabilityMeasure μ]
           have hu_eq : uZ0 hrect_st_lp = ⟨hpred_ioi.memLp.toLp _, hpred_ioi.choose_spec⟩ := by
             refine Subtype.ext (Lp.ext ?_)
             filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T)
-                hZp.measurable) (detSub hrect_st_lp).1,
+                hZp.measurable) (detSub hrect_st_lp).val,
               hdet_coe hrect_st_lp, hpred_ioi.memLp.coeFn_toLp] with q h1 h2 h3
-            change ((uZ0 hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+            change ((uZ0 hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
             rw [h3]; dsimp only [Function.uncurry, Function.curry]
             by_cases hgt : (s' : ℝ) < q.1.1
             · rw [ite_eq_left hgt]
@@ -699,25 +699,25 @@ private lemma splitNoise_rect_condCharFun [IsProbabilityMeasure μ]
                2 * ((I_w (uZ0 hrect_st_lp)) p * W' (ψGtT rect_st) p.2)) := by
           filter_upwards [(hinc_ae s' t' hst').trans (hW_ae hrect_st_lp)] with p hp; rw [hp]; ring
         have hu_ioi : uNZ hrect_st_lp =
-            ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) (s' : ℝ)) (uNZ hrect_st_lp).1,
+            ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) (s' : ℝ)) (uNZ hrect_st_lp).val,
               walshMulBddL2_Ioi_mem_orthoSubspace hZp (s' : ℝ) (uNZ hrect_st_lp)⟩ := by
           refine Subtype.ext (Lp.ext ?_)
           filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μp) (s' : ℝ))
-              (uNZ hrect_st_lp).1,
+              (uNZ hrect_st_lp).val,
             walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable)
-              (detSub hrect_st_lp).1, hdet_coe hrect_st_lp] with q h1 h2 h3
-          change ((uNZ hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+              (detSub hrect_st_lp).val, hdet_coe hrect_st_lp] with q h1 h2 h3
+          change ((uNZ hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
           rw [h1]; dsimp only [uNZ]; rw [h2, h3]; dsimp only [ψIocT, rect_st]
           by_cases hgt : (s' : ℝ) < q.1.1 <;> simp [hgt]
         have hv_ioi : uZ0 hrect_st_lp =
-            ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) (s' : ℝ)) (uZ0 hrect_st_lp).1,
+            ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) (s' : ℝ)) (uZ0 hrect_st_lp).val,
               walshMulBddL2_Ioi_mem_predictable (s' : ℝ) (uZ0 hrect_st_lp)⟩ := by
           refine Subtype.ext (Lp.ext ?_)
           filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μp) (s' : ℝ))
-              (uZ0 hrect_st_lp).1,
+              (uZ0 hrect_st_lp).val,
             walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable)
-              (detSub hrect_st_lp).1, hdet_coe hrect_st_lp] with q h1 h2 h3
-          change ((uZ0 hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+              (detSub hrect_st_lp).val, hdet_coe hrect_st_lp] with q h1 h2 h3
+          change ((uZ0 hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
           rw [h1]; dsimp only [uZ0]; rw [h2, h3]; dsimp only [ψIocT, rect_st]
           by_cases hgt : (s' : ℝ) < q.1.1 <;> simp [hgt]
         have hc12 : ∫ p in A, (I_o (uNZ hrect_st_lp)) p * (I_w (uZ0 hrect_st_lp)) p ∂μp = 0 := by
@@ -747,12 +747,12 @@ private lemma splitNoise_rect_condCharFun [IsProbabilityMeasure μ]
           · have huz0_0 : uZ0 hrect_st_lp = 0 := by
               refine Subtype.ext (Lp.ext ?_)
               filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T)
-                  hZp.measurable) (detSub hrect_st_lp).1,
+                  hZp.measurable) (detSub hrect_st_lp).val,
                 hdet_coe hrect_st_lp, Lp.coeFn_zero ℝ 2 (ν.prod μp)] with q h1 h2 h0
-              change ((uZ0 hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+              change ((uZ0 hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
                 ((0 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) q
-              have h1' : ((uZ0 hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
-                  posIndZ0 T Zp q * ((detSub hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q := h1
+              have h1' : ((uZ0 hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+                  posIndZ0 T Zp q * ((detSub hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q := h1
               rw [h1', h2, h0, Pi.zero_apply]; dsimp only [ψIocT, splitIocT, rect_st]
               by_cases hT' : 0 < q.1.1 ∧ q.1.1 ≤ T
               · simp [hT', not_lt.mpr (hT'.2.trans (not_le.mp hsT).le)]
@@ -769,9 +769,9 @@ private lemma splitNoise_rect_condCharFun [IsProbabilityMeasure μ]
             (uNZ hrect_st_lp) (uNZ hrect_st_lp)]
           refine integral_congr_ae ?_
           filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T)
-              hZp.measurable) (detSub hrect_st_lp).1, hdet_coe hrect_st_lp] with q h1 h2
-          have h1' : ((uNZ hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
-              posIndNZ T Zp q * ((detSub hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q := h1
+              hZp.measurable) (detSub hrect_st_lp).val, hdet_coe hrect_st_lp] with q h1 h2
+          have h1' : ((uNZ hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+              posIndNZ T Zp q * ((detSub hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q := h1
           by_cases hA' : q.2 ∈ A
           · by_cases hs' : (s' : ℝ) < q.1.1
             · simp only [Set.indicator_apply, Set.mem_ofPred_eq, hA', hs', and_self, ite_true]
@@ -789,9 +789,9 @@ private lemma splitNoise_rect_condCharFun [IsProbabilityMeasure μ]
           have hset := setIntegral_walsh_Ioi_sq hJ' s'.coe_nonneg hA (uZ0 hrect_st_lp)
           exact hset.trans (integral_congr_ae (by
             filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T)
-                hZp.measurable) (detSub hrect_st_lp).1, hdet_coe hrect_st_lp] with q h1 h2
-            have h1' : ((uZ0 hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
-                posIndZ0 T Zp q * ((detSub hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q := h1
+                hZp.measurable) (detSub hrect_st_lp).val, hdet_coe hrect_st_lp] with q h1 h2
+            have h1' : ((uZ0 hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+                posIndZ0 T Zp q * ((detSub hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q := h1
             by_cases hA' : q.2 ∈ A
             · by_cases hs' : (s' : ℝ) < q.1.1
               · simp only [hA', hs', and_self, ite_true]; rw [h1', h2]; ring
@@ -856,11 +856,11 @@ private lemma splitNoise_rect_condCharFun [IsProbabilityMeasure μ]
               (ν.prod μp) := by
             have hbase : Integrable (fun q : (ℝ × ℝ) × Ω × Ω' ↦
                 posIndNZ T Zp q ^ 2 * ψIocT rect_st q.1 ^ 2) (ν.prod μp) := by
-              refine (Lp.memLp (uNZ hrect_st_lp).1).integrable_sq.congr ?_
+              refine (Lp.memLp (uNZ hrect_st_lp).val).integrable_sq.congr ?_
               filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T)
-                  hZp.measurable) (detSub hrect_st_lp).1, hdet_coe hrect_st_lp] with q h1 h2
-              have h1' : ((uNZ hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
-                  posIndNZ T Zp q * ((detSub hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q := h1
+                  hZp.measurable) (detSub hrect_st_lp).val, hdet_coe hrect_st_lp] with q h1 h2
+              have h1' : ((uNZ hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+                  posIndNZ T Zp q * ((detSub hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q := h1
               rw [h1', h2]; ring
             exact (hbase.indicator ((ℱp.le (s' : ℝ) A hA).preimage measurable_snd)).congr
               (.of_forall fun q ↦ by by_cases h : q.2 ∈ A <;> simp [h])
@@ -869,11 +869,11 @@ private lemma splitNoise_rect_condCharFun [IsProbabilityMeasure μ]
               (ν.prod μp) := by
             have hbase : Integrable (fun q : (ℝ × ℝ) × Ω × Ω' ↦
                 posIndZ0 T Zp q ^ 2 * ψIocT rect_st q.1 ^ 2) (ν.prod μp) := by
-              refine (Lp.memLp (uZ0 hrect_st_lp).1).integrable_sq.congr ?_
+              refine (Lp.memLp (uZ0 hrect_st_lp).val).integrable_sq.congr ?_
               filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T)
-                  hZp.measurable) (detSub hrect_st_lp).1, hdet_coe hrect_st_lp] with q h1 h2
-              have h1' : ((uZ0 hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
-                  posIndZ0 T Zp q * ((detSub hrect_st_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q := h1
+                  hZp.measurable) (detSub hrect_st_lp).val, hdet_coe hrect_st_lp] with q h1 h2
+              have h1' : ((uZ0 hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q =
+                  posIndZ0 T Zp q * ((detSub hrect_st_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q := h1
               rw [h1', h2]; ring
             exact (hbase.indicator ((ℱp.le (s' : ℝ) A hA).preimage measurable_snd)).congr
               (.of_forall fun q ↦ by by_cases h : q.2 ∈ A <;> simp [h])
@@ -1034,40 +1034,40 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
         (hWlift.memLp_two (ψGtT ψ))).ae_eq (hW_ae hψ).symm
     · dsimp only [W]; rw [dite_eq_right hψ]; exact MemLp.zero
   have hdet_coe : ∀ {ψ} (hψ : MemLp ψ 2 ν),
-      ((detSub hψ).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) =ᵐ[ν.prod μp] fun p ↦ ψIocT ψ p.1 :=
+      ((detSub hψ).val : (ℝ × ℝ) × Ω × Ω' → ℝ) =ᵐ[ν.prod μp] fun p ↦ ψIocT ψ p.1 :=
     fun hψ ↦ splitDetSub_coeFn_ae (μ := μp) ℱp T hψ
   -- Linearity of detSub, uNZ, uZ0, W
   have hdet_zero : detSub (MemLp.zero (p := 2) (μ := ν)) = 0 := by
     refine Subtype.ext (Lp.ext ?_)
     filter_upwards [hdet_coe (MemLp.zero (p := 2) (μ := ν)), Lp.coeFn_zero ℝ 2 (ν.prod μp)]
       with p h1 h0
-    change ((detSub (MemLp.zero (p := 2) (μ := ν))).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) p =
+    change ((detSub (MemLp.zero (p := 2) (μ := ν))).val : (ℝ × ℝ) × Ω × Ω' → ℝ) p =
       ((0 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) p
     rw [h1, h0]; simp [ψIocT]
   have hdet_add : ∀ {ψ₁ ψ₂} (h₁ : MemLp ψ₁ 2 ν) (h₂ : MemLp ψ₂ 2 ν),
       detSub (h₁.add h₂) = detSub h₁ + detSub h₂ := fun {ψ₁ ψ₂} h₁ h₂ ↦ by
     refine Subtype.ext (Lp.ext ?_)
     filter_upwards [hdet_coe (h₁.add h₂), hdet_coe h₁, hdet_coe h₂,
-      Lp.coeFn_add (detSub h₁).1 (detSub h₂).1] with p h12 h1 h2 ha
-    change ((detSub (h₁.add h₂)).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) p =
-      (((detSub h₁).1 + (detSub h₂).1 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) p
+      Lp.coeFn_add (detSub h₁).val (detSub h₂).val] with p h12 h1 h2 ha
+    change ((detSub (h₁.add h₂)).val : (ℝ × ℝ) × Ω × Ω' → ℝ) p =
+      (((detSub h₁).val + (detSub h₂).val : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) p
     rw [h12, ha, Pi.add_apply, h1, h2]; dsimp only [ψIocT, splitIocT]
     by_cases h : 0 < p.1.1 ∧ p.1.1 ≤ T <;> simp [h]
   have hdet_smul : ∀ (c : ℝ) {ψ} (hψ : MemLp ψ 2 ν),
       detSub (hψ.const_smul c) = c • detSub hψ := fun c {ψ} hψ ↦ by
     refine Subtype.ext (Lp.ext ?_)
     filter_upwards [hdet_coe (hψ.const_smul c), hdet_coe hψ,
-      Lp.coeFn_smul c (detSub hψ).1] with p hc h1 hs
-    change ((detSub (hψ.const_smul c)).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) p =
-      ((c • (detSub hψ).1 : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) p
+      Lp.coeFn_smul c (detSub hψ).val] with p hc h1 hs
+    change ((detSub (hψ.const_smul c)).val : (ℝ × ℝ) × Ω × Ω' → ℝ) p =
+      ((c • (detSub hψ).val : Lp ℝ 2 (ν.prod μp)) : (ℝ × ℝ) × Ω × Ω' → ℝ) p
     rw [hc, hs, Pi.smul_apply, smul_eq_mul, h1]; dsimp only [ψIocT, splitIocT]
     by_cases h : 0 < p.1.1 ∧ p.1.1 ≤ T <;> simp [h]
   have hW_zero : W 0 =ᵐ[μp] 0 := by
     have h0 : MemLp (0 : ℝ × ℝ → ℝ) 2 ν := MemLp.zero
     have hnz0 : uNZ h0 = 0 := Subtype.ext (by
-      change Mnz (detSub h0).1 = 0; rw [hdet_zero]; exact map_zero _)
+      change Mnz (detSub h0).val = 0; rw [hdet_zero]; exact map_zero _)
     have hz0 : uZ0 h0 = 0 := Subtype.ext (by
-      change Mz0 (detSub h0).1 = 0; rw [hdet_zero]; exact map_zero _)
+      change Mz0 (detSub h0).val = 0; rw [hdet_zero]; exact map_zero _)
     have hgt0 : ψGtT 0 = 0 := by ext z; dsimp only [ψGtT, splitGtT]; simp
     filter_upwards [hW_ae h0, Lp.coeFn_zero ℝ 2 μp, hWlift.map_zero] with p hp hz hw
     rw [hp, hnz0, hz0, map_zero, map_zero, hgt0, hz, Pi.zero_apply, add_zero, zero_add]
@@ -1075,10 +1075,10 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
   have hW_add : ∀ ψ₁ ψ₂, MemLp ψ₁ 2 ν → MemLp ψ₂ 2 ν → W (ψ₁ + ψ₂) =ᵐ[μp] W ψ₁ + W ψ₂ := by
     intro ψ₁ ψ₂ h₁ h₂
     have hnz : uNZ (h₁.add h₂) = uNZ h₁ + uNZ h₂ := Subtype.ext (by
-      change Mnz (detSub (h₁.add h₂)).1 = Mnz (detSub h₁).1 + Mnz (detSub h₂).1
+      change Mnz (detSub (h₁.add h₂)).val = Mnz (detSub h₁).val + Mnz (detSub h₂).val
       rw [hdet_add h₁ h₂, Submodule.coe_add, map_add])
     have hz0 : uZ0 (h₁.add h₂) = uZ0 h₁ + uZ0 h₂ := Subtype.ext (by
-      change Mz0 (detSub (h₁.add h₂)).1 = Mz0 (detSub h₁).1 + Mz0 (detSub h₂).1
+      change Mz0 (detSub (h₁.add h₂)).val = Mz0 (detSub h₁).val + Mz0 (detSub h₂).val
       rw [hdet_add h₁ h₂, Submodule.coe_add, map_add])
     have hgt : ψGtT (ψ₁ + ψ₂) = ψGtT ψ₁ + ψGtT ψ₂ := by
       ext z; simp only [Pi.add_apply, ψGtT, splitGtT]; by_cases h : T < z.1 <;> simp [h]
@@ -1093,10 +1093,10 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
   have hW_smul : ∀ (c : ℝ) ψ, MemLp ψ 2 ν → W (c • ψ) =ᵐ[μp] c • W ψ := by
     intro c ψ hψ
     have hnz : uNZ (hψ.const_smul c) = c • uNZ hψ := Subtype.ext (by
-      change Mnz (detSub (hψ.const_smul c)).1 = c • Mnz (detSub hψ).1
+      change Mnz (detSub (hψ.const_smul c)).val = c • Mnz (detSub hψ).val
       rw [hdet_smul c hψ, Submodule.coe_smul_of_tower, map_smul])
     have hz0 : uZ0 (hψ.const_smul c) = c • uZ0 hψ := Subtype.ext (by
-      change Mz0 (detSub (hψ.const_smul c)).1 = c • Mz0 (detSub hψ).1
+      change Mz0 (detSub (hψ.const_smul c)).val = c • Mz0 (detSub hψ).val
       rw [hdet_smul c hψ, Submodule.coe_smul_of_tower, map_smul])
     have hgt : ψGtT (c • ψ) = c • ψGtT ψ := by
       ext z; simp only [Pi.smul_apply, smul_eq_mul, ψGtT, splitGtT]
@@ -1136,9 +1136,9 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
     obtain ⟨Y, hYm, hYae⟩ := hJ'.adapted_restrict hT.le hpred
     have hv_eq : v = ⟨hpredT.memLp.toLp _, hpredT.choose_spec⟩ := by
       refine Subtype.ext (Lp.ext ?_)
-      have hMT := hMT_eq v.1 v.2
+      have hMT := hMT_eq v.val v.property
       filter_upwards [Lp.ext_iff.mp hMT,
-        walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) T) v.1,
+        walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) T) v.val,
         hpredT.memLp.coeFn_toLp] with q hq h1 h2
       rw [h2, ← hq, h1]; dsimp only [Function.uncurry, Function.curry]
       by_cases hle : q.1.1 ≤ T <;> simp [hle]
@@ -1147,7 +1147,7 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
     exact (hJ'.toLpIsometry_coeFn_ae hpredT.memLp hpredT.choose_spec).trans hYae
   -- Helper: I_o u has integral 0 and I_w v has integral 0
   have hIo_int0 : ∀ u : orthoSubspace hZp, ∫ p, (I_o u) p ∂μp = 0 := fun u ↦ by
-    have hu0 : u = ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) 0) u.1,
+    have hu0 : u = ⟨walshMulBddL2 (memLp_top_Ioi_spaceTime (μ := μp) 0) u.val,
         walshMulBddL2_Ioi_mem_orthoSubspace hZp 0 u⟩ := by
       refine Subtype.ext (Lp.ext ?_)
       have hpos : ∀ᵐ q ∂(ν.prod μp), 0 < q.1.1 := by
@@ -1155,9 +1155,9 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
           dsimp only [ν]; rw [posHalfLineSpaceTimeMeasure_def]
           exact Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
         exact Measure.quasiMeasurePreserving_fst.ae h1
-      filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μp) 0) u.1, hpos]
+      filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Ioi_spaceTime (μ := μp) 0) u.val, hpos]
         with q hq h0
-      change (u.1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+      change (u.val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
       rw [hq, ite_eq_left h0, one_mul]
     rw [hu0, ← integral_condExp (ℱp.le 0)]
     exact integral_eq_zero_of_ae (condExp_orthoIntegralIsometry_Ioi_eq_zero hZp 0 u)
@@ -1226,20 +1226,20 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
     have hd1 : ∫ p, (I_o (uNZ hψ)) p ^ 2 ∂μp =
         ∫ q : (ℝ × ℝ) × Ω × Ω', posIndNZ T Zp q ^ 2 * ψIocT ψ q.1 ^ 2 ∂(ν.prod μp) := by
       rw [← lp_norm_sq_eq_integral_sq, I_o.norm_map]
-      change ‖(uNZ hψ).1‖ ^ 2 = _
+      change ‖(uNZ hψ).val‖ ^ 2 = _
       rw [lp_norm_sq_eq_integral_sq]
       refine integral_congr_ae ?_
       filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable)
-        (detSub hψ).1, hdet_coe hψ] with q h1 h2
+        (detSub hψ).val, hdet_coe hψ] with q h1 h2
       dsimp only [uNZ]; rw [h1, h2]; ring
     have hd2 : ∫ p, (I_w (uZ0 hψ)) p ^ 2 ∂μp =
         ∫ q : (ℝ × ℝ) × Ω × Ω', posIndZ0 T Zp q ^ 2 * ψIocT ψ q.1 ^ 2 ∂(ν.prod μp) := by
       rw [← lp_norm_sq_eq_integral_sq, I_w.norm_map]
-      change ‖(uZ0 hψ).1‖ ^ 2 = _
+      change ‖(uZ0 hψ).val‖ ^ 2 = _
       rw [lp_norm_sq_eq_integral_sq]
       refine integral_congr_ae ?_
       filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable)
-        (detSub hψ).1, hdet_coe hψ] with q h1 h2
+        (detSub hψ).val, hdet_coe hψ] with q h1 h2
       dsimp only [uZ0]; rw [h1, h2]; ring
     have hd3 : ∫ p, W' (ψGtT ψ) p.2 ^ 2 ∂μp = ∫ z, ψGtT ψ z ^ 2 ∂ν := by
       simpa only [sq] using hWlift.integral_mul_eq (ψGtT ψ) (ψGtT ψ) (hψGtT_lp hψ) (hψGtT_lp hψ)
@@ -1267,16 +1267,16 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
         ∫ z, ψIocT ψ z ^ 2 ∂ν := by
       have hi1 : Integrable (fun q : (ℝ × ℝ) × Ω × Ω' ↦
           posIndNZ T Zp q ^ 2 * ψIocT ψ q.1 ^ 2) (ν.prod μp) := by
-        refine (Lp.memLp (uNZ hψ).1).integrable_sq.congr ?_
+        refine (Lp.memLp (uNZ hψ).val).integrable_sq.congr ?_
         filter_upwards [walshMulBddL2_coeFn_ae
           (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable)
-          (detSub hψ).1, hdet_coe hψ] with q h1 h2; dsimp only [uNZ]; rw [h1, h2]; ring
+          (detSub hψ).val, hdet_coe hψ] with q h1 h2; dsimp only [uNZ]; rw [h1, h2]; ring
       have hi2 : Integrable (fun q : (ℝ × ℝ) × Ω × Ω' ↦
           posIndZ0 T Zp q ^ 2 * ψIocT ψ q.1 ^ 2) (ν.prod μp) := by
-        refine (Lp.memLp (uZ0 hψ).1).integrable_sq.congr ?_
+        refine (Lp.memLp (uZ0 hψ).val).integrable_sq.congr ?_
         filter_upwards [walshMulBddL2_coeFn_ae
           (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable)
-          (detSub hψ).1, hdet_coe hψ] with q h1 h2; dsimp only [uZ0]; rw [h1, h2]; ring
+          (detSub hψ).val, hdet_coe hψ] with q h1 h2; dsimp only [uZ0]; rw [h1, h2]; ring
       rw [← integral_add hi1 hi2]
       have hpt : (fun q : (ℝ × ℝ) × Ω × Ω' ↦
             posIndNZ T Zp q ^ 2 * ψIocT ψ q.1 ^ 2 + posIndZ0 T Zp q ^ 2 * ψIocT ψ q.1 ^ 2) =
@@ -1324,13 +1324,14 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
       (∀ z : ℝ × ℝ, t < z.1 → ψ z = 0) → ∃ Y : Ω × Ω' → ℝ, Measurable[ℱp t] Y ∧ W ψ =ᵐ[μp] Y := by
     intro t ht ψ hψ hsupp
     have hunz_eq : uNZ hψ =
-        ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) t) (uNZ hψ).1,
+        ⟨walshMulBddL2 (memLp_top_Iic_spaceTime (μ := μp) t) (uNZ hψ).val,
           walshMulBddL2_Iic_mem_orthoSubspace hZp t (uNZ hψ)⟩ := by
       refine Subtype.ext (Lp.ext ?_)
-      filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) t) (uNZ hψ).1,
-        walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable) (detSub hψ).1,
+      filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_Iic_spaceTime (μ := μp) t) (uNZ hψ).val,
+        walshMulBddL2_coeFn_ae (memLp_top_posIndNZ (μ := μp) (T := T) hZp.measurable)
+          (detSub hψ).val,
         hdet_coe hψ] with q h1 h2 h3
-      change ((uNZ hψ).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+      change ((uNZ hψ).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
       rw [h1]; dsimp only [uNZ]; rw [h2, h3]; dsimp only [ψIocT]
       by_cases hle : q.1.1 ≤ t
       · simp [hle]
@@ -1343,8 +1344,8 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
     have huz0_eq : uZ0 hψ = ⟨hpredZ0_t.memLp.toLp _, hpredZ0_t.choose_spec⟩ := by
       refine Subtype.ext (Lp.ext ?_)
       filter_upwards [walshMulBddL2_coeFn_ae (memLp_top_posIndZ0 (μ := μp) (T := T) hZp.measurable)
-          (detSub hψ).1, hdet_coe hψ, hpredZ0_t.memLp.coeFn_toLp] with q h1 h2 h3
-      change ((uZ0 hψ).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+          (detSub hψ).val, hdet_coe hψ, hpredZ0_t.memLp.coeFn_toLp] with q h1 h2 h3
+      change ((uZ0 hψ).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
       rw [h3]; dsimp only [Function.uncurry, Function.curry]
       by_cases hle : q.1.1 ≤ t
       · rw [ite_eq_left hle]
@@ -1393,17 +1394,17 @@ private theorem exists_lifted_walshIntegral_of_posTimeSheMartingale_nonzero
   have hd_eq : detSub hψab_lp = ⟨hpred.memLp.toLp _, hpred.choose_spec⟩ := by
     refine Subtype.ext (Lp.ext ?_)
     filter_upwards [hdet_coe hψab_lp, hpred.memLp.coeFn_toLp] with q h1 h2
-    change ((detSub hψab_lp).1 : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
+    change ((detSub hψab_lp).val : (ℝ × ℝ) × Ω × Ω' → ℝ) q = _
     rw [h1, h2]; dsimp only [Function.uncurry, ψIocT, splitIocT, ψab]
     by_cases h : a < q.1.1 ∧ q.1.1 ≤ b
     · rw [ite_eq_left ⟨ha.trans h.1, h.2.trans hb⟩, ite_eq_left h]
     · by_cases h0T : 0 < q.1.1 ∧ q.1.1 ≤ T <;> simp [h, h0T]
   have huNZ_eq : uNZ hψab_lp = ⟨Mnz (hpred.memLp.toLp _),
       walshMulBddL2_posIndNZ_mem_orthoSubspace hZp hlam hpred.choose_spec⟩ :=
-    Subtype.ext (congrArg (fun d : P ↦ Mnz d.1) hd_eq)
+    Subtype.ext (congrArg (fun d : P ↦ Mnz d.val) hd_eq)
   have huZ0_eq : uZ0 hψab_lp = ⟨Mz0 (hpred.memLp.toLp _),
       walshMulBddL2_posIndZ0_mem_predictable hZp hpred.choose_spec⟩ :=
-    Subtype.ext (congrArg (fun d : P ↦ Mz0 d.1) hd_eq)
+    Subtype.ext (congrArg (fun d : P ↦ Mz0 d.val) hd_eq)
   filter_upwards [hW_ae hψab_lp, hWlift.map_zero] with p h1 h0
   rw [h1, hψab_gtT, show W' 0 p.2 = 0 from h0, add_zero, huNZ_eq, huZ0_eq]
 

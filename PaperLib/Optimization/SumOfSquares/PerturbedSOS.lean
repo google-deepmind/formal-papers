@@ -4,6 +4,7 @@ public import PaperLib.Optimization.SumOfSquares.PerturbedSOSCone
 
 import PaperLib.Optimization.SumOfSquares.SOSConvex
 import PaperLib.Probability.Moments.MultivariateNussbaum
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Analysis.PSeries
 
 /-!
@@ -47,6 +48,12 @@ cone and separation helpers in `PaperLib.Optimization.SumOfSquares.PerturbedSOSC
   `Optimization.SumOfSquares.motzkinPoly`,
   `Optimization.SumOfSquares.eval_motzkinPoly_nonneg`,
   `Optimization.SumOfSquares.not_isSumSq_motzkinPoly`.
+
+## References
+
+* Masakazu Muramatsu, Hayato Waki, Levent Tuncel, *A Perturbed Sums of Squares Theorem for
+  Polynomial Optimization and its Applications*, arXiv:1304.0065 (2013) (source licensed under
+  CC BY 3.0).
 -/
 
 @[expose] public section
@@ -1136,7 +1143,7 @@ theorem not_isSumSq_motzkinPoly : ¬ IsSumSq motzkinPoly := by
   intro hs
   have hdeg : motzkinPoly.totalDegree ≤ 2 * 3 := by
     rw [motzkinPoly_def]
-    refine (totalDegree_sub_le' _ _).trans (max_le ?_ ?_)
+    refine (MvPolynomial.totalDegree_sub _ _).trans (max_le ?_ ?_)
     · refine (totalDegree_add _ _).trans (max_le ?_ ?_)
       · refine (totalDegree_add _ _).trans (max_le (by simp) ?_)
         exact (totalDegree_mul _ _).trans <| by simp
@@ -1161,15 +1168,15 @@ theorem not_isSumSq_motzkinPoly : ¬ IsSumSq motzkinPoly := by
         (if a = 2 ∧ b = 4 then 1 else 0) -
         (if a = 2 ∧ b = 2 then 3 else 0) := fun a b ↦ by
     have heq_if : ∀ a₁ b₁ : ℕ,
-        (exp a₁ b₁ = exp a b ↔ a = a₁ ∧ b = b₁) := fun a₁ b₁ ↦ by
+        (exp a b = exp a₁ b₁ ↔ a = a₁ ∧ b = b₁) := fun a₁ b₁ ↦ by
       constructor
       · intro h0
         have h00 := DFunLike.congr_fun h0 0
         have h01 := DFunLike.congr_fun h0 1
-        simp only [exp, Finsupp.add_apply, Finsupp.single_eq_same,
+        simp only [exp, add_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
           Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add] at h00 h01
-        exact ⟨h00.symm, h01.symm⟩
+        exact ⟨h00, h01⟩
       · rintro ⟨rfl, rfl⟩; rfl
     have h1 : (1 : MvPolynomial (Fin 2) ℝ) = monomial (exp 0 0) 1 := by simp [exp]
     have h2 : (X (0 : Fin 2) : MvPolynomial (Fin 2) ℝ) ^ 4 * X 1 ^ 2 = monomial (exp 4 2) 1 := by
@@ -1265,7 +1272,7 @@ theorem not_isSumSq_motzkinPoly : ¬ IsSumSq motzkinPoly := by
       · rw [zero_pow hα1, mul_zero, Polynomial.coeff_zero]
         have hne : α ≠ exp m 0 := fun h0 ↦ hα1 (by
           have h01 := DFunLike.congr_fun h0 1
-          simpa only [exp, Finsupp.add_apply, Finsupp.single_eq_same,
+          simpa only [exp, add_apply, Finsupp.single_eq_same,
             Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), zero_add] using h01)
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hne)]
     have hsum_eq : φ₀ p = ∑ α ∈ p.support, p.coeff α • φ₀ (monomial α 1) := by
@@ -1310,7 +1317,7 @@ theorem not_isSumSq_motzkinPoly : ¬ IsSumSq motzkinPoly := by
       · rw [zero_pow hα0, zero_mul, Polynomial.coeff_zero]
         have hne : α ≠ exp 0 m := fun h0 ↦ hα0 (by
           have h00 := DFunLike.congr_fun h0 0
-          simpa only [exp, Finsupp.add_apply, Finsupp.single_eq_same,
+          simpa only [exp, add_apply, Finsupp.single_eq_same,
             Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero] using h00)
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hne)]
     have hsum_eq : φ₁ p = ∑ α ∈ p.support, p.coeff α • φ₁ (monomial α 1) := by
@@ -1398,7 +1405,7 @@ theorem not_isSumSq_motzkinPoly : ¬ IsSumSq motzkinPoly := by
           exact hp2_ne (hvanish j p.2 hall.1 hall.2.1 hall.2.2.1 hall.2.2.2)
         have h00 := congrArg (fun q : Fin 2 →₀ ℕ ↦ q 0) hadd
         have h01 := congrArg (fun q : Fin 2 →₀ ℕ ↦ q 1) hadd
-        simp only [Finsupp.add_apply, exp, Finsupp.single_eq_same,
+        simp only [add_apply, exp, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
           Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add] at h00 h01
         have h0eq : (0 : Fin 2 →₀ ℕ) 0 = 0 ∧ (0 : Fin 2 →₀ ℕ) 1 = 0 := ⟨rfl, rfl⟩

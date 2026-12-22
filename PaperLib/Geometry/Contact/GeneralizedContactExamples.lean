@@ -5,10 +5,11 @@ public import PaperLib.Geometry.Contact.Sasakian
 public import TauCeti.Geometry.Contact.Flat
 public import TauCeti.Geometry.Manifold.Distribution.Complex
 
--- Proof-only: expose unexposed `GeneralizedContact` definitions for local bridge lemmas.
-import all PaperLib.Geometry.Contact.GeneralizedContact
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -161,8 +162,8 @@ private theorem courantDiffLift_zero : courantDiffLift (I := I) (0 : C^∞⟮I, 
     rw [← SmoothForm.ofFunctionLinearMap_apply, map_zero], map_zero]; rfl
 private theorem courantBracket_zero_fst (α β : SmoothForm I M ℝ 1) :
     courantBracket (0, α) (0, β) = 0 := by
-  have h0 (γ : SmoothForm I M ℝ 1) (y : M) : γ.1 y ![0] = 0 := by
-    simpa using (γ.1 y).map_coord_zero 0 rfl
+  have h0 (γ : SmoothForm I M ℝ 1) (y : M) : γ.val y ![0] = 0 := by
+    simpa using (γ.val y).map_coord_zero 0 rfl
   have hp : courantPairing ((0 : VSec I M), α) (0, β) = 0 := by
     ext y; simp [courantPairing_apply, h0]
   rw [courantBracket_def, hp, courantDiffLift_zero, smul_zero, sub_zero]
@@ -188,7 +189,7 @@ private theorem courantBracket_fst_snd_snd (X : VSec I M) (γ : SmoothForm I M �
   rw [ev1, h1, map_sub, map_smul, ContMDiffSection.coe_sub, ContMDiffSection.coe_smul, Pi.sub_apply,
     Pi.smul_apply, sub_apply, smul_apply, SmoothForm.degreeOneEquiv_mextDeriv_ofFunction, hp, hg,
     smul_eq_mul, degreeOneEquiv_apply_apply_vec, SmoothForm.lieDeriv_apply_one,
-    degreeOneEquiv_apply_apply_vec, show (fun y ↦ γ.1 y ![V y]) = ev1 γ V from
+    degreeOneEquiv_apply_apply_vec, show (fun y ↦ γ.val y ![V y]) = ev1 γ V from
       funext fun y ↦ (degreeOneEquiv_apply_apply_vec γ y (V y)).symm]
 private theorem complexCourantBracket_split_mem {x : M}
     {Ssub : Submodule ℂ (ℂ ⊗[ℝ] (TangentSpace I x × Module.Dual ℝ (TangentSpace I x)))}
@@ -322,7 +323,7 @@ def etaSmoothForm [FiniteDimensional ℝ E] [T2Space M] (S : SmoothAlmostContact
 /-- Pointwise evaluation of `etaSmoothForm` recovers `S.η`. -/
 @[simp, grind =] theorem etaSmoothForm_apply [FiniteDimensional ℝ E] [T2Space M]
     (S : SmoothAlmostContactStructure I M) (x : M) (v : TangentSpace I x) :
-    S.etaSmoothForm.1 x ![v] = S.η x v := by
+    S.etaSmoothForm.val x ![v] = S.η x v := by
   rw [etaSmoothForm, SmoothForm.degreeOneEquiv_symm_apply_apply]; rfl
 /-- The Nijenhuis torsion `[φ, φ](X, Y)` of `S`. -/
 def nijenhuisTorsion (S : SmoothAlmostContactStructure I M) (X Y : Π x : M, TangentSpace I x)
@@ -458,7 +459,8 @@ theorem isContactForm_etaSmoothForm_of_isContactMetric [FiniteDimensional ℝ E]
   have hcm := (S.isContactMetric_iff_twoDEta.mp hS) hV hW x
   have hm := mextDeriv_apply_one (x := x) (φ := (toSmoothAlmostContact S).etaSmoothForm)
     (hV.contMDiffAt.mdifferentiableAt (by simp)) (hW.contMDiffAt.mdifferentiableAt (by simp))
-  have h2d : S.twoDEta V W x = mextDeriv (toSmoothAlmostContact S).etaSmoothForm.1 x ![v, φv] := by
+  have h2d : S.twoDEta V W x =
+      mextDeriv (toSmoothAlmostContact S).etaSmoothForm.val x ![v, φv] := by
     rw [← hVx, ← hWx, hm, S.twoDEta_def]; simp
   rw [h2d, hdeg φv (by simp [φv]), AlmostContactMetricStructure.fundamentalForm_def] at hcm
   have hηv : S.η x v = 0 := by simpa using hv
@@ -613,10 +615,15 @@ def ofAlmostContact (S : SmoothAlmostContactStructure I M) :
         ContinuousLinearMap.coe_coe, SmoothAlmostContactStructure.φ_def] using
         (fun y ↦ (contMDiffAt_of_trivialTotalSpace
           ((hst y).2.clm_bundle_apply (S.contMDiff_φ_apply hY y))).neg) x
-    exact ContMDiff.congr (fun x ↦ (Bundle.contMDiffAt_totalSpace_prod_iff
+    have hprod : ContMDiff I (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) ∞
+        (fun x ↦ TotalSpace.mk' (E × (E →L[ℝ] ℝ)) (E := GeneralizedTangentFiber I M) x
+          (S.φ x (s x).1, ψ x)) :=
+      fun x ↦ (Bundle.contMDiffAt_totalSpace_prod_iff
         (E₁ := TangentSpace I) (E₂ := CotangentFiber I M)).mpr
-      ⟨S.contMDiff_φ_apply (fun y ↦ (hst y).1) x, hψ x⟩)
-      fun x ↦ TotalSpace.ext rfl (heq_of_eq (Prod.ext rfl (ContinuousLinearMap.ext fun _ ↦ rfl)))
+        ⟨S.contMDiff_φ_apply (fun y ↦ (hst y).1) x, hψ x⟩
+    refine hprod.congr fun x ↦ TotalSpace.ext rfl (heq_of_eq ?_)
+    rw [LinearGeneralizedAlmostContact.toContinuousEndomorphism_apply]
+    exact Prod.ext rfl (ContinuousLinearMap.ext fun _ ↦ rfl)
 
 /-- Pointwise structure of `ofAlmostContact S`. -/
 @[simp] theorem ofAlmostContact_atPoint (S : SmoothAlmostContactStructure I M) (x : M) :
@@ -644,8 +651,8 @@ theorem courantBracket_ePlus_eMinus_ofAlmostContact (S : SmoothAlmostContactStru
   have hpair : courantPairing (ofAlmostContact S).ePlusSection
       (ofAlmostContact S).eMinusSection = 1 := by
     ext x; rw [courantPairing_apply, ofAlmostContact_ePlusSection, ofAlmostContact_eMinusSection]
-    change (0 : SmoothForm I M ℝ 1).1 x ![0] + S.etaSmoothForm.1 x ![S.ξ x] = 1
-    have hz0 : ((0 : SmoothForm I M ℝ 1).1 x ![0]) = 0 := rfl
+    change (0 : SmoothForm I M ℝ 1).val x ![0] + S.etaSmoothForm.val x ![S.ξ x] = 1
+    have hz0 : ((0 : SmoothForm I M ℝ 1).val x ![0]) = 0 := rfl
     rw [hz0, zero_add, S.etaSmoothForm_apply, S.η_ξ]
   have h1c (y : M) (w : TangentSpace I y) : mvfderiv I (⇑(1 : C^∞⟮I, M; ℝ⟯)) y w = 0 := by
     change mvfderiv I (fun _ ↦ (1 : ℝ)) y w = 0; rw [mvfderiv_const, zero_apply]
@@ -658,7 +665,7 @@ theorem courantBracket_ePlus_eMinus_ofAlmostContact (S : SmoothAlmostContactStru
   · simp
   · simp only [dorfmanBracket_snd, ofAlmostContact_ePlusSection, ofAlmostContact_eMinusSection,
       map_zero, SmoothForm.interior_zero, sub_zero, SmoothForm.lieDeriv_eq_interior_mextDeriv_add,
-      SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply]
+      SmoothForm.add_toRoughForm, Pi.add_apply, add_apply]
     have hconst : S.etaSmoothForm.interior ⟨S.ξ, S.contMDiff_ξ⟩ =
         SmoothForm.ofFunction (1 : C^∞⟮I, M; ℝ⟯) := by
       ext y u; have hu : Matrix.vecCons (S.ξ y) u = ![S.ξ y] := by ext i; fin_cases i; rfl
@@ -679,11 +686,11 @@ private theorem courantBracket_ePlus_eMinus_eq_zero_of (S : SmoothAlmostContactS
       show Matrix.vecCons (S.ξ x) ![v 0] = ![S.ξ x, V x] from by ext i; fin_cases i <;> simp [hVx],
       mextDerivₗ_apply, SmoothForm.mextDeriv_apply_one (x := x) (S.mdiffAt_ξ x)
         (hV.contMDiffAt.mdifferentiableAt (by simp)),
-      show (fun y ↦ S.etaSmoothForm.1 y ![S.ξ y]) = fun _ ↦ (1 : ℝ) from
+      show (fun y ↦ S.etaSmoothForm.val y ![S.ξ y]) = fun _ ↦ (1 : ℝ) from
         funext fun y ↦ by simp [S.η_ξ], mvfderiv_const, zero_apply, sub_zero]
     have hV0 := h ⟨V, hV⟩ x
     rw [SmoothAlmostContactStructure.n4] at hV0
-    change _ = (0 : SmoothForm I M ℝ 1).1 x ![v 0]
+    change _ = (0 : SmoothForm I M ℝ 1).val x ![v 0]
     simpa [S.etaSmoothForm_apply] using hV0
 
 private theorem evalAt_ofAlmostContact_lMinus_iff (S : SmoothAlmostContactStructure I M)
@@ -854,7 +861,7 @@ private theorem isInvolutiveComplexDistribution_dOneZero_of_bracket_mem
   intro U hU Z W hZre _ hWre _ hZD hWD x hxU
   let e := trivializationAt E (TangentSpace I) x; let b := Module.finBasis ℝ E
   have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) x
-  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b hx
+  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl hx
   let E₀ : Fin (Module.finrank ℝ E) → Π y : M, TangentSpace I y :=
     fun i y ↦ F i y - S.η y (F i y) • S.ξ y
   have hE₀ : ∀ i, CMDiff ∞ (T% (E₀ i)) := fun i ↦
@@ -870,7 +877,7 @@ private theorem isInvolutiveComplexDistribution_dOneZero_of_bracket_mem
   have hEv (V : Π y : M, ℂ ⊗[ℝ] TangentSpace I y) (hVD : ∀ y ∈ U, V y ∈ S.dOneZero y) :
       ∀ᶠ y in 𝓝 x, V y = ∑ i, (e.localFrameCoeff I b i y (realPart (TangentSpace I y) (V y)) : ℂ) •
         Zb i y := by
-    filter_upwards [hU.mem_nhds hxU, e.open_baseSet.mem_nhds hx, Filter.eventually_all.mpr hFeq]
+    filter_upwards [hU.mem_nhds hxU, e.open_baseSet.mem_nhds hx, hFeq]
       with y hyU hyb hyF
     obtain ⟨u, hu, hVu⟩ := (S.mem_dOneZero_iff_exists y _).mp (hVD y hyU)
     set X : TangentSpace I y := realPart (TangentSpace I y) (V y)
@@ -1416,20 +1423,22 @@ theorem isNormal_ofAlmostContact_iff (S : SmoothAlmostContactStructure I M) :
     have hre := congrArg (realPart (TangentSpace I x)) hbr_eq
     simp only [complexMlieBracket_one_sub_I_phi, map_sub, realPart_tmul, Complex.one_re, one_smul,
       Complex.I_re, zero_smul, sub_zero] at hre
-    have hιξ (Z : Π y : M, TangentSpace I y) : mextDeriv S.etaSmoothForm.1 x ![S.ξ x, Z x] = 0 := by
+    have hιξ (Z : Π y : M, TangentSpace I y) :
+        mextDeriv S.etaSmoothForm.val x ![S.ξ x, Z x] = 0 := by
       rw [courantBracket_ePlus_eMinus_ofAlmostContact S] at hE
-      have h := congrArg (fun p : GeneralizedTangentSection I M ↦ p.2.1 x ![Z x]) hE
+      have h := congrArg (fun p : GeneralizedTangentSection I M ↦ p.2.val x ![Z x]) hE
       rw [SmoothForm.interior_apply, mextDerivₗ_apply] at h
-      change mextDeriv S.etaSmoothForm.1 x ![S.ξ x, Z x] = (0 : SmoothForm I M ℝ 1).1 x ![Z x] at h
+      change mextDeriv S.etaSmoothForm.val x ![S.ξ x, Z x] =
+        (0 : SmoothForm I M ℝ 1).val x ![Z x] at h
       simpa using h
     have hm (U V : Π y : M, TangentSpace I y) (hU : CMDiff ∞ (T% U)) (hV : CMDiff ∞ (T% V)) :
-        S.twoDEta U V x = mextDeriv S.etaSmoothForm.1 x ![U x, V x] := by
+        S.twoDEta U V x = mextDeriv S.etaSmoothForm.val x ![U x, V x] := by
       rw [SmoothForm.mextDeriv_apply_one (x := x) (hU.contMDiffAt.mdifferentiableAt (by simp))
         (hV.contMDiffAt.mdifferentiableAt (by simp)), S.twoDEta_def]; simp
-    have h2d_eq : mextDeriv S.etaSmoothForm.1 x ![X x, Y x] =
-        mextDeriv S.etaSmoothForm.1 x ![X₀ x, Y₀ x] := by
+    have h2d_eq : mextDeriv S.etaSmoothForm.val x ![X x, Y x] =
+        mextDeriv S.etaSmoothForm.val x ![X₀ x, Y₀ x] := by
       let β := (mextDerivₗ I 1 S.etaSmoothForm).bilinFormAt x
-      have hbil (u v) : mextDeriv S.etaSmoothForm.1 x ![u, v] = β u v := by
+      have hbil (u v) : mextDeriv S.etaSmoothForm.val x ![u, v] = β u v := by
         simp [β, SmoothForm.bilinFormAt_apply, eval₂_apply, mextDerivₗ_apply]
       rw [hbil, show X x = X₀ x + fX x • S.ξ x from by simp [X₀],
         show Y x = Y₀ x + fY x • S.ξ x from by simp [Y₀]]

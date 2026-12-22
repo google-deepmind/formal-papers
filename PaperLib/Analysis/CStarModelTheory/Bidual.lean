@@ -931,7 +931,7 @@ private lemma tendsto_ultralimitVal (ω : Ultrafilter I) (Φ : I → UCPBidualMa
 private lemma tendsto_ultralimitVal_apply (ω : Ultrafilter I) (Φ : I → UCPBidualMap B A)
     (b : B) (f : StrongDual ℂ A) :
     Tendsto (fun i ↦ Φ i b f) (ω : Filter I) (𝓝 (ultralimitVal ω Φ b f)) :=
-  (tendsto_iff_forall_eval_tendsto_topDualPairing.mp (tendsto_ultralimitVal ω Φ b)) f
+  (WeakDual.tendsto_iff_forall_eval_tendsto.mp (tendsto_ultralimitVal ω Φ b)) f
 
 private lemma norm_ultralimitVal_le (ω : Ultrafilter I) (Φ : I → UCPBidualMap B A) (b : B) :
     ‖ultralimitVal ω Φ b‖ ≤ ‖b‖ := by

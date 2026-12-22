@@ -57,8 +57,8 @@ lemma corner_unitary_mul_comm {q : E} (hq_sa : star q = q) (hq_sq : q * q = q)
   · dsimp only [u]; rw [star_mul, star_mul, hq_sa]
     calc q * (star (y : E) * star (γ : E)) * ((γ : E) * (y : E) * q)
         = q * star (y : E) * (star (γ : E) * (γ : E)) * (y : E) * q := by simp only [mul_assoc]
-      _ = q * (star (y : E) * (y : E)) * q := by rw [γ.2.1, mul_one]; simp only [mul_assoc]
-      _ = q := by rw [y.2.1, mul_one, hq_sq]
+      _ = q * (star (y : E) * (y : E)) * q := by rw [γ.property.1, mul_one]; simp only [mul_assoc]
+      _ = q := by rw [y.property.1, mul_one, hq_sq]
   · dsimp only [u]; rw [star_mul, star_mul, hq_sa]
     calc (γ : E) * (y : E) * q * (q * (star (y : E) * star (γ : E)))
         = (γ : E) * (y : E) * (q * q) * star (y : E) * star (γ : E) := by simp only [mul_assoc]
@@ -66,8 +66,8 @@ lemma corner_unitary_mul_comm {q : E} (hq_sa : star q = q) (hq_sq : q * q = q)
           rw [hq_sq]; simp only [mul_assoc]
       _ = (γ : E) * q * ((y : E) * star (y : E)) * star (γ : E) := by
           rw [hy_q.eq]; simp only [mul_assoc]
-      _ = q * ((γ : E) * star (γ : E)) := by rw [y.2.2, mul_one, hγ_q, mul_assoc]
-      _ = q := by rw [γ.2.2, mul_one]
+      _ = q * ((γ : E) * star (γ : E)) := by rw [y.property.2, mul_one, hγ_q, mul_assoc]
+      _ = q := by rw [γ.property.2, mul_one]
 
 /-- Conjugating `z * q` by `(γ * y) * q` equals `(γ * y) * z * star (γ * y) * q` whenever `γ`
 fixes `1 - q` and both `y` and `z` commute with `q`. -/
@@ -118,10 +118,10 @@ lemma glueCornerPath_eq_on {N : ℕ} (hN : 0 < N) {q : E} (hq_sq : q * q = q)
     (hγ0 : ∀ k, γ k 0 = 1)
     (hγ1 : ∀ k, (γ k 1 : E) = (1 - q) + ((Y k.succ * star (Y k.castSucc) : unitary E) : E) * q)
     (m : Fin N) {t : I}
-    (ht1 : (m.1 : ℝ) ≤ (N : ℝ) * (t : ℝ)) (ht2 : (N : ℝ) * (t : ℝ) ≤ (m.1 : ℝ) + 1) :
+    (ht1 : (m.val : ℝ) ≤ (N : ℝ) * (t : ℝ)) (ht2 : (N : ℝ) * (t : ℝ) ≤ (m.val : ℝ) + 1) :
     glueCornerPath hN q Y γ t =
-      (γ m (clampUnit ((N : ℝ) * (t : ℝ) - (m.1 : ℝ))) : E) * (Y m.castSucc : E) * q := by
-  have hNt_nn : 0 ≤ (N : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg N) t.2.1
+      (γ m (clampUnit ((N : ℝ) * (t : ℝ) - (m.val : ℝ))) : E) * (Y m.castSucc : E) * q := by
+  have hNt_nn : 0 ≤ (N : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg N) t.property.1
   have hmatch : ∀ k : Fin N,
       (γ k 1 : E) * (Y k.castSucc : E) * q = (Y k.succ : E) * q := fun k ↦ by
     rw [hγ1 k]
@@ -137,7 +137,7 @@ lemma glueCornerPath_eq_on {N : ℕ} (hN : 0 < N) {q : E} (hq_sq : q * q = q)
     have hzy : ((Y k.succ * star (Y k.castSucc) : unitary E) : E) * (Y k.castSucc : E) =
         (Y k.succ : E) := by
       simp only [Submonoid.coe_mul, Unitary.coe_star]
-      rw [mul_assoc, (Y k.castSucc).2.1, mul_one]
+      rw [mul_assoc, (Y k.castSucc).property.1, mul_one]
     calc ((1 - q) + ((Y k.succ * star (Y k.castSucc) : unitary E) : E) * q) *
             (Y k.castSucc : E) * q
         = (1 - q) * (Y k.castSucc : E) * q +
@@ -147,12 +147,12 @@ lemma glueCornerPath_eq_on {N : ℕ} (hN : 0 < N) {q : E} (hq_sq : q * q = q)
           rw [h1q, zero_add, hq2, mul_assoc]
       _ = (Y k.succ : E) * q := by rw [hzy]
   by_cases h1 : (t : ℝ) = 1
-  · have hmN : m.1 + 1 = N := by
-      have hle : (N : ℝ) ≤ (m.1 : ℝ) + 1 := by simpa [h1] using ht2
-      have hle' : N ≤ m.1 + 1 := by exact_mod_cast hle
+  · have hmN : m.val + 1 = N := by
+      have hle : (N : ℝ) ≤ (m.val : ℝ) + 1 := by simpa [h1] using ht2
+      have hle' : N ≤ m.val + 1 := by exact_mod_cast hle
       omega
-    have hNm : (N : ℝ) = (m.1 : ℝ) + 1 := by exact_mod_cast hmN.symm
-    have hcl : clampUnit ((N : ℝ) * 1 - (m.1 : ℝ)) = 1 :=
+    have hNm : (N : ℝ) = (m.val : ℝ) + 1 := by exact_mod_cast hmN.symm
+    have hcl : clampUnit ((N : ℝ) * 1 - (m.val : ℝ)) = 1 :=
       clampUnit_of_one_le (by rw [mul_one, hNm]; linarith)
     dsimp only [glueCornerPath]
     simp only [h1, ↓reduceIte]
@@ -161,24 +161,24 @@ lemma glueCornerPath_eq_on {N : ℕ} (hN : 0 < N) {q : E} (hq_sq : q * q = q)
     rw [hfin]
   · dsimp only [glueCornerPath]
     simp only [h1, ↓reduceIte]
-    have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 h1
-    by_cases hlt : (N : ℝ) * (t : ℝ) < (m.1 : ℝ) + 1
-    · have hfl : Nat.floor ((N : ℝ) * (t : ℝ)) = m.1 := (Nat.floor_eq_iff hNt_nn).mpr ⟨ht1, hlt⟩
-      have hmin : min (N - 1) (Nat.floor ((N : ℝ) * (t : ℝ))) = m.1 := by
-        rw [hfl]; exact min_eq_right (Nat.le_sub_one_of_lt m.2)
+    have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 h1
+    by_cases hlt : (N : ℝ) * (t : ℝ) < (m.val : ℝ) + 1
+    · have hfl : Nat.floor ((N : ℝ) * (t : ℝ)) = m.val := (Nat.floor_eq_iff hNt_nn).mpr ⟨ht1, hlt⟩
+      have hmin : min (N - 1) (Nat.floor ((N : ℝ) * (t : ℝ))) = m.val := by
+        rw [hfl]; exact min_eq_right (Nat.le_sub_one_of_lt m.isLt)
       simp only [hmin, Fin.eta]
-    · have heq : (N : ℝ) * (t : ℝ) = ((m.1 + 1 : ℕ) : ℝ) := by
+    · have heq : (N : ℝ) * (t : ℝ) = ((m.val + 1 : ℕ) : ℝ) := by
         push_cast; exact le_antisymm ht2 (le_of_not_gt hlt)
-      have hm1_lt : m.1 + 1 < N := by
-        have hltN : ((m.1 + 1 : ℕ) : ℝ) < (N : ℝ) := by
+      have hm1_lt : m.val + 1 < N := by
+        have hltN : ((m.val + 1 : ℕ) : ℝ) < (N : ℝ) := by
           rw [← heq]; exact mul_lt_of_lt_one_right (Nat.cast_pos.mpr hN) ht_lt
         exact_mod_cast hltN
-      have hfl : Nat.floor ((N : ℝ) * (t : ℝ)) = m.1 + 1 := by rw [heq, Nat.floor_natCast]
-      have hmin : min (N - 1) (Nat.floor ((N : ℝ) * (t : ℝ))) = m.1 + 1 := by
+      have hfl : Nat.floor ((N : ℝ) * (t : ℝ)) = m.val + 1 := by rw [heq, Nat.floor_natCast]
+      have hmin : min (N - 1) (Nat.floor ((N : ℝ) * (t : ℝ))) = m.val + 1 := by
         rw [hfl]; exact min_eq_right (Nat.le_sub_one_of_lt hm1_lt)
-      have hcl0 : clampUnit ((N : ℝ) * (t : ℝ) - ((m.1 + 1 : ℕ) : ℝ)) = 0 := by
+      have hcl0 : clampUnit ((N : ℝ) * (t : ℝ) - ((m.val + 1 : ℕ) : ℝ)) = 0 := by
         rw [heq, sub_self]; exact clampUnit_of_le_zero le_rfl
-      have hcl1 : clampUnit ((N : ℝ) * (t : ℝ) - (m.1 : ℝ)) = 1 := by
+      have hcl1 : clampUnit ((N : ℝ) * (t : ℝ) - (m.val : ℝ)) = 1 := by
         apply clampUnit_of_one_le; rw [heq]; push_cast; linarith
       simp only [hmin]
       rw [hcl0, hcl1, hγ0, hmatch m]
@@ -193,21 +193,21 @@ lemma continuous_glueCornerPath {N : ℕ} (hN : 0 < N) {q : E} (hq_sq : q * q = 
     (hγ1 : ∀ k, (γ k 1 : E) = (1 - q) + ((Y k.succ * star (Y k.castSucc) : unitary E) : E) * q) :
     Continuous (glueCornerPath hN q Y γ) := by
   have hcov : (Set.univ : Set I) =
-      ⋃ m : Fin N, {t : I | (m.1 : ℝ) ≤ (N : ℝ) * (t : ℝ) ∧
-        (N : ℝ) * (t : ℝ) ≤ (m.1 : ℝ) + 1} := by
+      ⋃ m : Fin N, {t : I | (m.val : ℝ) ≤ (N : ℝ) * (t : ℝ) ∧
+        (N : ℝ) * (t : ℝ) ≤ (m.val : ℝ) + 1} := by
     ext t
     simp only [Set.mem_univ, Set.mem_iUnion, Set.mem_ofPred_eq, true_iff]
     exact exists_grid_interval hN t
   rw [← continuousOn_univ, hcov]
   refine (locallyFinite_of_finite _).continuousOn_iUnion (fun m : Fin N ↦ ?_) (fun m : Fin N ↦ ?_)
-  · exact (isClosed_le continuous_const (continuous_const.mul continuous_subtype_val)).inter
-      (isClosed_le (continuous_const.mul continuous_subtype_val) continuous_const)
+  · exact (isClosed_le continuous_const (continuous_const.mul continuous_subtypeVal)).inter
+      (isClosed_le (continuous_const.mul continuous_subtypeVal) continuous_const)
   · have hc : Continuous fun t : I ↦
-        (γ m (clampUnit ((N : ℝ) * (t : ℝ) - (m.1 : ℝ))) : E) * (Y m.castSucc : E) * q :=
-      ((continuous_subtype_val.comp
+        (γ m (clampUnit ((N : ℝ) * (t : ℝ) - (m.val : ℝ))) : E) * (Y m.castSucc : E) * q :=
+      ((continuous_subtypeVal.comp
         ((hγ_cont m).comp
           (continuous_clampUnit.comp
-            ((continuous_const.mul continuous_subtype_val).sub continuous_const)))).mul
+            ((continuous_const.mul continuous_subtypeVal).sub continuous_const)))).mul
         continuous_const).mul continuous_const
     exact hc.continuousOn.congr fun t ht ↦
       glueCornerPath_eq_on hN hq_sq hY_q hγ0 hγ1 m ht.1 ht.2
@@ -226,7 +226,7 @@ lemma glueCornerPath_cornerUnitary {N : ℕ} (hN : 0 < N) {q : E}
   change q * glueCornerPath hN q Y γ t = glueCornerPath hN q Y γ t ∧ _
   rw [glueCornerPath_eq_on hN hq_sq hY_q hγ0 hγ1 m hm1 hm2]
   exact corner_unitary_mul_comm hq_sa hq_sq
-    (γ m (clampUnit ((N : ℝ) * (t : ℝ) - (m.1 : ℝ)))) (Y m.castSucc)
+    (γ m (clampUnit ((N : ℝ) * (t : ℝ) - (m.val : ℝ)))) (Y m.castSucc)
     (hγ_fix m _) (hY_q m.castSucc).symm
 
 private lemma norm_unitary_prod_comm_three {y1 y2 : unitary E} {x1 x2 x : E} {δ : ℝ}
@@ -295,7 +295,7 @@ private lemma norm_givens_track_combine {U0 Ut G : unitary E} {x0 xt M0 Mt : E} 
       star (Ut : E) *
         ((G : E) * ((U0 : E) * x0 * star (U0 : E)) * star (G : E) -
           (Ut : E) * xt * star (Ut : E)) * (Ut : E) := by
-    have hUtl : star (Ut : E) * (Ut : E) = 1 := Ut.2.1
+    have hUtl : star (Ut : E) * (Ut : E) = 1 := Ut.property.1
     simp only [Submonoid.coe_mul, Unitary.coe_star, star_mul, star_star]
     calc star (Ut : E) * (G : E) * (U0 : E) * x0 *
             (star (U0 : E) * (star (G : E) * (Ut : E))) - xt
@@ -335,8 +335,8 @@ theorem hasBasicHomotopyPath_of_isKirchbergAlgebra
   have hδ : 0 < δ := by positivity
   obtain ⟨N, hN, hosc⟩ := exists_uniform_grid_osc H hH_cont F hδ
   let grid : Fin (N + 1) → I := fun i ↦
-    ⟨(i.1 : ℝ) / (N : ℝ), by positivity,
-      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.2) (Nat.cast_nonneg N)⟩
+    ⟨(i.val : ℝ) / (N : ℝ), by positivity,
+      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.isLt) (Nat.cast_nonneg N)⟩
   -- Stage 1 unitaries `y j m : unitary B` conjugating `H (grid m)` to `H (grid j.succ)` within `δ`
   have hy_ex : ∀ (j : Fin N) (m : Fin (N + 1)), ∃ y : unitary B, ∀ a ∈ F,
       ‖(y : B) * H (grid m) a * star (y : B) - H (grid j.succ) a‖ < δ := fun j m ↦
@@ -372,8 +372,8 @@ theorem hasBasicHomotopyPath_of_isKirchbergAlgebra
   -- Embed `y j m` into `unitary E` and build `O₂`-commutant paths `γ j m` for `Zjm`
   let Y : Fin N → Fin (N + 1) → unitary E := fun j m ↦
     ⟨seqIota B (y j m : B),
-      Unitary.mem_iff.mpr ⟨by rw [← map_star, ← map_mul, (y j m).2.1, map_one],
-        by rw [← map_star, ← map_mul, (y j m).2.2, map_one]⟩⟩
+      Unitary.mem_iff.mpr ⟨by rw [← map_star, ← map_mul, (y j m).property.1, map_one],
+        by rw [← map_star, ← map_mul, (y j m).property.2, map_one]⟩⟩
   let Zjm : Fin N → Fin N → unitary E := fun j m ↦ Y j m.succ * star (Y j m.castSucc)
   have hZjm_eq : ∀ j m : Fin N,
       (Zjm j m : E) = seqIota B ((y j m.succ * star (y j m.castSucc) : unitary B) : B) := by
@@ -409,9 +409,9 @@ theorem hasBasicHomotopyPath_of_isKirchbergAlgebra
     refine norm_unitary_prod_comm_three (hy_spec j m.castSucc a ha) ?_ (hy_spec j m.succ a ha)
     apply hosc a ha
     have hNne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hN)
-    change |(N : ℝ) * ((m.1 : ℝ) / (N : ℝ)) - (N : ℝ) * (((m.1 + 1 : ℕ) : ℝ) / (N : ℝ))| ≤ 1
+    change |(N : ℝ) * ((m.val : ℝ) / (N : ℝ)) - (N : ℝ) * (((m.val + 1 : ℕ) : ℝ) / (N : ℝ))| ≤ 1
     rw [mul_div_cancel₀ _ hNne, mul_div_cancel₀ _ hNne]
-    push_cast; rw [show (m.1 : ℝ) - ((m.1 : ℝ) + 1) = -1 by ring, abs_neg, abs_one]
+    push_cast; rw [show (m.val : ℝ) - ((m.val : ℝ) + 1) = -1 by ring, abs_neg, abs_one]
   -- Assemble continuous corner-unitary paths `Uj j` and full unitary path `U : I → unitary E`
   let Uj : Fin N → I → E := fun j ↦ glueCornerPath hN (fr.Q j) (Y j) (γ j)
   have hY_q : ∀ (j : Fin N) (k : Fin (N + 1)), Commute (fr.Q j) (Y j k : E) :=
@@ -468,7 +468,7 @@ theorem hasBasicHomotopyPath_of_isKirchbergAlgebra
           _ = (seqIota B (H (grid j.succ) a) * fr.Q j) * fr.Q j := by rw [hQ_xj.eq, hq2]
           _ = seqIota B (H (grid j.succ) a) * (fr.Q j * fr.Q j) := by simp only [mul_assoc]
           _ = seqIota B (H (grid j.succ) a) * fr.Q j := by rw [hq2]
-    · let s : I := clampUnit ((N : ℝ) * (t : ℝ) - (m.1 : ℝ))
+    · let s : I := clampUnit ((N : ℝ) * (t : ℝ) - (m.val : ℝ))
       have hUj_eq : Uj j t = (γ j m s : E) * (Y j m.castSucc : E) * fr.Q j :=
         glueCornerPath_eq_on hN (fr.hO2 j).p_mul_p (hY_q j) (hγ0 j) (hγ1 j) m hm1 hm2
       rw [hUj_eq, corner_unitary_conj_eq (fr.hQ_sa j) (fr.hO2 j).p_mul_p (γ j m s) (Y j m.castSucc)
@@ -480,7 +480,7 @@ theorem hasBasicHomotopyPath_of_isKirchbergAlgebra
       · rw [← map_sub, norm_seqIota]
         apply hosc a ha
         have hNne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hN)
-        change |(N : ℝ) * (t : ℝ) - (N : ℝ) * ((m.1 : ℝ) / (N : ℝ))| ≤ 1
+        change |(N : ℝ) * (t : ℝ) - (N : ℝ) * ((m.val : ℝ) / (N : ℝ))| ≤ 1
         rw [mul_div_cancel₀ _ hNne, abs_le]; constructor <;> linarith
       · have hyeq : (Y j m.castSucc : E) * seqIota B (H (grid m.castSucc) a) *
               star (Y j m.castSucc : E) - seqIota B (H (grid j.succ) a) =

@@ -5,7 +5,6 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.Spectral.CompactCoercive
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
@@ -13,7 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 import Mathlib.Analysis.InnerProductSpace.Orthonormal
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import TauCeti.Analysis.InnerProductSpace.Parseval
+import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion
 
 /-!
 # Weighted Ky Fan Variational Principle for Hilbert Bases and Coercive Forms
@@ -39,9 +38,10 @@ self-adjoint operator corollaries for spectral energies attached to `ℕ`-indexe
   `lam' i ≤ lam i + b.spectralEnergy lam (b i - ι (b' i))`, and exact spectral matching when the
   isometric subspace contains preimages of `b 1, ..., b k` (handling multiplicity `> 1`).
 * **Coercive variational forms and bounded self-adjoint operators**
-  (`IsCoercive.hasSum_spectralEnergy_of_injective`, `IsCoercive.isLeast_kyFan_form_orth_zero`,
+  (`IsCoercive.spectralEnergy_eq_of_injective`, `IsCoercive.isLeast_kyFan_form_orth_zero`,
   `IsSelfAdjoint.hasSum_one_sub_spectralEnergy`, `IsSelfAdjoint.isLeast_kyFan_one_sub_orth_zero`):
-  `B`-orthonormal eigenbasis expansion and Parseval energy identity for injective compact
+  `B`-orthonormal eigenbasis expansion and Parseval energy identity (built on
+  `TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion`) for injective compact
   embeddings `J : V →L[ℝ] H`, Ky Fan characterization of coercive forms on `{basis 0}ᗮ`, and
   analogous results for `1 - T` when `T : H →L[ℝ] H` is self-adjoint.
 * **Concrete witnesses on `ℓ²(ℕ, ℝ)`** (`HilbertBasis.kyFan_lp_nat_attainment_witness`,
@@ -60,13 +60,19 @@ self-adjoint operator corollaries for spectral energies attached to `ℕ`-indexe
 * `HilbertBasis.eigenvalue_le_of_isometry_spectralEnergy`,
   `HilbertBasis.eigenvalue_le_add_spectralEnergy_sub`, `HilbertBasis.eigenvalue_eq_of_range_subset`.
 * `ContinuousLinearMap.orthonormal_energy_eigvec`, `IsCoercive.hasSum_energy_eigvec_of_injective`,
-  `IsCoercive.hasSum_spectralEnergy_of_injective`, `IsCoercive.spectralEnergy_eq_of_injective`,
+  `IsCoercive.hasFiniteSpectralEnergy`, `IsCoercive.spectralEnergy_eq_of_injective`,
   `IsCoercive.isLeast_kyFan_form_orth_zero`, `IsCoercive.exists_hilbertBasis_nat_spectralEnergy`.
 * `IsSelfAdjoint.hasSum_one_sub_spectralEnergy`, `IsSelfAdjoint.one_sub_spectralEnergy_eq`,
   `IsSelfAdjoint.isLeast_kyFan_one_sub_orth_zero`.
 * `HilbertBasis.kyFan_lp_nat_attainment_witness`,
   `HilbertBasis.kyFan_lp_nat_orth_zero_attainment_witness`,
   `HilbertBasis.kyFan_not_monotone_sharpness_witness`.
+
+## References
+
+* Wei Zhang, Christof Schütte, *Understanding recent deep-learning techniques for identifying
+  collective variables of molecular dynamics*, arXiv:2307.00365 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -350,7 +356,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 private lemma unweighted_kyFan_sum_le (b : HilbertBasis ℕ ℝ H) {lam : ℕ → ℝ}
     (hlam : Monotone lam) (k : ℕ) {u : Fin k → H} (hu_orth : Orthonormal ℝ u)
     (hu_energy : ∀ i, b.HasFiniteSpectralEnergy lam (u i)) :
-    ∑ i : Fin k, lam i.1 ≤ ∑ i : Fin k, b.spectralEnergy lam (u i) := by
+    ∑ i : Fin k, lam i.val ≤ ∑ i : Fin k, b.spectralEnergy lam (u i) := by
   cases k with
   | zero => simp
   | succ r =>
@@ -367,7 +373,7 @@ private lemma unweighted_kyFan_sum_le (b : HilbertBasis ℕ ℝ H) {lam : ℕ �
       have hj : ∀ j ∈ (Finset.univ : Finset (Fin (r + 1))),
           HasSum (fun n ↦ ⟪b n, u j⟫_ℝ ^ 2) 1 := by
         intro j _
-        have hp := b.hasSum_norm_sq_inner (u j)
+        have hp := b.hasSum_norm_inner_sq (u j)
         have hu1 : ‖u j‖ ^ 2 = 1 := by rw [hu_orth.1 j, one_pow]
         rw [hu1] at hp
         refine hp.congr_fun fun n ↦ ?_
@@ -423,7 +429,7 @@ theorem kyFan_sum_le_spectralEnergy (b : HilbertBasis ℕ ℝ H) {lam : ℕ → 
     (hlam : Monotone lam) {k : ℕ} {ω : Fin k → ℝ} (hω_anti : Antitone ω)
     (hω_nonneg : ∀ i, 0 ≤ ω i) {u : Fin k → H} (hu_orth : Orthonormal ℝ u)
     (hu_energy : ∀ i, b.HasFiniteSpectralEnergy lam (u i)) :
-    ∑ i : Fin k, ω i * lam i.1 ≤ ∑ i : Fin k, ω i * b.spectralEnergy lam (u i) := by
+    ∑ i : Fin k, ω i * lam i.val ≤ ∑ i : Fin k, ω i * b.spectralEnergy lam (u i) := by
   induction k with
   | zero => simp
   | succ m ih =>
@@ -440,10 +446,10 @@ theorem kyFan_sum_le_spectralEnergy (b : HilbertBasis ℕ ℝ H) {lam : ℕ → 
     have h_unw := unweighted_kyFan_sum_le b hlam (m + 1) hu_orth hu_energy
     have h_last := mul_le_mul_of_nonneg_left h_unw (hω_nonneg (Fin.last m))
     have hlhs :
-        ∑ i : Fin (m + 1), ω i * lam i.1 =
-          (∑ i : Fin m, ω' i * lam i.1) + ω (Fin.last m) * ∑ j : Fin (m + 1), lam j.1 := by
-      rw [Fin.sum_univ_castSucc (fun i : Fin (m + 1) ↦ ω i * lam i.1),
-        Fin.sum_univ_castSucc (fun j : Fin (m + 1) ↦ lam j.1)]
+        ∑ i : Fin (m + 1), ω i * lam i.val =
+          (∑ i : Fin m, ω' i * lam i.val) + ω (Fin.last m) * ∑ j : Fin (m + 1), lam j.val := by
+      rw [Fin.sum_univ_castSucc (fun i : Fin (m + 1) ↦ ω i * lam i.val),
+        Fin.sum_univ_castSucc (fun j : Fin (m + 1) ↦ lam j.val)]
       simp only [ω', Fin.val_castSucc, Fin.val_last, sub_mul, Finset.sum_sub_distrib,
         ← Finset.mul_sum]
       ring
@@ -469,9 +475,9 @@ theorem isLeast_kyFan_spectralEnergy (b : HilbertBasis ℕ ℝ H) {lam : ℕ →
       { s : ℝ | ∃ u : Fin k → H, Orthonormal ℝ u ∧
         (∀ i, b.HasFiniteSpectralEnergy lam (u i)) ∧
         s = ∑ i : Fin k, ω i * b.spectralEnergy lam (u i) }
-      (∑ i : Fin k, ω i * lam i.1) := by
-  refine ⟨⟨fun i : Fin k ↦ b i.1, b.orthonormal.comp Fin.val Fin.val_injective,
-    fun i ↦ b.hasFiniteSpectralEnergy_basis lam i.1, ?_⟩, ?_⟩
+      (∑ i : Fin k, ω i * lam i.val) := by
+  refine ⟨⟨fun i : Fin k ↦ b i.val, b.orthonormal.comp Fin.val Fin.val_injective,
+    fun i ↦ b.hasFiniteSpectralEnergy_basis lam i.val, ?_⟩, ?_⟩
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [b.spectralEnergy_basis]
   · rintro _ ⟨u, hu_orth, hu_energy, rfl⟩
@@ -485,7 +491,7 @@ theorem kyFan_sum_le_spectralEnergy_orth_zero (b : HilbertBasis ℕ ℝ H) {lam 
     (hω_nonneg : ∀ i, 0 ≤ ω i) {u : Fin k → H} (hu_orth : Orthonormal ℝ u)
     (hu_zero : ∀ i, ⟪b 0, u i⟫_ℝ = 0)
     (hu_energy : ∀ i, b.HasFiniteSpectralEnergy lam (u i)) :
-    ∑ i : Fin k, ω i * lam (i.1 + 1) ≤ ∑ i : Fin k, ω i * b.spectralEnergy lam (u i) := by
+    ∑ i : Fin k, ω i * lam (i.val + 1) ≤ ∑ i : Fin k, ω i * b.spectralEnergy lam (u i) := by
   cases k with
   | zero => simp
   | succ m =>
@@ -518,7 +524,7 @@ theorem kyFan_sum_le_spectralEnergy_orth_zero (b : HilbertBasis ℕ ℝ H) {lam 
     have hu'_energy : ∀ j : Fin (m + 2), b.HasFiniteSpectralEnergy lam (u' j) :=
       Fin.cases (b.hasFiniteSpectralEnergy_basis lam 0) hu_energy
     have hle := b.kyFan_sum_le_spectralEnergy hlam hω'_anti hω'_nonneg hu'_orth hu'_energy
-    rw [Fin.sum_univ_succ (fun j : Fin (m + 2) ↦ ω' j * lam j.1),
+    rw [Fin.sum_univ_succ (fun j : Fin (m + 2) ↦ ω' j * lam j.val),
       Fin.sum_univ_succ (fun j : Fin (m + 2) ↦ ω' j * b.spectralEnergy lam (u' j))] at hle
     simp only [ω', u', Fin.cases_zero, Fin.cases_succ, Fin.val_zero, Fin.val_succ,
       b.spectralEnergy_basis] at hle
@@ -535,11 +541,11 @@ theorem isLeast_kyFan_spectralEnergy_orth_zero (b : HilbertBasis ℕ ℝ H) {lam
       { s : ℝ | ∃ u : Fin k → H, Orthonormal ℝ u ∧ (∀ i, ⟪b 0, u i⟫_ℝ = 0) ∧
         (∀ i, b.HasFiniteSpectralEnergy lam (u i)) ∧
         s = ∑ i : Fin k, ω i * b.spectralEnergy lam (u i) }
-      (∑ i : Fin k, ω i * lam (i.1 + 1)) := by
-  refine ⟨⟨fun i : Fin k ↦ b (i.1 + 1),
-    b.orthonormal.comp (fun i : Fin k ↦ i.1 + 1) (fun i j hij ↦ Fin.ext (Nat.succ.inj hij)),
-    fun i ↦ ?_, fun i ↦ b.hasFiniteSpectralEnergy_basis lam (i.1 + 1), ?_⟩, ?_⟩
-  · rw [inner_basis_eq_ite, ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero i.1).symm]
+      (∑ i : Fin k, ω i * lam (i.val + 1)) := by
+  refine ⟨⟨fun i : Fin k ↦ b (i.val + 1),
+    b.orthonormal.comp (fun i : Fin k ↦ i.val + 1) (fun i j hij ↦ Fin.ext (Nat.succ.inj hij)),
+    fun i ↦ ?_, fun i ↦ b.hasFiniteSpectralEnergy_basis lam (i.val + 1), ?_⟩, ?_⟩
+  · rw [inner_basis_eq_ite, ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero i.val).symm]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [b.spectralEnergy_basis]
   · rintro _ ⟨u, hu_orth, hu_zero, hu_energy, rfl⟩
@@ -568,16 +574,16 @@ theorem eigenvalue_le_of_isometry_spectralEnergy
     {i : ℕ} (hi : 1 ≤ i) :
     lam i ≤ lam' i := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : i ≠ 0)
-  let v' : Fin (m + 1) → H' := fun j ↦ b' (j.1 + 1)
+  let v' : Fin (m + 1) → H' := fun j ↦ b' (j.val + 1)
   have hv'_orth : Orthonormal ℝ v' :=
-    b'.orthonormal.comp (fun j : Fin (m + 1) ↦ j.1 + 1)
+    b'.orthonormal.comp (fun j : Fin (m + 1) ↦ j.val + 1)
       (fun a b hab ↦ Fin.ext (Nat.succ.inj hab))
   let W' : Submodule ℝ H' := Submodule.span ℝ (Set.range v')
   have hfin_W' : FiniteDimensional ℝ W' := FiniteDimensional.span_of_finite ℝ (Set.finite_range v')
   have hdim_W' : Module.finrank ℝ W' = m + 1 := by
     rw [finrank_span_eq_card hv'_orth.linearIndependent, Fintype.card_fin]
   let Φ : W' →ₗ[ℝ] (Fin m → ℝ) :=
-    { toFun := fun w j ↦ ⟪b (j.1 + 1), ι w⟫_ℝ
+    { toFun := fun w j ↦ ⟪b (j.val + 1), ι w⟫_ℝ
       map_add' := fun x y ↦ by
         ext j
         simp [map_add, inner_add_right]
@@ -595,10 +601,10 @@ theorem eigenvalue_le_of_isometry_spectralEnergy
   obtain ⟨w, hw_mem, hw_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
   have hw_coe_ne : (w : H') ≠ 0 := Subtype.coe_injective.ne hw_ne
   have hw_sq_pos : 0 < ‖(w : H')‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hw_coe_ne)
-  obtain ⟨c, hc_eq⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp w.2
-  have hw_sum : ∑ j : Fin (m + 1), c j • b' (j.1 + 1) = (w : H') := by
+  obtain ⟨c, hc_eq⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp w.property
+  have hw_sum : ∑ j : Fin (m + 1), c j • b' (j.val + 1) = (w : H') := by
     simpa [v', Finsupp.sum_fintype] using hc_eq
-  have hw_coord : ∀ n : ℕ, ⟪b' n, (w : H')⟫_ℝ = ∑ j : Fin (m + 1), c j * ⟪b' n, b' (j.1 + 1)⟫_ℝ :=
+  have hw_coord : ∀ n : ℕ, ⟪b' n, (w : H')⟫_ℝ = ∑ j : Fin (m + 1), c j * ⟪b' n, b' (j.val + 1)⟫_ℝ :=
     fun n ↦ by
       rw [← hw_sum, inner_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -606,12 +612,12 @@ theorem eigenvalue_le_of_isometry_spectralEnergy
   have hw_zero : ⟪b' 0, (w : H')⟫_ℝ = 0 := by
     rw [hw_coord 0]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rw [inner_basis_eq_ite, ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero j.1).symm,
+    rw [inner_basis_eq_ite, ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero j.val).symm,
       mul_zero]
   have hw_tail : ∀ n : ℕ, m + 1 < n → ⟪b' n, (w : H')⟫_ℝ = 0 := fun n hn ↦ by
     rw [hw_coord n]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj : j.1 + 1 ≤ m + 1 := j.2
+    have hj : j.val + 1 ≤ m + 1 := j.isLt
     rw [inner_basis_eq_ite, ite_eq_right_iff.mpr fun h ↦ absurd h (by omega), mul_zero]
   have hw_en' : b'.HasFiniteSpectralEnergy lam' (w : H') := by
     rw [hasFiniteSpectralEnergy_iff]
@@ -624,7 +630,7 @@ theorem eigenvalue_le_of_isometry_spectralEnergy
   have hw_ub : b'.spectralEnergy lam' (w : H') ≤ lam' (m + 1) * ‖(w : H')‖ ^ 2 := by
     have hparseval : HasSum (fun n ↦ lam' (m + 1) * ⟪b' n, (w : H')⟫_ℝ ^ 2)
         (lam' (m + 1) * ‖(w : H')‖ ^ 2) := by
-      have hp := (b'.hasSum_norm_sq_inner (w : H')).mul_left (lam' (m + 1))
+      have hp := (b'.hasSum_norm_inner_sq (w : H')).mul_left (lam' (m + 1))
       refine hp.congr_fun fun n ↦ ?_
       rw [Real.norm_eq_abs, sq_abs]
     refine hasSum_le (fun n ↦ ?_) hw_en'.hasSum hparseval
@@ -647,7 +653,7 @@ theorem eigenvalue_le_of_isometry_spectralEnergy
     have hparseval : HasSum (fun n ↦ lam (m + 1) * ⟪b n, ι (w : H')⟫_ℝ ^ 2)
         (lam (m + 1) * ‖(w : H')‖ ^ 2) := by
       rw [← hnorm_ι]
-      have hp := (b.hasSum_norm_sq_inner (ι (w : H'))).mul_left (lam (m + 1))
+      have hp := (b.hasSum_norm_inner_sq (ι (w : H'))).mul_left (lam (m + 1))
       refine hp.congr_fun fun n ↦ ?_
       rw [Real.norm_eq_abs, sq_abs]
     refine hasSum_le (fun n ↦ ?_) hparseval hιw_en.hasSum
@@ -702,11 +708,11 @@ theorem eigenvalue_eq_of_range_subset
     (hι_energy : ∀ v : H', b'.HasFiniteSpectralEnergy lam' v →
       b.HasFiniteSpectralEnergy lam (ι v) ∧
         b.spectralEnergy lam (ι v) = b'.spectralEnergy lam' v)
-    {k : ℕ} {u : Fin k → H'} (hu_eq : ∀ j : Fin k, ι (u j) = b (j.1 + 1))
+    {k : ℕ} {u : Fin k → H'} (hu_eq : ∀ j : Fin k, ι (u j) = b (j.val + 1))
     (hu_energy : ∀ j : Fin k, b'.HasFiniteSpectralEnergy lam' (u j))
     (i : Fin k) :
-    lam' (i.1 + 1) = lam (i.1 + 1) := by
-  have hle : ∀ j ∈ (Finset.univ : Finset (Fin k)), lam (j.1 + 1) ≤ lam' (j.1 + 1) :=
+    lam' (i.val + 1) = lam (i.val + 1) := by
+  have hle : ∀ j ∈ (Finset.univ : Finset (Fin k)), lam (j.val + 1) ≤ lam' (j.val + 1) :=
     fun j _ ↦ b.eigenvalue_le_of_isometry_spectralEnergy hlam b' hlam' ι hι_inner hι_zero
       hι_energy (by omega)
   have hu_orth : Orthonormal ℝ u := by
@@ -720,19 +726,19 @@ theorem eigenvalue_eq_of_range_subset
     · rfl
   have hu_zero : ∀ j : Fin k, ⟪b' 0, u j⟫_ℝ = 0 := fun j ↦ by
     rw [← hι_inner, hι_zero, hu_eq j, inner_basis_eq_ite,
-      ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero j.1).symm]
+      ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero j.val).symm]
   have hky := b'.kyFan_sum_le_spectralEnergy_orth_zero hlam'
     (ω := fun _ : Fin k ↦ (1 : ℝ)) antitone_const (fun _ ↦ zero_le_one)
     hu_orth hu_zero hu_energy
-  have hsum_le : ∑ j : Fin k, lam' (j.1 + 1) ≤ ∑ j : Fin k, lam (j.1 + 1) := by
+  have hsum_le : ∑ j : Fin k, lam' (j.val + 1) ≤ ∑ j : Fin k, lam (j.val + 1) := by
     have hrhs : ∑ j : Fin k, (1 : ℝ) * b'.spectralEnergy lam' (u j) =
-        ∑ j : Fin k, lam (j.1 + 1) := by
+        ∑ j : Fin k, lam (j.val + 1) := by
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [one_mul, ← (hι_energy (u j) (hu_energy j)).2, hu_eq j, b.spectralEnergy_basis]
-    have hlhs : ∑ j : Fin k, (1 : ℝ) * lam' (j.1 + 1) = ∑ j : Fin k, lam' (j.1 + 1) := by
+    have hlhs : ∑ j : Fin k, (1 : ℝ) * lam' (j.val + 1) = ∑ j : Fin k, lam' (j.val + 1) := by
       simp
     linarith
-  have hsum_eq : ∑ j : Fin k, lam (j.1 + 1) = ∑ j : Fin k, lam' (j.1 + 1) :=
+  have hsum_eq : ∑ j : Fin k, lam (j.val + 1) = ∑ j : Fin k, lam' (j.val + 1) :=
     le_antisymm (Finset.sum_le_sum hle) hsum_le
   exact ((Finset.sum_eq_sum_iff_of_le hle).mp hsum_eq i (Finset.mem_univ i)).symm
 
@@ -791,92 +797,20 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {B : V →L[ℝ] V →L[ℝ] ℝ}
 
+/-- Every vector `u : V` has finite spectral energy in `basis` for a variational eigenbasis of a
+symmetric coercive form `B`. -/
+theorem hasFiniteSpectralEnergy (hB : IsCoercive B)
+    (hsymm : ∀ u v : V, B u v = B v u) {J : V →L[ℝ] H}
+    {ι : Type*} (basis : HilbertBasis ι ℝ H) (eigval : ι → ℝ) (eigvec : ι → V)
+    (hJeq : ∀ n, J (eigvec n) = basis n)
+    (heig : ∀ (n : ι) (v : V), B (eigvec n) v = eigval n * ⟪J (eigvec n), J v⟫_ℝ)
+    (u : V) :
+    basis.HasFiniteSpectralEnergy eigval (J u) :=
+  hB.summable_mul_inner_sq hsymm hJeq heig u
+
 section CompleteDomain
 
 variable [CompleteSpace V]
-
-private lemma hasSum_eigvec_coord_and_energy (hB : IsCoercive B)
-    (hsymm : ∀ u v : V, B u v = B v u) {J : V →L[ℝ] H} (hJinj : Function.Injective J)
-    (basis : HilbertBasis ℕ ℝ H) (eigval : ℕ → ℝ) (eigvec : ℕ → V)
-    (hpos : ∀ n, 0 < eigval n) (hJeq : ∀ n, J (eigvec n) = basis n)
-    (heig : ∀ (n : ℕ) (v : V), B (eigvec n) v = eigval n * ⟪J (eigvec n), J v⟫_ℝ)
-    (u : V) :
-    HasSum (fun n ↦ ⟪basis n, J u⟫_ℝ • eigvec n) u ∧
-      HasSum (fun n ↦ eigval n * ⟪basis n, J u⟫_ℝ ^ 2) (B u u) := by
-  let f : ℕ → ℝ := fun n ↦ eigval n * ⟪basis n, J u⟫_ℝ ^ 2
-  let g : ℕ → V := fun n ↦ ⟪basis n, J u⟫_ℝ • eigvec n
-  have hBeig : ∀ m n : ℕ, B (eigvec m) (eigvec n) = if m = n then eigval n else 0 := fun m n ↦ by
-    rw [heig m (eigvec n), hJeq m, hJeq n]
-    classical
-    rw [orthonormal_iff_ite.mp basis.orthonormal m n]
-    split_ifs with h
-    · subst h; ring
-    · simp
-  have hBus_self : ∀ s : Finset ℕ, B (∑ n ∈ s, g n) (∑ n ∈ s, g n) = ∑ n ∈ s, f n := fun s ↦ by
-    simp only [g, map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
-    simp_rw [Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun n hn ↦ ?_
-    have hinner : ∑ m ∈ s, ⟪basis m, J u⟫_ℝ * (⟪basis n, J u⟫_ℝ * B (eigvec m) (eigvec n)) =
-        ⟪basis n, J u⟫_ℝ * (eigval n * ⟪basis n, J u⟫_ℝ) := by
-      have hterm : (fun m ↦ ⟪basis m, J u⟫_ℝ * (⟪basis n, J u⟫_ℝ * B (eigvec m) (eigvec n))) =
-          fun m ↦ if m = n then ⟪basis n, J u⟫_ℝ * (eigval n * ⟪basis n, J u⟫_ℝ) else 0 := by
-        ext m
-        rw [hBeig m n]
-        split_ifs with h
-        · subst h; ring
-        · simp
-      rw [hterm, Finset.sum_ite_eq', ite_eq_left_iff.mpr fun h ↦ absurd hn h]
-    simp_rw [hsymm (eigvec n), hinner]
-    dsimp only [f]
-    ring
-  have hBus_u : ∀ s : Finset ℕ, B (∑ n ∈ s, g n) u = ∑ n ∈ s, f n := fun s ↦ by
-    simp only [g, map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
-    refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [heig n u, hJeq n]
-    dsimp only [f]
-    ring
-  obtain ⟨c, hc_pos, hc_le⟩ := id hB
-  have hf_sum : Summable f := by
-    refine summable_of_sum_le (c := B u u)
-      (fun n ↦ mul_nonneg (hpos n).le (sq_nonneg _)) fun s ↦ ?_
-    set u_s := ∑ n ∈ s, g n
-    have hdiff_nonneg : 0 ≤ B (u - u_s) (u - u_s) :=
-      le_trans (mul_nonneg (mul_nonneg hc_pos.le (norm_nonneg _)) (norm_nonneg _)) (hc_le _)
-    have hexp : B (u - u_s) (u - u_s) = B u u - ∑ n ∈ s, f n := by
-      simp only [map_sub, sub_apply, hsymm u u_s]
-      dsimp only [u_s]
-      rw [hBus_u s, hBus_self s]
-      ring
-    linarith
-  have hg_sum : Summable g := by
-    rw [summable_iff_vanishing_norm]
-    intro ε hε
-    have hδ : 0 < c * ε ^ 2 := mul_pos hc_pos (sq_pos_of_pos hε)
-    obtain ⟨s, hs⟩ := summable_iff_vanishing_norm.mp hf_sum (c * ε ^ 2) hδ
-    refine ⟨s, fun t ht ↦ ?_⟩
-    have ht_lt : ∑ n ∈ t, f n < c * ε ^ 2 := by
-      have h1 := hs t ht
-      rw [Real.norm_eq_abs, abs_of_nonneg (Finset.sum_nonneg fun n _ ↦
-        mul_nonneg (hpos n).le (sq_nonneg _))] at h1
-      exact h1
-    have hnorm_sq : c * ‖∑ n ∈ t, g n‖ ^ 2 ≤ ∑ n ∈ t, f n := by
-      rw [← hBus_self t, sq, ← mul_assoc]
-      exact hc_le (∑ n ∈ t, g n)
-    have hsq_lt : ‖∑ n ∈ t, g n‖ ^ 2 < ε ^ 2 := by nlinarith
-    exact (abs_lt_of_sq_lt_sq' hsq_lt hε.le).2
-  have hg_hasSum : HasSum g u := by
-    have hJw : HasSum (fun n ↦ J (g n)) (J (∑' n, g n)) := J.hasSum hg_sum.hasSum
-    have hJu : HasSum (fun n ↦ J (g n)) (J u) := by
-      refine (basis.hasSum_repr (J u)).congr_fun fun n ↦ ?_
-      simp [g, map_smul, hJeq n, basis.repr_apply_apply]
-    have heq_w : ∑' n, g n = u := hJinj (hJw.unique hJu)
-    simpa [heq_w] using hg_sum.hasSum
-  refine ⟨hg_hasSum, ?_⟩
-  have hBu : HasSum (fun n ↦ B u (g n)) (B u u) := (B u).hasSum hg_hasSum
-  refine hBu.congr_fun fun n ↦ ?_
-  simp only [g, map_smul, smul_eq_mul, hsymm u (eigvec n), heig n u, hJeq n]
-  ring
 
 /-- **B-orthogonal eigenbasis expansion in `V`.** Under injectivity of `J`, every `u : V` admits
 the unconditional eigenfunction expansion along `(eigval n)⁻¹.sqrt • eigvec n`. -/
@@ -887,7 +821,7 @@ theorem hasSum_energy_eigvec_of_injective (hB : IsCoercive B)
     (heig : ∀ (n : ℕ) (v : V), B (eigvec n) v = eigval n * ⟪J (eigvec n), J v⟫_ℝ)
     (u : V) :
     HasSum (fun n ↦ B ((eigval n)⁻¹.sqrt • eigvec n) u • ((eigval n)⁻¹.sqrt • eigvec n)) u := by
-  have hg := (hasSum_eigvec_coord_and_energy hB hsymm hJinj basis eigval eigvec hpos hJeq heig u).1
+  have hg := hB.hasSum_inner_smul hsymm hJinj hJeq heig u
   refine hg.congr_fun fun n ↦ ?_
   rw [map_smul, smul_apply, smul_eq_mul, heig n u, hJeq n, smul_smul]
   have hn : 0 < eigval n := hpos n
@@ -903,37 +837,16 @@ theorem hasSum_energy_eigvec_of_injective (hB : IsCoercive B)
       _ = ⟪basis n, J u⟫_ℝ := one_mul _
   rw [hcoef]
 
-/-- **Parseval energy identity for coercive forms.** Under injectivity of `J`, for every `u : V`,
-the series `∑' n, eigval n * ⟪basis n, J u⟫_ℝ ^ 2` converges to `B u u`. -/
-theorem hasSum_spectralEnergy_of_injective (hB : IsCoercive B)
-    (hsymm : ∀ u v : V, B u v = B v u) {J : V →L[ℝ] H} (hJinj : Function.Injective J)
-    (basis : HilbertBasis ℕ ℝ H) (eigval : ℕ → ℝ) (eigvec : ℕ → V)
-    (hpos : ∀ n, 0 < eigval n) (hJeq : ∀ n, J (eigvec n) = basis n)
-    (heig : ∀ (n : ℕ) (v : V), B (eigvec n) v = eigval n * ⟪J (eigvec n), J v⟫_ℝ)
-    (u : V) :
-    HasSum (fun n ↦ eigval n * ⟪basis n, J u⟫_ℝ ^ 2) (B u u) :=
-  (hasSum_eigvec_coord_and_energy hB hsymm hJinj basis eigval eigvec hpos hJeq heig u).2
-
-/-- Every vector `u : V` has finite spectral energy in `basis` under injectivity of `J`. -/
-theorem hasFiniteSpectralEnergy_of_injective (hB : IsCoercive B)
-    (hsymm : ∀ u v : V, B u v = B v u) {J : V →L[ℝ] H} (hJinj : Function.Injective J)
-    (basis : HilbertBasis ℕ ℝ H) (eigval : ℕ → ℝ) (eigvec : ℕ → V)
-    (hpos : ∀ n, 0 < eigval n) (hJeq : ∀ n, J (eigvec n) = basis n)
-    (heig : ∀ (n : ℕ) (v : V), B (eigvec n) v = eigval n * ⟪J (eigvec n), J v⟫_ℝ)
-    (u : V) :
-    basis.HasFiniteSpectralEnergy eigval (J u) :=
-  (hB.hasSum_spectralEnergy_of_injective hsymm hJinj basis eigval eigvec hpos hJeq heig u).summable
-
 /-- Identification of the coercive quadratic form `B u u` with `basis.spectralEnergy eigval (J u)`.
 -/
 theorem spectralEnergy_eq_of_injective (hB : IsCoercive B)
     (hsymm : ∀ u v : V, B u v = B v u) {J : V →L[ℝ] H} (hJinj : Function.Injective J)
-    (basis : HilbertBasis ℕ ℝ H) (eigval : ℕ → ℝ) (eigvec : ℕ → V)
-    (hpos : ∀ n, 0 < eigval n) (hJeq : ∀ n, J (eigvec n) = basis n)
-    (heig : ∀ (n : ℕ) (v : V), B (eigvec n) v = eigval n * ⟪J (eigvec n), J v⟫_ℝ)
+    {ι : Type*} (basis : HilbertBasis ι ℝ H) (eigval : ι → ℝ) (eigvec : ι → V)
+    (hJeq : ∀ n, J (eigvec n) = basis n)
+    (heig : ∀ (n : ι) (v : V), B (eigvec n) v = eigval n * ⟪J (eigvec n), J v⟫_ℝ)
     (u : V) :
     basis.spectralEnergy eigval (J u) = B u u :=
-  (hB.hasSum_spectralEnergy_of_injective hsymm hJinj basis eigval eigvec hpos hJeq heig u).tsum_eq
+  (hB.hasSum_mul_inner_sq hsymm hJinj hJeq heig u).tsum_eq
 
 /-- **Ky Fan variational minimum characterization for coercive forms on `{basis 0}ᗮ`.** Over
 `J`-orthonormal families `v : Fin k → V` satisfying `⟪basis 0, J (v i)⟫_ℝ = 0`, the minimum of
@@ -942,37 +855,37 @@ theorem spectralEnergy_eq_of_injective (hB : IsCoercive B)
 theorem isLeast_kyFan_form_orth_zero (hB : IsCoercive B)
     (hsymm : ∀ u v : V, B u v = B v u) {J : V →L[ℝ] H} (hJinj : Function.Injective J)
     (basis : HilbertBasis ℕ ℝ H) (eigval : ℕ → ℝ) (eigvec : ℕ → V)
-    (hpos : ∀ n, 0 < eigval n) (hmono : Monotone eigval)
+    (hmono : Monotone eigval)
     (hJeq : ∀ n, J (eigvec n) = basis n)
     (heig : ∀ (n : ℕ) (v : V), B (eigvec n) v = eigval n * ⟪J (eigvec n), J v⟫_ℝ)
     {k : ℕ} {ω : Fin k → ℝ} (hω_anti : Antitone ω) (hω_nonneg : ∀ i, 0 ≤ ω i) :
     IsLeast
       { s : ℝ | ∃ v : Fin k → V, Orthonormal ℝ (J ∘ v) ∧ (∀ i, ⟪basis 0, J (v i)⟫_ℝ = 0) ∧
         s = ∑ i : Fin k, ω i * B (v i) (v i) }
-      (∑ i : Fin k, ω i * eigval (i.1 + 1)) := by
-  refine ⟨⟨fun i : Fin k ↦ eigvec (i.1 + 1), ?_, ?_, ?_⟩, ?_⟩
-  · have hcomp : J ∘ (fun i : Fin k ↦ eigvec (i.1 + 1)) = fun i : Fin k ↦ basis (i.1 + 1) := by
+      (∑ i : Fin k, ω i * eigval (i.val + 1)) := by
+  refine ⟨⟨fun i : Fin k ↦ eigvec (i.val + 1), ?_, ?_, ?_⟩, ?_⟩
+  · have hcomp : J ∘ (fun i : Fin k ↦ eigvec (i.val + 1)) = fun i : Fin k ↦ basis (i.val + 1) := by
       ext i
-      exact hJeq (i.1 + 1)
+      exact hJeq (i.val + 1)
     rw [hcomp]
-    exact basis.orthonormal.comp (fun i : Fin k ↦ i.1 + 1)
+    exact basis.orthonormal.comp (fun i : Fin k ↦ i.val + 1)
       (fun i j hij ↦ Fin.ext (Nat.succ.inj hij))
   · intro i
     dsimp only [Function.comp_apply]
-    rw [hJeq (i.1 + 1)]
+    rw [hJeq (i.val + 1)]
     classical
-    rw [orthonormal_iff_ite.mp basis.orthonormal 0 (i.1 + 1),
-      ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero i.1).symm]
+    rw [orthonormal_iff_ite.mp basis.orthonormal 0 (i.val + 1),
+      ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero i.val).symm]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [heig (i.1 + 1) (eigvec (i.1 + 1)), hJeq (i.1 + 1), real_inner_self_eq_norm_sq,
-      basis.orthonormal.1 (i.1 + 1), one_pow, mul_one]
+    rw [heig (i.val + 1) (eigvec (i.val + 1)), hJeq (i.val + 1), real_inner_self_eq_norm_sq,
+      basis.orthonormal.1 (i.val + 1), one_pow, mul_one]
   · rintro _ ⟨v, hv_orth, hv_zero, rfl⟩
     have hky := basis.kyFan_sum_le_spectralEnergy_orth_zero hmono hω_anti hω_nonneg
       (u := J ∘ v) hv_orth hv_zero fun i ↦
-        hB.hasFiniteSpectralEnergy_of_injective hsymm hJinj basis eigval eigvec hpos hJeq heig (v i)
+        hB.hasFiniteSpectralEnergy hsymm basis eigval eigvec hJeq heig (v i)
     refine hky.trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
     dsimp only [Function.comp_apply]
-    rw [hB.spectralEnergy_eq_of_injective hsymm hJinj basis eigval eigvec hpos hJeq heig (v i)]
+    rw [hB.spectralEnergy_eq_of_injective hsymm hJinj basis eigval eigvec hJeq heig (v i)]
 
 end CompleteDomain
 
@@ -981,8 +894,7 @@ section CompleteCodomain
 variable [CompleteSpace V] [CompleteSpace H]
 
 /-- **Existence of variational spectral sequence with Parseval energy identity.** Packages
-`IsCoercive.exists_hilbertBasis_nat_forall_apply_eq_smul_inner` together with the `B`-orthonormal
-eigenfunction expansion and Parseval energy identity
+`IsCoercive.exists_hilbertBasis_nat_monotone` together with the Parseval energy identity
 `HasSum (fun n ↦ eigval n * ⟪basis n, J u⟫_ℝ ^ 2) (B u u)` when `J` is injective and compact with
 dense range. -/
 theorem exists_hilbertBasis_nat_spectralEnergy (hB : IsCoercive B) {J : V →L[ℝ] H}
@@ -996,11 +908,11 @@ theorem exists_hilbertBasis_nat_spectralEnergy (hB : IsCoercive B) {J : V →L[�
       (∀ (n : ℕ) (v : V), B (eigvec n) v = eigval n * ⟪J (eigvec n), J v⟫_ℝ) ∧
       (∀ u : V, HasSum (fun n ↦ eigval n * ⟪basis n, J u⟫_ℝ ^ 2) (B u u)) ∧
       (∀ u : V, basis.spectralEnergy eigval (J u) = B u u) := by
-  obtain ⟨basis, eigval, eigvec, hpos, hmono, htend, hJeq, heig, -⟩ :=
-    hB.exists_hilbertBasis_nat_forall_apply_eq_smul_inner hJ hdense hsymm hinf
+  obtain ⟨basis, eigval, eigvec, hmono, htend, hpos, hJeq, heig, -, -⟩ :=
+    hB.exists_hilbertBasis_nat_monotone hJ hdense hsymm hinf
   exact ⟨basis, eigval, eigvec, hpos, hmono, htend, hJeq, heig,
-    fun u ↦ hB.hasSum_spectralEnergy_of_injective hsymm hJinj basis eigval eigvec hpos hJeq heig u,
-    fun u ↦ hB.spectralEnergy_eq_of_injective hsymm hJinj basis eigval eigvec hpos hJeq heig u⟩
+    fun u ↦ hB.hasSum_mul_inner_sq hsymm hJinj hJeq heig u,
+    fun u ↦ hB.spectralEnergy_eq_of_injective hsymm hJinj basis eigval eigvec hJeq heig u⟩
 
 end CompleteCodomain
 
@@ -1022,7 +934,7 @@ theorem hasSum_one_sub_spectralEnergy {T : H →L[ℝ] H} (hT : IsSelfAdjoint T)
     HasSum (fun n ↦ (1 - nu n) * ⟪b n, u⟫_ℝ ^ 2) ⟪(1 - T) u, u⟫_ℝ := by
   have hparseval : HasSum (fun n ↦ ⟪b n, u⟫_ℝ ^ 2) ⟪u, u⟫_ℝ := by
     rw [real_inner_self_eq_norm_sq]
-    exact (b.hasSum_norm_sq_inner u).congr_fun fun n ↦ by rw [Real.norm_eq_abs, sq_abs]
+    exact (b.hasSum_norm_inner_sq u).congr_fun fun n ↦ by rw [Real.norm_eq_abs, sq_abs]
   have hTu_sum : HasSum (fun n ↦ (nu n * ⟪b n, u⟫_ℝ) • b n) (T u) := by
     have hmap := T.hasSum (b.hasSum_repr u)
     refine hmap.congr_fun fun n ↦ ?_
@@ -1065,14 +977,14 @@ theorem isLeast_kyFan_one_sub_orth_zero {T : H →L[ℝ] H} (hT : IsSelfAdjoint 
     IsLeast
       { s : ℝ | ∃ u : Fin k → H, Orthonormal ℝ u ∧ (∀ i, ⟪b 0, u i⟫_ℝ = 0) ∧
         s = ∑ i : Fin k, ω i * ⟪(1 - T) (u i), u i⟫_ℝ }
-      (∑ i : Fin k, ω i * (1 - nu (i.1 + 1))) := by
+      (∑ i : Fin k, ω i * (1 - nu (i.val + 1))) := by
   have hmono : Monotone (fun n ↦ 1 - nu n) := fun m n hmn ↦ sub_le_sub_left (hnu_anti hmn) 1
-  refine ⟨⟨fun i : Fin k ↦ b (i.1 + 1),
-    b.orthonormal.comp (fun i : Fin k ↦ i.1 + 1) (fun i j hij ↦ Fin.ext (Nat.succ.inj hij)),
+  refine ⟨⟨fun i : Fin k ↦ b (i.val + 1),
+    b.orthonormal.comp (fun i : Fin k ↦ i.val + 1) (fun i j hij ↦ Fin.ext (Nat.succ.inj hij)),
     fun i ↦ ?_, ?_⟩, ?_⟩
   · classical
-    rw [orthonormal_iff_ite.mp b.orthonormal 0 (i.1 + 1),
-      ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero i.1).symm]
+    rw [orthonormal_iff_ite.mp b.orthonormal 0 (i.val + 1),
+      ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero i.val).symm]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← hT.one_sub_spectralEnergy_eq b nu hTb, b.spectralEnergy_basis]
   · rintro _ ⟨u, hu_orth, hu_zero, rfl⟩
@@ -1126,7 +1038,7 @@ theorem kyFan_lp_nat_attainment_witness :
     intro i
     fin_cases i <;> simp [ω]
   have hleast := b.isLeast_kyFan_spectralEnergy hlam hω_anti hω_nonneg
-  have hval : ∑ i : Fin 2, ω i * lam i.1 = 4 := by
+  have hval : ∑ i : Fin 2, ω i * lam i.val = 4 := by
     rw [Fin.sum_univ_two]
     norm_num [ω, lam]
   simpa [hval] using hleast
@@ -1156,7 +1068,7 @@ theorem kyFan_lp_nat_orth_zero_attainment_witness :
     intro i
     fin_cases i <;> simp [ω]
   have hleast := b.isLeast_kyFan_spectralEnergy_orth_zero hlam hω_anti hω_nonneg
-  have hval : ∑ i : Fin 2, ω i * lam (i.1 + 1) = 7 := by
+  have hval : ∑ i : Fin 2, ω i * lam (i.val + 1) = 7 := by
     rw [Fin.sum_univ_two]
     norm_num [ω, lam]
   simpa [hval] using hleast
@@ -1177,7 +1089,7 @@ theorem kyFan_not_monotone_sharpness_witness :
       (∀ i, 0 ≤ ω i) ∧
       Orthonormal ℝ u ∧
       (∀ i, b.HasFiniteSpectralEnergy lam (u i)) ∧
-      ¬ (∑ i : Fin 1, ω i * lam i.1 ≤ ∑ i : Fin 1, ω i * b.spectralEnergy lam (u i)) := by
+      ¬ (∑ i : Fin 1, ω i * lam i.val ≤ ∑ i : Fin 1, ω i * b.spectralEnergy lam (u i)) := by
   intro b lam ω u
   refine ⟨fun n ↦ ?_, fun hmono ↦ ?_, antitone_const, fun _ ↦ zero_le_one, ?_, ?_, ?_⟩
   · dsimp only [lam]

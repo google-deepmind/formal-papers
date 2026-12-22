@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.UnivalentFunctions.Subordination
 
 import Mathlib.Analysis.Analytic.Order
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
 
@@ -35,6 +36,11 @@ the open right half-plane.
   vanishing condition at `0` in `Complex.jacks_lemma_of_order`.
 - `Complex.not_nunokawa_of_eq_zero`: sharpness counterexample `p z = 1 - 2 * z` at `z₀ = 1 / 2`
   for the nonvanishing condition `p z₀ ≠ 0` in `Complex.nunokawa_lemma`.
+
+## References
+
+* M. M. Motamedinezhad, R. Kargar, *Some new inequalities for univalent functions*,
+  arXiv:1809.03022 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

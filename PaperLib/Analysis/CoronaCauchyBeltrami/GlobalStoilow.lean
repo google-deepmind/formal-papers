@@ -36,6 +36,11 @@ global quasiconformal homeomorphism `h : ℂ ≃ₜ ℂ` and an entire function 
   `Complex.isPlanarQuasiregular_iff_exists_comp_differentiable`: global Stoïlow decomposition
   `f = g ∘ h` with `IsQuasiconformalHomeomorph h` and `Differentiable ℂ g`, `(0, 1)`-normalized
   form, and equivalence with global planar quasiregularity.
+
+## References
+
+* Mark Broderius, Alastair Fletcher, *An analogue of Green's Functions for Quasiregular Maps*,
+  arXiv:2408.11256 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

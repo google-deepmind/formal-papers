@@ -286,10 +286,10 @@ theorem card_magnitudeSet_ge_iff {ι : Type*} (v : ι → ℝ) (s : Finset ι) (
   constructor
   · intro hS
     obtain ⟨M', hM'sub, hM'card⟩ := Finset.exists_subset_card_eq hS
-    let pick : {m : ℤ // m ∈ M'} → ι := fun m ↦ (mem_magnitudeSet_iff.mp (hM'sub m.2)).choose
+    let pick : {m : ℤ // m ∈ M'} → ι := fun m ↦ (mem_magnitudeSet_iff.mp (hM'sub m.property)).choose
     have hpick_spec : ∀ m : {m : ℤ // m ∈ M'},
-        pick m ∈ s ∧ v (pick m) ≠ 0 ∧ magnitude (v (pick m)) = m.1 := fun m ↦
-      (mem_magnitudeSet_iff.mp (hM'sub m.2)).choose_spec
+        pick m ∈ s ∧ v (pick m) ≠ 0 ∧ magnitude (v (pick m)) = m.val := fun m ↦
+      (mem_magnitudeSet_iff.mp (hM'sub m.property)).choose_spec
     have hpick_inj : Function.Injective pick := by
       intro m₁ m₂ heq
       ext
@@ -360,8 +360,8 @@ theorem biasedSignCubeMeasure_singleton {ι : Type*} [Fintype ι] (p : ι → un
   rw [biasedSignCubeMeasure_def, Measure.pi_singleton]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   cases hxj : x j
-  · simp [bernoulliMeasure_apply_of_notMem_of_mem]
-  · simp [bernoulliMeasure_apply_of_mem_of_notMem]
+  · simp
+  · simp
 
 /-- Every configuration `x : ι → Bool` has real probability
 `∏ j : ι, if x j then (p j : ℝ) else 1 - (p j : ℝ)` under `biasedSignCubeMeasure ι p`. -/
@@ -646,7 +646,7 @@ theorem measureReal_dotProduct_bangSignVec_eq_le_of_card_magnitudeSet
   obtain ⟨t, -, ht_card, htv, htinj⟩ := (Real.card_magnitudeSet_ge_iff v Finset.univ S).mp hS
   have ht_ne : t.Nonempty := Finset.card_pos.mp (ht_card ▸ hS_pos)
   obtain ⟨j_wit, -⟩ := ht_ne
-  have hq_nonneg : 0 ≤ q := le_trans (p j_wit).2.1 (hp j_wit).1
+  have hq_nonneg : 0 ≤ q := le_trans (p j_wit).property.1 (hp j_wit).1
   let tEven : Finset ι := t.filter (fun j ↦ Real.magnitude (v j) % 2 = 0)
   let tOdd : Finset ι := t.filter (fun j ↦ Real.magnitude (v j) % 2 ≠ 0)
   have hcard_split : tEven.card + tOdd.card = S := by
@@ -680,20 +680,20 @@ theorem measureReal_dotProduct_bangSignVec_eq_le_of_card_magnitudeSet
   let wt : (ι → Bool) → ι → ℝ := fun w j ↦ if w j then (p j : ℝ) else 1 - (p j : ℝ)
   have hwt_nonneg : ∀ w j, 0 ≤ wt w j := fun w j ↦ by
     cases hwj : w j
-    · simp only [wt, hwj, Bool.false_eq_true, ↓reduceIte, sub_nonneg]; exact (p j).2.2
-    · simp only [wt, hwj, ↓reduceIte]; exact (p j).2.1
+    · simp only [wt, hwj, Bool.false_eq_true, ↓reduceIte, sub_nonneg]; exact (p j).property.2
+    · simp only [wt, hwj, ↓reduceIte]; exact (p j).property.1
   have hwt_le : ∀ w j, wt w j ≤ q := fun w j ↦ by
     cases hwj : w j
     · simp only [wt, hwj, Bool.false_eq_true, ↓reduceIte]; exact (hp j).2
     · simp only [wt, hwj, ↓reduceIte]; exact (hp j).1
-  let outside : (ι → Bool) → ({j : ι // j ∉ R} → Bool) := fun w j ↦ w j.1
+  let outside : (ι → Bool) → ({j : ι // j ∉ R} → Bool) := fun w j ↦ w j.val
   let complWt : ({j : ι // j ∉ R} → Bool) → ℝ := fun z ↦
-    ∏ j : {j : ι // j ∉ R}, if z j then (p j.1 : ℝ) else 1 - (p j.1 : ℝ)
+    ∏ j : {j : ι // j ∉ R}, if z j then (p j.val : ℝ) else 1 - (p j.val : ℝ)
   have hcompl_nonneg : ∀ z, 0 ≤ complWt z := fun z ↦
     Finset.prod_nonneg fun j _ ↦ by
       cases z j
-      · simp only [Bool.false_eq_true, ↓reduceIte, sub_nonneg]; exact (p j.1).2.2
-      · simp only [↓reduceIte]; exact (p j.1).2.1
+      · simp only [Bool.false_eq_true, ↓reduceIte, sub_nonneg]; exact (p j.val).property.2
+      · simp only [↓reduceIte]; exact (p j.val).property.1
   have hprod_split : ∀ w : ι → Bool,
       (∏ j : ι, wt w j) = (∏ j ∈ R, wt w j) * complWt (outside w) := by
     intro w
@@ -706,7 +706,7 @@ theorem measureReal_dotProduct_bangSignVec_eq_le_of_card_magnitudeSet
       let e : {j : ι // j ∈ Finset.univ.filter (· ∉ R)} ≃ {j : ι // j ∉ R} :=
         Equiv.subtypeEquivRight (fun j ↦ by simp)
       refine Fintype.prod_equiv e _ _ fun j ↦ ?_
-      cases hw : w j.1 <;> simp [wt, outside, e, hw]
+      cases hw : w j.val <;> simp [wt, outside, e, hw]
   have hfiber_le : ∀ z : {j : ι // j ∉ R} → Bool,
       ∑ w ∈ T.filter (fun w ↦ outside w = z), (∏ j : ι, wt w j) ≤
         q ^ ((S + 1) / 2) * complWt z := by
@@ -744,7 +744,7 @@ theorem measureReal_dotProduct_bangSignVec_eq_le_of_card_magnitudeSet
       exact mul_nonneg (pow_nonneg hq_nonneg _) (hcompl_nonneg z)
   have hsum_compl : ∑ z : {j : ι // j ∉ R} → Bool, complWt z = 1 := by
     let f : {j : ι // j ∉ R} → Bool → ℝ :=
-      fun j b ↦ if b then (p j.1 : ℝ) else 1 - (p j.1 : ℝ)
+      fun j b ↦ if b then (p j.val : ℝ) else 1 - (p j.val : ℝ)
     change ∑ z : {j : ι // j ∉ R} → Bool, ∏ j : {j : ι // j ∉ R}, f j (z j) = 1
     rw [← Fintype.prod_sum f]
     refine Finset.prod_eq_one fun j _ ↦ ?_

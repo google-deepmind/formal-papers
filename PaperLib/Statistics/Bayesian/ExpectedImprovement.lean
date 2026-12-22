@@ -65,17 +65,8 @@ private lemma integrable_pow_mul_gaussianPDFReal_zero_one (k : ℕ) :
   exact hsmul.congr (ae_of_all _ fun z ↦ by simp [smul_eq_mul, mul_comm])
 
 private lemma tendsto_gaussianPDFReal_zero_one_atBot :
-    Tendsto (gaussianPDFReal 0 1) atBot (𝓝 0) := by
-  have hmul : Tendsto (fun z : ℝ ↦ z * gaussianPDFReal 0 1 z) atBot (𝓝 0) :=
-    tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left atBot_le_cocompact
-  have hnorm : Tendsto (fun z : ℝ ↦ ‖z * gaussianPDFReal 0 1 z‖) atBot (𝓝 0) := by
-    simpa only [norm_zero] using hmul.norm
-  refine squeeze_zero_norm' ?_ hnorm
-  filter_upwards [eventually_le_atBot (-1 : ℝ)] with z hz
-  have h1 : 1 ≤ |z| := by rw [abs_of_neg (by linarith)]; linarith
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul,
-    abs_of_pos (gaussianPDFReal_pos 0 1 z one_ne_zero)]
-  exact le_mul_of_one_le_left (gaussianPDFReal_nonneg 0 1 z) h1
+    Tendsto (gaussianPDFReal 0 1) atBot (𝓝 0) :=
+  (tendsto_gaussianPDFReal_cocompact 0 1).mono_left atBot_le_cocompact
 
 private lemma integral_Iic_neg_mul_gaussianPDFReal_zero_one (w : ℝ) :
     ∫ z in Iic w, -z * gaussianPDFReal 0 1 z = gaussianPDFReal 0 1 w := by
@@ -529,7 +520,7 @@ theorem unitExpectedImprovement_eq_setIntegral_cdf (z : ℝ) :
   have hbot : Tendsto unitExpectedImprovement atBot (𝓝 0) := by
     have hmul_bot : Tendsto (fun u : ℝ ↦ u * cdf (gaussianReal 0 1) u) atBot (𝓝 0) := by
       have hmul : Tendsto (fun u : ℝ ↦ u * gaussianPDFReal 0 1 u) atBot (𝓝 0) :=
-        tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left atBot_le_cocompact
+        (tendsto_mul_gaussianPDFReal_cocompact 0 1).mono_left atBot_le_cocompact
       have hdom : Tendsto (fun u : ℝ ↦ Real.sqrt (2 * Real.pi) * ‖u * gaussianPDFReal 0 1 u‖)
           atBot (𝓝 0) := by
         simpa using hmul.norm.const_mul (Real.sqrt (2 * Real.pi))

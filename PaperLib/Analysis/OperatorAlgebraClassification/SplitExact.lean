@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.OperatorAlgebraClassification.UnitizedKTheory
-public import TauCeti.Analysis.CStarAlgebra.Quotient
+import TauCeti.Analysis.CStarAlgebra.Quotient
 
 /-!
 # Split Exactness, Half-Exactness, and Orthogonal Additivity of Non-Unital $K$-Theory
@@ -23,7 +23,7 @@ $*$-homomorphisms, and half-exactness of `NK0` and `NK1`.
   `NK1.map_orthogonalAddHom`, `nk0_half_exact`, `nk1_half_exact`.
 -/
 
-@[expose] public section
+public section
 
 open scoped CStarAlgebra ComplexOrder Matrix Topology
 
@@ -59,12 +59,8 @@ lemma mem_range_starMap_iff {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ
 
 /-- Surjectivity of `Unitization.starMap π` when `π` is surjective. -/
 lemma surjective_starMap_of_surjective {π : A →⋆ₙₐ[ℂ] B} (hπ : Function.Surjective π) :
-    Function.Surjective (Unitization.starMap π) := fun y ↦ by
-  obtain ⟨a, ha⟩ := hπ y.snd
-  refine ⟨Unitization.inl y.fst + Unitization.inr a, ?_⟩
-  ext
-  · simp [Unitization.algebraMap_eq_inl]
-  · simp [Unitization.starMap_apply, Unitization.algebraMap_eq_inl, ha]
+    Function.Surjective (Unitization.starMap π) :=
+  Unitization.starMap_surjective hπ
 
 /-- Surjectivity of `matrixMapStarAlgHom N φ` for any surjective unital $*$-homomorphism
 `φ : R →⋆ₐ[ℂ] S`. -/
@@ -80,14 +76,16 @@ lemma surjective_matrixMapStarAlgHom_of_surjective {R S : Type*} [CStarAlgebra R
 /-- Matrix lifting via `mem_range_starMap_iff`: when $\ker \pi = \mathrm{range}\, j$, a matrix
 over `Unitization ℂ A` whose image under `Unitization.starMap π` equals its embedded scalar part
 lifts to `Unitization ℂ I`. -/
-lemma exists_matrix_lift_of_starMap_eq_scalar {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
+lemma exists_matrix_lift_of_starMap_eq_scalar {j : I →⋆ₙₐ[ℂ] A}
+    {π : A →⋆ₙₐ[ℂ] B}
     (hexact : ∀ a : A, π a = 0 ↔ ∃ x : I, j x = a) {n : ℕ}
     (M : Matrix (Fin n) (Fin n) (Unitization ℂ A))
     (hM : M.map (Unitization.starMap π) =
       (M.map (unitizationFstHom A)).map (unitizationInlHom B)) :
     ∃ N : Matrix (Fin n) (Fin n) (Unitization ℂ I),
       N.map (Unitization.starMap j) = M := by
-  have hex : ∀ i k : Fin n, ∃ z : Unitization ℂ I, Unitization.starMap j z = M i k := fun i k ↦
+  have hex : ∀ i k : Fin n, ∃ z : Unitization ℂ I, Unitization.starMap j z = M i k :=
+    fun i k ↦
     (mem_range_starMap_iff hexact (M i k)).mpr (by
       have h := congrFun (congrFun hM i) k
       simpa using h)
@@ -109,10 +107,10 @@ lemma exists_unitary_lift_of_starMap_eq_one
     ∃ v : unitary (CStarMatrix (Fin N) (Fin N) (Unitization ℂ I)),
       mapMatrixUnitary N (Unitization.starMap j) v = w := by
   have hjU : Function.Injective (Unitization.starMap j) := Unitization.starMap_injective hj
-  let wMat := CStarMatrix.ofMatrix.symm w.1
+  let wMat := CStarMatrix.ofMatrix.symm w.val
   have hwπ : wMat.map (Unitization.starMap π) = 1 := by
     refine Matrix.ext fun a b ↦ ?_
-    exact congrFun (congrFun (congrArg (fun x ↦ CStarMatrix.ofMatrix.symm x.1) hw) a) b
+    exact congrFun (congrFun (congrArg (fun x ↦ CStarMatrix.ofMatrix.symm x.val) hw) a) b
   have hwfst : (wMat.map (unitizationFstHom A)).map (unitizationInlHom B) = 1 := by
     have h1 : (wMat.map (Unitization.starMap π)).map (unitizationFstHom B) =
         wMat.map (unitizationFstHom A) := by
@@ -122,10 +120,10 @@ lemma exists_unitary_lift_of_starMap_eq_one
   obtain ⟨vMat, hvMat⟩ := exists_matrix_lift_of_starMap_eq_scalar hexact wMat
     (hwπ.trans hwfst.symm)
   have hwl : wMatᴴ * wMat = 1 := by
-    change CStarMatrix.ofMatrix.symm (star w.1 * w.1) = CStarMatrix.ofMatrix.symm 1
+    change CStarMatrix.ofMatrix.symm (star w.val * w.val) = CStarMatrix.ofMatrix.symm 1
     exact congrArg CStarMatrix.ofMatrix.symm (Unitary.coe_star_mul_self w)
   have hwr : wMat * wMatᴴ = 1 := by
-    change CStarMatrix.ofMatrix.symm (w.1 * star w.1) = CStarMatrix.ofMatrix.symm 1
+    change CStarMatrix.ofMatrix.symm (w.val * star w.val) = CStarMatrix.ofMatrix.symm 1
     exact congrArg CStarMatrix.ofMatrix.symm (Unitary.coe_mul_star_self w)
   have hvl : vMatᴴ * vMat = 1 := by
     apply Matrix.map_injective hjU
@@ -163,7 +161,7 @@ lemma isometry_mapMatrixUnitary_starMap
     NonUnitalStarAlgHom.isometry
       (matrixMapStarAlgHom N (Unitization.starMap j)).toNonUnitalStarAlgHom hM_inj
   intro u₁ u₂
-  exact hM_iso u₁.1 u₂.1
+  exact hM_iso u₁.val u₂.val
 
 end Lifting
 
@@ -194,12 +192,17 @@ omit [PartialOrder I] [StarOrderedRing I] [PartialOrder A] [StarOrderedRing A]
   [PartialOrder B] [StarOrderedRing B] in
 /-- **Split exactness of $NK_0$** for a split short exact sequence
 $0 \to I \xrightarrow{j} A \xrightarrow{\pi} B \to 0$ with splitting $s : B \to^{\star} A$. -/
-theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B} {s : B →⋆ₙₐ[ℂ] A}
+theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
+    {s : B →⋆ₙₐ[ℂ] A}
     (hj : Function.Injective j) (hexact : ∀ a : A, π a = 0 ↔ ∃ x : I, j x = a)
     (hsplit : π.comp s = NonUnitalStarAlgHom.id ℂ B) :
     Function.Injective (NK0.map j) ∧
       Function.Surjective (NK0.map π) ∧
       (∀ g : NK0 A, NK0.map π g = 0 ↔ ∃ x : NK0 I, NK0.map j x = g) := by
+  let _ : PartialOrder (Unitization ℂ A) := CStarAlgebra.spectralOrder _
+  let _ : StarOrderedRing (Unitization ℂ A) := CStarAlgebra.spectralOrderedRing _
+  let _ : PartialOrder (Unitization ℂ B) := CStarAlgebra.spectralOrder _
+  let _ : StarOrderedRing (Unitization ℂ B) := CStarAlgebra.spectralOrderedRing _
   have hjU : Function.Injective (Unitization.starMap j) := Unitization.starMap_injective hj
   have hπs : (Unitization.starMap π).comp (Unitization.starMap s) =
       StarAlgHom.id ℂ (Unitization ℂ B) := by
@@ -215,7 +218,7 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
         (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hp) =
         StarProjection.k0OfProj (stdScalarProj (Unitization ℂ A) (n + n) n)
           (isStarProjection_stdScalarProj _ _ _) := by
-      have h0 : StarProjection.OrderedK0.map (Unitization.starMap j) x.1 = 0 :=
+      have h0 : StarProjection.OrderedK0.map (Unitization.starMap j) x.val = 0 :=
         congrArg Subtype.val hx
       rw [hx_eq, map_sub, StarProjection.OrderedK0.map_k0OfProj,
         StarProjection.OrderedK0.map_k0OfProj] at h0
@@ -247,15 +250,16 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
       simp only [Q_I, Matrix.map_finBlockDiag,
         Matrix.map_zero (Unitization.starMap j) (map_zero _),
         Matrix.map_one (Unitization.starMap j) (map_zero _) (map_one _), map_stdScalarProj]
-    let uMat := CStarMatrix.ofMatrix.symm u.1
+    let uMat := CStarMatrix.ofMatrix.symm u.val
     let suMat := (uMat.map (Unitization.starMap π)).map (Unitization.starMap s)
     let vMat := suMatᴴ * uMat
     have hπ_PQ : (P_I.map (Unitization.starMap j)).map (Unitization.starMap π) =
         (Q_I.map (Unitization.starMap j)).map (Unitization.starMap π) := by
       have hπj : ∀ z : Unitization ℂ I,
           Unitization.starMap π (Unitization.starMap j z) =
-            unitizationInlHom B (unitizationFstHom I z) := fun z ↦
-        (mem_range_starMap_iff hexact (Unitization.starMap j z)).mp ⟨z, rfl⟩
+            unitizationInlHom B (unitizationFstHom I z) := fun z ↦ by
+        simpa [Unitization.algebraMap_eq_inl] using
+          (mem_range_starMap_iff hexact (Unitization.starMap j z)).mp ⟨z, rfl⟩
       have heq : P_I.map (unitizationFstHom I) = Q_I.map (unitizationFstHom I) := by
         simp only [P_I, Q_I, Matrix.map_finBlockDiag,
           Matrix.map_zero (unitizationFstHom I) (map_zero _),
@@ -267,12 +271,13 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
       rw [hπj, hπj]
       exact congrArg (unitizationInlHom B) (congrFun (congrFun heq a) b)
     have hu_mat_l : uMatᴴ * uMat = 1 := by
-      change CStarMatrix.ofMatrix.symm (star u.1 * u.1) = CStarMatrix.ofMatrix.symm 1
+      change CStarMatrix.ofMatrix.symm (star u.val * u.val) = CStarMatrix.ofMatrix.symm 1
       exact congrArg CStarMatrix.ofMatrix.symm (Unitary.coe_star_mul_self u)
     have hu_mat_r : uMat * uMatᴴ = 1 := by
-      change CStarMatrix.ofMatrix.symm (u.1 * star u.1) = CStarMatrix.ofMatrix.symm 1
+      change CStarMatrix.ofMatrix.symm (u.val * star u.val) = CStarMatrix.ofMatrix.symm 1
       exact congrArg CStarMatrix.ofMatrix.symm (Unitary.coe_mul_star_self u)
-    have hsu_star : suMatᴴ = (uMatᴴ.map (Unitization.starMap π)).map (Unitization.starMap s) := by
+    have hsu_star :
+        suMatᴴ = (uMatᴴ.map (Unitization.starMap π)).map (Unitization.starMap s) := by
       dsimp [suMat]
       rw [← Matrix.conjTranspose_map (Unitization.starMap s) (map_star _),
         ← Matrix.conjTranspose_map (Unitization.starMap π) (map_star _)]
@@ -337,7 +342,8 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
         rw [Matrix.map_map]; ext a b; simp [Unitization.algebraMap_eq_inl]
       rw [← h1, hv_π, Matrix.map_one (unitizationFstHom B) (map_zero _) (map_one _),
         Matrix.map_one (unitizationInlHom B) (map_zero _) (map_one _)]
-    obtain ⟨w, hw⟩ := exists_matrix_lift_of_starMap_eq_scalar hexact vMat (hv_π.trans hv_fst.symm)
+    obtain ⟨w, hw⟩ := exists_matrix_lift_of_starMap_eq_scalar hexact vMat
+      (hv_π.trans hv_fst.symm)
     have hwl : wᴴ * w = 1 := by
       apply Matrix.map_injective hjU
       dsimp only
@@ -358,13 +364,14 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
       StarProjection.MatrixProjection.isStarProjection_finBlockDiag
         (StarProjection.MatrixProjection.isStarProjection_finBlockDiag
           (isStarProjection_stdScalarProj _ _ _) (.one _)) (.zero _)
-    have hPI_star : P_Iᴴ = P_I := by rw [← Matrix.star_eq_conjTranspose]; exact hP_proj.2.star_eq
+    have hPI_star : P_Iᴴ = P_I := by
+      rw [← Matrix.star_eq_conjTranspose]; exact hP_proj.isSelfAdjoint.star_eq
     have hPQ_mvn : StarProjection.MurrayVonNeumannEquiv P_I Q_I := by
       refine ⟨w * P_I, ?_, ?_⟩
       · rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_mul, hPI_star,
-          Matrix.mul_assoc, ← Matrix.mul_assoc wᴴ, hwl, one_mul, hP_proj.1.eq]
+          Matrix.mul_assoc, ← Matrix.mul_assoc wᴴ, hwl, one_mul, hP_proj.isIdempotentElem.eq]
       · rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_mul, hPI_star,
-          ← Matrix.mul_assoc, Matrix.mul_assoc w P_I P_I, hP_proj.1.eq, hw_conj]
+          ← Matrix.mul_assoc, Matrix.mul_assoc w P_I P_I, hP_proj.isIdempotentElem.eq, hw_conj]
     have hPQ_k0 : StarProjection.k0OfProj P_I hP_proj = StarProjection.k0OfProj Q_I hQ_proj :=
       StarProjection.k0OfProj_eq_of_murrayVonNeumannEquiv hPQ_mvn
     rw [k0OfProj_finBlockDiag_one_zero p hp,
@@ -376,7 +383,7 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
         (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hp) =
         StarProjection.k0OfProj (stdScalarProj (Unitization ℂ B) (n + n) n)
           (isStarProjection_stdScalarProj _ _ _) := by
-      have h0 : StarProjection.OrderedK0.map (Unitization.starMap π) g.1 = 0 :=
+      have h0 : StarProjection.OrderedK0.map (Unitization.starMap π) g.val = 0 :=
         congrArg Subtype.val hπg
       rw [hg_eq, map_sub, StarProjection.OrderedK0.map_k0OfProj,
         StarProjection.OrderedK0.map_k0OfProj] at h0
@@ -397,12 +404,12 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
       (Matrix.finBlockDiag (stdScalarProj (Unitization ℂ A) (n + n) n)
         (1 : Matrix (Fin k) (Fin k) (Unitization ℂ A)))
       (0 : Matrix (Fin (n + n + k)) (Fin (n + n + k)) (Unitization ℂ A))
-    let suMat := (CStarMatrix.ofMatrix.symm u.1).map (Unitization.starMap s)
-    have hsu_star : suMatᴴ = (CStarMatrix.ofMatrix.symm u.1)ᴴ.map (Unitization.starMap s) :=
+    let suMat := (CStarMatrix.ofMatrix.symm u.val).map (Unitization.starMap s)
+    have hsu_star : suMatᴴ = (CStarMatrix.ofMatrix.symm u.val)ᴴ.map (Unitization.starMap s) :=
       (Matrix.conjTranspose_map (Unitization.starMap s) (map_star _)).symm
     have hsu_l : suMatᴴ * suMat = 1 := by
-      have hl : (CStarMatrix.ofMatrix.symm u.1)ᴴ * CStarMatrix.ofMatrix.symm u.1 = 1 := by
-        change CStarMatrix.ofMatrix.symm (star u.1 * u.1) = CStarMatrix.ofMatrix.symm 1
+      have hl : (CStarMatrix.ofMatrix.symm u.val)ᴴ * CStarMatrix.ofMatrix.symm u.val = 1 := by
+        change CStarMatrix.ofMatrix.symm (star u.val * u.val) = CStarMatrix.ofMatrix.symm 1
         exact congrArg CStarMatrix.ofMatrix.symm (Unitary.coe_star_mul_self u)
       rw [hsu_star]; dsimp [suMat]; rw [← Matrix.map_mul, hl]
       exact Matrix.map_one (Unitization.starMap s) (map_zero _) (map_one _)
@@ -414,14 +421,15 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
       StarProjection.MatrixProjection.isStarProjection_finBlockDiag
         (StarProjection.MatrixProjection.isStarProjection_finBlockDiag
           (isStarProjection_stdScalarProj _ _ _) (.one _)) (.zero _)
-    have hPA_star : P_Aᴴ = P_A := by rw [← Matrix.star_eq_conjTranspose]; exact hPA_proj.2.star_eq
+    have hPA_star : P_Aᴴ = P_A := by
+      rw [← Matrix.star_eq_conjTranspose]; exact hPA_proj.isSelfAdjoint.star_eq
     have hRA_proj : IsStarProjection R_A := by
       refine ⟨?_, ?_⟩
       · rw [IsIdempotentElem]; dsimp [R_A]
         calc suMat * P_A * suMatᴴ * (suMat * P_A * suMatᴴ)
             = suMat * P_A * (suMatᴴ * suMat) * P_A * suMatᴴ := by simp [Matrix.mul_assoc]
           _ = suMat * (P_A * P_A) * suMatᴴ := by rw [hsu_l, mul_one]; simp [Matrix.mul_assoc]
-          _ = suMat * P_A * suMatᴴ := by rw [hPA_proj.1.eq]
+          _ = suMat * P_A * suMatᴴ := by rw [hPA_proj.isIdempotentElem.eq]
       · rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose]; dsimp [R_A]
         rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
           hPA_star, Matrix.mul_assoc]
@@ -468,10 +476,11 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
     have hRI_proj : IsStarProjection R_I := by
       refine ⟨?_, ?_⟩
       · rw [IsIdempotentElem]; apply Matrix.map_injective hjU; dsimp only
-        rw [Matrix.map_mul, hR_I, hRA_proj.1.eq]
-      · rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose]; apply Matrix.map_injective hjU; dsimp only
+        rw [Matrix.map_mul, hR_I, hRA_proj.isIdempotentElem.eq]
+      · rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose]
+        apply Matrix.map_injective hjU; dsimp only
         rw [Matrix.conjTranspose_map (Unitization.starMap j) (map_star _), hR_I,
-          ← Matrix.star_eq_conjTranspose, hRA_proj.2.star_eq]
+          ← Matrix.star_eq_conjTranspose, hRA_proj.isSelfAdjoint.star_eq]
     let Q_I := Matrix.finBlockDiag
       (Matrix.finBlockDiag (stdScalarProj (Unitization ℂ I) (n + n) n)
         (1 : Matrix (Fin k) (Fin k) (Unitization ℂ I)))
@@ -498,7 +507,7 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
       rw [map_sub, StarProjection.OrderedK0.map_k0OfProj, StarProjection.OrderedK0.map_k0OfProj]
       exact sub_eq_zero.mpr (k0OfProj_eq_of_eq _ _ hRI_fst)⟩
     refine ⟨x, Subtype.ext ?_⟩
-    change StarProjection.OrderedK0.map (Unitization.starMap j) x.1 = g.1
+    change StarProjection.OrderedK0.map (Unitization.starMap j) x.val = g.val
     rw [map_sub, StarProjection.OrderedK0.map_k0OfProj, StarProjection.OrderedK0.map_k0OfProj]
     have h1 := k0OfProj_eq_of_eq
       (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hRI_proj) hRA_proj hR_I
@@ -507,9 +516,10 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
     have h3 : StarProjection.k0OfProj R_A hRA_proj = StarProjection.k0OfProj P_A hPA_proj := by
       refine (StarProjection.k0OfProj_eq_of_murrayVonNeumannEquiv ⟨suMat * P_A, ?_, ?_⟩).symm
       · rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_mul, hPA_star,
-          Matrix.mul_assoc, ← Matrix.mul_assoc suMatᴴ, hsu_l, one_mul, hPA_proj.1.eq]
+          Matrix.mul_assoc, ← Matrix.mul_assoc suMatᴴ, hsu_l, one_mul,
+          hPA_proj.isIdempotentElem.eq]
       · rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_mul, hPA_star,
-          ← Matrix.mul_assoc, Matrix.mul_assoc suMat P_A P_A, hPA_proj.1.eq]
+          ← Matrix.mul_assoc, Matrix.mul_assoc suMat P_A P_A, hPA_proj.isIdempotentElem.eq]
     rw [h1, h2, h3, k0OfProj_finBlockDiag_one_zero p hp,
       k0OfProj_finBlockDiag_one_zero _ (isStarProjection_stdScalarProj _ _ _), hg_eq]
     abel
@@ -520,7 +530,8 @@ theorem nk0_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
 
 /-- **Split exactness of $NK_1$** for a split short exact sequence
 $0 \to I \xrightarrow{j} A \xrightarrow{\pi} B \to 0$ with splitting $s : B \to^{\star} A$. -/
-theorem nk1_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B} {s : B →⋆ₙₐ[ℂ] A}
+theorem nk1_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
+    {s : B →⋆ₙₐ[ℂ] A}
     (hj : Function.Injective j) (hexact : ∀ a : A, π a = 0 ↔ ∃ x : I, j x = a)
     (hsplit : π.comp s = NonUnitalStarAlgHom.id ℂ B) :
     Function.Injective (NK1.map j) ∧
@@ -553,7 +564,7 @@ theorem nk1_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
             (mapMatrixUnitary N (Unitization.starMap π) (γ t))) =
           mapMatrixUnitary N (Unitization.starMap π) (γ t) := by
         refine Subtype.ext (CStarMatrix.ext fun a b ↦ ?_)
-        exact DFunLike.congr_fun hπs ((mapMatrixUnitary N (Unitization.starMap π) (γ t)).1 a b)
+        exact DFunLike.congr_fun hπs ((mapMatrixUnitary N (Unitization.starMap π) (γ t)).val a b)
       rw [hcomp, mul_inv_cancel]
     have hlift_all : ∀ t, ∃ v : unitary (CStarMatrix (Fin N) (Fin N) (Unitization ℂ I)),
         mapMatrixUnitary N (Unitization.starMap j) v = γ' t :=
@@ -584,15 +595,17 @@ theorem nk1_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
             (mapMatrixUnitary n (Unitization.starMap j) u) = 1 := by
           refine Subtype.ext (CStarMatrix.ext fun a b ↦ ?_)
           have hπj := (mem_range_starMap_iff hexact
-            (Unitization.starMap j (u.1 a b))).mp ⟨u.1 a b, rfl⟩
+            (Unitization.starMap j (u.val a b))).mp ⟨u.val a b, rfl⟩
           have hf := congrFun (congrFun (congrArg
-            (fun z ↦ CStarMatrix.ofMatrix.symm z.1) hu_fst) a) b
-          change Unitization.starMap π (Unitization.starMap j (u.1 a b)) =
+            (fun z ↦ CStarMatrix.ofMatrix.symm z.val) hu_fst) a) b
+          change Unitization.starMap π (Unitization.starMap j (u.val a b)) =
             (1 : CStarMatrix (Fin n) (Fin n) (Unitization ℂ B)) a b
           rw [hπj]
-          have hf' : unitizationFstHom I (u.1 a b) = (1 : Matrix (Fin n) (Fin n) ℂ) a b := hf
-          change Unitization.inl (unitizationFstHom I (u.1 a b)) =
-            (1 : Matrix (Fin n) (Fin n) (Unitization ℂ B)) a b
+          have hfst : (Unitization.starMap j (u.val a b)).fst =
+              unitizationFstHom I (u.val a b) := by
+            simp [Unitization.algebraMap_eq_inl]
+          rw [hfst]
+          have hf' : unitizationFstHom I (u.val a b) = (1 : Matrix (Fin n) (Fin n) ℂ) a b := hf
           rw [hf']
           by_cases hab : a = b
           · subst hab; simp [Unitization.inl_one]
@@ -638,7 +651,7 @@ theorem nk1_split_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
 end SplitAndHalfExact
 
 /-- Product decomposition $NK_0(A \times B) \simeq_+ NK_0(A) \times NK_0(B)$. -/
-@[nolint unusedArguments]
+@[expose, nolint unusedArguments]
 noncomputable def NK0.prodEquiv (A B : Type*)
     [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B] :
@@ -688,7 +701,7 @@ noncomputable def NK0.prodEquiv (A B : Type*)
   map_add' x y := Prod.ext (map_add _ x y) (map_add _ x y)
 
 /-- Product decomposition $NK_1(A \times B) \simeq_+ NK_1(A) \times NK_1(B)$. -/
-noncomputable def NK1.prodEquiv (A B : Type*)
+@[expose] noncomputable def NK1.prodEquiv (A B : Type*)
     [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B] :
     NK1 (A × B) ≃+ NK1 A × NK1 B where
@@ -745,7 +758,8 @@ variable {I A B : Type*}
 
 omit [PartialOrder B] [StarOrderedRing B] in
 /-- **Additivity of $NK_0$ on orthogonal non-unital $*$-homomorphisms.** -/
-theorem NK0.map_orthogonalAddHom {φ ψ : A →⋆ₙₐ[ℂ] B} (horth : ∀ a b, φ a * ψ b = 0) :
+theorem NK0.map_orthogonalAddHom {φ ψ : A →⋆ₙₐ[ℂ] B}
+    (horth : ∀ a b, φ a * ψ b = 0) :
     NK0.map (NK0.orthogonalAddHom horth) = NK0.map φ + NK0.map ψ := by
   ext g
   have hdiag : NK0.map (NK0.prodDiagHom A) g =
@@ -778,14 +792,15 @@ theorem NK0.map_orthogonalAddHom {φ ψ : A →⋆ₙₐ[ℂ] B} (horth : ∀ a 
     ext a; change φ a + ψ 0 = φ a; simp
   have h2 : (NK0.orthogonalPairHom horth).comp (NK0.prodInrHom A A) = ψ := by
     ext a; change φ 0 + ψ a = ψ a; simp
-  change (NK0.map (NK0.orthogonalAddHom horth) g).1 = (NK0.map φ g + NK0.map ψ g).1
+  change (NK0.map (NK0.orthogonalAddHom horth) g).val = (NK0.map φ g + NK0.map ψ g).val
   congr 1
   rw [NK0.orthogonalAddHom_def, NK0.map_comp, AddMonoidHom.comp_apply, hdiag, map_add,
     ← AddMonoidHom.comp_apply, ← NK0.map_comp, h1,
     ← AddMonoidHom.comp_apply, ← NK0.map_comp, h2]
 
 /-- **Additivity of $NK_1$ on orthogonal non-unital $*$-homomorphisms.** -/
-theorem NK1.map_orthogonalAddHom {φ ψ : A →⋆ₙₐ[ℂ] B} (horth : ∀ a b, φ a * ψ b = 0) :
+theorem NK1.map_orthogonalAddHom {φ ψ : A →⋆ₙₐ[ℂ] B}
+    (horth : ∀ a b, φ a * ψ b = 0) :
     NK1.map (NK0.orthogonalAddHom horth) = NK1.map φ + NK1.map ψ := by
   ext g
   have hdiag : NK1.map (NK0.prodDiagHom A) g =
@@ -830,12 +845,12 @@ lemma blockDiagUnitary_inv_mem_pathCompOne {R : Type*}
     blockDiagUnitary u u⁻¹ ∈
       Subgroup.pathComponentOne (unitary (CStarMatrix (Fin (n + n)) (Fin (n + n)) R)) := by
   let idx : Fin 2 × Fin n ≃ Fin (n + n) :=
-    { toFun := fun p ↦ if p.1 = 0 then ⟨p.2.1, by omega⟩ else ⟨n + p.2.1, by omega⟩
-      invFun := fun k ↦ if hk : k.1 < n then (0, ⟨k.1, hk⟩) else (1, ⟨k.1 - n, by omega⟩)
+    { toFun := fun p ↦ if p.1 = 0 then ⟨p.2.val, by omega⟩ else ⟨n + p.2.val, by omega⟩
+      invFun := fun k ↦ if hk : k.val < n then (0, ⟨k.val, hk⟩) else (1, ⟨k.val - n, by omega⟩)
       left_inv := fun ⟨a, i⟩ ↦ by
-        fin_cases a <;> simp [i.2, show ¬ (n + i.1 < n) by omega]
+        fin_cases a <;> simp [i.isLt, show ¬ (n + i.val < n) by omega]
       right_inv := fun k ↦ by
-        apply Fin.ext; by_cases hk : k.1 < n <;> [simp [hk]; (simp [hk]; omega)] }
+        apply Fin.ext; by_cases hk : k.val < n <;> [simp [hk]; (simp [hk]; omega)] }
   let e : CStarMatrix (Fin 2) (Fin 2) (CStarMatrix (Fin n) (Fin n) R) ≃⋆ₐ[ℂ]
       CStarMatrix (Fin (n + n)) (Fin (n + n)) R :=
     CStarMatrix.blockNonUnitalStarAlgEquiv.trans (CStarMatrix.reindexₐ ℂ R idx)
@@ -846,36 +861,36 @@ lemma blockDiagUnitary_inv_mem_pathCompOne {R : Type*}
     refine Fin.addCases (fun i₁ ↦ ?_) (fun i₂ ↦ ?_) i <;>
       refine Fin.addCases (fun j₁ ↦ ?_) (fun j₂ ↦ ?_) j
     · have hi : idx.symm (Fin.castAdd n i₁) = (0, i₁) := by
-        apply idx.injective; ext; simp [idx, i₁.2]
+        apply idx.injective; ext; simp [idx, i₁.isLt]
       have hj : idx.symm (Fin.castAdd n j₁) = (0, j₁) := by
-        apply idx.injective; ext; simp [idx, j₁.2]
+        apply idx.injective; ext; simp [idx, j₁.isLt]
       change (Unitary.diagTwo u (star u) :
             CStarMatrix (Fin 2) (Fin 2) (CStarMatrix (Fin n) (Fin n) R))
           (idx.symm (Fin.castAdd n i₁)).1 (idx.symm (Fin.castAdd n j₁)).1
           (idx.symm (Fin.castAdd n i₁)).2 (idx.symm (Fin.castAdd n j₁)).2 =
-        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm u.1) (CStarMatrix.ofMatrix.symm (u⁻¹).1)
+        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm u.val) (CStarMatrix.ofMatrix.symm (u⁻¹).val)
           (Fin.castAdd n i₁) (Fin.castAdd n j₁)
       rw [hi, hj, Matrix.finBlockDiag_castAdd_castAdd, Unitary.diagTwo_apply_zero_zero]; rfl
     · have hi : idx.symm (Fin.castAdd n i₁) = (0, i₁) := by
-        apply idx.injective; ext; simp [idx, i₁.2]
+        apply idx.injective; ext; simp [idx, i₁.isLt]
       have hj : idx.symm (Fin.natAdd n j₂) = (1, j₂) := by
         apply idx.injective; ext; simp [idx]
       change (Unitary.diagTwo u (star u) :
             CStarMatrix (Fin 2) (Fin 2) (CStarMatrix (Fin n) (Fin n) R))
           (idx.symm (Fin.castAdd n i₁)).1 (idx.symm (Fin.natAdd n j₂)).1
           (idx.symm (Fin.castAdd n i₁)).2 (idx.symm (Fin.natAdd n j₂)).2 =
-        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm u.1) (CStarMatrix.ofMatrix.symm (u⁻¹).1)
+        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm u.val) (CStarMatrix.ofMatrix.symm (u⁻¹).val)
           (Fin.castAdd n i₁) (Fin.natAdd n j₂)
       rw [hi, hj, Matrix.finBlockDiag_castAdd_natAdd, Unitary.diagTwo_apply_zero_one]; rfl
     · have hi : idx.symm (Fin.natAdd n i₂) = (1, i₂) := by
         apply idx.injective; ext; simp [idx]
       have hj : idx.symm (Fin.castAdd n j₁) = (0, j₁) := by
-        apply idx.injective; ext; simp [idx, j₁.2]
+        apply idx.injective; ext; simp [idx, j₁.isLt]
       change (Unitary.diagTwo u (star u) :
             CStarMatrix (Fin 2) (Fin 2) (CStarMatrix (Fin n) (Fin n) R))
           (idx.symm (Fin.natAdd n i₂)).1 (idx.symm (Fin.castAdd n j₁)).1
           (idx.symm (Fin.natAdd n i₂)).2 (idx.symm (Fin.castAdd n j₁)).2 =
-        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm u.1) (CStarMatrix.ofMatrix.symm (u⁻¹).1)
+        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm u.val) (CStarMatrix.ofMatrix.symm (u⁻¹).val)
           (Fin.natAdd n i₂) (Fin.castAdd n j₁)
       rw [hi, hj, Matrix.finBlockDiag_natAdd_castAdd, Unitary.diagTwo_apply_one_zero]; rfl
     · have hi : idx.symm (Fin.natAdd n i₂) = (1, i₂) := by
@@ -886,7 +901,7 @@ lemma blockDiagUnitary_inv_mem_pathCompOne {R : Type*}
             CStarMatrix (Fin 2) (Fin 2) (CStarMatrix (Fin n) (Fin n) R))
           (idx.symm (Fin.natAdd n i₂)).1 (idx.symm (Fin.natAdd n j₂)).1
           (idx.symm (Fin.natAdd n i₂)).2 (idx.symm (Fin.natAdd n j₂)).2 =
-        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm u.1) (CStarMatrix.ofMatrix.symm (u⁻¹).1)
+        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm u.val) (CStarMatrix.ofMatrix.symm (u⁻¹).val)
           (Fin.natAdd n i₂) (Fin.natAdd n j₂)
       rw [hi, hj, Matrix.finBlockDiag_natAdd_natAdd, Unitary.diagTwo_apply_one_one]; rfl
   rw [← heq]
@@ -901,8 +916,12 @@ theorem nk0_half_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
     (hj : Function.Injective j) (hπ : Function.Surjective π)
     (hexact : ∀ a : A, π a = 0 ↔ ∃ x : I, j x = a) :
     ∀ g : NK0 A, NK0.map π g = 0 ↔ ∃ x : NK0 I, NK0.map j x = g := by
+  let _ : PartialOrder (Unitization ℂ A) := CStarAlgebra.spectralOrder _
+  let _ : StarOrderedRing (Unitization ℂ A) := CStarAlgebra.spectralOrderedRing _
+  let _ : PartialOrder (Unitization ℂ B) := CStarAlgebra.spectralOrder _
+  let _ : StarOrderedRing (Unitization ℂ B) := CStarAlgebra.spectralOrderedRing _
   have hjU : Function.Injective (Unitization.starMap j) := Unitization.starMap_injective hj
-  have hπU : Function.Surjective (Unitization.starMap π) := surjective_starMap_of_surjective hπ
+  have hπU : Function.Surjective (Unitization.starMap π) := Unitization.starMap_surjective hπ
   intro g
   refine ⟨fun hπg ↦ ?_, ?_⟩
   · obtain ⟨n, p, hp, hp_fst, hg_eq⟩ := exists_normalized_nk0 g
@@ -910,7 +929,7 @@ theorem nk0_half_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
         (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hp) =
         StarProjection.k0OfProj (stdScalarProj (Unitization ℂ B) (n + n) n)
           (isStarProjection_stdScalarProj _ _ _) := by
-      have h0 : StarProjection.OrderedK0.map (Unitization.starMap π) g.1 = 0 :=
+      have h0 : StarProjection.OrderedK0.map (Unitization.starMap π) g.val = 0 :=
         congrArg Subtype.val hπg
       rw [hg_eq, map_sub, StarProjection.OrderedK0.map_k0OfProj,
         StarProjection.OrderedK0.map_k0OfProj] at h0
@@ -937,9 +956,9 @@ theorem nk0_half_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
       (0 : Matrix (Fin (n + n + k)) (Fin (n + n + k)) (Unitization ℂ A))
     let P_A := Matrix.finBlockDiag P_A0 (0 : Matrix (Fin M) (Fin M) (Unitization ℂ A))
     let Q_A := Matrix.finBlockDiag Q_A0 (0 : Matrix (Fin M) (Fin M) (Unitization ℂ A))
-    let WMat := CStarMatrix.ofMatrix.symm W.1
+    let WMat := CStarMatrix.ofMatrix.symm W.val
     have hWl : WMatᴴ * WMat = 1 := by
-      change CStarMatrix.ofMatrix.symm (star W.1 * W.1) = CStarMatrix.ofMatrix.symm 1
+      change CStarMatrix.ofMatrix.symm (star W.val * W.val) = CStarMatrix.ofMatrix.symm 1
       exact congrArg CStarMatrix.ofMatrix.symm (Unitary.coe_star_mul_self W)
     let R_A := WMat * P_A * WMatᴴ
     have hPA0_proj : IsStarProjection P_A0 :=
@@ -953,22 +972,23 @@ theorem nk0_half_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
       StarProjection.MatrixProjection.isStarProjection_finBlockDiag hPA0_proj (.zero _)
     have hQA_proj : IsStarProjection Q_A :=
       StarProjection.MatrixProjection.isStarProjection_finBlockDiag hQA0_proj (.zero _)
-    have hPA_star : P_Aᴴ = P_A := by rw [← Matrix.star_eq_conjTranspose]; exact hPA_proj.2.star_eq
+    have hPA_star : P_Aᴴ = P_A := by
+      rw [← Matrix.star_eq_conjTranspose]; exact hPA_proj.isSelfAdjoint.star_eq
     have hRA_proj : IsStarProjection R_A := by
       refine ⟨?_, ?_⟩
       · rw [IsIdempotentElem]; dsimp [R_A]
         calc WMat * P_A * WMatᴴ * (WMat * P_A * WMatᴴ)
             = WMat * P_A * (WMatᴴ * WMat) * P_A * WMatᴴ := by simp [Matrix.mul_assoc]
           _ = WMat * (P_A * P_A) * WMatᴴ := by rw [hWl, mul_one]; simp [Matrix.mul_assoc]
-          _ = WMat * P_A * WMatᴴ := by rw [hPA_proj.1.eq]
+          _ = WMat * P_A * WMatᴴ := by rw [hPA_proj.isIdempotentElem.eq]
       · rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose]; dsimp [R_A]
         rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
           hPA_star, Matrix.mul_assoc]
     have hWMat_π : WMat.map (Unitization.starMap π) =
-        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm u.1)
-          (CStarMatrix.ofMatrix.symm (u⁻¹).1) := by
+        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm u.val)
+          (CStarMatrix.ofMatrix.symm (u⁻¹).val) := by
       refine Matrix.ext fun a b ↦ ?_
-      exact congrFun (congrFun (congrArg (fun z ↦ CStarMatrix.ofMatrix.symm z.1) hWπ) a) b
+      exact congrFun (congrFun (congrArg (fun z ↦ CStarMatrix.ofMatrix.symm z.val) hWπ) a) b
     have hRA_π : R_A.map (Unitization.starMap π) = Q_A.map (Unitization.starMap π) := by
       dsimp [R_A]
       rw [Matrix.map_mul, Matrix.map_mul,
@@ -1009,10 +1029,11 @@ theorem nk0_half_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
     have hRI_proj : IsStarProjection R_I := by
       refine ⟨?_, ?_⟩
       · rw [IsIdempotentElem]; apply Matrix.map_injective hjU; dsimp only
-        rw [Matrix.map_mul, hR_I, hRA_proj.1.eq]
-      · rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose]; apply Matrix.map_injective hjU; dsimp only
+        rw [Matrix.map_mul, hR_I, hRA_proj.isIdempotentElem.eq]
+      · rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose]
+        apply Matrix.map_injective hjU; dsimp only
         rw [Matrix.conjTranspose_map (Unitization.starMap j) (map_star _), hR_I,
-          ← Matrix.star_eq_conjTranspose, hRA_proj.2.star_eq]
+          ← Matrix.star_eq_conjTranspose, hRA_proj.isSelfAdjoint.star_eq]
     let Q_I := Matrix.finBlockDiag
       (Matrix.finBlockDiag (Matrix.finBlockDiag (stdScalarProj (Unitization ℂ I) (n + n) n)
         (1 : Matrix (Fin k) (Fin k) (Unitization ℂ I)))
@@ -1041,7 +1062,7 @@ theorem nk0_half_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
       rw [map_sub, StarProjection.OrderedK0.map_k0OfProj, StarProjection.OrderedK0.map_k0OfProj]
       exact sub_eq_zero.mpr (k0OfProj_eq_of_eq _ _ hRI_fst)⟩
     refine ⟨x, Subtype.ext ?_⟩
-    change StarProjection.OrderedK0.map (Unitization.starMap j) x.1 = g.1
+    change StarProjection.OrderedK0.map (Unitization.starMap j) x.val = g.val
     rw [map_sub, StarProjection.OrderedK0.map_k0OfProj, StarProjection.OrderedK0.map_k0OfProj]
     have h1 := k0OfProj_eq_of_eq
       (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hRI_proj) hRA_proj hR_I
@@ -1050,9 +1071,10 @@ theorem nk0_half_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
     have h3 : StarProjection.k0OfProj R_A hRA_proj = StarProjection.k0OfProj P_A hPA_proj := by
       refine (StarProjection.k0OfProj_eq_of_murrayVonNeumannEquiv ⟨WMat * P_A, ?_, ?_⟩).symm
       · rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_mul, hPA_star,
-          Matrix.mul_assoc, ← Matrix.mul_assoc WMatᴴ, hWl, one_mul, hPA_proj.1.eq]
+          Matrix.mul_assoc, ← Matrix.mul_assoc WMatᴴ, hWl, one_mul,
+          hPA_proj.isIdempotentElem.eq]
       · rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_mul, hPA_star,
-          ← Matrix.mul_assoc, Matrix.mul_assoc WMat P_A P_A, hPA_proj.1.eq]
+          ← Matrix.mul_assoc, Matrix.mul_assoc WMat P_A P_A, hPA_proj.isIdempotentElem.eq]
     have hPA_pad : StarProjection.k0OfProj P_A hPA_proj =
         StarProjection.k0OfProj P_A0 hPA0_proj := by
       change StarProjection.toOrderedK0
@@ -1079,7 +1101,7 @@ theorem nk1_half_exact {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] B}
     (hj : Function.Injective j) (hπ : Function.Surjective π)
     (hexact : ∀ a : A, π a = 0 ↔ ∃ x : I, j x = a) :
     ∀ g : NK1 A, NK1.map π g = 0 ↔ ∃ x : NK1 I, NK1.map j x = g := by
-  have hπU : Function.Surjective (Unitization.starMap π) := surjective_starMap_of_surjective hπ
+  have hπU : Function.Surjective (Unitization.starMap π) := Unitization.starMap_surjective hπ
   intro g
   refine ⟨fun hπg ↦ ?_, ?_⟩
   · refine K1Group.ind (fun {n} u hπu ↦ ?_) g hπg

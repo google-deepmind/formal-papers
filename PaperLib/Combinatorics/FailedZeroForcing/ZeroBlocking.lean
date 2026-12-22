@@ -55,6 +55,12 @@ witnesses on $P_3$. All theorems are proved under standard Lean axioms.
   `SimpleGraph.zeroBlockingNumber_pathGraph_three`,
   `SimpleGraph.isMinimumZeroBlockingSet_pathGraph_three`,
   `SimpleGraph.not_isMinimumZeroBlockingSet_pathGraph_three`.
+
+## References
+
+* Hau-Yi Lin, Wu-Hsiung Lin, Gerard Jennhwa Chang, *The zero blocking numbers of generalized
+  Kneser graphs and generalized Johnson graphs*, arXiv:2508.02125 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -99,7 +105,7 @@ lemma IsZeroBlockingSet.mono {G : SimpleGraph V} {W W' : Set V}
 /-- Every zero blocking set is nonempty. -/
 lemma IsZeroBlockingSet.nonempty {G : SimpleGraph V} {W : Set V}
     (hW : G.IsZeroBlockingSet W) : W.Nonempty :=
-  Set.nonempty_iff_ne_empty.mpr fun h ↦
+  Set.ne_empty_iff_nonempty.mp fun h ↦
     ((isZeroBlockingSet_iff G W).mp hW).ne_univ (by rw [h, Set.compl_empty])
 
 /-- The empty set is never a zero blocking set. -/

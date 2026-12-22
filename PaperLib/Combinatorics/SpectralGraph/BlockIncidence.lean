@@ -338,16 +338,16 @@ theorem exists_isGraphOrientation {V : Type*} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] :
     ∃ src tgt : G.edgeFinset → V, IsGraphOrientation G src tgt := by
   classical
-  have hex : ∀ e : G.edgeFinset, ∃ p : V × V, s(p.1, p.2) = e.1 := fun e ↦ by
-    obtain ⟨u, v⟩ := e.1
+  have hex : ∀ e : G.edgeFinset, ∃ p : V × V, s(p.1, p.2) = e.val := fun e ↦ by
+    obtain ⟨u, v⟩ := e.val
     exact ⟨(u, v), rfl⟩
   let src : G.edgeFinset → V := fun e ↦ (Classical.choose (hex e)).1
   let tgt : G.edgeFinset → V := fun e ↦ (Classical.choose (hex e)).2
-  have hspec : ∀ e : G.edgeFinset, s(src e, tgt e) = e.1 := fun e ↦
+  have hspec : ∀ e : G.edgeFinset, s(src e, tgt e) = e.val := fun e ↦
     Classical.choose_spec (hex e)
   refine ⟨src, tgt, ?_, ?_, ?_⟩
   · intro e
-    have hmem : e.1 ∈ G.edgeSet := (G.mem_edgeFinset).mp e.2
+    have hmem : e.val ∈ G.edgeSet := (G.mem_edgeFinset).mp e.property
     rw [← hspec e] at hmem
     exact G.mem_edgeSet.mp hmem
   · intro e₁ e₂ he
@@ -733,9 +733,9 @@ theorem blockIncidenceTranspose_eq_zero_iff_const {V E H : Type*} [AddCommGroup 
 
 section Hilbert
 
-variable {V E H : Type*} [Fintype V] [Fintype E]
+variable {V E H : Type*} [Fintype V] [DecidableEq V] [Fintype E]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-  {G : SimpleGraph V} {src tgt : E → V}
+  {G : SimpleGraph V} [DecidableRel G.Adj] {src tgt : E → V}
 
 /-- Vector-valued graph Poincaré inequality for mean-zero signals in an arbitrary real inner
 product space `H` (no finite-dimensionality assumption required): if $\sum_{i \in V} x_i = 0$, then
@@ -744,7 +744,6 @@ theorem algebraicConnectivity_mul_sum_norm_sq_le (h : IsGraphOrientation G src t
     {x : V → H} (hx : ∑ i : V, x i = 0) :
     G.algebraicConnectivity * ∑ i : V, ‖x i‖ ^ 2 ≤
       ∑ e : E, ‖blockIncidenceTranspose src tgt x e‖ ^ 2 := by
-  classical
   let S : Submodule ℝ H := Submodule.span ℝ (Set.range x)
   have : FiniteDimensional ℝ S := FiniteDimensional.span_of_finite ℝ (Set.finite_range x)
   let b := stdOrthonormalBasis ℝ S
@@ -794,7 +793,7 @@ theorem algebraicConnectivity_mul_sum_norm_sub_avg_sq_le [Nonempty V]
 `w ∈ LinearMap.range (blockIncidenceTransposeLinearMap (R := ℝ) src tgt)` in an arbitrary real
 inner product space `H`,
 $a(G) \sum_{e \in E} \|w_e\|^2 \le \sum_{i \in V} \|(\mathcal{B} w)_i\|^2$. -/
-theorem algebraicConnectivity_mul_sum_norm_sq_le_blockIncidence [DecidableEq V]
+theorem algebraicConnectivity_mul_sum_norm_sq_le_blockIncidence
     (h : IsGraphOrientation G src tgt) {w : E → H}
     (hw : w ∈ LinearMap.range (blockIncidenceTransposeLinearMap (R := ℝ) src tgt)) :
     G.algebraicConnectivity * ∑ e : E, ‖w e‖ ^ 2 ≤
@@ -852,18 +851,20 @@ theorem sum_norm_sub_avg_sq_le_div [Nontrivial V] (h : IsGraphOrientation G src 
     (hconn : G.Connected) (x : V → H) :
     ∑ i : V, ‖x i - ((Fintype.card V : ℝ)⁻¹ • ∑ j : V, x j)‖ ^ 2 ≤
       (∑ e : E, ‖blockIncidenceTranspose src tgt x e‖ ^ 2) / G.algebraicConnectivity := by
-  rw [le_div_iff₀ ((G.algebraicConnectivity_pos_iff_connected).mpr hconn), mul_comm]
+  rw [le_div_iff₀ ((G.algebraicConnectivity_pos_iff_connected Fintype.one_lt_card).mpr hconn),
+    mul_comm]
   exact h.algebraicConnectivity_mul_sum_norm_sub_avg_sq_le x
 
 /-- Divided range coercivity of `blockIncidence` on a nontrivial connected graph: for
 `w ∈ LinearMap.range (blockIncidenceTransposeLinearMap (R := ℝ) src tgt)`,
 $\sum_{e \in E} \|w_e\|^2 \le a(G)^{-1} \sum_{i \in V} \|(\mathcal{B} w)_i\|^2$. -/
-theorem sum_norm_sq_le_div_blockIncidence [Nontrivial V] [DecidableEq V]
+theorem sum_norm_sq_le_div_blockIncidence [Nontrivial V]
     (h : IsGraphOrientation G src tgt) (hconn : G.Connected) {w : E → H}
     (hw : w ∈ LinearMap.range (blockIncidenceTransposeLinearMap (R := ℝ) src tgt)) :
     ∑ e : E, ‖w e‖ ^ 2 ≤
       (∑ i : V, ‖blockIncidence src tgt w i‖ ^ 2) / G.algebraicConnectivity := by
-  rw [le_div_iff₀ ((G.algebraicConnectivity_pos_iff_connected).mpr hconn), mul_comm]
+  rw [le_div_iff₀ ((G.algebraicConnectivity_pos_iff_connected Fintype.one_lt_card).mpr hconn),
+    mul_comm]
   exact h.algebraicConnectivity_mul_sum_norm_sq_le_blockIncidence hw
 
 end Hilbert

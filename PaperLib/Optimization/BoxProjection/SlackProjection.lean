@@ -4,7 +4,7 @@ public import PaperLib.Analysis.Variational.MoreauDecomposition
 public import PaperLib.Optimization.BoxProjection.ExtendedBox
 public import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Unconditional Functions, Slack Elimination, and Generalized Slack Projections

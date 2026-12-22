@@ -211,7 +211,7 @@ private lemma cantorTree_succ_sub {Ω : Type*} [TopologicalSpace Ω] [PolishSpac
   Classical.choose_spec (exists_cantorTreeLevel_succ μ (cantorTree μ hne n)) w
 
 private def branchPrefix (b : ℕ → Bool) (n : ℕ) : Fin n → Bool :=
-  fun i ↦ b i.1
+  fun i ↦ b i.val
 
 /-- Every positive finite atomless Borel measure on a Polish space admits an uncountable compact
 (hence closed and Borel measurable) set of measure zero. -/
@@ -253,7 +253,7 @@ theorem exists_uncountable_isCompact_measure_zero {Ω : Type*} [TopologicalSpace
       (fun n ↦ by
         have hinit : Fin.init (branchPrefix b (n + 1)) = branchPrefix b n := by ext i; rfl
         exact hinit ▸ cantorTree_succ_sub μ hne n (branchPrefix b (n + 1)))
-      (fun n ↦ nonempty_iff_ne_empty.mpr fun he ↦ by
+      (fun n ↦ ne_empty_iff_nonempty.mp fun he ↦ by
         have hp := (cantorTree μ hne n).pos (branchPrefix b n)
         simp [he] at hp)
       ((cantorTree μ hne 0).compact _)
@@ -411,18 +411,18 @@ theorem exists_measurableEquiv_measurePreserving {Ω Ω' : Type*} [MeasurableSpa
   let invFun : Ω' → Ω := fun y ↦ if hy : y ∈ TInf then (eNull.symm ⟨y, hy⟩ : Ω) else g y
   have hleft : LeftInverse invFun toFun := fun x ↦ by
     by_cases hx : x ∈ SInf
-    · simp [toFun, invFun, hx, (eNull ⟨x, hx⟩).2]
+    · simp [toFun, invFun, hx, (eNull ⟨x, hx⟩).property]
     · simp [toFun, invFun, hx, hf_compl x hx, hgf_compl x hx]
   have hright : RightInverse invFun toFun := fun y ↦ by
     by_cases hy : y ∈ TInf
-    · simp [toFun, invFun, hy, (eNull.symm ⟨y, hy⟩).2]
+    · simp [toFun, invFun, hy, (eNull.symm ⟨y, hy⟩).property]
     · simp [toFun, invFun, hy, hg_compl y hy, hfg_compl y hy]
   have hto_meas : Measurable toFun :=
-    Measurable.dite (measurable_subtype_coe.comp eNull.measurable)
-      (hf.measurable.comp measurable_subtype_coe) hSInf_m
+    Measurable.dite (measurable_subtypeVal.comp eNull.measurable)
+      (hf.measurable.comp measurable_subtypeVal) hSInf_m
   have hinv_meas : Measurable invFun :=
-    Measurable.dite (measurable_subtype_coe.comp eNull.symm.measurable)
-      (hg.measurable.comp measurable_subtype_coe) hTInf_m
+    Measurable.dite (measurable_subtypeVal.comp eNull.symm.measurable)
+      (hg.measurable.comp measurable_subtypeVal) hTInf_m
   let e : Ω ≃ᵐ Ω' := ⟨⟨toFun, invFun, hleft, hright⟩, hto_meas, hinv_meas⟩
   have he_ae : (e : Ω → Ω') =ᵐ[μ] f := by
     filter_upwards [compl_mem_ae_iff.mpr hSInf_0] with x hx
@@ -444,14 +444,14 @@ theorem exists_measurableEquiv_measurePreserving_restrict {Ω Ω' : Type*} [Meas
       MeasurePreserving e.symm (μ'.comap Subtype.val) (μ.comap Subtype.val) := by
   let ν : Measure A := μ.comap Subtype.val
   let ν' : Measure A' := μ'.comap Subtype.val
-  have hν_univ : ν Set.univ = μ A := by simp [ν, comap_subtype_coe_apply hA]
-  have hν'_univ : ν' Set.univ = μ' A' := by simp [ν', comap_subtype_coe_apply hA']
+  have hν_univ : ν Set.univ = μ A := by simp [ν, comap_subtypeVal_apply hA]
+  have hν'_univ : ν' Set.univ = μ' A' := by simp [ν', comap_subtypeVal_apply hA']
   have : StandardBorelSpace A := hA.standardBorel
   have : StandardBorelSpace A' := hA'.standardBorel
   have : IsFiniteMeasure ν := ⟨hν_univ ▸ hfin⟩
   have : IsFiniteMeasure ν' := ⟨hν'_univ ▸ heq ▸ hfin⟩
-  have : IsAtomless ν := IsAtomless.comap (MeasurableEmbedding.subtype_coe hA)
-  have : IsAtomless ν' := IsAtomless.comap (MeasurableEmbedding.subtype_coe hA')
+  have : IsAtomless ν := IsAtomless.comap (MeasurableEmbedding.subtypeVal hA)
+  have : IsAtomless ν' := IsAtomless.comap (MeasurableEmbedding.subtypeVal hA')
   exact exists_measurableEquiv_measurePreserving ν ν' (hν_univ ▸ hpos)
     (hν_univ.trans (heq.trans hν'_univ.symm))
 

@@ -51,6 +51,11 @@ $a + b + (2n - 2)c < 2p - 1$.
 * `PaperLib.MvPolynomial.fpSelbergIntegral₁_eq`, `PaperLib.MvPolynomial.fpSelbergIntegral₁_two_eq`:
   closed-form evaluation of the $n$-dimensional and $2$-dimensional $\mathbb{F}_p$-Selberg
   integrals over $[1, \dots, 1]_p$.
+
+## References
+
+* Alexander Varchenko, *Notes on $2D$ $\mathbb F_p$-Selberg integrals*, arXiv:2409.08442 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,7 +236,7 @@ private theorem mem_support_one_eq_zero {σ R : Type*} [CommSemiring R] {m : σ 
   classical
   rw [_root_.MvPolynomial.mem_support_iff, _root_.MvPolynomial.coeff_one] at hm
   by_contra hne
-  exact hm (ite_eq_right (Ne.symm hne))
+  exact hm (ite_eq_right hne)
 
 private theorem forall_support_pow_le {σ R : Type*} [CommSemiring R]
     (f : (σ →₀ ℕ) → ℕ) (hf0 : f 0 = 0) (hf : ∀ m₁ m₂, f (m₁ + m₂) = f m₁ + f m₂)
@@ -305,19 +310,19 @@ private theorem mem_support_X_le {σ R : Type*} [CommSemiring R] (i : σ) {m : �
   classical
   rw [_root_.MvPolynomial.mem_support_iff, _root_.MvPolynomial.coeff_X] at hm
   by_contra hne
-  exact hm (ite_eq_right (Ne.symm hne))
+  exact hm (ite_eq_right hne)
 
 private theorem mem_support_one_sub_X {σ R : Type*} [CommRing R] (i : σ) {m : σ →₀ ℕ}
     (hm : m ∈ (1 - X i : MvPolynomial σ R).support) : m = 0 ∨ m = Finsupp.single i 1 := by
   classical
   rw [_root_.MvPolynomial.mem_support_iff] at hm
   change (((1 : MvPolynomial σ R) - X i : AddMonoidAlgebra R (σ →₀ ℕ))).coeff m ≠ 0 at hm
-  rw [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply] at hm
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply] at hm
   change (1 : MvPolynomial σ R).coeff m - (X i : MvPolynomial σ R).coeff m ≠ 0 at hm
   rw [_root_.MvPolynomial.coeff_one, _root_.MvPolynomial.coeff_X] at hm
   by_contra hnot
   rw [not_or] at hnot
-  rw [ite_eq_right (Ne.symm hnot.1), ite_eq_right (Ne.symm hnot.2), sub_zero] at hm
+  rw [ite_eq_right hnot.1, ite_eq_right hnot.2, sub_zero] at hm
   exact hm rfl
 
 private theorem mem_support_X_sub_X {σ R : Type*} [CommRing R] (i j : σ) {m : σ →₀ ℕ}
@@ -326,12 +331,12 @@ private theorem mem_support_X_sub_X {σ R : Type*} [CommRing R] (i j : σ) {m : 
   classical
   rw [_root_.MvPolynomial.mem_support_iff] at hm
   change (((X i : MvPolynomial σ R) - X j : AddMonoidAlgebra R (σ →₀ ℕ))).coeff m ≠ 0 at hm
-  rw [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply] at hm
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply] at hm
   change (X i : MvPolynomial σ R).coeff m - (X j : MvPolynomial σ R).coeff m ≠ 0 at hm
   rw [_root_.MvPolynomial.coeff_X, _root_.MvPolynomial.coeff_X] at hm
   by_contra hnot
   rw [not_or] at hnot
-  rw [ite_eq_right (Ne.symm hnot.1), ite_eq_right (Ne.symm hnot.2), sub_zero] at hm
+  rw [ite_eq_right hnot.1, ite_eq_right hnot.2, sub_zero] at hm
   exact hm rfl
 
 private theorem sum_filter_lt_card_eq_choose_two (n : ℕ) :
@@ -488,11 +493,11 @@ theorem coord_mem_support_selbergMasterPoly_le {R : Type*} [CommRing R] (n a b c
             rcases mem_support_X_sub_X i j hv with rfl | rfl
             · by_cases hik : i = k
               · simp [f, hik]
-              · simp only [f, Finsupp.single_apply, hik, ite_false]
+              · simp only [f, Finsupp.single_apply, Ne.symm hik, ite_false]
                 exact Nat.zero_le _
             · by_cases hjk : j = k
               · simp [f, hjk]
-              · simp only [f, Finsupp.single_apply, hjk, ite_false]
+              · simp only [f, Finsupp.single_apply, Ne.symm hjk, ite_false]
                 exact Nat.zero_le _
           simpa [mul_ite] using forall_support_pow_le f hf0 hf hij (2 * c)))
     intro u hu
@@ -684,13 +689,13 @@ theorem fpIntegral_finOne_aeval_X {R : Type*} [CommSemiring R] (p : ℕ) (l : Fi
   rw [hP, coeff_sum]
   simp_rw [coeff_monomial]
   have hm : ∀ i,
-      (Finsupp.single (0 : Fin 1) i =
-        Finsupp.equivFunOnFinite.symm (fun k : Fin 1 ↦ l k * p - 1)) ↔
+      (Finsupp.equivFunOnFinite.symm (fun k : Fin 1 ↦ l k * p - 1) =
+        Finsupp.single (0 : Fin 1) i) ↔
         i = l 0 * p - 1 := by
     intro i
     constructor
     · intro h
-      have h0 := congrArg (fun f : Fin 1 →₀ ℕ ↦ f 0) h
+      have h0 := congrArg (fun f : Fin 1 →₀ ℕ ↦ f 0) h.symm
       simpa using h0
     · rintro rfl
       exact Finsupp.ext fun k ↦ by rw [Subsingleton.elim k 0]; simp
@@ -752,7 +757,7 @@ theorem fpSelbergIntegral₁_eq_zero_of_prime_le (p n a b c : ℕ) (hn : 1 ≤ n
   have hle := sum_le_of_mem_support_selbergMasterPoly (R := ZMod p) n a b c hm
   have hm_sum : (∑ i : Fin n, (Finsupp.equivFunOnFinite.symm (fun _ : Fin n ↦ 1 * p - 1)) i) =
       n * (p - 1) := by
-    simp [Finset.sum_const, smul_eq_mul]
+    simp [Finset.sum_const]
   rw [hm_sum] at hle
   have hlt : n * (p - 1) < n * (a + (n - 1) * c) :=
     Nat.mul_lt_mul_of_pos_left (by omega) hn
@@ -764,7 +769,7 @@ private theorem finsupp_sum_apply {ι σ M : Type*} [AddCommMonoid M] (s : Finse
   classical
   induction s using Finset.induction with
   | empty => simp
-  | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+  | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
 
 private theorem prod_monomial_one {ι σ R : Type*} [CommSemiring R]
     (s : Finset ι) (g : ι → (σ →₀ ℕ)) :
@@ -793,14 +798,14 @@ private theorem coeff_aeval_X_single {σ R : Type*} [CommSemiring R] (a : σ) (P
     · simp
     · intro d _ hd
       exact ite_eq_right fun heq ↦ hd (by
-        have h0 := congrArg (fun u : σ →₀ ℕ ↦ u a) heq
+        have h0 := congrArg (fun u : σ →₀ ℕ ↦ u a) heq.symm
         simpa using h0)
     · intro h
       exact False.elim (h hka)
   · rw [Polynomial.notMem_support_iff.mp hka]
     refine Finset.sum_eq_zero fun d hd ↦ ?_
     exact ite_eq_right fun heq ↦ hka (by
-      have h0 := congrArg (fun u : σ →₀ ℕ ↦ u a) heq
+      have h0 := congrArg (fun u : σ →₀ ℕ ↦ u a) heq.symm
       have hdk : d = k := by simpa using h0
       exact hdk ▸ hd)
 
@@ -823,8 +828,8 @@ private theorem eq_single_of_mem_support_aeval_X {σ R : Type*} [CommSemiring R]
   refine Finset.sum_eq_zero fun d _ ↦ ?_
   exact ite_eq_right fun heq ↦ hne (by
     have h0 := congrArg (fun u : σ →₀ ℕ ↦ u a) heq
-    have hd0 : d = v a := by simpa using h0
-    rw [← hd0, heq])
+    have hd0 : v a = d := by simpa using h0
+    rw [hd0]; exact heq)
 
 private theorem mem_support_prod_aeval_X_of_notMem {σ R : Type*} [CommSemiring R]
     (s : Finset σ) (f : σ → Polynomial R) {u : σ →₀ ℕ}
@@ -835,7 +840,7 @@ private theorem mem_support_prod_aeval_X_of_notMem {σ R : Type*} [CommSemiring 
   | empty =>
     intro j _
     rw [Finset.prod_empty] at hu
-    rw [mem_support_one_eq_zero hu, Finsupp.zero_apply]
+    rw [mem_support_one_eq_zero hu, zero_apply]
   | @insert a s ha ih =>
     intro j hj
     rw [Finset.prod_insert ha] at hu
@@ -843,7 +848,7 @@ private theorem mem_support_prod_aeval_X_of_notMem {σ R : Type*} [CommSemiring 
     have hv' : v = Finsupp.single a (v a) := eq_single_of_mem_support_aeval_X a (f a) hv
     have hja : j ≠ a := fun h ↦ hj (h ▸ Finset.mem_insert_self a s)
     have hjs : j ∉ s := fun h ↦ hj (Finset.mem_insert_of_mem h)
-    rw [Finsupp.add_apply, hv', Finsupp.single_apply, ite_eq_right (Ne.symm hja), zero_add,
+    rw [add_apply, hv', Finsupp.single_apply, ite_eq_right hja, zero_add,
       ih hw j hjs]
 
 private theorem coeff_prod_aeval_X_finset {σ R : Type*} [CommSemiring R]
@@ -861,7 +866,7 @@ private theorem coeff_prod_aeval_X_finset {σ R : Type*} [CommSemiring R]
     set Q := ∏ i ∈ s, Polynomial.aeval (X i : MvPolynomial σ R) (f i)
     let m' : σ →₀ ℕ := m - Finsupp.single a (m a)
     have hm'_spec : ∀ j, j ≠ a → m' j = m j := fun j hj ↦ by
-      simp [m', Finsupp.single_apply, ite_eq_right (Ne.symm hj)]
+      simp [m', hj]
     have hm'a : m' a = 0 := by simp [m']
     have hsum : Finsupp.single a (m a) + m' = m := by
       ext j
@@ -884,13 +889,13 @@ private theorem coeff_prod_aeval_X_finset {σ R : Type*} [CommSemiring R]
       have hua : u a = 0 := mem_support_prod_aeval_X_of_notMem s f hu a ha
       have hva : v a = m a := by
         have h0 := congrArg (fun z : σ →₀ ℕ ↦ z a) heq
-        simpa [Finsupp.add_apply, hua] using h0
+        simpa [add_apply, hua] using h0
       have hv_res : v = Finsupp.single a (m a) := by rw [hv_eq, hva]
       refine ⟨hv_res, ?_⟩
       rw [hv_res] at heq
       ext j
       have hj := congrArg (fun z : σ →₀ ℕ ↦ z j) (heq.trans hsum.symm)
-      simp only [Finsupp.add_apply] at hj
+      simp only [add_apply] at hj
       omega
     have hmul_coeff : (P * Q).coeff m = P.coeff (Finsupp.single a (m a)) * Q.coeff m' := by
       rw [AddMonoidAlgebra.coeff_mul]
@@ -945,7 +950,7 @@ theorem fpIntegral_one_aeval_one_sub {p n : ℕ} [hp : Fact p.Prime]
     rw [finsupp_sum_apply]
     rw [Finset.sum_eq_single i]
     · simp
-    · intro j _ hji; simp [Finsupp.single_apply, ite_eq_right hji]
+    · intro j _ hji; simp [Ne.symm hji]
     · intro h; exact False.elim (h (Finset.mem_univ i))
   have hmon : monomial m (P.coeff m) = C (P.coeff m) * ∏ i : Fin n, X i ^ m i := by
     have hprod_X : (∏ i : Fin n, (X i : MvPolynomial (Fin n) (ZMod p)) ^ m i) =
@@ -987,15 +992,15 @@ theorem fpIntegral_one_aeval_one_sub {p n : ℕ} [hp : Fact p.Prime]
       monomial m 1 := by
     simp_rw [X_pow_eq_monomial, prod_monomial_one, hm_sum]
   rw [hprod_X, coeff_monomial]
-  have hm_iff : m = Finsupp.equivFunOnFinite.symm (fun _ : Fin n ↦ 1 * p - 1) ↔
+  have hm_iff : Finsupp.equivFunOnFinite.symm (fun _ : Fin n ↦ 1 * p - 1) = m ↔
       ∀ i : Fin n, m i = p - 1 := by
     constructor
     · intro h i
-      have hv := congrArg (fun u : Fin n →₀ ℕ ↦ u i) h
+      have hv := congrArg (fun u : Fin n →₀ ℕ ↦ u i) h.symm
       simpa using hv
     · intro h
       ext i
-      simpa using h i
+      simpa using (h i).symm
   by_cases hall : ∀ i : Fin n, m i = p - 1
   · rw [ite_eq_left (hm_iff.mpr hall), ite_eq_left hall]
   · rw [ite_eq_right (fun h ↦ hall (hm_iff.mp h)), ite_eq_right hall]
@@ -1040,7 +1045,7 @@ private theorem constantTerm_single_neg_mul {σ R : Type*} [CommSemiring R]
       rw [neg_add_eq_zero, eq_comm]
     simp only [heq, eq_comm]
   | h_add p q hp hq =>
-    rw [mul_add, constantTerm_add, hp, hq, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [mul_add, constantTerm_add, hp, hq, AddMonoidAlgebra.coeff_add, add_apply]
 
 private theorem coeff_toLaurentAlg_mapRange {σ R : Type*} [CommSemiring R]
     (P : MvPolynomial σ R) (m : σ →₀ ℕ) :
@@ -1050,13 +1055,13 @@ private theorem coeff_toLaurentAlg_mapRange {σ R : Type*} [CommSemiring R]
   | monomial s r =>
     rw [toLaurentAlg_monomial, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
       _root_.MvPolynomial.coeff_monomial]
-    have hinj : s.mapRange Int.ofNat rfl = m.mapRange Int.ofNat rfl ↔ s = m :=
+    have hinj : m.mapRange Int.ofNat rfl = s.mapRange Int.ofNat rfl ↔ m = s :=
       (Finsupp.mapRange_injective Int.ofNat rfl Nat.cast_injective).eq_iff
     simp only [hinj]
   | add p q hp hq =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
+    rw [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq]
     change _ = ((p : AddMonoidAlgebra R (σ →₀ ℕ)) + q).coeff m
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [AddMonoidAlgebra.coeff_add, add_apply]
 
 /-- Exact integer bridge connecting the `[1, ..., 1]_p`-integral of `selbergMasterPoly` over `ℤ`
 to `PaperLib.MvLaurentPolynomial.morrisPolyShift`. -/
@@ -1081,10 +1086,10 @@ theorem fpIntegral_one_selbergMasterPoly_int_eq (p n a b c : ℕ)
     simp_rw [hsingle, prod_single_one]
     congr 1
     ext i
-    rw [Finsupp.neg_apply, Finsupp.mapRange_apply, finsupp_sum_apply]
+    rw [neg_apply, Finsupp.mapRange_apply, finsupp_sum_apply]
     rw [Finset.sum_eq_single i]
     · simp [m₀]
-    · intro j _ hji; simp [Finsupp.single_apply, ite_eq_right hji]
+    · intro j _ hji; simp [Ne.symm hji]
     · intro h; exact False.elim (h (Finset.mem_univ i))
   have hpoly :
       morrisPolyShift n α β c =

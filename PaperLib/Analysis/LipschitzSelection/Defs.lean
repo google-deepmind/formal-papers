@@ -77,6 +77,11 @@ normed vector space `X`:
   `Metric.finitenessNumber_one_piLp_infty_fin_two`,
   `Metric.balancedRefinement_twoSegmentPiLp_eq`,
   `Metric.isGammaCore_balancedRefinement_twoSegmentPiLp`.
+
+## References
+
+* Pavel Shvartsman, *On the Core of a Low Dimensional Set-Valued Mapping*, arXiv:2102.07609
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -422,17 +427,18 @@ theorem hasLipschitzSelection_iff {F : M → Set X} {lam : ℝ≥0} :
 /-- `HasFinsetLipschitzSelection F N lam` asserts that every finite subset `S : Finset M` of
 cardinality at most `N` admits a `lam`-Lipschitz selection of `F|_S`. -/
 def HasFinsetLipschitzSelection (F : M → Set X) (N : ℕ) (lam : ℝ≥0) : Prop :=
-  ∀ S : Finset M, S.card ≤ N → ∃ f : S → X, (∀ x : S, f x ∈ F x.1) ∧ LipschitzWith lam f
+  ∀ S : Finset M, S.card ≤ N → ∃ f : S → X, (∀ x : S, f x ∈ F x.val) ∧ LipschitzWith lam f
 
 /-- Definitional expansion of `Metric.HasFinsetLipschitzSelection`. -/
 theorem hasFinsetLipschitzSelection_def (F : M → Set X) (N : ℕ) (lam : ℝ≥0) :
     HasFinsetLipschitzSelection F N lam =
-      ∀ S : Finset M, S.card ≤ N → ∃ f : S → X, (∀ x : S, f x ∈ F x.1) ∧ LipschitzWith lam f := rfl
+      ∀ S : Finset M, S.card ≤ N → ∃ f : S → X, (∀ x : S, f x ∈ F x.val) ∧ LipschitzWith lam f :=
+        rfl
 
 @[simp, grind =]
 theorem hasFinsetLipschitzSelection_iff {F : M → Set X} {N : ℕ} {lam : ℝ≥0} :
     HasFinsetLipschitzSelection F N lam ↔
-      ∀ S : Finset M, S.card ≤ N → ∃ f : S → X, (∀ x : S, f x ∈ F x.1) ∧ LipschitzWith lam f :=
+      ∀ S : Finset M, S.card ≤ N → ∃ f : S → X, (∀ x : S, f x ∈ F x.val) ∧ LipschitzWith lam f :=
   Iff.rfl
 
 /-- Every `L`-Lipschitz map (including `L = 0`) has `lipschitzESeminorm f ≤ L`. -/
@@ -593,14 +599,14 @@ theorem lipschitzESeminormOn_mono {S₁ S₂ : Set M} (hS : S₁ ⊆ S₂) (f : 
   rw [lipschitzESeminormOn_def, lipschitzESeminormOn_def, lipschitzESeminorm_def,
     lipschitzESeminorm_def]
   refine iInf₂_mono fun L _ ↦ le_iInf fun hL ↦ iInf_le_of_le ?_ le_rfl
-  exact fun x y ↦ hL ⟨x.1, hS x.2⟩ ⟨y.1, hS y.2⟩
+  exact fun x y ↦ hL ⟨x.val, hS x.property⟩ ⟨y.val, hS y.property⟩
 
 /-- Restricting to a subset never increases `lipschitzESeminorm`. -/
 theorem lipschitzESeminormOn_le (f : M → X) (S : Set M) :
     lipschitzESeminormOn f S ≤ lipschitzESeminorm f := by
   rw [lipschitzESeminormOn_def, lipschitzESeminorm_def, lipschitzESeminorm_def]
   refine iInf₂_mono fun L _ ↦ le_iInf fun hL ↦ iInf_le_of_le ?_ le_rfl
-  exact fun x y ↦ hL x.1 y.1
+  exact fun x y ↦ hL x.val y.val
 
 /-- Bridge between `lipschitzESeminormOn` and `LipschitzOnWith` for `0 < L`. -/
 theorem lipschitzESeminormOn_le_iff_lipschitzOnWith {f : M → X} {S : Set M} {L : ℝ≥0}
@@ -639,7 +645,7 @@ subsets of cardinality at most `N`. -/
 theorem HasLipschitzSelection.hasFinsetLipschitzSelection {F : M → Set X} {lam : ℝ≥0}
     (h : HasLipschitzSelection F lam) (N : ℕ) : HasFinsetLipschitzSelection F N lam := by
   obtain ⟨f, hfF, hflip⟩ := h
-  exact fun S _ ↦ ⟨fun x ↦ f x.1, fun x ↦ hfF x.1, fun x y ↦ hflip x.1 y.1⟩
+  exact fun S _ ↦ ⟨fun x ↦ f x.val, fun x ↦ hfF x.val, fun x y ↦ hflip x.val y.val⟩
 
 /-- For `0 < lam`, `IsLipschitzSelection F lam f` is equivalent to `∀ x, f x ∈ F x` together with
 `lipschitzESeminorm f ≤ lam`. -/

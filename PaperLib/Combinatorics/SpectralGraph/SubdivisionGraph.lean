@@ -2,8 +2,6 @@ module
 
 public import PaperLib.Combinatorics.EdgeColoring.ListTotalColoring
 public import PaperLib.Combinatorics.SimpleGraph.Energy
-public import PaperLib.Combinatorics.SpectralGraph.BridgeSpectrum
-public import PaperLib.Combinatorics.SpectralGraph.GeneralizedCospectral
 public import PaperLib.Combinatorics.WeightedSpectrum.MatrixEnergy
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.IncMatrix
@@ -11,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.NumberTheory.Real.Irrational
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
 # Edge-Indexed Incidence Matrices and Spectra of Subdivision Graphs
@@ -60,6 +59,11 @@ from `PaperLib.Combinatorics.EdgeColoring.ListTotalColoring`) of a simple graph 
   `SimpleGraph.not_isIntegral_subdivisionGraph_completeGraph_fin_two`,
   `SimpleGraph.charpoly_subdivisionGraph_completeBipartiteGraph_one_three`,
   `SimpleGraph.isIntegral_subdivisionGraph_completeBipartiteGraph_one_three`.
+
+## References
+
+* T K Jahfar, A V Chithra, *Construction of equienergetic and Randic' equienergetic graphs*,
+  arXiv:2105.06819 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +107,7 @@ theorem vertexEdgeIncMatrix_eq_submatrix_incMatrix (G : SimpleGraph V) (R : Type
 /-- Entrywise comparison between `SimpleGraph.vertexEdgeIncMatrix` and `SimpleGraph.incMatrix`. -/
 theorem vertexEdgeIncMatrix_apply_eq_incMatrix (G : SimpleGraph V) (R : Type*) [Zero R] [One R]
     [DecidableEq V] [DecidableRel G.Adj] (v : V) (e : G.edgeSet) :
-    G.vertexEdgeIncMatrix R v e = G.incMatrix R v e.1 := by
+    G.vertexEdgeIncMatrix R v e = G.incMatrix R v e.val := by
   rw [vertexEdgeIncMatrix_eq_submatrix_incMatrix]; rfl
 
 end VertexEdgeIncMatrixDefs
@@ -242,7 +246,7 @@ private lemma mem_ker_transpose_vertexEdgeIncMatrix_iff (G : SimpleGraph V) (x :
 /-- For a connected bipartite graph `G`, the real incidence matrix `G.vertexEdgeIncMatrix ℝ` has
 rank `Fintype.card V - 1` (Bapat 2010). -/
 theorem Connected.rank_vertexEdgeIncMatrix_real_of_isBipartite {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.Connected) (hbip : G.IsBipartite) :
+    (hG : G.Connected) (hbip : G.IsBipartite) :
     (G.vertexEdgeIncMatrix ℝ).rank = Fintype.card V - 1 := by
   obtain ⟨c⟩ := hbip
   obtain ⟨v₀⟩ := hG.nonempty
@@ -276,16 +280,15 @@ theorem Connected.rank_vertexEdgeIncMatrix_real_of_isBipartite {G : SimpleGraph 
       Module.finrank ℝ (LinearMap.ker (G.vertexEdgeIncMatrix ℝ)ᵀ.mulVecLin) = 1 := by
     rw [hker_eq, finrank_span_singleton hs_ne]
   have hrn := LinearMap.finrank_range_add_finrank_ker (G.vertexEdgeIncMatrix ℝ)ᵀ.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card, hfinrank_ker] at hrn
+  rw [Module.finrank_fintype_fun_eq_card, hfinrank_ker, Matrix.finrank_range_mulVecLin] at hrn
   have hrt : (G.vertexEdgeIncMatrix ℝ)ᵀ.rank = (G.vertexEdgeIncMatrix ℝ).rank :=
     Matrix.rank_transpose (G.vertexEdgeIncMatrix ℝ)
-  rw [Matrix.rank] at hrt
   omega
 
 /-- For a connected non-bipartite graph `G`, the real incidence matrix `G.vertexEdgeIncMatrix ℝ` has
 full row rank `Fintype.card V` (Bapat 2010). -/
 theorem Connected.rank_vertexEdgeIncMatrix_real_of_not_isBipartite {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.Connected) (hnbip : ¬ G.IsBipartite) :
+    (hG : G.Connected) (hnbip : ¬ G.IsBipartite) :
     (G.vertexEdgeIncMatrix ℝ).rank = Fintype.card V := by
   have hker_bot : LinearMap.ker (G.vertexEdgeIncMatrix ℝ)ᵀ.mulVecLin = ⊥ := by
     rw [Submodule.eq_bot_iff]
@@ -313,16 +316,16 @@ theorem Connected.rank_vertexEdgeIncMatrix_real_of_not_isBipartite {G : SimpleGr
       Module.finrank ℝ (LinearMap.ker (G.vertexEdgeIncMatrix ℝ)ᵀ.mulVecLin) = 0 := by
     rw [hker_bot, finrank_bot]
   have hrn := LinearMap.finrank_range_add_finrank_ker (G.vertexEdgeIncMatrix ℝ)ᵀ.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card, hfinrank_ker, add_zero] at hrn
+  rw [Module.finrank_fintype_fun_eq_card, hfinrank_ker, add_zero,
+    Matrix.finrank_range_mulVecLin] at hrn
   have hrt : (G.vertexEdgeIncMatrix ℝ)ᵀ.rank = (G.vertexEdgeIncMatrix ℝ).rank :=
     Matrix.rank_transpose (G.vertexEdgeIncMatrix ℝ)
-  rw [Matrix.rank] at hrt
   omega
 
 /-- **Incidence matrix rank formula** (Bapat 2010): for any connected finite simple graph `G`,
 the rank of `G.vertexEdgeIncMatrix ℝ` equals `Fintype.card V - 1` when `G` is bipartite and
 `Fintype.card V` otherwise. -/
-theorem Connected.rank_vertexEdgeIncMatrix_real {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem Connected.rank_vertexEdgeIncMatrix_real {G : SimpleGraph V}
     (hG : G.Connected) [Decidable G.IsBipartite] :
     (G.vertexEdgeIncMatrix ℝ).rank =
       if G.IsBipartite then Fintype.card V - 1 else Fintype.card V := by
@@ -351,11 +354,11 @@ instance instDecidableRelSubdivisionGraphAdj (G : SimpleGraph V) [DecidableEq V]
 def Iso.subdivisionGraph {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H) :
     G.subdivisionGraph ≃g H.subdivisionGraph where
   toEquiv := Equiv.sumCongr φ.toEquiv
-    { toFun := fun e ↦ ⟨e.1.map φ, by
+    { toFun := fun e ↦ ⟨e.val.map φ, by
         rcases e with ⟨e, he⟩
         induction e using Sym2.ind with
         | _ a b => exact H.mem_edgeSet.mpr (φ.map_adj_iff.mpr (G.mem_edgeSet.mp he))⟩
-      invFun := fun e ↦ ⟨e.1.map φ.symm, by
+      invFun := fun e ↦ ⟨e.val.map φ.symm, by
         rcases e with ⟨e, he⟩
         induction e using Sym2.ind with
         | _ a b => exact G.mem_edgeSet.mpr (φ.symm.map_adj_iff.mpr (H.mem_edgeSet.mp he))⟩
@@ -419,52 +422,6 @@ end SubdivisionGraphCard
 
 section SubdivisionGraphFinite
 
-private lemma rank_fromBlocks_zero_transpose {m n : Type*} [Fintype m] [Fintype n]
-    (B : Matrix m n ℝ) :
-    (Matrix.fromBlocks (0 : Matrix m m ℝ) B Bᵀ (0 : Matrix n n ℝ)).rank = 2 * B.rank := by
-  classical
-  set M : Matrix (m ⊕ n) (m ⊕ n) ℝ := Matrix.fromBlocks 0 B Bᵀ 0
-  let φ : ((m ⊕ n) → ℝ) ≃ₗ[ℝ] (m → ℝ) × (n → ℝ) := LinearEquiv.sumArrowLequivProdArrow m n ℝ ℝ
-  have hker : LinearMap.ker M.mulVecLin =
-      Submodule.comap φ.toLinearMap
-        ((LinearMap.ker Bᵀ.mulVecLin).prod (LinearMap.ker B.mulVecLin)) := by
-    ext z
-    simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply, Submodule.mem_comap,
-      LinearEquiv.coe_coe, Submodule.mem_prod]
-    constructor
-    · intro hz
-      constructor
-      · ext j
-        have h := congrFun hz (.inr j)
-        simpa [M, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, φ] using h
-      · ext i
-        have h := congrFun hz (.inl i)
-        simpa [M, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, φ] using h
-    · rintro ⟨hz₁, hz₂⟩
-      ext (i | j)
-      · have h := congrFun hz₂ i
-        simpa [M, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, φ] using h
-      · have h := congrFun hz₁ j
-        simpa [M, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, φ] using h
-  have hker_dim : Module.finrank ℝ (LinearMap.ker M.mulVecLin) =
-      Module.finrank ℝ (LinearMap.ker Bᵀ.mulVecLin) +
-        Module.finrank ℝ (LinearMap.ker B.mulVecLin) := by
-    rw [hker]
-    have heq : Submodule.comap φ.toLinearMap
-        ((LinearMap.ker Bᵀ.mulVecLin).prod (LinearMap.ker B.mulVecLin)) =
-        Submodule.map φ.symm.toLinearMap
-          ((LinearMap.ker Bᵀ.mulVecLin).prod (LinearMap.ker B.mulVecLin)) := by
-      ext z; simp
-    rw [heq, LinearEquiv.finrank_map_eq, (Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod]
-  have hrnM := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
-  have hrnBT := LinearMap.finrank_range_add_finrank_ker Bᵀ.mulVecLin
-  have hrnB := LinearMap.finrank_range_add_finrank_ker B.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hrnM
-  rw [Module.finrank_fintype_fun_eq_card] at hrnBT hrnB
-  have hrt : Bᵀ.rank = B.rank := Matrix.rank_transpose B
-  simp only [Matrix.rank] at hrt ⊢
-  omega
-
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- Degree of an original vertex `.inl v` in `G.subdivisionGraph` equals `G.degree v`. -/
@@ -501,13 +458,15 @@ theorem card_edgeFinset_subdivisionGraph (G : SimpleGraph V) [DecidableRel G.Adj
     rw [edgeFinset, Set.toFinset_card]
   omega
 
+end SubdivisionGraphFinite
+
 /-- The real adjacency rank of `G.subdivisionGraph` is twice the rank of
 `G.vertexEdgeIncMatrix ℝ`. -/
-theorem rank_adjMatrix_subdivisionGraph_real (G : SimpleGraph V) [DecidableRel G.Adj] :
+theorem rank_adjMatrix_subdivisionGraph_real {V : Type*} [Finite V] [DecidableEq V]
+    (G : SimpleGraph V) :
     (G.subdivisionGraph.adjMatrix ℝ).rank = 2 * (G.vertexEdgeIncMatrix ℝ).rank := by
-  rw [G.adjMatrix_subdivisionGraph ℝ, rank_fromBlocks_zero_transpose]
-
-end SubdivisionGraphFinite
+  rw [G.adjMatrix_subdivisionGraph ℝ, Matrix.rank_fromBlocks_zero₁₁_zero₂₂,
+    Matrix.rank_transpose, two_mul]
 
 /-! ### 4. Characteristic Polynomial and Energy of Regular Subdivision Graphs -/
 
@@ -761,11 +720,9 @@ theorem energy_subdivisionGraph_completeGraph_fin_two :
   have hreg : (completeGraph (Fin 2)).IsRegularOfDegree 1 := by
     simpa using IsRegularOfDegree.top (V := Fin 2)
   have hchar : ((completeGraph (Fin 2)).adjMatrix ℝ).charpoly = Polynomial.X ^ 2 - 1 := by
-    have hiso : completeGraph (Fin 2) ≃g pathGraph 2 :=
-      { toEquiv := Equiv.refl (Fin 2)
-        map_rel_iff' := by
-          intro i j; fin_cases i <;> fin_cases j <;> decide }
-    rw [hiso.charpoly_adjMatrix_eq ℝ, charpoly_adjMatrix_pathGraph_two]
+    rw [Matrix.charpoly, Matrix.det_fin_two]
+    simp [Matrix.charmatrix_apply_eq, Matrix.charmatrix_apply_ne]
+    ring
   let e : Fin 2 ≃ Fin (Fintype.card (Fin 2)) := finCongr (Fintype.card_fin 2).symm
   have hprod := (completeGraph (Fin 2)).charpoly_adjMatrix_real_eq_prod
   have hprod2 : ((completeGraph (Fin 2)).adjMatrix ℝ).charpoly =
@@ -827,8 +784,8 @@ private def clawEdgeEquiv :
     (completeBipartiteGraph (Fin 1) (Fin 3)).edgeSet ≃ Fin 3 where
   toFun e := by
     refine ⟨?_, ?_⟩
-    · exact if s(Sum.inl 0, Sum.inr 0) = e.1 then 0
-        else if s(Sum.inl 0, Sum.inr 1) = e.1 then 1 else 2
+    · exact if s(Sum.inl 0, Sum.inr 0) = e.val then 0
+        else if s(Sum.inl 0, Sum.inr 1) = e.val then 1 else 2
     · split_ifs <;> omega
   invFun i := ⟨s(Sum.inl 0, Sum.inr i), by simp [completeBipartiteGraph]⟩
   left_inv := by
@@ -844,10 +801,11 @@ private def clawEdgeEquiv :
 
 /-- Characteristic polynomial of the subdivision graph of the claw `K₁,₃` (`7` vertices):
 `X * (X ^ 2 - 1) ^ 2 * (X ^ 2 - 4)`. -/
-theorem charpoly_subdivisionGraph_completeBipartiteGraph_one_three :
+theorem charpoly_subdivisionGraph_completeBipartiteGraph_one_three
+    [DecidableRel (completeBipartiteGraph (Fin 1) (Fin 3)).Adj] :
     ((completeBipartiteGraph (Fin 1) (Fin 3)).subdivisionGraph.adjMatrix ℝ).charpoly =
       Polynomial.X * (Polynomial.X ^ 2 - 1) ^ 2 * (Polynomial.X ^ 2 - 4) := by
-  set G := completeBipartiteGraph (Fin 1) (Fin 3)
+  let G := completeBipartiteGraph (Fin 1) (Fin 3)
   set B := G.vertexEdgeIncMatrix ℝ
   have hreindex : Matrix.reindex (Equiv.sumComm (Fin 1 ⊕ Fin 3) G.edgeSet)
       (Equiv.sumComm (Fin 1 ⊕ Fin 3) G.edgeSet) (G.subdivisionGraph.adjMatrix ℝ) =
@@ -883,7 +841,8 @@ theorem charpoly_subdivisionGraph_completeBipartiteGraph_one_three :
 
 /-- The subdivision graph of the claw `K₁,₃` is an integral graph (all `7` eigenvalues lie in
 `{-2, -1, 0, 1, 2}`). -/
-theorem isIntegral_subdivisionGraph_completeBipartiteGraph_one_three :
+theorem isIntegral_subdivisionGraph_completeBipartiteGraph_one_three
+    [DecidableRel (completeBipartiteGraph (Fin 1) (Fin 3)).Adj] :
     (completeBipartiteGraph (Fin 1) (Fin 3)).subdivisionGraph.IsIntegral := by
   rw [isIntegral_iff]
   intro r hr

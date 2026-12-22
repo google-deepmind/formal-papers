@@ -1,8 +1,12 @@
 module
 
 public import Mathlib.SetTheory.Cardinal.Continuum
-public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Basic
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.HornCriterion
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.MappingSpace
 public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalFibration
+public import TauCeti.AlgebraicTopology.Quasicategory.InnerFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex
 
 import PaperLib.AlgebraicTopology.Quasicategory.RelativeSlice
@@ -73,7 +77,8 @@ lemma mem_categoricalFibrations_iff {X Y : SSet.{u}} (p : X ⟶ Y) :
 /-- Categorical fibrations are closed under retracts in `Arrow SSet` with no fibrancy assumptions on
 their sources or targets. -/
 theorem CategoricalFibration.of_retract {X Y X' Y' : SSet.{u}} {p' : X' ⟶ Y'} {p : X ⟶ Y}
-    (h : Retract (Arrow.mk p') (Arrow.mk p)) [CategoricalFibration p] :
+    (h : Retract (CategoryTheory.Arrow.mk p') (CategoryTheory.Arrow.mk p))
+    [CategoricalFibration p] :
     CategoricalFibration p' where
   mem := innerFibrations.of_retract h (mem_innerFibrations p)
   exists_isEquivalence_lift x₀' {y₁'} e' he' := by
@@ -179,7 +184,7 @@ private lemma exists_isEquivalence_lift_target {X Y : SSet.{u}} [Quasicategory Y
 private lemma categoricalFibration_op_of_categoricalFibration {X Y : SSet.{u}}
     [Quasicategory Y] (p : X ⟶ Y) [CategoricalFibration p] :
     CategoricalFibration (opFunctor.map p) where
-  mem := ((innerFibration_op_iff p).2 inferInstance).mem
+  mem := ((innerFibration_opFunctor_map_iff p).2 inferInstance).mem
   exists_isEquivalence_lift x₀' {y₁'} e' he' := by
     let x₁ : X _⦋0⦌ := X.opObjEquiv x₀'
     let y₀ : Y _⦋0⦌ := Y.opObjEquiv y₁'
@@ -230,12 +235,6 @@ instance categoricalFibration {X S : SSet.{u}} [Quasicategory S]
 
 end CartesianFibration
 
-/-- Inner fibrations are stable under pullback (base change). -/
-theorem InnerFibration.of_isPullback {X S X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'}
-    {p : X ⟶ S} {b : S' ⟶ S} (sq : IsPullback t p' p b) [InnerFibration p] :
-    InnerFibration p' :=
-  ⟨innerFibrations.of_isPullback sq (mem_innerFibrations p)⟩
-
 namespace InnerFibration
 
 /-- Second projection of a pullback along an inner fibration is an inner fibration. -/
@@ -275,13 +274,13 @@ theorem Edge.isEquivalence_iff_of_isPullback {X S X' S' : SSet.{u}}
   obtain ⟨τ', hτ'⟩ := Quasicategory.hornFilling_zero (σ₀' ≫ p')
     ((Edge.isEquivalence_iff_of_edge_eq (e' := f.map p')
       (by rw [Edge.mk'_edge, NatTrans.comp_app_apply, hσ₀', Edge.map_edge])).2 hfp')
-  obtain ⟨τ, hτ₁, hτ₂⟩ := InnerFibration.hornFilling_zero_of_isEquivalence p
-    (show (σ₀' ≫ t) ≫ p = Λ[n + 2, 0].ι ≫ (τ' ≫ b) by
-      rw [Category.assoc, sq.w, ← Category.assoc, hτ', Category.assoc])
+  have hsq : CommSq (σ₀' ≫ t) Λ[n + 2, 0].ι p (τ' ≫ b) :=
+    ⟨by rw [Category.assoc, sq.w, ← Category.assoc, hτ', Category.assoc]⟩
+  have : hsq.HasLift := InnerFibration.hasLift_horn_zero p hsq
     ((Edge.isEquivalence_iff_of_edge_eq (e' := f.map t)
       (by rw [Edge.mk'_edge, NatTrans.comp_app_apply, hσ₀', Edge.map_edge])).2 hft)
-  refine ⟨sq.lift τ τ' hτ₂, sq.hom_ext ?_ ?_⟩
-  · rw [Category.assoc, sq.lift_fst, hτ₁]
+  refine ⟨sq.lift hsq.lift τ' hsq.fac_right, sq.hom_ext ?_ ?_⟩
+  · rw [Category.assoc, sq.lift_fst, hsq.fac_left]
   · rw [Category.assoc, sq.lift_snd, hτ'.symm]
 
 /-- **Base-Change Stability of Categorical Fibrations**: given a pullback square
@@ -556,7 +555,7 @@ private lemma singRealBump_app_eq_iff {m : ℕ} (x : (Δ[2] : SSet.{u}) _⦋m⦌
       have hsum : ((uniformStdSimplex m).map α).weights j =
           ∑ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ α i = j),
             (uniformStdSimplex m).weights i := by
-        rw [StdSimplex.weights_map, Finsupp.mapDomain_fintype, Finsupp.coe_finsetSum,
+        rw [StdSimplex.weights_map, Finsupp.mapDomain_fintype, FunLike.coe_sum,
           Finset.sum_apply, ← Finset.sum_eq_of_subset (s₁ := Finset.univ.filter (fun i ↦ α i = j))
             (by simp) _ (fun i _ hi ↦ Finsupp.single_eq_of_ne' (by simpa using hi))]
         refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -572,7 +571,7 @@ private lemma singRealBump_app_eq_iff {m : ℕ} (x : (Δ[2] : SSet.{u}) _⦋m⦌
     apply ULift.ext
     rw [heval, hzero]
     have hwj : (w.map α).weights j = 0 := by
-      rw [StdSimplex.weights_map, Finsupp.mapDomain_fintype, Finsupp.coe_finsetSum,
+      rw [StdSimplex.weights_map, Finsupp.mapDomain_fintype, FunLike.coe_sum,
         Finset.sum_apply]
       exact Finset.sum_eq_zero fun i _ ↦
         Finsupp.single_eq_of_ne' fun hi ↦ hj ⟨i, hi⟩
@@ -656,7 +655,7 @@ lemma boundaryTwoObjZeroEquiv_def :
 
 /-- Evaluation of `SSet.boundaryTwoObjZeroEquiv` on a `0`-simplex of `∂Δ[2]`. -/
 lemma boundaryTwoObjZeroEquiv_apply (v : (∂Δ[2] : SSet.{u}) _⦋0⦌) :
-    boundaryTwoObjZeroEquiv v = stdSimplex.obj₀Equiv v.1 :=
+    boundaryTwoObjZeroEquiv v = stdSimplex.obj₀Equiv v.val :=
   rfl
 
 /-- Finite vertex type of `∂Δ[2]`. -/
@@ -703,7 +702,7 @@ theorem not_quasicategory_boundary_two : ¬ Quasicategory (∂Δ[2] : SSet.{u}) 
       rw [stdSimplex.yonedaEquiv_δ_comp, stdSimplex.δ_apply] at h0
       exact h0
   have hmem : yonedaEquiv φ ∈ (∂Δ[2] : (Δ[2] : SSet.{u}).Subcomplex).obj (op ⦋2⦌) := by
-    dsimp [φ]; rw [yonedaEquiv_comp]; exact (σ.app (op ⦋2⦌) (yonedaEquiv (𝟙 Δ[2]))).2
+    dsimp [φ]; rw [yonedaEquiv_comp]; exact (σ.app (op ⦋2⦌) (yonedaEquiv (𝟙 Δ[2]))).property
   rw [hφ] at hmem
   exact stdSimplex.notMem_boundary 2 hmem
 

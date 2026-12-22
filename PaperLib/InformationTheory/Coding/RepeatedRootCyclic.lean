@@ -47,6 +47,11 @@ $d_H(\mathcal{C}) = \min_{0 \le t < p^e} P_t \cdot d(\overline{\mathcal{C}}_t)$.
 * `InformationTheory.repeatedRootCyclicCode_witness_len_four_zmod_two`,
   `InformationTheory.repeatedRootCyclicCode_witness_len_twelve_zmod_two`: concrete finite-field
   witnesses over `ZMod 2`.
+
+## References
+
+* Junru Ma, Jinquan Luo, *MDS Symbol-Pair Codes from Repeated-Root Cyclic Codes*,
+  arXiv:2012.05050 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -489,18 +494,18 @@ private lemma card_support_mul_X_pow_modByMonic {F : Type*} [Field F] {N : ℕ} 
 
 private noncomputable def coprimeMulModEquiv {l N : ℕ} (hl : 0 < l) (hcop : Nat.Coprime l N) :
     Fin l ≃ Fin l :=
-  Equiv.ofBijective (fun j : Fin l ↦ ⟨(j.1 * N) % l, Nat.mod_lt _ hl⟩) <|
+  Equiv.ofBijective (fun j : Fin l ↦ ⟨(j.val * N) % l, Nat.mod_lt _ hl⟩) <|
     (Fintype.bijective_iff_injective_and_card _).mpr ⟨fun j₁ j₂ h ↦ by
-      have hmod : (j₁.1 * N) % l = (j₂.1 * N) % l := congrArg Fin.val h
-      have hstep : ∀ {a b : Fin l}, a.1 ≤ b.1 → (a.1 * N) % l = (b.1 * N) % l → a = b := by
+      have hmod : (j₁.val * N) % l = (j₂.val * N) % l := congrArg Fin.val h
+      have hstep : ∀ {a b : Fin l}, a.val ≤ b.val → (a.val * N) % l = (b.val * N) % l → a = b := by
         intro a b hle hm
-        have hdvd_mul : l ∣ (b.1 - a.1) * N := by
+        have hdvd_mul : l ∣ (b.val - a.val) * N := by
           rw [Nat.sub_mul]; exact (Nat.modEq_iff_dvd' (Nat.mul_le_mul_right N hle)).mp hm
-        have hdvd : l ∣ b.1 - a.1 := hcop.dvd_of_dvd_mul_right hdvd_mul
-        have hzero : b.1 - a.1 = 0 :=
-          Nat.eq_zero_of_dvd_of_lt hdvd (lt_of_le_of_lt (Nat.sub_le _ _) b.2)
+        have hdvd : l ∣ b.val - a.val := hcop.dvd_of_dvd_mul_right hdvd_mul
+        have hzero : b.val - a.val = 0 :=
+          Nat.eq_zero_of_dvd_of_lt hdvd (lt_of_le_of_lt (Nat.sub_le _ _) b.isLt)
         exact Fin.ext (by omega)
-      rcases le_total j₁.1 j₂.1 with hle | hle
+      rcases le_total j₁.val j₂.val with hle | hle
       · exact hstep hle hmod
       · exact (hstep hle hmod.symm).symm, rfl⟩
 
@@ -509,7 +514,7 @@ private lemma sum_pow_char_pow {R ι : Type*} [CommSemiring R] (p : ℕ) [CharP 
     (∑ i ∈ s, f i) ^ (p ^ e) = ∑ i ∈ s, (f i) ^ (p ^ e) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [zero_pow (pow_ne_zero e hp.1.ne_zero)]
+  | empty => simp [zero_pow (pow_ne_zero e hp.out.ne_zero)]
   | insert a s ha ih => rw [Finset.sum_insert ha, add_pow_char_pow, ih, Finset.sum_insert ha]
 
 private lemma support_C_mul_eq {F : Type*} [Field F] {c : F} (hc : c ≠ 0) (f : F[X]) :
@@ -524,7 +529,7 @@ private lemma exists_codeword_hammingNorm_eq_radixWeightFactor_mul {F : Type*} [
     ∃ c ∈ TauCeti.cyclicCodeOfGenPoly (l * p ^ e) g,
       hammingNorm c = radixWeightFactor p t * hammingNorm u := by
   set N := p ^ e
-  have hN_pos : 0 < N := pow_pos hp.1.pos e
+  have hN_pos : 0 < N := pow_pos hp.out.pos e
   have hcopN : Nat.Coprime l N := hcop.pow_right e
   set U := TauCeti.codewordToPoly u
   set P := (X ^ l - 1) ^ t * U ^ N
@@ -555,53 +560,53 @@ private lemma exists_codeword_hammingNorm_eq_radixWeightFactor_mul {F : Type*} [
     card_support_eq_sum_card_support_stridePoly hl f, ← Fin.sum_univ_eq_sum_range]
   let σ : Fin l ≃ Fin l := coprimeMulModEquiv hl hcopN
   rw [← Equiv.sum_comp σ]
-  have hU_pow : U ^ N = ∑ i : Fin l, Polynomial.monomial (i.1 * N) ((u i) ^ N) := by
+  have hU_pow : U ^ N = ∑ i : Fin l, Polynomial.monomial (i.val * N) ((u i) ^ N) := by
     change (∑ i : Fin l, Polynomial.monomial (i : ℕ) (u i)) ^ (p ^ e) = _
     rw [sum_pow_char_pow p]
     refine Finset.sum_congr rfl fun i _ ↦ by
       rw [← C_mul_X_pow_eq_monomial, mul_pow, ← C_pow, ← pow_mul, C_mul_X_pow_eq_monomial]
-  have hterm : ∀ j : Fin l, (stridePoly l (σ j).1 f).support.card =
+  have hterm : ∀ j : Fin l, (stridePoly l (σ j).val f).support.card =
       if u j ≠ 0 then radixWeightFactor p t else 0 := fun j ↦ by
-    have hσ_lt : (σ j).1 < l := (σ j).2
+    have hσ_lt : (σ j).val < l := (σ j).isLt
     rw [stridePoly_modByMonic_X_pow_mul hl hN_pos hσ_lt P,
       stridePoly_X_pow_sub_one_pow_mul hl hσ_lt (U ^ N), hU_pow, stridePoly_sum hl]
-    have hsum_single : (∑ i : Fin l, stridePoly l (σ j).1
-        (Polynomial.monomial (i.1 * N) ((u i) ^ N))) = C ((u j) ^ N) * X ^ ((j.1 * N) / l) := by
+    have hsum_single : (∑ i : Fin l, stridePoly l (σ j).val
+        (Polynomial.monomial (i.val * N) ((u i) ^ N))) = C ((u j) ^ N) * X ^ ((j.val * N) / l) := by
       rw [Finset.sum_eq_single j]
       · rw [stridePoly_monomial hl hσ_lt]
-        have hmod : (j.1 * N) % l = (σ j).1 := rfl
+        have hmod : (j.val * N) % l = (σ j).val := rfl
         simp only [hmod, ↓reduceIte, C_mul_X_pow_eq_monomial]
       · intro i _ hij
         rw [stridePoly_monomial hl hσ_lt]
-        have hne : (i.1 * N) % l ≠ (σ j).1 := fun hval ↦ hij (σ.injective (Fin.ext hval))
+        have hne : (i.val * N) % l ≠ (σ j).val := fun hval ↦ hij (σ.injective (Fin.ext hval))
         exact ite_eq_right_iff.mpr fun h ↦ absurd h hne
       · intro hmem; exact absurd (Finset.mem_univ j) hmem
     rw [hsum_single]
-    have hmul_eq : (X - 1 : F[X]) ^ t * (C ((u j) ^ N) * X ^ ((j.1 * N) / l)) =
-        C ((u j) ^ N) * ((X - 1) ^ t * X ^ ((j.1 * N) / l)) := by ring
-    have hmod_C : (C ((u j) ^ N) * ((X - 1) ^ t * X ^ ((j.1 * N) / l))) %ₘ (X ^ N - 1) =
-        C ((u j) ^ N) * (((X - 1) ^ t * X ^ ((j.1 * N) / l)) %ₘ (X ^ N - 1)) := by
+    have hmul_eq : (X - 1 : F[X]) ^ t * (C ((u j) ^ N) * X ^ ((j.val * N) / l)) =
+        C ((u j) ^ N) * ((X - 1) ^ t * X ^ ((j.val * N) / l)) := by ring
+    have hmod_C : (C ((u j) ^ N) * ((X - 1) ^ t * X ^ ((j.val * N) / l))) %ₘ (X ^ N - 1) =
+        C ((u j) ^ N) * (((X - 1) ^ t * X ^ ((j.val * N) / l)) %ₘ (X ^ N - 1)) := by
       have hmon_N : (X ^ N - 1 : F[X]).Monic := monic_X_pow_sub_one hN_pos
       have hdiv := Polynomial.modByMonic_add_div
-        ((X - 1 : F[X]) ^ t * X ^ ((j.1 * N) / l)) (X ^ N - 1)
-      have h1 : C ((u j) ^ N) * ((X - 1) ^ t * X ^ ((j.1 * N) / l)) =
-          C ((u j) ^ N) * (((X - 1) ^ t * X ^ ((j.1 * N) / l)) %ₘ (X ^ N - 1)) +
+        ((X - 1 : F[X]) ^ t * X ^ ((j.val * N) / l)) (X ^ N - 1)
+      have h1 : C ((u j) ^ N) * ((X - 1) ^ t * X ^ ((j.val * N) / l)) =
+          C ((u j) ^ N) * (((X - 1) ^ t * X ^ ((j.val * N) / l)) %ₘ (X ^ N - 1)) +
             (X ^ N - 1) * (C ((u j) ^ N) *
-              (((X - 1) ^ t * X ^ ((j.1 * N) / l)) /ₘ (X ^ N - 1))) := by
+              (((X - 1) ^ t * X ^ ((j.val * N) / l)) /ₘ (X ^ N - 1))) := by
         conv_lhs => rw [← hdiv]
         ring
       have hq0 : ((X ^ N - 1) * (C ((u j) ^ N) *
-          (((X - 1) ^ t * X ^ ((j.1 * N) / l)) /ₘ (X ^ N - 1)))) %ₘ (X ^ N - 1) = 0 :=
+          (((X - 1) ^ t * X ^ ((j.val * N) / l)) /ₘ (X ^ N - 1)))) %ₘ (X ^ N - 1) = 0 :=
         (Polynomial.modByMonic_eq_zero_iff_dvd hmon_N).mpr (dvd_mul_right _ _)
       have hdeg_C :
-          (C ((u j) ^ N) * (((X - 1) ^ t * X ^ ((j.1 * N) / l)) %ₘ (X ^ N - 1))).degree <
+          (C ((u j) ^ N) * (((X - 1) ^ t * X ^ ((j.val * N) / l)) %ₘ (X ^ N - 1))).degree <
             (X ^ N - 1 : F[X]).degree := by
         calc
-          (C ((u j) ^ N) * (((X - 1) ^ t * X ^ ((j.1 * N) / l)) %ₘ (X ^ N - 1))).degree
+          (C ((u j) ^ N) * (((X - 1) ^ t * X ^ ((j.val * N) / l)) %ₘ (X ^ N - 1))).degree
             ≤ (C ((u j) ^ N)).degree +
-                (((X - 1) ^ t * X ^ ((j.1 * N) / l)) %ₘ (X ^ N - 1)).degree :=
+                (((X - 1) ^ t * X ^ ((j.val * N) / l)) %ₘ (X ^ N - 1)).degree :=
               Polynomial.degree_mul_le _ _
-          _ ≤ 0 + (((X - 1) ^ t * X ^ ((j.1 * N) / l)) %ₘ (X ^ N - 1)).degree :=
+          _ ≤ 0 + (((X - 1) ^ t * X ^ ((j.val * N) / l)) %ₘ (X ^ N - 1)).degree :=
               add_le_add_left Polynomial.degree_C_le _
           _ < (X ^ N - 1 : F[X]).degree := by
               rw [zero_add]; exact Polynomial.degree_modByMonic_lt _ hmon_N
@@ -643,7 +648,7 @@ theorem repeatedRootCyclicCode_minWeight_factorization {F : Type*} [Field F] [De
     hammingNorm c =
         radixWeightFactor p t * hammingNorm (TauCeti.polyToCodeword l (v %ₘ (X ^ l - 1))) ∧
       (hammingNorm (TauCeti.polyToCodeword l (v %ₘ (X ^ l - 1))) = 1 →
-        ∃ j₀ < l, ∀ i : Fin (l * p ^ e), c i ≠ 0 → i.1 % l = j₀) := by
+        ∃ j₀ < l, ∀ i : Fin (l * p ^ e), c i ≠ 0 → i.val % l = j₀) := by
   set u : Fin l → F := TauCeti.polyToCodeword l (v %ₘ (X ^ l - 1))
   have hmon_Xl : (X ^ l - 1 : F[X]).Monic := monic_X_pow_sub_one hl
   have hdeg_Xl : (X ^ l - 1 : F[X]).degree = (l : WithBot ℕ) := by
@@ -703,18 +708,18 @@ theorem repeatedRootCyclicCode_minWeight_factorization {F : Type*} [Field F] [De
       TauCeti.polyToCodeword_codewordToPoly, hwt_eq, hu1, mul_one]
   refine ⟨j₀, hj₀_lt, fun i hi ↦ ?_⟩
   by_contra hne
-  have hi_mod_lt : i.1 % l < l := Nat.mod_lt i.1 hl
-  have hpair_sub : ({j₀, i.1 % l} : Finset ℕ) ⊆ Finset.range l := by
+  have hi_mod_lt : i.val % l < l := Nat.mod_lt i.val hl
+  have hpair_sub : ({j₀, i.val % l} : Finset ℕ) ⊆ Finset.range l := by
     intro x hx
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with rfl | rfl <;> exact Finset.mem_range.mpr (by assumption)
   have hsum_le := Finset.sum_le_sum_of_subset hpair_sub
     (f := fun j ↦ (stridePoly l j (TauCeti.codewordToPoly c)).support.card)
   rw [Finset.sum_pair (Ne.symm hne), hsum_str] at hsum_le
-  have hi_pos : 0 < (stridePoly l (i.1 % l) (TauCeti.codewordToPoly c)).support.card := by
-    refine Finset.card_pos.mpr ⟨i.1 / l, mem_support_iff.mpr ?_⟩
+  have hi_pos : 0 < (stridePoly l (i.val % l) (TauCeti.codewordToPoly c)).support.card := by
+    refine Finset.card_pos.mpr ⟨i.val / l, mem_support_iff.mpr ?_⟩
     rw [coeff_stridePoly hl]
-    have hdiv := Nat.div_add_mod i.1 l
+    have hdiv := Nat.div_add_mod i.val l
     rw [mul_comm] at hdiv
     rwa [hdiv, TauCeti.coeff_codewordToPoly]
   omega
@@ -727,10 +732,10 @@ theorem repeatedRootCyclicCode_hammingMinDist {F : Type*} [Field F] [DecidableEq
     (hg : g ∣ X ^ (l * p ^ e) - 1) (hC : TauCeti.cyclicCodeOfGenPoly (l * p ^ e) g ≠ ⊥) :
     ((TauCeti.cyclicCodeOfGenPoly (l * p ^ e) g :
         Set (Fin (l * p ^ e) → F)).hammingMinDist : WithTop ℕ) =
-      (Finset.range (p ^ e)).inf' (Finset.nonempty_range_iff.mpr (pow_ne_zero e hp.1.ne_zero))
+      (Finset.range (p ^ e)).inf' (Finset.nonempty_range_iff.mpr (pow_ne_zero e hp.out.ne_zero))
         (fun t ↦ (radixWeightFactor p t : WithTop ℕ) * reducedCodeDist l g t) := by
   set C := TauCeti.cyclicCodeOfGenPoly (l * p ^ e) g
-  have hN_pos : 0 < p ^ e := pow_pos hp.1.pos e
+  have hN_pos : 0 < p ^ e := pow_pos hp.out.pos e
   have hC_nontriv : (C : Set (Fin (l * p ^ e) → F)).Nontrivial := by
     obtain ⟨c, hc, hc0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hC
     exact ⟨c, hc, 0, zero_mem C, hc0⟩

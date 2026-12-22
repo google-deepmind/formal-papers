@@ -37,6 +37,11 @@ polynomial Nash $\Rightarrow$ ultracontractivity ($p_n(x, x) / \pi(x) \le C n^{-
 - `Fin 2` witnesses: `cycleKernel_two_reversible_const`,
   `weightedDirichletEnergy_cycleKernel_two_single`,
   `transProbPow_stdLazyKernel_cycleKernel_two_two`.
+
+## References
+
+* Kazuki Okamura, *Asymptotic estimates for multiple point ranges of transient random walks on
+  graphs*, arXiv:2606.00648 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -160,13 +165,14 @@ theorem transProbPow_tsum_eq_one (κ : Kernel α α) [IsMarkovKernel κ] (n : �
 
 lemma summable_transProbPow_mul (κ : Kernel α α) [IsMarkovKernel κ] (m n : ℕ) (x z : α) :
     Summable (fun y ↦ κ.transProbPow m x y * κ.transProbPow n y z) :=
-  (ENNReal.summable_toReal (by rw [← pow_add_apply_singleton κ m n x z]; exact measure_ne_top _ _))
+  (ENNReal.summable_toReal
+    (by rw [← pow_add_apply_eq_tsum κ m n x {z}]; exact measure_ne_top _ _))
     |>.congr fun _ ↦ by rw [ENNReal.toReal_mul, transProbPow_def, transProbPow_def]
 
 /-- Real-valued Chapman–Kolmogorov identity $p_{m + n}(x, z) = \sum_y p_m(x, y) p_n(y, z)$. -/
 theorem transProbPow_add (κ : Kernel α α) [IsMarkovKernel κ] (m n : ℕ) (x z : α) :
     κ.transProbPow (m + n) x z = ∑' y, κ.transProbPow m x y * κ.transProbPow n y z := by
-  rw [transProbPow_def, pow_add_apply_singleton,
+  rw [transProbPow_def, pow_add_apply_eq_tsum,
     ENNReal.tsum_toReal_eq (fun _ ↦ ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _))]
   exact tsum_congr fun _ ↦ by rw [ENNReal.toReal_mul, transProbPow_def, transProbPow_def]
 end CountableTransProb
@@ -248,7 +254,7 @@ lemma weightedL1Norm_pos {π : α → ℝ} (hπ : ∀ x, 0 < π x) {f : α →�
 lemma weightedL1Norm_smul (π : α → ℝ) (c : ℝ) (f : α →₀ ℝ) :
     weightedL1Norm π (c • f) = |c| * weightedL1Norm π f := by
   rw [weightedL1Norm_eq_sum_of_subset π Finsupp.support_smul, weightedL1Norm_def, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by rw [Finsupp.smul_apply, smul_eq_mul, abs_mul]; ring
+  exact Finset.sum_congr rfl fun _ _ ↦ by rw [smul_apply, smul_eq_mul, abs_mul]; ring
 
 /-- Weighted squared $\ell^2(\pi)$-norm $\sum_{x \in \mathrm{supp}(f)} \pi(x) f(x)^2$. -/
 def weightedL2NormSq (π : α → ℝ) (f : α →₀ ℝ) : ℝ := ∑ x ∈ f.support, π x * (f x) ^ 2
@@ -270,7 +276,7 @@ lemma weightedL2NormSq_smul (π : α → ℝ) (c : ℝ) (f : α →₀ ℝ) :
     weightedL2NormSq π (c • f) = c ^ 2 * weightedL2NormSq π f := by
   rw [weightedL2NormSq_eq_sum_of_subset π Finsupp.support_smul, weightedL2NormSq_def,
     Finset.mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by rw [Finsupp.smul_apply, smul_eq_mul]; ring
+  exact Finset.sum_congr rfl fun _ _ ↦ by rw [smul_apply, smul_eq_mul]; ring
 
 /-- Lower-bounded weights satisfy $\|f\|_{\ell^2(\pi)}^2 \le c^{-1} \|f\|_{\ell^1(\pi)}^2$. -/
 theorem weightedL2NormSq_le_mul_sq_weightedL1Norm {π : α → ℝ} {c : ℝ} (hc : 0 < c)
@@ -335,7 +341,7 @@ lemma weightedDirichletEnergy_smul (κ : Kernel α α) (π : α → ℝ) (c : �
         c ^ 2 * ∑ x ∈ f.support, ∑ y ∈ f.support, π x * κ.transProb x y * f x * f y by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by
-          simp only [Finsupp.smul_apply, smul_eq_mul]; ring]; ring
+          simp only [smul_apply, smul_eq_mul]; ring]; ring
 
 /-- Standard lazy damping halves the weighted Dirichlet energy. -/
 theorem weightedDirichletEnergy_stdLazyKernel [MeasurableSingletonClass α]
@@ -679,7 +685,7 @@ theorem transProbPow_stdLazyKernel_two_mul_le (hπ : ∀ x, 0 < π x)
         pow_mul, pow_mul, ← mul_pow, ← mul_pow]; norm_num
     exact h1.trans (h2.le.trans ((pow_le_pow_left₀ (b := Real.exp (-(1 / 8 : ℝ))) (by norm_num)
       (by linarith [Real.add_one_le_exp (-(1 / 8 : ℝ))]) m).trans
-      (by rw [← Real.exp_nat_mul]; exact le_of_eq (congrArg Real.exp (by ring)))))
+      (by rw [← Real.exp_natCast_mul]; exact le_of_eq (congrArg Real.exp (by ring)))))
   · have hsum_one : ∑ k ∈ S, w k = 1 := by
       dsimp [w]; rw [← Finset.mul_sum, ← show (2 : ℝ) ^ (2 * m) = ∑ k ∈ S, ((2 * m).choose k : ℝ)
         by rw [show (2 : ℝ) = 1 + 1 by norm_num, add_pow]; simp [S], ← mul_pow]; norm_num

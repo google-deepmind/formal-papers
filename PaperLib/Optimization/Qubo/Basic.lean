@@ -46,6 +46,11 @@ expansion, built on `PaperLib.UnitCommitment.IsBinaryVec` and canonical `Mathlib
   `quboObj_add_vectorSlackPenalty_isingToBinary`,
   `quboObj_add_vectorSlackPenalty_isingToBinary_of_isIsingSpinVec`,
   `quboObj_isingToBinary`, `isQUBOMinSol_isingToBinary_iff`.
+
+## References
+
+* Amit Verma, Mark Lewis, *Variable Reduction For Quadratic Unconstrained Binary Optimization*,
+  arXiv:2105.07032 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -216,13 +221,13 @@ lemma binaryAncillaVal_def {m : ℕ} (a : Fin m → ℝ) :
     binaryAncillaVal a = ∑ k : Fin m, (2 : ℝ) ^ (k : ℕ) * a k := rfl
 
 /-- Canonical `m`-bit binary vector encoding the low `m` bits of a natural number `N`. -/
-def binaryAncillaOfNat (m N : ℕ) : Fin m → ℝ := fun k ↦ if N.testBit k.1 then 1 else 0
+def binaryAncillaOfNat (m N : ℕ) : Fin m → ℝ := fun k ↦ if N.testBit k.val then 1 else 0
 
 lemma binaryAncillaOfNat_def (m N : ℕ) :
-    binaryAncillaOfNat m N = fun k ↦ if N.testBit k.1 then 1 else 0 := rfl
+    binaryAncillaOfNat m N = fun k ↦ if N.testBit k.val then 1 else 0 := rfl
 
 @[simp, grind =] lemma binaryAncillaOfNat_apply (m N : ℕ) (k : Fin m) :
-    binaryAncillaOfNat m N k = if N.testBit k.1 then 1 else 0 := rfl
+    binaryAncillaOfNat m N k = if N.testBit k.val then 1 else 0 := rfl
 
 /-- The all-zeros ancilla vector decodes to `0`. -/
 theorem binaryAncillaVal_zero (m : ℕ) : binaryAncillaVal (0 : Fin m → ℝ) = 0 := by simp
@@ -259,7 +264,7 @@ theorem isBinaryVec_binaryAncillaOfNat (m N : ℕ) :
 
 private lemma sum_two_pow_testBit_eq (m : ℕ) :
     ∀ N : ℕ, N < 2 ^ m →
-      ∑ k : Fin m, 2 ^ (k : ℕ) * (if N.testBit k.1 then 1 else 0) = N := by
+      ∑ k : Fin m, 2 ^ (k : ℕ) * (if N.testBit k.val then 1 else 0) = N := by
   induction m with
   | zero =>
     intro N hN
@@ -271,17 +276,18 @@ private lemma sum_two_pow_testBit_eq (m : ℕ) :
     rw [Fin.sum_univ_succ]
     have hdiv : N / 2 < 2 ^ m := by rw [pow_succ'] at hN; omega
     have hbit0 :
-        2 ^ ((0 : Fin (m + 1)) : ℕ) * (if N.testBit (0 : Fin (m + 1)).1 then 1 else 0) = N % 2 := by
+        2 ^ ((0 : Fin (m + 1)) : ℕ) * (if N.testBit (0 : Fin (m + 1)).val then 1 else 0) =
+          N % 2 := by
       simp only [Fin.val_zero, pow_zero, one_mul, Nat.testBit_zero]
       rcases Nat.mod_two_eq_zero_or_one N with h | h <;> simp [h]
     have htail :
-        ∑ k : Fin m, 2 ^ (k.succ : ℕ) * (if N.testBit k.succ.1 then 1 else 0) = 2 * (N / 2) := by
+        ∑ k : Fin m, 2 ^ (k.succ : ℕ) * (if N.testBit k.succ.val then 1 else 0) = 2 * (N / 2) := by
       calc
-        ∑ k : Fin m, 2 ^ (k.succ : ℕ) * (if N.testBit k.succ.1 then 1 else 0)
-            = ∑ k : Fin m, 2 * (2 ^ (k : ℕ) * (if (N / 2).testBit k.1 then 1 else 0)) :=
+        ∑ k : Fin m, 2 ^ (k.succ : ℕ) * (if N.testBit k.succ.val then 1 else 0)
+            = ∑ k : Fin m, 2 * (2 ^ (k : ℕ) * (if (N / 2).testBit k.val then 1 else 0)) :=
               Finset.sum_congr rfl fun k _ ↦ by
                 simp only [Fin.val_succ, Nat.testBit_succ, pow_succ', mul_assoc]
-        _ = 2 * ∑ k : Fin m, 2 ^ (k : ℕ) * (if (N / 2).testBit k.1 then 1 else 0) :=
+        _ = 2 * ∑ k : Fin m, 2 ^ (k : ℕ) * (if (N / 2).testBit k.val then 1 else 0) :=
               (Finset.mul_sum _ _ _).symm
         _ = 2 * (N / 2) := by rw [ih (N / 2) hdiv]
     rw [hbit0, htail]; omega
@@ -290,11 +296,11 @@ private lemma sum_two_pow_testBit_eq (m : ℕ) :
 theorem binaryAncillaVal_binaryAncillaOfNat {m N : ℕ} (hN : N < 2 ^ m) :
     binaryAncillaVal (binaryAncillaOfNat m N) = (N : ℝ) := by
   have hcast :
-      ((∑ k : Fin m, 2 ^ (k : ℕ) * (if N.testBit k.1 then 1 else 0) : ℕ) : ℝ) = (N : ℝ) := by
+      ((∑ k : Fin m, 2 ^ (k : ℕ) * (if N.testBit k.val then 1 else 0) : ℕ) : ℝ) = (N : ℝ) := by
     exact_mod_cast sum_two_pow_testBit_eq m N hN
   rw [← hcast, binaryAncillaVal_def]
   push_cast
-  exact Finset.sum_congr rfl fun k _ ↦ by by_cases h : N.testBit k.1 = true <;> simp [h]
+  exact Finset.sum_congr rfl fun k _ ↦ by by_cases h : N.testBit k.val = true <;> simp [h]
 
 /-- **Exact Binary-Ancilla Integer Representability Theorem**: a natural number `N` admits an
 `m`-bit binary representation `∑_{k < m} 2^k a_k = N` if and only if `N < 2^m`. -/
@@ -307,7 +313,7 @@ theorem exists_isBinaryVec_binaryAncillaVal_eq_iff {m N : ℕ} :
     have hlt : (N : ℝ) < (2 : ℝ) ^ m := by linarith
     exact_mod_cast hlt
   · intro hN
-    exact ⟨fun k ↦ if N.testBit k.1 then 1 else 0,
+    exact ⟨fun k ↦ if N.testBit k.val then 1 else 0,
       isBinaryVec_binaryAncillaOfNat m N, binaryAncillaVal_binaryAncillaOfNat hN⟩
 
 end BinaryAncilla

@@ -66,6 +66,11 @@ Hadamard conjecture and Paley's Hadamard conjecture:
   `Combinatorics.exists_isQuaternaryHadamard_six`,
   `Combinatorics.not_exists_isQuaternaryHadamard_three`,
   `Combinatorics.not_exists_isBinaryHadamard_six`.
+
+## References
+
+* Jonathan Jedwab, Thomas Pender, *Two constructions of quaternary Legendre pairs of even
+  length*, arXiv:2408.08472 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

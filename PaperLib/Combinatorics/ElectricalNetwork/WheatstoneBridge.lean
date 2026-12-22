@@ -38,6 +38,12 @@ bridge topology.
   `ImpedanceNetwork.wheatstoneSubst_imp`,
   `ImpedanceNetwork.LinearImpedance.wheatstoneSubst`: five-arm subnetwork substitution into the
   Wheatstone bridge and preservation of linear impedance.
+
+## References
+
+* Andrew Mackay, *Representation of arbitrary rational functions and polynomials by non-Foster
+  resistor-capacitor-inductor networks*, arXiv:2609.06047 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -324,15 +330,15 @@ private lemma edgeDiv_wheatstoneSubst_inr {V₀ V₁ V₂ V₃ V₄ E₀ E₁ E�
     (N₂ : ImpedanceNetwork V₂ E₂ K) (N₃ : ImpedanceNetwork V₃ E₃ K)
     (N₄ : ImpedanceNetwork V₄ E₄ K) (i : E₀ ⊕ E₁ ⊕ E₂ ⊕ E₃ ⊕ E₄ → K) :
     (∀ w, (wheatstoneSubst N₀ N₁ N₂ N₃ N₄).edgeDiv i (.inr (.arm0 w)) =
-      N₀.edgeDiv (i ∘ Sum.inl) w.1) ∧
+      N₀.edgeDiv (i ∘ Sum.inl) w.val) ∧
     (∀ w, (wheatstoneSubst N₀ N₁ N₂ N₃ N₄).edgeDiv i (.inr (.arm1 w)) =
-      N₁.edgeDiv (i ∘ Sum.inr ∘ Sum.inl) w.1) ∧
+      N₁.edgeDiv (i ∘ Sum.inr ∘ Sum.inl) w.val) ∧
     (∀ w, (wheatstoneSubst N₀ N₁ N₂ N₃ N₄).edgeDiv i (.inr (.arm2 w)) =
-      N₂.edgeDiv (i ∘ Sum.inr ∘ Sum.inr ∘ Sum.inl) w.1) ∧
+      N₂.edgeDiv (i ∘ Sum.inr ∘ Sum.inr ∘ Sum.inl) w.val) ∧
     (∀ w, (wheatstoneSubst N₀ N₁ N₂ N₃ N₄).edgeDiv i (.inr (.arm3 w)) =
-      N₃.edgeDiv (i ∘ Sum.inr ∘ Sum.inr ∘ Sum.inr ∘ Sum.inl) w.1) ∧
+      N₃.edgeDiv (i ∘ Sum.inr ∘ Sum.inr ∘ Sum.inr ∘ Sum.inl) w.val) ∧
     (∀ w, (wheatstoneSubst N₀ N₁ N₂ N₃ N₄).edgeDiv i (.inr (.arm4 w)) =
-      N₄.edgeDiv (i ∘ Sum.inr ∘ Sum.inr ∘ Sum.inr ∘ Sum.inr) w.1) := by
+      N₄.edgeDiv (i ∘ Sum.inr ∘ Sum.inr ∘ Sum.inr ∘ Sum.inr) w.val) := by
   have inj₀ : Function.Injective (@WheatstoneInt.arm0 V₀ V₁ V₂ V₃ V₄ E₀ E₁ E₂ E₃ E₄ K
       N₀ N₁ N₂ N₃ N₄) := fun _ _ h ↦ by cases h; rfl
   have inj₁ : Function.Injective (@WheatstoneInt.arm1 V₀ V₁ V₂ V₃ V₄ E₀ E₁ E₂ E₃ E₄ K
@@ -376,11 +382,11 @@ theorem LinearImpedance.wheatstoneSubst {V₀ V₁ V₂ V₃ V₄ E₀ E₁ E₂
     obtain ⟨hohm₃, hkcl₃⟩ := (isFlowState_iff _ _ _ _).mp hflow₃
     obtain ⟨hohm₄, hkcl₄⟩ := (isFlowState_iff _ _ _ _).mp hflow₄
     let φ_int : WheatstoneInt N₀ N₁ N₂ N₃ N₄ → K
-      | .arm0 w => φW 1 + iW 0 * (φ₀ w.1 - φ₀ N₀.sink)
-      | .arm1 w => φW 2 + iW 1 * (φ₁ w.1 - φ₁ N₁.sink)
-      | .arm2 w => φW 3 + iW 2 * (φ₂ w.1 - φ₂ N₂.sink)
-      | .arm3 w => φW 3 + iW 3 * (φ₃ w.1 - φ₃ N₃.sink)
-      | .arm4 w => φW 2 + iW 4 * (φ₄ w.1 - φ₄ N₄.sink)
+      | .arm0 w => φW 1 + iW 0 * (φ₀ w.val - φ₀ N₀.sink)
+      | .arm1 w => φW 2 + iW 1 * (φ₁ w.val - φ₁ N₁.sink)
+      | .arm2 w => φW 3 + iW 2 * (φ₂ w.val - φ₂ N₂.sink)
+      | .arm3 w => φW 3 + iW 3 * (φ₃ w.val - φ₃ N₃.sink)
+      | .arm4 w => φW 2 + iW 4 * (φ₄ w.val - φ₄ N₄.sink)
     let i : E₀ ⊕ E₁ ⊕ E₂ ⊕ E₃ ⊕ E₄ → K :=
       Sum.elim (fun e ↦ iW 0 * i₀ e) (Sum.elim (fun e ↦ iW 1 * i₁ e)
         (Sum.elim (fun e ↦ iW 2 * i₂ e) (Sum.elim (fun e ↦ iW 3 * i₃ e) (fun e ↦ iW 4 * i₄ e))))
@@ -431,17 +437,21 @@ theorem LinearImpedance.wheatstoneSubst {V₀ V₁ V₂ V₃ V₄ E₀ E₁ E₂
           wheatstoneBridge_source, wheatstoneBridge_sink, one_mul] at hkx
         fin_cases x <;> simp at hkx ⊢ <;> linear_combination hkx
       · rw [hdiv.1 w, show i ∘ Sum.inl = fun e ↦ iW 0 * i₀ e from rfl, N₀.edgeDiv_const_mul,
-          hkcl₀ w.1, one_mul, unitDemand_apply_of_ne w.2.1 w.2.2]; simp
+          hkcl₀ w.val, one_mul, unitDemand_apply_of_ne w.property.1 w.property.2]; simp
       · rw [hdiv.2.1 w, show i ∘ Sum.inr ∘ Sum.inl = fun e ↦ iW 1 * i₁ e from rfl,
-          N₁.edgeDiv_const_mul, hkcl₁ w.1, one_mul, unitDemand_apply_of_ne w.2.1 w.2.2]; simp
+          N₁.edgeDiv_const_mul, hkcl₁ w.val, one_mul, unitDemand_apply_of_ne w.property.1
+              w.property.2]; simp
       · rw [hdiv.2.2.1 w, show i ∘ Sum.inr ∘ Sum.inr ∘ Sum.inl = fun e ↦ iW 2 * i₂ e from rfl,
-          N₂.edgeDiv_const_mul, hkcl₂ w.1, one_mul, unitDemand_apply_of_ne w.2.1 w.2.2]; simp
+          N₂.edgeDiv_const_mul, hkcl₂ w.val, one_mul, unitDemand_apply_of_ne w.property.1
+              w.property.2]; simp
       · rw [hdiv.2.2.2.1 w,
           show i ∘ Sum.inr ∘ Sum.inr ∘ Sum.inr ∘ Sum.inl = fun e ↦ iW 3 * i₃ e from rfl,
-          N₃.edgeDiv_const_mul, hkcl₃ w.1, one_mul, unitDemand_apply_of_ne w.2.1 w.2.2]; simp
+          N₃.edgeDiv_const_mul, hkcl₃ w.val, one_mul, unitDemand_apply_of_ne w.property.1
+              w.property.2]; simp
       · rw [hdiv.2.2.2.2 w,
           show i ∘ Sum.inr ∘ Sum.inr ∘ Sum.inr ∘ Sum.inr = fun e ↦ iW 4 * i₄ e from rfl,
-          N₄.edgeDiv_const_mul, hkcl₄ w.1, one_mul, unitDemand_apply_of_ne w.2.1 w.2.2]; simp
+          N₄.edgeDiv_const_mul, hkcl₄ w.val, one_mul, unitDemand_apply_of_ne w.property.1
+              w.property.2]; simp
   · obtain ⟨hohm, hkcl⟩ := (isFlowState_iff _ _ _ _).mp hflow
     have hdiv := edgeDiv_wheatstoneSubst_inr N₀ N₁ N₂ N₃ N₄ i
     let i₀ := i ∘ Sum.inl; let i₁ := i ∘ Sum.inr ∘ Sum.inl

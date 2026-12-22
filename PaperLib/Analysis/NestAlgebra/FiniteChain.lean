@@ -61,6 +61,11 @@ $$\inf \{\|A - N\| : N^n = 0\} = \inf_{0 = P_0 \le \dots \le P_n = I}
   `ContinuousLinearMap.powNilpotentDist_rankOne_shift_fin_two`,
   `ContinuousLinearMap.powNilpotentDist_one_fin_two`: concrete positive and negative witnesses on
   `EuclideanSpace 𝕜 (Fin 2)`.
+
+## References
+
+* Michiya Mori, *On the distance from a matrix to nilpotents*, arXiv:2307.04463 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -578,9 +583,9 @@ private noncomputable def orthogonalCodomainEquiv_aux {U V : ClosedSubmodule �
     have hinner := V.inner_proj_left_eq_right x (u : H)
     rw [(ClosedSubmodule.proj_apply_eq_self_iff V).mpr hxV] at hinner
     rw [← hinner]
-    exact u.2 x hxU
+    exact u.property x hxU
   refine
-    { toFun := fun p ↦ ⟨(p.fst : H) + (p.snd : H), Uᗮ.add_mem p.fst.2.2 (hVU p.snd.2)⟩
+    { toFun := fun p ↦ ⟨(p.fst : H) + (p.snd : H), Uᗮ.add_mem p.fst.property.2 (hVU p.snd.property)⟩
       map_add' := fun p q ↦ Subtype.ext (by simp; abel)
       map_smul' := fun c p ↦ Subtype.ext (by simp [smul_add])
       invFun := fun u ↦ WithLp.toLp 2 (⟨V.proj (u : H), h_proj_mem u⟩, ⟨Vᗮ.proj (u : H),
@@ -589,25 +594,25 @@ private noncomputable def orthogonalCodomainEquiv_aux {U V : ClosedSubmodule �
         apply WithLp.ofLp_injective 2
         ext
         · change V.proj ((p.fst : H) + (p.snd : H)) = (p.fst : H)
-          rw [map_add, (ClosedSubmodule.proj_apply_eq_self_iff V).mpr p.fst.2.1,
-            (ClosedSubmodule.proj_apply_eq_zero_iff V).mpr p.snd.2, add_zero]
+          rw [map_add, (ClosedSubmodule.proj_apply_eq_self_iff V).mpr p.fst.property.1,
+            (ClosedSubmodule.proj_apply_eq_zero_iff V).mpr p.snd.property, add_zero]
         · change Vᗮ.proj ((p.fst : H) + (p.snd : H)) = (p.snd : H)
           have hm_perp : (p.fst : H) ∈ Vᗮᗮ := by
             rw [ClosedSubmodule.orthogonal_orthogonal_eq]
-            exact p.fst.2.1
+            exact p.fst.property.1
           rw [map_add, (ClosedSubmodule.proj_apply_eq_zero_iff Vᗮ).mpr hm_perp,
-            (ClosedSubmodule.proj_apply_eq_self_iff Vᗮ).mpr p.snd.2, zero_add]
+            (ClosedSubmodule.proj_apply_eq_self_iff Vᗮ).mpr p.snd.property, zero_add]
       right_inv := fun u ↦ Subtype.ext (by
         change V.proj (u : H) + Vᗮ.proj (u : H) = (u : H)
         rw [ClosedSubmodule.proj_orthogonal_apply, add_sub_cancel])
       norm_map' := fun p ↦ by
-        have horth : ⟪(p.fst : H), (p.snd : H)⟫_𝕜 = 0 := p.snd.2 (p.fst : H) p.fst.2.1
+        have horth : ⟪(p.fst : H), (p.snd : H)⟫_𝕜 = 0 := p.snd.property (p.fst : H) p.fst.property.1
         have hsq :
             ‖(p.fst : H) + (p.snd : H)‖ ^ 2 = ‖(p.fst : H)‖ ^ 2 + ‖(p.snd : H)‖ ^ 2 := by
           rw [sq, sq, sq]
           exact norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth
         have hsq' : ‖(⟨(p.fst : H) + (p.snd : H),
-            Uᗮ.add_mem p.fst.2.2 (hVU p.snd.2)⟩ : ↥Uᗮ)‖ ^ 2 = ‖p‖ ^ 2 := by
+            Uᗮ.add_mem p.fst.property.2 (hVU p.snd.property)⟩ : ↥Uᗮ)‖ ^ 2 = ‖p‖ ^ 2 := by
           change ‖(p.fst : H) + (p.snd : H)‖ ^ 2 = ‖p‖ ^ 2
           rw [hsq, WithLp.prod_norm_sq_eq_of_L2]
           rfl
@@ -762,7 +767,7 @@ private lemma exists_parrott_remainder_step {n : ℕ} (hn : 0 < n)
         have hV_le_succ : V ≤ K j₁.succ := by
           rw [← hj₁_cast]; exact hK.monotone j₁.castSucc_le_succ
         have hproj_v : (K j₁.succ).proj (v : H) = (v : H) :=
-          (ClosedSubmodule.proj_apply_eq_self_iff _).mpr (hV_le_succ v.2)
+          (ClosedSubmodule.proj_apply_eq_self_iff _).mpr (hV_le_succ v.property)
         have hcorner1 := DFunLike.congr_fun (hR'_corner j₁ (by omega)) (v : H)
         rw [mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp,
           hj₁_cast, hproj_v] at hcorner1
@@ -785,7 +790,7 @@ private lemma exists_parrott_remainder_step {n : ℕ} (hn : 0 < n)
         rw [← eCod.norm_map, ← Submodule.norm_coe, hcol_apply p.fst]
       rw [heq, hiso]
       have hVv : V.proj (p.fst : H) = (p.fst : H) :=
-        (ClosedSubmodule.proj_apply_eq_self_iff V).mpr p.fst.2
+        (ClosedSubmodule.proj_apply_eq_self_iff V).mpr p.fst.property
       have hnorm : ‖(Uᗮ.proj * A * V.proj) (p.fst : H)‖ ≤
           ‖Uᗮ.proj * A * V.proj‖ * ‖(p.fst : H)‖ :=
         (Uᗮ.proj * A * V.proj).le_opNorm (p.fst : H)
@@ -846,7 +851,7 @@ private lemma exists_parrott_remainder_step {n : ℕ} (hn : 0 < n)
       exact hR_norm.trans hblk
     · rw [← hj₀_cast]
       exact ContinuousLinearMap.ext fun x ↦ (ClosedSubmodule.proj_apply_eq_zero_iff U).mpr
-        (eCod (blockOp A_blk B_blk C_blk D_blk (eDom x))).2
+        (eCod (blockOp A_blk B_blk C_blk D_blk (eDom x))).property
     · rcases eq_or_lt_of_le hj with hj_eq | hj_lt
       · have hj_is : j = j₀ := Fin.ext hj_eq.symm
         subst hj_is
@@ -877,11 +882,11 @@ private lemma exists_parrott_remainder_step {n : ℕ} (hn : 0 < n)
           have hRx : R x = (q.fst : H) + (q.snd : H) := rfl
           have hq1_mem : (q.fst : H) ∈ (Vᗮ : ClosedSubmodule 𝕜 H)ᗮ := by
             rw [ClosedSubmodule.orthogonal_orthogonal_eq]
-            exact q.fst.2.1
+            exact q.fst.property.1
           have hVperp_q1 : Vᗮ.proj (q.fst : H) = 0 :=
             (ClosedSubmodule.proj_apply_eq_zero_iff Vᗮ).mpr hq1_mem
           have hVperp_q2 : Vᗮ.proj (q.snd : H) = (q.snd : H) :=
-            (ClosedSubmodule.proj_apply_eq_self_iff Vᗮ).mpr q.snd.2
+            (ClosedSubmodule.proj_apply_eq_self_iff Vᗮ).mpr q.snd.property
           have hq2 : (q.snd : H) = (C_blk (eDom x).fst + D_blk (eDom x).snd : H) := rfl
           rw [mul_apply_eq_comp, hRx, map_add, hVperp_q1, hVperp_q2, zero_add, hq2, hrow_apply]
         have hle_j : V ≤ K j.castSucc := by

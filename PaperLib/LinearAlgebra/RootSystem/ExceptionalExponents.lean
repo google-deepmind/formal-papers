@@ -25,6 +25,11 @@ Defines `TauCeti.DynkinType.exponent`, `exponentList`, and `exponentPartition`, 
 positivity and sum identities for Coxeter exponents, provides shared height-counting lemmas on
 simply connected root data, and establishes the height-layer vs. Coxeter-exponent equality for
 the five exceptional Dynkin types `E₆`, `E₇`, `E₈`, `F₄`, and `G₂`.
+
+## References
+
+* Gennadiy Ilyuta, *The generalized Gassert-Shor formula as combinatorial Stokes theorem*,
+  arXiv:2012.11505 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,36 +45,36 @@ open TauCeti.Coxeter (e6Exponents e7Exponents e8Exponents f4Exponents g2Exponent
 /-- The `i`-th Coxeter exponent of a Dynkin type `t`, indexed by `Fin t.rank`. -/
 @[expose] def exponent (t : DynkinType) (i : Fin t.rank) : ℕ :=
   match t with
-  | .A _ => i.1 + 1 | .B _ => 2 * i.1 + 1 | .C _ => 2 * i.1 + 1
-  | .D n => if i.1 + 1 < n then 2 * i.1 + 1 else n - 1
-  | .E6 => e6Exponents.getD i.1 0 | .E7 => e7Exponents.getD i.1 0
-  | .E8 => e8Exponents.getD i.1 0 | .F4 => f4Exponents.getD i.1 0
-  | .G2 => g2Exponents.getD i.1 0
+  | .A _ => i.val + 1 | .B _ => 2 * i.val + 1 | .C _ => 2 * i.val + 1
+  | .D n => if i.val + 1 < n then 2 * i.val + 1 else n - 1
+  | .E6 => e6Exponents.getD i.val 0 | .E7 => e7Exponents.getD i.val 0
+  | .E8 => e8Exponents.getD i.val 0 | .F4 => f4Exponents.getD i.val 0
+  | .G2 => g2Exponents.getD i.val 0
 
-@[simp] theorem exponent_A (n : ℕ) (i : Fin n) : (A n).exponent i = i.1 + 1 := rfl
+@[simp] theorem exponent_A (n : ℕ) (i : Fin n) : (A n).exponent i = i.val + 1 := rfl
 
-@[simp] theorem exponent_B (n : ℕ) (i : Fin n) : (B n).exponent i = 2 * i.1 + 1 := rfl
+@[simp] theorem exponent_B (n : ℕ) (i : Fin n) : (B n).exponent i = 2 * i.val + 1 := rfl
 
-@[simp] theorem exponent_C (n : ℕ) (i : Fin n) : (C n).exponent i = 2 * i.1 + 1 := rfl
+@[simp] theorem exponent_C (n : ℕ) (i : Fin n) : (C n).exponent i = 2 * i.val + 1 := rfl
 
 theorem exponent_D (n : ℕ) (i : Fin n) :
-    (D n).exponent i = if i.1 + 1 < n then 2 * i.1 + 1 else n - 1 := rfl
+    (D n).exponent i = if i.val + 1 < n then 2 * i.val + 1 else n - 1 := rfl
 
-@[simp] theorem exponent_D_of_lt {n : ℕ} {i : Fin n} (hi : i.1 + 1 < n) :
-    (D n).exponent i = 2 * i.1 + 1 := ite_eq_left_iff.mpr fun h ↦ absurd hi h
+@[simp] theorem exponent_D_of_lt {n : ℕ} {i : Fin n} (hi : i.val + 1 < n) :
+    (D n).exponent i = 2 * i.val + 1 := ite_eq_left_iff.mpr fun h ↦ absurd hi h
 
-@[simp] theorem exponent_D_last {n : ℕ} {i : Fin n} (hi : ¬ i.1 + 1 < n) :
+@[simp] theorem exponent_D_last {n : ℕ} {i : Fin n} (hi : ¬ i.val + 1 < n) :
     (D n).exponent i = n - 1 := ite_eq_right_iff.mpr fun h ↦ absurd h hi
 
-@[simp] theorem exponent_E6 (i : Fin 6) : E6.exponent i = e6Exponents.getD i.1 0 := rfl
+@[simp] theorem exponent_E6 (i : Fin 6) : E6.exponent i = e6Exponents.getD i.val 0 := rfl
 
-@[simp] theorem exponent_E7 (i : Fin 7) : E7.exponent i = e7Exponents.getD i.1 0 := rfl
+@[simp] theorem exponent_E7 (i : Fin 7) : E7.exponent i = e7Exponents.getD i.val 0 := rfl
 
-@[simp] theorem exponent_E8 (i : Fin 8) : E8.exponent i = e8Exponents.getD i.1 0 := rfl
+@[simp] theorem exponent_E8 (i : Fin 8) : E8.exponent i = e8Exponents.getD i.val 0 := rfl
 
-@[simp] theorem exponent_F4 (i : Fin 4) : F4.exponent i = f4Exponents.getD i.1 0 := rfl
+@[simp] theorem exponent_F4 (i : Fin 4) : F4.exponent i = f4Exponents.getD i.val 0 := rfl
 
-@[simp] theorem exponent_G2 (i : Fin 2) : G2.exponent i = g2Exponents.getD i.1 0 := rfl
+@[simp] theorem exponent_G2 (i : Fin 2) : G2.exponent i = g2Exponents.getD i.val 0 := rfl
 
 /-- The list of Coxeter exponents of a Dynkin type `t`. -/
 def exponentList (t : DynkinType) : List ℕ := List.ofFn t.exponent
@@ -78,7 +83,7 @@ def exponentList (t : DynkinType) : List ℕ := List.ofFn t.exponent
   simp [exponentList]
 
 theorem getD_exponentList (t : DynkinType) (i : Fin t.rank) :
-    t.exponentList.getD i.1 0 = t.exponent i := by simp [exponentList]
+    t.exponentList.getD i.val 0 = t.exponent i := by simp [exponentList]
 
 theorem exponentList_E6 : E6.exponentList = e6Exponents := by decide
 
@@ -110,7 +115,7 @@ private lemma card_filter_exponent_congr {t : DynkinType} {r : ℕ} (hr : t.rank
   subst hr; simp only [Fin.cast_refl, id_eq] at hf
   congr 1; ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hf i]
 
-private lemma sum_fin_two_mul_add_one (n : ℕ) : ∑ i : Fin n, (2 * i.1 + 1) = n ^ 2 := by
+private lemma sum_fin_two_mul_add_one (n : ℕ) : ∑ i : Fin n, (2 * i.val + 1) = n ^ 2 := by
   induction n with
   | zero => simp
   | succ n ih => rw [Fin.sum_univ_castSucc]; simp only [Fin.val_castSucc, Fin.val_last, ih]; ring
@@ -122,28 +127,28 @@ theorem sum_exponent_eq_ncard_posRoots {t : DynkinType} (ht : t.Valid) :
   cases t with
   | A n =>
     clear ht
-    have h2 : 2 * ∑ i : Fin n, (i.1 + 1) = n * (n + 1) := by
+    have h2 : 2 * ∑ i : Fin n, (i.val + 1) = n * (n + 1) := by
       induction n with | zero => simp | succ n ih =>
         rw [Fin.sum_univ_castSucc]; simp only [Fin.val_castSucc, Fin.val_last]; linarith
-    rw [sum_exponent_congr (rank_A n) (fun i ↦ i.1 + 1) (fun _ ↦ rfl), numRoots_A, ← h2,
+    rw [sum_exponent_congr (rank_A n) (fun i ↦ i.val + 1) (fun _ ↦ rfl), numRoots_A, ← h2,
       Nat.mul_div_right _ (by decide : 0 < 2)]
   | B n =>
-    rw [sum_exponent_congr (rank_B n) (fun i ↦ 2 * i.1 + 1) (fun _ ↦ rfl), numRoots_B,
+    rw [sum_exponent_congr (rank_B n) (fun i ↦ 2 * i.val + 1) (fun _ ↦ rfl), numRoots_B,
       sum_fin_two_mul_add_one]
     exact (Nat.mul_div_right (n ^ 2) (by decide : 0 < 2)).symm
   | C n =>
-    rw [sum_exponent_congr (rank_C n) (fun i ↦ 2 * i.1 + 1) (fun _ ↦ rfl), numRoots_C,
+    rw [sum_exponent_congr (rank_C n) (fun i ↦ 2 * i.val + 1) (fun _ ↦ rfl), numRoots_C,
       sum_fin_two_mul_add_one]
     exact (Nat.mul_div_right (n ^ 2) (by decide : 0 < 2)).symm
   | D n =>
     have hn : 4 ≤ n := valid_D.mp ht
     rcases Nat.exists_eq_add_one_of_ne_zero (by omega : n ≠ 0) with ⟨m, rfl⟩
     rw [sum_exponent_congr (rank_D (m + 1))
-      (fun i : Fin (m + 1) ↦ if i.1 + 1 < m + 1 then 2 * i.1 + 1 else m) (fun _ ↦ rfl),
+      (fun i : Fin (m + 1) ↦ if i.val + 1 < m + 1 then 2 * i.val + 1 else m) (fun _ ↦ rfl),
       Fin.sum_univ_castSucc, numRoots_D]
     simp only [Fin.val_castSucc, Fin.val_last]
-    have hhead : ∑ j : Fin m, (if j.1 + 1 < m + 1 then 2 * j.1 + 1 else m) =
-        ∑ j : Fin m, (2 * j.1 + 1) :=
+    have hhead : ∑ j : Fin m, (if j.val + 1 < m + 1 then 2 * j.val + 1 else m) =
+        ∑ j : Fin m, (2 * j.val + 1) :=
       Finset.sum_congr rfl fun j _ ↦ ite_eq_left_iff.mpr fun h ↦ absurd j.isLt (by omega)
     rw [hhead, ite_eq_right_iff.mpr (by omega), sum_fin_two_mul_add_one, Nat.add_sub_cancel,
       show m ^ 2 + m = (m + 1) * m by ring, mul_assoc, Nat.mul_div_right _ (by decide : 0 < 2)]
@@ -175,19 +180,19 @@ theorem height_eq_sum_simpleIndex (t : DynkinType) (ht : t.Valid) (r : Fin t.num
     {c : Fin t.rank → ℤ} (hroot : (t.simplyConnectedRootDatum ht).root r =
       ∑ i : Fin t.rank, c i • (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i)) :
     (t.simplyConnectedBase ht).height r = ∑ i : Fin t.rank, c i := by
-  let coeff : Fin t.numRoots → ℤ := fun m ↦ if h : m.1 < t.rank then c ⟨m.1, h⟩ else 0
+  let coeff : Fin t.numRoots → ℤ := fun m ↦ if h : m.val < t.rank then c ⟨m.val, h⟩ else 0
   have hbij : ∀ {A : Type} [AddCommMonoid A] (g : Fin t.numRoots → A),
       ∑ m ∈ (t.simplyConnectedBase ht).support, g m = ∑ i : Fin t.rank, g (t.simpleIndex ht i) :=
     fun g ↦ (Finset.sum_bij (fun i _ ↦ t.simpleIndex ht i)
-      (fun i _ ↦ (mem_support_simplyConnectedBase t ht).mpr (by rw [simpleIndex_val]; exact i.isLt))
-      (fun _ _ _ _ h ↦ Fin.ext (by simpa [simpleIndex_val] using congrArg Fin.val h))
-      (fun m hm ↦ ⟨⟨m.1, (mem_support_simplyConnectedBase t ht).mp hm⟩, Finset.mem_univ _,
-        Fin.ext (simpleIndex_val t ht _)⟩) (fun _ _ ↦ rfl)).symm
+      (fun i _ ↦ (mem_support_simplyConnectedBase t ht).mpr (by rw [val_simpleIndex]; exact i.isLt))
+      (fun _ _ _ _ h ↦ Fin.ext (by simpa [val_simpleIndex] using congrArg Fin.val h))
+      (fun m hm ↦ ⟨⟨m.val, (mem_support_simplyConnectedBase t ht).mp hm⟩, Finset.mem_univ _,
+        Fin.ext (val_simpleIndex t ht _)⟩) (fun _ _ ↦ rfl)).symm
   have hsup : (t.simplyConnectedRootDatum ht).root r = ∑ m ∈ (t.simplyConnectedBase ht).support,
       coeff m • (t.simplyConnectedRootDatum ht).root m := by
     rw [hroot, hbij (fun m ↦ coeff m • (t.simplyConnectedRootDatum ht).root m)]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [coeff, simpleIndex_val]
-  rw [RootPairing.Base.height_eq_sum hsup, hbij coeff]; simp [coeff, simpleIndex_val]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [coeff, val_simpleIndex]
+  rw [RootPairing.Base.height_eq_sum hsup, hbij coeff]; simp [coeff, val_simpleIndex]
 
 /-- For any valid simply-laced Dynkin type `t`, the height of root `r` in the pinned simply
 connected root datum equals the sum of its coroot coordinates. -/
@@ -248,8 +253,8 @@ private lemma exceptional_count_eq {t : DynkinType} (ht : t.Valid) (K R maxH : �
     (hexp : ∀ i : Fin R, t.exponent (Fin.cast hrank.symm i) = exps i)
     (hmax1 : ∀ k, hval k ≤ maxH) (hmax2 : ∀ i, exps i ≤ maxH)
     (hcheck : ∀ j' : Fin maxH,
-      (List.finRange K).countP (fun k ↦ decide (hval k = j'.1 + 1)) =
-      (List.finRange R).countP (fun i ↦ decide (j'.1 + 1 ≤ exps i))) {j : ℕ} (hj : 1 ≤ j) :
+      (List.finRange K).countP (fun k ↦ decide (hval k = j'.val + 1)) =
+      (List.finRange R).countP (fun i ↦ decide (j'.val + 1 ≤ exps i))) {j : ℕ} (hj : 1 ≤ j) :
     ((posRootsFinset (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht)).filter
       (fun r ↦ (t.simplyConnectedBase ht).height r = (j : ℤ))).card =
       (Finset.univ.filter (fun i : Fin t.rank ↦ j ≤ t.exponent i)).card := by
@@ -297,7 +302,7 @@ private lemma coroot_weylWord (t : DynkinType) (ht : t.Valid) (w : List (Fin t.r
     simp only [weylWord, evalWeylCoroot]
     rw [RootPairing.coroot_reflectionPerm, RootPairing.coreflection_apply_coroot,
       t.coroot_simpleIndex ht s, ← RootPairing.root_coroot_eq_pairing,
-      t.toLinearMap_simplyConnectedRootDatum ht, t.root_simpleIndex ht s, ih]
+      t.toLinearMap_simplyConnectedRootDatum_apply_apply ht, t.root_simpleIndex ht s, ih]
 
 private def e6PosVec : Fin 36 → (Fin 6 → ℤ) := ![
   ![1,0,0,0,0,0], ![0,1,0,0,0,0], ![0,0,1,0,0,0], ![0,0,0,1,0,0], ![0,0,0,0,1,0], ![0,0,0,0,0,1],
@@ -331,12 +336,12 @@ theorem simplyConnected_card_posRootsFinset_height_eq_E6 (ht : E6.Valid) {j : �
       evalWeylCoroot (CartanMatrix.E 6) (e6PosWord k).1 (e6PosWord k).2 = e6PosVec k := by decide
   have hinjVec : Function.Injective e6PosVec := by decide
   have hcor : ∀ k : Fin 36, (E6.simplyConnectedRootDatum ht).coroot (posIdx k) =
-      fun i : Fin E6.rank ↦ e6PosVec k ⟨i.1, i.2⟩ := fun k ↦ by
+      fun i : Fin E6.rank ↦ e6PosVec k ⟨i.val, i.isLt⟩ := fun k ↦ by
     have h1 := coroot_weylWord E6 ht (e6PosWord k).1 (e6PosWord k).2
     rw [cartanMatrix_E6] at h1; exact h1.trans (heval k)
   exact exceptional_count_eq ht 36 6 11 rank_E6 rfl posIdx
     (fun x y h ↦ hinjVec (funext fun i ↦ by
-      have hc := congrFun (congrArg (E6.simplyConnectedRootDatum ht).coroot h) ⟨i.1, i.2⟩
+      have hc := congrFun (congrArg (E6.simplyConnectedRootDatum ht).coroot h) ⟨i.val, i.isLt⟩
       rwa [hcor x, hcor y] at hc))
     (fun k ↦ ∑ i : Fin 6, (e6PosVec k i).toNat)
     (fun k ↦ by
@@ -410,7 +415,7 @@ private def e8PosTable : Fin 12 → Fin 10 → (Fin 8 → ℤ) := ![
     ![2,3,4,6,5,4,3,1], ![2,3,4,6,5,4,3,2]]]
 
 private def e8PosVec (k : Fin 120) : Fin 8 → ℤ :=
-  e8PosTable ⟨k.1 / 10, by omega⟩ ⟨k.1 % 10, by omega⟩
+  e8PosTable ⟨k.val / 10, by omega⟩ ⟨k.val % 10, by omega⟩
 
 private lemma e8PosVec_nn : ∀ (k : Fin 120) (i : Fin 8), 0 ≤ e8PosVec k i := by decide +kernel
 
@@ -428,7 +433,7 @@ theorem simplyConnected_card_posRootsFinset_height_eq_E8 (ht : E8.Valid) {j : �
       (fun r ↦ (E8.simplyConnectedBase ht).height r = (j : ℤ))).card =
       (Finset.univ.filter (fun i : Fin E8.rank ↦ j ≤ E8.exponent i)).card := by
   have hnorm : ∀ k : Fin 120, (e8PosVec k ᵥ* CartanMatrix.E 8) ⬝ᵥ e8PosVec k = 2 := fun k ↦ by
-    have hk : k = ⟨10 * (⟨k.1 / 10, by omega⟩ : Fin 12) + (⟨k.1 % 10, by omega⟩ : Fin 10),
+    have hk : k = ⟨10 * (⟨k.val / 10, by omega⟩ : Fin 12) + (⟨k.val % 10, by omega⟩ : Fin 10),
         by omega⟩ := Fin.ext (by dsimp; omega)
     rw [hk]; exact e8PosVec_norm_chunk _ _
   have hex : ∀ k : Fin 120, ∃ r : Fin 240, e8Coroot r = e8PosVec k :=

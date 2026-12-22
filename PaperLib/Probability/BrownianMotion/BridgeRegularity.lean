@@ -32,6 +32,11 @@ This module establishes the almost-sure sample-path regularity of `stdBrownianBr
   `ProbabilityTheory.ae_nowhere_monotone_stdBrownianBridge`,
   `ProbabilityTheory.ae_interior_min_stdBrownianBridge`,
   `ProbabilityTheory.ae_one_sided_min_stdBrownianBridge`.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,16 +115,16 @@ theorem ae_distinct_interval_min_stdBrownianBridge
       c₂ * (min (t : ℝ) (b₂ : ℝ) - (t : ℝ) * (b₂ : ℝ))
   have hh_cont : Continuous h := by
     refine Continuous.add (Continuous.add ?_ ?_) ?_
-    · exact continuous_const.mul ((continuous_subtype_val.min continuous_const).sub
-        (continuous_subtype_val.mul continuous_const))
+    · exact continuous_const.mul ((continuous_subtypeVal.min continuous_const).sub
+        (continuous_subtypeVal.mul continuous_const))
     · exact continuous_const.mul
-        (((continuous_subtype_val.min continuous_const).sub
-          (continuous_subtype_val.mul continuous_const)).sub
-          ((continuous_subtype_val.min continuous_const).sub
-            (continuous_subtype_val.mul continuous_const)))
+        (((continuous_subtypeVal.min continuous_const).sub
+          (continuous_subtypeVal.mul continuous_const)).sub
+          ((continuous_subtypeVal.min continuous_const).sub
+            (continuous_subtypeVal.mul continuous_const)))
     · exact continuous_const.mul
-        ((continuous_subtype_val.min continuous_const).sub
-          (continuous_subtype_val.mul continuous_const))
+        ((continuous_subtypeVal.min continuous_const).sub
+          (continuous_subtypeVal.mul continuous_const))
   have hh_mem_I₁ : ∀ t : unitInterval, t ∈ Set.Icc a₁ b₁ → h t = -1 := fun t ⟨hta₁, htb₁⟩ ↦ by
     have hta₁' : (a₁ : ℝ) ≤ (t : ℝ) := hta₁
     have htb₁' : (t : ℝ) ≤ (b₁ : ℝ) := htb₁
@@ -384,26 +389,30 @@ theorem ae_unique_globalArgmin_stdBrownianBridge :
   have hall_q : ∀ᵐ (γ : C(unitInterval, ℝ))
       ∂(stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)),
       ∀ q : Q,
-        let a₁ : unitInterval := ⟨q.1.1.1, Rat.cast_nonneg.mpr q.2.1.le,
-          (Rat.cast_le.mpr (q.2.2.1.trans
-            (q.2.2.2.1.le.trans (q.2.2.2.2.1.trans q.2.2.2.2.2.le)))).trans Rat.cast_one.le⟩
-        let b₁ : unitInterval := ⟨q.1.1.2, Rat.cast_nonneg.mpr (q.2.1.le.trans q.2.2.1),
-          (Rat.cast_le.mpr (q.2.2.2.1.le.trans (q.2.2.2.2.1.trans q.2.2.2.2.2.le))).trans
+        let a₁ : unitInterval := ⟨q.val.1.1, Rat.cast_nonneg.mpr q.property.1.le,
+          (Rat.cast_le.mpr (q.property.2.1.trans
+            (q.property.2.2.1.le.trans
+                (q.property.2.2.2.1.trans q.property.2.2.2.2.le)))).trans Rat.cast_one.le⟩
+        let b₁ : unitInterval :=
+            ⟨q.val.1.2, Rat.cast_nonneg.mpr (q.property.1.le.trans q.property.2.1),
+          (Rat.cast_le.mpr (q.property.2.2.1.le.trans
+              (q.property.2.2.2.1.trans q.property.2.2.2.2.le))).trans
             Rat.cast_one.le⟩
-        let a₂ : unitInterval := ⟨q.1.2.1,
-          Rat.cast_nonneg.mpr (q.2.1.le.trans (q.2.2.1.trans q.2.2.2.1.le)),
-          (Rat.cast_le.mpr (q.2.2.2.2.1.trans q.2.2.2.2.2.le)).trans Rat.cast_one.le⟩
-        let b₂ : unitInterval := ⟨q.1.2.2,
-          Rat.cast_nonneg.mpr (q.2.1.le.trans (q.2.2.1.trans (q.2.2.2.1.le.trans q.2.2.2.2.1))),
-          (Rat.cast_le.mpr q.2.2.2.2.2.le).trans Rat.cast_one.le⟩
+        let a₂ : unitInterval := ⟨q.val.2.1,
+          Rat.cast_nonneg.mpr (q.property.1.le.trans (q.property.2.1.trans q.property.2.2.1.le)),
+          (Rat.cast_le.mpr (q.property.2.2.2.1.trans q.property.2.2.2.2.le)).trans Rat.cast_one.le⟩
+        let b₂ : unitInterval := ⟨q.val.2.2,
+          Rat.cast_nonneg.mpr (q.property.1.le.trans (q.property.2.1.trans
+              (q.property.2.2.1.le.trans q.property.2.2.2.1))),
+          (Rat.cast_le.mpr q.property.2.2.2.2.le).trans Rat.cast_one.le⟩
         sInf (γ '' Set.Icc a₁ b₁) ≠ sInf (γ '' Set.Icc a₂ b₂) := by
     refine ae_all_iff.mpr fun q ↦ ?_
     exact ae_distinct_interval_min_stdBrownianBridge
-      (Subtype.coe_lt_coe.mp (Rat.cast_pos.mpr q.2.1))
-      (Subtype.coe_le_coe.mp (Rat.cast_le.mpr q.2.2.1))
-      (Subtype.coe_lt_coe.mp (Rat.cast_lt.mpr q.2.2.2.1))
-      (Subtype.coe_le_coe.mp (Rat.cast_le.mpr q.2.2.2.2.1))
-      (Subtype.coe_lt_coe.mp (by change (q.1.2.2 : ℝ) < 1; exact_mod_cast q.2.2.2.2.2))
+      (Subtype.coe_lt_coe.mp (Rat.cast_pos.mpr q.property.1))
+      (Subtype.coe_le_coe.mp (Rat.cast_le.mpr q.property.2.1))
+      (Subtype.coe_lt_coe.mp (Rat.cast_lt.mpr q.property.2.2.1))
+      (Subtype.coe_le_coe.mp (Rat.cast_le.mpr q.property.2.2.2.1))
+      (Subtype.coe_lt_coe.mp (by change (q.val.2.2 : ℝ) < 1; exact_mod_cast q.property.2.2.2.2))
   filter_upwards [ae_eval_zero_one_stdBrownianBridge, ae_min_neg_stdBrownianBridge, hall_q] with
     γ ⟨h0, h1⟩ ⟨t₀, ht₀⟩ hdistinct
   have hmin_neg : sInf (Set.range γ) < 0 :=
@@ -413,8 +422,8 @@ theorem ae_unique_globalArgmin_stdBrownianBridge :
     intro u hu
     have hu0 : u ≠ 0 := fun h ↦ hmin_neg.ne (by rw [← hu, h, h0])
     have hu1 : u ≠ 1 := fun h ↦ hmin_neg.ne (by rw [← hu, h, h1])
-    exact ⟨lt_of_le_of_ne (show (0 : unitInterval) ≤ u from u.2.1) hu0.symm,
-      lt_of_le_of_ne (show u ≤ 1 from u.2.2) hu1⟩
+    exact ⟨lt_of_le_of_ne (show (0 : unitInterval) ≤ u from u.property.1) hu0.symm,
+      lt_of_le_of_ne (show u ≤ 1 from u.property.2) hu1⟩
   refine ⟨hmem_Ioo _ (apply_globalArgmin_eq_sInf γ), fun t ht ↦ ?_⟩
   by_contra hne
   have ht_Ioo := hmem_Ioo t ht
@@ -462,13 +471,13 @@ theorem ae_nowhere_monotone_stdBrownianBridge :
   let Q := {r : ℚ × ℚ // 0 ≤ r.1 ∧ r.1 < r.2 ∧ r.2 ≤ 1}
   have hsingle : ∀ r : Q,
       ∀ᵐ (γ : C(unitInterval, ℝ)) ∂(stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)),
-        ¬ MonotoneOn γ (Set.Icc (Set.projIcc 0 1 zero_le_one (r.1.1 : ℝ))
-            (Set.projIcc 0 1 zero_le_one (r.1.2 : ℝ))) ∧
-        ¬ AntitoneOn γ (Set.Icc (Set.projIcc 0 1 zero_le_one (r.1.1 : ℝ))
-            (Set.projIcc 0 1 zero_le_one (r.1.2 : ℝ))) := fun r ↦ by
-    let p : unitInterval := Set.projIcc 0 1 zero_le_one (r.1.1 : ℝ)
-    let q : unitInterval := Set.projIcc 0 1 zero_le_one (r.1.2 : ℝ)
-    have hpq : p < q := projIcc_rat_lt r.2.1 r.2.2.1 r.2.2.2
+        ¬ MonotoneOn γ (Set.Icc (Set.projIcc 0 1 zero_le_one (r.val.1 : ℝ))
+            (Set.projIcc 0 1 zero_le_one (r.val.2 : ℝ))) ∧
+        ¬ AntitoneOn γ (Set.Icc (Set.projIcc 0 1 zero_le_one (r.val.1 : ℝ))
+            (Set.projIcc 0 1 zero_le_one (r.val.2 : ℝ))) := fun r ↦ by
+    let p : unitInterval := Set.projIcc 0 1 zero_le_one (r.val.1 : ℝ)
+    let q : unitInterval := Set.projIcc 0 1 zero_le_one (r.val.2 : ℝ)
+    have hpq : p < q := projIcc_rat_lt r.property.1 r.property.2.1 r.property.2.2
     have h1 : ∀ᵐ (γ : C(unitInterval, ℝ))
         ∂(stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)), ¬ MonotoneOn γ (Set.Icc p q) :=
       ae_iff.mpr (by simpa using ae_not_monotoneOn_bridge_Icc hpq)
@@ -603,11 +612,11 @@ theorem ae_one_sided_min_stdBrownianBridge :
     have hs1 : Continuous (fun q : C(unitInterval, ℝ) × ℝ ↦ sInf (q.1 '' Set.Icc (uFn q.2) 1)) :=
       sInf_Icc_continuousOn.comp_continuous
         (continuous_fst.prodMk ((huFn_cont.comp continuous_snd).prodMk continuous_const))
-        fun q ↦ (uFn q.2).2.2
+        fun q ↦ (uFn q.2).property.2
     have hs2 : Continuous (fun q : C(unitInterval, ℝ) × ℝ ↦ sInf (q.1 '' Set.Icc 0 (uFn q.2))) :=
       sInf_Icc_continuousOn.comp_continuous
         (continuous_fst.prodMk (continuous_const.prodMk (huFn_cont.comp continuous_snd)))
-        fun q ↦ (uFn q.2).2.1
+        fun q ↦ (uFn q.2).property.1
     have hq : Continuous (fun q : C(unitInterval, ℝ) × ℝ ↦ q.1 (uFn q.2)) :=
       continuous_eval.comp (continuous_fst.prodMk (huFn_cont.comp continuous_snd))
     exact (h1.inter ((isOpen_lt hs1 hq).measurableSet.inter

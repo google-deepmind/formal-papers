@@ -48,6 +48,11 @@ entirely under standard Lean axioms:
 * `ArithmeticFunction.two_pow_le_card_partition`,
   `ArithmeticFunction.not_log_card_partition_isEquivalent_primePartition_asymp`: unrestricted
   partition lower bound and refutation of the prime-part asymptotic for `Nat.Partition`.
+
+## References
+
+* Snehal Shekatkar, Tian An Wong, *Shifts of the prime divisor function of Alladi and
+  Erd\H{o}s*, arXiv:1710.10875 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,7 +272,7 @@ private lemma summable_expNegSumPrimeFactors {t : ℝ} (ht : 0 < t) :
     refine Finset.sum_bij (fun n hn ↦ ⟨n, hsub n hn⟩)
       (fun n hn ↦ Finset.mem_subtype.mpr hn)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun m hm ↦ ⟨m.1, Finset.mem_subtype.mp hm, rfl⟩)
+      (fun m hm ↦ ⟨m.val, Finset.mem_subtype.mp hm, rfl⟩)
       (fun _ _ ↦ rfl)
   have hle_prod :
       ∑ m ∈ s'.subtype (· ∈ N.smoothNumbers), expNegSumPrimeFactors t m ≤
@@ -329,24 +334,24 @@ private lemma hasSum_primePartitionCount_mul_exp {t : ℝ} (ht : 0 < t) :
   refine hsigma.sigma fun m ↦ ?_
   let F : Finset ℕ := (Finset.Icc 1 (2 ^ m)).filter (fun n ↦ sumPrimeFactors n = m)
   have hsub : HasSum (fun b : { n : ℕ // sumPrimeFactors n = m } ↦
-      expNegSumPrimeFactors t b.1)
-      (∑ b ∈ F.subtype (fun n ↦ sumPrimeFactors n = m), expNegSumPrimeFactors t b.1) := by
+      expNegSumPrimeFactors t b.val)
+      (∑ b ∈ F.subtype (fun n ↦ sumPrimeFactors n = m), expNegSumPrimeFactors t b.val) := by
     refine hasSum_sum_of_ne_finset_zero fun b hb ↦ ?_
-    by_cases hb0 : b.1 = 0
+    by_cases hb0 : b.val = 0
     · simp [hb0]
     · exfalso
       apply hb
       rw [Finset.mem_subtype]
-      have hb1 : 1 ≤ b.1 := Nat.one_le_iff_ne_zero.mpr hb0
-      have hbm : sumPrimeFactors b.1 = m := b.2
-      have hble : b.1 ≤ 2 ^ m := by
+      have hb1 : 1 ≤ b.val := Nat.one_le_iff_ne_zero.mpr hb0
+      have hbm : sumPrimeFactors b.val = m := b.property
+      have hble : b.val ≤ 2 ^ m := by
         simpa [hbm] using sumPrimeFactors_le_two_pow_bound hb1
       exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hb1, hble⟩, hbm⟩
-  have hval : (∑ b ∈ F.subtype (fun n ↦ sumPrimeFactors n = m), expNegSumPrimeFactors t b.1) =
+  have hval : (∑ b ∈ F.subtype (fun n ↦ sumPrimeFactors n = m), expNegSumPrimeFactors t b.val) =
       (primePartitionCount m : ℝ) * Real.exp (-t * (m : ℝ)) := by
-    have hbij : (∑ b ∈ F.subtype (fun n ↦ sumPrimeFactors n = m), expNegSumPrimeFactors t b.1) =
+    have hbij : (∑ b ∈ F.subtype (fun n ↦ sumPrimeFactors n = m), expNegSumPrimeFactors t b.val) =
         ∑ n ∈ F, expNegSumPrimeFactors t n := by
-      refine Finset.sum_bij (fun b _ ↦ b.1)
+      refine Finset.sum_bij (fun b _ ↦ b.val)
         (fun b hb ↦ Finset.mem_subtype.mp hb)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun n hn ↦ ⟨⟨n, (Finset.mem_filter.mp hn).2⟩, Finset.mem_subtype.mpr hn, rfl⟩)
@@ -1227,7 +1232,7 @@ end Asymptotics
 section UnrestrictedSharpness
 
 private def partsOfSubset (k : ℕ) (S : Finset (Fin k)) : Multiset ℕ :=
-  (S.val.map fun i ↦ i.1 + 1) + (S.val.map fun i ↦ 2 * k - i.1) +
+  (S.val.map fun i ↦ i.val + 1) + (S.val.map fun i ↦ 2 * k - i.val) +
     ((Finset.univ \ S).val.map fun _ ↦ 2 * k + 1)
 
 private def partitionOfSubset (k : ℕ) (S : Finset (Fin k)) :
@@ -1237,32 +1242,32 @@ private def partitionOfSubset (k : ℕ) (S : Finset (Fin k)) :
     simp only [partsOfSubset, Multiset.mem_add, Multiset.mem_map, Finset.mem_val] at hp
     rcases hp with (⟨i, _, rfl⟩ | ⟨i, _, rfl⟩) | ⟨i, _, rfl⟩
     · exact Nat.succ_pos _
-    · have hi : i.1 < k := i.isLt
+    · have hi : i.val < k := i.isLt
       omega
     · exact Nat.succ_pos _
   parts_sum := by
     simp only [partsOfSubset, Multiset.sum_add]
-    change (∑ i ∈ S, (i.1 + 1)) + (∑ i ∈ S, (2 * k - i.1)) +
+    change (∑ i ∈ S, (i.val + 1)) + (∑ i ∈ S, (2 * k - i.val)) +
       (∑ _i ∈ Finset.univ \ S, (2 * k + 1)) = k * (2 * k + 1)
     rw [← Finset.sum_add_distrib]
-    have hpair : ∑ i ∈ S, ((i.1 + 1) + (2 * k - i.1)) = ∑ _i ∈ S, (2 * k + 1) := by
+    have hpair : ∑ i ∈ S, ((i.val + 1) + (2 * k - i.val)) = ∑ _i ∈ S, (2 * k + 1) := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi : i.1 < k := i.isLt
+      have hi : i.val < k := i.isLt
       omega
     rw [hpair, add_comm, Finset.sum_sdiff (Finset.subset_univ S), Finset.sum_const,
       Finset.card_fin, smul_eq_mul]
 
 private lemma mem_partsOfSubset_iff {k : ℕ} (S : Finset (Fin k)) (j : Fin k) :
-    j.1 + 1 ∈ partsOfSubset k S ↔ j ∈ S := by
+    j.val + 1 ∈ partsOfSubset k S ↔ j ∈ S := by
   simp only [partsOfSubset, Multiset.mem_add, Multiset.mem_map, Finset.mem_val]
   constructor
   · rintro ((⟨i, hi, hij⟩ | ⟨i, _, hij⟩) | ⟨_, _, hij⟩)
     · have : i = j := Fin.ext (by omega)
       rwa [← this]
-    · have hi_lt : i.1 < k := i.isLt
-      have hj_lt : j.1 < k := j.isLt
+    · have hi_lt : i.val < k := i.isLt
+      have hj_lt : j.val < k := j.isLt
       omega
-    · have hj_lt : j.1 < k := j.isLt
+    · have hj_lt : j.val < k := j.isLt
       omega
   · intro hj
     left; left

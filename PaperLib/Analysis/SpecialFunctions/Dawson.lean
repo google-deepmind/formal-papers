@@ -2,10 +2,10 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.Dawson
 
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.Analysis.SumIntegralComparisons
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -15,16 +15,17 @@ This module develops the real-analytic theory of Dijkstra's two-parameter genera
 integral
 $$F(\lambda, p, x) = e^{-\lambda x^p} \int_0^x e^{\lambda u^p}\,du$$
 (D. Dijkstra, *Mathematics of Computation* 31 (1977), 503--510) together with the classical
-Dawson integral $D(x) = e^{-x^2} \int_0^x e^{u^2}\,du$ and the associated discrete
-logarithmic-power harmonic-exponential sums
+Dawson integral $D(x) = e^{-x^2} \int_0^x e^{u^2}\,du$ (defined via `TauCeti.dawson`) and the
+associated discrete logarithmic-power harmonic-exponential sums
 $$S_n(\lambda, p) = \sum_{k=1}^n \frac{1}{k} \exp\!\Bigl(-\lambda\bigl((\log(n + 1))^p
   - (\log(k + 1))^p\bigr)\Bigr).$$
 
 ## Main declarations
 
 * `Real.genDawson`, `Real.dawson`, `Real.genDawson_def`, `Real.dawson_def`,
-  `Real.genDawson_zero`, `Real.dawson_zero`, `Real.dawson_eq_genDawson`, `Real.dawson_neg`,
-  `Real.genDawson_pos`, `Real.genDawson_nonneg`, `Real.genDawson_one`, `Real.genDawson_zero_lam`:
+  `Real.ofReal_dawson`, `Real.genDawson_zero`, `Real.dawson_zero`, `Real.dawson_eq_genDawson`,
+  `Real.dawson_neg`, `Real.genDawson_pos`, `Real.genDawson_nonneg`, `Real.genDawson_one`,
+  `Real.genDawson_zero_lam`:
   definitions, origin values, classical correspondence on $[0, \infty)$, global odd parity of
   `Real.dawson`, positivity, and closed forms at $p = 1$ and $\lambda = 0$.
 * `Real.hasDerivAt_genDawson`, `Real.hasDerivAt_dawson`, `Real.continuous_dawson`:
@@ -48,9 +49,14 @@ $$S_n(\lambda, p) = \sum_{k=1}^n \frac{1}{k} \exp\!\Bigl(-\lambda\bigl((\log(n +
   sums, $\mathcal{O}((\log(n + 1))^{-(p - 1)})$ decay for $p > 1$, uniform positive lower bounds
   and positive $\limsup$ for $0 < p \le 1$, and the sharp vanishing equivalence
   $\lim_{n \to \infty} S_n(\lambda, p) = 0 \iff 1 < p$.
+
+## References
+
+* Ioannis Markou, *A simple consensus model for an increasing population of agents with i.i.d
+  incoming opinions*, arXiv:2311.11774 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Asymptotics Filter MeasureTheory Set Topology
 
@@ -60,22 +66,47 @@ namespace Real
 
 /-- Dijkstra's generalized Dawson integral
 $F(\lambda, p, x) = \exp(-\lambda x^p) \int_0^x \exp(\lambda u^p)\,du$. -/
+@[expose]
 noncomputable def genDawson (lam p x : ℝ) : ℝ :=
   Real.exp (-lam * x ^ p) * ∫ u in (0 : ℝ)..x, Real.exp (lam * u ^ p)
 
-/-- The classical Dawson integral $D(x) = \exp(-x^2) \int_0^x \exp(u^2)\,du$. -/
+/-- The classical Dawson integral $D(x) = \exp(-x^2) \int_0^x \exp(u^2)\,du$,
+defined as the real part of `TauCeti.dawson (x : ℂ)`. -/
+@[expose]
 noncomputable def dawson (x : ℝ) : ℝ :=
-  Real.exp (-x ^ 2) * ∫ u in (0 : ℝ)..x, Real.exp (u ^ 2)
+  (TauCeti.dawson (x : ℂ)).re
 
 /-- Definitional expansion of `Real.genDawson`. -/
 theorem genDawson_def (lam p x : ℝ) :
     genDawson lam p x = Real.exp (-lam * x ^ p) * ∫ u in (0 : ℝ)..x, Real.exp (lam * u ^ p) :=
   rfl
 
-/-- Definitional expansion of `Real.dawson`. -/
-theorem dawson_def (x : ℝ) :
-    dawson x = Real.exp (-x ^ 2) * ∫ u in (0 : ℝ)..x, Real.exp (u ^ 2) :=
+private lemma tauCeti_dawson_ofReal (x : ℝ) :
+    TauCeti.dawson (x : ℂ) =
+      ((Real.exp (-x ^ 2) * ∫ u in (0 : ℝ)..x, Real.exp (u ^ 2) : ℝ) : ℂ) := by
+  have hint : (∫ s in (0 : ℝ)..1, (x : ℂ) * Complex.exp (((s : ℂ) * x) ^ 2)) =
+      ((∫ u in (0 : ℝ)..x, Real.exp (u ^ 2) : ℝ) : ℂ) := by
+    have hpt : ∀ s : ℝ, (x : ℂ) * Complex.exp (((s : ℂ) * x) ^ 2) =
+        ((x * Real.exp ((s * x) ^ 2) : ℝ) : ℂ) := fun s ↦ by
+      rw [← Complex.ofReal_mul, ← Complex.ofReal_pow, ← Complex.ofReal_exp,
+        ← Complex.ofReal_mul]
+    simp_rw [hpt, intervalIntegral.integral_ofReal, intervalIntegral.integral_const_mul]
+    congr 1
+    simpa only [smul_eq_mul, zero_mul, one_mul] using
+      intervalIntegral.smul_integral_comp_mul_right (fun u : ℝ ↦ Real.exp (u ^ 2)) x
+        (a := (0 : ℝ)) (b := 1)
+  rw [TauCeti.dawson_def, hint]
+  push_cast
   rfl
+
+/-- Integral representation of `Real.dawson`. -/
+theorem dawson_def (x : ℝ) :
+    dawson x = Real.exp (-x ^ 2) * ∫ u in (0 : ℝ)..x, Real.exp (u ^ 2) := by
+  rw [dawson, tauCeti_dawson_ofReal, Complex.ofReal_re]
+
+/-- On the real axis, `TauCeti.dawson` equals `(Real.dawson x : ℂ)`. -/
+theorem ofReal_dawson (x : ℝ) : (dawson x : ℂ) = TauCeti.dawson x := by
+  rw [dawson_def, tauCeti_dawson_ofReal]
 
 /-- `Real.genDawson` vanishes at `x = 0`. -/
 @[simp, grind =]
@@ -85,7 +116,7 @@ theorem genDawson_zero (lam p : ℝ) : genDawson lam p 0 = 0 := by
 /-- `Real.dawson` vanishes at `x = 0`. -/
 @[simp, grind =]
 theorem dawson_zero : dawson 0 = 0 := by
-  simp [dawson_def]
+  simp [dawson, TauCeti.dawson_zero]
 
 /-- On `[0, ∞)`, `Real.dawson` agrees with `Real.genDawson 1 2`. -/
 theorem dawson_eq_genDawson (x : ℝ) (hx : 0 ≤ x) : dawson x = genDawson 1 2 x := by
@@ -98,11 +129,7 @@ theorem dawson_eq_genDawson (x : ℝ) (hx : 0 ≤ x) : dawson x = genDawson 1 2 
 /-- `Real.dawson` is an odd function on `ℝ`. -/
 @[simp, grind =]
 theorem dawson_neg (x : ℝ) : dawson (-x) = -dawson x := by
-  rw [dawson_def, dawson_def, neg_sq]
-  have h := intervalIntegral.integral_comp_neg (a := (0 : ℝ)) (b := x) (fun u ↦ Real.exp (u ^ 2))
-  simp only [neg_sq, neg_zero] at h
-  rw [intervalIntegral.integral_symm, h]
-  ring
+  simp [dawson, TauCeti.dawson_neg]
 
 private lemma continuous_exp_mul_rpow (lam : ℝ) {p : ℝ} (hp : 0 ≤ p) :
     Continuous fun u : ℝ ↦ Real.exp (lam * u ^ p) :=
@@ -200,21 +227,16 @@ theorem hasDerivAt_genDawson {lam p x : ℝ} (hp : 0 < p) (hx : 0 < x) :
 /-- First-order linear ODE for `Real.dawson` everywhere on `ℝ`:
 `dawson'(x) = 1 - 2 * x * dawson x`. -/
 theorem hasDerivAt_dawson (x : ℝ) : HasDerivAt dawson (1 - 2 * x * dawson x) x := by
-  have hf_cont : Continuous fun u : ℝ ↦ Real.exp (u ^ 2) := by fun_prop
-  have hI : HasDerivAt (fun y : ℝ ↦ ∫ u in (0 : ℝ)..y, Real.exp (u ^ 2)) (Real.exp (x ^ 2)) x :=
-    intervalIntegral.integral_hasDerivAt_right (hf_cont.intervalIntegrable 0 x)
-      (hf_cont.stronglyMeasurableAtFilter volume (𝓝 x)) hf_cont.continuousAt
-  have hexp : HasDerivAt (fun y : ℝ ↦ Real.exp (-y ^ 2)) (Real.exp (-x ^ 2) * (-(2 * x))) x := by
-    simpa using (((hasDerivAt_pow 2 x).neg).exp)
-  have hprod : HasDerivAt dawson
-      (Real.exp (-x ^ 2) * (-(2 * x)) * (∫ u in (0 : ℝ)..x, Real.exp (u ^ 2)) +
-        Real.exp (-x ^ 2) * Real.exp (x ^ 2)) x :=
-    hexp.mul hI
-  refine hprod.congr_deriv ?_
-  have hexp1 : Real.exp (-x ^ 2) * Real.exp (x ^ 2) = 1 := by
-    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-  rw [dawson_def]
-  linear_combination hexp1
+  have h1 : HasDerivAt (fun t : ℝ ↦ TauCeti.dawson (t : ℂ))
+      (1 - 2 * (x : ℂ) * TauCeti.dawson x) x :=
+    (TauCeti.hasDerivAt_dawson (x : ℂ)).comp_ofReal
+  have h2 : HasDerivAt dawson ((1 - 2 * (x : ℂ) * TauCeti.dawson x).re) x :=
+    Complex.reCLM.hasFDerivAt.comp_hasDerivAt x h1
+  refine h2.congr_deriv ?_
+  have hmul : (2 * (x : ℂ) * TauCeti.dawson x).re = 2 * x * dawson x := by
+    have hre : ((2 * x : ℝ) : ℂ) = 2 * (x : ℂ) := by push_cast; rfl
+    rw [← hre, Complex.re_ofReal_mul, dawson]
+  rw [Complex.sub_re, Complex.one_re, hmul]
 
 /-- `Real.dawson` is continuous on `ℝ`. -/
 @[fun_prop]
@@ -680,6 +702,7 @@ theorem tendsto_dawson_atTop : Tendsto dawson atTop (𝓝 0) := by
 /-- The discrete logarithmic-power harmonic-exponential sum
 $$S_n(\lambda, p) = \sum_{k=1}^n \frac{1}{k} \exp\!\Bigl(-\lambda \bigl((\log(n + 1))^p -
   (\log(k + 1))^p\bigr)\Bigr).$$ -/
+@[expose]
 noncomputable def logPowHarmonicSum (lam p : ℝ) (n : ℕ) : ℝ :=
   ∑ k ∈ Finset.Icc 1 n,
     (1 / (k : ℝ)) * Real.exp (-lam * ((Real.log (n + 1)) ^ p - (Real.log (k + 1)) ^ p))
@@ -934,6 +957,44 @@ private lemma integral_logPowIntegrand_le {lam p : ℝ} (hlam : 0 < lam) (hp : 1
     simpa only [hcast] using hint_le
   linarith [hle', hgM_nn]
 
+private lemma sum_Ico_le_integral_of_monotoneOn {f : ℝ → ℝ} {a : ℕ}
+    (hf_mono : MonotoneOn f (Set.Ici (a : ℝ))) (hf_cont : ContinuousOn f (Set.Ici (a : ℝ))) :
+    ∀ k : ℕ, a ≤ k → ∑ m ∈ Finset.Ico a k, f m ≤ ∫ x in (a : ℝ)..(k : ℝ), f x
+  | 0, hk => by
+    have ha : a = 0 := Nat.le_zero.mp hk
+    subst ha
+    simp
+  | k + 1, hk => by
+    rcases hk.eq_or_lt with h_eq | h_lt
+    · rw [← h_eq, Finset.Ico_self, Finset.sum_empty, intervalIntegral.integral_same]
+    · have hk' : a ≤ k := Nat.lt_succ_iff.mp h_lt
+      have ih := sum_Ico_le_integral_of_monotoneOn hf_mono hf_cont k hk'
+      have hak : (a : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk'
+      have hk1 : (k : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by norm_cast; omega
+      have ha_sub_k : Set.uIcc (a : ℝ) (k : ℝ) ⊆ Set.Ici (a : ℝ) := by
+        rw [Set.uIcc_of_le hak]
+        exact Set.Icc_subset_Ici_self
+      have hk_sub_k1 : Set.uIcc (k : ℝ) ((k + 1 : ℕ) : ℝ) ⊆ Set.Ici (a : ℝ) := by
+        rw [Set.uIcc_of_le hk1]
+        intro x hx
+        exact hak.trans hx.1
+      have hsplit : ∫ x in (a : ℝ)..((k + 1 : ℕ) : ℝ), f x =
+          (∫ x in (a : ℝ)..(k : ℝ), f x) + ∫ x in (k : ℝ)..((k + 1 : ℕ) : ℝ), f x :=
+        (intervalIntegral.integral_add_adjacent_intervals
+          ((hf_cont.mono ha_sub_k).intervalIntegrable)
+          ((hf_cont.mono hk_sub_k1).intervalIntegrable)).symm
+      have hstep : f k ≤ ∫ x in (k : ℝ)..((k + 1 : ℕ) : ℝ), f x := by
+        have hconst : f k = ∫ _ in (k : ℝ)..((k + 1 : ℕ) : ℝ), f k := by
+          rw [intervalIntegral.integral_const, smul_eq_mul]
+          push_cast
+          ring
+        rw [hconst]
+        refine intervalIntegral.integral_mono_on hk1 intervalIntegrable_const
+          ((hf_cont.mono hk_sub_k1).intervalIntegrable) fun x hx ↦ ?_
+        exact hf_mono hak (hak.trans hx.1) hx.1
+      rw [Finset.sum_Ico_succ_top hk', hsplit]
+      exact add_le_add ih hstep
+
 private lemma logPowHarmonicSum_superlinear_upper {lam p : ℝ} (hlam : 0 < lam) (hp : 1 < p) :
     ∃ (M₀ : ℕ) (C₁ : ℝ), 2 ≤ M₀ ∧ 0 ≤ C₁ ∧
       ∀ n : ℕ, M₀ ≤ n →
@@ -961,11 +1022,11 @@ private lemma logPowHarmonicSum_superlinear_upper {lam p : ℝ} (hlam : 0 < lam)
       rfl
     rw [hsplit1, ← Finset.sum_Ico_consecutive (f := fun m : ℕ ↦ logPowIntegrand lam p m)
       hM₀_ge2 hn_lt.le]
-  have hmono : MonotoneOn (logPowIntegrand lam p) (Set.Icc (M₀ : ℝ) ((n + 1 : ℕ) : ℝ)) :=
-    (monotoneOn_logPowIntegrand hM₀).mono Set.Icc_subset_Ici_self
+  have hcont_Ici : ContinuousOn (logPowIntegrand lam p) (Set.Ici (M₀ : ℝ)) :=
+    (continuousOn_logPowIntegrand lam p).mono fun x hx ↦ (hM₀ x hx).1
   have hsum_le_int : ∑ m ∈ Finset.Ico M₀ (n + 1), logPowIntegrand lam p m ≤
       ∫ x in (M₀ : ℝ)..((n + 1 : ℕ) : ℝ), logPowIntegrand lam p x :=
-    hmono.sum_le_integral_Ico hn_lt.le
+    sum_Ico_le_integral_of_monotoneOn (monotoneOn_logPowIntegrand hM₀) hcont_Ici (n + 1) hn_lt.le
   have hint_ub := integral_logPowIntegrand_le hlam hp hM₀ hn_lt
   have hsum_ub : ∑ m ∈ Finset.Icc 2 (n + 1), logPowIntegrand lam p m ≤
       C₁ + 2 * dawsonAsympProfile lam p (Real.log (n + 1)) + logPowIntegrand lam p (n + 1) := by

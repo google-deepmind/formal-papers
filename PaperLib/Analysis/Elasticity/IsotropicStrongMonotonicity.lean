@@ -23,6 +23,12 @@ semidefiniteness and positive definiteness of `fderivMatrix f v`.
   hyperelastic potential characterization of weak Hilbert monotonicity.
 - `Elasticity.isStrongHilbertMonotone_of_hasFDerivAt_dot`:
   hyperelastic potential characterization of strong Hilbert monotonicity.
+
+## References
+
+* Ionel-Dumitrel Ghiba, Franz Gmeineder, Sebastian Holthausen, Robert J. Martin, Patrizio Neff,
+  *The Biot stress -- right stretch relation for the compressible Neo-Hooke-Ciarlet-Geymonat
+  model and Rivlin's cube problem*, arXiv:2408.03821 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -39,7 +45,7 @@ local instance instContinuousSMulSelfAdjointStrongMono {n : ℕ} :
     ContinuousSMul ℝ (selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) where
   continuous_smul := by
     rw [Topology.IsInducing.subtypeVal.continuous_iff]
-    exact continuous_fst.smul (continuous_subtype_val.comp continuous_snd)
+    exact continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)
 
 /-! ### Strong Hilbert-Monotonicity Equivalence (Theorem 3.9, Strong Case) -/
 
@@ -119,7 +125,7 @@ theorem isStrongHilbertMonotone_symmTensorMap_iff {n : ℕ} {f : (Fin n → ℝ)
     have hf_strong : IsStrongVectorMonotone f :=
       isStrongVectorMonotone_iff.mpr ⟨hf_cd, hf_deriv⟩
     have hf_strict : IsStrictVectorMonotone f := hf_strong.isStrictVectorMonotone
-    set hUH : U.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr U.2
+    set hUH : U.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr U.property
     let Q₀ : Matrix (Fin n) (Fin n) ℝ := (hUH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)ᵀ
     have hQ₀ : Q₀ ∈ Matrix.orthogonalGroup (Fin n) ℝ :=
       orthogonal_transpose_mem hUH.eigenvectorUnitary.prop
@@ -134,7 +140,7 @@ theorem isStrongHilbertMonotone_symmTensorMap_iff {n : ℕ} {f : (Fin n → ℝ)
       apply Subtype.ext
       simp only [Function.comp_apply, coe_symmTensorMap, coe_symmConjCLE]
       exact isotropicTensorFun_conj_orthogonal hf_symm (fun _ _ hw _ ↦ hw _)
-        (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2) (fun k ↦ hS.eigenvalues_pos k) hQ₀
+        (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property) (fun k ↦ hS.eigenvalues_pos k) hQ₀
     have hf_diff : DifferentiableAt ℝ f x₀ :=
       (hf_cd.differentiableOn one_ne_zero).differentiableAt
         ((isOpen_posOrthant n).mem_nhds hx₀_pos)
@@ -175,7 +181,7 @@ theorem isStrongHilbertMonotone_symmTensorMap_iff {n : ℕ} {f : (Fin n → ℝ)
       have hp_lt : p.1 < p.2 := (Finset.mem_filter.mp hp).2
       rcases eq_or_ne (x₀ p.1) (x₀ p.2) with hxeq | hxne
       · have hHeig : ∀ᶠ S : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) in 𝓝 (symmDiagCLM n x₀),
-            (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.2).eigenvalues ∈ PosOrthant n := by
+            (Matrix.isHermitian_iff_isSelfAdjoint.mpr S.property).eigenvalues ∈ PosOrthant n := by
           filter_upwards [(isOpen_selfAdjoint_posDef n).mem_nhds
             (Matrix.posDef_diagonal_iff.mpr hx₀_pos)] with S hS k
           exact hS.eigenvalues_pos k

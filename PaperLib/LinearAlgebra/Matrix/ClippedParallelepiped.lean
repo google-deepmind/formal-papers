@@ -3,6 +3,7 @@ module
 public import PaperLib.LinearAlgebra.Matrix.MaximalSubdeterminant
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -26,6 +27,11 @@ SVD-based basis reduction for coordinate-clipped parallelepipeds.
   expressing the intersection of a parallelepiped `{V *ᵥ y | ∀ i, |y i| ≤ Y i}` with an
   axis-aligned box `{z | ∀ j, |z j| ≤ Z j}` inside `{W *ᵥ t | ∀ i, |t i| ≤ 1}` with entrywise
   control `|W j i| ≤ C_d * min (Y i * ‖V.col i‖₂) (Z j)`.
+
+## References
+
+* Pierre Germain, Simon L. Rydin Myerson, *Bounds for spectral projectors on generic tori*,
+  arXiv:2207.02967 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,9 +53,9 @@ theorem volume_image_mulVec_Icc {d : ℕ} (A : Matrix (Fin d) (Fin d) ℝ) {a b 
     (hab : ∀ i, a i ≤ b i) :
     (volume : Measure (Fin d → ℝ)) ((fun x ↦ A *ᵥ x) '' Set.Icc a b) =
       ENNReal.ofReal (|A.det| * ∏ i : Fin d, (b i - a i)) := by
-  change (volume : Measure (Fin d → ℝ)) (A.toLin' '' Set.Icc a b) = _
-  rw [(volume : Measure (Fin d → ℝ)).addHaar_image_linearMap A.toLin' (Set.Icc a b),
-    LinearMap.det_toLin', Real.volume_Icc_pi,
+  change (volume : Measure (Fin d → ℝ)) (A.mulVecLin '' Set.Icc a b) = _
+  rw [(volume : Measure (Fin d → ℝ)).addHaar_image_linearMap A.mulVecLin (Set.Icc a b),
+    det_mulVecLin A, Real.volume_Icc_pi,
     ← ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ sub_nonneg.mpr (hab i)),
     ← ENNReal.ofReal_mul (abs_nonneg _)]
 
@@ -208,7 +214,7 @@ theorem exists_pos_volume_thickened_zonotope_box_le (d : ℕ) :
       · simp only [FullSVD.sigmaMatrix_apply, Fin.val_castLE, ↓reduceDIte, sVec, x]
         congr 2
       · intro b _ hb
-        simp [FullSVD.sigmaMatrix_apply, show i.1 ≠ b.1 from fun h ↦ hb (Fin.ext h.symm)]
+        simp [FullSVD.sigmaMatrix_apply, show i.val ≠ b.val from fun h ↦ hb (Fin.ext h.symm)]
       · exact fun h ↦ absurd (Finset.mem_univ _) h
     calc
       A *ᵥ x = D.U *ᵥ (diagonal sVec *ᵥ x) := by rw [mulVec_mulVec]
@@ -348,21 +354,22 @@ private lemma exists_active_clipped_basis {d r : ℕ} (hd0 : d ≠ 0) (hrd : r �
     intro k
     have htop : N⁻¹ = Mstack.submatrix (fun i : Fin r ↦ finSumFinEquiv (Sum.inl i)) id := by
       ext i a; simp [Mstack]
-    have h1 : matrixSingularValue N⁻¹ (Fin.rev k).1 ≤ matrixSingularValue Mstack (Fin.rev k).1 := by
+    have h1 : matrixSingularValue N⁻¹ (Fin.rev k).val ≤
+        matrixSingularValue Mstack (Fin.rev k).val := by
       conv_lhs => rw [htop]
       exact matrixSingularValue_submatrix_rows_le Mstack
-        (finSumFinEquiv.injective.comp Sum.inl_injective) (Fin.rev k).1
-    have h2 : matrixSingularValue Mstack (Fin.rev k).1 = D.s (cm (Fin.rev k)) := by
+        (finSumFinEquiv.injective.comp Sum.inl_injective) (Fin.rev k).val
+    have h2 : matrixSingularValue Mstack (Fin.rev k).val = D.s (cm (Fin.rev k)) := by
       simpa [cm] using (isFullSVD_canonicalFullSVD Mstack).matrixSingularValue_eq (cm (Fin.rev k))
     rw [← h2]
     refine le_trans ?_ h1
     rw [matrixSingularValue_inv_eq_inv_rev hN_det k]
-    have hNk_pos : 0 < matrixSingularValue N k.1 := by
+    have hNk_pos : 0 < matrixSingularValue N k.val := by
       obtain ⟨_, _, hsN, _, hNeq⟩ := isFullSVD_canonicalFullSVD N
-      rw [(isFullSVD_canonicalFullSVD N).matrixSingularValue_eq ⟨k.1, by simp [k.2]⟩]
+      rw [(isFullSVD_canonicalFullSVD N).matrixSingularValue_eq ⟨k.val, by simp [k.isLt]⟩]
       refine lt_of_le_of_ne (hsN _) fun h0 ↦ hN_det.ne_zero ?_
       have hdiag : (canonicalFullSVD N).sigmaMatrix =
-          diagonal (fun i : Fin r ↦ (canonicalFullSVD N).s ⟨i.1, by simp [i.2]⟩) := by
+          diagonal (fun i : Fin r ↦ (canonicalFullSVD N).s ⟨i.val, by simp [i.isLt]⟩) := by
         ext i j
         by_cases hij : i = j
         · subst hij; simp [FullSVD.sigmaMatrix_apply]
@@ -382,7 +389,7 @@ private lemma exists_active_clipped_basis {d r : ℕ} (hd0 : d ≠ 0) (hrd : r �
   have hDsig : D.sigmaMatrix = Etop * diagonal (fun b : Fin r ↦ D.s (cm b)) := by
     ext row b
     rw [mul_diagonal]
-    by_cases h : row.1 = b.1
+    by_cases h : row.val = b.val
     · simp only [Etop, submatrix_apply, id_eq, Matrix.one_apply, Fin.ext_iff, Fin.val_castLE, h,
         ↓reduceIte, one_mul, FullSVD.sigmaMatrix_apply, ↓reduceDIte, cm, finCongr_apply]
       congr 1
@@ -591,12 +598,13 @@ theorem exists_pos_clipped_parallelepiped_basis (d : ℕ) :
         exact abs_nonpos_iff.mp ((hy i).trans_eq hYi0)
       rw [hz, hy0, mulVec_zero, zero_mulVec]
   let eS : Fin r ≃ S := (Fintype.equivFin S).symm
-  let rawNorm : Fin r → ℝ := fun a ↦ Y (eS a).1 * ‖WithLp.toLp 2 (Vmat.col (eS a).1)‖
+  let rawNorm : Fin r → ℝ := fun a ↦ Y (eS a).val * ‖WithLp.toLp 2 (Vmat.col (eS a).val)‖
   let σs : Equiv.Perm (Fin r) := Tuple.sortDesc rawNorm
-  let idx : Fin r → Fin d := fun a ↦ (eS (σs a)).1
+  let idx : Fin r → Fin d := fun a ↦ (eS (σs a)).val
   have hidx_inj : Function.Injective idx :=
     Subtype.val_injective.comp (eS.injective.comp σs.injective)
-  have hidx_pos : ∀ a : Fin r, 0 < Y (idx a) := fun a ↦ (Finset.mem_filter.mp (eS (σs a)).2).2
+  have hidx_pos : ∀ a : Fin r, 0 < Y (idx a) :=
+      fun a ↦ (Finset.mem_filter.mp (eS (σs a)).property).2
   let g : Fin r → ℝ := rawNorm ∘ σs
   have hg_pos : ∀ a : Fin r, 0 < g a := fun a ↦
     mul_pos (hidx_pos a) (norm_pos_iff.mpr fun h0 ↦ hV.ne_zero (idx a) (congrArg WithLp.ofLp h0))
@@ -667,7 +675,7 @@ theorem exists_pos_clipped_parallelepiped_basis (d : ℕ) :
       · have hbij : ∑ i ∈ S, Vmat j i * y i =
             ∑ a : Fin r, Vmat j (idx a) * y (idx a) := by
           refine (Finset.sum_bij (fun a (_ : a ∈ Finset.univ) ↦ idx a)
-            (fun a _ ↦ (eS (σs a)).2) (fun _ _ _ _ h ↦ hidx_inj h)
+            (fun a _ ↦ (eS (σs a)).property) (fun _ _ _ _ h ↦ hidx_inj h)
             (fun i hi ↦ ⟨σs.symm (eS.symm ⟨i, hi⟩), Finset.mem_univ _, by simp [idx]⟩)
             (fun _ _ ↦ rfl)).symm
         rw [hbij]
@@ -693,7 +701,7 @@ theorem exists_pos_clipped_parallelepiped_basis (d : ℕ) :
         (fun _ _ ↦ Finset.mem_univ _)
         (fun i₁ hi₁ i₂ hi₂ h ↦
           congrArg Subtype.val (eS.symm.injective (σs.symm.injective (Fin.rev_injective h))))
-        (fun b _ ↦ ⟨(eS (σs (Fin.rev b))).1, (eS (σs (Fin.rev b))).2, by simp⟩)
+        (fun b _ ↦ ⟨(eS (σs (Fin.rev b))).val, (eS (σs (Fin.rev b))).property, by simp⟩)
         (fun i hi ↦ by simp [hi])).symm
 
 /-- Specialization of `Matrix.exists_pos_clipped_parallelepiped_basis` to invertible matrices

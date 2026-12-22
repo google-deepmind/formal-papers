@@ -21,6 +21,11 @@ Euclidean Ramsey theory built on `Set.AreCongruent`, `Set.EuclideanArrow`, and
 - `Set.HasCanonicalRamseyProperty`: configurations admitting a uniform dimension `n₀` for
   diagonal Gallai–Ramsey arrows at all `r ≥ 1`, with closure, boundary evaluations, and
   bounded-color dimension stabilization from `Set.IsEuclideanRamsey`.
+
+## References
+
+* Gennian Ge, Yang Shu, Zixiang Xu, *All rectangles exhibit canonical Ramsey property*,
+  arXiv:2508.02465 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,13 +64,13 @@ private lemma congruent_restrict_subset {K₁ K₂ : Set F} (hsub : K₁ ⊆ K�
     {K' : Set E} {e : K₂ ≃ K'}
     (he : Congruent (fun x : K₂ ↦ (x : F)) (fun x : K₂ ↦ (e x : E))) :
     ∃ K₁' : Set E, K₁' ⊆ K' ∧ K₁.AreCongruent K₁' := by
-  let g : K₁ → E := fun x ↦ (e ⟨x.1, hsub x.2⟩ : E)
+  let g : K₁ → E := fun x ↦ (e ⟨x.val, hsub x.property⟩ : E)
   have hg_inj : Function.Injective g := fun a b hab ↦
     Subtype.ext (Subtype.mk.inj (e.injective (Subtype.ext hab)))
   let K₁' : Set E := Set.range g
-  have hK₁sub : K₁' ⊆ K' := by rintro _ ⟨x, rfl⟩; exact (e ⟨x.1, hsub x.2⟩).2
+  have hK₁sub : K₁' ⊆ K' := by rintro _ ⟨x, rfl⟩; exact (e ⟨x.val, hsub x.property⟩).property
   refine ⟨K₁', hK₁sub, Equiv.ofInjective g hg_inj, fun x₁ x₂ ↦ ?_⟩
-  exact he ⟨x₁.1, hsub x₁.2⟩ ⟨x₂.1, hsub x₂.2⟩
+  exact he ⟨x₁.val, hsub x₁.property⟩ ⟨x₂.val, hsub x₂.property⟩
 
 /-- Downward monotonicity of `Set.HasMonochromaticCopy` in the target configuration `K`. -/
 theorem HasMonochromaticCopy.mono_target {K₁ K₂ : Set F} {S : Set E} {χ : S → α}
@@ -86,13 +91,13 @@ theorem HasMonochromaticCopy.of_areCongruent_target {K₁ : Set F} {K₂ : Set G
 `K : Set F` if there exists a subset `K' ⊆ S` congruent to `K` on which `χ` is injective. -/
 def HasRainbowCopy (K : Set F) (S : Set E) (χ : S → α) : Prop :=
   ∃ (K' : Set E) (hsub : K' ⊆ S),
-    K.AreCongruent K' ∧ Function.Injective (fun x : K' ↦ χ ⟨x.1, hsub x.2⟩)
+    K.AreCongruent K' ∧ Function.Injective (fun x : K' ↦ χ ⟨x.val, hsub x.property⟩)
 
 /-- Definitional equality for `Set.HasRainbowCopy`. -/
 theorem hasRainbowCopy_def (K : Set F) (S : Set E) (χ : S → α) :
     HasRainbowCopy K S χ =
       (∃ (K' : Set E) (hsub : K' ⊆ S),
-        K.AreCongruent K' ∧ Function.Injective (fun x : K' ↦ χ ⟨x.1, hsub x.2⟩)) := by
+        K.AreCongruent K' ∧ Function.Injective (fun x : K' ↦ χ ⟨x.val, hsub x.property⟩)) := by
   unfold HasRainbowCopy; rfl
 
 /-- Equivalence characterization of `Set.HasRainbowCopy`. -/
@@ -100,7 +105,7 @@ theorem hasRainbowCopy_def (K : Set F) (S : Set E) (χ : S → α) :
 theorem hasRainbowCopy_iff {K : Set F} {S : Set E} {χ : S → α} :
     HasRainbowCopy K S χ ↔
       ∃ (K' : Set E) (hsub : K' ⊆ S),
-        K.AreCongruent K' ∧ Function.Injective (fun x : K' ↦ χ ⟨x.1, hsub x.2⟩) := by
+        K.AreCongruent K' ∧ Function.Injective (fun x : K' ↦ χ ⟨x.val, hsub x.property⟩) := by
   unfold HasRainbowCopy; rfl
 
 /-- Downward monotonicity of `Set.HasRainbowCopy` in the target configuration `K`. -/
@@ -109,8 +114,8 @@ theorem HasRainbowCopy.mono_target {K₁ K₂ : Set F} {S : Set E} {χ : S → �
   obtain ⟨K', hKsub, ⟨e, he⟩, hinj⟩ := hasRainbowCopy_iff.mp h
   obtain ⟨K₁', hK₁sub, hcong⟩ := congruent_restrict_subset hsub he
   refine hasRainbowCopy_iff.mpr ⟨K₁', hK₁sub.trans hKsub, hcong, fun a b hab ↦ ?_⟩
-  have heq : (⟨a.1, hK₁sub a.2⟩ : K') = ⟨b.1, hK₁sub b.2⟩ :=
-    hinj (a₁ := ⟨a.1, hK₁sub a.2⟩) (a₂ := ⟨b.1, hK₁sub b.2⟩) hab
+  have heq : (⟨a.val, hK₁sub a.property⟩ : K') = ⟨b.val, hK₁sub b.property⟩ :=
+    hinj (a₁ := ⟨a.val, hK₁sub a.property⟩) (a₂ := ⟨b.val, hK₁sub b.property⟩) hab
   exact Subtype.ext (congrArg (fun z : K' ↦ (z : E)) heq)
 
 /-- Congruence invariance of `Set.HasRainbowCopy` in the target configuration `K`. -/
@@ -156,7 +161,7 @@ theorem euclideanGallaiArrow_univ_iff {r : ℕ} {K₁ : Set F₁} {K₂ : Set F�
         (∃ (K₂' : Set E), K₂.AreCongruent K₂' ∧ Set.InjOn χ K₂') := by
   rw [euclideanGallaiArrow_iff]
   refine ⟨fun h χ ↦ ?_, fun h χ ↦ ?_⟩
-  · rcases h (fun x ↦ χ x.1) with hmono | hrain
+  · rcases h (fun x ↦ χ x.val) with hmono | hrain
     · obtain ⟨c, K₁', _, hcong, hcol⟩ := hasMonochromaticCopy_iff.mp hmono
       exact Or.inl ⟨c, K₁', hcong, fun x hx ↦ hcol x hx⟩
     · obtain ⟨K₂', _, hcong, hinj⟩ := hasRainbowCopy_iff.mp hrain
@@ -167,7 +172,7 @@ theorem euclideanGallaiArrow_univ_iff {r : ℕ} {K₁ : Set F₁} {K₂ : Set F�
         ⟨c, K₁', Set.subset_univ K₁', hcong, fun x hx ↦ hcol x hx⟩)
     · refine Or.inr (hasRainbowCopy_iff.mpr
         ⟨K₂', Set.subset_univ K₂', hcong, fun x y heq ↦ ?_⟩)
-      exact Subtype.ext (hinj x.2 y.2 heq)
+      exact Subtype.ext (hinj x.property y.property heq)
 
 /-- For positive `r`, `S.EuclideanGallaiArrow r K₁ K₂` holds iff every ambient `r`-coloring
 yields a monochromatic copy of `K₁` or a rainbow copy of `K₂` inside `S`. -/
@@ -180,7 +185,7 @@ theorem euclideanGallaiArrow_iff_ambient {S : Set E} {r : ℕ} (hr : 0 < r)
   classical
   rw [euclideanGallaiArrow_iff]
   refine ⟨fun h χ ↦ ?_, fun h χ ↦ ?_⟩
-  · rcases h (fun x ↦ χ x.1) with hmono | hrain
+  · rcases h (fun x ↦ χ x.val) with hmono | hrain
     · obtain ⟨c, K₁', hsub, hcong, hcol⟩ := hasMonochromaticCopy_iff.mp hmono
       exact Or.inl ⟨c, K₁', hsub, hcong, fun x hx ↦ hcol x hx⟩
     · obtain ⟨K₂', hsub, hcong, hinj⟩ := hasRainbowCopy_iff.mp hrain
@@ -193,8 +198,8 @@ theorem euclideanGallaiArrow_iff_ambient {S : Set E} {r : ℕ} (hr : 0 < r)
       simpa [hsub hx] using hcol x hx
     · refine Or.inr (hasRainbowCopy_iff.mpr ⟨K₂', hsub, hcong, fun x y heq ↦ ?_⟩)
       apply Subtype.ext
-      apply hinj x.2 y.2
-      simpa [hsub x.2, hsub y.2] using heq
+      apply hinj x.property y.property
+      simpa [hsub x.property, hsub y.property] using heq
 
 /-- Any ordinary monochromatic arrow `S.EuclideanArrow r K₁` implies the Gallai–Ramsey arrow
 `S.EuclideanGallaiArrow r K₁ K₂`. -/
@@ -207,7 +212,7 @@ theorem EuclideanArrow.euclideanGallaiArrow_left {S : Set E} {r : ℕ}
 theorem EuclideanGallaiArrow.mono_left {S₁ S₂ : Set E} {r : ℕ} {K₁ : Set F₁} {K₂ : Set F₂}
     (hsub : S₁ ⊆ S₂) (h : S₁.EuclideanGallaiArrow r K₁ K₂) : S₂.EuclideanGallaiArrow r K₁ K₂ := by
   intro χ
-  rcases h (fun x ↦ χ ⟨x.1, hsub x.2⟩) with hmono | hrain
+  rcases h (fun x ↦ χ ⟨x.val, hsub x.property⟩) with hmono | hrain
   · obtain ⟨c, K₁', hKsub, hcong, hcol⟩ := hasMonochromaticCopy_iff.mp hmono
     exact Or.inl (hasMonochromaticCopy_iff.mpr
       ⟨c, K₁', hKsub.trans hsub, hcong, fun x hx ↦ hcol x hx⟩)
@@ -229,31 +234,31 @@ theorem EuclideanGallaiArrow.of_areCongruent_left {S₁ : Set E} {S₂ : Set G} 
   intro χ
   rcases h (fun x ↦ χ (eS x)) with hmono | hrain
   · obtain ⟨c, K₁', hsub, hcong, hcol⟩ := hasMonochromaticCopy_iff.mp hmono
-    let g : K₁' → G := fun x ↦ (eS ⟨x.1, hsub x.2⟩ : G)
+    let g : K₁' → G := fun x ↦ (eS ⟨x.val, hsub x.property⟩ : G)
     have hg_inj : Function.Injective g := fun a b hab ↦
       Subtype.ext (Subtype.mk.inj (eS.injective (Subtype.ext hab)))
     let K₁'' : Set G := Set.range g
     have hK₁''sub : K₁'' ⊆ S₂ := by
       rintro _ ⟨x, rfl⟩
-      exact (eS ⟨x.1, hsub x.2⟩).2
+      exact (eS ⟨x.val, hsub x.property⟩).property
     let eK : K₁' ≃ K₁'' := Equiv.ofInjective g hg_inj
     have hcong' : K₁'.AreCongruent K₁'' :=
-      ⟨eK, fun x₁ x₂ ↦ heS ⟨x₁.1, hsub x₁.2⟩ ⟨x₂.1, hsub x₂.2⟩⟩
+      ⟨eK, fun x₁ x₂ ↦ heS ⟨x₁.val, hsub x₁.property⟩ ⟨x₂.val, hsub x₂.property⟩⟩
     refine Or.inl (hasMonochromaticCopy_iff.mpr
       ⟨c, K₁'', hK₁''sub, hcong.trans hcong', fun y hy ↦ ?_⟩)
     rcases hy with ⟨x, rfl⟩
-    exact hcol x.1 x.2
+    exact hcol x.val x.property
   · obtain ⟨K₂', hsub, hcong, hinj⟩ := hasRainbowCopy_iff.mp hrain
-    let g : K₂' → G := fun x ↦ (eS ⟨x.1, hsub x.2⟩ : G)
+    let g : K₂' → G := fun x ↦ (eS ⟨x.val, hsub x.property⟩ : G)
     have hg_inj : Function.Injective g := fun a b hab ↦
       Subtype.ext (Subtype.mk.inj (eS.injective (Subtype.ext hab)))
     let K₂'' : Set G := Set.range g
     have hK₂''sub : K₂'' ⊆ S₂ := by
       rintro _ ⟨x, rfl⟩
-      exact (eS ⟨x.1, hsub x.2⟩).2
+      exact (eS ⟨x.val, hsub x.property⟩).property
     let eK : K₂' ≃ K₂'' := Equiv.ofInjective g hg_inj
     have hcong' : K₂'.AreCongruent K₂'' :=
-      ⟨eK, fun x₁ x₂ ↦ heS ⟨x₁.1, hsub x₁.2⟩ ⟨x₂.1, hsub x₂.2⟩⟩
+      ⟨eK, fun x₁ x₂ ↦ heS ⟨x₁.val, hsub x₁.property⟩ ⟨x₂.val, hsub x₂.property⟩⟩
     refine Or.inr (hasRainbowCopy_iff.mpr ⟨K₂'', hK₂''sub, hcong.trans hcong', fun a b hab ↦ ?_⟩)
     rcases a with ⟨_, x, rfl⟩
     rcases b with ⟨_, y, rfl⟩
@@ -345,19 +350,22 @@ private lemma areCongruent_image_smul_of_areCongruent {V W : Type*}
     rintro _ ⟨x, hx, rfl⟩
     simpa [inv_smul_smul₀ hs] using hx
   let he_scaled : ((s • ·) '' K : Set V) ≃ ((s • ·) '' K' : Set W) :=
-    { toFun := fun y ↦ ⟨s • (e ⟨s⁻¹ • y.1, hmem_inv y.1 y.2⟩).1, ⟨_, (e _).2, rfl⟩⟩
-      invFun := fun z ↦ ⟨s • (e.symm ⟨s⁻¹ • z.1, hmem_inv' z.1 z.2⟩).1, ⟨_, (e.symm _).2, rfl⟩⟩
+    { toFun := fun y ↦ ⟨s • (e ⟨s⁻¹ • y.val, hmem_inv y.val y.property⟩).val, ⟨_,
+        (e _).property, rfl⟩⟩
+      invFun := fun z ↦ ⟨s • (e.symm ⟨s⁻¹ • z.val, hmem_inv' z.val z.property⟩).val, ⟨_,
+          (e.symm _).property, rfl⟩⟩
       left_inv := fun ⟨_, t, ht, rfl⟩ ↦ Subtype.ext (by simp [inv_smul_smul₀ hs])
       right_inv := fun ⟨_, x, hx, rfl⟩ ↦ Subtype.ext (by simp [inv_smul_smul₀ hs]) }
   refine ⟨he_scaled, congruent_iff_dist_eq.mpr fun y₁ y₂ ↦ ?_⟩
-  have hd := he.dist_eq ⟨s⁻¹ • y₁.1, hmem_inv y₁.1 y₁.2⟩ ⟨s⁻¹ • y₂.1, hmem_inv y₂.1 y₂.2⟩
-  have hnorm : ‖s⁻¹ • y₁.1 - s⁻¹ • y₂.1‖ =
-      ‖(e ⟨s⁻¹ • y₁.1, hmem_inv y₁.1 y₁.2⟩).1 -
-        (e ⟨s⁻¹ • y₂.1, hmem_inv y₂.1 y₂.2⟩).1‖ := by
+  have hd := he.dist_eq ⟨s⁻¹ • y₁.val, hmem_inv y₁.val y₁.property⟩ ⟨s⁻¹ • y₂.val, hmem_inv y₂.val
+      y₂.property⟩
+  have hnorm : ‖s⁻¹ • y₁.val - s⁻¹ • y₂.val‖ =
+      ‖(e ⟨s⁻¹ • y₁.val, hmem_inv y₁.val y₁.property⟩).val -
+        (e ⟨s⁻¹ • y₂.val, hmem_inv y₂.val y₂.property⟩).val‖ := by
     simpa [dist_eq_norm] using hd
   rw [← smul_sub, norm_smul, Real.norm_eq_abs, abs_inv] at hnorm
-  change dist y₁.1 y₂.1 = dist (s • (e ⟨s⁻¹ • y₁.1, hmem_inv y₁.1 y₁.2⟩).1)
-    (s • (e ⟨s⁻¹ • y₂.1, hmem_inv y₂.1 y₂.2⟩).1)
+  change dist y₁.val y₂.val = dist (s • (e ⟨s⁻¹ • y₁.val, hmem_inv y₁.val y₁.property⟩).val)
+    (s • (e ⟨s⁻¹ • y₂.val, hmem_inv y₂.val y₂.property⟩).val)
   rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_eq_abs, ← hnorm,
     ← mul_assoc, mul_inv_cancel₀ (abs_ne_zero.mpr hs), one_mul]
 
@@ -366,7 +374,7 @@ theorem EuclideanGallaiArrow.image_smul {S : Set E} {r : ℕ} {K₁ : Set F₁} 
     {s : ℝ} (hs : s ≠ 0) (h : S.EuclideanGallaiArrow r K₁ K₂) :
     ((s • ·) '' S).EuclideanGallaiArrow r ((s • ·) '' K₁) ((s • ·) '' K₂) := by
   intro χ
-  let χ₀ : S → Fin r := fun x ↦ χ ⟨s • x.1, ⟨x.1, x.2, rfl⟩⟩
+  let χ₀ : S → Fin r := fun x ↦ χ ⟨s • x.val, ⟨x.val, x.property, rfl⟩⟩
   rcases h χ₀ with hmono | hrain
   · obtain ⟨c, K₁', hsub, hcong, hcol⟩ := hasMonochromaticCopy_iff.mp hmono
     refine Or.inl (hasMonochromaticCopy_iff.mpr
@@ -381,7 +389,7 @@ theorem EuclideanGallaiArrow.image_smul {S : Set E} {r : ℕ} {K₁ : Set F₁} 
     rcases a with ⟨_, x, hx, rfl⟩
     rcases b with ⟨_, y, hy, rfl⟩
     have hxy : (⟨x, hx⟩ : K₂') = ⟨y, hy⟩ := hinj hab
-    exact Subtype.ext (congrArg (fun z : K₂' ↦ s • z.1) hxy)
+    exact Subtype.ext (congrArg (fun z : K₂' ↦ s • z.val) hxy)
 
 /-- Simultaneous nonzero scaling equivalence for `EuclideanGallaiArrow`. -/
 theorem euclideanGallaiArrow_image_smul_iff {S : Set E} {r : ℕ} {K₁ : Set F₁} {K₂ : Set F₂}
@@ -564,7 +572,7 @@ theorem hasCanonicalRamseyProperty_pair (x y : E) :
   have hcong : ({x, y} : Set E).AreCongruent {p₀, p₁} := by
     rw [← hf_img]
     exact ⟨Equiv.Set.imageOfInjOn f {x, y} hf_inj,
-      congruent_iff_dist_eq.mpr fun a b ↦ hf_dist a.1 a.2 b.1 b.2⟩
+      congruent_iff_dist_eq.mpr fun a b ↦ hf_dist a.val a.property b.val b.property⟩
   by_cases hcol : χ p₀ = χ p₁
   · refine Or.inl ⟨χ p₀, {p₀, p₁}, hcong, ?_⟩
     rintro w (rfl | hw)
@@ -607,7 +615,7 @@ theorem euclideanGallaiArrow_iff_euclideanArrow_of_lt_ncard {E F₁ F₂ : Type*
     have hle : K₂'.ncard ≤ (Set.univ : Set (Fin r)).ncard := by
       rw [← Nat.card_coe_set_eq K₂', ← Nat.card_coe_set_eq (Set.univ : Set (Fin r))]
       exact Nat.card_le_card_of_injective
-        (fun x : K₂' ↦ (⟨χ ⟨x.1, hsub x.2⟩, Set.mem_univ _⟩ : (Set.univ : Set (Fin r))))
+        (fun x : K₂' ↦ (⟨χ ⟨x.val, hsub x.property⟩, Set.mem_univ _⟩ : (Set.univ : Set (Fin r))))
         fun a b hab ↦ hinj (congrArg Subtype.val hab)
     have hfin_card : (Set.univ : Set (Fin r)).ncard = r := by simp [Set.ncard_univ]
     omega

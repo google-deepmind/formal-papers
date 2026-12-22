@@ -59,6 +59,11 @@ $\mathcal{M}$-subspaces, and Nyberg's finite-field inversion permutations:
   `BooleanFunction.not_hasPropP1_of_bijective_fin_two`, `BooleanFunction.nybergPerm`,
   `BooleanFunction.hasPropP1_nybergPerm`, `BooleanFunction.exists_bijective_hasPropP1`,
   `BooleanFunction.cubicP1Map`.
+
+## References
+
+* Sadmir Kudin, Enes Pasalic, Alexandr Polujan, Fengrong Zhang, Haixia Zhao, *Almost
+  Maiorana-McFarland bent functions*, arXiv:2508.14265 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -320,7 +325,7 @@ lemma canonicalProdMSubspace_def (p q : ℕ) : canonicalProdMSubspace p q = Subm
 @[simp] lemma finrank_canonicalProdMSubspace (p q : ℕ) :
     Module.finrank (ZMod 2) (canonicalProdMSubspace p q) = p := by
   let e : ↥(canonicalProdMSubspace p q) ≃ₗ[ZMod 2] (Fin p → ZMod 2) :=
-    { toFun := fun u ↦ u.1.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
+    { toFun := fun u ↦ u.val.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
       invFun := fun x ↦ ⟨(x, 0), by simp⟩
       left_inv := fun ⟨⟨_, y⟩, hxy⟩ ↦ by
         simp only [mem_canonicalProdMSubspace_iff] at hxy; subst hxy; rfl
@@ -367,14 +372,14 @@ lemma canonicalEvenMSubspace_def (m k : ℕ) (hk : k ≤ m) :
   obtain rfl := (evenBlockEquiv m k hk).injective heq; simpa using hu
 
 lemma mem_canonicalEvenMSubspace_iff_forall_ge (m k : ℕ) (hk : k ≤ m) (z : Fin (2 * m) → ZMod 2) :
-    z ∈ canonicalEvenMSubspace m k hk ↔ ∀ i : Fin (2 * m), m - k ≤ i.1 → z i = 0 := by
+    z ∈ canonicalEvenMSubspace m k hk ↔ ∀ i : Fin (2 * m), m - k ≤ i.val → z i = 0 := by
   have hcast : (m - k) + (m + k) = 2 * m := by omega
   conv_lhs => rw [← (evenBlockEquiv m k hk).apply_symm_apply z]
   rw [evenBlockEquiv_mem_canonicalEvenMSubspace_iff, funext_iff]
   simp only [evenBlockEquiv_def, LinearEquiv.symm_trans_apply, finCastLinearEquiv_symm,
     finCastLinearEquiv_apply, blockSplitEquiv_symm_snd, Pi.zero_apply]
   refine ⟨fun h i hi ↦ ?_, fun h j ↦ h (Fin.cast hcast (Fin.natAdd (m - k) j)) (by simp)⟩
-  let j : Fin (m + k) := ⟨i.1 - (m - k), by omega⟩
+  let j : Fin (m + k) := ⟨i.val - (m - k), by omega⟩
   have hj : Fin.cast hcast (Fin.natAdd (m - k) j) = i := by ext; simp [j]; omega
   simpa [hj] using h j
 
@@ -766,7 +771,7 @@ private lemma exists_subspace_le_of_le_finrank {n d : ℕ}
     (b.linearIndependent.comp (Fin.castLE hd) (Fin.castLE_injective hd)).map'
       V.subtype V.ker_subtype
   refine ⟨Submodule.span (ZMod 2) (Set.range v), Submodule.span_le.mpr ?_, ?_⟩
-  · rintro _ ⟨i, rfl⟩; exact (b (Fin.castLE hd i)).2
+  · rintro _ ⟨i, rfl⟩; exact (b (Fin.castLE hd i)).property
   · rw [finrank_span_eq_card hli, Fintype.card_fin]
 
 private lemma exists_linearEquiv_map_eq_of_finrank_eq {n : ℕ}
@@ -781,12 +786,12 @@ private lemma exists_linearEquiv_map_eq_of_finrank_eq {n : ℕ}
   let pU := Submodule.prodEquivOfIsCompl U U' hU'
   let pV := Submodule.prodEquivOfIsCompl V V' hV'
   let B := pU.symm.trans ((e₁.prodCongr e₂).trans pV)
-  have hB : ∀ u : U, B u.1 = (e₁ u).1 := fun u ↦ by
-    have hsymm : pU.symm u.1 = (u, 0) := pU.symm_apply_eq.mpr (by simp [pU])
+  have hB : ∀ u : U, B u.val = (e₁ u).val := fun u ↦ by
+    have hsymm : pU.symm u.val = (u, 0) := pU.symm_apply_eq.mpr (by simp [pU])
     simp [B, hsymm, pV]
-  refine ⟨B, ?_⟩; ext y; simp only [Submodule.mem_map, LinearEquiv.coe_coe]
-  refine ⟨fun ⟨x, hx, heq⟩ ↦ heq ▸ hB ⟨x, hx⟩ ▸ (e₁ ⟨x, hx⟩).2,
-    fun hy ↦ ⟨(e₁.symm ⟨y, hy⟩).1, (e₁.symm ⟨y, hy⟩).2, ?_⟩⟩
+  refine ⟨B, ?_⟩; ext y; simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
+  refine ⟨fun ⟨x, hx, heq⟩ ↦ heq ▸ hB ⟨x, hx⟩ ▸ (e₁ ⟨x, hx⟩).property,
+    fun hy ↦ ⟨(e₁.symm ⟨y, hy⟩).val, (e₁.symm ⟨y, hy⟩).property, ?_⟩⟩
   rw [hB (e₁.symm ⟨y, hy⟩), LinearEquiv.apply_symm_apply]
 
 /-- Carlet's $\mathcal{M}$-subspace criterion for $\mathcal{GMM}_{m+k}^\#$ ($k \le m$):
@@ -1026,11 +1031,11 @@ private lemma finrank_map_snd_le_one_of_hasPropP1Star {p q : ℕ}
     convert b.linearIndependent.comp ![⟨0, by omega⟩, ⟨1, by omega⟩]
       (fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp_all [Fin.ext_iff]) using 1
     ext i; fin_cases i <;> rfl
-  have hli : LinearIndependent (ZMod 2) ![u₀.1, u₁.1] := by
+  have hli : LinearIndependent (ZMod 2) ![u₀.val, u₁.val] := by
     convert hli_sub.map' (W.map pr₂).subtype (W.map pr₂).ker_subtype using 1
     ext i; fin_cases i <;> rfl
-  obtain ⟨⟨a₁, a₂⟩, haW, ha₂⟩ := u₀.2; obtain ⟨⟨b₁, b₂⟩, hbW, hb₂⟩ := u₁.2
-  change a₂ = u₀.1 at ha₂; change b₂ = u₁.1 at hb₂; rw [← ha₂, ← hb₂] at hli
+  obtain ⟨⟨a₁, a₂⟩, haW, ha₂⟩ := u₀.property; obtain ⟨⟨b₁, b₂⟩, hbW, hb₂⟩ := u₁.property
+  change a₂ = u₀.val at ha₂; change b₂ = u₁.val at hb₂; rw [← ha₂, ← hb₂] at hli
   refine hφ a₂ b₂ hli ?_; ext y i
   have hxy := isMSubspace_iff_apply.mp hW (a₁, a₂) haW (b₁, b₂) hbW (Pi.single i 1, y)
   have h0y := isMSubspace_iff_apply.mp hW (a₁, a₂) haW (b₁, b₂) hbW (0, y)
@@ -1050,11 +1055,11 @@ private lemma finrank_map_snd_add_finrank_comap_inl {p q : ℕ}
       W.map (LinearMap.snd (ZMod 2) (Fin p → ZMod 2) (Fin q → ZMod 2)) := by ext y; simp [f₂]
   let eKer : LinearMap.ker f₂ ≃ₗ[ZMod 2]
       W.comap (LinearMap.inl (ZMod 2) (Fin p → ZMod 2) (Fin q → ZMod 2)) :=
-    { toFun := fun u ↦ ⟨u.1.1.1, by
-        have h0 : u.1.1.2 = 0 := u.2
-        change (u.1.1.1, (0 : Fin q → ZMod 2)) ∈ W; rw [← h0]; exact u.1.2⟩
+    { toFun := fun u ↦ ⟨u.val.val.1, by
+        have h0 : u.val.val.2 = 0 := u.property
+        change (u.val.val.1, (0 : Fin q → ZMod 2)) ∈ W; rw [← h0]; exact u.val.property⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-      invFun := fun x ↦ ⟨⟨(x.1, 0), x.2⟩, rfl⟩
+      invFun := fun x ↦ ⟨⟨(x.val, 0), x.property⟩, rfl⟩
       left_inv := fun ⟨⟨⟨_, y⟩, _⟩, hy⟩ ↦ by change y = 0 at hy; subst hy; rfl
       right_inv := fun _ ↦ rfl }
   rw [← hrng, ← eKer.finrank_eq]; exact LinearMap.finrank_range_add_finrank_ker f₂
@@ -1121,8 +1126,9 @@ theorem unique_canonicalEvenMSubspace_evenMMForm_iff {m k : ℕ} (hk : k < m)
     let W := Submodule.prod U S
     have hWdim : Module.finrank (ZMod 2) W = m - k := by
       let eProd : W ≃ₗ[ZMod 2] (U × S) :=
-        { toFun := fun w ↦ (⟨w.1.1, w.2.1⟩, ⟨w.1.2, w.2.2⟩), map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl, invFun := fun us ↦ ⟨(us.1.1, us.2.1), ⟨us.1.2, us.2.2⟩⟩
+        { toFun := fun w ↦ (⟨w.val.1, w.property.1⟩, ⟨w.val.2, w.property.2⟩)
+          map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
+          invFun := fun us ↦ ⟨(us.1.val, us.2.val), ⟨us.1.property, us.2.property⟩⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       rw [eProd.finrank_eq, Module.finrank_prod, hUdim, finrank_span_singleton hb₂]; omega
     have hmem_S : ∀ z ∈ S, z = 0 ∨ z = b₂ := fun z hz ↦ by
@@ -1201,8 +1207,8 @@ theorem eq_canonicalEqualMSubspace_of_hasPropP1_of_bijective {m : ℕ} (hm : 2 �
     have hsurj : LinearMap.range res = ⊤ := LinearMap.range_eq_top.mpr fun φ ↦ by
       let Λ := (φ.coprod (0 : U' →ₗ[ZMod 2] ZMod 2)).comp pU.symm.toLinearMap
       refine ⟨(dotProductDualEquiv m).symm Λ, ?_⟩; ext u
-      have hsymm : pU.symm u.1 = (u, 0) := pU.symm_apply_eq.mpr (by simp [pU])
-      change dotProductDualEquiv m ((dotProductDualEquiv m).symm Λ) u.1 = φ u
+      have hsymm : pU.symm u.val = (u, 0) := pU.symm_apply_eq.mpr (by simp [pU])
+      change dotProductDualEquiv m ((dotProductDualEquiv m).symm Λ) u.val = φ u
       rw [LinearEquiv.apply_symm_apply]; simp [Λ, hsymm]
     have hdual_dim : Module.finrank (ZMod 2) (Module.Dual (ZMod 2) U) = m - 1 := by
       rw [(Module.finBasis (ZMod 2) U).toDualEquiv.symm.finrank_eq, hUdim]; omega

@@ -10,10 +10,9 @@ This module develops algebraic and analytic identities for the multiplicative Ja
 `TauCeti.qTheta` ($\theta_q(w) = (w; q)_\infty (q w^{-1}; q)_\infty$) and its multivariable list
 product `TauCeti.qThetaProd` over normed fields:
 
-1. **Multivariable product, quasi-periodicity, and zero locus**: `TauCeti.qThetaProd` over
-   `List 𝕜`, argument inversion and reflection symmetries, iterated $\mathbb{Z}$-power
-   quasi-periodicity $\theta_q(q^k w) = (-1)^k q^{-k(k-1)/2} w^{-k} \theta_q(w)$, and the exact
-   zero-locus characterization $\theta_q(w) = 0 \iff \exists k \in \mathbb{Z},\, w = q^k$.
+1. **Multivariable product and quasi-periodicity**: `TauCeti.qThetaProd` over `List 𝕜`, argument
+   inversion and reflection symmetries, and iterated $\mathbb{Z}$-power quasi-periodicity
+   $\theta_q(q^k w) = (-1)^k q^{-k(k-1)/2} w^{-k} \theta_q(w)$.
 2. **Jacobi triple product and base-splitting**: bilateral Laurent expansions of
    $(q; q)_\infty \theta_q(\pm z)$ and $(q^2; q^2)_\infty \theta_{q^2}(\pm q X)$, even--odd base
    splitting $\theta_q(w) = \theta_{q^2}(w) \theta_{q^2}(q w)$, argument-squaring
@@ -31,9 +30,8 @@ product `TauCeti.qThetaProd` over normed fields:
 ## Main declarations
 
 * `TauCeti.qThetaProd`: multivariable theta product $\theta_q(a_1, \dots, a_m)$.
-* `TauCeti.qTheta_inv_right`, `TauCeti.qTheta_div_self`, `TauCeti.qTheta_zpow_mul`,
-  `TauCeti.qTheta_eq_zero_iff`: inversion, reflection, $\mathbb{Z}$-shift quasi-periodicity, and
-  zero locus of `TauCeti.qTheta`.
+* `TauCeti.qTheta_inv_right`, `TauCeti.qTheta_div_self`, `TauCeti.qTheta_zpow_mul`:
+  inversion, reflection, and $\mathbb{Z}$-shift quasi-periodicity of `TauCeti.qTheta`.
 * `TauCeti.qPochhammerInf_mul_qTheta_eq_tsum`, `TauCeti.qPochhammerInf_sq_mul_qTheta_mul`:
   bilateral Jacobi triple product expansions in `TauCeti.qTheta` form.
 * `TauCeti.qTheta_eq_qTheta_sq_mul`, `TauCeti.qTheta_sq_sq_eq_mul_neg`,
@@ -49,6 +47,11 @@ product `TauCeti.qThetaProd` over normed fields:
   Warnaar's four-parameter theta identity.
 * `TauCeti.qTheta_weierstrass_witness`, `TauCeti.qTheta_warnaar_witness`,
   `TauCeti.qTheta_warnaar_complex_witness`: concrete non-vacuity and nonvanishing witnesses.
+
+## References
+
+* Dazhao Tang, *An elementary approach to Sun Kim's general theta function identities*,
+  arXiv:2609.09751 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,7 +113,7 @@ theorem qTheta_one_div (q : 𝕜) {w : 𝕜} (hw : w ≠ 0) :
 
 end NormedField
 
-/-! ### Quasi-periodicity, zero locus, Jacobi triple product, and base-splitting -/
+/-! ### Quasi-periodicity, Jacobi triple product, and base-splitting -/
 
 section CompleteNormedField
 
@@ -180,43 +183,6 @@ theorem qTheta_zpow_mul {q w : 𝕜} (hq : ‖q‖ < 1) (hq0 : q ≠ 0) (hw : w 
     rw [← hk1, zpow_add_one₀ (by norm_num : (-1 : 𝕜) ≠ 0), hexp, zpow_add₀ hq0,
       show -(k + 1) = -k + -1 by ring, zpow_add₀ hw, zpow_neg_one]
     ring
-
-/-- The multiplicative theta product vanishes at every integral power of the nome: for
-$0 < \lVert q \rVert < 1$ and $k \in \mathbb{Z}$, $\theta_q(q^k) = 0$. -/
-theorem qTheta_zpow_eq_zero {q : 𝕜} (hq : ‖q‖ < 1) (hq0 : q ≠ 0) (k : ℤ) :
-    qTheta q (q ^ k) = 0 := by
-  simpa using qTheta_zpow_mul hq hq0 one_ne_zero k
-
-/-- Exact zero-locus characterization of `TauCeti.qTheta` on $\mathbb{k}^\times$: for
-$\lVert q \rVert < 1$ and $w \ne 0$, $\theta_q(w) = 0$ if and only if $w = q^k$ for some
-$k \in \mathbb{Z}$. -/
-theorem qTheta_eq_zero_iff {q w : 𝕜} (hq : ‖q‖ < 1) (hw : w ≠ 0) :
-    qTheta q w = 0 ↔ ∃ k : ℤ, w = q ^ k := by
-  constructor
-  · intro h0
-    by_contra hne
-    push Not at hne
-    exact qTheta_ne_zero hq hne h0
-  · rintro ⟨k, rfl⟩
-    by_cases hq0 : q = 0
-    · subst hq0
-      rcases eq_or_ne k 0 with rfl | hk
-      · simp
-      · exact False.elim (hw (zero_zpow k hk))
-    · exact qTheta_zpow_eq_zero hq hq0 k
-
-/-- Exact zero-locus characterization of `TauCeti.qTheta` for nonzero nome: for
-$0 < \lVert q \rVert < 1$ and arbitrary $w \in \mathbb{k}$, $\theta_q(w) = 0$ if and only if
-$w = q^k$ for some $k \in \mathbb{Z}$. -/
-theorem qTheta_eq_zero_iff_of_ne_zero {q w : 𝕜} (hq : ‖q‖ < 1) (hq0 : q ≠ 0) :
-    qTheta q w = 0 ↔ ∃ k : ℤ, w = q ^ k := by
-  by_cases hw : w = 0
-  · subst hw
-    simp only [qTheta_def, sub_zero, mul_zero, inv_zero, tprod_one, mul_one, one_ne_zero,
-      false_iff]
-    rintro ⟨k, hk⟩
-    exact zpow_ne_zero k hq0 hk.symm
-  · exact qTheta_eq_zero_iff hq hw
 
 /-- Jacobi triple product identity in `TauCeti.qTheta` form: for $\lVert q \rVert < 1$ and
 $z \ne 0$, $(q; q)_\infty \theta_q(z) = \sum_{n \in \mathbb{Z}} (-1)^n q^{n(n-1)/2} z^n$. -/

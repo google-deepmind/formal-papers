@@ -6,7 +6,9 @@ public import Mathlib.GroupTheory.Solvable
 public import Mathlib.GroupTheory.SpecificGroups.Alternating.KleinFour
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
+public import TauCeti.GroupTheory.Solvable.DerivedLength
 
 import Mathlib.RingTheory.Coprime.Basic
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
@@ -14,21 +16,22 @@ import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 /-!
 # Conjugation Equivariance, Derived Length, Metabelian Groups, and Cyclic Derived Factors
 
-This module develops four reusable group-theoretic foundations over `Mathlib` and `TauCeti`:
+This module develops four reusable group-theoretic foundations over `Mathlib` and `TauCeti`
+(building on `TauCeti.derivedLength` from `TauCeti.GroupTheory.Solvable.DerivedLength` and
+`MulAut.ker_conjNormal` from `TauCeti.GroupTheory.GroupAction.ConjAct`):
 
-1. **Conjugation equivariance on invariant normal subgroups**: kernel identification
-   `(MulAut.conjNormal (H := N)).ker = Subgroup.centralizer (N : Set G)`, conjugation
-   equivariance for `TauCeti.Subgroup.congrOfMapEq α hN`, centralizer commutation criteria,
+1. **Conjugation equivariance on invariant normal subgroups**: conjugation equivariance for
+   `TauCeti.Subgroup.congrOfMapEq α hN`, centralizer commutation criteria,
    triviality of `MulAut.mapQuotient (Subgroup.centralizer (N : Set G)) α`, and injective
    factorization into the centralizer of `TauCeti.Subgroup.congrOfMapEq α hN` inside `MulAut N`.
-2. **Derived length, metabelian groups, and shift/quotient identities**: `Group.derivedLength`,
-   `Group.IsMetabelian`, isomorphism invariance, subgroup and quotient permanence, and
+2. **Metabelian groups and derived-series shift/quotient identities**: `Group.IsMetabelian`,
+   `Group.derivedLength_le_one_iff_isMulCommutative`, isomorphism/subgroup/quotient permanence,
    `Subgroup.derivedSeriesDerivedSeriesEquiv`,
    `Subgroup.quotientSubgroupOfCommutatorEquivCommutatorQuotient`,
    `Group.derivedLength_derivedSeries`, `Group.derivedLength_quotient_derivedSeries`, and
    `Group.derivedLength_derivedSeries_quotient_derivedSeries`.
-3. **Concrete `[Nontrivial]` separation witnesses**: `DihedralGroup 3` (metabelian, non-abelian,
-   derived length `2`) and `Equiv.Perm (Fin 4)` (solvable, non-metabelian, derived length `3`).
+3. **Concrete `[Nontrivial]` separation witnesses**: `DihedralGroup 3` (metabelian, non-abelian)
+   and `Equiv.Perm (Fin 4)` (solvable, non-metabelian, derived length `3`).
 4. **Cyclic metabelian splitting and three cyclic derived factors**: fixed-point-free semidirect
    splitting of finite metabelian groups with cyclic derived subgroup and cyclic abelianization,
    and impossibility of three cyclic derived factors in a finite solvable group of derived length
@@ -36,17 +39,14 @@ This module develops four reusable group-theoretic foundations over `Mathlib` an
 
 ## Main declarations
 
-- `MulAut.ker_conjNormal`, `MulAut.congrOfMapEq_mul_conjNormal_mul_inv`,
+- `MulAut.congrOfMapEq_mul_conjNormal_mul_inv`,
   `MulAut.congrOfMapEq_inv_mul_conjNormal_mul`, `MulAut.commute_congrOfMapEq_conjNormal_iff`,
   `MulAut.commute_congrOfMapEq_conjNormal_of_quotientGroup_congr_eq_one`,
   `MulAut.commute_congrOfMapEq_conjNormal_of_mapQuotient_eq_one`,
   `MulAut.mapQuotient_centralizer_eq_one_of_forall_commute_conjNormal`,
   `MulAut.quotientCentralizerToCentralizerCongrOfMapEq`,
   `MulAut.quotientCentralizerToCentralizerCongrOfMapEq_injective`
-- `Group.derivedLength`, `Group.derivedLength_def`, `Group.derivedSeries_derivedLength_eq_bot`,
-  `Group.derivedLength_le_iff`, `Group.lt_derivedLength_iff`, `Group.derivedLength_eq_zero_iff`,
-  `Group.derivedLength_le_one_iff_isMulCommutative`, `Group.derivedLength_eq_one_iff`,
-  `MulEquiv.derivedLength_eq`, `Group.derivedLength_subgroup_le`, `Group.derivedLength_quotient_le`
+- `Group.derivedLength_le_one_iff_isMulCommutative`
 - `Group.IsMetabelian`, `Group.isMetabelian_iff`,
   `Group.isMetabelian_iff_isMulCommutative_commutator`,
   `Group.IsMetabelian.isMulCommutative_commutator`, `Group.derivedLength_le_two_iff_isMetabelian`,
@@ -58,7 +58,7 @@ This module develops four reusable group-theoretic foundations over `Mathlib` an
   `Group.derivedLength_derivedSeries_quotient_derivedSeries`
 - `DihedralGroup.isMetabelian`, `DihedralGroup.isMetabelian_three`,
   `DihedralGroup.not_isMulCommutative_three`,
-  `DihedralGroup.derivedLength_three`, `Equiv.Perm.derivedSeries_three_fin_four`,
+  `Equiv.Perm.derivedSeries_three_fin_four`,
   `Equiv.Perm.isSolvable_fin_four`, `Equiv.Perm.not_isMetabelian_fin_four`,
   `Equiv.Perm.derivedLength_fin_four`
 - `Subgroup.commutator_eq_normalClosure_singleton_of_closure_pair`,
@@ -77,17 +77,6 @@ namespace MulAut
 section ConjNormalEquivariance
 
 variable {G : Type*} [Group G]
-
-/-- The kernel of the conjugation homomorphism `MulAut.conjNormal` on a normal subgroup `N` of `G`
-is the centralizer `Subgroup.centralizer (N : Set G)`. -/
-@[simp, grind =]
-theorem ker_conjNormal (N : Subgroup G) [N.Normal] :
-    (MulAut.conjNormal (H := N)).ker = Subgroup.centralizer (N : Set G) := by
-  ext g
-  simp only [MonoidHom.mem_ker, MulEquiv.ext_iff, Subtype.ext_iff, MulAut.conjNormal_apply,
-    MulAut.one_apply, Subgroup.mem_centralizer_iff, SetLike.mem_coe, Subtype.forall]
-  refine forall₂_congr fun n _ ↦ ?_
-  rw [mul_inv_eq_iff_eq_mul, eq_comm]
 
 /-- If `N` is an `α`-invariant normal subgroup of `G`, then conjugating `MulAut.conjNormal g`
 by the restricted automorphism `TauCeti.Subgroup.congrOfMapEq α hN` yields
@@ -208,83 +197,12 @@ namespace Group
 
 section DerivedLength
 
-variable (G : Type*) [Group G]
-
-/-- The derived length of a group `G`, defined as the least natural number `n` with
-`Subgroup.derivedSeries G n = ⊥` (returning `0` if `G` is not solvable; numerical identities are
-guarded by `[Group.IsSolvable G]`). -/
-noncomputable def derivedLength : ℕ :=
-  sInf {n : ℕ | Subgroup.derivedSeries G n = ⊥}
-
-/-- Definitional expansion of `Group.derivedLength`. -/
-theorem derivedLength_def :
-    derivedLength G = sInf {n : ℕ | Subgroup.derivedSeries G n = ⊥} := rfl
-
-variable {G}
-
-@[simp, grind =]
-theorem derivedLength_of_subsingleton [Subsingleton G] : derivedLength G = 0 :=
-  Nat.sInf_eq_zero.mpr (Or.inl (Subsingleton.elim _ _))
-
-/-- For a solvable group `G`, the `derivedLength G`-th term of the derived series is trivial. -/
-@[simp, grind =]
-theorem derivedSeries_derivedLength_eq_bot [hG : IsSolvable G] :
-    Subgroup.derivedSeries G (derivedLength G) = ⊥ :=
-  Nat.sInf_mem (s := {n : ℕ | Subgroup.derivedSeries G n = ⊥}) ((isSolvable_def G).mp hG)
-
-/-- For a solvable group `G`, `derivedLength G ≤ n` if and only if `derivedSeries G n = ⊥`. -/
-theorem derivedLength_le_iff [hG : IsSolvable G] {n : ℕ} :
-    derivedLength G ≤ n ↔ Subgroup.derivedSeries G n = ⊥ :=
-  ⟨fun h ↦ le_bot_iff.mp ((Subgroup.derivedSeries_antitone G h).trans
-      derivedSeries_derivedLength_eq_bot.le), fun h ↦ Nat.sInf_le h⟩
-
-/-- For a solvable group `G`, `n < derivedLength G` if and only if `derivedSeries G n ≠ ⊥`. -/
-theorem lt_derivedLength_iff [IsSolvable G] {n : ℕ} :
-    n < derivedLength G ↔ Subgroup.derivedSeries G n ≠ ⊥ := by
-  rw [← not_le, derivedLength_le_iff]
-
-/-- A solvable group `G` has derived length `0` if and only if `G` is a subsingleton. -/
-theorem derivedLength_eq_zero_iff [IsSolvable G] :
-    derivedLength G = 0 ↔ Subsingleton G := by
-  rw [← Nat.le_zero, derivedLength_le_iff, Subgroup.derivedSeries_zero, Subgroup.eq_bot_iff_forall]
-  exact ⟨fun h ↦ ⟨fun a b ↦ (h a (Subgroup.mem_top a)).trans (h b (Subgroup.mem_top b)).symm⟩,
-    fun _ x _ ↦ Subsingleton.elim x 1⟩
+variable {G : Type*} [Group G]
 
 /-- A solvable group `G` has derived length at most `1` if and only if `G` is commutative. -/
 theorem derivedLength_le_one_iff_isMulCommutative [IsSolvable G] :
-    derivedLength G ≤ 1 ↔ IsMulCommutative G := by
-  rw [derivedLength_le_iff, Subgroup.derivedSeries_one, commutator_eq_bot_iff]
-
-/-- A solvable group `G` has derived length `1` if and only if `G` is nontrivial and commutative. -/
-theorem derivedLength_eq_one_iff [IsSolvable G] :
-    derivedLength G = 1 ↔ Nontrivial G ∧ IsMulCommutative G := by
-  refine ⟨fun h ↦ ⟨not_subsingleton_iff_nontrivial.mp fun hsub ↦ ?_,
-      derivedLength_le_one_iff_isMulCommutative.mp h.le⟩, fun ⟨_, hcomm⟩ ↦ ?_⟩
-  · have := derivedLength_eq_zero_iff.mpr hsub; omega
-  · have hle := derivedLength_le_one_iff_isMulCommutative.mpr hcomm
-    have hne : derivedLength G ≠ 0 := fun h0 ↦ not_subsingleton G (derivedLength_eq_zero_iff.mp h0)
-    omega
-
-/-- Isomorphic groups have the same derived length (without requiring solvability). -/
-theorem _root_.MulEquiv.derivedLength_eq {H : Type*} [Group H] (e : G ≃* H) :
-    derivedLength G = derivedLength H := by
-  simp only [derivedLength_def]; congr 1; ext n; simp only [Set.mem_ofPred_eq]
-  rw [← Subgroup.map_derivedSeries_eq (f := e.toMonoidHom) e.surjective n,
-    Subgroup.map_eq_bot_iff_of_injective _ e.injective]
-
-/-- Every subgroup of a solvable group has derived length at most that of the ambient group. -/
-theorem derivedLength_subgroup_le [IsSolvable G] (H : Subgroup G) :
-    derivedLength H ≤ derivedLength G := by
-  rw [derivedLength_le_iff]
-  have hmap := Subgroup.map_derivedSeries_le_derivedSeries H.subtype (derivedLength G)
-  rwa [derivedSeries_derivedLength_eq_bot, le_bot_iff,
-    Subgroup.map_eq_bot_iff_of_injective _ H.subtype_injective] at hmap
-
-/-- Every quotient of a solvable group has derived length at most that of the ambient group. -/
-theorem derivedLength_quotient_le [IsSolvable G] (N : Subgroup G) [N.Normal] :
-    derivedLength (G ⧸ N) ≤ derivedLength G := by
-  rw [derivedLength_le_iff, ← Subgroup.map_derivedSeries_eq (QuotientGroup.mk'_surjective N),
-    derivedSeries_derivedLength_eq_bot, Subgroup.map_bot]
+    TauCeti.derivedLength G ≤ 1 ↔ IsMulCommutative G := by
+  rw [TauCeti.derivedLength_le_iff, Subgroup.derivedSeries_one, commutator_eq_bot_iff]
 
 end DerivedLength
 
@@ -322,21 +240,22 @@ instance IsMetabelian.isMulCommutative_commutator [hG : IsMetabelian G] :
     IsMulCommutative (_root_.commutator G) :=
   isMetabelian_iff_isMulCommutative_commutator.mp hG
 
-/-- For a solvable group `G`, `derivedLength G ≤ 2` if and only if `G` is metabelian. -/
+/-- For a solvable group `G`, `TauCeti.derivedLength G ≤ 2` if and only if `G` is metabelian. -/
 theorem derivedLength_le_two_iff_isMetabelian [IsSolvable G] :
-    derivedLength G ≤ 2 ↔ IsMetabelian G := by
-  rw [derivedLength_le_iff, isMetabelian_iff]
+    TauCeti.derivedLength G ≤ 2 ↔ IsMetabelian G := by
+  rw [TauCeti.derivedLength_le_iff, isMetabelian_iff]
 
 /-- Every subgroup of a metabelian group is metabelian. -/
 instance IsMetabelian.subgroup [IsMetabelian G] (H : Subgroup G) : IsMetabelian H :=
   derivedLength_le_two_iff_isMetabelian.mp <|
-    (derivedLength_subgroup_le H).trans (derivedLength_le_two_iff_isMetabelian.mpr inferInstance)
+    (Subgroup.derivedLength_le H).trans (derivedLength_le_two_iff_isMetabelian.mpr inferInstance)
 
 /-- Every quotient of a metabelian group by a normal subgroup is metabelian. -/
 instance IsMetabelian.quotient [IsMetabelian G] (N : Subgroup G) [N.Normal] :
     IsMetabelian (G ⧸ N) :=
   derivedLength_le_two_iff_isMetabelian.mp <|
-    (derivedLength_quotient_le N).trans (derivedLength_le_two_iff_isMetabelian.mpr inferInstance)
+    (Subgroup.derivedLength_quotient_le N).trans
+      (derivedLength_le_two_iff_isMetabelian.mpr inferInstance)
 
 /-- Metabelianity is invariant under group isomorphism. -/
 theorem _root_.MulEquiv.isMetabelian_congr {H : Type*} [Group H] (e : G ≃* H) :
@@ -402,15 +321,15 @@ noncomputable def quotientSubgroupOfCommutatorEquivCommutatorQuotient (N : Subgr
   have hmap : (_root_.commutator G).map π = _root_.commutator (G ⧸ N) := by
     simpa only [derivedSeries_one] using map_derivedSeries_eq (QuotientGroup.mk'_surjective N) 1
   let φ : _root_.commutator G →* _root_.commutator (G ⧸ N) :=
-    (π.comp (_root_.commutator G).subtype).codRestrict _ fun x ↦ hmap ▸ ⟨x.1, x.2, rfl⟩
+    (π.comp (_root_.commutator G).subtype).codRestrict _ fun x ↦ hmap ▸ ⟨x.val, x.property, rfl⟩
   have hsurj : Function.Surjective φ := fun ⟨y, hy⟩ ↦ by
     obtain ⟨x, hx, rfl⟩ := hmap.symm ▸ hy; exact ⟨⟨x, hx⟩, rfl⟩
   have hker : (N ⊓ _root_.commutator G).subgroupOf (_root_.commutator G) = φ.ker := by
     ext x
-    simp only [Subgroup.mem_subgroupOf, Subgroup.mem_inf, x.2, and_true, MonoidHom.mem_ker,
+    simp only [Subgroup.mem_subgroupOf, Subgroup.mem_inf, x.property, and_true, MonoidHom.mem_ker,
       Subtype.ext_iff, MonoidHom.codRestrict_apply, MonoidHom.comp_apply, Subgroup.coe_subtype,
       Subgroup.coe_one, φ, π]
-    exact (QuotientGroup.eq_one_iff x.1).symm
+    exact (QuotientGroup.eq_one_iff x.val).symm
   exact (QuotientGroup.quotientMulEquivOfEq hker).trans
     (QuotientGroup.quotientKerEquivOfSurjective φ hsurj)
 
@@ -430,7 +349,7 @@ theorem quotientSubgroupOfCommutatorEquivCommutatorQuotient_symm_mk (N : Subgrou
               _root_.commutator (G ⧸ N) := by
             simpa only [derivedSeries_one] using
               map_derivedSeries_eq (QuotientGroup.mk'_surjective N) 1
-          exact hmap ▸ ⟨x.1, x.2, rfl⟩⟩ =
+          exact hmap ▸ ⟨x.val, x.property, rfl⟩⟩ =
       QuotientGroup.mk x := by
   apply (quotientSubgroupOfCommutatorEquivCommutatorQuotient N).injective
   rw [MulEquiv.apply_symm_apply]; rfl
@@ -456,51 +375,51 @@ private theorem derivedSeries_add_eq_of_succ_eq {G : Type*} [Group G] {n : ℕ}
 variable {G : Type*} [Group G] [IsSolvable G]
 
 /-- For a solvable group `G`, the `k`-th derived subgroup has derived length
-`derivedLength G - k`. -/
+`TauCeti.derivedLength G - k`. -/
 @[simp]
 theorem derivedLength_derivedSeries (k : ℕ) :
-    derivedLength (Subgroup.derivedSeries G k) = derivedLength G - k := by
+    TauCeti.derivedLength (Subgroup.derivedSeries G k) = TauCeti.derivedLength G - k := by
   apply le_antisymm
-  · rw [derivedLength_le_iff,
+  · rw [TauCeti.derivedLength_le_iff,
       ← Subgroup.map_eq_bot_iff_of_injective _ (Subgroup.derivedSeries G k).subtype_injective,
-      Subgroup.map_subtype_derivedSeries, ← derivedLength_le_iff]; omega
-  · rw [Nat.sub_le_iff_le_add', derivedLength_le_iff,
-      ← Subgroup.map_subtype_derivedSeries k (derivedLength (Subgroup.derivedSeries G k)),
-      derivedSeries_derivedLength_eq_bot, Subgroup.map_bot]
+      Subgroup.map_subtype_derivedSeries, ← TauCeti.derivedLength_le_iff]; omega
+  · rw [Nat.sub_le_iff_le_add', TauCeti.derivedLength_le_iff,
+      ← Subgroup.map_subtype_derivedSeries k (TauCeti.derivedLength (Subgroup.derivedSeries G k)),
+      TauCeti.derivedSeries_derivedLength, Subgroup.map_bot]
 
 /-- For a solvable group `G`, the quotient `G ⧸ Subgroup.derivedSeries G k` has derived length
-`min (derivedLength G) k`. -/
+`min (TauCeti.derivedLength G) k`. -/
 @[simp]
 theorem derivedLength_quotient_derivedSeries (k : ℕ) :
-    derivedLength (G ⧸ Subgroup.derivedSeries G k) = min (derivedLength G) k := by
+    TauCeti.derivedLength (G ⧸ Subgroup.derivedSeries G k) = min (TauCeti.derivedLength G) k := by
   have : (Subgroup.derivedSeries G k).Normal := Subgroup.derivedSeries_normal G k
   apply le_antisymm
-  · rw [derivedLength_le_iff, Subgroup.derivedSeries_quotient_eq_bot_iff]
-    rcases le_total (derivedLength G) k with h | h
-    · rw [min_eq_left h, derivedSeries_derivedLength_eq_bot]; exact bot_le
+  · rw [TauCeti.derivedLength_le_iff, Subgroup.derivedSeries_quotient_eq_bot_iff]
+    rcases le_total (TauCeti.derivedLength G) k with h | h
+    · rw [min_eq_left h, TauCeti.derivedSeries_derivedLength]; exact bot_le
     · rw [min_eq_right h]
   · by_contra hlt; push Not at hlt
-    set m := derivedLength (G ⧸ Subgroup.derivedSeries G k)
+    set m := TauCeti.derivedLength (G ⧸ Subgroup.derivedSeries G k)
     have hmk : Subgroup.derivedSeries G m ≤ Subgroup.derivedSeries G k :=
       (Subgroup.derivedSeries_quotient_eq_bot_iff (Subgroup.derivedSeries G k) m).mp
-        derivedSeries_derivedLength_eq_bot
+        TauCeti.derivedSeries_derivedLength
     have hsucc : Subgroup.derivedSeries G (m + 1) = Subgroup.derivedSeries G m :=
       le_antisymm (Subgroup.derivedSeries_antitone G (Nat.le_succ m))
         (hmk.trans (Subgroup.derivedSeries_antitone G (by omega)))
     have hm_bot : Subgroup.derivedSeries G m = ⊥ :=
-      (derivedSeries_add_eq_of_succ_eq hsucc (derivedLength G)).symm.trans <|
+      (derivedSeries_add_eq_of_succ_eq hsucc (TauCeti.derivedLength G)).symm.trans <|
         le_bot_iff.mp ((Subgroup.derivedSeries_antitone G (Nat.le_add_left _ _)).trans
-          derivedSeries_derivedLength_eq_bot.le)
-    have := derivedLength_le_iff.mpr hm_bot; omega
+          TauCeti.derivedSeries_derivedLength.le)
+    have := TauCeti.derivedLength_le_iff.mpr hm_bot; omega
 
 /-- For a solvable group `G` and `k ≤ m`, the derived-series factor
 `derivedSeries G k ⧸ (derivedSeries G m).subgroupOf (derivedSeries G k)` has derived length
-`min (derivedLength G) m - k`. -/
+`min (TauCeti.derivedLength G) m - k`. -/
 @[simp]
 theorem derivedLength_derivedSeries_quotient_derivedSeries {k m : ℕ} (hkm : k ≤ m) :
-    derivedLength (Subgroup.derivedSeries G k ⧸
+    TauCeti.derivedLength (Subgroup.derivedSeries G k ⧸
         (Subgroup.derivedSeries G m).subgroupOf (Subgroup.derivedSeries G k)) =
-      min (derivedLength G) m - k := by
+      min (TauCeti.derivedLength G) m - k := by
   have : (Subgroup.derivedSeries G m).Normal := Subgroup.derivedSeries_normal G m
   have hsub : (Subgroup.derivedSeries G m).subgroupOf (Subgroup.derivedSeries G k) =
       Subgroup.derivedSeries (Subgroup.derivedSeries G k) (m - k) :=
@@ -546,17 +465,6 @@ theorem DihedralGroup.isMetabelian_three : Group.IsMetabelian (DihedralGroup 3) 
 /-- `DihedralGroup 3` is not commutative. -/
 theorem DihedralGroup.not_isMulCommutative_three : ¬ IsMulCommutative (DihedralGroup 3) := fun _ ↦
   absurd (mul_comm' (DihedralGroup.r (1 : ZMod 3)) (DihedralGroup.sr (0 : ZMod 3))) (by decide)
-
-/-- `DihedralGroup 3` has derived length `2`. -/
-theorem DihedralGroup.derivedLength_three : Group.derivedLength (DihedralGroup 3) = 2 := by
-  have : Group.IsMetabelian (DihedralGroup 3) := DihedralGroup.isMetabelian_three
-  have hle : Group.derivedLength (DihedralGroup 3) ≤ 2 :=
-    Group.derivedLength_le_two_iff_isMetabelian.mpr inferInstance
-  have hgt : 1 < Group.derivedLength (DihedralGroup 3) := by
-    by_contra h1; push Not at h1
-    exact DihedralGroup.not_isMulCommutative_three
-      (Group.derivedLength_le_one_iff_isMulCommutative.mp h1)
-  omega
 
 /-- The symmetric group `Equiv.Perm (Fin 4)` is solvable with third derived subgroup trivial. -/
 theorem Equiv.Perm.derivedSeries_three_fin_four :
@@ -610,11 +518,11 @@ theorem Equiv.Perm.not_isMetabelian_fin_four : ¬ Group.IsMetabelian (Equiv.Perm
   exact absurd hxy (by decide)
 
 /-- `Equiv.Perm (Fin 4)` has derived length `3`. -/
-theorem Equiv.Perm.derivedLength_fin_four : Group.derivedLength (Equiv.Perm (Fin 4)) = 3 := by
+theorem Equiv.Perm.derivedLength_fin_four : TauCeti.derivedLength (Equiv.Perm (Fin 4)) = 3 := by
   have : Group.IsSolvable (Equiv.Perm (Fin 4)) := Equiv.Perm.isSolvable_fin_four
-  have hle : Group.derivedLength (Equiv.Perm (Fin 4)) ≤ 3 :=
-    Group.derivedLength_le_iff.mpr Equiv.Perm.derivedSeries_three_fin_four
-  have hgt : 2 < Group.derivedLength (Equiv.Perm (Fin 4)) := by
+  have hle : TauCeti.derivedLength (Equiv.Perm (Fin 4)) ≤ 3 :=
+    TauCeti.derivedLength_le_iff.mpr Equiv.Perm.derivedSeries_three_fin_four
+  have hgt : 2 < TauCeti.derivedLength (Equiv.Perm (Fin 4)) := by
     by_contra h2; push Not at h2
     exact Equiv.Perm.not_isMetabelian_fin_four
       (Group.derivedLength_le_two_iff_isMetabelian.mp h2)
@@ -711,7 +619,7 @@ theorem Group.IsMetabelian.exists_isComplement'_commutator_zpowers {G : Type*} [
       Set.mem_singleton_iff.mp hx ▸ ⟨gh, Subgroup.mem_zpowers gh, rfl⟩) (Subgroup.map_subtype_le _)
   have hgh_gen : ∀ y : _root_.commutator G, y ∈ Subgroup.zpowers gh := fun y ↦ by
     have hy : (y : G) ∈ (Subgroup.zpowers gh).map (_root_.commutator G).subtype :=
-      hcomm_eq_zpow ▸ y.2
+      hcomm_eq_zpow ▸ y.property
     obtain ⟨z, hz, hzy⟩ := hy
     exact Subtype.ext hzy ▸ hz
   obtain ⟨lam, hlam⟩ := Subgroup.mem_zpowers_iff.mp
@@ -804,7 +712,7 @@ private theorem not_dvd_sub_one_of_fixedPointFree {Q : Type*} [Group Q] [Finite 
 length `3`, then `derivedSeries G 2`, `derivedSeries G 1 ⧸ (derivedSeries G 2).subgroupOf
 (derivedSeries G 1)`, and `G ⧸ derivedSeries G 1` cannot all be cyclic. -/
 theorem Group.not_all_derivedFactors_isCyclic_of_derivedLength_eq_three {G : Type*} [Group G]
-    [Finite G] [Group.IsSolvable G] (hlen : Group.derivedLength G = 3) :
+    [Finite G] [Group.IsSolvable G] (hlen : TauCeti.derivedLength G = 3) :
     ¬ (IsCyclic (Subgroup.derivedSeries G 2) ∧
         IsCyclic (Subgroup.derivedSeries G 1 ⧸
           (Subgroup.derivedSeries G 2).subgroupOf (Subgroup.derivedSeries G 1)) ∧
@@ -837,7 +745,7 @@ theorem Group.not_all_derivedFactors_isCyclic_of_derivedLength_eq_three {G : Typ
           hsymm, e12.apply_symm_apply]
         exact congrArg Subtype.val hy
     simpa using congrArg e12 (hfpf1 (e12.symm y) hy')
-  have hG2_ne : G2 ≠ ⊥ := Group.lt_derivedLength_iff.mp (by omega : 2 < Group.derivedLength G)
+  have hG2_ne : G2 ≠ ⊥ := TauCeti.lt_derivedLength_iff.mp (by omega : 2 < TauCeti.derivedLength G)
   obtain ⟨p, a, b, hp, hpg, hconj_h_ne, hconj_h_pa⟩ :=
     exists_prime_pow_conjNormal_ne_one G2 hG2_ne hfpf_g
   let h : G := (g : G) ^ b
@@ -862,7 +770,7 @@ theorem Group.not_all_derivedFactors_isCyclic_of_derivedLength_eq_three {G : Typ
         (Subgroup.derivedSeries_antitone G (by omega)))).isCyclic.mpr hcyc01
   obtain ⟨kQ, _, _, hfpfQ⟩ := Group.IsMetabelian.exists_isComplement'_commutator_zpowers (G := Q)
   obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective kQ
-  let gQ : _root_.commutator Q := ⟨π (g : G), hQ_comm ▸ ⟨g.1, g.2, rfl⟩⟩
+  let gQ : _root_.commutator Q := ⟨π (g : G), hQ_comm ▸ ⟨g.val, g.property, rfl⟩⟩
   have hord_gQ : orderOf gQ = orderOf (g : G) := by
     rw [Subgroup.orderOf_mk]
     refine dvd_antisymm (orderOf_map_dvd π (g : G)) (orderOf_dvd_iff_pow_eq_one.mpr ?_)
@@ -875,7 +783,7 @@ theorem Group.not_all_derivedFactors_isCyclic_of_derivedLength_eq_three {G : Typ
   have hgQ_gen : ∀ z : _root_.commutator Q, z ∈ Subgroup.zpowers gQ := fun z ↦ by
     obtain ⟨q, rfl⟩ := eQcomm.surjective z
     obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q
-    let u₁ : G1 := ⟨u.1, u.2⟩
+    let u₁ : G1 := ⟨u.val, u.property⟩
     have huQ : (QuotientGroup.mk u₁ : G1 ⧸ _root_.commutator G1) ∈
         Subgroup.zpowers (QuotientGroup.mk g : G1 ⧸ _root_.commutator G1) :=
       hgQ ▸ Subgroup.mem_top _

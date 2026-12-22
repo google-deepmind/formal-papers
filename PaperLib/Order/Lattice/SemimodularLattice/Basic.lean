@@ -71,6 +71,8 @@ This module develops the foundational theory of finite-dimensional upper-semimod
   its Applications, vol. 73, Cambridge University Press, 1999, doi:10.1017/cbo9780511665578.
 - George Grätzer, *Lattice Theory: Foundation*, Springer, Basel, 2011,
   doi:10.1007/978-3-0348-0018-1, ISBN 978-3-0348-0018-1.
+* Koyo Hayashi, Hiroshi Hirai, *Two flags in a semimodular lattice generate an antimatroid*,
+  arXiv:2204.03188 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -104,7 +106,7 @@ scoped instance instFiniteDimensionalOrder {L : Type*} [Preorder L] [FiniteDimen
   refine _root_.Order.finiteDimensionalOrder_iff_krullDim_ne_bot_and_top.mpr ⟨?_, ?_⟩
   · exact _root_.Order.krullDim_ne_bot_iff.mpr ⟨⟨d, le_rfl⟩⟩
   · have hle : _root_.Order.krullDim (_root_.Set.Ici d) ≤ _root_.Order.krullDim L :=
-      _root_.Order.krullDim_le_of_strictMono Subtype.val (Subtype.strictMono_coe _)
+      _root_.Order.krullDim_le_of_strictMono Subtype.val (Subtype.val_strictMono _)
     intro htop
     rw [htop] at hle
     exact _root_.Order.krullDim_ne_top_of_finiteDimensionalOrder (top_unique hle)
@@ -122,7 +124,7 @@ private lemma intervalLength_lt_top_aux {L : Type*} [Preorder L] [FiniteDimensio
   by_cases hab : a ≤ b
   · rw [← WithBot.coe_lt_coe, _root_.Order.coe_intervalLength hab, WithBot.coe_top]
     have hle : _root_.Order.krullDim (Set.Icc a b) ≤ _root_.Order.krullDim L :=
-      _root_.Order.krullDim_le_of_strictMono Subtype.val (Subtype.strictMono_coe _)
+      _root_.Order.krullDim_le_of_strictMono Subtype.val (Subtype.val_strictMono _)
     have hne : _root_.Order.krullDim (Set.Icc a b) ≠ ⊤ := fun htop ↦
       _root_.Order.krullDim_ne_top_of_finiteDimensionalOrder (top_unique (htop ▸ hle))
     exact lt_top_iff_ne_top.mpr hne
@@ -140,11 +142,11 @@ private lemma intervalLength_add_one_le_of_lt {L : Type*} [Preorder L]
       WithBot.coe_iSup (OrderTop.bddAbove _)]
   rw [hx_eq, ENat.iSup_add]
   refine iSup_le fun p ↦ ?_
-  let f : Set.Icc x b → Set.Icc a b := fun y ↦ ⟨y.1, hax.le.trans y.2.1, y.2.2⟩
+  let f : Set.Icc x b → Set.Icc a b := fun y ↦ ⟨y.val, hax.le.trans y.property.1, y.property.2⟩
   have hf : StrictMono f := fun _ _ h ↦ h
   let q : LTSeries (Set.Icc a b) :=
     (LTSeries.map p f hf).cons ⟨a, le_rfl, hab⟩
-      (by rw [LTSeries.head_map]; exact hax.trans_le p.head.2.1)
+      (by rw [LTSeries.head_map]; exact hax.trans_le p.head.property.1)
   have hq : (q.length : ℕ∞) ≤ _root_.Order.intervalLength a b := by
     rw [← WithBot.coe_le_coe, _root_.Order.coe_intervalLength hab]
     exact _root_.Order.LTSeries.length_le_krullDim q
@@ -491,15 +493,15 @@ theorem rank_sup_add_rank_inf_le (a b : L) :
 /-- Rank in a principal filter `Set.Ici d` satisfies `rank (x : L) = rank d + rank x`. -/
 theorem rank_coe_ici (d : L) (x : _root_.Set.Ici d) :
     rank (x : L) = rank d + rank x := by
-  rw [rank_eq_rank_add_intervalLength x.2]
+  rw [rank_eq_rank_add_intervalLength x.property]
   congr 1
   have hlen : _root_.Order.intervalLength d (x : L) = _root_.Order.height x := by
     apply WithBot.coe_injective
-    rw [_root_.Order.coe_intervalLength x.2, _root_.Order.height_eq_krullDim_Iic]
+    rw [_root_.Order.coe_intervalLength x.property, _root_.Order.height_eq_krullDim_Iic]
     refine (_root_.Order.krullDim_eq_of_orderIso ?_).symm
     exact
-      { toFun := fun y ↦ ⟨y.1.1, y.1.2, y.2⟩
-        invFun := fun z ↦ ⟨⟨z.1, z.2.1⟩, z.2.2⟩
+      { toFun := fun y ↦ ⟨y.val.val, y.val.property, y.property⟩
+        invFun := fun z ↦ ⟨⟨z.val, z.property.1⟩, z.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }
@@ -586,15 +588,17 @@ pair `(p, q)`. -/
 @[expose]
 def IsModularPair.iccOrderEmbeddingIcc {p q : L} (h : IsModularPair p q) :
     _root_.Set.Icc (p ⊓ q) q ↪o _root_.Set.Icc p (p ⊔ q) where
-  toFun x := ⟨x.1 ⊔ p, le_sup_right, sup_le (x.2.2.trans le_sup_right) le_sup_left⟩
+  toFun x := ⟨x.val ⊔ p, le_sup_right, sup_le (x.property.2.trans le_sup_right) le_sup_left⟩
   inj' x y heq := by
-    have h1 : (x.1 ⊔ p) ⊓ q = (y.1 ⊔ p) ⊓ q := congrArg (· ⊓ q) (Subtype.ext_iff.mp heq)
-    rw [h.apply x.2.2, h.apply y.2.2, sup_eq_left.mpr x.2.1, sup_eq_left.mpr y.2.1] at h1
+    have h1 : (x.val ⊔ p) ⊓ q = (y.val ⊔ p) ⊓ q := congrArg (· ⊓ q) (Subtype.ext_iff.mp heq)
+    rw [h.apply x.property.2, h.apply y.property.2, sup_eq_left.mpr x.property.1, sup_eq_left.mpr
+        y.property.1] at h1
     exact Subtype.ext h1
   map_rel_iff' {x y} := by
     refine ⟨fun hle ↦ ?_, fun hle ↦ sup_le_sup_right (Subtype.coe_le_coe.mpr hle) p⟩
-    have h1 : (x.1 ⊔ p) ⊓ q ≤ (y.1 ⊔ p) ⊓ q := inf_le_inf_right q hle
-    rw [h.apply x.2.2, h.apply y.2.2, sup_eq_left.mpr x.2.1, sup_eq_left.mpr y.2.1] at h1
+    have h1 : (x.val ⊔ p) ⊓ q ≤ (y.val ⊔ p) ⊓ q := inf_le_inf_right q hle
+    rw [h.apply x.property.2, h.apply y.property.2, sup_eq_left.mpr x.property.1, sup_eq_left.mpr
+        y.property.1] at h1
     exact h1
 
 /-- Coercion to `L` commutes with `PaperLib.Order.IsModularPair.iccOrderEmbeddingIcc`. -/
@@ -623,15 +627,15 @@ disjoint modular pair `(p, q)`. -/
 @[expose]
 def IsModularPair.iicOrderEmbeddingIcc [OrderBot L] {p q : L} (h : IsModularPair p q)
     (hinf : p ⊓ q = ⊥) : _root_.Set.Iic q ↪o _root_.Set.Icc p (p ⊔ q) where
-  toFun x := ⟨p ⊔ x.1, le_sup_left, sup_le le_sup_left (x.2.trans le_sup_right)⟩
+  toFun x := ⟨p ⊔ x.val, le_sup_left, sup_le le_sup_left (x.property.trans le_sup_right)⟩
   inj' x y heq := by
     have h1 := congrArg (· ⊓ q) (Subtype.ext_iff.mp heq)
-    rw [h.inf_sup_eq_self hinf x.2, h.inf_sup_eq_self hinf y.2] at h1
+    rw [h.inf_sup_eq_self hinf x.property, h.inf_sup_eq_self hinf y.property] at h1
     exact Subtype.ext h1
   map_rel_iff' {x y} := by
     refine ⟨fun hle ↦ ?_, fun hle ↦ sup_le_sup_left (Subtype.coe_le_coe.mpr hle) p⟩
-    have h1 : (p ⊔ x.1) ⊓ q ≤ (p ⊔ y.1) ⊓ q := inf_le_inf_right q hle
-    rwa [h.inf_sup_eq_self hinf x.2, h.inf_sup_eq_self hinf y.2] at h1
+    have h1 : (p ⊔ x.val) ⊓ q ≤ (p ⊔ y.val) ⊓ q := inf_le_inf_right q hle
+    rwa [h.inf_sup_eq_self hinf x.property, h.inf_sup_eq_self hinf y.property] at h1
 
 /-- Coercion to `L` commutes with `PaperLib.Order.IsModularPair.iicOrderEmbeddingIcc`. -/
 @[simp, grind =]

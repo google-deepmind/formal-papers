@@ -103,7 +103,7 @@ theorem TeamModels.anti {φ : IntFormula P} {s t : PropTeam P}
 @[simp, grind =] theorem teamModels_singleton_iff_eval (w : PropAssignment P) (φ : IntFormula P) :
     φ.TeamModels {w} ↔ φ.eval w = true := by
   induction φ with
-  | var _ => simp | bot => simp [Set.singleton_ne_empty]
+  | var _ => simp | bot => simp
   | and _ _ ih₁ ih₂ | or _ _ ih₁ ih₂ => simp [ih₁, ih₂]
   | imp ψ χ ihψ ihχ =>
     rw [teamModels_imp, eval_imp]
@@ -121,7 +121,8 @@ theorem TeamModels.anti {φ : IntFormula P} {s t : PropTeam P}
 theorem teamModels_neg_iff_forall_singleton (t : PropTeam P) (φ : IntFormula P) :
     φ.neg.TeamModels t ↔ ∀ w ∈ t, ¬ φ.TeamModels {w} := by
   rw [teamModels_neg]
-  exact ⟨fun h w hw hwφ ↦ Set.singleton_ne_empty w (h {w} (Set.singleton_subset_iff.mpr hw) hwφ),
+  exact ⟨fun h w hw hwφ ↦
+      (Set.singleton_nonempty w).ne_empty (h {w} (Set.singleton_subset_iff.mpr hw) hwφ),
     fun h s hst hsφ ↦ Set.eq_empty_iff_forall_notMem.mpr fun w hws ↦
       h w (hst hws) (hsφ.anti (Set.singleton_subset_iff.mpr hws))⟩
 
@@ -339,7 +340,8 @@ instance instHeytingAlgebra : HeytingAlgebra (TeamDownset α) where
 @[simp, grind =] theorem mem_compl_iff {D : TeamDownset α} {t : Set α} :
     t ∈ Dᶜ ↔ ∀ w ∈ t, ({w} : Set α) ∉ D := by
   change (∀ s ⊆ t, s ∈ D → s = ∅) ↔ _
-  refine ⟨fun h w hw hwD ↦ Set.singleton_ne_empty w (h {w} (Set.singleton_subset_iff.mpr hw) hwD),
+  refine ⟨fun h w hw hwD ↦
+      (Set.singleton_nonempty w).ne_empty (h {w} (Set.singleton_subset_iff.mpr hw) hwD),
     fun h s hst hsD ↦ Set.eq_empty_iff_forall_notMem.mpr fun w hws ↦
       h w (hst hws) (D.mem_of_subset hsD (Set.singleton_subset_iff.mpr hws))⟩
 
@@ -391,16 +393,16 @@ theorem isRegular_iff_exists_powerset {D : TeamDownset α} :
 
 /-- Canonical order isomorphism `Heyting.Regular (TeamDownset α) ≃o Set α` (`D ↦ {w | {w} ∈ D}`). -/
 def regularOrderIsoSet : Heyting.Regular (TeamDownset α) ≃o Set α where
-  toFun D := {w : α | ({w} : Set α) ∈ D.1}
+  toFun D := {w : α | ({w} : Set α) ∈ D.val}
   invFun s := ⟨powerset s, isRegular_powerset s⟩
   left_inv D := Subtype.ext <| ext fun t ↦ by
-    change t ∈ powerset {w : α | ({w} : Set α) ∈ D.1} ↔ t ∈ D.1
-    rw [mem_powerset, Set.subset_def]; exact (isRegular_iff_flat.mp D.2 t).symm
+    change t ∈ powerset {w : α | ({w} : Set α) ∈ D.val} ↔ t ∈ D.val
+    rw [mem_powerset, Set.subset_def]; exact (isRegular_iff_flat.mp D.property t).symm
   right_inv s := by ext w; change ({w} : Set α) ∈ powerset s ↔ w ∈ s; simp
   map_rel_iff' {D E} := by
-    change ({w : α | ({w} : Set α) ∈ D.1} ⊆ {w : α | ({w} : Set α) ∈ E.1}) ↔ D.1 ≤ E.1
-    exact ⟨fun h t ht ↦ (isRegular_iff_flat.mp E.2 t).mpr fun w hwt ↦
-      h (D.1.mem_of_subset ht (Set.singleton_subset_iff.mpr hwt)), fun h _ hw ↦ h hw⟩
+    change ({w : α | ({w} : Set α) ∈ D.val} ⊆ {w : α | ({w} : Set α) ∈ E.val}) ↔ D.val ≤ E.val
+    exact ⟨fun h t ht ↦ (isRegular_iff_flat.mp E.property t).mpr fun w hwt ↦
+      h (D.val.mem_of_subset ht (Set.singleton_subset_iff.mpr hwt)), fun h _ hw ↦ h hw⟩
 
 @[simp] lemma regularOrderIsoSet_apply (D : Heyting.Regular (TeamDownset α)) :
     regularOrderIsoSet D = {w : α | ({w} : Set α) ∈ (D : TeamDownset α)} := rfl
@@ -551,14 +553,14 @@ noncomputable def orderIsoUpperSetMedvedevFrame (n : ℕ) :
     TeamDownset (Fin n) ≃o OrderDual (UpperSet (MedvedevFrame n)) :=
   let toM (t : Set (Fin n)) (ht : t.Nonempty) : MedvedevFrame n :=
     ⟨(Set.toFinite t).toFinset, let ⟨x, hx⟩ := ht; ⟨x, (Set.Finite.mem_toFinset _).mpr hx⟩⟩
-  let coe_toM (t : Set (Fin n)) (ht : t.Nonempty) : ((toM t ht).1 : Set (Fin n)) = t :=
+  let coe_toM (t : Set (Fin n)) (ht : t.Nonempty) : ((toM t ht).val : Set (Fin n)) = t :=
     Set.Finite.coe_toFinset _
   { toFun := fun D ↦ OrderDual.toDual
-      ⟨{s : MedvedevFrame n | (s.1 : Set (Fin n)) ∈ D},
+      ⟨{s : MedvedevFrame n | (s.val : Set (Fin n)) ∈ D},
         fun _ _ hst hs ↦ D.mem_of_subset hs (Finset.coe_subset.mpr hst)⟩
     invFun := fun U ↦
       ⟨⟨{t : Set (Fin n) | t = ∅ ∨ ∃ s ∈ (OrderDual.ofDual U : UpperSet (MedvedevFrame n)),
-            (s.1 : Set (Fin n)) = t},
+            (s.val : Set (Fin n)) = t},
         fun _ r hrt ht ↦ (Set.eq_empty_or_nonempty r).elim Or.inl fun hrne ↦
           ht.elim (fun h0 ↦ Or.inl (Set.subset_empty_iff.mp (h0 ▸ hrt))) fun ⟨_, hsU, hst⟩ ↦
             Or.inr ⟨toM r hrne,
@@ -566,21 +568,22 @@ noncomputable def orderIsoUpperSetMedvedevFrame (n : ℕ) :
                 (Finset.coe_subset.mp ((coe_toM r hrne).symm ▸ hst ▸ hrt)) hsU,
               coe_toM r hrne⟩⟩, Or.inl rfl⟩
     left_inv := fun D ↦ ext fun t ↦ by
-      change (t = ∅ ∨ ∃ s : MedvedevFrame n, (s.1 : Set (Fin n)) ∈ D ∧ (s.1 : Set (Fin n)) = t) ↔
+      change (t = ∅ ∨ ∃ s : MedvedevFrame n, (s.val : Set (Fin n)) ∈ D ∧
+          (s.val : Set (Fin n)) = t) ↔
         t ∈ D
       exact ⟨fun h ↦ h.elim (fun h0 ↦ h0 ▸ D.empty_mem) (fun ⟨_, hD, heq⟩ ↦ heq ▸ hD),
         fun ht ↦ (Set.eq_empty_or_nonempty t).elim Or.inl fun htne ↦
           Or.inr ⟨toM t htne, (coe_toM t htne).symm ▸ ht, coe_toM t htne⟩⟩
     right_inv := fun U ↦ OrderDual.ofDual.injective <| SetLike.ext fun s ↦ by
-      change ((s.1 : Set (Fin n)) = ∅ ∨
+      change ((s.val : Set (Fin n)) = ∅ ∨
           ∃ s' ∈ (OrderDual.ofDual U : UpperSet (MedvedevFrame n)),
-            (s'.1 : Set (Fin n)) = (s.1 : Set (Fin n))) ↔
+            (s'.val : Set (Fin n)) = (s.val : Set (Fin n))) ↔
         s ∈ (OrderDual.ofDual U : UpperSet (MedvedevFrame n))
-      exact ⟨fun h ↦ h.elim (fun h0 ↦ absurd (Finset.coe_eq_empty.mp h0) s.2.ne_empty)
+      exact ⟨fun h ↦ h.elim (fun h0 ↦ absurd (Finset.coe_eq_empty.mp h0) s.property.ne_empty)
         (fun ⟨_, hs', heq⟩ ↦ (MedvedevFrame.ext (Finset.coe_injective heq)) ▸ hs'),
         fun hs ↦ Or.inr ⟨s, hs, rfl⟩⟩
     map_rel_iff' := fun {D E} ↦ by
-      change (∀ s : MedvedevFrame n, (s.1 : Set (Fin n)) ∈ D → (s.1 : Set (Fin n)) ∈ E) ↔ D ≤ E
+      change (∀ s : MedvedevFrame n, (s.val : Set (Fin n)) ∈ D → (s.val : Set (Fin n)) ∈ E) ↔ D ≤ E
       exact ⟨fun h t ht ↦ (Set.eq_empty_or_nonempty t).elim (fun h0 ↦ h0 ▸ E.empty_mem)
         fun htne ↦ coe_toM t htne ▸ h (toM t htne)
           ((coe_toM t htne).symm ▸ ht), fun h _ hs ↦ h hs⟩ }
@@ -588,7 +591,7 @@ noncomputable def orderIsoUpperSetMedvedevFrame (n : ℕ) :
 @[simp] lemma mem_orderIsoUpperSetMedvedevFrame_apply (n : ℕ) (D : TeamDownset (Fin n))
     (s : MedvedevFrame n) :
     s ∈ (OrderDual.ofDual (orderIsoUpperSetMedvedevFrame n D) : UpperSet (MedvedevFrame n)) ↔
-      (s.1 : Set (Fin n)) ∈ D := Iff.rfl
+      (s.val : Set (Fin n)) ∈ D := Iff.rfl
 
 /-- Canonical order (hence Heyting) isomorphism `TeamDownset (Fin n) ≃o ClopenUpperSet
 (MedvedevFrame n)` for any discrete topology on `MedvedevFrame n`. -/
@@ -606,7 +609,7 @@ noncomputable def orderIsoClopenUpperSetMedvedevFrame (n : ℕ)
 @[simp] lemma mem_orderIsoClopenUpperSetMedvedevFrame_apply (n : ℕ)
     [TopologicalSpace (MedvedevFrame n)] [DiscreteTopology (MedvedevFrame n)]
     (D : TeamDownset (Fin n)) (s : MedvedevFrame n) :
-    s ∈ orderIsoClopenUpperSetMedvedevFrame n D ↔ (s.1 : Set (Fin n)) ∈ D := Iff.rfl
+    s ∈ orderIsoClopenUpperSetMedvedevFrame n D ↔ (s.val : Set (Fin n)) ∈ D := Iff.rfl
 
 /-- Algebraic validity in `TeamDownset (Fin n)` coincides with Kripke validity on
 `MedvedevFrame n`. -/
@@ -1056,7 +1059,7 @@ private lemma exists_dnf_bigOr_eval_eq (φ : IntFormula ℕ) :
   have hlen : 0 < l.length := List.length_pos_of_ne_nil (IntFormula.dnfResolutions_ne_nil φ)
   let n : ℕ := l.length - 1
   have hn : n + 1 = l.length := by omega
-  exact ⟨n, fun i ↦ l[i.1]'(hn ▸ i.2),
+  exact ⟨n, fun i ↦ l[i.val]'(hn ▸ i.isLt),
     fun i ↦ IntFormula.isStandard_of_mem_dnfResolutions (List.getElem_mem _),
     fun hnd hv ↦ (IntFormula.eval_eq_eval_listOr_dnfResolutions hnd hv φ).trans
       (IntFormula.eval_listOr_eq_bigOr_fin _ l n hn)⟩
@@ -1130,7 +1133,7 @@ private theorem mem_inqB_of_negSubst_mem_mlLogic {φ : IntFormula ℕ}
   classical
   let S : Finset ℕ := φ.varList.toFinset
   let A : Type := S → Bool
-  let restrict : PropAssignment ℕ → A := fun w p ↦ w p.1
+  let restrict : PropAssignment ℕ → A := fun w p ↦ w p.val
   let v : ℕ → TeamDownset A := fun p ↦
     if hp : p ∈ S then TeamDownset.powerset {u : A | u ⟨p, hp⟩ = true} else ⊥
   have hv_reg : ∀ p, Heyting.IsRegular (v p) := fun p ↦ by

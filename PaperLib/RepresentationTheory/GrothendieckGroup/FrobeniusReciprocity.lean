@@ -639,8 +639,8 @@ private theorem finrank_invariants_dual_of_projective
             TauCeti.Representation.mem_invariants_dual_iff.mpr fun g u ↦ by
               simp [_root_.Representation.Coinvariants.mk_self_apply]⟩
         invFun := fun ψ ↦
-          _root_.Representation.Coinvariants.lift σ ψ.1 fun g ↦
-            LinearMap.ext fun u ↦ TauCeti.Representation.apply_of_mem_invariants_dual ψ.2 g u
+          _root_.Representation.Coinvariants.lift σ ψ.val fun g ↦
+            LinearMap.ext fun u ↦ TauCeti.Representation.apply_of_mem_invariants_dual ψ.property g u
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
         left_inv := fun φ ↦ LinearMap.ext fun q ↦ by

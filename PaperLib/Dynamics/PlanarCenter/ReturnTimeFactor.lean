@@ -34,6 +34,11 @@ extraction of the first-return time $T(q)$ near $T(0, 0) = 2\pi / \omega$.
   $\partial_t M_R(2\pi / \omega, (0, 0)) = -i\omega$.
 - `Dynamics.exists_analyticAt_implicit_returnTime`: real-analytic implicit return time $T(q)$
   solving $\mathrm{Im}\,M_R(T(q), q) = 0$ near $(0, 0)$.
+
+## References
+
+* F. J. S. Nascimento, *Analytic conjugation between planar differential systems and potential
+  systems*, arXiv:2404.02036 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -524,7 +529,7 @@ private lemma holomorphic_separatrix_axis_vanish {F₁ F₂ : ℂ × ℂ × ℂ 
       simp [hs_empty] at hmem
     · have hs_ne : hs_fin.toFinset.Nonempty := by
         rw [Set.Finite.toFinset_nonempty]
-        exact Set.nonempty_iff_ne_empty.mpr hs_empty
+        exact Set.ne_empty_iff_nonempty.mp hs_empty
       let r_fn : ℝ → ℝ := fun u ↦ if hu : u ∈ Icc 0 t₀ then r_cov u hu else 1
       have hr_fn_pos : ∀ u ∈ hs_fin.toFinset, 0 < r_fn u := fun u hu ↦ by
         have hu_Icc : u ∈ Icc 0 t₀ := hs_sub_Icc (hs_fin.mem_toFinset.mp hu)

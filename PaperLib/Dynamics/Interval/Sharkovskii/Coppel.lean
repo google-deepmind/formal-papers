@@ -77,6 +77,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`), buildi
   985–992, doi:10.2307/2318254.
 - L. Alsedà, J. Llibre, and M. Misiurewicz, *Combinatorial Dynamics and Entropy in Dimension One*,
   Advanced Series in Nonlinear Dynamics 5, World Scientific, Singapore, 2000, doi:10.1142/4205.
+* José M. Amigó, Angel Giménez, Oscar Martínez-Bonastre, José Valero, *Internet congestion
+  control: from stochastic to dynamical models*, arXiv:2001.08482 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -71,6 +71,11 @@ preorders `(P, ≤)` in which `q ≤ p` signifies that `q` is a stronger conditi
 - `Forcing.isOmegaClosed_nat`, `Forcing.isDirectedClosedBelow_nat`,
   `Forcing.not_isOmegaClosed_orderDual_nat`, `Forcing.not_isOmegaClosed_binaryTreeCond`,
   `Forcing.not_isOmegaDistributive_binaryTreeCond`: nontrivial positive and negative witnesses.
+
+## References
+
+* Vera Fischer, Corey Bacal Switzer, *Cohen Preservation and Independence*, arXiv:2208.09854
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -228,7 +233,7 @@ instance instIsDirectedClosedBelowAleph0 (P : Type u) [Preorder P] :
     IsDirectedClosedBelow P ℵ₀ where
   exists_lowerBound_directed D hne hdir hcard := by
     classical
-    have hfin : D.Finite := Cardinal.lt_aleph0_iff_set_finite.mp hcard
+    have hfin : D.Finite := Cardinal.mk_set_lt_aleph0_iff.mp hcard
     have haux : ∀ t : Finset P, (↑t : Set P) ⊆ D → ∃ q ∈ D, ∀ d ∈ t, q ≤ d := by
       intro t
       induction t using Finset.induction_on with
@@ -290,9 +295,9 @@ theorem isClosedBelow_aleph_one_iff_isOmegaClosed {P : Type u} [Preorder P] :
     IsClosedBelow P (Cardinal.aleph 1) ↔ IsOmegaClosed P := by
   refine ⟨fun h ↦ ⟨fun f hf ↦ ?_⟩, fun h ↦ ⟨fun γ hγ0 hγ f hf ↦ ?_⟩⟩
   · let idx : Set.Iio (ω : Ordinal.{u}) → ℕ :=
-      fun x ↦ Classical.choose (Ordinal.lt_omega0.mp x.2)
-    have hidx : ∀ x : Set.Iio (ω : Ordinal.{u}), (idx x : Ordinal.{u}) = x.1 :=
-      fun x ↦ (Classical.choose_spec (Ordinal.lt_omega0.mp x.2)).symm
+      fun x ↦ Classical.choose (Ordinal.lt_omega0.mp x.property)
+    have hidx : ∀ x : Set.Iio (ω : Ordinal.{u}), (idx x : Ordinal.{u}) = x.val :=
+      fun x ↦ (Classical.choose_spec (Ordinal.lt_omega0.mp x.property)).symm
     have hanti : Antitone (fun x : Set.Iio (ω : Ordinal.{u}) ↦ f (idx x)) := by
       intro x y hxy
       have hcast : (idx x : Ordinal.{u}) ≤ (idx y : Ordinal.{u}) :=
@@ -330,15 +335,16 @@ private noncomputable def baireStep {P : Type u} [Preorder P] {κ : Cardinal.{u}
     (hP : IsClosedBelow P κ) {γ : Ordinal.{u}} (hγ : γ.card < κ)
     (E : Set.Iio γ → Set P) (hd : ∀ x, IsDense (E x)) (p : P)
     (x : Set.Iio γ) (rec : ∀ z : Set.Iio γ, z < x → P) : P :=
-  let pref : Set.Iio x.1 → P := fun y ↦
-    rec ⟨y.1, Set.mem_Iio.mpr (lt_trans y.2 x.2)⟩ (Subtype.coe_lt_coe.mp (Set.mem_Iio.mp y.2))
-  if hx0 : x.1 = 0 then
+  let pref : Set.Iio x.val → P := fun y ↦
+    rec ⟨y.val, Set.mem_Iio.mpr (lt_trans y.property x.property)⟩ (Subtype.coe_lt_coe.mp
+        (Set.mem_Iio.mp y.property))
+  if hx0 : x.val = 0 then
     Classical.choose ((isDense_iff.mp (hd x)) p)
   else
     @dite P (Antitone pref) (Classical.propDecidable _)
       (fun hanti ↦
-        let hpos : 0 < x.1 := pos_iff_ne_zero.mpr hx0
-        let hcard : x.1.card < κ := (Ordinal.card_le_card (le_of_lt x.2)).trans_lt hγ
+        let hpos : 0 < x.val := pos_iff_ne_zero.mpr hx0
+        let hcard : x.val.card < κ := (Ordinal.card_le_card (le_of_lt x.property)).trans_lt hγ
         let r := Classical.choose (hP.exists_lowerBound_ord hpos hcard pref hanti)
         Classical.choose ((isDense_iff.mp (hd x)) r))
       (fun _ ↦ p)
@@ -361,9 +367,9 @@ private lemma baireChain_spec {P : Type u} [Preorder P] {κ : Cardinal.{u}}
     have hunf : baireChain hP hγ E hd p x =
         baireStep hP hγ E hd p x (fun z _ ↦ baireChain hP hγ E hd p z) :=
       WellFounded.fix_eq _ _ x
-    let pref : Set.Iio x.1 → P := fun y ↦
-      baireChain hP hγ E hd p ⟨y.1, Set.mem_Iio.mpr (lt_trans y.2 x.2)⟩
-    by_cases hx0 : x.1 = 0
+    let pref : Set.Iio x.val → P := fun y ↦
+      baireChain hP hγ E hd p ⟨y.val, Set.mem_Iio.mpr (lt_trans y.property x.property)⟩
+    by_cases hx0 : x.val = 0
     · have hval : baireChain hP hγ E hd p x = Classical.choose ((isDense_iff.mp (hd x)) p) := by
         rw [hunf, baireStep]; simp [hx0]
       have hspec := Classical.choose_spec ((isDense_iff.mp (hd x)) p)
@@ -373,11 +379,11 @@ private lemma baireChain_spec {P : Type u} [Preorder P] {κ : Cardinal.{u}}
         intro y₁ y₂ hy₁₂
         rcases eq_or_lt_of_le hy₁₂ with rfl | hlt
         · exact le_rfl
-        · let z₁ : Set.Iio γ := ⟨y₁.1, Set.mem_Iio.mpr (lt_trans y₁.2 x.2)⟩
-          let z₂ : Set.Iio γ := ⟨y₂.1, Set.mem_Iio.mpr (lt_trans y₂.2 x.2)⟩
-          exact (ih z₂ (Subtype.coe_lt_coe.mp (Set.mem_Iio.mp y₂.2))).1 z₁ hlt
-      have hpos : 0 < x.1 := pos_iff_ne_zero.mpr hx0
-      have hcard : x.1.card < κ := (Ordinal.card_le_card (le_of_lt x.2)).trans_lt hγ
+        · let z₁ : Set.Iio γ := ⟨y₁.val, Set.mem_Iio.mpr (lt_trans y₁.property x.property)⟩
+          let z₂ : Set.Iio γ := ⟨y₂.val, Set.mem_Iio.mpr (lt_trans y₂.property x.property)⟩
+          exact (ih z₂ (Subtype.coe_lt_coe.mp (Set.mem_Iio.mp y₂.property))).1 z₁ hlt
+      have hpos : 0 < x.val := pos_iff_ne_zero.mpr hx0
+      have hcard : x.val.card < κ := (Ordinal.card_le_card (le_of_lt x.property)).trans_lt hγ
       let r := Classical.choose (hP.exists_lowerBound_ord hpos hcard pref hanti)
       have hr := Classical.choose_spec (hP.exists_lowerBound_ord hpos hcard pref hanti)
       have hval : baireChain hP hγ E hd p x = Classical.choose ((isDense_iff.mp (hd x)) r) := by
@@ -385,8 +391,8 @@ private lemma baireChain_spec {P : Type u} [Preorder P] {κ : Cardinal.{u}}
       have hqspec := Classical.choose_spec ((isDense_iff.mp (hd x)) r)
       have hstep : ∀ y : Set.Iio γ, y < x →
           baireChain hP hγ E hd p x ≤ baireChain hP hγ E hd p y :=
-        fun y hyx ↦ hval ▸ hqspec.1.trans (hr ⟨y.1, Subtype.coe_lt_coe.mpr hyx⟩)
-      let x₀ : Set.Iio γ := ⟨0, Set.mem_Iio.mpr (lt_trans hpos x.2)⟩
+        fun y hyx ↦ hval ▸ hqspec.1.trans (hr ⟨y.val, Subtype.coe_lt_coe.mpr hyx⟩)
+      let x₀ : Set.Iio γ := ⟨0, Set.mem_Iio.mpr (lt_trans hpos x.property)⟩
       have hx₀ : x₀ < x := Subtype.coe_lt_coe.mp hpos
       exact ⟨hstep, (hstep x₀ hx₀).trans (ih x₀ hx₀).2.1, hval ▸ hqspec.2⟩
 
@@ -931,9 +937,9 @@ theorem isDirectedClosedBelow_boundedSupportProd {I : Type u} {P : I → Type u}
     IsDirectedClosedBelow (BoundedSupportProd κ P) κ where
   exists_lowerBound_directed D hne hdir hcard := by
     classical
-    let S : Set I := ⋃ p : D, support (p.1 : ∀ i, P i)
+    let S : Set I := ⋃ p : D, support (p.val : ∀ i, P i)
     have hS : #S < κ :=
-      (Cardinal.card_iUnion_lt_iff_forall_of_isRegular hκ hcard).mpr fun p ↦ p.1.card_support_lt
+      (Cardinal.card_iUnion_lt_iff_forall_of_isRegular hκ hcard).mpr fun p ↦ p.val.card_support_lt
     have hex : ∀ i : I, ∃ q : P i, ∀ p ∈ D, q ≤ p i := by
       intro i
       let Di : Set (P i) := (fun p : BoundedSupportProd κ P ↦ p i) '' D

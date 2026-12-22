@@ -2,8 +2,11 @@ module
 
 public import PaperLib.Analysis.Fourier.IdempotentMeasure.Basic
 public import Mathlib.Analysis.Normed.Module.WeakDual
+public import Mathlib.Analysis.RCLike.ContinuousMap
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.Instances.ZMod
+
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Complex Radon Measure Convolution and Weak-$^*$ Character Convergence
@@ -15,11 +18,11 @@ from pointwise convergence of additive Fourier--Stieltjes transforms:
 1. **Continuous translation & additive characters**: `MeasureTheory.addTranslateFun`,
    `MeasureTheory.subTranslateFun`, and `MeasureTheory.addCharContinuousMap` relating
    `MeasureTheory.addFourierStieltjes` to evaluation on conjugated continuous characters.
-2. **Measure and function convolution**: Dirac functionals `MeasureTheory.radonDirac`, measure
-   convolution `MeasureTheory.radonConv` (Banach algebra submultiplicativity, Fourier--Stieltjes
-   multiplicativity, commutativity, associativity, identity `radonDirac 0`, and convolution powers
-   `MeasureTheory.radonConvPow`), and function--measure convolution `MeasureTheory.radonConvFun`
-   with Young's $L^\infty$ inequality and character eigenfunction identity.
+2. **Measure and function convolution**: measure convolution `MeasureTheory.radonConv` (Banach
+   algebra submultiplicativity, Fourier--Stieltjes multiplicativity, commutativity, associativity,
+   identity `ContinuousMap.evalCLM ℂ (0 : G)`, and convolution powers `MeasureTheory.radonConvPow`),
+   and function--measure convolution `MeasureTheory.radonConvFun` with Young's $L^\infty$ inequality
+   and character eigenfunction identity.
 3. **Banach--Alaoglu weak-$^*$ convergence from character convergence**:
    `MeasureTheory.eq_of_addFourierStieltjes_eq`,
    `MeasureTheory.exists_weakStar_limit_of_tendsto_char`, and probability-measure preservation
@@ -32,12 +35,16 @@ from pointwise convergence of additive Fourier--Stieltjes transforms:
 
 * `MeasureTheory.addTranslateFun`, `MeasureTheory.subTranslateFun`,
   `MeasureTheory.addCharContinuousMap`, `MeasureTheory.addFourierStieltjes_eq_apply_conj`
-* `MeasureTheory.radonDirac`, `MeasureTheory.radonConv`, `MeasureTheory.radonConvPow`,
-  `MeasureTheory.radonConvFun`
+* `MeasureTheory.radonConv`, `MeasureTheory.radonConvPow`, `MeasureTheory.radonConvFun`
 * `MeasureTheory.eq_of_addFourierStieltjes_eq`,
   `MeasureTheory.exists_weakStar_limit_of_tendsto_char`,
   `MeasureTheory.weakStar_limit_prob_props`
 * `MeasureTheory.radonConv_radonConvFun_witness_zmodTwo`
+
+## References
+
+* Anna Kazakova, *Sidon-type inequalities for $p$-adic analogues of Rademacher chaos*,
+  arXiv:2604.27181 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,12 +152,12 @@ continuous map `G → ℂ`. -/
     (γ : Additive (PontryaginDual (Multiplicative G))) : C(G, ℂ) where
   toFun x := ((Additive.toMul γ (Multiplicative.ofAdd x) : Circle) : ℂ)
   continuous_toFun :=
-    continuous_subtype_val.comp (ContinuousMapClass.map_continuous (Additive.toMul γ))
+    continuous_subtypeVal.comp (ContinuousMapClass.map_continuous (Additive.toMul γ))
 
 theorem addCharContinuousMap_def (γ : Additive (PontryaginDual (Multiplicative G))) :
     addCharContinuousMap γ =
       ⟨fun x ↦ ((Additive.toMul γ (Multiplicative.ofAdd x) : Circle) : ℂ),
-        continuous_subtype_val.comp (ContinuousMapClass.map_continuous (Additive.toMul γ))⟩ :=
+        continuous_subtypeVal.comp (ContinuousMapClass.map_continuous (Additive.toMul γ))⟩ :=
   rfl
 
 @[simp, grind =]
@@ -195,43 +202,19 @@ end AdditiveCharacter
 
 /-! ### 2. Measure and Function Convolutions -/
 
-section RadonDirac
+section EvalCLMChar
 
-variable {G : Type*} [TopologicalSpace G] [CompactSpace G]
+variable {G : Type*} [AddCommGroup G] [TopologicalSpace G]
 
-/-- The Dirac evaluation functional `δ_a : C(G, ℂ) →L[ℂ] ℂ`, `f ↦ f a`. -/
-@[expose] def radonDirac (a : G) : StrongDual ℂ C(G, ℂ) :=
-  LinearMap.mkContinuous
-    { toFun f := f a
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-    1 fun f ↦ by simpa using f.norm_coe_le_norm a
-
-@[simp, grind =]
-theorem radonDirac_apply (a : G) (f : C(G, ℂ)) : radonDirac a f = f a :=
-  rfl
-
-@[simp]
-theorem norm_radonDirac (a : G) : ‖radonDirac a‖ = 1 := by
-  refine le_antisymm (LinearMap.mkContinuous_norm_le _ zero_le_one _) ?_
-  have : Nonempty G := ⟨a⟩
-  have h1 := (radonDirac a).le_opNorm (1 : C(G, ℂ))
-  simpa using h1
-
-end RadonDirac
-
-section RadonDiracChar
-
-variable {G : Type*} [AddCommGroup G] [TopologicalSpace G] [CompactSpace G]
-
-/-- The Fourier--Stieltjes transform of `radonDirac 0` equals `1` on every character. -/
-theorem addFourierStieltjes_radonDirac_zero
+/-- The Fourier--Stieltjes transform of `ContinuousMap.evalCLM ℂ (0 : G)` equals `1` on every
+character. -/
+theorem addFourierStieltjes_evalCLM_zero
     (γ : Additive (PontryaginDual (Multiplicative G))) :
-    addFourierStieltjes (radonDirac (0 : G)) γ = 1 := by
-  rw [addFourierStieltjes_eq_apply_conj, radonDirac_apply]
+    addFourierStieltjes (ContinuousMap.evalCLM ℂ (0 : G)) γ = 1 := by
+  rw [addFourierStieltjes_eq_apply_conj, ContinuousMap.evalCLM_apply]
   simp
 
-end RadonDiracChar
+end EvalCLMChar
 
 section RadonConv
 
@@ -297,7 +280,7 @@ theorem addFourierStieltjes_radonConv (μ ν : StrongDual ℂ C(G, ℂ))
     ⟨fun z ↦ star (addCharContinuousMap γ z), (addCharContinuousMap γ).continuous.star⟩
   have htr (x : G) : addTranslateFun χstar x = star (addCharContinuousMap γ x) • χstar := by
     ext y
-    simp only [addTranslateFun_apply, ContinuousMap.smul_apply, smul_eq_mul, χstar,
+    simp only [addTranslateFun_apply, smul_apply, smul_eq_mul, χstar,
       ContinuousMap.coe_mk]
     rw [addCharContinuousMap_add_eval, star_mul, mul_comm]
   have hslice :
@@ -305,7 +288,7 @@ theorem addFourierStieltjes_radonConv (μ ν : StrongDual ℂ C(G, ℂ))
           ν.continuous.comp (continuous_addTranslateFun χstar)⟩ : C(G, ℂ)) =
         ν χstar • χstar := by
     ext x
-    dsimp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, smul_eq_mul]
+    dsimp only [ContinuousMap.coe_mk, smul_apply, smul_eq_mul]
     rw [htr x, map_smul, smul_eq_mul, mul_comm]
     rfl
   rw [hslice, map_smul, smul_eq_mul, mul_comm,
@@ -313,27 +296,29 @@ theorem addFourierStieltjes_radonConv (μ ν : StrongDual ℂ C(G, ℂ))
 
 /-- Right unit identity for Radon convolution: `μ * δ_0 = μ`. -/
 @[simp]
-theorem radonConv_dirac_zero (μ : StrongDual ℂ C(G, ℂ)) :
-    radonConv μ (radonDirac (0 : G)) = μ := by
+theorem radonConv_evalCLM_zero (μ : StrongDual ℂ C(G, ℂ)) :
+    radonConv μ (ContinuousMap.evalCLM ℂ (0 : G)) = μ := by
   ext f
   rw [radonConv_apply]
   have heq :
-      (⟨fun x ↦ radonDirac (0 : G) (addTranslateFun f x),
-          (radonDirac (0 : G)).continuous.comp (continuous_addTranslateFun f)⟩ : C(G, ℂ)) =
+      (⟨fun x ↦ ContinuousMap.evalCLM ℂ (0 : G) (addTranslateFun f x),
+          (ContinuousMap.evalCLM ℂ (0 : G)).continuous.comp (continuous_addTranslateFun f)⟩ :
+          C(G, ℂ)) =
         f := by
     ext x; simp
   rw [heq]
 
 /-- Left unit identity for Radon convolution: `δ_0 * ν = ν`. -/
 @[simp]
-theorem dirac_zero_radonConv (ν : StrongDual ℂ C(G, ℂ)) :
-    radonConv (radonDirac (0 : G)) ν = ν := by
+theorem evalCLM_zero_radonConv (ν : StrongDual ℂ C(G, ℂ)) :
+    radonConv (ContinuousMap.evalCLM ℂ (0 : G)) ν = ν := by
   ext f
   simp [radonConv_apply]
 
 @[simp]
-theorem radonConv_radonDirac (a b : G) :
-    radonConv (radonDirac a) (radonDirac b) = radonDirac (a + b) := by
+theorem radonConv_evalCLM (a b : G) :
+    radonConv (ContinuousMap.evalCLM ℂ a) (ContinuousMap.evalCLM ℂ b) =
+      ContinuousMap.evalCLM ℂ (a + b) := by
   ext f
   simp [radonConv_apply]
 
@@ -408,11 +393,12 @@ end HausdorffAlgebra
 
 /-- The `m`-fold convolution power `μ^{*m}` in `StrongDual ℂ C(G, ℂ)`, with `μ^{*0} = δ_0`. -/
 @[expose] def radonConvPow (μ : StrongDual ℂ C(G, ℂ)) : ℕ → StrongDual ℂ C(G, ℂ)
-  | 0 => radonDirac 0
+  | 0 => ContinuousMap.evalCLM ℂ (0 : G)
   | m + 1 => radonConv μ (radonConvPow μ m)
 
 @[simp]
-theorem radonConvPow_zero (μ : StrongDual ℂ C(G, ℂ)) : radonConvPow μ 0 = radonDirac 0 :=
+theorem radonConvPow_zero (μ : StrongDual ℂ C(G, ℂ)) :
+    radonConvPow μ 0 = ContinuousMap.evalCLM ℂ (0 : G) :=
   rfl
 
 @[simp]
@@ -424,7 +410,7 @@ theorem radonConvPow_succ (μ : StrongDual ℂ C(G, ℂ)) (m : ℕ) :
 theorem norm_radonConvPow_le (μ : StrongDual ℂ C(G, ℂ)) (m : ℕ) :
     ‖radonConvPow μ m‖ ≤ ‖μ‖ ^ m := by
   induction m with
-  | zero => rw [radonConvPow_zero, norm_radonDirac, pow_zero]
+  | zero => rw [radonConvPow_zero, ContinuousMap.norm_evalCLM, pow_zero]
   | succ m ih =>
     rw [radonConvPow_succ, pow_succ']
     exact (norm_radonConv_le μ (radonConvPow μ m)).trans
@@ -436,7 +422,7 @@ theorem addFourierStieltjes_radonConvPow (μ : StrongDual ℂ C(G, ℂ)) (m : �
     (γ : Additive (PontryaginDual (Multiplicative G))) :
     addFourierStieltjes (radonConvPow μ m) γ = (addFourierStieltjes μ γ) ^ m := by
   induction m with
-  | zero => rw [radonConvPow_zero, addFourierStieltjes_radonDirac_zero, pow_zero]
+  | zero => rw [radonConvPow_zero, addFourierStieltjes_evalCLM_zero, pow_zero]
   | succ m ih => rw [radonConvPow_succ, addFourierStieltjes_radonConv, ih, pow_succ']
 
 end CompactConv
@@ -484,7 +470,7 @@ theorem radonConvFun_char (γ : Additive (PontryaginDual (Multiplicative G)))
     ⟨fun y ↦ star (addCharContinuousMap γ y), (addCharContinuousMap γ).continuous.star⟩
   have hsub : subTranslateFun (addCharContinuousMap γ) x = addCharContinuousMap γ x • χstar := by
     ext y
-    simp only [subTranslateFun_apply, ContinuousMap.smul_apply, smul_eq_mul, χstar,
+    simp only [subTranslateFun_apply, smul_apply, smul_eq_mul, χstar,
       ContinuousMap.coe_mk]
     exact addCharContinuousMap_sub_eval γ x y
   rw [radonConvFun_apply, hsub, map_smul, smul_eq_mul, mul_comm,
@@ -527,7 +513,7 @@ theorem exists_weakStar_limit_of_tendsto_char
     let gγ : C(G, ℂ) :=
       ⟨fun x ↦ star (addCharContinuousMap γ x), (addCharContinuousMap γ).continuous.star⟩
     let ev : WeakDual ℂ C(G, ℂ) → ℂ := fun ψ ↦ ψ gγ
-    have hev_cont : ContinuousAt ev wν := (WeakDual.eval_continuous gγ).continuousAt
+    have hev_cont : ContinuousAt ev wν := (WeakDual.continuous_eval continuous_id gγ).continuousAt
     have hcl_ev : MapClusterPt (ev wν) atTop (ev ∘ wμs) := hwν.continuousAt_comp hev_cont
     have htend_ev : Tendsto (ev ∘ wμs) atTop (𝓝 (c γ)) := by
       simpa [ev, wμs, gγ, Function.comp_def, addFourierStieltjes_eq_apply_conj] using hchar γ
@@ -544,8 +530,7 @@ theorem exists_weakStar_limit_of_tendsto_char
   have hμ_norm : ‖μ‖ ≤ 1 := by
     simpa [K, μ, Metric.mem_closedBall, dist_zero_right] using hwμ_mem
   have hμ_lim : ∀ f : C(G, ℂ), Tendsto (fun n ↦ μs n f) atTop (𝓝 (μ f)) := fun f ↦ by
-    have hev := (WeakDual.eval_continuous f).continuousAt.tendsto.comp hw_tend
-    exact hev
+    exact (WeakDual.continuous_eval continuous_id f).continuousAt.tendsto.comp hw_tend
   refine ⟨μ, ⟨hμ_norm, hμ_lim, hcl_char wμ hwμ_cl⟩, fun ν ⟨_, _, hν_char⟩ ↦ ?_⟩
   exact eq_of_addFourierStieltjes_eq fun γ ↦ (hν_char γ).trans (hcl_char wμ hwμ_cl γ).symm
 
@@ -735,51 +720,53 @@ section Witness
 /-- Positive non-vacuity witness on `ZMod 2` verifying `radonConv`, `radonConvPow`, and
 `radonConvFun` on explicit non-Dirac probability functionals. -/
 theorem radonConv_radonConvFun_witness_zmodTwo :
-    let μ : StrongDual ℂ C(ZMod 2, ℂ) :=
-      ((2 : ℂ) / 3) • radonDirac (0 : ZMod 2) + ((1 : ℂ) / 3) • radonDirac (1 : ZMod 2)
-    let ν : StrongDual ℂ C(ZMod 2, ℂ) :=
-      ((3 : ℂ) / 4) • radonDirac (0 : ZMod 2) + ((1 : ℂ) / 4) • radonDirac (1 : ZMod 2)
+    let δ₀ : StrongDual ℂ C(ZMod 2, ℂ) := ContinuousMap.evalCLM ℂ (0 : ZMod 2)
+    let δ₁ : StrongDual ℂ C(ZMod 2, ℂ) := ContinuousMap.evalCLM ℂ (1 : ZMod 2)
+    let μ : StrongDual ℂ C(ZMod 2, ℂ) := ((2 : ℂ) / 3) • δ₀ + ((1 : ℂ) / 3) • δ₁
+    let ν : StrongDual ℂ C(ZMod 2, ℂ) := ((3 : ℂ) / 4) • δ₀ + ((1 : ℂ) / 4) • δ₁
     let f : C(ZMod 2, ℂ) :=
       ⟨fun x ↦ if x = 0 then (4 : ℂ) else -1, continuous_of_discreteTopology⟩
-    radonConv μ ν =
-        ((7 : ℂ) / 12) • radonDirac (0 : ZMod 2) + ((5 : ℂ) / 12) • radonDirac (1 : ZMod 2) ∧
+    radonConv μ ν = ((7 : ℂ) / 12) • δ₀ + ((5 : ℂ) / 12) • δ₁ ∧
       radonConv μ ν f = (23 : ℂ) / 12 ∧
       radonConvFun f ν 0 = (11 : ℂ) / 4 ∧
       radonConvFun f ν 1 = (1 : ℂ) / 4 ∧
-      radonConvPow μ 2 =
-        ((5 : ℂ) / 9) • radonDirac (0 : ZMod 2) + ((4 : ℂ) / 9) • radonDirac (1 : ZMod 2) := by
+      radonConvPow μ 2 = ((5 : ℂ) / 9) • δ₀ + ((4 : ℂ) / 9) • δ₁ := by
   dsimp only
   have hconv :
       radonConv
-          (((2 : ℂ) / 3) • radonDirac (0 : ZMod 2) + ((1 : ℂ) / 3) • radonDirac (1 : ZMod 2))
-          (((3 : ℂ) / 4) • radonDirac (0 : ZMod 2) + ((1 : ℂ) / 4) • radonDirac (1 : ZMod 2)) =
-        ((7 : ℂ) / 12) • radonDirac (0 : ZMod 2) + ((5 : ℂ) / 12) • radonDirac (1 : ZMod 2) := by
+          (((2 : ℂ) / 3) • ContinuousMap.evalCLM ℂ (0 : ZMod 2) +
+            ((1 : ℂ) / 3) • ContinuousMap.evalCLM ℂ (1 : ZMod 2))
+          (((3 : ℂ) / 4) • ContinuousMap.evalCLM ℂ (0 : ZMod 2) +
+            ((1 : ℂ) / 4) • ContinuousMap.evalCLM ℂ (1 : ZMod 2)) =
+        ((7 : ℂ) / 12) • ContinuousMap.evalCLM ℂ (0 : ZMod 2) +
+          ((5 : ℂ) / 12) • ContinuousMap.evalCLM ℂ (1 : ZMod 2) := by
     ext g
     simp only [radonConv_add_left, radonConv_add_right, radonConv_smul_left, radonConv_smul_right,
-      radonConv_radonDirac, add_apply, smul_apply, radonDirac_apply, smul_eq_mul]
+      radonConv_evalCLM, add_apply, smul_apply, ContinuousMap.evalCLM_apply, smul_eq_mul]
     have h11 : ((1 : ZMod 2) + 1) = 0 := by decide
     simp only [zero_add, add_zero, h11]
     ring
   refine ⟨hconv, ?_, ?_, ?_, ?_⟩
   · rw [hconv]
-    simp only [add_apply, smul_apply, radonDirac_apply, ContinuousMap.coe_mk, smul_eq_mul]
+    simp only [add_apply, smul_apply, ContinuousMap.evalCLM_apply, ContinuousMap.coe_mk,
+      smul_eq_mul]
     have h10 : (1 : ZMod 2) ≠ 0 := by decide
     simp only [↓reduceIte, h10]
     norm_num
-  · simp only [radonConvFun_apply, add_apply, smul_apply, radonDirac_apply,
+  · simp only [radonConvFun_apply, add_apply, smul_apply, ContinuousMap.evalCLM_apply,
       subTranslateFun_apply, ContinuousMap.coe_mk, smul_eq_mul, sub_zero, zero_sub]
     have hneg1 : (-(1 : ZMod 2)) ≠ 0 := by decide
     simp only [↓reduceIte, hneg1]
     norm_num
-  · simp only [radonConvFun_apply, add_apply, smul_apply, radonDirac_apply,
+  · simp only [radonConvFun_apply, add_apply, smul_apply, ContinuousMap.evalCLM_apply,
       subTranslateFun_apply, ContinuousMap.coe_mk, smul_eq_mul, sub_zero, sub_self]
     have h10 : (1 : ZMod 2) ≠ 0 := by decide
     simp only [h10, ↓reduceIte]
     norm_num
-  · rw [radonConvPow_succ, radonConvPow_succ, radonConvPow_zero, radonConv_dirac_zero]
+  · rw [radonConvPow_succ, radonConvPow_succ, radonConvPow_zero, radonConv_evalCLM_zero]
     ext g
     simp only [radonConv_add_left, radonConv_add_right, radonConv_smul_left, radonConv_smul_right,
-      radonConv_radonDirac, add_apply, smul_apply, radonDirac_apply, smul_eq_mul]
+      radonConv_evalCLM, add_apply, smul_apply, ContinuousMap.evalCLM_apply, smul_eq_mul]
     have h11 : ((1 : ZMod 2) + 1) = 0 := by decide
     simp only [zero_add, add_zero, h11]
     ring

@@ -80,6 +80,8 @@ theorem and stating the open Union Problem for hyperfinite Borel equivalence rel
   Problem 7.3.1, ISBN 978-1-58488-793-5, doi:10.1201/9781584887942.
 * A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics **156**,
   Springer-Verlag, New York, 1995, ISBN 0-387-94374-9, doi:10.1007/978-1-4612-4190-4.
+* Ruijun Wang, *Finite Borel asymptotic dimension of bounded-to-one commutative monoid actions*,
+  arXiv:2609.17177 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -304,11 +306,11 @@ theorem IsBorelExtendedMetric.isHyperfiniteBorel_of_hasBorelAsymptoticDimLe.{u}
         ((finiteDistSetoid hρ).comap (Subtype.val : Z k → X)).IsHyperfiniteBorel := by
       intro k
       have hSB : StandardBorelSpace (Z k) := (hZ_meas k).standardBorel
-      let hρ_k : IsBorelExtendedMetric (fun u v : Z k ↦ ρ u.1 v.1) := hρ.subtype (Z k)
+      let hρ_k : IsBorelExtendedMetric (fun u v : Z k ↦ ρ u.val v.val) := hρ.subtype (Z k)
       have hfin_k : ∀ (m : ℕ) (u : Z k),
-          (rhoBall (fun a b : Z k ↦ ρ a.1 b.1) u (m : ℝ≥0∞)).Finite :=
+          (rhoBall (fun a b : Z k ↦ ρ a.val b.val) u (m : ℝ≥0∞)).Finite :=
         IsBorelExtendedMetric.finite_rhoBall_subtype hfin_ball (Z k)
-      have hdim_k : HasBorelAsymptoticDimLe (fun u v : Z k ↦ ρ u.1 v.1) n :=
+      have hdim_k : HasBorelAsymptoticDimLe (fun u v : Z k ↦ ρ u.val v.val) n :=
         hρ.hasBorelAsymptoticDimLe_inter_rhoBoundary hfin_ball r R F D
           hR_bound hF_borel hF_diam hF_ply k
       have hsetoid_eq : finiteDistSetoid hρ_k =

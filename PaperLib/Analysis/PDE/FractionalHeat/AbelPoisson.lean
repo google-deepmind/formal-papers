@@ -28,6 +28,11 @@ heat equation `∂_t u + (-Δ)^{1/2} u = 0` on `ℝ`:
   `PaperLib.PDE.exists_uniform_integral_cauchyTail_of_isStrongFracHeatSolution1D`
 * `PaperLib.PDE.abelPoissonDiffQuot_eq_integral_Ioi`,
   `PaperLib.PDE.tendsto_abelPoissonDiffQuot`
+
+## References
+
+* Mateusz Dembny, Mikołaj Sierżęga, *A sharp Harnack bound for a nonlocal heat equation*,
+  arXiv:2303.08186 (2023) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section

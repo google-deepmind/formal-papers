@@ -45,6 +45,11 @@ row, distinct shifts) or `(q - 1) * lam` (distinct rows, arbitrary shifts), henc
   `Matrix.not_isGeneralizedHadamard_const_one`: generalized Hadamard matrix `GH(q, 1)` from
   the multiplication table `(x, y) ↦ x * y` of a finite field `F` (together with an explicit
   `ZMod 3` witness) and a negative constant-matrix witness.
+
+## References
+
+* Anamika Singh, Abhay Kumar Singh, Eitan Yaakobi, *Function-Correcting Codes for b-Symbol Read
+  Channels*, arXiv:2503.12894 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

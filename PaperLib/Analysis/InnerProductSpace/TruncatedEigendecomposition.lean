@@ -33,6 +33,12 @@ constrained variational optimality, and the spectral residual-norm identity.
   `ContinuousLinearMap.norm_residual_teigSol_antitone`,
   `ContinuousLinearMap.teigSol_full`, `ContinuousLinearMap.apply_teigSol_full`,
   `ContinuousLinearMap.norm_sub_teigSol_eq`.
+
+## References
+
+* Patricia Díaz de Alba, Luisa Fermo, Federica Pes, Giuseppe Rodriguez, *Regularized
+  minimal-norm solution of an overdetermined system of first kind integral equations*,
+  arXiv:2201.12054 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -59,6 +59,11 @@ over `ℂ` and `ℝ` via Rouché's theorem along a linear off-diagonal homotopy:
 - `Matrix.gershgorinDisc_isolated_twoByTwo_witness`,
   `Matrix.gershgorinDisc_coincident_skew_twoByTwo_witness`,
   `Matrix.gershgorinDisc_jordan_multiplicity_twoByTwo_witness`.
+
+## References
+
+* Metrose Metsidik, *A Unified Spectral Framework for Weighted Adjacency-Degree Matrices of
+  Dendrimer and Bethe Trees*, arXiv:2610.10107 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,7 +202,7 @@ private lemma hasEigenvalue_toLin'_iff_isRoot_charpoly {K : Type*} [Field K]
     (A : Matrix n n K) (μ : K) :
     Module.End.HasEigenvalue (Matrix.toLin' A) μ ↔ A.charpoly.IsRoot μ :=
   Module.End.hasEigenvalue_iff_mem_spectrum.trans
-    ((congrArg (μ ∈ ·) A.spectrum_toLin').to_iff.trans A.mem_spectrum_iff_isRoot_charpoly)
+    ((congrArg (μ ∈ ·) A.spectrum_mulVecLin).to_iff.trans A.mem_spectrum_iff_isRoot_charpoly)
 
 /-- **Gershgorin's circle theorem (existential row-disc form)**: every eigenvalue `μ` of
 `Matrix.toLin' A` over a normed field belongs to `A.gershgorinDisc i` for some `i : n`. -/

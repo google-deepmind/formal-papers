@@ -47,6 +47,11 @@ $K \in \mathbb{R}^{S \times S}$, extending `PaperLib.Probability.MarkovChain` an
   `ProbabilityTheory.IsStochasticMatrix.ctmcMaxTvDist_ctmcMixingTime_eq_of_isIrreducible`,
   `ProbabilityTheory.tvDistVec_vecMul_exp_add_le_of_invariant`,
   `ProbabilityTheory.IsStochasticMatrix.ctmcMaxTvDist_add_le_of_relVarentropy`.
+
+## References
+
+* Justin Salez, *The varentropy criterion is sharp on expanders*, arXiv:2307.10066 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -550,7 +555,7 @@ variable {S : Type*} [Fintype S]
 
 private lemma compl_finset_nonempty_of_ne_univ [DecidableEq S] {A : Finset S}
     (h : A ≠ Finset.univ) : Aᶜ.Nonempty :=
-  Finset.nonempty_iff_ne_empty.mpr (by simpa [Finset.compl_eq_empty_iff] using h)
+  Finset.ne_empty_iff_nonempty.mp (by simpa [Finset.compl_eq_empty_iff] using h)
 
 private lemma measureReal_singleton_stationaryDist [Nonempty S] {K : Matrix S S ℝ}
     (hIrr : K.IsIrreducible) [MeasurableSpace S] [MeasurableSingletonClass S] (x : S) :
@@ -1168,7 +1173,7 @@ theorem tvDistVec_vecMul_exp_smul_le_of_invariant [Fintype S] [DecidableEq S] [M
         |poissonSemigroup (κ.timeReversed π) t h y - Kernel.stationaryMean π h|) ^ 2 ≤
       (Real.exp (-(κ.spectralGap π) * t) * Real.sqrt (Kernel.stationaryVar π h)) ^ 2 := by
     refine (l1_poissonSemigroup_timeReversed_sub_mean_sq_le hπ hπ_pos h ht).trans_eq ?_
-    rw [mul_pow, ← Real.exp_nat_mul, Real.sq_sqrt (Kernel.stationaryVar_nonneg π h)]
+    rw [mul_pow, ← Real.exp_natCast_mul, Real.sq_sqrt (Kernel.stationaryVar_nonneg π h)]
     congr 2; ring
   rw [htv_eq, mul_assoc]
   exact mul_le_mul_of_nonneg_left
@@ -1373,7 +1378,7 @@ theorem tvDistVec_vecMul_exp_add_le_of_invariant [Fintype S] [DecidableEq S] [Me
         (Real.exp (a / 2 - κ.spectralGap π * s)) ^ 2 := by
       refine (l1_poissonSemigroup_timeReversed_sub_mean_sq_le hπ hπ_pos g hs_nn).trans ?_
       refine (mul_le_mul_of_nonneg_left hvar_g (Real.exp_nonneg _)).trans_eq ?_
-      rw [← Real.exp_add, ← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_add, ← Real.exp_natCast_mul]; congr 1; ring
     linarith [le_of_sq_le_sq hbound_sq (Real.exp_nonneg _), hexp_le]
   have htv_split := tvDistVec_vecMul_exp_smul_split_le_of_invariant hπ hπ_pos μ₀ g r hs_nn
     (by ext x; dsimp only [h₀, g, r]; rw [Pi.add_apply]; split_ifs <;> ring)

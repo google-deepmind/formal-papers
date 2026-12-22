@@ -242,15 +242,15 @@ variable {m : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin m)))
 /-- Weighted Dirichlet gradient bilinear form `u, v ↦ ∫_Ω w(x) ⟪∇u(x), ∇v(x)⟫ dx`. -/
 def weightedGradFormL : W1p volume Ω 2 →L[ℝ] W1p volume Ω 2 →L[ℝ] ℝ :=
   (weightedLpInnerFormL (J := EuclideanSpace ℝ (Fin m)) (hw.memLp_top_volume hb)).bilinearComp
-    (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2))
-    (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2))
+    (W1p.gradient (mu := volume) (Omega := Ω) (p := 2))
+    (W1p.gradient (mu := volume) (Omega := Ω) (p := 2))
 
 /-- Definitional formula for `weightedGradFormL`. -/
 theorem weightedGradFormL_def :
     weightedGradFormL Ω hb w hw =
       (weightedLpInnerFormL (J := EuclideanSpace ℝ (Fin m)) (hw.memLp_top_volume hb)).bilinearComp
-        (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2))
-        (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)) := by rfl
+        (W1p.gradient (mu := volume) (Omega := Ω) (p := 2))
+        (W1p.gradient (mu := volume) (Omega := Ω) (p := 2)) := by rfl
 
 /-- Integral evaluation of `weightedGradFormL`. -/
 @[simp, grind =]
@@ -258,8 +258,7 @@ theorem weightedGradFormL_apply (u v : W1p volume Ω 2) :
     weightedGradFormL Ω hb w hw u v =
       ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin m))),
         w x * ⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ := by
-  rw [weightedGradFormL_def, ContinuousLinearMap.bilinearComp_apply,
-    W1p.gradientL_apply, W1p.gradientL_apply, weightedLpInnerFormL_apply]
+  rw [weightedGradFormL_def, ContinuousLinearMap.bilinearComp_apply, weightedLpInnerFormL_apply]
 
 /-- Symmetry of `weightedGradFormL`. -/
 theorem weightedGradFormL_symm (u v : W1p volume Ω 2) :
@@ -280,8 +279,7 @@ theorem weightedGradFormL_self_nonneg (u : W1p volume Ω 2) :
 theorem weightedGradFormL_self_eq_zero_iff (u : W1p volume Ω 2) :
     weightedGradFormL Ω hb w hw u u = 0 ↔ W1p.gradient u = 0 := by
   refine ⟨fun h0 ↦ ?_, fun hg ↦ by
-    rw [weightedGradFormL_def, ContinuousLinearMap.bilinearComp_apply, W1p.gradientL_apply, hg,
-      map_zero]⟩
+    rw [weightedGradFormL_def, ContinuousLinearMap.bilinearComp_apply, hg, map_zero]⟩
   obtain ⟨w₀, _, hw₀, _, hbd⟩ := hw.exists_bounds hb
   have hlow := const_mul_norm_sq_le_integral_weighted_inner (hw.memLp_top_volume hb)
     ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun x hx ↦ (hbd x (subset_closure hx)).1)
@@ -294,8 +292,8 @@ theorem weightedGradFormL_self_eq_zero_iff (u : W1p volume Ω 2) :
 @[grind =]
 theorem weightedGradFormL_constOneW1p_right (u : W1p volume Ω 2) :
     weightedGradFormL Ω hb w hw u (constOneW1p Ω hb) = 0 := by
-  rw [weightedGradFormL_def, ContinuousLinearMap.bilinearComp_apply, W1p.gradientL_apply,
-    W1p.gradientL_apply, gradient_constOneW1p, map_zero]
+  rw [weightedGradFormL_def, ContinuousLinearMap.bilinearComp_apply, gradient_constOneW1p,
+    map_zero]
 
 /-- `weightedGradFormL` vanishes when paired with `constOneW1p` on the left. -/
 @[grind =]
@@ -306,23 +304,22 @@ theorem weightedGradFormL_constOneW1p_left (u : W1p volume Ω 2) :
 /-- Weighted volume mass bilinear form `u, v ↦ ∫_Ω w(x) u(x) v(x) dx` on `W^{1,2}(Ω)`. -/
 def weightedMassFormL : W1p volume Ω 2 →L[ℝ] W1p volume Ω 2 →L[ℝ] ℝ :=
   (weightedLpInnerFormL (J := ℝ) (hw.memLp_top_volume hb)).bilinearComp
-    (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))
-    (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))
+    (W1p.value (mu := volume) (Omega := Ω) (p := 2))
+    (W1p.value (mu := volume) (Omega := Ω) (p := 2))
 
 /-- Definitional formula for `weightedMassFormL`. -/
 theorem weightedMassFormL_def :
     weightedMassFormL Ω hb w hw =
       (weightedLpInnerFormL (J := ℝ) (hw.memLp_top_volume hb)).bilinearComp
-        (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))
-        (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) := by rfl
+        (W1p.value (mu := volume) (Omega := Ω) (p := 2))
+        (W1p.value (mu := volume) (Omega := Ω) (p := 2)) := by rfl
 
 /-- Integral evaluation of `weightedMassFormL`. -/
 @[simp, grind =]
 theorem weightedMassFormL_apply (u v : W1p volume Ω 2) :
     weightedMassFormL Ω hb w hw u v =
       ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin m))), w x * W1p.value u x * W1p.value v x := by
-  rw [weightedMassFormL_def, ContinuousLinearMap.bilinearComp_apply,
-    W1p.valueL_apply, W1p.valueL_apply, weightedLpInnerFormL_apply]
+  rw [weightedMassFormL_def, ContinuousLinearMap.bilinearComp_apply, weightedLpInnerFormL_apply]
   exact integral_congr_ae <| Eventually.of_forall fun _ ↦ by
     simp only [RCLike.inner_apply, RCLike.conj_to_real]; ring
 
@@ -344,8 +341,7 @@ theorem weightedMassFormL_self_nonneg (u : W1p volume Ω 2) :
 theorem weightedMassFormL_self_pos {u : W1p volume Ω 2} (hu : u ≠ 0) :
     0 < weightedMassFormL Ω hb w hw u u := by
   obtain ⟨w₀, _, hw₀, _, hbd⟩ := hw.exists_bounds hb
-  have hval_ne : W1p.value u ≠ 0 := fun h0 ↦ hu <| W1p.ext_value <| by
-    rw [h0, ← W1p.valueL_apply, map_zero]
+  have hval_ne : W1p.value u ≠ 0 := fun h0 ↦ hu <| W1p.ext_value <| by rw [h0, map_zero]
   rw [weightedMassFormL_apply]
   exact (mul_pos hw₀ (sq_pos_of_pos (norm_pos_iff.mpr hval_ne))).trans_le <|
     const_mul_norm_sq_le_integral_weighted_mul (hw.memLp_top_volume hb)
@@ -368,7 +364,7 @@ theorem weightedMassFormL_constOneW1p_pos_of_nonneg {u : W1p volume Ω 2} (hu : 
     rw [h1, mul_one]; exact mul_nonneg (hw₀.trans_le (hbd x (subset_closure hx)).1).le hux
   rw [weightedMassFormL_apply]
   refine lt_of_le_of_ne (integral_nonneg_of_ae hae_nn) fun h0 ↦ hu <| W1p.ext_value ?_
-  rw [← W1p.valueL_apply 0, map_zero]; apply Lp.ext
+  rw [map_zero]; apply Lp.ext
   filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet,
     (integral_eq_zero_iff_of_nonneg_ae hae_nn hint).mp h0.symm, value_constOneW1p_ae Ω hb,
     Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m))))] with x hx hzx h1 hz0
@@ -1059,15 +1055,17 @@ def weightedL2Equiv :
       Lp ℝ 2 (weightedVolumeMeasure Ω w) :=
   let h1 := (weightedVolumeMeasure_le_smul Ω hb w hw).choose_spec
   let h2 := (volume_restrict_le_smul_weightedVolumeMeasure Ω hb w hw).choose_spec
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) h1.1 h1.2)
     (Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) h2.1 h2.2)
-    (fun f ↦ Lp.ext <| (Lp.coeFn_LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) h2.1 h2.2 _).trans <|
-      (ae_weightedVolumeMeasure_iff Ω hb w hw).mp <|
-        Lp.coeFn_LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) h1.1 h1.2 f)
-    (fun f ↦ Lp.ext <| (Lp.coeFn_LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) h1.1 h1.2 _).trans <|
-      (ae_weightedVolumeMeasure_iff Ω hb w hw).mpr <|
-        Lp.coeFn_LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) h2.1 h2.2 f)
+    (ContinuousLinearMap.ext fun f ↦ Lp.ext <|
+      (Lp.coeFn_LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) h1.1 h1.2 _).trans <|
+        (ae_weightedVolumeMeasure_iff Ω hb w hw).mpr <|
+          Lp.coeFn_LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) h2.1 h2.2 f)
+    (ContinuousLinearMap.ext fun f ↦ Lp.ext <|
+      (Lp.coeFn_LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) h2.1 h2.2 _).trans <|
+        (ae_weightedVolumeMeasure_iff Ω hb w hw).mp <|
+          Lp.coeFn_LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) h1.1 h1.2 f)
 
 /-- Definitional formula for `weightedL2Equiv` on functions. -/
 theorem weightedL2Equiv_def (f : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m))))) :
@@ -1087,19 +1085,19 @@ theorem coeFn_weightedL2Equiv_ae
 /-- Canonical continuous linear embedding `W^{1,2}(Ω) →L[ℝ] L²(Ω; w dx)`. -/
 def weightedValueL : W1p volume Ω 2 →L[ℝ] Lp ℝ 2 (weightedVolumeMeasure Ω w) :=
   (weightedL2Equiv Ω hb w hw).toContinuousLinearMap.comp
-    (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))
+    (W1p.value (mu := volume) (Omega := Ω) (p := 2))
 
 /-- Definitional formula for `weightedValueL`. -/
 theorem weightedValueL_def :
     weightedValueL Ω hb w hw =
       (weightedL2Equiv Ω hb w hw).toContinuousLinearMap.comp
-        (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) := by rfl
+        (W1p.value (mu := volume) (Omega := Ω) (p := 2)) := by rfl
 
 /-- Almost everywhere on `Ω`, `weightedValueL` agrees with `W1p.value`. -/
 theorem coeFn_weightedValueL_ae (u : W1p volume Ω 2) :
     (weightedValueL Ω hb w hw u : EuclideanSpace ℝ (Fin m) → ℝ) =ᵐ[weightedVolumeMeasure Ω w]
       W1p.value u := by
-  rw [weightedValueL_def, ContinuousLinearMap.comp_apply, W1p.valueL_apply]
+  rw [weightedValueL_def, ContinuousLinearMap.comp_apply]
   exact coeFn_weightedL2Equiv_ae Ω hb w hw (W1p.value u)
 
 /-- Inner product in `L²(Ω; w dx)` of `weightedValueL` equals `weightedMassFormL`. -/
@@ -1126,9 +1124,9 @@ theorem inner_weightedValueL (u v : W1p volume Ω 2) :
 
 /-- **Dense range** of `weightedValueL` in `L²(Ω; w dx)`. -/
 theorem denseRange_weightedValueL : DenseRange (weightedValueL Ω hb w hw) := by
-  have hval_dense : DenseRange (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) :=
+  have hval_dense : DenseRange (W1p.value (mu := volume) (Omega := Ω) (p := 2)) :=
     (W1p0.denseRange_valueL_two (mu := volume) (Omega := Ω)).mono (by
-      rintro _ ⟨u, rfl⟩; exact ⟨(u : W1p volume Ω 2), by rw [W1p.valueL_apply, W1p0.valueL_apply]⟩)
+      rintro _ ⟨u, rfl⟩; exact ⟨(u : W1p volume Ω 2), (W1p0.valueL_apply u).symm⟩)
   exact (weightedL2Equiv Ω hb w hw).surjective.denseRange.comp hval_dense
     (weightedL2Equiv Ω hb w hw).continuous
 
@@ -1141,9 +1139,8 @@ theorem not_finiteDimensional_weightedL2 (hm : 0 < m)
       (Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m))))) :=
     Module.Finite.equiv (weightedL2Equiv Ω hb w hw).symm.toLinearEquiv
   exact W1p.not_finiteDimensional (mu := volume) (Omega := Ω) (p := 2) hne
-    (Module.Finite.of_injective (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).toLinearMap
-      fun _ _ h ↦ W1p.ext_value (by
-        change W1p.valueL _ = W1p.valueL _ at h; simpa only [W1p.valueL_apply] using h))
+    (Module.Finite.of_injective (W1p.value (mu := volume) (Omega := Ω) (p := 2)).toLinearMap
+      W1p.value_injective)
 
 end WeightedL2Embedding
 

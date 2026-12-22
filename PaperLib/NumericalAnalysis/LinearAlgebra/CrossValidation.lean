@@ -44,6 +44,12 @@ and projected `(k + 1) × k` rectangular linear systems:
 - `Matrix.weightedGCV`, `Matrix.standardGCV`, `Matrix.weightedGCV_eq_of_isTallFullSVD`,
   `Matrix.weightedGCV_smul_single_zero_eq_of_isTallFullSVD`, `Matrix.weightedGCV_pos`,
   `Matrix.standardGCV_pos`.
+
+## References
+
+* Ariana N. Brown, Julianne Chung, James G. Nagy, Malena Sabaté Landman, *Inner Product Free
+  Krylov Methods for Large-Scale Inverse Problems*, arXiv:2409.05239 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Nevanlinna.HyperbolicLogDeriv
 import PaperLib.Analysis.MeromorphicDifference.Valiron
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
 import Mathlib.Analysis.Meromorphic.NormalForm
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 
 /-!
@@ -46,6 +47,11 @@ Four-Value Theorem for meromorphic functions sharing four distinct values counti
   `ValueDistribution.isSmallError_moebiusFun_iff`
 * `ValueDistribution.nevanlinna_four_value_theorem`,
   `ValueDistribution.nevanlinna_four_value_theorem'`
+
+## References
+
+* Molla Basir Ahamed, *On uniqueness of two meromorphic functions sharing three sets with finite
+  weights*, arXiv:2005.05780 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -144,7 +144,7 @@ def greedyMarkerStage {d M : ℕ} (m : ℕ) (D : Set (Fin d → ℤ))
   | 0 => ∅
   | i + 1 =>
     greedyMarkerStage m D κ i ∪
-      {u : Fin d → ℤ | u ∈ D ∧ (κ u).1 = i ∧
+      {u : Fin d → ℤ | u ∈ D ∧ (κ u).val = i ∧
         ∀ w ∈ greedyMarkerStage m D κ i, m < intVecSupDist u w}
 
 /-- The $0$-th stage of the local greedy marker algorithm is empty. -/
@@ -156,7 +156,7 @@ lemma greedyMarkerStage_succ {d M : ℕ} (m : ℕ) (D : Set (Fin d → ℤ))
     (κ : (Fin d → ℤ) → Fin M) (i : ℕ) :
     greedyMarkerStage m D κ (i + 1) =
       greedyMarkerStage m D κ i ∪
-        {u : Fin d → ℤ | u ∈ D ∧ (κ u).1 = i ∧
+        {u : Fin d → ℤ | u ∈ D ∧ (κ u).val = i ∧
           ∀ w ∈ greedyMarkerStage m D κ i, m < intVecSupDist u w} := rfl
 
 /-- Membership characterization for stage `i + 1` of the local greedy marker algorithm. -/
@@ -164,7 +164,7 @@ lemma greedyMarkerStage_succ {d M : ℕ} (m : ℕ) (D : Set (Fin d → ℤ))
     {κ : (Fin d → ℤ) → Fin M} {i : ℕ} {u : Fin d → ℤ} :
     u ∈ greedyMarkerStage m D κ (i + 1) ↔
       u ∈ greedyMarkerStage m D κ i ∨
-        (u ∈ D ∧ (κ u).1 = i ∧ ∀ w ∈ greedyMarkerStage m D κ i, m < intVecSupDist u w) := Iff.rfl
+        (u ∈ D ∧ (κ u).val = i ∧ ∀ w ∈ greedyMarkerStage m D κ i, m < intVecSupDist u w) := Iff.rfl
 
 /-- The stages of the local greedy marker algorithm are monotonically increasing. -/
 lemma greedyMarkerStage_mono {d M : ℕ} {m : ℕ} {D : Set (Fin d → ℤ)}
@@ -237,8 +237,8 @@ $w \in C^M$ such that $\mathrm{dist}_\infty(u, w) \le m$. -/
 theorem exists_mem_greedyMarkerSet_dist_le {d M : ℕ} (m : ℕ) (D : Set (Fin d → ℤ))
     (κ : (Fin d → ℤ) → Fin M) {u : Fin d → ℤ} (hu : u ∈ D) :
     ∃ w ∈ greedyMarkerSet m D κ, intVecSupDist u w ≤ m := by
-  let i : ℕ := (κ u).1
-  have hiM : i + 1 ≤ M := (κ u).2
+  let i : ℕ := (κ u).val
+  have hiM : i + 1 ≤ M := (κ u).isLt
   by_cases hu_succ : u ∈ greedyMarkerStage m D κ (i + 1)
   · exact ⟨u, greedyMarkerStage_mono hiM hu_succ, by simp⟩
   · rw [mem_greedyMarkerStage_succ_iff] at hu_succ
@@ -277,11 +277,11 @@ lemma finite_supBall (d L : ℕ) : (supBall d L).Finite := by
 
 private lemma greedyMarkerStage_new_imp {d M : ℕ} {m i : ℕ}
     {D₁ D₂ : Set (Fin d → ℤ)} {κ₁ κ₂ : (Fin d → ℤ) → Fin M} {u₁ u₂ : Fin d → ℤ}
-    (hu₂D : u₂ ∈ D₂) (hκ : (κ₁ u₁).1 = (κ₂ u₂).1)
+    (hu₂D : u₂ ∈ D₂) (hκ : (κ₁ u₁).val = (κ₂ u₂).val)
     (hback : ∀ v : Fin d → ℤ, intVecSupNorm v ≤ m →
       u₂ + v ∈ greedyMarkerStage m D₂ κ₂ i → u₁ + v ∈ greedyMarkerStage m D₁ κ₁ i)
-    (hnew : u₁ ∈ D₁ ∧ (κ₁ u₁).1 = i ∧ ∀ w ∈ greedyMarkerStage m D₁ κ₁ i, m < intVecSupDist u₁ w) :
-    u₂ ∈ D₂ ∧ (κ₂ u₂).1 = i ∧ ∀ w ∈ greedyMarkerStage m D₂ κ₂ i, m < intVecSupDist u₂ w := by
+    (hnew : u₁ ∈ D₁ ∧ (κ₁ u₁).val = i ∧ ∀ w ∈ greedyMarkerStage m D₁ κ₁ i, m < intVecSupDist u₁ w) :
+    u₂ ∈ D₂ ∧ (κ₂ u₂).val = i ∧ ∀ w ∈ greedyMarkerStage m D₂ κ₂ i, m < intVecSupDist u₂ w := by
   rcases hnew with ⟨_, hκ₁, hdist₁⟩
   refine ⟨hu₂D, hκ.symm.trans hκ₁, fun w₂ hw₂ ↦ ?_⟩
   by_contra! hle
@@ -400,9 +400,9 @@ decided by evaluating `localGreedyMarkerRule d m M` on the restricted shifted co
 $v \mapsto \kappa(u + v)$. -/
 theorem mem_greedyMarkerSet_iff_localGreedyMarkerRule {d M : ℕ} (m : ℕ)
     (D : Set (Fin d → ℤ)) (κ : (Fin d → ℤ) → Fin M) {u : Fin d → ℤ}
-    (hsub : ∀ v : supBall d (M * m), u + v.1 ∈ D) :
+    (hsub : ∀ v : supBall d (M * m), u + v.val ∈ D) :
     u ∈ greedyMarkerSet m D κ ↔
-      localGreedyMarkerRule d m M (fun v ↦ κ (u + v.1)) = true := by
+      localGreedyMarkerRule d m M (fun v ↦ κ (u + v.val)) = true := by
   rw [localGreedyMarkerRule_eq_true_iff, greedyMarkerSet_def, greedyMarkerSet_def]
   refine mem_greedyMarkerStage_iff_of_ball_eq m M fun v hv ↦ ?_
   have hv_mem : v ∈ supBall d (M * m) := hv

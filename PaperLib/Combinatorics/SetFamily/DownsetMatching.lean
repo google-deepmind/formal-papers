@@ -72,6 +72,9 @@ Specifically:
   in *Hypergraph Seminar* (1974), Lecture Notes in Math. **411**, Springer, 61–66.
 - K. Engel, *Sperner Theory*, Encyclopedia of Mathematics and its Applications **65** (1997),
   Cambridge University Press, doi:10.1017/cbo9780511574719.
+* Jesse Looney, Jonah McDonald, Allison Klingler, Gloria Wu, Jonad Pulaj, et al., *Solution
+  Space Partitioning for Extremal Set Theory*, arXiv:2608.06432 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -185,14 +188,14 @@ theorem exists_disjoint_injective_of_isLowerSet {D : Finset α} {𝒜 ℬ 𝒮 :
     (h𝒜D : 𝒜 ⊆ D.powerset) (hℬD : ℬ ⊆ D.powerset)
     (h𝒜low : IsLowerSet (𝒜 : Set (Finset α))) (hℬlow : IsLowerSet (ℬ : Set (Finset α)))
     (hcard : #ℬ ≤ #𝒜) (h𝒮 : 𝒮 ⊆ ℬ) :
-    ∃ g : 𝒮 → 𝒜, Function.Injective g ∧ ∀ B : 𝒮, Disjoint B.1 (g B).1 := by
+    ∃ g : 𝒮 → 𝒜, Function.Injective g ∧ ∀ B : 𝒮, Disjoint B.val (g B).val := by
   classical
-  let t : 𝒮 → Finset 𝒜 := fun B ↦ {A ∈ 𝒜.attach | Disjoint A.1 B.1}
+  let t : 𝒮 → Finset 𝒜 := fun B ↦ {A ∈ 𝒜.attach | Disjoint A.val B.val}
   have hHall : ∀ I : Finset 𝒮, #I ≤ #(I.biUnion t) := fun I ↦ by
     let I' : Finset (Finset α) := I.image Subtype.val
     have hI'sub : I' ⊆ ℬ := fun B hB ↦ by
       obtain ⟨x, _, rfl⟩ := mem_image.mp hB
-      exact h𝒮 x.2
+      exact h𝒮 x.property
     have hcard_I : #I' = #I := card_image_of_injective I Subtype.coe_injective
     have hcard_union :
         #{A ∈ 𝒜 | ∃ B ∈ I', Disjoint A B} = #(I.biUnion t) := by
@@ -202,8 +205,8 @@ theorem exists_disjoint_injective_of_isLowerSet {D : Finset α} {𝒜 ℬ 𝒮 :
         obtain ⟨x, hxI, rfl⟩ := mem_image.mp hBI'
         exact mem_biUnion.mpr ⟨x, hxI, mem_filter.mpr ⟨mem_attach 𝒜 ⟨A, hA𝒜⟩, hdisj⟩⟩
       · obtain ⟨x, hxI, hxmem⟩ := mem_biUnion.mp hA
-        have hdisj : Disjoint A.1 x.1 := (mem_filter.mp hxmem).2
-        exact ⟨A.1, mem_filter.mpr ⟨A.2, x.1, mem_image_of_mem Subtype.val hxI, hdisj⟩,
+        have hdisj : Disjoint A.val x.val := (mem_filter.mp hxmem).2
+        exact ⟨A.val, mem_filter.mpr ⟨A.property, x.val, mem_image_of_mem Subtype.val hxI, hdisj⟩,
           Subtype.ext rfl⟩
     rw [← hcard_I, ← hcard_union]
     exact card_le_card_filter_exists_disjoint_of_isLowerSet h𝒜D hℬD h𝒜low hℬlow hcard hI'sub
@@ -223,13 +226,13 @@ theorem exists_disjoint_injOn_of_isLowerSet {D : Finset α} {𝒜 ℬ 𝒮 : Fin
   classical
   obtain ⟨g, hginj, hgdisj⟩ :=
     exists_disjoint_injective_of_isLowerSet h𝒜D hℬD h𝒜low hℬlow hcard h𝒮
-  let f : Finset α → Finset α := fun B ↦ if hB : B ∈ 𝒮 then (g ⟨B, hB⟩).1 else ∅
+  let f : Finset α → Finset α := fun B ↦ if hB : B ∈ 𝒮 then (g ⟨B, hB⟩).val else ∅
   refine ⟨f, fun B₁ hB₁ B₂ hB₂ hEq ↦ ?_, fun B hB ↦ ?_⟩
   · simp only [mem_coe] at hB₁ hB₂
     simp only [f, dite_eq_left hB₁, dite_eq_left hB₂] at hEq
     exact congrArg Subtype.val (hginj (Subtype.ext hEq))
   · simp only [f, dite_eq_left hB]
-    exact ⟨(g ⟨B, hB⟩).2, hgdisj ⟨B, hB⟩⟩
+    exact ⟨(g ⟨B, hB⟩).property, hgdisj ⟨B, hB⟩⟩
 
 /-- Full-downset specialization of `PaperLib.Finset.exists_disjoint_injOn_of_isLowerSet`: if
 `𝒜, ℬ ⊆ D.powerset` are downsets with `#ℬ ≤ #𝒜`, there exists a map `f : Finset α → Finset α`
@@ -493,7 +496,7 @@ theorem two_le_card_of_sup_star_lt {D : Finset α} {𝒟 𝒜 : Finset (Finset �
     2 ≤ #𝒜 := by
   obtain ⟨S, hS𝒜⟩ := card_pos.mp (Nat.zero_lt_of_lt hlt)
   have hSne : S.Nonempty :=
-    nonempty_iff_ne_empty.mpr fun h0 ↦ hinter hS𝒜 hS𝒜 (h0 ▸ disjoint_empty_left ∅)
+    ne_empty_iff_nonempty.mp fun h0 ↦ hinter hS𝒜 hS𝒜 (h0 ▸ disjoint_empty_left ∅)
   obtain ⟨x, hxS⟩ := hSne
   have hxD : x ∈ D := mem_powerset.mp (h𝒟D (h𝒜 hS𝒜)) hxS
   have h1le : 1 ≤ #{A ∈ 𝒟 | x ∈ A} :=

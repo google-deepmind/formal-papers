@@ -39,6 +39,12 @@ Romanowska--Smith 1985/1990/2002) and their algebraic constructions:
   `Barycentric.Subalgebra.span_induction`, `Barycentric.Hom`, `Barycentric.Equiv`,
   `Barycentric.Hom.barycentricSubalgebra`, `Barycentric.Hom.instAlgebra`,
   `Pi.instBarycentricAlgebra`, `Prod.instBarycentricAlgebra`, `Unit.instBarycentricAlgebra`.
+
+## References
+
+* Anna B. Romanowska, Jonathan D. H. Smith, Anna Zamojska-Dzienio, *On the intrinsic geometry of
+  polyhedra: Convex polygon coordinates*, arXiv:2603.08757 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -51,37 +57,38 @@ namespace Barycentric
 
 /-- Complementation $p' = 1 - p$ on the open unit interval $I^\circ = (0, 1)$. -/
 def comp (p : Set.Ioo (0 : ℝ) 1) : Set.Ioo (0 : ℝ) 1 :=
-  ⟨1 - p.1, sub_pos.mpr p.2.2, sub_lt_self 1 p.2.1⟩
+  ⟨1 - p.val, sub_pos.mpr p.property.2, sub_lt_self 1 p.property.1⟩
 
 /-- Definitional unfolding of `Barycentric.comp`. -/
 theorem comp_def (p : Set.Ioo (0 : ℝ) 1) :
-    comp p = ⟨1 - p.1, sub_pos.mpr p.2.2, sub_lt_self 1 p.2.1⟩ := by rfl
+    comp p = ⟨1 - p.val, sub_pos.mpr p.property.2, sub_lt_self 1 p.property.1⟩ := by rfl
 
-@[simp, grind =] theorem comp_coe (p : Set.Ioo (0 : ℝ) 1) : (comp p).1 = 1 - p.1 := by rfl
+@[simp, grind =] theorem comp_coe (p : Set.Ioo (0 : ℝ) 1) : (comp p).val = 1 - p.val := by rfl
 
 @[simp] theorem comp_comp (p : Set.Ioo (0 : ℝ) 1) : comp (comp p) = p := by
   ext; simp
 
 /-- Dual product $p \circ q = p + q - p q$ on the open unit interval $I^\circ = (0, 1)$. -/
 def dualMul (p q : Set.Ioo (0 : ℝ) 1) : Set.Ioo (0 : ℝ) 1 :=
-  ⟨p.1 + q.1 - p.1 * q.1,
-    by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2],
-    by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]⟩
+  ⟨p.val + q.val - p.val * q.val,
+    by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2],
+    by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2]⟩
 
 /-- Definitional unfolding of `Barycentric.dualMul`. -/
 theorem dualMul_def (p q : Set.Ioo (0 : ℝ) 1) :
-    dualMul p q = ⟨p.1 + q.1 - p.1 * q.1,
-      by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2],
-      by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]⟩ := by rfl
+    dualMul p q = ⟨p.val + q.val - p.val * q.val,
+      by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2],
+      by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2]⟩ := by rfl
 
 @[simp, grind =] theorem dualMul_coe (p q : Set.Ioo (0 : ℝ) 1) :
-    (dualMul p q).1 = p.1 + q.1 - p.1 * q.1 := by rfl
+    (dualMul p q).val = p.val + q.val - p.val * q.val := by rfl
 
 /-- De Morgan complement expression $(p' q')'$ for `Barycentric.dualMul`. -/
 theorem comp_dualMul (p q : Set.Ioo (0 : ℝ) 1) :
-    comp (dualMul p q) = ⟨(comp p).1 * (comp q).1,
-      mul_pos (comp p).2.1 (comp q).2.1,
-      by rw [comp_coe, comp_coe]; nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]⟩ := by
+    comp (dualMul p q) = ⟨(comp p).val * (comp q).val,
+      mul_pos (comp p).property.1 (comp q).property.1,
+      by rw [comp_coe, comp_coe]; nlinarith [p.property.1, p.property.2, q.property.1,
+        q.property.2]⟩ := by
   ext; simp; ring
 
 /-- Commutativity of `Barycentric.dualMul`. -/
@@ -95,32 +102,34 @@ theorem dualMul_assoc (p q r : Set.Ioo (0 : ℝ) 1) :
 
 /-- Skew-associativity ratio $q / (p \circ q)$ on $I^\circ = (0, 1)$. -/
 noncomputable def skewDiv (p q : Set.Ioo (0 : ℝ) 1) : Set.Ioo (0 : ℝ) 1 :=
-  ⟨q.1 / (dualMul p q).1,
-    div_pos q.2.1 (dualMul p q).2.1,
-    (div_lt_one (dualMul p q).2.1).mpr (by
-      rw [dualMul_coe]; nlinarith [p.2.1, p.2.2, q.2.1, q.2.2])⟩
+  ⟨q.val / (dualMul p q).val,
+    div_pos q.property.1 (dualMul p q).property.1,
+    (div_lt_one (dualMul p q).property.1).mpr (by
+      rw [dualMul_coe]; nlinarith [p.property.1, p.property.2, q.property.1, q.property.2])⟩
 
 /-- Definitional unfolding of `Barycentric.skewDiv`. -/
 theorem skewDiv_def (p q : Set.Ioo (0 : ℝ) 1) :
-    skewDiv p q = ⟨q.1 / (dualMul p q).1,
-      div_pos q.2.1 (dualMul p q).2.1,
-      (div_lt_one (dualMul p q).2.1).mpr (by
-        rw [dualMul_coe]; nlinarith [p.2.1, p.2.2, q.2.1, q.2.2])⟩ := by rfl
+    skewDiv p q = ⟨q.val / (dualMul p q).val,
+      div_pos q.property.1 (dualMul p q).property.1,
+      (div_lt_one (dualMul p q).property.1).mpr (by
+        rw [dualMul_coe]; nlinarith [p.property.1, p.property.2, q.property.1, q.property.2])⟩ := by
+          rfl
 
 @[simp, grind =] theorem skewDiv_coe (p q : Set.Ioo (0 : ℝ) 1) :
-    (skewDiv p q).1 = q.1 / (p.1 + q.1 - p.1 * q.1) := by rfl
+    (skewDiv p q).val = q.val / (p.val + q.val - p.val * q.val) := by rfl
 
 /-- Ordinary product $p q$ on $I^\circ = (0, 1)$. -/
 def mulOpen (p q : Set.Ioo (0 : ℝ) 1) : Set.Ioo (0 : ℝ) 1 :=
-  ⟨p.1 * q.1, mul_pos p.2.1 q.2.1, by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]⟩
+  ⟨p.val * q.val, mul_pos p.property.1 q.property.1, by nlinarith [p.property.1, p.property.2,
+    q.property.1, q.property.2]⟩
 
 /-- Definitional unfolding of `Barycentric.mulOpen`. -/
 theorem mulOpen_def (p q : Set.Ioo (0 : ℝ) 1) :
-    mulOpen p q = ⟨p.1 * q.1, mul_pos p.2.1 q.2.1,
-      by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]⟩ := by rfl
+    mulOpen p q = ⟨p.val * q.val, mul_pos p.property.1 q.property.1,
+      by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2]⟩ := by rfl
 
 @[simp, grind =] theorem mulOpen_coe (p q : Set.Ioo (0 : ℝ) 1) :
-    (mulOpen p q).1 = p.1 * q.1 := by rfl
+    (mulOpen p q).val = p.val * q.val := by rfl
 
 /-- Dual ratio $p(1 - q) / (1 - pq)$ appearing in right-nested skew-associativity. -/
 noncomputable def skewDivRight (p q : Set.Ioo (0 : ℝ) 1) : Set.Ioo (0 : ℝ) 1 :=
@@ -131,10 +140,11 @@ theorem skewDivRight_def (p q : Set.Ioo (0 : ℝ) 1) :
     skewDivRight p q = comp (skewDiv (comp q) (comp p)) := by rfl
 
 @[simp, grind =] theorem skewDivRight_coe (p q : Set.Ioo (0 : ℝ) 1) :
-    (skewDivRight p q).1 = (p.1 * (1 - q.1)) / (1 - p.1 * q.1) := by
+    (skewDivRight p q).val = (p.val * (1 - q.val)) / (1 - p.val * q.val) := by
   simp only [skewDivRight, comp_coe, skewDiv_coe]
-  have hden : (1 - q.1) + (1 - p.1) - (1 - q.1) * (1 - p.1) = 1 - p.1 * q.1 := by ring
-  have hne : 1 - p.1 * q.1 ≠ 0 := by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]
+  have hden : (1 - q.val) + (1 - p.val) - (1 - q.val) * (1 - p.val) = 1 - p.val * q.val := by ring
+  have hne : 1 - p.val * q.val ≠ 0 := by
+    nlinarith [p.property.1, p.property.2, q.property.1, q.property.2]
   rw [hden, one_sub_div hne]
   ring
 
@@ -146,15 +156,15 @@ end Barycentric
 
 /-- Dual product $p \circ q = p + q - p q$ on the closed unit interval $I = [0, 1]$. -/
 def unitInterval.dualMul (p q : unitInterval) : unitInterval :=
-  ⟨p.1 + q.1 - p.1 * q.1,
-    by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2],
-    by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]⟩
+  ⟨p.val + q.val - p.val * q.val,
+    by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2],
+    by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2]⟩
 
 /-- Definitional unfolding of `unitInterval.dualMul`. -/
 theorem unitInterval.dualMul_def (p q : unitInterval) :
-    unitInterval.dualMul p q = ⟨p.1 + q.1 - p.1 * q.1,
-      by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2],
-      by nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]⟩ := by rfl
+    unitInterval.dualMul p q = ⟨p.val + q.val - p.val * q.val,
+      by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2],
+      by nlinarith [p.property.1, p.property.2, q.property.1, q.property.2]⟩ := by rfl
 
 @[simp, grind =] theorem unitInterval.dualMul_coe (p q : unitInterval) :
     (unitInterval.dualMul p q : ℝ) = (p : ℝ) + (q : ℝ) - (p : ℝ) * (q : ℝ) := by rfl
@@ -202,44 +212,49 @@ theorem skew_assoc_right {A : Type*} [Algebra A] (p q : Set.Ioo (0 : ℝ) 1) (x 
   rfl
 
 private lemma one_sub_skewDiv_mul_pos (p q : Set.Ioo (0 : ℝ) 1) :
-    0 < 1 - q.1 / (p.1 + q.1 - p.1 * q.1) * p.1 := by
-  have hpq : 0 < p.1 + q.1 - p.1 * q.1 := (dualMul p q).2.1
-  have hnum : 0 < (p.1 + q.1 - p.1 * q.1) - q.1 * p.1 := by
-    nlinarith [p.2.1, p.2.2, q.2.1, q.2.2]
+    0 < 1 - q.val / (p.val + q.val - p.val * q.val) * p.val := by
+  have hpq : 0 < p.val + q.val - p.val * q.val := (dualMul p q).property.1
+  have hnum : 0 < (p.val + q.val - p.val * q.val) - q.val * p.val := by
+    nlinarith [p.property.1, p.property.2, q.property.1, q.property.2]
   have h := div_pos hnum hpq
-  have heq : ((p.1 + q.1 - p.1 * q.1) - q.1 * p.1) / (p.1 + q.1 - p.1 * q.1) =
-      1 - q.1 / (p.1 + q.1 - p.1 * q.1) * p.1 := by field_simp [hpq.ne']
+  have heq : ((p.val + q.val - p.val * q.val) - q.val * p.val) / (p.val + q.val - p.val * q.val) =
+      1 - q.val / (p.val + q.val - p.val * q.val) * p.val := by field_simp [hpq.ne']
   linarith
 
 private lemma entropic_denom_simp (p q : Set.Ioo (0 : ℝ) 1) :
-    let r : ℝ := q.1 / (p.1 + q.1 - p.1 * q.1)
-    (1 - r * (1 - p.1) / (1 - r * p.1)) + r * p.1 -
-      (1 - r * (1 - p.1) / (1 - r * p.1)) * (r * p.1) = 1 - r * (1 - p.1) := by
+    let r : ℝ := q.val / (p.val + q.val - p.val * q.val)
+    (1 - r * (1 - p.val) / (1 - r * p.val)) + r * p.val -
+      (1 - r * (1 - p.val) / (1 - r * p.val)) * (r * p.val) = 1 - r * (1 - p.val) := by
   intro r
-  have hr : 1 - r * p.1 ≠ 0 := (one_sub_skewDiv_mul_pos p q).ne'
+  have hr : 1 - r * p.val ≠ 0 := (one_sub_skewDiv_mul_pos p q).ne'
   field_simp [hr]; ring
 
 private lemma entropic_prod_simp (p q : Set.Ioo (0 : ℝ) 1) :
-    (p.1 + q.1 - p.1 * q.1) * (1 - (q.1 / (p.1 + q.1 - p.1 * q.1)) * (1 - p.1)) = p.1 := by
-  have hpq : p.1 + q.1 - p.1 * q.1 ≠ 0 := (dualMul p q).2.1.ne'
-  have hr_mul : (q.1 / (p.1 + q.1 - p.1 * q.1)) * (p.1 + q.1 - p.1 * q.1) = q.1 :=
-    div_mul_cancel₀ q.1 hpq
-  calc (p.1 + q.1 - p.1 * q.1) * (1 - (q.1 / (p.1 + q.1 - p.1 * q.1)) * (1 - p.1))
-      = (p.1 + q.1 - p.1 * q.1) -
-          ((q.1 / (p.1 + q.1 - p.1 * q.1)) * (p.1 + q.1 - p.1 * q.1)) * (1 - p.1) := by ring
-    _ = (p.1 + q.1 - p.1 * q.1) - q.1 * (1 - p.1) := by rw [hr_mul]
-    _ = p.1 := by ring
+    (p.val + q.val - p.val * q.val) * (1 - (q.val / (p.val + q.val - p.val * q.val)) *
+      (1 - p.val)) =
+      p.val := by
+  have hpq : p.val + q.val - p.val * q.val ≠ 0 := (dualMul p q).property.1.ne'
+  have hr_mul : (q.val / (p.val + q.val - p.val * q.val)) * (p.val + q.val - p.val * q.val) =
+    q.val :=
+    div_mul_cancel₀ q.val hpq
+  calc (p.val + q.val - p.val * q.val) * (1 - (q.val / (p.val +
+    q.val - p.val * q.val)) * (1 - p.val))
+      = (p.val + q.val - p.val * q.val) -
+          ((q.val / (p.val + q.val - p.val * q.val)) * (p.val +
+            q.val - p.val * q.val)) * (1 - p.val) := by ring
+    _ = (p.val + q.val - p.val * q.val) - q.val * (1 - p.val) := by rw [hr_mul]
+    _ = p.val := by ring
 
 private theorem entropic_weight_u (p q : Set.Ioo (0 : ℝ) 1) :
     skewDiv (comp (skewDivRight (skewDiv p q) p)) (mulOpen (skewDiv p q) p) = q := by
   ext
   simp only [skewDiv_coe, comp_coe, skewDivRight_coe, mulOpen_coe]
   rw [entropic_denom_simp p q]
-  have hpq : p.1 + q.1 - p.1 * q.1 ≠ 0 := (dualMul p q).2.1.ne'
-  have hden : 1 - q.1 / (p.1 + q.1 - p.1 * q.1) * (1 - p.1) =
-      p.1 / (p.1 + q.1 - p.1 * q.1) := by
+  have hpq : p.val + q.val - p.val * q.val ≠ 0 := (dualMul p q).property.1.ne'
+  have hden : 1 - q.val / (p.val + q.val - p.val * q.val) * (1 - p.val) =
+      p.val / (p.val + q.val - p.val * q.val) := by
     rw [eq_div_iff hpq, mul_comm, entropic_prod_simp p q]
-  rw [hden, div_eq_iff (div_ne_zero p.2.1.ne' hpq)]
+  rw [hden, div_eq_iff (div_ne_zero p.property.1.ne' hpq)]
   ring
 
 private theorem entropic_weight_outer (p q : Set.Ioo (0 : ℝ) 1) :
@@ -256,14 +271,17 @@ private theorem entropic_weight_inner (p q : Set.Ioo (0 : ℝ) 1) :
   ext
   simp only [skewDivRight_coe, dualMul_coe, comp_coe, skewDiv_coe, mulOpen_coe]
   rw [entropic_denom_simp p q, entropic_prod_simp p q]
-  have hpq : p.1 + q.1 - p.1 * q.1 ≠ 0 := (dualMul p q).2.1.ne'
-  have hp_lt : 1 - p.1 ≠ 0 := (comp p).2.1.ne'
+  have hpq : p.val + q.val - p.val * q.val ≠ 0 := (dualMul p q).property.1.ne'
+  have hp_lt : 1 - p.val ≠ 0 := (comp p).property.1.ne'
   rw [div_eq_iff hp_lt]
-  have hr_mul : (q.1 / (p.1 + q.1 - p.1 * q.1)) * (p.1 + q.1 - p.1 * q.1) = q.1 :=
-    div_mul_cancel₀ q.1 hpq
-  calc (p.1 + q.1 - p.1 * q.1) * (1 - (1 - q.1 / (p.1 + q.1 - p.1 * q.1) * (1 - p.1)))
-      = ((q.1 / (p.1 + q.1 - p.1 * q.1)) * (p.1 + q.1 - p.1 * q.1)) * (1 - p.1) := by ring
-    _ = q.1 * (1 - p.1) := by rw [hr_mul]
+  have hr_mul : (q.val / (p.val + q.val - p.val * q.val)) * (p.val + q.val - p.val * q.val) =
+    q.val :=
+    div_mul_cancel₀ q.val hpq
+  calc (p.val + q.val - p.val * q.val) * (1 - (1 - q.val / (p.val +
+    q.val - p.val * q.val) * (1 - p.val)))
+      = ((q.val / (p.val + q.val - p.val * q.val)) * (p.val +
+        q.val - p.val * q.val)) * (1 - p.val) := by ring
+    _ = q.val * (1 - p.val) := by rw [hr_mul]
 
 /-- **Entropic (medial) law** for every barycentric algebra:
 $(x y \underline{p})(z w \underline{p})\underline{q} =
@@ -328,13 +346,13 @@ theorem op_mem (B : Subalgebra A) (p : Set.Ioo (0 : ℝ) 1) {x y : A}
 
 /-- A barycentric subalgebra is a barycentric algebra in its own right. -/
 instance instAlgebra (B : Subalgebra A) : Algebra B where
-  op p x y := ⟨Algebra.op p x.1 y.1, B.op_mem p x.2 y.2⟩
-  idem p x := Subtype.ext (Algebra.idem p x.1)
-  skew_comm p x y := Subtype.ext (Algebra.skew_comm p x.1 y.1)
-  skew_assoc p q x y z := Subtype.ext (Algebra.skew_assoc p q x.1 y.1 z.1)
+  op p x y := ⟨Algebra.op p x.val y.val, B.op_mem p x.property y.property⟩
+  idem p x := Subtype.ext (Algebra.idem p x.val)
+  skew_comm p x y := Subtype.ext (Algebra.skew_comm p x.val y.val)
+  skew_assoc p q x y z := Subtype.ext (Algebra.skew_assoc p q x.val y.val z.val)
 
 @[simp, grind =] theorem coe_op (B : Subalgebra A) (p : Set.Ioo (0 : ℝ) 1) (x y : B) :
-    ((Algebra.op p x y : B) : A) = Algebra.op p x.1 y.1 := by rfl
+    ((Algebra.op p x y : B) : A) = Algebra.op p x.val y.val := by rfl
 
 /-- Any subalgebra of a cancellative barycentric algebra is cancellative. -/
 instance instIsCancellative (B : Subalgebra A) [IsCancellative A] : IsCancellative B where
@@ -478,7 +496,7 @@ def subtype (B : Subalgebra A) : Hom B A where
   toFun := Subtype.val
   map_op' _ _ _ := rfl
 
-@[simp] theorem subtype_apply (B : Subalgebra A) (x : B) : subtype B x = x.1 := by rfl
+@[simp] theorem subtype_apply (B : Subalgebra A) (x : B) : subtype B x = x.val := by rfl
 
 /-- Range of a barycentric homomorphism, as a subalgebra of the codomain. -/
 def range (f : Hom A A') : Subalgebra A' where

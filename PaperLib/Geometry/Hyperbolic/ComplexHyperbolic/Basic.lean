@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Geometry.Hyperbolic.SiegelSpace.Basic
 public import PaperLib.Geometry.Hyperbolic.SiegelSpace.Metric
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Projectivization.Basic
@@ -82,6 +83,8 @@ Korányi–Cygan metric.
   ISBN `0-19-853793-X`.
 - J. Cygan (1981), "Subadditivity of Homogeneous Norms on Certain Nilpotent Lie Groups",
   *Proc. Amer. Math. Soc.* 83(1), 69–70, DOI `10.1090/s0002-9939-1981-0619983-8`.
+* Tiehong Zhao, *Generators for the Euclidean Picard Modular Groups*, arXiv:1006.3331 (2010)
+  (source licensed under CC-PDDC).
 
 ## Tags
 
@@ -127,82 +130,6 @@ theorem J21_def :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [J21, Matrix.mul_apply, Fin.sum_univ_three]
 
-/-- The signature-$(2, 1)$ Hermitian form $\langle z, w \rangle_{2,1} = z^{\mathsf{T}} J_{2,1}
-\overline{w} = z_0 \overline{w_2} + z_1 \overline{w_1} + z_2 \overline{w_0}$ on $\mathbb{C}^3$. -/
-@[expose] def hermForm (z w : Fin 3 → ℂ) : ℂ :=
-  z ⬝ᵥ (J21 *ᵥ star w)
-
-theorem hermForm_def (z w : Fin 3 → ℂ) :
-    hermForm z w = z ⬝ᵥ (J21 *ᵥ star w) := rfl
-
-/-- Explicit coordinate expansion of `hermForm`. -/
-@[grind =] theorem hermForm_apply (z w : Fin 3 → ℂ) :
-    hermForm z w = z 0 * star (w 2) + z 1 * star (w 1) + z 2 * star (w 0) := by
-  simp only [hermForm, dotProduct, Matrix.mulVec, Fin.sum_univ_three, J21_apply, Pi.star_apply]
-  norm_num
-
-/-- Conjugate symmetry of `hermForm`: $\langle w, z \rangle = \overline{\langle z, w \rangle}$. -/
-theorem hermForm_conj_symm (z w : Fin 3 → ℂ) : hermForm w z = star (hermForm z w) := by
-  simp only [hermForm_apply, star_add, star_mul, star_star]
-  ring
-
-/-- $\mathbb{C}$-linearity of `hermForm` in its first argument. -/
-@[simp] theorem hermForm_smul_left (c : ℂ) (z w : Fin 3 → ℂ) :
-    hermForm (c • z) w = c * hermForm z w := by
-  simp only [hermForm_apply, Pi.smul_apply, smul_eq_mul]
-  ring
-
-/-- Conjugate-linearity of `hermForm` in its second argument. -/
-@[simp] theorem hermForm_smul_right (c : ℂ) (z w : Fin 3 → ℂ) :
-    hermForm z (c • w) = star c * hermForm z w := by
-  simp only [hermForm_apply, Pi.smul_apply, smul_eq_mul, star_mul]
-  ring
-
-/-- Additivity of `hermForm` in its first argument. -/
-@[simp] theorem hermForm_add_left (z₁ z₂ w : Fin 3 → ℂ) :
-    hermForm (z₁ + z₂) w = hermForm z₁ w + hermForm z₂ w := by
-  simp only [hermForm_apply, Pi.add_apply]
-  ring
-
-/-- Additivity of `hermForm` in its second argument. -/
-@[simp] theorem hermForm_add_right (z w₁ w₂ : Fin 3 → ℂ) :
-    hermForm z (w₁ + w₂) = hermForm z w₁ + hermForm z w₂ := by
-  simp only [hermForm_apply, Pi.add_apply, star_add]
-  ring
-
-/-- The diagonal value $\langle z, z \rangle$ has zero imaginary part. -/
-@[simp] theorem hermForm_self_im (z : Fin 3 → ℂ) : (hermForm z z).im = 0 := by
-  have h := congrArg Complex.im (hermForm_conj_symm z z)
-  simp only [Complex.star_def, Complex.conj_im] at h
-  linarith
-
-/-- The real Hermitian quadratic form $Q(z) = \mathrm{Re}\,\langle z, z \rangle$ on
-$\mathbb{C}^{2,1}$. -/
-@[expose] def hermQuad (z : Fin 3 → ℂ) : ℝ :=
-  (hermForm z z).re
-
-theorem hermQuad_def (z : Fin 3 → ℂ) : hermQuad z = (hermForm z z).re := rfl
-
-/-- The diagonal value $\langle z, z \rangle$ equals the real cast of `hermQuad z`. -/
-theorem hermForm_self_eq_ofReal (z : Fin 3 → ℂ) : hermForm z z = (hermQuad z : ℂ) :=
-  Complex.ext (by simp [hermQuad_def]) (by rw [hermForm_self_im, Complex.ofReal_im])
-
-/-- Explicit formula $Q(z) = 2\,\mathrm{Re}(z_0 \overline{z_2}) + \|z_1\|^2$. -/
-theorem hermQuad_eq (z : Fin 3 → ℂ) :
-    hermQuad z = 2 * (z 0 * star (z 2)).re + ‖z 1‖ ^ 2 := by
-  rw [hermQuad_def, hermForm_apply, Complex.add_re, Complex.add_re, Complex.sq_norm,
-    Complex.normSq_apply]
-  simp only [Complex.star_def, Complex.mul_re, Complex.conj_re, Complex.conj_im]
-  ring
-
-/-- Quadratic scaling $Q(c z) = \|c\|^2 Q(z)$ under scalar multiplication. -/
-@[simp] theorem hermQuad_smul (c : ℂ) (z : Fin 3 → ℂ) :
-    hermQuad (c • z) = ‖c‖ ^ 2 * hermQuad z := by
-  have h : hermForm (c • z) (c • z) = ((‖c‖ ^ 2 : ℝ) : ℂ) * hermForm z z := by
-    rw [hermForm_smul_left, hermForm_smul_right, ← mul_assoc, Complex.star_def,
-      Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  rw [hermQuad_def, hermQuad_def, h, Complex.re_ofReal_mul]
-
 /-- The $\mathbb{C}$-linear equivalence $\mathbb{C}^3 \simeq_{\mathbb{C}} \mathbb{C} \times
 \mathbb{C} \times \mathbb{C}$ sending $z \mapsto (-z_0, z_1, z_2)$, bridging `hermForm` with
 `siegelForm`. -/
@@ -222,19 +149,97 @@ theorem toSiegelVec_def (z : Fin 3 → ℂ) : toSiegelVec z = (-z 0, z 1, z 2) :
 @[simp, grind =] theorem toSiegelVec_symm_apply (p : ℂ × ℂ × ℂ) :
     toSiegelVec.symm p = ![-p.1, p.2.1, p.2.2] := (rfl)
 
+/-- The signature-$(2, 1)$ Hermitian form $\langle z, w \rangle_{2,1} = z^{\mathsf{T}} J_{2,1}
+\overline{w} = z_0 \overline{w_2} + z_1 \overline{w_1} + z_2 \overline{w_0}$ on $\mathbb{C}^3$,
+factored through `ComplexHyperbolic.siegelForm` via `toSiegelVec`. -/
+@[expose] noncomputable def hermForm (z w : Fin 3 → ℂ) : ℂ :=
+  siegelForm (toSiegelVec w) (toSiegelVec z)
+
+/-- Explicit coordinate expansion of `hermForm`. -/
+@[grind =] theorem hermForm_apply (z w : Fin 3 → ℂ) :
+    hermForm z w = z 0 * star (w 2) + z 1 * star (w 1) + z 2 * star (w 0) := by
+  simp only [hermForm, toSiegelVec_apply, siegelForm_mk, RCLike.inner_apply, Complex.star_def,
+    map_neg]
+  ring
+
+theorem hermForm_def (z w : Fin 3 → ℂ) :
+    hermForm z w = z ⬝ᵥ (J21 *ᵥ star w) := by
+  rw [hermForm_apply]
+  simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_three, J21_apply, Pi.star_apply]
+  norm_num
+
+/-- Conjugate symmetry of `hermForm`: $\langle w, z \rangle = \overline{\langle z, w \rangle}$. -/
+theorem hermForm_conj_symm (z w : Fin 3 → ℂ) : hermForm w z = star (hermForm z w) :=
+  ComplexHyperbolic.siegelForm_conj_symm (toSiegelVec w) (toSiegelVec z)
+
+/-- $\mathbb{C}$-linearity of `hermForm` in its first argument. -/
+@[simp] theorem hermForm_smul_left (c : ℂ) (z w : Fin 3 → ℂ) :
+    hermForm (c • z) w = c * hermForm z w := by
+  rw [hermForm, map_smul, ComplexHyperbolic.siegelForm_smul_right]
+  rfl
+
+/-- Conjugate-linearity of `hermForm` in its second argument. -/
+@[simp] theorem hermForm_smul_right (c : ℂ) (z w : Fin 3 → ℂ) :
+    hermForm z (c • w) = star c * hermForm z w := by
+  rw [hermForm, map_smul, ComplexHyperbolic.siegelForm_smul_left]
+  rfl
+
+/-- Additivity of `hermForm` in its first argument. -/
+@[simp] theorem hermForm_add_left (z₁ z₂ w : Fin 3 → ℂ) :
+    hermForm (z₁ + z₂) w = hermForm z₁ w + hermForm z₂ w := by
+  rw [hermForm, map_add, ComplexHyperbolic.siegelForm_add_right]
+  rfl
+
+/-- Additivity of `hermForm` in its second argument. -/
+@[simp] theorem hermForm_add_right (z w₁ w₂ : Fin 3 → ℂ) :
+    hermForm z (w₁ + w₂) = hermForm z w₁ + hermForm z w₂ := by
+  rw [hermForm, map_add, ComplexHyperbolic.siegelForm_add_left]
+  rfl
+
+/-- The real Hermitian quadratic form $Q(z) = \mathrm{Re}\,\langle z, z \rangle$ on
+$\mathbb{C}^{2,1}$, factored through `ComplexHyperbolic.siegelQuad` via `toSiegelVec`. -/
+@[expose] noncomputable def hermQuad (z : Fin 3 → ℂ) : ℝ :=
+  siegelQuad (toSiegelVec z)
+
+theorem hermQuad_def (z : Fin 3 → ℂ) : hermQuad z = (hermForm z z).re :=
+  siegelQuad_def (toSiegelVec z)
+
+/-- The diagonal value $\langle z, z \rangle$ equals the real cast of `hermQuad z`. -/
+theorem hermForm_self_eq_ofReal (z : Fin 3 → ℂ) : hermForm z z = (hermQuad z : ℂ) :=
+  ComplexHyperbolic.siegelForm_self_eq_ofReal_siegelQuad (toSiegelVec z)
+
+/-- The diagonal value $\langle z, z \rangle$ has zero imaginary part. -/
+@[simp] theorem hermForm_self_im (z : Fin 3 → ℂ) : (hermForm z z).im = 0 := by
+  rw [hermForm_self_eq_ofReal, Complex.ofReal_im]
+
+/-- Explicit formula $Q(z) = 2\,\mathrm{Re}(z_0 \overline{z_2}) + \|z_1\|^2$. -/
+theorem hermQuad_eq (z : Fin 3 → ℂ) :
+    hermQuad z = 2 * (z 0 * star (z 2)).re + ‖z 1‖ ^ 2 := by
+  rw [hermQuad, ComplexHyperbolic.siegelQuad_eq, toSiegelVec_apply]
+  have hre : (star (-z 0) * z 2).re = -(z 0 * star (z 2)).re := by
+    simp only [Complex.star_def, map_neg, neg_mul, Complex.neg_re, Complex.mul_re,
+      Complex.conj_re, Complex.conj_im]
+    ring
+  rw [hre]
+  ring
+
+/-- Quadratic scaling $Q(c z) = \|c\|^2 Q(z)$ under scalar multiplication. -/
+@[simp] theorem hermQuad_smul (c : ℂ) (z : Fin 3 → ℂ) :
+    hermQuad (c • z) = ‖c‖ ^ 2 * hermQuad z := by
+  have h : hermForm (c • z) (c • z) = ((‖c‖ ^ 2 : ℝ) : ℂ) * hermForm z z := by
+    rw [hermForm_smul_left, hermForm_smul_right, ← mul_assoc, Complex.star_def,
+      Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  rw [hermQuad_def, hermQuad_def, h, Complex.re_ofReal_mul]
+
 /-- `toSiegelVec` intertwines `siegelForm` and `hermForm` (with arguments swapped to match
 linearity-in-the-first vs linearity-in-the-second conventions). -/
 theorem siegelForm_toSiegelVec (z w : Fin 3 → ℂ) :
-    siegelForm (toSiegelVec z) (toSiegelVec w) = hermForm w z := by
-  simp only [toSiegelVec_apply, siegelForm_mk, hermForm_apply, RCLike.inner_apply,
-    Complex.star_def, map_neg]
-  ring
+    siegelForm (toSiegelVec z) (toSiegelVec w) = hermForm w z := rfl
 
 /-- `toSiegelVec` preserves the Hermitian quadratic form: `siegelQuad (toSiegelVec z) = hermQuad z`.
 -/
 theorem siegelQuad_toSiegelVec (z : Fin 3 → ℂ) :
-    siegelQuad (toSiegelVec z) = hermQuad z := by
-  rw [siegelQuad_def, hermQuad_def, siegelForm_toSiegelVec]
+    siegelQuad (toSiegelVec z) = hermQuad z := rfl
 
 end HermitianForm
 
@@ -365,37 +370,35 @@ theorem qInf_ne_qZero : qInf ≠ qZero := by
   simp [qInfVec, qZeroVec] at h0
 
 /-- The open two-dimensional Siegel domain $\{ (z_1, z_2) \in \mathbb{C}^2 \mid
-2\,\mathrm{Re}(z_1) + \|z_2\|^2 < 0 \}$ in left-half-space convention. -/
+2\,\mathrm{Re}(z_1) + \|z_2\|^2 < 0 \}$ in left-half-space convention, realized as the pullback
+of `ComplexHyperbolic.siegelDomain ℂ` under $(z_1, z_2) \mapsto (-z_1, z_2)$. -/
 @[expose] def siegelDomainTwo : Set (ℂ × ℂ) :=
-  { z | 2 * z.1.re + ‖z.2‖ ^ 2 < 0 }
-
-theorem siegelDomainTwo_def : siegelDomainTwo = { z : ℂ × ℂ | 2 * z.1.re + ‖z.2‖ ^ 2 < 0 } := rfl
+  { z | (-z.1, z.2) ∈ siegelDomain (ℂ : Type) }
 
 @[simp, grind =] theorem mem_siegelDomainTwo_iff {z : ℂ × ℂ} :
-    z ∈ siegelDomainTwo ↔ 2 * z.1.re + ‖z.2‖ ^ 2 < 0 := Iff.rfl
+    z ∈ siegelDomainTwo ↔ 2 * z.1.re + ‖z.2‖ ^ 2 < 0 := by
+  rw [siegelDomainTwo, Set.mem_ofPred_eq, mem_siegelDomain_iff, Complex.neg_re]
+  exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
+
+theorem siegelDomainTwo_def : siegelDomainTwo = { z : ℂ × ℂ | 2 * z.1.re + ‖z.2‖ ^ 2 < 0 } := by
+  ext z
+  exact mem_siegelDomainTwo_iff
 
 /-- Canonical bijection between `siegelDomainTwo` and `siegelDomain ℂ` sending
 $(z_1, z_2) \mapsto (-z_1, z_2)$. -/
 def siegelDomainTwoEquivSiegelDomain : ↥siegelDomainTwo ≃ ↥(siegelDomain (ℂ : Type)) where
-  toFun z := ⟨(-z.1.1, z.1.2), by
-    have hz := mem_siegelDomainTwo_iff.mp z.2
-    rw [mem_siegelDomain_iff]
-    simp only [Complex.neg_re]
-    linarith⟩
-  invFun w := ⟨(-w.1.1, w.1.2), by
-    have hw := mem_siegelDomain_iff.mp w.2
-    rw [mem_siegelDomainTwo_iff]
-    simp only [Complex.neg_re]
-    linarith⟩
-  left_inv z := Subtype.ext (Prod.ext (neg_neg z.1.1) rfl)
-  right_inv w := Subtype.ext (Prod.ext (neg_neg w.1.1) rfl)
+  toFun z := ⟨(-z.val.1, z.val.2), z.property⟩
+  invFun w := ⟨(-w.val.1, w.val.2), by
+    simpa only [siegelDomainTwo, Set.mem_ofPred_eq, neg_neg] using w.property⟩
+  left_inv z := Subtype.ext (Prod.ext (neg_neg z.val.1) rfl)
+  right_inv w := Subtype.ext (Prod.ext (neg_neg w.val.1) rfl)
 
 @[simp, grind =] theorem siegelDomainTwoEquivSiegelDomain_apply (z : ↥siegelDomainTwo) :
-    (siegelDomainTwoEquivSiegelDomain z : ℂ × ℂ) = (-z.1.1, z.1.2) := (rfl)
+    (siegelDomainTwoEquivSiegelDomain z : ℂ × ℂ) = (-z.val.1, z.val.2) := (rfl)
 
 @[simp, grind =] theorem siegelDomainTwoEquivSiegelDomain_symm_apply
     (w : ↥(siegelDomain (ℂ : Type))) :
-    (siegelDomainTwoEquivSiegelDomain.symm w : ℂ × ℂ) = (-w.1.1, w.1.2) := (rfl)
+    (siegelDomainTwoEquivSiegelDomain.symm w : ℂ × ℂ) = (-w.val.1, w.val.2) := (rfl)
 
 /-- Canonical bijection between `siegelDomainTwo` and `SiegelSpace ℂ`. -/
 def siegelDomainTwoEquivSiegelSpace : ↥siegelDomainTwo ≃ SiegelSpace ℂ where
@@ -405,10 +408,11 @@ def siegelDomainTwoEquivSiegelSpace : ↥siegelDomainTwo ≃ SiegelSpace ℂ whe
   right_inv p := by cases p; simp
 
 @[simp, grind =] theorem siegelDomainTwoEquivSiegelSpace_apply (z : ↥siegelDomainTwo) :
-    (siegelDomainTwoEquivSiegelSpace z).toDomain.1 = (-z.1.1, z.1.2) := (rfl)
+    (siegelDomainTwoEquivSiegelSpace z).toDomain.val = (-z.val.1, z.val.2) := (rfl)
 
 @[simp, grind =] theorem siegelDomainTwoEquivSiegelSpace_symm_apply (p : SiegelSpace ℂ) :
-    (siegelDomainTwoEquivSiegelSpace.symm p : ℂ × ℂ) = (-p.toDomain.1.1, p.toDomain.1.2) := (rfl)
+    (siegelDomainTwoEquivSiegelSpace.symm p : ℂ × ℂ) = (-p.toDomain.val.1, p.toDomain.val.2) :=
+        (rfl)
 
 /-- Standard affine lift $\iota(z_1, z_2) = (z_1, z_2, 1)^{\mathsf{T}}$ into $\mathbb{C}^{2,1}$. -/
 @[expose] def affineLift (z : ℂ × ℂ) : Fin 3 → ℂ := ![z.1, z.2, 1]
@@ -430,64 +434,71 @@ theorem affineLift_ne_zero (z : ℂ × ℂ) : affineLift z ≠ 0 := by
 -/
 @[simp, grind =] theorem hermQuad_affineLift (z : ℂ × ℂ) :
     hermQuad (affineLift z) = 2 * z.1.re + ‖z.2‖ ^ 2 := by
-  simp [hermQuad_eq, affineLift]
+  have hvec : toSiegelVec (affineLift z) = ComplexHyperbolic.siegelLift (-z.1, z.2) := by
+    rw [ComplexHyperbolic.siegelLift_def]
+    rfl
+  rw [← siegelQuad_toSiegelVec, hvec, ComplexHyperbolic.siegelQuad_siegelLift,
+    ComplexHyperbolic.horosphereHeight_mk, Complex.neg_re]
+  ring
 
-private lemma rep_two_ne_zero_of_isNegativeLine (p : Plane) : p.1.rep 2 ≠ 0 := by
+private lemma rep_two_ne_zero_of_isNegativeLine (p : Plane) : p.val.rep 2 ≠ 0 := by
   intro h2
-  have hneg : hermQuad p.1.rep < 0 := p.2
+  have hneg : hermQuad p.val.rep < 0 := p.property
   rw [hermQuad_eq, h2, star_zero, mul_zero, Complex.zero_re, mul_zero, zero_add] at hneg
-  linarith [sq_nonneg ‖p.1.rep 1‖]
+  linarith [sq_nonneg ‖p.val.rep 1‖]
 
 /-- Canonical bijection between the open Siegel domain `siegelDomainTwo` and the projective
 complex hyperbolic plane `Plane`. -/
 @[expose] noncomputable def siegelEquivPlane : ↥siegelDomainTwo ≃ Plane where
-  toFun z := ⟨Projectivization.mk ℂ (affineLift z.1) (affineLift_ne_zero z.1), by
+  toFun z := ⟨Projectivization.mk ℂ (affineLift z.val) (affineLift_ne_zero z.val), by
     rw [isNegativeLine_mk_iff, hermQuad_affineLift]
-    exact mem_siegelDomainTwo_iff.mp z.2⟩
-  invFun p := ⟨((p.1.rep 2)⁻¹ * p.1.rep 0, (p.1.rep 2)⁻¹ * p.1.rep 1), by
-    have h2 : p.1.rep 2 ≠ 0 := rep_two_ne_zero_of_isNegativeLine p
-    have hsmul : (p.1.rep 2)⁻¹ • p.1.rep =
-        affineLift ((p.1.rep 2)⁻¹ * p.1.rep 0, (p.1.rep 2)⁻¹ * p.1.rep 1) := by
+    exact mem_siegelDomainTwo_iff.mp z.property⟩
+  invFun p := ⟨((p.val.rep 2)⁻¹ * p.val.rep 0, (p.val.rep 2)⁻¹ * p.val.rep 1), by
+    have h2 : p.val.rep 2 ≠ 0 := rep_two_ne_zero_of_isNegativeLine p
+    have hsmul : (p.val.rep 2)⁻¹ • p.val.rep =
+        affineLift ((p.val.rep 2)⁻¹ * p.val.rep 0, (p.val.rep 2)⁻¹ * p.val.rep 1) := by
       ext i
       fin_cases i <;> simp [affineLift, inv_mul_cancel₀ h2]
-    have hq : hermQuad (affineLift ((p.1.rep 2)⁻¹ * p.1.rep 0, (p.1.rep 2)⁻¹ * p.1.rep 1)) < 0 := by
+    have hq : hermQuad (affineLift ((p.val.rep 2)⁻¹ * p.val.rep 0,
+        (p.val.rep 2)⁻¹ * p.val.rep 1)) < 0 := by
       rw [← hsmul, hermQuad_smul]
-      exact mul_neg_of_pos_of_neg (sq_pos_of_pos (norm_pos_iff.mpr (inv_ne_zero h2))) p.2
+      exact mul_neg_of_pos_of_neg (sq_pos_of_pos (norm_pos_iff.mpr (inv_ne_zero h2))) p.property
     simpa [mem_siegelDomainTwo_iff, hermQuad_affineLift] using hq⟩
   left_inv z := by
-    obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep ℂ (affineLift z.1)
-      (affineLift_ne_zero z.1)
-    have h0 : (a : ℂ) * z.1.1 = (Projectivization.mk ℂ (affineLift z.1)
-        (affineLift_ne_zero z.1)).rep 0 := by
+    obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep ℂ (affineLift z.val)
+      (affineLift_ne_zero z.val)
+    have h0 : (a : ℂ) * z.val.1 = (Projectivization.mk ℂ (affineLift z.val)
+        (affineLift_ne_zero z.val)).rep 0 := by
       simpa [affineLift, Units.smul_def] using congrFun ha 0
-    have h1 : (a : ℂ) * z.1.2 = (Projectivization.mk ℂ (affineLift z.1)
-        (affineLift_ne_zero z.1)).rep 1 := by
+    have h1 : (a : ℂ) * z.val.2 = (Projectivization.mk ℂ (affineLift z.val)
+        (affineLift_ne_zero z.val)).rep 1 := by
       simpa [affineLift, Units.smul_def] using congrFun ha 1
-    have h2 : (a : ℂ) = (Projectivization.mk ℂ (affineLift z.1)
-        (affineLift_ne_zero z.1)).rep 2 := by
+    have h2 : (a : ℂ) = (Projectivization.mk ℂ (affineLift z.val)
+        (affineLift_ne_zero z.val)).rep 2 := by
       simpa [affineLift, Units.smul_def] using congrFun ha 2
     apply Subtype.ext
     apply Prod.ext <;> dsimp only <;> rw [← h2]
     · rw [← h0, inv_mul_cancel_left₀ a.ne_zero]
     · rw [← h1, inv_mul_cancel_left₀ a.ne_zero]
   right_inv p := by
-    have h2 : p.1.rep 2 ≠ 0 := rep_two_ne_zero_of_isNegativeLine p
-    have hsmul : (p.1.rep 2)⁻¹ • p.1.rep =
-        affineLift ((p.1.rep 2)⁻¹ * p.1.rep 0, (p.1.rep 2)⁻¹ * p.1.rep 1) := by
+    have h2 : p.val.rep 2 ≠ 0 := rep_two_ne_zero_of_isNegativeLine p
+    have hsmul : (p.val.rep 2)⁻¹ • p.val.rep =
+        affineLift ((p.val.rep 2)⁻¹ * p.val.rep 0, (p.val.rep 2)⁻¹ * p.val.rep 1) := by
       ext i; fin_cases i <;> simp [affineLift, inv_mul_cancel₀ h2]
     apply Subtype.ext
     change Projectivization.mk ℂ
-      (affineLift ((p.1.rep 2)⁻¹ * p.1.rep 0, (p.1.rep 2)⁻¹ * p.1.rep 1)) _ = p.1
-    refine Eq.trans ?_ (Projectivization.mk_rep p.1)
+      (affineLift ((p.val.rep 2)⁻¹ * p.val.rep 0, (p.val.rep 2)⁻¹ * p.val.rep 1)) _ = p.val
+    refine Eq.trans ?_ (Projectivization.mk_rep p.val)
     rw [Projectivization.mk_eq_mk_iff']
-    exact ⟨(p.1.rep 2)⁻¹, hsmul⟩
+    exact ⟨(p.val.rep 2)⁻¹, hsmul⟩
 
 @[simp, grind =] theorem siegelEquivPlane_apply_val (z : ↥siegelDomainTwo) :
-    (siegelEquivPlane z).1 = Projectivization.mk ℂ (affineLift z.1) (affineLift_ne_zero z.1) := rfl
+    (siegelEquivPlane z).val =
+        Projectivization.mk ℂ (affineLift z.val) (affineLift_ne_zero z.val) := rfl
 
 @[simp, grind =] theorem siegelEquivPlane_symm_apply_val (p : Plane) :
     (siegelEquivPlane.symm p : ℂ × ℂ) =
-      ((p.1.rep 2)⁻¹ * p.1.rep 0, (p.1.rep 2)⁻¹ * p.1.rep 1) := rfl
+      ((p.val.rep 2)⁻¹ * p.val.rep 0, (p.val.rep 2)⁻¹ * p.val.rep 1) := rfl
 
 end ProjectiveModel
 
@@ -536,19 +547,44 @@ theorem mul_def (h₁ h₂ : Heisenberg) :
 @[simp, grind =] theorem t_mul (h₁ h₂ : Heisenberg) :
     (h₁ * h₂).t = h₁.t + h₂.t + 2 * (h₁.zeta * star h₂.zeta).im := rfl
 
+/-- Canonical group isomorphism `Heisenberg ≃* SiegelHeisenberg ℂ` sending
+$(\zeta, t) \mapsto (\zeta, -t / 2)$. -/
+noncomputable def equivSiegelHeisenberg : Heisenberg ≃* SiegelHeisenberg ℂ where
+  toFun h := ⟨h.zeta, -(h.t / 2)⟩
+  invFun s := ⟨s.horiz, -(2 * s.vert)⟩
+  left_inv h := Heisenberg.ext rfl (by ring)
+  right_inv s := SiegelHeisenberg.ext rfl (by ring)
+  map_mul' h₁ h₂ := SiegelHeisenberg.ext rfl (by
+    simp only [t_mul, SiegelHeisenberg.vert_mul, RCLike.inner_apply, Complex.star_def,
+      Complex.mul_im, Complex.conj_re, Complex.conj_im]
+    ring)
+
+@[simp, grind =] theorem equivSiegelHeisenberg_apply (h : Heisenberg) :
+    equivSiegelHeisenberg h = ⟨h.zeta, -(h.t / 2)⟩ := (rfl)
+
+@[simp, grind =] theorem equivSiegelHeisenberg_symm_apply (s : SiegelHeisenberg ℂ) :
+    equivSiegelHeisenberg.symm s = ⟨s.horiz, -(2 * s.vert)⟩ := (rfl)
+
+private lemma equivSiegelHeisenberg_one : equivSiegelHeisenberg 1 = 1 :=
+  SiegelHeisenberg.ext rfl (by simp [equivSiegelHeisenberg_apply])
+
+private lemma equivSiegelHeisenberg_inv (h : Heisenberg) :
+    equivSiegelHeisenberg h⁻¹ = (equivSiegelHeisenberg h)⁻¹ :=
+  SiegelHeisenberg.ext rfl (by simp [equivSiegelHeisenberg_apply]; ring)
+
 end Heisenberg
 
-/-- Group structure on `Heisenberg`. -/
+/-- Group structure on `Heisenberg`, transferred from `SiegelHeisenberg ℂ`. -/
 instance instGroupHeisenberg : Group Heisenberg where
-  mul_assoc a b c := Heisenberg.ext (add_assoc a.zeta b.zeta c.zeta) (by
-    simp only [Heisenberg.t_mul, Heisenberg.zeta_mul, star_add, add_mul, mul_add, Complex.add_im]
-    ring)
-  one_mul a := Heisenberg.ext (zero_add a.zeta) (by simp)
-  mul_one a := Heisenberg.ext (add_zero a.zeta) (by simp)
-  inv_mul_cancel a := Heisenberg.ext (neg_add_cancel a.zeta) (by
-    simp only [Heisenberg.t_mul, Heisenberg.t_inv, Heisenberg.zeta_inv, neg_mul, Complex.neg_im,
-      Complex.star_def, Complex.mul_conj, Complex.ofReal_im, neg_zero, mul_zero, add_zero,
-      neg_add_cancel, Heisenberg.t_one])
+  mul_assoc a b c := Heisenberg.equivSiegelHeisenberg.injective (by
+    simp only [map_mul, mul_assoc])
+  one_mul a := Heisenberg.equivSiegelHeisenberg.injective (by
+    simp only [map_mul, Heisenberg.equivSiegelHeisenberg_one, one_mul])
+  mul_one a := Heisenberg.equivSiegelHeisenberg.injective (by
+    simp only [map_mul, Heisenberg.equivSiegelHeisenberg_one, mul_one])
+  inv_mul_cancel a := Heisenberg.equivSiegelHeisenberg.injective (by
+    simp only [map_mul, Heisenberg.equivSiegelHeisenberg_inv, Heisenberg.equivSiegelHeisenberg_one,
+      inv_mul_cancel])
 
 namespace Heisenberg
 
@@ -572,24 +608,22 @@ theorem verticalSubgroup_def :
 /-- Every element of `verticalSubgroup` is central in `Heisenberg`. -/
 theorem verticalSubgroup_le_center : verticalSubgroup ≤ Subgroup.center Heisenberg := by
   intro h hh
-  refine Subgroup.mem_center_iff.mpr fun g ↦ Heisenberg.ext ?_ ?_
-  · simp [mem_verticalSubgroup_iff.mp hh]
-  · simp only [t_mul, mem_verticalSubgroup_iff.mp hh, star_zero, mul_zero, zero_mul,
-      Complex.zero_im, add_zero]
-    ring
+  refine Subgroup.mem_center_iff.mpr fun g ↦ equivSiegelHeisenberg.injective ?_
+  have hmem : equivSiegelHeisenberg h ∈ SiegelHeisenberg.verticalSubgroup ℂ :=
+    SiegelHeisenberg.mem_verticalSubgroup_iff.mpr hh
+  have hcenter := ComplexHyperbolic.SiegelHeisenberg.verticalSubgroup_le_center hmem
+  simpa only [map_mul] using Subgroup.mem_center_iff.mp hcenter (equivSiegelHeisenberg g)
 
 /-- The center of `Heisenberg` equals its vertical subgroup `{ h | h.zeta = 0 }`. -/
 @[simp, grind =] theorem mem_center_iff {h : Heisenberg} :
     h ∈ Subgroup.center Heisenberg ↔ h.zeta = 0 := by
   refine ⟨fun hh ↦ ?_, fun h0 ↦ verticalSubgroup_le_center h0⟩
-  have ht := congrArg t (Subgroup.mem_center_iff.mp hh ⟨Complex.I * h.zeta, 0⟩)
-  simp only [t_mul, zero_add, add_zero, Complex.star_def, map_mul, Complex.conj_I, Complex.mul_im,
-    Complex.mul_re, Complex.neg_re, Complex.neg_im, Complex.I_re, Complex.I_im,
-    Complex.conj_re, Complex.conj_im] at ht
-  have hsq : h.zeta.re ^ 2 + h.zeta.im ^ 2 = 0 := by nlinarith
-  have hre : h.zeta.re = 0 := by nlinarith [hsq, sq_nonneg h.zeta.re, sq_nonneg h.zeta.im]
-  have him : h.zeta.im = 0 := by nlinarith [hsq, sq_nonneg h.zeta.re, sq_nonneg h.zeta.im]
-  exact Complex.ext (by simp [hre]) (by simp [him])
+  have hc : equivSiegelHeisenberg h ∈ Subgroup.center (SiegelHeisenberg ℂ) :=
+    Subgroup.mem_center_iff.mpr fun s ↦ by
+      have hcomm := congrArg equivSiegelHeisenberg
+        (Subgroup.mem_center_iff.mp hh (equivSiegelHeisenberg.symm s))
+      simpa only [map_mul, MulEquiv.apply_symm_apply] using hcomm
+  exact ComplexHyperbolic.SiegelHeisenberg.mem_center_iff.mp hc
 
 /-- Horizontal projection $\pi : \mathcal{N} \to \mathbb{C}$ sending $(\zeta, t) \mapsto \zeta$
 (as a group homomorphism into `Multiplicative ℂ`, matching `Heisenberg` as a multiplicative
@@ -612,24 +646,6 @@ theorem proj_surjective : Function.Surjective proj := fun w ↦
 theorem ker_proj : proj.ker = verticalSubgroup := by
   ext h
   simp [MonoidHom.mem_ker, proj_apply, mem_verticalSubgroup_iff]
-
-/-- Canonical group isomorphism `Heisenberg ≃* SiegelHeisenberg ℂ` sending
-$(\zeta, t) \mapsto (\zeta, -t / 2)$. -/
-noncomputable def equivSiegelHeisenberg : Heisenberg ≃* SiegelHeisenberg ℂ where
-  toFun h := ⟨h.zeta, -(h.t / 2)⟩
-  invFun s := ⟨s.horiz, -(2 * s.vert)⟩
-  left_inv h := Heisenberg.ext rfl (by ring)
-  right_inv s := SiegelHeisenberg.ext rfl (by ring)
-  map_mul' h₁ h₂ := SiegelHeisenberg.ext rfl (by
-    simp only [t_mul, SiegelHeisenberg.vert_mul, RCLike.inner_apply, Complex.star_def,
-      Complex.mul_im, Complex.conj_re, Complex.conj_im]
-    ring)
-
-@[simp, grind =] theorem equivSiegelHeisenberg_apply (h : Heisenberg) :
-    equivSiegelHeisenberg h = ⟨h.zeta, -(h.t / 2)⟩ := (rfl)
-
-@[simp, grind =] theorem equivSiegelHeisenberg_symm_apply (s : SiegelHeisenberg ℂ) :
-    equivSiegelHeisenberg.symm s = ⟨s.horiz, -(2 * s.vert)⟩ := (rfl)
 
 /-- Canonical group isomorphism `Heisenberg ≃* TauCeti.HeisenbergGroup ℝ` sending
 $(\zeta, t) \mapsto (\mathrm{Re}\,\zeta, \mathrm{Im}\,\zeta, \tfrac{1}{2}\mathrm{Re}\,\zeta
@@ -686,14 +702,19 @@ theorem horoLift_ne_zero (ζ : ℂ) (t u : ℝ) : horoLift ζ t u ≠ 0 := by
 /-- The Hermitian quadratic form evaluates to $-u$ on `horoLift ζ t u`. -/
 @[simp, grind =] theorem hermQuad_horoLift (ζ : ℂ) (t u : ℝ) :
     hermQuad (horoLift ζ t u) = -u := by
-  rw [hermQuad_eq, horoLift_zero, horoLift_one, horoLift_two, star_one, mul_one]
+  have hvec : toSiegelVec (horoLift ζ t u) =
+      ComplexHyperbolic.siegelLift (-horoLift ζ t u 0, ζ) := by
+    rw [ComplexHyperbolic.siegelLift_def]
+    rfl
+  rw [← siegelQuad_toSiegelVec, hvec, ComplexHyperbolic.siegelQuad_siegelLift,
+    ComplexHyperbolic.horosphereHeight_mk, horoLift_zero]
   have hre : ((-((‖ζ‖ ^ 2 + u : ℝ) : ℂ) + Complex.I * (t : ℂ)) / 2).re =
       -(‖ζ‖ ^ 2 + u) / 2 := by
     rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, Complex.div_ofReal_re]
     simp only [Complex.add_re, Complex.neg_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
       Complex.I_im, Complex.ofReal_im]
     ring
-  rw [hre]
+  rw [Complex.neg_re, hre]
   ring
 
 /-- For height $u > 0$, the affine horospherical point lies in `siegelDomainTwo`. -/
@@ -713,7 +734,7 @@ theorem horoLift_mem_siegelDomainTwo {ζ : ℂ} {t u : ℝ} (hu : 0 < u) :
     linarith⟩
 
 theorem horoPlane_def (ζ : ℂ) (t : ℝ) {u : ℝ} (hu : 0 < u) :
-    (horoPlane ζ t hu).1 = Projectivization.mk ℂ (horoLift ζ t u) (horoLift_ne_zero ζ t u) := rfl
+    (horoPlane ζ t hu).val = Projectivization.mk ℂ (horoLift ζ t u) (horoLift_ne_zero ζ t u) := rfl
 
 /-- Boundary point in `Boundary` parametrized by `h : Heisenberg` at height $u = 0$. -/
 @[expose] noncomputable def horoBoundary (h : Heisenberg) : Boundary :=
@@ -721,7 +742,7 @@ theorem horoPlane_def (ζ : ℂ) (t : ℝ) {u : ℝ} (hu : 0 < u) :
     rw [isNullLine_mk_iff, hermQuad_horoLift, neg_zero]⟩
 
 theorem horoBoundary_def (h : Heisenberg) :
-    (horoBoundary h).1 =
+    (horoBoundary h).val =
       Projectivization.mk ℂ (horoLift h.zeta h.t 0) (horoLift_ne_zero h.zeta h.t 0) := rfl
 
 /-- Every point in the image of `horoBoundary` is distinct from `qInf`. -/
@@ -733,14 +754,14 @@ theorem horoBoundary_ne_qInf (h : Heisenberg) : horoBoundary h ≠ qInf := by
   have h2 := congrFun hc 2
   simp [horoLift, qInfVec] at h2
 
-private lemma rep_two_ne_zero_of_ne_qInf {p : Boundary} (hp : p ≠ qInf) : p.1.rep 2 ≠ 0 := by
+private lemma rep_two_ne_zero_of_ne_qInf {p : Boundary} (hp : p ≠ qInf) : p.val.rep 2 ≠ 0 := by
   intro h2
-  have hnull : hermQuad p.1.rep = 0 := p.2
+  have hnull : hermQuad p.val.rep = 0 := p.property
   rw [hermQuad_eq, h2, star_zero, mul_zero, Complex.zero_re, mul_zero, zero_add] at hnull
-  have h1 : p.1.rep 1 = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hnull)
+  have h1 : p.val.rep 1 = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hnull)
   apply hp; apply Subtype.ext
-  rw [qInf_def, ← Projectivization.mk_rep p.1, Projectivization.mk_eq_mk_iff']
-  refine ⟨p.1.rep 0, ?_⟩
+  rw [qInf_def, ← Projectivization.mk_rep p.val, Projectivization.mk_eq_mk_iff']
+  refine ⟨p.val.rep 0, ?_⟩
   ext i; fin_cases i <;> simp [qInfVec, h1, h2]
 
 /-- Canonical bijection `Heisenberg ≃ { p : Boundary // p ≠ qInf }` identifying the finite ideal
@@ -748,15 +769,15 @@ boundary $\partial \mathbf{H}^2_{\mathbb{C}} \setminus \{q_\infty\}$ with the He
 @[expose] noncomputable def horoBoundaryEquiv : Heisenberg ≃ { p : Boundary // p ≠ qInf } where
   toFun h := ⟨horoBoundary h, horoBoundary_ne_qInf h⟩
   invFun p :=
-    ⟨(p.1.1.rep 2)⁻¹ * p.1.1.rep 1, 2 * ((p.1.1.rep 2)⁻¹ * p.1.1.rep 0).im⟩
+    ⟨(p.val.val.rep 2)⁻¹ * p.val.val.rep 1, 2 * ((p.val.val.rep 2)⁻¹ * p.val.val.rep 0).im⟩
   left_inv h := by
     obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep ℂ
       (horoLift h.zeta h.t 0) (horoLift_ne_zero h.zeta h.t 0)
-    have h0 : (a : ℂ) * horoLift h.zeta h.t 0 0 = (horoBoundary h).1.rep 0 := by
+    have h0 : (a : ℂ) * horoLift h.zeta h.t 0 0 = (horoBoundary h).val.rep 0 := by
       simpa [horoBoundary_def, Units.smul_def] using congrFun ha 0
-    have h1 : (a : ℂ) * h.zeta = (horoBoundary h).1.rep 1 := by
+    have h1 : (a : ℂ) * h.zeta = (horoBoundary h).val.rep 1 := by
       simpa [horoBoundary_def, horoLift, Units.smul_def] using congrFun ha 1
-    have h2 : (a : ℂ) = (horoBoundary h).1.rep 2 := by
+    have h2 : (a : ℂ) = (horoBoundary h).val.rep 2 := by
       simpa [horoBoundary_def, horoLift, Units.smul_def] using congrFun ha 2
     apply Heisenberg.ext
     · dsimp only; rw [← h2, ← h1, inv_mul_cancel_left₀ a.ne_zero]
@@ -767,13 +788,13 @@ boundary $\partial \mathbf{H}^2_{\mathbb{C}} \setminus \{q_\infty\}$ with the He
         Complex.I_im, Complex.ofReal_re]
       ring
   right_inv p := by
-    have h2 : p.1.1.rep 2 ≠ 0 := rep_two_ne_zero_of_ne_qInf p.2
-    set w0 : ℂ := (p.1.1.rep 2)⁻¹ * p.1.1.rep 0
-    set w1 : ℂ := (p.1.1.rep 2)⁻¹ * p.1.1.rep 1
-    have hsmul : (p.1.1.rep 2)⁻¹ • p.1.1.rep = affineLift (w0, w1) := by
+    have h2 : p.val.val.rep 2 ≠ 0 := rep_two_ne_zero_of_ne_qInf p.property
+    set w0 : ℂ := (p.val.val.rep 2)⁻¹ * p.val.val.rep 0
+    set w1 : ℂ := (p.val.val.rep 2)⁻¹ * p.val.val.rep 1
+    have hsmul : (p.val.val.rep 2)⁻¹ • p.val.val.rep = affineLift (w0, w1) := by
       ext i; fin_cases i <;> simp [affineLift, w0, w1, inv_mul_cancel₀ h2]
     have hq : hermQuad (affineLift (w0, w1)) = 0 := by
-      rw [← hsmul, hermQuad_smul, p.1.2, mul_zero]
+      rw [← hsmul, hermQuad_smul, p.val.property, mul_zero]
     have hre : 2 * w0.re + ‖w1‖ ^ 2 = 0 := by simpa [hermQuad_affineLift] using hq
     have hw0 : horoLift w1 (2 * w0.im) 0 0 = w0 := by
       apply Complex.ext
@@ -783,23 +804,23 @@ boundary $\partial \mathbf{H}^2_{\mathbb{C}} \setminus \{q_\infty\}$ with the He
       · rw [horoLift_zero, show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, Complex.div_ofReal_im]
         simp only [Complex.add_im, Complex.neg_im, Complex.ofReal_im, Complex.mul_im, Complex.I_re,
           Complex.I_im, Complex.ofReal_re]; ring
-    have hvec : horoLift w1 (2 * w0.im) 0 = (p.1.1.rep 2)⁻¹ • p.1.1.rep := by
+    have hvec : horoLift w1 (2 * w0.im) 0 = (p.val.val.rep 2)⁻¹ • p.val.val.rep := by
       rw [hsmul]; ext i; fin_cases i
       · simpa [affineLift] using hw0
       · rfl
       · rfl
     apply Subtype.ext; apply Subtype.ext
-    change Projectivization.mk ℂ (horoLift w1 (2 * w0.im) 0) _ = p.1.1
-    refine Eq.trans ?_ (Projectivization.mk_rep p.1.1)
+    change Projectivization.mk ℂ (horoLift w1 (2 * w0.im) 0) _ = p.val.val
+    refine Eq.trans ?_ (Projectivization.mk_rep p.val.val)
     rw [Projectivization.mk_eq_mk_iff']
-    exact ⟨(p.1.1.rep 2)⁻¹, hvec.symm⟩
+    exact ⟨(p.val.val.rep 2)⁻¹, hvec.symm⟩
 
 @[simp, grind =] theorem horoBoundaryEquiv_apply (h : Heisenberg) :
-    (horoBoundaryEquiv h).1 = horoBoundary h := rfl
+    (horoBoundaryEquiv h).val = horoBoundary h := rfl
 
 @[simp, grind =] theorem horoBoundaryEquiv_symm_apply (p : { p : Boundary // p ≠ qInf }) :
     horoBoundaryEquiv.symm p =
-      ⟨(p.1.1.rep 2)⁻¹ * p.1.1.rep 1, 2 * ((p.1.1.rep 2)⁻¹ * p.1.1.rep 0).im⟩ := rfl
+      ⟨(p.val.val.rep 2)⁻¹ * p.val.val.rep 1, 2 * ((p.val.val.rep 2)⁻¹ * p.val.val.rep 0).im⟩ := rfl
 
 end HorosphericalCoordinates
 

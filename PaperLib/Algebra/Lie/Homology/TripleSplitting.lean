@@ -36,6 +36,11 @@ with finite-dimensional dimension identities and concrete abelian and Heisenberg
   `LieAlgebra.subsingleton_tripleHomology_one_heisenberg_nonSplit`,
   `LieAlgebra.finrank_tripleMultiplier_heisenberg_nonSplit`: concrete examples for split abelian,
   split Heisenberg product, and non-split Heisenberg triples.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ theorem tripleSection_mem (q : L ⧸ I) : tripleSection R L I J hIJ q ∈ J := b
   have hq : I.mkQ (a + b) = I.mkQ b := by rw [map_add, I.mkQ_eq_zero.mpr ha, zero_add]
   rw [tripleSection, hq]
   have hsec : pairSection R L I J.toLieSubalgebra hIJ (I.mkQ b) =
-      (⟨b, hb⟩ : J.toLieSubalgebra).1 :=
+      (⟨b, hb⟩ : J.toLieSubalgebra).val :=
     pairSection_mkQ R L I J.toLieSubalgebra hIJ ⟨b, hb⟩
   rw [hsec]
   exact hb
@@ -101,7 +106,7 @@ noncomputable def tripleShortComplexSplitting : (tripleShortComplex R L I J).Spl
       ext n : 1
       rw [pairChainComplexMap_f, HomologicalComplex.id_f]
       refine ModuleCat.hom_ext <| LinearMap.ext fun w ↦ Subtype.ext ?_
-      change (pairChainSubmoduleMap (I.mkQ.comp (tripleSection R L I J hIJ)) _ n w).1 = w.1
+      change (pairChainSubmoduleMap (I.mkQ.comp (tripleSection R L I J hIJ)) _ n w).val = w.val
       rw [coe_pairChainSubmoduleMap, mkQ_comp_tripleSection,
         show (LieHom.id : (L ⧸ I) →ₗ⁅R⁆ (L ⧸ I)).toLinearMap = LinearMap.id from rfl,
         exteriorPower.map_id, LinearMap.id_apply])
@@ -193,13 +198,13 @@ private lemma ιMulti_two_swap_compl {A : Type*} [AddCommGroup A] [Module R A] (
   rw [h, AlternatingMap.map_swap _ _ (by decide)]
 
 private lemma tripleTwoSpan_mem_right (a : I) (b : J) :
-    exteriorPower.ιMulti R 2 ![a.1, b.1] ∈ tripleChainSubmodule R L I J 2 := by
+    exteriorPower.ιMulti R 2 ![a.val, b.val] ∈ tripleChainSubmodule R L I J 2 := by
   rw [mem_tripleChainSubmodule_iff, exteriorPower.map_apply_ιMulti,
     exteriorPower.map_apply_ιMulti]
-  have hI : I.mkQ.toLinearMap ∘ ![a.1, b.1] = ![0, I.mkQ b.1] := by
-    ext i; fin_cases i <;> simp [I.mkQ_eq_zero.mpr a.2]
-  have hJ : J.mkQ.toLinearMap ∘ ![a.1, b.1] = ![J.mkQ a.1, 0] := by
-    ext i; fin_cases i <;> simp [J.mkQ_eq_zero.mpr b.2]
+  have hI : I.mkQ.toLinearMap ∘ ![a.val, b.val] = ![0, I.mkQ b.val] := by
+    ext i; fin_cases i <;> simp [I.mkQ_eq_zero.mpr a.property]
+  have hJ : J.mkQ.toLinearMap ∘ ![a.val, b.val] = ![J.mkQ a.val, 0] := by
+    ext i; fin_cases i <;> simp [J.mkQ_eq_zero.mpr b.property]
   rw [hI, hJ]
   exact ⟨(exteriorPower.ιMulti R 2).map_coord_zero 0 rfl,
     (exteriorPower.ιMulti R 2).map_coord_zero 1 rfl⟩
@@ -298,42 +303,43 @@ private noncomputable def tripleAbelianBilin :
   toFun a :=
     { toFun := fun b ↦
         let w : tripleChainSubmodule R L I J 2 :=
-          ⟨exteriorPower.ιMulti R 2 ![a.1, b.1], tripleTwoSpan_mem_right R L I J a b⟩
+          ⟨exteriorPower.ιMulti R 2 ![a.val, b.val], tripleTwoSpan_mem_right R L I J a b⟩
         have hw : tripleChainDiff R L I J 1 w = 0 := Subtype.ext <| by
-          change ceChainDiff R L 1 (exteriorPower.ιMulti R 2 ![a.1, b.1]) = 0
+          change ceChainDiff R L 1 (exteriorPower.ιMulti R 2 ![a.val, b.val]) = 0
           rw [ceChainDiff_one_ιMulti, Matrix.cons_val_zero, Matrix.cons_val_one,
-            Matrix.cons_val_fin_one, lie_mem_bot_of_mem_left_right R L I J hIJ a.2 b.2]
+            Matrix.cons_val_fin_one, lie_mem_bot_of_mem_left_right R L I J hIJ a.property
+                b.property]
           exact (exteriorPower.ιMulti R 1).map_coord_zero 0 rfl
         tripleMultiplierMk R L I J w hw
       map_add' := fun b₁ b₂ ↦ by
         simp only [tripleMultiplierMk_add]
         congr 1
         refine Subtype.ext ?_
-        change exteriorPower.ιMulti R 2 ![a.1, b₁.1 + b₂.1] =
-          exteriorPower.ιMulti R 2 ![a.1, b₁.1] + exteriorPower.ιMulti R 2 ![a.1, b₂.1]
-        exact exteriorPower.ιMulti_two_add_right a.1 b₁.1 b₂.1
+        change exteriorPower.ιMulti R 2 ![a.val, b₁.val + b₂.val] =
+          exteriorPower.ιMulti R 2 ![a.val, b₁.val] + exteriorPower.ιMulti R 2 ![a.val, b₂.val]
+        exact exteriorPower.ιMulti_two_add_right a.val b₁.val b₂.val
       map_smul' := fun r b ↦ by
         simp only [RingHom.id_apply, tripleMultiplierMk_smul]
         congr 1
         refine Subtype.ext ?_
-        change exteriorPower.ιMulti R 2 ![a.1, r • b.1] =
-          r • exteriorPower.ιMulti R 2 ![a.1, b.1]
-        exact exteriorPower.ιMulti_two_smul_right a.1 b.1 r }
+        change exteriorPower.ιMulti R 2 ![a.val, r • b.val] =
+          r • exteriorPower.ιMulti R 2 ![a.val, b.val]
+        exact exteriorPower.ιMulti_two_smul_right a.val b.val r }
   map_add' a₁ a₂ := LinearMap.ext fun b ↦ by
     simp only [LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk, tripleMultiplierMk_add]
     congr 1
     refine Subtype.ext ?_
-    change exteriorPower.ιMulti R 2 ![a₁.1 + a₂.1, b.1] =
-      exteriorPower.ιMulti R 2 ![a₁.1, b.1] + exteriorPower.ιMulti R 2 ![a₂.1, b.1]
-    exact ιMulti_two_add_left_compl R a₁.1 a₂.1 b.1
+    change exteriorPower.ιMulti R 2 ![a₁.val + a₂.val, b.val] =
+      exteriorPower.ιMulti R 2 ![a₁.val, b.val] + exteriorPower.ιMulti R 2 ![a₂.val, b.val]
+    exact ιMulti_two_add_left_compl R a₁.val a₂.val b.val
   map_smul' r a := LinearMap.ext fun b ↦ by
     simp only [LinearMap.smul_apply, RingHom.id_apply, LinearMap.coe_mk, AddHom.coe_mk,
       tripleMultiplierMk_smul]
     congr 1
     refine Subtype.ext ?_
-    change exteriorPower.ιMulti R 2 ![r • a.1, b.1] =
-      r • exteriorPower.ιMulti R 2 ![a.1, b.1]
-    exact exteriorPower.ιMulti_two_smul_left a.1 b.1 r
+    change exteriorPower.ιMulti R 2 ![r • a.val, b.val] =
+      r • exteriorPower.ιMulti R 2 ![a.val, b.val]
+    exact exteriorPower.ιMulti_two_smul_left a.val b.val r
 
 private noncomputable def tripleMultiplierFwdQuot :
     (LinearMap.ker (tripleChainDiff R L I J 1) ⧸
@@ -341,16 +347,16 @@ private noncomputable def tripleMultiplierFwdQuot :
         (LinearMap.ker (tripleChainDiff R L I J 1)).subtype) →ₗ[R]
       (Abelianization R I ⊗[R] Abelianization R J) :=
   Submodule.liftQ _
-    { toFun := fun w ↦ tripleMixMap R L I J hIJ w.1.1
+    { toFun := fun w ↦ tripleMixMap R L I J hIJ w.val.val
       map_add' := fun _ _ ↦ map_add _ _ _
       map_smul' := fun _ _ ↦ map_smul _ _ _ }
     (by
       rintro ⟨w, _⟩ ⟨z, hz⟩
       rw [LinearMap.mem_ker]
-      have hz1 : w.1 = ceChainDiff R L 2 z.1 := congrArg Subtype.val hz.symm
-      change tripleMixMap R L I J hIJ w.1 = 0
+      have hz1 : w.val = ceChainDiff R L 2 z.val := congrArg Subtype.val hz.symm
+      change tripleMixMap R L I J hIJ w.val = 0
       rw [hz1]
-      exact tripleMixMap_ceChainDiff_two R L I J hIJ z.1)
+      exact tripleMixMap_ceChainDiff_two R L I J hIJ z.val)
 
 private noncomputable def tripleMultiplierFwd :
     TripleMultiplier R L I J →ₗ[R] (Abelianization R I ⊗[R] Abelianization R J) :=
@@ -360,7 +366,7 @@ private noncomputable def tripleMultiplierFwd :
 private theorem tripleMultiplierFwd_mk
     (w : tripleChainSubmodule R L I J 2) (hw : tripleChainDiff R L I J 1 w = 0) :
     tripleMultiplierFwd R L I J hIJ (tripleMultiplierMk R L I J w hw) =
-      tripleMixMap R L I J hIJ w.1 := by
+      tripleMixMap R L I J hIJ w.val := by
   dsimp only [tripleMultiplierFwd]
   rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tripleMultiplierQuotEquiv_symm_mk,
     tripleMultiplierFwdQuot, Submodule.liftQ_apply]
@@ -369,26 +375,27 @@ private theorem tripleMultiplierFwd_mk
 private theorem tripleAbelianBilin_ker_left (a₁ a₂ : I) (b : J) :
     tripleAbelianBilin R L I J hIJ ⁅a₁, a₂⁆ b = 0 := by
   let z3 : tripleChainSubmodule R L I J 3 :=
-    ⟨exteriorPower.ιMulti R 3 ![a₁.1, a₂.1, b.1], by
+    ⟨exteriorPower.ιMulti R 3 ![a₁.val, a₂.val, b.val], by
       rw [mem_tripleChainSubmodule_iff, exteriorPower.map_apply_ιMulti,
         exteriorPower.map_apply_ιMulti]
-      exact ⟨(exteriorPower.ιMulti R 3).map_coord_zero 0 (I.mkQ_eq_zero.mpr a₁.2),
-        (exteriorPower.ιMulti R 3).map_coord_zero 2 (J.mkQ_eq_zero.mpr b.2)⟩⟩
+      exact ⟨(exteriorPower.ιMulti R 3).map_coord_zero 0 (I.mkQ_eq_zero.mpr a₁.property),
+        (exteriorPower.ιMulti R 3).map_coord_zero 2 (J.mkQ_eq_zero.mpr b.property)⟩⟩
   have hdiff : tripleChainDiff R L I J 2 z3 =
-      ⟨exteriorPower.ιMulti R 2 ![⁅a₁.1, a₂.1⁆, b.1],
+      ⟨exteriorPower.ιMulti R 2 ![⁅a₁.val, a₂.val⁆, b.val],
         tripleTwoSpan_mem_right R L I J ⁅a₁, a₂⁆ b⟩ := by
     apply Subtype.ext
     rw [coe_tripleChainDiff, ceChainDiff_two_ιMulti, jacobiRelator_def]
-    have h0 : ![a₁.1, a₂.1, b.1] 0 = a₁.1 := rfl
-    have h1 : ![a₁.1, a₂.1, b.1] 1 = a₂.1 := rfl
-    have h2 : ![a₁.1, a₂.1, b.1] 2 = b.1 := rfl
-    have hb1 : ⁅a₂.1, b.1⁆ = 0 := lie_mem_bot_of_mem_left_right R L I J hIJ a₂.2 b.2
-    have hb2 : ⁅b.1, a₁.1⁆ = 0 := by
-      rw [← lie_skew, lie_mem_bot_of_mem_left_right R L I J hIJ a₁.2 b.2, neg_zero]
+    have h0 : ![a₁.val, a₂.val, b.val] 0 = a₁.val := rfl
+    have h1 : ![a₁.val, a₂.val, b.val] 1 = a₂.val := rfl
+    have h2 : ![a₁.val, a₂.val, b.val] 2 = b.val := rfl
+    have hb1 : ⁅a₂.val, b.val⁆ = 0 :=
+        lie_mem_bot_of_mem_left_right R L I J hIJ a₂.property b.property
+    have hb2 : ⁅b.val, a₁.val⁆ = 0 := by
+      rw [← lie_skew, lie_mem_bot_of_mem_left_right R L I J hIJ a₁.property b.property, neg_zero]
     rw [h0, h1, h2, hb1, hb2,
-      show exteriorPower.ιMulti R 2 ![0, a₁.1] = 0 from
+      show exteriorPower.ιMulti R 2 ![0, a₁.val] = 0 from
         (exteriorPower.ιMulti R 2).map_coord_zero 0 rfl,
-      show exteriorPower.ιMulti R 2 ![0, a₂.1] = 0 from
+      show exteriorPower.ιMulti R 2 ![0, a₂.val] = 0 from
         (exteriorPower.ιMulti R 2).map_coord_zero 0 rfl,
       add_zero, add_zero]
   exact tripleMultiplierMk_eq_zero_of_mem_range ⟨z3, hdiff⟩
@@ -396,28 +403,29 @@ private theorem tripleAbelianBilin_ker_left (a₁ a₂ : I) (b : J) :
 private theorem tripleAbelianBilin_ker_right (a : I) (b₁ b₂ : J) :
     tripleAbelianBilin R L I J hIJ a ⁅b₁, b₂⁆ = 0 := by
   let z3 : tripleChainSubmodule R L I J 3 :=
-    ⟨-exteriorPower.ιMulti R 3 ![b₁.1, b₂.1, a.1], Submodule.neg_mem _ <| by
+    ⟨-exteriorPower.ιMulti R 3 ![b₁.val, b₂.val, a.val], Submodule.neg_mem _ <| by
       rw [mem_tripleChainSubmodule_iff, exteriorPower.map_apply_ιMulti,
         exteriorPower.map_apply_ιMulti]
-      exact ⟨(exteriorPower.ιMulti R 3).map_coord_zero 2 (I.mkQ_eq_zero.mpr a.2),
-        (exteriorPower.ιMulti R 3).map_coord_zero 0 (J.mkQ_eq_zero.mpr b₁.2)⟩⟩
+      exact ⟨(exteriorPower.ιMulti R 3).map_coord_zero 2 (I.mkQ_eq_zero.mpr a.property),
+        (exteriorPower.ιMulti R 3).map_coord_zero 0 (J.mkQ_eq_zero.mpr b₁.property)⟩⟩
   have hdiff : tripleChainDiff R L I J 2 z3 =
-      ⟨exteriorPower.ιMulti R 2 ![a.1, ⁅b₁.1, b₂.1⁆],
+      ⟨exteriorPower.ιMulti R 2 ![a.val, ⁅b₁.val, b₂.val⁆],
         tripleTwoSpan_mem_right R L I J a ⁅b₁, b₂⁆⟩ := by
     apply Subtype.ext
     rw [coe_tripleChainDiff]
-    change ceChainDiff R L 2 (-exteriorPower.ιMulti R 3 ![b₁.1, b₂.1, a.1]) = _
+    change ceChainDiff R L 2 (-exteriorPower.ιMulti R 3 ![b₁.val, b₂.val, a.val]) = _
     rw [map_neg, ceChainDiff_two_ιMulti, jacobiRelator_def]
-    have h0 : ![b₁.1, b₂.1, a.1] 0 = b₁.1 := rfl
-    have h1 : ![b₁.1, b₂.1, a.1] 1 = b₂.1 := rfl
-    have h2 : ![b₁.1, b₂.1, a.1] 2 = a.1 := rfl
-    have hb1 : ⁅b₂.1, a.1⁆ = 0 := by
-      rw [← lie_skew, lie_mem_bot_of_mem_left_right R L I J hIJ a.2 b₂.2, neg_zero]
-    have hb2 : ⁅a.1, b₁.1⁆ = 0 := lie_mem_bot_of_mem_left_right R L I J hIJ a.2 b₁.2
+    have h0 : ![b₁.val, b₂.val, a.val] 0 = b₁.val := rfl
+    have h1 : ![b₁.val, b₂.val, a.val] 1 = b₂.val := rfl
+    have h2 : ![b₁.val, b₂.val, a.val] 2 = a.val := rfl
+    have hb1 : ⁅b₂.val, a.val⁆ = 0 := by
+      rw [← lie_skew, lie_mem_bot_of_mem_left_right R L I J hIJ a.property b₂.property, neg_zero]
+    have hb2 : ⁅a.val, b₁.val⁆ = 0 :=
+        lie_mem_bot_of_mem_left_right R L I J hIJ a.property b₁.property
     rw [h0, h1, h2, hb1, hb2,
-      show exteriorPower.ιMulti R 2 ![0, b₁.1] = 0 from
+      show exteriorPower.ιMulti R 2 ![0, b₁.val] = 0 from
         (exteriorPower.ιMulti R 2).map_coord_zero 0 rfl,
-      show exteriorPower.ιMulti R 2 ![0, b₂.1] = 0 from
+      show exteriorPower.ιMulti R 2 ![0, b₂.val] = 0 from
         (exteriorPower.ιMulti R 2).map_coord_zero 0 rfl,
       add_zero, add_zero, ιMulti_two_swap_compl, neg_neg]
   exact tripleMultiplierMk_eq_zero_of_mem_range ⟨z3, hdiff⟩
@@ -463,7 +471,7 @@ private theorem tripleMultiplierBwd_tmul (hIJ : IsCompl I.toSubmodule J.toSubmod
 private theorem tripleChainSubmodule_two_compl_eq_span
     (hIJ : IsCompl I.toSubmodule J.toSubmodule) :
     tripleChainSubmodule R L I J 2 =
-      Submodule.span R {w | ∃ (a : I) (b : J), w = exteriorPower.ιMulti R 2 ![a.1, b.1]} := by
+      Submodule.span R {w | ∃ (a : I) (b : J), w = exteriorPower.ιMulti R 2 ![a.val, b.val]} := by
   have hbot_IJ : (I ⊓ J).toSubmodule = ⊥ := by
     rw [LieSubmodule.inf_toSubmodule]
     exact hIJ.disjoint.eq_bot
@@ -477,12 +485,12 @@ private theorem tripleChainSubmodule_two_compl_eq_span
     rw [hIJ.codisjoint.eq_top]; exact isCompl_top_bot
   rw [tripleChainSubmodule_two_eq_span R L I J hI_sup hI_disj hJ_sup hJ_disj hL_compl]
   have hleft_bot :
-      Submodule.span R {w | ∃ (z : ↥(I ⊓ J)) (x : L), w = exteriorPower.ιMulti R 2 ![z.1, x]} =
+      Submodule.span R {w | ∃ (z : ↥(I ⊓ J)) (x : L), w = exteriorPower.ιMulti R 2 ![z.val, x]} =
         ⊥ := by
     rw [eq_bot_iff, Submodule.span_le]
     rintro _ ⟨z, x, rfl⟩
-    have hz0 : z.1 = 0 := by
-      have : z.1 ∈ (⊥ : Submodule R L) := hbot_IJ ▸ z.2
+    have hz0 : z.val = 0 := by
+      have : z.val ∈ (⊥ : Submodule R L) := hbot_IJ ▸ z.property
       simpa using this
     rw [SetLike.mem_coe, Submodule.mem_bot, hz0]
     exact (exteriorPower.ιMulti R 2).map_coord_zero 0 rfl
@@ -493,18 +501,18 @@ private theorem tripleChainDiff_one_compl_eq_zero
     tripleChainDiff R L I J 1 = 0 := by
   have hspan2 := tripleChainSubmodule_two_compl_eq_span R L I J hIJ
   refine LinearMap.ext fun w ↦ Subtype.ext ?_
-  have hw_span : w.1 ∈ Submodule.span R
-      {t | ∃ (a : I) (b : J), t = exteriorPower.ιMulti R 2 ![a.1, b.1]} := by
-    rw [← hspan2]; exact w.2
+  have hw_span : w.val ∈ Submodule.span R
+      {t | ∃ (a : I) (b : J), t = exteriorPower.ιMulti R 2 ![a.val, b.val]} := by
+    rw [← hspan2]; exact w.property
   rw [LinearMap.zero_apply, ZeroMemClass.coe_zero, coe_tripleChainDiff]
   have hsub : Submodule.span R
-        {t | ∃ (a : I) (b : J), t = exteriorPower.ιMulti R 2 ![a.1, b.1]} ≤
+        {t | ∃ (a : I) (b : J), t = exteriorPower.ιMulti R 2 ![a.val, b.val]} ≤
       LinearMap.ker (ceChainDiff R L 1) := by
     rw [Submodule.span_le]
     rintro _ ⟨a, b, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker, ceChainDiff_one_ιMulti, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      lie_mem_bot_of_mem_left_right R L I J hIJ a.2 b.2]
+      lie_mem_bot_of_mem_left_right R L I J hIJ a.property b.property]
     exact (exteriorPower.ιMulti R 1).map_coord_zero 0 rfl
   exact LinearMap.mem_ker.mp (hsub hw_span)
 
@@ -516,12 +524,12 @@ private theorem tripleMultiplierFwd_comp_bwd (hIJ : IsCompl I.toSubmodule J.toSu
   rw [LinearMap.comp_apply, LinearMap.id_apply, tripleMultiplierBwd_tmul]
   change tripleMultiplierFwd R L I J hIJ (tripleMultiplierMk R L I J _ _) = _
   rw [tripleMultiplierFwd_mk]
-  change tripleMixMap R L I J hIJ (exteriorPower.ιMulti R 2 ![a.1, b.1]) = _
+  change tripleMixMap R L I J hIJ (exteriorPower.ιMulti R 2 ![a.val, b.val]) = _
   rw [tripleMixMap_ιMulti, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    projLeftOfIsCompl_of_mem_left R L I J hIJ a.2,
-    projRightOfIsCompl_of_mem_right R L I J hIJ b.2,
-    projLeftOfIsCompl_of_mem_right R L I J hIJ b.2,
-    projRightOfIsCompl_of_mem_left R L I J hIJ a.2,
+    projLeftOfIsCompl_of_mem_left R L I J hIJ a.property,
+    projRightOfIsCompl_of_mem_right R L I J hIJ b.property,
+    projLeftOfIsCompl_of_mem_right R L I J hIJ b.property,
+    projRightOfIsCompl_of_mem_left R L I J hIJ a.property,
     map_zero, map_zero, zero_tmul, sub_zero, Subtype.coe_eta, Subtype.coe_eta]
 
 private noncomputable def tripleComplMk (hIJ : IsCompl I.toSubmodule J.toSubmodule) :
@@ -547,7 +555,7 @@ private noncomputable def tripleMixToMultiplier (hIJ : IsCompl I.toSubmodule J.t
 
 private theorem tripleMultiplierBwd_mixMap_eq (hIJ : IsCompl I.toSubmodule J.toSubmodule) :
     ∀ x : ⋀[R]^2 L,
-      x ∈ Submodule.span R {t | ∃ (a : I) (b : J), t = exteriorPower.ιMulti R 2 ![a.1, b.1]} →
+      x ∈ Submodule.span R {t | ∃ (a : I) (b : J), t = exteriorPower.ιMulti R 2 ![a.val, b.val]} →
       ∀ hx : x ∈ tripleChainSubmodule R L I J 2,
         tripleMixToMultiplier R L I J hIJ ⟨x, hx⟩ = tripleComplMk R L I J hIJ ⟨x, hx⟩ := by
   have hspan2 := tripleChainSubmodule_two_compl_eq_span R L I J hIJ
@@ -557,21 +565,21 @@ private theorem tripleMultiplierBwd_mixMap_eq (hIJ : IsCompl I.toSubmodule J.toS
     obtain ⟨a, b, rfl⟩ := ht
     intro hx_sub
     change (tripleMultiplierBwd R L I J hIJ)
-        (tripleMixMap R L I J hIJ (exteriorPower.ιMulti R 2 ![a.1, b.1])) =
-      tripleComplMk R L I J hIJ ⟨exteriorPower.ιMulti R 2 ![a.1, b.1], hx_sub⟩
+        (tripleMixMap R L I J hIJ (exteriorPower.ιMulti R 2 ![a.val, b.val])) =
+      tripleComplMk R L I J hIJ ⟨exteriorPower.ιMulti R 2 ![a.val, b.val], hx_sub⟩
     rw [tripleMixMap_ιMulti, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      projLeftOfIsCompl_of_mem_left R L I J hIJ a.2,
-      projRightOfIsCompl_of_mem_right R L I J hIJ b.2,
-      projLeftOfIsCompl_of_mem_right R L I J hIJ b.2,
-      projRightOfIsCompl_of_mem_left R L I J hIJ a.2,
+      projLeftOfIsCompl_of_mem_left R L I J hIJ a.property,
+      projRightOfIsCompl_of_mem_right R L I J hIJ b.property,
+      projLeftOfIsCompl_of_mem_right R L I J hIJ b.property,
+      projRightOfIsCompl_of_mem_left R L I J hIJ a.property,
       map_zero, map_zero, zero_tmul, sub_zero, Subtype.coe_eta, Subtype.coe_eta,
       tripleMultiplierBwd_tmul]
     apply (tripleMultiplierQuotEquiv R L I J).symm.injective
     change (tripleMultiplierQuotEquiv R L I J).symm
         (tripleMultiplierMk R L I J
-          ⟨exteriorPower.ιMulti R 2 ![a.1, b.1], tripleTwoSpan_mem_right R L I J a b⟩ _) =
+          ⟨exteriorPower.ιMulti R 2 ![a.val, b.val], tripleTwoSpan_mem_right R L I J a b⟩ _) =
       (tripleMultiplierQuotEquiv R L I J).symm
-        (tripleMultiplierMk R L I J ⟨exteriorPower.ιMulti R 2 ![a.1, b.1], hx_sub⟩ _)
+        (tripleMultiplierMk R L I J ⟨exteriorPower.ιMulti R 2 ![a.val, b.val], hx_sub⟩ _)
     rw [tripleMultiplierQuotEquiv_symm_mk]
   | zero =>
     intro hx0
@@ -594,16 +602,16 @@ private theorem tripleMultiplierBwd_mixMap_eq (hIJ : IsCompl I.toSubmodule J.toS
 private theorem tripleMixToMultiplier_apply (hIJ : IsCompl I.toSubmodule J.toSubmodule)
     (w : tripleChainSubmodule R L I J 2) :
     tripleMixToMultiplier R L I J hIJ w =
-      tripleMultiplierBwd R L I J hIJ (tripleMixMap R L I J hIJ w.1) := rfl
+      tripleMultiplierBwd R L I J hIJ (tripleMixMap R L I J hIJ w.val) := rfl
 
 private theorem tripleMultiplierBwd_mixMap_apply (hIJ : IsCompl I.toSubmodule J.toSubmodule)
     (w : tripleChainSubmodule R L I J 2) :
-    tripleMultiplierBwd R L I J hIJ (tripleMixMap R L I J hIJ w.1) =
+    tripleMultiplierBwd R L I J hIJ (tripleMixMap R L I J hIJ w.val) =
       tripleComplMk R L I J hIJ w := by
   have hspan2 := tripleChainSubmodule_two_compl_eq_span R L I J hIJ
-  have hw_span : w.1 ∈ Submodule.span R
-      {t | ∃ (a : I) (b : J), t = exteriorPower.ιMulti R 2 ![a.1, b.1]} := by
-    rw [← hspan2]; exact w.2
+  have hw_span : w.val ∈ Submodule.span R
+      {t | ∃ (a : I) (b : J), t = exteriorPower.ιMulti R 2 ![a.val, b.val]} := by
+    rw [← hspan2]; exact w.property
   rcases w with ⟨x, hx⟩
   rw [← tripleMixToMultiplier_apply]
   exact tripleMultiplierBwd_mixMap_eq R L I J hIJ x hw_span hx
@@ -758,7 +766,7 @@ private lemma isCompl_finAddLeftIdeal_finAddRightIdeal (R : Type uR) [CommRing R
 
 private noncomputable def finAddLeftEquiv (k : Type uR) [Field k] (a b : ℕ) :
     ↥(finAddLeftIdeal k a b) ≃ₗ[k] (Fin a → k) where
-  toFun v i := v.1 (Fin.castAdd b i)
+  toFun v i := v.val (Fin.castAdd b i)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun u := ⟨Fin.addCases u (fun _ ↦ 0), (mem_finAddLeftIdeal_iff k a b _).mpr fun j ↦ by simp⟩
@@ -766,12 +774,12 @@ private noncomputable def finAddLeftEquiv (k : Type uR) [Field k] (a b : ℕ) :
     apply Subtype.ext
     ext k_idx
     refine Fin.addCases (fun i ↦ by simp) (fun j ↦ ?_) k_idx
-    simp [(mem_finAddLeftIdeal_iff k a b v.1).mp v.2 j]
+    simp [(mem_finAddLeftIdeal_iff k a b v.val).mp v.property j]
   right_inv u := funext fun i ↦ by simp
 
 private noncomputable def finAddRightEquiv (k : Type uR) [Field k] (a b : ℕ) :
     ↥(finAddRightIdeal k a b) ≃ₗ[k] (Fin b → k) where
-  toFun v j := v.1 (Fin.natAdd a j)
+  toFun v j := v.val (Fin.natAdd a j)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun u := ⟨Fin.addCases (fun _ ↦ 0) u, (mem_finAddRightIdeal_iff k a b _).mpr fun i ↦ by simp⟩
@@ -779,7 +787,7 @@ private noncomputable def finAddRightEquiv (k : Type uR) [Field k] (a b : ℕ) :
     apply Subtype.ext
     ext k_idx
     refine Fin.addCases (fun i ↦ ?_) (fun j ↦ by simp) k_idx
-    simp [(mem_finAddRightIdeal_iff k a b v.1).mp v.2 i]
+    simp [(mem_finAddRightIdeal_iff k a b v.val).mp v.property i]
   right_inv u := funext fun j ↦ by simp
 
 /-- Over any field `k`, the abelian split triple `(k^(a + b), k^a × 0, 0 × k^b)` has
@@ -790,9 +798,9 @@ theorem finrank_tripleMultiplier_finAdd (k : Type uR) [Field k] (a b : ℕ) :
       a * b := by
   have : IsLieAbelian (Fin (a + b) → k) := Ring.instIsLieAbelian
   have : IsLieAbelian (finAddLeftIdeal k a b) :=
-    ⟨fun x y ↦ Subtype.ext (trivial_lie_zero _ _ x.1 y.1)⟩
+    ⟨fun x y ↦ Subtype.ext (trivial_lie_zero _ _ x.val y.val)⟩
   have : IsLieAbelian (finAddRightIdeal k a b) :=
-    ⟨fun x y ↦ Subtype.ext (trivial_lie_zero _ _ x.1 y.1)⟩
+    ⟨fun x y ↦ Subtype.ext (trivial_lie_zero _ _ x.val y.val)⟩
   rw [finrank_tripleMultiplier_eq_mul_of_isCompl (finAddLeftIdeal k a b) (finAddRightIdeal k a b)
     (isCompl_finAddLeftIdeal_finAddRightIdeal k a b)]
   have h1 : Module.finrank k (Abelianization k (finAddLeftIdeal k a b)) = a := by
@@ -846,32 +854,32 @@ theorem finrank_tripleMultiplier_prod_heisenberg (k : Type uR) [Field k] :
   rw [finrank_tripleMultiplier_eq_mul_of_isCompl (prodHeisenbergLeftIdeal k)
     (prodHeisenbergRightIdeal k) (isCompl_prodHeisenberg k)]
   let eL : ↥(prodHeisenbergLeftIdeal k) ≃ₗ⁅k⁆ k :=
-    { toFun := fun x ↦ x.1.1
+    { toFun := fun x ↦ x.val.1
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       map_lie' := fun {x y} ↦ by
-        obtain ⟨a, ha⟩ := x.2
-        obtain ⟨b, hb⟩ := y.2
-        have h1 : x.1 = (a, 0) := ha.symm
-        have h2 : y.1 = (b, 0) := hb.symm
-        change ⁅x.1, y.1⁆.1 = ⁅x.1.1, y.1.1⁆
+        obtain ⟨a, ha⟩ := x.property
+        obtain ⟨b, hb⟩ := y.property
+        have h1 : x.val = (a, 0) := ha.symm
+        have h2 : y.val = (b, 0) := hb.symm
+        change ⁅x.val, y.val⁆.1 = ⁅x.val.1, y.val.1⁆
         simp [h1, h2]
       invFun := fun a ↦ ⟨(a, 0), ⟨a, rfl⟩⟩
       left_inv := fun x ↦ Subtype.ext <| by
-        obtain ⟨a, ha⟩ := x.2
-        change (x.1.1, 0) = x.1
+        obtain ⟨a, ha⟩ := x.property
+        change (x.val.1, 0) = x.val
         rw [← ha]
         rfl
       right_inv := fun _ ↦ rfl }
   let eR : ↥(prodHeisenbergRightIdeal k) ≃ₗ⁅k⁆ TauCeti.heisenberg k :=
-    { toFun := fun x ↦ x.1.2
+    { toFun := fun x ↦ x.val.2
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       map_lie' := fun {x y} ↦ rfl
       invFun := fun b ↦ ⟨(0, b), ⟨b, rfl⟩⟩
       left_inv := fun x ↦ Subtype.ext <| by
-        obtain ⟨b, hb⟩ := x.2
-        change (0, x.1.2) = x.1
+        obtain ⟨b, hb⟩ := x.property
+        change (0, x.val.2) = x.val
         rw [← hb]
         rfl
       right_inv := fun _ ↦ rfl }
@@ -1032,11 +1040,11 @@ private lemma heisenberg_nonSplit_chainDiffOne_range (k : Type uR) [Field k] :
   have hbot := heisenberg_nonSplit_chainTwo_eq_top k
   rw [eq_top_iff]
   intro x _
-  let xv : ⋀[k]^1 (TauCeti.heisenberg k) := x.1
+  let xv : ⋀[k]^1 (TauCeti.heisenberg k) := x.val
   have hxv : xv ∈ (heisenbergXZIdeal k ⊓ heisenbergYZIdeal k).toSubmodule.comap
       (exteriorPower.oneEquiv k (TauCeti.heisenberg k)).toLinearMap := by
     rw [← tripleChainSubmodule_one_eq_comap]
-    exact x.2
+    exact x.property
   have hx1 : (exteriorPower.oneEquiv k (TauCeti.heisenberg k)) xv ∈
       k ∙ TauCeti.heisenbergZ k := by
     rw [← inf_heisenbergXZ_YZ k]
@@ -1118,9 +1126,9 @@ theorem finrank_tripleMultiplier_heisenberg_nonSplit (k : Type uR) [Field k] :
     rw [eq_bot_iff]
     rintro ⟨u, hu⟩ ⟨w, hw⟩
     rw [Submodule.mem_bot, Subtype.ext_iff, ZeroMemClass.coe_zero]
-    have hw0 : u.1 = (tripleChainDiff k (TauCeti.heisenberg k) (heisenbergXZIdeal k)
-        (heisenbergYZIdeal k) 2 w).1 := congrArg Subtype.val hw.symm
-    rw [coe_tripleChainDiff, DFunLike.congr_fun hce2 w.1, LinearMap.zero_apply] at hw0
+    have hw0 : u.val = (tripleChainDiff k (TauCeti.heisenberg k) (heisenbergXZIdeal k)
+        (heisenbergYZIdeal k) 2 w).val := congrArg Subtype.val hw.symm
+    rw [coe_tripleChainDiff, DFunLike.congr_fun hce2 w.val, LinearMap.zero_apply] at hw0
     exact Subtype.ext hw0
   exact (tripleMultiplierQuotEquiv k (TauCeti.heisenberg k) (heisenbergXZIdeal k)
     (heisenbergYZIdeal k)).symm.finrank_eq.trans

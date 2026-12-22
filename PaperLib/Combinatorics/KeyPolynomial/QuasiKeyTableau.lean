@@ -169,14 +169,14 @@ theorem eq_superFilling_iff_fillingWeight_eq_of_entry_le_row {α : Fin n → ℕ
     (h : ∀ (r : Fin n) (c : Fin (α r)), T r c ≤ r) :
     T = superFilling α ↔ fillingWeight T = α := by
   refine ⟨fun hT ↦ hT ▸ fillingWeight_superFilling α, fun hw ↦ ?_⟩
-  have hrow : ∀ m : ℕ, ∀ (r : Fin n), n - 1 - r.1 = m → ∀ c : Fin (α r), T r c = r := by
+  have hrow : ∀ m : ℕ, ∀ (r : Fin n), n - 1 - r.val = m → ∀ c : Fin (α r), T r c = r := by
     intro m
     induction m using Nat.strong_induction_on with
     | ind m ih =>
       intro r hr
       have habove : ∀ r' : Fin n, r < r' → ∀ c : Fin (α r'), T r' c = r' := by
         intro r' hrr' c
-        exact ih (n - 1 - r'.1) (by omega) r' rfl c
+        exact ih (n - 1 - r'.val) (by omega) r' rfl c
       have hcard_eq : (Finset.univ.filter fun c : Fin (α r) ↦ T r c = r).card = α r := by
         have hwr : fillingWeight T r = α r := congrFun hw r
         rw [fillingWeight_apply] at hwr
@@ -201,7 +201,7 @@ theorem eq_superFilling_iff_fillingWeight_eq_of_entry_le_row {α : Fin n → ℕ
         exact Finset.mem_univ c
       exact (Finset.mem_filter.mp hc).2
   funext r c
-  exact hrow (n - 1 - r.1) r rfl c
+  exact hrow (n - 1 - r.val) r rfl c
 
 end SkylineFillings
 
@@ -240,24 +240,24 @@ theorem isQuasiKeyTableau_iff (α : Fin n → ℕ) (T : SkylineFilling α) :
     IsQuasiKeyTableau α T ↔
       (∀ (r : Fin n) (c₁ c₂ : Fin (α r)), c₁ ≤ c₂ → T r c₂ ≤ T r c₁) ∧
       (∀ (r : Fin n) (c : Fin (α r)), T r c ≤ r) ∧
-      (∀ (r₁ r₂ : Fin n) (c : Fin (α r₁)) (h₂ : c.1 < α r₂),
-        T r₁ c = T r₂ ⟨c.1, h₂⟩ → r₁ = r₂) ∧
+      (∀ (r₁ r₂ : Fin n) (c : Fin (α r₁)) (h₂ : c.val < α r₂),
+        T r₁ c = T r₂ ⟨c.val, h₂⟩ → r₁ = r₂) ∧
       (∀ (r₁ r₂ : Fin n) (h₁ : 0 < α r₁) (h₂ : 0 < α r₂),
         r₁ < r₂ → T r₁ ⟨0, h₁⟩ < T r₂ ⟨0, h₂⟩) ∧
-      (∀ (r₁ r₂ : Fin n) (c : Fin (α r₁)) (h₂ : c.1 < α r₂),
-        r₁ < r₂ → T r₂ ⟨c.1, h₂⟩ < T r₁ c →
-          ∃ h₁' : c.1 + 1 < α r₁, T r₂ ⟨c.1, h₂⟩ < T r₁ ⟨c.1 + 1, h₁'⟩) ∧
-      (∀ (r s : Fin n) (c : Fin (α r)) (hs : c.1 + 1 < α s),
-        r < s → α r < α s → T r c < T s ⟨c.1 + 1, hs⟩) := by
+      (∀ (r₁ r₂ : Fin n) (c : Fin (α r₁)) (h₂ : c.val < α r₂),
+        r₁ < r₂ → T r₂ ⟨c.val, h₂⟩ < T r₁ c →
+          ∃ h₁' : c.val + 1 < α r₁, T r₂ ⟨c.val, h₂⟩ < T r₁ ⟨c.val + 1, h₁'⟩) ∧
+      (∀ (r s : Fin n) (c : Fin (α r)) (hs : c.val + 1 < α s),
+        r < s → α r < α s → T r c < T s ⟨c.val + 1, hs⟩) := by
   constructor
   · intro h
     refine ⟨h.row_antitone, h.entry_le_row, ?_, h.firstCol_strictMono, ?_, ?_⟩
     · intro r₁ r₂ c h₂ heq
-      exact h.col_injective c.1 r₁ r₂ c.isLt h₂ heq
+      exact h.col_injective c.val r₁ r₂ c.isLt h₂ heq
     · intro r₁ r₂ c h₂ hlt hval
-      exact h.qk3 c.1 r₁ r₂ c.isLt h₂ hlt hval
+      exact h.qk3 c.val r₁ r₂ c.isLt h₂ hlt hval
     · intro r s c hs hrs hα
-      exact h.qk4 c.1 r s c.isLt hs hrs hα
+      exact h.qk4 c.val r s c.isLt hs hrs hα
   · rintro ⟨h1, h2, h3, h4, h5, h6⟩
     refine ⟨h1, h2, ?_, h4, ?_, ?_⟩
     · intro c r₁ r₂ h₁ h₂ heq
@@ -367,7 +367,7 @@ its row index. -/
 theorem IsQuasiKeyTableau.firstCol_eq_row_of_pos {α : Fin n → ℕ} {T : SkylineFilling α}
     (hT : IsQuasiKeyTableau α T) (hα : ∀ r : Fin n, 0 < α r) (r : Fin n) :
     T r ⟨0, hα r⟩ = r := by
-  have hge : ∀ k : ℕ, ∀ (hk : k < n), k ≤ (T ⟨k, hk⟩ ⟨0, hα ⟨k, hk⟩⟩).1 := by
+  have hge : ∀ k : ℕ, ∀ (hk : k < n), k ≤ (T ⟨k, hk⟩ ⟨0, hα ⟨k, hk⟩⟩).val := by
     intro k
     induction k with
     | zero => intro _; exact Nat.zero_le _
@@ -380,7 +380,7 @@ theorem IsQuasiKeyTableau.firstCol_eq_row_of_pos {α : Fin n → ℕ} {T : Skyli
       have hih := ih hk'
       rw [Fin.lt_def] at hlt
       omega
-  exact le_antisymm (hT.entry_le_row r ⟨0, hα r⟩) (Fin.le_def.mpr (hge r.1 r.isLt))
+  exact le_antisymm (hT.entry_le_row r ⟨0, hα r⟩) (Fin.le_def.mpr (hge r.val r.isLt))
 
 /-- Column rigidity: if column `c` appears in every row `r' ≤ r`, then any quasi-key tableau
 places `r` at `(r, c)`. -/
@@ -619,7 +619,7 @@ theorem quasiKeyTableaux_finTwo_zero_one :
   constructor
   · intro _
     have hval := (T (1 : Fin 2) ⟨0, by decide⟩).isLt
-    by_cases h0 : (T (1 : Fin 2) ⟨0, by decide⟩).1 = 0
+    by_cases h0 : (T (1 : Fin 2) ⟨0, by decide⟩).val = 0
     · right
       refine funext fun r ↦ ?_
       fin_cases r
@@ -633,7 +633,7 @@ theorem quasiKeyTableaux_finTwo_zero_one :
       · exact funext fun c ↦ Fin.elim0 c
       · exact funext fun c ↦ by
           obtain rfl : c = ⟨0, by decide⟩ := Fin.ext (Nat.lt_one_iff.mp (by simpa using c.isLt))
-          exact Fin.ext (by change (T 1 ⟨0, _⟩).1 = 1; omega)
+          exact Fin.ext (by change (T 1 ⟨0, _⟩).val = 1; omega)
   · rintro (rfl | rfl)
     · exact isQuasiKeyTableau_superFilling _
     · exact isQuasiKeyTableau_finTwoZeroOneAltFilling
@@ -676,9 +676,9 @@ theorem quasiKeyTableaux_finTwo_one_two :
     have hqk := hT.qk4 0 0 1 (by decide) (by decide) (by decide) (by decide)
     rwa [h00] at hqk
   have h11 : T 1 ⟨1, by decide⟩ = 1 := by
-    have hlt : (0 : ℕ) < (T 1 ⟨1, by decide⟩).1 := Fin.lt_def.mp h11_gt
-    have hbound : (T 1 ⟨1, by decide⟩).1 < 2 := (T 1 ⟨1, by decide⟩).isLt
-    exact Fin.ext (by change (T 1 ⟨1, _⟩).1 = 1; omega)
+    have hlt : (0 : ℕ) < (T 1 ⟨1, by decide⟩).val := Fin.lt_def.mp h11_gt
+    have hbound : (T 1 ⟨1, by decide⟩).val < 2 := (T 1 ⟨1, by decide⟩).isLt
+    exact Fin.ext (by change (T 1 ⟨1, _⟩).val = 1; omega)
   refine funext fun r ↦ ?_
   fin_cases r
   · exact funext fun c ↦ by
@@ -719,7 +719,7 @@ theorem not_isQuasiKeyTableau_finTwo_col_dup :
 and row `1` equal to `[1, 0]` satisfies `(QK1)`--`(QK3)` but fails `(QK4)`. -/
 theorem not_isQuasiKeyTableau_finTwo_one_two_bad_qk4 :
     ¬ IsQuasiKeyTableau (![1, 2] : Fin 2 → ℕ)
-        (fun r c ↦ if r = 1 ∧ c.1 = 0 then (1 : Fin 2) else 0) := by
+        (fun r c ↦ if r = 1 ∧ c.val = 0 then (1 : Fin 2) else 0) := by
   intro hT
   have hlt := hT.qk4 0 (0 : Fin 2) (1 : Fin 2) (by decide) (by decide) (by decide) (by decide)
   revert hlt
@@ -730,7 +730,7 @@ theorem not_isQuasiKeyTableau_finTwo_one_two_bad_qk4 :
 `(QK3)` at column `1`. -/
 theorem not_isQuasiKeyTableau_finThree_bad_qk3 :
     ¬ IsQuasiKeyTableau (![0, 2, 2] : Fin 3 → ℕ)
-        (fun r c ↦ if r = 2 ∧ c.1 = 1 then (0 : Fin 3) else r) := by
+        (fun r c ↦ if r = 2 ∧ c.val = 1 then (0 : Fin 3) else r) := by
   intro hT
   have hex := hT.qk3 1 (1 : Fin 3) (2 : Fin 3) (by decide) (by decide) (by decide) (by decide)
   rcases hex with ⟨hbound, _⟩

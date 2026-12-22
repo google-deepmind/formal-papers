@@ -1,7 +1,9 @@
 module
 
 public import Mathlib.Analysis.RCLike.Basic
-public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal
+public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Annihilator
+public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
+public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Essential
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 import PaperLib.Topology.ContinuousMap.Cocompact.Density
@@ -52,7 +54,7 @@ automatically a $\mathbb{K}$-submodule and $\star$-invariant.
   $\mathbb{R}$.
 -/
 
-@[expose] public section
+public section
 
 open Filter Topology
 open scoped ZeroAtInfty
@@ -70,12 +72,12 @@ structure NonUnitalAlgEquiv (R A B : Type*) [Add A] [Add B] [Mul A] [Mul B] [SMu
 compatibility. -/
 add_decl_doc NonUnitalAlgEquiv.toRingEquiv
 
-/-- Notation for non-unital algebra equivalences with inferred base scalar ring. -/
-infixr:25 " ≃ₙₐ " => NonUnitalAlgEquiv _
-/-- Notation `A ≃ₙₐ[R] B` for non-unital `R`-algebra equivalences from `A` to `B`. -/
-notation:25 A " ≃ₙₐ[" R "] " B => NonUnitalAlgEquiv R A B
-
 namespace NonUnitalAlgEquiv
+
+/-- Scoped notation for non-unital algebra equivalences with inferred base scalar ring. -/
+scoped infixr:25 " ≃ₙₐ " => NonUnitalAlgEquiv _
+/-- Scoped notation `A ≃ₙₐ[R] B` for non-unital `R`-algebra equivalences from `A` to `B`. -/
+scoped notation:25 A " ≃ₙₐ[" R "] " B => NonUnitalAlgEquiv R A B
 
 section Basic
 
@@ -95,7 +97,8 @@ instance instEquivLike : EquivLike (A ≃ₙₐ[R] B) A B where
     congr
 
 /-- Non-unital algebra equivalences belong to `NonUnitalAlgEquivClass`. -/
-instance instNonUnitalAlgEquivClass : NonUnitalAlgEquivClass (A ≃ₙₐ[R] B) R A B where
+@[expose]
+instance instNonUnitalAlgEquivClass : AlgEquivClass (A ≃ₙₐ[R] B) R A B where
   map_mul f := f.map_mul'
   map_add f := f.map_add'
   map_smulₛₗ f := f.map_smul'
@@ -107,13 +110,14 @@ instance instFunLike : FunLike (A ≃ₙₐ[R] B) A B where
   coe_injective := DFunLike.coe_injective
 
 /-- Turn an element of a type satisfying `NonUnitalAlgEquivClass` into a `NonUnitalAlgEquiv`. -/
-def ofClass {F : Type*} [EquivLike F A B] [NonUnitalAlgEquivClass F R A B] (f : F) :
+@[expose]
+def ofClass {F : Type*} [EquivLike F A B] [AlgEquivClass F R A B] (f : F) :
     A ≃ₙₐ[R] B :=
-  { (RingEquivClass.toRingEquiv f : A ≃+* B) with map_smul' := map_smul f }
+  { (RingEquiv.ofClass f : A ≃+* B) with map_smul' := map_smul f }
 
 /-- Coercion of `ofClass f` agrees with coercion of `f`. -/
 @[simp, grind =]
-theorem coe_ofClass {F : Type*} [EquivLike F A B] [NonUnitalAlgEquivClass F R A B] (f : F) :
+theorem coe_ofClass {F : Type*} [EquivLike F A B] [AlgEquivClass F R A B] (f : F) :
     ⇑(ofClass (R := R) f) = f := rfl
 
 /-- Two non-unital algebra equivalences are equal if they agree pointwise. -/
@@ -130,7 +134,7 @@ theorem coe_mk (e : A ≃+* B) (h) : ⇑(⟨e, h⟩ : A ≃ₙₐ[R] B) = e := r
 
 variable (R A) in
 /-- The identity map as a non-unital `R`-algebra equivalence. -/
-@[refl]
+@[expose, refl]
 protected def refl : A ≃ₙₐ[R] A :=
   { RingEquiv.refl A with map_smul' := fun _ _ ↦ rfl }
 
@@ -144,7 +148,7 @@ instance instInhabited : Inhabited (A ≃ₙₐ[R] A) := ⟨NonUnitalAlgEquiv.re
 @[grind =] theorem refl_apply (a : A) : NonUnitalAlgEquiv.refl R A a = a := rfl
 
 /-- The inverse of a non-unital `R`-algebra equivalence. -/
-@[symm]
+@[expose, symm]
 nonrec def symm (e : A ≃ₙₐ[R] B) : B ≃ₙₐ[R] A :=
   { e.toRingEquiv.symm with
     map_smul' := fun r b ↦ by
@@ -178,7 +182,7 @@ theorem symm_apply_apply (e : A ≃ₙₐ[R] B) (a : A) : e.symm (e a) = a :=
   e.toRingEquiv.symm_apply_apply a
 
 /-- Composition of non-unital `R`-algebra equivalences. -/
-@[trans]
+@[expose, trans]
 def trans (e₁ : A ≃ₙₐ[R] B) (e₂ : B ≃ₙₐ[R] C) : A ≃ₙₐ[R] C :=
   { e₁.toRingEquiv.trans e₂.toRingEquiv with
     map_smul' := fun r a ↦ by
@@ -186,11 +190,13 @@ def trans (e₁ : A ≃ₙₐ[R] B) (e₂ : B ≃ₙₐ[R] C) : A ≃ₙₐ[R] C
       rw [map_smul, map_smul] }
 
 /-- Coercing `e₁.trans e₂` to a function yields `e₂ ∘ e₁`. -/
-@[simp] theorem coe_trans (e₁ : A ≃ₙₐ[R] B) (e₂ : B ≃ₙₐ[R] C) : ⇑(e₁.trans e₂) = e₂ ∘ e₁ := rfl
+@[simp] theorem coe_trans (e₁ : A ≃ₙₐ[R] B) (e₂ : B ≃ₙₐ[R] C) :
+    ⇑(e₁.trans e₂) = e₂ ∘ e₁ := rfl
 
 /-- Evaluating `e₁.trans e₂` at `a` gives `e₂ (e₁ a)`. -/
 @[grind =]
-theorem trans_apply (e₁ : A ≃ₙₐ[R] B) (e₂ : B ≃ₙₐ[R] C) (a : A) : e₁.trans e₂ a = e₂ (e₁ a) := rfl
+theorem trans_apply (e₁ : A ≃ₙₐ[R] B) (e₂ : B ≃ₙₐ[R] C) (a : A) :
+    e₁.trans e₂ a = e₂ (e₁ a) := rfl
 
 /-- Evaluating `(e₁.trans e₂).symm` at `c` gives `e₁.symm (e₂.symm c)`. -/
 @[simp, grind =]
@@ -205,6 +211,7 @@ variable {R A B : Type*} [Monoid R] [NonUnitalNonAssocSemiring A] [DistribMulAct
   [NonUnitalNonAssocSemiring B] [DistribMulAction R B]
 
 /-- Reinterpret a non-unital `R`-algebra equivalence as a `NonUnitalAlgHom`. -/
+@[expose]
 def toNonUnitalAlgHom (e : A ≃ₙₐ[R] B) : A →ₙₐ[R] B where
   toFun := e
   map_smul' := map_smul e
@@ -222,8 +229,8 @@ theorem toNonUnitalAlgHom_def (e : A ≃ₙₐ[R] B) :
 @[simp] theorem coe_toNonUnitalAlgHom (e : A ≃ₙₐ[R] B) : ⇑e.toNonUnitalAlgHom = e := rfl
 
 /-- Pointwise evaluation of `e.toNonUnitalAlgHom` equals `e a`. -/
-@[grind =] theorem toNonUnitalAlgHom_apply (e : A ≃ₙₐ[R] B) (a : A) : e.toNonUnitalAlgHom a = e a :=
-  rfl
+@[grind =] theorem toNonUnitalAlgHom_apply (e : A ≃ₙₐ[R] B) (a : A) :
+    e.toNonUnitalAlgHom a = e a := rfl
 
 end NonUnitalAlgHom
 
@@ -237,7 +244,7 @@ namespace TwoSidedIdeal
 instance instOrderTopSubtypeIsClosed {A : Type*} [NonUnitalNonAssocRing A] [TopologicalSpace A] :
     OrderTop {I : TwoSidedIdeal A // IsClosed (I : Set A)} where
   top := ⟨⊤, by simp⟩
-  le_top I := (le_top : I.1 ≤ ⊤)
+  le_top I := (le_top : I.val ≤ ⊤)
 
 /-- The top closed two-sided ideal coerces to `⊤ : TwoSidedIdeal A`. -/
 @[simp, grind =]
@@ -258,6 +265,7 @@ variable {X R : Type*} [TopologicalSpace X] [NonUnitalNonAssocRing R]
 variable (R) in
 /-- Given a topological ring $R$ and $s \subseteq X$, the two-sided ideal $I_0(s)$ of $C_0(X, R)$
 consisting of functions vanishing on $X \setminus s$. -/
+@[expose]
 def idealOfSet (s : Set X) : TwoSidedIdeal C₀(X, R) :=
   TwoSidedIdeal.mk' {f : C₀(X, R) | ∀ x ∈ sᶜ, f x = 0}
     (fun _ _ ↦ rfl)
@@ -299,6 +307,7 @@ theorem mem_idealOfSet_compl_singleton (x : X) (f : C₀(X, R)) :
 
 /-- The cozero support $U_0(I) = \{x \in X : \exists f \in I,\, f(x) \neq 0\}$ of a two-sided
 ideal $I$ of $C_0(X, R)$. -/
+@[expose]
 def setOfIdeal (I : TwoSidedIdeal C₀(X, R)) : Set X := {x : X | ∃ f ∈ I, f x ≠ 0}
 
 /-- Definitional unfolding of `ZeroAtInftyContinuousMap.setOfIdeal`. -/
@@ -327,11 +336,13 @@ theorem setOfIdeal_bot : setOfIdeal (⊥ : TwoSidedIdeal C₀(X, R)) = ∅ := by
 $C_0(X, R)$ is open in $X$. -/
 theorem isOpen_setOfIdeal [T1Space R] (I : TwoSidedIdeal C₀(X, R)) : IsOpen (setOfIdeal I) := by
   rw [setOfIdeal_eq_compl, isOpen_compl_iff]
-  have hEq : {x : X | ∀ f ∈ I, f x = 0} = ⋂ (f : C₀(X, R)) (_ : f ∈ I), f ⁻¹' {0} := by ext x; simp
+  have hEq : {x : X | ∀ f ∈ I, f x = 0} = ⋂ (f : C₀(X, R)) (_ : f ∈ I), f ⁻¹' {0} := by
+    ext x; simp
   rw [hEq]
   exact isClosed_biInter fun f _ ↦ isClosed_singleton.preimage (map_continuous f)
 
 /-- The cozero support $U_0(I)$ bundled as an element of `TopologicalSpace.Opens X`. -/
+@[expose]
 def opensOfIdeal [T1Space R] (I : TwoSidedIdeal C₀(X, R)) : TopologicalSpace.Opens X :=
   ⟨setOfIdeal I, isOpen_setOfIdeal I⟩
 
@@ -443,7 +454,8 @@ theorem idealOfSet_setOfIdeal_eq_topologicalClosure (I : TwoSidedIdeal C₀(X, �
     have hzero : ‖f x‖ = 0 := by simp [hfx]
     linarith [show ε / 2 ≤ ‖f x‖ from hx]
   have hex_pos :
-      ∃ u : C₀(X, ℝ), (∀ x, 0 ≤ u x) ∧ ofRealLI X 𝕜 u ∈ I ∧ ∀ x ∈ K, 0 < u x := by
+      ∃ u : C₀(X, ℝ),
+        (∀ x, 0 ≤ u x) ∧ ofRealLI X 𝕜 u ∈ I ∧ ∀ x ∈ K, 0 < u x := by
     refine hK_compact.induction_on ?_ ?_ ?_ ?_
     · exact ⟨0, fun _ ↦ le_rfl, by simp, fun _ hx ↦ False.elim hx⟩
     · rintro s₁ s₂ hs ⟨u, hu0, huI, hus⟩
@@ -470,7 +482,8 @@ theorem idealOfSet_setOfIdeal_eq_topologicalClosure (I : TwoSidedIdeal C₀(X, �
     refine lt_of_le_of_lt ((norm_le hε2.le).mpr fun x ↦ ?_) (half_lt_self hε)
     have hxK : x ∉ K := by simp [hK_empty]
     exact le_of_lt (not_le.mp hxK)
-  · obtain ⟨x₀, hx₀K, hx₀_min⟩ := hK_compact.exists_isMinOn hK_ne (map_continuous u).continuousOn
+  · obtain ⟨x₀, hx₀K, hx₀_min⟩ :=
+      hK_compact.exists_isMinOn hK_ne (map_continuous u).continuousOn
     set c : ℝ := u x₀
     have hc : 0 < c := huK x₀ hx₀K
     obtain ⟨η, hηK, -, hηIcc⟩ :=
@@ -544,7 +557,8 @@ $U_0(I_0(s)) = s^\circ$. -/
 theorem setOfIdeal_idealOfSet_eq_interior (s : Set X) :
     setOfIdeal (idealOfSet 𝕜 s) = interior s := by
   refine Set.Subset.antisymm
-    ((isOpen_setOfIdeal (idealOfSet 𝕜 s)).subset_interior_iff.mpr ((ideal_gc X 𝕜).l_u_le s)) ?_
+    ((isOpen_setOfIdeal (idealOfSet 𝕜 s)).subset_interior_iff.mpr
+      ((ideal_gc X 𝕜).l_u_le s)) ?_
   intro x hx
   obtain ⟨u, hux, hu_supp, -⟩ :=
     exists_eqOn_one_of_isCompact_subset_isOpen (isCompact_singleton (x := x)) isOpen_interior
@@ -564,16 +578,16 @@ theorem setOfIdeal_idealOfSet_of_isOpen {s : Set X} (hs : IsOpen s) :
 
 /-- Every closed two-sided ring ideal of $C_0(X, \mathbb{K})$ is automatically closed under scalar
 multiplication by $\mathbb{K}$. -/
-theorem smul_mem_of_isClosed {I : TwoSidedIdeal C₀(X, 𝕜)} (hI : IsClosed (I : Set C₀(X, 𝕜)))
-    (c : 𝕜) {f : C₀(X, 𝕜)} (hf : f ∈ I) :
+theorem smul_mem_of_isClosed {I : TwoSidedIdeal C₀(X, 𝕜)}
+    (hI : IsClosed (I : Set C₀(X, 𝕜))) (c : 𝕜) {f : C₀(X, 𝕜)} (hf : f ∈ I) :
     c • f ∈ I := by
   rw [← idealOfSet_setOfIdeal_of_isClosed I hI, mem_idealOfSet] at hf ⊢
   intro x hx; simp [hf x hx]
 
 /-- Every closed two-sided ring ideal of $C_0(X, \mathbb{K})$ is automatically closed under the
 pointwise involution $\star$. -/
-theorem star_mem_of_isClosed {I : TwoSidedIdeal C₀(X, 𝕜)} (hI : IsClosed (I : Set C₀(X, 𝕜)))
-    {f : C₀(X, 𝕜)} (hf : f ∈ I) :
+theorem star_mem_of_isClosed {I : TwoSidedIdeal C₀(X, 𝕜)}
+    (hI : IsClosed (I : Set C₀(X, 𝕜))) {f : C₀(X, 𝕜)} (hf : f ∈ I) :
     star f ∈ I := by
   rw [← idealOfSet_setOfIdeal_of_isClosed I hI, mem_idealOfSet] at hf ⊢
   intro x hx; simp [hf x hx]
@@ -581,6 +595,7 @@ theorem star_mem_of_isClosed {I : TwoSidedIdeal C₀(X, 𝕜)} (hI : IsClosed (I
 variable (X 𝕜) in
 /-- Galois insertion from two-sided ring ideals of $C_0(X, \mathbb{K})$ onto the lattice
 `TopologicalSpace.Opens X` of open subsets of $X$. -/
+@[expose]
 noncomputable def idealOpensGI :
     GaloisInsertion (opensOfIdeal : TwoSidedIdeal C₀(X, 𝕜) → TopologicalSpace.Opens X)
       (fun U ↦ idealOfSet 𝕜 (U : Set X)) where
@@ -600,27 +615,30 @@ noncomputable def idealOpensGI :
 variable (X 𝕜) in
 /-- Order isomorphism between the lattice of closed two-sided ring ideals of $C_0(X, \mathbb{K})$
 and the lattice `TopologicalSpace.Opens X` of open subsets of $X$. -/
+@[expose]
 noncomputable def closedIdealOrderIsoOpens :
-    {I : TwoSidedIdeal C₀(X, 𝕜) // IsClosed (I : Set C₀(X, 𝕜))} ≃o TopologicalSpace.Opens X where
-  toFun I := opensOfIdeal I.1
+    {I : TwoSidedIdeal C₀(X, 𝕜) // IsClosed (I : Set C₀(X, 𝕜))} ≃o
+      TopologicalSpace.Opens X where
+  toFun I := opensOfIdeal I.val
   invFun U := ⟨idealOfSet 𝕜 (U : Set X), isClosed_idealOfSet 𝕜 (U : Set X)⟩
-  left_inv I := Subtype.ext (idealOfSet_setOfIdeal_of_isClosed I.1 I.2)
-  right_inv U := TopologicalSpace.Opens.ext (setOfIdeal_idealOfSet_of_isOpen (𝕜 := 𝕜) U.isOpen)
+  left_inv I := Subtype.ext (idealOfSet_setOfIdeal_of_isClosed I.val I.property)
+  right_inv U :=
+    TopologicalSpace.Opens.ext (setOfIdeal_idealOfSet_of_isOpen (𝕜 := 𝕜) U.isOpen)
   map_rel_iff' {I J} := by
     constructor
     · intro h
-      change I.1 ≤ J.1
-      rw [← idealOfSet_setOfIdeal_of_isClosed I.1 I.2,
-        ← idealOfSet_setOfIdeal_of_isClosed J.1 J.2]
+      change I.val ≤ J.val
+      rw [← idealOfSet_setOfIdeal_of_isClosed I.val I.property,
+        ← idealOfSet_setOfIdeal_of_isClosed J.val J.property]
       exact (ideal_gc X 𝕜).monotone_u h
     · exact fun h ↦ (ideal_gc X 𝕜).monotone_l h
 
 /-- Definitional unfolding of `ZeroAtInftyContinuousMap.closedIdealOrderIsoOpens`. -/
 theorem closedIdealOrderIsoOpens_def :
     closedIdealOrderIsoOpens X 𝕜 =
-      { toFun := fun I ↦ opensOfIdeal I.1
+      { toFun := fun I ↦ opensOfIdeal I.val
         invFun := fun U ↦ ⟨idealOfSet 𝕜 (U : Set X), isClosed_idealOfSet 𝕜 (U : Set X)⟩
-        left_inv := fun I ↦ Subtype.ext (idealOfSet_setOfIdeal_of_isClosed I.1 I.2)
+        left_inv := fun I ↦ Subtype.ext (idealOfSet_setOfIdeal_of_isClosed I.val I.property)
         right_inv := fun U ↦
           TopologicalSpace.Opens.ext (setOfIdeal_idealOfSet_of_isOpen (𝕜 := 𝕜) U.isOpen)
         map_rel_iff' := (closedIdealOrderIsoOpens X 𝕜).map_rel_iff' } := rfl
@@ -629,7 +647,7 @@ theorem closedIdealOrderIsoOpens_def :
 @[simp, grind =]
 theorem closedIdealOrderIsoOpens_apply
     (I : {I : TwoSidedIdeal C₀(X, 𝕜) // IsClosed (I : Set C₀(X, 𝕜))}) :
-    closedIdealOrderIsoOpens X 𝕜 I = opensOfIdeal I.1 := rfl
+    closedIdealOrderIsoOpens X 𝕜 I = opensOfIdeal I.val := rfl
 
 /-- Inverse application of `ZeroAtInftyContinuousMap.closedIdealOrderIsoOpens`. -/
 @[simp, grind =]
@@ -641,16 +659,16 @@ theorem closedIdealOrderIsoOpens_symm_apply (U : TopologicalSpace.Opens X) :
 the point kernels $I_0(X \setminus \{x\})$ ($x \in X$). -/
 theorem isCoatom_closedIdeal_iff
     {I : {I : TwoSidedIdeal C₀(X, 𝕜) // IsClosed (I : Set C₀(X, 𝕜))}} :
-    IsCoatom I ↔ ∃ x : X, I.1 = idealOfSet 𝕜 ({x}ᶜ : Set X) := by
+    IsCoatom I ↔ ∃ x : X, I.val = idealOfSet 𝕜 ({x}ᶜ : Set X) := by
   rw [← (closedIdealOrderIsoOpens X 𝕜).isCoatom_iff I, TopologicalSpace.Opens.isCoatom_iff]
   constructor
   · rintro ⟨x, hx⟩
     refine ⟨x, ?_⟩
-    have hset : setOfIdeal I.1 = ({x}ᶜ : Set X) := congrArg SetLike.coe hx
-    rw [← idealOfSet_setOfIdeal_of_isClosed I.1 I.2, hset]
+    have hset : setOfIdeal I.val = ({x}ᶜ : Set X) := congrArg SetLike.coe hx
+    rw [← idealOfSet_setOfIdeal_of_isClosed I.val I.property, hset]
   · rintro ⟨x, hx⟩
     refine ⟨x, TopologicalSpace.Opens.ext ?_⟩
-    change setOfIdeal I.1 = ({x}ᶜ : Set X)
+    change setOfIdeal I.val = ({x}ᶜ : Set X)
     rw [hx, setOfIdeal_idealOfSet_of_isOpen isOpen_compl_singleton]
 
 end ClosedIdeals
@@ -658,8 +676,8 @@ end ClosedIdeals
 section Witnesses
 
 /-- Concrete positive witness: on `ℝ`, the point-kernel vanishing ideal
-`idealOfSet ℝ ({(0 : ℝ)}ᶜ)` is a maximal proper closed two-sided ideal (`IsCoatom`) in the lattice
-of closed two-sided ideals of `C₀(ℝ, ℝ)`. -/
+`idealOfSet ℝ ({(0 : ℝ)}ᶜ)` is a maximal proper closed two-sided ideal (`IsCoatom`) in the
+lattice of closed two-sided ideals of `C₀(ℝ, ℝ)`. -/
 theorem isCoatom_idealOfSet_compl_zero_real :
     IsCoatom
       (⟨idealOfSet ℝ ({(0 : ℝ)}ᶜ : Set ℝ), isClosed_idealOfSet ℝ _⟩ :
@@ -667,10 +685,11 @@ theorem isCoatom_idealOfSet_compl_zero_real :
   isCoatom_closedIdeal_iff.mpr ⟨(0 : ℝ), rfl⟩
 
 /-- Concrete nontriviality and strictness witness on `ℝ`: the closed ideal
-`idealOfSet ℝ ({(0 : ℝ)}ᶜ)` is strictly between `⊥` and `⊤`, since `invOneAddSq ∉ I` while a
-Urysohn bump vanishing at `0` belongs to `I \ {0}`. -/
+`idealOfSet ℝ ({(0 : ℝ)}ᶜ)` is strictly between `⊥` and `⊤`, since `invOneAddSq ∉ I`
+while a Urysohn bump vanishing at `0` belongs to `I \ {0}`. -/
 theorem idealOfSet_compl_zero_real_ne_bot_and_ne_top :
-    idealOfSet ℝ ({(0 : ℝ)}ᶜ : Set ℝ) ≠ ⊥ ∧ idealOfSet ℝ ({(0 : ℝ)}ᶜ : Set ℝ) ≠ ⊤ := by
+    idealOfSet ℝ ({(0 : ℝ)}ᶜ : Set ℝ) ≠ ⊥ ∧
+      idealOfSet ℝ ({(0 : ℝ)}ᶜ : Set ℝ) ≠ ⊤ := by
   refine ⟨?_, ?_⟩
   · intro hbot
     have hset := congrArg (setOfIdeal (X := ℝ) (R := ℝ)) hbot
@@ -686,9 +705,9 @@ theorem idealOfSet_compl_zero_real_ne_bot_and_ne_top :
     rw [invOneAddSq_apply] at h0
     norm_num at h0
 
-/-- Negative/sharpness witness: on `ℝ`, `idealOfSet ℝ (Set.Icc 0 1)` is a closed ideal whose cozero
-support is the strict interior `(0, 1) ≠ [0, 1]`, showing that the interior cannot be dropped in
-`setOfIdeal (idealOfSet ℝ s) = interior s`. -/
+/-- Negative/sharpness witness: on `ℝ`, `idealOfSet ℝ (Set.Icc 0 1)` is a closed ideal whose
+cozero support is the strict interior `(0, 1) ≠ [0, 1]`, showing that the interior cannot be
+dropped in `setOfIdeal (idealOfSet ℝ s) = interior s`. -/
 theorem setOfIdeal_idealOfSet_Icc_ne_Icc :
     setOfIdeal (idealOfSet ℝ (Set.Icc (0 : ℝ) 1)) = Set.Ioo (0 : ℝ) 1 ∧
       setOfIdeal (idealOfSet ℝ (Set.Icc (0 : ℝ) 1)) ≠ Set.Icc (0 : ℝ) 1 := by

@@ -32,6 +32,11 @@ endpoint-sharpness witnesses.
   `MeasureTheory.memExpW1Infty_gaussian`: active positive witnesses.
 * `MeasureTheory.not_memExpW1InftyPos_one`,
   `MeasureTheory.not_expBoundedOnIci_expNegAbs_autoCorr`: negative sharpness witnesses.
+
+## References
+
+* J. Douglas Wright, *A simple model of radiating solitary waves*, arXiv:2202.06339 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

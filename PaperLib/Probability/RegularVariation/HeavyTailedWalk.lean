@@ -38,6 +38,12 @@ under standard Lean axioms.
 * `ProbabilityTheory.IsVaguelyRegularlyVarying.tendsto_finset_sum_norm_gt_zero`: weak law of
   large numbers for linearly bounded finite windows of centered multivariate regularly varying
   vectors of index $\alpha > 1$.
+
+## References
+
+* Jiaqi Wang, Gennady Samorodnitsky, *Clustering of large deviations events in heavy-tailed
+  moving average processes: The catastrophe principle in the short-memory case*,
+  arXiv:2506.10256 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

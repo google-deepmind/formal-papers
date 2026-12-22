@@ -31,6 +31,11 @@ sphere-packing density `Δ_{\mathrm{lat}}(2) = π / (2√3)`.
 - **Planar box counting and lattice density**:
   `EuclideanGeometry.ncard_le_of_isSeparated_subset_box`,
   `EuclideanGeometry.latticePackingDensity_two_eq`.
+
+## References
+
+* Alon Agin, *Constructing Displacement Vectors*, arXiv:2308.03049 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

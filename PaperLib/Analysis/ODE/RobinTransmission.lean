@@ -63,6 +63,11 @@ perfectly matched layer (PML) Dirichlet-to-Neumann ODEs and symbols on `[-D, 0]`
 * Concrete positive and negative witnesses: `ODE.robinDiffusive_witness_positive`,
   `ODE.robinDiffusive_witness_negative`, `ODE.robinOscillatory_witness_positive`,
   `ODE.robinOscillatory_witness_negative`, `ODE.pml_witness_positive`, `ODE.pml_witness_negative`.
+
+## References
+
+* Martin J. Gander, Hui Zhang, *Schwarz methods by domain truncation*, arXiv:2207.09791 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

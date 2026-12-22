@@ -15,9 +15,10 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # The Riesz Inverse of the Laplacian on `D^{1,2}_0(ℝⁿ)`
@@ -68,6 +69,11 @@ nonnegative nonzero `f ∈ L^q(ℝⁿ)` via mollification and the superharmonic 
   Springer (2011), Sections 4.4 and 9.3; L. C. Evans, *Partial Differential Equations*, 2nd ed.,
   AMS (2010), Sections 2.2 and 5.6; E. H. Lieb and M. Loss, *Analysis*, 2nd ed., AMS (2001),
   Chapter 8; M. Struwe, *Variational Methods*, 4th ed., Springer (2008), Chapter I.
+
+## References
+
+* Antonio J. Fernández, María Medina, Angela Pistoia, *Blowing-up solutions to competitive
+  critical systems in dimension 3*, arXiv:2411.07951 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -975,10 +981,10 @@ private lemma tendsto_inner_of_tendsto_of_tendsto_toWeakSpace {H : Type*} [Norme
     Tendsto (fun j ↦ ⟪a j, b j⟫_ℝ) atTop (𝓝 ⟪x, y⟫_ℝ) := by
   have hxb : Tendsto (fun j ↦ ⟪x, b j⟫_ℝ) atTop (𝓝 ⟪x, y⟫_ℝ) := by
     have hcont : Continuous (fun z : WeakSpace ℝ H ↦
-        (topDualPairing ℝ H).flip z (InnerProductSpace.toDual ℝ H x)) :=
-      WeakBilin.eval_continuous (topDualPairing ℝ H).flip (InnerProductSpace.toDual ℝ H x)
+        WeakSpace.pairing ℝ H z (InnerProductSpace.toDual ℝ H x)) :=
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ H) (InnerProductSpace.toDual ℝ H x)
     have hval (z : H) :
-        (topDualPairing ℝ H).flip (toWeakSpace ℝ H z) (InnerProductSpace.toDual ℝ H x) =
+        WeakSpace.pairing ℝ H (toWeakSpace ℝ H z) (InnerProductSpace.toDual ℝ H x) =
           ⟪x, z⟫_ℝ :=
       rfl
     simpa only [Function.comp_def, hval] using (hcont.tendsto (toWeakSpace ℝ H y)).comp hb

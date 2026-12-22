@@ -159,10 +159,10 @@ private lemma trace_orthogonal_split {ν : F} (hν : ‖ν‖ = 1) (T : F →ₗ
         | inl u₂ => cases u₁; cases u₂; exact absurd rfl hne
         | inr j =>
           rw [real_inner_comm]
-          exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 (bW j).2
+          exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 (bW j).property
       | inr i =>
         cases k₂ with
-        | inl _ => exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 (bW i).2
+        | inl _ => exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 (bW i).property
         | inr j => exact bW.orthonormal.2 fun h => hne (congrArg Sum.inr h)
   have hν0 : ν ≠ 0 := norm_ne_zero_iff.1 (hν ▸ one_ne_zero)
   have : Nontrivial F := ⟨⟨ν, 0, hν0⟩⟩
@@ -333,7 +333,8 @@ theorem gradient_eq_inner_smul_of_const_on_hyperplane {u : F → ℝ} {ν x : F}
       have hcont : Continuous fun t : ℝ => x + t • (w : F) := by fun_prop
       filter_upwards [hcont.tendsto' 0 x (by simp) (hU.mem_nhds hxU)] with t htU
       have htx : ⟪x + t • (w : F), ν⟫ = c := by
-        have hw0 : ⟪(w : F), ν⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.2
+        have hw0 : ⟪(w : F), ν⟫ = 0 :=
+          Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.property
         simp [inner_add_left, real_inner_smul_left, hxc, hw0]
       exact hconst _ ⟨htU, htx⟩
     exact (hcurve.congr_of_eventuallyEq hev.symm).unique (hasDerivAt_const 0 (u x))
@@ -370,7 +371,7 @@ theorem inner_bochnerReillyField_eq_zero_of_const_on_hyperplane {u : F → ℝ} 
       fun z hz => (hconst z ⟨hz.1.1, hz.2⟩).trans (hconst y ⟨hy.1.1, hy.2⟩).symm
     have hw0 : ⟪ν, (w : F)⟫ = 0 := by
       rw [real_inner_comm]
-      exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.2
+      exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.property
     rw [hgrad_y, real_inner_smul_left, hw0, mul_zero]
   have hH_orth : ∀ w : (ℝ ∙ ν)ᗮ, ⟪iteratedGradientChain u 1 x (w : F), (w : F)⟫ = 0 := by
     intro w
@@ -388,7 +389,8 @@ theorem inner_bochnerReillyField_eq_zero_of_const_on_hyperplane {u : F → ℝ} 
       have hcont : Continuous fun t : ℝ => x + t • (w : F) := by fun_prop
       filter_upwards [hcont.tendsto' 0 x (by simp) (hV_open.mem_nhds hxV)] with t htV
       have htx : ⟪x + t • (w : F), ν⟫ = c := by
-        have hw0 : ⟪(w : F), ν⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.2
+        have hw0 : ⟪(w : F), ν⟫ = 0 :=
+          Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.property
         simp [inner_add_left, real_inner_smul_left, hxc, hw0]
       exact hgrad_orth _ ⟨htV, htx⟩ w
     exact (hcurve.congr_of_eventuallyEq hev0.symm).unique (hasDerivAt_const 0 0)
@@ -593,7 +595,7 @@ theorem inner_bochnerReillyField_nonneg_of_convexOn_levelSet {U : Set F} (hU : I
       have hg_eq : ∇ ψ x = ‖∇ ψ x‖ • ν := by simp [ν, smul_smul, hnorm_pos.ne']
       have hw0 : ⟪ν, (w : F)⟫ = 0 := by
         rw [real_inner_comm]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.2
+        exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.property
       have hvv : ⟪ν, ν⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hν_unit, one_pow]
       conv_lhs => rw [hg_eq]
       rw [inner_add_right, real_inner_smul_left, inner_smul_right, hw0, mul_zero, mul_zero,
@@ -654,7 +656,7 @@ theorem inner_bochnerReillyField_nonneg_of_convexOn_levelSet {U : Set F} (hU : I
       have hg_eq : ∇ ψ x = ‖∇ ψ x‖ • ν := by simp [ν, smul_smul, hnorm_pos.ne']
       have hw0 : ⟪ν, (w : F)⟫ = 0 := by
         rw [real_inner_comm]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.2
+        exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.property
       have hvv : ⟪ν, ν⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hν_unit, one_pow]
       have hcalc : (toDual ℝ F (∇ ψ x)) ((w : F) + deriv τ 0 • ν) = ‖∇ ψ x‖ * deriv τ 0 := by
         rw [toDual_apply_apply]

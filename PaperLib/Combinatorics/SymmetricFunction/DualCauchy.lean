@@ -2,11 +2,17 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
 public import TauCeti.RepresentationTheory.Symmetric.Specht.ConjugateTable
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy
 
 import TauCeti.GroupTheory.Perm.Partition
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # The Dual Cauchy Identity and Dual-Basis Kernel Expansions
@@ -14,15 +20,16 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
 For two finite alphabets `σ` and `τ`, a commutative semiring `R`, a commutative `R`-algebra `S`, and
 evaluation families `u : σ → S` and `v : τ → S`, the ordinary Cauchy identity expands the complete
 homogeneous kernel $h_n((u_i v_j)_{(i, j) \in \sigma \times \tau})$ as $\sum_{\lambda \vdash n}
-s_\lambda(u) s_\lambda(v)$. This module establishes the dual Cauchy identity and the corresponding
-dual-basis reproducing kernel expansions across all classical symmetric-function families:
+s_\lambda(u) s_\lambda(v)$. Building on the degree-$n$ and finite-product dual Cauchy identities
+and the $(h_\lambda, m_\lambda)$ / $(e_\lambda, m_\lambda)$ kernels from `TauCeti`, this module
+establishes complementary generating series, the dual Young rule, rectangular vanishing bounds,
+power-sum reproducing kernels, and concrete witnesses:
 
-1. **Product-alphabet elementary expansions and the dual Young rule**:
+1. **Product-alphabet elementary generating series and the dual Young rule**:
    - `TauCeti.mk_aeval_esymm_eq_prod_one_add_X` and
      `TauCeti.mk_aeval_esymm_prod_eq_prod_one_add_X` evaluate the elementary generating series
      $\sum_{n \ge 0} e_n(u_i v_j) t^n = \prod_{i \in \sigma} \prod_{j \in \tau} (1 + u_i v_j t)$ in
-     `PowerSeries S`, and `TauCeti.aeval_esymm_prod_eq_sum_finsuppAntidiag` extracts its degree-$n$
-     coefficient $\sum_{\alpha} \prod_{i \in \sigma} u_i^{\alpha_i} e_{\alpha_i}(v)$.
+     `PowerSeries S`.
    - Iterating the dual Pieri rule `TauCeti.esymm_mul_diagramSchurPoly` via diagram transposition of
      vertical and horizontal strips proves the product expansions
      `TauCeti.prod_esymm_eq_sum_diagramKostkaNumber_smul_diagramSchurPoly`,
@@ -31,26 +38,17 @@ dual-basis reproducing kernel expansions across all classical symmetric-function
      $e_\nu = \sum_{\lambda \vdash n} K_{\lambda', \nu} s_\lambda$
      (`TauCeti.esymmPart_eq_sum_kostkaNumber_smul_schurPoly`) and its monomial coefficient formulas
      `TauCeti.coeff_esymmPart` and `TauCeti.coeff_esymmPart_partWeight`.
-2. **The dual Cauchy identity and rectangular vanishing**:
-   - `TauCeti.sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate` proves
-     $\sum_{\lambda \vdash n} s_\lambda(u) s_{\lambda'}(v) = e_n(u_i v_j)$ in degree $n$ (with
-     two-alphabet polynomial specialization
-     `TauCeti.sum_rename_inl_schurPoly_mul_rename_inr_schurPoly_conjugate`), and
-     `TauCeti.mk_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate` gives the formal power series
-     product $\prod_{i \in \sigma} \prod_{j \in \tau} (1 + u_i v_j t)$.
+2. **Two-alphabet polynomial, power-series, and rectangular vanishing forms of dual Cauchy**:
+   - `TauCeti.sum_rename_inl_schurPoly_mul_rename_inr_schurPoly_conjugate` gives the two-alphabet
+     polynomial specialization, and `TauCeti.mk_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate`
+     gives the formal power series product
+     $\prod_{i \in \sigma} \prod_{j \in \tau} (1 + u_i v_j t)$.
    - `TauCeti.aeval_schurPoly_mul_aeval_schurPoly_conjugate_eq_zero_of_lt`,
      `TauCeti.le_mul_of_parts_card_le_of_conjugate_parts_card_le`, and
      `TauCeti.aeval_schurPoly_mul_aeval_schurPoly_conjugate_eq_zero_of_mul_lt` establish rectangular
      vanishing when $\ell(\lambda) > |\sigma|$, $\ell(\lambda') > |\tau|$, or
-     $|\lambda| > |\sigma| \cdot |\tau|$, yielding the finite product identity
-     $\prod_{i \in \sigma} \prod_{j \in \tau} (1 + u_i v_j) = \sum_{n=0}^{|\sigma| \cdot |\tau|}
-     \sum_{\lambda \vdash n} s_\lambda(u) s_{\lambda'}(v)$ in $S$
-     (`TauCeti.prod_one_add_mul_eq_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate`).
-3. **Dual-basis Cauchy reproducing kernels**:
-   - Over every commutative semiring $R$, `TauCeti.sum_aeval_hsymmPart_mul_aeval_msymm` and
-     `TauCeti.sum_aeval_esymmPart_mul_aeval_msymm` prove $\sum_{\lambda \vdash n} h_\lambda(u)
-     m_\lambda(v) = h_n(u_i v_j)$ and $\sum_{\lambda \vdash n} e_\lambda(u) m_\lambda(v) =
-     e_n(u_i v_j)$.
+     $|\lambda| > |\sigma| \cdot |\tau|$.
+3. **Power-sum Cauchy reproducing kernels**:
    - Over every commutative $\mathbb{Q}$-algebra $R$, combining Frobenius's formula, row
      orthogonality of symmetric group characters, and the sign-transpose character identity
      `TauCeti.spechtCharValue_conjugate` proves
@@ -64,29 +62,23 @@ dual-basis reproducing kernel expansions across all classical symmetric-function
 
 ## Main declarations
 
-- `TauCeti.mk_aeval_esymm_eq_prod_one_add_X`, `TauCeti.mk_aeval_esymm_prod_eq_prod_one_add_X`,
-  `TauCeti.aeval_esymm_prod_eq_sum_finsuppAntidiag`: product-alphabet generating series and
-  degree-$n$ expansion of elementary symmetric polynomials.
+- `TauCeti.mk_aeval_esymm_eq_prod_one_add_X`, `TauCeti.mk_aeval_esymm_prod_eq_prod_one_add_X`:
+  product-alphabet generating series of elementary symmetric polynomials.
 - `TauCeti.prod_esymm_eq_sum_diagramKostkaNumber_smul_diagramSchurPoly`,
   `TauCeti.prod_esymm_eq_sum_diagramKostkaNumber_smul_schurPoly`,
   `TauCeti.prod_esymm_eq_sum_coeff_schurPoly_smul_schurPoly`,
   `TauCeti.esymmPart_eq_sum_kostkaNumber_smul_schurPoly`,
   `TauCeti.coeff_esymmPart`, `TauCeti.coeff_esymmPart_partWeight`: Schur expansion of products of
   elementary symmetric polynomials, the dual Young rule, and monomial coefficient formulas.
-- `TauCeti.sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate`,
-  `TauCeti.sum_rename_inl_schurPoly_mul_rename_inr_schurPoly_conjugate`,
+- `TauCeti.sum_rename_inl_schurPoly_mul_rename_inr_schurPoly_conjugate`,
   `TauCeti.mk_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate`,
   `TauCeti.aeval_schurPoly_mul_aeval_schurPoly_conjugate_eq_zero_of_lt`,
   `TauCeti.le_mul_of_parts_card_le_of_conjugate_parts_card_le`,
-  `TauCeti.aeval_schurPoly_mul_aeval_schurPoly_conjugate_eq_zero_of_mul_lt`,
-  `TauCeti.prod_one_add_mul_eq_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate`: the dual Cauchy
-  identity in degree $n$, in formal power series, and as a finite rectangular sum in $S$.
-- `TauCeti.sum_aeval_hsymmPart_mul_aeval_msymm`,
-  `TauCeti.sum_aeval_esymmPart_mul_aeval_msymm`,
-  `TauCeti.sum_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart`,
-  `TauCeti.sum_neg_one_pow_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart`: dual-basis Cauchy
-  and dual Cauchy reproducing kernels for $(h_\lambda, m_\lambda)$, $(e_\lambda, m_\lambda)$, and
-  weighted power sums $(p_\lambda, p_\lambda)$.
+  `TauCeti.aeval_schurPoly_mul_aeval_schurPoly_conjugate_eq_zero_of_mul_lt`: polynomial and formal
+  power series forms of the dual Cauchy identity and rectangular vanishing bounds.
+- `TauCeti.sum_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart`,
+  `TauCeti.sum_neg_one_pow_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart`: weighted power-sum
+  Cauchy and dual Cauchy reproducing kernels.
 - `TauCeti.aeval_one_dual_cauchy_fin_two_deg_two`,
   `TauCeti.exists_dual_cauchy_active_and_vanishing_fin_two`: concrete evaluations and non-vacuity
   witnesses on $\sigma = \tau = \mathrm{Fin}\,2$.
@@ -127,23 +119,6 @@ theorem mk_aeval_esymm_prod_eq_prod_one_add_X (u : σ → S) (v : τ → S) :
     PowerSeries.mk (fun n ↦ aeval (fun p : σ × τ ↦ u p.1 * v p.2) (esymm (σ × τ) R n)) =
       ∏ i, ∏ j, (1 + PowerSeries.C (u i * v j) * PowerSeries.X) := by
   rw [mk_aeval_esymm_eq_prod_one_add_X, Fintype.prod_prod_type]
-
-/-- **Product-alphabet expansion of `e_n`**: for families `u : σ → S` and `v : τ → S` in a
-commutative `R`-algebra `S` and every `n : ℕ`,
-`e_n(u_i v_j) = ∑_{α ∈ finsuppAntidiag univ n} ∏_{i ∈ σ} u_i^{α_i} e_{α_i}(v)`. -/
-theorem aeval_esymm_prod_eq_sum_finsuppAntidiag [DecidableEq σ] (u : σ → S) (v : τ → S) (n : ℕ) :
-    aeval (fun p : σ × τ ↦ u p.1 * v p.2) (esymm (σ × τ) R n) =
-      ∑ α ∈ finsuppAntidiag univ n,
-        ∏ i, u i ^ α i * aeval v (esymm τ R (α i)) := by
-  have hscale (i : σ) (m : ℕ) : u i ^ m * aeval v (esymm τ R m) =
-      aeval (fun j ↦ u i * v j) (esymm τ R m) := by
-    simpa only [aeval_def] using
-      ((isHomogeneous_esymm m).eval₂_const_mul (algebraMap R S) v (u i)).symm
-  have h : PowerSeries.mk (fun m ↦ aeval (fun p : σ × τ ↦ u p.1 * v p.2) (esymm (σ × τ) R m)) =
-      ∏ i, PowerSeries.mk fun m ↦ u i ^ m * aeval v (esymm τ R m) := by
-    simp only [hscale, mk_aeval_esymm_eq_prod_one_add_X, Fintype.prod_prod_type]
-  simpa only [PowerSeries.coeff_mk, PowerSeries.coeff_prod] using
-    congrArg (PowerSeries.coeff n) h
 
 end ProductAlphabet
 
@@ -288,9 +263,9 @@ theorem esymmPart_eq_sum_kostkaNumber_smul_schurPoly (τ : Type*) [Fintype τ]
     esymmPart τ R ν =
       ∑ lam : n.Partition, (kostkaNumber lam.conjugate ν : R) • schurPoly τ R lam := by
   set l := (ofPartition ν).rowLens with hl
-  have hl_apply (i : Fin l.length) : rowLenWeight l.length (ofPartition ν) i = l[i.1] := by
+  have hl_apply (i : Fin l.length) : rowLenWeight l.length (ofPartition ν) i = l[i.val] := by
     rw [rowLenWeight_apply, ← YoungDiagram.getD_rowLens]
-    exact List.getD_eq_getElem l 0 i.2
+    exact List.getD_eq_getElem l 0 i.isLt
   have hdeg : (rowLenWeight l.length (ofPartition ν)).degree = n := by
     rw [Finsupp.degree_eq_sum]
     simp only [hl_apply]
@@ -311,7 +286,8 @@ theorem coeff_esymmPart {τ : Type*} [Fintype τ] {n : ℕ} (ν : n.Partition) (
       ∑ lam : n.Partition, (kostkaNumber lam.conjugate ν * diagramKostkaNumber (ofPartition lam)
         (Finsupp.mapDomain (fun x ↦ (Fintype.equivFin τ x : ℕ)) d) : R) := by
   rw [esymmPart_eq_sum_kostkaNumber_smul_schurPoly, coeff_sum]
-  exact sum_congr rfl fun lam _ ↦ by rw [coeff_smul, coeff_schurPoly, smul_eq_mul]
+  exact sum_congr rfl fun lam _ ↦ by
+    rw [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_schurPoly, smul_eq_mul]
 
 /-- **Coefficients of `e_ν` at partitions**: when `(ofPartition ξ).colLen 0 ≤ |τ|`, the coefficient
 of `x^ξ` in `e_ν` is `∑_{λ ⊢ n} K_{λ', ν} K_{λ, ξ}` (counting `0-1` matrices with row sums `ν` and
@@ -349,39 +325,6 @@ section DualCauchy
 
 variable {σ τ R : Type*} [Fintype σ] [Fintype τ] [CommSemiring R]
 
-section Algebra
-
-variable {S : Type*} [CommSemiring S] [Algebra R S]
-
-/-- **The dual Cauchy identity in degree `n`**: for families `u : σ → S` and `v : τ → S` in a
-commutative `R`-algebra `S` and every `n : ℕ`,
-`∑_{λ ⊢ n} s_λ(u) s_{λ'}(v) = e_n(u_i v_j)`. -/
-theorem sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate (u : σ → S) (v : τ → S) (n : ℕ) :
-    ∑ lam : n.Partition, aeval u (schurPoly σ R lam) * aeval v (schurPoly τ R lam.conjugate) =
-      aeval (fun p : σ × τ ↦ u p.1 * v p.2) (esymm (σ × τ) R n) := by
-  classical
-  rw [aeval_esymm_prod_eq_sum_finsuppAntidiag]
-  have h (α : σ →₀ ℕ) (hα : α ∈ finsuppAntidiag univ n) :
-      ∏ i, u i ^ α i * aeval v (esymm τ R (α i)) = ∑ mu : n.Partition,
-        algebraMap R S ((schurPoly σ R mu.conjugate).coeff α) * (∏ i, u i ^ α i) *
-          aeval v (schurPoly τ R mu) := by
-    rw [prod_mul_distrib, ← map_prod, prod_esymm_eq_sum_coeff_schurPoly_smul_schurPoly τ
-      (by rw [Finsupp.degree_eq_sum, (mem_finsuppAntidiag.mp hα).1]),
-      map_sum, mul_sum]
-    refine sum_congr rfl fun mu _ ↦ ?_
-    rw [map_smul, Algebra.smul_def]
-    ring
-  simp only [sum_congr rfl h]
-  rw [sum_comm]
-  symm
-  have hinv : Function.Involutive (Nat.Partition.conjugate (n := n)) :=
-    Nat.Partition.conjugate_conjugate
-  refine Fintype.sum_equiv (hinv.toPerm _) _ _ fun mu ↦ ?_
-  rw [Function.Involutive.coe_toPerm, Nat.Partition.conjugate_conjugate,
-    (isHomogeneous_schurPoly mu.conjugate).aeval_eq_sum_finsuppAntidiag, sum_mul]
-
-end Algebra
-
 /-- **Polynomial specialization of the dual Cauchy identity in degree `n`**: in the two-alphabet
 polynomial ring `MvPolynomial (σ ⊕ τ) R`, evaluating `s_λ` on `X ∘ Sum.inl` and `s_{λ'}` on
 `X ∘ Sum.inr` gives `e_n((X (Sum.inl i)) * (X (Sum.inr j)))`. -/
@@ -392,7 +335,7 @@ theorem sum_rename_inl_schurPoly_mul_rename_inr_schurPoly_conjugate (n : ℕ) :
         (esymm (σ × τ) R n) := by
   simpa only [rename_eq_aeval, Function.comp_def] using
     sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate
-      (R := R) (S := MvPolynomial (σ ⊕ τ) R) (X ∘ Sum.inl) (X ∘ Sum.inr) n
+      (n := n) (R := R) (S := MvPolynomial (σ ⊕ τ) R) (X ∘ Sum.inl) (X ∘ Sum.inr)
 
 section PowerSeriesAndFiniteProduct
 
@@ -426,32 +369,6 @@ theorem aeval_schurPoly_mul_aeval_schurPoly_conjugate_eq_zero_of_mul_lt {n : ℕ
   by_contra! hle
   exact hn.not_ge (le_mul_of_parts_card_le_of_conjugate_parts_card_le lam hle.1 hle.2)
 
-/-- **Finite product form of the dual Cauchy identity in `S`**:
-`∏_{i ∈ σ} ∏_{j ∈ τ} (1 + u_i v_j) = ∑_{n = 0}^{|σ| · |τ|} ∑_{λ ⊢ n} s_λ(u) s_{λ'}(v)`. -/
-theorem prod_one_add_mul_eq_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate
-    (u : σ → S) (v : τ → S) :
-    ∏ i, ∏ j, (1 + u i * v j) =
-      ∑ n ∈ range (Fintype.card σ * Fintype.card τ + 1),
-        ∑ lam : n.Partition,
-          aeval u (schurPoly σ R lam) * aeval v (schurPoly τ R lam.conjugate) := by
-  classical
-  simp only [sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate]
-  rw [← Fintype.prod_prod_type fun p : σ × τ ↦ 1 + u p.1 * v p.2,
-    prod_one_add (f := fun p : σ × τ ↦ u p.1 * v p.2), ← Fintype.card_prod]
-  symm
-  calc ∑ n ∈ range (Fintype.card (σ × τ) + 1),
-          aeval (fun p : σ × τ ↦ u p.1 * v p.2) (esymm (σ × τ) R n)
-      = ∑ n ∈ range (Fintype.card (σ × τ) + 1),
-          ∑ t ∈ (powerset (univ : Finset (σ × τ))).filter (fun t ↦ #t = n),
-            ∏ p ∈ t, u p.1 * v p.2 := by
-        refine sum_congr rfl fun n _ ↦ ?_
-        rw [esymm, map_sum, powersetCard_eq_filter]
-        refine sum_congr rfl fun t _ ↦ ?_
-        simp [map_prod]
-    _ = ∑ t ∈ powerset (univ : Finset (σ × τ)), ∏ p ∈ t, u p.1 * v p.2 := by
-        exact sum_fiberwise_of_maps_to
-          (fun t _ ↦ mem_range.mpr (Nat.lt_succ_of_le (card_le_univ t))) _
-
 end PowerSeriesAndFiniteProduct
 
 end DualCauchy
@@ -459,69 +376,6 @@ end DualCauchy
 /-! ### Dual-basis Cauchy reproducing kernels -/
 
 section DualBasisKernels
-
-section SemiringKernels
-
-variable {σ τ R S : Type*} [Fintype σ] [Fintype τ]
-  [CommSemiring R] [CommSemiring S] [Algebra R S]
-
-/-- **Complete-homogeneous / monomial Cauchy reproducing kernel**: for families `u : σ → S` and
-`v : τ → S` in a commutative `R`-algebra `S` and every `n : ℕ`,
-`∑_{λ ⊢ n} h_λ(u) m_λ(v) = h_n(u_i v_j)`. -/
-theorem sum_aeval_hsymmPart_mul_aeval_msymm [DecidableEq σ] [DecidableEq τ]
-    (u : σ → S) (v : τ → S) (n : ℕ) :
-    ∑ lam : n.Partition, aeval u (hsymmPart σ R lam) * aeval v (msymm τ R lam) =
-      aeval (fun p : σ × τ ↦ u p.1 * v p.2) (hsymm (σ × τ) R n) := by
-  rw [← sum_aeval_schurPoly_mul_aeval_schurPoly u v n]
-  have h1 (lam : n.Partition) :
-      aeval u (hsymmPart σ R lam) * aeval v (msymm τ R lam) =
-        ∑ mu : n.Partition,
-          algebraMap R S (kostkaNumber mu lam) * aeval u (schurPoly σ R mu) *
-            aeval v (msymm τ R lam) := by
-    rw [hsymmPart_eq_sum_kostkaNumber_smul_schurPoly σ, map_sum, sum_mul]
-    refine sum_congr rfl fun mu _ ↦ ?_
-    rw [map_smul, Algebra.smul_def]
-  have h2 (mu : n.Partition) :
-      aeval u (schurPoly σ R mu) * aeval v (schurPoly τ R mu) =
-        ∑ lam : n.Partition,
-          algebraMap R S (kostkaNumber mu lam) * aeval u (schurPoly σ R mu) *
-            aeval v (msymm τ R lam) := by
-    rw [schurPoly_eq_sum_kostkaNumber_smul_msymm (σ := τ) R mu, map_sum, mul_sum]
-    refine sum_congr rfl fun lam _ ↦ ?_
-    rw [map_smul, Algebra.smul_def]
-    ring
-  simp_rw [h1, h2]
-  exact sum_comm
-
-/-- **Elementary / monomial dual Cauchy reproducing kernel**: for families `u : σ → S` and
-`v : τ → S` in a commutative `R`-algebra `S` and every `n : ℕ`,
-`∑_{λ ⊢ n} e_λ(u) m_λ(v) = e_n(u_i v_j)`. -/
-theorem sum_aeval_esymmPart_mul_aeval_msymm [DecidableEq τ]
-    (u : σ → S) (v : τ → S) (n : ℕ) :
-    ∑ lam : n.Partition, aeval u (esymmPart σ R lam) * aeval v (msymm τ R lam) =
-      aeval (fun p : σ × τ ↦ u p.1 * v p.2) (esymm (σ × τ) R n) := by
-  rw [← sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate u v n]
-  have h1 (lam : n.Partition) :
-      aeval u (esymmPart σ R lam) * aeval v (msymm τ R lam) =
-        ∑ mu : n.Partition,
-          algebraMap R S (kostkaNumber mu.conjugate lam) * aeval u (schurPoly σ R mu) *
-            aeval v (msymm τ R lam) := by
-    rw [esymmPart_eq_sum_kostkaNumber_smul_schurPoly σ, map_sum, sum_mul]
-    refine sum_congr rfl fun mu _ ↦ ?_
-    rw [map_smul, Algebra.smul_def]
-  have h2 (mu : n.Partition) :
-      aeval u (schurPoly σ R mu) * aeval v (schurPoly τ R mu.conjugate) =
-        ∑ lam : n.Partition,
-          algebraMap R S (kostkaNumber mu.conjugate lam) * aeval u (schurPoly σ R mu) *
-            aeval v (msymm τ R lam) := by
-    rw [schurPoly_eq_sum_kostkaNumber_smul_msymm (σ := τ) R mu.conjugate, map_sum, mul_sum]
-    refine sum_congr rfl fun lam _ ↦ ?_
-    rw [map_smul, Algebra.smul_def]
-    ring
-  simp_rw [h1, h2]
-  exact sum_comm
-
-end SemiringKernels
 
 section PowerSumKernels
 
@@ -600,7 +454,7 @@ theorem sum_neg_one_pow_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart
           (aeval u (psumPart σ R lam) * aeval v (psumPart τ R lam)) =
       aeval (fun p : σ × τ ↦ u p.1 * v p.2) (esymm (σ × τ) R n) := by
   classical
-  rw [← sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate u v n]
+  rw [← sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate (n := n) u v]
   have hterm (lam : n.Partition) :
       ((-1 : R) ^ (n - lam.parts.card) * algebraMap ℚ R (zPart lam : ℚ)⁻¹) •
           (aeval u (psumPart σ R lam) * aeval v (psumPart τ R lam)) =
@@ -730,7 +584,8 @@ theorem exists_dual_cauchy_active_and_vanishing_fin_two :
   · rw [sum_aeval_esymmPart_mul_aeval_msymm, he2]
   · rw [sum_neg_one_pow_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart, he2]
   · rw [sum_zPart_inv_smul_aeval_psumPart_mul_aeval_psumPart, hh2]
-  · rw [← prod_one_add_mul_eq_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate]
+  · rw [← prod_one_add_mul_eq_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate,
+      Fintype.prod_prod_type]
     norm_num [Fin.prod_univ_two]
 
 end FinTwoWitnesses

@@ -87,7 +87,7 @@ theorem IsGreedyFamilyRun.card_prefix_and_out_eq {f : Finset E → ℝ} {U : Fin
       have hcard_j : (seq j).card = j := ih hj.le
       have hSU : seq j ⊆ U := hrun.seq_subset j
       have hsdiff_ne : (U \ seq j).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         have hUsub : U ⊆ seq j := Finset.sdiff_eq_empty_iff_subset.mp hemp
         have hle : U.card ≤ (seq j).card := Finset.card_le_card hUsub
@@ -106,7 +106,7 @@ theorem IsGreedyFamilyRun.card_prefix_and_out_eq {f : Finset E → ℝ} {U : Fin
     refine ⟨haux i hi, fun hlt ↦ ?_⟩
     have hSU : seq i ⊆ U := hrun.seq_subset i
     have hsdiff_ne : (U \ seq i).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp
       have hUsub : U ⊆ seq i := Finset.sdiff_eq_empty_iff_subset.mp hemp
       have hle : U.card ≤ (seq i).card := Finset.card_le_card hUsub

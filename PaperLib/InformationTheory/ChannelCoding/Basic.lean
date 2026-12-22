@@ -52,6 +52,11 @@ channels with binary symmetric channel (BSC) and ML-decoder comparison witnesses
   `InformationTheory.exists_symChannel_bool_mlDecoder_comparison`: $q$-ary symmetric channels,
   closed-form Bhattacharyya coefficients, BSC($1/5$) witness
   $Z(\mathrm{true}, \mathrm{false}) = 4/5$, and ML vs. suboptimal decoder comparison witness.
+
+## References
+
+* Giuseppe Cocco, Albert Guillén i Fàbregas, Josep Font-Segura, *A Refinement of Expurgation*,
+  arXiv:2307.12162 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

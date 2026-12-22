@@ -68,6 +68,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   New York, 2000, ISBN 978-0-387-98650-0, doi:10.1007/978-0-387-22676-7.
 - M. Berger, *Geometry I*, Universitext, Springer, Berlin, 1987, ISBN 978-3-540-11658-5,
   doi:10.1007/978-3-540-93815-6.
+* Peter M Johnson, *An analysis of Euclid's geometrical foundations*, arXiv:2501.17406 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -708,7 +710,7 @@ private lemma metricBetween_exists_between {L : Set (Set P)} {d : P → P → �
   have hb : b ∈ l := mem_lineThrough_right L a b
   obtain ⟨f, hf⟩ := hM.hasRulerPostulate l hl
   obtain ⟨c, hc_eq⟩ := hf.1.2 ((f ⟨a, ha⟩ + f ⟨b, hb⟩) / 2)
-  refine ⟨c.1, (metricBetween_iff_ruler hl ha c.2 hb hf).mpr ?_⟩
+  refine ⟨c.val, (metricBetween_iff_ruler hl ha c.property hb hf).mpr ?_⟩
   have hne : f ⟨a, ha⟩ ≠ f ⟨b, hb⟩ := fun h ↦ hab (congrArg Subtype.val (hf.1.1 h))
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · exact Or.inl ⟨by linarith, by linarith⟩
@@ -723,7 +725,7 @@ private lemma metricBetween_exists_extend {L : Set (Set P)} {d : P → P → ℝ
   have hb : b ∈ l := mem_lineThrough_right L a b
   obtain ⟨f, hf⟩ := hM.hasRulerPostulate l hl
   obtain ⟨c, hc_eq⟩ := hf.1.2 (2 * f ⟨b, hb⟩ - f ⟨a, ha⟩)
-  refine ⟨c.1, (metricBetween_iff_ruler hl ha hb c.2 hf).mpr ?_⟩
+  refine ⟨c.val, (metricBetween_iff_ruler hl ha hb c.property hf).mpr ?_⟩
   have hne : f ⟨a, ha⟩ ≠ f ⟨b, hb⟩ := fun h ↦ hab (congrArg Subtype.val (hf.1.1 h))
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · exact Or.inl ⟨hlt, by linarith⟩

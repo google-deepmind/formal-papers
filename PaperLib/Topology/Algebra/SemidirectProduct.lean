@@ -562,7 +562,7 @@ homomorphisms into `H` with continuous group homomorphisms `(N ⋊[φ] G) →ₜ
 def liftContinuousMonoidHomEquiv :
     { p : (N →ₜ* H) × (G →ₜ* H) // ∀ g n, p.1 (φ g n) = p.2 g * p.1 n * (p.2 g)⁻¹ } ≃
       ((N ⋊[φ] G) →ₜ* H) where
-  toFun p := liftContinuousMonoidHom p.1.1 p.1.2 p.2
+  toFun p := liftContinuousMonoidHom p.val.1 p.val.2 p.property
   invFun F :=
     ⟨(F.comp inlContinuousMonoidHom, F.comp inrContinuousMonoidHom), fun g n ↦ by simp [inl_aut]⟩
   left_inv p := by ext x <;> simp
@@ -570,13 +570,13 @@ def liftContinuousMonoidHomEquiv :
 
 @[simp] theorem liftContinuousMonoidHomEquiv_apply
     (p : { p : (N →ₜ* H) × (G →ₜ* H) // ∀ g n, p.1 (φ g n) = p.2 g * p.1 n * (p.2 g)⁻¹ })
-    (x : N ⋊[φ] G) : liftContinuousMonoidHomEquiv p x = p.1.1 x.left * p.1.2 x.right := by rfl
+    (x : N ⋊[φ] G) : liftContinuousMonoidHomEquiv p x = p.val.1 x.left * p.val.2 x.right := by rfl
 
 @[simp] theorem liftContinuousMonoidHomEquiv_symm_fst (F : (N ⋊[φ] G) →ₜ* H) :
-    (liftContinuousMonoidHomEquiv.symm F).1.1 = F.comp inlContinuousMonoidHom := by rfl
+    (liftContinuousMonoidHomEquiv.symm F).val.1 = F.comp inlContinuousMonoidHom := by rfl
 
 @[simp] theorem liftContinuousMonoidHomEquiv_symm_snd (F : (N ⋊[φ] G) →ₜ* H) :
-    (liftContinuousMonoidHomEquiv.symm F).1.2 = F.comp inrContinuousMonoidHom := by rfl
+    (liftContinuousMonoidHomEquiv.symm F).val.2 = F.comp inrContinuousMonoidHom := by rfl
 
 end LiftEquiv
 

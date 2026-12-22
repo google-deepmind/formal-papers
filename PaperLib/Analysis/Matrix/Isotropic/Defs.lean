@@ -58,6 +58,12 @@ Foundations of isotropic scalar and tensor-valued functions of real symmetric ma
 ## Source correspondence
 
 Reusable finite-dimensional matrix analysis and continuum-mechanics foundation module.
+
+## References
+
+* Marco Valerio d'Agostino, Sebastian Holthausen, Davide Bernardini, Adam Sky, Ionel-Dumitrel
+  Ghiba, et al., *A constitutive condition for idealized isotropic Cauchy elasticity involving
+  the logarithmic strain*, arXiv:2409.01811 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,7 +249,7 @@ private lemma exists_perm_of_prod_X_sub_C_eq {ι : Type*} [Fintype ι] {d₁ d�
   refine ⟨(Equiv.sigmaFiberEquiv d₂).symm.trans
     ((Equiv.sigmaCongrRight e).trans (Equiv.sigmaFiberEquiv d₁)), ?_⟩
   ext i; simp only [Function.comp_apply, Equiv.trans_apply, Equiv.sigmaCongrRight_apply]
-  exact ((e (d₂ i)) ⟨i, rfl⟩).2.symm
+  exact ((e (d₂ i)) ⟨i, rfl⟩).property.symm
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -392,7 +398,7 @@ theorem spectralLift_eq_orthogonal_conj {f : (ι → ℝ) → (ι → ℝ)} {S :
     rw [hfμ, Function.comp_apply, ← hp_d (σ i), hμ, Function.comp_apply]
   have h1 : Polynomial.aeval A p = U * diagonal (f μ) * Uᵀ := by
     conv_lhs => rw [spectral_eq_orthogonal_conj hSymm]
-    rw [aeval_orthogonal_conj_diagonal hH.eigenvectorUnitary.2 μ p]
+    rw [aeval_orthogonal_conj_diagonal hH.eigenvectorUnitary.property μ p]
     congr 2; ext i j; by_cases hij : i = j <;> simp [hij, hp_μ]
   have h2 : Polynomial.aeval A p = Q * diagonal (f d) * Qᵀ := by
     conv_lhs => rw [hA]; rw [aeval_orthogonal_conj_diagonal hQ d p]
@@ -417,7 +423,7 @@ theorem spectralLift_conj_orthogonal {f : (ι → ℝ) → (ι → ℝ)} {S : Se
     conv_lhs => rw [spectral_eq_orthogonal_conj hA]
     rw [transpose_mul]; simp only [Matrix.mul_assoc]; rfl
   have hd : ∀ i, hH.eigenvalues i ∈ S := fun i ↦ hspec (hH.eigenvalues_mem_spectrum_real i)
-  rw [spectralLift_eq_orthogonal_conj hf (Submonoid.mul_mem _ hQ hH.eigenvectorUnitary.2)
+  rw [spectralLift_eq_orthogonal_conj hf (Submonoid.mul_mem _ hQ hH.eigenvectorUnitary.property)
     hQAQT hd, spectralLift_eq_of_isSymm f hA, transpose_mul]
   simp only [Matrix.mul_assoc]
 
@@ -433,7 +439,7 @@ theorem spectralLift_commute (f : (ι → ℝ) → (ι → ℝ)) (A : Matrix ι 
   by_cases hA : A.IsSymm
   · let hH := isHermitian_iff_isSymm.mpr hA; let U : Matrix ι ι ℝ := hH.eigenvectorUnitary
     have hAU : A = U * diagonal hH.eigenvalues * Uᵀ := spectral_eq_orthogonal_conj hA
-    have hUTU : Uᵀ * U = 1 := unitary_transpose_mul_self hH.eigenvectorUnitary.2
+    have hUTU : Uᵀ * U = 1 := unitary_transpose_mul_self hH.eigenvectorUnitary.property
     rw [spectralLift_eq_of_isSymm f hA]; conv_lhs => rhs; rw [hAU]
     conv_rhs => lhs; rw [hAU]
     calc U * diagonal (f hH.eigenvalues) * Uᵀ * (U * diagonal hH.eigenvalues * Uᵀ)
@@ -634,7 +640,8 @@ theorem eq_spectralLift_of_isOrthogonalEquivariantOn
     · subst hij; simp [eigDiag_apply]
     · simp [diagonal_apply_ne _ hij, isDiagonal_of_isOrthogonalEquivariantOn hΦ hd hij]
   conv_lhs => rw [spectral_eq_orthogonal_conj hA]
-  rw [hΦ U hH.eigenvectorUnitary.2 (diagonal d) (isSymm_diagonal d) (spectrum_diagonal_subset hd),
+  rw [hΦ U hH.eigenvectorUnitary.property (diagonal d) (isSymm_diagonal d)
+      (spectrum_diagonal_subset hd),
     hdiag, spectralLift_eq_of_isSymm (eigDiag Φ) hA]
 
 /-- **Spectral-lift representation under `SO(ι)`-equivariance for `dim ≥ 3`.** Every
@@ -654,11 +661,11 @@ theorem eq_spectralLift_of_isSpecialOrthogonalEquivariantOn
     · simp [diagonal_apply_ne _ hij,
         isDiagonal_of_isSpecialOrthogonalEquivariantOn hcard hΦ hd hij]
   have hU_sq : U.det ^ 2 = 1 := by
-    have hdet := congrArg Matrix.det (unitary_transpose_mul_self hH.eigenvectorUnitary.2)
+    have hdet := congrArg Matrix.det (unitary_transpose_mul_self hH.eigenvectorUnitary.property)
     rwa [det_mul, det_transpose, det_one, ← sq] at hdet
   rcases sq_eq_one_iff.mp hU_sq with hdet1 | hdet_neg1
   · conv_lhs => rw [hAU]
-    rw [hΦ U (Matrix.mem_specialOrthogonalGroup_iff.mpr ⟨hH.eigenvectorUnitary.2, hdet1⟩)
+    rw [hΦ U (Matrix.mem_specialOrthogonalGroup_iff.mpr ⟨hH.eigenvectorUnitary.property, hdet1⟩)
       (diagonal d) (isSymm_diagonal d) (spectrum_diagonal_subset hd), hdiag,
       spectralLift_eq_of_isSymm (eigDiag Φ) hA]
   · obtain ⟨k⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ι)
@@ -666,7 +673,7 @@ theorem eq_spectralLift_of_isSpecialOrthogonalEquivariantOn
     have hs : ∀ r, s r = 1 ∨ s r = -1 := fun r ↦ by dsimp [s]; split_ifs <;> simp
     let Q : Matrix ι ι ℝ := U * diagonal s
     have hQ_SO : Q ∈ Matrix.specialOrthogonalGroup ι ℝ := Matrix.mem_specialOrthogonalGroup_iff.mpr
-      ⟨Submonoid.mul_mem _ hH.eigenvectorUnitary.2 (signFlipDiag_mem_orthogonalGroup s hs),
+      ⟨Submonoid.mul_mem _ hH.eigenvectorUnitary.property (signFlipDiag_mem_orthogonalGroup s hs),
         by rw [det_mul, hdet_neg1, det_signFlipSingle k]; norm_num⟩
     have hAQ : A = Q * diagonal d * Qᵀ := by
       rw [hAU, show Q = U * diagonal s from rfl, transpose_mul]
@@ -805,7 +812,7 @@ theorem rivlinEricksen_exists_of_isSpecialOrthogonalEquivariantOn
     simp only [rivlinCoeffs, hex, ↓reduceDIte]; rfl
   dsimp only
   rw [hΦA, spectralLift_eq_of_isSymm f hA, hcoeffs, quad_spectral_combine_fin3
-    hH.eigenvectorUnitary.2 (spectral_eq_orthogonal_conj hA)]
+    hH.eigenvectorUnitary.property (spectral_eq_orthogonal_conj hA)]
   change U * diagonal (f μ) * Uᵀ = U * diagonal (fun j ↦ (interpCoeffsFin3 f d₀).1 +
     (interpCoeffsFin3 f d₀).2.1 * μ j + (interpCoeffsFin3 f d₀).2.2 * (μ j) ^ 2) * Uᵀ
   congr 2; ext i j; by_cases hij : i = j <;> simp [hij, h_eval]

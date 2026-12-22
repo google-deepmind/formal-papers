@@ -31,6 +31,12 @@ consisting of all past-bounded complete trajectories of $U$ confined to $Y$.
 - `Dynamics.Semigroup.mapsTo_Ici_zero_forcedLinearProcess_two_add_sin`,
   `Dynamics.Semigroup.existsUnique_isCompactPullbackAttractor_restrictProcess_Ici_zero_two_add_sin`,
   `Dynamics.Semigroup.not_exists_isCompactPullbackAttractor_restrictProcess_Ioi_zero`.
+
+## References
+
+* Flank D. M. Bezerra, Silvia Sastre-Gómez, *Non-autonomous problem for a $2m$-th order
+  semilinear nonlocal parabolic equation*, arXiv:2507.20257 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -56,12 +62,13 @@ $U : \mathbb{R} \to \mathbb{R} \to H \to H$ to a subset $Y \subseteq H$ satisfyi
 $U(t, s)(Y) \subseteq Y$ for all $s \le t$, extending by the identity when $t < s$. -/
 @[expose] noncomputable def restrictProcess (U : ℝ → ℝ → H → H) {Y : Set H}
     (hY : ∀ ⦃s t : ℝ⦄, s ≤ t → MapsTo (U t s) Y Y) (t s : ℝ) (y : Y) : Y :=
-  if h : s ≤ t then ⟨U t s y.1, hY h y.2⟩ else y
+  if h : s ≤ t then ⟨U t s y.val, hY h y.property⟩ else y
 
 /-- Unfolding identity for `restrictProcess`. -/
 lemma restrictProcess_def (U : ℝ → ℝ → H → H) {Y : Set H}
     (hY : ∀ ⦃s t : ℝ⦄, s ≤ t → MapsTo (U t s) Y Y) :
-    restrictProcess U hY = fun t s y ↦ if h : s ≤ t then ⟨U t s y.1, hY h y.2⟩ else y := rfl
+    restrictProcess U hY =
+        fun t s y ↦ if h : s ≤ t then ⟨U t s y.val, hY h y.property⟩ else y := rfl
 
 @[simp, grind =]
 lemma coe_restrictProcess_of_le (U : ℝ → ℝ → H → H) {Y : Set H}
@@ -104,10 +111,10 @@ theorem IsEvolutionProcess.restrictProcess [TopologicalSpace H] {U : ℝ → ℝ
   · rw [coe_restrictProcess_of_le U hY hτt, coe_restrictProcess_of_le U hY hsτ,
       coe_restrictProcess_of_le U hY (hsτ.trans hτt), hU.map_trans hsτ hτt]
   · have hfn : Dynamics.Semigroup.restrictProcess U hY t s =
-        fun y : Y ↦ ⟨U t s y.1, hY hst y.2⟩ := by
+        fun y : Y ↦ ⟨U t s y.val, hY hst y.property⟩ := by
       ext y; exact coe_restrictProcess_of_le U hY hst y
     rw [hfn]
-    exact ((hU.continuous_map hst).comp continuous_subtype_val).subtype_mk _
+    exact ((hU.continuous_map hst).comp continuous_subtypeVal).subtype_mk _
 
 end SubspaceProcess
 
@@ -193,7 +200,8 @@ private lemma pullbackAttracts_preimage_val_of_isClosed {U : ℝ → ℝ → H �
       exact (edist_triangle _ _ _).trans_lt
         ((ENNReal.add_lt_add_of_le_of_lt (edist_ne_top (y (φ k) : H) (a (φ k))) hk₁ hk₂).trans_eq
           (ENNReal.add_halves δ))
-  have hwY : w ∈ Y := hY_closed.mem_of_tendsto hy_lim (Eventually.of_forall fun k ↦ (y (φ k)).2)
+  have hwY : w ∈ Y :=
+      hY_closed.mem_of_tendsto hy_lim (Eventually.of_forall fun k ↦ (y (φ k)).property)
   let wY : Y := ⟨w, hwY⟩
   have hwY_mem : wY ∈ Subtype.val ⁻¹' A t := hwA
   rcases (EMetric.tendsto_nhds.mp hy_lim ε hε).exists with ⟨k, hk⟩
@@ -264,7 +272,7 @@ theorem IsCompactPullbackAttractor.image_val_restrictProcess_eq_trajectories
   constructor
   · rintro ⟨y, ⟨γ_Y, hγ_Y, hγ_bdd, rfl⟩, rfl⟩
     refine ⟨fun r ↦ (γ_Y r : H), (isCompleteProcessTrajectory_restrictProcess_iff hY).mp hγ_Y, ?_,
-      fun r ↦ (γ_Y r).2, rfl⟩
+      fun r ↦ (γ_Y r).property, rfl⟩
     simpa [image_singleton] using isPastBoundedFamily_image_val_iff.mpr hγ_bdd
   · rintro ⟨γ, hγ, hγ_bdd, hγY, rfl⟩
     let γ_Y : ℝ → Y := fun r ↦ ⟨γ r, hγY r⟩
@@ -428,7 +436,7 @@ theorem not_exists_isCompactPullbackAttractor_restrictProcess_Ioi_zero :
   have hsub := hA.image_val_restrictProcess_subset_inter hU
     mapsTo_Ioi_zero_forcedLinearProcess_zero hA_Y 0 ⟨y, hy, rfl⟩
   have hy0 : (y : ℝ) = 0 := mem_singleton_iff.mp hsub.1
-  exact (mem_Ioi.mp y.2).ne' hy0
+  exact (mem_Ioi.mp y.property).ne' hy0
 
 end Witnesses
 

@@ -54,6 +54,12 @@ function kernel transforms, and short-time Volterra remainder estimates:
   `LaplaceTransform.realLaplaceTransform_erfc_div_two_sqrt`
 - `LaplaceTransform.abs_posConvolution_sub_le_of_rpow`,
   `LaplaceTransform.abs_posConvolution_sub_le_of_rpow_horizon`
+
+## References
+
+* Anani Kwassi, *Analytical approximations in short times of exact operational solutions to
+  reaction diffusion problems on bounded intervals*, arXiv:2305.12911 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

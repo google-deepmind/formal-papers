@@ -432,7 +432,7 @@ theorem IsBrauerAdmissibleExtension.of_ringEquiv_of_algEquiv
       rw [hK'D, σ.symm_apply_apply, hk]⟩
   let _ : _root_.Algebra K L' := RingHom.toAlgebra ((algebraMap K' L').comp σ.toRingHom)
   have _ : IsScalarTower K K' L' := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let eLL' : L ≃ₐ[K] L' := { τ with commutes' := hcomm }
+  let eLL' : L ≃ₐ[K] L' := AlgEquiv.ofCommutes τ hcomm
   have _ : FiniteDimensional K L' := Module.Finite.equiv eLL'.toLinearEquiv
   have _ : FiniteDimensional K' L' := Module.Finite.of_restrictScalars_finite K K' L'
   have hfinL' : finrank K' L' = finrank K L := by
@@ -442,11 +442,10 @@ theorem IsBrauerAdmissibleExtension.of_ringEquiv_of_algEquiv
   let autEquiv : (L' ≃ₐ[K'] L') ≃* (L' ≃ₐ[K] L') :=
     { toFun := fun φ ↦ φ.restrictScalars K
       invFun := fun ψ ↦
-        { ψ.toRingEquiv with
-          commutes' := fun k' ↦ by
-            have := ψ.commutes (σ.symm k')
-            change ψ (algebraMap K' L' (σ (σ.symm k'))) = algebraMap K' L' (σ (σ.symm k')) at this
-            rwa [σ.apply_symm_apply] at this }
+        AlgEquiv.ofCommutes ψ.toRingEquiv fun k' ↦ by
+          have := ψ.commutes (σ.symm k')
+          change ψ (algebraMap K' L' (σ (σ.symm k'))) = algebraMap K' L' (σ (σ.symm k')) at this
+          rwa [σ.apply_symm_apply] at this
       left_inv := fun _ ↦ by ext; rfl
       right_inv := fun _ ↦ by ext; rfl
       map_mul' := fun _ _ ↦ by ext; rfl }
@@ -499,8 +498,7 @@ theorem IsBrauerAdmissibleGroup.of_ringEquiv_of_mulEquiv
   let autEquiv : (L ≃ₐ[K'] L) ≃* (L ≃ₐ[K] L) :=
     { toFun := fun φ ↦ φ.restrictScalars K
       invFun := fun ρ ↦
-        { ρ.toRingEquiv with
-          commutes' := fun k' ↦ by rw [hK'L]; exact ρ.commutes (σ.symm k') }
+        AlgEquiv.ofCommutes ρ.toRingEquiv fun k' ↦ by rw [hK'L]; exact ρ.commutes (σ.symm k')
       left_inv := fun _ ↦ by ext; rfl
       right_inv := fun _ ↦ by ext; rfl
       map_mul' := fun _ _ ↦ by ext; rfl }
@@ -572,7 +570,7 @@ theorem IsBrauerAdmissibleExtension.tower_top (K F L : Type u) [Field K] [Field 
   let eFS : F ≃ₐ[K] S := AlgEquiv.ofInjective fF fF.toRingHom.injective
   have hS_comm : IsMulCommutative S :=
     ⟨⟨fun a b ↦ Subtype.ext <| by
-      obtain ⟨x, hx⟩ := a.2; obtain ⟨y, hy⟩ := b.2
+      obtain ⟨x, hx⟩ := a.property; obtain ⟨y, hy⟩ := b.property
       change (a : D) * (b : D) = (b : D) * (a : D)
       rw [← hx, ← hy, ← map_mul, mul_comm, map_mul]⟩⟩
   let _ := hS_comm

@@ -43,6 +43,11 @@ iterated thinning (Smirnov and Vershynin, 2026, *Discrepancy and Fisher informat
   `Discrepancy.iteratedThinningConst_pos`, `Discrepancy.exists_iteratedThinning_kernel_zero`,
   `Discrepancy.exists_iteratedThinning_kernel`: iterated-thinning constant $2\pi + 2\pi / \log 2$
   and randomized transference Markov kernel.
+
+## References
+
+* Gleb Smirnov, Roman Vershynin, *Random sets are close to low-discrepancy sets*,
+  arXiv:2607.12263 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -367,26 +372,26 @@ private lemma card_fateFiber (N k : ℕ) (S : Finset (Fin N)) :
   let colSet : Fin N → Finset (Fin k → ℤˣ) := fun i ↦ if i ∈ S then goodCol else badCol
   let transpose : (∀ i : Fin N, colSet i) ≃ fateFiber N k S :=
     { toFun := fun g ↦
-        ⟨fun r i ↦ (g i).1 r, by
+        ⟨fun r i ↦ (g i).val r, by
           simp only [fateFiber, Finset.mem_filter, Finset.mem_univ, true_and]
           ext i
           simp only [fateMap, Finset.mem_filter, Finset.mem_univ, true_and]
-          have hgi := (g i).2
+          have hgi := (g i).property
           by_cases hi : i ∈ S
           · simp only [colSet, ite_eq_left hi, goodCol, Finset.mem_singleton, funext_iff] at hgi
             simp [hi, hgi]
           · simp only [colSet, ite_eq_right hi, badCol, Finset.mem_erase, Finset.mem_univ,
               and_true] at hgi
-            have hex : ∃ r : Fin k, (g i).1 r ≠ 1 := Function.ne_iff.mp hgi
+            have hex : ∃ r : Fin k, (g i).val r ≠ 1 := Function.ne_iff.mp hgi
             simp [hi, hex]⟩
       invFun := fun f ↦ fun i ↦
-        ⟨fun r ↦ f.1 r i, by
-          have hf := (Finset.mem_filter.mp f.2).2
+        ⟨fun r ↦ f.val r i, by
+          have hf := (Finset.mem_filter.mp f.property).2
           by_cases hi : i ∈ S
-          · have hall : ∀ r : Fin k, f.1 r i = 1 :=
-              (Finset.mem_filter.mp (hf.symm ▸ hi : i ∈ fateMap N k f.1)).2
+          · have hall : ∀ r : Fin k, f.val r i = 1 :=
+              (Finset.mem_filter.mp (hf.symm ▸ hi : i ∈ fateMap N k f.val)).2
             simp [colSet, hi, goodCol, hall]
-          · have hnot : ¬ ∀ r : Fin k, f.1 r i = 1 := fun hall ↦
+          · have hnot : ¬ ∀ r : Fin k, f.val r i = 1 := fun hall ↦
               hi (hf ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ i, hall⟩)
             simp [colSet, hi, badCol, funext_iff, hnot]⟩
       left_inv := fun _ ↦ by ext i r; rfl
@@ -488,9 +493,9 @@ private noncomputable def thinningStepKernel (hfisher : OnlineFisherPartialColor
     let I := p.1
     let ε := p.2
     let e : Fin I.card ≃o I := I.orderIsoOfFin rfl
-    let hw : ∀ idx : Fin I.card, ‖v (e idx).1‖ ≤ 1 := fun idx ↦ hv (e idx).1
+    let hw : ∀ idx : Fin I.card, ‖v (e idx).val‖ ≤ 1 := fun idx ↦ hv (e idx).val
     let κI := (exists_fullColoring_kernel hfisher hw hT).choose
-    (κI (fun idx : Fin I.card ↦ ε (e idx).1)).map fun η' : Fin I.card → ℤˣ ↦
+    (κI (fun idx : Fin I.card ↦ ε (e idx).val)).map fun η' : Fin I.card → ℤˣ ↦
       I.filter (fun i : Fin N ↦ ∃ hi : i ∈ I, η' (e.symm ⟨i, hi⟩) = 1)
   measurable' := Measurable.of_discrete
 
@@ -500,18 +505,18 @@ private lemma thinningStepKernel_isMarkov (hfisher : OnlineFisherPartialColoring
     IsMarkovKernel (thinningStepKernel hfisher hv hT) := by
   refine ⟨fun p ↦ ?_⟩
   let e : Fin p.1.card ≃o p.1 := p.1.orderIsoOfFin rfl
-  let hw : ∀ idx : Fin p.1.card, ‖v (e idx).1‖ ≤ 1 := fun idx ↦ hv (e idx).1
+  let hw : ∀ idx : Fin p.1.card, ‖v (e idx).val‖ ≤ 1 := fun idx ↦ hv (e idx).val
   have : IsMarkovKernel (exists_fullColoring_kernel hfisher hw hT).choose :=
     (exists_fullColoring_kernel hfisher hw hT).choose_spec.1
   have : AEMeasurable
       (fun η' : Fin p.1.card → ℤˣ ↦
         p.1.filter (fun i : Fin N ↦ ∃ hi : i ∈ p.1, η' (e.symm ⟨i, hi⟩) = 1))
       ((exists_fullColoring_kernel hfisher hw hT).choose
-        (fun idx : Fin p.1.card ↦ p.2 (e idx).1)) :=
+        (fun idx : Fin p.1.card ↦ p.2 (e idx).val)) :=
     Measurable.of_discrete.aemeasurable
   change IsProbabilityMeasure
     (((exists_fullColoring_kernel hfisher hw hT).choose
-      (fun idx : Fin p.1.card ↦ p.2 (e idx).1)).map _)
+      (fun idx : Fin p.1.card ↦ p.2 (e idx).val)).map _)
   infer_instance
 
 private lemma thinningStepKernel_ae_bound (hfisher : OnlineFisherPartialColoring)
@@ -524,28 +529,28 @@ private lemma thinningStepKernel_ae_bound (hfisher : OnlineFisherPartialColoring
           T + fullColoringLogConst * Real.log (2 * (N : ℝ)) := by
   classical
   let e : Fin I.card ≃o I := I.orderIsoOfFin rfl
-  let hw : ∀ idx : Fin I.card, ‖v (e idx).1‖ ≤ 1 := fun idx ↦ hv (e idx).1
+  let hw : ∀ idx : Fin I.card, ‖v (e idx).val‖ ≤ 1 := fun idx ↦ hv (e idx).val
   have hspec := (exists_fullColoring_kernel hfisher hw hT).choose_spec
   have : IsMarkovKernel (exists_fullColoring_kernel hfisher hw hT).choose := hspec.1
   change ∀ᵐ I' ∂(((exists_fullColoring_kernel hfisher hw hT).choose
-      (fun idx : Fin I.card ↦ ε (e idx).1)).map _), _
+      (fun idx : Fin I.card ↦ ε (e idx).val)).map _), _
   rw [ae_map_iff Measurable.of_discrete.aemeasurable MeasurableSet.of_discrete]
-  filter_upwards [hspec.2.1 (fun idx : Fin I.card ↦ ε (e idx).1)] with η' hη'
+  filter_upwards [hspec.2.1 (fun idx : Fin I.card ↦ ε (e idx).val)] with η' hη'
   let I' : Finset (Fin N) :=
     I.filter (fun i : Fin N ↦ ∃ hi : i ∈ I, η' (e.symm ⟨i, hi⟩) = 1)
   refine ⟨Finset.filter_subset _ I, fun j ↦ ?_⟩
   have hsum_diff :
       (∑ i ∈ I, v i j) - 2 * (∑ i ∈ I', v i j) =
-        -(∑ idx : Fin I.card, ((η' idx : ℤ) : ℝ) * v (e idx).1 j) := by
+        -(∑ idx : Fin I.card, ((η' idx : ℤ) : ℝ) * v (e idx).val j) := by
     have hI'_sum :
         ∑ i ∈ I', v i j =
           ∑ i ∈ I, if ∃ hi : i ∈ I, η' (e.symm ⟨i, hi⟩) = 1 then v i j else 0 := by
       simp [I', Finset.sum_filter]
     have hI_idx :
         ∑ i ∈ I, ((if ∃ hi : i ∈ I, η' (e.symm ⟨i, hi⟩) = 1 then -(1 : ℝ) else 1) * v i j) =
-          -(∑ idx : Fin I.card, ((η' idx : ℤ) : ℝ) * v (e idx).1 j) := by
+          -(∑ idx : Fin I.card, ((η' idx : ℤ) : ℝ) * v (e idx).val j) := by
       have hreidx :
-          (∑ idx : Fin I.card, ((η' idx : ℤ) : ℝ) * v (e idx).1 j) =
+          (∑ idx : Fin I.card, ((η' idx : ℤ) : ℝ) * v (e idx).val j) =
             ∑ i ∈ I,
               (if hi : i ∈ I then ((η' (e.symm ⟨i, hi⟩) : ℤ) : ℝ) else 0) * v i j := by
         rw [← Finset.sum_coe_sort I (fun i ↦
@@ -595,7 +600,7 @@ private lemma thinningStepKernel_survival_prob (hfisher : OnlineFisherPartialCol
         {p : (Fin N → ℤˣ) × Finset (Fin N) | p.1 i₀ = 1 ∧ i₀ ∈ p.2} := by
   classical
   let e : Fin I.card ≃o I := I.orderIsoOfFin rfl
-  let hw : ∀ idx : Fin I.card, ‖v (e idx).1‖ ≤ 1 := fun idx ↦ hv (e idx).1
+  let hw : ∀ idx : Fin I.card, ‖v (e idx).val‖ ≤ 1 := fun idx ↦ hv (e idx).val
   let κI := (exists_fullColoring_kernel hfisher hw hT).choose
   have hspec := (exists_fullColoring_kernel hfisher hw hT).choose_spec
   have : IsMarkovKernel κI := hspec.1
@@ -605,7 +610,7 @@ private lemma thinningStepKernel_survival_prob (hfisher : OnlineFisherPartialCol
   have : IsMarkovKernel stepK :=
     ⟨fun ε ↦ (thinningStepKernel_isMarkov hfisher hv hT).isProbabilityMeasure (I, ε)⟩
   let idx₀ : Fin I.card := e.symm ⟨i₀, hi₀⟩
-  let restrictUnits : (Fin N → ℤˣ) → (Fin I.card → ℤˣ) := fun ε idx ↦ ε (e idx).1
+  let restrictUnits : (Fin N → ℤˣ) → (Fin I.card → ℤˣ) := fun ε idx ↦ ε (e idx).val
   have hbad_le :
       (rademacherUnitsPi N ⊗ₘ stepK).real
         {p : (Fin N → ℤˣ) × Finset (Fin N) | p.1 i₀ = 1 ∧ i₀ ∉ p.2} ≤ Real.pi / T := by
@@ -681,11 +686,11 @@ private lemma thinningStepKernel_survival_prob (hfisher : OnlineFisherPartialCol
         { toFun := fun g ↦
             ⟨fun i ↦ if hi : i ∈ I then η (e.symm ⟨i, hi⟩) else g ⟨i, hi⟩, by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-              ext idx; simp [restrictUnits, (e idx).2]⟩
-          invFun := fun f x ↦ f.1 x.1
+              ext idx; simp [restrictUnits, (e idx).property]⟩
+          invFun := fun f x ↦ f.val x.val
           left_inv := fun g ↦ funext fun ⟨i, hi⟩ ↦ by simp [hi]
           right_inv := fun f ↦ Subtype.ext <| funext fun i ↦ by
-            have hf := (Finset.mem_filter.mp f.2).2
+            have hf := (Finset.mem_filter.mp f.property).2
             dsimp
             split_ifs with hi
             · simpa [restrictUnits] using (congr_fun hf (e.symm ⟨i, hi⟩)).symm
@@ -710,7 +715,7 @@ private lemma thinningStepKernel_survival_prob (hfisher : OnlineFisherPartialCol
           psi ⁻¹' {r : (Fin I.card → ℤˣ) × (Fin I.card → ℤˣ) | r.2 idx₀ ≠ r.1 idx₀} := by
       rintro ⟨ε, η'⟩ ⟨hε₀, hi₀_not⟩
       simp only [Set.mem_preimage, Set.mem_ofPred_eq, psi, restrictUnits, idx₀]
-      have hres_eq : ε (e (e.symm ⟨i₀, hi₀⟩)).1 = 1 := by simpa using hε₀
+      have hres_eq : ε (e (e.symm ⟨i₀, hi₀⟩)).val = 1 := by simpa using hε₀
       rw [hres_eq]
       intro hη'_eq
       apply hi₀_not
@@ -850,12 +855,12 @@ private lemma iteratedRoundingKernel_depends_on_past (hfisher : OnlineFisherPart
 
 private def fateSplitEquiv (N k r : ℕ) (hr : r + 1 ≤ k) :
     (Fin k → Fin N → ℤˣ) ≃
-      ({s : Fin k // s.1 < r} → Fin N → ℤˣ) × (Fin N → ℤˣ) ×
-        ({s : Fin k // r < s.1} → Fin N → ℤˣ) where
-  toFun fates := (fun s ↦ fates s.1, fates ⟨r, hr⟩, fun s ↦ fates s.1)
+      ({s : Fin k // s.val < r} → Fin N → ℤˣ) × (Fin N → ℤˣ) ×
+        ({s : Fin k // r < s.val} → Fin N → ℤˣ) where
+  toFun fates := (fun s ↦ fates s.val, fates ⟨r, hr⟩, fun s ↦ fates s.val)
   invFun p s :=
-    if hs1 : s.1 < r then p.1 ⟨s, hs1⟩
-    else if hs2 : s.1 = r then p.2.1
+    if hs1 : s.val < r then p.1 ⟨s, hs1⟩
+    else if hs2 : s.val = r then p.2.1
     else p.2.2 ⟨s, by omega⟩
   left_inv fates := funext fun s ↦ funext fun i ↦ by
     dsimp
@@ -866,7 +871,7 @@ private def fateSplitEquiv (N k r : ℕ) (hr : r + 1 ≤ k) :
   right_inv p := by
     refine Prod.ext (funext fun ⟨s, hs⟩ ↦ by simp [hs])
       (Prod.ext (by simp) (funext fun ⟨s, hs⟩ ↦ ?_))
-    dsimp; rw [dite_eq_right (by omega), dite_eq_right (show ¬ s.1 = r by omega)]
+    dsimp; rw [dite_eq_right (by omega), dite_eq_right (show ¬ s.val = r by omega)]
 
 private lemma fateMeasure_split_singleton (N k r : ℕ) (hr : r + 1 ≤ k)
     (fates : Fin k → Fin N → ℤˣ) :
@@ -885,10 +890,10 @@ private lemma fateMeasure_split_singleton (N k r : ℕ) (hr : r + 1 ≤ k)
     pow_ne_zero ((k - (r + 1)) * N) two_ne_zero]
 
 private lemma card_restIdx (k r : ℕ) (hr : r + 1 ≤ k) :
-    Fintype.card {s : Fin k // r < s.1} = k - (r + 1) := by
-  have hbij : {s : Fin k // r < s.1} ≃ Fin (k - (r + 1)) :=
-    { toFun := fun s ↦ ⟨s.1.1 - (r + 1), by have := s.1.2; have := s.2; omega⟩
-      invFun := fun t ↦ ⟨⟨t.1 + (r + 1), by have := t.2; omega⟩, by dsimp; omega⟩
+    Fintype.card {s : Fin k // r < s.val} = k - (r + 1) := by
+  have hbij : {s : Fin k // r < s.val} ≃ Fin (k - (r + 1)) :=
+    { toFun := fun s ↦ ⟨s.val.val - (r + 1), by have := s.val.isLt; have := s.property; omega⟩
+      invFun := fun t ↦ ⟨⟨t.val + (r + 1), by have := t.isLt; omega⟩, by dsimp; omega⟩
       left_inv := fun ⟨⟨s, hsk⟩, hsr⟩ ↦ by
         have hle : r + 1 ≤ s := hsr
         exact Subtype.ext (Fin.ext (Nat.sub_add_cancel hle))
@@ -939,8 +944,8 @@ private lemma iteratedRoundingKernel_survival_prob (hfisher : OnlineFisherPartia
     let κnext := iteratedRoundingKernel hfisher hv hT (r + 1) hr
     have : IsMarkovKernel κprev := iteratedRoundingKernel_isMarkov hfisher hv hT r hr'
     have : IsMarkovKernel κnext := iteratedRoundingKernel_isMarkov hfisher hv hT (r + 1) hr
-    let PastType := {s : Fin k // s.1 < r} → Fin N → ℤˣ
-    let RestType := {s : Fin k // r < s.1} → Fin N → ℤˣ
+    let PastType := {s : Fin k // s.val < r} → Fin N → ℤˣ
+    let RestType := {s : Fin k // r < s.val} → Fin N → ℤˣ
     let stepK : Finset (Fin N) → Kernel (Fin N → ℤˣ) (Finset (Fin N)) := fun I ↦
       { toFun := fun ε ↦ thinningStepKernel hfisher hv hT (I, ε)
         measurable' := Measurable.of_discrete }
@@ -950,10 +955,10 @@ private lemma iteratedRoundingKernel_survival_prob (hfisher : OnlineFisherPartia
         ∀ (past : PastType),
           ∃ μI : Measure (Finset (Fin N)),
             IsProbabilityMeasure μI ∧
-            ∀ fates : Fin k → Fin N → ℤˣ, (fun s ↦ fates s.1) = past → κprev fates = μI := by
+            ∀ fates : Fin k → Fin N → ℤˣ, (fun s ↦ fates s.val) = past → κprev fates = μI := by
       intro past
       let defFates : Fin k → Fin N → ℤˣ :=
-        fun s ↦ if hs : s.1 < r then past ⟨s, hs⟩ else fun _ ↦ 1
+        fun s ↦ if hs : s.val < r then past ⟨s, hs⟩ else fun _ ↦ 1
       refine ⟨κprev defFates, inferInstance, fun fates hfates ↦ ?_⟩
       refine iteratedRoundingKernel_depends_on_past hfisher hv hT r hr' fates defFates
         fun s hs ↦ ?_
@@ -1013,7 +1018,7 @@ private lemma iteratedRoundingKernel_survival_prob (hfisher : OnlineFisherPartia
               else 0) := by
         intro ε rest
         let f := (fateSplitEquiv N k r hr).symm (past, ε, rest)
-        have hf_past : (fun s : {s : Fin k // s.1 < r} ↦ f s.1) = past :=
+        have hf_past : (fun s : {s : Fin k // s.val < r} ↦ f s.val) = past :=
           funext fun ⟨s, hs⟩ ↦ by simp [f, fateSplitEquiv, hs]
         have hf_cur : f ⟨r, hr⟩ = ε := by simp [f, fateSplitEquiv]
         have hcond_iff :
@@ -1062,7 +1067,7 @@ private lemma iteratedRoundingKernel_survival_prob (hfisher : OnlineFisherPartia
             hc (hcond_iff.mp (Set.mem_ofPred_eq.mp hm).2)
           rw [ite_eq_right hnot]
       have hrest_fact :
-          (Fintype.card ({s : Fin k // r < s.1} → Fin N → ℤˣ) : ℝ) *
+          (Fintype.card ({s : Fin k // r < s.val} → Fin N → ℤˣ) : ℝ) *
             ((1 / 2 : ℝ) ^ ((k - (r + 1)) * N)) = 1 := hrest_cancel
       simp_rw [hinner_rest]
       simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc, hrest_fact,
@@ -1131,7 +1136,7 @@ private lemma iteratedRoundingKernel_survival_prob (hfisher : OnlineFisherPartia
               else 0) := by
         intro ε rest
         let f := (fateSplitEquiv N k r hr).symm (past, ε, rest)
-        have hf_past : (fun s : {s : Fin k // s.1 < r} ↦ f s.1) = past :=
+        have hf_past : (fun s : {s : Fin k // s.val < r} ↦ f s.val) = past :=
           funext fun ⟨s, hs⟩ ↦ by simp [f, fateSplitEquiv, hs]
         have hf_cur : f ⟨r, hr⟩ = ε := by simp [f, fateSplitEquiv]
         have hcond_iff :
@@ -1165,7 +1170,7 @@ private lemma iteratedRoundingKernel_survival_prob (hfisher : OnlineFisherPartia
             hp (hcond_iff.mp (Set.mem_ofPred_eq.mp hm).2)
           rw [ite_eq_right hnot]
       have hrest_fact :
-          (Fintype.card ({s : Fin k // r < s.1} → Fin N → ℤˣ) : ℝ) *
+          (Fintype.card ({s : Fin k // r < s.val} → Fin N → ℤˣ) : ℝ) *
             ((1 / 2 : ℝ) ^ ((k - (r + 1)) * N)) = 1 := hrest_cancel
       simp_rw [hinner_rest]
       simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc, hrest_fact,

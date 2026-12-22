@@ -6,6 +6,7 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 
 import PaperLib.Analysis.Sobolev.LipschitzGaussGreen.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Sobolev.Wkp.ContDiffRepresentative
@@ -37,6 +38,12 @@ $C_b(\overline{\Omega})$ and their ambient zero-extensions on $\mathbb{R}^d$:
   (`exists_subseq_weak_and_c2_jet_tendsto_on_closedBall`).
 * Positive witness at $d = 1, k = 3$ on $B(0, 1)$, threshold sharpness at $d = 2, k = 3$, and
   strict $W^{2,2} < H^2$ norm separation on $B(0, 1) \subset \mathbb{R}^2$.
+
+## References
+
+* Huynh P.N. Le, Thuy T. Le, Loc H. Nguyen, *The Carleman convexification method for
+  Hamilton-Jacobi equations on the whole space*, arXiv:2206.09824 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -481,7 +488,7 @@ theorem valBCFCLM_ofContDiffOn (hdk : d < 2 * k)
     valBCFCLM hdk hΩ (SobolevHk.ofContDiffOn hU
       (isCompact_closure_of_isBoundedLipschitzDomain hΩ) hcl hf) y = f y := by
   refine valBCFCLM_eq_of_ae_eq hdk hΩ _
-    ((hf.continuousOn.mono hcl).comp_continuous continuous_subtype_val fun z ↦ z.2) ?_ y
+    ((hf.continuousOn.mono hcl).comp_continuous continuous_subtypeVal fun z ↦ z.property) ?_ y
   filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).mp
     (SobolevHk.valueL_ofContDiffOn_ae (Ω := Ω) hU
       (isCompact_closure_of_isBoundedLipschitzDomain hΩ) hcl hf)] with x hx hxΩ
@@ -559,7 +566,7 @@ theorem hessianEntryBCFCLM_ofContDiffOn (hk2 : 2 ≤ k) (hdk2 : d < 2 * (k - 2))
     SobolevHk.lineDerivL_ofContDiffOn _ hU hK hcl hg₁
   rw [hline2, valBCFCLM_ofContDiffOn hdk2 hΩ hU hcl hg₂ y]
   have hfc : ContDiffAt ℝ (2 : ℕ∞ω) f y :=
-    (hf.of_le (by exact_mod_cast hk2)).contDiffAt (hU.mem_nhds (hcl y.2))
+    (hf.of_le (by exact_mod_cast hk2)).contDiffAt (hU.mem_nhds (hcl y.property))
   have hdf : DifferentiableAt ℝ (fderiv ℝ f) y :=
     (hfc.fderiv_right (by norm_num)).differentiableAt one_ne_zero
   have hcomp := fderiv_clm_apply hdf (differentiableAt_const (EuclideanSpace.single j (1 : ℝ)))
@@ -737,11 +744,11 @@ theorem contDiffOn_two_evalOnClosure (hk2 : 2 ≤ k) (hdk2 : d < 2 * (k - 2))
   have hdk : d < 2 * k := lt_of_lt_of_le hdk2 (by omega)
   have hfin : finrank ℝ (EuclideanSpace ℝ (Fin d)) < 2 * (k - 2) := by
     simpa [finrank_euclideanSpace_fin] using hdk2
-  let w : Wkp volume Ω 2 (k - 2 + 2) := Wkp.castLEL (Nat.sub_add_cancel hk2).le u.toWkp
+  let w : Wkp volume Ω 2 (k - 2 + 2) := Wkp.toOrderL (Nat.sub_add_cancel hk2).le u.toWkp
   obtain ⟨g, hg, hwg⟩ := Wkp.exists_contDiffOn_ae_eq (Omega := Ω) hfin 2 w
   have hval_eq : (SobolevHk.valueL u : EuclideanSpace ℝ (Fin d) → ℝ) =
       (Wkp.value (k - 2 + 2) w : EuclideanSpace ℝ (Fin d) → ℝ) := by
-    rw [SobolevHk.valueL_apply, Wkp.value_castLEL]
+    rw [SobolevHk.valueL_apply, Wkp.value_toOrderL]
   have heval_ae : evalOnClosure hdk hΩ u =ᵐ[volume.restrict (Ω : Set _)] g := by
     refine (evalOnClosure_ae hdk hΩ u).trans ?_
     rw [hval_eq]
@@ -930,7 +937,7 @@ theorem exists_contDiffOn_two_eq_jetBCFCLM (hk2 : 2 ≤ k) (hdk2 : d < 2 * (k - 
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simpa [EuclideanSpace.basisFun_apply] using hhess i i x hx
   exact ⟨g, hg2, continuousOn_evalOnClosure hdk hΩ u,
-    fun y ↦ evalOnClosure_eq_of_mem_closure hdk hΩ u y.2, hgrad, hhess, hlap⟩
+    fun y ↦ evalOnClosure_eq_of_mem_closure hdk hΩ u y.property, hgrad, hhess, hlap⟩
 
 end InteriorAndH1
 
@@ -950,7 +957,7 @@ private lemma eq_of_tendsto_toWeakSpace_of_tendsto_map {X Y : Type*}
   simp only [RCLike.ofReal_real_eq_id, id_eq] at hgnorm
   have h1 : Tendsto (fun n ↦ g (T (u n))) atTop (𝓝 (g (T x))) := by
     have hlin : Tendsto (fun n ↦ (g.comp T) (u n)) atTop (𝓝 ((g.comp T) x)) :=
-      ((WeakBilin.eval_continuous (topDualPairing ℝ X).flip (g.comp T)).tendsto
+      ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ X) (g.comp T)).tendsto
         (toWeakSpace ℝ X x)).comp hweak
     simpa only [ContinuousLinearMap.comp_apply] using hlin
   have h2 : Tendsto (fun n ↦ g (T (u n))) atTop (𝓝 (g y)) :=
@@ -1208,7 +1215,7 @@ theorem strict_lt_norm_toWkp_two_dim_two :
     refine integral_congr_ae ?_
     filter_upwards [hae, hgrad1_ae] with x hx1 hx2
     rw [Wkp.iteratedGradientHSL_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      Wkp.castLEL_refl, ContinuousLinearMap.id_apply, Wkp.iteratedGradientL_apply, hx1, hx2,
+      Wkp.toOrderL_self, ContinuousLinearMap.id_apply, Wkp.iteratedGradientL_apply, hx1, hx2,
       ContinuousLinearEquiv.coe_coe, IteratedGradientHS.toHSCLE_apply, hid_hs]
   have hvol_pos : 0 < volume.real (Ω : Set (EuclideanSpace ℝ (Fin 2))) :=
     Metric.measureReal_ball_pos volume 0 one_pos

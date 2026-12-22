@@ -50,6 +50,11 @@ number-theoretic functions and Gödel's Chinese-remainder sequence coding (`Nat.
   recursiveness of classical number-theoretic functions, predicates, and relations on `ℕ`.
 - `Primrec.nat_beta`, `Primrec.nat_unbeta`: primitive recursiveness of Gödel's `β`-function and
   its Chinese-remainder sequence encoder `Nat.unbeta`.
+
+## References
+
+* Arthur Azevedo de Amorim, Cheng Zhang, Marco Gaboardi, *Kleene algebra with commutativity
+  conditions is undecidable*, arXiv:2411.15979 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

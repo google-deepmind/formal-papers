@@ -75,6 +75,9 @@ standard Lean axioms only.
   Statistics, Springer, New York, 2004. DOI: 10.1007/978-0-387-21736-9.
 * E. L. Lehmann and G. Casella, *Theory of Point Estimation*, 2nd ed., Springer, New York, 1998.
   DOI: 10.1007/b98854.
+* Cassidy K. Buhler, Hande Y. Benson, *Efficient Solution of Portfolio Optimization Problems via
+  Dimension Reduction and Sparsification*, arXiv:2306.12639 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

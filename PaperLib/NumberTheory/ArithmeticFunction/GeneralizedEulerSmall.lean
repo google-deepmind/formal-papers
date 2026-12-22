@@ -25,6 +25,11 @@ Euler products from `PaperLib.NumberTheory.ArithmeticFunction.GeneralizedEuler`.
   `Nat.four_mul_generalizedTotient_four_of_odd`,
   `Nat.six_mul_generalizedTotient_six_of_coprime_six`:
   exact formulas on coprime/odd/smooth parts used in recursive reductions.
+
+## References
+
+* Shichun Yang, Qunying Liao, Shan Du, Huili Wang, *The Explicit Formula and Parity for Some
+  Generalized Euler Functions*, arXiv:2112.11725 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Finset ArithmeticFunction
@@ -630,7 +635,7 @@ public theorem ratCast_generalizedTotient_six_eq {n : ℕ} (hn : 6 < n) :
   have hb_eq : n'.factorization 3 = b := by
     have h := @Nat.factorization_mul (2 ^ a) n' (pow_ne_zero a (by decide)) hn'pos.ne'
     have h3 := congrArg (fun f : ℕ →₀ ℕ ↦ f 3) h
-    simp only [← hnn', Finsupp.coe_add, Pi.add_apply, Nat.factorization_pow, Finsupp.coe_smul,
+    simp only [← hnn', FunLike.coe_add, Pi.add_apply, Nat.factorization_pow, FunLike.coe_smul,
       Pi.smul_apply, smul_eq_mul] at h3
     have h23 : (2 : ℕ).factorization 3 = 0 :=
       Nat.factorization_eq_zero_of_not_dvd (by decide)
@@ -891,7 +896,7 @@ public theorem ratCast_generalizedTotient_six_eq {n : ℕ} (hn : 6 < n) :
     have hfac3 : n₁.factorization 3 = b := by
       have h := @Nat.factorization_mul (2 ^ (a - 1)) n' (pow_ne_zero (a - 1) (by decide)) hn'pos.ne'
       have h3f := congrArg (fun f : ℕ →₀ ℕ ↦ f 3) h
-      simp only [Finsupp.coe_add, Pi.add_apply, Nat.factorization_pow, Finsupp.coe_smul,
+      simp only [FunLike.coe_add, Pi.add_apply, Nat.factorization_pow, FunLike.coe_smul,
         Pi.smul_apply, smul_eq_mul, hb_eq] at h3f
       have h23 : (2 : ℕ).factorization 3 = 0 :=
         Nat.factorization_eq_zero_of_not_dvd (by decide)

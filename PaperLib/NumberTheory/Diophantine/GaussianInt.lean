@@ -45,6 +45,11 @@ univariate root decidability (`GaussianInt.instPrimcodable`, `GaussianInt.instIs
   `Int.exists_dvd_nonzeroDivGadget`.
 - `GaussianInt.equivIntProd`, `GaussianInt.instPrimcodable`, `GaussianInt.instIsComputableRing`,
   `Polynomial.computablePred_hasRoot_gaussianInt`.
+
+## References
+
+* Yuchen Ding, Junfeng Li, *An AI Proof of 18-Variable Undecidability for Diophantine Equations
+  over $\mathbb Z[i]$*, arXiv:2606.12776 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -654,11 +659,11 @@ theorem msDenom_isInt_of_forall_isInt {n : ℕ} {x : Fin n → GaussianInt}
 /-- The Matiyasevich--Sun rational-test sum `y + ∑ k : Fin n, x k / y ^ (k + 1)` in `ℂ`,
 where `y = GaussianInt.msDenom x`. -/
 noncomputable def msRatioSum {n : ℕ} (x : Fin n → GaussianInt) : ℂ :=
-  (msDenom x : ℂ) + ∑ k : Fin n, (x k : ℂ) / (msDenom x : ℂ) ^ (k.1 + 1)
+  (msDenom x : ℂ) + ∑ k : Fin n, (x k : ℂ) / (msDenom x : ℂ) ^ (k.val + 1)
 
 /-- Definitional unfolding of `GaussianInt.msRatioSum`. -/
 theorem msRatioSum_def {n : ℕ} (x : Fin n → GaussianInt) :
-    msRatioSum x = (msDenom x : ℂ) + ∑ k : Fin n, (x k : ℂ) / (msDenom x : ℂ) ^ (k.1 + 1) := rfl
+    msRatioSum x = (msDenom x : ℂ) + ∑ k : Fin n, (x k : ℂ) / (msDenom x : ℂ) ^ (k.val + 1) := rfl
 
 private lemma int_one_le_prod {ι : Type*} (s : Finset ι) (f : ι → ℤ)
     (hf : ∀ i ∈ s, 1 ≤ f i) : 1 ≤ ∏ i ∈ s, f i := by
@@ -721,11 +726,11 @@ private lemma norm_msRatioSum_sub_msDenom_lt {n : ℕ} (x : Fin n → GaussianIn
     linarith only [this, show (4 : ℝ) ≤ y.norm by exact_mod_cast four_le_norm_msDenom x]
   have hy_ge2 : 2 ≤ ‖(y : ℂ)‖ := by nlinarith only [hy_norm_real, _root_.norm_nonneg (y : ℂ)]
   rw [msRatioSum_def, add_sub_cancel_left]
-  have hstep1 : ‖∑ k : Fin n, (x k : ℂ) / (y : ℂ) ^ (k.1 + 1)‖ ≤
-      ∑ k : Fin n, ‖(x k : ℂ)‖ / ‖(y : ℂ)‖ ^ (k.1 + 1) :=
+  have hstep1 : ‖∑ k : Fin n, (x k : ℂ) / (y : ℂ) ^ (k.val + 1)‖ ≤
+      ∑ k : Fin n, ‖(x k : ℂ)‖ / ‖(y : ℂ)‖ ^ (k.val + 1) :=
     (_root_.norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦ by
       rw [Complex.norm_div, Complex.norm_pow])
-  have hstep2 : ∑ k : Fin n, ‖(x k : ℂ)‖ / ‖(y : ℂ)‖ ^ (k.1 + 1) ≤
+  have hstep2 : ∑ k : Fin n, ‖(x k : ℂ)‖ / ‖(y : ℂ)‖ ^ (k.val + 1) ≤
       (1 / 4 : ℝ) * ∑ k ∈ Finset.range n, (1 / 2 : ℝ) ^ k := by
     rw [← Fin.sum_univ_eq_sum_range (fun k ↦ (1 / 2 : ℝ) ^ k), Finset.mul_sum]
     refine Finset.sum_le_sum fun k _ ↦ ?_
@@ -737,31 +742,31 @@ private lemma norm_msRatioSum_sub_msDenom_lt {n : ℕ} (x : Fin n → GaussianIn
     have hxk_le : ‖(x k : ℂ)‖ ≤ (1 / 4 : ℝ) * ‖(y : ℂ)‖ := by
       nlinarith only [hxk_sq, _root_.norm_nonneg (x k : ℂ), _root_.norm_nonneg (y : ℂ)]
     have hy_pos : (0 : ℝ) < ‖(y : ℂ)‖ := by linarith only [hy_ge2]
-    calc ‖(x k : ℂ)‖ / ‖(y : ℂ)‖ ^ (k.1 + 1)
-        ≤ ((1 / 4 : ℝ) * ‖(y : ℂ)‖) / (‖(y : ℂ)‖ ^ k.1 * ‖(y : ℂ)‖) := by
+    calc ‖(x k : ℂ)‖ / ‖(y : ℂ)‖ ^ (k.val + 1)
+        ≤ ((1 / 4 : ℝ) * ‖(y : ℂ)‖) / (‖(y : ℂ)‖ ^ k.val * ‖(y : ℂ)‖) := by
           rw [pow_succ]; exact div_le_div_of_nonneg_right hxk_le (by positivity)
-      _ = (1 / 4 : ℝ) / ‖(y : ℂ)‖ ^ k.1 := by field_simp [hy_pos.ne']
-      _ ≤ (1 / 4 : ℝ) / (2 : ℝ) ^ k.1 := div_le_div_of_nonneg_left (by norm_num) (by positivity)
-          (pow_le_pow_left₀ (by norm_num) hy_ge2 k.1)
-      _ = (1 / 4 : ℝ) * (1 / 2 : ℝ) ^ k.1 := by rw [one_div, one_div, inv_pow, div_eq_mul_inv]
+      _ = (1 / 4 : ℝ) / ‖(y : ℂ)‖ ^ k.val := by field_simp [hy_pos.ne']
+      _ ≤ (1 / 4 : ℝ) / (2 : ℝ) ^ k.val := div_le_div_of_nonneg_left (by norm_num) (by positivity)
+          (pow_le_pow_left₀ (by norm_num) hy_ge2 k.val)
+      _ = (1 / 4 : ℝ) * (1 / 2 : ℝ) ^ k.val := by rw [one_div, one_div, inv_pow, div_eq_mul_inv]
   linarith only [hstep1, hstep2, geometric_half_sum_lt_two n]
 
 private lemma fin_base_expansion_zero {M : ℤ} (hM : 2 ≤ |M|) :
     ∀ {n : ℕ} (a : Fin n → ℤ), (∀ k, |a k| < |M|) →
-      (∑ k : Fin n, a k * M ^ (n - 1 - k.1) = 0) → ∀ k, a k = 0
+      (∑ k : Fin n, a k * M ^ (n - 1 - k.val) = 0) → ∀ k, a k = 0
   | 0, _, _, _, k => Fin.elim0 k
   | n + 1, a, hbd, hsum, k => by
     rw [Fin.sum_univ_castSucc] at hsum
-    have hlast_eq : n + 1 - 1 - (Fin.last n).1 = 0 := by simp
-    have hsplit : ∑ i : Fin n, a i.castSucc * M ^ (n + 1 - 1 - i.castSucc.1) =
-        M * ∑ i : Fin n, a i.castSucc * M ^ (n - 1 - i.1) := by
+    have hlast_eq : n + 1 - 1 - (Fin.last n).val = 0 := by simp
+    have hsplit : ∑ i : Fin n, a i.castSucc * M ^ (n + 1 - 1 - i.castSucc.val) =
+        M * ∑ i : Fin n, a i.castSucc * M ^ (n - 1 - i.val) := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hexp : n + 1 - 1 - i.castSucc.1 = (n - 1 - i.1) + 1 := by
+      have hexp : n + 1 - 1 - i.castSucc.val = (n - 1 - i.val) + 1 := by
         simp [Fin.val_castSucc]; omega
       rw [hexp, pow_succ']; ring
     rw [hlast_eq, pow_zero, mul_one, hsplit] at hsum
     have hdvd : M ∣ a (Fin.last n) :=
-      ⟨-(∑ i : Fin n, a i.castSucc * M ^ (n - 1 - i.1)), by linarith only [hsum]⟩
+      ⟨-(∑ i : Fin n, a i.castSucc * M ^ (n - 1 - i.val)), by linarith only [hsum]⟩
     have hlast : a (Fin.last n) = 0 := by
       obtain ⟨q, hq⟩ := hdvd; by_contra hne
       have hq0 : q ≠ 0 := by rintro rfl; rw [mul_zero] at hq; exact hne hq
@@ -792,14 +797,15 @@ theorem msRatioSum_mem_ratCast_iff {n : ℕ} (x : Fin n → GaussianInt) :
       nlinarith only [hy1, abs_lt.mp hy_im_lt]
     have hy_cast : (y : ℂ) = (y.re : ℂ) := by
       simpa using congrArg toComplex hy_int.intCast_re_eq.symm
-    have him_zero : ∑ k : Fin n, ((x k).im : ℝ) / (y.re : ℝ) ^ (k.1 + 1) = 0 := by
+    have him_zero : ∑ k : Fin n, ((x k).im : ℝ) / (y.re : ℝ) ^ (k.val + 1) = 0 := by
       have h0 := congrArg Complex.im hq
       rw [Complex.ratCast_im, msRatioSum_def, Complex.add_im, hy_cast, Complex.intCast_im,
         zero_add, Complex.im_sum] at h0
-      have hsum : ∑ k : Fin n, ((x k : ℂ) / (y.re : ℂ) ^ (k.1 + 1)).im =
-          ∑ k : Fin n, ((x k).im : ℝ) / (y.re : ℝ) ^ (k.1 + 1) :=
+      have hsum : ∑ k : Fin n, ((x k : ℂ) / (y.re : ℂ) ^ (k.val + 1)).im =
+          ∑ k : Fin n, ((x k).im : ℝ) / (y.re : ℝ) ^ (k.val + 1) :=
         Finset.sum_congr rfl fun k _ ↦ by
-          rw [show ((y.re : ℂ) ^ (k.1 + 1)) = (((y.re : ℝ) ^ (k.1 + 1) : ℝ) : ℂ) by push_cast; rfl,
+          rw [show ((y.re : ℂ) ^ (k.val + 1)) =
+              (((y.re : ℝ) ^ (k.val + 1) : ℝ) : ℂ) by push_cast; rfl,
             Complex.div_ofReal_im, intCast_im]
       exact hsum.symm.trans h0.symm
     have hy_norm_eq : y.norm = y.re ^ 2 := by rw [Zsqrtd.norm_def, isInt_iff.mp hy_int]; ring
@@ -809,12 +815,12 @@ theorem msRatioSum_mem_ratCast_iff {n : ℕ} (x : Fin n → GaussianInt) :
     have hyre_ne : (y.re : ℝ) ≠ 0 := by
       intro h0; have h1 : y.re = 0 := by exact_mod_cast h0
       rw [h1] at hy_abs2; simp at hy_abs2
-    have hpoly_zero : ∑ k : Fin n, (x k).im * y.re ^ (n - 1 - k.1) = 0 := by
+    have hpoly_zero : ∑ k : Fin n, (x k).im * y.re ^ (n - 1 - k.val) = 0 := by
       have hmul := congrArg (· * (y.re : ℝ) ^ n) him_zero; rw [zero_mul, Finset.sum_mul] at hmul
-      have hreal_sum : ∑ k : Fin n, ((x k).im : ℝ) * (y.re : ℝ) ^ (n - 1 - k.1) = 0 := by
+      have hreal_sum : ∑ k : Fin n, ((x k).im : ℝ) * (y.re : ℝ) ^ (n - 1 - k.val) = 0 := by
         rw [← hmul]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-        have hsplit : n = (k.1 + 1) + (n - 1 - k.1) := by omega
-        rw [show (y.re : ℝ) ^ n = (y.re : ℝ) ^ (k.1 + 1) * (y.re : ℝ) ^ (n - 1 - k.1) by
+        have hsplit : n = (k.val + 1) + (n - 1 - k.val) := by omega
+        rw [show (y.re : ℝ) ^ n = (y.re : ℝ) ^ (k.val + 1) * (y.re : ℝ) ^ (n - 1 - k.val) by
           rw [← pow_add, ← hsplit]]; field_simp [hyre_ne]
       exact_mod_cast hreal_sum
     have hbd : ∀ k : Fin n, |(x k).im| < |y.re| := fun k ↦ by
@@ -826,7 +832,7 @@ theorem msRatioSum_mem_ratCast_iff {n : ℕ} (x : Fin n → GaussianInt) :
     intro k; rw [isInt_iff]
     exact fin_base_expansion_zero hy_abs2 (fun j ↦ (x j).im) hbd hpoly_zero k
   · intro hx; have hy_int := msDenom_isInt_of_forall_isInt hx
-    let q : ℚ := (msDenom x).re + ∑ k : Fin n, ((x k).re : ℚ) / ((msDenom x).re : ℚ) ^ (k.1 + 1)
+    let q : ℚ := (msDenom x).re + ∑ k : Fin n, ((x k).re : ℚ) / ((msDenom x).re : ℚ) ^ (k.val + 1)
     refine ⟨q, ?_⟩; rw [msRatioSum_def]
     have hyc : (msDenom x : ℂ) = ((msDenom x).re : ℂ) := by
       simpa using congrArg toComplex hy_int.intCast_re_eq.symm
@@ -837,7 +843,7 @@ theorem msRatioSum_mem_ratCast_iff {n : ℕ} (x : Fin n → GaussianInt) :
 
 end RationalityCriterion
 
-/-! ### One-variable nonzero-divisibility gadget (`zi18.tex`) -/
+/-! ### One-variable nonzero-divisibility gadget -/
 
 section NonzeroDivGadget
 

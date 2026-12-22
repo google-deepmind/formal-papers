@@ -53,6 +53,11 @@ tree polynomials (`exists_treePoly_integral_sub_le`, `integral_abs_setIntegral_s
   `DenseGraphLimits.weightedPairMeasure_const_zero_ne_const_half`:
   concrete non-vacuity and separation witnesses on the constant `1/2`, `K₂`, and constant `0`
   graphons.
+
+## References
+
+* Jan Hladký, Daniel Iľkovič, Jared León, Xichao Shu, *On cospectral graphons*, arXiv:2411.13229
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,13 +181,13 @@ open BoundedContinuousFunction
 
 private def fstCoordBCF (T : RootedTree) : ((RootedTree → I) × (RootedTree → I)) →ᵇ ℝ :=
   mkOfBound ⟨fun q ↦ (q.1 T : ℝ),
-    continuous_subtype_val.comp ((continuous_apply T).comp continuous_fst)⟩ 1 fun q₁ q₂ ↦
-    Real.dist_le_of_mem_Icc_01 (q₁.1 T).2 (q₂.1 T).2
+    continuous_subtypeVal.comp ((continuous_apply T).comp continuous_fst)⟩ 1 fun q₁ q₂ ↦
+    Real.dist_le_of_mem_Icc_01 (q₁.1 T).property (q₂.1 T).property
 
 private def sndCoordBCF (T : RootedTree) : ((RootedTree → I) × (RootedTree → I)) →ᵇ ℝ :=
   mkOfBound ⟨fun q ↦ (q.2 T : ℝ),
-    continuous_subtype_val.comp ((continuous_apply T).comp continuous_snd)⟩ 1 fun q₁ q₂ ↦
-    Real.dist_le_of_mem_Icc_01 (q₁.2 T).2 (q₂.2 T).2
+    continuous_subtypeVal.comp ((continuous_apply T).comp continuous_snd)⟩ 1 fun q₁ q₂ ↦
+    Real.dist_le_of_mem_Icc_01 (q₁.2 T).property (q₂.2 T).property
 
 private theorem fstCoordBCF_apply (T : RootedTree) (q : (RootedTree → I) × (RootedTree → I)) :
     fstCoordBCF T q = (q.1 T : ℝ) := by rfl
@@ -198,13 +203,13 @@ private theorem measurable_listProd_fst_snd (ts₁ ts₂ : List RootedTree) :
     | nil => simp [measurable_const]
     | cons T ts ih =>
       simp only [List.map_cons, List.prod_cons]
-      exact (continuous_subtype_val.comp (continuous_apply T)).measurable.mul ih
+      exact (continuous_subtypeVal.comp (continuous_apply T)).measurable.mul ih
   have h2 : Measurable fun φ : RootedTree → I ↦ (ts₂.map fun T ↦ (φ T : ℝ)).prod := by
     induction ts₂ with
     | nil => simp [measurable_const]
     | cons T ts ih =>
       simp only [List.map_cons, List.prod_cons]
-      exact (continuous_subtype_val.comp (continuous_apply T)).measurable.mul ih
+      exact (continuous_subtypeVal.comp (continuous_apply T)).measurable.mul ih
   exact (h1.comp measurable_fst).mul (h2.comp measurable_snd)
 
 private theorem integral_listProd_weightedPairMeasure {Ω : Type*} [MeasurableSpace Ω]
@@ -558,8 +563,8 @@ private theorem abs_evalAlg_le (p : TreePoly) (φ : RootedTree → I) :
       | cons T ts' ihts =>
         simp only [List.map_cons, List.prod_cons, abs_mul]
         have hT : |(φ T : ℝ)| ≤ 1 := by
-          rw [abs_of_nonneg (φ T).2.1]
-          exact (φ T).2.2
+          rw [abs_of_nonneg (φ T).property.1]
+          exact (φ T).property.2
         exact (mul_le_of_le_one_left (abs_nonneg _) hT).trans ihts
     rw [evalAlg_cons, coeffAbsSum_cons]
     refine (abs_add_le _ _).trans (add_le_add ?_ ih)
@@ -574,9 +579,9 @@ private theorem abs_parentPoly_le (p : TreePoly) (φ : RootedTree → I) :
     rcases x with ⟨c, ts⟩
     rw [parentPoly_cons, coeffAbsSum_cons]
     refine (abs_add_le _ _).trans (add_le_add ?_ ih)
-    rw [abs_mul, abs_of_nonneg (φ (RootedTree.node [RootedTree.merge ts])).2.1]
+    rw [abs_mul, abs_of_nonneg (φ (RootedTree.node [RootedTree.merge ts])).property.1]
     exact mul_le_of_le_one_right (abs_nonneg c)
-      (φ (RootedTree.node [RootedTree.merge ts])).2.2
+      (φ (RootedTree.node [RootedTree.merge ts])).property.2
 
 /-- Every tree polynomial `TreePoly.evalAlg p` is continuous on `RootedTree → I`. -/
 theorem continuous_evalAlg (p : TreePoly) : Continuous (evalAlg p) := by
@@ -592,7 +597,7 @@ theorem continuous_evalAlg (p : TreePoly) : Continuous (evalAlg p) := by
       | nil => simp [continuous_const]
       | cons T ts' ihts =>
         simp only [List.map_cons, List.prod_cons]
-        exact (continuous_subtype_val.comp (continuous_apply T)).mul ihts
+        exact (continuous_subtypeVal.comp (continuous_apply T)).mul ihts
     have hfun : evalAlg ((c, ts) :: p) =
         fun φ ↦ c * (ts.map fun T ↦ (φ T : ℝ)).prod + evalAlg p φ :=
       funext (evalAlg_cons c ts p)
@@ -615,7 +620,7 @@ theorem continuous_parentPoly (p : TreePoly) : Continuous (parentPoly p) := by
     rw [hfun]
     have hc : Continuous fun φ : RootedTree → I ↦
         (φ (RootedTree.node [RootedTree.merge ts]) : ℝ) :=
-      continuous_subtype_val.comp (continuous_apply (RootedTree.node [RootedTree.merge ts]))
+      continuous_subtypeVal.comp (continuous_apply (RootedTree.node [RootedTree.merge ts]))
     exact (continuous_const.mul hc).add ih
 
 /-- Every tree polynomial `TreePoly.evalAlg p` is measurable on `RootedTree → I`. -/

@@ -40,6 +40,12 @@ Gray–Mathews 1895; Gradshteyn–Ryzhik §8.570):
   `Real.lommelS_ode`.
 * `Real.lommelS_half_half`, `Real.lommelS_three_halves_half`,
   `Real.lommelS_neg_half_half_not_ode`.
+
+## References
+
+* A. Curcio, G. Dattoli, E. Di Palma, P. Natalini, P. E. Ricci, *Nearly cosine series and
+  generalized trigonometric functions*, arXiv:2410.22850 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -79,6 +79,11 @@ Standard periodic resolvent calculus for dispersive partial differential equatio
 of `(1 - μ ∂ₓ²)⁻¹` and `(1 + ∂ₓ⁴)⁻¹` into first-order periodic resolvents
 `(\zeta - \partial_x)^{-1}` with `\mathrm{Re}(\zeta) \neq 0`, convolution representation on
 `[0, T]`, parametric smoothness on `I × ℝ`, and `L²`-energy uniqueness on the torus `ℝ / Tℤ`.
+
+## References
+
+* Qifeng Zhang, Tong Yan, Guang-hua Gao, *The energy method for high-order invariants in shallow
+  water wave equations*, arXiv:2301.00990 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -269,12 +274,12 @@ private lemma contDiffOn_integral_unitInterval {n : ℕ} {I : Set ℝ} (hI : IsO
     ContDiffOn ℝ n (fun p : ℝ × ℝ ↦ ∫ s in (0 : ℝ)..1, G (p, s)) (I ×ˢ Set.univ) := by
   have hres : ContDiffOn ℝ (n : ℕ∞)
       (fun p : ℝ × ℝ ↦
-        ∫ s : unitInterval, (1 : ℝ) • G (p, s.1) ∂(volume : Measure unitInterval))
+        ∫ s : unitInterval, (1 : ℝ) • G (p, s.val) ∂(volume : Measure unitInterval))
       (I ×ˢ Set.univ) :=
     TauCeti.contDiffOn_integral_smul_of_contDiffOn (E := ℝ × ℝ) (P := ℝ) (n := (n : ℕ∞))
       (μ := (volume : Measure unitInterval)) (g := fun _ : unitInterval ↦ (1 : ℝ))
       (F := G) (W := (I ×ˢ (Set.univ : Set ℝ)) ×ˢ (Set.univ : Set ℝ))
-      (integrable_const (1 : ℝ)) continuous_subtype_val
+      (integrable_const (1 : ℝ)) continuous_subtypeVal
       ((hI.prod isOpen_univ).prod isOpen_univ)
       (hG.of_le (by exact_mod_cast le_rfl)) (fun p hp _ ↦ ⟨hp, Set.mem_univ _⟩)
   refine (hres.congr fun p _ ↦ ?_).of_le (by exact_mod_cast le_rfl)

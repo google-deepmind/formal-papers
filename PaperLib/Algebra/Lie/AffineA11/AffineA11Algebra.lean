@@ -48,6 +48,11 @@ with explicit root-vector spans.
   `PaperLib.Algebra.Lie.AffineA11.psl22_mem_span_gen`,
   `PaperLib.Algebra.Lie.AffineA11.psl22NegSubmodule_mem_span_negRoots`,
   `PaperLib.Algebra.Lie.AffineA11.psl22PosSubmodule_mem_span_posRoots`.
+
+## References
+
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -98,7 +103,7 @@ private def decompositionQuotientGrading {M : Type*} [AddCommGroup M] [Module �
       have hproj : ∀ {j : ZMod 2} (z : ↥(𝒬 j)) (k : ZMod 2),
           (mkP k (z : M ⧸ S) : M ⧸ S) = if k = j then (z : M ⧸ S) else 0 := by
         intro j z k
-        have hz' : (z : M ⧸ S) ∈ (ℳ (j + p₀)).map S.mkQ := h𝒬 j ▸ z.2
+        have hz' : (z : M ⧸ S) ∈ (ℳ (j + p₀)).map S.mkQ := h𝒬 j ▸ z.property
         obtain ⟨x, hx, hxz⟩ := Submodule.mem_map.mp hz'
         have hp : (mkP k (z : M ⧸ S) : M ⧸ S) = S.mkQ (proj ℳ (k + p₀) x) := by
           simp [mkP, ← hxz]
@@ -203,10 +208,10 @@ def mkGradedAlgebraMat22Grading : GradedAlgebra mat22Grading where
           LinearMap.id_apply]
         have hsame : ∀ i j, projMat22 p (B : Matrix (Fin 4) (Fin 4) ℂ) i j =
             (B : Matrix (Fin 4) (Fin 4) ℂ) i j := fun i j ↦ by
-          dsimp [projMat22]; split_ifs with h <;> [rfl; exact (B.2 i j h).symm]
+          dsimp [projMat22]; split_ifs with h <;> [rfl; exact (B.property i j h).symm]
         have hne : ∀ {q}, q ≠ p → ∀ i j,
             projMat22 q (B : Matrix (Fin 4) (Fin 4) ℂ) i j = 0 := fun hqp i j ↦ by
-          dsimp [projMat22]; split_ifs with h <;> [exact B.2 i j (h ▸ hqp); rfl]
+          dsimp [projMat22]; split_ifs with h <;> [exact B.property i j (h ▸ hqp); rfl]
         rcases eq_zero_or_eq_one p with rfl | rfl
         · rw [show mkP 0 (B : Matrix (Fin 4) (Fin 4) ℂ) = B from Subtype.ext (Matrix.ext hsame),
             show mkP 1 (B : Matrix (Fin 4) (Fin 4) ℂ) = 0 from
@@ -324,7 +329,7 @@ instance instLieSuperalgebraSl22 : LieSuperalgebra ℂ sl22Grading := mkLieSuper
 
 theorem sl22_bracket_of_mem {i j : ZMod 2} {x y : sl22}
     (hx : x ∈ sl22Grading i) (hy : y ∈ sl22Grading j) :
-    (bracket sl22Grading x y : Matrix (Fin 4) (Fin 4) ℂ) = supercommutator i j x.1 y.1 := by
+    (bracket sl22Grading x y : Matrix (Fin 4) (Fin 4) ℂ) = supercommutator i j x.val y.val := by
   let _ : LieSuperalgebra ℂ mat22Grading := ofGradedAlgebra mat22Grading
   change ((LieSuperalgebra.subalgebra mat22Grading isGradedSubmodule_sl22Submodule
     sl22_ofGradedAlgebra_bracket_mem).bracket x y : Matrix (Fin 4) (Fin 4) ℂ) = _
@@ -481,17 +486,17 @@ instance instLieSuperalgebraPsl22 : LieSuperalgebra ℂ psl22Grading := mkLieSup
 
 private def psl22BilinRight (x : sl22) : psl22 →ₗ[ℂ] ℂ :=
   sl22Center.liftQ
-    { toFun := fun y ↦ supertrace (x.1 * y.1)
+    { toFun := fun y ↦ supertrace (x.val * y.val)
       map_add' := fun _ _ ↦ by simp only [Submodule.coe_add, mul_add, map_add]
       map_smul' := fun _ _ ↦ by
         simp only [SetLike.val_smul, mul_smul_comm, map_smul, smul_eq_mul, RingHom.id_apply] }
     fun y hy ↦ by
       obtain ⟨c, hc⟩ := mem_sl22Center_iff.mp hy
-      change supertrace (x.1 * y.1) = 0
-      rw [hc, mul_smul_comm, mul_one, map_smul, mem_sl22Submodule_iff.mp x.2, smul_zero]
+      change supertrace (x.val * y.val) = 0
+      rw [hc, mul_smul_comm, mul_one, map_smul, mem_sl22Submodule_iff.mp x.property, smul_zero]
 
 private lemma psl22BilinRight_mk (x y : sl22) :
-    psl22BilinRight x (psl22Mk y) = supertrace (x.1 * y.1) :=
+    psl22BilinRight x (psl22Mk y) = supertrace (x.val * y.val) :=
   Submodule.liftQ_apply _ _ y
 
 private def psl22BilinHom : sl22 →ₗ[ℂ] psl22 →ₗ[ℂ] ℂ where
@@ -511,14 +516,14 @@ private lemma psl22BilinHom_ker (x : sl22) (hx : x ∈ sl22Center) : psl22BilinH
     obtain ⟨c, hc⟩ := mem_sl22Center_iff.mp hx
     change psl22BilinRight x (psl22Mk y) = 0
     rw [psl22BilinRight_mk, hc, smul_mul_assoc, one_mul, map_smul,
-      mem_sl22Submodule_iff.mp y.2, smul_zero]
+      mem_sl22Submodule_iff.mp y.property, smul_zero]
 
 /-- Invariant supersymmetric supertrace bilinear form on $\mathfrak{psl}(2\mid 2)$. -/
 def psl22BilinForm : LinearMap.BilinForm ℂ psl22 :=
   sl22Center.liftQ psl22BilinHom psl22BilinHom_ker
 
 @[simp, grind =] theorem psl22BilinForm_mk (x y : sl22) :
-    psl22BilinForm (psl22Mk x) (psl22Mk y) = supertrace (x.1 * y.1) :=
+    psl22BilinForm (psl22Mk x) (psl22Mk y) = supertrace (x.val * y.val) :=
   psl22BilinRight_mk x y
 
 theorem psl22BilinForm_eq_zero_of_ne {i j : ZMod 2} (hij : i ≠ j) {q₁ q₂ : psl22}
@@ -564,9 +569,9 @@ theorem psl22BilinForm_invariant {i j : ZMod 2} {q₁ q₂ : psl22} (q₃ : psl2
           rcases eq_zero_or_eq_one k with rfl | rfl <;> revert h0 <;> decide
       have hsc := supertrace_supercommutator_eq_zero hy (mat22Grading_mul_mem hx hz)
       rw [supercommutator_def, hik, map_sub, supertrace_units_smul] at hsc
-      have hperm : supertrace (y.1 * (x.1 * z.1)) =
-          (koszulSign j j : ℂ) * supertrace (x.1 * (z.1 * y.1)) := by
-        rw [← mul_assoc x.1 z.1 y.1]; exact sub_eq_zero.mp hsc
+      have hperm : supertrace (y.val * (x.val * z.val)) =
+          (koszulSign j j : ℂ) * supertrace (x.val * (z.val * y.val)) := by
+        rw [← mul_assoc x.val z.val y.val]; exact sub_eq_zero.mp hsc
       have hsignZ : ((koszulSign i j : ℤ) * koszulSign j j) = koszulSign j k := by
         rcases eq_zero_or_eq_one i with rfl | rfl <;> rcases eq_zero_or_eq_one j with rfl | rfl <;>
           rcases eq_zero_or_eq_one k with rfl | rfl <;> revert h0 <;> decide
@@ -586,7 +591,7 @@ theorem psl22BilinForm_invariant {i j : ZMod 2} {q₁ q₂ : psl22} (q₃ : psl2
     hhom (proj_mem psl22Grading 0 q₃), hhom (proj_mem psl22Grading 1 q₃)]
 
 private def sl22DiagToSl22 : sl22Diag →ₗ[ℂ] sl22 where
-  toFun A := ⟨A.1, A.2.2⟩
+  toFun A := ⟨A.val, A.property.2⟩
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext (by simp)
 
@@ -595,11 +600,11 @@ def sl22DiagToPsl22 : (sl22Diag ⧸ sl22ScalarLine) →ₗ[ℂ] psl22 :=
   sl22ScalarLine.liftQ (psl22Mk.comp sl22DiagToSl22)
     fun A hA ↦ by
       obtain ⟨c, hc⟩ := (mem_sl22ScalarLine_iff A).mp hA
-      change psl22Mk ⟨A.1, A.2.2⟩ = 0
+      change psl22Mk ⟨A.val, A.property.2⟩ = 0
       rw [psl22Mk_eq_zero_iff, mem_sl22Center_iff]; exact ⟨c, hc⟩
 
 @[simp, grind =] theorem sl22DiagToPsl22_mk (A : sl22Diag) :
-    sl22DiagToPsl22 (Submodule.Quotient.mk A) = psl22Mk ⟨A.1, A.2.2⟩ := by
+    sl22DiagToPsl22 (Submodule.Quotient.mk A) = psl22Mk ⟨A.val, A.property.2⟩ := by
   rw [sl22DiagToPsl22]; rfl
 
 theorem sl22DiagToPsl22_injective : Function.Injective sl22DiagToPsl22 := by
@@ -608,13 +613,14 @@ theorem sl22DiagToPsl22_injective : Function.Injective sl22DiagToPsl22 := by
   rw [sl22DiagToPsl22_mk, psl22Mk_eq_zero_iff, mem_sl22Center_iff] at hq
   exact (Submodule.Quotient.mk_eq_zero sl22ScalarLine).mpr ((mem_sl22ScalarLine_iff A).mpr hq)
 
-private lemma sl22Diag_mem_zero (A : sl22Diag) : (⟨A.1, A.2.2⟩ : sl22) ∈ sl22Grading 0 :=
-  fun i j hij ↦ A.2.1 i j fun he ↦ by subst he; exact hij (fin4Parity_add_self i)
+private lemma sl22Diag_mem_zero (A : sl22Diag) : (⟨A.val, A.property.2⟩ : sl22) ∈ sl22Grading 0 :=
+  fun i j hij ↦ A.property.1 i j fun he ↦ by subst he; exact hij (fin4Parity_add_self i)
 
 theorem sl22DiagToPsl22_mem_zero (q : sl22Diag ⧸ sl22ScalarLine) :
     sl22DiagToPsl22 q ∈ psl22Grading 0 := by
   obtain ⟨A, rfl⟩ := Submodule.Quotient.mk_surjective sl22ScalarLine q
-  exact mem_psl22Grading_iff.mpr ⟨⟨A.1, A.2.2⟩, sl22Diag_mem_zero A, (sl22DiagToPsl22_mk A).symm⟩
+  exact mem_psl22Grading_iff.mpr ⟨⟨A.val, A.property.2⟩, sl22Diag_mem_zero A,
+      (sl22DiagToPsl22_mk A).symm⟩
 
 theorem psl22BilinForm_sl22DiagToPsl22 (u v : sl22Diag ⧸ sl22ScalarLine) :
     psl22BilinForm (sl22DiagToPsl22 u) (sl22DiagToPsl22 v) = sl22BilinForm u v := by
@@ -860,15 +866,15 @@ private lemma matRank_inj {i j : Fin 4} (h : matRank i = matRank j) : i = j := b
   fin_cases i <;> fin_cases j <;> simp [matRank] at h <;> rfl
 
 private def sl22ZeroOn (P : Fin 4 → Fin 4 → Prop) : Submodule ℂ sl22 where
-  carrier := {x | ∀ i j : Fin 4, P i j → x.1 i j = 0}
+  carrier := {x | ∀ i j : Fin 4, P i j → x.val i j = 0}
   zero_mem' _ _ _ := rfl
   add_mem' hx hy i j hij := by simp [hx i j hij, hy i j hij]
   smul_mem' r _ hx i j hij := by simp [hx i j hij]
 
 private lemma coe_proj_sl22Grading (p : ZMod 2) (x : sl22) :
-    (proj sl22Grading p x : Matrix (Fin 4) (Fin 4) ℂ) = projMat22 p x.1 := by
+    (proj sl22Grading p x : Matrix (Fin 4) (Fin 4) ℂ) = projMat22 p x.val := by
   have hx : (proj sl22Grading 0 x : Matrix (Fin 4) (Fin 4) ℂ) +
-      (proj sl22Grading 1 x : Matrix (Fin 4) (Fin 4) ℂ) = x.1 := by
+      (proj sl22Grading 1 x : Matrix (Fin 4) (Fin 4) ℂ) = x.val := by
     rw [← Submodule.coe_add, proj_zero_add_proj_one]
   have h0 : (proj sl22Grading 0 x : Matrix (Fin 4) (Fin 4) ℂ) ∈ mat22Grading 0 :=
     mem_sl22Grading_iff.mp (proj_mem sl22Grading 0 x)
@@ -888,8 +894,8 @@ private lemma isGradedSubmodule_sl22ZeroOn (P : Fin 4 → Fin 4 → Prop) :
 
 private lemma sl22ZeroOn_bracket {P Q R : Fin 4 → Fin 4 → Prop}
     (ht1 : ∀ i j k, R i k → P i j ∨ Q j k) (ht2 : ∀ i j k, R i k → Q i j ∨ P j k)
-    {x y : sl22} (hx : ∀ i j, P i j → x.1 i j = 0)
-    (hy : ∀ i j, Q i j → y.1 i j = 0) : bracket sl22Grading x y ∈ sl22ZeroOn R := by
+    {x y : sl22} (hx : ∀ i j, P i j → x.val i j = 0)
+    (hy : ∀ i j, Q i j → y.val i j = 0) : bracket sl22Grading x y ∈ sl22ZeroOn R := by
   have hmul : ∀ {X Y : Matrix (Fin 4) (Fin 4) ℂ} {U V : Fin 4 → Fin 4 → Prop},
       (∀ i j, U i j → X i j = 0) → (∀ i j, V i j → Y i j = 0) →
       (∀ i j k, R i k → U i j ∨ V j k) → ∀ i k, R i k → (X * Y) i k = 0 :=
@@ -1014,7 +1020,8 @@ theorem psl22CartanSubmodule_bracket_eq_zero {x y : psl22}
         by_cases hki : i = k
         · subst hki; rw [hN i j hij, mul_zero]
         · rw [hM i k hki, zero_mul]
-  rw [hsum A.1 B.1 A.2.1 B.2.1, hsum B.1 A.1 B.2.1 A.2.1]; split_ifs <;> simp [mul_comm]
+  rw [hsum A.val B.val A.property.1 B.property.1, hsum B.val A.val B.property.1 A.property.1];
+      split_ifs <;> simp [mul_comm]
 
 theorem psl22Cartan_psl22Pos_bracket_mem {x y : psl22}
     (hx : x ∈ psl22CartanSubmodule) (hy : y ∈ psl22PosSubmodule) :
@@ -1027,7 +1034,7 @@ theorem psl22Cartan_psl22Pos_bracket_mem {x y : psl22}
       by_cases hij : i = j <;> [exact Or.inr (hij ▸ hik); exact Or.inl hij])
     (fun i j k (hik : matRank k ≤ matRank i) ↦ by
       by_cases hjk : j = k <;> [exact Or.inl (hjk ▸ hik); exact Or.inr hjk])
-    A.2.1 hb)
+    A.property.1 hb)
 
 /-- The Cartan subalgebra normalizes the negative nilpotent subalgebra $\mathfrak{n}_-$. -/
 theorem psl22Cartan_psl22Neg_bracket_mem {x y : psl22}
@@ -1041,24 +1048,24 @@ theorem psl22Cartan_psl22Neg_bracket_mem {x y : psl22}
       by_cases hij : i = j <;> [exact Or.inr (hij ▸ hik); exact Or.inl hij])
     (fun i j k (hik : matRank i ≤ matRank k) ↦ by
       by_cases hjk : j = k <;> [exact Or.inl (hjk ▸ hik); exact Or.inr hjk])
-    A.2.1 hb)
+    A.property.1 hb)
 
 theorem psl22_eq_add_tri (q : psl22) :
     ∃ n ∈ psl22NegSubmodule, ∃ h ∈ psl22CartanSubmodule, ∃ p ∈ psl22PosSubmodule,
       q = n + h + p := by
   obtain ⟨x, rfl⟩ := psl22Mk_surjective q
-  have hxstr : supertrace x.1 = 0 := x.2
-  let n : sl22 := ⟨Matrix.of fun i j ↦ if matRank j < matRank i then x.1 i j else 0, by
+  have hxstr : supertrace x.val = 0 := x.property
+  let n : sl22 := ⟨Matrix.of fun i j ↦ if matRank j < matRank i then x.val i j else 0, by
     rw [mem_sl22Submodule_iff, supertrace_apply]; simp⟩
-  let h : sl22Diag := ⟨Matrix.of fun i j ↦ if i = j then x.1 i j else 0,
+  let h : sl22Diag := ⟨Matrix.of fun i j ↦ if i = j then x.val i j else 0,
     ⟨fun i j hij ↦ by simp [hij], by rw [supertrace_apply]; simpa [supertrace_apply] using hxstr⟩⟩
-  let p : sl22 := ⟨Matrix.of fun i j ↦ if matRank i < matRank j then x.1 i j else 0, by
+  let p : sl22 := ⟨Matrix.of fun i j ↦ if matRank i < matRank j then x.val i j else 0, by
     rw [mem_sl22Submodule_iff, supertrace_apply]; simp⟩
   refine ⟨psl22Mk n, Submodule.mem_map_of_mem fun i j hij ↦ by simp [n, not_lt.mpr hij],
     sl22DiagToPsl22 (Submodule.Quotient.mk h), ⟨_, rfl⟩,
     psl22Mk p, Submodule.mem_map_of_mem fun i j hij ↦ by simp [p, not_lt.mpr hij], ?_⟩
   rw [sl22DiagToPsl22_mk, ← map_add, ← map_add]; congr 1; apply Subtype.ext; apply Matrix.ext
-  intro i j; change x.1 i j = n.1 i j + h.1 i j + p.1 i j
+  intro i j; change x.val i j = n.val i j + h.val i j + p.val i j
   rcases lt_trichotomy (matRank i) (matRank j) with hlt | heq | hgt
   · have hne : i ≠ j := fun he ↦ by subst he; exact lt_irrefl _ hlt
     simp [n, h, p, hlt, hne, not_lt.mpr hlt.le]
@@ -1080,7 +1087,7 @@ theorem psl22_tri_unique {n h p : psl22} (hn : n ∈ psl22NegSubmodule)
       have hc0 := congrArg (fun M : Matrix (Fin 4) (Fin 4) ℂ ↦ M i j) hc
       simp only [Submodule.coe_add, Matrix.add_apply, Matrix.smul_apply,
         Matrix.one_apply_ne hne, smul_zero] at hc0
-      rwa [H.2.1 i j hne, hP i j hij.le, add_zero, add_zero] at hc0
+      rwa [H.property.1 i j hne, hP i j hij.le, add_zero, add_zero] at hc0
     · exact hN i j (not_lt.mp hij)
   have hP0 : P = 0 := Subtype.ext <| Matrix.ext fun i j ↦ by
     by_cases hij : matRank i < matRank j
@@ -1088,7 +1095,7 @@ theorem psl22_tri_unique {n h p : psl22} (hn : n ∈ psl22NegSubmodule)
       have hc0 := congrArg (fun M : Matrix (Fin 4) (Fin 4) ℂ ↦ M i j) hc
       simp only [Submodule.coe_add, Matrix.add_apply, Matrix.smul_apply,
         Matrix.one_apply_ne hne, smul_zero] at hc0
-      rwa [hN i j hij.le, H.2.1 i j hne, zero_add, zero_add] at hc0
+      rwa [hN i j hij.le, H.property.1 i j hne, zero_add, zero_add] at hc0
     · exact hP i j (not_lt.mp hij)
   have hH0 : sl22DiagToPsl22 (Submodule.Quotient.mk H) = 0 := by
     rw [sl22DiagToPsl22_mk, psl22Mk_eq_zero_iff, mem_sl22Center_iff]
@@ -1127,17 +1134,17 @@ theorem psl22_mem_span_gen (q : psl22) :
     q ∈ Submodule.span ℂ ({psl22CartanMap theta, psl22CartanMap alpha2} ∪
       {r | ∃ i j : Fin 4, ∃ hij : i ≠ j, r = psl22E i j hij}) := by
   obtain ⟨x, rfl⟩ := psl22Mk_surjective q
-  have hxstr : supertrace x.1 = 0 := x.2
-  let H : sl22Diag := ⟨Matrix.of fun i j ↦ if i = j then x.1 i j else 0,
+  have hxstr : supertrace x.val = 0 := x.property
+  let H : sl22Diag := ⟨Matrix.of fun i j ↦ if i = j then x.val i j else 0,
     ⟨fun i j hij ↦ by simp [hij], by rw [supertrace_apply]; simpa [supertrace_apply] using hxstr⟩⟩
   let xoff : sl22 := ∑ i : Fin 4, ∑ j : Fin 4,
-    if hij : i = j then 0 else x.1 i j • sl22E i j hij
-  have hx : x = ⟨H.1, H.2.2⟩ + xoff := Subtype.ext <| Matrix.ext fun r s ↦ by
-    change x.1 r s = H.1 r s + (xoff : Matrix (Fin 4) (Fin 4) ℂ) r s
-    rw [sl22_offdiag_sum_apply x.1 r s]; by_cases hrs : r = s <;> simp [H, hrs]
+    if hij : i = j then 0 else x.val i j • sl22E i j hij
+  have hx : x = ⟨H.val, H.property.2⟩ + xoff := Subtype.ext <| Matrix.ext fun r s ↦ by
+    change x.val r s = H.val r s + (xoff : Matrix (Fin 4) (Fin 4) ℂ) r s
+    rw [sl22_offdiag_sum_apply x.val r s]; by_cases hrs : r = s <;> simp [H, hrs]
   rw [hx, map_add]; refine add_mem ?_ ?_
   · obtain ⟨v, hv⟩ := sl22CartanEquiv.surjective (Submodule.Quotient.mk H)
-    have hveq : psl22Mk ⟨H.1, H.2.2⟩ = psl22CartanMap ⟨0, v 0, v 1, 0⟩ := by
+    have hveq : psl22Mk ⟨H.val, H.property.2⟩ = psl22CartanMap ⟨0, v 0, v 1, 0⟩ := by
       rw [← sl22DiagToPsl22_mk, ← hv]; rfl
     rw [hveq]; exact Submodule.span_mono Set.subset_union_left (psl22_cartan_mem_span _)
   · simp only [xoff, map_sum]; refine sum_mem fun i _ ↦ sum_mem fun j _ ↦ ?_
@@ -1151,11 +1158,11 @@ private lemma psl22NegSubmodule_mem_span_gen {q : psl22} (hq : q ∈ psl22NegSub
   obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hq
   let xoff : sl22 := ∑ i : Fin 4, ∑ j : Fin 4,
     if hij : matRank j < matRank i then
-      x.1 i j • sl22E i j fun he ↦ by subst he; exact lt_irrefl _ hij
+      x.val i j • sl22E i j fun he ↦ by subst he; exact lt_irrefl _ hij
     else 0
   have hx' : x = xoff := Subtype.ext <| Matrix.ext fun r s ↦ by
     have hsum : (xoff : Matrix (Fin 4) (Fin 4) ℂ) r s =
-        if matRank s < matRank r then x.1 r s else 0 := by
+        if matRank s < matRank r then x.val r s else 0 := by
       simp only [xoff, Fin.sum_univ_four, Submodule.coe_add, Matrix.add_apply]
       fin_cases r <;> fin_cases s <;> simp [matRank, sl22E]
     rw [hsum]; split_ifs with h
@@ -1172,11 +1179,11 @@ private lemma psl22PosSubmodule_mem_span_gen {q : psl22} (hq : q ∈ psl22PosSub
   obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hq
   let xoff : sl22 := ∑ i : Fin 4, ∑ j : Fin 4,
     if hij : matRank i < matRank j then
-      x.1 i j • sl22E i j fun he ↦ by subst he; exact lt_irrefl _ hij
+      x.val i j • sl22E i j fun he ↦ by subst he; exact lt_irrefl _ hij
     else 0
   have hx' : x = xoff := Subtype.ext <| Matrix.ext fun r s ↦ by
     have hsum : (xoff : Matrix (Fin 4) (Fin 4) ℂ) r s =
-        if matRank r < matRank s then x.1 r s else 0 := by
+        if matRank r < matRank s then x.val r s else 0 := by
       simp only [xoff, Fin.sum_univ_four, Submodule.coe_add, Matrix.add_apply]
       fin_cases r <;> fin_cases s <;> simp [matRank, sl22E]
     rw [hsum]; split_ifs with h

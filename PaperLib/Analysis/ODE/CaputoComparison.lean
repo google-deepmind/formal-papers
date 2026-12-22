@@ -48,6 +48,12 @@ solvability for $\alpha > 0$) under standard Lean axioms, building on `ODE.Solve
   global positive invariance of open intervals $(a, b)$.
 - `ODE.existsUnique_solvesCaputoIVP_logistic_mem_Ioo`,
   `ODE.not_exists_solvesCaputoIVP_const_one_mem_Ioo`: logistic and boundary-sharpness witnesses.
+
+## References
+
+* Sebastian Builes, Jhoana P Romero-Leiton, Leon A. Valencia, *A comparative study of three
+  mathematical approaches applied to the reversal of AMR*, arXiv:2411.05235 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

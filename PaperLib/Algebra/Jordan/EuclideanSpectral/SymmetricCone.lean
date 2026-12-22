@@ -73,6 +73,12 @@ Cones*, Chapter III):
   `CommJordan.SymmMatrix.instFiniteDimensional`, `CommJordan.SymmMatrix.mem_symmetricCone_iff`,
   `CommJordan.SymmMatrix.one_fin2_mem_symmetricCone`,
   `CommJordan.SymmMatrix.diagonal_one_neg_one_notMem_symmetricCone`
+
+## References
+
+* Masakazu Muramatsu, Hayato Waki, Levent Tuncel, *A Perturbed Sums of Squares Theorem for
+  Polynomial Optimization and its Applications*, arXiv:1304.0065 (2013) (source licensed under
+  CC BY 3.0).
 -/
 
 @[expose] public section
@@ -223,8 +229,8 @@ noncomputable def symmetricCone : PointedCone ℝ J where
     exact add_nonneg (hx w) (hy w)
   smul_mem' c {x} hx := by
     obtain ⟨u, rfl⟩ := hx
-    refine ⟨Real.sqrt c.1 • u, ?_⟩
-    rw [smul_mul_smul_comm, Real.mul_self_sqrt c.2]
+    refine ⟨Real.sqrt c.val • u, ?_⟩
+    rw [smul_mul_smul_comm, Real.mul_self_sqrt c.val_nonneg]
     rfl
 
 /-- Carrier unfolding of `CommJordan.symmetricCone`. -/
@@ -871,7 +877,7 @@ noncomputable instance instEuclideanJordanAlgebra : EuclideanJordanAlgebra (Symm
 /-- **Symmetric cone of real symmetric matrices**: `A ∈ symmetricCone (SymmMatrix n)` holds if and
 only if the underlying matrix `A.1` is positive semidefinite (`A.1.PosSemidef`). -/
 theorem mem_symmetricCone_iff {A : SymmMatrix n} :
-    A ∈ symmetricCone (SymmMatrix n) ↔ A.1.PosSemidef := by
+    A ∈ symmetricCone (SymmMatrix n) ↔ A.val.PosSemidef := by
   rw [CommJordan.mem_symmetricCone_iff]
   constructor
   · rintro ⟨U, rfl⟩
@@ -897,7 +903,7 @@ theorem mem_symmetricCone_iff {A : SymmMatrix n} :
     refine ⟨⟨S, hS_symm⟩, SymmMatrix.ext ?_⟩
     rw [mul_self_val]
     have hQ : star Q * Q = 1 := Unitary.coe_star_mul_self u
-    have hspec : A.1 = Q * Matrix.diagonal d * star Q := by
+    have hspec : A.val = Q * Matrix.diagonal d * star Q := by
       have hs := hA.1.spectral_theorem
       simpa only [Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.id_comp] using hs
     have hrr : (fun i ↦ r i * r i) = d :=
@@ -907,7 +913,7 @@ theorem mem_symmetricCone_iff {A : SymmMatrix n} :
           dsimp only [S]; simp only [mul_assoc]
       _ = Q * (Matrix.diagonal r * Matrix.diagonal r) * star Q := by rw [hQ, mul_one]
       _ = Q * Matrix.diagonal d * star Q := by rw [Matrix.diagonal_mul_diagonal, hrr]
-      _ = A.1 := hspec.symm
+      _ = A.val := hspec.symm
 
 /-- Positive cone witness on `SymmMatrix (Fin 2)`: the `2 × 2` identity matrix lies in
 `symmetricCone (SymmMatrix (Fin 2))`. -/

@@ -862,7 +862,7 @@ private lemma exists_exp_of_zmod_add_char {N : ℕ} (hN : 0 < N) (f : ZMod N →
     rw [hnorm1, Complex.ofReal_one, one_mul] at h1
     exact h1.symm
   have hexpN : Complex.exp ((N : ℂ) * (Complex.arg (f 1) * I)) = 1 := by
-    rw [Complex.exp_nat_mul, ← hexp_arg, hf1_pow]
+    rw [Complex.exp_natCast_mul, ← hexp_arg, hf1_pow]
   rw [Complex.exp_eq_one_iff] at hexpN
   obtain ⟨k, hk⟩ := hexpN
   have hk_real : (N : ℝ) * Complex.arg (f 1) = (k : ℝ) * (2 * π) := by
@@ -883,7 +883,7 @@ private lemma exists_exp_of_zmod_add_char {N : ℕ} (hN : 0 < N) (f : ZMod N →
   have hfx : f x = (f 1) ^ x.val := by
     conv_lhs => rw [← ZMod.natCast_zmod_val x]
     exact hf_nat x.val
-  rw [hfx, hexp_arg, ← Complex.exp_nat_mul, harg]
+  rw [hfx, hexp_arg, ← Complex.exp_natCast_mul, harg]
   have hdiv := Int.mul_ediv_add_emod k (N : ℤ)
   have hA_cast : (A : ℤ) = k % (N : ℤ) :=
     Int.toNat_of_nonneg (Int.emod_nonneg k (Nat.cast_ne_zero.mpr hN.ne'))

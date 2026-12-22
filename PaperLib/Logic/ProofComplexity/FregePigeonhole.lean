@@ -62,12 +62,12 @@ private lemma singleton_var_support {α : Type*} (u : α) :
 
 private lemma pair_var_support {α : Type*} [DecidableEq α] {u v : α} (huv : u ≠ v) :
     (Finsupp.single u 1 + Finsupp.single v 1 : α →₀ ℕ).support = {u, v} := by
-  ext x; simp only [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply,
+  ext x; simp only [Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply, Finsupp.single_apply,
     Finset.mem_insert, Finset.mem_singleton]
   constructor
   · intro hx
-    by_cases h1 : u = x; · exact Or.inl h1.symm
-    · by_cases h2 : v = x; · exact Or.inr h2.symm
+    by_cases h1 : x = u; · exact Or.inl h1
+    · by_cases h2 : x = v; · exact Or.inr h2
       · simp [h1, h2] at hx
   · rintro (rfl | rfl) <;> simp [huv, huv.symm]
 
@@ -136,22 +136,22 @@ private lemma polyToModPFormula_bool {p n : ℕ} [Fact p.Prime]
       rw [← Finsupp.single_add]
     rw [hadd]
   have hc2 : f.coeff m₂ = 1 := by
-    rw [hfeq, AddMonoidAlgebra.coeff_add]; simp [MvPolynomial.coeff_monomial, hmne.symm]
-  have hc1 : f.coeff m₁ = -1 := by
     rw [hfeq, AddMonoidAlgebra.coeff_add]; simp [MvPolynomial.coeff_monomial, hmne]
+  have hc1 : f.coeff m₁ = -1 := by
+    rw [hfeq, AddMonoidAlgebra.coeff_add]; simp [MvPolynomial.coeff_monomial, hmne.symm]
   have hsupp : f.support = {m₂, m₁} := by
     classical
     ext m
     rw [MvPolynomial.mem_support_iff, hfeq, AddMonoidAlgebra.coeff_add]
     simp only [Finset.mem_insert, Finset.mem_singleton]
-    by_cases h2 : m₂ = m
-    · subst h2; simp [hmne.symm]
-    · by_cases h1 : m₁ = m
+    by_cases h2 : m = m₂
+    · subst h2; simp [hmne]
+    · by_cases h1 : m = m₁
       · subst h1; simp [h2]
-      · simp only [map_neg, AddMonoidAlgebra.coeff_neg, Finsupp.coe_add, Finsupp.coe_neg,
+      · simp only [map_neg, AddMonoidAlgebra.coeff_neg, FunLike.coe_add, FunLike.coe_neg,
           Pi.add_apply, MvPolynomial.coeff_monomial, Pi.neg_apply, ne_eq]
-        rw [ite_eq_right (fun h ↦ h2 h), ite_eq_right (fun h ↦ h1 h)]
-        simp [Ne.symm h2, Ne.symm h1]
+        rw [ite_eq_right h2, ite_eq_right h1]
+        simp [h2, h1]
   have hm₂_and : monomialToAnd p m₂ = .var v := by
     have hs : m₂.support = {v} := by ext w; simp [m₂]
     rw [monomialToAnd_def, hs, canonicalFinsetList_singleton]; simp
@@ -190,9 +190,7 @@ private lemma pigeonPoly_structure {p n : ℕ} [Fact p.Prime] (i : Fin (n + 1)) 
       Finsupp.single (i, j₁) (1 : ℕ) = Finsupp.single (i, j₂) 1 → j₁ = j₂ := fun j₁ j₂ h ↦ by
     have := congrArg (· (i, j₁)) h
     simp only [Finsupp.single_apply, ite_true] at this
-    by_contra hne
-    have hne' : (i, j₂) ≠ (i, j₁) := fun h' ↦ hne (Prod.ext_iff.mp h').2.symm
-    simp [hne'] at this
+    simpa using this
   have hfeq : f = MvPolynomial.monomial 0 1 +
       ∑ j : Fin n, MvPolynomial.monomial (Finsupp.single (i, j) 1) (-1) := by
     dsimp [f]; rw [sub_eq_add_neg, ← MvPolynomial.C_1, MvPolynomial.C_apply]
@@ -206,11 +204,7 @@ private lemma pigeonPoly_structure {p n : ℕ} [Fact p.Prime] (i : Fin (n + 1)) 
     change (MvPolynomial.monomial 0 (1 : ZMod p)).coeff m +
       (∑ j : Fin n, MvPolynomial.monomial (Finsupp.single (i, j) 1) (-1 : ZMod p)).coeff m = _
     rw [MvPolynomial.coeff_monomial, MvPolynomial.coeff_sum]
-    congr 1
-    · by_cases h0 : m = 0 <;> simp [h0, eq_comm]
-    · refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [MvPolynomial.coeff_monomial]
-      by_cases hj : m = Finsupp.single (i, j) 1 <;> simp [hj, eq_comm]
+    simp_rw [MvPolynomial.coeff_monomial]
   have hcoeff0 : f.coeff 0 = 1 := by rw [hcoeff_m]; simp [hm_ne]
   have hcoeffj : ∀ j : Fin n, f.coeff (Finsupp.single (i, j) 1) = -1 := fun j ↦ by
     rw [hcoeff_m, ite_eq_right (fun h ↦ (hm_ne j).symm h), zero_add, Finset.sum_eq_single j]

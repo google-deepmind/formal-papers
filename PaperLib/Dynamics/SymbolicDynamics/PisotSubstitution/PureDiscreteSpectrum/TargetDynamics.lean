@@ -52,7 +52,7 @@ theorem continuous_shiftBy (σ : Substitution) (k : ℤ) : Continuous (shiftBy �
   apply Continuous.subtype_mk
   apply continuous_pi
   intro j
-  exact (continuous_apply (k + j)).comp continuous_subtype_val
+  exact (continuous_apply (k + j)).comp continuous_subtypeVal
 
 /-- The integer shift as a homeomorphism of the legal two-sided subshift. -/
 @[expose] def shiftHomeomorph (σ : Substitution) (k : ℤ) : Subshift σ ≃ₜ Subshift σ where
@@ -64,7 +64,7 @@ theorem continuous_shiftBy (σ : Substitution) (k : ℤ) : Continuous (shiftBy �
   continuous_invFun := continuous_shiftBy σ (-k)
 
 theorem continuous_roof {σ : Substitution} (ℓ : Letter → ℝ) : Continuous (roof (σ := σ) ℓ) :=
-  continuous_of_discreteTopology.comp ((continuous_apply (0 : ℤ)).comp continuous_subtype_val)
+  continuous_of_discreteTopology.comp ((continuous_apply (0 : ℤ)).comp continuous_subtypeVal)
 
 theorem continuous_translate (σ : Substitution) (ℓ : Letter → ℝ) (t : ℝ) :
     Continuous (translate σ ℓ t) := by

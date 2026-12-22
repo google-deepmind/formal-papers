@@ -50,6 +50,11 @@ programs $\min \{ f(x) \mid h_i(x) = 0,\ g_j(x) \ge 0 \}$:
   `exists_isKKTPoint_secondOrder_matrix_of_isLocalMinOn_hasMFCQ`.
 - `Optimization.exists_abnormal_fritzJohn_secondOrder_fin2`,
   `Optimization.exists_hasMFCQ_multi_multiplier_kkt_secondOrder_fin2`.
+
+## References
+
+* Mengmeng Song, Yong Xia, *Polyak's convexity theorem, Yuan's lemma and S-lemma: extensions and
+  applications*, arXiv:2108.08517 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -538,7 +543,7 @@ private lemma surjective_pi_fderiv_of_linearIndependent {E ιEq : Type*}
     rw [P_eq.hasLICQ_iff]
     let e : ιEq ⊕ {j : Empty // P_eq.ineqCon j x = 0} ≃ ιEq := Equiv.sumEmpty _ _
     have hcomp : Sum.elim (fun i : ιEq ↦ fderiv ℝ (P_eq.eqCon i) x)
-        (fun j : {j : Empty // P_eq.ineqCon j x = 0} ↦ fderiv ℝ (P_eq.ineqCon j.1) x) =
+        (fun j : {j : Empty // P_eq.ineqCon j x = 0} ↦ fderiv ℝ (P_eq.ineqCon j.val) x) =
         (fun i : ιEq ↦ fderiv ℝ (eqCon i) x) ∘ e := by
       ext (i | ⟨j, _⟩) <;> [rfl; exact j.elim]
     rw [hcomp]; exact hEqIndep.comp e e.injective
@@ -580,7 +585,7 @@ private lemma sum_subtype_filter_eq {ι M : Type*} [AddCommMonoid M] [Fintype ι
   rw [hinact, add_zero]
   exact Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_filter.1 hj).2⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-    (fun j _ ↦ ⟨j.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+    (fun j _ ↦ ⟨j.val, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.property⟩, rfl⟩)
     (fun j hj ↦ hg j (Finset.mem_filter.1 hj).2)
 
 end SeparationAndSurjectivityHelpers
@@ -720,7 +725,7 @@ theorem exists_eqFeasible_secondOrder_contDiffAt_curve {E ιEq ιIneq : Type*}
   have hA₂_eq : A₂ = DH ∘L ι := by ext u i; simp [A₂, hDF.fderiv, DF, Daff]
   have hker_bot : A₂.ker = ⊥ := by
     rw [hA₂_eq, Submodule.eq_bot_iff]; intro u hu
-    have hu_bot : (u : E) ∈ K ⊓ Kperp := ⟨LinearMap.mem_ker.1 hu, u.2⟩
+    have hu_bot : (u : E) ∈ K ⊓ Kperp := ⟨LinearMap.mem_ker.1 hu, u.property⟩
     rw [K.isCompl_orthogonal.inf_eq_bot, Submodule.mem_bot] at hu_bot; exact Subtype.ext hu_bot
   have hrange_top : A₂.range = ⊤ := by
     rw [hA₂_eq, LinearMap.range_eq_top]; intro y; obtain ⟨u, hu⟩ := hsurj_DH y
@@ -781,7 +786,7 @@ theorem exists_eqFeasible_secondOrder_contDiffAt_curve {E ιEq ιIneq : Type*}
       fderiv ℝ (P.eqCon i) x (w₀ + ι (deriv (deriv z) 0)) = 0 at heq0
     rw [map_add] at heq0; change fderiv ℝ (P.eqCon i) x (ι (deriv (deriv z) 0)) = 0
     linarith [hw₀ i]
-  have hdz2_bot : ι (deriv (deriv z) 0) ∈ K ⊓ Kperp := ⟨hdz2_ker, (deriv (deriv z) 0).2⟩
+  have hdz2_bot : ι (deriv (deriv z) 0) ∈ K ⊓ Kperp := ⟨hdz2_ker, (deriv (deriv z) 0).property⟩
   rw [K.isCompl_orthogonal.inf_eq_bot, Submodule.mem_bot] at hdz2_bot
   rw [hdz2_bot, add_zero] at hγ_d2_raw
   exact ⟨γ, hγ_cd, hγ0, hγ_d1, hγ_d2_raw, hFγ_ev⟩
@@ -941,16 +946,16 @@ private lemma fritzJohn_secondOrder_of_independent_eq
   let J₀ := {j : ιIneq // j ∈ P.activeSet x ∧ fderiv ℝ (P.ineqCon j) x v = 0}
   let κ := Unit ⊕ J₀; let K : Submodule ℝ E := DH.ker
   let T : E →L[ℝ] (κ → ℝ) := ContinuousLinearMap.pi fun k : κ ↦ match k with
-    | Sum.inl () => -fderiv ℝ P.obj x | Sum.inr j => fderiv ℝ (P.ineqCon j.1) x
+    | Sum.inl () => -fderiv ℝ P.obj x | Sum.inr j => fderiv ℝ (P.ineqCon j.val) x
   let c₀ : κ → ℝ := fun k ↦ match k with
     | Sum.inl () => -(fderiv ℝ P.obj x wBase + fderiv ℝ (fderiv ℝ P.obj) x v v)
-    | Sum.inr j => fderiv ℝ (P.ineqCon j.1) x wBase + fderiv ℝ (fderiv ℝ (P.ineqCon j.1)) x v v
+    | Sum.inr j => fderiv ℝ (P.ineqCon j.val) x wBase + fderiv ℝ (fderiv ℝ (P.ineqCon j.val)) x v v
   have hdisj : Disjoint {u : κ → ℝ | ∀ k, 0 < u k} (Set.range fun z : K ↦ c₀ + T z) := by
     rw [Set.disjoint_left]; rintro u hu ⟨z, hzu⟩
-    let w₀ : E := wBase + z.1
+    let w₀ : E := wBase + z.val
     have hw₀_eq : ∀ i, fderiv ℝ (P.eqCon i) x w₀ + fderiv ℝ (fderiv ℝ (P.eqCon i)) x v v = 0 :=
       fun i ↦ by
-        have hz_i : fderiv ℝ (P.eqCon i) x z.1 = 0 := congr_fun z.2 i
+        have hz_i : fderiv ℝ (P.eqCon i) x z.val = 0 := congr_fun z.property i
         rw [map_add, hz_i, add_zero]; exact hwBase_eq i
     have hw₀_ineq : ∀ j ∈ P.activeSet x, fderiv ℝ (P.ineqCon j) x v = 0 →
         0 < fderiv ℝ (P.ineqCon j) x w₀ + fderiv ℝ (fderiv ℝ (P.ineqCon j)) x v v :=
@@ -991,15 +996,15 @@ private lemma fritzJohn_secondOrder_of_independent_eq
     by_cases hy0 : yObjRaw = 0
     · right; intro hlam0; apply hα_ne; ext (⟨⟩ | j)
       · exact hy0
-      · have hj := congr_fun hlam0 j.1; dsimp only [lamRaw] at hj
+      · have hj := congr_fun hlam0 j.val; dsimp only [lamRaw] at hj
         split_ifs at hj with h
         · exact hj
-        · exact absurd j.2 h
+        · exact absurd j.property h
     · exact Or.inl hy0
   have hsum_lam : ∀ (m : ιIneq → ℝ), (∑ j : ιIneq, lamRaw j * m j) =
-      ∑ j : J₀, α (Sum.inr j) * m j.1 := fun m ↦
+      ∑ j : J₀, α (Sum.inr j) * m j.val := fun m ↦
     sum_subtype_filter_eq (fun j ↦ j ∈ P.activeSet x ∧ fderiv ℝ (P.ineqCon j) x v = 0)
-      (fun j ↦ α (Sum.inr j) * m j.1) (fun j ↦ lamRaw j * m j)
+      (fun j ↦ α (Sum.inr j) * m j.val) (fun j ↦ lamRaw j * m j)
       (fun j hj ↦ by dsimp only [lamRaw]; split_ifs; rfl)
       (fun j hj ↦ by dsimp only [lamRaw]; split_ifs; exact zero_mul _)
   let L : StrongDual ℝ E :=
@@ -1009,7 +1014,7 @@ private lemma fritzJohn_secondOrder_of_independent_eq
     rw [Fintype.sum_sum_type, Fintype.sum_unique] at hk
     simp only [T, ContinuousLinearMap.pi_apply, neg_apply, PUnit.default_eq_unit] at hk
     have hL_ev : L z = yObjRaw * fderiv ℝ P.obj x z -
-        ∑ j : J₀, α (Sum.inr j) * fderiv ℝ (P.ineqCon j.1) x z := by
+        ∑ j : J₀, α (Sum.inr j) * fderiv ℝ (P.ineqCon j.val) x z := by
       simp only [L, sub_apply, smul_apply, smul_eq_mul, FunLike.coe_sum, Finset.sum_apply, hsum_lam]
     linarith
   obtain ⟨yEqRaw, hL_eq⟩ := exists_lift_of_linearIndependent_eqDeriv P.eqCon hEqIndep L hL_ker
@@ -1024,7 +1029,7 @@ private lemma fritzJohn_secondOrder_of_independent_eq
     rw [P.fritzJohnSecondDeriv_eq_sub yObjRaw yEqRaw lamRaw hf hEq hIneq]
     simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul]
     have hLw : L wBase = yObjRaw * fderiv ℝ P.obj x wBase -
-        ∑ j : J₀, α (Sum.inr j) * fderiv ℝ (P.ineqCon j.1) x wBase := by
+        ∑ j : J₀, α (Sum.inr j) * fderiv ℝ (P.ineqCon j.val) x wBase := by
       simp only [L, sub_apply, smul_apply, smul_eq_mul, FunLike.coe_sum, Finset.sum_apply, hsum_lam]
     rw [Fintype.sum_sum_type, Fintype.sum_unique] at hα_c₀
     simp only [c₀, PUnit.default_eq_unit, mul_neg, mul_add, Finset.sum_add_distrib] at hα_c₀

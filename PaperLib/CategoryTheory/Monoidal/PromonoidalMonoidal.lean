@@ -65,6 +65,11 @@ All results are proved under standard Lean axioms.
 * `CategoryTheory.PromonoidalCategory.roundTripPromonoidalUnitIso`
 * `CategoryTheory.PromonoidalCategory.typesPromonoidal`
 * `CategoryTheory.SymmetricPromonoidalCategory.typesSymmetricPromonoidal`
+
+## References
+
+* James Hefford, Aleks Kissinger, *On the Pre- and Promonoidal Structure of Spacetime*,
+  arXiv:2206.09678 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -684,7 +689,9 @@ private lemma reprLeftUnitor_naturality (tObj : C → C → C) (tUnit : C)
     refine Eq.trans ?_ h.symm; congr 2; apply ULift.ext
     change leftUnitorProf.mk tensor unit Y (tObj tUnit X) tUnit (uR.homEquiv (𝟙 tUnit)) _ =
       leftUnitorProf.mk tensor unit Y (tObj tUnit X) tUnit (uR.homEquiv (𝟙 tUnit)) _
-    congr 1; rw [← Category.id_comp (reprTensorHom tObj tR (𝟙 tUnit) f), reprTensorHom_homEquiv]
+    congr 1
+    rw [Equiv.toFun_as_coe, ← Category.id_comp (reprTensorHom tObj tR (𝟙 tUnit) f),
+      reprTensorHom_homEquiv]
   rw [hlhs] at hnat; exact hnat
 
 private lemma reprRightUnitor_naturality (tObj : C → C → C) (tUnit : C)
@@ -713,7 +720,9 @@ private lemma reprRightUnitor_naturality (tObj : C → C → C) (tUnit : C)
     refine Eq.trans ?_ h.symm; congr 2; apply ULift.ext
     change rightUnitorProf.mk tensor unit Y (tObj X tUnit) tUnit (uR.homEquiv (𝟙 tUnit)) _ =
       rightUnitorProf.mk tensor unit Y (tObj X tUnit) tUnit (uR.homEquiv (𝟙 tUnit)) _
-    congr 1; rw [← Category.id_comp (reprTensorHom tObj tR f (𝟙 tUnit)), reprTensorHom_homEquiv]
+    congr 1
+    rw [Equiv.toFun_as_coe, ← Category.id_comp (reprTensorHom tObj tR f (𝟙 tUnit)),
+      reprTensorHom_homEquiv]
   rw [hlhs] at hnat; exact hnat
 
 private lemma reprPentagon (tObj : C → C → C)

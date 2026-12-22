@@ -67,7 +67,7 @@ theorem IsElemAbelian.pow_eq_one {p : ℕ} {G : Type*} [Group G] {E : Subgroup G
 /-- Subtype $p$-th power law on `↥E` for an elementary abelian $p$-subgroup. -/
 theorem IsElemAbelian.coe_pow_eq_one {p : ℕ} {G : Type*} [Group G] {E : Subgroup G}
     (hE : E.IsElemAbelian p) (x : ↥E) : x ^ p = 1 :=
-  Subtype.ext (hE.2 x.1 x.2)
+  Subtype.ext (hE.2 x.val x.property)
 
 /-- The trivial subgroup `⊥` is an elementary abelian $p$-subgroup for every $p \in \mathbb{N}$. -/
 @[simp]
@@ -79,7 +79,7 @@ theorem isElemAbelian_bot (p : ℕ) (G : Type*) [Group G] :
 theorem IsElemAbelian.mono {p : ℕ} {G : Type*} [Group G] {E₁ E₂ : Subgroup G}
     (hle : E₁ ≤ E₂) (hE₂ : E₂.IsElemAbelian p) : E₁.IsElemAbelian p := by
   refine ⟨⟨⟨fun a b ↦ ?_⟩⟩, fun x hx ↦ hE₂.2 x (hle hx)⟩
-  have hcomm := @mul_comm' ↥E₂ _ hE₂.1 ⟨a.1, hle a.2⟩ ⟨b.1, hle b.2⟩
+  have hcomm := @mul_comm' ↥E₂ _ hE₂.1 ⟨a.val, hle a.property⟩ ⟨b.val, hle b.property⟩
   exact Subtype.ext (congrArg (Subtype.val : ↥E₂ → G) hcomm)
 
 /-- Homomorphic image of an elementary abelian $p$-subgroup is elementary abelian. -/
@@ -325,7 +325,7 @@ lemma rangeLinearMap_apply (p : ℕ) {V : Type v} [AddCommGroup V] [Module (ZMod
 @[grind =]
 lemma coe_toMul_rangeLinearMap_apply (p : ℕ) {V : Type v} [AddCommGroup V] [Module (ZMod p) V]
     {G : Type u} [Group G] (φ : Multiplicative V →* G) (v : V) :
-    (Additive.toMul (rangeLinearMap p φ v)).1 = φ (Multiplicative.ofAdd v) := rfl
+    (Additive.toMul (rangeLinearMap p φ v)).val = φ (Multiplicative.ofAdd v) := rfl
 
 section Morphisms
 
@@ -403,7 +403,7 @@ $g E_1 g^{-1} \subseteq E_2$. -/
 def ofConj {E₁ E₂ : QuillenCategory p G} (g : G)
     (h : ∀ x ∈ E₁.subgroup, g * x * g⁻¹ ∈ E₂.subgroup) : E₁ ⟶ E₂ where
   toMonoidHom :=
-    { toFun := fun x ↦ ⟨g * (x : G) * g⁻¹, h x.1 x.2⟩
+    { toFun := fun x ↦ ⟨g * (x : G) * g⁻¹, h x.val x.property⟩
       map_one' := Subtype.ext (by simp)
       map_mul' := fun x y ↦ Subtype.ext (by simp [mul_assoc]) }
   exists_conj := ⟨g, fun _ ↦ rfl⟩
@@ -551,7 +551,7 @@ lemma rangeLinearMap_apply (p : ℕ) (n : ℕ) {V : Type v} [AddCommGroup V] [Mo
 @[grind =]
 lemma coe_toMul_rangeLinearMap_apply (p : ℕ) (n : ℕ) {V : Type v} [AddCommGroup V]
     [Module (ZMod p) V] {G : Type u} [Group G] (φ : Multiplicative V →* G) (v : V) :
-    (Additive.toMul (rangeLinearMap p n φ v)).1 = φ (Multiplicative.ofAdd v) := rfl
+    (Additive.toMul (rangeLinearMap p n φ v)).val = φ (Multiplicative.ofAdd v) := rfl
 
 section Morphisms
 
@@ -628,7 +628,7 @@ $g E_1 g^{-1} \subseteq E_2$. -/
 def ofConj {E₁ E₂ : GreenLearyCategory p G n} (g : G)
     (h : ∀ x ∈ E₁.subgroup, g * x * g⁻¹ ∈ E₂.subgroup) : E₁ ⟶ E₂ where
   toMonoidHom :=
-    { toFun := fun x ↦ ⟨g * (x : G) * g⁻¹, h x.1 x.2⟩
+    { toFun := fun x ↦ ⟨g * (x : G) * g⁻¹, h x.val x.property⟩
       map_one' := Subtype.ext (by simp)
       map_mul' := fun _ _ ↦ Subtype.ext (by simp [mul_assoc]) }
   injective _ _ hxy :=
@@ -826,7 +826,7 @@ theorem not_full_quillenToGreenLeary_zero_zmod_two_prod :
     ⟨⊤, Subgroup.isElemAbelian_top_multiplicative 2 (ZMod 2 × ZMod 2)⟩
   let E_GL : GreenLearyCategory 2 G 0 := (quillenToGreenLeary 2 G 0).obj E_Q
   let swapHom : ↥E_GL.subgroup →* ↥E_GL.subgroup :=
-    { toFun := fun x ↦ ⟨Multiplicative.ofAdd (Multiplicative.toAdd x.1).swap, trivial⟩
+    { toFun := fun x ↦ ⟨Multiplicative.ofAdd (Multiplicative.toAdd x.val).swap, trivial⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
   have hswap_inj : Function.Injective swapHom := fun _ _ hxy ↦
@@ -845,7 +845,7 @@ theorem not_full_quillenToGreenLeary_zero_zmod_two_prod :
   obtain ⟨g, hg⟩ := j_Q.exists_conj
   let x₀ : ↥E_Q.subgroup := ⟨Multiplicative.ofAdd (1, 0), trivial⟩
   have hx := hg x₀
-  rw [mul_comm g x₀.1, mul_assoc, mul_inv_cancel, mul_one] at hx
+  rw [mul_comm g x₀.val, mul_assoc, mul_inv_cancel, mul_one] at hx
   have hjx : (j_GL.toMonoidHom x₀ : G) = (j_Q.toMonoidHom x₀ : G) := by rw [← hj_Q]; rfl
   rw [hx] at hjx
   have hpair : ((0 : ZMod 2), (1 : ZMod 2)) = (1, 0) := congrArg Multiplicative.toAdd hjx

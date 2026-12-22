@@ -29,6 +29,7 @@ import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Automorphism
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
@@ -162,8 +163,8 @@ theorem existsUnique_add_mul_skew_of_involution [NeZero (2 : k)] (σ : F ≃ₐ[
     have hσab : σ x = (a : F) - (b : F) * (u : F) := by
       calc σ x = σ ((a : F) + (b : F) * (u : F)) := by rw [hab]
         _ = (a : F) - (b : F) * (u : F) := by
-          rw [map_add, map_mul, (IntermediateField.mem_fixedField_zpowers_iff σ _).mp a.2,
-            (IntermediateField.mem_fixedField_zpowers_iff σ _).mp b.2, hu]
+          rw [map_add, map_mul, (IntermediateField.mem_fixedField_zpowers_iff σ _).mp a.property,
+            (IntermediateField.mem_fixedField_zpowers_iff σ _).mp b.property, hu]
           ring
     have ha' : (a : F) = (x + σ x) / 2 := by
       rw [hσab, hab]
@@ -291,6 +292,11 @@ theorem ramificationIdx_involution_eq_one_or_two (σ : F ≃ₐ[k] F) (hσ2 : �
       (Subgroup.zpowers σ))}.ncard :=
     Set.ncard_pos hfin |>.mpr ⟨P, rfl⟩
   have he := Place.ramificationIdx_pos (F := IntermediateField.fixedField (Subgroup.zpowers σ)) P
+  have : FiniteDimensional
+      (P.restrict k (IntermediateField.fixedField (Subgroup.zpowers σ))).ResidueField
+      P.ResidueField :=
+    Place.finiteDimensional_residueField_restrict k
+      (IntermediateField.fixedField (Subgroup.zpowers σ)) P
   have hf := Place.one_le_relativeDegree k (IntermediateField.fixedField (Subgroup.zpowers σ)) P
   have hle : Place.ramificationIdx (IntermediateField.fixedField (Subgroup.zpowers σ)) P ≤ 2 := by
     calc Place.ramificationIdx (IntermediateField.fixedField (Subgroup.zpowers σ)) P
@@ -441,6 +447,8 @@ theorem odd_ord_skew_of_ramificationIdx_eq_two [NeZero (2 : k)] (σ : F ≃ₐ[k
     omega
   have hv_int : v ∈ P.integers := P.mem_integers_iff_ord_nonneg.mpr (by omega)
   have hsurj : Function.Surjective (algebraMap Q.ResidueField P.ResidueField) := by
+    have : FiniteDimensional Q.ResidueField P.ResidueField :=
+      Place.finiteDimensional_residueField_restrict k E P
     have hfin : Module.finrank Q.ResidueField P.ResidueField = 1 := by
       rw [← Place.relativeDegree_def k E P, hrel]
     have htop : LinearMap.range (Algebra.linearMap Q.ResidueField P.ResidueField) = ⊤ :=
@@ -464,13 +472,13 @@ theorem odd_ord_skew_of_ramificationIdx_eq_two [NeZero (2 : k)] (σ : F ≃ₐ[k
     have h1 := P.mem_maximalIdeal_iff_valuation_lt_one.mp hsub_mem
     have hcoe : ((⟨v, hv_int⟩ - algebraMap Q.integers P.integers a₀ : P.integers) : F) =
         v - algebraMap E F (a₀ : E) := by
-      change (⟨v, hv_int⟩ : P.integers).1 - (algebraMap Q.integers P.integers a₀).1 =
+      change (⟨v, hv_int⟩ : P.integers).val - (algebraMap Q.integers P.integers a₀).val =
         v - algebraMap E F (a₀ : E)
       rw [Place.coe_algebraMap_integers]
     rwa [hcoe] at h1
   have hσv : σ.toFixedFieldAlgEquiv v = -v := by
     have haσ : σ (algebraMap E F a) = algebraMap E F a :=
-      (IntermediateField.mem_fixedField_zpowers_iff σ _).mp a.2
+      (IntermediateField.mem_fixedField_zpowers_iff σ _).mp a.property
     simp only [v, map_div₀, AlgEquiv.toFixedFieldAlgEquiv_apply, hu, haσ, neg_div]
   have hlt2 : P.valuation (-v - algebraMap E F (a₀ : E)) < 1 := by
     have hval : P.valuation (σ.toFixedFieldAlgEquiv (v - algebraMap E F (a₀ : E))) =
@@ -568,7 +576,7 @@ noncomputable def riemannRochInvolution (σ : F ≃ₐ[k] F) (D : Divisor k F)
     (hD : Finsupp.domCongr (Place.mapEquiv σ) D = D) :
     Module.End k (riemannRochSpace D) where
   toFun f := ⟨σ (f : F), by
-    have hmem := (mem_riemannRochSpace_iff).mp f.2
+    have hmem := (mem_riemannRochSpace_iff).mp f.property
     refine mem_riemannRochSpace_iff.mpr fun P ↦ ?_
     have hcoeff := (domCongr_mapEquiv_eq_self_iff σ D).mp hD ((Place.mapEquiv σ).symm P)
     simp only [Equiv.apply_symm_apply] at hcoeff
@@ -715,7 +723,7 @@ noncomputable def riemannRochSpaceEigenspaceOneEquiv (σ : F ≃ₐ[k] F)
   toFun f := ⟨⟨((f : riemannRochSpace D) : F), by
     have hf1 : riemannRochInvolution σ D hD (f : riemannRochSpace D) =
         (1 : k) • (f : riemannRochSpace D) :=
-      Module.End.mem_eigenspace_iff.mp f.2
+      Module.End.mem_eigenspace_iff.mp f.property
     rw [one_smul] at hf1
     have hfσ := congrArg (fun x : riemannRochSpace D ↦ (x : F)) hf1
     rw [riemannRochInvolution_apply] at hfσ
@@ -728,7 +736,7 @@ noncomputable def riemannRochSpaceEigenspaceOneEquiv (σ : F ≃ₐ[k] F)
     · have hmemE : ((f : riemannRochSpace D) : F) ∈ E := by
         have hf1 : riemannRochInvolution σ D hD (f : riemannRochSpace D) =
             (1 : k) • (f : riemannRochSpace D) :=
-          Module.End.mem_eigenspace_iff.mp f.2
+          Module.End.mem_eigenspace_iff.mp f.property
         rw [one_smul] at hf1
         have hfσ := congrArg (fun x : riemannRochSpace D ↦ (x : F)) hf1
         rw [riemannRochInvolution_apply] at hfσ
@@ -740,7 +748,7 @@ noncomputable def riemannRochSpaceEigenspaceOneEquiv (σ : F ≃ₐ[k] F)
       have hPQ : P.restrict k E = Q := restrict_placeOver σ hσ2 hF Q
       rw [coeff_posDivisor σ hσ2 hF hD hPQ]
       have hord : -D.coeff P ≤ (Place.ramificationIdx E P : ℤ) * Q.ord fE := by
-        have hfP := (mem_riemannRochSpace_iff_neg_le_ord h0).mp (f : riemannRochSpace D).2 P
+        have hfP := (mem_riemannRochSpace_iff_neg_le_ord h0).mp (f : riemannRochSpace D).property P
         have halg : (Place.ramificationIdx E P : ℤ) * Q.ord fE =
             P.ord ((f : riemannRochSpace D) : F) := by
           rw [← hPQ, ← Place.ord_algebraMap_restrict k E P]
@@ -762,7 +770,7 @@ noncomputable def riemannRochSpaceEigenspaceOneEquiv (σ : F ≃ₐ[k] F)
     · have hg0 : (g : E) ≠ 0 := fun h ↦ h0 (by simp [h])
       refine (mem_riemannRochSpace_iff_neg_le_ord h0).mpr fun P ↦ ?_
       set Q := P.restrict k E
-      have hgQ := (mem_riemannRochSpace_iff_neg_le_ord hg0).mp g.2 Q
+      have hgQ := (mem_riemannRochSpace_iff_neg_le_ord hg0).mp g.property Q
       rw [coeff_posDivisor σ hσ2 hF hD rfl] at hgQ
       have he : (Place.ramificationIdx E P : ℤ) = 1 ∨ (Place.ramificationIdx E P : ℤ) = 2 := by
         rcases ramificationIdx_involution_eq_one_or_two σ hσ2 hσne P with h1 | h2
@@ -775,7 +783,7 @@ noncomputable def riemannRochSpaceEigenspaceOneEquiv (σ : F ≃ₐ[k] F)
       rwa [halg] at hmul⟩, by
     rw [Module.End.mem_eigenspace_iff, one_smul]
     ext
-    exact (IntermediateField.mem_fixedField_zpowers_iff σ _).mp g.1.2⟩
+    exact (IntermediateField.mem_fixedField_zpowers_iff σ _).mp g.val.property⟩
   left_inv f := by ext; rfl
   right_inv g := by ext; rfl
 
@@ -807,7 +815,7 @@ noncomputable def riemannRochSpaceEigenspaceNegOneEquiv (σ : F ≃ₐ[k] F)
   toFun f := ⟨⟨((f : riemannRochSpace D) : F) / (u : F), by
     have hf1 : riemannRochInvolution σ D hD (f : riemannRochSpace D) =
         (-1 : k) • (f : riemannRochSpace D) :=
-      Module.End.mem_eigenspace_iff.mp f.2
+      Module.End.mem_eigenspace_iff.mp f.property
     have hfσ : σ ((f : riemannRochSpace D) : F) = -((f : riemannRochSpace D) : F) := by
       have := congrArg (fun x : riemannRochSpace D ↦ (x : F)) hf1
       simpa [riemannRochInvolution_apply] using this
@@ -821,7 +829,7 @@ noncomputable def riemannRochSpaceEigenspaceNegOneEquiv (σ : F ≃ₐ[k] F)
       have hmemE : ((f : riemannRochSpace D) : F) / (u : F) ∈ E := by
         have hf1 : riemannRochInvolution σ D hD (f : riemannRochSpace D) =
             (-1 : k) • (f : riemannRochSpace D) :=
-          Module.End.mem_eigenspace_iff.mp f.2
+          Module.End.mem_eigenspace_iff.mp f.property
         have hfσ : σ ((f : riemannRochSpace D) : F) = -((f : riemannRochSpace D) : F) := by
           have := congrArg (fun x : riemannRochSpace D ↦ (x : F)) hf1
           simpa [riemannRochInvolution_apply] using this
@@ -832,7 +840,7 @@ noncomputable def riemannRochSpaceEigenspaceNegOneEquiv (σ : F ≃ₐ[k] F)
       set P := placeOver σ hσ2 hF Q
       have hPQ : P.restrict k E = Q := restrict_placeOver σ hσ2 hF Q
       rw [coeff_negDivisor σ hσ2 hF hu hD hPQ]
-      have hfP := (mem_riemannRochSpace_iff_neg_le_ord h0).mp (f : riemannRochSpace D).2 P
+      have hfP := (mem_riemannRochSpace_iff_neg_le_ord h0).mp (f : riemannRochSpace D).property P
       have hdiv_ord : P.ord (((f : riemannRochSpace D) : F) / (u : F)) =
           P.ord ((f : riemannRochSpace D) : F) - P.ord (u : F) :=
         P.ord_div h0 u.ne_zero
@@ -862,7 +870,7 @@ noncomputable def riemannRochSpaceEigenspaceNegOneEquiv (σ : F ≃ₐ[k] F)
       have hmul0 : (g : F) * (u : F) ≠ 0 := mul_ne_zero h0 u.ne_zero
       refine (mem_riemannRochSpace_iff_neg_le_ord hmul0).mpr fun P ↦ ?_
       set Q := P.restrict k E
-      have hgQ := (mem_riemannRochSpace_iff_neg_le_ord hg0).mp g.2 Q
+      have hgQ := (mem_riemannRochSpace_iff_neg_le_ord hg0).mp g.property Q
       rw [coeff_negDivisor σ hσ2 hF hu hD rfl] at hgQ
       have he : (Place.ramificationIdx E P : ℤ) = 1 ∨ (Place.ramificationIdx E P : ℤ) = 2 := by
         rcases ramificationIdx_involution_eq_one_or_two σ hσ2 hσne P with h1 | h2
@@ -878,7 +886,7 @@ noncomputable def riemannRochSpaceEigenspaceNegOneEquiv (σ : F ≃ₐ[k] F)
     apply Subtype.ext
     rw [riemannRochInvolution_apply, SetLike.val_smul, neg_smul, one_smul]
     change σ ((g : F) * (u : F)) = -((g : F) * (u : F))
-    rw [map_mul, (IntermediateField.mem_fixedField_zpowers_iff σ _).mp g.1.2, hu, mul_neg]⟩
+    rw [map_mul, (IntermediateField.mem_fixedField_zpowers_iff σ _).mp g.val.property, hu, mul_neg]⟩
   left_inv f := by
     apply Subtype.ext
     apply Subtype.ext
@@ -937,45 +945,47 @@ private theorem trace_involution_eq_finrank_eigenspace_sub [NeZero (2 : k)]
           rw [map_smul, ← smul_add, smul_comm]
         · change (2 : k)⁻¹ • (c • u - T (c • u)) = c • ((2 : k)⁻¹ • (u - T u))
           rw [map_smul, ← smul_sub, smul_comm]
-      invFun := fun p ↦ p.1.1 + p.2.1
+      invFun := fun p ↦ p.1.val + p.2.val
       left_inv := fun v ↦ by
         simp only [← smul_add, add_add_sub_cancel, ← two_smul k v, smul_smul,
           inv_mul_cancel₀ h2k, one_smul]
       right_inv := fun p ↦ by
-        have hp1 : T p.1.1 = p.1.1 := by
-          have h := Module.End.mem_eigenspace_iff.mp p.1.2
+        have hp1 : T p.1.val = p.1.val := by
+          have h := Module.End.mem_eigenspace_iff.mp p.1.property
           rwa [one_smul] at h
-        have hp2 : T p.2.1 = -p.2.1 := by
-          have h := Module.End.mem_eigenspace_iff.mp p.2.2
+        have hp2 : T p.2.val = -p.2.val := by
+          have h := Module.End.mem_eigenspace_iff.mp p.2.property
           rwa [neg_one_smul] at h
         apply Prod.ext <;> apply Subtype.ext
-        · change (2 : k)⁻¹ • (p.1.1 + p.2.1 + T (p.1.1 + p.2.1)) = p.1.1
-          rw [map_add, hp1, hp2, show p.1.1 + p.2.1 + (p.1.1 + -p.2.1) = (2 : k) • p.1.1 by
+        · change (2 : k)⁻¹ • (p.1.val + p.2.val + T (p.1.val + p.2.val)) = p.1.val
+          rw [map_add, hp1, hp2, show p.1.val + p.2.val + (p.1.val + -p.2.val) =
+            (2 : k) • p.1.val by
             rw [two_smul]; abel, smul_smul, inv_mul_cancel₀ h2k, one_smul]
-        · change (2 : k)⁻¹ • (p.1.1 + p.2.1 - T (p.1.1 + p.2.1)) = p.2.1
-          rw [map_add, hp1, hp2, show p.1.1 + p.2.1 - (p.1.1 + -p.2.1) = (2 : k) • p.2.1 by
+        · change (2 : k)⁻¹ • (p.1.val + p.2.val - T (p.1.val + p.2.val)) = p.2.val
+          rw [map_add, hp1, hp2, show p.1.val + p.2.val - (p.1.val + -p.2.val) =
+            (2 : k) • p.2.val by
             rw [two_smul]; abel, smul_smul, inv_mul_cancel₀ h2k, one_smul] }
   have hconj : e.conj T = LinearMap.prodMap (LinearMap.id : Module.End k (T.eigenspace 1))
       (-LinearMap.id : Module.End k (T.eigenspace (-1))) := by
     refine LinearMap.ext fun p ↦ ?_
-    have hp1 : T p.1.1 = p.1.1 := by
-      have h := Module.End.mem_eigenspace_iff.mp p.1.2
+    have hp1 : T p.1.val = p.1.val := by
+      have h := Module.End.mem_eigenspace_iff.mp p.1.property
       rwa [one_smul] at h
-    have hp2 : T p.2.1 = -p.2.1 := by
-      have h := Module.End.mem_eigenspace_iff.mp p.2.2
+    have hp2 : T p.2.val = -p.2.val := by
+      have h := Module.End.mem_eigenspace_iff.mp p.2.property
       rwa [neg_one_smul] at h
     apply Prod.ext <;> apply Subtype.ext
-    · change (e (T (p.1.1 + p.2.1))).1.1 = p.1.1
+    · change (e (T (p.1.val + p.2.val))).1.val = p.1.val
       rw [map_add, hp1, hp2]
-      change (2 : k)⁻¹ • ((p.1.1 + -p.2.1) + T (p.1.1 + -p.2.1)) = p.1.1
+      change (2 : k)⁻¹ • ((p.1.val + -p.2.val) + T (p.1.val + -p.2.val)) = p.1.val
       rw [map_add, map_neg, hp1, hp2, neg_neg,
-        show p.1.1 + -p.2.1 + (p.1.1 + p.2.1) = (2 : k) • p.1.1 by rw [two_smul]; abel,
+        show p.1.val + -p.2.val + (p.1.val + p.2.val) = (2 : k) • p.1.val by rw [two_smul]; abel,
         smul_smul, inv_mul_cancel₀ h2k, one_smul]
-    · change (e (T (p.1.1 + p.2.1))).2.1 = -p.2.1
+    · change (e (T (p.1.val + p.2.val))).2.val = -p.2.val
       rw [map_add, hp1, hp2]
-      change (2 : k)⁻¹ • ((p.1.1 + -p.2.1) - T (p.1.1 + -p.2.1)) = -p.2.1
+      change (2 : k)⁻¹ • ((p.1.val + -p.2.val) - T (p.1.val + -p.2.val)) = -p.2.val
       rw [map_add, map_neg, hp1, hp2, neg_neg,
-        show p.1.1 + -p.2.1 - (p.1.1 + p.2.1) = (2 : k) • (-p.2.1) by rw [two_smul]; abel,
+        show p.1.val + -p.2.val - (p.1.val + p.2.val) = (2 : k) • (-p.2.val) by rw [two_smul]; abel,
         smul_smul, inv_mul_cancel₀ h2k, one_smul]
   rw [← LinearMap.trace_conj' T e, hconj, LinearMap.trace_prodMap', LinearMap.trace_id,
     map_neg, LinearMap.trace_id, sub_eq_add_neg]

@@ -143,7 +143,8 @@ theorem IsTripleProduct.injective_inv_mul_left_mid {S T U : Set G}
       rw [hpq]
       simp
     simpa [mul_assoc] using hst
-  rcases h.eq_of_mul_eq_one p.1.2 q.1.2 q.2.2 p.2.2 hu hu hmul with ⟨hs, ht, -⟩
+  rcases h.eq_of_mul_eq_one p.1.property q.1.property q.2.property p.2.property hu hu hmul with
+      ⟨hs, ht, -⟩
   exact Prod.ext (Subtype.ext hs) (Subtype.ext ht.symm)
 
 /-- For any TPP triple `(S, T, U)` in a group `G`, the pairwise inverse-product map
@@ -167,7 +168,7 @@ theorem IsTripleProduct.natCard_inv_mul_left_mid {S T U : Set G}
     Nat.card (S⁻¹ * T) = Nat.card S * Nat.card T := by
   let f : S × T → (S⁻¹ * T : Set G) :=
     fun p ↦ ⟨(p.1 : G)⁻¹ * (p.2 : G),
-      _root_.Set.mul_mem_mul (_root_.Set.inv_mem_inv.mpr p.1.2) p.2.2⟩
+      _root_.Set.mul_mem_mul (_root_.Set.inv_mem_inv.mpr p.1.property) p.2.property⟩
   have hinj : Function.Injective f := fun p q hpq ↦
     h.injective_inv_mul_left_mid (congr_arg Subtype.val hpq)
   have hsurj : Function.Surjective f := by
@@ -393,7 +394,8 @@ theorem IsTripleProduct.injective_inv_mul_mul {S T U : Set G}
       _ = t * (u * t⁻¹) * u⁻¹ := by simp [mul_assoc]
       _ = t * (t⁻¹ * u) * u⁻¹ := by rw [mul_comm' u t⁻¹]
       _ = 1 := by simp
-  rcases h.eq_of_mul_eq_one p.1.2 q.1.2 q.2.1.2 p.2.1.2 q.2.2.2 p.2.2.2 hmul with ⟨hs, ht, hu⟩
+  rcases h.eq_of_mul_eq_one p.1.property q.1.property q.2.1.property p.2.1.property q.2.2.property
+      p.2.2.property hmul with ⟨hs, ht, hu⟩
   exact Prod.ext (Subtype.ext hs) (Prod.ext (Subtype.ext ht.symm) (Subtype.ext hu.symm))
 
 /-- In a group `G` with commutative multiplication (`[IsMulCommutative G]`), for any TPP triple
@@ -405,7 +407,8 @@ theorem IsTripleProduct.natCard_inv_mul_mul {S T U : Set G}
   let f : S × T × U → (S⁻¹ * T * U : Set G) := fun p ↦
     ⟨(p.1 : G)⁻¹ * (p.2.1 : G) * (p.2.2 : G),
       _root_.Set.mul_mem_mul
-        (_root_.Set.mul_mem_mul (_root_.Set.inv_mem_inv.mpr p.1.2) p.2.1.2) p.2.2.2⟩
+        (_root_.Set.mul_mem_mul
+            (_root_.Set.inv_mem_inv.mpr p.1.property) p.2.1.property) p.2.2.property⟩
   have hinj : Function.Injective f := fun p q hpq ↦
     h.injective_inv_mul_mul (congr_arg Subtype.val hpq)
   have hsurj : Function.Surjective f := by
@@ -1103,7 +1106,7 @@ private lemma natCard_zpowers_of_mul_self_eq_one {G : Type*} [Group G] {g : G}
   rw [coe_zpowers_of_mul_self_eq_one hg]
   let e : Bool ≃ ({1, g} : Set G) :=
     { toFun := fun b ↦ if b then ⟨g, Or.inr rfl⟩ else ⟨1, Or.inl rfl⟩
-      invFun := fun x ↦ decide (x.1 = g)
+      invFun := fun x ↦ decide (x.val = g)
       left_inv := fun b ↦ by
         cases b
         · simp [hne.symm]

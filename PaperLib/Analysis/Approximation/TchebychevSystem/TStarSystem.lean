@@ -76,11 +76,11 @@ node sequence `τ : ℕ → Fin (M + 1) → ℝ` on `[a, b]`. -/
 def IsAdmissibleWitness (K M : ℕ) (a b ε : ℝ) (τ : ℕ → Fin (M + 1) → ℝ) (T' : Finset ℝ)
     (l : Fin (M + 1)) (t₀ : ℝ) (lam : Fin (M + 1) → ℝ) : Prop :=
   (∀ n, τ n 0 = a ∧ τ n ⟨M, Nat.lt_succ_self M⟩ = b ∧ StrictMono (τ n)) ∧
-    IsEpsSeparated T' a b ε ∧ T'.card ≤ K ∧ 0 < l.1 ∧ l.1 < M ∧ t₀ ∈ Set.Icc a b ∧
-    t₀ ∉ T' ∧ (∀ k : Fin (M + 1), 0 < k.1 → k.1 < M → k ≠ l → lam k ∈ T') ∧
-    Tendsto (fun n ↦ τ n l) atTop (𝓝 t₀) ∧ (∀ k : Fin (M + 1), 0 < k.1 → k.1 < M → k ≠ l →
+    IsEpsSeparated T' a b ε ∧ T'.card ≤ K ∧ 0 < l.val ∧ l.val < M ∧ t₀ ∈ Set.Icc a b ∧
+    t₀ ∉ T' ∧ (∀ k : Fin (M + 1), 0 < k.val → k.val < M → k ≠ l → lam k ∈ T') ∧
+    Tendsto (fun n ↦ τ n l) atTop (𝓝 t₀) ∧ (∀ k : Fin (M + 1), 0 < k.val → k.val < M → k ≠ l →
       Tendsto (fun n ↦ τ n k) atTop (𝓝 (lam k))) ∧ (∀ t ∈ T', ∃ m : ℕ, 0 < m ∧
-      (Finset.univ.filter fun k : Fin (M + 1) ↦ 0 < k.1 ∧ k.1 < M ∧ k ≠ l ∧ lam k = t).card =
+      (Finset.univ.filter fun k : Fin (M + 1) ↦ 0 < k.val ∧ k.val < M ∧ k ≠ l ∧ lam k = t).card =
         2 * m)
 
 /-- Definitional characterization of `Real.IsAdmissibleWitness`. -/
@@ -88,12 +88,12 @@ theorem isAdmissibleWitness_def (K M : ℕ) (a b ε : ℝ) (τ : ℕ → Fin (M 
     (l : Fin (M + 1)) (t₀ : ℝ) (lam : Fin (M + 1) → ℝ) :
     IsAdmissibleWitness K M a b ε τ T' l t₀ lam ↔
       (∀ n, τ n 0 = a ∧ τ n ⟨M, Nat.lt_succ_self M⟩ = b ∧ StrictMono (τ n)) ∧
-        IsEpsSeparated T' a b ε ∧ T'.card ≤ K ∧ 0 < l.1 ∧ l.1 < M ∧ t₀ ∈ Set.Icc a b ∧
-        t₀ ∉ T' ∧ (∀ k : Fin (M + 1), 0 < k.1 → k.1 < M → k ≠ l → lam k ∈ T') ∧
-        Tendsto (fun n ↦ τ n l) atTop (𝓝 t₀) ∧ (∀ k : Fin (M + 1), 0 < k.1 → k.1 < M → k ≠ l →
+        IsEpsSeparated T' a b ε ∧ T'.card ≤ K ∧ 0 < l.val ∧ l.val < M ∧ t₀ ∈ Set.Icc a b ∧
+        t₀ ∉ T' ∧ (∀ k : Fin (M + 1), 0 < k.val → k.val < M → k ≠ l → lam k ∈ T') ∧
+        Tendsto (fun n ↦ τ n l) atTop (𝓝 t₀) ∧ (∀ k : Fin (M + 1), 0 < k.val → k.val < M → k ≠ l →
           Tendsto (fun n ↦ τ n k) atTop (𝓝 (lam k))) ∧ (∀ t ∈ T', ∃ m : ℕ, 0 < m ∧
           (Finset.univ.filter fun k : Fin (M + 1) ↦
-            0 < k.1 ∧ k.1 < M ∧ k ≠ l ∧ lam k = t).card = 2 * m) := Iff.rfl
+            0 < k.val ∧ k.val < M ∧ k ≠ l ∧ lam k = t).card = 2 * m) := Iff.rfl
 
 /-- Simplification equivalence for `Real.IsAdmissibleWitness`. -/
 @[simp, grind =]
@@ -101,12 +101,12 @@ theorem isAdmissibleWitness_iff {K M : ℕ} {a b ε : ℝ} {τ : ℕ → Fin (M 
     {T' : Finset ℝ} {l : Fin (M + 1)} {t₀ : ℝ} {lam : Fin (M + 1) → ℝ} :
     IsAdmissibleWitness K M a b ε τ T' l t₀ lam ↔
       (∀ n, τ n 0 = a ∧ τ n ⟨M, Nat.lt_succ_self M⟩ = b ∧ StrictMono (τ n)) ∧
-        IsEpsSeparated T' a b ε ∧ T'.card ≤ K ∧ 0 < l.1 ∧ l.1 < M ∧ t₀ ∈ Set.Icc a b ∧
-        t₀ ∉ T' ∧ (∀ k : Fin (M + 1), 0 < k.1 → k.1 < M → k ≠ l → lam k ∈ T') ∧
-        Tendsto (fun n ↦ τ n l) atTop (𝓝 t₀) ∧ (∀ k : Fin (M + 1), 0 < k.1 → k.1 < M → k ≠ l →
+        IsEpsSeparated T' a b ε ∧ T'.card ≤ K ∧ 0 < l.val ∧ l.val < M ∧ t₀ ∈ Set.Icc a b ∧
+        t₀ ∉ T' ∧ (∀ k : Fin (M + 1), 0 < k.val → k.val < M → k ≠ l → lam k ∈ T') ∧
+        Tendsto (fun n ↦ τ n l) atTop (𝓝 t₀) ∧ (∀ k : Fin (M + 1), 0 < k.val → k.val < M → k ≠ l →
           Tendsto (fun n ↦ τ n k) atTop (𝓝 (lam k))) ∧ (∀ t ∈ T', ∃ m : ℕ, 0 < m ∧
           (Finset.univ.filter fun k : Fin (M + 1) ↦
-            0 < k.1 ∧ k.1 < M ∧ k ≠ l ∧ lam k = t).card = 2 * m) := Iff.rfl
+            0 < k.val ∧ k.val < M ∧ k ≠ l ∧ lam k = t).card = 2 * m) := Iff.rfl
 
 /-- A node sequence `τ : ℕ → Fin (M + 1) → ℝ` is **`(K, ε)`-admissible on `[a, b]`** if there
 exists an admissible witness tuple `(T', l, t₀, lam)`. -/
@@ -125,9 +125,10 @@ theorem isAdmissibleSequence_iff {K M : ℕ} {a b ε : ℝ} {τ : ℕ → Fin (M
       ∃ T' l t₀ lam, IsAdmissibleWitness K M a b ε τ T' l t₀ lam := Iff.rfl
 
 private lemma card_filter_pos_lt {M : ℕ} (b : ℕ) (hb : b ≤ M) :
-    (Finset.univ.filter fun k : Fin M ↦ 0 < k.1 ∧ k.1 < b).card = b - 1 := by
-  have hbij : (Finset.univ.filter fun k : Fin M ↦ 0 < k.1 ∧ k.1 < b).card = (Finset.Ioo 0 b).card :=
-    Finset.card_bij (fun k _ ↦ k.1) (fun _ hk ↦ Finset.mem_Ioo.mpr (Finset.mem_filter.mp hk).2)
+    (Finset.univ.filter fun k : Fin M ↦ 0 < k.val ∧ k.val < b).card = b - 1 := by
+  have hbij : (Finset.univ.filter fun k : Fin M ↦ 0 < k.val ∧
+    k.val < b).card = (Finset.Ioo 0 b).card :=
+    Finset.card_bij (fun k _ ↦ k.val) (fun _ hk ↦ Finset.mem_Ioo.mpr (Finset.mem_filter.mp hk).2)
       (fun _ _ _ _ h ↦ Fin.ext h) fun n hn ↦ let ⟨h0, hnb⟩ := Finset.mem_Ioo.mp hn
       ⟨⟨n, hnb.trans_le hb⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0, hnb⟩, rfl⟩
   rw [hbij, Nat.card_Ioo]; omega
@@ -135,12 +136,12 @@ private lemma card_filter_pos_lt {M : ℕ} (b : ℕ) (hb : b ≤ M) :
 /-- In any `(K, ε)`-admissible witness `(T', l, t₀, lam)`, the singleton index `l` is odd. -/
 theorem IsAdmissibleWitness.odd_singletonIdx {K M : ℕ} {a b ε : ℝ}
     {τ : ℕ → Fin (M + 1) → ℝ} {T' : Finset ℝ} {l : Fin (M + 1)} {t₀ : ℝ}
-    {lam : Fin (M + 1) → ℝ} (h : IsAdmissibleWitness K M a b ε τ T' l t₀ lam) : Odd l.1 := by
+    {lam : Fin (M + 1) → ℝ} (h : IsAdmissibleWitness K M a b ε τ T' l t₀ lam) : Odd l.val := by
   classical
   rcases h with ⟨hτ, _, _, hl0, hlM, _, ht₀T, hlam_mem, ht₀_lim, hlam_lim, hmult⟩
   let fiber : ℝ → Finset (Fin (M + 1)) := fun t ↦
-    Finset.univ.filter fun k : Fin (M + 1) ↦ 0 < k.1 ∧ k.1 < M ∧ k ≠ l ∧ lam k = t
-  have hord : ∀ k : Fin (M + 1), 0 < k.1 → k.1 < M → k ≠ l → (k.1 < l.1 ↔ lam k < t₀) :=
+    Finset.univ.filter fun k : Fin (M + 1) ↦ 0 < k.val ∧ k.val < M ∧ k ≠ l ∧ lam k = t
+  have hord : ∀ k : Fin (M + 1), 0 < k.val → k.val < M → k ≠ l → (k.val < l.val ↔ lam k < t₀) :=
     fun k hk0 hkM hkl ↦ ⟨fun hlt ↦ lt_of_le_of_ne (le_of_tendsto_of_tendsto (hlam_lim k hk0 hkM hkl)
       ht₀_lim (Eventually.of_forall fun n ↦ ((hτ n).2.2 hlt).le))
       fun heq ↦ ht₀T (heq ▸ hlam_mem k hk0 hkM hkl), fun hlam_lt ↦ by
@@ -148,7 +149,7 @@ theorem IsAdmissibleWitness.odd_singletonIdx {K M : ℕ} {a b ε : ℝ}
         have hle := le_of_tendsto_of_tendsto ht₀_lim (hlam_lim k hk0 hkM hkl)
           (Eventually.of_forall fun n ↦ ((hτ n).2.2 (lt_of_le_of_ne hge (Ne.symm hkl))).le)
         linarith⟩
-  have hL_eq : (Finset.univ.filter fun k : Fin (M + 1) ↦ 0 < k.1 ∧ k.1 < l.1) =
+  have hL_eq : (Finset.univ.filter fun k : Fin (M + 1) ↦ 0 < k.val ∧ k.val < l.val) =
       (T'.filter (· < t₀)).biUnion fiber := by
     ext k; simp only [fiber, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion]
     exact ⟨fun ⟨hk0, hkl⟩ ↦ ⟨lam k, ⟨hlam_mem k hk0 (hkl.trans hlM) (Fin.ne_of_lt hkl),
@@ -159,8 +160,8 @@ theorem IsAdmissibleWitness.odd_singletonIdx {K M : ℕ} {a b ε : ℝ}
     Finset.disjoint_left.mpr fun _ hks hkt ↦ by
       simp only [fiber, Finset.mem_filter] at hks hkt
       exact hst (hks.2.2.2.2.symm.trans hkt.2.2.2.2)
-  have heven : Even (l.1 - 1) := by
-    rw [← card_filter_pos_lt (M := M + 1) l.1 (by omega), hL_eq, Finset.card_biUnion hdisj]
+  have heven : Even (l.val - 1) := by
+    rw [← card_filter_pos_lt (M := M + 1) l.val (by omega), hL_eq, Finset.card_biUnion hdisj]
     choose m hm using hmult
     refine ⟨∑ t ∈ T'.filter (· < t₀), if ht : t ∈ T' then m t ht else 0, ?_⟩
     rw [← two_mul, Finset.mul_sum]; refine Finset.sum_congr rfl fun t ht ↦ ?_
@@ -171,7 +172,7 @@ theorem IsAdmissibleWitness.odd_singletonIdx {K M : ℕ} {a b ε : ℝ}
 /-- Every `(K, ε)`-admissible sequence admits an admissible witness with odd singleton index. -/
 theorem IsAdmissibleSequence.odd_singletonIdx {K M : ℕ} {a b ε : ℝ}
     {τ : ℕ → Fin (M + 1) → ℝ} (h : IsAdmissibleSequence K M a b ε τ) :
-    ∃ T' l t₀ lam, IsAdmissibleWitness K M a b ε τ T' l t₀ lam ∧ Odd l.1 :=
+    ∃ T' l t₀ lam, IsAdmissibleWitness K M a b ε τ T' l t₀ lam ∧ Odd l.val :=
   let ⟨T', l, t₀, lam, hw⟩ := h; ⟨T', l, t₀, lam, hw, hw.odd_singletonIdx⟩
 
 end Admissible
@@ -325,17 +326,18 @@ private lemma exists_ge_empty_aux {M : ℕ} (hM : 1 ≤ M) {a b : ℝ} (hab : a 
     _ ≤ α * p₀ x :=
       mul_le_mul_of_nonneg_left (hx₀_min hx) (div_nonneg (le_max_right _ _) hp₀_pos.le)
 
-private lemma succAbove_zero_eq {M : ℕ} {l : Fin (M + 1)} (hl0 : 0 < l.1) (hM : 0 < M) :
+private lemma succAbove_zero_eq {M : ℕ} {l : Fin (M + 1)} (hl0 : 0 < l.val) (hM : 0 < M) :
     l.succAbove ⟨0, hM⟩ = 0 := by
   rw [Fin.succAbove_of_castSucc_lt _ _ (Fin.mk_lt_mk.mpr hl0)]; rfl
 
-private lemma succAbove_pred_eq {M : ℕ} {l : Fin (M + 1)} (hlM : l.1 < M) (hM : 0 < M) :
+private lemma succAbove_pred_eq {M : ℕ} {l : Fin (M + 1)} (hlM : l.val < M) (hM : 0 < M) :
     l.succAbove ⟨M - 1, Nat.sub_lt hM zero_lt_one⟩ = ⟨M, Nat.lt_succ_self M⟩ := by
   rw [Fin.succAbove_of_le_castSucc _ _ (by rw [Fin.le_def]; dsimp; omega)]
   exact Fin.ext (by simp; omega)
 
-private lemma succAbove_interior_iff {M : ℕ} {l : Fin (M + 1)} (hl0 : 0 < l.1) (hlM : l.1 < M)
-    (j : Fin M) : (0 < (l.succAbove j).1 ↔ 0 < j.1) ∧ ((l.succAbove j).1 < M ↔ j.1 < M - 1) := by
+private lemma succAbove_interior_iff {M : ℕ} {l : Fin (M + 1)} (hl0 : 0 < l.val) (hlM : l.val < M)
+    (j : Fin M) : (0 < (l.succAbove j).val ↔ 0 < j.val) ∧ ((l.succAbove j).val < M ↔
+      j.val < M - 1) := by
   have hM : 0 < M := hl0.trans hlM
   have h0 : (0 : Fin (M + 1)) < l.succAbove j ↔ (⟨0, hM⟩ : Fin M) < j := by
     conv_lhs => rw [← succAbove_zero_eq hl0 hM]
@@ -348,7 +350,7 @@ private lemma succAbove_interior_iff {M : ℕ} {l : Fin (M + 1)} (hl0 : 0 < l.1)
 private lemma det_insert_col_sub_eq {M : ℕ} (φ : Fin M → ℝ → ℝ) (F' : ℝ → ℝ)
     (s b : Fin M → ℝ) (l : Fin (M + 1)) (τ : Fin (M + 1) → ℝ)
     (hτ : ∀ j : Fin M, τ (l.succAbove j) = s j)
-    (hb : ∀ j : Fin M, (∑ m : Fin M, b m * φ m (s j)) = F' (s j)) (hl : Odd l.1) :
+    (hb : ∀ j : Fin M, (∑ m : Fin M, b m * φ m (s j)) = F' (s j)) (hl : Odd l.val) :
     (Matrix.of fun (j k : Fin (M + 1)) ↦ (Fin.cons F' φ : Fin (M + 1) → ℝ → ℝ) k (τ j)).det =
       ((∑ m : Fin M, b m * φ m (τ l)) - F' (τ l)) * (Matrix.of fun j m ↦ φ m (s j)).det := by
   let B : Matrix (Fin (M + 1)) (Fin (M + 1)) ℝ :=
@@ -484,12 +486,12 @@ private lemma interpVal_lt_succ {K' : ℕ} (hK' : 1 ≤ K') (M m₁ : ℕ) (hm�
 private lemma interpLam_fiber_card {K' : ℕ} (hK' : 1 ≤ K') (M m₁ : ℕ) (hm₁ : 1 ≤ m₁)
     (hM : 2 * m₁ + 2 * K' = M) (a b : ℝ) (t_ord : Fin K' ↪o ℝ) (j : Fin K') :
     (Finset.univ.filter fun k : Fin M ↦
-      0 < k.1 ∧ k.1 < M - 1 ∧ interpLam hK' M m₁ a b t_ord k.1 = t_ord j).card =
-      2 * (if j.1 = 0 then m₁ else 1) := by
-  by_cases hj0 : j.1 = 0
+      0 < k.val ∧ k.val < M - 1 ∧ interpLam hK' M m₁ a b t_ord k.val = t_ord j).card =
+      2 * (if j.val = 0 then m₁ else 1) := by
+  by_cases hj0 : j.val = 0
   · have hFeq : (Finset.univ.filter fun k : Fin M ↦
-        0 < k.1 ∧ k.1 < M - 1 ∧ interpLam hK' M m₁ a b t_ord k.1 = t_ord j) =
-        Finset.univ.filter fun k : Fin M ↦ 0 < k.1 ∧ k.1 < 2 * m₁ + 1 := by
+        0 < k.val ∧ k.val < M - 1 ∧ interpLam hK' M m₁ a b t_ord k.val = t_ord j) =
+        Finset.univ.filter fun k : Fin M ↦ 0 < k.val ∧ k.val < 2 * m₁ + 1 := by
       rw [show j = ⟨0, hK'⟩ from Fin.ext hj0]; ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       refine ⟨fun ⟨hk0, hkM, hlam⟩ ↦ ⟨hk0, ?_⟩, fun ⟨hk0, hk2m⟩ ↦ ⟨hk0, by omega, ?_⟩⟩
@@ -499,26 +501,26 @@ private lemma interpLam_fiber_card {K' : ℕ} (hK' : 1 ≤ K') (M m₁ : ℕ) (h
       · rw [interpLam, ite_eq_right hk0.ne', ite_eq_right (by omega), ite_eq_left (by omega)]
     rw [hFeq, card_filter_pos_lt (2 * m₁ + 1) (by omega), ite_eq_left hj0]; omega
   · simp only [hj0, ↓reduceIte, mul_one]
-    let i₁ : Fin M := ⟨2 * m₁ + 1 + 2 * (j.1 - 1), by omega⟩
-    let i₂ : Fin M := ⟨2 * m₁ + 1 + 2 * (j.1 - 1) + 1, by omega⟩
+    let i₁ : Fin M := ⟨2 * m₁ + 1 + 2 * (j.val - 1), by omega⟩
+    let i₂ : Fin M := ⟨2 * m₁ + 1 + 2 * (j.val - 1) + 1, by omega⟩
     have hFeq : (Finset.univ.filter fun k : Fin M ↦
-        0 < k.1 ∧ k.1 < M - 1 ∧ interpLam hK' M m₁ a b t_ord k.1 = t_ord j) = {i₁, i₂} := by
+        0 < k.val ∧ k.val < M - 1 ∧ interpLam hK' M m₁ a b t_ord k.val = t_ord j) = {i₁, i₂} := by
       ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Finset.mem_singleton]
       constructor
       · rintro ⟨hk0, hkM, hlam⟩
-        have hgt : 2 * m₁ < k.1 := by
+        have hgt : 2 * m₁ < k.val := by
           by_contra hle; rw [interpLam, ite_eq_right hk0.ne', ite_eq_right (by omega),
             ite_eq_left (Nat.not_lt.mp hle)] at hlam
           exact hj0 (congrArg Fin.val (t_ord.injective hlam)).symm
         rw [interpLam, ite_eq_right hk0.ne', ite_eq_right (by omega),
           ite_eq_right (by omega)] at hlam
-        have hv : min ((k.1 - (2 * m₁ + 1)) / 2 + 1) (K' - 1) = j.1 :=
+        have hv : min ((k.val - (2 * m₁ + 1)) / 2 + 1) (K' - 1) = j.val :=
           congrArg Fin.val (t_ord.injective hlam)
-        have hjeq : (k.1 - (2 * m₁ + 1)) / 2 + 1 = j.1 :=
-          (min_eq_left (by omega : (k.1 - (2 * m₁ + 1)) / 2 + 1 ≤ K' - 1)) ▸ hv
-        rcases (by omega : k.1 = 2 * m₁ + 1 + 2 * (j.1 - 1) ∨
-            k.1 = 2 * m₁ + 1 + 2 * (j.1 - 1) + 1) with h | h <;>
+        have hjeq : (k.val - (2 * m₁ + 1)) / 2 + 1 = j.val :=
+          (min_eq_left (by omega : (k.val - (2 * m₁ + 1)) / 2 + 1 ≤ K' - 1)) ▸ hv
+        rcases (by omega : k.val = 2 * m₁ + 1 + 2 * (j.val - 1) ∨
+            k.val = 2 * m₁ + 1 + 2 * (j.val - 1) + 1) with h | h <;>
           [exact Or.inl (Fin.ext h); exact Or.inr (Fin.ext h)]
       · rintro (rfl | rfl) <;> refine ⟨by dsimp [i₁, i₂]; omega, by dsimp [i₁, i₂]; omega, ?_⟩
         · rw [interpLam, ite_eq_right (by dsimp [i₁]; omega), ite_eq_right (by dsimp [i₁]; omega),
@@ -546,7 +548,7 @@ theorem IsTStarSystemOn.exists_ge_eq_on {K M : ℕ} {a b ε : ℝ} {F' : ℝ →
   · subst hT_empty
     obtain ⟨c, hc⟩ := exists_ge_empty_aux (by omega) hab hφ.isTchebychevSystemOn hFbdd
     exact ⟨c, hc, fun _ hx ↦ (Finset.notMem_empty _ hx).elim⟩
-  have hTne : T'.Nonempty := Finset.nonempty_iff_ne_empty.mpr hT_empty
+  have hTne : T'.Nonempty := Finset.ne_empty_iff_nonempty.mp hT_empty
   have hTstar : IsTStarSystemOn K M a b ε F' φ := hstar.resolve_left hT_empty
   let K' : ℕ := T'.card; have hK' : 1 ≤ K' := Finset.card_pos.mpr hTne
   have hM_half : 2 * (M / 2) = M := by obtain ⟨h, rfl⟩ := hM_even; omega
@@ -560,8 +562,8 @@ theorem IsTStarSystemOn.exists_ge_eq_on {K M : ℕ} {a b ε : ℝ} {F' : ℝ →
     have hdist := hTsep.2 (t_ord j₂) (Finset.orderEmbOfFin_mem T' rfl j₂)
       (t_ord j₁) (Finset.orderEmbOfFin_mem T' rfl j₁) hlt.ne'
     rw [abs_of_pos (sub_pos.mpr hlt)] at hdist; linarith
-  let lamS : Fin M → ℝ := fun k ↦ interpLam hK' M m₁ a b t_ord k.1
-  let coeffS : Fin M → ℝ := fun k ↦ interpOff M m₁ k.1
+  let lamS : Fin M → ℝ := fun k ↦ interpLam hK' M m₁ a b t_ord k.val
+  let coeffS : Fin M → ℝ := fun k ↦ interpOff M m₁ k.val
   let δ₀ : ℝ := ε / (3 * ((m₁ : ℝ) + 1)); have hδ₀_pos : 0 < δ₀ := by positivity
   let δ : ℕ → ℝ := fun n ↦ δ₀ / ((n : ℝ) + 1)
   have hδ_pos : ∀ n, 0 < δ n := fun n ↦ by dsimp [δ]; positivity
@@ -584,9 +586,9 @@ theorem IsTStarSystemOn.exists_ge_eq_on {K M : ℕ} {a b ε : ℝ} {F' : ℝ →
       ite_eq_left (Or.inr le_rfl)]; ring
   have hS_tendsto : ∀ k : Fin M, Tendsto (fun n ↦ S n k) atTop (𝓝 (lamS k)) := fun k ↦ by
     simpa [S] using tendsto_const_nhds.add (tendsto_const_nhds.mul hδ_tendsto)
-  have hlamS_mem : ∀ k : Fin M, 0 < k.1 → k.1 < M - 1 → lamS k ∈ T' := fun k hk0 hkM ↦ by
+  have hlamS_mem : ∀ k : Fin M, 0 < k.val → k.val < M - 1 → lamS k ∈ T' := fun k hk0 hkM ↦ by
     obtain ⟨j, hj⟩ := interpLam_mem hK' M m₁ a b t_ord hk0 hkM
-    change interpLam hK' M m₁ a b t_ord k.1 ∈ T'; rw [hj]; exact Finset.orderEmbOfFin_mem T' rfl j
+    change interpLam hK' M m₁ a b t_ord k.val ∈ T'; rw [hj]; exact Finset.orderEmbOfFin_mem T' rfl j
   have hS_mono : ∀ n, StrictMono (S n) := fun n ↦ by
     have hstep : ∀ k : ℕ, (hk1 : k + 1 < M) →
         S n ⟨k, by omega⟩ < S n ⟨k + 1, hk1⟩ := fun k hk1 ↦
@@ -600,10 +602,10 @@ theorem IsTStarSystemOn.exists_ge_eq_on {K M : ℕ} {a b ε : ℝ} {F' : ℝ →
         intro a ha
         exact (ih a (by omega)).trans (hstep (a + m + 1) (by omega))
     intro i j hij
-    have hlt : i.1 < j.1 := hij
-    have h' := hchain (j.1 - i.1 - 1) i.1 (by omega)
-    rw [show (⟨i.1, by omega⟩ : Fin M) = i from Fin.ext rfl,
-      show (⟨i.1 + (j.1 - i.1 - 1) + 1, by omega⟩ : Fin M) = j from
+    have hlt : i.val < j.val := hij
+    have h' := hchain (j.val - i.val - 1) i.val (by omega)
+    rw [show (⟨i.val, by omega⟩ : Fin M) = i from Fin.ext rfl,
+      show (⟨i.val + (j.val - i.val - 1) + 1, by omega⟩ : Fin M) = j from
         Fin.ext (by dsimp; omega)] at h'
     exact h'
   have hS_mem : ∀ n (k : Fin M), S n k ∈ Set.Icc a b := fun n k ↦
@@ -612,29 +614,30 @@ theorem IsTStarSystemOn.exists_ge_eq_on {K M : ℕ} {a b ε : ℝ} {F' : ℝ →
   have hex_witness : ∀ t₀ ∈ Set.Ioo a b, t₀ ∉ T' → ∃ (l : Fin (M + 1)) (N₀ : ℕ),
       IsAdmissibleWitness K M a b ε (fun n ↦ l.insertNth t₀ (S (n + N₀))) T' l t₀
         (l.insertNth t₀ lamS) := fun t₀ ht₀_oo ht₀_not ↦ by
-    let A : Finset (Fin M) := Finset.univ.filter fun k ↦ 0 < k.1 ∧ k.1 < M - 1 ∧ lamS k < t₀
+    let A : Finset (Fin M) := Finset.univ.filter fun k ↦ 0 < k.val ∧ k.val < M - 1 ∧ lamS k < t₀
     let l_idx : ℕ := 1 + A.card
     have hA_le : A.card ≤ M - 2 := by
-      calc A.card ≤ (Finset.univ.filter fun k : Fin M ↦ 0 < k.1 ∧ k.1 < M - 1).card :=
+      calc A.card ≤ (Finset.univ.filter fun k : Fin M ↦ 0 < k.val ∧ k.val < M - 1).card :=
             Finset.card_le_card fun k hk ↦ let h := Finset.mem_filter.mp hk
               Finset.mem_filter.mpr ⟨Finset.mem_univ k, h.2.1, h.2.2.1⟩
         _ = M - 2 := by rw [card_filter_pos_lt (M - 1) (by omega)]; omega
     let l : Fin (M + 1) := ⟨l_idx, by omega⟩
-    let B_set : Finset (Fin M) := Finset.univ.filter fun k ↦ 0 < k.1 ∧ k.1 < l.1
-    have hB_card : B_set.card = A.card := by rw [card_filter_pos_lt l.1 (by omega)]; simp [l, l_idx]
+    let B_set : Finset (Fin M) := Finset.univ.filter fun k ↦ 0 < k.val ∧ k.val < l.val
+    have hB_card : B_set.card = A.card := by
+      rw [card_filter_pos_lt l.val (by omega)]; simp [l, l_idx]
     have hA_eq_B : A = B_set := by
       refine Finset.eq_of_subset_of_card_le (fun k hk ↦ ?_) hB_card.le
       have hkf := Finset.mem_filter.mp hk
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ k, hkf.2.1, ?_⟩
       by_contra hge
-      let C_set : Finset (Fin M) := Finset.univ.filter fun r ↦ 0 < r.1 ∧ r.1 < k.1 + 1
+      let C_set : Finset (Fin M) := Finset.univ.filter fun r ↦ 0 < r.val ∧ r.val < k.val + 1
       have hC_sub : C_set ⊆ A := fun r hr ↦ by
         have hrf := Finset.mem_filter.mp hr
         have hle : lamS r ≤ lamS k := by
           dsimp only [lamS, interpLam]; split_ifs <;> try omega
           all_goals exact t_ord.monotone (Fin.mk_le_mk.mpr (by omega))
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ r, hrf.2.1, by omega, hle.trans_lt hkf.2.2.2⟩
-      have hC_card : C_set.card = k.1 := by rw [card_filter_pos_lt (k.1 + 1) (by omega)]; omega
+      have hC_card : C_set.card = k.val := by rw [card_filter_pos_lt (k.val + 1) (by omega)]; omega
       have hle_c := Finset.card_le_card hC_sub; simp only [l, l_idx] at hge; omega
     let d : ℝ := min (min (t₀ - a) (b - t₀)) (T'.inf' hTne fun t ↦ |t - t₀|)
     have hd_pos : 0 < d := lt_min (lt_min (sub_pos.mpr ht₀_oo.1) (sub_pos.mpr ht₀_oo.2)) <|
@@ -645,28 +648,28 @@ theorem IsTStarSystemOn.exists_ge_eq_on {K M : ℕ} {a b ε : ℝ} {F' : ℝ →
     obtain ⟨N₀, hN₀⟩ := (hmδ.eventually (gt_mem_nhds hd_pos)).exists_forall_of_atTop
     let τ : ℕ → Fin (M + 1) → ℝ := fun n ↦ l.insertNth t₀ (S (n + N₀))
     let lam : Fin (M + 1) → ℝ := l.insertNth t₀ lamS
-    have hl0 : 0 < l.1 := by simp [l, l_idx]
-    have hlM : l.1 < M := by dsimp [l, l_idx]; omega
+    have hl0 : 0 < l.val := by simp [l, l_idx]
+    have hlM : l.val < M := by dsimp [l, l_idx]; omega
     have hτ_mono : ∀ n, StrictMono (τ n) := fun n i₁ i₂ hi ↦ by
       have hdiff_lt : ∀ k : Fin M, |S (n + N₀) k - lamS k| < d := fun k ↦ by
         rw [show S (n + N₀) k - lamS k = coeffS k * δ (n + N₀) by simp [S], abs_mul,
           abs_of_pos (hδ_pos _)]
-        exact (mul_le_mul_of_nonneg_right (interpOff_abs_le M m₁ hm₁_pos k.1)
+        exact (mul_le_mul_of_nonneg_right (interpOff_abs_le M m₁ hm₁_pos k.val)
           (hδ_pos _).le).trans_lt (hN₀ _ (Nat.le_add_left N₀ n))
-      have hd_le : ∀ k : Fin M, 0 < k.1 → k.1 < M - 1 → d ≤ |lamS k - t₀| := fun k hk0 hkM ↦
+      have hd_le : ∀ k : Fin M, 0 < k.val → k.val < M - 1 → d ≤ |lamS k - t₀| := fun k hk0 hkM ↦
         (min_le_right _ _).trans (Finset.inf'_le (fun t ↦ |t - t₀|) (hlamS_mem k hk0 hkM))
-      have hleft : ∀ k : Fin M, k.1 < l.1 → S (n + N₀) k < t₀ := fun k hkl ↦ by
-        rcases Nat.eq_zero_or_pos k.1 with hk0 | hk0
+      have hleft : ∀ k : Fin M, k.val < l.val → S (n + N₀) k < t₀ := fun k hkl ↦ by
+        rcases Nat.eq_zero_or_pos k.val with hk0 | hk0
         · rw [show k = ⟨0, by omega⟩ from Fin.ext hk0, hS0]; exact ht₀_oo.1
         · have hkB : k ∈ B_set := Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk0, hkl⟩
           have hkA := Finset.mem_filter.mp (hA_eq_B ▸ hkB)
           have h := hd_le k hk0 hkA.2.2.1
           rw [abs_sub_comm, abs_of_pos (sub_pos.mpr hkA.2.2.2)] at h
           linarith [(abs_sub_lt_iff.mp (hdiff_lt k)).1]
-      have hright : ∀ k : Fin M, l.1 ≤ k.1 → t₀ < S (n + N₀) k := fun k hlk ↦ by
-        by_cases hkM : k.1 = M - 1
+      have hright : ∀ k : Fin M, l.val ≤ k.val → t₀ < S (n + N₀) k := fun k hlk ↦ by
+        by_cases hkM : k.val = M - 1
         · rw [show k = ⟨M - 1, by omega⟩ from Fin.ext hkM, hSM]; exact ht₀_oo.2
-        · have hk0 : 0 < k.1 := lt_of_lt_of_le hl0 hlk
+        · have hk0 : 0 < k.val := lt_of_lt_of_le hl0 hlk
           have hk_notB : k ∉ B_set := fun h ↦ (Finset.mem_filter.mp h).2.2.not_ge hlk
           have hnot_lt : ¬ (lamS k < t₀) := fun h ↦
             hk_notB (hA_eq_B ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk0, by omega, h⟩)
@@ -699,7 +702,7 @@ theorem IsTStarSystemOn.exists_ge_eq_on {K M : ℕ} {a b ε : ℝ} {F' : ℝ →
       exact (hS_tendsto j).comp (tendsto_add_atTop_nat N₀)
     · intro t ht; obtain ⟨j, hj⟩ := (T'.orderIsoOfFin rfl).surjective ⟨t, ht⟩
       have hjt : t_ord j = t := congrArg Subtype.val hj
-      refine ⟨if j.1 = 0 then m₁ else 1, by split_ifs <;> [exact hm₁_pos; exact zero_lt_one], ?_⟩
+      refine ⟨if j.val = 0 then m₁ else 1, by split_ifs <;> [exact hm₁_pos; exact zero_lt_one], ?_⟩
       rw [← hjt, ← interpLam_fiber_card hK' M m₁ hm₁_pos hm₁_sum a b t_ord j]
       apply Eq.symm
       refine Finset.card_bij (fun (r : Fin M) _ ↦ l.succAbove r) ?_
@@ -714,7 +717,8 @@ theorem IsTStarSystemOn.exists_ge_eq_on {K M : ℕ} {a b ε : ℝ} {F' : ℝ →
         exact ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hint.1.mp hkf.2.1,
           hint.2.mp hkf.2.2.1, by simpa using hkf.2.2.2.2⟩, rfl⟩
   let A : ℕ → Matrix (Fin M) (Fin M) ℝ := fun n ↦ Matrix.of fun j m ↦ φ m (S n j)
-  have hA_pos : ∀ n, 0 < (A n).det := fun n ↦ hφ.2 (S n) (hS_mono n) (hS_mem n)
+  have hA_pos : ∀ n, 0 < (A n).det := fun n ↦ by
+    simpa [A, discreteWronskian_apply] using hφ.2 (S n) (hS_mono n) (hS_mem n)
   let b_seq : ℕ → Fin M → ℝ := fun n ↦ (A n).det⁻¹ • (A n).cramer (fun j ↦ F' (S n j))
   have hb_interp : ∀ n (j : Fin M), (∑ m : Fin M, b_seq n m * φ m (S n j)) = F' (S n j) := by
     intro n j; have hmul : (A n) *ᵥ b_seq n = fun i ↦ F' (S n i) := by
@@ -771,7 +775,7 @@ theorem IsTStarSystemOn.exists_ge_eq_on {K M : ℕ} {a b ε : ℝ} {F' : ℝ →
     obtain ⟨j, hj⟩ := (T'.orderIsoOfFin rfl).surjective ⟨t, ht⟩
     have hjt : t_ord j = t := congrArg Subtype.val hj
     have hcard_pos : 0 < (Finset.univ.filter fun k : Fin M ↦
-        0 < k.1 ∧ k.1 < M - 1 ∧ lamS k = t).card := by
+        0 < k.val ∧ k.val < M - 1 ∧ lamS k = t).card := by
       rw [← hjt, interpLam_fiber_card hK' M m₁ hm₁_pos hm₁_sum a b t_ord j]
       split_ifs <;> [exact mul_pos two_pos hm₁_pos; exact two_pos]
     obtain ⟨k, hk⟩ := Finset.card_pos.mp hcard_pos
@@ -839,7 +843,7 @@ private noncomputable def quarticMinorFactor : Fin 5 → ℝ → ℝ → ℝ
 
 private lemma cons_monomial_apply (k : Fin 5) (x : ℝ) :
     (Fin.cons (fun t ↦ t ^ 4) (fun (r : Fin 4) (t : ℝ) ↦ t ^ (r : ℕ)) : Fin 5 → ℝ → ℝ) k x =
-      match k.1 with | 0 => x ^ 4 | 1 => 1 | 2 => x | 3 => x ^ 2 | _ => x ^ 3 := by
+      match k.val with | 0 => x ^ 4 | 1 => 1 | 2 => x | 3 => x ^ 2 | _ => x ^ 3 := by
   cases k using Fin.cases with
   | zero => simp
   | succ r => fin_cases r <;> simp only [Fin.cons_succ] <;> simp
@@ -881,7 +885,7 @@ theorem isTStarSystemOn_monomial_quartic (ε : ℝ) (hε : 0 < ε) :
     rw [succAbove_pred_eq hlM (by decide : 0 < 4)]; exact (hτ n).2.1
   have hv_eq_vec : ∀ n, v n = ![0, v n 1, v n 2, 1] := fun n ↦ by
     ext j; fin_cases j <;> simp [hv0 n, hv3 n]
-  have hinter : ∀ j : Fin 4, 0 < j.1 → j.1 < 3 →
+  have hinter : ∀ j : Fin 4, 0 < j.val → j.val < 3 →
       lam (l.succAbove j) ∈ T' ∧ Tendsto (fun n ↦ v n j) atTop (𝓝 (lam (l.succAbove j))) :=
     fun j hj1 hj2 ↦ let hint := succAbove_interior_iff hl0 hlM j
       ⟨hlam_mem _ (hint.1.mpr hj1) (hint.2.mpr hj2) (Fin.succAbove_ne l j),

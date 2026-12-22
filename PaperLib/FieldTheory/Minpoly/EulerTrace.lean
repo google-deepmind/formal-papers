@@ -56,6 +56,12 @@ monogenic subalgebra `A[α]` over an integrally closed domain `A`.
   `Algebra.dualSubmodule_adjoin_singleton_eq_inv_derivative_minpoly_smul`,
   `Algebra.dualSubmodule_adjoin_singleton_eq_map_mulLeft_inv_derivative_minpoly`,
   `Algebra.euler_trace_and_complementary_module_quad_rat_witness`.
+
+## References
+
+* Vito Napolitano, Olga Polverino, Paolo Santonastaso, Ferdinando Zullo, *Classifications and
+  constructions of minimum size linear sets*, arXiv:2201.02003 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -747,26 +753,26 @@ private lemma euler_quad_rat_witness_aux {L : Type} [Field L] [Algebra ℚ L]
       obtain ⟨k, hk, rfl⟩ := hp
       interval_cases k
       · exact ⟨⟨1, by simp [h10]⟩, ⟨0, by simp [hrepr_11]⟩⟩
-      · exact ⟨⟨0, by rw [pow_one, hα_smul, map_smul, Finsupp.smul_apply, hrepr_r0, smul_zero,
+      · exact ⟨⟨0, by rw [pow_one, hα_smul, map_smul, smul_apply, hrepr_r0, smul_zero,
             Int.cast_zero]⟩,
-          ⟨1, by rw [pow_one, hα_smul, map_smul, Finsupp.smul_apply, hr1, smul_eq_mul,
+          ⟨1, by rw [pow_one, hα_smul, map_smul, smul_apply, hr1, smul_eq_mul,
             mul_one]; norm_num⟩⟩
     · rintro u v _ _ ⟨⟨a1, ha1⟩, ⟨b1, hb1⟩⟩ ⟨⟨a2, ha2⟩, ⟨b2, hb2⟩⟩
-      exact ⟨⟨a1 + a2, by rw [map_add, Finsupp.add_apply, ← ha1, ← ha2, Int.cast_add]⟩,
-        ⟨b1 + b2, by rw [map_add, Finsupp.add_apply, ← hb1, ← hb2]; push_cast; ring⟩⟩
+      exact ⟨⟨a1 + a2, by rw [map_add, add_apply, ← ha1, ← ha2, Int.cast_add]⟩,
+        ⟨b1 + b2, by rw [map_add, add_apply, ← hb1, ← hb2]; push_cast; ring⟩⟩
     · rintro c u _ ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
       have hsmul : c • u = (c : ℚ) • u := (IsScalarTower.algebraMap_smul ℚ c u).symm
       exact ⟨⟨c * a, by
-          rw [hsmul, map_smul, Finsupp.smul_apply, smul_eq_mul, ← ha, Int.cast_mul]⟩,
+          rw [hsmul, map_smul, smul_apply, smul_eq_mul, ← ha, Int.cast_mul]⟩,
         ⟨c * b, by
-          rw [hsmul, map_smul, Finsupp.smul_apply, smul_eq_mul, ← hb]; push_cast; ring⟩⟩
+          rw [hsmul, map_smul, smul_apply, smul_eq_mul, ← hb]; push_cast; ring⟩⟩
   refine ⟨hint, htop, trace_inv_derivative_minpoly htop (by omega),
     by simpa [hfin] using trace_pow_finrank_sub_one_div_derivative_minpoly htop, ?_, ?_, ?_⟩
   · intro hmem
     obtain ⟨⟨a, ha⟩, _⟩ := hadj_coords _ hmem
     have hhalf : (1 / 2 : L) = (2⁻¹ : ℚ) • (1 : L) := by
       rw [Algebra.smul_def, map_inv₀, map_ofNat, mul_one, one_div]
-    rw [hhalf, map_smul, Finsupp.smul_apply, h10, smul_eq_mul, mul_one] at ha
+    rw [hhalf, map_smul, smul_apply, h10, smul_eq_mul, mul_one] at ha
     have : (2 * a : ℤ) = 1 := by exact_mod_cast (show (2 : ℚ) * a = 1 by linarith)
     omega
   · rw [mem_dualSubmodule_adjoin_singleton_iff (K := ℚ) hint htop, hderiv,

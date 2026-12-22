@@ -61,6 +61,11 @@ Slutsky and Cramér–Wold transfers for random-scale and random-covariance mart
   matrix Slutsky and positive-definite `CFC.sqrt` whitening theorems.
 * `ProbabilityTheory.exists_tendstoStablyKernel_nonconst_witness`: non-vacuity witness with a
   genuinely non-constant Markov limit kernel.
+
+## References
+
+* Edwin Fong, Andrew Yiu, *Asymptotics for parametric martingale posteriors*, arXiv:2410.17692
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1281,7 +1286,7 @@ private lemma witness_gaussianReal_measurable {Ω : Type*} [mG : MeasurableSpace
     {s : Set ℝ} (hs : MeasurableSet s) :
     Measurable[mG] (fun p ↦ gaussianReal 0 (NNReal.mk (v p) (hv_nn p)) s) := by
   have h1 : Measurable[mG] (fun p ↦ ((0 : ℝ), NNReal.mk (v p) (hv_nn p))) :=
-    measurable_const.prodMk hv.subtype_mk
+    measurable_const.prodMk hv.nnreal_mk
   have h2 : Measurable (fun q : ℝ × ℝ≥0 ↦ gaussianReal q.1 q.2 s) :=
     (Measure.measurable_coe hs).comp measurable_gaussianReal
   exact @Measurable.comp Ω (ℝ × ℝ≥0) ℝ≥0∞ mG _ _

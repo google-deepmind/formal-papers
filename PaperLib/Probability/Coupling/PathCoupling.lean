@@ -48,6 +48,11 @@ and `PaperLib`'s shortest-walk graph metric carrier (`SimpleGraph.WithGraphDist`
   `ProbabilityTheory.tendsto_tvDist_pow_comp_of_isWassersteinContractive`,
   `ProbabilityTheory.pathGraph3DriftKernel`: minimum-separation $W_1$-to-TV bridge, exponential
   total-variation mixing, and $P_3$ (`SimpleGraph.pathGraph 3`) drift vs. identity witnesses.
+
+## References
+
+* Justin Salez, *Spectral gap and curvature of monotone Markov chains*, arXiv:2305.04688 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

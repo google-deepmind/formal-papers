@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Analysis.BochnerCompactness.KolmogorovRiesz
-public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 
 import Mathlib.MeasureTheory.Group.Integral
@@ -12,13 +11,11 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 # Interval `Lᵖ`-Equicontinuity, Power-Norm Transfer, and Zero Extension
 
 This module develops translation `Lᵖ`-equicontinuity on bounded intervals `(0, T)`
-(`MeasureTheory.IsIntervalLpEquicontinuous`), the isometric zero-extension operator
-`MeasureTheory.extendByZeroIoo` from `Lᵖ(0, T; B)` to `Lᵖ(ℝ; B)`, the power-norm map
-`MeasureTheory.Lp.normRpow` sending `f ∈ Lᵖ(μ; B)` to `‖f‖ᵖ ∈ L¹(μ; ℝ)` together with its
-interval equicontinuity transfer, uniform vanishing of left and right boundary `Lᵖ` tails, the
-equivalence between interval `Lᵖ`-equicontinuity and whole-line `Lᵖ`-equicontinuity of zero
-extensions for bounded families, and a sharpness counterexample showing that boundedness cannot
-be omitted.
+(`MeasureTheory.IsIntervalLpEquicontinuous`), the power-norm map `MeasureTheory.Lp.normRpow`
+sending `f ∈ Lᵖ(μ; B)` to `‖f‖ᵖ ∈ L¹(μ; ℝ)` together with its interval equicontinuity transfer,
+uniform vanishing of left and right boundary `Lᵖ` tails, the equivalence between interval
+`Lᵖ`-equicontinuity and whole-line `Lᵖ`-equicontinuity under `TauCeti.extendByZeroRestrict` for
+bounded families, and a sharpness counterexample showing that boundedness cannot be omitted.
 
 ## Main declarations
 
@@ -31,13 +28,10 @@ be omitted.
   `MeasureTheory.isIntervalLpEquicontinuous_union`,
   `Set.Finite.isIntervalLpEquicontinuous`: uniform right-shift `Lᵖ`-equicontinuity on `(0, T)`
   for `0 ≤ p ≤ ∞`, its integral and essential-supremum characterizations, and closure properties.
-* `MeasureTheory.extendByZeroIoo`, `MeasureTheory.extendByZeroIoo_def`,
-  `MeasureTheory.coeFn_extendByZeroIoo`, `MeasureTheory.coeFn_extendByZeroIoo_restrict`,
-  `MeasureTheory.norm_extendByZeroIoo`,
-  `MeasureTheory.IsIntervalLpEquicontinuous.of_extendByZeroIoo`,
-  `MeasureTheory.isLpEquivanishing_extendByZeroIoo`: linear isometric zero extension
-  `Lᵖ(0, T; B) →ₗᵢ[ℝ] Lᵖ(ℝ; B)`, automatic `Lᵖ`-equivanishing of zero-extended families, and
-  deduction of interval `Lᵖ`-equicontinuity from whole-line `Lᵖ`-equicontinuity.
+* `MeasureTheory.IsIntervalLpEquicontinuous.of_extendByZeroRestrict`,
+  `MeasureTheory.isLpEquivanishing_extendByZeroRestrict_Ioo`: automatic `Lᵖ`-equivanishing of
+  families extended by zero via `TauCeti.extendByZeroRestrict` from `(0, T)` to `ℝ`, and deduction
+  of interval `Lᵖ`-equicontinuity from whole-line `Lᵖ`-equicontinuity.
 * `MeasureTheory.Lp.normRpow`, `MeasureTheory.Lp.normRpow_def`,
   `MeasureTheory.Lp.coeFn_normRpow`, `MeasureTheory.Lp.norm_normRpow`,
   `MeasureTheory.Lp.normRpow_zero`, `MeasureTheory.Lp.nonneg_normRpow`,
@@ -48,15 +42,20 @@ be omitted.
   `MeasureTheory.IsIntervalLpEquicontinuous.tendsto_left_tail_volume`,
   `MeasureTheory.IsIntervalLpEquicontinuous.tendsto_right_tail`,
   `MeasureTheory.IsIntervalLpEquicontinuous.tendsto_right_tail_volume`,
-  `MeasureTheory.IsIntervalLpEquicontinuous.isLpEquicontinuous_extendByZeroIoo`,
-  `MeasureTheory.isLpEquicontinuous_extendByZeroIoo_iff_of_isBounded`: uniform vanishing of
+  `MeasureTheory.IsIntervalLpEquicontinuous.isLpEquicontinuous_extendByZeroRestrict`,
+  `MeasureTheory.isLpEquicontinuous_extendByZeroRestrict_iff_of_isBounded`: uniform vanishing of
   endpoint `Lᵖ` integrals as `h → 0⁺` and preservation of `Lᵖ`-equicontinuity under zero
   extension to `ℝ` for bounded families (`1 ≤ p < ∞`).
 * `MeasureTheory.unboundedConstIoo`, `MeasureTheory.not_isBounded_unboundedConstIoo`,
   `MeasureTheory.isIntervalLpEquicontinuous_unboundedConstIoo`,
-  `MeasureTheory.not_isLpEquicontinuous_extendByZeroIoo_unboundedConstIoo`: unbounded family of
-  constant functions `n • 1_{(0, 1)}` witnessing sharpness of boundedness in zero-extension
+  `MeasureTheory.not_isLpEquicontinuous_extendByZeroRestrict_unboundedConstIoo`: unbounded family
+  of constant functions `n • 1_{(0, 1)}` witnessing sharpness of boundedness in zero-extension
   `Lᵖ`-equicontinuity.
+
+## References
+
+* Harald Hanche-Olsen, Helge Holden, *The Aubin-Lions-Dubinskii theorems on compactness in
+  Bochner spaces*, arXiv:2402.07308 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,7 +205,7 @@ theorem isIntervalLpEquicontinuous_singleton {B : Type*} [NormedAddCommGroup B] 
   set u : ℝ → B := (Set.Ioo 0 T).indicator f
   have hu : MemLp u p (volume : Measure ℝ) :=
     (memLp_indicator_iff_restrict measurableSet_Ioo.nullMeasurableSet).mpr (Lp.memLp f)
-  have htend := hu.tendsto_eLpNorm_comp_add_sub (Fact.out : 1 ≤ p) hp
+  have htend := hu.tendsto_eLpNorm_comp_add_sub hp
   have hev := htend.eventually (gt_mem_nhds (ENNReal.ofReal_pos.mpr hε))
   obtain ⟨δ, hδ, hδu⟩ := Metric.eventually_nhds_iff.mp hev
   refine ⟨δ, hδ, fun h hh hlt g hg ↦ ?_⟩
@@ -240,71 +239,34 @@ end IntervalEquicontinuity
 
 /-! ### 2. Zero Extension from `(0, T)` to `ℝ` -/
 
-section ExtendByZeroIoo
+section ExtendByZeroRestrict
 
 variable {B : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B]
 
-/-- Linear isometric zero extension from `Lᵖ(0, T; B)` into `Lᵖ(ℝ; B)` (`1 ≤ p ≤ ∞`), sending
-each equivalence class `f` on `(0, T)` to `(Set.Ioo 0 T).indicator f` on `ℝ`. -/
-def extendByZeroIoo (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    Lp B p (volume.restrict (Set.Ioo 0 T)) →ₗᵢ[ℝ] Lp B p (volume : Measure ℝ) :=
-  (TauCeti.castLpₗᵢ (𝕜 := ℝ)
-      (Measure.restrict_univ (μ := (volume : Measure ℝ)))).toLinearIsometry.comp
-    (TauCeti.extendByZeroLpₗᵢ ℝ volume
-      (measurableSet_Ioo (a := (0 : ℝ)) (b := T)).nullMeasurableSet (Set.subset_univ _))
-
-/-- Definitional unfolding of `MeasureTheory.extendByZeroIoo`. -/
-theorem extendByZeroIoo_def (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    extendByZeroIoo (B := B) T p =
-      (TauCeti.castLpₗᵢ (𝕜 := ℝ)
-          (Measure.restrict_univ (μ := (volume : Measure ℝ)))).toLinearIsometry.comp
-        (TauCeti.extendByZeroLpₗᵢ ℝ volume
-          (measurableSet_Ioo (a := (0 : ℝ)) (b := T)).nullMeasurableSet (Set.subset_univ _)) := by
-  rfl
-
-/-- Almost everywhere on `ℝ`, `extendByZeroIoo T p f` agrees with `(Set.Ioo 0 T).indicator f`. -/
-theorem coeFn_extendByZeroIoo {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (f : Lp B p (volume.restrict (Set.Ioo 0 T))) :
-    (extendByZeroIoo T p f : ℝ → B) =ᵐ[volume] (Set.Ioo 0 T).indicator f := by
-  have h := TauCeti.coeFn_extendByZeroLpₗᵢ (𝕜 := ℝ) (μ := (volume : Measure ℝ))
-    (measurableSet_Ioo (a := (0 : ℝ)) (b := T)).nullMeasurableSet (Set.subset_univ _) f
-  have h' : (fun x ↦ TauCeti.extendByZeroLpₗᵢ ℝ volume
-      (measurableSet_Ioo (a := (0 : ℝ)) (b := T)).nullMeasurableSet (Set.subset_univ _) f x)
-        =ᵐ[volume]
-      (Set.Ioo 0 T).indicator f :=
-    ae_iff.mpr (by simpa only [Measure.restrict_univ] using ae_iff.mp h)
-  exact Filter.EventuallyEq.trans (Filter.EventuallyEq.of_eq (funext fun x ↦
-    TauCeti.coeFn_castLpₗᵢ (Measure.restrict_univ (μ := (volume : Measure ℝ))) _ x)) h'
-
-/-- Almost everywhere on `(0, T)`, `extendByZeroIoo T p f` restricts back to `f`. -/
-theorem coeFn_extendByZeroIoo_restrict {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (f : Lp B p (volume.restrict (Set.Ioo 0 T))) :
-    (extendByZeroIoo T p f : ℝ → B) =ᵐ[volume.restrict (Set.Ioo 0 T)] f :=
-  Filter.EventuallyEq.trans (ae_restrict_of_ae (coeFn_extendByZeroIoo f))
-    (indicator_ae_eq_restrict measurableSet_Ioo.nullMeasurableSet)
-
-/-- Zero extension from `(0, T)` to `ℝ` preserves the `Lᵖ` norm. -/
-theorem norm_extendByZeroIoo {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (f : Lp B p (volume.restrict (Set.Ioo 0 T))) :
-    ‖extendByZeroIoo T p f‖ = ‖f‖ :=
-  (extendByZeroIoo T p).norm_map f
-
-/-- Whole-line `Lᵖ`-equicontinuity of the zero-extended family `extendByZeroIoo T p '' F` implies
-interval `Lᵖ`-equicontinuity of `F` (`1 ≤ p ≤ ∞`). -/
-theorem IsIntervalLpEquicontinuous.of_extendByZeroIoo {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+/-- Whole-line `Lᵖ`-equicontinuity of the zero-extended family
+`TauCeti.extendByZeroRestrict ℝ volume measurableSet_Ioo.nullMeasurableSet '' F` implies interval
+`Lᵖ`-equicontinuity of `F` (`1 ≤ p ≤ ∞`). -/
+theorem IsIntervalLpEquicontinuous.of_extendByZeroRestrict {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {F : Set (Lp B p (volume.restrict (Set.Ioo 0 T)))}
-    (hec : IsLpEquicontinuous (extendByZeroIoo T p '' F)) :
+    (hec : IsLpEquicontinuous
+      (TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ)
+        measurableSet_Ioo.nullMeasurableSet '' F)) :
     IsIntervalLpEquicontinuous F := by
   intro ε hε
   obtain ⟨δ, hδ, hδF⟩ := (isLpEquicontinuous_def _).mp hec ε hε
   refine ⟨δ, hδ, fun h hh hlt f hf ↦ ?_⟩
-  set g := extendByZeroIoo T p f
+  set hs : NullMeasurableSet (Set.Ioo 0 T) (volume : Measure ℝ) :=
+    measurableSet_Ioo.nullMeasurableSet
+  set g := TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ) hs f
+  have hg_Ioo : (g : ℝ → B) =ᵐ[volume.restrict (Set.Ioo 0 T)] f :=
+    Filter.EventuallyEq.trans
+      (ae_restrict_of_ae (TauCeti.coeFn_extendByZeroRestrict ℝ hs f))
+      (indicator_ae_eq_restrict hs)
   have hg_res : (g : ℝ → B) =ᵐ[volume.restrict (Set.Ioo 0 (T - h))] f :=
-    (coeFn_extendByZeroIoo_restrict f).filter_mono
-      (ae_mono (Measure.restrict_mono (Ioo_sub_subset_Ioo hh) le_rfl))
+    hg_Ioo.filter_mono (ae_mono (Measure.restrict_mono (Ioo_sub_subset_Ioo hh) le_rfl))
   have hg_shift : (fun t ↦ g (t + h)) =ᵐ[volume.restrict (Set.Ioo 0 (T - h))]
       fun t ↦ f (t + h) :=
-    ae_eq_comp_add_Ioo_sub hh (coeFn_extendByZeroIoo_restrict f)
+    ae_eq_comp_add_Ioo_sub hh hg_Ioo
   have hnorm_lt : ‖(volume : Measure ℝ).translateLp p h g - g‖ < ε :=
     hδF h (by rwa [Real.norm_eq_abs, abs_of_pos hh]) g ⟨f, hf, rfl⟩
   have henorm_lt : ‖(volume : Measure ℝ).translateLp p h g - g‖ₑ < ENNReal.ofReal ε := by
@@ -319,20 +281,27 @@ theorem IsIntervalLpEquicontinuous.of_extendByZeroIoo {T : ℝ} {p : ℝ≥0∞}
         (Measure.enorm_translateLp_sub h g).symm
     _ < ENNReal.ofReal ε := henorm_lt
 
-/-- Every zero-extended family `extendByZeroIoo T p '' F` is automatically `Lᵖ`-equivanishing in
-`Lᵖ(ℝ; B)` (`1 ≤ p < ∞`), since all its members vanish outside `(0, T)`. -/
-theorem isLpEquivanishing_extendByZeroIoo {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+/-- Every zero-extended family
+`TauCeti.extendByZeroRestrict ℝ volume measurableSet_Ioo.nullMeasurableSet '' F` is automatically
+`Lᵖ`-equivanishing in `Lᵖ(ℝ; B)` (`1 ≤ p < ∞`), since all its members vanish outside `(0, T)`. -/
+theorem isLpEquivanishing_extendByZeroRestrict_Ioo {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
     (F : Set (Lp B p (volume.restrict (Set.Ioo 0 T)))) :
-    IsLpEquivanishing (extendByZeroIoo T p '' F) := by
+    IsLpEquivanishing
+      (TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ)
+        measurableSet_Ioo.nullMeasurableSet '' F) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hr0 : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  set hs : NullMeasurableSet (Set.Ioo 0 T) (volume : Measure ℝ) :=
+    measurableSet_Ioo.nullMeasurableSet
   rw [isLpEquivanishing_def]
   intro ε hε
   refine ⟨max T 0, ?_⟩
   rintro r hr _ ⟨f, -, rfl⟩
-  have hzero : ∫ x in {x : ℝ | r < ‖x‖}, ‖extendByZeroIoo T p f x‖ ^ p.toReal = 0 := by
+  have hzero : ∫ x in {x : ℝ | r < ‖x‖},
+      ‖TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ) hs f x‖ ^ p.toReal = 0 := by
     refine integral_eq_zero_of_ae ?_
-    filter_upwards [ae_restrict_of_ae (coeFn_extendByZeroIoo f),
+    filter_upwards [ae_restrict_of_ae
+        (TauCeti.coeFn_extendByZeroRestrict ℝ hs f),
       ae_restrict_mem (isOpen_lt continuous_const continuous_norm).measurableSet] with x hx hxr
     dsimp only [Pi.zero_apply]
     have hxr' : r < |x| := by simpa only [mem_ofPred_eq, Real.norm_eq_abs] using hxr
@@ -343,7 +312,7 @@ theorem isLpEquivanishing_extendByZeroIoo {T : ℝ} {p : ℝ≥0∞} [Fact (1 �
     rw [hx, Set.indicator_of_notMem hnot, norm_zero, Real.zero_rpow hr0.ne']
   rwa [hzero]
 
-end ExtendByZeroIoo
+end ExtendByZeroRestrict
 
 /-! ### 3. Power-Norm Transfer `Lᵖ → L¹` -/
 
@@ -807,18 +776,23 @@ theorem IsIntervalLpEquicontinuous.tendsto_right_tail_volume {B : Type*} [Normed
   rw [Measure.restrict_restrict_of_subset
     (Set.Ioo_subset_Ioo_left (sub_nonneg.mpr hh.2.le))]
 
-private theorem norm_translateLp_extendByZeroIoo_sub_rpow
+private theorem norm_translateLp_extendByZeroRestrict_sub_rpow
     {B : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ ∞) {T h : ℝ} (hh : 0 < h) (hhT : h < T)
     (f : Lp B p (volume.restrict (Set.Ioo 0 T))) :
-    ‖(volume : Measure ℝ).translateLp p h (extendByZeroIoo T p f) -
-        extendByZeroIoo T p f‖ ^ p.toReal =
+    ‖(volume : Measure ℝ).translateLp p h
+          (TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ)
+            measurableSet_Ioo.nullMeasurableSet f) -
+        TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ)
+          measurableSet_Ioo.nullMeasurableSet f‖ ^ p.toReal =
       (∫ s in Set.Ioo 0 h, ‖f s‖ ^ p.toReal) +
         (∫ t in Set.Ioo 0 (T - h), ‖f (t + h) - f t‖ ^ p.toReal) +
         (∫ t in Set.Ioo (T - h) T, ‖f t‖ ^ p.toReal) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hr0 : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  set g := extendByZeroIoo T p f
+  set hs : NullMeasurableSet (Set.Ioo 0 T) (volume : Measure ℝ) :=
+    measurableSet_Ioo.nullMeasurableSet
+  set g := TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ) hs f
   set fbar : ℝ → B := (Set.Ioo 0 T).indicator f
   have hnorm_pow : ‖(volume : Measure ℝ).translateLp p h g - g‖ ^ p.toReal =
       ∫ t : ℝ, ‖fbar (t + h) - fbar t‖ ^ p.toReal := by
@@ -826,8 +800,10 @@ private theorem norm_translateLp_extendByZeroIoo_sub_rpow
     refine integral_congr_ae ?_
     have hmp := (measurePreserving_add_right (volume : Measure ℝ) h).quasiMeasurePreserving
     filter_upwards [Lp.coeFn_sub ((volume : Measure ℝ).translateLp p h g) g,
-      Measure.coeFn_translateLp h g, coeFn_extendByZeroIoo f,
-      hmp.ae_eq_comp (coeFn_extendByZeroIoo f)] with t hsub htr hg0 hg1
+      Measure.coeFn_translateLp h g,
+      TauCeti.coeFn_extendByZeroRestrict ℝ hs f,
+      hmp.ae_eq_comp (TauCeti.coeFn_extendByZeroRestrict ℝ hs f)]
+      with t hsub htr hg0 hg1
     simp only [Function.comp_apply, Pi.sub_apply] at hsub htr hg1 ⊢
     rw [hsub, htr, hg0, hg1]
   have hbad_ae : ∀ᵐ t : ℝ, t ∉ ({-h, 0, T - h, T} : Set ℝ) :=
@@ -906,19 +882,25 @@ private theorem norm_translateLp_extendByZeroIoo_sub_rpow
 
 /-- **Zero-extension `Lᵖ`-equicontinuity theorem.** If `F ⊆ Lp B p (volume.restrict (Set.Ioo 0 T))`
 (`1 ≤ p < ∞`) is bounded and interval `Lᵖ`-equicontinuous, then its zero extension
-`extendByZeroIoo T p '' F` is `Lᵖ`-equicontinuous in `Lp B p (volume : Measure ℝ)`. -/
-theorem IsIntervalLpEquicontinuous.isLpEquicontinuous_extendByZeroIoo
+`TauCeti.extendByZeroRestrict ℝ volume measurableSet_Ioo.nullMeasurableSet '' F` is
+`Lᵖ`-equicontinuous in `Lp B p (volume : Measure ℝ)`. -/
+theorem IsIntervalLpEquicontinuous.isLpEquicontinuous_extendByZeroRestrict
     {B : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ ∞) {T : ℝ} {F : Set (Lp B p (volume.restrict (Set.Ioo 0 T)))}
     (hbdd : Bornology.IsBounded F) (hec : IsIntervalLpEquicontinuous F) :
-    IsLpEquicontinuous (extendByZeroIoo T p '' F) := by
+    IsLpEquicontinuous
+      (TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ)
+        measurableSet_Ioo.nullMeasurableSet '' F) := by
+  set hs : NullMeasurableSet (Set.Ioo 0 T) (volume : Measure ℝ) :=
+    measurableSet_Ioo.nullMeasurableSet
   rcases le_or_gt T 0 with hT | hT
   · refine (isLpEquicontinuous_singleton hp (0 : Lp B p (volume : Measure ℝ))).subset ?_
     rintro _ ⟨f, -, rfl⟩
     rw [mem_singleton_iff]
     have hempty : Set.Ioo 0 T = ∅ := Set.Ioo_eq_empty_iff.mpr (not_lt.mpr hT)
     refine Lp.ext ?_
-    filter_upwards [coeFn_extendByZeroIoo f, Lp.coeFn_zero B p (volume : Measure ℝ)] with t ht h0
+    filter_upwards [TauCeti.coeFn_extendByZeroRestrict ℝ hs f,
+      Lp.coeFn_zero B p (volume : Measure ℝ)] with t ht h0
     simp only [ht, hempty, indicator_empty, h0, Pi.zero_apply]
   have hr0 : 0 < p.toReal :=
     ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
@@ -934,8 +916,9 @@ theorem IsIntervalLpEquicontinuous.isLpEquicontinuous_extendByZeroIoo
   set δ : ℝ := min (min δL δR) (min δM T)
   have hδ : 0 < δ := lt_min (lt_min hδL hδR) (lt_min hδM hT)
   have hpos_bound : ∀ h : ℝ, 0 < h → h < δ → ∀ f ∈ F,
-      ‖(volume : Measure ℝ).translateLp p h (extendByZeroIoo T p f) -
-          extendByZeroIoo T p f‖ < ε := fun h hh hlt f hf ↦ by
+      ‖(volume : Measure ℝ).translateLp p h
+            (TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ) hs f) -
+          TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ) hs f‖ < ε := fun h hh hlt f hf ↦ by
     have hhL : dist h 0 < δL := by
       rw [dist_zero_right, Real.norm_eq_abs, abs_of_pos hh]
       exact hlt.trans_le ((min_le_left _ _).trans (min_le_left _ _))
@@ -953,7 +936,7 @@ theorem IsIntervalLpEquicontinuous.isLpEquicontinuous_extendByZeroIoo
       rwa [Pi.zero_apply, dist_zero_left, Real.norm_eq_abs,
         abs_of_nonneg (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)] at hd
     refine (Real.rpow_lt_rpow_iff (norm_nonneg _) hε.le hr0).mp ?_
-    rw [norm_translateLp_extendByZeroIoo_sub_rpow hp hh hhT f]
+    rw [norm_translateLp_extendByZeroRestrict_sub_rpow hp hh hhT f]
     have hM_lt := hM h hh hhM f hf
     dsimp only [η] at hL_lt hM_lt hR_lt
     linarith
@@ -962,7 +945,7 @@ theorem IsIntervalLpEquicontinuous.isLpEquicontinuous_extendByZeroIoo
   rcases lt_trichotomy h 0 with hneg | rfl | hpos
   · have hpos' : 0 < -h := neg_pos.mpr hneg
     have hlt' : -h < δ := by rwa [Real.norm_eq_abs, abs_of_neg hneg] at hh
-    set g := extendByZeroIoo T p f
+    set g := TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ) hs f
     have hiso : ‖(volume : Measure ℝ).translateLp p h g - g‖ =
         ‖(volume : Measure ℝ).translateLp p (-h) g - g‖ := by
       calc ‖(volume : Measure ℝ).translateLp p h g - g‖
@@ -979,15 +962,19 @@ theorem IsIntervalLpEquicontinuous.isLpEquicontinuous_extendByZeroIoo
   · exact hpos_bound h hpos (by rwa [Real.norm_eq_abs, abs_of_pos hpos] at hh) f hf
 
 /-- For any bounded family `F ⊆ Lp B p (volume.restrict (Set.Ioo 0 T))` (`1 ≤ p < ∞`), whole-line
-`Lᵖ`-equicontinuity of `extendByZeroIoo T p '' F` is equivalent to interval `Lᵖ`-equicontinuity of
-`F`. -/
-theorem isLpEquicontinuous_extendByZeroIoo_iff_of_isBounded
+`Lᵖ`-equicontinuity of
+`TauCeti.extendByZeroRestrict ℝ volume measurableSet_Ioo.nullMeasurableSet '' F` is equivalent to
+interval `Lᵖ`-equicontinuity of `F`. -/
+theorem isLpEquicontinuous_extendByZeroRestrict_iff_of_isBounded
     {B : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ ∞) {T : ℝ} {F : Set (Lp B p (volume.restrict (Set.Ioo 0 T)))}
     (hbdd : Bornology.IsBounded F) :
-    IsLpEquicontinuous (extendByZeroIoo T p '' F) ↔ IsIntervalLpEquicontinuous F :=
-  ⟨IsIntervalLpEquicontinuous.of_extendByZeroIoo,
-    fun hec ↦ hec.isLpEquicontinuous_extendByZeroIoo hp hbdd⟩
+    IsLpEquicontinuous
+        (TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ)
+          measurableSet_Ioo.nullMeasurableSet '' F) ↔
+      IsIntervalLpEquicontinuous F :=
+  ⟨IsIntervalLpEquicontinuous.of_extendByZeroRestrict,
+    fun hec ↦ hec.isLpEquicontinuous_extendByZeroRestrict hp hbdd⟩
 
 end ZeroExtensionEquicontinuity
 
@@ -1070,10 +1057,14 @@ theorem isIntervalLpEquicontinuous_unboundedConstIoo :
 
 /-- Extending `unboundedConstIoo` by zero to `ℝ` destroys `L¹`-equicontinuity, showing that
 `Bornology.IsBounded F` is essential in
-`IsIntervalLpEquicontinuous.isLpEquicontinuous_extendByZeroIoo`. -/
-theorem not_isLpEquicontinuous_extendByZeroIoo_unboundedConstIoo :
-    ¬ IsLpEquicontinuous (extendByZeroIoo 1 1 '' unboundedConstIoo) := by
+`IsIntervalLpEquicontinuous.isLpEquicontinuous_extendByZeroRestrict`. -/
+theorem not_isLpEquicontinuous_extendByZeroRestrict_unboundedConstIoo :
+    ¬ IsLpEquicontinuous
+      (TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ)
+        measurableSet_Ioo.nullMeasurableSet '' unboundedConstIoo) := by
   intro hec
+  set hs : NullMeasurableSet (Set.Ioo (0 : ℝ) 1) (volume : Measure ℝ) :=
+    measurableSet_Ioo.nullMeasurableSet
   obtain ⟨δ, hδ, hδF⟩ := (isLpEquicontinuous_def _).mp hec 1 one_pos
   set h : ℝ := min (δ / 2) (1 / 2)
   have hh_pos : 0 < h := lt_min (half_pos hδ) (by positivity)
@@ -1085,8 +1076,9 @@ theorem not_isLpEquicontinuous_extendByZeroIoo_unboundedConstIoo :
   have hn_gt : 1 < (n : ℝ) * h := by
     have h1 : 1 / h < (n : ℝ) := by dsimp only [n]; push_cast; linarith [Nat.le_ceil (1 / h)]
     rwa [div_lt_iff₀ hh_pos] at h1
-  have hlt := hδF h hh_δ (extendByZeroIoo 1 1 (constIooElem n)) ⟨constIooElem n, ⟨n, rfl⟩, rfl⟩
-  have hdecomp := norm_translateLp_extendByZeroIoo_sub_rpow ENNReal.one_ne_top hh_pos hh_lt1
+  set g := TauCeti.extendByZeroRestrict ℝ (volume : Measure ℝ) hs (constIooElem n)
+  have hlt := hδF h hh_δ g ⟨constIooElem n, ⟨n, rfl⟩, rfl⟩
+  have hdecomp := norm_translateLp_extendByZeroRestrict_sub_rpow ENNReal.one_ne_top hh_pos hh_lt1
     (constIooElem n)
   have hleft_eq : ∫ s in Set.Ioo 0 h, ‖constIooElem n s‖ ^ (1 : ℝ≥0∞).toReal = (n : ℝ) * h := by
     have hcongr : ∫ s in Set.Ioo 0 h, ‖constIooElem n s‖ ^ (1 : ℝ≥0∞).toReal =
@@ -1103,10 +1095,8 @@ theorem not_isLpEquicontinuous_extendByZeroIoo_unboundedConstIoo :
     integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
   have hright_nn : 0 ≤ ∫ t in Set.Ioo (1 - h) 1, ‖constIooElem n t‖ ^ (1 : ℝ≥0∞).toReal :=
     integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
-  have hpow1 : ‖(volume : Measure ℝ).translateLp 1 h (extendByZeroIoo 1 1 (constIooElem n)) -
-      extendByZeroIoo 1 1 (constIooElem n)‖ ^ (1 : ℝ≥0∞).toReal =
-      ‖(volume : Measure ℝ).translateLp 1 h (extendByZeroIoo 1 1 (constIooElem n)) -
-        extendByZeroIoo 1 1 (constIooElem n)‖ := by
+  have hpow1 : ‖(volume : Measure ℝ).translateLp 1 h g - g‖ ^ (1 : ℝ≥0∞).toReal =
+      ‖(volume : Measure ℝ).translateLp 1 h g - g‖ := by
     rw [ENNReal.toReal_one, Real.rpow_one]
   linarith
 

@@ -40,6 +40,11 @@ variation-of-parameters particular solutions for `d`-th order scalar linear ODEs
   `ODE.eq_greenParticular_of_isNthOrderLinearSol`, `ODE.greenParticular_invariant`.
 * **Witnesses**: `ODE.expHyperbolic_wronskian_witness`, `ODE.expHyperbolic_greenParticular_witness`,
   `ODE.wronskian_dependent_zero_witness`, `ODE.not_continuousAt_retardedGreen_one_witness`.
+
+## References
+
+* S. R. Mane, *Solutions of inhomogeneous linear difference equations using Green's functions*,
+  arXiv:2503.19231 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

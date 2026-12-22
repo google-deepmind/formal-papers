@@ -43,6 +43,12 @@ in $\mathbb{R} \times \mathbb{R}$.
   `MeasureTheory.planarRadonTransform_indicator_planarCenteredEllipse_self`,
   `MeasureTheory.planarRadonTransform_indicator_planarCenteredEllipse_neg_one_ne`: 1D/2D area
   integrals $\delta \pi a b$, circle specialization, and semi-axis positivity sharpness.
+
+## References
+
+* Monica Dessole, Marta Gatto, Davide Poggiali, Francesca Tedeschi, *Exact sinogram: an
+  analytical approach to the Radon transform of phantoms*, arXiv:2302.06283 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

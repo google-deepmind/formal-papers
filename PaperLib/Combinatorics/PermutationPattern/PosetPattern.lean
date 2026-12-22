@@ -46,6 +46,11 @@ classical pattern embedding `PosetPattern.ofPatternPerm`, label-complement
   `PosetPattern.isWilfEquivalent_complement`, `PosetPattern.isWilfEquivalent_dual`,
   `PosetPattern.isWilfEquivalent_iff_avoidOgf_eq`, `PosetPattern.isWilfEquivalent_iff_avoidEgf_eq`:
   avoidance enumeration, generating functions, and Wilf-equivalence.
+
+## References
+
+* Sergey Kitaev, Artem Pyatkin, *On permutations avoiding partially ordered patterns defined by
+  bipartite graphs*, arXiv:2204.08936 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

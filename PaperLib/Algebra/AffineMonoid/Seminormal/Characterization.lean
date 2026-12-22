@@ -250,7 +250,7 @@ theorem AddSubmonoid.isSeminormalAddMonoid_iff {G : Type*} [AddCommGroup G] (S :
         S.asymptoticSaturation ⊓ (AddSubgroup.closure (S : Set G)).toAddSubmonoid :=
       ⟨⟨N, fun n hn ↦ by
         have hnx := S.grothendieckAddGroupEquiv_mem_mrange_iff.mp (hN n hn)
-        rwa [map_nsmul] at hnx⟩, (S.grothendieckAddGroupEquiv x).2⟩
+        rwa [map_nsmul] at hnx⟩, (S.grothendieckAddGroupEquiv x).property⟩
     rwa [h] at hmem
 
 namespace AddCommMonoid
@@ -340,7 +340,7 @@ theorem Submonoid.MulSaturated.isSeminormalMonoid {M : Type*} [CommMonoid M] [Is
   rw [isSeminormalMonoid_iff_of_isCancelMul]; intro u v huv
   obtain ⟨w, hwu, hwv⟩ := (isSeminormalMonoid_iff_of_isCancelMul (M := M)).mp inferInstance u v
     (congrArg Subtype.val huv)
-  have hw2 : w * w ∈ F := by rw [← sq, ← hwu]; exact u.2
+  have hw2 : w * w ∈ F := by rw [← sq, ← hwu]; exact u.property
   exact ⟨⟨w, (hF hw2).1⟩, Subtype.ext hwu, Subtype.ext hwv⟩
 
 end SeminormalTFAE
@@ -425,14 +425,14 @@ theorem dim_whitneySubmonoid : dim whitneySubmonoid = 2 := by
   let w11 : whitneySubmonoid := ⟨(1, 1), by simp⟩
   let w02 : whitneySubmonoid := ⟨(0, 2), by simp⟩
   let castHom : whitneySubmonoid →+ ℤ × ℤ :=
-    { toFun := fun p ↦ ((p.1.1 : ℤ), (p.1.2 : ℤ)), map_zero' := rfl
+    { toFun := fun p ↦ ((p.val.1 : ℤ), (p.val.2 : ℤ)), map_zero' := rfl
       map_add' := fun p q ↦ by ext <;> simp }
   let Φ : GrothendieckAddGroup whitneySubmonoid →+ ℤ × ℤ := GrothendieckAddGroup.lift castHom
   let Ψ : ℤ × ℤ →+ GrothendieckAddGroup whitneySubmonoid :=
     (zmultiplesHom _ (GrothendieckAddGroup.of w10)).coprod
       (zmultiplesHom _ (GrothendieckAddGroup.of w11 - GrothendieckAddGroup.of w10))
   have hΨ_sub : ∀ p : whitneySubmonoid,
-      Ψ ((p.1.1 : ℤ), (p.1.2 : ℤ)) = GrothendieckAddGroup.of p := by
+      Ψ ((p.val.1 : ℤ), (p.val.2 : ℤ)) = GrothendieckAddGroup.of p := by
     rintro ⟨p, hp⟩
     refine AddSubmonoid.closure_induction
       (motive := fun (q : ℕ × ℕ) (hq : q ∈ whitneySubmonoid) ↦
@@ -474,8 +474,8 @@ scoped instance instIsSeminormalAddMonoidWhitneySubmonoid :
     IsSeminormalAddMonoid whitneySubmonoid := by
   rw [isSeminormalAddMonoid_iff_of_isCancelAdd]
   rintro ⟨⟨ux, uy⟩, hu⟩ ⟨⟨vx, vy⟩, hv⟩ huv
-  have hx : 3 * ux = 2 * vx := by simpa using congrArg (fun p : whitneySubmonoid ↦ p.1.1) huv
-  have hy : 3 * uy = 2 * vy := by simpa using congrArg (fun p : whitneySubmonoid ↦ p.1.2) huv
+  have hx : 3 * ux = 2 * vx := by simpa using congrArg (fun p : whitneySubmonoid ↦ p.val.1) huv
+  have hy : 3 * uy = 2 * vy := by simpa using congrArg (fun p : whitneySubmonoid ↦ p.val.2) huv
   let wx : ℕ := vx - ux; let wy : ℕ := vy - uy
   have hw_mem : (wx, wy) ∈ whitneySubmonoid := by
     rw [mem_whitneySubmonoid_iff]; intro hwx
@@ -496,13 +496,13 @@ theorem not_isNormalAddMonoid_whitneySubmonoid : ¬ IsNormalAddMonoid whitneySub
   rw [isNormalAddMonoid_iff_of_isCancelAdd]; intro h
   obtain ⟨d, hd⟩ := h ⟨(1, 1), by simp⟩ ⟨(1, 0), by simp⟩ 2 (by decide)
     ⟨⟨(0, 2), by simp⟩, Subtype.ext (by decide)⟩
-  have hd1 : d.1.1 = 0 := by
-    have hfst := congrArg (fun p : whitneySubmonoid ↦ p.1.1) hd
-    change 1 = 1 + d.1.1 at hfst; omega
-  have hd2 : d.1.2 = 1 := by
-    have hsnd := congrArg (fun p : whitneySubmonoid ↦ p.1.2) hd
-    change 1 = 0 + d.1.2 at hsnd; omega
-  obtain ⟨k, hk⟩ := (mem_whitneySubmonoid_iff.mp d.2) hd1; omega
+  have hd1 : d.val.1 = 0 := by
+    have hfst := congrArg (fun p : whitneySubmonoid ↦ p.val.1) hd
+    change 1 = 1 + d.val.1 at hfst; omega
+  have hd2 : d.val.2 = 1 := by
+    have hsnd := congrArg (fun p : whitneySubmonoid ↦ p.val.2) hd
+    change 1 = 0 + d.val.2 at hsnd; omega
+  obtain ⟨k, hk⟩ := (mem_whitneySubmonoid_iff.mp d.property) hd1; omega
 
 /-- The numerical cusp submonoid `cuspSubmonoid = ⟨2, 3⟩_ℕ` is nontrivial. -/
 scoped instance instNontrivialCuspSubmonoid : Nontrivial cuspSubmonoid :=
@@ -512,8 +512,8 @@ scoped instance instNontrivialCuspSubmonoid : Nontrivial cuspSubmonoid :=
 theorem not_isSeminormalAddMonoid_cuspSubmonoid : ¬ IsSeminormalAddMonoid cuspSubmonoid := by
   rw [isSeminormalAddMonoid_iff_of_isCancelAdd]; intro h
   obtain ⟨w, hwu, _⟩ := h ⟨2, by simp⟩ ⟨3, by simp⟩ (Subtype.ext (by decide))
-  have hval : 2 = 2 * w.1 := by simpa using congrArg Subtype.val hwu
-  exact (mem_cuspSubmonoid_iff.mp w.2) (by omega)
+  have hval : 2 = 2 * w.val := by simpa using congrArg Subtype.val hwu
+  exact (mem_cuspSubmonoid_iff.mp w.property) (by omega)
 
 /-- The numerical cusp submonoid `cuspSubmonoid = ⟨2, 3⟩_ℕ` is not normal. -/
 theorem not_isNormalAddMonoid_cuspSubmonoid : ¬ IsNormalAddMonoid cuspSubmonoid :=

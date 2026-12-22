@@ -40,6 +40,11 @@ extremality properties under standard Lean axioms.
   `SimpleGraph.Lollipop.mem_cycle_or_stem_of_adj_tip`, and
   `SimpleGraph.Lollipop.one_le_length_stem_of_length_cycle_lt`: structural optimality properties of
   extremal lollipops used in Dirac-type long-cycle arguments.
+
+## References
+
+* Alexandr Kostochka, Ruth Luo, Grace McCourt, *On a property of $2$-connected graphs and
+  Dirac's Theorem*, arXiv:2212.06897 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

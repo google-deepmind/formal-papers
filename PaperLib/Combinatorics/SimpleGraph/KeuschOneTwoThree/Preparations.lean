@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
+/- References (source attribution):
    Adapted (AI-generated Lean 4 formalization) from: Ralph Keusch, "A solution to the 1-2-3
    conjecture", arXiv:2303.02611, https://arxiv.org/abs/2303.02611, DOI:
    https://doi.org/10.1016/j.jctb.2024.01.002. Original paper copyright (c) 2024 the author(s),
@@ -680,7 +680,7 @@ private theorem not_exists_adj_induce_compl_pair_connected_starGraph_three :
   rw [induce_adj, starGraph_adj] at hadj
   rcases hadj.2 with h1 | h2
   · exact absurd h1 (Option.some_ne_none j)
-  · exact absurd (h2.symm ▸ hnone) p.snd.2
+  · exact absurd (h2.symm ▸ hnone) p.snd.property
 
 end Witnesses
 

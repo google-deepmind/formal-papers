@@ -70,6 +70,8 @@ constant (`PaperLib.SimpleGraph.planarInducedForestConstant`) with unconditional
 - R. Diestel, *Graph Theory*, Springer, 2017, DOI `10.1007/978-3-662-53622-3`.
 - J. A. Bondy and U. S. R. Murty, *Graph Theory*, Springer, 2008,
   DOI `10.1007/978-1-84628-970-5`.
+* Heejae Jung, *A 15/31 Counterexample Family to the Albertson-Berman Conjecture*,
+  arXiv:2608.17350 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -147,7 +149,7 @@ private lemma exists_prefix_to_inter {S₁ S₂ : Set V}
     · obtain ⟨x, r', hx, _, hr'⟩ :=
         ih hw hv (fun z hz ↦ hU z (List.mem_cons_of_mem _ hz))
       let p := (Walk.cons hadj r').toPath
-      refine ⟨x, p.1, hx, p.2, fun z hz ↦ ?_⟩
+      refine ⟨x, p.val, hx, p.property, fun z hz ↦ ?_⟩
       rcases List.mem_cons.mp (Walk.support_toPath_subset_support (Walk.cons hadj r') hz) with
         rfl | hzr'
       · exact ⟨Walk.start_mem_support _, hu2.1⟩
@@ -171,7 +173,7 @@ theorem IsInducedForest.union_of_preconnected_inter {S₁ S₂ : Set V}
     intro z hz
     rw [Walk.support_map, List.mem_map] at hz
     rcases hz with ⟨w, _, rfl⟩
-    exact w.2
+    exact w.property
   by_cases hsub₁ : ∀ z ∈ c.support, z ∈ S₁
   · exact h₁ (c.induce S₁ hsub₁) (isCycle_induce_of_isCycle hc hsub₁)
   by_cases hsub₂ : ∀ z ∈ c.support, z ∈ S₂
@@ -241,7 +243,7 @@ theorem IsInducedForest.union_of_preconnected_inter {S₁ S₂ : Set V}
       · exact (hr₂_sub z (List.mem_of_mem_tail hz₂)).2
     let P₂ : (G.induce S₂).Walk ⟨x₁, hx₁.2⟩ ⟨x₂, hx₂.2⟩ := P.induce S₂ hP_S₂
     have hP₂_path : P₂.IsPath := isPath_induce_of_isPath hP_path hP_S₂
-    let incl : G.induce (S₁ ∩ S₂) →g G.induce S₂ := ⟨fun u ↦ ⟨u.1, u.2.2⟩, fun h ↦ h⟩
+    let incl : G.induce (S₁ ∩ S₂) →g G.induce S₂ := ⟨fun u ↦ ⟨u.val, u.property.2⟩, fun h ↦ h⟩
     obtain ⟨Q₀⟩ := hinter ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩
     let Q₂ : (G.induce S₂).Path ⟨x₁, hx₁.2⟩ ⟨x₂, hx₂.2⟩ := (Q₀.map incl).toPath
     have heq_path : (⟨P₂, hP₂_path⟩ : (G.induce S₂).Path ⟨x₁, hx₁.2⟩ ⟨x₂, hx₂.2⟩) = Q₂ :=
@@ -257,13 +259,13 @@ theorem IsInducedForest.union_of_preconnected_inter {S₁ S₂ : Set V}
       rcases hb_P with ⟨w, hw, hwb⟩
       have hwb' : w = ⟨b, hb_2⟩ := Subtype.ext hwb
       exact hwb' ▸ hw
-    have hb_Q₂ : (⟨b, hb_2⟩ : S₂) ∈ Q₂.1.support := by
+    have hb_Q₂ : (⟨b, hb_2⟩ : S₂) ∈ Q₂.val.support := by
       rwa [← congrArg Subtype.val heq_path]
     have hb_Q₀ := Walk.support_toPath_subset_support (Q₀.map incl) hb_Q₂
     rw [Walk.support_map, List.mem_map] at hb_Q₀
     rcases hb_Q₀ with ⟨w, _, hwb⟩
-    have hbw : w.1 = b := congrArg Subtype.val hwb
-    exact hb_not1 (hbw ▸ w.2.1)
+    have hbw : w.val = b := congrArg Subtype.val hwb
+    exact hb_not1 (hbw ▸ w.property.1)
 
 /-- Disjoint induced-forest union: the union of two disjoint induced forests with no edges between
 them is an induced forest. -/
@@ -284,7 +286,7 @@ theorem IsInducedForest.union_of_subsingleton_inter {S₁ S₂ : Set V}
     (hcross : ∀ ⦃x y : V⦄, x ∈ S₁ \ S₂ → y ∈ S₂ \ S₁ → ¬ G.Adj x y) :
     IsInducedForest G (S₁ ∪ S₂) :=
   h₁.union_of_preconnected_inter h₂
-    (fun a b ↦ Subtype.ext (hinter a.2 b.2) ▸ Reachable.refl a) hcross
+    (fun a b ↦ Subtype.ext (hinter a.property b.property) ▸ Reachable.refl a) hcross
 
 /-- Edge-overlap induced-forest union: if `S₁` and `S₂` are induced forests with `S₁ ∩ S₂ ⊆ {u, v}`
 such that `u = v ∨ G.Adj u v` whenever both `u, v ∈ S₁ ∩ S₂`, and with no cross-edges between
@@ -296,14 +298,14 @@ theorem IsInducedForest.union_of_pair_inter_adj {S₁ S₂ : Set V} {u v : V}
     (hcross : ∀ ⦃x y : V⦄, x ∈ S₁ \ S₂ → y ∈ S₂ \ S₁ → ¬ G.Adj x y) :
     IsInducedForest G (S₁ ∪ S₂) := by
   refine h₁.union_of_preconnected_inter h₂ (fun a b ↦ ?_) hcross
-  rcases hsub a.2 with ha | ha <;> rcases hsub b.2 with hb | hb
+  rcases hsub a.property with ha | ha <;> rcases hsub b.property with hb | hb
   · exact Subtype.ext (ha.trans hb.symm) ▸ Reachable.refl a
-  · rcases hadj (ha ▸ a.2) (hb ▸ b.2) with huv | huv
+  · rcases hadj (ha ▸ a.property) (hb ▸ b.property) with huv | huv
     · exact Subtype.ext (ha.trans (huv.trans hb.symm)) ▸ Reachable.refl a
-    · exact Adj.reachable (show G.Adj a.1 b.1 by rw [ha, hb]; exact huv)
-  · rcases hadj (hb ▸ b.2) (ha ▸ a.2) with huv | huv
+    · exact Adj.reachable (show G.Adj a.val b.val by rw [ha, hb]; exact huv)
+  · rcases hadj (hb ▸ b.property) (ha ▸ a.property) with huv | huv
     · exact Subtype.ext (ha.trans (huv.symm.trans hb.symm)) ▸ Reachable.refl a
-    · exact Adj.reachable (show G.Adj a.1 b.1 by rw [ha, hb]; exact huv.symm)
+    · exact Adj.reachable (show G.Adj a.val b.val by rw [ha, hb]; exact huv.symm)
   · exact Subtype.ext (ha.trans hb.symm) ▸ Reachable.refl a
 
 end Gluing
@@ -355,7 +357,7 @@ theorem not_preconnected_cycleGraph_four_inter_triples :
   intro hconn
   obtain ⟨p⟩ := hconn ⟨0, by simp, by simp⟩ ⟨2, by simp, by simp⟩
   cases p with
-  | @cons _ w _ hadj _ => exact hno w.1 w.2.1 w.2.2 hadj
+  | @cons _ w _ hadj _ => exact hno w.val w.property.1 w.property.2 hadj
 
 /-- Sharpness setup on `cycleGraph 4`: `{0, 1, 2}` and `{0, 2, 3}` satisfy the no-cross-edge
 hypothesis (`1` and `3` are nonadjacent in `cycleGraph 4`). -/
@@ -380,11 +382,11 @@ subgraph. -/
 theorem preconnected_completeGraph_fin_three_inter_pairs :
     ((completeGraph (Fin 3)).induce (({0, 1} : Set (Fin 3)) ∩ {1, 2})).Preconnected := by
   intro u v
-  have hu1 : u.1 = 1 := by
+  have hu1 : u.val = 1 := by
     rcases u with ⟨a, ha₁, ha₂⟩
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha₁ ha₂
     fin_cases a <;> simp_all
-  have hv1 : v.1 = 1 := by
+  have hv1 : v.val = 1 := by
     rcases v with ⟨b, hb₁, hb₂⟩
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hb₁ hb₂
     fin_cases b <;> simp_all
@@ -631,7 +633,7 @@ theorem inducedForestNum_disjointCliqueFour (k : ℕ) :
       push Not at hgt
       obtain ⟨t, hts, ht_card⟩ := Finset.exists_subset_card_eq (n := 3) hgt
       let emb : {a : Fin 4 // a ∈ t} ↪ (S : Set (Fin k × Fin 4)) :=
-        ⟨fun a ↦ ⟨(i, a.1), (Finset.mem_filter.mp (hts a.2)).2⟩,
+        ⟨fun a ↦ ⟨(i, a.val), (Finset.mem_filter.mp (hts a.property)).2⟩,
           fun a b h ↦ Subtype.ext (Prod.mk.inj (congrArg Subtype.val h)).2⟩
       let u : Finset (S : Set (Fin k × Fin 4)) := t.attach.map emb
       refine (isInducedForest_iff.mp hS).cliqueFree_three u
@@ -657,20 +659,20 @@ theorem inducedForestNum_disjointCliqueFour (k : ℕ) :
       rw [h01, mul_comm]
     have hS₀ : IsInducedForest (disjointCliqueFour k) (S₀ : Set (Fin k × Fin 4)) := by
       rw [isInducedForest_iff]
-      refine isAcyclic_of_forall_adj_le_eq (fun p : (S₀ : Set (Fin k × Fin 4)) ↦ p.1.2.val) ?_
+      refine isAcyclic_of_forall_adj_le_eq (fun p : (S₀ : Set (Fin k × Fin 4)) ↦ p.val.2.val) ?_
       intro p q r hpq hpr hq hr
-      have hp_mem : p.1.2 = 0 ∨ p.1.2 = 1 := by simpa [S₀] using p.2
-      have hq_mem : q.1.2 = 0 ∨ q.1.2 = 1 := by simpa [S₀] using q.2
-      have hr_mem : r.1.2 = 0 ∨ r.1.2 = 1 := by simpa [S₀] using r.2
+      have hp_mem : p.val.2 = 0 ∨ p.val.2 = 1 := by simpa [S₀] using p.property
+      have hq_mem : q.val.2 = 0 ∨ q.val.2 = 1 := by simpa [S₀] using q.property
+      have hr_mem : r.val.2 = 0 ∨ r.val.2 = 1 := by simpa [S₀] using r.property
       obtain ⟨hpq1, hpq2⟩ := disjointCliqueFour_adj.mp hpq
       obtain ⟨hpr1, hpr2⟩ := disjointCliqueFour_adj.mp hpr
-      have hq0 : q.1.2 = 0 := by
+      have hq0 : q.val.2 = 0 := by
         rcases hp_mem with hp0 | hp1 <;> rcases hq_mem with hq0 | hq1
         · exact absurd (hp0.trans hq0.symm) hpq2
         · exfalso; simp [hp0, hq1] at hq
         · exact hq0
         · exact absurd (hp1.trans hq1.symm) hpq2
-      have hr0 : r.1.2 = 0 := by
+      have hr0 : r.val.2 = 0 := by
         rcases hp_mem with hp0 | hp1 <;> rcases hr_mem with hr0 | hr1
         · exact absurd (hp0.trans hr0.symm) hpr2
         · exfalso; simp [hp0, hr1] at hr

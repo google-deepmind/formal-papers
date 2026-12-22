@@ -30,6 +30,11 @@ bilinear algebra in both the integrand `f` and the integrator `g` on compact int
   (`MeasureTheory.HasRiemannStieltjesIntegral.unique`),
   `MeasureTheory.lowerRiemannStieltjesIntegral_le_upperRiemannStieltjesIntegral`, elementary
   evaluations, congruence on `[a, b]`, and bilinear algebra in `(f, g)`.
+
+## References
+
+* Milan Pasteka, *On statistical independence and density independence*, arXiv:2411.02357 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

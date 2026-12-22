@@ -83,6 +83,12 @@ empty index types cleanly):
   `ProbabilityTheory.unboundedObsCounterexampleH`,
   `ProbabilityTheory.isUniformlyCompletelyObservable_unboundedObsCounterexample`,
   `ProbabilityTheory.exists_lt_norm_predictorKalmanCovTV_unboundedObsCounterexample`.
+
+## References
+
+* Yahya Sattar, Sunmook Choi, Yassir Jedra, Maryam Fazel, Sarah Dean, *Sub-optimality of the
+  Separation Principle for Quadratic Control from Bilinear Observations*, arXiv:2504.11555
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -410,7 +416,7 @@ namespace ProbabilityTheory
 /-- **Orthogonal-channel Fisher-information lower bound**: if $H = H_0 + B$ with $H_0^\top B = 0$
 and $\Omega_\omega \succ 0$, then for $c = \mathrm{tr}(\Omega_\omega) + 1 > 0$,
 $H^\top \Omega_\omega^{-1} H - c^{-1} (H_0^\top H_0) \succeq 0$. -/
-theorem posSemidef_orthogonal_channel_info_sub {nx ny : Type*} [Finite nx] [Fintype ny]
+theorem posSemidef_orthogonal_channel_info_sub {nx ny : Type*} [Fintype ny]
     [DecidableEq ny] {H H₀ B : Matrix ny nx ℝ}
     {Ωω : Matrix ny ny ℝ} (hH : H = H₀ + B) (horth : H₀ᵀ * B = 0) (hΩω : Ωω.PosDef) :
     (Hᵀ * Ωω⁻¹ * H - (Ωω.trace + 1)⁻¹ • (H₀ᵀ * H₀)).PosSemidef := by
@@ -488,7 +494,7 @@ theorem projected_kalman_completion_of_squares {r : Type*}
 /-- **Projected single-step Kalman Loewner optimality**: for $P \succeq 0$ and $\Omega_\omega \succ
 0$, $\Psi\,\mathcal{K}(P)\,\Psi^\top$ is dominated in the Loewner order by
 $(\Psi A - G H) P (\Psi A - G H)^\top + \Psi \Omega_\xi \Psi^\top + G \Omega_\omega G^\top$. -/
-theorem posSemidef_projected_kalman_sub {r : Type*} [Finite r]
+theorem posSemidef_projected_kalman_sub {r : Type*}
     (Ψ : Matrix r nx ℝ) (A : Matrix nx nx ℝ) (H : Matrix ny nx ℝ) (Ωξ : Matrix nx nx ℝ)
     {Ωω : Matrix ny ny ℝ} {P : Matrix nx nx ℝ}
     (hP : P.PosSemidef) (hΩω : Ωω.PosDef) (G : Matrix r ny ℝ) :

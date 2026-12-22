@@ -59,6 +59,11 @@ Riemannian manifolds $(M, g)$ of dimension $d = \mathrm{finrank}_\mathbb{R}\, E$
 * `TauCeti.Manifold.exists_riemannianIsometry_euclideanSpace_of_hessian_eq_inner_of_completeSpace`
 * `TauCeti.Manifold.exists_riemannianIsometry_of_hessian_eq_smul_inner_of_pos_of_completeSpace`
 * `TauCeti.Manifold.tashiro_euclidean_two_witnesses`
+
+## References
+
+* Shun Maeta, *Classification of gradient Einstein-type Kähler manifolds with $α=0$*,
+  arXiv:2503.19596 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -102,7 +107,7 @@ private lemma leviCivita_mgradient_eq_self {h : M → ℝ}
     (x : M) (u : TangentSpace I x) :
     leviCivitaConnection I M (mgradient I h) x u = u := by
   apply ext_inner_right ℝ; intro v
-  rw [← hessian_def, hhess x u v]
+  rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient, hhess x u v]
 
 omit [I.Boundaryless] in
 private lemma curvatureTensor_mgradient_eq_zero {h : M → ℝ} (hh : ContMDiff I 𝓘(ℝ) ∞ h)
@@ -720,24 +725,13 @@ theorem tashiro_euclidean_two_witnesses :
   let h₃ : EuclideanSpace ℝ (Fin 2) → ℝ := fun x ↦ x 0 ^ 2
   have hh₁ : ∀ (x : EuclideanSpace ℝ (Fin 2)) (u v : TangentSpace (𝓡 2) x),
       hessian (𝓡 2) h₁ x u v = inner ℝ u v := fun x u v ↦ by
-    have hgrad : mgradient (𝓡 2) h₁ =
-        fun y : EuclideanSpace ℝ (Fin 2) ↦ (tangentSpaceCastModel (𝓡 2) y).symm y :=
-      funext fun y ↦ by
-        rw [show h₁ = (1 / 2 : ℝ) • fun z : EuclideanSpace ℝ (Fin 2) ↦ ‖z‖ ^ 2 from rfl,
-          mgradient_smul, Pi.smul_apply, mgradient_norm_sq_model_space y]
-        apply (tangentSpaceCastModel (𝓡 2) y).injective
-        rw [ContinuousLinearEquiv.apply_symm_apply]; ext i
-        change (1 / 2 : ℝ) * ((2 : ℕ) • y i) = y i; rw [nsmul_eq_mul]; ring
-    have hcov : leviCivitaConnection (𝓡 2) (EuclideanSpace ℝ (Fin 2))
-        (fun y : EuclideanSpace ℝ (Fin 2) ↦ (tangentSpaceCastModel (𝓡 2) y).symm y) x u = u := by
-      apply (tangentSpaceCastModel (𝓡 2) x).injective
-      have hd : HasFDerivAt
-          (fun y : EuclideanSpace ℝ (Fin 2) ↦ (tangentSpaceCastModel (𝓡 2) y).symm y)
-          (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) x := hasFDerivAt_id x
-      conv_lhs => rw [((tangentSpaceCastModel (𝓡 2) x).symm_apply_apply u).symm]
-      rw [leviCivitaConnection_eq_fderiv_model_space hd.differentiableAt, hd.fderiv,
-        ContinuousLinearMap.id_apply]
-    rw [hessian_def, hgrad, hcov]
+    have hsq_sm : ContMDiff (𝓡 2) 𝓘(ℝ) 2 (fun z : EuclideanSpace ℝ (Fin 2) ↦ ‖z‖ ^ 2) :=
+      contMDiff_iff_contDiff.mpr (contDiff_norm_sq ℝ)
+    rw [show h₁ = (1 / 2 : ℝ) • fun z : EuclideanSpace ℝ (Fin 2) ↦ ‖z‖ ^ 2 from rfl,
+      hessian_smul (𝓡 2) (1 / 2 : ℝ) hsq_sm x u v, hessian_norm_sq_model_space x u v,
+      ← fromTangentSpaceₗᵢ_apply x u, ← fromTangentSpaceₗᵢ_apply x v,
+      (fromTangentSpaceₗᵢ x).inner_map_map]
+    ring
   have hh₁_sm : ContMDiff (𝓡 2) 𝓘(ℝ) 2 h₁ :=
     contMDiff_iff_contDiff.mpr (contDiff_const.mul (contDiff_norm_sq ℝ))
   have hh₂ : ∀ (x : EuclideanSpace ℝ (Fin 2)) (u v : TangentSpace (𝓡 2) x),
@@ -782,11 +776,11 @@ theorem tashiro_euclidean_two_witnesses :
     rw [leviCivitaConnection_eq_fderiv_model_space hd.differentiableAt, hd.fderiv,
       ContinuousLinearEquiv.apply_symm_apply]; simp [L]
   have h00 : hessian (𝓡 2) h₃ 0 v₀ v₀ = 2 := by
-    rw [hessian_def, hgrad₃, hcov₃]
+    rw [(𝓡 2).hessian_eq_inner_leviCivitaConnection_mgradient, hgrad₃, hcov₃]
     change inner ℝ ((2 * (tangentSpaceCastModel (𝓡 2) 0 v₀) 0) • e₀)
       (tangentSpaceCastModel (𝓡 2) 0 v₀) = 2; rw [real_inner_smul_left]; simp [v₀, e₀]
   have h11 : hessian (𝓡 2) h₃ 0 v₁ v₁ = 0 := by
-    rw [hessian_def, hgrad₃, hcov₃]
+    rw [(𝓡 2).hessian_eq_inner_leviCivitaConnection_mgradient, hgrad₃, hcov₃]
     change inner ℝ ((2 * (tangentSpaceCastModel (𝓡 2) 0 v₁) 0) • e₀)
       (tangentSpaceCastModel (𝓡 2) 0 v₁) = 0; rw [real_inner_smul_left]; simp [v₁, e₀, e₁]
   have heq0 := hk 0 v₀ v₀

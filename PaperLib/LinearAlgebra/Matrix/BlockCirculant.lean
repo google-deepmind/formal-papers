@@ -4,31 +4,51 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.LinearAlgebra.Matrix.CirculantBlock
 public import PaperLib.LinearAlgebra.Matrix.RowCirculantAlgebra
 
 /-!
 # Block-Row-Circulant Matrices and Compactification
 
-This module lifts the row-circulant quotient isomorphism `Matrix.adjoinRootEquivRowCirculant` from
-`PaperLib.LinearAlgebra.Matrix.RowCirculantAlgebra` to `m × m` block matrices of `n × n`
-row-circulant blocks indexed by `Fin m × Fin n` over an arbitrary commutative ring `R`.
+This module factors the block-row-circulant carrier, subalgebra, and
+decompactification/compactification algebra isomorphism onto the canonical `MCB` carrier
+`Matrix.IsCirculantBlock`, subalgebra `Matrix.circulantBlockSubalgebra`, and isomorphism
+`Matrix.circulantBlockAlgEquiv` from `PaperLib.LinearAlgebra.Matrix.CirculantBlock`, bridged to
+the row-circulant convention of `PaperLib.LinearAlgebra.Matrix.RowCirculantAlgebra` via the
+root-inversion involution `X ↦ X ^ (n - 1)` on `AdjoinRoot (X ^ n - 1 : R[X])`.
 
 ## Main declarations
 
 - `Matrix.IsBlockRowCirculant`: predicate characterizing matrices in
-  `Matrix (Fin m × Fin n) (Fin m × Fin n) R` whose `(r, s)`-blocks are row-circulant, together
-  with `Matrix.isBlockRowCirculant_iff_row_zero`.
-- `Matrix.blockRowCirculantSubalgebra`: the `R`-subalgebra of block-row-circulant matrices.
+  `Matrix (Fin m × Fin n) (Fin m × Fin n) R` whose `(r, s)`-blocks are row-circulant, defined
+  directly as `Matrix.IsCirculantBlock`, together with
+  `Matrix.isBlockRowCirculant_iff_isCirculantBlock`, `Matrix.isBlockRowCirculant_iff`, and
+  `Matrix.isBlockRowCirculant_iff_row_zero`.
+- `Matrix.blockRowCirculantSubalgebra`: the `R`-subalgebra of block-row-circulant matrices,
+  coinciding with `Matrix.circulantBlockSubalgebra R n m` when `[NeZero n]`
+  (`Matrix.blockRowCirculantSubalgebra_eq_circulantBlockSubalgebra`).
 - `Matrix.blockDecompactifyHom`, `Matrix.blockDecompactifyEquiv`: `R`-algebra homomorphism and
   isomorphism from `Matrix (Fin m) (Fin m) (AdjoinRoot (X ^ n - 1 : R[X]))` onto
-  `Matrix.blockRowCirculantSubalgebra R m n`, together with all-ones and `evalOne` identities
+  `Matrix.blockRowCirculantSubalgebra R m n`, factored through `Matrix.circulantBlockAlgEquiv`,
+  together with all-ones and `evalOne` identities
   (`Matrix.blockDecompactifyHom_const_adjoinRootSumOne`, `Matrix.blockDecompactifyHom_allOnes`,
   `Matrix.mul_adjoinRootSumOne_allOnes`, `Matrix.adjoinRootSumOne_allOnes_mul`).
-- Concrete `2 × 3` witnesses (`Matrix.blockDecompactifyHom_finTwo_finThree_witness` and
-  `Matrix.not_isBlockRowCirculant_single_finTwo_finThree`).
+- `Matrix.not_isBlockRowCirculant_single_finTwo_finThree`: negative `2 × 3` witness.
+
+## References
+
+- Robert M. Gray, *Toeplitz and Circulant Matrices: A Review*, Foundations and Trends in
+  Communications and Information Theory (2006), DOI `10.1561/0100000006`.
+- Dario A. Bini and Victor Ya. Pan, *Polynomial and Matrix Computations*, Birkhäuser (1994),
+  DOI `10.1007/978-1-4612-0265-3`.
+- Serge Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics, Springer (2002),
+  DOI `10.1007/978-1-4613-0041-0`.
+* Viktor A. Byzov, Igor A. Pushkarev, *On an infinite sequence of strongly regular digraphs with
+  parameters $(9(2n+3), 3(2n+3), 2n+4, 2n+1, 2n+4)$*, arXiv:2603.07707 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Polynomial
 
@@ -38,35 +58,55 @@ namespace Matrix
 
 section BlockCirculant
 
-private lemma subalgebra_coe_sum {R A ι : Type*} [CommRing R] [Ring A] [Algebra R A]
-    (S : Subalgebra R A) (s : Finset ι) (f : ι → S) :
-    (∑ i ∈ s, f i : S).1 = ∑ i ∈ s, (f i).1 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert x s hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, Subalgebra.coe_add, ih]
-
 /-- A block matrix `M : Matrix (Fin m × Fin n) (Fin m × Fin n) R` is block-row-circulant if every
-`(br, bc)`-block `(i, j) ↦ M (br, i) (bc, j)` is a row-circulant matrix. -/
+`(br, bc)`-block `(i, j) ↦ M (br, i) (bc, j)` is a row-circulant matrix. Since every row-circulant
+block is column-circulant with reversed generator vector, this coincides with
+`Matrix.IsCirculantBlock`. -/
+@[expose]
 def IsBlockRowCirculant {R : Type*} {m n : ℕ}
     (M : Matrix (Fin m × Fin n) (Fin m × Fin n) R) : Prop :=
-  ∀ br bc : Fin m, ∃ a : Fin n → R, (fun i j : Fin n ↦ M (br, i) (bc, j)) = rowCirculant a
+  IsCirculantBlock M
 
-/-- Definitional unfolding of `Matrix.IsBlockRowCirculant`. -/
-theorem isBlockRowCirculant_def {R : Type*} {m n : ℕ}
+/-- `Matrix.IsBlockRowCirculant` coincides with the canonical predicate
+`Matrix.IsCirculantBlock`. -/
+theorem isBlockRowCirculant_iff_isCirculantBlock {R : Type*} {m n : ℕ}
     (M : Matrix (Fin m × Fin n) (Fin m × Fin n) R) :
-    IsBlockRowCirculant M =
-      ∀ br bc : Fin m, ∃ a : Fin n → R, (fun i j : Fin n ↦ M (br, i) (bc, j)) = rowCirculant a :=
-  rfl
+    IsBlockRowCirculant M ↔ IsCirculantBlock M :=
+  Iff.rfl
 
 /-- Characterization of `Matrix.IsBlockRowCirculant` as each `(br, bc)`-block equaling
 `rowCirculant a`. -/
-@[simp, grind =]
+@[grind =]
 theorem isBlockRowCirculant_iff {R : Type*} {m n : ℕ}
     (M : Matrix (Fin m × Fin n) (Fin m × Fin n) R) :
     IsBlockRowCirculant M ↔
-      ∀ br bc : Fin m, ∃ a : Fin n → R, (fun i j : Fin n ↦ M (br, i) (bc, j)) = rowCirculant a :=
-  .rfl
+      ∀ br bc : Fin m, ∃ a : Fin n → R,
+        (fun i j : Fin n ↦ M (br, i) (bc, j)) = rowCirculant a := by
+  constructor
+  · rintro ⟨c, rfl⟩ br bc
+    refine ⟨fun k ↦ c br bc (-k), ?_⟩
+    ext i j
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact i.elim0
+    · have : NeZero n := ⟨hn.ne'⟩
+      simp [rowCirculant_apply, circulantBlock_apply, neg_sub]
+  · intro h
+    choose a ha using h
+    refine ⟨fun br bc k ↦ a br bc (-k), ?_⟩
+    ext ⟨br, i⟩ ⟨bc, j⟩
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact i.elim0
+    · have : NeZero n := ⟨hn.ne'⟩
+      have hij := congrFun (congrFun (ha br bc) i) j
+      simpa [rowCirculant_apply, circulantBlock_apply, neg_sub] using hij
+
+/-- Equational characterization of `Matrix.IsBlockRowCirculant`. -/
+theorem isBlockRowCirculant_def {R : Type*} {m n : ℕ}
+    (M : Matrix (Fin m × Fin n) (Fin m × Fin n) R) :
+    IsBlockRowCirculant M =
+      ∀ br bc : Fin m, ∃ a : Fin n → R,
+        (fun i j : Fin n ↦ M (br, i) (bc, j)) = rowCirculant a :=
+  propext (isBlockRowCirculant_iff M)
 
 /-- When `[NeZero n]`, a block matrix `M` is block-row-circulant iff every `(br, bc)`-block is
 determined by its zeroth row `j ↦ M (br, 0) (bc, j)`. -/
@@ -76,72 +116,33 @@ theorem isBlockRowCirculant_iff_row_zero {R : Type*} {m n : ℕ} [NeZero n]
       ∀ br bc : Fin m, (fun i j : Fin n ↦ M (br, i) (bc, j)) =
         rowCirculant (fun j : Fin n ↦ M (br, 0) (bc, j)) := by
   constructor
-  · intro h br bc
-    obtain ⟨a, ha⟩ := h br bc
-    have ha' : a = fun j : Fin n ↦ M (br, 0) (bc, j) := by
-      ext j
-      have h0j := congrFun (congrFun ha 0) j
-      simpa using h0j.symm
-    exact ha'.symm ▸ ha
-  · intro h br bc
-    exact ⟨_, h br bc⟩
+  · rintro ⟨c, rfl⟩ br bc
+    ext i j
+    simp [rowCirculant_apply, circulantBlock_apply]
+  · intro h
+    rw [isBlockRowCirculant_iff]
+    exact fun br bc ↦ ⟨_, h br bc⟩
 
 /-- The `R`-subalgebra of block-row-circulant matrices inside
-`Matrix (Fin m × Fin n) (Fin m × Fin n) R`. -/
+`Matrix (Fin m × Fin n) (Fin m × Fin n) R`, factored onto `Matrix.IsCirculantBlock` and
+`Matrix.circulantBlockSubalgebra`. -/
+@[expose]
 def blockRowCirculantSubalgebra (R : Type*) [CommRing R] (m n : ℕ) :
     Subalgebra R (Matrix (Fin m × Fin n) (Fin m × Fin n) R) where
-  carrier := {M | IsBlockRowCirculant M}
-  mul_mem' := by
-    intro M N hM hN br bc
-    choose a ha using hM br
-    choose b hb using fun k : Fin m ↦ hN k bc
-    refine ⟨fun d ↦ ∑ bk : Fin m, ∑ k : Fin n, a bk k * b bk (d - k), ?_⟩
-    ext i j
-    simp only [Matrix.mul_apply, Fintype.sum_prod_type, rowCirculant_apply]
-    refine Finset.sum_congr rfl fun bk _ ↦ ?_
-    have hmul : (∑ k : Fin n, M (br, i) (bk, k) * N (bk, k) (bc, j)) =
-        (rowCirculant (a bk) * rowCirculant (b bk)) i j := by
-      rw [Matrix.mul_apply]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [← congrFun (congrFun (ha bk) i) k, ← congrFun (congrFun (hb bk) k) j]
-    rw [hmul, rowCirculant_mul_rowCirculant, rowCirculant_apply]
+  carrier := {M | IsCirculantBlock M}
+  mul_mem' := isCirculantBlock_mul
   one_mem' := by
-    intro br bc
-    by_cases hrc : br = bc
-    · subst hrc
-      rcases Nat.eq_zero_or_pos n with rfl | hn
-      · exact ⟨0, Subsingleton.elim _ _⟩
-      · have : NeZero n := ⟨hn.ne'⟩
-        refine ⟨Pi.single 0 1, ?_⟩
-        ext i j
-        simp [Matrix.one_apply, Pi.single_apply, sub_eq_zero, eq_comm]
-    · refine ⟨0, ?_⟩
-      ext i j
-      simp [hrc]
-  add_mem' := by
-    intro M N hM hN br bc
-    obtain ⟨a, ha⟩ := hM br bc
-    obtain ⟨b, hb⟩ := hN br bc
-    refine ⟨a + b, ?_⟩
-    ext i j
-    have hij := congrFun (congrFun ha i) j
-    have hij' := congrFun (congrFun hb i) j
-    simp only [Matrix.add_apply, rowCirculant_apply, Pi.add_apply] at hij hij' ⊢
-    rw [hij, hij']
-  zero_mem' br bc := ⟨0, by ext i j; simp⟩
-  algebraMap_mem' r br bc := by
-    by_cases hrc : br = bc
-    · subst hrc
-      rcases Nat.eq_zero_or_pos n with rfl | hn
-      · exact ⟨0, Subsingleton.elim _ _⟩
-      · have : NeZero n := ⟨hn.ne'⟩
-        refine ⟨Pi.single 0 r, ?_⟩
-        ext i j
-        simp [Algebra.algebraMap_eq_smul_one, Matrix.one_apply, Pi.single_apply, sub_eq_zero,
-          eq_comm]
-    · refine ⟨0, ?_⟩
-      ext i j
-      simp [Algebra.algebraMap_eq_smul_one, hrc]
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact ⟨0, Matrix.ext fun ⟨_, i⟩ _ ↦ i.elim0⟩
+    · have : NeZero n := ⟨hn.ne'⟩
+      exact (circulantBlockSubalgebra R n m).one_mem
+  add_mem' := isCirculantBlock_add
+  zero_mem' := isCirculantBlock_zero
+  algebraMap_mem' r := by
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact ⟨0, Matrix.ext fun ⟨_, i⟩ _ ↦ i.elim0⟩
+    · have : NeZero n := ⟨hn.ne'⟩
+      exact (circulantBlockSubalgebra R n m).algebraMap_mem r
 
 /-- Membership in `Matrix.blockRowCirculantSubalgebra R m n` holds iff `M` satisfies
 `Matrix.IsBlockRowCirculant`. -/
@@ -151,41 +152,110 @@ theorem mem_blockRowCirculantSubalgebra_iff {R : Type*} [CommRing R] {m n : ℕ}
     M ∈ blockRowCirculantSubalgebra R m n ↔ IsBlockRowCirculant M :=
   Iff.rfl
 
+/-- When `[NeZero n]`, `Matrix.blockRowCirculantSubalgebra R m n` coincides with
+`Matrix.circulantBlockSubalgebra R n m`. -/
+theorem blockRowCirculantSubalgebra_eq_circulantBlockSubalgebra (R : Type*) [CommRing R]
+    (m n : ℕ) [NeZero n] :
+    blockRowCirculantSubalgebra R m n = circulantBlockSubalgebra R n m :=
+  Subalgebra.ext fun _ ↦ Iff.rfl
+
+private lemma adjoinRoot_root_pow_self (R : Type*) [CommRing R] (n : ℕ) :
+    (AdjoinRoot.root (Polynomial.X ^ n - 1 : R[X])) ^ n = 1 := by
+  have h := AdjoinRoot.eval₂_root (Polynomial.X ^ n - 1 : R[X])
+  simp only [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_one,
+    sub_eq_zero] at h
+  exact h
+
+private noncomputable def adjoinRootInvRootHom (R : Type*) [CommRing R] (n : ℕ) :
+    AdjoinRoot (Polynomial.X ^ n - 1 : R[X]) →ₐ[R]
+      AdjoinRoot (Polynomial.X ^ n - 1 : R[X]) :=
+  AdjoinRoot.liftAlgHom (Polynomial.X ^ n - 1 : R[X]) (Algebra.ofId R _)
+    ((AdjoinRoot.root (Polynomial.X ^ n - 1 : R[X])) ^ (n - 1)) <| by
+      rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_one,
+        ← pow_mul, mul_comm (n - 1) n, pow_mul, adjoinRoot_root_pow_self, one_pow, sub_self]
+
+private noncomputable def adjoinRootInvRootEquiv (R : Type*) [CommRing R] (n : ℕ) [NeZero n] :
+    AdjoinRoot (Polynomial.X ^ n - 1 : R[X]) ≃ₐ[R]
+      AdjoinRoot (Polynomial.X ^ n - 1 : R[X]) :=
+  have hcomp : (adjoinRootInvRootHom R n).comp (adjoinRootInvRootHom R n) = AlgHom.id R _ := by
+    apply AdjoinRoot.algHom_ext
+    simp only [AlgHom.comp_apply, AlgHom.id_apply, adjoinRootInvRootHom,
+      AdjoinRoot.liftAlgHom_root, map_pow, ← pow_mul]
+    have hpos : 0 < n := NeZero.pos n
+    rcases Nat.eq_or_lt_of_le hpos with rfl | hgt
+    · simpa using (adjoinRoot_root_pow_self R 1).symm
+    · have hmul : (n - 1) * (n - 1) = n * (n - 2) + 1 := by
+        zify [show 1 ≤ n by omega, show 2 ≤ n by omega]
+        ring
+      rw [hmul, pow_add, pow_mul, adjoinRoot_root_pow_self, one_pow, one_mul, pow_one]
+  AlgEquiv.ofAlgHom (adjoinRootInvRootHom R n) (adjoinRootInvRootHom R n) hcomp hcomp
+
+private lemma adjoinRootInvRootEquiv_mk_circulantPoly {R : Type*} [CommRing R] {n : ℕ} [NeZero n]
+    (a : Fin n → R) :
+    adjoinRootInvRootEquiv R n
+        (AdjoinRoot.mk (Polynomial.X ^ n - 1 : R[X]) (Matrix.circulantPoly a)) =
+      AdjoinRoot.mk (Polynomial.X ^ n - 1 : R[X]) (Matrix.circulantPoly (fun k ↦ a (-k))) := by
+  have hpow : ∀ k : Fin n,
+      ((AdjoinRoot.root (Polynomial.X ^ n - 1 : R[X])) ^ (n - 1)) ^ (k : ℕ) =
+        (AdjoinRoot.root (Polynomial.X ^ n - 1 : R[X])) ^ ((-k : Fin n) : ℕ) := by
+    intro k
+    by_cases hk : k = 0
+    · subst hk; simp
+    · have hk_pos : 0 < (k : ℕ) := Nat.pos_of_ne_zero (fun h ↦ hk (Fin.ext h))
+      have hk_lt : (k : ℕ) < n := k.isLt
+      have hneg : ((-k : Fin n) : ℕ) = n - (k : ℕ) := by
+        rw [Fin.val_neg']
+        exact Nat.mod_eq_of_lt (by omega)
+      have hexp : (n - 1) * (k : ℕ) = n * ((k : ℕ) - 1) + (n - (k : ℕ)) := by
+        zify [show 1 ≤ n by omega, show 1 ≤ (k : ℕ) by omega, hk_lt.le]
+        ring
+      rw [← pow_mul, hexp, pow_add, pow_mul, adjoinRoot_root_pow_self, one_pow, one_mul, hneg]
+  change adjoinRootInvRootHom R n
+      (AdjoinRoot.mk (Polynomial.X ^ n - 1 : R[X]) (Matrix.circulantPoly a)) = _
+  simp only [Matrix.circulantPoly_def, map_sum, map_mul, map_pow, AdjoinRoot.mk_C,
+    AdjoinRoot.mk_X, adjoinRootInvRootHom, AdjoinRoot.liftAlgHom_root, AdjoinRoot.liftAlgHom_of]
+  refine Fintype.sum_equiv (Equiv.neg (Fin n)) _ _ fun k ↦ ?_
+  simp only [Equiv.neg_apply, neg_neg, hpow k]
+  rfl
+
+/-- Canonical `R`-algebra isomorphism between `Matrix (Fin m) (Fin m) (AdjoinRoot (X ^ n - 1))`
+and `Matrix.blockRowCirculantSubalgebra R m n`, factored through `Matrix.circulantBlockAlgEquiv`
+via the root-inversion involution `X ↦ X ^ (n - 1)`. Its inverse performs matrix compactification.
+-/
+noncomputable def blockDecompactifyEquiv (R : Type*) [CommRing R] (m n : ℕ) [NeZero n] :
+    Matrix (Fin m) (Fin m) (AdjoinRoot (Polynomial.X ^ n - 1 : R[X])) ≃ₐ[R]
+      blockRowCirculantSubalgebra R m n :=
+  ((adjoinRootInvRootEquiv R n).mapMatrix.trans
+    (circulantBlockAlgEquiv R n m)).trans
+    (Subalgebra.equivOfEq _ _ (blockRowCirculantSubalgebra_eq_circulantBlockSubalgebra R m n).symm)
+
 /-- Decompactification of an `m × m` matrix `B` over `AdjoinRoot (X ^ n - 1 : R[X])` into the
 `m n × m n` block-row-circulant matrix in `Matrix (Fin m × Fin n) (Fin m × Fin n) R`, bundled
 as an `R`-algebra homomorphism. -/
 noncomputable def blockDecompactifyHom (R : Type*) [CommRing R] (m n : ℕ) [NeZero n] :
     Matrix (Fin m) (Fin m) (AdjoinRoot (Polynomial.X ^ n - 1 : R[X])) →ₐ[R]
-      Matrix (Fin m × Fin n) (Fin m × Fin n) R where
-  toFun B := Matrix.of fun p q ↦ (adjoinRootEquivRowCirculant R n (B p.1 q.1)).1 p.2 q.2
-  map_one' := by
-    ext ⟨br, i⟩ ⟨bc, j⟩
-    simp only [Matrix.of_apply, Matrix.one_apply, Prod.mk.injEq]
-    by_cases hbc : br = bc
-    · subst hbc; simp [Matrix.one_apply]
-    · simp [hbc]
-  map_mul' B₁ B₂ := by
-    ext ⟨br, i⟩ ⟨bc, j⟩
-    simp only [Matrix.of_apply, Matrix.mul_apply, map_sum, map_mul, Fintype.sum_prod_type]
-    rw [subalgebra_coe_sum, Matrix.sum_apply]
-    refine Finset.sum_congr rfl fun bk _ ↦ ?_
-    rw [Subalgebra.coe_mul, Matrix.mul_apply]
-  map_zero' := by
-    ext ⟨br, i⟩ ⟨bc, j⟩
-    simp
-  map_add' B₁ B₂ := by
-    ext ⟨br, i⟩ ⟨bc, j⟩
-    simp
-  commutes' r := by
-    ext ⟨br, i⟩ ⟨bc, j⟩
-    simp only [Algebra.algebraMap_eq_smul_one, Matrix.smul_apply, Matrix.one_apply, Matrix.of_apply,
-      Prod.mk.injEq, smul_eq_mul]
-    by_cases hbc : br = bc
-    · subst hbc
-      by_cases hij : i = j
-      · subst hij; simp
-      · simp [hij]
-    · simp [hbc]
+      Matrix (Fin m × Fin n) (Fin m × Fin n) R :=
+  (blockRowCirculantSubalgebra R m n).val.comp (blockDecompactifyEquiv R m n).toAlgHom
+
+/-- Coercion of `Matrix.blockDecompactifyEquiv R m n B` to a matrix coincides with
+`Matrix.blockDecompactifyHom R m n B`. -/
+@[simp]
+theorem coe_blockDecompactifyEquiv {R : Type*} [CommRing R] {m n : ℕ} [NeZero n]
+    (B : Matrix (Fin m) (Fin m) (AdjoinRoot (Polynomial.X ^ n - 1 : R[X]))) :
+    (blockDecompactifyEquiv R m n B).val = blockDecompactifyHom R m n B := by
+  rfl
+
+/-- Every decompactified matrix `blockDecompactifyHom R m n B` lies in
+`Matrix.blockRowCirculantSubalgebra R m n`. -/
+theorem blockDecompactifyHom_mem_subalgebra {R : Type*} [CommRing R] {m n : ℕ} [NeZero n]
+    (B : Matrix (Fin m) (Fin m) (AdjoinRoot (Polynomial.X ^ n - 1 : R[X]))) :
+    blockDecompactifyHom R m n B ∈ blockRowCirculantSubalgebra R m n :=
+  (blockDecompactifyEquiv R m n B).property
+
+/-- `blockDecompactifyHom` is injective. -/
+theorem blockDecompactifyHom_injective (R : Type*) [CommRing R] (m n : ℕ) [NeZero n] :
+    Function.Injective (blockDecompactifyHom R m n) :=
+  Subtype.val_injective.comp (blockDecompactifyEquiv R m n).injective
 
 /-- Entrywise formula for `Matrix.blockDecompactifyHom`: entry `((br, i), (bc, j))` is the
 `(i, j)`-entry of the row-circulant image of the `(br, bc)`-block. -/
@@ -193,52 +263,32 @@ noncomputable def blockDecompactifyHom (R : Type*) [CommRing R] (m n : ℕ) [NeZ
 theorem blockDecompactifyHom_apply {R : Type*} [CommRing R] {m n : ℕ} [NeZero n]
     (B : Matrix (Fin m) (Fin m) (AdjoinRoot (Polynomial.X ^ n - 1 : R[X])))
     (p q : Fin m × Fin n) :
-    blockDecompactifyHom R m n B p q = (adjoinRootEquivRowCirculant R n (B p.1 q.1)).1 p.2 q.2 :=
-  rfl
-
-/-- Every decompactified matrix `blockDecompactifyHom R m n B` lies in
-`Matrix.blockRowCirculantSubalgebra R m n`. -/
-theorem blockDecompactifyHom_mem_subalgebra {R : Type*} [CommRing R] {m n : ℕ} [NeZero n]
-    (B : Matrix (Fin m) (Fin m) (AdjoinRoot (Polynomial.X ^ n - 1 : R[X]))) :
-    blockDecompactifyHom R m n B ∈ blockRowCirculantSubalgebra R m n := by
-  intro br bc
-  obtain ⟨a, ha⟩ := (adjoinRootEquivRowCirculant R n (B br bc)).2
-  exact ⟨a, by ext i j; exact congrFun (congrFun ha i) j⟩
-
-/-- `blockDecompactifyHom` is injective. -/
-theorem blockDecompactifyHom_injective (R : Type*) [CommRing R] (m n : ℕ) [NeZero n] :
-    Function.Injective (blockDecompactifyHom R m n) := by
-  intro B₁ B₂ h
-  ext br bc
-  apply (adjoinRootEquivRowCirculant R n).injective
-  ext i j
-  exact congrFun (congrFun h (br, i)) (bc, j)
-
-/-- Canonical `R`-algebra isomorphism between `Matrix (Fin m) (Fin m) (AdjoinRoot (X ^ n - 1))`
-and `Matrix.blockRowCirculantSubalgebra R m n`. Its inverse performs matrix compactification. -/
-noncomputable def blockDecompactifyEquiv (R : Type*) [CommRing R] (m n : ℕ) [NeZero n] :
-    Matrix (Fin m) (Fin m) (AdjoinRoot (Polynomial.X ^ n - 1 : R[X])) ≃ₐ[R]
-      blockRowCirculantSubalgebra R m n :=
-  AlgEquiv.ofBijective
-    { toFun := fun B ↦ ⟨blockDecompactifyHom R m n B, blockDecompactifyHom_mem_subalgebra B⟩
-      map_one' := Subtype.ext (map_one _)
-      map_mul' := fun B₁ B₂ ↦ Subtype.ext (map_mul _ B₁ B₂)
-      map_zero' := Subtype.ext (map_zero _)
-      map_add' := fun B₁ B₂ ↦ Subtype.ext (map_add _ B₁ B₂)
-      commutes' := fun r ↦ Subtype.ext ((blockDecompactifyHom R m n).commutes r) }
-    ⟨fun _ _ h ↦ blockDecompactifyHom_injective R m n (congrArg Subtype.val h), fun ⟨M, hM⟩ ↦ by
-      refine ⟨Matrix.of fun br bc ↦ (adjoinRootEquivRowCirculant R n).symm
-        ⟨fun i j ↦ M (br, i) (bc, j), hM br bc⟩, Subtype.ext ?_⟩
-      ext ⟨br, i⟩ ⟨bc, j⟩
-      simp⟩
-
-/-- Coercion of `Matrix.blockDecompactifyEquiv R m n B` to a matrix coincides with
-`Matrix.blockDecompactifyHom R m n B`. -/
-@[simp]
-theorem coe_blockDecompactifyEquiv {R : Type*} [CommRing R] {m n : ℕ} [NeZero n]
-    (B : Matrix (Fin m) (Fin m) (AdjoinRoot (Polynomial.X ^ n - 1 : R[X]))) :
-    (blockDecompactifyEquiv R m n B).1 = blockDecompactifyHom R m n B :=
-  rfl
+    blockDecompactifyHom R m n B p q =
+      (adjoinRootEquivRowCirculant R n (B p.1 q.1)).val p.2 q.2 := by
+  let a : Fin m → Fin m → Fin n → R := fun br bc j ↦
+    (adjoinRootEquivRowCirculant R n (B br bc)).val 0 j
+  have hrow : ∀ br bc : Fin m,
+      (adjoinRootEquivRowCirculant R n (B br bc)).val = rowCirculant (a br bc) := fun br bc ↦
+    (mem_rowCirculantSubalgebra_iff_row_zero _).mp
+      (adjoinRootEquivRowCirculant R n (B br bc)).property
+  have hB : ∀ br bc : Fin m,
+      B br bc = AdjoinRoot.mk (Polynomial.X ^ n - 1 : R[X]) (Matrix.circulantPoly (a br bc)) := by
+    intro br bc
+    apply (adjoinRootEquivRowCirculant R n).injective
+    apply Subtype.ext
+    rw [hrow br bc, adjoinRootEquivRowCirculant_mk_circulantPoly]
+  have hmap : (adjoinRootInvRootEquiv R n).mapMatrix B =
+      circulantBlockPoly (fun br bc k ↦ a br bc (-k)) := by
+    ext br bc
+    simp only [AlgEquiv.mapMatrix_apply, Matrix.map_apply, circulantBlockPoly_apply, hB br bc]
+    exact adjoinRootInvRootEquiv_mk_circulantPoly (a br bc)
+  have hmat : blockDecompactifyHom R m n B = circulantBlock (fun br bc k ↦ a br bc (-k)) := by
+    change ((circulantBlockAlgEquiv R n m ((adjoinRootInvRootEquiv R n).mapMatrix B)) :
+      Matrix (Fin m × Fin n) (Fin m × Fin n) R) = _
+    rw [hmap, coe_circulantBlockAlgEquiv_circulantBlockPoly]
+  rcases p with ⟨br, i⟩
+  rcases q with ⟨bc, j⟩
+  rw [hmat, hrow br bc, circulantBlock_apply, rowCirculant_apply, neg_sub]
 
 /-- Blockwise inverse formula for `Matrix.blockDecompactifyEquiv`, compactifying each `(br, bc)`
 row-circulant block via `(adjoinRootEquivRowCirculant R n).symm`. -/
@@ -246,7 +296,9 @@ row-circulant block via `(adjoinRootEquivRowCirculant R n).symm`. -/
 theorem blockDecompactifyEquiv_symm_apply {R : Type*} [CommRing R] {m n : ℕ} [NeZero n]
     (M : blockRowCirculantSubalgebra R m n) (br bc : Fin m) :
     (blockDecompactifyEquiv R m n).symm M br bc =
-      (adjoinRootEquivRowCirculant R n).symm ⟨fun i j ↦ M.1 (br, i) (bc, j), M.2 br bc⟩ := by
+      (adjoinRootEquivRowCirculant R n).symm
+        ⟨fun i j ↦ M.val (br, i) (bc, j),
+          (isBlockRowCirculant_iff M.val).mp M.property br bc⟩ := by
   apply (adjoinRootEquivRowCirculant R n).injective
   ext i j
   have h := congrFun (congrFun (congrArg Subtype.val
@@ -311,7 +363,7 @@ section Witnesses
 
 /-- Positive `2 × 2` block-circulant witness of order `3` over `ℤ`: squaring in
 `M_2(ℤ[X] / (X^3 - 1))` matches squaring of the `6 × 6` decompactified matrix. -/
-theorem blockDecompactifyHom_finTwo_finThree_witness :
+private theorem blockDecompactifyHom_finTwo_finThree_witness :
     let B : Matrix (Fin 2) (Fin 2) (AdjoinRoot (Polynomial.X ^ 3 - 1 : ℤ[X])) :=
       Matrix.of fun r s ↦
         if r = s then AdjoinRoot.root _ else AdjoinRoot.mk _ (Polynomial.X ^ 2 + 1)

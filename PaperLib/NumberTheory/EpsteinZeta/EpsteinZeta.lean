@@ -8,6 +8,7 @@ public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.LinearAlgebra.Countable
 import TauCeti.Algebra.Module.ZLattice.Summable
 
 /-!
@@ -53,6 +54,11 @@ inequalities, the scale-invariant Epstein Lennard–Jones ratio, and Bétermin's
   `ZLattice.exists_epsteinZeta_ratio_bounds`: universal and uniform planar moment-ratio bounds.
 * `ZLattice.epsteinLJRatio`, `ZLattice.beterminH`: Epstein Lennard–Jones ratio and Bétermin's
   spectral function.
+
+## References
+
+* Laurent Bétermin, Manuel Friedrich, Ulisse Stefanelli, *Lattice ground states for
+  Embedded-Atom Models in 2D and 3D*, arXiv:2101.05602 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,7 +103,8 @@ theorem IsIsometric.latticeTheta_eq {E F : Type*} [NormedAddCommGroup E] [InnerP
     (h : IsIsometric L M) (t : ℝ) : latticeTheta L t = latticeTheta M t := by
   obtain ⟨e, he⟩ := isIsometric_iff_forall_mem.mp h
   let σ : L ≃ M :=
-    ⟨fun q ↦ ⟨e q.1, (he q.1).mpr q.2⟩, fun p ↦ ⟨e.symm p.1, (he (e.symm p.1)).mp (by simp)⟩,
+    ⟨fun q ↦ ⟨e q.val, (he q.val).mpr q.property⟩, fun p ↦ ⟨e.symm p.val, (he (e.symm p.val)).mp
+        (by simp)⟩,
       fun q ↦ by ext; simp, fun p ↦ by ext; simp⟩
   rw [latticeTheta_def, latticeTheta_def, ← σ.tsum_eq]
   exact tsum_congr fun q ↦ by simp [σ, e.norm_map]
@@ -141,7 +148,7 @@ theorem summable_latticeTheta (L : Submodule ℤ E) [DiscreteTopology L] {t : �
 
 private lemma summable_latticeTheta_nonzero (L : Submodule ℤ E) [DiscreteTopology L]
     {t : ℝ} (ht : 0 < t) :
-    Summable fun q : {q : L // q ≠ 0} ↦ Real.exp (-Real.pi * ‖(q.1 : E)‖ ^ 2 * t) :=
+    Summable fun q : {q : L // q ≠ 0} ↦ Real.exp (-Real.pi * ‖(q.val : E)‖ ^ 2 * t) :=
   (summable_latticeTheta L ht).subtype _
 
 /-- For `t > 0` and a discrete `ℤ`-submodule `L` of a finite-dimensional real normed space,
@@ -157,7 +164,7 @@ theorem latticeTheta_eq_one_add_latticeEnergy (L : Submodule ℤ E) [DiscreteTop
   congr 1
   let e : {q : L // q ∉ ({0} : Finset L)} ≃ {q : L // q ≠ 0} :=
     Equiv.subtypeEquivRight fun q ↦ by simp
-  exact e.tsum_eq fun q ↦ Real.exp (-Real.pi * ‖(q.1 : E)‖ ^ 2 * t)
+  exact e.tsum_eq fun q ↦ Real.exp (-Real.pi * ‖(q.val : E)‖ ^ 2 * t)
 
 /-- For `t > 0` and a discrete `ℤ`-submodule `L`, `1 ≤ latticeTheta L t`. -/
 theorem one_le_latticeTheta (L : Submodule ℤ E) [DiscreteTopology L] {t : ℝ} (ht : 0 < t) :
@@ -212,7 +219,7 @@ theorem epsteinZeta_def {E : Type*} [NormedAddCommGroup E] (L : Submodule ℤ E)
 
 /-- Sum representation of `ZLattice.epsteinZeta`. -/
 theorem epsteinZeta_eq_tsum {E : Type*} [NormedAddCommGroup E] (L : Submodule ℤ E) (s : ℝ) :
-    epsteinZeta L s = ∑' q : {q : L // q ≠ 0}, ‖(q.1 : E)‖ ^ (-s) := by
+    epsteinZeta L s = ∑' q : {q : L // q ≠ 0}, ‖(q.val : E)‖ ^ (-s) := by
   rw [epsteinZeta_def, latticeEnergy_def]
 
 /-- `ZLattice.epsteinZeta` is always nonnegative. -/
@@ -262,7 +269,7 @@ private lemma finrank_int_le_finrank_real (L : Submodule ℤ E) [DiscreteTopolog
   have hLF : L ≤ F.restrictScalars ℤ := Submodule.subset_span
   let e : L₀ ≃ₗ[ℤ] L := Submodule.comapSubtypeEquivOfLe hLF
   have : DiscreteTopology L₀ := DiscreteTopology.of_continuous_injective
-    ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _) e.injective
+    ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _) e.injective
   have : FiniteDimensional ℝ F :=
     Module.Finite.iff_fg.mpr ((Module.Finite.iff_fg.mp inferInstance : L.FG).span)
   have : IsZLattice ℝ L₀ := ⟨by
@@ -283,7 +290,7 @@ private lemma finrank_int_le_finrank_real (L : Submodule ℤ E) [DiscreteTopolog
 `finrank ℝ E < s`, the defining series of `epsteinZeta L s` is summable. -/
 theorem summable_epsteinZeta (L : Submodule ℤ E) [DiscreteTopology L]
     {s : ℝ} (hs : (finrank ℝ E : ℝ) < s) :
-    Summable fun q : {q : L // q ≠ 0} ↦ ‖(q.1 : E)‖ ^ (-s) :=
+    Summable fun q : {q : L // q ≠ 0} ↦ ‖(q.val : E)‖ ^ (-s) :=
   (HasRadialDecay.rpow_neg hs).summable_latticeEnergy (finrank_int_le_finrank_real L)
 
 /-- For a nontrivial discrete `ℤ`-submodule `L` and `finrank ℝ E < s`, `0 < epsteinZeta L s`. -/
@@ -360,10 +367,10 @@ private lemma integral_mellin_term {E : Type*} [NormedAddCommGroup E] {q : E} (h
 
 private lemma integrableOn_mellin_nz {E : Type*} [NormedAddCommGroup E] {L : Submodule ℤ E}
     {s : ℝ} (hs : 0 < s) (q : {q : L // q ≠ 0}) :
-    IntegrableOn (fun t : ℝ ↦ t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.1 : E)‖ ^ 2 * t))
+    IntegrableOn (fun t : ℝ ↦ t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.val : E)‖ ^ 2 * t))
       (Set.Ioi 0) := by
-  have hr : 0 < Real.pi * ‖(q.1 : E)‖ ^ 2 :=
-    mul_pos Real.pi_pos (sq_pos_of_pos (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0)))
+  have hr : 0 < Real.pi * ‖(q.val : E)‖ ^ 2 :=
+    mul_pos Real.pi_pos (sq_pos_of_pos (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0)))
   simpa [neg_mul, mul_assoc] using integrableOn_mellin_term hr hs
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -371,19 +378,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 private lemma summable_norm_integral_mellin_nz (L : Submodule ℤ E) [DiscreteTopology L]
     {s : ℝ} (hs : (finrank ℝ E : ℝ) < s) :
     Summable fun q : {q : L // q ≠ 0} ↦
-      ∫ t in Set.Ioi (0 : ℝ), ‖t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.1 : E)‖ ^ 2 * t)‖ := by
+      ∫ t in Set.Ioi (0 : ℝ), ‖t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.val : E)‖ ^ 2 * t)‖ := by
   have hs_pos : 0 < s := lt_of_le_of_lt (Nat.cast_nonneg _) hs
   refine ((summable_epsteinZeta L hs).mul_left (Real.pi ^ (-s / 2) * Real.Gamma (s / 2))).congr
     fun q ↦ (Eq.symm ?_)
   rw [setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ Real.norm_of_nonneg
     (mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le)]
-  exact integral_mellin_term (fun h0 ↦ q.2 (Subtype.ext h0)) hs_pos
+  exact integral_mellin_term (fun h0 ↦ q.property (Subtype.ext h0)) hs_pos
 
 private lemma tsum_mellin_nz_eq (L : Submodule ℤ E) [DiscreteTopology L] {s t : ℝ} (ht : 0 < t) :
-    ∑' q : {q : L // q ≠ 0}, t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.1 : E)‖ ^ 2 * t) =
+    ∑' q : {q : L // q ≠ 0}, t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.val : E)‖ ^ 2 * t) =
       t ^ (s / 2 - 1) * (latticeTheta L t - 1) := by
   have hle :
-      (∑' q : {q : L // q ≠ 0}, Real.exp (-Real.pi * ‖(q.1 : E)‖ ^ 2 * t)) =
+      (∑' q : {q : L // q ≠ 0}, Real.exp (-Real.pi * ‖(q.val : E)‖ ^ 2 * t)) =
         latticeEnergy (fun r ↦ Real.exp (-Real.pi * r ^ 2 * t)) L :=
     (latticeEnergy_def (fun r ↦ Real.exp (-Real.pi * r ^ 2 * t)) L).symm
   rw [tsum_mul_left, hle, latticeTheta_eq_one_add_latticeEnergy L ht, add_sub_cancel_left]
@@ -396,7 +403,7 @@ theorem integrableOn_mellin_latticeTheta (L : Submodule ℤ E) [DiscreteTopology
   have hs_pos : 0 < s := lt_of_le_of_lt (Nat.cast_nonneg _) hs
   let : Countable L := Countable.of_moduleFinite (R := ℤ)
   let F : {q : L // q ≠ 0} → ℝ → ℝ := fun q t ↦
-    t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.1 : E)‖ ^ 2 * t)
+    t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.val : E)‖ ^ 2 * t)
   have hF_int (q : {q : L // q ≠ 0}) : IntegrableOn (F q) (Set.Ioi 0) :=
     integrableOn_mellin_nz hs_pos q
   have htsum_enorm : ∑' q : {q : L // q ≠ 0}, ∫⁻ t in Set.Ioi (0 : ℝ), ‖F q t‖ₑ ≠ ⊤ := by
@@ -437,12 +444,12 @@ theorem epsteinZeta_eq_mellin_theta {L : Submodule ℤ E} [DiscreteTopology L]
   have h_swap := integral_tsum_of_summable_integral_norm
     (fun q ↦ integrableOn_mellin_nz hs_pos q) (summable_norm_integral_mellin_nz L hs)
   have hlhs : ∑' q : {q : L // q ≠ 0}, ∫ t in Set.Ioi (0 : ℝ),
-      t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.1 : E)‖ ^ 2 * t) =
+      t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.val : E)‖ ^ 2 * t) =
       Real.pi ^ (-s / 2) * Real.Gamma (s / 2) * epsteinZeta L s := by
     rw [epsteinZeta_eq_tsum, ← tsum_mul_left]
-    exact tsum_congr fun q ↦ integral_mellin_term (fun h0 ↦ q.2 (Subtype.ext h0)) hs_pos
+    exact tsum_congr fun q ↦ integral_mellin_term (fun h0 ↦ q.property (Subtype.ext h0)) hs_pos
   have hrhs : ∫ t in Set.Ioi (0 : ℝ), ∑' q : {q : L // q ≠ 0},
-      t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.1 : E)‖ ^ 2 * t) =
+      t ^ (s / 2 - 1) * Real.exp (-Real.pi * ‖(q.val : E)‖ ^ 2 * t) =
       ∫ t in Set.Ioi (0 : ℝ), t ^ (s / 2 - 1) * (latticeTheta L t - 1) :=
     setIntegral_congr_fun measurableSet_Ioi fun _ ht ↦ tsum_mellin_nz_eq L ht
   rw [← hlhs, h_swap, hrhs]
@@ -462,16 +469,16 @@ theorem epsteinZeta_rpow_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   by_cases hnt : Nontrivial L
   · have hs_pos : 0 < s := lt_of_le_of_lt (Nat.cast_nonneg _) hs
     have hZs_pos : 0 < epsteinZeta L s := epsteinZeta_pos_of_nontrivial hs
-    let a : {q : L // q ≠ 0} → ℝ := fun q ↦ ‖(q.1 : E)‖ ^ (-s) / epsteinZeta L s
+    let a : {q : L // q ≠ 0} → ℝ := fun q ↦ ‖(q.val : E)‖ ^ (-s) / epsteinZeta L s
     have ha_le (q : {q : L // q ≠ 0}) : a q ^ (β / s) ≤ a q := by
-      have hqE : (q.1 : E) ≠ 0 := fun h0 ↦ q.2 (Subtype.ext h0)
+      have hqE : (q.val : E) ≠ 0 := fun h0 ↦ q.property (Subtype.ext h0)
       have ha_pos : 0 < a q := div_pos (Real.rpow_pos_of_pos (norm_pos_iff.mpr hqE) _) hZs_pos
-      have hle_sum : ‖(q.1 : E)‖ ^ (-s) ≤ epsteinZeta L s := epsteinZeta_eq_tsum L s ▸
+      have hle_sum : ‖(q.val : E)‖ ^ (-s) ≤ epsteinZeta L s := epsteinZeta_eq_tsum L s ▸
         (summable_epsteinZeta L hs).le_tsum q fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _
       simpa using Real.rpow_le_rpow_of_exponent_ge ha_pos ((div_le_one hZs_pos).mpr hle_sum)
         ((one_le_div hs_pos).mpr hsβ)
     have hap_eq : (fun q : {q : L // q ≠ 0} ↦ a q ^ (β / s)) =
-        fun q : {q : L // q ≠ 0} ↦ ‖(q.1 : E)‖ ^ (-β) / epsteinZeta L s ^ (β / s) := by
+        fun q : {q : L // q ≠ 0} ↦ ‖(q.val : E)‖ ^ (-β) / epsteinZeta L s ^ (β / s) := by
       ext q; dsimp [a]
       rw [Real.div_rpow (Real.rpow_nonneg (norm_nonneg _) _) hZs_pos.le,
         ← Real.rpow_mul (norm_nonneg _), neg_mul, mul_div_cancel₀ _ hs_pos.ne']
@@ -485,7 +492,7 @@ theorem epsteinZeta_rpow_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
     exact (hap_eq ▸ (summable_epsteinZeta L (hs.trans_le hsβ)).div_const _).tsum_le_tsum ha_le
       ((summable_epsteinZeta L hs).div_const _)
   · have : Subsingleton L := not_nontrivial_iff_subsingleton.mp hnt
-    have : IsEmpty {q : L // q ≠ 0} := ⟨fun q ↦ q.2 (Subsingleton.elim _ _)⟩
+    have : IsEmpty {q : L // q ≠ 0} := ⟨fun q ↦ q.property (Subsingleton.elim _ _)⟩
     rw [epsteinZeta_eq_tsum, epsteinZeta_eq_tsum, tsum_empty, tsum_empty]
     exact Real.rpow_nonneg le_rfl _
 
@@ -515,7 +522,7 @@ private noncomputable def planarParamEquiv (x : ℝ) {y : ℝ} (hy : 0 < y) :
     add_mem (zsmul_mem (planarVec_mem x y).1 p.1) (zsmul_mem (planarVec_mem x y).2 p.2)⟩
   invFun q :=
     let h := (mem_span_pair_iff (planarVec₀ y) (planarVec₁ x y)
-      (q : EuclideanSpace ℝ (Fin 2))).mp (by rw [← planarParamLattice_def]; exact q.2)
+      (q : EuclideanSpace ℝ (Fin 2))).mp (by rw [← planarParamLattice_def]; exact q.property)
     (Classical.choose h, Classical.choose (Classical.choose_spec h))
   left_inv p := by
     dsimp only
@@ -535,7 +542,7 @@ private noncomputable def planarParamEquiv (x : ℝ) {y : ℝ} (hy : 0 < y) :
       ((mul_right_cancel₀ (inv_ne_zero hsy) (by linarith)).symm)) hn
   right_inv q := Subtype.ext (Classical.choose_spec (Classical.choose_spec
     ((mem_span_pair_iff (planarVec₀ y) (planarVec₁ x y) _).mp
-      (by rw [← planarParamLattice_def]; exact q.2)))).symm
+      (by rw [← planarParamLattice_def]; exact q.property)))).symm
 
 private lemma planarParamEquiv_zero (x : ℝ) {y : ℝ} (hy : 0 < y) :
     planarParamEquiv x hy (0, 0) = 0 := Subtype.ext (by simp [planarParamEquiv])
@@ -585,7 +592,7 @@ theorem two_mul_rpow_le_epsteinZeta_planarParamLattice (x : ℝ) {y : ℝ} (hy :
       _ = y ^ (s / 2) := by
           rw [hsq, ← Real.rpow_neg_one, ← Real.rpow_mul hy.le, neg_one_mul, neg_div, neg_neg]
   have hsum_pair : ∑ q ∈ ({q₁, q₂} : Finset {q : planarParamLattice x y // q ≠ 0}),
-      ‖(q.1 : EuclideanSpace ℝ (Fin 2))‖ ^ (-s) ≤ epsteinZeta (planarParamLattice x y) s := by
+      ‖(q.val : EuclideanSpace ℝ (Fin 2))‖ ^ (-s) ≤ epsteinZeta (planarParamLattice x y) s := by
     rw [epsteinZeta_eq_tsum]
     exact (summable_epsteinZeta (planarParamLattice x y) (by simpa using hs)).sum_le_tsum _
       fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _
@@ -802,25 +809,25 @@ private lemma epsteinZeta_planarParamLattice_le {x y γ : ℝ}
   let ψ : ℤ × ℤ ≃ planarParamLattice x y := (centerEquiv x).trans (planarParamEquiv x hy_pos)
   have hψ0 : ψ (0, 0) = 0 := by rw [Equiv.trans_apply, centerEquiv_zero, planarParamEquiv_zero]
   let e : {p : ℤ × ℤ // p ≠ (0, 0)} ≃ {q : planarParamLattice x y // q ≠ 0} :=
-    ⟨fun p ↦ ⟨ψ p.1, fun h0 ↦ p.2 (ψ.injective (h0.trans hψ0.symm))⟩,
-     fun q ↦ ⟨ψ.symm q.1, fun h0 ↦ q.2 (ψ.symm_apply_eq.mp h0 |>.trans hψ0)⟩,
+    ⟨fun p ↦ ⟨ψ p.val, fun h0 ↦ p.property (ψ.injective (h0.trans hψ0.symm))⟩,
+     fun q ↦ ⟨ψ.symm q.val, fun h0 ↦ q.property (ψ.symm_apply_eq.mp h0 |>.trans hψ0)⟩,
      fun p ↦ by ext <;> simp, fun q ↦ by ext1; simp⟩
   let f : ℤ × ℤ → ℝ := fun p ↦
     let r : ℝ := (p.2 : ℝ) * x - ⌊(p.2 : ℝ) * x + 1 / 2⌋
     (((p.1 : ℝ) + r) ^ 2 / y + (p.2 : ℝ) ^ 2 * y) ^ (-γ / 2)
   have hf_eq_e (p : {p : ℤ × ℤ // p ≠ (0, 0)}) :
-      ‖((e p).1 : EuclideanSpace ℝ (Fin 2))‖ ^ (-γ) = f p.1 := by
-    have hnorm_pow : ‖((e p).1 : EuclideanSpace ℝ (Fin 2))‖ ^ (-γ) =
-        (‖((e p).1 : EuclideanSpace ℝ (Fin 2))‖ ^ 2) ^ (-γ / 2) := by
+      ‖((e p).val : EuclideanSpace ℝ (Fin 2))‖ ^ (-γ) = f p.val := by
+    have hnorm_pow : ‖((e p).val : EuclideanSpace ℝ (Fin 2))‖ ^ (-γ) =
+        (‖((e p).val : EuclideanSpace ℝ (Fin 2))‖ ^ 2) ^ (-γ / 2) := by
       rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul (norm_nonneg _)]; congr 1; ring
     rw [hnorm_pow]
-    change (‖((planarParamEquiv x hy_pos (p.1.1 - ⌊(p.1.2 : ℝ) * x + 1 / 2⌋, p.1.2) :
-        planarParamLattice x y) : EuclideanSpace ℝ (Fin 2))‖ ^ 2) ^ (-γ / 2) = f p.1
+    change (‖((planarParamEquiv x hy_pos (p.val.1 - ⌊(p.val.2 : ℝ) * x + 1 / 2⌋, p.val.2) :
+        planarParamLattice x y) : EuclideanSpace ℝ (Fin 2))‖ ^ 2) ^ (-γ / 2) = f p.val
     rw [planarParamEquiv_norm_sq]; dsimp [f]; congr 2; push_cast; ring_nf
   have h_reidx : epsteinZeta (planarParamLattice x y) γ =
-      ∑' p : {p : ℤ × ℤ // p ≠ (0, 0)}, f p.1 := by
+      ∑' p : {p : ℤ × ℤ // p ≠ (0, 0)}, f p.val := by
     rw [epsteinZeta_eq_tsum, ← e.tsum_eq]; exact tsum_congr hf_eq_e
-  have hf_sum : Summable fun p : {p : ℤ × ℤ // p ≠ (0, 0)} ↦ f p.1 :=
+  have hf_sum : Summable fun p : {p : ℤ × ℤ // p ≠ (0, 0)} ↦ f p.val :=
     (e.summable_iff.mpr (summable_epsteinZeta (planarParamLattice x y) (by simpa using hγ))).congr
       hf_eq_e
   let y₀ : ℝ := Real.sqrt 3 / 2
@@ -856,7 +863,7 @@ private lemma epsteinZeta_planarParamLattice_le {x y γ : ℝ}
           (intNZSum (2 * u) * intNZSum (2 * v)) = planarUpperConst γ * y ^ (γ / 2)
     dsimp [planarUpperConst]; ring
   rw [h_reidx, ← hg_tsum]
-  exact (hf_sum.tsum_le_tsum (fun p ↦ planarCenterTerm_le hy_pos hy₀_le hγ p.2)
+  exact (hf_sum.tsum_le_tsum (fun p ↦ planarCenterTerm_le hy_pos hy₀_le hγ p.property)
     (hg_sum.subtype _)).trans ((hg_sum.subtype _).tsum_le_tsum_of_inj Subtype.val
       Subtype.val_injective (fun _ _ ↦ hg_nonneg _) (fun _ ↦ le_rfl) hg_sum)
 

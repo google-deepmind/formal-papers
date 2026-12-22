@@ -26,6 +26,11 @@ iterated sumsets `h • (B ∪ C)`.
   `Finset.card_nsmul_union_vadd_eq_of_slab`.
 * `Finset.dirDiam`, `Finset.dirDiam_def`, `Finset.dirDiam_empty`, `Finset.dirDiam_singleton`,
   `Finset.dirDiam_nonneg`, `Finset.dirDiam_eq_sub_of_monotone`, `Finset.dirDiam_eq_sSup`.
+
+## References
+
+* Melvyn B. Nathanson, *Compression and complexity for sumset sizes in additive number theory*,
+  arXiv:2505.20998 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

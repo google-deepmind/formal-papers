@@ -28,6 +28,11 @@ standard Lean axioms.
   `LucasSequence.IsDeltaRegular.isDefective_iff_forall_prime_rank`: bridge between
   `LucasSequence.IsDeltaRegular` and `IsLucasPair`, $|Q| > 1$ criterion, and rank-of-appearance
   characterizations of primitive prime divisors and $n$-defectiveness.
+
+## References
+
+* Joaquim Cera Da Conceição, *Multinomial Catalan Numbers and Lucas Analogues*, arXiv:2410.04857
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

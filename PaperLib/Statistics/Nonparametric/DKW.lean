@@ -59,6 +59,9 @@ All declarations live in `namespace ProbabilityTheory`:
   2009, `ISBN 978-0-89871-684-9`, `doi:10.1137/1.9780898719017`.
 * S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
   Independence*, Oxford University Press, 2013, `doi:10.1093/acprof:oso/9780199535255.001.0001`.
+* Xin Chen, Jiameng Lyu, Shilin Yuan, Yuan Zhou, *Learning When to Restart: Nonstationary
+  Newsvendor from Uncensored to Censored Demand*, arXiv:2509.18709 (2025) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -742,8 +745,9 @@ private lemma winBad_tail_ge_six {Ω : Type*} [MeasurableSpace Ω] {μ : Measure
         (by rw [← pow_mul]; exact hsq6 : ((12 * Real.sqrt (T / L)) ^ 3) ^ 2 ≤
           ((2 * (T : ℝ) ^ 2 / δ) ^ 2) ^ 2)
       have hrhs : (Real.exp ((2 / 3 : ℝ) * L)) ^ 3 = (2 * (T : ℝ) ^ 2 / δ) ^ 2 := by
-        rw [← Real.exp_nat_mul, show (3 : ℕ) * ((2 / 3 : ℝ) * L) = (2 : ℕ) * L by norm_num; ring,
-          Real.exp_nat_mul, hexp_L]
+        rw [← Real.exp_natCast_mul, show (3 : ℕ) * ((2 / 3 : ℝ) * L) =
+          (2 : ℕ) * L by norm_num; ring,
+          Real.exp_natCast_mul, hexp_L]
       exact le_of_pow_le_pow_left₀ (by norm_num) (Real.exp_pos _).le (hrhs ▸ (pow_le_pow_left₀
         (sub_nonneg.mpr (by exact_mod_cast (by omega : 1 ≤ m) : (1 : ℝ) ≤ m)) h1.le 3).trans h3_le)
     have hexp_final : ((m : ℝ) - 1) * Real.exp (-2 * (n : ℝ) * (ε - 1 / (m : ℝ)) ^ 2) ≤
@@ -1071,7 +1075,8 @@ theorem exists_not_iIndepFun_ksSup_gt_fail_witness :
     have hpow : (40000 : ℝ) < Real.exp 25 := by
       have h := pow_lt_pow_left₀ (by linarith [Real.add_one_lt_exp (one_ne_zero)] :
         (2 : ℝ) < Real.exp 1) (by norm_num) (by norm_num : 25 ≠ 0)
-      rw [← Real.exp_nat_mul, mul_one, Nat.cast_ofNat] at h; linarith [show (40000 : ℝ) < 2 ^ 25 by
+      rw [← Real.exp_natCast_mul, mul_one,
+        Nat.cast_ofNat] at h; linarith [show (40000 : ℝ) < 2 ^ 25 by
         norm_num]
     have hlog_lt := Real.log_exp 25 ▸ Real.log_lt_log (by norm_num) hpow
     rw [show 2 * (100 : ℝ) ^ 2 / (1 / 2) = 40000 by norm_num,

@@ -46,11 +46,11 @@ variable {S : Type} [TopologicalSpace S]
 
 theorem line_preconnected {L : Set S} {a b : S} (hL : IsLineWithEnds L a b) : IsPreconnected L := by
   obtain ⟨f, -, -⟩ := hL
-  have h : L = range fun t => (f t).1 := by
+  have h : L = range fun t => (f t).val := by
     ext x
-    exact ⟨fun hx => ⟨f.symm ⟨x, hx⟩, by simp⟩, by rintro ⟨t, rfl⟩; exact (f t).2⟩
+    exact ⟨fun hx => ⟨f.symm ⟨x, hx⟩, by simp⟩, by rintro ⟨t, rfl⟩; exact (f t).property⟩
   rw [h]
-  exact isPreconnected_range (continuous_subtype_val.comp f.continuous)
+  exact isPreconnected_range (continuous_subtypeVal.comp f.continuous)
 
 /-- What a border cell looks like. -/
 theorem border_data [T2Space S] (hS : IsSurface S) {Γ : Painting S} {Θ c₀ : Set S} {n₁ n₂ : S}

@@ -34,6 +34,11 @@ and yielding an affirmative resolution of `SimpleGraph.ReliabilityRootClosureSim
 * `SimpleGraph.reliabilityRootClosureSimpleEqMulti_of_closure_multi_eq_univ`:
   if `closure Graph.reliabilityRootSetMulti = Set.univ`, then
   `SimpleGraph.ReliabilityRootClosureSimpleEqMulti`.
+
+## References
+
+* Pjotr Buys, *Density of reliability roots of simple graphs in the unit disk*, arXiv:2604.07541
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

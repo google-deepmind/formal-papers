@@ -7,7 +7,9 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.MeasureTheory.Function.WeightL2Isometry
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-import TauCeti.MeasureTheory.Integral.RieszPotential
+import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -553,9 +555,9 @@ private lemma exists_rieszProd_rankOne_const_pos [FiniteDimensional ℝ E] [Meas
     rw [← h2r]
     exact eLpNorm_sq_eq_eLpNorm_two_mul_sq hr0 ENNReal.coe_ne_top hφ.aestronglyMeasurable
   have hψ2 : MemLp (fun x ↦ (ψ x) ^ 2) r ν := by
-    rw [memLp_iff, hψ2_eLp]; exact ENNReal.pow_lt_top hψ.eLpNorm_lt_top
+    rw [memLp_iff_eLpNorm_of_ne_zero hr0, hψ2_eLp]; exact ENNReal.pow_lt_top hψ.eLpNorm_lt_top
   have hφ2 : MemLp (fun x ↦ (φ x) ^ 2) r ν := by
-    rw [memLp_iff, hφ2_eLp]; exact ENNReal.pow_lt_top hφ.eLpNorm_lt_top
+    rw [memLp_iff_eLpNorm_of_ne_zero hr0, hφ2_eLp]; exact ENNReal.pow_lt_top hφ.eLpNorm_lt_top
   have hpot_meas : AEMeasurable (TauCeti.rieszPotential ν α fun y ↦ (φ y) ^ 2) ν :=
     TauCeti.aemeasurable_rieszPotential hφ2.aestronglyMeasurable.eNorm
   have hholder :

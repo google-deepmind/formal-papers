@@ -35,6 +35,11 @@ alternating circulant matrix `Matrix.alternatingCirculant R n` with first row `0
 4. **Cyclic midpoint operator**: `LinearMap.cyclicMidpointMap`, `LinearMap.alternatingCyclicSum`,
    odd-`n` equivalence `LinearMap.cyclicMidpointEquiv`, even-`n` range/kernel characterization, and
    `n = 3, 4` witnesses.
+
+## References
+
+* Maxim Arnold, Lael Costa, Serge Tabachnikov, *A family of maps and a vector field on plane
+  polygons*, arXiv:2402.15848 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -266,7 +271,7 @@ theorem one_add_mul_alternatingCirculantEigenPoly {n : ℕ} (hn : Odd n) (x : �
 
 private lemma exp_two_pi_mul_I_div_pow {n : ℕ} (hn : n ≠ 0) (k : Fin n) :
     Complex.exp (2 * Real.pi * Complex.I * (k.val : ℂ) / (n : ℂ)) ^ n = 1 := by
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
   rw [show (n : ℂ) * (2 * Real.pi * Complex.I * (k.val : ℂ) / (n : ℂ)) =
       (k.val : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hn0],

@@ -53,13 +53,13 @@ variable {G H : Type*} [Group G] [Group H]
 @[to_additive addConsecutiveDiff /-- Consecutive differences of `g : Fin m → G`: `0` at `0` and
 `-g (i - 1) + g i` for `i > 0`. -/]
 def consecutiveQuotient {m : ℕ} (g : Fin m → G) (i : Fin m) : G :=
-  if (i : ℕ) = 0 then 1 else (g ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩)⁻¹ * g i
+  if (i : ℕ) = 0 then 1 else (g ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩)⁻¹ * g i
 
 /-- Partial products of `a : Fin m → G`: `a 0` at `0` and `partialProd a k * a (k + 1)` at `k+1`. -/
 @[to_additive /-- Partial sums of `a : Fin m → G`: `a 0` at `0` and `partialSum a k + a (k+1)`. -/]
 def partialProd {m : ℕ} (a : Fin m → G) (i : Fin m) : G :=
   Nat.rec (motive := fun k ↦ k < m → G) (fun hk ↦ a ⟨0, hk⟩)
-    (fun k ih hk ↦ ih (Nat.lt_of_succ_lt hk) * a ⟨k + 1, hk⟩) i.1 i.2
+    (fun k ih hk ↦ ih (Nat.lt_of_succ_lt hk) * a ⟨k + 1, hk⟩) i.val i.isLt
 
 @[to_additive (attr := simp, grind =) addConsecutiveDiff_mk_zero]
 lemma consecutiveQuotient_mk_zero {m : ℕ} (g : Fin m → G) (hm : 0 < m) :
@@ -71,7 +71,7 @@ lemma consecutiveQuotient_zero {m : ℕ} (g : Fin (m + 1) → G) : consecutiveQu
 @[to_additive addConsecutiveDiff_of_pos]
 lemma consecutiveQuotient_of_pos {m : ℕ} (g : Fin m → G) {i : Fin m} (hi : 0 < (i : ℕ)) :
     consecutiveQuotient g i =
-      (g ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩)⁻¹ * g i := by
+      (g ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩)⁻¹ * g i := by
   simp [consecutiveQuotient, Nat.ne_of_gt hi]
 
 @[to_additive (attr := simp, grind =) addConsecutiveDiff_mk_succ]
@@ -523,7 +523,7 @@ end BinaryGroup
 @[to_additive addRConsecutiveDiff
   /-- The cyclic consecutive differences `-g i + g ((i + 1) % m)`. -/]
 def rConsecutiveQuotient {G : Type*} [Group G] {m : ℕ} (g : Fin m → G) (i : Fin m) : G :=
-  (g i)⁻¹ * g ⟨(i.1 + 1) % m, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩
+  (g i)⁻¹ * g ⟨(i.val + 1) % m, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩
 
 /-- An R-sequencing of `G`: `g` and `rConsecutiveQuotient g` are injective with range `{a ≠ 1}`. -/
 @[to_additive IsAddRSequencing /-- An additive R-sequencing of `G`: `g` and `addRConsecutiveDiff g`
@@ -545,7 +545,7 @@ variable {G H : Type*} [Group G] [Group H]
 @[to_additive (attr := simp, grind =) addRConsecutiveDiff_apply]
 lemma rConsecutiveQuotient_apply {m : ℕ} (g : Fin m → G) (i : Fin m) :
     rConsecutiveQuotient g i =
-      (g i)⁻¹ * g ⟨(i.1 + 1) % m, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩ := rfl
+      (g i)⁻¹ * g ⟨(i.val + 1) % m, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩ := rfl
 
 /-- Group homomorphisms commute with `rConsecutiveQuotient`. -/
 @[to_additive (attr := simp, grind =) AddMonoidHom.addRConsecutiveDiff_comp]

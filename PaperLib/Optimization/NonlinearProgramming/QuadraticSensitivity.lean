@@ -3,6 +3,7 @@ module
 public import PaperLib.Optimization.NonlinearProgramming.QuadraticProgram
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.LinearAlgebra.Matrix.Vec
 
 import Mathlib.Analysis.Calculus.ImplicitContDiff
 
@@ -70,6 +71,11 @@ following Boot (1963), Robinson (1980), and Amos & Kolter (2017, OptNet):
 - `Optimization.exists_active_nondegenerate_qp_sensitivity_fin2`,
   `Optimization.not_differentiableAt_qpMinimizer_weakly_active`,
   `Optimization.det_qpKKTMatrix_eq_zero_of_duplicate_active`.
+
+## References
+
+* Marta Zagorowska, Lars Imsland, *Sensitivity of Online Feedback Optimization to time-varying
+  parameters*, arXiv:2503.07030 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -170,13 +176,13 @@ theorem lt_of_isQPFeasible_of_notMem_qpActiveSet {A : Matrix κ ι ℝ} {b : κ 
 
 /-- Linear independence constraint qualification (LICQ) for the active rows of `A` at `p`. -/
 def HasQPActiveLICQ (A : Matrix κ ι ℝ) (b : κ → ℝ) (p : ι → ℝ) : Prop :=
-  LinearIndependent ℝ (fun i : qpActiveSet A b p ↦ A i.1)
+  LinearIndependent ℝ (fun i : qpActiveSet A b p ↦ A i.val)
 
 theorem hasQPActiveLICQ_def (A : Matrix κ ι ℝ) (b : κ → ℝ) (p : ι → ℝ) :
-    HasQPActiveLICQ A b p = LinearIndependent ℝ (fun i : qpActiveSet A b p ↦ A i.1) := rfl
+    HasQPActiveLICQ A b p = LinearIndependent ℝ (fun i : qpActiveSet A b p ↦ A i.val) := rfl
 
 @[simp, grind =] theorem hasQPActiveLICQ_iff {A : Matrix κ ι ℝ} {b : κ → ℝ} {p : ι → ℝ} :
-    HasQPActiveLICQ A b p ↔ LinearIndependent ℝ (fun i : qpActiveSet A b p ↦ A i.1) := Iff.rfl
+    HasQPActiveLICQ A b p ↔ LinearIndependent ℝ (fun i : qpActiveSet A b p ↦ A i.val) := Iff.rfl
 
 /-- When no inequality constraints are active at `p`, active LICQ holds vacuously. -/
 theorem hasQPActiveLICQ_of_empty {A : Matrix κ ι ℝ} {b : κ → ℝ} {p : ι → ℝ}
@@ -227,7 +233,7 @@ theorem hasQPActiveLICQ_iff_forall_transpose_mulVec (A : Matrix κ ι ℝ) (b : 
     ext j; simp only [mulVec, dotProduct, transpose_apply, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul]; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   have hsub : ∀ v : κ → ℝ, (∀ i, i ∉ S → v i = 0) →
-      ∑ i : κ, v i • A i = ∑ i : S, v i.1 • A i.1 := fun v hzero ↦ by
+      ∑ i : κ, v i • A i = ∑ i : S, v i.val • A i.val := fun v hzero ↦ by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : κ ↦ i ∈ S)]
     have hinact : ∑ i ∈ Finset.univ.filter (fun i : κ ↦ i ∉ S), v i • A i = 0 :=
       Finset.sum_eq_zero fun i hi ↦ by rw [hzero i (Finset.mem_filter.mp hi).2, zero_smul]
@@ -236,13 +242,14 @@ theorem hasQPActiveLICQ_iff_forall_transpose_mulVec (A : Matrix κ ι ℝ) (b : 
       (p := fun i : κ ↦ i ∈ S) (fun _ ↦ by simp) (fun i ↦ v i • A i)
   rw [hasQPActiveLICQ_iff, Fintype.linearIndependent_iff]
   refine ⟨fun hli v hzero hv ↦ ?_, fun hall c hc i ↦ ?_⟩
-  · have hc : ∀ i : S, v i.1 = 0 := hli (fun i : S ↦ v i.1) (by rw [← hsub v hzero, ← hmul v, hv])
+  · have hc : ∀ i : S, v i.val = 0 :=
+      hli (fun i : S ↦ v i.val) (by rw [← hsub v hzero, ← hmul v, hv])
     ext i; exact if hi : i ∈ S then hc ⟨i, hi⟩ else hzero i hi
   · let v : κ → ℝ := fun k ↦ if hk : k ∈ S then c ⟨k, hk⟩ else 0
     have hzero : ∀ k, k ∉ S → v k = 0 := fun k hk ↦ by simp [v, hk]
     have hv0 : v = 0 := hall v hzero (by
-      rw [hmul, hsub v hzero, ← hc]; exact Finset.sum_congr rfl fun j _ ↦ by simp [v, j.2])
-    simpa [v, i.2] using congr_fun hv0 i.1
+      rw [hmul, hsub v hzero, ← hc]; exact Finset.sum_congr rfl fun j _ ↦ by simp [v, j.property])
+    simpa [v, i.property] using congr_fun hv0 i.val
 
 /-- Under `HasQPActiveLICQ`, the dual KKT multiplier vector `lam` at `p` is unique. -/
 theorem IsQPKKT.unique_lam_of_hasQPActiveLICQ {H : Matrix ι ι ℝ} {g : ι → ℝ}
@@ -495,13 +502,13 @@ theorem eventually_posDef_of_isSymm {X ι : Type*} [TopologicalSpace X] [Finite 
 rows of `A θ` indexed by `S` remain linearly independent near `θ₀`. -/
 theorem eventually_linearIndependent_rows {X ι κ : Type*} [TopologicalSpace X] [Finite ι]
     {A : X → Matrix κ ι ℝ} {θ₀ : X} {S : Set κ}
-    (hli : LinearIndependent ℝ (fun i : S ↦ A θ₀ i.1)) (hcont : ContinuousAt A θ₀) :
-    ∀ᶠ θ in 𝓝 θ₀, LinearIndependent ℝ (fun i : S ↦ A θ i.1) := by
+    (hli : LinearIndependent ℝ (fun i : S ↦ A θ₀ i.val)) (hcont : ContinuousAt A θ₀) :
+    ∀ᶠ θ in 𝓝 θ₀, LinearIndependent ℝ (fun i : S ↦ A θ i.val) := by
   cases nonempty_fintype ι; have : Finite S := hli.finite
-  let Φ : X → S → (ι → ℝ) := fun θ i ↦ A θ i.1
+  let Φ : X → S → (ι → ℝ) := fun θ i ↦ A θ i.val
   have hΦ : ContinuousAt Φ θ₀ := continuousAt_pi.mpr fun i : S ↦ by
-    let row : Matrix κ ι ℝ → (ι → ℝ) := fun M ↦ M i.1
-    exact (continuous_apply i.1 : Continuous row).continuousAt.comp hcont
+    let row : Matrix κ ι ℝ → (ι → ℝ) := fun M ↦ M i.val
+    exact (continuous_apply i.val : Continuous row).continuousAt.comp hcont
   exact hΦ.eventually hli.eventually
 end OpennessHelpers
 

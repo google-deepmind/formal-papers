@@ -59,6 +59,11 @@ Harary's characterization (2000) and the canonical group isomorphism with the hy
   `SimpleGraph.not_exists_iso_toEquiv_swap_zero_unit_fin_two`,
   `SimpleGraph.not_exists_iso_toEquiv_antipodal_swap_fin_three`,
   `SimpleGraph.antipodal_swap_fin_two_eq_hypercubeGraphPermFlip`.
+
+## References
+
+* Florian Bridoux, Aymeric Picard Marchetto, Adrien Richard, *Asynchronous dynamics of
+  isomorphic Boolean networks*, arXiv:2402.03092 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -44,6 +44,8 @@ line-reversal operation `rev : L → L`, proved under standard Lean axioms.
   549–562, 1998, DOI `10.1016/S0019-3577(98)80034-7`.
 - Jan von Plato, *The axioms of constructive geometry*, Ann. Pure Appl. Logic 76(2), 169–200,
   1995, DOI `10.1016/0168-0072(95)00005-2`.
+* Dafa Li, *Simplifying the axiomatization for the order affine geometry*, arXiv:2205.05162
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

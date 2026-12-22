@@ -62,6 +62,11 @@ resolvent `helmholtzConv1D` (`G = (1/2) exp (-|·|)`), together with expanding t
   `RealLineHelmholtz.not_integrableOn_log_sq_div_id_Ioi`
 * `RealLineHelmholtz.liminf_eq_zero_of_not_integrableOn`,
   `RealLineHelmholtz.liminf_eq_zero_of_frequently_lt`
+
+## References
+
+* Christian Hong, *On local energy decay for solutions to the b-family of peakon equations*,
+  arXiv:2408.07043 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -256,8 +261,8 @@ theorem hasDerivAt_expAbsWeight_of_ne_zero {x : ℝ} (hx : x ≠ 0) :
     refine (((hasDerivAt_id x).neg.exp).congr_of_eventuallyEq hev).congr_deriv ?_
     dsimp; rw [expAbsWeightDeriv_def, sign_pos hgt, SignType.coe_one, abs_of_pos hgt]; ring
 
-/-- Exact Helmholtz resolvent evaluation on scaled exponential weights (`\label{lem:rlh-exp-est}`):
-for `1 < λ` and `x : ℝ`,
+/-- Exact Helmholtz resolvent evaluation on scaled exponential weights:
+for `1 < λ` and `x: ℝ`,
 `G[exp(-|·|/λ)](x) = (λ²/(λ²-1)) exp(-|x|/λ) - (λ/(λ²-1)) exp(-|x|)`. -/
 theorem helmholtzConv1D_expAbsWeight {lam : ℝ} (hlam : 1 < lam) (x : ℝ) :
     helmholtzConv1D (fun y ↦ expAbsWeight (y / lam)) x =
@@ -479,7 +484,7 @@ theorem tanhStepWeight_le_one (x : ℝ) : tanhStepWeight x ≤ 1 := by
 
 theorem half_le_tanhStepWeight {x : ℝ} (hx : 0 ≤ x) : 1 / 2 ≤ tanhStepWeight x := by
   rw [tanhStepWeight_def]
-  linarith [Real.tanh_nonneg hx]
+  linarith [Real.tanh_nonneg_iff.mpr hx]
 
 theorem tanhStepWeight_le_exp (x : ℝ) : tanhStepWeight x ≤ Real.exp (2 * x) := by
   rw [tanhStepWeight_def]
@@ -616,7 +621,7 @@ private lemma exp_neg_two_abs_mul_sechSqWeight_le (u v : ℝ) :
     exact cosh_add_le_exp_abs_mul_cosh u v
   calc Real.exp (-(2 * |v|)) * (Real.cosh u)⁻¹ ^ 2
       = (Real.exp (-|v|) * (Real.cosh u)⁻¹) ^ 2 := by
-        rw [mul_pow, ← Real.exp_nat_mul]; congr 1; ring_nf
+        rw [mul_pow, ← Real.exp_natCast_mul]; congr 1; ring_nf
     _ ≤ (Real.cosh (u + v))⁻¹ ^ 2 := by gcongr
 
 private lemma sechSqWeight_add_le_exp_two_abs_mul (u v : ℝ) :
@@ -638,7 +643,7 @@ private lemma helmholtzConv1D_shift_eq (f : ℝ → ℝ) (x : ℝ) :
   rw [sub_sub_cancel]
 
 /-- Uniform lower bound for `G` on shifted/scaled `sech²` weights
-(`\label{prop:rlh-hyperbolic-weights}`):
+:
 `(L / (L + 2)) * sech²((x - a) / L) ≤ G[sech²((· - a) / L)](x)` for every `0 < L`. -/
 theorem sechSqWeight_le_helmholtzConv1D {L : ℝ} (hL : 0 < L) (a x : ℝ) :
     (L / (L + 2)) * sechSqWeight ((x - a) / L) ≤
@@ -682,7 +687,7 @@ theorem sechSqWeight_le_helmholtzConv1D {L : ℝ} (hL : 0 < L) (a x : ℝ) :
         exact mul_le_mul_of_nonneg_left hstep (by positivity)
 
 /-- Uniform upper bound for `G` on shifted/scaled `sech²` weights
-(`\label{prop:rlh-hyperbolic-weights}`):
+:
 `G[sech²((· - a) / L)](x) ≤ (L / (L - 2)) * sech²((x - a) / L)` for every `2 < L`. -/
 theorem helmholtzConv1D_sechSqWeight_le {L : ℝ} (hL : 2 < L) (a x : ℝ) :
     helmholtzConv1D (fun y ↦ sechSqWeight ((y - a) / L)) x ≤

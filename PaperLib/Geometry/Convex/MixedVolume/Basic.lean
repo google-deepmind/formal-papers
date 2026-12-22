@@ -414,7 +414,7 @@ theorem exists_polytope_subset_dist_le {n : ℕ}
     simp only [S', Finset.coe_insert, Finset.coe_image, Set.mem_insert_iff, Set.mem_image] at hx
     rcases hx with rfl | ⟨y, _, rfl⟩
     · exact hx₀
-    · exact y.2
+    · exact y.property
   let P : ConvexBody E := ⟨convexHull ℝ (S' : Set E), convex_convexHull ℝ _,
     S'.finite_toSet.isCompact_convexHull ℝ,
     (Finset.coe_nonempty.mpr (Finset.insert_nonempty _ _)).convexHull⟩
@@ -474,7 +474,7 @@ private lemma sum_filter_subset_neg_one_pow {n : ℕ} (S : Finset (Fin n)) :
   · simp only [hS, ite_false]
     let T : Finset (Fin n) := Finset.univ \ S
     have hT_ne : T.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; intro hT; apply hS; ext i
+      rw [← Finset.ne_empty_iff_nonempty]; intro hT; apply hS; ext i
       simp only [Finset.mem_univ, iff_true]; by_contra hi
       exact Finset.notMem_empty i (hT ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hi⟩)
     have hbij : (∑ I : Finset (Fin n) with S ⊆ I, (-1 : ℝ) ^ (n - I.card)) =
@@ -595,7 +595,7 @@ private lemma innerSupportFun_finset_sum {ι E : Type*} [NormedAddCommGroup E]
 private lemma inner_orthogonal_add_smul {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {u : E} (hu : ‖u‖ = 1) (y : (ℝ ∙ u)ᗮ) (t : ℝ) : ⟪(y : E) + t • u, u⟫ = t := by
   have hy : ⟪(y : E), u⟫ = 0 := by
-    rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+    rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
   rw [inner_add_left, hy, zero_add, real_inner_smul_left, real_inner_self_eq_norm_sq, hu, one_pow,
     mul_one]
 
@@ -863,7 +863,7 @@ theorem volumeReal_eq_sum_innerSupportFun_mul_facetShadow {n : ℕ}
     have he0 := hR (Set.mem_univ (EuclideanSpace.single 0 (max R 0 + 1)))
     rw [Metric.mem_closedBall, dist_zero_right, PiLp.norm_single,
       Real.norm_of_nonneg (by positivity)] at he0; linarith [le_max_left R 0]
-  have hcov : (P : Set E) = ⋃ u : U, C u.1 := by
+  have hcov : (P : Set E) = ⋃ u : U, C u.val := by
     ext x; simp only [Set.mem_iUnion, Subtype.exists]
     refine ⟨fun hxP ↦ ?_, fun ⟨_, _, t, ⟨ht0, ht1⟩, y, hyP, _, hxy⟩ ↦
       hxy ▸ (by simpa using P.convex (interior_subset h0) hyP (sub_nonneg.mpr ht1) ht0 (by ring))⟩
@@ -897,39 +897,42 @@ theorem volumeReal_eq_sum_innerSupportFun_mul_facetShadow {n : ℕ}
       rw [mul_div_cancel₀ _ (hpos u hu).ne'] at h1
       exact (mul_le_mul_of_nonneg_left h1 (inv_nonneg.mpr hM_pos.le)).trans_eq (by
         rw [mul_comm (P.innerSupportFun u), ← mul_assoc, inv_mul_cancel₀ hM_pos.ne', one_mul])
-  have hdisj : Pairwise (Function.onFun Disjoint fun u : U ↦ interior (C u.1)) := by
+  have hdisj : Pairwise (Function.onFun Disjoint fun u : U ↦ interior (C u.val)) := by
     intro u₁ u₂ hne; rw [Function.onFun, Set.disjoint_iff]; intro z ⟨hz₁, hz₂⟩
-    let v : E := (P.innerSupportFun u₁.1)⁻¹ • u₁.1 - (P.innerSupportFun u₂.1)⁻¹ • u₂.1
-    have hsub : interior (C u₁.1) ∩ interior (C u₂.1) ⊆ {w : E | ⟪w, v⟫ = 0} := by
+    let v : E := (P.innerSupportFun u₁.val)⁻¹ • u₁.val - (P.innerSupportFun u₂.val)⁻¹ • u₂.val
+    have hsub : interior (C u₁.val) ∩ interior (C u₂.val) ⊆ {w : E | ⟪w, v⟫ = 0} := by
       intro w ⟨hw₁, hw₂⟩
       obtain ⟨t₁, ht₁, x₁, hx₁P, hx₁u, rfl⟩ := interior_subset hw₁
       obtain ⟨t₂, ht₂, x₂, hx₂P, hx₂u, hEq⟩ := interior_subset hw₂
-      have h1 : ⟪t₁ • x₁, (P.innerSupportFun u₁.1)⁻¹ • u₁.1⟫ = t₁ := by
-        rw [real_inner_smul_left, real_inner_smul_right, hx₁u, inv_mul_cancel₀ (hpos u₁.1 u₁.2).ne',
+      have h1 : ⟪t₁ • x₁, (P.innerSupportFun u₁.val)⁻¹ • u₁.val⟫ = t₁ := by
+        rw [real_inner_smul_left, real_inner_smul_right, hx₁u, inv_mul_cancel₀
+            (hpos u₁.val u₁.property).ne',
           mul_one]
-      have h2 : ⟪t₁ • x₁, (P.innerSupportFun u₂.1)⁻¹ • u₂.1⟫ = t₂ := by
+      have h2 : ⟪t₁ • x₁, (P.innerSupportFun u₂.val)⁻¹ • u₂.val⟫ = t₂ := by
         rw [hEq, real_inner_smul_left, real_inner_smul_right, hx₂u,
-          inv_mul_cancel₀ (hpos u₂.1 u₂.2).ne', mul_one]
+          inv_mul_cancel₀ (hpos u₂.val u₂.property).ne', mul_one]
       have hle1 : t₂ ≤ t₁ := by
         rw [← h2, real_inner_smul_left, real_inner_smul_right]
         exact (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-          (P.inner_le_innerSupportFun u₂.1 hx₁P)
-          (inv_nonneg.mpr (hpos u₂.1 u₂.2).le)) ht₁.1).trans_eq
-          (by rw [inv_mul_cancel₀ (hpos u₂.1 u₂.2).ne', mul_one])
+          (P.inner_le_innerSupportFun u₂.val hx₁P)
+          (inv_nonneg.mpr (hpos u₂.val u₂.property).le)) ht₁.1).trans_eq
+          (by rw [inv_mul_cancel₀ (hpos u₂.val u₂.property).ne', mul_one])
       have hle2 : t₁ ≤ t₂ := by
         rw [← h1, hEq, real_inner_smul_left, real_inner_smul_right]
         exact (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-          (P.inner_le_innerSupportFun u₁.1 hx₂P)
-          (inv_nonneg.mpr (hpos u₁.1 u₁.2).le)) ht₂.1).trans_eq
-          (by rw [inv_mul_cancel₀ (hpos u₁.1 u₁.2).ne', mul_one])
+          (P.inner_le_innerSupportFun u₁.val hx₂P)
+          (inv_nonneg.mpr (hpos u₁.val u₁.property).le)) ht₂.1).trans_eq
+          (by rw [inv_mul_cancel₀ (hpos u₁.val u₁.property).ne', mul_one])
       rw [mem_ofPred_eq, inner_sub_right, h1, h2, le_antisymm hle2 hle1, sub_self]
     have hv_ne : v ≠ 0 := fun hv ↦ by
       have heq := sub_eq_zero.mp hv; have hnorm := congrArg norm heq
-      rw [norm_smul, norm_smul, hU_unit u₁.1 u₁.2, hU_unit u₂.1 u₂.2, mul_one, mul_one,
-        Real.norm_of_nonneg (inv_nonneg.mpr (hpos u₁.1 u₁.2).le),
-        Real.norm_of_nonneg (inv_nonneg.mpr (hpos u₂.1 u₂.2).le)] at hnorm
+      rw [norm_smul, norm_smul, hU_unit u₁.val u₁.property, hU_unit u₂.val u₂.property, mul_one,
+          mul_one,
+        Real.norm_of_nonneg (inv_nonneg.mpr (hpos u₁.val u₁.property).le),
+        Real.norm_of_nonneg (inv_nonneg.mpr (hpos u₂.val u₂.property).le)] at hnorm
       rw [hnorm] at heq
-      exact hne (Subtype.ext (smul_right_injective E (inv_ne_zero (hpos u₂.1 u₂.2).ne') heq))
+      exact hne (Subtype.ext (smul_right_injective E (inv_ne_zero
+          (hpos u₂.val u₂.property).ne') heq))
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp
       ((isOpen_interior.inter isOpen_interior).mem_nhds ⟨hz₁, hz₂⟩)
     have hz1 : ⟪z + ((r / 2) / ‖v‖) • v, v⟫ = 0 := hsub <| hball <| by
@@ -1002,7 +1005,7 @@ theorem volumeReal_eq_sum_innerSupportFun_mul_facetShadow {n : ℕ}
     simp_rw [div_pow, div_eq_mul_inv, intervalIntegral.integral_mul_const, integral_pow]
     congr 1; field_simp [hpu.ne']; ring
   have hsum_vol : volume (P : Set E) = ∑ u ∈ U, volume (C u) := by
-    rw [hcov, TauCeti.addHaar_iUnion_of_convex (fun u : U ↦ hC_conv u.1 u.2) hdisj,
+    rw [hcov, TauCeti.addHaar_iUnion_of_convex (fun u : U ↦ hC_conv u.val u.property) hdisj,
       tsum_fintype, Finset.sum_coe_sort U (fun u ↦ volume (C u))]
   rw [Measure.real, hsum_vol, ENNReal.toReal_sum (fun u huU ↦
     ((measure_mono fun z hz ↦ hcov.symm ▸ Set.mem_iUnion.mpr ⟨⟨u, huU⟩, hz⟩).trans_lt
@@ -1199,7 +1202,7 @@ theorem volumeReal_add_smul_upper {n : ℕ}
     have hproj_eq : ∀ (y : (ℝ ∙ u)ᗮ) (s : ℝ), proj ((y : E) + s • u) = y :=
       fun y s ↦ Subtype.ext <| by
         change (ℝ ∙ u)ᗮ.starProjection ((y : E) + s • u) = (y : E)
-        rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.2,
+        rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.property,
           Submodule.starProjection_orthogonalComplement_singleton_eq_zero, smul_zero, add_zero]
     let Au : ℕ → Set E := fun m ↦ Qt ((m : ℝ) + 1)⁻¹ ∩ {x : E | Q.innerSupportFun u ≤ ⟪x, u⟫}
     let Bu : ℕ → Set (ℝ ∙ u)ᗮ := fun m ↦ proj '' Au m
@@ -1297,11 +1300,12 @@ theorem volumeReal_add_smul_upper {n : ℕ}
         ε / ((U.card : ℝ) + 1) := by field_simp [hpu.ne']
     linarith
   choose δ_up hδ_up_pos hδ_up using hupper_u
-  let δ : ℝ := (insert 1 (U.attach.image fun u ↦ δ_up u.1 u.2)).min' (Finset.insert_nonempty _ _)
+  let δ : ℝ := (insert 1 (U.attach.image fun u ↦ δ_up u.val u.property)).min'
+      (Finset.insert_nonempty _ _)
   have hδ_pos : 0 < δ := (Finset.lt_min'_iff _ _).mpr fun a ha ↦ by
     rcases Finset.mem_insert.mp ha with rfl | ha'
     · exact zero_lt_one
-    · obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp ha'; exact hδ_up_pos u.1 u.2
+    · obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp ha'; exact hδ_up_pos u.val u.property
   refine ⟨δ, hδ_pos, fun t ht ↦ ?_⟩
   have ht1 : t ≤ 1 := ht.2.le.trans (Finset.min'_le _ _ (Finset.mem_insert_self 1 _))
   have hsub_up : ((Q + t • P : ConvexBody E) : Set E) ⊆

@@ -895,8 +895,8 @@ theorem theorem_11_3_proof {G : Hypergraph α β} {θ : ℕ} {𝒮 : Set (Design
         let eℒ : Fin k ≃ ℒ :=
           (Finset.equivFin hℒ_fin.toFinset).symm.trans
             (Equiv.subtypeEquivRight fun _ ↦ hℒ_fin.mem_toFinset)
-        let A : Fin k → Hypergraph α β := fun i ↦ (eℒ i).1.1
-        let B : Fin k → Hypergraph α β := fun i ↦ (eℒ i).1.2
+        let A : Fin k → Hypergraph α β := fun i ↦ (eℒ i).val.1
+        let B : Fin k → Hypergraph α β := fun i ↦ (eℒ i).val.2
         let Z_sub : Fin k → Set α := fun i ↦ (Z'' ∪ (B i).vertexSet) ∩ (A i).vertexSet
         let H₀ : Hypergraph α β := locationCore G' ℒ
         let τ₀ : Hypergraph α β := addVertices G' H₀ Z''
@@ -904,10 +904,10 @@ theorem theorem_11_3_proof {G : Hypergraph α β} {θ : ℕ} {𝒮 : Set (Design
         have hτ₀_le : τ₀ ≤ G' := addVertices_le hH₀_le Z''
         have hτ₀_V : τ₀.vertexSet = H₀.vertexSet ∪ Z'' := addVertices_vertexSet hZ''_sub
         have hsep_i : ∀ i : Fin k, G'.IsSeparation (A i) (B i) :=
-          fun i ↦ hloc.isSeparation (eℒ i).2
+          fun i ↦ hloc.isSeparation (eℒ i).property
         have hA_le : ∀ i, A i ≤ G' := fun i ↦ (hsep_i i).left_le
         have hleft_le_right : ∀ i j : Fin k, i ≠ j → A i ≤ B j :=
-          fun i j hij ↦ hloc.left_le_right (eℒ i).2 (eℒ j).2
+          fun i j hij ↦ hloc.left_le_right (eℒ i).property (eℒ j).property
             (fun h ↦ hij (eℒ.injective (Subtype.ext h)))
         have hH₀_inter_A : ∀ i : Fin k, H₀.vertexSet ∩ (A i).vertexSet =
             (A i ∩ B i).vertexSet := by
@@ -916,11 +916,11 @@ theorem theorem_11_3_proof {G : Hypergraph α β} {θ : ℕ} {𝒮 : Set (Design
           simp only [H₀, locationCore, inter_vertexSet, Set.mem_inter_iff, Set.mem_ofPred_eq]
           constructor
           · rintro ⟨⟨_, hall⟩, hxA⟩
-            exact ⟨hxA, hall (eℒ i).1 (eℒ i).2⟩
+            exact ⟨hxA, hall (eℒ i).val (eℒ i).property⟩
           · rintro ⟨hxA, hxB⟩
             refine ⟨⟨(hA_le i).vertexSet_subset hxA, fun p hp ↦ ?_⟩, hxA⟩
             obtain ⟨j, hj⟩ := eℒ.surjective ⟨p, hp⟩
-            have hp_eq : p = (eℒ j).1 := congrArg Subtype.val hj.symm
+            have hp_eq : p = (eℒ j).val := congrArg Subtype.val hj.symm
             rw [hp_eq]
             by_cases hij : i = j
             · subst hij; exact hxB
@@ -940,7 +940,7 @@ theorem theorem_11_3_proof {G : Hypergraph α β} {θ : ℕ} {𝒮 : Set (Design
           have hZi_sub : Z_sub i ⊆ (A i).vertexSet := Set.inter_subset_right
           obtain ⟨hZA_le, hord_lt⟩ :
               (Z'' ∩ (A i).vertexSet).ncard ≤ separationOrder (A i) (B i) ∧
-              separationOrder (A i) (B i) < θ := hℒ_bound (eℒ i).1 (eℒ i).2
+              separationOrder (A i) (B i) < θ := hℒ_bound (eℒ i).val (eℒ i).property
           have hZi_eq : Z_sub i = (Z'' ∩ (A i).vertexSet) ∪ (A i ∩ B i).vertexSet := by
             ext x
             simp only [Z_sub, inter_vertexSet, Set.mem_inter_iff, Set.mem_union]
@@ -1000,7 +1000,7 @@ theorem theorem_11_3_proof {G : Hypergraph α β} {θ : ℕ} {𝒮 : Set (Design
               rintro X ⟨i, rfl⟩ _
               change Z_sub i ∩ H₀.vertexSet ∈ (locationDesign G' ℒ).2
               rw [hZi_inter_H₀ i]
-              exact ⟨(eℒ i).1, (eℒ i).2, rfl⟩ }
+              exact ⟨(eℒ i).val, (eℒ i).property, rfl⟩ }
         have henlarge0_ext : IsEnlargementVia (locationDesign G' ℒ)
             (designExtension (τ₀, Set.range Z_sub) Z'') Z'' :=
           { isDesign := hdes_H₀
@@ -1019,7 +1019,7 @@ theorem theorem_11_3_proof {G : Hypergraph α β} {θ : ℕ} {𝒮 : Set (Design
               · exact (hne rfl).elim
               · change Z_sub i ∩ H₀.vertexSet ∈ (locationDesign G' ℒ).2
                 rw [hZi_inter_H₀ i]
-                exact ⟨(eℒ i).1, (eℒ i).2, rfl⟩ }
+                exact ⟨(eℒ i).val, (eℒ i).property, rfl⟩ }
         refine glue_step hA_le hτ₀_le hex_ind hZ_sub_eq ?_ ?_ ?_ ?_ ?_
           (by rw [hτ₀_V]; exact Set.subset_union_right)
           (Or.inl ⟨locationDesign G' ℒ, hdes_ℒ, Z'', hZ''_card.le, henlarge0⟩)
@@ -1035,7 +1035,7 @@ theorem theorem_11_3_proof {G : Hypergraph α β} {θ : ℕ} {𝒮 : Set (Design
               rw [hτ₀_V]
               refine Or.inl ⟨hxG, fun p hp ↦ ?_⟩
               obtain ⟨i, hi⟩ := eℒ.surjective ⟨p, hp⟩
-              have hp_eq : p = (eℒ i).1 := congrArg Subtype.val hi.symm
+              have hp_eq : p = (eℒ i).val := congrArg Subtype.val hi.symm
               rw [hp_eq]
               have hxAB : x ∈ (A i).vertexSet ∪ (B i).vertexSet :=
                 (hsep_i i).vertexSet_union.symm ▸ hxG
@@ -1050,7 +1050,7 @@ theorem theorem_11_3_proof {G : Hypergraph α β} {θ : ℕ} {𝒮 : Set (Design
               left
               refine ⟨heG, fun p hp ↦ ?_⟩
               obtain ⟨i, hi⟩ := eℒ.surjective ⟨p, hp⟩
-              have hp_eq : p = (eℒ i).1 := congrArg Subtype.val hi.symm
+              have hp_eq : p = (eℒ i).val := congrArg Subtype.val hi.symm
               rw [hp_eq]
               have heAB : e ∈ (A i).edgeSet ∪ (B i).edgeSet :=
                 (hsep_i i).edgeSet_union.symm ▸ heG
@@ -1061,7 +1061,7 @@ theorem theorem_11_3_proof {G : Hypergraph α β} {θ : ℕ} {𝒮 : Set (Design
           simp only [τ₀, addVertices_edgeSet, H₀, locationCore, Set.mem_inter_iff,
             Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
           rintro ⟨_, hall⟩ heA
-          exact (hsep_i i).notMem_edgeSet_right heA (hall (eℒ i).1 (eℒ i).2)
+          exact (hsep_i i).notMem_edgeSet_right heA (hall (eℒ i).val (eℒ i).property)
         · intro i j hij
           rw [Set.disjoint_iff_inter_eq_empty]
           ext e
@@ -1073,7 +1073,7 @@ theorem theorem_11_3_proof {G : Hypergraph α β} {θ : ℕ} {𝒮 : Set (Design
           rw [hτ₀_V]
           refine Or.inl ⟨(hA_le i).vertexSet_subset hxAi, fun p hp ↦ ?_⟩
           obtain ⟨l, hl⟩ := eℒ.surjective ⟨p, hp⟩
-          have hp_eq : p = (eℒ l).1 := congrArg Subtype.val hl.symm
+          have hp_eq : p = (eℒ l).val := congrArg Subtype.val hl.symm
           rw [hp_eq]
           by_cases hil : i = l
           · subst hil

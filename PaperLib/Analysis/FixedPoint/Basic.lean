@@ -23,6 +23,12 @@ and diagonally lumped bilinear-form realizations.
 - `gramForm`, `residualCoordMatrix`, `euclidCoordForm`, `lumpedDiagForm`: finite-dimensional
   positive-definite Gram forms, Cholesky and reduced-QR least-squares reformulation, discrete
   Euclidean coordinate forms, and diagonally lumped mass forms.
+
+## References
+
+* Giulia Sambataro, Irina Tezaur, *On the role of relaxation and acceleration in the
+  non-overlapping Schwarz alternating method for coupling*, arXiv:2603.17143 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,7 +190,7 @@ theorem isAndersonMinimizer_iff_forall_apply_sub_eq_zero {B : E →ₗ[ℝ] E �
       let t : ℝ := B r d / B d d
       let γ : Fin m → ℝ := fun k ↦ α k.succ + if k = i then t else 0
       let αSub := (affineWeightEquiv m).symm γ
-      have hcomb : affineComb w αSub.1 = r - t • d := by
+      have hcomb : affineComb w αSub.val = r - t • d := by
         have h1 := affineComb_symm_affineWeightEquiv w γ
         have h2 := affineComb_eq_sub_sum_sub w hα
         have hsum : ∑ k : Fin m, γ k • (w 0 - w k.succ) =
@@ -196,7 +202,7 @@ theorem isAndersonMinimizer_iff_forall_apply_sub_eq_zero {B : E →ₗ[ℝ] E �
         rw [h2]
         abel
       have hle_norm : formNorm B r ≤ formNorm B (r - t • d) := by
-        simpa [hcomb] using hmin αSub.1 αSub.2
+        simpa [hcomb] using hmin αSub.val αSub.property
       have hle_sq : formNorm B r ^ 2 ≤ formNorm B (r - t • d) ^ 2 :=
         pow_le_pow_left₀ (formNorm_nonneg B r) hle_norm 2
       rw [formNorm_sub_sq hB, formNorm_smul, mul_pow, sq_abs, formNorm_sq hB d] at hle_sq
@@ -263,8 +269,9 @@ theorem exists_isAndersonMinimizer {B : E →ₗ[ℝ] E →ₗ[ℝ] ℝ} (hB : I
     exact (Finsupp.sum_fintype c (fun i a ↦ a • (w 0 - w i.succ))
       (fun _ ↦ zero_smul ℝ _)).symm
   let αSub := (affineWeightEquiv m).symm γ
-  refine ⟨αSub.1, (isAndersonMinimizer_iff_forall_apply_sub_eq_zero hB).mpr ⟨αSub.2, fun i ↦ ?_⟩⟩
-  have hcomb : affineComb w αSub.1 = w 0 - p := by
+  refine ⟨αSub.val, (isAndersonMinimizer_iff_forall_apply_sub_eq_zero hB).mpr ⟨αSub.property, fun
+      i ↦ ?_⟩⟩
+  have hcomb : affineComb w αSub.val = w 0 - p := by
     rw [affineComb_symm_affineWeightEquiv, hγ]
   have hmem : w 0 - w i.succ ∈ K := Submodule.subset_span ⟨i, rfl⟩
   have horth : inner ℝ (w 0 - p) (w 0 - w i.succ) = 0 :=

@@ -56,6 +56,12 @@ non-centrality matrices `rankOneMeanMatrix`. All theorems are proved under stand
   moment `N * Σ + M * Mᴴ`, and rank-one non-centrality trace identity.
 - `ProbabilityTheory.complexWishartGram_finTwo_finThree_witness`: non-degenerate positive-definite
   `Fin 2` / `Fin 3` witness with non-diagonal complex covariance and exact expectation.
+
+## References
+
+* Prathapasinghe Dharmawansa, Saman Atapattu, Jamie Evans, Kandeepan Sithamparanathan,
+  *Detection of Signals in Colored Noise: Leading Eigenvalue Test for Non-central $F$-matrices*,
+  arXiv:2401.17442 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

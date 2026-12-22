@@ -45,6 +45,12 @@ real-valued martingales with almost-surely bounded increments:
 * `MeasureTheory.exists_nontrivial_martingale_converseFreedman`,
   `MeasureTheory.exists_converseFreedman_counterexample_delta_gt_one`,
   `MeasureTheory.exists_converseFreedman_counterexample_quadVar_le`.
+
+## References
+
+* Simon Griffiths, Christoph Koch, Matheus Secco, *Deviation probabilities for arithmetic
+  progressions and irregular discrete structures*, arXiv:2012.09280 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +107,7 @@ private lemma log_one_add_ge_of_nonneg {u : ℝ} (hu : 0 ≤ u) : u * (1 - u) �
 
 private lemma three_lt_log_sixtyfour : (3 : ℝ) < Real.log 64 :=
   (Real.lt_log_iff_exp_lt (by norm_num)).mpr <| by
-    rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
     have he : Real.exp 1 < 3 := lt_trans Real.exp_one_lt_d9 (by norm_num)
     exact (pow_lt_pow_left₀ he (Real.exp_pos 1).le (by norm_num)).trans (by norm_num)
 
@@ -110,7 +116,7 @@ private lemma log_sixtyfour_lt_five : Real.log 64 < 5 := by
   have he1 : (5 / 2 : ℝ) ≤ Real.exp 1 := by
     linarith [Real.quadratic_le_exp_of_nonneg (zero_le_one : (0 : ℝ) ≤ 1)]
   exact (by norm_num : (64 : ℝ) < (5 / 2) ^ 5).trans_le
-    ((pow_le_pow_left₀ (by norm_num) he1 5).trans_eq (by rw [← Real.exp_nat_mul]; norm_num))
+    ((pow_le_pow_left₀ (by norm_num) he1 5).trans_eq (by rw [← Real.exp_natCast_mul]; norm_num))
 
 private lemma exp_le_six_fifths {a : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ 1 / 6) : Real.exp a ≤ 6 / 5 := by
   have h := (abs_exp_sub_one_sub_le_of_abs_le ha0 ha (by rw [abs_of_nonneg ha0])).2
@@ -376,18 +382,19 @@ private lemma capProc_pqv_le [IsProbabilityMeasure μ] {M : ℕ → Ω → ℝ} 
     (m : ℕ) {R β : ℝ} (hβ : 0 < β) (hstep : ∀ k < m, ∀ᵐ ω ∂μ, |M (k + 1) ω - M k ω| ≤ R) :
     ∀ᵐ ω ∂μ, predictableQuadVariation (capProc M ℱ μ m β) ℱ μ m ω ≤ β := by
   have hstep_v : ∀ k : Fin m,
-      μ[fun ω' ↦ ‖capProc M ℱ μ m β (k.1 + 1) ω' - capProc M ℱ μ m β k.1 ω'‖ ^ 2 | ℱ k.1] =ᵐ[μ]
-        {ω' | k.1 < varianceCapTime M ℱ μ m β ω'}.indicator
-          (fun ω' ↦ μ[fun ω'' ↦ ‖M (k.1 + 1) ω'' - M k.1 ω''‖ ^ 2 | ℱ k.1] ω') := fun k ↦ by
-    rw [show (fun ω' ↦ ‖capProc M ℱ μ m β (k.1 + 1) ω' - capProc M ℱ μ m β k.1 ω'‖ ^ 2) =
-        {ω' | k.1 < varianceCapTime M ℱ μ m β ω'}.indicator
-          (fun ω' ↦ ‖M (k.1 + 1) ω' - M k.1 ω'‖ ^ 2) from by
-      ext ω'; rw [show capProc M ℱ μ m β (k.1 + 1) ω' - capProc M ℱ μ m β k.1 ω' =
-        capInc M ℱ μ m β k.1 ω' from by simp [capProc, Finset.sum_range_succ]]
-      dsimp only [capInc]; rw [ite_eq_left k.2]
-      by_cases hk : k.1 < varianceCapTime M ℱ μ m β ω' <;> simp [Set.indicator, hk]]
-    exact condExp_indicator (integrable_sq_martingale_diff hM m hstep k.2)
-      (measurableSet_lt_varianceCapTime M ℱ μ m β k.1)
+      μ[fun ω' ↦ ‖capProc M ℱ μ m β (k.val +
+          1) ω' - capProc M ℱ μ m β k.val ω'‖ ^ 2 | ℱ k.val] =ᵐ[μ]
+        {ω' | k.val < varianceCapTime M ℱ μ m β ω'}.indicator
+          (fun ω' ↦ μ[fun ω'' ↦ ‖M (k.val + 1) ω'' - M k.val ω''‖ ^ 2 | ℱ k.val] ω') := fun k ↦ by
+    rw [show (fun ω' ↦ ‖capProc M ℱ μ m β (k.val + 1) ω' - capProc M ℱ μ m β k.val ω'‖ ^ 2) =
+        {ω' | k.val < varianceCapTime M ℱ μ m β ω'}.indicator
+          (fun ω' ↦ ‖M (k.val + 1) ω' - M k.val ω'‖ ^ 2) from by
+      ext ω'; rw [show capProc M ℱ μ m β (k.val + 1) ω' - capProc M ℱ μ m β k.val ω' =
+        capInc M ℱ μ m β k.val ω' from by simp [capProc, Finset.sum_range_succ]]
+      dsimp only [capInc]; rw [ite_eq_left k.isLt]
+      by_cases hk : k.val < varianceCapTime M ℱ μ m β ω' <;> simp [Set.indicator, hk]]
+    exact condExp_indicator (integrable_sq_martingale_diff hM m hstep k.isLt)
+      (measurableSet_lt_varianceCapTime M ℱ μ m β k.val)
   filter_upwards [eventually_all.mpr hstep_v] with ω hω
   have hω' : ∀ k ∈ Finset.range m, μ[fun ω' ↦ ‖capProc M ℱ μ m β (k + 1) ω' -
       capProc M ℱ μ m β k ω'‖ ^ 2 | ℱ k] ω = {ω' | k < varianceCapTime M ℱ μ m β ω'}.indicator
@@ -873,7 +880,7 @@ private lemma tiltedProc_pqv_le [IsProbabilityMeasure μ] {M : ℕ → Ω → �
   have hΔN_eq : ∀ k : ℕ, (fun ω' ↦ ‖capProc M ℱ μ m β (k + 1) ω' -
       capProc M ℱ μ m β k ω'‖ ^ 2) = fun ω' ↦ ‖capInc M ℱ μ m β k ω'‖ ^ 2 := fun k ↦ by
     ext ω'; simp [capProc, Finset.sum_range_succ]
-  filter_upwards [eventually_all.mpr (fun k : Fin (max n m) ↦ hsplit_le k.1),
+  filter_upwards [eventually_all.mpr (fun k : Fin (max n m) ↦ hsplit_le k.val),
     hQ_ac.ae_le (capProc_pqv_le hM m hβ hstep),
     hQ_ac.ae_le (ae_monotone_predictableQuadVariation (capProc M ℱ μ m β) ℱ μ)] with ω hω hNm hmono
   rw [predictableQuadVariation_def]
@@ -1113,9 +1120,9 @@ theorem Martingale.measureReal_converseFreedman_finite
       hFreed.trans hFreed_le]
   let v : ℕ → Ω → ℝ := fun k ω ↦ μ[fun ω' ↦ ‖M (k + 1) ω' - M k ω'‖ ^ 2 | ℱ k] ω
   let v₀ : ℕ → Ω → ℝ := fun k ω ↦ {ω' | k < σ ω'}.indicator (v k) ω
-  let G : Set Ω := {ω | ∀ k : Fin m, v k.1 ω ≤ R ^ 2 ∧ 0 ≤ v₀ k.1 ω ∧
-    (1 - δ / 9) * θ * v₀ k.1 ω ≤ μ_step k.1 ω ∧ μ_step k.1 ω ≤ (1 + δ / 11) * θ * v₀ k.1 ω ∧
-    (1 - δ / 14) * (θ ^ 2 / 2) * v₀ k.1 ω ≤ Real.log (ψ k.1 ω)}
+  let G : Set Ω := {ω | ∀ k : Fin m, v k.val ω ≤ R ^ 2 ∧ 0 ≤ v₀ k.val ω ∧
+    (1 - δ / 9) * θ * v₀ k.val ω ≤ μ_step k.val ω ∧ μ_step k.val ω ≤ (1 + δ / 11) * θ * v₀ k.val ω ∧
+    (1 - δ / 14) * (θ ^ 2 / 2) * v₀ k.val ω ≤ Real.log (ψ k.val ω)}
   have hG_meas : MeasurableSet G := by
     have hm_v : ∀ k, Measurable (v k) := fun k ↦
       ((stronglyMeasurable_condExp (m := ℱ k)).mono (ℱ.le k)).measurable
@@ -1124,20 +1131,20 @@ theorem Martingale.measureReal_converseFreedman_finite
         (ℱ.le k)).measurable
     have hm_μ : ∀ k, Measurable (μ_step k) := fun k ↦
       ((tiltedDrift_stronglyMeasurable M μ m β θ a k).mono (ℱ.le k)).measurable
-    have hEq : G = ⋂ k : Fin m, ({ω | v k.1 ω ≤ R ^ 2} ∩ {ω | 0 ≤ v₀ k.1 ω} ∩
-        {ω | (1 - δ / 9) * θ * v₀ k.1 ω ≤ μ_step k.1 ω} ∩
-        {ω | μ_step k.1 ω ≤ (1 + δ / 11) * θ * v₀ k.1 ω} ∩
-        {ω | (1 - δ / 14) * (θ ^ 2 / 2) * v₀ k.1 ω ≤ Real.log (ψ k.1 ω)}) := by
+    have hEq : G = ⋂ k : Fin m, ({ω | v k.val ω ≤ R ^ 2} ∩ {ω | 0 ≤ v₀ k.val ω} ∩
+        {ω | (1 - δ / 9) * θ * v₀ k.val ω ≤ μ_step k.val ω} ∩
+        {ω | μ_step k.val ω ≤ (1 + δ / 11) * θ * v₀ k.val ω} ∩
+        {ω | (1 - δ / 14) * (θ ^ 2 / 2) * v₀ k.val ω ≤ Real.log (ψ k.val ω)}) := by
       ext ω; simp [G, and_assoc]
-    exact hEq ▸ MeasurableSet.iInter fun k ↦ ((((hm_v k.1 measurableSet_Iic).inter
-      (hm_v0 k.1 measurableSet_Ici)).inter (measurableSet_le ((hm_v0 k.1).const_mul _)
-      (hm_μ k.1))).inter (measurableSet_le (hm_μ k.1) ((hm_v0 k.1).const_mul _))).inter
-      (measurableSet_le ((hm_v0 k.1).const_mul _) (Real.measurable_log.comp
-        ((esscherTilt_stronglyMeasurable M μ m β θ a k.1).mono (ℱ.le k.1)).measurable))
+    exact hEq ▸ MeasurableSet.iInter fun k ↦ ((((hm_v k.val measurableSet_Iic).inter
+      (hm_v0 k.val measurableSet_Ici)).inter (measurableSet_le ((hm_v0 k.val).const_mul _)
+      (hm_μ k.val))).inter (measurableSet_le (hm_μ k.val) ((hm_v0 k.val).const_mul _))).inter
+      (measurableSet_le ((hm_v0 k.val).const_mul _) (Real.measurable_log.comp
+        ((esscherTilt_stronglyMeasurable M μ m β θ a k.val).mono (ℱ.le k.val)).measurable))
   have hQ_BG : 1 / 2 ≤ Q.real (B ∩ G) := by
     have hnull : Q (B ∩ Gᶜ) = 0 := measure_mono_null Set.inter_subset_right <| ae_iff.mp <|
       hQ_ac.ae_le <| eventually_all.mpr fun k : Fin m ↦
-        esscher_step_bounds hM m β θ hR hθ.le hδ0 hδ1 ha_δ hstep k.2
+        esscher_step_bounds hM m β θ hR hθ.le hδ0 hδ1 ha_δ hstep k.isLt
     have hle := measureReal_mono (μ := Q) (fun ω hω ↦ by
       by_cases hg : ω ∈ G <;> [exact Or.inl ⟨hω, hg⟩; exact Or.inr ⟨hω, hg⟩] :
       B ⊆ (B ∩ G) ∪ (B ∩ Gᶜ))
@@ -1349,14 +1356,14 @@ theorem exists_nontrivial_martingale_converseFreedman :
       rcases hω with h | h <;> simp [h]
   have hquad8200 : ∀ᵐ ω ∂P, (8100 : ℝ) < predictableQuadVariation M ℱ P 8200 ω := by
     have hall : ∀ j : Fin 8200, ∀ᵐ ω ∂P,
-        (P[fun ω' ↦ ‖M (j.1 + 1) ω' - M j.1 ω'‖ ^ 2 | ℱ j.1]) ω = 1 := fun j ↦ by
-      have hsq : (fun ω' ↦ ‖M (j.1 + 1) ω' - M j.1 ω'‖ ^ 2) =ᵐ[P] fun _ ↦ (1 : ℝ) :=
-        (hX_ae j.1).mono fun ω' hω' ↦ by
-          dsimp only; rw [show M (j.1 + 1) ω' - M j.1 ω' = X j.1 ω' from by
+        (P[fun ω' ↦ ‖M (j.val + 1) ω' - M j.val ω'‖ ^ 2 | ℱ j.val]) ω = 1 := fun j ↦ by
+      have hsq : (fun ω' ↦ ‖M (j.val + 1) ω' - M j.val ω'‖ ^ 2) =ᵐ[P] fun _ ↦ (1 : ℝ) :=
+        (hX_ae j.val).mono fun ω' hω' ↦ by
+          dsimp only; rw [show M (j.val + 1) ω' - M j.val ω' = X j.val ω' from by
             simp [M, Finset.sum_range_succ], Real.norm_eq_abs, sq_abs]
           rcases hω' with h | h <;> simp [h]
-      filter_upwards [condExp_congr_ae (m := ℱ j.1) hsq] with ω hω
-      rwa [condExp_const (μ := P) (ℱ.le j.1)] at hω
+      filter_upwards [condExp_congr_ae (m := ℱ j.val) hsq] with ω hω
+      rwa [condExp_const (μ := P) (ℱ.le j.val)] at hω
     filter_upwards [eventually_all.mpr hall] with ω hω
     rw [predictableQuadVariation_def,
       Finset.sum_congr rfl fun j hj ↦ hω ⟨j, Finset.mem_range.mp hj⟩]; simp; norm_num

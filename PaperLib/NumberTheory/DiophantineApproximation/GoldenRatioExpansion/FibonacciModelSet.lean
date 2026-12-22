@@ -49,6 +49,8 @@ following Levine--Steinhardt (1986), Moody--Patera (1993), and Baake--Grimm (201
   Springer-Verlag, Berlin, 2000, DOI `10.1007/978-3-662-04253-3_6`.
 * R. V. Moody and J. Patera, "Quasicrystals and icosians", *Journal of Physics A: Mathematical
   and General* 26 (1993), DOI `10.1088/0305-4470/26/12/022`.
+* Daniele Corradetti, David Chester, Raymond Aschheim, Klee Irwin, *Three Fibonacci-Chain
+  Aperiodic Algebras*, arXiv:2302.04044 (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.GoldenRatioExpansion
@@ -384,12 +386,12 @@ theorem fibExplicit_injective (α : ℝ) (β : ℤ) : Function.Injective (fibExp
 @[expose] noncomputable def fibExplicitEquiv (α : ℝ) (β : ℤ) :
     ℤ ≃ fibModelSet (Set.Ioc (-1 + α + β) (α + β)) where
   toFun m := ⟨fibExplicit α β m, fibExplicit_star_mem_Ioc α β m⟩
-  invFun x := x.1.im
+  invFun x := x.val.im
   left_inv m := rfl
   right_inv x := by
     apply Subtype.ext
-    obtain ⟨m, hm⟩ := (fibModelSet_Ioc_eq_range_fibExplicit α β).subset x.2
-    have hxm : m = x.1.im := by
+    obtain ⟨m, hm⟩ := (fibModelSet_Ioc_eq_range_fibExplicit α β).subset x.property
+    have hxm : m = x.val.im := by
       have him := congr_arg QuadraticAlgebra.im hm
       simpa using him
     simpa [hxm] using hm

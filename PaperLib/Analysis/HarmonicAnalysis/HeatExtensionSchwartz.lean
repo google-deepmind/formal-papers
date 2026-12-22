@@ -17,7 +17,11 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
@@ -65,44 +69,35 @@ public section
 noncomputable section
 open MeasureTheory Real Set Filter
 open scoped ENNReal FourierTransform InnerProductSpace SchwartzMap Topology
-
 namespace PaperLib.HarmonicAnalysis
-
 /-! ### Heat kernel and basic Gaussian properties -/
-
 /-- The normalized Euclidean heat kernel at time `t`, extended by `0` for `t ≤ 0`. -/
 def heatKernel (d : ℕ) (t : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   if t ≤ 0 then 0 else (4 * Real.pi * t) ^ (-(d : ℝ) / 2) * Real.exp (-‖x‖ ^ 2 / (4 * t))
-
 /-- Evaluation of `heatKernel` at nonpositive times. -/
 @[simp] theorem heatKernel_of_nonpos {d : ℕ} {t : ℝ} (ht : t ≤ 0) (x : EuclideanSpace ℝ (Fin d)) :
     heatKernel d t x = 0 := by simp [heatKernel, ht]
-
 /-- Evaluation of `heatKernel` at positive times. -/
 theorem heatKernel_of_pos {d : ℕ} {t : ℝ} (ht : 0 < t) (x : EuclideanSpace ℝ (Fin d)) :
     heatKernel d t x = (4 * Real.pi * t) ^ (-(d : ℝ) / 2) * Real.exp (-‖x‖ ^ 2 / (4 * t)) := by
   simp [heatKernel, not_le.mpr ht]
-
 /-- The heat kernel is everywhere nonnegative. -/
 theorem heatKernel_nonneg (d : ℕ) (t : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
     0 ≤ heatKernel d t x := by
   by_cases ht : t ≤ 0
   · simp [heatKernel_of_nonpos ht]
   · have ht' := lt_of_not_ge ht; rw [heatKernel_of_pos ht']; positivity
-
 private def heatKernelSchwartz (d : ℕ) {t : ℝ} (ht : 0 < t) :
     𝓢(EuclideanSpace ℝ (Fin d), ℝ) := ((4 * Real.pi * t) ^ (-(d : ℝ) / 2) : ℝ) •
     SchwartzMap.postcompCLM Complex.reCLM
       (SchwartzMap.gaussian (V := EuclideanSpace ℝ (Fin d))
         (b := (((4 * t)⁻¹ : ℝ) : ℂ)) (by simpa using inv_pos.mpr (by linarith : 0 < 4 * t)))
-
 private lemma coe_heatKernelSchwartz {d : ℕ} {t : ℝ} (ht : 0 < t) :
     ⇑(heatKernelSchwartz d ht) = heatKernel d t := by
   ext x; rw [heatKernelSchwartz, smul_apply, SchwartzMap.postcompCLM_apply, Complex.reCLM_apply,
     SchwartzMap.coe_gaussian_ofReal (c := (4 * t)⁻¹)
       (by simpa using inv_pos.mpr (by linarith : 0 < 4 * t)), heatKernel_of_pos ht]
   simp only [Complex.ofReal_re, smul_eq_mul]; congr 2; ring
-
 /-- The heat kernel is integrable on `EuclideanSpace ℝ (Fin d)` for every `t : ℝ`. -/
 theorem integrable_heatKernel (d : ℕ) (t : ℝ) :
     Integrable (heatKernel d t) (volume : Measure (EuclideanSpace ℝ (Fin d))) := by
@@ -393,7 +388,7 @@ theorem eLpNorm_heatExt_le {d : ℕ} {H : Type*} [NormedAddCommGroup H] [NormedS
     · subst hp_top
       set M : ℝ := (eLpNorm F ⊤ (volume : Measure (EuclideanSpace ℝ (Fin d)))).toReal
       have hM_eq : ENNReal.ofReal M = eLpNorm F ⊤ (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-        ENNReal.ofReal_toReal (F.memLp ⊤ volume).eLpNorm_lt_top.ne
+        ENNReal.ofReal_toReal (F.memLp ⊤ ENNReal.top_ne_zero volume).eLpNorm_lt_top.ne
       rw [eLpNorm_exponent_top (continuous_heatExt F ht).aestronglyMeasurable, ← hM_eq]
       refine eLpNormEssSup_le_of_ae_bound (Eventually.of_forall (fun x ↦ ?_))
       have hae : ∀ᵐ y : EuclideanSpace ℝ (Fin d) ∂volume, ‖F (x - y)‖ ≤ M := by
@@ -413,7 +408,8 @@ theorem eLpNorm_heatExt_le {d : ℕ} {H : Type*} [NormedAddCommGroup H] [NormedS
           exact mul_le_mul_of_nonneg_left hy (heatKernel_nonneg d t y)))).trans_eq (by
         rw [integral_mul_const, integral_heatKernel_eq_one ht_pos, one_mul]))
     · let _inst : Fact (1 ≤ p) := ⟨hp⟩
-      have hF : MemLp F p (volume : Measure (EuclideanSpace ℝ (Fin d))) := F.memLp p volume
+      have hF : MemLp F p (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
+        F.memLp p (zero_lt_one.trans_le hp).ne' volume
       let convOp := TauCeti.convolutionLp (F := H) hp_top (heatKernel d t) volume
       let G := convOp (hF.toLp F)
       have hae : (G : EuclideanSpace ℝ (Fin d) → H) =ᵐ[volume] heatExt F t :=
@@ -435,7 +431,9 @@ theorem eLpNorm_heatExt_le {d : ℕ} {H : Type*} [NormedAddCommGroup H] [NormedS
 theorem memLp_heatExt {d : ℕ} {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     [CompleteSpace H] (F : 𝓢(EuclideanSpace ℝ (Fin d), H)) {p : ENNReal} (hp : 1 ≤ p)
     {t : ℝ} (ht : 0 ≤ t) : MemLp (heatExt F t) p (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-  lt_of_le_of_lt (eLpNorm_heatExt_le F hp ht) (F.memLp p volume).eLpNorm_lt_top
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  (memLp_iff_eLpNorm_of_ne_zero hp0).mpr <|
+    lt_of_le_of_lt (eLpNorm_heatExt_le F hp ht) (F.memLp p hp0 volume).eLpNorm_lt_top
 
 /-- $L^p$ membership of spatially shifted heat extensions at arbitrary times. -/
 theorem memLp_heatExt_any_time_comp_add {d : ℕ} {H : Type*} [NormedAddCommGroup H]
@@ -446,7 +444,9 @@ theorem memLp_heatExt_any_time_comp_add {d : ℕ} {H : Type*} [NormedAddCommGrou
   · exact (memLp_heatExt F hp ht).comp_measurePreserving (measurePreserving_add_right volume v)
   · have hfn : (fun x ↦ heatExt F t (x + v)) = fun x ↦ F (x + v) := by
       ext x; exact heatExt_of_nonpos F (le_of_not_ge ht) (x + v)
-    rw [hfn]; exact (F.memLp p).comp_measurePreserving (measurePreserving_add_right volume v)
+    rw [hfn]
+    exact (F.memLp p (zero_lt_one.trans_le hp).ne').comp_measurePreserving
+      (measurePreserving_add_right volume v)
 
 /-- Pointwise $L^1 \to L^\infty$ dispersive decay estimate for `heatExt` at `t > 0`. -/
 theorem norm_heatExt_le_L1 {d : ℕ} {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
@@ -506,7 +506,8 @@ theorem tendsto_eLpNorm_heatExt_top {d : ℕ} (hd : 1 ≤ d) {H : Type*} [Normed
       (by simpa only [Function.comp_def, ENNReal.ofReal_zero] using
         (ENNReal.continuous_ofReal.tendsto 0).comp (by simpa using hpow_tend.mul_const L1))
     rw [ENNReal.zero_rpow_of_pos hq_sub] at hrpow
-    have h2 := ENNReal.Tendsto.mul_const hrpow (Or.inr (F.memLp 1 volume).eLpNorm_lt_top.ne)
+    have h2 := ENNReal.Tendsto.mul_const hrpow
+      (Or.inr (F.memLp 1 one_ne_zero volume).eLpNorm_lt_top.ne)
     rw [zero_mul] at h2
     have h3 := (ENNReal.continuous_rpow_const (y := 1 / q) |>.tendsto 0).comp h2
     rw [ENNReal.zero_rpow_of_pos (by positivity : 0 < 1 / q)] at h3
@@ -1458,17 +1459,19 @@ theorem heatExt_expected_step_error {d : ℕ} {H : Type*} [NormedAddCommGroup H]
           (Finset.sum_le_sum (fun α _ ↦ hterm_lp s α)))).trans_eq (by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool,
             Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat])))) bot_le).trans ?_
+      have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
       rw [show ∑ α : Fin 4 → Fin d, eLpNorm (iterLineDeriv F α) p volume = ENNReal.ofReal
           (∑ α : Fin 4 → Fin d, (eLpNorm (iterLineDeriv F α) p volume).toReal) by
         rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ ENNReal.toReal_nonneg)]
         exact Finset.sum_congr rfl (fun α _ ↦
-          (ENNReal.ofReal_toReal ((iterLineDeriv F α).memLp p volume).eLpNorm_lt_top.ne).symm),
+          (ENNReal.ofReal_toReal ((iterLineDeriv F α).memLp p hp0 volume).eLpNorm_lt_top.ne).symm),
         ← ofReal_norm, Real.norm_of_nonneg (by positivity),
         show (2 ^ d : ℝ≥0∞) = ENNReal.ofReal (2 ^ d : ℝ) by norm_cast,
         ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
       refine ENNReal.ofReal_le_ofReal ?_; field_simp [h2d]; ring_nf; exact le_rfl
     have htm_lp : eLpNorm Rtm p volume ≤
         ENNReal.ofReal ((eLpNorm lap2F p volume).toReal * h ^ 2) := by
+      have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
       have hmono : eLpNorm Rtm p volume ≤
           eLpNorm (fun x ↦ h * ∫ r in (t - h)..t, ‖heatExt lap2F r x‖) p volume :=
         eLpNorm_mono (p := p) (((continuous_heatExt F htr).aestronglyMeasurable.add
@@ -1488,9 +1491,8 @@ theorem heatExt_expected_step_error {d : ℕ} {H : Type*} [NormedAddCommGroup H]
             rw [Real.norm_of_nonneg (norm_nonneg _)])).trans
             (eLpNorm_heatExt_le lap2F hp (htr.trans hr.1)))) bot_le).trans_eq (by
         rw [show t - (t - h) = h by ring, ← ENNReal.ofReal_toReal
-          (lap2F.memLp p volume).eLpNorm_lt_top.ne, ← ENNReal.ofReal_mul hh.le,
+          (lap2F.memLp p hp0 volume).eLpNorm_lt_top.ne, ← ENNReal.ofReal_mul hh.le,
           ← ENNReal.ofReal_mul hh.le, ENNReal.toReal_ofReal ENNReal.toReal_nonneg]; congr 1; ring)))
     refine (add_le_add hsp_lp htm_lp).trans_eq ?_
     rw [← ENNReal.ofReal_add (by positivity) (by positivity)]; congr 1; dsimp only [C_fin]; ring
-
 end PaperLib.HarmonicAnalysis

@@ -42,6 +42,12 @@ the Frobenius norm and inner product (`Matrix.Norms.Frobenius`), this module est
   `Matrix.IsDensityMatrix.realRelativeEntropy_gibbsDensity_neg_one_add_le`.
 - `Matrix.exists_pure_orthogonal_isDensityMatrix_frobenius_dist_eq_sqrt_two`,
   `Matrix.exists_strict_quantum_pinsker_fin2`.
+
+## References
+
+* Kyriakos Lotidis, Panayotis Mertikopoulos, Nicholas Bambos, Jose Blanchet, *Payoff-based
+  learning with matrix multiplicative weights in quantum games*, arXiv:2311.02423 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -68,6 +68,12 @@ This module develops foundational mathematical infrastructure for physics-inform
   `NeuralNetwork.exists_exact_and_nonexact_pinnLoss`,
   `NeuralNetwork.exists_strict_error_chain_finTwo`,
   `NeuralNetwork.exists_tight_error_chain_finTwo`.
+
+## References
+
+* Francesco Calabrò, Gianluca Fabiani, Constantinos Siettos, *Extreme learning machine
+  collocation for the numerical solution of elliptic PDEs with sharp gradients*,
+  arXiv:2012.05871 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

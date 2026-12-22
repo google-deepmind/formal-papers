@@ -61,6 +61,11 @@ together with their binary pair specializations, proved under standard Lean axio
   `ContinuousLinearMap.euclideanOpRadiusPair_self_adjoint`,
   `ContinuousLinearMap.euclideanOpRadiusPair_realPart_imaginaryPart`: Popescu `C*`-upper bounds
   and complex adjoint-pair and Cartesian numerical-radius identities.
+
+## References
+
+* Mohammad Sababheh, Hamid Reza Moradi, *Numerical Radius Bounds via the Euclidean Operator
+  Radius and Norm*, arXiv:2310.03966 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -682,8 +687,8 @@ theorem euclideanOpRadiusPair_realPart_imaginaryPart (T : E →L[ℂ] E) :
         ‖⟪x, T x⟫_ℂ‖ := fun x ↦ by
     have hT : T = (ℜ T : E →L[ℂ] E) + Complex.I • (ℑ T : E →L[ℂ] E) :=
       (realPart_add_I_smul_imaginaryPart T).symm
-    have hre_im : (⟪x, (ℜ T : E →L[ℂ] E) x⟫_ℂ).im = 0 := him_zero (ℜ T).2 x
-    have him_im : (⟪x, (ℑ T : E →L[ℂ] E) x⟫_ℂ).im = 0 := him_zero (ℑ T).2 x
+    have hre_im : (⟪x, (ℜ T : E →L[ℂ] E) x⟫_ℂ).im = 0 := him_zero (ℜ T).property x
+    have him_im : (⟪x, (ℑ T : E →L[ℂ] E) x⟫_ℂ).im = 0 := him_zero (ℑ T).property x
     have hinner : ⟪x, T x⟫_ℂ =
         ⟪x, (ℜ T : E →L[ℂ] E) x⟫_ℂ + Complex.I * ⟪x, (ℑ T : E →L[ℂ] E) x⟫_ℂ := by
       conv_lhs => rw [hT]

@@ -73,6 +73,9 @@ real half-space polyhedra `A.halfspacePolyhedron b = {x | A *ᵥ x ≤ b}`:
 - R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970,
   DOI `10.1515/9781400873173`.
 - B. Grünbaum, *Convex Polytopes*, 2nd ed., Springer, 2003, DOI `10.1007/978-1-4613-0019-9`.
+* James Yang, Trevor Hastie, *A Fast Coordinate Descent Method for High-Dimensional Non-Negative
+  Least Squares using a Unified Sparse Regression Framework*, arXiv:2410.03014 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,12 +88,12 @@ open _root_.Matrix
 
 private lemma submatrix_val_mulVec {m p : Type*} [Fintype p]
     (A : Matrix m p ℝ) (P : m → Prop) (v : p → ℝ) (i : {i // P i}) :
-    (A.submatrix (Subtype.val : {i // P i} → m) id *ᵥ v) i = (A *ᵥ v) i.1 :=
+    (A.submatrix (Subtype.val : {i // P i} → m) id *ᵥ v) i = (A *ᵥ v) i.val :=
   rfl
 
 private lemma submatrix_mul_mulVec {m p d : Type*} [Fintype p] [Fintype d]
     (A : Matrix m p ℝ) (P : m → Prop) (V : Matrix p d ℝ) (x' : d → ℝ) (i : {i // P i}) :
-    ((A.submatrix (Subtype.val : {i // P i} → m) id * V) *ᵥ x') i = (A *ᵥ (V *ᵥ x')) i.1 := by
+    ((A.submatrix (Subtype.val : {i // P i} → m) id * V) *ᵥ x') i = (A *ᵥ (V *ᵥ x')) i.val := by
   rw [mulVec_mulVec]
   rfl
 
@@ -376,13 +379,13 @@ theorem interior_compl_halfspacePolyhedron_nonempty {m p : Type*} [Finite m] [Fi
     (interior
       ((A.submatrix
           (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id).halfspacePolyhedron
-        (fun i : {i // i ∉ polyhedronMaxAffineSet A b} ↦ b i.1))).Nonempty := by
+        (fun i : {i // i ∉ polyhedronMaxAffineSet A b} ↦ b i.val))).Nonempty := by
   obtain ⟨xbar, _, hxbar⟩ := exists_strictSlack_of_halfspacePolyhedron_nonempty A b hne
   let A_compl := A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id
-  let b_compl : {i // i ∉ polyhedronMaxAffineSet A b} → ℝ := fun i ↦ b i.1
+  let b_compl : {i // i ∉ polyhedronMaxAffineSet A b} → ℝ := fun i ↦ b i.val
   refine ⟨xbar, ?_⟩
   rw [interior_halfspacePolyhedron_eq A_compl b_compl]
-  refine ⟨fun i ↦ (hxbar i.1 i.2).le, fun i _ ↦ hxbar i.1 i.2⟩
+  refine ⟨fun i ↦ (hxbar i.val i.property).le, fun i _ ↦ hxbar i.val i.property⟩
 
 /-- For a nonempty half-space polyhedron `A.halfspacePolyhedron b`, the affine subspace defined by
 the maximal affine equations `(A *ᵥ x) i = b i` (`i ∈ polyhedronMaxAffineSet A b`) coincides
@@ -476,7 +479,7 @@ theorem polyhedronDim_eq_finrank_vectorSpan {m p : Type*} [Finite m] [Fintype p]
     polyhedronDim A b = Module.finrank ℝ (vectorSpan ℝ (A.halfspacePolyhedron b)) := by
   let A_S := A.submatrix (Subtype.val : polyhedronMaxAffineSet A b → m) id
   have hrn := LinearMap.finrank_range_add_finrank_ker A_S.mulVecLin
-  rw [← _root_.Matrix.rank, ← vectorSpan_halfspacePolyhedron_eq_ker A b hne,
+  rw [A_S.finrank_range_mulVecLin, ← vectorSpan_halfspacePolyhedron_eq_ker A b hne,
     Module.finrank_pi ℝ] at hrn
   dsimp only [A_S] at hrn
   rw [polyhedronDim]
@@ -527,7 +530,7 @@ theorem exists_fullColRank_ker_submatrix {m p : Type*} [Finite m] [Fintype p]
   · ext i j
     have hker : (B j : p → ℝ) ∈
         LinearMap.ker (A.submatrix (Subtype.val : polyhedronMaxAffineSet A b → m) id).mulVecLin :=
-      (vectorSpan_halfspacePolyhedron_eq_ker A b hne) ▸ (B j).2
+      (vectorSpan_halfspacePolyhedron_eq_ker A b hne) ▸ (B j).property
     have hrow : ((A.submatrix (Subtype.val : polyhedronMaxAffineSet A b → m) id) *ᵥ
         (B j : p → ℝ)) i = 0 :=
       congrFun (LinearMap.mem_ker.mp hker) i
@@ -563,14 +566,14 @@ theorem halfspacePolyhedron_subspace_bijOn {m p d : Type*} [Finite m] [Fintype p
     Set.BijOn (fun x' : d → ℝ ↦ ξ + V *ᵥ x')
       ((A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id *
           V).halfspacePolyhedron
-        ((fun i : {i // i ∉ polyhedronMaxAffineSet A b} ↦ b i.1) -
+        ((fun i : {i // i ∉ polyhedronMaxAffineSet A b} ↦ b i.val) -
           A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id *ᵥ ξ))
       (A.halfspacePolyhedron b) := by
   let S := polyhedronMaxAffineSet A b
   let A_S := A.submatrix (Subtype.val : S → m) id
   let A_compl := A.submatrix (Subtype.val : {i // i ∉ S} → m) id
   let A' := A_compl * V
-  let b' := (fun i : {i // i ∉ S} ↦ b i.1) - A_compl *ᵥ ξ
+  let b' := (fun i : {i // i ∉ S} ↦ b i.val) - A_compl *ᵥ ξ
   refine ⟨fun x' hx' i ↦ ?_, fun x₁ _ x₂ _ h12 ↦ ?_, fun x hx ↦ ?_⟩
   · rw [mulVec_add, Pi.add_apply]
     by_cases hi : i ∈ S
@@ -611,9 +614,9 @@ lemma mem_polyhedronBindingSet_subspace_iff {m p d : Type*} [Fintype p] [Fintype
     (x' : d → ℝ) (i : {i // i ∉ polyhedronMaxAffineSet A b}) :
     i ∈ polyhedronBindingSet
       (A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id * V)
-      ((fun j : {j // j ∉ polyhedronMaxAffineSet A b} ↦ b j.1) -
+      ((fun j : {j // j ∉ polyhedronMaxAffineSet A b} ↦ b j.val) -
         A.submatrix (Subtype.val : {j // j ∉ polyhedronMaxAffineSet A b} → m) id *ᵥ ξ) x' ↔
-      i.1 ∈ polyhedronBindingSet A b (ξ + V *ᵥ x') := by
+      i.val ∈ polyhedronBindingSet A b (ξ + V *ᵥ x') := by
   rw [mem_polyhedronBindingSet_iff, mem_polyhedronBindingSet_iff, Pi.sub_apply,
     submatrix_mul_mulVec, submatrix_val_mulVec, mulVec_add, Pi.add_apply]
   constructor <;> intro h <;> linarith
@@ -629,22 +632,22 @@ theorem interior_reducedPolyhedron_nonempty {m p d : Type*} [Finite m] [Fintype 
     (interior
       ((A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id *
           V).halfspacePolyhedron
-        ((fun i : {i // i ∉ polyhedronMaxAffineSet A b} ↦ b i.1) -
+        ((fun i : {i // i ∉ polyhedronMaxAffineSet A b} ↦ b i.val) -
           A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id *ᵥ
             ξ))).Nonempty := by
   obtain ⟨xbar, hxbar, hxbar_lt⟩ := exists_strictSlack_of_halfspacePolyhedron_nonempty A b hne
   have hbij := halfspacePolyhedron_subspace_bijOn A b hne ξ hξ V hd hVker hVA
   obtain ⟨xbar', hxbar', hmap⟩ := hbij.surjOn hxbar
   let A' := A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id * V
-  let b' := (fun i : {i // i ∉ polyhedronMaxAffineSet A b} ↦ b i.1) -
+  let b' := (fun i : {i // i ∉ polyhedronMaxAffineSet A b} ↦ b i.val) -
     A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id *ᵥ ξ
   refine ⟨xbar', ?_⟩
   rw [interior_halfspacePolyhedron_eq A' b']
   refine ⟨hxbar', fun i _ ↦ ?_⟩
-  have hlt : (A *ᵥ xbar) i.1 < b i.1 := hxbar_lt i.1 i.2
+  have hlt : (A *ᵥ xbar) i.val < b i.val := hxbar_lt i.val i.property
   rw [← hmap, mulVec_add, Pi.add_apply] at hlt
   rw [submatrix_mul_mulVec]
-  have hsub : b' i = b i.1 - (A *ᵥ ξ) i.1 := rfl
+  have hsub : b' i = b i.val - (A *ᵥ ξ) i.val := rfl
   linarith
 
 /-- The reduced half-space polyhedron `A'.halfspacePolyhedron b'` is nonempty. -/
@@ -656,7 +659,7 @@ theorem reducedPolyhedron_nonempty {m p d : Type*} [Finite m] [Fintype p] [Finty
     (hVA : (A.submatrix (Subtype.val : polyhedronMaxAffineSet A b → m) id) * V = 0) :
     ((A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id *
         V).halfspacePolyhedron
-      ((fun i : {i // i ∉ polyhedronMaxAffineSet A b} ↦ b i.1) -
+      ((fun i : {i // i ∉ polyhedronMaxAffineSet A b} ↦ b i.val) -
         A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id *ᵥ
           ξ)).Nonempty :=
   (interior_reducedPolyhedron_nonempty A b hne ξ hξ V hd hVker hVA).mono interior_subset
@@ -694,9 +697,9 @@ theorem rank_reducedSubmatrix_eq {m p d : Type*} [Finite m] [Fintype p] [Fintype
       Module.finrank ℝ (LinearMap.ker A.mulVecLin) := by
     rw [hker_eq]
     let g : (LinearMap.ker A.mulVecLin).comap V.mulVecLin →ₗ[ℝ] LinearMap.ker A.mulVecLin :=
-      { toFun := fun x ↦ ⟨V.mulVecLin x.1, x.2⟩
-        map_add' := fun x y ↦ Subtype.ext (V.mulVecLin.map_add x.1 y.1)
-        map_smul' := fun c x ↦ Subtype.ext (V.mulVecLin.map_smul c x.1) }
+      { toFun := fun x ↦ ⟨V.mulVecLin x.val, x.property⟩
+        map_add' := fun x y ↦ Subtype.ext (V.mulVecLin.map_add x.val y.val)
+        map_smul' := fun c x ↦ Subtype.ext (V.mulVecLin.map_smul c x.val) }
     have hg_inj : Function.Injective g := by
       intro x y hxy
       ext1
@@ -709,9 +712,9 @@ theorem rank_reducedSubmatrix_eq {m p d : Type*} [Finite m] [Fintype p] [Fintype
   have hrnA' := LinearMap.finrank_range_add_finrank_ker A'.mulVecLin
   have hrnA := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
   have hrnAS := LinearMap.finrank_range_add_finrank_ker A_S.mulVecLin
-  rw [← _root_.Matrix.rank, Module.finrank_pi ℝ, hd, polyhedronDim, hker_finrank] at hrnA'
-  rw [← _root_.Matrix.rank, Module.finrank_pi ℝ] at hrnA
-  rw [← _root_.Matrix.rank, Module.finrank_pi ℝ] at hrnAS
+  rw [A'.finrank_range_mulVecLin, Module.finrank_pi ℝ, hd, polyhedronDim, hker_finrank] at hrnA'
+  rw [A.finrank_range_mulVecLin, Module.finrank_pi ℝ] at hrnA
+  rw [A_S.finrank_range_mulVecLin, Module.finrank_pi ℝ] at hrnAS
   dsimp only [A', A_compl, A_S] at hrnA' hrnAS
   omega
 
@@ -835,7 +838,7 @@ theorem exists_halfspacePolyhedron_eq_polyhedronHull {m n p : Type*}
     · intro hz r
       have hrK : (e r : V) ∈ K := by
         rw [← hg]
-        exact PointedCone.subset_hull (e r).2
+        exact PointedCone.subset_hull (e r).property
       have hnonneg : 0 ≤ (e r : V) ⬝ᵥ rhs x := hz (e r : V) hrK
       rw [hdot_eq] at hnonneg
       simp only [C, d, mulVec, dotProduct, of_apply]
@@ -857,7 +860,7 @@ theorem exists_halfspacePolyhedron_eq_polyhedronHull {m n p : Type*}
       rw [← hz_sum, sum_dotProduct]
       refine Finset.sum_nonneg fun u _ ↦ ?_
       rw [smul_dotProduct, smul_eq_mul]
-      refine mul_nonneg (c u).2 ?_
+      refine mul_nonneg (c u).val_nonneg ?_
       have hCr := hC (e.symm u)
       have heu : (e (e.symm u) : V) = u := by simp
       rw [hdot_eq]

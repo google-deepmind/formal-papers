@@ -45,6 +45,11 @@ spectrum of every finite complete bipartite graph `K_{m,n}` (`completeBipartiteG
   Kamalian's theorem that `K_{m,n}` (`m, n ≥ 1`) admits an interval `t`-coloring if and only if
   `m + n - gcd(m, n) ≤ t ≤ m + n - 1`, so `w(K_{m,n}) = m + n - gcd(m, n)` and
   `W(K_{m,n}) = m + n - 1`.
+
+## References
+
+* Petros A. Petrosyan, Hayk H. Tepanyan, *Interval edge-colorings of composition of graphs*,
+  arXiv:1508.00158 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -500,7 +505,7 @@ private lemma filter_lt_card_eq_of_downward_closed {n : ℕ} (S : Finset (Fin n)
   have hS_le : S.card ≤ n := S.card_le_univ.trans (by simp)
   have hT_card : T.card = S.card := by
     have hbij : T = (Finset.range S.card).attach.map
-        ⟨fun x ↦ ⟨x.1, (Finset.mem_range.mp x.2).trans_le hS_le⟩,
+        ⟨fun x ↦ ⟨x.val, (Finset.mem_range.mp x.property).trans_le hS_le⟩,
           fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩ := by
       ext q; simp only [T, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Finset.mem_attach, Subtype.exists]
@@ -660,7 +665,7 @@ private lemma lseG1_degree {L : List ℕ} (hL : L.IsContinuousSeq) [DecidableRel
     intro p
     have hset : (lseG1 L).neighborFinset (Sum.inl p) =
         (Finset.Ico L.seqMin L.seqMax).attach.image
-          (fun c ↦ Sum.inr (lsePartner hL p c.1 c.2)) := by
+          (fun c ↦ Sum.inr (lsePartner hL p c.val c.property)) := by
       ext (p' | q)
       · rw [mem_neighborFinset]; simp [lseG1_not_adj_inl]
       · rw [mem_neighborFinset, lseG1_adj_inl_inr]
@@ -674,15 +679,16 @@ private lemma lseG1_degree {L : List ℕ} (hL : L.IsContinuousSeq) [DecidableRel
         · have hnot : ¬ (p.val < lseThresh L c) := by have := q.isLt; omega
           simp only [hnot, ↓reduceIte]; omega
     have hinj : Function.Injective (fun c : {x // x ∈ Finset.Ico L.seqMin L.seqMax} ↦
-        (Sum.inr (lsePartner hL p c.1 c.2) : Fin L.length ⊕ Fin L.length)) := by
+        (Sum.inr (lsePartner hL p c.val c.property) : Fin L.length ⊕ Fin L.length)) := by
       intro c₁ c₂ heq
-      have hq : lsePartner hL p c₁.1 c₁.2 = lsePartner hL p c₂.1 c₂.2 := Sum.inr.inj heq
-      obtain ⟨_, hc1_eq⟩ := lsePartner_spec hL p c₁.1 c₁.2
-      obtain ⟨_, hc2_eq⟩ := lsePartner_spec hL p c₂.1 c₂.2
-      have hsame : (if p.val < lseThresh L c₁.1 then c₁.1 else c₁.1 + L.length) =
-          (if p.val < lseThresh L c₂.1 then c₂.1 else c₂.1 + L.length) := by
+      have hq : lsePartner hL p c₁.val c₁.property = lsePartner hL p c₂.val c₂.property :=
+          Sum.inr.inj heq
+      obtain ⟨_, hc1_eq⟩ := lsePartner_spec hL p c₁.val c₁.property
+      obtain ⟨_, hc2_eq⟩ := lsePartner_spec hL p c₂.val c₂.property
+      have hsame : (if p.val < lseThresh L c₁.val then c₁.val else c₁.val + L.length) =
+          (if p.val < lseThresh L c₂.val then c₂.val else c₂.val + L.length) := by
         rw [← hc1_eq, ← hc2_eq]; congr 1
-      ext1; have := Finset.mem_Ico.mp c₁.2; have := Finset.mem_Ico.mp c₂.2
+      ext1; have := Finset.mem_Ico.mp c₁.property; have := Finset.mem_Ico.mp c₂.property
       have hk := hL.sub_add_one_le_length; split_ifs at hsame <;> omega
     rw [← card_neighborFinset_eq_degree, hset, Finset.card_image_of_injective _ hinj,
       Finset.card_attach, Nat.card_Ico]

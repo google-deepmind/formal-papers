@@ -29,6 +29,12 @@ square lattice (Kesten 1982; Deuschel–Pisztora 1996; Grimmett 1999; Timár 201
   coboundary of a finite set of unit squares in $\mathbb{Z}^2$ and $[-R, R]^2$ tiling squares.
 - `Combinatorics.Grid.isPreconnected_intStarGraph_outerVertexBoundary_sdiff_singleton`: punctured
   outer-boundary $*$-connectivity on $\mathbb{Z}^2$.
+
+## References
+
+* Zhenhao Cai, Gady Kozma, Eviatar B. Procaccia, Yuan Zhang, *Vertex-removal stability and the
+  least positive value of harmonic measures*, arXiv:2311.03670 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 open SimpleGraph
@@ -37,7 +43,7 @@ namespace Combinatorics.Grid
 
 private def induceMono {V : Type*} {G : SimpleGraph V} {A B : Set V} (h : A ⊆ B) :
     G.induce A →g G.induce B :=
-  ⟨fun z ↦ ⟨z.1, h z.2⟩, fun hadj ↦ hadj⟩
+  ⟨fun z ↦ ⟨z.val, h z.property⟩, fun hadj ↦ hadj⟩
 
 private lemma intLatticeGraph_adj_add_unit {d : ℕ} (x : Fin d → ℤ) (i : Fin d) :
     (intLatticeGraph d).Adj x (x + intAxisPoint d i 1) := by
@@ -277,20 +283,23 @@ public theorem mem_iff_of_starPreconnected_disjoint_planarSquareBoundary {F : Fi
     (hq₁ : ∀ i : Fin 2, u₁ i - 1 ≤ q₁ i ∧ q₁ i ≤ u₁ i)
     (hq₂ : ∀ i : Fin 2, u₂ i - 1 ≤ q₂ i ∧ q₂ i ≤ u₂ i) :
     q₁ ∈ F ↔ q₂ ∈ F := by
-  have hwalk : ∀ {a b : ↥S} (p : ((intStarGraph 2).induce S).Walk a b), a.1 ∈ F ↔ b.1 ∈ F := by
+  have hwalk : ∀ {a b : ↥S} (p : ((intStarGraph 2).induce S).Walk a b),
+      a.val ∈ F ↔ b.val ∈ F := by
     intro a b p; induction p with
     | nil => rfl
     | @cons x y _ hadj_s _ ih =>
-      have hadj' : (intStarGraph 2).Adj x.1 y.1 := hadj_s
-      let qm : Fin 2 → ℤ := fun i ↦ min (x.1 i) (y.1 i)
-      have hqm_x : ∀ i : Fin 2, x.1 i - 1 ≤ qm i ∧ qm i ≤ x.1 i := fun i ↦ by
+      have hadj' : (intStarGraph 2).Adj x.val y.val := hadj_s
+      let qm : Fin 2 → ℤ := fun i ↦ min (x.val i) (y.val i)
+      have hqm_x : ∀ i : Fin 2, x.val i - 1 ≤ qm i ∧ qm i ≤ x.val i := fun i ↦ by
         have := (intLInfDist_le_iff.mp (intStarGraph_adj_iff.mp hadj').le) i
         simp only [qm]; omega
-      have hqm_y : ∀ i : Fin 2, y.1 i - 1 ≤ qm i ∧ qm i ≤ y.1 i := fun i ↦ by
+      have hqm_y : ∀ i : Fin 2, y.val i - 1 ≤ qm i ∧ qm i ≤ y.val i := fun i ↦ by
         have := (intLInfDist_le_iff.mp (intStarGraph_adj_iff.mp hadj').le) i
         simp only [qm]; omega
-      exact (mem_iff_of_incident_disjoint_planarSquareBoundary hqm_x (hdisj x.1 x.2)).symm.trans
-        ((mem_iff_of_incident_disjoint_planarSquareBoundary hqm_y (hdisj y.1 y.2)).trans ih)
+      exact (mem_iff_of_incident_disjoint_planarSquareBoundary hqm_x
+          (hdisj x.val x.property)).symm.trans
+        ((mem_iff_of_incident_disjoint_planarSquareBoundary hqm_y
+          (hdisj y.val y.property)).trans ih)
   obtain ⟨p⟩ := hS ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩
   exact (mem_iff_of_incident_disjoint_planarSquareBoundary hq₁ (hdisj u₁ hu₁)).trans
     ((hwalk p).trans (mem_iff_of_incident_disjoint_planarSquareBoundary hq₂ (hdisj u₂ hu₂)).symm)
@@ -466,7 +475,7 @@ public theorem isPreconnected_intStarGraph_outerVertexBoundary_sdiff_singleton
         have hex : ∃ x ∈ S, x ∉ (infiniteComplComponent Dbar)ᶜ := by
           by_contra! hall; exact hSinf (hBbar_fin.subset hall)
         obtain ⟨x, ⟨y, hyH, rfl⟩, hxnot⟩ := hex
-        exact ⟨y.1, Set.notMem_compl_iff.mp hxnot, hyH⟩
+        exact ⟨y.val, Set.notMem_compl_iff.mp hxnot, hyH⟩
       · exfalso
         have hSfin : S.Finite := Set.not_infinite.mp hSinf
         obtain ⟨p₁, p₂, hp12, hp₁B, hp₂B⟩ :=
@@ -479,9 +488,10 @@ public theorem isPreconnected_intStarGraph_outerVertexBoundary_sdiff_singleton
           by_contra hpUc
           have hpUcz : p ∈ Uᶜ \ {z} := ⟨hpUc, hpz⟩
           exact hpSc ⟨⟨p, hpUcz⟩, hysH.trans (Adj.reachable hadj_sp), rfl⟩
-        have hsB : ys.1 ∈ outerVertexBoundary D (infiniteComplComponent D) := by
+        have hsB : ys.val ∈ outerVertexBoundary D (infiniteComplComponent D) := by
           rw [← outerVertexBoundary_compl_infiniteComplComponent, ← hUc_eq]
-          exact mem_outerVertexBoundary_iff.mpr ⟨ys.2.1, p, by simpa using hpU, hadj_sp.symm⟩
+          exact mem_outerVertexBoundary_iff.mpr
+            ⟨ys.property.1, p, by simpa using hpU, hadj_sp.symm⟩
         rw [← hinner, mem_innerVertexBoundary_iff] at hsB
         obtain ⟨_, e, heExt, hadj_es⟩ := hsB
         have heS : infiniteComplComponent Dbar ⊆ S := fun e' he' ↦
@@ -490,8 +500,8 @@ public theorem isPreconnected_intStarGraph_outerVertexBoundary_sdiff_singleton
             ((hExt_pre ⟨e, heExt⟩ ⟨e', he'⟩).map (induceMono hExt_sub))), rfl⟩
         exact hExt_inf (hSfin.subset heS)
     intro x₁ x₂
-    obtain ⟨e₁, he₁, hr₁⟩ := hto_Ext x₁.1 x₁.2
-    obtain ⟨e₂, he₂, hr₂⟩ := hto_Ext x₂.1 x₂.2
+    obtain ⟨e₁, he₁, hr₁⟩ := hto_Ext x₁.val x₁.property
+    obtain ⟨e₂, he₂, hr₂⟩ := hto_Ext x₂.val x₂.property
     exact hr₁.trans (((hExt_pre ⟨e₁, he₁⟩ ⟨e₂, he₂⟩).map (induceMono hExt_sub)).trans hr₂.symm)
   -- Step 2: Parity / square-coboundary contradiction on `B \ {z}` with box-flip at `z`.
   let G_Bz := (intStarGraph 2).induce (B \ {z})

@@ -8,8 +8,8 @@ import PaperLib.Probability.StochasticIntegration.WienerIntegral.IntegrationByPa
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Pathwise Ornstein–Uhlenbeck Process: Wiener Integral, Covariance, Gaussianity, and Markov Law
@@ -57,43 +57,6 @@ private lemma indicator_ae_eq_of_restrict {α E : Type*} [MeasurableSpace α] [Z
     {μ : Measure α} {s : Set α} (hs : MeasurableSet s) {f g : α → E}
     (h : f =ᵐ[μ.restrict s] g) : s.indicator f =ᵐ[μ] s.indicator g :=
   ((ae_restrict_iff' hs).mp h).mono fun x hx ↦ by by_cases hxs : x ∈ s <;> simp [hxs, hx]
-
-private lemma memLp_indicator_Ioc_timeMeasure {s T : ℝ≥0} (hsT : s ≤ T)
-    (f : Lp ℝ 2 (timeMeasure s)) : MemLp ((Ioc 0 s).indicator ⇑f) 2 (timeMeasure T) := by
-  rw [memLp_indicator_iff_restrict measurableSet_Ioc.nullMeasurableSet, timeMeasure_restrict,
-    min_eq_left hsT]
-  exact Lp.memLp f
-
-private noncomputable def extendTimeLp {s T : ℝ≥0} (hsT : s ≤ T) :
-    Lp ℝ 2 (timeMeasure s) →L[ℝ] Lp ℝ 2 (timeMeasure T) :=
-  LinearMap.mkContinuous
-    { toFun f := (memLp_indicator_Ioc_timeMeasure hsT f).toLp ((Ioc 0 s).indicator ⇑f)
-      map_add' f g := by
-        apply Lp.ext
-        have hadd_s : ⇑(f + g) =ᵐ[(timeMeasure T).restrict (Ioc 0 s)] (⇑f + ⇑g) := by
-          rw [timeMeasure_restrict, min_eq_left hsT]; exact Lp.coeFn_add f g
-        filter_upwards [(memLp_indicator_Ioc_timeMeasure hsT (f + g)).coeFn_toLp,
-          Lp.coeFn_add ((memLp_indicator_Ioc_timeMeasure hsT f).toLp _)
-            ((memLp_indicator_Ioc_timeMeasure hsT g).toLp _),
-          (memLp_indicator_Ioc_timeMeasure hsT f).coeFn_toLp,
-          (memLp_indicator_Ioc_timeMeasure hsT g).coeFn_toLp,
-          indicator_ae_eq_of_restrict measurableSet_Ioc hadd_s] with x hfg hadd hf hg hsum
-        rw [hfg, hadd, Pi.add_apply, hf, hg, hsum]; by_cases hxs : x ∈ Ioc 0 s <;> simp [hxs]
-      map_smul' c f := by
-        apply Lp.ext
-        have hsmul_s : ⇑(c • f) =ᵐ[(timeMeasure T).restrict (Ioc 0 s)] (c • ⇑f) := by
-          rw [timeMeasure_restrict, min_eq_left hsT]; exact Lp.coeFn_smul c f
-        filter_upwards [(memLp_indicator_Ioc_timeMeasure hsT (c • f)).coeFn_toLp,
-          Lp.coeFn_smul c ((memLp_indicator_Ioc_timeMeasure hsT f).toLp _),
-          (memLp_indicator_Ioc_timeMeasure hsT f).coeFn_toLp,
-          indicator_ae_eq_of_restrict measurableSet_Ioc hsmul_s] with x hcf hsmul hf hind
-        simp only [RingHom.id_apply]; rw [hcf, hsmul, Pi.smul_apply, hf, hind]
-        by_cases hxs : x ∈ Ioc 0 s <;> simp [hxs] }
-    1 fun f ↦ by
-      change ‖(memLp_indicator_Ioc_timeMeasure hsT f).toLp _‖ ≤ 1 * ‖f‖
-      rw [one_mul, Lp.norm_def, eLpNorm_congr_ae (memLp_indicator_Ioc_timeMeasure hsT f).coeFn_toLp,
-        eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioc.nullMeasurableSet,
-        timeMeasure_restrict, min_eq_left hsT, ← Lp.norm_def]
 
 private lemma tendsto_leftRiemannSum_normed {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {f : ℝ → E} (hf : Continuous f) (t : ℝ≥0) :
@@ -198,20 +161,10 @@ private lemma intervalIntegral_smul_toL2_ae_eq {Ω : Type*} [MeasurableSpace Ω]
 
 private lemma integral_timeMeasure_eq_intervalIntegral (T : ℝ≥0) (f : ℝ → ℝ) :
     ∫ s, f (s : ℝ) ∂timeMeasure T = ∫ u in (0 : ℝ)..T, f u := by
-  have hmap :
-      (timeMeasure T).map ((↑) : ℝ≥0 → ℝ) = volume.restrict (Ioc (0 : ℝ) T) := by
-    rw [timeMeasure_def, ← NNReal.comap_volume_restrict_Ioc,
-      NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe,
-      Measure.restrict_restrict measurableSet_Ici,
-      inter_eq_right.mpr fun u (hu : u ∈ Ioc (0 : ℝ) T) ↦ mem_Ici.mpr hu.1.le]
-  by_cases hint : IntegrableOn f (Ioc (0 : ℝ) T) volume
-  · rw [intervalIntegral.integral_of_le T.coe_nonneg, ← hmap,
-      integral_map NNReal.continuous_coe.measurable.aemeasurable
-        (by rw [hmap]; exact hint.aestronglyMeasurable)]
-  · have hnot_dom : ¬ Integrable (fun s : ℝ≥0 ↦ f (s : ℝ)) (timeMeasure T) := fun h ↦
-      hint (by rw [IntegrableOn, ← hmap]
-               exact (NNReal.isClosedEmbedding_coe.measurableEmbedding.integrable_map_iff).mpr h)
-    rw [intervalIntegral.integral_of_le T.coe_nonneg, integral_undef hnot_dom, integral_undef hint]
+  rw [integral_timeMeasure T (fun s : ℝ≥0 ↦ f (s : ℝ))]
+  refine intervalIntegral.integral_congr fun u hu ↦ ?_
+  rw [uIcc_of_le T.coe_nonneg] at hu
+  rw [Real.coe_toNNReal u hu.1]
 
 end Helpers
 
@@ -227,36 +180,22 @@ theorem IsPreBrownianReal.wienerIntegralL2_restriction_eq (hB : IsPreBrownianRea
     (hg : ⇑g =ᵐ[timeMeasure T] (Ioc 0 s).indicator ⇑f) :
     hB.wienerIntegralL2 T g = hB.wienerIntegralL2 s f := by
   let L : Lp ℝ 2 (timeMeasure s) →L[ℝ] Lp ℝ 2 P :=
-    (hB.wienerIntegralL2 T).toContinuousLinearMap.comp (extendTimeLp hsT)
+    (hB.wienerIntegralL2 T).toContinuousLinearMap.comp
+      (timeMeasureExtendLp ℝ hsT).toContinuousLinearMap
   have hL_eq : L = (hB.wienerIntegralL2 s).toContinuousLinearMap := by
     refine hB.eq_wienerIntegralL2_of_indicatorConstLp_Ioc s L fun a b hab ↦ ?_
-    let f₀ : Lp ℝ 2 (timeMeasure s) :=
-      indicatorConstLp 2 (s := Ioc a b) measurableSet_Ioc (measure_ne_top _ _) 1
-    let g₀ : Lp ℝ 2 (timeMeasure T) :=
-      indicatorConstLp 2 (s := Ioc (min a s) (min b s)) measurableSet_Ioc (measure_ne_top _ _) 1
-    have hres_s : ⇑f₀ =ᵐ[(timeMeasure T).restrict (Ioc 0 s)]
-        (Ioc a b).indicator fun _ ↦ (1 : ℝ) := by
-      rw [timeMeasure_restrict, min_eq_left hsT]; exact indicatorConstLp_coeFn
-    have hinter : Ioc (0 : ℝ≥0) s ∩ Ioc a b = Ioc (min a s) (min b s) := by
-      rw [Set.Ioc_inter_Ioc, max_eq_right (zero_le : 0 ≤ a), min_comm s b]
-      rcases le_or_gt a s with has | hsa
-      · rw [min_eq_left has]
-      · rw [min_eq_right hsa.le, min_eq_right (hsa.le.trans hab),
-          Set.Ioc_eq_empty (not_lt.mpr hsa.le), Set.Ioc_eq_empty (lt_irrefl _)]
-    have hext_eq : extendTimeLp hsT f₀ = g₀ := by
-      apply Lp.ext
-      filter_upwards [(memLp_indicator_Ioc_timeMeasure hsT f₀).coeFn_toLp,
-        indicator_ae_eq_of_restrict measurableSet_Ioc hres_s,
-        (indicatorConstLp_coeFn (μ := timeMeasure T) (p := 2)
-          (s := Ioc (min a s) (min b s)) (hs := measurableSet_Ioc)
-          (hμs := measure_ne_top _ _) (c := (1 : ℝ)))] with x h1 h2 h3
-      rw [show extendTimeLp hsT f₀ x = _ from h1, h2, h3, Set.indicator_indicator, hinter]
-    change hB.wienerIntegralL2 T (extendTimeLp hsT f₀) = _
-    rw [hext_eq, hB.wienerIntegralL2_indicatorConstLp_Ioc_of_le T (min_le_min_right s hab) 1,
-      one_smul, min_eq_left ((min_le_right b s).trans hsT),
-      min_eq_left ((min_le_right a s).trans hsT)]
-  have hg_eq : g = extendTimeLp hsT f := Lp.ext <| by
-    filter_upwards [hg, (memLp_indicator_Ioc_timeMeasure hsT f).coeFn_toLp] with x hx1 hx2
+    change hB.wienerIntegralL2 T
+      (timeMeasureExtendLp ℝ hsT (indicatorConstLp 2 (s := Ioc a b)
+        measurableSet_Ioc (measure_ne_top _ _) (1 : ℝ))) = _
+    rw [timeMeasureExtendLp_indicatorConstLp_Ioc, hB.wienerIntegralL2_indicatorConstLp_Ioc]
+    split_ifs with h
+    · rw [one_smul, min_eq_left ((min_le_right b s).trans hsT),
+        min_eq_left (h.trans ((min_le_right b s).trans hsT)),
+        min_eq_left (h.trans (min_le_right b s))]
+    · have hsa : s ≤ a := le_of_not_ge (fun has ↦ h (le_min hab has))
+      rw [min_eq_right (hsa.trans hab), min_eq_right hsa, sub_self]
+  have hg_eq : g = timeMeasureExtendLp ℝ hsT f := Lp.ext <| by
+    filter_upwards [hg, coeFn_timeMeasureExtendLp (𝕜 := ℝ) hsT f] with x hx1 hx2
     exact hx1.trans hx2.symm
   rw [hg_eq]; exact congrArg (· f) hL_eq
 
@@ -310,9 +249,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {B : ℝ≥0 → Ω 
 private lemma memLp_ouKernel (γ : ℝ) (t T : ℝ≥0) :
     MemLp ((Ioc 0 t).indicator fun s : ℝ≥0 ↦ Real.exp (-γ * ((t : ℝ) - s))) 2
       (timeMeasure T) :=
-  (IsPreBrownianReal.memLp_continuous_timeMeasure T
-    (g := fun s : ℝ≥0 ↦ Real.exp (-γ * ((t : ℝ) - s))) (by fun_prop)).indicator
-    measurableSet_Ioc.nullMeasurableSet
+  ((by fun_prop : Continuous fun s : ℝ≥0 ↦ Real.exp (-γ * ((t : ℝ) - s))).memLp_timeMeasure
+    2 T).indicator measurableSet_Ioc.nullMeasurableSet
 
 private noncomputable def ouKernelLp (γ : ℝ) (t T : ℝ≥0) : Lp ℝ 2 (timeMeasure T) :=
   (memLp_ouKernel γ t T).toLp
@@ -326,9 +264,7 @@ private lemma ouKernelLp_coeFn (γ : ℝ) (t T : ℝ≥0) :
 private lemma ouKernelLp_coeFn_self (γ : ℝ) (t : ℝ≥0) :
     ⇑(ouKernelLp γ t t) =ᵐ[timeMeasure t]
       fun s : ℝ≥0 ↦ Real.exp (-γ * ((t : ℝ) - s)) := by
-  have hae : ∀ᵐ s ∂timeMeasure t, s ∈ Ioc 0 t := by
-    rw [timeMeasure_def]; exact ae_restrict_mem measurableSet_Ioc
-  filter_upwards [ouKernelLp_coeFn γ t t, hae] with s hs hmem
+  filter_upwards [ouKernelLp_coeFn γ t t, ae_mem_Ioc_timeMeasure t] with s hs hmem
   exact hs.trans (Set.indicator_of_mem hmem _)
 
 private lemma ouKernelLp_coeFn_indicator (γ : ℝ) {t T : ℝ≥0} (htT : t ≤ T) :
@@ -347,11 +283,6 @@ private lemma ornsteinUhlenbeckPathwise_ae_eq_ouKernelLp (hB : IsBrownianReal B 
     (ouKernelLp_coeFn_indicator γ htT)]
   exact hB.ornsteinUhlenbeckPathwise_ae_eq_wienerIntegralL2 γ μ σ x₀ t
     (ouKernelLp_coeFn_self γ t)
-
-private lemma covariance_congr_ae {X X' Y Y' : Ω → ℝ} (hX : X =ᵐ[P] X') (hY : Y =ᵐ[P] Y') :
-    cov[X, Y; P] = cov[X', Y'; P] := by
-  simp only [covariance, integral_congr_ae hX, integral_congr_ae hY]
-  refine integral_congr_ae ?_; filter_upwards [hX, hY] with ω h1 h2; rw [h1, h2]
 
 private lemma inner_ouKernelLp_of_le {γ : ℝ} (hγ : γ ≠ 0) {s t T : ℝ≥0} (hst : s ≤ t)
     (htT : t ≤ T) :
@@ -422,7 +353,7 @@ theorem IsBrownianReal.covariance_ornsteinUhlenbeckPathwise (hB : IsBrownianReal
       cov[ornsteinUhlenbeckPathwise γ μ σ x₀ B a,
         ornsteinUhlenbeckPathwise γ μ σ x₀ B b; P] =
         σ ^ 2 * ⟪ouKernelLp γ a T, ouKernelLp γ b T⟫_ℝ := by
-    rw [covariance_congr_ae (ornsteinUhlenbeckPathwise_ae_eq_ouKernelLp hB γ μ σ x₀ haT)
+    rw [TauCeti.covariance_congr_ae (ornsteinUhlenbeckPathwise_ae_eq_ouKernelLp hB γ μ σ x₀ haT)
         (ornsteinUhlenbeckPathwise_ae_eq_ouKernelLp hB γ μ σ x₀ hbT),
       covariance_const_add_left ((Lp.memLp _).integrable one_le_two |>.const_mul σ),
       covariance_const_add_right ((Lp.memLp _).integrable one_le_two |>.const_mul σ),
@@ -477,7 +408,7 @@ theorem IsBrownianReal.isGaussianProcess_ornsteinUhlenbeckPathwise (hB : IsBrown
     let X_I : Ω → (I → ℝ) :=
       fun ω ↦ I.restrict (ornsteinUhlenbeckPathwise γ μ σ x₀ B · ω)
     have hX_I_aemeas : AEMeasurable X_I P := AEMeasurable.of_eval fun i ↦
-      (hB.memLp_ornsteinUhlenbeckPathwise γ μ σ x₀ i.1).aestronglyMeasurable.aemeasurable
+      (hB.memLp_ornsteinUhlenbeckPathwise γ μ σ x₀ i.val).aestronglyMeasurable.aemeasurable
     refine ⟨hX_I_aemeas, isGaussian_of_map_eq_gaussianReal fun L ↦ ?_⟩
     let c : I → ℝ := fun i ↦ L (Pi.single i 1)
     have hL_eq (x : I → ℝ) : L x = ∑ i : I, c i * x i := by
@@ -485,20 +416,20 @@ theorem IsBrownianReal.isGaussianProcess_ornsteinUhlenbeckPathwise (hB : IsBrown
         ext j; simp [Finset.sum_apply, Pi.single_apply]
       conv_lhs => rw [hx, map_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, smul_eq_mul, mul_comm]
-    let m : ℝ := ∑ i : I, c i * ornsteinUhlenbeckMean γ μ i.1 x₀
-    let g : Lp ℝ 2 (timeMeasure T) := ∑ i : I, (c i * σ) • ouKernelLp γ i.1 T
-    have hae_coord : ∀ᵐ ω ∂P, ∀ i : I, ornsteinUhlenbeckPathwise γ μ σ x₀ B i.1 ω =
-        ornsteinUhlenbeckMean γ μ i.1 x₀ +
-          σ * (hB.toIsPreBrownianReal.wienerIntegralL2 T (ouKernelLp γ i.1 T) ω) :=
+    let m : ℝ := ∑ i : I, c i * ornsteinUhlenbeckMean γ μ i.val x₀
+    let g : Lp ℝ 2 (timeMeasure T) := ∑ i : I, (c i * σ) • ouKernelLp γ i.val T
+    have hae_coord : ∀ᵐ ω ∂P, ∀ i : I, ornsteinUhlenbeckPathwise γ μ σ x₀ B i.val ω =
+        ornsteinUhlenbeckMean γ μ i.val x₀ +
+          σ * (hB.toIsPreBrownianReal.wienerIntegralL2 T (ouKernelLp γ i.val T) ω) :=
       ae_all_iff.mpr fun i ↦
-        ornsteinUhlenbeckPathwise_ae_eq_ouKernelLp hB γ μ σ x₀ (Finset.le_sup (f := id) i.2)
+        ornsteinUhlenbeckPathwise_ae_eq_ouKernelLp hB γ μ σ x₀ (Finset.le_sup (f := id) i.property)
     have hae_g : ⇑(hB.toIsPreBrownianReal.wienerIntegralL2 T g) =ᵐ[P] fun ω ↦ ∑ i : I,
-        (c i * σ) * (hB.toIsPreBrownianReal.wienerIntegralL2 T (ouKernelLp γ i.1 T) ω) := by
+        (c i * σ) * (hB.toIsPreBrownianReal.wienerIntegralL2 T (ouKernelLp γ i.val T) ω) := by
       rw [show hB.toIsPreBrownianReal.wienerIntegralL2 T g = ∑ i : I,
-        (c i * σ) • hB.toIsPreBrownianReal.wienerIntegralL2 T (ouKernelLp γ i.1 T) by
+        (c i * σ) • hB.toIsPreBrownianReal.wienerIntegralL2 T (ouKernelLp γ i.val T) by
         simp [g, map_sum, map_smul]]
       exact lp_coeFn_finsetSum_smul Finset.univ (fun i ↦ c i * σ)
-        (fun i ↦ hB.toIsPreBrownianReal.wienerIntegralL2 T (ouKernelLp γ i.1 T))
+        (fun i ↦ hB.toIsPreBrownianReal.wienerIntegralL2 T (ouKernelLp γ i.val T))
     have hae_L : L ∘ X_I =ᵐ[P]
         fun ω ↦ m + hB.toIsPreBrownianReal.wienerIntegralL2 T g ω := by
       filter_upwards [hae_coord, hae_g] with ω hω_c hω_g
@@ -590,9 +521,9 @@ private lemma isGaussianProcess_sub_det {T : Type*} {X : T → Ω → ℝ}
     (hX : IsGaussianProcess X P) (m : T → ℝ) :
     IsGaussianProcess (fun t ω ↦ X t ω - m t) P where
   hasGaussianLaw I := by
-    let c : I → ℝ := fun i ↦ m i.1
+    let c : I → ℝ := fun i ↦ m i.val
     have hmeas : AEMeasurable (fun ω ↦ I.restrict (fun t ↦ X t ω - m t)) P :=
-      AEMeasurable.of_eval fun i ↦ (hX.aemeasurable i.1).sub aemeasurable_const
+      AEMeasurable.of_eval fun i ↦ (hX.aemeasurable i.val).sub aemeasurable_const
     refine ⟨hmeas, isGaussian_of_map_eq_gaussianReal fun L ↦ ?_⟩
     have hG : HasGaussianLaw (fun ω ↦ L (I.restrict (X · ω))) P := (hX.hasGaussianLaw I).map L
     have hsub := gaussianReal_sub_const ⟨hG.aemeasurable, hG.map_eq_gaussianReal⟩ (L c)
@@ -671,7 +602,7 @@ theorem IsBrownianReal.indepFun_sub_mean_ornsteinUhlenbeckPathwise (hB : IsBrown
     IndepFun
       (fun ω ↦ ornsteinUhlenbeckPathwise γ μ σ x₀ B t ω - ornsteinUhlenbeckMean γ μ
         ((t : ℝ) - s) (ornsteinUhlenbeckPathwise γ μ σ x₀ B s ω))
-      (fun ω (u : Set.Iic s) ↦ ornsteinUhlenbeckPathwise γ μ σ x₀ B u.1 ω) P := by
+      (fun ω (u : Set.Iic s) ↦ ornsteinUhlenbeckPathwise γ μ σ x₀ B u.val ω) P := by
   classical
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   let X : ℝ≥0 → Ω → ℝ := ornsteinUhlenbeckPathwise γ μ σ x₀ B
@@ -681,7 +612,7 @@ theorem IsBrownianReal.indepFun_sub_mean_ornsteinUhlenbeckPathwise (hB : IsBrown
     isGaussianProcess_sub_det (hB.isGaussianProcess_ornsteinUhlenbeckPathwise γ μ σ x₀)
       (fun r ↦ ornsteinUhlenbeckMean γ μ r x₀)
   have hG_joint : IsGaussianProcess
-      (Sum.elim (fun (_ : Unit) ω ↦ R ω) (fun (u : Set.Iic s) ω ↦ X₀ u.1 ω)) P := by
+      (Sum.elim (fun (_ : Unit) ω ↦ R ω) (fun (u : Set.Iic s) ω ↦ X₀ u.val ω)) P := by
     refine hGX₀.of_isGaussianProcess ?_
     rintro (_ | ⟨u, _⟩)
     · refine ⟨{s, t},
@@ -703,24 +634,24 @@ theorem IsBrownianReal.indepFun_sub_mean_ornsteinUhlenbeckPathwise (hB : IsBrown
     filter_upwards [residual_ae_eq_wienerIntegralL2 hB γ μ σ x₀ hst] with ω hω
     exact (pathwise_sub_mean_eq_centered γ μ σ x₀ B s t ω).symm.trans hω
   have hind₀ :
-      IndepFun (fun ω (_ : Unit) ↦ R ω) (fun ω (u : Set.Iic s) ↦ X₀ u.1 ω) P := by
+      IndepFun (fun ω (_ : Unit) ↦ R ω) (fun ω (u : Set.Iic s) ↦ X₀ u.val ω) P := by
     refine hG_joint.indepFun_of_covariance_eq_zero (fun _ ↦ hGX₀.aemeasurable _ |>.sub
-      ((hGX₀.aemeasurable _).const_mul _)) (fun u ↦ hGX₀.aemeasurable u.1) ?_
+      ((hGX₀.aemeasurable _).const_mul _)) (fun u ↦ hGX₀.aemeasurable u.val) ?_
     rintro _ ⟨u, hu : u ≤ s⟩
-    rw [covariance_congr_ae hR_ae (hX₀_ae u (hu.trans hst)),
+    rw [TauCeti.covariance_congr_ae hR_ae (hX₀_ae u (hu.trans hst)),
       hB.toIsPreBrownianReal.covariance_wienerIntegralL2, inner_smul_left, inner_smul_right,
       starRingEnd_apply, star_trivial, inner_ouKernelLp_residual_eq_zero γ hu hst, mul_zero,
       mul_zero]
   have hind₁ := hind₀.comp (measurable_pi_apply ()) (Measurable.of_eval fun u : Set.Iic s ↦
-    (measurable_pi_apply u).add_const (ornsteinUhlenbeckMean γ μ u.1 x₀))
+    (measurable_pi_apply u).add_const (ornsteinUhlenbeckMean γ μ u.val x₀))
   have heq1 : (fun ω ↦ ornsteinUhlenbeckPathwise γ μ σ x₀ B t ω -
       ornsteinUhlenbeckMean γ μ ((t : ℝ) - s)
         (ornsteinUhlenbeckPathwise γ μ σ x₀ B s ω)) =
       (fun g : Unit → ℝ ↦ g ()) ∘ (fun ω (_ : Unit) ↦ R ω) :=
     funext fun ω ↦ pathwise_sub_mean_eq_centered γ μ σ x₀ B s t ω
-  have heq2 : (fun ω (u : Set.Iic s) ↦ ornsteinUhlenbeckPathwise γ μ σ x₀ B u.1 ω) =
-      (fun g (u : Set.Iic s) ↦ g u + ornsteinUhlenbeckMean γ μ u.1 x₀) ∘
-        (fun ω (u : Set.Iic s) ↦ X₀ u.1 ω) := by
+  have heq2 : (fun ω (u : Set.Iic s) ↦ ornsteinUhlenbeckPathwise γ μ σ x₀ B u.val ω) =
+      (fun g (u : Set.Iic s) ↦ g u + ornsteinUhlenbeckMean γ μ u.val x₀) ∘
+        (fun ω (u : Set.Iic s) ↦ X₀ u.val ω) := by
     ext ω u; simp [X₀, X]
   rw [heq1, heq2]; exact hind₁
 
@@ -796,7 +727,7 @@ theorem exists_gluedWiener_ornsteinUhlenbeckCovariance_witness :
       (∀ ⦃b : ℝ⦄, 0 < b → StrictMono fun t : ℝ≥0 ↦ P.real {ω | b < X t ω}) ∧
       (∀ ⦃s t : ℝ≥0⦄, s ≤ t →
         IndepFun (fun ω ↦ X t ω - ornsteinUhlenbeckMean 1 0 ((t : ℝ) - s) (X s ω))
-          (fun ω (u : Set.Iic s) ↦ X u.1 ω) P) :=
+          (fun ω (u : Set.Iic s) ↦ X u.val ω) P) :=
   ⟨ℕ → C(unitInterval, ℝ), inferInstance, stdWienerInfinitePi, gluedWienerProcess,
     ornsteinUhlenbeckPathwise 1 0 1 0 gluedWienerProcess, inferInstance, inferInstance,
     isBrownianReal_gluedWienerProcess, rfl,

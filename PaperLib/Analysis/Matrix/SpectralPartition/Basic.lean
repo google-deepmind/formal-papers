@@ -86,6 +86,11 @@ finite resistor networks.
   `ElectricalNetwork.ResistorNetwork.laplacianMatrix_restrictEdges_le`,
   `ElectricalNetwork.ResistorNetwork.laplacianMatrix_eq_sum_supportGraph_edgeFinset`: restriction of
   resistor networks to edge subsets `E : Finset (Sym2 V)` and rank-one Laplacian decompositions.
+
+## References
+
+* Phevos Paschalidis, Ashley Zhuang, *Linear-Sized Spectral Sparsifiers and the Kadison-Singer
+  Problem*, arXiv:2308.12483 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -506,20 +511,12 @@ theorem finsetSumVecMulVec_add_of_disjoint {𝕜 ι d : Type*} [RCLike 𝕜] [De
     finsetSumVecMulVec (s ∪ t) v = finsetSumVecMulVec s v + finsetSumVecMulVec t v := by
   rw [finsetSumVecMulVec_def, finsetSumVecMulVec_def, finsetSumVecMulVec_def, Finset.sum_union hd]
 
-private lemma posSemidef_vecMulVec_star {𝕜 d : Type*} [RCLike 𝕜] (u : d → 𝕜) :
-    (Matrix.vecMulVec u (star u)).PosSemidef := by
-  have heq : Matrix.vecMulVec u (star u) = fun a b ↦ star (star u a) * star u b := by
-    ext a b
-    simp [vecMulVec_apply]
-  rw [heq]
-  exact TauCeti.posSemidef_rankOne (star u)
-
 /-- Every `Matrix.finsetSumVecMulVec s v` is positive semidefinite. -/
 theorem posSemidef_finsetSumVecMulVec {𝕜 ι d : Type*} [RCLike 𝕜] (s : Finset ι) (v : ι → d → 𝕜) :
     (finsetSumVecMulVec s v).PosSemidef := by
   rw [finsetSumVecMulVec_def]
   exact Finset.sum_induction _ PosSemidef (fun _ _ h₁ h₂ ↦ h₁.add h₂) PosSemidef.zero
-    fun i _ ↦ posSemidef_vecMulVec_star (v i)
+    fun i _ ↦ posSemidef_vecMulVec_self_star (v i)
 
 /-- Every `Matrix.sumVecMulVec v` is positive semidefinite. -/
 theorem posSemidef_sumVecMulVec {𝕜 ι d : Type*} [RCLike 𝕜] [Fintype ι] (v : ι → d → 𝕜) :
@@ -611,7 +608,7 @@ section LeverageBounds
 theorem posSemidef_of_vecMulVec_le {𝕜 d : Type*} [RCLike 𝕜]
     {A : Matrix d d 𝕜} {u : d → 𝕜} (hu : Matrix.vecMulVec u (star u) ≤ A) :
     A.PosSemidef :=
-  Matrix.nonneg_iff_posSemidef.mp ((posSemidef_vecMulVec_star u).nonneg.trans hu)
+  Matrix.nonneg_iff_posSemidef.mp ((posSemidef_vecMulVec_self_star u).nonneg.trans hu)
 
 private lemma posSemidef_fromBlocks_replicateCol_of_vecMulVec_le
     {𝕜 d : Type*} [RCLike 𝕜] [Finite d]
@@ -826,13 +823,6 @@ theorem trace_hermitianRangeProj_eq_rank {𝕜 ι : Type*} [RCLike 𝕜] [Fintyp
     {A : Matrix ι ι 𝕜} (hA : A.IsHermitian) :
     A.hermitianRangeProj.trace = (A.rank : 𝕜) := by
   set P : Matrix ι ι 𝕜 := A.hermitianRangeProj with hP
-  have hidem : P.mulVecLin * P.mulVecLin = (1 : 𝕜) • P.mulVecLin := by
-    rw [one_smul]
-    exact LinearMap.ext fun x ↦ by
-      simp only [mul_apply_eq_comp, mulVecLin_apply, mulVec_mulVec, hP, hermitianRangeProj_mul_self]
-  have htr : LinearMap.trace 𝕜 (ι → 𝕜) P.mulVecLin =
-      (1 : 𝕜) * (Module.finrank 𝕜 (LinearMap.range P.mulVecLin) : 𝕜) :=
-    TauCeti.LinearMap.trace_eq_mul_finrank_range hidem
   have hrange : LinearMap.range P.mulVecLin = LinearMap.range A.mulVecLin := by
     refine le_antisymm ?_ ?_
     · rintro _ ⟨x, rfl⟩
@@ -842,10 +832,9 @@ theorem trace_hermitianRangeProj_eq_rank {𝕜 ι : Type*} [RCLike 𝕜] [Fintyp
       refine ⟨A *ᵥ x, ?_⟩
       change P *ᵥ (A *ᵥ x) = A *ᵥ x
       rw [mulVec_mulVec, hP, hermitianRangeProj_mul_eq hA]
-  rw [← trace_toLin'_eq P]
-  change LinearMap.trace 𝕜 (ι → 𝕜) P.mulVecLin = (A.rank : 𝕜)
-  rw [htr, one_mul, hrange]
-  rfl
+  rw [IsIdempotentElem.trace_eq_rank (hermitianRangeProj_mul_self A)]
+  congr 1
+  rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin, hrange]
 
 /-- Exact leverage-score sum identity over a finite index set `s` and any `RCLike` field `𝕜`:
 `∑ i ∈ s, star (v i) ⬝ᵥ (finsetSumVecMulVec s v)⁺ *ᵥ v i = rank(finsetSumVecMulVec s v)`. -/

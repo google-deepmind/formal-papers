@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Probability.OptimalStopping.ConcaveMollification
 public import PaperLib.Probability.StochasticCalculus.LocalIntegral.Basic
-public import Mathlib.Probability.Process.HittingTime
+public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Probability.Process.Stopping
 public import TauCeti.Probability.BrownianMotion.Geometric.Basic
 
@@ -36,6 +36,11 @@ and Fatou limits in space and time, together with the Wiener-space positive witn
 ## Formalization notes
 
 None.
+
+## References
+
+* Shuqing Jiang, Zongxia Liang, Weiming Wu, *Stock loan with Automatic termination clause, cap
+  and margin*, arXiv:1005.1357 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -46,54 +51,6 @@ open MeasureTheory ProbabilityTheory Filter Set TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology
 
 namespace ProbabilityTheory
-
-private lemma le_of_le_hittingAfter_Iic {Ω : Type*} {S : ℝ≥0 → Ω → ℝ} {ω : Ω}
-    (hS : Continuous (S · ω)) {c : ℝ} (hc : c < S 0 ω) {t : ℝ≥0}
-    (ht : (t : WithTop ℝ≥0) ≤ hittingAfter S (Iic c) 0 ω) :
-    c ≤ S t ω := by
-  by_contra hlt
-  have hft : S t ω < c := not_le.mp hlt
-  let g : ℝ → ℝ := fun r ↦ S r.toNNReal ω
-  have h_toNN : Continuous Real.toNNReal :=
-    Continuous.subtype_mk (continuous_id.max continuous_const) _
-  have hg : ContinuousOn g (Icc 0 (t : ℝ)) := (hS.comp h_toNN).continuousOn
-  have hg0 : g 0 = S 0 ω := by simp [g]
-  have hgt : g (t : ℝ) = S t ω := by simp [g]
-  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc' (f := g) t.coe_nonneg hg
-    (show c ∈ Icc (g (t : ℝ)) (g 0) from ⟨by linarith, by linarith⟩)
-  let u₀ : ℝ≥0 := u.toNNReal
-  have hu_eq : (u₀ : ℝ) = u := max_eq_left hu.1
-  have hu_le : u₀ ≤ t := NNReal.coe_le_coe.mp (hu_eq ▸ hu.2)
-  have hSu : S u₀ ω = c := by simpa [g, u₀] using huc
-  have hut : u₀ < t := hu_le.lt_of_ne fun h ↦ by rw [h] at hSu; linarith
-  have hhit : hittingAfter S (Iic c) 0 ω < (t : WithTop ℝ≥0) :=
-    (hittingAfter_le_of_mem bot_le (show S u₀ ω ≤ c by linarith)).trans_lt
-      (WithTop.coe_lt_coe.mpr hut)
-  exact hhit.not_ge ht
-
-private lemma le_of_le_hittingAfter_Ici {Ω : Type*} {S : ℝ≥0 → Ω → ℝ} {ω : Ω}
-    (hS : Continuous (S · ω)) {c : ℝ} (hc : S 0 ω < c) {t : ℝ≥0}
-    (ht : (t : WithTop ℝ≥0) ≤ hittingAfter S (Ici c) 0 ω) :
-    S t ω ≤ c := by
-  by_contra hgt
-  have hct : c < S t ω := not_le.mp hgt
-  let g : ℝ → ℝ := fun r ↦ S r.toNNReal ω
-  have h_toNN : Continuous Real.toNNReal :=
-    Continuous.subtype_mk (continuous_id.max continuous_const) _
-  have hg : ContinuousOn g (Icc 0 (t : ℝ)) := (hS.comp h_toNN).continuousOn
-  have hg0 : g 0 = S 0 ω := by simp [g]
-  have hgt : g (t : ℝ) = S t ω := by simp [g]
-  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc (f := g) t.coe_nonneg hg
-    (show c ∈ Icc (g 0) (g (t : ℝ)) from ⟨by linarith, by linarith⟩)
-  let u₀ : ℝ≥0 := u.toNNReal
-  have hu_eq : (u₀ : ℝ) = u := max_eq_left hu.1
-  have hu_le : u₀ ≤ t := NNReal.coe_le_coe.mp (hu_eq ▸ hu.2)
-  have hSu : S u₀ ω = c := by simpa [g, u₀] using huc
-  have hut : u₀ < t := hu_le.lt_of_ne fun h ↦ by rw [h] at hSu; linarith
-  have hhit : hittingAfter S (Ici c) 0 ω < (t : WithTop ℝ≥0) :=
-    (hittingAfter_le_of_mem bot_le (show c ≤ S u₀ ω by linarith)).trans_lt
-      (WithTop.coe_lt_coe.mpr hut)
-  exact hhit.not_ge ht
 
 private lemma exp_neg_mul_le_max {α : ℝ} {t T : ℝ≥0} (ht : t ≤ T) :
     Real.exp (-α * (t : ℝ)) ≤ max 1 (Real.exp (-α * (T : ℝ))) := by
@@ -169,8 +126,8 @@ private lemma lintegral_discounted_stopped_le {Ω : Type*} {mΩ : MeasurableSpac
     {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) :
     let S := geometricBrownianMotion x (rTilde - δ) σ W
     let π : Ω → WithTop ℝ≥0 := fun ω ↦
-      min (min (τ ω) (hittingAfter S (Iic l) 0 ω))
-        (min (hittingAfter S (Ici M) 0 ω) (T : WithTop ℝ≥0))
+      min (min (τ ω) (Function.hittingAfter (S · ω) (Iic l) 0))
+        (min (Function.hittingAfter (S · ω) (Ici M) 0) (T : WithTop ℝ≥0))
     AEMeasurable (fun ω ↦ ENNReal.ofReal (Real.exp (-rTilde * (((π ω).untopD 0 : ℝ≥0) : ℝ)) *
       (Ici a).piecewise g 0 (S ((π ω).untopD 0) ω))) P ∧
     ∫⁻ ω, ENNReal.ofReal (Real.exp (-rTilde * (((π ω).untopD 0 : ℝ≥0) : ℝ)) *
@@ -178,7 +135,8 @@ private lemma lintegral_discounted_stopped_le {Ω : Type*} {mΩ : MeasurableSpac
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   let S := geometricBrownianMotion x (rTilde - δ) σ W
   let ρ : Ω → WithTop ℝ≥0 := fun ω ↦
-    min (min (τ ω) (hittingAfter S (Iic l) 0 ω)) (hittingAfter S (Ici M) 0 ω)
+    min (min (τ ω) (Function.hittingAfter (S · ω) (Iic l) 0))
+      (Function.hittingAfter (S · ω) (Ici M) 0)
   let π : Ω → WithTop ℝ≥0 := fun ω ↦ min (ρ ω) (T : WithTop ℝ≥0)
   have hS_sad : StronglyAdapted ℱ S :=
     (hW.adapted.stronglyAdapted_geometricBrownianMotion x (rTilde - δ) σ).adapted.stronglyAdapted
@@ -205,10 +163,12 @@ private lemma lintegral_discounted_stopped_le {Ω : Type*} {mΩ : MeasurableSpac
       rw [ite_eq_left_iff.mpr fun hn ↦ absurd (hπ_lt ω) hn]
     exact heq ▸ hm.ennreal_ofReal
   have hπ_eq_meas : (fun ω ↦ ENNReal.ofReal
-      (Real.exp (-rTilde * (((min (min (τ ω) (hittingAfter S (Iic l) 0 ω))
-        (min (hittingAfter S (Ici M) 0 ω) (T : WithTop ℝ≥0))).untopD 0 : ℝ≥0) : ℝ)) *
-        g₀ (S ((min (min (τ ω) (hittingAfter S (Iic l) 0 ω))
-          (min (hittingAfter S (Ici M) 0 ω) (T : WithTop ℝ≥0))).untopD 0) ω))) =
+      (Real.exp (-rTilde * (((min (min (τ ω) (Function.hittingAfter (S · ω) (Iic l) 0))
+        (min (Function.hittingAfter (S · ω) (Ici M) 0) (T : WithTop ℝ≥0))).untopD 0 :
+          ℝ≥0) : ℝ)) *
+        g₀ (S ((min (min (τ ω) (Function.hittingAfter (S · ω) (Iic l) 0))
+          (min (Function.hittingAfter (S · ω) (Ici M) 0)
+            (T : WithTop ℝ≥0))).untopD 0) ω))) =
       fun ω ↦ ENNReal.ofReal
         (Real.exp (-rTilde * (((π ω).untopD 0 : ℝ≥0) : ℝ)) * g₀ (S ((π ω).untopD 0) ω)) := by
     ext ω; dsimp only [π, ρ]; simp only [min_assoc]
@@ -222,12 +182,12 @@ private lemma lintegral_discounted_stopped_le {Ω : Type*} {mΩ : MeasurableSpac
     simp [S, geometricBrownianMotion_def, h0]
   have h_in_Icc : ∀ᵐ ω ∂P, ∀ t : ℝ≥0, (t : WithTop ℝ≥0) ≤ π ω → S t ω ∈ Icc l M := by
     filter_upwards [hS0_ae] with ω hS0 t ht
-    have htl : (t : WithTop ℝ≥0) ≤ hittingAfter S (Iic l) 0 ω :=
+    have htl : (t : WithTop ℝ≥0) ≤ Function.hittingAfter (S · ω) (Iic l) 0 :=
       ht.trans ((min_le_left _ _).trans ((min_le_left _ _).trans (min_le_right _ _)))
-    have htM : (t : WithTop ℝ≥0) ≤ hittingAfter S (Ici M) 0 ω :=
+    have htM : (t : WithTop ℝ≥0) ≤ Function.hittingAfter (S · ω) (Ici M) 0 :=
       ht.trans ((min_le_left _ _).trans (min_le_right _ _))
-    exact ⟨le_of_le_hittingAfter_Iic (hS_cont ω) (by linarith) htl,
-      le_of_le_hittingAfter_Ici (hS_cont ω) (by linarith) htM⟩
+    exact ⟨(hS_cont ω).ge_of_le_hittingAfter_Iic zero_le (by linarith) htl,
+      (hS_cont ω).le_of_le_hittingAfter_Ici zero_le (by linarith) htM⟩
   have hg_Ioi : ContinuousOn g (Ioi a) := hg_cont.mono Ioi_subset_Ici_self
   obtain ⟨Bg, hBg⟩ := IsCompact.exists_bound_of_continuousOn isCompact_Icc
     (hg_Ioi.mono (fun _ hy ↦ hal.trans_le hy.1 : Icc l M ⊆ Ioi a))
@@ -427,7 +387,7 @@ theorem expected_discounted_stopped_le_of_piecewise_concavity
     {Φ : Ω → ℝ} (hΦ_nn : ∀ᵐ ω ∂P, 0 ≤ Φ ω)
     (hΦ_le : ∀ᵐ ω ∂P,
       let S := geometricBrownianMotion x (rTilde - δ) σ W
-      let τa := hittingAfter S (Iic a) 0
+      let τa : Ω → WithTop ℝ≥0 := fun ω' ↦ Function.hittingAfter (S · ω') (Iic a) 0
       Φ ω ≤ if min (τ ω) (τa ω) < ⊤ then
         Real.exp (-rTilde * (((min (τ ω) (τa ω)).untopD 0 : ℝ≥0) : ℝ)) *
           g (S ((min (τ ω) (τa ω)).untopD 0) ω)
@@ -436,7 +396,7 @@ theorem expected_discounted_stopped_le_of_piecewise_concavity
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   by_cases hΦ_int : Integrable Φ P
   · let S := geometricBrownianMotion x (rTilde - δ) σ W
-    let τa : Ω → WithTop ℝ≥0 := hittingAfter S (Iic a) 0
+    let τa : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (S · ω) (Iic a) 0
     have hS_sad : StronglyAdapted ℱ S :=
       (hW.adapted.stronglyAdapted_geometricBrownianMotion x (rTilde - δ) σ).adapted.stronglyAdapted
     have hS_cont : ∀ ω, Continuous (S · ω) := fun ω ↦ by
@@ -468,18 +428,18 @@ theorem expected_discounted_stopped_le_of_piecewise_concavity
           (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
       simpa using tendsto_const_nhds.add hlim
     let G : ℕ → Ω → ℝ≥0∞ := fun m ω ↦
-      let π := min (τ ω) (hittingAfter S (Iic (l m)) 0 ω)
+      let π := min (τ ω) (Function.hittingAfter (S · ω) (Iic (l m)) 0)
       ENNReal.ofReal (if π < ⊤ then
         Real.exp (-rTilde * ((π.untopD 0 : ℝ≥0) : ℝ)) * g₀ (S (π.untopD 0) ω) else 0)
     have hG_meas : ∀ m : ℕ, AEMeasurable (G m) P := fun m ↦ by
-      have hπm : IsStoppingTime ℱ (min τ (hittingAfter S (Iic (l m)) 0)) :=
+      have hπm : IsStoppingTime ℱ (min τ fun ω ↦ Function.hittingAfter (S · ω) (Iic (l m)) 0) :=
         hτ.min (hS_sad.adapted.isStoppingTime_hittingAfter_of_isClosed hS_cont isClosed_Iic 0)
       exact (measurable_discounted_stopped hS_prog hπm hg₀_meas rTilde).ennreal_ofReal.aemeasurable
     have hG_le : ∀ m : ℕ, ∫⁻ ω, G m ω ∂P ≤ ENNReal.ofReal (g x) := fun m ↦ by
       let M : ℕ → ℝ := fun n ↦ x + (n : ℝ) + 1
       let f : ℕ → Ω → ℝ≥0∞ := fun n ω ↦
-        let π := min (min (τ ω) (hittingAfter S (Iic (l m)) 0 ω))
-          (min (hittingAfter S (Ici (M n)) 0 ω) ((n : ℝ≥0) : WithTop ℝ≥0))
+        let π := min (min (τ ω) (Function.hittingAfter (S · ω) (Iic (l m)) 0))
+          (min (Function.hittingAfter (S · ω) (Ici (M n)) 0) ((n : ℝ≥0) : WithTop ℝ≥0))
         ENNReal.ofReal (Real.exp (-rTilde * ((π.untopD 0 : ℝ≥0) : ℝ)) * g₀ (S (π.untopD 0) ω))
       have hf_all := fun n : ℕ ↦ lintegral_discounted_stopped_le hW hcont (hl_gt m) (hl_lt m)
         (by dsimp [M]; linarith : x < M n) (n : ℝ≥0) hg_cont hg_nn hg_c2 hg_kinks hg_bdd hg_le hτ
@@ -500,14 +460,16 @@ theorem expected_discounted_stopped_le_of_piecewise_concavity
               have hN₂' : Bω - x ≤ (n : ℝ) :=
                 hN₂.trans (Nat.cast_le.mpr (le_trans (le_max_right _ _) hn))
               dsimp [M]; linarith
-            have hnotM : ¬ (hittingAfter S (Ici (M n)) 0 ω ≤ (t₀ : WithTop ℝ≥0)) := by
-              rw [IsClosed.hittingAfter_le_iff isClosed_Ici (hS_cont ω)]
+            have hnotM : ¬ (Function.hittingAfter (S · ω) (Ici (M n)) 0 ≤ (t₀ : WithTop ℝ≥0)) := by
+              rw [isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+                (hS_cont ω).isRightContinuous]
               rintro ⟨u, hu, huM⟩
               have hub := hBω ⟨u, hu, rfl⟩
               linarith [mem_Ici.mp huM]
-            have htM : (t₀ : WithTop ℝ≥0) < hittingAfter S (Ici (M n)) 0 ω := not_le.mp hnotM
-            have hmin_eq : min (min (τ ω) (hittingAfter S (Iic (l m)) 0 ω))
-                (min (hittingAfter S (Ici (M n)) 0 ω) ((n : ℝ≥0) : WithTop ℝ≥0)) =
+            have htM : (t₀ : WithTop ℝ≥0) < Function.hittingAfter (S · ω) (Ici (M n)) 0 :=
+              not_le.mp hnotM
+            have hmin_eq : min (min (τ ω) (Function.hittingAfter (S · ω) (Iic (l m)) 0))
+                (min (Function.hittingAfter (S · ω) (Ici (M n)) 0) ((n : ℝ≥0) : WithTop ℝ≥0)) =
                 (t₀ : WithTop ℝ≥0) := by
               rw [← ht₀]
               exact min_eq_left (le_min (ht₀ ▸ htM.le) (ht₀ ▸ WithTop.coe_le_coe.mpr hn1))
@@ -533,7 +495,8 @@ theorem expected_discounted_stopped_le_of_piecewise_concavity
           obtain ⟨t₀, ht₀⟩ := WithTop.ne_top_iff_exists.mp hτ_fin.ne
           have h_pos_on : ∀ u ∈ Icc (0 : ℝ≥0) t₀, a < S u ω := fun u hu ↦ by
             by_contra hle
-            have hhit : τa ω ≤ (u : WithTop ℝ≥0) := hittingAfter_le_of_mem hu.1 (not_lt.mp hle)
+            have hhit : τa ω ≤ (u : WithTop ℝ≥0) :=
+              Function.hittingAfter_le_of_mem hu.1 (not_lt.mp hle)
             exact (hhit.trans (WithTop.coe_le_coe.mpr hu.2)).not_gt (ht₀ ▸ hlt)
           obtain ⟨u₀, hu₀, hmin⟩ := isCompact_Icc.exists_isMinOn
             ⟨0, le_rfl, bot_le⟩ (hS_cont ω).continuousOn
@@ -542,99 +505,102 @@ theorem expected_discounted_stopped_le_of_piecewise_concavity
             hl_tend.eventually (Iio_mem_nhds ha_lt)
           refine le_liminf_of_le (isBoundedUnder_of ⟨⊤, fun _ ↦ le_top⟩).isCoboundedUnder_ge
             (h_ev.mono fun m hm ↦ ?_)
-          have hnot_l : ¬ (hittingAfter S (Iic (l m)) 0 ω ≤ (t₀ : WithTop ℝ≥0)) := by
-            rw [IsClosed.hittingAfter_le_iff isClosed_Iic (hS_cont ω)]
+          have hnot_l : ¬ (Function.hittingAfter (S · ω) (Iic (l m)) 0 ≤ (t₀ : WithTop ℝ≥0)) := by
+            rw [isClosed_Iic.hittingAfter_le_iff_of_isRightContinuous (hS_cont ω).isRightContinuous]
             rintro ⟨u, hu, hul⟩
             exact (hmin hu).not_gt (hul.trans_lt hm)
-          have hmin_eq : min (τ ω) (hittingAfter S (Iic (l m)) 0 ω) = min (τ ω) (τa ω) := by
+          have hmin_eq : min (τ ω) (Function.hittingAfter (S · ω) (Iic (l m)) 0) =
+              min (τ ω) (τa ω) := by
             rw [min_eq_left hlt.le, min_eq_left (ht₀ ▸ (not_le.mp hnot_l).le)]
           dsimp only [G]; rw [hmin_eq, ite_eq_left_iff.mpr fun h ↦ absurd hfin h]
         · have hle : τa ω ≤ τ ω := not_lt.mp hlt
           have hτa_fin : τa ω < ⊤ := by rwa [min_eq_right hle] at hfin
           let t_a : ℝ≥0 := (τa ω).untopD 0
+          let τl : ℕ → WithTop ℝ≥0 := fun m ↦ Function.hittingAfter (S · ω) (Iic (l m)) 0
           have ht_a_coe : (t_a : WithTop ℝ≥0) = τa ω := by
             obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.mp hτa_fin.ne
             dsimp only [t_a]; rw [← ht, WithTop.untopD_coe]
-          have hτl_le_τa : ∀ m : ℕ, hittingAfter S (Iic (l m)) 0 ω ≤ τa ω := fun m ↦ by
+          have hτl_le_τa : ∀ m : ℕ, τl m ≤ τa ω := fun m ↦ by
             rcases eq_or_ne (τa ω) ⊤ with htop | hne
             · rw [htop]; exact le_top
-            · obtain ⟨t, ht, _, hSt⟩ := isClosed_Iic.exists_hittingAfter_eq (hS_cont ω) hne
-              dsimp only [τa]; rw [ht]
-              exact hittingAfter_le_of_mem bot_le (hSt.trans (hl_gt m).le)
-          have hτl_mono : Monotone fun m ↦ (hittingAfter S (Iic (l m)) 0 ω).untopD 0 :=
-            fun m₁ m₂ hm ↦ by
-              have h1 : hittingAfter S (Iic (l m₁)) 0 ω ≤ hittingAfter S (Iic (l m₂)) 0 ω := by
-                have hfin2 : hittingAfter S (Iic (l m₂)) 0 ω ≠ ⊤ :=
-                  ((hτl_le_τa m₂).trans_lt hτa_fin).ne
-                obtain ⟨t, ht, _, hSt⟩ := isClosed_Iic.exists_hittingAfter_eq (hS_cont ω) hfin2
-                rw [ht]
-                exact hittingAfter_le_of_mem bot_le (hSt.trans (hl_anti hm))
-              have hfin2 : hittingAfter S (Iic (l m₂)) 0 ω < ⊤ := (hτl_le_τa m₂).trans_lt hτa_fin
-              have hfin1 : hittingAfter S (Iic (l m₁)) 0 ω < ⊤ := h1.trans_lt hfin2
-              obtain ⟨t₁, ht₁⟩ := WithTop.ne_top_iff_exists.mp hfin1.ne
-              obtain ⟨t₂, ht₂⟩ := WithTop.ne_top_iff_exists.mp hfin2.ne
-              rw [← ht₁, ← ht₂, WithTop.coe_le_coe] at h1
-              dsimp only
-              rw [← ht₁, ← ht₂]; exact h1
-          have hτl_ub : ∀ m : ℕ, (hittingAfter S (Iic (l m)) 0 ω).untopD 0 ≤ t_a := fun m ↦ by
+            · obtain ⟨t, ht, _, hSt⟩ := isClosed_Iic.exists_hittingAfter_eq_of_isRightContinuous
+                (hS_cont ω).isRightContinuous hne
+              dsimp only [τl, τa]; rw [ht]
+              exact Function.hittingAfter_le_of_mem bot_le (hSt.trans (hl_gt m).le)
+          have hτl_mono : Monotone fun m ↦ (τl m).untopD 0 := fun m₁ m₂ hm ↦ by
+            have h1 : τl m₁ ≤ τl m₂ := by
+              have hfin2 : τl m₂ ≠ ⊤ := ((hτl_le_τa m₂).trans_lt hτa_fin).ne
+              obtain ⟨t, ht, _, hSt⟩ := isClosed_Iic.exists_hittingAfter_eq_of_isRightContinuous
+                (hS_cont ω).isRightContinuous hfin2
+              dsimp only [τl]; rw [ht]
+              exact Function.hittingAfter_le_of_mem bot_le (hSt.trans (hl_anti hm))
+            have hfin2 : τl m₂ < ⊤ := (hτl_le_τa m₂).trans_lt hτa_fin
+            have hfin1 : τl m₁ < ⊤ := h1.trans_lt hfin2
+            obtain ⟨t₁, ht₁⟩ := WithTop.ne_top_iff_exists.mp hfin1.ne
+            obtain ⟨t₂, ht₂⟩ := WithTop.ne_top_iff_exists.mp hfin2.ne
+            rw [← ht₁, ← ht₂, WithTop.coe_le_coe] at h1
+            dsimp only
+            rw [← ht₁, ← ht₂]; exact h1
+          have hτl_ub : ∀ m : ℕ, (τl m).untopD 0 ≤ t_a := fun m ↦ by
             have hle_m := (hτl_le_τa m).trans_eq ht_a_coe.symm
             obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.mp ((hτl_le_τa m).trans_lt hτa_fin).ne
             rw [← ht, WithTop.coe_le_coe] at hle_m
             rw [← ht]; exact hle_m
-          have h_tend_t : Tendsto (fun m ↦ (hittingAfter S (Iic (l m)) 0 ω).untopD 0)
-              atTop (𝓝 t_a) := by
+          have h_tend_t : Tendsto (fun m ↦ (τl m).untopD 0) atTop (𝓝 t_a) := by
             obtain ⟨t_star, h_star⟩ := (tendsto_atTop_of_monotone hτl_mono).resolve_left
                 fun htop ↦ by
               obtain ⟨m, hm⟩ := (tendsto_atTop.mp htop (t_a + 1)).exists
               exact (hτl_ub m).not_gt ((lt_add_of_pos_right t_a zero_lt_one).trans_le hm)
             have h_star_le : t_star ≤ t_a := le_of_tendsto h_star (.of_forall hτl_ub)
             have hS_star : S t_star ω = a := by
-              have hS_tend : Tendsto (fun m ↦ S ((hittingAfter S (Iic (l m)) 0 ω).untopD 0) ω)
+              have hS_tend : Tendsto (fun m ↦ S ((τl m).untopD 0) ω)
                   atTop (𝓝 (S t_star ω)) := ((hS_cont ω).tendsto t_star).comp h_star
-              have h_ge_a : ∀ m : ℕ, a ≤ S ((hittingAfter S (Iic (l m)) 0 ω).untopD 0) ω :=
-                fun m ↦ le_of_le_hittingAfter_Iic (hS_cont ω) (by linarith)
+              have h_ge_a : ∀ m : ℕ, a ≤ S ((τl m).untopD 0) ω := fun m ↦
+                (hS_cont ω).ge_of_le_hittingAfter_Iic zero_le (by linarith)
                   ((WithTop.coe_le_coe.mpr (hτl_ub m)).trans_eq ht_a_coe)
-              have h_le_l : ∀ m : ℕ, S ((hittingAfter S (Iic (l m)) 0 ω).untopD 0) ω ≤ l m :=
-                fun m ↦ by
-                  have hne := ((hτl_le_τa m).trans_lt hτa_fin).ne
-                  obtain ⟨t, ht, _, hSt⟩ := isClosed_Iic.exists_hittingAfter_eq (hS_cont ω) hne
-                  rw [ht]; exact hSt
+              have h_le_l : ∀ m : ℕ, S ((τl m).untopD 0) ω ≤ l m := fun m ↦ by
+                have hne := ((hτl_le_τa m).trans_lt hτa_fin).ne
+                obtain ⟨t, ht, _, hSt⟩ := isClosed_Iic.exists_hittingAfter_eq_of_isRightContinuous
+                  (hS_cont ω).isRightContinuous hne
+                dsimp only [τl]; rw [ht]; exact hSt
               exact tendsto_nhds_unique hS_tend (tendsto_of_tendsto_of_tendsto_of_le_of_le
                 tendsto_const_nhds hl_tend h_ge_a h_le_l)
             have hta_le_star : t_a ≤ t_star := by
               have hhit : τa ω ≤ (t_star : WithTop ℝ≥0) :=
-                hittingAfter_le_of_mem bot_le (show S t_star ω ≤ a by linarith)
+                Function.hittingAfter_le_of_mem bot_le (show S t_star ω ≤ a by linarith)
               exact WithTop.coe_le_coe.mp (ht_a_coe.symm ▸ hhit)
             rwa [← le_antisymm h_star_le hta_le_star]
-          have hS_tend : Tendsto (fun m ↦ S ((hittingAfter S (Iic (l m)) 0 ω).untopD 0) ω)
+          have hS_tend : Tendsto (fun m ↦ S ((τl m).untopD 0) ω)
               atTop (𝓝 (S t_a ω)) := ((hS_cont ω).tendsto t_a).comp h_tend_t
-          have hSa_mem : S t_a ω ∈ Ici a := le_of_le_hittingAfter_Iic (hS_cont ω) (by linarith)
-            ht_a_coe.le
-          have hg_tend : Tendsto (fun m ↦ g₀ (S ((hittingAfter S (Iic (l m)) 0 ω).untopD 0) ω))
+          have hSa_mem : S t_a ω ∈ Ici a :=
+            (hS_cont ω).ge_of_le_hittingAfter_Iic zero_le (by linarith) ht_a_coe.le
+          have hg_tend : Tendsto (fun m ↦ g₀ (S ((τl m).untopD 0) ω))
               atTop (𝓝 (g₀ (S t_a ω))) := by
-            have heq : ∀ m : ℕ, g₀ (S ((hittingAfter S (Iic (l m)) 0 ω).untopD 0) ω) =
-                g (S ((hittingAfter S (Iic (l m)) 0 ω).untopD 0) ω) := fun m ↦
-              Set.piecewise_eq_of_mem _ _ _ (le_of_le_hittingAfter_Iic (hS_cont ω) (by linarith)
-                ((WithTop.coe_le_coe.mpr (hτl_ub m)).trans_eq ht_a_coe))
+            have heq : ∀ m : ℕ, g₀ (S ((τl m).untopD 0) ω) =
+                g (S ((τl m).untopD 0) ω) := fun m ↦
+              Set.piecewise_eq_of_mem _ _ _ ((hS_cont ω).ge_of_le_hittingAfter_Iic zero_le
+                (by linarith) ((WithTop.coe_le_coe.mpr (hτl_ub m)).trans_eq ht_a_coe))
             simp_rw [heq]
             dsimp only [g₀]
             rw [Set.piecewise_eq_of_mem _ _ _ hSa_mem]
             exact (hg_cont.continuousWithinAt hSa_mem).tendsto.comp
               (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hS_tend (.of_forall fun m ↦
-                le_of_le_hittingAfter_Iic (hS_cont ω) (by linarith)
+                (hS_cont ω).ge_of_le_hittingAfter_Iic zero_le (by linarith)
                   ((WithTop.coe_le_coe.mpr (hτl_ub m)).trans_eq ht_a_coe)))
           have hexp_tend : Tendsto (fun m ↦ Real.exp
-              (-rTilde * (((hittingAfter S (Iic (l m)) 0 ω).untopD 0 : ℝ≥0) : ℝ)))
+              (-rTilde * (((τl m).untopD 0 : ℝ≥0) : ℝ)))
               atTop (𝓝 (Real.exp (-rTilde * (t_a : ℝ)))) :=
             (Real.continuous_exp.tendsto _).comp (tendsto_const_nhds.mul
               ((NNReal.continuous_coe.tendsto _).comp h_tend_t))
           have hG_eq : ∀ m : ℕ, G m ω = ENNReal.ofReal
-              (Real.exp (-rTilde * (((hittingAfter S (Iic (l m)) 0 ω).untopD 0 : ℝ≥0) : ℝ)) *
-                g₀ (S ((hittingAfter S (Iic (l m)) 0 ω).untopD 0) ω)) := fun m ↦ by
-            have hmin_eq : min (τ ω) (hittingAfter S (Iic (l m)) 0 ω) =
-                hittingAfter S (Iic (l m)) 0 ω :=
+              (Real.exp (-rTilde * (((τl m).untopD 0 : ℝ≥0) : ℝ)) *
+                g₀ (S ((τl m).untopD 0) ω)) := fun m ↦ by
+            have hmin_eq : min (τ ω) (τl m) = τl m :=
               min_eq_right ((hτl_le_τa m).trans hle)
             dsimp only [G]
+            change ENNReal.ofReal (if min (τ ω) (τl m) < ⊤ then
+              Real.exp (-rTilde * (((min (τ ω) (τl m)).untopD 0 : ℝ≥0) : ℝ)) *
+                g₀ (S ((min (τ ω) (τl m)).untopD 0) ω) else 0) = _
             rw [hmin_eq, ite_eq_left_iff.mpr fun h ↦ absurd ((hτl_le_τa m).trans_lt hτa_fin) h]
           have hG_tend : Tendsto (fun m ↦ G m ω) atTop (𝓝 (ENNReal.ofReal
               (Real.exp (-rTilde * (t_a : ℝ)) * g₀ (S t_a ω)))) := by
@@ -655,7 +621,7 @@ theorem expected_discounted_stopped_le_of_piecewise_concavity
         have ht_le_τa : (t : WithTop ℝ≥0) ≤ τa ω := ht ▸ min_le_right _ _
         have hS_mem : S ((min (τ ω) (τa ω)).untopD 0) ω ∈ Ici a := by
           rw [← ht, WithTop.untopD_coe]
-          exact le_of_le_hittingAfter_Iic (hS_cont ω) (by linarith) ht_le_τa
+          exact (hS_cont ω).ge_of_le_hittingAfter_Iic zero_le (by linarith) ht_le_τa
         dsimp only [g₀]
         rw [Set.piecewise_eq_of_mem _ _ _ hS_mem]
         simpa [S, τa, hfin] using hle
@@ -674,15 +640,16 @@ theorem expected_discounted_stopped_le_of_piecewise_concavity
 
 /-- **Wiener-space witness** for `expected_discounted_stopped_le_of_piecewise_concavity` on
 `(ℕ → C(unitInterval, ℝ), stdWienerInfinitePi)` with `g(y) = min (y - 1) 1` (concave kink at `2`),
-`x = 2`, `rTilde = 1`, `δ = 1`, `σ = 1`, `a = 1`, and `τ = hittingAfter S (Ici 3) 0`. -/
+`x = 2`, `rTilde = 1`, `δ = 1`, `σ = 1`, `a = 1`, and
+`τ ω = Function.hittingAfter (S · ω) (Ici 3) 0`. -/
 theorem exists_expected_discounted_stopped_le_witness :
     ∃ (Ω : Type) (mΩ : MeasurableSpace Ω) (P : @Measure Ω mΩ)
       (_ : @IsProbabilityMeasure Ω mΩ P) (ℱ : Filtration ℝ≥0 mΩ) (W : ℝ≥0 → Ω → ℝ),
       Nontrivial Ω ∧ IsFilteredPreBrownianReal ℱ W P ∧
       let g : ℝ → ℝ := fun y ↦ if y ≤ 2 then y - 1 else 1
       let S : ℝ≥0 → Ω → ℝ := geometricBrownianMotion 2 0 1 W
-      let τ : Ω → WithTop ℝ≥0 := hittingAfter S (Ici 3) 0
-      let τa : Ω → WithTop ℝ≥0 := hittingAfter S (Iic 1) 0
+      let τ : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (S · ω) (Ici 3) 0
+      let τa : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (S · ω) (Iic 1) 0
       IsStoppingTime ℱ τ ∧
       ∫ ω, (if min (τ ω) (τa ω) < ⊤ then
         Real.exp (-(((min (τ ω) (τa ω)).untopD 0 : ℝ≥0) : ℝ)) *
@@ -762,8 +729,10 @@ theorem exists_expected_discounted_stopped_le_witness :
     simp_rw [S, geometricBrownianMotion_def]
     exact continuous_const.mul (Real.continuous_exp.comp
       ((continuous_const.mul NNReal.continuous_coe).add (continuous_const.mul (hcW ω))))
-  let τ : (ℕ → C(unitInterval, ℝ)) → WithTop ℝ≥0 := hittingAfter S (Ici 3) 0
-  let τa : (ℕ → C(unitInterval, ℝ)) → WithTop ℝ≥0 := hittingAfter S (Iic 1) 0
+  let τ : (ℕ → C(unitInterval, ℝ)) → WithTop ℝ≥0 :=
+    fun ω ↦ Function.hittingAfter (S · ω) (Ici 3) 0
+  let τa : (ℕ → C(unitInterval, ℝ)) → WithTop ℝ≥0 :=
+    fun ω ↦ Function.hittingAfter (S · ω) (Iic 1) 0
   have hτ : IsStoppingTime ℱ τ :=
     hS_ad.isStoppingTime_hittingAfter_of_isClosed hS_cont isClosed_Ici 0
   have hΦ_nn : ∀ᵐ ω ∂stdWienerInfinitePi, 0 ≤ if min (τ ω) (τa ω) < ⊤ then
@@ -775,7 +744,8 @@ theorem exists_expected_discounted_stopped_le_witness :
       have hS0 : S 0 ω = 2 := by simp [S, geometricBrownianMotion_def, h0]
       have hge1 : 1 ≤ S ((min (τ ω) (τa ω)).untopD 0) ω := by
         rw [← ht, WithTop.untopD_coe]
-        exact le_of_le_hittingAfter_Iic (hS_cont ω) (by linarith) (ht ▸ min_le_right _ _)
+        exact (hS_cont ω).ge_of_le_hittingAfter_Iic zero_le (by linarith)
+          (ht ▸ min_le_right _ _)
       exact mul_nonneg (Real.exp_pos _).le (hg_nn _ hge1)
     · exact le_rfl
   have h_ver := expected_discounted_stopped_le_of_piecewise_concavity hW hcW

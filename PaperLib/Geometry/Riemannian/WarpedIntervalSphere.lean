@@ -30,6 +30,7 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.WarpedProd.Ricci
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.WarpedProd
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
 # Warped-Product Riemannian Manifolds `[a, b] ×_f S^m`
@@ -628,9 +629,11 @@ private lemma hessian_comp_fst_warpedProd_withMetric
             inner ℝ (mgradient I φ p.ofWithMetric.1) (mgradient I u p.ofWithMetric.1)) *
           inner ℝ (tangentSpaceProdEquiv p.ofWithMetric v').2
             (tangentSpaceProdEquiv p.ofWithMetric w').2 := by
-    rw [hessian_def, hgrad_eq, hwarp.inner_eq,
+    rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, hgrad_eq,
+      hwarp.inner_eq,
       hwarp.tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField_zero hφ hgrad_md v']
-    simp only [inner_smul_left, RCLike.conj_to_real, hessian_def, ← inner_mgradient]
+    simp only [inner_smul_left, RCLike.conj_to_real,
+      ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, ← inner_mgradient]
     have hdiv : φ p.ofWithMetric.1 ^ 2 *
         (inner ℝ (mgradient I φ p.ofWithMetric.1) (mgradient I u p.ofWithMetric.1) /
           φ p.ofWithMetric.1 *
@@ -1162,7 +1165,7 @@ private lemma riemannianVolume_warpedProd_eq
     let _ : MeasurableSpace (E × F) := TauCeti.extChartAtMeasurableSpaceE
     have hR := TauCeti.measurableEmbedding_extChartAt_restrict (I := I.prod J) α
     rw [← Set.image_domRestrict]
-    exact hR.measurableSet_image.mpr (hs.preimage measurable_subtype_coe)
+    exact hR.measurableSet_image.mpr (hs.preimage measurable_subtypeVal)
   have hRHS_ind :
       @MeasureTheory.lintegral (E × F) TauCeti.extChartAtMeasurableSpaceE
         ((@Module.Basis.addHaar _ _ _ _ _ TauCeti.extChartAtMeasurableSpaceE
@@ -1235,7 +1238,7 @@ private lemma riemannianVolume_warpedProd_eq
       have hR := TauCeti.measurableEmbedding_extChartAt_restrict (I := J) α.2
       rw [← Set.image_domRestrict]
       exact hR.measurableSet_image.mpr
-        ((hs.preimage measurable_prodMk_left).preimage measurable_subtype_coe)
+        ((hs.preimage measurable_prodMk_left).preimage measurable_subtypeVal)
     rw [← mul_assoc, ← ENNReal.ofReal_mul (TauCeti.chartVolumeDensity_nonneg _ _),
       ← lintegral_const_mul' _ _ (by simp),
       ← lintegral_indicator himg2_meas, ← lintegral_indicator he2_tgt_meas]

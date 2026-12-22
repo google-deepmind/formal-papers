@@ -68,7 +68,8 @@ theorem elemPathFace_elemPathFace {V : Type u} {n : ℕ} {i j : Fin (n + 2)} (hi
     elemPathFace i (elemPathFace j.succ γ) = elemPathFace j (elemPathFace i.castSucc γ) := by
   ext k; simp only [elemPathFace_apply]; congr 1; ext
   simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc, Fin.val_succ, apply_ite Fin.val]
-  have hij' : i.1 ≤ j.1 := hij; have := i.2; have := j.2; have := k.2; split_ifs <;> omega
+  have hij' : i.val ≤ j.val := hij; have := i.isLt; have := j.isLt; have :=
+    k.isLt; split_ifs <;> omega
 
 /-- Reversal of an elementary `n`-path `(v_0, …, v_n) ↦ (v_n, …, v_0)`. -/
 def elemPathRev {V : Type u} {n : ℕ} (γ : ElemPath V n) : ElemPath V n := γ ∘ Fin.rev
@@ -118,13 +119,13 @@ abbrev RegularElemPath (V : Type u) (n : ℕ) : Type u := {γ : ElemPath V n // 
 
 /-- Reversal of a regular elementary `n`-path. -/
 def RegularElemPath.rev {V : Type u} {n : ℕ} (γ : RegularElemPath V n) : RegularElemPath V n :=
-  ⟨elemPathRev γ.1, isRegularElemPath_elemPathRev_iff.mpr γ.2⟩
+  ⟨elemPathRev γ.val, isRegularElemPath_elemPathRev_iff.mpr γ.property⟩
 
 @[simp] theorem RegularElemPath.coe_rev {V : Type u} {n : ℕ} (γ : RegularElemPath V n) :
-    (RegularElemPath.rev γ).1 = elemPathRev γ.1 := rfl
+    (RegularElemPath.rev γ).val = elemPathRev γ.val := rfl
 
 @[simp] theorem RegularElemPath.rev_rev {V : Type u} {n : ℕ} (γ : RegularElemPath V n) :
-    RegularElemPath.rev (RegularElemPath.rev γ) = γ := Subtype.ext (elemPathRev_elemPathRev γ.1)
+    RegularElemPath.rev (RegularElemPath.rev γ) = γ := Subtype.ext (elemPathRev_elemPathRev γ.val)
 
 theorem RegularElemPath.rev_involutive {V : Type u} {n : ℕ} :
     Function.Involutive (RegularElemPath.rev (V := V) (n := n)) := RegularElemPath.rev_rev
@@ -196,34 +197,34 @@ theorem elemPathBoundary_comp_elemPathBoundary (V : Type u) (R : Type v) [Ring R
     ((-1 : ℤ) ^ (p.1 : ℕ) * (-1 : ℤ) ^ (p.2 : ℕ)) •
       Finsupp.single (elemPathFace p.2 (elemPathFace p.1 γ)) r
   change ∑ p ∈ Finset.univ, F p = 0
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun p ↦ p.1.1 ≤ p.2.1)]
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun p ↦ p.1.val ≤ p.2.val)]
   suffices hbij :
-      ∑ p ∈ Finset.univ.filter (fun p : Fin (n + 3) × Fin (n + 2) ↦ p.1.1 ≤ p.2.1), F p =
-        ∑ q ∈ Finset.univ.filter (fun p : Fin (n + 3) × Fin (n + 2) ↦ ¬ p.1.1 ≤ p.2.1), -F q by
+      ∑ p ∈ Finset.univ.filter (fun p : Fin (n + 3) × Fin (n + 2) ↦ p.1.val ≤ p.2.val), F p =
+        ∑ q ∈ Finset.univ.filter (fun p : Fin (n + 3) × Fin (n + 2) ↦ ¬ p.1.val ≤ p.2.val), -F q by
     rw [hbij, Finset.sum_neg_distrib, neg_add_cancel]
   refine Finset.sum_nbij
-    (fun p ↦ (p.2.succ, if h : p.1.1 < n + 2 then ⟨p.1.1, h⟩ else 0)) ?_ ?_ ?_ ?_
+    (fun p ↦ (p.2.succ, if h : p.1.val < n + 2 then ⟨p.1.val, h⟩ else 0)) ?_ ?_ ?_ ?_
   · intro p hp; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-    have hlt : p.1.1 < n + 2 := Nat.lt_of_le_of_lt hp p.2.2
+    have hlt : p.1.val < n + 2 := Nat.lt_of_le_of_lt hp p.2.isLt
     simp only [hlt, ↓reduceDIte, Fin.val_succ]; omega
   · intro p₁ hp₁ p₂ hp₂ heq
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hp₁ hp₂
-    have h1 : p₁.1.1 < n + 2 := Nat.lt_of_le_of_lt hp₁ p₁.2.2
-    have h2 : p₂.1.1 < n + 2 := Nat.lt_of_le_of_lt hp₂ p₂.2.2
+    have h1 : p₁.1.val < n + 2 := Nat.lt_of_le_of_lt hp₁ p₁.2.isLt
+    have h2 : p₂.1.val < n + 2 := Nat.lt_of_le_of_lt hp₂ p₂.2.isLt
     simp only [h1, h2, ↓reduceDIte, Prod.ext_iff, Fin.ext_iff, Fin.val_succ] at heq
     exact Prod.ext (Fin.ext heq.2) (Fin.ext (by omega))
   · intro q hq
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hq
-    have hq1 : q.1.1 < n + 3 := q.1.2
-    refine ⟨(q.2.castSucc, ⟨q.1.1 - 1, by omega⟩), ?_, ?_⟩
+    have hq1 : q.1.val < n + 3 := q.1.isLt
+    refine ⟨(q.2.castSucc, ⟨q.1.val - 1, by omega⟩), ?_, ?_⟩
     · simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_castSucc]
       omega
     · dsimp only; split_ifs with hlt
       · exact Prod.ext (Fin.ext (by simp only [Fin.val_succ]; omega)) (Fin.ext rfl)
-      · exact (hlt q.2.2).elim
+      · exact (hlt q.2.isLt).elim
   · intro p hp; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-    have hlt : p.1.1 < n + 2 := Nat.lt_of_le_of_lt hp p.2.2
-    simp only [hlt, ↓reduceDIte]; let a : Fin (n + 2) := ⟨p.1.1, hlt⟩
+    have hlt : p.1.val < n + 2 := Nat.lt_of_le_of_lt hp p.2.isLt
+    simp only [hlt, ↓reduceDIte]; let a : Fin (n + 2) := ⟨p.1.val, hlt⟩
     have ha : a.castSucc = p.1 := Fin.ext rfl
     have hab : a ≤ p.2 := hp
     have hface : elemPathFace a (elemPathFace p.2.succ γ) =
@@ -231,8 +232,8 @@ theorem elemPathBoundary_comp_elemPathBoundary (V : Type u) (R : Type v) [Ring R
     have hsign : (-1 : ℤ) ^ (p.1 : ℕ) * (-1 : ℤ) ^ (p.2 : ℕ) =
         -((-1 : ℤ) ^ (p.2.succ : ℕ) * (-1 : ℤ) ^ (a : ℕ)) := by
       rw [← pow_add, ← pow_add, Fin.val_succ]
-      have hexp : (p.2.1 + 1) + a.1 = (p.1.1 + p.2.1) + 1 := by
-        change (p.2.1 + 1) + p.1.1 = (p.1.1 + p.2.1) + 1; omega
+      have hexp : (p.2.val + 1) + a.val = (p.1.val + p.2.val) + 1 := by
+        change (p.2.val + 1) + p.1.val = (p.1.val + p.2.val) + 1; omega
       rw [hexp, pow_succ, mul_neg_one, neg_neg]
     dsimp only [F]; rw [hface, hsign, neg_smul]
 
@@ -327,10 +328,10 @@ private lemma not_isRegularElemPath_elemPathFace_of_ne {V : Type u} {n : ℕ}
     {γ : ElemPath V (n + 1)} {j : Fin (n + 1)} (hj : γ j.castSucc = γ j.succ)
     {i : Fin (n + 2)} (hi1 : i ≠ j.castSucc) (hi2 : i ≠ j.succ) :
     ¬ IsRegularElemPath (elemPathFace i γ) := by
-  have hne1 : i.1 ≠ j.1 := fun h ↦ hi1 (Fin.ext h)
-  have hne2 : i.1 ≠ j.1 + 1 := fun h ↦ hi2 (Fin.ext h)
-  have := i.2; have := j.2
-  intro hreg; let k : Fin n := ⟨if i.1 < j.1 then j.1 - 1 else j.1, by split_ifs <;> omega⟩
+  have hne1 : i.val ≠ j.val := fun h ↦ hi1 (Fin.ext h)
+  have hne2 : i.val ≠ j.val + 1 := fun h ↦ hi2 (Fin.ext h)
+  have := i.isLt; have := j.isLt
+  intro hreg; let k : Fin n := ⟨if i.val < j.val then j.val - 1 else j.val, by split_ifs <;> omega⟩
   refine hreg k ?_; simp only [elemPathFace_apply]
   have hk1 : i.succAbove k.castSucc = j.castSucc := by
     dsimp only [k]; ext
@@ -400,7 +401,7 @@ noncomputable def elemToRegularProj (V : Type u) (R : Type v) [Ring R] (n : ℕ)
   Finsupp.lsubtypeDomain {γ : ElemPath V n | IsRegularElemPath γ}
 
 @[simp] theorem elemToRegularProj_apply (V : Type u) (R : Type v) [Ring R] (n : ℕ)
-    (c : ElemPath V n →₀ R) (x : RegularElemPath V n) : elemToRegularProj V R n c x = c x.1 := rfl
+    (c : ElemPath V n →₀ R) (x : RegularElemPath V n) : elemToRegularProj V R n c x = c x.val := rfl
 
 theorem elemToRegularProj_single (V : Type u) (R : Type v) [Ring R] (n : ℕ)
     (γ : ElemPath V n) (r : R) [Decidable (IsRegularElemPath γ)] :
@@ -409,7 +410,7 @@ theorem elemToRegularProj_single (V : Type u) (R : Type v) [Ring R] (n : ℕ)
   classical
   ext ⟨δ, hδ⟩; split_ifs with h
   · simp [Finsupp.single_apply, Subtype.ext_iff]
-  · simp only [elemToRegularProj_apply, Finsupp.zero_apply, Finsupp.single_apply, ite_eq_right_iff]
+  · simp only [elemToRegularProj_apply, zero_apply, Finsupp.single_apply, ite_eq_right_iff]
     rintro rfl; exact (h hδ).elim
 
 /-- Canonical `R`-linear section extending regular chains by zero on non-regular paths. -/
@@ -419,7 +420,7 @@ noncomputable def regularToElemIncl (V : Type u) (R : Type v) [Ring R] (n : ℕ)
 
 @[simp] theorem regularToElemIncl_single (V : Type u) (R : Type v) [Ring R] (n : ℕ)
     (x : RegularElemPath V n) (r : R) :
-    regularToElemIncl V R n (Finsupp.single x r) = Finsupp.single x.1 r :=
+    regularToElemIncl V R n (Finsupp.single x r) = Finsupp.single x.val r :=
   Finsupp.mapDomain_single
 
 @[simp] theorem elemToRegularProj_comp_regularToElemIncl (V : Type u) (R : Type v) [Ring R]
@@ -479,11 +480,11 @@ noncomputable def regularPathBoundary (V : Type u) (R : Type v) [Ring R] (n : �
 
 theorem regularPathBoundary_single (V : Type u) (R : Type v) [Ring R] (n : ℕ)
     (γ : RegularElemPath V (n + 1)) (r : R)
-    [∀ i : Fin (n + 2), Decidable (IsRegularElemPath (elemPathFace i γ.1))] :
+    [∀ i : Fin (n + 2), Decidable (IsRegularElemPath (elemPathFace i γ.val))] :
     regularPathBoundary V R n (Finsupp.single γ r) =
       ∑ i : Fin (n + 2), ((-1 : ℤ) ^ (i : ℕ)) •
-        if h : IsRegularElemPath (elemPathFace i γ.1) then
-          Finsupp.single ⟨elemPathFace i γ.1, h⟩ r
+        if h : IsRegularElemPath (elemPathFace i γ.val) then
+          Finsupp.single ⟨elemPathFace i γ.val, h⟩ r
         else 0 := by
   simp only [regularPathBoundary, LinearMap.comp_apply, regularToElemIncl_single,
     elemPathBoundary_single, map_sum, map_zsmul, elemToRegularProj_single]
@@ -593,9 +594,9 @@ noncomputable def regularPathChainMap (R : Type v) [Ring R] {V W : Type u} (f : 
          | Int.negSucc _ => by simp [regularPathChainComplex_d_negSucc])
 
 theorem regularPathChainMap_f_nat_single (R : Type v) [Ring R] {V W : Type u} (f : V → W)
-    (n : ℕ) (γ : RegularElemPath V n) (r : R) [Decidable (IsRegularElemPath (f ∘ γ.1))] :
+    (n : ℕ) (γ : RegularElemPath V n) (r : R) [Decidable (IsRegularElemPath (f ∘ γ.val))] :
     ((regularPathChainMap R f).f (n : ℤ)).hom (Finsupp.single γ r) =
-      if h : IsRegularElemPath (f ∘ γ.1) then Finsupp.single ⟨f ∘ γ.1, h⟩ r else 0 := by
+      if h : IsRegularElemPath (f ∘ γ.val) then Finsupp.single ⟨f ∘ γ.val, h⟩ r else 0 := by
   change elemToRegularProj W R n (Finsupp.lmapDomain R R (fun δ : ElemPath V n ↦ f ∘ δ)
     (regularToElemIncl V R n (Finsupp.single γ r))) = _
   rw [regularToElemIncl_single, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single,
@@ -637,11 +638,12 @@ theorem injective_regularPathChainMap_f (R : Type v) [Ring R] {V W : Type u} {f 
   | ofNat n =>
     classical
     rw [Int.ofNat_eq_natCast]
-    let g : RegularElemPath V n → RegularElemPath W n := fun x ↦ ⟨f ∘ x.1, x.2.comp_injective hf⟩
+    let g : RegularElemPath V n → RegularElemPath W n :=
+      fun x ↦ ⟨f ∘ x.val, x.property.comp_injective hf⟩
     have hg : Function.Injective g := fun x y hxy ↦
       Subtype.ext (funext fun k ↦ hf (congrFun (congrArg Subtype.val hxy) k))
     have heq : ((regularPathChainMap R f).f (n : ℤ)).hom = Finsupp.lmapDomain R R g := by
-      refine Finsupp.lhom_ext fun x r ↦ ?_; have hfx := x.2.comp_injective hf
+      refine Finsupp.lhom_ext fun x r ↦ ?_; have hfx := x.property.comp_injective hf
       rw [regularPathChainMap_f_nat_single, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
       simp only [hfx, ↓reduceDIte, g]
     change Function.Injective (((regularPathChainMap R f).f (n : ℤ)).hom)
@@ -669,7 +671,8 @@ private lemma pathRevSign_succ_mul_rev (n : ℕ) (i : Fin (n + 2)) :
     rw [show (n + 1) * (n + 2) = n * (n + 1) + 2 * (n + 1) by ring]
     exact Nat.add_mul_div_left _ _ (by positivity)
   have := Fin.add_rev_cast i
-  have hexp : (n + 1) * (n + 2) / 2 + i.rev.1 = (n * (n + 1) / 2 + i.1) + 2 * i.rev.1 := by omega
+  have hexp : (n + 1) * (n + 2) / 2 + i.rev.val = (n * (n + 1) / 2 + i.val) + 2 * i.rev.val := by
+    omega
   rw [hexp, pow_add, pow_mul]; norm_num
 
 private lemma elemPathRevMap_comp_self (V : Type u) (R : Type v) [Ring R] (n : ℕ) :
@@ -873,15 +876,15 @@ theorem unsignedRegularPathRev_anticommutes_and_ne :
   intro e01 c
   let v0 : RegularElemPath (Fin 2) 0 := ⟨fun _ ↦ 0, isRegularElemPath_zero _⟩
   let v1 : RegularElemPath (Fin 2) 0 := ⟨fun _ ↦ 1, isRegularElemPath_zero _⟩
-  have hr0 : ∀ h, (⟨elemPathFace 0 e01.rev.1, h⟩ : RegularElemPath (Fin 2) 0) = v0 :=
+  have hr0 : ∀ h, (⟨elemPathFace 0 e01.rev.val, h⟩ : RegularElemPath (Fin 2) 0) = v0 :=
     fun _ ↦ Subtype.ext (funext fun k ↦ by
       fin_cases k; dsimp [e01, v0, RegularElemPath.rev, elemPathRev, elemPathFace])
-  have hr1 : ∀ h, (⟨elemPathFace 1 e01.rev.1, h⟩ : RegularElemPath (Fin 2) 0) = v1 :=
+  have hr1 : ∀ h, (⟨elemPathFace 1 e01.rev.val, h⟩ : RegularElemPath (Fin 2) 0) = v1 :=
     fun _ ↦ Subtype.ext (funext fun k ↦ by
       fin_cases k; dsimp [e01, v1, RegularElemPath.rev, elemPathRev, elemPathFace]; decide)
-  have hf0 : ∀ h, (⟨elemPathFace 0 e01.1, h⟩ : RegularElemPath (Fin 2) 0) = v1 :=
+  have hf0 : ∀ h, (⟨elemPathFace 0 e01.val, h⟩ : RegularElemPath (Fin 2) 0) = v1 :=
     fun _ ↦ Subtype.ext (funext fun k ↦ by fin_cases k; dsimp [e01, v1, elemPathFace])
-  have hf1 : ∀ h, (⟨elemPathFace 1 e01.1, h⟩ : RegularElemPath (Fin 2) 0) = v0 :=
+  have hf1 : ∀ h, (⟨elemPathFace 1 e01.val, h⟩ : RegularElemPath (Fin 2) 0) = v0 :=
     fun _ ↦ Subtype.ext (funext fun k ↦ by fin_cases k; dsimp [e01, v0, elemPathFace]; decide)
   have hrev0 : unsignedRegularPathRev (Fin 2) ℤ 0 = LinearMap.id := by
     refine Finsupp.lhom_ext fun x r ↦ ?_
@@ -903,7 +906,7 @@ theorem unsignedRegularPathRev_anticommutes_and_ne :
   refine ⟨by rw [hlhs, hrhs, neg_sub], fun heq ↦ ?_⟩
   have hv10 : v1 ≠ v0 := fun h ↦ Fin.zero_ne_one (congrFun (congrArg Subtype.val h) 0).symm
   have heval := DFunLike.congr_fun heq v0; rw [hlhs, hrhs] at heval
-  simp only [Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_apply, hv10, ↓reduceIte] at heval
+  simp only [FunLike.coe_sub, Pi.sub_apply, Finsupp.single_apply, hv10.symm, ↓reduceIte] at heval
   omega
 
 end ReversalAction
@@ -916,19 +919,19 @@ section SubmodulesAndGLMY
 noncomputable def regularPathSubmoduleOfSet (R : Type v) [Ring R] {V : Type u}
     (P : ∀ n : ℕ, Set (ElemPath V n)) :
     ∀ q : ℤ, Submodule R ((regularPathChainComplex V R).X q)
-  | Int.ofNat n => Finsupp.supported R R {x : RegularElemPath V n | x.1 ∈ P n}
+  | Int.ofNat n => Finsupp.supported R R {x : RegularElemPath V n | x.val ∈ P n}
   | Int.negSucc _ => ⊥
 
 @[grind =] theorem mem_regularPathSubmoduleOfSet_iff {R : Type v} [Ring R] {V : Type u}
     {P : ∀ n : ℕ, Set (ElemPath V n)} {n : ℕ} {c : RegularElemPath V n →₀ R} :
     c ∈ regularPathSubmoduleOfSet R P (n : ℤ) ↔
-      ∀ x : RegularElemPath V n, x.1 ∉ P n → c x = 0 := Finsupp.mem_supported' R c
+      ∀ x : RegularElemPath V n, x.val ∉ P n → c x = 0 := Finsupp.mem_supported' R c
 
 @[simp] theorem single_mem_regularPathSubmoduleOfSet_iff {R : Type v} [Ring R] {V : Type u}
     {P : ∀ n : ℕ, Set (ElemPath V n)} {n : ℕ} {x : RegularElemPath V n} {r : R} :
-    Finsupp.single x r ∈ regularPathSubmoduleOfSet R P (n : ℤ) ↔ r = 0 ∨ x.1 ∈ P n := by
+    Finsupp.single x r ∈ regularPathSubmoduleOfSet R P (n : ℤ) ↔ r = 0 ∨ x.val ∈ P n := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · by_cases hx : x.1 ∈ P n
+  · by_cases hx : x.val ∈ P n
     · exact .inr hx
     · have h0 := mem_regularPathSubmoduleOfSet_iff.mp h x hx
       rw [Finsupp.single_eq_same] at h0; exact .inl h0
@@ -938,7 +941,7 @@ theorem regularPathSubmoduleOfSet_eq_span (R : Type v) [Ring R] {V : Type u}
     (P : ∀ n : ℕ, Set (ElemPath V n)) (n : ℕ) :
     regularPathSubmoduleOfSet R P (n : ℤ) =
       Submodule.span R
-        ((fun x : RegularElemPath V n ↦ Finsupp.single x (1 : R)) '' {x | x.1 ∈ P n}) :=
+        ((fun x : RegularElemPath V n ↦ Finsupp.single x (1 : R)) '' {x | x.val ∈ P n}) :=
   Finsupp.supported_eq_span_single (R := R) _
 
 /-- Free `R`-module linear equivalence `regularPathSubmoduleOfSet R P (n : ℤ) ≃ₗ[R] (P n →₀ R)`
@@ -947,9 +950,10 @@ noncomputable def regularPathSubmoduleLinearEquiv (R : Type v) [Ring R] {V : Typ
     (P : ∀ n : ℕ, Set (ElemPath V n))
     (hP : ∀ n {γ : ElemPath V n}, γ ∈ P n → IsRegularElemPath γ) (n : ℕ) :
     regularPathSubmoduleOfSet R P (n : ℤ) ≃ₗ[R] (P n →₀ R) :=
-  (Finsupp.supportedEquivFinsupp {x : RegularElemPath V n | x.1 ∈ P n}).trans
+  (Finsupp.supportedEquivFinsupp {x : RegularElemPath V n | x.val ∈ P n}).trans
     (Finsupp.domLCongr
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩, invFun := fun y ↦ ⟨⟨y.1, hP n y.2⟩, y.2⟩,
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩, invFun :=
+        fun y ↦ ⟨⟨y.val, hP n y.property⟩, y.property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl })
 
 @[simp] theorem regularPathSubmoduleLinearEquiv_apply (R : Type v) [Ring R] {V : Type u}
@@ -957,7 +961,7 @@ noncomputable def regularPathSubmoduleLinearEquiv (R : Type v) [Ring R] {V : Typ
     (hP : ∀ n {γ : ElemPath V n}, γ ∈ P n → IsRegularElemPath γ) (n : ℕ)
     (c : regularPathSubmoduleOfSet R P (n : ℤ)) (y : P n) :
     regularPathSubmoduleLinearEquiv R P hP n c y =
-      DFunLike.coe (F := RegularElemPath V n →₀ R) c.1 ⟨y.1, hP n y.2⟩ := rfl
+      DFunLike.coe (F := RegularElemPath V n →₀ R) c.val ⟨y.val, hP n y.property⟩ := rfl
 
 theorem regularPathSubmoduleOfSet_mono {R : Type v} [Ring R] {V : Type u}
     {P P' : ∀ n : ℕ, Set (ElemPath V n)} (h : ∀ n, P n ⊆ P' n) (q : ℤ) :
@@ -977,7 +981,7 @@ theorem map_regularPathSubmoduleOfSet_le_of_regular {R : Type v} [Ring R] {V W :
     classical
     rw [Int.ofNat_eq_natCast, regularPathSubmoduleOfSet_eq_span, Submodule.map_span_le]
     rintro _ ⟨x, hx, rfl⟩; rw [regularPathChainMap_f_nat_single]; split_ifs with hreg
-    · exact Finsupp.single_mem_supported R 1 (hf n x.2 hx hreg)
+    · exact Finsupp.single_mem_supported R 1 (hf n x.property hx hreg)
     · exact (regularPathSubmoduleOfSet R Q (n : ℤ)).zero_mem
   | negSucc _ => simp [regularPathSubmoduleOfSet]
 
@@ -1006,30 +1010,30 @@ theorem injOn_regularPathChainMap_of_injOn {R : Type v} [Ring R] {V W : Type u}
     refine Finsupp.ext fun x ↦ ?_
     let c' : RegularElemPath V n →₀ R := c
     change c' x = 0
-    by_cases hx : x.1 ∈ P n
-    · have hfx : IsRegularElemPath (f ∘ x.1) := hreg n x.2 hx
-      let y : RegularElemPath W n := ⟨f ∘ x.1, hfx⟩
+    by_cases hx : x.val ∈ P n
+    · have hfx : IsRegularElemPath (f ∘ x.val) := hreg n x.property hx
+      let y : RegularElemPath W n := ⟨f ∘ x.val, hfx⟩
       have hmap' : ((regularPathChainMap R f).f (n : ℤ)).hom c' = 0 := hmap
-      have hy0 : (Finsupp.lapply (R := R) y)
+      have hy0 : (FunLike.evalLinearMap R (RegularElemPath W n →₀ R) y)
           (((regularPathChainMap R f).f (n : ℤ)).hom c') = 0 := by rw [hmap']; rfl
       conv_lhs at hy0 => rw [← c'.sum_single]
       rw [Finsupp.sum, map_sum, map_sum] at hy0
       have hterm : ∀ z ∈ c'.support,
-          (Finsupp.lapply (R := R) y)
+          (FunLike.evalLinearMap R (RegularElemPath W n →₀ R) y)
             (((regularPathChainMap R f).f (n : ℤ)).hom (Finsupp.single z (c' z))) =
             if z = x then c' x else 0 := by
         intro z hz
-        have hzP : z.1 ∈ P n := by
+        have hzP : z.val ∈ P n := by
           by_contra hnot
           exact (Finsupp.mem_support_iff.mp hz) (mem_regularPathSubmoduleOfSet_iff.mp hc z hnot)
-        have hfz : IsRegularElemPath (f ∘ z.1) := hreg n z.2 hzP
+        have hfz : IsRegularElemPath (f ∘ z.val) := hreg n z.property hzP
         rw [regularPathChainMap_f_nat_single]
-        simp only [hfz, ↓reduceDIte, Finsupp.lapply_apply, Finsupp.single_apply]
+        simp only [hfz, ↓reduceDIte, FunLike.evalLinearMap_apply, Finsupp.single_apply]
         by_cases hzx : z = x
         · subst hzx; simp [y]
-        · have hne : (⟨f ∘ z.1, hfz⟩ : RegularElemPath W n) ≠ y := fun h ↦
+        · have hne : (⟨f ∘ z.val, hfz⟩ : RegularElemPath W n) ≠ y := fun h ↦
             hzx (Subtype.ext (hinj n hzP hx (congrArg Subtype.val h)))
-          simp [hne, hzx]
+          simp [hne.symm, hzx]
       rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq'] at hy0
       by_cases hxs : x ∈ c'.support
       · simpa [hxs] using hy0
@@ -1066,7 +1070,7 @@ lemma allowedRegularPathSubmodule_def {V : Type u} (D : Digraph V) (R : Type v) 
 @[grind =] theorem mem_allowedRegularPathSubmodule_iff {V : Type u} {D : Digraph V}
     {R : Type v} [Ring R] {n : ℕ} {c : RegularElemPath V n →₀ R} :
     c ∈ allowedRegularPathSubmodule D R (n : ℤ) ↔
-      ∀ x : RegularElemPath V n, ¬ IsAllowedRegularPath D x.1 → c x = 0 :=
+      ∀ x : RegularElemPath V n, ¬ IsAllowedRegularPath D x.val → c x = 0 :=
   mem_regularPathSubmoduleOfSet_iff
 
 /-- Free `R`-module linear equivalence on `allowedRegularPathSubmodule D R (n : ℤ)`. -/
@@ -1198,13 +1202,13 @@ theorem not_reversal_invariant_allowedRegularPathSubmodule_fin_two :
       allowedRegularPathSubmodule D ℤ (1 : ℕ)) := by
   intro D hle
   let e01 : RegularElemPath (Fin 2) 1 := ⟨id, fun j ↦ by rw [Fin.eq_zero j]; exact Fin.zero_ne_one⟩
-  have he01 : IsAllowedRegularPath D e01.1 :=
-    ⟨e01.2, fun j ↦ by rw [Fin.eq_zero j]; exact ⟨rfl, rfl⟩⟩
+  have he01 : IsAllowedRegularPath D e01.val :=
+    ⟨e01.property, fun j ↦ by rw [Fin.eq_zero j]; exact ⟨rfl, rfl⟩⟩
   have h1 : (Finsupp.single e01 (1 : ℤ) : (regularPathChainComplex (Fin 2) ℤ).X (1 : ℕ)) ∈
       allowedRegularPathSubmodule D ℤ (1 : ℕ) := Finsupp.single_mem_supported ℤ (1 : ℤ) he01
   have hmem := hle (Submodule.mem_map_of_mem h1)
   rw [regularPathRevChainMap_f_nat_single] at hmem
-  have hnot : ¬ IsAllowedRegularPath D e01.rev.1 := fun h ↦ Fin.zero_ne_one (h.2 0).1.symm
+  have hnot : ¬ IsAllowedRegularPath D e01.rev.val := fun h ↦ Fin.zero_ne_one (h.2 0).1.symm
   have h0 := mem_allowedRegularPathSubmodule_iff.mp hmem e01.rev hnot
   simp [pathRevSign] at h0
 
@@ -1217,7 +1221,7 @@ theorem not_isSubchain_allowedRegularPathSubmodule_fin_three :
   classical
   intro D hsub
   let γ012 : RegularElemPath (Fin 3) 2 := ⟨id, fun j ↦ by fin_cases j <;> decide⟩
-  have h012 : IsAllowedRegularPath D γ012.1 := ⟨γ012.2, fun j ↦ by fin_cases j <;> decide⟩
+  have h012 : IsAllowedRegularPath D γ012.val := ⟨γ012.property, fun j ↦ by fin_cases j <;> decide⟩
   have hmem : (Finsupp.single γ012 (1 : ℤ) : (regularPathChainComplex (Fin 3) ℤ).X ((2 : ℕ) : ℤ)) ∈
       allowedRegularPathSubmodule D ℤ ((2 : ℕ) : ℤ) := Finsupp.single_mem_supported ℤ (1 : ℤ) h012
   have hd := hsub.d_mem hmem
@@ -1226,30 +1230,30 @@ theorem not_isSubchain_allowedRegularPathSubmodule_fin_three :
   rw [regularPathChainComplex_d_nat] at hd
   change regularPathBoundary (Fin 3) ℤ 1 (Finsupp.single γ012 (1 : ℤ)) ∈
     allowedRegularPathSubmodule D ℤ ((1 : ℕ) : ℤ) at hd
-  have hreg0 : IsRegularElemPath (elemPathFace 0 γ012.1) := fun j ↦ by fin_cases j; decide
-  have hreg1 : IsRegularElemPath (elemPathFace 1 γ012.1) := fun j ↦ by fin_cases j; decide
-  have hreg2 : IsRegularElemPath (elemPathFace 2 γ012.1) := fun j ↦ by fin_cases j; decide
-  let f02 : RegularElemPath (Fin 3) 1 := ⟨elemPathFace 1 γ012.1, hreg1⟩
-  have hnot02 : ¬ IsAllowedRegularPath D f02.1 := fun h ↦ by
+  have hreg0 : IsRegularElemPath (elemPathFace 0 γ012.val) := fun j ↦ by fin_cases j; decide
+  have hreg1 : IsRegularElemPath (elemPathFace 1 γ012.val) := fun j ↦ by fin_cases j; decide
+  have hreg2 : IsRegularElemPath (elemPathFace 2 γ012.val) := fun j ↦ by fin_cases j; decide
+  let f02 : RegularElemPath (Fin 3) 1 := ⟨elemPathFace 1 γ012.val, hreg1⟩
+  have hnot02 : ¬ IsAllowedRegularPath D f02.val := fun h ↦ by
     have hadj := h.2 0
     change ((0 : Fin 3) = 0 ∧ (2 : Fin 3) = 1) ∨ ((0 : Fin 3) = 1 ∧ (2 : Fin 3) = 2) at hadj
     omega
   have h0 := mem_allowedRegularPathSubmodule_iff.mp hd f02 hnot02
   rw [regularPathBoundary_single, Fin.sum_univ_three] at h0
   simp only [hreg0, hreg1, hreg2, ↓reduceDIte] at h0
-  have hne0 : (⟨elemPathFace 0 γ012.1, hreg0⟩ : RegularElemPath (Fin 3) 1) ≠ f02 := fun h ↦ by
+  have hne0 : (⟨elemPathFace 0 γ012.val, hreg0⟩ : RegularElemPath (Fin 3) 1) ≠ f02 := fun h ↦ by
     have hv : elemPathFace 0 (id : ElemPath (Fin 3) 2) 0 =
         elemPathFace 1 (id : ElemPath (Fin 3) 2) 0 := congrFun (congrArg Subtype.val h) 0
     dsimp [elemPathFace] at hv; exact absurd hv (by decide)
-  have hne2 : (⟨elemPathFace 2 γ012.1, hreg2⟩ : RegularElemPath (Fin 3) 1) ≠ f02 := fun h ↦ by
+  have hne2 : (⟨elemPathFace 2 γ012.val, hreg2⟩ : RegularElemPath (Fin 3) 1) ≠ f02 := fun h ↦ by
     have hv : elemPathFace 2 (id : ElemPath (Fin 3) 2) 1 =
         elemPathFace 1 (id : ElemPath (Fin 3) 2) 1 := congrFun (congrArg Subtype.val h) 1
     dsimp [elemPathFace] at hv; exact absurd hv (by decide)
   have hp2 : (-1 : ℤ) ^ (2 : ℕ) = 1 := rfl
   dsimp only [f02] at h0 hne0 hne2
   simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, hp2, one_smul,
-    neg_one_smul, Finsupp.coe_add, Finsupp.coe_neg, Pi.add_apply, Pi.neg_apply,
-    Finsupp.single_apply, hne0, hne2, ↓reduceIte] at h0
+    neg_one_smul, FunLike.coe_add, FunLike.coe_neg, Pi.add_apply, Pi.neg_apply,
+    Finsupp.single_apply, hne0.symm, hne2.symm, ↓reduceIte] at h0
   omega
 
 end SubmodulesAndGLMY

@@ -36,6 +36,12 @@ records constant-function sharpness witnesses.
   `Polynomial.Chebyshev.integral_eval_sq_measureT_one_witness`,
   `Polynomial.Chebyshev.integral_eval_affineChebyshevInterpolant_sq_lt_const`: constant-$1$
   sharpness witness for `measureT` and strict Lebesgue gap $b - a < \frac{\pi}{2}(b - a)$.
+
+## References
+
+* Sivaram Ambikasaran, Ritesh Khan, Johannes Tausch, Sihao Wang, *A hybrid interpolation ACA
+  accelerated method for parabolic boundary integral operators*, arXiv:2408.04080 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

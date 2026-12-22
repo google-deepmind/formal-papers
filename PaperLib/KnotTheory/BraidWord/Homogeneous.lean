@@ -85,9 +85,9 @@ private theorem coeff_prod_T_sub_T_of_gt {α : Type*} (s : Finset α) (a b : α 
   | insert x s hx ih =>
     intro d hd; rw [Finset.card_insert_of_notMem hx, Nat.cast_add, Nat.cast_one] at hd
     rw [Finset.prod_insert hx, sub_mul, mul_comm (T 1) (C (a x)), mul_assoc,
-      mul_comm (T (-1)) (C (b x)), mul_assoc, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
-      coeff_C_mul, coeff_T_mul, coeff_C_mul, coeff_T_mul, ih (by omega), ih (by omega),
-      mul_zero, mul_zero, sub_zero]
+      mul_comm (T (-1)) (C (b x)), mul_assoc, AddMonoidAlgebra.coeff_sub, sub_apply,
+      coeff_C_mul, T_mul, coeff_mul_T, coeff_C_mul, T_mul, coeff_mul_T, ih (by omega),
+      ih (by omega), mul_zero, mul_zero, sub_zero]
 
 private theorem coeff_prod_T_sub_T_card {α : Type*} (s : Finset α) (a b : α → R) :
     (∏ i ∈ s, (T 1 * C (a i) - T (-1) * C (b i) : R[T;T⁻¹])).coeff (#s : ℤ) = ∏ i ∈ s, a i := by
@@ -97,8 +97,8 @@ private theorem coeff_prod_T_sub_T_card {α : Type*} (s : Finset α) (a b : α �
   | insert x s hx ih =>
     rw [Finset.card_insert_of_notMem hx, Nat.cast_add, Nat.cast_one, Finset.prod_insert hx,
       Finset.prod_insert hx, sub_mul, mul_comm (T 1) (C (a x)), mul_assoc,
-      mul_comm (T (-1)) (C (b x)), mul_assoc, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
-      coeff_C_mul, coeff_T_mul, coeff_C_mul, coeff_T_mul, add_sub_cancel_right, ih,
+      mul_comm (T (-1)) (C (b x)), mul_assoc, AddMonoidAlgebra.coeff_sub, sub_apply,
+      coeff_C_mul, T_mul, coeff_mul_T, coeff_C_mul, T_mul, coeff_mul_T, add_sub_cancel_right, ih,
       coeff_prod_T_sub_T_of_gt s a b (by omega), mul_zero, sub_zero]
 
 private theorem coeff_units_zsmul (u : ℤˣ) (f : R[T;T⁻¹]) (d : ℤ) :
@@ -111,7 +111,7 @@ variable (V : Matrix ι ι R)
 /-- Every Laurent exponent above `Fintype.card ι` vanishes in `V.seifertConwayDeterminant`. -/
 theorem coeff_seifertConwayDeterminant_of_gt {m : ℤ} (hm : (Fintype.card ι : ℤ) < m) :
     V.seifertConwayDeterminant.coeff m = 0 := by
-  rw [seifertConwayDeterminant_def, Matrix.det_apply, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [seifertConwayDeterminant_def, Matrix.det_apply, AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun σ _ ↦ ?_
   rw [coeff_units_zsmul]; simp only [seifertConwayMatrix_apply]
   rw [coeff_prod_T_sub_T_of_gt Finset.univ (fun i ↦ V (σ i) i) (fun i ↦ V i (σ i))
@@ -121,7 +121,7 @@ theorem coeff_seifertConwayDeterminant_of_gt {m : ℤ} (hm : (Fintype.card ι : 
 theorem coeff_seifertConwayDeterminant_card :
     V.seifertConwayDeterminant.coeff (Fintype.card ι : ℤ) = V.det := by
   rw [seifertConwayDeterminant_def, Matrix.det_apply, Matrix.det_apply,
-    AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+    AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [coeff_units_zsmul]; simp only [seifertConwayMatrix_apply]
   rw [← Finset.card_univ,
@@ -137,7 +137,7 @@ private theorem coeff_conwayPolynomial_of_gt_aux :
     · have hle : m ≤ V.conwayPolynomial.natDegree := not_lt.mp hlt
       have heval := congrArg (fun f : R[T;T⁻¹] ↦ f.coeff (m : ℤ)) V.eval₂_C_conwayPolynomial
       rw [V.coeff_seifertConwayDeterminant_of_gt (Nat.cast_lt.mpr hm),
-        Polynomial.eval₂_eq_sum_range, AddMonoidAlgebra.coeff_sum, Finset.sum_apply'] at heval
+        Polynomial.eval₂_eq_sum_range, AddMonoidAlgebra.coeff_sum, sum_apply] at heval
       rw [Finset.sum_eq_single m] at heval
       · rw [coeff_C_mul, coeff_T_neg_sub_T_pow_self] at heval
         calc V.conwayPolynomial.coeff m
@@ -148,7 +148,7 @@ private theorem coeff_conwayPolynomial_of_gt_aux :
         rcases lt_or_gt_of_ne hkm with hlt_k | hgt_k
         · rw [coeff_C_mul, coeff_T_neg_sub_T_pow_of_lt hlt_k, mul_zero]
         · have hk0 := coeff_conwayPolynomial_of_gt_aux d k (by omega) (hm.trans hgt_k)
-          rw [hk0, map_zero, zero_mul, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+          rw [hk0, map_zero, zero_mul, AddMonoidAlgebra.coeff_zero, zero_apply]
       · exact fun hmem ↦ absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hle)) hmem
 
 /-- Every coefficient of `V.conwayPolynomial` strictly above degree `Fintype.card ι` vanishes. -/
@@ -172,7 +172,7 @@ theorem coeff_conwayPolynomial_card :
   have heval := congrArg (fun f : R[T;T⁻¹] ↦ f.coeff (N : ℤ)) V.eval₂_C_conwayPolynomial
   rw [V.coeff_seifertConwayDeterminant_card,
     Polynomial.eval₂_eq_sum_range' C (Nat.lt_succ_of_le V.natDegree_conwayPolynomial_le),
-    AddMonoidAlgebra.coeff_sum, Finset.sum_apply'] at heval
+    AddMonoidAlgebra.coeff_sum, sum_apply] at heval
   rw [Finset.sum_eq_single N] at heval
   · rw [coeff_C_mul, coeff_T_neg_sub_T_pow_self] at heval
     calc V.conwayPolynomial.coeff N
@@ -691,11 +691,13 @@ namespace StallingsLoop
 
 /-- The first band position of a Stallings loop lies strictly within `w`. -/
 theorem fst_lt_length {w : BraidWord n} (a : StallingsLoop w) :
-    a.toSeifertLoop.1.1 < w.length := ((w.mem_seifertLoops).mp a.toSeifertLoop.2).fst_lt_length
+    a.toSeifertLoop.val.1 < w.length :=
+        ((w.mem_seifertLoops).mp a.toSeifertLoop.property).fst_lt_length
 
 /-- The second band position of a Stallings loop lies strictly within `w`. -/
 theorem snd_lt_length {w : BraidWord n} (a : StallingsLoop w) :
-    a.toSeifertLoop.1.2 < w.length := ((w.mem_seifertLoops).mp a.toSeifertLoop.2).snd_lt_length
+    a.toSeifertLoop.val.2 < w.length :=
+        ((w.mem_seifertLoops).mp a.toSeifertLoop.property).snd_lt_length
 
 /-- Canonical bijection between `StallingsLoop w` and `w.seifertLoops`. -/
 def equiv (w : BraidWord n) : StallingsLoop w ≃ w.seifertLoops :=
@@ -721,15 +723,15 @@ instance instFintype (w : BraidWord n) : Fintype (StallingsLoop w) :=
 /-- Lexicographic comparison key `StallingsLoop w → ℕ ×ₗ ℕ` ordering first by level `i` and then by
 `a.1.1` when every letter at level `i` has sign `1` and by `w.length - a.1.1` otherwise. -/
 def key {w : BraidWord n} (a : StallingsLoop w) : ℕ ×ₗ ℕ :=
-  let i := (w[a.toSeifertLoop.1.1]'a.fst_lt_length).1
+  let i := (w[a.toSeifertLoop.val.1]'a.fst_lt_length).1
   toLex ((i : ℕ),
-    if ∀ x ∈ w, x.1 = i → x.2 = 1 then a.toSeifertLoop.1.1 else w.length - a.toSeifertLoop.1.1)
+    if ∀ x ∈ w, x.1 = i → x.2 = 1 then a.toSeifertLoop.val.1 else w.length - a.toSeifertLoop.val.1)
 
 /-- Defining equation for `TauCeti.BraidWord.StallingsLoop.key`. -/
 theorem key_def {w : BraidWord n} (a : StallingsLoop w) :
-    a.key = toLex (((w[a.toSeifertLoop.1.1]'a.fst_lt_length).1 : ℕ),
-      if ∀ x ∈ w, x.1 = (w[a.toSeifertLoop.1.1]'a.fst_lt_length).1 → x.2 = 1
-        then a.toSeifertLoop.1.1 else w.length - a.toSeifertLoop.1.1) := (rfl)
+    a.key = toLex (((w[a.toSeifertLoop.val.1]'a.fst_lt_length).1 : ℕ),
+      if ∀ x ∈ w, x.1 = (w[a.toSeifertLoop.val.1]'a.fst_lt_length).1 → x.2 = 1
+        then a.toSeifertLoop.val.1 else w.length - a.toSeifertLoop.val.1) := (rfl)
 
 /-- The Stallings comparison key is injective on `StallingsLoop w`. -/
 theorem key_injective (w : BraidWord n) :
@@ -737,16 +739,16 @@ theorem key_injective (w : BraidWord n) :
   intro a b h
   obtain ⟨hl, hp⟩ := Prod.ext_iff.mp (congrArg ofLex h)
   rw [key_def, key_def, ofLex_toLex, ofLex_toLex] at hl hp
-  have hfin : (w[a.toSeifertLoop.1.1]'a.fst_lt_length).1 =
-      (w[b.toSeifertLoop.1.1]'b.fst_lt_length).1 := Fin.ext hl
+  have hfin : (w[a.toSeifertLoop.val.1]'a.fst_lt_length).1 =
+      (w[b.toSeifertLoop.val.1]'b.fst_lt_length).1 := Fin.ext hl
   rw [hfin] at hp
-  have hfst : a.toSeifertLoop.1.1 = b.toSeifertLoop.1.1 := by
+  have hfst : a.toSeifertLoop.val.1 = b.toSeifertLoop.val.1 := by
     split_ifs at hp
     · exact hp
     · have ha := a.fst_lt_length; have hb := b.fst_lt_length; omega
   exact StallingsLoop.ext <| Subtype.ext <|
-    ((w.mem_seifertLoops).mp a.toSeifertLoop.2).eq_of_fst_eq
-      ((w.mem_seifertLoops).mp b.toSeifertLoop.2) hfst
+    ((w.mem_seifertLoops).mp a.toSeifertLoop.property).eq_of_fst_eq
+      ((w.mem_seifertLoops).mp b.toSeifertLoop.property) hfst
 
 /-- Stallings's level-first linear order (`≺`) on `StallingsLoop w`, constructed explicitly in term
 mode by pulling back `ℕ ×ₗ ℕ` along `StallingsLoop.key`. -/
@@ -775,11 +777,11 @@ instance instLinearOrder (w : BraidWord n) : LinearOrder (StallingsLoop w) where
 /-- Explicit comparison rule for Stallings's linear order on `StallingsLoop w`. -/
 theorem lt_iff {w : BraidWord n} {a b : StallingsLoop w} :
     a < b ↔
-      (w[a.toSeifertLoop.1.1]'a.fst_lt_length).1 < (w[b.toSeifertLoop.1.1]'b.fst_lt_length).1 ∨
-      (w[a.toSeifertLoop.1.1]'a.fst_lt_length).1 = (w[b.toSeifertLoop.1.1]'b.fst_lt_length).1 ∧
-        if ∀ x ∈ w, x.1 = (w[a.toSeifertLoop.1.1]'a.fst_lt_length).1 → x.2 = 1
-          then a.toSeifertLoop.1.1 < b.toSeifertLoop.1.1
-          else b.toSeifertLoop.1.1 < a.toSeifertLoop.1.1 := by
+      (w[a.toSeifertLoop.val.1]'a.fst_lt_length).1 < (w[b.toSeifertLoop.val.1]'b.fst_lt_length).1 ∨
+      (w[a.toSeifertLoop.val.1]'a.fst_lt_length).1 = (w[b.toSeifertLoop.val.1]'b.fst_lt_length).1 ∧
+        if ∀ x ∈ w, x.1 = (w[a.toSeifertLoop.val.1]'a.fst_lt_length).1 → x.2 = 1
+          then a.toSeifertLoop.val.1 < b.toSeifertLoop.val.1
+          else b.toSeifertLoop.val.1 < a.toSeifertLoop.val.1 := by
   rw [← key_lt_key, key_def, key_def, Prod.Lex.lt_iff, ofLex_toLex, ofLex_toLex, ← Fin.lt_def,
     Fin.ext_iff]
   refine or_congr_right (and_congr_right fun hl ↦ ?_)
@@ -798,14 +800,14 @@ variable {n : ℕ} {w : BraidWord n}
 `b.1.1 < a.1.1` otherwise. -/
 theorem IsHomogeneous.stallingsLoop_lt_iff (hw : w.IsHomogeneous) {a b : StallingsLoop w} :
     a < b ↔
-      (w[a.toSeifertLoop.1.1]'a.fst_lt_length).1 < (w[b.toSeifertLoop.1.1]'b.fst_lt_length).1 ∨
-      (w[a.toSeifertLoop.1.1]'a.fst_lt_length).1 = (w[b.toSeifertLoop.1.1]'b.fst_lt_length).1 ∧
-        if (w[a.toSeifertLoop.1.1]'a.fst_lt_length).2 = 1
-          then a.toSeifertLoop.1.1 < b.toSeifertLoop.1.1
-          else b.toSeifertLoop.1.1 < a.toSeifertLoop.1.1 := by
+      (w[a.toSeifertLoop.val.1]'a.fst_lt_length).1 < (w[b.toSeifertLoop.val.1]'b.fst_lt_length).1 ∨
+      (w[a.toSeifertLoop.val.1]'a.fst_lt_length).1 = (w[b.toSeifertLoop.val.1]'b.fst_lt_length).1 ∧
+        if (w[a.toSeifertLoop.val.1]'a.fst_lt_length).2 = 1
+          then a.toSeifertLoop.val.1 < b.toSeifertLoop.val.1
+          else b.toSeifertLoop.val.1 < a.toSeifertLoop.val.1 := by
   rw [StallingsLoop.lt_iff]
-  have hcond : (∀ x ∈ w, x.1 = (w[a.toSeifertLoop.1.1]'a.fst_lt_length).1 → x.2 = 1) ↔
-      (w[a.toSeifertLoop.1.1]'a.fst_lt_length).2 = 1 :=
+  have hcond : (∀ x ∈ w, x.1 = (w[a.toSeifertLoop.val.1]'a.fst_lt_length).1 → x.2 = 1) ↔
+      (w[a.toSeifertLoop.val.1]'a.fst_lt_length).2 = 1 :=
     ⟨fun h ↦ h _ (List.getElem_mem a.fst_lt_length) rfl,
       fun h x hx hxl ↦ (hw x hx _ (List.getElem_mem a.fst_lt_length) hxl).trans h⟩
   exact or_congr_right (and_congr_right fun _ ↦ by
@@ -813,8 +815,8 @@ theorem IsHomogeneous.stallingsLoop_lt_iff (hw : w.IsHomogeneous) {a b : Stallin
 
 /-- For a homogeneous braid word, the two bands of any Seifert loop carry the same sign. -/
 theorem IsHomogeneous.signAt_eq_signAt_of_seifertLoops (hw : w.IsHomogeneous)
-    (a : w.seifertLoops) : w.signAt a.1.1 = w.signAt a.1.2 := by
-  have ha := (w.mem_seifertLoops).mp a.2
+    (a : w.seifertLoops) : w.signAt a.val.1 = w.signAt a.val.2 := by
+  have ha := (w.mem_seifertLoops).mp a.property
   have ha1 := ha.fst_lt_length; have ha2 := ha.snd_lt_length
   have hl := (w.isSeifertLoop_iff.mp ha).2.2.1
   rw [w.levelAt_of_lt ha2, w.levelAt_of_lt ha1, Option.some_inj] at hl
@@ -823,14 +825,14 @@ theorem IsHomogeneous.signAt_eq_signAt_of_seifertLoops (hw : w.IsHomogeneous)
 
 /-- On a homogeneous braid word, every diagonal entry of `w.seifertMatrix` is `-w.signAt a.1.1`. -/
 theorem IsHomogeneous.seifertMatrix_apply_self (hw : w.IsHomogeneous) (a : w.seifertLoops) :
-    w.seifertMatrix a a = -w.signAt a.1.1 := by
+    w.seifertMatrix a a = -w.signAt a.val.1 := by
   rw [BraidWord.seifertMatrix_apply_self, ite_eq_left (hw.signAt_eq_signAt_of_seifertLoops a)]
 
 /-- On a homogeneous braid word, every diagonal entry of `w.seifertMatrix` is `1` or `-1`. -/
 theorem IsHomogeneous.seifertMatrix_apply_self_eq_one_or_neg_one (hw : w.IsHomogeneous)
     (a : w.seifertLoops) : w.seifertMatrix a a = 1 ∨ w.seifertMatrix a a = -1 := by
   rw [hw.seifertMatrix_apply_self a]
-  rcases w.signAt_eq_one_or_eq_neg_one ((w.mem_seifertLoops).mp a.2).fst_lt_length with h | h
+  rcases w.signAt_eq_one_or_eq_neg_one ((w.mem_seifertLoops).mp a.property).fst_lt_length with h | h
   · exact Or.inr (by rw [h])
   · exact Or.inl (by rw [h]; ring)
 
@@ -845,29 +847,29 @@ theorem IsHomogeneous.seifertMatrix_eq_zero_of_lt (hw : w.IsHomogeneous) {a b : 
     (hab : a < b) : w.seifertMatrix a.toSeifertLoop b.toSeifertLoop = 0 := by
   have hne : a.toSeifertLoop ≠ b.toSeifertLoop := fun h ↦ hab.ne (StallingsLoop.ext h)
   have ha1 := a.fst_lt_length; have hb1 := b.fst_lt_length
-  have ha12 := ((w.mem_seifertLoops).mp a.toSeifertLoop.2).fst_lt_snd
-  have hb12 := ((w.mem_seifertLoops).mp b.toSeifertLoop.2).fst_lt_snd
+  have ha12 := ((w.mem_seifertLoops).mp a.toSeifertLoop.property).fst_lt_snd
+  have hb12 := ((w.mem_seifertLoops).mp b.toSeifertLoop.property).fst_lt_snd
   rw [w.seifertMatrix_apply, ite_eq_right hne]
   rcases (hw.stallingsLoop_lt_iff.mp hab) with hlt | ⟨heq, hord⟩
   · rw [Fin.lt_def] at hlt; rw [w.levelAt_of_lt ha1, w.levelAt_of_lt hb1]
     simp only [Option.map_some, Option.some_inj]
     rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-  · have hlev : w.levelAt a.toSeifertLoop.1.1 = w.levelAt b.toSeifertLoop.1.1 := by
+  · have hlev : w.levelAt a.toSeifertLoop.val.1 = w.levelAt b.toSeifertLoop.val.1 := by
       rw [w.levelAt_of_lt ha1, w.levelAt_of_lt hb1, heq]
     rw [ite_eq_left hlev]
-    by_cases hs : (w[a.toSeifertLoop.1.1]'ha1).2 = 1
+    by_cases hs : (w[a.toSeifertLoop.val.1]'ha1).2 = 1
     · rw [ite_eq_left hs] at hord
-      have hsign2 : w.signAt a.toSeifertLoop.1.2 = 1 := by
+      have hsign2 : w.signAt a.toSeifertLoop.val.2 = 1 := by
         rw [← hw.signAt_eq_signAt_of_seifertLoops a.toSeifertLoop, w.signAt_of_lt ha1, hs,
           Units.val_one]
-      have hne21 : b.toSeifertLoop.1.2 ≠ a.toSeifertLoop.1.1 := by omega
+      have hne21 : b.toSeifertLoop.val.2 ≠ a.toSeifertLoop.val.1 := by omega
       rw [hsign2, ite_eq_right (by decide : (1 : ℤ) ≠ -1), ite_eq_right hne21, ite_self]
     · rw [ite_eq_right hs] at hord
-      have hs_neg : (w[a.toSeifertLoop.1.1]'ha1).2 = -1 :=
+      have hs_neg : (w[a.toSeifertLoop.val.1]'ha1).2 = -1 :=
         (Int.units_eq_one_or _).resolve_left hs
-      have hsign1 : w.signAt a.toSeifertLoop.1.1 = -1 := by
+      have hsign1 : w.signAt a.toSeifertLoop.val.1 = -1 := by
         rw [w.signAt_of_lt ha1, hs_neg, Units.val_neg, Units.val_one]
-      have hne12 : a.toSeifertLoop.1.2 ≠ b.toSeifertLoop.1.1 := by omega
+      have hne12 : a.toSeifertLoop.val.2 ≠ b.toSeifertLoop.val.1 := by omega
       rw [ite_eq_right hne12, hsign1, ite_eq_right (by decide : (-1 : ℤ) ≠ 1), ite_self]
 
 /-- **Stallings lower triangularity**: reindexing `w.seifertMatrix` along `StallingsLoop.equiv w`
@@ -879,7 +881,7 @@ theorem IsHomogeneous.isLowerTriangular_submatrix_seifertMatrix (hw : w.IsHomoge
 /-- **Stallings determinant formula**: for homogeneous `w`, `w.seifertMatrix.det` equals the product
 of `-w.signAt a.1.1` over `a ∈ w.seifertLoops`. -/
 theorem IsHomogeneous.det_seifertMatrix (hw : w.IsHomogeneous) :
-    w.seifertMatrix.det = ∏ a : w.seifertLoops, -w.signAt a.1.1 := by
+    w.seifertMatrix.det = ∏ a : w.seifertLoops, -w.signAt a.val.1 := by
   rw [← Matrix.det_submatrix_equiv_self (StallingsLoop.equiv w) w.seifertMatrix,
     Matrix.det_of_isLowerTriangular _ hw.isLowerTriangular_submatrix_seifertMatrix]
   simp only [Matrix.submatrix_apply]
@@ -936,8 +938,8 @@ theorem IsHomogeneous.isUnit_leadingCoeff_conwayPolynomial_seifertMatrix (hw : w
 theorem IsPositive.det_seifertMatrix (hw : w.IsPositive) :
     w.seifertMatrix.det = (-1 : ℤ) ^ #w.seifertLoops := by
   rw [hw.isHomogeneous.det_seifertMatrix]
-  have hneg : ∀ a : w.seifertLoops, -w.signAt a.1.1 = (-1 : ℤ) := fun a ↦ by
-    have ha1 := ((w.mem_seifertLoops).mp a.2).fst_lt_length
+  have hneg : ∀ a : w.seifertLoops, -w.signAt a.val.1 = (-1 : ℤ) := fun a ↦ by
+    have ha1 := ((w.mem_seifertLoops).mp a.property).fst_lt_length
     rw [w.signAt_of_lt ha1, (isPositive_iff.mp hw) _ (List.getElem_mem ha1), Units.val_one]
   simp only [hneg, Finset.prod_const, Finset.card_univ, Fintype.card_coe]
 
@@ -952,7 +954,7 @@ theorem IsPositive.monic_conwayPolynomial_seifertMatrix (hw : w.IsPositive) :
 theorem IsNegative.det_seifertMatrix (hw : w.IsNegative) : w.seifertMatrix.det = 1 := by
   rw [hw.isHomogeneous.det_seifertMatrix]
   refine Finset.prod_eq_one fun a _ ↦ ?_
-  have ha1 := ((w.mem_seifertLoops).mp a.2).fst_lt_length
+  have ha1 := ((w.mem_seifertLoops).mp a.property).fst_lt_length
   rw [w.signAt_of_lt ha1, hw _ (List.getElem_mem ha1), Units.val_neg, Units.val_one, neg_neg]
 
 /-- For negative `w`, `w.seifertMatrix.conwayPolynomial.leadingCoeff = (-1) ^ #w.seifertLoops`. -/

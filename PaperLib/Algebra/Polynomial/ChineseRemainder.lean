@@ -65,6 +65,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   **138**, Springer, 1993, `doi:10.1007/978-3-662-02945-9`.
 * N. Jacobson, *Basic Algebra I*, W. H. Freeman, 1974.
 * P. M. Cohn, *Basic Algebra*, Springer, 2003, `doi:10.1007/978-0-85729-428-9`.
+* Jian Ding, Zhiyuan Guo, Hongju Li, Yuying Man, *Cryptanalysis of a Class of Ideal Secret
+  Sharing Schemes Based on the CRT for Polynomial Rings*, arXiv:2610.06312 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

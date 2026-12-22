@@ -54,6 +54,8 @@ $\Omega \subset \mathbb{C}^n$ whose boundary satisfies Catlin's Property $(P_q)$
 * E. J. Straube, *Lectures on the $L^2$-Sobolev Theory of the $\overline{\partial}$-Neumann
   Problem*, ESI Lectures in Mathematics and Physics, European Mathematical Society, 2010,
   Chapter 4, §4.8.
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

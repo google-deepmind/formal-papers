@@ -102,7 +102,7 @@ theorem isRuralSociety_of_complex_disc_drawing (S : Society α β)
     (hν_bar : ∀ v ∈ S.Ω.bar, ν v = (Circle.exp (θ v) : ℂ))
     (hU_ball : Γ.drawing.U ⊆ Metric.closedBall (0 : ℂ) 1)
     (hU_sph : Γ.drawing.U ∩ Metric.sphere (0 : ℂ) 1 = ν '' S.Ω.bar)
-    (hν_eq : ∀ v : V(S.G), (Γ.iso.vertexEquiv v).1 = ν v.1) :
+    (hν_eq : ∀ v : V(S.G), (Γ.iso.vertexEquiv v).val = ν v.val) :
     S.IsRuralSociety := by
   let Ω₀ : CyclicPerm α := {
     bar := ∅
@@ -132,7 +132,7 @@ theorem isRuralSociety_of_complex_disc_drawing (S : Society α β)
       ← mem_sphere_zero_iff_norm]
     have hvU : ν v ∈ Γ.drawing.U := by
       rw [← hν_eq ⟨v, hv⟩]
-      exact Γ.drawing.V_subset_U (Γ.iso.vertexEquiv ⟨v, hv⟩).2
+      exact Γ.drawing.V_subset_U (Γ.iso.vertexEquiv ⟨v, hv⟩).property
     constructor
     · intro hvS
       have h_in : ν v ∈ ν '' S.Ω.bar := hU_sph ▸ ⟨hvU, hvS⟩
@@ -158,7 +158,7 @@ theorem isRuralSociety_of_complex_disc_drawing (S : Society α β)
   · refine ⟨fun v hv_bar => (hbd_iff v (S.bar_subset hv_bar)).mpr hv_bar, ?_⟩
     intro v₁ v₂ v₃ hcw
     refine exists_angles_of_isClockwise3 hL hθ (T := graphDrawingVertexSet Γ_E)
-      (f := fun t => (circleHomeomorphSubBdClosedUnitDisc (Circle.exp t)).1)
+      (f := fun t => (circleHomeomorphSubBdClosedUnitDisc (Circle.exp t)).val)
       (fun t => by simp only [circle_exp_add_two_pi]) (fun v h_bar => ?_) hcw
     rw [hvertex_eq _ (S.bar_subset h_bar), mem_singleton_iff, hν_bar _ h_bar]
     rfl
@@ -177,7 +177,7 @@ theorem theorem_2_4_proof (S : Society α β)
   · have hbar₀_empty : S₀.Ω.bar = ∅ := by rw [hred.2.2.1, hbar_empty]
     have hV₀_empty : V(S₀.G) = ∅ := by
       by_contra hne
-      obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp hne
       let G₁ := S₀.G.induce ∅
       let G₂ := S₀.G
       have hsep : IsGraphSeparation S₀.G G₁ G₂ := by

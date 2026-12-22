@@ -73,7 +73,7 @@ theorem twistedDorfmanBracket_add_swap (H_flux : SmoothForm I M ℝ 3)
         e₁.2.interior e₂.1 + e₂.2.interior e₁.1 := by
       ext x v; rw [Subsingleton.elim v ![], SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply,
         courantPairing_apply, SmoothForm.add_toRoughForm, Pi.add_apply,
-        ContinuousAlternatingMap.add_apply, SmoothForm.interior_apply, SmoothForm.interior_apply]
+        add_apply, SmoothForm.interior_apply, SmoothForm.interior_apply]
     rw [Prod.snd_add, twistedDorfmanBracket_snd, twistedDorfmanBracket_snd, courantDiffLift_snd,
       SmoothForm.lieDeriv_eq_interior_mextDeriv_add e₁.1 e₂.2,
       SmoothForm.lieDeriv_eq_interior_mextDeriv_add e₂.1 e₁.2,
@@ -139,21 +139,21 @@ theorem vectorFieldDerivation_courantPairing (H_flux : SmoothForm I M ℝ 3)
   ext x
   have heval_diff : ∀ (η : SmoothForm I M ℝ 1)
       (W : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯),
-      MDifferentiableAt I 𝓘(ℝ, ℝ) (fun y ↦ η.1 y ![W y]) x := fun η W ↦ by
-    have ht : (fun y ↦ η.1 y ![W y]) = fun y ↦ η.1 y (fun _ ↦ W y) :=
-      funext fun y ↦ congrArg (η.1 y) (funext fun i ↦ by fin_cases i; rfl)
+      MDifferentiableAt I 𝓘(ℝ, ℝ) (fun y ↦ η.val y ![W y]) x := fun η W ↦ by
+    have ht : (fun y ↦ η.val y ![W y]) = fun y ↦ η.val y (fun _ ↦ W y) :=
+      funext fun y ↦ congrArg (η.val y) (funext fun i ↦ by fin_cases i; rfl)
     rw [ht]; exact η.mdifferentiableAt_apply_vectorField
       (fun _ ↦ W.contMDiff.mdifferentiableAt (by simp))
   have hd_pair : mvfderiv I (courantPairing e₂ e₃) x (e₁.1 x) =
-      mvfderiv I (fun y ↦ e₂.2.1 y ![e₃.1 y]) x (e₁.1 x) +
-        mvfderiv I (fun y ↦ e₃.2.1 y ![e₂.1 y]) x (e₁.1 x) := by
+      mvfderiv I (fun y ↦ e₂.2.val y ![e₃.1 y]) x (e₁.1 x) +
+        mvfderiv I (fun y ↦ e₃.2.val y ![e₂.1 y]) x (e₁.1 x) := by
     rw [show ⇑(courantPairing e₂ e₃) =
-      (fun y ↦ e₂.2.1 y ![e₃.1 y]) + (fun y ↦ e₃.2.1 y ![e₂.1 y]) from
+      (fun y ↦ e₂.2.val y ![e₃.1 y]) + (fun y ↦ e₃.2.val y ![e₂.1 y]) from
       funext (courantPairing_apply e₂ e₃)]
     exact congrArg (· (e₁.1 x)) (mvfderiv_add (heval_diff e₂.2 e₃.1) (heval_diff e₃.2 e₂.1))
-  have hH_swap : H_flux.1 x ![e₁.1 x, e₂.1 x, e₃.1 x] =
-      -H_flux.1 x ![e₁.1 x, e₃.1 x, e₂.1 x] := by
-    have h := (H_flux.1 x).map_swap ![e₁.1 x, e₃.1 x, e₂.1 x] (i := 1) (j := 2) (by decide)
+  have hH_swap : H_flux.val x ![e₁.1 x, e₂.1 x, e₃.1 x] =
+      -H_flux.val x ![e₁.1 x, e₃.1 x, e₂.1 x] := by
+    have h := (H_flux.val x).map_swap ![e₁.1 x, e₃.1 x, e₂.1 x] (i := 1) (j := 2) (by decide)
     rwa [show ![e₁.1 x, e₃.1 x, e₂.1 x] ∘ Equiv.swap (1 : Fin 3) 2 = ![e₁.1 x, e₂.1 x, e₃.1 x] by
       ext i; fin_cases i <;> rfl] at h
   rw [ContMDiffSection.vectorFieldDerivation_apply_apply, courantAnchor_apply, hd_pair,
@@ -162,22 +162,22 @@ theorem vectorFieldDerivation_courantPairing (H_flux : SmoothForm I M ℝ 3)
     twistedDorfmanBracket_snd, LieAlgebroid.tangent_bracket_apply,
     LieAlgebroid.tangent_bracket_apply, SmoothForm.add_toRoughForm, SmoothForm.add_toRoughForm,
     Submodule.coe_sub, Submodule.coe_sub, Pi.add_apply, Pi.add_apply, Pi.sub_apply, Pi.sub_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.sub_apply,
+    add_apply, add_apply, sub_apply, sub_apply,
     SmoothForm.interior_apply, SmoothForm.interior_apply, SmoothForm.interior_apply,
     SmoothForm.interior_apply, SmoothForm.interior_apply, SmoothForm.interior_apply,
     mextDerivₗ_apply, SmoothForm.lieDeriv_apply_one e₁.1 e₃.1 e₂.2 x,
     SmoothForm.lieDeriv_apply_one e₁.1 e₂.1 e₃.2 x]
-  change mvfderiv I (fun y ↦ e₂.2.1 y ![e₃.1 y]) x (e₁.1 x) +
-      mvfderiv I (fun y ↦ e₃.2.1 y ![e₂.1 y]) x (e₁.1 x) =
-    (mvfderiv I (fun y ↦ e₂.2.1 y ![e₃.1 y]) x (e₁.1 x) - e₂.2.1 x ![mlieBracket I e₁.1 e₃.1 x] -
-      mextDeriv e₁.2.1 x ![e₂.1 x, e₃.1 x] + H_flux.1 x ![e₁.1 x, e₂.1 x, e₃.1 x] +
-      e₃.2.1 x ![mlieBracket I e₁.1 e₂.1 x]) +
-    (e₂.2.1 x ![mlieBracket I e₁.1 e₃.1 x] +
-      (mvfderiv I (fun y ↦ e₃.2.1 y ![e₂.1 y]) x (e₁.1 x) -
-        e₃.2.1 x ![mlieBracket I e₁.1 e₂.1 x] -
-        mextDeriv e₁.2.1 x ![e₃.1 x, e₂.1 x] + H_flux.1 x ![e₁.1 x, e₃.1 x, e₂.1 x]))
-  rw [mextDeriv_apply_swap e₁.2.1 x (e₂.1 x) (e₃.1 x), hH_swap]; ring
+  change mvfderiv I (fun y ↦ e₂.2.val y ![e₃.1 y]) x (e₁.1 x) +
+      mvfderiv I (fun y ↦ e₃.2.val y ![e₂.1 y]) x (e₁.1 x) =
+    (mvfderiv I (fun y ↦ e₂.2.val y ![e₃.1 y]) x (e₁.1 x) -
+        e₂.2.val x ![mlieBracket I e₁.1 e₃.1 x] -
+      mextDeriv e₁.2.val x ![e₂.1 x, e₃.1 x] + H_flux.val x ![e₁.1 x, e₂.1 x, e₃.1 x] +
+      e₃.2.val x ![mlieBracket I e₁.1 e₂.1 x]) +
+    (e₂.2.val x ![mlieBracket I e₁.1 e₃.1 x] +
+      (mvfderiv I (fun y ↦ e₃.2.val y ![e₂.1 y]) x (e₁.1 x) -
+        e₃.2.val x ![mlieBracket I e₁.1 e₂.1 x] -
+        mextDeriv e₁.2.val x ![e₃.1 x, e₂.1 x] + H_flux.val x ![e₁.1 x, e₃.1 x, e₂.1 x]))
+  rw [mextDeriv_apply_swap e₁.2.val x (e₂.1 x) (e₃.1 x), hH_swap]; ring
 
 /-- Right bracket with a differential lift: `⟦e₁, 𝓓 f⟧_H = 𝓓(pr₁(e₁) f)`. -/
 @[simp, grind =] theorem twistedDorfmanBracket_courantDiffLift_right
@@ -278,8 +278,8 @@ omit [FiniteDimensional ℝ E] in
 `((ι_Z ι_Y ι_X dH)_x)(v) = (dH)_x(X(x), Y(x), Z(x), v)`. -/
 @[grind =] theorem interior_three_mextDerivₗ_apply (H_flux : SmoothForm I M ℝ 3)
     (X Y Z : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (x : M) (v : TangentSpace I x) :
-    ((((mextDerivₗ I 3 H_flux).interior X).interior Y).interior Z).1 x ![v] =
-      mextDeriv H_flux.1 x ![X x, Y x, Z x, v] := by
+    ((((mextDerivₗ I 3 H_flux).interior X).interior Y).interior Z).val x ![v] =
+      mextDeriv H_flux.val x ![X x, Y x, Z x, v] := by
   rw [SmoothForm.interior_apply, SmoothForm.interior_apply, SmoothForm.interior_apply,
     mextDerivₗ_apply]
 
@@ -317,8 +317,8 @@ theorem smoothForm_eq_zero_of_forall_interior_eq_zero [T2Space M] {k : ℕ}
     | zero => exact hXx.symm
     | succ _ => rfl
   simpa only [SmoothForm.interior_apply, Submodule.coe_zero, Pi.zero_apply,
-    ContinuousAlternatingMap.coe_zero, ← hv] using
-    congrArg (fun (η : SmoothForm I M ℝ k) ↦ η.1 x (Fin.tail v)) (h Xs)
+    FunLike.coe_zero, ← hv] using
+    congrArg (fun (η : SmoothForm I M ℝ k) ↦ η.val x (Fin.tail v)) (h Xs)
 
 /-- **Sharp Loday–Jacobiator `iff` on Hausdorff manifolds**: `twistedDorfmanBracket H_flux`
 satisfies the left Loday–Jacobi identity if and only if `H_flux` is closed (`dH = 0`). -/

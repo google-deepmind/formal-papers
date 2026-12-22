@@ -42,7 +42,7 @@ namespace Dynamics
 private lemma subtype_instMeasurableSpace_eq_iSup {α β : Type*} [MeasurableSpace β]
     {P : (α → β) → Prop} :
     (Subtype.instMeasurableSpace : MeasurableSpace (Subtype P)) =
-      ⨆ k : α, MeasurableSpace.comap (fun ω : Subtype P ↦ ω.1 k) ‹MeasurableSpace β› := by
+      ⨆ k : α, MeasurableSpace.comap (fun ω : Subtype P ↦ ω.val k) ‹MeasurableSpace β› := by
   change MeasurableSpace.comap Subtype.val MeasurableSpace.pi = _
   rw [MeasurableSpace.pi, MeasurableSpace.comap_iSup]
   exact iSup_congr fun _ ↦ MeasurableSpace.comap_comp
@@ -60,11 +60,11 @@ variable {ι : Type*}
 
 @[simp, grind =] lemma twoSidedMarkovShift_symm_iterate_coe_apply [TopologicalSpace ι]
     (T : ι → ι → Prop) (n : ℕ) (ω : TwoSidedMarkovSpace T) (k : ℤ) :
-    ((⇑(twoSidedMarkovShift T).symm)^[n] ω : ℤ → ι) k = ω.1 (k - (n : ℤ)) := by
+    ((⇑(twoSidedMarkovShift T).symm)^[n] ω : ℤ → ι) k = ω.val (k - (n : ℤ)) := by
   induction n generalizing ω k with
   | zero => simp
   | succ m ih => rw [Function.iterate_succ_apply, ih, twoSidedMarkovShift_symm_coe_apply]
-                 exact congrArg ω.1 (by omega)
+                 exact congrArg ω.val (by omega)
 
 lemma twoSidedMarkovShift_zpow_natCast [TopologicalSpace ι] (T : ι → ι → Prop) (n : ℕ)
     (ω : TwoSidedMarkovSpace T) :
@@ -126,31 +126,31 @@ end MeasurePreserving
 
 /-- Symmetric cylinder cell of radius `N` around coordinate `0` in `TwoSidedMarkovSpace T`. -/
 def twoSidedSymmCylinder (T : ι → ι → Prop) (N : ℕ) (w : Fin (2 * N + 1) → ι) :
-    Set (TwoSidedMarkovSpace T) := {ω | ∀ j : Fin (2 * N + 1), ω.1 (-(N : ℤ) + (j.1 : ℤ)) = w j}
+    Set (TwoSidedMarkovSpace T) := {ω | ∀ j : Fin (2 * N + 1), ω.val (-(N : ℤ) + (j.val : ℤ)) = w j}
 
 lemma twoSidedSymmCylinder_def (T : ι → ι → Prop) (N : ℕ) (w : Fin (2 * N + 1) → ι) :
     twoSidedSymmCylinder T N w =
-      {ω | ∀ j : Fin (2 * N + 1), ω.1 (-(N : ℤ) + (j.1 : ℤ)) = w j} := rfl
+      {ω | ∀ j : Fin (2 * N + 1), ω.val (-(N : ℤ) + (j.val : ℤ)) = w j} := rfl
 
 @[simp, grind =] lemma mem_twoSidedSymmCylinder_iff {T : ι → ι → Prop} {N : ℕ}
     {w : Fin (2 * N + 1) → ι} {ω : TwoSidedMarkovSpace T} :
     ω ∈ twoSidedSymmCylinder T N w ↔
-      ∀ j : Fin (2 * N + 1), ω.1 (-(N : ℤ) + (j.1 : ℤ)) = w j := Iff.rfl
+      ∀ j : Fin (2 * N + 1), ω.val (-(N : ℤ) + (j.val : ℤ)) = w j := Iff.rfl
 
 /-- Every symmetric cylinder `twoSidedSymmCylinder T N w` is measurable. -/
 theorem measurableSet_twoSidedSymmCylinder [MeasurableSpace ι] [MeasurableSingletonClass ι]
     (T : ι → ι → Prop) (N : ℕ) (w : Fin (2 * N + 1) → ι) :
     MeasurableSet (twoSidedSymmCylinder T N w) := by
   rw [show twoSidedSymmCylinder T N w = ⋂ j : Fin (2 * N + 1),
-      (fun ω : TwoSidedMarkovSpace T ↦ ω.1 (-(N : ℤ) + (j.1 : ℤ))) ⁻¹' {w j} by ext ω; simp]
+      (fun ω : TwoSidedMarkovSpace T ↦ ω.val (-(N : ℤ) + (j.val : ℤ))) ⁻¹' {w j} by ext ω; simp]
   exact .iInter fun j ↦ (measurableSet_singleton _).preimage (measurable_val_apply_twoSided T _)
 
 private lemma twoSidedSymmCylinder_subset_of_le {T : ι → ι → Prop} {N₁ N₂ : ℕ} (hle : N₁ ≤ N₂)
     {w₁ : Fin (2 * N₁ + 1) → ι} {w₂ : Fin (2 * N₂ + 1) → ι} {ω₀ : TwoSidedMarkovSpace T}
     (h₁ : ω₀ ∈ twoSidedSymmCylinder T N₁ w₁) (h₂ : ω₀ ∈ twoSidedSymmCylinder T N₂ w₂) :
     twoSidedSymmCylinder T N₂ w₂ ⊆ twoSidedSymmCylinder T N₁ w₁ := fun ω hω j ↦ by
-  let j' : Fin (2 * N₂ + 1) := ⟨j.1 + (N₂ - N₁), by omega⟩
-  have hj' : -(N₂ : ℤ) + (j'.1 : ℤ) = -(N₁ : ℤ) + (j.1 : ℤ) := by dsimp [j']; omega
+  let j' : Fin (2 * N₂ + 1) := ⟨j.val + (N₂ - N₁), by omega⟩
+  have hj' : -(N₂ : ℤ) + (j'.val : ℤ) = -(N₁ : ℤ) + (j.val : ℤ) := by dsimp [j']; omega
   have hωj := hω j'; have hω₀j := h₂ j'; rw [hj'] at hωj hω₀j
   exact hωj.trans (hω₀j.symm.trans (h₁ j))
 
@@ -175,12 +175,13 @@ theorem generateFrom_twoSidedSymmCylinder [Finite ι] [MeasurableSpace ι]
   rw [subtype_instMeasurableSpace_eq_iSup, iSup_le_iff]; rintro k _ ⟨s, _, rfl⟩
   let N := k.natAbs; have hkn : -(N : ℤ) ≤ k ∧ k ≤ (N : ℤ) := abs_le.mp (by rw [Int.abs_eq_natAbs])
   let idx : Fin (2 * N + 1) := ⟨(k + (N : ℤ)).toNat, by omega⟩
-  have hidx : -(N : ℤ) + (idx.1 : ℤ) = k := by dsimp [idx]; omega
-  rw [show (fun ω : TwoSidedMarkovSpace T ↦ ω.1 k) ⁻¹' s =
+  have hidx : -(N : ℤ) + (idx.val : ℤ) = k := by dsimp [idx]; omega
+  rw [show (fun ω : TwoSidedMarkovSpace T ↦ ω.val k) ⁻¹' s =
       ⋃ (a : ι) (_ : a ∈ s) (w : Fin (2 * N + 1) → ι) (_ : w idx = a),
         twoSidedSymmCylinder T N w by
     ext ω; simp only [Set.mem_preimage, Set.mem_iUnion, mem_twoSidedSymmCylinder_iff]
-    refine ⟨fun h ↦ ⟨ω.1 k, h, fun j ↦ ω.1 (-(N : ℤ) + (j.1 : ℤ)), by simp [hidx], fun _ ↦ rfl⟩,
+    refine ⟨fun h ↦ ⟨ω.val k, h, fun j ↦ ω.val (-(N : ℤ) +
+        (j.val : ℤ)), by simp [hidx], fun _ ↦ rfl⟩,
       fun ⟨_, ha, _, hw, hω⟩ ↦ by have h1 := hω idx; rw [hidx, hw] at h1; exact h1 ▸ ha⟩]
   have : Countable ι := Finite.to_countable
   have : Countable (Fin (2 * N + 1) → ι) := Finite.to_countable
@@ -200,15 +201,16 @@ theorem eq_of_map_twoSidedToOneSided_eq [Finite ι] [TopologicalSpace ι] [Measu
     (isPiSystem_twoSidedSymmCylinder T) (fun _ ⟨N, w, hC⟩ ↦ ?_) (by
       simpa [Measure.map_apply (measurable_twoSidedToOneSided T) .univ] using
         congrArg (fun ν : Measure (OneSidedMarkovSpace T) ↦ ν Set.univ) hmap)
-  subst hC; let S : Set (OneSidedMarkovSpace T) := {x | ∀ j : Fin (2 * N + 1), x.1 j.1 = w j}
+  subst hC; let S : Set (OneSidedMarkovSpace T) := {x | ∀ j : Fin (2 * N + 1), x.val j.val = w j}
   have hS_m : MeasurableSet S := by
     rw [show S = ⋂ j : Fin (2 * N + 1),
-      (fun x : OneSidedMarkovSpace T ↦ x.1 j.1) ⁻¹' {w j} by ext x; simp [S]]
-    exact .iInter fun j ↦ (measurableSet_singleton _).preimage (measurable_val_apply_oneSided T j.1)
+      (fun x : OneSidedMarkovSpace T ↦ x.val j.val) ⁻¹' {w j} by ext x; simp [S]]
+    exact .iInter fun j ↦ (measurableSet_singleton _).preimage
+        (measurable_val_apply_oneSided T j.val)
   have hpre : twoSidedSymmCylinder T N w = ((⇑σ.symm)^[N]) ⁻¹' (π ⁻¹' S) := by
     ext ω; simp only [mem_twoSidedSymmCylinder_iff, Set.mem_preimage, Set.mem_ofPred_eq,
       twoSidedToOneSided_val_apply, twoSidedMarkovShift_symm_iterate_coe_apply, S, π, σ]
-    exact forall_congr' fun j ↦ by rw [show -(N : ℤ) + (j.1 : ℤ) = (j.1 : ℤ) - (N : ℤ) by omega]
+    exact forall_congr' fun j ↦ by rw [show -(N : ℤ) + (j.val : ℤ) = (j.val : ℤ) - (N : ℤ) by omega]
   have heval (μ : Measure (TwoSidedMarkovSpace T)) (hμ : MeasurePreserving ⇑σ μ μ) :
       μ (twoSidedSymmCylinder T N w) = (μ.map π) S := by
     rw [hpre, (measurePreserving_twoSidedMarkovShift_symm_iterate hμ N).measure_preimage
@@ -234,10 +236,11 @@ private lemma negMulLog_sub_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hx
         rw [Real.negMulLog, Real.negMulLog, Real.log_div hpos.ne' hxpos.ne']; ring]
     nlinarith [mul_nonpos_of_nonneg_of_nonpos hy (Real.log_nonpos hpos.le hxy)]
 
-private lemma condPartitionEntropy_bipartition_le {X : Type*} [MeasurableSpace X]
+private lemma condPartitionEntropy_splitPartition_le {X : Type*} [MeasurableSpace X]
     {μ : Measure X} [IsProbabilityMeasure μ] {B A : Set X}
     (hB : MeasurableSet B) (hA : MeasurableSet A) :
-    MeasureTheory.condPartitionEntropy μ (Finpartition.bipartition B) (Finpartition.bipartition A) ≤
+    MeasureTheory.condPartitionEntropy μ (Finpartition.splitPartition Set.univ B)
+      (Finpartition.splitPartition Set.univ A) ≤
       μ.real (B ∆ A) + Real.negMulLog (μ.real (A \ B)) + Real.negMulLog (μ.real (B \ A)) := by
   classical
   let f (E : Set X) := Real.negMulLog (μ.real E)
@@ -251,20 +254,24 @@ private lemma condPartitionEntropy_bipartition_le {X : Type*} [MeasurableSpace X
     have h1 : A = ∅ := Set.subset_empty_iff.mp fun x hx ↦ (h ▸ hx) hx
     rw [show (Set.univ : Set X) = ∅ by rw [← Set.union_compl_self A, ← h, Set.union_self, h1],
       measure_empty]))
-  have hpartA : MeasureTheory.partitionEntropy μ (Finpartition.bipartition A) = f A + f Aᶜ := by
-    rw [MeasureTheory.partitionEntropy_def, Finpartition.parts_bipartition, Set.bot_eq_empty]
+  have hpartA : MeasureTheory.partitionEntropy μ (Finpartition.splitPartition Set.univ A) =
+      f A + f Aᶜ := by
+    rw [MeasureTheory.partitionEntropy_def, Finpartition.parts_splitPartition, Set.bot_eq_empty,
+      Set.univ_inter, ← Set.compl_eq_univ_sdiff]
     by_cases h : (∅ : Set X) ∈ ({A, Aᶜ} : Finset (Set X))
     · have h0 : f ∅ = 0 := by simp [f]
       rw [← zero_add (∑ E ∈ _, f E), ← h0, Finset.add_sum_erase {A, Aᶜ} f h, Finset.sum_pair hne]
     · rw [Finset.erase_eq_of_notMem h, Finset.sum_pair hne]
-  have hsub : (Finpartition.bipartition B ⊓ Finpartition.bipartition A).parts ⊆
+  have hsub : (Finpartition.splitPartition Set.univ B ⊓
+      Finpartition.splitPartition Set.univ A).parts ⊆
       {B ∩ A, B \ A, A \ B, Bᶜ ∩ Aᶜ} := fun E hE ↦ by
     simp only [Finpartition.parts_inf, Finset.mem_erase, Finset.mem_image, Finset.mem_product,
-      Finpartition.parts_bipartition, Finset.mem_insert, Finset.mem_singleton, Prod.exists] at hE
+      Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff,
+      Finset.mem_insert, Finset.mem_singleton, Prod.exists] at hE
     rcases hE.2 with ⟨_, _, ⟨⟨_, rfl | rfl⟩, ⟨_, rfl | rfl⟩⟩, rfl⟩ <;>
       simp [Set.sdiff_eq, Set.inter_comm]
   have hinf_le : MeasureTheory.partitionEntropy μ
-      (Finpartition.bipartition B ⊓ Finpartition.bipartition A) ≤
+      (Finpartition.splitPartition Set.univ B ⊓ Finpartition.splitPartition Set.univ A) ≤
       f (B ∩ A) + f (B \ A) + f (A \ B) + f (Bᶜ ∩ Aᶜ) :=
     (Finset.sum_le_sum_of_subset_of_nonneg hsub fun E _ _ ↦ hnn E).trans (by
       linarith [hins (B ∩ A) {B \ A, A \ B, Bᶜ ∩ Aᶜ}, hins (B \ A) {A \ B, Bᶜ ∩ Aᶜ},
@@ -283,43 +290,39 @@ private lemma condPartitionEntropy_bipartition_le {X : Type*} [MeasurableSpace X
     rw [symmDiff_def, measureReal_union (μ := μ) disjoint_sdiff_sdiff (hA.diff hB)]
   rw [MeasureTheory.condPartitionEntropy_def, hpartA]; linarith
 
-private lemma measurableSet_of_mem_bipartition {X : Type*} [MeasurableSpace X] {B : Set X}
-    (hB : MeasurableSet B) {E : Set X} (hE : E ∈ (Finpartition.bipartition B).parts) :
-    MeasurableSet E := by
-  rw [Finpartition.parts_bipartition, Finset.mem_erase, Finset.mem_insert,
-    Finset.mem_singleton] at hE
-  rcases hE.2 with rfl | rfl <;> [exact hB; exact hB.compl]
-
-private lemma condPartitionEntropy_le_sum_bipartition {X : Type*} [MeasurableSpace X]
+private lemma condPartitionEntropy_le_sum_splitPartition {X : Type*} [MeasurableSpace X]
     {μ : Measure X} [IsFiniteMeasure μ] {R Q : Finpartition (Set.univ : Set X)}
     (hR : ∀ B ∈ R.parts, MeasurableSet B) (hQ : ∀ C ∈ Q.parts, MeasurableSet C) :
     MeasureTheory.condPartitionEntropy μ R Q ≤
-      ∑ B ∈ R.parts, MeasureTheory.condPartitionEntropy μ (Finpartition.bipartition B) Q := by
+      ∑ B ∈ R.parts,
+        MeasureTheory.condPartitionEntropy μ (Finpartition.splitPartition Set.univ B) Q := by
   classical
   have hinf : ∀ S : Finset (Set X), (∀ B ∈ S, MeasurableSet B) →
-      (∀ E ∈ (S.inf Finpartition.bipartition).parts, MeasurableSet E) ∧
-        MeasureTheory.condPartitionEntropy μ (S.inf Finpartition.bipartition) Q ≤
-          ∑ B ∈ S, MeasureTheory.condPartitionEntropy μ (Finpartition.bipartition B) Q := fun S ↦ by
+      (∀ E ∈ (S.inf (Finpartition.splitPartition Set.univ)).parts, MeasurableSet E) ∧
+        MeasureTheory.condPartitionEntropy μ (S.inf (Finpartition.splitPartition Set.univ)) Q ≤
+          ∑ B ∈ S,
+            MeasureTheory.condPartitionEntropy μ (Finpartition.splitPartition Set.univ B) Q :=
+    fun S ↦ by
     induction S using Finset.induction with
     | empty => exact fun _ ↦ ⟨fun _ hE ↦
         Finset.mem_singleton.mp (Finpartition.parts_top_subset Set.univ hE) ▸ .univ,
         by simp [MeasureTheory.condPartitionEntropy_eq_zero_of_le μ le_top]⟩
     | @insert B S hBS ih =>
       intro hS; obtain ⟨hmS, hleS⟩ := ih fun D hD ↦ hS D (Finset.mem_insert_of_mem hD)
-      have hmB : ∀ E ∈ (Finpartition.bipartition B).parts, MeasurableSet E := fun _ ↦
-        measurableSet_of_mem_bipartition (hS B (Finset.mem_insert_self B S))
+      have hmB : ∀ E ∈ (Finpartition.splitPartition Set.univ B).parts, MeasurableSet E := fun _ ↦
+        Finpartition.measurableSet_of_mem_splitPartition .univ (hS B (Finset.mem_insert_self B S))
       rw [Finset.inf_insert, Finset.sum_insert hBS]
       exact ⟨fun _ ↦ Finpartition.measurableSet_of_mem_inf hmB hmS,
         (MeasureTheory.condPartitionEntropy_inf_le_add hmB hmS hQ).trans (add_le_add_right hleS _)⟩
-  have hle_R : R.parts.inf Finpartition.bipartition ≤ R := fun C hC ↦ by
-    obtain ⟨x, hxC⟩ := Set.nonempty_iff_ne_empty.mpr
-      (Set.bot_eq_empty ▸ (R.parts.inf Finpartition.bipartition).ne_bot hC)
+  have hle_R : R.parts.inf (Finpartition.splitPartition Set.univ) ≤ R := fun C hC ↦ by
+    obtain ⟨x, hxC⟩ := Set.ne_empty_iff_nonempty.mp
+      (Set.bot_eq_empty ▸ (R.parts.inf (Finpartition.splitPartition Set.univ)).ne_bot hC)
     have hsup : (⋃ B ∈ R.parts, B) = Set.univ := by
       simpa [Finset.sup_id_set_eq_sUnion] using R.sup_parts
     obtain ⟨B, hBR, hxB⟩ := Set.mem_iUnion₂.mp (hsup.symm ▸ Set.mem_univ x)
-    obtain ⟨E, hE, hCE⟩ := (Finset.inf_le (f := Finpartition.bipartition) hBR) hC
-    rw [Finpartition.parts_bipartition, Finset.mem_erase, Finset.mem_insert,
-      Finset.mem_singleton] at hE
+    obtain ⟨E, hE, hCE⟩ := (Finset.inf_le (f := Finpartition.splitPartition Set.univ) hBR) hC
+    rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff,
+      Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton] at hE
     rcases hE.2 with hEB | hEB
     · exact ⟨B, hBR, hEB ▸ hCE⟩
     · exact ((hEB ▸ hCE) hxC hxB).elim
@@ -327,40 +330,38 @@ private lemma condPartitionEntropy_le_sum_bipartition {X : Type*} [MeasurableSpa
   exact (sub_le_sub_right (MeasureTheory.partitionEntropy_anti
     (fun _ ↦ Finpartition.measurableSet_of_mem_inf hmR hQ) (inf_le_inf_right Q hle_R)) _).trans hleR
 
-private lemma le_bipartition_of_measurable_generateFrom {X : Type*}
+private lemma le_splitPartition_of_measurable_generateFrom {X : Type*}
     {P : Finpartition (Set.univ : Set X)} {A : Set X}
     (hA : MeasurableSet[MeasurableSpace.generateFrom (P.parts : Set (Set X))] A) :
-    P ≤ Finpartition.bipartition A := by
+    P ≤ Finpartition.splitPartition Set.univ A := by
   classical
   rw [← Finpartition.comap_indexedPartition_index_top] at hA; obtain ⟨S, -, rfl⟩ := hA
+  rw [Finpartition.le_splitPartition_iff]
   intro C hC
   have hidx (x : X) (hx : x ∈ C) : P.indexedPartition.index x = ⟨C, hC⟩ :=
     P.indexedPartition.mem_iff_index_eq.mp hx
   by_cases hmem : (⟨C, hC⟩ : P.parts) ∈ S
-  · have hsub : C ⊆ P.indexedPartition.index ⁻¹' S := fun x hx ↦ by simpa [hidx x hx] using hmem
-    exact ⟨_, Finpartition.mem_bipartition_of_ne_bot (ne_bot_of_le_ne_bot (P.ne_bot hC) hsub), hsub⟩
-  · have hsub : C ⊆ (P.indexedPartition.index ⁻¹' S)ᶜ := fun x hx ↦ by simpa [hidx x hx] using hmem
-    exact ⟨_, Finpartition.parts_bipartition (P.indexedPartition.index ⁻¹' S) ▸ Finset.mem_erase.mpr
-      ⟨ne_bot_of_le_ne_bot (P.ne_bot hC) hsub,
-        Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩, hsub⟩
+  · exact Or.inl fun x hx ↦ by simpa [hidx x hx] using hmem
+  · exact Or.inr (Set.disjoint_left.mpr fun x hx ↦ by simpa [hidx x hx] using hmem)
 
 private lemma preimage_ofFibers_eq {X Y κ : Type*} [Finite κ] (g : Y → κ) (f : X → Y) :
     (Finpartition.ofFibers g).preimage f = Finpartition.ofFibers (g ∘ f) := by
   ext B; simp only [Finpartition.mem_parts_preimage_iff, Finpartition.mem_ofFibers_parts,
     Function.comp_apply]
   refine ⟨fun ⟨hB, _, ⟨y, hy⟩, h⟩ ↦ ?_, fun ⟨x, h⟩ ↦
-    ⟨Set.nonempty_iff_ne_empty.mp ⟨x, by simp [← h]⟩, _, ⟨f x, rfl⟩, h ▸ rfl⟩⟩
-  subst hy h; obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+    ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, by simp [← h]⟩, _, ⟨f x, rfl⟩, h ▸ rfl⟩⟩
+  subst hy h; obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
   exact ⟨x, by ext z; simp [show g (f x) = g y by simpa using hx]⟩
 
 private lemma generateFrom_oneSidedAtom {ι : Type*} [Finite ι] [MeasurableSpace ι]
     [MeasurableSingletonClass ι] (T : ι → ι → Prop) :
     (Subtype.instMeasurableSpace : MeasurableSpace (OneSidedMarkovSpace T)) =
       MeasurableSpace.generateFrom
-        (⋃ j : ℕ, (((Finpartition.ofFibers fun x : OneSidedMarkovSpace T ↦ x.1 0).preimage
+        (⋃ j : ℕ, (((Finpartition.ofFibers fun x : OneSidedMarkovSpace T ↦ x.val 0).preimage
           ((oneSidedMarkovShift T)^[j])).parts : Set (Set (OneSidedMarkovSpace T)))) := by
-  have hPj (j : ℕ) : (Finpartition.ofFibers fun x : OneSidedMarkovSpace T ↦ x.1 0).preimage
-      ((oneSidedMarkovShift T)^[j]) = Finpartition.ofFibers fun x : OneSidedMarkovSpace T ↦ x.1 j :=
+  have hPj (j : ℕ) : (Finpartition.ofFibers fun x : OneSidedMarkovSpace T ↦ x.val 0).preimage
+      ((oneSidedMarkovShift T)^[j]) =
+          Finpartition.ofFibers fun x : OneSidedMarkovSpace T ↦ x.val j :=
     by rw [preimage_ofFibers_eq]; congr 1; funext x; simp
   refine le_antisymm ?_ (MeasurableSpace.generateFrom_le fun B hB ↦ ?_)
   · rw [subtype_instMeasurableSpace_eq_iSup, iSup_le_iff]; rintro j _ ⟨s, _, rfl⟩
@@ -394,8 +395,8 @@ theorem kolmogorovSinaiEntropy_twoSidedMarkovShift_eq {ι : Type*} [Finite ι] [
   have hπ : MeasurePreserving π μHat μ := ⟨measurable_twoSidedToOneSided T, rfl⟩
   refine le_antisymm ?_
     (hμ₁.kolmogorovSinaiEntropy_le_of_semiconj hπ (twoSidedToOneSided_twoSidedMarkovShift T))
-  let Q₀ := Finpartition.ofFibers fun x : OneSidedMarkovSpace T ↦ x.1 0
-  let P₀ := Finpartition.ofFibers fun ω : TwoSidedMarkovSpace T ↦ ω.1 0
+  let Q₀ := Finpartition.ofFibers fun x : OneSidedMarkovSpace T ↦ x.val 0
+  let P₀ := Finpartition.ofFibers fun ω : TwoSidedMarkovSpace T ↦ ω.val 0
   have hP₀_m : ∀ A ∈ P₀.parts, MeasurableSet A := fun _ hA ↦
     let ⟨_, h⟩ := Finpartition.mem_ofFibers_parts.mp hA
     h ▸ (measurableSet_singleton _).preimage (measurable_val_apply_twoSided T 0)
@@ -403,7 +404,7 @@ theorem kolmogorovSinaiEntropy_twoSidedMarkovShift_eq {ι : Type*} [Finite ι] [
       ENNReal.ofReal (MeasureTheory.dynamicalPartitionEntropy ⇑σ μHat P₀) := by
     rw [hμ₁.kolmogorovSinaiEntropy_eq_of_generateFrom_eq (generateFrom_oneSidedAtom T),
       show P₀ = Q₀.preimage π from
-        (preimage_ofFibers_eq (fun x : OneSidedMarkovSpace T ↦ x.1 0) π).symm,
+        (preimage_ofFibers_eq (fun x : OneSidedMarkovSpace T ↦ x.val 0) π).symm,
       hμ₁.dynamicalPartitionEntropy_semiconj hπ (twoSidedToOneSided_twoSidedMarkovShift T)
         fun _ hA ↦ let ⟨_, h⟩ := Finpartition.mem_ofFibers_parts.mp hA
           h ▸ (measurableSet_singleton _).preimage (measurable_val_apply_oneSided T 0)]
@@ -422,13 +423,13 @@ theorem kolmogorovSinaiEntropy_twoSidedMarkovShift_eq {ι : Type*} [Finite ι] [
     rw [← Finpartition.preimage_comp]; congr 1; funext ω; exact Subtype.ext (funext fun k ↦ by
       simp only [σ, Function.iterate_succ, Function.comp_apply, twoSidedMarkovShift_coe_apply,
         twoSidedMarkovShift_symm_iterate_coe_apply, twoSidedMarkovShift_symm_coe_apply]
-      exact congrArg ω.1 (by omega))
+      exact congrArg ω.val (by omega))
   have hS_ent (N : ℕ) : MeasureTheory.dynamicalPartitionEntropy ⇑σ μHat (S N) =
       MeasureTheory.dynamicalPartitionEntropy ⇑σ μHat P₀ := by
     rw [← hμ.dynamicalPartitionEntropy_semiconj
       (measurePreserving_twoSidedMarkovShift_symm_iterate hμ N) (fun ω ↦ Subtype.ext (funext fun k ↦
         by simp only [σ, twoSidedMarkovShift_symm_iterate_coe_apply, twoSidedMarkovShift_coe_apply]
-           exact congrArg ω.1 (by omega)))
+           exact congrArg ω.val (by omega)))
       (fun _ ↦ P₀.measurableSet_of_mem_dynamicalRefinement hP₀_m
         (measurable_twoSidedMarkovShift T) _),
       hμ.dynamicalPartitionEntropy_dynamicalRefinement hP₀_m (by omega : 1 ≤ 2 * N + 1)]
@@ -454,7 +455,7 @@ theorem kolmogorovSinaiEntropy_twoSidedMarkovShift_eq {ι : Type*} [Finite ι] [
     let N : ℕ := k.natAbs
     have hkn : -(N : ℤ) ≤ k ∧ k ≤ (N : ℤ) := abs_le.mp (by rw [Int.abs_eq_natAbs])
     let j : ℕ := (k + (N : ℤ)).toNat
-    have hle_fib : S N ≤ Finpartition.ofFibers (fun ω : TwoSidedMarkovSpace T ↦ ω.1 k) := by
+    have hle_fib : S N ≤ Finpartition.ofFibers (fun ω : TwoSidedMarkovSpace T ↦ ω.val k) := by
       refine (Finpartition.preimage_mono (show P₀.dynamicalRefinement ⇑σ (2 * N + 1) ≤
           P₀.preimage ((⇑σ)^[j]) by
         rw [show 2 * N + 1 = j + ((2 * N - j) + 1) by omega, Finpartition.dynamicalRefinement_add]
@@ -462,7 +463,7 @@ theorem kolmogorovSinaiEntropy_twoSidedMarkovShift_eq {ι : Type*} [Finite ι] [
       rw [← Finpartition.preimage_comp, preimage_ofFibers_eq]; congr 1; funext ω
       simp only [σ, Function.comp_apply, twoSidedMarkovShift_iterate_coe_apply,
         twoSidedMarkovShift_symm_iterate_coe_apply, zero_add]
-      exact congrArg ω.1 (by dsimp [j]; omega)
+      exact congrArg ω.val (by dsimp [j]; omega)
     rw [preimage_eq_biUnion_range]; refine (Set.toFinite _).measurableSet_biUnion fun a ha ↦ ?_
     obtain ⟨ω₀, hω₀⟩ := ha.2; dsimp only at hω₀
     exact MeasurableSpace.measurableSet_generateFrom (Set.mem_iUnion.mpr ⟨N,
@@ -478,32 +479,35 @@ theorem kolmogorovSinaiEntropy_twoSidedMarkovShift_eq {ι : Type*} [Finite ι] [
   obtain ⟨δ₁, hδ₁, hη⟩ := Metric.continuousAt_iff.mp
     (Real.continuous_negMulLog.continuousAt (x := 0)) (ε' / 3) (by positivity)
   let δ := min (ε' / 3) δ₁; have hδ : 0 < δ := lt_min (by positivity) hδ₁
-  have hex (B : R.parts) : ∃ N A, MeasurableSet[mGen N] A ∧ μHat (B.1 ∆ A) < ENNReal.ofReal δ := by
+  have hex (B : R.parts) : ∃ N A, MeasurableSet[mGen N] A ∧
+      μHat (B.val ∆ A) < ENNReal.ofReal δ := by
     obtain ⟨A, hA𝒞, hlt⟩ := exists_measure_symmDiff_lt_of_generateFrom_isSetRing (μ := μHat) h𝒞_ring
       ⟨{Set.univ}, Set.countable_singleton _, Set.singleton_subset_iff.mpr
         (Set.mem_iUnion.mpr ⟨0, @MeasurableSet.univ _ (mGen 0)⟩), by simp⟩
-      hmX_𝒞 (hR B.1 B.2) (ENNReal.ofReal_pos.mpr hδ)
+      hmX_𝒞 (hR B.val B.property) (ENNReal.ofReal_pos.mpr hδ)
     obtain ⟨N, hAN⟩ := Set.mem_iUnion.mp hA𝒞; exact ⟨N, A, hAN, by rwa [symmDiff_comm]⟩
   choose NB AB hAB_m hAB_lt using hex; let N : ℕ := Finset.univ.sup NB
   have hlt_each (B : R.parts) :
-      MeasureTheory.condPartitionEntropy μHat (Finpartition.bipartition B.1) (S N) < ε' := by
+      MeasureTheory.condPartitionEntropy μHat (Finpartition.splitPartition Set.univ B.val)
+        (S N) < ε' := by
     have hcond_le := (MeasureTheory.condPartitionEntropy_mono_right
-      (fun _ ↦ measurableSet_of_mem_bipartition (hR B.1 B.2)) (hS_m N)
+      (fun _ ↦ Finpartition.measurableSet_of_mem_splitPartition .univ (hR B.val B.property))
+      (hS_m N)
       ((hS_anti (Finset.le_sup (Finset.mem_univ B))).trans
-        (le_bipartition_of_measurable_generateFrom (hAB_m B)))).trans
-      (condPartitionEntropy_bipartition_le (μ := μHat) (hR B.1 B.2)
+        (le_splitPartition_of_measurable_generateFrom (hAB_m B)))).trans
+      (condPartitionEntropy_splitPartition_le (μ := μHat) (hR B.val B.property)
         ((MeasurableSpace.generateFrom_le (hS_m (NB B))) (AB B) (hAB_m B)))
-    have hreal_lt : μHat.real (B.1 ∆ AB B) < δ := ENNReal.toReal_lt_of_lt_ofReal (hAB_lt B)
-    have hη_b {D : Set (TwoSidedMarkovSpace T)} (hD : D ⊆ B.1 ∆ AB B) :
+    have hreal_lt : μHat.real (B.val ∆ AB B) < δ := ENNReal.toReal_lt_of_lt_ofReal (hAB_lt B)
+    have hη_b {D : Set (TwoSidedMarkovSpace T)} (hD : D ⊆ B.val ∆ AB B) :
         Real.negMulLog (μHat.real D) < ε' / 3 := by
       have hd := hη (x := μHat.real D) (by
         rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg]
         exact ((measureReal_mono hD).trans_lt hreal_lt).trans_le (min_le_right _ _))
       rw [Real.dist_eq, Real.negMulLog_zero, sub_zero] at hd; exact (le_abs_self _).trans_lt hd
-    linarith [hη_b (D := AB B \ B.1) fun _ hx ↦ Or.inr hx,
-      hη_b (D := B.1 \ AB B) fun _ hx ↦ Or.inl hx, hreal_lt.trans_le (min_le_left (ε' / 3) δ₁)]
+    linarith [hη_b (D := AB B \ B.val) fun _ hx ↦ Or.inr hx,
+      hη_b (D := B.val \ AB B) fun _ hx ↦ Or.inl hx, hreal_lt.trans_le (min_le_left (ε' / 3) δ₁)]
   have hcond_lt : MeasureTheory.condPartitionEntropy μHat R (S N) < ε := by
-    refine (condPartitionEntropy_le_sum_bipartition hR (hS_m N)).trans_lt ?_
+    refine (condPartitionEntropy_le_sum_splitPartition hR (hS_m N)).trans_lt ?_
     rw [← Finset.sum_coe_sort R.parts]
     let _ : Nonempty R.parts := Finset.Nonempty.coe_sort (R.parts_nonempty huniv_ne)
     refine (Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun B _ ↦ hlt_each B).trans_eq ?_
@@ -557,30 +561,31 @@ theorem sinaiPred_spec (a : ι) : T (sinaiPred hirr a) a :=
 /-- Sinai's left-extension section `OneSidedMarkovSpace T → TwoSidedMarkovSpace T`. -/
 noncomputable def sinaiExtendLeft (x : OneSidedMarkovSpace T) : TwoSidedMarkovSpace T :=
   ⟨fun k ↦ match k with
-    | Int.ofNat m => x.1 m
-    | Int.negSucc m => (sinaiPred hirr)^[m + 1] (x.1 0), fun k ↦ by
+    | Int.ofNat m => x.val m
+    | Int.negSucc m => (sinaiPred hirr)^[m + 1] (x.val 0), fun k ↦ by
     cases k with
-    | ofNat m => exact x.2 m
+    | ofNat m => exact x.property m
     | negSucc m => cases m with
-      | zero => exact sinaiPred_spec hirr (x.1 0)
+      | zero => exact sinaiPred_spec hirr (x.val 0)
       | succ j =>
-        change T ((sinaiPred hirr)^[j + 1 + 1] (x.1 0)) ((sinaiPred hirr)^[j + 1] (x.1 0))
+        change T ((sinaiPred hirr)^[j + 1 + 1] (x.val 0)) ((sinaiPred hirr)^[j + 1] (x.val 0))
         rw [Function.iterate_succ_apply']; exact sinaiPred_spec hirr _⟩
 
 lemma sinaiExtendLeft_def (x : OneSidedMarkovSpace T) :
     sinaiExtendLeft hirr x =
       ⟨fun k ↦ match k with
-        | Int.ofNat m => x.1 m
-        | Int.negSucc m => (sinaiPred hirr)^[m + 1] (x.1 0), (sinaiExtendLeft hirr x).2⟩ := rfl
+        | Int.ofNat m => x.val m
+        | Int.negSucc m => (sinaiPred hirr)^[m +
+            1] (x.val 0), (sinaiExtendLeft hirr x).property⟩ := rfl
 
 @[simp, grind =] lemma sinaiExtendLeft_val_zero (x : OneSidedMarkovSpace T) :
-    (sinaiExtendLeft hirr x).1 0 = x.1 0 := rfl
+    (sinaiExtendLeft hirr x).val 0 = x.val 0 := rfl
 
 @[simp, grind =] lemma sinaiExtendLeft_val_natCast (x : OneSidedMarkovSpace T) (m : ℕ) :
-    (sinaiExtendLeft hirr x).1 (m : ℤ) = x.1 m := rfl
+    (sinaiExtendLeft hirr x).val (m : ℤ) = x.val m := rfl
 
 @[simp, grind =] lemma sinaiExtendLeft_val_negSucc (x : OneSidedMarkovSpace T) (m : ℕ) :
-    (sinaiExtendLeft hirr x).1 (Int.negSucc m) = (sinaiPred hirr)^[m + 1] (x.1 0) := rfl
+    (sinaiExtendLeft hirr x).val (Int.negSucc m) = (sinaiPred hirr)^[m + 1] (x.val 0) := rfl
 
 /-- `sinaiExtendLeft hirr` is a right inverse to `twoSidedToOneSided T`. -/
 @[simp] theorem twoSidedToOneSided_sinaiExtendLeft (x : OneSidedMarkovSpace T) :
@@ -590,7 +595,7 @@ lemma sinaiExtendLeft_def (x : OneSidedMarkovSpace T) :
 `sinaiExtendLeft hirr y` agree on all integer coordinates `k < n`. -/
 theorem sinaiExtendLeft_twoSidedToOneSided_agrees {n : ℕ} (hn : 1 ≤ n)
     {x y : OneSidedMarkovSpace T} (hxy : OneSidedAgreesUpTo n x y) {k : ℤ} (hk : k < (n : ℤ)) :
-    (sinaiExtendLeft hirr x).1 k = (sinaiExtendLeft hirr y).1 k := by
+    (sinaiExtendLeft hirr x).val k = (sinaiExtendLeft hirr y).val k := by
   cases k with
   | ofNat m => exact hxy m (Int.ofNat_lt.mp hk)
   | negSucc m => simp [hxy 0 (by omega)]
@@ -610,10 +615,10 @@ theorem continuous_sinaiExtendLeft [TopologicalSpace ι] [DiscreteTopology ι] :
     Continuous (sinaiExtendLeft hirr) := by
   refine continuous_induced_rng.mpr (continuous_pi fun k ↦ ?_)
   cases k with
-  | ofNat m => exact (continuous_apply m).comp continuous_subtype_val
+  | ofNat m => exact (continuous_apply m).comp continuous_subtypeVal
   | negSucc m =>
     exact (continuous_of_discreteTopology (f := (sinaiPred hirr)^[m + 1])).comp
-      ((continuous_apply 0).comp continuous_subtype_val)
+      ((continuous_apply 0).comp continuous_subtypeVal)
 
 /-- Sinai's idempotent projection `ω ↦ sinaiExtendLeft hirr (twoSidedToOneSided T ω)`. -/
 noncomputable def sinaiProject (ω : TwoSidedMarkovSpace T) : TwoSidedMarkovSpace T :=
@@ -705,7 +710,7 @@ private lemma twoSidedMarkovShift_zpow_succ_apply (η : TwoSidedMarkovSpace T) (
       (twoSidedMarkovShift T ^ (n : ℤ)) (twoSidedMarkovShift T η) :=
   Subtype.ext (funext fun k ↦ by
     rw [twoSidedMarkovShift_zpow_coe_apply, twoSidedMarkovShift_zpow_coe_apply,
-      twoSidedMarkovShift_coe_apply]; exact congrArg η.1 (by push_cast; ring))
+      twoSidedMarkovShift_coe_apply]; exact congrArg η.val (by push_cast; ring))
 
 section SinaiBounds
 variable (hirr : (Matrix.transitionMatrix ℝ T).IsIrreducible) {ρ : ℝ}

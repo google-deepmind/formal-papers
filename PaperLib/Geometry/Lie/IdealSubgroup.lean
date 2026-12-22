@@ -59,6 +59,8 @@ The proof proceeds in three steps:
   Mathematics, Springer, New York, 2012, DOI: `10.1007/978-0-387-84794-8`, Theorem 11.1.21.
 * V. S. Varadarajan, *Lie Groups, Lie Algebras, and Their Representations*, Springer, New York,
   1984, DOI: `10.1007/978-1-4612-1126-6`, Chapter 3.
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -470,38 +472,39 @@ theorem isClosed_and_simplyConnected_closure_lieExp_lieIdeal_of_isCompl
     exact φ_homeo.toHomeomorph.isClosed_image.mp h1
   have hN_sc : SimplyConnectedSpace N := by
     let _ : TopologicalSpace G_sd := inferInstance
-    have heN_inv : ∀ y : ↥(Subgroup.map φ.toMonoidHom N), φ_homeo.symm y.1 ∈ N := fun y ↦ by
-      rcases y.2 with ⟨g, hg, hgy⟩
+    have heN_inv : ∀ y : ↥(Subgroup.map φ.toMonoidHom N), φ_homeo.symm y.val ∈ N := fun y ↦ by
+      rcases y.property with ⟨g, hg, hgy⟩
       rw [← hgy]
       change φ_homeo.symm (φ_homeo g) ∈ N
       rw [φ_homeo.symm_apply_apply]
       exact hg
-    have heNH_inv : ∀ y : ↥(Subgroup.map inl_sd.toMonoidHom NH), fst_sd y.1 ∈ NH := fun y ↦ by
-      rcases y.2 with ⟨h, hh, hy⟩
+    have heNH_inv : ∀ y : ↥(Subgroup.map inl_sd.toMonoidHom NH), fst_sd y.val ∈ NH := fun y ↦ by
+      rcases y.property with ⟨h, hh, hy⟩
       rw [← hy]
       exact hh
     let eN_map : N ≃ₜ ↥(Subgroup.map φ.toMonoidHom N) :=
-      { toFun := fun g ↦ ⟨φ_homeo g.1, Subgroup.mem_map_of_mem φ.toMonoidHom g.2⟩
-        invFun := fun y ↦ ⟨φ_homeo.symm y.1, heN_inv y⟩
-        left_inv := fun g ↦ Subtype.ext (φ_homeo.symm_apply_apply g.1)
-        right_inv := fun y ↦ Subtype.ext (φ_homeo.apply_symm_apply y.1)
+      { toFun := fun g ↦ ⟨φ_homeo g.val, Subgroup.mem_map_of_mem φ.toMonoidHom g.property⟩
+        invFun := fun y ↦ ⟨φ_homeo.symm y.val, heN_inv y⟩
+        left_inv := fun g ↦ Subtype.ext (φ_homeo.symm_apply_apply g.val)
+        right_inv := fun y ↦ Subtype.ext (φ_homeo.apply_symm_apply y.val)
         continuous_toFun :=
-          Continuous.subtype_mk (φ_homeo.continuous.comp continuous_subtype_val) _
+          Continuous.subtype_mk (φ_homeo.continuous.comp continuous_subtypeVal) _
         continuous_invFun :=
-          Continuous.subtype_mk (φ_homeo.symm.continuous.comp continuous_subtype_val) heN_inv }
+          Continuous.subtype_mk (φ_homeo.symm.continuous.comp continuous_subtypeVal) heN_inv }
     let eNH_map : NH ≃ₜ ↥(Subgroup.map inl_sd.toMonoidHom NH) :=
-      { toFun := fun h ↦ ⟨inl_sd h.1, Subgroup.mem_map_of_mem inl_sd.toMonoidHom h.2⟩
-        invFun := fun y ↦ ⟨fst_sd y.1, heNH_inv y⟩
+      { toFun := fun h ↦ ⟨inl_sd h.val, Subgroup.mem_map_of_mem inl_sd.toMonoidHom h.property⟩
+        invFun := fun y ↦ ⟨fst_sd y.val, heNH_inv y⟩
         left_inv := fun h ↦ Subtype.ext rfl
         right_inv := fun y ↦ Subtype.ext (by
-          rcases y.2 with ⟨h, _, hy⟩
-          change inl_sd (fst_sd y.1) = y.1
+          rcases y.property with ⟨h, _, hy⟩
+          change inl_sd (fst_sd y.val) = y.val
           rw [← hy]
           rfl)
         continuous_toFun :=
-          Continuous.subtype_mk (inl_sd.contMDiff_toFun.continuous.comp continuous_subtype_val) _
+          Continuous.subtype_mk
+            (inl_sd.contMDiff_toFun.continuous.comp continuous_subtypeVal) _
         continuous_invFun :=
-          Continuous.subtype_mk (hfst_cont.comp continuous_subtype_val) heNH_inv }
+          Continuous.subtype_mk (hfst_cont.comp continuous_subtypeVal) heNH_inv }
     let e_cong : ↥(Subgroup.map φ.toMonoidHom N) ≃ₜ ↥(Subgroup.map inl_sd.toMonoidHom NH) :=
       Homeomorph.setCongr (congrArg SetLike.coe hsub_map)
     exact ((eN_map.trans e_cong).trans eNH_map.symm).toHomotopyEquiv.simplyConnectedSpace
@@ -599,7 +602,7 @@ private theorem exists_codimension_one_ideal_sup_of_isSolvable_quotient
   let JM : LieIdeal ℝ ↥M := lieIdealComap M.incl J
   have hdim_MQ : Module.finrank ℝ (↥M ⧸ JM) + 1 = Module.finrank ℝ Q := by
     let π_M : ↥M →ₗ[ℝ] M_Q :=
-      { toFun := fun m ↦ ⟨J.mkQ m.1, LinearMap.mem_ker.mp m.2⟩
+      { toFun := fun m ↦ ⟨J.mkQ m.val, LinearMap.mem_ker.mp m.property⟩
         map_add' := fun m₁ m₂ ↦ Subtype.ext (map_add _ _ _)
         map_smul' := fun r m ↦ Subtype.ext (map_smul _ _ _) }
     have hπ_surj : Function.Surjective π_M := by
@@ -692,7 +695,7 @@ private theorem isClosed_and_simplyConnected_closure_lieExp_lieIdeal_of_isSolvab
     have hMQ_solv : LieAlgebra.IsSolvable (↥M ⧸ JM) := by
       let φ : ↥M →ₗ⁅ℝ⁆ (LeftInvariantDerivation I G ⧸ J) := J.mkQ.comp M.incl
       have hker : JM ≤ φ.ker := fun m hm ↦ by
-        change LieSubmodule.Quotient.mk' J m.1 = 0
+        change LieSubmodule.Quotient.mk' J m.val = 0
         exact (LieSubmodule.Quotient.mk_eq_zero J).mpr hm
       let fwd : (↥M ⧸ JM) →ₗ⁅ℝ⁆ (LeftInvariantDerivation I G ⧸ J) :=
         { toFun := Quotient.lift φ fun x y hxy ↦ by
@@ -716,8 +719,8 @@ private theorem isClosed_and_simplyConnected_closure_lieExp_lieIdeal_of_isSolvab
           induction b using Quotient.inductionOn with
           | _ y =>
             change φ x = φ y at hab
-            have hsub : LieSubmodule.Quotient.mk' J (x.1 - y.1) = 0 := by
-              change J.mkQ (x.1 - y.1) = 0
+            have hsub : LieSubmodule.Quotient.mk' J (x.val - y.val) = 0 := by
+              change J.mkQ (x.val - y.val) = 0
               rw [map_sub]
               exact sub_eq_zero.mpr hab
             have hmem : x - y ∈ JM := (LieSubmodule.Quotient.mk_eq_zero J).mp hsub
@@ -764,9 +767,9 @@ theorem isClosed_and_simplyConnected_closure_lieExp_lieIdeal_of_isSolvable_quoti
     exists_simplyConnected_lieGroup_of_lieAlgebra (L := L)
   let eM : LeftInvariantDerivation IM H ≃ₗ⁅ℝ⁆ ↥M :=
     { toFun := fun u ↦ ⟨eM0 u, trivial⟩
-      invFun := fun x ↦ eM0.symm x.1
+      invFun := fun x ↦ eM0.symm x.val
       left_inv := fun u ↦ eM0.symm_apply_apply u
-      right_inv := fun x ↦ Subtype.ext (eM0.apply_symm_apply x.1)
+      right_inv := fun x ↦ Subtype.ext (eM0.apply_symm_apply x.val)
       map_add' := fun u v ↦ Subtype.ext (map_add eM0 u v)
       map_smul' := fun r u ↦ Subtype.ext (map_smul eM0 r u)
       map_lie' := fun {u v} ↦ Subtype.ext (eM0.map_lie u v) }
@@ -919,28 +922,28 @@ theorem isClosed_and_simplyConnected_closure_lieExp_lieIdeal
     lieIdealQuotCongr eM JH JM (fun _ ↦ Iff.rfl)
   have hMQ_solv : LieAlgebra.IsSolvable (↥M ⧸ JM) := by
     let f : (↥M ⧸ JM) →ₗ⁅ℝ⁆ ↥(LieAlgebra.radical ℝ (L ⧸ J)) :=
-      { toFun := Quotient.lift (fun m : ↥M ↦ ⟨J.mkQ m.1, m.2⟩) fun x y hxy ↦ by
+      { toFun := Quotient.lift (fun m : ↥M ↦ ⟨J.mkQ m.val, m.property⟩) fun x y hxy ↦ by
           have hsub : x - y ∈ JM := (Submodule.quotientRel_def JM.toSubmodule).mp hxy
-          have h0 : J.mkQ (x.1 - y.1) = 0 := (LieSubmodule.Quotient.mk_eq_zero J).mpr hsub
+          have h0 : J.mkQ (x.val - y.val) = 0 := (LieSubmodule.Quotient.mk_eq_zero J).mpr hsub
           rw [map_sub, sub_eq_zero] at h0
           exact Subtype.ext h0
         map_add' := by
           rintro ⟨x⟩ ⟨y⟩
-          exact Subtype.ext (map_add J.mkQ x.1 y.1)
+          exact Subtype.ext (map_add J.mkQ x.val y.val)
         map_smul' := by
           rintro c ⟨x⟩
-          exact Subtype.ext (map_smul J.mkQ c x.1)
+          exact Subtype.ext (map_smul J.mkQ c x.val)
         map_lie' := by
           rintro ⟨x⟩ ⟨y⟩
-          exact Subtype.ext (J.mkQ.map_lie x.1 y.1) }
+          exact Subtype.ext (J.mkQ.map_lie x.val y.val) }
     have hf_inj : Function.Injective f := by
       intro a b hab
       induction a using Quotient.inductionOn with
       | _ x =>
         induction b using Quotient.inductionOn with
         | _ y =>
-          have heq : J.mkQ x.1 = J.mkQ y.1 := congrArg Subtype.val hab
-          have hsub : J.mkQ (x.1 - y.1) = 0 := by rw [map_sub, heq, sub_self]
+          have heq : J.mkQ x.val = J.mkQ y.val := congrArg Subtype.val hab
+          have hsub : J.mkQ (x.val - y.val) = 0 := by rw [map_sub, heq, sub_self]
           have hmem : x - y ∈ JM := (LieSubmodule.Quotient.mk_eq_zero J).mp hsub
           exact Quotient.sound ((Submodule.quotientRel_def JM.toSubmodule).mpr hmem)
     have _ : LieAlgebra.IsSolvable ↥(LieAlgebra.radical ℝ (L ⧸ J)) :=

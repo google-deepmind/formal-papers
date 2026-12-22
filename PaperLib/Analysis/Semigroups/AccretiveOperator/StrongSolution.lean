@@ -64,6 +64,9 @@ global-vs-compact-interval equivalence APIs, then prove:
   Operators*, 1988.
 * M. G. Crandall, *Nonlinear semigroups and evolution governed by accretive operators*,
   Proc. Sympos. Pure Math. 45 (1986), 305–337.
+* Davide Bianchi, Alberto G. Setti, Radosław K. Wojciechowski, *The generalized porous medium
+  equation on graphs: existence and uniqueness of solutions with ℓ^1 data*, arXiv:2112.01733
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,11 +255,11 @@ theorem isGlobalStrongSolution_iff_forall {A : E → Set E} {f : ℝ → E} {u�
       have hmK : (m : ℝ) + 1 ≤ (K : ℝ) + 1 := by exact_mod_cast Nat.succ_le_succ hm
       exact (hwSeq m).ae_eq ((hwSeq K).mono (Set.Ioo_subset_Ioo_right hmK))
     have hall : ∀ᵐ r ∂volume.restrict (Set.Ioo 0 ((K : ℝ) + 1)),
-        ∀ m : Fin (K + 1), r ∈ Set.Ioo 0 ((m.1 : ℝ) + 1) → uSeq m.1 r = uSeq K r := by
+        ∀ m : Fin (K + 1), r ∈ Set.Ioo 0 ((m.val : ℝ) + 1) → uSeq m.val r = uSeq K r := by
       rw [ae_all_iff]
       intro m
       have h1 := (ae_restrict_iff' (μ := volume) measurableSet_Ioo).mp
-        (hcompat m.1 (Nat.le_of_lt_succ m.2))
+        (hcompat m.val (Nat.le_of_lt_succ m.isLt))
       exact ae_restrict_of_ae h1
     filter_upwards [ae_restrict_mem measurableSet_Ioo, hall] with r hr hmr
     have hm_le : Nat.floor (max r 0) ≤ K := by
@@ -790,7 +793,7 @@ private lemma finite_subcover_ball_dist_lt {L : E → E} {D K : Set E}
     {η₁ : ℝ} (hη₁ : 0 < η₁) :
     ∃ ρ > 0, ∀ z ∈ K, ∀ y ∈ D, dist y z < ρ → ‖L y - L z‖ < 2 * η₁ := by
   have hx_r : ∀ x : K, ∃ rx > 0, ∀ y ∈ D, dist y x < rx → dist (L y) (L x) < η₁ := fun x ↦
-    Metric.continuousWithinAt_iff.mp (hL x (hKD x.2)) η₁ hη₁
+    Metric.continuousWithinAt_iff.mp (hL x (hKD x.property)) η₁ hη₁
   choose rx hrx_pos hrx using hx_r
   have hcov : K ⊆ ⋃ x : K, Metric.ball (x : E) (rx x / 2) := fun z hz ↦
     Set.mem_iUnion.mpr ⟨⟨z, hz⟩, Metric.mem_ball_self (half_pos (hrx_pos ⟨z, hz⟩))⟩
@@ -822,7 +825,7 @@ private lemma finite_subcover_ball_dist_lt {L : E → E} {D K : Set E}
 private lemma eulerChain_telescope {n : ℕ} (u_disc : Fin (n + 1) → E)
     (m : ℕ) (hm : m ≤ n) :
     u_disc ⟨m, Nat.lt_succ_of_le hm⟩ - u_disc 0 =
-      ∑ j : Fin m, (u_disc ⟨j.1 + 1, by omega⟩ - u_disc ⟨j.1, by omega⟩) := by
+      ∑ j : Fin m, (u_disc ⟨j.val + 1, by omega⟩ - u_disc ⟨j.val, by omega⟩) := by
   induction m with
   | zero => simp
   | succ m ih =>
@@ -839,7 +842,7 @@ private lemma integral_telescope [NormedSpace ℝ E] {n : ℕ} {t : Fin (n + 1) 
     (hg : ∀ j k : Fin (n + 1), IntervalIntegrable g volume (t j) (t k))
     (m : ℕ) (hm : m ≤ n) :
     ∫ τ in t 0..t ⟨m, Nat.lt_succ_of_le hm⟩, g τ =
-      ∑ j : Fin m, ∫ τ in t ⟨j.1, by omega⟩..t ⟨j.1 + 1, by omega⟩, g τ := by
+      ∑ j : Fin m, ∫ τ in t ⟨j.val, by omega⟩..t ⟨j.val + 1, by omega⟩, g τ := by
   induction m with
   | zero => simp
   | succ m ih =>
@@ -913,7 +916,7 @@ theorem eq_add_intervalIntegral_sub_of_isMildSolutionOn_of_continuousOn
       exists_node_of_mem_Icc hdisc.strictMono hε_pos.le hdisc.stepSize_le u_disc hr_t
     rcases hk_cases with ⟨rfl, hr_t0⟩ | ⟨i₀, rfl, hi₀_Ioc⟩
     · exfalso; linarith [hdisc.first_le, hε_r]
-    · have hk_val : i₀.succ.1 ≤ n := Nat.lt_succ_iff.mp i₀.succ.2
+    · have hk_val : i₀.succ.val ≤ n := Nat.lt_succ_iff.mp i₀.succ.isLt
       have h_step_eq : ∀ j : Fin n, u_disc j.succ - u_disc j.castSucc =
           ∫ τ in t j.castSucc..t j.succ, (f_disc j - L (u_disc j.succ)) := fun j ↦ by
         obtain ⟨v, hv, hstep⟩ := hchain j
@@ -975,19 +978,19 @@ theorem eq_add_intervalIntegral_sub_of_isMildSolutionOn_of_continuousOn
           intervalIntegral.integral_const, smul_eq_mul, ← stepSize_apply] at h_mono
         exact h_norm_int.trans h_mono
       have h_tele_u : u_disc i₀.succ - u_disc 0 =
-          ∑ j : Fin i₀.succ.1,
-            (u_disc ⟨j.1 + 1, by omega⟩ - u_disc ⟨j.1, by omega⟩) :=
-        eulerChain_telescope u_disc i₀.succ.1 hk_val
+          ∑ j : Fin i₀.succ.val,
+            (u_disc ⟨j.val + 1, by omega⟩ - u_disc ⟨j.val, by omega⟩) :=
+        eulerChain_telescope u_disc i₀.succ.val hk_val
       have h_tele_P : P (t i₀.succ) - P (t 0) =
-          ∑ j : Fin i₀.succ.1,
-            ∫ τ in t ⟨j.1, by omega⟩..t ⟨j.1 + 1, by omega⟩, g τ := by
+          ∑ j : Fin i₀.succ.val,
+            ∫ τ in t ⟨j.val, by omega⟩..t ⟨j.val + 1, by omega⟩, g τ := by
         have hg_nodes : ∀ a b : Fin (n + 1), IntervalIntegrable g volume (t a) (t b) :=
           fun a b ↦ hg_ii.mono_set (by
             rw [Set.uIcc_of_le hT.le]
             exact Set.uIcc_subset_Icc (hdisc.mem_Icc a) (hdisc.mem_Icc b))
-        have h_adj := (integral_telescope hg_nodes i₀.succ.1 hk_val).symm
-        change (∑ j : Fin i₀.succ.1,
-            ∫ τ in t ⟨j.1, by omega⟩..t ⟨j.1 + 1, by omega⟩, g τ) =
+        have h_adj := (integral_telescope hg_nodes i₀.succ.val hk_val).symm
+        change (∑ j : Fin i₀.succ.val,
+            ∫ τ in t ⟨j.val, by omega⟩..t ⟨j.val + 1, by omega⟩, g τ) =
             ∫ τ in t 0..t i₀.succ, g τ at h_adj
         rw [h_adj]
         dsimp [P]
@@ -1002,34 +1005,36 @@ theorem eq_add_intervalIntegral_sub_of_isMildSolutionOn_of_continuousOn
           ε + (t i₀.succ - t 0) * (2 * η₁) := by
         rw [h_tele_u, h_tele_P, ← Finset.sum_sub_distrib]
         refine (norm_sum_le Finset.univ _).trans ?_
-        have hsum_bd : ∑ j : Fin i₀.succ.1,
-            ‖(u_disc ⟨j.1 + 1, by omega⟩ - u_disc ⟨j.1, by omega⟩) -
-              ∫ τ in t ⟨j.1, by omega⟩..t ⟨j.1 + 1, by omega⟩, g τ‖ ≤
-            ∑ j : Fin i₀.succ.1,
-              ((∫ τ in t ⟨j.1, by omega⟩..t ⟨j.1 + 1, by omega⟩, ‖f τ - f_disc ⟨j.1, by omega⟩‖) +
-                stepSize t ⟨j.1, by omega⟩ * (2 * η₁)) :=
-          Finset.sum_le_sum fun j _ ↦ h_step_err ⟨j.1, by omega⟩
-        let emb : Fin i₀.succ.1 ↪ Fin n := ⟨fun j ↦ ⟨j.1, by omega⟩, fun a b h ↦ by
+        have hsum_bd : ∑ j : Fin i₀.succ.val,
+            ‖(u_disc ⟨j.val + 1, by omega⟩ - u_disc ⟨j.val, by omega⟩) -
+              ∫ τ in t ⟨j.val, by omega⟩..t ⟨j.val + 1, by omega⟩, g τ‖ ≤
+            ∑ j : Fin i₀.succ.val,
+              ((∫ τ in t ⟨j.val, by omega⟩..t ⟨j.val +
+                  1, by omega⟩, ‖f τ - f_disc ⟨j.val, by omega⟩‖) +
+                stepSize t ⟨j.val, by omega⟩ * (2 * η₁)) :=
+          Finset.sum_le_sum fun j _ ↦ h_step_err ⟨j.val, by omega⟩
+        let emb : Fin i₀.succ.val ↪ Fin n := ⟨fun j ↦ ⟨j.val, by omega⟩, fun a b h ↦ by
           ext; exact Fin.mk.inj h⟩
-        have h1 : (∑ j : Fin i₀.succ.1, ∫ τ in t ⟨j.1, by omega⟩..t ⟨j.1 + 1, by omega⟩,
-            ‖f τ - f_disc ⟨j.1, by omega⟩‖) ≤ ε := by
-          have h_eq : (∑ j : Fin i₀.succ.1,
-              ∫ τ in t ⟨j.1, by omega⟩..t ⟨j.1 + 1, by omega⟩, ‖f τ - f_disc ⟨j.1, by omega⟩‖) =
-              ∑ j : Fin i₀.succ.1,
+        have h1 : (∑ j : Fin i₀.succ.val, ∫ τ in t ⟨j.val, by omega⟩..t ⟨j.val + 1, by omega⟩,
+            ‖f τ - f_disc ⟨j.val, by omega⟩‖) ≤ ε := by
+          have h_eq : (∑ j : Fin i₀.succ.val,
+              ∫ τ in t ⟨j.val, by omega⟩..t ⟨j.val +
+                  1, by omega⟩, ‖f τ - f_disc ⟨j.val, by omega⟩‖) =
+              ∑ j : Fin i₀.succ.val,
                 ∫ τ in t (emb j).castSucc..t (emb j).succ, ‖f τ - f_disc (emb j)‖ := rfl
           rw [h_eq, ← Finset.sum_map Finset.univ emb
             (fun i ↦ ∫ τ in t i.castSucc..t i.succ, ‖f τ - f_disc i‖)]
           refine (Finset.sum_le_univ_sum_of_nonneg fun i ↦ ?_).trans hdisc.integral_err_le
           exact intervalIntegral.integral_nonneg
             (hdisc.strictMono (Fin.castSucc_lt_succ (i := i))).le fun _ _ ↦ norm_nonneg _
-        have h2 : (∑ j : Fin i₀.succ.1, stepSize t ⟨j.1, by omega⟩ * (2 * η₁)) =
+        have h2 : (∑ j : Fin i₀.succ.val, stepSize t ⟨j.val, by omega⟩ * (2 * η₁)) =
             (t i₀.succ - t 0) * (2 * η₁) := by
           rw [← Finset.sum_mul]
-          have hsum_s : ∑ j : Fin i₀.succ.1, stepSize t ⟨j.1, by omega⟩ = t i₀.succ - t 0 := by
-            have heq : ∑ j : Fin i₀.succ.1, stepSize t ⟨j.1, by omega⟩ =
-                ∑ j : Fin i₀.succ.1, (t ⟨j.1 + 1, by omega⟩ - t ⟨j.1, by omega⟩) := rfl
+          have hsum_s : ∑ j : Fin i₀.succ.val, stepSize t ⟨j.val, by omega⟩ = t i₀.succ - t 0 := by
+            have heq : ∑ j : Fin i₀.succ.val, stepSize t ⟨j.val, by omega⟩ =
+                ∑ j : Fin i₀.succ.val, (t ⟨j.val + 1, by omega⟩ - t ⟨j.val, by omega⟩) := rfl
             rw [heq]
-            exact (eulerChain_telescope t i₀.succ.1 hk_val).symm
+            exact (eulerChain_telescope t i₀.succ.val hk_val).symm
           rw [hsum_s]
         rw [Finset.sum_add_distrib] at hsum_bd
         linarith

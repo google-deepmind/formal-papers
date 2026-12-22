@@ -23,6 +23,12 @@ Sylvester linear map.
 - `PaperLib.AlgebraicGeometry.length_quotient_span_pair_eq_addVal_resultant`: over a discrete
   valuation ring `R`, the length of `R[X] / (P, Q)` for monic polynomials `P, Q` with nonzero
   resultant equals the additive valuation of `resultant P Q`.
+
+## References
+
+* James H. Davenport, Matthew England, Scott McCallum, Ali K. Uncu, *Iterated Resultants and
+  Rational Functions in Real Quantifier Elimination*, arXiv:2312.16210 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +66,7 @@ private theorem length_cokernel_mul_left_unit {R : Type*} [CommRing R] {n : ℕ}
     (LinearMap.ext fun _ ↦ by simp [Matrix.mulVec_mulVec, ← hU_u])
   have hmap : (LinearMap.range M.mulVecLin).map (e : (Fin n → R) →ₗ[R] (Fin n → R)) =
       LinearMap.range (U * M).mulVecLin := by
-    ext x; simp only [Submodule.mem_map, LinearMap.mem_range, e, LinearEquiv.coe_coe,
+    ext x; simp only [Submodule.mem_map, LinearMap.mem_range, e, LinearEquiv.coe_toLinearMap,
       LinearEquiv.coe_ofLinearMap, Matrix.mulVecLin_apply]
     exact ⟨fun ⟨_, ⟨v, rfl⟩, hx⟩ ↦ ⟨v, by rwa [← Matrix.mulVec_mulVec]⟩,
       fun ⟨v, hv⟩ ↦ ⟨M.mulVec v, ⟨v, rfl⟩, by rwa [Matrix.mulVec_mulVec]⟩⟩
@@ -311,7 +317,7 @@ theorem length_quotient_span_pair_eq_addVal_resultant {R : Type*} [CommRing R] [
   have hmat := toMatrix_sylvesterMap' P Q (le_refl m) (le_refl n)
   have hmap_range : (LinearMap.range (P.sylvesterMap Q (le_refl m) (le_refl n))).map
       (b₂.equivFun : R[X]_(m + n) →ₗ[R] (Fin (m + n) → R)) = LinearMap.range M.mulVecLin := by
-    ext v; simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe,
+    ext v; simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap,
       Matrix.mulVecLin_apply]
     constructor
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩; refine ⟨b₁.equivFun x, ?_⟩

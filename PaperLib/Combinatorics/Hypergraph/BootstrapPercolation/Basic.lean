@@ -53,6 +53,11 @@ This module formalizes the `H`-bootstrap percolation process (weak saturation dy
   `SimpleGraph.toUniformHypergraph_bootstrapIter`,
   `SimpleGraph.bootstrapTime_toUniformHypergraph`,
   `SimpleGraph.maxBootstrapTime_toUniformHypergraph`
+
+## References
+
+* Alberto Espuny Díaz, Barnabás Janzer, Gal Kronenberg, Joanna Lada, *Long running times for
+  hypergraph bootstrap percolation*, arXiv:2209.02015 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,23 +117,23 @@ noncomputable def copies (G : UniformHypergraph r V) (H : UniformHypergraph r W)
     Finset (UniformHypergraph r V) := by
   classical
   exact (G.edges.powerset.attach.map
-    ⟨fun s ↦ ⟨s.1, fun e he ↦ G.edge_card e (mem_powerset.mp s.2 he)⟩,
+    ⟨fun s ↦ ⟨s.val, fun e he ↦ G.edge_card e (mem_powerset.mp s.property he)⟩,
      fun s₁ s₂ h ↦ Subtype.ext (congrArg UniformHypergraph.edges h)⟩).filter
-    fun H' ↦ ∃ φ : W ↪ V, H' = H.mapEmb φ
+    fun H' ↦ ∃ φ : W ↪ V, H' = H.map φ
 
 /-- Definitional expansion of `copies`. -/
 lemma copies_def (G : UniformHypergraph r V) (H : UniformHypergraph r W) :
     G.copies H = by
       classical
       exact (G.edges.powerset.attach.map
-        ⟨fun s ↦ ⟨s.1, fun e he ↦ G.edge_card e (mem_powerset.mp s.2 he)⟩,
+        ⟨fun s ↦ ⟨s.val, fun e he ↦ G.edge_card e (mem_powerset.mp s.property he)⟩,
          fun s₁ s₂ h ↦ Subtype.ext (congrArg UniformHypergraph.edges h)⟩).filter
-        fun H' ↦ ∃ φ : W ↪ V, H' = H.mapEmb φ := rfl
+        fun H' ↦ ∃ φ : W ↪ V, H' = H.map φ := rfl
 
 /-- Membership characterization of `G.copies H`. -/
 @[simp, grind =] theorem mem_copies_iff {G : UniformHypergraph r V}
     {H : UniformHypergraph r W} {H' : UniformHypergraph r V} :
-    H' ∈ G.copies H ↔ H'.edges ⊆ G.edges ∧ ∃ φ : W ↪ V, H' = H.mapEmb φ := by
+    H' ∈ G.copies H ↔ H'.edges ⊆ G.edges ∧ ∃ φ : W ↪ V, H' = H.map φ := by
   classical
   rw [copies_def, mem_filter, mem_map]
   refine ⟨fun ⟨⟨⟨s, hs⟩, _, hEq⟩, hex⟩ ↦ ⟨by rw [← hEq]; exact mem_powerset.mp hs, hex⟩, ?_⟩
@@ -149,19 +154,19 @@ theorem copies_eq_empty_iff_not_embeds [DecidableEq V] {G : UniformHypergraph r 
   refine ⟨fun hall f hf ↦ ?_, fun hall H' hH' ↦ ?_⟩
   · rcases isEmbed_iff.mp hf with ⟨hfinj, hfhom⟩
     let φ : W ↪ V := ⟨f, hfinj⟩
-    refine hall (H.mapEmb φ) (mem_copies_iff.mpr ⟨fun e he ↦ ?_, φ, rfl⟩)
-    rcases mem_mapEmb_edges_iff.mp he with ⟨a, ha, rfl⟩
+    refine hall (H.map φ) (mem_copies_iff.mpr ⟨fun e he ↦ ?_, φ, rfl⟩)
+    rcases mem_map_edges.mp he with ⟨a, ha, rfl⟩
     rw [map_eq_image]
     exact hfhom.image_mem ha
   · rcases mem_copies_iff.mp hH' with ⟨hsub, φ, rfl⟩
     refine hall φ (isEmbed_iff.mpr ⟨φ.injective, isHom_iff.mpr fun a ha ↦ ?_⟩)
     rw [← map_eq_image]
-    exact hsub (map_mem_mapEmb_edges_iff.mpr ha)
+    exact hsub (map_mem_map_edges.mpr ha)
 
-private lemma edges_mapEmb_complete_fin {k : ℕ} (φ : Fin k ↪ V) :
-    ((complete r (Fin k)).mapEmb φ).edges = ((univ : Finset (Fin k)).map φ).powersetCard r := by
+private lemma edges_map_complete_fin {k : ℕ} (φ : Fin k ↪ V) :
+    ((complete r (Fin k)).map φ).edges = ((univ : Finset (Fin k)).map φ).powersetCard r := by
   ext e
-  simp only [mem_mapEmb_edges_iff, mem_edges_complete, mem_powersetCard]
+  simp only [mem_map_edges, mem_powersetCard]
   refine ⟨?_, fun ⟨hsub, hcard⟩ ↦ ?_⟩
   · rintro ⟨a, ha, rfl⟩
     exact ⟨map_subset_map.mpr (subset_univ a), by simpa using ha⟩
@@ -184,7 +189,7 @@ private lemma exists_emb_fin_of_card {k : ℕ} {S : Finset V} (hS : #S = k) :
   ext x
   simp only [φ, mem_map, mem_univ, true_and, Function.Embedding.trans_apply,
     Equiv.coe_toEmbedding, Function.Embedding.coe_subtype]
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (ev i).2, fun hx ↦ ⟨ev.symm ⟨x, hx⟩, by simp⟩⟩
+  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (ev i).property, fun hx ↦ ⟨ev.symm ⟨x, hx⟩, by simp⟩⟩
 
 /-- Clique characterization of `G.copies (complete r (Fin k))`: when `1 ≤ r` and `r ≤ k`, a
 subhypergraph `H'` belongs to `G.copies (complete r (Fin k))` iff `H'.edges = S.powersetCard r` for
@@ -199,12 +204,12 @@ theorem mem_copies_complete_iff [Fintype V] {G : UniformHypergraph r V}
   constructor
   · rintro ⟨hsub, φ, rfl⟩
     refine ⟨(univ : Finset (Fin k)).map φ, mem_powersetCard.mpr ⟨subset_univ _, by simp⟩, ?_,
-      edges_mapEmb_complete_fin φ⟩
-    rwa [← edges_mapEmb_complete_fin φ]
+      edges_map_complete_fin φ⟩
+    rwa [← edges_map_complete_fin φ]
   · rintro ⟨S, hS, hSsub, hH'⟩
     obtain ⟨φ, hφ⟩ := exists_emb_fin_of_card (mem_powersetCard.mp hS).2
     refine ⟨hH' ▸ hSsub, φ, UniformHypergraph.ext ?_⟩
-    rw [hH', ← hφ, ← edges_mapEmb_complete_fin φ]
+    rw [hH', ← hφ, ← edges_map_complete_fin φ]
 
 /-! ### 2. Single-Step and Iterated Bootstrap Operators -/
 
@@ -270,25 +275,25 @@ theorem bootstrapStep_mono [Fintype V] {G₁ G₂ : UniformHypergraph r V}
   ext e; simp
 
 /-- Pushforward characterization of `bootstrapStep`: `e ∈ (G.bootstrapStep H).edges` iff
-`e ∈ G.edges` or there exists `φ : W ↪ V` with `e ∈ (H.mapEmb φ).edges` and
-`((H.mapEmb φ).eraseEdge e).edges ⊆ G.edges`. -/
+`e ∈ G.edges` or there exists `φ : W ↪ V` with `e ∈ (H.map φ).edges` and
+`((H.map φ).eraseEdge e).edges ⊆ G.edges`. -/
 theorem mem_bootstrapStep_edges_iff_exists_mapEmb [Fintype V] {G : UniformHypergraph r V}
     {H : UniformHypergraph r W} {e : Finset V} :
     e ∈ (G.bootstrapStep H).edges ↔
       e ∈ G.edges ∨ ∃ φ : W ↪ V,
-        e ∈ (H.mapEmb φ).edges ∧ ((H.mapEmb φ).eraseEdge e).edges ⊆ G.edges := by
+        e ∈ (H.map φ).edges ∧ ((H.map φ).eraseEdge e).edges ⊆ G.edges := by
   rw [mem_bootstrapStep_edges_iff]
   refine or_congr_right ⟨?_, ?_⟩
   · rintro ⟨a, ha, φ, rfl, hφ⟩
-    refine ⟨φ, map_mem_mapEmb_edges_iff.mpr ha, fun f hf ↦ ?_⟩
+    refine ⟨φ, map_mem_map_edges.mpr ha, fun f hf ↦ ?_⟩
     rcases mem_eraseEdge_edges_iff.mp hf with ⟨hne, hfmap⟩
-    rcases mem_mapEmb_edges_iff.mp hfmap with ⟨b, hb, rfl⟩
+    rcases mem_map_edges.mp hfmap with ⟨b, hb, rfl⟩
     exact hφ b hb fun hba ↦ hne (congrArg (Finset.map φ) hba)
   · rintro ⟨φ, hemap, hsub⟩
-    rcases mem_mapEmb_edges_iff.mp hemap with ⟨a, ha, rfl⟩
+    rcases mem_map_edges.mp hemap with ⟨a, ha, rfl⟩
     refine ⟨a, ha, φ, rfl, fun b hb hba ↦ hsub (mem_eraseEdge_edges_iff.mpr ⟨?_, ?_⟩)⟩
     · exact fun hEq ↦ hba ((Finset.mapEmbedding φ).injective hEq)
-    · exact map_mem_mapEmb_edges_iff.mpr hb
+    · exact map_mem_map_edges.mpr hb
 
 /-- Strict copy-set inclusion characterization of `bootstrapStep` for an `r`-element subset
 `e ∉ G.edges`. -/
@@ -304,7 +309,7 @@ theorem mem_bootstrapStep_edges_iff_copies_ssubset [Fintype V] {G : UniformHyper
   constructor
   · rintro (heG | ⟨φ, hemap, hsub⟩)
     · exact absurd heG he
-    · refine ⟨H.mapEmb φ, mem_copies_iff.mpr ⟨fun f hf ↦ ?_, φ, rfl⟩, fun hmem ↦ ?_⟩
+    · refine ⟨H.map φ, mem_copies_iff.mpr ⟨fun f hf ↦ ?_, φ, rfl⟩, fun hmem ↦ ?_⟩
       · by_cases hfe : f = e
         · exact hfe ▸ mem_insertEdge_edges_iff.mpr (.inl rfl)
         · exact mem_insertEdge_edges_iff.mpr
@@ -346,18 +351,18 @@ theorem mem_bootstrapStep_complete_iff [Fintype V] {G : UniformHypergraph r V} {
   rw [mem_bootstrapStep_edges_iff_exists_mapEmb]
   refine or_congr_right ⟨?_, ?_⟩
   · rintro ⟨φ, hemap, hsub⟩
-    rw [edges_mapEmb_complete_fin] at hemap
+    rw [edges_map_complete_fin] at hemap
     rcases mem_powersetCard.mp hemap with ⟨heS, her⟩
     refine ⟨her, (univ : Finset (Fin k)).map φ, mem_powersetCard.mpr ⟨subset_univ _, by simp⟩,
       heS, fun f hf hfe ↦ hsub (mem_eraseEdge_edges_iff.mpr ⟨hfe, ?_⟩)⟩
-    rwa [edges_mapEmb_complete_fin]
+    rwa [edges_map_complete_fin]
   · rintro ⟨her, S, hS, heS, hall⟩
     obtain ⟨φ, hφ⟩ := exists_emb_fin_of_card (mem_powersetCard.mp hS).2
     refine ⟨φ, ?_, fun f hf ↦ ?_⟩
-    · rw [edges_mapEmb_complete_fin, hφ]
+    · rw [edges_map_complete_fin, hφ]
       exact mem_powersetCard.mpr ⟨heS, her⟩
     · rcases mem_eraseEdge_edges_iff.mp hf with ⟨hfe, hfmap⟩
-      rw [edges_mapEmb_complete_fin, hφ] at hfmap
+      rw [edges_map_complete_fin, hφ] at hfmap
       exact hall f hfmap hfe
 
 /-- Co-dimension-one clique target characterization of `bootstrapStep` for
@@ -491,8 +496,8 @@ noncomputable def Iso.bootstrapStep [Fintype V] [Fintype V'] {G₁ : UniformHype
     · rcases mem_bootstrapStep_edges_iff.mp he with he₁ | ⟨a, ha, φ, rfl, hφ⟩
       · exact mem_bootstrapStep_edges_iff.mpr (.inl (Φ.map_mem_edges_iff.mpr he₁))
       · refine mem_bootstrapStep_edges_iff.mpr
-          (.inr ⟨a, ha, φ.trans Φ.toEquiv.toEmbedding, by rw [map_map], fun b hb hba ↦ ?_⟩)
-        rw [← map_map]
+          (.inr ⟨a, ha, φ.trans Φ.toEquiv.toEmbedding, by rw [Finset.map_map], fun b hb hba ↦ ?_⟩)
+        rw [← Finset.map_map]
         exact Φ.map_mem_edges_iff.mpr (hφ b hb hba)
     · have h' : (e.map Φ.toEquiv.toEmbedding).map Φ.symm.toEquiv.toEmbedding ∈
           (G₁.bootstrapStep H).edges := by
@@ -500,8 +505,9 @@ noncomputable def Iso.bootstrapStep [Fintype V] [Fintype V'] {G₁ : UniformHype
         · exact mem_bootstrapStep_edges_iff.mpr (.inl (Φ.symm.map_mem_edges_iff.mpr he₂))
         · rw [← hEq]
           refine mem_bootstrapStep_edges_iff.mpr
-            (.inr ⟨a, ha, φ.trans Φ.symm.toEquiv.toEmbedding, by rw [map_map], fun b hb hba ↦ ?_⟩)
-          rw [← map_map]
+            (.inr ⟨a, ha, φ.trans Φ.symm.toEquiv.toEmbedding, by rw [Finset.map_map],
+              fun b hb hba ↦ ?_⟩)
+          rw [← Finset.map_map]
           exact Φ.symm.map_mem_edges_iff.mpr (hφ b hb hba)
       rw [Iso.symm_toEquiv, map_map_equiv_symm] at h'
       exact h'
@@ -535,8 +541,8 @@ private lemma bootstrapStep_subset_of_iso [Fintype V] {G : UniformHypergraph r V
   · refine mem_bootstrapStep_edges_iff.mpr (.inr
       ⟨a.map Ψ.toEquiv.toEmbedding, Ψ.map_mem_edges_iff.mpr ha,
        Ψ.symm.toEquiv.toEmbedding.trans φ, ?_, fun b hb hba ↦ ?_⟩)
-    · rw [← map_map, Iso.symm_toEquiv, map_map_equiv_symm]
-    · rw [← map_map]
+    · rw [← Finset.map_map, Iso.symm_toEquiv, map_map_equiv_symm]
+    · rw [← Finset.map_map]
       refine hφ (b.map Ψ.symm.toEquiv.toEmbedding) (Ψ.symm.map_mem_edges_iff.mpr hb)
         fun hEq ↦ hba ?_
       rw [← hEq, Iso.symm_toEquiv]
@@ -776,11 +782,11 @@ lemma isWeaklySaturated_def [Fintype V] (G : UniformHypergraph r V) (H : Uniform
 
 private lemma exists_monotone_fin_equiv {α : Type*} (D : Finset α) (τ : α → ℕ) :
     ∃ ord : Fin #D ≃ {x : α // x ∈ D},
-      ∀ ⦃j i : Fin #D⦄, j < i → τ (ord j).1 ≤ τ (ord i).1 := by
+      ∀ ⦃j i : Fin #D⦄, j < i → τ (ord j).val ≤ τ (ord i).val := by
   classical
   suffices ∀ (m : ℕ) (S : Finset α), #S = m →
       ∃ ord : Fin m ≃ {x : α // x ∈ S},
-        ∀ ⦃j i : Fin m⦄, j < i → τ (ord j).1 ≤ τ (ord i).1 from
+        ∀ ⦃j i : Fin m⦄, j < i → τ (ord j).val ≤ τ (ord i).val from
     this #D D rfl
   intro m
   induction m with
@@ -798,12 +804,12 @@ private lemma exists_monotone_fin_equiv {α : Type*} (D : Finset α) (τ : α �
     have herase : #(S.erase a) = m := by rw [card_erase_of_mem haS, hS, Nat.add_sub_cancel]
     obtain ⟨ord', hord'⟩ := ih (S.erase a) herase
     let ord : Fin (m + 1) ≃ {x : α // x ∈ S} :=
-      { toFun := Fin.cases ⟨a, haS⟩ fun j ↦ ⟨(ord' j).1, mem_of_mem_erase (ord' j).2⟩
+      { toFun := Fin.cases ⟨a, haS⟩ fun j ↦ ⟨(ord' j).val, mem_of_mem_erase (ord' j).property⟩
         invFun := fun x ↦
-          if hx : x.1 = a then 0 else (ord'.symm ⟨x.1, mem_erase.mpr ⟨hx, x.2⟩⟩).succ
+          if hx : x.val = a then 0 else (ord'.symm ⟨x.val, mem_erase.mpr ⟨hx, x.property⟩⟩).succ
         left_inv := fun i ↦ by
           refine Fin.cases (by simp) (fun j ↦ ?_) i
-          have hne : (ord' j).1 ≠ a := (mem_erase.mp (ord' j).2).1
+          have hne : (ord' j).val ≠ a := (mem_erase.mp (ord' j).property).1
           simp [hne]
         right_inv := fun ⟨x, hx⟩ ↦ by
           by_cases hxa : x = a
@@ -811,13 +817,13 @@ private lemma exists_monotone_fin_equiv {α : Type*} (D : Finset α) (τ : α �
           · simp [hxa] }
     refine ⟨ord, fun j i hji ↦ ?_⟩
     refine Fin.cases (fun h0i ↦ ?_) (fun j' hj'i ↦ ?_) j hji
-    · exact hmin (ord i).1 (ord i).2
+    · exact hmin (ord i).val (ord i).property
     · refine Fin.cases (fun hj'0 ↦ absurd hj'0 (Nat.not_lt_zero _)) (fun i' hj'i' ↦ ?_) i hj'i
       exact hord' (Fin.succ_lt_succ_iff.mp hj'i')
 
 /-- **Sequential weak-saturation edge ordering equivalence**: `G` is weakly `H`-saturated on `V`
 iff `G.copies H = ∅` and the missing `r`-subsets `(complete r V).edges \ G.edges` can be enumerated
-as `e_0, …, e_{m-1}` so that each `e_i` completes an embedded copy `H.mapEmb φ` whose remaining
+as `e_0, …, e_{m-1}` so that each `e_i` completes an embedded copy `H.map φ` whose remaining
 hyperedges lie in `G.edges` together with `{e_j | j < i}`. -/
 theorem isWeaklySaturated_iff_exists_ordering [Fintype V] {G : UniformHypergraph r V}
     {H : UniformHypergraph r W} :
@@ -826,8 +832,8 @@ theorem isWeaklySaturated_iff_exists_ordering [Fintype V] {G : UniformHypergraph
         ∃ (m : ℕ) (e : Fin m ↪ Finset V),
           (∀ f : Finset V, (f ∈ (complete r V).edges ∧ f ∉ G.edges) ↔ ∃ i : Fin m, e i = f) ∧
           ∀ i : Fin m, ∃ φ : W ↪ V,
-            e i ∈ (H.mapEmb φ).edges ∧
-            ∀ g ∈ ((H.mapEmb φ).eraseEdge (e i)).edges,
+            e i ∈ (H.map φ).edges ∧
+            ∀ g ∈ ((H.map φ).eraseEdge (e i)).edges,
               g ∈ G.edges ∨ ∃ j : Fin m, j < i ∧ e j = g := by
   classical
   rw [isWeaklySaturated_iff]
@@ -843,8 +849,8 @@ theorem isWeaklySaturated_iff_exists_ordering [Fintype V] {G : UniformHypergraph
     · rw [← mem_sdiff]
       refine ⟨fun hf ↦ ⟨ord.symm ⟨f, hf⟩, by simp [e]⟩, ?_⟩
       rintro ⟨i, rfl⟩
-      exact (ord i).2
-    · have hiD : e i ∈ D := (ord i).2
+      exact (ord i).property
+    · have hiD : e i ∈ D := (ord i).property
       have hτ_eq : τ (e i) = Nat.find (hex_t (e i) hiD) := by simp [τ, hiD]
       have hmem_τ : e i ∈ (G.bootstrapIter H (τ (e i))).edges := by
         rw [hτ_eq]; exact Nat.find_spec (hex_t (e i) hiD)
@@ -877,7 +883,7 @@ theorem isWeaklySaturated_iff_exists_ordering [Fintype V] {G : UniformHypergraph
           · omega
         exact .inr ⟨j, hji, hej⟩
   · rw [percolates_iff_exists_iter]
-    have hpref : ∀ k : ℕ, ∀ i : Fin m, i.1 < k → e i ∈ (G.bootstrapIter H k).edges := by
+    have hpref : ∀ k : ℕ, ∀ i : Fin m, i.val < k → e i ∈ (G.bootstrapIter H k).edges := by
       intro k
       induction k with
       | zero => intro i hi; exact absurd hi (Nat.not_lt_zero _)
@@ -896,7 +902,7 @@ theorem isWeaklySaturated_iff_exists_ordering [Fintype V] {G : UniformHypergraph
     by_cases hfG : f ∈ G.edges
     · exact edges_subset_bootstrapIter G H m hfG
     · obtain ⟨i, rfl⟩ := (hbij f).mp ⟨hf, hfG⟩
-      exact hpref m i i.2
+      exact hpref m i i.isLt
 
 end BootstrapTimeAndWeakSaturation
 
@@ -1009,8 +1015,8 @@ private lemma extend_inj_to_embedding [Fintype V] [Fintype W]
   let g : {w : W // w ∈ univ \ S} ↪ V :=
     evS.toEmbedding.trans (castEmb.trans (evV.toEmbedding.trans (Function.Embedding.subtype _)))
   have hg_not_img : ∀ x : {w : W // w ∈ univ \ S}, g x ∉ img := fun x ↦ by
-    change (evV (castEmb (evS x))).1 ∉ img
-    exact (mem_sdiff.mp (evV (castEmb (evS x))).2).2
+    change (evV (castEmb (evS x))).val ∉ img
+    exact (mem_sdiff.mp (evV (castEmb (evS x))).property).2
   let ψFun : W → V := fun w ↦
     if hw : w ∈ S then f ⟨w, hw⟩ else g ⟨w, mem_sdiff.mpr ⟨mem_univ w, hw⟩⟩
   have hψ_inj : Function.Injective ψFun := by
@@ -1063,8 +1069,9 @@ theorem bootstrapStep_disjSum_empty [Fintype V] [DecidableEq V] [Fintype W] {U :
         · exact absurd hfalse (by simp)
       choose f hf using hinl
       let fEmb : {w : W // w ∈ S} ↪ V :=
-        ⟨fun x ↦ f x.1 x.2, fun x₁ x₂ hEq ↦ Subtype.ext (φ.injective
-          ((hf x₁.1 x₁.2).trans ((congrArg Sum.inl hEq).trans (hf x₂.1 x₂.2).symm)))⟩
+        ⟨fun x ↦ f x.val x.property, fun x₁ x₂ hEq ↦ Subtype.ext (φ.injective
+          ((hf x₁.val x₁.property).trans ((congrArg Sum.inl hEq).trans
+              (hf x₂.val x₂.property).symm)))⟩
       obtain ⟨ψ, hψ⟩ := extend_inj_to_embedding hcard S fEmb
       have hmap_edge : ∀ c ∈ H.edges, (c.map ψ).map Function.Embedding.inl = c.map φ := by
         intro c hc
@@ -1093,8 +1100,9 @@ theorem bootstrapStep_disjSum_empty [Fintype V] [DecidableEq V] [Fintype W] {U :
   · rintro (⟨e₁, he₁, rfl⟩ | ⟨_, hfalse, _⟩)
     · rcases mem_bootstrapStep_edges_iff.mp he₁ with he₁G | ⟨a, ha, ψ, rfl, hψ⟩
       · exact .inl (.inl ⟨e₁, he₁G, rfl⟩)
-      · refine .inr ⟨a, ha, ψ.trans Function.Embedding.inl, by rw [map_map], fun b hb hba ↦ ?_⟩
-        exact mem_disjSum_edges_iff.mpr (.inl ⟨b.map ψ, hψ b hb hba, by rw [map_map]⟩)
+      · refine .inr ⟨a, ha, ψ.trans Function.Embedding.inl, by rw [Finset.map_map],
+          fun b hb hba ↦ ?_⟩
+        exact mem_disjSum_edges_iff.mpr (.inl ⟨b.map ψ, hψ b hb hba, by rw [Finset.map_map]⟩)
     · exact absurd hfalse (by simp)
 
 /-- Adding isolated vertices (`empty r U`) commutes with every iterate `bootstrapIter` whenever

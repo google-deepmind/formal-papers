@@ -61,9 +61,14 @@ topological subspace embeddings and binary coproduct decompositions of `FreeLoca
 - `FreeLocallyConvexSpace.sumEquiv`
 - `FreeAbelianTopologicalGroup.sumEquiv`
 - `FreeAbelianTopologicalGroup.clopenEquivProd`
+
+## References
+
+* Arkady Leiderman, Vladimir Uspenskij, *Is the free locally convex space $L(X)$ nuclear?*,
+  arXiv:2106.13413 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -83,23 +88,23 @@ private lemma arensEellsSeminorm_map_eq_of_ext {Y : Type u} {X : Type v}
     {dY : Y → Y → ℝ} (hdY : IsPseudoMetric dY) {dX : X → X → ℝ} (hdX : IsPseudoMetric dX)
     (hext : ∀ y₁ y₂ : Y, dX (j y₁) (j y₂) = dY y₁ y₂) (v : zeroSubspace Y) :
     arensEellsSeminorm dX hdX
-        ⟨map j v.1, by
+        ⟨map j v.val, by
           rw [mem_zeroSubspace_iff]
           have hhom : (augmentation X).comp (map j) = augmentation Y :=
             hom_ext fun y ↦ by simp
-          exact (DFunLike.congr_fun hhom v.1).trans v.2⟩ =
+          exact (DFunLike.congr_fun hhom v.val).trans v.property⟩ =
       arensEellsSeminorm dY hdY v := by
-  let vX : zeroSubspace X := ⟨map j v.1, by
+  let vX : zeroSubspace X := ⟨map j v.val, by
     rw [mem_zeroSubspace_iff]
     have hhom : (augmentation X).comp (map j) = augmentation Y :=
       hom_ext fun y ↦ by simp
-    exact (DFunLike.congr_fun hhom v.1).trans v.2⟩
+    exact (DFunLike.congr_fun hhom v.val).trans v.property⟩
   rw [arensEellsSeminorm_eq_sSup_lipschitz hdX vX, arensEellsSeminorm_eq_sSup_lipschitz hdY v]
   have heval_comp : ∀ fX : X → ℝ,
       evalFun fX (vX : FreeLocallyConvexSpace X) =
         evalFun (fX ∘ j) (v : FreeLocallyConvexSpace Y) := fun fX ↦ by
-    change evalFun fX (map j v.1) = evalFun (fX ∘ j) v.1
-    conv_lhs => rw [eq_sum_of v.1]
+    change evalFun fX (map j v.val) = evalFun (fX ∘ j) v.val
+    conv_lhs => rw [eq_sum_of v.val]
     rw [map_sum, map_sum, evalFun_eq_sum]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
     rw [map_smul, map_smul, map_of, evalFun_of, smul_eq_mul, smul_eq_mul, Function.comp_apply]
@@ -143,11 +148,11 @@ private lemma arensEellsSeminorm_map_eq_of_ext {Y : Type u} {X : Type v}
       rw [heval_eq]
     · rw [Finset.not_nonempty_iff_eq_empty] at hsupp
       have hv0 : v = 0 := by
-        ext; apply toFinsupp.injective; ext y
+        apply Subtype.ext; apply toFinsupp.injective; ext y
         have hnot : y ∉ (toFinsupp (v : FreeLocallyConvexSpace Y)).support := by simp [hsupp]
         simpa using Finsupp.notMem_support_iff.mp hnot
       have hvX0 : vX = 0 := by
-        ext; change map j v.1 = 0; rw [hv0, Submodule.coe_zero, map_zero]
+        apply Subtype.ext; change map j v.val = 0; rw [hv0, Submodule.coe_zero, map_zero]
       rw [← arensEellsSeminorm_eq_sSup_lipschitz hdY v,
         ← arensEellsSeminorm_eq_sSup_lipschitz hdX vX, hv0, hvX0, map_zero, map_zero]
 
@@ -160,7 +165,7 @@ theorem map_injective_of_injective {Y : Type u} {X : Type v}
   intro u hu
   apply toFinsupp.injective
   ext y
-  rw [map_zero, Finsupp.coe_zero, Pi.zero_apply]
+  rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
   have h0 := congrArg (fun z ↦ toFinsupp z (j y)) hu
   have hsum_u : map j u = ∑ z ∈ (toFinsupp u).support, (toFinsupp u z) • of (j z) := by
     conv_lhs => rw [eq_sum_of u]
@@ -170,8 +175,8 @@ theorem map_injective_of_injective {Y : Type u} {X : Type v}
       (∑ z ∈ s, g z) x = ∑ z ∈ s, g z x := fun s g x ↦ by
     induction s using Finset.induction_on with
     | empty => simp
-    | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
-  rw [hsum_u, map_sum, hsum_app, map_zero, Finsupp.coe_zero, Pi.zero_apply] at h0
+    | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
+  rw [hsum_u, map_sum, hsum_app, map_zero, FunLike.coe_zero, Pi.zero_apply] at h0
   by_cases hy : y ∈ (toFinsupp u).support
   · rw [Finset.sum_eq_single y] at h0
     · simpa [toFinsupp_of] using h0
@@ -228,7 +233,7 @@ theorem isEmbedding_map_of_pseudoMetric_ext {Y : Type u} {X : Type v}
       rintro u ⟨hu₁, hu₂⟩
       have haug_u : augmentation X (map j u) = augmentation Y u := DFunLike.congr_fun haug_comp u
       have hproj_eq : (projZeroSubspace (j y₀) (map j u) : FreeLocallyConvexSpace X) =
-          map j (projZeroSubspace y₀ u).1 := by
+          map j (projZeroSubspace y₀ u).val := by
         simp [projZeroSubspace_apply, map_sub, map_smul, map_of, haug_u]
       have hmem_U₁ : projZeroSubspace y₀ u ∈ U₁ := by
         refine hsr₁ ?_
@@ -243,9 +248,9 @@ theorem isEmbedding_map_of_pseudoMetric_ext {Y : Type u} {X : Type v}
             arensEellsSeminorm d.dist d.isContinuousPseudoMetric.toIsPseudoMetric
               (projZeroSubspace y₀ u) := by
           have hsub_eq : projZeroSubspace (j y₀) (map j u) =
-              ⟨map j (projZeroSubspace y₀ u).1, by
+              ⟨map j (projZeroSubspace y₀ u).val, by
                 rw [mem_zeroSubspace_iff]
-                exact (DFunLike.congr_fun haug_comp _).trans (projZeroSubspace y₀ u).2⟩ :=
+                exact (DFunLike.congr_fun haug_comp _).trans (projZeroSubspace y₀ u).property⟩ :=
             Subtype.ext hproj_eq
           rw [hsub_eq]
           exact arensEellsSeminorm_map_eq_of_ext d.isContinuousPseudoMetric.toIsPseudoMetric
@@ -332,7 +337,7 @@ private lemma arens_approx_step {X : Type u} [TopologicalSpace X] [NormalSpace X
     [ParacompactSpace X] {E : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {s : Set X} (hs : IsClosed s) {h : C(s, E)} {M : ℝ} (hM_pos : 0 < M)
     (hh_le : ∀ y : s, ‖h y‖ ≤ M) :
-    ∃ φ : X →ᵇ E, ‖φ‖ ≤ M ∧ ∀ y : s, ‖h y - φ y.1‖ ≤ M / 2 := by
+    ∃ φ : X →ᵇ E, ‖φ‖ ≤ M ∧ ∀ y : s, ‖h y - φ y.val‖ ≤ M / 2 := by
   classical
   let t : X → Set E := fun x ↦
     if hxs : x ∈ s then Metric.closedBall 0 M ∩ Metric.ball (h ⟨x, hxs⟩) (M / 2)
@@ -373,10 +378,10 @@ private lemma arens_approx_step {X : Type u} [TopologicalSpace X] [NormalSpace X
     · simpa [Metric.mem_closedBall] using hgx.1
     · simpa [Metric.mem_closedBall] using hgx
   refine ⟨φ, BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ hM_pos.le _, fun y ↦ ?_⟩
-  have hgy := hg y.1
-  have hys : y.1 ∈ s := y.2
+  have hgy := hg y.val
+  have hys : y.val ∈ s := y.property
   simp only [t, hys, ↓reduceDIte] at hgy
-  have hball : g y.1 ∈ Metric.ball (h y) (M / 2) := hgy.2
+  have hball : g y.val ∈ Metric.ball (h y) (M / 2) := hgy.2
   rw [Metric.mem_ball, dist_eq_norm, norm_sub_rev] at hball
   exact hball.le
 
@@ -384,9 +389,9 @@ private lemma exists_bounded_banach_extension_of_isClosed_paracompact {X : Type 
     [TopologicalSpace X] [NormalSpace X] [ParacompactSpace X] {E : Type v}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {s : Set X} (hs : IsClosed s)
     (h : C(s, E)) (hh_bdd : ∀ y : s, ‖h y‖ ≤ 1) :
-    ∃ H : X →ᵇ E, ∀ y : s, H y.1 = h y := by
+    ∃ H : X →ᵇ E, ∀ y : s, H y.val = h y := by
   let step : ∀ (n : ℕ) (r : C(s, E)), (∀ y : s, ‖r y‖ ≤ (1 / 2 : ℝ) ^ n) →
-      { φ : X →ᵇ E // ‖φ‖ ≤ (1 / 2 : ℝ) ^ n ∧ ∀ y : s, ‖r y - φ y.1‖ ≤ (1 / 2 : ℝ) ^ (n + 1) } :=
+      { φ : X →ᵇ E // ‖φ‖ ≤ (1 / 2 : ℝ) ^ n ∧ ∀ y : s, ‖r y - φ y.val‖ ≤ (1 / 2 : ℝ) ^ (n + 1) } :=
     fun n r hr ↦ by
       have hpos : (0 : ℝ) < (1 / 2 : ℝ) ^ n := by positivity
       have hex := arens_approx_step hs hpos hr
@@ -395,42 +400,42 @@ private lemma exists_bounded_banach_extension_of_isClosed_paracompact {X : Type 
       rwa [pow_succ, mul_one_div]
   let recSeq : ∀ n : ℕ, { p : C(s, E) × (X →ᵇ E) //
       (∀ y : s, ‖p.1 y‖ ≤ (1 / 2 : ℝ) ^ n) ∧ ‖p.2‖ ≤ (1 / 2 : ℝ) ^ n ∧
-      (∀ y : s, ‖p.1 y - p.2 y.1‖ ≤ (1 / 2 : ℝ) ^ (n + 1)) } :=
+      (∀ y : s, ‖p.1 y - p.2 y.val‖ ≤ (1 / 2 : ℝ) ^ (n + 1)) } :=
     Nat.rec
       (let hv := step 0 h (by simpa using hh_bdd)
-       ⟨(h, hv.1), by simpa using hh_bdd, hv.2.1, hv.2.2⟩)
+       ⟨(h, hv.val), by simpa using hh_bdd, hv.property.1, hv.property.2⟩)
       fun n prev ↦
         let r_next : C(s, E) :=
-          ⟨fun y ↦ prev.1.1 y - prev.1.2 y.1,
-            prev.1.1.continuous.sub (prev.1.2.continuous.comp continuous_subtype_val)⟩
-        let hv := step (n + 1) r_next prev.2.2.2
-        ⟨(r_next, hv.1), prev.2.2.2, hv.2.1, hv.2.2⟩
-  let φ : ℕ → (X →ᵇ E) := fun n ↦ (recSeq n).1.2
-  have hφ_norm : ∀ n : ℕ, ‖φ n‖ ≤ (1 / 2 : ℝ) ^ n := fun n ↦ (recSeq n).2.2.1
+          ⟨fun y ↦ prev.val.1 y - prev.val.2 y.val,
+            prev.val.1.continuous.sub (prev.val.2.continuous.comp continuous_subtypeVal)⟩
+        let hv := step (n + 1) r_next prev.property.2.2
+        ⟨(r_next, hv.val), prev.property.2.2, hv.property.1, hv.property.2⟩
+  let φ : ℕ → (X →ᵇ E) := fun n ↦ (recSeq n).val.2
+  have hφ_norm : ∀ n : ℕ, ‖φ n‖ ≤ (1 / 2 : ℝ) ^ n := fun n ↦ (recSeq n).property.2.1
   have hrem_eq : ∀ (n : ℕ) (y : s),
-      (recSeq n).1.1 y = h y - ∑ k ∈ Finset.range n, φ k y.1 := by
+      (recSeq n).val.1 y = h y - ∑ k ∈ Finset.range n, φ k y.val := by
     intro n y
     induction n with
     | zero => simp [recSeq]
     | succ m ih =>
-      have hrec : (recSeq (m + 1)).1.1 y = (recSeq m).1.1 y - φ m y.1 := rfl
+      have hrec : (recSeq (m + 1)).val.1 y = (recSeq m).val.1 y - φ m y.val := rfl
       rw [hrec, ih, Finset.sum_range_succ, sub_sub]
   have hsummable : Summable φ :=
     Summable.of_norm_bounded (summable_geometric_of_lt_one (by norm_num) (by norm_num)) hφ_norm
   let H : X →ᵇ E := ∑' n : ℕ, φ n
   refine ⟨H, fun y ↦ ?_⟩
-  have hhasSum_eval : HasSum (fun n ↦ φ n y.1) (H y.1) := by
-    let hclm : (X →ᵇ E) →L[ℝ] E := BoundedContinuousFunction.evalCLM ℝ y.1
+  have hhasSum_eval : HasSum (fun n ↦ φ n y.val) (H y.val) := by
+    let hclm : (X →ᵇ E) →L[ℝ] E := BoundedContinuousFunction.evalCLM ℝ y.val
     simpa [H, hclm] using hclm.hasSum hsummable.hasSum
-  have htendsto_hy : Tendsto (fun n ↦ ∑ k ∈ Finset.range n, φ k y.1) atTop (𝓝 (h y)) := by
+  have htendsto_hy : Tendsto (fun n ↦ ∑ k ∈ Finset.range n, φ k y.val) atTop (𝓝 (h y)) := by
     rw [Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
     refine ⟨N, fun n hn ↦ ?_⟩
     rw [dist_eq_norm, norm_sub_rev]
-    have hrem : h y - ∑ k ∈ Finset.range n, φ k y.1 = (recSeq n).1.1 y := (hrem_eq n y).symm
+    have hrem : h y - ∑ k ∈ Finset.range n, φ k y.val = (recSeq n).val.1 y := (hrem_eq n y).symm
     rw [hrem]
-    have hle : ‖(recSeq n).1.1 y‖ ≤ (1 / 2 : ℝ) ^ n := (recSeq n).2.1 y
+    have hle : ‖(recSeq n).val.1 y‖ ≤ (1 / 2 : ℝ) ^ n := (recSeq n).property.1 y
     have hpow_le : (1 / 2 : ℝ) ^ n ≤ (1 / 2 : ℝ) ^ N :=
       pow_le_pow_of_le_one (by norm_num) (by norm_num) hn
     exact (hle.trans hpow_le).trans_lt hN
@@ -438,36 +443,38 @@ private lemma exists_bounded_banach_extension_of_isClosed_paracompact {X : Type 
 
 /-- **Arens's Banach-valued Tietze extension theorem (1952)**: for any paracompact Hausdorff space
 `X`, closed subset `s ⊆ X`, real Banach space `E`, and continuous map `f : C(s, E)`, there exists
-a continuous extension `F : C(X, E)` satisfying `∀ y : s, F y.1 = f y`. -/
+a continuous extension `F : C(X, E)` satisfying `∀ y : s, F y.val = f y`. -/
 theorem exists_continuous_extension_banach_of_isClosed_paracompact {X : Type u}
     [TopologicalSpace X] [ParacompactSpace X] [T2Space X] {E : Type v}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {s : Set X} (hs : IsClosed s)
     (f : C(s, E)) :
-    ∃ F : C(X, E), ∀ y : s, F y.1 = f y := by
+    ∃ F : C(X, E), ∀ y : s, F y.val = f y := by
   have : NormalSpace X := NormalSpace.of_paracompactSpace_r1Space
   let normMap : C(s, ℝ) := ⟨fun y ↦ ‖f y‖ + 1, f.continuous.norm.add continuous_const⟩
   obtain ⟨rExt, hrExt⟩ := ContinuousMap.exists_restrict_eq hs normMap
   let R : C(X, ℝ) := ⟨fun x ↦ max 1 (rExt x), continuous_const.max rExt.continuous⟩
   have hR_pos : ∀ x : X, 0 < R x := fun x ↦ lt_of_lt_of_le zero_lt_one (le_max_left _ _)
-  have hR_on_s : ∀ y : s, R y.1 = ‖f y‖ + 1 := fun y ↦ by
-    have hry : rExt y.1 = ‖f y‖ + 1 := congrFun (congrArg DFunLike.coe hrExt) y
-    change max 1 (rExt y.1) = ‖f y‖ + 1
+  have hR_on_s : ∀ y : s, R y.val = ‖f y‖ + 1 := fun y ↦ by
+    have hry : rExt y.val = ‖f y‖ + 1 := congrFun (congrArg DFunLike.coe hrExt) y
+    change max 1 (rExt y.val) = ‖f y‖ + 1
     rw [hry]
     exact max_eq_right (by linarith [norm_nonneg (f y)])
   let h : C(s, E) :=
-    ⟨fun y ↦ (R y.1)⁻¹ • f y,
-      ((R.continuous.comp continuous_subtype_val).inv₀ fun y ↦ (hR_pos y.1).ne').smul f.continuous⟩
+    ⟨fun y ↦ (R y.val)⁻¹ • f y,
+      ((R.continuous.comp continuous_subtypeVal).inv₀
+        fun y ↦ (hR_pos y.val).ne').smul f.continuous⟩
   have hh_bdd : ∀ y : s, ‖h y‖ ≤ 1 := fun y ↦ by
-    change ‖(R y.1)⁻¹ • f y‖ ≤ 1
-    rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos (hR_pos y.1), hR_on_s y, inv_mul_le_iff₀]
+    change ‖(R y.val)⁻¹ • f y‖ ≤ 1
+    rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos (hR_pos y.val), hR_on_s y,
+      inv_mul_le_iff₀]
     · linarith
     · positivity
   obtain ⟨H, hH⟩ := exists_bounded_banach_extension_of_isClosed_paracompact hs h hh_bdd
   refine ⟨⟨fun x ↦ R x • H x, R.continuous.smul H.continuous⟩, fun y ↦ ?_⟩
-  change R y.1 • H y.1 = f y
+  change R y.val • H y.val = f y
   rw [hH y]
-  change R y.1 • ((R y.1)⁻¹ • f y) = f y
-  rw [smul_smul, mul_inv_cancel₀ (hR_pos y.1).ne', one_smul]
+  change R y.val • ((R y.val)⁻¹ • f y) = f y
+  rw [smul_smul, mul_inv_cancel₀ (hR_pos y.val).ne', one_smul]
 
 private structure PseudoMetricCarrier {Y : Type u} [TopologicalSpace Y]
     (_d : PaperLib.TopologicalSpace.ContinuousPseudometric Y) where
@@ -480,11 +487,11 @@ theorem exists_extension_pseudoMetric_of_isClosed_paracompact {X : Type u} [Topo
     [ParacompactSpace X] [T2Space X] {s : Set X} (hs : IsClosed s)
     (d : PaperLib.TopologicalSpace.ContinuousPseudometric s) :
     ∃ D : PaperLib.TopologicalSpace.ContinuousPseudometric X,
-      ∀ x y : s, D.dist x.1 y.1 = d.dist x y := by
+      ∀ x y : s, D.dist x.val y.val = d.dist x y := by
   rcases s.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
   · refine ⟨⟨fun _ _ ↦ 0, fun _ ↦ rfl, fun _ _ ↦ rfl, fun _ _ _ ↦ by norm_num,
       continuous_const⟩, fun x _ ↦ ?_⟩
-    exact False.elim x.2
+    exact False.elim x.property
   · let y₀ : PseudoMetricCarrier d := ⟨⟨x₀, hx₀⟩⟩
     let _ : PseudoMetricSpace (PseudoMetricCarrier d) :=
       { dist := fun a b ↦ d.dist a.val b.val
@@ -506,17 +513,17 @@ theorem exists_extension_pseudoMetric_of_isClosed_paracompact {X : Type u} [Topo
     obtain ⟨F, hF⟩ := exists_continuous_extension_banach_of_isClosed_paracompact hs f
     refine ⟨(IsContinuousPseudoMetric.dist.comp F).toContinuousPseudometric, fun x y ↦ ?_⟩
     rw [IsContinuousPseudoMetric.toContinuousPseudometric_dist]
-    change dist (F x.1) (F y.1) = d.dist x y
+    change dist (F x.val) (F y.val) = d.dist x y
     rw [hF x, hF y]
     exact (TauCeti.isometry_kuratowskiEmbedding y₀).dist_eq (toCarrier x) (toCarrier y)
 
 /-- **Uspenskij's closed-subspace embedding theorem for $L(X)$**: for any closed subset `s ⊆ X` of
 a paracompact Hausdorff space `X`, the canonical continuous linear map
-`map ⟨Subtype.val, continuous_subtype_val⟩ : FreeLocallyConvexSpace s →L[ℝ]
+`map ⟨Subtype.val, continuous_subtypeVal⟩ : FreeLocallyConvexSpace s →L[ℝ]
 FreeLocallyConvexSpace X` is a topological embedding. -/
 theorem isEmbedding_map_subtype_of_isClosed_paracompact {X : Type u} [TopologicalSpace X]
     [ParacompactSpace X] [T2Space X] {s : Set X} (hs : IsClosed s) :
-    IsEmbedding (map ⟨(Subtype.val : s → X), continuous_subtype_val⟩) :=
+    IsEmbedding (map ⟨(Subtype.val : s → X), continuous_subtypeVal⟩) :=
   isEmbedding_map_of_pseudoMetric_ext Subtype.val_injective
     (exists_extension_pseudoMetric_of_isClosed_paracompact hs)
 
@@ -526,7 +533,7 @@ pseudometric on `X`. -/
 theorem exists_extension_pseudoMetric_of_isCompact {X : Type u} [TopologicalSpace X] [T35Space X]
     {K : Set X} (hK : IsCompact K) (d : PaperLib.TopologicalSpace.ContinuousPseudometric K) :
     ∃ D : PaperLib.TopologicalSpace.ContinuousPseudometric X,
-      ∀ x y : K, D.dist x.1 y.1 = d.dist x y := by
+      ∀ x y : K, D.dist x.val y.val = d.dist x y := by
   let j : K → StoneCech X := stoneCechUnit ∘ Subtype.val
   have hj_emb : IsEmbedding j := isEmbedding_stoneCechUnit.comp IsEmbedding.subtypeVal
   have hj_comp : IsCompact (Set.range j) := by
@@ -540,16 +547,16 @@ theorem exists_extension_pseudoMetric_of_isCompact {X : Type u} [TopologicalSpac
   refine ⟨(Dβ.isContinuousPseudoMetric.comp
       ⟨stoneCechUnit, continuous_stoneCechUnit⟩).toContinuousPseudometric, fun x y ↦ ?_⟩
   rw [IsContinuousPseudoMetric.toContinuousPseudometric_dist]
-  change Dβ.dist (e x).1 (e y).1 = d.dist x y
+  change Dβ.dist (e x).val (e y).val = d.dist x y
   rw [hDβ (e x) (e y)]
   simp [d_img]
 
 /-- **Compact-subspace embedding theorem for $L(X)$**: for any compact subset `K` of a Tychonoff
-(`T35Space`) space `X`, `map ⟨Subtype.val, continuous_subtype_val⟩ :
+(`T35Space`) space `X`, `map ⟨Subtype.val, continuous_subtypeVal⟩ :
 FreeLocallyConvexSpace K →L[ℝ] FreeLocallyConvexSpace X` is a topological embedding. -/
 theorem isEmbedding_map_subtype_of_isCompact {X : Type u} [TopologicalSpace X] [T35Space X]
     {K : Set X} (hK : IsCompact K) :
-    IsEmbedding (map ⟨(Subtype.val : K → X), continuous_subtype_val⟩) :=
+    IsEmbedding (map ⟨(Subtype.val : K → X), continuous_subtypeVal⟩) :=
   isEmbedding_map_of_pseudoMetric_ext Subtype.val_injective
     (exists_extension_pseudoMetric_of_isCompact hK)
 
@@ -561,19 +568,19 @@ namespace FreeAbelianTopologicalGroup
 
 /-- **Uspenskij's closed-subspace embedding theorem for $A(X)$**: for any closed subset `s ⊆ X` of
 a paracompact Hausdorff space `X`, `FreeAbelianTopologicalGroup.map ⟨Subtype.val,
-continuous_subtype_val⟩` is a topological embedding. -/
+continuous_subtypeVal⟩` is a topological embedding. -/
 theorem isEmbedding_map_subtype_of_isClosed_paracompact {X : Type u} [TopologicalSpace X]
     [ParacompactSpace X] [T2Space X] {s : Set X} (hs : IsClosed s) :
-    IsEmbedding (map ⟨(Subtype.val : s → X), continuous_subtype_val⟩) :=
+    IsEmbedding (map ⟨(Subtype.val : s → X), continuous_subtypeVal⟩) :=
   isEmbedding_map_of_pseudoMetric_ext Subtype.val_injective
     (FreeLocallyConvexSpace.exists_extension_pseudoMetric_of_isClosed_paracompact hs)
 
 /-- **Compact-subspace embedding theorem for $A(X)$**: for any compact subset `K` of a Tychonoff
-(`T35Space`) space `X`, `FreeAbelianTopologicalGroup.map ⟨Subtype.val, continuous_subtype_val⟩` is
+(`T35Space`) space `X`, `FreeAbelianTopologicalGroup.map ⟨Subtype.val, continuous_subtypeVal⟩` is
 a topological embedding. -/
 theorem isEmbedding_map_subtype_of_isCompact {X : Type u} [TopologicalSpace X] [T35Space X]
     {K : Set X} (hK : IsCompact K) :
-    IsEmbedding (map ⟨(Subtype.val : K → X), continuous_subtype_val⟩) :=
+    IsEmbedding (map ⟨(Subtype.val : K → X), continuous_subtypeVal⟩) :=
   isEmbedding_map_of_pseudoMetric_ext Subtype.val_injective
     (FreeLocallyConvexSpace.exists_extension_pseudoMetric_of_isCompact hK)
 
@@ -606,7 +613,7 @@ theorem isClosedEmbedding_map_of_retract {Y : Type u} {X : Type v}
 
 /-- Binary coproduct topological linear isomorphism
 `FreeLocallyConvexSpace (X₁ ⊕ X₂) ≃L[ℝ] FreeLocallyConvexSpace X₁ × FreeLocallyConvexSpace X₂`. -/
-def sumEquiv (X₁ : Type u) (X₂ : Type v) [TopologicalSpace X₁] [TopologicalSpace X₂] :
+@[expose] def sumEquiv (X₁ : Type u) (X₂ : Type v) [TopologicalSpace X₁] [TopologicalSpace X₂] :
     FreeLocallyConvexSpace (X₁ ⊕ X₂) ≃L[ℝ]
       FreeLocallyConvexSpace X₁ × FreeLocallyConvexSpace X₂ :=
   let fwd : FreeLocallyConvexSpace (X₁ ⊕ X₂) →L[ℝ]
@@ -617,12 +624,8 @@ def sumEquiv (X₁ : Type u) (X₂ : Type v) [TopologicalSpace X₁] [Topologica
   let bwd : FreeLocallyConvexSpace X₁ × FreeLocallyConvexSpace X₂ →L[ℝ]
       FreeLocallyConvexSpace (X₁ ⊕ X₂) :=
     (map ⟨Sum.inl, continuous_inl⟩).coprod (map ⟨Sum.inr, continuous_inr⟩)
-  ContinuousLinearEquiv.equivOfInverse fwd bwd
-    (fun w ↦ by
-      have hhom : bwd.comp fwd = ContinuousLinearMap.id ℝ _ :=
-        hom_ext fun s ↦ by cases s <;> simp [fwd, bwd]
-      exact DFunLike.congr_fun hhom w)
-    (fun p ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd bwd
+    (ContinuousLinearMap.ext fun p ↦ by
       rcases p with ⟨u₁, u₂⟩
       have h1 : (fwd.comp (map ⟨Sum.inl, continuous_inl⟩)) u₁ = (u₁, 0) := by
         have hh : fwd.comp (map ⟨Sum.inl, continuous_inl⟩) =
@@ -637,6 +640,7 @@ def sumEquiv (X₁ : Type u) (X₂ : Type v) [TopologicalSpace X₁] [Topologica
       change fwd (map ⟨Sum.inl, continuous_inl⟩ u₁ + map ⟨Sum.inr, continuous_inr⟩ u₂) = (u₁, u₂)
       rw [map_add, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply, h1, h2]
       simp)
+    (hom_ext fun s ↦ by cases s <;> simp [fwd, bwd])
 
 @[simp]
 theorem sumEquiv_of_inl {X₁ : Type u} {X₂ : Type v} [TopologicalSpace X₁] [TopologicalSpace X₂]
@@ -682,7 +686,7 @@ theorem isClosedEmbedding_map_of_retract {Y : Type u} {X : Type v}
 /-- Binary coproduct topological additive group isomorphism
 `FreeAbelianTopologicalGroup (X₁ ⊕ X₂) ≃ₜ+
 FreeAbelianTopologicalGroup X₁ × FreeAbelianTopologicalGroup X₂`. -/
-def sumEquiv (X₁ : Type u) (X₂ : Type v) [TopologicalSpace X₁] [TopologicalSpace X₂] :
+@[expose] def sumEquiv (X₁ : Type u) (X₂ : Type v) [TopologicalSpace X₁] [TopologicalSpace X₂] :
     FreeAbelianTopologicalGroup (X₁ ⊕ X₂) ≃ₜ+
       FreeAbelianTopologicalGroup X₁ × FreeAbelianTopologicalGroup X₂ :=
   let fwd : FreeAbelianTopologicalGroup (X₁ ⊕ X₂) →ₜ+
@@ -752,7 +756,7 @@ def sumEquiv (X₁ : Type u) (X₂ : Type v) [TopologicalSpace X₁] [Topologica
 /-- If `X` decomposes into two disjoint clopen subsets `D` and `Y` covering `X`, then
 `FreeAbelianTopologicalGroup X` is topologically isomorphic to
 `FreeAbelianTopologicalGroup D × FreeAbelianTopologicalGroup Y`. -/
-def clopenEquivProd {X : Type u} [TopologicalSpace X] {D Y : Set X}
+@[expose] def clopenEquivProd {X : Type u} [TopologicalSpace X] {D Y : Set X}
     (hdisj : Disjoint D Y) (huniv : D ∪ Y = Set.univ) (hD : IsClopen D) (hY : IsClopen Y) :
     FreeAbelianTopologicalGroup X ≃ₜ+
       FreeAbelianTopologicalGroup D × FreeAbelianTopologicalGroup Y := by
@@ -771,7 +775,7 @@ def clopenEquivProd {X : Type u} [TopologicalSpace X] {D Y : Set X}
           simp [hyD]
       right_inv := fun x ↦ by
         by_cases hxD : x ∈ D <;> simp [hxD]
-      continuous_toFun := continuous_sum_dom.mpr ⟨continuous_subtype_val, continuous_subtype_val⟩
+      continuous_toFun := continuous_sum_dom.mpr ⟨continuous_subtypeVal, continuous_subtypeVal⟩
       continuous_invFun := by
         rw [continuous_iff_continuousAt]
         intro x

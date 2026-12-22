@@ -67,20 +67,20 @@ lemma sum_diag_gluedMatUnit (sk : CountableSkeleton H N)
     {n R : ℕ} {d : Fin R → ℕ}
     (hR : ∀ x ∈ F, σ x 0 (codeR n) = (R : ℂ))
     (hd : ∀ x ∈ F, ∀ r : Fin R, σ x 0 (codeD n r) = (d r : ℂ)) :
-    (∑ r : Fin R, ∑ i : Fin (d r), gluedMatUnit sk hF hσ hσ_mem n r.1 i.1 i.1) =
+    (∑ r : Fin R, ∑ i : Fin (d r), gluedMatUnit sk hF hσ hσ_mem n r.val i.val i.val) =
       cantorProj sk hF := by
   refine ext_of_forall_inner_v0 sk fun m l ↦ ?_
   rw [sum_apply, sum_inner]
   have hint : ∀ (r : Fin R) (i : Fin (d r)),
-      IntegrableOn (fun x ↦ matEntry (σ x) n r.1 i.1 i.1 m l) F (skMeasure sk) := fun r i ↦ by
-    have hi := integrableOn_gramForm_mat sk hF (measurable_matEntry_sigma hσ n r.1 i.1 i.1)
-      (fun x hx _ f g ↦ (hσ_mem x hx).2.2.2.1 n r.1 i.1 i.1 f g)
+      IntegrableOn (fun x ↦ matEntry (σ x) n r.val i.val i.val m l) F (skMeasure sk) := fun r i ↦ by
+    have hi := integrableOn_gramForm_mat sk hF (measurable_matEntry_sigma hσ n r.val i.val i.val)
+      (fun x hx _ f g ↦ (hσ_mem x hx).2.2.2.1 n r.val i.val i.val f g)
       (Finsupp.single m 1) (Finsupp.single l 1)
     simpa [gramForm_single] using hi
   have hr : ∀ r : Fin R,
-      ⟪(∑ i : Fin (d r), gluedMatUnit sk hF hσ hσ_mem n r.1 i.1 i.1) (sk.v₀ m),
+      ⟪(∑ i : Fin (d r), gluedMatUnit sk hF hσ hσ_mem n r.val i.val i.val) (sk.v₀ m),
         sk.v₀ l⟫_ℂ =
-        ∫ x in F, ∑ i : Fin (d r), matEntry (σ x) n r.1 i.1 i.1 m l ∂skMeasure sk := by
+        ∫ x in F, ∑ i : Fin (d r), matEntry (σ x) n r.val i.val i.val m l ∂skMeasure sk := by
     intro r
     rw [sum_apply, sum_inner]
     simp_rw [inner_gluedMatUnit_v0]
@@ -105,43 +105,44 @@ lemma gluedMatUnit_incl (sk : CountableSkeleton H N)
     (c_incl : (s : Fin R₂) → Fin (d₂ s) → Fin (d₂ s) → ℂ)
     (hc_star : ∀ s a b, star (c_incl s a b) = c_incl s a b)
     (hc_incl : ∀ x ∈ F, ∀ (s : Fin R₂) (a b : Fin (d₂ s)),
-      σ x 0 (codeIncl n r.1 i.1 j.1 s.1 a.1 b.1) = c_incl s a b) :
-    gluedMatUnit sk hF hσ hσ_mem n r.1 i.1 j.1 =
+      σ x 0 (codeIncl n r.val i.val j.val s.val a.val b.val) = c_incl s a b) :
+    gluedMatUnit sk hF hσ hσ_mem n r.val i.val j.val =
       ∑ s : Fin R₂, ∑ a : Fin (d₂ s), ∑ b : Fin (d₂ s),
-        c_incl s a b • gluedMatUnit sk hF hσ hσ_mem (n + 1) s.1 a.1 b.1 := by
+        c_incl s a b • gluedMatUnit sk hF hσ hσ_mem (n + 1) s.val a.val b.val := by
   refine ext_of_forall_inner_v0 sk fun m l ↦ ?_
   rw [inner_gluedMatUnit_v0, sum_apply, sum_inner]
   have hint_b : ∀ (s : Fin R₂) (a b : Fin (d₂ s)),
-      IntegrableOn (fun x ↦ c_incl s a b * matEntry (σ x) (n + 1) s.1 a.1 b.1 m l)
+      IntegrableOn (fun x ↦ c_incl s a b * matEntry (σ x) (n + 1) s.val a.val b.val m l)
         F (skMeasure sk) := fun s a b ↦ by
     have hi :
-        IntegrableOn (fun x ↦ matEntry (σ x) (n + 1) s.1 a.1 b.1 m l) F (skMeasure sk) := by
+        IntegrableOn (fun x ↦ matEntry (σ x) (n + 1) s.val a.val b.val m l) F (skMeasure sk) := by
       have h0 := integrableOn_gramForm_mat sk hF
-        (measurable_matEntry_sigma hσ (n + 1) s.1 a.1 b.1)
-        (fun x hx _ f g ↦ (hσ_mem x hx).2.2.2.1 (n + 1) s.1 a.1 b.1 f g)
+        (measurable_matEntry_sigma hσ (n + 1) s.val a.val b.val)
+        (fun x hx _ f g ↦ (hσ_mem x hx).2.2.2.1 (n + 1) s.val a.val b.val f g)
         (Finsupp.single m 1) (Finsupp.single l 1)
       simpa [gramForm_single] using h0
     exact hi.const_mul (c_incl s a b)
   have hs : ∀ s : Fin R₂,
       ⟪(∑ a : Fin (d₂ s), ∑ b : Fin (d₂ s),
-          c_incl s a b • gluedMatUnit sk hF hσ hσ_mem (n + 1) s.1 a.1 b.1) (sk.v₀ m),
+          c_incl s a b • gluedMatUnit sk hF hσ hσ_mem (n + 1) s.val a.val b.val) (sk.v₀ m),
         sk.v₀ l⟫_ℂ =
         ∫ x in F, ∑ a : Fin (d₂ s), ∑ b : Fin (d₂ s),
-          c_incl s a b * matEntry (σ x) (n + 1) s.1 a.1 b.1 m l ∂skMeasure sk := by
+          c_incl s a b * matEntry (σ x) (n + 1) s.val a.val b.val m l ∂skMeasure sk := by
     intro s
     rw [sum_apply, sum_inner]
     have ha : ∀ a : Fin (d₂ s),
         ⟪(∑ b : Fin (d₂ s),
-            c_incl s a b • gluedMatUnit sk hF hσ hσ_mem (n + 1) s.1 a.1 b.1) (sk.v₀ m),
+            c_incl s a b • gluedMatUnit sk hF hσ hσ_mem (n + 1) s.val a.val b.val) (sk.v₀ m),
           sk.v₀ l⟫_ℂ =
           ∫ x in F, ∑ b : Fin (d₂ s),
-            c_incl s a b * matEntry (σ x) (n + 1) s.1 a.1 b.1 m l ∂skMeasure sk := by
+            c_incl s a b * matEntry (σ x) (n + 1) s.val a.val b.val m l ∂skMeasure sk := by
       intro a
       rw [sum_apply, sum_inner]
       have hterm : ∀ b : Fin (d₂ s),
-          ⟪(c_incl s a b • gluedMatUnit sk hF hσ hσ_mem (n + 1) s.1 a.1 b.1) (sk.v₀ m),
+          ⟪(c_incl s a b • gluedMatUnit sk hF hσ hσ_mem (n + 1) s.val a.val b.val) (sk.v₀ m),
             sk.v₀ l⟫_ℂ =
-            ∫ x in F, c_incl s a b * matEntry (σ x) (n + 1) s.1 a.1 b.1 m l ∂skMeasure sk := by
+            ∫ x in F, c_incl s a b * matEntry (σ x) (n +
+                1) s.val a.val b.val m l ∂skMeasure sk := by
         intro b
         rw [smul_apply, inner_smul_left, inner_gluedMatUnit_v0,
           ← integral_const_mul, starRingEnd_apply, hc_star s a b]
@@ -232,14 +233,14 @@ lemma gluedMatUnit_norm_approx_v0 (sk : CountableSkeleton H N)
     ∃ K : ℕ → ℕ,
       (∀ k, ∀ m' < m + 1 + k,
         ∫ x in F \ ⋃ a ∈ Finset.range (K k),
-          disj9Set sk F σ n r.1 i.1 j.1 (m + 1 + k) k a,
+          disj9Set sk F σ n r.val i.val j.val (m + 1 + k) k a,
           (1 + (fiberKernel sk x m' m').re) ∂skMeasure sk < (k + 1 : ℝ)⁻¹) ∧
       Tendsto (fun k ↦ ∑ a ∈ Finset.range (K k),
-        cantorProj sk (measurableSet_disj9Set sk hF hσ n r.1 i.1 j.1 (m + 1 + k) k a)
+        cantorProj sk (measurableSet_disj9Set sk hF hσ n r.val i.val j.val (m + 1 + k) k a)
           (sk.a₀ a (sk.v₀ m)))
-        atTop (𝓝 (gluedMatUnit sk hF hσ hσ_mem n r.1 i.1 j.1 (sk.v₀ m))) := by
-  let D := fun k a ↦ disj9Set sk F σ n r.1 i.1 j.1 (m + 1 + k) k a
-  let hD := fun k a ↦ measurableSet_disj9Set sk hF hσ n r.1 i.1 j.1 (m + 1 + k) k a
+        atTop (𝓝 (gluedMatUnit sk hF hσ hσ_mem n r.val i.val j.val (sk.v₀ m))) := by
+  let D := fun k a ↦ disj9Set sk F σ n r.val i.val j.val (m + 1 + k) k a
+  let hD := fun k a ↦ measurableSet_disj9Set sk hF hσ n r.val i.val j.val (m + 1 + k) k a
   have hex : ∀ k : ℕ, ∃ K : ℕ,
       (∀ m' < m + 1 + k,
         ∫ x in F \ ⋃ a ∈ Finset.range K, D k a,
@@ -247,7 +248,7 @@ lemma gluedMatUnit_norm_approx_v0 (sk : CountableSkeleton H N)
           ((m + 1 + k : ℕ) + 1 : ℝ)⁻¹) ∧
       (∀ m' < m + 1 + k, ∀ l' < m + 1 + k,
         ∫ x in F \ ⋃ a ∈ Finset.range K, D k a,
-          ‖matEntry (σ x) n r.1 i.1 j.1 m' l'‖ ∂skMeasure sk <
+          ‖matEntry (σ x) n r.val i.val j.val m' l'‖ ∂skMeasure sk <
             ((m + 1 + k : ℕ) + 1 : ℝ)⁻¹) := fun k ↦
     exists_tail_lt_of_disj9 sk hF hσ hσ_mem hR hd r i j (m + 1 + k) k (by positivity)
   choose K hK1' hK2 using hex
@@ -277,9 +278,9 @@ lemma gluedMatUnit_norm_approx_v0 (sk : CountableSkeleton H N)
     have hG₂ : MeasurableSet G₂ :=
       MeasurableSet.biUnion (Finset.range (K k₂)).countable_toSet fun b _ ↦ hD k₂ b
     have hdisj₁ : Pairwise fun a b ↦ Disjoint (D k₁ a) (D k₁ b) :=
-      disj9Set_pairwiseDisjoint sk F σ n r.1 i.1 j.1 (m + 1 + k₁) k₁
+      disj9Set_pairwiseDisjoint sk F σ n r.val i.val j.val (m + 1 + k₁) k₁
     have hdisj₂ : Pairwise fun a b ↦ Disjoint (D k₂ a) (D k₂ b) :=
-      disj9Set_pairwiseDisjoint sk F σ n r.1 i.1 j.1 (m + 1 + k₂) k₂
+      disj9Set_pairwiseDisjoint sk F σ n r.val i.val j.val (m + 1 + k₂) k₂
     let B₁₂ := fun p : ℕ × ℕ ↦ D k₁ p.1 ∩ D k₂ p.2
     have hB₁₂ : ∀ p, MeasurableSet (B₁₂ p) := fun p ↦ (hD k₁ p.1).inter (hD k₂ p.2)
     let R₁ := fun a ↦ D k₁ a \ G₂
@@ -401,7 +402,7 @@ lemma gluedMatUnit_norm_approx_v0 (sk : CountableSkeleton H N)
           refine (ae_restrict_iff' (hB₁₂ p)).mpr ?_
           filter_upwards [ae_goodFiber sk] with x hgood hxB
           have hxF : x ∈ F := hxB.1.1.1
-          let Q := fiberMatOp hgood ((hσ_mem x hxF).2.2.2.1 n r.1 i.1 j.1)
+          let Q := fiberMatOp hgood ((hσ_mem x hxF).2.2.2.1 n r.val i.val j.val)
           let vm := fiberSpanVec sk x (Finsupp.single m 1)
           have hgf : (gramForm (fiberKernel sk x) f f).re =
               ‖fiberOp sk x hgood p.1 vm - fiberOp sk x hgood p.2 vm‖ ^ 2 := by
@@ -621,8 +622,8 @@ lemma gluedMatUnit_norm_approx_v0 (sk : CountableSkeleton H N)
           add_lt_add (mul_lt_mul_of_pos_left hrt₁ hC_pos) (mul_lt_mul_of_pos_left hrt₂ hC_pos)
       _ = ε := by field_simp [hC_pos.ne']; ring
   obtain ⟨w, hw⟩ := cauchySeq_tendsto_of_complete hcauchy
-  have hweq : w = gluedMatUnit sk hF hσ hσ_mem n r.1 i.1 j.1 (sk.v₀ m) := by
-    let U := gluedMatUnit sk hF hσ hσ_mem n r.1 i.1 j.1
+  have hweq : w = gluedMatUnit sk hF hσ hσ_mem n r.val i.val j.val (sk.v₀ m) := by
+    let U := gluedMatUnit sk hF hσ hσ_mem n r.val i.val j.val
     have hinner : ∀ l : ℕ,
         ⟪w, sk.v₀ l⟫_ℂ = ⟪U (sk.v₀ m), sk.v₀ l⟫_ℂ := fun l ↦ by
       have hL : Tendsto (fun k ↦ ⟪u k, sk.v₀ l⟫_ℂ) atTop (𝓝 ⟪w, sk.v₀ l⟫_ℂ) :=
@@ -683,25 +684,25 @@ private lemma gluedMatUnit_mul_tail_bd (sk : CountableSkeleton H N)
     (k K₂ K₁ : ℕ)
     (hK₂ : ∀ m' < m + 1 + k,
       ∫ x in F \ ⋃ a ∈ Finset.range K₂,
-        disj9Set sk F σ n r₂.1 i₂.1 j₂.1 (m + 1 + k) k a,
+        disj9Set sk F σ n r₂.val i₂.val j₂.val (m + 1 + k) k a,
         (1 + (fiberKernel sk x m' m').re) ∂skMeasure sk < (k + 1 : ℝ)⁻¹)
     (hK₁ : ∀ m' < l + 1 + k,
       ∫ x in F \ ⋃ b ∈ Finset.range K₁,
-        disj9Set sk F σ n r₁.1 j₁.1 i₁.1 (l + 1 + k) k b,
+        disj9Set sk F σ n r₁.val j₁.val i₁.val (l + 1 + k) k b,
         (1 + (fiberKernel sk x m' m').re) ∂skMeasure sk < (k + 1 : ℝ)⁻¹)
     (hk_ml : max m l ≤ k) {ε : ℝ} (hinv : (k + 1 : ℝ)⁻¹ < ε / 8)
     {target : CantorSpace → ℂ}
     (htarg : target = fun x ↦
-      if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1 then matEntry (σ x) n r₁.1 i₁.1 j₂.1 m l else 0)
+      if r₁.val = r₂.val ∧ j₁.val = i₂.val then matEntry (σ x) n r₁.val i₁.val j₂.val m l else 0)
     (hint_t : IntegrableOn target F (skMeasure sk)) :
     ‖∫ x in F \ ⋃ p ∈ (Finset.range K₂).product (Finset.range K₁),
-        disj9Set sk F σ n r₂.1 i₂.1 j₂.1 (m + 1 + k) k p.1 ∩
-          disj9Set sk F σ n r₁.1 j₁.1 i₁.1 (l + 1 + k) k p.2,
+        disj9Set sk F σ n r₂.val i₂.val j₂.val (m + 1 + k) k p.1 ∩
+          disj9Set sk F σ n r₁.val j₁.val i₁.val (l + 1 + k) k p.2,
         target x ∂skMeasure sk‖ < ε / 2 := by
-  let D₂ := fun a ↦ disj9Set sk F σ n r₂.1 i₂.1 j₂.1 (m + 1 + k) k a
-  let D₁ := fun b ↦ disj9Set sk F σ n r₁.1 j₁.1 i₁.1 (l + 1 + k) k b
-  let hD₂ := fun a ↦ measurableSet_disj9Set sk hF hσ n r₂.1 i₂.1 j₂.1 (m + 1 + k) k a
-  let hD₁ := fun b ↦ measurableSet_disj9Set sk hF hσ n r₁.1 j₁.1 i₁.1 (l + 1 + k) k b
+  let D₂ := fun a ↦ disj9Set sk F σ n r₂.val i₂.val j₂.val (m + 1 + k) k a
+  let D₁ := fun b ↦ disj9Set sk F σ n r₁.val j₁.val i₁.val (l + 1 + k) k b
+  let hD₂ := fun a ↦ measurableSet_disj9Set sk hF hσ n r₂.val i₂.val j₂.val (m + 1 + k) k a
+  let hD₁ := fun b ↦ measurableSet_disj9Set sk hF hσ n r₁.val j₁.val i₁.val (l + 1 + k) k b
   let G₂ := ⋃ a ∈ Finset.range K₂, D₂ a
   let G₁ := ⋃ b ∈ Finset.range K₁, D₁ b
   have hG₂ : MeasurableSet G₂ :=
@@ -749,7 +750,7 @@ private lemma gluedMatUnit_mul_tail_bd (sk : CountableSkeleton H N)
     rw [htarg]
     dsimp only [g]
     split_ifs with h
-    · have h4 := (hσ_mem x hxF.1).2.2.2.1 n r₁.1 i₁.1 j₂.1
+    · have h4 := (hσ_mem x hxF.1).2.2.2.1 n r₁.val i₁.val j₂.val
         (Finsupp.single m (1, 0)) (Finsupp.single l (1, 0))
       have hrm :
           ratToComplexFinsupp (Finsupp.single m (1, 0)) = Finsupp.single m (1 : ℂ) :=
@@ -758,7 +759,7 @@ private lemma gluedMatUnit_mul_tail_bd (sk : CountableSkeleton H N)
           ratToComplexFinsupp (Finsupp.single l (1, 0)) = Finsupp.single l (1 : ℂ) :=
         ratToComplexFinsupp_single_one_zero l
       rw [hrm, hrl, gramForm_single, gramForm_single, gramForm_single] at h4
-      have hsq : ‖matEntry (σ x) n r₁.1 i₁.1 j₂.1 m l‖ ^ 2 ≤
+      have hsq : ‖matEntry (σ x) n r₁.val i₁.val j₂.val m l‖ ^ 2 ≤
           ((fiberKernel sk x m m).re + (fiberKernel sk x l l).re) ^ 2 := by nlinarith
       have hle := le_of_sq_le_sq hsq (by linarith)
       linarith
@@ -816,16 +817,16 @@ lemma gluedMatUnit_mul (sk : CountableSkeleton H N)
     (hR : ∀ x ∈ F, σ x 0 (codeR n) = (R : ℂ))
     (hd : ∀ x ∈ F, ∀ r : Fin R, σ x 0 (codeD n r) = (d r : ℂ))
     (r₁ r₂ : Fin R) (i₁ j₁ : Fin (d r₁)) (i₂ j₂ : Fin (d r₂)) :
-    gluedMatUnit sk hF hσ hσ_mem n r₁.1 i₁.1 j₁.1 *
-        gluedMatUnit sk hF hσ hσ_mem n r₂.1 i₂.1 j₂.1 =
-      if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1 then
-        gluedMatUnit sk hF hσ hσ_mem n r₁.1 i₁.1 j₂.1
+    gluedMatUnit sk hF hσ hσ_mem n r₁.val i₁.val j₁.val *
+        gluedMatUnit sk hF hσ hσ_mem n r₂.val i₂.val j₂.val =
+      if r₁.val = r₂.val ∧ j₁.val = i₂.val then
+        gluedMatUnit sk hF hσ hσ_mem n r₁.val i₁.val j₂.val
       else 0 := by
-  let U₁ := gluedMatUnit sk hF hσ hσ_mem n r₁.1 i₁.1 j₁.1
-  let U₁s := gluedMatUnit sk hF hσ hσ_mem n r₁.1 j₁.1 i₁.1
-  let U₂ := gluedMatUnit sk hF hσ hσ_mem n r₂.1 i₂.1 j₂.1
-  let U := if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1 then
-    gluedMatUnit sk hF hσ hσ_mem n r₁.1 i₁.1 j₂.1 else 0
+  let U₁ := gluedMatUnit sk hF hσ hσ_mem n r₁.val i₁.val j₁.val
+  let U₁s := gluedMatUnit sk hF hσ hσ_mem n r₁.val j₁.val i₁.val
+  let U₂ := gluedMatUnit sk hF hσ hσ_mem n r₂.val i₂.val j₂.val
+  let U := if r₁.val = r₂.val ∧ j₁.val = i₂.val then
+    gluedMatUnit sk hF hσ hσ_mem n r₁.val i₁.val j₂.val else 0
   refine ext_of_forall_inner_v0 sk fun m l ↦ ?_
   have hlhs :
       ⟪(U₁ * U₂) (sk.v₀ m), sk.v₀ l⟫_ℂ =
@@ -838,10 +839,10 @@ lemma gluedMatUnit_mul (sk : CountableSkeleton H N)
     gluedMatUnit_norm_approx_v0 sk hF hσ hσ_mem hR hd r₂ i₂ j₂ m
   obtain ⟨K₁, hK₁, hu₁⟩ :=
     gluedMatUnit_norm_approx_v0 sk hF hσ hσ_mem hR hd r₁ j₁ i₁ l
-  let D₂ := fun k a ↦ disj9Set sk F σ n r₂.1 i₂.1 j₂.1 (m + 1 + k) k a
-  let hD₂ := fun k a ↦ measurableSet_disj9Set sk hF hσ n r₂.1 i₂.1 j₂.1 (m + 1 + k) k a
-  let D₁ := fun k b ↦ disj9Set sk F σ n r₁.1 j₁.1 i₁.1 (l + 1 + k) k b
-  let hD₁ := fun k b ↦ measurableSet_disj9Set sk hF hσ n r₁.1 j₁.1 i₁.1 (l + 1 + k) k b
+  let D₂ := fun k a ↦ disj9Set sk F σ n r₂.val i₂.val j₂.val (m + 1 + k) k a
+  let hD₂ := fun k a ↦ measurableSet_disj9Set sk hF hσ n r₂.val i₂.val j₂.val (m + 1 + k) k a
+  let D₁ := fun k b ↦ disj9Set sk F σ n r₁.val j₁.val i₁.val (l + 1 + k) k b
+  let hD₁ := fun k b ↦ measurableSet_disj9Set sk hF hσ n r₁.val j₁.val i₁.val (l + 1 + k) k b
   let u₂ : ℕ → H := fun k ↦
     ∑ a ∈ Finset.range (K₂ k), cantorProj sk (hD₂ k a) (sk.a₀ a (sk.v₀ m))
   let u₁ : ℕ → H := fun k ↦
@@ -850,18 +851,18 @@ lemma gluedMatUnit_mul (sk : CountableSkeleton H N)
       (𝓝 ⟪U₂ (sk.v₀ m), U₁s (sk.v₀ l)⟫_ℂ) :=
     hu₂.inner hu₁
   let target : CantorSpace → ℂ := fun x ↦
-    if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1 then matEntry (σ x) n r₁.1 i₁.1 j₂.1 m l else 0
+    if r₁.val = r₂.val ∧ j₁.val = i₂.val then matEntry (σ x) n r₁.val i₁.val j₂.val m l else 0
   have hU_in : ⟪U (sk.v₀ m), sk.v₀ l⟫_ℂ = ∫ x in F, target x ∂skMeasure sk := by
     dsimp only [U, target]
     split_ifs with h
-    · exact inner_gluedMatUnit_v0 sk hF hσ hσ_mem n r₁.1 i₁.1 j₂.1 m l
+    · exact inner_gluedMatUnit_v0 sk hF hσ hσ_mem n r₁.val i₁.val j₂.val m l
     · rw [zero_apply, inner_zero_left, integral_zero]
   have hint_t : IntegrableOn target F (skMeasure sk) := by
     dsimp only [target]
     split_ifs with h
     · have h0 := integrableOn_gramForm_mat sk hF
-        (measurable_matEntry_sigma hσ n r₁.1 i₁.1 j₂.1)
-        (fun x hx _ f g ↦ (hσ_mem x hx).2.2.2.1 n r₁.1 i₁.1 j₂.1 f g)
+        (measurable_matEntry_sigma hσ n r₁.val i₁.val j₂.val)
+        (fun x hx _ f g ↦ (hσ_mem x hx).2.2.2.1 n r₁.val i₁.val j₂.val f g)
         (Finsupp.single m 1) (Finsupp.single l 1)
       simpa [gramForm_single] using h0
     · exact integrableOn_zero
@@ -902,8 +903,8 @@ lemma gluedMatUnit_mul (sk : CountableSkeleton H N)
     let S := (Finset.range (K₂ k)).product (Finset.range (K₁ k))
     let B := fun p : ℕ × ℕ ↦ D₂ k p.1 ∩ D₁ k p.2
     have hB : ∀ p, MeasurableSet (B p) := fun p ↦ (hD₂ k p.1).inter (hD₁ k p.2)
-    have hdisj₂ := disj9Set_pairwiseDisjoint sk F σ n r₂.1 i₂.1 j₂.1 (m + 1 + k) k
-    have hdisj₁ := disj9Set_pairwiseDisjoint sk F σ n r₁.1 j₁.1 i₁.1 (l + 1 + k) k
+    have hdisj₂ := disj9Set_pairwiseDisjoint sk F σ n r₂.val i₂.val j₂.val (m + 1 + k) k
+    have hdisj₁ := disj9Set_pairwiseDisjoint sk F σ n r₁.val j₁.val i₁.val (l + 1 + k) k
     have hB_disj : (S : Set (ℕ × ℕ)).Pairwise fun p q ↦ Disjoint (B p) (B q) := by
       intro p _ q _ hpq
       by_cases h1 : p.1 = q.1
@@ -952,13 +953,13 @@ lemma gluedMatUnit_mul (sk : CountableSkeleton H N)
       have hxF : x ∈ F := hB_sub p hxB
       let vm := fiberSpanVec sk x (Finsupp.single m 1)
       let vl := fiberSpanVec sk x (Finsupp.single l 1)
-      let e₁ := fiberMatOp hgood ((hσ_mem x hxF).2.2.2.1 n r₁.1 i₁.1 j₁.1)
-      let e₁s := fiberMatOp hgood ((hσ_mem x hxF).2.2.2.1 n r₁.1 j₁.1 i₁.1)
-      let e₂ := fiberMatOp hgood ((hσ_mem x hxF).2.2.2.1 n r₂.1 i₂.1 j₂.1)
+      let e₁ := fiberMatOp hgood ((hσ_mem x hxF).2.2.2.1 n r₁.val i₁.val j₁.val)
+      let e₁s := fiberMatOp hgood ((hσ_mem x hxF).2.2.2.1 n r₁.val j₁.val i₁.val)
+      let e₂ := fiberMatOp hgood ((hσ_mem x hxF).2.2.2.1 n r₂.val i₂.val j₂.val)
       have he_star : star e₁ = e₁s :=
-        fiberTowerMatOp_star hgood (hσ_mem x hxF) n r₁.1 i₁.1 j₁.1
-      have he_mul : e₁ * e₂ = if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1 then
-          fiberMatOp hgood ((hσ_mem x hxF).2.2.2.1 n r₁.1 i₁.1 j₂.1) else 0 :=
+        fiberTowerMatOp_star hgood (hσ_mem x hxF) n r₁.val i₁.val j₁.val
+      have he_mul : e₁ * e₂ = if r₁.val = r₂.val ∧ j₁.val = i₂.val then
+          fiberMatOp hgood ((hσ_mem x hxF).2.2.2.1 n r₁.val i₁.val j₂.val) else 0 :=
         fiberTowerMatOp_mul hgood (hσ_mem x hxF)
           (hR x hxF) (hd x hxF) r₁ r₂ i₁ j₁ i₂ j₂
       have ht_eq : target x = ⟪e₂ vm, e₁s vl⟫_ℂ := by
@@ -972,7 +973,7 @@ lemma gluedMatUnit_mul (sk : CountableSkeleton H N)
         dsimp only [target, vm, vl]
         split_ifs with h
         · exact (inner_fiberMatOp_single
-            hgood ((hσ_mem x hxF).2.2.2.1 n r₁.1 i₁.1 j₂.1) m l).symm
+            hgood ((hσ_mem x hxF).2.2.2.1 n r₁.val i₁.val j₂.val) m l).symm
         · rw [zero_apply, inner_zero_left]
       have hk_eq : fiberKernel sk x (sk.actIdx p.1 m) (sk.actIdx p.2 l) =
           ⟪fiberOp sk x hgood p.1 vm, fiberOp sk x hgood p.2 vl⟫_ℂ := by
@@ -1000,14 +1001,14 @@ lemma gluedMatUnit_mul (sk : CountableSkeleton H N)
       have he₂_le : ‖e₂ vm‖ ≤ ‖vm‖ := by
         calc ‖e₂ vm‖ ≤ ‖e₂‖ * ‖vm‖ := e₂.le_opNorm vm
           _ ≤ 1 * ‖vm‖ := mul_le_mul_of_nonneg_right
-              (norm_fiberMatOp_le hgood ((hσ_mem x hxF).2.2.2.1 n r₂.1 i₂.1 j₂.1))
+              (norm_fiberMatOp_le hgood ((hσ_mem x hxF).2.2.2.1 n r₂.val i₂.val j₂.val))
               (norm_nonneg _)
           _ = ‖vm‖ := one_mul _
       have hfb_le : ‖fiberOp sk x hgood p.2 vl‖ ≤ ‖vl‖ + 1 := by
         have hle1 : ‖e₁s vl‖ ≤ ‖vl‖ := by
           calc ‖e₁s vl‖ ≤ ‖e₁s‖ * ‖vl‖ := e₁s.le_opNorm vl
             _ ≤ 1 * ‖vl‖ := mul_le_mul_of_nonneg_right
-                (norm_fiberMatOp_le hgood ((hσ_mem x hxF).2.2.2.1 n r₁.1 j₁.1 i₁.1))
+                (norm_fiberMatOp_le hgood ((hσ_mem x hxF).2.2.2.1 n r₁.val j₁.val i₁.val))
                 (norm_nonneg _)
             _ = ‖vl‖ := one_mul _
         have hrt1 : Real.sqrt (k + 1 : ℝ)⁻¹ ≤ 1 := by

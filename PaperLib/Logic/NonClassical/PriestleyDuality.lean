@@ -35,12 +35,27 @@ and non-Boolean finite separation witnesses.
   categorical Priestley duality.
 - `Order.PartOrdTopCat.limitCone`, `Order.PriestleyCat.limitCone`,
   `Order.PriestleyCat.toPartOrdTopCat`, `Order.PriestleyCat.toPartOrdTopCatFullSubcategory`,
-  `BddDistLat.hasColimits`, `EsakiaCat.toPriestleyCat`, `HeytAlg.toBddDistLat`,
+  `BddDistLat.hasColimits`, `EsakiaCat.toPriestleyCat`,
   `EsakiaCat.toPriestleyCatCompToBddDistLatIso`: small limits, forgetful functors, colimits in
   `BddDistLat`, and compatibility with Esakia duality.
 - `PriestleySpace.nontrivial_spectrum_fin3`, `PriestleySpace.fin3_exists_no_compl`,
   `PriestleySpace.clopenUpperSet_spectrum_fin3_exists_no_compl`: non-Boolean sharpness witnesses on
   `Fin 3`.
+
+## References
+
+* H. A. Priestley (1970), Representation of distributive lattices by means of ordered Stone
+  spaces, Bull. London Math. Soc. 2, 186-190 — original Priestley representation theorem
+  (missing from docstring and jsonl annotations)
+* H. A. Priestley (1972), Ordered topological spaces and the representation of distributive
+  lattices, Proc. London Math. Soc. (3) 24, 507-530 — categorical Priestley duality
+  BddDistLat^op ≃ PriestleyCat.
+* B. A. Davey and H. A. Priestley (2002), Introduction to Lattices and Order (2nd ed.),
+  Cambridge University Press — canonical textbook presentation.
+* L. L. Esakia (1974), Topological Kripke models, Soviet Math. Dokl. 15, 147-151 — classical
+  source for Esakia-to-Priestley compatibility (EsakiaCat.toPriestleyCat)
+* Kuznetsov Evgeny, *Etale algebras over finite Heyting algebras*, arXiv:2410.23442 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,9 +413,9 @@ theorem toClopenUpperSet_injective : Function.Injective (toClopenUpperSet (L := 
 theorem toClopenUpperSet_surjective : Function.Surjective (toClopenUpperSet (L := L)) := by
   intro U
   let Uc : Set (Spectrum L) := (U : Set (Spectrum L))ᶜ
-  have hpoint : ∀ p : U, ∃ c : L, p.1 ∈ basicOpen c ∧ basicOpen c ⊆ U := fun p ↦ by
-    have hsep : ∀ q : Uc, ∃ a : L, a ∈ p.1 ∧ a ∉ q.1 := fun q ↦ by
-      have hnotle : ¬ p.1 ≤ q.1 := fun hpq ↦ q.2 (U.upper hpq p.2)
+  have hpoint : ∀ p : U, ∃ c : L, p.val ∈ basicOpen c ∧ basicOpen c ⊆ U := fun p ↦ by
+    have hsep : ∀ q : Uc, ∃ a : L, a ∈ p.val ∧ a ∉ q.val := fun q ↦ by
+      have hnotle : ¬ p.val ≤ q.val := fun hpq ↦ q.property (U.upper hpq p.property)
       by_contra hall; push Not at hall; exact hnotle hall
     choose a ha_mem ha_notMem using hsep
     obtain ⟨s, hs⟩ := U.isClopen.compl.isClosed.isCompact.elim_finite_subcover
@@ -560,9 +575,10 @@ theorem evalPriestleySpectrum_surjective [CompactSpace X] :
   by_contra hno; push Not at hno
   let Pos := {U : ClopenUpperSet X // U ∈ P}
   let Neg := {V : ClopenUpperSet X // V ∉ P}
-  let cover : Pos ⊕ Neg → Set X := Sum.elim (fun u ↦ (u.1 : Set X)ᶜ) (fun v ↦ (v.1 : Set X))
+  let cover : Pos ⊕ Neg → Set X :=
+    Sum.elim (fun u ↦ (u.val : Set X)ᶜ) (fun v ↦ (v.val : Set X))
   have hopen : ∀ i : Pos ⊕ Neg, IsOpen (cover i) := by
-    rintro (u | v); exacts [u.1.isClopen.compl.isOpen, v.1.isClopen.isOpen]
+    rintro (u | v); exacts [u.val.isClopen.compl.isOpen, v.val.isClopen.isOpen]
   have hcov : (Set.univ : Set X) ⊆ ⋃ i : Pos ⊕ Neg, cover i := fun x _ ↦ by
     have hdiff : ∃ W : ClopenUpperSet X, ¬ (x ∈ W ↔ W ∈ P) := by
       by_contra hall; push Not at hall; exact hno x (Spectrum.ext hall)
@@ -577,9 +593,9 @@ theorem evalPriestleySpectrum_surjective [CompactSpace X] :
   let sNeg : Finset Neg := t.preimage Sum.inr Sum.inr_injective.injOn
   let U₀ : ClopenUpperSet X := sPos.inf Subtype.val
   let V₀ : ClopenUpperSet X := sNeg.sup Subtype.val
-  have hU₀P : U₀ ∈ P := Spectrum.finsetInf_mem_iff.mpr fun u _ ↦ u.2
+  have hU₀P : U₀ ∈ P := Spectrum.finsetInf_mem_iff.mpr fun u _ ↦ u.property
   have hV₀P : V₀ ∉ P := fun h ↦ by
-    obtain ⟨v, -, hvP⟩ := Spectrum.finsetSup_mem_iff.mp h; exact v.2 hvP
+    obtain ⟨v, -, hvP⟩ := Spectrum.finsetSup_mem_iff.mp h; exact v.property hvP
   have hUV : U₀ ≤ V₀ := fun x hxU₀ ↦ by
     obtain ⟨u | v, hit, hxi⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ x))
     · exact False.elim (hxi (ClopenUpperSet.mem_finsetInf_iff.mp hxU₀ u
@@ -816,9 +832,9 @@ compatible-thread subtype of `∀ j, F.obj j` with product topology and pointwis
 def limitCone {J : Type u} [SmallCategory J] (F : J ⥤ PartOrdTopCat.{u}) : Limits.Cone F where
   pt := of {x : ∀ j : J, F.obj j // ∀ {j k : J} (f : j ⟶ k), F.map f (x j) = x k}
   π :=
-    { app j := ofHom ⟨⟨fun x ↦ x.1 j, fun _ _ h ↦ h j⟩,
-        (continuous_apply j).comp continuous_subtype_val⟩
-      naturality _ _ f := ext fun x ↦ (x.2 f).symm }
+    { app j := ofHom ⟨⟨fun x ↦ x.val j, fun _ _ h ↦ h j⟩,
+        (continuous_apply j).comp continuous_subtypeVal⟩
+      naturality _ _ f := ext fun x ↦ (x.property f).symm }
 
 /-- `Order.PartOrdTopCat.limitCone F` is a limit cone for `F`. -/
 def limitConeIsLimit {J : Type u} [SmallCategory J] (F : J ⥤ PartOrdTopCat.{u}) :
@@ -984,9 +1000,9 @@ compatible-thread subtype of the compact Priestley product `∀ j, F.obj j`. -/
 def limitCone {J : Type u} [SmallCategory J] (F : J ⥤ PriestleyCat.{u}) : Limits.Cone F where
   pt := of {x : ∀ j : J, F.obj j // ∀ {j k : J} (f : j ⟶ k), F.map f (x j) = x k}
   π :=
-    { app j := ofHom ⟨⟨fun x ↦ x.1 j, fun _ _ h ↦ h j⟩,
-        (continuous_apply j).comp continuous_subtype_val⟩
-      naturality _ _ f := ext fun x ↦ (x.2 f).symm }
+    { app j := ofHom ⟨⟨fun x ↦ x.val j, fun _ _ h ↦ h j⟩,
+        (continuous_apply j).comp continuous_subtypeVal⟩
+      naturality _ _ f := ext fun x ↦ (x.property f).symm }
 
 /-- `Order.PriestleyCat.limitCone F` is a limit cone for `F`. -/
 def limitConeIsLimit {J : Type u} [SmallCategory J] (F : J ⥤ PriestleyCat.{u}) :
@@ -1081,7 +1097,7 @@ noncomputable def priestleyDuality : BddDistLat.{u}ᵒᵖ ≌ Order.PriestleyCat
     let P' : PriestleySpace.Spectrum L.unop := P
     let Q : PriestleySpace.Spectrum (ClopenUpperSet (PriestleySpace.Spectrum L.unop)) :=
       PriestleySpace.Spectrum.comap
-        (PriestleySpace.Spectrum.clopenUpperSetEquiv L.unop).symm P'
+        (PriestleySpace.Spectrum.clopenUpperSetEquiv L.unop).symm.toBoundedLatticeHom P'
     apply PriestleySpace.evalPriestleySpectrum_injective
     have h1 : PriestleySpace.evalPriestleySpectrum
         ((PriestleySpace.evalPriestleyOrderIso _).symm Q) = Q :=
@@ -1114,33 +1130,18 @@ end BddDistLat
 
 /-! ### Compatibility with Esakia duality and Heyting algebras -/
 
-/-- Faithful forgetful functor from `HeytAlg.{u}` to `BddDistLat.{u}`. -/
-@[expose] def HeytAlg.toBddDistLat : HeytAlg.{u} ⥤ BddDistLat.{u} where
-  obj H := BddDistLat.of H
-  map f := BddDistLat.ofHom f.hom
-
-@[simp] lemma HeytAlg.toBddDistLat_obj (H : HeytAlg.{u}) :
-    HeytAlg.toBddDistLat.obj H = BddDistLat.of H := rfl
-
-@[simp] lemma HeytAlg.toBddDistLat_map {A B : HeytAlg.{u}} (f : A ⟶ B) :
-    HeytAlg.toBddDistLat.map f = BddDistLat.ofHom f.hom := rfl
-
-/-- Faithfulness of `HeytAlg.toBddDistLat`. -/
-instance HeytAlg.instFaithfulToBddDistLat : HeytAlg.toBddDistLat.{u}.Faithful where
-  map_injective h := HeytAlg.ext fun x ↦ congrArg (fun g : BddDistLat.of _ ⟶ _ ↦ g x) h
-
 /-- Faithful forgetful functor from `EsakiaCat.{u}` to `Order.PriestleyCat.{u}`. -/
 @[expose] def EsakiaCat.toPriestleyCat : EsakiaCat.{u} ⥤ Order.PriestleyCat.{u} where
   obj X := Order.PriestleyCat.of X
-  map {X Y} f := Order.PriestleyCat.ofHom (f.hom : X →Co Y)
-  map_id _ := Order.PriestleyCat.hom_ext EsakiaHom.coe_id_continuousOrderHom
-  map_comp _ _ := Order.PriestleyCat.hom_ext (EsakiaHom.coe_comp_continuousOrderHom _ _)
+  map f := Order.PriestleyCat.ofHom f.hom.toContinuousOrderHom
+  map_id _ := Order.PriestleyCat.hom_ext EsakiaHom.toContinuousOrderHom_id
+  map_comp _ _ := Order.PriestleyCat.hom_ext (EsakiaHom.toContinuousOrderHom_comp _ _)
 
 @[simp] lemma EsakiaCat.toPriestleyCat_obj (X : EsakiaCat.{u}) :
     EsakiaCat.toPriestleyCat.obj X = Order.PriestleyCat.of X := rfl
 
 @[simp] lemma EsakiaCat.toPriestleyCat_map {X Y : EsakiaCat.{u}} (f : X ⟶ Y) :
-    EsakiaCat.toPriestleyCat.map f = Order.PriestleyCat.ofHom (f.hom : X →Co Y) := rfl
+    EsakiaCat.toPriestleyCat.map f = Order.PriestleyCat.ofHom f.hom.toContinuousOrderHom := rfl
 
 /-- Faithfulness of `EsakiaCat.toPriestleyCat`. -/
 instance EsakiaCat.instFaithfulToPriestleyCat : EsakiaCat.toPriestleyCat.{u}.Faithful where
@@ -1149,10 +1150,10 @@ instance EsakiaCat.instFaithfulToPriestleyCat : EsakiaCat.toPriestleyCat.{u}.Fai
 
 /-- Compatibility isomorphism between Priestley duality and Esakia duality on clopen upper-set
 algebras: forgetting the Esakia structure before taking `Order.PriestleyCat.toBddDistLat` agrees
-naturally with taking `EsakiaCat.toHeytAlg` followed by `HeytAlg.toBddDistLat.op`. -/
+naturally with taking `EsakiaCat.toHeytAlg` followed by `(forget₂ HeytAlg BddDistLat).op`. -/
 def EsakiaCat.toPriestleyCatCompToBddDistLatIso :
     EsakiaCat.toPriestleyCat.{u} ⋙ Order.PriestleyCat.toBddDistLat.{u} ≅
-      EsakiaCat.toHeytAlg.{u} ⋙ HeytAlg.toBddDistLat.{u}.op :=
+      EsakiaCat.toHeytAlg.{u} ⋙ (forget₂ HeytAlg.{u} BddDistLat.{u}).op :=
   Iso.refl _
 
 @[simp] lemma EsakiaCat.toPriestleyCatCompToBddDistLatIso_hom_app (X : EsakiaCat.{u}) :

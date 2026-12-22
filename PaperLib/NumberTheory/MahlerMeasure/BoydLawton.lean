@@ -5,6 +5,7 @@ public import PaperLib.NumberTheory.MahlerMeasure.Equidist
 public import PaperLib.NumberTheory.MahlerMeasure.Sublevel
 public import Mathlib.Topology.Instances.ENat
 
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -42,6 +43,11 @@ the Issa–Lalín integrability and Boyd–Lawton theorems, and sharpness counte
   `MvPolynomial.tendsto_prodLogMahlerMeasure_clearedKroneckerSubst`: **Issa–Lalín theorems**.
 * `MvPolynomial.boydHeight_pair_self`, `MvPolynomial.logMahlerMeasure_X_zero_sub_X_one`,
   `MvPolynomial.logMahlerMeasure_two_mul_X_zero_sub_X_one`: sharpness along $r_k = (k, k)$.
+
+## References
+
+* Wayne Aitken, Kimberly Ayers, Hanson Smith, *General Boyd-Lawton Theorems with Multivariable
+  Limits*, arXiv:2508.05910 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,7 +61,7 @@ namespace Polynomial
 
 /-- Circle-integral representation of `Polynomial.logMahlerMeasure` on `UnitAddCircle`. -/
 theorem logMahlerMeasure_eq_integral_fourier (Q : Polynomial ℂ) :
-    Q.logMahlerMeasure = ∫ θ : UnitAddCircle, Real.log ‖Q.eval (fourier 1 θ)‖ := by
+    Q.logMahlerMeasure = ∫ θ : UnitAddCircle, Real.log ‖Q.eval (AddCircle.fourier 1 θ)‖ := by
   rw [← MvPolynomial.logMahlerMeasure_aeval_X () Q, MvPolynomial.logMahlerMeasure_def]
   let eu := (MeasurableEquiv.piUnique (fun _ : Unit ↦ UnitAddCircle)).symm
   have hmp : MeasurePreserving eu (volume : Measure UnitAddCircle)
@@ -68,7 +74,7 @@ theorem logMahlerMeasure_eq_integral_fourier (Q : Polynomial ℂ) :
 
 /-- The zero locus on `UnitAddCircle` of a nonzero complex polynomial has Haar `volume` zero. -/
 theorem volume_setOfPred_eval_fourier_eq_zero {Q : Polynomial ℂ} (hQ : Q ≠ 0) :
-    volume {θ : UnitAddCircle | Q.eval (fourier 1 θ) = 0} = 0 := by
+    volume {θ : UnitAddCircle | Q.eval (AddCircle.fourier 1 θ) = 0} = 0 := by
   have hK : 1 ≤ Q.support.card :=
     Nat.one_le_iff_ne_zero.mpr (Finset.card_ne_zero.mpr (support_nonempty.mpr hQ))
   have hsup : 0 < Q.supNorm := supNorm_pos_iff.mpr hQ
@@ -79,11 +85,12 @@ theorem volume_setOfPred_eval_fourier_eq_zero {Q : Polynomial ℂ} (hQ : Q ≠ 0
 
 /-- Univariate Gon–Oyanagi generalized logarithmic Mahler measure on `UnitAddCircle`. -/
 def genLogMahlerMeasure {ι : Type*} [Fintype ι] (Q : ι → Polynomial ℂ) : ℝ :=
-  ∫ θ : UnitAddCircle, Real.log ((Finset.univ.sup fun j ↦ ‖(Q j).eval (fourier 1 θ)‖₊ : ℝ≥0) : ℝ)
+  ∫ θ : UnitAddCircle,
+    Real.log ((Finset.univ.sup fun j ↦ ‖(Q j).eval (AddCircle.fourier 1 θ)‖₊ : ℝ≥0) : ℝ)
 
 theorem genLogMahlerMeasure_def {ι : Type*} [Fintype ι] (Q : ι → Polynomial ℂ) :
     genLogMahlerMeasure Q = ∫ θ : UnitAddCircle,
-      Real.log ((Finset.univ.sup fun j ↦ ‖(Q j).eval (fourier 1 θ)‖₊ : ℝ≥0) : ℝ) := rfl
+      Real.log ((Finset.univ.sup fun j ↦ ‖(Q j).eval (AddCircle.fourier 1 θ)‖₊ : ℝ≥0) : ℝ) := rfl
 
 @[simp, grind =] theorem genLogMahlerMeasure_unique {ι : Type*} [Fintype ι] [Unique ι]
     (Q : ι → Polynomial ℂ) : genLogMahlerMeasure Q = (Q default).logMahlerMeasure := by
@@ -91,11 +98,11 @@ theorem genLogMahlerMeasure_def {ι : Type*} [Fintype ι] (Q : ι → Polynomial
 
 /-- Univariate Kurokawa–Lalín–Ochiai multiple higher Mahler measure on `UnitAddCircle`. -/
 def prodLogMahlerMeasure {ι : Type*} [Fintype ι] (Q : ι → Polynomial ℂ) : ℝ :=
-  ∫ θ : UnitAddCircle, ∏ j : ι, Real.log ‖(Q j).eval (fourier 1 θ)‖
+  ∫ θ : UnitAddCircle, ∏ j : ι, Real.log ‖(Q j).eval (AddCircle.fourier 1 θ)‖
 
 theorem prodLogMahlerMeasure_def {ι : Type*} [Fintype ι] (Q : ι → Polynomial ℂ) :
     prodLogMahlerMeasure Q =
-      ∫ θ : UnitAddCircle, ∏ j : ι, Real.log ‖(Q j).eval (fourier 1 θ)‖ := rfl
+      ∫ θ : UnitAddCircle, ∏ j : ι, Real.log ‖(Q j).eval (AddCircle.fourier 1 θ)‖ := rfl
 
 @[simp, grind =] theorem prodLogMahlerMeasure_unique {ι : Type*} [Fintype ι] [Unique ι]
     (Q : ι → Polynomial ℂ) : prodLogMahlerMeasure Q = (Q default).logMahlerMeasure := by
@@ -113,9 +120,11 @@ private lemma log_coe_sup_eq_sup'_log {ι : Type*} [Fintype ι] [Nonempty ι] {a
 polynomials, bridging `Real.log 0 = 0`. -/
 theorem ae_eq_sup'_log_norm_eval_fourier {ι : Type*} [Fintype ι] [Nonempty ι]
     {Q : ι → Polynomial ℂ} (hQ : ∀ j, Q j ≠ 0) : ∀ᵐ θ : UnitAddCircle ∂volume,
-      Real.log ((Finset.univ.sup fun j ↦ ‖(Q j).eval (fourier 1 θ)‖₊ : ℝ≥0) : ℝ) =
-        Finset.univ.sup' Finset.univ_nonempty (fun j ↦ Real.log ‖(Q j).eval (fourier 1 θ)‖) := by
-  have hnull : volume (⋃ j : ι, {θ : UnitAddCircle | (Q j).eval (fourier 1 θ) = 0}) = 0 :=
+      Real.log ((Finset.univ.sup fun j ↦ ‖(Q j).eval (AddCircle.fourier 1 θ)‖₊ : ℝ≥0) : ℝ) =
+        Finset.univ.sup' Finset.univ_nonempty
+          (fun j ↦ Real.log ‖(Q j).eval (AddCircle.fourier 1 θ)‖) := by
+  have hnull :
+      volume (⋃ j : ι, {θ : UnitAddCircle | (Q j).eval (AddCircle.fourier 1 θ) = 0}) = 0 :=
     measure_iUnion_null fun j ↦ volume_setOfPred_eval_fourier_eq_zero (hQ j)
   filter_upwards [compl_mem_ae_iff.mpr hnull] with θ hθ
   simp only [Set.mem_compl_iff, Set.mem_iUnion, Set.mem_ofPred_eq, not_exists] at hθ
@@ -124,7 +133,8 @@ theorem ae_eq_sup'_log_norm_eval_fourier {ι : Type*} [Fintype ι] [Nonempty ι]
 /-- `Finset.sup'` integral formula for `Polynomial.genLogMahlerMeasure` when `∀ j, Q j ≠ 0`. -/
 theorem genLogMahlerMeasure_eq_integral_sup'_log {ι : Type*} [Fintype ι] [Nonempty ι]
     {Q : ι → Polynomial ℂ} (hQ : ∀ j, Q j ≠ 0) : genLogMahlerMeasure Q = ∫ θ : UnitAddCircle,
-      Finset.univ.sup' Finset.univ_nonempty (fun j ↦ Real.log ‖(Q j).eval (fourier 1 θ)‖) :=
+      Finset.univ.sup' Finset.univ_nonempty
+        (fun j ↦ Real.log ‖(Q j).eval (AddCircle.fourier 1 θ)‖) :=
   integral_congr_ae (ae_eq_sup'_log_norm_eval_fourier hQ)
 end Polynomial
 
@@ -239,7 +249,8 @@ private lemma coeff_clearedKroneckerSubst_eq_sum (P : MvPolynomial σ R) (r : σ
       if (∑ i : σ, (α i : ℤ) * r i + (clearedKroneckerShift P r : ℤ)).toNat = n
       then P.coeff α else 0 := by
   rw [clearedKroneckerSubst, Polynomial.finsetSum_coeff]
-  simp_rw [Polynomial.coeff_monomial_apply]
+  exact Finset.sum_congr rfl fun α _ ↦ by
+    rw [Polynomial.coeff_monomial_apply]; exact if_congr eq_comm rfl rfl
 
 /-- Coefficient extraction for `clearedKroneckerSubst` when `∀ i, deg_{X_i}(P) < boydHeight r`. -/
 theorem coeff_clearedKroneckerSubst_of_mem_support {P : MvPolynomial σ R} {r : σ → ℤ}
@@ -302,33 +313,30 @@ theorem supNorm_clearedKroneckerSubst {σ R : Type*} [Fintype σ] [SeminormedCom
   exact congr_arg NNReal.toReal (Finset.sup_congr rfl fun α hα ↦
     congr_arg nnNorm (coeff_clearedKroneckerSubst_of_mem_support hr hα))
 
-private lemma fourier_one_pow_nat (n : ℕ) (θ : UnitAddCircle) :
-    fourier 1 θ ^ n = fourier (n : ℤ) θ := by
-  induction n with
-  | zero => simp
-  | succ k ih => rw [pow_succ, ih, ← fourier_add, Nat.cast_add, Nat.cast_one]
-
-/-- Circle evaluation of `clearedKroneckerSubst P r` along `fourier 1 θ`. -/
+/-- Circle evaluation of `clearedKroneckerSubst P r` along `AddCircle.fourier 1 θ`. -/
 theorem eval_fourier_clearedKroneckerSubst {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℂ)
-    (r : σ → ℤ) (θ : UnitAddCircle) : (clearedKroneckerSubst P r).eval (fourier 1 θ) =
-      fourier (clearedKroneckerShift P r : ℤ) θ * toUnitAddTorus σ P (unitAddCircleCurve r θ) := by
+    (r : σ → ℤ) (θ : UnitAddCircle) : (clearedKroneckerSubst P r).eval (AddCircle.fourier 1 θ) =
+      AddCircle.fourier (clearedKroneckerShift P r : ℤ) θ *
+        toUnitAddTorus σ P (unitAddCircleCurve r θ) := by
   have hrhs : toUnitAddTorus σ P (unitAddCircleCurve r θ) =
-      ∑ α ∈ P.support, P.coeff α * fourier (∑ i : σ, (α i : ℤ) * r i) θ := by
+      ∑ α ∈ P.support, P.coeff α * AddCircle.fourier (∑ i : σ, (α i : ℤ) * r i) θ := by
     conv_lhs => rw [P.as_sum]
-    simp_rw [map_sum, ContinuousMap.sum_apply, toUnitAddTorus_monomial, ContinuousMap.coe_smul,
+    simp_rw [map_sum, sum_apply, toUnitAddTorus_monomial, FunLike.coe_smul,
       Pi.smul_apply, smul_eq_mul, mFourier_unitAddCircleCurve_apply]
   rw [hrhs, Finset.mul_sum, clearedKroneckerSubst, ← Polynomial.coe_evalRingHom, map_sum]
   refine Finset.sum_congr rfl fun α hα ↦ ?_
-  rw [Polynomial.coe_evalRingHom, Polynomial.eval_monomial, fourier_one_pow_nat,
-    Int.toNat_of_nonneg (sum_mul_add_clearedKroneckerShift_nonneg r hα), fourier_add]; ring
+  rw [Polynomial.coe_evalRingHom, Polynomial.eval_monomial, TauCeti.fourier_one_pow_apply,
+    Int.toNat_of_nonneg (sum_mul_add_clearedKroneckerShift_nonneg r hα), AddCircle.fourier_add]
+  ring
 
 /-- Modulus equality between `clearedKroneckerSubst P r` on `UnitAddCircle` and `P` along
 `unitAddCircleCurve r`. -/
 theorem norm_eval_fourier_clearedKroneckerSubst {σ : Type*} [Fintype σ]
     (P : MvPolynomial σ ℂ) (r : σ → ℤ) (θ : UnitAddCircle) :
-    ‖(clearedKroneckerSubst P r).eval (fourier 1 θ)‖ =
+    ‖(clearedKroneckerSubst P r).eval (AddCircle.fourier 1 θ)‖ =
       ‖toUnitAddTorus σ P (unitAddCircleCurve r θ)‖ := by
-  rw [eval_fourier_clearedKroneckerSubst, norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+  rw [eval_fourier_clearedKroneckerSubst, norm_mul, AddCircle.fourier_apply, Circle.norm_coe,
+    one_mul]
 
 /-- Circle-integral identity for the logarithmic Mahler measure of `clearedKroneckerSubst P r`. -/
 theorem logMahlerMeasure_clearedKroneckerSubst {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℂ)
@@ -377,9 +385,11 @@ theorem volume_real_toUnitAddTorus_le {σ : Type*} [Fintype σ] {K : ℕ} (hK : 
       filter_upwards [(hasAntitoneBasis_boydHeightFilter σ).mem_of_mem (i := N₀) trivial] with r hr
       have hdeg := degreeOf_lt_boydHeight_of_sup_add_one_le hr
       let Q : Polynomial ℂ := clearedKroneckerSubst P r
-      let Ec : Set UnitAddCircle := {θ : UnitAddCircle | ‖Q.eval (fourier 1 θ)‖ ≤ y + η}
+      let Ec : Set UnitAddCircle :=
+        {θ : UnitAddCircle | ‖Q.eval (AddCircle.fourier 1 θ)‖ ≤ y + η}
       have hEc_meas : MeasurableSet Ec :=
-        (isClosed_le (Q.continuous.comp (fourier 1).continuous).norm continuous_const).measurableSet
+        (isClosed_le (Q.continuous.comp (AddCircle.fourier 1).continuous).norm
+          continuous_const).measurableSet
       have hint_le : ∫ θ : UnitAddCircle, Φ (unitAddCircleCurve r θ) ≤ volume.real Ec := by
         refine (integral_mono
           ((Φ.continuous.comp (unitAddCircleCurve r).continuous).integrable_of_hasCompactSupport
@@ -389,7 +399,8 @@ theorem volume_real_toUnitAddTorus_le {σ : Type*} [Fintype σ] {K : ℕ} (hK : 
         rw [← norm_eval_fourier_clearedKroneckerSubst]
         by_cases hθ : θ ∈ Ec
         · rw [Set.indicator_of_mem hθ]; exact max_le zero_le_one (min_le_left 1 _)
-        · rw [Set.indicator_of_notMem hθ]; have hgt : y + η < ‖Q.eval (fourier 1 θ)‖ := not_le.mp hθ
+        · rw [Set.indicator_of_notMem hθ]
+          have hgt : y + η < ‖Q.eval (AddCircle.fourier 1 θ)‖ := not_le.mp hθ
           exact max_le le_rfl ((min_le_right 1 _).trans
             (div_nonpos_of_nonpos_of_nonneg (by linarith) hη.le))
       have hQsup := supNorm_clearedKroneckerSubst hdeg
@@ -425,7 +436,7 @@ private lemma sublevel_unitAddCircleCurve {σ : Type*} [Fintype σ] {P : MvPolyn
   have hK : 1 ≤ P.support.card :=
     Nat.one_le_iff_ne_zero.mpr (Finset.card_ne_zero.mpr (support_nonempty.mpr hP))
   rw [show {θ : UnitAddCircle | ‖toUnitAddTorus σ P (unitAddCircleCurve r θ)‖ ≤ y} =
-    {θ : UnitAddCircle | ‖(clearedKroneckerSubst P r).eval (fourier 1 θ)‖ ≤ y} by
+    {θ : UnitAddCircle | ‖(clearedKroneckerSubst P r).eval (AddCircle.fourier 1 θ)‖ ≤ y} by
       ext θ; simp only [Set.mem_ofPred_eq, norm_eval_fourier_clearedKroneckerSubst]]
   exact (Polynomial.volume_real_eval_fourier_le hK (card_support_clearedKroneckerSubst hdeg).le
     ((supNorm_clearedKroneckerSubst hdeg).symm ▸ supNorm_pos_iff.mpr hP) hy).trans_eq <| by
@@ -851,7 +862,7 @@ theorem genLogMahlerMeasure_clearedKroneckerSubst (P : ι → MvPolynomial σ �
       ∫ θ : UnitAddCircle, Real.log ((Finset.univ.sup fun j ↦
         ‖toUnitAddTorus σ (P j) (unitAddCircleCurve r θ)‖₊ : ℝ≥0) : ℝ) := by
   rw [Polynomial.genLogMahlerMeasure_def]; simp_rw [show ∀ (j : ι) (θ : UnitAddCircle),
-    ‖(clearedKroneckerSubst (P j) r).eval (fourier 1 θ)‖₊ =
+    ‖(clearedKroneckerSubst (P j) r).eval (AddCircle.fourier 1 θ)‖₊ =
       ‖toUnitAddTorus σ (P j) (unitAddCircleCurve r θ)‖₊ from
     fun j θ ↦ NNReal.eq (norm_eval_fourier_clearedKroneckerSubst (P j) r θ)]
 
@@ -1098,7 +1109,7 @@ private lemma logMahlerMeasure_C_mul_X_zero_sub_X_one {a : ℂ} (ha : 1 ≤ ‖a
     have hev := congr_arg (eval ![0, 1]) h; simp at hev
   rw [logMahlerMeasure_eq_integral_finSuccEquiv hP_ne]
   have hslice (θ' : UnitAddTorus (Fin 1)) :
-      (Polynomial.map (eval fun j : Fin 1 ↦ fourier 1 (θ' j))
+      (Polynomial.map (eval fun j : Fin 1 ↦ AddCircle.fourier 1 (θ' j))
         (finSuccEquiv ℂ 1 (C a * X 0 - X 1 : MvPolynomial (Fin 2) ℂ))).logMahlerMeasure =
         Real.log ‖a‖ := by
     have h1_succ : (1 : Fin 2) = (0 : Fin 1).succ := rfl
@@ -1107,7 +1118,7 @@ private lemma logMahlerMeasure_C_mul_X_zero_sub_X_one {a : ℂ} (ha : 1 ≤ ‖a
     rw [h1_succ, map_sub, map_mul, finSuccEquiv_X_zero, finSuccEquiv_X_succ, hCa,
       Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_X, Polynomial.map_C,
       eval_C, eval_X, sub_eq_add_neg, ← Polynomial.C_neg, Polynomial.logMahlerMeasure_C_mul_X_add_C
-      ha_ne, norm_mul, norm_neg, fourier_apply, Circle.norm_coe, mul_one, norm_inv]
+      ha_ne, norm_mul, norm_neg, AddCircle.fourier_apply, Circle.norm_coe, mul_one, norm_inv]
     have hpos : Real.posLog ‖a‖⁻¹ = 0 := by
       change max 0 (Real.log ‖a‖⁻¹) = 0
       rw [Real.log_inv, max_eq_left (neg_nonpos.mpr (Real.log_nonneg ha))]

@@ -1,13 +1,12 @@
 module
 
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.NumberTheory.LSeries.AbstractFuncEq
 public import TauCeti.Algebra.Module.ZLattice.Covolume
-public import TauCeti.Analysis.Matrix.EuclideanLin
-public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Inversion
 
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.PSeries
@@ -17,9 +16,12 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.NumberTheory.LSeries.MellinEqDirichlet
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
+import Mathlib.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.NumberTheory.ModularForms.ThetaSeries.Basic
+import TauCeti.NumberTheory.ModularForms.ThetaSeries.Inversion
 
 /-!
 # Epstein Zeta Functions of Positive Definite Matrices
@@ -69,12 +71,19 @@ at $s = n/2$.
   the meromorphic continuation of $\mathcal{E}(u, s)$, holomorphic on
   $\mathbb{C} \setminus \{n/2\}$, equal to $-1$ at $s = 0$, vanishing at negative integers, with
   simple pole at $s = n/2$ and the Taylor functional equation.
-* `Matrix.exists_non_unimodular_epsteinZeta_witness`, `Matrix.epsteinZeta_odd_dim_witness`,
-  `Matrix.not_summable_epsteinZeta_half_dim_fin_two`,
-  `Matrix.not_summable_epsteinTheta_zero_matrix`: non-vacuity and sharpness witnesses.
+* `Matrix.upperHalfPlaneGram`, `Matrix.upperHalfPlaneGram_posDef`,
+  `Matrix.det_upperHalfPlaneGram`, `Matrix.upperHalfPlaneGram_quadratic`: canonical $2 \times 2$
+  positive definite Gram matrix attached to $\tau \in \mathbb{H}$.
+* `Matrix.not_summable_epsteinZeta_half_dim_fin_two`,
+  `Matrix.not_summable_epsteinTheta_zero_matrix`: sharpness witnesses.
+
+## References
+
+* Michael Montoro, *The Hlawka Zeta Function as a Respectable Object*, arXiv:1810.00382 (2018)
+  (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -87,7 +96,7 @@ namespace Matrix
 
 /-- The **Epstein zeta function** of a matrix `u : Matrix (Fin n) (Fin n) ℝ`, defined by the
 Dirichlet series $\sum_{x \in \mathbb{Z}^n \setminus \{0\}} (x^\top u x)^{-s}$. -/
-def epsteinZeta {n : ℕ} (u : Matrix (Fin n) (Fin n) ℝ) (s : ℂ) : ℂ :=
+@[expose] def epsteinZeta {n : ℕ} (u : Matrix (Fin n) (Fin n) ℝ) (s : ℂ) : ℂ :=
   ∑' x : Fin n → ℤ,
     if x = 0 then 0
     else ((dotProduct (fun i ↦ (x i : ℝ)) (u *ᵥ fun i ↦ (x i : ℝ)) : ℝ) : ℂ) ^ (-s)
@@ -109,14 +118,14 @@ theorem epsteinZeta_apply {n : ℕ} (u : Matrix (Fin n) (Fin n) ℝ) (s : ℂ) :
   rw [epsteinZeta_def]
   refine (tsum_subtype_eq_of_support_subset (s := {x : Fin n → ℤ | x ≠ 0}) fun x hx ↦ ?_).symm.trans
     (tsum_congr fun x ↦ by
-      have hne : (x : Fin n → ℤ) ≠ 0 := x.2
+      have hne : (x : Fin n → ℤ) ≠ 0 := x.property
       simp [hne])
   intro hx0
   simp [hx0] at hx
 
 /-- The **Epstein theta series** of `u : Matrix (Fin n) (Fin n) ℝ` at `t : ℝ`, defined by
 $\vartheta_u(t) = \sum_{x \in \mathbb{Z}^n} \exp(-\pi t\, x^\top u x)$. -/
-def epsteinTheta {n : ℕ} (u : Matrix (Fin n) (Fin n) ℝ) (t : ℝ) : ℝ :=
+@[expose] def epsteinTheta {n : ℕ} (u : Matrix (Fin n) (Fin n) ℝ) (t : ℝ) : ℝ :=
   ∑' x : Fin n → ℤ,
     Real.exp (-Real.pi * t * dotProduct (fun i ↦ (x i : ℝ)) (u *ᵥ fun i ↦ (x i : ℝ)))
 
@@ -141,7 +150,7 @@ namespace ZLattice
 /-- The **Euclidean lattice** $\Lambda_u = u^{1/2} \mathbb{Z}^n \subset \mathbb{R}^n$ attached to
 a real matrix `u : Matrix (Fin n) (Fin n) ℝ` via its continuous-functional-calculus square root
 `CFC.sqrt u`. -/
-def epsteinLattice {n : ℕ} (u : Matrix (Fin n) (Fin n) ℝ) :
+@[expose] def epsteinLattice {n : ℕ} (u : Matrix (Fin n) (Fin n) ℝ) :
     Submodule ℤ (EuclideanSpace ℝ (Fin n)) :=
   Submodule.span ℤ (Set.range fun i : Fin n ↦ WithLp.toLp 2 ((CFC.sqrt u).col i))
 
@@ -267,7 +276,7 @@ private noncomputable def epsteinLatticeEquiv (hu : u.PosDef) :
     simp [(mem_stdIntLattice_iff _).mpr ⟨x, rfl⟩]⟩
   invFun y := Classical.choose <|
     (mem_stdIntLattice_iff ((cfcSqrtCLE hu).symm y)).mp
-      (symm_mem_stdIntLattice_of_mem_epsteinLattice hu y.2)
+      (symm_mem_stdIntLattice_of_mem_epsteinLattice hu y.property)
   left_inv x := by
     have hmem : (cfcSqrtCLE hu).symm (cfcSqrtCLE hu (WithLp.toLp 2 (fun i ↦ (x i : ℝ)))) ∈
         Submodule.span ℤ (Set.range (EuclideanSpace.basisFun (Fin n) ℝ)) := by
@@ -285,7 +294,7 @@ private noncomputable def epsteinLatticeEquiv (hu : u.PosDef) :
   right_inv y := by
     have hspec := Classical.choose_spec <|
       (mem_stdIntLattice_iff ((cfcSqrtCLE hu).symm y)).mp
-        (symm_mem_stdIntLattice_of_mem_epsteinLattice hu y.2)
+        (symm_mem_stdIntLattice_of_mem_epsteinLattice hu y.property)
     apply Subtype.ext
     change cfcSqrtCLE hu (WithLp.toLp 2 (fun i ↦ _)) = (y : EuclideanSpace ℝ (Fin n))
     rw [← hspec, ContinuousLinearEquiv.apply_symm_apply]
@@ -433,14 +442,14 @@ theorem summable_norm_epsteinZeta (hu : u.PosDef) {s : ℂ} (hs : (n : ℝ) / 2 
         (u *ᵥ fun i ↦ ((x : Fin n → ℤ) i : ℝ)) := by
       refine hu.dotProduct_mulVec_pos ?_
       intro h0
-      exact x.2 (funext fun i ↦ Int.cast_eq_zero.mp (congrFun h0 i))
+      exact x.property (funext fun i ↦ Int.cast_eq_zero.mp (congrFun h0 i))
     change ‖((epsteinLatticeSubtypeEquiv hu x : ZLattice.epsteinLattice u) :
         EuclideanSpace ℝ (Fin n))‖ ^ (-2 * s.re) = _
     have hcoe_eq :
         ((epsteinLatticeSubtypeEquiv hu x : ZLattice.epsteinLattice u) :
           EuclideanSpace ℝ (Fin n)) =
-        (epsteinLatticeEquiv hu x.1 : EuclideanSpace ℝ (Fin n)) := rfl
-    rw [hcoe_eq, norm_cpow_eq_rpow_re_of_pos hq_pos, neg_re, ← norm_sq_epsteinLatticeEquiv hu x.1,
+        (epsteinLatticeEquiv hu x.val : EuclideanSpace ℝ (Fin n)) := rfl
+    rw [hcoe_eq, norm_cpow_eq_rpow_re_of_pos hq_pos, neg_re, ← norm_sq_epsteinLatticeEquiv hu x.val,
       ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
     congr 1
     ring
@@ -838,7 +847,7 @@ theorem epsteinCompleted_eq_gamma_mul_epsteinZeta (hu : u.PosDef) {s : ℂ}
         refine (tsum_subtype_eq_of_support_subset
             (s := {x : Fin n → ℤ | x ≠ 0}) fun x hx ↦ ?_).symm.trans
           (tsum_congr fun x ↦ by
-            have hne : (x : Fin n → ℤ) ≠ 0 := x.2
+            have hne : (x : Fin n → ℤ) ≠ 0 := x.property
             simp [hne])
         intro hx0
         simp [hx0] at hx
@@ -866,19 +875,19 @@ theorem epsteinCompleted_eq_gamma_mul_epsteinZeta (hu : u.PosDef) {s : ℂ}
     refine hu.dotProduct_mulVec_pos ?_
     intro h0
     have hx0 : (x : Fin n → ℤ) = 0 := funext fun i ↦ by
-      have hi : ((x.1 i : ℤ) : ℝ) = (0 : ℝ) := congrFun h0 i
+      have hi : ((x.val i : ℤ) : ℝ) = (0 : ℝ) := congrFun h0 i
       exact Int.cast_eq_zero.mp hi
-    exact x.2 hx0
+    exact x.property hx0
   have h_sum : Summable fun x : {x : Fin n → ℤ // x ≠ 0} ↦
       ‖(1 : ℂ)‖ /
         (dotProduct (fun i ↦ ((x : Fin n → ℤ) i : ℝ))
           (u *ᵥ fun i ↦ ((x : Fin n → ℤ) i : ℝ))) ^ s.re := by
     have hnorm := (summable_norm_epsteinZeta hu hs).subtype (· ≠ 0)
     refine hnorm.congr fun x ↦ ?_
-    change ‖if x.1 = 0 then (0 : ℂ)
-        else ((dotProduct (fun i ↦ ((x.1 i : ℤ) : ℝ))
-          (u *ᵥ fun i ↦ ((x.1 i : ℤ) : ℝ)) : ℝ) : ℂ) ^ (-s)‖ = _
-    simp only [x.2, ↓reduceIte, norm_one, one_div]
+    change ‖if x.val = 0 then (0 : ℂ)
+        else ((dotProduct (fun i ↦ ((x.val i : ℤ) : ℝ))
+          (u *ᵥ fun i ↦ ((x.val i : ℤ) : ℝ)) : ℝ) : ℂ) ^ (-s)‖ = _
+    simp only [x.property, ↓reduceIte, norm_one, one_div]
     rw [Complex.norm_cpow_eq_rpow_re_of_pos (hq_pos x), neg_re,
       Real.rpow_neg (hq_pos x).le]
   have hm := (hasSum_mellin_pi_mul (a := fun _ : {x : Fin n → ℤ // x ≠ 0} ↦ (1 : ℂ))
@@ -1176,7 +1185,7 @@ section Witnesses
 $u = \mathrm{diag}(1, 2)$: $\det u = 2$, the lattice $\Lambda_u$ has covolume $\sqrt{2}$ and dual
 $\Lambda_{u^{-1}}$, $\mathcal{E}(u, 0) = -1$, $\mathcal{E}(u, -1) = 0$, and the simple pole at
 $s = 1$ has residue $\pi / \sqrt{2}$. -/
-theorem exists_non_unimodular_epsteinZeta_witness :
+private theorem exists_non_unimodular_epsteinZeta_witness :
     ∃ (u : Matrix (Fin 2) (Fin 2) ℝ) (_hu : u.PosDef),
       u.det = 2 ∧
       u ≠ u⁻¹ ∧
@@ -1211,7 +1220,7 @@ theorem exists_non_unimodular_epsteinZeta_witness :
 
 /-- **Odd-dimension witness** ($n = 3$, $u = I_3$): theta inversion, completed functional
 equation at $s \mapsto 3/2 - s$, and holomorphy of `epsteinZetaCont` away from $s = 3/2$. -/
-theorem epsteinZeta_odd_dim_witness :
+private theorem epsteinZeta_odd_dim_witness :
     let u : Matrix (Fin 3) (Fin 3) ℝ := 1
     u.PosDef ∧
       (∀ t : ℝ, 0 < t → epsteinTheta u (1 / t) = t ^ ((3 : ℝ) / 2) * epsteinTheta u t) ∧
@@ -1327,5 +1336,89 @@ theorem not_summable_epsteinTheta_zero_matrix :
   exact one_ne_zero h1
 
 end Witnesses
+
+/-! ### 6. Two-Dimensional Lattice Gram Matrices on the Upper Half-Plane -/
+
+section UpperHalfPlaneGram
+
+/-- The symmetric positive definite $2 \times 2$ Gram matrix attached to $\tau = x + i y \in
+\mathbb{H}$ for the lattice $\mathbb{Z} + \mathbb{Z}\tau \subset \mathbb{C}$, with quadratic
+form $(m, n) \mapsto |m + n\tau|^2$:
+$$G(\tau) = \begin{pmatrix} 1 & x \\ x & x^2 + y^2 \end{pmatrix}.$$ -/
+@[expose] def upperHalfPlaneGram (τ : UpperHalfPlane) : Matrix (Fin 2) (Fin 2) ℝ :=
+  Matrix.of ![![1, τ.re], ![τ.re, τ.re ^ 2 + τ.im ^ 2]]
+
+/-- Definitional formula for `Matrix.upperHalfPlaneGram`. -/
+theorem upperHalfPlaneGram_def (τ : UpperHalfPlane) :
+    upperHalfPlaneGram τ = Matrix.of ![![1, τ.re], ![τ.re, τ.re ^ 2 + τ.im ^ 2]] :=
+  rfl
+
+@[simp]
+theorem upperHalfPlaneGram_apply_zero_zero (τ : UpperHalfPlane) :
+    upperHalfPlaneGram τ 0 0 = 1 := by
+  simp [upperHalfPlaneGram]
+
+@[simp]
+theorem upperHalfPlaneGram_apply_zero_one (τ : UpperHalfPlane) :
+    upperHalfPlaneGram τ 0 1 = τ.re := by
+  simp [upperHalfPlaneGram]
+
+@[simp]
+theorem upperHalfPlaneGram_apply_one_zero (τ : UpperHalfPlane) :
+    upperHalfPlaneGram τ 1 0 = τ.re := by
+  simp [upperHalfPlaneGram]
+
+@[simp]
+theorem upperHalfPlaneGram_apply_one_one (τ : UpperHalfPlane) :
+    upperHalfPlaneGram τ 1 1 = τ.re ^ 2 + τ.im ^ 2 := by
+  simp [upperHalfPlaneGram]
+
+/-- `upperHalfPlaneGram τ` is symmetric. -/
+theorem upperHalfPlaneGram_transpose (τ : UpperHalfPlane) :
+    (upperHalfPlaneGram τ)ᵀ = upperHalfPlaneGram τ := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The determinant of `upperHalfPlaneGram τ` equals $\mathrm{Im}(\tau)^2$. -/
+@[simp, grind =]
+theorem det_upperHalfPlaneGram (τ : UpperHalfPlane) :
+    (upperHalfPlaneGram τ).det = τ.im ^ 2 := by
+  rw [Matrix.det_fin_two]
+  simp only [upperHalfPlaneGram_apply_zero_zero, upperHalfPlaneGram_apply_zero_one,
+    upperHalfPlaneGram_apply_one_zero, upperHalfPlaneGram_apply_one_one]
+  ring
+
+/-- The quadratic form of `upperHalfPlaneGram τ` on `v : Fin 2 → ℝ` equals
+$|v_0 + v_1 \tau|^2$. -/
+theorem upperHalfPlaneGram_quadratic (τ : UpperHalfPlane) (v : Fin 2 → ℝ) :
+    dotProduct v (upperHalfPlaneGram τ *ᵥ v) =
+      ‖(v 0 : ℂ) + (v 1 : ℂ) * (τ : ℂ)‖ ^ 2 := by
+  rw [dotProduct, Fin.sum_univ_two]
+  simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, upperHalfPlaneGram_apply_zero_zero,
+    upperHalfPlaneGram_apply_zero_one, upperHalfPlaneGram_apply_one_zero,
+    upperHalfPlaneGram_apply_one_one, Complex.sq_norm, Complex.normSq_apply, Complex.add_re,
+    Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, add_zero,
+    Complex.add_im, Complex.mul_im, UpperHalfPlane.coe_re, UpperHalfPlane.coe_im]
+  ring
+
+/-- `upperHalfPlaneGram τ` is symmetric positive definite for every $\tau \in \mathbb{H}$. -/
+theorem upperHalfPlaneGram_posDef (τ : UpperHalfPlane) :
+    (upperHalfPlaneGram τ).PosDef := by
+  refine Matrix.PosDef.of_dotProduct_mulVec_pos ?_ fun x hx ↦ ?_
+  · rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
+    exact upperHalfPlaneGram_transpose τ
+  · rw [star_trivial, upperHalfPlaneGram_quadratic]
+    refine sq_pos_of_pos (norm_pos_iff.mpr fun h0 ↦ hx ?_)
+    have him := congrArg Complex.im h0
+    simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
+      UpperHalfPlane.coe_im, zero_mul, add_zero, zero_add, Complex.zero_im] at him
+    have hx1 : x 1 = 0 := (mul_eq_zero.mp him).resolve_right τ.im_ne_zero
+    have hre := congrArg Complex.re h0
+    simp only [hx1, Complex.ofReal_zero, zero_mul, add_zero, Complex.ofReal_re,
+      Complex.zero_re] at hre
+    ext i
+    fin_cases i <;> simp [hre, hx1]
+
+end UpperHalfPlaneGram
 
 end Matrix

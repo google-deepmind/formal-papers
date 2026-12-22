@@ -34,6 +34,12 @@ with equality iff `sampleMean r = 0`.
   `fixedInterceptOlsTwoEstimate₂`, `fixedInterceptOlsTwoFixedSecondEstimate`, partial derivatives,
   Cramer's rule, fixed-second optimality, and strict SSE/MSE reduction over `β₂ = 0`.
 - `fixedInterceptOls_fin_three_witness`, `fixedInterceptOlsResidual_fin_two_nonzero_mean_witness`.
+
+## References
+
+* Jaedon Park, Hong-Bae Jeon, Jungho Cho, Chan-Byoung Chae, *Measurement-based Close-in Path
+  Loss Modeling with Diffraction for Rural Long-distance Communications*, arXiv:2305.01152
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -27,6 +27,12 @@ random variables, proved under standard Lean axioms.
   `of_integral_norm_le`, `of_integral_norm_tendsto_zero`, `of_integral_norm_sq_tendsto_zero`).
 - `ProbabilityTheory.exists_isLittleOInProb_witness`,
   `ProbabilityTheory.exists_isBigOInProb_not_isLittleOInProb`: Rademacher witnesses.
+
+## References
+
+* Yunyi Zhang, Efstathios Paparoditis, Dimitris N. Politis, *Simultaneous statistical inference
+  for second order parameters of time series under weak conditions*, arXiv:2110.14067 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

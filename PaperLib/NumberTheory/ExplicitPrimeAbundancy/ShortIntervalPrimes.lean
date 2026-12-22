@@ -4,6 +4,7 @@ public import Mathlib.NumberTheory.Chebyshev
 
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.PrimeIdealTheorem
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 
 /-!
 # Rational Prime Number Theorem and Heath-Brown's Short-Interval Prime Asymptotics
@@ -14,7 +15,7 @@ Heath-Brown's short-interval prime asymptotic interface:
 * parameterized short-interval prime asymptotic predicate `Nat.IsShortIntervalPrimeAsymptotic` at
   exponent $\theta \in \mathbb{R}$ and Heath-Brown's statement
   `Nat.HeathBrownShortIntervalPrimeAsymptotic` covering $\theta \in (7/12, 1]$;
-* architectural overview (`\label{rem:epa-heath-brown-arch}`): Heath-Brown's combinatorial
+* architectural overview: Heath-Brown's combinatorial
   Vaughan-type identity decomposing $\Lambda$ into $2k$-fold Dirichlet convolutions,
   Huxley--Ingham--Jutila zero-density estimates and twelfth-power / mean-value bounds for
   $\zeta(\frac{1}{2} + i t)$, Weyl--van der Corput exponential-sum and dispersion bounds for Type
@@ -201,12 +202,9 @@ private lemma image_natGenerator_primesLE_rat (u : ℝ) :
 
 private lemma primeCount_rat_univ_eq_primeCounting_floor (u : ℝ) :
     TauCeti.primeCount ℚ Set.univ u = (Nat.primeCounting ⌊u⌋₊ : ℝ) := by
-  have hinj : Function.Injective (Rat.HeightOneSpectrum.natGenerator (R := 𝓞 ℚ)) :=
-    fun v w h ↦ IsDedekindDomain.HeightOneSpectrum.ext <| by
-      rw [Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator,
-        Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator, h]
   rw [TauCeti.primeCount_apply, Set.indicator_univ, ← Nat.primesLE_card_eq_primeCounting,
-    ← image_natGenerator_primesLE_rat u, Finset.card_image_of_injective _ hinj]
+    ← image_natGenerator_primesLE_rat u,
+    Finset.card_image_of_injective _ (Rat.HeightOneSpectrum.natGenerator_injective (R := 𝓞 ℚ))]
   simp
 
 /-- **The rational Prime Number Theorem**: $\frac{\pi(\lfloor u \rfloor_+)}{u / \log u} \to 1$ as

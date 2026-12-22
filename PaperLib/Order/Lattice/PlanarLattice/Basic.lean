@@ -33,6 +33,11 @@ left/right boundary chains on top of `PaperLib.Order.Lattice.PlanarLattice.Defs`
   `PaperLib.Order.le_rightBoundary_maxChainX`,
   `PaperLib.Order.leftBoundary_fin2ProdPlanarDiagram`,
   `PaperLib.Order.rightBoundary_fin2ProdPlanarDiagram`.
+
+## References
+
+* G. Grätzer, *Atom-generated planar lattices*, arXiv:2104.13532 (2021) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -83,7 +88,7 @@ covering chain starting at `u` and ending at `v`. -/
 theorem exists_saturatedChain_of_le {u v : P} (huv : u ≤ v) :
     ∃ (l : List P) (hne : l ≠ []), l.IsChain (· ⋖ ·) ∧ l.head hne = u ∧ l.getLast hne = v := by
   obtain ⟨a, ha0, n, han, hcov⟩ := exists_covBy_seq_of_wellFoundedLT_wellFoundedGT_of_le huv
-  let l : List P := List.ofFn (fun i : Fin (n + 1) ↦ a i.1)
+  let l : List P := List.ofFn (fun i : Fin (n + 1) ↦ a i.val)
   have hne : l ≠ [] := fun h ↦ by simpa [l] using congrArg List.length h
   refine ⟨l, hne, (List.isChain_iff_getElem).mpr fun i hi ↦ ?_, ?_, ?_⟩
   · simp only [l, List.length_ofFn, List.getElem_ofFn] at hi ⊢; exact hcov i (by omega)
@@ -94,14 +99,14 @@ theorem exists_saturatedChain_of_le {u v : P} (huv : u ≤ v) :
 /-- Canonical sorted list of elements of a maximal chain `C` in a finite partial order `P`. -/
 noncomputable def maxChainList (C : Set P) (hC : IsMaxChain (· ≤ ·) C) : List P :=
   (@Finset.sort C (@Finset.univ C (Fintype.ofFinite C)) (· ≤ ·) (Classical.decRel _)
-    inferInstance inferInstance ⟨fun a b ↦ hC.isChain.total a.2 b.2⟩).map Subtype.val
+    inferInstance inferInstance ⟨fun a b ↦ hC.isChain.total a.property b.property⟩).map Subtype.val
 
 @[simp, grind =] theorem mem_maxChainList_iff (C : Set P) (hC : IsMaxChain (· ≤ ·) C) {a : P} :
     a ∈ maxChainList C hC ↔ a ∈ C := by
   unfold maxChainList; rw [List.mem_map]
   refine ⟨fun ⟨⟨_, hx⟩, _, h⟩ ↦ h ▸ hx, fun ha ↦ ⟨⟨a, ha⟩, ?_, rfl⟩⟩
   exact (@Finset.mem_sort C (@Finset.univ C (Fintype.ofFinite C)) (· ≤ ·) (Classical.decRel _)
-    inferInstance inferInstance ⟨fun a b ↦ hC.isChain.total a.2 b.2⟩ ⟨a, ha⟩).mpr
+    inferInstance inferInstance ⟨fun a b ↦ hC.isChain.total a.property b.property⟩ ⟨a, ha⟩).mpr
     (@Finset.mem_univ C (Fintype.ofFinite C) ⟨a, ha⟩)
 
 /-- `PaperLib.Order.maxChainList C hC` is strictly increasing. -/
@@ -109,14 +114,15 @@ theorem maxChainList_sortedLT (C : Set P) (hC : IsMaxChain (· ≤ ·) C) :
     (maxChainList C hC).SortedLT := by
   unfold maxChainList
   have hle : ((@Finset.sort C (@Finset.univ C (Fintype.ofFinite C)) (· ≤ ·) (Classical.decRel _)
-      inferInstance inferInstance ⟨fun a b ↦ hC.isChain.total a.2 b.2⟩).map
+      inferInstance inferInstance ⟨fun a b ↦ hC.isChain.total a.property b.property⟩).map
       Subtype.val).SortedLE := by
     rw [List.sortedLE_iff_pairwise, List.pairwise_map]
     exact @Finset.pairwise_sort C (@Finset.univ C (Fintype.ofFinite C)) (· ≤ ·)
-      (Classical.decRel _) inferInstance inferInstance ⟨fun a b ↦ hC.isChain.total a.2 b.2⟩
+      (Classical.decRel _) inferInstance inferInstance ⟨fun a b ↦ hC.isChain.total a.property
+          b.property⟩
   exact hle.sortedLT_of_nodup <| (@Finset.sort_nodup C (@Finset.univ C (Fintype.ofFinite C))
     (· ≤ ·) (Classical.decRel _) inferInstance inferInstance
-    ⟨fun a b ↦ hC.isChain.total a.2 b.2⟩).map Subtype.coe_injective
+    ⟨fun a b ↦ hC.isChain.total a.property b.property⟩).map Subtype.coe_injective
 
 /-- `PaperLib.Order.maxChainList C hC` is a saturated covering chain `(· ⋖ ·)` by maximality of `C`.
 -/
@@ -494,9 +500,9 @@ theorem covBy_of_covBy_leftOfChain (D : PlanarOrderDiagram P) {C : Set P}
   · exact huv.2 (Subtype.coe_lt_coe.mp h₁) (Subtype.coe_lt_coe.mp h₂) (c := ⟨w, hw⟩)
   · have hwR := (not_leftOfChain_iff D C hC w).mp hw
     obtain ⟨z₁, hz₁, huz₁, _, _, hw₁⟩ :=
-      exists_mem_inter_of_le_of_side_cross D hC h₁.le (Or.inl ⟨u.2, hwR.rightOfChain⟩)
+      exists_mem_inter_of_le_of_side_cross D hC h₁.le (Or.inl ⟨u.property, hwR.rightOfChain⟩)
     obtain ⟨z₂, hz₂, _, hz₂v, hw₂, _⟩ :=
-      exists_mem_inter_of_le_of_side_cross D hC h₂.le (Or.inr ⟨hwR.rightOfChain, v.2⟩)
+      exists_mem_inter_of_le_of_side_cross D hC h₂.le (Or.inr ⟨hwR.rightOfChain, v.property⟩)
     obtain ⟨z, hz, hz1, hz2⟩ := exists_mem_btwn_of_notMem_isMaxChain hC hz₁ hz₂
       (hw₁ hwR.not_mem) (hw₂ hwR.not_mem) hwR.not_mem
     exact huv.2 (c := ⟨z, LeftOfChain.of_mem hz⟩) (Subtype.mk_lt_mk.mpr (lt_of_le_of_lt huz₁ hz1))
@@ -533,8 +539,8 @@ theorem isMaxChain_of_isMaxChain_leftOfChain (D : PlanarOrderDiagram P) {C : Set
 
 private def rightReflectIso (D : PlanarOrderDiagram P) (C : Set P) (hC : IsMaxChain (· ≤ ·) C) :
     {z : P // RightOfChain D C hC z} ≃o {z : P // LeftOfChain D.reflect C hC z} where
-  toFun z := ⟨z.1, (leftOfChain_reflect_iff D C hC z.1).mpr z.2⟩
-  invFun z := ⟨z.1, (leftOfChain_reflect_iff D C hC z.1).mp z.2⟩
+  toFun z := ⟨z.val, (leftOfChain_reflect_iff D C hC z.val).mpr z.property⟩
+  invFun z := ⟨z.val, (leftOfChain_reflect_iff D C hC z.val).mp z.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_rel_iff' := Iff.rfl
 
 /-- Every covering pair in `{z : P // RightOfChain D C hC z}` is a covering pair in `P`. -/

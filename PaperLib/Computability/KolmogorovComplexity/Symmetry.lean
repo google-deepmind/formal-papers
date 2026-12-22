@@ -51,6 +51,11 @@ mutual-information symmetry is asymptotically sharp:
 - `Computability.exists_mem_Ico_and_le_plainComplexityNat`,
   `Computability.exists_plainComplexityPair_gap_log2`: dyadic incompressible integers and
   logarithmic sharpness of the plain chain-rule and mutual-information asymmetry defects.
+
+## References
+
+* Alexey Semenov, Alexander Shen, Nikolay Vereshchagin, *Kolmogorov Last Discovery? (Kolmogorov
+  and Algorithmic Statictics)*, arXiv:2303.13185 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -700,14 +705,15 @@ private lemma card_finset_plainComplexityPair_le_lt {F : Finset (List Bool × Li
     (finite_plainComplexity_lt (m + 1)).to_subtype
   let f : {uv : List Bool × List Bool // uv ∈ F} →
       {z : List Bool | plainComplexity z < m + 1} :=
-    fun uv ↦ ⟨pairStrings uv.1.1 uv.1.2, by
-      have h := hF uv.1 uv.2
+    fun uv ↦ ⟨pairStrings uv.val.1 uv.val.2, by
+      have h := hF uv.val uv.property
       rw [plainComplexityPair_def] at h
       simp only [Set.mem_ofPred_eq]
       omega⟩
   have hinj : Function.Injective f := by
     intro a b hab
-    have hval : pairStrings a.1.1 a.1.2 = pairStrings b.1.1 b.1.2 := congr_arg Subtype.val hab
+    have hval : pairStrings a.val.1 a.val.2 = pairStrings b.val.1 b.val.2 :=
+        congr_arg Subtype.val hab
     exact Subtype.ext (pairStrings_uncurry_injective hval)
   have hle : Nat.card {uv : List Bool × List Bool // uv ∈ F} ≤ 2 ^ (m + 1) - 1 :=
     (Nat.card_le_card_of_injective f hinj).trans (card_plainComplexity_lt (m + 1))
@@ -852,8 +858,8 @@ private lemma finite_fiber_plainComplexityPair_le (x : List Bool) (m : ℕ) :
     (finite_plainComplexity_lt (m + 1)).to_subtype
   let f : {v : List Bool | plainComplexityPair x v ≤ m} →
       {z : List Bool | plainComplexity z < m + 1} :=
-    fun v ↦ ⟨pairStrings x v.1, by
-      have hv := v.2
+    fun v ↦ ⟨pairStrings x v.val, by
+      have hv := v.property
       simp only [Set.mem_ofPred_eq] at hv ⊢
       rw [plainComplexityPair_def] at hv
       omega⟩
@@ -1050,8 +1056,8 @@ theorem exists_mem_Ico_and_le_plainComplexityNat (r : ℕ) :
     (finite_plainComplexity_lt r).to_subtype
   let f : {m : ℕ // m ∈ Finset.Ico (2 ^ r) (2 ^ (r + 1))} →
       {z : List Bool | plainComplexity z < r} :=
-    fun m ↦ ⟨natAsString m.1, by
-      have hm := h m.1 m.2
+    fun m ↦ ⟨natAsString m.val, by
+      have hm := h m.val m.property
       rwa [plainComplexityNat_def] at hm⟩
   have hinj : Function.Injective f := by
     intro a b hab

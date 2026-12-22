@@ -37,6 +37,11 @@ intuitionistic calibration principles of Bishop-style constructive analysis (`BI
   `BishopReal.markovPrinciple_iff_apart_zero_of_not_equiv`,
   `BishopReal.markovPrinciple_iff_lt_of_not_le`, and
   `BishopReal.AntiSpeckerProperty.uniformlyEventuallyBoundedAwayIcc_zero_of_pos`.
+
+## References
+
+* Douglas S. Bridges, *Monotone convergence theorems equivalent to Markov's principle*,
+  arXiv:2606.08863 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -3,12 +3,15 @@ module
 public import PaperLib.Geometry.IsotropicConvex.Isotropic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.Convex.LogConcave
+public import TauCeti.Analysis.InnerProductSpace.Trace.Free
 
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -38,7 +41,7 @@ finiteness of all polynomial moments on finite-dimensional real inner product sp
   `Convex.integral_uniformBodyMeasure_eq`, `Convex.isLogConcaveMeasure_uniformBodyMeasure`.
 - `LinearMap.hsNormSq`, `LinearMap.hsNormSq_eq_sum_sq_basis`, `LinearMap.hsNormSq_nonneg`,
   `LinearMap.hsNormSq_adjoint`, `LinearMap.hsNormSq_eq_zero_iff`,
-  `LinearMap.hsNormSq_of_isSymmetric`, `LinearMap.trace_adjoint_comp_eq_sum_inner`.
+  `LinearMap.hsNormSq_of_isSymmetric`.
 - `MeasureTheory.IsLogConcaveMeasure`,
   `MeasureTheory.IsLogConcaveMeasure.exists_exp_decay_density`,
   `MeasureTheory.IsLogConcaveMeasure.integrable_norm_pow`,
@@ -52,6 +55,11 @@ finiteness of all polynomial moments on finite-dimensional real inner product sp
   `MeasureTheory.not_isLogConcaveMeasure_dirac`.
 - Witnesses: `Convex.isProbIsotropic_Icc_neg_sqrt_three_sqrt_three`,
   `Convex.not_isProbIsotropic_Icc_zero_one`, `Convex.not_isProbIsotropic_Icc_neg_one_one`.
+
+## References
+
+* Jinshuo Dong, Weijie J. Su, Linjun Zhang, *A Central Limit Theorem for Differentially Private
+  Query Answering*, arXiv:2103.08721 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -601,18 +609,6 @@ theorem hsNormSq_nonneg (A : E →ₗ[ℝ] E) : 0 ≤ A.hsNormSq := by
 theorem hsNormSq_of_isSymmetric {A : E →ₗ[ℝ] E} (hA : A.IsSymmetric) :
     A.hsNormSq = LinearMap.trace ℝ E (A ∘ₗ A) := by rw [hsNormSq_def, hA.adjoint_eq]
 
-/-- Trace of $A^* B$ in an orthonormal basis: $\mathrm{tr}(A^* B) = \sum_i \langle A b_i, B b_i
-\rangle$. -/
-theorem trace_adjoint_comp_eq_sum_inner {ι : Type*} [Fintype ι] (A B : E →ₗ[ℝ] E)
-    (b : OrthonormalBasis ι ℝ E) :
-    LinearMap.trace ℝ E (LinearMap.adjoint A ∘ₗ B) = ∑ i, ⟪A (b i), B (b i)⟫ := by
-  classical
-  rw [LinearMap.trace_eq_matrix_trace ℝ b.toBasis, Matrix.trace]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply,
-    OrthonormalBasis.repr_apply_apply, OrthonormalBasis.coe_toBasis, LinearMap.comp_apply,
-    LinearMap.adjoint_inner_right]
-
 end HilbertSchmidt
 end LinearMap
 
@@ -870,7 +866,7 @@ theorem IsLogConcaveMeasure.memLp_id_nat {μ : Measure E} (hμ : IsLogConcaveMea
     MemLp (id : E → E) p μ := by
   have := hμ.isProbabilityMeasure
   rcases eq_or_ne p 0 with rfl | hp
-  · simpa using memLp_zero_iff_aestronglyMeasurable.mpr aestronglyMeasurable_id
+  · simpa using memLp_zero_iff.mpr ⟨aestronglyMeasurable_id, measure_lt_top μ _⟩
   · rw [← integrable_norm_rpow_iff aestronglyMeasurable_id (Nat.cast_ne_zero.mpr hp)
       (ENNReal.natCast_ne_top p)]
     simpa [ENNReal.toReal_natCast, Real.rpow_natCast] using hμ.integrable_norm_pow p

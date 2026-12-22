@@ -39,6 +39,11 @@ four vectors in a complex inner product space, and explicit equality witnesses o
   `InnerProductSpace.exists_lupu_schwarz_eq_finTwo`,
   `InnerProductSpace.exists_prod_im_inner_four_eq_finTwo`: non-degenerate equality witnesses on
   `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Krzysztof Urbanowski, *Notes on some inequalities, resulting uncertainty relations and
+  correlations*, arXiv:2604.12410 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

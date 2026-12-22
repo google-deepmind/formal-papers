@@ -24,15 +24,15 @@ coproducts of nonempty spaces (`CategoryTheory.MetricCat.not_hasColimit_pair`), 
 `FinPseudoEMetricCat` is finitely cocomplete
 (`CategoryTheory.FinPseudoEMetricCat.instHasFiniteColimits`) yet lacks countable coproducts
 (`CategoryTheory.FinPseudoEMetricCat.not_hasColimit_countable_punit`), and exhibit a 4-point
-shortcut witness where naive infimum quotient distances violate the triangle inequality while
-`Metric.quotientEdist` satisfies it (`Metric.naiveQuotient_breaks_triangle`,
-`Metric.quotientEdist_shortcut_witness`).
+shortcut configuration where naive infimum quotient distances violate the triangle inequality while
+`Metric.quotientEdist` satisfies it (`Metric.naiveQuotient_breaks_triangle`). All results are proved
+under standard Lean axioms.
 
 ## Main declarations
 
 - `Metric.NonExpansiveMap`: bundled $1$-Lipschitz maps between extended pseudometric spaces.
-- `Metric.SigmaPseudoEMetric`, `Metric.sigmaPseudoEMetricSpace`: disjoint-union extended
-  pseudometric assigning distance `⊤` across distinct summands.
+- `Metric.SigmaPseudoEMetric`, `Metric.sigmaPseudoEMetricSpace`, `Metric.sigmaEMetricSpace`:
+  disjoint-union extended (pseudo)metric assigning distance `⊤` across distinct summands.
 - `Metric.IsSimPath`, `Metric.simPathLength`, `Metric.quotientEdist`, `Metric.QuotPseudoEMetric`:
   $\sim$-paths, path lengths, quotient extended pseudometric, universal property, ball enlargement,
   and induced maps into quotients.
@@ -49,11 +49,15 @@ shortcut witness where naive infimum quotient distances violate the triangle ine
 - `CategoryTheory.FinPseudoEMetricCat.instHasFiniteColimits`,
   `CategoryTheory.FinPseudoEMetricCat.not_hasColimit_countable_punit`: finite cocompleteness and
   countable coproduct counterexample in `FinPseudoEMetricCat`.
-- `Metric.naiveQuotient_breaks_triangle`, `Metric.quotientEdist_shortcut_witness`: non-vacuous
-  shortcut equivalence-class witness on `Fin 4`.
+- `Metric.naiveQuotient_breaks_triangle`: non-vacuous shortcut equivalence-class witness on `Fin 4`.
+
+## References
+
+* David Wegmann, *The Theory behind UMAP?*, arXiv:2603.03375 (2026) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Limits Set
 open scoped ENNReal NNReal Topology
@@ -74,11 +78,13 @@ structure NonExpansiveMap (α : Type u) (β : Type v)
   lipschitzWith_one' : LipschitzWith 1 toFun
 
 /-- The identity non-expansive map on `α`. -/
+@[expose]
 def NonExpansiveMap.id (α : Type u) [PseudoEMetricSpace α] : NonExpansiveMap α α where
   toFun := _root_.id
   lipschitzWith_one' := LipschitzWith.id
 
 /-- Constant non-expansive map `fun _ ↦ y`. -/
+@[expose]
 def NonExpansiveMap.const (α : Type u) {β : Type v} [PseudoEMetricSpace α]
     [PseudoEMetricSpace β] (y : β) : NonExpansiveMap α β where
   toFun _ := y
@@ -93,6 +99,10 @@ instance instFunLikeNonExpansiveMap : FunLike (NonExpansiveMap α β) α β wher
   coe_injective := by
     intro f g h; cases f; cases g; congr
 
+instance instContinuousMapClassNonExpansiveMap :
+    ContinuousMapClass (NonExpansiveMap α β) α β where
+  map_continuous f := f.lipschitzWith_one'.continuous
+
 /-- Extensionality for non-expansive maps. -/
 @[ext]
 theorem NonExpansiveMap.ext {f g : NonExpansiveMap α β} (h : ∀ x, f x = g x) : f = g :=
@@ -102,6 +112,19 @@ theorem NonExpansiveMap.ext {f g : NonExpansiveMap α β} (h : ∀ x, f x = g x)
 @[simp, grind =]
 theorem NonExpansiveMap.coe_mk (f : α → β) (hf : LipschitzWith 1 f) :
     ((⟨f, hf⟩ : NonExpansiveMap α β) : α → β) = f := rfl
+
+/-- Construct a `NonExpansiveMap` directly from the extended distance inequality
+`∀ x y, edist (f x) (f y) ≤ edist x y`. -/
+@[expose]
+def NonExpansiveMap.ofEDistLe (f : α → β) (hf : ∀ x y, edist (f x) (f y) ≤ edist x y) :
+    NonExpansiveMap α β where
+  toFun := f
+  lipschitzWith_one' := LipschitzWith.of_edist_le hf
+
+@[simp, grind =]
+theorem NonExpansiveMap.ofEDistLe_apply (f : α → β)
+    (hf : ∀ x y, edist (f x) (f y) ≤ edist x y) (x : α) :
+    NonExpansiveMap.ofEDistLe f hf x = f x := rfl
 
 /-- The underlying map satisfies `LipschitzWith 1`. -/
 theorem NonExpansiveMap.lipschitzWith (f : NonExpansiveMap α β) : LipschitzWith 1 f :=
@@ -127,6 +150,7 @@ theorem NonExpansiveMap.id_apply (x : α) : NonExpansiveMap.id α x = x := rfl
 theorem NonExpansiveMap.const_apply (y : β) (x : α) : NonExpansiveMap.const α y x = y := rfl
 
 /-- Composition of non-expansive maps. -/
+@[expose]
 def NonExpansiveMap.comp (g : NonExpansiveMap β γ) (f : NonExpansiveMap α β) :
     NonExpansiveMap α γ where
   toFun := g ∘ f
@@ -158,19 +182,23 @@ section SigmaPseudoEMetric
 
 /-- Disjoint union carrier `Σ i, E i` equipped with the extended pseudometric assigning `⊤`
 between distinct components. -/
+@[expose]
 def SigmaPseudoEMetric {ι : Type w} (E : ι → Type u) : Type (max w u) :=
   Σ i, E i
 
 /-- Injection of the `i`-th component into `SigmaPseudoEMetric E`. -/
+@[expose]
 def SigmaPseudoEMetric.mk {ι : Type w} {E : ι → Type u} (i : ι) (x : E i) :
     SigmaPseudoEMetric E :=
   ⟨i, x⟩
 
 /-- Index component of an element of `SigmaPseudoEMetric E`. -/
+@[expose]
 def SigmaPseudoEMetric.fst {ι : Type w} {E : ι → Type u} (x : SigmaPseudoEMetric E) : ι :=
   Sigma.fst x
 
 /-- Fiber element of an element of `SigmaPseudoEMetric E`. -/
+@[expose]
 def SigmaPseudoEMetric.snd {ι : Type w} {E : ι → Type u} (x : SigmaPseudoEMetric E) : E x.fst :=
   Sigma.snd x
 
@@ -210,11 +238,13 @@ theorem SigmaPseudoEMetric.mk_ne {ι : Type w} {E : ι → Type u} {i j : ι} (h
   fun h ↦ hij (congrArg SigmaPseudoEMetric.fst h)
 
 /-- Canonical equivalence between `SigmaPseudoEMetric E` and `Σ i, E i`. -/
+@[expose]
 def SigmaPseudoEMetric.equivSigma {ι : Type w} (E : ι → Type u) :
     SigmaPseudoEMetric E ≃ Σ i, E i :=
   Equiv.refl _
 
 /-- Eliminator from `SigmaPseudoEMetric E` determined by a family of functions. -/
+@[expose]
 def SigmaPseudoEMetric.elim {ι : Type w} {E : ι → Type u} {β : Type*}
     (f : ∀ i, E i → β) : SigmaPseudoEMetric E → β :=
   fun ⟨i, x⟩ ↦ f i x
@@ -230,6 +260,7 @@ instance instFiniteSigmaPseudoEMetric {ι : Type w} {E : ι → Type u}
 
 /-- Extended distance on `Σ i, E i` equal to `edist` inside each fiber and `⊤` across distinct
 fibers. -/
+@[expose]
 noncomputable def sigmaEDist {ι : Type w} (E : ι → Type u) [∀ i, EDist (E i)] :
     (Σ i, E i) → (Σ i, E i) → ℝ≥0∞
   | ⟨i, x⟩, ⟨j, y⟩ => by
@@ -258,7 +289,7 @@ theorem sigmaEDist_ne {ι : Type w} (E : ι → Type u) [∀ i, EDist (E i)]
 
 /-- Extended pseudometric structure on a disjoint union `Σ i, E i` with infinite inter-component
 distance. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def sigmaPseudoEMetricSpace {ι : Type w} (E : ι → Type u)
     [∀ i, PseudoEMetricSpace (E i)] : PseudoEMetricSpace (Σ i, E i) where
   edist := sigmaEDist E
@@ -299,7 +330,46 @@ theorem sigmaPseudoEMetric_edist_ne {ι : Type w} {E : ι → Type u}
     edist (SigmaPseudoEMetric.mk i x) (SigmaPseudoEMetric.mk j y) = ⊤ :=
   sigmaEDist_ne E h x y
 
+/-- A map out of `SigmaPseudoEMetric E` is non-expansive iff each component is non-expansive. -/
+theorem lipschitzWith_sigma_iff {ι : Type w} {E : ι → Type u} {Z : Type v}
+    [∀ i, PseudoEMetricSpace (E i)] [PseudoEMetricSpace Z]
+    (g : SigmaPseudoEMetric E → Z) :
+    LipschitzWith 1 g ↔ ∀ i, LipschitzWith 1 (g ∘ SigmaPseudoEMetric.mk i) := by
+  refine ⟨fun hg i x y ↦ ?_, fun hg a b ↦ ?_⟩
+  · simpa only [Function.comp_apply, sigmaPseudoEMetric_edist_same] using
+      hg (SigmaPseudoEMetric.mk i x) (SigmaPseudoEMetric.mk i y)
+  · rcases a with ⟨i, x⟩
+    rcases b with ⟨j, y⟩
+    by_cases hij : i = j
+    · subst hij
+      change edist (g (SigmaPseudoEMetric.mk i x)) (g (SigmaPseudoEMetric.mk i y)) ≤
+        (1 : ℝ≥0) * edist (SigmaPseudoEMetric.mk i x) (SigmaPseudoEMetric.mk i y)
+      rw [sigmaPseudoEMetric_edist_same]
+      exact hg i x y
+    · change edist (g (SigmaPseudoEMetric.mk i x)) (g (SigmaPseudoEMetric.mk j y)) ≤
+        (1 : ℝ≥0) * edist (SigmaPseudoEMetric.mk i x) (SigmaPseudoEMetric.mk j y)
+      rw [sigmaPseudoEMetric_edist_ne hij, ENNReal.coe_one, one_mul]
+      exact le_top
+
+/-- If each factor `E i` is a separated `EMetricSpace`, then `Σ i, E i` with
+`sigmaPseudoEMetricSpace` is an `EMetricSpace`. -/
+@[expose, instance_reducible]
+noncomputable def sigmaEMetricSpace {ι : Type w} (E : ι → Type u)
+    [∀ i, EMetricSpace (E i)] : EMetricSpace (Σ i, E i) :=
+  { sigmaPseudoEMetricSpace E with
+    eq_of_edist_eq_zero := by
+      rintro ⟨i, x⟩ ⟨j, y⟩ h
+      by_cases hij : i = j
+      · subst hij
+        change sigmaEDist E ⟨i, x⟩ ⟨i, y⟩ = 0 at h
+        rw [sigmaEDist_same] at h
+        rw [eq_of_edist_eq_zero h]
+      · change sigmaEDist E ⟨i, x⟩ ⟨j, y⟩ = 0 at h
+        rw [sigmaEDist_ne E hij] at h
+        exact absurd h ENNReal.top_ne_zero }
+
 /-- Canonical inclusion `E i → SigmaPseudoEMetric E` is non-expansive. -/
+@[expose]
 noncomputable def SigmaPseudoEMetric.mkMap {ι : Type w} (E : ι → Type u)
     [∀ i, PseudoEMetricSpace (E i)] (i : ι) :
     NonExpansiveMap (E i) (SigmaPseudoEMetric E) where
@@ -312,6 +382,7 @@ theorem SigmaPseudoEMetric.mkMap_apply {ι : Type w} (E : ι → Type u)
     SigmaPseudoEMetric.mkMap E i x = SigmaPseudoEMetric.mk i x := rfl
 
 /-- Copairing of non-expansive maps out of `SigmaPseudoEMetric E` is non-expansive. -/
+@[expose]
 noncomputable def SigmaPseudoEMetric.descMap {ι : Type w} {E : ι → Type u} {N : Type v}
     [∀ i, PseudoEMetricSpace (E i)] [PseudoEMetricSpace N]
     (f : ∀ i, NonExpansiveMap (E i) N) :
@@ -345,6 +416,7 @@ inductive IsSimPath {M : Type u} (r : M → M → Prop) : M → M → List (M ×
       r x p → IsSimPath r q y rest → IsSimPath r x y ((p, q) :: rest)
 
 /-- Total length of a list of pairs `(pᵢ, qᵢ)` measured by `edist pᵢ qᵢ`. -/
+@[expose]
 def simPathLength {M : Type u} [EDist M] (l : List (M × M)) : ℝ≥0∞ :=
   (l.map fun pq ↦ edist pq.1 pq.2).sum
 
@@ -472,6 +544,7 @@ theorem simPathLength_map_le {M : Type u} {N : Type v}
 
 /-- Quotient extended pseudometric distance between `x, y : M` wrt relation `r`, defined as the
 infimum of lengths of `r`-paths from `x` to `y`. -/
+@[expose]
 noncomputable def quotientEdist {M : Type u} [EDist M] (r : M → M → Prop) (x y : M) : ℝ≥0∞ :=
   sInf (simPathLength '' { l | IsSimPath r x y l })
 
@@ -558,10 +631,12 @@ theorem edist_le_quotientEdist_of_nonExpansive {M : Type u} {N : Type v}
     _ ≤ simPathLength l := simPathLength_map_le f l
 
 /-- Quotient extended pseudometric space on `M` by a `Setoid M`. -/
+@[expose]
 def QuotPseudoEMetric {M : Type u} (s : Setoid M) : Type u :=
   Quotient s
 
 /-- Canonical quotient projection `M → QuotPseudoEMetric s`. -/
+@[expose]
 def QuotPseudoEMetric.mk {M : Type u} (s : Setoid M) (x : M) : QuotPseudoEMetric s :=
   Quotient.mk s x
 
@@ -588,6 +663,7 @@ theorem QuotPseudoEMetric.ind {M : Type u} {s : Setoid M}
   Quotient.ind h q
 
 /-- Lifting a function constant on `s`-classes to `QuotPseudoEMetric s`. -/
+@[expose]
 def QuotPseudoEMetric.lift {M : Type u} {β : Type v} {s : Setoid M}
     (f : M → β) (h : ∀ a b, s.r a b → f a = f b) : QuotPseudoEMetric s → β :=
   Quotient.lift f h
@@ -602,6 +678,7 @@ instance QuotPseudoEMetric.instFinite {M : Type u} (s : Setoid M) [Finite M] :
   inferInstanceAs (Finite (Quotient s))
 
 /-- Quotient extended distance function on `QuotPseudoEMetric s`. -/
+@[expose]
 noncomputable def QuotPseudoEMetric.quotEdist {M : Type u} [PseudoEMetricSpace M] (s : Setoid M) :
     QuotPseudoEMetric s → QuotPseudoEMetric s → ℝ≥0∞ :=
   @Quotient.lift₂ M M ℝ≥0∞ s s (quotientEdist s.r) fun _ _ _ _ h₁ h₂ ↦
@@ -649,6 +726,7 @@ theorem QuotPseudoEMetric.edist_mk_le {M : Type u} [PseudoEMetricSpace M] (s : S
   quotientEdist_le_edist (r := s.r) (fun _ ↦ s.iseqv.refl _) x y
 
 /-- Canonical non-expansive projection `M → QuotPseudoEMetric s`. -/
+@[expose]
 noncomputable def QuotPseudoEMetric.mkMap {M : Type u} [PseudoEMetricSpace M] (s : Setoid M) :
     NonExpansiveMap M (QuotPseudoEMetric s) where
   toFun := QuotPseudoEMetric.mk s
@@ -667,6 +745,7 @@ theorem QuotPseudoEMetric.image_eball_subset_eball {M : Type u} [PseudoEMetricSp
   exact lt_of_le_of_lt (QuotPseudoEMetric.edist_mk_le s y x) hy
 
 /-- Any non-expansive map `f : M → N` induces a non-expansive map `M → N / ~`. -/
+@[expose]
 noncomputable def QuotPseudoEMetric.compMk {M : Type u} {N : Type v}
     [PseudoEMetricSpace M] [PseudoEMetricSpace N] (s : Setoid N) (f : NonExpansiveMap M N) :
     NonExpansiveMap M (QuotPseudoEMetric s) :=
@@ -679,6 +758,7 @@ theorem QuotPseudoEMetric.compMk_apply {M : Type u} {N : Type v}
 
 /-- Universal property of `QuotPseudoEMetric s`: any non-expansive `f : M → N` constant on
 `s`-classes descends uniquely to a non-expansive map `QuotPseudoEMetric s → N`. -/
+@[expose]
 noncomputable def QuotPseudoEMetric.liftMap {M : Type u} {N : Type v}
     [PseudoEMetricSpace M] [PseudoEMetricSpace N] {s : Setoid M}
     (f : NonExpansiveMap M N) (hf : ∀ a b, s.r a b → f a = f b) :
@@ -712,19 +792,22 @@ theorem QuotPseudoEMetric.liftMap_unique {M : Type u} {N : Type v}
 
 /-- Naive infimum quotient distance `inf_{p ~ x, q ~ y} edist p q`, which fails the triangle
 inequality when shortcut equivalence classes exist. -/
+@[expose]
 noncomputable def naiveQuotientEdist {M : Type u} [EDist M]
     (r : M → M → Prop) (x y : M) : ℝ≥0∞ :=
   sInf { d | ∃ p q, r x p ∧ r y q ∧ edist p q = d }
 
 /-- Real line embedding for the 4-point shortcut configuration. -/
+@[expose]
 noncomputable def shortcutFin4Pos : Fin 4 → ℝ := ![0, 1, 10, 11]
 
 /-- Extended pseudometric on `Fin 4` pulled back along `Metric.shortcutFin4Pos`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def shortcutFin4PM : PseudoEMetricSpace (Fin 4) :=
   PseudoEMetricSpace.induced shortcutFin4Pos inferInstance
 
 /-- Equivalence relation on `Fin 4` identifying `1` and `2`. -/
+@[expose]
 def shortcutFin4Setoid : Setoid (Fin 4) where
   r i j := i = j ∨ (i = 1 ∧ j = 2) ∨ (i = 2 ∧ j = 1)
   iseqv :=
@@ -798,9 +881,7 @@ private noncomputable def shortcutPhi :
       rcases hf4 b with rfl | rfl | rfl | rfl <;>
       norm_num [shortcutPhiFun, shortcutFin4Pos])
 
-/-- On the same 4-point shortcut configuration, `Metric.quotientEdist` finds the indirect path
-of length `2` and satisfies the triangle inequality. -/
-theorem quotientEdist_shortcut_witness :
+example :
     @quotientEdist (Fin 4) shortcutFin4PM.toEDist shortcutFin4Setoid.r 0 3 = 2 ∧
     @quotientEdist (Fin 4) shortcutFin4PM.toEDist shortcutFin4Setoid.r 0 3 ≤
       @quotientEdist (Fin 4) shortcutFin4PM.toEDist shortcutFin4Setoid.r 0 1 +
@@ -881,6 +962,23 @@ abbrev Hom.hom {X Y : PseudoEMetricCat.{u}} (f : Hom X Y) :=
 abbrev ofHom {X Y : Type u} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
     (f : NonExpansiveMap X Y) : of X ⟶ of Y :=
   ConcreteCategory.ofHom f
+
+/-- Lift a function satisfying `∀ x y, edist (f x) (f y) ≤ edist x y` to a morphism in
+`PseudoEMetricCat`. -/
+abbrev ofHomOfEDistLe {X Y : Type u} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
+    (f : X → Y) (hf : ∀ x y, edist (f x) (f y) ≤ edist x y) : of X ⟶ of Y :=
+  ofHom (NonExpansiveMap.ofEDistLe f hf)
+
+/-- Build an isomorphism in `PseudoEMetricCat` from a distance-preserving equivalence. -/
+@[expose]
+def isoOfIsometryEquiv {X Y : Type u} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
+    (e : X ≃ Y) (he : ∀ x₁ x₂, edist (e x₁) (e x₂) = edist x₁ x₂) :
+    of X ≅ of Y where
+  hom := ofHomOfEDistLe e fun x₁ x₂ ↦ (he x₁ x₂).le
+  inv := ofHomOfEDistLe e.symm fun y₁ y₂ ↦ by
+    simpa only [Equiv.apply_symm_apply] using (he (e.symm y₁) (e.symm y₂)).symm.le
+  hom_inv_id := by ext x; exact e.symm_apply_apply x
+  inv_hom_id := by ext y; exact e.apply_symm_apply y
 
 @[simp]
 theorem coe_of (X : Type u) [PseudoEMetricSpace X] : (of X : Type u) = X := rfl
@@ -968,6 +1066,7 @@ instance : Inhabited EMetricCat.{u} := ⟨of (ULift.{u} Empty)⟩
 end EMetricCat
 
 /-- Full and faithful inclusion `EMetricCat ⥤ PseudoEMetricCat`. -/
+@[expose]
 def emetricCatToPseudoEMetricCat : EMetricCat.{u} ⥤ PseudoEMetricCat.{u} where
   obj X := PseudoEMetricCat.of X
   map f := PseudoEMetricCat.ofHom f.hom
@@ -1102,6 +1201,7 @@ theorem not_hasColimit_pair (M₁ M₂ : MetricCat.{u}) [Nonempty M₁] [Nonempt
 end MetricCat
 
 /-- Full and faithful inclusion `MetricCat ⥤ EMetricCat`. -/
+@[expose]
 def metricCatToEMetricCat : MetricCat.{u} ⥤ EMetricCat.{u} where
   obj X := EMetricCat.of X
   map f := EMetricCat.ofHom f.hom
@@ -1113,6 +1213,7 @@ instance instFaithfulMetricCatToEMetricCat : (metricCatToEMetricCat.{u}).Faithfu
   map_injective h := MetricCat.hom_ext (fun x ↦ congrArg (fun k ↦ k x) h)
 
 /-- Full and faithful inclusion `MetricCat ⥤ PseudoEMetricCat`. -/
+@[expose]
 def metricCatToPseudoEMetricCat : MetricCat.{u} ⥤ PseudoEMetricCat.{u} where
   obj X := PseudoEMetricCat.of X
   map f := PseudoEMetricCat.ofHom f.hom
@@ -1129,6 +1230,7 @@ end Categories
 namespace PseudoEMetricCat
 
 /-- Canonical coproduct cofan in `PseudoEMetricCat` built from `Metric.SigmaPseudoEMetric`. -/
+@[expose]
 noncomputable def coproductCofan {J : Type w} (f : J → PseudoEMetricCat.{max w u}) :
     Cofan f :=
   Cofan.mk (PseudoEMetricCat.of (SigmaPseudoEMetric (fun j ↦ f j)))
@@ -1139,6 +1241,7 @@ theorem coproductCofan_inj {J : Type w} (f : J → PseudoEMetricCat.{max w u}) (
     (coproductCofan f).inj j x = SigmaPseudoEMetric.mk j x := rfl
 
 /-- Universal property of `coproductCofan` showing it is a colimit cofan. -/
+@[expose]
 noncomputable def isColimitCoproductCofan {J : Type w} (f : J → PseudoEMetricCat.{max w u}) :
     IsColimit (coproductCofan f) :=
   Cofan.IsColimit.mk (coproductCofan f)
@@ -1162,22 +1265,25 @@ instance instHasColimitsOfShapeDiscreteSmall {J : Type 0} :
     HasColimitsOfShape (Discrete J) PseudoEMetricCat.{u} where
   has_colimit _ := hasColimit_of_iso Discrete.natIsoFunctor
 
-instance instHasCoproductsZero : HasCoproducts.{0} PseudoEMetricCat.{u} :=
-  fun _ ↦ inferInstance
+instance instHasCoproductsZero : HasCoproducts.{0} PseudoEMetricCat.{u} where
+  hasColimitsOfShape_discrete _ := inferInstance
 
 private instance instHasColimitDiscreteU {J : Type u} (g : J → PseudoEMetricCat.{u}) :
     HasColimit (Discrete.functor g) :=
   ⟨⟨⟨coproductCofan g, isColimitCoproductCofan g⟩⟩⟩
 
-instance instHasCoproducts : HasCoproducts.{u} PseudoEMetricCat.{u} :=
-  fun _ ↦ { has_colimit := fun _ ↦ hasColimit_of_iso Discrete.natIsoFunctor }
+instance instHasCoproducts : HasCoproducts.{u} PseudoEMetricCat.{u} where
+  hasColimitsOfShape_discrete _ :=
+    { has_colimit := fun _ ↦ hasColimit_of_iso Discrete.natIsoFunctor }
 
 /-- Equivalence relation on `Y` generated by identifying `f x` with `g x` for parallel
 morphisms `f g : X ⟶ Y` in `PseudoEMetricCat`. -/
+@[expose]
 def coequalizerSetoid {X Y : PseudoEMetricCat.{u}} (f g : X ⟶ Y) : Setoid Y :=
   Relation.EqvGen.setoid (fun a b ↦ ∃ x : X, f x = a ∧ g x = b)
 
 /-- Canonical coequalizer cofork of `f, g : X ⟶ Y` in `PseudoEMetricCat`. -/
+@[expose]
 noncomputable def coequalizerCofork {X Y : PseudoEMetricCat.{u}} (f g : X ⟶ Y) :
     Cofork f g :=
   Cofork.ofπ (PseudoEMetricCat.ofHom (QuotPseudoEMetric.mkMap (coequalizerSetoid f g)))
@@ -1190,6 +1296,7 @@ theorem coequalizerCofork_π_apply {X Y : PseudoEMetricCat.{u}} (f g : X ⟶ Y) 
     (coequalizerCofork f g).π y = QuotPseudoEMetric.mk (coequalizerSetoid f g) y := rfl
 
 /-- Universal property of `coequalizerCofork` showing it is a colimit cofork. -/
+@[expose]
 noncomputable def isColimitCoequalizerCofork {X Y : PseudoEMetricCat.{u}} (f g : X ⟶ Y) :
     IsColimit (coequalizerCofork f g) :=
   Cofork.IsColimit.mk (coequalizerCofork f g)
@@ -1228,6 +1335,7 @@ instance instHasColimits : HasColimits PseudoEMetricCat.{u} :=
 end PseudoEMetricCat
 
 /-- Object property picking out extended pseudometric spaces with a finite underlying type. -/
+@[expose]
 def finitePseudoEMetricProp : ObjectProperty PseudoEMetricCat.{u} :=
   fun X ↦ Finite X
 
@@ -1238,6 +1346,7 @@ abbrev FinPseudoEMetricCat : Type (u + 1) :=
 namespace FinPseudoEMetricCat
 
 /-- Construct an object of `FinPseudoEMetricCat` from a finite extended pseudometric space. -/
+@[expose]
 def of (X : Type u) [PseudoEMetricSpace X] [Finite X] : FinPseudoEMetricCat.{u} :=
   ⟨PseudoEMetricCat.of X, show Finite X from inferInstance⟩
 
@@ -1324,20 +1433,20 @@ theorem not_hasColimit_countable_punit :
         (ULift.up ⟨n % (N + 1), Nat.mod_lt _ (Nat.succ_pos N)⟩))
   let s : Cocone (Discrete.functor fun _ : ℕ ↦ of (ULift.{u, 0} PUnit.{1})) := Cofan.mk X f
   let m : c.pt ⟶ X := hc.desc s
-  let mapIdx : Fin (N + 1) → c.pt.obj := fun i ↦ (c.ι.app ⟨i.1⟩).hom (ULift.up PUnit.unit)
+  let mapIdx : Fin (N + 1) → c.pt.obj := fun i ↦ (c.ι.app ⟨i.val⟩).hom (ULift.up PUnit.unit)
   have hinj : Function.Injective mapIdx := by
     intro i j hij
-    have hm_i : m.hom (mapIdx i) = (f i.1).hom (ULift.up PUnit.unit) :=
+    have hm_i : m.hom (mapIdx i) = (f i.val).hom (ULift.up PUnit.unit) :=
       congrArg (fun k : of (ULift.{u, 0} PUnit.{1}) ⟶ X ↦ k.hom (ULift.up PUnit.unit))
-        (hc.fac s ⟨i.1⟩)
-    have hm_j : m.hom (mapIdx j) = (f j.1).hom (ULift.up PUnit.unit) :=
+        (hc.fac s ⟨i.val⟩)
+    have hm_j : m.hom (mapIdx j) = (f j.val).hom (ULift.up PUnit.unit) :=
       congrArg (fun k : of (ULift.{u, 0} PUnit.{1}) ⟶ X ↦ k.hom (ULift.up PUnit.unit))
-        (hc.fac s ⟨j.1⟩)
-    have heq : (f i.1).hom (ULift.up PUnit.unit) = (f j.1).hom (ULift.up PUnit.unit) := by
+        (hc.fac s ⟨j.val⟩)
+    have heq : (f i.val).hom (ULift.up PUnit.unit) = (f j.val).hom (ULift.up PUnit.unit) := by
       rw [← hm_i, ← hm_j, hij]
-    have hmod : i.1 % (N + 1) = j.1 % (N + 1) :=
-      congrArg (fun z : ULift.{u, 0} (Fin (N + 1)) ↦ z.down.1) heq
-    rw [Nat.mod_eq_of_lt i.2, Nat.mod_eq_of_lt j.2] at hmod
+    have hmod : i.val % (N + 1) = j.val % (N + 1) :=
+      congrArg (fun z : ULift.{u, 0} (Fin (N + 1)) ↦ z.down.val) heq
+    rw [Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt] at hmod
     exact Fin.ext hmod
   have hle : N + 1 ≤ N := by
     simpa only [N, Fintype.card_fin] using Fintype.card_le_of_injective mapIdx hinj

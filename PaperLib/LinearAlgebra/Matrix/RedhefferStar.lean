@@ -28,6 +28,12 @@ specialization.
   for the cascade of two multiport block matrices.
 - `Matrix.redhefferStar_of_unilateral`: unconditional simplification when the first block
   matrix is strictly unilateral ($P_{11} = 0$, $P_{12} = 0$, $P_{22} = 0$).
+
+## References
+
+* Matteo Nerini, Bruno Clerckx, *Physically Consistent Modeling of Stacked Intelligent
+  Metasurfaces Implemented with Beyond Diagonal RIS*, arXiv:2402.12602 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

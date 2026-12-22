@@ -37,6 +37,11 @@ and $m(G, r)$, and provides exact $K_4$ witnesses.
 - `SimpleGraph.edgeBootstrapNumber_top_fin_four_two`,
   `SimpleGraph.neighborBootstrapNumber_top_fin_four_two`: concrete $K_4$ witnesses
   $m_e(K_4, 2) = 3$ and $m(K_4, 2) = 2$.
+
+## References
+
+* Meysam Miralaei, Ali Mohammadian, Behruz Tayfeh-Rezaie, *Bootstrap percolation on the Hamming
+  graphs*, arXiv:2403.05927 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -82,7 +87,7 @@ distinct from `e`. -/
 theorem mem_graphBootstrapStep_starGraph_iff [Finite V] {G : SimpleGraph V} {r : ℕ}
     {E : Set G.edgeSet} {e : G.edgeSet} :
     e ∈ G.graphBootstrapStep (starGraph (0 : Fin (r + 2))) E ↔
-      e ∈ E ∨ ∃ v ∈ e.1, r ≤ ({e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.1 ∧ e' ≠ e}).ncard := by
+      e ∈ E ∨ ∃ v ∈ e.val, r ≤ ({e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.val ∧ e' ≠ e}).ncard := by
   rw [mem_graphBootstrapStep_iff_exists_copy]
   refine or_congr_right ⟨?_, ?_⟩
   · rintro ⟨c, he, hmap, hother⟩
@@ -97,7 +102,7 @@ theorem mem_graphBootstrapStep_starGraph_iff [Finite V] {G : SimpleGraph V} {r :
     subst ha
     have hb0 : b ≠ 0 := (starGraph_adj.mp he_adj).1.symm
     refine ⟨c 0, ?_, ?_⟩
-    · have hmem : (c 0) ∈ (c.mapEdgeSet ⟨s(0, b), he_adj⟩).1 := by
+    · have hmem : (c 0) ∈ (c.mapEdgeSet ⟨s(0, b), he_adj⟩).val := by
         simp [Copy.mapEdgeSet, Hom.mapEdgeSet]
       rwa [hmap] at hmem
     · let S_idx : Finset (Fin (r + 2)) := (Finset.univ.erase 0).erase b
@@ -119,7 +124,7 @@ theorem mem_graphBootstrapStep_starGraph_iff [Finite V] {G : SimpleGraph V} {r :
         · exact h
         · exact (hj₁0 h1).elim
       have him_sub : (f '' (S_idx : Set (Fin (r + 2)))) ⊆
-          {e' : G.edgeSet | e' ∈ E ∧ c 0 ∈ e'.1 ∧ e' ≠ e} := by
+          {e' : G.edgeSet | e' ∈ E ∧ c 0 ∈ e'.val ∧ e' ≠ e} := by
         rintro _ ⟨j, hj, rfl⟩
         have hj_mem := Finset.mem_coe.mp hj
         have hjb : j ≠ b := (Finset.mem_erase.mp hj_mem).1
@@ -146,75 +151,76 @@ theorem mem_graphBootstrapStep_starGraph_iff [Finite V] {G : SimpleGraph V} {r :
       calc r = S_idx.card := hcard_idx.symm
         _ = (S_idx : Set (Fin (r + 2))).ncard := (Set.ncard_coe_finset S_idx).symm
         _ = (f '' (S_idx : Set (Fin (r + 2)))).ncard := hcard_im
-        _ ≤ ({e' : G.edgeSet | e' ∈ E ∧ c 0 ∈ e'.1 ∧ e' ≠ e}).ncard :=
+        _ ≤ ({e' : G.edgeSet | e' ∈ E ∧ c 0 ∈ e'.val ∧ e' ≠ e}).ncard :=
             Set.ncard_le_ncard him_sub (Set.toFinite _)
   · rintro ⟨v, hv, hcard⟩
     obtain ⟨T, hTsub, hTcard⟩ :=
-      Set.exists_subset_card_eq (s := {e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.1 ∧ e' ≠ e}) hcard
+      Set.exists_subset_card_eq (s := {e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.val ∧ e' ≠ e}) hcard
     have hTfin : T.Finite := Set.toFinite T
     let _ := hTfin.fintype
     have heqv_T : Fin r ≃ T := by
       refine (Fintype.equivFinOfCardEq ?_).symm
       rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hTcard]
     let w : V := otherEndpoint hv
-    have he_eq : e.1 = s(v, w) := sym2_eq_otherEndpoint hv
+    have he_eq : e.val = s(v, w) := sym2_eq_otherEndpoint hv
     have hvw : G.Adj v w := by
       rw [← G.mem_edgeSet, ← he_eq]
-      exact e.2
-    let wk : Fin r → V := fun k ↦ otherEndpoint (hTsub (heqv_T k).2).2.1
-    have hek_eq : ∀ k : Fin r, (heqv_T k).1.1 = s(v, wk k) :=
-      fun k ↦ sym2_eq_otherEndpoint (hTsub (heqv_T k).2).2.1
+      exact e.property
+    let wk : Fin r → V := fun k ↦ otherEndpoint (hTsub (heqv_T k).property).2.1
+    have hek_eq : ∀ k : Fin r, (heqv_T k).val.val = s(v, wk k) :=
+      fun k ↦ sym2_eq_otherEndpoint (hTsub (heqv_T k).property).2.1
     have hwk_adj : ∀ k : Fin r, G.Adj v (wk k) := fun k ↦ by
       rw [← G.mem_edgeSet, ← hek_eq k]
-      exact (heqv_T k).1.2
+      exact (heqv_T k).val.property
     let g : Fin (r + 2) → V := fun j ↦
-      if hj0 : j.1 = 0 then v
-      else if hj1 : j.1 = 1 then w
-      else wk ⟨j.1 - 2, by omega⟩
-    have h1_val : (1 : Fin (r + 2)).1 = 1 := by
+      if hj0 : j.val = 0 then v
+      else if hj1 : j.val = 1 then w
+      else wk ⟨j.val - 2, by omega⟩
+    have h1_val : (1 : Fin (r + 2)).val = 1 := by
       rw [Fin.val_one']
       exact Nat.mod_eq_of_lt (by omega)
     have hg_zero : g 0 = v := by simp [g]
     have hg_one : g 1 = w := by
       dsimp only [g]
       split_ifs <;> first | rfl | omega
-    have hg_ge : ∀ {j : Fin (r + 2)} (_ : j.1 ≠ 0) (_ : j.1 ≠ 1),
-        g j = wk ⟨j.1 - 2, by omega⟩ := fun hj0 hj1 ↦ by
+    have hg_ge : ∀ {j : Fin (r + 2)} (_ : j.val ≠ 0) (_ : j.val ≠ 1),
+        g j = wk ⟨j.val - 2, by omega⟩ := fun hj0 hj1 ↦ by
       dsimp only [g]
       split_ifs <;> first | rfl | omega
-    have hg_01 : ∀ {j : Fin (r + 2)} (_ : j.1 = 0), g j = v := fun hj0 ↦ by
+    have hg_01 : ∀ {j : Fin (r + 2)} (_ : j.val = 0), g j = v := fun hj0 ↦ by
       dsimp only [g]
       rw [dite_eq_left_of_eq_true (eq_true hj0)]
-    have hg_11 : ∀ {j : Fin (r + 2)} (_ : j.1 ≠ 0) (_ : j.1 = 1), g j = w :=
+    have hg_11 : ∀ {j : Fin (r + 2)} (_ : j.val ≠ 0) (_ : j.val = 1), g j = w :=
       fun hj0 hj1 ↦ by
       dsimp only [g]
       rw [dite_eq_right_of_eq_false (eq_false hj0), dite_eq_left_of_eq_true (eq_true hj1)]
     have hg_inj : Injective g := by
       intro i j hij
-      rcases eq_or_ne i.1 0 with hi0 | hi0 <;> rcases eq_or_ne j.1 0 with hj0 | hj0
+      rcases eq_or_ne i.val 0 with hi0 | hi0 <;> rcases eq_or_ne j.val 0 with hj0 | hj0
       · exact Fin.ext (hi0.trans hj0.symm)
       · have hne : g j ≠ v := by
-          rcases eq_or_ne j.1 1 with hj1 | hj1
+          rcases eq_or_ne j.val 1 with hj1 | hj1
           · rw [hg_11 hj0 hj1]; exact hvw.ne.symm
           · rw [hg_ge hj0 hj1]; exact (hwk_adj _).ne.symm
         exact (hne (hij.symm.trans (hg_01 hi0))).elim
       · have hne : g i ≠ v := by
-          rcases eq_or_ne i.1 1 with hi1 | hi1
+          rcases eq_or_ne i.val 1 with hi1 | hi1
           · rw [hg_11 hi0 hi1]; exact hvw.ne.symm
           · rw [hg_ge hi0 hi1]; exact (hwk_adj _).ne.symm
         exact (hne (hij.trans (hg_01 hj0))).elim
-      · rcases eq_or_ne i.1 1 with hi1 | hi1 <;> rcases eq_or_ne j.1 1 with hj1 | hj1
+      · rcases eq_or_ne i.val 1 with hi1 | hi1 <;> rcases eq_or_ne j.val 1 with hj1 | hj1
         · exact Fin.ext (hi1.trans hj1.symm)
         · rw [hg_11 hi0 hi1, hg_ge hj0 hj1] at hij
-          have heq_edge : (heqv_T ⟨j.1 - 2, by omega⟩).1 = e := by
+          have heq_edge : (heqv_T ⟨j.val - 2, by omega⟩).val = e := by
             apply Subtype.ext; rw [hek_eq, he_eq, hij]
-          exact ((hTsub (heqv_T ⟨j.1 - 2, by omega⟩).2).2.2 heq_edge).elim
+          exact ((hTsub (heqv_T ⟨j.val - 2, by omega⟩).property).2.2 heq_edge).elim
         · rw [hg_ge hi0 hi1, hg_11 hj0 hj1] at hij
-          have heq_edge : (heqv_T ⟨i.1 - 2, by omega⟩).1 = e := by
+          have heq_edge : (heqv_T ⟨i.val - 2, by omega⟩).val = e := by
             apply Subtype.ext; rw [hek_eq, he_eq, hij]
-          exact ((hTsub (heqv_T ⟨i.1 - 2, by omega⟩).2).2.2 heq_edge).elim
+          exact ((hTsub (heqv_T ⟨i.val - 2, by omega⟩).property).2.2 heq_edge).elim
         · rw [hg_ge hi0 hi1, hg_ge hj0 hj1] at hij
-          have heq_edge : (heqv_T ⟨i.1 - 2, by omega⟩).1 = (heqv_T ⟨j.1 - 2, by omega⟩).1 := by
+          have heq_edge : (heqv_T ⟨i.val - 2, by omega⟩).val =
+              (heqv_T ⟨j.val - 2, by omega⟩).val := by
             apply Subtype.ext; rw [hek_eq, hek_eq, hij]
           have hidx := Fin.val_eq_of_eq (heqv_T.injective (Subtype.ext heq_edge))
           dsimp at hidx
@@ -226,9 +232,9 @@ theorem mem_graphBootstrapStep_starGraph_iff [Finite V] {G : SimpleGraph V} {r :
       · have hj0 : j = 0 := (starGraph_adj.mp hij).2.resolve_left hi0
         exact (this hij.symm hj0).symm
       subst hi0
-      have hj0 : j.1 ≠ 0 := Fin.val_ne_of_ne (starGraph_adj.mp hij).1.symm
+      have hj0 : j.val ≠ 0 := Fin.val_ne_of_ne (starGraph_adj.mp hij).1.symm
       rw [hg_zero]
-      by_cases hj1 : j.1 = 1
+      by_cases hj1 : j.val = 1
       · rw [hg_11 hj0 hj1]; exact hvw
       · rw [hg_ge hj0 hj1]; exact hwk_adj _
     let c : (starGraph (0 : Fin (r + 2))).Copy G := ⟨⟨g, @hg_adj⟩, hg_inj⟩
@@ -250,20 +256,20 @@ theorem mem_graphBootstrapStep_starGraph_iff [Finite V] {G : SimpleGraph V} {r :
             ⟨s(a, b), he'_adj⟩ := Subtype.ext Sym2.eq_swap
         exact hswap ▸ this b a he'_adj.symm (hswap.symm ▸ hne) hb0
       subst ha0
-      have hb0 : b.1 ≠ 0 := Fin.val_ne_of_ne (starGraph_adj.mp he'_adj).1.symm
-      have hb1 : b.1 ≠ 1 := by
+      have hb0 : b.val ≠ 0 := Fin.val_ne_of_ne (starGraph_adj.mp he'_adj).1.symm
+      have hb1 : b.val ≠ 1 := by
         intro hb1
         apply hne
         have hb_eq : b = 1 := Fin.ext (hb1.trans h1_val.symm)
         subst hb_eq
         rfl
       have hmap_k : c.mapEdgeSet ⟨s(0, b), he'_adj⟩ =
-          (heqv_T ⟨b.1 - 2, by omega⟩).1 := by
+          (heqv_T ⟨b.val - 2, by omega⟩).val := by
         apply Subtype.ext
-        have h_eq : (c.mapEdgeSet ⟨s(0, b), he'_adj⟩).1 = s(g 0, g b) := rfl
+        have h_eq : (c.mapEdgeSet ⟨s(0, b), he'_adj⟩).val = s(g 0, g b) := rfl
         rw [h_eq, hg_zero, hg_ge hb0 hb1, hek_eq]
       rw [hmap_k]
-      exact (hTsub (heqv_T ⟨b.1 - 2, by omega⟩).2).1
+      exact (hTsub (heqv_T ⟨b.val - 2, by omega⟩).property).1
 
 /-- For $r = 0$, the edge bootstrap percolation number of any finite graph is $0$. -/
 @[simp]
@@ -274,7 +280,7 @@ theorem edgeBootstrapNumber_zero [Finite V] (G : SimpleGraph V) :
     refine (isGraphPercolating_iff).mpr ⟨1, Set.eq_univ_iff_forall.mpr fun e ↦ ?_⟩
     rw [graphBootstrapIter_succ, graphBootstrapIter_zero, mem_graphBootstrapStep_starGraph_iff]
     right
-    induction e.1 using Sym2.inductionOn with | _ u v =>
+    induction e.val using Sym2.inductionOn with | _ u v =>
     exact ⟨u, Sym2.mem_mk_left u v, Nat.zero_le _⟩
   exact Nat.eq_zero_of_le_zero
     ((G.weakSaturationNumber_le_ncard hperc).trans_eq (Set.ncard_empty (α := G.edgeSet)))
@@ -301,35 +307,39 @@ theorem edgeBootstrapNumber_eq_card_edgeSet_of_forall_degree_le [Finite V]
     · exact he
     exfalso
     let w : V := otherEndpoint hv
-    have he_eq : e.1 = s(v, w) := sym2_eq_otherEndpoint hv
+    have he_eq : e.val = s(v, w) := sym2_eq_otherEndpoint hv
     have hw : w ∈ G.neighborSet v := by
       change G.Adj v w
       rw [← G.mem_edgeSet, ← he_eq]
-      exact e.2
-    let phi : {e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.1 ∧ e' ≠ e} → ↑(G.neighborSet v \ {w}) :=
+      exact e.property
+    let phi : {e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.val ∧ e' ≠ e} → ↑(G.neighborSet v \ {w}) :=
       fun e' ↦
-      ⟨otherEndpoint e'.2.2.1, by
-        have he'_eq : e'.1.1 = s(v, otherEndpoint e'.2.2.1) := sym2_eq_otherEndpoint e'.2.2.1
+      ⟨otherEndpoint e'.property.2.1, by
+        have he'_eq : e'.val.val = s(v, otherEndpoint e'.property.2.1) :=
+            sym2_eq_otherEndpoint e'.property.2.1
         refine ⟨?_, ?_⟩
-        · change G.Adj v (otherEndpoint e'.2.2.1)
+        · change G.Adj v (otherEndpoint e'.property.2.1)
           rw [← G.mem_edgeSet, ← he'_eq]
-          exact e'.1.2
+          exact e'.val.property
         · intro heq
-          apply e'.2.2.2
+          apply e'.property.2.2
           apply Subtype.ext
           rw [he'_eq, he_eq, heq]⟩
     have hphi_inj : Injective phi := by
       intro a b hab
       apply Subtype.ext
       apply Subtype.ext
-      have ha : a.1.1 = s(v, otherEndpoint a.2.2.1) := sym2_eq_otherEndpoint a.2.2.1
-      have hb : b.1.1 = s(v, otherEndpoint b.2.2.1) := sym2_eq_otherEndpoint b.2.2.1
-      have hval : otherEndpoint a.2.2.1 = otherEndpoint b.2.2.1 := congrArg Subtype.val hab
+      have ha : a.val.val = s(v, otherEndpoint a.property.2.1) :=
+          sym2_eq_otherEndpoint a.property.2.1
+      have hb : b.val.val = s(v, otherEndpoint b.property.2.1) :=
+          sym2_eq_otherEndpoint b.property.2.1
+      have hval : otherEndpoint a.property.2.1 = otherEndpoint b.property.2.1 :=
+          congrArg Subtype.val hab
       rw [ha, hb, hval]
-    have hle_diff : ({e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.1 ∧ e' ≠ e}).ncard ≤
+    have hle_diff : ({e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.val ∧ e' ≠ e}).ncard ≤
         (G.neighborSet v \ {w}).ncard := by
-      have h1 : ({e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.1 ∧ e' ≠ e}).ncard =
-          Nat.card {e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.1 ∧ e' ≠ e} :=
+      have h1 : ({e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.val ∧ e' ≠ e}).ncard =
+          Nat.card {e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.val ∧ e' ≠ e} :=
         (Nat.card_coe_set_eq _).symm
       have h2 : (G.neighborSet v \ {w}).ncard = Nat.card ↑(G.neighborSet v \ {w}) :=
         (Nat.card_coe_set_eq _).symm
@@ -371,8 +381,8 @@ theorem edgeBootstrapNumber_eq_card_edgeFinset_of_forall_degree_le
 
 private lemma mem_edgeBootstrap_of_incident_active [Finite V] {G : SimpleGraph V} {r : ℕ}
     {E : Set G.edgeSet} {v : V}
-    (hinc : r ≤ ({e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.1}).ncard) :
-    ∀ e : G.edgeSet, v ∈ e.1 → e ∈ G.graphBootstrapStep (starGraph (0 : Fin (r + 2))) E := by
+    (hinc : r ≤ ({e' : G.edgeSet | e' ∈ E ∧ v ∈ e'.val}).ncard) :
+    ∀ e : G.edgeSet, v ∈ e.val → e ∈ G.graphBootstrapStep (starGraph (0 : Fin (r + 2))) E := by
   intro e hv
   rw [mem_graphBootstrapStep_starGraph_iff]
   by_cases heE : e ∈ E
@@ -391,7 +401,7 @@ theorem edgeBootstrapNumber_le_mul_neighborBootstrapNumber [Finite V]
   · simp
   obtain ⟨S₀, hS₀_perc, hS₀_card⟩ := G.exists_isNeighborPercolatingSet_ncard_eq r
   have hEv : ∀ v : V, ∃ Ev : Set G.edgeSet,
-      Ev ⊆ {e : G.edgeSet | v ∈ e.1} ∧ Ev.ncard = min r ({e : G.edgeSet | v ∈ e.1}).ncard :=
+      Ev ⊆ {e : G.edgeSet | v ∈ e.val} ∧ Ev.ncard = min r ({e : G.edgeSet | v ∈ e.val}).ncard :=
     fun v ↦ Set.exists_subset_card_eq (min_le_right r _)
   choose Ev hEv_sub hEv_card using hEv
   let E₀ : Set G.edgeSet := ⋃ v ∈ S₀, Ev v
@@ -414,7 +424,7 @@ theorem edgeBootstrapNumber_le_mul_neighborBootstrapNumber [Finite V]
           rw [Finset.sum_const, nsmul_eq_mul, mul_comm, ← Set.ncard_coe_finset]
           simp
       _ = r * G.neighborBootstrapNumber r := by rw [hS₀_card]
-  have hstep_reach : ∀ i : ℕ, ∀ v ∈ G.neighborBootstrapIter r S₀ i, ∀ e : G.edgeSet, v ∈ e.1 →
+  have hstep_reach : ∀ i : ℕ, ∀ v ∈ G.neighborBootstrapIter r S₀ i, ∀ e : G.edgeSet, v ∈ e.val →
       e ∈ G.graphBootstrapIter (starGraph (0 : Fin (r + 2))) E₀ (i + 1) := by
     intro i
     induction i with
@@ -422,15 +432,15 @@ theorem edgeBootstrapNumber_le_mul_neighborBootstrapNumber [Finite V]
       intro v hv e hev
       rw [neighborBootstrapIter_zero] at hv
       have hEv_sub_E₀ : Ev v ⊆ E₀ := Set.subset_biUnion_of_mem hv
-      by_cases hdeg : ({e' : G.edgeSet | v ∈ e'.1}).ncard ≤ r
-      · have hEv_eq : Ev v = {e' : G.edgeSet | v ∈ e'.1} :=
+      by_cases hdeg : ({e' : G.edgeSet | v ∈ e'.val}).ncard ≤ r
+      · have hEv_eq : Ev v = {e' : G.edgeSet | v ∈ e'.val} :=
           Set.eq_of_subset_of_ncard_le (hEv_sub v)
             (by rw [hEv_card v, min_eq_right hdeg]) (Set.toFinite _)
         have he_Ev : e ∈ Ev v := by rw [hEv_eq]; exact hev
         exact subset_graphBootstrapIter _ _ _ 1 (hEv_sub_E₀ he_Ev)
       · push Not at hdeg
         have hmin : (Ev v).ncard = r := by rw [hEv_card v, min_eq_left hdeg.le]
-        have hinc : r ≤ ({e' : G.edgeSet | e' ∈ E₀ ∧ v ∈ e'.1}).ncard := by
+        have hinc : r ≤ ({e' : G.edgeSet | e' ∈ E₀ ∧ v ∈ e'.val}).ncard := by
           rw [← hmin]
           exact Set.ncard_le_ncard (fun e' he' ↦ ⟨hEv_sub_E₀ he', hEv_sub v he'⟩)
             (Set.toFinite _)
@@ -443,25 +453,25 @@ theorem edgeBootstrapNumber_le_mul_neighborBootstrapNumber [Finite V]
       · exact graphBootstrapIter_mono_step _ _ _ (Nat.le_succ _) (ih v hv e hev)
       · let E_act := G.graphBootstrapIter (starGraph (0 : Fin (r + 2))) E₀ (i + 1)
         let f : ↑(G.neighborSet v ∩ G.neighborBootstrapIter r S₀ i) →
-            {e' : G.edgeSet | e' ∈ E_act ∧ v ∈ e'.1} := fun w ↦
-          ⟨⟨s(v, w.1), w.2.1⟩,
-            ⟨ih w.1 w.2.2 ⟨s(v, w.1), w.2.1⟩ (Sym2.mem_mk_right v w.1),
-              Sym2.mem_mk_left v w.1⟩⟩
+            {e' : G.edgeSet | e' ∈ E_act ∧ v ∈ e'.val} := fun w ↦
+          ⟨⟨s(v, w.val), w.property.1⟩,
+            ⟨ih w.val w.property.2 ⟨s(v, w.val), w.property.1⟩ (Sym2.mem_mk_right v w.val),
+              Sym2.mem_mk_left v w.val⟩⟩
         have hf_inj : Injective f := by
           intro w₁ w₂ heq
-          have hsym := congrArg (fun z ↦ z.1.1) heq
-          change s(v, w₁.1) = s(v, w₂.1) at hsym
+          have hsym := congrArg (fun z ↦ z.val.val) heq
+          change s(v, w₁.val) = s(v, w₂.val) at hsym
           rw [Sym2.eq_iff] at hsym
           rcases hsym with ⟨_, h⟩ | ⟨_, h⟩
           · exact Subtype.ext h
-          · exact (w₁.2.1.ne h.symm).elim
+          · exact (w₁.property.1.ne h.symm).elim
         have hcard_le : (G.neighborSet v ∩ G.neighborBootstrapIter r S₀ i).ncard ≤
-            ({e' : G.edgeSet | e' ∈ E_act ∧ v ∈ e'.1}).ncard := by
+            ({e' : G.edgeSet | e' ∈ E_act ∧ v ∈ e'.val}).ncard := by
           have h1 : (G.neighborSet v ∩ G.neighborBootstrapIter r S₀ i).ncard =
               Nat.card ↑(G.neighborSet v ∩ G.neighborBootstrapIter r S₀ i) :=
             (Nat.card_coe_set_eq _).symm
-          have h2 : ({e' : G.edgeSet | e' ∈ E_act ∧ v ∈ e'.1}).ncard =
-              Nat.card {e' : G.edgeSet | e' ∈ E_act ∧ v ∈ e'.1} :=
+          have h2 : ({e' : G.edgeSet | e' ∈ E_act ∧ v ∈ e'.val}).ncard =
+              Nat.card {e' : G.edgeSet | e' ∈ E_act ∧ v ∈ e'.val} :=
             (Nat.card_coe_set_eq _).symm
           rw [h1, h2]
           exact Nat.card_le_card_of_injective f hf_inj
@@ -484,9 +494,9 @@ theorem neighborBootstrapNumber_le_edgeBootstrapNumber_add [Finite V]
       G.edgeBootstrapNumber r + ({v : V | (G.neighborSet v).ncard < r}).ncard := by
   obtain ⟨E₀, hE₀_perc, hE₀_card⟩ :=
     G.exists_isGraphPercolating_ncard_eq (starGraph (0 : Fin (r + 2)))
-  let pick : G.edgeSet → V := fun e ↦ Classical.choose (sym2_exists_mem e.1)
-  have hpick_mem : ∀ e : G.edgeSet, pick e ∈ e.1 := fun e ↦
-    Classical.choose_spec (sym2_exists_mem e.1)
+  let pick : G.edgeSet → V := fun e ↦ Classical.choose (sym2_exists_mem e.val)
+  have hpick_mem : ∀ e : G.edgeSet, pick e ∈ e.val := fun e ↦
+    Classical.choose_spec (sym2_exists_mem e.val)
   let S₀ : Set V := {v : V | (G.neighborSet v).ncard < r} ∪ pick '' E₀
   have hS₀_card : S₀.ncard ≤
       E₀.ncard + ({v : V | (G.neighborSet v).ncard < r}).ncard := by
@@ -501,7 +511,7 @@ theorem neighborBootstrapNumber_le_edgeBootstrapNumber_add [Finite V]
     neighborBootstrapStepSet_neighborBootstrapIter_card G r S₀
   have hS₀_sub : S₀ ⊆ V_inf := subset_neighborBootstrapIter G r S₀ (Nat.card V)
   have hedge_endpoint : ∀ t : ℕ, ∀ e ∈ G.graphBootstrapIter (starGraph (0 : Fin (r + 2))) E₀ t,
-      ∃ v ∈ e.1, v ∈ V_inf := by
+      ∃ v ∈ e.val, v ∈ V_inf := by
     intro t
     induction t with
     | zero =>
@@ -516,16 +526,16 @@ theorem neighborBootstrapNumber_le_edgeBootstrapNumber_add [Finite V]
       · by_cases hv_mem : v ∈ V_inf
         · exact ⟨v, hv, hv_mem⟩
         · let E_t := G.graphBootstrapIter (starGraph (0 : Fin (r + 2))) E₀ t
-          let psi : {e' : G.edgeSet | e' ∈ E_t ∧ v ∈ e'.1 ∧ e' ≠ e} →
+          let psi : {e' : G.edgeSet | e' ∈ E_t ∧ v ∈ e'.val ∧ e' ≠ e} →
               ↑(G.neighborSet v ∩ V_inf) := fun e' ↦
-            ⟨otherEndpoint e'.2.2.1, by
-              have he'_eq : e'.1.1 = s(v, otherEndpoint e'.2.2.1) :=
-                sym2_eq_otherEndpoint e'.2.2.1
+            ⟨otherEndpoint e'.property.2.1, by
+              have he'_eq : e'.val.val = s(v, otherEndpoint e'.property.2.1) :=
+                sym2_eq_otherEndpoint e'.property.2.1
               refine ⟨?_, ?_⟩
-              · change G.Adj v (otherEndpoint e'.2.2.1)
+              · change G.Adj v (otherEndpoint e'.property.2.1)
                 rw [← G.mem_edgeSet, ← he'_eq]
-                exact e'.1.2
-              · obtain ⟨u, hu_mem, hu_inf⟩ := ih e'.1 e'.2.1
+                exact e'.val.property
+              · obtain ⟨u, hu_mem, hu_inf⟩ := ih e'.val e'.property.1
                 rw [he'_eq, Sym2.mem_iff] at hu_mem
                 rcases hu_mem with rfl | rfl
                 · exact (hv_mem hu_inf).elim
@@ -534,14 +544,17 @@ theorem neighborBootstrapNumber_le_edgeBootstrapNumber_add [Finite V]
             intro a b hab
             apply Subtype.ext
             apply Subtype.ext
-            have ha : a.1.1 = s(v, otherEndpoint a.2.2.1) := sym2_eq_otherEndpoint a.2.2.1
-            have hb : b.1.1 = s(v, otherEndpoint b.2.2.1) := sym2_eq_otherEndpoint b.2.2.1
-            have hval : otherEndpoint a.2.2.1 = otherEndpoint b.2.2.1 := congrArg Subtype.val hab
+            have ha : a.val.val = s(v, otherEndpoint a.property.2.1) :=
+                sym2_eq_otherEndpoint a.property.2.1
+            have hb : b.val.val = s(v, otherEndpoint b.property.2.1) :=
+                sym2_eq_otherEndpoint b.property.2.1
+            have hval : otherEndpoint a.property.2.1 = otherEndpoint b.property.2.1 :=
+                congrArg Subtype.val hab
             rw [ha, hb, hval]
-          have hcard_le : ({e' : G.edgeSet | e' ∈ E_t ∧ v ∈ e'.1 ∧ e' ≠ e}).ncard ≤
+          have hcard_le : ({e' : G.edgeSet | e' ∈ E_t ∧ v ∈ e'.val ∧ e' ≠ e}).ncard ≤
               (G.neighborSet v ∩ V_inf).ncard := by
-            have h1 : ({e' : G.edgeSet | e' ∈ E_t ∧ v ∈ e'.1 ∧ e' ≠ e}).ncard =
-                Nat.card {e' : G.edgeSet | e' ∈ E_t ∧ v ∈ e'.1 ∧ e' ≠ e} :=
+            have h1 : ({e' : G.edgeSet | e' ∈ E_t ∧ v ∈ e'.val ∧ e' ≠ e}).ncard =
+                Nat.card {e' : G.edgeSet | e' ∈ E_t ∧ v ∈ e'.val ∧ e' ≠ e} :=
               (Nat.card_coe_set_eq _).symm
             have h2 : (G.neighborSet v ∩ V_inf).ncard = Nat.card ↑(G.neighborSet v ∩ V_inf) :=
               (Nat.card_coe_set_eq _).symm
@@ -590,7 +603,7 @@ section Witnesses
 private lemma edgeBootstrapNumber_top_fin_four_two_le :
     (⊤ : SimpleGraph (Fin 4)).edgeBootstrapNumber 2 ≤ 3 := by
   let E₀ : Set (⊤ : SimpleGraph (Fin 4)).edgeSet :=
-    {e | e.1 = s(0, 1) ∨ e.1 = s(0, 2) ∨ e.1 = s(1, 2)}
+    {e | e.val = s(0, 1) ∨ e.val = s(0, 2) ∨ e.val = s(1, 2)}
   have hperc : (⊤ : SimpleGraph (Fin 4)).IsGraphPercolating (starGraph (0 : Fin 4)) E₀ := by
     refine (isGraphPercolating_iff).mpr ⟨1, Set.eq_univ_iff_forall.mpr fun e ↦ ?_⟩
     rw [graphBootstrapIter_succ, graphBootstrapIter_zero, mem_graphBootstrapStep_starGraph_iff]
@@ -599,14 +612,14 @@ private lemma edgeBootstrapNumber_top_fin_four_two_le :
     · right
       have hcard2 : ∀ {x a : Fin 4} (hx : x ∈ ({0, 1, 2} : Finset (Fin 4))) (ha3 : a ≠ 3),
           2 ≤ ({e' : (⊤ : SimpleGraph (Fin 4)).edgeSet |
-            e' ∈ E₀ ∧ x ∈ e'.1 ∧ e' ≠ ⟨s(a, 3), ha3⟩}).ncard := by
+            e' ∈ E₀ ∧ x ∈ e'.val ∧ e' ≠ ⟨s(a, 3), ha3⟩}).ncard := by
         intro x a hx ha3
         have hset : ∃ e₁ e₂ : (⊤ : SimpleGraph (Fin 4)).edgeSet,
             e₁ ≠ e₂ ∧
             e₁ ∈ {e' : (⊤ : SimpleGraph (Fin 4)).edgeSet |
-              e' ∈ E₀ ∧ x ∈ e'.1 ∧ e' ≠ ⟨s(a, 3), ha3⟩} ∧
+              e' ∈ E₀ ∧ x ∈ e'.val ∧ e' ≠ ⟨s(a, 3), ha3⟩} ∧
             e₂ ∈ {e' : (⊤ : SimpleGraph (Fin 4)).edgeSet |
-              e' ∈ E₀ ∧ x ∈ e'.1 ∧ e' ≠ ⟨s(a, 3), ha3⟩} := by
+              e' ∈ E₀ ∧ x ∈ e'.val ∧ e' ≠ ⟨s(a, 3), ha3⟩} := by
           fin_cases x
           · refine ⟨⟨s(0, 1), by decide⟩, ⟨s(0, 2), by decide⟩, by decide, ?_, ?_⟩
             · refine ⟨Or.inl rfl, Sym2.mem_mk_left _ _, fun h ↦ ?_⟩
@@ -633,7 +646,7 @@ private lemma edgeBootstrapNumber_top_fin_four_two_le :
         obtain ⟨e₁, e₂, hne, he₁, he₂⟩ := hset
         have hsub : ({e₁, e₂} : Set (⊤ : SimpleGraph (Fin 4)).edgeSet) ⊆
             {e' : (⊤ : SimpleGraph (Fin 4)).edgeSet |
-              e' ∈ E₀ ∧ x ∈ e'.1 ∧ e' ≠ ⟨s(a, 3), ha3⟩} := by
+              e' ∈ E₀ ∧ x ∈ e'.val ∧ e' ≠ ⟨s(a, 3), ha3⟩} := by
           intro y hy
           rcases hy with rfl | rfl <;> assumption
         have h2 : ({e₁, e₂} : Set (⊤ : SimpleGraph (Fin 4)).edgeSet).ncard = 2 :=
@@ -677,20 +690,20 @@ theorem edgeBootstrapNumber_top_fin_four_two :
     (⊤ : SimpleGraph (Fin 4)).edgeBootstrapNumber 2 = 3 := by
   apply le_antisymm edgeBootstrapNumber_top_fin_four_two_le
   rw [edgeBootstrapNumber_def]
-  let val : Fin 4 → ℚ := fun i ↦ (i.1 : ℚ)
+  let val : Fin 4 → ℚ := fun i ↦ (i.val : ℚ)
   let w : (⊤ : SimpleGraph (Fin 4)).edgeSet → (Fin 3 → ℚ) := fun e ↦
     Sym2.lift ⟨fun i j ↦ ![1, val i + val j, val i * val j], fun i j ↦ by
-      ext k; fin_cases k <;> simp [add_comm, mul_comm]⟩ e.1
+      ext k; fin_cases k <;> simp [add_comm, mul_comm]⟩ e.val
   have hw : ∀ (S : (⊤ : SimpleGraph (Fin 4)).Subgraph),
       Nonempty (S.coe ≃g starGraph (0 : Fin 4)) →
       ∃ lam : S.edgeSet → ℚ, (∀ e, lam e ≠ 0) ∧
-        ∑ᶠ e : S.edgeSet, lam e • w ⟨e.1, S.edgeSet_subset e.2⟩ = 0 := by
+        ∑ᶠ e : S.edgeSet, lam e • w ⟨e.val, S.edgeSet_subset e.property⟩ = 0 := by
     rintro S ⟨iso⟩
     let _ : Fintype S.edgeSet := Fintype.ofFinite S.edgeSet
-    let v : Fin 4 := (iso.symm 0).1
-    let u₁ : Fin 4 := (iso.symm 1).1
-    let u₂ : Fin 4 := (iso.symm 2).1
-    let u₃ : Fin 4 := (iso.symm 3).1
+    let v : Fin 4 := (iso.symm 0).val
+    let u₁ : Fin 4 := (iso.symm 1).val
+    let u₂ : Fin 4 := (iso.symm 2).val
+    let u₃ : Fin 4 := (iso.symm 3).val
     have hne : v ≠ u₁ ∧ v ≠ u₂ ∧ v ≠ u₃ ∧ u₁ ≠ u₂ ∧ u₁ ≠ u₃ ∧ u₂ ≠ u₃ := by
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         exact fun h ↦ by
@@ -698,13 +711,13 @@ theorem edgeBootstrapNumber_top_fin_four_two :
           have := iso.symm.injective h'
           contradiction
     let lam : S.edgeSet → ℚ := fun e ↦
-      if s(v, u₁) = e.1 then (val u₂ - val u₃)
-      else if s(v, u₂) = e.1 then (val u₃ - val u₁)
+      if s(v, u₁) = e.val then (val u₂ - val u₃)
+      else if s(v, u₂) = e.val then (val u₃ - val u₁)
       else (val u₁ - val u₂)
     refine ⟨lam, fun e ↦ ?_, ?_⟩
     · simp only [lam]
       have hinj : Injective val := fun a b h ↦ Fin.ext (by
-        have h' : (a.1 : ℚ) = (b.1 : ℚ) := h
+        have h' : (a.val : ℚ) = (b.val : ℚ) := h
         exact_mod_cast h')
       split_ifs <;> simp [sub_ne_zero, hinj.ne, hne.2.2.2.1, hne.2.2.2.2.1.symm, hne.2.2.2.2.2]
     · have hadj1 : S.Adj v u₁ := by

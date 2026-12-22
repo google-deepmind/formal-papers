@@ -37,6 +37,12 @@ finite-dimensional real inner product space `E`, and establishes the `p = 2` bri
 ## Formalization notes
 
 None.
+
+## References
+
+* Félix del Teso, María Medina, Pablo Ochoa, *Higher-order asymptotic expansions and finite
+  difference schemes for the fractional p-Laplacian*, arXiv:2303.02502 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -257,7 +263,7 @@ private lemma integral_abs_inner_rpow_eq_of_norm_eq_one {e₁ e₂ : E}
   have hg : Measurable g := T.continuous.measurable.subtype_map _
   have hm : AEStronglyMeasurable (fun v : Metric.sphere (0 : E) 1 ↦ |⟪e₂, (v : E)⟫_ℝ| ^ α)
       ((uniformSphereMeasure E).map g) :=
-    ((continuous_const.inner continuous_subtype_val).abs.measurable.pow_const
+    ((continuous_const.inner continuous_subtypeVal).abs.measurable.pow_const
       α).aestronglyMeasurable
   have hmap := integral_map hg.aemeasurable hm
   rw [T.map_uniformSphereMeasure] at hmap

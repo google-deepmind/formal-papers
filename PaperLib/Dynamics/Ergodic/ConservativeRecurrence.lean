@@ -11,6 +11,7 @@ public import Mathlib.Dynamics.Ergodic.Ergodic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 
 /-!
@@ -66,6 +67,11 @@ theory together with Lebesgue density on the unit circle:
   `Complex.IsUnitCircleDensityPoint.pos_unitCircleMeasure_inter_ball`,
   `Complex.unitCircleMeasure_diff_densityPoints_eq_zero`,
   `Complex.no_isolated_points_of_subset_densityPoints`.
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -464,7 +470,7 @@ theorem exists_nontrivial_isNonsingular_not_measurePreserving :
     · rintro rfl; rfl
   have hC : Conservative Bool.not μ := by
     refine ⟨hns.quasiMeasurePreserving, fun s _ hμs ↦ ?_⟩
-    have hne : s.Nonempty := nonempty_iff_ne_empty.mpr (mt (hnull s).mpr hμs)
+    have hne : s.Nonempty := ne_empty_iff_nonempty.mp (mt (hnull s).mpr hμs)
     obtain ⟨b, hb⟩ := hne
     exact ⟨b, hb, 2, by decide, by cases b <;> simpa using hb⟩
   have hQE : QuasiErgodic Bool.not μ := by
@@ -499,7 +505,7 @@ theorem exists_nontrivial_not_isNonsingular :
       rw [Measure.map_apply measurable_const hs]
       have hs_empty : s = ∅ := by
         by_contra hne
-        obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.mpr hne
+        obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.mp hne
         have hpos : (0 : ℝ≥0∞) < Measure.count s :=
           (show (0 : ℝ≥0∞) < Measure.count ({x} : Set ℤ) by simp).trans_le
             (measure_mono (singleton_subset_iff.mpr hx))
@@ -831,7 +837,9 @@ theorem ae_isUnitCircleDensityPoint_of_measurableSet {A : Set ℂ} (hA : Measura
     rw [show ∫⁻ θ, f θ ∂volume = volume E from lintegral_indicator_one hEm]
     exact ne_top_of_le_ne_top (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)
       (measure_mono inter_subset_right)
-  have hdiff := Measure.ae_tendsto_setLAverage_ball (volume : Measure ℝ) hf_meas hf_fin
+  have : IsFiniteMeasure ((volume : Measure ℝ).withDensity f) :=
+    isFiniteMeasure_withDensity hf_fin
+  have hdiff := IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball (volume : Measure ℝ) hf_meas
   have hdiff_oo :
       ∀ᵐ θ₀ ∂(volume.restrict (Ioo (0 : ℝ) (2 * π))),
         Tendsto (fun r : ℝ ↦ ⨍⁻ y in Metric.ball θ₀ r, f y ∂volume) (𝓝[>] 0) (𝓝 (f θ₀)) :=

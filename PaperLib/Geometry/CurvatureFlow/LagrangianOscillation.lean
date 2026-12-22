@@ -5,6 +5,7 @@ public import PaperLib.Geometry.CurvatureFlow.LagrangianConcavity
 
 import PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov.InitialGluing
 import PaperLib.Geometry.CurvatureFlow.LagrangianQuadraticPotential
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
@@ -27,6 +28,11 @@ convex solutions of $\partial_t w(x, t) = \Theta(D^2_x w(x, t)) - \Theta_0$:
 - `CurvatureFlow.second_diff_supersol_lagrangian`, `CurvatureFlow.time_deriv_supersol_lagrangian`,
   `CurvatureFlow.exists_homogeneous_lagrangian_osc_contraction`,
   `CurvatureFlow.second_diff_supersol_lagrangian_fin2_witness`.
+
+## References
+
+* Arunima Bhattacharya, Micah Warren, Daniel Weser, *A Liouville type theorem for ancient
+  Lagrangian mean curvature flows*, arXiv:2407.12733 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

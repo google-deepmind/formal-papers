@@ -32,6 +32,11 @@ and `InfiniteWord.pansiotWord : ℕ → Fin 4`, all proved under standard Lean a
 ## Formalization notes
 
 None.
+
+## References
+
+* Michał Dębski, Jarosław Grytczuk, Bartłomiej Pawlik, *Extensions and reductions of squarefree
+  words*, arXiv:2209.08507 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,9 @@ where `η = α + β - γ - δ + 1`.
 
 * A. Ronveaux (ed.), *Heun's Differential Equations*, Oxford University Press, 1995, Part A, Ch. 1.
 * NIST *Digital Library of Mathematical Functions*, Ch. 31 (Heun Functions), §§31.2–31.3.
+* Mulyanto, Afif Jalu Pradipta, Ardian Nata Atmaja, Bobby Eka Gunara, *Heun Spectrum, Threshold
+  Hierarchy, and One-Loop Quantum Mass of the Christ--Lee Kink*, arXiv:2609.27178 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

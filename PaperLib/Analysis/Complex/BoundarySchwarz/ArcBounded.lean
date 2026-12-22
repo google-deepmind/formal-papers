@@ -7,6 +7,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import PaperLib.Analysis.Complex.BoundarySchwarz.Interior
 import PaperLib.Analysis.Complex.InnerFunction.SchwarzReflection
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
@@ -52,6 +54,8 @@ attained by `id` when $\alpha = \beta$.
   DOI `10.1007/978-3-662-02770-7`.
 - O. Lehto, *Univalent Functions and Teichmüller Spaces*, Springer, 1987,
   DOI `10.1007/978-1-4613-8652-0`.
+* V. N. Dubinin, *Some remarks on rotation theorems for complex polynomials*, arXiv:2102.01376
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,7 +285,7 @@ theorem halfPlaneCayley_exp_mul_I {t : ℝ} (htπ : t ∈ Ioo (-π) π) :
   have hexp_half : exp (((t / 2 : ℝ) : ℂ) * I) = c + s * I := by
     rw [Complex.exp_ofReal_mul_I]
   have hexp_sq : exp ((t : ℂ) * I) = (c + s * I) ^ 2 := by
-    rw [← hexp_half, ← Complex.exp_nat_mul]
+    rw [← hexp_half, ← exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -489,7 +493,7 @@ theorem mapsTo_slitComplToBall :
   set s : ℂ := exp ((1 / 2 : ℂ) * log (1 - w ^ 2)) with hs_def
   have hs_re : 0 < s.re := re_exp_half_log_pos_of_mem_slitPlane hslit
   have hs_sq : s ^ 2 = 1 - w ^ 2 := by
-    rw [hs_def, ← Complex.exp_nat_mul]
+    rw [hs_def, ← exp_natCast_mul]
     rw [show ((2 : ℕ) : ℂ) * ((1 / 2 : ℂ) * log (1 - w ^ 2)) = log (1 - w ^ 2) by
       push_cast; ring]
     exact Complex.exp_log hnz

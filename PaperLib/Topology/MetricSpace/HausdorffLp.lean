@@ -48,13 +48,16 @@ axioms hold on nonempty compact sets.
   `Metric.directedHausdorffDist_Icc_zero_one_zero_two_ne`,
   `Metric.lpHausdorffDist_top_Icc_zero_one_zero_two`,
   `Metric.lpHausdorffDist_one_Icc_zero_one_zero_two`,
-  `Metric.lpHausdorffDist_top_Icc_zero_one_self`,
-  `Metric.lpHausdorffDist_one_ne_top_Icc_witness`,
-  `Metric.directedHausdorffDist_Icc_zero_one_empty_witness`: concrete `[Nontrivial]` asymmetry,
-  norm-separation, and empty-target boundary witnesses on `ℝ`.
+  `Metric.lpHausdorffDist_top_Icc_zero_one_self`: concrete `[Nontrivial]` asymmetry and evaluation
+  witnesses on `ℝ`.
+
+## References
+
+* Sushovan Majhi, Jeffrey Vitter, Carola Wenk, *Approximating Gromov-Hausdorff Distance in
+  Euclidean Space*, arXiv:1912.13008 (2019) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Set
 open scoped ENNReal
@@ -70,6 +73,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 /-- The directed Hausdorff distance from `C` to `D` in a pseudometric space, defined as
 `sSup ((fun x ↦ infDist x D) '' C)`. When `C = ∅` or `D = ∅`, this evaluates to the totalized
 default `0`. -/
+@[expose]
 noncomputable def directedHausdorffDist (C D : Set X) : ℝ :=
   sSup ((fun x ↦ infDist x D) '' C)
 
@@ -375,6 +379,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 /-- The $\ell^r$-Hausdorff distance between subsets `C, D : Set X`, defined canonically via
 Mathlib's `PiLp r (fun _ : Fin 2 ↦ ℝ)` as the $\ell^r$-norm of the pair of directed Hausdorff
 distances `(directedHausdorffDist C D, directedHausdorffDist D C)`. -/
+@[expose]
 noncomputable def lpHausdorffDist (r : ℝ≥0∞) (C D : Set X) : ℝ :=
   ‖WithLp.toLp r ![directedHausdorffDist C D, directedHausdorffDist D C]‖
 
@@ -564,11 +569,11 @@ theorem lpHausdorffDist_top_Icc_zero_one_self :
     lpHausdorffDist ⊤ (Set.Icc (0 : ℝ) 1) (Set.Icc (0 : ℝ) 1) = 0 :=
   lpHausdorffDist_self ⊤ _
 
-/-- Separation witness across exponents `r = 1`, `r = 2`, and `r = ⊤` on `ℝ`: for `C = [0, 1]` and
+/- Separation witness across exponents `r = 1`, `r = 2`, and `r = ⊤` on `ℝ`: for `C = [0, 1]` and
 `D' = [1, 3]`, both directed Hausdorff distances are strictly positive (`1` and `2`), yielding
 `lpHausdorffDist 1 C D' = 3`, `lpHausdorffDist 2 C D' = √5`, and `lpHausdorffDist ⊤ C D' = 2`, so in
 particular `lpHausdorffDist 1 C D' ≠ lpHausdorffDist ⊤ C D'`. -/
-theorem lpHausdorffDist_one_ne_top_Icc_witness :
+example :
     directedHausdorffDist (Set.Icc (0 : ℝ) 1) (Set.Icc (1 : ℝ) 3) = 1 ∧
       directedHausdorffDist (Set.Icc (1 : ℝ) 3) (Set.Icc (0 : ℝ) 1) = 2 ∧
       lpHausdorffDist 1 (Set.Icc (0 : ℝ) 1) (Set.Icc (1 : ℝ) 3) = 3 ∧
@@ -611,10 +616,10 @@ theorem lpHausdorffDist_one_ne_top_Icc_witness :
   · rw [lpHausdorffDist_one_eq_add, lpHausdorffDist_def, hCE, hEC, norm_toLp_pair_top]
     norm_num
 
-/-- Empty-target boundary obstruction on `ℝ`: under the totalized `infDist · ∅ = 0` convention,
+/- Empty-target boundary obstruction on `ℝ`: under the totalized `infDist · ∅ = 0` convention,
 `directedHausdorffDist [0, 1] ∅ = 0` even though `[0, 1]` is not contained in `∅`, showing why
 `D.Nonempty` is necessary in `Metric.directedHausdorffDist_eq_zero_iff_subset`. -/
-theorem directedHausdorffDist_Icc_zero_one_empty_witness :
+example :
     directedHausdorffDist (Set.Icc (0 : ℝ) 1) (∅ : Set ℝ) = 0 ∧
       ¬ Set.Icc (0 : ℝ) 1 ⊆ (∅ : Set ℝ) := by
   refine ⟨?_, ?_⟩

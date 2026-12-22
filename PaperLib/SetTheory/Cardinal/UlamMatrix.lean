@@ -517,17 +517,17 @@ theorem eq_atomicPart_of_card_le_aleph_one {Ω : Type u} [MeasurableSpace Ω]
 weighted Dirac sum over `{x : Ω | μ {x} ≠ 0}`. -/
 theorem eq_sum_dirac_of_card_le_aleph_one {Ω : Type u} [MeasurableSpace Ω]
     (hcard : #Ω ≤ ℵ₁) (hSigma : ∀ S : Set Ω, MeasurableSet S) (μ : Measure Ω) [SFinite μ] :
-    μ = Measure.sum fun x : {x : Ω | μ {x} ≠ 0} ↦ μ {x.1} • Measure.dirac x.1 := by
+    μ = Measure.sum fun x : {x : Ω | μ {x} ≠ 0} ↦ μ {x.val} • Measure.dirac x.val := by
   have : DiscreteMeasurableSpace Ω := ⟨hSigma⟩
   conv_lhs => rw [eq_atomicPart_of_card_le_aleph_one hcard hSigma μ, μ.atomicPart_eq_sum_dirac]
   let e : μ.positiveSingletons ≃ {x : Ω | μ {x} ≠ 0} :=
-    { toFun := fun x ↦ ⟨x.1, (μ.mem_positiveSingletons_iff x.1).mp x.2⟩
-      invFun := fun x ↦ ⟨x.1, (μ.mem_positiveSingletons_iff x.1).mpr x.2⟩
+    { toFun := fun x ↦ ⟨x.val, (μ.mem_positiveSingletons_iff x.val).mp x.property⟩
+      invFun := fun x ↦ ⟨x.val, (μ.mem_positiveSingletons_iff x.val).mpr x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   ext s hs
   rw [Measure.sum_apply _ hs, Measure.sum_apply _ hs]
-  exact e.tsum_eq fun x : {x : Ω | μ {x} ≠ 0} ↦ (μ {x.1} • Measure.dirac x.1) s
+  exact e.tsum_eq fun x : {x : Ω | μ {x} ≠ 0} ↦ (μ {x.val} • Measure.dirac x.val) s
 
 /-- A countable Dirac probability representation of a measure `μ` on `Ω` consists of a sequence of
 points `ω : ℕ → Ω` and nonnegative weights `w : ℕ → ℝ≥0` with `HasSum w 1` such that
@@ -671,13 +671,13 @@ theorem exists_isCountableDiracProbRep_of_diffusePart_eq_zero {Ω : Type*} [Meas
   refine ⟨countableDiracPoint μ, countableDiracWeight μ, ?_⟩
   have hinj := injective_positiveSingletonsInj μ
   have hpt : ∀ a : ↥μ.positiveSingletons,
-      countableDiracPoint μ (positiveSingletonsInj μ a) = a.1 := fun a ↦ by
+      countableDiracPoint μ (positiveSingletonsInj μ a) = a.val := fun a ↦ by
     classical
     have hex : ∃ b : ↥μ.positiveSingletons, positiveSingletonsInj μ b = positiveSingletonsInj μ a :=
       ⟨a, rfl⟩
     simp [countableDiracPoint, hex, hinj hex.choose_spec]
   have hwt : ∀ a : ↥μ.positiveSingletons,
-      countableDiracWeight μ (positiveSingletonsInj μ a) = (μ {a.1}).toNNReal := fun a ↦ by
+      countableDiracWeight μ (positiveSingletonsInj μ a) = (μ {a.val}).toNNReal := fun a ↦ by
     classical
     have hex : ∃ b : ↥μ.positiveSingletons, positiveSingletonsInj μ b = positiveSingletonsInj μ a :=
       ⟨a, rfl⟩
@@ -706,7 +706,7 @@ theorem exists_isCountableDiracProbRep_of_diffusePart_eq_zero {Ω : Type*} [Meas
       exact hn (by simp [hwt0 hnot])
     rw [← hinj.tsum_eq hsupp]
     refine tsum_congr fun a ↦ ?_
-    rw [hpt a, hwt a, ENNReal.coe_toNNReal (measure_ne_top μ {a.1})]
+    rw [hpt a, hwt a, ENNReal.coe_toNNReal (measure_ne_top μ {a.val})]
   refine ⟨?_, hmeq⟩
   have huniv : (∑' n : ℕ, (countableDiracWeight μ n : ℝ≥0∞)) = 1 := by
     have h1 : μ Set.univ = 1 := measure_univ

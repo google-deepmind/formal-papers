@@ -32,6 +32,11 @@ containment of dilated small-cap cubes in a fixed parabolic slab.
   overlap estimates for cube families indexed by distinct integer grid vectors.
 * `MeasureTheory.hpSlabBoxDim`, `MeasureTheory.hpSlabWidthConst`,
   `MeasureTheory.closedCube_subset_slab`: parabolic slab containment of dilated small-cap cubes.
+
+## References
+
+* Changkeun Oh, *On decoupling and restriction estimates*, arXiv:2503.14276 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

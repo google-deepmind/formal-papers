@@ -5,22 +5,25 @@ public import PaperLib.Combinatorics.PermutationPattern.Baxter
 public import PaperLib.Combinatorics.PermutationPattern.SeparableRecord
 public import PaperLib.Combinatorics.PermutationPattern.SkewSum
 
+import PaperLib.Combinatorics.PermutationPattern.PosetDeletion
+
 /-!
 # Position Deletion, Point Inflation, and Block-Sum Helpers on Separable Permutations
 
 Local editing operations and block-sum corollaries for separable (`2413`- and `3142`-avoiding)
-permutations built on `PatternPerm.skewSum` (`PaperLib.Combinatorics.PermutationPattern.SkewSum`)
-and `PaperLib.PatternPerm.des_skewSum`
-(`PaperLib.Combinatorics.PermutationPattern.SeparableRecord`):
+permutations built on `PatternPerm.skewSum` (`PaperLib.Combinatorics.PermutationPattern.SkewSum`),
+`PaperLib.PatternPerm.des_skewSum` (`PaperLib.Combinatorics.PermutationPattern.SeparableRecord`),
+and `Equiv.Perm.deletePos` (`PaperLib.Combinatorics.PermutationPattern.PosetDeletion`):
 
 1. **Block-sum corollaries (`PatternPerm.ides_skewSum`, `PatternPerm.isSeparablePerm_directSum`,
    `PatternPerm.isSeparablePerm_skewSum`)**: inverse-descent formula for skew sums and direct
    separability preservation on `directSum` and `skewSum`.
 2. **Position deletion (`PatternPerm.deletePos`) and point inflation (`PatternPerm.pointInflate`)**:
-   single-position deletion matching `subperm (Finset.univ.erase k)`, increasing/decreasing point
-   inflation with descent formulas and separability preservation, the exact characterization
-   `eq_inflate_iff`, the delete-inflate commutation law `deletePos_inflate_of_ne`, and block-sum
-   commutation (`inflate_directSum_*`, `inflate_skewSum_*`, `complement_pointInflate`).
+   single-position deletion factored onto `Equiv.Perm.deletePos` and matching
+   `subperm (Finset.univ.erase k)`, increasing/decreasing point inflation with descent formulas and
+   separability preservation, the exact characterization `eq_inflate_iff`, the delete-inflate
+   commutation law `deletePos_inflate_of_ne`, and block-sum commutation
+   (`inflate_directSum_*`, `inflate_skewSum_*`, `complement_pointInflate`).
 
 ## Main declarations
 
@@ -31,9 +34,14 @@ and `PaperLib.PatternPerm.des_skewSum`
   `PatternPerm.deletePos_inflate_of_ne`, `PatternPerm.inflate_directSum_left`,
   `PatternPerm.inflate_directSum_right`, `PatternPerm.complement_pointInflate`,
   `PatternPerm.inflate_skewSum_left`, `PatternPerm.inflate_skewSum_right`.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace PatternPerm
 
@@ -65,60 +73,25 @@ end SkewSumCorollaries
 
 section DeleteAndInflate
 
-private def skipPos {m : ℕ} (k : Fin m) (i : Fin (m - 1)) : Fin m :=
-  ⟨if i.val < k.val then i.val else i.val + 1,
-    by have := i.isLt; have := k.isLt; split_ifs <;> omega⟩
-
 /-- Delete position `k` from `σ` (with `1 < σ.size`) and order-standardize the remaining
-positions to obtain a permutation of size `σ.size - 1`. -/
+positions to obtain a permutation of size `σ.size - 1`, factored via `Equiv.Perm.deletePos`. -/
 def deletePos (σ : PatternPerm) (hsz : 1 < σ.size) (k : Fin σ.size) : PatternPerm :=
-  let valFun (p : Equiv.Perm (Fin σ.size)) (c : Fin σ.size) (i : Fin (σ.size - 1)) : ℕ :=
-    let pos : Fin σ.size :=
-      ⟨if i.val < c.val then i.val else i.val + 1,
-        by have := i.isLt; have := c.isLt; split_ifs <;> omega⟩
-    let w := (p pos).val
-    if w < (p c).val then w else w - 1
-  have hlt : ∀ p c i, valFun p c i < σ.size - 1 := fun p c i ↦ by
-    dsimp only [valFun]
-    set pos : Fin σ.size :=
-      ⟨if i.val < c.val then i.val else i.val + 1,
-        by have := i.isLt; have := c.isLt; split_ifs <;> omega⟩
-    have hne : (p pos).val ≠ (p c).val := fun h ↦ by
-      have hv := congrArg Fin.val (p.injective (Fin.ext h))
-      dsimp [pos] at hv; split_ifs at hv <;> omega
-    have hw := (p pos).isLt; have hc := (p c).isLt
-    split_ifs <;> omega
-  let step (p : Equiv.Perm (Fin σ.size)) (c : Fin σ.size) (i : Fin (σ.size - 1)) :
-      Fin (σ.size - 1) := ⟨valFun p c i, hlt p c i⟩
-  have hinv : ∀ (p : Equiv.Perm (Fin σ.size)) (c : Fin σ.size) (i : Fin (σ.size - 1)),
-      step p.symm (p c) (step p c i) = i := fun p c i ↦ by
-    let pos : Fin σ.size :=
-      ⟨if i.val < c.val then i.val else i.val + 1,
-        by have := i.isLt; have := c.isLt; split_ifs <;> omega⟩
-    let y := step p c i
-    have hne : (p pos).val ≠ (p c).val := fun h ↦ by
-      have hv := congrArg Fin.val (p.injective (Fin.ext h))
-      dsimp [pos] at hv; split_ifs at hv <;> omega
-    have hy : y.val = if (p pos).val < (p c).val then (p pos).val else (p pos).val - 1 := rfl
-    have hpos' : (⟨if y.val < (p c).val then y.val else y.val + 1,
-        by have := y.isLt; have := (p c).isLt; split_ifs <;> omega⟩ : Fin σ.size) = p pos :=
-      Fin.ext <| by dsimp only; rw [hy]; split_ifs <;> omega
-    have hsym : (p.symm ⟨if y.val < (p c).val then y.val else y.val + 1,
-        by have := y.isLt; have := (p c).isLt; split_ifs <;> omega⟩).val = pos.val :=
-      congrArg Fin.val ((congrArg p.symm hpos').trans (p.symm_apply_apply pos))
-    have hsym_c : (p.symm (p c)).val = c.val := congrArg Fin.val (p.symm_apply_apply c)
-    refine Fin.ext ?_
-    change valFun p.symm (p c) y = i.val
-    dsimp only [valFun]; rw [hsym, hsym_c]; dsimp only [pos]; split_ifs <;> omega
-  ofPerm (by omega)
-    { toFun := step σ.perm k
-      invFun := step σ.perm.symm (σ.perm k)
-      left_inv := hinv σ.perm k
-      right_inv := fun j ↦ by
-        simpa only [Equiv.symm_symm, Equiv.symm_apply_apply] using hinv σ.perm.symm (σ.perm k) j }
+  let h : σ.size = (σ.size - 1) + 1 := by omega
+  ofPerm (Nat.sub_pos_of_lt hsz)
+    ((Equiv.permCongr (finCongr h) σ.perm).deletePos (k.cast h))
 
 @[simp, grind =] theorem size_deletePos (σ : PatternPerm) (hsz : 1 < σ.size)
-    (k : Fin σ.size) : (σ.deletePos hsz k).size = σ.size - 1 := rfl
+    (k : Fin σ.size) : (σ.deletePos hsz k).size = σ.size - 1 := by rfl
+
+private lemma val_succAbove_cast {m : ℕ} (h : m = (m - 1) + 1) (k : Fin m) (i : Fin (m - 1)) :
+    ((k.cast h).succAbove i).val = if i.val < k.val then i.val else i.val + 1 := by
+  by_cases hik : i.castSucc < k.cast h
+  · rw [Fin.succAbove_of_castSucc_lt _ _ hik]
+    have hlt : i.val < k.val := hik
+    simp [hlt]
+  · rw [Fin.succAbove_of_le_castSucc _ _ (not_lt.mp hik)]
+    have hge : ¬ i.val < k.val := hik
+    simp [hge]
 
 /-- Pointwise value formula for `σ.deletePos hsz k`. -/
 @[grind =] theorem val_perm_deletePos (σ : PatternPerm) (hsz : 1 < σ.size) (k : Fin σ.size)
@@ -128,7 +101,19 @@ def deletePos (σ : PatternPerm) (hsz : 1 < σ.size) (k : Fin σ.size) : Pattern
         by have := Nat.lt_of_lt_of_eq i.isLt (size_deletePos σ hsz k)
            have := k.isLt; split_ifs <;> omega⟩
       let w := (σ.perm pos).val
-      if w < (σ.perm k).val then w else w - 1 := rfl
+      if w < (σ.perm k).val then w else w - 1 := by
+  let h : σ.size = (σ.size - 1) + 1 := by omega
+  let ω := Equiv.permCongr (finCongr h) σ.perm
+  change (ω.deletePos (k.cast h) (i.cast (size_deletePos σ hsz k))).val = _
+  rw [Equiv.Perm.val_deletePos]
+  have hk_val : (ω (k.cast h)).val = (σ.perm k).val := rfl
+  have hpos_val : (ω ((k.cast h).succAbove (i.cast (size_deletePos σ hsz k)))).val =
+      (σ.perm ⟨if i.val < k.val then i.val else i.val + 1,
+        by have := Nat.lt_of_lt_of_eq i.isLt (size_deletePos σ hsz k)
+           have := k.isLt; split_ifs <;> omega⟩).val :=
+    congrArg Fin.val (congrArg σ.perm (Fin.ext (val_succAbove_cast h k
+      (i.cast (size_deletePos σ hsz k)))))
+  rw [hk_val, hpos_val]
 
 /-- Deleting position `k` preserves the strict relative order of remaining entries. -/
 theorem perm_deletePos_lt_iff (σ : PatternPerm) (hsz : 1 < σ.size) (k : Fin σ.size)
@@ -140,22 +125,20 @@ theorem perm_deletePos_lt_iff (σ : PatternPerm) (hsz : 1 < σ.size) (k : Fin σ
       σ.perm ⟨if j.val < k.val then j.val else j.val + 1,
         by have := Nat.lt_of_lt_of_eq j.isLt (size_deletePos σ hsz k)
            have := k.isLt; split_ifs <;> omega⟩ := by
-  simp only [Fin.lt_def, val_perm_deletePos]
-  set pi : Fin σ.size :=
-    ⟨if i.val < k.val then i.val else i.val + 1,
-      by have := Nat.lt_of_lt_of_eq i.isLt (size_deletePos σ hsz k)
-         have := k.isLt; split_ifs <;> omega⟩
-  set pj : Fin σ.size :=
-    ⟨if j.val < k.val then j.val else j.val + 1,
-      by have := Nat.lt_of_lt_of_eq j.isLt (size_deletePos σ hsz k)
-         have := k.isLt; split_ifs <;> omega⟩
-  have hpi : (σ.perm pi).val ≠ (σ.perm k).val := fun h ↦ by
-    have hv := congrArg Fin.val (σ.perm.injective (Fin.ext h))
-    dsimp [pi] at hv; split_ifs at hv <;> omega
-  have hpj : (σ.perm pj).val ≠ (σ.perm k).val := fun h ↦ by
-    have hv := congrArg Fin.val (σ.perm.injective (Fin.ext h))
-    dsimp [pj] at hv; split_ifs at hv <;> omega
-  split_ifs <;> omega
+  let h : σ.size = (σ.size - 1) + 1 := by omega
+  change (Equiv.permCongr (finCongr h) σ.perm).deletePos (k.cast h)
+        (i.cast (size_deletePos σ hsz k)) <
+      (Equiv.permCongr (finCongr h) σ.perm).deletePos (k.cast h)
+        (j.cast (size_deletePos σ hsz k)) ↔ _
+  rw [Equiv.Perm.deletePos_lt_iff]
+  simp only [Fin.lt_def]
+  have hpos : ∀ x : Fin (σ.size - 1),
+      ((Equiv.permCongr (finCongr h) σ.perm) ((k.cast h).succAbove x)).val =
+        (σ.perm ⟨if x.val < k.val then x.val else x.val + 1,
+          by have := x.isLt; have := k.isLt; split_ifs <;> omega⟩).val := fun x ↦
+    congrArg Fin.val (congrArg σ.perm (Fin.ext (val_succAbove_cast h k x)))
+  rw [hpos (i.cast (size_deletePos σ hsz k)), hpos (j.cast (size_deletePos σ hsz k))]
+  rfl
 
 private lemma eq_of_isOrderIsomorphic_cast {σ τ : PatternPerm} (hsz : σ.size = τ.size)
     (hiso : ∀ a b : Fin σ.size, σ.perm a < σ.perm b ↔ τ.perm (a.cast hsz) < τ.perm (b.cast hsz)) :
@@ -171,16 +154,17 @@ private lemma eq_of_isOrderIsomorphic_cast {σ τ : PatternPerm} (hsz : σ.size 
 theorem deletePos_eq_subperm (σ : PatternPerm) (hsz : 1 < σ.size) (k : Fin σ.size)
     (hne : (Finset.univ.erase k).Nonempty := Finset.card_pos.mp (by simp; omega)) :
     σ.deletePos hsz k = σ.subperm (Finset.univ.erase k) hne := by
+  let h : σ.size = (σ.size - 1) + 1 := by omega
   have hcard : (Finset.univ.erase k).card = σ.size - 1 := by simp
-  let pos : Fin (σ.size - 1) → Fin σ.size := skipPos k
-  have hpos_sm : StrictMono pos := fun a b hab ↦ by
-    simp only [Fin.lt_def, pos, skipPos] at hab ⊢; split_ifs <;> omega
+  let pos : Fin (σ.size - 1) → Fin σ.size := fun i ↦ ((k.cast h).succAbove i).cast h.symm
+  have hpos_sm : StrictMono pos := fun a b hab ↦
+    Fin.strictMono_succAbove (k.cast h) hab
   have himg : Finset.univ.map (OrderEmbedding.ofStrictMono pos hpos_sm).toEmbedding =
       Finset.univ.erase k := by
     refine Finset.eq_of_subset_of_card_le ?_ (by simp)
     intro x hx; rcases Finset.mem_map.mp hx with ⟨i, _, rfl⟩
     refine Finset.mem_erase.mpr ⟨fun heq ↦ ?_, Finset.mem_univ _⟩
-    have hv := congrArg Fin.val heq; dsimp [pos, skipPos] at hv; split_ifs at hv <;> omega
+    exact Fin.succAbove_ne (k.cast h) i (Fin.ext (by simpa [pos] using congrArg Fin.val heq))
   have henum : ∀ j : Fin (Finset.univ.erase k).card,
       enumFinset (Finset.univ.erase k) j = pos (j.cast hcard) := fun j ↦ by
     let iso := (Finset.univ.erase k).orderIsoOfFin hcard
@@ -197,8 +181,14 @@ theorem deletePos_eq_subperm (σ : PatternPerm) (hsz : 1 < σ.size) (k : Fin σ.
     rw [size_subperm, size_deletePos, hcard]
   symm; refine eq_of_isOrderIsomorphic_cast hsub_sz fun i j ↦ ?_
   have he : ∀ x : Fin (σ.subperm (Finset.univ.erase k) hne).size,
-      enumFinset (Finset.univ.erase k) x = skipPos k (x.cast hsub_sz) := fun x ↦
-    (henum (x.cast (size_subperm _ _ _))).trans (Fin.ext rfl)
+      enumFinset (Finset.univ.erase k) x =
+        ⟨if (x.cast hsub_sz).val < k.val then (x.cast hsub_sz).val
+          else (x.cast hsub_sz).val + 1,
+          by have := Nat.lt_of_lt_of_eq (x.cast hsub_sz).isLt (size_deletePos σ hsz k)
+             have := k.isLt; split_ifs <;> omega⟩ := fun x ↦ by
+    have h1 := henum (x.cast (size_subperm σ (Finset.univ.erase k) hne))
+    exact Fin.ext ((congrArg Fin.val h1).trans
+      (val_succAbove_cast h k (x.cast (hsub_sz.trans (size_deletePos σ hsz k)))))
   have hsi := isOrderIsomorphic_subperm σ (Finset.univ.erase k) hne i j
   dsimp only at hsi
   rw [he i, he j] at hsi
@@ -213,7 +203,7 @@ theorem deletePos_le (σ : PatternPerm) (hsz : 1 < σ.size) (k : Fin σ.size) :
 /-- Inflate position `k` of `τ` by an increasing (`s = true`, `⊕`) or decreasing (`s = false`,
 `⊖`) adjacent pair of consecutive values `v, v + 1` (with `v = (τ.perm k).val`), shifting all
 values `> v` up by `1`. -/
-def pointInflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) : PatternPerm :=
+@[expose] def pointInflate (τ : PatternPerm) (s : Bool) (k : Fin τ.size) : PatternPerm :=
   let valFun (p : Equiv.Perm (Fin τ.size)) (c : Fin τ.size) (i : Fin (τ.size + 1)) : ℕ :=
     if _ : i.val < c.val then
       let w := (p ⟨i.val, by omega⟩).val

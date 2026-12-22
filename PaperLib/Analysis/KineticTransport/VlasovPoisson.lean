@@ -84,6 +84,8 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   for general initial data*, J. Differential Equations (1992), `doi:10.1016/0022-0396(92)90033-j`.
 * G. Loeper, *Uniqueness of the solution to the Vlasov–Poisson system with bounded density*,
   J. Math. Pures Appl. (2006), `doi:10.1016/j.matpur.2006.01.005`.
+* Stephen Pankavich, *Scattering and Asymptotic Behavior of Solutions to the Vlasov-Poisson
+  System in High Dimension*, arXiv:2201.09464 (2022) (CC BY 4.0).
 -/
 
 public section
@@ -126,7 +128,7 @@ lemma vlasovSelfField_def (d : ℕ) (f : ℝ → Ed(d) → Ed(d) → ℝ) :
     fun _ ↦ 0 from funext (vlasovMacroscopicDensity_zero d t), newtonianField_zero]
 
 /-- Characteristic trajectory pair $(X, V)$ on $I \subseteq \mathbb{R}$ anchored at
-$(\tau, x, v)$ (`\label{def:kt-vp-char-lifespan}`). -/
+$(\tau, x, v)$. -/
 structure IsVlasovCharacteristicOn (d : ℕ) (E : ℝ → Ed(d) → Ed(d)) (I : Set ℝ) (τ : ℝ)
     (x v : Ed(d)) (X V : ℝ → Ed(d)) : Prop where
   init_x : X τ = x
@@ -138,7 +140,8 @@ structure IsVlasovCharacteristicOn (d : ℕ) (E : ℝ → Ed(d) → Ed(d)) (I : 
     {τ : ℝ} {x v : Ed(d)} {X V : ℝ → Ed(d)} :
     IsVlasovCharacteristicOn d E I τ x v X V ↔ X τ = x ∧ V τ = v ∧
       (∀ t ∈ I, HasDerivWithinAt X (V t) I t) ∧ (∀ t ∈ I, HasDerivWithinAt V (E t (X t)) I t) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.init_x, h.init_v, h.hasDerivWithinAt_x, h.hasDerivWithinAt_v⟩, fun h ↦ ⟨h.1, h.2.1,
+      h.2.2.1, h.2.2.2⟩⟩
 
 /-- Pointwise Vlasov transport operator $\partial_t f + D_x f(\cdot)(v) + D_v f(\cdot)(E(t, x))$
 using the two-sided time derivative. -/
@@ -185,7 +188,7 @@ lemma vlasovTransportEvalWithin_eq_vlasovTransportEval {d : ℕ} {E : ℝ → Ed
   simp only [vlasovTransportEvalWithin_apply, vlasovTransportEval_apply, hd.derivWithin hU]
 
 /-- Half-open forward lifespan interval $I(T) = [0, T)$ for $T < \infty$ and $[0, \infty)$ for
-$T = \infty$ (`\label{def:kt-vp-char-lifespan}`). -/
+$T = \infty$. -/
 @[expose] noncomputable def lifespanInterval (T : ℝ≥0∞) : Set ℝ :=
   if T = ⊤ then Ici 0 else Ico 0 T.toReal
 
@@ -214,7 +217,7 @@ lemma subset_Ici_zero_lifespanInterval (T : ℝ≥0∞) : lifespanInterval T ⊆
 
 /-- Local-in-time field regularity on $I \subseteq \mathbb{R}$: $E$ is jointly continuous on
 $I \times \mathbb{R}^d$, and on every compact $K \subseteq I$ it is uniformly bounded and
-uniformly spatially Lipschitz (`\label{def:kt-vp-regular-field}`). -/
+uniformly spatially Lipschitz. -/
 structure IsLocallyRegularFieldOn (d : ℕ) (E : ℝ → Ed(d) → Ed(d)) (I : Set ℝ) : Prop where
   continuousOn : ContinuousOn (fun p : ℝ × Ed(d) ↦ E p.1 p.2) (I ×ˢ univ)
   exists_bounds_on_compact : ∀ K ⊆ I, IsCompact K →
@@ -224,7 +227,7 @@ structure IsLocallyRegularFieldOn (d : ℕ) (E : ℝ → Ed(d) → Ed(d)) (I : S
 
 /-- Classical $C^1$ solution of the repulsive Vlasov–Poisson system on a convex interval
 $I \subseteq \mathbb{R}$ containing $0$, allowing heavy velocity tails without auxiliary velocity
-moment bounds (`\label{def:kt-vp-classical-solution}`).
+moment bounds.
 Characteristic flows and Liouville measure preservation are proved separately rather than
 assumed in this predicate. -/
 structure IsClassicalVlasovPoissonOn (d : ℕ) (f : ℝ → Ed(d) → Ed(d) → ℝ) (I : Set ℝ) : Prop where
@@ -264,16 +267,17 @@ structure IsClassicalVlasovPoissonOn (d : ℕ) (f : ℝ → Ed(d) → Ed(d) → 
         (∀ s ∈ K, ∀ x, ‖fderiv ℝ (vlasovMacroscopicDensity d f s) x‖ ≤ L_ρ)) ∧
       (∀ t ∈ I, ∀ x v,
         I.Nontrivial → vlasovTransportEvalWithin d (vlasovSelfField d f) f I t x v = 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, fun _ ht ↦ h.6 ht, fun _ ht ↦ h.7 ht, fun _ ht ↦ h.8 ht,
-    h.9, fun _ ht ↦ h.10 ht, h.11, fun _ hK ↦ h.12 hK, fun _ ht ↦ h.13 ht⟩,
+  ⟨fun h ↦ ⟨h.zero_mem, h.convex, h.contDiffOn, h.init_nonneg, h.exists_init_sup, fun _ ht ↦
+      h.tendsto_cocompact ht, fun _ ht ↦ h.integrable_uncurry ht, fun _ ht ↦ h.integrable_vel ht,
+    h.continuousOn_l1Norm, fun _ ht ↦ h.contDiff_density ht, h.continuousOn_density, fun _ hK ↦
+        h.exists_density_bounds hK, fun _ ht ↦ h.vlasov_eq_within ht⟩,
    fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, fun ht ↦ h.2.2.2.2.2.1 _ ht,
     fun ht ↦ h.2.2.2.2.2.2.1 _ ht, fun ht ↦ h.2.2.2.2.2.2.2.1 _ ht,
     h.2.2.2.2.2.2.2.2.1, fun ht ↦ h.2.2.2.2.2.2.2.2.2.1 _ ht,
     h.2.2.2.2.2.2.2.2.2.2.1, fun hK ↦ h.2.2.2.2.2.2.2.2.2.2.2.1 _ hK,
     fun ht ↦ h.2.2.2.2.2.2.2.2.2.2.2.2 _ ht⟩⟩
 
-/-- Global forward-in-time classical $C^1$ solution of Vlasov–Poisson on $[0, \infty)$
-(`\label{def:kt-vp-classical-solution}`). -/
+/-- Global forward-in-time classical $C^1$ solution of Vlasov–Poisson on $[0, \infty)$. -/
 @[expose] def IsGlobalClassicalVlasovPoisson (d : ℕ) (f : ℝ → Ed(d) → Ed(d) → ℝ) : Prop :=
   IsClassicalVlasovPoissonOn d f (Ici 0)
 
@@ -283,8 +287,7 @@ lemma isGlobalClassicalVlasovPoisson_def (d : ℕ) (f : ℝ → Ed(d) → Ed(d) 
     IsGlobalClassicalVlasovPoisson d f ↔ IsClassicalVlasovPoissonOn d f (Ici 0) := Iff.rfl
 
 /-- General Japanese-bracket weighted $W^{1,\infty}$ initial-data class with weight
-$\langle a x - b v\rangle^p = (1 + \|a x - b v\|^2)^{p/2}$
-(`\label{def:kt-vp-classical-solution}`). -/
+$\langle a x - b v\rangle^p = (1 + \|a x - b v\|^2)^{p/2}$. -/
 structure HasWeightedW1InftyDecay (d : ℕ) (a b p : ℝ) (f₀ : Ed(d) → Ed(d) → ℝ) : Prop where
   contDiff : ContDiff ℝ 1 (uncurry f₀)
   nonneg : ∀ x v : Ed(d), 0 ≤ f₀ x v
@@ -303,10 +306,11 @@ structure HasWeightedW1InftyDecay (d : ℕ) (a b p : ℝ) (f₀ : Ed(d) → Ed(d
         (∀ x v, (1 + ‖a • x - b • v‖ ^ 2) ^ (p / 2) * |f₀ x v| ≤ C₀) ∧
         (∀ x v, (1 + ‖a • x - b • v‖ ^ 2) ^ (p / 2) * ‖fderiv ℝ (fun y ↦ f₀ y v) x‖ ≤ C_x) ∧
         (∀ x v, (1 + ‖a • x - b • v‖ ^ 2) ^ (p / 2) * ‖fderiv ℝ (fun u ↦ f₀ x u) v‖ ≤ C_v) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.contDiff, h.nonneg, h.integrable, h.exists_weighted_bounds⟩, fun h ↦ ⟨h.1, h.2.1,
+      h.2.2.1, h.2.2.2⟩⟩
 
 /-- Non-focusing Japanese-bracket weighted $W^{1,\infty}$ initial-data class requiring $b > 0$
-and super-critical velocity decay $p > d$ (`\label{def:kt-vp-classical-solution}`). -/
+and super-critical velocity decay $p > d$. -/
 @[expose] def IsNonFocusingVlasovData (d : ℕ) (a b p : ℝ)
     (f₀ : Ed(d) → Ed(d) → ℝ) : Prop :=
   0 < b ∧ (d : ℝ) < p ∧ HasWeightedW1InftyDecay d a b p f₀
@@ -529,7 +533,7 @@ noncomputable def vlasovCharV (d : ℕ) (E : ℝ → Ed(d) → Ed(d)) (τ : ℝ)
     vlasovCharV d E τ x v τ = v := by simp [vlasovCharV]
 
 /-- `vlasovCharFlow` satisfies the Vlasov characteristic ODE on any convex `I` for any
-`IsLocallyRegularFieldOn d E I` (`\label{thm:kt-vp-characteristics}`). -/
+`IsLocallyRegularFieldOn d E I`. -/
 theorem isVlasovCharacteristicOn_vlasovCharFlow {d : ℕ} {E : ℝ → Ed(d) → Ed(d)} {I : Set ℝ}
     (hI : Convex ℝ I) (hE : IsLocallyRegularFieldOn d E I) {τ : ℝ} (hτ : τ ∈ I) (x v : Ed(d)) :
     IsVlasovCharacteristicOn d E I τ x v (vlasovCharX d E τ x v) (vlasovCharV d E τ x v) :=
@@ -596,7 +600,7 @@ noncomputable def vlasovCharFlowEquiv {d : ℕ} {E : ℝ → Ed(d) → Ed(d)} {I
   exact PaperLib.Analysis.ODE.secondOrderFlowEquiv_apply hI hE.continuousOn
     hE.exists_bounds_on_compact hτ ht p
 
-/-- **Liouville's Theorem on $\mathbb{R}^{2d}$** (`\label{thm:kt-vp-liouville}`): for any locally
+/-- **Liouville's Theorem on $\mathbb{R}^{2d}$**: for any locally
 regular electric field `E` on a convex set `I ⊆ ℝ` and any `τ, t ∈ I`, the phase-space
 characteristic flow `vlasovCharFlowEquiv hI hE hτ ht` preserves Lebesgue volume on
 `Ed(d) × Ed(d)`. -/
@@ -1196,13 +1200,13 @@ theorem isLocallyRegularFieldOn (h : IsClassicalVlasovPoissonOn d f I) :
     exact ⟨B, L, hB, hL, hBbd, hLbd⟩
 
 /-- Spatial characteristic trajectory $\mathcal{X}(\tau, x, v)(s)$ associated to `h`, constructed
-via `PaperLib.Analysis.ODE.secondOrderFlow` (`\label{thm:kt-vp-characteristics}`). -/
+via `PaperLib.Analysis.ODE.secondOrderFlow`. -/
 noncomputable def charX (_h : IsClassicalVlasovPoissonOn d f I) :
     ℝ → Ed(d) → Ed(d) → ℝ → Ed(d) :=
   vlasovCharX d (vlasovSelfField d f)
 
 /-- Velocity characteristic trajectory $\mathcal{V}(\tau, x, v)(s)$ associated to `h`, constructed
-via `PaperLib.Analysis.ODE.secondOrderFlow` (`\label{thm:kt-vp-characteristics}`). -/
+via `PaperLib.Analysis.ODE.secondOrderFlow`. -/
 noncomputable def charV (_h : IsClassicalVlasovPoissonOn d f I) :
     ℝ → Ed(d) → Ed(d) → ℝ → Ed(d) :=
   vlasovCharV d (vlasovSelfField d f)
@@ -1397,10 +1401,9 @@ theorem eq_zero_of_isClassicalVlasovPoissonOn_init_zero {d : ℕ} {g : ℝ → E
     {t : ℝ} (ht : t ∈ I) (x v : Ed(d)) : g t x v = 0 := by
   rw [hg.eq_at_charFlow hg.zero_mem ht, hg0]
 
-/-- **Vacuum global existence and uniqueness (under standard Lean axioms)**
-(`\label{thm:kt-vp-vacuum}`): for $f_0 \equiv 0$, there exists a global classical
-Vlasov–Poisson solution $f$, and any classical solution $g$ on $I$ with $g(0) = 0$ agrees with $f$
-throughout $I$. -/
+/-- **Vacuum global existence and uniqueness (under standard Lean axioms)**: for $f_0 \equiv 0$,
+there exists a global classical Vlasov–Poisson solution $f$, and any classical solution $g$ on
+$I$ with $g(0) = 0$ agrees with $f$ throughout $I$. -/
 theorem exists_unique_global_vlasovPoisson_zero (d : ℕ) :
     IsNonFocusingVlasovData d 0 1 ((d : ℝ) + 1) 0 ∧
     ∃ f : ℝ → Ed(d) → Ed(d) → ℝ, (∀ x v, f 0 x v = 0) ∧ IsGlobalClassicalVlasovPoisson d f ∧

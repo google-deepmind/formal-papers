@@ -40,6 +40,12 @@ normal form for anti-unitary involutions, and explicit low-dimensional witnesses
   `Matrix.neg_one_mem_unitaryGroup`, `Matrix.neg_one_isSymm`,
   `Matrix.fin_two_neg_one_takagi_witness`,
   `Matrix.exists_nonDiagonal_unitarySymmetric_fin_two_witness`.
+
+## References
+
+* Zhen-Yuan Yang, Jian Yang, Chen Fang, Zheng-Xin Liu, *A Hamiltonian Approach for Obtaining
+  Irreducible Projective Representations and the $k\cdot p$ Perturbation for Anti-unitary
+  Symmetry Groups*, arXiv:2101.01830 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,19 +187,13 @@ private lemma exists_orthonormalBasis_joint_eigenvectors_of_commute
   let e : ι ≃ Fin (Module.finrank ℝ E) := Fintype.equivFinOfCardEq hι
   let p : Fin (Module.finrank ℝ E) → J := fun k ↦
     hVJ.subordinateOrthonormalBasisIndex rfl k hOJ
-  refine ⟨b₀.reindex e.symm, fun j ↦ (p (e j)).1.2, fun j ↦ (p (e j)).1.1, fun j ↦ ?_⟩
+  refine ⟨b₀.reindex e.symm, fun j ↦ (p (e j)).val.2, fun j ↦ (p (e j)).val.1, fun j ↦ ?_⟩
   have hmem := hVJ.subordinateOrthonormalBasis_subordinate rfl (e j) hOJ
   rw [OrthonormalBasis.reindex_apply, Equiv.symm_symm]
   exact ⟨Module.End.mem_eigenspace_iff.mp (Submodule.mem_inf.mp hmem).1,
     Module.End.mem_eigenspace_iff.mp (Submodule.mem_inf.mp hmem).2⟩
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-omit [DecidableEq ι] in
-private lemma map_ofReal_mul (A B : Matrix ι ι ℝ) :
-    (A * B).map ((↑) : ℝ → ℂ) = A.map ((↑) : ℝ → ℂ) * B.map ((↑) : ℝ → ℂ) := by
-  ext i j
-  simp [Matrix.mul_apply]
 
 private lemma eq_mul_diagonal_mul_transpose_of_forall_mulVec
     (b : OrthonormalBasis ι ℝ (EuclideanSpace ℝ ι)) (A : Matrix ι ι ℝ) (d : ι → ℝ)
@@ -491,8 +491,8 @@ theorem UnitaryGroup.exists_isSymm_sq_eq (M : unitaryGroup ι ℂ)
       (U : Matrix ι ι ℂ) * (U : Matrix ι ι ℂ) = (M : Matrix ι ι ℂ) ∧
       (star U : Matrix ι ι ℂ) * (M : Matrix ι ι ℂ) * (U : Matrix ι ι ℂ).map star = 1 := by
   have hS : (M : Matrix ι ι ℂ).IsSymm :=
-    isSymm_of_mem_unitaryGroup_of_mul_map_star_eq_one M.2 hM
-  obtain ⟨U, hU_mem, hU_symm, hU_sq, hTak⟩ := hS.exists_symm_unitary_sq_eq M.2
+    isSymm_of_mem_unitaryGroup_of_mul_map_star_eq_one M.property hM
+  obtain ⟨U, hU_mem, hU_symm, hU_sq, hTak⟩ := hS.exists_symm_unitary_sq_eq M.property
   refine ⟨⟨U, hU_mem⟩, hU_symm, hU_sq, ?_⟩
   simpa [star_eq_conjTranspose] using hTak
 
@@ -513,7 +513,7 @@ theorem exists_orthonormalBasis_mulVec_conj_eq_self {ι : Type*} [Fintype ι] [D
   obtain ⟨U, _, _, hTak⟩ := UnitaryGroup.exists_isSymm_sq_eq M hM
   have hMU : (M : Matrix ι ι ℂ) * (U : Matrix ι ι ℂ).map star = (U : Matrix ι ι ℂ) := by
     have hUU : (U : Matrix ι ι ℂ) * (star U : Matrix ι ι ℂ) = 1 :=
-      mem_unitaryGroup_iff.mp U.2
+      mem_unitaryGroup_iff.mp U.property
     calc
       (M : Matrix ι ι ℂ) * (U : Matrix ι ι ℂ).map star
           = ((U : Matrix ι ι ℂ) * (star U : Matrix ι ι ℂ)) *

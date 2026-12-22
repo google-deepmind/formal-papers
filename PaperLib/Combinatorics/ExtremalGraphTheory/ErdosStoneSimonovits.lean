@@ -57,6 +57,11 @@ all `r : ℕ`).
      `r`-uniform hypergraph (`r : ℕ`) with `#F.edges ≤ 2` has `singleTuranDensity F = 0`.
 4. **Non-vacuity and sharpness witnesses**: concrete evaluations on `K_4 - e`, `K_3`, and a
    two-edge `3`-uniform hypergraph on `Fin 5`.
+
+## References
+
+* Weichan Liu, Xiangxiang Nie, Simón Piga, Bjarne Schülke, *Upper bounds on the running time of
+  bootstrap percolation*, arXiv:2604.22630 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -344,7 +349,7 @@ theorem chromaticNumber_top_deleteEdges_singleton {t : ℕ} {e : Sym2 (Fin t)}
         intro x y hadj hxy
         rw [deleteEdges_adj, top_adj, Set.mem_singleton_iff] at hadj
         rcases hadj with ⟨hne, hne_edge⟩
-        have hval : (f x).1 = (f y).1 := congrArg Subtype.val hxy
+        have hval : (f x).val = (f y).val := congrArg Subtype.val hxy
         by_cases hx : x = v <;> by_cases hy : y = v
         · exact hne (hx.trans hy.symm)
         · simp only [f, hx, hy, ↓reduceDIte] at hval
@@ -364,13 +369,13 @@ theorem chromaticNumber_top_deleteEdges_singleton {t : ℕ} {e : Sym2 (Fin t)}
           intro x y hxy
           rw [deleteEdges_adj, top_adj, Set.mem_singleton_iff]
           refine ⟨Subtype.coe_ne_coe.mpr hxy, fun hmem ↦ ?_⟩
-          have hv : v ∈ s(x.1, y.1) := by
+          have hv : v ∈ s(x.val, y.val) := by
             rw [hmem]
             exact Sym2.mem_mk_right u v
           rw [Sym2.mem_iff] at hv
           rcases hv with hvx | hvy
-          · exact x.2 hvx.symm
-          · exact y.2 hvy.symm⟩
+          · exact x.property hvx.symm
+          · exact y.property hvy.symm⟩
       have htop : (⊤ : SimpleGraph S).chromaticNumber = ((t - 1 : ℕ) : ℕ∞) := by
         rw [chromaticNumber_top, hcardS]
       exact htop ▸ chromaticNumber_le_of_hom φ
@@ -548,7 +553,7 @@ theorem isPartite_of_card_edges_le_two {r : ℕ} (hr : 1 ≤ r) {U : Type*}
     intro e he
     rw [hemp] at he
     exact (notMem_empty _ he).elim
-  · obtain ⟨e₁, he₁⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+  · obtain ⟨e₁, he₁⟩ := Finset.ne_empty_iff_nonempty.mp hemp
     have hex : ∃ e₂ ∈ F.edges, F.edges ⊆ {e₁, e₂} := by
       by_cases hsub : F.edges ⊆ {e₁}
       · exact ⟨e₁, he₁, hsub.trans (by simp)⟩
@@ -579,14 +584,14 @@ theorem isPartite_of_card_edges_le_two {r : ℕ} (hr : 1 ≤ r) {U : Type*}
     let c : U → Fin r := fun u ↦
       if hu₁ : u ∈ e₁ then φ ⟨u, hu₁⟩
       else if hu₂ : u ∈ e₂ then
-        φ ⟨(ψ ⟨u, mem_sdiff.mpr ⟨hu₂, hu₁⟩⟩).1,
-          (mem_sdiff.mp (ψ ⟨u, mem_sdiff.mpr ⟨hu₂, hu₁⟩⟩).2).1⟩
+        φ ⟨(ψ ⟨u, mem_sdiff.mpr ⟨hu₂, hu₁⟩⟩).val,
+          (mem_sdiff.mp (ψ ⟨u, mem_sdiff.mpr ⟨hu₂, hu₁⟩⟩).property).1⟩
       else ⟨0, hr⟩
     have hc_of_mem₁ : ∀ {u : U} (hu₁ : u ∈ e₁), c u = φ ⟨u, hu₁⟩ := fun hu₁ ↦ by
       simp [c, hu₁]
     have hc_of_notMem₁ : ∀ {u : U} (hu₁ : u ∉ e₁) (hu₂ : u ∈ e₂),
-        c u = φ ⟨(ψ ⟨u, mem_sdiff.mpr ⟨hu₂, hu₁⟩⟩).1,
-          (mem_sdiff.mp (ψ ⟨u, mem_sdiff.mpr ⟨hu₂, hu₁⟩⟩).2).1⟩ := fun hu₁ hu₂ ↦ by
+        c u = φ ⟨(ψ ⟨u, mem_sdiff.mpr ⟨hu₂, hu₁⟩⟩).val,
+          (mem_sdiff.mp (ψ ⟨u, mem_sdiff.mpr ⟨hu₂, hu₁⟩⟩).property).1⟩ := fun hu₁ hu₂ ↦ by
       simp [c, hu₁, hu₂]
     refine ⟨c, fun e he ↦ ?_⟩
     have hmem : e ∈ ({e₁, e₂} : Finset (Finset U)) := hsub he
@@ -602,19 +607,19 @@ theorem isPartite_of_card_edges_le_two {r : ℕ} (hr : 1 ≤ r) {U : Type*}
       · rw [hc_of_mem₁ hx₁, hc_of_mem₁ hy₁] at hxy
         exact congrArg (Subtype.val : ↥e₁ → U) (φ.injective hxy)
       · rw [hc_of_mem₁ hx₁, hc_of_notMem₁ hy₁ hy] at hxy
-        have hval : x = (ψ ⟨y, mem_sdiff.mpr ⟨hy, hy₁⟩⟩).1 :=
+        have hval : x = (ψ ⟨y, mem_sdiff.mpr ⟨hy, hy₁⟩⟩).val :=
           congrArg (Subtype.val : ↥e₁ → U) (φ.injective hxy)
-        have hnot : (ψ ⟨y, mem_sdiff.mpr ⟨hy, hy₁⟩⟩).1 ∉ e₂ :=
-          (mem_sdiff.mp (ψ ⟨y, mem_sdiff.mpr ⟨hy, hy₁⟩⟩).2).2
+        have hnot : (ψ ⟨y, mem_sdiff.mpr ⟨hy, hy₁⟩⟩).val ∉ e₂ :=
+          (mem_sdiff.mp (ψ ⟨y, mem_sdiff.mpr ⟨hy, hy₁⟩⟩).property).2
         exact (hnot (hval ▸ hx)).elim
       · rw [hc_of_notMem₁ hx₁ hx, hc_of_mem₁ hy₁] at hxy
-        have hval : (ψ ⟨x, mem_sdiff.mpr ⟨hx, hx₁⟩⟩).1 = y :=
+        have hval : (ψ ⟨x, mem_sdiff.mpr ⟨hx, hx₁⟩⟩).val = y :=
           congrArg (Subtype.val : ↥e₁ → U) (φ.injective hxy)
-        have hnot : (ψ ⟨x, mem_sdiff.mpr ⟨hx, hx₁⟩⟩).1 ∉ e₂ :=
-          (mem_sdiff.mp (ψ ⟨x, mem_sdiff.mpr ⟨hx, hx₁⟩⟩).2).2
+        have hnot : (ψ ⟨x, mem_sdiff.mpr ⟨hx, hx₁⟩⟩).val ∉ e₂ :=
+          (mem_sdiff.mp (ψ ⟨x, mem_sdiff.mpr ⟨hx, hx₁⟩⟩).property).2
         exact (hnot (hval ▸ hy)).elim
       · rw [hc_of_notMem₁ hx₁ hx, hc_of_notMem₁ hy₁ hy] at hxy
-        have hval : (ψ ⟨x, mem_sdiff.mpr ⟨hx, hx₁⟩⟩).1 = (ψ ⟨y, mem_sdiff.mpr ⟨hy, hy₁⟩⟩).1 :=
+        have hval : (ψ ⟨x, mem_sdiff.mpr ⟨hx, hx₁⟩⟩).val = (ψ ⟨y, mem_sdiff.mpr ⟨hy, hy₁⟩⟩).val :=
           congrArg (Subtype.val : ↥e₁ → U) (φ.injective hxy)
         exact congrArg (Subtype.val : ↥(e₂ \ e₁) → U) (ψ.injective (Subtype.ext hval))
 

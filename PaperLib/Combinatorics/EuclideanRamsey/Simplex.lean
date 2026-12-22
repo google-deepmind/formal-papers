@@ -25,6 +25,11 @@ subset of a real inner product space is Euclidean Ramsey.
   affinely independent subset `S : Set E` of an arbitrary real inner product space `E`.
 - `EuclideanGeometry.isEuclideanRamsey_range_of_affineIndependent`: indexed form for any finite
   affinely independent family `p : ι → E`.
+
+## References
+
+* Kenneth Moore, *A pyramid with a Ramsey base is Ramsey*, arXiv:2608.09649 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -173,11 +178,11 @@ private lemma tentVec_map_choose {H m N : ℕ} (u : Fin m ↪o Fin N) (S : Finse
 
 /-- Shifted contiguous window `{y, y + 1, ..., y + 2 H}` inside `Fin (2 * H + 1 + M)`. -/
 def tentWindow (H M : ℕ) (y : Fin (M + 1)) : Finset (Fin (2 * H + 1 + M)) :=
-  Finset.univ.image fun j : Fin (2 * H + 1) ↦ ⟨y.1 + j.1, by omega⟩
+  Finset.univ.image fun j : Fin (2 * H + 1) ↦ ⟨y.val + j.val, by omega⟩
 
 /-- Definitional unfolding of `Set.tentWindow`. -/
 theorem tentWindow_def (H M : ℕ) (y : Fin (M + 1)) :
-    tentWindow H M y = Finset.univ.image fun j : Fin (2 * H + 1) ↦ ⟨y.1 + j.1, by omega⟩ := rfl
+    tentWindow H M y = Finset.univ.image fun j : Fin (2 * H + 1) ↦ ⟨y.val + j.val, by omega⟩ := rfl
 
 /-- Cardinality of `Set.tentWindow`. -/
 @[simp]
@@ -191,7 +196,7 @@ theorem card_tentWindow (H M : ℕ) (y : Fin (M + 1)) :
 /-- Membership criterion for `Set.tentWindow`. -/
 @[simp]
 theorem mem_tentWindow_iff {H M : ℕ} {y : Fin (M + 1)} {t : Fin (2 * H + 1 + M)} :
-    t ∈ tentWindow H M y ↔ y.1 ≤ t.1 ∧ t.1 ≤ y.1 + 2 * H := by
+    t ∈ tentWindow H M y ↔ y.val ≤ t.val ∧ t.val ≤ y.val + 2 * H := by
   rw [tentWindow_def, Finset.mem_image]
   constructor
   · rintro ⟨j, _, rfl⟩
@@ -199,17 +204,17 @@ theorem mem_tentWindow_iff {H M : ℕ} {y : Fin (M + 1)} {t : Fin (2 * H + 1 + M
     dsimp
     omega
   · rintro ⟨h1, h2⟩
-    exact ⟨⟨t.1 - y.1, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩
+    exact ⟨⟨t.val - y.val, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩
 
 private lemma tentWindow_filter_lt_card {H M : ℕ} {y : Fin (M + 1)}
     {t : Fin (2 * H + 1 + M)} (ht : t ∈ tentWindow H M y) :
-    ((tentWindow H M y).filter (· < t)).card = t.1 - y.1 := by
+    ((tentWindow H M y).filter (· < t)).card = t.val - y.val := by
   obtain ⟨ht1, ht2⟩ := mem_tentWindow_iff.mp ht
   have hbij :
       ((tentWindow H M y).filter (· < t)).card =
-        (Finset.univ : Finset (Fin (t.1 - y.1))).card := by
-    refine (Finset.card_bij (fun (j : Fin (t.1 - y.1)) _ ↦
-        (⟨y.1 + j.1, by omega⟩ : Fin (2 * H + 1 + M))) ?_ ?_ ?_).symm
+        (Finset.univ : Finset (Fin (t.val - y.val))).card := by
+    refine (Finset.card_bij (fun (j : Fin (t.val - y.val)) _ ↦
+        (⟨y.val + j.val, by omega⟩ : Fin (2 * H + 1 + M))) ?_ ?_ ?_).symm
     · intro j _
       rw [Finset.mem_filter, mem_tentWindow_iff]
       have hj := j.isLt
@@ -220,18 +225,18 @@ private lemma tentWindow_filter_lt_card {H M : ℕ} {y : Fin (M + 1)}
       exact Fin.ext (by simpa using congrArg Fin.val hab)
     · intro s hs
       rw [Finset.mem_filter, mem_tentWindow_iff] at hs
-      have hlt : s.1 < t.1 := hs.2
-      exact ⟨⟨s.1 - y.1, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩
+      have hlt : s.val < t.val := hs.2
+      exact ⟨⟨s.val - y.val, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩
   simpa using hbij
 
 /-- Closed-form coordinate evaluation of `tentVec` on `tentWindow`. -/
 @[simp]
 theorem tentVec_tentWindow_apply {H M : ℕ} (y : Fin (M + 1)) (t : Fin (2 * H + 1 + M)) :
-    tentVec H (2 * H + 1 + M) (tentWindow H M y) t = tentWeight H ((t.1 : ℤ) - (y.1 : ℤ)) := by
+    tentVec H (2 * H + 1 + M) (tentWindow H M y) t = tentWeight H ((t.val : ℤ) - (y.val : ℤ)) := by
   by_cases ht : t ∈ tentWindow H M y
   · obtain ⟨ht1, _⟩ := mem_tentWindow_iff.mp ht
     rw [tentVec_apply_mem ht, tentWindow_filter_lt_card ht]
-    have hcast : ((t.1 - y.1 : ℕ) : ℤ) = (t.1 : ℤ) - (y.1 : ℤ) := Int.ofNat_sub ht1
+    have hcast : ((t.val - y.val : ℕ) : ℤ) = (t.val : ℤ) - (y.val : ℤ) := Int.ofNat_sub ht1
     rw [hcast]
   · rw [tentVec_apply_notMem ht]
     rw [mem_tentWindow_iff, not_and_or, not_le, not_le] at ht
@@ -256,7 +261,7 @@ theorem isEuclideanRamsey_tentConfig {d : ℕ} (H M : ℕ) (y : Fin (d + 1) → 
   refine ⟨N, ?_⟩
   rw [euclideanArrow_univ_iff]
   intro χ
-  let c : {e : Finset (Fin N) // e.card = K} → Fin r := fun e ↦ χ (tentVec H N e.1)
+  let c : {e : Finset (Fin N) // e.card = K} → Fin r := fun e ↦ χ (tentVec H N e.val)
   obtain ⟨col, Y, hYcard, hYmono⟩ := Finset.isHypergraphRamsey_iff.mp hN c
   let u : Fin m ↪o Fin N := Y.orderEmbOfFin hYcard
   let f : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin N) :=
@@ -297,18 +302,18 @@ theorem isEuclideanRamsey_tentConfig {d : ℕ} (H M : ℕ) (y : Fin (d + 1) → 
   exact Finset.isUniformMono_iff.mp hYmono Ta hTa_card hTa_sub
 
 private lemma tentVec_dist_sq_bounds_le {H M : ℕ} (hMH : M < H) {y₁ y₂ : Fin (M + 1)}
-    (hy : y₁.1 ≤ y₂.1) :
-    2 * ((H : ℝ) - M) * ((y₁.1 : ℝ) - y₂.1) ^ 2 ≤
+    (hy : y₁.val ≤ y₂.val) :
+    2 * ((H : ℝ) - M) * ((y₁.val : ℝ) - y₂.val) ^ 2 ≤
         dist (tentVec H (2 * H + 1 + M) (tentWindow H M y₁))
           (tentVec H (2 * H + 1 + M) (tentWindow H M y₂)) ^ 2 ∧
       dist (tentVec H (2 * H + 1 + M) (tentWindow H M y₁))
           (tentVec H (2 * H + 1 + M) (tentWindow H M y₂)) ^ 2 ≤
-        2 * ((H : ℝ) + 2 * M) * ((y₁.1 : ℝ) - y₂.1) ^ 2 := by
+        2 * ((H : ℝ) + 2 * M) * ((y₁.val : ℝ) - y₂.val) ^ 2 := by
   let m : ℕ := 2 * H + 1 + M
   have hdist_sum :
       dist (tentVec H m (tentWindow H M y₁)) (tentVec H m (tentWindow H M y₂)) ^ 2 =
         ∑ t : Fin m,
-          (tentWeight H ((t.1 : ℤ) - y₁.1) - tentWeight H ((t.1 : ℤ) - y₂.1)) ^ 2 := by
+          (tentWeight H ((t.val : ℤ) - y₁.val) - tentWeight H ((t.val : ℤ) - y₂.val)) ^ 2 := by
     rw [dist_eq_norm, EuclideanSpace.real_norm_sq_eq]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     rw [PiLp.sub_apply, tentVec_tentWindow_apply, tentVec_tentWindow_apply]
@@ -317,52 +322,52 @@ private lemma tentVec_dist_sq_bounds_le {H M : ℕ} (hMH : M < H) {y₁ y₂ : F
   · have hy_eq : y₁ = y₂ := Fin.ext heq
     subst hy_eq
     simp
-  let Δ : ℕ := y₂.1 - y₁.1
+  let Δ : ℕ := y₂.val - y₁.val
   have hΔ_pos : 1 ≤ Δ := by omega
   have hΔ_le_M : Δ ≤ M := by have := y₂.isLt; omega
   have hM_pos : 1 ≤ M := le_trans hΔ_pos hΔ_le_M
-  have hy2R : (y₂.1 : ℝ) = (y₁.1 : ℝ) + (Δ : ℝ) := by
+  have hy2R : (y₂.val : ℝ) = (y₁.val : ℝ) + (Δ : ℝ) := by
     exact_mod_cast (Nat.add_sub_cancel' hy).symm
-  have hΔR : (y₁.1 : ℝ) - y₂.1 = -(Δ : ℝ) := by linarith
-  have hΔ_sq : ((y₁.1 : ℝ) - y₂.1) ^ 2 = (Δ : ℝ) ^ 2 := by rw [hΔR, neg_sq]
+  have hΔR : (y₁.val : ℝ) - y₂.val = -(Δ : ℝ) := by linarith
+  have hΔ_sq : ((y₁.val : ℝ) - y₂.val) ^ 2 = (Δ : ℝ) ^ 2 := by rw [hΔR, neg_sq]
   rw [hΔ_sq]
   constructor
   · let I₁ : Finset (Fin m) :=
-      Finset.univ.filter (fun t : Fin m ↦ y₂.1 ≤ t.1 ∧ t.1 ≤ y₁.1 + H)
+      Finset.univ.filter (fun t : Fin m ↦ y₂.val ≤ t.val ∧ t.val ≤ y₁.val + H)
     let I₂ : Finset (Fin m) :=
-      Finset.univ.filter (fun t : Fin m ↦ y₂.1 + H ≤ t.1 ∧ t.1 ≤ y₁.1 + 2 * H)
+      Finset.univ.filter (fun t : Fin m ↦ y₂.val + H ≤ t.val ∧ t.val ≤ y₁.val + 2 * H)
     have hdisj : Disjoint I₁ I₂ := by
       rw [Finset.disjoint_left]
       intro t ht1 ht2
       simp only [I₁, I₂, Finset.mem_filter] at ht1 ht2
       omega
     have hI₁_val : ∀ t ∈ I₁,
-        (tentWeight H ((t.1 : ℤ) - y₁.1) - tentWeight H ((t.1 : ℤ) - y₂.1)) ^ 2 =
+        (tentWeight H ((t.val : ℤ) - y₁.val) - tentWeight H ((t.val : ℤ) - y₂.val)) ^ 2 =
           (Δ : ℝ) ^ 2 := by
       intro t ht
       simp only [I₁, Finset.mem_filter, Finset.mem_univ, true_and] at ht
       rw [tentWeight_eq_self_of_nonneg_le (by omega) (by omega),
         tentWeight_eq_self_of_nonneg_le (by omega) (by omega)]
-      have hlin : (((t.1 : ℤ) - (y₁.1 : ℤ) : ℤ) : ℝ) -
-          (((t.1 : ℤ) - (y₂.1 : ℤ) : ℤ) : ℝ) = (Δ : ℝ) := by
+      have hlin : (((t.val : ℤ) - (y₁.val : ℤ) : ℤ) : ℝ) -
+          (((t.val : ℤ) - (y₂.val : ℤ) : ℤ) : ℝ) = (Δ : ℝ) := by
         push_cast
         linarith
       exact congrArg (· ^ 2) hlin
     have hI₂_val : ∀ t ∈ I₂,
-        (tentWeight H ((t.1 : ℤ) - y₁.1) - tentWeight H ((t.1 : ℤ) - y₂.1)) ^ 2 =
+        (tentWeight H ((t.val : ℤ) - y₁.val) - tentWeight H ((t.val : ℤ) - y₂.val)) ^ 2 =
           (Δ : ℝ) ^ 2 := by
       intro t ht
       simp only [I₂, Finset.mem_filter, Finset.mem_univ, true_and] at ht
       rw [tentWeight_eq_two_mul_sub_of_le (by omega) (by omega),
         tentWeight_eq_two_mul_sub_of_le (by omega) (by omega)]
-      have hlin : (2 * (H : ℝ) - (((t.1 : ℤ) - (y₁.1 : ℤ) : ℤ) : ℝ)) -
-          (2 * (H : ℝ) - (((t.1 : ℤ) - (y₂.1 : ℤ) : ℤ) : ℝ)) = -(Δ : ℝ) := by
+      have hlin : (2 * (H : ℝ) - (((t.val : ℤ) - (y₁.val : ℤ) : ℤ) : ℝ)) -
+          (2 * (H : ℝ) - (((t.val : ℤ) - (y₂.val : ℤ) : ℤ) : ℝ)) = -(Δ : ℝ) := by
         push_cast
         linarith
       rw [hlin, neg_sq]
     have hI₁_card : H - M ≤ I₁.card := by
       have hcard : (Finset.univ : Finset (Fin (H + 1 - Δ))).card ≤ I₁.card := by
-        refine Finset.card_le_card_of_injOn (fun j ↦ ⟨y₂.1 + j.1, by omega⟩) ?_ ?_
+        refine Finset.card_le_card_of_injOn (fun j ↦ ⟨y₂.val + j.val, by omega⟩) ?_ ?_
         · intro j _
           simp only [Finset.mem_coe, I₁, Finset.mem_filter, Finset.mem_univ, true_and]
           have hj := j.isLt
@@ -373,7 +378,7 @@ private lemma tentVec_dist_sq_bounds_le {H M : ℕ} (hMH : M < H) {y₁ y₂ : F
       omega
     have hI₂_card : H - M ≤ I₂.card := by
       have hcard : (Finset.univ : Finset (Fin (H + 1 - Δ))).card ≤ I₂.card := by
-        refine Finset.card_le_card_of_injOn (fun j ↦ ⟨y₂.1 + H + j.1, by omega⟩) ?_ ?_
+        refine Finset.card_le_card_of_injOn (fun j ↦ ⟨y₂.val + H + j.val, by omega⟩) ?_ ?_
         · intro j _
           simp only [Finset.mem_coe, I₂, Finset.mem_filter, Finset.mem_univ, true_and]
           have hj := j.isLt
@@ -383,8 +388,9 @@ private lemma tentVec_dist_sq_bounds_le {H M : ℕ} (hMH : M < H) {y₁ y₂ : F
       simp only [Finset.card_fin] at hcard
       omega
     have hsub_sum : ∑ t ∈ I₁ ∪ I₂,
-        (tentWeight H ((t.1 : ℤ) - y₁.1) - tentWeight H ((t.1 : ℤ) - y₂.1)) ^ 2 ≤
-        ∑ t : Fin m, (tentWeight H ((t.1 : ℤ) - y₁.1) - tentWeight H ((t.1 : ℤ) - y₂.1)) ^ 2 :=
+        (tentWeight H ((t.val : ℤ) - y₁.val) - tentWeight H ((t.val : ℤ) - y₂.val)) ^ 2 ≤
+        ∑ t : Fin m, (tentWeight H ((t.val : ℤ) - y₁.val) - tentWeight H ((t.val : ℤ) -
+            y₂.val)) ^ 2 :=
       Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _
     rw [Finset.sum_union hdisj, Finset.sum_congr rfl hI₁_val, Finset.sum_congr rfl hI₂_val,
       Finset.sum_const, Finset.sum_const, nsmul_eq_mul, nsmul_eq_mul] at hsub_sum
@@ -397,12 +403,13 @@ private lemma tentVec_dist_sq_bounds_le {H M : ℕ} (hMH : M < H) {y₁ y₂ : F
         ≤ ((I₁.card : ℝ) + (I₂.card : ℝ)) * (Δ : ℝ) ^ 2 :=
           mul_le_mul_of_nonneg_right hle_R (sq_nonneg _)
       _ = (I₁.card : ℝ) * (Δ : ℝ) ^ 2 + (I₂.card : ℝ) * (Δ : ℝ) ^ 2 := by ring
-      _ ≤ ∑ t : Fin m, (tentWeight H ((t.1 : ℤ) - y₁.1) - tentWeight H ((t.1 : ℤ) - y₂.1)) ^ 2 :=
+      _ ≤ ∑ t : Fin m, (tentWeight H ((t.val : ℤ) - y₁.val) - tentWeight H ((t.val : ℤ) -
+          y₂.val)) ^ 2 :=
           hsub_sum
   · let J : Finset (Fin m) :=
-      Finset.univ.filter (fun t : Fin m ↦ y₁.1 ≤ t.1 ∧ t.1 ≤ y₂.1 + 2 * H)
+      Finset.univ.filter (fun t : Fin m ↦ y₁.val ≤ t.val ∧ t.val ≤ y₂.val + 2 * H)
     have hzero_out : ∀ t ∈ (Finset.univ : Finset (Fin m)), t ∉ J →
-        (tentWeight H ((t.1 : ℤ) - y₁.1) - tentWeight H ((t.1 : ℤ) - y₂.1)) ^ 2 = 0 := by
+        (tentWeight H ((t.val : ℤ) - y₁.val) - tentWeight H ((t.val : ℤ) - y₂.val)) ^ 2 = 0 := by
       intro t _ ht
       simp only [J, Finset.mem_filter, Finset.mem_univ, true_and, not_and_or, not_le] at ht
       rcases ht with hlow | hhi
@@ -412,29 +419,30 @@ private lemma tentVec_dist_sq_bounds_le {H M : ℕ} (hMH : M < H) {y₁ y₂ : F
           tentWeight_eq_zero_of_two_mul_le (by omega)]
         norm_num
     have hterm_le : ∀ t ∈ J,
-        (tentWeight H ((t.1 : ℤ) - y₁.1) - tentWeight H ((t.1 : ℤ) - y₂.1)) ^ 2 ≤ (Δ : ℝ) ^ 2 := by
+        (tentWeight H ((t.val : ℤ) - y₁.val) - tentWeight H ((t.val : ℤ) - y₂.val)) ^ 2 ≤
+            (Δ : ℝ) ^ 2 := by
       intro t _
-      have habs := abs_tentWeight_sub_le H ((t.1 : ℤ) - y₁.1) ((t.1 : ℤ) - y₂.1)
-      have hlin : (((t.1 : ℤ) - (y₁.1 : ℤ) : ℤ) : ℝ) -
-          (((t.1 : ℤ) - (y₂.1 : ℤ) : ℤ) : ℝ) = (Δ : ℝ) := by
+      have habs := abs_tentWeight_sub_le H ((t.val : ℤ) - y₁.val) ((t.val : ℤ) - y₂.val)
+      have hlin : (((t.val : ℤ) - (y₁.val : ℤ) : ℤ) : ℝ) -
+          (((t.val : ℤ) - (y₂.val : ℤ) : ℤ) : ℝ) = (Δ : ℝ) := by
         push_cast
         linarith
-      have hdiff : |(((t.1 : ℤ) - (y₁.1 : ℤ) : ℤ) : ℝ) -
-          (((t.1 : ℤ) - (y₂.1 : ℤ) : ℤ) : ℝ)| = (Δ : ℝ) := by
+      have hdiff : |(((t.val : ℤ) - (y₁.val : ℤ) : ℤ) : ℝ) -
+          (((t.val : ℤ) - (y₂.val : ℤ) : ℤ) : ℝ)| = (Δ : ℝ) := by
         rw [hlin, abs_of_nonneg (Nat.cast_nonneg Δ)]
-      rw [← sq_abs (tentWeight H ((t.1 : ℤ) - y₁.1) - tentWeight H ((t.1 : ℤ) - y₂.1))]
-      exact sq_le_sq' (by linarith [abs_nonneg (tentWeight H ((t.1 : ℤ) - y₁.1) -
-        tentWeight H ((t.1 : ℤ) - y₂.1))]) (habs.trans_eq hdiff)
+      rw [← sq_abs (tentWeight H ((t.val : ℤ) - y₁.val) - tentWeight H ((t.val : ℤ) - y₂.val))]
+      exact sq_le_sq' (by linarith [abs_nonneg (tentWeight H ((t.val : ℤ) - y₁.val) -
+        tentWeight H ((t.val : ℤ) - y₂.val))]) (habs.trans_eq hdiff)
     have hJ_card : J.card ≤ 2 * H + 1 + Δ := by
-      have hsub : J ⊆ Finset.image (fun j : Fin (2 * H + 1 + Δ) ↦ ⟨y₁.1 + j.1, by omega⟩)
+      have hsub : J ⊆ Finset.image (fun j : Fin (2 * H + 1 + Δ) ↦ ⟨y₁.val + j.val, by omega⟩)
           Finset.univ := by
         intro t ht
         simp only [J, Finset.mem_filter, Finset.mem_univ, true_and] at ht
         rw [Finset.mem_image]
-        exact ⟨⟨t.1 - y₁.1, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩
+        exact ⟨⟨t.val - y₁.val, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩
       exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans (by simp))
     rw [← Finset.sum_subset (Finset.subset_univ J) hzero_out]
-    calc ∑ t ∈ J, (tentWeight H ((t.1 : ℤ) - y₁.1) - tentWeight H ((t.1 : ℤ) - y₂.1)) ^ 2
+    calc ∑ t ∈ J, (tentWeight H ((t.val : ℤ) - y₁.val) - tentWeight H ((t.val : ℤ) - y₂.val)) ^ 2
         ≤ ∑ _t ∈ J, (Δ : ℝ) ^ 2 := Finset.sum_le_sum hterm_le
       _ = (J.card : ℝ) * (Δ : ℝ) ^ 2 := by rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ 2 * ((H : ℝ) + 2 * M) * (Δ : ℝ) ^ 2 := by
@@ -453,7 +461,7 @@ theorem tentVec_dist_sq_bounds {d H M : ℕ} (hMH : M < H) (y : Fin (d + 1) → 
       dist (tentVec H (2 * H + 1 + M) (tentWindow H M (y a)))
           (tentVec H (2 * H + 1 + M) (tentWindow H M (y b))) ^ 2 ≤
         2 * ((H : ℝ) + 2 * M) * ((y a : ℝ) - (y b : ℝ)) ^ 2 := by
-  rcases le_total (y a).1 (y b).1 with hle | hle
+  rcases le_total (y a).val (y b).val with hle | hle
   · simpa using tentVec_dist_sq_bounds_le hMH hle
   · have hb := tentVec_dist_sq_bounds_le hMH hle
     simpa [dist_comm, sub_sq_comm] using hb
@@ -520,21 +528,21 @@ private lemma exists_ramsey_approx_real {d : ℕ} (x : Fin (d + 1) → ℝ) {ε 
   · rw [hrange]
     exact (isEuclideanRamsey_tentConfig H M y).image_smul sc
   · have hy_approx : ∀ c : Fin (d + 1),
-        (x c - xMin) * (L : ℝ) - 1 < ((y c).1 : ℝ) ∧
-          ((y c).1 : ℝ) ≤ (x c - xMin) * (L : ℝ) := by
+        (x c - xMin) * (L : ℝ) - 1 < ((y c).val : ℝ) ∧
+          ((y c).val : ℝ) ≤ (x c - xMin) * (L : ℝ) := by
       intro c
       have hnn : 0 ≤ (x c - xMin) * (L : ℝ) := mul_nonneg (hx_bound c).1 hL_pos.le
       exact ⟨Nat.sub_one_lt_floor _, Nat.floor_le hnn⟩
-    let qdiff : ℝ := (((y a).1 : ℝ) - ((y b).1 : ℝ)) / (L : ℝ)
+    let qdiff : ℝ := (((y a).val : ℝ) - ((y b).val : ℝ)) / (L : ℝ)
     have hqdiff_abs : |qdiff - (x a - x b)| ≤ 1 / (L : ℝ) := by
-      have h1 : (((y a).1 : ℝ) - ((y b).1 : ℝ)) - (x a - x b) * (L : ℝ) =
-          (((y a).1 : ℝ) - (x a - xMin) * (L : ℝ)) -
-            (((y b).1 : ℝ) - (x b - xMin) * (L : ℝ)) := by ring
-      have hbd : |(((y a).1 : ℝ) - ((y b).1 : ℝ)) - (x a - x b) * (L : ℝ)| ≤ 1 := by
+      have h1 : (((y a).val : ℝ) - ((y b).val : ℝ)) - (x a - x b) * (L : ℝ) =
+          (((y a).val : ℝ) - (x a - xMin) * (L : ℝ)) -
+            (((y b).val : ℝ) - (x b - xMin) * (L : ℝ)) := by ring
+      have hbd : |(((y a).val : ℝ) - ((y b).val : ℝ)) - (x a - x b) * (L : ℝ)| ≤ 1 := by
         rw [h1, abs_le]
         constructor <;> linarith [hy_approx a, hy_approx b]
       rw [show qdiff - (x a - x b) =
-          ((((y a).1 : ℝ) - ((y b).1 : ℝ)) - (x a - x b) * (L : ℝ)) / (L : ℝ) by
+          ((((y a).val : ℝ) - ((y b).val : ℝ)) - (x a - x b) * (L : ℝ)) / (L : ℝ) by
             dsimp [qdiff]; field_simp [hL_pos.ne']]
       rw [abs_div, abs_of_pos hL_pos]
       exact div_le_div_of_nonneg_right hbd hL_pos.le
@@ -580,19 +588,20 @@ private lemma exists_ramsey_approx_real {d : ℕ} (x : Fin (d + 1) → ℝ) {ε 
       rw [← hdist_sc] at h
       calc (1 - (M : ℝ) / (H : ℝ)) * qdiff ^ 2
           = (sc ^ 2 * (2 * (H : ℝ)) * (L : ℝ) ^ 2) *
-              ((1 - (M : ℝ) / (H : ℝ)) * ((((y a).1 : ℝ) - (y b).1) ^ 2 / (L : ℝ) ^ 2)) := by
+              ((1 - (M : ℝ) / (H : ℝ)) * ((((y a).val : ℝ) - (y b).val) ^ 2 / (L : ℝ) ^ 2)) := by
             dsimp [qdiff]
             rw [div_pow, hsc_sq, one_mul]
-        _ = sc ^ 2 * (2 * ((H : ℝ) - M) * (((y a).1 : ℝ) - (y b).1) ^ 2) := by
+        _ = sc ^ 2 * (2 * ((H : ℝ) - M) * (((y a).val : ℝ) - (y b).val) ^ 2) := by
             field_simp [hL_pos.ne', hH_pos.ne']
         _ ≤ dist (v a) (v b) ^ 2 := h
     have hdist_hi : dist (v a) (v b) ^ 2 ≤ (1 + 2 * (M : ℝ) / (H : ℝ)) * qdiff ^ 2 := by
       have h := mul_le_mul_of_nonneg_left htent.2 (sq_nonneg sc)
       rw [← hdist_sc] at h
       refine h.trans_eq ?_
-      calc sc ^ 2 * (2 * ((H : ℝ) + 2 * M) * (((y a).1 : ℝ) - (y b).1) ^ 2)
+      calc sc ^ 2 * (2 * ((H : ℝ) + 2 * M) * (((y a).val : ℝ) - (y b).val) ^ 2)
           = (sc ^ 2 * (2 * (H : ℝ)) * (L : ℝ) ^ 2) *
-              ((1 + 2 * (M : ℝ) / (H : ℝ)) * ((((y a).1 : ℝ) - (y b).1) ^ 2 / (L : ℝ) ^ 2)) := by
+              ((1 + 2 * (M : ℝ) / (H : ℝ)) * ((((y a).val : ℝ) -
+                  (y b).val) ^ 2 / (L : ℝ) ^ 2)) := by
             field_simp [hL_pos.ne', hH_pos.ne']
         _ = (1 + 2 * (M : ℝ) / (H : ℝ)) * qdiff ^ 2 := by
             dsimp [qdiff]
@@ -703,12 +712,12 @@ private lemma isHermitian_polarGram {k : ℕ} (D : SymPair k → ℝ) : (polarGr
 
 private lemma polarGram_of_dist {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {k : ℕ} (p : Fin (k + 1) → E) :
-    polarGram (fun s : SymPair k ↦ dist (p s.1.1) (p s.1.2) ^ 2) =
+    polarGram (fun s : SymPair k ↦ dist (p s.val.1) (p s.val.2) ^ 2) =
       Matrix.of fun i j : Fin k ↦ ⟪p i.succ - p 0, p j.succ - p 0⟫ := by
   ext i j
   simp only [polarGram, Matrix.of_apply]
   have hsym : ∀ a b : Fin (k + 1),
-      symDistTable (fun s : SymPair k ↦ dist (p s.1.1) (p s.1.2) ^ 2) a b =
+      symDistTable (fun s : SymPair k ↦ dist (p s.val.1) (p s.val.2) ^ 2) a b =
         dist (p a) (p b) ^ 2 := by
     intro a b
     rcases lt_trichotomy a b with h | rfl | h
@@ -725,8 +734,8 @@ private lemma polarGram_of_dist {E : Type*} [NormedAddCommGroup E] [InnerProduct
 private lemma posDef_polarGram_of_affineIndependent {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {k : ℕ}
     {p : Fin (k + 1) → E} (hp : AffineIndependent ℝ p) :
-    (polarGram (fun s : SymPair k ↦ dist (p s.1.1) (p s.1.2) ^ 2)).PosDef := by
-  let D : SymPair k → ℝ := fun s ↦ dist (p s.1.1) (p s.1.2) ^ 2
+    (polarGram (fun s : SymPair k ↦ dist (p s.val.1) (p s.val.2) ^ 2)).PosDef := by
+  let D : SymPair k → ℝ := fun s ↦ dist (p s.val.1) (p s.val.2) ^ 2
   rw [Matrix.posDef_iff_dotProduct_mulVec]
   refine ⟨isHermitian_polarGram D, fun x hx ↦ ?_⟩
   rw [star_trivial, polarGram_of_dist]
@@ -741,9 +750,9 @@ private lemma posDef_polarGram_of_affineIndependent {E : Type*}
     have hli := (affineIndependent_iff_linearIndependent_vsub ℝ p 0).mp hp
     let e : Fin k ≃ {x : Fin (k + 1) // x ≠ 0} :=
       { toFun := fun i ↦ ⟨i.succ, Fin.succ_ne_zero i⟩
-        invFun := fun y ↦ y.1.pred y.2
+        invFun := fun y ↦ y.val.pred y.property
         left_inv := fun i ↦ Fin.pred_succ i
-        right_inv := fun y ↦ Subtype.ext (Fin.succ_pred y.1 y.2) }
+        right_inv := fun y ↦ Subtype.ext (Fin.succ_pred y.val y.property) }
     exact hli.comp e e.injective
   have hne : ∑ i : Fin k, x i • (p i.succ - p 0) ≠ 0 := by
     intro hzero
@@ -848,8 +857,8 @@ private lemma exists_pos_posDef_polarGram {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {k : ℕ} (hk : 0 < k)
     {p : Fin (k + 1) → E} (hp : AffineIndependent ℝ p) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ D' : SymPair k → ℝ,
-      (∀ s, |D' s - dist (p s.1.1) (p s.1.2) ^ 2| < ε) → (polarGram D').PosDef := by
-  let dp : SymPair k → ℝ := fun s ↦ dist (p s.1.1) (p s.1.2) ^ 2
+      (∀ s, |D' s - dist (p s.val.1) (p s.val.2) ^ 2| < ε) → (polarGram D').PosDef := by
+  let dp : SymPair k → ℝ := fun s ↦ dist (p s.val.1) (p s.val.2) ^ 2
   obtain ⟨η, hη, hopen⟩ := exists_pos_posDef_of_posDef hk (posDef_polarGram_of_affineIndependent hp)
   refine ⟨(2 / 3 : ℝ) * η, by positivity,
     fun D' hD' ↦ hopen _ (isHermitian_polarGram D') fun i j ↦ ?_⟩
@@ -1139,7 +1148,7 @@ private theorem isEuclideanRamsey_of_affineIndependent_fin {E : Type*}
       rw [this]
       exact isEuclideanRamsey_singleton (p 0)
     · have : Nonempty (SymPair k) := nonempty_symPair hk
-      let dp : SymPair k → ℝ := fun s ↦ dist (p s.1.1) (p s.1.2) ^ 2
+      let dp : SymPair k → ℝ := fun s ↦ dist (p s.val.1) (p s.val.2) ^ 2
       obtain ⟨ε, hε, hpos_eps⟩ := exists_pos_posDef_polarGram hk hp
       let Np : ℕ := Fintype.card (SymPair k)
       let δ : ℝ := ε / (2 * ((Np : ℝ) + 1))
@@ -1186,16 +1195,16 @@ private theorem isEuclideanRamsey_of_affineIndependent_fin {E : Type*}
               ∀ a b : Fin (k + 1), |dist (u a) (u b) ^ 2 - dist (qt t a) (qt t b) ^ 2| < τ :=
         fun t ↦ exists_ramsey_approx_euclid (qt t) hτ_pos
       choose Ft instN Ft_inst Qt ut hQt_ram hut_mem hut_approx using hu_ex
-      let Dtilde₀ : SymPair k → ℝ := fun s ↦ dist (u₀ s.1.1) (u₀ s.1.2) ^ 2
-      let Dtilde : SymPair k → SymPair k → ℝ := fun t s ↦ dist (ut t s.1.1) (ut t s.1.2) ^ 2
+      let Dtilde₀ : SymPair k → ℝ := fun s ↦ dist (u₀ s.val.1) (u₀ s.val.2) ^ 2
+      let Dtilde : SymPair k → SymPair k → ℝ := fun t s ↦ dist (ut t s.val.1) (ut t s.val.2) ^ 2
       have h0_close : ∀ s : SymPair k, |Dtilde₀ s - D₀ s| < τ := fun s ↦ by
-        have hq : dist (q₀ s.1.1) (q₀ s.1.2) ^ 2 = D₀ s := by
-          rw [hq₀ s.1.1 s.1.2, symDistTable_lt D₀ s.2]
-        simpa [Dtilde₀, hq] using hu₀_approx s.1.1 s.1.2
+        have hq : dist (q₀ s.val.1) (q₀ s.val.2) ^ 2 = D₀ s := by
+          rw [hq₀ s.val.1 s.val.2, symDistTable_lt D₀ s.property]
+        simpa [Dtilde₀, hq] using hu₀_approx s.val.1 s.val.2
       have ht_close : ∀ t s : SymPair k, |Dtilde t s - Dt t s| < τ := fun t s ↦ by
-        have hq : dist (qt t s.1.1) (qt t s.1.2) ^ 2 = Dt t s := by
-          rw [hqt t s.1.1 s.1.2, symDistTable_lt (Dt t) s.2]
-        simpa [Dtilde, hq] using hut_approx t s.1.1 s.1.2
+        have hq : dist (qt t s.val.1) (qt t s.val.2) ^ 2 = Dt t s := by
+          rw [hqt t s.val.1 s.val.2, symDistTable_lt (Dt t) s.property]
+        simpa [Dtilde, hq] using hut_approx t s.val.1 s.val.2
       obtain ⟨μ₀, μ, hμ₀_pos, hμ_pos, hμ_eq⟩ := hcomb Dtilde₀ Dtilde h0_close ht_close
       let Q_tail : Set (PiLp 2 Ft) :=
         Set.euclidPi (fun t : SymPair k ↦ (Real.sqrt (μ t) • ·) '' Qt t)
@@ -1243,25 +1252,27 @@ private theorem isEuclideanRamsey_of_affineIndependent_fin {E : Type*}
         · simpa only [Dtilde₀, Dtilde, dp, dist_comm] using hμ_eq ⟨(b, a), h⟩
       have hdiag_ram : (Set.range diag).IsEuclideanRamsey := hQ_prod_ram.mono hdiag_sub
       have hcong : (Set.range diag).AreCongruent (Set.range p) := by
-        let f : Set.range diag → Set.range p := fun x ↦ ⟨p x.2.choose, x.2.choose, rfl⟩
+        let f : Set.range diag → Set.range p :=
+            fun x ↦ ⟨p x.property.choose, x.property.choose, rfl⟩
         have hf_bij : Function.Bijective f := by
           constructor
           · intro x y hxy
-            have hpa : p x.2.choose = p y.2.choose := congrArg Subtype.val hxy
-            have h0 : dist (diag x.2.choose) (diag y.2.choose) = 0 := by
+            have hpa : p x.property.choose = p y.property.choose := congrArg Subtype.val hxy
+            have h0 : dist (diag x.property.choose) (diag y.property.choose) = 0 := by
               rw [hdiag_dist, hpa, dist_self]
-            have heq : diag x.2.choose = diag y.2.choose := dist_eq_zero.mp h0
-            exact Subtype.ext (x.2.choose_spec.symm.trans (heq.trans y.2.choose_spec))
+            have heq : diag x.property.choose = diag y.property.choose := dist_eq_zero.mp h0
+            exact Subtype.ext (x.property.choose_spec.symm.trans (heq.trans y.property.choose_spec))
           · rintro ⟨_, a, rfl⟩
             let x : Set.range diag := ⟨diag a, a, rfl⟩
-            have hpa : p x.2.choose = p a := by
-              have h0 : dist (p x.2.choose) (p a) = 0 := by
-                rw [← hdiag_dist, x.2.choose_spec, dist_self]
+            have hpa : p x.property.choose = p a := by
+              have h0 : dist (p x.property.choose) (p a) = 0 := by
+                rw [← hdiag_dist, x.property.choose_spec, dist_self]
               exact dist_eq_zero.mp h0
             exact ⟨x, Subtype.ext hpa⟩
         refine ⟨Equiv.ofBijective f hf_bij, congruent_iff_dist_eq.mpr fun x₁ x₂ ↦ ?_⟩
         simp only [Equiv.ofBijective_apply, f]
-        rw [← hdiag_dist x₁.2.choose x₂.2.choose, x₁.2.choose_spec, x₂.2.choose_spec]
+        rw [← hdiag_dist x₁.property.choose x₂.property.choose, x₁.property.choose_spec,
+            x₂.property.choose_spec]
       exact hdiag_ram.of_areCongruent hcong
 
 /-- **Frankl–Rödl Simplex Theorem**: every finite affinely independent configuration `S : Set E`
@@ -1278,7 +1289,7 @@ theorem isEuclideanRamsey_of_affineIndependent {E : Type*}
   have hrange : Set.range p = S := by
     ext x
     simp only [Set.mem_range, p]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
   rw [← hrange]
   exact isEuclideanRamsey_of_affineIndependent_fin hp_indep
 

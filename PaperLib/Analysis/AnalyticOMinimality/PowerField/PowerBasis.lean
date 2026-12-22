@@ -50,10 +50,10 @@ noncomputable def resEmbRestrict {K : Subfield ℝ} {N M' : Type*}
     (g : ResEmb K M' B₂) : ResEmb K M' B₁ :=
   let _ := resStructureOfPow K N
   let _ := resStructureOfPow K M'
-  { toFun := fun a ↦ g ⟨a.1, hsub a.2⟩
+  { toFun := fun a ↦ g ⟨a.val, hsub a.property⟩
     map_formula' := fun {m} φ xs ↦ by
       have h1 :=
-        elemEmb_substructure_map_formula B₂ g φ (fun i ↦ ⟨(xs i).1, hsub (xs i).2⟩)
+        elemEmb_substructure_map_formula B₂ g φ (fun i ↦ ⟨(xs i).val, hsub (xs i).property⟩)
       exact h1.trans (B₁.subtype.map_formula φ xs) }
 
 @[simp] lemma resEmbRestrict_apply {K : Subfield ℝ} {N M' : Type*}
@@ -63,7 +63,7 @@ noncomputable def resEmbRestrict {K : Subfield ℝ} {N M' : Type*}
     [(realExpansion (powerFunctionFamily K)).Structure M']
     {B₁ B₂ : ResSub K N} (hsub : (B₁ : Set N) ⊆ (B₂ : Set N))
     (g : ResEmb K M' B₂) (a : B₁) :
-    resEmbRestrict hsub g a = g ⟨a.1, hsub a.2⟩ := rfl
+    resEmbRestrict hsub g a = g ⟨a.val, hsub a.property⟩ := rfl
 
 section AlgHelpers
 
@@ -143,13 +143,13 @@ lemma elemEmb_substructure_map_zpow (B : (realExpansion F).ElementarySubstructur
     g ⟨(a : N) ^ m, hm⟩ = (g a) ^ m := by
   cases m with
   | ofNat n =>
-    have hpow_mem : (a : N) ^ n ∈ (B : Set N) := pow_mem_elementarySubstructure B a.2 n
+    have hpow_mem : (a : N) ^ n ∈ (B : Set N) := pow_mem_elementarySubstructure B a.property n
     have hsub : (⟨(a : N) ^ Int.ofNat n, hm⟩ : B) = ⟨(a : N) ^ n, hpow_mem⟩ := by
       apply Subtype.ext; simp only [Int.ofNat_eq_natCast, zpow_natCast]
     rw [hsub, elemEmb_substructure_map_pow]
     simp only [Int.ofNat_eq_natCast, zpow_natCast]
   | negSucc n =>
-    have hpow_mem := pow_mem_elementarySubstructure B a.2 (n + 1)
+    have hpow_mem := pow_mem_elementarySubstructure B a.property (n + 1)
     have hinv_mem := inv_mem_elementarySubstructure B hpow_mem (pow_ne_zero _ ha0)
     have hsub : (⟨(a : N) ^ Int.negSucc n, hm⟩ : B) =
         ⟨((a : N) ^ (n + 1))⁻¹, hinv_mem⟩ := by
@@ -173,9 +173,9 @@ lemma elemEmb_substructure_map_finProd (B : (realExpansion F).ElementarySubstruc
   | succ p ih =>
     have hinit : (∏ i : Fin p, (f i.castSucc : N)) ∈ (B : Set N) :=
       finProd_mem_elementarySubstructure B (fun i ↦ (f i.castSucc : N))
-        (fun i ↦ (f i.castSucc).2)
+        (fun i ↦ (f i.castSucc).property)
     have hmul_mem : (∏ i : Fin p, (f i.castSucc : N)) * (f (Fin.last p) : N) ∈ (B : Set N) :=
-      mul_mem_elementarySubstructure B hinit (f (Fin.last p)).2
+      mul_mem_elementarySubstructure B hinit (f (Fin.last p)).property
     have hsub : (⟨∏ i : Fin (p + 1), (f i : N), hprod⟩ : B) =
         ⟨(∏ i : Fin p, (f i.castSucc : N)) * (f (Fin.last p) : N), hmul_mem⟩ := by
       apply Subtype.ext; exact Fin.prod_univ_castSucc (fun i ↦ (f i : N))
@@ -387,8 +387,8 @@ theorem powFun_mem_and_map_of_isPosUnitVal_div {K : Subfield ℝ} {N M' : Type*}
         ⟨resPowFun K s u, hres_u_mem⟩ := by
       apply Subtype.ext
       change Structure.funMap (L := realExpansion (restrictedPowerFamily K)) (M := N)
-        (resPowFunSym K s) (fun i ↦ (![uB] i).1) = resPowFun K s u
-      have harg : (fun i : Fin 1 ↦ (![uB] i).1) = ![u] := by
+        (resPowFunSym K s) (fun i ↦ (![uB] i).val) = resPowFun K s u
+      have harg : (fun i : Fin 1 ↦ (![uB] i).val) = ![u] := by
         funext i; fin_cases i; rfl
       rw [harg]; rfl
     have harg' : g' ∘ ![uB] = ![u'] := by funext i; fin_cases i; rfl
@@ -806,7 +806,7 @@ theorem exists_unique_elemEmb_intIndep_tuple {K : Subfield ℝ} {N M' : Type*}
     (B : ResSub K N) (hB_pow : ∀ r : K, ∀ a ∈ (B : Set N), powFun K r a ∈ (B : Set N))
     (g₀ : ResEmb K M' B)
     (hg₀_pow : ∀ (r : K) (a : B),
-      g₀ ⟨powFun K r a.1, hB_pow r a.1 a.2⟩ = powFun K r (g₀ a))
+      g₀ ⟨powFun K r a.val, hB_pow r a.val a.property⟩ = powFun K r (g₀ a))
     {b₁ : N} (hb₁ : 0 < b₁)
     (hval : ∀ a ∈ (B : Set N), 0 < a → ¬ isPosUnitVal (b₁ / a))
     {b₁' : M'}
@@ -824,9 +824,9 @@ theorem exists_unique_elemEmb_intIndep_tuple {K : Subfield ℝ} {N M' : Type*}
       dclElementarySubstructure (F := restrictedPowerFamily K) (N := N)
         ((B : Set N) ∪ Set.range (fun i : Fin p ↦ powFun K (s i) b₁))
     (∃! gs : ResEmb K M' Bs,
-      (∀ a : B, gs ⟨a.1, by
-        change a.1 ∈ (Bs : Set N); rw [coe_dclElementarySubstructure]
-        exact ((realExpansion (restrictedPowerFamily K)).dcl N).le_closure _ (Or.inl a.2)⟩ =
+      (∀ a : B, gs ⟨a.val, by
+        change a.val ∈ (Bs : Set N); rw [coe_dclElementarySubstructure]
+        exact ((realExpansion (restrictedPowerFamily K)).dcl N).le_closure _ (Or.inl a.property)⟩ =
           g₀ a) ∧
       (∀ i : Fin p, gs ⟨powFun K (s i) b₁, by
         change powFun K (s i) b₁ ∈ (Bs : Set N); rw [coe_dclElementarySubstructure]
@@ -867,7 +867,7 @@ theorem exists_unique_elemEmb_intIndep_tuple {K : Subfield ℝ} {N M' : Type*}
     · refine ⟨resEmbRestrict hBs_sub_B g₀,
         ⟨fun a ↦ rfl, fun i ↦ i.elim0⟩, fun h ⟨hhB, _⟩ ↦ ?_⟩
       ext x
-      exact hhB ⟨x.1, hBs_sub_B x.2⟩
+      exact hhB ⟨x.val, hBs_sub_B x.property⟩
     · intro y hy hy_pos
       refine ⟨y, hBs_sub_B hy, hy_pos, 1, Fin.elim0, Nat.one_pos, ?_⟩
       simp only [pow_one, Finset.univ_eq_empty, Finset.sum_empty, powFun_zero_exp hb₁, mul_one,
@@ -996,7 +996,7 @@ theorem exists_unique_elemEmb_intIndep_tuple {K : Subfield ℝ} {N M' : Type*}
       · have hgy_pos : 0 < g_init y := by
           rw [← hg_init0]
           exact (elemEmb_substructure_map_lt B_init g_init ⟨0, h0Bi⟩ y).mpr hy_pos
-        obtain ⟨a, haB, ha_pos, k, c, hk, hvy⟩ := hspan_init y.1 y.2 hy_pos
+        obtain ⟨a, haB, ha_pos, k, c, hk, hvy⟩ := hspan_init y.val y.property hy_pos
         let w : K := ∑ i : Fin p, (c i : K) * s_init i
         let lam : K := (k : K) * r - w
         have hlam : lam ≠ 0 := hlam_ne k c hk
@@ -1006,13 +1006,14 @@ theorem exists_unique_elemEmb_intIndep_tuple {K : Subfield ℝ} {N M' : Type*}
           rw [← hg₀0]
           exact (elemEmb_substructure_map_lt B g₀ ⟨0, h0B⟩ ⟨a, haB⟩).mpr ha_pos
         -- Transfer unit valuation bounds to `M'` via `g_init`
-        have hyk_mem : y.1 ^ k ∈ (B_init : Set N) := pow_mem_elementarySubstructure B_init y.2 k
+        have hyk_mem : y.val ^ k ∈ (B_init : Set N) :=
+            pow_mem_elementarySubstructure B_init y.property k
         have habw_mem : a * powFun K w b₁ ∈ (B_init : Set N) :=
           mul_mem_elementarySubstructure B_init (hsub_B_init haB) hbw_mem
         have habw_pos : 0 < a * powFun K w b₁ := mul_pos ha_pos (powFun_pos_of_pos w hb₁)
-        have hq_mem : y.1 ^ k / (a * powFun K w b₁) ∈ (B_init : Set N) :=
+        have hq_mem : y.val ^ k / (a * powFun K w b₁) ∈ (B_init : Set N) :=
           div_mem_elementarySubstructure B_init hyk_mem habw_mem habw_pos.ne'
-        have hg_q : g_init ⟨y.1 ^ k / (a * powFun K w b₁), hq_mem⟩ =
+        have hg_q : g_init ⟨y.val ^ k / (a * powFun K w b₁), hq_mem⟩ =
             (g_init y) ^ k / (g₀ ⟨a, haB⟩ * powFun K w b₁') := by
           rw [elemEmb_substructure_map_div B_init g_init
               ⟨_, hyk_mem⟩ ⟨_, habw_mem⟩ habw_pos.ne',
@@ -1139,7 +1140,7 @@ theorem exists_unique_elemEmb_intIndep_tuple {K : Subfield ℝ} {N M' : Type*}
     refine ⟨?_, ?_⟩
     · refine ⟨resEmbRestrict hBs_sub_step g_step, ⟨?_, ?_⟩, ?_⟩
       · intro a
-        have h1 := hg_step_init ⟨a.1, hsub_B_init a.2⟩
+        have h1 := hg_step_init ⟨a.val, hsub_B_init a.property⟩
         rw [hg_init_B a] at h1
         exact h1
       · intro j
@@ -1164,7 +1165,7 @@ theorem exists_unique_elemEmb_intIndep_tuple {K : Subfield ℝ} {N M' : Type*}
         ext x
         exact congrArg
           (fun f : B_step ↪ₑ[realExpansion (restrictedPowerFamily K)] M' ↦
-            f ⟨x.1, hBs_sub_step x.2⟩) hstep_eq
+            f ⟨x.val, hBs_sub_step x.property⟩) hstep_eq
     · intro y hy hy_pos
       have hy_step : y ∈ (B_step : Set N) := hBs_sub_step hy
       rw [coe_dclElementarySubstructure] at hy_step

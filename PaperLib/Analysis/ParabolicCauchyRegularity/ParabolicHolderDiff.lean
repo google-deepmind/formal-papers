@@ -5,19 +5,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.ParabolicCauchyRegularity.CauchyIsomorphism
+public import TauCeti.Analysis.Holder.Inclusion
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
-import PaperLib.Analysis.Holder.Scale
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.PDE.Parabolic.Holder.Translation
 
 /-!
 # Parabolic Hölder Space Casts and Spatial Differentiation
 
-Global Hölder exponent downgrade (`holderSpaceCast`, `parabolicC2Cast`), bounded-Lipschitz,
+Global Hölder exponent downgrade on `ParabolicC2HolderSpace` (`parabolicC2Cast`), bounded-Lipschitz,
 bi-Lipschitz slab, and compact-support $C^3$ embeddings into `HolderSpace` and `CkHolderSpace`,
-spatial translation and difference-quotient convergence in `HolderSpace` and `CkHolderSpace`, and
-spatial differentiation of classical $C^{2+\alpha, 1+\alpha/2}$ solutions to forward and backward
+spatial difference-quotient convergence in `HolderSpace` and `CkHolderSpace`, and spatial
+differentiation of classical $C^{2+\alpha, 1+\alpha/2}$ solutions to forward and backward
 variable-coefficient parabolic Cauchy problems in `ParabolicC2HolderSpace` for any
 $0 < \beta < \alpha \le 1$. All declarations in this module are proved under standard Lean axioms.
 
@@ -28,20 +29,12 @@ $0 < \beta < \alpha \le 1$. All declarations in this module are proved under sta
   `PaperLib.Analysis.ParabolicCauchyRegularity.ckHolderSpaceOfCompactSupport`: constructors
   embedding bounded Lipschitz maps, bounded bi-Lipschitz slab functions, and compactly supported
   $C^3$ maps into `HolderSpace` and `CkHolderSpace 2`.
-- `PaperLib.Analysis.ParabolicCauchyRegularity.holderSpaceCast`,
-  `PaperLib.Analysis.ParabolicCauchyRegularity.norm_holderSpaceCast_le`,
-  `PaperLib.Analysis.ParabolicCauchyRegularity.tendsto_holderSpaceCast_zero`,
-  `PaperLib.Analysis.ParabolicCauchyRegularity.parabolicC2Cast`: global Hölder exponent downgrade
-  by interpolation with the supremum norm, together with `HolderSpace` convergence under uniform
-  convergence and higher-exponent boundedness.
-- `PaperLib.Analysis.ParabolicCauchyRegularity.lipschitzWith_slabTranslate`,
-  `PaperLib.Analysis.ParabolicCauchyRegularity.holderSpaceTranslate`,
-  `PaperLib.Analysis.ParabolicCauchyRegularity.parabolicTranslate`,
-  `PaperLib.Analysis.ParabolicCauchyRegularity.tendsto_holderSpaceTranslate_cast`,
+- `PaperLib.Analysis.ParabolicCauchyRegularity.parabolicC2Cast`: global Hölder exponent downgrade
+  on `ParabolicC2HolderSpace` via `TauCeti.HolderSpace.inclusionL`.
+- `PaperLib.Analysis.ParabolicCauchyRegularity.tendsto_holderSpaceTranslate_cast`,
   `PaperLib.Analysis.ParabolicCauchyRegularity.tendsto_holderSpace_diffQuot_cast`,
   `PaperLib.Analysis.ParabolicCauchyRegularity.tendsto_ckHolderSpace_diffQuot_of_compactSupport`:
-  spatial translation operators on slabs and lower-exponent convergence of translations and spatial
-  difference quotients.
+  lower-exponent convergence of spatial translations and spatial difference quotients.
 - `PaperLib.Analysis.ParabolicCauchyRegularity.parabolicSpatialPartialHolder`,
   `PaperLib.Analysis.ParabolicCauchyRegularity.parabolicSpatialSecondPartialHolder`,
   `PaperLib.Analysis.ParabolicCauchyRegularity.exists_spatialPartial_forward`,
@@ -129,8 +122,10 @@ private theorem continuous_of_bounded_slab {E Y : Type*} [NormedAddCommGroup E]
     rw [← dist_eq_norm]
     exact dist_space_le (q : ParabolicSpaceTime E) p
   have htm : |((slabTime q : Icc t₀ t₁) : ℝ) - (slabTime p : Icc t₀ t₁)| ≤ dist q p := by
-    simpa [coe_slabTime, Subtype.dist_eq] using
-      abs_time_sub_le_dist_of_dist_le_one (q : ParabolicSpaceTime E) p hq1
+    have hsq : |((slabTime q : Icc t₀ t₁) : ℝ) - (slabTime p : Icc t₀ t₁)| ≤ dist q p ^ 2 := by
+      simpa [coe_slabTime, Subtype.dist_eq] using
+        abs_time_sub_le_dist_sq (q : ParabolicSpaceTime E) p
+    exact hsq.trans (by nlinarith [dist_nonneg (x := q) (y := p), hq1])
   have hdiff : dist (f q) (f p) ≤ (Lx + Lt) * dist q p := by
     rw [dist_eq_norm]
     calc ‖f q - f p‖
@@ -174,8 +169,11 @@ private theorem memHolder_of_bounded_slab {E Y : Type*} [NormedAddCommGroup E]
           rw [← dist_eq_norm]
           exact dist_space_le (p : ParabolicSpaceTime E) q
         have htm : |((slabTime p : Icc t₀ t₁) : ℝ) - (slabTime q : Icc t₀ t₁)| ≤ dist p q := by
-          simpa [coe_slabTime, Subtype.dist_eq] using
-            abs_time_sub_le_dist_of_dist_le_one (p : ParabolicSpaceTime E) q hpq1
+          have hsq : |((slabTime p : Icc t₀ t₁) : ℝ) - (slabTime q : Icc t₀ t₁)| ≤
+              dist p q ^ 2 := by
+            simpa [coe_slabTime, Subtype.dist_eq] using
+              abs_time_sub_le_dist_sq (p : ParabolicSpaceTime E) q
+          exact hsq.trans (by nlinarith [dist_nonneg (x := p) (y := q), hpq1])
         have h1 : ‖f p - f q‖ ≤ (Lx + Lt) * dist p q := by
           calc ‖f p - f q‖
               = ‖(f (slabMk (p : ParabolicSpaceTime E).space (slabTime p)) -
@@ -228,146 +226,52 @@ theorem holderSpaceOfBoundedSlab_apply {E Y : Type*} [NormedAddCommGroup E]
     holderSpaceOfBoundedSlab hα f hM0 hLx0 hLt0 hM hx ht p = f p :=
   HolderSpace.ofBoundedContinuousFunction_apply _ _ p
 
-/-- Exponent downgrade on any (possibly unbounded) metric space, obtained by interpolating
-`HolderSpace α` with the boundedness `0`-Hölder estimate. -/
-def holderSpaceCast {X Y : Type*} [MetricSpace X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0) (f : HolderSpace α X Y) : HolderSpace β X Y :=
-  HolderSpace.ofBoundedContinuousFunction f.toBoundedContinuousFunction
-    (by
-      have h₀ : HolderWith (2 * ‖f.toBoundedContinuousFunction‖₊) 0 (f : X → Y) :=
-        holderWith_zero_of_nnnorm_le fun x ↦ by
-          simpa using f.toBoundedContinuousFunction.nnNorm_coe_le_nnNorm x
-      have hθ : β / α + (1 - β / α) = 1 :=
-        add_tsub_cancel_of_le (div_le_one_of_le₀ hβα α.coe_nonneg)
-      have hexp : α * (β / α) + 0 * (1 - β / α) = β := by
-        rw [zero_mul, add_zero, mul_div_cancel₀ _ hα]
-      have h := f.holderWith.interpolate h₀ hθ
-      rw [hexp] at h
-      simpa only [HolderSpace.coe_toBoundedContinuousFunction] using h.memHolder)
-
-/-- Pointwise evaluation of `holderSpaceCast` leaves function values unchanged. -/
-@[simp]
-theorem holderSpaceCast_apply {X Y : Type*} [MetricSpace X] [NormedAddCommGroup Y]
-    [NormedSpace ℝ Y] {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0) (f : HolderSpace α X Y) (x : X) :
-    holderSpaceCast hβα hα f x = f x := by
-  simp [holderSpaceCast, HolderSpace.ofBoundedContinuousFunction_apply]
-
-/-- `holderSpaceCast` preserves addition. -/
-theorem holderSpaceCast_add {X Y : Type*} [MetricSpace X] [NormedAddCommGroup Y]
-    [NormedSpace ℝ Y] {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0) (f g : HolderSpace α X Y) :
-    holderSpaceCast hβα hα (f + g) = holderSpaceCast hβα hα f + holderSpaceCast hβα hα g :=
-  HolderSpace.ext fun _ ↦ by simp [holderSpaceCast_apply]
-
-/-- `holderSpaceCast` preserves subtraction. -/
-theorem holderSpaceCast_sub {X Y : Type*} [MetricSpace X] [NormedAddCommGroup Y]
-    [NormedSpace ℝ Y] {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0) (f g : HolderSpace α X Y) :
-    holderSpaceCast hβα hα (f - g) = holderSpaceCast hβα hα f - holderSpaceCast hβα hα g :=
-  HolderSpace.ext fun _ ↦ by simp [holderSpaceCast_apply]
-
-/-- `holderSpaceCast` preserves real scalar multiplication. -/
-theorem holderSpaceCast_smul {X Y : Type*} [MetricSpace X] [NormedAddCommGroup Y]
-    [NormedSpace ℝ Y] {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0) (c : ℝ) (f : HolderSpace α X Y) :
-    holderSpaceCast hβα hα (c • f) = c • holderSpaceCast hβα hα f :=
-  HolderSpace.ext fun _ ↦ by simp [holderSpaceCast_apply]
-
-/-- Interpolation upper bound on the `HolderSpace β` norm of `holderSpaceCast` in terms of the
-`HolderSpace α` and supremum norms. -/
-theorem norm_holderSpaceCast_le {X Y : Type*} [MetricSpace X] [NormedAddCommGroup Y]
-    [NormedSpace ℝ Y] {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0) (f : HolderSpace α X Y) :
-    ‖holderSpaceCast hβα hα f‖ ≤ ‖f.toBoundedContinuousFunction‖ +
-      ‖f‖ ^ ((β / α : ℝ≥0) : ℝ) *
-        (2 * ‖f.toBoundedContinuousFunction‖) ^ ((1 - β / α : ℝ≥0) : ℝ) := by
-  have h := HolderSpace.nnHolderNorm_le_interpolate hβα hα f
-  have hR : (nnHolderNorm β (f : X → Y) : ℝ) ≤
-      (nnHolderNorm α (f : X → Y) : ℝ) ^ ((β / α : ℝ≥0) : ℝ) *
-        (2 * ‖f.toBoundedContinuousFunction‖) ^ ((1 - β / α : ℝ≥0) : ℝ) := by
-    have := NNReal.coe_le_coe.2 h
-    simpa only [NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_ofNat, coe_nnNorm] using this
-  have hA : (nnHolderNorm α (f : X → Y) : ℝ) ^ ((β / α : ℝ≥0) : ℝ) ≤
-      ‖f‖ ^ ((β / α : ℝ≥0) : ℝ) :=
-    Real.rpow_le_rpow (NNReal.coe_nonneg _)
-      (by simpa using f.nnHolderNorm_le) (NNReal.coe_nonneg _)
-  have hB : 0 ≤ (2 * ‖f.toBoundedContinuousFunction‖) ^ ((1 - β / α : ℝ≥0) : ℝ) :=
-    Real.rpow_nonneg (by positivity) _
-  rw [HolderSpace.norm_def, holderSpaceCast,
-    HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction,
-    HolderSpace.coe_toBoundedContinuousFunction]
-  linarith [mul_le_mul_of_nonneg_right hA hB]
-
-/-- A family bounded in `HolderSpace α` that converges uniformly to `0` converges to `0` in
-`HolderSpace β` for every `β < α`. -/
-theorem tendsto_holderSpaceCast_zero {ι X Y : Type*} {l : Filter ι} [MetricSpace X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {α β : ℝ≥0} (hβα : β < α)
-    {f : ι → HolderSpace α X Y} {M : ℝ}
-    (hbdd : ∀ᶠ i in l, ‖f i‖ ≤ M)
-    (hsup : Tendsto (fun i ↦ ‖(f i).toBoundedContinuousFunction‖) l (𝓝 0)) :
-    Tendsto (fun i ↦ holderSpaceCast hβα.le (pos_of_gt hβα).ne' (f i)) l (𝓝 0) := by
-  have hα : α ≠ 0 := (pos_of_gt hβα).ne'
-  have hθ : (0 : ℝ) < ((1 - β / α : ℝ≥0) : ℝ) := by
-    rw [NNReal.coe_pos, tsub_pos_iff_lt, div_lt_one (pos_of_gt hβα)]
-    exact hβα
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  refine squeeze_zero_norm' (a := fun i ↦ ‖(f i).toBoundedContinuousFunction‖ +
-      M ^ ((β / α : ℝ≥0) : ℝ) * (2 * ‖(f i).toBoundedContinuousFunction‖) ^
-        ((1 - β / α : ℝ≥0) : ℝ)) ?_ ?_
-  · filter_upwards [hbdd] with i hi
-    rw [Real.norm_of_nonneg (norm_nonneg _)]
-    refine (norm_holderSpaceCast_le hβα.le hα (f i)).trans ?_
-    gcongr
-  · have h2 : Tendsto (fun i ↦ 2 * ‖(f i).toBoundedContinuousFunction‖) l (𝓝 0) := by
-      simpa using hsup.const_mul 2
-    have hrpow : Tendsto (fun i ↦ (2 * ‖(f i).toBoundedContinuousFunction‖) ^
-        ((1 - β / α : ℝ≥0) : ℝ)) l (𝓝 0) := by
-      simpa [Function.comp_def, Real.zero_rpow hθ.ne'] using
-        ((Real.continuousAt_rpow_const 0 ((1 - β / α : ℝ≥0) : ℝ) (Or.inr hθ.le)).tendsto).comp h2
-    simpa using hsup.add (hrpow.const_mul (M ^ ((β / α : ℝ≥0) : ℝ)))
-
-/-- Exponent downgrade on `ParabolicC2HolderSpace` for `0 < β ≤ α`. -/
+/-- Exponent downgrade on `ParabolicC2HolderSpace` for `β ≤ α`. -/
 def parabolicC2Cast {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0)
+    {α β : ℝ≥0} (hβα : β ≤ α)
     (u : ParabolicC2HolderSpace α E F ht) : ParabolicC2HolderSpace β E F ht :=
   ParabolicC2HolderSpace.mk (valueL u) (spatialFDerivL u)
-    (holderSpaceCast hβα hα (spatialSecondFDerivL u))
-    (holderSpaceCast hβα hα (timeDerivL u))
+    (HolderSpace.inclusionL hβα (spatialSecondFDerivL u))
+    (HolderSpace.inclusionL hβα (timeDerivL u))
     u.hasSpatialFDerivAt
-    (fun t x ↦ by simpa only [holderSpaceCast_apply] using u.hasSpatialSecondFDerivAt t x)
-    (fun x t ↦ by simpa only [holderSpaceCast_apply] using u.hasTimeDerivWithinAt x t)
+    (fun t x ↦ by simpa only [HolderSpace.inclusionL_apply] using u.hasSpatialSecondFDerivAt t x)
+    (fun x t ↦ by simpa only [HolderSpace.inclusionL_apply] using u.hasTimeDerivWithinAt x t)
 
 /-- Pointwise evaluation of `parabolicC2Cast` leaves solution values unchanged. -/
 @[simp]
 theorem parabolicC2Cast_apply {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0) (u : ParabolicC2HolderSpace α E F ht)
+    {α β : ℝ≥0} (hβα : β ≤ α) (u : ParabolicC2HolderSpace α E F ht)
     (p : slab (E := E) t₀ t₁) :
-    parabolicC2Cast hβα hα u p = u p := by
+    parabolicC2Cast hβα u p = u p := by
   simp [parabolicC2Cast]
 
 /-- Spatial first Fréchet derivative of `parabolicC2Cast` agrees pointwise with that of `u`. -/
 @[simp]
 theorem spatialFDerivL_parabolicC2Cast {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0) (u : ParabolicC2HolderSpace α E F ht)
+    {α β : ℝ≥0} (hβα : β ≤ α) (u : ParabolicC2HolderSpace α E F ht)
     (p : slab (E := E) t₀ t₁) :
-    spatialFDerivL (parabolicC2Cast hβα hα u) p = spatialFDerivL u p := by
+    spatialFDerivL (parabolicC2Cast hβα u) p = spatialFDerivL u p := by
   simp [parabolicC2Cast]
 
 /-- Spatial second Fréchet derivative of `parabolicC2Cast` agrees pointwise with that of `u`. -/
 @[simp]
 theorem spatialSecondFDerivL_parabolicC2Cast {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0) (u : ParabolicC2HolderSpace α E F ht)
+    {α β : ℝ≥0} (hβα : β ≤ α) (u : ParabolicC2HolderSpace α E F ht)
     (p : slab (E := E) t₀ t₁) :
-    spatialSecondFDerivL (parabolicC2Cast hβα hα u) p = spatialSecondFDerivL u p := by
+    spatialSecondFDerivL (parabolicC2Cast hβα u) p = spatialSecondFDerivL u p := by
   simp [parabolicC2Cast]
 
 /-- Time derivative of `parabolicC2Cast` agrees pointwise with that of `u`. -/
 @[simp]
 theorem timeDerivL_parabolicC2Cast {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α β : ℝ≥0} (hβα : β ≤ α) (hα : α ≠ 0) (u : ParabolicC2HolderSpace α E F ht)
+    {α β : ℝ≥0} (hβα : β ≤ α) (u : ParabolicC2HolderSpace α E F ht)
     (p : slab (E := E) t₀ t₁) :
-    timeDerivL (parabolicC2Cast hβα hα u) p = timeDerivL u p := by
+    timeDerivL (parabolicC2Cast hβα u) p = timeDerivL u p := by
   simp [parabolicC2Cast]
 
 /-- Build a `CkHolderSpace 2 α E F` from a compactly supported `C^3` function for `α ≤ 1`. -/
@@ -414,117 +318,17 @@ private theorem dist_slabMk {E : Type*} [PseudoMetricSpace E] {t₀ t₁ : ℝ}
   rw [Subtype.dist_eq, ParabolicSpaceTime.dist_eq, space_slabMk, space_slabMk, time_slabMk,
     time_slabMk]
 
-/-- Spatial translation `(x, t) ↦ (x + ξ, t)` on a slab is `1`-Lipschitz. -/
-theorem lipschitzWith_slabTranslate {E : Type*} [NormedAddCommGroup E] {t₀ t₁ : ℝ} (ξ : E) :
-    LipschitzWith 1 (slabSpaceMap (a := t₀) (b := t₁) (fun x : E ↦ x + ξ)) := by
-  have h1 : LipschitzWith 1 (fun x : E ↦ x + ξ) :=
-    LipschitzWith.of_dist_le_mul fun x y ↦ by simp
-  simpa using lipschitzWith_slabSpaceMap (a := t₀) (b := t₁) h1
-
-/-- Spatial translation on `HolderSpace α (slab t₀ t₁) Y`. -/
-def holderSpaceTranslate {E Y : Type*} [NormedAddCommGroup E]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {t₀ t₁ : ℝ} {α : ℝ≥0} (ξ : E) :
-    HolderSpace α (slab (E := E) t₀ t₁) Y →L[ℝ] HolderSpace α (slab (E := E) t₀ t₁) Y :=
-  HolderSpace.compLipschitzL _ (lipschitzWith_slabTranslate ξ)
-
-/-- Pointwise evaluation of `holderSpaceTranslate ξ f` evaluates `f` at the spatially shifted
-point. -/
-@[simp]
-theorem holderSpaceTranslate_apply {E Y : Type*} [NormedAddCommGroup E]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {t₀ t₁ : ℝ} {α : ℝ≥0} (ξ : E)
-    (f : HolderSpace α (slab (E := E) t₀ t₁) Y) (p : slab (E := E) t₀ t₁) :
-    holderSpaceTranslate ξ f p =
-      f (slabMk ((p : ParabolicSpaceTime E).space + ξ) (slabTime p)) := by
-  simp [holderSpaceTranslate, slabSpaceMap_eq_slabMk]
-
-/-- Spatial translation on a slab is non-expansive in `HolderSpace α`. -/
-theorem norm_holderSpaceTranslate_le {E Y : Type*} [NormedAddCommGroup E]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {t₀ t₁ : ℝ} {α : ℝ≥0} (ξ : E)
-    (f : HolderSpace α (slab (E := E) t₀ t₁) Y) :
-    ‖holderSpaceTranslate ξ f‖ ≤ ‖f‖ := by
-  have h := (HolderSpace.compLipschitzL _
-      (lipschitzWith_slabTranslate (t₀ := t₀) (t₁ := t₁) ξ)).le_of_opNorm_le
-    (HolderSpace.norm_compLipschitzL_le (lipschitzWith_slabTranslate ξ)) f
-  simpa [holderSpaceTranslate] using h
-
-/-- Spatial translation on `ParabolicC2HolderSpace α E F ht`. -/
-def parabolicTranslate {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ t₁ : ℝ} {ht : t₀ < t₁} {α : ℝ≥0} (ξ : E)
-    (u : ParabolicC2HolderSpace α E F ht) : ParabolicC2HolderSpace α E F ht :=
-  ParabolicC2HolderSpace.mk
-    ((valueL u).compContinuous ⟨_, (lipschitzWith_slabTranslate ξ).continuous⟩)
-    ((spatialFDerivL u).compContinuous ⟨_, (lipschitzWith_slabTranslate ξ).continuous⟩)
-    (holderSpaceTranslate ξ (spatialSecondFDerivL u))
-    (holderSpaceTranslate ξ (timeDerivL u))
-    (fun t x ↦ by
-      simpa [Function.comp_def] using
-        (u.hasSpatialFDerivAt t (x + ξ)).comp x ((hasFDerivAt_id x).add_const ξ))
-    (fun t x ↦ by
-      simpa [Function.comp_def] using
-        (u.hasSpatialSecondFDerivAt t (x + ξ)).comp x ((hasFDerivAt_id x).add_const ξ))
-    (fun x t ↦ by
-      simpa [timeExtension_def] using u.hasTimeDerivWithinAt (x + ξ) t)
-
-/-- Pointwise evaluation of `parabolicTranslate ξ u` evaluates `u` at the spatially shifted
-point. -/
-@[simp]
-theorem parabolicTranslate_apply {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ t₁ : ℝ} {ht : t₀ < t₁} {α : ℝ≥0} (ξ : E)
-    (u : ParabolicC2HolderSpace α E F ht) (p : slab (E := E) t₀ t₁) :
-    parabolicTranslate ξ u p =
-      u (slabMk ((p : ParabolicSpaceTime E).space + ξ) (slabTime p)) := by
-  simp [parabolicTranslate, slabSpaceMap_eq_slabMk]
-
-/-- Spatial first Fréchet derivative of `parabolicTranslate ξ u` is the spatially shifted
-derivative of `u`. -/
-@[simp]
-theorem spatialFDerivL_parabolicTranslate {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ t₁ : ℝ} {ht : t₀ < t₁} {α : ℝ≥0} (ξ : E)
-    (u : ParabolicC2HolderSpace α E F ht) (p : slab (E := E) t₀ t₁) :
-    spatialFDerivL (parabolicTranslate ξ u) p =
-      spatialFDerivL u (slabMk ((p : ParabolicSpaceTime E).space + ξ) (slabTime p)) := by
-  simp [parabolicTranslate, slabSpaceMap_eq_slabMk]
-
-/-- Spatial second Fréchet derivative of `parabolicTranslate ξ u` is the spatially shifted second
-derivative of `u`. -/
-@[simp]
-theorem spatialSecondFDerivL_parabolicTranslate {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-    {α : ℝ≥0} (ξ : E) (u : ParabolicC2HolderSpace α E F ht) (p : slab (E := E) t₀ t₁) :
-    spatialSecondFDerivL (parabolicTranslate ξ u) p =
-      spatialSecondFDerivL u (slabMk ((p : ParabolicSpaceTime E).space + ξ) (slabTime p)) := by
-  simp [parabolicTranslate]
-
-/-- Time derivative of `parabolicTranslate ξ u` is the spatially shifted time derivative of `u`. -/
-@[simp]
-theorem timeDerivL_parabolicTranslate {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ t₁ : ℝ} {ht : t₀ < t₁} {α : ℝ≥0} (ξ : E)
-    (u : ParabolicC2HolderSpace α E F ht) (p : slab (E := E) t₀ t₁) :
-    timeDerivL (parabolicTranslate ξ u) p =
-      timeDerivL u (slabMk ((p : ParabolicSpaceTime E).space + ξ) (slabTime p)) := by
-  simp [parabolicTranslate]
-
 /-- Spatial translations converge in `HolderSpace β` for any `β < α` as the shift tends to `0`. -/
 theorem tendsto_holderSpaceTranslate_cast {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] {t₀ t₁ : ℝ} {α β : ℝ≥0} (hβα : β < α)
     (e : E) (f : HolderSpace α (slab (E := E) t₀ t₁) Y) :
-    Tendsto (fun h : ℝ ↦ holderSpaceCast hβα.le (pos_of_gt hβα).ne'
-      (holderSpaceTranslate (h • e) f)) (𝓝[≠] (0 : ℝ))
-      (𝓝 (holderSpaceCast hβα.le (pos_of_gt hβα).ne' f)) := by
-  have hα : α ≠ 0 := (pos_of_gt hβα).ne'
+    Tendsto (fun h : ℝ ↦ HolderSpace.inclusionL hβα.le
+      (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • e)) f))
+      (𝓝[≠] (0 : ℝ)) (𝓝 (HolderSpace.inclusionL hβα.le f)) := by
   have hα_pos : (0 : ℝ) < (α : ℝ) := by exact_mod_cast pos_of_gt hβα
-  rw [← tendsto_sub_nhds_zero_iff]
-  have hsub : ∀ h : ℝ, holderSpaceCast hβα.le hα (holderSpaceTranslate (h • e) f) -
-      holderSpaceCast hβα.le hα f =
-      holderSpaceCast hβα.le hα (holderSpaceTranslate (h • e) f - f) := fun h ↦
-    (holderSpaceCast_sub hβα.le hα _ _).symm
-  simp_rw [hsub]
-  refine tendsto_holderSpaceCast_zero hβα (M := 2 * ‖f‖)
-    (Eventually.of_forall fun h ↦ by
-      calc ‖holderSpaceTranslate (h • e) f - f‖
-          ≤ ‖holderSpaceTranslate (h • e) f‖ + ‖f‖ := norm_sub_le _ _
-        _ ≤ ‖f‖ + ‖f‖ := by gcongr; exact norm_holderSpaceTranslate_le _ _
-        _ = 2 * ‖f‖ := by ring) ?_
+  refine HolderSpace.tendsto_inclusionL_of_tendsto_toBoundedContinuousFunction hβα (K := ‖f‖)
+    (Eventually.of_forall fun h ↦ by simp) ?_
+  rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (g := fun h : ℝ ↦ ‖f‖ * (|h| * ‖e‖) ^ (α : ℝ))
     (fun _ ↦ norm_nonneg _) (fun h ↦ ?_) ?_
   · refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun p ↦ ?_
@@ -538,7 +342,7 @@ theorem tendsto_holderSpaceTranslate_cast {E Y : Type*} [NormedAddCommGroup E] [
       rw [dist_slabMk, sub_self, abs_zero, Real.sqrt_zero, add_zero, dist_eq_norm,
         add_sub_cancel_left, norm_smul, Real.norm_eq_abs]
     rw [hdist, dist_eq_norm] at hd
-    simpa [HolderSpace.toBoundedContinuousFunction_sub, holderSpaceTranslate_apply] using hd
+    simpa [HolderSpace.slabSpaceIsometryEquivLIE_apply, slabSpaceMap_eq_slabMk] using hd
   · have h1 : Tendsto (fun h : ℝ ↦ |h| * ‖e‖) (𝓝[≠] (0 : ℝ)) (𝓝 0) := by
       have h0 : Tendsto (fun h : ℝ ↦ |h| * ‖e‖) (𝓝 (0 : ℝ)) (𝓝 (|0| * ‖e‖)) :=
         (continuous_abs.mul continuous_const).tendsto 0
@@ -555,10 +359,9 @@ theorem tendsto_holderSpace_diffQuot_cast {E Y : Type*} [NormedAddCommGroup E] [
     (f df : HolderSpace α (slab (E := E) t₀ t₁) Y)
     (hdf : ∀ (t : Icc t₀ t₁) (x : E),
       HasDerivAt (fun r : ℝ ↦ f (slabMk (x + r • e) t)) (df (slabMk x t)) 0) :
-    Tendsto (fun h : ℝ ↦ holderSpaceCast hβα.le (pos_of_gt hβα).ne'
-      (h⁻¹ • (holderSpaceTranslate (h • e) f - f))) (𝓝[≠] (0 : ℝ))
-      (𝓝 (holderSpaceCast hβα.le (pos_of_gt hβα).ne' df)) := by
-  have hα : α ≠ 0 := (pos_of_gt hβα).ne'
+    Tendsto (fun h : ℝ ↦ HolderSpace.inclusionL hβα.le
+      (h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • e)) f - f)))
+      (𝓝[≠] (0 : ℝ)) (𝓝 (HolderSpace.inclusionL hβα.le df)) := by
   have hα_pos : (0 : ℝ) < (α : ℝ) := by exact_mod_cast pos_of_gt hβα
   have hderiv_at : ∀ (t : Icc t₀ t₁) (x : E) (r : ℝ),
       HasDerivAt (fun s : ℝ ↦ f (slabMk (x + s • e) t)) (df (slabMk (x + r • e) t)) r := by
@@ -572,94 +375,94 @@ theorem tendsto_holderSpace_diffQuot_cast {E Y : Type*} [NormedAddCommGroup E] [
     refine (h.congr_of_eventuallyEq (Eventually.of_forall fun s ↦ ?_)).congr_deriv (by simp)
     simp only [Function.comp_def, sub_smul]
     congr 2; abel
-  rw [← tendsto_sub_nhds_zero_iff]
-  have hsub : ∀ h : ℝ, holderSpaceCast hβα.le hα (h⁻¹ • (holderSpaceTranslate (h • e) f - f)) -
-      holderSpaceCast hβα.le hα df =
-      holderSpaceCast hβα.le hα (h⁻¹ • (holderSpaceTranslate (h • e) f - f) - df) := fun h ↦
-    (holderSpaceCast_sub hβα.le hα _ _).symm
-  simp_rw [hsub]
-  refine tendsto_holderSpaceCast_zero hβα (M := 3 * ‖df‖) ?_ ?_
+  refine HolderSpace.tendsto_inclusionL_of_tendsto_toBoundedContinuousFunction hβα (K := 2 * ‖df‖)
+    ?_ ?_
   · filter_upwards [self_mem_nhdsWithin] with h (hh : h ≠ 0)
-    have hD_le : ‖h⁻¹ • (holderSpaceTranslate (h • e) f - f)‖ ≤ 2 * ‖df‖ := by
-      have hsup : ∀ p : slab (E := E) t₀ t₁,
-          ‖(h⁻¹ • (holderSpaceTranslate (h • e) f - f)) p‖ ≤ ‖df‖ := by
-        intro p
-        set x := (p : ParabolicSpaceTime E).space
-        set t := slabTime p
-        have hmv : ‖f (slabMk (x + h • e) t) - f (slabMk x t)‖ ≤ ‖df‖ * |h| := by
-          have := Convex.norm_image_sub_le_of_norm_deriv_le (𝕜 := ℝ)
-            (f := fun s : ℝ ↦ f (slabMk (x + s • e) t))
-            (fun s _ ↦ (hderiv_at t x s).differentiableAt)
-            (fun s _ ↦ by
-              rw [(hderiv_at t x s).deriv]
-              exact df.norm_apply_le _)
-            convex_univ (mem_univ (0 : ℝ)) (mem_univ h)
-          simpa [Real.norm_eq_abs] using this
-        have h1 : ‖(h⁻¹ • (holderSpaceTranslate (h • e) f - f)) p‖ =
-            |h|⁻¹ * ‖f (slabMk (x + h • e) t) - f (slabMk x t)‖ := by
-          rw [HolderSpace.smul_apply, HolderSpace.sub_apply, holderSpaceTranslate_apply,
-            norm_smul, Real.norm_eq_abs, abs_inv]
-          simp [x, t, slabMk_space_slabTime]
-        rw [h1]
-        have habs : 0 < |h| := abs_pos.mpr hh
-        calc |h|⁻¹ * ‖f (slabMk (x + h • e) t) - f (slabMk x t)‖
-            ≤ |h|⁻¹ * (‖df‖ * |h|) := by gcongr
-          _ = ‖df‖ := by field_simp
-      have hhol : HolderWith ‖df‖₊ α (h⁻¹ • (holderSpaceTranslate (h • e) f - f)) := by
-        refine holderOnWith_univ.mp (HolderOnWith.of_dist_le fun p _ q _ ↦ ?_)
-        set x := (p : ParabolicSpaceTime E).space
-        set y := (q : ParabolicSpaceTime E).space
-        set t := slabTime p
-        set s := slabTime q
-        have hmv := Convex.norm_image_sub_le_of_norm_deriv_le (𝕜 := ℝ)
-          (f := fun r : ℝ ↦ f (slabMk (x + r • e) t) - f (slabMk (y + r • e) s))
-          (fun r _ ↦ ((hderiv_at t x r).sub (hderiv_at s y r)).differentiableAt)
-          (fun r _ ↦ by
-            have hd_sub : HasDerivAt
-                (fun r : ℝ ↦ f (slabMk (x + r • e) t) - f (slabMk (y + r • e) s))
-                (df (slabMk (x + r • e) t) - df (slabMk (y + r • e) s)) r :=
-              (hderiv_at t x r).sub (hderiv_at s y r)
-            rw [hd_sub.deriv]
-            have hd := df.holderWith_nnnorm.dist_le
-              (slabMk (x + r • e) t) (slabMk (y + r • e) s)
-            have hdeq : dist (slabMk (x + r • e) t) (slabMk (y + r • e) s) = dist p q := by
-              rw [dist_slabMk, dist_eq_norm, add_sub_add_right_eq_sub, ← dist_eq_norm,
-                Subtype.dist_eq, ParabolicSpaceTime.dist_eq]
-              simp [x, y, t, s, coe_slabTime]
-            rw [hdeq, dist_eq_norm] at hd
-            exact hd)
+    have hsup : ∀ p : slab (E := E) t₀ t₁,
+        ‖(h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+          (IsometryEquiv.addRight (h • e)) f - f)) p‖ ≤ ‖df‖ := by
+      intro p
+      set x := (p : ParabolicSpaceTime E).space
+      set t := slabTime p
+      have hmv : ‖f (slabMk (x + h • e) t) - f (slabMk x t)‖ ≤ ‖df‖ * |h| := by
+        have := Convex.norm_image_sub_le_of_norm_deriv_le (𝕜 := ℝ)
+          (f := fun s : ℝ ↦ f (slabMk (x + s • e) t))
+          (fun s _ ↦ (hderiv_at t x s).differentiableAt)
+          (fun s _ ↦ by
+            rw [(hderiv_at t x s).deriv]
+            exact df.norm_apply_le _)
           convex_univ (mem_univ (0 : ℝ)) (mem_univ h)
-        simp only [zero_smul, add_zero, sub_zero, Real.norm_eq_abs] at hmv
-        have hrew : dist ((h⁻¹ • (holderSpaceTranslate (h • e) f - f)) p)
-            ((h⁻¹ • (holderSpaceTranslate (h • e) f - f)) q) =
-            |h|⁻¹ * ‖(f (slabMk (x + h • e) t) - f (slabMk (y + h • e) s)) -
-              (f (slabMk x t) - f (slabMk y s))‖ := by
-          rw [dist_eq_norm]
-          have hsubeq : (h⁻¹ • (holderSpaceTranslate (h • e) f - f)) p -
-              (h⁻¹ • (holderSpaceTranslate (h • e) f - f)) q =
-              h⁻¹ • ((f (slabMk (x + h • e) t) - f (slabMk (y + h • e) s)) -
-                (f (slabMk x t) - f (slabMk y s))) := by
-            simp only [HolderSpace.smul_apply, HolderSpace.sub_apply, holderSpaceTranslate_apply,
-              x, y, t, s, slabMk_space_slabTime]
-            simp only [smul_sub]
-            abel
-          rw [hsubeq, norm_smul, Real.norm_eq_abs, abs_inv]
-        rw [hrew]
-        have habs : 0 < |h| := abs_pos.mpr hh
-        calc |h|⁻¹ * ‖(f (slabMk (x + h • e) t) - f (slabMk (y + h • e) s)) -
-              (f (slabMk x t) - f (slabMk y s))‖
-            ≤ |h|⁻¹ * (↑‖df‖₊ * dist p q ^ (α : ℝ) * |h|) :=
-              mul_le_mul_of_nonneg_left hmv (by positivity)
-          _ = ↑‖df‖₊ * dist p q ^ (α : ℝ) := by field_simp
-      calc ‖h⁻¹ • (holderSpaceTranslate (h • e) f - f)‖
-          ≤ ‖df‖ + (‖df‖₊ : ℝ) :=
-            HolderSpace.norm_le_of_norm_le_of_holderWith (norm_nonneg df) hsup hhol
-        _ = 2 * ‖df‖ := by simp [two_mul]
-    calc ‖h⁻¹ • (holderSpaceTranslate (h • e) f - f) - df‖
-        ≤ ‖h⁻¹ • (holderSpaceTranslate (h • e) f - f)‖ + ‖df‖ := norm_sub_le _ _
-      _ ≤ 2 * ‖df‖ + ‖df‖ := by gcongr
-      _ = 3 * ‖df‖ := by ring
-  · refine squeeze_zero' (g := fun h : ℝ ↦ ‖df‖ * (|h| * ‖e‖) ^ (α : ℝ))
+        simpa [Real.norm_eq_abs] using this
+      have h1 : ‖(h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+          (IsometryEquiv.addRight (h • e)) f - f)) p‖ =
+          |h|⁻¹ * ‖f (slabMk (x + h • e) t) - f (slabMk x t)‖ := by
+        rw [HolderSpace.smul_apply, HolderSpace.sub_apply,
+          HolderSpace.slabSpaceIsometryEquivLIE_apply, slabSpaceMap_eq_slabMk,
+          IsometryEquiv.addRight_apply, norm_smul, Real.norm_eq_abs, abs_inv]
+        simp [x, t, slabMk_space_slabTime]
+      rw [h1]
+      have habs : 0 < |h| := abs_pos.mpr hh
+      calc |h|⁻¹ * ‖f (slabMk (x + h • e) t) - f (slabMk x t)‖
+          ≤ |h|⁻¹ * (‖df‖ * |h|) := by gcongr
+        _ = ‖df‖ := by field_simp
+    have hhol : HolderWith ‖df‖₊ α (h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+        (IsometryEquiv.addRight (h • e)) f - f)) := by
+      refine holderOnWith_univ.mp (HolderOnWith.of_dist_le fun p _ q _ ↦ ?_)
+      set x := (p : ParabolicSpaceTime E).space
+      set y := (q : ParabolicSpaceTime E).space
+      set t := slabTime p
+      set s := slabTime q
+      have hmv := Convex.norm_image_sub_le_of_norm_deriv_le (𝕜 := ℝ)
+        (f := fun r : ℝ ↦ f (slabMk (x + r • e) t) - f (slabMk (y + r • e) s))
+        (fun r _ ↦ ((hderiv_at t x r).sub (hderiv_at s y r)).differentiableAt)
+        (fun r _ ↦ by
+          have hd_sub : HasDerivAt
+              (fun r : ℝ ↦ f (slabMk (x + r • e) t) - f (slabMk (y + r • e) s))
+              (df (slabMk (x + r • e) t) - df (slabMk (y + r • e) s)) r :=
+            (hderiv_at t x r).sub (hderiv_at s y r)
+          rw [hd_sub.deriv]
+          have hd := df.holderWith_nnnorm.dist_le
+            (slabMk (x + r • e) t) (slabMk (y + r • e) s)
+          have hdeq : dist (slabMk (x + r • e) t) (slabMk (y + r • e) s) = dist p q := by
+            rw [dist_slabMk, dist_eq_norm, add_sub_add_right_eq_sub, ← dist_eq_norm,
+              Subtype.dist_eq, ParabolicSpaceTime.dist_eq]
+            simp [x, y, t, s, coe_slabTime]
+          rw [hdeq, dist_eq_norm] at hd
+          exact hd)
+        convex_univ (mem_univ (0 : ℝ)) (mem_univ h)
+      simp only [zero_smul, add_zero, sub_zero, Real.norm_eq_abs] at hmv
+      have hrew : dist ((h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+            (IsometryEquiv.addRight (h • e)) f - f)) p)
+          ((h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+            (IsometryEquiv.addRight (h • e)) f - f)) q) =
+          |h|⁻¹ * ‖(f (slabMk (x + h • e) t) - f (slabMk (y + h • e) s)) -
+            (f (slabMk x t) - f (slabMk y s))‖ := by
+        rw [dist_eq_norm]
+        have hsubeq : (h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+              (IsometryEquiv.addRight (h • e)) f - f)) p -
+            (h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+              (IsometryEquiv.addRight (h • e)) f - f)) q =
+            h⁻¹ • ((f (slabMk (x + h • e) t) - f (slabMk (y + h • e) s)) -
+              (f (slabMk x t) - f (slabMk y s))) := by
+          simp only [HolderSpace.smul_apply, HolderSpace.sub_apply,
+            HolderSpace.slabSpaceIsometryEquivLIE_apply, slabSpaceMap_eq_slabMk,
+            IsometryEquiv.addRight_apply, x, y, t, s, slabMk_space_slabTime, smul_sub]
+          abel
+        rw [hsubeq, norm_smul, Real.norm_eq_abs, abs_inv]
+      rw [hrew]
+      have habs : 0 < |h| := abs_pos.mpr hh
+      calc |h|⁻¹ * ‖(f (slabMk (x + h • e) t) - f (slabMk (y + h • e) s)) -
+            (f (slabMk x t) - f (slabMk y s))‖
+          ≤ |h|⁻¹ * (↑‖df‖₊ * dist p q ^ (α : ℝ) * |h|) :=
+            mul_le_mul_of_nonneg_left hmv (by positivity)
+        _ = ↑‖df‖₊ * dist p q ^ (α : ℝ) := by field_simp
+    calc ‖h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+          (IsometryEquiv.addRight (h • e)) f - f)‖
+        ≤ ‖df‖ + (‖df‖₊ : ℝ) :=
+          HolderSpace.norm_le_of_norm_le_of_holderWith (norm_nonneg df) hsup hhol
+      _ = 2 * ‖df‖ := by simp [two_mul]
+  · rw [tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero' (g := fun h : ℝ ↦ ‖df‖ * (|h| * ‖e‖) ^ (α : ℝ))
       (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ ?_
     · filter_upwards [self_mem_nhdsWithin] with h (hh : h ≠ 0)
       refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun p ↦ ?_
@@ -692,16 +495,20 @@ theorem tendsto_holderSpace_diffQuot_cast {E Y : Type*} [NormedAddCommGroup E] [
             _ ≤ ‖df‖ * (|h| * ‖e‖) ^ (α : ℝ) := by gcongr)
         (convex_uIcc 0 h) (Set.left_mem_uIcc) (Set.right_mem_uIcc)
       simp only [zero_smul, add_zero, sub_zero, Real.norm_eq_abs] at hmv
-      have hrew : ‖(h⁻¹ • (holderSpaceTranslate (h • e) f - f) - df) p‖ =
+      have hrew : ‖(h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+          (IsometryEquiv.addRight (h • e)) f - f) - df) p‖ =
           |h|⁻¹ * ‖(f (slabMk (x + h • e) t) - h • df p) - f (slabMk x t)‖ := by
-        have heq : (h⁻¹ • (holderSpaceTranslate (h • e) f - f) - df) p =
+        have heq : (h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+              (IsometryEquiv.addRight (h • e)) f - f) - df) p =
             h⁻¹ • ((f (slabMk (x + h • e) t) - h • df p) - f (slabMk x t)) := by
-          simp only [HolderSpace.sub_apply, HolderSpace.smul_apply, holderSpaceTranslate_apply,
-            x, t, slabMk_space_slabTime]
-          simp only [smul_sub, smul_smul, inv_mul_cancel₀ hh, one_smul]
+          simp only [HolderSpace.sub_apply, HolderSpace.smul_apply,
+            HolderSpace.slabSpaceIsometryEquivLIE_apply, slabSpaceMap_eq_slabMk,
+            IsometryEquiv.addRight_apply, x, t, slabMk_space_slabTime, smul_sub, smul_smul,
+            inv_mul_cancel₀ hh, one_smul]
           abel
         rw [heq, norm_smul, Real.norm_eq_abs, abs_inv]
-      rw [HolderSpace.toBoundedContinuousFunction_apply, hrew]
+      rw [_root_.sub_apply, HolderSpace.toBoundedContinuousFunction_apply,
+        HolderSpace.toBoundedContinuousFunction_apply, ← HolderSpace.sub_apply, hrew]
       have habs : 0 < |h| := abs_pos.mpr hh
       calc |h|⁻¹ * ‖(f (slabMk (x + h • e) t) - h • df p) - f (slabMk x t)‖
           ≤ |h|⁻¹ * (‖df‖ * (|h| * ‖e‖) ^ (α : ℝ) * |h|) :=
@@ -882,7 +689,7 @@ theorem tendsto_ckHolderSpace_diffQuot_of_compactSupport {E F : Type*}
   set u := ckHolderSpaceOfCompactSupport hβ ((hgh_cd h).of_le (by norm_num)) (hgh_supp h) -
     ckHolderSpaceOfCompactSupport hβ hdg3 hdg_supp
   have hcoe : (u : E → F) = g_h h - dg := by
-    ext y; simp [u, CkHolderSpace.sub_apply, g_h, dg]
+    ext y; simp [u, CkHolderSpace.coe_sub, g_h, dg]
   have hu_iter : ∀ {i : ℕ}, i ≤ 3 → ∀ (x : E),
       iteratedFDeriv ℝ i u x =
         h⁻¹ • (iteratedFDeriv ℝ i g (x + h • e) - iteratedFDeriv ℝ i g x) -
@@ -1007,23 +814,29 @@ private theorem diffQuot_parabolicOperator_eq {d : ℕ} {t₀ t₁ : ℝ} {ht : 
     (v : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ ht)
     (hv_pde : euclideanParabolicOperatorL hα a b c v = 0) (h : ℝ) :
     euclideanParabolicOperatorL (hβα.le.trans hα)
-      (fun i j ↦ holderSpaceCast hβα.le (pos_of_gt hβα).ne' (a i j))
-      (fun i ↦ holderSpaceCast hβα.le (pos_of_gt hβα).ne' (b i))
-      (holderSpaceCast hβα.le (pos_of_gt hβα).ne' c)
-      (h⁻¹ • (parabolicC2Cast hβα.le (pos_of_gt hβα).ne' (parabolicTranslate (h • ek) v) -
-        parabolicC2Cast hβα.le (pos_of_gt hβα).ne' v)) =
-      ∑ i, ∑ j, holderSpaceCast hβα.le (pos_of_gt hβα).ne'
-            (h⁻¹ • (holderSpaceTranslate (h • ek) (a i j) - a i j)) *
-          holderSpaceCast hβα.le (pos_of_gt hβα).ne' (holderSpaceTranslate (h • ek)
-            (parabolicSpatialSecondPartialHolder v i j)) +
-        ∑ i, holderSpaceCast hβα.le (pos_of_gt hβα).ne'
-            (h⁻¹ • (holderSpaceTranslate (h • ek) (b i) - b i)) *
-          holderSpaceCast hβα.le (pos_of_gt hβα).ne' (holderSpaceTranslate (h • ek)
-            (parabolicSpatialPartialHolder hα v i)) +
-        holderSpaceCast hβα.le (pos_of_gt hβα).ne'
-            (h⁻¹ • (holderSpaceTranslate (h • ek) c - c)) *
-          holderSpaceCast hβα.le (pos_of_gt hβα).ne'
-            (holderSpaceTranslate (h • ek) (valueHolderL hα v)) := by
+      (fun i j ↦ HolderSpace.inclusionL hβα.le (a i j))
+      (fun i ↦ HolderSpace.inclusionL hβα.le (b i))
+      (HolderSpace.inclusionL hβα.le c)
+      (h⁻¹ • (parabolicC2Cast hβα.le (translateLIE α ℝ ht (h • ek) v) -
+        parabolicC2Cast hβα.le v)) =
+      ∑ i, ∑ j, HolderSpace.inclusionL hβα.le
+            (h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+              (IsometryEquiv.addRight (h • ek)) (a i j) - a i j)) *
+          HolderSpace.inclusionL hβα.le
+            (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • ek))
+              (parabolicSpatialSecondPartialHolder v i j)) +
+        ∑ i, HolderSpace.inclusionL hβα.le
+            (h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+              (IsometryEquiv.addRight (h • ek)) (b i) - b i)) *
+          HolderSpace.inclusionL hβα.le
+            (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • ek))
+              (parabolicSpatialPartialHolder hα v i)) +
+        HolderSpace.inclusionL hβα.le
+            (h⁻¹ • (HolderSpace.slabSpaceIsometryEquivLIE
+              (IsometryEquiv.addRight (h • ek)) c - c)) *
+          HolderSpace.inclusionL hβα.le
+            (HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight (h • ek))
+              (valueHolderL hα v)) := by
   ext p
   have hv0 := congrArg (fun f : HolderSpace α _ ℝ ↦ f p) hv_pde
   have hv1 := congrArg (fun f : HolderSpace α _ ℝ ↦
@@ -1032,12 +845,13 @@ private theorem diffQuot_parabolicOperator_eq {d : ℕ} {t₀ t₁ : ℝ} {ht : 
   simp only [map_smul, map_sub, HolderSpace.smul_apply, HolderSpace.sub_apply,
     euclideanParabolicOperatorL_apply, timeDerivL_parabolicC2Cast,
     spatialSecondFDerivL_parabolicC2Cast, spatialFDerivL_parabolicC2Cast,
-    parabolicC2Cast_apply, timeDerivL_parabolicTranslate,
-    spatialSecondFDerivL_parabolicTranslate, spatialFDerivL_parabolicTranslate,
-    parabolicTranslate_apply, HolderSpace.add_apply, HolderSpace.sum_apply,
-    HolderSpace.mul_apply, holderSpaceCast_apply, holderSpaceTranslate_apply,
-    parabolicSpatialSecondPartialHolder_apply, parabolicSpatialPartialHolder_apply,
-    valueHolderL_apply, smul_eq_mul]
+    parabolicC2Cast_apply, timeDerivL_translateLIE,
+    spatialSecondFDerivL_translateLIE, spatialFDerivL_translateLIE,
+    translateLIE_apply, HolderSpace.add_apply, HolderSpace.sum_apply,
+    HolderSpace.mul_apply, HolderSpace.inclusionL_apply,
+    HolderSpace.slabSpaceIsometryEquivLIE_apply, slabSpaceMap_eq_slabMk,
+    IsometryEquiv.addRight_apply, parabolicSpatialSecondPartialHolder_apply,
+    parabolicSpatialPartialHolder_apply, valueHolderL_apply, smul_eq_mul]
   have hdiff_eq :
       (timeDerivL v (slabMk ((p : ParabolicSpaceTime _).space + h • ek) (slabTime p)) -
         (∑ i, ∑ j, a i j p *
@@ -1134,9 +948,9 @@ theorem exists_spatialPartial_forward {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t
     ∃ w : ParabolicC2HolderSpace β (EuclideanSpace ℝ (Fin d)) ℝ ht,
       (∀ p, w p = spatialFDerivL v p (EuclideanSpace.single k 1)) ∧
       (∀ p, euclideanParabolicOperatorL (hβα.le.trans hα)
-          (fun i j ↦ holderSpaceCast hβα.le (hβ.trans hβα).ne' (a i j))
-          (fun i ↦ holderSpaceCast hβα.le (hβ.trans hβα).ne' (b i))
-          (holderSpaceCast hβα.le (hβ.trans hβα).ne' c) w p =
+          (fun i j ↦ HolderSpace.inclusionL hβα.le (a i j))
+          (fun i ↦ HolderSpace.inclusionL hβα.le (b i))
+          (HolderSpace.inclusionL hβα.le c) w p =
         ∑ i, ∑ j, da i j p *
             spatialSecondFDerivL v p (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
           ∑ i, db i p * spatialFDerivL v p (EuclideanSpace.single i 1) +
@@ -1145,29 +959,29 @@ theorem exists_spatialPartial_forward {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t
         fderiv ℝ g x (EuclideanSpace.single k 1)) := by
   have hβ_lt_one : β < 1 := lt_of_lt_of_le hβα hα
   let ek : EuclideanSpace ℝ (Fin d) := EuclideanSpace.single k 1
-  let a' := fun i j ↦ holderSpaceCast hβα.le (pos_of_gt hβα).ne' (a i j)
-  let b' := fun i ↦ holderSpaceCast hβα.le (pos_of_gt hβα).ne' (b i)
-  let c' := holderSpaceCast hβα.le (pos_of_gt hβα).ne' c
+  let a' := fun i j ↦ HolderSpace.inclusionL hβα.le (a i j)
+  let b' := fun i ↦ HolderSpace.inclusionL hβα.le (b i)
+  let c' := HolderSpace.inclusionL hβα.le c
   have ha' : ∀ (p : slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) (ξ : EuclideanSpace ℝ (Fin d)),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ := fun p ξ ↦ by
     simpa [a'] using ha p ξ
   let e_fwd := euclideanCauchyDataCLE ht hβ hβ_lt_one a' b' c' hlam ha'
   let rhs : HolderSpace β (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ :=
-    ∑ i, ∑ j, holderSpaceCast hβα.le (pos_of_gt hβα).ne' (da i j) *
-        holderSpaceCast hβα.le (pos_of_gt hβα).ne' (parabolicSpatialSecondPartialHolder v i j) +
-      ∑ i, holderSpaceCast hβα.le (pos_of_gt hβα).ne' (db i) *
-        holderSpaceCast hβα.le (pos_of_gt hβα).ne' (parabolicSpatialPartialHolder hα v i) +
-      holderSpaceCast hβα.le (pos_of_gt hβα).ne' dc *
-        holderSpaceCast hβα.le (pos_of_gt hβα).ne' (valueHolderL hα v)
+    ∑ i, ∑ j, HolderSpace.inclusionL hβα.le (da i j) *
+        HolderSpace.inclusionL hβα.le (parabolicSpatialSecondPartialHolder v i j) +
+      ∑ i, HolderSpace.inclusionL hβα.le (db i) *
+        HolderSpace.inclusionL hβα.le (parabolicSpatialPartialHolder hα v i) +
+      HolderSpace.inclusionL hβα.le dc *
+        HolderSpace.inclusionL hβα.le (valueHolderL hα v)
   let dg_ck : CkHolderSpace 2 β (EuclideanSpace ℝ (Fin d)) ℝ :=
     ckHolderSpaceOfCompactSupport (hβα.le.trans hα)
       ((hg.fderiv_right (m := 3) (by norm_num)).clm_apply contDiff_const)
       ((hsupp.fderiv ℝ).comp_left (g := fun L : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ ↦ L ek) rfl)
   obtain ⟨w, hw_def⟩ : ∃ w, w = e_fwd.symm (rhs, dg_ck) := ⟨_, rfl⟩
   let Dh : ℝ → ParabolicC2HolderSpace β (EuclideanSpace ℝ (Fin d)) ℝ ht := fun h ↦
-    h⁻¹ • (parabolicC2Cast hβα.le (pos_of_gt hβα).ne' (parabolicTranslate (h • ek) v) -
-      parabolicC2Cast hβα.le (pos_of_gt hβα).ne' v)
-  have hT_Dh : ∀ h : ℝ, (Dh h).spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ =
+    h⁻¹ • (parabolicC2Cast hβα.le (translateLIE α ℝ ht (h • ek) v) -
+      parabolicC2Cast hβα.le v)
+  have hT_Dh : ∀ h : ℝ, spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ (Dh h) =
       ckHolderSpaceOfCompactSupport (hβα.le.trans hα)
         ((((hg.comp (contDiff_id.add contDiff_const)).sub hg).const_smul h⁻¹).of_le
           (by norm_num))
@@ -1175,7 +989,16 @@ theorem exists_spatialPartial_forward {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t
           ((hsupp.comp_homeomorph (Homeomorph.addRight (h • ek))).sub hsupp)) := by
     intro h
     ext x
-    simp [Dh, spatialTrace_apply, hv_init, smul_eq_mul]
+    simp only [Dh, map_smul, map_sub]
+    rw [CkHolderSpace.coe_smul, CkHolderSpace.coe_sub]
+    simp only [Pi.smul_apply, Pi.sub_apply, spatialTraceL_apply, smul_eq_mul,
+      ckHolderSpaceOfCompactSupport_apply, Function.comp_apply, id_eq]
+    rw [valueL_apply, valueL_apply, parabolicC2Cast_apply, parabolicC2Cast_apply]
+    change h⁻¹ * (valueL (translateLIE α ℝ ht (h • ek) v)
+      (slabMk x ⟨t₀, left_mem_Icc.2 ht.le⟩) - v (slabMk x ⟨t₀, left_mem_Icc.2 ht.le⟩)) = _
+    rw [translateLIE_apply, slabSpaceMap_slabMk, IsometryEquiv.addRight_apply, valueL_apply,
+      hv_init, hv_init]
+    rfl
   have hP_tend : Tendsto (fun h ↦ euclideanParabolicOperatorL (hβα.le.trans hα) a' b' c' (Dh h))
       (𝓝[≠] (0 : ℝ)) (𝓝 rhs) := by
     refine Tendsto.congr
@@ -1190,7 +1013,7 @@ theorem exists_spatialPartial_forward {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t
             (parabolicSpatialPartialHolder hα v i)))).add
       ((tendsto_holderSpace_diffQuot_cast hβα ek c dc hdc).mul
         (tendsto_holderSpaceTranslate_cast hβα ek (valueHolderL hα v)))
-  have hT_tend : Tendsto (fun h ↦ (Dh h).spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩)
+  have hT_tend : Tendsto (fun h ↦ spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ (Dh h))
       (𝓝[≠] (0 : ℝ)) (𝓝 dg_ck) := by
     simp_rw [hT_Dh]
     exact tendsto_ckHolderSpace_diffQuot_of_compactSupport (hβα.le.trans hα) ek hg hsupp
@@ -1203,7 +1026,7 @@ theorem exists_spatialPartial_forward {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t
       ← euclideanCauchyDataCLE_apply ht hβ hβ_lt_one a' b' c' hlam ha' (Dh h)]
     exact e_fwd.symm_apply_apply (Dh h)
   have hw_eq : euclideanParabolicOperatorL (hβα.le.trans hα) a' b' c' w = rhs ∧
-      w.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ = dg_ck :=
+      spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ w = dg_ck :=
     (euclideanCauchyDataCLE_symm_eq_iff (ht := ht) (hα := hβ) (hα1 := hβ_lt_one)
       a' b' c' hlam ha' rhs dg_ck w).mp hw_def.symm
   refine ⟨w, fun p ↦ ?_, fun p ↦ ?_, fun x ↦ ?_⟩
@@ -1228,16 +1051,21 @@ theorem exists_spatialPartial_forward {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < t
       have hslope := hd.tendsto_slope_zero
       refine hslope.congr' ?_
       filter_upwards [self_mem_nhdsWithin] with h _
-      simp [Dh, slabMk_space_slabTime, smul_eq_mul]
+      simp only [Dh, map_smul, map_sub, _root_.smul_apply, _root_.sub_apply, smul_eq_mul,
+        zero_add, zero_smul, add_zero]
+      rw [valueL_apply, valueL_apply, parabolicC2Cast_apply, parabolicC2Cast_apply]
+      change _ = h⁻¹ * (valueL (translateLIE α ℝ ht (h • ek) v) p - v p)
+      rw [translateLIE_apply, slabSpaceMap_eq_slabMk, IsometryEquiv.addRight_apply,
+        slabMk_space_slabTime]
     exact tendsto_nhds_unique h1 h2
   · have hp := congrArg (fun f : HolderSpace β _ ℝ ↦ f p) hw_eq.1
     rw [hp]
     dsimp only [rhs]
     simp only [HolderSpace.add_apply, HolderSpace.sum_apply, HolderSpace.mul_apply,
-      holderSpaceCast_apply, parabolicSpatialSecondPartialHolder_apply,
+      HolderSpace.inclusionL_apply, parabolicSpatialSecondPartialHolder_apply,
       parabolicSpatialPartialHolder_apply, valueHolderL_apply]
   · have hx := congrArg (fun f : CkHolderSpace 2 β _ ℝ ↦ f x) hw_eq.2
-    simpa [dg_ck, ek] using hx
+    simpa [dg_ck, ek, spatialTraceL_apply] using hx
 
 /-- **Spatial differentiation for backward parabolic terminal-value problems.** If
 `v ∈ C^{2+α, 1+α/2}` solves `P_back v = 0` with compactly supported `C^5` terminal datum `F`,
@@ -1278,9 +1106,9 @@ theorem exists_spatialPartial_backward {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < 
     ∃ w : ParabolicC2HolderSpace β (EuclideanSpace ℝ (Fin d)) ℝ ht,
       (∀ p, w p = spatialFDerivL v p (EuclideanSpace.single k 1)) ∧
       (∀ p, euclideanBackwardParabolicOperatorL (hβα.le.trans hα)
-          (fun i j ↦ holderSpaceCast hβα.le (hβ.trans hβα).ne' (a i j))
-          (fun i ↦ holderSpaceCast hβα.le (hβ.trans hβα).ne' (b i))
-          (holderSpaceCast hβα.le (hβ.trans hβα).ne' c) w p +
+          (fun i j ↦ HolderSpace.inclusionL hβα.le (a i j))
+          (fun i ↦ HolderSpace.inclusionL hβα.le (b i))
+          (HolderSpace.inclusionL hβα.le c) w p +
         (∑ i, ∑ j, da i j p *
             spatialSecondFDerivL v p (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
           ∑ i, db i p * spatialFDerivL v p (EuclideanSpace.single i 1) +
@@ -1333,10 +1161,10 @@ theorem exists_spatialPartial_backward {d : ℕ} {t₀ t₁ : ℝ} {ht : t₀ < 
   refine ⟨w, fun p ↦ ?_, fun p ↦ ?_, fun x ↦ ?_⟩
   · rw [timeReverseLIE_apply, hwR_eq, spatialFDerivL_timeReverseLIE, hRR]
   · have hp := hwR_pde (R p)
-    simp only [euclideanParabolicOperatorL_apply, holderSpaceCast_apply, revH,
+    simp only [euclideanParabolicOperatorL_apply, HolderSpace.inclusionL_apply, revH,
       HolderSpace.compLipschitzL_apply, vR, spatialSecondFDerivL_timeReverseLIE,
       spatialFDerivL_timeReverseLIE, timeReverseLIE_apply, R, hRR] at hp
-    simp only [euclideanBackwardParabolicOperatorL_apply, holderSpaceCast_apply, w,
+    simp only [euclideanBackwardParabolicOperatorL_apply, HolderSpace.inclusionL_apply, w,
       timeDerivL_timeReverseLIE, spatialSecondFDerivL_timeReverseLIE,
       spatialFDerivL_timeReverseLIE, timeReverseLIE_apply]
     linarith

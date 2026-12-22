@@ -52,6 +52,11 @@ subgraphs, and sharp degree and cycle-non-constancy theorems for 2-walk `(a, b)`
 * `SimpleGraph.cycleGraph_three_isUnicyclic`, `SimpleGraph.cycleGraph_three_not_isPendant`,
   `SimpleGraph.attachPendants_cycleGraph_three_witness`,
   `SimpleGraph.completeGraph_four_isTricyclic`, `SimpleGraph.not_isUnicyclic_pathGraph_three`
+
+## References
+
+* Xiaoxia Fan, Yanfeng Luo, *Tricyclic graphs with exactly two main eigenvalues*,
+  arXiv:1012.0963 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -242,10 +247,10 @@ abbrev deletePendants (G : SimpleGraph V) [DecidableRel G.Adj] :
 /-- Decidable adjacency on `G.deletePendants`. -/
 instance instDecidableRelDeletePendants (G : SimpleGraph V) [DecidableRel G.Adj] :
     DecidableRel (G.deletePendants).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (G.Adj u.1 v.1))
+  fun u v ↦ inferInstanceAs (Decidable (G.Adj u.val v.val))
 
 theorem deletePendants_adj {G : SimpleGraph V} [DecidableRel G.Adj]
-    {u v : G.nonPendantSet} : (G.deletePendants).Adj u v ↔ G.Adj u.1 v.1 := Iff.rfl
+    {u v : G.nonPendantSet} : (G.deletePendants).Adj u v ↔ G.Adj u.val v.val := Iff.rfl
 
 private theorem eq_of_degree_eq_zero_of_connected {G : SimpleGraph V} [DecidableRel G.Adj]
     (hConn : G.Connected) {u : V} (hu : G.degree u = 0) (w : V) : w = u := by
@@ -376,40 +381,41 @@ theorem connected_deletePendants {G : SimpleGraph V} [DecidableRel G.Adj]
     obtain ⟨v, c, hc⟩ := hCyc
     exact ⟨⟨v, mem_nonPendantSet_of_mem_cycle_support hc c.start_mem_support⟩⟩
   refine ⟨fun u v ↦ ?_⟩
-  obtain ⟨p, hp⟩ := (hConn u.1 v.1).exists_isPath
-  exact ⟨walkInduce p (fun z hz ↦ mem_nonPendantSet_of_mem_isPath_support hp u.2 v.2 hz)⟩
+  obtain ⟨p, hp⟩ := (hConn u.val v.val).exists_isPath
+  exact ⟨walkInduce p (fun z hz ↦ mem_nonPendantSet_of_mem_isPath_support hp u.property v.property
+      hz)⟩
 
 /-- Exact degree decomposition of a non-pendant vertex into its degree in `G.deletePendants` plus
 the number of its pendant neighbors in `G`. -/
 theorem degree_eq_degree_deletePendants_add {G : SimpleGraph V} [DecidableRel G.Adj]
     (v : G.nonPendantSet) :
-    G.degree v.1 = (G.deletePendants).degree v +
-      (Finset.univ.filter fun x : V ↦ G.IsPendant x ∧ G.Adj v.1 x).card := by
+    G.degree v.val = (G.deletePendants).degree v +
+      (Finset.univ.filter fun x : V ↦ G.IsPendant x ∧ G.Adj v.val x).card := by
   classical
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree,
-    ← Finset.card_filter_add_card_filter_not (s := G.neighborFinset v.1) (p := G.IsPendant),
+    ← Finset.card_filter_add_card_filter_not (s := G.neighborFinset v.val) (p := G.IsPendant),
     add_comm]
   congr 1
   · refine Finset.card_bij (fun (x : V) hx ↦ ⟨x, (Finset.mem_filter.mp hx).2⟩) ?_ ?_ ?_
     · intro x hx
-      exact (mem_neighborFinset _ _ _).mpr ((mem_neighborFinset G v.1 x).mp
+      exact (mem_neighborFinset _ _ _).mpr ((mem_neighborFinset G v.val x).mp
         (Finset.mem_filter.mp hx).1)
     · intro _ _ _ _ h; exact congrArg Subtype.val h
     · intro w hw
-      exact ⟨w.1, Finset.mem_filter.mpr ⟨(mem_neighborFinset G v.1 w.1).mpr
-        ((mem_neighborFinset G.deletePendants v w).mp hw), w.2⟩, rfl⟩
+      exact ⟨w.val, Finset.mem_filter.mpr ⟨(mem_neighborFinset G v.val w.val).mpr
+        ((mem_neighborFinset G.deletePendants v w).mp hw), w.property⟩, rfl⟩
   · congr 1; ext x; simp [mem_neighborFinset, and_comm]
 
 /-- A non-pendant vertex's degree in `G.deletePendants` never exceeds its degree in `G`. -/
 theorem degree_deletePendants_le {G : SimpleGraph V} [DecidableRel G.Adj]
-    (v : G.nonPendantSet) : (G.deletePendants).degree v ≤ G.degree v.1 := by
+    (v : G.nonPendantSet) : (G.deletePendants).degree v ≤ G.degree v.val := by
   rw [degree_eq_degree_deletePendants_add]; exact Nat.le_add_right _ _
 
 /-- A non-pendant vertex has the same degree in `G` and `G.deletePendants` iff it has no pendant
 neighbors. -/
 theorem degree_eq_degree_deletePendants_iff {G : SimpleGraph V} [DecidableRel G.Adj]
     (v : G.nonPendantSet) :
-    G.degree v.1 = (G.deletePendants).degree v ↔ ∀ x : V, G.Adj v.1 x → ¬G.IsPendant x := by
+    G.degree v.val = (G.deletePendants).degree v ↔ ∀ x : V, G.Adj v.val x → ¬G.IsPendant x := by
   rw [degree_eq_degree_deletePendants_add, Nat.add_eq_left, Finset.card_eq_zero,
     Finset.filter_eq_empty_iff]
   simp only [Finset.mem_univ, true_implies, not_and]
@@ -419,33 +425,33 @@ theorem degree_eq_degree_deletePendants_iff {G : SimpleGraph V} [DecidableRel G.
 `G.deletePendants`. -/
 theorem neighborDegreeSum_eq_deletePendants {G : SimpleGraph V} [DecidableRel G.Adj]
     (v : G.nonPendantSet) :
-    G.neighborDegreeSum v.1 =
-      (G.degree v.1 - (G.deletePendants).degree v) +
-        ∑ w ∈ (G.deletePendants).neighborFinset v, G.degree w.1 := by
+    G.neighborDegreeSum v.val =
+      (G.degree v.val - (G.deletePendants).degree v) +
+        ∑ w ∈ (G.deletePendants).neighborFinset v, G.degree w.val := by
   classical
-  rw [neighborDegreeSum_def, ← Finset.sum_filter_add_sum_filter_not (G.neighborFinset v.1)
+  rw [neighborDegreeSum_def, ← Finset.sum_filter_add_sum_filter_not (G.neighborFinset v.val)
     G.IsPendant (fun x ↦ G.degree x)]
   congr 1
-  · have hsum1 : ∑ x ∈ (G.neighborFinset v.1).filter G.IsPendant, G.degree x =
-        ((G.neighborFinset v.1).filter G.IsPendant).card := by
-      calc ∑ x ∈ (G.neighborFinset v.1).filter G.IsPendant, G.degree x
-          = ∑ _x ∈ (G.neighborFinset v.1).filter G.IsPendant, 1 :=
+  · have hsum1 : ∑ x ∈ (G.neighborFinset v.val).filter G.IsPendant, G.degree x =
+        ((G.neighborFinset v.val).filter G.IsPendant).card := by
+      calc ∑ x ∈ (G.neighborFinset v.val).filter G.IsPendant, G.degree x
+          = ∑ _x ∈ (G.neighborFinset v.val).filter G.IsPendant, 1 :=
             Finset.sum_congr rfl fun x hx ↦ (Finset.mem_filter.mp hx).2
-        _ = ((G.neighborFinset v.1).filter G.IsPendant).card := by simp
+        _ = ((G.neighborFinset v.val).filter G.IsPendant).card := by simp
     have hdeg := degree_eq_degree_deletePendants_add v
-    have hfilt : (G.neighborFinset v.1).filter G.IsPendant =
-        Finset.univ.filter fun x : V ↦ G.IsPendant x ∧ G.Adj v.1 x := by
+    have hfilt : (G.neighborFinset v.val).filter G.IsPendant =
+        Finset.univ.filter fun x : V ↦ G.IsPendant x ∧ G.Adj v.val x := by
       ext x; simp [mem_neighborFinset, and_comm]
     rw [hsum1, hfilt]; omega
   · refine Finset.sum_bij (fun (x : V) hx ↦ ⟨x, (Finset.mem_filter.mp hx).2⟩) ?_ ?_ ?_
       (fun _ _ ↦ rfl)
     · intro x hx
-      exact (mem_neighborFinset _ _ _).mpr ((mem_neighborFinset G v.1 x).mp
+      exact (mem_neighborFinset _ _ _).mpr ((mem_neighborFinset G v.val x).mp
         (Finset.mem_filter.mp hx).1)
     · intro _ _ _ _ h; exact congrArg Subtype.val h
     · intro w hw
-      exact ⟨w.1, Finset.mem_filter.mpr ⟨(mem_neighborFinset G v.1 w.1).mpr
-        ((mem_neighborFinset G.deletePendants v w).mp hw), w.2⟩, rfl⟩
+      exact ⟨w.val, Finset.mem_filter.mpr ⟨(mem_neighborFinset G v.val w.val).mpr
+        ((mem_neighborFinset G.deletePendants v w).mp hw), w.property⟩, rfl⟩
 
 /-- Cyclomatic preservation identity under pendant deletion:
 `|E(G_0)| + |V(G)| = |E(G)| + |V(G_0)|` for every connected non-acyclic graph `G`. -/
@@ -457,23 +463,24 @@ theorem card_edgeFinset_deletePendants_add_card {G : SimpleGraph V} [DecidableRe
   have hhandG := G.sum_degrees_eq_twice_card_edges
   have hhand0 := (G.deletePendants).sum_degrees_eq_twice_card_edges
   have hdegSplit : ∑ v : V, G.degree v =
-      (∑ v : G.nonPendantSet, G.degree v.1) + (Finset.univ.filter G.IsPendant).card := by
+      (∑ v : G.nonPendantSet, G.degree v.val) + (Finset.univ.filter G.IsPendant).card := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ G.IsPendant (fun x ↦ G.degree x),
       add_comm]
     congr 1
     · refine Finset.sum_bij (fun (x : V) hx ↦ ⟨x, (Finset.mem_filter.mp hx).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun w _ ↦ ⟨w.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.2⟩, rfl⟩) (fun _ _ ↦ rfl)
+        (fun w _ ↦ ⟨w.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.property⟩, rfl⟩)
+            (fun _ _ ↦ rfl)
     · calc ∑ x ∈ Finset.univ.filter G.IsPendant, G.degree x
           = ∑ _x ∈ Finset.univ.filter G.IsPendant, 1 :=
             Finset.sum_congr rfl fun x hx ↦ (Finset.mem_filter.mp hx).2
         _ = (Finset.univ.filter G.IsPendant).card := by simp
   have hpendCount :
-      ∑ v : G.nonPendantSet, (Finset.univ.filter fun x : V ↦ G.IsPendant x ∧ G.Adj v.1 x).card =
+      ∑ v : G.nonPendantSet, (Finset.univ.filter fun x : V ↦ G.IsPendant x ∧ G.Adj v.val x).card =
         (Finset.univ.filter G.IsPendant).card := by
     simp_rw [Finset.card_eq_sum_ones, Finset.sum_filter]; rw [Finset.sum_comm]
     have hsplit : ∑ x : V, ∑ v : G.nonPendantSet,
-        (if G.IsPendant x ∧ G.Adj v.1 x then 1 else 0) =
+        (if G.IsPendant x ∧ G.Adj v.val x then 1 else 0) =
         ∑ x ∈ Finset.univ.filter G.IsPendant, 1 := by
       rw [Finset.sum_filter]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
@@ -484,13 +491,13 @@ theorem card_edgeFinset_deletePendants_add_card {G : SimpleGraph V} [DecidableRe
         rw [Finset.sum_eq_single ⟨u, hu⟩]
         · simp [hxu.symm]
         · intro w _ hwu
-          have hna : ¬G.Adj w.1 x := fun hadj ↦ hwu (Subtype.ext (huniq w.1 hadj.symm))
+          have hna : ¬G.Adj w.val x := fun hadj ↦ hwu (Subtype.ext (huniq w.val hadj.symm))
           simp [hna]
         · intro h; exact absurd (Finset.mem_univ _) h
       · have hne : G.degree x ≠ 1 := hx
         simp [hne]
     simpa using hsplit
-  have hsumNonP : ∑ v : G.nonPendantSet, G.degree v.1 =
+  have hsumNonP : ∑ v : G.nonPendantSet, G.degree v.val =
       (∑ v : G.nonPendantSet, (G.deletePendants).degree v) +
         (Finset.univ.filter G.IsPendant).card := by
     rw [Finset.sum_congr rfl fun v _ ↦ degree_eq_degree_deletePendants_add v,
@@ -774,7 +781,7 @@ def attachPendantsCongr {B₁ : SimpleGraph W₁} {B₂ : SimpleGraph W₂}
     · simp
     · simp only [Sum.inr.injEq]
       refine Sigma.ext (e.symm_apply_apply w) ?_
-      have hheq : ∀ (w' : W₁) (hw : w' = w) (j : Fin (count₁ w')), j.1 = i.1 → HEq j i := by
+      have hheq : ∀ (w' : W₁) (hw : w' = w) (j : Fin (count₁ w')), j.val = i.val → HEq j i := by
         intro w' hw j hj; subst hw; exact heq_of_eq (Fin.ext hj)
       exact hheq _ (e.symm_apply_apply w) _ rfl
   right_inv := by
@@ -782,7 +789,7 @@ def attachPendantsCongr {B₁ : SimpleGraph W₁} {B₂ : SimpleGraph W₂}
     · simp
     · simp only [Sum.inr.injEq]
       refine Sigma.ext (e.apply_symm_apply w) ?_
-      have hheq : ∀ (w' : W₂) (hw : w' = w) (j : Fin (count₂ w')), j.1 = i.1 → HEq j i := by
+      have hheq : ∀ (w' : W₂) (hw : w' = w) (j : Fin (count₂ w')), j.val = i.val → HEq j i := by
         intro w' hw j hj; subst hw; exact heq_of_eq (Fin.ext hj)
       exact hheq _ (e.apply_symm_apply w) _ rfl
   map_rel_iff' := by
@@ -817,29 +824,29 @@ vertex `v` of `G.deletePendants`. -/
 theorem exists_iso_attachPendants_deletePendants [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hConn : G.Connected) (hCyc : ¬G.IsAcyclic) :
     Nonempty (G ≃g (G.deletePendants).attachPendants
-      (fun v ↦ G.degree v.1 - (G.deletePendants).degree v)) := by
+      (fun v ↦ G.degree v.val - (G.deletePendants).degree v)) := by
   classical
-  let count : G.nonPendantSet → ℕ := fun v ↦ G.degree v.1 - (G.deletePendants).degree v
+  let count : G.nonPendantSet → ℕ := fun v ↦ G.degree v.val - (G.deletePendants).degree v
   have hcard : ∀ v : G.nonPendantSet,
-      Fintype.card {x : V // G.IsPendant x ∧ G.Adj v.1 x} = count v := fun v ↦ by
+      Fintype.card {x : V // G.IsPendant x ∧ G.Adj v.val x} = count v := fun v ↦ by
     rw [Fintype.card_subtype]; have := degree_eq_degree_deletePendants_add v; dsimp [count]; omega
-  let eFib : ∀ v : G.nonPendantSet, {x : V // G.IsPendant x ∧ G.Adj v.1 x} ≃ Fin (count v) :=
+  let eFib : ∀ v : G.nonPendantSet, {x : V // G.IsPendant x ∧ G.Adj v.val x} ≃ Fin (count v) :=
     fun v ↦ Fintype.equivFinOfCardEq (hcard v)
   let parent : ∀ x : V, G.IsPendant x → G.nonPendantSet := fun x hx ↦
     ⟨(hx.existsUnique_adj).choose,
       not_adj_of_isPendant_of_not_isAcyclic hConn hCyc hx (hx.existsUnique_adj).choose_spec.1⟩
-  have hparent_adj : ∀ (x : V) (hx : G.IsPendant x), G.Adj (parent x hx).1 x :=
+  have hparent_adj : ∀ (x : V) (hx : G.IsPendant x), G.Adj (parent x hx).val x :=
     fun x hx ↦ ((hx.existsUnique_adj).choose_spec.1).symm
   have hparent_eq : ∀ (x : V) (hx : G.IsPendant x) (v : G.nonPendantSet),
-      G.Adj v.1 x → parent x hx = v := fun x hx v hvx ↦
-    Subtype.ext ((hx.existsUnique_adj).choose_spec.2 v.1 hvx.symm).symm
+      G.Adj v.val x → parent x hx = v := fun x hx v hvx ↦
+    Subtype.ext ((hx.existsUnique_adj).choose_spec.2 v.val hvx.symm).symm
   let toF : V → G.nonPendantSet ⊕ Σ v : G.nonPendantSet, Fin (count v) := fun x ↦
     if hx : G.IsPendant x then
       Sum.inr ⟨parent x hx, eFib (parent x hx) ⟨x, hx, hparent_adj x hx⟩⟩
     else Sum.inl ⟨x, hx⟩
   let invF : (G.nonPendantSet ⊕ Σ v : G.nonPendantSet, Fin (count v)) → V := fun
-    | Sum.inl v => v.1
-    | Sum.inr ⟨v, i⟩ => ((eFib v).symm i).1
+    | Sum.inl v => v.val
+    | Sum.inr ⟨v, i⟩ => ((eFib v).symm i).val
   have htoF_pos : ∀ (x : V) (hx : G.IsPendant x),
       toF x = Sum.inr ⟨parent x hx, eFib (parent x hx) ⟨x, hx, hparent_adj x hx⟩⟩ :=
     fun x hx ↦ by dsimp only [toF]; rw [dite_eq_left hx]
@@ -853,18 +860,19 @@ theorem exists_iso_attachPendants_deletePendants [Fintype V] {G : SimpleGraph V}
       · rw [htoF_neg x hx]
     right_inv := by
       rintro (v | ⟨v, i⟩)
-      · exact htoF_neg v.1 v.2
+      · exact htoF_neg v.val v.property
       · dsimp only [invF]
         set y := (eFib v).symm i with hy_def
-        have hpar : parent y.1 y.2.1 = v := hparent_eq y.1 y.2.1 v y.2.2
-        rw [htoF_pos y.1 y.2.1]; congr 1
+        have hpar : parent y.val y.property.1 = v := hparent_eq y.val y.property.1 v y.property.2
+        rw [htoF_pos y.val y.property.1]; congr 1
         refine Sigma.ext hpar ?_
-        have hheq : ∀ (w : G.nonPendantSet) (hw : w = v) (hadj : G.Adj w.1 y.1),
-            HEq (eFib w ⟨y.1, y.2.1, hadj⟩) i := by
+        have hheq : ∀ (w : G.nonPendantSet) (hw : w = v) (hadj : G.Adj w.val y.val),
+            HEq (eFib w ⟨y.val, y.property.1, hadj⟩) i := by
           intro w hw hadj; subst hw
-          have heq : (⟨y.1, y.2.1, hadj⟩ : {x : V // G.IsPendant x ∧ G.Adj w.1 x}) = y := rfl
+          have heq : (⟨y.val, y.property.1, hadj⟩ : {x : V // G.IsPendant x ∧
+              G.Adj w.val x}) = y := rfl
           rw [heq, hy_def, Equiv.apply_symm_apply]
-        exact hheq (parent y.1 y.2.1) hpar (hparent_adj y.1 y.2.1)
+        exact hheq (parent y.val y.property.1) hpar (hparent_adj y.val y.property.1)
     map_rel_iff' := by
       intro x y
       change ((G.deletePendants).attachPendants count).Adj (toF x) (toF y) ↔ G.Adj x y
@@ -872,11 +880,11 @@ theorem exists_iso_attachPendants_deletePendants [Fintype V] {G : SimpleGraph V}
       · rw [htoF_pos x hx, htoF_pos y hy, attachPendants_adj_inr_inr, false_iff]
         exact fun hxy ↦ not_adj_of_isPendant_of_not_isAcyclic hConn hCyc hx hxy hy
       · rw [htoF_pos x hx, htoF_neg y hy, attachPendants_adj_inr_inl]
-        exact ⟨fun h ↦ by have hy' : y = (parent x hx).1 := congrArg Subtype.val h
+        exact ⟨fun h ↦ by have hy' : y = (parent x hx).val := congrArg Subtype.val h
                           rw [hy']; exact (hparent_adj x hx).symm,
           fun hxy ↦ (hparent_eq x hx ⟨y, hy⟩ hxy.symm).symm⟩
       · rw [htoF_neg x hx, htoF_pos y hy, attachPendants_adj_inl_inr]
-        exact ⟨fun h ↦ by have hx' : x = (parent y hy).1 := congrArg Subtype.val h
+        exact ⟨fun h ↦ by have hx' : x = (parent y hy).val := congrArg Subtype.val h
                           rw [hx']; exact hparent_adj y hy,
           fun hxy ↦ (hparent_eq y hy ⟨x, hx⟩ hxy).symm⟩
       · rw [htoF_neg x hx, htoF_neg y hy, attachPendants_adj_inl_inl, deletePendants_adj]
@@ -897,8 +905,8 @@ theorem degree_eq_deletePendants_or_eq_add_of_twoWalkLinear {G : SimpleGraph V}
     [DecidableRel G.Adj] {a b : ℤ}
     (hLin : ∀ v : V, (G.neighborDegreeSum v : ℤ) = a * (G.degree v : ℤ) + b)
     (v : G.nonPendantSet) :
-    G.degree v.1 = (G.deletePendants).degree v ∨ (G.degree v.1 : ℤ) = a + b := by
-  by_cases h : G.degree v.1 = (G.deletePendants).degree v
+    G.degree v.val = (G.deletePendants).degree v ∨ (G.degree v.val : ℤ) = a + b := by
+  by_cases h : G.degree v.val = (G.deletePendants).degree v
   · exact Or.inl h
   · right
     rw [degree_eq_degree_deletePendants_iff] at h; push Not at h
@@ -979,7 +987,7 @@ theorem two_le_a_and_two_le_add_of_twoWalkLinear_of_exists_isPendant {G : Simple
     have hdeg0 : (G.deletePendants).degree ⟨u, hu_mem⟩ = 0 := by
       rw [← card_neighborFinset_eq_degree, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
       intro w hw; rw [mem_neighborFinset, deletePendants_adj] at hw
-      exact w.2 (hall1 w.1 ((mem_neighborFinset G u w.1).mpr hw))
+      exact w.property (hall1 w.val ((mem_neighborFinset G u w.val).mpr hw))
     have hall_u := eq_of_degree_eq_zero_of_connected (connected_deletePendants hConn hCyc) hdeg0
     have hsub : (Finset.univ : Finset G.nonPendantSet) ⊆ {⟨u, hu_mem⟩} :=
       fun w _ ↦ by simp [hall_u w]
@@ -1011,23 +1019,24 @@ theorem two_le_a_and_two_le_add_of_twoWalkLinear_of_exists_isPendant {G : Simple
               two_le_degree_of_mem_nonPendantSet hConn hCyc
                 (hw_noPend y ((mem_neighborFinset G w y).mp (Finset.mem_of_mem_erase hy)))
       have hlw := hLin w; rw [ha1, one_mul] at hlw; omega
-    have hdeg0_eq_one : ∀ z : G.nonPendantSet, (G.degree z.1 : ℤ) = b + 1 →
+    have hdeg0_eq_one : ∀ z : G.nonPendantSet, (G.degree z.val : ℤ) = b + 1 →
         (G.deletePendants).degree z = 1 := by
       intro z hz
       have hS := neighborDegreeSum_eq_deletePendants z
-      have hsum_all : ∑ w ∈ (G.deletePendants).neighborFinset z, (G.degree w.1 : ℤ) =
+      have hsum_all : ∑ w ∈ (G.deletePendants).neighborFinset z, (G.degree w.val : ℤ) =
           ((G.deletePendants).degree z : ℤ) * (b + 1) := by
-        calc ∑ w ∈ (G.deletePendants).neighborFinset z, (G.degree w.1 : ℤ)
+        calc ∑ w ∈ (G.deletePendants).neighborFinset z, (G.degree w.val : ℤ)
             = ∑ _w ∈ (G.deletePendants).neighborFinset z, (b + 1) :=
               Finset.sum_congr rfl fun w hw ↦
-                (hnbr_dich z.1 w.1 hz ((mem_neighborFinset _ z w).mp hw)).resolve_left w.2
+                (hnbr_dich z.val w.val hz
+                    ((mem_neighborFinset _ z w).mp hw)).resolve_left w.property
           _ = ((G.deletePendants).degree z : ℤ) * (b + 1) := by
               rw [Finset.sum_const, nsmul_eq_mul, card_neighborFinset_eq_degree]
-      have hSz := hLin z.1; rw [ha1, one_mul] at hSz
+      have hSz := hLin z.val; rw [ha1, one_mul] at hSz
       have hle := degree_deletePendants_le z
-      have hS_int : (G.neighborDegreeSum z.1 : ℤ) =
-          ((G.degree z.1 : ℤ) - ((G.deletePendants).degree z : ℤ)) +
-            ∑ w ∈ (G.deletePendants).neighborFinset z, (G.degree w.1 : ℤ) := by
+      have hS_int : (G.neighborDegreeSum z.val : ℤ) =
+          ((G.degree z.val : ℤ) - ((G.deletePendants).degree z : ℤ)) +
+            ∑ w ∈ (G.deletePendants).neighborFinset z, (G.degree w.val : ℤ) := by
         rw [hS]; push_cast [hle]; rfl
       rw [hsum_all] at hS_int
       have hmul : (((G.deletePendants).degree z : ℤ) - 1) * b = 0 := by nlinarith
@@ -1036,7 +1045,7 @@ theorem two_le_a_and_two_le_add_of_twoWalkLinear_of_exists_isPendant {G : Simple
     have hzu1 : (G.deletePendants).IsPendant ⟨u, hu_mem⟩ := hdeg0_eq_one ⟨u, hu_mem⟩ hu_b1
     obtain ⟨z', hzz', _⟩ := hzu1.existsUnique_adj
     have hz'1 : (G.deletePendants).IsPendant z' :=
-      hdeg0_eq_one z' ((hnbr_dich u z'.1 hu_b1 hzz').resolve_left z'.2)
+      hdeg0_eq_one z' ((hnbr_dich u z'.val hu_b1 hzz').resolve_left z'.property)
     have hall := eq_or_eq_of_adj_isPendant_of_connected
       (connected_deletePendants hConn hCyc) hzu1 hz'1 hzz'
     have hsub : (Finset.univ : Finset G.nonPendantSet) ⊆ {⟨u, hu_mem⟩, z'} :=
@@ -1117,7 +1126,7 @@ theorem exists_mem_support_degree_ne_add_of_isCycle_of_twoWalkLinear {G : Simple
     · rw [card_neighborFinset_eq_degree, hdw, Finset.card_pair hneW]
   have hSw : (G.neighborDegreeSum w : ℤ) = 3 * (a + b) - 2 := by
     have hS : G.neighborDegreeSum w = (G.degree w - (G.deletePendants).degree ⟨w, hw⟩) +
-        ∑ y ∈ (G.deletePendants).neighborFinset ⟨w, hw⟩, G.degree y.1 :=
+        ∑ y ∈ (G.deletePendants).neighborFinset ⟨w, hw⟩, G.degree y.val :=
       neighborDegreeSum_eq_deletePendants ⟨w, hw⟩
     have hle : (G.deletePendants).degree ⟨w, hw⟩ ≤ G.degree w := degree_deletePendants_le ⟨w, hw⟩
     rw [hNw_eq, hdw, Finset.sum_pair hneW] at hS; rw [hdw] at hle; dsimp only at hS
@@ -1132,17 +1141,17 @@ theorem exists_mem_support_degree_ne_add_of_isCycle_of_twoWalkLinear {G : Simple
     · exact hadj_uw
     · exact hadj_vLast_u.symm
   have hrest_ge : 2 * ((G.deletePendants).degree ⟨u, hu⟩ - 2) ≤
-      ∑ y ∈ (G.deletePendants).neighborFinset ⟨u, hu⟩ \ pairU, G.degree y.1 := by
+      ∑ y ∈ (G.deletePendants).neighborFinset ⟨u, hu⟩ \ pairU, G.degree y.val := by
     calc 2 * ((G.deletePendants).degree ⟨u, hu⟩ - 2)
         = 2 * ((G.deletePendants).neighborFinset ⟨u, hu⟩ \ pairU).card := by
             rw [Finset.card_sdiff_of_subset hpairU_sub, card_neighborFinset_eq_degree,
               Finset.card_pair hneU]
       _ = ∑ _y ∈ (G.deletePendants).neighborFinset ⟨u, hu⟩ \ pairU, 2 := by simp [mul_comm]
-      _ ≤ ∑ y ∈ (G.deletePendants).neighborFinset ⟨u, hu⟩ \ pairU, G.degree y.1 :=
-          Finset.sum_le_sum fun y _ ↦ two_le_degree_of_mem_nonPendantSet hConn hCyc y.2
+      _ ≤ ∑ y ∈ (G.deletePendants).neighborFinset ⟨u, hu⟩ \ pairU, G.degree y.val :=
+          Finset.sum_le_sum fun y _ ↦ two_le_degree_of_mem_nonPendantSet hConn hCyc y.property
   have hSu_ge : 3 * (a + b) - 1 ≤ (G.neighborDegreeSum u : ℤ) := by
     have hS : G.neighborDegreeSum u = (G.degree u - (G.deletePendants).degree ⟨u, hu⟩) +
-        ∑ y ∈ (G.deletePendants).neighborFinset ⟨u, hu⟩, G.degree y.1 :=
+        ∑ y ∈ (G.deletePendants).neighborFinset ⟨u, hu⟩, G.degree y.val :=
       neighborDegreeSum_eq_deletePendants ⟨u, hu⟩
     have hle : (G.deletePendants).degree ⟨u, hu⟩ ≤ G.degree u := degree_deletePendants_le ⟨u, hu⟩
     rw [← Finset.sum_sdiff hpairU_sub, add_comm (∑ y ∈ _, _), Finset.sum_pair hneU] at hS

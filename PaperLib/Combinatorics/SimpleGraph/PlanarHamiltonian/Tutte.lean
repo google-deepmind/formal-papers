@@ -47,6 +47,11 @@ hypothesis-sharpness counterexamples (`K_{4,5}`, `K_{4,6}`, and `K_{2,4}`) live 
   `tutte_exists_isHamiltonian_walk_of_isVertexConnected_four`,
   `PaperLib.SimpleGraph.IsStraightLinePlanar.`
   `tutte_exists_isHamiltonian_walk_of_isVertexConnected_four`
+
+## References
+
+* Renzo Gómez, Juan Gutiérrez, *Path eccentricity of graphs*, arXiv:2202.02599 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

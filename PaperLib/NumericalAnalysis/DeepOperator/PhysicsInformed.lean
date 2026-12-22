@@ -62,6 +62,12 @@ collocation-data loss functionals, and discrete relative $\ell^2$ error bridges 
   `DeepOperator.relativeL2Error_le_sqrt_piDeepONetTotalLoss_mul_card_div`,
   `DeepOperator.exists_exact_and_perturbed_piDeepONetTotalLoss`,
   `DeepOperator.exists_smooth_evalScalarSpaceTime_of_discontinuous_step`.
+
+## References
+
+* Binghang Lu, Zhaopeng Hao, Christian Moya, Guang Lin, *fPINN-DeepONet: A Physics-Informed
+  Operator Learning Framework for Multi-term Time-fractional Mixed Diffusion-wave Equations*,
+  arXiv:2605.16594 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

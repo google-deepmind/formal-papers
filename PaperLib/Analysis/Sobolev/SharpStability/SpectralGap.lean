@@ -5,7 +5,12 @@ public import PaperLib.Analysis.Sobolev.SharpStability.SphericalHarmonicGrad
 public import PaperLib.Analysis.Sobolev.SharpStability.VectorTaylor
 
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Full `n`-Dimensional Strict Spectral Gap Around the Talenti Profile
@@ -45,7 +50,7 @@ open Filter MeasureTheory Metric Real Set Topology
 open scoped ENNReal RealInnerProductSpace
 
 private lemma norm_smul_sphere {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {r : ℝ} (hr : 0 ≤ r) (u : sphere (0 : E) 1) : ‖r • u.1‖ = r := by
+    {r : ℝ} (hr : 0 ≤ r) (u : sphere (0 : E) 1) : ‖r • u.val‖ = r := by
   rw [norm_smul, Real.norm_of_nonneg hr, norm_eq_of_mem_sphere u, mul_one]
 
 private lemma integrable_toSphere {σ : Type*} [Fintype σ] {F : Type*} [NormedAddCommGroup F]
@@ -198,7 +203,7 @@ theorem talentiDilMode_zero {n : ℕ} {p : ℝ} (hp : 1 < p) :
 /-- Evaluation of `talentiDilMode` in polar coordinates (`0 < r`). -/
 theorem talentiDilMode_smul_sphere {n : ℕ} (p : ℝ) {r : ℝ} (hr : 0 < r)
     (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    talentiDilMode p (r • u.1) =
+    talentiDilMode p (r • u.val) =
       (((n : ℝ) - p) / p) * talentiRadial n p r + r * talentiRadialDeriv n p r := by
   rw [talentiDilMode_def, talentiProfile_eq_talentiRadial, norm_smul_sphere hr.le u]
 
@@ -230,7 +235,7 @@ theorem talentiTransMode_eq_neg_inner_gradient {n : ℕ} {p : ℝ} (hp : 1 < p) 
 /-- Evaluation of `talentiTransMode` in polar coordinates (`0 < r`). -/
 theorem talentiTransMode_smul_sphere {n : ℕ} (p : ℝ) (i : Fin n) {r : ℝ} (hr : 0 < r)
     (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    talentiTransMode p i (r • u.1) = (-talentiRadialDeriv n p r) * u.1 i := by
+    talentiTransMode p i (r • u.val) = (-talentiRadialDeriv n p r) * u.val i := by
   rw [talentiTransMode_def, norm_smul_sphere hr.le u, PiLp.smul_apply, smul_eq_mul,
     ← mul_assoc r⁻¹, inv_mul_cancel₀ hr.ne', one_mul]
 
@@ -296,7 +301,7 @@ private lemma inner_toLp_toSphere {n : ℕ}
 private lemma integrableOn_Ioi_of_polar {n : ℕ} (hn : 1 ≤ n)
     {g : EuclideanSpace ℝ (Fin n) → ℝ} (hg : Integrable g volume) :
     IntegrableOn (fun r : ℝ ↦ r ^ ((n : ℝ) - 1) * ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      g (r • u.1) ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) (Ioi 0) := by
+      g (r • u.val) ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) (Ioi 0) := by
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
   have h1 := (TauCeti.integrable_and_integral_eq_integral_prod_toSphere g hg).1.integral_prod_right
@@ -304,9 +309,10 @@ private lemma integrableOn_Ioi_of_polar {n : ℕ} (hn : 1 ≤ n)
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)] at h1
   have h2 : IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) - 1) •
       ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        g (r • u.1) ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) (Ioi 0) := by
+        g (r • u.val) ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) (Ioi 0) := by
     rw [integrableOn_iff_comap_subtypeVal measurableSet_Ioi]
-    exact h1.congr (ae_of_all _ fun r ↦ by simp [ENNReal.toReal_ofReal (pow_nonneg r.2.le _)])
+    exact h1.congr (ae_of_all _ fun r ↦ by simp [ENNReal.toReal_ofReal
+        (pow_nonneg r.property.le _)])
   exact h2.congr_fun (fun r _ ↦ by dsimp only; rw [smul_eq_mul, finrank_rpow_eq hn])
     measurableSet_Ioi
 
@@ -315,11 +321,11 @@ private lemma integral_radial_mass_eq_polar {n : ℕ} {p : ℝ} (hp : 1 < p) (hp
     (hv_supp : HasCompactSupport v) :
     let μ := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
     IntegrableOn (fun r : ℝ ↦ talentiRadialMassWeight n p r *
-        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, w (r • u.1) * v (r • u.1) ∂μ) (Ioi 0) ∧
+        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, w (r • u.val) * v (r • u.val) ∂μ) (Ioi 0) ∧
       sharpSobolevConst n p ^ (-p) * (∫ y : EuclideanSpace ℝ (Fin n),
           talentiProfile p y ^ (sobolevConjugate n p - 2) * w y * v y) =
         ∫ r in Ioi (0 : ℝ), talentiRadialMassWeight n p r *
-          ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, w (r • u.1) * v (r • u.1) ∂μ := by
+          ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, w (r • u.val) * v (r • u.val) ∂μ := by
   intro μ
   have hn1 : 1 ≤ n := by exact_mod_cast (by linarith : (0 : ℝ) < n)
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
@@ -333,9 +339,10 @@ private lemma integral_radial_mass_eq_polar {n : ℕ} {p : ℝ} (hp : 1 < p) (hp
     Continuous.integrable_of_hasCompactSupport (by fun_prop) hv_supp.mul_left
   have hpt (r : ℝ) (hr : r ∈ Ioi (0 : ℝ)) : sharpSobolevConst n p ^ (-p) * (r ^ ((n : ℝ) - 1) *
         ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          talentiProfile p (r • u.1) ^ (sobolevConjugate n p - 2) * w (r • u.1) * v (r • u.1) ∂μ) =
+          talentiProfile p (r • u.val) ^ (sobolevConjugate n p -
+              2) * w (r • u.val) * v (r • u.val) ∂μ) =
       talentiRadialMassWeight n p r *
-        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, w (r • u.1) * v (r • u.1) ∂μ := by
+        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, w (r • u.val) * v (r • u.val) ∂μ := by
     simp_rw [talentiProfile_eq_talentiRadial, norm_smul_sphere (mem_Ioi.mp hr).le, mul_assoc,
       integral_const_mul, talentiRadialMassWeight_def]; ring
   refine ⟨IntegrableOn.congr_fun ((integrableOn_Ioi_of_polar hn1 hint).const_mul _) hpt
@@ -351,15 +358,15 @@ private lemma polar_stiffness_eq {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n)
     let μ := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
     IntegrableOn (fun r ↦ talentiRadialWeight n p r *
         ((p - 1) * (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-            ⟪gradient v (r • u.1), u.1⟫ ^ 2 ∂μ) +
+            ⟪gradient v (r • u.val), u.val⟫ ^ 2 ∂μ) +
           (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-            (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2) ∂μ))) (Ioi 0) ∧
+            (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2) ∂μ))) (Ioi 0) ∧
       talentiLinStiffness n p (gradient v) =
         ∫ r in Ioi (0 : ℝ), talentiRadialWeight n p r *
           ((p - 1) * (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-              ⟪gradient v (r • u.1), u.1⟫ ^ 2 ∂μ) +
+              ⟪gradient v (r • u.val), u.val⟫ ^ 2 ∂μ) +
             (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-              (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2) ∂μ)) := by
+              (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2) ∂μ)) := by
   intro μ
   have hn1 : 1 ≤ n := by exact_mod_cast (by linarith : (0 : ℝ) < n)
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
@@ -408,17 +415,18 @@ private lemma polar_stiffness_eq {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n)
         _ = max 1 (p - 1) * (|talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient v y‖ ^ 2) := by ring
   have hpt (r : ℝ) (hr : r ∈ Ioi (0 : ℝ)) :
       r ^ ((n : ℝ) - 1) * ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          |talentiRadialDeriv n p ‖r • u.1‖| ^ (p - 2) *
-            ((p - 1) * ⟪gradient v (r • u.1), ‖r • u.1‖⁻¹ • (r • u.1)⟫ ^ 2 +
-              (‖gradient v (r • u.1)‖ ^ 2 -
-                ⟪gradient v (r • u.1), ‖r • u.1‖⁻¹ • (r • u.1)⟫ ^ 2)) ∂μ =
+          |talentiRadialDeriv n p ‖r • u.val‖| ^ (p - 2) *
+            ((p - 1) * ⟪gradient v (r • u.val), ‖r • u.val‖⁻¹ • (r • u.val)⟫ ^ 2 +
+              (‖gradient v (r • u.val)‖ ^ 2 -
+                ⟪gradient v (r • u.val), ‖r • u.val‖⁻¹ • (r • u.val)⟫ ^ 2)) ∂μ =
         talentiRadialWeight n p r *
           ((p - 1) * (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-              ⟪gradient v (r • u.1), u.1⟫ ^ 2 ∂μ) +
+              ⟪gradient v (r • u.val), u.val⟫ ^ 2 ∂μ) +
             (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-              (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2) ∂μ)) := by
+              (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2) ∂μ)) := by
     have hr0 : 0 < r := hr
-    have hunit (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : ‖r • u.1‖⁻¹ • (r • u.1) = u.1 := by
+    have hunit (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : ‖r • u.val‖⁻¹ • (r • u.val) =
+        u.val := by
       rw [norm_smul_sphere hr0.le u, smul_smul, inv_mul_cancel₀ hr0.ne', one_smul]
     simp_rw [hunit, norm_smul_sphere hr0.le, integral_const_mul]
     rw [integral_add (integrable_toSphere (by fun_prop)) (integrable_toSphere (by fun_prop)),
@@ -463,17 +471,17 @@ private lemma bessel_angular_toSphere {n : ℕ} [Nonempty (Fin n)] {I : Type*} [
     let μ := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
     ∑ α ∈ F, (deg α : ℝ) * ((deg α : ℝ) + (n : ℝ) - 2) *
         (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          v (r • u.1) * MvPolynomial.sphereEval (P α) u ∂μ) ^ 2 ≤
+          v (r • u.val) * MvPolynomial.sphereEval (P α) u ∂μ) ^ 2 ≤
       r ^ 2 * ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2) ∂μ := by
+        (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2) ∂μ := by
   intro μ
   have hgrad_cont : Continuous (gradient v) := continuous_gradient_of_contDiff hv
   have hsg_cont (α : I) : Continuous (MvPolynomial.sphereGrad (deg α) (P α)) :=
     MvPolynomial.continuous_sphereGrad (deg α) (P α)
   set c : I → ℝ := fun α ↦ ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-    v (r • u.1) * MvPolynomial.sphereEval (P α) u ∂μ
+    v (r • u.val) * MvPolynomial.sphereEval (P α) u ∂μ
   set g_tan : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → EuclideanSpace ℝ (Fin n) :=
-    fun u ↦ r • (gradient v (r • u.1) - ⟪gradient v (r • u.1), u.1⟫ • u.1)
+    fun u ↦ r • (gradient v (r • u.val) - ⟪gradient v (r • u.val), u.val⟫ • u.val)
   set W : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → EuclideanSpace ℝ (Fin n) :=
     fun u ↦ ∑ α ∈ F, c α • MvPolynomial.sphereGrad (deg α) (P α) u
   have hg_cont : Continuous g_tan := by unfold g_tan; fun_prop
@@ -519,7 +527,7 @@ private lemma bessel_angular_toSphere {n : ℕ} [Nonempty (Fin n)] {I : Type*} [
         rw [integral_const_mul, hP_grad_orth α β]; split_ifs <;> ring
     rw [hinner, Finset.sum_ite_eq F α, ite_eq_left hα]; ring
   have hgtan_sq : ∫ u, ‖g_tan u‖ ^ 2 ∂μ =
-      r ^ 2 * ∫ u, (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2) ∂μ := by
+      r ^ 2 * ∫ u, (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2) ∂μ := by
     rw [← integral_const_mul]; refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
     dsimp only [g_tan]; rw [norm_smul, Real.norm_of_nonneg hr.le, mul_pow, norm_sub_sq_real,
       real_inner_smul_right, norm_smul, Real.norm_eq_abs, norm_eq_of_mem_sphere u, mul_one, sq_abs]
@@ -530,12 +538,12 @@ private lemma mode_zero_orth_of_radial {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p
     {v w : EuclideanSpace ℝ (Fin n) → ℝ} {φ : ℝ → ℝ}
     (hv_cont : Continuous v) (hv_supp : HasCompactSupport v) (hw_cont : Continuous w)
     (hw_rad : ∀ {r : ℝ} (_ : 0 < r) (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1),
-      w (r • u.1) = φ r)
+      w (r • u.val) = φ r)
     {P : MvPolynomial (Fin n) ℝ} (hP : P ∈ MvPolynomial.harmonicSubmodule (Fin n) ℝ 0)
     (horth : ∫ y : EuclideanSpace ℝ (Fin n),
       talentiProfile p y ^ (sobolevConjugate n p - 2) * w y * v y = 0) :
     ∫ r in Ioi (0 : ℝ), talentiRadialMassWeight n p r * φ r *
-      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) * MvPolynomial.sphereEval P u
+      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) * MvPolynomial.sphereEval P u
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) = 0 := by
   set μ := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
   have hC : P = MvPolynomial.C (P.coeff 0) := by
@@ -547,12 +555,12 @@ private lemma mode_zero_orth_of_radial {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p
   rw [horth, mul_zero] at hpol
   have hrew : (∫ r in Ioi (0 : ℝ), talentiRadialMassWeight n p r * φ r *
         ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          v (r • u.1) * MvPolynomial.sphereEval P u ∂μ) =
+          v (r • u.val) * MvPolynomial.sphereEval P u ∂μ) =
       P.coeff 0 * ∫ r in Ioi (0 : ℝ), talentiRadialMassWeight n p r *
-        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, w (r • u.1) * v (r • u.1) ∂μ := by
+        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, w (r • u.val) * v (r • u.val) ∂μ := by
     rw [← integral_const_mul]; refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
     have h1 (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-        v (r • u.1) * MvPolynomial.sphereEval P u = P.coeff 0 * v (r • u.1) := by
+        v (r • u.val) * MvPolynomial.sphereEval P u = P.coeff 0 * v (r • u.val) := by
       conv_lhs => rw [MvPolynomial.sphereEval_apply, hC, MvPolynomial.eval_C, mul_comm]
     simp_rw [h1, hw_rad (mem_Ioi.mp hr), integral_const_mul]; ring
   rw [hrew, ← hpol, mul_zero]
@@ -563,7 +571,7 @@ private lemma mode_one_orth {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n)
     (horthTrans : ∀ i : Fin n, ∫ y : EuclideanSpace ℝ (Fin n),
       talentiProfile p y ^ (sobolevConjugate n p - 2) * talentiTransMode p i y * v y = 0) :
     ∫ r in Ioi (0 : ℝ), talentiRadialMassWeight n p r * (-talentiRadialDeriv n p r) *
-      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) * MvPolynomial.sphereEval P u
+      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) * MvPolynomial.sphereEval P u
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) = 0 := by
   set μ := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
   have hv_cont : Continuous v := hv_diff.continuous
@@ -571,43 +579,46 @@ private lemma mode_one_orth {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n)
     rw [← MvPolynomial.homogeneousComponent_one_eq_sum P,
       MvPolynomial.homogeneousComponent_eq_self (MvPolynomial.mem_harmonicSubmodule_iff.mp hP).1]
   have hf_lin (r : ℝ) : (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      v (r • u.1) * MvPolynomial.sphereEval P u ∂μ) =
+      v (r • u.val) * MvPolynomial.sphereEval P u ∂μ) =
       ∑ i : Fin n, P.coeff (Finsupp.single i 1) *
-        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) * u.1 i ∂μ := by
+        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) * u.val i ∂μ := by
     have hpt (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-        v (r • u.1) * MvPolynomial.sphereEval P u =
-          ∑ i : Fin n, P.coeff (Finsupp.single i 1) * (v (r • u.1) * u.1 i) := by
+        v (r • u.val) * MvPolynomial.sphereEval P u =
+          ∑ i : Fin n, P.coeff (Finsupp.single i 1) * (v (r • u.val) * u.val i) := by
       conv_lhs => rw [MvPolynomial.sphereEval_apply, hlin]
       rw [map_sum, Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]; ring
+      rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
+        Algebra.algebraMap_self, RingHom.id_apply]
+      ring
     simp_rw [hpt]
     rw [integral_finsetSum (f := fun i (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) ↦
-        P.coeff (Finsupp.single i 1) * (v (r • u.1) * u.1 i)) _
+        P.coeff (Finsupp.single i 1) * (v (r • u.val) * u.val i)) _
       fun i _ ↦ integrable_toSphere (by fun_prop)]
     exact Finset.sum_congr rfl fun i _ ↦ integral_const_mul _ _
   have hpol_i (i : Fin n) := integral_radial_mass_eq_polar hp hpn (continuous_talentiTransMode hp i)
     hv_cont hv_supp
   have hpt_i (i : Fin n) (r : ℝ) (hr : r ∈ Ioi (0 : ℝ)) :
       talentiRadialMassWeight n p r * (-talentiRadialDeriv n p r) *
-        (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) * u.1 i ∂μ) =
+        (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) * u.val i ∂μ) =
       talentiRadialMassWeight n p r * ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        talentiTransMode p i (r • u.1) * v (r • u.1) ∂μ := by
+        talentiTransMode p i (r • u.val) * v (r • u.val) ∂μ := by
     have h1 (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-        talentiTransMode p i (r • u.1) * v (r • u.1) =
-          (-talentiRadialDeriv n p r) * (v (r • u.1) * u.1 i) := by
+        talentiTransMode p i (r • u.val) * v (r • u.val) =
+          (-talentiRadialDeriv n p r) * (v (r • u.val) * u.val i) := by
       rw [talentiTransMode_smul_sphere p i (mem_Ioi.mp hr) u]; ring
     simp_rw [h1, integral_const_mul]; ring
   have hfn : EqOn (fun r ↦ talentiRadialMassWeight n p r * (-talentiRadialDeriv n p r) *
-        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) * MvPolynomial.sphereEval P u ∂μ)
+        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v
+            (r • u.val) * MvPolynomial.sphereEval P u ∂μ)
       (fun r ↦ ∑ i : Fin n, P.coeff (Finsupp.single i 1) *
         (talentiRadialMassWeight n p r * (-talentiRadialDeriv n p r) *
-          ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) * u.1 i ∂μ)) (Ioi 0) :=
+          ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) * u.val i ∂μ)) (Ioi 0) :=
     fun r _ ↦ by
       dsimp only; rw [hf_lin r, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
   rw [setIntegral_congr_fun measurableSet_Ioi hfn,
     integral_finsetSum (f := fun i r ↦ P.coeff (Finsupp.single i 1) *
       (talentiRadialMassWeight n p r * (-talentiRadialDeriv n p r) *
-        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) * u.1 i ∂μ)) _
+        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) * u.val i ∂μ)) _
       fun i _ ↦ ((hpol_i i).1.congr_fun (fun r hr ↦ (hpt_i i r hr).symm)
         measurableSet_Ioi).const_mul _]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
@@ -621,15 +632,15 @@ private lemma mode_integrability {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n) 
       |talentiRadialDeriv n p ‖y‖| ^ (p - 2) * ‖gradient v y‖ ^ 2)
     {f f' : I → ℝ → ℝ} (hf_cont : ∀ α, Continuous (f α)) (hf'_cont : ∀ α, Continuous (f' α))
     (hparseval : ∀ r : ℝ, HasSum (fun α ↦ f α r ^ 2)
-      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) ^ 2
+      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) ^ 2
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere))
     (hbessel_rad : ∀ (α : I) (r : ℝ), f' α r ^ 2 ≤
-      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪gradient v (r • u.1), u.1⟫ ^ 2
+      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪gradient v (r • u.val), u.val⟫ ^ 2
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere)
     (hbessel_ang : ∀ (α : I) {r : ℝ}, 0 < r →
       (deg α : ℝ) * ((deg α : ℝ) + (n : ℝ) - 2) * f α r ^ 2 ≤
         r ^ 2 * ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2)
+          (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2)
             ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) :
     (∀ α, IntegrableOn (fun r ↦ talentiRadialWeight n p r * f' α r ^ 2) (Ioi 0)) ∧
       (∀ α, 1 ≤ deg α →
@@ -641,12 +652,12 @@ private lemma mode_integrability {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n) 
   have hgrad_cont : Continuous (gradient v) := continuous_gradient_of_contDiff hv_diff
   set μ := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
   have hrad_grad_int : IntegrableOn (fun r : ℝ ↦ talentiRadialWeight n p r *
-      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖gradient v (r • u.1)‖ ^ 2 ∂μ) (Ioi 0) :=
+      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖gradient v (r • u.val)‖ ^ 2 ∂μ) (Ioi 0) :=
     (integrableOn_Ioi_of_polar (by omega) hv_int).congr_fun (fun r hr ↦ by
       dsimp only [μ]; simp_rw [norm_smul_sphere (mem_Ioi.mp hr).le, integral_const_mul,
         talentiRadialWeight_def]; ring) measurableSet_Ioi
   have hrad_mass_int : IntegrableOn (fun r : ℝ ↦ talentiRadialMassWeight n p r *
-      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) ^ 2 ∂μ) (Ioi 0) :=
+      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) ^ 2 ∂μ) (Ioi 0) :=
     (integral_radial_mass_eq_polar hp hpn hv_diff.continuous hv_diff.continuous hv_supp).1.congr_fun
       (fun _ _ ↦ by dsimp only [μ]; simp_rw [sq]) measurableSet_Ioi
   refine ⟨fun α ↦ ?_, fun α hα1 ↦ ?_, fun α ↦ ?_⟩
@@ -655,12 +666,12 @@ private lemma mode_integrability {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n) 
       ((ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun r hr ↦ ?_))
     have hw_nn : 0 ≤ talentiRadialWeight n p r := (talentiRadialWeight_pos hp hpn hr).le
     have hle2 : (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          ⟪gradient v (r • u.1), u.1⟫ ^ 2 ∂μ) ≤
-        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖gradient v (r • u.1)‖ ^ 2 ∂μ :=
+          ⟪gradient v (r • u.val), u.val⟫ ^ 2 ∂μ) ≤
+        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖gradient v (r • u.val)‖ ^ 2 ∂μ :=
       integral_mono (integrable_toSphere (by fun_prop)) (integrable_toSphere (by fun_prop))
         fun u ↦ by
         have h1 := pow_le_pow_left₀ (abs_nonneg _)
-          (abs_real_inner_le_norm (gradient v (r • u.1)) u.1) 2
+          (abs_real_inner_le_norm (gradient v (r • u.val)) u.val) 2
         rw [sq_abs, mul_pow, norm_eq_of_mem_sphere u, one_pow, mul_one] at h1; exact h1
     rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg hw_nn (sq_nonneg _))]
     exact mul_le_mul_of_nonneg_left ((hbessel_rad α r).trans hle2) hw_nn
@@ -676,32 +687,32 @@ private lemma mode_integrability {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n) 
     have hr0 : 0 < r := hr
     have hw_nn : 0 ≤ talentiRadialWeight n p r := (talentiRadialWeight_pos hp hpn hr0).le
     have hle_grad : (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2) ∂μ) ≤
-        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖gradient v (r • u.1)‖ ^ 2 ∂μ :=
+          (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2) ∂μ) ≤
+        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖gradient v (r • u.val)‖ ^ 2 ∂μ :=
       integral_mono (integrable_toSphere (by fun_prop)) (integrable_toSphere (by fun_prop))
         fun _ ↦ sub_le_self _ (sq_nonneg _)
     have h1 : c * (r ^ (-2 : ℝ) * f α r ^ 2) ≤
-        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖gradient v (r • u.1)‖ ^ 2 ∂μ := by
+        ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖gradient v (r • u.val)‖ ^ 2 ∂μ := by
       calc c * (r ^ (-2 : ℝ) * f α r ^ 2) = r ^ (-2 : ℝ) * (c * f α r ^ 2) := by ring
-        _ ≤ r ^ (-2 : ℝ) * (r ^ 2 * ∫ u, (‖gradient v (r • u.1)‖ ^ 2 -
-              ⟪gradient v (r • u.1), u.1⟫ ^ 2) ∂μ) :=
+        _ ≤ r ^ (-2 : ℝ) * (r ^ 2 * ∫ u, (‖gradient v (r • u.val)‖ ^ 2 -
+              ⟪gradient v (r • u.val), u.val⟫ ^ 2) ∂μ) :=
             mul_le_mul_of_nonneg_left (hbessel_ang α hr0) (Real.rpow_nonneg hr0.le _)
-        _ = (r ^ (-2 : ℝ) * r ^ 2) * ∫ u, (‖gradient v (r • u.1)‖ ^ 2 -
-              ⟪gradient v (r • u.1), u.1⟫ ^ 2) ∂μ := by ring
+        _ = (r ^ (-2 : ℝ) * r ^ 2) * ∫ u, (‖gradient v (r • u.val)‖ ^ 2 -
+              ⟪gradient v (r • u.val), u.val⟫ ^ 2) ∂μ := by ring
         _ ≤ _ := by rw [rpow_neg_two_mul_sq hr0, one_mul]; exact hle_grad
     rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (mul_nonneg (Real.rpow_nonneg hr0.le _) hw_nn)
       (sq_nonneg _))]
     calc r ^ (-2 : ℝ) * talentiRadialWeight n p r * f α r ^ 2
         = talentiRadialWeight n p r * (c⁻¹ * (c * (r ^ (-2 : ℝ) * f α r ^ 2))) := by
             field_simp [hc_pos.ne']
-      _ ≤ talentiRadialWeight n p r * (c⁻¹ * ∫ u, ‖gradient v (r • u.1)‖ ^ 2 ∂μ) :=
+      _ ≤ talentiRadialWeight n p r * (c⁻¹ * ∫ u, ‖gradient v (r • u.val)‖ ^ 2 ∂μ) :=
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h1 (inv_nonneg.mpr hc_pos.le)) hw_nn
-      _ = c⁻¹ * (talentiRadialWeight n p r * ∫ u, ‖gradient v (r • u.1)‖ ^ 2 ∂μ) := by ring
+      _ = c⁻¹ * (talentiRadialWeight n p r * ∫ u, ‖gradient v (r • u.val)‖ ^ 2 ∂μ) := by ring
   · refine hrad_mass_int.mono' (((continuousOn_talentiRadialMassWeight n hp hpn).mul
       ((hf_cont α).continuousOn.pow 2)).aestronglyMeasurable measurableSet_Ioi)
       ((ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun r hr ↦ ?_))
     have hM_nn : 0 ≤ talentiRadialMassWeight n p r := (talentiRadialMassWeight_pos hp hpn hr).le
-    have hle : f α r ^ 2 ≤ ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) ^ 2 ∂μ := by
+    have hle : f α r ^ 2 ≤ ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) ^ 2 ∂μ := by
       classical
       simpa [(hparseval r).tsum_eq] using
         (hparseval r).summable.sum_le_tsum {α} (fun _ _ ↦ sq_nonneg _)
@@ -712,7 +723,7 @@ private lemma tsum_mode_mass_eq {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n) {
     {v : EuclideanSpace ℝ (Fin n) → ℝ} (hv_cont : Continuous v) (hv_supp : HasCompactSupport v)
     {f : I → ℝ → ℝ} (hf_cont : ∀ α, Continuous (f α))
     (hparseval : ∀ r : ℝ, HasSum (fun α ↦ f α r ^ 2)
-      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) ^ 2
+      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) ^ 2
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere))
     (hM_int : ∀ α, IntegrableOn (fun r ↦ talentiRadialMassWeight n p r * f α r ^ 2) (Ioi 0))
     (hsummable : Summable (fun α ↦ ∫ r in Ioi (0 : ℝ), talentiRadialMassWeight n p r * f α r ^ 2)) :
@@ -721,10 +732,10 @@ private lemma tsum_mode_mass_eq {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n) {
   set μ := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
   have hmass_pol := integral_radial_mass_eq_polar hp hpn hv_cont hv_cont hv_supp
   have hrad_mass_int : IntegrableOn (fun r : ℝ ↦ talentiRadialMassWeight n p r *
-      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) ^ 2 ∂μ) (Ioi 0) :=
+      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) ^ 2 ∂μ) (Ioi 0) :=
     hmass_pol.1.congr_fun (fun _ _ ↦ by dsimp only [μ]; simp_rw [sq]) measurableSet_Ioi
   have hmass_polar : talentiLinMass n p v = ∫ r in Ioi (0 : ℝ), talentiRadialMassWeight n p r *
-      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) ^ 2 ∂μ := by
+      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) ^ 2 ∂μ := by
     have hsq_eq : (fun y ↦ talentiProfile p y ^ (sobolevConjugate n p - 2) * v y ^ 2) =
         fun y ↦ talentiProfile p y ^ (sobolevConjugate n p - 2) * v y * v y :=
       funext fun y ↦ by ring
@@ -748,7 +759,7 @@ private lemma tsum_mode_mass_eq {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n) {
   have hlhs_pt : ∀ᵐ r ∂volume.restrict (Ioi (0 : ℝ)),
       (∑' α, ENNReal.ofReal (talentiRadialMassWeight n p r * f α r ^ 2)) =
         ENNReal.ofReal (talentiRadialMassWeight n p r *
-          ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) ^ 2 ∂μ) :=
+          ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) ^ 2 ∂μ) :=
     (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun r hr ↦ by
       have hM_nn : 0 ≤ talentiRadialMassWeight n p r := (talentiRadialMassWeight_pos hp hpn hr).le
       have hhs := (hparseval r).mul_left (talentiRadialMassWeight n p r)
@@ -768,12 +779,12 @@ private lemma finite_sum_spectral_bound {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : 
     (hAng_int : ∀ α, 1 ≤ deg α →
       IntegrableOn (fun r ↦ r ^ (-2 : ℝ) * talentiRadialWeight n p r * f α r ^ 2) (Ioi 0))
     (hbessel_rad : ∀ (F : Finset I) (r : ℝ), ∑ α ∈ F, f' α r ^ 2 ≤
-      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪gradient v (r • u.1), u.1⟫ ^ 2
+      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪gradient v (r • u.val), u.val⟫ ^ 2
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere)
     (hbessel_ang : ∀ (F : Finset I) {r : ℝ}, 0 < r →
       ∑ α ∈ F, (deg α : ℝ) * ((deg α : ℝ) + (n : ℝ) - 2) * f α r ^ 2 ≤
         r ^ 2 * ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2)
+          (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2)
             ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere)
     (hmode_gap : ∀ α, talentiSpectralGap n p *
         (∫ r in Ioi (0 : ℝ), talentiRadialMassWeight n p r * f α r ^ 2) ≤
@@ -825,17 +836,17 @@ private lemma finite_sum_spectral_bound {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : 
   have h2 : r ^ (-2 : ℝ) * talentiRadialWeight n p r *
         (∑ α ∈ F, (deg α : ℝ) * ((deg α : ℝ) + (n : ℝ) - 2) * f α r ^ 2) ≤
       talentiRadialWeight n p r * ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2)
+        (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2)
           ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
     calc _ ≤ r ^ (-2 : ℝ) * talentiRadialWeight n p r * (r ^ 2 *
               ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-                (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2)
+                (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2)
                 ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) :=
             mul_le_mul_of_nonneg_left (hbessel_ang F hr0)
               (mul_nonneg (Real.rpow_nonneg hr0.le _) hw_nn)
       _ = (r ^ (-2 : ℝ) * r ^ 2) * (talentiRadialWeight n p r *
             ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-              (‖gradient v (r • u.1)‖ ^ 2 - ⟪gradient v (r • u.1), u.1⟫ ^ 2)
+              (‖gradient v (r • u.val)‖ ^ 2 - ⟪gradient v (r • u.val), u.val⟫ ^ 2)
               ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) := by ring
       _ = _ := by rw [rpow_neg_two_mul_sq hr0, one_mul]
   linarith
@@ -850,20 +861,20 @@ private lemma mode_spectral_gap {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n)
       talentiProfile p y ^ (sobolevConjugate n p - 2) * talentiTransMode p i y * v y = 0)
     {d : ℕ} {P : MvPolynomial (Fin n) ℝ} (hP : P ∈ MvPolynomial.harmonicSubmodule (Fin n) ℝ d)
     (hQ_int : IntegrableOn (fun r ↦ talentiRadialWeight n p r *
-      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪gradient v (r • u.1), u.1⟫ *
+      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪gradient v (r • u.val), u.val⟫ *
         MvPolynomial.sphereEval P u ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) ^ 2)
       (Ioi 0))
     (hAng_int : 1 ≤ d → IntegrableOn (fun r ↦ r ^ (-2 : ℝ) * talentiRadialWeight n p r *
-      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) * MvPolynomial.sphereEval P u
+      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) * MvPolynomial.sphereEval P u
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) ^ 2) (Ioi 0))
     (hM_int : IntegrableOn (fun r ↦ talentiRadialMassWeight n p r *
-      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) * MvPolynomial.sphereEval P u
+      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) * MvPolynomial.sphereEval P u
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) ^ 2) (Ioi 0)) :
     let μ := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
     let f : ℝ → ℝ := fun r ↦ ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      v (r • u.1) * MvPolynomial.sphereEval P u ∂μ
+      v (r • u.val) * MvPolynomial.sphereEval P u ∂μ
     let f' : ℝ → ℝ := fun r ↦ ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      ⟪gradient v (r • u.1), u.1⟫ * MvPolynomial.sphereEval P u ∂μ
+      ⟪gradient v (r • u.val), u.val⟫ * MvPolynomial.sphereEval P u ∂μ
     talentiSpectralGap n p * (∫ r in Ioi (0 : ℝ), talentiRadialMassWeight n p r * f r ^ 2) ≤
       (p - 1) * (∫ r in Ioi (0 : ℝ), talentiRadialWeight n p r * f' r ^ 2) +
         ((d : ℝ) * ((d : ℝ) + (n : ℝ) - 2)) *
@@ -879,7 +890,7 @@ private lemma mode_spectral_gap {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n)
     obtain ⟨R₀, hR₀⟩ := hv_supp.isBounded.subset_closedBall 0
     refine tendsto_const_nhds.congr'
       (Filter.eventually_of_mem (Ioi_mem_atTop (max R₀ 1)) fun r hr ↦ ?_)
-    have h0 (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : v (r • u.1) = 0 := by
+    have h0 (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : v (r • u.val) = 0 := by
       by_contra hne
       have hm := mem_closedBall_zero_iff.mp (hR₀ (subset_tsupport _ hne))
       rw [norm_smul_sphere (lt_trans (by positivity : (0 : ℝ) < max R₀ 1) hr).le u] at hm
@@ -962,20 +973,20 @@ theorem talenti_spectral_gap_of_compactSupport_contDiff {n : ℕ} {p : ℝ} (hp 
   have hv_cont : Continuous v := hv_diff.continuous
   have hgrad_cont : Continuous (gradient v) := continuous_gradient_of_contDiff hv_diff
   let f := fun α (r : ℝ) ↦ ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-    v (r • u.1) * MvPolynomial.sphereEval (P α) u ∂μ
+    v (r • u.val) * MvPolynomial.sphereEval (P α) u ∂μ
   let f' := fun α (r : ℝ) ↦ ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-    ⟪gradient v (r • u.1), u.1⟫ * MvPolynomial.sphereEval (P α) u ∂μ
+    ⟪gradient v (r • u.val), u.val⟫ * MvPolynomial.sphereEval (P α) u ∂μ
   have hf_cont (α) : Continuous (f α) :=
     MvPolynomial.continuous_integral_toSphere_of_continuous (by fun_prop)
   have hf'_cont (α) : Continuous (f' α) :=
     MvPolynomial.continuous_integral_toSphere_of_continuous (by fun_prop)
   have hparseval (r : ℝ) : HasSum (fun α ↦ f α r ^ 2)
-      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.1) ^ 2 ∂μ) :=
-    hasSum_sq_integral_toSphere hP_toLp ⟨fun u ↦ v (r • u.1), by fun_prop⟩
+      (∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, v (r • u.val) ^ 2 ∂μ) :=
+    hasSum_sq_integral_toSphere hP_toLp ⟨fun u ↦ v (r • u.val), by fun_prop⟩
   have hbessel_rad (F : Finset _) (r : ℝ) : ∑ α ∈ F, f' α r ^ 2 ≤
-      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪gradient v (r • u.1), u.1⟫ ^ 2 ∂μ := by
+      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪gradient v (r • u.val), u.val⟫ ^ 2 ∂μ := by
     have hhs := hasSum_sq_integral_toSphere hP_toLp
-      ⟨fun u ↦ ⟪gradient v (r • u.1), u.1⟫, by fun_prop⟩
+      ⟨fun u ↦ ⟪gradient v (r • u.val), u.val⟫, by fun_prop⟩
     exact (hhs.summable.sum_le_tsum F fun _ _ ↦ sq_nonneg _).trans_eq hhs.tsum_eq
   have hbessel_ang (F : Finset _) {r : ℝ} (hr : 0 < r) :=
     bessel_angular_toSphere (deg := Sigma.fst) hP_mem hP_grad_orth hv_diff F hr

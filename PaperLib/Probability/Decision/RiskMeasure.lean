@@ -29,6 +29,11 @@ Donsker–Varadhan relative-entropy duality of entropic risk.
   `ProbabilityTheory.entropicRisk_convex_le`, `ProbabilityTheory.entropicRisk_duality_le`,
   `ProbabilityTheory.entropicRisk_duality_tilted_eq`: Rockafellar–Uryasev formula, Expected
   Shortfall coherence, and Donsker–Varadhan Gibbs duality.
+
+## References
+
+* Henryk Zähle, *A definition of qualitative robustness for general point estimators, and
+  examples*, arXiv:1406.7711 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -764,6 +769,61 @@ theorem isConvexRiskMeasure_l1ExpectedShortfall {P : Measure Ω} [IsProbabilityM
 
 end ExpectedShortfallCoherence
 
+section BoundedLossRockafellarUryasev
+
+/-- For a measurable loss `L : Ω → ℝ` taking values in `Set.Icc 0 Lmax` under a probability
+measure `P` and confidence level `α ∈ Set.Ioo 0 1`, `rvValueAtRisk P α L` lies in
+`Set.Icc 0 Lmax`. -/
+theorem rvValueAtRisk_mem_Icc {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P]
+    {L : Ω → ℝ} (hL : Measurable L)
+    {Lmax : ℝ} (hL_mem : ∀ ω, L ω ∈ Set.Icc 0 Lmax)
+    {α : ℝ} (hα : α ∈ Set.Ioo 0 1) :
+    rvValueAtRisk P α L ∈ Set.Icc 0 Lmax := by
+  have hP_map : IsProbabilityMeasure (P.map L) :=
+    ⟨by rw [Measure.map_apply hL MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have hae : ∀ᵐ x ∂(P.map L), x ∈ Set.Icc 0 Lmax :=
+    (ae_map_iff hL.aemeasurable measurableSet_Icc).mpr (ae_of_all P hL_mem)
+  rw [rvValueAtRisk_apply, valueAtRisk_apply]
+  exact ordConnected_Icc.quantile_mem hae hα.1 hα.2
+
+/-- For a measurable loss `L : Ω → ℝ` taking values in `Set.Icc 0 Lmax` under a probability
+measure `P` and confidence level `α ∈ Set.Ioo 0 1`, `rvExpectedShortfall P α L` equals the
+infimum of the Rockafellar–Uryasev objective over `Set.Icc 0 Lmax`. -/
+theorem rvExpectedShortfall_eq_sInf_Icc {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P]
+    {L : Ω → ℝ} (hL : Measurable L)
+    {Lmax : ℝ} (hL_mem : ∀ ω, L ω ∈ Set.Icc 0 Lmax)
+    {α : ℝ} (hα : α ∈ Set.Ioo 0 1) :
+    rvExpectedShortfall P α L =
+      sInf ((fun t : ℝ ↦ t + (1 - α)⁻¹ * ∫ ω, max (L ω - t) 0 ∂P) '' Set.Icc 0 Lmax) := by
+  have hP_map : IsProbabilityMeasure (P.map L) :=
+    ⟨by rw [Measure.map_apply hL MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have hL_int : Integrable L P := by
+    refine Integrable.of_bound hL.aestronglyMeasurable Lmax (ae_of_all P fun ω ↦ ?_)
+    rw [Real.norm_of_nonneg (hL_mem ω).1]
+    exact (hL_mem ω).2
+  have hid_int : Integrable id (P.map L) :=
+    (integrable_map_measure aestronglyMeasurable_id hL.aemeasurable).mpr hL_int
+  have hobj_eq : ∀ t : ℝ,
+      t + (1 - α)⁻¹ * ∫ ω, max (L ω - t) 0 ∂P = rockafellarUryasevObj (P.map L) α t := fun t ↦ by
+    rw [rockafellarUryasevObj_apply,
+      integral_map hL.aemeasurable (Continuous.aestronglyMeasurable (by fun_prop))]
+  have hleast : IsLeast
+      ((fun t : ℝ ↦ t + (1 - α)⁻¹ * ∫ ω, max (L ω - t) 0 ∂P) '' Set.Icc 0 Lmax)
+      (rvExpectedShortfall P α L) := by
+    refine ⟨⟨rvValueAtRisk P α L, rvValueAtRisk_mem_Icc hL hL_mem hα, ?_⟩, ?_⟩
+    · dsimp only
+      rw [hobj_eq, rvValueAtRisk_apply, rockafellarUryasevObj_valueAtRisk hid_int hα,
+        rvExpectedShortfall_apply]
+    · rintro y ⟨t, _, rfl⟩
+      dsimp only
+      rw [hobj_eq, rvExpectedShortfall_apply]
+      exact expectedShortfall_le_rockafellarUryasevObj hid_int hα t
+  exact hleast.csInf_eq.symm
+
+end BoundedLossRockafellarUryasev
+
 /-! ### Convexity, non-coherence, and Donsker–Varadhan duality of entropic risk -/
 
 section EntropicRiskDuality
@@ -957,7 +1017,8 @@ theorem two_mul_entropicRisk_lt_entropicRisk_two_smul :
   rw [(by rw [Real.log_pow, Nat.cast_ofNat] :
     2 * Real.log ((1 + Real.exp 1) / 2) = Real.log (((1 + Real.exp 1) / 2) ^ 2))]
   refine Real.log_lt_log (pow_pos (by positivity) 2) ?_
-  have hexp2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one]
+  have hexp2 : Real.exp 2 = Real.exp 1 ^ 2 := by
+    rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one]
   linarith [hexp2, sq_pos_of_ne_zero (sub_ne_zero.mpr (Real.one_lt_exp_iff.mpr one_pos).ne')]
 
 /-- Entropic risk at `γ = 1` on `Fin 2 →ᵇ ℝ` under `uniformOn Set.univ` is not coherent. -/

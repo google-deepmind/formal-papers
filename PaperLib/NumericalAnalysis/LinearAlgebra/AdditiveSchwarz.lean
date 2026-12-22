@@ -44,6 +44,11 @@ definiteness, condition number bounds (`κ₂(S_ad) ≤ C₀² (n_c + 1)`), and 
   `spectralCond_additiveSchwarzSymmMatrix_galerkin_le_of_twoLevel_coloring`,
   `exists_twoLevel_additiveSchwarz_witness_fin_two`,
   `exists_not_isSchwarzProjection_and_not_posDef_additiveSchwarz_fin_two`.
+
+## References
+
+* Juan G. Calvo, César Herrera, *A two-level preconditioner for discontinuous virtual element
+  methods with irregular subdomains*, arXiv:2610.18580 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -618,9 +623,7 @@ theorem spectrum_additiveSchwarzMatrix_eq_symm (R : ∀ i, Matrix (m i) n ℝ)
         simp only [Matrix.mul_assoc]
         rw [← Matrix.mul_assoc S⁻¹ S, nonsing_inv_mul S hdet, Matrix.one_mul]
       map_add' := fun X Y ↦ by rw [Matrix.mul_add, Matrix.add_mul]
-      commutes' := fun r ↦ by
-        rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-          mul_nonsing_inv S hdet] }
+      map_smul' := fun r X ↦ by rw [Matrix.mul_smul, Matrix.smul_mul] }
   simpa only [e, S, AlgEquiv.coe_mk, Equiv.coe_fn_mk, conj_sqrt_additiveSchwarzMatrix R Btilde hB]
     using (AlgEquiv.spectrum_eq e (additiveSchwarzMatrix R Btilde B)).symm
 

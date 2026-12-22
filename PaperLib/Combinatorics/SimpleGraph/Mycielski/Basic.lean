@@ -40,8 +40,11 @@ and connectivity properties.
   `PaperLib.SimpleGraph.Connected.mycielski_of_two_le_card`,
   `PaperLib.SimpleGraph.connected_bot_fin_one_and_not_mycielski_connected`: exact
   isolated-vertex-free characterization of connectedness of `μ(G)` and sharpness at `|V| = 1`.
-* `PaperLib.SimpleGraph.mycielskiTopFinTwoIsoCycleFive`: explicit graph isomorphism
-  `μ(K₂) ≃g C₅`.
+* `PaperLib.SimpleGraph.mycielskiTopFinTwoIsoCycleFive`,
+  `PaperLib.SimpleGraph.card_edgeFinset_mycielski_cycleGraph_five`,
+  `PaperLib.SimpleGraph.connected_mycielski_cycleGraph_five`: explicit graph isomorphism
+  `μ(K₂) ≃g C₅`, together with the edge count (`20`) and connectedness of the Grötzsch graph
+  `μ(C₅)`.
 
 ## References
 
@@ -56,6 +59,8 @@ and connectivity properties.
   `doi:10.1201/9780429438868`.
 * J. A. Bondy and U. S. R. Murty, *Graph Theory*, Springer, 2007,
   `doi:10.1007/978-1-84628-970-5`.
+* Johan Kok, Susanth C, Sunny Joseph Kalayathankal, *A note on the Brush Numbers of Mycielski
+  Graphs, $\mu(G)$*, arXiv:1501.03623 (2015) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -584,5 +589,20 @@ def mycielskiTopFinTwoIsoCycleFive : mycielski (⊤ : SimpleGraph (Fin 2)) ≃g 
   map_rel_iff' {x y} := by
     revert x y
     decide
+
+/-- The Grötzsch graph `mycielski (cycleGraph 5)` has `20` edges. -/
+theorem card_edgeFinset_mycielski_cycleGraph_five :
+    (mycielski (cycleGraph 5)).edgeFinset.card = 20 := by
+  have hc5 : (cycleGraph 5).edgeFinset.card = 5 := by
+    have hdeg : ∀ v : Fin 5, (cycleGraph 5).degree v = 2 :=
+      fun v ↦ cycleGraph_degree_three_le (n := 2) (v := v)
+    have hsum := (cycleGraph 5).sum_degrees_eq_twice_card_edges
+    simp only [hdeg, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hsum
+    omega
+  rw [card_edgeFinset_mycielski, hc5, Fintype.card_fin]
+
+/-- The Grötzsch graph `mycielski (cycleGraph 5)` is connected. -/
+theorem connected_mycielski_cycleGraph_five : (mycielski (cycleGraph 5)).Connected :=
+  Connected.mycielski_of_nontrivial (connected_cycleGraph_add_one (n := 4))
 
 end PaperLib.SimpleGraph

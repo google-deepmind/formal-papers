@@ -26,6 +26,11 @@ stack length by at most `1`), and halted configurations (`none`) are sticky fixe
 - **Statement decomposition & compilation**: `Computability.StmtPos`, `Computability.stmtDepth`,
   `Computability.compilePos`, `Computability.MicroCompiled`, `Computability.compileFinTM2`,
   `Computability.MicroCompiled.simulate_outputsInTime`.
+
+## References
+
+* Johan van Benthem, Balder ten Cate, Raoul Koudijs, *Local Dependence and Guarding*,
+  arXiv:2206.06046 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

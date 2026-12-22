@@ -433,8 +433,8 @@ theorem not_jump_natRep_translates_natRep : ¬ natRep.jump.Translates natRep := 
   rcases (translates_iff_exists natRep.jump natRep).mp h with ⟨F, hF_cont, hF_name⟩
   apply not_isContinuous_jump_natRep
   rw [isContinuous_iff]
-  have h_eq : natRep.jump.restrictDom = fun u : natRep.jump.dom ↦ F u.1 0 :=
-    funext fun u ↦ (isName_natRep_iff.mp (hF_name u.1 _ (natRep.jump.isName_restrictDom u))).symm
+  have h_eq : natRep.jump.restrictDom = fun u : natRep.jump.dom ↦ F u.val 0 :=
+    funext fun u ↦ (isName_natRep_iff.mp (hF_name u.val _ (natRep.jump.isName_restrictDom u))).symm
   rw [h_eq]
   exact (continuous_apply 0).comp (continuousOn_iff_continuous_domRestrict.mp hF_cont)
 
@@ -593,13 +593,13 @@ theorem IsAdmissibleFor.continuous_iff_isContinuouslyRealizable
         (h_fx ▸ isName_coprodLeft_prependNat_zero ρ.dom (f ∘ ρ.restrictDom) τ hu_dom)
   · rw [Multifunction.realizerDom_ofFun] at hF_cont
     have hF_name := (Multifunction.isRealizer_ofFun_iff f ρ τ F).mp hF_real
-    have hmem : ∀ u : ρ.dom, F u.1 ∈ τ.dom :=
-      fun u ↦ (hF_name u.1 _ (ρ.isName_restrictDom u)).mem_dom
-    let φ : ρ.dom → τ.dom := fun u ↦ ⟨F u.1, hmem u⟩
+    have hmem : ∀ u : ρ.dom, F u.val ∈ τ.dom :=
+      fun u ↦ (hF_name u.val _ (ρ.isName_restrictDom u)).mem_dom
+    let φ : ρ.dom → τ.dom := fun u ↦ ⟨F u.val, hmem u⟩
     have hφ_cont : Continuous φ :=
       (continuousOn_iff_continuous_domRestrict.mp hF_cont).subtype_mk hmem
     have h_eq : f ∘ ρ.restrictDom = τ.restrictDom ∘ φ := funext fun u ↦
-      ((hF_name u.1 _ (ρ.isName_restrictDom u)).eval_eq (hmem u)).symm
+      ((hF_name u.val _ (ρ.isName_restrictDom u)).eval_eq (hmem u)).symm
     have h_comp_cont : Continuous (f ∘ ρ.restrictDom) :=
       h_eq ▸ ((τ.isContinuous_iff).mp hτ.1).comp hφ_cont
     exact (@continuous_def X Y ρ.finalTopology _ f).mpr fun U hU ↦

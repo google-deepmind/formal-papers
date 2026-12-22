@@ -103,6 +103,11 @@ strong duals of nuclear locally convex spaces:
   `ProbabilityTheory.exists_isGaussian_not_isCenteredGaussian_euclideanSpace_fin_two`,
   `ProbabilityTheory.not_exists_charFunStrongDual_normSeminorm_piLp_one_fin_two`: Gaussian Minlos
   existence, uniqueness, correspondence, and non-vacuity/sharpness witnesses.
+
+## References
+
+* Jobst Ziebell, *$\theta$-splitting Densities and Reflection Positivity*, arXiv:2308.01051
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -658,8 +663,8 @@ private theorem continuous_l2DualSeminorm_restrict_of_isCompact [IsTopologicalAd
   rcases K.eq_empty_or_nonempty with rfl | hKne
   · rw [Measure.restrict_empty, l2DualSeminorm_zero]
     exact continuous_const
-  let q : K → Seminorm ℝ E := fun T ↦ (normSeminorm ℝ ℝ).comp T.1.toLinearMap
-  have hq_cont : ∀ T : K, Continuous (q T) := fun T ↦ continuous_norm.comp T.1.continuous
+  let q : K → Seminorm ℝ E := fun T ↦ (normSeminorm ℝ ℝ).comp T.val.toLinearMap
+  have hq_cont : ∀ T : K, Continuous (q T) := fun T ↦ continuous_norm.comp T.val.continuous
   have hq_bdd : BddAbove (Set.range q) := by
     rw [Seminorm.bddAbove_range_iff]
     intro φ

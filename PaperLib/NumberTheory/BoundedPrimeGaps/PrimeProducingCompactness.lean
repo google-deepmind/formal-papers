@@ -204,7 +204,7 @@ private lemma indCylMap_eq_indicator (u : Finset ℕ) :
 
 private lemma continuous_cylMeasure (u : Finset ℕ) :
     Continuous fun μ : ProbabilityMeasure (ℕ → Bool) ↦ ((μ (cylSet u) : NNReal) : ℝ) := by
-  have hcont := ProbabilityMeasure.continuous_integral_continuousMap (indCylMap u)
+  have hcont := ProbabilityMeasure.continuous_integral_of_compactSpace (indCylMap u)
   refine hcont.congr fun μ ↦ ?_
   rw [indCylMap_eq_indicator, integral_indicator_one (measurableSet_cylSet u),
     ProbabilityMeasure.measureReal_eq_coe_coeFn]
@@ -393,7 +393,7 @@ theorem exists_strictMono_infinite_primes_of_block_density
   let : ∀ a : ℕ, TopologicalSpace (K a) := fun _ ↦ ⊥
   have : ∀ a : ℕ, DiscreteTopology (K a) := fun _ ↦ ⟨rfl⟩
   let C : ℕ → Set Ωh :=
-    fun r ↦ {g : Ωh | ∀ N₀ : ℕ, ∃ n : ℕ, N₀ ≤ n ∧ ∀ a : Fin r, Nat.Prime (n + (g a).1)}
+    fun r ↦ {g : Ωh | ∀ N₀ : ℕ, ∃ n : ℕ, N₀ ≤ n ∧ ∀ a : Fin r, Nat.Prime (n + (g a).val)}
   have hC_anti : ∀ r : ℕ, C (r + 1) ⊆ C r := by
     intro r g hg N₀
     obtain ⟨n, hn, hgn⟩ := hg N₀
@@ -417,7 +417,7 @@ theorem exists_strictMono_infinite_primes_of_block_density
     let res : Ωh → (∀ a : Fin r, K a) := fun g a ↦ g a
     have hres_cont : Continuous res := continuous_pi fun a ↦ continuous_apply (a : ℕ)
     let S : Set (∀ a : Fin r, K a) :=
-      {t : ∀ a : Fin r, K a | ∀ N₀ : ℕ, ∃ n : ℕ, N₀ ≤ n ∧ ∀ a : Fin r, Nat.Prime (n + (t a).1)}
+      {t : ∀ a : Fin r, K a | ∀ N₀ : ℕ, ∃ n : ℕ, N₀ ≤ n ∧ ∀ a : Fin r, Nat.Prime (n + (t a).val)}
     have hC_eq : C r = res ⁻¹' S := rfl
     rw [hC_eq]
     exact (isClosed_discrete S).preimage hres_cont
@@ -425,9 +425,9 @@ theorem exists_strictMono_infinite_primes_of_block_density
     IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed C hC_anti hC_ne
       (hC_closed 0).isCompact hC_closed
   obtain ⟨g_star, hg_star⟩ := hC_inter
-  refine ⟨fun a ↦ (g_star a).1, ?_, fun k ↦ ?_⟩
+  refine ⟨fun a ↦ (g_star a).val, ?_, fun k ↦ ?_⟩
   · intro a b hab
-    exact hH_mono (idx a) (idx b) (hidx_mono hab) _ (g_star a).2 _ (g_star b).2
+    exact hH_mono (idx a) (idx b) (hidx_mono hab) _ (g_star a).property _ (g_star b).property
   · rw [Set.infinite_iff_exists_gt]
     intro N₀
     obtain ⟨n, hn, hnp⟩ := Set.mem_iInter.mp hg_star k (N₀ + 1)

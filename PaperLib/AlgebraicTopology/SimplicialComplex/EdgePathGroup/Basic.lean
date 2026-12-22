@@ -22,6 +22,11 @@ and `2`-simplices of `K`, homotopy classes `K.EdgePathClass u v`, the combinator
 * `AbstractSimplicialComplex.EdgePathGroup`: the combinatorial edge-path group at a base vertex.
 * `AbstractSimplicialComplex.edgePathGroupBasepointMulEquiv`: conjugation isomorphism along an edge
   path between base vertices.
+
+## References
+
+* Mike Krebs, Maya Sankar, *Abelian groups without 3-chromatic Cayley graphs*, arXiv:2410.11028
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

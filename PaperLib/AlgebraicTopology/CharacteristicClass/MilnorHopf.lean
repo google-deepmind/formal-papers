@@ -58,6 +58,8 @@ monomial bases, all proved under standard Lean axioms.
 - N. E. Steenrod and D. B. A. Epstein, *Cohomology Operations*, Annals of Mathematics Studies 50,
   Princeton University Press, Princeton, NJ, 1962, doi:10.1515/9781400881673,
   ISBN 978-0-691-07924-0.
+* Donald M. Larson, *Connectedness of graphs arising from the dual Steenrod algebra*,
+  arXiv:2106.03729 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -611,7 +613,8 @@ ideal. -/
 instance instIsHopfIdealTruncIdeal (n : ℕ) : (truncIdeal n).IsHopfIdeal (ZMod 2) where
   counit_eq_zero := by
     -- Step 1: Every generator `ξ i ^ 2^j` (`i ≥ 1`) vanishes under the counit.
-    have hle : truncIdeal n ≤ RingHom.ker (Bialgebra.counitAlgHom (ZMod 2) SteenrodHomology) := by
+    have hle : truncIdeal n ≤
+        RingHom.ker (Bialgebra.counitAlgHom (ZMod 2) SteenrodHomology).toRingHom := by
       rw [truncIdeal_def, Ideal.span_le]; intro x hx
       obtain ⟨i, j, hi, _, rfl⟩ := mem_truncIdeal_generators_iff hx
       obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hi
@@ -783,7 +786,7 @@ private noncomputable def expOfTrunc (n : ℕ) (r : TruncatedExp n) : ℕ →₀
 
 private lemma expOfTrunc_apply_of_le {n : ℕ} (r : TruncatedExp n) {k : ℕ} (hk : k ≤ n) :
     expOfTrunc n r k = (r ⟨k, Nat.lt_succ_of_le hk⟩).val := by
-  change (Finsupp.lapply k : (ℕ →₀ ℕ) →ₗ[ℕ] ℕ)
+  change FunLike.evalAddMonoidHom (ℕ →₀ ℕ) k
       (∑ i : Fin (n + 1), Finsupp.single i.val (r i).val) =
     (r ⟨k, Nat.lt_succ_of_le hk⟩).val
   rw [map_sum, Finset.sum_eq_single ⟨k, Nat.lt_succ_of_le hk⟩]
@@ -795,7 +798,7 @@ private lemma expOfTrunc_apply_of_le {n : ℕ} (r : TruncatedExp n) {k : ℕ} (h
 
 private lemma expOfTrunc_apply_of_ge {n : ℕ} (r : TruncatedExp n) {k : ℕ} (hk : n + 1 ≤ k) :
     expOfTrunc n r k = 0 := by
-  change (Finsupp.lapply k : (ℕ →₀ ℕ) →ₗ[ℕ] ℕ)
+  change FunLike.evalAddMonoidHom (ℕ →₀ ℕ) k
       (∑ i : Fin (n + 1), Finsupp.single i.val (r i).val) = 0
   rw [map_sum]
   exact Finset.sum_eq_zero fun j _ ↦ by simp [Finsupp.single_eq_of_ne (by omega : k ≠ j.val)]
@@ -860,7 +863,7 @@ private lemma truncIdeal_le_ker_rawCoord (n : ℕ) :
         refine Finset.sum_eq_zero fun ab hab ↦ ?_
         rw [Finset.mem_antidiagonal] at hab
         have hb_le : ab.2 ≤ expOfTrunc n r := fun k ↦ by
-          have hk := congr($hab k); simp only [Finsupp.add_apply] at hk; omega
+          have hk := congr($hab k); simp only [add_apply] at hk; omega
         obtain ⟨r', hr'⟩ := exists_expOfTrunc_of_le hb_le
         have hy0 : y.coeff (expOfTrunc n r') = 0 := congr($hy r')
         rw [hr', hy0, mul_zero] }
@@ -901,7 +904,7 @@ theorem monomial_one_mem_truncIdeal_iff (n : ℕ) (d : ℕ →₀ ℕ) :
         MvPolynomial.monomial d (1 : ZMod 2) =
           MvPolynomial.monomial (d - Finsupp.single k m) 1 * (xi (k + 1) ^ m) := fun k m hmk ↦ by
       have hsub : Finsupp.single k m + (d - Finsupp.single k m) = d := by
-        ext j; simp only [Finsupp.add_apply, Finsupp.tsub_apply]
+        ext j; simp only [add_apply, Finsupp.tsub_apply]
         rcases eq_or_ne j k with rfl | hne
         · rw [Finsupp.single_eq_same]; omega
         · rw [Finsupp.single_eq_of_ne hne]; omega
@@ -928,6 +931,7 @@ private lemma truncCoordLinearMap_truncMonomial (n : ℕ) (r r' : TruncatedExp n
   rw [← mk_monomial_expOfTrunc, truncCoordLinearMap_mk, rawCoord_apply,
     MvPolynomial.coeff_monomial]
   simp only [(expOfTrunc_injective n).eq_iff]
+  exact if_congr eq_comm rfl rfl
 
 private noncomputable def truncCoordInv (n : ℕ) :
     (TruncatedExp n → ZMod 2) →ₗ[ZMod 2] Truncated n where
@@ -1077,7 +1081,8 @@ theorem comul_xiTrunc_one_two_ne_comm :
   have hB := congr_arg B heq
   rw [hc, h_one, h_xi1_sq, h_xi1, h_xi2] at hB
   simp only [B, f₂, f₁, map_add, TensorProduct.comm_tmul, TensorProduct.lift.tmul,
-    LinearMap.compl₁₂_apply, LinearMap.mul_apply', LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearMap.compl₁₂_apply, LinearMap.mul_apply', LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap,
     LinearMap.proj_apply, truncCoordEquiv_truncMonomial,
     hne_00_20, hne_01_20, hne_10_20, ↓reduceIte, zero_mul, one_mul, add_zero, zero_add] at hB
   exact one_ne_zero hB

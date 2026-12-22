@@ -13,9 +13,9 @@ Boone 1959) via Higman's Embedding Theorem (Higman 1961): there exists a finitel
 whose word problem is algorithmically unsolvable (and $\Sigma^0_1$ many-one complete).
 
 Starting from any countably generated computably enumerable presentation
-`PresentedGroup S` (`S : Set (FreeGroup ℕ)`, `REPred (· ∈ S)`), the proof proceeds in three steps:
+`PresentedGroup S` (`S: Set (FreeGroup ℕ)`, `REPred (· ∈ S)`), the proof proceeds in three steps:
 1. **Conjugate-basis freeness in `FreeGroup (Fin 2)`**: for distinct generators `x ≠ y` in `Fin 2`,
-   the conjugates `y^(n+1) x y^(-(n+1))` (`n : ℕ`) freely generate a rank-`ℵ₀` free subgroup of
+   the conjugates `y^(n+1) x y^(-(n+1))` (`n: ℕ`) freely generate a rank-`ℵ₀` free subgroup of
    `FreeGroup (Fin 2)` (`FreeGroup.conjLiftFinTwo_injective`).
 2. **Effective Higman--Neumann--Neumann embedding into 3 generators**: an HNN extension of
    `PresentedGroup S ∗ FreeGroup (Fin 2)` identifying `b^(n+1) a b^(-(n+1))` with
@@ -51,7 +51,7 @@ Starting from any countably generated computably enumerable presentation
   forms.
 
 *
-  (`\label{sec:presentation-boone-novikov}`), synthesizing:
+, synthesizing:
   * P. S. Novikov, *On the algorithmic unsolvability of the word problem in group theory*, Trudy
     Mat. Inst. Steklov. 44 (1955), 1--143.
   * W. W. Boone, *The word problem*, Ann. of Math. (2) 70 (1959), 207--265.
@@ -59,6 +59,11 @@ Starting from any countably generated computably enumerable presentation
     24 (1949), 247--254.
   * G. Higman, *Subgroups of finitely presented groups*, Proc. Roy. Soc. Ser. A 262 (1961),
     455--475.
+
+## References
+
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

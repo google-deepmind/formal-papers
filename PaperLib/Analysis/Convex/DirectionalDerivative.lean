@@ -5,7 +5,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
 import Mathlib.Analysis.Convex.Cone.Extension
 
@@ -45,6 +50,12 @@ two-sided Gâteaux line differentiability.
 * `TauCeti.exists_norm_leftDirDeriv_lt_rightDirDeriv_and_nonsingleton_subdifferential` and
   `TauCeti.subdifferential_coe_continuousLinearMap_eq_singleton`: `[Nontrivial]` separation and
   non-vacuity witnesses contrasting `‖·‖` at `0` with continuous linear functionals.
+
+## References
+
+* Zhou Wei, Michel Théra, Jen-Chih Yao, *Primal Characterizations of Stability of Error Bounds
+  for Semi-infinite Convex Constraint Systems in Banach Spaces*, arXiv:2302.02279 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section

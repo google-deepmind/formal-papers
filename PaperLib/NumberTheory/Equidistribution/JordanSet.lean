@@ -34,6 +34,8 @@ formulas in dimension $k = 2$. All results are proved unconditionally under stan
 
 - L. Kuipers and H. Niederreiter, *Uniform Distribution of Sequences* (1974), Wiley-Interscience,
   New York, Chapter 1, Section 1.1 and Chapter 2.
+* Xiaomin Li, *Webster Sequences, Apportionment Problems, and Just-In-Time Sequencing*,
+  arXiv:2006.16237 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

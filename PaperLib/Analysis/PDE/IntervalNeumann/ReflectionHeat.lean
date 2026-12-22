@@ -56,6 +56,12 @@ derivatives at `x = 0` and `x = L`, and maximum/minimum/supremum bounds:
   `PDE.hasDerivWithinAt_neumannHeatSemigroup_zero`,
   `PDE.hasDerivWithinAt_neumannHeatSemigroup_right`,
   `PDE.abs_neumannHeatSemigroup_le`, `PDE.neumannHeatSemigroup_mem_Icc`
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

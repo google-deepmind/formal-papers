@@ -163,7 +163,7 @@ private def diagTwoSL2Rat : Matrix.SpecialLinearGroup (Fin 2) ℚ :=
 private lemma unitriangularSL2Rat_mul (a b : ℚ) :
     unitriangularSL2Rat a * unitriangularSL2Rat b = unitriangularSL2Rat (a + b) := by
   ext i j
-  change ((unitriangularSL2Rat a).1 * (unitriangularSL2Rat b).1) i j = _
+  change ((unitriangularSL2Rat a).val * (unitriangularSL2Rat b).val) i j = _
   fin_cases i <;> fin_cases j <;>
     simp [unitriangularSL2Rat, Matrix.mul_apply, Fin.sum_univ_two, add_comm]
 
@@ -185,9 +185,9 @@ private lemma infinite_psl_two_rat :
   have hcomm : diagTwoSL2Rat * unitriangularSL2Rat (-(m : ℚ) + (n : ℚ)) =
       unitriangularSL2Rat (-(m : ℚ) + (n : ℚ)) * diagTwoSL2Rat :=
     Subgroup.mem_center_iff.mp h diagTwoSL2Rat
-  have h01 : (diagTwoSL2Rat.1 * (unitriangularSL2Rat (-(m : ℚ) + (n : ℚ))).1) 0 1 =
-      ((unitriangularSL2Rat (-(m : ℚ) + (n : ℚ))).1 * diagTwoSL2Rat.1) 0 1 :=
-    congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) ℚ ↦ M.1 0 1) hcomm
+  have h01 : (diagTwoSL2Rat.val * (unitriangularSL2Rat (-(m : ℚ) + (n : ℚ))).val) 0 1 =
+      ((unitriangularSL2Rat (-(m : ℚ) + (n : ℚ))).val * diagTwoSL2Rat.val) 0 1 :=
+    congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) ℚ ↦ M.val 0 1) hcomm
   simp only [Matrix.mul_apply, Fin.sum_univ_two, diagTwoSL2Rat, unitriangularSL2Rat,
     Matrix.of_apply] at h01
   norm_num at h01

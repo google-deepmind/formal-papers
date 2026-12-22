@@ -1,9 +1,11 @@
 module
 
-public import PaperLib.Optimization.Conic.CuttingPlane
+public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
-import Mathlib.Analysis.Matrix.PosDef
+import PaperLib.Analysis.Matrix.OperatorInterpolation
+import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Sturm–Zhang Rank-One Decomposition of Positive Semidefinite Matrices
@@ -50,6 +52,12 @@ rank-one decomposition theorem characterizing zero trace inner products `(G * X)
   `Matrix.PosSemidef.trace_mul_eq_zero_iff_exists_vecMulVec`.
 - `Matrix.exists_rankOneDecomp_fin_two`, `Matrix.exists_rankOneDecomp_nonSymm_fin_two`,
   `Matrix.exists_rankOneDecomp_indefinite_counterexample_fin_two`.
+
+## References
+
+* Jiali Wang, He Chen, Rujun Jiang, Xudong Li, Zihao Li, *Fast Algorithms for Stackelberg
+  Prediction Game with Least Squares Loss*, arXiv:2105.05531 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -63,61 +71,16 @@ section SpectralFactorization
 /-- Every real positive semidefinite matrix `X` of rank `r = X.rank` admits a factorization into a
 sum of `X.rank` rank-one symmetric outer products `∑ i : Fin X.rank, Matrix.vecMulVec (p i) (p i)`.
 -/
-theorem PosSemidef.exists_sum_vecMulVec_eq {m : Type*} [Fintype m] {X : Matrix m m ℝ}
+theorem PosSemidef.exists_sum_vecMulVec_eq {m : Type*} [Finite m] {X : Matrix m m ℝ}
     (hX : X.PosSemidef) :
     ∃ p : Fin X.rank → (m → ℝ), X = ∑ i, Matrix.vecMulVec (p i) (p i) := by
-  classical
-  let hH : X.IsHermitian := hX.isHermitian
-  let e : Fin X.rank ≃ {k : m // hH.eigenvalues k ≠ 0} :=
-    Fintype.equivOfCardEq (by rw [Fintype.card_fin, hH.rank_eq_card_non_zero_eigs])
-  refine ⟨fun i ↦ Real.sqrt (hH.eigenvalues (e i).1) • (hH.eigenvectorBasis (e i).1).ofLp, ?_⟩
-  have hspec : X = (hH.eigenvectorUnitary : Matrix m m ℝ) *
-      Matrix.diagonal hH.eigenvalues * (hH.eigenvectorUnitary : Matrix m m ℝ)ᴴ := by
-    simpa [Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose, Function.comp_def] using
-      hH.spectral_theorem
+  obtain ⟨A, hA⟩ := hX.exists_eq_conjTranspose_mul_self_of_rank_le (m := Fin X.rank) (by simp)
+  refine ⟨A, ?_⟩
   ext a b
-  rw [Matrix.sum_apply]
-  conv_lhs => rw [hspec]
-  rw [Matrix.mul_apply]
-  have hdiag : (∑ k : m,
-        ((hH.eigenvectorUnitary : Matrix m m ℝ) * Matrix.diagonal hH.eigenvalues) a k *
-          (hH.eigenvectorUnitary : Matrix m m ℝ)ᴴ k b) =
-      ∑ k : m,
-        (hH.eigenvectorBasis k).ofLp a * hH.eigenvalues k * (hH.eigenvectorBasis k).ofLp b := by
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Matrix.mul_diagonal, Matrix.conjTranspose_apply, star_trivial,
-      Matrix.IsHermitian.eigenvectorUnitary_apply, Matrix.IsHermitian.eigenvectorUnitary_apply]
-  rw [hdiag]
-  have hterm : ∀ k : m,
-      (hH.eigenvectorBasis k).ofLp a * hH.eigenvalues k * (hH.eigenvectorBasis k).ofLp b =
-        if hH.eigenvalues k ≠ 0 then
-          (hH.eigenvectorBasis k).ofLp a * hH.eigenvalues k * (hH.eigenvectorBasis k).ofLp b
-        else 0 := fun k ↦ by
-    by_cases hk : hH.eigenvalues k = 0 <;> simp [hk]
-  have hsum : (∑ k : m,
-        (hH.eigenvectorBasis k).ofLp a * hH.eigenvalues k * (hH.eigenvectorBasis k).ofLp b) =
-      ∑ k : {k : m // hH.eigenvalues k ≠ 0},
-        (hH.eigenvectorBasis k.1).ofLp a * hH.eigenvalues k.1 *
-          (hH.eigenvectorBasis k.1).ofLp b := by
-    rw [Finset.sum_congr rfl (fun k _ ↦ hterm k), ← Finset.sum_filter]
-    exact (Finset.sum_subtype (Finset.filter (fun k : m ↦ hH.eigenvalues k ≠ 0) Finset.univ)
-      (p := fun k : m ↦ hH.eigenvalues k ≠ 0) (fun _ ↦ by simp)
-      (fun k ↦ (hH.eigenvectorBasis k).ofLp a * hH.eigenvalues k *
-        (hH.eigenvectorBasis k).ofLp b))
-  rw [hsum]
-  symm
-  refine Fintype.sum_equiv e _ _ fun i ↦ ?_
-  simp only [Matrix.vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
-  have hsq : Real.sqrt (hH.eigenvalues (e i).1) * Real.sqrt (hH.eigenvalues (e i).1) =
-      hH.eigenvalues (e i).1 :=
-    Real.mul_self_sqrt (hX.eigenvalues_nonneg (e i).1)
-  calc Real.sqrt (hH.eigenvalues (e i).1) * (hH.eigenvectorBasis (e i).1).ofLp a *
-        (Real.sqrt (hH.eigenvalues (e i).1) * (hH.eigenvectorBasis (e i).1).ofLp b)
-      = (hH.eigenvectorBasis (e i).1).ofLp a *
-          (Real.sqrt (hH.eigenvalues (e i).1) * Real.sqrt (hH.eigenvalues (e i).1)) *
-          (hH.eigenvectorBasis (e i).1).ofLp b := by ring
-    _ = (hH.eigenvectorBasis (e i).1).ofLp a * hH.eigenvalues (e i).1 *
-          (hH.eigenvectorBasis (e i).1).ofLp b := by rw [hsq]
+  conv_lhs => rw [hA]
+  rw [Matrix.mul_apply, Matrix.sum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [Matrix.conjTranspose_apply, Matrix.vecMulVec_apply]
 
 end SpectralFactorization
 
@@ -298,7 +261,7 @@ private lemma sturmZhang_elim_nonzero_quad {r : ℕ} (G X : Matrix m m ℝ)
     by_cases hle : S.card ≤ k
     · exact ih p hp hle
     · have hne : S.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         apply hle
         rw [hemp, Finset.card_empty]

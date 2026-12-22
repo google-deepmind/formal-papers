@@ -41,6 +41,8 @@ The proof combines:
 * M. Einsiedler, R. Mouat, and S. Tuncel, *When Does a Submodule of
   $(\mathbb{R}[x_1, \dots, x_k])^n$ Contain a Positive Element?*, Monatshefte für Mathematik 140
   (2003), no. 4, 267–283, Proposition 4.4 and Theorem 4.5.
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,27 +111,27 @@ theorem exists_mem_forall_initialForm_pos {n : ℕ} (hk : 1 ≤ k)
     rw [Real.dist_eq]
     exact hw j
   let fChoice : S → (Fin n → AddMonoidAlgebra ℝ (Fin k →₀ ℤ)) :=
-    fun v ↦ Classical.choose (hball_exists v.1 v.2)
+    fun v ↦ Classical.choose (hball_exists v.val v.property)
   let rChoice : S → ℝ :=
-    fun v ↦ Classical.choose (Classical.choose_spec (hball_exists v.1 v.2)).2
+    fun v ↦ Classical.choose (Classical.choose_spec (hball_exists v.val v.property)).2
   have hchoice_spec : ∀ v : S, fChoice v ∈ M ∧ 0 < rChoice v ∧
-      ∀ w : Fin k → ℝ, (∀ j : Fin k, |w j - v.1 j| < rChoice v) →
+      ∀ w : Fin k → ℝ, (∀ j : Fin k, |w j - v.val j| < rChoice v) →
         ∀ i : Fin n, AddMonoidAlgebra.IsPosLaurent (laurentInitialForm w (fChoice v i)) :=
     fun v ↦
-      ⟨(Classical.choose_spec (hball_exists v.1 v.2)).1,
-        Classical.choose_spec (Classical.choose_spec (hball_exists v.1 v.2)).2⟩
+      ⟨(Classical.choose_spec (hball_exists v.val v.property)).1,
+        Classical.choose_spec (Classical.choose_spec (hball_exists v.val v.property)).2⟩
   -- Cover `S` by half-radius balls `B_∞(v, rChoice v / 2)`.
   have hhalf_open : ∀ v : S,
-      IsOpen { w : Fin k → ℝ | ∀ j : Fin k, |w j - v.1 j| < rChoice v / 2 } := by
+      IsOpen { w : Fin k → ℝ | ∀ j : Fin k, |w j - v.val j| < rChoice v / 2 } := by
     intro v
-    have hEq : { w : Fin k → ℝ | ∀ j : Fin k, |w j - v.1 j| < rChoice v / 2 } =
-        ⋂ j : Fin k, { w : Fin k → ℝ | |w j - v.1 j| < rChoice v / 2 } := by
+    have hEq : { w : Fin k → ℝ | ∀ j : Fin k, |w j - v.val j| < rChoice v / 2 } =
+        ⋂ j : Fin k, { w : Fin k → ℝ | |w j - v.val j| < rChoice v / 2 } := by
       ext w; simp
     rw [hEq]
     exact isOpen_iInter_of_finite fun j ↦
       isOpen_lt ((continuous_apply j).sub continuous_const).abs continuous_const
   obtain ⟨sFin, hsCov⟩ := hS_compact.elim_finite_subcover
-    (fun v : S ↦ { w : Fin k → ℝ | ∀ j : Fin k, |w j - v.1 j| < rChoice v / 2 })
+    (fun v : S ↦ { w : Fin k → ℝ | ∀ j : Fin k, |w j - v.val j| < rChoice v / 2 })
     hhalf_open
     (fun v hv ↦ Set.mem_iUnion.mpr ⟨⟨v, hv⟩, fun j ↦ by
       simp [half_pos (hchoice_spec ⟨v, hv⟩).2.1]⟩)
@@ -155,16 +157,16 @@ theorem exists_mem_forall_initialForm_pos {n : ℕ} (hk : 1 ≤ k)
   -- Cover `S` by fine balls of radius `ε / (4 * k)`.
   let ρ : ℝ := ε / (4 * (k : ℝ))
   have hρ_pos : 0 < ρ := by positivity
-  have hρ_open : ∀ w : S, IsOpen { v : Fin k → ℝ | ∀ j : Fin k, |v j - w.1 j| < ρ } := by
+  have hρ_open : ∀ w : S, IsOpen { v : Fin k → ℝ | ∀ j : Fin k, |v j - w.val j| < ρ } := by
     intro w
-    have hEq : { v : Fin k → ℝ | ∀ j : Fin k, |v j - w.1 j| < ρ } =
-        ⋂ j : Fin k, { v : Fin k → ℝ | |v j - w.1 j| < ρ } := by
+    have hEq : { v : Fin k → ℝ | ∀ j : Fin k, |v j - w.val j| < ρ } =
+        ⋂ j : Fin k, { v : Fin k → ℝ | |v j - w.val j| < ρ } := by
       ext v; simp
     rw [hEq]
     exact isOpen_iInter_of_finite fun j ↦
       isOpen_lt ((continuous_apply j).sub continuous_const).abs continuous_const
   obtain ⟨pFin, hpCov⟩ := hS_compact.elim_finite_subcover
-    (fun w : S ↦ { v : Fin k → ℝ | ∀ j : Fin k, |v j - w.1 j| < ρ })
+    (fun w : S ↦ { v : Fin k → ℝ | ∀ j : Fin k, |v j - w.val j| < ρ })
     hρ_open
     (fun v hv ↦ Set.mem_iUnion.mpr ⟨⟨v, hv⟩, fun j ↦ by simp [hρ_pos]⟩)
   have hpFin_ne : pFin.Nonempty := by
@@ -182,11 +184,11 @@ theorem exists_mem_forall_initialForm_pos {n : ℕ} (hk : 1 ≤ k)
   have hpFin_univ_ne : (Finset.univ : Finset pFin).Nonempty :=
     ⟨⟨hpFin_ne.choose, hpFin_ne.choose_spec⟩, Finset.mem_univ _⟩
   -- For each net point `w ∈ pFin`, assign `tMap w ∈ sFin` with `w ∈ B_∞(tMap w, r / 2)`.
-  have ht_exists : ∀ w : pFin, ∃ v ∈ sFin, ∀ j : Fin k, |w.1.1 j - v.1 j| < rChoice v / 2 :=
-    fun w ↦ by simpa using Set.mem_iUnion₂.mp (hsCov w.1.2)
+  have ht_exists : ∀ w : pFin, ∃ v ∈ sFin, ∀ j : Fin k, |w.val.val j - v.val j| < rChoice v / 2 :=
+    fun w ↦ by simpa using Set.mem_iUnion₂.mp (hsCov w.val.property)
   let tMap : pFin → S := fun w ↦ Classical.choose (ht_exists w)
   have htMap_spec : ∀ w : pFin, tMap w ∈ sFin ∧
-      ∀ j : Fin k, |w.1.1 j - (tMap w).1 j| < rChoice (tMap w) / 2 :=
+      ∀ j : Fin k, |w.val.val j - (tMap w).val j| < rChoice (tMap w) / 2 :=
     fun w ↦ Classical.choose_spec (ht_exists w)
   -- Choose integer grid scale `L ≥ 1` with `(k : ℝ) / L ≤ ε / 8`.
   obtain ⟨L, hL⟩ := exists_nat_gt (8 * (k : ℝ) / ε)
@@ -202,24 +204,24 @@ theorem exists_mem_forall_initialForm_pos {n : ℕ} (hk : 1 ≤ k)
     linarith
   -- Integer exponent vectors `mVec w` approximating `L * w`.
   let mVec : pFin → (Fin k →₀ ℤ) := fun w ↦
-    Finsupp.equivFunOnFinite.symm fun j : Fin k ↦ ⌊(L : ℝ) * w.1.1 j⌋
+    Finsupp.equivFunOnFinite.symm fun j : Fin k ↦ ⌊(L : ℝ) * w.val.val j⌋
   have hmVec_approx : ∀ (w : pFin) (j : Fin k),
-      |(mVec w j : ℝ) / (L : ℝ) - w.1.1 j| ≤ 1 / (L : ℝ) := by
+      |(mVec w j : ℝ) / (L : ℝ) - w.val.val j| ≤ 1 / (L : ℝ) := by
     intro w j
-    have hval : mVec w j = ⌊(L : ℝ) * w.1.1 j⌋ := rfl
+    have hval : mVec w j = ⌊(L : ℝ) * w.val.val j⌋ := rfl
     rw [hval]
-    have hfl1 : ((⌊(L : ℝ) * w.1.1 j⌋ : ℤ) : ℝ) ≤ (L : ℝ) * w.1.1 j := Int.floor_le _
-    have hfl2 : (L : ℝ) * w.1.1 j - 1 < ((⌊(L : ℝ) * w.1.1 j⌋ : ℤ) : ℝ) :=
+    have hfl1 : ((⌊(L : ℝ) * w.val.val j⌋ : ℤ) : ℝ) ≤ (L : ℝ) * w.val.val j := Int.floor_le _
+    have hfl2 : (L : ℝ) * w.val.val j - 1 < ((⌊(L : ℝ) * w.val.val j⌋ : ℤ) : ℝ) :=
       sub_lt_iff_lt_add.mpr (Int.lt_floor_add_one _)
     have hLp : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr hL_pos
     rw [abs_le]
     constructor
     · rw [le_sub_iff_add_le,
-        show -(1 / (L : ℝ)) + w.1.1 j = ((L : ℝ) * w.1.1 j - 1) / (L : ℝ) by
+        show -(1 / (L : ℝ)) + w.val.val j = ((L : ℝ) * w.val.val j - 1) / (L : ℝ) by
           field_simp [hLp.ne']; ring]
       exact div_le_div_of_nonneg_right hfl2.le hLp.le
     · rw [sub_le_iff_le_add]
-      have h1 : ((⌊(L : ℝ) * w.1.1 j⌋ : ℤ) : ℝ) / (L : ℝ) ≤ w.1.1 j :=
+      have h1 : ((⌊(L : ℝ) * w.val.val j⌋ : ℤ) : ℝ) / (L : ℝ) ≤ w.val.val j :=
         (div_le_iff₀ hLp).mpr (by linarith)
       linarith [show (0 : ℝ) ≤ 1 / (L : ℝ) by positivity]
   -- Uniform bound on `|laurentWeightedDeg v (fChoice (tMap w) i)|` for `v ∈ S`.
@@ -303,13 +305,13 @@ theorem exists_mem_forall_initialForm_pos {n : ℕ} (hk : 1 ≤ k)
     obtain ⟨wb, hwb_mem, hwb_close⟩ := Set.mem_iUnion₂.mp (hpCov hv₀S)
     let wbP : pFin := ⟨wb, hwb_mem⟩
     -- Compare `dot v₀ wb` and `dot v₀ w`.
-    have hdot_wb : 1 - ε / 8 ≤ ∑ j : Fin k, v₀ j * wb.1 j := by
-      have hdiff_sq : ∑ j : Fin k, (v₀ j - wb.1 j) ^ 2 ≤ ε / 4 := by
+    have hdot_wb : 1 - ε / 8 ≤ ∑ j : Fin k, v₀ j * wb.val j := by
+      have hdiff_sq : ∑ j : Fin k, (v₀ j - wb.val j) ^ 2 ≤ ε / 4 := by
         calc
-          ∑ j : Fin k, (v₀ j - wb.1 j) ^ 2 ≤ ∑ _j : Fin k, ρ ^ 2 := by
+          ∑ j : Fin k, (v₀ j - wb.val j) ^ 2 ≤ ∑ _j : Fin k, ρ ^ 2 := by
             refine Finset.sum_le_sum fun j _ ↦ ?_
-            rw [← sq_abs (v₀ j - wb.1 j)]
-            exact sq_le_sq' (by linarith [abs_nonneg (v₀ j - wb.1 j), hwb_close j])
+            rw [← sq_abs (v₀ j - wb.val j)]
+            exact sq_le_sq' (by linarith [abs_nonneg (v₀ j - wb.val j), hwb_close j])
               (hwb_close j).le
           _ = (k : ℝ) * ρ ^ 2 := by simp
           _ ≤ ε / 4 := by
@@ -318,40 +320,40 @@ theorem exists_mem_forall_initialForm_pos {n : ℕ} (hk : 1 ≤ k)
               simp only [ρ]; field_simp [(Nat.cast_pos.mpr hk).ne']; ring
             rw [h1, div_le_div_iff₀ (by positivity) (by norm_num)]
             nlinarith
-      have hid : ∑ j : Fin k, (v₀ j - wb.1 j) ^ 2 =
-          (∑ j : Fin k, (v₀ j) ^ 2) + (∑ j : Fin k, (wb.1 j) ^ 2) -
-            2 * ∑ j : Fin k, v₀ j * wb.1 j := by
-        have h1 : ∀ j : Fin k, (v₀ j - wb.1 j) ^ 2 =
-            (v₀ j) ^ 2 + (wb.1 j) ^ 2 - 2 * (v₀ j * wb.1 j) := fun j ↦ by ring
+      have hid : ∑ j : Fin k, (v₀ j - wb.val j) ^ 2 =
+          (∑ j : Fin k, (v₀ j) ^ 2) + (∑ j : Fin k, (wb.val j) ^ 2) -
+            2 * ∑ j : Fin k, v₀ j * wb.val j := by
+        have h1 : ∀ j : Fin k, (v₀ j - wb.val j) ^ 2 =
+            (v₀ j) ^ 2 + (wb.val j) ^ 2 - 2 * (v₀ j * wb.val j) := fun j ↦ by ring
         simp_rw [h1, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.mul_sum]
       have hv1 : ∑ j : Fin k, (v₀ j) ^ 2 = 1 := hv₀S
-      have hwb1 : ∑ j : Fin k, (wb.1 j) ^ 2 = 1 := wb.2
+      have hwb1 : ∑ j : Fin k, (wb.val j) ^ 2 = 1 := wb.property
       linarith
     have hdot_approx : ∀ u : pFin,
-        |laurentWeight v₀ (mVec u) / (L : ℝ) - ∑ j : Fin k, v₀ j * u.1.1 j| ≤
+        |laurentWeight v₀ (mVec u) / (L : ℝ) - ∑ j : Fin k, v₀ j * u.val.val j| ≤
           (k : ℝ) / (L : ℝ) := by
       intro u
-      have hrewrite : laurentWeight v₀ (mVec u) / (L : ℝ) - ∑ j : Fin k, v₀ j * u.1.1 j =
-          ∑ j : Fin k, v₀ j * ((mVec u j : ℝ) / (L : ℝ) - u.1.1 j) := by
+      have hrewrite : laurentWeight v₀ (mVec u) / (L : ℝ) - ∑ j : Fin k, v₀ j * u.val.val j =
+          ∑ j : Fin k, v₀ j * ((mVec u j : ℝ) / (L : ℝ) - u.val.val j) := by
         rw [laurentWeight_def, div_eq_mul_inv, Finset.sum_mul, ← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ by ring
       rw [hrewrite]
       calc
-        |∑ j : Fin k, v₀ j * ((mVec u j : ℝ) / (L : ℝ) - u.1.1 j)|
-            ≤ ∑ j : Fin k, |v₀ j * ((mVec u j : ℝ) / (L : ℝ) - u.1.1 j)| :=
+        |∑ j : Fin k, v₀ j * ((mVec u j : ℝ) / (L : ℝ) - u.val.val j)|
+            ≤ ∑ j : Fin k, |v₀ j * ((mVec u j : ℝ) / (L : ℝ) - u.val.val j)| :=
               Finset.abs_sum_le_sum_abs _ _
         _ ≤ ∑ _j : Fin k, (1 / (L : ℝ)) := by
               refine Finset.sum_le_sum fun j _ ↦ ?_
               rw [abs_mul]
               have hvj : |v₀ j| ≤ 1 := abs_le.mpr (hS_sub hv₀S j (Set.mem_univ j))
               calc
-                |v₀ j| * |(mVec u j : ℝ) / (L : ℝ) - u.1.1 j|
+                |v₀ j| * |(mVec u j : ℝ) / (L : ℝ) - u.val.val j|
                     ≤ 1 * (1 / (L : ℝ)) :=
                       mul_le_mul hvj (hmVec_approx u j) (abs_nonneg _) zero_le_one
                 _ = 1 / (L : ℝ) := one_mul _
         _ = (k : ℝ) / (L : ℝ) := by simp [div_eq_mul_inv]
     -- Show `∑ j, v₀ j * w.1.1 j > 1 - ε`.
-    have hdot_w : 1 - ε < ∑ j : Fin k, v₀ j * w.1.1 j := by
+    have hdot_w : 1 - ε < ∑ j : Fin k, v₀ j * w.val.val j := by
       by_contra hle
       push Not at hle
       have hwb_lb : 1 - ε / 4 < laurentWeight v₀ (mVec wbP) / (L : ℝ) := by
@@ -374,12 +376,12 @@ theorem exists_mem_forall_initialForm_pos {n : ℕ} (hk : 1 ≤ k)
         change laurentWeightedDeg v₀ (AddMonoidAlgebra.single ((N : ℤ) • mVec u) (1 : ℝ) *
           fChoice (tMap u) i) = _
         have hfne : fChoice (tMap u) i ≠ 0 := by
-          have hpos := (hchoice_spec (tMap u)).2.2 (tMap u).1
+          have hpos := (hchoice_spec (tMap u)).2.2 (tMap u).val
             (fun j ↦ by simp [(hchoice_spec (tMap u)).2.1]) i
           intro h0; rw [h0, laurentInitialForm_zero] at hpos; exact hpos.ne_zero rfl
         rw [laurentWeightedDeg_single_mul v₀ _ one_ne_zero hfne]
         congr 1
-        simp only [laurentWeight_def, Finsupp.smul_apply, zsmul_eq_mul, Int.cast_mul,
+        simp only [laurentWeight_def, smul_apply, zsmul_eq_mul, Int.cast_mul,
           Int.cast_natCast, Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ by ring
       have hle_max :
@@ -396,30 +398,31 @@ theorem exists_mem_forall_initialForm_pos {n : ℕ} (hk : 1 ≤ k)
         mul_le_mul_of_nonneg_left hdiff_m.le hNpos
       linarith
     -- From `dot v₀ w > 1 - ε`, deduce `∀ j, |v₀ j - w.1.1 j| < δ`, so `v₀ ∈ B_∞(tMap w, r)`.
-    have hv₀_close_t : ∀ j : Fin k, |v₀ j - (tMap w).1 j| < rChoice (tMap w) := by
+    have hv₀_close_t : ∀ j : Fin k, |v₀ j - (tMap w).val j| < rChoice (tMap w) := by
       intro j
-      have hsq_sum : ∑ j' : Fin k, (v₀ j' - w.1.1 j') ^ 2 < 2 * ε := by
-        have hid : ∑ j' : Fin k, (v₀ j' - w.1.1 j') ^ 2 =
-            (∑ j' : Fin k, (v₀ j') ^ 2) + (∑ j' : Fin k, (w.1.1 j') ^ 2) -
-              2 * ∑ j' : Fin k, v₀ j' * w.1.1 j' := by
-          have h1 : ∀ j' : Fin k, (v₀ j' - w.1.1 j') ^ 2 =
-              (v₀ j') ^ 2 + (w.1.1 j') ^ 2 - 2 * (v₀ j' * w.1.1 j') := fun j' ↦ by ring
+      have hsq_sum : ∑ j' : Fin k, (v₀ j' - w.val.val j') ^ 2 < 2 * ε := by
+        have hid : ∑ j' : Fin k, (v₀ j' - w.val.val j') ^ 2 =
+            (∑ j' : Fin k, (v₀ j') ^ 2) + (∑ j' : Fin k, (w.val.val j') ^ 2) -
+              2 * ∑ j' : Fin k, v₀ j' * w.val.val j' := by
+          have h1 : ∀ j' : Fin k, (v₀ j' - w.val.val j') ^ 2 =
+              (v₀ j') ^ 2 + (w.val.val j') ^ 2 - 2 * (v₀ j' * w.val.val j') := fun j' ↦ by ring
           simp_rw [h1, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.mul_sum]
         have hv1 : ∑ j' : Fin k, (v₀ j') ^ 2 = 1 := hv₀S
-        have hw1 : ∑ j' : Fin k, (w.1.1 j') ^ 2 = 1 := w.1.2
+        have hw1 : ∑ j' : Fin k, (w.val.val j') ^ 2 = 1 := w.val.property
         linarith
-      have hsq_j : (v₀ j - w.1.1 j) ^ 2 < δ ^ 2 := by
-        have hle := Finset.single_le_sum (f := fun j' : Fin k ↦ (v₀ j' - w.1.1 j') ^ 2)
+      have hsq_j : (v₀ j - w.val.val j) ^ 2 < δ ^ 2 := by
+        have hle := Finset.single_le_sum (f := fun j' : Fin k ↦ (v₀ j' - w.val.val j') ^ 2)
           (fun j' _ ↦ sq_nonneg _) (Finset.mem_univ j)
         linarith
-      have habs_j : |v₀ j - w.1.1 j| < δ := by
-        nlinarith [sq_abs (v₀ j - w.1.1 j), abs_nonneg (v₀ j - w.1.1 j)]
+      have habs_j : |v₀ j - w.val.val j| < δ := by
+        nlinarith [sq_abs (v₀ j - w.val.val j), abs_nonneg (v₀ j - w.val.val j)]
       have hδ_le : δ ≤ rChoice (tMap w) / 2 :=
         Finset.inf'_le (fun v : S ↦ rChoice v / 2) (htMap_spec w).1
       have hw_close := (htMap_spec w).2 j
       calc
-        |v₀ j - (tMap w).1 j| = |(v₀ j - w.1.1 j) + (w.1.1 j - (tMap w).1 j)| := by ring_nf
-        _ ≤ |v₀ j - w.1.1 j| + |w.1.1 j - (tMap w).1 j| := abs_add_le _ _
+        |v₀ j - (tMap w).val j| = |(v₀ j - w.val.val j) + (w.val.val j - (tMap w).val j)| := by
+            ring_nf
+        _ ≤ |v₀ j - w.val.val j| + |w.val.val j - (tMap w).val j| := abs_add_le _ _
         _ < δ + rChoice (tMap w) / 2 := add_lt_add habs_j hw_close
         _ ≤ rChoice (tMap w) := by linarith
     have hf_pos : AddMonoidAlgebra.IsPosLaurent (laurentInitialForm v₀ (fChoice (tMap w) i)) :=
@@ -607,13 +610,13 @@ private theorem exists_asymptotic_lower_bound_of_forall_initialForm_pos (hk : 1 
       _ ≤ (∑ m ∈ M0, g.coeff m * Real.exp (M * laurentWeight v m)) +
           ∑ m ∈ Rest, g.coeff m * Real.exp (M * laurentWeight v m) := by linarith
   -- Finite subcover of compact `Sinf`.
-  let Umap : Sinf → Set (Fin k → ℝ) := fun v ↦ Classical.choose (hloc v.1 v.2)
-  have hUmap : ∀ v : Sinf, IsOpen (Umap v) ∧ v.1 ∈ Umap v ∧
+  let Umap : Sinf → Set (Fin k → ℝ) := fun v ↦ Classical.choose (hloc v.val v.property)
+  have hUmap : ∀ v : Sinf, IsOpen (Umap v) ∧ v.val ∈ Umap v ∧
       ∃ (R c C : ℝ), 0 < R ∧ 0 < c ∧ 0 ≤ C ∧
         ∀ w ∈ Umap v, ∀ M : ℝ, R ≤ M →
           c * Real.exp (-C * M) ≤
             ∑ m ∈ g.coeff.support, g.coeff m * Real.exp (M * laurentWeight w m) :=
-    fun v ↦ Classical.choose_spec (hloc v.1 v.2)
+    fun v ↦ Classical.choose_spec (hloc v.val v.property)
   obtain ⟨tFin, htCov⟩ := hSinf_compact.elim_finite_subcover Umap (fun v ↦ (hUmap v).1)
     (fun v hv ↦ Set.mem_iUnion.mpr ⟨⟨v, hv⟩, (hUmap ⟨v, hv⟩).2.1⟩)
   have htFin_ne : tFin.Nonempty := by
@@ -872,7 +875,7 @@ theorem exists_isPosLaurentTuple_iff_box_and_dir {n : ℕ} (hk : 1 ≤ k)
               AddMonoidAlgebra.single (Finsupp.single j₀ (-(Sexp : ℤ))) (1 : ℝ)).coeff
                 (Finsupp.single j₀ z) := by
             rw [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single,
-              AddMonoidAlgebra.coeff_single, Finsupp.add_apply, Finsupp.single_apply,
+              AddMonoidAlgebra.coeff_single, add_apply, Finsupp.single_apply,
               Finsupp.single_apply]
             rcases hz with rfl | rfl
             · rw [ite_eq_left rfl]
@@ -1149,7 +1152,7 @@ theorem exists_isPosLaurentTuple_iff_box_and_dir {n : ℕ} (hk : 1 ≤ k)
           have hPpow : (2 : ℝ) ^ T * Real.exp ((T : ℝ) * αP * Mval) ≤
               (AddMonoidAlgebra.evalLaurent a P) ^ T := by
             have hpow := pow_le_pow_left₀ (by positivity) hPge T
-            rw [mul_pow, ← Real.exp_nat_mul] at hpow
+            rw [mul_pow, ← Real.exp_natCast_mul] at hpow
             simpa [mul_assoc] using hpow
           have hfi : c_inf * Real.exp (-C_inf * Mval) ≤ AddMonoidAlgebra.evalLaurent a (Finf i) :=
             hFinf_lb a ha Mval (by linarith) hMle hMeq i

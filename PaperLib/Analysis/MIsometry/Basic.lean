@@ -56,6 +56,11 @@ explicit separation witnesses on `lp (fun _ : ℕ ↦ ℂ) 2` and `WithLp 2` pro
   `not_isQuasiIsometryOp_dirichletShift`, `isQuasiMIsometry_two_quasiDirichletShift`,
   `not_isQuasiIsometryOp_quasiDirichletShift`, `not_isMIsometry_quasiDirichletShift`,
   `isQuasiIsometryOp_fstProj2Op`, `not_isMIsometry_fstProj2Op`).
+
+## References
+
+* M. S. Al Ghafri, Y. Estaremi, M. Z. Gashti, *Isometric and Quasi-isometric weighted
+  composition operators*, arXiv:2509.16969 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -768,13 +773,13 @@ noncomputable def dirichletShift : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun 
 @[simp]
 theorem dirichletShift_apply_zero (f : lp (fun _ : ℕ ↦ ℂ) 2) : dirichletShift f 0 = 0 := by
   simp only [dirichletShift, dirichletShiftLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
-    AddHom.coe_mk, dirichletShiftSeq]
+    AddHom.coe_mk, lp.coe_mk, dirichletShiftSeq]
 
 @[simp]
 theorem dirichletShift_apply_succ (f : lp (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
     dirichletShift f (n + 1) = (Real.sqrt ((n + 2 : ℝ) / (n + 1 : ℝ)) : ℂ) * f n := by
   simp only [dirichletShift, dirichletShiftLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
-    AddHom.coe_mk, dirichletShiftSeq]
+    AddHom.coe_mk, lp.coe_mk, dirichletShiftSeq]
 
 private lemma norm_sq_dirichletShift (f : lp (fun _ : ℕ ↦ ℂ) 2) :
     ‖dirichletShift f‖ ^ 2 = ∑' n : ℕ, ((n + 2 : ℝ) / (n + 1 : ℝ)) * ‖f n‖ ^ 2 := by

@@ -72,6 +72,11 @@ functions of weighted linear sets.
 
 * A. Salomaa and M. Soittola, *Automata-Theoretic Aspects of Formal Power Series*,
   Springer-Verlag, 1978, Chapter II.
+
+## References
+
+* Alex Evetts, Maarten Lathouwers, *Twisted conjugacy growth series of virtually abelian
+  groups*, arXiv:2410.18753 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -899,7 +904,7 @@ private theorem mk_card_weightedLinearSolutions_zero :
     congr 1
     let S := {c : Fin (m + 1) → ℕ | ∑ i, c i * w i = n}
     let F : Finset.antidiagonal n → Type := fun p ↦
-      {a : ℕ // a * w 0 = p.1.1} × {c' : Fin m → ℕ | ∑ i, c' i * w i.succ = p.1.2}
+      {a : ℕ // a * w 0 = p.val.1} × {c' : Fin m → ℕ | ∑ i, c' i * w i.succ = p.val.2}
     have hbij : S ≃ Σ p : Finset.antidiagonal n, F p :=
       { toFun := fun ⟨c, hc⟩ ↦
           let hc' : ∑ i : Fin (m + 1), c i * w i = n := hc
@@ -926,22 +931,22 @@ private theorem mk_card_weightedLinearSolutions_zero :
           subst ha
           subst hc'
           rfl }
-    have hfin_a : ∀ p : Finset.antidiagonal n, Finite {a : ℕ // a * w 0 = p.1.1} := by
+    have hfin_a : ∀ p : Finset.antidiagonal n, Finite {a : ℕ // a * w 0 = p.val.1} := by
       intro p
       have hw0 : 1 ≤ w 0 := hw 0
       refine Finite.of_injective
-        (fun x : {a : ℕ // a * w 0 = p.1.1} ↦ (⟨x.1, ?_⟩ : Fin (p.1.1 + 1))) ?_
-      · have hle : x.1 ≤ x.1 * w 0 := Nat.le_mul_of_pos_right x.1 (by omega)
-        have hx := x.2
+        (fun x : {a : ℕ // a * w 0 = p.val.1} ↦ (⟨x.val, ?_⟩ : Fin (p.val.1 + 1))) ?_
+      · have hle : x.val ≤ x.val * w 0 := Nat.le_mul_of_pos_right x.val (by omega)
+        have hx := x.property
         omega
       · intro x y hxy
         ext
         exact congrArg Fin.val hxy
     have hfin_c' : ∀ p : Finset.antidiagonal n,
-        Finite {c' : Fin m → ℕ | ∑ i, c' i * w i.succ = p.1.2} := by
+        Finite {c' : Fin m → ℕ | ∑ i, c' i * w i.succ = p.val.2} := by
       intro p
       have hf := finite_weightedLinearSolutions 0 (fun i : Fin m ↦ w i.succ)
-        (fun i ↦ hw i.succ) p.1.2
+        (fun i ↦ hw i.succ) p.val.2
       simpa only [zero_add] using hf.to_subtype
     have hfin_F : ∀ p : Finset.antidiagonal n, Finite (F p) := fun p ↦ by
       have := hfin_a p
@@ -959,7 +964,7 @@ private theorem mk_card_weightedLinearSolutions_zero :
               Nat.card {c : Fin m → ℕ | ∑ i, c i * w i.succ = p.2} := by
         rw [← Finset.sum_coe_sort (Finset.antidiagonal n)]
         refine Finset.sum_congr rfl fun p _ ↦ ?_
-        rw [Nat.card_prod, natCard_mul_eq (w 0) p.1.1 (hw 0)]
+        rw [Nat.card_prod, natCard_mul_eq (w 0) p.val.1 (hw 0)]
 
 /-- Generating function of a weighted linear set: for base weight `w₀` and positive period weights
 `w : Fin m → ℕ`, the counting series of solutions `c : Fin m → ℕ` to `w₀ + ∑ i, c i * w i = n`

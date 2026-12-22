@@ -77,12 +77,12 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
     (hP₁ : R₁.IsPlanarMap) (hP₂ : R₂.IsPlanarMap)
     {p₁ : Fin (m + 1) → U₁} {p₂ : Fin (m + 1) → U₂} (hm : 1 ≤ m)
     (hp₁_inj : Function.Injective p₁) (hp₂_inj : Function.Injective p₂)
-    (hp₁_adj : ∀ i j : Fin (m + 1), M₁.Adj (p₁ i) (p₁ j) ↔ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1)
-    (hp₂_adj : ∀ i j : Fin (m + 1), M₂.Adj (p₂ i) (p₂ j) ↔ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1)
-    (hface₁ : ∀ (i : Fin m) (hi : i.1 + 1 < m),
-      R₁.facePerm (gluePathDart₁ hp₁_adj i) = gluePathDart₁ hp₁_adj ⟨i.1 + 1, hi⟩)
-    (hface₂ : ∀ (i : Fin m) (hi : i.1 + 1 < m),
-      R₂.facePerm (gluePathDart₂ hp₂_adj ⟨i.1 + 1, hi⟩) = gluePathDart₂ hp₂_adj i) :
+    (hp₁_adj : ∀ i j : Fin (m + 1), M₁.Adj (p₁ i) (p₁ j) ↔ i.val + 1 = j.val ∨ j.val + 1 = i.val)
+    (hp₂_adj : ∀ i j : Fin (m + 1), M₂.Adj (p₂ i) (p₂ j) ↔ i.val + 1 = j.val ∨ j.val + 1 = i.val)
+    (hface₁ : ∀ (i : Fin m) (hi : i.val + 1 < m),
+      R₁.facePerm (gluePathDart₁ hp₁_adj i) = gluePathDart₁ hp₁_adj ⟨i.val + 1, hi⟩)
+    (hface₂ : ∀ (i : Fin m) (hi : i.val + 1 < m),
+      R₂.facePerm (gluePathDart₂ hp₂_adj ⟨i.val + 1, hi⟩) = gluePathDart₂ hp₂_adj i) :
     (glueRot R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂).IsPlanarMap := by
   classical
   let Mg := glueGraph M₁ M₂ p₁ p₂
@@ -168,13 +168,13 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
     omega
   -- 3. Isolated vertex count: `isoCount Mg = isoCount M₁ + isoCount M₂`.
   have hpath_niso₁ : ∀ i : Fin (m + 1), ∃ v : U₁, M₁.Adj (p₁ i) v := fun i ↦ by
-    rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+    rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
     · exact ⟨p₁ ⟨1, by omega⟩, (hp₁_adj _ _).mpr (Or.inl (by simp [hi0]))⟩
-    · exact ⟨p₁ ⟨i.1 - 1, by omega⟩, (hp₁_adj _ _).mpr (Or.inr (by simp; omega))⟩
+    · exact ⟨p₁ ⟨i.val - 1, by omega⟩, (hp₁_adj _ _).mpr (Or.inr (by simp; omega))⟩
   have hpath_niso₂ : ∀ i : Fin (m + 1), ∃ v : U₂, M₂.Adj (p₂ i) v := fun i ↦ by
-    rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+    rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
     · exact ⟨p₂ ⟨1, by omega⟩, (hp₂_adj _ _).mpr (Or.inl (by simp [hi0]))⟩
-    · exact ⟨p₂ ⟨i.1 - 1, by omega⟩, (hp₂_adj _ _).mpr (Or.inr (by simp; omega))⟩
+    · exact ⟨p₂ ⟨i.val - 1, by omega⟩, (hp₂_adj _ _).mpr (Or.inr (by simp; omega))⟩
   have hI : isoCount Mg = isoCount M₁ + isoCount M₂ := by
     change Nat.card {v : GlueV U₁ p₂ // ∀ w, ¬ Mg.Adj v w} =
       Nat.card {v : U₁ // ∀ w, ¬ M₁.Adj v w} + Nat.card {v : U₂ // ∀ w, ¬ M₂.Adj v w}
@@ -183,10 +183,11 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
       { toFun := fun ⟨x, hx⟩ ↦
           match x, hx with
           | .inl a, ha => .inl ⟨a, fun b h ↦ ha (.inl b) h⟩
-          | .inr a, ha => .inr ⟨a.1, fun b h ↦ by
+          | .inr a, ha => .inr ⟨a.val, fun b h ↦ by
               have := ha (glueInr p₁ p₂ b)
-              rw [← glueInr_of_notMem p₁ p₂ a.2] at this
-              exact this ((glueGraph_adj_glueInr_iff hp₁_inj hp₂_inj hp₁_adj hp₂_adj a.1 b).mpr h)⟩
+              rw [← glueInr_of_notMem p₁ p₂ a.property] at this
+              exact this ((glueGraph_adj_glueInr_iff hp₁_inj hp₂_inj hp₁_adj hp₂_adj a.val b).mpr
+                  h)⟩
         invFun := Sum.elim
           (fun ⟨a, ha⟩ ↦ ⟨.inl a, fun y hy ↦ by
             have hnot : a ∉ Set.range p₁ := fun ⟨i, hi⟩ ↦ by
@@ -308,18 +309,20 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
         · refine ConnectedComponent.ind (fun x ↦ ?_) c
           rcases x with a | b
           · exact ⟨.inl (M₁.connectedComponentMk a), rfl⟩
-          · by_cases hb : M₂.connectedComponentMk b.1 = c₂_star
+          · by_cases hb : M₂.connectedComponentMk b.val = c₂_star
             · refine ⟨.inl c₁_star, ?_⟩
               simp only [f, Sum.elim_inl, hstar_eq]
               congr 1
               rw [← hb]
-              change Mg.connectedComponentMk (glueInr p₁ p₂ b.1) = Mg.connectedComponentMk (.inr b)
-              rw [glueInr_of_notMem p₁ p₂ b.2]
-            · refine ⟨.inr (M₂.connectedComponentMk b.1), ?_⟩
+              change Mg.connectedComponentMk (glueInr p₁ p₂ b.val) =
+                  Mg.connectedComponentMk (.inr b)
+              rw [glueInr_of_notMem p₁ p₂ b.property]
+            · refine ⟨.inr (M₂.connectedComponentMk b.val), ?_⟩
               simp only [f, Sum.elim_inr, hb, ↓reduceIte]
               congr 1
-              change Mg.connectedComponentMk (glueInr p₁ p₂ b.1) = Mg.connectedComponentMk (.inr b)
-              rw [glueInr_of_notMem p₁ p₂ b.2]
+              change Mg.connectedComponentMk (glueInr p₁ p₂ b.val) =
+                  Mg.connectedComponentMk (.inr b)
+              rw [glueInr_of_notMem p₁ p₂ b.property]
         · exact ⟨.inr c₂_star, by simp [f]⟩
     have hcard := Nat.card_congr (Equiv.ofBijective f hf_bij)
     rw [Nat.card_sum, Nat.card_sum,
@@ -340,7 +343,7 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
     let d₂_in : GlueExtDart₂ hp₂_adj :=
       ⟨R₂.facePerm⁻¹ (gluePathDart₂ hp₂_adj ⟨m - 1, by omega⟩), h2ext.1⟩
     let d₂_out : GlueExtDart₂ hp₂_adj := ⟨R₂.facePerm (gluePathDart₂ hp₂_adj ⟨0, hm⟩), h2ext.2.1⟩
-    have hpath_sc₁ : ∀ i : Fin m, R₁.facePerm.SameCycle (gluePathDart₁ hp₁_adj i) d₁_in.1 := by
+    have hpath_sc₁ : ∀ i : Fin m, R₁.facePerm.SameCycle (gluePathDart₁ hp₁_adj i) d₁_in.val := by
       intro i
       have hto0 : ∀ k : ℕ, (hk : k < m) →
           R₁.facePerm.SameCycle (gluePathDart₁ hp₁_adj ⟨0, hm⟩) (gluePathDart₁ hp₁_adj ⟨k, hk⟩) :=
@@ -349,10 +352,10 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
           | zero => exact Equiv.Perm.SameCycle.rfl
           | succ j ih =>
             exact (ih (by omega)).trans ⟨1, by simpa using hface₁ ⟨j, by omega⟩ hk⟩
-      have h0in : R₁.facePerm.SameCycle d₁_in.1 (gluePathDart₁ hp₁_adj ⟨0, hm⟩) :=
+      have h0in : R₁.facePerm.SameCycle d₁_in.val (gluePathDart₁ hp₁_adj ⟨0, hm⟩) :=
         ⟨1, by simp [d₁_in, Equiv.Perm.inv_def]⟩
-      exact (h0in.trans (hto0 i.1 i.2)).symm
-    have hpath_sc₂ : ∀ i : Fin m, R₂.facePerm.SameCycle (gluePathDart₂ hp₂_adj i) d₂_in.1 := by
+      exact (h0in.trans (hto0 i.val i.isLt)).symm
+    have hpath_sc₂ : ∀ i : Fin m, R₂.facePerm.SameCycle (gluePathDart₂ hp₂_adj i) d₂_in.val := by
       intro i
       have htom : ∀ k : ℕ, (hk : k < m) →
           R₂.facePerm.SameCycle (gluePathDart₂ hp₂_adj ⟨m - 1, by omega⟩)
@@ -369,61 +372,61 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
             rw [hidx]
             exact hface₂ ⟨m - 1 - (j + 1), by omega⟩ (by dsimp; omega)
           exact (ih (by omega)).trans ⟨1, by simpa using hstep⟩
-      have hmin : R₂.facePerm.SameCycle d₂_in.1 (gluePathDart₂ hp₂_adj ⟨m - 1, by omega⟩) :=
+      have hmin : R₂.facePerm.SameCycle d₂_in.val (gluePathDart₂ hp₂_adj ⟨m - 1, by omega⟩) :=
         ⟨1, by simp [d₂_in, Equiv.Perm.inv_def]⟩
-      have hi_eq : i = ⟨m - 1 - (m - 1 - i.1), by omega⟩ := Fin.ext (by simp; omega)
+      have hi_eq : i = ⟨m - 1 - (m - 1 - i.val), by omega⟩ := Fin.ext (by simp; omega)
       rw [hi_eq]
-      exact (hmin.trans (htom (m - 1 - i.1) (by omega))).symm
+      exact (hmin.trans (htom (m - 1 - i.val) (by omega))).symm
     -- Step 5a: every `x ∈ D₁_ext` in the `d₁_in`-cycle reaches `.inl d₁_in` under `φ`.
     have hreach_in₁ : ∀ x : GlueExtDart₁ hp₁_adj,
-        R₁.facePerm.SameCycle x.1 d₁_in.1 → φ.SameCycle (.inl x) (.inl d₁_in) := by
+        R₁.facePerm.SameCycle x.val d₁_in.val → φ.SameCycle (.inl x) (.inl d₁_in) := by
       intro x hsc
-      have hex : ∃ n : ℕ, (R₁.facePerm ^ n) x.1 = d₁_in.1 := hsc.exists_nat_pow_eq
+      have hex : ∃ n : ℕ, (R₁.facePerm ^ n) x.val = d₁_in.val := hsc.exists_nat_pow_eq
       let n := Nat.find hex
-      have hn : (R₁.facePerm ^ n) x.1 = d₁_in.1 := Nat.find_spec hex
+      have hn : (R₁.facePerm ^ n) x.val = d₁_in.val := Nat.find_spec hex
       have hpow : ∀ k : ℕ, k ≤ n →
-          ∃ hk : (∀ i : Fin m, (R₁.facePerm ^ k) x.1 ≠ gluePathDart₁ hp₁_adj i),
-            (φ ^ k) (.inl x) = .inl ⟨(R₁.facePerm ^ k) x.1, hk⟩ := fun k hk ↦ by
+          ∃ hk : (∀ i : Fin m, (R₁.facePerm ^ k) x.val ≠ gluePathDart₁ hp₁_adj i),
+            (φ ^ k) (.inl x) = .inl ⟨(R₁.facePerm ^ k) x.val, hk⟩ := fun k hk ↦ by
         induction k with
-        | zero => exact ⟨x.2, rfl⟩
+        | zero => exact ⟨x.property, rfl⟩
         | succ j ih =>
           obtain ⟨hj_ext, hj_eq⟩ := ih (by omega)
-          have hj_ne : (R₁.facePerm ^ j) x.1 ≠ d₁_in.1 := Nat.find_min hex (by omega)
-          have hj_ext' : ∀ i : Fin m, (R₁.facePerm ^ (j + 1)) x.1 ≠ gluePathDart₁ hp₁_adj i := by
+          have hj_ne : (R₁.facePerm ^ j) x.val ≠ d₁_in.val := Nat.find_min hex (by omega)
+          have hj_ext' : ∀ i : Fin m, (R₁.facePerm ^ (j + 1)) x.val ≠ gluePathDart₁ hp₁_adj i := by
             rw [pow_succ', Equiv.Perm.mul_apply]
-            exact h1ext.2.2.1 ⟨(R₁.facePerm ^ j) x.1, hj_ext⟩ hj_ne
+            exact h1ext.2.2.1 ⟨(R₁.facePerm ^ j) x.val, hj_ext⟩ hj_ne
           refine ⟨hj_ext', ?_⟩
           rw [pow_succ', Equiv.Perm.mul_apply, hj_eq]
-          rw [show φ (.inl ⟨(R₁.facePerm ^ j) x.1, hj_ext⟩) =
-              .inl ⟨R₁.facePerm ((R₁.facePerm ^ j) x.1),
-                h1ext.2.2.1 ⟨(R₁.facePerm ^ j) x.1, hj_ext⟩ hj_ne⟩ from
+          rw [show φ (.inl ⟨(R₁.facePerm ^ j) x.val, hj_ext⟩) =
+              .inl ⟨R₁.facePerm ((R₁.facePerm ^ j) x.val),
+                h1ext.2.2.1 ⟨(R₁.facePerm ^ j) x.val, hj_ext⟩ hj_ne⟩ from
             glueFacePermAux_inl_ne R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂ _ hj_ne]
           congr 1; apply Subtype.ext; dsimp only; rw [pow_succ', Equiv.Perm.mul_apply]
       obtain ⟨_, heq⟩ := hpow n le_rfl
       exact ⟨(n : ℤ), by rw [zpow_natCast, heq]; congr 1; exact Subtype.ext hn⟩
     -- Step 5b: every `y ∈ D₂_ext` in the `d₂_in`-cycle reaches `.inr d₂_in` under `φ`.
     have hreach_in₂ : ∀ y : GlueExtDart₂ hp₂_adj,
-        R₂.facePerm.SameCycle y.1 d₂_in.1 → φ.SameCycle (.inr y) (.inr d₂_in) := by
+        R₂.facePerm.SameCycle y.val d₂_in.val → φ.SameCycle (.inr y) (.inr d₂_in) := by
       intro y hsc
-      have hex : ∃ n : ℕ, (R₂.facePerm ^ n) y.1 = d₂_in.1 := hsc.exists_nat_pow_eq
+      have hex : ∃ n : ℕ, (R₂.facePerm ^ n) y.val = d₂_in.val := hsc.exists_nat_pow_eq
       let n := Nat.find hex
-      have hn : (R₂.facePerm ^ n) y.1 = d₂_in.1 := Nat.find_spec hex
+      have hn : (R₂.facePerm ^ n) y.val = d₂_in.val := Nat.find_spec hex
       have hpow : ∀ k : ℕ, k ≤ n →
-          ∃ hk : (∀ i : Fin m, (R₂.facePerm ^ k) y.1 ≠ gluePathDart₂ hp₂_adj i),
-            (φ ^ k) (.inr y) = .inr ⟨(R₂.facePerm ^ k) y.1, hk⟩ := fun k hk ↦ by
+          ∃ hk : (∀ i : Fin m, (R₂.facePerm ^ k) y.val ≠ gluePathDart₂ hp₂_adj i),
+            (φ ^ k) (.inr y) = .inr ⟨(R₂.facePerm ^ k) y.val, hk⟩ := fun k hk ↦ by
         induction k with
-        | zero => exact ⟨y.2, rfl⟩
+        | zero => exact ⟨y.property, rfl⟩
         | succ j ih =>
           obtain ⟨hj_ext, hj_eq⟩ := ih (by omega)
-          have hj_ne : (R₂.facePerm ^ j) y.1 ≠ d₂_in.1 := Nat.find_min hex (by omega)
-          have hj_ext' : ∀ i : Fin m, (R₂.facePerm ^ (j + 1)) y.1 ≠ gluePathDart₂ hp₂_adj i := by
+          have hj_ne : (R₂.facePerm ^ j) y.val ≠ d₂_in.val := Nat.find_min hex (by omega)
+          have hj_ext' : ∀ i : Fin m, (R₂.facePerm ^ (j + 1)) y.val ≠ gluePathDart₂ hp₂_adj i := by
             rw [pow_succ', Equiv.Perm.mul_apply]
-            exact h2ext.2.2.1 ⟨(R₂.facePerm ^ j) y.1, hj_ext⟩ hj_ne
+            exact h2ext.2.2.1 ⟨(R₂.facePerm ^ j) y.val, hj_ext⟩ hj_ne
           refine ⟨hj_ext', ?_⟩
           rw [pow_succ', Equiv.Perm.mul_apply, hj_eq]
-          rw [show φ (.inr ⟨(R₂.facePerm ^ j) y.1, hj_ext⟩) =
-              .inr ⟨R₂.facePerm ((R₂.facePerm ^ j) y.1),
-                h2ext.2.2.1 ⟨(R₂.facePerm ^ j) y.1, hj_ext⟩ hj_ne⟩ from
+          rw [show φ (.inr ⟨(R₂.facePerm ^ j) y.val, hj_ext⟩) =
+              .inr ⟨R₂.facePerm ((R₂.facePerm ^ j) y.val),
+                h2ext.2.2.1 ⟨(R₂.facePerm ^ j) y.val, hj_ext⟩ hj_ne⟩ from
             glueFacePermAux_inr_ne R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂ _ hj_ne]
           congr 1; apply Subtype.ext; dsimp only; rw [pow_succ', Equiv.Perm.mul_apply]
       obtain ⟨_, heq⟩ := hpow n le_rfl
@@ -432,19 +435,19 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
     have hbridge : φ.SameCycle (.inl d₁_in) (.inr d₂_in) := by
       have hstep : φ (.inl d₁_in) = .inr d₂_out :=
         glueFacePermAux_inl_eq R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂
-      have hsc_e0 : R₂.facePerm.SameCycle (gluePathDart₂ hp₂_adj ⟨0, hm⟩) d₂_out.1 := ⟨1, rfl⟩
-      have hsc_out : R₂.facePerm.SameCycle d₂_out.1 d₂_in.1 :=
+      have hsc_e0 : R₂.facePerm.SameCycle (gluePathDart₂ hp₂_adj ⟨0, hm⟩) d₂_out.val := ⟨1, rfl⟩
+      have hsc_out : R₂.facePerm.SameCycle d₂_out.val d₂_in.val :=
         hsc_e0.symm.trans (hpath_sc₂ ⟨0, hm⟩)
       have hsc_jump : φ.SameCycle (.inl d₁_in) (.inr d₂_out) := ⟨1, by simpa using hstep⟩
       exact hsc_jump.trans (hreach_in₂ d₂_out hsc_out)
     -- Step 5d: outside the cut cycles, `φ^k` stays on its side and matches `Rᵢ.facePerm^k`.
-    have hout₁ : ∀ x : GlueExtDart₁ hp₁_adj, ¬ R₁.facePerm.SameCycle x.1 d₁_in.1 →
-        ∀ k : ℤ, ∃ hk : (∀ i : Fin m, (R₁.facePerm ^ k) x.1 ≠ gluePathDart₁ hp₁_adj i),
-          (φ ^ k) (.inl x) = .inl ⟨(R₁.facePerm ^ k) x.1, hk⟩ := fun x hnot k ↦ by
-      have hsc_em : R₁.facePerm.SameCycle (gluePathDart₁ hp₁_adj ⟨m - 1, by omega⟩) d₁_out.1 :=
+    have hout₁ : ∀ x : GlueExtDart₁ hp₁_adj, ¬ R₁.facePerm.SameCycle x.val d₁_in.val →
+        ∀ k : ℤ, ∃ hk : (∀ i : Fin m, (R₁.facePerm ^ k) x.val ≠ gluePathDart₁ hp₁_adj i),
+          (φ ^ k) (.inl x) = .inl ⟨(R₁.facePerm ^ k) x.val, hk⟩ := fun x hnot k ↦ by
+      have hsc_em : R₁.facePerm.SameCycle (gluePathDart₁ hp₁_adj ⟨m - 1, by omega⟩) d₁_out.val :=
         ⟨1, rfl⟩
-      have hnot_path : ∀ r : ℤ, (∀ i : Fin m, (R₁.facePerm ^ r) x.1 ≠ gluePathDart₁ hp₁_adj i) ∧
-          (R₁.facePerm ^ r) x.1 ≠ d₁_in.1 ∧ (R₁.facePerm ^ r) x.1 ≠ d₁_out.1 := fun r ↦ by
+      have hnot_path : ∀ r : ℤ, (∀ i : Fin m, (R₁.facePerm ^ r) x.val ≠ gluePathDart₁ hp₁_adj i) ∧
+          (R₁.facePerm ^ r) x.val ≠ d₁_in.val ∧ (R₁.facePerm ^ r) x.val ≠ d₁_out.val := fun r ↦ by
         refine ⟨fun i hi ↦ hnot (Equiv.Perm.SameCycle.trans ⟨r, hi⟩ (hpath_sc₁ i)),
           fun h ↦ hnot ⟨r, h⟩,
           fun h ↦ hnot (Equiv.Perm.SameCycle.trans ⟨r, h⟩
@@ -454,29 +457,29 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
       | zero => rfl
       | succ n ih =>
         rw [add_comm, zpow_add, zpow_one, Equiv.Perm.mul_apply, ih]
-        rw [show φ (.inl ⟨(R₁.facePerm ^ (n : ℤ)) x.1, (hnot_path n).1⟩) =
-            .inl ⟨R₁.facePerm ((R₁.facePerm ^ (n : ℤ)) x.1),
-              h1ext.2.2.1 ⟨(R₁.facePerm ^ (n : ℤ)) x.1, (hnot_path n).1⟩ (hnot_path n).2.1⟩ from
+        rw [show φ (.inl ⟨(R₁.facePerm ^ (n : ℤ)) x.val, (hnot_path n).1⟩) =
+            .inl ⟨R₁.facePerm ((R₁.facePerm ^ (n : ℤ)) x.val),
+              h1ext.2.2.1 ⟨(R₁.facePerm ^ (n : ℤ)) x.val, (hnot_path n).1⟩ (hnot_path n).2.1⟩ from
           glueFacePermAux_inl_ne R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂ _
             (hnot_path n).2.1]
         congr 1; apply Subtype.ext; dsimp only
         rw [zpow_add, zpow_one, Equiv.Perm.mul_apply]
       | pred n ih =>
         rw [sub_eq_add_neg, add_comm, zpow_add, zpow_neg_one, Equiv.Perm.mul_apply, ih]
-        rw [show φ⁻¹ (.inl ⟨(R₁.facePerm ^ (-(n : ℤ))) x.1, (hnot_path (-n)).1⟩) =
-            .inl ⟨R₁.facePerm⁻¹ ((R₁.facePerm ^ (-(n : ℤ))) x.1),
-              h1ext.2.2.2 ⟨(R₁.facePerm ^ (-(n : ℤ))) x.1, (hnot_path (-n)).1⟩
+        rw [show φ⁻¹ (.inl ⟨(R₁.facePerm ^ (-(n : ℤ))) x.val, (hnot_path (-n)).1⟩) =
+            .inl ⟨R₁.facePerm⁻¹ ((R₁.facePerm ^ (-(n : ℤ))) x.val),
+              h1ext.2.2.2 ⟨(R₁.facePerm ^ (-(n : ℤ))) x.val, (hnot_path (-n)).1⟩
                 (hnot_path (-n)).2.2⟩ from
           glueFacePermAux_inv_inl_ne R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂ _
             (hnot_path (-n)).2.2]
         congr 1; apply Subtype.ext; dsimp only
         rw [zpow_add, zpow_neg_one, Equiv.Perm.mul_apply]
-    have hout₂ : ∀ y : GlueExtDart₂ hp₂_adj, ¬ R₂.facePerm.SameCycle y.1 d₂_in.1 →
-        ∀ k : ℤ, ∃ hk : (∀ i : Fin m, (R₂.facePerm ^ k) y.1 ≠ gluePathDart₂ hp₂_adj i),
-          (φ ^ k) (.inr y) = .inr ⟨(R₂.facePerm ^ k) y.1, hk⟩ := fun y hnot k ↦ by
-      have hsc_e0 : R₂.facePerm.SameCycle (gluePathDart₂ hp₂_adj ⟨0, hm⟩) d₂_out.1 := ⟨1, rfl⟩
-      have hnot_path : ∀ r : ℤ, (∀ i : Fin m, (R₂.facePerm ^ r) y.1 ≠ gluePathDart₂ hp₂_adj i) ∧
-          (R₂.facePerm ^ r) y.1 ≠ d₂_in.1 ∧ (R₂.facePerm ^ r) y.1 ≠ d₂_out.1 := fun r ↦ by
+    have hout₂ : ∀ y : GlueExtDart₂ hp₂_adj, ¬ R₂.facePerm.SameCycle y.val d₂_in.val →
+        ∀ k : ℤ, ∃ hk : (∀ i : Fin m, (R₂.facePerm ^ k) y.val ≠ gluePathDart₂ hp₂_adj i),
+          (φ ^ k) (.inr y) = .inr ⟨(R₂.facePerm ^ k) y.val, hk⟩ := fun y hnot k ↦ by
+      have hsc_e0 : R₂.facePerm.SameCycle (gluePathDart₂ hp₂_adj ⟨0, hm⟩) d₂_out.val := ⟨1, rfl⟩
+      have hnot_path : ∀ r : ℤ, (∀ i : Fin m, (R₂.facePerm ^ r) y.val ≠ gluePathDart₂ hp₂_adj i) ∧
+          (R₂.facePerm ^ r) y.val ≠ d₂_in.val ∧ (R₂.facePerm ^ r) y.val ≠ d₂_out.val := fun r ↦ by
         refine ⟨fun i hi ↦ hnot (Equiv.Perm.SameCycle.trans ⟨r, hi⟩ (hpath_sc₂ i)),
           fun h ↦ hnot ⟨r, h⟩,
           fun h ↦ hnot (Equiv.Perm.SameCycle.trans ⟨r, h⟩
@@ -486,18 +489,18 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
       | zero => rfl
       | succ n ih =>
         rw [add_comm, zpow_add, zpow_one, Equiv.Perm.mul_apply, ih]
-        rw [show φ (.inr ⟨(R₂.facePerm ^ (n : ℤ)) y.1, (hnot_path n).1⟩) =
-            .inr ⟨R₂.facePerm ((R₂.facePerm ^ (n : ℤ)) y.1),
-              h2ext.2.2.1 ⟨(R₂.facePerm ^ (n : ℤ)) y.1, (hnot_path n).1⟩ (hnot_path n).2.1⟩ from
+        rw [show φ (.inr ⟨(R₂.facePerm ^ (n : ℤ)) y.val, (hnot_path n).1⟩) =
+            .inr ⟨R₂.facePerm ((R₂.facePerm ^ (n : ℤ)) y.val),
+              h2ext.2.2.1 ⟨(R₂.facePerm ^ (n : ℤ)) y.val, (hnot_path n).1⟩ (hnot_path n).2.1⟩ from
           glueFacePermAux_inr_ne R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂ _
             (hnot_path n).2.1]
         congr 1; apply Subtype.ext; dsimp only
         rw [zpow_add, zpow_one, Equiv.Perm.mul_apply]
       | pred n ih =>
         rw [sub_eq_add_neg, add_comm, zpow_add, zpow_neg_one, Equiv.Perm.mul_apply, ih]
-        rw [show φ⁻¹ (.inr ⟨(R₂.facePerm ^ (-(n : ℤ))) y.1, (hnot_path (-n)).1⟩) =
-            .inr ⟨R₂.facePerm⁻¹ ((R₂.facePerm ^ (-(n : ℤ))) y.1),
-              h2ext.2.2.2 ⟨(R₂.facePerm ^ (-(n : ℤ))) y.1, (hnot_path (-n)).1⟩
+        rw [show φ⁻¹ (.inr ⟨(R₂.facePerm ^ (-(n : ℤ))) y.val, (hnot_path (-n)).1⟩) =
+            .inr ⟨R₂.facePerm⁻¹ ((R₂.facePerm ^ (-(n : ℤ))) y.val),
+              h2ext.2.2.2 ⟨(R₂.facePerm ^ (-(n : ℤ))) y.val, (hnot_path (-n)).1⟩
                 (hnot_path (-n)).2.2⟩ from
           glueFacePermAux_inv_inr_ne R₁ R₂ hm hp₁_inj hp₂_inj hp₁_adj hp₂_adj hface₁ hface₂ _
             (hnot_path (-n)).2.2]
@@ -519,7 +522,7 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
         by_cases ha : ∀ i, a ≠ gluePathDart₁ hp₁_adj i <;>
           by_cases hb : ∀ i, b ≠ gluePathDart₁ hp₁_adj i
         · simp only [eq_true ha, eq_true hb, ↓reduceDIte]
-          by_cases hca : R₁.facePerm.SameCycle a d₁_in.1
+          by_cases hca : R₁.facePerm.SameCycle a d₁_in.val
           · exact (hreach_in₁ ⟨a, ha⟩ hca).trans (hreach_in₁ ⟨b, hb⟩ (hab.symm.trans hca)).symm
           · obtain ⟨k, hk⟩ := hab
             obtain ⟨_, hpow⟩ := hout₁ ⟨a, ha⟩ hca k
@@ -537,13 +540,13 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
         · simp only [ha, hb, ↓reduceDIte]; exact Equiv.Perm.SameCycle.rfl))
     let map₂ : Q₂ → Q ⊕ Unit := Quotient.lift
       (fun d : M₂.Dart ↦
-        if h : R₂.facePerm.SameCycle d d₂_in.1 then .inr ()
+        if h : R₂.facePerm.SameCycle d d₂_in.val then .inr ()
         else .inl ⟦.inr ⟨d, fun i hi ↦ h (hi ▸ hpath_sc₂ i)⟩⟧)
       (fun a b hab ↦ by
-        by_cases ha : R₂.facePerm.SameCycle a d₂_in.1
-        · have hb : R₂.facePerm.SameCycle b d₂_in.1 := hab.symm.trans ha
+        by_cases ha : R₂.facePerm.SameCycle a d₂_in.val
+        · have hb : R₂.facePerm.SameCycle b d₂_in.val := hab.symm.trans ha
           simp [ha, hb]
-        · have hb : ¬ R₂.facePerm.SameCycle b d₂_in.1 := fun h ↦ ha (hab.trans h)
+        · have hb : ¬ R₂.facePerm.SameCycle b d₂_in.val := fun h ↦ ha (hab.trans h)
           simp only [ha, hb, ↓reduceDIte]
           obtain ⟨k, hk⟩ := hab
           obtain ⟨_, hpow⟩ := hout₂ ⟨a, fun i hi ↦ ha (hi ▸ hpath_sc₂ i)⟩ ha k
@@ -555,8 +558,8 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
         · refine Quotient.inductionOn₂ q₁ r₁ (fun a b hab ↦ ?_) h
           have hsc : φ.SameCycle (map₁_raw a) (map₁_raw b) :=
             Quotient.exact (Sum.inl.inj hab)
-          by_cases ha : R₁.facePerm.SameCycle a d₁_in.1
-          · by_cases hb : R₁.facePerm.SameCycle b d₁_in.1
+          by_cases ha : R₁.facePerm.SameCycle a d₁_in.val
+          · by_cases hb : R₁.facePerm.SameCycle b d₁_in.val
             · exact congrArg Sum.inl (Quotient.sound (ha.trans hb.symm))
             · have hb_ext : ∀ i, b ≠ gluePathDart₁ hp₁_adj i := fun i hi ↦ hb (hi ▸ hpath_sc₁ i)
               have ha_to : φ.SameCycle (map₁_raw a) (.inl d₁_in) := by
@@ -585,7 +588,7 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
             · simp only [hb_e, ↓reduceDIte] at hk
               exact (ha ⟨k, congrArg Subtype.val (Sum.inl.inj hk)⟩).elim
         · refine Quotient.inductionOn₂ q₁ r₂ (fun a b hab ↦ ?_) h
-          by_cases hb : R₂.facePerm.SameCycle b d₂_in.1
+          by_cases hb : R₂.facePerm.SameCycle b d₂_in.val
           · simp [F, map₂, hb] at hab
           · simp only [F, Sum.elim_inl, Sum.elim_inr, map₁, map₂, Quotient.lift_mk, hb,
               ↓reduceDIte] at hab
@@ -597,7 +600,7 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
             dsimp only [map₁_raw] at hk
             split_ifs at hk
         · refine Quotient.inductionOn₂ q₂ r₁ (fun a b hab ↦ ?_) h
-          by_cases ha : R₂.facePerm.SameCycle a d₂_in.1
+          by_cases ha : R₂.facePerm.SameCycle a d₂_in.val
           · simp [F, map₂, ha] at hab
           · simp only [F, Sum.elim_inl, Sum.elim_inr, map₁, map₂, Quotient.lift_mk, ha,
               ↓reduceDIte] at hab
@@ -609,8 +612,8 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
             dsimp only [map₁_raw] at hk
             split_ifs at hk
         · refine Quotient.inductionOn₂ q₂ r₂ (fun a b hab ↦ ?_) h
-          by_cases ha : R₂.facePerm.SameCycle a d₂_in.1 <;>
-            by_cases hb : R₂.facePerm.SameCycle b d₂_in.1
+          by_cases ha : R₂.facePerm.SameCycle a d₂_in.val <;>
+            by_cases hb : R₂.facePerm.SameCycle b d₂_in.val
           · exact congrArg Sum.inr (Quotient.sound (ha.trans hb.symm))
           · simp [F, map₂, ha, hb] at hab
           · simp [F, map₂, ha, hb] at hab
@@ -622,16 +625,16 @@ theorem glueRot_isPlanarMap [Finite U₁] [Finite U₂]
       · rintro (q | ⟨⟩)
         · refine Quotient.inductionOn q fun z ↦ ?_
           rcases z with x | y
-          · exact ⟨.inl ⟦x.1⟧, by simp [F, map₁, map₁_raw, x.2]⟩
-          · by_cases hy : R₂.facePerm.SameCycle y.1 d₂_in.1
-            · refine ⟨.inl ⟦d₁_in.1⟧, ?_⟩
+          · exact ⟨.inl ⟦x.val⟧, by simp [F, map₁, map₁_raw, x.property]⟩
+          · by_cases hy : R₂.facePerm.SameCycle y.val d₂_in.val
+            · refine ⟨.inl ⟦d₁_in.val⟧, ?_⟩
               simp only [F, Sum.elim_inl, map₁, Quotient.lift_mk]
-              have hmd : map₁_raw d₁_in.1 = .inl d₁_in := by
-                dsimp only [map₁_raw]; simp only [eq_true d₁_in.2, ↓reduceDIte]
+              have hmd : map₁_raw d₁_in.val = .inl d₁_in := by
+                dsimp only [map₁_raw]; simp only [eq_true d₁_in.property, ↓reduceDIte]
               rw [hmd]
               exact congrArg Sum.inl (Quotient.sound (hbridge.trans (hreach_in₂ y hy).symm))
-            · exact ⟨.inr ⟦y.1⟧, by simp [F, map₂, hy]⟩
-        · exact ⟨.inr ⟦d₂_in.1⟧, by simp [F, map₂, Equiv.Perm.SameCycle.rfl]⟩
+            · exact ⟨.inr ⟦y.val⟧, by simp [F, map₂, hy]⟩
+        · exact ⟨.inr ⟦d₂_in.val⟧, by simp [F, map₂, Equiv.Perm.SameCycle.rfl]⟩
     have hcard := Nat.card_congr (Equiv.ofBijective F hF_bij)
     rw [Nat.card_sum, Nat.card_sum,
       Nat.card_eq_fintype_card (α := Unit), Fintype.card_unit] at hcard

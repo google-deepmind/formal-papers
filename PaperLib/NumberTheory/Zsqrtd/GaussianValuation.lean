@@ -34,6 +34,11 @@ theory on the ring of Gaussian integers $\mathbb{Z}[i]$ (`GaussianInt`, implemen
   and aligned imaginary sign $s(z)$.
 - `GaussianInt.twoVal`, `GaussianInt.onePlusIVal`, `GaussianInt.onePlusIVal_mul`: $2$-adic and
   $(1 + i)$-adic valuations on `GaussianInt` and additivity of $v_{1+i}$ on nonzero products.
+
+## References
+
+* Gerardo González Robert, *A Complex Borel-Bernstein Theorem*, arXiv:2104.05129 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -692,8 +692,8 @@ theorem realize_polyModXFunFormula_iff {R : Type*} [CommRing R]
     (y : {v : Fin 1 → Polynomial R //
       (⊤ : (Language.ring[[({Polynomial.X} : Set (Polynomial R))]]).Formula (Fin 1)).Realize v}) :
     (polyModXFunFormula R f).Realize
-      (Sum.elim (fun p : Fin l × Fin 1 ↦ (x p.1).1 p.2) y.1) ↔
-      Structure.funMap f (fun i ↦ ((x i).1 0).eval 0) = (y.1 0).eval 0 := by
+      (Sum.elim (fun p : Fin l × Fin 1 ↦ (x p.1).val p.2) y.val) ↔
+      Structure.funMap f (fun i ↦ ((x i).val 0).eval 0) = (y.val 0).eval 0 := by
   cases f <;> simp
 
 /-- Canonical $1$-dimensional quotient interpretation of any commutative ring `R` in `Polynomial R`
@@ -704,7 +704,7 @@ noncomputable def ringInPolynomialInterpretation (R : Type*) [CommRing R] :
   Interpretation.ofAtomic 1
     (⊤ : (Language.ring[[({Polynomial.X} : Set (Polynomial R))]]).Formula (Fin 1))
     (polyModXFormula R (Term.var (Sum.inl (Sum.inl 0))) (Term.var (Sum.inl (Sum.inr 0))))
-    (fun x ↦ (x.1 0).eval 0)
+    (fun x ↦ (x.val 0).eval 0)
     (fun r ↦ ⟨⟨![Polynomial.C r], Formula.realize_top.mpr trivial⟩, Polynomial.eval_C⟩)
     (fun x y ↦ by simp)
     (polyModXFunFormula R)
@@ -718,7 +718,7 @@ lemma ringInPolynomialInterpretation_def (R : Type*) [CommRing R] :
       Interpretation.ofAtomic 1
         (⊤ : (Language.ring[[({Polynomial.X} : Set (Polynomial R))]]).Formula (Fin 1))
         (polyModXFormula R (Term.var (Sum.inl (Sum.inl 0))) (Term.var (Sum.inl (Sum.inr 0))))
-        (fun x ↦ (x.1 0).eval 0)
+        (fun x ↦ (x.val 0).eval 0)
         (fun r ↦ ⟨⟨![Polynomial.C r], Formula.realize_top.mpr trivial⟩, Polynomial.eval_C⟩)
         (fun x y ↦ by simp)
         (polyModXFunFormula R) (fun f x y ↦ realize_polyModXFunFormula_iff f x y)
@@ -746,7 +746,7 @@ lemma ringInPolynomialInterpretation_equivFormula (R : Type*) [CommRing R] :
 lemma ringInPolynomialInterpretation_coord (R : Type*) [CommRing R]
     (x : {v : Fin 1 → Polynomial R //
       (ringInPolynomialInterpretation R).domainFormula.Realize v}) :
-    (ringInPolynomialInterpretation R).coord x = (x.1 0).eval 0 := rfl
+    (ringInPolynomialInterpretation R).coord x = (x.val 0).eval 0 := rfl
 
 /-- Every commutative ring `R` is interpretable in `Polynomial R` over `{Polynomial.X}` in
 `Language.ring`. -/

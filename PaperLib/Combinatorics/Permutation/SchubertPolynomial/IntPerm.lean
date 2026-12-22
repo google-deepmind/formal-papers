@@ -184,8 +184,8 @@ lemma nonpos_iff_apply_nonpos_of_mem_symmNeZero {w : Equiv.Perm ℤ} (hw : w ∈
 
 /-- The positive component $w_+ \in \mathcal{S}_+$ of $w \in \mathcal{S}_{\neq 0}$. -/
 def posPart (w : symmNeZero) : symmPos :=
-  ⟨Equiv.Perm.ofSubtype (w.1.subtypePerm fun i ↦ (w.2.2 i).symm),
-    ⟨w.2.1.subset fun i hi ↦ by
+  ⟨Equiv.Perm.ofSubtype (w.val.subtypePerm fun i ↦ (w.property.2 i).symm),
+    ⟨w.property.1.subset fun i hi ↦ by
       by_cases hpos : 0 < i
       · simpa [Equiv.Perm.ofSubtype_apply_of_mem _ hpos] using hi
       · exact False.elim (hi (Equiv.Perm.ofSubtype_apply_of_not_mem _ hpos)),
@@ -193,18 +193,18 @@ def posPart (w : symmNeZero) : symmPos :=
 
 @[simp, grind =]
 lemma posPart_apply_of_pos (w : symmNeZero) {i : ℤ} (hi : 0 < i) :
-    (posPart w : Equiv.Perm ℤ) i = w.1 i := by
+    (posPart w : Equiv.Perm ℤ) i = w.val i := by
   simp [posPart, Equiv.Perm.ofSubtype_apply_of_mem _ hi]
 
 @[simp, grind =]
 lemma posPart_apply_of_nonpos (w : symmNeZero) {i : ℤ} (hi : i ≤ 0) :
-    (posPart w : Equiv.Perm ℤ) i = i := (posPart w).2.2 i hi
+    (posPart w : Equiv.Perm ℤ) i = i := (posPart w).property.2 i hi
 
 /-- The non-positive component $w_- \in \mathcal{S}_-$ of $w \in \mathcal{S}_{\neq 0}$. -/
 def negPart (w : symmNeZero) : symmNeg :=
-  ⟨Equiv.Perm.ofSubtype (w.1.subtypePerm fun i ↦
-      (nonpos_iff_apply_nonpos_of_mem_symmNeZero w.2 i).symm),
-    ⟨w.2.1.subset fun i hi ↦ by
+  ⟨Equiv.Perm.ofSubtype (w.val.subtypePerm fun i ↦
+      (nonpos_iff_apply_nonpos_of_mem_symmNeZero w.property i).symm),
+    ⟨w.property.1.subset fun i hi ↦ by
       change _ ≠ i at hi
       by_cases hle : i ≤ 0
       · rwa [Equiv.Perm.ofSubtype_apply_of_mem (p := fun k : ℤ ↦ k ≤ 0) _ hle] at hi
@@ -213,12 +213,12 @@ def negPart (w : symmNeZero) : symmNeg :=
 
 @[simp, grind =]
 lemma negPart_apply_of_nonpos (w : symmNeZero) {i : ℤ} (hi : i ≤ 0) :
-    (negPart w : Equiv.Perm ℤ) i = w.1 i :=
+    (negPart w : Equiv.Perm ℤ) i = w.val i :=
   Equiv.Perm.ofSubtype_apply_of_mem (p := fun k : ℤ ↦ k ≤ 0) _ hi
 
 @[simp, grind =]
 lemma negPart_apply_of_pos (w : symmNeZero) {i : ℤ} (hi : 0 < i) :
-    (negPart w : Equiv.Perm ℤ) i = i := (negPart w).2.2 i hi
+    (negPart w : Equiv.Perm ℤ) i = i := (negPart w).property.2 i hi
 
 lemma commute_of_mem_symmPos_of_mem_symmNeg {u v : Equiv.Perm ℤ}
     (hu : u ∈ symmPos) (hv : v ∈ symmNeg) : Commute u v :=
@@ -237,30 +237,32 @@ lemma mul_mem_symmNeZero_of_mem_symmPos_of_mem_symmNeg {u v : Equiv.Perm ℤ}
 splitting a permutation into its positive and non-positive components. -/
 def symmNeZeroMulEquiv : symmNeZero ≃* symmPos × symmNeg where
   toFun w := (posPart w, negPart w)
-  invFun p := ⟨p.1.1 * p.2.1, mul_mem_symmNeZero_of_mem_symmPos_of_mem_symmNeg p.1.2 p.2.2⟩
+  invFun p := ⟨p.1.val * p.2.val,
+    mul_mem_symmNeZero_of_mem_symmPos_of_mem_symmNeg p.1.property p.2.property⟩
   left_inv w := by
     ext i; rcases le_or_gt i 0 with hi | hi
     · simp [Equiv.Perm.mul_apply, negPart_apply_of_nonpos w hi,
-        posPart_apply_of_nonpos w ((nonpos_iff_apply_nonpos_of_mem_symmNeZero w.2 i).mp hi)]
+        posPart_apply_of_nonpos w ((nonpos_iff_apply_nonpos_of_mem_symmNeZero w.property i).mp hi)]
     · simp [Equiv.Perm.mul_apply, negPart_apply_of_pos w hi, posPart_apply_of_pos w hi]
   right_inv p := by
     ext i
     · rcases le_or_gt i 0 with hi | hi
-      · simp [posPart_apply_of_nonpos _ hi, p.1.2.2 i hi]
-      · simp [posPart_apply_of_pos _ hi, Equiv.Perm.mul_apply, p.2.2.2 i hi]
+      · simp [posPart_apply_of_nonpos _ hi, p.1.property.2 i hi]
+      · simp [posPart_apply_of_pos _ hi, Equiv.Perm.mul_apply, p.2.property.2 i hi]
     · rcases le_or_gt i 0 with hi | hi
       · simp [negPart_apply_of_nonpos _ hi, Equiv.Perm.mul_apply,
-          p.1.2.2 (p.2.1 i) (apply_nonpos_of_mem_symmNeg p.2.2 hi)]
-      · simp [negPart_apply_of_pos _ hi, p.2.2.2 i hi]
+          p.1.property.2 (p.2.val i) (apply_nonpos_of_mem_symmNeg p.2.property hi)]
+      · simp [negPart_apply_of_pos _ hi, p.2.property.2 i hi]
   map_mul' u v := by
     ext i
     · rcases le_or_gt i 0 with hi | hi
       · simp [posPart_apply_of_nonpos _ hi]
-      · simp [posPart_apply_of_pos _ hi, posPart_apply_of_pos _ ((v.2.2 i).mp hi),
+      · simp [posPart_apply_of_pos _ hi, posPart_apply_of_pos _ ((v.property.2 i).mp hi),
           Equiv.Perm.mul_apply]
     · rcases le_or_gt i 0 with hi | hi
       · simp [negPart_apply_of_nonpos _ hi,
-          negPart_apply_of_nonpos _ ((nonpos_iff_apply_nonpos_of_mem_symmNeZero v.2 i).mp hi),
+          negPart_apply_of_nonpos _
+            ((nonpos_iff_apply_nonpos_of_mem_symmNeZero v.property i).mp hi),
           Equiv.Perm.mul_apply]
       · simp [negPart_apply_of_pos _ hi]
 
@@ -270,7 +272,7 @@ lemma symmNeZeroMulEquiv_apply (w : symmNeZero) :
 
 @[simp, grind =]
 lemma symmNeZeroMulEquiv_symm_apply_coe (p : symmPos × symmNeg) :
-    ((symmNeZeroMulEquiv.symm p : symmNeZero) : Equiv.Perm ℤ) = p.1.1 * p.2.1 := by rfl
+    ((symmNeZeroMulEquiv.symm p : symmNeZero) : Equiv.Perm ℤ) = p.1.val * p.2.val := by rfl
 
 /-- The interval subgroup $\mathcal{S}_{[m,n]} \le \mathrm{Bij}(\mathbb{Z})$ of permutations
 fixing all integers outside $[m, n]$. -/
@@ -293,20 +295,20 @@ lemma symmIcc_mono {m₁ n₁ m₂ n₂ : ℤ} (hm : m₂ ≤ m₁) (hn : n₁ �
 
 /-- Canonical group isomorphism $\mathcal{S}_{[m,n]} \simeq^* \mathrm{Bij}([m,n])$. -/
 def symmIccMulEquivPermIcc (m n : ℤ) : symmIcc m n ≃* Equiv.Perm (Set.Icc m n) where
-  toFun w := w.1.subtypePerm fun i ↦
-    ⟨fun hwi ↦ by_contra fun hnot ↦ hnot (w.2 i hnot ▸ hwi),
-     fun hi ↦ apply_mem_of_forall_notMem_apply_eq_self w.2 hi⟩
+  toFun w := w.val.subtypePerm fun i ↦
+    ⟨fun hwi ↦ by_contra fun hnot ↦ hnot (w.property i hnot ▸ hwi),
+     fun hi ↦ apply_mem_of_forall_notMem_apply_eq_self w.property hi⟩
   invFun u := ⟨Equiv.Perm.ofSubtype u, fun i hi ↦ Equiv.Perm.ofSubtype_apply_of_not_mem u hi⟩
   left_inv w := by
     ext i; by_cases hi : i ∈ Set.Icc m n
     · simp [Equiv.Perm.ofSubtype_apply_of_mem _ hi]
-    · simp [Equiv.Perm.ofSubtype_apply_of_not_mem _ hi, w.2 i hi]
+    · simp [Equiv.Perm.ofSubtype_apply_of_not_mem _ hi, w.property i hi]
   right_inv _ := by ext ⟨_, _⟩; simp
   map_mul' _ _ := by ext ⟨_, _⟩; rfl
 
 @[simp, grind =]
 lemma symmIccMulEquivPermIcc_apply_coe (m n : ℤ) (w : symmIcc m n) (x : Set.Icc m n) :
-    (symmIccMulEquivPermIcc m n w x : ℤ) = w.1 x := by rfl
+    (symmIccMulEquivPermIcc m n w x : ℤ) = w.val x := by rfl
 
 @[simp, grind =]
 lemma symmIccMulEquivPermIcc_symm_apply_coe (m n : ℤ) (u : Equiv.Perm (Set.Icc m n)) :
@@ -565,10 +567,10 @@ theorem bruhatRank_one_le {w : Equiv.Perm ℤ} (hw : w ∈ symmZ) (p q : ℤ) :
 /-- Bruhat order on $\mathcal{S}_{\mathbb{Z}}$: $v \le w \iff \forall p, q,\ k_v(p, q) \le
 k_w(p, q)$. -/
 @[expose] def BruhatLE (v w : symmZ) : Prop :=
-  ∀ p q : ℤ, bruhatRank v.1 p q ≤ bruhatRank w.1 p q
+  ∀ p q : ℤ, bruhatRank v.val p q ≤ bruhatRank w.val p q
 
 lemma bruhatLE_iff {v w : symmZ} :
-    BruhatLE v w ↔ ∀ p q : ℤ, bruhatRank v.1 p q ≤ bruhatRank w.1 p q := Iff.rfl
+    BruhatLE v w ↔ ∀ p q : ℤ, bruhatRank v.val p q ≤ bruhatRank w.val p q := Iff.rfl
 
 /-- The Bruhat partial order on $\mathcal{S}_{\mathbb{Z}}$. -/
 instance instPartialOrderSymmZ : PartialOrder symmZ where
@@ -576,17 +578,17 @@ instance instPartialOrderSymmZ : PartialOrder symmZ where
   le_refl _ _ _ := le_rfl
   le_trans _ _ _ huv hvw p q := (huv p q).trans (hvw p q)
   le_antisymm u v huv hvu := Subtype.ext <|
-    eq_of_bruhatRank_eq u.2 v.2 fun p q ↦ le_antisymm (huv p q) (hvu p q)
+    eq_of_bruhatRank_eq u.property v.property fun p q ↦ le_antisymm (huv p q) (hvu p q)
 
 @[grind =]
 lemma le_iff_forall_bruhatRank_le {v w : symmZ} :
-    v ≤ w ↔ ∀ p q : ℤ, bruhatRank v.1 p q ≤ bruhatRank w.1 p q := Iff.rfl
+    v ≤ w ↔ ∀ p q : ℤ, bruhatRank v.val p q ≤ bruhatRank w.val p q := Iff.rfl
 
 /-- The identity permutation $1$ is the bottom element of $\mathcal{S}_{\mathbb{Z}}$ in Bruhat
 order. -/
 instance instOrderBotSymmZ : OrderBot symmZ where
   bot := 1
-  bot_le w p q := bruhatRank_one_le w.2 p q
+  bot_le w p q := bruhatRank_one_le w.property p q
 
 @[simp, grind =]
 lemma bot_eq_one : (⊥ : symmZ) = 1 := rfl
@@ -600,14 +602,14 @@ lemma one_le_symmZ (w : symmZ) : (1 : symmZ) ≤ w := bot_le
 lemma coe_simpleReflection (k : ℤ) :
     (simpleReflection k : Equiv.Perm ℤ) = Equiv.swap k (k + 1) := rfl
 
-lemma simpleReflection_apply_self (k : ℤ) : (simpleReflection k).1 k = k + 1 :=
+lemma simpleReflection_apply_self (k : ℤ) : (simpleReflection k).val k = k + 1 :=
   Equiv.swap_apply_left k (k + 1)
 
-lemma simpleReflection_apply_add_one (k : ℤ) : (simpleReflection k).1 (k + 1) = k :=
+lemma simpleReflection_apply_add_one (k : ℤ) : (simpleReflection k).val (k + 1) = k :=
   Equiv.swap_apply_right k (k + 1)
 
 lemma simpleReflection_apply_of_ne {k i : ℤ} (h1 : i ≠ k) (h2 : i ≠ k + 1) :
-    (simpleReflection k).1 i = i := Equiv.swap_apply_of_ne_of_ne h1 h2
+    (simpleReflection k).val i = i := Equiv.swap_apply_of_ne_of_ne h1 h2
 
 @[simp]
 lemma simpleReflection_mul_self (k : ℤ) : simpleReflection k * simpleReflection k = 1 :=
@@ -618,22 +620,22 @@ lemma simpleReflection_inv (k : ℤ) : (simpleReflection k)⁻¹ = simpleReflect
   Subtype.ext (Equiv.swap_inv k (k + 1))
 
 lemma simpleReflection_ne_one (k : ℤ) : simpleReflection k ≠ 1 := fun h ↦ by
-  have hk := congr_arg (fun u : symmZ ↦ u.1 k) h
+  have hk := congr_arg (fun u : symmZ ↦ u.val k) h
   simp only [simpleReflection_apply_self, OneMemClass.coe_one, Equiv.Perm.coe_one, id_eq] at hk
   omega
 
 /-- Exact Bruhat rank formula for the simple reflection $s_k$:
 $k_{s_k}(p, q) = (p - q)_+ + \mathbf{1}_{p = k \wedge q = k}$. -/
 theorem bruhatRank_simpleReflection (k p q : ℤ) :
-    bruhatRank (simpleReflection k).1 p q = (p - q).toNat + if p = k ∧ q = k then 1 else 0 := by
+    bruhatRank (simpleReflection k).val p q = (p - q).toNat + if p = k ∧ q = k then 1 else 0 := by
   rcases lt_trichotomy p k with hlt | rfl | hgt
-  · have hfix : ∀ a ≤ p, (simpleReflection k).1 a = a := fun a ha ↦
+  · have hfix : ∀ a ≤ p, (simpleReflection k).val a = a := fun a ha ↦
       simpleReflection_apply_of_ne (by omega) (by omega)
     rw [bruhatRank_eq_bruhatRank_one_of_forall_le_apply_eq hfix, bruhatRank_one]
     have hne : ¬ (p = k ∧ q = k) := by omega
     simp [hne]
   · rcases eq_or_ne q p with rfl | hq
-    · have hset : bruhatRankSet (simpleReflection q).1 q q = {q} := by
+    · have hset : bruhatRankSet (simpleReflection q).val q q = {q} := by
         ext a; simp only [mem_bruhatRankSet_iff, Set.mem_singleton_iff]
         refine ⟨fun ⟨hap, hpa⟩ ↦ (eq_or_lt_of_le hap).elim id fun hlt ↦ ?_,
           fun h ↦ by subst h; simp⟩
@@ -648,37 +650,37 @@ theorem bruhatRank_simpleReflection (k p q : ℤ) :
   · have hne : ¬ (p = k ∧ q = k) := by omega
     simp only [hne, ↓reduceIte, add_zero]
     rw [← bruhatRank_one, bruhatRank_eq_natCard, bruhatRank_eq_natCard]
-    have hpres : ∀ a ≤ p, (simpleReflection k).1 a ≤ p := fun a ha ↦ by
+    have hpres : ∀ a ≤ p, (simpleReflection k).val a ≤ p := fun a ha ↦ by
       by_cases h1 : a = k
       · subst h1; simp; omega
       · by_cases h2 : a = k + 1
         · subst h2; simp; omega
         · rw [simpleReflection_apply_of_ne h1 h2]; exact ha
     exact Nat.card_congr
-      { toFun := fun ⟨a, ha⟩ ↦ ⟨(simpleReflection k).1 a, ⟨hpres a ha.1, ha.2⟩⟩
-        invFun := fun ⟨b, hb⟩ ↦ ⟨(simpleReflection k).1 b,
+      { toFun := fun ⟨a, ha⟩ ↦ ⟨(simpleReflection k).val a, ⟨hpres a ha.1, ha.2⟩⟩
+        invFun := fun ⟨b, hb⟩ ↦ ⟨(simpleReflection k).val b,
           ⟨hpres b hb.1, by simpa [coe_simpleReflection] using hb.2⟩⟩
         left_inv := fun ⟨_, _⟩ ↦ by simp [coe_simpleReflection]
         right_inv := fun ⟨_, _⟩ ↦ by simp [coe_simpleReflection] }
 
 /-- Bruhat comparison with a simple reflection: $s_k \le w \iff \exists a \le k,\ k < w(a)$. -/
 theorem simpleReflection_le_iff (k : ℤ) (w : symmZ) :
-    simpleReflection k ≤ w ↔ ∃ a ≤ k, k < w.1 a := by
+    simpleReflection k ≤ w ↔ ∃ a ≤ k, k < w.val a := by
   rw [le_iff_forall_bruhatRank_le]
   refine ⟨fun h ↦ ?_, fun ⟨a, hak, hwa⟩ p q ↦ ?_⟩
   · have hk := h k k
     rw [bruhatRank_simpleReflection] at hk
     simp only [sub_self, Int.toNat_zero, true_and, ↓reduceIte, zero_add] at hk
-    have hpos : 0 < (bruhatRankSet w.1 k k).ncard := by rw [← bruhatRank_def]; omega
-    obtain ⟨a, ha⟩ := (Set.ncard_pos (finite_bruhatRankSet w.2 k k)).mp hpos
+    have hpos : 0 < (bruhatRankSet w.val k k).ncard := by rw [← bruhatRank_def]; omega
+    obtain ⟨a, ha⟩ := (Set.ncard_pos (finite_bruhatRankSet w.property k k)).mp hpos
     exact ⟨a, ha.1, ha.2⟩
   · rw [bruhatRank_simpleReflection]
     split_ifs with hpq
     · rcases hpq with ⟨rfl, rfl⟩
       simp only [sub_self, Int.toNat_zero, zero_add]
-      have hpos := (Set.ncard_pos (finite_bruhatRankSet w.2 _ _)).mpr ⟨a, hak, hwa⟩
+      have hpos := (Set.ncard_pos (finite_bruhatRankSet w.property _ _)).mpr ⟨a, hak, hwa⟩
       rw [← bruhatRank_def] at hpos; omega
-    · rw [add_zero, ← bruhatRank_one]; exact bruhatRank_one_le w.2 p q
+    · rw [add_zero, ← bruhatRank_one]; exact bruhatRank_one_le w.property p q
 
 /-- Non-degeneracy witness for Bruhat order: $1 < s_0$ and $s_0 \not\le s_1$. -/
 lemma one_lt_simpleReflection_zero_and_not_le :
@@ -726,12 +728,12 @@ theorem finite_inversionSet {w : Equiv.Perm ℤ} (hw : w ∈ symmZ) :
 
 /-- The finite inversion set of $w \in \mathcal{S}_{\mathbb{Z}}$ as a `Finset (ℤ × ℤ)`. -/
 noncomputable def inversionFinset (w : symmZ) : Finset (ℤ × ℤ) :=
-  (finite_inversionSet w.2).toFinset
+  (finite_inversionSet w.property).toFinset
 
 @[simp, grind =]
 lemma mem_inversionFinset_iff {w : symmZ} {p : ℤ × ℤ} :
-    p ∈ inversionFinset w ↔ p.1 < p.2 ∧ w.1 p.2 < w.1 p.1 :=
-  (finite_inversionSet w.2).mem_toFinset
+    p ∈ inversionFinset w ↔ p.1 < p.2 ∧ w.val p.2 < w.val p.1 :=
+  (finite_inversionSet w.property).mem_toFinset
 
 /-- The Coxeter length $\ell(w) = \#\{i < j \mid w(i) > w(j)\}$. -/
 noncomputable def length (w : ℤ → ℤ) : ℕ := (inversionSet w).ncard
@@ -741,7 +743,7 @@ lemma length_def (w : ℤ → ℤ) : length w = (inversionSet w).ncard := by rfl
 lemma length_eq_natCard (w : ℤ → ℤ) : length w = Nat.card (inversionSet w) :=
   (Nat.card_coe_set_eq _).symm
 
-lemma length_eq_card_inversionFinset (w : symmZ) : length w.1 = (inversionFinset w).card := by
+lemma length_eq_card_inversionFinset (w : symmZ) : length w.val = (inversionFinset w).card := by
   rw [length, ← Set.ncard_coe_finset, inversionFinset, Set.Finite.coe_toFinset]
 
 @[simp]
@@ -790,10 +792,10 @@ theorem length_inv (w : Equiv.Perm ℤ) : length (w⁻¹ : Equiv.Perm ℤ) = len
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ by simp }
 
 /-- Every simple reflection $s_k$ has Coxeter length $1$. -/
-theorem length_simpleReflection (k : ℤ) : length (simpleReflection k).1 = 1 := by
-  have hfix : ∀ i ∉ Set.Icc k (k + 1), (simpleReflection k).1 i = i := fun i hi ↦
+theorem length_simpleReflection (k : ℤ) : length (simpleReflection k).val = 1 := by
+  have hfix : ∀ i ∉ Set.Icc k (k + 1), (simpleReflection k).val i = i := fun i hi ↦
     simpleReflection_apply_of_ne (fun h ↦ hi ⟨h.ge, by omega⟩) (fun h ↦ hi ⟨by omega, h.le⟩)
-  have hset : inversionSet (simpleReflection k).1 = {(k, k + 1)} := by
+  have hset : inversionSet (simpleReflection k).val = {(k, k + 1)} := by
     ext ⟨i, j⟩; simp only [Set.mem_singleton_iff, Prod.mk.injEq]
     refine ⟨fun h ↦ ?_, fun ⟨hi, hj⟩ ↦ by subst hi hj; simp⟩
     obtain ⟨hi, hj⟩ := inversionSet_subset_Icc_prod hfix h
@@ -817,25 +819,25 @@ private lemma swap_lt_swap_of_ne_pair {k i j : ℤ} (hij : i < j) (hne : (i, j) 
         · rw [Equiv.swap_apply_of_ne_of_ne hj1 hj2]; exact hij
 
 /-- Right multiplication by $s_k$ increases Coxeter length by $1$ whenever $w(k) < w(k + 1)$. -/
-theorem length_mul_simpleReflection_of_lt (w : symmZ) (k : ℤ) (h : w.1 k < w.1 (k + 1)) :
-    length (w * simpleReflection k).1 = length w.1 + 1 := by
+theorem length_mul_simpleReflection_of_lt (w : symmZ) (k : ℤ) (h : w.val k < w.val (k + 1)) :
+    length (w * simpleReflection k).val = length w.val + 1 := by
   let s : Equiv.Perm ℤ := Equiv.swap k (k + 1)
   let φ : ℤ × ℤ → ℤ × ℤ := fun p ↦ (s p.1, s p.2)
   have hφ_inj : Function.Injective φ := fun ⟨a, b⟩ ⟨c, d⟩ hcd ↦ by
     simp only [φ, Prod.mk.injEq] at hcd
     exact Prod.ext (s.injective hcd.1) (s.injective hcd.2)
-  have hmem : (k, k + 1) ∈ inversionSet (w * simpleReflection k).1 := by
+  have hmem : (k, k + 1) ∈ inversionSet (w * simpleReflection k).val := by
     simp only [mem_inversionSet_iff, Subgroup.coe_mul, Equiv.Perm.mul_apply,
       simpleReflection_apply_self, simpleReflection_apply_add_one]
     exact ⟨by omega, h⟩
-  have hnotmem : (k, k + 1) ∉ φ '' inversionSet w.1 := by
+  have hnotmem : (k, k + 1) ∉ φ '' inversionSet w.val := by
     rintro ⟨⟨i, j⟩, ⟨hij, _⟩, heq⟩
     simp only [φ, Prod.mk.injEq] at heq
     have hi : i = k + 1 := by simpa [s] using congr_arg s heq.1
     have hj : j = k := by simpa [s] using congr_arg s heq.2
     omega
-  have heq : inversionSet (w * simpleReflection k).1 =
-      insert (k, k + 1) (φ '' inversionSet w.1) := by
+  have heq : inversionSet (w * simpleReflection k).val =
+      insert (k, k + 1) (φ '' inversionSet w.val) := by
     ext ⟨a, b⟩
     simp only [Set.mem_insert_iff, Set.mem_image, Prod.mk.injEq]
     refine ⟨fun hab ↦ ?_, fun hab ↦ ?_⟩
@@ -844,25 +846,25 @@ theorem length_mul_simpleReflection_of_lt (w : symmZ) (k : ℤ) (h : w.1 k < w.1
       · refine Or.inr ⟨(s a, s b), ⟨?_, ?_⟩, by simp [φ, s]⟩
         · exact swap_lt_swap_of_ne_pair hab.1 fun h' ↦
             hpair ⟨congr_arg Prod.fst h', congr_arg Prod.snd h'⟩
-        · have h2 : (w * simpleReflection k).1 b < (w * simpleReflection k).1 a := hab.2
+        · have h2 : (w * simpleReflection k).val b < (w * simpleReflection k).val a := hab.2
           simpa only [Subgroup.coe_mul, Equiv.Perm.mul_apply, coe_simpleReflection, s] using h2
     · rcases hab with ⟨rfl, rfl⟩ | ⟨⟨i, j⟩, hij, rfl, rfl⟩
       · exact hmem
       · refine ⟨swap_lt_swap_of_ne_pair hij.1 fun h' ↦ ?_, ?_⟩
         · have hi : i = k := congr_arg Prod.fst h'
           have hj : j = k + 1 := congr_arg Prod.snd h'
-          have h2 : w.1 j < w.1 i := hij.2
+          have h2 : w.val j < w.val i := hij.2
           rw [hi, hj] at h2; omega
-        · change (w * simpleReflection k).1 (s j) < (w * simpleReflection k).1 (s i)
+        · change (w * simpleReflection k).val (s j) < (w * simpleReflection k).val (s i)
           simpa only [Subgroup.coe_mul, Equiv.Perm.mul_apply, coe_simpleReflection, s,
             Equiv.swap_apply_self] using hij.2
-  rw [length, heq, Set.ncard_insert_of_notMem hnotmem ((finite_inversionSet w.2).image φ),
+  rw [length, heq, Set.ncard_insert_of_notMem hnotmem ((finite_inversionSet w.property).image φ),
     Set.ncard_image_of_injective _ hφ_inj, ← length_def]
 
 /-- Right multiplication by $s_k$ decreases Coxeter length by $1$ whenever $w(k + 1) < w(k)$. -/
-theorem length_mul_simpleReflection_of_gt (w : symmZ) (k : ℤ) (h : w.1 (k + 1) < w.1 k) :
-    length (w * simpleReflection k).1 + 1 = length w.1 := by
-  have hlt : (w * simpleReflection k).1 k < (w * simpleReflection k).1 (k + 1) := by
+theorem length_mul_simpleReflection_of_gt (w : symmZ) (k : ℤ) (h : w.val (k + 1) < w.val k) :
+    length (w * simpleReflection k).val + 1 = length w.val := by
+  have hlt : (w * simpleReflection k).val k < (w * simpleReflection k).val (k + 1) := by
     simpa [Subgroup.coe_mul, Equiv.Perm.mul_apply] using h
   have hstep := length_mul_simpleReflection_of_lt (w * simpleReflection k) k hlt
   rw [mul_assoc, simpleReflection_mul_self, mul_one] at hstep
@@ -871,25 +873,25 @@ theorem length_mul_simpleReflection_of_gt (w : symmZ) (k : ℤ) (h : w.1 (k + 1)
 /-- Every non-identity permutation in $\mathcal{S}_{\mathbb{Z}}$ has a descent
 $w(k + 1) < w(k)$. -/
 theorem exists_descent_of_ne_one (w : symmZ) (hw : w ≠ 1) :
-    ∃ k : ℤ, w.1 (k + 1) < w.1 k := by
+    ∃ k : ℤ, w.val (k + 1) < w.val k := by
   by_contra hno
   push Not at hno
-  have hmono : StrictMono w.1 := strictMono_int_of_lt_succ fun k ↦
+  have hmono : StrictMono w.val := strictMono_int_of_lt_succ fun k ↦
     lt_of_le_of_ne (hno k) fun heq ↦ by
-      have : k = k + 1 := w.1.injective heq
+      have : k = k + 1 := w.val.injective heq
       omega
-  have hempty : inversionSet w.1 = ∅ := by
+  have hempty : inversionSet w.val = ∅ := by
     ext ⟨i, j⟩
     simp only [mem_inversionSet_iff, Set.mem_empty_iff_false, iff_false, not_and, not_lt]
     exact fun hij ↦ (hmono hij).le
-  have hlen : length w.1 = 0 := by rw [length, hempty, Set.ncard_empty]
-  exact hw (Subtype.ext ((length_eq_zero_iff w.2).mp hlen))
+  have hlen : length w.val = 0 := by rw [length, hempty, Set.ncard_empty]
+  exact hw (Subtype.ext ((length_eq_zero_iff w.property).mp hlen))
 
 /-- Shifting any $w \in \mathcal{S}_{\mathbb{Z}}$ by a sufficiently large $m \in \mathbb{N}$
 conjugates $w$ into $\mathcal{S}_+$. -/
 theorem exists_mem_symmPos_shift (w : symmZ) :
-    ∃ m : ℕ, Equiv.addLeft (m : ℤ) * w.1 * Equiv.addLeft (-(m : ℤ)) ∈ symmPos := by
-  obtain ⟨n, _, hn⟩ := exists_pos_forall_apply_eq_self_of_mem_symmZ w.2
+    ∃ m : ℕ, Equiv.addLeft (m : ℤ) * w.val * Equiv.addLeft (-(m : ℤ)) ∈ symmPos := by
+  obtain ⟨n, _, hn⟩ := exists_pos_forall_apply_eq_self_of_mem_symmZ w.property
   refine ⟨n + 1, mem_symmZ_iff_exists_Icc.mpr ⟨1, 2 * (n : ℤ) + 1, fun i hi ↦ ?_⟩, fun i hi ↦ ?_⟩
   · rw [Set.mem_Icc] at hi
     simp only [Equiv.Perm.mul_apply, Equiv.coe_addLeft]
@@ -900,11 +902,11 @@ theorem exists_mem_symmPos_shift (w : symmZ) :
 /-- Length-additive multiplication in $\mathcal{S}_{\mathbb{Z}}$: $u \cdot v = w$ with
 $\ell(u) + \ell(v) = \ell(w)$. -/
 @[expose] def IsLengthAdditiveMul (u v w : symmZ) : Prop :=
-  u * v = w ∧ length u.1 + length v.1 = length w.1
+  u * v = w ∧ length u.val + length v.val = length w.val
 
 @[simp, grind =]
 lemma isLengthAdditiveMul_iff {u v w : symmZ} :
-    IsLengthAdditiveMul u v w ↔ u * v = w ∧ length u.1 + length v.1 = length w.1 := Iff.rfl
+    IsLengthAdditiveMul u v w ↔ u * v = w ∧ length u.val + length v.val = length w.val := Iff.rfl
 
 lemma isLengthAdditiveMul_one_left (w : symmZ) : IsLengthAdditiveMul 1 w w := by
   simp [IsLengthAdditiveMul]
@@ -915,8 +917,8 @@ lemma isLengthAdditiveMul_one_right (w : symmZ) : IsLengthAdditiveMul w 1 w := b
 lemma isLengthAdditiveMul_inv {u v w : symmZ} (h : IsLengthAdditiveMul u v w) :
     IsLengthAdditiveMul v⁻¹ u⁻¹ w⁻¹ := by
   refine ⟨by rw [← mul_inv_rev, h.1], ?_⟩
-  change length (v.1⁻¹ : Equiv.Perm ℤ) + length (u.1⁻¹ : Equiv.Perm ℤ) =
-    length (w.1⁻¹ : Equiv.Perm ℤ)
+  change length (v.val⁻¹ : Equiv.Perm ℤ) + length (u.val⁻¹ : Equiv.Perm ℤ) =
+    length (w.val⁻¹ : Equiv.Perm ℤ)
   rw [length_inv, length_inv, length_inv]; have := h.2; omega
 
 /-- Non-trivial positive witness for `IsLengthAdditiveMul`: $s_0 \cdot s_1$ is length-additive. -/
@@ -924,7 +926,7 @@ lemma exists_isLengthAdditiveMul_ne_one :
     ∃ u v w : symmZ, u ≠ 1 ∧ v ≠ 1 ∧ IsLengthAdditiveMul u v w := by
   refine ⟨simpleReflection 0, simpleReflection 1, simpleReflection 0 * simpleReflection 1,
     simpleReflection_ne_one 0, simpleReflection_ne_one 1, rfl, ?_⟩
-  have hlt : (simpleReflection 0).1 1 < (simpleReflection 0).1 (1 + 1) := by decide
+  have hlt : (simpleReflection 0).val 1 < (simpleReflection 0).val (1 + 1) := by decide
   rw [length_mul_simpleReflection_of_lt _ 1 hlt, length_simpleReflection, length_simpleReflection]
 
 /-- Negative witness for `IsLengthAdditiveMul`: $s_0 \cdot s_0 = 1$ is not length-additive. -/

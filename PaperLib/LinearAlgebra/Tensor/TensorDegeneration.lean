@@ -61,6 +61,8 @@ This module develops the calculus of polynomial degenerations on `PaperLib.Tenso
   (1980), 87–97. doi:10.1007/BF02575865
 * P. Bürgisser, M. Clausen, and M. A. Shokrollahi, *Algebraic Complexity Theory*, Springer, 1997.
   doi:10.1007/978-3-662-03338-8
+* Huanyi Zhou, *Asymptotic Rank of Weighted Graph Tensors via Completely Positive Bounds*,
+  arXiv:2610.34273 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +117,7 @@ all degrees `< a` and degree-`a` coefficient equal to `S`. -/
   | Option.some _, Option.none => False
   | Option.some qS, Option.some qT =>
     Quotient.lift₂ (fun S T : {X : TensorArray k F // X.IsNonzero} ↦
-      ArrayDegeneratesWithOrder a S.1 T.1)
+      ArrayDegeneratesWithOrder a S.val T.val)
       (fun S₁ T₁ S₂ T₂ hS hT ↦ propext <| by
         have hcongr : ∀ {X₁ Y₁ X₂ Y₂ : TensorArray k F},
             X₁.CoordPermEquiv X₂ → Y₁.CoordPermEquiv Y₂ →
@@ -170,8 +172,8 @@ theorem DegeneratesToWithOrder.of_le {S T : TensorSemiring k F} (h : S ≤ T) :
     obtain ⟨L, hL⟩ := (some_le_some_iff S T).mp h
     refine ⟨fun d ↦ (L d).map Polynomial.C, fun j ↦ ⟨fun t ht ↦ by omega, ?_⟩⟩
     have hj := applyLocal_entry_eq hL j
-    have hpoly : (∑ i, Polynomial.C (T.1.entry i) * ∏ d, (L d).map Polynomial.C (j d) (i d)) =
-        Polynomial.C (S.1.entry j) := by
+    have hpoly : (∑ i, Polynomial.C (T.val.entry i) * ∏ d, (L d).map Polynomial.C (j d) (i d)) =
+        Polynomial.C (S.val.entry j) := by
       rw [← hj, map_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [map_mul, map_prod]; rfl
     exact (congrArg (fun P : Polynomial F ↦ P.coeff 0) hpoly).trans Polynomial.coeff_C_zero
@@ -196,11 +198,11 @@ theorem DegeneratesToWithOrder.shift {a : ℕ} {S T : TensorSemiring k F}
     obtain ⟨T, rfl⟩ := Quotient.exists_rep qT
     obtain ⟨L, hL⟩ := h
     let d₀ : Fin k := ⟨0, by omega⟩
-    let L' : ∀ d : Fin k, Matrix (Fin (S.1.dims d)) (Fin (T.1.dims d)) (Polynomial F) :=
+    let L' : ∀ d : Fin k, Matrix (Fin (S.val.dims d)) (Fin (T.val.dims d)) (Polynomial F) :=
       fun d ↦ Matrix.of fun j i ↦ (if d = d₀ then Polynomial.X ^ b else 1) * L d j i
     refine ⟨L', fun j ↦ ?_⟩
-    have hP : (∑ i, Polynomial.C (T.1.entry i) * ∏ d, L' d (j d) (i d)) =
-        Polynomial.X ^ b * (∑ i, Polynomial.C (T.1.entry i) * ∏ d, L d (j d) (i d)) := by
+    have hP : (∑ i, Polynomial.C (T.val.entry i) * ∏ d, L' d (j d) (i d)) =
+        Polynomial.X ^ b * (∑ i, Polynomial.C (T.val.entry i) * ∏ d, L d (j d) (i d)) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       have hprod : ∏ d, L' d (j d) (i d) = Polynomial.X ^ b * ∏ d, L d (j d) (i d) := by
@@ -287,7 +289,7 @@ theorem DegeneratesTo.trans {A B C : TensorSemiring k F}
             by_cases hsm : s = m
             · subst hsm
               rw [ifPos rfl, add_comm (s * D) r, Polynomial.coeff_X_pow_mul]
-            · rw [ifNeg hsm, zero_mul]
+            · rw [ifNeg (Ne.symm hsm), zero_mul]
               rcases lt_trichotomy s m with hlt | heq | hgt
               · by_cases hp0 : p = 0
                 · simp [hp0]
@@ -366,8 +368,8 @@ theorem DegeneratesToWithOrder.mul {a₁ a₂ : ℕ} {A₁ B₁ A₂ B₂ : Tens
       rw [some_mul_some, some_mul_some]
       obtain ⟨L₁, hL₁⟩ := h₁
       obtain ⟨L₂, hL₂⟩ := h₂
-      set SA := A₁.1.kroneckerMul A₂.1
-      set TB := B₁.1.kroneckerMul B₂.1
+      set SA := A₁.val.kroneckerMul A₂.val
+      set TB := B₁.val.kroneckerMul B₂.val
       let L : ∀ d : Fin k,
           Matrix (Fin (SA.dims d)) (Fin (TB.dims d)) (Polynomial F) :=
         fun d ↦ Matrix.of fun j i ↦
@@ -378,13 +380,13 @@ theorem DegeneratesToWithOrder.mul {a₁ a₂ : ℕ} {A₁ B₁ A₂ B₂ : Tens
             L₁ d (finProdFinEquiv.symm j).1 (finProdFinEquiv.symm i).1 *
               L₂ d (finProdFinEquiv.symm j).2 (finProdFinEquiv.symm i).2 := fun _ _ _ ↦ rfl
       refine ⟨L, fun u ↦ ?_⟩
-      let j₁ : ∀ d, Fin (A₁.1.dims d) := fun d ↦ (finProdFinEquiv.symm (u d)).1
-      let j₂ : ∀ d, Fin (A₂.1.dims d) := fun d ↦ (finProdFinEquiv.symm (u d)).2
-      let P₁ : Polynomial F := ∑ i₁, Polynomial.C (B₁.1.entry i₁) * ∏ d, L₁ d (j₁ d) (i₁ d)
-      let P₂ : Polynomial F := ∑ i₂, Polynomial.C (B₂.1.entry i₂) * ∏ d, L₂ d (j₂ d) (i₂ d)
+      let j₁ : ∀ d, Fin (A₁.val.dims d) := fun d ↦ (finProdFinEquiv.symm (u d)).1
+      let j₂ : ∀ d, Fin (A₂.val.dims d) := fun d ↦ (finProdFinEquiv.symm (u d)).2
+      let P₁ : Polynomial F := ∑ i₁, Polynomial.C (B₁.val.entry i₁) * ∏ d, L₁ d (j₁ d) (i₁ d)
+      let P₂ : Polynomial F := ∑ i₂, Polynomial.C (B₂.val.entry i₂) * ∏ d, L₂ d (j₂ d) (i₂ d)
       have hprod_P : (∑ i : ∀ d, Fin (TB.dims d), Polynomial.C (TB.entry i) *
           ∏ d, L d (u d) (i d)) = P₁ * P₂ := by
-        let pairEquiv : ((∀ d, Fin (B₁.1.dims d)) × (∀ d, Fin (B₂.1.dims d))) ≃
+        let pairEquiv : ((∀ d, Fin (B₁.val.dims d)) × (∀ d, Fin (B₂.val.dims d))) ≃
             (∀ d, Fin (TB.dims d)) :=
           { toFun := fun p d ↦ finProdFinEquiv (p.1 d, p.2 d)
             invFun := fun i ↦ (fun d ↦ (finProdFinEquiv.symm (i d)).1,
@@ -453,12 +455,12 @@ theorem DegeneratesTo.pow {S T : TensorSemiring k F} (h : DegeneratesTo S T) (N 
   obtain ⟨a, ha⟩ := h
   exact ⟨a * N, ha.pow N⟩
 
-private theorem finSumSymm_inl {m n : ℕ} (x : Fin (m + n)) (hlt : x.1 < m) :
-    finSumFinEquiv.symm x = Sum.inl ⟨x.1, hlt⟩ :=
+private theorem finSumSymm_inl {m n : ℕ} (x : Fin (m + n)) (hlt : x.val < m) :
+    finSumFinEquiv.symm x = Sum.inl ⟨x.val, hlt⟩ :=
   finSumFinEquiv.injective (by simp [Fin.castAdd])
 
-private theorem finSumSymm_inr {m n : ℕ} (x : Fin (m + n)) (hge : m ≤ x.1) :
-    finSumFinEquiv.symm x = Sum.inr ⟨x.1 - m, Nat.sub_lt_left_of_lt_add hge x.2⟩ :=
+private theorem finSumSymm_inr {m n : ℕ} (x : Fin (m + n)) (hge : m ≤ x.val) :
+    finSumFinEquiv.symm x = Sum.inr ⟨x.val - m, Nat.sub_lt_left_of_lt_add hge x.isLt⟩ :=
   finSumFinEquiv.injective (by ext; simp [Fin.natAdd]; omega)
 
 /-- **Compatibility of degeneration with Kronecker direct sum**. -/
@@ -495,8 +497,8 @@ theorem DegeneratesTo.add {A₁ B₁ A₂ B₂ : TensorSemiring k F}
       rw [some_add_some, some_add_some]
       obtain ⟨L₁, hL₁⟩ := hs₁
       obtain ⟨L₂, hL₂⟩ := hs₂
-      set SA := A₁.1.kroneckerAdd A₂.1
-      set TB := B₁.1.kroneckerAdd B₂.1
+      set SA := A₁.val.kroneckerAdd A₂.val
+      set TB := B₁.val.kroneckerAdd B₂.val
       let L : ∀ d : Fin k, Matrix (Fin (SA.dims d)) (Fin (TB.dims d)) (Polynomial F) :=
         fun d ↦ Matrix.of fun j i ↦
           match finSumFinEquiv.symm j, finSumFinEquiv.symm i with
@@ -504,16 +506,16 @@ theorem DegeneratesTo.add {A₁ B₁ A₂ B₂ : TensorSemiring k F}
           | .inr j₂, .inr i₂ => L₂ d j₂ i₂
           | _, _ => 0
       refine ⟨a, L, fun u ↦ ?_⟩
-      by_cases huL : ∀ d : Fin k, (u d).1 < A₁.1.dims d
-      · let emb₁ : (∀ d, Fin (B₁.1.dims d)) ↪ (∀ d, Fin (TB.dims d)) :=
-          ⟨fun i₁ d ↦ Fin.castAdd (B₂.1.dims d) (i₁ d), fun x y h ↦ funext fun d ↦
+      by_cases huL : ∀ d : Fin k, (u d).val < A₁.val.dims d
+      · let emb₁ : (∀ d, Fin (B₁.val.dims d)) ↪ (∀ d, Fin (TB.dims d)) :=
+          ⟨fun i₁ d ↦ Fin.castAdd (B₂.val.dims d) (i₁ d), fun x y h ↦ funext fun d ↦
             Fin.castAdd_injective _ _ (congrFun h d)⟩
         have hvan : ∀ i : ∀ d, Fin (TB.dims d), i ∉ Finset.univ.map emb₁ →
             Polynomial.C (TB.entry i) * ∏ d, L d (u d) (i d) = 0 := by
           intro i hi
-          have hex : ∃ d : Fin k, ¬ (i d).1 < B₁.1.dims d := by
+          have hex : ∃ d : Fin k, ¬ (i d).val < B₁.val.dims d := by
             by_contra hall; push Not at hall
-            exact hi (Finset.mem_map.mpr ⟨fun d ↦ ⟨(i d).1, hall d⟩, Finset.mem_univ _,
+            exact hi (Finset.mem_map.mpr ⟨fun d ↦ ⟨(i d).val, hall d⟩, Finset.mem_univ _,
               funext fun _ ↦ Fin.ext rfl⟩)
           obtain ⟨d, hd⟩ := hex
           rw [Finset.prod_eq_zero (Finset.mem_univ d), mul_zero]
@@ -522,53 +524,53 @@ theorem DegeneratesTo.add {A₁ B₁ A₂ B₂ : TensorSemiring k F}
           dsimp only [L]; rw [Matrix.of_apply, hud, hi₂]
         have hP_eq : (∑ i : ∀ d, Fin (TB.dims d), Polynomial.C (TB.entry i) *
             ∏ d, L d (u d) (i d)) =
-            ∑ i₁, Polynomial.C (B₁.1.entry i₁) * ∏ d, L₁ d ⟨(u d).1, huL d⟩ (i₁ d) := by
+            ∑ i₁, Polynomial.C (B₁.val.entry i₁) * ∏ d, L₁ d ⟨(u d).val, huL d⟩ (i₁ d) := by
           rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb₁))
             (fun i _ hi ↦ hvan i hi), Finset.sum_map]
           refine Finset.sum_congr rfl fun i₁ _ ↦ ?_
-          rw [show TB.entry (emb₁ i₁) = B₁.1.entry i₁ from
-            TensorArray.kroneckerAdd_entry_left B₁.1 B₂.1 i₁]
+          rw [show TB.entry (emb₁ i₁) = B₁.val.entry i₁ from
+            TensorArray.kroneckerAdd_entry_left B₁.val B₂.val i₁]
           congr 1; refine Finset.prod_congr rfl fun d _ ↦ ?_
           have hud := finSumSymm_inl (u d) (huL d)
           have hemb : finSumFinEquiv.symm (emb₁ i₁ d) = .inl (i₁ d) :=
-            finSumSymm_inl (emb₁ i₁ d) (i₁ d).2
+            finSumSymm_inl (emb₁ i₁ d) (i₁ d).isLt
           dsimp only [L]; rw [Matrix.of_apply, hud, hemb]
         dsimp only; rw [hP_eq]
-        have hRHS : SA.entry u = A₁.1.entry (fun d ↦ ⟨(u d).1, huL d⟩) :=
-          TensorArray.kroneckerAdd_entry_of_lt A₁.1 A₂.1 u huL
-        rw [hRHS]; exact hL₁ (fun d ↦ ⟨(u d).1, huL d⟩)
-      · by_cases huR : ∀ d : Fin k, A₁.1.dims d ≤ (u d).1
-        · let emb₂ : (∀ d, Fin (B₂.1.dims d)) ↪ (∀ d, Fin (TB.dims d)) :=
-            ⟨fun i₂ d ↦ Fin.natAdd (B₁.1.dims d) (i₂ d), fun x y h ↦ funext fun d ↦
+        have hRHS : SA.entry u = A₁.val.entry (fun d ↦ ⟨(u d).val, huL d⟩) :=
+          TensorArray.kroneckerAdd_entry_of_lt A₁.val A₂.val u huL
+        rw [hRHS]; exact hL₁ (fun d ↦ ⟨(u d).val, huL d⟩)
+      · by_cases huR : ∀ d : Fin k, A₁.val.dims d ≤ (u d).val
+        · let emb₂ : (∀ d, Fin (B₂.val.dims d)) ↪ (∀ d, Fin (TB.dims d)) :=
+            ⟨fun i₂ d ↦ Fin.natAdd (B₁.val.dims d) (i₂ d), fun x y h ↦ funext fun d ↦
               Fin.natAdd_injective _ _ (congrFun h d)⟩
-          have hemb₂_app : ∀ i₂ d, emb₂ i₂ d = Fin.natAdd (B₁.1.dims d) (i₂ d) := fun _ _ ↦ rfl
+          have hemb₂_app : ∀ i₂ d, emb₂ i₂ d = Fin.natAdd (B₁.val.dims d) (i₂ d) := fun _ _ ↦ rfl
           have hvan : ∀ i : ∀ d, Fin (TB.dims d), i ∉ Finset.univ.map emb₂ →
               Polynomial.C (TB.entry i) * ∏ d, L d (u d) (i d) = 0 := by
             intro i hi
-            have hex : ∃ d : Fin k, (i d).1 < B₁.1.dims d := by
+            have hex : ∃ d : Fin k, (i d).val < B₁.val.dims d := by
               by_contra hall; push Not at hall
-              exact hi (Finset.mem_map.mpr ⟨fun d ↦ ⟨(i d).1 - B₁.1.dims d,
-                Nat.sub_lt_left_of_lt_add (hall d) (i d).2⟩, Finset.mem_univ _,
+              exact hi (Finset.mem_map.mpr ⟨fun d ↦ ⟨(i d).val - B₁.val.dims d,
+                Nat.sub_lt_left_of_lt_add (hall d) (i d).isLt⟩, Finset.mem_univ _,
                 funext fun d ↦ Fin.ext (by
-                  have hv := Fin.val_natAdd (B₁.1.dims d)
-                    ⟨(i d).1 - B₁.1.dims d, Nat.sub_lt_left_of_lt_add (hall d) (i d).2⟩
-                  change (Fin.natAdd (B₁.1.dims d) _).1 = (i d).1
+                  have hv := Fin.val_natAdd (B₁.val.dims d)
+                    ⟨(i d).val - B₁.val.dims d, Nat.sub_lt_left_of_lt_add (hall d) (i d).isLt⟩
+                  change (Fin.natAdd (B₁.val.dims d) _).val = (i d).val
                   rw [hv]; dsimp; have := hall d; omega)⟩)
             obtain ⟨d, hd⟩ := hex
             rw [Finset.prod_eq_zero (Finset.mem_univ d), mul_zero]
             have hud := finSumSymm_inr (u d) (huR d)
             have hid := finSumSymm_inl (i d) hd
             dsimp only [L]; rw [Matrix.of_apply, hud, hid]
-          let j₂ : ∀ d, Fin (A₂.1.dims d) := fun d ↦
-            ⟨(u d).1 - A₁.1.dims d, Nat.sub_lt_left_of_lt_add (huR d) (u d).2⟩
+          let j₂ : ∀ d, Fin (A₂.val.dims d) := fun d ↦
+            ⟨(u d).val - A₁.val.dims d, Nat.sub_lt_left_of_lt_add (huR d) (u d).isLt⟩
           have hP_eq : (∑ i : ∀ d, Fin (TB.dims d), Polynomial.C (TB.entry i) *
               ∏ d, L d (u d) (i d)) =
-              ∑ i₂, Polynomial.C (B₂.1.entry i₂) * ∏ d, L₂ d (j₂ d) (i₂ d) := by
+              ∑ i₂, Polynomial.C (B₂.val.entry i₂) * ∏ d, L₂ d (j₂ d) (i₂ d) := by
             rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb₂))
               (fun i _ hi ↦ hvan i hi), Finset.sum_map]
             refine Finset.sum_congr rfl fun i₂ _ ↦ ?_
-            rw [show TB.entry (emb₂ i₂) = B₂.1.entry i₂ from
-              TensorArray.kroneckerAdd_entry_right B₁.1 B₂.1 i₂]
+            rw [show TB.entry (emb₂ i₂) = B₂.val.entry i₂ from
+              TensorArray.kroneckerAdd_entry_right B₁.val B₂.val i₂]
             congr 1; refine Finset.prod_congr rfl fun d _ ↦ ?_
             have hud : finSumFinEquiv.symm (u d) = .inr (j₂ d) := finSumSymm_inr (u d) (huR d)
             have hemb : finSumFinEquiv.symm (emb₂ i₂ d) = .inr (i₂ d) := by
@@ -576,26 +578,26 @@ theorem DegeneratesTo.add {A₁ B₁ A₂ B₂ : TensorSemiring k F}
               congr 1; ext; simp
             dsimp only [L]; rw [Matrix.of_apply, hud, hemb]
           dsimp only; rw [hP_eq]
-          have hRHS : SA.entry u = A₂.1.entry j₂ :=
-            TensorArray.kroneckerAdd_entry_of_ge A₁.1 A₂.1 u huL huR
+          have hRHS : SA.entry u = A₂.val.entry j₂ :=
+            TensorArray.kroneckerAdd_entry_of_ge A₁.val A₂.val u huL huR
           rw [hRHS]; exact hL₂ j₂
         · push Not at huL huR
           obtain ⟨d₁, hd₁⟩ := huL
           obtain ⟨d₂, hd₂⟩ := huR
           have hRHS0 : SA.entry u = 0 :=
-            TensorArray.kroneckerAdd_entry_of_mixed A₁.1 A₂.1 u
+            TensorArray.kroneckerAdd_entry_of_mixed A₁.val A₂.val u
               (fun h ↦ not_lt_of_ge hd₁ (h d₁)) (fun h ↦ not_le_of_gt hd₂ (h d₂))
           have hP0 : (∑ i : ∀ d, Fin (TB.dims d), Polynomial.C (TB.entry i) *
               ∏ d, L d (u d) (i d)) = 0 := by
             refine Finset.sum_eq_zero fun i _ ↦ ?_
-            by_cases hi1 : (i d₁).1 < B₁.1.dims d₁
+            by_cases hi1 : (i d₁).val < B₁.val.dims d₁
             · rw [Finset.prod_eq_zero (Finset.mem_univ d₁), mul_zero]
               have hud1 := finSumSymm_inr (u d₁) hd₁
               have hid1 := finSumSymm_inl (i d₁) hi1
               dsimp only [L]; rw [Matrix.of_apply, hud1, hid1]
-            · by_cases hi2 : (i d₂).1 < B₁.1.dims d₂
+            · by_cases hi2 : (i d₂).val < B₁.val.dims d₂
               · have hentry0 : TB.entry i = 0 :=
-                  TensorArray.kroneckerAdd_entry_of_mixed B₁.1 B₂.1 i
+                  TensorArray.kroneckerAdd_entry_of_mixed B₁.val B₂.val i
                     (fun h ↦ hi1 (h d₁)) (fun h ↦ not_le_of_gt hi2 (h d₂))
                 rw [hentry0, map_zero, zero_mul]
               · rw [Finset.prod_eq_zero (Finset.mem_univ d₂), mul_zero]
@@ -688,14 +690,14 @@ theorem degeneratesTo_of_weights (T : TensorArray k F)
       · have he_eq : ∑ d : Fin k, e d (j d) = a := by
           apply Int.ofNat_inj.mp
           rw [hsum_e, ha_cast, hw_eq]
-        rw [ifPos he_eq, ifPos hw_eq]
+        rw [ifPos he_eq.symm, ifPos hw_eq]
       · have he_ne : ∑ d : Fin k, e d (j d) ≠ a := by
           intro heq
           apply hw_eq
           have hZ : ((∑ d : Fin k, e d (j d) : ℕ) : ℤ) = (a : ℤ) := congrArg Nat.cast heq
           rw [hsum_e, ha_cast] at hZ
           linarith
-        rw [ifNeg he_ne, ifNeg hw_eq]
+        rw [ifNeg he_ne.symm, ifNeg hw_eq]
   · have h0 : ofArray S = 0 := ofArray_eq_zero_iff.mpr hS
     rw [h0]
     exact ⟨0, trivial⟩
@@ -773,17 +775,17 @@ theorem DegeneratesToWithOrder.le_choose_mul {b : ℕ} {S T : TensorSemiring k F
   let xEquiv : Fin q ≃ {x : Fin k → ℕ // x ∈ Finset.Nat.antidiagonalTuple k b} :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcard])).symm
   set D_arr := TensorArray.diagArray (R := F) k q hq_pos
-  set K_arr := D_arr.kroneckerMul TA.1
-  let L_ext : ∀ d : Fin k, Matrix (Fin (SA.1.dims d)) (Fin (K_arr.dims d)) F :=
+  set K_arr := D_arr.kroneckerMul TA.val
+  let L_ext : ∀ d : Fin k, Matrix (Fin (SA.val.dims d)) (Fin (K_arr.dims d)) F :=
     fun d ↦ Matrix.of fun j u ↦
-      (L d j (finProdFinEquiv.symm u).2).coeff ((xEquiv (finProdFinEquiv.symm u).1).1 d)
-  have hrest : SA.1.RestrictsTo K_arr := by
+      (L d j (finProdFinEquiv.symm u).2).coeff ((xEquiv (finProdFinEquiv.symm u).1).val d)
+  have hrest : SA.val.RestrictsTo K_arr := by
     refine ⟨L_ext, ?_⟩
-    have hfun : ∀ j : ∀ d, Fin (SA.1.dims d),
+    have hfun : ∀ j : ∀ d, Fin (SA.val.dims d),
         (∑ u : ∀ d, Fin (K_arr.dims d),
-          K_arr.entry u * ∏ d : Fin k, L_ext d (j d) (u d)) = SA.1.entry j := fun j ↦ by
+          K_arr.entry u * ∏ d : Fin k, L_ext d (j d) (u d)) = SA.val.entry j := fun j ↦ by
       let d₀ : Fin k := ⟨0, NeZero.pos k⟩
-      let pairEquiv : ((Fin k → Fin q) × (∀ d, Fin (TA.1.dims d))) ≃
+      let pairEquiv : ((Fin k → Fin q) × (∀ d, Fin (TA.val.dims d))) ≃
           (∀ d, Fin (K_arr.dims d)) :=
         { toFun := fun p d ↦ finProdFinEquiv (p.1 d, p.2 d)
           invFun := fun u ↦ (fun d ↦ (finProdFinEquiv.symm (u d)).1,
@@ -795,15 +797,15 @@ theorem DegeneratesToWithOrder.le_choose_mul {b : ℕ} {S T : TensorSemiring k F
       let diagEmb : Fin q ↪ (Fin k → Fin q) :=
         ⟨fun a _ ↦ a, fun a₁ a₂ h' ↦ congrFun h' d₀⟩
       have hdiagEmb : ∀ a, diagEmb a = fun _ ↦ a := fun _ ↦ rfl
-      have hK_entry : ∀ (α : Fin k → Fin q) (i : ∀ d, Fin (TA.1.dims d)),
-          K_arr.entry (pairEquiv (α, i)) = D_arr.entry α * TA.1.entry i := fun α i ↦ by
-        rw [hpair]; exact TensorArray.kroneckerMul_entry_pair D_arr TA.1 α i
-      have hL_ext_app : ∀ (d : Fin k) (j' : Fin (SA.1.dims d)) (a : Fin q)
-          (b' : Fin (TA.1.dims d)),
-          L_ext d j' (finProdFinEquiv (a, b')) = (L d j' b').coeff ((xEquiv a).1 d) :=
+      have hK_entry : ∀ (α : Fin k → Fin q) (i : ∀ d, Fin (TA.val.dims d)),
+          K_arr.entry (pairEquiv (α, i)) = D_arr.entry α * TA.val.entry i := fun α i ↦ by
+        rw [hpair]; exact TensorArray.kroneckerMul_entry_pair D_arr TA.val α i
+      have hL_ext_app : ∀ (d : Fin k) (j' : Fin (SA.val.dims d)) (a : Fin q)
+          (b' : Fin (TA.val.dims d)),
+          L_ext d j' (finProdFinEquiv (a, b')) = (L d j' b').coeff ((xEquiv a).val d) :=
         fun d j' a b' ↦ by
           change (L d j' (finProdFinEquiv.symm (finProdFinEquiv (a, b'))).2).coeff
-            ((xEquiv (finProdFinEquiv.symm (finProdFinEquiv (a, b'))).1).1 d) = _
+            ((xEquiv (finProdFinEquiv.symm (finProdFinEquiv (a, b'))).1).val d) = _
           simp only [Equiv.symm_apply_apply]
       have hvan : ∀ α : Fin k → Fin q, α ∉ Finset.univ.map diagEmb →
           ∑ i, K_arr.entry (pairEquiv (α, i)) *
@@ -821,17 +823,17 @@ theorem DegeneratesToWithOrder.le_choose_mul {b : ℕ} {S T : TensorSemiring k F
           (∑ i, ∑ a : Fin q,
             K_arr.entry (pairEquiv (diagEmb a, i)) *
               ∏ d, L_ext d (j d) (pairEquiv (diagEmb a, i) d)) =
-          (∑ i, Polynomial.C (TA.1.entry i) * ∏ d, L d (j d) (i d)).coeff b := by
+          (∑ i, Polynomial.C (TA.val.entry i) * ∏ d, L d (j d) (i d)).coeff b := by
         rw [Polynomial.finsetSum_coeff]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Polynomial.coeff_C_mul, coeff_prod_fin]
         have h1 : ∀ a : Fin q,
             K_arr.entry (pairEquiv (diagEmb a, i)) *
               ∏ d, L_ext d (j d) (pairEquiv (diagEmb a, i) d) =
-            TA.1.entry i * ∏ d, (L d (j d) (i d)).coeff ((xEquiv a).1 d) := fun a ↦ by
+            TA.val.entry i * ∏ d, (L d (j d) (i d)).coeff ((xEquiv a).val d) := fun a ↦ by
           rw [hK_entry]
           have hprod_eq : (∏ d : Fin k, L_ext d (j d) (pairEquiv (diagEmb a, i) d)) =
-              ∏ d : Fin k, (L d (j d) (i d)).coeff ((xEquiv a).1 d) :=
+              ∏ d : Fin k, (L d (j d) (i d)).coeff ((xEquiv a).val d) :=
             Finset.prod_congr rfl fun d _ ↦ by
               rw [hpair, hdiagEmb]
               exact hL_ext_app d (j d) a (i d)
@@ -841,12 +843,12 @@ theorem DegeneratesToWithOrder.le_choose_mul {b : ℕ} {S T : TensorSemiring k F
         simp_rw [h1, ← Finset.mul_sum]
         congr 1
         rw [← Finset.sum_coe_sort (Finset.Nat.antidiagonalTuple k b)]
-        exact xEquiv.sum_comp (fun x ↦ ∏ d, (L d (j d) (i d)).coeff (x.1 d))
+        exact xEquiv.sum_comp (fun x ↦ ∏ d, (L d (j d) (i d)).coeff (x.val d))
       rw [hsum_eq]
       exact (hL j).2
-    exact (congrArg (TensorArray.mk SA.1.dims SA.1.dims_pos) (funext hfun)).trans
+    exact (congrArg (TensorArray.mk SA.val.dims SA.val.dims_pos) (funext hfun)).trans
       (by rcases SA with ⟨⟨_, _, _⟩, _⟩; rfl)
-  rw [← ofArray_eq_some SA.2, ← ofArray_eq_some TA.2, natCast_eq_diagTensor,
+  rw [← ofArray_eq_some SA.property, ← ofArray_eq_some TA.property, natCast_eq_diagTensor,
     diagTensor_pos hq_pos, ← ofArray_kroneckerMul]
   exact ofArray_le_ofArray_of_restrictsTo hrest
 

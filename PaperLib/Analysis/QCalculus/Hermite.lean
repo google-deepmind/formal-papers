@@ -23,6 +23,11 @@ raising identities, and a sign counterexample.
   `isQDiffSolutionII_discreteQHermiteII`, `discreteQHermiteIIWeight`,
   `isQIntegratingFactorII_discreteQHermiteIIWeight`, `qDeriv_discreteQHermiteIIWeight_mul`,
   `exists_counterexample_discreteQHermiteIIWeight_pos_sign`.
+
+## References
+
+* G. E. Heragy, Z. S. I. Mansour, K. M. Oraby, *Indefinite $q$-integrals from a method using
+  $q$-Ricatti equations*, arXiv:2203.01739 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

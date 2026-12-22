@@ -64,6 +64,8 @@ and generalized equivalence-relation algebras `EquivRelAlgebra s`.
   of Mathematics 74(1) (1952), 127–162, doi:10.2307/2372074.
 - Robin Hirsch and Ian Hodkinson, *Relation Algebras by Games*, Studies in Logic and the
   Foundations of Mathematics 147, Elsevier, 2002, ISBN:978-0-444-50932-1.
+* Jaš Šemrl, *Finite Representation Property for Relation Algebra Reducts*, arXiv:2111.01213
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -915,10 +917,10 @@ theorem isAtom_singleton (p : X × X) : IsAtom (ofSetRel {p} : FullRelAlgebra X)
     exact mem_bot.mp hp
   · rcases lt_iff_le_and_ne.mp hR with ⟨hle, hne⟩
     refine ext_mem fun q ↦ ⟨fun hq ↦ False.elim ?_, fun hq ↦ False.elim (mem_bot.mp hq)⟩
-    have hqp : q = p := Set.mem_singleton_iff.mp (IsConcreteLE.le_iff.mp hle hq)
+    have hqp : q = p := Set.mem_singleton_iff.mp (le_iff_mem_imp_mem.mp hle hq)
     subst hqp
     exact hne <| ext_mem fun r ↦
-      ⟨fun hr ↦ IsConcreteLE.le_iff.mp hle hr,
+      ⟨fun hr ↦ le_iff_mem_imp_mem.mp hle hr,
         fun hr ↦ by rwa [Set.mem_singleton_iff.mp hr]⟩
 
 /-- `FullRelAlgebra X` is nontrivial if and only if the base type `X` is nonempty. -/
@@ -935,7 +937,7 @@ instance isSimple_fullRelAlgebra [Nonempty X] : RelationAlgebra.IsSimple (FullRe
   toNontrivial := nontrivial_fullRelAlgebra_iff.mpr ‹Nonempty X›
   top_mul_mul_top {R} hR := by
     have hne : R.toSetRel.Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr fun hemp ↦
+      Set.ne_empty_iff_nonempty.mp fun hemp ↦
         hR (FullRelAlgebra.ext (hemp.trans toSetRel_bot.symm))
     rcases hne with ⟨⟨u, v⟩, huv⟩
     refine ext_mem fun ⟨x, y⟩ ↦ ?_
@@ -964,7 +966,7 @@ theorem isIntegral_fullRelAlgebra_iff [Nonempty X] :
     have hx : (x, x) ∈ (⊥ : FullRelAlgebra X) := h ▸ Set.mem_singleton (x, x)
     exact mem_bot.mp hx
   have hE_le_one : E ≤ 1 := by
-    refine IsConcreteLE.le_iff.mpr ?_
+    refine le_iff_mem_imp_mem.mpr ?_
     rintro ⟨a, b⟩ hab
     rcases Set.mem_singleton_iff.mp hab with ⟨rfl, rfl⟩
     exact mem_one.mpr rfl
@@ -1119,7 +1121,7 @@ def toSetRel (R : EquivRelAlgebra s) : SetRel X X :=
 `EquivRelAlgebra s`. -/
 @[expose]
 def ofSetRel (s : Setoid X) (R : SetRel X X) : EquivRelAlgebra s :=
-  ⟨{q | q.1 ∈ R}⟩
+  ⟨{q | q.val ∈ R}⟩
 
 /-- `toSetRel` is injective on `EquivRelAlgebra s`. -/
 theorem toSetRel_injective : Function.Injective (toSetRel (s := s)) := by

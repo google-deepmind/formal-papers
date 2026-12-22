@@ -25,7 +25,7 @@ This module develops Serre's improvement to the Hasse--Weil bound (Serre 1983; S
 arbitrary algebraic function field `F / k` of one variable over an exact finite constant field `k`
 (`q = |k|`, genus `g = TauCeti.genus k F`), under standard Lean axioms:
 
-`|(N_1(F / k) : ℝ) - (q + 1)| ≤ g * ⌊2 √q⌋`.
+`|(N_1(F / k): ℝ) - (q + 1)| ≤ g * ⌊2 √q⌋`.
 
 Building on the palindromic trace-polynomial and AM--GM proof in
 `PaperLib.NumberTheory.FunctionField.HasseWeilSerre` and the constant-field extension place
@@ -35,9 +35,9 @@ module provides:
 1. The Serre upper-bound function `FunctionField.serreBound q g = q + 1 + g * ⌊2 √q⌋`, its
    integer square-root identity `⌊2 √q⌋ = Nat.sqrt (4 * q)`, monotonicity, and the exact
    classification of strict improvement over the Hasse--Weil bound
-   `(serreBound q g : ℝ) < q + 1 + 2 g √q ↔ 1 ≤ g ∧ ¬ IsSquare q`.
+   `(serreBound q g: ℝ) < q + 1 + 2 g √q ↔ 1 ≤ g ∧ ¬ IsSquare q`.
 2. Serre's two-sided, upper, and lower bounds on rational places
-   `{P : TauCeti.Place k F | P.degree = 1}` in both real-floor and natural-square-root forms,
+   `{P: TauCeti.Place k F | P.degree = 1}` in both real-floor and natural-square-root forms,
    together with the genus-zero exact count and the rational-place existence criterion
    `g * ⌊2 √q⌋ ≤ q → ∃ P, P.degree = 1`.
 3. Constant-extension Serre bounds for the degree-divisor place sums
@@ -73,30 +73,36 @@ module provides:
 
 ## Source correspondence
 
-* `\label{def:ff-serre-bound}` — `FunctionField.serreBound`, `FunctionField.serreBound_def`.
-* `\label{prop:ff-serre-bound-arith}` — `FunctionField.floor_two_mul_sqrt_eq_natSqrt`,
+* — `FunctionField.serreBound`, `FunctionField.serreBound_def`.
+* — `FunctionField.floor_two_mul_sqrt_eq_natSqrt`,
   `FunctionField.serreBound_eq_natSqrt`, `FunctionField.serreBound_zero_genus`,
   `FunctionField.serreBound_sq`, `FunctionField.serreBound_mono_genus`,
   `FunctionField.serreBound_mono_card`, `FunctionField.serreBound_cast_le_hasseWeil`,
   `FunctionField.floor_two_mul_sqrt_lt_two_mul_sqrt_iff`,
   `FunctionField.serreBound_cast_lt_hasseWeil_iff`.
-* `\label{thm:ff-serre-bound}` —
+* —
   `FunctionField.abs_natCard_rationalPlaces_sub_le_genus_mul_floor_two_sqrt`,
   `FunctionField.natCard_rationalPlaces_le_serreBound`, `FunctionField.serre_bound_lower`,
   `FunctionField.natCard_rationalPlaces_le_add_mul_natSqrt`,
   `FunctionField.serre_bound_lower_natSqrt`.
-* `\label{cor:ff-serre-bound-existence}` —
+* —
   `FunctionField.natCard_rationalPlaces_eq_card_add_one_of_genus_eq_zero`,
   `FunctionField.exists_rationalPlace_of_genus_mul_floor_two_sqrt_le_card`.
-* `\label{thm:ff-serre-bound-const-ext}` —
+* —
   `FunctionField.abs_placeDegreeDivSum_sub_le_genus_mul_floor_two_sqrt_pow`,
   `FunctionField.placeDegreeDivSum_le_serreBound_pow`,
   `FunctionField.card_pow_add_one_le_placeDegreeDivSum_add`,
   `FunctionField.exists_place_degree_dvd_of_genus_mul_floor_two_sqrt_pow_le`.
-* `\label{prop:ff-serre-bound-witnesses}` — `FunctionField.ratFunc_zmod_three_serreBound_tight`,
+* — `FunctionField.ratFunc_zmod_three_serreBound_tight`,
   `FunctionField.curveX3SubX_zmod_three_serre_strict_improvement`,
   `FunctionField.weierstrass_zmod_three_attains_serreBound`,
   `FunctionField.weierstrass_zmod_three_attains_serre_bound_lower`.
+
+## References
+
+* Cesar Hilario, Rodrigo Salomão, Renato Vidal Martins, *Maximal singular curves over finite
+  fields from elliptic and hyperelliptic curves*, arXiv:2609.22557 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -420,7 +426,7 @@ private lemma natCard_rationalPlaces_weierstrass_set {k : Type*} [Field k] [Fint
         | .some x y h => some ⟨(x, y), (hP (x, y)).mp h.1⟩
       invFun := fun o ↦ match o with
         | none => .zero
-        | some p => .mk ((hP p.1).mpr p.2)
+        | some p => .mk ((hP p.val).mpr p.property)
       left_inv := fun Q ↦ by cases Q <;> rfl
       right_inv := fun o ↦ by rcases o with _ | ⟨⟨x, y⟩, h⟩ <;> rfl }
   rw [← Nat.card_congr e₁, Nat.card_congr e₂, Nat.card_eq_fintype_card, Fintype.card_option,

@@ -57,6 +57,8 @@ This module constructs the canonical path-space Gaussian white noise experiment 
   DOI: `10.1007/b13794`.
 * E. Giné and R. Nickl, *Mathematical Foundations of Infinite-Dimensional Statistical Models*,
   Cambridge University Press, 2015. DOI: `10.1017/cbo9781107337862`.
+* Alexis Derumigny, Johannes Schmidt-Hieber, *Lower bounds for the trade-off between bias and
+  mean absolute deviation*, arXiv:2303.11706 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +92,7 @@ def antiderivUnitInterval (f : ℝ → ℝ) : C(unitInterval, ℝ) := by
     ⟨fun t : unitInterval ↦ ∫ s in (0 : ℝ)..(t : ℝ), f s,
       (intervalIntegral.continuousOn_primitive_interval
         ((Set.uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)).symm ▸ hf)).comp_continuous
-        continuous_subtype_val fun t ↦ Set.Icc_subset_uIcc t.2⟩
+        continuous_subtypeVal fun t ↦ Set.Icc_subset_uIcc t.property⟩
   else 0
 
 /-- Definitional expansion of `antiderivUnitInterval`. -/
@@ -100,7 +102,7 @@ theorem antiderivUnitInterval_def (f : ℝ → ℝ) :
         ⟨fun t : unitInterval ↦ ∫ s in (0 : ℝ)..(t : ℝ), f s,
           (intervalIntegral.continuousOn_primitive_interval
             ((Set.uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)).symm ▸ hf)).comp_continuous
-            continuous_subtype_val fun t ↦ Set.Icc_subset_uIcc t.2⟩
+            continuous_subtypeVal fun t ↦ Set.Icc_subset_uIcc t.property⟩
       else 0) := by rfl
 
 /-- Evaluation of `antiderivUnitInterval f` at `t : unitInterval` when
@@ -141,8 +143,8 @@ theorem antiderivUnitInterval_sub_apply {f : ℝ → ℝ}
     antiderivUnitInterval f t - antiderivUnitInterval f s = ∫ u in (s : ℝ)..(t : ℝ), f u := by
   rw [antiderivUnitInterval_apply hf, antiderivUnitInterval_apply hf]
   exact intervalIntegral.integral_interval_sub_left
-    (intervalIntegrable_of_integrableOn_Icc hf (Set.left_mem_Icc.mpr zero_le_one) t.2)
-    (intervalIntegrable_of_integrableOn_Icc hf (Set.left_mem_Icc.mpr zero_le_one) s.2)
+    (intervalIntegrable_of_integrableOn_Icc hf (Set.left_mem_Icc.mpr zero_le_one) t.property)
+    (intervalIntegrable_of_integrableOn_Icc hf (Set.left_mem_Icc.mpr zero_le_one) s.property)
 
 /-- Congruence of `antiderivUnitInterval` under pointwise equality on `[0, 1]`. -/
 theorem antiderivUnitInterval_congr {f₁ f₂ : ℝ → ℝ}
@@ -153,7 +155,7 @@ theorem antiderivUnitInterval_congr {f₁ f₂ : ℝ → ℝ}
   ext t
   rw [antiderivUnitInterval_apply hf₁, antiderivUnitInterval_apply hf₂]
   exact intervalIntegral.integral_congr
-    (heq.mono ((Set.uIcc_of_le t.2.1).symm ▸ Set.Icc_subset_Icc le_rfl t.2.2))
+    (heq.mono ((Set.uIcc_of_le t.property.1).symm ▸ Set.Icc_subset_Icc le_rfl t.property.2))
 
 /-- The **Gaussian white noise law** $P_{\sigma, f}$ on $C([0, 1], \mathbb{R})$ with noise
 scale $\sigma \in \mathbb{R}$ and drift $f : \mathbb{R} \to \mathbb{R}$, defined as the
@@ -249,7 +251,7 @@ theorem gwnLaw.hasLaw_sub_eval {σ : ℝ} {f : ℝ → ℝ}
           (fun w : C(unitInterval, ℝ) ↦ σ • w + antiderivUnitInterval f) =
         fun w : C(unitInterval, ℝ) ↦ σ * (w t - w s) + ∫ u in (s : ℝ)..(t : ℝ), f u := by
     ext w
-    simp only [Function.comp_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul]
+    simp only [Function.comp_apply, add_apply, smul_apply, smul_eq_mul]
     rw [← antiderivUnitInterval_sub_apply hf s t]
     ring
   rw [hcomp, haff.map_eq]

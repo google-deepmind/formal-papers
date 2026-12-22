@@ -85,18 +85,18 @@ private lemma exists_starAlgebra_adjoin_sot_approx {E : Type} [NormedAddCommGrou
     exact hT_norm
   have hT0_S : T0 ∈ (S : Set (E →L[ℂ] E)).centralizer.centralizer := by
     have h1 : T0 ∈ adjoin G := SMulMemClass.smul_mem (B⁻¹ : ℂ) hT
-    rwa [← adjoin_starAlgebraAdjoin, ← SetLike.mem_coe, coe_adjoin_starSubalgebra] at h1
+    rwa [← adjoin_starAlgebraAdjoin, ← SetLike.mem_coe, coe_adjoin_coe] at h1
   let qCLM := ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) E E
   have hcl : qCLM T0 ∈ closure (qCLM '' ((S : Set (E →L[ℂ] E)) ∩ Metric.closedBall 0 1)) := by
     rw [S.closure_image_toPointwiseConvergenceCLM_inter_closedBall]
     exact ⟨T0, ⟨hT0_S, by rw [Metric.mem_closedBall, dist_zero_right]; exact hT0_norm⟩, rfl⟩
-  let U : Set (E →Lₚₜ[ℂ] E) := ⋂ m : Fin M, {F | ‖F (v m.1) - T0 (v m.1)‖ < δ / B}
+  let U : Set (E →Lₚₜ[ℂ] E) := ⋂ m : Fin M, {F | ‖F (v m.val) - T0 (v m.val)‖ < δ / B}
   have hU_open : IsOpen U :=
     isOpen_iInter_of_finite fun m ↦
-      isOpen_lt ((continuous_eval_const (v m.1)).sub continuous_const).norm continuous_const
+      isOpen_lt ((continuous_eval_const (v m.val)).sub continuous_const).norm continuous_const
   have hTU : qCLM T0 ∈ U := by
     simp only [U, Set.mem_iInter, Set.mem_ofPred_eq]
-    intro m; change ‖T0 (v m.1) - T0 (v m.1)‖ < δ / B
+    intro m; change ‖T0 (v m.val) - T0 (v m.val)‖ < δ / B
     simpa using div_pos hδ hB_pos
   obtain ⟨_, hAU, A0, ⟨hA0S, hA0ball⟩, rfl⟩ := mem_closure_iff.mp hcl U hU_open hTU
   rw [Metric.mem_closedBall, dist_zero_right] at hA0ball
@@ -118,7 +118,7 @@ private noncomputable def ratMatrixUnitSum {E : Type} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] [CompleteSpace E] {B : StarSubalgebra ℂ (E →L[ℂ] E)}
     (sys : FinMatrixUnits B) (q : ℕ →₀ ℚ × ℚ) : E →L[ℂ] E :=
   ∑ r : Fin sys.R, ∑ i : Fin (sys.d r), ∑ j : Fin (sys.d r),
-    complexRat (q (triCode r.1 i.1 j.1)) • sys.e r i j
+    complexRat (q (triCode r.val i.val j.val)) • sys.e r i j
 
 private lemma exists_ratMatrixUnitSum_approx {E : Type} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] [CompleteSpace E] {B : StarSubalgebra ℂ (E →L[ℂ] E)}
@@ -126,7 +126,7 @@ private lemma exists_ratMatrixUnitSum_approx {E : Type} [NormedAddCommGroup E]
     ∃ q : ℕ →₀ ℚ × ℚ, ‖ratMatrixUnitSum sys q - s‖ < δ := by
   obtain ⟨coeff, hcoeff⟩ := sys.hspan s hs
   have hs_eq : s = ∑ r : Fin sys.R, ∑ i : Fin (sys.d r),
-      ∑ j : Fin (sys.d r), coeff r.1 i.1 j.1 • sys.e r i j := by
+      ∑ j : Fin (sys.d r), coeff r.val i.val j.val • sys.e r i j := by
     rw [hcoeff]
     simp only [Finset.sum_fin_eq_sum_range]
     refine Finset.sum_congr rfl fun r hr ↦ ?_
@@ -140,13 +140,13 @@ private lemma exists_ratMatrixUnitSum_approx {E : Type} [NormedAddCommGroup E]
   let η : ℝ := δ / Ksum
   have hη_pos : 0 < η := div_pos hδ_pos hK_pos
   have hq_ex : ∀ p : (r : Fin sys.R) × Fin (sys.d r) × Fin (sys.d r),
-      ∃ qp : ℚ × ℚ, ‖complexRat qp - coeff p.1.1 p.2.1.1 p.2.2.1‖ < η := fun p ↦
+      ∃ qp : ℚ × ℚ, ‖complexRat qp - coeff p.1.val p.2.1.val p.2.2.val‖ < η := fun p ↦
     complexRat_dense _ hη_pos
   choose qf hqf using hq_ex
   have htri_inj : ∀ r₁ r₂ : Fin sys.R,
       ∀ i₁ : Fin (sys.d r₁), ∀ j₁ : Fin (sys.d r₁),
       ∀ i₂ : Fin (sys.d r₂), ∀ j₂ : Fin (sys.d r₂),
-      triCode r₁.1 i₁.1 j₁.1 = triCode r₂.1 i₂.1 j₂.1 →
+      triCode r₁.val i₁.val j₁.val = triCode r₂.val i₂.val j₂.val →
         r₁ = r₂ ∧ HEq i₁ i₂ ∧ HEq j₁ j₂ :=
     fun r₁ r₂ i₁ j₁ i₂ j₂ htri ↦ by
     simp_rw [triCode_def] at htri
@@ -160,10 +160,10 @@ private lemma exists_ratMatrixUnitSum_approx {E : Type} [NormedAddCommGroup E]
     Finset.sum Finset.univ fun r : Fin sys.R ↦
       Finset.sum Finset.univ fun i : Fin (sys.d r) ↦
         Finset.sum Finset.univ fun j : Fin (sys.d r) ↦
-          Finsupp.single (triCode r.1 i.1 j.1) (qf ⟨r, i, j⟩)
+          Finsupp.single (triCode r.val i.val j.val) (qf ⟨r, i, j⟩)
   have hq_val : ∀ (r : Fin sys.R) (i j : Fin (sys.d r)),
-      q (triCode r.1 i.1 j.1) = qf ⟨r, i, j⟩ := fun r i j ↦ by
-    let app := Finsupp.applyAddHom (ι := ℕ) (M := ℚ × ℚ) (triCode r.1 i.1 j.1)
+      q (triCode r.val i.val j.val) = qf ⟨r, i, j⟩ := fun r i j ↦ by
+    let app := FunLike.evalAddMonoidHom (ℕ →₀ ℚ × ℚ) (triCode r.val i.val j.val)
     change app q = qf ⟨r, i, j⟩
     dsimp only [q]
     rw [map_sum, Finset.sum_eq_single r _ (fun hr ↦ absurd (Finset.mem_univ r) hr)]
@@ -186,7 +186,7 @@ private lemma exists_ratMatrixUnitSum_approx {E : Type} [NormedAddCommGroup E]
   refine ⟨q, ?_⟩
   have hsub : ratMatrixUnitSum sys q - s =
       ∑ r : Fin sys.R, ∑ i : Fin (sys.d r), ∑ j : Fin (sys.d r),
-        (complexRat (qf ⟨r, i, j⟩) - coeff r.1 i.1 j.1) • sys.e r i j := by
+        (complexRat (qf ⟨r, i, j⟩) - coeff r.val i.val j.val) • sys.e r i j := by
     dsimp only [ratMatrixUnitSum]
     rw [hs_eq, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -197,18 +197,19 @@ private lemma exists_ratMatrixUnitSum_approx {E : Type} [NormedAddCommGroup E]
     rw [hq_val r i j, sub_smul]
   rw [hsub]
   calc ‖∑ r : Fin sys.R, ∑ i : Fin (sys.d r), ∑ j : Fin (sys.d r),
-          (complexRat (qf ⟨r, i, j⟩) - coeff r.1 i.1 j.1) • sys.e r i j‖
+          (complexRat (qf ⟨r, i, j⟩) - coeff r.val i.val j.val) • sys.e r i j‖
       ≤ ∑ r : Fin sys.R, ∑ i : Fin (sys.d r), ∑ j : Fin (sys.d r),
-          ‖(complexRat (qf ⟨r, i, j⟩) - coeff r.1 i.1 j.1) • sys.e r i j‖ :=
+          ‖(complexRat (qf ⟨r, i, j⟩) - coeff r.val i.val j.val) • sys.e r i j‖ :=
         (norm_sum_le _ _).trans (Finset.sum_le_sum fun r _ ↦
           (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ norm_sum_le _ _))
     _ ≤ ∑ r : Fin sys.R, ∑ i : Fin (sys.d r), ∑ j : Fin (sys.d r), η := by
         refine Finset.sum_le_sum fun r _ ↦ Finset.sum_le_sum fun i _ ↦
           Finset.sum_le_sum fun j _ ↦ ?_
         rw [norm_smul]
-        calc ‖complexRat (qf ⟨r, i, j⟩) - coeff r.1 i.1 j.1‖ * ‖sys.e r i j‖
-            ≤ ‖complexRat (qf ⟨r, i, j⟩) - coeff r.1 i.1 j.1‖ * 1 :=
-              mul_le_mul_of_nonneg_left (norm_matrixUnit_le_one sys r.2 i.2 j.2) (norm_nonneg _)
+        calc ‖complexRat (qf ⟨r, i, j⟩) - coeff r.val i.val j.val‖ * ‖sys.e r i j‖
+            ≤ ‖complexRat (qf ⟨r, i, j⟩) - coeff r.val i.val j.val‖ * 1 :=
+              mul_le_mul_of_nonneg_left (norm_matrixUnit_le_one sys r.isLt i.isLt j.isLt)
+                (norm_nonneg _)
           _ ≤ η := by rw [mul_one]; exact (hqf ⟨r, i, j⟩).le
     _ < Ksum * η := by
         have hcard : (∑ r : Fin sys.R, ∑ _i : Fin (sys.d r), ∑ _j : Fin (sys.d r), η) =
@@ -228,8 +229,8 @@ private lemma inner_ratMatrixUnitSum_self {E : Type} [NormedAddCommGroup E]
     (sys : FinMatrixUnits B) (q : ℕ →₀ ℚ × ℚ) (w : E) :
     ⟪ratMatrixUnitSum sys q w, ratMatrixUnitSum sys q w⟫_ℂ =
       ∑ r : Fin sys.R, ∑ i : Fin (sys.d r), ∑ j : Fin (sys.d r), ∑ j' : Fin (sys.d r),
-        star (complexRat (q (triCode r.1 i.1 j.1))) *
-          complexRat (q (triCode r.1 i.1 j'.1)) *
+        star (complexRat (q (triCode r.val i.val j.val))) *
+          complexRat (q (triCode r.val i.val j'.val)) *
           ⟪sys.e r j' j w, w⟫_ℂ := by
   dsimp only [ratMatrixUnitSum]
   simp only [sum_apply, smul_apply, sum_inner]
@@ -248,18 +249,19 @@ private lemma inner_ratMatrixUnitSum_self {E : Type} [NormedAddCommGroup E]
             rw [ContinuousLinearMap.star_eq_adjoint, mul_apply_eq_comp,
               ContinuousLinearMap.adjoint_inner_right]
         _ = ⟪w, sys.e r j j' w⟫_ℂ := by
-            rw [sys.hstar r i j r.2 i.2 j.2, sys.hmul r r j i i j' r.2 r.2 j.2 i.2 i.2 j'.2]
+            rw [sys.hstar r i j r.isLt i.isLt j.isLt,
+              sys.hmul r r j i i j' r.isLt r.isLt j.isLt i.isLt i.isLt j'.isLt]
             simp
         _ = ⟪sys.e r j' j w, w⟫_ℂ := by
-            rw [← sys.hstar r j' j r.2 j'.2 j.2, ContinuousLinearMap.star_eq_adjoint,
+            rw [← sys.hstar r j' j r.isLt j'.isLt j.isLt, ContinuousLinearMap.star_eq_adjoint,
               ← ContinuousLinearMap.adjoint_inner_right]
     · intro i' _ hi'
       rw [inner_sum, Finset.mul_sum]
       refine Finset.sum_eq_zero fun j' _ ↦ ?_
       rw [inner_smul_right]
       have hmul0 : sys.e r j i * sys.e r i' j' = 0 := by
-        rw [sys.hmul r r j i i' j' r.2 r.2 j.2 i.2 i'.2 j'.2]
-        have hne : i.1 ≠ i'.1 := fun h ↦ hi' (Fin.ext h.symm)
+        rw [sys.hmul r r j i i' j' r.isLt r.isLt j.isLt i.isLt i'.isLt j'.isLt]
+        have hne : i.val ≠ i'.val := fun h ↦ hi' (Fin.ext h.symm)
         simp [hne]
       have h0 : ⟪sys.e r i j w, sys.e r i' j' w⟫_ℂ = 0 := by
         calc ⟪sys.e r i j w, sys.e r i' j' w⟫_ℂ
@@ -267,7 +269,7 @@ private lemma inner_ratMatrixUnitSum_self {E : Type} [NormedAddCommGroup E]
               rw [ContinuousLinearMap.star_eq_adjoint, mul_apply_eq_comp,
                 ContinuousLinearMap.adjoint_inner_right]
           _ = ⟪w, (sys.e r j i * sys.e r i' j') w⟫_ℂ := by
-              rw [sys.hstar r i j r.2 i.2 j.2]
+              rw [sys.hstar r i j r.isLt i.isLt j.isLt]
           _ = 0 := by rw [hmul0, zero_apply, inner_zero_right]
       rw [h0, mul_zero, mul_zero]
   · intro r' _ hr'
@@ -277,8 +279,8 @@ private lemma inner_ratMatrixUnitSum_self {E : Type} [NormedAddCommGroup E]
     refine Finset.sum_eq_zero fun j' _ ↦ ?_
     rw [inner_smul_right]
     have hmul0 : sys.e r j i * sys.e r' i' j' = 0 := by
-      rw [sys.hmul r r' j i i' j' r.2 r'.2 j.2 i.2 i'.2 j'.2]
-      have hne : r.1 ≠ r'.1 := fun h ↦ hr' (Fin.ext h.symm)
+      rw [sys.hmul r r' j i i' j' r.isLt r'.isLt j.isLt i.isLt i'.isLt j'.isLt]
+      have hne : r.val ≠ r'.val := fun h ↦ hr' (Fin.ext h.symm)
       simp [hne]
     have h0 : ⟪sys.e r i j w, sys.e r' i' j' w⟫_ℂ = 0 := by
       calc ⟪sys.e r i j w, sys.e r' i' j' w⟫_ℂ
@@ -286,7 +288,7 @@ private lemma inner_ratMatrixUnitSum_self {E : Type} [NormedAddCommGroup E]
             rw [ContinuousLinearMap.star_eq_adjoint, mul_apply_eq_comp,
               ContinuousLinearMap.adjoint_inner_right]
         _ = ⟪w, (sys.e r j i * sys.e r' i' j') w⟫_ℂ := by
-            rw [sys.hstar r i j r.2 i.2 j.2]
+            rw [sys.hstar r i j r.isLt i.isLt j.isLt]
         _ = 0 := by rw [hmul0, zero_apply, inner_zero_right]
     rw [h0, mul_zero, mul_zero]
 
@@ -295,7 +297,7 @@ private lemma inner_ratMatrixUnitSum_left {E : Type} [NormedAddCommGroup E]
     (sys : FinMatrixUnits B) (q : ℕ →₀ ℚ × ℚ) (u w : E) :
     ⟪ratMatrixUnitSum sys q u, w⟫_ℂ =
       ∑ r : Fin sys.R, ∑ i : Fin (sys.d r), ∑ j : Fin (sys.d r),
-        star (complexRat (q (triCode r.1 i.1 j.1))) * ⟪sys.e r i j u, w⟫_ℂ := by
+        star (complexRat (q (triCode r.val i.val j.val))) * ⟪sys.e r i j u, w⟫_ℂ := by
   dsimp only [ratMatrixUnitSum]
   simp only [sum_apply, smul_apply, sum_inner, inner_smul_left, starRingEnd_apply]
 
@@ -464,15 +466,15 @@ private lemma fiberTower_cond10 {sk : CountableSkeleton H N} {x : CantorSpace}
       ⟪s' (fiberSpanVec sk x f0), s' (fiberSpanVec sk x f0)⟫_ℂ =
         ∑ r : Fin (sys n).R, ∑ i : Fin ((sys n).d r), ∑ j : Fin ((sys n).d r),
           ∑ j' : Fin ((sys n).d r),
-          star (complexRat (q (triCode r.1 i.1 j.1))) *
-            complexRat (q (triCode r.1 i.1 j'.1)) *
-            gramForm (matEntry c n r.1 j'.1 j.1) f0 f0 := fun f0 ↦ by
+          star (complexRat (q (triCode r.val i.val j.val))) *
+            complexRat (q (triCode r.val i.val j'.val)) *
+            gramForm (matEntry c n r.val j'.val j.val) f0 f0 := fun f0 ↦ by
     rw [inner_ratMatrixUnitSum_self]
     refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun i _ ↦
       Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun j' _ ↦ ?_
-    rw [← gramForm_matEntry_eq_inner sys c hcMat n r.1 j'.1 j.1 r.2 j'.2 j.2]
+    rw [← gramForm_matEntry_eq_inner sys c hcMat n r.val j'.val j.val r.isLt j'.isLt j.isLt]
   refine ⟨n, (sys n).R, fun r ↦ (sys n).d r, q, hcR n, fun r ↦ by
-    rw [hcD n r]; simp only [r.2, ↓reduceIte], fun f ↦ ?_, fun m hm ↦ ?_⟩
+    rw [hcD n r]; simp only [r.isLt, ↓reduceIte], fun f ↦ ?_, fun m hm ↦ ?_⟩
   · let w := fiberSpanVec sk x (ratToComplexFinsupp f)
     have hs'_norm : ‖s'‖ ≤ 2 * B := by
       have h1 : ‖s'‖ ≤ ‖s‖ + ‖s' - s‖ := norm_le_norm_add_norm_sub' _ _
@@ -481,9 +483,9 @@ private lemma fiberTower_cond10 {sk : CountableSkeleton H N} {x : CantorSpace}
       linarith
     have hre : (∑ r : Fin (sys n).R, ∑ i : Fin ((sys n).d r), ∑ j : Fin ((sys n).d r),
         ∑ j' : Fin ((sys n).d r),
-        star (complexRat (q (triCode r.1 i.1 j.1))) *
-          complexRat (q (triCode r.1 i.1 j'.1)) *
-          gramForm (matEntry c n r.1 j'.1 j.1) (ratToComplexFinsupp f)
+        star (complexRat (q (triCode r.val i.val j.val))) *
+          complexRat (q (triCode r.val i.val j'.val)) *
+          gramForm (matEntry c n r.val j'.val j.val) (ratToComplexFinsupp f)
             (ratToComplexFinsupp f)).re = ‖s' w‖ ^ 2 := by
       rw [← hs'_inner_span (ratToComplexFinsupp f)]
       simpa using inner_self_eq_norm_sq (𝕜 := ℂ) (s' w)
@@ -524,13 +526,13 @@ private lemma fiberTower_cond10 {sk : CountableSkeleton H N} {x : CantorSpace}
     have hid : ‖fiberOp sk x hgood k (v m) - s' (v m)‖ ^ 2 =
         (fiberKernel sk x (sk.actIdx k m) (sk.actIdx k m)).re -
           2 * (∑ r : Fin (sys n).R, ∑ i : Fin ((sys n).d r), ∑ j : Fin ((sys n).d r),
-            star (complexRat (q (triCode r.1 i.1 j.1))) *
-              matEntry c n r.1 i.1 j.1 m (sk.actIdx k m)).re +
+            star (complexRat (q (triCode r.val i.val j.val))) *
+              matEntry c n r.val i.val j.val m (sk.actIdx k m)).re +
           (∑ r : Fin (sys n).R, ∑ i : Fin ((sys n).d r), ∑ j : Fin ((sys n).d r),
             ∑ j' : Fin ((sys n).d r),
-            star (complexRat (q (triCode r.1 i.1 j.1))) *
-              complexRat (q (triCode r.1 i.1 j'.1)) *
-              matEntry c n r.1 j'.1 j.1 m m).re := by
+            star (complexRat (q (triCode r.val i.val j.val))) *
+              complexRat (q (triCode r.val i.val j'.val)) *
+              matEntry c n r.val j'.val j.val m m).re := by
       have heq_in :
           (‖fiberOp sk x hgood k (v m) - s' (v m)‖ ^ 2 : ℝ) =
             (⟪fiberOp sk x hgood k (v m) - s' (v m),
@@ -543,23 +545,23 @@ private lemma fiberTower_cond10 {sk : CountableSkeleton H N} {x : CantorSpace}
         dsimp only [v]; rw [fiberOp_apply_single hgood k m, inner_fiberSpanVec_eq_kernel hgood]
       have h21 : ⟪s' (v m), fiberOp sk x hgood k (v m)⟫_ℂ =
           ∑ r : Fin (sys n).R, ∑ i : Fin ((sys n).d r), ∑ j : Fin ((sys n).d r),
-            star (complexRat (q (triCode r.1 i.1 j.1))) *
-              matEntry c n r.1 i.1 j.1 m (sk.actIdx k m) := by
+            star (complexRat (q (triCode r.val i.val j.val))) *
+              matEntry c n r.val i.val j.val m (sk.actIdx k m) := by
         dsimp only [s', v]
         rw [inner_ratMatrixUnitSum_left]
         refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun i _ ↦
           Finset.sum_congr rfl fun j _ ↦ ?_
         rw [fiberOp_apply_single hgood k m, hcMat]
-        simp only [r.2, i.2, j.2, and_self, ↓reduceIte]
+        simp only [r.isLt, i.isLt, j.isLt, and_self, ↓reduceIte]
       have h12 : (⟪fiberOp sk x hgood k (v m), s' (v m)⟫_ℂ).re =
           (⟪s' (v m), fiberOp sk x hgood k (v m)⟫_ℂ).re := by
         rw [← inner_conj_symm, Complex.conj_re]
       have h22 : ⟪s' (v m), s' (v m)⟫_ℂ =
           ∑ r : Fin (sys n).R, ∑ i : Fin ((sys n).d r), ∑ j : Fin ((sys n).d r),
             ∑ j' : Fin ((sys n).d r),
-            star (complexRat (q (triCode r.1 i.1 j.1))) *
-              complexRat (q (triCode r.1 i.1 j'.1)) *
-              matEntry c n r.1 j'.1 j.1 m m := by
+            star (complexRat (q (triCode r.val i.val j.val))) *
+              complexRat (q (triCode r.val i.val j'.val)) *
+              matEntry c n r.val j'.val j.val m m := by
         dsimp only [v]
         rw [hs'_inner_span (Finsupp.single m 1)]
         simp only [gramForm_single]
@@ -760,21 +762,21 @@ private lemma fiberTower_cond6 {sk : CountableSkeleton H N} {x : CantorSpace}
             (gramBasis (fiberKernel sk x) k) *
           star (gramForm (matEntry c n r₁ j₁ i₁) (Finsupp.single l 1)
             (gramBasis (fiberKernel sk x) k))) -
-        (if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1 then matEntry c n r₁ i₁ j₂ m l else 0)‖ <
+        (if r₁.val = r₂.val ∧ j₁.val = i₂.val then matEntry c n r₁ i₁ j₂ m l else 0)‖ <
         (res + 1 : ℝ)⁻¹ := by
   let v : ℕ → fiberSubspace sk x := fun k ↦ fiberSpanVec sk x (Finsupp.single k 1)
   rw [hcR n] at hR
   obtain rfl : R = (sys n).R := by exact_mod_cast hR.symm
   have hd_eq : ∀ r : Fin (sys n).R, d r = (sys n).d r := fun r ↦ by
     have h := hd r; rw [hcD n r] at h
-    simp only [r.2, ↓reduceIte] at h; exact_mod_cast h.symm
-  have hi₁ : i₁.1 < (sys n).d r₁ := by rw [← hd_eq r₁]; exact i₁.2
-  have hj₁ : j₁.1 < (sys n).d r₁ := by rw [← hd_eq r₁]; exact j₁.2
-  have hi₂ : i₂.1 < (sys n).d r₂ := by rw [← hd_eq r₂]; exact i₂.2
-  have hj₂ : j₂.1 < (sys n).d r₂ := by rw [← hd_eq r₂]; exact j₂.2
+    simp only [r.isLt, ↓reduceIte] at h; exact_mod_cast h.symm
+  have hi₁ : i₁.val < (sys n).d r₁ := by rw [← hd_eq r₁]; exact i₁.isLt
+  have hj₁ : j₁.val < (sys n).d r₁ := by rw [← hd_eq r₁]; exact j₁.isLt
+  have hi₂ : i₂.val < (sys n).d r₂ := by rw [← hd_eq r₂]; exact i₂.isLt
+  have hj₂ : j₂.val < (sys n).d r₂ := by rw [← hd_eq r₂]; exact j₂.isLt
   have hp := parseval_fiberOrthoSeq hgood ((sys n).e r₂ i₂ j₂ (v m)) ((sys n).e r₁ j₁ i₁ (v l))
   have hlim : ⟪(sys n).e r₂ i₂ j₂ (v m), (sys n).e r₁ j₁ i₁ (v l)⟫_ℂ =
-      if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1 then matEntry c n r₁ i₁ j₂ m l else 0 := by
+      if r₁.val = r₂.val ∧ j₁.val = i₂.val then matEntry c n r₁ i₁ j₂ m l else 0 := by
     have h1 : ⟪(sys n).e r₂ i₂ j₂ (v m), (sys n).e r₁ j₁ i₁ (v l)⟫_ℂ =
         ⟪((sys n).e r₁ i₁ j₁ * (sys n).e r₂ i₂ j₂) (v m), v l⟫_ℂ := by
       calc ⟪(sys n).e r₂ i₂ j₂ (v m), (sys n).e r₁ j₁ i₁ (v l)⟫_ℂ
@@ -784,11 +786,11 @@ private lemma fiberTower_cond6 {sk : CountableSkeleton H N} {x : CantorSpace}
         _ = ⟪(star ((sys n).e r₁ j₁ i₁) * (sys n).e r₂ i₂ j₂) (v m), v l⟫_ℂ := by
             rw [ContinuousLinearMap.star_eq_adjoint]; rfl
         _ = ⟪((sys n).e r₁ i₁ j₁ * (sys n).e r₂ i₂ j₂) (v m), v l⟫_ℂ := by
-            rw [(sys n).hstar r₁ j₁ i₁ r₁.2 hj₁ hi₁]
-    rw [h1, (sys n).hmul r₁ r₂ i₁ j₁ i₂ j₂ r₁.2 r₂.2 hi₁ hj₁ hi₂ hj₂]
+            rw [(sys n).hstar r₁ j₁ i₁ r₁.isLt hj₁ hi₁]
+    rw [h1, (sys n).hmul r₁ r₂ i₁ j₁ i₂ j₂ r₁.isLt r₂.isLt hi₁ hj₁ hi₂ hj₂]
     split_ifs with h
     · obtain rfl : r₁ = r₂ := Fin.ext h.1
-      rw [hcMat]; simp only [r₁.2, hi₁, hj₂, and_self, ↓reduceIte]; rfl
+      rw [hcMat]; simp only [r₁.isLt, hi₁, hj₂, and_self, ↓reduceIte]; rfl
     · simp
   have hterm : ∀ k : ℕ,
       ⟪(sys n).e r₂ i₂ j₂ (v m), fiberOrthoSeq sk x k⟫_ℂ *
@@ -800,11 +802,13 @@ private lemma fiberTower_cond6 {sk : CountableSkeleton H N} {x : CantorSpace}
     have hk1 : ⟪(sys n).e r₂ i₂ j₂ (v m), fiberOrthoSeq sk x k⟫_ℂ =
         gramForm (matEntry c n r₂ i₂ j₂) (Finsupp.single m 1)
           (gramBasis (fiberKernel sk x) k) := by
-      rw [gramForm_matEntry_eq_inner sys c hcMat n r₂ i₂ j₂ r₂.2 hi₂ hj₂]; rfl
+      rw [gramForm_matEntry_eq_inner sys c hcMat n r₂ i₂ j₂ r₂.isLt hi₂ hj₂]; rfl
     have hk2 : ⟪fiberOrthoSeq sk x k, (sys n).e r₁ j₁ i₁ (v l)⟫_ℂ =
         star (gramForm (matEntry c n r₁ j₁ i₁) (Finsupp.single l 1)
           (gramBasis (fiberKernel sk x) k)) := by
-      rw [← inner_conj_symm, gramForm_matEntry_eq_inner sys c hcMat n r₁ j₁ i₁ r₁.2 hj₁ hi₁]; rfl
+      rw [← inner_conj_symm,
+        gramForm_matEntry_eq_inner sys c hcMat n r₁ j₁ i₁ r₁.isLt hj₁ hi₁]
+      rfl
     rw [hk1, hk2]
   rw [hlim] at hp
   simp_rw [hterm] at hp
@@ -830,7 +834,7 @@ private lemma fiberTower_cond7 {sk : CountableSkeleton H N} {x : CantorSpace}
   obtain rfl : R = (sys n).R := by exact_mod_cast hR.symm
   have hd_eq : ∀ r : Fin (sys n).R, d r = (sys n).d r := fun r ↦ by
     have h := hd r; rw [hcD n r] at h
-    simp only [r.2, ↓reduceIte] at h; exact_mod_cast h.symm
+    simp only [r.isLt, ↓reduceIte] at h; exact_mod_cast h.symm
   have hsum_op :
       (∑ r : Fin (sys n).R, ∑ i : Fin (d r), (sys n).e r i i) =
         (1 : fiberSubspace sk x →L[ℂ] fiberSubspace sk x) := by
@@ -852,8 +856,8 @@ private lemma fiberTower_cond7 {sk : CountableSkeleton H N} {x : CantorSpace}
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [sum_apply, sum_inner]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi : i.1 < (sys n).d r := by rw [← hd_eq r]; exact i.2
-    rw [hcMat]; simp only [r.2, hi, and_self, ↓reduceIte]; rfl
+    have hi : i.val < (sys n).d r := by rw [← hd_eq r]; exact i.isLt
+    rw [hcMat]; simp only [r.isLt, hi, and_self, ↓reduceIte]; rfl
   have h1v : (1 : fiberSubspace sk x →L[ℂ] fiberSubspace sk x) (v m) = v m := rfl
   rw [hsum_in, hsum_op, h1v]
   exact inner_fiberSpanVec_eq_kernel hgood m l
@@ -893,15 +897,15 @@ private lemma fiberTower_cond8 {sk : CountableSkeleton H N} {x : CantorSpace}
   obtain rfl : R₂ = (sys (n + 1)).R := by exact_mod_cast hR₂.symm
   have hd1_eq : ∀ r : Fin (sys n).R, d₁ r = (sys n).d r := fun r ↦ by
     have h := hd₁ r; rw [hcD n r] at h
-    simp only [r.2, ↓reduceIte] at h; exact_mod_cast h.symm
+    simp only [r.isLt, ↓reduceIte] at h; exact_mod_cast h.symm
   have hd2_eq : ∀ s : Fin (sys (n + 1)).R, d₂ s = (sys (n + 1)).d s := fun s ↦ by
     have h := hd₂ s; rw [hcD (n + 1) s] at h
-    simp only [s.2, ↓reduceIte] at h; exact_mod_cast h.symm
-  have hi : i.1 < (sys n).d r := by rw [← hd1_eq r]; exact i.2
-  have hj : j.1 < (sys n).d r := by rw [← hd1_eq r]; exact j.2
+    simp only [s.isLt, ↓reduceIte] at h; exact_mod_cast h.symm
+  have hi : i.val < (sys n).d r := by rw [← hd1_eq r]; exact i.isLt
+  have hj : j.val < (sys n).d r := by rw [← hd1_eq r]; exact j.isLt
   rw [hcMat]
-  simp only [r.2, hi, hj, and_self, ↓reduceIte]
-  rw [hincl n r i j r.2 hi hj, sum_apply, sum_inner, Finset.sum_fin_eq_sum_range]
+  simp only [r.isLt, hi, hj, and_self, ↓reduceIte]
+  rw [hincl n r i j r.isLt hi hj, sum_apply, sum_inner, Finset.sum_fin_eq_sum_range]
   refine Finset.sum_congr rfl fun s hs ↦ ?_
   have hs' : s < (sys (n + 1)).R := Finset.mem_range.mp hs
   simp only [hs', ↓reduceDIte]
@@ -914,7 +918,7 @@ private lemma fiberTower_cond8 {sk : CountableSkeleton H N} {x : CantorSpace}
   have hb' : b < (sys (n + 1)).d s := Finset.mem_range.mp hb
   simp only [hb', ↓reduceDIte]
   rw [hcIncl, hcMat]
-  simp only [r.2, hi, hj, hs', ha', hb', and_self, ↓reduceIte]
+  simp only [r.isLt, hi, hj, hs', ha', hb', and_self, ↓reduceIte]
   by_cases hinc : incl n r i j s a b <;> simp [hinc]
 
 private lemma fiberTower_cond9 {sk : CountableSkeleton H N} {x : CantorSpace}
@@ -948,15 +952,15 @@ private lemma fiberTower_cond9 {sk : CountableSkeleton H N} {x : CantorSpace}
   obtain rfl : R = (sys n).R := by exact_mod_cast hR.symm
   have hd_eq : ∀ r : Fin (sys n).R, d r = (sys n).d r := fun r ↦ by
     have h := hd r; rw [hcD n r] at h
-    simp only [r.2, ↓reduceIte] at h; exact_mod_cast h.symm
-  have hi : i.1 < (sys n).d r := by rw [← hd_eq r]; exact i.2
-  have hj : j.1 < (sys n).d r := by rw [← hd_eq r]; exact j.2
+    simp only [r.isLt, ↓reduceIte] at h; exact_mod_cast h.symm
+  have hi : i.val < (sys n).d r := by rw [← hd_eq r]; exact i.isLt
+  have hj : j.val < (sys n).d r := by rw [← hd_eq r]; exact j.isLt
   let Q := (sys n).e r i j
-  have hQ_norm : ‖Q‖ ≤ 1 := norm_matrixUnit_le_one (sys n) r.2 hi hj
+  have hQ_norm : ‖Q‖ ≤ 1 := norm_matrixUnit_le_one (sys n) r.isLt hi hj
   have hQ_adj : Q ∈ adjoin (Set.range (fiberOp sk x hgood)) := by
     have hq' : Q ∈ fiberAlg (sk := sk) x := by
       rw [← hadj]
-      exact subset_adjoin _ (Set.mem_iUnion.mpr ⟨n, (sys n).hmem r i j r.2 hi hj⟩)
+      exact subset_adjoin _ (Set.mem_iUnion.mpr ⟨n, (sys n).hmem r i j r.isLt hi hj⟩)
     rw [fiberAlg_def] at hq'
     simpa only [hgood, ↓reduceDIte] using hq'
   let D := Finset.sum (Finset.range M) (fun m ↦ ‖v m‖ ^ 2) + 1
@@ -1047,26 +1051,26 @@ private lemma fiberTower_cond9 {sk : CountableSkeleton H N} {x : CantorSpace}
                   ContinuousLinearMap.adjoint_inner_right]
             _ = ⟪v m, (sys n).e r j j (v m)⟫_ℂ := by
                 dsimp only [Q]
-                rw [(sys n).hstar r i j r.2 hi hj,
-                  (sys n).hmul r r j i i j r.2 r.2 hj hi hi hj]
+                rw [(sys n).hstar r i j r.isLt hi hj,
+                  (sys n).hmul r r j i i j r.isLt r.isLt hj hi hi hj]
                 simp
             _ = ⟪(sys n).e r j j (v m), v m⟫_ℂ := by
                 rw [← ContinuousLinearMap.adjoint_inner_left,
-                  ← ContinuousLinearMap.star_eq_adjoint, (sys n).hstar r j j r.2 hj hj]
+                  ← ContinuousLinearMap.star_eq_adjoint, (sys n).hstar r j j r.isLt hj hj]
             _ = matEntry c n r j j m m := by
-                dsimp only [v]; rw [hcMat]; simp only [r.2, hj, and_self, ↓reduceIte]
+                dsimp only [v]; rw [hcMat]; simp only [r.isLt, hj, and_self, ↓reduceIte]
         rw [hqq]
       have h12 : (⟪fiberOp sk x hgood a (v m), Q (v m)⟫_ℂ).re =
           (matEntry c n r i j m (sk.actIdx a m)).re := by
         rw [← inner_conj_symm, Complex.conj_re]
         dsimp only [v, Q]
         rw [fiberOp_apply_single hgood a m, hcMat]
-        simp only [r.2, hi, hj, and_self, ↓reduceIte]
+        simp only [r.isLt, hi, hj, and_self, ↓reduceIte]
       have h21 : (⟪Q (v m), fiberOp sk x hgood a (v m)⟫_ℂ).re =
           (matEntry c n r i j m (sk.actIdx a m)).re := by
         dsimp only [v, Q]
         rw [fiberOp_apply_single hgood a m, hcMat]
-        simp only [r.2, hi, hj, and_self, ↓reduceIte]
+        simp only [r.isLt, hi, hj, and_self, ↓reduceIte]
       simp only [Complex.sub_re, h11, h12, h21, h22]; ring
     rwa [← hnorm_id]
 

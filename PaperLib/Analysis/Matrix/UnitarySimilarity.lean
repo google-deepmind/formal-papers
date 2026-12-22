@@ -19,13 +19,18 @@ Murnaghan's $2 \times 2$ three-trace criterion (1954).
 
 ## Main declarations
 
-- `Matrix.evalStarWord` and `@[simp]`/`_def` lemmas (`\label{def:an-star-words}`,
-  `\label{prop:an-star-words-basic}`).
+- `Matrix.evalStarWord` and `@[simp]`/`_def` lemmas (
+ ).
 - `Matrix.exists_mem_unitaryGroup_conj_eq_iff_forall_trace_evalStarWord` and
   `Matrix.exists_mem_unitaryGroup_conj_eq_iff_forall_trace_evalStarWord_le`
-  (`\label{thm:an-specht-pearcy}`).
+.
 - `Matrix.exists_mem_unitaryGroup_conj_eq_fin_two_iff` and `Fin 2` witnesses
-  (`\label{thm:an-murnaghan}`).
+.
+
+## References
+
+* Anton Montag, Flore K. Kunst, *Essential implications of similarities in non-Hermitian
+  systems*, arXiv:2402.18249 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,7 +219,7 @@ private lemma trace_projMat_mul_eq_sum_inner {ι : Type*} [Fintype ι]
     rw [Submodule.coe_sum] at hval; rw [Submodule.starProjection_apply, ← hval]
     refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [Submodule.coe_smul]; congr 1
     have h1 : ⟪(b i : EuclideanSpace ℂ n), y - W.starProjection y⟫_ℂ = 0 := by
-      rw [← inner_conj_symm, Submodule.starProjection_inner_eq_zero y _ (b i).2, map_zero]
+      rw [← inner_conj_symm, Submodule.starProjection_inner_eq_zero y _ (b i).property, map_zero]
     rw [inner_sub_right, sub_eq_zero] at h1
     rw [Submodule.coe_inner, ← Submodule.starProjection_apply]; exact h1.symm
   have hdiag : ∀ k : n, (projMat W * M) k k = ⟪EuclideanSpace.single k (1 : ℂ),
@@ -259,7 +264,8 @@ private lemma trace_projMat_conjTranspose_mul_eq_zero_iff (W : Submodule ℂ (Eu
     norm_cast
   simp_rw [hterm, ← Complex.ofReal_sum, Complex.ofReal_eq_zero]
   rw [Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _]
-  refine ⟨fun h w hw ↦ ?_, fun h i _ ↦ by rw [h (b i) (b i).2, norm_zero, zero_pow two_ne_zero]⟩
+  refine ⟨fun h w hw ↦ ?_, fun h i _ ↦ by rw [h (b i)
+      (b i).property, norm_zero, zero_pow two_ne_zero]⟩
   have hval : ∑ i, ⟪b i, ⟨w, hw⟩⟫_ℂ • (b i : EuclideanSpace ℂ n) = w := by
     simpa [Submodule.coe_sum, Submodule.coe_smul] using congrArg Subtype.val (b.sum_repr' ⟨w, hw⟩)
   rw [← hval, map_sum]; exact Finset.sum_eq_zero fun i _ ↦ by
@@ -426,11 +432,11 @@ private lemma exists_scalar_of_minimal_proj {𝒜 : Submodule ℂ (PairMat n)}
 
 private noncomputable def evalLeftLin (𝒜 : Submodule ℂ (PairMat n)) (v : EuclideanSpace ℂ n) :
     𝒜 →ₗ[ℂ] EuclideanSpace ℂ n :=
-  { toFun a := a.1.1.toEuclideanLin v, map_add' _ _ := by simp, map_smul' _ _ := by simp }
+  { toFun a := a.val.1.toEuclideanLin v, map_add' _ _ := by simp, map_smul' _ _ := by simp }
 
 private noncomputable def evalRightLin (𝒜 : Submodule ℂ (PairMat n)) (v : EuclideanSpace ℂ n) :
     𝒜 →ₗ[ℂ] EuclideanSpace ℂ n :=
-  { toFun a := a.1.2.toEuclideanLin v, map_add' _ _ := by simp, map_smul' _ _ := by simp }
+  { toFun a := a.val.2.toEuclideanLin v, map_add' _ _ := by simp, map_smul' _ _ := by simp }
 
 private lemma cyclic_intertwiner {𝒜 : Submodule ℂ (PairMat n)} {v₁ v₂ : EuclideanSpace ℂ n}
     (hinner : ∀ a ∈ 𝒜, ∀ b ∈ 𝒜,
@@ -441,14 +447,14 @@ private lemma cyclic_intertwiner {𝒜 : Submodule ℂ (PairMat n)} {v₁ v₂ :
         evalRightLin 𝒜 v₂ a := by
   let φ₁ := evalLeftLin 𝒜 v₁; let φ₂ := evalRightLin 𝒜 v₂
   have hnorm : ∀ a : 𝒜, ‖φ₁ a‖ = ‖φ₂ a‖ := fun a ↦ by
-    have h := congrArg RCLike.re (hinner a.1 a.2 a.1 a.2)
+    have h := congrArg RCLike.re (hinner a.val a.property a.val a.property)
     rw [inner_self_eq_norm_sq, inner_self_eq_norm_sq] at h
     exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp h
   have hker : ∀ a b : 𝒜, φ₁ a = φ₁ b → φ₂ a = φ₂ b := fun a b hab ↦ sub_eq_zero.mp <| by
     rw [← map_sub]
     exact norm_eq_zero.mp (by rw [← hnorm (a - b), map_sub, hab, sub_self, norm_zero])
   let toFun : LinearMap.range φ₁ → LinearMap.range φ₂ :=
-    fun u ↦ ⟨φ₂ (Classical.choose u.2), ⟨Classical.choose u.2, rfl⟩⟩
+    fun u ↦ ⟨φ₂ (Classical.choose u.property), ⟨Classical.choose u.property, rfl⟩⟩
   have hto : ∀ a : 𝒜, (toFun ⟨φ₁ a, ⟨a, rfl⟩⟩ : EuclideanSpace ℂ n) = φ₂ a := fun a ↦
     hker _ a (Classical.choose_spec (⟨a, rfl⟩ : φ₁ a ∈ LinearMap.range φ₁))
   let f : LinearMap.range φ₁ →ₗᵢ[ℂ] LinearMap.range φ₂ :=
@@ -473,7 +479,7 @@ private lemma trace_projMat_eq_of_intertwiner {𝒜 : Submodule ℂ (PairMat n)}
     {U₁ U₂ : Submodule ℂ (EuclideanSpace ℂ n)}
     (hU₁_inv : ∀ p ∈ 𝒜, ∀ u ∈ U₁, p.1.toEuclideanLin u ∈ U₁) (L : U₁ ≃ₗᵢ[ℂ] U₂)
     (hL : ∀ p, ∀ hp : p ∈ 𝒜, ∀ u : U₁, p.2.toEuclideanLin (L u) =
-      (L ⟨p.1.toEuclideanLin u, hU₁_inv p hp u u.2⟩ : EuclideanSpace ℂ n))
+      (L ⟨p.1.toEuclideanLin u, hU₁_inv p hp u u.property⟩ : EuclideanSpace ℂ n))
     {q : PairMat n} (hq : q ∈ 𝒜) :
     (projMat U₁ * q.1).trace = (projMat U₂ * q.2).trace := by
   let b₁ := stdOrthonormalBasis ℂ U₁
@@ -488,32 +494,35 @@ private lemma glue_intertwiners {𝒜 : Submodule ℂ (PairMat n)}
     (hW₁'_inv : ∀ p ∈ 𝒜, ∀ w ∈ W₁ ⊓ U₁ᗮ, p.1.toEuclideanLin w ∈ W₁ ⊓ U₁ᗮ)
     (L_U : U₁ ≃ₗᵢ[ℂ] U₂) (L' : ↥(W₁ ⊓ U₁ᗮ) ≃ₗᵢ[ℂ] ↥(W₂ ⊓ U₂ᗮ))
     (hL_U : ∀ p, ∀ hp : p ∈ 𝒜, ∀ u : U₁,
-      p.2.toEuclideanLin (L_U u) = L_U ⟨p.1.toEuclideanLin u, hU₁_inv p hp u u.2⟩)
+      p.2.toEuclideanLin (L_U u) = L_U ⟨p.1.toEuclideanLin u, hU₁_inv p hp u u.property⟩)
     (hL' : ∀ p, ∀ hp : p ∈ 𝒜, ∀ w : ↥(W₁ ⊓ U₁ᗮ),
-      p.2.toEuclideanLin (L' w) = L' ⟨p.1.toEuclideanLin w, hW₁'_inv p hp w w.2⟩) :
+      p.2.toEuclideanLin (L' w) = L' ⟨p.1.toEuclideanLin w, hW₁'_inv p hp w w.property⟩) :
     ∃ L : W₁ ≃ₗᵢ[ℂ] W₂, ∀ p, ∀ hp : p ∈ 𝒜, ∀ w : W₁,
-      p.2.toEuclideanLin (L w) = L ⟨p.1.toEuclideanLin w, hW₁_inv p hp w w.2⟩ := by
+      p.2.toEuclideanLin (L w) = L ⟨p.1.toEuclideanLin w, hW₁_inv p hp w w.property⟩ := by
   have hdecomp : ∀ {U W : Submodule ℂ (EuclideanSpace ℂ n)}, U ≤ W → ∀ w : W,
       (w : EuclideanSpace ℂ n) =
         U.orthogonalProjectionOnto w + (W ⊓ Uᗮ).orthogonalProjectionOnto w := fun hUW w ↦ by
     have h := congrArg (fun M : Matrix n n ℂ ↦ M.toEuclideanLin (w : EuclideanSpace ℂ n))
       (projMat_sub_inf_orthogonal hUW)
     simp only [toEuclideanLin_projMat, map_add, LinearMap.add_apply] at h
-    rw [Submodule.starProjection_eq_self_iff.mpr w.2] at h
+    rw [Submodule.starProjection_eq_self_iff.mpr w.property] at h
     simpa only [Submodule.starProjection_apply] using h
   have hproj_add : ∀ {U W : Submodule ℂ (EuclideanSpace ℂ n)} (u : U) (v : ↥(W ⊓ Uᗮ)),
       U.orthogonalProjectionOnto ((u : EuclideanSpace ℂ n) + v) = u ∧
       (W ⊓ Uᗮ).orthogonalProjectionOnto ((u : EuclideanSpace ℂ n) + v) = v := fun u v ↦
     ⟨Subtype.ext (by rw [← Submodule.starProjection_apply]
-                     exact Submodule.eq_starProjection_of_mem_orthogonal' u.2 v.2.2 rfl),
+                     exact Submodule.eq_starProjection_of_mem_orthogonal' u.property v.property.2
+                         rfl),
       Subtype.ext (by
         rw [← Submodule.starProjection_apply]
-        exact Submodule.eq_starProjection_of_mem_orthogonal' v.2
+        exact Submodule.eq_starProjection_of_mem_orthogonal' v.property
           ((Submodule.mem_orthogonal _ _).mpr fun _ hy ↦
-            inner_eq_zero_symm.mp ((Submodule.mem_orthogonal _ _).mp hy.2 _ u.2)) (add_comm _ _))⟩
+            inner_eq_zero_symm.mp ((Submodule.mem_orthogonal _ _).mp hy.2 _ u.property))
+                (add_comm _ _))⟩
   let f : W₁ →ₗᵢ[ℂ] W₂ :=
     { toFun w := ⟨(L_U (U₁.orthogonalProjectionOnto w) : EuclideanSpace ℂ n) +
-        L' ((W₁ ⊓ U₁ᗮ).orthogonalProjectionOnto w), W₂.add_mem (hU₂W₂ (L_U _).2) (L' _).2.1⟩
+        L' ((W₁ ⊓ U₁ᗮ).orthogonalProjectionOnto w), W₂.add_mem (hU₂W₂ (L_U _).property)
+            (L' _).property.1⟩
       map_add' _ _ := Subtype.ext (by simp only [Submodule.coe_add, map_add]; abel)
       map_smul' _ _ := Subtype.ext (by simp [smul_add])
       norm_map' x := by
@@ -524,8 +533,9 @@ private lemma glue_intertwiners {𝒜 : Submodule ℂ (PairMat n)}
           L' ((W₁ ⊓ U₁ᗮ).orthogonalProjectionOnto x)‖ ^ 2 = ‖(x : EuclideanSpace ℂ n)‖ ^ 2
         conv_rhs => rw [hdecomp hU₁W₁ x]
         rw [hsq _ _ ((Submodule.mem_orthogonal _ _).mp
-            ((W₁ ⊓ U₁ᗮ).orthogonalProjectionOnto x).2.2 _ (U₁.orthogonalProjectionOnto x).2),
-          hsq _ _ ((Submodule.mem_orthogonal _ _).mp (L' _).2.2 _ (L_U _).2),
+            ((W₁ ⊓ U₁ᗮ).orthogonalProjectionOnto x).property.2 _
+                (U₁.orthogonalProjectionOnto x).property),
+          hsq _ _ ((Submodule.mem_orthogonal _ _).mp (L' _).property.2 _ (L_U _).property),
           show ‖(L_U (U₁.orthogonalProjectionOnto x) : EuclideanSpace ℂ n)‖ =
             ‖(U₁.orthogonalProjectionOnto x : EuclideanSpace ℂ n)‖ from L_U.norm_map _,
           show ‖(L' ((W₁ ⊓ U₁ᗮ).orthogonalProjectionOnto x) : EuclideanSpace ℂ n)‖ =
@@ -534,7 +544,8 @@ private lemma glue_intertwiners {𝒜 : Submodule ℂ (PairMat n)}
     let u₀ := L_U.symm (U₂.orthogonalProjectionOnto y)
     let v₀ := L'.symm ((W₂ ⊓ U₂ᗮ).orthogonalProjectionOnto y)
     have hp := hproj_add u₀ v₀
-    refine ⟨⟨(u₀ : EuclideanSpace ℂ n) + v₀, W₁.add_mem (hU₁W₁ u₀.2) v₀.2.1⟩, Subtype.ext ?_⟩
+    refine ⟨⟨(u₀ : EuclideanSpace ℂ n) +
+        v₀, W₁.add_mem (hU₁W₁ u₀.property) v₀.property.1⟩, Subtype.ext ?_⟩
     change (L_U (U₁.orthogonalProjectionOnto ((u₀ : EuclideanSpace ℂ n) + v₀)) :
         EuclideanSpace ℂ n) +
       L' ((W₁ ⊓ U₁ᗮ).orthogonalProjectionOnto ((u₀ : EuclideanSpace ℂ n) + v₀)) = y
@@ -550,9 +561,9 @@ private lemma glue_intertwiners {𝒜 : Submodule ℂ (PairMat n)}
     rw [← map_add, ← hdecomp hU₁W₁ w]
   have hproj := hproj_add
     (⟨p.1.toEuclideanLin (U₁.orthogonalProjectionOnto w),
-      hU₁_inv p hp _ (U₁.orthogonalProjectionOnto w).2⟩ : U₁)
+      hU₁_inv p hp _ (U₁.orthogonalProjectionOnto w).property⟩ : U₁)
     (⟨p.1.toEuclideanLin ((W₁ ⊓ U₁ᗮ).orthogonalProjectionOnto w),
-      hW₁'_inv p hp _ ((W₁ ⊓ U₁ᗮ).orthogonalProjectionOnto w).2⟩ : ↥(W₁ ⊓ U₁ᗮ))
+      hW₁'_inv p hp _ ((W₁ ⊓ U₁ᗮ).orthogonalProjectionOnto w).property⟩ : ↥(W₁ ⊓ U₁ᗮ))
   rw [hpw, hproj.1, hproj.2]
 
 private lemma exists_cyclic_subspace_intertwiner {𝒜 : Submodule ℂ (PairMat n)}
@@ -567,7 +578,7 @@ private lemma exists_cyclic_subspace_intertwiner {𝒜 : Submodule ℂ (PairMat 
       (_ : ∃ v ∈ U₁, v ≠ 0) (hU₁_inv : ∀ p ∈ 𝒜, ∀ u ∈ U₁, p.1.toEuclideanLin u ∈ U₁)
       (_ : ∀ p ∈ 𝒜, ∀ u ∈ U₂, p.2.toEuclideanLin u ∈ U₂) (L_U : U₁ ≃ₗᵢ[ℂ] U₂),
       ∀ p, ∀ hp : p ∈ 𝒜, ∀ u : U₁,
-        p.2.toEuclideanLin (L_U u) = L_U ⟨p.1.toEuclideanLin u, hU₁_inv p hp u u.2⟩ := by
+        p.2.toEuclideanLin (L_U u) = L_U ⟨p.1.toEuclideanLin u, hU₁_inv p hp u u.property⟩ := by
   have hzero_iff : ∀ z ∈ 𝒜, (∀ w ∈ W₁, z.1.toEuclideanLin w = 0) ↔
       (∀ w ∈ W₂, z.2.toEuclideanLin w = 0) := fun z hz ↦ by
     have hzz : (z.1ᴴ * z.1, z.2ᴴ * z.2) ∈ 𝒜 := by
@@ -637,19 +648,19 @@ private lemma exists_cyclic_subspace_intertwiner {𝒜 : Submodule ℂ (PairMat 
       (hcalc a.2 b.2 p.2 v₂ hp_st2 hpv₂ hv₂_norm (hc₂ v₂ hv₂_W₂)).symm
   obtain ⟨L_U, hL_U_apply⟩ := cyclic_intertwiner hinner_eq
   refine ⟨LinearMap.range (evalLeftLin 𝒜 v₁), LinearMap.range (evalRightLin 𝒜 v₂),
-    fun _ ⟨a, ha⟩ ↦ ha ▸ hW₁_inv a.1 a.2 v₁ hv₁_W₁,
-    fun _ ⟨a, ha⟩ ↦ ha ▸ hW₂_inv a.1 a.2 v₂ hv₂_W₂,
+    fun _ ⟨a, ha⟩ ↦ ha ▸ hW₁_inv a.val a.property v₁ hv₁_W₁,
+    fun _ ⟨a, ha⟩ ↦ ha ▸ hW₂_inv a.val a.property v₂ hv₂_W₂,
     ⟨v₁, ⟨⟨(1, 1), hone⟩, by simp [evalLeftLin]⟩, fun h0 ↦ by simp [h0] at hv₁_norm⟩,
-    fun q hq _ ⟨a, ha⟩ ↦ ⟨⟨(q.1 * a.1.1, q.2 * a.1.2), hmul q hq a.1 a.2⟩,
-      ha ▸ toEuclideanLin_mul_apply q.1 a.1.1 v₁⟩,
-    fun q hq _ ⟨a, ha⟩ ↦ ⟨⟨(q.1 * a.1.1, q.2 * a.1.2), hmul q hq a.1 a.2⟩,
-      ha ▸ toEuclideanLin_mul_apply q.2 a.1.2 v₂⟩, L_U, ?_⟩
+    fun q hq _ ⟨a, ha⟩ ↦ ⟨⟨(q.1 * a.val.1, q.2 * a.val.2), hmul q hq a.val a.property⟩,
+      ha ▸ toEuclideanLin_mul_apply q.1 a.val.1 v₁⟩,
+    fun q hq _ ⟨a, ha⟩ ↦ ⟨⟨(q.1 * a.val.1, q.2 * a.val.2), hmul q hq a.val a.property⟩,
+      ha ▸ toEuclideanLin_mul_apply q.2 a.val.2 v₂⟩, L_U, ?_⟩
   rintro q hq ⟨_, a, rfl⟩
-  let qa : 𝒜 := ⟨(q.1 * a.1.1, q.2 * a.1.2), hmul q hq a.1 a.2⟩
+  let qa : 𝒜 := ⟨(q.1 * a.val.1, q.2 * a.val.2), hmul q hq a.val a.property⟩
   have h1 : (⟨q.1.toEuclideanLin (evalLeftLin 𝒜 v₁ a),
-      ⟨qa, toEuclideanLin_mul_apply q.1 a.1.1 v₁⟩⟩ : LinearMap.range (evalLeftLin 𝒜 v₁)) =
-      ⟨evalLeftLin 𝒜 v₁ qa, ⟨qa, rfl⟩⟩ := Subtype.ext (toEuclideanLin_mul_apply q.1 a.1.1 v₁).symm
-  rw [hL_U_apply a, h1, hL_U_apply qa]; exact (toEuclideanLin_mul_apply q.2 a.1.2 v₂).symm
+      ⟨qa, toEuclideanLin_mul_apply q.1 a.val.1 v₁⟩⟩ : LinearMap.range (evalLeftLin 𝒜 v₁)) =
+      ⟨evalLeftLin 𝒜 v₁ qa, ⟨qa, rfl⟩⟩ := Subtype.ext (toEuclideanLin_mul_apply q.1 a.val.1 v₁).symm
+  rw [hL_U_apply a, h1, hL_U_apply qa]; exact (toEuclideanLin_mul_apply q.2 a.val.2 v₂).symm
 
 private lemma mem_inf_orthogonal_of_invariant {W U : Submodule ℂ (EuclideanSpace ℂ n)}
     {M : Matrix n n ℂ} (hW : ∀ w ∈ W, M.toEuclideanLin w ∈ W)
@@ -669,7 +680,7 @@ private lemma exists_intertwiner_on_subspaces {𝒜 : Submodule ℂ (PairMat n)}
       (∀ p ∈ 𝒜, ∀ w ∈ W₂, p.2.toEuclideanLin w ∈ W₂) →
       (∀ p ∈ 𝒜, (projMat W₁ * p.1).trace = (projMat W₂ * p.2).trace) →
       ∃ L : W₁ ≃ₗᵢ[ℂ] W₂, ∀ p, ∀ hp : p ∈ 𝒜, ∀ w : W₁,
-        p.2.toEuclideanLin (L w) = L ⟨p.1.toEuclideanLin w, hW₁_inv p hp w w.2⟩ := by
+        p.2.toEuclideanLin (L w) = L ⟨p.1.toEuclideanLin w, hW₁_inv p hp w w.property⟩ := by
   intro d; induction d using Nat.strongRecOn with
   | ind d ih =>
     intro W₁ W₂ hd hW₁_inv hW₂_inv htr
@@ -679,7 +690,7 @@ private lemma exists_intertwiner_on_subspaces {𝒜 : Submodule ℂ (PairMat n)}
     · have hW₁_bot : W₁ = ⊥ := Submodule.finrank_eq_zero.mp (hd.trans hd0)
       have hW₂_bot : W₂ = ⊥ := Submodule.finrank_eq_zero.mp (hdim_eq.symm.trans (hd.trans hd0))
       exact ⟨LinearIsometryEquiv.ofEq W₁ W₂ (hW₁_bot.trans hW₂_bot.symm), fun _ _ w ↦ by
-        simp [(Submodule.mem_bot ℂ).mp (hW₁_bot ▸ w.2 : (w : EuclideanSpace ℂ n) ∈ ⊥)]⟩
+        simp [(Submodule.mem_bot ℂ).mp (hW₁_bot ▸ w.property : (w : EuclideanSpace ℂ n) ∈ ⊥)]⟩
     · obtain ⟨U₁, U₂, hU₁W₁, hU₂W₂, ⟨v₁, hv₁_U₁, hv₁_ne⟩, hU₁_inv, hU₂_inv, L_U, hL_U⟩ :=
         exists_cyclic_subspace_intertwiner hone hmul hstar hinj
           (hd.symm ▸ Nat.pos_of_ne_zero hd0) hW₁_inv hW₂_inv htr
@@ -730,19 +741,21 @@ theorem exists_mem_unitaryGroup_conj_eq_iff_forall_trace_evalStarWord (A B : Mat
     (fun _ _ _ _ ↦ Submodule.mem_top) (fun _ _ _ _ ↦ Submodule.mem_top)
     (fun p hp ↦ by rw [projMat_top, Matrix.one_mul, Matrix.one_mul]; exact htr_𝒜 p hp)
   let eTop := LinearIsometryEquiv.ofTop (E := EuclideanSpace ℂ n) (R := ℂ) ⊤ rfl
-  obtain ⟨U, hUg⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective (eTop.symm.trans (L.trans eTop))
-  have hUA : U.1 * A = B * U.1 := Matrix.toEuclideanLin.injective <| by
+  obtain ⟨U, hUg⟩ :=
+    UnitaryGroup.toLinearIsometryEquiv.surjective (eTop.symm.trans (L.trans eTop))
+  have hUA : U.val * A = B * U.val := Matrix.toEuclideanLin.injective <| by
     ext x i
-    have hU_ap (y : EuclideanSpace ℂ n) : U.1.toEuclideanLin y = (L ⟨y, Submodule.mem_top⟩).1 := by
+    have hU_ap (y : EuclideanSpace ℂ n) :
+        U.val.toEuclideanLin y = (L ⟨y, Submodule.mem_top⟩).val := by
       have hy : eTop.symm y = ⟨y, Submodule.mem_top⟩ := Subtype.ext rfl
       simpa [hy, eTop, UnitaryGroup.toLinearIsometryEquiv_apply, Matrix.toLpLin_apply] using
         LinearIsometryEquiv.congr_fun hUg y
-    have h2 : B.toEuclideanLin (U.1.toEuclideanLin x) =
-        U.1.toEuclideanLin (A.toEuclideanLin x) := by
+    have h2 : B.toEuclideanLin (U.val.toEuclideanLin x) =
+        U.val.toEuclideanLin (A.toEuclideanLin x) := by
       rw [hU_ap, hU_ap]; exact hL (A, B) hAB ⟨x, Submodule.mem_top⟩
     simpa [toEuclideanLin_mul_apply] using congrFun (congrArg WithLp.ofLp h2.symm) i
-  exact ⟨U.1, U.2, by rw [hUA, Matrix.mul_assoc, ← star_eq_conjTranspose,
-    Unitary.mul_star_self_of_mem U.2, Matrix.mul_one]⟩
+  exact ⟨U.val, U.property, by rw [hUA, Matrix.mul_assoc, ← star_eq_conjTranspose,
+    Unitary.mul_star_self_of_mem U.property, Matrix.mul_one]⟩
 
 end Specht
 

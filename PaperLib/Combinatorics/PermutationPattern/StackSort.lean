@@ -39,13 +39,14 @@ permutations as precisely those avoiding `231`.
   `PatternPerm.isStackSortable_iff`, `PatternPerm.isStackSortable_iff_perm`,
   `PatternPerm.stackSort_increasingPerm`, and
   `PatternPerm.isStackSortable_one_iff_avoids_perm231`.
-- **Concrete witnesses**:
-  `Equiv.Perm.fin6_543216_stackSortable_witness`,
-  `Equiv.Perm.perm312_stackSortable_witness`, `Equiv.Perm.perm231_two_stackSortable_witness`,
-  `Equiv.Perm.stackSort_fin0_witness`, and `PatternPerm.stackSort_witness`.
+
+## References
+
+* John M. Campbell, *A lift of West's stack-sorting map to partition diagrams*, arXiv:2301.00926
+  (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### 1. List-level maximum splitting and stack-sorting -/
 
@@ -57,7 +58,7 @@ variable {α : Type*} [LinearOrder α]
 
 /-- Split a list at its first maximum element, returning `(L, some m, R)` with `L ++ m :: R = l`,
 `∀ x ∈ L, x < m`, and `∀ x ∈ R, x ≤ m` (or `([], none, [])` when `l = []`). -/
-def splitMax : List α → List α × Option α × List α
+@[expose] def splitMax : List α → List α × Option α × List α
   | [] => ([], none, [])
   | a :: t =>
     match splitMax t with
@@ -196,7 +197,7 @@ theorem splitMax_append_max_append (L R : List α) (m : α)
 
 /-- Fuel-bounded structural recursion for `List.stackSort` so kernel evaluation via `decide`
 reduces directly without well-founded induction overhead. -/
-def stackSortAux : ℕ → List α → List α
+@[expose] def stackSortAux : ℕ → List α → List α
   | 0, _ => []
   | fuel + 1, l =>
     match l.splitMax with
@@ -235,7 +236,7 @@ private theorem stackSortAux_eq_of_le :
 
 /-- West's recursive stack-sorting map on linearly ordered lists: `[] ↦ []` and
 `(L, some m, R) ↦ L.stackSort ++ R.stackSort ++ [m]`. -/
-def stackSort (l : List α) : List α := stackSortAux l.length l
+@[expose] def stackSort (l : List α) : List α := stackSortAux l.length l
 
 @[simp, grind =] theorem stackSort_nil : ([] : List α).stackSort = [] := rfl
 
@@ -442,7 +443,7 @@ namespace Equiv.Perm
 section PermStackSort
 
 /-- West's computable stack-sorting operator on `Equiv.Perm (Fin n)`. -/
-def stackSort {n : ℕ} (p : Perm (Fin n)) : Perm (Fin n) :=
+@[expose] def stackSort {n : ℕ} (p : Perm (Fin n)) : Perm (Fin n) :=
   let w : List (Fin n) := ((List.finRange n).map p).stackSort
   have hmap_perm : ((List.finRange n).map p).Perm (List.finRange n) :=
     (List.perm_ext_iff_of_nodup ((List.nodup_finRange n).map p.injective)
@@ -518,7 +519,7 @@ theorem map_finRange_stackSort_eq_append {n : ℕ} (p : Perm (Fin (n + 1)))
 
 /-- A permutation `p : Perm (Fin n)` is `t`-stack-sortable when `t` iterations of `stackSort`
 yield the identity permutation `1`. -/
-def IsStackSortable {n : ℕ} (t : ℕ) (p : Perm (Fin n)) : Prop :=
+@[expose] def IsStackSortable {n : ℕ} (t : ℕ) (p : Perm (Fin n)) : Prop :=
   stackSort^[t] p = 1
 
 theorem isStackSortable_def {n : ℕ} (t : ℕ) (p : Perm (Fin n)) :
@@ -592,7 +593,7 @@ namespace PatternPerm
 section PatternStackSort
 
 /-- West's stack-sorting map lifted to `PatternPerm`. -/
-def stackSort (π : PatternPerm) : PatternPerm :=
+@[expose] def stackSort (π : PatternPerm) : PatternPerm :=
   ofPerm π.size_pos π.perm.stackSort
 
 @[simp, grind =] theorem size_stackSort (π : PatternPerm) : π.stackSort.size = π.size := rfl
@@ -615,7 +616,7 @@ theorem iterate_stackSort_eq_ofPerm (π : PatternPerm) (t : ℕ) :
 
 /-- A pattern `π` is `t`-stack-sortable when `t` iterations of `stackSort` yield the increasing
 permutation of size `π.size`. -/
-def IsStackSortable (t : ℕ) (π : PatternPerm) : Prop :=
+@[expose] def IsStackSortable (t : ℕ) (π : PatternPerm) : Prop :=
   stackSort^[t] π = increasingPerm π.size π.size_pos
 
 theorem isStackSortable_def (t : ℕ) (π : PatternPerm) :
@@ -659,20 +660,20 @@ namespace Equiv.Perm
 section Witnesses
 
 /-- The permutation `543216` in `Equiv.Perm (Fin 6)` is 1-stack-sortable and avoids `231`. -/
-theorem fin6_543216_stackSortable_witness :
+private theorem fin6_543216_stackSortable_witness :
     let p := (PatternPerm.ofList [5, 4, 3, 2, 1, 6] (by decide) (by decide) (by decide)).perm
     p.IsStackSortable 1 ∧ p.AvoidsPattern PatternPerm.perm231 ∧ p ≠ 1 := by
   decide
 
 /-- The permutation `312` is 1-stack-sortable and avoids `231`. -/
-theorem perm312_stackSortable_witness :
+private theorem perm312_stackSortable_witness :
     (PatternPerm.perm312.perm : Perm (Fin 3)).IsStackSortable 1 ∧
       (PatternPerm.perm312.perm : Perm (Fin 3)).AvoidsPattern PatternPerm.perm231 := by
   decide
 
 /-- The permutation `231` maps under one stack sort to `213 ≠ 1`, fails 1-stack-sortability,
 yet is 2-stack-sortable. -/
-theorem perm231_two_stackSortable_witness :
+private theorem perm231_two_stackSortable_witness :
     (PatternPerm.perm231.perm : Perm (Fin 3)).stackSort =
         (PatternPerm.perm213.perm : Perm (Fin 3)) ∧
       (PatternPerm.perm213.perm : Perm (Fin 3)) ≠ 1 ∧
@@ -683,7 +684,7 @@ theorem perm231_two_stackSortable_witness :
   fin_cases i <;> decide
 
 /-- Boundary witness for `n = 0`: `(1 : Perm (Fin 0)).stackSort = 1`. -/
-theorem stackSort_fin0_witness :
+private theorem stackSort_fin0_witness :
     (1 : Perm (Fin 0)).stackSort = 1 ∧
       (1 : Perm (Fin 0)).IsStackSortable 1 ∧
       (1 : Perm (Fin 0)).AvoidsPattern PatternPerm.perm231 := by
@@ -696,7 +697,7 @@ end Equiv.Perm
 namespace PatternPerm
 
 /-- Pattern-level concrete witnesses on `312` and `231`. -/
-theorem stackSort_witness :
+private theorem stackSort_witness :
     perm312.IsStackSortable 1 ∧ perm312.Avoids perm231 ∧
       perm231.stackSort = perm213 ∧ ¬ perm231.IsStackSortable 1 ∧
       perm231.IsStackSortable 2 := by

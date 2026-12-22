@@ -44,6 +44,11 @@ coupon-collector Hamming-distance coupling bound:
      `maxTvDist_coordFlipLazyMatrix_pow_le`, `mixingTime_coordFlipLazyMatrix_le_of_le`,
      `mixingTime_coordFlipLazyMatrix_quarter_le` (`≤ 5 * n * Real.log n` for `2 ≤ n`), and the
      concrete witness `ProbabilityTheory.witness_coordFlipLazyMatrix_two_four` for `n = 4, d = 2`.
+
+## References
+
+* Thomas C. Hull, Marcus Michelen, Corrine Yap, *On random locally flat-foldable origami*,
+  arXiv:2502.04279 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -144,14 +149,14 @@ instance instDecidableIsFlippableFace (P : MVAssignment E → Prop) [DecidablePr
 are adjacent when one is obtained from the other by a single face flip along `boundary F₀`. -/
 def origamiFlipGraph (P : MVAssignment E → Prop) (boundary : F → Finset E) :
     SimpleGraph (Subtype P) where
-  Adj σ τ := σ ≠ τ ∧ ∃ F₀ : F, faceFlip boundary F₀ σ.1 = τ.1
+  Adj σ τ := σ ≠ τ ∧ ∃ F₀ : F, faceFlip boundary F₀ σ.val = τ.val
   symm := ⟨@fun σ τ ⟨hne, F₀, hF⟩ ↦ ⟨hne.symm, F₀, by rw [← hF, faceFlip_faceFlip]⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional expansion of `OrigamiFlatFold.origamiFlipGraph`. -/
 lemma origamiFlipGraph_def (P : MVAssignment E → Prop) (boundary : F → Finset E) :
     origamiFlipGraph P boundary =
-      { Adj := fun σ τ ↦ σ ≠ τ ∧ ∃ F₀ : F, faceFlip boundary F₀ σ.1 = τ.1
+      { Adj := fun σ τ ↦ σ ≠ τ ∧ ∃ F₀ : F, faceFlip boundary F₀ σ.val = τ.val
         symm := ⟨@fun σ τ ⟨hne, F₀, hF⟩ ↦ ⟨hne.symm, F₀, by rw [← hF, faceFlip_faceFlip]⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := rfl
 
@@ -160,33 +165,33 @@ lemma origamiFlipGraph_def (P : MVAssignment E → Prop) (boundary : F → Finse
 lemma origamiFlipGraph_adj (P : MVAssignment E → Prop) (boundary : F → Finset E)
     (σ τ : Subtype P) :
     (origamiFlipGraph P boundary).Adj σ τ ↔
-      σ ≠ τ ∧ ∃ F₀ : F, faceFlip boundary F₀ σ.1 = τ.1 := Iff.rfl
+      σ ≠ τ ∧ ∃ F₀ : F, faceFlip boundary F₀ σ.val = τ.val := Iff.rfl
 
 /-- Decidable adjacency relation for `origamiFlipGraph` when `E` and `F` are finite. -/
 instance instDecidableRelOrigamiFlipGraphAdj [Fintype E] [Fintype F]
     (P : MVAssignment E → Prop) (boundary : F → Finset E) :
     DecidableRel (origamiFlipGraph P boundary).Adj :=
-  fun σ τ ↦ decidable_of_iff (σ ≠ τ ∧ ∃ F₀ : F, faceFlip boundary F₀ σ.1 = τ.1)
+  fun σ τ ↦ decidable_of_iff (σ ≠ τ ∧ ∃ F₀ : F, faceFlip boundary F₀ σ.val = τ.val)
     (origamiFlipGraph_adj P boundary σ τ).symm
 
 /-- One face-flip proposal step on `Subtype P` along face `F₀`: moves to
 `faceFlip boundary F₀ σ.1` if it satisfies `P`, and remains at `σ` otherwise. -/
 def faceFlipStep (P : MVAssignment E → Prop) [DecidablePred P] (boundary : F → Finset E)
     (σ : Subtype P) (F₀ : F) : Subtype P :=
-  if h : P (faceFlip boundary F₀ σ.1) then ⟨faceFlip boundary F₀ σ.1, h⟩ else σ
+  if h : P (faceFlip boundary F₀ σ.val) then ⟨faceFlip boundary F₀ σ.val, h⟩ else σ
 
 /-- Definitional expansion of `OrigamiFlatFold.faceFlipStep`. -/
 lemma faceFlipStep_def (P : MVAssignment E → Prop) [DecidablePred P] (boundary : F → Finset E)
     (σ : Subtype P) (F₀ : F) :
     faceFlipStep P boundary σ F₀ =
-      if h : P (faceFlip boundary F₀ σ.1) then ⟨faceFlip boundary F₀ σ.1, h⟩ else σ := rfl
+      if h : P (faceFlip boundary F₀ σ.val) then ⟨faceFlip boundary F₀ σ.val, h⟩ else σ := rfl
 
 /-- When face `F₀` is flippable at `σ`, `faceFlipStep` moves to `⟨faceFlip boundary F₀ σ.1, h⟩`. -/
 @[simp, grind =]
 lemma faceFlipStep_apply_of_pos (P : MVAssignment E → Prop) [DecidablePred P]
     (boundary : F → Finset E) (σ : Subtype P) (F₀ : F)
-    (h : P (faceFlip boundary F₀ σ.1)) :
-    faceFlipStep P boundary σ F₀ = ⟨faceFlip boundary F₀ σ.1, h⟩ := by
+    (h : P (faceFlip boundary F₀ σ.val)) :
+    faceFlipStep P boundary σ F₀ = ⟨faceFlip boundary F₀ σ.val, h⟩ := by
   rw [faceFlipStep_def]
   split_ifs
   rfl
@@ -195,7 +200,7 @@ lemma faceFlipStep_apply_of_pos (P : MVAssignment E → Prop) [DecidablePred P]
 @[simp, grind =]
 lemma faceFlipStep_apply_of_neg (P : MVAssignment E → Prop) [DecidablePred P]
     (boundary : F → Finset E) (σ : Subtype P) (F₀ : F)
-    (h : ¬ P (faceFlip boundary F₀ σ.1)) :
+    (h : ¬ P (faceFlip boundary F₀ σ.val)) :
     faceFlipStep P boundary σ F₀ = σ := by
   rw [faceFlipStep_def]
   split_ifs
@@ -206,12 +211,12 @@ lemma faceFlipStep_apply_of_neg (P : MVAssignment E → Prop) [DecidablePred P]
 theorem faceFlipStep_faceFlipStep (P : MVAssignment E → Prop) [DecidablePred P]
     (boundary : F → Finset E) (σ : Subtype P) (F₀ : F) :
     faceFlipStep P boundary (faceFlipStep P boundary σ F₀) F₀ = σ := by
-  by_cases h : P (faceFlip boundary F₀ σ.1)
+  by_cases h : P (faceFlip boundary F₀ σ.val)
   · rw [faceFlipStep_apply_of_pos P boundary σ F₀ h]
-    have h2 : P (faceFlip boundary F₀ (faceFlip boundary F₀ σ.1)) := by
-      simpa [faceFlip_faceFlip] using σ.2
-    rw [faceFlipStep_apply_of_pos P boundary ⟨faceFlip boundary F₀ σ.1, h⟩ F₀ h2]
-    exact Subtype.ext (faceFlip_faceFlip boundary F₀ σ.1)
+    have h2 : P (faceFlip boundary F₀ (faceFlip boundary F₀ σ.val)) := by
+      simpa [faceFlip_faceFlip] using σ.property
+    rw [faceFlipStep_apply_of_pos P boundary ⟨faceFlip boundary F₀ σ.val, h⟩ F₀ h2]
+    exact Subtype.ext (faceFlip_faceFlip boundary F₀ σ.val)
   · rw [faceFlipStep_apply_of_neg P boundary σ F₀ h,
       faceFlipStep_apply_of_neg P boundary σ F₀ h]
 
@@ -337,22 +342,22 @@ theorem faceFlipMatrix_apply_of_ne [Fintype F] (P : MVAssignment E → Prop) [De
     (boundary : F → Finset E) [DecidableEq (MVAssignment E)] {σ τ : Subtype P} (hne : σ ≠ τ) :
     faceFlipMatrix P boundary σ τ =
       (1 / (2 * (Fintype.card F : ℝ))) *
-        ((Finset.univ.filter fun F₀ : F ↦ faceFlip boundary F₀ σ.1 = τ.1).card : ℝ) := by
+        ((Finset.univ.filter fun F₀ : F ↦ faceFlip boundary F₀ σ.val = τ.val).card : ℝ) := by
   rw [faceFlipMatrix_apply]
   simp only [hne, ↓reduceIte, mul_zero, zero_add]
   have hfilt :
       (Finset.univ.filter fun F₀ : F ↦ faceFlipStep P boundary σ F₀ = τ) =
-        Finset.univ.filter fun F₀ : F ↦ faceFlip boundary F₀ σ.1 = τ.1 := by
+        Finset.univ.filter fun F₀ : F ↦ faceFlip boundary F₀ σ.val = τ.val := by
     refine Finset.filter_congr fun F₀ _ ↦ ?_
     constructor
     · intro hstep
-      by_cases hP : P (faceFlip boundary F₀ σ.1)
+      by_cases hP : P (faceFlip boundary F₀ σ.val)
       · rw [faceFlipStep_apply_of_pos P boundary σ F₀ hP] at hstep
         exact congrArg Subtype.val hstep
       · rw [faceFlipStep_apply_of_neg P boundary σ F₀ hP] at hstep
         exact absurd hstep hne
     · intro hflip
-      have hP : P (faceFlip boundary F₀ σ.1) := hflip ▸ τ.2
+      have hP : P (faceFlip boundary F₀ σ.val) := hflip ▸ τ.property
       rw [faceFlipStep_apply_of_pos P boundary σ F₀ hP]
       exact Subtype.ext hflip
   rw [hfilt]
@@ -363,27 +368,27 @@ adjacent in `origamiFlipGraph P boundary`, and `0` otherwise. -/
 theorem faceFlipMatrix_apply_of_adj_inj [Fintype F] (P : MVAssignment E → Prop) [DecidablePred P]
     (boundary : F → Finset E) {σ τ : Subtype P}
     [Decidable ((origamiFlipGraph P boundary).Adj σ τ)] (hne : σ ≠ τ)
-    (hinj : ∀ F₁ F₂ : F, IsFlippableFace P boundary σ.1 F₁ →
-      IsFlippableFace P boundary σ.1 F₂ →
-      faceFlip boundary F₁ σ.1 = faceFlip boundary F₂ σ.1 → F₁ = F₂) :
+    (hinj : ∀ F₁ F₂ : F, IsFlippableFace P boundary σ.val F₁ →
+      IsFlippableFace P boundary σ.val F₂ →
+      faceFlip boundary F₁ σ.val = faceFlip boundary F₂ σ.val → F₁ = F₂) :
     faceFlipMatrix P boundary σ τ =
       if (origamiFlipGraph P boundary).Adj σ τ then (2 * (Fintype.card F : ℝ))⁻¹ else 0 := by
   by_cases hadj : (origamiFlipGraph P boundary).Adj σ τ
   · simp only [hadj, ↓reduceIte]
     classical
     obtain ⟨_, F₀, hF₀⟩ := (origamiFlipGraph_adj P boundary σ τ).mp hadj
-    have hfl₀ : IsFlippableFace P boundary σ.1 F₀ := by
+    have hfl₀ : IsFlippableFace P boundary σ.val F₀ := by
       rw [isFlippableFace_iff, hF₀]
-      exact τ.2
+      exact τ.property
     have hfilt :
         (Finset.univ.filter fun F₁ : F ↦ faceFlipStep P boundary σ F₁ = τ) = {F₀} := by
       ext F₁
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       constructor
       · intro hstep
-        by_cases hP : P (faceFlip boundary F₁ σ.1)
+        by_cases hP : P (faceFlip boundary F₁ σ.val)
         · rw [faceFlipStep_apply_of_pos P boundary σ F₁ hP] at hstep
-          have hfl₁ : IsFlippableFace P boundary σ.1 F₁ := hP
+          have hfl₁ : IsFlippableFace P boundary σ.val F₁ := hP
           exact hinj F₁ F₀ hfl₁ hfl₀ ((congrArg Subtype.val hstep).trans hF₀.symm)
         · rw [faceFlipStep_apply_of_neg P boundary σ F₁ hP] at hstep
           exact absurd hstep hne
@@ -400,7 +405,7 @@ theorem faceFlipMatrix_apply_of_adj_inj [Fintype F] (P : MVAssignment E → Prop
         (Finset.univ.filter fun F₁ : F ↦ faceFlipStep P boundary σ F₁ = τ) = ∅ := by
       rw [Finset.filter_eq_empty_iff]
       intro F₁ _ hstep
-      by_cases hP : P (faceFlip boundary F₁ σ.1)
+      by_cases hP : P (faceFlip boundary F₁ σ.val)
       · rw [faceFlipStep_apply_of_pos P boundary σ F₁ hP] at hstep
         exact hadj ((origamiFlipGraph_adj P boundary σ τ).mpr
           ⟨hne, F₁, congrArg Subtype.val hstep⟩)
@@ -418,7 +423,7 @@ theorem witness_origamiFlipGraph_two_creases :
     let σM : Subtype P := ⟨fun _ ↦ .mountain, rfl⟩
     let σV : Subtype P := ⟨fun _ ↦ .valley, rfl⟩
     σM ≠ σV ∧
-      IsFlippableFace P boundary σM.1 0 ∧
+      IsFlippableFace P boundary σM.val 0 ∧
       (origamiFlipGraph P boundary).Adj σM σV ∧
       ProbabilityTheory.IsStochasticMatrix (faceFlipMatrix P boundary) ∧
       ProbabilityTheory.IsReversibleMeasure (faceFlipMatrix P boundary)
@@ -430,7 +435,7 @@ theorem witness_origamiFlipGraph_two_creases :
     intro h
     have h0 := congrFun (congrArg Subtype.val h) 0
     simp [σM, σV] at h0
-  have hflip : faceFlip boundary 0 σM.1 = σV.1 := by
+  have hflip : faceFlip boundary 0 σM.val = σV.val := by
     ext e
     simp [boundary, σM, σV]
   refine ⟨hne, ?_, (origamiFlipGraph_adj P boundary σM σV).mpr ⟨hne, 0, hflip⟩,
@@ -1090,7 +1095,7 @@ private lemma tvDistVec_coordFlipLazyMatrix_pow_pair_le {n d : ℕ} (hn : 0 < n)
       linarith [Real.add_one_le_exp (-(1 / (n : ℝ)))]
     calc (1 - 1 / (n : ℝ)) ^ t ≤ (Real.exp (-(1 / (n : ℝ)))) ^ t :=
           pow_le_pow_left₀ hbase_nn h1 t
-      _ = Real.exp ((t : ℝ) * (-(1 / (n : ℝ)))) := (Real.exp_nat_mul _ t).symm
+      _ = Real.exp ((t : ℝ) * (-(1 / (n : ℝ)))) := (Real.exp_natCast_mul t _).symm
       _ = Real.exp (-(t : ℝ) / n) := by ring_nf
   have hham_le : (boolHammingDist u v : ℝ) ≤ (d : ℝ) := by
     exact_mod_cast boolHammingDist_le u v

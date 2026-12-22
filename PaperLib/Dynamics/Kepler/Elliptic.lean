@@ -47,6 +47,12 @@ positivity, and separating sharpness results along collinear impulse segments.
   `Dynamics.not_antitoneOn_keplerStatePeriod_add_smul`,
   `Dynamics.norm_laplaceRungeLenz_eq_one_of_visVivaEnergy_eq_zero`: three-dimensional non-opposing
   impulse angular-momentum positivity and separating sharpness phenomena.
+
+## References
+
+* Keziban Saloglu, Ehsan Taheri, *Classification and Feasibility Assessment of Infinitely Many
+  Iso-Impulse Three-Dimensional Trajectories*, arXiv:2501.01583 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

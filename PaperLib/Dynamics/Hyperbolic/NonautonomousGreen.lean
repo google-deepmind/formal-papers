@@ -35,6 +35,11 @@ negative sharpness witnesses.
   nonlinear single-jump bi-infinite recurrence equations with exponential decay `μ ^ |k|`.
 * `Dynamics.exists_nontrivial_weightedGreen`, `Dynamics.not_exists_bounded_weighted_rightInv_refl`:
   `[Nontrivial]` positive existence witness and negative non-hyperbolic sharpness witness.
+
+## References
+
+* Wen Huang, Zeng Lian, Xiao Ma, Leiye Xu, Yiwei Zhang, *Ergodic optimization theory for a class
+  of typical maps*, arXiv:1904.01915 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -657,30 +662,30 @@ theorem exists_weighted_shadowing_seq
       _ = R := by linarith
   have hΦ_contract : ContractingWith (1 / 2 : ℝ≥0) (hΦ_maps.restrict Φ B_R B_R) := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun ζ₁ ζ₂ ↦ ?_⟩
-    have h1 : ‖Ψ ζ₁.1 - Ψ ζ₂.1‖ ≤ μ⁻¹ * ε_lip * ‖ζ₁.1 - ζ₂.1‖ := by
+    have h1 : ‖Ψ ζ₁.val - Ψ ζ₂.val‖ ≤ μ⁻¹ * ε_lip * ‖ζ₁.val - ζ₂.val‖ := by
       refine (BoundedContinuousFunction.norm_le (by positivity)).mpr fun n ↦ ?_
-      have hdiff : (Ψ ζ₁.1 - Ψ ζ₂.1) n = (μ ^ n.natAbs)⁻¹ •
-          (R_nl n (μ ^ (n - 1).natAbs • ζ₁.1 (n - 1)) -
-            R_nl n (μ ^ (n - 1).natAbs • ζ₂.1 (n - 1))) := by
-        change Ψ ζ₁.1 n - Ψ ζ₂.1 n = _
-        rw [hΨ_apply ζ₁.2 n, hΨ_apply ζ₂.2 n, ← smul_sub, add_sub_add_right_eq_sub]
+      have hdiff : (Ψ ζ₁.val - Ψ ζ₂.val) n = (μ ^ n.natAbs)⁻¹ •
+          (R_nl n (μ ^ (n - 1).natAbs • ζ₁.val (n - 1)) -
+            R_nl n (μ ^ (n - 1).natAbs • ζ₂.val (n - 1))) := by
+        change Ψ ζ₁.val n - Ψ ζ₂.val n = _
+        rw [hΨ_apply ζ₁.property n, hΨ_apply ζ₂.property n, ← smul_sub, add_sub_add_right_eq_sub]
       rw [hdiff, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr (pow_pos hμ0 _))]
-      have hvsub : ‖μ ^ (n - 1).natAbs • ζ₁.1 (n - 1) - μ ^ (n - 1).natAbs • ζ₂.1 (n - 1)‖ ≤
-          μ ^ (n - 1).natAbs * ‖ζ₁.1 - ζ₂.1‖ := by
+      have hvsub : ‖μ ^ (n - 1).natAbs • ζ₁.val (n - 1) - μ ^ (n - 1).natAbs • ζ₂.val (n - 1)‖ ≤
+          μ ^ (n - 1).natAbs * ‖ζ₁.val - ζ₂.val‖ := by
         rw [← smul_sub, norm_smul, Real.norm_eq_abs, abs_of_pos (pow_pos hμ0 _)]
-        exact mul_le_mul_of_nonneg_left ((ζ₁.1 - ζ₂.1).norm_coe_le_norm (n - 1))
+        exact mul_le_mul_of_nonneg_left ((ζ₁.val - ζ₂.val).norm_coe_le_norm (n - 1))
           (pow_nonneg hμ0.le _)
       calc (μ ^ n.natAbs)⁻¹ * ‖R_nl n _ - R_nl n _‖
-          ≤ ((μ ^ n.natAbs)⁻¹ * μ ^ (n - 1).natAbs) * (ε_lip * ‖ζ₁.1 - ζ₂.1‖) :=
-            (mul_le_mul_of_nonneg_left ((hR_lip n (hv_le ζ₁.2 n) (hv_le ζ₂.2 n)).trans
+          ≤ ((μ ^ n.natAbs)⁻¹ * μ ^ (n - 1).natAbs) * (ε_lip * ‖ζ₁.val - ζ₂.val‖) :=
+            (mul_le_mul_of_nonneg_left ((hR_lip n (hv_le ζ₁.property n) (hv_le ζ₂.property n)).trans
               (mul_le_mul_of_nonneg_left hvsub hε.le)) (by positivity)).trans_eq (by ring)
-        _ ≤ μ⁻¹ * ε_lip * ‖ζ₁.1 - ζ₂.1‖ :=
+        _ ≤ μ⁻¹ * ε_lip * ‖ζ₁.val - ζ₂.val‖ :=
             (mul_le_mul_of_nonneg_right (hμ_ratio n) (by positivity)).trans_eq (by ring)
-    change dist (Φ ζ₁.1) (Φ ζ₂.1) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist ζ₁.1 ζ₂.1
+    change dist (Φ ζ₁.val) (Φ ζ₂.val) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist ζ₁.val ζ₂.val
     rw [dist_eq_norm, dist_eq_norm]
-    calc ‖G (Ψ ζ₁.1) - G (Ψ ζ₂.1)‖ ≤ C_G * (μ⁻¹ * ε_lip * ‖ζ₁.1 - ζ₂.1‖) :=
+    calc ‖G (Ψ ζ₁.val) - G (Ψ ζ₂.val)‖ ≤ C_G * (μ⁻¹ * ε_lip * ‖ζ₁.val - ζ₂.val‖) :=
           (hG_lip _ _).trans (mul_le_mul_of_nonneg_left h1 hCG.le)
-      _ = ((1 / 2 : ℝ≥0) : ℝ) * ‖ζ₁.1 - ζ₂.1‖ := by rw [← mul_assoc, hCGe]; norm_num
+      _ = ((1 / 2 : ℝ≥0) : ℝ) * ‖ζ₁.val - ζ₂.val‖ := by rw [← mul_assoc, hCGe]; norm_num
   obtain ⟨ζstar, hζstar_mem, hζstar_fix, -, -⟩ :=
     hΦ_contract.exists_fixedPoint' Metric.isClosed_closedBall.isComplete hΦ_maps
       (Metric.mem_closedBall_self hR_nn) (edist_ne_top _ _)

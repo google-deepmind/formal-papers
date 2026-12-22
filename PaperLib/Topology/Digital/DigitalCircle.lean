@@ -84,6 +84,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   (1992), 219–262, doi:10.1016/0166-8641(92)90016-s.
 - G. Lupton, J. Oprea, and N. A. Scoville, *Homotopy theory in digital topology*, Discrete Comput.
   Geom. 67 (2021), 112–165, doi:10.1007/s00454-021-00336-x.
+* Melih İs, İsmet Karaca, *$m-$homotopic Distances in Digital Images*, arXiv:2408.15596 (2024)
+  (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -107,9 +109,9 @@ private lemma clampIcc_coe_of_le {z n : ℕ} (hn : (n : ℤ) ≤ z) : (clampIcc 
   min_eq_left hn
 
 private lemma clampIcc_toNat_eq {z : ℕ} (t : Set.Icc (0 : ℤ) (z : ℤ)) :
-    clampIcc z t.1.toNat = t := by
-  have hn : (t.1.toNat : ℤ) = t.1 := Int.toNat_of_nonneg t.2.1
-  exact Subtype.ext (by rw [clampIcc_coe_of_le (hn ▸ t.2.2), hn])
+    clampIcc z t.val.toNat = t := by
+  have hn : (t.val.toNat : ℤ) = t.val := Int.toNat_of_nonneg t.property.1
+  exact Subtype.ext (by rw [clampIcc_coe_of_le (hn ▸ t.property.2), hn])
 
 private lemma clampIcc_zero (z : ℕ) : clampIcc z 0 = digitalIntervalZero z :=
   Subtype.ext (min_eq_left (Nat.cast_nonneg z))
@@ -123,7 +125,7 @@ private lemma clampIcc_adj {z n : ℕ} (hn1 : ((n + 1 : ℕ) : ℤ) ≤ z) :
     abs_eq (by norm_num : (0 : ℤ) ≤ 1)]; right; omega
 
 private lemma induce_intLineGraph_adjOrEq_iff {S : Set ℤ} {x y : S} :
-    (intLineGraph.induce S).AdjOrEq x y ↔ |x.1 - y.1| ≤ 1 := by
+    (intLineGraph.induce S).AdjOrEq x y ↔ |x.val - y.val| ≤ 1 := by
   rw [adjOrEq_iff, induce_adj, intLineGraph_adj, Subtype.ext_iff,
     abs_eq (by norm_num : (0 : ℤ) ≤ 1), abs_le]; omega
 
@@ -134,7 +136,7 @@ private lemma digitalNullhomotopic_of_intLineGraph_finset_card :
           DigitalNullhomotopic (intLineGraph.induce (S : Set ℤ)) μ φ
   | 0, S, hcard, _, _, hconn, _, _ => by
     have hS : S = ∅ := Finset.card_eq_zero.mp hcard; subst hS
-    have : IsEmpty ↥((∅ : Finset ℤ) : Set ℤ) := ⟨fun x ↦ by simpa using x.2⟩
+    have : IsEmpty ↥((∅ : Finset ℤ) : Set ℤ) := ⟨fun x ↦ by simpa using x.property⟩
     exact ⟨hconn.nonempty.some, digitalHomotopic_of_isEmpty⟩
   | n + 1, S, hcard, B, μ, hconn, φ, hφ => by
     have hS : S.Nonempty := Finset.card_pos.mp (by omega)
@@ -143,33 +145,33 @@ private lemma digitalNullhomotopic_of_intLineGraph_finset_card :
     have hm_le : ∀ x ∈ S, m ≤ x := fun x hx ↦ S.min'_le x hx
     let S' : Finset ℤ := S.erase m
     have hcard' : S'.card = n := by rw [Finset.card_erase_of_mem hm, hcard]; rfl
-    let ι : ↥(S' : Set ℤ) → ↥(S : Set ℤ) := fun y ↦ ⟨y.1, Finset.mem_of_mem_erase y.2⟩
+    let ι : ↥(S' : Set ℤ) → ↥(S : Set ℤ) := fun y ↦ ⟨y.val, Finset.mem_of_mem_erase y.property⟩
     have hι : DigitalContinuous (intLineGraph.induce (S' : Set ℤ))
         (intLineGraph.induce (S : Set ℤ)) ι := fun _ _ h ↦ Or.inr h
     by_cases hm1 : m + 1 ∈ S
     · -- Step 1: `m + 1 ∈ S`, so `S` retracts onto `S' = S.erase m` by collapsing `m ↦ m + 1`.
       let r : ↥(S : Set ℤ) → ↥(S' : Set ℤ) := fun x ↦
-        if hx : x.1 = m then ⟨m + 1, Finset.mem_erase.mpr ⟨by omega, hm1⟩⟩
-        else ⟨x.1, Finset.mem_erase.mpr ⟨hx, x.2⟩⟩
-      have hr_val (x : ↥(S : Set ℤ)) : (r x : ℤ) = if x.1 = m then m + 1 else x.1 := by
-        by_cases hx : x.1 = m <;> simp [r, hx]
+        if hx : x.val = m then ⟨m + 1, Finset.mem_erase.mpr ⟨by omega, hm1⟩⟩
+        else ⟨x.val, Finset.mem_erase.mpr ⟨hx, x.property⟩⟩
+      have hr_val (x : ↥(S : Set ℤ)) : (r x : ℤ) = if x.val = m then m + 1 else x.val := by
+        by_cases hx : x.val = m <;> simp [r, hx]
       have hr : DigitalContinuous (intLineGraph.induce (S : Set ℤ))
           (intLineGraph.induce (S' : Set ℤ)) r :=
         digitalContinuous_iff_adjOrEq.mpr fun x y hxy ↦ by
         have hxy' := induce_intLineGraph_adjOrEq_iff.mp (Or.inl hxy)
-        have hmx := hm_le x.1 x.2; have hmy := hm_le y.1 y.2
+        have hmx := hm_le x.val x.property; have hmy := hm_le y.val y.property
         rw [induce_intLineGraph_adjOrEq_iff, hr_val, hr_val, abs_le]; rw [abs_le] at hxy'
         split_ifs <;> omega
       let K : ↥(S : Set ℤ) × Set.Icc (0 : ℤ) (1 : ℤ) → ↥(S : Set ℤ) :=
-        fun p ↦ if p.2.1 = 0 then p.1 else ι (r p.1)
+        fun p ↦ if p.2.val = 0 then p.1 else ι (r p.1)
       have hK_val (p : ↥(S : Set ℤ) × Set.Icc (0 : ℤ) (1 : ℤ)) :
-          (K p : ℤ) = if p.2.1 = 0 then p.1.1 else if p.1.1 = m then m + 1 else p.1.1 := by
-        by_cases ht : p.2.1 = 0 <;> simp only [K, ht, ↓reduceIte, ι, hr_val]
+          (K p : ℤ) = if p.2.val = 0 then p.1.val else if p.1.val = m then m + 1 else p.1.val := by
+        by_cases ht : p.2.val = 0 <;> simp only [K, ht, ↓reduceIte, ι, hr_val]
       have hid_hom : DigitalHomotopic (intLineGraph.induce (S : Set ℤ))
           (intLineGraph.induce (S : Set ℤ)) id (ι ∘ r) :=
         ⟨1, K, digitalContinuous_iff_adjOrEq.mpr fun p q hpq ↦ by
           have hx' := induce_intLineGraph_adjOrEq_iff.mp (strongProd_adjOrEq_iff.mp (Or.inl hpq)).1
-          have hmp1 := hm_le p.1.1 p.1.2; have hmq1 := hm_le q.1.1 q.1.2
+          have hmp1 := hm_le p.1.val p.1.property; have hmq1 := hm_le q.1.val q.1.property
           rw [induce_intLineGraph_adjOrEq_iff, hK_val, hK_val, abs_le]; rw [abs_le] at hx'
           split_ifs <;> omega,
          fun x ↦ Subtype.ext (by rw [hK_val, coe_digitalIntervalZero]; simp),
@@ -185,25 +187,26 @@ private lemma digitalNullhomotopic_of_intLineGraph_finset_card :
       obtain ⟨K₁', hK₁', hK₁'0, hK₁'Z⟩ := hz₁.mono_steps (le_max_left z₁ z₂)
       obtain ⟨K₂', hK₂', hK₂'0, hK₂'Z⟩ := hz₂.mono_steps (le_max_right z₁ z₂)
       let K : ↥(S : Set ℤ) × Set.Icc (0 : ℤ) ((max z₁ z₂ : ℕ) : ℤ) → B := fun p ↦
-        if hp : p.1.1 = m then K₂' ((), p.2)
-        else K₁' (⟨p.1.1, Finset.mem_erase.mpr ⟨hp, p.1.2⟩⟩, p.2)
+        if hp : p.1.val = m then K₂' ((), p.2)
+        else K₁' (⟨p.1.val, Finset.mem_erase.mpr ⟨hp, p.1.property⟩⟩, p.2)
       refine ⟨c, max z₁ z₂, K, fun p q hpq ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
       · obtain ⟨hx, ht⟩ := strongProd_adjOrEq_iff.mp (Or.inl hpq)
         have hx' := induce_intLineGraph_adjOrEq_iff.mp hx
-        have hmp := hm_le p.1.1 p.1.2; have hmq := hm_le q.1.1 q.1.2; rw [abs_le] at hx'
-        by_cases hp : p.1.1 = m <;> by_cases hq : q.1.1 = m
+        have hmp := hm_le p.1.val p.1.property; have hmq :=
+            hm_le q.1.val q.1.property; rw [abs_le] at hx'
+        by_cases hp : p.1.val = m <;> by_cases hq : q.1.val = m
         · simp only [K, hp, hq, ↓reduceDIte]
           exact (adjOrEq_iff.mp (hK₂'.map_adjOrEq
             (strongProd_adjOrEq_iff.mpr ⟨adjOrEq_refl _ (), ht⟩))).symm
-        · exfalso; exact hm1 (show m + 1 = q.1.1 by omega ▸ q.1.2)
-        · exfalso; exact hm1 (show m + 1 = p.1.1 by omega ▸ p.1.2)
+        · exfalso; exact hm1 (show m + 1 = q.1.val by omega ▸ q.1.property)
+        · exfalso; exact hm1 (show m + 1 = p.1.val by omega ▸ p.1.property)
         · simp only [K, hp, hq, ↓reduceDIte]
           refine (adjOrEq_iff.mp (hK₁'.map_adjOrEq (strongProd_adjOrEq_iff.mpr ⟨?_, ht⟩))).symm
           rw [induce_intLineGraph_adjOrEq_iff, abs_le]; exact hx'
-      · by_cases hx : x.1 = m
+      · by_cases hx : x.val = m
         · simp only [K, hx, ↓reduceDIte]; rw [hK₂'0]; exact congrArg φ (Subtype.ext hx.symm)
         · simp only [K, hx, ↓reduceDIte]; rw [hK₁'0]; rfl
-      · by_cases hx : x.1 = m <;> simp only [K, hx, ↓reduceDIte] <;>
+      · by_cases hx : x.val = m <;> simp only [K, hx, ↓reduceDIte] <;>
           [rw [hK₂'Z]; rw [hK₁'Z]] <;> rfl
 
 /-- Every digitally continuous map from a finite subset `S ⊆ ℤ` (equipped with induced
@@ -223,14 +226,14 @@ theorem digitalNullhomotopic_of_kongAdj_one_finset {P : Finset (Fin 1 → ℤ)} 
     DigitalNullhomotopic ((digitalGridGraph 1 1).induce (P : Set (Fin 1 → ℤ))) μ φ := by
   let S : Finset ℤ := P.image digitalGridGraphOneIsoIntLineGraph
   let e : (digitalGridGraph 1 1).induce (P : Set (Fin 1 → ℤ)) ≃g intLineGraph.induce (S : Set ℤ) :=
-    { toFun := fun x ↦ ⟨digitalGridGraphOneIsoIntLineGraph x.1,
-        Finset.mem_coe.mpr (Finset.mem_image_of_mem _ x.2)⟩
-      invFun := fun y ↦ ⟨digitalGridGraphOneIsoIntLineGraph.symm y.1, by
-        obtain ⟨p, hp, hpy⟩ := Finset.mem_image.mp (Finset.mem_coe.mp y.2)
-        rwa [show digitalGridGraphOneIsoIntLineGraph.symm y.1 = p by
+    { toFun := fun x ↦ ⟨digitalGridGraphOneIsoIntLineGraph x.val,
+        Finset.mem_coe.mpr (Finset.mem_image_of_mem _ x.property)⟩
+      invFun := fun y ↦ ⟨digitalGridGraphOneIsoIntLineGraph.symm y.val, by
+        obtain ⟨p, hp, hpy⟩ := Finset.mem_image.mp (Finset.mem_coe.mp y.property)
+        rwa [show digitalGridGraphOneIsoIntLineGraph.symm y.val = p by
           rw [← hpy, digitalGridGraphOneIsoIntLineGraph.symm_apply_apply]]⟩
-      left_inv := fun x ↦ Subtype.ext (digitalGridGraphOneIsoIntLineGraph.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (digitalGridGraphOneIsoIntLineGraph.apply_symm_apply y.1)
+      left_inv := fun x ↦ Subtype.ext (digitalGridGraphOneIsoIntLineGraph.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (digitalGridGraphOneIsoIntLineGraph.apply_symm_apply y.val)
       map_rel_iff' := fun {_ _} ↦ by
         simp only [induce_adj, Equiv.coe_fn_mk]
         exact digitalGridGraphOneIsoIntLineGraph.map_rel_iff }
@@ -330,7 +333,7 @@ theorem digitalCircleEightGraph_def :
 /-- Adjacency characterization for `SimpleGraph.Digital.digitalCircleEightGraph`. -/
 @[simp, grind =] theorem digitalCircleEightGraph_adj
     {x y : ↥(digitalCircleEight : Set (Fin 2 → ℤ))} :
-    digitalCircleEightGraph.Adj x y ↔ (digitalGridGraph 2 1).Adj x.1 y.1 := Iff.rfl
+    digitalCircleEightGraph.Adj x y ↔ (digitalGridGraph 2 1).Adj x.val y.val := Iff.rfl
 
 /-- Base point `(-1, -1)` (`digitalCircleEightCoord 0`) of `digitalCircleEight`. -/
 @[expose] def digitalCircleEightBase : ↥(digitalCircleEight : Set (Fin 2 → ℤ)) :=
@@ -350,10 +353,13 @@ theorem digitalCircleEightBase_def :
 @[expose] def digitalCircleEightZModIso : zmodCycleGraph 8 ≃g digitalCircleEightGraph where
   toEquiv :=
     let inv : ↥(digitalCircleEight : Set (Fin 2 → ℤ)) → ZMod 8 := fun x ↦
-      if x.1 = digitalCircleEightCoord 0 then 0 else if x.1 = digitalCircleEightCoord 1 then 1 else
-      if x.1 = digitalCircleEightCoord 2 then 2 else if x.1 = digitalCircleEightCoord 3 then 3 else
-      if x.1 = digitalCircleEightCoord 4 then 4 else if x.1 = digitalCircleEightCoord 5 then 5 else
-      if x.1 = digitalCircleEightCoord 6 then 6 else 7
+      if x.val = digitalCircleEightCoord 0 then 0 else if x.val =
+          digitalCircleEightCoord 1 then 1 else
+      if x.val = digitalCircleEightCoord 2 then 2 else if x.val =
+          digitalCircleEightCoord 3 then 3 else
+      if x.val = digitalCircleEightCoord 4 then 4 else if x.val =
+          digitalCircleEightCoord 5 then 5 else
+      if x.val = digitalCircleEightCoord 6 then 6 else 7
     have hleft : ∀ i : ZMod 8, inv ⟨digitalCircleEightCoord i,
         Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ i))⟩ = i := by
       dsimp only [inv]; decide
@@ -361,7 +367,7 @@ theorem digitalCircleEightBase_def :
         Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ i))⟩
       invFun := inv, left_inv := hleft
       right_inv := fun x ↦ by
-        obtain ⟨i, hi⟩ := mem_digitalCircleEight.mp (Finset.mem_coe.mp x.2)
+        obtain ⟨i, hi⟩ := mem_digitalCircleEight.mp (Finset.mem_coe.mp x.property)
         have hx : x = ⟨digitalCircleEightCoord i,
             Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ i))⟩ :=
           Subtype.ext hi.symm
@@ -581,12 +587,12 @@ theorem not_digitalContractible_digitalCircleEightGraph :
 /-- Explicit 5-vertex arc starting at `k : ZMod 8` on `digitalCircleEight`. -/
 @[expose] def digitalCircleEightArc (k : ZMod 8) :
     Set ↥(digitalCircleEight : Set (Fin 2 → ℤ)) :=
-  Set.range fun t : Set.Icc (0 : ℤ) 4 ↦ digitalCircleEightZModIso (k + (t.1 : ZMod 8))
+  Set.range fun t : Set.Icc (0 : ℤ) 4 ↦ digitalCircleEightZModIso (k + (t.val : ZMod 8))
 
 /-- Definitional unfolding of `SimpleGraph.Digital.digitalCircleEightArc`. -/
 theorem digitalCircleEightArc_def (k : ZMod 8) :
     digitalCircleEightArc k =
-      Set.range fun t : Set.Icc (0 : ℤ) 4 ↦ digitalCircleEightZModIso (k + (t.1 : ZMod 8)) := rfl
+      Set.range fun t : Set.Icc (0 : ℤ) 4 ↦ digitalCircleEightZModIso (k + (t.val : ZMod 8)) := rfl
 
 private lemma intCast_zmod8_sub_eq_of_Icc {a b c : ℤ}
     (ha : a ∈ Set.Icc (0 : ℤ) 4) (hb : b ∈ Set.Icc (0 : ℤ) 4) (hc : c = 0 ∨ c = 1) :
@@ -599,10 +605,10 @@ private lemma intCast_zmod8_sub_eq_of_Icc {a b c : ℤ}
   · have h' : ((a - b : ℤ) : ZMod 8) = (c : ZMod 8) := by rw [h]
     simpa using h'
 
-private lemma zmod8_val_of_Icc (t : Set.Icc (0 : ℤ) 4) : ((t.1 : ZMod 8).val : ℤ) = t.1 := by
-  set m := t.1.toNat
-  have hm : (m : ℤ) = t.1 := Int.toNat_of_nonneg t.2.1
-  have hlt : m < 8 := by have := t.2.2; omega
+private lemma zmod8_val_of_Icc (t : Set.Icc (0 : ℤ) 4) : ((t.val : ZMod 8).val : ℤ) = t.val := by
+  set m := t.val.toNat
+  have hm : (m : ℤ) = t.val := Int.toNat_of_nonneg t.property.1
+  have hlt : m < 8 := by have := t.property.2; omega
   rw [← hm, Int.cast_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hlt]
 
 /-- Every 5-vertex arc `digitalCircleEightArc k` is graph-isomorphic to
@@ -610,28 +616,30 @@ private lemma zmod8_val_of_Icc (t : Set.Icc (0 : ℤ) 4) : ((t.1 : ZMod 8).val :
 @[expose] def digitalCircleEightArcIso (k : ZMod 8) :
     digitalIntervalGraph 0 4 ≃g digitalCircleEightGraph.induce (digitalCircleEightArc k) where
   toEquiv :=
-    { toFun := fun t ↦ ⟨digitalCircleEightZModIso (k + (t.1 : ZMod 8)), ⟨t, rfl⟩⟩
+    { toFun := fun t ↦ ⟨digitalCircleEightZModIso (k + (t.val : ZMod 8)), ⟨t, rfl⟩⟩
       invFun := fun y ↦
-        let j := digitalCircleEightZModIso.symm y.1 - k
+        let j := digitalCircleEightZModIso.symm y.val - k
         ⟨min (j.val : ℤ) 4, ⟨le_min (Nat.cast_nonneg _) (by norm_num), min_le_right _ _⟩⟩
       left_inv := fun t ↦ Subtype.ext <| by
         dsimp only; rw [digitalCircleEightZModIso.symm_apply_apply, add_sub_cancel_left,
-          zmod8_val_of_Icc, min_eq_left t.2.2]
+          zmod8_val_of_Icc, min_eq_left t.property.2]
       right_inv := fun y ↦ by
-        obtain ⟨t, ht⟩ := y.2; apply Subtype.ext; dsimp only; rw [← ht]
+        obtain ⟨t, ht⟩ := y.property; apply Subtype.ext; dsimp only; rw [← ht]
         rw [digitalCircleEightZModIso.symm_apply_apply, add_sub_cancel_left,
-          zmod8_val_of_Icc, min_eq_left t.2.2] }
+          zmod8_val_of_Icc, min_eq_left t.property.2] }
   map_rel_iff' {t₁ t₂} := by
-    change digitalCircleEightGraph.Adj (digitalCircleEightZModIso (k + (t₁.1 : ZMod 8)))
-      (digitalCircleEightZModIso (k + (t₂.1 : ZMod 8))) ↔ (digitalIntervalGraph 0 4).Adj t₁ t₂
+    change digitalCircleEightGraph.Adj (digitalCircleEightZModIso (k + (t₁.val : ZMod 8)))
+      (digitalCircleEightZModIso (k + (t₂.val : ZMod 8))) ↔ (digitalIntervalGraph 0 4).Adj t₁ t₂
     rw [digitalCircleEightZModIso.map_rel_iff, zmodCycleGraph_adj, digitalIntervalGraph_adj,
       abs_eq (by norm_num : (0 : ℤ) ≤ 1)]
-    have he1 := intCast_zmod8_sub_eq_of_Icc t₁.2 t₂.2 (Or.inr rfl)
-    have he2 := intCast_zmod8_sub_eq_of_Icc t₂.2 t₁.2 (Or.inr rfl)
-    have he0 := intCast_zmod8_sub_eq_of_Icc t₁.2 t₂.2 (Or.inl rfl)
+    have he1 := intCast_zmod8_sub_eq_of_Icc t₁.property t₂.property (Or.inr rfl)
+    have he2 := intCast_zmod8_sub_eq_of_Icc t₂.property t₁.property (Or.inr rfl)
+    have he0 := intCast_zmod8_sub_eq_of_Icc t₁.property t₂.property (Or.inl rfl)
     simp only [Int.cast_one, Int.cast_zero, sub_eq_zero] at he1 he2 he0
-    rw [show (k + (t₁.1 : ZMod 8)) - (k + (t₂.1 : ZMod 8)) = (t₁.1 : ZMod 8) - (t₂.1 : ZMod 8) by
-      ring, show (k + (t₂.1 : ZMod 8)) - (k + (t₁.1 : ZMod 8)) = (t₂.1 : ZMod 8) - (t₁.1 : ZMod 8)
+    rw [show (k + (t₁.val : ZMod 8)) - (k + (t₂.val : ZMod 8)) =
+        (t₁.val : ZMod 8) - (t₂.val : ZMod 8) by
+      ring, show (k + (t₂.val : ZMod 8)) - (k + (t₁.val : ZMod 8)) =
+          (t₂.val : ZMod 8) - (t₁.val : ZMod 8)
       by ring, he1, he2]
     refine ⟨fun ⟨_, h⟩ ↦ ?_, fun h ↦ ⟨fun heq ↦ ?_, ?_⟩⟩
     · rcases h with h | h <;> [left; right] <;> omega
@@ -717,7 +725,7 @@ theorem digitalUnitSquareC1Graph_def :
 /-- Adjacency characterization for `SimpleGraph.Digital.digitalUnitSquareC1Graph`. -/
 @[simp, grind =] theorem digitalUnitSquareC1Graph_adj
     {x y : ↥(digitalUnitSquare : Set (Fin 2 → ℤ))} :
-    digitalUnitSquareC1Graph.Adj x y ↔ (digitalGridGraph 2 1).Adj x.1 y.1 := Iff.rfl
+    digitalUnitSquareC1Graph.Adj x y ↔ (digitalGridGraph 2 1).Adj x.val y.val := Iff.rfl
 
 /-- The `c₂`-induced (8-adjacency) graph on `digitalUnitSquare`. -/
 @[expose] def digitalUnitSquareC2Graph : SimpleGraph ↥(digitalUnitSquare : Set (Fin 2 → ℤ)) :=
@@ -734,8 +742,8 @@ theorem digitalUnitSquareC2Graph_def :
   simp only [digitalUnitSquareC2Graph_def, induce_adj, digitalGridGraph_self_adj, top_adj, ne_eq,
     Subtype.coe_inj]
   refine ⟨fun h ↦ h.1, fun hne ↦ ⟨hne, fun i ↦ ?_⟩⟩
-  have hx := mem_digitalUnitSquare.mp (Finset.mem_coe.mp x.2) i
-  have hy := mem_digitalUnitSquare.mp (Finset.mem_coe.mp y.2) i
+  have hx := mem_digitalUnitSquare.mp (Finset.mem_coe.mp x.property) i
+  have hy := mem_digitalUnitSquare.mp (Finset.mem_coe.mp y.property) i
   rw [Set.mem_Icc] at hx hy; omega
 
 /-- Origin vertex `(0, 0)` of `digitalUnitSquare`. -/
@@ -754,18 +762,18 @@ theorem digitalUnitSquareOrigin_def :
 
 private lemma digitalUnitSquareC1Graph_adjOrEq_iff
     {x y : ↥(digitalUnitSquare : Set (Fin 2 → ℤ))} :
-    digitalUnitSquareC1Graph.AdjOrEq x y ↔ |x.1 0 - y.1 0| + |x.1 1 - y.1 1| ≤ 1 := by
+    digitalUnitSquareC1Graph.AdjOrEq x y ↔ |x.val 0 - y.val 0| + |x.val 1 - y.val 1| ≤ 1 := by
   rw [adjOrEq_iff, digitalUnitSquareC1Graph_adj, digitalGridGraph_one,
     intLatticeGraph_adj, Fin.sum_univ_two, Subtype.ext_iff, funext_iff, Fin.forall_fin_two]
-  change (|x.1 0 - y.1 0| + |x.1 1 - y.1 1| = 1 ∨ (x.1 0 = y.1 0 ∧ x.1 1 = y.1 1)) ↔
-    |x.1 0 - y.1 0| + |x.1 1 - y.1 1| ≤ 1
+  change (|x.val 0 - y.val 0| + |x.val 1 - y.val 1| = 1 ∨ (x.val 0 = y.val 0 ∧ x.val 1 = y.val 1)) ↔
+    |x.val 0 - y.val 0| + |x.val 1 - y.val 1| ≤ 1
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rcases h with h | h
     · omega
     · simp [h]
-  · have h0 := abs_nonneg (x.1 0 - y.1 0); have h1 := abs_nonneg (x.1 1 - y.1 1)
-    rcases (by omega : |x.1 0 - y.1 0| + |x.1 1 - y.1 1| = 1 ∨
-        |x.1 0 - y.1 0| + |x.1 1 - y.1 1| = 0) with hs | hs
+  · have h0 := abs_nonneg (x.val 0 - y.val 0); have h1 := abs_nonneg (x.val 1 - y.val 1)
+    rcases (by omega : |x.val 0 - y.val 0| + |x.val 1 - y.val 1| = 1 ∨
+        |x.val 0 - y.val 0| + |x.val 1 - y.val 1| = 0) with hs | hs
     · exact Or.inl hs
     · exact Or.inr ⟨sub_eq_zero.mp (abs_eq_zero.mp (by omega)),
         sub_eq_zero.mp (abs_eq_zero.mp (by omega))⟩
@@ -777,10 +785,10 @@ private lemma adjOrEq_reachable {V : Type*} {G : SimpleGraph V} {u v : V} (h : G
 theorem connected_digitalUnitSquareC1Graph : digitalUnitSquareC1Graph.Connected := by
   have hreach : ∀ u : ↥(digitalUnitSquare : Set (Fin 2 → ℤ)),
       digitalUnitSquareC1Graph.Reachable digitalUnitSquareOrigin u := fun u ↦ by
-    have hu0 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp u.2) 0)
-    have hu1 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp u.2) 1)
+    have hu0 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp u.property) 0)
+    have hu1 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp u.property) 1)
     let u' : ↥(digitalUnitSquare : Set (Fin 2 → ℤ)) :=
-      ⟨![u.1 0, 0], Finset.mem_coe.mpr (mem_digitalUnitSquare.mpr fun i ↦ by
+      ⟨![u.val 0, 0], Finset.mem_coe.mpr (mem_digitalUnitSquare.mpr fun i ↦ by
         fin_cases i <;> simp [Set.mem_Icc, hu0.1, hu0.2])⟩
     have h1 : digitalUnitSquareC1Graph.AdjOrEq digitalUnitSquareOrigin u' :=
       digitalUnitSquareC1Graph_adjOrEq_iff.mpr <| by
@@ -800,7 +808,7 @@ theorem connected_digitalUnitSquareC2Graph : digitalUnitSquareC2Graph.Connected 
 theorem digitalHomotopic_id_const_digitalUnitSquareC2 :
     DigitalHomotopic digitalUnitSquareC2Graph digitalUnitSquareC2Graph
       id (Function.const _ digitalUnitSquareOrigin) := by
-  refine ⟨1, fun p ↦ if p.2.1 = 0 then p.1 else digitalUnitSquareOrigin, ?_,
+  refine ⟨1, fun p ↦ if p.2.val = 0 then p.1 else digitalUnitSquareOrigin, ?_,
     fun x ↦ by simp, fun x ↦ by simp⟩
   rw [digitalUnitSquareC2Graph_eq_top]; exact digitalContinuous_top_right _ _
 
@@ -813,16 +821,16 @@ private lemma eq_of_forall_adjOrEq_digitalUnitSquareC1
     {x y : ↥(digitalUnitSquare : Set (Fin 2 → ℤ))}
     (h : ∀ u : ↥(digitalUnitSquare : Set (Fin 2 → ℤ)),
       digitalUnitSquareC1Graph.AdjOrEq x u → digitalUnitSquareC1Graph.AdjOrEq u y) : y = x := by
-  have hx0 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp x.2) 0)
-  have hx1 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp x.2) 1)
-  have hy0 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp y.2) 0)
-  have hy1 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp y.2) 1)
-  rcases (by omega : x.1 0 = 0 ∨ x.1 0 = 1) with hx0e | hx0e <;>
-    rcases (by omega : x.1 1 = 0 ∨ x.1 1 = 1) with hx1e | hx1e
+  have hx0 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp x.property) 0)
+  have hx1 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp x.property) 1)
+  have hy0 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp y.property) 0)
+  have hy1 := (Set.mem_Icc).mp (mem_digitalUnitSquare.mp (Finset.mem_coe.mp y.property) 1)
+  rcases (by omega : x.val 0 = 0 ∨ x.val 0 = 1) with hx0e | hx0e <;>
+    rcases (by omega : x.val 1 = 0 ∨ x.val 1 = 1) with hx1e | hx1e
   all_goals
-    let u₁ : ↥(digitalUnitSquare : Set (Fin 2 → ℤ)) := ⟨![1 - x.1 0, x.1 1],
+    let u₁ : ↥(digitalUnitSquare : Set (Fin 2 → ℤ)) := ⟨![1 - x.val 0, x.val 1],
       Finset.mem_coe.mpr (mem_digitalUnitSquare.mpr fun i ↦ by fin_cases i <;> simp [hx0e, hx1e])⟩
-    let u₂ : ↥(digitalUnitSquare : Set (Fin 2 → ℤ)) := ⟨![x.1 0, 1 - x.1 1],
+    let u₂ : ↥(digitalUnitSquare : Set (Fin 2 → ℤ)) := ⟨![x.val 0, 1 - x.val 1],
       Finset.mem_coe.mpr (mem_digitalUnitSquare.mpr fun i ↦ by fin_cases i <;> simp [hx0e, hx1e])⟩
     have hxy := digitalUnitSquareC1Graph_adjOrEq_iff.mp (h x (adjOrEq_refl _ x))
     have hu1 := digitalUnitSquareC1Graph_adjOrEq_iff.mp (h u₁ <|
@@ -833,11 +841,11 @@ private lemma eq_of_forall_adjOrEq_digitalUnitSquareC1
     simp only [u₁, Matrix.cons_val_zero, Matrix.cons_val_one, hx0e, hx1e] at hu1
     simp only [u₂, Matrix.cons_val_zero, Matrix.cons_val_one, hx0e, hx1e] at hu2
     norm_num at hxy hu1 hu2
-    rw [abs_of_nonneg hy0.1, abs_of_nonneg hy1.1, abs_of_nonneg (by omega : 0 ≤ 1 - y.1 0),
-      abs_of_nonneg (by omega : 0 ≤ 1 - y.1 1)] at *
+    rw [abs_of_nonneg hy0.1, abs_of_nonneg hy1.1, abs_of_nonneg (by omega : 0 ≤ 1 - y.val 0),
+      abs_of_nonneg (by omega : 0 ≤ 1 - y.val 1)] at *
     apply Subtype.ext; ext i; fin_cases i
-    · change y.1 0 = x.1 0; omega
-    · change y.1 1 = x.1 1; omega
+    · change y.val 0 = x.val 0; omega
+    · change y.val 1 = x.val 1; omega
 
 /-- **Rigidity of `id` on `digitalUnitSquareC1Graph`**: every digital homotopy starting at `id` on
 `(Q₄, c₁)` is stationary at all times `t` and all vertices `x`. -/
@@ -858,8 +866,8 @@ theorem eq_fst_of_digitalHomotopy_id_digitalUnitSquareC1 {z : ℕ}
       rw [← ih (by omega) u]
       exact digitalContinuous_iff_forall_adjOrEq.mp hK
         (strongProd_adjOrEq_iff.mpr ⟨adjOrEq_symm huv, Or.inl (clampIcc_adj hn1)⟩)
-  have hn_eq : (t.1.toNat : ℤ) = t.1 := Int.toNat_of_nonneg t.2.1
-  simpa only [clampIcc_toNat_eq t] using hstep t.1.toNat (hn_eq ▸ t.2.2) x
+  have hn_eq : (t.val.toNat : ℤ) = t.val := Int.toNat_of_nonneg t.property.1
+  simpa only [clampIcc_toNat_eq t] using hstep t.val.toNat (hn_eq ▸ t.property.2) x
 
 /-- A map `f` on `digitalUnitSquareC1Graph` is digitally homotopic to `id` iff `f = id`. -/
 theorem digitalHomotopic_id_iff_eq_digitalUnitSquareC1
@@ -1017,15 +1025,15 @@ private lemma liftCircleEightTrack_spatial {B : Type*} {δ : SimpleGraph B} {z :
 theorem isDigitalFibration_digitalCircleEightCover :
     IsDigitalFibration intLineGraph digitalCircleEightGraph digitalCircleEightCover := by
   refine ⟨digitalContinuous_digitalCircleEightCover, fun B δ z k K hk hK hcomm ↦ ?_⟩
-  let K' : B × Set.Icc (0 : ℤ) (z : ℤ) → ℤ := fun p ↦ liftCircleEightTrack k K p.1 p.2.1.toNat
+  let K' : B × Set.Icc (0 : ℤ) (z : ℤ) → ℤ := fun p ↦ liftCircleEightTrack k K p.1 p.2.val.toNat
   refine ⟨K', fun p q hpq ↦ ?_, fun x ↦ ?_, fun b ↦ ?_⟩
   · -- Step 1: bound `|K' p - K' q| ≤ 3`, then tighten to `≤ 1` via `ZMod 8`.
     obtain ⟨hbb', htt'⟩ := strongProd_adjOrEq_iff.mp (Or.inl hpq)
     rw [digitalIntervalGraph_adjOrEq_iff] at htt'
-    set n := p.2.1.toNat; set m := q.2.1.toNat
-    have hn_eq : (n : ℤ) = p.2.1 := Int.toNat_of_nonneg p.2.2.1
-    have hm_eq : (m : ℤ) = q.2.1 := Int.toNat_of_nonneg q.2.2.1
-    have hsp := liftCircleEightTrack_spatial hk hK hcomm n (hn_eq ▸ p.2.2.2) hbb'
+    set n := p.2.val.toNat; set m := q.2.val.toNat
+    have hn_eq : (n : ℤ) = p.2.val := Int.toNat_of_nonneg p.2.property.1
+    have hm_eq : (m : ℤ) = q.2.val := Int.toNat_of_nonneg q.2.property.1
+    have hsp := liftCircleEightTrack_spatial hk hK hcomm n (hn_eq ▸ p.2.property.2) hbb'
     have htime : |liftCircleEightTrack k K q.1 n - liftCircleEightTrack k K q.1 m| ≤ 1 := by
       rcases (by rw [abs_le] at htt'; omega : n = m ∨ m = n + 1 ∨ n = m + 1) with h | h | h
       · rw [h]; simp
@@ -1037,18 +1045,18 @@ theorem isDigitalFibration_digitalCircleEightCover :
     have hK_adj := digitalCircleEightGraph.adjOrEq_symm (hK.adjOrEq hpq)
     rw [← show digitalCircleEightCover (K' p) = K p by
           simpa [K', n, clampIcc_toNat_eq p.2] using
-            liftCircleEightTrack_proj hK hcomm n (hn_eq ▸ p.2.2.2) p.1,
+            liftCircleEightTrack_proj hK hcomm n (hn_eq ▸ p.2.property.2) p.1,
         ← show digitalCircleEightCover (K' q) = K q by
           simpa [K', m, clampIcc_toNat_eq q.2] using
-            liftCircleEightTrack_proj hK hcomm m (hm_eq ▸ q.2.2.2) q.1] at hK_adj
+            liftCircleEightTrack_proj hK hcomm m (hm_eq ▸ q.2.property.2) q.1] at hK_adj
     have h1 := int_abs_le_one_of_abs_le_three_of_zmod_diff hbound
       (abs_zmodEightSignedDiff_le_one _ _) (zmod_diff_eq_signedDiff_of_cover_adjOrEq hK_adj)
     rw [intLineGraph_adj, abs_eq (by norm_num : (0 : ℤ) ≤ 1)]; rw [abs_le] at h1
     omega
   · -- Step 2: verify `digitalCircleEightCover (K' x) = K x` and initial condition at `t = 0`.
-    have hn_eq : (x.2.1.toNat : ℤ) = x.2.1 := Int.toNat_of_nonneg x.2.2.1
+    have hn_eq : (x.2.val.toNat : ℤ) = x.2.val := Int.toNat_of_nonneg x.2.property.1
     simpa [K', clampIcc_toNat_eq x.2] using
-      liftCircleEightTrack_proj hK hcomm x.2.1.toNat (hn_eq ▸ x.2.2.2) x.1
+      liftCircleEightTrack_proj hK hcomm x.2.val.toNat (hn_eq ▸ x.2.property.2) x.1
   · simp [K', liftCircleEightTrack]
 
 /-- **Uniqueness of homotopy lifts** along `digitalCircleEightCover`: any two digitally continuous
@@ -1080,8 +1088,8 @@ theorem eq_of_isLift_digitalCircleEightCover {B : Type*} {δ : SimpleGraph B} {z
       simp only [digitalCircleEightCover_apply, digitalCircleEightZModIso.symm_apply_apply] at hp
       push_cast; exact sub_eq_zero.mpr hp
   ext ⟨b, t⟩
-  have hn_eq : (t.1.toNat : ℤ) = t.1 := Int.toNat_of_nonneg t.2.1
-  simpa only [clampIcc_toNat_eq t] using hnat t.1.toNat (hn_eq ▸ t.2.2) b
+  have hn_eq : (t.val.toNat : ℤ) = t.val := Int.toNat_of_nonneg t.property.1
+  simpa only [clampIcc_toNat_eq t] using hnat t.val.toNat (hn_eq ▸ t.property.2) b
 
 end WrappingFibration
 

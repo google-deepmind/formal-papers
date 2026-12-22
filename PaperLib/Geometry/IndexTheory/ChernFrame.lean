@@ -270,41 +270,41 @@ theorem contMDiffAt_chernPhiFrame (hr : 1 ≤ r) {U : Set M} (hU : IsOpen U) {x 
           ((EuclideanSpace ℝ (Fin (2 * r))) [⋀^Fin (2 * r - 1)]→L[ℝ] ℝ) y
           ((Equiv.Perm.sign σ : ℝ) •
             (chernU s e (σ ⟨0, by omega⟩) y •
-              castForm (by have := k.isLt; omega : 2 * (r - 1 - k.1) + 1 + 2 * k.1 = 2 * r - 1)
-                ((wedgeOneList (2 * (r - 1 - k.1) + 1)
-                    (fun j ↦ chernTheta s e (σ ⟨j.1 + 1, by have := j.isLt; omega⟩))).wedge
-                  (wedgeTwoList k.1 (fun c ↦
+              castForm (by have := k.isLt; omega : 2 * (r - 1 - k.val) + 1 + 2 * k.val = 2 * r - 1)
+                ((wedgeOneList (2 * (r - 1 - k.val) + 1)
+                    (fun j ↦ chernTheta s e (σ ⟨j.val + 1, by have := j.isLt; omega⟩))).wedge
+                  (wedgeTwoList k.val (fun c ↦
                     chernOmega e
-                      (σ ⟨2 * (r - 1 - k.1) + 1 + 1 + 2 * c.1, by have := c.isLt; omega⟩)
-                      (σ ⟨2 * (r - 1 - k.1) + 1 + 1 + 2 * c.1 + 1,
+                      (σ ⟨2 * (r - 1 - k.val) + 1 + 1 + 2 * c.val, by have := c.isLt; omega⟩)
+                      (σ ⟨2 * (r - 1 - k.val) + 1 + 1 + 2 * c.val + 1,
                         by have := c.isLt; omega⟩)))) y))) x := by
     have hu := contMDiffAt_chernU (σ ⟨0, by omega⟩) (hs.contMDiffAt (hU.mem_nhds hx)) (he _)
-    have hw1 := contMDiffAt_wedgeOneList (2 * (r - 1 - k.1) + 1)
-      (fun j ↦ chernTheta s e (σ ⟨j.1 + 1, by have := j.isLt; omega⟩))
+    have hw1 := contMDiffAt_wedgeOneList (2 * (r - 1 - k.val) + 1)
+      (fun j ↦ chernTheta s e (σ ⟨j.val + 1, by have := j.isLt; omega⟩))
       (fun j ↦ contMDiffAt_chernTheta hU hx _ hs (he _))
-    have hw2 := contMDiffAt_wedgeTwoList k.1
+    have hw2 := contMDiffAt_wedgeTwoList k.val
       (fun c ↦ chernOmega e
-        (σ ⟨2 * (r - 1 - k.1) + 1 + 1 + 2 * c.1, by have := c.isLt; omega⟩)
-        (σ ⟨2 * (r - 1 - k.1) + 1 + 1 + 2 * c.1 + 1, by have := c.isLt; omega⟩))
+        (σ ⟨2 * (r - 1 - k.val) + 1 + 1 + 2 * c.val, by have := c.isLt; omega⟩)
+        (σ ⟨2 * (r - 1 - k.val) + 1 + 1 + 2 * c.val + 1, by have := c.isLt; omega⟩))
       (fun c ↦ contMDiffAt_chernOmega _ _ (he _) (he _))
     have hwedge : ContMDiffAt (𝓡 (2 * r))
         ((𝓡 (2 * r)).prod
           𝓘(ℝ, (EuclideanSpace ℝ (Fin (2 * r)))
-            [⋀^Fin (2 * (r - 1 - k.1) + 1 + 2 * k.1)]→L[ℝ] ℝ)) ∞
+            [⋀^Fin (2 * (r - 1 - k.val) + 1 + 2 * k.val)]→L[ℝ] ℝ)) ∞
         (fun y ↦ TotalSpace.mk'
           ((EuclideanSpace ℝ (Fin (2 * r)))
-            [⋀^Fin (2 * (r - 1 - k.1) + 1 + 2 * k.1)]→L[ℝ] ℝ) y
-          (((wedgeOneList (2 * (r - 1 - k.1) + 1)
-              (fun j ↦ chernTheta s e (σ ⟨j.1 + 1, by have := j.isLt; omega⟩))).wedge
-            (wedgeTwoList k.1 (fun c ↦
+            [⋀^Fin (2 * (r - 1 - k.val) + 1 + 2 * k.val)]→L[ℝ] ℝ) y
+          (((wedgeOneList (2 * (r - 1 - k.val) + 1)
+              (fun j ↦ chernTheta s e (σ ⟨j.val + 1, by have := j.isLt; omega⟩))).wedge
+            (wedgeTwoList k.val (fun c ↦
               chernOmega e
-                (σ ⟨2 * (r - 1 - k.1) + 1 + 1 + 2 * c.1, by have := c.isLt; omega⟩)
-                (σ ⟨2 * (r - 1 - k.1) + 1 + 1 + 2 * c.1 + 1,
+                (σ ⟨2 * (r - 1 - k.val) + 1 + 1 + 2 * c.val, by have := c.isLt; omega⟩)
+                (σ ⟨2 * (r - 1 - k.val) + 1 + 1 + 2 * c.val + 1,
                   by have := c.isLt; omega⟩)))) y)) x := by
       simpa only [RoughForm.wedge_def] using
         hw1.wedgeWith_form (ContinuousLinearMap.mul ℝ ℝ) hw2
     have hcast := contMDiffAt_castForm
-      (by have := k.isLt; omega : 2 * (r - 1 - k.1) + 1 + 2 * k.1 = 2 * r - 1) hwedge
+      (by have := k.isLt; omega : 2 * (r - 1 - k.val) + 1 + 2 * k.val = 2 * r - 1) hwedge
     exact (contMDiffAt_const.smul_section (hu.smul_section hcast))
   simpa only [chernPhiFrame_def, Finset.sum_apply, Pi.smul_apply] using
     ContMDiffAt.sum_section (s := Finset.univ) fun σ _ ↦ hterm σ
@@ -462,7 +462,7 @@ theorem chernOmega_eq_cartan_on_normalBall {p : M} {R : ℝ}
     rw [hs2.coeff_eq_inner hy (hN.orthonormal_normalOrthonormalFrame b hy), ← hcurv, hXy, hYy,
       chernOmega_apply, real_inner_comm]
   rw [hlhs, hcartan, mextDeriv_congr_of_eventuallyEq (hconn_ev i j)]
-  simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.sum_apply]
+  simp only [add_apply, sum_apply]
   congr 1
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [RoughForm.wedge_apply, RoughForm.wedge_apply]
@@ -610,20 +610,18 @@ theorem chernTheta_eq_du_add_sum {p : M} {R : ℝ} {U : Set M} (hU : IsOpen U)
   have hcov_eq : cov s y = ∑ j : Fin (2 * r), cov (chernU s e j • e j) y := by
     rw [cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq hs_diff hsum_diff Filter.univ_mem
       hs_exp]
-    exact TauCeti.Manifold.covariantDerivative_sum cov.isCovariantDerivativeOnUniv (mem_univ y)
-      fun j _ ↦ (hu_diff j).smul_section (he_diff j)
+    exact cov.isCovariantDerivativeOnUniv.sum (fun j _ ↦ (hu_diff j).smul_section (he_diff j))
+      (mem_univ y)
   ext v
   rw [chernTheta_apply, hcov_eq]
-  simp only [FunLike.coe_sum, Finset.sum_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
-    sum_inner, conn, chernTheta_apply]
+  simp only [add_apply, sum_apply, smul_apply, smul_eq_mul, sum_inner, conn, chernTheta_apply]
   have hon := orthonormal_iff_ite.mp (hN.orthonormal_normalOrthonormalFrame b hy.1)
   have hterm (j : Fin (2 * r)) :
       ⟪cov (chernU s e j • e j) y (v 0), e i y⟫_ℝ =
         chernU s e j y * ⟪cov (e j) y (v 0), e i y⟫_ℝ +
           (if j = i then mextDeriv (RoughForm.ofFunction (𝓡 (2 * r)) (chernU s e i)) y v
             else 0) := by
-    rw [cov.covariantDerivative_smul_section_apply (hu_diff j) (he_diff j) (v 0),
+    rw [cov.isCovariantDerivativeOnUniv.leibniz_apply (he_diff j) (hu_diff j) (v 0),
       inner_add_left, real_inner_smul_left, real_inner_smul_left, hon j i]
     congr 1
     split_ifs with hji
@@ -741,7 +739,7 @@ theorem mextDeriv_chernTheta_center {hr : 1 ≤ r} {p : M} {R : ℝ} {U : Set M}
     mextDeriv_mextDeriv_at hVU hpVU _ hof_smooth, zero_add,
     mextDeriv_sum_at Finset.univ _ p fun j _ ↦ hterm_smooth j]
   ext v
-  simp only [ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.neg_apply]
+  simp only [sum_apply, neg_apply]
   have hterm_val (j : Fin (2 * r)) :
       mextDeriv (fun z ↦ chernU s e j z • conn i j z) p v =
         if j = ⟨0, by omega⟩ then chernOmega e i ⟨0, by omega⟩ p v else 0 := by
@@ -782,7 +780,7 @@ theorem chernTheta_zero_center {hr : 1 ≤ r} {p : M} {R : ℝ} {U : Set M}
   classical
   ext v
   rw [chernTheta_apply, hN.normalOrthonormalFrame_self, hb0]
-  simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  simp only [FunLike.coe_zero, Pi.zero_apply]
   have hs_diff : MDiffAt (T% s) p :=
     (hs.contMDiffAt (hU.mem_nhds hpU)).mdifferentiableAt (by simp)
   let X : Π y : M, TangentSpace (𝓡 (2 * r)) y := fun y ↦

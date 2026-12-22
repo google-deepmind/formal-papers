@@ -40,6 +40,11 @@ witnesses.
   `scherkSurfaceFun_curved_at_zero`), and the non-minimal paraboloid
   (`minimalGraphOp_paraboloid`, `four_le_minimalGraphOp_paraboloid`,
   `not_isMinimalGraphOn_paraboloid_of_nonempty`, `not_isMinimalGraphOn_paraboloid`).
+
+## References
+
+* Antonio Bueno, Rafael López, *Horo-shrinkers in the hyperbolic space*, arXiv:2402.05527 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -77,6 +77,11 @@ splitting automorphisms of period $p$ (`PaperLib.MulAut.IsSplitting`):
   `PaperLib.MulAut.not_isSplitting_one_multiplicative_zmod_three`,
   `PaperLib.MulAut.isSplitting_one_multiplicative_zmod_two_not_fixedPointFree`,
   `PaperLib.MulAut.not_isSplitting_conjNormal_swap_perm_fin_three`.
+
+## References
+
+* V. S. Atabekyan, *Regular automorphisms of periodic $p'$-groups need not be splitting*,
+  arXiv:2610.15360 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

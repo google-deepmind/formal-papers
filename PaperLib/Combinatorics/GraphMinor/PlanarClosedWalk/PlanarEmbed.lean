@@ -548,7 +548,7 @@ theorem isPlanarMap_induce_of_isolated_compl [Finite U] {M : SimpleGraph U}
     (hiso : ∀ u : U, u ∉ A → ∀ w : U, ¬ M.Adj u w) :
     ∃ RA : (M.induce A).RotationScheme, RA.IsPlanarMap ∧
       ∀ d : (M.induce A).Dart,
-        (RA.rot d).snd.1 = (R.rot ⟨(d.fst.1, d.snd.1), d.adj⟩).snd := by
+        (RA.rot d).snd.val = (R.rot ⟨(d.fst.val, d.snd.val), d.adj⟩).snd := by
   classical
   let e_vert : U ≃ A ⊕ {u : U // u ∉ A} :=
     { toFun := fun u ↦ if h : u ∈ A then .inl ⟨u, h⟩ else .inr ⟨u, h⟩
@@ -704,13 +704,13 @@ theorem isPlanarMap_induce_of_isolated_compl [Finite U] {M : SimpleGraph U}
     rw [hV, hE, hO, hI, hC] at hPsum
     omega
   refine ⟨RA, hPRA, fun d ↦ ?_⟩
-  let dM : M.Dart := ⟨(d.fst.1, d.snd.1), d.adj⟩
+  let dM : M.Dart := ⟨(d.fst.val, d.snd.val), d.adj⟩
   have hdeq : iso.dartEquiv dM = dEq d := by
     apply Dart.ext; apply Prod.ext
-    · change e_vert d.fst.1 = .inl d.fst
-      simp [e_vert, d.fst.2]
-    · change e_vert d.snd.1 = .inl d.snd
-      simp [e_vert, d.snd.2]
+    · change e_vert d.fst.val = .inl d.fst
+      simp [e_vert, d.fst.property]
+    · change e_vert d.snd.val = .inl d.snd
+      simp [e_vert, d.snd.property]
   have hrot_eq : Rsum.rot (dEq d) = iso.dartEquiv (R.rot dM) := by
     rw [← hdeq]
     exact Iso.mapRotationScheme_rot_apply iso R dM
@@ -749,35 +749,35 @@ private lemma isMinor_induce_finite_of_isMinor {K_V : Type*} [Finite K_V]
       ⟨(h.choose, h.choose_spec.2.choose),
         h.choose_spec.1, h.choose_spec.2.choose_spec.1, h.choose_spec.2.choose_spec.2⟩
   let pts : K_V → Set W := fun a ↦
-    {r a} ∪ ⋃ (b : K_V) (hab : K.Adj a b), {(pairWit a b hab).1.1} ∪
-      ⋃ (b : K_V) (hba : K.Adj b a), {(pairWit b a hba).1.2}
+    {r a} ∪ ⋃ (b : K_V) (hab : K.Adj a b), {(pairWit a b hab).val.1} ∪
+      ⋃ (b : K_V) (hba : K.Adj b a), {(pairWit b a hba).val.2}
   have hpts_sub : ∀ a, pts a ⊆ B a := by
     intro a x hx
     rcases hx with rfl | hx
     · exact hr a
     · rcases Set.mem_iUnion₂.mp hx with ⟨b, hab, rfl | hx'⟩
-      · exact (pairWit a b hab).2.1
+      · exact (pairWit a b hab).property.1
       · rcases Set.mem_iUnion₂.mp hx' with ⟨b', hba, rfl⟩
-        exact (pairWit b' a hba).2.2.1
+        exact (pairWit b' a hba).property.2.1
   have hpts_fin : ∀ a, (pts a).Finite := fun a ↦
     (Set.finite_singleton _).union
       (Set.finite_iUnion fun b ↦ Set.finite_iUnion fun _ ↦
         (Set.finite_singleton _).union
           (Set.finite_iUnion fun b' ↦ Set.finite_iUnion fun _ ↦ Set.finite_singleton _))
   let walkSet : ∀ a, (x : pts a) → Set W := fun a x ↦
-    let w := ((hBconn a).preconnected ⟨r a, hr a⟩ ⟨x.1, hpts_sub a x.2⟩).some
-    {v : W | ∃ y ∈ w.support, y.1 = v}
+    let w := ((hBconn a).preconnected ⟨r a, hr a⟩ ⟨x.val, hpts_sub a x.property⟩).some
+    {v : W | ∃ y ∈ w.support, y.val = v}
   let B' : K_V → Set W := fun a ↦ {r a} ∪ ⋃ x : pts a, walkSet a x
   have hB'_sub : ∀ a, B' a ⊆ B a := by
     intro a v hv
     rcases hv with rfl | hv
     · exact hr a
     · obtain ⟨x, y, _, rfl⟩ := Set.mem_iUnion.mp hv
-      exact y.2
+      exact y.property
   have hB'_fin : ∀ a, (B' a).Finite := fun a ↦ by
     have _ : Finite (pts a) := (hpts_fin a).to_subtype
     refine (Set.finite_singleton _).union (Set.finite_iUnion fun x ↦ ?_)
-    let w := ((hBconn a).preconnected ⟨r a, hr a⟩ ⟨x.1, hpts_sub a x.2⟩).some
+    let w := ((hBconn a).preconnected ⟨r a, hr a⟩ ⟨x.val, hpts_sub a x.property⟩).some
     exact ((List.finite_toSet w.support).image Subtype.val).subset
       (fun v ⟨y, hy, hye⟩ ↦ ⟨y, hy, hye⟩)
   have hB'_pts : ∀ a, pts a ⊆ B' a := fun a x hx ↦ by
@@ -787,51 +787,51 @@ private lemma isMinor_induce_finite_of_isMinor {K_V : Type*} [Finite K_V]
   have hB'_conn : ∀ a, (H.induce (B' a)).Connected := fun a ↦ by
     refine (connected_iff _).mpr ⟨fun y₁ y₂ ↦ ?_, ⟨⟨r a, Or.inl rfl⟩⟩⟩
     have hto_root : ∀ y : B' a, (H.induce (B' a)).Reachable ⟨r a, Or.inl rfl⟩ y := fun y ↦ by
-      rcases y.2 with hy | hy
+      rcases y.property with hy | hy
       · have heq : y = ⟨r a, Or.inl rfl⟩ := Subtype.ext hy
         rw [heq]
       · obtain ⟨x, z, hz_mem, hzv⟩ := Set.mem_iUnion.mp hy
-        let w := ((hBconn a).preconnected ⟨r a, hr a⟩ ⟨x.1, hpts_sub a x.2⟩).some
+        let w := ((hBconn a).preconnected ⟨r a, hr a⟩ ⟨x.val, hpts_sub a x.property⟩).some
         let w' := w.takeUntil z hz_mem
-        have hw'_sub : ∀ u ∈ w'.support, u.1 ∈ B' a := fun u hu ↦
+        have hw'_sub : ∀ u ∈ w'.support, u.val ∈ B' a := fun u hu ↦
           Or.inr (Set.mem_iUnion.mpr ⟨x, u, w.support_takeUntil_subset_support hz_mem hu, rfl⟩)
-        let p : (H.induce (B' a)).Walk ⟨r a, Or.inl rfl⟩ ⟨z.1, Or.inr
+        let p : (H.induce (B' a)).Walk ⟨r a, Or.inl rfl⟩ ⟨z.val, Or.inr
               (Set.mem_iUnion.mpr ⟨x, z, hz_mem, rfl⟩)⟩ :=
           (w'.map { toFun := Subtype.val, map_rel' := id }).induce (B' a) (fun v hv ↦ by
             rw [Walk.support_map] at hv
             obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hv
             exact hw'_sub u hu)
         have hreach : (H.induce (B' a)).Reachable ⟨r a, Or.inl rfl⟩
-            ⟨z.1, Or.inr (Set.mem_iUnion.mpr ⟨x, z, hz_mem, rfl⟩)⟩ := ⟨p⟩
-        have hy_eq : (⟨z.1, Or.inr (Set.mem_iUnion.mpr ⟨x, z, hz_mem, rfl⟩)⟩ : B' a) = y :=
+            ⟨z.val, Or.inr (Set.mem_iUnion.mpr ⟨x, z, hz_mem, rfl⟩)⟩ := ⟨p⟩
+        have hy_eq : (⟨z.val, Or.inr (Set.mem_iUnion.mpr ⟨x, z, hz_mem, rfl⟩)⟩ : B' a) = y :=
           Subtype.ext hzv
         exact hy_eq ▸ hreach
     exact (hto_root y₁).symm.trans (hto_root y₂)
   let F : Set W := ⋃ a : K_V, B' a
   have hFfin : F.Finite := Set.finite_iUnion hB'_fin
-  refine ⟨F, hFfin, (isMinor_iff K (H.induce F)).mpr ⟨fun a ↦ {x : F | x.1 ∈ B' a},
+  refine ⟨F, hFfin, (isMinor_iff K (H.induce F)).mpr ⟨fun a ↦ {x : F | x.val ∈ B' a},
     ?_, ?_, ?_, ?_⟩⟩
   · intro a
     exact ⟨⟨r a, Set.mem_iUnion.mpr ⟨a, Or.inl rfl⟩⟩, Or.inl rfl⟩
   · intro a
     refine (connected_iff _).mpr ⟨fun x y ↦ ?_,
       ⟨⟨⟨r a, Set.mem_iUnion.mpr ⟨a, Or.inl rfl⟩⟩, Or.inl rfl⟩⟩⟩
-    obtain ⟨w⟩ := (hB'_conn a).preconnected ⟨x.1.1, x.2⟩ ⟨y.1.1, y.2⟩
-    let φ : H.induce (B' a) →g (H.induce F).induce {z : F | z.1 ∈ B' a} :=
-      { toFun := fun z ↦ ⟨⟨z.1, Set.mem_iUnion.mpr ⟨a, z.2⟩⟩, z.2⟩
+    obtain ⟨w⟩ := (hB'_conn a).preconnected ⟨x.val.val, x.property⟩ ⟨y.val.val, y.property⟩
+    let φ : H.induce (B' a) →g (H.induce F).induce {z : F | z.val ∈ B' a} :=
+      { toFun := fun z ↦ ⟨⟨z.val, Set.mem_iUnion.mpr ⟨a, z.property⟩⟩, z.property⟩
         map_rel' := id }
     exact ⟨w.map φ⟩
   · intro a b hab
     refine Set.disjoint_left.mpr fun x hxa hxb ↦
       Set.disjoint_left.mp (hBdisj hab) (hB'_sub a hxa) (hB'_sub b hxb)
   · intro a b hab
-    have hp1 : (pairWit a b hab).1.1 ∈ B' a :=
+    have hp1 : (pairWit a b hab).val.1 ∈ B' a :=
       hB'_pts a (Or.inr (Set.mem_iUnion₂.mpr ⟨b, hab, Or.inl rfl⟩))
-    have hp2 : (pairWit a b hab).1.2 ∈ B' b :=
+    have hp2 : (pairWit a b hab).val.2 ∈ B' b :=
       hB'_pts b (Or.inr (Set.mem_iUnion₂.mpr ⟨a, hab.symm, Or.inr
         (Set.mem_iUnion₂.mpr ⟨a, hab, rfl⟩)⟩))
-    exact ⟨⟨(pairWit a b hab).1.1, Set.mem_iUnion.mpr ⟨a, hp1⟩⟩, hp1,
-      ⟨(pairWit a b hab).1.2, Set.mem_iUnion.mpr ⟨b, hp2⟩⟩, hp2, (pairWit a b hab).2.2.2⟩
+    exact ⟨⟨(pairWit a b hab).val.1, Set.mem_iUnion.mpr ⟨a, hp1⟩⟩, hp1,
+      ⟨(pairWit a b hab).val.2, Set.mem_iUnion.mpr ⟨b, hp2⟩⟩, hp2, (pairWit a b hab).property.2.2⟩
 
 /-- **Master Local-Planarity Theorem**: if every finite subset `F ⊆ W` of a connected, locally
 finite graph `(H, R)` embeds into a finite genus-0 planar map preserving adjacency on `F` and full
@@ -844,12 +844,12 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
       ∃ (U : Type u) (_ : Finite U) (M : SimpleGraph U) (RM : M.RotationScheme)
         (ι : F → U),
         RM.IsPlanarMap ∧ Function.Injective ι ∧
-        (∀ x y : F, M.Adj (ι x) (ι y) ↔ H.Adj x.1 y.1) ∧
-        (∀ x : F, (∀ w : W, H.Adj x.1 w → w ∈ F) →
+        (∀ x y : F, M.Adj (ι x) (ι y) ↔ H.Adj x.val y.val) ∧
+        (∀ x : F, (∀ w : W, H.Adj x.val w → w ∈ F) →
           (∀ u : U, M.Adj (ι x) u → ∃ y : F, u = ι y) ∧
-          ∀ (d : H.Dart), d.fst = x.1 → ∀ (y : F), d.snd = y.1 →
+          ∀ (d : H.Dart), d.fst = x.val → ∀ (y : F), d.snd = y.val →
             ∀ (hadj : M.Adj (ι x) (ι y)),
-            ∃ r : F, (RM.rot ⟨(ι x, ι y), hadj⟩).snd = ι r ∧ (R.rot d).snd = r.1)) :
+            ∃ r : F, (RM.rot ⟨(ι x, ι y), hadj⟩).snd = ι r ∧ (R.rot d).snd = r.val)) :
     H.IsLocalPlanarScheme R ∧ H.IsWagnerPlanar := by
   classical
   constructor
@@ -864,27 +864,28 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
       Finite.of_injective
         (Sum.inr : (H.induce Bᶜ).ConnectedComponent → H.CompContractV B) Sum.inr_injective
     let attach (c : (H.induce Bᶜ).ConnectedComponent) : Set B :=
-      {b : B | ∃ x : (Bᶜ : Set W), (H.induce Bᶜ).connectedComponentMk x = c ∧ H.Adj b.1 x.1}
+      {b : B | ∃ x : (Bᶜ : Set W), (H.induce Bᶜ).connectedComponentMk x = c ∧ H.Adj b.val x.val}
     let root (c : (H.induce Bᶜ).ConnectedComponent) : (Bᶜ : Set W) := c.exists_rep.choose
     have hroot : ∀ c, (H.induce Bᶜ).connectedComponentMk (root c) = c :=
       fun c ↦ c.exists_rep.choose_spec
     let attachWit (c : (H.induce Bᶜ).ConnectedComponent) (b : attach c) : (Bᶜ : Set W) :=
-      b.2.choose
+      b.property.choose
     have hattachWit : ∀ c (b : attach c),
-        (H.induce Bᶜ).connectedComponentMk (attachWit c b) = c ∧ H.Adj b.1.1 (attachWit c b).1 :=
-      fun c b ↦ b.2.choose_spec
+        (H.induce Bᶜ).connectedComponentMk (attachWit c b) = c ∧
+            H.Adj b.val.val (attachWit c b).val :=
+      fun c b ↦ b.property.choose_spec
     let coreWalk (c : (H.induce Bᶜ).ConnectedComponent) (b : attach c) :
         (H.induce Bᶜ).Walk (root c) (attachWit c b) :=
       (ConnectedComponent.exact ((hroot c).trans (hattachWit c b).1.symm)).some
     let core (c : (H.induce Bᶜ).ConnectedComponent) : Set W :=
-      {(root c).1} ∪ ⋃ b : attach c, {v : W | ∃ z ∈ (coreWalk c b).support, z.1 = v}
+      {(root c).val} ∪ ⋃ b : attach c, {v : W | ∃ z ∈ (coreWalk c b).support, z.val = v}
     have hcore_sub_c : ∀ c v, v ∈ core c →
         ∃ hv : v ∈ Bᶜ, (H.induce Bᶜ).connectedComponentMk ⟨v, hv⟩ = c := by
       intro c v hv
       rcases hv with rfl | hv
-      · exact ⟨(root c).2, hroot c⟩
+      · exact ⟨(root c).property, hroot c⟩
       · obtain ⟨b, z, hz, rfl⟩ := Set.mem_iUnion.mp hv
-        refine ⟨z.2, ?_⟩
+        refine ⟨z.property, ?_⟩
         have hr : (H.induce Bᶜ).Reachable (root c) z := ⟨(coreWalk c b).takeUntil z hz⟩
         exact (ConnectedComponent.sound hr).symm.trans (hroot c)
     have hcore_fin : ∀ c, (core c).Finite := fun c ↦ by
@@ -894,11 +895,11 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
       exact ((List.finite_toSet (coreWalk c b).support).image Subtype.val).subset
         (fun v ⟨z, hz, hze⟩ ↦ ⟨z, hz, hze⟩)
     have hcore_conn : ∀ c, (H.induce (core c)).Connected := fun c ↦ by
-      refine (connected_iff _).mpr ⟨fun y₁ y₂ ↦ ?_, ⟨⟨(root c).1, Or.inl rfl⟩⟩⟩
-      have hto : ∀ y : core c, (H.induce (core c)).Reachable ⟨(root c).1, Or.inl rfl⟩ y := by
+      refine (connected_iff _).mpr ⟨fun y₁ y₂ ↦ ?_, ⟨⟨(root c).val, Or.inl rfl⟩⟩⟩
+      have hto : ∀ y : core c, (H.induce (core c)).Reachable ⟨(root c).val, Or.inl rfl⟩ y := by
         intro y
-        rcases y.2 with hy | hy
-        · have : y = ⟨(root c).1, Or.inl rfl⟩ := Subtype.ext hy; rw [this]
+        rcases y.property with hy | hy
+        · have : y = ⟨(root c).val, Or.inl rfl⟩ := Subtype.ext hy; rw [this]
         · obtain ⟨b, z, hz, hzv⟩ := Set.mem_iUnion.mp hy
           let w' := (coreWalk c b).takeUntil z hz
           let p := (w'.map { toFun := Subtype.val, map_rel' := id }).induce (core c)
@@ -907,7 +908,7 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
               obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hv
               exact Or.inr (Set.mem_iUnion.mpr
                 ⟨b, u, (coreWalk c b).support_takeUntil_subset_support hz hu, rfl⟩))
-          have hy_eq : (⟨z.1, Or.inr (Set.mem_iUnion.mpr ⟨b, z, hz, rfl⟩)⟩ : core c) = y :=
+          have hy_eq : (⟨z.val, Or.inr (Set.mem_iUnion.mpr ⟨b, z, hz, rfl⟩)⟩ : core c) = y :=
             Subtype.ext hzv
           exact hy_eq ▸ ⟨p⟩
       exact (hto y₁).symm.trans (hto y₂)
@@ -925,7 +926,7 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
     let isoFA : H.induce F ≃g M₁.induce A :=
       { toEquiv := eFA
         map_rel_iff' := fun {x y} ↦ by
-          change M₁.Adj (ι x) (ι y) ↔ H.Adj x.1 y.1
+          change M₁.Adj (ι x) (ι y) ↔ H.Adj x.val y.val
           rw [deleteEdges_adj, hι_adj]
           refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, ?_⟩⟩
           rintro ⟨u, hu, huA⟩
@@ -935,146 +936,148 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
     let RF : (H.induce F).RotationScheme := isoFA.symm.mapRotationScheme RA
     have hPRF : RF.IsPlanarMap := isoFA.symm.isPlanarMap_mapRotationScheme.mpr hPRA
     let φ : F → H.CompContractV B := fun x ↦
-      if hx : x.1 ∈ B then .inl ⟨x.1, hx⟩
-      else .inr ((H.induce Bᶜ).connectedComponentMk ⟨x.1, hx⟩)
-    have hφ_core : ∀ c (x : F), x.1 ∈ core c → φ x = .inr c := fun c x hx ↦ by
-      obtain ⟨hnotB, hc⟩ := hcore_sub_c c x.1 hx
-      have hnotB' : x.1 ∉ B := hnotB
+      if hx : x.val ∈ B then .inl ⟨x.val, hx⟩
+      else .inr ((H.induce Bᶜ).connectedComponentMk ⟨x.val, hx⟩)
+    have hφ_core : ∀ c (x : F), x.val ∈ core c → φ x = .inr c := fun c x hx ↦ by
+      obtain ⟨hnotB, hc⟩ := hcore_sub_c c x.val hx
+      have hnotB' : x.val ∉ B := hnotB
       simp only [φ, hnotB', ↓reduceDIte, hc]
     have hφ_surj : Function.Surjective φ := by
       rintro (b | c)
-      · exact ⟨⟨b.1, Or.inl b.2⟩, by simp [φ, b.2]⟩
-      · exact ⟨⟨(root c).1, Or.inr (Set.mem_iUnion.mpr ⟨c, Or.inl rfl⟩)⟩,
+      · exact ⟨⟨b.val, Or.inl b.property⟩, by simp [φ, b.property]⟩
+      · exact ⟨⟨(root c).val, Or.inr (Set.mem_iUnion.mpr ⟨c, Or.inl rfl⟩)⟩,
           hφ_core c _ (Or.inl rfl)⟩
     have hφ_fib : ∀ y : H.CompContractV B, ((H.induce F).induce (φ ⁻¹' {y})).Connected := by
       rintro (b | c)
       · refine (connected_iff _).mpr ⟨fun x₁ x₂ ↦ ?_,
-          ⟨⟨⟨b.1, Or.inl b.2⟩, by simp [φ, b.2]⟩⟩⟩
-        have heq : ∀ x : (φ ⁻¹' {.inl b} : Set F), x.1.1 = b.1 := fun x ↦ by
-          have hx : φ x.1 = .inl b := x.2
-          by_cases hB : x.1.1 ∈ B
+          ⟨⟨⟨b.val, Or.inl b.property⟩, by simp [φ, b.property]⟩⟩⟩
+        have heq : ∀ x : (φ ⁻¹' {.inl b} : Set F), x.val.val = b.val := fun x ↦ by
+          have hx : φ x.val = .inl b := x.property
+          by_cases hB : x.val.val ∈ B
           · simp only [φ, hB, ↓reduceDIte] at hx
             exact congrArg Subtype.val (Sum.inl.inj hx)
           · simp [φ, hB] at hx
         have : x₁ = x₂ := Subtype.ext (Subtype.ext ((heq x₁).trans (heq x₂).symm))
         rw [this]
-      · have hfib_eq : ∀ x : F, φ x = .inr c ↔ x.1 ∈ core c := fun x ↦ by
+      · have hfib_eq : ∀ x : F, φ x = .inr c ↔ x.val ∈ core c := fun x ↦ by
           constructor
           · intro hx
-            by_cases hB : x.1 ∈ B
+            by_cases hB : x.val ∈ B
             · simp [φ, hB] at hx
             · simp only [φ, hB, ↓reduceDIte] at hx
-              have hc : (H.induce Bᶜ).connectedComponentMk ⟨x.1, hB⟩ = c := Sum.inr.inj hx
-              rcases x.2 with hB' | hU
+              have hc : (H.induce Bᶜ).connectedComponentMk ⟨x.val, hB⟩ = c := Sum.inr.inj hx
+              rcases x.property with hB' | hU
               · exact (hB hB').elim
               · obtain ⟨c', hc'⟩ := Set.mem_iUnion.mp hU
-                obtain ⟨_, hcc'⟩ := hcore_sub_c c' x.1 hc'
+                obtain ⟨_, hcc'⟩ := hcore_sub_c c' x.val hc'
                 have hceq : c' = c := hcc'.symm.trans hc
                 exact hceq ▸ hc'
           · exact hφ_core c x
         refine (connected_iff _).mpr ⟨fun x₁ x₂ ↦ ?_,
-          ⟨⟨⟨(root c).1, Or.inr (Set.mem_iUnion.mpr ⟨c, Or.inl rfl⟩)⟩,
+          ⟨⟨⟨(root c).val, Or.inr (Set.mem_iUnion.mpr ⟨c, Or.inl rfl⟩)⟩,
             hφ_core c _ (Or.inl rfl)⟩⟩⟩
         obtain ⟨w⟩ := (hcore_conn c).preconnected
-          ⟨x₁.1.1, (hfib_eq x₁.1).mp x₁.2⟩ ⟨x₂.1.1, (hfib_eq x₂.1).mp x₂.2⟩
+          ⟨x₁.val.val, (hfib_eq x₁.val).mp x₁.property⟩ ⟨x₂.val.val,
+              (hfib_eq x₂.val).mp x₂.property⟩
         let ψ : H.induce (core c) →g (H.induce F).induce (φ ⁻¹' {.inr c}) :=
           { toFun := fun z ↦
-              ⟨⟨z.1, Or.inr (Set.mem_iUnion.mpr ⟨c, z.2⟩)⟩, hφ_core c _ z.2⟩
+              ⟨⟨z.val, Or.inr (Set.mem_iUnion.mpr ⟨c, z.property⟩)⟩, hφ_core c _ z.property⟩
             map_rel' := id }
         exact ⟨w.map ψ⟩
     have hφ_adj : ∀ y₁ y₂ : H.CompContractV B,
         (H.componentContract B).Adj y₁ y₂ ↔
           y₁ ≠ y₂ ∧ ∃ u v : F, φ u = y₁ ∧ φ v = y₂ ∧ (H.induce F).Adj u v := by
       intro y₁ y₂
-      have hfib_core : ∀ c (u : F), φ u = .inr c → u.1 ∈ core c := fun c u hu ↦ by
-        by_cases hB : u.1 ∈ B
+      have hfib_core : ∀ c (u : F), φ u = .inr c → u.val ∈ core c := fun c u hu ↦ by
+        by_cases hB : u.val ∈ B
         · simp [φ, hB] at hu
         · simp only [φ, hB, ↓reduceDIte] at hu
-          rcases u.2 with hB' | hU
+          rcases u.property with hB' | hU
           · exact (hB hB').elim
           · obtain ⟨c', hc'⟩ := Set.mem_iUnion.mp hU
-            obtain ⟨_, hcc'⟩ := hcore_sub_c c' u.1 hc'
+            obtain ⟨_, hcc'⟩ := hcore_sub_c c' u.val hc'
             exact (hcc'.symm.trans (Sum.inr.inj hu)) ▸ hc'
       rcases y₁ with b₁ | c₁ <;> rcases y₂ with b₂ | c₂
       · rw [componentContract_adj_inl_inl]
         constructor
         · intro hadj
           exact ⟨fun h ↦ hadj.ne (congrArg Subtype.val (Sum.inl.inj h)),
-            ⟨b₁.1, Or.inl b₁.2⟩, ⟨b₂.1, Or.inl b₂.2⟩, by simp [φ, b₁.2], by simp [φ, b₂.2], hadj⟩
+            ⟨b₁.val, Or.inl b₁.property⟩, ⟨b₂.val, Or.inl b₂.property⟩, by simp [φ, b₁.property],
+                by simp [φ, b₂.property], hadj⟩
         · rintro ⟨_, u, v, hu, hv, huv⟩
-          have huB : u.1 = b₁.1 := by
-            by_cases h : u.1 ∈ B
+          have huB : u.val = b₁.val := by
+            by_cases h : u.val ∈ B
             · simp only [φ, h, ↓reduceDIte] at hu; exact congrArg Subtype.val (Sum.inl.inj hu)
             · simp [φ, h] at hu
-          have hvB : v.1 = b₂.1 := by
-            by_cases h : v.1 ∈ B
+          have hvB : v.val = b₂.val := by
+            by_cases h : v.val ∈ B
             · simp only [φ, h, ↓reduceDIte] at hv; exact congrArg Subtype.val (Sum.inl.inj hv)
             · simp [φ, h] at hv
           exact huB ▸ hvB ▸ huv
       · constructor
         · rintro ⟨_, u, hu, v, hv, hadj⟩
-          have hu' : u = b₁.1 := hu
+          have hu' : u = b₁.val := hu
           obtain ⟨hvB, hvc⟩ := hv
           have hb_att : b₁ ∈ attach c₂ := ⟨⟨v, hvB⟩, hvc, hu' ▸ hadj⟩
           let w := attachWit c₂ ⟨b₁, hb_att⟩
-          have hw_core : w.1 ∈ core c₂ :=
+          have hw_core : w.val ∈ core c₂ :=
             Or.inr (Set.mem_iUnion.mpr ⟨⟨b₁, hb_att⟩, w, (coreWalk c₂ ⟨b₁, hb_att⟩).end_mem_support,
               rfl⟩)
-          exact ⟨Sum.inl_ne_inr, ⟨b₁.1, Or.inl b₁.2⟩,
-            ⟨w.1, Or.inr (Set.mem_iUnion.mpr ⟨c₂, hw_core⟩)⟩,
-            by simp [φ, b₁.2], hφ_core c₂ _ hw_core, (hattachWit c₂ ⟨b₁, hb_att⟩).2⟩
+          exact ⟨Sum.inl_ne_inr, ⟨b₁.val, Or.inl b₁.property⟩,
+            ⟨w.val, Or.inr (Set.mem_iUnion.mpr ⟨c₂, hw_core⟩)⟩,
+            by simp [φ, b₁.property], hφ_core c₂ _ hw_core, (hattachWit c₂ ⟨b₁, hb_att⟩).2⟩
         · rintro ⟨_, u, v, hu, hv, huv⟩
-          have huB : u.1 = b₁.1 := by
-            by_cases h : u.1 ∈ B
+          have huB : u.val = b₁.val := by
+            by_cases h : u.val ∈ B
             · simp only [φ, h, ↓reduceDIte] at hu
-              have hB_eq : (⟨u.1, h⟩ : B) = b₁ := Sum.inl.inj hu
+              have hB_eq : (⟨u.val, h⟩ : B) = b₁ := Sum.inl.inj hu
               exact congrArg Subtype.val hB_eq
             · simp [φ, h] at hu
-          obtain ⟨hvBc, hvc⟩ := hcore_sub_c c₂ v.1 (hfib_core c₂ v hv)
-          exact ⟨Sum.inl_ne_inr, b₁.1, rfl, v.1, ⟨hvBc, hvc⟩, huB ▸ huv⟩
+          obtain ⟨hvBc, hvc⟩ := hcore_sub_c c₂ v.val (hfib_core c₂ v hv)
+          exact ⟨Sum.inl_ne_inr, b₁.val, rfl, v.val, ⟨hvBc, hvc⟩, huB ▸ huv⟩
       · constructor
         · rintro ⟨_, u, hu, v, hv, hadj⟩
           obtain ⟨huB, huc⟩ := hu
-          have hv' : v = b₂.1 := hv
+          have hv' : v = b₂.val := hv
           have hb_att : b₂ ∈ attach c₁ := ⟨⟨u, huB⟩, huc, (hv' ▸ hadj).symm⟩
           let w := attachWit c₁ ⟨b₂, hb_att⟩
-          have hw_core : w.1 ∈ core c₁ :=
+          have hw_core : w.val ∈ core c₁ :=
             Or.inr (Set.mem_iUnion.mpr ⟨⟨b₂, hb_att⟩, w, (coreWalk c₁ ⟨b₂, hb_att⟩).end_mem_support,
               rfl⟩)
-          exact ⟨Sum.inr_ne_inl, ⟨w.1, Or.inr (Set.mem_iUnion.mpr ⟨c₁, hw_core⟩)⟩,
-            ⟨b₂.1, Or.inl b₂.2⟩, hφ_core c₁ _ hw_core, by simp [φ, b₂.2],
+          exact ⟨Sum.inr_ne_inl, ⟨w.val, Or.inr (Set.mem_iUnion.mpr ⟨c₁, hw_core⟩)⟩,
+            ⟨b₂.val, Or.inl b₂.property⟩, hφ_core c₁ _ hw_core, by simp [φ, b₂.property],
             (hattachWit c₁ ⟨b₂, hb_att⟩).2.symm⟩
         · rintro ⟨_, u, v, hu, hv, huv⟩
-          have hvB : v.1 = b₂.1 := by
-            by_cases h : v.1 ∈ B
+          have hvB : v.val = b₂.val := by
+            by_cases h : v.val ∈ B
             · simp only [φ, h, ↓reduceDIte] at hv
-              have hB_eq : (⟨v.1, h⟩ : B) = b₂ := Sum.inl.inj hv
+              have hB_eq : (⟨v.val, h⟩ : B) = b₂ := Sum.inl.inj hv
               exact congrArg Subtype.val hB_eq
             · simp [φ, h] at hv
-          obtain ⟨huBc, huc⟩ := hcore_sub_c c₁ u.1 (hfib_core c₁ u hu)
-          exact ⟨Sum.inr_ne_inl, u.1, ⟨huBc, huc⟩, b₂.1, rfl, hvB ▸ huv⟩
+          obtain ⟨huBc, huc⟩ := hcore_sub_c c₁ u.val (hfib_core c₁ u hu)
+          exact ⟨Sum.inr_ne_inl, u.val, ⟨huBc, huc⟩, b₂.val, rfl, hvB ▸ huv⟩
       · constructor
         · intro hadj; exact (componentContract_not_adj_inr_inr _ _ hadj).elim
         · rintro ⟨hne, u, v, hu, hv, huv⟩
-          obtain ⟨huBc, huc⟩ := hcore_sub_c c₁ u.1 (hfib_core c₁ u hu)
-          obtain ⟨hvBc, hvc⟩ := hcore_sub_c c₂ v.1 (hfib_core c₂ v hv)
-          have hadj_bc : (H.induce Bᶜ).Adj ⟨u.1, huBc⟩ ⟨v.1, hvBc⟩ := huv
+          obtain ⟨huBc, huc⟩ := hcore_sub_c c₁ u.val (hfib_core c₁ u hu)
+          obtain ⟨hvBc, hvc⟩ := hcore_sub_c c₂ v.val (hfib_core c₂ v hv)
+          have hadj_bc : (H.induce Bᶜ).Adj ⟨u.val, huBc⟩ ⟨v.val, hvBc⟩ := huv
           have hceq : c₁ = c₂ :=
             huc.symm.trans ((ConnectedComponent.sound hadj_bc.reachable).trans hvc)
           exact (hne (congrArg Sum.inr hceq)).elim
-    let SF : Set F := {x : F | x.1 ∈ S}
+    let SF : Set F := {x : F | x.val ∈ S}
     have hsing : ∀ x ∈ SF, (∀ u : F, φ u = φ x → u = x) ∧
         ∀ w : F, (H.induce F).Adj x w → ∀ u : F, φ u = φ w → u = w := by
       intro x hxS
-      have huniqB : ∀ z : F, z.1 ∈ B → ∀ u : F, φ u = φ z → u = z := fun z hzB u hu ↦ by
+      have huniqB : ∀ z : F, z.val ∈ B → ∀ u : F, φ u = φ z → u = z := fun z hzB u hu ↦ by
         simp only [φ, hzB, ↓reduceDIte] at hu
-        by_cases huB : u.1 ∈ B
+        by_cases huB : u.val ∈ B
         · simp only [huB, ↓reduceDIte] at hu
-          have hB_eq : (⟨u.1, huB⟩ : B) = ⟨z.1, hzB⟩ := Sum.inl.inj hu
-          have hval : u.1 = z.1 := congrArg (Subtype.val : B → W) hB_eq
+          have hB_eq : (⟨u.val, huB⟩ : B) = ⟨z.val, hzB⟩ := Sum.inl.inj hu
+          have hval : u.val = z.val := congrArg (Subtype.val : B → W) hB_eq
           exact Subtype.ext hval
         · simp [huB] at hu
-      exact ⟨huniqB x (hSB x.1 hxS).1, fun w hxw ↦ huniqB w ((hSB x.1 hxS).2 w.1 hxw)⟩
+      exact ⟨huniqB x (hSB x.val hxS).1, fun w hxw ↦ huniqB w ((hSB x.val hxS).2 w.val hxw)⟩
     have _ : Finite F := hFfin.to_subtype
     obtain ⟨RB, hPRB, hRB_agree⟩ :=
       exists_isPlanarMap_contractPartition hPRF (H.componentContract B) φ hφ_surj hφ_fib hφ_adj
@@ -1090,21 +1093,21 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
     have hstep := hRB_agree dF hv
     have hφx : φ xF = .inl ⟨d.fst, hvB⟩ := by simp [φ, xF, hvB]
     have hφy : φ yF = .inl ⟨d.snd, hwB⟩ := by simp [φ, yF, hwB]
-    have hx_int : ∀ w : W, H.Adj xF.1 w → w ∈ F := fun w hw ↦ Or.inl ((hSB d.fst hv).2 w hw)
-    have hRF_snd : (RF.rot dF).snd.1 = (R.rot d).snd := by
+    have hx_int : ∀ w : W, H.Adj xF.val w → w ∈ F := fun w hw ↦ Or.inl ((hSB d.fst hv).2 w hw)
+    have hRF_snd : (RF.rot dF).snd.val = (R.rot d).snd := by
       have hmap := Iso.mapRotationScheme_rot_apply isoFA.symm RA (isoFA.dartEquiv dF)
       have hinv : isoFA.symm.dartEquiv (isoFA.dartEquiv dF) = dF :=
         Dart.ext _ _ (Prod.ext (isoFA.symm_apply_apply _) (isoFA.symm_apply_apply _))
       rw [hinv] at hmap
       have h1 : (RF.rot dF).snd = isoFA.symm (RA.rot (isoFA.dartEquiv dF)).snd := by
         rw [hmap]; rfl
-      have h2 : ι (RF.rot dF).snd = (RA.rot (isoFA.dartEquiv dF)).snd.1 := by
-        have h3 := congrArg (fun z : F ↦ (isoFA z).1) h1
-        have h4 : (isoFA (RF.rot dF).snd).1 = ι (RF.rot dF).snd := rfl
+      have h2 : ι (RF.rot dF).snd = (RA.rot (isoFA.dartEquiv dF)).snd.val := by
+        have h3 := congrArg (fun z : F ↦ (isoFA z).val) h1
+        have h4 : (isoFA (RF.rot dF).snd).val = ι (RF.rot dF).snd := rfl
         rw [h4, isoFA.apply_symm_apply] at h3
         exact h3
       rw [hrotA] at h2
-      have h3 : (R₁.rot ⟨((isoFA.dartEquiv dF).fst.1, (isoFA.dartEquiv dF).snd.1),
+      have h3 : (R₁.rot ⟨((isoFA.dartEquiv dF).fst.val, (isoFA.dartEquiv dF).snd.val),
           (isoFA.dartEquiv dF).adj⟩).snd =
           (RM.rot ⟨(ι xF, ι yF), (hι_adj xF yF).mpr d.adj⟩).snd :=
         hrot₁ _ ⟨xF, rfl⟩ (fun u hu ↦ by
@@ -1125,7 +1128,7 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
     change (RB.rot dB).fst = _ ∧ (RB.rot dB).snd = _
     rw [hdB_eq]
     refine ⟨hstep.1.trans hφx, hstep.2.trans ?_⟩
-    have hrfB : (RF.rot dF).snd.1 ∈ B := hRF_snd ▸ hrB
+    have hrfB : (RF.rot dF).snd.val ∈ B := hRF_snd ▸ hrB
     simp only [φ, hrfB, ↓reduceDIte]
     exact congrArg Sum.inl (Subtype.ext hRF_snd)
   · -- Part 2: `H.IsWagnerPlanar`.
@@ -1145,7 +1148,7 @@ theorem isLocalPlanarScheme_and_isWagnerPlanar_of_finite_embed {W : Type u}
           rintro ⟨_, x, hx, rfl⟩ ⟨_, y, hy, rfl⟩
           obtain ⟨w⟩ := (hBconn a).preconnected ⟨x, hx⟩ ⟨y, hy⟩
           let f : (H.induce F).induce (B a) →g M.induce (ι '' B a) :=
-            { toFun := fun z ↦ ⟨ι z.1, z.1, z.2, rfl⟩
+            { toFun := fun z ↦ ⟨ι z.val, z.val, z.property, rfl⟩
               map_rel' := fun hz ↦ (hι_adj _ _).mpr hz }
           exact ⟨w.map f⟩
         · intro a b hab

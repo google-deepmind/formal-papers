@@ -50,6 +50,12 @@ with `iLowerStar`, `jShriek`, and `jLowerStar` fully faithful and
   `CategoryTheory.Abelian.Recollement.arrow`,
   `CategoryTheory.Abelian.Recollement.not_isGood_arrow_moduleCat_rat`: product recollement
   (good) and morphism-category recollement over `ModuleCat.{0} ℚ` (non-good with exact `iShriek`).
+
+## References
+
+* Yongduo Wang, Hongyang Luo, Yu-Zhe Liu, Jian He, Dejun Wu, *Wakamatsu tilting subcategories
+  and weak support tau-tilting subcategories in recollements*, arXiv:2409.07026 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -783,7 +789,7 @@ variable (C : Type u₁) [Category.{v₁} C] [Abelian C]
 noncomputable def arrowCokernelFunctor : (Fin 2 ⥤ C) ⥤ C where
   obj X := cokernel (ComposableArrows.map' X 0 1)
   map {X Y} φ := cokernel.map (ComposableArrows.map' X 0 1) (ComposableArrows.map' Y 0 1)
-    (φ.app 0) (φ.app 1) (φ.naturality (homOfLE (by decide : (0 : Fin 2) ≤ 1)))
+    (φ.app 0) (φ.app 1) (φ.naturality (homOfLE (by decide : (0 : Fin 2) ≤ 1))).symm
   map_id _ := by apply coequalizer.hom_ext; simp
   map_comp _ _ := by apply coequalizer.hom_ext; simp
 
@@ -876,7 +882,7 @@ noncomputable def arrowCokernelAdj : arrowCokernelFunctor C ⊣ arrowZeroTarget 
             cokernel.desc (ComposableArrows.map' X' 0 1) ((f ≫ φ).app 1) hfφ =
           cokernel.π (ComposableArrows.map' X' 0 1) ≫
             cokernel.map (ComposableArrows.map' X' 0 1) (ComposableArrows.map' X 0 1)
-              (f.app 0) (f.app 1) (f.naturality (homOfLE (by decide : (0 : Fin 2) ≤ 1))) ≫
+              (f.app 0) (f.app 1) (f.naturality (homOfLE (by decide : (0 : Fin 2) ≤ 1))).symm ≫
             cokernel.desc (ComposableArrows.map' X 0 1) (φ.app 1) hφ
         rw [cokernel.π_desc, ← assoc, cokernel.π_desc, assoc, cokernel.π_desc]
         rfl
@@ -1010,7 +1016,7 @@ theorem not_preservesFiniteLimits_arrow_iStar_of_not_isZero {M : C} (hM : ¬ IsZ
     have hCokZero : IsZero (cokernel (0 : (0 : C) ⟶ M)) :=
       hSrcZero.of_iso
         (cokernelIsoOfEq (show ComposableArrows.map' X₀ 0 1 = (0 : (0 : C) ⟶ M) from rfl))
-    exact hCokZero.of_iso (cokernelZeroIsoTarget (X := (0 : C)) (Y := M)).symm
+    exact hCokZero.of_iso (cokernelZeroIsoTarget (X := M) (Y := (0 : C))).symm
   exact hM hMZero
 
 /-- Whenever `C` has a nonzero object `M`, `Recollement.arrow C` is not a good recollement. -/

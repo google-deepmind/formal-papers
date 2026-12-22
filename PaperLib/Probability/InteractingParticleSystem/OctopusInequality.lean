@@ -804,24 +804,25 @@ theorem octopusInequality_sym2 {V E : Type*} [Fintype V] [DecidableEq V]
   set m := Fintype.card {x : V // x ≠ v₀}
   let eSub : Fin m ≃ {x : V // x ≠ v₀} := (Fintype.equivFin {x : V // x ≠ v₀}).symm
   let eV : Fin (m + 1) ≃ V :=
-    { toFun := Fin.cases v₀ (fun i ↦ (eSub i).1)
+    { toFun := Fin.cases v₀ (fun i ↦ (eSub i).val)
       invFun := fun x ↦ if hx : x = v₀ then 0 else (eSub.symm ⟨x, hx⟩).succ
-      left_inv := fun k ↦ Fin.cases (by simp) (fun i ↦ by simp [(eSub i).2]) k
+      left_inv := fun k ↦ Fin.cases (by simp) (fun i ↦ by simp [(eSub i).property]) k
       right_inv := fun x ↦ by by_cases hx : x = v₀ <;> [exact (by subst hx; simp); simp [hx]] }
   let ρ' : Equiv.Perm (Fin (m + 1)) →* (E →ₗ[ℝ] E) :=
     ρ.comp (Equiv.Perm.viaEmbeddingHom eV.toEmbedding)
-  let c' : Fin m → ℝ := fun i ↦ c (eSub i).1
-  have hfin := octopusInequality_fin ρ' (fun σ x y ↦ hρ _ x y) (fun i ↦ hc (eSub i).1 (eSub i).2) v
+  let c' : Fin m → ℝ := fun i ↦ c (eSub i).val
+  have hfin := octopusInequality_fin ρ' (fun σ x y ↦ hρ _ x y) (fun i ↦ hc (eSub i).val
+      (eSub i).property) v
   have hsum_c : ∑ i : Fin m, c' i = ∑ x ∈ Finset.univ.erase v₀, c x :=
-    Finset.sum_bij (fun i _ ↦ (eSub i).1)
-      (fun i _ ↦ Finset.mem_erase.mpr ⟨(eSub i).2, Finset.mem_univ _⟩)
+    Finset.sum_bij (fun i _ ↦ (eSub i).val)
+      (fun i _ ↦ Finset.mem_erase.mpr ⟨(eSub i).property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ eSub.injective (Subtype.ext h))
       (fun x hx ↦ ⟨eSub.symm ⟨x, (Finset.mem_erase.mp hx).1⟩, Finset.mem_univ _, by simp⟩)
       (fun _ _ ↦ rfl)
   have hsum_star : ∑ i : Fin m, c' i * ⟪v, (1 - ρ' (Equiv.swap 0 i.succ)) v⟫_ℝ =
       ∑ x ∈ Finset.univ.erase v₀, c x * ⟪v, (1 - ρ (Equiv.swap v₀ x)) v⟫_ℝ :=
-    Finset.sum_bij (fun i _ ↦ (eSub i).1)
-      (fun i _ ↦ Finset.mem_erase.mpr ⟨(eSub i).2, Finset.mem_univ _⟩)
+    Finset.sum_bij (fun i _ ↦ (eSub i).val)
+      (fun i _ ↦ Finset.mem_erase.mpr ⟨(eSub i).property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ eSub.injective (Subtype.ext h))
       (fun x hx ↦ ⟨eSub.symm ⟨x, (Finset.mem_erase.mp hx).1⟩, Finset.mem_univ _, by simp⟩)
       (fun i _ ↦ by simp [ρ', viaEmbeddingHom_swap, eV, c'])
@@ -833,12 +834,13 @@ theorem octopusInequality_sym2 {V E : Type*} [Fintype V] [DecidableEq V]
     symm; rw [Finset.sum_sigma' (Finset.univ : Finset (Fin m))
       (fun i ↦ Finset.univ.filter (fun j : Fin m ↦ i < j))
       (fun i j ↦ c' i * c' j * ⟪v, (1 - ρ' (Equiv.swap i.succ j.succ)) v⟫_ℝ)]
-    refine Finset.sum_bij (fun p _ ↦ s((eSub p.1).1, (eSub p.2).1))
+    refine Finset.sum_bij (fun p _ ↦ s((eSub p.1).val, (eSub p.2).val))
       (fun p hp ↦ by
         have hij : p.1 < p.2 := (Finset.mem_filter.mp (Finset.mem_sigma.mp hp).2).2
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩
         · simp only [Sym2.mk_isDiag_iff]; exact fun h ↦ hij.ne (eSub.injective (Subtype.ext h))
-        · simp only [Sym2.mem_iff, not_or]; exact ⟨(eSub p.1).2.symm, (eSub p.2).2.symm⟩)
+        · simp only [Sym2.mem_iff, not_or]; exact ⟨(eSub p.1).property.symm,
+            (eSub p.2).property.symm⟩)
       (fun p₁ hp₁ p₂ hp₂ heq ↦ by
         have h1 : p₁.1 < p₁.2 := (Finset.mem_filter.mp (Finset.mem_sigma.mp hp₁).2).2
         have h2 : p₂.1 < p₂.2 := (Finset.mem_filter.mp (Finset.mem_sigma.mp hp₂).2).2
@@ -856,7 +858,7 @@ theorem octopusInequality_sym2 {V E : Type*} [Fintype V] [DecidableEq V]
           have hy0 : y ≠ v₀ := fun h ↦ hv0 (by simp [h])
           let ix := eSub.symm ⟨x, hx0⟩; let iy := eSub.symm ⟨y, hy0⟩
           have hne : ix ≠ iy := fun h ↦ hxy (by
-            simpa [ix, iy] using congrArg (fun k ↦ (eSub k).1) h)
+            simpa [ix, iy] using congrArg (fun k ↦ (eSub k).val) h)
           rcases lt_or_gt_of_ne hne with hlt | hgt
           · exact ⟨⟨ix, iy⟩, Finset.mem_sigma.mpr ⟨Finset.mem_univ _,
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩⟩, by simp [ix, iy]⟩

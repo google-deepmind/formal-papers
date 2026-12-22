@@ -37,6 +37,8 @@ smooth vertical cutoff function (standard Lean axioms).
 
 * S. Ding, Q. Li, and Z. Xin, *Stability analysis for the incompressible Navier–Stokes equations
   with Navier boundary conditions*, J. Math. Fluid Mech. **20** (2018), no. 2, 603–629.
+* Tien-Tai Nguyen, *A nonlinear instability result to the Navier-Stokes equations with Navier
+  slip boundary conditions*, arXiv:2512.23946 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -380,42 +382,42 @@ private theorem intervalIntegral_norm_sq_vertExt {g : ℝ → ℂ} (hg : Continu
 
 private theorem fourierCoeffOn_vertExt {g : ℝ → ℂ} (hg : ContinuousOn g (Icc (-1) 1)) (s : ℂ)
     (n : ℤ) :
-    fourierCoeffOn (by norm_num : (-2 : ℝ) < 2) (vertExt g s) n =
+    AddCircle.fourierCoeffOn (by norm_num : (-2 : ℝ) < 2) (vertExt g s) n =
       (1 / 4 : ℂ) * ∫ y in (-1 : ℝ)..1,
         (Complex.exp (-Complex.I * (((n : ℝ) * Real.pi * (y + 1) / 2 : ℝ) : ℂ)) +
           s * Complex.exp (Complex.I * (((n : ℝ) * Real.pi * (y + 1) / 2 : ℝ) : ℂ))) *
           g y := by
-  rw [fourierCoeffOn_eq_integral]
+  rw [AddCircle.fourierCoeffOn_eq_integral]
   have hf_int : IntervalIntegrable
-      (fun x : ℝ ↦ fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x)
+      (fun x : ℝ ↦ AddCircle.fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x)
       volume (-2) 2 := by
     have hmem := memLp_vertExt hg s
     have hv_int0 : Integrable (vertExt g s) (volume.restrict (Ioc (-2) 2)) :=
       hmem.integrable one_le_two
     have hv_int : IntervalIntegrable (vertExt g s) volume (-2) 2 :=
       (intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)).2 hv_int0
-    simpa using hv_int.fourier_smul ((2 : ℝ) - (-2)) (-n)
+    exact hv_int.fourier_smul ((2 : ℝ) - (-2)) (-n)
   have hL : IntervalIntegrable
-      (fun x : ℝ ↦ fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x)
+      (fun x : ℝ ↦ AddCircle.fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x)
       volume (-2) 0 :=
     hf_int.mono_set (uIcc_subset_uIcc_left (by norm_num))
   have hR : IntervalIntegrable
-      (fun x : ℝ ↦ fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x)
+      (fun x : ℝ ↦ AddCircle.fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x)
       volume 0 2 :=
     hf_int.mono_set (uIcc_subset_uIcc_right (by norm_num))
   rw [← intervalIntegral.integral_add_adjacent_intervals hL hR]
-  have hfourier : ∀ x : ℝ, fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) =
+  have hfourier : ∀ x : ℝ, AddCircle.fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) =
       Complex.exp (-Complex.I * (((n : ℝ) * Real.pi * x / 2 : ℝ) : ℂ)) := fun x ↦ by
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     congr 1
     push_cast
     ring
   have hI_L : ∫ x in (-2 : ℝ)..0,
-        fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x =
+        AddCircle.fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x =
       ∫ y in (-1 : ℝ)..1,
         s * Complex.exp (Complex.I * (((n : ℝ) * Real.pi * (y + 1) / 2 : ℝ) : ℂ)) * g y := by
     have hae : ∀ᵐ x ∂volume, x ∈ uIoc (-2 : ℝ) 0 →
-        fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x =
+        AddCircle.fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x =
           s * Complex.exp (-Complex.I * (((n : ℝ) * Real.pi * x / 2 : ℝ) : ℂ)) * g (-x - 1) := by
       have hne0 : ∀ᵐ x : ℝ ∂volume, x ≠ 0 := mem_ae_iff.2 (by simp)
       filter_upwards [hne0] with x hx0 hx
@@ -454,11 +456,11 @@ private theorem fourierCoeffOn_vertExt {g : ℝ → ℂ} (hg : ContinuousOn g (I
         s * Complex.exp (Complex.I * (((n : ℝ) * Real.pi * (y + 1) / 2 : ℝ) : ℂ)) * g y)]
     norm_num
   have hI_R : ∫ x in (0 : ℝ)..2,
-        fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x =
+        AddCircle.fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x =
       ∫ y in (-1 : ℝ)..1,
         Complex.exp (-Complex.I * (((n : ℝ) * Real.pi * (y + 1) / 2 : ℝ) : ℂ)) * g y := by
     have heq : ∫ x in (0 : ℝ)..2,
-          fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x =
+          AddCircle.fourier (-n) ((x : ℝ) : AddCircle ((2 : ℝ) - (-2))) • vertExt g s x =
         ∫ x in (0 : ℝ)..2,
           Complex.exp (-Complex.I * (((n : ℝ) * Real.pi * x / 2 : ℝ) : ℂ)) * g (x - 1) := by
       refine intervalIntegral.integral_congr fun x hx ↦ ?_
@@ -500,7 +502,7 @@ private theorem fourierCoeffOn_vertExt {g : ℝ → ℂ} (hg : ContinuousOn g (I
 
 private theorem fourierCoeffOn_vertExt_neg {g : ℝ → ℂ} (hg : ContinuousOn g (Icc (-1) 1))
     (n : ℤ) :
-    fourierCoeffOn (by norm_num : (-2 : ℝ) < 2) (vertExt g (-1)) n =
+    AddCircle.fourierCoeffOn (by norm_num : (-2 : ℝ) < 2) (vertExt g (-1)) n =
       (-Complex.I / 2) *
         ∫ y in (-1 : ℝ)..1, (Real.sin ((n : ℝ) * Real.pi * (y + 1) / 2) : ℂ) * g y := by
   rw [fourierCoeffOn_vertExt hg (-1) n, ← intervalIntegral.integral_const_mul (1 / 4 : ℂ),
@@ -522,7 +524,7 @@ private theorem fourierCoeffOn_vertExt_neg {g : ℝ → ℂ} (hg : ContinuousOn 
 
 private theorem fourierCoeffOn_vertExt_pos {g : ℝ → ℂ} (hg : ContinuousOn g (Icc (-1) 1))
     (n : ℤ) :
-    fourierCoeffOn (by norm_num : (-2 : ℝ) < 2) (vertExt g 1) n =
+    AddCircle.fourierCoeffOn (by norm_num : (-2 : ℝ) < 2) (vertExt g 1) n =
       (1 / 2 : ℂ) *
         ∫ y in (-1 : ℝ)..1, (Real.cos ((n : ℝ) * Real.pi * (y + 1) / 2) : ℂ) * g y := by
   rw [fourierCoeffOn_vertExt hg 1 n, ← intervalIntegral.integral_const_mul (1 / 4 : ℂ),
@@ -589,14 +591,14 @@ theorem parseval_vertSin {g : ℝ → ℂ} (hg : ContinuousOn g (Icc (-1) 1)) :
     Summable (fun m : ℕ ↦ ‖vertSinCoeff g m‖ ^ 2) ∧
       ∫ y in (-1 : ℝ)..1, ‖g y‖ ^ 2 = ∑' m : ℕ, ‖vertSinCoeff g m‖ ^ 2 := by
   have h4 : (-2 : ℝ) < 2 := by norm_num
-  have hs := hasSum_sq_fourierCoeffOn h4 (memLp_vertExt hg (-1))
+  have hs := AddCircle.hasSum_sq_fourierCoeffOn h4 (memLp_vertExt hg (-1))
   rw [intervalIntegral_norm_sq_vertExt hg (by norm_num : ‖(-1 : ℂ)‖ = 1)] at hs
   have hscal : (2 - (-2 : ℝ))⁻¹ • (2 * ∫ y in (-1 : ℝ)..1, ‖g y‖ ^ 2) =
       (1 / 2 : ℝ) * ∫ y in (-1 : ℝ)..1, ‖g y‖ ^ 2 := by
     rw [smul_eq_mul]; ring
   rw [hscal] at hs
   obtain ⟨hsum_pos, _, htsum⟩ := hasSum_int_split hs
-  have h0 : ‖fourierCoeffOn h4 (vertExt g (-1)) 0‖ ^ 2 = 0 := by
+  have h0 : ‖AddCircle.fourierCoeffOn h4 (vertExt g (-1)) 0‖ ^ 2 = 0 := by
     rw [fourierCoeffOn_vertExt_neg hg 0]
     simp
   have hnorm_I2 : ‖(-Complex.I / 2 : ℂ)‖ ^ 2 = (1 / 4 : ℝ) := by
@@ -604,7 +606,7 @@ theorem parseval_vertSin {g : ℝ → ℂ} (hg : ContinuousOn g (Icc (-1) 1)) :
       Complex.norm_ofNat]
     norm_num
   have hpos : ∀ m : ℕ,
-      ‖fourierCoeffOn h4 (vertExt g (-1)) ((m : ℤ) + 1)‖ ^ 2 =
+      ‖AddCircle.fourierCoeffOn h4 (vertExt g (-1)) ((m : ℤ) + 1)‖ ^ 2 =
         (1 / 4 : ℝ) * ‖vertSinCoeff g m‖ ^ 2 := fun m ↦ by
     rw [fourierCoeffOn_vertExt_neg hg ((m : ℤ) + 1)]
     have heq : ∫ y in (-1 : ℝ)..1,
@@ -615,7 +617,7 @@ theorem parseval_vertSin {g : ℝ → ℂ} (hg : ContinuousOn g (Icc (-1) 1)) :
       simp [vertSinMode_apply]
     rw [heq, norm_mul, mul_pow, hnorm_I2]
   have hneg : ∀ m : ℕ,
-      ‖fourierCoeffOn h4 (vertExt g (-1)) (-((m : ℤ) + 1))‖ ^ 2 =
+      ‖AddCircle.fourierCoeffOn h4 (vertExt g (-1)) (-((m : ℤ) + 1))‖ ^ 2 =
         (1 / 4 : ℝ) * ‖vertSinCoeff g m‖ ^ 2 := fun m ↦ by
     rw [fourierCoeffOn_vertExt_neg hg (-((m : ℤ) + 1))]
     have heq : ∫ y in (-1 : ℝ)..1,
@@ -642,7 +644,7 @@ theorem parseval_vertCos {g : ℝ → ℂ} (hg : ContinuousOn g (Icc (-1) 1)) :
       ∫ y in (-1 : ℝ)..1, ‖g y‖ ^ 2 =
         (1 / 2 : ℝ) * ‖vertCosCoeff g 0‖ ^ 2 + ∑' m : ℕ, ‖vertCosCoeff g (m + 1)‖ ^ 2 := by
   have h4 : (-2 : ℝ) < 2 := by norm_num
-  have hs := hasSum_sq_fourierCoeffOn h4 (memLp_vertExt hg 1)
+  have hs := AddCircle.hasSum_sq_fourierCoeffOn h4 (memLp_vertExt hg 1)
   rw [intervalIntegral_norm_sq_vertExt hg (by norm_num : ‖(1 : ℂ)‖ = 1)] at hs
   have hscal : (2 - (-2 : ℝ))⁻¹ • (2 * ∫ y in (-1 : ℝ)..1, ‖g y‖ ^ 2) =
       (1 / 2 : ℝ) * ∫ y in (-1 : ℝ)..1, ‖g y‖ ^ 2 := by
@@ -650,7 +652,7 @@ theorem parseval_vertCos {g : ℝ → ℂ} (hg : ContinuousOn g (Icc (-1) 1)) :
   rw [hscal] at hs
   obtain ⟨hsum_pos, _, htsum⟩ := hasSum_int_split hs
   have hnorm_half : ‖(1 / 2 : ℂ)‖ ^ 2 = (1 / 4 : ℝ) := by norm_num
-  have h0 : ‖fourierCoeffOn h4 (vertExt g 1) 0‖ ^ 2 =
+  have h0 : ‖AddCircle.fourierCoeffOn h4 (vertExt g 1) 0‖ ^ 2 =
       (1 / 4 : ℝ) * ‖vertCosCoeff g 0‖ ^ 2 := by
     rw [fourierCoeffOn_vertExt_pos hg 0]
     have heq : ∫ y in (-1 : ℝ)..1,
@@ -660,7 +662,7 @@ theorem parseval_vertCos {g : ℝ → ℂ} (hg : ContinuousOn g (Icc (-1) 1)) :
       simp [vertCosMode_apply]
     rw [heq, norm_mul, mul_pow, hnorm_half]
   have hpos : ∀ m : ℕ,
-      ‖fourierCoeffOn h4 (vertExt g 1) ((m : ℤ) + 1)‖ ^ 2 =
+      ‖AddCircle.fourierCoeffOn h4 (vertExt g 1) ((m : ℤ) + 1)‖ ^ 2 =
         (1 / 4 : ℝ) * ‖vertCosCoeff g (m + 1)‖ ^ 2 := fun m ↦ by
     rw [fourierCoeffOn_vertExt_pos hg ((m : ℤ) + 1)]
     have heq : ∫ y in (-1 : ℝ)..1,
@@ -671,7 +673,7 @@ theorem parseval_vertCos {g : ℝ → ℂ} (hg : ContinuousOn g (Icc (-1) 1)) :
       simp [vertCosMode_apply]
     rw [heq, norm_mul, mul_pow, hnorm_half]
   have hneg : ∀ m : ℕ,
-      ‖fourierCoeffOn h4 (vertExt g 1) (-((m : ℤ) + 1))‖ ^ 2 =
+      ‖AddCircle.fourierCoeffOn h4 (vertExt g 1) (-((m : ℤ) + 1))‖ ^ 2 =
         (1 / 4 : ℝ) * ‖vertCosCoeff g (m + 1)‖ ^ 2 := fun m ↦ by
     rw [fourierCoeffOn_vertExt_pos hg (-((m : ℤ) + 1))]
     have heq : ∫ y in (-1 : ℝ)..1,

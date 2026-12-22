@@ -102,6 +102,9 @@ $A x = b$, proved unconditionally under standard Lean axioms:
   `doi:10.1137/1.9780898718003`.
 * A. Greenbaum, *Iterative Methods for Solving Linear Systems*, SIAM, 1997,
   `doi:10.1137/1.9781611970937`.
+* Victorita Dolean, Pierre Marchand, Axel Modave, Timothée Raynaud, *Preconditioning of GMRES
+  for Helmholtz problems with quasimodes*, arXiv:2511.04512 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

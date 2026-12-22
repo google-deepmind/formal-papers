@@ -35,6 +35,12 @@ exponential inversion, proved under standard Lean axioms.
   `TauCeti.WordSeries.exp_congr`, `TauCeti.WordSeries.exp_neg_mul_exp`,
   `TauCeti.WordSeries.exp_mul_exp_neg`: formal time-series Cauchy calculus, linear ODE uniqueness,
   and formal exponential inversion.
+
+## References
+
+* Louis Jourdan, Patrick Cassam-Chenaï, *A Remarkable Application of Zassenhaus Formula to
+  Strongly Correlated Electron Systems*, arXiv:2510.24364 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

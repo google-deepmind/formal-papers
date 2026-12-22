@@ -46,6 +46,12 @@ Witt Lie algebra `Derivation R (MvPolynomial σ R) (MvPolynomial σ R)`:
   `MvPolynomial.WittTensorModule.mem_submodule_weyl_smul_gl_quad`.
 * `WeylAlgebra.CoPolyModule.coPolyModule_rat_fin2_witness`,
   `MvPolynomial.WittTensorModule.wittTensorModule_rat_fin2_witness`.
+
+## References
+
+* Zhiqiang Li, Cunguang Cheng, Shiyuan Liu, Rencai Lu, Kaiming Zhao, et al., *Simple smooth
+  modules over the Lie algebras of polynomial vector fields*, arXiv:2506.18262 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -406,7 +412,7 @@ theorem D_smul_injective (i : σ) :
     ext α
     have hcoeff := congrArg (fun f : MvPolynomial σ R ↦ f.coeff (Finsupp.single i 1 + α)) hmul
     rw [MvPolynomial.X, MvPolynomial.coeff_monomial_mul, one_mul] at hcoeff
-    simpa only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] using hcoeff
+    simpa only [AddMonoidAlgebra.coeff_zero, zero_apply] using hcoeff
   exact sub_eq_zero.mp hzero
 
 variable {σ} in

@@ -28,17 +28,24 @@ conjectures and reductions of Erdős–Székely / Kostochka–Yancey, Gutin–Ko
   `Digraph.WeightedLargeQuasiKernelConjecture`, `Digraph.LargeClosedQuasiKernelConjecture`,
   `Digraph.SmallQuasiKernelConjecture.weightedLargeQuasiKernelConjecture`,
   `Digraph.SpiroStrongKernelConjectureAt`, `Digraph.SpiroStrongKernelConjecture`
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *Distant digraph domination*, arXiv:2409.05039 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 open Finset Function Relation
 namespace Digraph
 
 /-! ### 1. Stable vertex sets -/
 section StableSet
 variable {V W : Type*}
-/-- `X : Set V` is a stable set of `D` if no directed arc of `D` has both endpoints in `X`. -/
-def IsStableSet (D : Digraph V) (X : Set V) : Prop := ∀ ⦃u⦄, u ∈ X → ∀ ⦃v⦄, v ∈ X → ¬ D.Adj u v
+/-- `X : Set V` is a stable set of `D` if no directed arc of `D` has both endpoints in `X`
+(forbidding self-loops `D.Adj v v` as well as arcs between distinct vertices). -/
+@[expose] def IsStableSet (D : Digraph V) (X : Set V) : Prop :=
+  ∀ ⦃u⦄, u ∈ X → ∀ ⦃v⦄, v ∈ X → ¬ D.Adj u v
 
 lemma isStableSet_def (D : Digraph V) (X : Set V) :
     D.IsStableSet X = ∀ ⦃u⦄, u ∈ X → ∀ ⦃v⦄, v ∈ X → ¬ D.Adj u v := rfl
@@ -93,7 +100,8 @@ end StableSet
 section ClosedOutNeighborhood
 variable {V W : Type*}
 /-- The closed out-neighborhood `{w | w = v ∨ D.Adj v w}` of a vertex `v` in `D`. -/
-def closedOutNeighborhood (D : Digraph V) (v : V) : Set V := insert v (D.outNeighborSet v)
+@[expose] def closedOutNeighborhood (D : Digraph V) (v : V) : Set V :=
+  insert v (D.outNeighborSet v)
 
 lemma closedOutNeighborhood_def (D : Digraph V) (v : V) :
     D.closedOutNeighborhood v = insert v (D.outNeighborSet v) := rfl
@@ -121,11 +129,11 @@ theorem mem_closedOutNeighborhood_of_adj {D : Digraph V} {v w : V} (h : D.Adj v 
   fun _ hw ↦ hw.elim .inl fun hadj ↦ .inr (h hadj)
 
 /-- The closed out-image `X ∪ D.outImage X` ($N^+_D[X]$) of a vertex subset `X` in `D`. -/
-def closedOutImage (D : Digraph V) (X : Set V) : Set V := X ∪ D.outImage X
+@[expose] def closedOutImage (D : Digraph V) (X : Set V) : Set V := X ∪ D.outImage X
 
 lemma closedOutImage_def (D : Digraph V) (X : Set V) : D.closedOutImage X = X ∪ D.outImage X := rfl
 
-@[simp, grind =] theorem mem_closedOutImage_iff {D : Digraph V} {X : Set V} {y : V} :
+@[grind =] theorem mem_closedOutImage_iff {D : Digraph V} {X : Set V} {y : V} :
     y ∈ D.closedOutImage X ↔ y ∈ X ∨ ∃ x ∈ X, D.Adj x y := .rfl
 
 theorem subset_closedOutImage (D : Digraph V) (X : Set V) :
@@ -173,7 +181,7 @@ end ClosedOutNeighborhood
 section StepKernels
 variable {V W : Type*}
 /-- `X` `k`-step covers `Y` in `D` if every `y ∈ Y` satisfies `∃ x ∈ X, D.edist x y ≤ k`. -/
-def StepCovers (D : Digraph V) (k : ℕ) (X Y : Set V) : Prop :=
+@[expose] def StepCovers (D : Digraph V) (k : ℕ) (X Y : Set V) : Prop :=
   ∀ ⦃y⦄, y ∈ Y → ∃ x ∈ X, D.edist x y ≤ (k : ℕ∞)
 
 lemma stepCovers_def (D : Digraph V) (k : ℕ) (X Y : Set V) :
@@ -272,10 +280,10 @@ theorem StepCovers.image_val_of_induce {D : Digraph V} {S : Set V} {k : ℕ} {X 
     (h : (D.induce S).StepCovers k X Y) : D.StepCovers k ((↑) '' X) ((↑) '' Y) := by
   let ι : (D.induce S).Hom D := ⟨Subtype.val, fun hadj ↦ induce_adj.mp hadj⟩
   rintro _ ⟨y, hy, rfl⟩; obtain ⟨x, hx, hle⟩ := h hy
-  exact ⟨x.1, ⟨x, hx, rfl⟩, (Hom.edist_le ι x y).trans hle⟩
+  exact ⟨x.val, ⟨x, hx, rfl⟩, (Hom.edist_le ι x y).trans hle⟩
 
 /-- `K` is a `k`-kernel of `D` if `K` is stable in `D` and `k`-step covers `Set.univ` in `D`. -/
-def IsStepKernel (D : Digraph V) (k : ℕ) (K : Set V) : Prop :=
+@[expose] def IsStepKernel (D : Digraph V) (k : ℕ) (K : Set V) : Prop :=
   D.IsStableSet K ∧ D.StepCovers k K Set.univ
 
 lemma isStepKernel_def (D : Digraph V) (k : ℕ) (K : Set V) :
@@ -368,7 +376,7 @@ theorem IsAcyclic.existsUnique_isStepKernel_one [Finite V] {D : Digraph V} (hD :
   exact forall_congr' fun u ↦ imp_congr_right fun huy ↦ not_congr (ih u (.single huy))
 
 /-- The canonical unique `1`-kernel of a finite acyclic digraph `D` (`∅` if `¬ D.IsAcyclic`). -/
-noncomputable def acyclicKernel [Finite V] (D : Digraph V) : Set V :=
+@[expose] noncomputable def acyclicKernel [Finite V] (D : Digraph V) : Set V :=
   @dite (Set V) D.IsAcyclic (Classical.dec _)
     (fun hD ↦ hD.existsUnique_isStepKernel_one.choose) (fun _ ↦ ∅)
 
@@ -533,7 +541,7 @@ private lemma closedOutImage_symm_image_mapEquiv {V W : Type*} {D : Digraph V} (
 
 /-- **Small Quasi-Kernel Conjecture** (Erdős–Székely 1976; Kostochka–Yancey): every loopless
 digraph `D` on `Fin n` with no source admits a `2`-kernel `K` of cardinality at most `n / 2`. -/
-def SmallQuasiKernelConjecture : Prop :=
+@[expose] def SmallQuasiKernelConjecture : Prop :=
   ∀ (n : ℕ) (D : Digraph (Fin n)), D.IsLoopless → (∀ v, ¬ D.IsSource v) →
     ∃ K : Set (Fin n), D.IsStepKernel 2 K ∧ (K.ncard : ℝ) ≤ (n : ℝ) / 2
 
@@ -594,21 +602,21 @@ private lemma deleteArc_reduction_step {V : Type} [Finite V] {D : Digraph V}
 
 private def c4Gadget {V : Type*} (D : Digraph V) (u v : V) :
     Digraph ({x : V // x ≠ u ∧ x ≠ v} ⊕ Fin 4) where
-  Adj | .inl x, .inl y => D.Adj x.1 y.1 | .inl _, .inr _ => False | .inr i, .inr j => j = i + 1
-      | .inr i, .inl y => if i = 0 ∨ i = 2 then D.Adj u y.1 else D.Adj v y.1
+  Adj | .inl x, .inl y => D.Adj x.val y.val | .inl _, .inr _ => False | .inr i, .inr j => j = i + 1
+      | .inr i, .inl y => if i = 0 ∨ i = 2 then D.Adj u y.val else D.Adj v y.val
 
 private def c4GadgetSwapIso {V : Type*} (D : Digraph V) (u v : V) :
     (c4Gadget D u v).Iso (c4Gadget D v u) where
-  toFun | .inl x => .inl ⟨x.1, x.2.2, x.2.1⟩ | .inr i => .inr (i - 1)
-  invFun | .inl x => .inl ⟨x.1, x.2.2, x.2.1⟩ | .inr i => .inr (i + 1)
+  toFun | .inl x => .inl ⟨x.val, x.property.2, x.property.1⟩ | .inr i => .inr (i - 1)
+  invFun | .inl x => .inl ⟨x.val, x.property.2, x.property.1⟩ | .inr i => .inr (i + 1)
   left_inv := by rintro (x | i) <;> simp
   right_inv := by rintro (x | i) <;> simp
   map_rel_iff' := by
     rintro (x | i) (y | j)
     · rfl
     · rfl
-    · change (if i - 1 = 0 ∨ i - 1 = 2 then D.Adj v y.1 else D.Adj u y.1) ↔
-        (if i = 0 ∨ i = 2 then D.Adj u y.1 else D.Adj v y.1)
+    · change (if i - 1 = 0 ∨ i - 1 = 2 then D.Adj v y.val else D.Adj u y.val) ↔
+        (if i = 0 ∨ i = 2 then D.Adj u y.val else D.Adj v y.val)
       fin_cases i <;> first
         | rw [ite_eq_right (by decide), ite_eq_left (by decide)]
         | rw [ite_eq_left (by decide), ite_eq_right (by decide)]
@@ -643,7 +651,8 @@ private lemma c4Gadget_extract_of_zero_two {V : Type} [Finite V] {D : Digraph V}
   have hcard_V' : Nat.card (U ⊕ Fin 4) = Nat.card V + 2 := by
     have hc := Set.ncard_add_ncard_compl ({u, v} : Set V); rw [Set.ncard_pair hne] at hc
     have hnc : ({u, v}ᶜ : Set V).ncard = Nat.card U := (Nat.card_coe_set_eq _).symm.trans
-      (Nat.card_congr ⟨fun x ↦ ⟨x.1, not_or.mp x.2⟩, fun x ↦ ⟨x.1, not_or.mpr x.2⟩,
+      (Nat.card_congr ⟨fun x ↦ ⟨x.val, not_or.mp x.property⟩, fun x ↦ ⟨x.val, not_or.mpr
+          x.property⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩)
     rw [Nat.card_sum, Nat.card_fin]; omega
   let K₀ : Set V := Subtype.val '' (Sum.inl ⁻¹' K'); have hK'_split : K'.ncard = K₀.ncard + 2 := by
@@ -655,7 +664,7 @@ private lemma c4Gadget_extract_of_zero_two {V : Type} [Finite V] {D : Digraph V}
       Set.ncard_image_of_injective _ Sum.inl_injective,
       Set.ncard_image_of_injective _ Sum.inr_injective,
       Set.ncard_image_of_injective _ Subtype.val_injective, hC02, Set.ncard_pair (by decide)]
-  have hu_not_K₀ : u ∉ K₀ := by rintro ⟨x, -, hxu⟩; exact x.2.1 hxu
+  have hu_not_K₀ : u ∉ K₀ := by rintro ⟨x, -, hxu⟩; exact x.property.1 hxu
   have hcard_ins : (insert u K₀).ncard + 1 = K'.ncard := by
     rw [Set.ncard_insert_of_notMem hu_not_K₀ (Set.toFinite _), hK'_split]
   have hreal_bound : ((insert u K₀).ncard : ℝ) ≤ (Nat.card V : ℝ) / 2 := by
@@ -666,18 +675,18 @@ private lemma c4Gadget_extract_of_zero_two {V : Type} [Finite V] {D : Digraph V}
   refine ⟨insert u K₀, ⟨fun a ha b hb hab ↦ ?_, stepCovers_two_iff.mpr fun w _ ↦ ?_⟩, hreal_bound⟩
   · rcases ha with rfl | ⟨x, hx, rfl⟩ <;> rcases hb with rfl | ⟨y, hy, rfl⟩
     exacts [hloop _ hab, hK'.isStableSet h0_mem hy (by simp [c4Gadget, hab]),
-      hex_u x.1 x.2.2 hab, hK'.isStableSet hx hy hab]
+      hex_u x.val x.property.2 hab, hK'.isStableSet hx hy hab]
   · by_cases hwu : w = u; · exact .inl (.inl hwu)
     by_cases hwv : w = v; · exact hwv ▸ .inr (.inl ⟨u, .inl rfl, huv⟩)
     let y : U := ⟨w, hwu, hwv⟩
     rcases (stepCovers_two_iff.mp hK'.stepCovers) (.inl y) (Set.mem_univ _) with
       hyK | ⟨x | i, ha, hay⟩ | ⟨x | i, ha, z | j, hab, hby⟩
-    exacts [.inl (.inr ⟨y, hyK, rfl⟩), .inr (.inl ⟨x.1, .inr ⟨x, ha, rfl⟩, hay⟩),
+    exacts [.inl (.inr ⟨y, hyK, rfl⟩), .inr (.inl ⟨x.val, .inr ⟨x, ha, rfl⟩, hay⟩),
       by rcases (hC02 ▸ ha : i ∈ ({0, 2} : Set (Fin 4))) with rfl | rfl <;>
            exact .inr (.inl ⟨u, .inl rfl, by simpa [c4Gadget] using hay⟩),
-      .inr (.inr ⟨x.1, .inr ⟨x, ha, rfl⟩, z.1, hab, hby⟩), hab.elim,
+      .inr (.inr ⟨x.val, .inr ⟨x, ha, rfl⟩, z.val, hab, hby⟩), hab.elim,
       by rcases (hC02 ▸ ha : i ∈ ({0, 2} : Set (Fin 4))) with rfl | rfl <;>
-           exact .inr (.inr ⟨u, .inl rfl, z.1, by simpa [c4Gadget] using hab, hby⟩),
+           exact .inr (.inr ⟨u, .inl rfl, z.val, by simpa [c4Gadget] using hab, hby⟩),
       by have hj : j = i + 1 := hab
          rcases (hC02 ▸ ha : i ∈ ({0, 2} : Set (Fin 4))) with rfl | rfl <;> subst hj <;>
            exact .inr (.inr ⟨u, .inl rfl, v, huv, by simpa [c4Gadget] using hby⟩)]
@@ -716,11 +725,11 @@ theorem smallQuasiKernelConjecture_iff_isOriented : SmallQuasiKernelConjecture �
         exact deleteArc_reduction_step hloop hnsrc hvu huv hwv hwu ih'
       push Not at hex_v hex_u; let U := {x : V // x ≠ u ∧ x ≠ v}; let D' := c4Gadget D u v
       have hloop' : D'.IsLoopless := by
-        rintro (x | i) h; · exact hloop x.1 h
+        rintro (x | i) h; · exact hloop x.val h
         change i = i + 1 at h; revert h; fin_cases i <;> decide
       have hnsrc' : ∀ z : U ⊕ Fin 4, ¬ D'.IsSource z := by
         rintro (y | i) hz
-        · have hy_nsrc := hnsrc y.1; rw [isSource_iff] at hy_nsrc; push Not at hy_nsrc
+        · have hy_nsrc := hnsrc y.val; rw [isSource_iff] at hy_nsrc; push Not at hy_nsrc
           obtain ⟨w, hwy⟩ := hy_nsrc
           by_cases hwu : w = u; · subst hwu; exact hz (.inr 0) (by simp [D', c4Gadget, hwy])
           by_cases hwv : w = v; · subst hwv; exact hz (.inr 1) (by simp [D', c4Gadget, hwy])
@@ -733,11 +742,11 @@ theorem smallQuasiKernelConjecture_iff_isOriented : SmallQuasiKernelConjecture �
              rw [h1] at h2; exfalso; revert h2; fin_cases i <;> decide]
       have hlt_sym : (symmArcPairs D').ncard < (symmArcPairs D).ncard := by
         let f : (U ⊕ Fin 4) × (U ⊕ Fin 4) → V × V := fun p ↦
-          (match p.1 with | .inl x => x.1 | .inr _ => u,
-           match p.2 with | .inl y => y.1 | .inr _ => u)
+          (match p.1 with | .inl x => x.val | .inr _ => u,
+           match p.2 with | .inl y => y.val | .inr _ => u)
         have hmaps : Set.MapsTo f (symmArcPairs D') (symmArcPairs D \ {(u, v)}) := by
           rintro ⟨a, b⟩ hp; obtain ⟨x, y, rfl, rfl⟩ := hno_inr hp
-          exact ⟨hp, fun heq ↦ x.2.1 (Prod.mk.inj heq).1⟩
+          exact ⟨hp, fun heq ↦ x.property.1 (Prod.mk.inj heq).1⟩
         have hinj : Set.InjOn f (symmArcPairs D') := by
           rintro ⟨a₁, b₁⟩ hp₁ ⟨a₂, b₂⟩ hp₂ heq
           obtain ⟨x₁, y₁, rfl, rfl⟩ := hno_inr hp₁; obtain ⟨x₂, y₂, rfl, rfl⟩ := hno_inr hp₂
@@ -777,7 +786,7 @@ theorem smallQuasiKernelConjecture_iff_isOriented : SmallQuasiKernelConjecture �
 /-- **Weighted Large Quasi-Kernel Conjecture** (Gutin–Koh–Tay–Yeo): for every loopless digraph `D`
 on `Fin n` and weight `f : Fin n → ℕ`, some `2`-kernel `K` captures at least half the total weight
 in `D.closedOutImage K`. -/
-def WeightedLargeQuasiKernelConjecture : Prop :=
+@[expose] def WeightedLargeQuasiKernelConjecture : Prop :=
   ∀ (n : ℕ) (D : Digraph (Fin n)) (f : Fin n → ℕ), D.IsLoopless → ∃ K : Set (Fin n),
     D.IsStepKernel 2 K ∧ ((∑ᶠ v, f v : ℕ) : ℝ) / 2 ≤ ((∑ᶠ v ∈ D.closedOutImage K, f v : ℕ) : ℝ)
 
@@ -818,8 +827,9 @@ theorem weightedLargeQuasiKernelConjecture_iff_finite.{u} : WeightedLargeQuasiKe
 
 /-- **Large Closed Quasi-Kernel Conjecture**: every loopless digraph `D` on `Fin n` admits a
 `2`-kernel `K` satisfying `n / 2 ≤ (D.closedOutImage K).ncard`. -/
-def LargeClosedQuasiKernelConjecture : Prop := ∀ (n : ℕ) (D : Digraph (Fin n)), D.IsLoopless →
-  ∃ K : Set (Fin n), D.IsStepKernel 2 K ∧ (n : ℝ) / 2 ≤ ((D.closedOutImage K).ncard : ℝ)
+@[expose] def LargeClosedQuasiKernelConjecture : Prop := ∀ (n : ℕ) (D : Digraph (Fin n)),
+  D.IsLoopless →
+    ∃ K : Set (Fin n), D.IsStepKernel 2 K ∧ (n : ℝ) / 2 ≤ ((D.closedOutImage K).ncard : ℝ)
 
 lemma largeClosedQuasiKernelConjecture_def : LargeClosedQuasiKernelConjecture =
     ∀ (n : ℕ) (D : Digraph (Fin n)), D.IsLoopless →
@@ -862,13 +872,14 @@ theorem SmallQuasiKernelConjecture.weightedLargeQuasiKernelConjecture
     intro V _ D f hcard hloop; by_cases hsrc : ∃ s : V, D.IsSource s
     · obtain ⟨s, hs⟩ := hsrc; let S : Set V := (D.closedOutNeighborhood s)ᶜ
       obtain ⟨Y, hY, hwY⟩ := ih (Nat.card S)
-        ((card_compl_closedOutNeighborhood_lt D s).trans_eq hcard) S (D.induce S) (fun x ↦ f x.1)
+        ((card_compl_closedOutNeighborhood_lt D s).trans_eq hcard) S (D.induce S) (fun x ↦ f x.val)
         rfl (hloop.induce S)
       obtain ⟨hst₀, hcov₀⟩ := hY.image_val_of_induce
       let K₀ : Set V := (↑) '' Y; let K : Set V := insert s K₀
       have hstK : D.IsStableSet K := fun a ha b hb hab ↦ by
         rcases ha with rfl | ⟨x, hx, rfl⟩ <;> rcases hb with rfl | ⟨y, hy, rfl⟩
-        exacts [hloop _ hab, y.2 (.inr hab), hs x.1 hab, hst₀ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ hab]
+        exacts [hloop _ hab, y.property
+            (.inr hab), hs x.val hab, hst₀ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ hab]
       have hcovK : D.StepCovers 2 K Set.univ := fun w _ ↦ by
         by_cases hwS : w ∈ S; · exact (hcov₀.mono_left (Set.subset_insert s K₀)) hwS
         rcases (by simpa only [S, Set.mem_compl_iff, not_not] using hwS :
@@ -878,21 +889,21 @@ theorem SmallQuasiKernelConjecture.weightedLargeQuasiKernelConjecture
           D.closedOutImage K := by
         rintro w (hwN | ⟨x, hx | ⟨z, hz, hzx⟩, rfl⟩)
         exacts [hwN.elim (fun h ↦ .inl (.inl h)) fun hsw ↦ .inr ⟨s, .inl rfl, hsw⟩,
-          .inl (.inr ⟨x, hx, rfl⟩), .inr ⟨z.1, .inr ⟨z, hz, rfl⟩, induce_adj.mp hzx⟩]
+          .inl (.inr ⟨x, hx, rfl⟩), .inr ⟨z.val, .inr ⟨z, hz, rfl⟩, induce_adj.mp hzx⟩]
       have hdisj : Disjoint (D.closedOutNeighborhood s) ((↑) '' ((D.induce S).closedOutImage Y)) :=
-        Set.disjoint_left.mpr fun _ hwN ⟨x, _, hxw⟩ ↦ x.2 (hxw ▸ hwN)
+        Set.disjoint_left.mpr fun _ hwN ⟨x, _, hxw⟩ ↦ x.property (hxw ▸ hwN)
       have htot_split : (∑ᶠ v : V, f v) =
-          (∑ᶠ v ∈ D.closedOutNeighborhood s, f v) + ∑ᶠ x : S, f x.1 := by
+          (∑ᶠ v ∈ D.closedOutNeighborhood s, f v) + ∑ᶠ x : S, f x.val := by
         rw [finsum_set_coe_eq_finsum_mem, ← finsum_mem_union disjoint_compl_right
           (Set.toFinite _) (Set.toFinite _), Set.union_compl_self, finsum_mem_univ]
       have hcov_ge : (∑ᶠ v ∈ D.closedOutNeighborhood s, f v) +
-          (∑ᶠ x ∈ (D.induce S).closedOutImage Y, f x.1) ≤ ∑ᶠ v ∈ D.closedOutImage K, f v := by
+          (∑ᶠ x ∈ (D.induce S).closedOutImage Y, f x.val) ≤ ∑ᶠ v ∈ D.closedOutImage K, f v := by
         rw [← finsum_mem_image Subtype.val_injective.injOn,
           ← finsum_mem_union hdisj (Set.toFinite _) (Set.toFinite _)]
         have hsdiff := finsum_mem_add_sdiff (f := f) hsub_cov (Set.toFinite _); omega
-      have hwY_nat : (∑ᶠ x : S, f x.1) ≤ 2 * ∑ᶠ x ∈ (D.induce S).closedOutImage Y, f x.1 := by
-        exact_mod_cast (show ((∑ᶠ x : S, f x.1 : ℕ) : ℝ) ≤
-          2 * ((∑ᶠ x ∈ (D.induce S).closedOutImage Y, f x.1 : ℕ) : ℝ) by linarith)
+      have hwY_nat : (∑ᶠ x : S, f x.val) ≤ 2 * ∑ᶠ x ∈ (D.induce S).closedOutImage Y, f x.val := by
+        exact_mod_cast (show ((∑ᶠ x : S, f x.val : ℕ) : ℝ) ≤
+          2 * ((∑ᶠ x ∈ (D.induce S).closedOutImage Y, f x.val : ℕ) : ℝ) by linarith)
       have hgoal : ((∑ᶠ v : V, f v : ℕ) : ℝ) ≤ 2 * ((∑ᶠ v ∈ D.closedOutImage K, f v : ℕ) : ℝ) := by
         exact_mod_cast (show (∑ᶠ v : V, f v) ≤ 2 * ∑ᶠ v ∈ D.closedOutImage K, f v by omega)
       exact ⟨K, ⟨hstK, hcovK⟩, by linarith⟩
@@ -931,7 +942,7 @@ theorem SmallQuasiKernelConjecture.weightedLargeQuasiKernelConjecture
       have hSB_nc : SB.ncard = m * WB := by
         rw [Set.ncard_image_of_injective _ Sum.inr_injective, ← Nat.card_coe_set_eq]
         have heq : Nat.card {p : Σ v : V, Fin (m * f v) | p.1 ∈ B} =
-            Nat.card (Σ v : B, Fin (m * f v.1)) :=
+            Nat.card (Σ v : B, Fin (m * f v.val)) :=
           Nat.card_congr ⟨fun ⟨⟨v, i⟩, hv⟩ ↦ ⟨⟨v, hv⟩, i⟩,
             fun ⟨⟨v, hv⟩, i⟩ ↦ ⟨⟨v, i⟩, hv⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
         rw [heq, Nat.card_eq_fintype_card, Fintype.card_sigma]
@@ -968,7 +979,7 @@ theorem SmallQuasiKernelConjecture.largeClosedQuasiKernelConjecture
 
 /-- **Spiro's Strong `k`-Kernel Conjecture at `k`** (2022): some `C : ℝ` bounds a `k`-kernel of
 every loopless strongly connected digraph `D` on `Fin n` by `n / (k + 1) + C`. -/
-def SpiroStrongKernelConjectureAt (k : ℕ) : Prop :=
+@[expose] def SpiroStrongKernelConjectureAt (k : ℕ) : Prop :=
   ∃ C : ℝ, ∀ (n : ℕ) (D : Digraph (Fin n)), D.IsLoopless → D.IsStronglyConnected →
     ∃ K : Set (Fin n), D.IsStepKernel k K ∧ (K.ncard : ℝ) ≤ (n : ℝ) / ((k : ℝ) + 1) + C
 
@@ -996,7 +1007,8 @@ theorem spiroStrongKernelConjectureAt_iff_finite.{u} {k : ℕ} : SpiroStrongKern
 
 /-- **Spiro's Strong `k`-Kernel Conjecture** (2022): `SpiroStrongKernelConjectureAt k` holds for
 every `3 ≤ k`. -/
-def SpiroStrongKernelConjecture : Prop := ∀ k : ℕ, 3 ≤ k → SpiroStrongKernelConjectureAt k
+@[expose] def SpiroStrongKernelConjecture : Prop :=
+  ∀ k : ℕ, 3 ≤ k → SpiroStrongKernelConjectureAt k
 
 lemma spiroStrongKernelConjecture_def :
     SpiroStrongKernelConjecture = ∀ k : ℕ, 3 ≤ k → SpiroStrongKernelConjectureAt k := rfl

@@ -344,17 +344,18 @@ private lemma parseval_strip {p : ℕ} (hp : 0 < p) {w : ℝ × ℝ → ℂ}
   let c : ℤ → ℝ → ℂ := fun n t ↦ ∫ x : ℝ,
     Complex.exp (2 * Real.pi * Complex.I * (p : ℂ) * (n : ℂ) * (x : ℂ)) * w (t, x) ∂μ₂
   have hc_fourier : ∀ (n : ℤ) (t : ℝ),
-      fourierCoeffOn hp_inv_pos (fun x : ℝ ↦ w (t, x)) (-n) = (p : ℂ) * c n t := fun n t ↦ by
-    rw [fourierCoeffOn_eq_integral, sub_zero, one_div_one_div,
+      AddCircle.fourierCoeffOn hp_inv_pos (fun x : ℝ ↦ w (t, x)) (-n) = (p : ℂ) * c n t :=
+          fun n t ↦ by
+    rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, one_div_one_div,
       intervalIntegral.integral_of_le hp_inv_pos.le, ← Measure.restrict_congr_set Ico_ae_eq_Ioc,
       Complex.real_smul]; congr 1
     exact integral_congr_ae (.of_forall fun x ↦ by
-      simp only [neg_neg, fourier_coe_apply, smul_eq_mul, one_div, Complex.ofReal_inv,
+      simp only [neg_neg, AddCircle.fourier_coe_apply, smul_eq_mul, one_div, Complex.ofReal_inv,
         Complex.ofReal_natCast, div_inv_eq_mul]; congr 2; ring)
   have hc_slice_hasSum : ∀ᵐ t ∂μ₁, HasSum (fun n : ℤ ↦ ‖c n t‖ ^ 2)
       ((1 / (p : ℝ)) * ∫ x : ℝ, ‖w (t, x)‖ ^ 2 ∂μ₂) := by
     filter_upwards [hslice_memLp] with t ht
-    have hP := hasSum_sq_fourierCoeffOn hp_inv_pos
+    have hP := AddCircle.hasSum_sq_fourierCoeffOn hp_inv_pos
       (by rw [← Measure.restrict_congr_set Ico_ae_eq_Ioc]; exact ht :
         MemLp (fun x : ℝ ↦ w (t, x)) 2 (volume.restrict (Set.Ioc (0 : ℝ) (1 / (p : ℝ)))))
     have hP' := ((Equiv.neg ℤ).hasSum_iff.mpr hP).mul_left ((1 / (p : ℝ)) ^ 2)
@@ -382,9 +383,9 @@ private lemma parseval_strip {p : ℕ} (hp : 0 < p) {w : ℝ × ℝ → ℂ}
         (hc_slice_hasSum.mono fun _ ht ↦ by
           rw [Real.norm_of_nonneg (sq_nonneg _)]
           exact (ht.summable.le_tsum n fun _ _ ↦ sq_nonneg _).trans_eq ht.tsum_eq))
-  have hcoeff : ∀ n m : ℤ, fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) (c n) m =
+  have hcoeff : ∀ n m : ℤ, AddCircle.fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) (c n) m =
       ∫ u : ℝ × ℝ, stripPhase p n m u * w u ∂(stripMeasure p) := fun n m ↦ by
-    rw [fourierCoeffOn_eq_integral, sub_zero, one_div_one, one_smul,
+    rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, one_div_one, one_smul,
       intervalIntegral.integral_of_le zero_le_one, ← Measure.restrict_congr_set Ico_ae_eq_Ioc]
     have hprod_int : Integrable (fun u : ℝ × ℝ ↦ stripPhase p n m u * w u) (μ₁.prod μ₂) :=
       hw_int.norm.mono' ((by unfold stripPhase; fun_prop :
@@ -392,13 +393,13 @@ private lemma parseval_strip {p : ℕ} (hp : 0 < p) {w : ℝ × ℝ → ℂ}
         (.of_forall fun _ ↦ by rw [norm_mul, norm_stripPhase, one_mul])
     rw [stripMeasure, integral_prod _ hprod_int]
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
-    simp only [fourier_coe_apply, smul_eq_mul, c, ← integral_const_mul, stripPhase]
+    simp only [AddCircle.fourier_coe_apply, smul_eq_mul, c, ← integral_const_mul, stripPhase]
     exact integral_congr_ae (.of_forall fun _ ↦ by
       dsimp only; rw [← mul_assoc, ← Complex.exp_add]; congr 2; push_cast; ring)
   have hrow : ∀ n : ℤ, HasSum (fun m : ℤ ↦
       ‖∫ u : ℝ × ℝ, stripPhase p n m u * w u ∂(stripMeasure p)‖ ^ 2)
       (∫ t : ℝ, ‖c n t‖ ^ 2 ∂μ₁) := fun n ↦ by
-    have hP := hasSum_sq_fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1)
+    have hP := AddCircle.hasSum_sq_fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1)
       (by rw [← Measure.restrict_congr_set Ico_ae_eq_Ioc]; exact hc_memLp n :
         MemLp (c n) 2 (volume.restrict (Set.Ioc (0 : ℝ) 1)))
     simpa only [sub_zero, inv_one, one_smul, hcoeff, intervalIntegral.integral_of_le zero_le_one,
@@ -630,8 +631,9 @@ private lemma rank_eq_iff_forall_conj_mulVec_pos {p q : ℕ} (A : Matrix (Fin q)
         0 < ∑ s : Fin q, ‖∑ r : Fin p, star (A s r) * v r‖ ^ 2 := by
   have hrank_inj : A.rank = p ↔ Function.Injective A.mulVecLin := by
     have hnull := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
+    rw [Matrix.range_mulVecLin, Matrix.finrank_span_range_col] at hnull
     simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hnull
-    rw [Matrix.rank, ← LinearMap.ker_eq_bot, ← Submodule.finrank_eq_zero]
+    rw [← LinearMap.ker_eq_bot, ← Submodule.finrank_eq_zero]
     omega
   rw [hrank_inj]
   constructor

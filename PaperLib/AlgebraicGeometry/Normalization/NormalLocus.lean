@@ -7,7 +7,7 @@ public import TauCeti.RingTheory.Japanese
 import PaperLib.AlgebraicGeometry.GoodQueryLocally.ZariskiLocal
 import PaperLib.AlgebraicGeometry.RegularLocus.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Normal
-import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Localization.Reduced
 
@@ -247,8 +247,8 @@ theorem mem_normalLocus_of_le {R : Type*} [CommRing R] {q p : PrimeSpectrum R}
     rintro _ ⟨x, hx, rfl⟩
     refine mem_nonZeroDivisors_of_ne_zero fun h0 ↦ ?_
     obtain ⟨u, hu⟩ := (IsLocalization.map_eq_zero_iff p.asIdeal.primeCompl S x).mp h0
-    rcases q.isPrime.mem_or_mem (hu ▸ q.asIdeal.zero_mem : u.1 * x ∈ q.asIdeal) with huq | hxq
-    · exact u.2 (hqp huq)
+    rcases q.isPrime.mem_or_mem (hu ▸ q.asIdeal.zero_mem : u.val * x ∈ q.asIdeal) with huq | hxq
+    · exact u.property (hqp huq)
     · exact hx hxq
   exact mem_normalLocus_iff.mpr
     ⟨IsLocalization.isDomain_of_le_nonZeroDivisors T hM,
@@ -336,22 +336,21 @@ private lemma surjective_localization_integralClosure {R : Type*} [CommRing R]
   obtain ⟨⟨c, ⟨_, m, hm, rfl⟩⟩, hz⟩ :=
     IsLocalization.surj (Algebra.algebraMapSubmonoid C M) z
   obtain ⟨x, t, hxt⟩ := IsLocalization.exists_mk'_eq R⁰ (c : E)
-  have hc_int : IsIntegral R (IsLocalization.mk' E x t) := hxt.symm ▸ c.2
+  have hc_int : IsIntegral R (IsLocalization.mk' E x t) := hxt.symm ▸ c.property
   obtain ⟨b, u, w, hu, hw, hmul⟩ :=
-    TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' (le_rfl : R⁰ ≤ R⁰) x t hc_int
-      p.asIdeal
+    TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' (le_rfl : R⁰ ≤ R⁰) x t hc_int M
   have hc_eq : algebraMap R C (w * u) * c = algebraMap R C (w * b) := by
     apply Subtype.ext
-    have huE : IsUnit (algebraMap R E t.1) := IsLocalization.map_units E t
+    have huE : IsUnit (algebraMap R E t.val) := IsLocalization.map_units E t
     refine huE.mul_left_inj.mp ?_
     calc
-      (↑(algebraMap R C (w * u) * c) : E) * algebraMap R E t.1
-          = algebraMap R E (w * u) * ((c : E) * algebraMap R E t.1) := by simp [mul_assoc]
+      (↑(algebraMap R C (w * u) * c) : E) * algebraMap R E t.val
+          = algebraMap R E (w * u) * ((c : E) * algebraMap R E t.val) := by simp [mul_assoc]
       _ = algebraMap R E w * (algebraMap R E u * algebraMap R E x) := by
             rw [← hxt, IsLocalization.mk'_spec, map_mul, mul_assoc]
       _ = algebraMap R E (w * (u * x)) := by simp
-      _ = algebraMap R E (w * (b * t.1)) := by rw [hmul]
-      _ = (↑(algebraMap R C (w * b)) : E) * algebraMap R E t.1 := by simp [mul_assoc]
+      _ = algebraMap R E (w * (b * t.val)) := by rw [hmul]
+      _ = (↑(algebraMap R C (w * b)) : E) * algebraMap R E t.val := by simp [mul_assoc]
   have hwm : w * u * m ∈ M := mul_mem (mul_mem hw hu) hm
   refine ⟨IsLocalization.mk' Rp (w * b) ⟨w * u * m, hwm⟩, ?_⟩
   have hunit : IsUnit (algebraMap C Cp (algebraMap R C (w * u * m))) :=
@@ -624,7 +623,7 @@ theorem preimage_fromSpec_normalLocus {X : Scheme.{u}} {U : X.Opens} (hU : IsAff
   rw [← normalLocus_Spec]
   ext p
   rw [Set.mem_preimage, mem_normalLocus_iff, mem_normalLocus_iff]
-  exact TauCeti.AlgebraicGeometry.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
+  exact Scheme.Hom.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
     hU.fromSpec p
 
 /-- A point `x` in an affine open `U` of `X` belongs to `X.normalLocus` if and only if its
@@ -632,7 +631,7 @@ associated prime ideal `hU.primeIdealOf ⟨x, hx⟩` belongs to `Ring.normalLocu
 theorem mem_normalLocus_iff_primeIdealOf_mem {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
     {x : X} (hx : x ∈ U) :
     x ∈ X.normalLocus ↔ hU.primeIdealOf ⟨x, hx⟩ ∈ Ring.normalLocus Γ(X, U) := by
-  change (⟨x, hx⟩ : U).1 ∈ X.normalLocus ↔ _
+  change (⟨x, hx⟩ : U).val ∈ X.normalLocus ↔ _
   rw [← hU.fromSpec_primeIdealOf ⟨x, hx⟩]
   exact Set.ext_iff.mp (preimage_fromSpec_normalLocus hU) (hU.primeIdealOf ⟨x, hx⟩)
 
@@ -656,12 +655,12 @@ theorem isNormalScheme_opens_iff_subset_normalLocus {X : Scheme.{u}} {U : X.Open
   rw [← normalLocus_eq_univ_iff, Set.eq_univ_iff_forall]
   refine ⟨fun h x hx ↦ ?_, fun h x ↦ ?_⟩
   · have hU :=
-      (TauCeti.AlgebraicGeometry.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
+      (Scheme.Hom.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
         U.ι ⟨x, hx⟩).mpr (mem_normalLocus_iff.mp (h ⟨x, hx⟩))
     rwa [Scheme.Opens.ι_apply, ← mem_normalLocus_iff] at hU
-  · have hx : U.ι x ∈ X.normalLocus := (Scheme.Opens.ι_apply U x).symm ▸ h x.2
+  · have hx : U.ι x ∈ X.normalLocus := (Scheme.Opens.ι_apply U x).symm ▸ h x.property
     exact mem_normalLocus_iff.mpr
-      ((TauCeti.AlgebraicGeometry.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
+      ((Scheme.Hom.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
         U.ι x).mp (mem_normalLocus_iff.mp hx))
 
 /-- If `X.normalLocus` is open in `X`, then the open subscheme `⟨X.normalLocus, h⟩` is a normal
@@ -746,7 +745,7 @@ theorem Scheme.Hom.preimage_normalLocus_of_isOpenImmersion {X Y : Scheme.{u}} (f
     f ⁻¹' Y.normalLocus = X.normalLocus := by
   ext x
   rw [Set.mem_preimage, Scheme.mem_normalLocus_iff, Scheme.mem_normalLocus_iff]
-  exact TauCeti.AlgebraicGeometry.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion f x
+  exact Scheme.Hom.isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion f x
 
 /-- Under an open immersion `f : X ⟶ Y`, the image of `X.normalLocus` equals
 `Y.normalLocus ∩ Set.range f`. -/
@@ -806,8 +805,8 @@ theorem Scheme.isOpen_normalLocus_iff_forall_affineOpens {X : Scheme.{u}} :
     IsOpen X.normalLocus ↔
       ∀ U : X.affineOpens, IsOpen (Ring.normalLocus Γ(X, U)) := by
   refine ⟨fun hX U ↦ ?_, fun h ↦ isOpen_iff_forall_mem_open.mpr fun x hx ↦ ?_⟩
-  · rw [← Scheme.preimage_fromSpec_normalLocus U.2]
-    exact hX.preimage U.2.fromSpec.continuous
+  · rw [← Scheme.preimage_fromSpec_normalLocus U.property]
+    exact hX.preimage U.property.fromSpec.continuous
   · obtain ⟨U, hU, hxU, -⟩ :=
       exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
     refine ⟨hU.fromSpec '' Ring.normalLocus Γ(X, U), ?_,

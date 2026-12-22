@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.Presentation.ClaphamEmbedding.EffectiveAmalgProd
 public import PaperLib.GroupTheory.Presentation.ClaphamEmbedding.EffectiveHNN
 public import PaperLib.GroupTheory.Presentation.ClaphamEmbedding.EffectiveMem
+public import PaperLib.GroupTheory.Presentation.HigmanEmbedding.Arithmetic
 public import Mathlib.GroupTheory.FinitelyPresentedGroup
 
 import PaperLib.Computability.EffectiveAlgebra.Basic
@@ -10,7 +11,13 @@ import PaperLib.GroupTheory.Presentation.FinitelyPresented.Basic
 import Mathlib.Computability.Primrec.List
 import TauCeti.Computability.Partrec.List
 import TauCeti.Computability.RE
-import TauCeti.GroupTheory.HNNExtension
+import TauCeti.GroupTheory.HNNExtension.Basic
+import TauCeti.GroupTheory.HNNExtension.Centralizer
+import TauCeti.GroupTheory.HNNExtension.DehnTwist
+import TauCeti.GroupTheory.HNNExtension.Double
+import TauCeti.GroupTheory.HNNExtension.FreeFactor
+import TauCeti.GroupTheory.HNNExtension.Map
+import TauCeti.GroupTheory.HNNExtension.Torsion
 
 /-!
 # Strongly Benign Subgroups: Closure Properties and Partial-Automorphism Closure
@@ -21,9 +28,8 @@ counterpart of Higman's benign subgroups:
 2. **Basic and structural closure**: `IsStronglyBenign.{hasDecidableMem,of_fg,bot,top,of_mulEquiv,
    prod,comap_of_injective,map_of_injective}`.
 3. **Strong intersection**: `IsStronglyBenign.inf`.
-4. **Strong partial-automorphism closure**: `partialAutClosure`,
-   `isStronglyBenign_partialAutClosure` (local copy since `HigmanEmbedding.Arithmetic` currently
-   fails to build under Lean `v4.36.0` via `HigmanEmbedding.Benign:979`).
+4. **Strong partial-automorphism closure**: `partialAutClosure` (re-exporting
+   `HigmanEmbedding.partialAutClosure`), `isStronglyBenign_partialAutClosure`.
 -/
 
 public section
@@ -811,43 +817,44 @@ section PartialAutClosure
 /-- The **partial-automorphism closure** of a subgroup `S₀ ≤ G` under finitely many automorphisms
 `θ i : MulAut G` restricted to domains `A i` and codomains `B i`: the smallest subgroup `S ≤ G`
 containing `S₀` and closed under `(S ⊓ A i).map (θ i)` and `(S ⊓ B i).map (θ i).symm`. -/
-def partialAutClosure {G : Type u} [Group G] (S₀ : Subgroup G) {k : ℕ}
+abbrev partialAutClosure {G : Type u} [Group G] (S₀ : Subgroup G) {k : ℕ}
     (A B : Fin k → Subgroup G) (θ : Fin k → MulAut G) : Subgroup G :=
-  sInf {S : Subgroup G | S₀ ≤ S ∧ (∀ i, (S ⊓ A i).map (θ i).toMonoidHom ≤ S) ∧
-    (∀ i, (S ⊓ B i).map (θ i).symm.toMonoidHom ≤ S)}
+  HigmanEmbedding.partialAutClosure S₀ A B θ
 
 /-- Definitional unfolding of `ClaphamEmbedding.partialAutClosure`. -/
 theorem partialAutClosure_def {G : Type u} [Group G] (S₀ : Subgroup G) {k : ℕ}
     (A B : Fin k → Subgroup G) (θ : Fin k → MulAut G) :
     partialAutClosure S₀ A B θ = sInf {S : Subgroup G | S₀ ≤ S ∧
       (∀ i, (S ⊓ A i).map (θ i).toMonoidHom ≤ S) ∧
-      (∀ i, (S ⊓ B i).map (θ i).symm.toMonoidHom ≤ S)} := by rfl
+      (∀ i, (S ⊓ B i).map (θ i).symm.toMonoidHom ≤ S)} :=
+  congrArg sInf (Set.ext fun _ ↦ and_congr_right fun _ ↦
+    ⟨fun h ↦ ⟨fun i ↦ (h i).1, fun i ↦ (h i).2⟩, fun ⟨h₁, h₂⟩ i ↦ ⟨h₁ i, h₂ i⟩⟩)
 
 /-- `S₀` is contained in its partial-automorphism closure. -/
 theorem le_partialAutClosure {G : Type u} [Group G] {S₀ : Subgroup G} {k : ℕ}
     {A B : Fin k → Subgroup G} {θ : Fin k → MulAut G} : S₀ ≤ partialAutClosure S₀ A B θ :=
-  le_sInf fun _ h ↦ h.1
+  HigmanEmbedding.le_partialAutClosure S₀ A B θ
 
 /-- Induction principle for `ClaphamEmbedding.partialAutClosure`. -/
 theorem partialAutClosure_le {G : Type u} [Group G] {S₀ T : Subgroup G} {k : ℕ}
     {A B : Fin k → Subgroup G} {θ : Fin k → MulAut G} (h₀ : S₀ ≤ T)
     (hA : ∀ i, (T ⊓ A i).map (θ i).toMonoidHom ≤ T)
     (hB : ∀ i, (T ⊓ B i).map (θ i).symm.toMonoidHom ≤ T) :
-    partialAutClosure S₀ A B θ ≤ T := sInf_le ⟨h₀, hA, hB⟩
+    partialAutClosure S₀ A B θ ≤ T := sInf_le ⟨h₀, fun i ↦ ⟨hA i, hB i⟩⟩
 
 /-- `partialAutClosure S₀ A B θ` is closed under each forward partial automorphism `θ i` on
 `A i`. -/
 theorem partialAutClosure_map_le {G : Type u} [Group G] {S₀ : Subgroup G} {k : ℕ}
     {A B : Fin k → Subgroup G} {θ : Fin k → MulAut G} (i : Fin k) :
     (partialAutClosure S₀ A B θ ⊓ A i).map (θ i).toMonoidHom ≤ partialAutClosure S₀ A B θ :=
-  le_sInf fun _ hT ↦ le_trans (Subgroup.map_mono (inf_le_inf_right _ (sInf_le hT))) (hT.2.1 i)
+  HigmanEmbedding.partialAutClosure_map_le S₀ A B θ i
 
 /-- `partialAutClosure S₀ A B θ` is closed under each inverse partial automorphism `(θ i).symm` on
 `B i`. -/
 theorem partialAutClosure_map_inv_le {G : Type u} [Group G] {S₀ : Subgroup G} {k : ℕ}
     {A B : Fin k → Subgroup G} {θ : Fin k → MulAut G} (i : Fin k) :
     (partialAutClosure S₀ A B θ ⊓ B i).map (θ i).symm.toMonoidHom ≤ partialAutClosure S₀ A B θ :=
-  le_sInf fun _ hT ↦ le_trans (Subgroup.map_mono (inf_le_inf_right _ (sInf_le hT))) (hT.2.2 i)
+  HigmanEmbedding.partialAutClosure_map_inv_le S₀ A B θ i
 
 section HNNGreedy
 
@@ -1133,7 +1140,7 @@ private lemma foldl_hnnGreedyStep_spec {H : Type*} [Group H] {U V S_H : Subgroup
     cases hc : inS b cur with
     | false =>
       have hno : ¬ HasHNNChain φ S_H Pend (φH cur) ((b, φH w₁) :: r.map fun q ↦ (q.1, φH q.2)) :=
-        fun ⟨x, hxS, _⟩ ↦ absurd ((hinS b cur).mpr ⟨_, hxS, x, x.2, by group⟩) (by simp [hc])
+        fun ⟨x, hxS, _⟩ ↦ absurd ((hinS b cur).mpr ⟨_, hxS, x, x.property, by group⟩) (by simp [hc])
       simp [foldl_hnnGreedyStep_false inSU inSV splitU splitV fU fV 1 r, hno]
     | true =>
       obtain ⟨hx₀, hcurS⟩ := hspl b cur ((hinS b cur).mp hc)
@@ -1142,7 +1149,7 @@ private lemma foldl_hnnGreedyStep_spec {H : Type*} [Group H] {U V S_H : Subgroup
         rw [map_mul, hfM b (spl b cur) hx₀]
       simp only [Bool.cond_true, List.map_cons]
       refine (ih _).trans (hnext ▸ ⟨fun h ↦ ⟨x₀, hcurS, h⟩, fun ⟨x, hxS, h⟩ ↦ ?_⟩)
-      have hdiffS : (x₀ * x⁻¹ : hnnDom U V b).1 ∈ S_H := by
+      have hdiffS : (x₀ * x⁻¹ : hnnDom U V b).val ∈ S_H := by
         change (x₀ : H) * (x : H)⁻¹ ∈ S_H
         rw [show (x₀ : H) * (x : H)⁻¹ = (φH cur * (x₀ : H)⁻¹)⁻¹ * (φH cur * (x : H)⁻¹) by group]
         exact S_H.mul_mem (S_H.inv_mem hcurS) hxS
@@ -1283,7 +1290,7 @@ private lemma exists_single_strongPartialAut_ext {G : Type u} [Group G]
     simp only [fV, ιH, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv]
     rw [AmalgProd.inl_apply_eq_inr j₁ j₂ g, ← map_inv, ← map_mul, ← map_mul, ht₂_inv g hg]
   have hφ_S : ∀ x : U, (x : H) ∈ S.map ιH ↔ (φ x : H) ∈ S.map ιH := fun x ↦ by
-    obtain ⟨g, hg⟩ := x.2
+    obtain ⟨g, hg⟩ := x.property
     have hφx : (φ x : H) = fV (θ g) := by
       rw [show x = MonoidHom.ofInjective hfU g from Subtype.ext hg.symm]
       simp only [φ, MulEquiv.trans_apply, MulEquiv.symm_apply_apply]; rfl
@@ -1462,7 +1469,7 @@ theorem isStronglyBenign_partialAutClosure {G : Type u} [Group G] [Group.IsFinit
   have hFG_L : Group.FG L := by
     obtain ⟨T₀, hT₀cl, hT₀fin⟩ := Group.fg_iff.mp hS₀
     let f₀ : S₀ →* L :=
-      (ιQ.comp S₀.subtype).codRestrict L fun x ↦ Subgroup.mem_sup_left ⟨x.1, x.2, rfl⟩
+      (ιQ.comp S₀.subtype).codRestrict L fun x ↦ Subgroup.mem_sup_left ⟨x.val, x.property, rfl⟩
     let gτ : Fin k → L := fun i ↦ ⟨τ i, hτL i⟩
     refine Group.fg_iff.mpr ⟨f₀ '' T₀ ∪ Set.range gτ, ?_,
       (hT₀fin.image f₀).union (Set.finite_range gτ)⟩
@@ -1472,7 +1479,7 @@ theorem isStronglyBenign_partialAutClosure {G : Type u} [Group G] [Group.IsFinit
         (by rw [Subgroup.closure_le]; rintro _ ⟨i, rfl⟩
             exact ⟨gτ i, Subgroup.subset_closure (Or.inr ⟨i, rfl⟩), rfl⟩)
     ext x; refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩
-    obtain ⟨y, hy, hyx⟩ := hLle x.2; exact (Subtype.ext hyx) ▸ hy
+    obtain ⟨y, hy, hyx⟩ := hLle x.property; exact (Subtype.ext hyx) ▸ hy
   rw [← hLD] at hinfQ hDQ hprodQ
   exact ⟨Q, inferInstance, inferInstance, ιQ, L, hWP_Q, hιQ, hFG_L, hinfQ, hDQ, hιQr, hprodQ⟩
 

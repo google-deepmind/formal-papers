@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Dynamics.HyperbolicMarkovCoding.FiniteFactorEntropy
 public import PaperLib.Dynamics.HyperbolicMarkovCoding.ProductEntropyApprox
 
 import Mathlib.MeasureTheory.Function.Floor
@@ -224,13 +225,13 @@ private def badCell (c δ : ℝ) : Set UnitIco :=
     Set.Icc (c + 1 - δ) (c + 1 + δ))
 
 private lemma measurableSet_badCell (c δ : ℝ) : MeasurableSet (badCell c δ) :=
-  measurable_subtype_coe ((measurableSet_Icc.union measurableSet_Icc).union measurableSet_Icc)
+  measurable_subtypeVal ((measurableSet_Icc.union measurableSet_Icc).union measurableSet_Icc)
 
 private lemma unitIcoMeasure_real_badCell_le {c δ : ℝ} (hδ : 0 ≤ δ) :
     unitIcoMeasure.real (badCell c δ) ≤ 6 * δ := by
   have _ : IsProbabilityMeasure unitIcoMeasure := isProbabilityMeasure_unitIco
   have hemb : MeasurableEmbedding (Subtype.val : UnitIco → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ico
+    MeasurableEmbedding.subtypeVal measurableSet_Ico
   have hIcc (a : ℝ) : volume (Set.Icc (a - δ) (a + δ)) = ENNReal.ofReal (2 * δ) := by
     rw [Real.volume_Icc]; congr 1; ring
   have hvol : unitIcoMeasure (badCell c δ) ≤ ENNReal.ofReal (6 * δ) := by
@@ -253,23 +254,23 @@ private lemma unitIcoMeasure_real_badCell_le {c δ : ℝ} (hδ : 0 ≤ δ) :
 
 private lemma unifCell_eq_of_away_badCell {L : ℕ} (hL : 0 < L) {s₀ s δ : ℝ}
     (hδ1 : δ ≤ 1) (hdiff : |s - s₀| < δ) {θ : UnitIco}
-    (hgood : ∀ k : Fin L, θ ∉ badCell (Int.fract ((k.1 : ℝ) / (L : ℝ) - s₀)) δ) :
+    (hgood : ∀ k : Fin L, θ ∉ badCell (Int.fract ((k.val : ℝ) / (L : ℝ) - s₀)) δ) :
     unifCell L hL (rotAdd s θ) = unifCell L hL (rotAdd s₀ θ) := by
   have hLpos : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr hL
   have haway (k : Fin L) (z : ℤ) :
-      δ < |θ.1 + s₀ - ((k.1 : ℝ) / (L : ℝ) + (z : ℝ))| := by
+      δ < |θ.val + s₀ - ((k.val : ℝ) / (L : ℝ) + (z : ℝ))| := by
     by_contra hle
     push Not at hle
-    set c : ℝ := Int.fract ((k.1 : ℝ) / (L : ℝ) - s₀)
-    let w : ℤ := z + ⌊(k.1 : ℝ) / (L : ℝ) - s₀⌋
-    have hdiff' : θ.1 + s₀ - ((k.1 : ℝ) / (L : ℝ) + (z : ℝ)) = θ.1 - c - (w : ℝ) := by
+    set c : ℝ := Int.fract ((k.val : ℝ) / (L : ℝ) - s₀)
+    let w : ℤ := z + ⌊(k.val : ℝ) / (L : ℝ) - s₀⌋
+    have hdiff' : θ.val + s₀ - ((k.val : ℝ) / (L : ℝ) + (z : ℝ)) = θ.val - c - (w : ℝ) := by
       dsimp only [c, w]; rw [Int.fract]; push_cast; ring
     rw [hdiff'] at hle
     have hc0 : 0 ≤ c := Int.fract_nonneg _
     have hc1 : c < 1 := Int.fract_lt_one _
     have habs := abs_le.mp hle
-    have hw_gt : (-2 : ℝ) < (w : ℝ) := by linarith [θ.2.1, θ.2.2, hδ1]
-    have hw_lt : (w : ℝ) < (2 : ℝ) := by linarith [θ.2.1, θ.2.2, hδ1]
+    have hw_gt : (-2 : ℝ) < (w : ℝ) := by linarith [θ.property.1, θ.property.2, hδ1]
+    have hw_lt : (w : ℝ) < (2 : ℝ) := by linarith [θ.property.1, θ.property.2, hδ1]
     have hw_int_gt : (-2 : ℤ) < w := by exact_mod_cast hw_gt
     have hw_int_lt : w < (2 : ℤ) := by exact_mod_cast hw_lt
     have hbad : θ ∈ badCell c δ := by
@@ -284,26 +285,27 @@ private lemma unifCell_eq_of_away_badCell {L : ℕ} (hL : 0 < L) {s₀ s δ : �
     exact hgood k hbad
   apply unifCell_rotAdd_eq_of_floor_eq hL
   by_contra hne
-  have hex_n : ∃ n : ℤ, |(L : ℝ) * (θ.1 + s₀) - (n : ℝ)| ≤ (L : ℝ) * |s - s₀| := by
+  have hex_n : ∃ n : ℤ, |(L : ℝ) * (θ.val + s₀) - (n : ℝ)| ≤ (L : ℝ) * |s - s₀| := by
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · refine ⟨⌊(L : ℝ) * (θ.1 + s₀)⌋, ?_⟩
-      have h1 : (⌊(L : ℝ) * (θ.1 + s₀)⌋ : ℝ) ≤ (L : ℝ) * (θ.1 + s₀) := Int.floor_le _
-      have h2 : (L : ℝ) * (θ.1 + s) < (⌊(L : ℝ) * (θ.1 + s₀)⌋ : ℝ) := by
-        have hlt' : ⌊(L : ℝ) * (θ.1 + s)⌋ + 1 ≤ ⌊(L : ℝ) * (θ.1 + s₀)⌋ := by omega
-        have hlt'' : ((⌊(L : ℝ) * (θ.1 + s)⌋ + 1 : ℤ) : ℝ) ≤
-            (⌊(L : ℝ) * (θ.1 + s₀)⌋ : ℝ) := by exact_mod_cast hlt'
+    · refine ⟨⌊(L : ℝ) * (θ.val + s₀)⌋, ?_⟩
+      have h1 : (⌊(L : ℝ) * (θ.val + s₀)⌋ : ℝ) ≤ (L : ℝ) * (θ.val + s₀) := Int.floor_le _
+      have h2 : (L : ℝ) * (θ.val + s) < (⌊(L : ℝ) * (θ.val + s₀)⌋ : ℝ) := by
+        have hlt' : ⌊(L : ℝ) * (θ.val + s)⌋ + 1 ≤ ⌊(L : ℝ) * (θ.val + s₀)⌋ := by omega
+        have hlt'' : ((⌊(L : ℝ) * (θ.val + s)⌋ + 1 : ℤ) : ℝ) ≤
+            (⌊(L : ℝ) * (θ.val + s₀)⌋ : ℝ) := by exact_mod_cast hlt'
         push_cast at hlt''
         exact (Int.lt_floor_add_one _).trans_le hlt''
       rw [abs_of_nonneg (by linarith)]
       have hsub : (L : ℝ) * (s₀ - s) ≤ (L : ℝ) * |s - s₀| :=
         mul_le_mul_of_nonneg_left (by rw [abs_sub_comm]; exact le_abs_self _) hLpos.le
       linarith
-    · refine ⟨⌊(L : ℝ) * (θ.1 + s₀)⌋ + 1, ?_⟩
-      have h1 : (L : ℝ) * (θ.1 + s₀) < (⌊(L : ℝ) * (θ.1 + s₀)⌋ : ℝ) + 1 := Int.lt_floor_add_one _
-      have h2 : (⌊(L : ℝ) * (θ.1 + s₀)⌋ : ℝ) + 1 ≤ (L : ℝ) * (θ.1 + s) := by
-        have hlt' : ⌊(L : ℝ) * (θ.1 + s₀)⌋ + 1 ≤ ⌊(L : ℝ) * (θ.1 + s)⌋ := by omega
-        have hlt'' : ((⌊(L : ℝ) * (θ.1 + s₀)⌋ + 1 : ℤ) : ℝ) ≤
-            (⌊(L : ℝ) * (θ.1 + s)⌋ : ℝ) := by exact_mod_cast hlt'
+    · refine ⟨⌊(L : ℝ) * (θ.val + s₀)⌋ + 1, ?_⟩
+      have h1 : (L : ℝ) * (θ.val + s₀) < (⌊(L : ℝ) * (θ.val + s₀)⌋ : ℝ) + 1 :=
+          Int.lt_floor_add_one _
+      have h2 : (⌊(L : ℝ) * (θ.val + s₀)⌋ : ℝ) + 1 ≤ (L : ℝ) * (θ.val + s) := by
+        have hlt' : ⌊(L : ℝ) * (θ.val + s₀)⌋ + 1 ≤ ⌊(L : ℝ) * (θ.val + s)⌋ := by omega
+        have hlt'' : ((⌊(L : ℝ) * (θ.val + s₀)⌋ + 1 : ℤ) : ℝ) ≤
+            (⌊(L : ℝ) * (θ.val + s)⌋ : ℝ) := by exact_mod_cast hlt'
         push_cast at hlt''
         exact hlt''.trans (Int.floor_le _)
       push_cast
@@ -312,21 +314,21 @@ private lemma unifCell_eq_of_away_badCell {L : ℕ} (hL : 0 < L) {s₀ s δ : �
         mul_le_mul_of_nonneg_left (le_abs_self _) hLpos.le
       linarith
   obtain ⟨n, hn⟩ := hex_n
-  have hn_lt : |(L : ℝ) * (θ.1 + s₀) - (n : ℝ)| < (L : ℝ) * δ :=
+  have hn_lt : |(L : ℝ) * (θ.val + s₀) - (n : ℝ)| < (L : ℝ) * δ :=
     hn.trans_lt (mul_lt_mul_of_pos_left hdiff hLpos)
   have hL_ne : (L : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hL.ne'
   have hmod_nn : 0 ≤ n % (L : ℤ) := Int.emod_nonneg n hL_ne
   have hmod_lt : n % (L : ℤ) < (L : ℤ) := Int.emod_lt_of_pos n (Nat.cast_pos.mpr hL)
   let k : Fin L := ⟨(n % (L : ℤ)).toNat, by omega⟩
   let z : ℤ := n / (L : ℤ)
-  have hn_decomp : (n : ℝ) / (L : ℝ) = (k.1 : ℝ) / (L : ℝ) + (z : ℝ) := by
-    have h1 : (n : ℤ) = (L : ℤ) * z + (k.1 : ℤ) := by
+  have hn_decomp : (n : ℝ) / (L : ℝ) = (k.val : ℝ) / (L : ℝ) + (z : ℝ) := by
+    have h1 : (n : ℤ) = (L : ℤ) * z + (k.val : ℤ) := by
       dsimp only [k, z]; rw [Int.toNat_of_nonneg hmod_nn, Int.mul_ediv_add_emod]
-    have h2 : (n : ℝ) = (L : ℝ) * (z : ℝ) + (k.1 : ℝ) := by exact_mod_cast h1
+    have h2 : (n : ℝ) = (L : ℝ) * (z : ℝ) + (k.val : ℝ) := by exact_mod_cast h1
     rw [h2]; field_simp [hLpos.ne']; ring
-  have hdiv_lt : |θ.1 + s₀ - ((k.1 : ℝ) / (L : ℝ) + (z : ℝ))| < δ := by
+  have hdiv_lt : |θ.val + s₀ - ((k.val : ℝ) / (L : ℝ) + (z : ℝ))| < δ := by
     rw [← hn_decomp]
-    have hfact : (L : ℝ) * (θ.1 + s₀) - (n : ℝ) = (L : ℝ) * (θ.1 + s₀ - (n : ℝ) / (L : ℝ)) := by
+    have hfact : (L : ℝ) * (θ.val + s₀) - (n : ℝ) = (L : ℝ) * (θ.val + s₀ - (n : ℝ) / (L : ℝ)) := by
       field_simp [hLpos.ne']
     rw [hfact, abs_mul, abs_of_pos hLpos] at hn_lt
     exact (mul_lt_mul_iff_right₀ hLpos).mp hn_lt
@@ -335,65 +337,65 @@ private lemma unifCell_eq_of_away_badCell {L : ℕ} (hL : 0 < L) {s₀ s δ : �
 private lemma unifCell_eq_of_cutIdx_eq {m L : ℕ} (hL : 0 < L) (s₀ : Fin m → ℝ)
     {θ₁ θ₂ : UnitIco}
     (hEq : ((Finset.univ : Finset (Fin m × Fin L)).filter
-        fun jk ↦ Int.fract ((jk.2.1 : ℝ) / (L : ℝ) - s₀ jk.1) ≤ θ₁.1).card =
+        fun jk ↦ Int.fract ((jk.2.val : ℝ) / (L : ℝ) - s₀ jk.1) ≤ θ₁.val).card =
       ((Finset.univ : Finset (Fin m × Fin L)).filter
-        fun jk ↦ Int.fract ((jk.2.1 : ℝ) / (L : ℝ) - s₀ jk.1) ≤ θ₂.1).card)
+        fun jk ↦ Int.fract ((jk.2.val : ℝ) / (L : ℝ) - s₀ jk.1) ≤ θ₂.val).card)
     (j : Fin m) :
     unifCell L hL (rotAdd (s₀ j) θ₁) = unifCell L hL (rotAdd (s₀ j) θ₂) := by
   have hLpos : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr hL
-  let cut (jk : Fin m × Fin L) : ℝ := Int.fract ((jk.2.1 : ℝ) / (L : ℝ) - s₀ jk.1)
-  have hord (u₁ u₂ : UnitIco) (hle : u₁.1 ≤ u₂.1)
-      (hcard : ((Finset.univ : Finset (Fin m × Fin L)).filter fun jk ↦ cut jk ≤ u₁.1).card =
-        ((Finset.univ : Finset (Fin m × Fin L)).filter fun jk ↦ cut jk ≤ u₂.1).card) :
+  let cut (jk : Fin m × Fin L) : ℝ := Int.fract ((jk.2.val : ℝ) / (L : ℝ) - s₀ jk.1)
+  have hord (u₁ u₂ : UnitIco) (hle : u₁.val ≤ u₂.val)
+      (hcard : ((Finset.univ : Finset (Fin m × Fin L)).filter fun jk ↦ cut jk ≤ u₁.val).card =
+        ((Finset.univ : Finset (Fin m × Fin L)).filter fun jk ↦ cut jk ≤ u₂.val).card) :
       unifCell L hL (rotAdd (s₀ j) u₁) = unifCell L hL (rotAdd (s₀ j) u₂) := by
     apply unifCell_rotAdd_eq_of_floor_eq hL
     by_contra hne
-    have hfl_le : ⌊(L : ℝ) * (u₁.1 + s₀ j)⌋ ≤ ⌊(L : ℝ) * (u₂.1 + s₀ j)⌋ :=
+    have hfl_le : ⌊(L : ℝ) * (u₁.val + s₀ j)⌋ ≤ ⌊(L : ℝ) * (u₂.val + s₀ j)⌋ :=
       Int.floor_mono (by nlinarith)
-    have hfl_lt : ⌊(L : ℝ) * (u₁.1 + s₀ j)⌋ < ⌊(L : ℝ) * (u₂.1 + s₀ j)⌋ :=
+    have hfl_lt : ⌊(L : ℝ) * (u₁.val + s₀ j)⌋ < ⌊(L : ℝ) * (u₂.val + s₀ j)⌋ :=
       lt_of_le_of_ne hfl_le hne
-    set n : ℤ := ⌊(L : ℝ) * (u₂.1 + s₀ j)⌋
-    have h1 : (L : ℝ) * (u₁.1 + s₀ j) < (n : ℝ) := by
-      have hsucc : ⌊(L : ℝ) * (u₁.1 + s₀ j)⌋ + 1 ≤ n := by omega
-      have hsucc' : ((⌊(L : ℝ) * (u₁.1 + s₀ j)⌋ + 1 : ℤ) : ℝ) ≤ (n : ℝ) := by
+    set n : ℤ := ⌊(L : ℝ) * (u₂.val + s₀ j)⌋
+    have h1 : (L : ℝ) * (u₁.val + s₀ j) < (n : ℝ) := by
+      have hsucc : ⌊(L : ℝ) * (u₁.val + s₀ j)⌋ + 1 ≤ n := by omega
+      have hsucc' : ((⌊(L : ℝ) * (u₁.val + s₀ j)⌋ + 1 : ℤ) : ℝ) ≤ (n : ℝ) := by
         exact_mod_cast hsucc
       push_cast at hsucc'
       exact (Int.lt_floor_add_one _).trans_le hsucc'
-    have h2 : (n : ℝ) ≤ (L : ℝ) * (u₂.1 + s₀ j) := Int.floor_le _
+    have h2 : (n : ℝ) ≤ (L : ℝ) * (u₂.val + s₀ j) := Int.floor_le _
     have hL_ne : (L : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hL.ne'
     have hmod_nn : 0 ≤ n % (L : ℤ) := Int.emod_nonneg n hL_ne
     have hmod_lt : n % (L : ℤ) < (L : ℤ) := Int.emod_lt_of_pos n (Nat.cast_pos.mpr hL)
     let k : Fin L := ⟨(n % (L : ℤ)).toNat, by omega⟩
     let z : ℤ := n / (L : ℤ)
-    have hn_decomp : (n : ℝ) / (L : ℝ) = (k.1 : ℝ) / (L : ℝ) + (z : ℝ) := by
-      have h1' : (n : ℤ) = (L : ℤ) * z + (k.1 : ℤ) := by
+    have hn_decomp : (n : ℝ) / (L : ℝ) = (k.val : ℝ) / (L : ℝ) + (z : ℝ) := by
+      have h1' : (n : ℤ) = (L : ℤ) * z + (k.val : ℤ) := by
         dsimp only [k, z]; rw [Int.toNat_of_nonneg hmod_nn, Int.mul_ediv_add_emod]
-      have h2' : (n : ℝ) = (L : ℝ) * (z : ℝ) + (k.1 : ℝ) := by exact_mod_cast h1'
+      have h2' : (n : ℝ) = (L : ℝ) * (z : ℝ) + (k.val : ℝ) := by exact_mod_cast h1'
       rw [h2']; field_simp [hLpos.ne']; ring
     set c₀ : ℝ := (n : ℝ) / (L : ℝ) - s₀ j
-    have hc₀_gt : u₁.1 < c₀ := by
+    have hc₀_gt : u₁.val < c₀ := by
       dsimp only [c₀]; rw [lt_sub_iff_add_lt, lt_div_iff₀ hLpos]; linarith
-    have hc₀_le : c₀ ≤ u₂.1 := by
+    have hc₀_le : c₀ ≤ u₂.val := by
       dsimp only [c₀]; rw [sub_le_iff_le_add, div_le_iff₀ hLpos]; linarith
     have hc₀_eq : cut (j, k) = c₀ := by
       dsimp only [cut]
       have hc₀_Ico : c₀ ∈ Set.Ico (0 : ℝ) 1 :=
-        ⟨u₁.2.1.trans hc₀_gt.le, hc₀_le.trans_lt u₂.2.2⟩
-      have hshift : (k.1 : ℝ) / (L : ℝ) - s₀ j = c₀ + (-z : ℤ) := by
+        ⟨u₁.property.1.trans hc₀_gt.le, hc₀_le.trans_lt u₂.property.2⟩
+      have hshift : (k.val : ℝ) / (L : ℝ) - s₀ j = c₀ + (-z : ℤ) := by
         dsimp only [c₀]; rw [hn_decomp]; push_cast; ring
       rw [hshift, Int.fract_add_intCast, Int.fract_eq_self.mpr hc₀_Ico]
-    have hsub : ((Finset.univ : Finset (Fin m × Fin L)).filter fun jk ↦ cut jk ≤ u₁.1) ⊆
-        ((Finset.univ : Finset (Fin m × Fin L)).filter fun jk ↦ cut jk ≤ u₂.1) :=
+    have hsub : ((Finset.univ : Finset (Fin m × Fin L)).filter fun jk ↦ cut jk ≤ u₁.val) ⊆
+        ((Finset.univ : Finset (Fin m × Fin L)).filter fun jk ↦ cut jk ≤ u₂.val) :=
       fun jk hjk ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hjk).2.trans hle⟩
     have hset_eq := Finset.eq_of_subset_of_card_le hsub hcard.symm.le
     have hmem2 : (j, k) ∈ ((Finset.univ : Finset (Fin m × Fin L)).filter
-        fun jk ↦ cut jk ≤ u₂.1) :=
+        fun jk ↦ cut jk ≤ u₂.val) :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc₀_eq ▸ hc₀_le⟩
     rw [← hset_eq] at hmem2
     have := (Finset.mem_filter.mp hmem2).2
     rw [hc₀_eq] at this
     linarith
-  rcases le_total θ₁.1 θ₂.1 with hle | hle
+  rcases le_total θ₁.val θ₂.val with hle | hle
   · exact hord θ₁ θ₂ hle hEq
   · exact (hord θ₂ θ₁ hle hEq.symm).symm
 
@@ -453,7 +455,7 @@ private lemma condPartitionEntropy_rotSkew_prodPart_le {X : Type*} [MeasurableSp
   have hBpos : 0 < μ.real B := lt_of_le_of_ne measureReal_nonneg (Ne.symm hB0)
   refine mul_le_mul_of_nonneg_left ?_ hBpos.le
   obtain ⟨hBne, A, hA, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hB
-  obtain ⟨⟨x₀, _⟩, hx₀A⟩ := Set.nonempty_iff_ne_empty.mpr hBne
+  obtain ⟨⟨x₀, _⟩, hx₀A⟩ := Set.ne_empty_iff_nonempty.mp hBne
   have hB_prod : Prod.fst ⁻¹' A = A ×ˢ (Set.univ : Set UnitIco) := by ext ⟨x, θ⟩; simp
   let s : ℕ → X → ℝ := fun j x ↦ ∑ i ∈ Finset.range j, Int.fract (α (T^[i] x))
   have hs_fract (j : ℕ) (x : X) (θ : UnitIco) :
@@ -467,7 +469,7 @@ private lemma condPartitionEntropy_rotSkew_prodPart_le {X : Type*} [MeasurableSp
       simp only [rotAdd_val] at ih ⊢
       dsimp only [s] at ih ⊢
       rw [birkhoffSum_succ_apply, Finset.sum_range_succ, ← add_assoc, ← add_assoc,
-        ← hffa, ih, hffa, add_comm (θ.1 + _) (α (T^[j] x)),
+        ← hffa, ih, hffa, add_comm (θ.val + _) (α (T^[j] x)),
         ← hffa, add_comm (Int.fract (α (T^[j] x)))]
   have hA_sameP (x : X) (hx : x ∈ A) (j : ℕ) (hj : j < m)
       (E : Set X) (hE : E ∈ P.parts) (h0 : T^[j] x₀ ∈ E) : T^[j] x ∈ E := by
@@ -521,7 +523,7 @@ private lemma condPartitionEntropy_rotSkew_prodPart_le {X : Type*} [MeasurableSp
             Finset.sum_le_sum fun i hi ↦ (hstep i (Finset.mem_range.mp hi)).le
         _ = (j : ℝ) / (K : ℝ) := by simp [div_eq_mul_inv]
     exact lt_of_le_of_lt hsum_le (div_lt_div_of_pos_right (Nat.cast_lt.mpr hj) hKpos)
-  let cut (jk : Fin m × Fin L) : ℝ := Int.fract ((jk.2.1 : ℝ) / (L : ℝ) - s jk.1.1 x₀)
+  let cut (jk : Fin m × Fin L) : ℝ := Int.fract ((jk.2.val : ℝ) / (L : ℝ) - s jk.1.val x₀)
   let Bad : Set UnitIco := ⋃ jk : Fin m × Fin L, badCell (cut jk) δ
   let Good : Set UnitIco := Badᶜ
   have hBad_meas : MeasurableSet Bad := MeasurableSet.iUnion fun jk ↦ measurableSet_badCell _ _
@@ -538,8 +540,8 @@ private lemma condPartitionEntropy_rotSkew_prodPart_le {X : Type*} [MeasurableSp
       _ = 6 / ((m : ℝ) ^ 2) := by
           dsimp only [δ, K]; push_cast; field_simp [hmpos.ne', hLpos.ne']
   have hsame_Qm {p₁ p₂ : X × UnitIco} (hp₁ : p₁.1 ∈ A) (hp₂ : p₂.1 ∈ A)
-      (hcell : ∀ j : Fin m, unifCell L hL (rotAdd (s j.1 p₁.1) p₁.2) =
-        unifCell L hL (rotAdd (s j.1 p₂.1) p₂.2))
+      (hcell : ∀ j : Fin m, unifCell L hL (rotAdd (s j.val p₁.1) p₁.2) =
+        unifCell L hL (rotAdd (s j.val p₂.1) p₂.2))
       {C : Set (X × UnitIco)} (hC : C ∈ (PQ.dynamicalRefinement R m).parts) (h1C : p₁ ∈ C) :
       p₂ ∈ C := by
     refine same_dynRef_of_forall_preimage_abr PQ R m p₁ p₂ (fun j hj D hD h1D ↦ ?_) hC h1C
@@ -568,23 +570,23 @@ private lemma condPartitionEntropy_rotSkew_prodPart_le {X : Type*} [MeasurableSp
   have hB_union : (Prod.fst : X × UnitIco → X) ⁻¹' A = B₁ ∪ B₂ := by
     rw [hB_prod]; ext ⟨x, θ⟩; by_cases hθ : θ ∈ Bad <;> simp [B₁, B₂, Good, hθ]
   let cutIdx (θ : UnitIco) : Fin (m * L + 1) :=
-    ⟨((Finset.univ : Finset (Fin m × Fin L)).filter fun jk ↦ cut jk ≤ θ.1).card,
+    ⟨((Finset.univ : Finset (Fin m × Fin L)).filter fun jk ↦ cut jk ≤ θ.val).card,
       Nat.lt_succ_of_le ((Finset.card_filter_le _ _).trans_eq (by simp [Fintype.card_prod]))⟩
   let S₁ := (PQ.dynamicalRefinement R m).parts.filter fun C ↦ (C ∩ B₁).Nonempty
   have hcard₁ : S₁.card ≤ m * L + 1 := by
     choose rep hrep using fun C (hC : C ∈ S₁) ↦ (Finset.mem_filter.mp hC).2
-    let g (C : S₁) : Fin (m * L + 1) := cutIdx (rep C.1 C.2).2
+    let g (C : S₁) : Fin (m * L + 1) := cutIdx (rep C.val C.property).2
     have hginj : Function.Injective g := fun C₁ C₂ hEq ↦ Subtype.ext <| by
-      have h1C := (Finset.mem_filter.mp C₁.2).1
-      have h2C := (Finset.mem_filter.mp C₂.2).1
-      have h1mem := hrep C₁.1 C₁.2
-      have h2mem := hrep C₂.1 C₂.2
-      have h2_in_1 : rep C₂.1 C₂.2 ∈ C₁.1 := hsame_Qm h1mem.2.1 h2mem.2.1 (fun j ↦ by
-        rw [unifCell_eq_of_away_badCell hL hδ_le1 (hs_diff _ h1mem.2.1 j.1 j.2)
+      have h1C := (Finset.mem_filter.mp C₁.property).1
+      have h2C := (Finset.mem_filter.mp C₂.property).1
+      have h1mem := hrep C₁.val C₁.property
+      have h2mem := hrep C₂.val C₂.property
+      have h2_in_1 : rep C₂.val C₂.property ∈ C₁.val := hsame_Qm h1mem.2.1 h2mem.2.1 (fun j ↦ by
+        rw [unifCell_eq_of_away_badCell hL hδ_le1 (hs_diff _ h1mem.2.1 j.val j.isLt)
               (fun k hbad ↦ h1mem.2.2 (Set.mem_iUnion.mpr ⟨(j, k), hbad⟩)),
-            unifCell_eq_of_away_badCell hL hδ_le1 (hs_diff _ h2mem.2.1 j.1 j.2)
+            unifCell_eq_of_away_badCell hL hδ_le1 (hs_diff _ h2mem.2.1 j.val j.isLt)
               (fun k hbad ↦ h2mem.2.2 (Set.mem_iUnion.mpr ⟨(j, k), hbad⟩))]
-        exact unifCell_eq_of_cutIdx_eq hL (fun i ↦ s i.1 x₀) (congrArg Fin.val hEq) j) h1C h1mem.1
+        exact unifCell_eq_of_cutIdx_eq hL (fun i ↦ s i.val x₀) (congrArg Fin.val hEq) j) h1C h1mem.1
       by_contra hne
       exact Set.disjoint_left.mp ((PQ.dynamicalRefinement R m).disjoint h1C h2C hne)
         h2_in_1 h2mem.1
@@ -593,13 +595,13 @@ private lemma condPartitionEntropy_rotSkew_prodPart_le {X : Type*} [MeasurableSp
   have hcard₂ : S₂.card ≤ L ^ m := by
     choose rep hrep using fun C (hC : C ∈ S₂) ↦ (Finset.mem_filter.mp hC).2
     let g (C : S₂) : Fin m → Fin L := fun j ↦
-      unifCell L hL (rotAdd (s j.1 (rep C.1 C.2).1) (rep C.1 C.2).2)
+      unifCell L hL (rotAdd (s j.val (rep C.val C.property).1) (rep C.val C.property).2)
     have hginj : Function.Injective g := fun C₁ C₂ hEq ↦ Subtype.ext <| by
-      have h1C := (Finset.mem_filter.mp C₁.2).1
-      have h2C := (Finset.mem_filter.mp C₂.2).1
-      have h1mem := hrep C₁.1 C₁.2
-      have h2mem := hrep C₂.1 C₂.2
-      have h2_in_1 : rep C₂.1 C₂.2 ∈ C₁.1 :=
+      have h1C := (Finset.mem_filter.mp C₁.property).1
+      have h2C := (Finset.mem_filter.mp C₂.property).1
+      have h1mem := hrep C₁.val C₁.property
+      have h2mem := hrep C₂.val C₂.property
+      have h2_in_1 : rep C₂.val C₂.property ∈ C₁.val :=
         hsame_Qm h1mem.2.1 h2mem.2.1 (fun j ↦ congrFun hEq j) h1C h1mem.1
       by_contra hne
       exact Set.disjoint_left.mp ((PQ.dynamicalRefinement R m).disjoint h1C h2C hne)
@@ -809,7 +811,7 @@ end RotSkewEntropy
 section SpecialSemiflowAbramov
 
 private lemma integral_ceil_sub_unitIco {y : ℝ} (hy : 1 ≤ y) :
-    ∫ θ : UnitIco, (⌈y - θ.1⌉₊ : ℝ) ∂unitIcoMeasure = y := by
+    ∫ θ : UnitIco, (⌈y - θ.val⌉₊ : ℝ) ∂unitIcoMeasure = y := by
   have _ : IsProbabilityMeasure unitIcoMeasure := isProbabilityMeasure_unitIco
   set n : ℕ := ⌊y⌋₊
   have hn_pos : 1 ≤ n := (Nat.one_le_floor_iff y).mpr hy
@@ -819,29 +821,29 @@ private lemma integral_ceil_sub_unitIco {y : ℝ} (hy : 1 ≤ y) :
   have hf0 : 0 ≤ f := by linarith
   have hf1 : f < 1 := by linarith
   let S : Set UnitIco := Subtype.val ⁻¹' Set.Ico 0 f
-  have hS_meas : MeasurableSet S := measurable_subtype_coe measurableSet_Ico
-  have hfun : (fun θ : UnitIco ↦ (⌈y - θ.1⌉₊ : ℝ)) =
+  have hS_meas : MeasurableSet S := measurable_subtypeVal measurableSet_Ico
+  have hfun : (fun θ : UnitIco ↦ (⌈y - θ.val⌉₊ : ℝ)) =
       (fun _ ↦ (n : ℝ)) + S.indicator (fun _ ↦ (1 : ℝ)) := by
     ext θ
     simp only [Pi.add_apply]
     by_cases hθ : θ ∈ S
-    · have hθf : θ.1 < f := hθ.2
-      have hceil : ⌈y - θ.1⌉₊ = n + 1 := by
+    · have hθf : θ.val < f := hθ.2
+      have hceil : ⌈y - θ.val⌉₊ = n + 1 := by
         apply le_antisymm
-        · exact Nat.ceil_le.mpr (by push_cast; linarith [θ.2.1])
+        · exact Nat.ceil_le.mpr (by push_cast; linarith [θ.property.1])
         · exact Nat.succ_le_of_lt (Nat.lt_ceil.mpr (by linarith))
       rw [Set.indicator_of_mem hθ, hceil, Nat.cast_add, Nat.cast_one]
-    · have hθf : f ≤ θ.1 := by
-        by_contra hlt; push Not at hlt; exact hθ ⟨θ.2.1, hlt⟩
-      have hceil : ⌈y - θ.1⌉₊ = n := by
+    · have hθf : f ≤ θ.val := by
+        by_contra hlt; push Not at hlt; exact hθ ⟨θ.property.1, hlt⟩
+      have hceil : ⌈y - θ.val⌉₊ = n := by
         apply le_antisymm
         · exact Nat.ceil_le.mpr (by linarith)
-        · have hprev : ((n - 1 : ℕ) : ℝ) < y - θ.1 := by
-            rw [Nat.cast_sub hn_pos, Nat.cast_one]; linarith [θ.2.2]
+        · have hprev : ((n - 1 : ℕ) : ℝ) < y - θ.val := by
+            rw [Nat.cast_sub hn_pos, Nat.cast_one]; linarith [θ.property.2]
           have hlt := Nat.lt_ceil.mpr hprev
           omega
       rw [Set.indicator_of_notMem hθ, hceil, add_zero]
-  have hfun' : ∀ θ : UnitIco, (⌈y - θ.1⌉₊ : ℝ) = (n : ℝ) + S.indicator (fun _ ↦ (1 : ℝ)) θ :=
+  have hfun' : ∀ θ : UnitIco, (⌈y - θ.val⌉₊ : ℝ) = (n : ℝ) + S.indicator (fun _ ↦ (1 : ℝ)) θ :=
     fun θ ↦ by simpa [Pi.add_apply] using congrFun hfun θ
   simp_rw [hfun']
   rw [integral_add (integrable_const _) ((integrable_const _).indicator hS_meas),
@@ -849,7 +851,7 @@ private lemma integral_ceil_sub_unitIco {y : ℝ} (hy : 1 ≤ y) :
     mul_one]
   have hS_real : unitIcoMeasure.real S = f := by
     have hemb : MeasurableEmbedding (Subtype.val : UnitIco → ℝ) :=
-      MeasurableEmbedding.subtype_coe measurableSet_Ico
+      MeasurableEmbedding.subtypeVal measurableSet_Ico
     have himg : Subtype.val '' S = Set.Ico 0 f := by
       ext t
       simp only [Set.mem_image, S, Set.mem_preimage, Set.mem_Ico]
@@ -860,16 +862,16 @@ private lemma integral_ceil_sub_unitIco {y : ℝ} (hy : 1 ≤ y) :
   rw [hS_real]; dsimp only [f]; ring
 
 private noncomputable def skyHeight {X : Type*} (roof : X → ℝ) (N : ℕ) (p : X × UnitIco) : ℕ :=
-  ⌈roof p.1 * (N : ℝ) - p.2.1⌉₊
+  ⌈roof p.1 * (N : ℝ) - p.2.val⌉₊
 
 private lemma measurable_skyHeight {X : Type*} [MeasurableSpace X] {roof : X → ℝ}
     (hroof : Measurable roof) (N : ℕ) : Measurable (skyHeight roof N) :=
   ((hroof.comp measurable_fst).mul measurable_const |>.sub
-    (measurable_subtype_coe.comp measurable_snd)).nat_ceil
+    (measurable_subtypeVal.comp measurable_snd)).nat_ceil
 
 private lemma lt_skyHeight_iff {X : Type*} {roof : X → ℝ} {N : ℕ} (hN : 0 < N)
     (x : X) (θ : UnitIco) (j : ℕ) :
-    j < skyHeight roof N (x, θ) ↔ ((j : ℝ) + θ.1) * (N : ℝ)⁻¹ < roof x := by
+    j < skyHeight roof N (x, θ) ↔ ((j : ℝ) + θ.val) * (N : ℝ)⁻¹ < roof x := by
   have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
   dsimp only [skyHeight]
   rw [Nat.lt_ceil, lt_sub_iff_add_lt, ← div_lt_iff₀ hNpos, div_eq_mul_inv]
@@ -879,9 +881,9 @@ private lemma skyHeight_pos {X : Type*} {roof : X → ℝ} {τMin : ℝ}
     (p : X × UnitIco) : 1 ≤ skyHeight roof N p := by
   rw [Nat.one_le_iff_ne_zero, ← Nat.pos_iff_ne_zero, lt_skyHeight_iff hN, Nat.cast_zero]
   have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
-  have h1 : (0 + p.2.1) * (N : ℝ)⁻¹ < 1 * (N : ℝ)⁻¹ := by
+  have h1 : (0 + p.2.val) * (N : ℝ)⁻¹ < 1 * (N : ℝ)⁻¹ := by
     rw [zero_add]
-    exact mul_lt_mul_of_pos_right p.2.2.2 (inv_pos.mpr hNpos)
+    exact mul_lt_mul_of_pos_right p.2.property.2 (inv_pos.mpr hNpos)
   rw [one_mul] at h1
   exact h1.trans (hε_lt.trans_le (hlo p.1))
 
@@ -891,7 +893,7 @@ private lemma skyHeight_le {X : Type*} {roof : X → ℝ} {τMax : ℝ}
   refine Nat.ceil_mono ?_
   have h1 : roof p.1 * (N : ℝ) ≤ τMax * (N : ℝ) :=
     mul_le_mul_of_nonneg_right (hhi p.1) (Nat.cast_nonneg N)
-  linarith [p.2.2.1]
+  linarith [p.2.property.1]
 
 private lemma integral_skyHeight {X : Type*} [MeasurableSpace X]
     {ν : Measure X} [IsProbabilityMeasure ν] {roof : X → ℝ} (hroof : Measurable roof)
@@ -936,50 +938,54 @@ private noncomputable def skyToSpecialEquiv {X : Type*} [MeasurableSpace X]
     (roof : X → ℝ) {N : ℕ} (hN : 0 < N) :
     skyscraperSpace (skyHeight roof N) ≃ᵐ SpecialPhaseSubtype roof where
   toFun p :=
-    ⟨(p.1.1.1, ((p.1.2 : ℝ) + p.1.1.2.1) * (N : ℝ)⁻¹),
-      ⟨mul_nonneg (add_nonneg (Nat.cast_nonneg _) p.1.1.2.2.1) (inv_nonneg.mpr (Nat.cast_nonneg N)),
-        (lt_skyHeight_iff hN p.1.1.1 p.1.1.2 p.1.2).mp p.2⟩⟩
+    ⟨(p.val.1.1, ((p.val.2 : ℝ) + p.val.1.2.val) * (N : ℝ)⁻¹),
+      ⟨mul_nonneg (add_nonneg (Nat.cast_nonneg _) p.val.1.2.property.1) (inv_nonneg.mpr
+          (Nat.cast_nonneg N)),
+        (lt_skyHeight_iff hN p.val.1.1 p.val.1.2 p.val.2).mp p.property⟩⟩
   invFun q :=
-    ⟨((q.1.1, ⟨Int.fract (q.1.2 * (N : ℝ)), Int.fract_nonneg _, Int.fract_lt_one _⟩),
-      ⌊q.1.2 * (N : ℝ)⌋₊), by
+    ⟨((q.val.1, ⟨Int.fract (q.val.2 * (N : ℝ)), Int.fract_nonneg _, Int.fract_lt_one _⟩),
+      ⌊q.val.2 * (N : ℝ)⌋₊), by
         have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
-        have hnn : 0 ≤ q.1.2 * (N : ℝ) := mul_nonneg q.2.1 hNpos.le
+        have hnn : 0 ≤ q.val.2 * (N : ℝ) := mul_nonneg q.property.1 hNpos.le
         rw [mem_skyscraperSpace_iff, lt_skyHeight_iff hN]
         have hdecomp :
-            (⌊q.1.2 * (N : ℝ)⌋₊ : ℝ) + Int.fract (q.1.2 * (N : ℝ)) = q.1.2 * (N : ℝ) := by
+            (⌊q.val.2 * (N : ℝ)⌋₊ : ℝ) + Int.fract (q.val.2 * (N : ℝ)) = q.val.2 * (N : ℝ) := by
           rw [Int.fract, ← Int.natCast_floor_eq_floor hnn]; push_cast; ring
         rw [hdecomp, mul_inv_cancel_right₀ hNpos.ne']
-        exact q.2.2⟩
+        exact q.property.2⟩
   left_inv p := by
     have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
     apply Subtype.ext
-    have hmul : (((p.1.2 : ℝ) + p.1.1.2.1) * (N : ℝ)⁻¹) * (N : ℝ) = (p.1.2 : ℝ) + p.1.1.2.1 :=
+    have hmul : (((p.val.2 : ℝ) + p.val.1.2.val) * (N : ℝ)⁻¹) * (N : ℝ) =
+        (p.val.2 : ℝ) + p.val.1.2.val :=
       inv_mul_cancel_right₀ hNpos.ne' _
     refine Prod.ext (Prod.ext rfl (Subtype.ext ?_)) ?_
     · dsimp only
-      rw [hmul, add_comm, Int.fract_add_natCast, Int.fract_eq_self.mpr p.1.1.2.2]
+      rw [hmul, add_comm, Int.fract_add_natCast, Int.fract_eq_self.mpr p.val.1.2.property]
     · dsimp only
-      rw [hmul, add_comm, Nat.floor_add_natCast p.1.1.2.2.1, Nat.floor_eq_zero.mpr p.1.1.2.2.2,
+      rw [hmul, add_comm, Nat.floor_add_natCast p.val.1.2.property.1, Nat.floor_eq_zero.mpr
+          p.val.1.2.property.2,
         zero_add]
   right_inv q := by
     have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
-    have hnn : 0 ≤ q.1.2 * (N : ℝ) := mul_nonneg q.2.1 hNpos.le
+    have hnn : 0 ≤ q.val.2 * (N : ℝ) := mul_nonneg q.property.1 hNpos.le
     apply Subtype.ext
     refine Prod.ext rfl ?_
     dsimp only
-    have hdecomp : (⌊q.1.2 * (N : ℝ)⌋₊ : ℝ) + Int.fract (q.1.2 * (N : ℝ)) = q.1.2 * (N : ℝ) := by
+    have hdecomp : (⌊q.val.2 * (N : ℝ)⌋₊ : ℝ) + Int.fract (q.val.2 * (N : ℝ)) =
+        q.val.2 * (N : ℝ) := by
       rw [Int.fract, ← Int.natCast_floor_eq_floor hnn]; push_cast; ring
     rw [hdecomp, mul_inv_cancel_right₀ hNpos.ne']
   measurable_toFun := by
-    refine ((measurable_fst.comp (measurable_fst.comp measurable_subtype_coe)).prodMk ?_).subtype_mk
+    refine ((measurable_fst.comp (measurable_fst.comp measurable_subtypeVal)).prodMk ?_).subtype_mk
     exact (((measurable_from_top : Measurable (Nat.cast : ℕ → ℝ)).comp
-        (measurable_snd.comp measurable_subtype_coe)).add
-      (measurable_subtype_coe.comp (measurable_snd.comp (measurable_fst.comp
-        measurable_subtype_coe)))).mul measurable_const
+        (measurable_snd.comp measurable_subtypeVal)).add
+      (measurable_subtypeVal.comp (measurable_snd.comp (measurable_fst.comp
+        measurable_subtypeVal)))).mul measurable_const
   measurable_invFun := by
-    have hmul : Measurable (fun q : SpecialPhaseSubtype roof ↦ q.1.2 * (N : ℝ)) :=
-      (measurable_snd.comp measurable_subtype_coe).mul measurable_const
-    exact (((measurable_fst.comp measurable_subtype_coe).prodMk
+    have hmul : Measurable (fun q : SpecialPhaseSubtype roof ↦ q.val.2 * (N : ℝ)) :=
+      (measurable_snd.comp measurable_subtypeVal).mul measurable_const
+    exact (((measurable_fst.comp measurable_subtypeVal).prodMk
       (measurable_fract.comp hmul).subtype_mk).prodMk hmul.nat_floor).subtype_mk
 
 private lemma skyToSpecialEquiv_semiconj {X : Type*} [MeasurableSpace X]
@@ -990,7 +996,7 @@ private lemma skyToSpecialEquiv_semiconj {X : Type*} [MeasurableSpace X]
     let m := skyHeight roof N
     let hm_pos := skyHeight_pos hlo hN hε_lt
     let FS : skyscraperSpace m → skyscraperSpace m := fun p ↦
-      ⟨skyscraperMap R m p.1, skyscraperMap_mem_skyscraperSpace_abr hm_pos⟩
+      ⟨skyscraperMap R m p.val, skyscraperMap_mem_skyscraperSpace_abr hm_pos⟩
     Function.Semiconj (skyToSpecialEquiv roof hN) FS
       (specialSemiflowRestrict T hτMin hlo (inv_nonneg.mpr (Nat.cast_nonneg N))) := by
   intro R m hm_pos FS p
@@ -998,12 +1004,12 @@ private lemma skyToSpecialEquiv_semiconj {X : Type*} [MeasurableSpace X]
   have hε_pos : (0 : ℝ) < (N : ℝ)⁻¹ := inv_pos.mpr hNpos
   have hroof_nn : ∀ x, 0 ≤ roof x := fun x ↦ hτMin.le.trans (hlo x)
   rcases p with ⟨⟨⟨x, θ⟩, j⟩, hp⟩
-  set u := ((j : ℝ) + θ.1) * (N : ℝ)⁻¹
+  set u := ((j : ℝ) + θ.val) * (N : ℝ)⁻¹
   apply Subtype.ext
-  change (skyToSpecialEquiv roof hN (FS ⟨((x, θ), j), hp⟩)).1 =
+  change (skyToSpecialEquiv roof hN (FS ⟨((x, θ), j), hp⟩)).val =
     specialSemiflow T roof (N : ℝ)⁻¹ (x, u)
   by_cases hlt : j + 1 < m (x, θ)
-  · have hFS : (FS ⟨((x, θ), j), hp⟩).1 = ((x, θ), j + 1) := by
+  · have hFS : (FS ⟨((x, θ), j), hp⟩).val = ((x, θ), j + 1) := by
       dsimp only [FS]; simp [skyscraperMap_apply, hlt]
     have hu_lt : u + (N : ℝ)⁻¹ < roof x := by
       have h1 := (lt_skyHeight_iff hN x θ (j + 1)).mp hlt
@@ -1012,17 +1018,17 @@ private lemma skyToSpecialEquiv_semiconj {X : Type*} [MeasurableSpace X]
       have h0 := specialSemiflow_eq_of_birkhoffSum_bounds T hroof_nn (x := x) (s := u)
         (t := (N : ℝ)⁻¹) (m := 0) (by
           rw [birkhoffSum_zero]; exact add_nonneg (mul_nonneg (add_nonneg (Nat.cast_nonneg _)
-            θ.2.1) hε_pos.le) hε_pos.le)
+            θ.property.1) hε_pos.le) hε_pos.le)
         (by rw [birkhoffSum_one]; exact hu_lt)
       simpa [birkhoffSum_zero] using h0
     rw [hsp]
-    change ((FS ⟨((x, θ), j), hp⟩).1.1.1,
-      (((FS ⟨((x, θ), j), hp⟩).1.2 : ℝ) + (FS ⟨((x, θ), j), hp⟩).1.1.2.1) * (N : ℝ)⁻¹) =
+    change ((FS ⟨((x, θ), j), hp⟩).val.1.1,
+      (((FS ⟨((x, θ), j), hp⟩).val.2 : ℝ) + (FS ⟨((x, θ), j), hp⟩).val.1.2.val) * (N : ℝ)⁻¹) =
       (x, u + (N : ℝ)⁻¹)
     rw [hFS]
     refine Prod.ext rfl ?_
     dsimp only [u]; push_cast; ring
-  · have hFS : (FS ⟨((x, θ), j), hp⟩).1 = (R (x, θ), 0) := by
+  · have hFS : (FS ⟨((x, θ), j), hp⟩).val = (R (x, θ), 0) := by
       dsimp only [FS]; simp [skyscraperMap_apply, hlt]
     have hu_ge : roof x ≤ u + (N : ℝ)⁻¹ := by
       have h1 := (lt_skyHeight_iff hN x θ (j + 1)).not.mp hlt
@@ -1037,8 +1043,8 @@ private lemma skyToSpecialEquiv_semiconj {X : Type*} [MeasurableSpace X]
         (t := (N : ℝ)⁻¹) (m := 1) (by rw [birkhoffSum_one]; exact hu_ge) hu_lt2
       simpa [birkhoffSum_one] using h1
     rw [hsp]
-    change ((FS ⟨((x, θ), j), hp⟩).1.1.1,
-      (((FS ⟨((x, θ), j), hp⟩).1.2 : ℝ) + (FS ⟨((x, θ), j), hp⟩).1.1.2.1) * (N : ℝ)⁻¹) =
+    change ((FS ⟨((x, θ), j), hp⟩).val.1.1,
+      (((FS ⟨((x, θ), j), hp⟩).val.2 : ℝ) + (FS ⟨((x, θ), j), hp⟩).val.1.2.val) * (N : ℝ)⁻¹) =
       (T x, u + (N : ℝ)⁻¹ - roof x)
     rw [hFS]
     refine Prod.ext rfl ?_
@@ -1049,7 +1055,7 @@ private lemma skyToSpecialEquiv_semiconj {X : Type*} [MeasurableSpace X]
       · exact mul_nonneg (by linarith) hNpos.le
       · have hdiff : u + (N : ℝ)⁻¹ - roof x < (N : ℝ)⁻¹ := by linarith
         exact (mul_lt_mul_of_pos_right hdiff hNpos).trans_eq (inv_mul_cancel₀ hNpos.ne')
-    have hshift : θ.1 + -(N : ℝ) * roof x =
+    have hshift : θ.val + -(N : ℝ) * roof x =
         (u + (N : ℝ)⁻¹ - roof x) * (N : ℝ) + (-((j + 1 : ℕ) : ℤ) : ℤ) := by
       dsimp only [u]; push_cast; field_simp [hNpos.ne']; ring
     rw [hshift, Int.fract_add_intCast, Int.fract_eq_self.mpr hval_Ico,
@@ -1081,20 +1087,20 @@ private lemma measurePreserving_skyToSpecialEquiv {X : Type*} [MeasurableSpace X
   have hIm_eq : ∫ p, (m p : ℝ) ∂μA = (N : ℝ) * ∫ x, roof x ∂ν :=
     integral_skyHeight hroof hbounds hN hε_lt
   have hemb_sky : MeasurableEmbedding (Subtype.val : skyscraperSpace m → (X × UnitIco) × ℕ) :=
-    MeasurableEmbedding.subtype_coe (measurableSet_skyscraperSpace_abr hm_meas)
+    MeasurableEmbedding.subtypeVal (measurableSet_skyscraperSpace_abr hm_meas)
   have hemb_sp : MeasurableEmbedding (Subtype.val : SpecialPhaseSubtype roof → X × ℝ) :=
-    MeasurableEmbedding.subtype_coe (measurableSet_specialPhaseSpace hroof)
+    MeasurableEmbedding.subtypeVal (measurableSet_specialPhaseSpace hroof)
   refine ⟨ψ.measurable, ?_⟩
   ext E hE
   rw [Measure.map_apply ψ.measurable hE, hemb_sky.comap_apply, hemb_sp.comap_apply]
   set S : Set (X × ℝ) := Subtype.val '' E
   have hS_meas : MeasurableSet S := hemb_sp.measurableSet_image.mpr hE
   have hS_sub : S ⊆ specialPhaseSpace roof := fun q hq ↦ by
-    obtain ⟨q', _, rfl⟩ := hq; exact q'.2
+    obtain ⟨q', _, rfl⟩ := hq; exact q'.property
   set Tset : Set ((X × UnitIco) × ℕ) := Subtype.val '' (ψ ⁻¹' E)
   have hT_meas : MeasurableSet Tset := hemb_sky.measurableSet_image.mpr (ψ.measurable hE)
   have hT_sub : Tset ⊆ skyscraperSpace m := fun p hp ↦ by
-    obtain ⟨p', _, rfl⟩ := hp; exact p'.2
+    obtain ⟨p', _, rfl⟩ := hp; exact p'.property
   rw [skyscraperMeasure_def, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     Measure.restrict_apply hT_meas, Set.inter_eq_left.mpr hT_sub,
     suspensionMeasure_apply ν hroof S, Set.inter_eq_left.mpr hS_sub, hIm_eq,
@@ -1109,7 +1115,7 @@ private lemma measurePreserving_skyToSpecialEquiv {X : Type*} [MeasurableSpace X
   have hterm (j : ℕ) :
       ENNReal.ofReal (N : ℝ)⁻¹ * μA ((fun p : X × UnitIco ↦ (p, j)) ⁻¹' Tset) =
         ∫⁻ x : X, ENNReal.ofReal (N : ℝ)⁻¹ *
-          unitIcoMeasure {θ : UnitIco | (x, ((j : ℝ) + θ.1) * (N : ℝ)⁻¹) ∈ S} ∂ν := by
+          unitIcoMeasure {θ : UnitIco | (x, ((j : ℝ) + θ.val) * (N : ℝ)⁻¹) ∈ S} ∂ν := by
     have hUj_meas : MeasurableSet ((fun p : X × UnitIco ↦ (p, j)) ⁻¹' Tset) :=
       (measurable_id.prodMk measurable_const) hT_meas
     rw [Measure.prod_apply hUj_meas, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
@@ -1120,16 +1126,16 @@ private lemma measurePreserving_skyToSpecialEquiv {X : Type*} [MeasurableSpace X
     constructor
     · rintro ⟨p, hpE, hpeq⟩
       refine ⟨ψ p, hpE, ?_⟩
-      have h1 : p.1.1 = (x, θ) := congrArg Prod.fst hpeq
-      have h2 : p.1.2 = j := congrArg Prod.snd hpeq
-      change (p.1.1.1, ((p.1.2 : ℝ) + p.1.1.2.1) * (N : ℝ)⁻¹) = _
+      have h1 : p.val.1 = (x, θ) := congrArg Prod.fst hpeq
+      have h2 : p.val.2 = j := congrArg Prod.snd hpeq
+      change (p.val.1.1, ((p.val.2 : ℝ) + p.val.1.2.val) * (N : ℝ)⁻¹) = _
       rw [h1, h2]
     · rintro ⟨q, hqE, hqeq⟩
       have hj_mem : ((x, θ), j) ∈ skyscraperSpace m := by
         rw [mem_skyscraperSpace_iff, lt_skyHeight_iff hN]
-        have hq2 := q.2.2
-        have hq1 : q.1.1 = x := congrArg Prod.fst hqeq
-        have hq2' : q.1.2 = ((j : ℝ) + θ.1) * (N : ℝ)⁻¹ := congrArg Prod.snd hqeq
+        have hq2 := q.property.2
+        have hq1 : q.val.1 = x := congrArg Prod.fst hqeq
+        have hq2' : q.val.2 = ((j : ℝ) + θ.val) * (N : ℝ)⁻¹ := congrArg Prod.snd hqeq
         rwa [hq1, hq2'] at hq2
       refine ⟨⟨((x, θ), j), hj_mem⟩, ?_, rfl⟩
       have hψeq : ψ ⟨((x, θ), j), hj_mem⟩ = q := Subtype.ext hqeq.symm
@@ -1142,11 +1148,11 @@ private lemma measurePreserving_skyToSpecialEquiv {X : Type*} [MeasurableSpace X
     have hSx_nn : Sx ⊆ Set.Ici 0 := fun u hu ↦ (hS_sub hu).1
     have hslice (j : ℕ) :
         ENNReal.ofReal (N : ℝ)⁻¹ *
-            unitIcoMeasure {θ : UnitIco | (x, ((j : ℝ) + θ.1) * (N : ℝ)⁻¹) ∈ S} =
+            unitIcoMeasure {θ : UnitIco | (x, ((j : ℝ) + θ.val) * (N : ℝ)⁻¹) ∈ S} =
           volume (Sx ∩ Set.Ico ((j : ℝ) * (N : ℝ)⁻¹) (((j + 1 : ℕ) : ℝ) * (N : ℝ)⁻¹)) := by
       have hembU : MeasurableEmbedding (Subtype.val : UnitIco → ℝ) :=
-        MeasurableEmbedding.subtype_coe measurableSet_Ico
-      have himg : Subtype.val '' {θ : UnitIco | (x, ((j : ℝ) + θ.1) * (N : ℝ)⁻¹) ∈ S} =
+        MeasurableEmbedding.subtypeVal measurableSet_Ico
+      have himg : Subtype.val '' {θ : UnitIco | (x, ((j : ℝ) + θ.val) * (N : ℝ)⁻¹) ∈ S} =
           (fun t : ℝ ↦ (j : ℝ) + t) ⁻¹' ((fun v : ℝ ↦ (N : ℝ)⁻¹ * v) ⁻¹'
             (Sx ∩ Set.Ico ((j : ℝ) * (N : ℝ)⁻¹) (((j + 1 : ℕ) : ℝ) * (N : ℝ)⁻¹))) := by
         ext t
@@ -1155,8 +1161,8 @@ private lemma measurePreserving_skyToSpecialEquiv {X : Type*} [MeasurableSpace X
         constructor
         · rintro ⟨θ, hθS, rfl⟩
           refine ⟨hθS, ?_, ?_⟩
-          · exact mul_le_mul_of_nonneg_right (by linarith [θ.2.1]) hε_pos.le
-          · push_cast; exact mul_lt_mul_of_pos_right (by linarith [θ.2.2]) hε_pos
+          · exact mul_le_mul_of_nonneg_right (by linarith [θ.property.1]) hε_pos.le
+          · push_cast; exact mul_lt_mul_of_pos_right (by linarith [θ.property.2]) hε_pos
         · rintro ⟨htS, hlo, hhi⟩
           have ht0 : 0 ≤ t := by
             have := (mul_le_mul_iff_left₀ hε_pos).mp hlo; linarith
@@ -1196,9 +1202,9 @@ private lemma measurePreserving_skyToSpecialEquiv {X : Type*} [MeasurableSpace X
         push_cast
         calc u = (u * (N : ℝ)) * (N : ℝ)⁻¹ := (mul_inv_cancel_right₀ hNpos.ne' u).symm
           _ < ((⌊u * (N : ℝ)⌋₊ : ℝ) + 1) * (N : ℝ)⁻¹ := mul_lt_mul_of_pos_right h1 hε_pos
-  · have hmeas_S : MeasurableSet {p : X × UnitIco | (p.1, ((j : ℝ) + p.2.1) * (N : ℝ)⁻¹) ∈ S} :=
+  · have hmeas_S : MeasurableSet {p : X × UnitIco | (p.1, ((j : ℝ) + p.2.val) * (N : ℝ)⁻¹) ∈ S} :=
       (measurable_fst.prodMk
-        ((measurable_const.add (measurable_subtype_coe.comp measurable_snd)).mul
+        ((measurable_const.add (measurable_subtypeVal.comp measurable_snd)).mul
           measurable_const)) hS_meas
     exact (measurable_measure_prodMk_left hmeas_S).const_mul _ |>.aemeasurable
 
@@ -1267,30 +1273,30 @@ public theorem kolmogorovSinaiEntropy_specialSemiflow_one {X : Type*} [Measurabl
     rw [skyscraperMeasure_def, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       Measure.restrict_apply hS_meas.compl, Set.compl_inter_self, measure_empty, mul_zero]
   let FS : skyscraperSpace m → skyscraperSpace m := fun p ↦
-    ⟨skyscraperMap R m p.1, skyscraperMap_mem_skyscraperSpace_abr hm_pos⟩
+    ⟨skyscraperMap R m p.val, skyscraperMap_mem_skyscraperSpace_abr hm_pos⟩
   let ΦS := specialSemiflowRestrict T hτMin hlo hε_pos.le
   let μSkyS := (skyscraperMeasure μA m).comap (Subtype.val : skyscraperSpace m → (X × UnitIco) × ℕ)
   let μSpS := (suspensionMeasure ν roof).comap (Subtype.val : SpecialPhaseSubtype roof → X × ℝ)
   have hemb_sky : MeasurableEmbedding (Subtype.val : skyscraperSpace m → (X × UnitIco) × ℕ) :=
-    MeasurableEmbedding.subtype_coe hS_meas
+    MeasurableEmbedding.subtypeVal hS_meas
   have hemb_sp : MeasurableEmbedding (Subtype.val : SpecialPhaseSubtype roof → X × ℝ) :=
-    MeasurableEmbedding.subtype_coe hsp_meas
+    MeasurableEmbedding.subtypeVal hsp_meas
   have hFS_mp : MeasurePreserving FS μSkyS μSkyS := by
-    have hFS_meas : Measurable FS := (hF_mp.measurable.comp measurable_subtype_coe).subtype_mk
+    have hFS_meas : Measurable FS := (hF_mp.measurable.comp measurable_subtypeVal).subtype_mk
     refine ⟨hFS_meas, hemb_sky.map_injective ?_⟩
-    rw [Measure.map_map measurable_subtype_coe hFS_meas,
+    rw [Measure.map_map measurable_subtypeVal hFS_meas,
       show (Subtype.val : skyscraperSpace m → (X × UnitIco) × ℕ) ∘ FS =
         skyscraperMap R m ∘ Subtype.val from rfl,
-      ← Measure.map_map hF_mp.measurable measurable_subtype_coe, hemb_sky.map_comap,
+      ← Measure.map_map hF_mp.measurable measurable_subtypeVal, hemb_sky.map_comap,
       Subtype.range_coe, Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hS_full), hF_mp.map_eq]
   have hΦS_mp : MeasurePreserving ΦS μSpS μSpS := by
     have hΦS_meas : Measurable ΦS :=
       measurable_specialSemiflowRestrict hT.measurable hroof hτMin hlo hε_pos.le
     refine ⟨hΦS_meas, hemb_sp.map_injective ?_⟩
-    rw [Measure.map_map measurable_subtype_coe hΦS_meas,
+    rw [Measure.map_map measurable_subtypeVal hΦS_meas,
       show (Subtype.val : SpecialPhaseSubtype roof → X × ℝ) ∘ ΦS =
         specialSemiflow T roof (N : ℝ)⁻¹ ∘ Subtype.val from rfl,
-      ← Measure.map_map hΦε_mp.measurable measurable_subtype_coe, hemb_sp.map_comap,
+      ← Measure.map_map hΦε_mp.measurable measurable_subtypeVal, hemb_sp.map_comap,
       Subtype.range_coe, Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hsp_full), hΦε_mp.map_eq]
   have hconj_ent :
       kolmogorovSinaiEntropy (specialSemiflow T roof (N : ℝ)⁻¹) (suspensionMeasure ν roof) =

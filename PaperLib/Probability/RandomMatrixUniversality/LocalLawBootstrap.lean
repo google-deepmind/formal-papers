@@ -34,35 +34,35 @@ section Pushforward
 /-- Canonical map extracting the upper-triangular entries of a matrix `H ω`. -/
 def upperMap {Ω : Type*} {N : ℕ} (H : Ω → Matrix (Fin N) (Fin N) ℂ) (ω : Ω) :
     BUpIdx N → ℂ :=
-  fun p ↦ H ω p.1.1 p.1.2
+  fun p ↦ H ω p.val.1 p.val.2
 
 /-- Definitional expansion of `ProbabilityTheory.upperMap`. -/
 theorem upperMap_def {Ω : Type*} {N : ℕ} (H : Ω → Matrix (Fin N) (Fin N) ℂ) (ω : Ω)
     (p : BUpIdx N) :
-    upperMap H ω p = H ω p.1.1 p.1.2 := (rfl)
+    upperMap H ω p = H ω p.val.1 p.val.2 := (rfl)
 
 /-- Marginal laws of the upper-triangular entries of `H` under `P`. -/
 def upperMarginals {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     (H : Ω → Matrix (Fin N) (Fin N) ℂ) (P : Measure Ω) : BUpIdx N → Measure ℂ :=
-  fun p ↦ P.map (fun ω ↦ H ω p.1.1 p.1.2)
+  fun p ↦ P.map (fun ω ↦ H ω p.val.1 p.val.2)
 
 /-- Definitional expansion of `ProbabilityTheory.upperMarginals`. -/
 theorem upperMarginals_def {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     (H : Ω → Matrix (Fin N) (Fin N) ℂ) (P : Measure Ω) (p : BUpIdx N) :
-    upperMarginals H P p = P.map (fun ω ↦ H ω p.1.1 p.1.2) := (rfl)
+    upperMarginals H P p = P.map (fun ω ↦ H ω p.val.1 p.val.2) := (rfl)
 
 /-- Measurability of `upperMap H` when every matrix entry is measurable. -/
 theorem measurable_upperMap {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     {H : Ω → Matrix (Fin N) (Fin N) ℂ} (hmeas : ∀ i j : Fin N, Measurable fun ω ↦ H ω i j) :
     Measurable (upperMap H) :=
-  measurable_pi_iff.mpr fun p ↦ hmeas p.1.1 p.1.2
+  measurable_pi_iff.mpr fun p ↦ hmeas p.val.1 p.val.2
 
 /-- Each coordinate marginal of `upperMarginals H P` is a probability measure. -/
 theorem isProbabilityMeasure_upperMarginals {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω} [IsProbabilityMeasure P]
     (hmeas : ∀ i j : Fin N, Measurable fun ω ↦ H ω i j) (p : BUpIdx N) :
     IsProbabilityMeasure (upperMarginals H P p) :=
-  (Measure.isProbabilityMeasure_map_iff (hmeas p.1.1 p.1.2).aemeasurable).mpr inferInstance
+  (Measure.isProbabilityMeasure_map_iff (hmeas p.val.1 p.val.2).aemeasurable).mpr inferInstance
 
 /-- Reconstructing `H ω` from `upperMap H ω` via `hermMatrixOfUpper` for Hermitian matrices. -/
 @[simp]
@@ -80,7 +80,7 @@ theorem measurePreserving_upperMap {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
   rcases (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW with
     ⟨_, _, _, _, hmeas, hindep, _, _, _, _, _⟩
   refine ⟨measurable_upperMap hmeas, ?_⟩
-  exact hindep.map_fun_eq_pi_map fun p ↦ (hmeas p.1.1 p.1.2).aemeasurable
+  exact hindep.map_fun_eq_pi_map fun p ↦ (hmeas p.val.1 p.val.2).aemeasurable
 
 /-- Entrywise transfer of `wignerVarianceMatrix` across `measurePreserving_upperMap`. -/
 theorem wignerVarianceMatrix_pi_upperMarginals {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
@@ -107,11 +107,11 @@ theorem integral_upperMarginals_eq_zero {Ω : Type*} [MeasurableSpace Ω] {N : �
     ∫ w, w ∂(upperMarginals H P p) = 0 := by
   rcases (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW with
     ⟨_, _, _, _, hmeas, _, _, hmean, _, _, _⟩
-  have h := integral_map (μ := P) (hmeas p.1.1 p.1.2).aemeasurable
-    (aestronglyMeasurable_id (μ := P.map (fun ω ↦ H ω p.1.1 p.1.2)))
+  have h := integral_map (μ := P) (hmeas p.val.1 p.val.2).aemeasurable
+    (aestronglyMeasurable_id (μ := P.map (fun ω ↦ H ω p.val.1 p.val.2)))
   dsimp only [id_eq] at h
   rw [upperMarginals_def]
-  exact h.trans (hmean p.1.1 p.1.2)
+  exact h.trans (hmean p.val.1 p.val.2)
 
 /-- Transfer of `L^p` integrability and `√N`-rescaled moment bounds to `upperMarginals H P`. -/
 theorem upperMarginals_memLp_and_moment {Ω : Type*} [MeasurableSpace Ω] {N : ℕ} (hN : 1 ≤ N)
@@ -124,18 +124,18 @@ theorem upperMarginals_memLp_and_moment {Ω : Type*} [MeasurableSpace Ω] {N : �
     ∫ w, ‖((Real.sqrt N : ℝ) : ℂ) * w‖ ^ p ∂(upperMarginals H P e) ≤ M := by
   have hsq_ne : ((Real.sqrt N : ℝ) : ℂ) ≠ 0 :=
     ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (Nat.cast_pos.mpr hN)).ne'
-  have hmem_ω : MemLp (fun ω ↦ H ω e.1.1 e.1.2) p P := by
-    have h1 := ((hmom e.1.1 e.1.2).1).const_mul ((Real.sqrt N : ℝ) : ℂ)⁻¹
+  have hmem_ω : MemLp (fun ω ↦ H ω e.val.1 e.val.2) p P := by
+    have h1 := ((hmom e.val.1 e.val.2).1).const_mul ((Real.sqrt N : ℝ) : ℂ)⁻¹
     exact h1.ae_eq (ae_of_all P fun ω ↦ by simp only [inv_mul_cancel_left₀ hsq_ne])
   refine ⟨?_, ?_⟩
   · rw [upperMarginals_def]
-    exact (memLp_map_measure_iff aestronglyMeasurable_id (hmeas e.1.1 e.1.2).aemeasurable).mpr
+    exact (memLp_map_measure_iff aestronglyMeasurable_id (hmeas e.val.1 e.val.2).aemeasurable).mpr
       hmem_ω
   · rw [upperMarginals_def,
-      integral_map (hmeas e.1.1 e.1.2).aemeasurable
+      integral_map (hmeas e.val.1 e.val.2).aemeasurable
         (by fun_prop :
           Continuous fun w : ℂ ↦ ‖((Real.sqrt N : ℝ) : ℂ) * w‖ ^ p).aestronglyMeasurable]
-    exact (hmom e.1.1 e.1.2).2
+    exact (hmom e.val.1 e.val.2).2
 
 end Pushforward
 
@@ -161,15 +161,15 @@ theorem sum_norm_minorRes_col_sq {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA 
     rw [bMinRes_def, bMinRes_def]
     by_cases ha : a ∉ U <;> by_cases hb : b ∉ U
     · simp only [ha, hb]
-      have hsub : (Aᵀ.submatrix (fun x : {x : Fin N // x ∉ U} ↦ x.1)
-          (fun x : {x : Fin N // x ∉ U} ↦ x.1)) - z • 1 =
-          ((A.submatrix (fun x : {x : Fin N // x ∉ U} ↦ x.1)
-            (fun x : {x : Fin N // x ∉ U} ↦ x.1)) - z • 1)ᵀ := by
+      have hsub : (Aᵀ.submatrix (fun x : {x : Fin N // x ∉ U} ↦ x.val)
+          (fun x : {x : Fin N // x ∉ U} ↦ x.val)) - z • 1 =
+          ((A.submatrix (fun x : {x : Fin N // x ∉ U} ↦ x.val)
+            (fun x : {x : Fin N // x ∉ U} ↦ x.val)) - z • 1)ᵀ := by
         ext u v; simp [Matrix.one_apply, eq_comm]
-      have hinv : ((Aᵀ.submatrix (fun x : {x : Fin N // x ∉ U} ↦ x.1)
-          (fun x : {x : Fin N // x ∉ U} ↦ x.1)) - z • 1)⁻¹ =
-          ((A.submatrix (fun x : {x : Fin N // x ∉ U} ↦ x.1)
-            (fun x : {x : Fin N // x ∉ U} ↦ x.1)) - z • 1)⁻¹ᵀ := by
+      have hinv : ((Aᵀ.submatrix (fun x : {x : Fin N // x ∉ U} ↦ x.val)
+          (fun x : {x : Fin N // x ∉ U} ↦ x.val)) - z • 1)⁻¹ =
+          ((A.submatrix (fun x : {x : Fin N // x ∉ U} ↦ x.val)
+            (fun x : {x : Fin N // x ∉ U} ↦ x.val)) - z • 1)⁻¹ᵀ := by
         rw [hsub, Matrix.transpose_nonsing_inv]
       exact (congrFun (congrFun hinv ⟨b, hb⟩) ⟨a, ha⟩).symm
     · simp [ha, hb]
@@ -512,18 +512,18 @@ private lemma norm_inv_minorRes_self_add_le {N : ℕ} {A : Matrix (Fin N) (Fin N
   let B : Matrix {x : Fin N // x ∉ insert i U} {x : Fin N // x ∉ insert i U} ℂ :=
     A.submatrix Subtype.val Subtype.val
   have hB : B.IsHermitian := hA.submatrix _
-  let v : {x : Fin N // x ∉ insert i U} → ℂ := fun a ↦ A a.1 i
+  let v : {x : Fin N // x ∉ insert i U} → ℂ := fun a ↦ A a.val i
   have hquad_eq : ∑ a ∈ F, ∑ b ∈ F, A i a * bMinRes A (insert i U) z a b * A b i =
       star v ⬝ᵥ ((B - z • 1)⁻¹ *ᵥ v) := by
     simp only [dotProduct, Matrix.mulVec, Pi.star_apply, Finset.mul_sum]
     rw [Finset.sum_bij (fun a ha ↦ ⟨a, (Finset.mem_filter.mp ha).2⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun b _ ↦ ⟨b.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩, rfl⟩)]
+      (fun b _ ↦ ⟨b.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property⟩, rfl⟩)]
     intro a ha
     have ha' := (Finset.mem_filter.mp ha).2
     rw [Finset.sum_bij (fun b hb ↦ ⟨b, (Finset.mem_filter.mp hb).2⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun b _ ↦ ⟨b.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩, rfl⟩)]
+      (fun b _ ↦ ⟨b.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property⟩, rfl⟩)]
     intro b hb
     have hb' := (Finset.mem_filter.mp hb).2
     have hstar : star (v ⟨a, ha'⟩) = A i a := by simpa [v] using hA.apply i a
@@ -551,10 +551,10 @@ private lemma norm_inv_minorRes_self_add_le {N : ℕ} {A : Matrix (Fin N) (Fin N
       exact h1.trans (mul_le_mul_of_nonneg_right hop (norm_nonneg x))
     have hx_sq : ‖x‖ ^ 2 ≤ ∑ a : Fin N, ‖A a i‖ ^ 2 := by
       rw [EuclideanSpace.norm_sq_eq]
-      calc ∑ a : {x : Fin N // x ∉ insert i U}, ‖A a.1 i‖ ^ 2
+      calc ∑ a : {x : Fin N // x ∉ insert i U}, ‖A a.val i‖ ^ 2
           = ∑ a ∈ F, ‖A a i‖ ^ 2 :=
-            Finset.sum_bij (fun a _ ↦ a.1)
-              (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+            Finset.sum_bij (fun a _ ↦ a.val)
+              (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
               (fun _ _ _ _ h ↦ Subtype.ext h)
               (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩)
               (fun _ _ ↦ rfl)

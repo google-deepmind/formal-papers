@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.NormedSpace.MazurIntersection.Properties
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 
 import PaperLib.Analysis.NormedSpace.MazurIntersection.ModulusConvexity
 import Mathlib.Analysis.LocallyConvex.Separation
@@ -30,6 +31,11 @@ characterizations of the Mazur intersection property (MIP), uniform MIP (UMIP), 
 * `NormedSpace.HasUniformMazurIntersectionProperty.of_uniformConvexSpace_strongDual` and
   `NormedSpace.not_hasMazurIntersectionProperty_pi_fin_two`: positive witness for spaces with
   uniformly convex dual and negative witness `(Fin 2 → ℝ)` with the supremum norm.
+
+## References
+
+* Deepak Gothwal, *More on the (Uniform) Mazur Intersection Property*, arXiv:2404.11970 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +91,7 @@ private lemma exists_strongDual_norm_eq_one_le {E : Type*} [SeminormedAddCommGro
     set s : ℝ := (u / ‖f₀‖ + r) / 2
     have hlt_div : u / ‖f₀‖ < r := (div_lt_iff₀ hf₀_pos).mpr hlt
     have hs_lt : s < r := by dsimp [s]; linarith
-    have hle := StrongDual.re_apply_add_mul_norm_le (f := f₀) (x := 0) (by positivity)
+    have hle := (StrongDual.re_apply_add_mul_norm_le_iff (f := f₀) (x := 0) (by positivity)).mpr
       fun y hy ↦ (hf₀ball y (closedBall_subset_ball hs_lt hy)).le
     simp only [map_zero, zero_add] at hle
     have hlt2 : u < s * ‖f₀‖ := (div_lt_iff₀ hf₀_pos).mp (by dsimp [s]; linarith)
@@ -431,7 +437,7 @@ theorem hasHyperplaneMazurIntersectionProperty_iff_forall_isWeakStarDentingPoint
           _ = 2 * r₀ := by ring
       linarith [hu.2]
     have hfx₀_ge : r₀ + m' ≤ f x₀ := by
-      have hle := StrongDual.re_apply_add_mul_norm_le (f := -f) (x := x₀) hr₀.le
+      have hle := (StrongDual.re_apply_add_mul_norm_le_iff (f := -f) (x := x₀) hr₀.le).mpr
         fun w hw ↦ by simpa only [neg_apply, RCLike.re_to_real] using neg_le_neg (hm'B w hw)
       simp only [neg_apply, RCLike.re_to_real, norm_neg, hf, mul_one] at hle
       linarith
@@ -924,8 +930,8 @@ theorem HasUniformMazurIntersectionProperty.of_uniformConvexSpace_strongDual
   have hδ_pos : 0 < δ := TauCeti.modulusOfConvexity_pos (StrongDual ℝ E) hε₁_pos
   have hδ_le1 : δ ≤ 1 := TauCeti.modulusOfConvexity_le_one (StrongDual ℝ E) ε₁
   refine ⟨1 - δ / 2, by linarith, by linarith, fun f hf ↦ ?_⟩
-  obtain ⟨v, hv⟩ := f.exists_mul_norm_lt_re_apply (by linarith : (0 : ℝ) ≤ 1 - δ / 2)
-    (by rw [hf]; linarith)
+  obtain ⟨v, hv⟩ := (StrongDual.exists_mul_norm_lt_re_apply_iff f
+    (by linarith : (0 : ℝ) ≤ 1 - δ / 2)).mpr (by rw [hf]; linarith)
   simp only [RCLike.re_to_real] at hv
   have hv_ne : v ≠ 0 := by
     rintro rfl; simp only [norm_zero, mul_zero, map_zero] at hv; linarith

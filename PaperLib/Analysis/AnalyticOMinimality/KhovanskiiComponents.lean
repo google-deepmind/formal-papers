@@ -248,7 +248,7 @@ private lemma exists_disjoint_open_cover_of_distinct_components {n L : ℕ} (hL 
     have hC_cl : IsClosed (C i) :=
       hSR_cpt.isClosed.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed.1
         (hE_cl i).isClosed
-    exact hSR_cpt.of_isClosed_subset hC_cl (by rintro _ ⟨p, -, rfl⟩; exact p.2)
+    exact hSR_cpt.of_isClosed_subset hC_cl (by rintro _ ⟨p, -, rfl⟩; exact p.property)
   have hC_disj : Pairwise fun i j ↦ Disjoint (C i) (C j) := fun i j hij ↦
     Set.disjoint_left.2 fun y hyi hyj ↦ by
       rcases hyi with ⟨p, hp, rfl⟩
@@ -491,8 +491,8 @@ theorem exists_khovanskii_single_component_bound (n r d : ℕ) (hr : r ≤ n) :
       by_contra hinf
       obtain ⟨s, hsCC, hscard⟩ := Set.Infinite.exists_subset_card_eq hinf (K + 1)
       let e : Fin (K + 1) ≃ s := (s.equivFinOfCardEq hscard).symm
-      have hpick : ∀ i : Fin (K + 1), ∃ y ∈ S, connectedComponentIn S y = (e i).1 :=
-        fun i ↦ hsCC (e i).2
+      have hpick : ∀ i : Fin (K + 1), ∃ y ∈ S, connectedComponentIn S y = (e i).val :=
+        fun i ↦ hsCC (e i).property
       choose x hxS hxeq using hpick
       have hdist : ∀ i j, i ≠ j →
           connectedComponentIn S (x i) ≠ connectedComponentIn S (x j) := fun i j hij h ↦
@@ -502,8 +502,8 @@ theorem exists_khovanskii_single_component_bound (n r d : ℕ) (hr : r ≤ n) :
     refine ⟨hfin, ?_⟩
     let s : Finset (Set (Fin n → ℝ)) := hfin.toFinset
     let e : Fin s.card ≃ s := s.equivFin.symm
-    have hpick : ∀ i : Fin s.card, ∃ y ∈ S, connectedComponentIn S y = (e i).1 :=
-      fun i ↦ (hfin.mem_toFinset).1 (e i).2
+    have hpick : ∀ i : Fin s.card, ∃ y ∈ S, connectedComponentIn S y = (e i).val :=
+      fun i ↦ (hfin.mem_toFinset).1 (e i).property
     choose x hxS hxeq using hpick
     have hdist : ∀ i j, i ≠ j →
         connectedComponentIn S (x i) ≠ connectedComponentIn S (x j) := fun i j hij h ↦
@@ -824,7 +824,7 @@ theorem exists_khovanskii_single_component_bound (n r d : ℕ) (hr : r ≤ n) :
   let proj1 : ∀ j : Fin (n + 1), (Fin (n + 1) → ℝ) →L[ℝ] ℝ :=
     fun j ↦ ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) ↦ ℝ) j
   let toPair : (Fin (n + 2) → ℝ) ≃L[ℝ] (Fin (n + 1) → ℝ) × ℝ :=
-    ContinuousLinearEquiv.equivOfInverse
+    ContinuousLinearEquiv.ofContinuousLinearMap
       (ContinuousLinearMap.prod
         (ContinuousLinearMap.pi fun j : Fin (n + 1) ↦ proj2 j.castSucc)
         (proj2 (Fin.last (n + 1))))
@@ -832,10 +832,12 @@ theorem exists_khovanskii_single_component_bound (n r d : ℕ) (hr : r ≤ n) :
         Fin.lastCases
           (ContinuousLinearMap.snd ℝ (Fin (n + 1) → ℝ) ℝ)
           (fun k ↦ (proj1 k).comp (ContinuousLinearMap.fst ℝ (Fin (n + 1) → ℝ) ℝ)) j)
-      (fun u ↦ by ext j; refine Fin.lastCases ?_ (fun k ↦ ?_) j <;> simp [proj1, proj2])
-      (fun p ↦ by ext j <;> simp [proj1, proj2])
+      (by apply ContinuousLinearMap.ext; intro p; ext j <;> simp [proj1, proj2])
+      (by
+        apply ContinuousLinearMap.ext; intro u; ext j
+        refine Fin.lastCases ?_ (fun k ↦ ?_) j <;> simp [proj1, proj2])
   let fromPair : (ℝ × (Fin (n + 1) → ℝ)) ≃L[ℝ] (Fin (n + 2) → ℝ) :=
-    ContinuousLinearEquiv.equivOfInverse
+    ContinuousLinearEquiv.ofContinuousLinearMap
       (ContinuousLinearMap.pi fun j : Fin (n + 2) ↦
         Fin.lastCases
           (ContinuousLinearMap.fst ℝ ℝ (Fin (n + 1) → ℝ))
@@ -843,8 +845,10 @@ theorem exists_khovanskii_single_component_bound (n r d : ℕ) (hr : r ≤ n) :
       (ContinuousLinearMap.prod
         (proj2 (Fin.last (n + 1)))
         (ContinuousLinearMap.pi fun j : Fin (n + 1) ↦ proj2 j.castSucc))
-      (fun p ↦ by ext j <;> simp [proj1, proj2])
-      (fun u ↦ by ext j; refine Fin.lastCases ?_ (fun k ↦ ?_) j <;> simp [proj1, proj2])
+      (by
+        apply ContinuousLinearMap.ext; intro u; ext j
+        refine Fin.lastCases ?_ (fun k ↦ ?_) j <;> simp [proj1, proj2])
+      (by apply ContinuousLinearMap.ext; intro p; ext j <;> simp [proj1, proj2])
   have hQsys_eval : (fun u i ↦ evalExpPoly hr2 (Qsys i) u) =
       fun u ↦ fromPair (Ψ (toPair u) - (ε, z₀)) := by
     ext u i
@@ -852,22 +856,23 @@ theorem exists_khovanskii_single_component_bound (n r d : ℕ) (hr : r ≤ n) :
     · simp only [Qsys, Fin.snoc_last]
       rw [evalExpPoly_def, map_sub, MvPolynomial.eval_C, ← evalExpPoly_def hr2 (lift2 Gpoly),
         hlift2_eval]
-      simp only [fromPair, toPair, Ψ, proj1, proj2, ContinuousLinearEquiv.equivOfInverse_apply,
-        ContinuousLinearMap.pi_apply, Fin.lastCases_last, ContinuousLinearMap.coe_fst',
-        Prod.fst_sub, G]
+      simp only [fromPair, toPair, Ψ, proj1, proj2,
+        ContinuousLinearEquiv.coe_ofContinuousLinearMap, ContinuousLinearMap.pi_apply,
+        Fin.lastCases_last, ContinuousLinearMap.coe_fst', Prod.fst_sub, G]
       rfl
     · simp only [Qsys, Fin.snoc_castSucc]
       rw [evalExpPoly_def, map_sub, map_sub, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C,
         Sum.elim_inl]
       have hlam_ev : MvPolynomial.eval
-          (Sum.elim u (fun k : Fin r ↦ Real.exp (u ⟨k.1, by omega⟩))) lamVar =
+          (Sum.elim u (fun k : Fin r ↦ Real.exp (u ⟨k.val, by omega⟩))) lamVar =
           u (Fin.last (n + 1)) := by
         simp [lamVar]
       rw [hlam_ev, ← evalExpPoly_def hr2 (lift2 (partialExpPoly j Gpoly)), hlift2_eval]
-      simp only [fromPair, toPair, Ψ, proj1, proj2, ContinuousLinearEquiv.equivOfInverse_apply,
-        ContinuousLinearMap.pi_apply, Fin.lastCases_castSucc, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.proj_apply, ContinuousLinearMap.coe_snd', Prod.snd_sub,
-        Pi.sub_apply, Pi.smul_apply, smul_eq_mul, gradG]
+      simp only [fromPair, toPair, Ψ, proj1, proj2,
+        ContinuousLinearEquiv.coe_ofContinuousLinearMap, ContinuousLinearMap.pi_apply,
+        Fin.lastCases_castSucc, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+        ContinuousLinearMap.coe_snd', Prod.snd_sub, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+        gradG]
       rfl
   -- Define `L` pairwise distinct nonsingular solutions `uSol i = Fin.snoc (zSol i) (lamSol i)`.
   let uSol : Fin L → Fin (n + 2) → ℝ :=

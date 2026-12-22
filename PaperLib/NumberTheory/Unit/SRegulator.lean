@@ -72,6 +72,11 @@ of nontorsion algebraic elements, reduced fundamental systems of $S$-units, and 
   `PaperLib.NumberField.SUnit.regulator_rat_singleton`,
   `PaperLib.NumberField.SUnit.absLogHeight₁_primeUnit_rat_singleton`: explicit degree-and-rank lower
   bound for $R_S(K)$ and exact sharpness evaluations over $\mathbb{Q}$.
+
+## References
+
+* Peter Koymans, Jesse Thorner, *Bounds for moments of $\ell$-torsion in class groups*,
+  arXiv:2309.07204 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -508,7 +513,7 @@ theorem exists_isFundSystem_prod_logHeight₁_le
     (a := fun i ↦ logEmbedding S (Additive.ofMul ((u ∘ Tuple.sort n) i)))
     (fun i ↦ logEmbedding_mem_unitLattice S _)
     (hu.comp _ (Tuple.sort n).injective) hmono
-  choose ε hε using fun j ↦ mem_unitLattice_iff.1 (b j).2
+  choose ε hε using fun j ↦ mem_unitLattice_iff.1 (b j).property
   have hfund : IsFundSystem (S : Set (HeightOneSpectrum (𝓞 K))) ε :=
     isFundSystem_iff_exists_basis ε |>.mpr ⟨b, fun j ↦ (hε j).symm⟩
   refine ⟨ε, hfund, ?_⟩

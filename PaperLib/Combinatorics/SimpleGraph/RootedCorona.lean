@@ -36,6 +36,11 @@ concrete finite witnesses.
   `SimpleGraph.IsAcyclic.rootedCorona`, `SimpleGraph.IsTree.rootedCorona`.
 - Concrete witnesses `SimpleGraph.connected_top_fin_three_rootedCorona_pathGraph_two`,
   `SimpleGraph.isTree_pathGraph_two_rootedCorona_pathGraph_two`, and companion lemmas.
+
+## References
+
+* Kerry Seekamp, *Orbits of toric promotion on bridge sums*, arXiv:2512.00692 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -433,20 +438,20 @@ theorem isAcyclic_induce_edgeSide_rootedCorona_inr_inl [Fintype V] [Fintype W]
       (G.rootedCorona H r).induce
         (((G.rootedCorona H r).edgeSide (.inr (u, r)) (.inl u) : Finset (V ⊕ (V × W))) :
           Set (V ⊕ (V × W))) ↪g H :=
-    { toFun x := match x.1 with
+    { toFun x := match x.val with
         | .inl _ => r
         | .inr p => p.2
       inj' x y hxy := by
         dsimp only at hxy
-        obtain ⟨wx, hwx⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u x.2
-        obtain ⟨wy, hwy⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u y.2
+        obtain ⟨wx, hwx⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u x.property
+        obtain ⟨wy, hwy⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u y.property
         apply Subtype.ext
         rw [hwx, hwy] at hxy ⊢
         simp only at hxy
         rw [hxy]
       map_rel_iff' {x y} := by
-        obtain ⟨wx, hwx⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u x.2
-        obtain ⟨wy, hwy⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u y.2
+        obtain ⟨wx, hwx⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u x.property
+        obtain ⟨wy, hwy⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u y.property
         simp [hwx, hwy] }
   exact hH.embedding emb
 
@@ -458,20 +463,20 @@ def induceEdgeSideRootedCoronaIso [Fintype V] [Fintype W] (G : SimpleGraph V)
       (((G.rootedCorona H r).edgeSide (.inr (u, r)) (.inl u) : Finset (V ⊕ (V × W))) :
         Set (V ⊕ (V × W))) ≃g H where
   toEquiv :=
-    { toFun x := match x.1 with
+    { toFun x := match x.val with
         | .inl _ => r
         | .inr p => p.2
       invFun w := ⟨.inr (u, w), by
         rw [Finset.mem_coe, edgeSide_rootedCorona_inr_inl G hH r u]
         exact Finset.mem_map.mpr ⟨w, Finset.mem_univ w, rfl⟩⟩
       left_inv x := by
-        obtain ⟨w, hw⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u x.2
+        obtain ⟨w, hw⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u x.property
         apply Subtype.ext
         simp [hw]
       right_inv w := rfl }
   map_rel_iff' {x y} := by
-    obtain ⟨wx, hwx⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u x.2
-    obtain ⟨wy, hwy⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u y.2
+    obtain ⟨wx, hwx⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u x.property
+    obtain ⟨wy, hwy⟩ := mem_edgeSide_rootedCorona_inr_inl_exists G H r u y.property
     simp [hwx, hwy]
 
 @[grind =]
@@ -494,8 +499,8 @@ def rootedCoronaRest (G : SimpleGraph V) (H : SimpleGraph W) (r : W) (u : V) :
     SimpleGraph (V ⊕ ({v : V // v ≠ u} × W)) where
   Adj
     | .inl a, .inl b => G.Adj a b
-    | .inl a, .inr p => a = p.1.1 ∧ p.2 = r
-    | .inr p, .inl b => p.1.1 = b ∧ p.2 = r
+    | .inl a, .inr p => a = p.1.val ∧ p.2 = r
+    | .inr p, .inl b => p.1.val = b ∧ p.2 = r
     | .inr p, .inr q => p.1 = q.1 ∧ H.Adj p.2 q.2
   symm.symm
     | .inl _, .inl _ => G.adj_symm
@@ -510,8 +515,8 @@ def rootedCoronaRest (G : SimpleGraph V) (H : SimpleGraph W) (r : W) (u : V) :
 theorem rootedCoronaRest_def (G : SimpleGraph V) (H : SimpleGraph W) (r : W) (u : V) :
     (G.rootedCoronaRest H r u).Adj = fun x y ↦ match x, y with
       | .inl a, .inl b => G.Adj a b
-      | .inl a, .inr p => a = p.1.1 ∧ p.2 = r
-      | .inr p, .inl b => p.1.1 = b ∧ p.2 = r
+      | .inl a, .inr p => a = p.1.val ∧ p.2 = r
+      | .inr p, .inl b => p.1.val = b ∧ p.2 = r
       | .inr p, .inr q => p.1 = q.1 ∧ H.Adj p.2 q.2 := rfl
 
 section RestAdjLemmas
@@ -524,11 +529,11 @@ theorem rootedCoronaRest_adj_inl_inl {a b : V} :
 
 @[simp, grind =]
 theorem rootedCoronaRest_adj_inl_inr {a : V} {p : {v : V // v ≠ u} × W} :
-    (G.rootedCoronaRest H r u).Adj (.inl a) (.inr p) ↔ a = p.1.1 ∧ p.2 = r := Iff.rfl
+    (G.rootedCoronaRest H r u).Adj (.inl a) (.inr p) ↔ a = p.1.val ∧ p.2 = r := Iff.rfl
 
 @[simp, grind =]
 theorem rootedCoronaRest_adj_inr_inl {p : {v : V // v ≠ u} × W} {b : V} :
-    (G.rootedCoronaRest H r u).Adj (.inr p) (.inl b) ↔ p.1.1 = b ∧ p.2 = r := Iff.rfl
+    (G.rootedCoronaRest H r u).Adj (.inr p) (.inl b) ↔ p.1.val = b ∧ p.2 = r := Iff.rfl
 
 @[simp, grind =]
 theorem rootedCoronaRest_adj_inr_inr {p q : {v : V // v ≠ u} × W} :
@@ -543,14 +548,14 @@ instance instDecidableRelRootedCoronaRestAdj [DecidableEq V] [DecidableEq W]
     (r : W) (u : V) :
     DecidableRel (G.rootedCoronaRest H r u).Adj
   | .inl a, .inl b => ‹DecidableRel G.Adj› a b
-  | .inl a, .inr p => inferInstanceAs <| Decidable (a = p.1.1 ∧ p.2 = r)
-  | .inr p, .inl b => inferInstanceAs <| Decidable (p.1.1 = b ∧ p.2 = r)
+  | .inl a, .inr p => inferInstanceAs <| Decidable (a = p.1.val ∧ p.2 = r)
+  | .inr p, .inl b => inferInstanceAs <| Decidable (p.1.val = b ∧ p.2 = r)
   | .inr p, .inr q => inferInstanceAs <| Decidable (p.1 = q.1 ∧ H.Adj p.2 q.2)
 
 /-- Canonical induced graph embedding of `G.rootedCoronaRest H r u` into `G.rootedCorona H r`. -/
 def Embedding.rootedCoronaRest (G : SimpleGraph V) (H : SimpleGraph W) (r : W) (u : V) :
     G.rootedCoronaRest H r u ↪g G.rootedCorona H r where
-  toFun := Sum.map id fun p ↦ (p.1.1, p.2)
+  toFun := Sum.map id fun p ↦ (p.1.val, p.2)
   inj' := Sum.map_injective.mpr ⟨Function.injective_id, fun ⟨⟨a, ha⟩, wa⟩ ⟨⟨b, hb⟩, wb⟩ h ↦ by
     simp only [Prod.mk.injEq] at h
     exact Prod.ext (Subtype.ext h.1) h.2⟩
@@ -566,7 +571,7 @@ theorem Embedding.rootedCoronaRest_apply_inl (G : SimpleGraph V) (H : SimpleGrap
 @[simp, grind =]
 theorem Embedding.rootedCoronaRest_apply_inr (G : SimpleGraph V) (H : SimpleGraph W) (r : W)
     (u : V) (p : {v : V // v ≠ u} × W) :
-    Embedding.rootedCoronaRest G H r u (.inr p) = .inr (p.1.1, p.2) := rfl
+    Embedding.rootedCoronaRest G H r u (.inr p) = .inr (p.1.val, p.2) := rfl
 
 /-- Single-fiber bridge-join decomposition of `G.rootedCorona H r` at base vertex `u`: splitting
 off the `u`-fiber identifies `G.rootedCorona H r` with the bridge join of
@@ -580,7 +585,7 @@ def rootedCoronaBridgeJoinIso [DecidableEq V] (G : SimpleGraph V) (H : SimpleGra
         | .inr (v, w) => if h : v = u then .inr w else .inl (.inr (⟨v, h⟩, w))
       invFun
         | .inl (.inl v) => .inl v
-        | .inl (.inr p) => .inr (p.1.1, p.2)
+        | .inl (.inr p) => .inr (p.1.val, p.2)
         | .inr w => .inr (u, w)
       left_inv
         | .inl _ => rfl
@@ -639,7 +644,7 @@ theorem rootedCoronaBridgeJoinIso_symm_apply_inl_inl [DecidableEq V] (G : Simple
 @[simp, grind =]
 theorem rootedCoronaBridgeJoinIso_symm_apply_inl_inr [DecidableEq V] (G : SimpleGraph V)
     (H : SimpleGraph W) (r : W) (u : V) (p : {v : V // v ≠ u} × W) :
-    (G.rootedCoronaBridgeJoinIso H r u).symm (.inl (.inr p)) = .inr (p.1.1, p.2) := rfl
+    (G.rootedCoronaBridgeJoinIso H r u).symm (.inl (.inr p)) = .inr (p.1.val, p.2) := rfl
 
 @[simp, grind =]
 theorem rootedCoronaBridgeJoinIso_symm_apply_inr [DecidableEq V] (G : SimpleGraph V)
@@ -654,10 +659,10 @@ def rootedCoronaRestInduceNeInlIso (G : SimpleGraph V) (H : SimpleGraph W) (r : 
   toEquiv :=
     { toFun x := match x with
         | ⟨.inl v, hv⟩ => .inl ⟨v, fun h ↦ hv (congrArg Sum.inl h)⟩
-        | ⟨.inr p, _⟩ => .inr (⟨p.1.1, p.1.2⟩, p.2)
+        | ⟨.inr p, _⟩ => .inr (⟨p.1.val, p.1.property⟩, p.2)
       invFun
-        | .inl v => ⟨.inl v.1, fun h ↦ v.2 (Sum.inl.inj h)⟩
-        | .inr p => ⟨.inr (⟨p.1.1, p.1.2⟩, p.2), by simp⟩
+        | .inl v => ⟨.inl v.val, fun h ↦ v.property (Sum.inl.inj h)⟩
+        | .inr p => ⟨.inr (⟨p.1.val, p.1.property⟩, p.2), by simp⟩
       left_inv := by
         rintro ⟨v | ⟨⟨v, hv⟩, w⟩, h⟩ <;> rfl
       right_inv := by
@@ -676,19 +681,19 @@ theorem rootedCoronaRestInduceNeInlIso_apply_inl (G : SimpleGraph V) (H : Simple
 theorem rootedCoronaRestInduceNeInlIso_apply_inr (G : SimpleGraph V) (H : SimpleGraph W)
     (r : W) (u : V) (p : {v : V // v ≠ u} × W)
     (hp : (Sum.inr p : V ⊕ ({v : V // v ≠ u} × W)) ≠ .inl u) :
-    rootedCoronaRestInduceNeInlIso G H r u ⟨.inr p, hp⟩ = .inr (⟨p.1.1, p.1.2⟩, p.2) := rfl
+    rootedCoronaRestInduceNeInlIso G H r u ⟨.inr p, hp⟩ = .inr (⟨p.1.val, p.1.property⟩, p.2) := rfl
 
 @[simp, grind =]
 theorem rootedCoronaRestInduceNeInlIso_symm_apply_inl (G : SimpleGraph V) (H : SimpleGraph W)
     (r : W) (u : V) (v : ↑({v : V | v ≠ u} : Set V)) :
     ((rootedCoronaRestInduceNeInlIso G H r u).symm (.inl v) :
-      V ⊕ ({v : V // v ≠ u} × W)) = .inl v.1 := rfl
+      V ⊕ ({v : V // v ≠ u} × W)) = .inl v.val := rfl
 
 @[simp, grind =]
 theorem rootedCoronaRestInduceNeInlIso_symm_apply_inr (G : SimpleGraph V) (H : SimpleGraph W)
     (r : W) (u : V) (p : ↑({v : V | v ≠ u} : Set V) × W) :
     ((rootedCoronaRestInduceNeInlIso G H r u).symm (.inr p) :
-      V ⊕ ({v : V // v ≠ u} × W)) = .inr (⟨p.1.1, p.1.2⟩, p.2) := rfl
+      V ⊕ ({v : V // v ≠ u} × W)) = .inr (⟨p.1.val, p.1.property⟩, p.2) := rfl
 
 /-- If `G` and `H` are preconnected, then `G.rootedCoronaRest H r u` is preconnected. -/
 protected theorem Preconnected.rootedCoronaRest {G : SimpleGraph V} {H : SimpleGraph W}

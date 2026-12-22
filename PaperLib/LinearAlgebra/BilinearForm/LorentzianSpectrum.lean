@@ -493,14 +493,6 @@ private lemma bilin_eq_zero_of_eigenvectors {B : BilinForm ℝ V} {f : V →ₗ[
       _ = a * b * B x y := by simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]; ring
   exact (mul_eq_zero.mp (by linarith : (a * b - 1) * B x y = 0)).resolve_left (sub_ne_zero.mpr hab)
 
-private lemma baseChange_one_tmul_add_I_tmul_self {B : BilinForm ℝ V} (hB : B.IsSymm) (x y : V) :
-    B.baseChange ℂ ((1 : ℂ) ⊗ₜ[ℝ] x + Complex.I ⊗ₜ[ℝ] y)
-      ((1 : ℂ) ⊗ₜ[ℝ] x + Complex.I ⊗ₜ[ℝ] y) =
-      ((B x x - B y y : ℝ) : ℂ) + ((2 * B x y : ℝ) : ℂ) * Complex.I := by
-  simp only [map_add, LinearMap.add_apply, baseChange_tmul, Complex.real_smul, hB.eq y x,
-    Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_ofNat]
-  linear_combination (B y y : ℂ) * Complex.I_mul_I
-
 private lemma baseChange_eq_zero_of_mem_eigenspace {B : BilinForm ℝ V} {f : V →ₗ[ℝ] V}
     (hf : ∀ x y, B (f x) (f y) = B x y) {z : ℂ} (hz : z * z ≠ 1) {u : ℂ ⊗[ℝ] V}
     (hu : u ∈ Module.End.eigenspace (f.baseChange ℂ) z) : B.baseChange ℂ u u = 0 := by
@@ -858,16 +850,6 @@ end RealLorentzianSpectrum
 
 section IntegralLorentzian
 
-private lemma isSymm_baseChange_real {N : Type*} [AddCommGroup N] [Module ℤ N]
-    {B : BilinForm ℤ N} (hB : B.IsSymm) : (B.baseChange ℝ).IsSymm :=
-  ⟨fun x y ↦ by
-    induction x using TensorProduct.inductionOn with
-    | add _ _ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
-    | tmul r u =>
-      induction y using TensorProduct.inductionOn with
-      | add _ _ hy₁ hy₂ => simp only [map_add, LinearMap.add_apply, hy₁, hy₂]
-      | tmul s v => simp [baseChange_tmul, hB.eq u v, mul_comm]⟩
-
 private lemma norm_multiset_prod_complex (s : Multiset ℂ) :
     ‖s.prod‖ = (s.map (fun z : ℂ ↦ ‖z‖)).prod := by
   induction s using Multiset.induction_on with
@@ -917,29 +899,12 @@ private lemma multiset_prod_lt_one_of_le_one {s : Multiset ℝ} {a : ℝ} (ha : 
   have ha_nn : 0 ≤ a := hnn a (Multiset.mem_cons_self a t)
   nlinarith
 
-private lemma baseChange_pow {R A N : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [AddCommGroup N] [Module R N] (g : N →ₗ[R] N) (m : ℕ) :
-    (g.baseChange A) ^ m = (g ^ m).baseChange A := by
-  induction m with
-  | zero =>
-    apply LinearMap.ext; intro x
-    induction x using TensorProduct.inductionOn with
-    | tmul a n => simp
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | succ k ih =>
-    rw [pow_succ, ih, pow_succ]
-    apply LinearMap.ext; intro x
-    induction x using TensorProduct.inductionOn with
-    | tmul a n => simp [mul_apply_eq_comp]
-    | add x y hx hy =>
-      rw [map_add, map_add, hx, hy]
-
 variable {M : Type*} [AddCommGroup M] [Module ℤ M] [Module.Free ℤ M] [Module.Finite ℤ M]
 
 private lemma separatingLeft_of_baseChange_hasHodgeIndexAt {B : BilinForm ℤ M} (hB : B.IsSymm)
     {h : ℝ ⊗[ℤ] M} (hH : (B.baseChange ℝ).HasHodgeIndexAt h) : B.SeparatingLeft :=
   (LinearMap.BilinForm.nondegenerate_of_nondegenerate_baseChange ℝ B (Module.Free.chooseBasis ℤ M)
-    (hH.nondegenerate (isSymm_baseChange_real hB))).1
+    (hH.nondegenerate (isSymm_iff.mpr (IsSymm.baseChange ℝ (isSymm_iff.mp hB))))).1
 
 private lemma aeval_real_charpoly_eq_zero_of_int {f : M →ₗ[ℤ] M} {z : ℂ}
     (hz : Polynomial.aeval z f.charpoly = 0) :
@@ -986,7 +951,7 @@ theorem inv_mem_rootSet_minpoly_rat_of_lorentzian_int {B : BilinForm ℤ M}
     (ha : Polynomial.aeval a f.charpoly = 0) : a⁻¹ ∈ (minpoly ℚ a).rootSet ℂ := by
   have hsep := separatingLeft_of_baseChange_hasHodgeIndexAt hB hH
   obtain ⟨ha_ne, hint⟩ := isIntegral_and_ne_zero_of_aeval_charpoly_int hB hH hf ha
-  have hBR := isSymm_baseChange_real hB
+  have hBR := isSymm_iff.mpr (IsSymm.baseChange ℝ (isSymm_iff.mp hB))
   have hfR : ∀ x y, B.baseChange ℝ (f.baseChange ℝ x) (f.baseChange ℝ y) = B.baseChange ℝ x y :=
     LinearMap.BilinForm.baseChange_baseChange_baseChange hf
   have hc0_dvd : (minpoly ℤ a).coeff 0 ∣ f.charpoly.coeff 0 := by
@@ -1074,7 +1039,8 @@ theorem isOfFinOrder_or_exists_real_gt_one_conjugate_of_lorentzian_int {B : Bili
   · push Not at hle
     obtain ⟨z, hz_mem, hz_gt⟩ := hle
     have hz_char := aeval_charpoly_of_mem_rootSet_minpoly ha hz_mem
-    have hzim := hH.im_eq_zero_of_aeval_charpoly_of_norm_ne_one (isSymm_baseChange_real hB)
+    have hzim := hH.im_eq_zero_of_aeval_charpoly_of_norm_ne_one
+      (isSymm_iff.mpr (IsSymm.baseChange ℝ (isSymm_iff.mp hB)))
       (LinearMap.BilinForm.baseChange_baseChange_baseChange hf)
       (aeval_real_charpoly_eq_zero_of_int hz_char) hz_gt.ne'
     have hmin_eq := minpoly.eq_of_irreducible_of_monic (minpoly.irreducible hint.tower_top)
@@ -1090,7 +1056,7 @@ theorem isSalem_re_of_lorentzian_int_of_orthochronous {B : BilinForm ℤ M}
     (horth : 0 < B.baseChange ℝ h (f.baseChange ℝ h)) {z : ℂ}
     (hz : Polynomial.aeval z f.charpoly = 0) (hnorm : 1 < ‖z‖)
     (hcirc : ∃ w ∈ (minpoly ℚ z).rootSet ℂ, ‖w‖ = 1) : Real.IsSalem z.re := by
-  have hBR := isSymm_baseChange_real hB
+  have hBR := isSymm_iff.mpr (IsSymm.baseChange ℝ (isSymm_iff.mp hB))
   have hfR : ∀ x y, B.baseChange ℝ (f.baseChange ℝ x) (f.baseChange ℝ y) = B.baseChange ℝ x y :=
     LinearMap.BilinForm.baseChange_baseChange_baseChange hf
   have hzim := hH.im_eq_zero_of_aeval_charpoly_of_norm_ne_one hBR hfR
@@ -1120,7 +1086,7 @@ theorem isOfFinOrder_of_fixed_timelike_int {B : BilinForm ℤ M} (hB : B.IsSymm)
     {f : M →ₗ[ℤ] M} (hf : ∀ x y, B (f x) (f y) = B x y)
     (hfix : ∃ k : ℝ ⊗[ℤ] M, 0 < B.baseChange ℝ k k ∧ f.baseChange ℝ k = k) : IsOfFinOrder f := by
   classical
-  have hBR := isSymm_baseChange_real hB
+  have hBR := isSymm_iff.mpr (IsSymm.baseChange ℝ (isSymm_iff.mp hB))
   have hfR : ∀ x y, B.baseChange ℝ (f.baseChange ℝ x) (f.baseChange ℝ y) = B.baseChange ℝ x y :=
     LinearMap.BilinForm.baseChange_baseChange_baseChange hf
   let fR : Module.End ℝ (ℝ ⊗[ℤ] M) := f.baseChange ℝ
@@ -1168,7 +1134,8 @@ theorem isOfFinOrder_of_fixed_timelike_int {B : BilinForm ℤ M} (hB : B.IsSymm)
   have h1 : (fC ^ m) ((1 : ℂ) ⊗ₜ[ℝ] ((1 : ℝ) ⊗ₜ[ℤ] x)) = (1 : ℂ) ⊗ₜ[ℝ] ((1 : ℝ) ⊗ₜ[ℤ] x) := by
     rw [hfC_pow]; rfl
   change ((f.baseChange ℝ).baseChange ℂ ^ m) _ = _ at h1
-  rw [baseChange_pow, baseChange_pow, LinearMap.baseChange_tmul, LinearMap.baseChange_tmul] at h1
+  rw [← LinearMap.baseChange_pow, ← LinearMap.baseChange_pow,
+    LinearMap.baseChange_tmul, LinearMap.baseChange_tmul] at h1
   have h2 : (1 : ℝ) ⊗ₜ[ℤ] ((f ^ m) x) = (1 : ℝ) ⊗ₜ[ℤ] x := by
     simpa [TauCeti.realPart_one_tmul] using congr_arg (TauCeti.realPart (ℝ ⊗[ℤ] M)) h1
   let b := Module.Free.chooseBasis ℤ M
@@ -1224,7 +1191,7 @@ theorem norm_eq_one_of_fixed_isotropic_lorentzForm_int {n : ℕ}
       simpa using congr_arg (fun p : ℝ × (Fin n → ℝ) ↦ p.2 i) h1
     exact hk_ne (Prod.ext (Int.cast_injective h1a) (funext fun i ↦ Int.cast_injective (h1b i)))
   exact (hasHodgeIndexAt_baseChange_lorentzForm ℤ ℝ n).norm_eq_one_of_fixed_isotropic
-    (isSymm_baseChange_real (isSymm_lorentzForm ℤ n))
+    (isSymm_iff.mpr (IsSymm.baseChange ℝ (isSymm_iff.mp (isSymm_lorentzForm ℤ n))))
     (LinearMap.BilinForm.baseChange_baseChange_baseChange hf)
     ⟨1 ⊗ₜ[ℤ] k, hkR_ne, by simp [hkk], by rw [LinearMap.baseChange_tmul, hfk]⟩
     (aeval_real_charpoly_eq_zero_of_int hz)
@@ -1366,7 +1333,7 @@ theorem isOfFinOrder_lorentzRotationWitness : IsOfFinOrder lorentzRotationWitnes
 theorem norm_eq_one_of_aeval_charpoly_lorentzRotationWitness {z : ℂ}
     (hz : Polynomial.aeval z lorentzRotationWitness.charpoly = 0) : ‖z‖ = 1 :=
   (hasHodgeIndexAt_baseChange_lorentzForm ℤ ℝ 2).norm_eq_one_of_fixed_timelike
-    (isSymm_baseChange_real (isSymm_lorentzForm ℤ 2))
+    (isSymm_iff.mpr (IsSymm.baseChange ℝ (isSymm_iff.mp (isSymm_lorentzForm ℤ 2))))
     (LinearMap.BilinForm.baseChange_baseChange_baseChange isIsometry_lorentzRotationWitness)
     ⟨1 ⊗ₜ[ℤ] (1, 0), by simp,
       by rw [LinearMap.baseChange_tmul, lorentzRotationWitness_apply_timelike]⟩

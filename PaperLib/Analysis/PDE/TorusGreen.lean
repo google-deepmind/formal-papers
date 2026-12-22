@@ -72,7 +72,7 @@ private lemma measurable_repShift (n : ℕ) (m : Fin n → ℤ) :
       toLp 2 (fun i ↦ (AddCircle.equivIco 1 0 (z i) : ℝ) + (m i : ℝ)) :=
   (EuclideanSpace.equiv (Fin n) ℝ).symm.continuous.measurable.comp <|
     measurable_pi_iff.2 fun i ↦
-      ((measurable_subtype_coe.comp (AddCircle.measurableEquivIco 1 0).measurable).comp
+      ((measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable).comp
         (measurable_pi_apply i)).add measurable_const
 
 private lemma measurable_heatKernel_uncurry (n : ℕ) :
@@ -411,7 +411,7 @@ theorem exists_bound_torusGreenKernel_compl_torusBall (n : ℕ) {δ : ℝ} (hδ 
     rw [ofEuclidean_apply]
     exact AddCircle.coe_equivIco (p := (1 : ℝ)) (a := -(1 / 2 : ℝ)) (y := z i)
   have hx_box : ∀ i, |x.ofLp i| ≤ 1 / 2 := fun i ↦ by
-    obtain ⟨h1, h2⟩ := (AddCircle.equivIco 1 (-(1 / 2 : ℝ)) (z i)).2
+    obtain ⟨h1, h2⟩ := (AddCircle.equivIco 1 (-(1 / 2 : ℝ)) (z i)).property
     exact abs_le.2 ⟨h1, by linarith⟩
   have hxδ : δ ≤ ‖x‖ := by
     by_contra hlt
@@ -628,15 +628,15 @@ theorem integral_torusGreenKernel_cos_witness :
   let k₀ : Fin 1 → ℤ := Pi.single (0 : Fin 1) (1 : ℤ)
   have hu_comp : ∀ x : EuclideanSpace ℝ (Fin 1),
       u (ofEuclidean 1 x) = Real.cos (2 * π * x.ofLp 0) := fun x ↦ by
-    have hprod : ∏ i : Fin 1, fourier (k₀ i) (ofEuclidean 1 x i) =
-        fourier (1 : ℤ) (ofEuclidean 1 x 0) := by
+    have hprod : ∏ i : Fin 1, AddCircle.fourier (k₀ i) (ofEuclidean 1 x i) =
+        AddCircle.fourier (1 : ℤ) (ofEuclidean 1 x 0) := by
       rw [Finset.prod_eq_single (0 : Fin 1)]
       · simp [k₀]
       · intro i _ hi; exact (hi (Subsingleton.elim i 0)).elim
       · simp
-    change (∏ i : Fin 1, fourier (k₀ i) (ofEuclidean 1 x i)).re = _
+    change (∏ i : Fin 1, AddCircle.fourier (k₀ i) (ofEuclidean 1 x i)).re = _
     rw [hprod]
-    simp only [ofEuclidean_apply, fourier_coe_apply, Int.cast_one]
+    simp only [ofEuclidean_apply, AddCircle.fourier_coe_apply, Int.cast_one]
     rw [show (2 * ↑π * Complex.I * 1 * ↑(x.ofLp 0) / ↑(1 : ℝ) : ℂ) =
         ↑(2 * π * x.ofLp 0) * Complex.I by push_cast; ring,
       Complex.exp_mul_I, Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im,

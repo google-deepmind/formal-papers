@@ -55,6 +55,11 @@ and the $4 \times 4$ Narain generalized metric.
   `Complex.TorusBackground.ofModuli_invert_generalizedMetric`,
   `Complex.TorusBackground.ofModuli_slTau_generalizedMetric`,
   `Complex.TorusBackground.ofModuli_slRho_generalizedMetric`.
+
+## References
+
+* Yuma Furuta, *On the classification of duality defects in $c=2$ compact boson CFTs with a
+  discrete group orbifold*, arXiv:2412.01319 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

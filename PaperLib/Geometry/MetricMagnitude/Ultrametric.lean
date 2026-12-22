@@ -45,10 +45,15 @@ $1 \le \mathrm{Mag}(X) \le \exp(\mathrm{diam}(X))$.
 
 ## Source correspondence
 
-* Layer 3 infrastructure following Leinster (*The magnitude of metric spaces*, Section 2.4).
+* Standalone theory following Leinster (*The magnitude of metric spaces*, Section 2.4).
+
+## References
+
+* Yuki Hiyoshi, *Continuity of the magnitude for finite metric spaces with nonnegative
+  weightings*, arXiv:2608.30365 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open PaperLib
 
@@ -62,7 +67,7 @@ variable {α : Type*} [Fintype α]
 
 /-- A real square matrix `A` admits a *nonnegative weighting* if there exists an entrywise
 nonnegative vector `w : α → ℝ` with `A.IsWeighting w`. -/
-def HasNonnegWeighting (A : Matrix α α ℝ) : Prop :=
+@[expose] def HasNonnegWeighting (A : Matrix α α ℝ) : Prop :=
   ∃ w : α → ℝ, (∀ i, 0 ≤ w i) ∧ A.IsWeighting w
 
 /-- Definitional unfolding of `Matrix.HasNonnegWeighting`. -/
@@ -113,11 +118,12 @@ theorem hasNonnegWeighting_submatrix_equiv {α β : Type*} [Fintype α] [Fintype
 
 /-- The $2 \times 2$ real matrix $\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}$, which has
 magnitude (unique weighting $(-1, 1)$) but no nonnegative weighting. -/
-noncomputable def notNonnegWeightableMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] noncomputable def notNonnegWeightableMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun i j ↦ if i = 0 then (if j = 0 then 1 else 2) else (if j = 0 then 3 else 4)
 
 /-- `Matrix.notNonnegWeightableMatrix` has magnitude (`Matrix.HasMagnitude`). -/
 theorem hasMagnitude_notNonnegWeightableMatrix : notNonnegWeightableMatrix.HasMagnitude := by
+  rw [hasMagnitude_iff]
   refine ⟨⟨fun i ↦ if i = 0 then -1 else 1, ?_⟩,
     ⟨fun i ↦ if i = 0 then -1 / 2 else 1 / 2, ?_⟩⟩
   · rw [isWeighting_iff_sum]; intro i; rw [Fin.sum_univ_two]
@@ -149,7 +155,7 @@ section NonnegMetricWeighting
 variable {M : Type*} [PseudoMetricSpace M]
 
 /-- Predicate expressing that `F : Finset M` admits a nonnegative weighting at scale `t : ℝ`. -/
-def HasNonnegWeightingAt (F : Finset M) (t : ℝ) : Prop :=
+@[expose] def HasNonnegWeightingAt (F : Finset M) (t : ℝ) : Prop :=
   (MagnitudeHomology.similarityMatrix (↥F) (Real.exp (-t))).HasNonnegWeighting
 
 /-- Definitional unfolding of `Metric.HasNonnegWeightingAt`. -/
@@ -176,7 +182,7 @@ theorem hasNonnegWeightingAt_iff_exists_isWeightingVector (F : Finset M) (t : �
 
 /-- Predicate expressing that `F : Finset M` admits a nonnegative weighting at unit scale
 `t = 1`. -/
-def HasNonnegWeighting (F : Finset M) : Prop :=
+@[expose] def HasNonnegWeighting (F : Finset M) : Prop :=
   HasNonnegWeightingAt F 1
 
 /-- Definitional unfolding of `Metric.HasNonnegWeighting`. -/
@@ -242,11 +248,11 @@ section IsometryAndUniv
 
 private noncomputable def mapSubtypeEquiv {M N : Type*} (f : M ↪ N) (F : Finset M) :
     ↥F ≃ ↥(F.map f) where
-  toFun x := ⟨f x.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨(Finset.mem_map.mp y.2).choose, (Finset.mem_map.mp y.2).choose_spec.1⟩
+  toFun x := ⟨f x.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨(Finset.mem_map.mp y.property).choose, (Finset.mem_map.mp y.property).choose_spec.1⟩
   left_inv x := Subtype.ext <| f.injective <|
-    (Finset.mem_map.mp (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)).choose_spec.2
-  right_inv y := Subtype.ext (Finset.mem_map.mp y.2).choose_spec.2
+    (Finset.mem_map.mp (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)).choose_spec.2
+  right_inv y := Subtype.ext (Finset.mem_map.mp y.property).choose_spec.2
 
 private lemma similarityMatrix_map_submatrix {M N : Type*} [PseudoMetricSpace M]
     [PseudoMetricSpace N] {f : M → N} (hf : Isometry f) (hf_inj : Function.Injective f)
@@ -255,7 +261,7 @@ private lemma similarityMatrix_map_submatrix {M N : Type*} [PseudoMetricSpace M]
       (mapSubtypeEquiv ⟨f, hf_inj⟩ F) (mapSubtypeEquiv ⟨f, hf_inj⟩ F) =
       MagnitudeHomology.similarityMatrix (↥F) q := by
   ext x y; simp only [Matrix.submatrix_apply, MagnitudeHomology.similarityMatrix_apply]
-  exact congrArg (q ^ ·) (hf.dist_eq x.1 y.1)
+  exact congrArg (q ^ ·) (hf.dist_eq x.val y.val)
 
 /-- Isometric embeddings preserve `Metric.HasNonnegWeightingAt`. -/
 theorem _root_.Isometry.hasNonnegWeightingAt_map {M N : Type*} [PseudoMetricSpace M]
@@ -275,7 +281,7 @@ theorem _root_.Isometry.hasNonnegWeighting_map {M N : Type*} [PseudoMetricSpace 
 
 private def univSubtypeEquiv (X : Type*) [Fintype X] :
     ↥(Finset.univ : Finset X) ≃ X where
-  toFun x := x.1
+  toFun x := x.val
   invFun x := ⟨x, Finset.mem_univ x⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -283,13 +289,13 @@ private def univSubtypeEquiv (X : Type*) [Fintype X] :
 private lemma isWeightingVector_univ_iff {X : Type*} [PseudoMetricSpace X] [Fintype X]
     (q : ℝ) (w : X → ℝ) :
     MagnitudeHomology.IsWeightingVector (X := ↥(Finset.univ : Finset X)) q
-      (fun x ↦ w x.1) ↔ MagnitudeHomology.IsWeightingVector q w := by
+      (fun x ↦ w x.val) ↔ MagnitudeHomology.IsWeightingVector q w := by
   rw [MagnitudeHomology.isWeightingVector_iff_sum, MagnitudeHomology.isWeightingVector_iff_sum]
   simp only [Subtype.dist_eq]
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · exact ((univSubtypeEquiv X).sum_comp (fun y ↦ q ^ dist x y * w y)).symm.trans
       (h ⟨x, Finset.mem_univ x⟩)
-  · exact ((univSubtypeEquiv X).sum_comp (fun y ↦ q ^ dist x.1 y * w y)).trans (h x.1)
+  · exact ((univSubtypeEquiv X).sum_comp (fun y ↦ q ^ dist x.val y * w y)).trans (h x.val)
 
 /-- Characterization of `Metric.HasNonnegWeighting (Finset.univ : Finset X)` in terms of
 weighting vectors on `X`. -/
@@ -300,7 +306,7 @@ theorem hasNonnegWeighting_univ_iff {X : Type*} [PseudoMetricSpace X] [Fintype X
   rw [hasNonnegWeighting_iff_exists_isWeightingVector]
   refine ⟨fun ⟨w, hw0, hw⟩ ↦ ⟨fun x ↦ w ⟨x, Finset.mem_univ x⟩,
     fun x ↦ hw0 ⟨x, Finset.mem_univ x⟩, (isWeightingVector_univ_iff _ _).mp hw⟩,
-    fun ⟨w, hw0, hw⟩ ↦ ⟨fun x ↦ w x.1, fun x ↦ hw0 x.1,
+    fun ⟨w, hw0, hw⟩ ↦ ⟨fun x ↦ w x.val, fun x ↦ hw0 x.val,
     (isWeightingVector_univ_iff _ _).mpr hw⟩⟩
 
 /-- Any unit-scale weighting vector `w` on a finite pseudo-metric space `X` computes
@@ -373,7 +379,7 @@ private lemma fiber_weight_eq {X : Type*} (S : Setoid X)
     (c : Quotient S → ℝ)
     (v : ∀ q : Quotient S, {x : X // Quotient.mk S x = q} → ℝ)
     (q : Quotient S) (a : {x : X // Quotient.mk S x = q}) :
-    c (Quotient.mk S a.1) * v (Quotient.mk S a.1) ⟨a.1, rfl⟩ = c q * v q a := by
+    c (Quotient.mk S a.val) * v (Quotient.mk S a.val) ⟨a.val, rfl⟩ = c q * v q a := by
   rcases a with ⟨x, rfl⟩; rfl
 
 private lemma exists_max_dist_pair (X : Type*) [PseudoMetricSpace X] [Finite X]
@@ -434,7 +440,7 @@ private theorem exists_nonneg_weighting_ultrametric_aux :
       have hC_lt_dist : ∀ (q : Q) (a b : C q), dist a b < D₀ := by
         intro q a b
         rw [Subtype.dist_eq]
-        exact Quotient.exact (a.2.trans b.2.symm)
+        exact Quotient.exact (a.property.trans b.property.symm)
       have hC_card_lt : ∀ q : Q, Fintype.card (C q) < Fintype.card X := by
         intro q
         by_cases hq1 : Quotient.mk S x₁ = q
@@ -507,9 +513,9 @@ private theorem exists_nonneg_weighting_ultrametric_aux :
       let w : X → ℝ := fun x ↦ c (Quotient.mk S x) * v (Quotient.mk S x) ⟨x, rfl⟩
       have hsum_w : ∑ x : X, w x = A / (1 + Real.exp (-D₀) * A) := by
         rw [← Fintype.sum_fiberwise (Quotient.mk S) w]
-        have hfiber : ∀ q : Q, ∑ a : C q, w a.1 = α q / (1 + Real.exp (-D₀) * A) := by
+        have hfiber : ∀ q : Q, ∑ a : C q, w a.val = α q / (1 + Real.exp (-D₀) * A) := by
           intro q
-          have hcongr : ∑ a : C q, w a.1 = ∑ a : C q, c q * v q a :=
+          have hcongr : ∑ a : C q, w a.val = ∑ a : C q, c q * v q a :=
             Finset.sum_congr rfl fun a _ ↦ fiber_weight_eq S c v q a
           rw [hcongr, ← Finset.mul_sum]
           change c q * M q = α q / (1 + Real.exp (-D₀) * A)
@@ -543,12 +549,12 @@ private theorem exists_nonneg_weighting_ultrametric_aux :
         let q₀ : Q := Quotient.mk S x
         rw [← Fintype.sum_fiberwise (Quotient.mk S) (fun y ↦ Real.exp (-1) ^ dist x y * w y)]
         have hterm : ∀ q : Q,
-            (∑ a : C q, Real.exp (-1) ^ dist x a.1 * w a.1) =
+            (∑ a : C q, Real.exp (-1) ^ dist x a.val * w a.val) =
               if q = q₀ then c q₀
               else Real.exp (-D₀) * α q / (1 + Real.exp (-D₀) * A) := by
           intro q
-          have hcongr : (∑ a : C q, Real.exp (-1) ^ dist x a.1 * w a.1) =
-              ∑ a : C q, Real.exp (-1) ^ dist x a.1 * (c q * v q a) :=
+          have hcongr : (∑ a : C q, Real.exp (-1) ^ dist x a.val * w a.val) =
+              ∑ a : C q, Real.exp (-1) ^ dist x a.val * (c q * v q a) :=
             Finset.sum_congr rfl fun a _ ↦ by
               dsimp [w]
               rw [fiber_weight_eq S c v q a]
@@ -556,20 +562,20 @@ private theorem exists_nonneg_weighting_ultrametric_aux :
           split_ifs with hq
           · have hweight_q :=
               (MagnitudeHomology.isWeightingVector_iff_sum).mp (hvw q) ⟨x, hq.symm⟩
-            have hmul : (∑ a : C q, Real.exp (-1) ^ dist x a.1 * (c q * v q a)) =
+            have hmul : (∑ a : C q, Real.exp (-1) ^ dist x a.val * (c q * v q a)) =
                 c q * ∑ a : C q, Real.exp (-1) ^ dist (⟨x, hq.symm⟩ : C q) a * v q a := by
               rw [Finset.mul_sum]
               refine Finset.sum_congr rfl fun a _ ↦ ?_
               rw [Subtype.dist_eq]
               ring
             rw [hmul, hweight_q, mul_one, hq]
-          · have hdist_eq : ∀ a : C q, Real.exp (-1) ^ dist x a.1 = Real.exp (-D₀) := by
+          · have hdist_eq : ∀ a : C q, Real.exp (-1) ^ dist x a.val = Real.exp (-D₀) := by
               intro a
-              have hne : Quotient.mk S x ≠ Quotient.mk S a.1 := by
-                rw [a.2]; exact Ne.symm hq
+              have hne : Quotient.mk S x ≠ Quotient.mk S a.val := by
+                rw [a.property]; exact Ne.symm hq
               rw [dist_eq_of_mk_ne hD₀_pos' hmax hne, ← Real.exp_mul]
               congr 1; ring
-            have hmul : (∑ a : C q, Real.exp (-1) ^ dist x a.1 * (c q * v q a)) =
+            have hmul : (∑ a : C q, Real.exp (-1) ^ dist x a.val * (c q * v q a)) =
                 Real.exp (-D₀) * c q * ∑ a : C q, v q a := by
               rw [Finset.mul_sum]
               refine Finset.sum_congr rfl fun a _ ↦ ?_

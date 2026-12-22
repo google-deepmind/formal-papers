@@ -10,7 +10,7 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import Mathlib.Topology.Semicontinuity.Basic
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Generalized Hukuhara Interval Calculus
@@ -41,6 +41,11 @@ of finite forward directional $gH$-derivatives in the interior of the effective 
   `NumericalAnalysis.convex_extIVF_locally_gHLipschitzOn_interior`,
   `NumericalAnalysis.convex_extIVF_exists_ghDirDeriv_le`,
   `NumericalAnalysis.not_exists_ghDirDeriv_at_boundary_sqrt`.
+
+## References
+
+* Wei Liu, Muhammad Aamir Ali, Yanrong An, *New Interval Calculus with Application to Interval
+  Differential Equations*, arXiv:2511.21696 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

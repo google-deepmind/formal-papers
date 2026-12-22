@@ -820,7 +820,7 @@ theorem IsGRieszSequenceWithBounds.isGRieszBasisWithBounds_domRestrict_range
     have horth : (w : H) ∈ Mᗮ := by
       rw [ContinuousLinearMap.orthogonal_range, adjoint_gSynthesisCLM]
       exact hker
-    have hinner : ⟪(w : H), (w : H)⟫_𝕜 = 0 := horth (w : H) w.2
+    have hinner : ⟪(w : H), (w : H)⟫_𝕜 = 0 := horth (w : H) w.property
     exact Subtype.ext (inner_self_eq_zero.mp hinner)
   · have hsum_coe : ((∑ i ∈ s, ((Λ i).comp M.subtypeL).adjoint (g i) : M) : H) =
         ∑ i ∈ s, (Λ i).adjoint (g i) :=

@@ -61,6 +61,9 @@ For `n = 3 ^ α` and `n = 2 * 3 ^ α` (`0 < α`), every iterated totient remains
 
 * C. F. Gauss, *Disquisitiones Arithmeticae*, Arts. 52–89.
 * K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, Chapter 4.
+* Jana Hamza, Mohammad EL Hindi, Seifeddine Kadri, Therrar Kadri, Yahya Awad, *Extending the
+  ElGamal Cryptosystem to the Third Group of Units of $\Z_{n}$*, arXiv:2504.15202 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -627,7 +630,7 @@ section Benchmarks
 
 private lemma isPrimitiveRootUnit_of_pow_eq_one {m : ℕ} [NeZero m] (g : (ZMod m)ˣ)
     (hpow : g ^ m.totient = 1)
-    (hne : ∀ d : Fin m.totient, d.1 ∣ m.totient → g ^ d.1 ≠ 1) :
+    (hne : ∀ d : Fin m.totient, d.val ∣ m.totient → g ^ d.val ≠ 1) :
     IsPrimitiveRootUnit m g := by
   rw [isPrimitiveRootUnit_iff_orderOf_eq]
   have hdvd : orderOf g ∣ m.totient := orderOf_dvd_of_pow_eq_one hpow

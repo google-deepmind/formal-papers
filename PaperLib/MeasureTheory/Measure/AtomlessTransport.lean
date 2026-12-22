@@ -52,6 +52,11 @@ non-vacuity and sharpness witnesses showing that atomlessness cannot be omitted.
   `MeasureTheory.not_exists_measurePreserving_dirac_fairCoin`,
   `MeasureTheory.exists_probabilityMeasure_not_measurePreserving_real`: positive `[Nontrivial]` and
   sharp negative witnesses.
+
+## References
+
+* Yuetian Luo, Rina Foygel Barber, *Is Algorithmic Stability Testable? A Unified Framework under
+  Computational Constraints*, arXiv:2405.15107 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +152,7 @@ private structure DyadicLevel {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
 private lemma exists_dyadicLevel_succ {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     [IsAtomless P] [IsProbabilityMeasure P] {n : ℕ} (L : DyadicLevel P n) :
     ∃ L' : DyadicLevel P (n + 1), ∀ (k : Fin (2 ^ n)) (b : Bool),
-      L'.cell ⟨2 * k.1 + b.toNat, two_mul_add_bit_lt k.2 b⟩ ⊆ L.cell k := by
+      L'.cell ⟨2 * k.val + b.toNat, two_mul_add_bit_lt k.isLt b⟩ ⊆ L.cell k := by
   classical
   have hhalf : ∀ k : Fin (2 ^ n), ((2 : ℝ≥0∞) ^ (n + 1))⁻¹ ≤ P (L.cell k) := fun k ↦ by
     rw [L.mass k, pow_succ]
@@ -169,53 +174,53 @@ private lemma exists_dyadicLevel_succ {Ω : Type*} [MeasurableSpace Ω] (P : Mea
     conv_lhs => enter [1]; rw [h2]
     exact ENNReal.add_sub_cancel_right (by simp [ENNReal.mul_eq_top])
   let cell' : Fin (2 ^ (n + 1)) → Set Ω := fun j ↦
-    if hj : j.1 % 2 = 0 then left ⟨j.1 / 2, div_two_lt_pow j.2⟩
-    else right ⟨j.1 / 2, div_two_lt_pow j.2⟩
+    if hj : j.val % 2 = 0 then left ⟨j.val / 2, div_two_lt_pow j.isLt⟩
+    else right ⟨j.val / 2, div_two_lt_pow j.isLt⟩
   have hcell'_even : ∀ k : Fin (2 ^ n),
-      cell' ⟨2 * k.1, two_mul_add_bit_lt k.2 false⟩ = left k := fun k ↦ by
+      cell' ⟨2 * k.val, two_mul_add_bit_lt k.isLt false⟩ = left k := fun k ↦ by
     have hk2 :
-        (⟨(2 * k.1) / 2, div_two_lt_pow (two_mul_add_bit_lt k.2 false)⟩ : Fin (2 ^ n)) = k :=
+        (⟨(2 * k.val) / 2, div_two_lt_pow (two_mul_add_bit_lt k.isLt false)⟩ : Fin (2 ^ n)) = k :=
       Fin.ext (by dsimp; omega)
     simp only [cell', Nat.mul_mod_right, ↓reduceDIte, hk2]
   have hcell'_odd : ∀ k : Fin (2 ^ n),
-      cell' ⟨2 * k.1 + 1, two_mul_add_bit_lt k.2 true⟩ = right k := fun k ↦ by
-    have hmod : (2 * k.1 + 1) % 2 ≠ 0 := by omega
-    have hk2 : (⟨(2 * k.1 + 1) / 2, div_two_lt_pow (two_mul_add_bit_lt k.2 true)⟩ :
+      cell' ⟨2 * k.val + 1, two_mul_add_bit_lt k.isLt true⟩ = right k := fun k ↦ by
+    have hmod : (2 * k.val + 1) % 2 ≠ 0 := by omega
+    have hk2 : (⟨(2 * k.val + 1) / 2, div_two_lt_pow (two_mul_add_bit_lt k.isLt true)⟩ :
         Fin (2 ^ n)) = k := Fin.ext (by dsimp; omega)
     simp only [cell', hmod, ↓reduceDIte, hk2]
   refine ⟨⟨cell', ?_, ?_, ?_, ?_⟩, fun k b ↦ ?_⟩
-  · intro j; by_cases hj : j.1 % 2 = 0 <;> simp [cell', hj, hleft_meas, hright_meas]
+  · intro j; by_cases hj : j.val % 2 = 0 <;> simp [cell', hj, hleft_meas, hright_meas]
   · intro j₁ j₂ hne
     change Disjoint (cell' j₁) (cell' j₂)
     have hsub : ∀ j : Fin (2 ^ (n + 1)),
-        cell' j ⊆ L.cell ⟨j.1 / 2, div_two_lt_pow j.2⟩ := fun j ↦ by
-      by_cases hj : j.1 % 2 = 0
+        cell' j ⊆ L.cell ⟨j.val / 2, div_two_lt_pow j.isLt⟩ := fun j ↦ by
+      by_cases hj : j.val % 2 = 0
       · simp [cell', hj, hleft_sub]
       · simp [cell', hj, right, sdiff_subset]
-    by_cases hdiv : j₁.1 / 2 = j₂.1 / 2
-    · have hmod : j₁.1 % 2 ≠ j₂.1 % 2 := fun hm ↦ hne (Fin.ext (by omega))
-      have hk : (⟨j₁.1 / 2, div_two_lt_pow j₁.2⟩ : Fin (2 ^ n)) =
-          ⟨j₂.1 / 2, div_two_lt_pow j₂.2⟩ := Fin.ext hdiv
-      by_cases hj₁ : j₁.1 % 2 = 0
-      · have hj₂ : j₂.1 % 2 ≠ 0 := by omega
+    by_cases hdiv : j₁.val / 2 = j₂.val / 2
+    · have hmod : j₁.val % 2 ≠ j₂.val % 2 := fun hm ↦ hne (Fin.ext (by omega))
+      have hk : (⟨j₁.val / 2, div_two_lt_pow j₁.isLt⟩ : Fin (2 ^ n)) =
+          ⟨j₂.val / 2, div_two_lt_pow j₂.isLt⟩ := Fin.ext hdiv
+      by_cases hj₁ : j₁.val % 2 = 0
+      · have hj₂ : j₂.val % 2 ≠ 0 := by omega
         simp only [cell', hj₁, hj₂, ↓reduceDIte, hk]
         exact disjoint_sdiff_right
-      · have hj₂ : j₂.1 % 2 = 0 := by omega
+      · have hj₂ : j₂.val % 2 = 0 := by omega
         simp only [cell', hj₁, hj₂, ↓reduceDIte, hk]
         exact disjoint_sdiff_left
     · exact (L.disj (Fin.ne_of_val_ne hdiv)).mono (hsub j₁) (hsub j₂)
   · rw [← L.union_eq]
     refine Subset.antisymm
-      (iUnion_subset fun j ↦ subset_iUnion_of_subset ⟨j.1 / 2, div_two_lt_pow j.2⟩ ?_)
+      (iUnion_subset fun j ↦ subset_iUnion_of_subset ⟨j.val / 2, div_two_lt_pow j.isLt⟩ ?_)
       (iUnion_subset fun k ↦ ?_)
-    · by_cases hj : j.1 % 2 = 0
+    · by_cases hj : j.val % 2 = 0
       · simp [cell', hj, hleft_sub]
       · simp [cell', hj, right, sdiff_subset]
     · have hu : L.cell k = left k ∪ right k := (union_sdiff_cancel (hleft_sub k)).symm
       rw [hu, ← hcell'_even k, ← hcell'_odd k]
-      exact union_subset (subset_iUnion cell' ⟨2 * k.1, two_mul_add_bit_lt k.2 false⟩)
-        (subset_iUnion cell' ⟨2 * k.1 + 1, two_mul_add_bit_lt k.2 true⟩)
-  · intro j; by_cases hj : j.1 % 2 = 0 <;> simp [cell', hj, hleft_mass, hright_mass]
+      exact union_subset (subset_iUnion cell' ⟨2 * k.val, two_mul_add_bit_lt k.isLt false⟩)
+        (subset_iUnion cell' ⟨2 * k.val + 1, two_mul_add_bit_lt k.isLt true⟩)
+  · intro j; by_cases hj : j.val % 2 = 0 <;> simp [cell', hj, hleft_mass, hright_mass]
   · cases b
     · simpa [Bool.toNat, hcell'_even k] using hleft_sub k
     · simp [Bool.toNat, hcell'_odd k, right]
@@ -233,7 +238,7 @@ private noncomputable def dyadicTower {Ω : Type*} [MeasurableSpace Ω] (P : Mea
 
 private lemma dyadicTower_succ_sub {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     [IsAtomless P] [IsProbabilityMeasure P] (n : ℕ) (k : Fin (2 ^ n)) (b : Bool) :
-    (dyadicTower P (n + 1)).cell ⟨2 * k.1 + b.toNat, two_mul_add_bit_lt k.2 b⟩ ⊆
+    (dyadicTower P (n + 1)).cell ⟨2 * k.val + b.toNat, two_mul_add_bit_lt k.isLt b⟩ ⊆
       (dyadicTower P n).cell k :=
   (Classical.choose_spec (exists_dyadicLevel_succ P (dyadicTower P n))) k b
 
@@ -262,16 +267,16 @@ private lemma eq_dyadicIdx_of_mem {Ω : Type*} [MeasurableSpace Ω] (P : Measure
 
 private lemma dyadicIdx_succ_div_two {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     [IsAtomless P] [IsProbabilityMeasure P] (n : ℕ) (ω : Ω) :
-    (dyadicIdx P (n + 1) ω).1 / 2 = (dyadicIdx P n ω).1 := by
+    (dyadicIdx P (n + 1) ω).val / 2 = (dyadicIdx P n ω).val := by
   let j := dyadicIdx P (n + 1) ω
   have hj : ω ∈ (dyadicTower P (n + 1)).cell j := mem_dyadicIdx P (n + 1) ω
-  let k : Fin (2 ^ n) := ⟨j.1 / 2, div_two_lt_pow j.2⟩
+  let k : Fin (2 ^ n) := ⟨j.val / 2, div_two_lt_pow j.isLt⟩
   have hjk : (dyadicTower P (n + 1)).cell j ⊆ (dyadicTower P n).cell k := by
-    rcases Nat.mod_two_eq_zero_or_one j.1 with hm | hm
-    · have hj' : j = ⟨2 * k.1 + (false : Bool).toNat, two_mul_add_bit_lt k.2 false⟩ :=
+    rcases Nat.mod_two_eq_zero_or_one j.val with hm | hm
+    · have hj' : j = ⟨2 * k.val + (false : Bool).toNat, two_mul_add_bit_lt k.isLt false⟩ :=
         Fin.ext (by simp [k]; omega)
       simpa only [hj'] using dyadicTower_succ_sub P n k false
-    · have hj' : j = ⟨2 * k.1 + (true : Bool).toNat, two_mul_add_bit_lt k.2 true⟩ :=
+    · have hj' : j = ⟨2 * k.val + (true : Bool).toNat, two_mul_add_bit_lt k.isLt true⟩ :=
         Fin.ext (by simp [k]; omega)
       simpa only [hj'] using dyadicTower_succ_sub P n k true
   have hkeq : k = dyadicIdx P n ω := eq_dyadicIdx_of_mem P (hjk hj)
@@ -279,7 +284,7 @@ private lemma dyadicIdx_succ_div_two {Ω : Type*} [MeasurableSpace Ω] (P : Meas
 
 private noncomputable def dyadicBranchBit {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     [IsAtomless P] [IsProbabilityMeasure P] (n : ℕ) (ω : Ω) : Bool :=
-  decide ((dyadicIdx P (n + 1) ω).1 % 2 = 1)
+  decide ((dyadicIdx P (n + 1) ω).val % 2 = 1)
 
 private noncomputable def dyadicTreeMap {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     [IsAtomless P] [IsProbabilityMeasure P] (ω : Ω) (n : ℕ) : Bool :=
@@ -289,19 +294,19 @@ private lemma dyadicBranchBit_eq_true_iff {Ω : Type*} [MeasurableSpace Ω] (P :
     [IsAtomless P] [IsProbabilityMeasure P] (n : ℕ) (ω : Ω) :
     dyadicBranchBit P n ω = true ↔
       ω ∈ ⋃ k : Fin (2 ^ n), (dyadicTower P (n + 1)).cell
-        ⟨2 * k.1 + 1, two_mul_add_bit_lt k.2 true⟩ := by
+        ⟨2 * k.val + 1, two_mul_add_bit_lt k.isLt true⟩ := by
   simp only [dyadicBranchBit, decide_eq_true_eq, mem_iUnion]
   constructor
   · intro hmod
     have hdiv := dyadicIdx_succ_div_two P n ω
     refine ⟨dyadicIdx P n ω, ?_⟩
-    have hj : (⟨2 * (dyadicIdx P n ω).1 + 1, two_mul_add_bit_lt (dyadicIdx P n ω).2 true⟩ :
+    have hj : (⟨2 * (dyadicIdx P n ω).val + 1, two_mul_add_bit_lt (dyadicIdx P n ω).isLt true⟩ :
         Fin (2 ^ (n + 1))) = dyadicIdx P (n + 1) ω := Fin.ext (by dsimp; omega)
     rw [hj]
     exact mem_dyadicIdx P (n + 1) ω
   · rintro ⟨k, hk⟩
     have hk_eq := (eq_dyadicIdx_of_mem P hk).symm
-    have hkval : (dyadicIdx P (n + 1) ω).1 = 2 * k.1 + 1 := congrArg Fin.val hk_eq
+    have hkval : (dyadicIdx P (n + 1) ω).val = 2 * k.val + 1 := congrArg Fin.val hk_eq
     omega
 
 private lemma measurable_dyadicTreeMap {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
@@ -309,7 +314,7 @@ private lemma measurable_dyadicTreeMap {Ω : Type*} [MeasurableSpace Ω] (P : Me
   refine measurable_pi_iff.mpr fun n ↦ ?_
   have htrue : (fun ω ↦ dyadicTreeMap P ω n) ⁻¹' {true} =
       ⋃ k : Fin (2 ^ n), (dyadicTower P (n + 1)).cell
-        ⟨2 * k.1 + 1, two_mul_add_bit_lt k.2 true⟩ := by
+        ⟨2 * k.val + 1, two_mul_add_bit_lt k.isLt true⟩ := by
     ext ω; exact dyadicBranchBit_eq_true_iff P n ω
   have hfalse : (fun ω ↦ dyadicTreeMap P ω n) ⁻¹' {false} =
       ((fun ω ↦ dyadicTreeMap P ω n) ⁻¹' {true})ᶜ := by
@@ -342,9 +347,9 @@ private lemma dyadicTreeMap_preimage_pi_range {Ω : Type*} [MeasurableSpace Ω] 
     ext ω
     simp [dyadicTower]
   | succ m ih =>
-    obtain ⟨k, hk⟩ := ih (fun i ↦ x ⟨i.1, Nat.lt_succ_of_lt i.2⟩)
+    obtain ⟨k, hk⟩ := ih (fun i ↦ x ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
     let b : Bool := x ⟨m, Nat.lt_succ_self m⟩
-    refine ⟨⟨2 * k.1 + b.toNat, two_mul_add_bit_lt k.2 b⟩, ?_⟩
+    refine ⟨⟨2 * k.val + b.toNat, two_mul_add_bit_lt k.isLt b⟩, ?_⟩
     ext ω
     have hsplit : (dyadicTreeMap P ω) ∈
           (Finset.range (m + 1) : Set ℕ).pi
@@ -374,38 +379,38 @@ private lemma dyadicTreeMap_preimage_pi_range {Ω : Type*} [MeasurableSpace Ω] 
     · rintro ⟨hωk, hbm⟩
       have hkeq : k = dyadicIdx P m ω := eq_dyadicIdx_of_mem P hωk
       have hdiv := dyadicIdx_succ_div_two P m ω
-      have hmod : (dyadicIdx P (m + 1) ω).1 % 2 = b.toNat := by
+      have hmod : (dyadicIdx P (m + 1) ω).val % 2 = b.toNat := by
         cases hb : b
         · rw [hb] at hbm
-          have hbm' : decide ((dyadicIdx P (m + 1) ω).1 % 2 = 1) = false := hbm
-          have hne : (dyadicIdx P (m + 1) ω).1 % 2 ≠ 1 := decide_eq_false_iff_not.mp hbm'
-          change (dyadicIdx P (m + 1) ω).1 % 2 = 0
+          have hbm' : decide ((dyadicIdx P (m + 1) ω).val % 2 = 1) = false := hbm
+          have hne : (dyadicIdx P (m + 1) ω).val % 2 ≠ 1 := decide_eq_false_iff_not.mp hbm'
+          change (dyadicIdx P (m + 1) ω).val % 2 = 0
           omega
         · rw [hb] at hbm
-          have hbm' : decide ((dyadicIdx P (m + 1) ω).1 % 2 = 1) = true := hbm
+          have hbm' : decide ((dyadicIdx P (m + 1) ω).val % 2 = 1) = true := hbm
           exact decide_eq_true_eq.mp hbm'
-      have hj : (⟨2 * k.1 + b.toNat, two_mul_add_bit_lt k.2 b⟩ :
+      have hj : (⟨2 * k.val + b.toNat, two_mul_add_bit_lt k.isLt b⟩ :
           Fin (2 ^ (m + 1))) = dyadicIdx P (m + 1) ω := Fin.ext (by
-        have hkval : k.1 = (dyadicIdx P m ω).1 := congrArg Fin.val hkeq
+        have hkval : k.val = (dyadicIdx P m ω).val := congrArg Fin.val hkeq
         dsimp
         omega)
       rw [hj]
       exact mem_dyadicIdx P (m + 1) ω
     · intro hω
       refine ⟨dyadicTower_succ_sub P m k b hω, ?_⟩
-      have hjeq : (⟨2 * k.1 + b.toNat, two_mul_add_bit_lt k.2 b⟩ : Fin (2 ^ (m + 1))) =
+      have hjeq : (⟨2 * k.val + b.toNat, two_mul_add_bit_lt k.isLt b⟩ : Fin (2 ^ (m + 1))) =
           dyadicIdx P (m + 1) ω := eq_dyadicIdx_of_mem P hω
-      have hjeq_val : 2 * k.1 + b.toNat = (dyadicIdx P (m + 1) ω).1 := congrArg Fin.val hjeq
+      have hjeq_val : 2 * k.val + b.toNat = (dyadicIdx P (m + 1) ω).val := congrArg Fin.val hjeq
       cases hb : b
       · rw [hb] at hjeq_val
-        have h0 : (dyadicIdx P (m + 1) ω).1 % 2 = 0 := by
+        have h0 : (dyadicIdx P (m + 1) ω).val % 2 = 0 := by
           dsimp [Bool.toNat] at hjeq_val; omega
-        change decide ((dyadicIdx P (m + 1) ω).1 % 2 = 1) = false
+        change decide ((dyadicIdx P (m + 1) ω).val % 2 = 1) = false
         simp [h0]
       · rw [hb] at hjeq_val
-        have h1 : (dyadicIdx P (m + 1) ω).1 % 2 = 1 := by
+        have h1 : (dyadicIdx P (m + 1) ω).val % 2 = 1 := by
           dsimp [Bool.toNat] at hjeq_val; omega
-        change decide ((dyadicIdx P (m + 1) ω).1 % 2 = 1) = true
+        change decide ((dyadicIdx P (m + 1) ω).val % 2 = 1) = true
         simp [h1]
 
 private lemma measurePreserving_dyadicTreeMap {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
@@ -434,8 +439,8 @@ private lemma measurePreserving_dyadicTreeMap {Ω : Type*} [MeasurableSpace Ω] 
       rw [huniv]
       exact measure_univ
   rw [Measure.map_apply (measurable_dyadicTreeMap P)
-      (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i), hpi_eq, hprod_eq]
-  let S : Finset (Fin m → Bool) := Finset.univ.filter fun x ↦ ∀ i : Fin m, x i ∈ u i.1
+      (MeasurableSet.pi s.countable_toSet fun i hi ↦ ht i hi), hpi_eq, hprod_eq]
+  let S : Finset (Fin m → Bool) := Finset.univ.filter fun x ↦ ∀ i : Fin m, x i ∈ u i.val
   have hU_eq : (Finset.range m : Set ℕ).pi u =
       ⋃ x ∈ S, (Finset.range m : Set ℕ).pi
         (fun i ↦ if hi : i < m then {x ⟨i, hi⟩} else univ) := by
@@ -444,7 +449,7 @@ private lemma measurePreserving_dyadicTreeMap {Ω : Type*} [MeasurableSpace Ω] 
       Finset.mem_univ, true_and, mem_dite_univ_right]
     constructor
     · intro hf
-      refine ⟨fun i ↦ f i.1, fun i ↦ hf i.1 i.2, fun i hi _ ↦ by simp⟩
+      refine ⟨fun i ↦ f i.val, fun i ↦ hf i.val i.isLt, fun i hi _ ↦ by simp⟩
     · rintro ⟨x, hx, hfx⟩ i hi
       have hxi : f i = x ⟨i, hi⟩ := hfx i hi hi
       rw [hxi]; exact hx ⟨i, hi⟩
@@ -473,13 +478,13 @@ private lemma measurePreserving_dyadicTreeMap {Ω : Type*} [MeasurableSpace Ω] 
     simp [fairCoinBit_singleton, Finset.prod_const, ENNReal.inv_pow]
   rw [Finset.sum_congr rfl hterm]
   have hprod_fin : ∏ i ∈ Finset.range m, fairCoinBit (u i) =
-      ∏ i : Fin m, fairCoinBit (u i.1) := by
+      ∏ i : Fin m, fairCoinBit (u i.val) := by
     rw [← Fin.prod_univ_eq_prod_range (fun i ↦ fairCoinBit (u i))]
   rw [hprod_fin]
-  have hbit_sum : ∀ i : Fin m, fairCoinBit (u i.1) =
-      ∑ b : Bool, if b ∈ u i.1 then fairCoinBit {b} else 0 := fun i ↦ by
-    have hsplit : u i.1 =
-        ⋃ b ∈ Finset.univ.filter (fun b : Bool ↦ b ∈ u i.1), ({b} : Set Bool) := by
+  have hbit_sum : ∀ i : Fin m, fairCoinBit (u i.val) =
+      ∑ b : Bool, if b ∈ u i.val then fairCoinBit {b} else 0 := fun i ↦ by
+    have hsplit : u i.val =
+        ⋃ b ∈ Finset.univ.filter (fun b : Bool ↦ b ∈ u i.val), ({b} : Set Bool) := by
       ext b; simp
     conv_lhs => rw [hsplit]
     rw [measure_biUnion_finset (fun b₁ _ b₂ _ hb ↦ by simp [hb])
@@ -488,11 +493,11 @@ private lemma measurePreserving_dyadicTreeMap {Ω : Type*} [MeasurableSpace Ω] 
   simp_rw [hbit_sum]
   rw [Fintype.prod_sum]
   calc ∑ x ∈ S, ∏ i, fairCoinBit {x i}
-      = ∑ x ∈ S, ∏ i, (if x i ∈ u i.1 then fairCoinBit {x i} else 0) := by
+      = ∑ x ∈ S, ∏ i, (if x i ∈ u i.val then fairCoinBit {x i} else 0) := by
         refine Finset.sum_congr rfl fun x hx ↦ Finset.prod_congr rfl fun i _ ↦ ?_
         rw [Finset.mem_filter] at hx
         simp [hx.2 i]
-    _ = ∑ x : Fin m → Bool, ∏ i, (if x i ∈ u i.1 then fairCoinBit {x i} else 0) := by
+    _ = ∑ x : Fin m → Bool, ∏ i, (if x i ∈ u i.val then fairCoinBit {x i} else 0) := by
         refine Finset.sum_subset (Finset.filter_subset _ Finset.univ) fun x _ hx ↦ ?_
         simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_forall] at hx
         obtain ⟨i, hi⟩ := hx
@@ -636,15 +641,15 @@ theorem IsAtomless.exists_uniform_quantile_ae_eq {Ω : Type*} [MeasurableSpace �
   let unif : Measure ℝ := volume.restrict (Ioo (0 : ℝ) 1)
   let A : Option S → Set Ω
     | none => Z ⁻¹' Sᶜ
-    | some z => Z ⁻¹' {z.1}
+    | some z => Z ⁻¹' {z.val}
   have hAm : ∀ i, MeasurableSet (A i)
     | none => hZ hSc_meas
-    | some z => hZ (measurableSet_singleton z.1)
+    | some z => hZ (measurableSet_singleton z.val)
   have hAd : Pairwise (Disjoint on A) := by
     rintro (_ | z₁) (_ | z₂) hne
     · exact (hne rfl).elim
-    · exact Disjoint.preimage Z (Set.disjoint_singleton_right.mpr fun h ↦ h z₂.2)
-    · exact Disjoint.preimage Z (Set.disjoint_singleton_left.mpr fun h ↦ h z₁.2)
+    · exact Disjoint.preimage Z (Set.disjoint_singleton_right.mpr fun h ↦ h z₂.property)
+    · exact Disjoint.preimage Z (Set.disjoint_singleton_left.mpr fun h ↦ h z₁.property)
     · exact Disjoint.preimage Z
         (disjoint_singleton.mpr fun h ↦ hne (congrArg some (Subtype.ext h)))
   have hAu : (⋃ i, A i) = univ := by
@@ -652,14 +657,14 @@ theorem IsAtomless.exists_uniform_quantile_ae_eq {Ω : Type*} [MeasurableSpace �
     exact if h : Z ω ∈ S then ⟨some ⟨Z ω, h⟩, rfl⟩ else ⟨none, h⟩
   let B : Option S → Set ℝ
     | none => μ.quantile ⁻¹' Sᶜ
-    | some z => μ.quantile ⁻¹' {z.1}
+    | some z => μ.quantile ⁻¹' {z.val}
   let ν : Option S → Measure ℝ := fun i ↦ unif.restrict (B i)
   have hmass_atom : ∀ z : S,
       (P.restrict (A (some z))) univ = (ν (some z)) univ := fun z ↦ by
     rw [Measure.restrict_apply_univ, Measure.restrict_apply_univ]
     dsimp only [A, B]
-    rw [← Measure.map_apply hZ (measurableSet_singleton z.1),
-      ← Measure.map_apply (Measure.measurable_quantile μ) (measurableSet_singleton z.1),
+    rw [← Measure.map_apply hZ (measurableSet_singleton z.val),
+      ← Measure.map_apply (Measure.measurable_quantile μ) (measurableSet_singleton z.val),
       Measure.map_quantile_volume_Ioo]
   have hex_atom : ∀ z : S, ∃ Tz : Ω → ℝ,
       MeasurePreserving Tz (P.restrict (A (some z))) (ν (some z)) :=
@@ -689,7 +694,7 @@ theorem IsAtomless.exists_uniform_quantile_ae_eq {Ω : Type*} [MeasurableSpace �
     · exact (Set.disjoint_left.mp (hAd hij) hi hj).elim
   let V : Ω → ℝ := Set.liftCover A (fun i ω ↦ T i ω) hcompat hAu
   have hVm : Measurable V := measurable_liftCover A hAm _
-    (fun i ↦ (hT_mp i).measurable.comp measurable_subtype_coe) hcompat hAu
+    (fun i ↦ (hT_mp i).measurable.comp measurable_subtypeVal) hcompat hAu
   have hV_cell : ∀ i, MeasurePreserving V (P.restrict (A i)) (ν i) := fun i ↦
     (hT_mp i).congr hVm <| (ae_restrict_mem (hAm i)).mono fun ω hω ↦
       (Set.liftCover_of_mem (f := fun i x ↦ T i x) (hf := hcompat) (hS := hAu) hω).symm
@@ -698,12 +703,12 @@ theorem IsAtomless.exists_uniform_quantile_ae_eq {Ω : Type*} [MeasurableSpace �
   have hV_map : P.map V = unif := by
     have hBm : ∀ i, MeasurableSet (B i)
       | none => (Measure.measurable_quantile μ) hSc_meas
-      | some z => (Measure.measurable_quantile μ) (measurableSet_singleton z.1)
+      | some z => (Measure.measurable_quantile μ) (measurableSet_singleton z.val)
     have hBd : Pairwise (Disjoint on B) := by
       rintro (_ | z₁) (_ | z₂) hne
       · exact (hne rfl).elim
-      · exact Disjoint.preimage _ (Set.disjoint_singleton_right.mpr fun h ↦ h z₂.2)
-      · exact Disjoint.preimage _ (Set.disjoint_singleton_left.mpr fun h ↦ h z₁.2)
+      · exact Disjoint.preimage _ (Set.disjoint_singleton_right.mpr fun h ↦ h z₂.property)
+      · exact Disjoint.preimage _ (Set.disjoint_singleton_left.mpr fun h ↦ h z₁.property)
       · exact Disjoint.preimage _
           (disjoint_singleton.mpr fun h ↦ hne (congrArg some (Subtype.ext h)))
     have hBu : (⋃ i, B i) = univ := by
@@ -725,21 +730,21 @@ theorem IsAtomless.exists_uniform_quantile_ae_eq {Ω : Type*} [MeasurableSpace �
           (measurableSet_eq_fun ((Measure.measurable_quantile μ).comp (monotone_cdf μ).measurable)
             measurable_id)).mp (Measure.quantile_cdf_ae μ)
       exact (h_on_none.fun_comp μ.quantile).trans (ae_restrict_of_ae hqcdf)
-    · have h_mem : ∀ᵐ ω ∂P.restrict (A (some z)), V ω ∈ μ.quantile ⁻¹' {z.1} := by
+    · have h_mem : ∀ᵐ ω ∂P.restrict (A (some z)), V ω ∈ μ.quantile ⁻¹' {z.val} := by
         rw [ae_iff]
-        have h1 : (P.restrict (A (some z))) {ω | V ω ∉ μ.quantile ⁻¹' {z.1}} =
-            (ν (some z)) (μ.quantile ⁻¹' {z.1})ᶜ := by
+        have h1 : (P.restrict (A (some z))) {ω | V ω ∉ μ.quantile ⁻¹' {z.val}} =
+            (ν (some z)) (μ.quantile ⁻¹' {z.val})ᶜ := by
           rw [← (hV_cell (some z)).map_eq,
             Measure.map_apply hVm
-              ((Measure.measurable_quantile μ) (measurableSet_singleton z.1)).compl]
+              ((Measure.measurable_quantile μ) (measurableSet_singleton z.val)).compl]
           rfl
         rw [h1]
         dsimp only [ν, B]
         rw [Measure.restrict_apply
-            ((Measure.measurable_quantile μ) (measurableSet_singleton z.1)).compl,
+            ((Measure.measurable_quantile μ) (measurableSet_singleton z.val)).compl,
           compl_inter_self, measure_empty]
       filter_upwards [h_mem, ae_restrict_mem (hAm (some z))] with ω hωq hωZ
-      exact (hωq : μ.quantile (V ω) = z.1).trans (hωZ : Z ω = z.1).symm
+      exact (hωq : μ.quantile (V ω) = z.val).trans (hωZ : Z ω = z.val).symm
   have hqV : (fun ω ↦ μ.quantile (V ω)) =ᵐ[P] Z := by
     change ∀ᵐ ω ∂P, μ.quantile (V ω) = Z ω
     rw [hP_sum, Measure.ae_sum_iff]

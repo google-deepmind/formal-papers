@@ -36,6 +36,11 @@ exact monoid and semigroup generating ranks of `Equiv.Perm (Fin n)` and `(Equiv.
   `Equiv.Perm.semigroupRank_perm_op`, `Equiv.Perm.monoidRank_perm`,
   `Equiv.Perm.semigroupRank_perm`, `Equiv.Perm.nontrivial_presentedMonoid_mooreRel`,
   `Equiv.Perm.monoidRank_perm_fin2`.
+
+## References
+
+* Vitor H. Fernandes, Jörg Koppitz, Tiwadee Musunthia, *Presentations for monoids of
+  endomorphisms of a star graph*, arXiv:2501.00222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,7 +92,7 @@ inductive MooreRel (n : ℕ) : FreeMonoid (Fin 2) → FreeMonoid (Fin 2) → Pro
 section Soundness
 
 private lemma val_finRotate_pow_succ {m : ℕ} (k : ℕ) (x : Fin (m + 1)) :
-    ((finRotate (m + 1) ^ k) x : ℕ) = (x.1 + k) % (m + 1) := by
+    ((finRotate (m + 1) ^ k) x : ℕ) = (x.val + k) % (m + 1) := by
   induction k with
   | zero => simp [Nat.mod_eq_of_lt x.isLt]
   | succ k ih =>
@@ -95,7 +100,7 @@ private lemma val_finRotate_pow_succ {m : ℕ} (k : ℕ) (x : Fin (m + 1)) :
     split_ifs with h
     · have h0 : ((finRotate (m + 1) ^ k) x : ℕ) = m := congrArg Fin.val h
       rw [ih] at h0
-      have hmod : (x.1 + (k + 1)) % (m + 1) = 0 := by
+      have hmod : (x.val + (k + 1)) % (m + 1) = 0 := by
         rw [← add_assoc, Nat.add_mod, h0, Nat.add_mod_mod, Nat.mod_self]
       exact hmod.symm
     · have hlt : ((finRotate (m + 1) ^ k) x : ℕ) < m := by
@@ -104,7 +109,7 @@ private lemma val_finRotate_pow_succ {m : ℕ} (k : ℕ) (x : Fin (m + 1)) :
         have hne : ((finRotate (m + 1) ^ k) x : ℕ) ≠ m := fun heq ↦ h (Fin.ext heq)
         omega
       rw [ih]
-      have hle : (x.1 + k) % (m + 1) + 1 < m + 1 := by rw [← ih]; omega
+      have hle : (x.val + k) % (m + 1) + 1 < m + 1 := by rw [← ih]; omega
       rw [← Nat.mod_eq_of_lt hle, Nat.mod_add_mod, add_assoc]
 
 private lemma finRotate_pow_eq_self (n : ℕ) : finRotate n ^ n = 1 := by
@@ -120,14 +125,14 @@ private lemma swap01_mul_finRotate_pow (n : ℕ) (hn : 2 ≤ n) :
   let s₀ : Equiv.Perm (Fin (m + 2)) := Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩
   have hpow : ∀ (k : ℕ) (x : Fin (m + 2)),
       (((s₀ * finRotate (m + 2)) ^ k) x : ℕ) =
-        if x.1 = 0 then 0 else 1 + (x.1 - 1 + k) % (m + 1) := by
+        if x.val = 0 then 0 else 1 + (x.val - 1 + k) % (m + 1) := by
     intro k x
     induction k with
     | zero =>
       simp only [pow_zero, Equiv.Perm.coe_one, id_eq, add_zero]
       split_ifs with hx
       · exact hx
-      · have hlt : x.1 - 1 < m + 1 := by omega
+      · have hlt : x.val - 1 < m + 1 := by omega
         rw [Nat.mod_eq_of_lt hlt]
         omega
     | succ k ih =>
@@ -143,24 +148,24 @@ private lemma swap01_mul_finRotate_pow (n : ℕ) (hn : 2 ≤ n) :
         rw [hrot]
         change (s₀ ⟨1, by omega⟩ : ℕ) = 0
         simp [s₀]
-      · have hy : (y : ℕ) = 1 + (x.1 - 1 + k) % (m + 1) := by
+      · have hy : (y : ℕ) = 1 + (x.val - 1 + k) % (m + 1) := by
           simpa only [hx, ↓reduceIte] using ih
         by_cases hlast : y = Fin.last (m + 1)
         · have hrot : finRotate (m + 2) y = ⟨0, by omega⟩ := by
             apply Fin.ext
             simpa only [hlast, ↓reduceIte] using coe_finRotate (n := m + 1) y
           rw [hrot]
-          have hval : 1 + (x.1 - 1 + k) % (m + 1) = m + 1 := by
+          have hval : 1 + (x.val - 1 + k) % (m + 1) = m + 1 := by
             rw [← hy]
             exact congrArg Fin.val hlast
-          have hmod0 : (x.1 - 1 + (k + 1)) % (m + 1) = 0 := by
-            have heq : (x.1 - 1 + k) % (m + 1) = m := by omega
+          have hmod0 : (x.val - 1 + (k + 1)) % (m + 1) = 0 := by
+            have heq : (x.val - 1 + k) % (m + 1) = m := by omega
             rw [← add_assoc, Nat.add_mod, heq]
             simp
           rw [hmod0, add_zero]
           change (s₀ ⟨0, by omega⟩ : ℕ) = 1
           simp [s₀]
-        · have hlt : 1 + (x.1 - 1 + k) % (m + 1) < m + 1 := by
+        · have hlt : 1 + (x.val - 1 + k) % (m + 1) < m + 1 := by
             have hle : (y : ℕ) ≤ m + 1 := Nat.lt_succ_iff.mp y.isLt
             have hne : (y : ℕ) ≠ m + 1 := fun h ↦ hlast (Fin.ext h)
             omega
@@ -173,36 +178,36 @@ private lemma swap01_mul_finRotate_pow (n : ℕ) (hn : 2 ≤ n) :
           rw [hrot, Equiv.swap_apply_of_ne_of_ne hge2.1 hge2.2]
           dsimp only
           rw [hy]
-          have hmod : (x.1 - 1 + (k + 1)) % (m + 1) = (x.1 - 1 + k) % (m + 1) + 1 := by
-            have hlt1 : (x.1 - 1 + k) % (m + 1) + 1 < m + 1 := by omega
+          have hmod : (x.val - 1 + (k + 1)) % (m + 1) = (x.val - 1 + k) % (m + 1) + 1 := by
+            have hlt1 : (x.val - 1 + k) % (m + 1) + 1 < m + 1 := by omega
             rw [← add_assoc, ← Nat.mod_eq_of_lt hlt1, Nat.mod_add_mod]
           omega
   ext x
   rw [hpow (m + 2 - 1) x, Equiv.Perm.coe_one, id_eq]
   split_ifs with hx
   · exact hx.symm
-  · have hmod : (x.1 - 1 + (m + 2 - 1)) % (m + 1) = x.1 - 1 := by
+  · have hmod : (x.val - 1 + (m + 2 - 1)) % (m + 1) = x.val - 1 := by
       rw [show m + 2 - 1 = m + 1 by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt (by omega : x.1 - 1 < m + 1)]
+        Nat.mod_eq_of_lt (by omega : x.val - 1 < m + 1)]
     omega
 
 private lemma conj_finRotate_swap01 {n : ℕ} (hn : 2 ≤ n) (j : Fin (n - 1)) :
-    finRotate n ^ j.1 * Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩ * finRotate n ^ (n - j.1) =
+    finRotate n ^ j.val * Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩ * finRotate n ^ (n - j.val) =
       transposition j := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
   let s₀ : Equiv.Perm (Fin (m + 2)) := Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩
   let c : Equiv.Perm (Fin (m + 2)) := finRotate (m + 2)
-  have hc0 : (c ^ (m + 2 - j.1)) (strand j) = ⟨0, by omega⟩ := by
+  have hc0 : (c ^ (m + 2 - j.val)) (strand j) = ⟨0, by omega⟩ := by
     apply Fin.ext
-    rw [val_finRotate_pow_succ, val_strand, Nat.add_sub_cancel' (by omega : j.1 ≤ m + 2),
+    rw [val_finRotate_pow_succ, val_strand, Nat.add_sub_cancel' (by omega : j.val ≤ m + 2),
       Nat.mod_self]
-  have hc1 : (c ^ (m + 2 - j.1)) (strandSucc j) = ⟨1, by omega⟩ := by
+  have hc1 : (c ^ (m + 2 - j.val)) (strandSucc j) = ⟨1, by omega⟩ := by
     apply Fin.ext
     rw [val_finRotate_pow_succ, val_strandSucc,
-      show j.1 + 1 + (m + 2 - j.1) = m + 2 + 1 by omega, Nat.add_mod_left,
+      show j.val + 1 + (m + 2 - j.val) = m + 2 + 1 by omega, Nat.add_mod_left,
       Nat.mod_eq_of_lt (by omega)]
   refine Equiv.ext fun x ↦ ?_
-  change (c ^ j.1) (s₀ ((c ^ (m + 2 - j.1)) x)) = transposition j x
+  change (c ^ j.val) (s₀ ((c ^ (m + 2 - j.val)) x)) = transposition j x
   by_cases hx0 : x = strand j
   · subst hx0
     rw [hc0, transposition_apply_strand]
@@ -210,8 +215,8 @@ private lemma conj_finRotate_swap01 {n : ℕ} (hn : 2 ≤ n) (j : Fin (n - 1)) :
     rw [hs0]
     apply Fin.ext
     rw [val_finRotate_pow_succ, val_strandSucc]
-    have hj_lt : j.1 < m + 1 := j.isLt
-    change (1 + j.1) % (m + 2) = j.1 + 1
+    have hj_lt : j.val < m + 1 := j.isLt
+    change (1 + j.val) % (m + 2) = j.val + 1
     rw [add_comm, Nat.mod_eq_of_lt (by omega)]
   · by_cases hx1 : x = strandSucc j
     · subst hx1
@@ -221,12 +226,12 @@ private lemma conj_finRotate_swap01 {n : ℕ} (hn : 2 ≤ n) (j : Fin (n - 1)) :
       apply Fin.ext
       rw [val_finRotate_pow_succ, val_strand, zero_add]
       exact Nat.mod_eq_of_lt (by omega)
-    · have hne0 : (c ^ (m + 2 - j.1)) x ≠ ⟨0, by omega⟩ := fun h ↦
-        hx0 ((c ^ (m + 2 - j.1)).injective (h.trans hc0.symm))
-      have hne1 : (c ^ (m + 2 - j.1)) x ≠ ⟨1, by omega⟩ := fun h ↦
-        hx1 ((c ^ (m + 2 - j.1)).injective (h.trans hc1.symm))
+    · have hne0 : (c ^ (m + 2 - j.val)) x ≠ ⟨0, by omega⟩ := fun h ↦
+        hx0 ((c ^ (m + 2 - j.val)).injective (h.trans hc0.symm))
+      have hne1 : (c ^ (m + 2 - j.val)) x ≠ ⟨1, by omega⟩ := fun h ↦
+        hx1 ((c ^ (m + 2 - j.val)).injective (h.trans hc1.symm))
       rw [Equiv.swap_apply_of_ne_of_ne hne0 hne1, ← Equiv.Perm.mul_apply, ← pow_add,
-        Nat.add_sub_cancel' (by omega : j.1 ≤ m + 2), finRotate_pow_eq_self, Equiv.Perm.one_apply,
+        Nat.add_sub_cancel' (by omega : j.val ≤ m + 2), finRotate_pow_eq_self, Equiv.Perm.one_apply,
         transposition_eq_swap, Equiv.swap_apply_of_ne_of_ne hx0 hx1]
 
 private lemma mooreRel_sound {n : ℕ} (hn : 3 ≤ n) {u v : FreeMonoid (Fin 2)}
@@ -235,7 +240,7 @@ private lemma mooreRel_sound {n : ℕ} (hn : 3 ≤ n) {u v : FreeMonoid (Fin 2)}
   let a₀ : (Equiv.Perm (Fin n))ᵐᵒᵖ := mooreEval n (by omega) 0
   let b₀ : (Equiv.Perm (Fin n))ᵐᵒᵖ := mooreEval n (by omega) 1
   have hconj (j : Fin (n - 1)) :
-      b₀ ^ (n - j.1) * a₀ * b₀ ^ j.1 = MulOpposite.op (transposition j) := by
+      b₀ ^ (n - j.val) * a₀ * b₀ ^ j.val = MulOpposite.op (transposition j) := by
     simp only [a₀, b₀, mooreEval_zero, mooreEval_one, ← MulOpposite.op_pow, ← MulOpposite.op_mul]
     rw [← mul_assoc, conj_finRotate_swap01 (by omega) j]
   have h0 : a₀ = MulOpposite.op (transposition (⟨0, by omega⟩ : Fin (n - 1))) := by
@@ -354,7 +359,7 @@ private def sNat (n k : ℕ) : PresentedMonoid (MooreRel n) :=
   bBar n ^ (n - k) * aBar n * bBar n ^ k
 
 private def sGenP (n : ℕ) (j : Fin (n - 1)) : PresentedMonoid (MooreRel n) :=
-  sNat n j.1
+  sNat n j.val
 
 private lemma sNat_eq_bZPow (n : ℕ) (hn : 1 ≤ n) {k : ℕ} (hk : k ≤ n) :
     sNat n k = bZPow n hn (-(k : ℤ)) * aBar n * bZPow n hn (k : ℤ) := by
@@ -387,44 +392,45 @@ private lemma swap_pow_eq_one_of_sq {M : Type*} [Monoid M] {x y : M} (hx : x * x
 private lemma sGenP_mul_sGenP (n : ℕ) (hn : 3 ≤ n) (i : Fin (n - 1)) :
     sGenP n i * sGenP n i = 1 := by
   rw [sGenP, sNat_eq_bZPow n (by omega) (by omega)]
-  have hcancel : bZPow n (by omega) (i.1 : ℤ) * bZPow n (by omega) (-(i.1 : ℤ)) = 1 := by
+  have hcancel : bZPow n (by omega) (i.val : ℤ) * bZPow n (by omega) (-(i.val : ℤ)) = 1 := by
     rw [← bZPow_add, add_neg_cancel, bZPow_zero]
-  have houter : bZPow n (by omega) (-(i.1 : ℤ)) * bZPow n (by omega) (i.1 : ℤ) = 1 := by
+  have houter : bZPow n (by omega) (-(i.val : ℤ)) * bZPow n (by omega) (i.val : ℤ) = 1 := by
     rw [← bZPow_add, neg_add_cancel, bZPow_zero]
-  calc bZPow n (by omega) (-(i.1 : ℤ)) * aBar n * bZPow n (by omega) (i.1 : ℤ) *
-        (bZPow n (by omega) (-(i.1 : ℤ)) * aBar n * bZPow n (by omega) (i.1 : ℤ))
-      = bZPow n (by omega) (-(i.1 : ℤ)) * aBar n *
-          (bZPow n (by omega) (i.1 : ℤ) * bZPow n (by omega) (-(i.1 : ℤ))) *
-          aBar n * bZPow n (by omega) (i.1 : ℤ) := by simp only [mul_assoc]
-    _ = bZPow n (by omega) (-(i.1 : ℤ)) * (aBar n * aBar n) *
-          bZPow n (by omega) (i.1 : ℤ) := by rw [hcancel, mul_one]; simp only [mul_assoc]
+  calc bZPow n (by omega) (-(i.val : ℤ)) * aBar n * bZPow n (by omega) (i.val : ℤ) *
+        (bZPow n (by omega) (-(i.val : ℤ)) * aBar n * bZPow n (by omega) (i.val : ℤ))
+      = bZPow n (by omega) (-(i.val : ℤ)) * aBar n *
+          (bZPow n (by omega) (i.val : ℤ) * bZPow n (by omega) (-(i.val : ℤ))) *
+          aBar n * bZPow n (by omega) (i.val : ℤ) := by simp only [mul_assoc]
+    _ = bZPow n (by omega) (-(i.val : ℤ)) * (aBar n * aBar n) *
+          bZPow n (by omega) (i.val : ℤ) := by rw [hcancel, mul_one]; simp only [mul_assoc]
     _ = 1 := by rw [aBar_mul_aBar, mul_one, houter]
 
 private lemma sGenP_mul_pow_eq_one_of_lt {n : ℕ} (hn : 3 ≤ n) {i j : Fin (n - 1)} (hij : i < j) :
     (sGenP n i * sGenP n j) ^ CoxeterMatrix.A (n - 1) i j = 1 := by
-  let d : ℕ := j.1 - i.1
+  let d : ℕ := j.val - i.val
   have hd1 : 1 ≤ d := by simp [d]; omega
   have hd_le : d ≤ n - 2 := by simp [d]; omega
-  let u : (PresentedMonoid (MooreRel n))ˣ := bUnit n (by omega) ^ (i.1 : ℤ)
-  have hmid : bZPow n (by omega) (i.1 : ℤ) * bZPow n (by omega) (-(j.1 : ℤ)) =
+  let u : (PresentedMonoid (MooreRel n))ˣ := bUnit n (by omega) ^ (i.val : ℤ)
+  have hmid : bZPow n (by omega) (i.val : ℤ) * bZPow n (by omega) (-(j.val : ℤ)) =
       bBar n ^ (n - d) := by
-    rw [← bZPow_add, show (i.1 : ℤ) + -(j.1 : ℤ) = -(d : ℤ) by simp [d]; omega,
+    rw [← bZPow_add, show (i.val : ℤ) + -(j.val : ℤ) = -(d : ℤ) by simp [d]; omega,
       bZPow_neg_nat n (by omega) (by omega)]
-  have hj_split : bZPow n (by omega) (j.1 : ℤ) =
+  have hj_split : bZPow n (by omega) (j.val : ℤ) =
       bBar n ^ d * (u : PresentedMonoid (MooreRel n)) := by
-    rw [bZPow_nat, show (u : PresentedMonoid (MooreRel n)) = bZPow n (by omega) (i.1 : ℤ) from rfl,
-      bZPow_nat, ← pow_add, show d + i.1 = j.1 by simp [d]; omega]
+    rw [bZPow_nat, show (u : PresentedMonoid (MooreRel n)) =
+        bZPow n (by omega) (i.val : ℤ) from rfl,
+      bZPow_nat, ← pow_add, show d + i.val = j.val by simp [d]; omega]
   have hprod : sGenP n i * sGenP n j =
       ((u⁻¹ : _ˣ) : _) * (aBar n * bBar n ^ (n - d) * aBar n * bBar n ^ d) * (u : _) := by
     rw [sGenP, sGenP, sNat_eq_bZPow n (by omega) (by omega), sNat_eq_bZPow n (by omega) (by omega)]
     have hu_inv : ((u⁻¹ : _ˣ) : PresentedMonoid (MooreRel n)) =
-        bZPow n (by omega) (-(i.1 : ℤ)) := by
+        bZPow n (by omega) (-(i.val : ℤ)) := by
       rw [bZPow, ← zpow_neg]
-    calc bZPow n (by omega) (-(i.1 : ℤ)) * aBar n * bZPow n (by omega) (i.1 : ℤ) *
-          (bZPow n (by omega) (-(j.1 : ℤ)) * aBar n * bZPow n (by omega) (j.1 : ℤ))
-        = bZPow n (by omega) (-(i.1 : ℤ)) * aBar n *
-            (bZPow n (by omega) (i.1 : ℤ) * bZPow n (by omega) (-(j.1 : ℤ))) *
-            aBar n * bZPow n (by omega) (j.1 : ℤ) := by simp only [mul_assoc]
+    calc bZPow n (by omega) (-(i.val : ℤ)) * aBar n * bZPow n (by omega) (i.val : ℤ) *
+          (bZPow n (by omega) (-(j.val : ℤ)) * aBar n * bZPow n (by omega) (j.val : ℤ))
+        = bZPow n (by omega) (-(i.val : ℤ)) * aBar n *
+            (bZPow n (by omega) (i.val : ℤ) * bZPow n (by omega) (-(j.val : ℤ))) *
+            aBar n * bZPow n (by omega) (j.val : ℤ) := by simp only [mul_assoc]
       _ = ((u⁻¹ : _ˣ) : _) * (aBar n * bBar n ^ (n - d) * aBar n * bBar n ^ d) * (u : _) := by
           rw [hmid, hj_split, hu_inv]; simp only [mul_assoc]
   rw [hprod]
@@ -496,7 +502,7 @@ private lemma mul_pow_eq_mul_swap_mul {M : Type*} [Monoid M] (a b : M) :
     simp only [mul_assoc]
 
 private lemma map_finRange_eq_map_range {α : Type*} (m : ℕ) (f : ℕ → α) (g : Fin m → α)
-    (h : ∀ i : Fin m, g i = f i.1) : (List.finRange m).map g = (List.range m).map f := by
+    (h : ∀ i : Fin m, g i = f i.val) : (List.finRange m).map g = (List.range m).map f := by
   refine List.ext_getElem (by simp) fun i hi1 _ ↦ ?_
   simp only [List.getElem_map, List.getElem_finRange, List.getElem_range]
   exact h ⟨i, by simp only [List.length_map, List.length_finRange] at hi1; exact hi1⟩
@@ -536,7 +542,7 @@ theorem isPresentation_mooreEval {n : ℕ} (hn : 3 ≤ n) :
     change MulOpposite.unop (coxLift (transposition j)) = sGenP n j
     rw [← permCoxeterSystem_simple, CoxeterSystem.lift_apply_simple, MulOpposite.unop_op]
   have hφ_sGenP (j : Fin (n - 1)) : φ (sGenP n j) = MulOpposite.op (transposition j) := by
-    change φ (bBar n ^ (n - j.1) * aBar n * bBar n ^ j.1) = _
+    change φ (bBar n ^ (n - j.val) * aBar n * bBar n ^ j.val) = _
     simp only [map_mul, map_pow, φ, aBar, bBar, PresentedMonoid.lift_of, mooreEval_zero,
       mooreEval_one, ← MulOpposite.op_pow, ← MulOpposite.op_mul]
     rw [← mul_assoc]

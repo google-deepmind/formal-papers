@@ -8,9 +8,9 @@ module
 public import PaperLib.Analysis.Distribution.SchwartzSpace.TensorProduct
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 
-import PaperLib.Analysis.Distribution.OneDimDistribution
 import TauCeti.Analysis.Distribution.Constancy.Basic
 import TauCeti.Analysis.Distribution.Regularization
+import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.LocallyConvex.Multilinear
 
@@ -71,6 +71,11 @@ invariance infrastructure on finite-dimensional real Euclidean spaces `Euclidean
 * `Metaplectic.sumTensor_hermite_ne_zero`,
   `Metaplectic.delta_zero_modulate_invariant_and_not_translate_invariant`,
   `Metaplectic.volume_translate_invariant_and_not_modulate_invariant`
+
+## References
+
+* Karlheinz Gröchenig, Irina Shafkulovska, *A Characterization of Metaplectic Time-Frequency
+  Representations*, arXiv:2505.03218 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,7 +266,7 @@ theorem memLp_lpTensorFun
         f (EuclideanSpace.sumEquivProd z).1 * g (EuclideanSpace.sumEquivProd z).2) 2 volume := by
   have hprod : MemLp (fun p : EuclideanSpace ℝ ι₁ × EuclideanSpace ℝ ι₂ ↦ f p.1 * g p.2) 2
       (volume.prod volume) := by
-    rw [memLp_iff, eLpNorm_prodMul_eq]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), eLpNorm_prodMul_eq]
     exact ENNReal.mul_lt_top (Lp.eLpNorm_lt_top f) (Lp.eLpNorm_lt_top g)
   exact hprod.comp_measurePreserving (measurePreserving_sumEquivProd ι₁ ι₂)
 
@@ -388,11 +393,12 @@ theorem lpTensor_toLp
     (f : 𝓢(EuclideanSpace ℝ ι₁, ℂ)) (g : 𝓢(EuclideanSpace ℝ ι₂, ℂ)) :
     lpTensor (f.toLp 2) (g.toLp 2) = (sumTensor f g).toLp 2 := by
   apply Lp.ext
-  filter_upwards [coeFn_lpTensor (f.toLp 2) (g.toLp 2), (sumTensor f g).coeFn_toLp 2 volume,
+  filter_upwards [coeFn_lpTensor (f.toLp 2) (g.toLp 2),
+    (sumTensor f g).coeFn_toLp (p := 2) (by norm_num) volume,
     QuasiMeasurePreserving.ae (quasiMeasurePreserving_fst_sumEquivProd (ι₁ := ι₁) (ι₂ := ι₂))
-      (f.coeFn_toLp 2 volume),
+      (f.coeFn_toLp (p := 2) (by norm_num) volume),
     QuasiMeasurePreserving.ae (quasiMeasurePreserving_snd_sumEquivProd (ι₁ := ι₁) (ι₂ := ι₂))
-      (g.coeFn_toLp 2 volume)] with z h1 h2 h3 h4
+      (g.coeFn_toLp (p := 2) (by norm_num) volume)] with z h1 h2 h3 h4
   rw [h1, h2, h3, h4, sumTensor_apply_sumEquivProd]
 
 end LpTensor
@@ -403,21 +409,23 @@ section CompletedProjectiveTensorAndDensity
 
 private noncomputable def schwartzCongrCLE {α β : Type*} [Fintype α] [Fintype β] (e : α ≃ β) :
     𝓢(EuclideanSpace ℝ α, ℂ) ≃L[ℂ] 𝓢(EuclideanSpace ℝ β, ℂ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
       (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).symm.toContinuousLinearEquiv)
     (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
       (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).toContinuousLinearEquiv)
-    (fun f ↦ by
-      ext x
-      simp only [SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
-        LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-      rw [LinearIsometryEquiv.symm_apply_apply])
-    (fun g ↦ by
-      ext y
-      simp only [SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
+    (by
+      ext g y
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
         LinearIsometryEquiv.coe_toContinuousLinearEquiv]
       rw [LinearIsometryEquiv.apply_symm_apply])
+    (by
+      ext f x
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
+        LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+      rw [LinearIsometryEquiv.symm_apply_apply])
 
 private lemma schwartzCongrCLE_apply {α β : Type*} [Fintype α] [Fintype β] (e : α ≃ β)
     (f : 𝓢(EuclideanSpace ℝ α, ℂ)) (y : EuclideanSpace ℝ β) :
@@ -437,37 +445,23 @@ private noncomputable def completedTensorCongrCLE
     [AddCommGroup F₂] [Module ℂ F₂] [TopologicalSpace F₂]
     (e₁ : E₁ ≃L[ℂ] E₂) (e₂ : F₁ ≃L[ℂ] F₂) :
     CompletedProjectiveTensor ℂ E₁ F₁ ≃L[ℂ] CompletedProjectiveTensor ℂ E₂ F₂ :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (CompletedProjectiveTensor.map e₁.toContinuousLinearMap e₂.toContinuousLinearMap)
     (CompletedProjectiveTensor.map e₁.symm.toContinuousLinearMap e₂.symm.toContinuousLinearMap)
-    (fun z ↦ by
-      have hcomp :
-          (CompletedProjectiveTensor.map e₁.symm.toContinuousLinearMap
-              e₂.symm.toContinuousLinearMap).comp
-            (CompletedProjectiveTensor.map e₁.toContinuousLinearMap
-              e₂.toContinuousLinearMap) =
-          ContinuousLinearMap.id ℂ (CompletedProjectiveTensor ℂ E₁ F₁) := by
-        rw [← CompletedProjectiveTensor.map_comp,
-          show e₁.symm.toContinuousLinearMap.comp e₁.toContinuousLinearMap =
-            ContinuousLinearMap.id ℂ E₁ from by ext x; simp,
-          show e₂.symm.toContinuousLinearMap.comp e₂.toContinuousLinearMap =
-            ContinuousLinearMap.id ℂ F₁ from by ext y; simp,
-          CompletedProjectiveTensor.map_id]
-      exact DFunLike.congr_fun hcomp z)
-    (fun z ↦ by
-      have hcomp :
-          (CompletedProjectiveTensor.map e₁.toContinuousLinearMap
-              e₂.toContinuousLinearMap).comp
-            (CompletedProjectiveTensor.map e₁.symm.toContinuousLinearMap
-              e₂.symm.toContinuousLinearMap) =
-          ContinuousLinearMap.id ℂ (CompletedProjectiveTensor ℂ E₂ F₂) := by
-        rw [← CompletedProjectiveTensor.map_comp,
-          show e₁.toContinuousLinearMap.comp e₁.symm.toContinuousLinearMap =
-            ContinuousLinearMap.id ℂ E₂ from by ext x; simp,
-          show e₂.toContinuousLinearMap.comp e₂.symm.toContinuousLinearMap =
-            ContinuousLinearMap.id ℂ F₂ from by ext y; simp,
-          CompletedProjectiveTensor.map_id]
-      exact DFunLike.congr_fun hcomp z)
+    (by
+      rw [← CompletedProjectiveTensor.map_comp,
+        show e₁.toContinuousLinearMap.comp e₁.symm.toContinuousLinearMap =
+          ContinuousLinearMap.id ℂ E₂ from by ext x; simp,
+        show e₂.toContinuousLinearMap.comp e₂.symm.toContinuousLinearMap =
+          ContinuousLinearMap.id ℂ F₂ from by ext y; simp,
+        CompletedProjectiveTensor.map_id])
+    (by
+      rw [← CompletedProjectiveTensor.map_comp,
+        show e₁.symm.toContinuousLinearMap.comp e₁.toContinuousLinearMap =
+          ContinuousLinearMap.id ℂ E₁ from by ext x; simp,
+        show e₂.symm.toContinuousLinearMap.comp e₂.toContinuousLinearMap =
+          ContinuousLinearMap.id ℂ F₁ from by ext y; simp,
+        CompletedProjectiveTensor.map_id])
 
 /-- **Completed projective tensor isomorphism for sum-indexed Euclidean Schwartz spaces**:
 `𝓢(EuclideanSpace ℝ ι₁, ℂ) ⊗̂_π 𝓢(EuclideanSpace ℝ ι₂, ℂ) ≃L[ℂ]`
@@ -667,16 +661,16 @@ theorem dense_range_toTemperedDistributionCLM {E : Type*} [NormedAddCommGroup E]
   let b := stdOrthonormalBasis ℝ E
   let L : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := b.repr
   let S : 𝓢(E, ℂ) ≃L[ℂ] 𝓢(EuclideanSpace ℝ (Fin (Module.finrank ℝ E)), ℂ) :=
-    ContinuousLinearEquiv.equivOfInverse
+    ContinuousLinearEquiv.ofContinuousLinearMap
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ L.symm.toContinuousLinearEquiv)
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ L.toContinuousLinearEquiv)
-      (fun f ↦ by ext x; simp) (fun g ↦ by ext y; simp)
+      (by ext g y; simp) (by ext f x; simp)
   let D : 𝓢'(EuclideanSpace ℝ (Fin (Module.finrank ℝ E)), ℂ) ≃L[ℂ] 𝓢'(E, ℂ) :=
-    ContinuousLinearEquiv.equivOfInverse
+    ContinuousLinearEquiv.ofContinuousLinearMap
       (PointwiseConvergenceCLM.precomp ℂ S.toContinuousLinearMap)
       (PointwiseConvergenceCLM.precomp ℂ S.symm.toContinuousLinearMap)
-      (fun v ↦ by ext g; exact congrArg v (S.apply_symm_apply g))
-      (fun u ↦ by ext f; exact congrArg u (S.symm_apply_apply f))
+      (by ext u f; exact congrArg u (S.symm_apply_apply f))
+      (by ext v g; exact congrArg v (S.apply_symm_apply g))
   have hfactor : ⇑(SchwartzMap.toTemperedDistributionCLM E ℂ volume) =
       ⇑D ∘ ⇑(SchwartzMap.toTemperedDistributionCLM
         (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ℂ volume) ∘ ⇑S := by
@@ -700,7 +694,7 @@ theorem toTemperedDistributionCLM_injective {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     Function.Injective (SchwartzMap.toTemperedDistributionCLM E ℂ volume) := by
   intro f₁ f₂ h
-  apply SchwartzMap.injective_toLp (p := 2) (μ := volume)
+  apply SchwartzMap.injective_toLp (p := 2) (by norm_num) (μ := volume)
   refine LinearMap.ker_eq_bot.mp Lp.ker_toTemperedDistributionCLM_eq_bot ?_
   change Lp.toTemperedDistribution (f₁.toLp 2 volume) =
     Lp.toTemperedDistribution (f₂.toLp 2 volume)
@@ -1029,14 +1023,16 @@ section InvariantDistributions
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-private theorem toDistributionLM_smul_volume (c : ℂ) :
-    TemperedDistribution.toDistributionLM (c • (volume : Measure E).toTemperedDistribution) =
+private theorem toDistribution_smul_volume (c : ℂ) :
+    TemperedDistribution.toDistribution (⊤ : Opens E)
+        (c • (volume : Measure E).toTemperedDistribution) =
       Distribution.ofFun (⊤ : Opens E) (fun _ ↦ c) (volume : Measure E) ⊤ := by
   ext φ
-  rw [TemperedDistribution.toDistributionLM_apply, smul_apply,
+  rw [TemperedDistribution.toDistribution_apply, smul_apply,
     Measure.toTemperedDistribution_apply (μ := volume),
     Distribution.ofFun_apply (locallyIntegrableOn_const c)]
-  simp only [TestFunction.toSchwartzCLM_apply, smul_eq_mul, Complex.real_smul]
+  simp only [TestFunction.toSchwartzMapCLM_apply, TestFunction.postcompCLM_apply,
+    Function.comp_apply, Complex.ofRealCLM_apply, smul_eq_mul, Complex.real_smul]
   rw [integral_mul_const, mul_comm]
 
 private theorem fourier_compSubConstCLM_neg (ω : E) (φ : 𝓢(E, ℂ)) :
@@ -1064,7 +1060,7 @@ Lebesgue measure. -/
 theorem existsUnique_eq_smul_volume_of_translate_invariant (u : 𝓢'(E, ℂ))
     (hu : ∀ (x : E) (φ : 𝓢(E, ℂ)), u (SchwartzMap.compSubConstCLM ℂ (-x) φ) = u φ) :
     ∃! c : ℂ, u = c • (volume : Measure E).toTemperedDistribution := by
-  let T : 𝓓'((⊤ : Opens E), ℂ) := TemperedDistribution.toDistributionLM u
+  let T : 𝓓'((⊤ : Opens E), ℂ) := TemperedDistribution.toDistribution (⊤ : Opens E) u
   have hderiv : ∀ v : E, ∂_{v} T = 0 := by
     intro v
     ext ρ
@@ -1074,11 +1070,14 @@ theorem existsUnique_eq_smul_volume_of_translate_invariant (u : 𝓢'(E, ℂ))
         TauCeti.translateTestFunction (V := (⊤ : Opens E)) (Omega := (⊤ : Opens E))
           (h := x) (mapsTo_univ _ _) ρ
       rw [Distribution.translatePairing_eq T (φ := ρx) (TauCeti.translateTestFunction_apply _ ρ)]
-      have hsch : TestFunction.toSchwartzCLM ρx =
-          SchwartzMap.compSubConstCLM ℂ (-(-x)) (TestFunction.toSchwartzCLM ρ) := by
-        ext y; simp [ρx]
-      change u (TestFunction.toSchwartzCLM ρx) = u (TestFunction.toSchwartzCLM ρ)
-      rw [hsch, hu (-x)]
+      have hsch : TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM ρx) =
+          SchwartzMap.compSubConstCLM ℂ (-(-x))
+            (TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM ρ)) := by
+        ext y
+        simp [ρx, TestFunction.toSchwartzMapCLM_apply]
+      dsimp only [T]
+      rw [TemperedDistribution.toDistribution_apply, TemperedDistribution.toDistribution_apply,
+        hsch, hu (-x)]
     have hfd := Distribution.fderiv_translatePairing_apply T ρ (x := (0 : E)) (mapsTo_univ _ _) v
     rw [hconst, (hasFDerivAt_const (T ρ) (0 : E)).fderiv, zero_apply] at hfd
     rw [← Distribution.translatePairing_eq (∂_{v} T) (ρ := ρ) (φ := ρ) (x := (0 : E))
@@ -1088,10 +1087,10 @@ theorem existsUnique_eq_smul_volume_of_translate_invariant (u : 𝓢'(E, ℂ))
     Distribution.existsUnique_eq_ofFun_const_of_forall_lineDerivOp_eq_zero T (volume : Measure E)
       isConnected_univ hderiv
   refine ⟨c, ?_, fun c' hc' ↦ huniq c' ?_⟩
-  · apply TemperedDistribution.toDistributionLM_injective
-    exact hc.trans (toDistributionLM_smul_volume c).symm
+  · apply TemperedDistribution.toDistribution_injective
+    exact hc.trans (toDistribution_smul_volume c).symm
   · dsimp only at hc' ⊢
-    rw [← toDistributionLM_smul_volume c', ← hc']
+    rw [← toDistribution_smul_volume c', ← hc']
 
 /-- Characterization of translation-invariant tempered distributions on a finite-dimensional real
 inner product space `E`. -/

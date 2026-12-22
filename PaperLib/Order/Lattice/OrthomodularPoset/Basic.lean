@@ -43,6 +43,11 @@ orthoposets (`PaperLib.Orthoposet`) and orthomodular posets (`PaperLib.Orthomodu
   orthomodular decompositions
   (`PaperLib.OrthomodularPoset.elemSupSet_setInfElem_compl_eq_of_setStrongLe`,
   `PaperLib.OrthomodularPoset.elemInfSet_setSupElem_compl_eq_of_setStrongLe`).
+
+## References
+
+* Ivan Chajda, Helmut Länger, *Tense logic based on finite orthomodular posets*,
+  arXiv:2208.09946 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

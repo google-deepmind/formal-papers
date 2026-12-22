@@ -75,6 +75,8 @@ over `ℚ`.
   Springer, 1995, DOI: `10.1007/978-1-4612-4190-4`, ISBN `9781461241904`.
 - Ľ. Holá, D. Holý, and W. Moors, *USCO and Quasicontinuous Mappings*, De Gruyter, 2021,
   DOI: `10.1515/9783110750188`, ISBN `9783110750188`.
+* D. Gaumont, D. Kamburova, J. P. Revalski, *Generic variational principles for supinf problems
+  with constraints*, arXiv:2609.28289 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -250,7 +252,7 @@ lemma isOpenIntoSubspace_univ_iff {Φ : Z → Set T} :
         (⟨t, trivial⟩ : (Set.univ : Set T)) ∈ Subtype.val ⁻¹' _root_.SetValuedMap.image Φ O := by
       rw [hW_eq]
     simpa using ht.symm
-  · exact (h hO).preimage continuous_subtype_val
+  · exact (h hO).preimage continuous_subtypeVal
 
 /-- Pointwise ambient-neighborhood criterion for `IsOpenIntoSubspace`: if every fiber `Φ z` lies in
 `G` and for every open `O ⊆ Z` and every `p ∈ Φ(O)` there exists an ambient open neighborhood
@@ -261,9 +263,9 @@ lemma isOpenIntoSubspace_of_forall_mem_exists_open {Φ : Z → Set T} {G : Set T
       ∃ W : Set T, IsOpen W ∧ p ∈ W ∧ W ∩ G ⊆ _root_.SetValuedMap.image Φ O) :
     IsOpenIntoSubspace Φ G := by
   refine ⟨hsub, fun O hO ↦ isOpen_iff_forall_mem_open.mpr fun g hg ↦ ?_⟩
-  obtain ⟨W, hW, hgW, hWG⟩ := hopen O hO g.1 hg
-  exact ⟨Subtype.val ⁻¹' W, fun g' hg' ↦ hWG ⟨hg', g'.2⟩,
-    hW.preimage continuous_subtype_val, hgW⟩
+  obtain ⟨W, hW, hgW, hWG⟩ := hopen O hO g.val hg
+  exact ⟨Subtype.val ⁻¹' W, fun g' hg' ↦ hWG ⟨hg', g'.property⟩,
+    hW.preimage continuous_subtypeVal, hgW⟩
 
 /-- Product-rectangle criterion for `IsOpenIntoSubspace` into `G ⊆ X × Y`. -/
 lemma isOpenIntoSubspace_of_prod_open [TopologicalSpace X] [TopologicalSpace Y]
@@ -357,7 +359,7 @@ private lemma exists_mem_dense_subspace_image {Z T : Type*} [TopologicalSpace Z]
     [TopologicalSpace T] {Φ : Z → Set T} {G : Set T} (hdom : Dense (dom Φ))
     (hopen : IsOpenIntoSubspace Φ G) {M : Set G} (hM_dense : Dense M)
     {O : Set Z} (hO : IsOpen O) (hOne : O.Nonempty) :
-    ∃ m : M, (m.1.1 : T) ∈ _root_.SetValuedMap.image Φ O := by
+    ∃ m : M, (m.val.val : T) ∈ _root_.SetValuedMap.image Φ O := by
   obtain ⟨z₀, hz₀O, hz₀dom⟩ := hdom.inter_open_nonempty O hO hOne
   obtain ⟨t₀, ht₀⟩ := mem_dom_iff.mp hz₀dom
   obtain ⟨g, hg_pre, hgM⟩ := hM_dense.inter_open_nonempty
@@ -383,7 +385,7 @@ theorem exists_isGδ_dense_singleton_upperHemicontinuousAt {Z T : Type*}
   -- Step 1: Equip `M` with a compatible complete metric and build dense open sets `W n ⊆ Z`.
   obtain ⟨M, hM_dense, hM_cm⟩ := hM
   let := TopologicalSpace.upgradeIsCompletelyMetrizable M
-  let ιM : M → T := fun m ↦ m.1.1
+  let ιM : M → T := fun m ↦ m.val.val
   have hιM_emb : IsEmbedding ιM := IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal
   let r : ℕ → ℝ := fun n ↦ 1 / (2 * ((n : ℝ) + 1))
   let W : ℕ → Set Z := fun n ↦
@@ -432,7 +434,7 @@ theorem exists_isGδ_dense_singleton_upperHemicontinuousAt {Z T : Type*}
     intro O_T hOT hpOT
     obtain ⟨g, hg_pre, hgM⟩ := hM_dense.inter_open_nonempty
       ((Subtype.val : G → T) ⁻¹' (O_T ∩ V n))
-      ((hOT.inter (hVo n)).preimage continuous_subtype_val)
+      ((hOT.inter (hVo n)).preimage continuous_subtypeVal)
       ⟨⟨p, hopen.image_subset (U n) hp⟩, hpOT, hUV n hp⟩
     exact ⟨ιM ⟨g, hgM⟩, hg_pre.1, hW₁F (hδ_ball (hn_sub (hball n hg_pre.2)))⟩
   -- Step 4: Deduce `t_star ∈ Φ z`, single-valuedness `Φ z = {t_star}`, and upper hemicontinuity.
@@ -576,7 +578,7 @@ theorem exists_isGδ_dense_isCompact_upperHemicontinuousAt_of_isGδ_stoneCechUni
   obtain ⟨E, hE_dense, hE_Gδ⟩ := hE
   let j : T → StoneCech T := stoneCechUnit
   have hj_emb : IsEmbedding j := isEmbedding_stoneCechUnit
-  let ιE : E → T := fun e ↦ e.1.1
+  let ιE : E → T := fun e ↦ e.val.val
   have hιE_emb : IsEmbedding ιE := IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal
   let K₀ : Set (StoneCech T) := closure (Set.range (j ∘ ιE))
   have : CompactSpace K₀ := isCompact_iff_compactSpace.mp isClosed_closure.isCompact
@@ -584,19 +586,19 @@ theorem exists_isGδ_dense_isCompact_upperHemicontinuousAt_of_isGδ_stoneCechUni
   have hkEmb_emb : IsEmbedding kEmb := by
     have hcomp : (Subtype.val : K₀ → StoneCech T) ∘ kEmb = j ∘ ιE := rfl
     exact IsEmbedding.of_comp ((hj_emb.continuous.comp hιE_emb.continuous).subtype_mk _)
-      continuous_subtype_val (hcomp ▸ hj_emb.comp hιE_emb)
+      continuous_subtypeVal (hcomp ▸ hj_emb.comp hιE_emb)
   have hkEmb_dense : DenseRange kEmb := by
     rw [denseRange_iff_closure_range]
     ext p
     simp only [mem_univ, iff_true, closure_subtype, ← Set.range_comp]
-    exact p.2
+    exact p.property
   have hk_comp : IsHausdorffCompactification kEmb :=
     ⟨inferInstance, inferInstance, ⟨⟨hkEmb_emb.isInducing, hkEmb_dense⟩, hkEmb_emb.injective⟩⟩
   obtain ⟨A, hAo, hA_eq⟩ := (isGδ_range_of_isHausdorffCompactification hk_comp hE_Gδ).eq_iInter_nat
   have hjG : ∀ ⦃t : T⦄, t ∈ G → j t ∈ K₀ := fun t ht ↦ by
-    have hcont : Continuous (fun g : G ↦ j g.1) := hj_emb.continuous.comp continuous_subtype_val
-    have himg : (fun g : G ↦ j g.1) '' E = Set.range (j ∘ ιE) :=
-      Set.image_eq_range (fun g : G ↦ j g.1) E
+    have hcont : Continuous (fun g : G ↦ j g.val) := hj_emb.continuous.comp continuous_subtypeVal
+    have himg : (fun g : G ↦ j g.val) '' E = Set.range (j ∘ ιE) :=
+      Set.image_eq_range (fun g : G ↦ j g.val) E
     change j t ∈ closure (Set.range (j ∘ ιE))
     rw [← himg]
     exact image_closure_subset_closure_image hcont ⟨⟨t, ht⟩, hE_dense ⟨t, ht⟩, rfl⟩
@@ -616,27 +618,27 @@ theorem exists_isGδ_dense_isCompact_upperHemicontinuousAt_of_isGδ_stoneCechUni
     obtain ⟨H, hHF, hHo, hkH⟩ := mem_nhds_iff.mp hFH_nhds
     obtain ⟨H_amb, hH_amb_open, hH_eq⟩ := isOpen_induced_iff.mp hHo
     have he₀_V₀ : ιE e₀ ∈ j ⁻¹' H_amb := by
-      change (kEmb e₀).1 ∈ H_amb; rw [← mem_preimage, hH_eq]; exact hkH
+      change (kEmb e₀).val ∈ H_amb; rw [← mem_preimage, hH_eq]; exact hkH
     obtain ⟨U', hU'O, hU'o, ⟨z₁, hz₁⟩, hU'V₀⟩ :=
       hqc hO (hH_amb_open.preimage hj_emb.continuous) ⟨ιE e₀, he₀, he₀_V₀⟩
     refine ⟨z₁, hU'O hz₁, mem_sUnion.mpr
       ⟨U', ⟨hU'o, H, hHo, (closure_minimal hHF hFH_closed).trans hFH_sub, ?_⟩, hz₁⟩⟩
     rw [← hH_eq]
     rintro p ⟨t, htU', hjt⟩
-    change p.1 ∈ H_amb; rw [← hjt]; exact hU'V₀ htU'
+    change p.val ∈ H_amb; rw [← hjt]; exact hU'V₀ htU'
   refine ⟨⋂ n : ℕ, W n, IsGδ.iInter_of_isOpen hW_open,
     dense_iInter_of_isOpen_nat hW_open hW_dense, fun z hzD ↦ ?_⟩
   -- Step 3: For `z ∈ ⋂ n, W n`, form the directed closed family `F U` in `K₀` with limit `Cz`.
   let Nz := {U : Set Z // IsOpen U ∧ z ∈ U}
   have : Nonempty Nz := ⟨⟨Set.univ, isOpen_univ, trivial⟩⟩
   let F : Nz → Set K₀ := fun U ↦
-    closure ((Subtype.val : K₀ → StoneCech T) ⁻¹' (j '' _root_.SetValuedMap.image Φ U.1))
+    closure ((Subtype.val : K₀ → StoneCech T) ⁻¹' (j '' _root_.SetValuedMap.image Φ U.val))
   have hF_dir : Directed (· ⊇ ·) F := fun U₁ U₂ ↦
-    ⟨⟨U₁.1 ∩ U₂.1, U₁.2.1.inter U₂.2.1, U₁.2.2, U₂.2.2⟩,
+    ⟨⟨U₁.val ∩ U₂.val, U₁.property.1.inter U₂.property.1, U₁.property.2, U₂.property.2⟩,
       closure_mono (Set.preimage_mono (Set.image_mono (image_mono inter_subset_left))),
       closure_mono (Set.preimage_mono (Set.image_mono (image_mono inter_subset_right)))⟩
   have hF_ne : ∀ U : Nz, (F U).Nonempty := fun U ↦ by
-    obtain ⟨z', hz'U, hz'dom⟩ := hdom.inter_open_nonempty U.1 U.2.1 ⟨z, U.2.2⟩
+    obtain ⟨z', hz'U, hz'dom⟩ := hdom.inter_open_nonempty U.val U.property.1 ⟨z, U.property.2⟩
     obtain ⟨t', ht'⟩ := mem_dom_iff.mp hz'dom
     exact ⟨⟨j t', hjG (hopen.subset z' ht')⟩,
       subset_closure ⟨t', mem_image_iff.mpr ⟨z', hz'U, ht'⟩, rfl⟩⟩
@@ -655,17 +657,18 @@ theorem exists_isGδ_dense_isCompact_upperHemicontinuousAt_of_isGδ_stoneCechUni
   -- Step 4: Identify `Φ z = j ⁻¹' (Subtype.val '' Cz)` and conclude compactness & hemicontinuity.
   have hΦz_eq : Φ z = j ⁻¹' ((Subtype.val : K₀ → StoneCech T) '' Cz) := by
     refine Subset.antisymm (fun t ht ↦ ⟨⟨j t, hjG (hopen.subset z ht)⟩, mem_iInter.mpr fun U ↦
-      subset_closure ⟨t, mem_image_iff.mpr ⟨z, U.2.2, ht⟩, rfl⟩, rfl⟩) fun t ⟨p, hpCz, hp_eq⟩ ↦ ?_
+      subset_closure ⟨t, mem_image_iff.mpr ⟨z, U.property.2, ht⟩, rfl⟩, rfl⟩) fun t ⟨p, hpCz,
+          hp_eq⟩ ↦ ?_
     change (z, t) ∈ graph Φ
     rw [← hgr.closure_eq, mem_closure_iff]
     intro O_prod hO_prod hz_prod
     obtain ⟨O_Z, V_T, hOZ, hVT, hzOZ, htVT, hprod_sub⟩ := isOpen_prod_iff.mp hO_prod z t hz_prod
     obtain ⟨W_amb, hW_amb_open, hW_eq⟩ := hj_emb.isInducing.isOpen_iff.mp hVT
     have hp_W : p ∈ (Subtype.val : K₀ → StoneCech T) ⁻¹' W_amb := by
-      change p.1 ∈ W_amb; rw [hp_eq]; change t ∈ j ⁻¹' W_amb; rw [hW_eq]; exact htVT
+      change p.val ∈ W_amb; rw [hp_eq]; change t ∈ j ⁻¹' W_amb; rw [hW_eq]; exact htVT
     obtain ⟨q, hqW, t', ht'_im, hjt'⟩ := mem_closure_iff.mp (mem_iInter.mp hpCz ⟨O_Z, hOZ, hzOZ⟩)
       ((Subtype.val : K₀ → StoneCech T) ⁻¹' W_amb)
-      (hW_amb_open.preimage continuous_subtype_val) hp_W
+      (hW_amb_open.preimage continuous_subtypeVal) hp_W
     obtain ⟨z', hz'OZ, ht'z'⟩ := mem_image_iff.mp ht'_im
     have ht'VT : t' ∈ V_T := by rw [← hW_eq]; change j t' ∈ W_amb; rw [hjt']; exact hqW
     exact ⟨(z', t'), hprod_sub ⟨hz'OZ, ht'VT⟩, ht'z'⟩
@@ -675,20 +678,20 @@ theorem exists_isGδ_dense_isCompact_upperHemicontinuousAt_of_isGδ_stoneCechUni
   have hΦz_comp : IsCompact (Φ z) := by
     rw [hΦz_eq]; refine hj_emb.isCompact_iff.mpr ?_
     rw [Set.image_preimage_eq_of_subset hCz_sub_j]
-    exact hCz_comp.image continuous_subtype_val
+    exact hCz_comp.image continuous_subtypeVal
   refine ⟨hΦz_ne, hΦz_comp, UpperHemicontinuousAt.of_forall_isOpen fun W_T hWT hΦ_sub ↦ ?_⟩
   obtain ⟨W_amb, hW_amb_open, hW_eq⟩ := hj_emb.isInducing.isOpen_iff.mp hWT
   let W_K : Set K₀ := (Subtype.val : K₀ → StoneCech T) ⁻¹' W_amb
-  have hWK_open : IsOpen W_K := hW_amb_open.preimage continuous_subtype_val
+  have hWK_open : IsOpen W_K := hW_amb_open.preimage continuous_subtypeVal
   have hdisj : Disjoint W_Kᶜ (⋂ U : Nz, F U) := by
     rw [Set.disjoint_compl_left_iff_subset]; intro p hpCz
     rcases hCz_sub_j ⟨p, hpCz, rfl⟩ with ⟨t, hjt⟩
     have htW : t ∈ j ⁻¹' W_amb := hW_eq ▸ hΦ_sub (hΦz_eq ▸ ⟨p, hpCz, hjt.symm⟩)
-    change p.1 ∈ W_amb; rw [← hjt]; exact htW
+    change p.val ∈ W_amb; rw [← hjt]; exact htW
   obtain ⟨U_star, hU_disj⟩ :=
     hWK_open.isClosed_compl.isCompact.elim_directed_family_closed F hF_cl hdisj hF_dir
   have hF_sub_WK : F U_star ⊆ W_K := Set.disjoint_compl_left_iff_subset.mp hU_disj
-  refine eventually_of_mem (U_star.2.1.mem_nhds U_star.2.2) fun z' hz' t' ht' ↦ ?_
+  refine eventually_of_mem (U_star.property.1.mem_nhds U_star.property.2) fun z' hz' t' ht' ↦ ?_
   rw [← hW_eq]
   change (⟨j t', hjG (hopen.subset z' ht')⟩ : K₀) ∈ W_K
   exact hF_sub_WK (subset_closure ⟨t', mem_image_iff.mpr ⟨z', hz', ht'⟩, rfl⟩)

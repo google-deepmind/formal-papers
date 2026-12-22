@@ -47,6 +47,11 @@ group $D_4$ (`DihedralGroup 4`).
 - **Non-modular witnesses and sharpness counterexamples**:
   `Group.cyclicityDegree_dihedralGroup_two`, `Group.cyclicityDegree_zmod_two_prod`,
   `Group.cyclicityDegree_zmod_two_prod_ne_mul`, `Group.cyclicityDegree_dihedralGroup_four`.
+
+## References
+
+* Mihai-Silviu Lazorec, *Element orders in extraspecial groups*, arXiv:2405.04141 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -224,9 +229,9 @@ theorem AreCoprimeMulTorsion.isCyclic_subgroup_iff (hcop : AreCoprimeMulTorsion 
   let L₁ := L.map (MonoidHom.fst G₁ G₂)
   let L₂ := L.map (MonoidHom.snd G₁ G₂)
   have hL : L ≃* L₁ × L₂ := (MulEquiv.subgroupCongr (hcop.eq_prod_map L)).trans (L₁.prodEquiv L₂)
-  have hcopL : AreCoprimeMulTorsion L₁ L₂ := ⟨fun x ↦ Submonoid.isOfFinOrder_coe.mp (hcop.1 x.1),
-    fun y ↦ Submonoid.isOfFinOrder_coe.mp (hcop.2.1 y.1), fun x y ↦ by
-      rw [← Subgroup.orderOf_coe x, ← Subgroup.orderOf_coe y]; exact hcop.2.2 x.1 y.1⟩
+  have hcopL : AreCoprimeMulTorsion L₁ L₂ := ⟨fun x ↦ Submonoid.isOfFinOrder_coe.mp (hcop.1 x.val),
+    fun y ↦ Submonoid.isOfFinOrder_coe.mp (hcop.2.1 y.val), fun x y ↦ by
+      rw [← Subgroup.orderOf_coe x, ← Subgroup.orderOf_coe y]; exact hcop.2.2 x.val y.val⟩
   exact hL.isCyclic.trans hcopL.isCyclic_prod_iff
 
 /-- Under `AreCoprimeMulTorsion G₁ G₂`, `hcop.subgroupOrderIso` restricts to an order isomorphism
@@ -235,24 +240,24 @@ between `Group.cyclicSubgroupSet (G₁ × G₂)` and
 def AreCoprimeMulTorsion.cyclicSubgroupOrderIso (hcop : AreCoprimeMulTorsion G₁ G₂) :
     Group.cyclicSubgroupSet (G₁ × G₂) ≃o
       Group.cyclicSubgroupSet G₁ × Group.cyclicSubgroupSet G₂ where
-  toFun L := have hL := (hcop.isCyclic_subgroup_iff L.1).mp L.2
-    (⟨L.1.map (MonoidHom.fst G₁ G₂), hL.1⟩, ⟨L.1.map (MonoidHom.snd G₁ G₂), hL.2⟩)
-  invFun P := ⟨P.1.1.prod P.2.1, by
-    have h := hcop.subgroupOrderIso.apply_symm_apply (P.1.1, P.2.1)
+  toFun L := have hL := (hcop.isCyclic_subgroup_iff L.val).mp L.property
+    (⟨L.val.map (MonoidHom.fst G₁ G₂), hL.1⟩, ⟨L.val.map (MonoidHom.snd G₁ G₂), hL.2⟩)
+  invFun P := ⟨P.1.val.prod P.2.val, by
+    have h := hcop.subgroupOrderIso.apply_symm_apply (P.1.val, P.2.val)
     simp only [AreCoprimeMulTorsion.subgroupOrderIso_apply,
       AreCoprimeMulTorsion.subgroupOrderIso_symm_apply, Prod.mk.injEq] at h
-    exact (hcop.isCyclic_subgroup_iff (P.1.1.prod P.2.1)).mpr
-      ⟨by rw [h.1]; exact P.1.2, by rw [h.2]; exact P.2.2⟩⟩
-  left_inv L := Subtype.ext (hcop.eq_prod_map L.1).symm
+    exact (hcop.isCyclic_subgroup_iff (P.1.val.prod P.2.val)).mpr
+      ⟨by rw [h.1]; exact P.1.property, by rw [h.2]; exact P.2.property⟩⟩
+  left_inv L := Subtype.ext (hcop.eq_prod_map L.val).symm
   right_inv P := by
-    have h := hcop.subgroupOrderIso.apply_symm_apply (P.1.1, P.2.1)
+    have h := hcop.subgroupOrderIso.apply_symm_apply (P.1.val, P.2.val)
     simp only [AreCoprimeMulTorsion.subgroupOrderIso_apply,
       AreCoprimeMulTorsion.subgroupOrderIso_symm_apply, Prod.mk.injEq] at h
     exact Prod.ext (Subtype.ext h.1) (Subtype.ext h.2)
   map_rel_iff' {L₁ L₂} := by
-    change L₁.1.map (MonoidHom.fst G₁ G₂) ≤ L₂.1.map (MonoidHom.fst G₁ G₂) ∧
-        L₁.1.map (MonoidHom.snd G₁ G₂) ≤ L₂.1.map (MonoidHom.snd G₁ G₂) ↔ L₁ ≤ L₂
-    exact hcop.subgroupOrderIso.map_rel_iff (a := L₁.1) (b := L₂.1)
+    change L₁.val.map (MonoidHom.fst G₁ G₂) ≤ L₂.val.map (MonoidHom.fst G₁ G₂) ∧
+        L₁.val.map (MonoidHom.snd G₁ G₂) ≤ L₂.val.map (MonoidHom.snd G₁ G₂) ↔ L₁ ≤ L₂
+    exact hcop.subgroupOrderIso.map_rel_iff (a := L₁.val) (b := L₂.val)
 
 /-- Definitional equation for `AreCoprimeMulTorsion.cyclicSubgroupOrderIso`. -/
 lemma AreCoprimeMulTorsion.cyclicSubgroupOrderIso_def (hcop : AreCoprimeMulTorsion G₁ G₂) :
@@ -264,13 +269,13 @@ lemma AreCoprimeMulTorsion.cyclicSubgroupOrderIso_def (hcop : AreCoprimeMulTorsi
 @[simp, grind =]
 lemma AreCoprimeMulTorsion.cyclicSubgroupOrderIso_apply_fst
     (hcop : AreCoprimeMulTorsion G₁ G₂) (L : Group.cyclicSubgroupSet (G₁ × G₂)) :
-    ((hcop.cyclicSubgroupOrderIso L).1 : Subgroup G₁) = L.1.map (MonoidHom.fst G₁ G₂) := rfl
+    ((hcop.cyclicSubgroupOrderIso L).1 : Subgroup G₁) = L.val.map (MonoidHom.fst G₁ G₂) := rfl
 
 /-- Second coordinate of `AreCoprimeMulTorsion.cyclicSubgroupOrderIso`. -/
 @[simp, grind =]
 lemma AreCoprimeMulTorsion.cyclicSubgroupOrderIso_apply_snd
     (hcop : AreCoprimeMulTorsion G₁ G₂) (L : Group.cyclicSubgroupSet (G₁ × G₂)) :
-    ((hcop.cyclicSubgroupOrderIso L).2 : Subgroup G₂) = L.1.map (MonoidHom.snd G₁ G₂) := rfl
+    ((hcop.cyclicSubgroupOrderIso L).2 : Subgroup G₂) = L.val.map (MonoidHom.snd G₁ G₂) := rfl
 
 /-- Inverse of `AreCoprimeMulTorsion.cyclicSubgroupOrderIso` forms the product subgroup. -/
 @[simp, grind =]
@@ -278,7 +283,7 @@ lemma AreCoprimeMulTorsion.cyclicSubgroupOrderIso_symm_apply
     (hcop : AreCoprimeMulTorsion G₁ G₂)
     (P : Group.cyclicSubgroupSet G₁ × Group.cyclicSubgroupSet G₂) :
     ((hcop.cyclicSubgroupOrderIso.symm P : Group.cyclicSubgroupSet (G₁ × G₂)) :
-        Subgroup (G₁ × G₂)) = P.1.1.prod P.2.1 := rfl
+        Subgroup (G₁ × G₂)) = P.1.val.prod P.2.val := rfl
 
 /-- Under `AreCoprimeMulTorsion G₁ G₂`, the number of cyclic subgroups of `G₁ × G₂` factors as
 `Nat.card (Group.cyclicSubgroupSet G₁) * Nat.card (Group.cyclicSubgroupSet G₂)`. -/
@@ -320,15 +325,16 @@ section IndexedCoprime
 theorem ArePairwiseCoprimeMulTorsion.subgroup {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
     (hG : ArePairwiseCoprimeMulTorsion G) (H : ∀ i, Subgroup (G i)) :
     ArePairwiseCoprimeMulTorsion fun i ↦ H i :=
-  ⟨fun i x ↦ Submonoid.isOfFinOrder_coe.mp (hG.1 i x.1), fun _ _ hij x y ↦ by
-    rw [← Subgroup.orderOf_coe x, ← Subgroup.orderOf_coe y]; exact hG.2 hij x.1 y.1⟩
+  ⟨fun i x ↦ Submonoid.isOfFinOrder_coe.mp (hG.1 i x.val), fun _ _ hij x y ↦ by
+    rw [← Subgroup.orderOf_coe x, ← Subgroup.orderOf_coe y]; exact hG.2 hij x.val y.val⟩
 
 private def piInsertMulEquiv {ι : Type*} [DecidableEq ι] (H : ι → Type*) [∀ i, Group (H i)]
     {a : ι} {s : Finset ι} (ha : a ∉ s) :
-    (∀ i : ↥(insert a s), H i.1) ≃* H a × ∀ i : s, H i.1 where
-  toFun f := (f ⟨a, Finset.mem_insert_self a s⟩, fun i ↦ f ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
-  invFun p i := if hi : i.1 = a then cast (congrArg H hi.symm) p.1
-    else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left hi⟩
+    (∀ i : ↥(insert a s), H i.val) ≃* H a × ∀ i : s, H i.val where
+  toFun f := (f ⟨a, Finset.mem_insert_self a s⟩, fun i ↦ f ⟨i.val, Finset.mem_insert_of_mem
+      i.property⟩)
+  invFun p i := if hi : i.val = a then cast (congrArg H hi.symm) p.1
+    else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left hi⟩
   left_inv f := by
     ext ⟨i, hi⟩
     by_cases hia : i = a
@@ -340,18 +346,18 @@ private def piInsertMulEquiv {ι : Type*} [DecidableEq ι] (H : ι → Type*) [�
 
 private lemma isCyclic_pi_finset {ι : Type*} {H : ι → Type*} [∀ i, Group (H i)]
     (hH : ArePairwiseCoprimeMulTorsion H) (hcyc : ∀ i, IsCyclic (H i)) (s : Finset ι) :
-    IsCyclic (∀ i : s, H i.1) := by
+    IsCyclic (∀ i : s, H i.val) := by
   classical
   induction s using Finset.induction_on with
   | empty =>
-    have : Subsingleton (∀ i : (∅ : Finset ι), H i.1) :=
+    have : Subsingleton (∀ i : (∅ : Finset ι), H i.val) :=
       ⟨fun _ _ ↦ funext fun ⟨_, hi⟩ ↦ absurd hi (Finset.notMem_empty _)⟩
     exact isCyclic_of_subsingleton
   | @insert a s ha ih =>
-    have hcop : AreCoprimeMulTorsion (H a) (∀ i : s, H i.1) := by
+    have hcop : AreCoprimeMulTorsion (H a) (∀ i : s, H i.val) := by
       refine ⟨hH.1 a, fun x ↦ isOfFinOrder_iff_pow_eq_one.mpr ?_, fun y x ↦ ?_⟩
       · refine ⟨∏ j ∈ s.attach, orderOf (x j),
-          Finset.prod_pos fun j _ ↦ (hH.1 j.1 (x j)).orderOf_pos, funext fun j ↦ ?_⟩
+          Finset.prod_pos fun j _ ↦ (hH.1 j.val (x j)).orderOf_pos, funext fun j ↦ ?_⟩
         rw [Pi.pow_apply, Pi.one_apply]
         exact orderOf_dvd_iff_pow_eq_one.mp
           (Finset.dvd_prod_of_mem (fun r : s ↦ orderOf (x r)) (Finset.mem_univ j))
@@ -359,7 +365,7 @@ private lemma isCyclic_pi_finset {ι : Type*} {H : ι → Type*} [∀ i, Group (
           ext j; rw [Pi.pow_apply, Pi.one_apply]
           exact orderOf_dvd_iff_pow_eq_one.mp
             (Finset.dvd_prod_of_mem (fun r : s ↦ orderOf (x r)) (Finset.mem_univ j))
-        exact (Nat.Coprime.prod_right fun j _ ↦ hH.2 (fun h ↦ ha (by rw [h]; exact j.2)) y
+        exact (Nat.Coprime.prod_right fun j _ ↦ hH.2 (fun h ↦ ha (by rw [h]; exact j.property)) y
           (x j)).coprime_dvd_right (orderOf_dvd_of_pow_eq_one hx_pow)
     exact ((piInsertMulEquiv H ha).isCyclic).mpr (hcop.isCyclic_prod_iff.mpr ⟨hcyc a, ih⟩)
 
@@ -371,8 +377,8 @@ theorem ArePairwiseCoprimeMulTorsion.isCyclic_pi_iff {ι : Type*} [Finite ι] {H
   let _ := Fintype.ofFinite ι
   refine ⟨fun _ i ↦ isCyclic_of_surjective (Pi.evalMonoidHom H i) (Function.surjective_eval i),
     fun hcyc ↦ ?_⟩
-  let e : (∀ i : ι, H i) ≃* ∀ i : (Finset.univ : Finset ι), H i.1 :=
-    ⟨⟨fun f i ↦ f i.1, fun f i ↦ f ⟨i, Finset.mem_univ i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+  let e : (∀ i : ι, H i) ≃* ∀ i : (Finset.univ : Finset ι), H i.val :=
+    ⟨⟨fun f i ↦ f i.val, fun f i ↦ f ⟨i, Finset.mem_univ i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
       fun _ _ ↦ rfl⟩
   exact e.isCyclic.mpr (isCyclic_pi_finset hH hcyc Finset.univ)
 
@@ -392,7 +398,8 @@ theorem ArePairwiseCoprimeMulTorsion.isCyclic_subgroup_iff {ι : Type*} [Finite 
     IsCyclic L ↔ ∀ i, IsCyclic (L.map (Pi.evalMonoidHom G i)) := by
   let H : ∀ i, Subgroup (G i) := fun i ↦ L.map (Pi.evalMonoidHom G i)
   let e₁ : (Subgroup.pi Set.univ H : Subgroup (∀ i, G i)) ≃* ∀ i, H i :=
-    ⟨⟨fun x i ↦ ⟨x.1 i, x.2 i trivial⟩, fun f ↦ ⟨fun i ↦ (f i).1, fun i _ ↦ (f i).2⟩,
+    ⟨⟨fun x i ↦ ⟨x.val i, x.property i trivial⟩, fun f ↦ ⟨fun i ↦ (f i).val, fun i _ ↦
+        (f i).property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
   exact ((MulEquiv.subgroupCongr (hG.eq_pi_map L)).trans e₁).isCyclic.trans
     (hG.isCyclic_pi_subgroup_iff H)
@@ -402,16 +409,17 @@ on `∀ i, G i` is equivalent to `∀ i, Group.cyclicSubgroupSet (G i)`. -/
 def ArePairwiseCoprimeMulTorsion.cyclicSubgroupEquiv {ι : Type*} [Finite ι] {G : ι → Type*}
     [∀ i, Group (G i)] (hG : ArePairwiseCoprimeMulTorsion G) :
     Group.cyclicSubgroupSet (∀ i, G i) ≃ ∀ i, Group.cyclicSubgroupSet (G i) where
-  toFun L i := ⟨L.1.map (Pi.evalMonoidHom G i), (hG.isCyclic_subgroup_iff L.1).mp L.2 i⟩
-  invFun H := ⟨Subgroup.pi Set.univ (fun i ↦ (H i).1), by
-    let e₁ : (Subgroup.pi Set.univ (fun i ↦ (H i).1) : Subgroup (∀ i, G i)) ≃* ∀ i, (H i).1 :=
-      ⟨⟨fun x i ↦ ⟨x.1 i, x.2 i trivial⟩, fun f ↦ ⟨fun i ↦ (f i).1, fun i _ ↦ (f i).2⟩,
+  toFun L i := ⟨L.val.map (Pi.evalMonoidHom G i), (hG.isCyclic_subgroup_iff L.val).mp L.property i⟩
+  invFun H := ⟨Subgroup.pi Set.univ (fun i ↦ (H i).val), by
+    let e₁ : (Subgroup.pi Set.univ (fun i ↦ (H i).val) : Subgroup (∀ i, G i)) ≃* ∀ i, (H i).val :=
+      ⟨⟨fun x i ↦ ⟨x.val i, x.property i trivial⟩, fun f ↦ ⟨fun i ↦ (f i).val, fun i _ ↦
+          (f i).property⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
-    exact e₁.isCyclic.mpr ((hG.isCyclic_pi_subgroup_iff _).mpr fun i ↦ (H i).2)⟩
-  left_inv L := Subtype.ext (hG.eq_pi_map L.1).symm
+    exact e₁.isCyclic.mpr ((hG.isCyclic_pi_subgroup_iff _).mpr fun i ↦ (H i).property)⟩
+  left_inv L := Subtype.ext (hG.eq_pi_map L.val).symm
   right_inv H := by
     funext i; apply Subtype.ext
-    have h := hG.piSubgroupOrderIso.apply_symm_apply (fun j ↦ (H j).1)
+    have h := hG.piSubgroupOrderIso.apply_symm_apply (fun j ↦ (H j).val)
     simp only [ArePairwiseCoprimeMulTorsion.piSubgroupOrderIso_symm_apply] at h
     exact congr_fun h i
 
@@ -426,7 +434,7 @@ lemma ArePairwiseCoprimeMulTorsion.cyclicSubgroupEquiv_def {ι : Type*} [Finite 
 lemma ArePairwiseCoprimeMulTorsion.cyclicSubgroupEquiv_apply {ι : Type*} [Finite ι]
     {G : ι → Type*} [∀ i, Group (G i)] (hG : ArePairwiseCoprimeMulTorsion G)
     (L : Group.cyclicSubgroupSet (∀ i, G i)) (i : ι) :
-    (hG.cyclicSubgroupEquiv L i : Subgroup (G i)) = L.1.map (Pi.evalMonoidHom G i) := rfl
+    (hG.cyclicSubgroupEquiv L i : Subgroup (G i)) = L.val.map (Pi.evalMonoidHom G i) := rfl
 
 /-- Inverse of `ArePairwiseCoprimeMulTorsion.cyclicSubgroupEquiv` forms `Subgroup.pi Set.univ`. -/
 @[simp, grind =]
@@ -434,7 +442,7 @@ lemma ArePairwiseCoprimeMulTorsion.cyclicSubgroupEquiv_symm_apply {ι : Type*}
     [Finite ι] {G : ι → Type*} [∀ i, Group (G i)] (hG : ArePairwiseCoprimeMulTorsion G)
     (H : ∀ i, Group.cyclicSubgroupSet (G i)) :
     ((hG.cyclicSubgroupEquiv.symm H : Group.cyclicSubgroupSet (∀ i, G i)) :
-        Subgroup (∀ i, G i)) = Subgroup.pi Set.univ (fun i ↦ (H i).1) := rfl
+        Subgroup (∀ i, G i)) = Subgroup.pi Set.univ (fun i ↦ (H i).val) := rfl
 
 /-- Under `ArePairwiseCoprimeMulTorsion G` over `[Fintype ι]`, the cyclic subgroup count of
 `∀ i, G i` factors as `∏ i, Nat.card (Group.cyclicSubgroupSet (G i))`. -/
@@ -589,12 +597,12 @@ theorem Group.cyclicityDegree_dihedralGroup_four :
   classical
   let R := TauCeti.dihedralRotations 4; have hpos : (0 : ℕ) < 4 := by decide
   let eNR := DihedralGroup.nonRotationSubgroupEquiv hpos
-  have hNR_cyc : ∀ p : (d : Nat.divisors 4) × ZMod (4 / d.1),
-      IsCyclic (eNR.symm p : Subgroup (DihedralGroup 4)) ↔ p.1.1 = 1 := fun p ↦ by
+  have hNR_cyc : ∀ p : (d : Nat.divisors 4) × ZMod (4 / d.val),
+      IsCyclic (eNR.symm p : Subgroup (DihedralGroup 4)) ↔ p.1.val = 1 := fun p ↦ by
     rw [DihedralGroup.nonRotationSubgroupEquiv_symm_apply]
-    exact isCyclic_dihedralSubgroup_four_iff (Nat.mem_divisors.mp p.1.2).1 _
+    exact isCyclic_dihedralSubgroup_four_iff (Nat.mem_divisors.mp p.1.property).1 _
   let eCyc : Group.cyclicSubgroupSet (DihedralGroup 4) ≃
-      Set.Iic R ⊕ {p : (d : Nat.divisors 4) × ZMod (4 / d.1) // p.1.1 = 1} :=
+      Set.Iic R ⊕ {p : (d : Nat.divisors 4) × ZMod (4 / d.val) // p.1.val = 1} :=
     ⟨fun ⟨H, _⟩ ↦ if hR : H ≤ R then Sum.inl ⟨H, hR⟩ else Sum.inr ⟨eNR ⟨H, hR⟩, (hNR_cyc _).mp <| by
         have heq : (eNR.symm (eNR ⟨H, hR⟩) : Subgroup (DihedralGroup 4)) = H :=
           congrArg Subtype.val (eNR.left_inv ⟨H, hR⟩)
@@ -606,19 +614,19 @@ theorem Group.cyclicityDegree_dihedralGroup_four :
         · simp only [hR, ↓reduceDIte]; exact congrArg Subtype.val (eNR.left_inv ⟨H, hR⟩),
       fun | Sum.inl ⟨_, hR⟩ => by dsimp only; exact dite_eq_left_of_eq_true (eq_true hR)
           | Sum.inr ⟨p, _⟩ => by
-              have hnot : ¬ (eNR.symm p : Subgroup (DihedralGroup 4)) ≤ R := (eNR.symm p).2
+              have hnot : ¬ (eNR.symm p : Subgroup (DihedralGroup 4)) ≤ R := (eNR.symm p).property
               dsimp only; rw [dite_eq_right_of_eq_false (eq_false hnot)]
               exact congrArg Sum.inr (Subtype.ext (eNR.right_inv p))⟩
   let d₁ : Nat.divisors 4 := ⟨1, by decide⟩
-  let e4 : ZMod (4 / d₁.1) ≃ {p : (d : Nat.divisors 4) × ZMod (4 / d.1) // p.1.1 = 1} :=
+  let e4 : ZMod (4 / d₁.val) ≃ {p : (d : Nat.divisors 4) × ZMod (4 / d.val) // p.1.val = 1} :=
     ⟨fun j ↦ ⟨⟨d₁, j⟩, rfl⟩, fun ⟨⟨_, j⟩, hd1⟩ ↦
-      cast (congrArg (fun x : Nat.divisors 4 ↦ ZMod (4 / x.1)) (Subtype.ext hd1)) j, fun _ ↦ rfl,
+      cast (congrArg (fun x : Nat.divisors 4 ↦ ZMod (4 / x.val)) (Subtype.ext hd1)) j, fun _ ↦ rfl,
       fun ⟨⟨d, j⟩, hd1⟩ ↦ by have hd_eq : d = d₁ := Subtype.ext hd1; subst hd_eq; rfl⟩
-  have : NeZero (4 / d₁.1) := ⟨by decide⟩
-  have : Finite {p : (d : Nat.divisors 4) × ZMod (4 / d.1) // p.1.1 = 1} := Finite.of_equiv _ e4
+  have : NeZero (4 / d₁.val) := ⟨by decide⟩
+  have : Finite {p : (d : Nat.divisors 4) × ZMod (4 / d.val) // p.1.val = 1} := Finite.of_equiv _ e4
   have hcyc_card : Nat.card (Group.cyclicSubgroupSet (DihedralGroup 4)) = 7 := by
     rw [Nat.card_congr eCyc, Nat.card_sum, DihedralGroup.natCard_rotationSubgroups hpos,
-      ← Nat.card_congr e4, show 4 / d₁.1 = 4 by decide, Nat.card_zmod,
+      ← Nat.card_congr e4, show 4 / d₁.val = 4 by decide, Nat.card_zmod,
       show ArithmeticFunction.sigma 0 4 = 3 by decide]
   rw [Group.cyclicityDegree_eq_div, hcyc_card, DihedralGroup.card_subgroups_four]; norm_num
 

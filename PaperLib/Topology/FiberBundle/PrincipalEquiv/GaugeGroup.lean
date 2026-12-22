@@ -73,7 +73,7 @@ instance instGroupGaugeGroup : Group (GaugeGroup G P) where
   mul_assoc Θ Ψ Φ := (TauCeti.PrincipalBundle.Equiv.trans_assoc Φ Ψ Θ).symm
   one_mul Φ := TauCeti.PrincipalBundle.Equiv.trans_refl Φ
   mul_one Φ := TauCeti.PrincipalBundle.Equiv.refl_trans Φ
-  inv_mul_cancel Φ := TauCeti.PrincipalBundle.Equiv.trans_symm Φ
+  inv_mul_cancel Φ := TauCeti.PrincipalBundle.Equiv.self_trans_symm Φ
 
 namespace GaugeGroup
 
@@ -92,20 +92,20 @@ theorem inv_def (Φ : GaugeGroup G P) : Φ⁻¹ = Φ.symm :=
 /-- Fiberwise action of the identity gauge transformation. -/
 @[simp, grind =]
 theorem one_equivAt (b : B) (p : P b) :
-    (1 : GaugeGroup G P).equivAt b p = p :=
-  TauCeti.PrincipalBundle.Equiv.equivAt_refl b p
+    (1 : GaugeGroup G P).toEquiv b p = p :=
+  (rfl)
 
 /-- Fiberwise action of a product of gauge transformations. -/
 @[simp, grind =]
 theorem mul_equivAt (Ψ Φ : GaugeGroup G P) (b : B) (p : P b) :
-    (Ψ * Φ).equivAt b p = Ψ.equivAt b (Φ.equivAt b p) :=
-  TauCeti.PrincipalBundle.Equiv.equivAt_trans Φ Ψ b p
+    (Ψ * Φ).toEquiv b p = Ψ.toEquiv b (Φ.toEquiv b p) :=
+  (rfl)
 
 /-- Fiberwise action of the inverse of a gauge transformation. -/
 @[simp, grind =]
 theorem inv_equivAt (Φ : GaugeGroup G P) (b : B) (p : P b) :
-    (Φ⁻¹).equivAt b p = (Φ.equivAt b).symm p :=
-  by rw [inv_def, TauCeti.PrincipalBundle.Equiv.equivAt_symm]
+    (Φ⁻¹).toEquiv b p = (Φ.toEquiv b).symm p :=
+  (rfl)
 
 /-- Total-space homeomorphism of the identity gauge transformation. -/
 @[simp]
@@ -180,18 +180,18 @@ theorem Equiv.gaugeGroupMulEquiv_def (Φ : Equiv G P Q) :
 @[simp, grind =]
 theorem Equiv.gaugeGroupMulEquiv_apply_equivAt (Φ : Equiv G P Q) (α : GaugeGroup G P)
     (b : B) (q : Q b) :
-    (Equiv.gaugeGroupMulEquiv Φ α).equivAt b q =
-      Φ.equivAt b (α.equivAt b ((Φ.equivAt b).symm q)) := by
-  change ((Φ.symm.trans α).trans Φ).equivAt b q = _
+    (Equiv.gaugeGroupMulEquiv Φ α).toEquiv b q =
+      Φ.toEquiv b (α.toEquiv b ((Φ.toEquiv b).symm q)) := by
+  change ((Φ.symm.trans α).trans Φ).toEquiv b q = _
   simp
 
 /-- Fiberwise evaluation of the inverse of `Equiv.gaugeGroupMulEquiv`. -/
 @[simp, grind =]
 theorem Equiv.gaugeGroupMulEquiv_symm_apply_equivAt (Φ : Equiv G P Q) (β : GaugeGroup G Q)
     (b : B) (p : P b) :
-    ((Equiv.gaugeGroupMulEquiv Φ).symm β).equivAt b p =
-      (Φ.equivAt b).symm (β.equivAt b (Φ.equivAt b p)) := by
-  change ((Φ.trans β).trans Φ.symm).equivAt b p = _
+    ((Equiv.gaugeGroupMulEquiv Φ).symm β).toEquiv b p =
+      (Φ.toEquiv b).symm (β.toEquiv b (Φ.toEquiv b p)) := by
+  change ((Φ.trans β).trans Φ.symm).toEquiv b p = _
   simp
 
 /-- Conjugation by `Equiv.refl` induces the identity automorphism of `GaugeGroup G P`. -/
@@ -200,7 +200,7 @@ theorem Equiv.gaugeGroupMulEquiv_refl :
     Equiv.gaugeGroupMulEquiv (TauCeti.PrincipalBundle.Equiv.refl G P) =
       MulEquiv.refl (GaugeGroup G P) := by
   ext α b p
-  simp [TauCeti.PrincipalBundle.Equiv.refl_def]
+  simp
 
 /-- Conjugation by `Φ.symm` is the inverse of `Equiv.gaugeGroupMulEquiv Φ`. -/
 @[simp]
@@ -217,7 +217,7 @@ theorem Equiv.gaugeGroupMulEquiv_trans {R : B → Type*}
     Equiv.gaugeGroupMulEquiv (Φ.trans Ψ) =
       (Equiv.gaugeGroupMulEquiv Φ).trans (Equiv.gaugeGroupMulEquiv Ψ) := by
   ext α b r
-  simp [TauCeti.PrincipalBundle.Equiv.trans_def]
+  simp
 
 end GaugeGroupCore
 
@@ -232,12 +232,12 @@ def conjEquivariantSubgroup (G : Type*) [Group G] [TopologicalSpace G] [IsTopolo
   carrier := {τ : C(TotalSpace G P, G) |
     ∀ (b : B) (p : P b) (g : G), τ ⟨b, op g • p⟩ = g⁻¹ * τ ⟨b, p⟩ * g}
   mul_mem' {τ₁ τ₂} h₁ h₂ b p g := by
-    rw [ContinuousMap.mul_apply, h₁ b p g, h₂ b p g, ContinuousMap.mul_apply]
+    rw [mul_apply, h₁ b p g, h₂ b p g, mul_apply]
     simp only [mul_assoc, mul_inv_cancel_left]
   one_mem' _ _ g := by
     simp
   inv_mem' {τ} hτ b p g := by
-    simp only [ContinuousMap.inv_apply, hτ b p g, mul_inv_rev, inv_inv, mul_assoc]
+    simp only [inv_apply, hτ b p g, mul_inv_rev, inv_inv, mul_assoc]
 
 /-- Definitional unfolding of `conjEquivariantSubgroup`. -/
 theorem conjEquivariantSubgroup_def (G : Type*) [Group G] [TopologicalSpace G]
@@ -270,51 +270,51 @@ variable {B G : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G] [IsTo
 conjugation-equivariant continuous map `τ ∈ conjEquivariantSubgroup G P`, with explicit inverse
 `p ↦ op (τ p)⁻¹ • p`. -/
 private def gaugeOfConjEquivariant (τ : conjEquivariantSubgroup G P) : GaugeGroup G P where
-  equivAt b :=
+  toEquiv b :=
     { toFun := fun p ↦ op ((τ : C(TotalSpace G P, G)) ⟨b, p⟩) • p
       invFun := fun p ↦ op (((τ : C(TotalSpace G P, G)) ⟨b, p⟩)⁻¹) • p
       left_inv := fun p ↦ by
         dsimp only
-        have hτ := mem_conjEquivariantSubgroup_iff.mp τ.2 b p
+        have hτ := mem_conjEquivariantSubgroup_iff.mp τ.property b p
           ((τ : C(TotalSpace G P, G)) ⟨b, p⟩)
         rw [inv_mul_cancel, one_mul] at hτ
         rw [hτ, ← mul_smul, ← op_mul, mul_inv_cancel, op_one, one_smul]
       right_inv := fun p ↦ by
         dsimp only
-        have hτ := mem_conjEquivariantSubgroup_iff.mp τ.2 b p
+        have hτ := mem_conjEquivariantSubgroup_iff.mp τ.property b p
           (((τ : C(TotalSpace G P, G)) ⟨b, p⟩)⁻¹)
         rw [inv_inv, mul_inv_cancel_right] at hτ
         rw [hτ, ← mul_smul, ← op_mul, inv_mul_cancel, op_one, one_smul] }
   continuous_toFun :=
-    Continuous.totalSpaceMk_smul (f := π G P) (p := fun x ↦ x.2)
+    Continuous.totalSpaceMk_smul (f := π G P) (p := fun x ↦ x.snd)
       continuous_id (τ : C(TotalSpace G P, G)).continuous
   continuous_invFun :=
-    Continuous.totalSpaceMk_smul (f := π G P) (p := fun x ↦ x.2)
+    Continuous.totalSpaceMk_smul (f := π G P) (p := fun x ↦ x.snd)
       continuous_id (τ : C(TotalSpace G P, G)).continuous.inv
-  equivAt_op_smul' b p g := by
-    have hτ := mem_conjEquivariantSubgroup_iff.mp τ.2 b p g
+  map_smul b p g := by
+    have hτ := mem_conjEquivariantSubgroup_iff.mp τ.property b p g
     change op ((τ : C(TotalSpace G P, G)) ⟨b, op g • p⟩) • (op g • p) =
       op g • (op ((τ : C(TotalSpace G P, G)) ⟨b, p⟩) • p)
     rw [hτ, ← mul_smul, ← op_mul, ← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul, op_mul,
       mul_smul]
 
 /-- Canonical group isomorphism `Δ_P : GaugeGroup G P ≃* conjEquivariantSubgroup G P` sending each
-gauge automorphism `Φ` to the continuous division map `⟨b, p⟩ ↦ division G p (Φ.equivAt b p)` and
+gauge automorphism `Φ` to the continuous division map `⟨b, p⟩ ↦ division G p (Φ.toEquiv b p)` and
 inverting `τ ∈ C_Ad(P, G)` via `⟨b, p⟩ ↦ ⟨b, op (τ ⟨b, p⟩) • p⟩`. -/
 noncomputable def gaugeGroupMulEquivConjEquivariant :
     GaugeGroup G P ≃* conjEquivariantSubgroup G P where
   toFun Φ :=
-    ⟨⟨fun x ↦ division G x.2 (Φ.equivAt x.proj x.2),
-        Continuous.division (f := π G P) (p := fun x ↦ x.2)
-          (q := fun x ↦ Φ.equivAt x.proj x.2) continuous_id Φ.continuous_toFun⟩,
+    ⟨⟨fun x ↦ division G x.snd (Φ.toEquiv x.proj x.snd),
+        Continuous.division (f := π G P) (p := fun x ↦ x.snd)
+          (q := fun x ↦ Φ.toEquiv x.proj x.snd) continuous_id Φ.continuous_toFun⟩,
       fun b p g ↦ by
-        change division G (op g • p) (Φ.equivAt b (op g • p)) =
-          g⁻¹ * division G p (Φ.equivAt b p) * g
-        rw [Φ.equivAt_op_smul, division_smul_right, division_smul_left, mul_assoc]⟩
+        change division G (op g • p) (Φ.toEquiv b (op g • p)) =
+          g⁻¹ * division G p (Φ.toEquiv b p) * g
+        rw [Φ.map_smul, division_smul_right, division_smul_left, mul_assoc]⟩
   invFun := gaugeOfConjEquivariant
   left_inv Φ := by
     ext b p
-    exact smul_division p (Φ.equivAt b p)
+    exact smul_division p (Φ.toEquiv b p)
   right_inv τ := by
     ext x
     rcases x with ⟨b, p⟩
@@ -324,32 +324,32 @@ noncomputable def gaugeGroupMulEquivConjEquivariant :
   map_mul' Ψ Φ := by
     ext x
     rcases x with ⟨b, p⟩
-    change division G p ((Ψ * Φ).equivAt b p) =
-      division G p (Ψ.equivAt b p) * division G p (Φ.equivAt b p)
+    change division G p ((Ψ * Φ).toEquiv b p) =
+      division G p (Ψ.toEquiv b p) * division G p (Φ.toEquiv b p)
     rw [GaugeGroup.mul_equivAt]
-    conv_lhs => rw [← smul_division (G := G) p (Φ.equivAt b p), Ψ.equivAt_op_smul,
+    conv_lhs => rw [← smul_division (G := G) p (Φ.toEquiv b p), Ψ.map_smul,
       division_smul_right]
 
 /-- Definitional unfolding of `gaugeGroupMulEquivConjEquivariant` on elements. -/
 theorem gaugeGroupMulEquivConjEquivariant_def (Φ : GaugeGroup G P) :
     (gaugeGroupMulEquivConjEquivariant Φ : C(TotalSpace G P, G)) =
-      ⟨fun x ↦ division G x.2 (Φ.equivAt x.proj x.2),
-        Continuous.division (f := π G P) (p := fun x ↦ x.2)
-          (q := fun x ↦ Φ.equivAt x.proj x.2) continuous_id Φ.continuous_toFun⟩ :=
+      ⟨fun x ↦ division G x.snd (Φ.toEquiv x.proj x.snd),
+        Continuous.division (f := π G P) (p := fun x ↦ x.snd)
+          (q := fun x ↦ Φ.toEquiv x.proj x.snd) continuous_id Φ.continuous_toFun⟩ :=
   (rfl)
 
 /-- Forward evaluation formula for `gaugeGroupMulEquivConjEquivariant`. -/
 @[simp, grind =]
 theorem gaugeGroupMulEquivConjEquivariant_apply (Φ : GaugeGroup G P) (x : TotalSpace G P) :
     (gaugeGroupMulEquivConjEquivariant Φ : C(TotalSpace G P, G)) x =
-      division G x.2 (Φ.equivAt x.proj x.2) :=
+      division G x.snd (Φ.toEquiv x.proj x.snd) :=
   (rfl)
 
 /-- Fiberwise evaluation of the inverse of `gaugeGroupMulEquivConjEquivariant`. -/
 @[simp, grind =]
 theorem gaugeGroupMulEquivConjEquivariant_symm_apply
     (τ : conjEquivariantSubgroup G P) (b : B) (p : P b) :
-    (gaugeGroupMulEquivConjEquivariant.symm τ).equivAt b p =
+    (gaugeGroupMulEquivConjEquivariant.symm τ).toEquiv b p =
       op ((τ : C(TotalSpace G P, G)) ⟨b, p⟩) • p :=
   (rfl)
 
@@ -357,7 +357,7 @@ theorem gaugeGroupMulEquivConjEquivariant_symm_apply
 @[simp, grind =]
 theorem gaugeGroupMulEquivConjEquivariant_symm_symm_apply
     (τ : conjEquivariantSubgroup G P) (b : B) (p : P b) :
-    ((gaugeGroupMulEquivConjEquivariant.symm τ).equivAt b).symm p =
+    ((gaugeGroupMulEquivConjEquivariant.symm τ).toEquiv b).symm p =
       op (((τ : C(TotalSpace G P, G)) ⟨b, p⟩)⁻¹) • p :=
   (rfl)
 
@@ -377,7 +377,7 @@ constant on each fiber `P b`. -/
 theorem conjEquivariant_apply_eq_of_comm (τ : conjEquivariantSubgroup G P)
     (b : B) (p q : P b) :
     (τ : C(TotalSpace G P, G)) ⟨b, p⟩ = (τ : C(TotalSpace G P, G)) ⟨b, q⟩ := by
-  have hτ := mem_conjEquivariantSubgroup_iff.mp τ.2 b p (division G p q)
+  have hτ := mem_conjEquivariantSubgroup_iff.mp τ.property b p (division G p q)
   rw [← smul_division (G := G) p q, hτ, mul_comm (division G p q)⁻¹, mul_assoc, inv_mul_cancel,
     mul_one]
 
@@ -395,7 +395,7 @@ noncomputable def conjEquivariantSubgroupMulEquivContinuousMapOfComm :
               (τ : C(TotalSpace G P, G)) := by
           funext x
           exact conjEquivariant_apply_eq_of_comm τ x.proj
-            ((FiberBundle.homeomorphAt G P x.proj).symm 1) x.2
+            ((FiberBundle.homeomorphAt G P x.proj).symm 1) x.snd
         exact heq ▸ (τ : C(TotalSpace G P, G)).continuous }
   invFun f :=
     ⟨f.comp ⟨π G P, FiberBundle.continuous_proj G P⟩, fun b p g ↦ by
@@ -404,7 +404,7 @@ noncomputable def conjEquivariantSubgroupMulEquivContinuousMapOfComm :
   left_inv τ := by
     ext x
     exact conjEquivariant_apply_eq_of_comm τ x.proj
-      ((FiberBundle.homeomorphAt G P x.proj).symm 1) x.2
+      ((FiberBundle.homeomorphAt G P x.proj).symm 1) x.snd
   right_inv f := by
     ext b
     rfl
@@ -443,10 +443,10 @@ theorem gaugeGroupMulEquivContinuousMapOfComm_def :
   (rfl)
 
 /-- For an abelian topological group `G`, `gaugeGroupMulEquivContinuousMapOfComm Φ b` equals the
-division `division G p (Φ.equivAt b p)` for any point `p : P b` in the fiber over `b`. -/
+division `division G p (Φ.toEquiv b p)` for any point `p : P b` in the fiber over `b`. -/
 theorem gaugeGroupMulEquivContinuousMapOfComm_apply
     (Φ : GaugeGroup G P) (b : B) (p : P b) :
-    gaugeGroupMulEquivContinuousMapOfComm Φ b = division G p (Φ.equivAt b p) :=
+    gaugeGroupMulEquivContinuousMapOfComm Φ b = division G p (Φ.toEquiv b p) :=
   conjEquivariantSubgroupMulEquivContinuousMapOfComm_apply
     (gaugeGroupMulEquivConjEquivariant Φ) b p
 
@@ -454,7 +454,7 @@ theorem gaugeGroupMulEquivContinuousMapOfComm_apply
 @[simp, grind =]
 theorem gaugeGroupMulEquivContinuousMapOfComm_symm_apply
     (f : C(B, G)) (b : B) (p : P b) :
-    (gaugeGroupMulEquivContinuousMapOfComm (P := P).symm f).equivAt b p = op (f b) • p :=
+    (gaugeGroupMulEquivContinuousMapOfComm (P := P).symm f).toEquiv b p = op (f b) • p :=
   (rfl)
 
 end AbelianGaugeGroup
@@ -469,7 +469,7 @@ principal bundle with `C(B, G)`, with inverse acting by left multiplication `(b,
 -/
 def gaugeGroupTrivialMulEquiv : GaugeGroup G (Bundle.Trivial B G) ≃* C(B, G) where
   toFun Φ :=
-    { toFun := fun b ↦ Φ.equivAt b 1
+    { toFun := fun b ↦ Φ.toEquiv b 1
       continuous_toFun := by
         have hsec : Continuous fun b : B ↦
             (⟨b, (1 : G)⟩ : TotalSpace G (Bundle.Trivial B G)) :=
@@ -478,7 +478,7 @@ def gaugeGroupTrivialMulEquiv : GaugeGroup G (Bundle.Trivial B G) ≃* C(B, G) w
         exact continuous_snd.comp
           ((Bundle.Trivial.homeomorphProd B G).continuous.comp (Φ.continuous_toFun.comp hsec)) }
   invFun a :=
-    { equivAt := fun b ↦ _root_.Equiv.mulLeft (a b)
+    { toEquiv := fun b ↦ _root_.Equiv.mulLeft (a b)
       continuous_toFun := by
         let hp := (Bundle.Trivial.homeomorphProd B G).continuous
         exact (Bundle.Trivial.homeomorphProd B G).symm.continuous.comp
@@ -489,13 +489,13 @@ def gaugeGroupTrivialMulEquiv : GaugeGroup G (Bundle.Trivial B G) ≃* C(B, G) w
         exact (Bundle.Trivial.homeomorphProd B G).symm.continuous.comp
           ((continuous_fst.comp hp).prodMk
             ((a.continuous.comp (continuous_fst.comp hp)).inv.mul (continuous_snd.comp hp)))
-      equivAt_op_smul' := fun b p g ↦ by
+      map_smul := fun b p g ↦ by
         change a b * (p * g) = a b * p * g
         exact (mul_assoc (a b) p g).symm }
   left_inv Φ := by
     ext b g
-    change Φ.equivAt b 1 * g = Φ.equivAt b g
-    have h := Φ.equivAt_op_smul b (1 : G) g
+    change Φ.toEquiv b 1 * g = Φ.toEquiv b g
+    have h := Φ.map_smul b (1 : G) g
     rw [op_smul_eq_mul, op_smul_eq_mul, one_mul] at h
     exact h.symm
   right_inv a := by
@@ -503,23 +503,23 @@ def gaugeGroupTrivialMulEquiv : GaugeGroup G (Bundle.Trivial B G) ≃* C(B, G) w
     exact mul_one (a b)
   map_mul' Ψ Φ := by
     ext b
-    change (Ψ * Φ).equivAt b 1 = Ψ.equivAt b 1 * Φ.equivAt b 1
+    change (Ψ * Φ).toEquiv b 1 = Ψ.toEquiv b 1 * Φ.toEquiv b 1
     rw [GaugeGroup.mul_equivAt]
-    have h := Ψ.equivAt_op_smul b (1 : G) (Φ.equivAt b 1)
+    have h := Ψ.map_smul b (1 : G) (Φ.toEquiv b 1)
     rw [op_smul_eq_mul, op_smul_eq_mul, one_mul] at h
     exact h
 
 /-- Evaluation of `gaugeGroupTrivialMulEquiv` on a gauge automorphism at a base point. -/
 @[simp, grind =]
 theorem gaugeGroupTrivialMulEquiv_apply (Φ : GaugeGroup G (Bundle.Trivial B G)) (b : B) :
-    gaugeGroupTrivialMulEquiv Φ b = Φ.equivAt b 1 :=
+    gaugeGroupTrivialMulEquiv Φ b = Φ.toEquiv b 1 :=
   (rfl)
 
 /-- Inverse fiberwise evaluation formula for `gaugeGroupTrivialMulEquiv`. -/
 @[simp, grind =]
 theorem gaugeGroupTrivialMulEquiv_symm_apply (a : C(B, G)) (b : B)
     (g : Bundle.Trivial B G b) :
-    (gaugeGroupTrivialMulEquiv.symm a).equivAt b g = a b * g :=
+    (gaugeGroupTrivialMulEquiv.symm a).toEquiv b g = a b * g :=
   (rfl)
 
 /-- Relative to any global equivariant trivialization `τ : GlobalTrivialization G P` of a bundle
@@ -544,24 +544,26 @@ theorem GlobalTrivialization.gaugeGroupMulEquiv_apply
     {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, MulAction Gᵐᵒᵖ (P b)]
     (τ : GlobalTrivialization G P) (Φ : GaugeGroup G P) (b : B) :
     GlobalTrivialization.gaugeGroupMulEquiv τ Φ b =
-      τ.equivAt b (Φ.equivAt b (τ.sectionValue b)) := by
+      τ.equivAt b (Φ.toEquiv b (τ.sectionValue b)) := by
   rw [gaugeGroupMulEquiv_def, MulEquiv.trans_apply, gaugeGroupTrivialMulEquiv_apply,
     Equiv.gaugeGroupMulEquiv_apply_equivAt, globalTrivializationEquiv_def]
-  change τ.equivAt b (Φ.equivAt b ((τ.equivAt b).symm 1)) =
-    τ.equivAt b (Φ.equivAt b (τ.sectionValue b))
-  rw [τ.equivAt_symm_apply b 1, op_one, one_smul]
+  change τ.toPrincipalEquiv.toEquiv b (Φ.toEquiv b ((τ.toPrincipalEquiv.toEquiv b).symm 1)) =
+    τ.equivAt b (Φ.toEquiv b (τ.sectionValue b))
+  rw [GlobalTrivialization.toPrincipalEquiv_toEquiv, τ.equivAt_symm_apply b 1, op_one, one_smul]
 
 /-- Inverse fiberwise evaluation formula for `GlobalTrivialization.gaugeGroupMulEquiv`. -/
 @[simp, grind =]
 theorem GlobalTrivialization.gaugeGroupMulEquiv_symm_apply
     {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, MulAction Gᵐᵒᵖ (P b)]
     (τ : GlobalTrivialization G P) (a : C(B, G)) (b : B) (p : P b) :
-    ((GlobalTrivialization.gaugeGroupMulEquiv τ).symm a).equivAt b p =
+    ((GlobalTrivialization.gaugeGroupMulEquiv τ).symm a).toEquiv b p =
       (τ.equivAt b).symm (a b * τ.equivAt b p) := by
   rw [gaugeGroupMulEquiv_def, MulEquiv.symm_trans_apply,
     Equiv.gaugeGroupMulEquiv_symm_apply_equivAt, gaugeGroupTrivialMulEquiv_symm_apply,
     globalTrivializationEquiv_def]
-  rfl
+  change (τ.toPrincipalEquiv.toEquiv b).symm (a b * τ.toPrincipalEquiv.toEquiv b p) =
+    (τ.equivAt b).symm (a b * τ.equivAt b p)
+  rw [GlobalTrivialization.toPrincipalEquiv_toEquiv]
 
 end TrivialBundleGaugeGroup
 
@@ -583,15 +585,15 @@ theorem realIntUnitsFlipGauge_def :
 /-- Fiberwise action of `realIntUnitsFlipGauge`. -/
 @[simp, grind =]
 theorem realIntUnitsFlipGauge_equivAt (x : ℝ) (g : Bundle.Trivial ℝ ℤˣ x) :
-    realIntUnitsFlipGauge.equivAt x g = (-1 : ℤˣ) * g :=
+    realIntUnitsFlipGauge.toEquiv x g = (-1 : ℤˣ) * g :=
   (rfl)
 
 /-- `realIntUnitsFlipGauge` is distinct from the identity gauge automorphism `1`. -/
 theorem realIntUnitsFlipGauge_ne_one : realIntUnitsFlipGauge ≠ 1 := by
   intro h
-  have h0 : realIntUnitsFlipGauge.equivAt (0 : ℝ) (1 : ℤˣ) =
-      (1 : GaugeGroup ℤˣ (Bundle.Trivial ℝ ℤˣ)).equivAt (0 : ℝ) (1 : ℤˣ) :=
-    congrArg (fun Φ ↦ Φ.equivAt (0 : ℝ) (1 : ℤˣ)) h
+  have h0 : realIntUnitsFlipGauge.toEquiv (0 : ℝ) (1 : ℤˣ) =
+      (1 : GaugeGroup ℤˣ (Bundle.Trivial ℝ ℤˣ)).toEquiv (0 : ℝ) (1 : ℤˣ) :=
+    congrArg (fun Φ ↦ Φ.toEquiv (0 : ℝ) (1 : ℤˣ)) h
   rw [realIntUnitsFlipGauge_equivAt, GaugeGroup.one_equivAt, mul_one] at h0
   exact absurd (congrArg Units.val h0) (by decide)
 
@@ -636,7 +638,7 @@ theorem realIntUnitsConstOneMap_apply (x : ℝ) (g : Bundle.Trivial ℝ ℤˣ x)
 `TotalSpace ℤˣ (Bundle.Trivial ℝ ℤˣ)` is continuous and covers `id_ℝ`. -/
 theorem continuous_totalSpace_realIntUnitsConstOneMap :
     Continuous fun z : TotalSpace ℤˣ (Bundle.Trivial ℝ ℤˣ) ↦
-      (⟨z.proj, realIntUnitsConstOneMap z.proj z.2⟩ : TotalSpace ℤˣ (Bundle.Trivial ℝ ℤˣ)) := by
+      (⟨z.proj, realIntUnitsConstOneMap z.proj z.snd⟩ : TotalSpace ℤˣ (Bundle.Trivial ℝ ℤˣ)) := by
   have hp : Continuous fun z : TotalSpace ℤˣ (Bundle.Trivial ℝ ℤˣ) ↦ z.proj :=
     continuous_fst.comp (Bundle.Trivial.homeomorphProd ℝ ℤˣ).continuous
   exact (Bundle.Trivial.homeomorphProd ℝ ℤˣ).symm.continuous.comp (hp.prodMk continuous_const)

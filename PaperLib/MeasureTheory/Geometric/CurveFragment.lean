@@ -113,7 +113,8 @@ variable {X : Type*} [MetricSpace X]
 
 /-- Two curve fragments are equal iff they have the same domain and agree on it. -/
 theorem ext_iff {γ₁ γ₂ : CurveFragment X} :
-    γ₁ = γ₂ ↔ ∃ h : γ₁.dom = γ₂.dom, ∀ t : γ₁.dom, γ₁.toFun t = γ₂.toFun ⟨t.1, h ▸ t.2⟩ := by
+    γ₁ = γ₂ ↔ ∃ h : γ₁.dom = γ₂.dom, ∀ t : γ₁.dom, γ₁.toFun t =
+        γ₂.toFun ⟨t.val, h ▸ t.property⟩ := by
   refine ⟨fun h ↦ h ▸ ⟨rfl, fun _ ↦ rfl⟩, ?_⟩
   cases γ₁; cases γ₂
   rintro ⟨h, hf⟩; dsimp only at h hf; subst h
@@ -198,7 +199,7 @@ theorem invParam_apply (γ : CurveFragment X) (t : γ.dom) :
 
 /-- For every $x \in \mathrm{im}(\gamma)$, `γ.invParam x` lies in `γ.dom`. -/
 theorem invParam_mem_dom {γ : CurveFragment X} {x : X} (hx : x ∈ γ.image) :
-    γ.invParam x ∈ γ.dom := by obtain ⟨t, rfl⟩ := hx; rw [invParam_apply]; exact t.2
+    γ.invParam x ∈ γ.dom := by obtain ⟨t, rfl⟩ := hx; rw [invParam_apply]; exact t.property
 
 /-- Evaluating `γ.toFun` at `⟨γ.invParam x, _⟩` recovers `x` for every `x ∈ γ.image`. -/
 @[simp]
@@ -214,21 +215,21 @@ noncomputable def ofBiLipschitz {D : Set ℝ} (hD_ne : D.Nonempty) (hD_comp : Is
     (hhi : ∀ s t : D, dist (f s) (f t) ≤ L * |(s : ℝ) - (t : ℝ)|) : CurveFragment X :=
   let r : ℝ := Real.sqrt (c * L)
   have hr_pos : 0 < r := Real.sqrt_pos.mpr (mul_pos hc hL_pos)
-  have hmem : ∀ u : (fun t : ℝ ↦ r * t) '' D, r⁻¹ * u.1 ∈ D := fun u ↦ by
-    obtain ⟨t, ht, hrt⟩ := u.2; rwa [← hrt, inv_mul_cancel_left₀ hr_pos.ne']
+  have hmem : ∀ u : (fun t : ℝ ↦ r * t) '' D, r⁻¹ * u.val ∈ D := fun u ↦ by
+    obtain ⟨t, ht, hrt⟩ := u.property; rwa [← hrt, inv_mul_cancel_left₀ hr_pos.ne']
   { dom := (fun t : ℝ ↦ r * t) '' D
     dom_nonempty := hD_ne.image _
     dom_isCompact := hD_comp.image (continuous_const.mul continuous_id)
-    toFun := fun u ↦ f ⟨r⁻¹ * u.1, hmem u⟩
+    toFun := fun u ↦ f ⟨r⁻¹ * u.val, hmem u⟩
     dist_ge_half := fun u v ↦ by
-      have h1 := hlo ⟨r⁻¹ * u.1, hmem u⟩ ⟨r⁻¹ * v.1, hmem v⟩
+      have h1 := hlo ⟨r⁻¹ * u.val, hmem u⟩ ⟨r⁻¹ * v.val, hmem v⟩
       rw [← mul_sub, abs_mul, abs_of_pos (inv_pos.mpr hr_pos), ← mul_assoc] at h1
       refine le_trans (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)) h1
       have hr_le : r ≤ 2 * c := le_of_sq_le_sq
         (by rw [Real.sq_sqrt (mul_pos hc hL_pos).le]; nlinarith) (by positivity)
       rw [← div_eq_mul_inv, le_div_iff₀ hr_pos]; linarith
     dist_le_two := fun u v ↦ by
-      have h1 := hhi ⟨r⁻¹ * u.1, hmem u⟩ ⟨r⁻¹ * v.1, hmem v⟩
+      have h1 := hhi ⟨r⁻¹ * u.val, hmem u⟩ ⟨r⁻¹ * v.val, hmem v⟩
       rw [← mul_sub, abs_mul, abs_of_pos (inv_pos.mpr hr_pos), ← mul_assoc] at h1
       refine h1.trans (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _))
       have hL_le : L ≤ 2 * r := le_of_sq_le_sq
@@ -244,9 +245,10 @@ theorem image_ofBiLipschitz {D : Set ℝ} (hD_ne : D.Nonempty) (hD_comp : IsComp
     (ofBiLipschitz hD_ne hD_comp hc hL_pos hL hlo hhi).image = Set.range f := by
   have hr_pos : 0 < Real.sqrt (c * L) := Real.sqrt_pos.mpr (mul_pos hc hL_pos)
   ext x; simp only [mem_image_iff, Set.mem_range]
-  refine ⟨fun ⟨_, h⟩ ↦ ⟨_, h⟩, fun ⟨t, h⟩ ↦ ⟨⟨Real.sqrt (c * L) * t.1, ⟨t.1, t.2, rfl⟩⟩, ?_⟩⟩
+  refine ⟨fun ⟨_, h⟩ ↦ ⟨_, h⟩, fun ⟨t, h⟩ ↦ ⟨⟨Real.sqrt
+      (c * L) * t.val, ⟨t.val, t.property, rfl⟩⟩, ?_⟩⟩
   rw [← h]; dsimp only [ofBiLipschitz]; congr 1
-  exact Subtype.ext (inv_mul_cancel_left₀ hr_pos.ne' t.1)
+  exact Subtype.ext (inv_mul_cancel_left₀ hr_pos.ne' t.val)
 
 /-- Post-compose a curve fragment $\gamma \in \Gamma(X)$ with a map $\varphi : X \to Y$ that
 satisfies $2^{-1} |s - t| \le \mathrm{dist}(\varphi(\gamma(s)), \varphi(\gamma(t))) \le 2 |s - t|$
@@ -279,7 +281,7 @@ def graphMap (γ : CurveFragment X) (t : γ.dom) : CurveGraphPoint X :=
 
 /-- `CurveFragment.graphMap` is continuous on `γ.dom`. -/
 theorem continuous_graphMap (γ : CurveFragment X) : Continuous γ.graphMap :=
-  (WithLp.prod_continuous_toLp 2 ℝ X).comp (continuous_subtype_val.prodMk γ.continuous_toFun)
+  (WithLp.prod_continuous_toLp 2 ℝ X).comp (continuous_subtypeVal.prodMk γ.continuous_toFun)
 
 /-- The graph $\mathrm{gr}(\gamma) = \{(t, \gamma(t)) \mid t \in \mathrm{dom}(\gamma)\}$ of a curve
 fragment as an element of `TopologicalSpace.NonemptyCompacts (CurveGraphPoint X)`. -/
@@ -306,16 +308,16 @@ theorem graph_injective : Injective (graph (X := X)) := by
         hset ▸ ⟨⟨s, hs⟩, rfl⟩
       rcases hp with ⟨t, ht⟩
       have hst : (t : ℝ) = s := congrArg WithLp.fst ht
-      exact hst ▸ t.2
+      exact hst ▸ t.property
     · have hp : γ₂.graphMap ⟨s, hs⟩ ∈ (γ₁.graph : Set (CurveGraphPoint X)) :=
         hset.symm ▸ ⟨⟨s, hs⟩, rfl⟩
       rcases hp with ⟨t, ht⟩
       have hst : (t : ℝ) = s := congrArg WithLp.fst ht
-      exact hst ▸ t.2
+      exact hst ▸ t.property
   refine ext_iff.mpr ⟨hdom, fun t ↦ ?_⟩
   have hp : γ₁.graphMap t ∈ (γ₂.graph : Set (CurveGraphPoint X)) := hset ▸ ⟨t, rfl⟩
   rcases hp with ⟨s, hs⟩
-  have hsub : s = ⟨t.1, hdom ▸ t.2⟩ := Subtype.ext (congrArg WithLp.fst hs)
+  have hsub : s = ⟨t.val, hdom ▸ t.property⟩ := Subtype.ext (congrArg WithLp.fst hs)
   exact (hsub ▸ congrArg WithLp.snd hs).symm
 
 /-- Metric space structure on `CurveFragment X` induced from the Hausdorff metric on
@@ -382,7 +384,7 @@ theorem isClosed_range_graph : IsClosed (Set.range (graph (X := X))) := by
     exact ⟨le_of_forall_pos_le_add fun ε hε ↦ by linarith [(happrox (ε / 3) (by positivity)).1],
       le_of_forall_pos_le_add fun ε hε ↦ by linarith [(happrox (ε / 6) (by positivity)).2]⟩
   let D : Set ℝ := WithLp.fst '' (K : Set (CurveGraphPoint X))
-  have hex : ∀ t : D, ∃ p ∈ (K : Set (CurveGraphPoint X)), p.fst = (t : ℝ) := fun t ↦ t.2
+  have hex : ∀ t : D, ∃ p ∈ (K : Set (CurveGraphPoint X)), p.fst = (t : ℝ) := fun t ↦ t.property
   let f : D → X := fun t ↦ (hex t).choose.snd
   have hf_mem : ∀ t : D, WithLp.toLp 2 ((t : ℝ), f t) ∈ (K : Set (CurveGraphPoint X)) := fun t ↦ by
     have hc := (hex t).choose_spec
@@ -528,7 +530,7 @@ theorem CurveFragment.measurableSet_preimageParam [MeasurableSpace X] [BorelSpac
     MeasurableSet (γ.preimageParam K) := by
   have heq : γ.preimageParam K = Subtype.val '' (γ.toFun ⁻¹' K) := by ext; simp [preimageParam]
   rw [heq]
-  exact MeasurableEmbedding.subtype_coe γ.dom_isCompact.isClosed.measurableSet
+  exact MeasurableEmbedding.subtypeVal γ.dom_isCompact.isClosed.measurableSet
     |>.measurableSet_image.mpr (γ.continuous_toFun.measurable hK)
 
 /-- Every curve fragment $\gamma$ satisfies $\mathcal{H}^1(\mathrm{im}(\gamma)) < \infty$. -/
@@ -626,8 +628,8 @@ theorem ae_mem_fragmentDensitySet [MeasurableSpace X] [BorelSpace X]
 private lemma isOpen_volume_preimageParam_inter_Icc_lt {K : Set X} (hK : IsClosed K) (r : ℝ)
     (c : ℝ≥0∞) :
     IsOpen {p : fragmentIncidence X |
-      volume (p.1.2.preimageParam K ∩
-        Set.Icc (p.1.2.invParam p.1.1 - r) (p.1.2.invParam p.1.1 + r)) < c} := by
+      volume (p.val.2.preimageParam K ∩
+        Set.Icc (p.val.2.invParam p.val.1 - r) (p.val.2.invParam p.val.1 + r)) < c} := by
   rw [Metric.isOpen_iff]
   rintro ⟨⟨x, γ⟩, hxγ⟩ hlt
   set t₀ : ℝ := γ.invParam x
@@ -638,17 +640,17 @@ private lemma isOpen_volume_preimageParam_inter_Icc_lt {K : Set X} (hK : IsClose
       ext; simp [CurveFragment.preimageParam]
     rw [heq]
     have : CompactSpace γ.dom := isCompact_iff_compactSpace.mp γ.dom_isCompact
-    exact ((hK.preimage γ.continuous_toFun).isCompact.image continuous_subtype_val).isClosed
+    exact ((hK.preimage γ.continuous_toFun).isCompact.image continuous_subtypeVal).isClosed
   obtain ⟨U, hE₀U, hU_open, hU_lt⟩ := hE₀_comp.exists_isOpen_lt_of_lt c hlt
   by_contra hnot; push Not at hnot
   have hseq : ∀ n : ℕ, ∃ p : fragmentIncidence X,
       dist p ⟨(x, γ), hxγ⟩ < ((n : ℝ) + 1)⁻¹ ∧
-        c ≤ volume (p.1.2.preimageParam K ∩
-          Set.Icc (p.1.2.invParam p.1.1 - r) (p.1.2.invParam p.1.1 + r)) := fun n ↦ by
+        c ≤ volume (p.val.2.preimageParam K ∩
+          Set.Icc (p.val.2.invParam p.val.1 - r) (p.val.2.invParam p.val.1 + r)) := fun n ↦ by
     obtain ⟨p, hp_ball, hp_not⟩ := Set.not_subset.mp (hnot ((n : ℝ) + 1)⁻¹ (by positivity))
     exact ⟨p, Metric.mem_ball.mp hp_ball, not_lt.mp hp_not⟩
   choose p hp_dist hp_ge using hseq
-  have hp_tend : Tendsto (fun n ↦ (p n).1) atTop (𝓝 (x, γ)) := by
+  have hp_tend : Tendsto (fun n ↦ (p n).val) atTop (𝓝 (x, γ)) := by
     rw [Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
@@ -656,12 +658,12 @@ private lemma isOpen_volume_preimageParam_inter_Icc_lt {K : Set X} (hK : IsClose
     have hle : ((n : ℝ) + 1)⁻¹ ≤ ((N : ℝ) + 1)⁻¹ :=
       inv_anti₀ (by positivity) (by exact_mod_cast Nat.add_le_add_right hn 1)
     exact hle.trans_lt (by simpa [one_div] using hN)
-  have ht_tend : Tendsto (fun n ↦ (p n).1.2.invParam (p n).1.1) atTop (𝓝 t₀) :=
+  have ht_tend : Tendsto (fun n ↦ (p n).val.2.invParam (p n).val.1) atTop (𝓝 t₀) :=
     (continuousOn_invParam_fragmentIncidence (x, γ) hxγ).tendsto.comp
       (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hp_tend
-        (Eventually.of_forall fun n ↦ (p n).2))
-  have hnot_sub : ∀ n : ℕ, ∃ u ∈ (p n).1.2.preimageParam K ∩
-      Set.Icc ((p n).1.2.invParam (p n).1.1 - r) ((p n).1.2.invParam (p n).1.1 + r),
+        (Eventually.of_forall fun n ↦ (p n).property))
+  have hnot_sub : ∀ n : ℕ, ∃ u ∈ (p n).val.2.preimageParam K ∩
+      Set.Icc ((p n).val.2.invParam (p n).val.1 - r) ((p n).val.2.invParam (p n).val.1 + r),
       u ∉ U := fun n ↦ by
     by_contra hall; push Not at hall
     exact (hp_ge n).not_gt ((measure_mono hall).trans_lt hU_lt)
@@ -684,43 +686,43 @@ private lemma isOpen_volume_preimageParam_inter_Icc_lt {K : Set X} (hK : IsClose
   have hu₀_notU : u₀ ∉ U :=
     hU_open.isClosed_compl.mem_of_tendsto hu_lim (Eventually.of_forall fun n ↦ hu_notU (ψ n))
   have hhd_tend : Tendsto (fun n ↦
-      hausdorffDist ((p (ψ n)).1.2.graph : Set (CurveGraphPoint X)) γ.graph) atTop (𝓝 0) := by
+      hausdorffDist ((p (ψ n)).val.2.graph : Set (CurveGraphPoint X)) γ.graph) atTop (𝓝 0) := by
     simpa [CurveFragment.dist_eq] using tendsto_iff_dist_tendsto_zero.mp
       ((continuous_snd.tendsto (x, γ)).comp (hp_tend.comp hψ))
   choose v hv_le using fun n ↦ CurveFragment.exists_graphMap_dist_le γ
-    ((p (ψ n)).1.2.graphMap ⟨u (ψ n), (hu_mem (ψ n)).1.1⟩) (p (ψ n)).1.2.graph ⟨_, rfl⟩
+    ((p (ψ n)).val.2.graphMap ⟨u (ψ n), (hu_mem (ψ n)).1.1⟩) (p (ψ n)).val.2.graph ⟨_, rfl⟩
   have hv_tend : Tendsto (fun n ↦ (v n : ℝ)) atTop (𝓝 u₀) := by
     refine Metric.tendsto_atTop.mpr fun ε hε ↦ ?_
     obtain ⟨N₁, hN₁⟩ := (Metric.tendsto_atTop.mp hu_lim) (ε / 2) (half_pos hε)
     obtain ⟨N₂, hN₂⟩ := (Metric.tendsto_atTop.mp hhd_tend) (ε / 2) (half_pos hε)
     refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
     have h1 : dist (u (ψ n)) u₀ < ε / 2 := hN₁ n (le_of_max_le_left hn)
-    have h2 : hausdorffDist ((p (ψ n)).1.2.graph : Set (CurveGraphPoint X)) γ.graph < ε / 2 := by
+    have h2 : hausdorffDist ((p (ψ n)).val.2.graph : Set (CurveGraphPoint X)) γ.graph < ε / 2 := by
       simpa [Real.dist_eq, abs_of_nonneg Metric.hausdorffDist_nonneg] using
         hN₂ n (le_of_max_le_right hn)
     have h3 : dist (u (ψ n)) (v n : ℝ) ≤
-        hausdorffDist ((p (ψ n)).1.2.graph : Set (CurveGraphPoint X)) γ.graph :=
+        hausdorffDist ((p (ψ n)).val.2.graph : Set (CurveGraphPoint X)) γ.graph :=
       (WithLp.dist_fst_le _ _).trans (hv_le n)
     have htri := dist_triangle (v n : ℝ) (u (ψ n)) u₀
     rw [dist_comm (v n : ℝ) (u (ψ n))] at htri; linarith
   have hu₀_dom : u₀ ∈ γ.dom :=
-    γ.dom_isCompact.isClosed.mem_of_tendsto hv_tend (Eventually.of_forall fun n ↦ (v n).2)
+    γ.dom_isCompact.isClosed.mem_of_tendsto hv_tend (Eventually.of_forall fun n ↦ (v n).property)
   have hγv_tend : Tendsto (fun n ↦ γ.toFun (v n)) atTop (𝓝 (γ.toFun ⟨u₀, hu₀_dom⟩)) :=
     (γ.continuous_toFun.tendsto ⟨u₀, hu₀_dom⟩).comp (tendsto_subtype_rng.mpr hv_tend)
-  have hfx_tend : Tendsto (fun n ↦ (p (ψ n)).1.2.toFun ⟨u (ψ n), (hu_mem (ψ n)).1.1⟩)
+  have hfx_tend : Tendsto (fun n ↦ (p (ψ n)).val.2.toFun ⟨u (ψ n), (hu_mem (ψ n)).1.1⟩)
       atTop (𝓝 (γ.toFun ⟨u₀, hu₀_dom⟩)) := by
     refine Metric.tendsto_atTop.mpr fun ε hε ↦ ?_
     obtain ⟨N₁, hN₁⟩ := (Metric.tendsto_atTop.mp hγv_tend) (ε / 2) (half_pos hε)
     obtain ⟨N₂, hN₂⟩ := (Metric.tendsto_atTop.mp hhd_tend) (ε / 2) (half_pos hε)
     refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
     have h1 := hN₁ n (le_of_max_le_left hn)
-    have h2 : hausdorffDist ((p (ψ n)).1.2.graph : Set (CurveGraphPoint X)) γ.graph < ε / 2 := by
+    have h2 : hausdorffDist ((p (ψ n)).val.2.graph : Set (CurveGraphPoint X)) γ.graph < ε / 2 := by
       simpa [Real.dist_eq, abs_of_nonneg Metric.hausdorffDist_nonneg] using
         hN₂ n (le_of_max_le_right hn)
-    have h3 : dist ((p (ψ n)).1.2.toFun ⟨u (ψ n), (hu_mem (ψ n)).1.1⟩) (γ.toFun (v n)) ≤
-        hausdorffDist ((p (ψ n)).1.2.graph : Set (CurveGraphPoint X)) γ.graph :=
+    have h3 : dist ((p (ψ n)).val.2.toFun ⟨u (ψ n), (hu_mem (ψ n)).1.1⟩) (γ.toFun (v n)) ≤
+        hausdorffDist ((p (ψ n)).val.2.graph : Set (CurveGraphPoint X)) γ.graph :=
       (WithLp.dist_snd_le _ _).trans (hv_le n)
-    linarith [dist_triangle ((p (ψ n)).1.2.toFun ⟨u (ψ n), (hu_mem (ψ n)).1.1⟩)
+    linarith [dist_triangle ((p (ψ n)).val.2.toFun ⟨u (ψ n), (hu_mem (ψ n)).1.1⟩)
       (γ.toFun (v n)) (γ.toFun ⟨u₀, hu₀_dom⟩)]
   have hu₀_K : γ.toFun ⟨u₀, hu₀_dom⟩ ∈ K :=
     hK.mem_of_tendsto hfx_tend (Eventually.of_forall fun n ↦ (hu_mem (ψ n)).1.2)
@@ -976,13 +978,13 @@ theorem exists_measurable_nearestPoint_compact {X : Type*} [MetricSpace X] [Meas
     ∃ π : X → X, Measurable π ∧ ∀ x : X, π x ∈ K ∧ dist x (π x) = Metric.infDist x K := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   have : PolishSpace K := inferInstance
-  let Φ : X → Set K := fun x ↦ {y : K | dist x y.1 ≤ Metric.infDist x K}
+  let Φ : X → Set K := fun x ↦ {y : K | dist x y.val ≤ Metric.infDist x K}
   have hΦ_ne : ∀ x : X, (Φ x).Nonempty := fun x ↦ by
     obtain ⟨y, hyK, hy_min⟩ := hK_comp.exists_isMinOn hK_ne
       (continuous_const.dist continuous_id).continuousOn
     exact ⟨⟨y, hyK⟩, (Metric.le_infDist hK_ne).mpr fun z hz ↦ hy_min hz⟩
   have hΦ_closed : ∀ x : X, IsClosed (Φ x) := fun x ↦
-    isClosed_le (continuous_const.dist continuous_subtype_val) continuous_const
+    isClosed_le (continuous_const.dist continuous_subtypeVal) continuous_const
   have hΦ_eff : IsEffrosMeasurable Φ := by
     rw [isEffrosMeasurable_iff]
     intro U hU_open
@@ -993,7 +995,7 @@ theorem exists_measurable_nearestPoint_compact {X : Type*} [MetricSpace X] [Meas
         rcases C.eq_empty_or_nonempty with rfl | hC_ne
         · simp
         · have hC_comp : IsCompact (Subtype.val '' C) :=
-            hC_closed.isCompact.image continuous_subtype_val
+            hC_closed.isCompact.image continuous_subtypeVal
           have heq : SetValuedMap.preimage Φ C =
               {x : X | Metric.infDist x (Subtype.val '' C) ≤ Metric.infDist x K} := by
             ext x
@@ -1006,7 +1008,7 @@ theorem exists_measurable_nearestPoint_compact {X : Type*} [MetricSpace X] [Meas
               obtain ⟨z, hz, hz_min⟩ := hC_comp.exists_isMinOn (hC_ne.image _)
                 (continuous_const.dist continuous_id).continuousOn
               rcases hz with ⟨y, hyC, rfl⟩
-              have hy_eq : dist x y.1 ≤ Metric.infDist x (Subtype.val '' C) :=
+              have hy_eq : dist x y.val ≤ Metric.infDist x (Subtype.val '' C) :=
                 (Metric.le_infDist (hC_ne.image _)).mpr fun w hw ↦ hz_min hw
               exact ⟨y, hy_eq.trans hle, hyC⟩
           rw [heq]
@@ -1016,7 +1018,7 @@ theorem exists_measurable_nearestPoint_compact {X : Type*} [MetricSpace X] [Meas
       let d : ℕ → K := TopologicalSpace.denseSeq K
       have hd : DenseRange d := TopologicalSpace.denseRange_denseSeq K
       let Idx := {p : ℕ × ℚ // (0 : ℚ) < p.2 ∧ closedBall (d p.1) (p.2 : ℝ) ⊆ U}
-      have hU_eq : U = ⋃ idx : Idx, closedBall (d idx.1.1) (idx.1.2 : ℝ) := by
+      have hU_eq : U = ⋃ idx : Idx, closedBall (d idx.val.1) (idx.val.2 : ℝ) := by
         ext y; simp only [Set.mem_iUnion]; constructor
         · intro hyU
           obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU_open y hyU
@@ -1027,9 +1029,9 @@ theorem exists_measurable_nearestPoint_compact {X : Type*} [MetricSpace X] [Meas
             have htri := dist_triangle w (d n) y
             rw [dist_comm (d n) y] at htri; linarith
           exact ⟨⟨(n, q), hq_pos, hsub⟩, Metric.mem_closedBall.mpr hn.le⟩
-        · rintro ⟨idx, hy⟩; exact idx.2.2 hy
+        · rintro ⟨idx, hy⟩; exact idx.property.2 hy
       have hpre_eq : SetValuedMap.preimage Φ U =
-          ⋃ idx : Idx, SetValuedMap.preimage Φ (closedBall (d idx.1.1) (idx.1.2 : ℝ)) := by
+          ⋃ idx : Idx, SetValuedMap.preimage Φ (closedBall (d idx.val.1) (idx.val.2 : ℝ)) := by
         conv_lhs => rw [hU_eq]
         exact SetValuedMap.preimage_iUnion Φ _
       rw [hpre_eq]
@@ -1037,8 +1039,8 @@ theorem exists_measurable_nearestPoint_compact {X : Type*} [MetricSpace X] [Meas
   obtain ⟨φ, hφ⟩ := exists_everywhereMeasurableSelection_of_isEffrosMeasurable hΦ_ne hΦ_closed
     hΦ_eff
   obtain ⟨hφ_meas, hφ_mem⟩ := isEverywhereMeasurableSelection_iff.mp hφ
-  refine ⟨fun x ↦ (φ x).1, measurable_subtype_coe.comp hφ_meas, fun x ↦ ⟨(φ x).2, ?_⟩⟩
-  exact le_antisymm (hφ_mem x) (Metric.infDist_le_dist_of_mem (φ x).2)
+  refine ⟨fun x ↦ (φ x).val, measurable_subtypeVal.comp hφ_meas, fun x ↦ ⟨(φ x).property, ?_⟩⟩
+  exact le_antisymm (hφ_mem x) (Metric.infDist_le_dist_of_mem (φ x).property)
 
 /-- Universal Borel nearest-point selector on $X \times \mathcal{K}(X)$ for a proper metric Borel
 space $X$: there exists a Borel-measurable map $\pi : X \times \mathrm{NonemptyCompacts}\ X \to X$
@@ -1080,9 +1082,9 @@ theorem exists_measurable_nearestPoint_prod {X : Type*} [MetricSpace X] [ProperS
         let B : Set X := closedBall z r
         have : CompactSpace B := isCompact_iff_compactSpace.mp (isCompact_closedBall z r)
         let G : Set ((X × NonemptyCompacts X) × B) :=
-          (fun q : (X × NonemptyCompacts X) × B ↦ (q.1, q.2.1)) ⁻¹' SetValuedMap.graph Ψ
+          (fun q : (X × NonemptyCompacts X) × B ↦ (q.1, q.2.val)) ⁻¹' SetValuedMap.graph Ψ
         have hG_closed : IsClosed G := hgraph_closed.preimage
-          (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+          (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
         have heq : SetValuedMap.preimage Ψ B = Prod.fst '' G := by
           ext p
           simp [G, SetValuedMap.mem_preimage_iff, Set.Nonempty, SetValuedMap.mem_graph_iff,
@@ -1092,7 +1094,7 @@ theorem exists_measurable_nearestPoint_prod {X : Type*} [MetricSpace X] [ProperS
     let d : ℕ → X := TopologicalSpace.denseSeq X
     have hd : DenseRange d := TopologicalSpace.denseRange_denseSeq X
     let Idx := {p : ℕ × ℚ // (0 : ℚ) < p.2 ∧ closedBall (d p.1) (p.2 : ℝ) ⊆ U}
-    have hU_eq : U = ⋃ idx : Idx, closedBall (d idx.1.1) (idx.1.2 : ℝ) := by
+    have hU_eq : U = ⋃ idx : Idx, closedBall (d idx.val.1) (idx.val.2 : ℝ) := by
       ext y; simp only [Set.mem_iUnion]; constructor
       · intro hyU
         obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU_open y hyU
@@ -1103,9 +1105,9 @@ theorem exists_measurable_nearestPoint_prod {X : Type*} [MetricSpace X] [ProperS
           have htri := dist_triangle w (d n) y
           rw [dist_comm (d n) y] at htri; linarith
         exact ⟨⟨(n, q), hq_pos, hsub⟩, Metric.mem_closedBall.mpr hn.le⟩
-      · rintro ⟨idx, hy⟩; exact idx.2.2 hy
+      · rintro ⟨idx, hy⟩; exact idx.property.2 hy
     have hpre_eq : SetValuedMap.preimage Ψ U =
-        ⋃ idx : Idx, SetValuedMap.preimage Ψ (closedBall (d idx.1.1) (idx.1.2 : ℝ)) := by
+        ⋃ idx : Idx, SetValuedMap.preimage Ψ (closedBall (d idx.val.1) (idx.val.2 : ℝ)) := by
       conv_lhs => rw [hU_eq]
       exact SetValuedMap.preimage_iUnion Ψ _
     rw [hpre_eq]

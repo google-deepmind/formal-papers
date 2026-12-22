@@ -28,7 +28,7 @@ tense operators (`TenseAlgebra.inducedRelPF`, `TenseAlgebra.inducedRelHG`,
   `QuantumLogic.CompleteOrtholattice.ofCompleteLattice`,
   `QuantumLogic.CompleteOrthomodularLattice.ofCompleteLattice`: diamond-free complete ortholattice
   and complete orthomodular lattice hierarchy, with canonical instances for complete Boolean
-  algebras (`CompleteBooleanAlgebra.toCompleteOrtholattice`,
+  algebras (`CompleteBooleanAlgebra.toQuantumCompleteOrtholattice`,
   `CompleteBooleanAlgebra.toCompleteOrthomodularLattice`), closed subspaces of a Hilbert space
   (`ClosedSubmodule.instCompleteOrthomodularLattice`), and pointwise function spaces
   (`Pi.instCompleteOrtholattice`, `Pi.instCompleteOrthomodularLattice`).
@@ -69,6 +69,8 @@ tense operators (`TenseAlgebra.inducedRelPF`, `TenseAlgebra.inducedRelHG`,
   Journal of Theoretical Physics 62 (2023), `doi:10.1007/s10773-023-05327-7`.
 * I. Chajda and H. Länger, *Algebraic Structures Formalizing the Logic of Quantum Mechanics
   Incorporating Time Dimension*, Studia Logica (2024), `doi:10.1007/s11225-024-10103-7`.
+* Ivan Chajda, Helmut Länger, *The logic of quantum mechanics incorporating time dimension*,
+  arXiv:2211.08317 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -231,8 +233,8 @@ end QuantumLogic
 
 namespace CompleteBooleanAlgebra
 
-/-- Every `CompleteBooleanAlgebra` is canonically a `CompleteOrtholattice`. -/
-instance (priority := 100) toCompleteOrtholattice {L : Type*} [CompleteBooleanAlgebra L] :
+/-- Every `CompleteBooleanAlgebra` is canonically a `QuantumLogic.CompleteOrtholattice`. -/
+instance (priority := 100) toQuantumCompleteOrtholattice {L : Type*} [CompleteBooleanAlgebra L] :
     QuantumLogic.CompleteOrtholattice L where
   __ := BooleanAlgebra.toOrtholattice
   __ := (inferInstance : CompleteLattice L)
@@ -241,7 +243,7 @@ instance (priority := 100) toCompleteOrtholattice {L : Type*} [CompleteBooleanAl
 instance (priority := 100) toCompleteOrthomodularLattice {L : Type*} [CompleteBooleanAlgebra L] :
     QuantumLogic.CompleteOrthomodularLattice L where
   __ := BooleanAlgebra.toComplOrthomodularLattice
-  __ := toCompleteOrtholattice
+  __ := toQuantumCompleteOrtholattice
 
 end CompleteBooleanAlgebra
 

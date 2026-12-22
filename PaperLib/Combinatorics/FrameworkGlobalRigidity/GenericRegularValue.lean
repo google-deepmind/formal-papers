@@ -4,13 +4,14 @@ public import PaperLib.Combinatorics.FrameworkGlobalRigidity.GenericRigidity
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 
 import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.Derivation.Basic
+import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.Topology.Algebra.MvPolynomial.Aeval
 
 /-!
 # Algebraic Generic Regular Value Theorem and Local Algebraic Uniqueness
@@ -35,59 +36,6 @@ open scoped EuclideanGeometry InnerProductSpace Matrix
 namespace EuclideanGeometry
 
 section GenericRegularValue
-
-private lemma aeval_pderiv_bind₁ {σ τ : Type*} [Fintype τ]
-    (F : τ → MvPolynomial σ ℚ) (Q : MvPolynomial τ ℚ) (j : σ) :
-    MvPolynomial.pderiv j (MvPolynomial.bind₁ F Q) =
-      ∑ i : τ, MvPolynomial.bind₁ F (MvPolynomial.pderiv i Q) * MvPolynomial.pderiv j (F i) := by
-  classical
-  induction Q using MvPolynomial.induction_on with
-  | C a =>
-    simp
-  | add P₁ P₂ h₁ h₂ =>
-    simp only [map_add, h₁, h₂, add_mul, Finset.sum_add_distrib]
-  | mul_X P i₀ hP =>
-    simp only [map_mul, MvPolynomial.bind₁_X_right, Derivation.leibniz, MvPolynomial.pderiv_X,
-      hP, smul_eq_mul, Finset.mul_sum, map_add]
-    have hsum :
-        ∑ i : τ, (MvPolynomial.bind₁ F P *
-            MvPolynomial.bind₁ F ((Pi.single i (1 : MvPolynomial τ ℚ) : τ → MvPolynomial τ ℚ) i₀)) *
-          MvPolynomial.pderiv j (F i) =
-          MvPolynomial.bind₁ F P * MvPolynomial.pderiv j (F i₀) := by
-      rw [Finset.sum_eq_single i₀]
-      · simp
-      · intro i _ hi
-        simp [Pi.single_eq_of_ne (Ne.symm hi)]
-      · intro hi; exact (hi (Finset.mem_univ i₀)).elim
-    rw [← hsum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    ring
-
-private lemma eq_C_of_forall_pderiv_eq_zero {τ : Type*}
-    {Q : MvPolynomial τ ℚ} (hQ : ∀ i : τ, MvPolynomial.pderiv i Q = 0) :
-    Q = MvPolynomial.C (MvPolynomial.constantCoeff Q) := by
-  classical
-  ext d
-  rw [MvPolynomial.coeff_C]
-  by_cases hd : d = 0
-  · subst hd; simp [MvPolynomial.constantCoeff_eq]
-  · simp only [Ne.symm hd, ↓reduceIte]
-    have hne : ∃ i : τ, d i ≠ 0 := by
-      by_contra! hall
-      exact hd (Finsupp.ext hall)
-    obtain ⟨i, hi⟩ := hne
-    have h0 := congrArg (fun R : MvPolynomial τ ℚ ↦ R.coeff (d - Finsupp.single i 1)) (hQ i)
-    simp only [MvPolynomial.coeff_pderiv, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h0
-    have hsub : d - Finsupp.single i 1 + Finsupp.single i 1 = d := by
-      ext j
-      by_cases hji : j = i
-      · subst hji; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
-        omega
-      · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply,
-          Ne.symm hji, ↓reduceIte, tsub_zero, add_zero]
-    rw [hsub] at h0
-    have hnat : (((d - Finsupp.single i 1 : τ →₀ ℕ) i : ℚ) + 1) ≠ 0 := by positivity
-    exact (mul_eq_zero.mp h0).resolve_right hnat
 
 private lemma totalDegree_pderiv_lt {τ : Type*}
     {Q : MvPolynomial τ ℚ} {i : τ} (hne : MvPolynomial.pderiv i Q ≠ 0) :
@@ -133,9 +81,9 @@ theorem algebraicIndependent_aeval_of_jacobian_linearIndependent
   intro Q hQ
   induction hdeg : Q.totalDegree using Nat.strong_induction_on generalizing Q with
   | ind n ih =>
-    have hbind : MvPolynomial.bind₁ F Q = 0 := by
+    have hbind : MvPolynomial.aeval F Q = 0 := by
       apply algebraicIndependent_iff.mp hp
-      rwa [MvPolynomial.aeval_bind₁]
+      rwa [MvPolynomial.comp_aeval_apply]
     have hderiv_zero : ∀ i : τ,
         MvPolynomial.aeval (fun k : τ ↦ MvPolynomial.aeval p (F k))
           (MvPolynomial.pderiv i Q) = 0 := by
@@ -148,61 +96,23 @@ theorem algebraicIndependent_aeval_of_jacobian_linearIndependent
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, Matrix.row_apply,
           Matrix.of_apply]
         have hpd := congrArg (MvPolynomial.aeval p) (congrArg (MvPolynomial.pderiv j) hbind)
-        rw [map_zero, map_zero, aeval_pderiv_bind₁, map_sum] at hpd
-        simpa only [map_mul, MvPolynomial.aeval_bind₁] using hpd
+        rw [map_zero, map_zero, MvPolynomial.pderiv_aeval, map_sum] at hpd
+        simpa only [map_mul, MvPolynomial.comp_aeval_apply] using hpd
       exact Fintype.linearIndependent_iff.mp hJ _ hlin
     have hpderiv_eq_zero : ∀ i : τ, MvPolynomial.pderiv i Q = 0 := fun i ↦ by
       by_contra hne
       have hlt : (MvPolynomial.pderiv i Q).totalDegree < n :=
         hdeg ▸ totalDegree_pderiv_lt hne
       exact hne (ih _ hlt (MvPolynomial.pderiv i Q) (hderiv_zero i) rfl)
-    have hC := eq_C_of_forall_pderiv_eq_zero hpderiv_eq_zero
+    have hC := MvPolynomial.eq_C_constantCoeff_of_forall_pderiv_eq_zero hpderiv_eq_zero
     rw [hC, MvPolynomial.aeval_C] at hQ
     have hc0 : MvPolynomial.constantCoeff Q = 0 := (map_eq_zero (algebraMap ℚ ℝ)).mp hQ
     rw [hC, hc0, map_zero]
 
 private lemma aeval_coe_intermediateField {σ : Type*} {K : IntermediateField ℚ ℝ}
     (q : σ → K) (R : MvPolynomial σ ℚ) :
-    ((MvPolynomial.aeval q R : K) : ℝ) = MvPolynomial.aeval (fun i ↦ (q i : ℝ)) R := by
-  induction R using MvPolynomial.induction_on with
-  | C a =>
-    simp only [MvPolynomial.aeval_C]
-    rfl
-  | add P₁ P₂ h₁ h₂ =>
-    simp only [map_add, IntermediateField.coe_add, h₁, h₂]
-  | mul_X P j hP =>
-    simp only [map_mul, MvPolynomial.aeval_X, IntermediateField.coe_mul, hP]
-
-private lemma derivation_aeval_mvPolynomial {σ : Type*} [Fintype σ]
-    {K : IntermediateField ℚ ℝ} (D : Derivation ℚ K ℝ) (q : σ → K) (P : MvPolynomial σ ℚ) :
-    D (MvPolynomial.aeval q P) =
-      ∑ j : σ, MvPolynomial.aeval (fun i ↦ (q i : ℝ)) (MvPolynomial.pderiv j P) * D (q j) := by
-  classical
-  induction P using MvPolynomial.induction_on with
-  | C a =>
-    simp only [MvPolynomial.aeval_C, MvPolynomial.pderiv_C, map_zero, zero_mul,
-      Finset.sum_const_zero]
-    exact Derivation.map_algebraMap D a
-  | add P₁ P₂ h₁ h₂ =>
-    simp only [map_add, h₁, h₂, add_mul, Finset.sum_add_distrib]
-  | mul_X P j₀ hP =>
-    simp only [map_mul, MvPolynomial.aeval_X, Derivation.leibniz, hP, MvPolynomial.pderiv_X,
-      Algebra.smul_def, IntermediateField.algebraMap_apply, Finset.mul_sum, map_add]
-    have hsum_single :
-        ∑ j : σ, (MvPolynomial.aeval (fun i ↦ (q i : ℝ)) P *
-          MvPolynomial.aeval (fun i ↦ (q i : ℝ))
-            ((Pi.single j (1 : MvPolynomial σ ℚ) : σ → MvPolynomial σ ℚ) j₀)) *
-          D (q j) = MvPolynomial.aeval (fun i ↦ (q i : ℝ)) P * D (q j₀) := by
-      rw [Finset.sum_eq_single j₀]
-      · simp
-      · intro j _ hj; simp [Pi.single_eq_of_ne (Ne.symm hj)]
-      · intro hj; exact (hj (Finset.mem_univ j₀)).elim
-    rw [aeval_coe_intermediateField, ← hsum_single, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hid : ∀ R : MvPolynomial σ ℚ,
-        algebraMap (MvPolynomial σ ℚ) (MvPolynomial σ ℚ) R = R := fun _ ↦ rfl
-    rw [hid, hid, MvPolynomial.aeval_X]
-    ring
+    ((MvPolynomial.aeval q R : K) : ℝ) = MvPolynomial.aeval (fun i ↦ (q i : ℝ)) R :=
+  MvPolynomial.comp_aeval_apply q K.val R
 
 private noncomputable def polyDeriv {K : IntermediateField ℚ ℝ} (D : Derivation ℚ K ℝ) (α v : ℝ)
     (f : Polynomial K) : ℝ :=
@@ -300,7 +210,7 @@ private lemma polyDeriv_leibniz {K : IntermediateField ℚ ℝ} (D : Derivation 
 private lemma exists_derivation_extend_algebraic {K : IntermediateField ℚ ℝ}
     (D : Derivation ℚ K ℝ) {α : ℝ} (halg : IsAlgebraic K α) :
     ∃ D' : Derivation ℚ ((IntermediateField.adjoin (↥K) ({α} : Set ℝ)).restrictScalars ℚ) ℝ,
-      ∀ x : K, D' ⟨x.1, IntermediateField.adjoin.algebraMap_mem (↥K) {α} x⟩ = D x := by
+      ∀ x : K, D' ⟨x.val, IntermediateField.adjoin.algebraMap_mem (↥K) {α} x⟩ = D x := by
   classical
   let L : IntermediateField (↥K) ℝ := IntermediateField.adjoin (↥K) ({α} : Set ℝ)
   let Lℚ : IntermediateField ℚ ℝ := L.restrictScalars ℚ
@@ -327,7 +237,7 @@ private lemma exists_derivation_extend_algebraic {K : IntermediateField ℚ ℝ}
     ring
   have hsurj : ∀ x : Lℚ, ∃ f : Polynomial K, Polynomial.aeval α f = (x : ℝ) := fun x ↦ by
     have hx : (x : ℝ) ∈ Algebra.adjoin (↥K) ({α} : Set ℝ) := by
-      have hmem : (x : ℝ) ∈ L.toSubalgebra := x.2
+      have hmem : (x : ℝ) ∈ L.toSubalgebra := x.property
       rwa [IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic halg] at hmem
     rw [Algebra.adjoin_singleton_eq_range_aeval] at hx
     exact hx
@@ -372,13 +282,13 @@ private lemma exists_derivation_extend_algebraic {K : IntermediateField ℚ ℝ}
       map_one_eq_zero' := hfun_one
       leibniz' := hfun_leib }
   refine ⟨D', fun x ↦ ?_⟩
-  exact (htoFun ⟨x.1, IntermediateField.adjoin.algebraMap_mem (↥K) {α} x⟩ (Polynomial.C x)
+  exact (htoFun ⟨x.val, IntermediateField.adjoin.algebraMap_mem (↥K) {α} x⟩ (Polynomial.C x)
     (by simp)).trans (hC x)
 
 private lemma exists_derivation_extend_transcendental {K : IntermediateField ℚ ℝ}
     (D : Derivation ℚ K ℝ) {α : ℝ} (htrans : Transcendental K α) (v : ℝ) :
     ∃ D' : Derivation ℚ ((IntermediateField.adjoin (↥K) ({α} : Set ℝ)).restrictScalars ℚ) ℝ,
-      (∀ x : K, D' ⟨x.1, IntermediateField.adjoin.algebraMap_mem (↥K) {α} x⟩ = D x) ∧
+      (∀ x : K, D' ⟨x.val, IntermediateField.adjoin.algebraMap_mem (↥K) {α} x⟩ = D x) ∧
       D' ⟨α, IntermediateField.mem_adjoin_simple_self (↥K) α⟩ = v := by
   classical
   let L : IntermediateField (↥K) ℝ := IntermediateField.adjoin (↥K) ({α} : Set ℝ)
@@ -390,7 +300,7 @@ private lemma exists_derivation_extend_transcendental {K : IntermediateField ℚ
     exact htrans ⟨f, hne, hf⟩
   have hsurj : ∀ x : Lℚ, ∃ fg : Polynomial K × Polynomial K,
       fg.2 ≠ 0 ∧ (x : ℝ) * Polynomial.aeval α fg.2 = Polynomial.aeval α fg.1 := fun x ↦ by
-    have hmem : (x : ℝ) ∈ IntermediateField.adjoin (↥K) ({α} : Set ℝ) := x.2
+    have hmem : (x : ℝ) ∈ IntermediateField.adjoin (↥K) ({α} : Set ℝ) := x.property
     have hsub : (IntermediateField.adjoin (↥K) ({α} : Set ℝ) : Set ℝ) ⊆
         {r : ℝ | ∃ fg : Polynomial K × Polynomial K,
           fg.2 ≠ 0 ∧ r * Polynomial.aeval α fg.2 = Polynomial.aeval α fg.1} := by
@@ -420,7 +330,7 @@ private lemma exists_derivation_extend_transcendental {K : IntermediateField ℚ
       have hK_le : K.toSubfield ≤ S := fun c hc ↦
         ⟨⟨Polynomial.C ⟨c, hc⟩, 1⟩, one_ne_zero, by simp⟩
       let S' : IntermediateField (↥K) ℝ :=
-        { S with algebraMap_mem' := fun c ↦ hK_le c.2 }
+        { S with algebraMap_mem' := fun c ↦ hK_le c.property }
       have hα_mem : α ∈ (S' : Set ℝ) := ⟨⟨Polynomial.X, 1⟩, one_ne_zero, by simp⟩
       have hle : IntermediateField.adjoin (↥K) ({α} : Set ℝ) ≤ S' :=
         IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr hα_mem)
@@ -526,8 +436,8 @@ private lemma exists_derivation_extend_transcendental {K : IntermediateField ℚ
       map_one_eq_zero' := hfun_one
       leibniz' := hfun_leib }
   refine ⟨D', fun x ↦ ?_, ?_⟩
-  · change toFun ⟨x.1, IntermediateField.adjoin.algebraMap_mem (↥K) {α} x⟩ = D x
-    rw [htoFun ⟨x.1, IntermediateField.adjoin.algebraMap_mem (↥K) {α} x⟩ (Polynomial.C x) 1
+  · change toFun ⟨x.val, IntermediateField.adjoin.algebraMap_mem (↥K) {α} x⟩ = D x
+    rw [htoFun ⟨x.val, IntermediateField.adjoin.algebraMap_mem (↥K) {α} x⟩ (Polynomial.C x) 1
       one_ne_zero (by simp), show (1 : Polynomial K) = Polynomial.C 1 from rfl, hC, hC,
       Derivation.map_one_eq_zero]
     simp
@@ -540,7 +450,7 @@ private lemma exists_derivation_extend_transcendental {K : IntermediateField ℚ
 private lemma exists_derivation_extend_finset {K : IntermediateField ℚ ℝ}
     (D : Derivation ℚ K ℝ) (s : Finset ℝ) :
     ∃ (L : IntermediateField ℚ ℝ) (hKL : K ≤ L) (D' : Derivation ℚ L ℝ),
-      (∀ x ∈ s, x ∈ L) ∧ ∀ x : K, D' ⟨x.1, hKL x.2⟩ = D x := by
+      (∀ x ∈ s, x ∈ L) ∧ ∀ x : K, D' ⟨x.val, hKL x.property⟩ = D x := by
   classical
   induction s using Finset.induction_on generalizing K with
   | empty => exact ⟨K, le_rfl, D, by simp, fun _ ↦ rfl⟩
@@ -554,13 +464,13 @@ private lemma exists_derivation_extend_finset {K : IntermediateField ℚ ℝ}
     by_cases halg : IsAlgebraic (↥L₁) a
     · obtain ⟨D₂, hD₂⟩ := exists_derivation_extend_algebraic D₁ halg
       refine ⟨L₂, hKL₁.trans hL₁L₂, D₂, fun x hx ↦ ?_,
-        fun x ↦ (hD₂ ⟨x.1, hKL₁ x.2⟩).trans (hD₁ x)⟩
+        fun x ↦ (hD₂ ⟨x.val, hKL₁ x.property⟩).trans (hD₁ x)⟩
       rcases Finset.mem_insert.mp hx with rfl | hxs
       · exact haL₂
       · exact hL₁L₂ (hsL₁ x hxs)
     · obtain ⟨D₂, hD₂, _⟩ := exists_derivation_extend_transcendental D₁ halg 0
       refine ⟨L₂, hKL₁.trans hL₁L₂, D₂, fun x hx ↦ ?_,
-        fun x ↦ (hD₂ ⟨x.1, hKL₁ x.2⟩).trans (hD₁ x)⟩
+        fun x ↦ (hD₂ ⟨x.val, hKL₁ x.property⟩).trans (hD₁ x)⟩
       rcases Finset.mem_insert.mp hx with rfl | hxs
       · exact haL₂
       · exact hL₁L₂ (hsL₁ x hxs)
@@ -603,9 +513,9 @@ private lemma coeff_rename_subtype_eq_zero {τ : Type*} {s : Finset τ} {a : τ}
         rintro ⟨⟨x, hx⟩, rfl⟩
         exact ha hx
       exact hma (heq ▸ h0)
-    simp [hne]
+    exact ite_eq_right hne.symm
   | add P₁ P₂ h₁ h₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h₁, h₂, add_zero]
+    rw [map_add, AddMonoidAlgebra.coeff_add, add_apply, h₁, h₂, add_zero]
 
 private lemma transcendental_of_algebraicIndependent_notMem {τ : Type*}
     {y : τ → ℝ} (hy : AlgebraicIndependent ℚ y) {s : Finset τ} {a : τ} (ha : a ∉ s) :
@@ -614,29 +524,31 @@ private lemma transcendental_of_algebraicIndependent_notMem {τ : Type*}
   intro ⟨f, hf_ne, hf_eval⟩
   let K : IntermediateField ℚ ℝ := IntermediateField.adjoin ℚ (y '' (s : Set τ))
   have hsub : ∀ x ∈ K, ∃ (P Q : MvPolynomial s ℚ),
-      MvPolynomial.aeval (fun i : s ↦ y i.1) Q ≠ 0 ∧
-      x * MvPolynomial.aeval (fun i : s ↦ y i.1) Q = MvPolynomial.aeval (fun i : s ↦ y i.1) P := by
+      MvPolynomial.aeval (fun i : s ↦ y i.val) Q ≠ 0 ∧
+      x * MvPolynomial.aeval (fun i : s ↦ y i.val) Q =
+          MvPolynomial.aeval (fun i : s ↦ y i.val) P := by
     let S : Subfield ℝ :=
       { carrier := {x : ℝ | ∃ (P Q : MvPolynomial s ℚ),
-          MvPolynomial.aeval (fun i : s ↦ y i.1) Q ≠ 0 ∧
-          x * MvPolynomial.aeval (fun i : s ↦ y i.1) Q = MvPolynomial.aeval (fun i : s ↦ y i.1) P}
+          MvPolynomial.aeval (fun i : s ↦ y i.val) Q ≠ 0 ∧
+          x * MvPolynomial.aeval (fun i : s ↦ y i.val) Q =
+              MvPolynomial.aeval (fun i : s ↦ y i.val) P}
         mul_mem' := fun {u v} ⟨P₁, Q₁, hQ₁, h₁⟩ ⟨P₂, Q₂, hQ₂, h₂⟩ ↦
           ⟨P₁ * P₂, Q₁ * Q₂, by simp [hQ₁, hQ₂], by
             simp only [map_mul]; linear_combination
-              v * MvPolynomial.aeval (fun i : s ↦ y i.1) Q₂ * h₁ +
-              MvPolynomial.aeval (fun i : s ↦ y i.1) P₁ * h₂⟩
+              v * MvPolynomial.aeval (fun i : s ↦ y i.val) Q₂ * h₁ +
+              MvPolynomial.aeval (fun i : s ↦ y i.val) P₁ * h₂⟩
         one_mem' := ⟨1, 1, by simp, by simp⟩
         add_mem' := fun {u v} ⟨P₁, Q₁, hQ₁, h₁⟩ ⟨P₂, Q₂, hQ₂, h₂⟩ ↦
           ⟨P₁ * Q₂ + P₂ * Q₁, Q₁ * Q₂, by simp [hQ₁, hQ₂], by
             simp only [map_add, map_mul]; linear_combination
-              MvPolynomial.aeval (fun i : s ↦ y i.1) Q₂ * h₁ +
-              MvPolynomial.aeval (fun i : s ↦ y i.1) Q₁ * h₂⟩
+              MvPolynomial.aeval (fun i : s ↦ y i.val) Q₂ * h₁ +
+              MvPolynomial.aeval (fun i : s ↦ y i.val) Q₁ * h₂⟩
         zero_mem' := ⟨0, 1, by simp, by simp⟩
         neg_mem' := fun {u} ⟨P, Q, hQ, h⟩ ↦ ⟨-P, Q, hQ, by simp [← h]⟩
         inv_mem' := fun {u} ⟨P, Q, hQ, h⟩ ↦ by
           by_cases hu : u = 0
           · subst hu; exact ⟨0, 1, by simp, by simp⟩
-          · have hP : MvPolynomial.aeval (fun i : s ↦ y i.1) P ≠ 0 := fun h0 ↦ by
+          · have hP : MvPolynomial.aeval (fun i : s ↦ y i.val) P ≠ 0 := fun h0 ↦ by
               rw [h0] at h; exact hu ((mul_eq_zero.mp h).resolve_right hQ)
             exact ⟨Q, P, hP, by field_simp [hu]; linarith⟩ }
     let S' : IntermediateField ℚ ℝ :=
@@ -645,14 +557,15 @@ private lemma transcendental_of_algebraicIndependent_notMem {τ : Type*}
       rintro _ ⟨i, hi, rfl⟩
       exact ⟨MvPolynomial.X ⟨i, hi⟩, 1, by simp, by simp⟩)
     exact fun x hx ↦ hle hx
-  choose P Q hQ hPQ using fun i : Fin (f.natDegree + 1) ↦ hsub (f.coeff i.1).1 (f.coeff i.1).2
+  choose P Q hQ hPQ using fun i : Fin (f.natDegree +
+      1) ↦ hsub (f.coeff i.val).val (f.coeff i.val).property
   let D : MvPolynomial s ℚ := ∏ i : Fin (f.natDegree + 1), Q i
   let embed : MvPolynomial s ℚ →ₐ[ℚ] MvPolynomial τ ℚ := MvPolynomial.rename Subtype.val
   let R : MvPolynomial τ ℚ :=
     ∑ i : Fin (f.natDegree + 1),
-      embed (P i * ∏ j ∈ Finset.univ.erase i, Q j) * (MvPolynomial.X a) ^ i.1
+      embed (P i * ∏ j ∈ Finset.univ.erase i, Q j) * (MvPolynomial.X a) ^ i.val
   have hR_eval : MvPolynomial.aeval y R = 0 := by
-    have hmul0 : MvPolynomial.aeval (fun i : s ↦ y i.1) D * Polynomial.aeval (y a) f = 0 := by
+    have hmul0 : MvPolynomial.aeval (fun i : s ↦ y i.val) D * Polynomial.aeval (y a) f = 0 := by
       rw [hf_eval, mul_zero]
     rw [Polynomial.aeval_eq_sum_range' (Nat.lt_succ_self f.natDegree), Finset.mul_sum,
       ← Fin.sum_univ_eq_sum_range] at hmul0
@@ -660,21 +573,21 @@ private lemma transcendental_of_algebraicIndependent_notMem {τ : Type*}
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [map_mul, map_pow, MvPolynomial.aeval_X, embed, MvPolynomial.aeval_rename,
       Algebra.smul_def, IntermediateField.algebraMap_apply]
-    have hDsplit : MvPolynomial.aeval (fun j : s ↦ y j.1) D =
-        MvPolynomial.aeval (fun j : s ↦ y j.1) (Q i) *
-          MvPolynomial.aeval (fun j : s ↦ y j.1) (∏ j ∈ Finset.univ.erase i, Q j) := by
+    have hDsplit : MvPolynomial.aeval (fun j : s ↦ y j.val) D =
+        MvPolynomial.aeval (fun j : s ↦ y j.val) (Q i) *
+          MvPolynomial.aeval (fun j : s ↦ y j.val) (∏ j ∈ Finset.univ.erase i, Q j) := by
       dsimp only [D]
       rw [← Finset.mul_prod_erase Finset.univ Q (Finset.mem_univ i), map_mul]
-    have hci : ((f.coeff i.1 : K) : ℝ) * MvPolynomial.aeval (fun j : s ↦ y j.1) (Q i) =
-        MvPolynomial.aeval (fun j : s ↦ y j.1) (P i) := hPQ i
+    have hci : ((f.coeff i.val : K) : ℝ) * MvPolynomial.aeval (fun j : s ↦ y j.val) (Q i) =
+        MvPolynomial.aeval (fun j : s ↦ y j.val) (P i) := hPQ i
     rw [hDsplit]
-    change MvPolynomial.aeval (fun j : s ↦ y j.1) (P i) *
-        MvPolynomial.aeval (fun j : s ↦ y j.1) (∏ j ∈ Finset.univ.erase i, Q j) * y a ^ i.1 =
-      MvPolynomial.aeval (fun j : s ↦ y j.1) (Q i) *
-        MvPolynomial.aeval (fun j : s ↦ y j.1) (∏ j ∈ Finset.univ.erase i, Q j) *
-        (((f.coeff i.1 : K) : ℝ) * y a ^ i.1)
-    linear_combination (MvPolynomial.aeval (fun j : s ↦ y j.1) (∏ j ∈ Finset.univ.erase i, Q j) *
-      y a ^ i.1) * hci.symm
+    change MvPolynomial.aeval (fun j : s ↦ y j.val) (P i) *
+        MvPolynomial.aeval (fun j : s ↦ y j.val) (∏ j ∈ Finset.univ.erase i, Q j) * y a ^ i.val =
+      MvPolynomial.aeval (fun j : s ↦ y j.val) (Q i) *
+        MvPolynomial.aeval (fun j : s ↦ y j.val) (∏ j ∈ Finset.univ.erase i, Q j) *
+        (((f.coeff i.val : K) : ℝ) * y a ^ i.val)
+    linear_combination (MvPolynomial.aeval (fun j : s ↦ y j.val) (∏ j ∈ Finset.univ.erase i, Q j) *
+      y a ^ i.val) * hci.symm
   have hR0 : R = 0 := algebraicIndependent_iff.mp hy R hR_eval
   have hf_lead : f.coeff f.natDegree ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hf_ne
   let iTop : Fin (f.natDegree + 1) := ⟨f.natDegree, Nat.lt_succ_self _⟩
@@ -689,37 +602,37 @@ private lemma transcendental_of_algebraicIndependent_notMem {τ : Type*}
       (P iTop * ∏ j ∈ Finset.univ.erase iTop, Q j).coeff m ≠ 0 := by
     by_contra! hall
     exact hterm_ne (MvPolynomial.ext _ _ fun m ↦ by
-      rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]; exact hall m)
+      rw [AddMonoidAlgebra.coeff_zero, zero_apply]; exact hall m)
   let m' : τ →₀ ℕ := m.mapDomain Subtype.val + Finsupp.single a f.natDegree
   have hm'_a : m' a = f.natDegree := by
-    simp only [m', Finsupp.add_apply, Finsupp.single_eq_same]
+    simp only [m', add_apply, Finsupp.single_eq_same]
     have h0 : m.mapDomain Subtype.val a = 0 := by
       rw [Finsupp.mapDomain_of_notMem_range]
       rintro ⟨⟨x, hx⟩, rfl⟩
       exact ha hx
     omega
   have hcoeff0 : R.coeff m' = 0 := by
-    rw [hR0, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    rw [hR0, AddMonoidAlgebra.coeff_zero, zero_apply]
   rw [MvPolynomial.coeff_sum] at hcoeff0
   have hterm_eq : ∀ i : Fin (f.natDegree + 1),
-      (embed (P i * ∏ j ∈ Finset.univ.erase i, Q j) * (MvPolynomial.X a) ^ i.1).coeff m' =
+      (embed (P i * ∏ j ∈ Finset.univ.erase i, Q j) * (MvPolynomial.X a) ^ i.val).coeff m' =
       if i = iTop then (P iTop * ∏ j ∈ Finset.univ.erase iTop, Q j).coeff m else 0 := by
     intro i
     rw [coeff_mul_X_pow_eq]
-    by_cases hle : i.1 ≤ m' a
+    by_cases hle : i.val ≤ m' a
     · simp only [hle, ↓reduceIte]
       by_cases hi : i = iTop
       · subst hi
         simp only [↓reduceIte]
-        have hsub_eq : m' - Finsupp.single a iTop.1 = m.mapDomain Subtype.val := by
+        have hsub_eq : m' - Finsupp.single a iTop.val = m.mapDomain Subtype.val := by
           ext x
-          simp only [m', iTop, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply]
+          simp only [m', iTop, Finsupp.tsub_apply, add_apply, Finsupp.single_apply]
           split_ifs <;> omega
         rw [hsub_eq]
         exact MvPolynomial.coeff_rename_mapDomain Subtype.val Subtype.val_injective _ _
       · simp only [hi, ↓reduceIte]
-        have hlt : i.1 < f.natDegree := Nat.lt_of_le_of_ne (by omega) (fun h ↦ hi (Fin.ext h))
-        have hpos : (m' - Finsupp.single a i.1 : τ →₀ ℕ) a ≠ 0 := by
+        have hlt : i.val < f.natDegree := Nat.lt_of_le_of_ne (by omega) (fun h ↦ hi (Fin.ext h))
+        have hpos : (m' - Finsupp.single a i.val : τ →₀ ℕ) a ≠ 0 := by
           simp only [Finsupp.tsub_apply, Finsupp.single_eq_same, hm'_a]
           omega
         exact coeff_rename_subtype_eq_zero ha _ hpos
@@ -800,9 +713,11 @@ theorem generic_jacobian_linearIndependent_rows
       apply Subtype.ext
       rw [aeval_coe_intermediateField]
       exact hFp i
-    have hchain := derivation_aeval_mvPolynomial D qL (F i)
+    have hchain := Derivation.map_aeval_eq_sum D qL (F i)
     rw [hFi_eq, hDK ⟨MvPolynomial.aeval p (F i), IntermediateField.subset_adjoin _ _
       ⟨i, Finset.mem_univ i, rfl⟩⟩, hD₀ i (Finset.mem_univ i)] at hchain
+    simp_rw [Algebra.smul_def, IntermediateField.algebraMap_apply,
+      aeval_coe_intermediateField] at hchain
     simpa [Matrix.mulVec, dotProduct, Jq, qL, Pi.single_apply, eq_comm] using hchain.symm
   choose R hR using hcol
   rw [Fintype.linearIndependent_iff]
@@ -820,19 +735,9 @@ end GenericRegularValue
 
 section AlgebraicLocalUniqueness
 
-private lemma totalDegree_finset_prod_le {σ ι : Type*} (s : Finset ι)
-    (f : ι → MvPolynomial σ ℚ) :
-    (∏ i ∈ s, f i).totalDegree ≤ ∑ i ∈ s, (f i).totalDegree := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha]
-    exact (MvPolynomial.totalDegree_mul _ _).trans (Nat.add_le_add_left ih _)
-
 private lemma exists_mvPolynomial_relation_of_card_lt {σ : Type*} [Finite σ]
     (F : σ → MvPolynomial σ ℚ) (g : MvPolynomial σ ℚ) :
-    ∃ Q : MvPolynomial (Option σ) ℚ, Q ≠ 0 ∧ MvPolynomial.bind₁ (Option.rec g F) Q = 0 := by
+    ∃ Q : MvPolynomial (Option σ) ℚ, Q ≠ 0 ∧ MvPolynomial.aeval (Option.rec g F) Q = 0 := by
   classical
   cases nonempty_fintype σ
   let H : Option σ → MvPolynomial σ ℚ := Option.rec g F
@@ -856,16 +761,16 @@ private lemma exists_mvPolynomial_relation_of_card_lt {σ : Type*} [Finite σ]
   have hcard_lt : Fintype.card B < Fintype.card A := by
     simp only [A, B, Fintype.card_fun, Fintype.card_fin, Fintype.card_option]
     exact hK_lt
-  let monom : A → MvPolynomial σ ℚ := fun e ↦ ∏ x : Option σ, (H x) ^ (e x).1
+  let monom : A → MvPolynomial σ ℚ := fun e ↦ ∏ x : Option σ, (H x) ^ (e x).val
   have hmonom_deg : ∀ e : A, (monom e).totalDegree < K := fun e ↦ by
-    have h1 : (monom e).totalDegree ≤ ∑ x : Option σ, ((H x) ^ (e x).1).totalDegree :=
-      totalDegree_finset_prod_le _ _
-    have h2 : ∑ x : Option σ, ((H x) ^ (e x).1).totalDegree ≤
-        ∑ x : Option σ, (e x).1 * (H x).totalDegree :=
+    have h1 : (monom e).totalDegree ≤ ∑ x : Option σ, ((H x) ^ (e x).val).totalDegree :=
+      MvPolynomial.totalDegree_finsetProd _ _
+    have h2 : ∑ x : Option σ, ((H x) ^ (e x).val).totalDegree ≤
+        ∑ x : Option σ, (e x).val * (H x).totalDegree :=
       Finset.sum_le_sum fun x _ ↦ MvPolynomial.totalDegree_pow _ _
-    have h3 : ∑ x : Option σ, (e x).1 * (H x).totalDegree ≤ ∑ _x : Option σ, (M - 1) * d := by
+    have h3 : ∑ x : Option σ, (e x).val * (H x).totalDegree ≤ ∑ _x : Option σ, (M - 1) * d := by
       refine Finset.sum_le_sum fun x _ ↦ Nat.mul_le_mul ?_ (hdeg_le x)
-      have := (e x).2; omega
+      have := (e x).isLt; omega
     have h4 : ∑ _x : Option σ, (M - 1) * d = (n + 1) * ((M - 1) * d) := by
       simp [n]
     have h5 : (n + 1) * ((M - 1) * d) < K := by
@@ -875,15 +780,15 @@ private lemma exists_mvPolynomial_relation_of_card_lt {σ : Type*} [Finite σ]
       calc (n + 1) * ((M - 1) * d) = (n + 1) * d * (M - 1) := by ring
         _ < (n + 1) * d * M := Nat.mul_lt_mul_of_pos_left h1' h2'
     omega
-  let toFinsuppB : B → (σ →₀ ℕ) := fun b ↦ Finsupp.equivFunOnFinite.symm (fun j ↦ (b j).1)
+  let toFinsuppB : B → (σ →₀ ℕ) := fun b ↦ Finsupp.equivFunOnFinite.symm (fun j ↦ (b j).val)
   let T : (A → ℚ) →ₗ[ℚ] (B → ℚ) :=
     { toFun := fun c b ↦ (∑ e : A, c e • monom e).coeff (toFinsuppB b)
       map_add' := fun c₁ c₂ ↦ funext fun b ↦ by
         simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib, AddMonoidAlgebra.coeff_add,
-          Finsupp.add_apply]
+          add_apply]
       map_smul' := fun r c ↦ funext fun b ↦ by
-        simp only [Pi.smul_apply, smul_assoc, ← Finset.smul_sum, MvPolynomial.coeff_smul,
-          RingHom.id_apply] }
+        simp only [Pi.smul_apply, smul_assoc, ← Finset.smul_sum, AddMonoidAlgebra.coeff_smul,
+          smul_apply, RingHom.id_apply] }
   have hnot_inj : ¬ Function.Injective T := fun hinj ↦ by
     have hle := LinearMap.finrank_le_finrank_of_injective hinj
     rw [Module.finrank_fintype_fun_eq_card, Module.finrank_fintype_fun_eq_card] at hle
@@ -893,7 +798,7 @@ private lemma exists_mvPolynomial_relation_of_card_lt {σ : Type*} [Finite σ]
   obtain ⟨c, hc_ker, hc_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
   have hsum_zero : ∑ e : A, c e • monom e = 0 := by
     ext m
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    rw [AddMonoidAlgebra.coeff_zero, zero_apply]
     by_cases hm : ∀ j : σ, m j < K
     · let b : B := fun j ↦ ⟨m j, hm j⟩
       have hbm : toFinsuppB b = m := by
@@ -904,7 +809,7 @@ private lemma exists_mvPolynomial_relation_of_card_lt {σ : Type*} [Finite σ]
       obtain ⟨j, hj⟩ := hm
       rw [MvPolynomial.coeff_sum]
       refine Finset.sum_eq_zero fun e _ ↦ ?_
-      rw [MvPolynomial.coeff_smul, smul_eq_mul]
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
       have h0 : (monom e).coeff m = 0 := by
         by_contra hne
         have hmem : m ∈ (monom e).support := MvPolynomial.mem_support_iff.mpr hne
@@ -917,7 +822,7 @@ private lemma exists_mvPolynomial_relation_of_card_lt {σ : Type*} [Finite σ]
         have hlt := hmonom_deg e
         omega
       rw [h0, mul_zero]
-  let toFinsuppA : A → (Option σ →₀ ℕ) := fun e ↦ Finsupp.equivFunOnFinite.symm (fun x ↦ (e x).1)
+  let toFinsuppA : A → (Option σ →₀ ℕ) := fun e ↦ Finsupp.equivFunOnFinite.symm (fun x ↦ (e x).val)
   have htoFinsuppA_inj : Function.Injective toFinsuppA := fun e₁ e₂ h ↦ funext fun x ↦
     Fin.ext (by simpa [toFinsuppA] using DFunLike.congr_fun h x)
   let Q : MvPolynomial (Option σ) ℚ :=
@@ -927,28 +832,28 @@ private lemma exists_mvPolynomial_relation_of_card_lt {σ : Type*} [Finite σ]
     have ⟨e₀, he₀⟩ : ∃ e₀ : A, c e₀ ≠ 0 := Function.ne_iff.mp hc_ne
     have hcoeff := congrArg (fun P : MvPolynomial (Option σ) ℚ ↦ P.coeff (toFinsuppA e₀)) hQ0
     simp only [Q, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial, AddMonoidAlgebra.coeff_zero,
-      Finsupp.zero_apply] at hcoeff
+      zero_apply] at hcoeff
     rw [Finset.sum_eq_single e₀] at hcoeff
     · simp only [↓reduceIte] at hcoeff; exact he₀ hcoeff
     · intro e _ he
       have hne : toFinsuppA e ≠ toFinsuppA e₀ := fun heq ↦ he (htoFinsuppA_inj heq)
-      simp [hne]
+      exact ite_eq_right hne.symm
     · intro h; exact (h (Finset.mem_univ e₀)).elim
-  · simp only [Q, map_sum, MvPolynomial.bind₁_monomial]
+  · simp only [Q, map_sum, MvPolynomial.aeval_monomial]
     rw [← hsum_zero]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
-    rw [MvPolynomial.C_mul']
+    rw [← Algebra.smul_def]
     congr 1
-    rw [Finset.prod_subset (Finset.subset_univ _)]
+    rw [Finsupp.prod, Finset.prod_subset (Finset.subset_univ _)]
     · refine Finset.prod_congr rfl fun x _ ↦ ?_
       simp [toFinsuppA, H]
     · intro x _ hx
       rw [Finsupp.notMem_support_iff.mp hx, pow_zero]
 
-private lemma eval₂_bind₁_optionEquivLeft {σ : Type*}
+private lemma eval₂_aeval_optionEquivLeft {σ : Type*}
     (F : σ → MvPolynomial σ ℚ) (g : MvPolynomial σ ℚ) (Q : MvPolynomial (Option σ) ℚ) :
-    (MvPolynomial.optionEquivLeft ℚ σ Q).eval₂ (MvPolynomial.bind₁ F).toRingHom g =
-      MvPolynomial.bind₁ (Option.rec g F) Q := by
+    (MvPolynomial.optionEquivLeft ℚ σ Q).eval₂ (MvPolynomial.aeval F).toRingHom g =
+      MvPolynomial.aeval (Option.rec g F) Q := by
   induction Q using MvPolynomial.induction_on with
   | C a =>
     simp [MvPolynomial.optionEquivLeft_C, Polynomial.eval₂_C]
@@ -958,27 +863,11 @@ private lemma eval₂_bind₁_optionEquivLeft {σ : Type*}
     cases x with
     | none =>
       rw [map_mul, MvPolynomial.optionEquivLeft_X_none, Polynomial.eval₂_mul, Polynomial.eval₂_X,
-        hP, map_mul, MvPolynomial.bind₁_X_right]
+        hP, map_mul, MvPolynomial.aeval_X]
     | some i =>
       rw [map_mul, MvPolynomial.optionEquivLeft_X_some, Polynomial.eval₂_mul, Polynomial.eval₂_C,
-        hP, map_mul, MvPolynomial.bind₁_X_right]
+        hP, map_mul, MvPolynomial.aeval_X]
       simp
-
-private lemma continuous_aeval_mvPolynomial {σ : Type*} (P : MvPolynomial σ ℚ) :
-    Continuous (fun r : σ → ℝ ↦ MvPolynomial.aeval r P) := by
-  induction P using MvPolynomial.induction_on with
-  | C a =>
-    simpa only [MvPolynomial.aeval_C] using continuous_const
-  | add P₁ P₂ h₁ h₂ =>
-    have : (fun r : σ → ℝ ↦ MvPolynomial.aeval r (P₁ + P₂)) =
-        fun r ↦ MvPolynomial.aeval r P₁ + MvPolynomial.aeval r P₂ := funext fun r ↦ map_add _ _ _
-    rw [this]
-    exact Continuous.add h₁ h₂
-  | mul_X P j hP =>
-    have : (fun r : σ → ℝ ↦ MvPolynomial.aeval r (P * MvPolynomial.X j)) =
-        fun r ↦ MvPolynomial.aeval r P * r j := funext fun r ↦ by simp
-    rw [this]
-    exact Continuous.mul hP (continuous_apply j)
 
 private lemma continuous_finset_sum_real {α ι : Type*} [TopologicalSpace α]
     (s : Finset ι) (f : ι → α → ℝ) (hf : ∀ i ∈ s, Continuous (f i)) :
@@ -1013,11 +902,11 @@ theorem eventually_eq_of_algebraic_dependence_at_generic
   have hP₀_ne : P₀ ≠ 0 := by
     intro h0
     exact hQ_ne ((MvPolynomial.optionEquivLeft ℚ σ).injective (by simpa [P₀] using h0))
-  have hP₀_eval : P₀.eval₂ (MvPolynomial.bind₁ F).toRingHom g = 0 := by
-    rw [eval₂_bind₁_optionEquivLeft, hQ_zero]
+  have hP₀_eval : P₀.eval₂ (MvPolynomial.aeval F).toRingHom g = 0 := by
+    rw [eval₂_aeval_optionEquivLeft, hQ_zero]
   let S : ℕ → Prop := fun k ↦
     ∃ P : Polynomial (MvPolynomial σ ℚ),
-      P ≠ 0 ∧ P.natDegree = k ∧ P.eval₂ (MvPolynomial.bind₁ F).toRingHom g = 0
+      P ≠ 0 ∧ P.natDegree = k ∧ P.eval₂ (MvPolynomial.aeval F).toRingHom g = 0
   have hS : ∃ k, S k := ⟨P₀.natDegree, P₀, hP₀_ne, rfl, hP₀_eval⟩
   let kmin := Nat.find hS
   obtain ⟨P, hP_ne, hP_deg, hP_eval⟩ := Nat.find_spec hS
@@ -1028,8 +917,8 @@ theorem eventually_eq_of_algebraic_dependence_at_generic
     have hc_ne : P.coeff 0 ≠ 0 := fun h0 ↦ hP_ne (by rw [h0, map_zero])
     rw [Polynomial.eval₂_C] at hP_eval
     have hzero : MvPolynomial.aeval (fun i : σ ↦ MvPolynomial.aeval p (F i)) (P.coeff 0) = 0 := by
-      rw [← MvPolynomial.aeval_bind₁, show MvPolynomial.bind₁ F (P.coeff 0) = 0 from hP_eval,
-        map_zero]
+      rw [← MvPolynomial.comp_aeval_apply F (MvPolynomial.aeval p),
+        show MvPolynomial.aeval F (P.coeff 0) = 0 from hP_eval, map_zero]
     exact hc_ne (algebraicIndependent_iff.mp hFp_indep (P.coeff 0) hzero)
   have hPderiv_ne : P.derivative ≠ 0 := by
     intro h0
@@ -1054,11 +943,11 @@ theorem eventually_eq_of_algebraic_dependence_at_generic
     dsimp only [kmin]
     rw [← hP_deg]
     exact Polynomial.natDegree_derivative_lt (by omega)
-  have hPderiv_eval_ne : P.derivative.eval₂ (MvPolynomial.bind₁ F).toRingHom g ≠ 0 := by
+  have hPderiv_eval_ne : P.derivative.eval₂ (MvPolynomial.aeval F).toRingHom g ≠ 0 := by
     intro h0
     exact Nat.find_min hS hPderiv_lt ⟨P.derivative, hPderiv_ne, rfl, h0⟩
   have hderiv_p_ne :
-      MvPolynomial.aeval p (P.derivative.eval₂ (MvPolynomial.bind₁ F).toRingHom g) ≠ 0 := by
+      MvPolynomial.aeval p (P.derivative.eval₂ (MvPolynomial.aeval F).toRingHom g) ≠ 0 := by
     intro h0
     exact hPderiv_eval_ne (algebraicIndependent_iff.mp hp _ h0)
   let φ : (σ → ℝ) → Polynomial ℝ := fun r ↦
@@ -1066,32 +955,31 @@ theorem eventually_eq_of_algebraic_dependence_at_generic
   have hφ_eval : ∀ r : σ → ℝ, (φ r).eval (MvPolynomial.aeval r g) = 0 := fun r ↦ by
     dsimp only [φ]
     rw [Polynomial.eval_map]
-    have hhom : (MvPolynomial.aeval r).toRingHom.comp (MvPolynomial.bind₁ F).toRingHom =
-        (MvPolynomial.aeval (fun i : σ ↦ MvPolynomial.aeval r (F i))).toRingHom := by
-      apply MvPolynomial.ringHom_ext
-      · intro a; simp
-      · intro i; simp
+    have hhom : (MvPolynomial.aeval (R := ℚ) r).toRingHom.comp
+          (MvPolynomial.aeval (R := ℚ) F).toRingHom =
+        (MvPolynomial.aeval (R := ℚ) (fun i : σ ↦ MvPolynomial.aeval r (F i))).toRingHom :=
+      RingHom.ext fun p ↦ MvPolynomial.comp_aeval_apply F (MvPolynomial.aeval r) p
     rw [← hhom]
-    have hhom_eval := Polynomial.hom_eval₂ P (MvPolynomial.bind₁ F).toRingHom
-      (MvPolynomial.aeval r).toRingHom g
+    have hhom_eval := Polynomial.hom_eval₂ P (MvPolynomial.aeval (R := ℚ) F).toRingHom
+      (MvPolynomial.aeval (R := ℚ) r).toRingHom g
     rw [hP_eval, map_zero] at hhom_eval
     exact hhom_eval.symm
   have hφ_deriv : ∀ (r : σ → ℝ) (t : ℝ),
       (φ r).derivative.eval t =
         ∑ k ∈ P.derivative.support,
-          MvPolynomial.aeval r (MvPolynomial.bind₁ F (P.derivative.coeff k)) * t ^ k := by
+          MvPolynomial.aeval r (MvPolynomial.aeval F (P.derivative.coeff k)) * t ^ k := by
     intro r t
     dsimp only [φ]
     rw [Polynomial.derivative_map, Polynomial.eval_map, Polynomial.eval₂_eq_sum, Polynomial.sum_def]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp [MvPolynomial.aeval_bind₁]
+    simp [MvPolynomial.comp_aeval_apply]
   have hderiv_at_p :
       (φ p).derivative.eval (MvPolynomial.aeval p g) ≠ 0 := by
     rw [hφ_deriv]
     have heq : ∑ k ∈ P.derivative.support,
-        MvPolynomial.aeval p (MvPolynomial.bind₁ F (P.derivative.coeff k)) *
+        MvPolynomial.aeval p (MvPolynomial.aeval F (P.derivative.coeff k)) *
           (MvPolynomial.aeval p g) ^ k =
-        MvPolynomial.aeval p (P.derivative.eval₂ (MvPolynomial.bind₁ F).toRingHom g) := by
+        MvPolynomial.aeval p (P.derivative.eval₂ (MvPolynomial.aeval F).toRingHom g) := by
       rw [Polynomial.eval₂_eq_sum, Polynomial.sum_def, map_sum]
       refine Finset.sum_congr rfl fun k _ ↦ by simp
     rw [heq]
@@ -1099,11 +987,11 @@ theorem eventually_eq_of_algebraic_dependence_at_generic
   let Dmap : (σ → ℝ) × ℝ → ℝ := fun rt ↦ (φ rt.1).derivative.eval rt.2
   have hDmap_cont : Continuous Dmap := by
     have heq : Dmap = fun rt ↦ ∑ k ∈ P.derivative.support,
-        MvPolynomial.aeval rt.1 (MvPolynomial.bind₁ F (P.derivative.coeff k)) * rt.2 ^ k := by
+        MvPolynomial.aeval rt.1 (MvPolynomial.aeval F (P.derivative.coeff k)) * rt.2 ^ k := by
       funext rt; exact hφ_deriv rt.1 rt.2
     rw [heq]
     refine continuous_finset_sum_real _ _ fun k _ ↦ ?_
-    exact Continuous.mul ((continuous_aeval_mvPolynomial _).comp continuous_fst)
+    exact Continuous.mul ((MvPolynomial.continuous_aeval _).comp continuous_fst)
       (continuous_snd.pow k)
   have hnhds : {rt : (σ → ℝ) × ℝ | Dmap rt ≠ 0} ∈ nhds (p, MvPolynomial.aeval p g) :=
     (isOpen_ne.preimage hDmap_cont).mem_nhds hderiv_at_p
@@ -1111,7 +999,7 @@ theorem eventually_eq_of_algebraic_dependence_at_generic
   obtain ⟨U, hU, V, hV, hUV⟩ := Filter.mem_prod_iff.mp hnhds
   obtain ⟨δ, hδ_pos, hball_V⟩ := Metric.mem_nhds_iff.mp hV
   have hg_cont : Continuous (fun r : σ → ℝ ↦ MvPolynomial.aeval r g) :=
-    continuous_aeval_mvPolynomial g
+    MvPolynomial.continuous_aeval g
   have hgr_ball : ∀ᶠ r in nhds p, MvPolynomial.aeval r g ∈ Metric.ball (MvPolynomial.aeval p g) δ :=
     hg_cont.continuousAt.eventually (Metric.ball_mem_nhds _ hδ_pos)
   have hgΨ_ball : ∀ᶠ r in nhds p,

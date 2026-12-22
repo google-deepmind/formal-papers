@@ -63,6 +63,8 @@ and the converse/projection/slice operations `Submodule.relInv`, `Submodule.relD
   Differential Operators*, Birkhäuser (2020), Chapter 1.
 * S. Hassi, Z. Sebestyén, and H. S. V. de Snoo, *Lebesgue type decompositions for linear
   relations and Ando's uniqueness criterion*, Acta Sci. Math. (Szeged) 84 (2018), 465–507.
+* Seppo Hassi, Henk de Snoo, *Complementation and Lebesgue type decompositions of linear
+  operators and relations*, arXiv:2308.09408 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -712,7 +714,7 @@ variable {𝕜 E F G : Type*} [RCLike 𝕜]
 theorem isClosed_adjoint (T : Submodule 𝕜 (E × F)) :
     IsClosed (T.adjoint : Set (F × E)) := by
   have heq : (T.adjoint : Set (F × E)) =
-      ⋂ p : T, {x : F × E | ⟪p.1.2, x.1⟫_𝕜 - ⟪p.1.1, x.2⟫_𝕜 = 0} := by
+      ⋂ p : T, {x : F × E | ⟪p.val.2, x.1⟫_𝕜 - ⟪p.val.1, x.2⟫_𝕜 = 0} := by
     ext ⟨k, h⟩
     simp only [SetLike.mem_coe, mem_adjoint_iff, Set.mem_iInter, Set.mem_ofPred_eq,
       Subtype.forall]

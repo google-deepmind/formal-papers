@@ -60,6 +60,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   Belmont, MA, 1997.
 - R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series **28**, Princeton University
   Press, Princeton, NJ, 1970, `doi:10.1515/9781400873173`, ISBN `0-691-08069-0`.
+* Marc Stromberg, *A Class of Algorithms for Quadratic Minimization*, arXiv:2302.09139 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -94,8 +96,8 @@ def fourierMotzkinStepMatrix {m n K : Type*} [Ring K] [LT K] (a : m → K) (D : 
     Matrix (FourierMotzkinRow a) n K :=
   Matrix.of fun r j ↦
     match r with
-    | Sum.inl i => D i.1 j
-    | Sum.inr ik => (-a ik.2.1) * D ik.1.1 j + a ik.1.1 * D ik.2.1 j
+    | Sum.inl i => D i.val j
+    | Sum.inr ik => (-a ik.2.val) * D ik.1.val j + a ik.1.val * D ik.2.val j
 
 /-- Definitional expansion of `Matrix.fourierMotzkinStepMatrix`. -/
 lemma fourierMotzkinStepMatrix_def {m n K : Type*} [Ring K] [LT K]
@@ -103,8 +105,8 @@ lemma fourierMotzkinStepMatrix_def {m n K : Type*} [Ring K] [LT K]
     fourierMotzkinStepMatrix a D =
       Matrix.of fun r j ↦
         match r with
-        | Sum.inl i => D i.1 j
-        | Sum.inr ik => (-a ik.2.1) * D ik.1.1 j + a ik.1.1 * D ik.2.1 j :=
+        | Sum.inl i => D i.val j
+        | Sum.inr ik => (-a ik.2.val) * D ik.1.val j + a ik.1.val * D ik.2.val j :=
   rfl
 
 /-- Evaluating `Matrix.fourierMotzkinStepMatrix a D` on a zero-coefficient row `Sum.inl i` returns
@@ -112,7 +114,7 @@ the original row `D i.1`. -/
 @[simp, grind =]
 lemma fourierMotzkinStepMatrix_inl_apply {m n K : Type*} [Ring K] [LT K]
     (a : m → K) (D : Matrix m n K) (i : {i : m // a i = 0}) (j : n) :
-    fourierMotzkinStepMatrix a D (Sum.inl i) j = D i.1 j :=
+    fourierMotzkinStepMatrix a D (Sum.inl i) j = D i.val j :=
   rfl
 
 /-- Evaluating `Matrix.fourierMotzkinStepMatrix a D` on a positive–negative row pair
@@ -122,7 +124,7 @@ lemma fourierMotzkinStepMatrix_inr_apply {m n K : Type*} [Ring K] [LT K]
     (a : m → K) (D : Matrix m n K)
     (i : {i : m // 0 < a i}) (k : {k : m // a k < 0}) (j : n) :
     fourierMotzkinStepMatrix a D (Sum.inr (i, k)) j =
-      (-a k.1) * D i.1 j + a i.1 * D k.1 j :=
+      (-a k.val) * D i.val j + a i.val * D k.val j :=
   rfl
 
 /-- Matrix-vector product of `Matrix.fourierMotzkinStepMatrix a D` at a zero-coefficient row
@@ -130,7 +132,7 @@ lemma fourierMotzkinStepMatrix_inr_apply {m n K : Type*} [Ring K] [LT K]
 @[simp, grind =]
 lemma mulVec_fourierMotzkinStepMatrix_inl {m n K : Type*} [Ring K] [LT K] [Fintype n]
     (a : m → K) (D : Matrix m n K) (y : n → K) (i : {i : m // a i = 0}) :
-    (fourierMotzkinStepMatrix a D *ᵥ y) (Sum.inl i) = (D *ᵥ y) i.1 := by
+    (fourierMotzkinStepMatrix a D *ᵥ y) (Sum.inl i) = (D *ᵥ y) i.val := by
   simp [mulVec, dotProduct]
 
 /-- Matrix-vector product of `Matrix.fourierMotzkinStepMatrix a D` at a positive–negative row pair
@@ -140,7 +142,7 @@ lemma mulVec_fourierMotzkinStepMatrix_inr {m n K : Type*} [Ring K] [LT K] [Finty
     (a : m → K) (D : Matrix m n K) (y : n → K)
     (i : {i : m // 0 < a i}) (k : {k : m // a k < 0}) :
     (fourierMotzkinStepMatrix a D *ᵥ y) (Sum.inr (i, k)) =
-      (-a k.1) * (D *ᵥ y) i.1 + a i.1 * (D *ᵥ y) k.1 := by
+      (-a k.val) * (D *ᵥ y) i.val + a i.val * (D *ᵥ y) k.val := by
   simp only [mulVec, dotProduct, fourierMotzkinStepMatrix_inr_apply, add_mul,
     Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
 
@@ -166,15 +168,15 @@ lemma fourierMotzkinStepMatrix_sumElim {m n₁ n₂ K : Type*} [Ring K] [LT K]
 @[expose]
 def fourierMotzkinStepRhs {m K : Type*} [Ring K] [LT K] (a : m → K) (c : m → K) :
     FourierMotzkinRow a → K
-  | Sum.inl i => c i.1
-  | Sum.inr ik => (-a ik.2.1) * c ik.1.1 + a ik.1.1 * c ik.2.1
+  | Sum.inl i => c i.val
+  | Sum.inr ik => (-a ik.2.val) * c ik.1.val + a ik.1.val * c ik.2.val
 
 /-- Definitional expansion of `Matrix.fourierMotzkinStepRhs`. -/
 lemma fourierMotzkinStepRhs_def {m K : Type*} [Ring K] [LT K] (a : m → K) (c : m → K) :
     fourierMotzkinStepRhs a c = fun r ↦
       match r with
-      | Sum.inl i => c i.1
-      | Sum.inr ik => (-a ik.2.1) * c ik.1.1 + a ik.1.1 * c ik.2.1 :=
+      | Sum.inl i => c i.val
+      | Sum.inr ik => (-a ik.2.val) * c ik.1.val + a ik.1.val * c ik.2.val :=
   rfl
 
 /-- Evaluating `Matrix.fourierMotzkinStepRhs a c` on a zero-coefficient row `Sum.inl i` returns
@@ -182,7 +184,7 @@ lemma fourierMotzkinStepRhs_def {m K : Type*} [Ring K] [LT K] (a : m → K) (c :
 @[simp, grind =]
 lemma fourierMotzkinStepRhs_inl {m K : Type*} [Ring K] [LT K]
     (a : m → K) (c : m → K) (i : {i : m // a i = 0}) :
-    fourierMotzkinStepRhs a c (Sum.inl i) = c i.1 :=
+    fourierMotzkinStepRhs a c (Sum.inl i) = c i.val :=
   rfl
 
 /-- Evaluating `Matrix.fourierMotzkinStepRhs a c` on a positive–negative row pair `Sum.inr (i, k)`
@@ -190,7 +192,7 @@ returns `(-a k.1) * c i.1 + a i.1 * c k.1`. -/
 @[simp, grind =]
 lemma fourierMotzkinStepRhs_inr {m K : Type*} [Ring K] [LT K]
     (a : m → K) (c : m → K) (i : {i : m // 0 < a i}) (k : {k : m // a k < 0}) :
-    fourierMotzkinStepRhs a c (Sum.inr (i, k)) = (-a k.1) * c i.1 + a i.1 * c k.1 :=
+    fourierMotzkinStepRhs a c (Sum.inr (i, k)) = (-a k.val) * c i.val + a i.val * c k.val :=
   rfl
 
 /-- Eliminating a column over an empty row index type produces an empty `FourierMotzkinRow` index
@@ -267,44 +269,44 @@ theorem exists_scalar_add_mulVec_le_iff {m n : Type*} [Finite m] [Fintype n]
         simpa using hFM (Sum.inl ⟨i, hi0⟩)
       simpa [hi0] using h0
     have hpair (i : {i : m // 0 < a i}) (k : {k : m // a k < 0}) :
-        r k.1 / a k.1 ≤ r i.1 / a i.1 := by
-      have hcomb : (-a k.1) * (D *ᵥ y) i.1 + a i.1 * (D *ᵥ y) k.1 ≤
-          (-a k.1) * c i.1 + a i.1 * c k.1 := by
+        r k.val / a k.val ≤ r i.val / a i.val := by
+      have hcomb : (-a k.val) * (D *ᵥ y) i.val + a i.val * (D *ᵥ y) k.val ≤
+          (-a k.val) * c i.val + a i.val * c k.val := by
         simpa using hFM (Sum.inr (i, k))
-      have hpos_k : 0 < -a k.1 := neg_pos.mpr k.2
-      rw [← neg_div_neg_eq (r k.1) (a k.1), div_le_div_iff₀ hpos_k i.2]
+      have hpos_k : 0 < -a k.val := neg_pos.mpr k.property
+      rw [← neg_div_neg_eq (r k.val) (a k.val), div_le_div_iff₀ hpos_k i.property]
       dsimp only [r]
       linarith
-    have h_of_pos (i : {i : m // 0 < a i}) {t : K} (ht : t ≤ r i.1 / a i.1) :
-        a i.1 * t + (D *ᵥ y) i.1 ≤ c i.1 := by
-      have hmul : a i.1 * t ≤ r i.1 := (le_div_iff₀' i.2).mp ht
+    have h_of_pos (i : {i : m // 0 < a i}) {t : K} (ht : t ≤ r i.val / a i.val) :
+        a i.val * t + (D *ᵥ y) i.val ≤ c i.val := by
+      have hmul : a i.val * t ≤ r i.val := (le_div_iff₀' i.property).mp ht
       dsimp only [r] at hmul
       linarith
-    have h_of_neg (k : {k : m // a k < 0}) {t : K} (ht : r k.1 / a k.1 ≤ t) :
-        a k.1 * t + (D *ᵥ y) k.1 ≤ c k.1 := by
-      have hpos_k : 0 < -a k.1 := neg_pos.mpr k.2
-      rw [← neg_div_neg_eq (r k.1) (a k.1), div_le_iff₀' hpos_k] at ht
+    have h_of_neg (k : {k : m // a k < 0}) {t : K} (ht : r k.val / a k.val ≤ t) :
+        a k.val * t + (D *ᵥ y) k.val ≤ c k.val := by
+      have hpos_k : 0 < -a k.val := neg_pos.mpr k.property
+      rw [← neg_div_neg_eq (r k.val) (a k.val), div_le_iff₀' hpos_k] at ht
       dsimp only [r] at ht
       linarith
     -- Step 3: Select `t` from the supremum of lower bounds, infimum of upper bounds, or `0`.
     let P : Finset {i : m // 0 < a i} := Finset.univ
     let N : Finset {k : m // a k < 0} := Finset.univ
     by_cases hN : N.Nonempty
-    · refine ⟨N.sup' hN fun k ↦ r k.1 / a k.1, fun i ↦ ?_⟩
+    · refine ⟨N.sup' hN fun k ↦ r k.val / a k.val, fun i ↦ ?_⟩
       rcases lt_trichotomy (a i) 0 with hi_neg | hi_zero | hi_pos
       · exact h_of_neg ⟨i, hi_neg⟩
-          (Finset.le_sup' (f := fun k : {k : m // a k < 0} ↦ r k.1 / a k.1)
+          (Finset.le_sup' (f := fun k : {k : m // a k < 0} ↦ r k.val / a k.val)
             (Finset.mem_univ ⟨i, hi_neg⟩))
       · exact hzero i hi_zero _
       · exact h_of_pos ⟨i, hi_pos⟩
           (Finset.sup'_le hN _ fun k _ ↦ hpair ⟨i, hi_pos⟩ k)
     · by_cases hP : P.Nonempty
-      · refine ⟨P.inf' hP fun i ↦ r i.1 / a i.1, fun i ↦ ?_⟩
+      · refine ⟨P.inf' hP fun i ↦ r i.val / a i.val, fun i ↦ ?_⟩
         rcases lt_trichotomy (a i) 0 with hi_neg | hi_zero | hi_pos
         · exact False.elim (hN ⟨⟨i, hi_neg⟩, Finset.mem_univ _⟩)
         · exact hzero i hi_zero _
         · exact h_of_pos ⟨i, hi_pos⟩
-            (Finset.inf'_le (f := fun j : {j : m // 0 < a j} ↦ r j.1 / a j.1)
+            (Finset.inf'_le (f := fun j : {j : m // 0 < a j} ↦ r j.val / a j.val)
               (Finset.mem_univ ⟨i, hi_pos⟩))
       · refine ⟨0, fun i ↦ ?_⟩
         rcases lt_trichotomy (a i) 0 with hi_neg | hi_zero | hi_pos

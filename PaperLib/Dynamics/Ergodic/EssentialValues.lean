@@ -75,6 +75,11 @@ abelian groups over measure-preserving dynamical systems:
   `MeasureTheory.essentialValues_bool_const_one_int`,
   `MeasureTheory.posEssentialValues_addCircle_irrational_const_one_eq_empty`,
   `MeasureTheory.exists_nontrivial_essentialValues_witnesses`.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *On the ergodicity of infinite antisymmetric extensions of
+  symmetric IETs*, arXiv:2304.01868 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -920,12 +925,12 @@ theorem posEssentialValues_eq_essentialValues_of_conservative {X G : Type*} [Mea
         (measurable_birkhoffSumNat e.measurable hφm n hVo.measurableSet))
     by_contra hnone
     push Not at hnone
-    let N : Set X := ⋃ n : {n : ℕ // 1 ≤ n}, S n.1
-    have hNm : MeasurableSet N := MeasurableSet.iUnion fun n ↦ hSm n.1
+    let N : Set X := ⋃ n : {n : ℕ // 1 ≤ n}, S n.val
+    have hNm : MeasurableSet N := MeasurableSet.iUnion fun n ↦ hSm n.val
     have hN0 : μ N = 0 := measure_iUnion_null fun n ↦ by
-      have h0n : μ {x ∈ A | (e : X → X)^[n.1] x ∈ A ∧
-          birkhoffSum (e : X → X) φ n.1 x ∈ U} = 0 :=
-        nonpos_iff_eq_zero.mp (hnone n.1 n.2)
+      have h0n : μ {x ∈ A | (e : X → X)^[n.val] x ∈ A ∧
+          birkhoffSum (e : X → X) φ n.val x ∈ U} = 0 :=
+        nonpos_iff_eq_zero.mp (hnone n.val n.property)
       refine measure_mono_null (fun x hx ↦ ?_) h0n
       exact ⟨hx.1, hx.2.1, hVU hx.2.2⟩
     have hAN_pos : 0 < μ (A \ N) := by

@@ -32,6 +32,11 @@ characterizations of `RiemannHypothesis` in terms of the prime-counting error $|
 - `PaperLib.Chebyshev.exists_abs_theta_sub_lt_rpow_of_rh`
 - `PaperLib.Chebyshev.riemannHypothesis_iff_forall_abs_theta_sub_lt_rpow`
 - `PaperLib.Chebyshev.riemannHypothesis_iff_exists_abs_theta_sub_lt_sqrt_mul_log_sq_div_eight_pi`
+
+## References
+
+* Gennadiy Kalyabin, *Remainder in the Modified Mertens Formula and Ramanujan Inequality*,
+  arXiv:2201.02663 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

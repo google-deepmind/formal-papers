@@ -562,7 +562,7 @@ theorem exists_auerbach_basis [FiniteDimensional ℝ E] (K : ConvexBody E)
     exact (hf_le_gauge i x).trans (gauge_le_one_of_mem hx)
   · intro i j
     change b.coord i (b j) = if i = j then 1 else 0
-    simp [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
+    simp [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
   · intro i j hij t
     have hgi : gauge (K : Set E) (b i) = 1 := by
       rw [hb_eq i]

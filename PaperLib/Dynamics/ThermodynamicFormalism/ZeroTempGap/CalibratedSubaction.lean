@@ -31,6 +31,11 @@ one-sided shifts of finite type (`Dynamics.OneSidedMarkovSpace T`).
   `Dynamics.maxErgodicAverage_add_coboundary`, `Dynamics.maxErgodicAverage_smul_of_nonneg`.
 - Mañé / Conze–Guivarc'h calibrated sub-action:
   `Dynamics.calibratedPotential`, `Dynamics.exists_calibrated_subaction_of_isPrimitive`.
+
+## References
+
+* Liangang Ma, Mark Pollicott, *Rigidity of pressures of H\"older potentials and the fitting of
+  analytic functions via them*, arXiv:2210.16794 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,36 +97,36 @@ variable {A : Type*}
 def IsOneSidedPrefix (T : A → A → Prop) (n : ℕ) (x : OneSidedMarkovSpace T) (w : Fin n → A) :
     Prop :=
   (∀ k : ℕ, (hk : k + 1 < n) → T (w ⟨k, by omega⟩) (w ⟨k + 1, hk⟩)) ∧
-    ∀ hn : 0 < n, T (w ⟨n - 1, by omega⟩) (x.1 0)
+    ∀ hn : 0 < n, T (w ⟨n - 1, by omega⟩) (x.val 0)
 
 lemma isOneSidedPrefix_def (T : A → A → Prop) (n : ℕ) (x : OneSidedMarkovSpace T)
     (w : Fin n → A) : IsOneSidedPrefix T n x w =
       ((∀ k : ℕ, (hk : k + 1 < n) → T (w ⟨k, by omega⟩) (w ⟨k + 1, hk⟩)) ∧
-        ∀ hn : 0 < n, T (w ⟨n - 1, by omega⟩) (x.1 0)) := rfl
+        ∀ hn : 0 < n, T (w ⟨n - 1, by omega⟩) (x.val 0)) := rfl
 
 @[simp, grind =] lemma isOneSidedPrefix_iff {T : A → A → Prop} {n : ℕ}
     {x : OneSidedMarkovSpace T} {w : Fin n → A} : IsOneSidedPrefix T n x w ↔
       (∀ k : ℕ, (hk : k + 1 < n) → T (w ⟨k, by omega⟩) (w ⟨k + 1, hk⟩)) ∧
-        ∀ hn : 0 < n, T (w ⟨n - 1, by omega⟩) (x.1 0) := Iff.rfl
+        ∀ hn : 0 < n, T (w ⟨n - 1, by omega⟩) (x.val 0) := Iff.rfl
 
 /-- Prepend an admissible prefix `w : Fin n → A` onto `x : OneSidedMarkovSpace T`. -/
 def oneSidedPrefixCons {T : A → A → Prop} {n : ℕ} (w : Fin n → A) (x : OneSidedMarkovSpace T)
     (hw : IsOneSidedPrefix T n x w) : OneSidedMarkovSpace T :=
-  ⟨fun k ↦ if hk : k < n then w ⟨k, hk⟩ else x.1 (k - n), fun k ↦ by
+  ⟨fun k ↦ if hk : k < n then w ⟨k, hk⟩ else x.val (k - n), fun k ↦ by
     by_cases h1 : k + 1 < n
     · simp only [show k < n by omega, h1, ↓reduceDIte]; exact hw.1 k h1
     · by_cases h0 : k < n
       · simp only [h0, h1, ↓reduceDIte, show k + 1 - n = 0 by omega]
         simpa only [Fin.ext_iff, show k = n - 1 by omega] using hw.2 (by omega)
-      · simp only [h0, h1, ↓reduceDIte, show k + 1 - n = (k - n) + 1 by omega]; exact x.2 _⟩
+      · simp only [h0, h1, ↓reduceDIte, show k + 1 - n = (k - n) + 1 by omega]; exact x.property _⟩
 
 @[simp] lemma oneSidedPrefixCons_val_of_lt {T : A → A → Prop} {n : ℕ} (w : Fin n → A)
     (x : OneSidedMarkovSpace T) (hw : IsOneSidedPrefix T n x w) {k : ℕ} (hk : k < n) :
-    (oneSidedPrefixCons w x hw).1 k = w ⟨k, hk⟩ := dite_eq_left hk
+    (oneSidedPrefixCons w x hw).val k = w ⟨k, hk⟩ := dite_eq_left hk
 
 @[simp] lemma oneSidedPrefixCons_val_of_ge {T : A → A → Prop} {n : ℕ} (w : Fin n → A)
     (x : OneSidedMarkovSpace T) (hw : IsOneSidedPrefix T n x w) {k : ℕ} (hk : n ≤ k) :
-    (oneSidedPrefixCons w x hw).1 k = x.1 (k - n) := dite_eq_right (not_lt_of_ge hk)
+    (oneSidedPrefixCons w x hw).val k = x.val (k - n) := dite_eq_right (not_lt_of_ge hk)
 
 @[simp] lemma oneSidedMarkovShift_iterate_oneSidedPrefixCons {T : A → A → Prop} {n : ℕ}
     (w : Fin n → A) (x : OneSidedMarkovSpace T) (hw : IsOneSidedPrefix T n x w) :
@@ -222,7 +227,7 @@ theorem sftTransferOp_iterate_eq_sum_prefixes (T : ι → ι → Prop)
           fun ⟨a, v⟩ ↦ Prod.ext (by simp [Fin.snoc]) (by ext i; simp [Fin.init, Fin.snoc])⟩
       rw [← Equiv.sum_comp e.symm, Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
-      by_cases ha : T a (x.1 0)
+      by_cases ha : T a (x.val 0)
       · rw [dite_eq_left ha, ih (oneSidedMarkovCons a x ha), Finset.mul_sum]
         refine Finset.sum_congr rfl fun v _ ↦ ?_
         dsimp only [e, Equiv.coe_fn_symm_mk]
@@ -274,11 +279,11 @@ theorem exp_birkhoffSum_mul_le_sftTransferOp_iterate {T : ι → ι → Prop}
       (sftTransferOp T ψ)^[n] φ ((oneSidedMarkovShift T)^[n] y) := by
   classical
   rw [sftTransferOp_iterate_eq_sum_prefixes]
-  let w : Fin n → ι := fun j ↦ y.1 j.1
+  let w : Fin n → ι := fun j ↦ y.val j.val
   have hw : IsOneSidedPrefix T n ((oneSidedMarkovShift T)^[n] y) w :=
-    ⟨fun k _ ↦ y.2 k, fun hn ↦ by
+    ⟨fun k _ ↦ y.property k, fun hn ↦ by
       simp only [w, oneSidedMarkovShift_iterate_val_apply, zero_add]
-      simpa [show n - 1 + 1 = n by omega] using y.2 (n - 1)⟩
+      simpa [show n - 1 + 1 = n by omega] using y.property (n - 1)⟩
   have hcons : oneSidedPrefixCons w ((oneSidedMarkovShift T)^[n] y) hw = y := by
     ext k; by_cases hk : k < n
     · simp [hk, w]
@@ -307,7 +312,7 @@ lemma sftTransferOp_iterate_one_le {T : ι → ι → Prop} {ψ : OneSidedMarkov
         · exact (Real.exp_pos _).le
     _ = ((Fintype.card ι : ℝ) * Real.exp M) ^ n := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul,
-          Nat.cast_pow, Real.exp_nat_mul, mul_pow]
+          Nat.cast_pow, Real.exp_natCast_mul, mul_pow]
 
 /-- Uniform upper bound making the range of `(sftTransferOp T ψ)^[n] (fun _ ↦ 1)` bounded above. -/
 lemma bddAbove_sftTransferOp_iterate_one {T : ι → ι → Prop}
@@ -479,7 +484,7 @@ lemma sftTopologicalPressure_bounds {T : ι → ι → Prop} [hne : Nonempty (On
     -M ≤ sftTopologicalPressure T ψ ∧
       sftTopologicalPressure T ψ ≤ M + Real.log (Fintype.card ι) := by
   have hcard : (0 : ℝ) < Fintype.card ι :=
-    have : Nonempty ι := ⟨hne.some.1 0⟩; Nat.cast_pos.mpr Fintype.card_pos
+    have : Nonempty ι := ⟨hne.some.val 0⟩; Nat.cast_pos.mpr Fintype.card_pos
   refine ⟨ge_of_tendsto (tendsto_log_sftPartitionSum_div hM)
       (eventually_atTop.mpr ⟨1, fun n hn ↦ (le_div_iff₀ (Nat.cast_pos.mpr (by omega))).mpr (by
         have h := Real.log_le_log (Real.exp_pos _) (exp_mul_le_sftPartitionSum hM n)
@@ -532,7 +537,7 @@ private lemma sftMaxBirkhoff_subadd_and_bounds {T : ι → ι → Prop}
       exact (min_le_right 0 (-M)).trans
         ((le_div_iff₀ (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn))).mpr (by linarith))⟩
   have hcard : (0 : ℝ) < Fintype.card ι :=
-    have : Nonempty ι := ⟨hne.some.1 0⟩; Nat.cast_pos.mpr Fintype.card_pos
+    have : Nonempty ι := ⟨hne.some.val 0⟩; Nat.cast_pos.mpr Fintype.card_pos
   refine ⟨hu_sub.lim, fun t ht ↦ ?_⟩
   have hMt : ∀ y, |(t • φ) y| ≤ t * M := abs_smul_le_pos hM ht
   have hZ_lo (n : ℕ) : Real.exp (t * u n) ≤ sftPartitionSum T (t • φ) n := by
@@ -759,10 +764,10 @@ private lemma eigenfunc_ratio_le_exp {ι : Type*} [Fintype ι] [MeasurableSpace 
     | succ k ih =>
       intro n hn x y hxy
       rw [Function.iterate_succ_apply', sftTransferOp_def, sftTransferOp_def, Finset.mul_sum]
-      have hx0 : x.1 0 = y.1 0 := hxy 0 (by omega)
+      have hx0 : x.val 0 = y.val 0 := hxy 0 (by omega)
       refine Finset.sum_le_sum fun a _ ↦ ?_
-      by_cases ha : T a (x.1 0)
-      · have hay : T a (y.1 0) := hx0 ▸ ha
+      by_cases ha : T a (x.val 0)
+      · have hay : T a (y.val 0) := hx0 ▸ ha
         rw [dite_eq_left ha, dite_eq_left hay]
         have hagr : OneSidedAgreesUpTo (n + 1) (oneSidedMarkovCons a x ha)
             (oneSidedMarkovCons a y hay) := fun j hj ↦ by
@@ -927,9 +932,9 @@ private lemma logEigenfunc_step_bounds {ι : Type*} [Fintype ι] [Nonempty ι] [
     {νHat : MeasureTheory.Measure (TwoSidedMarkovSpace T)}
     (hrg : IsRuelleGibbsEquilibrium T ρ (t • φ) lam h m ν νHat) (x₀ x : OneSidedMarkovSpace T) :
     let u : OneSidedMarkovSpace T → ℝ := fun z ↦ (1 / t) * Real.log (h z / h x₀)
-    (∀ (a : ι) (ha : T a (x.1 0)),
+    (∀ (a : ι) (ha : T a (x.val 0)),
       φ (oneSidedMarkovCons a x ha) + u (oneSidedMarkovCons a x ha) ≤ Real.log lam / t + u x) ∧
-    (∃ (a : ι) (ha : T a (x.1 0)),
+    (∃ (a : ι) (ha : T a (x.val 0)),
       Real.log lam / t + u x - Real.log (Fintype.card ι) / t ≤
         φ (oneSidedMarkovCons a x ha) + u (oneSidedMarkovCons a x ha)) := by
   classical
@@ -942,7 +947,7 @@ private lemma logEigenfunc_step_bounds {ι : Type*} [Fintype ι] [Nonempty ι] [
   · have hterm : Real.exp ((t • φ) (oneSidedMarkovCons a x ha)) * h (oneSidedMarkovCons a x ha) ≤
         lam * h x := by
       rw [← heig]
-      have hs := Finset.single_le_sum (f := fun b : ι ↦ if hb : T b (x.1 0) then
+      have hs := Finset.single_le_sum (f := fun b : ι ↦ if hb : T b (x.val 0) then
         Real.exp ((t • φ) (oneSidedMarkovCons b x hb)) * h (oneSidedMarkovCons b x hb) else 0)
         (fun b _ ↦ by
           split_ifs
@@ -958,7 +963,7 @@ private lemma logEigenfunc_step_bounds {ι : Type*} [Fintype ι] [Nonempty ι] [
   · let cardR : ℝ := Fintype.card ι
     have hcard_pos : 0 < cardR := Nat.cast_pos.mpr Fintype.card_pos
     have hsum_pos : 0 < lam * h x := mul_pos hrg.eigval_pos (hrg.eigenfunc_pos x)
-    let term (b : ι) : ℝ := if hb : T b (x.1 0) then
+    let term (b : ι) : ℝ := if hb : T b (x.val 0) then
       Real.exp ((t • φ) (oneSidedMarkovCons b x hb)) * h (oneSidedMarkovCons b x hb) else 0
     have hex_b : ∃ a ∈ Finset.univ, lam * h x / cardR ≤ term a := by
       by_contra! hall
@@ -967,7 +972,7 @@ private lemma logEigenfunc_step_bounds {ι : Type*} [Fintype ι] [Nonempty ι] [
         mul_div_cancel₀ _ hcard_pos.ne'] at hlt
       exact lt_irrefl _ (heig.symm ▸ hlt)
     obtain ⟨a, _, ha_ge⟩ := hex_b
-    have hTa : T a (x.1 0) := by
+    have hTa : T a (x.val 0) := by
       by_contra hna; rw [show term a = 0 from dite_eq_right hna] at ha_ge
       linarith [div_pos hsum_pos hcard_pos]
     refine ⟨a, hTa, ?_⟩
@@ -1001,7 +1006,7 @@ private lemma logEigenfunc_abs_le {ι : Type*} [Fintype ι] [DecidableEq ι] [No
   have hcard_ge : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.mpr Fintype.card_pos
   have hosc (y z : OneSidedMarkovSpace T) :
       u y - u z ≤ Aφ * ρ + (M₀ : ℝ) * (2 * Mφ + Real.log (Fintype.card ι)) := by
-    obtain ⟨v, hv_w, hv0, hvn⟩ := exists_isMarkovWord_of_pow_pos (hpow_pos (y.1 0) (z.1 0))
+    obtain ⟨v, hv_w, hv0, hvn⟩ := exists_isMarkovWord_of_pow_pos (hpow_pos (y.val 0) (z.val 0))
     have hw : IsOneSidedPrefix T M₀ z (fun j ↦ v j.castSucc) :=
       ⟨fun j hj ↦ hv_w ⟨j, by omega⟩, fun _ ↦ by
         have := hv_w ⟨M₀ - 1, by omega⟩
@@ -1023,7 +1028,7 @@ private lemma logEigenfunc_abs_le {ι : Type*} [Fintype ι] [DecidableEq ι] [No
           Function.iterate_succ_apply' (oneSidedMarkovShift T) r p]
         have hq := (logEigenfunc_step_bounds ht hrg x₀
           (oneSidedMarkovShift T ((oneSidedMarkovShift T)^[r] p))).1
-          (((oneSidedMarkovShift T)^[r] p).1 0) (((oneSidedMarkovShift T)^[r] p).2 0)
+          (((oneSidedMarkovShift T)^[r] p).val 0) (((oneSidedMarkovShift T)^[r] p).property 0)
         rw [oneSidedMarkovCons_oneSidedMarkovShift] at hq; linarith
     have hstep_sum := htele M₀
     rw [oneSidedMarkovShift_iterate_oneSidedPrefixCons] at hstep_sum
@@ -1058,8 +1063,8 @@ private lemma exists_holder_subseq_limit {ι : Type*} [Finite ι] {T : ι → ι
   obtain ⟨v, _, sub, hsub_mono, hv_tend⟩ := isCompact_univ.tendsto_subseq
     (x := fun (k : ℕ) (d : D) ↦ (⟨uSeq k (q d), abs_le.mp (hu_bdd k (q d))⟩ : Set.Icc (-B) B))
     (fun _ ↦ Set.mem_univ _)
-  have hq_tend (d : D) : Tendsto (fun m ↦ uSeq (sub m) (q d)) atTop (𝓝 (v d).1) :=
-    continuous_subtype_val.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hv_tend) d)
+  have hq_tend (d : D) : Tendsto (fun m ↦ uSeq (sub m) (q d)) atTop (𝓝 (v d).val) :=
+    continuous_subtypeVal.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hv_tend) d)
   have hcauchy (x : OneSidedMarkovSpace T) : CauchySeq (fun m ↦ uSeq (sub m) x) := by
     rw [Metric.cauchySeq_iff]; intro ε hε
     have hpow0 : Tendsto (fun N : ℕ ↦ A * ρ ^ N) atTop (𝓝 0) := by
@@ -1069,7 +1074,7 @@ private lemma exists_holder_subseq_limit {ι : Type*} [Finite ι] {T : ι → ι
       (hpow0.eventually (gt_mem_nhds (by linarith : 0 < ε / 3)))
     let N := max N₀ 1; have hN1 : 1 ≤ N := le_max_right _ _
     have hNε : A * ρ ^ N < ε / 3 := hN₀ N (le_max_left _ _)
-    let d : D := ⟨N, fun j : Fin N ↦ x.1 j.1⟩
+    let d : D := ⟨N, fun j : Fin N ↦ x.val j.val⟩
     have hagr : OneSidedAgreesUpTo N x (q d) := fun j hj ↦ by
       have hd : (oneSidedCylinder T d.2).Nonempty := ⟨x, fun _ ↦ rfl⟩
       have hm : q d ∈ oneSidedCylinder T d.2 := by
@@ -1115,10 +1120,10 @@ theorem exists_calibrated_subaction_of_isPrimitive {ι : Type*} [Fintype ι] [De
     (hφ : IsOneSidedHolder ρ φ) :
     ∃ u : OneSidedMarkovSpace T → ℝ, IsOneSidedHolder ρ u ∧
       ∀ x : OneSidedMarkovSpace T,
-        (∀ (a : ι) (h : T a (x.1 0)),
+        (∀ (a : ι) (h : T a (x.val 0)),
           φ (oneSidedMarkovCons a x h) + u (oneSidedMarkovCons a x h) ≤
             maxErgodicAverage T φ + u x) ∧
-        (∃ (a : ι) (h : T a (x.1 0)),
+        (∃ (a : ι) (h : T a (x.val 0)),
           φ (oneSidedMarkovCons a x h) + u (oneSidedMarkovCons a x h) =
             maxErgodicAverage T φ + u x) := by
   classical
@@ -1153,10 +1158,10 @@ theorem exists_calibrated_subaction_of_isPrimitive {ι : Type*} [Fintype ι] [De
     obtain ⟨_, _, _, hrg⟩ := hRG k
     exact logEigenfunc_holder_dist hρ0 hρ1 (ht_pos k) hφ hrg x₀ hn hxy
   have hfin_eq (k : ℕ) (x : OneSidedMarkovSpace T) :
-      (∀ (a : ι) (h : T a (x.1 0)),
+      (∀ (a : ι) (h : T a (x.val 0)),
         φ (oneSidedMarkovCons a x h) + uSeq k (oneSidedMarkovCons a x h) ≤
           Real.log (lamSeq k) / tSeq k + uSeq k x) ∧
-      (∃ (a : ι) (h : T a (x.1 0)),
+      (∃ (a : ι) (h : T a (x.val 0)),
         Real.log (lamSeq k) / tSeq k + uSeq k x - Real.log cardR / tSeq k ≤
           φ (oneSidedMarkovCons a x h) + uSeq k (oneSidedMarkovCons a x h)) := by
     obtain ⟨_, _, _, hrg⟩ := hRG k
@@ -1181,7 +1186,7 @@ theorem exists_calibrated_subaction_of_isPrimitive {ι : Type*} [Fintype ι] [De
   have hfreq : ∃ᶠ m in atTop, pick m = a := Filter.frequently_atTop.mpr fun N ↦ by
     obtain ⟨m, hm, hgt⟩ := (hinf.sdiff (Set.finite_lt_nat N)).nonempty
     exact ⟨m, Nat.le_of_not_lt hgt, hm⟩
-  have hTa : T a (x.1 0) := by
+  have hTa : T a (x.val 0) := by
     obtain ⟨m, rfl⟩ := hinf.nonempty; exact ((hfin_eq (sub m) x).2).choose_spec.choose
   refine ⟨a, hTa, le_antisymm (le_of_tendsto_of_tendsto
     (tendsto_const_nhds.add (hu_tend (oneSidedMarkovCons a x hTa))) (hlam_tend.add (hu_tend x))

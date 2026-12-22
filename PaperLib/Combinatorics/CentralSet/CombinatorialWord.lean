@@ -43,6 +43,11 @@ building on `PaperLib.Combinatorics.CentralSet.OrderedProduct`:
   `Semigroup.IsCSet.isJSet`, `Semigroup.IsCSet.nonempty`, `Semigroup.isCSet_univ`,
   `Semigroup.not_isCSet_empty`, `Semigroup.IsCSet.map_surjective`,
   `Semigroup.isCSet_iff_nat`: combinatorial $C$ sets.
+
+## References
+
+* John H. Johnson, *A dynamical characterization of C sets*, arXiv:1112.0715 (2011) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -253,16 +258,16 @@ in `ℕ`. -/
 @[expose] def increasingTupleEquivNat (m : ℕ+) :
     IncreasingTuple m ≃ { u : Fin (m : ℕ) → ℕ // StrictMono u } where
   toFun t := ⟨fun i ↦ (t i).natPred, fun _ _ hij ↦ PNat.natPred_strictMono (t.strictMono hij)⟩
-  invFun u := ⟨fun i ↦ (u.1 i).succPNat, fun _ _ hij ↦ Nat.succPNat_strictMono (u.2 hij)⟩
+  invFun u := ⟨fun i ↦ (u.val i).succPNat, fun _ _ hij ↦ Nat.succPNat_strictMono (u.property hij)⟩
   left_inv t := by ext i; exact PNat.succPNat_natPred (t i)
-  right_inv u := by ext i; exact Nat.natPred_succPNat (u.1 i)
+  right_inv u := by ext i; exact Nat.natPred_succPNat (u.val i)
 
 @[simp] theorem increasingTupleEquivNat_apply (m : ℕ+) (t : IncreasingTuple m) (i : Fin (m : ℕ)) :
-    (increasingTupleEquivNat m t).1 i = (t i).natPred := rfl
+    (increasingTupleEquivNat m t).val i = (t i).natPred := rfl
 
 @[simp] theorem increasingTupleEquivNat_symm_apply (m : ℕ+)
     (u : { u : Fin (m : ℕ) → ℕ // StrictMono u }) (i : Fin (m : ℕ)) :
-    (increasingTupleEquivNat m).symm u i = (u.1 i).succPNat := rfl
+    (increasingTupleEquivNat m).symm u i = (u.val i).succPNat := rfl
 
 end CombWordTransport
 
@@ -354,7 +359,8 @@ theorem isJSet_iff_nat {A : Set S} :
   rw [isJSet_iff]
   constructor
   · intro hA G; obtain ⟨m, a, t, hF⟩ := hA (G.image (pnatSeqEquivNatSeq S).symm)
-    refine ⟨m, a, (increasingTupleEquivNat m t).1, (increasingTupleEquivNat m t).2, fun g hg ↦ ?_⟩
+    refine ⟨m, a, (increasingTupleEquivNat m t).val,
+        (increasingTupleEquivNat m t).property, fun g hg ↦ ?_⟩
     simpa [combinatorialWord_def] using hF _ (Finset.mem_image_of_mem _ hg)
   · intro hA F; obtain ⟨m, a, u, hu, hG⟩ := hA (F.image (pnatSeqEquivNatSeq S))
     refine ⟨m, a, (increasingTupleEquivNat m).symm ⟨u, hu⟩, fun f hf ↦ ?_⟩
@@ -462,12 +468,13 @@ theorem isCSet_iff_nat {A : Set S} :
         (τ : ∀ F : NonemptyFinset (ℕ → S), { u : Fin (m F : ℕ) → ℕ // StrictMono u }),
         (∀ F G : NonemptyFinset (ℕ → S),
           (F : Finset (ℕ → S)) ⊂ (G : Finset (ℕ → S)) →
-            (τ F).1 ⟨(m F : ℕ) - 1, Nat.sub_lt (m F).pos Nat.one_pos⟩ < (τ G).1 ⟨0, (m G).pos⟩) ∧
+            (τ F).val ⟨(m F : ℕ) -
+                1, Nat.sub_lt (m F).pos Nat.one_pos⟩ < (τ G).val ⟨0, (m G).pos⟩) ∧
         ∀ (k : ℕ+) (G : Fin (k : ℕ) → NonemptyFinset (ℕ → S)),
           StrictMono (fun i ↦ (G i : Finset (ℕ → S))) →
           ∀ g : Fin (k : ℕ) → (ℕ → S), (∀ i, g i ∈ (G i : Finset (ℕ → S))) →
             finProd k (fun i ↦
-              (finProd (m (G i)) fun j ↦ α (G i) j.castSucc * g i ((τ (G i)).1 j)) *
+              (finProd (m (G i)) fun j ↦ α (G i) j.castSucc * g i ((τ (G i)).val j)) *
                 α (G i) (Fin.last (m (G i) : ℕ))) ∈ A := by
   classical
   rw [isCSet_iff]

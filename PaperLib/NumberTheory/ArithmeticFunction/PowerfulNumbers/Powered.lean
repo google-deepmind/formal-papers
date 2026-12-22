@@ -43,13 +43,18 @@ integers:
   `PaperLib.Nat.prime_dvd_squarefreePart_iff`,
   `PaperLib.Nat.mem_primeFactors_squarefreePart_iff`,
   `PaperLib.Nat.squarefreePart_eq_one_iff_isRFull_two`,
-  `PaperLib.Nat.squarefreePart_eq_self_of_squarefree`: the squarefree part of a natural number
+  `PaperLib.Nat.squarefreePart_eq_self_of_squarefree`,
+  `PaperLib.Nat.factorization_squarefreePart`,
+  `PaperLib.Nat.squarefreePart_eq_prod_factorization_eq_one`: the squarefree part of a natural
+  number
 - `PaperLib.Nat.powerfulPart`, `PaperLib.Nat.powerfulPart_def`,
   `PaperLib.Nat.powerfulPart_zero`, `PaperLib.Nat.powerfulPart_one`,
   `PaperLib.Nat.squarefreePart_mul_powerfulPart`,
   `PaperLib.Nat.powerfulPart_mul_squarefreePart`, `PaperLib.Nat.powerfulPart_pos`,
-  `PaperLib.Nat.powerfulPart_dvd`, `PaperLib.Nat.isRFull_two_powerfulPart`,
-  `PaperLib.Nat.coprime_squarefreePart_powerfulPart`,
+  `PaperLib.Nat.powerfulPart_dvd`, `PaperLib.Nat.factorization_powerfulPart`,
+  `PaperLib.Nat.powerfulPart_eq_prod_factorization_ge_two`,
+  `PaperLib.Nat.isRFull_two_powerfulPart`, `PaperLib.Nat.powerfulPart_eq_self_of_isRFull_two`,
+  `PaperLib.Nat.powerfulPart_eq_one_iff`, `PaperLib.Nat.coprime_squarefreePart_powerfulPart`,
   `PaperLib.Nat.eq_squarefreePart_and_powerfulPart_of_mul_eq`: the powerful part and unique
   squarefree–powerful factorization
 - `PaperLib.Nat.primeFactors_div_radical_eq_primeFactors_powerfulPart`,
@@ -70,6 +75,11 @@ integers:
   `PaperLib.Nat.squarefreePart_360`, `PaperLib.Nat.powerfulPart_360`,
   `PaperLib.Nat.isPowered_three_648`, `PaperLib.Nat.isPowered_log_div_648`,
   `PaperLib.Nat.not_isPowered_two_30`: concrete positive and negative witnesses
+
+## References
+
+* Tsz Ho Chan, *Powered numbers in short intervals II*, arXiv:2406.10014 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -158,6 +168,47 @@ theorem squarefreePart_eq_self_of_squarefree {n : ℕ} (hn : Squarefree n) :
     exact (isRFree_iff.mp (isRFree_two_iff_squarefree.mpr hn)) p (Nat.prime_of_mem_primeFactors hp)
   rw [squarefreePart_def, hfilt, Nat.prod_primeFactors_of_squarefree hn]
 
+/-- Prime factorization of `squarefreePart n`: multiplicity `1` at primes with
+`n.factorization p = 1`, and `0` otherwise. -/
+theorem factorization_squarefreePart (n p : ℕ) :
+    (squarefreePart n).factorization p = if n.factorization p = 1 then 1 else 0 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  by_cases h1 : n.factorization p = 1
+  · have hp : p.Prime := Nat.prime_of_mem_primeFactors
+      (Nat.support_factorization n ▸ Finsupp.mem_support_iff.mpr (by omega))
+    have hpn : p ∣ n := (hp.dvd_iff_one_le_factorization hn).mpr (by omega)
+    have hnot2 : ¬ p ^ 2 ∣ n := fun hsq ↦ by
+      have hle := (hp.pow_dvd_iff_le_factorization hn).mp hsq
+      omega
+    have hpsf : p ∣ squarefreePart n := (prime_dvd_squarefreePart_iff hn hp).mpr ⟨hpn, hnot2⟩
+    simp only [h1, ↓reduceIte]
+    exact Nat.factorization_eq_one_of_squarefree (squarefree_squarefreePart n) hp hpsf
+  · simp only [h1, ↓reduceIte]
+    by_cases hp : p.Prime
+    · refine Nat.factorization_eq_zero_of_not_dvd fun hpsf ↦ ?_
+      obtain ⟨hpn, hnot2⟩ := (prime_dvd_squarefreePart_iff hn hp).mp hpsf
+      have hge1 : 1 ≤ n.factorization p := (hp.dvd_iff_one_le_factorization hn).mp hpn
+      have hlt2 : n.factorization p < 2 := by
+        by_contra! h2
+        exact hnot2 ((hp.pow_dvd_iff_le_factorization hn).mpr h2)
+      omega
+    · exact Nat.factorization_eq_zero_of_not_prime _ hp
+
+/-- Prime-factorization product formula for `squarefreePart n`:
+`squarefreePart n = ∏ p ∈ n.primeFactors with n.factorization p = 1, p`. -/
+theorem squarefreePart_eq_prod_factorization_eq_one (n : ℕ) :
+    squarefreePart n = ∏ p ∈ n.primeFactors.filter (fun p ↦ n.factorization p = 1), p := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [squarefreePart_def]
+  refine Finset.prod_congr (Finset.filter_congr fun p hp ↦ ?_) fun _ _ ↦ rfl
+  have hpr : p.Prime := Nat.prime_of_mem_primeFactors hp
+  have hpos : 1 ≤ n.factorization p :=
+    Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Nat.support_factorization n ▸ hp))
+  rw [hpr.pow_dvd_iff_le_factorization hn]
+  omega
+
 /-- The powerful (squarefull) part of a natural number `n`, defined as `n / squarefreePart n`. -/
 @[expose] def powerfulPart (n : ℕ) : ℕ :=
   n / squarefreePart n
@@ -197,6 +248,37 @@ theorem powerfulPart_pos {n : ℕ} (hn : 0 < n) : 0 < powerfulPart n :=
 theorem powerfulPart_dvd (n : ℕ) : powerfulPart n ∣ n :=
   ⟨squarefreePart n, (powerfulPart_mul_squarefreePart n).symm⟩
 
+/-- Prime factorization of `powerfulPart n`: equals `n.factorization p` whenever
+`2 ≤ n.factorization p`, and `0` otherwise. -/
+theorem factorization_powerfulPart (n p : ℕ) :
+    (powerfulPart n).factorization p =
+      if 2 ≤ n.factorization p then n.factorization p else 0 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have hdiv := Nat.factorization_div (squarefreePart_dvd n)
+  rw [← powerfulPart_def] at hdiv
+  rw [hdiv, Finsupp.tsub_apply, factorization_squarefreePart]
+  split_ifs <;> omega
+
+/-- Prime-factorization product formula for `powerfulPart n` when `n ≠ 0`:
+`powerfulPart n = ∏ p ∈ n.primeFactors with 2 ≤ n.factorization p, p ^ n.factorization p`. -/
+theorem powerfulPart_eq_prod_factorization_ge_two {n : ℕ} (hn : n ≠ 0) :
+    powerfulPart n =
+      ∏ p ∈ n.primeFactors.filter (fun p ↦ 2 ≤ n.factorization p), p ^ n.factorization p := by
+  have hpw0 : powerfulPart n ≠ 0 := (powerfulPart_pos (Nat.pos_of_ne_zero hn)).ne'
+  have hsupp : (powerfulPart n).primeFactors =
+      n.primeFactors.filter (fun p ↦ 2 ≤ n.factorization p) := by
+    ext p
+    rw [← Nat.support_factorization, Finsupp.mem_support_iff, factorization_powerfulPart,
+      Finset.mem_filter, ← Nat.support_factorization, Finsupp.mem_support_iff]
+    split_ifs <;> omega
+  calc
+    powerfulPart n = ∏ p ∈ (powerfulPart n).primeFactors, p ^ (powerfulPart n).factorization p :=
+      Nat.prod_primeFactors_pow_factorization hpw0
+    _ = ∏ p ∈ n.primeFactors.filter (fun p ↦ 2 ≤ n.factorization p), p ^ n.factorization p := by
+      refine Finset.prod_congr hsupp fun p hp ↦ ?_
+      simp only [factorization_powerfulPart, (Finset.mem_filter.mp hp).2, ↓reduceIte]
+
 /-- The powerful part of any natural number `n` is `2`-full (squarefull). -/
 theorem isRFull_two_powerfulPart (n : ℕ) : IsRFull 2 (powerfulPart n) := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -205,32 +287,32 @@ theorem isRFull_two_powerfulPart (n : ℕ) : IsRFull 2 (powerfulPart n) := by
   have hpw_ne : powerfulPart n ≠ 0 := (powerfulPart_pos (Nat.pos_of_ne_zero hn)).ne'
   rw [isRFull_iff_le_factorization hpw_ne]
   intro p hp hpdvd
-  have hdiv := Nat.factorization_div (squarefreePart_dvd n)
-  rw [← powerfulPart_def] at hdiv
-  have hsf_le : (squarefreePart n).factorization p ≤ 1 :=
-    (squarefree_squarefreePart n).natFactorization_le_one p
   have hpw_pos : 1 ≤ (powerfulPart n).factorization p :=
     (hp.dvd_iff_one_le_factorization hpw_ne).mp hpdvd
-  have hpn : p ∣ n := hpdvd.trans (powerfulPart_dvd n)
-  have hn2 : 2 ≤ n.factorization p := by
-    by_contra! hlt
-    have hnot2 : ¬ p ^ 2 ∣ n := fun hsq ↦ by
-      have hle := (hp.pow_dvd_iff_le_factorization hn).mp hsq
-      omega
-    have hpsf : p ∣ squarefreePart n := (prime_dvd_squarefreePart_iff hn hp).mpr ⟨hpn, hnot2⟩
-    have hsf1 : 1 ≤ (squarefreePart n).factorization p :=
-      (hp.dvd_iff_one_le_factorization (squarefreePart_pos n).ne').mp hpsf
-    have hval : (powerfulPart n).factorization p =
-        n.factorization p - (squarefreePart n).factorization p := by
-      rw [hdiv, Finsupp.tsub_apply]
-    omega
-  have hnot_sf : ¬ p ∣ squarefreePart n := fun hpsf ↦
-    ((prime_dvd_squarefreePart_iff hn hp).mp hpsf).2
-      ((hp.pow_dvd_iff_le_factorization hn).mpr hn2)
-  have hsf0 : (squarefreePart n).factorization p = 0 :=
-    Nat.factorization_eq_zero_of_not_dvd hnot_sf
-  rw [hdiv, Finsupp.tsub_apply, hsf0, Nat.sub_zero]
-  exact hn2
+  rw [factorization_powerfulPart] at hpw_pos ⊢
+  split_ifs at hpw_pos ⊢ with h2
+  · exact h2
+  · omega
+
+/-- If `n` is `2`-full (squarefull), then `powerfulPart n = n`. -/
+theorem powerfulPart_eq_self_of_isRFull_two {n : ℕ} (hn : IsRFull 2 n) :
+    powerfulPart n = n := by
+  have h := squarefreePart_mul_powerfulPart n
+  rwa [squarefreePart_eq_one_iff_isRFull_two.mpr hn, one_mul] at h
+
+/-- A natural number `n` satisfies `powerfulPart n = 1` if and only if `n` is `Squarefree`. -/
+theorem powerfulPart_eq_one_iff {n : ℕ} : powerfulPart n = 1 ↔ Squarefree n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [not_squarefree_zero]
+  refine ⟨fun h ↦ ?_, fun hsf ↦ ?_⟩
+  · have hmul := squarefreePart_mul_powerfulPart n
+    rw [h, mul_one] at hmul
+    rw [← hmul]
+    exact squarefree_squarefreePart n
+  · have hmul := squarefreePart_mul_powerfulPart n
+    rw [squarefreePart_eq_self_of_squarefree hsf] at hmul
+    have hmul' : n * powerfulPart n = n * 1 := hmul.trans (mul_one n).symm
+    exact Nat.mul_left_cancel (Nat.pos_of_ne_zero hn) hmul'
 
 /-- The squarefree part and powerful part of any natural number `n` are coprime. -/
 theorem coprime_squarefreePart_powerfulPart (n : ℕ) :
@@ -346,23 +428,13 @@ theorem maxPrimeFac_div_radical_eq (n : ℕ) :
     rw [hdiv_one]
     exact ⟨fun h ↦ h ▸ UniqueFactorizationMonoid.squarefree_radical, fun hsf ↦ by
       rw [Nat.radical_eq_prod_primeFactors, Nat.prod_primeFactors_of_squarefree hsf]⟩
-  have hpw_eq_one_iff : powerfulPart n = 1 ↔ Squarefree n := by
-    refine ⟨fun h ↦ ?_, fun hsf ↦ ?_⟩
-    · have hmul := squarefreePart_mul_powerfulPart n
-      rw [h, mul_one] at hmul
-      rw [← hmul]
-      exact squarefree_squarefreePart n
-    · have hmul := squarefreePart_mul_powerfulPart n
-      rw [squarefreePart_eq_self_of_squarefree hsf] at hmul
-      have hmul' : n * powerfulPart n = n * 1 := hmul.trans (mul_one n).symm
-      exact Nat.mul_left_cancel (Nat.pos_of_ne_zero hn) hmul'
   by_cases hsf : Squarefree n
-  · rw [hq_eq_one_iff.mpr hsf, hpw_eq_one_iff.mpr hsf]
+  · rw [hq_eq_one_iff.mpr hsf, powerfulPart_eq_one_iff.mpr hsf]
   · have hq1 : 1 < n / UniqueFactorizationMonoid.radical n := by
       have hne : n / UniqueFactorizationMonoid.radical n ≠ 1 := mt hq_eq_one_iff.mp hsf
       omega
     have hpw1 : 1 < powerfulPart n := by
-      have hne : powerfulPart n ≠ 1 := mt hpw_eq_one_iff.mp hsf
+      have hne : powerfulPart n ≠ 1 := mt powerfulPart_eq_one_iff.mp hsf
       omega
     have hpf := primeFactors_div_radical_eq_primeFactors_powerfulPart n
     refine le_antisymm ?_ ?_
@@ -866,7 +938,7 @@ theorem IsRFull.isPowered {r n : ℕ} (hr : 1 ≤ r) (hn0 : 0 < n) (hfull : IsRF
   have hdvd : UniqueFactorizationMonoid.radical n ^ r ∣ n := by
     refine (Nat.factorization_le_iff_dvd
       (pow_ne_zero r UniqueFactorizationMonoid.radical_ne_zero) hn0.ne').mp fun p ↦ ?_
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul]
     by_cases hp : p.Prime
     · by_cases hpn : p ∣ n
       · have hrad_le : (UniqueFactorizationMonoid.radical n).factorization p ≤ 1 :=

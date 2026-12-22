@@ -40,6 +40,11 @@ power series with regularly varying coefficients $u_n (n + 1)^{\delta - 1} x^n$.
 * `Real.one_sub_mul_tsum_pow_eq_one`, `Real.one_sub_sq_mul_tsum_add_one_mul_pow_eq_one`,
   `Real.tsum_add_one_rpow_neg_two_mul_pow_le_zeta_two`, `Real.not_exists_tsum_le_zero`:
   concrete evaluation witnesses at $\delta = 1, 2$ and $p = -1$, plus sharpness at $p = 0$.
+
+## References
+
+* Jianjun Jin, *Sharp multiplier estimates for the higher-order Schwarzian derivatives of the
+  Koebe function*, arXiv:2604.20326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

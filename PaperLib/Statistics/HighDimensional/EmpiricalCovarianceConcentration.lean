@@ -1,7 +1,10 @@
 module
+
+public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
 public import PaperLib.Statistics.HighDimensional.SubgaussianProcess
 public import TauCeti.Analysis.Matrix.L2OpNorm
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import PaperLib.Analysis.Matrix.OperatorNormFrobenius
 import PaperLib.Probability.Concentration.MatrixBernstein.Intrinsic
 import PaperLib.Statistics.HighDimensional.SubgaussianMatrixRIP
@@ -14,6 +17,12 @@ import TauCeti.Analysis.Normed.Module.CoveringNumber
 # Sub-Gaussian and Bounded High-Dimensional Sample Covariance Concentration
 
 Concentration and moment bounds for `ProbabilityTheory.empiricalCovMatrix` in `EuclideanSpace ℝ ι`.
+
+## References
+
+* Charlie Cowen-Breen, Alekh Agarwal, Stephen Bates, William W. Cohen, Jacob Eisenstein, et al.,
+  *Multiple-Prediction-Powered Inference*, arXiv:2603.27414 (2026) (source licensed under CC BY
+  4.0).
 -/
 public section
 noncomputable section
@@ -167,7 +176,8 @@ private lemma eh2 : exp (1 / 2) ≤ 2 := by
 
 private lemma lgP {a : ℝ} {n : ℕ} (ha : 0 < a) (h : a ≤ (2.7 : ℝ) ^ n) : log a ≤ n :=
   (log_le_iff_le_exp ha).mpr ((h.trans (pow_le_pow_left₀ (by norm_num)
-  (by linarith [exp_one_gt_d9] : (2.7 : ℝ) ≤ exp 1) n)).trans_eq (by rw [← exp_nat_mul, mul_one]))
+  (by linarith [exp_one_gt_d9] : (2.7 : ℝ) ≤
+      exp 1) n)).trans_eq (by rw [← exp_natCast_mul, mul_one]))
 
 private lemma pow2m {X : Ω → ℝ} {c : ℝ≥0} (hX : SGM X c P) {m : ℕ} (hm : 0 < m) : Integrable (fun ω
   ↦ X ω ^ (2 * m)) P ∧ ∫ ω, X ω ^ (2 * m) ∂P ≤ 4 * ((2 * m).factorial : ℝ) * (c : ℝ) ^ m := by
@@ -198,10 +208,6 @@ private lemma pow2m {X : Ω → ℝ} {c : ℝ≥0} (hX : SGM X c P) {m : ℕ} (h
   refine ⟨hi, (integral_mono hi (hdi.const_mul K) hpt).trans ?_⟩; rw [integral_const_mul]
   nlinarith [mul_le_mul_of_nonneg_left hdle (by positivity : 0 ≤ K)]
 
-/-- Scalar fourth-moment bound for `HasSubgaussianMGF`. -/
-theorem HasSubgaussianMGF.integral_pow_four_le {X : Ω → ℝ} {c : ℝ≥0} (hX : HasSubgaussianMGF X c P)
-  : ∫ ω, X ω ^ 4 ∂P ≤ 96 * (c : ℝ) ^ 2 := (pow2m (P := P) hX two_pos).2.trans_eq (by norm_num)
-
 /-- Scalar eighth-moment bound for `HasSubgaussianMGF`. -/
 theorem HasSubgaussianMGF.integral_pow_eight_le {X : Ω → ℝ} {c : ℝ≥0} (hX : HasSubgaussianMGF X c P)
   : ∫ ω, X ω ^ 8 ∂P ≤ 161280 * (c : ℝ) ^ 4 := (pow2m (P := P) hX (by decide : 0 < 4)).2.trans_eq
@@ -209,14 +215,18 @@ theorem HasSubgaussianMGF.integral_pow_eight_le {X : Ω → ℝ} {c : ℝ≥0} (
 
 private lemma mulSq {U V : Ω → ℝ} {c : ℝ≥0} (hU : SGM U c P) (hV : SGM V c P) : MemLp (fun ω ↦ U ω *
   V ω) 2 P ∧ ∫ ω, (U ω * V ω) ^ 2 ∂P ≤ 96 * (c : ℝ) ^ 2 := by
-  have ha := pow2m hU two_pos; have hb := pow2m hV two_pos; have hd := ((ha.1.fun_add
-    hb.1).div_const 2); have hp : (∀ ω, (U ω * V ω) ^ 2 ≤ (U ω ^ 4 + V ω ^ 4) / 2) := (fun ω ↦
-    (by rw [mul_pow]; nlinarith [sq_nonneg (U ω ^ 2 - V ω ^ 2)]))
-  have hm := hU.aestronglyMeasurable.mul hV.aestronglyMeasurable; have hi := (hd.mono' (hm.pow 2)
-    (ae_of_all _ fun ω ↦ (Real.norm_of_nonneg (sq_nonneg _)).trans_le (hp ω)))
+  have ha : Integrable (fun ω ↦ U ω ^ 4) P := (pow2m hU two_pos).1
+  have hb : Integrable (fun ω ↦ V ω ^ 4) P := (pow2m hV two_pos).1
+  have hd := (ha.fun_add hb).div_const 2
+  have hp : ∀ ω, (U ω * V ω) ^ 2 ≤ (U ω ^ 4 + V ω ^ 4) / 2 := fun ω ↦ by
+    rw [mul_pow]; nlinarith [sq_nonneg (U ω ^ 2 - V ω ^ 2)]
+  have hm := hU.aestronglyMeasurable.mul hV.aestronglyMeasurable
+  have hi := hd.mono' (hm.pow 2)
+    (ae_of_all _ fun ω ↦ (Real.norm_of_nonneg (sq_nonneg _)).trans_le (hp ω))
   refine ⟨(memLp_two_iff_integrable_sq hm).2 hi, (integral_mono hi hd hp).trans ?_⟩
-  rw [integral_div, integral_add ha.1 hb.1]; linarith [(hU.integral_pow_four_le),
-    (hV.integral_pow_four_le)]
+  have hsq2 : √2 ≤ 3 := Real.sqrt_le_iff.mpr ⟨by norm_num, by norm_num⟩
+  rw [integral_div, integral_add ha hb]
+  nlinarith [hU.integral_pow_four_le, hV.integral_pow_four_le, hsq2, sq_nonneg (c : ℝ)]
 
 private lemma ep4 [Fintype ι] (v : Euc ι) : ‖v‖ ^ 4 ≤ fc ι * ∑ i : ι, v.ofLp i ^ 4 := by
   have h := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i : ι ↦ v.ofLp i ^ 2)

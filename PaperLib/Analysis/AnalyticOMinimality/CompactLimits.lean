@@ -137,9 +137,9 @@ theorem exists_rolleLeaf_preimage_comp_inj {D : OMinimalStructure} {n m : ℕ}
     rw [← hΦ_img]
     exact (hL.2.1.prod isConnected_univ).image Φ hΦ_cont.continuousOn
   have hL'_cl : IsClosed (((↑) : U' → Fin m → ℝ) ⁻¹' L') := by
-    let g : U' → U := fun z ↦ ⟨z.1 ∘ e, z.2⟩
+    let g : U' → U := fun z ↦ ⟨z.val ∘ e, z.property⟩
     have hg_cont : Continuous g :=
-      Continuous.subtype_mk (πCLM.continuous.comp continuous_subtype_val) _
+      Continuous.subtype_mk (πCLM.continuous.comp continuous_subtypeVal) _
     exact hL.2.2.1.preimage hg_cont
   have hL'_loc : ∀ p ∈ L', ∃ V' : Set (Fin m → ℝ), IsOpen V' ∧ V' ⊆ U' ∧ p ∈ V' ∧
       ∃ F' : (Fin m → ℝ) → ℝ, ContDiffOn ℝ 1 F' V' ∧
@@ -748,8 +748,8 @@ theorem IsCompactLimit.union {D : OMinimalStructure} {n : ℕ}
   · simpa [h1] using hA₂
   by_cases h2 : A₂ = ∅
   · simpa [h2] using hA₁
-  have hne₁ : A₁.Nonempty := Set.nonempty_iff_ne_empty.mpr h1
-  have hne₂ : A₂.Nonempty := Set.nonempty_iff_ne_empty.mpr h2
+  have hne₁ : A₁.Nonempty := Set.ne_empty_iff_nonempty.mp h1
+  have hne₂ : A₂.Nonempty := Set.ne_empty_iff_nonempty.mp h2
   have hsub : A₁ ∪ A₂ ⊆ closedCube n :=
     Set.union_subset hA₁.subset_closedCube hA₂.subset_closedCube
   have hcl : IsClosed (A₁ ∪ A₂) := hA₁.isClosed.union hA₂.isClosed

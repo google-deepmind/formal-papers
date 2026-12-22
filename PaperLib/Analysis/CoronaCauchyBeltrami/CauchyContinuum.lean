@@ -933,21 +933,22 @@ theorem exists_lipschitz_surj_of_isCompact_isConnected {K : Set ℂ} (hK_comp : 
     · have hcont : ContinuousAt (fun r : ℝ ↦ L * r) 0 :=
         (continuous_const.mul continuous_id).continuousAt
       simpa using hcont.tendsto
-    · simpa [Real.coe_toNNReal L hL_pos.le] using f.2.1.dist_le_mul s t
+    · simpa [Real.coe_toNNReal L hL_pos.le] using f.property.1.dist_le_mul s t
   have hS_comp : IsCompact S := ArzelaAscoli.isCompact_of_equicontinuous S hS_pt_comp hS_eqcont
   let F_seq : ℕ → C(I, ℂ) := fun n ↦
-    ⟨fun t : I ↦ γ_seq n t.1, (hγ_lip n).continuous.comp continuous_subtype_val⟩
+    ⟨fun t : I ↦ γ_seq n t.val, (hγ_lip n).continuous.comp continuous_subtypeVal⟩
   have hF_mem : ∀ n : ℕ, F_seq n ∈ S := by
     intro n
-    refine ⟨LipschitzWith.of_dist_le_mul fun s t ↦ (hγ_lip n).dist_le_mul s.1 t.1, fun t ↦ ?_⟩
+    refine ⟨LipschitzWith.of_dist_le_mul fun s t ↦ (hγ_lip n).dist_le_mul s.val t.val, fun t ↦ ?_⟩
     rw [Metric.mem_closedBall]
-    calc dist (γ_seq n t.1) x₀ = dist (γ_seq n t.1) (γ_seq n 0) := by rw [hγ_zero n]
-      _ ≤ Real.toNNReal L * dist t.1 0 := (hγ_lip n).dist_le_mul t.1 0
-      _ = L * |t.1| := by simp [Real.coe_toNNReal L hL_pos.le]
-      _ ≤ L * 1 := mul_le_mul_of_nonneg_left (by rw [abs_of_nonneg t.2.1]; exact t.2.2) hL_pos.le
+    calc dist (γ_seq n t.val) x₀ = dist (γ_seq n t.val) (γ_seq n 0) := by rw [hγ_zero n]
+      _ ≤ Real.toNNReal L * dist t.val 0 := (hγ_lip n).dist_le_mul t.val 0
+      _ = L * |t.val| := by simp [Real.coe_toNNReal L hL_pos.le]
+      _ ≤ L * 1 := mul_le_mul_of_nonneg_left
+          (by rw [abs_of_nonneg t.property.1]; exact t.property.2) hL_pos.le
       _ = L := mul_one L
   obtain ⟨f_lim, hf_limS, φ, hφ_mono, hf_tendsto⟩ := hS_comp.isSeqCompact hF_mem
-  have hf_unif : ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, ∀ t : I, dist (γ_seq (φ n) t.1) (f_lim t) < ε := by
+  have hf_unif : ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, ∀ t : I, dist (γ_seq (φ n) t.val) (f_lim t) < ε := by
     intro ε hε
     rw [Metric.tendsto_atTop] at hf_tendsto
     obtain ⟨N, hN⟩ := hf_tendsto ε hε
@@ -972,7 +973,7 @@ theorem exists_lipschitz_surj_of_isCompact_isConnected {K : Set ℂ} (hK_comp : 
       obtain ⟨N₁, hN₁⟩ := hf_unif (ε / 2) (by positivity)
       obtain ⟨N₂, hN₂⟩ := exists_nat_gt (d / ε)
       set n := max N₁ N₂
-      obtain ⟨p, hpK, hpdist⟩ := hγ_closeK (φ n) t.1
+      obtain ⟨p, hpK, hpdist⟩ := hγ_closeK (φ n) t.val
       refine ⟨p, hpK, ?_⟩
       have hφ_ge : (n : ℝ) ≤ (φ n : ℝ) := by exact_mod_cast hφ_mono.id_le n
       have hsmall : d / (2 * ((φ n : ℝ) + 1)) < ε / 2 := by
@@ -981,15 +982,15 @@ theorem exists_lipschitz_surj_of_isCompact_isConnected {K : Set ℂ} (hK_comp : 
         have hlt : d < (n : ℝ) * ε := (div_lt_iff₀ hε).mp hN₂'
         nlinarith
       calc dist (f_lim t) p
-          ≤ dist (f_lim t) (γ_seq (φ n) t.1) + dist (γ_seq (φ n) t.1) p := dist_triangle _ _ _
-        _ = dist (γ_seq (φ n) t.1) (f_lim t) + dist (γ_seq (φ n) t.1) p := by
+          ≤ dist (f_lim t) (γ_seq (φ n) t.val) + dist (γ_seq (φ n) t.val) p := dist_triangle _ _ _
+        _ = dist (γ_seq (φ n) t.val) (f_lim t) + dist (γ_seq (φ n) t.val) p := by
             rw [dist_comm (f_lim t)]
         _ < ε / 2 + ε / 2 := add_lt_add (hN₁ n (le_max_left _ _) t) (hpdist.trans_lt hsmall)
         _ = ε := add_halves ε
     rwa [hK_comp.isClosed.closure_eq] at hmem_clos
   have hf_surjK : ∀ z ∈ K, ∃ t : I, f_lim t = z := by
     intro z hzK
-    have hex_t : ∀ n : ℕ, ∃ t : I, dist (γ_seq (φ n) t.1) z < d / (4 * ((φ n : ℝ) + 1)) := by
+    have hex_t : ∀ n : ℕ, ∃ t : I, dist (γ_seq (φ n) t.val) z < d / (4 * ((φ n : ℝ) + 1)) := by
       intro n
       obtain ⟨t, htI, htd⟩ := hγ_denseK (φ n) z hzK
       exact ⟨⟨t, htI⟩, htd⟩
@@ -1016,17 +1017,17 @@ theorem exists_lipschitz_surj_of_isCompact_isConnected {K : Set ℂ} (hK_comp : 
     have h1 : dist (f_lim t_lim) (f_lim (t_seq (ψ k))) < ε / 3 := by
       rw [dist_comm]
       exact hN₂ k (le_trans (le_max_left _ _) (le_max_right _ _))
-    have h2 : dist (f_lim (t_seq (ψ k))) (γ_seq (φ (ψ k)) (t_seq (ψ k)).1) < ε / 3 := by
+    have h2 : dist (f_lim (t_seq (ψ k))) (γ_seq (φ (ψ k)) (t_seq (ψ k)).val) < ε / 3 := by
       rw [dist_comm]
       exact hN₁ (ψ k) (le_trans (le_max_left _ _) hψk_ge) (t_seq (ψ k))
-    have h3 : dist (γ_seq (φ (ψ k)) (t_seq (ψ k)).1) z < ε / 3 :=
+    have h3 : dist (γ_seq (φ (ψ k)) (t_seq (ψ k)).val) z < ε / 3 :=
       (ht_dist (ψ k)).trans hsmall
     calc dist (f_lim t_lim) z
         ≤ dist (f_lim t_lim) (f_lim (t_seq (ψ k))) +
           dist (f_lim (t_seq (ψ k))) z := dist_triangle _ _ _
       _ ≤ dist (f_lim t_lim) (f_lim (t_seq (ψ k))) +
-          (dist (f_lim (t_seq (ψ k))) (γ_seq (φ (ψ k)) (t_seq (ψ k)).1) +
-           dist (γ_seq (φ (ψ k)) (t_seq (ψ k)).1) z) := by
+          (dist (f_lim (t_seq (ψ k))) (γ_seq (φ (ψ k)) (t_seq (ψ k)).val) +
+           dist (γ_seq (φ (ψ k)) (t_seq (ψ k)).val) z) := by
           gcongr; exact dist_triangle _ _ _
       _ ≤ ε / 3 + (ε / 3 + ε / 3) := by linarith
       _ = ε := by ring
@@ -1059,11 +1060,11 @@ theorem exists_lipschitz_surj_of_isCompact_isConnected {K : Set ℂ} (hK_comp : 
       exact hf_subK (clampI s)
     · intro hzK
       obtain ⟨t, rfl⟩ := hf_surjK z hzK
-      refine ⟨L * t.1, ⟨mul_nonneg hL_pos.le t.2.1, by nlinarith [t.2.2]⟩, ?_⟩
-      have hct : clampI (L * t.1) = t := by
+      refine ⟨L * t.val, ⟨mul_nonneg hL_pos.le t.property.1, by nlinarith [t.property.2]⟩, ?_⟩
+      have hct : clampI (L * t.val) = t := by
         ext
-        simp only [clampI, mul_div_cancel_left₀ _ hL_pos.ne', min_eq_right t.2.2,
-          max_eq_right t.2.1]
+        simp only [clampI, mul_div_cancel_left₀ _ hL_pos.ne', min_eq_right t.property.2,
+          max_eq_right t.property.1]
       simp only [γ, hct]
 
 end Complex

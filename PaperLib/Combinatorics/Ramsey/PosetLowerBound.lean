@@ -5,6 +5,7 @@ public import PaperLib.Order.PartialOrder.SeriesParallel.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 import PaperLib.Combinatorics.SetFamily.ForbiddenSubposet
+import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
 # Order-Duality and the Axenovich–Winter Non-Trivial Poset Ramsey Lower Bound
@@ -57,6 +58,11 @@ $R(P, Q_n) \ge n + \frac{n}{15 \log_2 n}$ for every finite non-trivial poset $P$
 - `Order.exists_isNonTrivialPoset_and_not`, `Order.add_div_log_le_posetRamsey_nPoset`,
   `Order.not_add_div_log_le_posetRamsey_fin_one`,
   `Order.not_add_div_log_le_posetRamsey_fin_two`.
+
+## References
+
+* Maria Axenovich, Christian Winter, *Poset Ramsey number $R(P,Q_n)$. II. N-shaped poset*,
+  arXiv:2211.02440 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -713,11 +719,11 @@ end LowerBoundNumerical
 section ShrubConstruction
 
 private def groundCompl {N k : ℕ} (Y : {Y : Finset (Fin N) // Y.card = k}) : Finset (Fin N) :=
-  Y.1ᶜ
+  Y.valᶜ
 
 private lemma card_groundCompl {n k : ℕ} (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) :
     (groundCompl Y).card = n := by
-  rw [groundCompl, Finset.card_compl, Fintype.card_fin, Y.2]; omega
+  rw [groundCompl, Finset.card_compl, Fintype.card_fin, Y.property]; omega
 
 private noncomputable def blockSub {n k b : ℕ} (hkb : k * b ≤ n)
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (i : Fin k) : Finset (Fin (n + k)) :=
@@ -725,7 +731,7 @@ private noncomputable def blockSub {n k b : ℕ} (hkb : k * b ≤ n)
   Finset.univ.image fun j : Fin b ↦ (e ⟨i.val * b + j.val, by
     have hi : i.val + 1 ≤ k := i.isLt
     have hj : j.val < b := j.isLt
-    nlinarith⟩).1
+    nlinarith⟩).val
 
 private lemma blockSub_subset {n k b : ℕ} (hkb : k * b ≤ n)
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (i : Fin k) :
@@ -793,47 +799,47 @@ private lemma card_unitReservoir {n k b : ℕ} (hkb : k * b ≤ n)
 private noncomputable def badMask {n k b : ℕ} (hkb : k * b ≤ n)
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (X₂ : Finset (Fin (n + k))) :
     Finset (Fin (n + k)) :=
-  X₂ ∪ Y.1 ∪ blockUnion hkb Y
+  X₂ ∪ Y.val ∪ blockUnion hkb Y
 
 private lemma card_badMask_le {n k b m₀ : ℕ} (hkb : k * b ≤ n)
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) {X₂ : Finset (Fin (n + k))}
     (hX₂ : X₂ ∈ (unitReservoir hkb Y).powersetCard m₀) :
     (badMask hkb Y X₂).card ≤ m₀ + k * (1 + b) := by
   calc (badMask hkb Y X₂).card
-      ≤ (X₂ ∪ Y.1).card + (blockUnion hkb Y).card := Finset.card_union_le _ _
-    _ ≤ X₂.card + Y.1.card + (blockUnion hkb Y).card :=
+      ≤ (X₂ ∪ Y.val).card + (blockUnion hkb Y).card := Finset.card_union_le _ _
+    _ ≤ X₂.card + Y.val.card + (blockUnion hkb Y).card :=
         Nat.add_le_add_right (Finset.card_union_le _ _) _
     _ = m₀ + k + k * b := by
-        rw [(Finset.mem_powersetCard.mp hX₂).2, Y.2, blockUnion_card]
+        rw [(Finset.mem_powersetCard.mp hX₂).2, Y.property, blockUnion_card]
     _ = m₀ + k * (1 + b) := by ring
 
 private lemma list_nodup_length_le {N k : ℕ} {Y : {Y : Finset (Fin N) // Y.card = k}}
-    {L : List Y.1} (hL : L.Nodup) : L.length ≤ k := by
+    {L : List Y.val} (hL : L.Nodup) : L.length ≤ k := by
   calc L.length = (L.map Subtype.val).toFinset.card := by
         rw [List.toFinset_card_of_nodup (hL.map Subtype.val_injective), List.length_map]
-    _ ≤ Y.1.card := Finset.card_le_card fun z hz ↦ by
-        obtain ⟨w, _, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hz); exact w.2
-    _ = k := Y.2
+    _ ≤ Y.val.card := Finset.card_le_card fun z hz ↦ by
+        obtain ⟨w, _, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hz); exact w.property
+    _ = k := Y.property
 
 private noncomputable def shrubXPart {n k b : ℕ} (hkb : k * b ≤ n)
     (hk_choose : k ≤ b.choose (b / 2))
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (X₂ : Finset (Fin (n + k)))
-    (L : List Y.1) (hL : L.Nodup) : Finset (Fin (n + k)) :=
-  let eY : Y.1 ≃ Fin k := Y.1.equivFinOfCardEq Y.2
+    (L : List Y.val) (hL : L.Nodup) : Finset (Fin (n + k)) :=
+  let eY : Y.val ≃ Fin k := Y.val.equivFinOfCardEq Y.property
   have hLen : L.length ≤ k := list_nodup_length_le hL
   X₂ ∪ Finset.univ.biUnion fun i : Fin L.length ↦
-    (alphaMap hkb hk_choose Y ⟨i.1, lt_of_lt_of_le i.2 hLen⟩ (eY (L[i.1]'i.2))).1
+    (alphaMap hkb hk_choose Y ⟨i.val, lt_of_lt_of_le i.isLt hLen⟩ (eY (L[i.val]'i.isLt))).val
 
 private noncomputable def shrubElem {n k b : ℕ} (hkb : k * b ≤ n)
     (hk_choose : k ≤ b.choose (b / 2))
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (X₂ : Finset (Fin (n + k)))
-    (L : List Y.1) (hL : L.Nodup) : Finset (Fin (n + k)) :=
+    (L : List Y.val) (hL : L.Nodup) : Finset (Fin (n + k)) :=
   shrubXPart hkb hk_choose Y X₂ L hL ∪ (L.map Subtype.val).toFinset
 
 private lemma shrubXPart_subset_groundCompl {n k b m₀ : ℕ} (hkb : k * b ≤ n)
     (hk_choose : k ≤ b.choose (b / 2))
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) {X₂ : Finset (Fin (n + k))}
-    (hX₂ : X₂ ∈ (unitReservoir hkb Y).powersetCard m₀) (L : List Y.1) (hL : L.Nodup) :
+    (hX₂ : X₂ ∈ (unitReservoir hkb Y).powersetCard m₀) (L : List Y.val) (hL : L.Nodup) :
     shrubXPart hkb hk_choose Y X₂ L hL ⊆ groundCompl Y := by
   refine Finset.union_subset ((Finset.mem_powersetCard.mp hX₂).1.trans Finset.sdiff_subset) ?_
   refine Finset.biUnion_subset.mpr fun i _ ↦ ?_
@@ -842,7 +848,7 @@ private lemma shrubXPart_subset_groundCompl {n k b m₀ : ℕ} (hkb : k * b ≤ 
 private lemma shrubElem_subset_badMask {n k b : ℕ} (hkb : k * b ≤ n)
     (hk_choose : k ≤ b.choose (b / 2))
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (X₂ : Finset (Fin (n + k)))
-    (L : List Y.1) (hL : L.Nodup) :
+    (L : List Y.val) (hL : L.Nodup) :
     shrubElem hkb hk_choose Y X₂ L hL ⊆ badMask hkb Y X₂ := by
   refine Finset.union_subset (Finset.union_subset
     (Finset.subset_union_left.trans Finset.subset_union_left) ?_) ?_
@@ -852,12 +858,12 @@ private lemma shrubElem_subset_badMask {n k b : ℕ} (hkb : k * b ≤ n)
         Finset.subset_union_right)
   · intro y hy
     obtain ⟨z, _, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hy)
-    exact Finset.subset_union_left (Finset.subset_union_right z.2)
+    exact Finset.subset_union_left (Finset.subset_union_right z.property)
 
 private lemma x₂_subset_shrubElem {n k b : ℕ} (hkb : k * b ≤ n)
     (hk_choose : k ≤ b.choose (b / 2))
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (X₂ : Finset (Fin (n + k)))
-    (L : List Y.1) (hL : L.Nodup) :
+    (L : List Y.val) (hL : L.Nodup) :
     X₂ ⊆ shrubElem hkb hk_choose Y X₂ L hL :=
   Finset.subset_union_left.trans Finset.subset_union_left
 
@@ -865,10 +871,10 @@ private lemma shrubElem_inter_blockSub {n k b m₀ : ℕ} (hkb : k * b ≤ n)
     (hk_choose : k ≤ b.choose (b / 2))
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) {X₂ : Finset (Fin (n + k))}
     (hX₂ : X₂ ∈ (unitReservoir hkb Y).powersetCard m₀)
-    (L : List Y.1) (hL : L.Nodup) (i : Fin k) :
+    (L : List Y.val) (hL : L.Nodup) (i : Fin k) :
     shrubElem hkb hk_choose Y X₂ L hL ∩ blockSub hkb Y i =
       if hi : i.val < L.length then
-        (alphaMap hkb hk_choose Y i (Y.1.equivFinOfCardEq Y.2 (L[i.val]'hi))).1
+        (alphaMap hkb hk_choose Y i (Y.val.equivFinOfCardEq Y.property (L[i.val]'hi))).val
       else ∅ := by
   ext x
   simp only [Finset.mem_inter, shrubElem, shrubXPart, Finset.mem_union, Finset.mem_biUnion,
@@ -881,18 +887,19 @@ private lemma shrubElem_inter_blockSub {n k b m₀ : ℕ} (hkb : k * b ≤ n)
           (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, hxb⟩)
       · have hxj := (Finset.mem_powersetCard.mp (Subtype.coe_prop _)).1 hj
         have hLen : L.length ≤ k := list_nodup_length_le hL
-        have hij : (⟨j.1, lt_of_lt_of_le j.2 hLen⟩ : Fin k) = i := by
+        have hij : (⟨j.val, lt_of_lt_of_le j.isLt hLen⟩ : Fin k) = i := by
           by_contra hne; exact Finset.disjoint_left.mp (blockSub_disjoint hkb Y hne) hxj hxb
         have hiL : i.val < L.length := by have := congrArg Fin.val hij; dsimp at this; omega
         have hj_eq : j = ⟨i.val, hiL⟩ := Fin.ext (by
-          simpa using (congrArg Fin.val hij : (⟨j.1, lt_of_lt_of_le j.2 hLen⟩ : Fin k).val = i.val))
+          simpa using (congrArg Fin.val hij :
+              (⟨j.val, lt_of_lt_of_le j.isLt hLen⟩ : Fin k).val = i.val))
         subst hj_eq
         simp only [hiL, ↓reduceDIte]
         exact hj
-    · exact ((Finset.mem_compl.mp (blockSub_subset hkb Y i hxb)) z.2).elim
+    · exact ((Finset.mem_compl.mp (blockSub_subset hkb Y i hxb)) z.property).elim
   · intro hx
     split_ifs at hx with hiL
-    · refine ⟨Or.inl (Or.inr ⟨⟨i.1, hiL⟩, hx⟩), ?_⟩
+    · refine ⟨Or.inl (Or.inr ⟨⟨i.val, hiL⟩, hx⟩), ?_⟩
       exact (Finset.mem_powersetCard.mp (Subtype.coe_prop _)).1 hx
     · exact (Finset.notMem_empty x hx).elim
 
@@ -900,7 +907,7 @@ private lemma shrubElem_subset_iff_prefix {n k b m₀ : ℕ} (hkb : k * b ≤ n)
     (hb : 2 ≤ b) (hk_choose : k ≤ b.choose (b / 2))
     (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) {X₂ : Finset (Fin (n + k))}
     (hX₂ : X₂ ∈ (unitReservoir hkb Y).powersetCard m₀)
-    {L₁ L₂ : List Y.1} (hL₁ : L₁.Nodup) (hL₂ : L₂.Nodup) :
+    {L₁ L₂ : List Y.val} (hL₁ : L₁.Nodup) (hL₂ : L₂.Nodup) :
     shrubElem hkb hk_choose Y X₂ L₁ hL₁ ⊆ shrubElem hkb hk_choose Y X₂ L₂ hL₂ ↔
       ∃ _ : L₁.length ≤ L₂.length, ∀ (i : ℕ) (hi : i < L₁.length), L₁[i] = L₂[i] := by
   have hLen₁ : L₁.length ≤ k := list_nodup_length_le hL₁
@@ -916,16 +923,18 @@ private lemma shrubElem_subset_iff_prefix {n k b m₀ : ℕ} (hkb : k * b ≤ n)
         have hfi₁ : fi.val < L₁.length := hi
         simp only [hfi₁, ↓reduceDIte] at hinter
         have hcard₁ :
-            ((alphaMap hkb hk_choose Y fi (Y.1.equivFinOfCardEq Y.2 (L₁[i]'hi))).1).card =
+            ((alphaMap hkb hk_choose Y fi (Y.val.equivFinOfCardEq Y.property
+                (L₁[i]'hi))).val).card =
               b / 2 := (Finset.mem_powersetCard.mp (Subtype.coe_prop _)).2
         by_cases hi₂ : i < L₂.length
         · have hfi₂ : fi.val < L₂.length := hi₂
           simp only [hfi₂, ↓reduceDIte] at hinter
           have hcard₂ :
-              ((alphaMap hkb hk_choose Y fi (Y.1.equivFinOfCardEq Y.2 (L₂[i]'hi₂))).1).card =
+              ((alphaMap hkb hk_choose Y fi (Y.val.equivFinOfCardEq Y.property
+                  (L₂[i]'hi₂))).val).card =
                 b / 2 := (Finset.mem_powersetCard.mp (Subtype.coe_prop _)).2
           have heq := Finset.eq_of_subset_of_card_le hinter (by rw [hcard₁, hcard₂])
-          exact ⟨hi₂, (Y.1.equivFinOfCardEq Y.2).injective
+          exact ⟨hi₂, (Y.val.equivFinOfCardEq Y.property).injective
             ((alphaMap hkb hk_choose Y fi).injective (Subtype.ext heq))⟩
         · have hfi₂ : ¬ fi.val < L₂.length := hi₂
           simp only [hfi₂, ↓reduceDIte] at hinter
@@ -941,8 +950,8 @@ private lemma shrubElem_subset_iff_prefix {n k b m₀ : ℕ} (hkb : k * b ≤ n)
       true_and, List.mem_toFinset, List.mem_map] at hx ⊢
     rcases hx with (hx₂ | ⟨i, hxi⟩) | ⟨y, hy, rfl⟩
     · exact Or.inl (Or.inl hx₂)
-    · refine Or.inl (Or.inr ⟨⟨i.1, lt_of_lt_of_le i.2 hlen⟩, ?_⟩)
-      simpa [hagree i.1 i.2] using hxi
+    · refine Or.inl (Or.inr ⟨⟨i.val, lt_of_lt_of_le i.isLt hlen⟩, ?_⟩)
+      simpa [hagree i.val i.isLt] using hxi
     · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hy
       exact Or.inr ⟨L₂[i]'(lt_of_lt_of_le hi hlen), List.getElem_mem _,
         congrArg Subtype.val (hagree i hi).symm⟩
@@ -951,30 +960,30 @@ private lemma shrub_hits_walk {n k b m₀ : ℕ} (hkb : k * b ≤ n)
     (hk_choose : k ≤ b.choose (b / 2))
     {X : Finset (Fin (n + k))} (ψ : ↥X.powerset ↪o Finset (Fin (n + k)))
     (hgood : IsXGoodEmbedding X ψ)
-    (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (hYX : Y.1 = Xᶜ)
+    (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (hYX : Y.val = Xᶜ)
     {X₂ : Finset (Fin (n + k))} (hX₂ : X₂ ∈ (unitReservoir hkb Y).powersetCard m₀)
-    (r : ℕ) (L : List Y.1) (hL : L.Nodup) (hlen : k - L.length ≤ r)
-    (hmem_pow : ∀ (L₀ : List Y.1) (hL₀ : L₀.Nodup),
+    (r : ℕ) (L : List Y.val) (hL : L.Nodup) (hlen : k - L.length ≤ r)
+    (hmem_pow : ∀ (L₀ : List Y.val) (hL₀ : L₀.Nodup),
       shrubXPart hkb hk_choose Y X₂ L₀ hL₀ ∈ X.powerset)
     (hsub : (L.map Subtype.val).toFinset ⊆
-      ψ ⟨shrubXPart hkb hk_choose Y X₂ L hL, hmem_pow L hL⟩ ∩ Y.1) :
-    ∃ (L' : List Y.1) (hL' : L'.Nodup),
+      ψ ⟨shrubXPart hkb hk_choose Y X₂ L hL, hmem_pow L hL⟩ ∩ Y.val) :
+    ∃ (L' : List Y.val) (hL' : L'.Nodup),
       shrubElem hkb hk_choose Y X₂ L' hL' ∈ Set.range ψ := by
   have hXY : groundCompl Y = X := by rw [groundCompl, hYX, compl_compl]
-  have hfinish : ∀ (L₀ : List Y.1) (hL₀ : L₀.Nodup),
-      ψ ⟨shrubXPart hkb hk_choose Y X₂ L₀ hL₀, hmem_pow L₀ hL₀⟩ ∩ Y.1 =
+  have hfinish : ∀ (L₀ : List Y.val) (hL₀ : L₀.Nodup),
+      ψ ⟨shrubXPart hkb hk_choose Y X₂ L₀ hL₀, hmem_pow L₀ hL₀⟩ ∩ Y.val =
         (L₀.map Subtype.val).toFinset →
       shrubElem hkb hk_choose Y X₂ L₀ hL₀ ∈ Set.range ψ := by
     intro L₀ hL₀ heq_inter
     refine ⟨⟨shrubXPart hkb hk_choose Y X₂ L₀ hL₀, hmem_pow L₀ hL₀⟩, Finset.ext fun z ↦ ?_⟩
     by_cases hzX : z ∈ X
-    · have hzY : z ∉ Y.1 := by rw [hYX]; exact Finset.notMem_compl.mpr hzX
+    · have hzY : z ∉ Y.val := by rw [hYX]; exact Finset.notMem_compl.mpr hzX
       have hzL : z ∉ (L₀.map Subtype.val).toFinset := fun hz ↦ by
-        obtain ⟨w, _, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hz); exact hzY w.2
+        obtain ⟨w, _, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hz); exact hzY w.property
       rw [shrubElem, Finset.mem_union,
         hgood.mem_apply_iff_of_mem ⟨shrubXPart hkb hk_choose Y X₂ L₀ hL₀, hmem_pow L₀ hL₀⟩ hzX]
       exact ⟨fun h ↦ Or.inl h, fun h ↦ h.elim id (fun hz ↦ (hzL hz).elim)⟩
-    · have hzY : z ∈ Y.1 := by rw [hYX]; exact Finset.mem_compl.mpr hzX
+    · have hzY : z ∈ Y.val := by rw [hYX]; exact Finset.mem_compl.mpr hzX
       have hxp : z ∉ shrubXPart hkb hk_choose Y X₂ L₀ hL₀ := fun hz ↦
         hzX (hXY ▸ shrubXPart_subset_groundCompl hkb hk_choose Y hX₂ L₀ hL₀ hz)
       have hmem : z ∈ ψ ⟨shrubXPart hkb hk_choose Y X₂ L₀ hL₀, hmem_pow L₀ hL₀⟩ ↔
@@ -988,20 +997,20 @@ private lemma shrub_hits_walk {n k b m₀ : ℕ} (hkb : k * b ≤ n)
     have hcardL : (L.map Subtype.val).toFinset.card = L.length := by
       rw [List.toFinset_card_of_nodup (hL.map Subtype.val_injective), List.length_map]
     have hcard_inter :
-        (ψ ⟨shrubXPart hkb hk_choose Y X₂ L hL, hmem_pow L hL⟩ ∩ Y.1).card ≤ Y.1.card :=
+        (ψ ⟨shrubXPart hkb hk_choose Y X₂ L hL, hmem_pow L hL⟩ ∩ Y.val).card ≤ Y.val.card :=
       Finset.card_le_card Finset.inter_subset_right
-    have := Y.2
+    have := Y.property
     omega
   | succ r' ih =>
     let W := ψ ⟨shrubXPart hkb hk_choose Y X₂ L hL, hmem_pow L hL⟩
-    by_cases heq_inter : W ∩ Y.1 = (L.map Subtype.val).toFinset
+    by_cases heq_inter : W ∩ Y.val = (L.map Subtype.val).toFinset
     · exact ⟨L, hL, hfinish L hL heq_inter⟩
     · obtain ⟨y, hyW, hyL⟩ := Finset.exists_of_ssubset (lt_of_le_of_ne hsub (Ne.symm heq_inter))
-      have hyY : y ∈ Y.1 := (Finset.mem_inter.mp hyW).2
-      let y' : Y.1 := ⟨y, hyY⟩
+      have hyY : y ∈ Y.val := (Finset.mem_inter.mp hyW).2
+      let y' : Y.val := ⟨y, hyY⟩
       have hy'_not : y' ∉ L := fun hmem ↦
         hyL (List.mem_toFinset.mpr (List.mem_map.mpr ⟨y', hmem, rfl⟩))
-      let L' : List Y.1 := L ++ [y']
+      let L' : List Y.val := L ++ [y']
       have hL' : L'.Nodup := List.nodup_append.mpr ⟨hL, List.nodup_singleton y',
         fun a ha b hb hab ↦ by
           rw [List.mem_singleton] at hb; exact absurd (hb ▸ hab ▸ ha) hy'_not⟩
@@ -1013,15 +1022,15 @@ private lemma shrub_hits_walk {n k b m₀ : ℕ} (hkb : k * b ≤ n)
           true_and] at hx ⊢
         rcases hx with hx₂ | ⟨i, hxi⟩
         · exact Or.inl hx₂
-        · refine Or.inr ⟨⟨i.1, hL'_len ▸ Nat.lt_succ_of_lt i.2⟩, ?_⟩
-          have hget : L'[i.1]'(hL'_len ▸ Nat.lt_succ_of_lt i.2) = L[i.1]'i.2 :=
-            List.getElem_append_left i.2
+        · refine Or.inr ⟨⟨i.val, hL'_len ▸ Nat.lt_succ_of_lt i.isLt⟩, ?_⟩
+          have hget : L'[i.val]'(hL'_len ▸ Nat.lt_succ_of_lt i.isLt) = L[i.val]'i.isLt :=
+            List.getElem_append_left i.isLt
           rw [hget]
           exact hxi
       have hW_sub : W ⊆ ψ ⟨shrubXPart hkb hk_choose Y X₂ L' hL', hmem_pow L' hL'⟩ :=
         ψ.monotone hxPart_sub
       have hsub' : (L'.map Subtype.val).toFinset ⊆
-          ψ ⟨shrubXPart hkb hk_choose Y X₂ L' hL', hmem_pow L' hL'⟩ ∩ Y.1 := by
+          ψ ⟨shrubXPart hkb hk_choose Y X₂ L' hL', hmem_pow L' hL'⟩ ∩ Y.val := by
         intro z hz
         obtain ⟨w, hw, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hz)
         rcases List.mem_append.mp hw with hwL | hw1
@@ -1036,23 +1045,24 @@ private lemma shrub_hits_orderEmbedding {n k b m₀ : ℕ} (hkb : k * b ≤ n)
     (X₀ : ∀ Y : {Y : Finset (Fin (n + k)) // Y.card = k},
       ↥((unitReservoir hkb Y).powersetCard m₀))
     (φ : Finset (Fin n) ↪o Finset (Fin (n + k))) :
-    ∃ (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (L : List Y.1) (hL : L.Nodup),
-      shrubElem hkb hk_choose Y (X₀ Y).1 L hL ∈ Set.range φ := by
+    ∃ (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (L : List Y.val) (hL : L.Nodup),
+      shrubElem hkb hk_choose Y (X₀ Y).val L hL ∈ Set.range φ := by
   obtain ⟨X, ψ, hcardX, hgood, hrange⟩ := exists_isXGoodEmbedding_of_orderEmbedding φ
   let Y : {Y : Finset (Fin (n + k)) // Y.card = k} := ⟨Xᶜ, by
     rw [Finset.card_compl, Fintype.card_fin, hcardX]; omega⟩
   have hXY : groundCompl Y = X := compl_compl X
-  have hmem_pow : ∀ (L : List Y.1) (hL : L.Nodup),
-      shrubXPart hkb hk_choose Y (X₀ Y).1 L hL ∈ X.powerset := fun L hL ↦
-    Finset.mem_powerset.mpr ((shrubXPart_subset_groundCompl hkb hk_choose Y (X₀ Y).2 L hL).trans
+  have hmem_pow : ∀ (L : List Y.val) (hL : L.Nodup),
+      shrubXPart hkb hk_choose Y (X₀ Y).val L hL ∈ X.powerset := fun L hL ↦
+    Finset.mem_powerset.mpr ((shrubXPart_subset_groundCompl hkb hk_choose Y
+        (X₀ Y).property L hL).trans
       hXY.le)
-  have hinit_sub : (([] : List Y.1).map Subtype.val).toFinset ⊆
-      ψ ⟨shrubXPart hkb hk_choose Y (X₀ Y).1 [] List.nodup_nil, hmem_pow [] List.nodup_nil⟩ ∩
-        Y.1 := by
+  have hinit_sub : (([] : List Y.val).map Subtype.val).toFinset ⊆
+      ψ ⟨shrubXPart hkb hk_choose Y (X₀ Y).val [] List.nodup_nil, hmem_pow [] List.nodup_nil⟩ ∩
+        Y.val := by
     rw [List.map_nil, List.toFinset_nil]
     exact Finset.empty_subset _
   obtain ⟨L', hL', hmem⟩ :=
-    shrub_hits_walk hkb hk_choose ψ hgood Y rfl (X₀ Y).2 k [] List.nodup_nil (by simp)
+    shrub_hits_walk hkb hk_choose ψ hgood Y rfl (X₀ Y).property k [] List.nodup_nil (by simp)
       hmem_pow hinit_sub
   rw [hrange] at hmem
   exact ⟨Y, L', hL', hmem⟩
@@ -1066,7 +1076,7 @@ private lemma exists_good_base_family {n k b : ℕ} (hn : 100 ≤ n)
     ∃ X₀ : ∀ Y : {Y : Finset (Fin (n + k)) // Y.card = k},
       ↥((unitReservoir hkb Y).powersetCard (42 * n / 100)),
       ∀ Y₁ Y₂ : {Y : Finset (Fin (n + k)) // Y.card = k},
-        Y₁ ≠ Y₂ → ¬ (X₀ Y₁).1 ⊆ badMask hkb Y₂ (X₀ Y₂).1 := by
+        Y₁ ≠ Y₂ → ¬ (X₀ Y₁).val ⊆ badMask hkb Y₂ (X₀ Y₂).val := by
   classical
   intro hkb
   let m₀ : ℕ := 42 * n / 100
@@ -1083,8 +1093,8 @@ private lemma exists_good_base_family {n k b : ℕ} (hn : 100 ≤ n)
   have hm0_le_u : m₀ ≤ u := (Nat.div_le_div_right (by omega) : m₀ ≤ 86 * n / 100).trans hu_ge
   have hcard_Idx : Fintype.card Idx = (n + k).choose k := by
     let e : Idx ≃ ↥((Finset.univ : Finset (Fin (n + k))).powersetCard k) :=
-      ⟨fun Y ↦ ⟨Y.1, Finset.mem_powersetCard_univ.mpr Y.2⟩,
-       fun Y ↦ ⟨Y.1, Finset.mem_powersetCard_univ.mp Y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun Y ↦ ⟨Y.val, Finset.mem_powersetCard_univ.mpr Y.property⟩,
+       fun Y ↦ ⟨Y.val, Finset.mem_powersetCard_univ.mp Y.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [Fintype.card_congr e, Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ,
       Fintype.card_fin]
   have hIdx_pos : 1 ≤ Fintype.card Idx := by rw [hcard_Idx]; exact Nat.choose_pos (by omega)
@@ -1095,24 +1105,24 @@ private lemma exists_good_base_family {n k b : ℕ} (hn : 100 ≤ n)
     rw [Fintype.card_pi]
     simp only [hconst_Res, Finset.prod_const, Finset.card_univ]
   let bad : Idx → Idx → Finset (∀ Y : Idx, ↥(Res Y)) := fun Y₁ Y₂ ↦
-    Finset.univ.filter fun X₀ ↦ (X₀ Y₁).1 ⊆ badMask hkb Y₂ (X₀ Y₂).1
+    Finset.univ.filter fun X₀ ↦ (X₀ Y₁).val ⊆ badMask hkb Y₂ (X₀ Y₂).val
   have hbad_card : ∀ Y₁ Y₂ : Idx, Y₁ ≠ Y₂ →
       #(bad Y₁ Y₂) ≤ (u.choose m₀) ^ (Fintype.card Idx - 1) * (56 * n / 100).choose m₀ := by
     intro Y₁ Y₂ hne
     let Idx' := {Y : Idx // Y ≠ Y₁}
-    let proj : (∀ Y : Idx, ↥(Res Y)) → (∀ Y : Idx', ↥(Res Y.1)) := fun X₀ Y ↦ X₀ Y.1
+    let proj : (∀ Y : Idx, ↥(Res Y)) → (∀ Y : Idx', ↥(Res Y.val)) := fun X₀ Y ↦ X₀ Y.val
     rw [Finset.card_eq_sum_card_fiberwise (f := proj) (t := Finset.univ)
       (fun _ _ ↦ Finset.mem_univ _)]
-    have hfiber : ∀ g : ∀ Y : Idx', ↥(Res Y.1),
+    have hfiber : ∀ g : ∀ Y : Idx', ↥(Res Y.val),
         #(Finset.filter (fun X₀ ↦ proj X₀ = g) (bad Y₁ Y₂)) ≤ (56 * n / 100).choose m₀ := by
       intro g
-      let X₂ : Finset (Fin (n + k)) := (g ⟨Y₂, hne.symm⟩).1
+      let X₂ : Finset (Fin (n + k)) := (g ⟨Y₂, hne.symm⟩).val
       let tgt := (badMask hkb Y₂ X₂).powersetCard m₀
       have hcard_fib : #(Finset.filter (fun X₀ ↦ proj X₀ = g) (bad Y₁ Y₂)) ≤ #tgt := by
-        refine Finset.card_le_card_of_injOn (fun X₀ ↦ (X₀ Y₁).1) (fun X₀ hX₀ ↦ ?_)
+        refine Finset.card_le_card_of_injOn (fun X₀ ↦ (X₀ Y₁).val) (fun X₀ hX₀ ↦ ?_)
           (fun X₀ hX₀ X₀' hX₀' heq ↦ ?_)
         · rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_filter] at hX₀
-          refine Finset.mem_powersetCard.mpr ⟨?_, (Finset.mem_powersetCard.mp (X₀ Y₁).2).2⟩
+          refine Finset.mem_powersetCard.mpr ⟨?_, (Finset.mem_powersetCard.mp (X₀ Y₁).property).2⟩
           simpa [X₂, ← congrFun hX₀.2 ⟨Y₂, hne.symm⟩] using hX₀.1.2
         · rw [Finset.mem_coe, Finset.mem_filter] at hX₀ hX₀'
           funext Y
@@ -1125,19 +1135,20 @@ private lemma exists_good_base_family {n k b : ℕ} (hn : 100 ≤ n)
         have hm0_le := Nat.div_mul_le_self (42 * n) 100
         have h14 := Nat.div_mul_le_self (14 * n) 100
         have h100_sum := Nat.mul_le_mul_left 100 hkb_sum
-        exact (card_badMask_le hkb Y₂ (g ⟨Y₂, hne.symm⟩).2).trans
+        exact (card_badMask_le hkb Y₂ (g ⟨Y₂, hne.symm⟩).property).trans
           ((Nat.le_div_iff_mul_le (by decide : 0 < 100)).mpr (by omega))
       exact Nat.choose_le_choose m₀ hmask
     have hcard_Idx' : Fintype.card Idx' = Fintype.card Idx - 1 := by
       rw [Fintype.card_subtype_compl]; simp
-    calc ∑ g : (∀ Y : Idx', ↥(Res Y.1)), #(Finset.filter (fun X₀ ↦ proj X₀ = g) (bad Y₁ Y₂))
-        ≤ ∑ _g : (∀ Y : Idx', ↥(Res Y.1)), (56 * n / 100).choose m₀ :=
+    calc ∑ g : (∀ Y : Idx', ↥(Res Y.val)), #(Finset.filter (fun X₀ ↦ proj X₀ = g) (bad Y₁ Y₂))
+        ≤ ∑ _g : (∀ Y : Idx', ↥(Res Y.val)), (56 * n / 100).choose m₀ :=
           Finset.sum_le_sum fun g _ ↦ hfiber g
-      _ = Fintype.card (∀ Y : Idx', ↥(Res Y.1)) * (56 * n / 100).choose m₀ := by
+      _ = Fintype.card (∀ Y : Idx', ↥(Res Y.val)) * (56 * n / 100).choose m₀ := by
           rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
       _ = (u.choose m₀) ^ (Fintype.card Idx - 1) * (56 * n / 100).choose m₀ := by
           congr 1; rw [Fintype.card_pi]
-          have hconst' : ∀ Y : Idx', Fintype.card ↥(Res Y.1) = u.choose m₀ := fun Y ↦ hconst_Res Y.1
+          have hconst' : ∀ Y : Idx', Fintype.card ↥(Res Y.val) = u.choose m₀ :=
+              fun Y ↦ hconst_Res Y.val
           simp only [hconst', Finset.prod_const, Finset.card_univ, hcard_Idx']
   let pairs := (Finset.univ : Finset (Idx × Idx)).filter fun p ↦ p.1 ≠ p.2
   let allBad := pairs.biUnion fun p ↦ bad p.1 p.2
@@ -1189,8 +1200,8 @@ private lemma not_isPosetRamsey_fanPoset_two_of_100_le {n : ℕ} (hn : 100 ≤ n
   have hk_choose : k ≤ b.choose (b / 2) := k_le_choose_half_b k
   obtain ⟨X₀, hX₀_good⟩ := exists_good_base_family hn hk_le hkb_sum
   let ℱ : Set (Finset (Fin (n + k))) :=
-    {A | ∃ (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (L : List Y.1) (hL : L.Nodup),
-      A = shrubElem hkb hk_choose Y (X₀ Y).1 L hL}
+    {A | ∃ (Y : {Y : Finset (Fin (n + k)) // Y.card = k}) (L : List Y.val) (hL : L.Nodup),
+      A = shrubElem hkb hk_choose Y (X₀ Y).val L hL}
   let χ : Finset (Fin (n + k)) → Bool := fun A ↦ decide (A ∈ ℱ)
   obtain ⟨col, f, hf⟩ := hRam χ
   cases col
@@ -1215,28 +1226,28 @@ private lemma not_isPosetRamsey_fanPoset_two_of_100_le {n : ℕ} (hn : 100 ≤ n
       absurd (FanPoset.leaf_le_leaf_iff.mp (f'.le_iff_le.mp h)) (by decide)
     have hnotBA : ¬ f' (.leaf 1) ≤ f' (.leaf 0) := fun h ↦
       absurd (FanPoset.leaf_le_leaf_iff.mp (f'.le_iff_le.mp h)) (by decide)
-    have hY_eq : ∀ {Z : {Y : Finset (Fin (n + k)) // Y.card = k}} {L : List Z.1} {hL : L.Nodup}
-        {x : FanPoset 2}, f' x = shrubElem hkb hk_choose Z (X₀ Z).1 L hL →
+    have hY_eq : ∀ {Z : {Y : Finset (Fin (n + k)) // Y.card = k}} {L : List Z.val} {hL : L.Nodup}
+        {x : FanPoset 2}, f' x = shrubElem hkb hk_choose Z (X₀ Z).val L hL →
         f' x ≤ f' .top → Z = Y₃ := fun {Z L hL x} hx hle ↦ by
       by_contra hne
-      exact hX₀_good Z Y₃ hne ((x₂_subset_shrubElem hkb hk_choose Z (X₀ Z).1 L hL).trans
+      exact hX₀_good Z Y₃ hne ((x₂_subset_shrubElem hkb hk_choose Z (X₀ Z).val L hL).trans
         (hx.symm.le.trans (hle.trans (hC_eq.le.trans
           (shrubElem_subset_badMask hkb hk_choose Y₃ _ L₃ hL₃)))))
     have hY₁ : Y₃ = Y₁ := (hY_eq hA_eq hAC).symm
     have hY₂ : Y₂ = Y₁ := (hY_eq hB_eq hBC).trans hY₁
     cases hY₁; cases hY₂
     obtain ⟨hlen₁, hagree₁⟩ :=
-      (shrubElem_subset_iff_prefix hkb hb2 hk_choose Y₁ (X₀ Y₁).2 hL₁ hL₃).mp
+      (shrubElem_subset_iff_prefix hkb hb2 hk_choose Y₁ (X₀ Y₁).property hL₁ hL₃).mp
         (by rw [← hA_eq, ← hC_eq]; exact hAC)
     obtain ⟨hlen₂, hagree₂⟩ :=
-      (shrubElem_subset_iff_prefix hkb hb2 hk_choose Y₁ (X₀ Y₁).2 hL₂ hL₃).mp
+      (shrubElem_subset_iff_prefix hkb hb2 hk_choose Y₁ (X₀ Y₁).property hL₂ hL₃).mp
         (by rw [← hB_eq, ← hC_eq]; exact hBC)
     rcases le_total L₁.length L₂.length with h12 | h21
     · exact hnotAB (hA_eq.trans_le (hB_eq.symm.le.trans'
-        ((shrubElem_subset_iff_prefix hkb hb2 hk_choose Y₁ (X₀ Y₁).2 hL₁ hL₂).mpr
+        ((shrubElem_subset_iff_prefix hkb hb2 hk_choose Y₁ (X₀ Y₁).property hL₁ hL₂).mpr
           ⟨h12, fun i hi ↦ (hagree₁ i hi).trans (hagree₂ i (lt_of_lt_of_le hi h12)).symm⟩)))
     · exact hnotBA (hB_eq.trans_le (hA_eq.symm.le.trans'
-        ((shrubElem_subset_iff_prefix hkb hb2 hk_choose Y₁ (X₀ Y₁).2 hL₂ hL₁).mpr
+        ((shrubElem_subset_iff_prefix hkb hb2 hk_choose Y₁ (X₀ Y₁).property hL₂ hL₁).mpr
           ⟨h21, fun i hi ↦ (hagree₂ i hi).trans (hagree₁ i (lt_of_lt_of_le hi h21)).symm⟩)))
 
 end ShrubConstruction

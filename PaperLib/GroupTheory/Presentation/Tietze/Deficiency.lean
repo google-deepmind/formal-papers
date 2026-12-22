@@ -2,14 +2,19 @@ module
 
 public import PaperLib.GroupTheory.Presentation.Tietze.Equivalence
 public import Mathlib.GroupTheory.Abelianization.Defs
+public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.TensorProduct.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.GroupTheory.Presentation.GroupPresentation
 
+import PaperLib.GroupTheory.FreeGroup.SchreierRank
 import PaperLib.GroupTheory.Presentation.Tietze.Abelianization
+import TauCeti.GroupTheory.Presentation.Subgroup
+import Mathlib.GroupTheory.Complement
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Presentation Deficiency, Rational Abelianization Rank, and Baumslag's Theorem
@@ -24,8 +29,10 @@ $$
   \dim_{\mathbb{Q}}\bigl(\mathbb{Q} \otimes_{\mathbb{Z}} \mathrm{Additive}(G^{\mathrm{ab}})\bigr)
   \le |\alpha|,
 $$
-and deduces **Baumslag's Positive Deficiency Theorem**: any finite presentation of strictly
-positive deficiency presents an infinite group with infinite abelianization. Concrete `[Nontrivial]`
+deduces **Baumslag's Positive Deficiency Theorem** (any finite presentation of strictly positive
+deficiency presents an infinite group with infinite abelianization) together with the
+**Baumslag--Pride** virtual first Betti number bound and virtual infinite abelianization theorem
+for finite-index subgroups of presentations of deficiency at least $2$. Concrete `[Nontrivial]`
 positive-, zero-, and negative-deficiency witnesses (Baumslag--Solitar $\mathrm{BS}(1, 2)$,
 $\mathbb{Z}^2$, and the Klein four-group) conclude the module.
 
@@ -49,11 +56,20 @@ $\mathbb{Z}^2$, and the Klein four-group) conclude the module.
   `Group.Presentation.infinite_abelianization_of_pos_deficiency`,
   `Group.Presentation.infinite_of_pos_deficiency`: finite-dimensionality, upper/lower rational rank
   bounds, and Baumslag's theorem.
+* `PresentedGroup.finiteIndex_schreier_deficiency_ge`,
+  `PresentedGroup.finiteIndex_abelianizationRank_ge_of_deficiency`,
+  `PresentedGroup.infinite_abelianization_of_finiteIndex_pos_deficiency`: Reidemeister--Schreier
+  deficiency scaling, virtual first Betti number lower bound, and Baumslag--Pride's theorem.
 * `PresentedGroup.bsOneTwoRelators_pos_deficiency_witness`,
   `PresentedGroup.freeAbelianRankTwo_zero_deficiency_witness`,
   `PresentedGroup.kleinFour_neg_deficiency_witness`,
   `PresentedGroup.not_isFiniteTietzeEquiv_bsOneTwo_kleinFour`: concrete `[Nontrivial]` deficiency
   and Tietze-equivalence witnesses.
+
+## References
+
+* Marc Lackenby, *Every finite group admits a just finite presentation*, arXiv:2605.10402 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,6 +393,139 @@ end Group.Presentation
 
 namespace PresentedGroup
 
+private lemma finiteIndex_schreierPresentation_counts {α : Type*} [Finite α]
+    (R : Set (FreeGroup α)) (hR : R.Finite)
+    (H : Subgroup (PresentedGroup R)) [H.FiniteIndex] :
+    ∃ (r_H : ℕ) (S_H : Set (FreeGroup (Fin r_H))),
+      Nonempty (PresentedGroup S_H ≃* H) ∧
+      r_H + H.index = H.index * Nat.card α + 1 ∧
+      (1 ≤ Nat.card α → r_H = 1 + H.index * (Nat.card α - 1)) ∧
+      S_H.Finite ∧
+      S_H.ncard ≤ H.index * R.ncard := by
+  classical
+  let K : Subgroup (FreeGroup α) := H.comap (PresentedGroup.mk R)
+  have hK_idx : K.index = H.index :=
+    Subgroup.index_comap_of_surjective (H := H) (PresentedGroup.mk_surjective R)
+  have hK_fin : K.FiniteIndex := ⟨hK_idx ▸ Subgroup.FiniteIndex.index_ne_zero⟩
+  have hK_rank : Group.rank K + H.index = H.index * Nat.card α + 1 := by
+    have h := IsFreeGroup.rank_subgroup_add_index_eq K
+    rwa [hK_idx, FreeGroup.rank_eq_card α] at h
+  have hK_rank_pos : 1 ≤ Nat.card α → Group.rank K = 1 + H.index * (Nat.card α - 1) := by
+    intro hα
+    have h1 : 1 ≤ Group.rank (FreeGroup α) := by rwa [FreeGroup.rank_eq_card α]
+    have h := IsFreeGroup.rank_subgroup_eq_of_pos K h1
+    rw [hK_idx, FreeGroup.reducedRank_eq_card_sub_one α, add_comm] at h
+    exact h
+  let r_K : ℕ := Group.rank K
+  have hgen_fin : Finite (IsFreeGroup.Generators K) := IsFreeGroup.finite_generators
+  have hgen_card : Nat.card (IsFreeGroup.Generators K) = r_K :=
+    (IsFreeGroup.rank_eq_card_generators K).symm
+  let eGen : IsFreeGroup.Generators K ≃ Fin r_K := Finite.equivFinOfCardEq hgen_card
+  let e : FreeGroup (Fin r_K) ≃* K :=
+    (FreeGroup.freeGroupCongr eGen.symm).trans (IsFreeGroup.mulEquiv K)
+  obtain ⟨T, hKT, _⟩ := Subgroup.exists_isComplement_right K (1 : FreeGroup α)
+  have hT_fin : T.Finite := hKT.finite_right
+  have hT_ncard : T.ncard = H.index := by rw [hKT.ncard_right, hK_idx]
+  have hT_cov : ∀ g : FreeGroup α, ∃ h : K, ∃ t ∈ T, (h : FreeGroup α) * t = g := by
+    intro g
+    obtain ⟨⟨⟨h, hh⟩, ⟨t, ht⟩⟩, hmul, -⟩ := hKT.existsUnique g
+    exact ⟨⟨h, hh⟩, t, ht, hmul⟩
+  let S_H : Set (FreeGroup (Fin r_K)) := PresentedGroup.subgroupRelators R K e T
+  have heq_pres : PresentedGroup S_H ≃* H := H.presentationEquiv e T hT_cov
+  have hT_sub : Finite T := hT_fin.to_subtype
+  have hR_sub : Finite R := hR.to_subtype
+  let φ : T × R → FreeGroup (Fin r_K) :=
+    fun p ↦ e.symm ⟨(p.1 : FreeGroup α) * (p.2 : FreeGroup α) * (p.1 : FreeGroup α)⁻¹, by
+      change PresentedGroup.mk R
+        ((p.1 : FreeGroup α) * (p.2 : FreeGroup α) * (p.1 : FreeGroup α)⁻¹) ∈ H
+      rw [map_mul, map_mul, map_inv, PresentedGroup.one_of_mem p.2.property, mul_one,
+          mul_inv_cancel]
+      exact H.one_mem⟩
+  have hSH_sub : S_H ⊆ Set.range φ := by
+    intro w hw
+    rw [PresentedGroup.mem_subgroupRelators] at hw
+    obtain ⟨t, ht, r, hr, htr⟩ := hw
+    refine ⟨(⟨t, ht⟩, ⟨r, hr⟩), ?_⟩
+    apply e.injective
+    apply Subtype.ext
+    simp only [φ, MulEquiv.apply_symm_apply]
+    exact htr
+  have hSH_fin : S_H.Finite := (Set.finite_range φ).subset hSH_sub
+  have hSH_ncard : S_H.ncard ≤ H.index * R.ncard := by
+    calc S_H.ncard
+      _ ≤ (Set.range φ).ncard := Set.ncard_le_ncard hSH_sub (Set.finite_range φ)
+      _ ≤ Nat.card (T × R) := Finite.card_range_le φ
+      _ = T.ncard * R.ncard := by rw [Nat.card_prod, Nat.card_coe_set_eq T, Nat.card_coe_set_eq R]
+      _ = H.index * R.ncard := by rw [hT_ncard]
+  exact ⟨r_K, S_H, ⟨heq_pres⟩, hK_rank, hK_rank_pos, hSH_fin, hSH_ncard⟩
+
+/-- **Schreier Deficiency Scaling Inequality**: for any finite presentation `G = PresentedGroup R`
+(`1 ≤ Nat.card α`, `hR : R.Finite`) and finite-index subgroup `H : Subgroup G`, `H` admits a
+reduced finite presentation `(Fin r_H, S_H)` satisfying
+`1 + (H.index : ℤ) * (deficiency R hR - 1) ≤ deficiency S_H hSH`. -/
+theorem finiteIndex_schreier_deficiency_ge {α : Type*} [Finite α] (hα : 1 ≤ Nat.card α)
+    (R : Set (FreeGroup α)) (hR : R.Finite)
+    (H : Subgroup (PresentedGroup R)) [H.FiniteIndex] :
+    ∃ (r_H : ℕ) (S_H : Set (FreeGroup (Fin r_H))) (hSH : S_H.Finite),
+      Nonempty (PresentedGroup S_H ≃* H) ∧
+      1 + (H.index : ℤ) * (deficiency R hR - 1) ≤ deficiency S_H hSH := by
+  obtain ⟨r_H, S_H, ⟨e⟩, -, hr_eq, hSH_fin, hSH_card⟩ :=
+    finiteIndex_schreierPresentation_counts R hR H
+  refine ⟨r_H, S_H, hSH_fin, ⟨e⟩, ?_⟩
+  rw [deficiency_def R hR, deficiency_def S_H hSH_fin, Nat.card_fin]
+  have hr_eq' : (r_H : ℤ) = 1 + (H.index : ℤ) * ((Nat.card α : ℤ) - 1) := by
+    have h1 := hr_eq hα
+    zify [hα] at h1
+    exact h1
+  have hSHz : (S_H.ncard : ℤ) ≤ (H.index : ℤ) * (R.ncard : ℤ) := by exact_mod_cast hSH_card
+  rw [hr_eq']
+  nlinarith
+
+/-- **Baumslag--Pride Deficiency Bound (Rational Abelianization Rank)**: for any finite
+presentation `(α, R)` (`1 ≤ Nat.card α`, `hR : R.Finite`) and finite-index subgroup
+`H : Subgroup (PresentedGroup R)`,
+`1 + (H.index : ℤ) * (deficiency R hR - 1) ≤
+  Module.finrank ℚ (ℚ ⊗[ℤ] Additive (Group.Abelianization H))`. -/
+theorem finiteIndex_abelianizationRank_ge_of_deficiency {α : Type*} [Finite α]
+    (hα : 1 ≤ Nat.card α) (R : Set (FreeGroup α)) (hR : R.Finite)
+    (H : Subgroup (PresentedGroup R)) [H.FiniteIndex] :
+    1 + (H.index : ℤ) * (deficiency R hR - 1) ≤
+      (Module.finrank ℚ (ℚ ⊗[ℤ] Additive (Group.Abelianization H)) : ℤ) := by
+  obtain ⟨r_H, S_H, hSH, ⟨e⟩, hdef⟩ := finiteIndex_schreier_deficiency_ge hα R hR H
+  have hbound := deficiency_le_finrank_rat_abelianization S_H hSH
+  let eZ : Additive (Group.Abelianization (PresentedGroup S_H)) ≃ₗ[ℤ]
+      Additive (Group.Abelianization H) :=
+    e.abelianizationCongr.toAdditive.toIntLinearEquiv
+  have hrank : Module.finrank ℚ (ℚ ⊗[ℤ] Additive (Group.Abelianization (PresentedGroup S_H))) =
+      Module.finrank ℚ (ℚ ⊗[ℤ] Additive (Group.Abelianization H)) :=
+    (TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl ℚ ℚ) eZ).finrank_eq
+  omega
+
+/-- **Baumslag--Pride Virtual Infinite Abelianization Theorem**: if a finite presentation
+`G = PresentedGroup R` has deficiency `deficiency R hR ≥ 2`, then every finite-index subgroup
+`H : Subgroup G` admits a finite presentation of strictly positive deficiency, has infinite
+abelianization, and is therefore infinite. -/
+theorem infinite_abelianization_of_finiteIndex_pos_deficiency {α : Type*} [Finite α]
+    (R : Set (FreeGroup α)) (hR : R.Finite) (hdef : 2 ≤ deficiency R hR)
+    (H : Subgroup (PresentedGroup R)) [H.FiniteIndex] :
+    (∃ (r_H : ℕ) (S_H : Set (FreeGroup (Fin r_H))) (hSH : S_H.Finite),
+      Nonempty (PresentedGroup S_H ≃* H) ∧ 0 < deficiency S_H hSH) ∧
+    Infinite (Group.Abelianization H) ∧ Infinite H := by
+  have hdef_eq := deficiency_def R hR
+  have hα : 1 ≤ Nat.card α := by omega
+  obtain ⟨r_H, S_H, hSH, ⟨e⟩, hdefH⟩ := finiteIndex_schreier_deficiency_ge hα R hR H
+  have hidx : (1 : ℤ) ≤ (H.index : ℤ) := Int.ofNat_le.mpr (Subgroup.index_pos (H := H))
+  have hposH : 0 < deficiency S_H hSH := by nlinarith
+  have hrank := finiteIndex_abelianizationRank_ge_of_deficiency hα R hR H
+  have hdim : 0 < Module.finrank ℚ (ℚ ⊗[ℤ] Additive (Group.Abelianization H)) := by nlinarith
+  have hinfAdd : Infinite (Additive (Group.Abelianization H)) :=
+    infinite_of_pos_finrank_rat_tensor hdim
+  have hinfAbH : Infinite (Group.Abelianization H) :=
+    Infinite.of_injective Additive.toMul Additive.toMul.injective
+  have hinfH : Infinite H :=
+    Infinite.of_surjective Group.Abelianization.of (Group.Abelianization.surjective_of H)
+  exact ⟨⟨r_H, S_H, hSH, ⟨e⟩, hposH⟩, hinfAbH, hinfH⟩
+
 private def commGroupAbelianizationEquiv (G : Type*) [CommGroup G] : Group.Abelianization G ≃* G :=
   MonoidHom.toMulEquiv (Group.Abelianization.lift (MonoidHom.id G)) Group.Abelianization.of
     (Group.Abelianization.hom_ext _ _ (MonoidHom.ext fun _ ↦ rfl)) (MonoidHom.ext fun _ ↦ rfl)
@@ -630,6 +779,51 @@ theorem not_isFiniteTietzeEquiv_bsOneTwo_kleinFour :
   have : Finite (PresentedGroup R₂) := Finite.of_equiv _ e₂.symm.toEquiv
   have : Finite (PresentedGroup R₁) := Finite.of_equiv _ e₁₂.symm.toEquiv
   exact not_finite (PresentedGroup R₁)
+
+/-- Non-vacuity witness for `finiteIndex_abelianizationRank_ge_of_deficiency` and
+`infinite_abelianization_of_finiteIndex_pos_deficiency`: on `PresentedGroup (∅ : Set (FreeGroup
+(Fin 2)))` of deficiency `2`, the index-`2` even-length subgroup `H` satisfies `H.index = 2`,
+rational abelianization rank at least `3`, and infinite abelianization. -/
+private theorem baumslagPride_freeGroupTwo_witness :
+    let R : Set (FreeGroup (Fin 2)) := ∅
+    let parity : PresentedGroup R →* Multiplicative (ZMod 2) :=
+      toGroup (f := fun _ : Fin 2 ↦ Multiplicative.ofAdd 1) fun _ hr ↦ False.elim hr
+    let H : Subgroup (PresentedGroup R) := parity.ker
+    ∃ hR : R.Finite,
+      deficiency R hR = 2 ∧
+        H.FiniteIndex ∧
+        H.index = 2 ∧
+        Nontrivial H ∧
+        3 ≤ Module.finrank ℚ (ℚ ⊗[ℤ] Additive (Group.Abelianization H)) ∧
+        Infinite (Group.Abelianization H) := by
+  intro R parity H
+  have hdef : deficiency R Set.finite_empty = 2 := by
+    rw [deficiency_empty, Nat.card_fin]; rfl
+  have hsurj : Function.Surjective parity := by
+    intro y
+    rcases Fin.exists_fin_two.mp ⟨(y.toAdd : Fin 2), rfl⟩ with h0 | h1
+    · refine ⟨1, ?_⟩
+      apply Multiplicative.toAdd.injective
+      rw [map_one, toAdd_one]
+      exact h0.symm
+    · refine ⟨of 0, ?_⟩
+      apply Multiplicative.toAdd.injective
+      change (toGroup (f := fun _ : Fin 2 ↦ Multiplicative.ofAdd 1)
+        (fun _ hr ↦ False.elim hr) (of 0)).toAdd = y.toAdd
+      rw [toGroup.of, toAdd_ofAdd]
+      exact h1.symm
+  have hH_idx : H.index = 2 := by
+    rw [Subgroup.index_ker, MonoidHom.range_eq_top_of_surjective _ hsurj]
+    have e : (⊤ : Subgroup (Multiplicative (ZMod 2))) ≃ Multiplicative (ZMod 2) :=
+      Equiv.Set.univ _
+    rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_multiplicative, ZMod.card]
+  have : H.FiniteIndex := ⟨by rw [hH_idx]; decide⟩
+  have hα : 1 ≤ Nat.card (Fin 2) := by rw [Nat.card_fin]; decide
+  have hrank := finiteIndex_abelianizationRank_ge_of_deficiency hα R Set.finite_empty H
+  rw [hdef, hH_idx] at hrank
+  have hbp := infinite_abelianization_of_finiteIndex_pos_deficiency R Set.finite_empty (by omega) H
+  have : Infinite H := hbp.2.2
+  exact ⟨Set.finite_empty, hdef, inferInstance, hH_idx, inferInstance, by omega, hbp.2.1⟩
 
 end PresentedGroup
 

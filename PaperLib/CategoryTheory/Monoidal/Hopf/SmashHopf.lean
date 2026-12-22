@@ -80,6 +80,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   **29**, American Mathematical Society, Providence, RI, 2010, `doi:10.1090/crmm/029`.
 * D. E. Radford, *Hopf Algebras*, Series on Knots and Everything **49**, World Scientific,
   Singapore, 2011, `doi:10.1142/8055`.
+* Ramón González Rodríguez, Brais Ramos Pérez, Ana Belén Rodríguez Raposo, *On modules over a
+  Hopf brace*, arXiv:2603.22932 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -907,19 +909,19 @@ private lemma smashAntipode_left_and_right (H A : C) [HopfObj H] [HopfObj A] [Mo
   let vH := ΦH (Conv.ofHom 𝒮[H])
   have hSA_left : (Conv.ofHom 𝒮[A] : Conv A A) * Conv.ofHom (𝟙 A) = 1 := by
     apply Conv.ext
-    rw [Conv.asHom_mul_eq_tensorHom, Conv.asHom_one, Conv.asHom_ofHom, Conv.asHom_ofHom,
+    rw [Conv.mul_hom_eq_tensorHom, Conv.one_hom, Conv.ofHom_hom, Conv.ofHom_hom,
       tensorHom_id, HopfObj.antipode_left]
   have hSA_right : (Conv.ofHom (𝟙 A) : Conv A A) * Conv.ofHom 𝒮[A] = 1 := by
     apply Conv.ext
-    rw [Conv.asHom_mul_eq_tensorHom, Conv.asHom_one, Conv.asHom_ofHom, Conv.asHom_ofHom,
+    rw [Conv.mul_hom_eq_tensorHom, Conv.one_hom, Conv.ofHom_hom, Conv.ofHom_hom,
       id_tensorHom, HopfObj.antipode_right]
   have hSH_left : (Conv.ofHom 𝒮[H] : Conv H H) * Conv.ofHom (𝟙 H) = 1 := by
     apply Conv.ext
-    rw [Conv.asHom_mul_eq_tensorHom, Conv.asHom_one, Conv.asHom_ofHom, Conv.asHom_ofHom,
+    rw [Conv.mul_hom_eq_tensorHom, Conv.one_hom, Conv.ofHom_hom, Conv.ofHom_hom,
       tensorHom_id, HopfObj.antipode_left]
   have hSH_right : (Conv.ofHom (𝟙 H) : Conv H H) * Conv.ofHom 𝒮[H] = 1 := by
     apply Conv.ext
-    rw [Conv.asHom_mul_eq_tensorHom, Conv.asHom_one, Conv.asHom_ofHom, Conv.asHom_ofHom,
+    rw [Conv.mul_hom_eq_tensorHom, Conv.one_hom, Conv.ofHom_hom, Conv.ofHom_hom,
       id_tensorHom, HopfObj.antipode_right]
   have hvAuA : vA * uA = 1 := by
     dsimp only [uA, vA]
@@ -939,15 +941,15 @@ private lemma smashAntipode_left_and_right (H A : C) [HopfObj H] [HopfObj A] [Mo
   have huAuH : uA * uH = eId := by
     apply Conv.ext
     dsimp only [uA, uH, ΦA, ΦH, eId]
-    rw [Conv.asHom_mul_eq_tensorHom, Conv.asHom_bimap, Conv.asHom_bimap, Conv.asHom_ofHom,
-      Conv.asHom_ofHom, Conv.asHom_ofHom, Category.comp_id, Category.comp_id,
+    rw [Conv.mul_hom_eq_tensorHom, Conv.bimap_hom, Conv.bimap_hom, Conv.ofHom_hom,
+      Conv.ofHom_hom, Conv.ofHom_hom, Category.comp_id, Category.comp_id,
       ← tensorHom_comp_tensorHom_assoc, reassoc_of% (comul_smashFst_smashSnd A H)]
     exact smashInl_smashInr_mul H A
   have hvHvA : vH * vA = eS := by
     apply Conv.ext
     dsimp only [vH, vA, ΦH, ΦA, eS]
-    rw [Conv.asHom_mul_eq_tensorHom, Conv.asHom_bimap, Conv.asHom_bimap, Conv.asHom_ofHom,
-      Conv.asHom_ofHom, Conv.asHom_ofHom, Category.assoc, Category.assoc,
+    rw [Conv.mul_hom_eq_tensorHom, Conv.bimap_hom, Conv.bimap_hom, Conv.ofHom_hom,
+      Conv.ofHom_hom, Conv.ofHom_hom, Category.assoc, Category.assoc,
       ← tensorHom_comp_tensorHom_assoc, ← tensorHom_comp_tensorHom_assoc,
       reassoc_of% (comul_smashSnd_smashFst A H)]
     exact (congrArg ((β_ A H).hom ≫ (𝒮[H] ⊗ₘ 𝒮[A]) ≫ ·) (smashInr_smashInl_mul H A)).trans

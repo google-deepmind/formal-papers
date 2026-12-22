@@ -52,6 +52,12 @@ All declarations are proved under standard Lean axioms.
 - `InformationTheory.isDifferentiallyPrivate_bool_gaussianScalar`,
   `InformationTheory.not_isDifferentiallyPrivate_bool_gaussianScalar_gt_one`: positive witness for
   $\varepsilon \in (0, 1]$ and sharpness counterexample for $\varepsilon > 1$ on `Fin 2 → Bool`.
+
+## References
+
+* Daniel J. Spencer, Kaiyan Shi, Emil T. Khabiboulline, Gorjan Alagic, Alexey V. Gorshkov,
+  *Differentially private quantum sensor networks*, arXiv:2607.06521 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

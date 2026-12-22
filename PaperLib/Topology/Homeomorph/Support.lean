@@ -65,6 +65,11 @@ the normal subgroup of compactly supported self-homeomorphisms:
   `Homeomorph.instNontrivialCompactSupportSubgroupReal`,
   `Homeomorph.exists_hasCompactTopologicalSupport_real`,
   `Homeomorph.exists_not_hasCompactTopologicalSupport_real`.
+
+## References
+
+* Paolo Marimon, Michael Pinsker, *All mixed identities are singular in groups with no
+  algebraicity*, arXiv:2606.24741 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -510,16 +515,17 @@ instance instNormalCompactSupportSubgroup : (compactSupportSubgroup X).Normal wh
 conjugation `Homeomorph.homeoCongr e` along a homeomorphism `e : X ≃ₜ Y`. -/
 def compactSupportCongr (e : X ≃ₜ Y) :
     compactSupportSubgroup X ≃* compactSupportSubgroup Y where
-  toFun h := ⟨homeoCongr e h.1, (hasCompactTopologicalSupport_homeoCongr_iff e h.1).mpr h.2⟩
-  invFun g := ⟨homeoCongr e.symm g.1,
-    (hasCompactTopologicalSupport_homeoCongr_iff e.symm g.1).mpr g.2⟩
+  toFun h := ⟨homeoCongr e h.val,
+      (hasCompactTopologicalSupport_homeoCongr_iff e h.val).mpr h.property⟩
+  invFun g := ⟨homeoCongr e.symm g.val,
+    (hasCompactTopologicalSupport_homeoCongr_iff e.symm g.val).mpr g.property⟩
   left_inv h := by ext x; simp
   right_inv g := by ext y; simp
-  map_mul' h₁ h₂ := Subtype.ext (map_mul (homeoCongr e) h₁.1 h₂.1)
+  map_mul' h₁ h₂ := Subtype.ext (map_mul (homeoCongr e) h₁.val h₂.val)
 
 /-- Coercion formula for `Homeomorph.compactSupportCongr`. -/
 @[simp] theorem coe_compactSupportCongr_apply (e : X ≃ₜ Y) (h : compactSupportSubgroup X) :
-    (compactSupportCongr e h : Y ≃ₜ Y) = homeoCongr e h.1 := by rfl
+    (compactSupportCongr e h : Y ≃ₜ Y) = homeoCongr e h.val := by rfl
 
 /-- The inverse of `compactSupportCongr e` is `compactSupportCongr e.symm`. -/
 @[simp] theorem compactSupportCongr_symm (e : X ≃ₜ Y) :
@@ -546,9 +552,10 @@ theorem mem_compactSupportSubgroup_iff_exists_isCompact_mem_rigidStabilizer [T2S
 /-- On a Hausdorff space `X`, `compactSupportSubgroup X` is the directed union (hence `iSup`) of
 `rigidStabilizer K` over all compact subsets `K : Set X`. -/
 theorem compactSupportSubgroup_eq_iSup_rigidStabilizer [T2Space X] :
-    compactSupportSubgroup X = ⨆ K : {K : Set X // IsCompact K}, rigidStabilizer K.1 := by
+    compactSupportSubgroup X = ⨆ K : {K : Set X // IsCompact K}, rigidStabilizer K.val := by
   refine le_antisymm (fun h hh ↦ ?_) (iSup_le fun K h hhK ↦
-    mem_compactSupportSubgroup_iff_exists_isCompact_mem_rigidStabilizer.mpr ⟨K.1, K.2, hhK⟩)
+    mem_compactSupportSubgroup_iff_exists_isCompact_mem_rigidStabilizer.mpr ⟨K.val, K.property,
+        hhK⟩)
   obtain ⟨K, hK, hhK⟩ := mem_compactSupportSubgroup_iff_exists_isCompact_mem_rigidStabilizer.mp hh
   exact Subgroup.mem_iSup_of_mem ⟨K, hK⟩ hhK
 
@@ -557,7 +564,7 @@ theorem compactSupportSubgroup_eq_iSup_rigidStabilizer [T2Space X] :
 subsets `K : Set X`. -/
 theorem coe_compactSupportSubgroup_eq_biUnion_rigidStabilizer [T2Space X] :
     (compactSupportSubgroup X : Set (X ≃ₜ X)) =
-      ⋃ K : {K : Set X // IsCompact K}, (rigidStabilizer K.1 : Set (X ≃ₜ X)) := by
+      ⋃ K : {K : Set X // IsCompact K}, (rigidStabilizer K.val : Set (X ≃ₜ X)) := by
   ext h
   simp only [SetLike.mem_coe, mem_iUnion, Subtype.exists, exists_prop,
     mem_compactSupportSubgroup_iff_exists_isCompact_mem_rigidStabilizer]
@@ -586,14 +593,14 @@ theorem coe_restrictSetHomeomorph_symm_apply {U : Set X} (h : X ≃ₜ X) (hU : 
 `H : Subgroup (X ≃ₜ X)` that stabilizes `U : Set X` setwise (`∀ h ∈ H, h '' U = U`) to `U ≃ₜ U`. -/
 def setwiseStabilizerRestrictMonoidHom (U : Set X) (H : Subgroup (X ≃ₜ X))
     (hH : ∀ h ∈ H, h '' U = U) : H →* (U ≃ₜ U) where
-  toFun h := restrictSetHomeomorph h.1 (hH h.1 h.2)
+  toFun h := restrictSetHomeomorph h.val (hH h.val h.property)
   map_one' := by ext x; rfl
   map_mul' _ _ := by ext x; rfl
 
 /-- Pointwise evaluation of `Homeomorph.setwiseStabilizerRestrictMonoidHom` inside `X`. -/
 @[simp] theorem coe_setwiseStabilizerRestrictMonoidHom_apply (U : Set X) (H : Subgroup (X ≃ₜ X))
     (hH : ∀ h ∈ H, h '' U = U) (h : H) (x : U) :
-    (setwiseStabilizerRestrictMonoidHom U H hH h x : X) = h.1 x := by rfl
+    (setwiseStabilizerRestrictMonoidHom U H hH h x : X) = h.val x := by rfl
 
 /-- Every element of `rigidStabilizer U` stabilizes `U` setwise. -/
 theorem image_eq_self_of_mem_rigidStabilizer {U : Set X} {h : X ≃ₜ X}
@@ -613,12 +620,12 @@ def rigidStabilizerRestrictMonoidHom (U : Set X) : rigidStabilizer U →* (U ≃
 /-- Pointwise evaluation of `Homeomorph.rigidStabilizerRestrictMonoidHom` inside `X`. -/
 @[simp]
 theorem coe_rigidStabilizerRestrictMonoidHom_apply (U : Set X) (h : rigidStabilizer U) (x : U) :
-    (rigidStabilizerRestrictMonoidHom U h x : X) = h.1 x := by rfl
+    (rigidStabilizerRestrictMonoidHom U h x : X) = h.val x := by rfl
 
 /-- Pointwise inverse evaluation of `Homeomorph.rigidStabilizerRestrictMonoidHom` inside `X`. -/
 @[simp]
 theorem coe_rigidStabilizerRestrictMonoidHom_symm_apply (U : Set X) (h : rigidStabilizer U)
-    (x : U) : ((rigidStabilizerRestrictMonoidHom U h).symm x : X) = h.1.symm x := by rfl
+    (x : U) : ((rigidStabilizerRestrictMonoidHom U h).symm x : X) = h.val.symm x := by rfl
 
 /-- The restriction homomorphism `rigidStabilizerRestrictMonoidHom U` is injective for every subset
 `U : Set X`. -/
@@ -629,48 +636,49 @@ theorem rigidStabilizerRestrictMonoidHom_injective (U : Set X) :
   ext x
   by_cases hxU : x ∈ U
   · simpa using congrArg (fun f : U ≃ₜ U ↦ (f ⟨x, hxU⟩ : X)) hh
-  · exact mem_rigidStabilizer_iff.mp h.2 x hxU
+  · exact mem_rigidStabilizer_iff.mp h.property x hxU
 
 /-- Codomain-restricted restriction homomorphism
 $\mathrm{Rist}_X(C) \to \mathrm{Rist}_U(C \cap U)$ for `C ⊆ U`. -/
 def rigidStabilizerRestrictToSubspaceMonoidHom {U C : Set X} (hCU : C ⊆ U) :
     rigidStabilizer C →* rigidStabilizer ((↑) ⁻¹' C : Set U) where
   toFun h :=
-    ⟨rigidStabilizerRestrictMonoidHom U ⟨h.1, rigidStabilizer_mono hCU h.2⟩,
-      mem_rigidStabilizer_iff.mpr fun x hx ↦ Subtype.ext (mem_rigidStabilizer_iff.mp h.2 x.1 hx)⟩
+    ⟨rigidStabilizerRestrictMonoidHom U ⟨h.val, rigidStabilizer_mono hCU h.property⟩,
+      mem_rigidStabilizer_iff.mpr fun x hx ↦ Subtype.ext
+          (mem_rigidStabilizer_iff.mp h.property x.val hx)⟩
   map_one' := by ext x; rfl
   map_mul' _ _ := by ext x; rfl
 
 /-- Pointwise evaluation of `Homeomorph.rigidStabilizerRestrictToSubspaceMonoidHom` inside `X`. -/
 @[simp] theorem coe_rigidStabilizerRestrictToSubspaceMonoidHom_apply {U C : Set X} (hCU : C ⊆ U)
     (h : rigidStabilizer C) (x : U) :
-    ((rigidStabilizerRestrictToSubspaceMonoidHom hCU h : U ≃ₜ U) x : X) = h.1 x := by rfl
+    ((rigidStabilizerRestrictToSubspaceMonoidHom hCU h : U ≃ₜ U) x : X) = h.val x := by rfl
 
 /-- Explicit extension by the identity outside `U` of a subspace homeomorphism `f : U ≃ₜ U`
 belonging to `rigidStabilizer ((↑) ⁻¹' C : Set U)` where `U ⊆ X` is open, `C ⊆ X` is closed, and
 `C ⊆ U`. -/
 noncomputable def extendOpenRigidHomeomorph {U C : Set X} (hU : IsOpen U) (hC : IsClosed C)
     (hCU : C ⊆ U) (f : rigidStabilizer ((↑) ⁻¹' C : Set U)) : X ≃ₜ X :=
-  hU.isOpenEmbedding_subtypeVal.extendHomeomorph f.1 hC (by simpa using hCU) fun x hx ↦
-    mem_rigidStabilizer_iff.mp f.2 x hx
+  hU.isOpenEmbedding_subtypeVal.extendHomeomorph f.val hC (by simpa using hCU) fun x hx ↦
+    mem_rigidStabilizer_iff.mp f.property x hx
 
 /-- On the open piece `U`, `extendOpenRigidHomeomorph` agrees with `f`. -/
 @[simp] theorem extendOpenRigidHomeomorph_apply_coe {U C : Set X} (hU : IsOpen U) (hC : IsClosed C)
     (hCU : C ⊆ U) (f : rigidStabilizer ((↑) ⁻¹' C : Set U)) (x : U) :
-    extendOpenRigidHomeomorph hU hC hCU f x = f.1 x :=
-  hU.isOpenEmbedding_subtypeVal.extendHomeomorph_apply_image f.1 hC _ _ x
+    extendOpenRigidHomeomorph hU hC hCU f x = f.val x :=
+  hU.isOpenEmbedding_subtypeVal.extendHomeomorph_apply_image f.val hC _ _ x
 
 /-- Outside `U`, `extendOpenRigidHomeomorph` fixes every point. -/
 theorem extendOpenRigidHomeomorph_apply_of_notMem {U C : Set X} (hU : IsOpen U) (hC : IsClosed C)
     (hCU : C ⊆ U) (f : rigidStabilizer ((↑) ⁻¹' C : Set U)) {x : X} (hx : x ∉ U) :
     extendOpenRigidHomeomorph hU hC hCU f x = x :=
-  hU.isOpenEmbedding_subtypeVal.extendHomeomorph_apply_of_notMem f.1 hC _ _ fun hxC ↦ hx (hCU hxC)
+  hU.isOpenEmbedding_subtypeVal.extendHomeomorph_apply_of_notMem f.val hC _ _ fun hxC ↦ hx (hCU hxC)
 
 /-- Outside the closed support `C`, `extendOpenRigidHomeomorph` fixes every point. -/
 theorem extendOpenRigidHomeomorph_apply_of_notMem_closed {U C : Set X} (hU : IsOpen U)
     (hC : IsClosed C) (hCU : C ⊆ U) (f : rigidStabilizer ((↑) ⁻¹' C : Set U)) {x : X}
     (hx : x ∉ C) : extendOpenRigidHomeomorph hU hC hCU f x = x :=
-  hU.isOpenEmbedding_subtypeVal.extendHomeomorph_apply_of_notMem f.1 hC _ _ hx
+  hU.isOpenEmbedding_subtypeVal.extendHomeomorph_apply_of_notMem f.val hC _ _ hx
 
 /-- `extendOpenRigidHomeomorph` maps `rigidStabilizer ((↑) ⁻¹' C : Set U)` into
 `rigidStabilizer C`. -/
@@ -697,7 +705,7 @@ noncomputable def rigidStabilizerExtendMulEquiv {U C : Set X} (hU : IsOpen U) (h
         (rigidStabilizerRestrictToSubspaceMonoidHom hCU h) ⟨x, hxU⟩
     · have hxC : x ∉ C := fun hmem ↦ hxU (hCU hmem)
       exact (extendOpenRigidHomeomorph_apply_of_notMem hU hC hCU _ hxU).trans
-        (mem_rigidStabilizer_iff.mp h.2 x hxC).symm
+        (mem_rigidStabilizer_iff.mp h.property x hxC).symm
   map_mul' f g := by
     ext x
     by_cases hxU : x ∈ U
@@ -713,7 +721,7 @@ noncomputable def rigidStabilizerExtendMulEquiv {U C : Set X} (hU : IsOpen U) (h
 @[simp]
 theorem rigidStabilizerExtendMulEquiv_apply_coe {U C : Set X} (hU : IsOpen U) (hC : IsClosed C)
     (hCU : C ⊆ U) (f : rigidStabilizer ((↑) ⁻¹' C : Set U)) (x : U) :
-    (rigidStabilizerExtendMulEquiv hU hC hCU f : X ≃ₜ X) x = f.1 x :=
+    (rigidStabilizerExtendMulEquiv hU hC hCU f : X ≃ₜ X) x = f.val x :=
   extendOpenRigidHomeomorph_apply_coe hU hC hCU f x
 
 /-- The inverse of `rigidStabilizerExtendMulEquiv hU hC hCU` equals the restriction homomorphism

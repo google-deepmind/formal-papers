@@ -45,6 +45,12 @@ standard Lean axioms:
 - `Dynamics.ncifsLowerPressure_cantor`, `Dynamics.ncifsBowenDim_cantor`,
   `Dynamics.isSubexponentiallyBounded_cantor`, `Dynamics.not_isSubexponentiallyBounded_pow`,
   `Dynamics.not_isSubexponentiallyBounded_nat`: non-vacuity witnesses.
+
+## References
+
+* Yuto Nakajima, Hiroki Takahasi, *Hausdorff dimension of sets with restricted, slowly growing
+  partial quotients in semi-regular continued fractions*, arXiv:2209.08318 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -144,7 +150,7 @@ theorem IsNonAutonomousCIFS.ncifsDerivSupNorm_X_pos [Nontrivial E]
 theorem IsNonAutonomousCIFS.ncifsPartition_pos [Nontrivial E] (h : IsNonAutonomousCIFS φ X V)
     (m len : ℕ) (t : ℝ) : 0 < ncifsPartition φ V m len t := by
   have _ : ∀ n, Nonempty (I n) := h.nonempty_index
-  let w₀ : SegWord I m len := ⟨fun k ↦ Classical.arbitrary (I (m + k.1))⟩
+  let w₀ : SegWord I m len := ⟨fun k ↦ Classical.arbitrary (I (m + k.val))⟩
   exact (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (h.ncifsDerivSupNorm_pos w₀) t)).trans_le
     (le_tsum (fun w : SegWord I m len ↦ ENNReal.ofReal (ncifsDerivSupNorm φ V w ^ t)) w₀)
 
@@ -152,7 +158,7 @@ theorem IsNonAutonomousCIFS.ncifsPartition_pos [Nontrivial E] (h : IsNonAutonomo
 theorem IsNonAutonomousCIFS.ncifsPartition_X_pos [Nontrivial E] (h : IsNonAutonomousCIFS φ X V)
     (m len : ℕ) (t : ℝ) : 0 < ncifsPartition φ X m len t := by
   have _ : ∀ n, Nonempty (I n) := h.nonempty_index
-  let w₀ : SegWord I m len := ⟨fun k ↦ Classical.arbitrary (I (m + k.1))⟩
+  let w₀ : SegWord I m len := ⟨fun k ↦ Classical.arbitrary (I (m + k.val))⟩
   exact (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (h.ncifsDerivSupNorm_X_pos w₀) t)).trans_le
     (le_tsum (fun w : SegWord I m len ↦ ENNReal.ofReal (ncifsDerivSupNorm φ X w ^ t)) w₀)
 
@@ -662,7 +668,7 @@ theorem IsNonAutonomousCIFS.ncifsBowenDim_le_finrank (h : IsNonAutonomousCIFS φ
   let d : ℕ := Module.finrank ℝ E
   rcases subsingleton_or_nontrivial E with hsub | _
   · have hd0 : Module.finrank ℝ E = 0 := Module.finrank_zero_of_subsingleton
-    rw [hd0, Nat.cast_zero, nonpos_iff_eq_zero, ncifsBowenDim_def, ← le_zero_iff]
+    rw [hd0, Nat.cast_zero, ncifsBowenDim_def]
     refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
     have hP_bot : ∀ n : ℕ, ncifsPartition φ X 0 n (ε : ℝ) = 0 := fun n ↦ by
       have _ : ∀ k, Finite (I k) := h.finite_index
@@ -822,7 +828,7 @@ theorem ncifsLowerPressure_cantor (t : ℝ) :
       have _ : Nonempty (Icc (0 : ℝ) 1) := ⟨⟨0, le_rfl, zero_le_one⟩⟩
       have hf_eq : ∀ x : Icc (0 : ℝ) 1, fderiv ℝ (segWordMap φ w) x =
           ((3⁻¹ : ℝ) ^ n) • ContinuousLinearMap.id ℝ ℝ :=
-        fun x ↦ (hasFDerivAt_cantor_word w x.1).fderiv
+        fun x ↦ (hasFDerivAt_cantor_word w x.val).fderiv
       rw [ncifsDerivSupNorm_def]
       simp_rw [hf_eq, norm_smul, ContinuousLinearMap.norm_id, mul_one]
       rw [Real.norm_of_nonneg (by positivity)]

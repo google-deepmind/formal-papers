@@ -1038,7 +1038,7 @@ lemma narrow_case1_small_v {m : ℕ} (hIH : ModelDecouplingProp (m + 1))
   by_cases hemp : 𝓣 = ∅
   · rw [hemp]
     exact decouplingBound_empty_of_one_lt (by linarith) (by positivity) f
-  obtain ⟨c_init, hc_init⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+  obtain ⟨c_init, hc_init⟩ := Finset.ne_empty_iff_nonempty.mp hemp
   have hdt_bound : ∀ {c c₀ : EuclideanSpace ℝ (Fin (m + 3))}, c ∈ 𝓣 → c₀ ∈ 𝓣 →
       ∀ {s : ℝ}, 0 ≤ s → (∀ i : Fin (m + 2), |capTail c i - capTail c₀ i| ≤ s) →
       |c 0 - c₀ 0| ≤

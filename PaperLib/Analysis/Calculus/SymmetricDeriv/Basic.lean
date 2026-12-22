@@ -44,6 +44,12 @@ boundedness hypotheses and carry zero totalized junk values.
   functoriality and affine/quadratic shift laws.
 * `IsLocalMax.upperSchwarzDeriv_nonpos`, `IsLocalMin.lowerSchwarzDeriv_nonneg`:
   second-order Fermat extremum rules for upper and lower Schwarz derivatives.
+
+## References
+
+* Kirill V. Golubnichiy, Tianyang Wang, Andrey V. Nikitin, *An Evaluation of novel method of
+  Ill-Posed Problem for the Black-Scholes Equation solution*, arXiv:2011.09136 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

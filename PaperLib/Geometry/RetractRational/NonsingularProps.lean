@@ -37,6 +37,11 @@ standard Lean axioms.
   `MvPolynomial.isAlgebraicSet_coordCross`,
   `MvPolynomial.not_isNonsingularAt_coordCross_zero`,
   `MvPolynomial.not_isNonsingular_coordCross`
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,10 +66,10 @@ theorem isNonsingularAt_univ {K σ : Type*} [Field K] [Infinite K] [Finite σ]
     (x : (univ : Set (σ → K))) : IsNonsingularAt K (univ : Set (σ → K)) x := by
   rw [isNonsingularAt_iff_isRegularLocalRing_quotient_localization]
   have hbot : (vanishingIdeal K (univ : Set (σ → K))).map
-      (algebraMap (MvPolynomial σ K) (Localization.AtPrime (pointVanishingIdeal x.1))) = ⊥ := by
+      (algebraMap (MvPolynomial σ K) (Localization.AtPrime (pointVanishingIdeal x.val))) = ⊥ := by
     rw [vanishingIdeal_univ_eq_bot, Ideal.map_bot]
-  have : IsRegularLocalRing (Localization.AtPrime (pointVanishingIdeal x.1)) :=
-    IsRegularRing.isRegularLocalRing_localization (pointVanishingIdeal x.1)
+  have : IsRegularLocalRing (Localization.AtPrime (pointVanishingIdeal x.val)) :=
+    IsRegularRing.isRegularLocalRing_localization (pointVanishingIdeal x.val)
   exact .of_ringEquiv ((RingEquiv.quotientBot _).symm.trans (Ideal.quotEquivOfEq hbot.symm))
 
 /-- Affine space `univ : Set (σ → K)` is nonsingular over any infinite field `K` (`[Finite σ]`). -/
@@ -75,7 +80,7 @@ theorem isNonsingular_univ {K σ : Type*} [Field K] [Infinite K] [Finite σ] :
 theorem localKrullDim_univ {K σ : Type*} [Field K] [Infinite K] [Fintype σ]
     (x : (univ : Set (σ → K))) : localKrullDim K (univ : Set (σ → K)) x = Fintype.card σ := by
   have hbot : (vanishingIdeal K (univ : Set (σ → K))).map
-      (algebraMap (MvPolynomial σ K) (Localization.AtPrime (pointVanishingIdeal x.1))) = ⊥ := by
+      (algebraMap (MvPolynomial σ K) (Localization.AtPrime (pointVanishingIdeal x.val))) = ⊥ := by
     rw [vanishingIdeal_univ_eq_bot, Ideal.map_bot]
   let e := coordStalkRingEquivQuotientLocalization (univ : Set (σ → K)) x
   have hdim :
@@ -83,17 +88,17 @@ theorem localKrullDim_univ {K σ : Type*} [Field K] [Infinite K] [Fintype σ]
     rw [ringKrullDim_eq_of_ringEquiv e,
       ringKrullDim_eq_of_ringEquiv (Ideal.quotEquivOfEq hbot),
       ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot _),
-      IsLocalization.AtPrime.ringKrullDim_eq_height (pointVanishingIdeal x.1)
-        (Localization.AtPrime (pointVanishingIdeal x.1)),
-      MvPolynomial.height_eq_natCard_of_isMaximal (k := K) (pointVanishingIdeal x.1),
+      IsLocalization.AtPrime.ringKrullDim_eq_height (pointVanishingIdeal x.val)
+        (Localization.AtPrime (pointVanishingIdeal x.val)),
+      MvPolynomial.height_eq_natCard_of_isMaximal (k := K) (pointVanishingIdeal x.val),
       Nat.card_eq_fintype_card]; rfl
   rw [ringKrullDim_coordStalk_eq_localKrullDim] at hdim; exact_mod_cast hdim
 
 private noncomputable def coordStalkEquivFieldOfSingleton {K σ : Type*} [Field K] (a : σ → K)
     (x : ({a} : Set (σ → K))) : K ≃+* coordStalk K ({a} : Set (σ → K)) x := by
-  have hvan : vanishingIdeal K ({a} : Set (σ → K)) = pointVanishingIdeal x.1 := by
+  have hvan : vanishingIdeal K ({a} : Set (σ → K)) = pointVanishingIdeal x.val := by
     ext p; simp [mem_vanishingIdeal_iff, mem_pointVanishingIdeal_iff, aeval_eq_eval,
-      mem_singleton_iff.mp x.2]
+      mem_singleton_iff.mp x.property]
   have hker : coordMaximalIdeal K ({a} : Set (σ → K)) x = ⊥ := by
     ext q; obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective q
     rw [mk_mem_coordMaximalIdeal_iff, Ideal.mem_bot, Ideal.Quotient.eq_zero_iff_mem, hvan,
@@ -140,24 +145,25 @@ theorem localKrullDim_singleton {K σ : Type*} [Field K] (a : σ → K) (x : ({a
     ringKrullDim_eq_zero_of_field]; simp
 
 private lemma exists_stereo_biregular_chart (n : ℕ) (x : TauCeti.unitSphereLocus n) :
-    ∃ (U : Set (Fin (n + 1) → ℝ)), IsZariskiOpenIn U (TauCeti.unitSphereLocus n) ∧ x.1 ∈ U ∧
+    ∃ (U : Set (Fin (n + 1) → ℝ)), IsZariskiOpenIn U (TauCeti.unitSphereLocus n) ∧ x.val ∈ U ∧
       ∃ (r : U → ↥(univ : Set (Fin n → ℝ))) (i : ↥(univ : Set (Fin n → ℝ)) → U),
         IsRegularMap r ∧ IsRegularMap i ∧ i ∘ r = id ∧ r ∘ i = id := by
   have hQ_ne : ∀ w : (univ : Set (Fin n → ℝ)),
-      eval w.1 ((∑ k : Fin n, X k ^ 2) + C (4 : ℝ)) ≠ 0 := fun w ↦ by
-    have hnn : 0 ≤ ∑ k : Fin n, w.1 k ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+      eval w.val ((∑ k : Fin n, X k ^ 2) + C (4 : ℝ)) ≠ 0 := fun w ↦ by
+    have hnn : 0 ≤ ∑ k : Fin n, w.val k ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     simp only [map_add, map_sum, map_pow, eval_X, eval_C]; linarith
-  by_cases hN : x.1 = TauCeti.northPoleVec n
+  by_cases hN : x.val = TauCeti.northPoleVec n
   · let U := TauCeti.unitSphereLocus n \ {-TauCeti.northPoleVec n}
-    have hxU : x.1 ∈ U := ⟨x.2, fun h ↦ by
+    have hxU : x.val ∈ U := ⟨x.property, fun h ↦ by
       have h0 := congrFun (hN.symm.trans (mem_singleton_iff.mp h)) 0
       simp only [Pi.neg_apply, TauCeti.northPoleVec_zero] at h0; norm_num at h0⟩
     let i : ↥(univ : Set (Fin n → ℝ)) → U := fun w ↦
-      ⟨TauCeti.stereoSouthInv n w.1, ⟨TauCeti.stereoSouthInv_mem_unitSphereLocus n w.1,
-        fun h ↦ TauCeti.stereoSouthInv_ne_neg_northPoleVec n w.1 (mem_singleton_iff.mp h)⟩⟩
-    let r : U → ↥(univ : Set (Fin n → ℝ)) := fun u ↦ ⟨TauCeti.stereoSouthFwd n u.1, mem_univ _⟩
-    have hden : ∀ u : U, eval u.1 (C (1 : ℝ) + X 0) ≠ 0 := fun u h0 ↦ u.2.2 <|
-      mem_singleton_iff.mpr <| (TauCeti.eq_neg_northPoleVec_iff_of_mem_unitSphereLocus u.2.1).mpr
+      ⟨TauCeti.stereoSouthInv n w.val, ⟨TauCeti.stereoSouthInv_mem_unitSphereLocus n w.val,
+        fun h ↦ TauCeti.stereoSouthInv_ne_neg_northPoleVec n w.val (mem_singleton_iff.mp h)⟩⟩
+    let r : U → ↥(univ : Set (Fin n → ℝ)) := fun u ↦ ⟨TauCeti.stereoSouthFwd n u.val, mem_univ _⟩
+    have hden : ∀ u : U, eval u.val (C (1 : ℝ) + X 0) ≠ 0 := fun u h0 ↦ u.property.2 <|
+      mem_singleton_iff.mpr <|
+          (TauCeti.eq_neg_northPoleVec_iff_of_mem_unitSphereLocus u.property.1).mpr
         (by simp only [map_add, eval_C, eval_X] at h0; linarith)
     refine ⟨U, ⟨{-TauCeti.northPoleVec n}, isAlgebraicSet_singleton _, rfl⟩, hxU, r, i, fun j ↦
       (IsRegularFunction.div_mvPolynomial (P := C (2 : ℝ) * X j.succ) hden).congr fun u ↦ by
@@ -166,42 +172,42 @@ private lemma exists_stereo_biregular_chart (n : ℕ) (x : TauCeti.unitSphereLoc
         fun w ↦ by simp [i, TauCeti.stereoSouthInv_zero, map_sub, map_add, map_sum, map_pow])
       (fun k ↦ (IsRegularFunction.div_mvPolynomial (P := C (4 : ℝ) * X k) hQ_ne).congr fun w ↦ by
         simp [i, TauCeti.stereoSouthInv_succ, map_add, map_sum, map_pow]) j,
-      funext fun u ↦ Subtype.ext (TauCeti.stereoSouthInv_stereoSouthFwd u.2.1 fun h ↦
-        u.2.2 (mem_singleton_iff.mpr h)),
-      funext fun w ↦ Subtype.ext (TauCeti.stereoSouthFwd_stereoSouthInv n w.1)⟩
+      funext fun u ↦ Subtype.ext (TauCeti.stereoSouthInv_stereoSouthFwd u.property.1 fun h ↦
+        u.property.2 (mem_singleton_iff.mpr h)),
+      funext fun w ↦ Subtype.ext (TauCeti.stereoSouthFwd_stereoSouthInv n w.val)⟩
   · let U := TauCeti.unitSphereLocus n \ {TauCeti.northPoleVec n}
     let i : ↥(univ : Set (Fin n → ℝ)) → U := fun w ↦
-      ⟨TauCeti.stereoNorthInv n w.1, ⟨TauCeti.stereoNorthInv_mem_unitSphereLocus n w.1,
-        fun h ↦ TauCeti.stereoNorthInv_ne_northPoleVec n w.1 (mem_singleton_iff.mp h)⟩⟩
-    let r : U → ↥(univ : Set (Fin n → ℝ)) := fun u ↦ ⟨TauCeti.stereoNorthFwd n u.1, mem_univ _⟩
-    have hden : ∀ u : U, eval u.1 (C (1 : ℝ) - X 0) ≠ 0 := fun u h0 ↦ u.2.2 <|
-      mem_singleton_iff.mpr <| (TauCeti.eq_northPoleVec_iff_of_mem_unitSphereLocus u.2.1).mpr
+      ⟨TauCeti.stereoNorthInv n w.val, ⟨TauCeti.stereoNorthInv_mem_unitSphereLocus n w.val,
+        fun h ↦ TauCeti.stereoNorthInv_ne_northPoleVec n w.val (mem_singleton_iff.mp h)⟩⟩
+    let r : U → ↥(univ : Set (Fin n → ℝ)) := fun u ↦ ⟨TauCeti.stereoNorthFwd n u.val, mem_univ _⟩
+    have hden : ∀ u : U, eval u.val (C (1 : ℝ) - X 0) ≠ 0 := fun u h0 ↦ u.property.2 <|
+      mem_singleton_iff.mpr <| (TauCeti.eq_northPoleVec_iff_of_mem_unitSphereLocus u.property.1).mpr
         (by simp only [map_sub, eval_C, eval_X, sub_eq_zero] at h0; exact h0.symm)
     refine ⟨U, ⟨{TauCeti.northPoleVec n}, isAlgebraicSet_singleton _, rfl⟩,
-      ⟨x.2, fun h ↦ hN (mem_singleton_iff.mp h)⟩, r, i, fun j ↦
+      ⟨x.property, fun h ↦ hN (mem_singleton_iff.mp h)⟩, r, i, fun j ↦
       (IsRegularFunction.div_mvPolynomial (P := C (2 : ℝ) * X j.succ) hden).congr fun u ↦ by
         simp [r, TauCeti.stereoNorthFwd_apply], fun j ↦ Fin.cases
       ((IsRegularFunction.div_mvPolynomial (P := (∑ k : Fin n, X k ^ 2) - C (4 : ℝ)) hQ_ne).congr
         fun w ↦ by simp [i, TauCeti.stereoNorthInv_zero, map_sub, map_add, map_sum, map_pow])
       (fun k ↦ (IsRegularFunction.div_mvPolynomial (P := C (4 : ℝ) * X k) hQ_ne).congr fun w ↦ by
         simp [i, TauCeti.stereoNorthInv_succ, map_add, map_sum, map_pow]) j,
-      funext fun u ↦ Subtype.ext (TauCeti.stereoNorthInv_stereoNorthFwd u.2.1 fun h ↦
-        u.2.2 (mem_singleton_iff.mpr h)),
-      funext fun w ↦ Subtype.ext (TauCeti.stereoNorthFwd_stereoNorthInv n w.1)⟩
+      funext fun u ↦ Subtype.ext (TauCeti.stereoNorthInv_stereoNorthFwd u.property.1 fun h ↦
+        u.property.2 (mem_singleton_iff.mpr h)),
+      funext fun w ↦ Subtype.ext (TauCeti.stereoNorthFwd_stereoNorthInv n w.val)⟩
 
 /-- Every real unit sphere `S^n = TauCeti.unitSphereLocus n` (`n : ℕ`) is nonsingular. -/
 theorem isNonsingular_unitSphereLocus (n : ℕ) :
     IsNonsingular ℝ (TauCeti.unitSphereLocus n) := fun x ↦ by
   obtain ⟨_, hU, hxU, _, _, hr, hi, hir, hri⟩ := exists_stereo_biregular_chart n x
   exact (isNonsingularAt_iff_of_biregular_open hU (isZariskiOpenIn_self _) hr hi hir hri
-    ⟨x.1, hxU⟩).mpr (isNonsingularAt_univ _)
+    ⟨x.val, hxU⟩).mpr (isNonsingularAt_univ _)
 
 /-- Every point on `S^n = TauCeti.unitSphereLocus n` (`n : ℕ`) has local Krull dimension `n`. -/
 theorem localKrullDim_unitSphereLocus (n : ℕ) (x : TauCeti.unitSphereLocus n) :
     localKrullDim ℝ (TauCeti.unitSphereLocus n) x = n := by
   obtain ⟨_, hU, hxU, _, _, hr, hi, hir, hri⟩ := exists_stereo_biregular_chart n x
   simpa [localKrullDim_univ] using
-    localKrullDim_eq_of_biregular_open hU (isZariskiOpenIn_self _) hr hi hir hri ⟨x.1, hxU⟩
+    localKrullDim_eq_of_biregular_open hU (isZariskiOpenIn_self _) hr hi hir hri ⟨x.val, hxU⟩
 
 end StandardSpacesAndSpheres
 
@@ -263,14 +269,14 @@ noncomputable def coordinateRingZariskiProdEquiv {K σ τ : Type*} [Field K]
   have hψ_surj : Function.Surjective ψ :=
     hm_surj.comp (MvPolynomial.tensorEquivSum K σ τ K).symm.surjective
   let evL : RX →ₐ[K] (zariskiProd X Y → K) :=
-    AlgHom.pi fun z ↦ coordEval K X ⟨z.1 ∘ Sum.inl, (mem_zariskiProd_iff.mp z.2).1⟩
+    AlgHom.pi fun z ↦ coordEval K X ⟨z.val ∘ Sum.inl, (mem_zariskiProd_iff.mp z.property).1⟩
   let evR : RY →ₐ[K] (zariskiProd X Y → K) :=
-    AlgHom.pi fun z ↦ coordEval K Y ⟨z.1 ∘ Sum.inr, (mem_zariskiProd_iff.mp z.2).2⟩
+    AlgHom.pi fun z ↦ coordEval K Y ⟨z.val ∘ Sum.inr, (mem_zariskiProd_iff.mp z.property).2⟩
   let ev : RX ⊗[K] RY →ₐ[K] (zariskiProd X Y → K) :=
     Algebra.TensorProduct.lift evL evR fun _ _ ↦ Commute.all _ _
-  have hev_ψ (p : MvPolynomial (σ ⊕ τ) K) (z : zariskiProd X Y) : ev (ψ p) z = eval z.1 p := by
+  have hev_ψ (p : MvPolynomial (σ ⊕ τ) K) (z : zariskiProd X Y) : ev (ψ p) z = eval z.val p := by
     have hcomp : ev.comp ψ =
-        AlgHom.pi fun z : zariskiProd X Y ↦ (aeval z.1 : MvPolynomial (σ ⊕ τ) K →ₐ[K] K) := by
+        AlgHom.pi fun z : zariskiProd X Y ↦ (aeval z.val : MvPolynomial (σ ⊕ τ) K →ₐ[K] K) := by
       apply MvPolynomial.algHom_ext; rintro (a | b) <;> ext z
       · have hs : (MvPolynomial.tensorEquivSum K σ τ K).symm (MvPolynomial.X (Sum.inl a)) =
             MvPolynomial.X a ⊗ₜ[K] 1 := by
@@ -295,7 +301,8 @@ noncomputable def coordinateRingZariskiProdEquiv {K σ τ : Type*} [Field K]
       (TensorProduct.lid K RY).toLinearMap ∘ₗ LinearMap.rTensor RY (coordEval K X x).toLinearMap
     have hsliceY_eval (x : X) (y : Y) (u : RX ⊗[K] RY) :
         coordEval K Y y (sliceY x u) =
-          ev u ⟨Sum.elim x.1 y.1, sumElim_mem_zariskiProd_iff.mpr ⟨x.2, y.2⟩⟩ := by
+          ev u ⟨Sum.elim x.val y.val, sumElim_mem_zariskiProd_iff.mpr ⟨x.property, y.property⟩⟩ :=
+              by
       induction u using TensorProduct.inductionOn with
       | tmul a r => simp [sliceY, ev, evL, evR, Function.comp_def]
       | add _ _ hu₁ hu₂ => simp [map_add, hu₁, hu₂]
@@ -341,7 +348,7 @@ noncomputable def coordinateRingZariskiProdEquiv {K σ τ : Type*} [Field K]
   have hle : vanishingIdeal K (zariskiProd X Y) ≤ RingHom.ker ψ.toRingHom := fun p hp ↦ by
     rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
     apply hev_inj; rw [map_zero]; funext z; rw [hev_ψ p z, ← aeval_eq_eval]
-    exact mem_vanishingIdeal_iff.mp hp z.1 z.2
+    exact mem_vanishingIdeal_iff.mp hp z.val z.property
   refine AlgEquiv.ofBijective (Ideal.Quotient.liftₐ (vanishingIdeal K (zariskiProd X Y)) ψ hle)
     ⟨fun a b hab ↦ ?_, fun t ↦ let ⟨p, hp⟩ := hψ_surj t; ⟨Ideal.Quotient.mk _ p, hp⟩⟩
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
@@ -396,11 +403,11 @@ private lemma formallySmooth_of_tensor_localization
     [IsLocalization M₁ S₁] [IsLocalization M₂ S₂]
     [Algebra.FormallySmooth K S₁] [Algebra.FormallySmooth K S₂]
     (φ : R₁ ⊗[K] R₂ →ₐ[K] C)
-    (hφ_surj : ∀ c : C, ∃ r : R₁ ⊗[K] R₂, ∃ s : M₃, c * φ s.1 = φ r)
-    (hφ_eq0 : ∀ r : R₁ ⊗[K] R₂, φ r = 0 → ∃ t : M₃, t.1 * r = 0)
-    (hM₃ : ∀ s : M₃, IsUnit (φ s.1))
-    (hM₁ : ∀ s : M₁, IsUnit ((φ.comp Algebra.TensorProduct.includeLeft).toRingHom s.1))
-    (hM₂ : ∀ t : M₂, IsUnit ((φ.comp Algebra.TensorProduct.includeRight).toRingHom t.1)) :
+    (hφ_surj : ∀ c : C, ∃ r : R₁ ⊗[K] R₂, ∃ s : M₃, c * φ s.val = φ r)
+    (hφ_eq0 : ∀ r : R₁ ⊗[K] R₂, φ r = 0 → ∃ t : M₃, t.val * r = 0)
+    (hM₃ : ∀ s : M₃, IsUnit (φ s.val))
+    (hM₁ : ∀ s : M₁, IsUnit ((φ.comp Algebra.TensorProduct.includeLeft).toRingHom s.val))
+    (hM₂ : ∀ t : M₂, IsUnit ((φ.comp Algebra.TensorProduct.includeRight).toRingHom t.val)) :
     Algebra.FormallySmooth K C := by
   have : Algebra.FormallySmooth K (S₁ ⊗[K] S₂) := Algebra.FormallySmooth.comp K S₁ (S₁ ⊗[K] S₂)
   let ψ₁ : S₁ →ₐ[K] C :=
@@ -429,17 +436,19 @@ private lemma formallySmooth_of_tensor_localization
   let _ : Algebra (S₁ ⊗[K] S₂) C := ψ.toRingHom.toAlgebra
   have : IsScalarTower K (S₁ ⊗[K] S₂) C :=
     IsScalarTower.of_algebraMap_eq fun c ↦ (ψ.commutes c).symm
-  have hloc : IsLocalization Q.primeCompl C := ⟨fun u ↦ IsLocalRing.notMem_maximalIdeal.mp u.2,
+  have hloc : IsLocalization Q.primeCompl C :=
+      ⟨fun u ↦ IsLocalRing.notMem_maximalIdeal.mp u.property,
     fun c ↦ by
       obtain ⟨r, s, hc⟩ := hφ_surj c
-      have hu : IsUnit (ψ (ι s.1)) := by rw [← AlgHom.comp_apply, hψι]; exact hM₃ s
-      refine ⟨(ι r, ⟨ι s.1, fun hm ↦ (IsLocalRing.maximalIdeal.isMaximal C).ne_top
+      have hu : IsUnit (ψ (ι s.val)) := by rw [← AlgHom.comp_apply, hψι]; exact hM₃ s
+      refine ⟨(ι r, ⟨ι s.val, fun hm ↦ (IsLocalRing.maximalIdeal.isMaximal C).ne_top
         (Ideal.eq_top_of_isUnit_mem _ hm hu)⟩), ?_⟩
-      change c * ψ (ι s.1) = ψ (ι r); rw [← AlgHom.comp_apply, ← AlgHom.comp_apply, hψι]; exact hc,
+      change c * ψ (ι s.val) =
+          ψ (ι r); rw [← AlgHom.comp_apply, ← AlgHom.comp_apply, hψι]; exact hc,
     fun {w₁ w₂} hw ↦ by
       have hsub0 : ψ (w₁ - w₂) = 0 := by rw [map_sub, show ψ w₁ = ψ w₂ from hw, sub_self]
       have hclear (w : S₁ ⊗[K] S₂) : ∃ (s₁ : M₁) (s₂ : M₂) (r : R₁ ⊗[K] R₂),
-          ι (s₁.1 ⊗ₜ[K] s₂.1) * w = ι r := by
+          ι (s₁.val ⊗ₜ[K] s₂.val) * w = ι r := by
         induction w using TensorProduct.inductionOn with
         | tmul a b =>
           obtain ⟨⟨a₀, s₁⟩, ha⟩ := IsLocalization.mk'_surjective M₁ a
@@ -450,18 +459,18 @@ private lemma formallySmooth_of_tensor_localization
           rw [← ha, ← hb, IsLocalization.mk'_spec', IsLocalization.mk'_spec']
         | add _ _ hu₁ hu₂ =>
           obtain ⟨s₁, s₂, r₁, hr₁⟩ := hu₁; obtain ⟨t₁, t₂, r₂, hr₂⟩ := hu₂
-          refine ⟨s₁ * t₁, s₂ * t₂, (t₁.1 ⊗ₜ[K] t₂.1) * r₁ + (s₁.1 ⊗ₜ[K] s₂.1) * r₂, ?_⟩
-          have hfac : ((s₁ * t₁).1 ⊗ₜ[K] (s₂ * t₂).1 : R₁ ⊗[K] R₂) =
-              (t₁.1 ⊗ₜ[K] t₂.1) * (s₁.1 ⊗ₜ[K] s₂.1) := by
+          refine ⟨s₁ * t₁, s₂ * t₂, (t₁.val ⊗ₜ[K] t₂.val) * r₁ + (s₁.val ⊗ₜ[K] s₂.val) * r₂, ?_⟩
+          have hfac : ((s₁ * t₁).val ⊗ₜ[K] (s₂ * t₂).val : R₁ ⊗[K] R₂) =
+              (t₁.val ⊗ₜ[K] t₂.val) * (s₁.val ⊗ₜ[K] s₂.val) := by
             simp [Algebra.TensorProduct.tmul_mul_tmul, mul_comm]
           rw [mul_add, map_add, map_mul, map_mul, ← hr₁, ← hr₂, hfac, map_mul]; ring
       obtain ⟨s₁, s₂, r, hr⟩ := hclear (w₁ - w₂)
       obtain ⟨t, htr0⟩ :=
         hφ_eq0 r (by rw [← hψι, AlgHom.comp_apply, ← hr, map_mul, hsub0, mul_zero])
-      let u : S₁ ⊗[K] S₂ := ι (t.1 * (s₁.1 ⊗ₜ[K] s₂.1))
+      let u : S₁ ⊗[K] S₂ := ι (t.val * (s₁.val ⊗ₜ[K] s₂.val))
       have hu : IsUnit (ψ u) := by
-        rw [show ψ u = φ (t.1 * (s₁.1 ⊗ₜ[K] s₂.1)) from by rw [← hψι]; rfl, map_mul,
-          show (s₁.1 ⊗ₜ[K] s₂.1 : R₁ ⊗[K] R₂) = (s₁.1 ⊗ₜ[K] 1) * (1 ⊗ₜ[K] s₂.1) by
+        rw [show ψ u = φ (t.val * (s₁.val ⊗ₜ[K] s₂.val)) from by rw [← hψι]; rfl, map_mul,
+          show (s₁.val ⊗ₜ[K] s₂.val : R₁ ⊗[K] R₂) = (s₁.val ⊗ₜ[K] 1) * (1 ⊗ₜ[K] s₂.val) by
             simp [Algebra.TensorProduct.tmul_mul_tmul], map_mul]
         exact (hM₃ t).mul ((hM₁ s₁).mul (hM₂ s₂))
       refine ⟨⟨u, fun hm ↦ (IsLocalRing.maximalIdeal.isMaximal C).ne_top
@@ -476,9 +485,9 @@ theorem IsNonsingularAt.zariskiProd {K σ τ : Type*} [Field K] [Finite σ] [Fin
     {X : Set (σ → K)} {Y : Set (τ → K)} {x : X} {y : Y}
     (hx : IsNonsingularAt K X x) (hy : IsNonsingularAt K Y y) :
     IsNonsingularAt K (MvPolynomial.zariskiProd X Y)
-      ⟨Sum.elim x.1 y.1, sumElim_mem_zariskiProd_iff.mpr ⟨x.2, y.2⟩⟩ := by
+      ⟨Sum.elim x.val y.val, sumElim_mem_zariskiProd_iff.mpr ⟨x.property, y.property⟩⟩ := by
   let z : MvPolynomial.zariskiProd X Y :=
-    ⟨Sum.elim x.1 y.1, sumElim_mem_zariskiProd_iff.mpr ⟨x.2, y.2⟩⟩
+    ⟨Sum.elim x.val y.val, sumElim_mem_zariskiProd_iff.mpr ⟨x.property, y.property⟩⟩
   have : IsRegularLocalRing (coordStalk K X x) :=
     isNonsingularAt_iff_isRegularLocalRing_coordStalk.mp hx
   have : IsRegularLocalRing (coordStalk K Y y) :=
@@ -510,9 +519,9 @@ theorem IsNonsingularAt.zariskiProd {K σ τ : Type*} [Field K] [Finite σ] [Fin
       ← hmul, AlgEquiv.symm_apply_apply]
     simp [z, eval_rename, Function.comp_def]
   let M₃ := (coordMaximalIdeal K (MvPolynomial.zariskiProd X Y) z).primeCompl.map eProd.toRingHom
-  have hM₃_mem (s : M₃) : eProd.symm s.1 ∈
+  have hM₃_mem (s : M₃) : eProd.symm s.val ∈
       (coordMaximalIdeal K (MvPolynomial.zariskiProd X Y) z).primeCompl := by
-    obtain ⟨t, ht, hts⟩ := s.2; rw [← hts]; simpa using ht
+    obtain ⟨t, ht, hts⟩ := s.property; rw [← hts]; simpa using ht
   have : Algebra.FormallySmooth K (coordStalk K (MvPolynomial.zariskiProd X Y) z) :=
     formallySmooth_of_tensor_localization
       (S₁ := coordStalk K X x) (S₂ := coordStalk K Y y)
@@ -520,30 +529,30 @@ theorem IsNonsingularAt.zariskiProd {K σ τ : Type*} [Field K] [Finite σ] [Fin
       (fun c ↦ by
         obtain ⟨⟨r, s⟩, hc⟩ := IsLocalization.mk'_surjective
           (coordMaximalIdeal K (MvPolynomial.zariskiProd X Y) z).primeCompl c
-        dsimp only at hc; refine ⟨eProd r, ⟨eProd s.1, s.1, s.2, rfl⟩, ?_⟩
-        change c * algebraMap _ _ (eProd.symm (eProd s.1)) = algebraMap _ _ (eProd.symm (eProd r))
+        dsimp only at hc; refine ⟨eProd r, ⟨eProd s.val, s.val, s.property, rfl⟩, ?_⟩
+        change c * algebraMap _ _ (eProd.symm (eProd s.val)) = algebraMap _ _ (eProd.symm (eProd r))
         rw [AlgEquiv.symm_apply_apply, AlgEquiv.symm_apply_apply, ← hc, mul_comm,
           IsLocalization.mk'_spec'])
       (fun r hr ↦ by
         obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff
           (coordMaximalIdeal K (MvPolynomial.zariskiProd X Y) z).primeCompl
           (coordStalk K (MvPolynomial.zariskiProd X Y) z) (eProd.symm r)).mp hr
-        exact ⟨⟨eProd t.1, t.1, t.2, rfl⟩,
+        exact ⟨⟨eProd t.val, t.val, t.property, rfl⟩,
           eProd.symm.injective (by rw [map_mul, AlgEquiv.symm_apply_apply, map_zero]; exact ht)⟩)
       (fun s ↦ IsLocalization.map_units (M := (coordMaximalIdeal K _ z).primeCompl)
-        (coordStalk K (MvPolynomial.zariskiProd X Y) z) ⟨eProd.symm s.1, hM₃_mem s⟩)
+        (coordStalk K (MvPolynomial.zariskiProd X Y) z) ⟨eProd.symm s.val, hM₃_mem s⟩)
       (fun s ↦ IsLocalization.map_units (M := (coordMaximalIdeal K _ z).primeCompl)
-        (coordStalk K (MvPolynomial.zariskiProd X Y) z) ⟨eProd.symm (s.1 ⊗ₜ[K] 1), by
-          have hev := DFunLike.congr_fun hcomp_eval (s.1 ⊗ₜ[K] 1)
+        (coordStalk K (MvPolynomial.zariskiProd X Y) z) ⟨eProd.symm (s.val ⊗ₜ[K] 1), by
+          have hev := DFunLike.congr_fun hcomp_eval (s.val ⊗ₜ[K] 1)
           simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.lift_tmul,
             map_one, mul_one] at hev
-          simpa [Ideal.primeCompl, hev] using s.2⟩)
+          simpa [Ideal.primeCompl, hev] using s.property⟩)
       (fun t ↦ IsLocalization.map_units (M := (coordMaximalIdeal K _ z).primeCompl)
-        (coordStalk K (MvPolynomial.zariskiProd X Y) z) ⟨eProd.symm (1 ⊗ₜ[K] t.1), by
-          have hev := DFunLike.congr_fun hcomp_eval (1 ⊗ₜ[K] t.1)
+        (coordStalk K (MvPolynomial.zariskiProd X Y) z) ⟨eProd.symm (1 ⊗ₜ[K] t.val), by
+          have hev := DFunLike.congr_fun hcomp_eval (1 ⊗ₜ[K] t.val)
           simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.lift_tmul,
             map_one, one_mul] at hev
-          simpa [Ideal.primeCompl, hev] using t.2⟩)
+          simpa [Ideal.primeCompl, hev] using t.property⟩)
   have : IsRegularLocalRing (coordStalk K (MvPolynomial.zariskiProd X Y) z) :=
     TauCeti.IsRegularLocalRing.of_formallySmooth (R := K)
   exact isNonsingularAt_iff_isRegularLocalRing_coordStalk.mpr inferInstance
@@ -553,10 +562,10 @@ nonsingular. -/
 theorem IsNonsingular.zariskiProd {K σ τ : Type*} [Field K] [Finite σ] [Finite τ]
     {X : Set (σ → K)} {Y : Set (τ → K)} (hX : IsNonsingular K X) (hY : IsNonsingular K Y) :
     IsNonsingular K (MvPolynomial.zariskiProd X Y) := fun z ↦ by
-  have hz := (hX ⟨z.1 ∘ Sum.inl, (mem_zariskiProd_iff.mp z.2).1⟩).zariskiProd
-    (hY ⟨z.1 ∘ Sum.inr, (mem_zariskiProd_iff.mp z.2).2⟩)
-  have heq : (⟨Sum.elim (z.1 ∘ Sum.inl) (z.1 ∘ Sum.inr),
-      sumElim_mem_zariskiProd_iff.mpr (mem_zariskiProd_iff.mp z.2)⟩ :
+  have hz := (hX ⟨z.val ∘ Sum.inl, (mem_zariskiProd_iff.mp z.property).1⟩).zariskiProd
+    (hY ⟨z.val ∘ Sum.inr, (mem_zariskiProd_iff.mp z.property).2⟩)
+  have heq : (⟨Sum.elim (z.val ∘ Sum.inl) (z.val ∘ Sum.inr),
+      sumElim_mem_zariskiProd_iff.mpr (mem_zariskiProd_iff.mp z.property)⟩ :
       MvPolynomial.zariskiProd X Y) = z := Subtype.ext (funext fun i ↦ by cases i <;> rfl)
   rwa [heq] at hz
 

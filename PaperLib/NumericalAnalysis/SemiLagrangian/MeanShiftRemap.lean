@@ -38,6 +38,12 @@ measurable subsets `K ⊆ ℝ × ℝ` of positive finite Lebesgue measure:
   `NumericalAnalysis.abs_cellMeanShiftRemap_sub_self_le_of_integral_eq`,
   `NumericalAnalysis.integral_sq_sub_eq_add_cellMeanShiftRemap`,
   `NumericalAnalysis.integral_sq_cellMeanShiftRemap_sub_le`.
+
+## References
+
+* Nanyi Zheng, Xiaofeng Cai, Jing-Mei Qiu, Jianxian Qiu, *Non-splitting Eulerian-Lagrangian WENO
+  schemes for two-dimensional nonlinear convection-diffusion equations*, arXiv:2406.01479 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 namespace NumericalAnalysis

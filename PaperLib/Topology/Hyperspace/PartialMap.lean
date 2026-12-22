@@ -75,6 +75,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Springer-Verlag, New York, 1995, doi:10.1007/978-1-4612-4190-4.
 * R. Engelking, *General Topology*, 2nd ed., Sigma Ser. Pure Math. **6**, Heldermann Verlag,
   Berlin, 1989, ISBN 3-88538-006-4.
+* Paweł Krupski, *On the descriptive complexity of homogeneous continua*, arXiv:2103.01202
+  (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -202,15 +204,15 @@ lemma cod_def (f : CompactPartialMap X Y) : f.cod = f.graph.map Prod.snd continu
 /-- Guarded evaluation of `f : CompactPartialMap X Y` at a domain point `x : f.dom`. -/
 @[expose]
 noncomputable def apply (f : CompactPartialMap X Y) (x : f.dom) : Y :=
-  (mem_dom_iff.mp x.2).choose
+  (mem_dom_iff.mp x.property).choose
 
 /-- Every evaluated pair `(x, f.apply x)` belongs to `f.graph`. -/
 theorem mem_graph_apply (f : CompactPartialMap X Y) (x : f.dom) :
-    ((x : X), f.apply x) ∈ f.graph := (mem_dom_iff.mp x.2).choose_spec
+    ((x : X), f.apply x) ∈ f.graph := (mem_dom_iff.mp x.property).choose_spec
 
 /-- Every value `f.apply x` belongs to `f.cod`. -/
 theorem apply_mem_cod (f : CompactPartialMap X Y) (x : f.dom) : f.apply x ∈ f.cod :=
-  mem_cod_iff.mpr ⟨x.1, f.mem_graph_apply x⟩
+  mem_cod_iff.mpr ⟨x.val, f.mem_graph_apply x⟩
 
 /-- If `(x, y) ∈ f.graph` for `x : f.dom`, then `f.apply x = y`. -/
 theorem apply_eq_of_mem_graph {f : CompactPartialMap X Y} {x : f.dom} {y : Y}
@@ -277,7 +279,8 @@ theorem tendsto_apply_of_tendsto [T2Space X] {ι : Type*} {l : Filter ι}
 `f : CompactPartialMap X Y`. -/
 @[fun_prop] theorem continuous_apply [T2Space X] (f : CompactPartialMap X Y) : Continuous f.apply :=
   continuous_iff_continuousAt.mpr fun x ↦
-    tendsto_apply_of_tendsto tendsto_const_nhds (fun y : f.dom ↦ y.2) continuousAt_subtype_val x.2
+    tendsto_apply_of_tendsto tendsto_const_nhds
+        (fun y : f.dom ↦ y.property) continuousAt_subtypeVal x.property
 
 /-- Bundled continuous map `C(f.dom, Y)` associated with `f : CompactPartialMap X Y` over a
 Hausdorff domain $X$. -/
@@ -298,7 +301,7 @@ compact subset `Z : NonemptyCompacts X`. -/
 @[expose]
 def ofContinuous {Z : NonemptyCompacts X} (g : C(Z, Y)) : CompactPartialMap X Y where
   graph := ⟨⟨Set.range (fun z : Z ↦ ((z : X), g z)),
-    isCompact_range (continuous_subtype_val.prodMk g.continuous)⟩, Set.range_nonempty _⟩
+    isCompact_range (continuous_subtypeVal.prodMk g.continuous)⟩, Set.range_nonempty _⟩
   single_valued := by
     rintro x y₁ y₂ ⟨z₁, hz₁⟩ ⟨z₂, hz₂⟩
     have hz12 : z₁ = z₂ := Subtype.ext ((congrArg Prod.fst hz₁).trans (congrArg Prod.fst hz₂).symm)
@@ -320,7 +323,7 @@ def ofContinuous {Z : NonemptyCompacts X} (g : C(Z, Y)) : CompactPartialMap X Y 
   refine ⟨?_, fun hx ↦ ⟨g ⟨x, hx⟩, ⟨x, hx⟩, rfl⟩⟩
   rintro ⟨y, z, hz⟩
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj hz
-  exact z.2
+  exact z.property
 
 /-- Evaluating `CompactPartialMap.ofContinuous g` agrees with `g`. -/
 theorem apply_ofContinuous {Z : NonemptyCompacts X} (g : C(Z, Y)) {x : X}
@@ -340,7 +343,7 @@ theorem apply_ofContinuous {Z : NonemptyCompacts X} (g : C(Z, Y)) {x : X}
   refine ⟨?_, fun ⟨hx, hy⟩ ↦ ⟨⟨x, hx⟩, Prod.ext rfl hy⟩⟩
   rintro ⟨z, hz⟩
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj hz
-  exact ⟨z.2, rfl⟩
+  exact ⟨z.property, rfl⟩
 
 end Basic
 
@@ -794,23 +797,23 @@ noncomputable def toHomeomorph [T2Space X] [T2Space Y] (h : CompactPartialHomeo 
     h.dom ≃ₜ h.cod where
   toFun x := ⟨h.apply x, h.apply_mem_cod x⟩
   invFun y :=
-    ⟨h.symm.apply ⟨y.1, (le_of_eq h.dom_symm.symm) y.2⟩,
+    ⟨h.symm.apply ⟨y.val, (le_of_eq h.dom_symm.symm) y.property⟩,
       (le_of_eq h.cod_symm)
-        (h.symm.apply_mem_cod ⟨y.1, (le_of_eq h.dom_symm.symm) y.2⟩)⟩
+        (h.symm.apply_mem_cod ⟨y.val, (le_of_eq h.dom_symm.symm) y.property⟩)⟩
   left_inv x := Subtype.ext <|
     h.symm.apply_eq_of_mem_graph
       (x := ⟨h.apply x, (le_of_eq h.dom_symm.symm) (h.apply_mem_cod x)⟩)
       (mem_graph_symm_iff.mpr (h.mem_graph_apply x))
   right_inv y := Subtype.ext <|
     h.apply_eq_of_mem_graph
-      (x := ⟨h.symm.apply ⟨y.1, (le_of_eq h.dom_symm.symm) y.2⟩,
+      (x := ⟨h.symm.apply ⟨y.val, (le_of_eq h.dom_symm.symm) y.property⟩,
         (le_of_eq h.cod_symm)
-          (h.symm.apply_mem_cod ⟨y.1, (le_of_eq h.dom_symm.symm) y.2⟩)⟩)
+          (h.symm.apply_mem_cod ⟨y.val, (le_of_eq h.dom_symm.symm) y.property⟩)⟩)
       (mem_graph_symm_iff.mp
-        (h.symm.mem_graph_apply ⟨y.1, (le_of_eq h.dom_symm.symm) y.2⟩))
+        (h.symm.mem_graph_apply ⟨y.val, (le_of_eq h.dom_symm.symm) y.property⟩))
   continuous_toFun := h.continuous_apply.subtype_mk _
   continuous_invFun :=
-    ((h.symm.continuous_apply.comp (continuous_subtype_val.subtype_mk _)).subtype_mk _)
+    ((h.symm.continuous_apply.comp (continuous_subtypeVal.subtype_mk _)).subtype_mk _)
 
 /-- Evaluating `h.toHomeomorph` agrees with `h.apply`. -/
 @[simp, grind =] theorem coe_toHomeomorph_apply [T2Space X] [T2Space Y]
@@ -820,7 +823,7 @@ noncomputable def toHomeomorph [T2Space X] [T2Space Y] (h : CompactPartialHomeo 
 @[simp, grind =] theorem coe_toHomeomorph_symm_apply [T2Space X] [T2Space Y]
     (h : CompactPartialHomeo X Y) (y : h.cod) :
     ((h.toHomeomorph).symm y : X) =
-      h.symm.apply ⟨y.1, (le_of_eq h.dom_symm.symm) y.2⟩ := rfl
+      h.symm.apply ⟨y.val, (le_of_eq h.dom_symm.symm) y.property⟩ := rfl
 
 end Basic
 
@@ -881,7 +884,7 @@ and `W : NonemptyCompacts Y` as a `CompactPartialHomeo X Y`. -/
 def ofHomeomorph {Z : NonemptyCompacts X} {W : NonemptyCompacts Y} (h : Z ≃ₜ W) :
     CompactPartialHomeo X Y where
   toCompactPartialMap :=
-    CompactPartialMap.ofContinuous ⟨Subtype.val ∘ h, continuous_subtype_val.comp h.continuous⟩
+    CompactPartialMap.ofContinuous ⟨Subtype.val ∘ h, continuous_subtypeVal.comp h.continuous⟩
   inj_on := by
     rintro x₁ x₂ y ⟨z₁, hz₁⟩ ⟨z₂, hz₂⟩
     have hz_eq : z₁ = z₂ :=
@@ -901,7 +904,7 @@ def ofHomeomorph {Z : NonemptyCompacts X} {W : NonemptyCompacts Y} (h : Z ≃ₜ
   simp only [ofHomeomorph, CompactPartialMap.graph_ofContinuous, Set.mem_range,
     ContinuousMap.coe_mk, Function.comp_apply, Prod.mk.injEq]
   refine ⟨?_, fun hy ↦ ⟨(h.symm ⟨y, hy⟩ : X), h.symm ⟨y, hy⟩, rfl, by simp⟩⟩
-  rintro ⟨x, z, rfl, rfl⟩; exact (h z).2
+  rintro ⟨x, z, rfl, rfl⟩; exact (h z).property
 
 /-- Evaluating `(ofHomeomorph h).toHomeomorph` agrees with `h` on any point of `Z`. -/
 theorem coe_toHomeomorph_ofHomeomorph [T2Space X] [T2Space Y]
@@ -983,8 +986,8 @@ theorem isClosedEmbedding_ofHomeomorph [T2Space X] [T2Space Y]
     rw [h_eq]
     have : LocallyCompactSpace Z := inferInstance
     exact Continuous.nonemptyCompacts_map' continuous_const
-      ((continuous_subtype_val.comp continuous_snd).prodMk
-        (continuous_subtype_val.comp continuous_eval))
+      ((continuous_subtypeVal.comp continuous_snd).prodMk
+        (continuous_subtypeVal.comp continuous_eval))
   -- Step 3: Inducing via pullback of Vietoris upper subbasic opens, then conclude closed range.
   have hind : Topology.IsInducing (ofHomeomorph : (Z ≃ₜ W) → CompactPartialHomeo X Y) := by
     refine ⟨le_antisymm hcont.le_induced ?_⟩
@@ -996,7 +999,7 @@ theorem isClosedEmbedding_ofHomeomorph [T2Space X] [T2Space Y]
     obtain ⟨V', hV'o, rfl⟩ := isOpen_induced_iff.mp hU
     let Ω : Set (X × Y) := ((Subtype.val '' K)ᶜ ×ˢ univ) ∪ (univ ×ˢ V')
     have hΩo : IsOpen Ω :=
-      (((hK.image continuous_subtype_val).isClosed.isOpen_compl).prod isOpen_univ).union
+      (((hK.image continuous_subtypeVal).isClosed.isOpen_compl).prod isOpen_univ).union
         (isOpen_univ.prod hV'o)
     refine ⟨graph ⁻¹' NonemptyCompacts.vietorisUpper Ω,
       (NonemptyCompacts.isOpen_vietorisUpper hΩo).preimage continuous_graph, ?_⟩

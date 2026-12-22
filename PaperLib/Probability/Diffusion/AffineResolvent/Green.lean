@@ -41,6 +41,11 @@ volatility $\sigma > 0$, and resolvent parameter $\lambda > 0$:
   `ProbabilityTheory.affineResolventOp_abs_le`,
   `ProbabilityTheory.tendsto_affineResolventOp_zero_of_neg`.
 * `ProbabilityTheory.affineGreen_zero_drift_witness`.
+
+## References
+
+* Platon Promyslov, *Smoothness of the survival probability in models with a random environment:
+  the annuity and mixed cases*, arXiv:2608.06565 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -31,6 +31,12 @@ neighborhoods and directional proximal normal cones in
   `VariationalAnalysis.polarCone_dirClarkeTangentCone_eq_dirClarkeNormalCone`,
   `VariationalAnalysis.polarCone_span_dirLimitingNormalCone_eq_linealitySpace_dirClarkeTangentCone`,
   `VariationalAnalysis.linealitySpace_dirClarkeTangentCone_le_posTangentConeAt`.
+
+## References
+
+* Matúš Benko, Helmut Gfrerer, Jane J. Ye, Jin Zhang, Jinchuan Zhou, *Second-Order Optimality
+  Conditions for General Nonconvex Optimization Problems and Variational Analysis of Disjunctive
+  Systems*, arXiv:2203.10015 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -500,7 +506,8 @@ private lemma exists_seq_mem_innerProximalNormalCone_of_mem_innerFrechetNormalCo
 private lemma innerProximalNormalCone_posTangentConeAt_subset_dirLimitingNormalCone {S : Set H}
     (hS : IsClosed S) {z p : H} (hz : z ∈ S) :
     innerProximalNormalCone (posTangentConeAt S z) p ⊆ dirLimitingNormalCone S z p := by
-  rintro v ⟨hp_tan, γ, hγ, hb⟩
+  intro v hv
+  obtain ⟨hp_tan, γ, hγ, hb⟩ := mem_innerProximalNormalCone_iff.mp hv
   let s : ℝ := 1 / (4 * γ); have hs_pos : 0 < s := by dsimp [s]; positivity
   have hquad : ∀ y ∈ posTangentConeAt S z,
       ‖s • v‖ ^ 2 + (1 / 2 : ℝ) * ‖y - p‖ ^ 2 ≤ ‖(p + s • v) - y‖ ^ 2 := fun y hy ↦ by
@@ -948,7 +955,7 @@ theorem polarCone_dirClarkeTangentCone_ne_dirClarkeNormalCone_Iic_zero :
     polarCone_univ_eq_singleton_zero, dirClarkeNormalCone_of_notMem_posTangentConeAt hw_not,
     by rw [dirClarkeTangentCone_of_notMem_posTangentConeAt (Set.mem_Iic.mpr le_rfl) hw_not,
       polarCone_univ_eq_singleton_zero, dirClarkeNormalCone_of_notMem_posTangentConeAt hw_not]
-       exact singleton_ne_empty 0⟩
+       exact (singleton_nonempty 0).ne_empty⟩
 
 /-- Boundary bipolar counterexample in `EuclideanSpace ℝ (Fin 2)`: at `z = 0 ∈ coordAxesSet` and
 `w = e₀ + e₁ ∉ posTangentConeAt coordAxesSet 0`,
@@ -982,7 +989,7 @@ theorem polarCone_dirClarkeTangentCone_ne_dirClarkeNormalCone_coordAxesSet :
     polarCone_univ_eq_singleton_zero, dirClarkeNormalCone_of_notMem_posTangentConeAt hw_not,
     by rw [dirClarkeTangentCone_of_notMem_posTangentConeAt zero_mem_coordAxesSet hw_not,
       polarCone_univ_eq_singleton_zero, dirClarkeNormalCone_of_notMem_posTangentConeAt hw_not]
-       exact singleton_ne_empty 0⟩
+       exact (singleton_nonempty 0).ne_empty⟩
 
 end Witnesses
 

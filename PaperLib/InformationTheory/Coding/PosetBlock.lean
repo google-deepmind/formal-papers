@@ -27,6 +27,11 @@ Poset-block codes on `(i : ι) × Fin (π i)` with `P : PartialOrder ι`, reusin
 specializations and relabelings (`unitBlockEquiv`, `blockPermEquiv`), weight polynomials
 (`posetBlockWeightDistribution`, `posetBlockWeightPolynomial`), `AdmitsMacWilliamsIdentity`,
 positive `Fin 1` / discrete `π ≡ 1` theorems, and `Fin 2` witnesses.
+
+## References
+
+* Jerry Anderson Pinheiro, Marcelo Firer, *Classification of poset-block spaces admitting
+  MacWilliams-type identity*, arXiv:1202.6409 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -275,7 +280,7 @@ theorem posetBlockWeight_add_le {ι A : Type*} (P : PartialOrder ι) (π : ι �
     [Finite ι] [Zero A] (u : ((i : ι) × Fin (π i)) → A) :
     posetBlockWeight P π u = 0 ↔ u = 0 := by
   refine ⟨fun h ↦ by_contra fun hu ↦ ?_, fun hu ↦ hu ▸ posetBlockWeight_zero P π⟩
-  obtain ⟨i, hi⟩ := Set.nonempty_iff_ne_empty.mpr ((blockSupport_eq_empty_iff π u).not.mpr hu)
+  obtain ⟨i, hi⟩ := Set.ne_empty_iff_nonempty.mp ((blockSupport_eq_empty_iff π u).not.mpr hu)
   let _ : Nonempty (posetBlockSupport P π u) :=
     ⟨⟨i, blockSupport_subset_posetBlockSupport P π u hi⟩⟩
   exact absurd (h ▸ (Nat.card_pos : 0 < Nat.card (posetBlockSupport P π u))) (Nat.lt_irrefl 0)
@@ -563,20 +568,20 @@ theorem posetBlockWeightDistribution_eq_card_filter {ι A : Type*} (P : PartialO
     posetBlockWeightDistribution P π C 0 = 1 := by
   rw [posetBlockWeightDistribution_def, Nat.card_eq_one_iff_exists]
   exact ⟨⟨0, h0, posetBlockWeight_zero P π⟩,
-    fun u ↦ Subtype.ext ((posetBlockWeight_eq_zero_iff P π u.1).mp u.2.2)⟩
+    fun u ↦ Subtype.ext ((posetBlockWeight_eq_zero_iff P π u.val).mp u.property.2)⟩
 
 theorem posetBlockWeightDistribution_eq_zero_of_card_lt {ι A : Type*} (P : PartialOrder ι)
     (π : ι → ℕ) [Fintype ι] [Zero A] (C : Set (((i : ι) × Fin (π i)) → A)) {w : ℕ}
     (hw : Fintype.card ι < w) : posetBlockWeightDistribution P π C w = 0 := by
   rw [posetBlockWeightDistribution_def, Nat.card_eq_zero]
-  exact .inl ⟨fun u ↦ ((posetBlockWeight_le_card P π u.1).trans_lt hw).ne u.2.2⟩
+  exact .inl ⟨fun u ↦ ((posetBlockWeight_le_card P π u.val).trans_lt hw).ne u.property.2⟩
 
 theorem posetBlockWeightDistribution_ne_zero_iff {ι A : Type*} (P : PartialOrder ι)
     (π : ι → ℕ) [Zero A] {C : Set (((i : ι) × Fin (π i)) → A)} (hC : C.Finite) {w : ℕ} :
     posetBlockWeightDistribution P π C w ≠ 0 ↔ ∃ u ∈ C, posetBlockWeight P π u = w := by
   classical
   rw [posetBlockWeightDistribution_eq_card_filter P π hC, Ne, Finset.card_eq_zero, ← Ne,
-    ← Finset.nonempty_iff_ne_empty]; simp [Finset.Nonempty]
+    Finset.ne_empty_iff_nonempty]; simp [Finset.Nonempty]
 
 theorem sum_posetBlockWeightDistribution {ι A : Type*} (P : PartialOrder ι) (π : ι → ℕ)
     [Fintype ι] [Zero A] {C : Set (((i : ι) × Fin (π i)) → A)} (hC : C.Finite) :
@@ -626,7 +631,7 @@ theorem posetBlockWeightPolynomial_def {ι A : Type*} [Fintype ι] (P : PartialO
     (posetBlockWeightPolynomial P π C).coeff w = posetBlockWeightDistribution P π C w := by
   rw [posetBlockWeightPolynomial_def, Polynomial.finsetSum_coeff]
   simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq', ite_eq_left_iff]; intro hw
+  rw [Finset.sum_ite_eq, ite_eq_left_iff]; intro hw
   rw [posetBlockWeightDistribution_eq_zero_of_card_lt P π C (by simpa [Nat.lt_succ_iff] using hw),
     Nat.cast_zero]
 

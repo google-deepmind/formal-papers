@@ -931,7 +931,7 @@ noncomputable def affineChartEquiv {μ : R} (h3 : IsUnit (3 : R)) (hμ : IsUnit 
         P.1 + P.2.1 + μ * P.2.2 = 1} ≃
       {Q : R × R // (WeierstrassCurve.hesseWeierstrass μ).toAffine.Equation Q.1 Q.2} where
   toFun P :=
-    ⟨affineChartToWeierstrassCoords μ P.1, by
+    ⟨affineChartToWeierstrassCoords μ P.val, by
       rcases P with ⟨⟨U, V, W⟩, hH, hZ⟩
       rw [homogEquation_iff] at hH; rw [WeierstrassCurve.Affine.equation_iff]
       simp only [WeierstrassCurve.hesseWeierstrass_a₁, WeierstrassCurve.hesseWeierstrass_a₂,
@@ -941,7 +941,7 @@ noncomputable def affineChartEquiv {μ : R} (h3 : IsUnit (3 : R)) (hμ : IsUnit 
       have hid := affineChart_cubicForm_identity hZ
       grobner⟩
   invFun Q :=
-    ⟨weierstrassCoordsToAffineChart h3 hμ Q.1, by
+    ⟨weierstrassCoordsToAffineChart h3 hμ Q.val, by
       rcases Q with ⟨⟨X, Y⟩, hW⟩; dsimp only at hW ⊢
       set P := weierstrassCoordsToAffineChart h3 hμ (X, Y)
       obtain ⟨hXY, hZ⟩ := affineChart_right_inv h3 hμ (X, Y)
@@ -957,8 +957,8 @@ noncomputable def affineChartEquiv {μ : R} (h3 : IsUnit (3 : R)) (hμ : IsUnit 
         WeierstrassCurve.hesseWeierstrass_a₃, WeierstrassCurve.hesseWeierstrass_a₄,
         WeierstrassCurve.hesseWeierstrass_a₆] at hW
       linear_combination hid + hW⟩
-  left_inv P := Subtype.ext (affineChart_left_inv h3 hμ P.2.2)
-  right_inv Q := Subtype.ext (affineChart_right_inv h3 hμ Q.1).1
+  left_inv P := Subtype.ext (affineChart_left_inv h3 hμ P.property.2)
+  right_inv Q := Subtype.ext (affineChart_right_inv h3 hμ Q.val).1
 
 /-- Coercing `affineChartEquiv h3 hμ P` to `R × R` gives `affineChartToWeierstrassCoords μ P.1`. -/
 @[simp] theorem coe_affineChartEquiv_apply {μ : R} (h3 : IsUnit (3 : R)) (hμ : IsUnit (μ ^ 3 - 1))
@@ -966,14 +966,14 @@ noncomputable def affineChartEquiv {μ : R} (h3 : IsUnit (3 : R)) (hμ : IsUnit 
       P.1 + P.2.1 + μ * P.2.2 = 1}) :
     ((affineChartEquiv h3 hμ P :
       {Q : R × R // (WeierstrassCurve.hesseWeierstrass μ).toAffine.Equation Q.1 Q.2}) : R × R) =
-      affineChartToWeierstrassCoords μ P.1 := by rfl
+      affineChartToWeierstrassCoords μ P.val := by rfl
 
 /-- Coercing `(affineChartEquiv h3 hμ).symm Q` gives `weierstrassCoordsToAffineChart h3 hμ Q.1`. -/
 @[simp] theorem coe_affineChartEquiv_symm_apply {μ : R} (h3 : IsUnit (3 : R))
     (hμ : IsUnit (μ ^ 3 - 1))
     (Q : {Q : R × R // (WeierstrassCurve.hesseWeierstrass μ).toAffine.Equation Q.1 Q.2}) :
     ((affineChartEquiv h3 hμ).symm Q : R × R × R) =
-      weierstrassCoordsToAffineChart h3 hμ Q.1 := by rfl
+      weierstrassCoordsToAffineChart h3 hμ Q.val := by rfl
 
 end LinearEquivalence
 

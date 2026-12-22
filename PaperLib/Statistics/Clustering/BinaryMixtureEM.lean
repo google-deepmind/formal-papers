@@ -74,6 +74,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   `doi:10.1111/j.2517-6161.1977.tb01600.x`.
 * Y. Zhang, X. Chen, D. Zhou, and M. I. Jordan, "Spectral methods meet EM: a provably optimal
   algorithm for crowdsourcing", `arXiv:1406.3824` (2014), `doi:10.48550/arxiv.1406.3824`.
+* Ashwin Verma, Soheil Mohajer, Behrouz Touri, *Multi-Agent Fact Checking*, arXiv:2503.02116
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

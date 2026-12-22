@@ -133,13 +133,13 @@ $\alpha \ne 0$ to $\ell_R(a) - \ell_R(b)$ for $(a, b) = \mathrm{sec}_{R^0}(\alph
 noncomputable def boundaryVal (α : K) : ℤ := by
   classical exact if α = 0 then 0
     else (factorLength (IsLocalization.sec R⁰ α).1 : ℤ) -
-      (factorLength (IsLocalization.sec R⁰ α).2.1 : ℤ)
+      (factorLength (IsLocalization.sec R⁰ α).2.val : ℤ)
 
 variable (R) in
 /-- Unfolding equation for `IsHalfFactorialMonoid.boundaryVal`. -/
 lemma boundaryVal_def (α : K) : boundaryVal R α = @ite ℤ (α = 0) (Classical.propDecidable _) 0
     ((factorLength (IsLocalization.sec R⁰ α).1 : ℤ) -
-      (factorLength (IsLocalization.sec R⁰ α).2.1 : ℤ)) := (rfl)
+      (factorLength (IsLocalization.sec R⁰ α).2.val : ℤ)) := (rfl)
 
 variable (R) in
 /-- Coykendall's boundary valuation maps $0 \in K$ to $0 \in \mathbb{Z}$. -/
@@ -167,16 +167,16 @@ theorem boundaryVal_eq_sub_of_mul_eq {α : K} (hα : α ≠ 0) {a b : R} (hb : b
     boundaryVal R α = (factorLength a : ℤ) - (factorLength b : ℤ) := by
   classical
   simp only [boundaryVal, hα, ↓reduceIte]; set s := IsLocalization.sec R⁰ α
-  have hs : α * algebraMap R K s.2.1 = algebraMap R K s.1 := IsLocalization.sec_spec R⁰ α
-  have hs2 : s.2.1 ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp s.2.2
+  have hs : α * algebraMap R K s.2.val = algebraMap R K s.1 := IsLocalization.sec_spec R⁰ α
+  have hs2 : s.2.val ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp s.2.property
   have ha := ne_zero_of_mul_algebraMap_eq hα hb heq
   have hs1 := ne_zero_of_mul_algebraMap_eq hα hs2 hs
-  have hcross : s.1 * b = a * s.2.1 := IsFractionRing.injective R K <| by
-    calc algebraMap R K (s.1 * b) = (α * algebraMap R K s.2.1) * algebraMap R K b := by
+  have hcross : s.1 * b = a * s.2.val := IsFractionRing.injective R K <| by
+    calc algebraMap R K (s.1 * b) = (α * algebraMap R K s.2.val) * algebraMap R K b := by
           rw [map_mul, hs]
-      _ = (α * algebraMap R K b) * algebraMap R K s.2.1 := by ring
-      _ = algebraMap R K (a * s.2.1) := by rw [heq, map_mul]
-  have hlen : factorLength s.1 + factorLength b = factorLength a + factorLength s.2.1 := by
+      _ = (α * algebraMap R K b) * algebraMap R K s.2.val := by ring
+      _ = algebraMap R K (a * s.2.val) := by rw [heq, map_mul]
+  have hlen : factorLength s.1 + factorLength b = factorLength a + factorLength s.2.val := by
     rw [← factorLength_mul hs1 hb, hcross, factorLength_mul ha hs2]
   omega
 
@@ -213,11 +213,11 @@ elements $\alpha, \beta \in K^\times$ over a half-factorial domain $R$. -/
 theorem boundaryVal_mul {α β : K} (hα : α ≠ 0) (hβ : β ≠ 0) :
     boundaryVal R (α * β) = boundaryVal R α + boundaryVal R β := by
   set sα := IsLocalization.sec R⁰ α; set sβ := IsLocalization.sec R⁰ β
-  have hsα : α * algebraMap R K sα.2.1 = algebraMap R K sα.1 := IsLocalization.sec_spec R⁰ α
-  have hsβ : β * algebraMap R K sβ.2.1 = algebraMap R K sβ.1 := IsLocalization.sec_spec R⁰ β
-  have hsα2 : sα.2.1 ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp sα.2.2
-  have hsβ2 : sβ.2.1 ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp sβ.2.2
-  have hmul : (α * β) * algebraMap R K (sα.2.1 * sβ.2.1) = algebraMap R K (sα.1 * sβ.1) := by
+  have hsα : α * algebraMap R K sα.2.val = algebraMap R K sα.1 := IsLocalization.sec_spec R⁰ α
+  have hsβ : β * algebraMap R K sβ.2.val = algebraMap R K sβ.1 := IsLocalization.sec_spec R⁰ β
+  have hsα2 : sα.2.val ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp sα.2.property
+  have hsβ2 : sβ.2.val ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp sβ.2.property
+  have hmul : (α * β) * algebraMap R K (sα.2.val * sβ.2.val) = algebraMap R K (sα.1 * sβ.1) := by
     rw [map_mul, map_mul, ← hsα, ← hsβ]; ring
   rw [boundaryVal_eq_sub_of_mul_eq (mul_ne_zero hα hβ) (mul_ne_zero hsα2 hsβ2) hmul,
     boundaryVal_eq_sub_of_mul_eq hα hsα2 hsα, boundaryVal_eq_sub_of_mul_eq hβ hsβ2 hsβ,

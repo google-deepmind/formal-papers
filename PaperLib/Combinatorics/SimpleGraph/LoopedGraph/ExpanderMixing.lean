@@ -60,6 +60,11 @@ All results are proved under standard Lean axioms.
   `LoopedGraph.isNdlGraph_bot_withLoops_univ`,
   `LoopedGraph.not_isNdlGraph_bot_withLoops_univ_fin_two`,
   `LoopedGraph.exists_regular_not_isNdlGraph`.
+
+## References
+
+* Dror Chawin, Ishay Haviv, *Nearly Orthogonal Sets over Finite Fields*, arXiv:2402.08274 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

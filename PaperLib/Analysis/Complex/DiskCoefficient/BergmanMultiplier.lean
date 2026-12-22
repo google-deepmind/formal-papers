@@ -43,6 +43,11 @@ $2 \le p < \infty$: the diagonal multiplier $k^{2/p - 1/2}$ maps $\ell^2$ bounde
 * `Complex.DiskBergmanSpace.norm_mkOfDifferentiableOn_sum_rpow_mul_pow_le`: pointwise polynomial
   `mkOfDifferentiableOn` variant.
 * `Complex.DiskBergmanSpace.norm_sum_rpow_mul_monomial_fin_le`: `Fin n → ℂ` indexed variant.
+
+## References
+
+* Mostafa Hassanlou, Hamid Vaezi, *Weighted composition operators on weak vector-valued weighted
+  Bergman spaces and Hardy spaces*, arXiv:1211.6399 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -950,36 +955,36 @@ theorem norm_mkOfDifferentiableOn_sum_rpow_mul_pow_le {p : ℝ} (hp : 2 ≤ p) (
 theorem norm_sum_rpow_mul_monomial_fin_le {p : ℝ} (hp : 2 ≤ p) (n : ℕ) (c : Fin n → ℂ) :
     let _ : Fact (1 ≤ p) := ⟨by linarith⟩
     ‖∑ j : Fin n,
-        (c j * ((((j.1 + 1 : ℕ) : ℝ) ^ (2 / p - 1 / 2) : ℝ) : ℂ)) •
-          monomial p (j.1 + 1)‖ ≤
+        (c j * ((((j.val + 1 : ℕ) : ℝ) ^ (2 / p - 1 / 2) : ℝ) : ℂ)) •
+          monomial p (j.val + 1)‖ ≤
       bergmanCoeffMultiplierConst p * √(∑ j : Fin n, ‖c j‖ ^ 2) := by
   let _ : Fact (1 ≤ p) := ⟨by linarith⟩
   let c' : ℕ → ℂ := fun k ↦ if h : 1 ≤ k ∧ k ≤ n then c ⟨k - 1, by omega⟩ else 0
-  have hc'_apply : ∀ j : Fin n, c' (j.1 + 1) = c j := fun j ↦ by
-    have hj : 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ n := ⟨by omega, j.2⟩
-    change (if h : 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ n then c ⟨j.1 + 1 - 1, _⟩ else 0) = c j
+  have hc'_apply : ∀ j : Fin n, c' (j.val + 1) = c j := fun j ↦ by
+    have hj : 1 ≤ j.val + 1 ∧ j.val + 1 ≤ n := ⟨by omega, j.isLt⟩
+    change (if h : 1 ≤ j.val + 1 ∧ j.val + 1 ≤ n then c ⟨j.val + 1 - 1, _⟩ else 0) = c j
     rw [dite_eq_left hj]
     congr 1
   have hsum_eq :
       (∑ j : Fin n,
-          (c j * ((((j.1 + 1 : ℕ) : ℝ) ^ (2 / p - 1 / 2) : ℝ) : ℂ)) •
-            monomial p (j.1 + 1)) =
+          (c j * ((((j.val + 1 : ℕ) : ℝ) ^ (2 / p - 1 / 2) : ℝ) : ℂ)) •
+            monomial p (j.val + 1)) =
         ∑ k ∈ Finset.Icc 1 n,
           (c' k * (((k : ℝ) ^ (2 / p - 1 / 2) : ℝ) : ℂ)) • monomial p k := by
-    refine Finset.sum_bij (fun j _ ↦ j.1 + 1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨by omega, j.2⟩)
+    refine Finset.sum_bij (fun j _ ↦ j.val + 1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨by omega, j.isLt⟩)
       (fun j₁ _ j₂ _ h ↦ Fin.ext (by omega))
       (fun k hk ↦ ⟨⟨k - 1, by have h := Finset.mem_Icc.mp hk; omega⟩, Finset.mem_univ _,
         by have h := Finset.mem_Icc.mp hk; dsimp; omega⟩)
       fun j _ ↦ by rw [hc'_apply j]
   have hnorm_eq : ∑ j : Fin n, ‖c j‖ ^ 2 = ∑ k ∈ Finset.Icc 1 n, ‖c' k‖ ^ 2 := by
-    refine Finset.sum_bij (fun j _ ↦ j.1 + 1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨by omega, j.2⟩)
+    refine Finset.sum_bij (fun j _ ↦ j.val + 1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨by omega, j.isLt⟩)
       (fun j₁ _ j₂ _ h ↦ Fin.ext (by omega))
       (fun k hk ↦ ⟨⟨k - 1, by have h := Finset.mem_Icc.mp hk; omega⟩, Finset.mem_univ _,
         by have h := Finset.mem_Icc.mp hk; dsimp; omega⟩)
       fun j _ ↦ by rw [hc'_apply j]
   change ‖∑ j : Fin n,
-      (c j * ((((j.1 + 1 : ℕ) : ℝ) ^ (2 / p - 1 / 2) : ℝ) : ℂ)) •
-        monomial p (j.1 + 1)‖ ≤
+      (c j * ((((j.val + 1 : ℕ) : ℝ) ^ (2 / p - 1 / 2) : ℝ) : ℂ)) •
+        monomial p (j.val + 1)‖ ≤
     bergmanCoeffMultiplierConst p * √(∑ j : Fin n, ‖c j‖ ^ 2)
   rw [hsum_eq, hnorm_eq]
   exact norm_sum_rpow_mul_monomial_le hp n c'

@@ -397,16 +397,17 @@ private theorem exists_linearMap_beurlingL2 :
       zero_mem' := MemLp.zero
       smul_mem' := fun c _ hs ↦ hs.const_smul c }
   let T₀ : S →ₗ[ℂ] (ℂ →ₘ[volume] ℂ) :=
-    { toFun := fun s ↦ (TauCeti.beurlingL2 ℂ (s.2.toLp s) : ℂ →ₘ[volume] ℂ)
+    { toFun := fun s ↦ (TauCeti.beurlingL2 ℂ (s.property.toLp s) : ℂ →ₘ[volume] ℂ)
       map_add' := fun a b ↦ by
-        have h : TauCeti.beurlingL2 ℂ ((a + b).2.toLp (↑(a + b) : SimpleFunc ℂ ℂ)) =
-            TauCeti.beurlingL2 ℂ (a.2.toLp a) + TauCeti.beurlingL2 ℂ (b.2.toLp b) := by
+        have h : TauCeti.beurlingL2 ℂ ((a + b).property.toLp (↑(a + b) : SimpleFunc ℂ ℂ)) =
+            TauCeti.beurlingL2 ℂ (a.property.toLp a) +
+              TauCeti.beurlingL2 ℂ (b.property.toLp b) := by
           rw [← map_add, ← MemLp.toLp_add]
           exact congrArg (TauCeti.beurlingL2 ℂ) (MemLp.toLp_congr _ _ (by simp))
         exact congrArg (fun u : Lp ℂ 2 (volume : Measure ℂ) ↦ (u : ℂ →ₘ[volume] ℂ)) h
       map_smul' := fun c a ↦ by
-        have h : TauCeti.beurlingL2 ℂ ((c • a).2.toLp (↑(c • a) : SimpleFunc ℂ ℂ)) =
-            c • TauCeti.beurlingL2 ℂ (a.2.toLp a) := by
+        have h : TauCeti.beurlingL2 ℂ ((c • a).property.toLp (↑(c • a) : SimpleFunc ℂ ℂ)) =
+            c • TauCeti.beurlingL2 ℂ (a.property.toLp a) := by
           rw [← map_smul, ← MemLp.toLp_const_smul]
           exact congrArg (TauCeti.beurlingL2 ℂ) (MemLp.toLp_congr _ _ (by simp))
         exact congrArg (fun u : Lp ℂ 2 (volume : Measure ℂ) ↦ (u : ℂ →ₘ[volume] ℂ)) h }
@@ -521,7 +522,7 @@ theorem exists_beurlingLp_mul_lt_one_sb {k : ℝ} (hk0 : 0 ≤ k) (hk1 : k < 1) 
         exact (h2 (hs.toLp s)).trans_eq (by rw [eLpNorm_congr_ae hs.coeFn_toLp])
       · have htop : eLpNorm s 2 volume = ⊤ := by
           by_contra hne
-          exact hs (lt_top_iff_ne_top.2 hne)
+          exact hs ((memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (lt_top_iff_ne_top.2 hne))
         rw [htop, ENNReal.mul_top (by simp)]
         exact le_top
     · by_cases hs : MemLp s 2 volume
@@ -529,24 +530,15 @@ theorem exists_beurlingLp_mul_lt_one_sb {k : ℝ} (hk0 : 0 ≤ k) (hk1 : k < 1) 
         exact (h4 (hs.toLp s)).trans_eq (by rw [eLpNorm_congr_ae hs.coeFn_toLp])
       · have htop : eLpNorm s 4 volume = ⊤ := by
           by_contra hne
-          exact hs (simpleFunc_memLp_two_of_memLp_four (lt_top_iff_ne_top.2 hne))
+          exact hs (simpleFunc_memLp_two_of_memLp_four
+            ((memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (lt_top_iff_ne_top.2 hne)))
         rw [htop, ENNReal.mul_top (by exact_mod_cast hM₁_ne)]
         exact le_top
   have hLp : ∀ u : Lp ℂ 2 (volume : Measure ℂ),
       eLpNorm (TauCeti.beurlingL2 ℂ u) p volume ≤
-        ((M₁ ^ θ : ℝ≥0) : ℝ≥0∞) * eLpNorm u p volume := by
-    intro u
-    by_cases hup : MemLp u p volume
-    · exact ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
-        (TauCeti.beurlingL2 ℂ) hp1.le hp_top hsimple u hup
-    · have htop : eLpNorm u p volume = ⊤ := by
-        by_contra hne
-        exact hup (lt_top_iff_ne_top.2 hne)
-      have hM_ne : ((M₁ ^ θ : ℝ≥0) : ℝ≥0∞) ≠ 0 := by
-        rw [ne_eq, ENNReal.coe_eq_zero]
-        exact (NNReal.rpow_pos (by exact_mod_cast hM₁_pos)).ne'
-      rw [htop, ENNReal.mul_top hM_ne]
-      exact le_top
+        ((M₁ ^ θ : ℝ≥0) : ℝ≥0∞) * eLpNorm u p volume :=
+    Continuous.eLpNorm_apply_le_of_forall_simpleFunc (TauCeti.beurlingL2 ℂ).continuous
+      ENNReal.ofNat_ne_top hsimple
   have hnorm : ‖TauCeti.beurlingLp (F := ℂ) p hp1 hp_top‖ ≤ (M₁ ^ θ : ℝ≥0) :=
     TauCeti.norm_beurlingLp_le hp1 hp_top hLp
   refine ⟨p, hfact, hp1, hp_top, hp_gt2, hp_lt4, ?_⟩
@@ -565,33 +557,37 @@ theorem beurlingLp_ae_eq_beurlingL2 {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp1 : 1 <
   have hC' : ∀ g : Lp ℂ 2 (volume : Measure ℂ), MemLp g p volume →
       eLpNorm (TauCeti.beurlingL2 ℂ g) p volume ≤ C * eLpNorm g p volume :=
     fun g _ ↦ hC g
+  have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   set T₂ : Lp ℂ 2 (volume : Measure ℂ) →L[ℝ] Lp ℂ 2 (volume : Measure ℂ) :=
     (TauCeti.beurlingL2 ℂ).restrictScalars ℝ
   set Tp : Lp ℂ p (volume : Measure ℂ) →L[ℝ] Lp ℂ p (volume : Measure ℂ) :=
     (TauCeti.beurlingLp (F := ℂ) p hp1 hp_top).restrictScalars ℝ
-  have hT_eq : Tp = ContinuousLinearMap.strongTypeExtension T₂ C hC' hp_top := by
+  have hT_eq : Tp = LinearMap.strongTypeExtension T₂.toLinearMap C hC' := by
     have hd : DenseRange (SchwartzMap.toLpCLM ℂ ℂ p (volume : Measure ℂ)) :=
       SchwartzMap.denseRange_toLpCLM (E := ℂ) (F := ℂ) (μ := volume) hp_top
     apply ContinuousLinearMap.ext
     intro x
     exact congrFun (hd.equalizer Tp.continuous
-      (ContinuousLinearMap.strongTypeExtension T₂ C hC' hp_top).continuous (funext fun u ↦ by
+      (LinearMap.strongTypeExtension T₂.toLinearMap C hC').continuous (funext fun u ↦ by
         apply Lp.ext
         have h1 : (Tp (u.toLp p volume) : ℂ → ℂ) =ᵐ[volume]
             TauCeti.beurlingL2 ℂ (u.toLp 2 volume) := TauCeti.beurlingLp_toLp hp1 hp_top u
-        have h2 := ContinuousLinearMap.strongTypeExtension_apply_of_memLp T₂ C hC' hp_top
-          (u.toLp 2 volume) ((u.memLp p volume).ae_eq (u.coeFn_toLp 2 volume).symm)
-        have hto : ((u.memLp p volume).ae_eq (u.coeFn_toLp 2 volume).symm).toLp
+        have h2 := LinearMap.strongTypeExtension_apply_of_memLp T₂.toLinearMap C hC' hp_top
+          (u.toLp 2 volume)
+          ((u.memLp p hp0 volume).ae_eq (u.coeFn_toLp (p := 2) (by norm_num) volume).symm)
+        have hto : ((u.memLp p hp0 volume).ae_eq
+            (u.coeFn_toLp (p := 2) (by norm_num) volume).symm).toLp
             (u.toLp 2 volume) = u.toLp p volume := by
           apply Lp.ext
           exact (MemLp.coeFn_toLp _).trans
-            ((u.coeFn_toLp 2 volume).trans (u.coeFn_toLp p volume).symm)
+            ((u.coeFn_toLp (p := 2) (by norm_num) volume).trans
+              (u.coeFn_toLp (p := p) hp0 volume).symm)
         rw [hto] at h2
         exact h1.trans h2.symm)) x
   have hfp' : MemLp (hf2.toLp f : ℂ → ℂ) p volume := hfp.ae_eq hf2.coeFn_toLp.symm
   have hto : hfp'.toLp (hf2.toLp f : ℂ → ℂ) = hfp.toLp f :=
     Lp.ext (hfp'.coeFn_toLp.trans (hf2.coeFn_toLp.trans hfp.coeFn_toLp.symm))
-  have key := ContinuousLinearMap.strongTypeExtension_apply_of_memLp T₂ C hC' hp_top
+  have key := LinearMap.strongTypeExtension_apply_of_memLp T₂.toLinearMap C hC' hp_top
     (hf2.toLp f) hfp'
   rw [← hT_eq, hto] at key
   exact key
@@ -603,7 +599,7 @@ theorem beurlingL2_translateLp (h : ℂ) (f : Lp ℂ 2 (volume : Measure ℂ)) :
   let phase : ℂ → ℂ := fun ξ ↦ (Real.fourierChar (inner ℝ h ξ) : ℂ)
   have hphase_meas : Measurable phase := by
     have hc : Continuous phase :=
-      continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         (continuous_const.inner continuous_id))
     exact hc.measurable
   have hphase_mem : MemLp phase ∞ volume :=
@@ -640,11 +636,12 @@ theorem beurlingL2_translateLp (h : ℂ) (f : Lp ℂ 2 (volume : Measure ℂ)) :
     have hu_int : Integrable (u : ℂ → ℂ) volume := u.integrable
     have huh_int : Integrable (fun z ↦ u (z + h)) volume := hu_int.comp_add_right h
     have huh_L2 : MemLp (fun z ↦ u (z + h)) 2 volume :=
-      (u.memLp 2 volume).comp_measurePreserving (measurePreserving_add_right volume h)
+      (u.memLp 2 (by norm_num) volume).comp_measurePreserving (measurePreserving_add_right volume h)
     have htr_eq : volume.translateLp 2 h (u.toLp 2 volume) = huh_L2.toLp (fun z ↦ u (z + h)) := by
       apply Lp.ext
       filter_upwards [Measure.coeFn_translateLp h (u.toLp 2 volume),
-        (measurePreserving_add_right volume h).quasiMeasurePreserving.ae (u.coeFn_toLp 2 volume),
+        (measurePreserving_add_right volume h).quasiMeasurePreserving.ae
+          (u.coeFn_toLp (p := 2) (by norm_num) volume),
         huh_L2.coeFn_toLp] with z hz1 hz2 hz3
       rw [hz1, Function.comp_apply, hz2, hz3]
     change 𝓕 (volume.translateLp 2 h (u.toLp 2 volume)) =
@@ -654,8 +651,9 @@ theorem beurlingL2_translateLp (h : ℂ) (f : Lp ℂ 2 (volume : Measure ℂ)) :
     have hF1 : ⇑(𝓕 (huh_L2.toLp (fun z ↦ u (z + h))) : Lp ℂ 2 (volume : Measure ℂ)) =ᵐ[volume]
         𝓕 (fun z ↦ u (z + h)) :=
       huh_int.coeFn_fourier_toLp huh_L2
-    have hF2 : ⇑(𝓕 (u.toLp 2 volume) : Lp ℂ 2 (volume : Measure ℂ)) =ᵐ[volume] 𝓕 (u : ℂ → ℂ) :=
-      hu_int.coeFn_fourier_toLp (u.memLp 2 volume)
+    have hF2 : ⇑(𝓕 (u.toLp 2 volume) : Lp ℂ 2 (volume : Measure ℂ)) =ᵐ[volume] 𝓕 (u : ℂ → ℂ) := by
+      rw [u.toLp_of_ne_zero (by norm_num)]
+      exact hu_int.coeFn_fourier_toLp (u.memLp 2 (by norm_num) volume)
     have hshift : 𝓕 (fun z : ℂ ↦ u (z + h)) = fun ξ ↦ phase ξ * 𝓕 (u : ℂ → ℂ) ξ := by
       ext ξ
       have hvec := congrFun
@@ -699,20 +697,23 @@ theorem beurlingLp_translateLp {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp1 : 1 < p) (
       volume.translateLp p h (TauCeti.beurlingLp (F := ℂ) p hp1 hp_top g) :=
     (volume.translateLp p h).continuous.comp (TauCeti.beurlingLp (F := ℂ) p hp1 hp_top).continuous
   refine congrFun (hd.equalizer hc1 hc2 (funext fun u ↦ ?_)) f
+  have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   have huh2 : MemLp (fun z ↦ u (z + h)) 2 volume :=
-    (u.memLp 2 volume).comp_measurePreserving (measurePreserving_add_right volume h)
+    (u.memLp 2 (by norm_num) volume).comp_measurePreserving (measurePreserving_add_right volume h)
   have huhp : MemLp (fun z ↦ u (z + h)) p volume :=
-    (u.memLp p volume).comp_measurePreserving (measurePreserving_add_right volume h)
+    (u.memLp p hp0 volume).comp_measurePreserving (measurePreserving_add_right volume h)
   have htrp : volume.translateLp p h (u.toLp p volume) = huhp.toLp (fun z ↦ u (z + h)) := by
     apply Lp.ext
     filter_upwards [Measure.coeFn_translateLp h (u.toLp p volume),
-      (measurePreserving_add_right volume h).quasiMeasurePreserving.ae (u.coeFn_toLp p volume),
+      (measurePreserving_add_right volume h).quasiMeasurePreserving.ae
+        (u.coeFn_toLp (p := p) hp0 volume),
       huhp.coeFn_toLp] with z h1 h2 h3
     rw [h1, Function.comp_apply, h2, h3]
   have htr2 : volume.translateLp 2 h (u.toLp 2 volume) = huh2.toLp (fun z ↦ u (z + h)) := by
     apply Lp.ext
     filter_upwards [Measure.coeFn_translateLp h (u.toLp 2 volume),
-      (measurePreserving_add_right volume h).quasiMeasurePreserving.ae (u.coeFn_toLp 2 volume),
+      (measurePreserving_add_right volume h).quasiMeasurePreserving.ae
+        (u.coeFn_toLp (p := 2) (by norm_num) volume),
       huh2.coeFn_toLp] with z h1 h2 h3
     rw [h1, Function.comp_apply, h2, h3]
   apply Lp.ext

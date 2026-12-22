@@ -35,6 +35,12 @@ $\beta(k)\,n^k + o(n^k)$ unlabelled copies of $C_{2k}$ for every $k \ge 3$.
   bijection and $K_{3,3}$-freeness.
 * `SimpleGraph.coxMartin_cycle_reduction`: Cox--Martin's even-cycle reduction lemma on finite
   topologically planar simple graphs (`3 ≤ k`).
+
+## References
+
+* Zequn Lv, Ervin Győri, Zhen He, Nika Salia, Casey Tompkins, et al., *The maximum number of
+  copies of an even cycle in a planar graph*, arXiv:2205.15810 (2022) (source licensed under CC
+  BY 4.0).
 -/
 @[expose] public section
 open Filter Finset Function
@@ -88,7 +94,7 @@ private lemma exists_outDegree_le_five_order_aux :
     obtain ⟨rk', hrk'⟩ := ih (G := G.induce S) hScard (hpl.induce S)
     let rk : V ≃ Fin (n + 1) :=
       { toFun := fun v ↦ if hv : v = v₀ then 0 else (rk' ⟨v, hv⟩).succ
-        invFun := Fin.cases v₀ (fun j ↦ (rk'.symm j).1)
+        invFun := Fin.cases v₀ (fun j ↦ (rk'.symm j).val)
         left_inv := fun v ↦ by
           by_cases hv : v = v₀
           · subst hv; simp
@@ -97,7 +103,7 @@ private lemma exists_outDegree_le_five_order_aux :
           refine Fin.cases ?_ ?_ j
           · simp
           · intro j'
-            have hne' : (rk'.symm j').1 ≠ v₀ := (rk'.symm j').2
+            have hne' : (rk'.symm j').val ≠ v₀ := (rk'.symm j').property
             simp [hne'] }
     refine ⟨rk, fun v ↦ ?_⟩
     rcases eq_or_ne v v₀ with rfl | hv
@@ -188,15 +194,15 @@ private lemma commonNeighbors_pair_card_le_two_of_free [Fintype V] [DecidableEq 
   have hC3 : 3 ≤ C.card := by change ¬ C.card ≤ 2 at hCgt; omega
   obtain ⟨U₃, hU₃_sub, hU₃_card⟩ := Finset.exists_subset_card_eq hU
   obtain ⟨C₃, hC₃_sub, hC₃_card⟩ := Finset.exists_subset_card_eq hC3
-  let u : Fin 3 → V := fun i ↦ ((U₃.equivFinOfCardEq hU₃_card).symm i).1
-  let v : Fin 3 → V := fun j ↦ ((C₃.equivFinOfCardEq hC₃_card).symm j).1
+  let u : Fin 3 → V := fun i ↦ ((U₃.equivFinOfCardEq hU₃_card).symm i).val
+  let v : Fin 3 → V := fun j ↦ ((C₃.equivFinOfCardEq hC₃_card).symm j).val
   have hu_inj : Injective u := fun _ _ h ↦
     (U₃.equivFinOfCardEq hU₃_card).symm.injective (Subtype.ext h)
   have hv_inj : Injective v := fun _ _ h ↦
     (C₃.equivFinOfCardEq hC₃_card).symm.injective (Subtype.ext h)
   have hadj : ∀ i j : Fin 3, G.Adj (u i) (v j) := fun i j ↦ by
-    have hui : u i ∈ U := hU₃_sub ((U₃.equivFinOfCardEq hU₃_card).symm i).2
-    have hvj : v j ∈ C := hC₃_sub ((C₃.equivFinOfCardEq hC₃_card).symm j).2
+    have hui : u i ∈ U := hU₃_sub ((U₃.equivFinOfCardEq hU₃_card).symm i).property
+    have hvj : v j ∈ C := hC₃_sub ((C₃.equivFinOfCardEq hC₃_card).symm j).property
     rw [Finset.mem_filter] at hvj
     rw [Finset.mem_union, Sym2.mem_toFinset, Sym2.mem_toFinset] at hui
     exact hui.elim (fun h ↦ (hvj.2.1 _ h).symm) (fun h ↦ (hvj.2.2 _ h).symm)
@@ -317,7 +323,7 @@ private lemma strictMono_sortPermOfCopy {n k : ℕ} {G : SimpleGraph (Fin n)} (r
       ⟨fun _ _ h ↦ hinj (congrArg Subtype.val h), fun ⟨y, hy⟩ ↦ by
         obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hy
         exact ⟨i, Subtype.ext hi⟩⟩
-  have heq : ∀ p, rk (f (sortPermOfCopy rk f p)) = (eS p).1 := fun p ↦
+  have heq : ∀ p, rk (f (sortPermOfCopy rk f p)) = (eS p).val := fun p ↦
     congrArg Subtype.val (eDom.apply_symm_apply (eS p))
   dsimp
   rw [heq p₁, heq p₂]
@@ -517,17 +523,6 @@ private lemma card_small_sources_le {n k : ℕ} (hk : 3 ≤ k) (hn : 1 ≤ n) {G
     _ = (2 * k).factorial * 5 ^ (2 * k) * n ^ (k - 1) := by
           rw [Fintype.card_perm, Fintype.card_fin, mul_assoc]
 
-private def cycleGraphRotIso {m : ℕ} (hm : 2 ≤ m) (a : Fin m) :
-    cycleGraph m ≃g cycleGraph m := by
-  have : NeZero m := ⟨by omega⟩
-  exact
-    { toEquiv := Equiv.addRight a
-      map_rel_iff' := by
-        intro u v
-        obtain ⟨r, rfl⟩ : ∃ r, m = r + 2 := ⟨m - 2, by omega⟩
-        simp only [Equiv.coe_addRight, cycleGraph_adj]
-        rw [show u + a - (v + a) = u - v by abel, show v + a - (u + a) = v - u by abel] }
-
 private lemma card_even_sources_eq_card_odd_sources {n k : ℕ} (hk : 3 ≤ k)
     {G : SimpleGraph (Fin n)} (rk : Fin n ≃ Fin n) :
     (by classical exact (Finset.univ.filter fun f : Copy (cycleGraph (2 * k)) G ↦
@@ -536,7 +531,7 @@ private lemma card_even_sources_eq_card_odd_sources {n k : ℕ} (hk : 3 ≤ k)
       copySources rk f = Finset.univ.filter fun i : Fin (2 * k) ↦ i.val % 2 = 1).card) := by
   classical
   have : NeZero (2 * k) := ⟨by omega⟩
-  let rot := cycleGraphRotIso (m := 2 * k) (by omega) 1
+  let rot := TauCeti.cycleGraphAddRightIso (m := 2 * k) 1
   let e : Copy (cycleGraph (2 * k)) G ≃ Copy (cycleGraph (2 * k)) G :=
     { toFun := fun f ↦ f.comp rot.toCopy
       invFun := fun f ↦ f.comp rot.symm.toCopy
@@ -561,8 +556,7 @@ private lemma card_even_sources_eq_card_odd_sources {n k : ℕ} (hk : 3 ≤ k)
       have h1 : (1 : Fin (2 * k)).val = 1 := by
         rw [Fin.val_one', Nat.mod_eq_of_lt (by omega)]
       have hval : (rot i).val = (i.val + 1) % (2 * k) := by
-        change (i + 1).val = (i.val + 1) % (2 * k)
-        rw [Fin.val_add, h1]
+        rw [TauCeti.cycleGraphAddRightIso_apply, Fin.val_add, h1]
       rw [hval, Nat.mod_mod_of_dvd _ (dvd_mul_right 2 k)]
       omega
     constructor
@@ -1082,30 +1076,31 @@ private lemma coxMartin_cycle_reduction_fin {k : ℕ} (hk : 3 ≤ k) {n : ℕ} (
     rw [Set.Finite.mem_toFinset] at hH'
     obtain ⟨e₀⟩ := hH'
     let toIso : (Ball.filter fun φ ↦ φ.toSubgraph = H') → (cycleGraph k ≃g cycleGraph k) := fun φ ↦
-      have hsub : φ.1.toSubgraph = H' := (Finset.mem_filter.mp φ.2).2
-      have hmem_v : ∀ x : Fin k, φ.1 x ∈ H'.verts := fun x ↦ by
-        have hv₀ : φ.1 x ∈ φ.1.toSubgraph.verts := ⟨x, trivial, rfl⟩
+      have hsub : φ.val.toSubgraph = H' := (Finset.mem_filter.mp φ.property).2
+      have hmem_v : ∀ x : Fin k, φ.val x ∈ H'.verts := fun x ↦ by
+        have hv₀ : φ.val x ∈ φ.val.toSubgraph.verts := ⟨x, trivial, rfl⟩
         rwa [hsub] at hv₀
       e₀.symm.comp
         { toEquiv := Equiv.ofBijective
-            (fun x : Fin k ↦ (⟨φ.1 x, hmem_v x⟩ : H'.verts))
-            ⟨fun a b h ↦ φ.1.injective (congrArg Subtype.val h),
+            (fun x : Fin k ↦ (⟨φ.val x, hmem_v x⟩ : H'.verts))
+            ⟨fun a b h ↦ φ.val.injective (congrArg Subtype.val h),
              fun ⟨v, hv⟩ ↦ by
-               have hv' : v ∈ φ.1.toSubgraph.verts := by rw [hsub]; exact hv
+               have hv' : v ∈ φ.val.toSubgraph.verts := by rw [hsub]; exact hv
                rcases hv' with ⟨x, _, rfl⟩; exact ⟨x, rfl⟩⟩
           map_rel_iff' := fun {a b} ↦ by
-            have hadj_iff : H'.Adj (φ.1 a) (φ.1 b) ↔ φ.1.toSubgraph.Adj (φ.1 a) (φ.1 b) := by
+            have hadj_iff : H'.Adj (φ.val a) (φ.val b) ↔
+                φ.val.toSubgraph.Adj (φ.val a) (φ.val b) := by
               rw [hsub]
-            change H'.Adj (φ.1 a) (φ.1 b) ↔ (cycleGraph k).Adj a b
+            change H'.Adj (φ.val a) (φ.val b) ↔ (cycleGraph k).Adj a b
             rw [hadj_iff]
-            change (Subgraph.map φ.1.toHom ⊤).Adj (φ.1 a) (φ.1 b) ↔ (cycleGraph k).Adj a b
+            change (Subgraph.map φ.val.toHom ⊤).Adj (φ.val a) (φ.val b) ↔ (cycleGraph k).Adj a b
             simp only [Subgraph.map_adj, Relation.Map]
-            exact ⟨fun ⟨a₁, b₁, hadj, ha, hb⟩ ↦ φ.1.injective ha ▸ φ.1.injective hb ▸ hadj,
+            exact ⟨fun ⟨a₁, b₁, hadj, ha, hb⟩ ↦ φ.val.injective ha ▸ φ.val.injective hb ▸ hadj,
               fun hadj ↦ ⟨a, b, hadj, rfl, rfl⟩⟩ }
     have hinj : Injective toIso := by
       rintro ⟨φ₁, h₁⟩ ⟨φ₂, h₂⟩ heq
       apply Subtype.ext; ext x
-      have hx := congrArg (fun σ : cycleGraph k ≃g cycleGraph k ↦ (e₀ (σ x)).1) heq
+      have hx := congrArg (fun σ : cycleGraph k ≃g cycleGraph k ↦ (e₀ (σ x)).val) heq
       dsimp [toIso] at hx
       rw [e₀.apply_symm_apply, e₀.apply_symm_apply] at hx
       change φ₁ x = φ₂ x at hx
@@ -1245,7 +1240,7 @@ private lemma coxMartin_cycle_reduction_fin {k : ℕ} (hk : 3 ≤ k) {n : ℕ} (
           (M : ℝ) * (2 * (10 * (n : ℝ)) ^ (k - 1)) := by
       intro j₀
       have hk3 : 3 ≤ k := hk
-      let rot := cycleGraphRotIso (m := k) (by omega) j₀
+      let rot := TauCeti.cycleGraphAddRightIso (m := k) j₀
       let mapPath : Copy (cycleGraph k) (⊤ : SimpleGraph (Fin n)) →
           (Fin ((k - 1) + 1) → Fin n) :=
         fun φ m ↦ φ (rot ⟨(m.val + 1) % k, Nat.mod_lt _ (by omega)⟩)
@@ -1311,41 +1306,31 @@ private lemma coxMartin_cycle_reduction_fin {k : ℕ} (hk : 3 ≤ k) {n : ℕ} (
           let equivM : Fin (k - 1) ≃ ↑(Finset.univ.erase (0 : Fin k)) :=
             { toFun := fun m ↦ ⟨⟨m.val + 1, by omega⟩, Finset.mem_erase.mpr
                 ⟨by intro h; have := congrArg Fin.val h; simp at this, Finset.mem_univ _⟩⟩
-              invFun := fun t ↦ ⟨t.1.val - 1, by
-                have ht0 : t.1 ≠ 0 := (Finset.mem_erase.mp t.2).1
-                have : 0 < t.1.val := Nat.pos_of_ne_zero (fun h ↦ ht0 (Fin.ext h))
+              invFun := fun t ↦ ⟨t.val.val - 1, by
+                have ht0 : t.val ≠ 0 := (Finset.mem_erase.mp t.property).1
+                have : 0 < t.val.val := Nat.pos_of_ne_zero (fun h ↦ ht0 (Fin.ext h))
                 omega⟩
               left_inv := fun m ↦ Fin.ext (by simp)
               right_inv := fun t ↦ Subtype.ext (Fin.ext (by
-                have ht0 : t.1 ≠ 0 := (Finset.mem_erase.mp t.2).1
-                have : 0 < t.1.val := Nat.pos_of_ne_zero (fun h ↦ ht0 (Fin.ext h))
+                have ht0 : t.val ≠ 0 := (Finset.mem_erase.mp t.property).1
+                have : 0 < t.val.val := Nat.pos_of_ne_zero (fun h ↦ ht0 (Fin.ext h))
                 dsimp; omega)) }
           rw [← Finset.prod_coe_sort (Finset.univ.erase (0 : Fin k)),
             ← Equiv.prod_comp equivM]
           refine Finset.prod_congr rfl fun m _ ↦ ?_
-          have hne_m : mapPath φ ⟨m.val, by omega⟩ ≠ mapPath φ ⟨m.val + 1, by omega⟩ := fun h ↦ by
-            have hval := rot.injective (φ.injective h)
-            dsimp only at hval
-            have hstep : (⟨(m.val + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) + 1 =
-                ⟨(m.val + 1 + 1) % k, Nat.mod_lt _ (by omega)⟩ := by
-              ext; simp [Fin.val_add, Nat.add_mod]
-            rw [← hstep] at hval
-            have h10 : (1 : Fin k) = 0 := add_left_cancel (hval.symm.trans (add_zero _).symm)
-            have h1k : (1 : Fin k).val = 1 := by
-              rw [Fin.val_one', Nat.mod_eq_of_lt (by have := hk3; omega : 1 < k)]
-            rw [Fin.ext_iff, h1k, Fin.val_zero] at h10
-            omega
+          have hne_m : mapPath φ ⟨m.val, by omega⟩ ≠ mapPath φ ⟨m.val + 1, by omega⟩ :=
+            (Finset.mem_filter.mp (hmaps_path φ hφ)).2 m
           simp only [wPair, hne_m, ↓reduceIte]
-          have harg1 : mapPath φ ⟨m.val, by omega⟩ = φ (reidx (equivM m).1) := by
+          have harg1 : mapPath φ ⟨m.val, by omega⟩ = φ (reidx (equivM m).val) := by
             have hmod : (⟨(m.val + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) =
                 ⟨m.val + 1, by omega⟩ := Fin.ext (Nat.mod_eq_of_lt (by omega))
-            change φ (rot _) = φ ((equivM m).1 + j₀)
-            rw [hmod]; rfl
-          have harg2 : mapPath φ ⟨m.val + 1, by omega⟩ = φ (reidx (equivM m).1 + 1) := by
+            change φ (rot _) = φ ((equivM m).val + j₀)
+            rw [hmod, TauCeti.cycleGraphAddRightIso_apply]; rfl
+          have harg2 : mapPath φ ⟨m.val + 1, by omega⟩ = φ (reidx (equivM m).val + 1) := by
             have hadd : (⟨(m.val + 1 + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) =
                 (⟨m.val + 1, by omega⟩ : Fin k) + 1 := by ext; simp [Fin.val_add]
-            change φ (rot _) = φ (((equivM m).1 + j₀) + 1)
-            rw [hadd]
+            change φ (rot _) = φ (((equivM m).val + j₀) + 1)
+            rw [hadd, TauCeti.cycleGraphAddRightIso_apply]
             exact congrArg φ (add_right_comm (⟨m.val + 1, by omega⟩ : Fin k) 1 j₀)
           rw [harg1, harg2]
         rw [hprod_rot]

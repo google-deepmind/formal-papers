@@ -4,9 +4,11 @@ public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.Convex.LogConcave
 
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
@@ -70,7 +72,7 @@ private theorem mode_pos_of_integral_eq_one {f : ℝ → ℝ} {m : ℝ} (hf_nn :
 private theorem logConcave_comp_neg {f : ℝ → ℝ}
     (hf_lc : TauCeti.LogConcave (fun x ↦ ENNReal.ofReal (f x))) :
     TauCeti.LogConcave (fun x ↦ ENNReal.ofReal (f (-x))) :=
-  hf_lc.comp_linearMap (-LinearMap.id)
+  hf_lc.comp_affineMap (-LinearMap.id).toAffineMap
 
 private theorem logConcave_comp_add {f : ℝ → ℝ}
     (hf_lc : TauCeti.LogConcave (fun x ↦ ENNReal.ofReal (f x))) (m : ℝ) :
@@ -301,7 +303,7 @@ private theorem memLp_id_two_of_integrable_sub_sq {f : ℝ → ℝ} {m : ℝ}
         fun x ↦ (x - m) ^ 2 * f x + (2 * m) * ((x - m) * f x) + m ^ 2 * f x := by ext x; ring
     rw [heq]; exact (hsq.add (hlin.const_mul (2 * m))).add (hf_int.const_mul (m ^ 2))
   refine (memLp_two_iff_integrable_sq aemeasurable_id.aestronglyMeasurable).mpr ?_
-  rw [TauCeti.Probability.integrable_withDensity_ofReal_iff hf_meas.aemeasurable
+  rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hf_meas.aemeasurable
     (ae_of_all _ hf_nn)]
   simpa [smul_eq_mul, mul_comm] using hsq_id
 
@@ -323,7 +325,7 @@ private theorem integrable_sub_sq_mul_of_logConcave {f : ℝ → ℝ} {m : ℝ}
     le_trans (by linarith) (Real.add_one_le_exp ((f m / 4) * |x - m|))
   have hsq : (f m / 4) ^ 2 * (x - m) ^ 2 ≤ Real.exp ((f m / 2) * |x - m|) := by
     have h1 := pow_le_pow_left₀ (mul_nonneg hM4.le (abs_nonneg _)) hpoly 2
-    rw [mul_pow, sq_abs, ← Real.exp_nat_mul] at h1
+    rw [mul_pow, sq_abs, ← Real.exp_natCast_mul] at h1
     refine h1.trans_eq ?_; congr 1; simp only [Nat.cast_ofNat]; ring
   have hf_le := (le_min_exp_mode_of_logConcave hf_nn hf_int hf_one hf_lc hf_mode x).trans
     (min_le_right _ _)
@@ -363,7 +365,7 @@ theorem inv_sqrt_twelve_le_mul_sqrt_variance_of_logConcave {f : ℝ → ℝ} {m 
       c) ^ 2))
   have hvar_eq : variance id μ = ∫ x : ℝ, (x - c) ^ 2 * f x := by
     rw [variance_eq_integral aemeasurable_id,
-      TauCeti.Probability.integral_withDensity_ofReal hf_meas.aemeasurable (ae_of_all _ hf_nn)]
+      TauCeti.MeasureTheory.integral_withDensity_ofReal hf_meas.aemeasurable (ae_of_all _ hf_nn)]
     exact integral_congr_ae (ae_of_all _ fun x ↦ by simp only [id_eq, smul_eq_mul, c]; ring)
   set r : ℝ := 1 / (2 * f m)
   have hr : 0 < r := by positivity
@@ -450,7 +452,7 @@ private theorem logConcave_integral_Ioi {f : ℝ → ℝ} (hf_nn : ∀ x, 0 ≤ 
   let F : ℝ × ℝ → ℝ≥0∞ := fun p ↦ ENNReal.ofReal (f (p.1 + p.2))
   have hF_meas : Measurable F := (hf_meas.comp (measurable_fst.add measurable_snd)).ennreal_ofReal
   have hF_lc : TauCeti.LogConcave F :=
-    hf_lc.comp_linearMap (LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ)
+    hf_lc.comp_affineMap (LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ).toAffineMap
   have hprod := TauCeti.LogConcave.setLIntegral_prod_right
     (fun _ h0 h1 ↦ TauCeti.Real.hasPrekopaLeindler_volume h0 h1) hF_meas hF_lc
     measurableSet_Ioi (convex_Ioi 0)
@@ -953,10 +955,12 @@ private theorem variance_le_split_of_logConcave {f : ℝ → ℝ} (m : ℝ)
       (variance_sub_const aemeasurable_id.aestronglyMeasurable m).symm
     rw [hv, variance_eq_sub hmem_sub]
     have h1 : μ[(fun x : ℝ ↦ x - m) ^ 2] = ∫ x : ℝ, (x - m) ^ 2 * f x := by
-      rw [TauCeti.Probability.integral_withDensity_ofReal hf_meas.aemeasurable (ae_of_all _ hf_nn)]
+      rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hf_meas.aemeasurable
+        (ae_of_all _ hf_nn)]
       exact integral_congr_ae (ae_of_all _ fun x ↦ by simp [smul_eq_mul, mul_comm])
     have h2 : μ[fun x : ℝ ↦ x - m] = ∫ x : ℝ, (x - m) * f x := by
-      rw [TauCeti.Probability.integral_withDensity_ofReal hf_meas.aemeasurable (ae_of_all _ hf_nn)]
+      rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hf_meas.aemeasurable
+        (ae_of_all _ hf_nn)]
       exact integral_congr_ae (ae_of_all _ fun x ↦ by simp [smul_eq_mul, mul_comm])
     rw [h1, h2, hsq_val, hlin_val]
   rw [hvar_eq]

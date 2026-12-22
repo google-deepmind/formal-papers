@@ -6,6 +6,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.NumberTheory.SumFourSquares
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Rational Gram Matrices, Hillar's Theorem, and Rational Sum-of-Squares Extraction
@@ -27,9 +28,9 @@ sum-of-squares extraction from positive definite Gram matrices, extending
 4. **Rational Schur-complement $U^\top D U$ factorization and rational SOS extraction**:
    strong-induction Schur complements over any linearly ordered field `K` yield
    `exists_unitUpperTriangular_mul_diagonal_of_posDef`, `exists_pos_sum_smul_vecMulVec_of_posDef`,
-   `posDef_map_algebraMap_rat_real_iff`, positive diagonal-weighted SOS decompositions, and (via
-   Lagrange's four-squares theorem) rational `IsSumSq` extraction for bounded-degree and
-   homogeneous polynomials admitting positive definite Gram matrices.
+   positive diagonal-weighted SOS decompositions, and (via Lagrange's four-squares theorem)
+   rational `IsSumSq` extraction for bounded-degree and homogeneous polynomials admitting positive
+   definite Gram matrices.
 5. **Nontrivial `Fin 2` witnesses**: rational positive definite Gram-matrix and `IsSumSq` witnesses
    for `X 0 ^ 2 + X 1 ^ 2`, and the sharpness check that `X 0 ^ 2` admits no positive definite
    homogeneous degree-`1` Gram matrix in `Fin 2`.
@@ -49,7 +50,6 @@ sum-of-squares extraction from positive definite Gram matrices, extending
   `Optimization.SumOfSquares.exists_rat_posDef_homGramPolyOver_of_real_posDef`.
 - `Optimization.SumOfSquares.exists_unitUpperTriangular_mul_diagonal_of_posDef`,
   `Optimization.SumOfSquares.exists_pos_sum_smul_vecMulVec_of_posDef`,
-  `Optimization.SumOfSquares.posDef_map_algebraMap_rat_real_iff`,
   `Optimization.SumOfSquares.rat_exists_sum_four_squares_of_nonneg`,
   `Optimization.SumOfSquares.rat_isSumSq_of_nonneg`,
   `Optimization.SumOfSquares.exists_pos_weighted_sq_gramPolyOver_of_posDef`,
@@ -64,6 +64,11 @@ sum-of-squares extraction from positive definite Gram matrices, extending
 - `Optimization.SumOfSquares.exists_rat_posDef_homGramPolyOver_X_zero_sq_add_X_one_sq`,
   `Optimization.SumOfSquares.isSumSq_rat_X_zero_sq_add_X_one_sq`,
   `Optimization.SumOfSquares.not_exists_posDef_homGramPolyOver_X_zero_sq`.
+
+## References
+
+* Santiago Laplagne, *Sum of squares decomposition of positive polynomials with rational
+  coefficients*, arXiv:2312.16801 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,6 +116,7 @@ private lemma coeff_indexedGramPoly {R : Type*} [CommSemiring R] {σ ι : Type*}
     [Fintype ι] (e : ι → σ →₀ ℕ) (Q : Matrix ι ι R) (γ : σ →₀ ℕ) :
     (indexedGramPoly R e Q).coeff γ = ∑ α, ∑ β, if e α + e β = γ then Q α β else 0 := by
   simp only [indexedGramPoly, coeff_sum, C_mul_monomial, mul_one, coeff_monomial]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ if_congr eq_comm rfl rfl
 
 private lemma map_indexedGramPoly {R S : Type*} [CommSemiring R] [CommSemiring S] {σ ι : Type*}
     [Fintype ι] (e : ι → σ →₀ ℕ) (f : R →+* S) (Q : Matrix ι ι R) :
@@ -122,12 +128,12 @@ private lemma map_indexedGramPoly {R S : Type*} [CommSemiring R] [CommSemiring S
 associated to `Q : Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) R`. -/
 noncomputable def gramPolyOver (R : Type*) [CommSemiring R] {σ : Type*} [Fintype σ] {d : ℕ}
     (Q : Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) R) : MvPolynomial σ R :=
-  ∑ α, ∑ β, C (Q α β) * monomial (α.1 + β.1) 1
+  ∑ α, ∑ β, C (Q α β) * monomial (α.val + β.val) 1
 
 /-- Definitional formula for `Optimization.SumOfSquares.gramPolyOver`. -/
 theorem gramPolyOver_def (R : Type*) [CommSemiring R] {σ : Type*} [Fintype σ] {d : ℕ}
     (Q : Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) R) :
-    gramPolyOver R Q = ∑ α, ∑ β, C (Q α β) * monomial (α.1 + β.1) 1 := rfl
+    gramPolyOver R Q = ∑ α, ∑ β, C (Q α β) * monomial (α.val + β.val) 1 := rfl
 
 /-- Over `ℝ`, `gramPolyOver ℝ Q` coincides definitionally with `gramPoly Q`. -/
 theorem gramPolyOver_real_eq_gramPoly {σ : Type*} [Fintype σ] {d : ℕ}
@@ -162,13 +168,13 @@ theorem gramPolyOver_sum {ι : Type*} (s : Finset ι)
 
 /-- The Gram polynomial of `vecMulVec c c` equals the square of the degree-`≤ d` polynomial. -/
 theorem gramPolyOver_vecMulVec (c : BoundedDegreeIndex σ d → R) :
-    gramPolyOver R (Matrix.vecMulVec c c) = (∑ α, C (c α) * monomial α.1 1) ^ 2 :=
+    gramPolyOver R (Matrix.vecMulVec c c) = (∑ α, C (c α) * monomial α.val 1) ^ 2 :=
   indexedGramPoly_vecMulVec Subtype.val c
 
 /-- Monomial coefficient formula for `gramPolyOver R Q`. -/
 theorem coeff_gramPolyOver [DecidableEq σ]
     (Q : Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) R) (γ : σ →₀ ℕ) :
-    (gramPolyOver R Q).coeff γ = ∑ α, ∑ β, if α.1 + β.1 = γ then Q α β else 0 :=
+    (gramPolyOver R Q).coeff γ = ∑ α, ∑ β, if α.val + β.val = γ then Q α β else 0 :=
   coeff_indexedGramPoly Subtype.val Q γ
 
 /-- Ring-homomorphism functoriality for `gramPolyOver`. -/
@@ -197,26 +203,26 @@ noncomputable instance instFintypeHomogeneousIndex {σ : Type*} [Fintype σ] (d 
 /-- Canonical embedding `HomogeneousIndex σ d ↪ BoundedDegreeIndex σ d`. -/
 def homogeneousIndexEmbedding (σ : Type*) (d : ℕ) :
     HomogeneousIndex σ d ↪ BoundedDegreeIndex σ d where
-  toFun α := ⟨α.1, α.2.le⟩
+  toFun α := ⟨α.val, α.property.le⟩
   inj' _ _ h := Subtype.ext (congrArg (Subtype.val : BoundedDegreeIndex σ d → σ →₀ ℕ) h)
 
 /-- Definitional formula for `Optimization.SumOfSquares.homogeneousIndexEmbedding`. -/
 theorem homogeneousIndexEmbedding_def (σ : Type*) (d : ℕ) (α : HomogeneousIndex σ d) :
-    homogeneousIndexEmbedding σ d α = ⟨α.1, α.2.le⟩ := rfl
+    homogeneousIndexEmbedding σ d α = ⟨α.val, α.property.le⟩ := rfl
 
 /-- Evaluation formula for `Optimization.SumOfSquares.homogeneousIndexEmbedding`. -/
 @[simp, grind =] lemma homogeneousIndexEmbedding_apply (σ : Type*) (d : ℕ)
-    (α : HomogeneousIndex σ d) : (homogeneousIndexEmbedding σ d α).1 = α.1 := rfl
+    (α : HomogeneousIndex σ d) : (homogeneousIndexEmbedding σ d α).val = α.val := rfl
 
 /-- The homogeneous Gram polynomial `∑ α, ∑ β, C (Q α β) * monomial (α + β) 1` over `R`. -/
 noncomputable def homGramPolyOver (R : Type*) [CommSemiring R] {σ : Type*} [Fintype σ] {d : ℕ}
     (Q : Matrix (HomogeneousIndex σ d) (HomogeneousIndex σ d) R) : MvPolynomial σ R :=
-  ∑ α, ∑ β, C (Q α β) * monomial (α.1 + β.1) 1
+  ∑ α, ∑ β, C (Q α β) * monomial (α.val + β.val) 1
 
 /-- Definitional formula for `Optimization.SumOfSquares.homGramPolyOver`. -/
 theorem homGramPolyOver_def (R : Type*) [CommSemiring R] {σ : Type*} [Fintype σ] {d : ℕ}
     (Q : Matrix (HomogeneousIndex σ d) (HomogeneousIndex σ d) R) :
-    homGramPolyOver R Q = ∑ α, ∑ β, C (Q α β) * monomial (α.1 + β.1) 1 := rfl
+    homGramPolyOver R Q = ∑ α, ∑ β, C (Q α β) * monomial (α.val + β.val) 1 := rfl
 
 /-- The homogeneous Gram polynomial of the zero matrix over `R` is `0`. -/
 @[simp] theorem homGramPolyOver_zero (R : Type*) [CommSemiring R] {σ : Type*} [Fintype σ]
@@ -247,13 +253,13 @@ theorem homGramPolyOver_sum {ι : Type*} (s : Finset ι)
 
 /-- The homogeneous Gram polynomial of `vecMulVec c c` equals the square of the degree-`d` form. -/
 theorem homGramPolyOver_vecMulVec (c : HomogeneousIndex σ d → R) :
-    homGramPolyOver R (Matrix.vecMulVec c c) = (∑ α, C (c α) * monomial α.1 1) ^ 2 :=
+    homGramPolyOver R (Matrix.vecMulVec c c) = (∑ α, C (c α) * monomial α.val 1) ^ 2 :=
   indexedGramPoly_vecMulVec Subtype.val c
 
 /-- Monomial coefficient formula for `homGramPolyOver R Q`. -/
 theorem coeff_homGramPolyOver [DecidableEq σ]
     (Q : Matrix (HomogeneousIndex σ d) (HomogeneousIndex σ d) R) (γ : σ →₀ ℕ) :
-    (homGramPolyOver R Q).coeff γ = ∑ α, ∑ β, if α.1 + β.1 = γ then Q α β else 0 :=
+    (homGramPolyOver R Q).coeff γ = ∑ α, ∑ β, if α.val + β.val = γ then Q α β else 0 :=
   coeff_indexedGramPoly Subtype.val Q γ
 
 /-- Ring-homomorphism functoriality for `homGramPolyOver`. -/
@@ -269,7 +275,7 @@ theorem homGramPolyOver_isHomogeneous
   rw [homGramPolyOver_def]
   refine IsHomogeneous.sum _ _ _ fun α _ ↦ IsHomogeneous.sum _ _ _ fun β _ ↦ ?_
   rw [C_mul_monomial, mul_one]
-  exact isHomogeneous_monomial (Q α β) (by rw [map_add, α.2, β.2, two_mul])
+  exact isHomogeneous_monomial (Q α β) (by rw [map_add, α.property, β.property, two_mul])
 
 end HomGramPolyOverAPI
 
@@ -278,41 +284,41 @@ def extendHomGramMatrix {R : Type*} [Zero R] {σ : Type*} {d : ℕ}
     (Q : Matrix (HomogeneousIndex σ d) (HomogeneousIndex σ d) R) :
     Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) R :=
   Matrix.of fun α β ↦
-    if h : α.1.degree = d ∧ β.1.degree = d then Q ⟨α.1, h.1⟩ ⟨β.1, h.2⟩ else 0
+    if h : α.val.degree = d ∧ β.val.degree = d then Q ⟨α.val, h.1⟩ ⟨β.val, h.2⟩ else 0
 
 /-- Definitional formula for `Optimization.SumOfSquares.extendHomGramMatrix`. -/
 theorem extendHomGramMatrix_def {R : Type*} [Zero R] {σ : Type*} {d : ℕ}
     (Q : Matrix (HomogeneousIndex σ d) (HomogeneousIndex σ d) R) :
     extendHomGramMatrix Q = Matrix.of fun α β ↦
-      if h : α.1.degree = d ∧ β.1.degree = d then Q ⟨α.1, h.1⟩ ⟨β.1, h.2⟩ else 0 := rfl
+      if h : α.val.degree = d ∧ β.val.degree = d then Q ⟨α.val, h.1⟩ ⟨β.val, h.2⟩ else 0 := rfl
 
 /-- Restricting `extendHomGramMatrix Q` along `homogeneousIndexEmbedding σ d` recovers `Q`. -/
 @[simp] theorem submatrix_extendHomGramMatrix {R : Type*} [Zero R] {σ : Type*} {d : ℕ}
     (Q : Matrix (HomogeneousIndex σ d) (HomogeneousIndex σ d) R) :
     (extendHomGramMatrix Q).submatrix
         (homogeneousIndexEmbedding σ d) (homogeneousIndexEmbedding σ d) = Q := by
-  ext α β; simp [extendHomGramMatrix_def, α.2, β.2]
+  ext α β; simp [extendHomGramMatrix_def, α.property, β.property]
 
 /-- A bounded-degree Gram matrix supported on exact degree `d` has Gram polynomial equal to the
 homogeneous Gram polynomial of its restriction along `homogeneousIndexEmbedding σ d`. -/
 theorem gramPolyOver_eq_homGramPolyOver_submatrix {R : Type*} [CommSemiring R] {σ : Type*}
     [Fintype σ] {d : ℕ}
     (Q : Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) R)
-    (hQ : ∀ α β, α.1.degree ≠ d ∨ β.1.degree ≠ d → Q α β = 0) :
+    (hQ : ∀ α β, α.val.degree ≠ d ∨ β.val.degree ≠ d → Q α β = 0) :
     gramPolyOver R Q =
       homGramPolyOver R
         (Q.submatrix (homogeneousIndexEmbedding σ d) (homogeneousIndexEmbedding σ d)) := by
   classical
   let e := homogeneousIndexEmbedding σ d
   have hsum : ∀ (g : BoundedDegreeIndex σ d → MvPolynomial σ R),
-      (∀ α, α.1.degree ≠ d → g α = 0) → ∑ α, g α = ∑ α, g (e α) := fun g hg ↦ by
+      (∀ α, α.val.degree ≠ d → g α = 0) → ∑ α, g α = ∑ α, g (e α) := fun g hg ↦ by
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e)), Finset.sum_map]
-    exact fun α _ hα ↦ hg α fun hd ↦ hα (Finset.mem_map.mpr ⟨⟨α.1, hd⟩, Finset.mem_univ _, rfl⟩)
+    exact fun α _ hα ↦ hg α fun hd ↦ hα (Finset.mem_map.mpr ⟨⟨α.val, hd⟩, Finset.mem_univ _, rfl⟩)
   rw [gramPolyOver_def, homGramPolyOver_def,
-    hsum (fun α ↦ ∑ β, C (Q α β) * monomial (α.1 + β.1) 1) fun α hα ↦
+    hsum (fun α ↦ ∑ β, C (Q α β) * monomial (α.val + β.val) 1) fun α hα ↦
       Finset.sum_eq_zero fun β _ ↦ by simp [hQ α β (.inl hα)]]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  rw [hsum (fun β ↦ C (Q (e α) β) * monomial ((e α).1 + β.1) 1) fun β hβ ↦ by
+  rw [hsum (fun β ↦ C (Q (e α) β) * monomial ((e α).val + β.val) 1) fun β hβ ↦ by
     simp [hQ (e α) β (.inr hβ)]]
   rfl
 
@@ -361,24 +367,6 @@ theorem exists_pos_forall_posDef_of_abs_sub_lt {ι : Type*} [Finite ι]
         _ = δ ^ 2 := by rw [mul_div_cancel₀ _ hc_pos.ne']
     nlinarith [norm_nonneg (Bs - As)]
   exact ProperCone.mem_interior_psdCone_iff.mp (hball hdist)
-
-private lemma posDef_of_map_algebraMap_rat_real {ι : Type*} [Finite ι]
-    {Q : Matrix ι ι ℚ} (hQ : (Q.map (algebraMap ℚ ℝ)).PosDef) : Q.PosDef := by
-  cases nonempty_fintype ι
-  have hsymm : Q.IsSymm := Matrix.ext fun i j ↦ (algebraMap ℚ ℝ).injective <| by
-    simpa [Matrix.transpose_apply, Matrix.map_apply] using
-      congrFun (congrFun (Matrix.isHermitian_iff_isSymm.mp hQ.isHermitian) i) j
-  refine Matrix.PosDef.of_dotProduct_mulVec_pos (Matrix.isHermitian_iff_isSymm.mpr hsymm)
-    fun x hx ↦ ?_
-  let xr : ι → ℝ := fun i ↦ algebraMap ℚ ℝ (x i)
-  have hxr : xr ≠ 0 := fun h0 ↦ hx <| funext fun i ↦
-    (algebraMap ℚ ℝ).injective (by simpa [xr] using congrFun h0 i)
-  have hpos := hQ.dotProduct_mulVec_pos hxr
-  have heq : star xr ⬝ᵥ (Q.map (algebraMap ℚ ℝ)).mulVec xr =
-      ((star x ⬝ᵥ Q.mulVec x : ℚ) : ℝ) := by
-    simp only [star_trivial, dotProduct, Matrix.mulVec, Matrix.map_apply, Rat.cast_sum,
-      Rat.cast_mul, xr]; rfl
-  rwa [heq, Rat.cast_pos] at hpos
 
 /-! ### Hillar's Rational Gram Matrix Theorem -/
 
@@ -502,7 +490,8 @@ theorem exists_rat_posDef_of_real_posDef_linear {ι κ : Type*} [Fintype ι]
       _ = (s.card : ℝ) * (ε / N) := by simp
       _ < N * (ε / N) := mul_lt_mul_of_pos_right (lt_add_one _) (div_pos hε hN_pos)
       _ = ε := mul_div_cancel₀ _ hN_pos.ne'
-  exact ⟨Q, posDef_of_map_algebraMap_rat_real (hopen _ hQ_real_symm hQ_close), hQ_lin⟩
+  exact ⟨Q, (TauCeti.Matrix.posDef_map_ratCast_iff (K := ℝ)).mp (hopen _ hQ_real_symm hQ_close),
+    hQ_lin⟩
 
 private lemma exists_rat_posDef_indexedGramPoly_of_real_posDef {σ ι : Type*} [Fintype ι]
     (e : ι → σ →₀ ℕ) {f : MvPolynomial σ ℚ} {A : Matrix ι ι ℝ}
@@ -675,9 +664,10 @@ theorem exists_pos_weighted_sq_gramPolyOver_of_posDef {σ : Type*} [Fintype σ] 
       (∀ k, 0 < w k) ∧ (∀ k, (p k).totalDegree ≤ d) ∧
       gramPolyOver K Q = ∑ k, C (w k) * p k ^ 2 := by
   obtain ⟨w, v, hw, hQ_eq⟩ := exists_pos_sum_smul_vecMulVec_of_posDef hQ
-  refine ⟨w, fun k ↦ ∑ α, C (v k α) * monomial α.1 1, hw, fun k ↦ ?_, ?_⟩
+  refine ⟨w, fun k ↦ ∑ α, C (v k α) * monomial α.val 1, hw, fun k ↦ ?_, ?_⟩
   · refine totalDegree_finset_sum_over_le Finset.univ _ fun α _ ↦ ?_
-    rw [C_mul_monomial, mul_one]; exact (MvPolynomial.totalDegree_monomial_le α.1 (v k α)).trans α.2
+    rw [C_mul_monomial, mul_one]; exact (MvPolynomial.totalDegree_monomial_le α.val
+        (v k α)).trans α.property
   · rw [hQ_eq, gramPolyOver_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ by
       rw [gramPolyOver_smul, gramPolyOver_vecMulVec, smul_eq_C_mul]
@@ -691,42 +681,14 @@ theorem exists_pos_weighted_sq_homGramPolyOver_of_posDef {σ : Type*} [Fintype �
       (∀ k, 0 < w k) ∧ (∀ k, (p k).IsHomogeneous d) ∧
       homGramPolyOver K Q = ∑ k, C (w k) * p k ^ 2 := by
   obtain ⟨w, v, hw, hQ_eq⟩ := exists_pos_sum_smul_vecMulVec_of_posDef hQ
-  refine ⟨w, fun k ↦ ∑ α, C (v k α) * monomial α.1 1, hw, fun k ↦ ?_, ?_⟩
+  refine ⟨w, fun k ↦ ∑ α, C (v k α) * monomial α.val 1, hw, fun k ↦ ?_, ?_⟩
   · refine IsHomogeneous.sum _ _ _ fun α _ ↦ ?_
-    rw [C_mul_monomial, mul_one]; exact isHomogeneous_monomial (v k α) α.2
+    rw [C_mul_monomial, mul_one]; exact isHomogeneous_monomial (v k α) α.property
   · rw [hQ_eq, homGramPolyOver_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ by
       rw [homGramPolyOver_smul, homGramPolyOver_vecMulVec, smul_eq_C_mul]
 
 end OrderedFieldSchur
-
-/-- A rational matrix `Q : Matrix ι ι ℚ` is positive definite over `ℚ` iff its real image is
-positive definite over `ℝ`. -/
-theorem posDef_map_algebraMap_rat_real_iff {ι : Type*} [Finite ι] {Q : Matrix ι ι ℚ} :
-    (Q.map (algebraMap ℚ ℝ)).PosDef ↔ Q.PosDef := by
-  cases nonempty_fintype ι
-  refine ⟨posDef_of_map_algebraMap_rat_real, fun hQ ↦ ?_⟩
-  let e := Fintype.equivFin ι
-  obtain ⟨U, d, hU_tri, hU_diag, hd_pos, hU_eq⟩ :=
-    exists_unitUpperTriangular_mul_diagonal_of_posDef (hQ.submatrix e.symm.injective)
-  let UR := U.map (algebraMap ℚ ℝ); let dR : Fin (Fintype.card ι) → ℝ := fun k ↦ (d k : ℝ)
-  have hUR_unit : IsUnit UR := (Matrix.isUnit_iff_isUnit_det UR).mpr <| by
-    rw [Matrix.det_of_isUpperTriangular fun i j hij ↦ by simp [UR, hU_tri hij],
-      Finset.prod_eq_one fun i _ ↦ by simp [UR, hU_diag i]]
-    exact isUnit_one
-  have hQR_sub : ((Q.map (algebraMap ℚ ℝ)).submatrix e.symm e.symm).PosDef := by
-    have hmap : (Q.map (algebraMap ℚ ℝ)).submatrix e.symm e.symm =
-        star UR * Matrix.diagonal dR * UR := Matrix.ext fun i j ↦ by
-      have h1 := congrFun (congrFun hU_eq i) j
-      rw [Matrix.mul_apply] at h1 ⊢; simp_rw [Matrix.mul_diagonal] at h1 ⊢
-      simp only [Matrix.submatrix_apply, Matrix.map_apply, Matrix.transpose_apply,
-        Matrix.star_eq_conjTranspose, Matrix.conjTranspose_apply, star_trivial, UR, dR] at h1 ⊢
-      rw [h1]; simp [Rat.cast_mul]
-    rw [hmap]
-    exact (Matrix.IsUnit.posDef_star_left_conjugate_iff hUR_unit).mpr
-      (Matrix.PosDef.diagonal fun k ↦ Rat.cast_pos.mpr (hd_pos k))
-  convert hQR_sub.submatrix e.injective using 1
-  ext i j; simp
 
 /-- **Lagrange's Four-Squares Theorem for Nonnegative Rationals**: every `0 ≤ q : ℚ` is a sum of
 four rational squares. -/
@@ -844,12 +806,12 @@ theorem exists_hom_sq_sum_of_exists_real_posDef_homGramPolyOver {σ : Type*} [Fi
 /-! ### Nontrivial `Fin 2` witnesses -/
 
 private lemma fin_two_homIndex_one_cases (α : HomogeneousIndex (Fin 2) 1) :
-    α.1 = Finsupp.single 0 1 ∨ α.1 = Finsupp.single 1 1 := by
-  have hdeg : α.1 0 + α.1 1 = 1 := by
-    have h := α.2
+    α.val = Finsupp.single 0 1 ∨ α.val = Finsupp.single 1 1 := by
+  have hdeg : α.val 0 + α.val 1 = 1 := by
+    have h := α.property
     rwa [Finsupp.degree_apply, Finset.sum_subset (Finset.subset_univ _) fun _ _ ht ↦
       Finsupp.notMem_support_iff.mp ht, Fin.sum_univ_two] at h
-  rcases (show (α.1 0 = 1 ∧ α.1 1 = 0) ∨ (α.1 0 = 0 ∧ α.1 1 = 1) by omega) with
+  rcases (show (α.val 0 = 1 ∧ α.val 1 = 0) ∨ (α.val 0 = 0 ∧ α.val 1 = 1) by omega) with
     ⟨h0, h1⟩ | ⟨h0, h1⟩
   · exact .inl (Finsupp.ext fun i ↦ by fin_cases i <;> simp [h0, h1])
   · exact .inr (Finsupp.ext fun i ↦ by fin_cases i <;> simp [h0, h1])
@@ -870,13 +832,13 @@ theorem exists_rat_posDef_homGramPolyOver_X_zero_sq_add_X_one_sq :
   · let α₀ : HomogeneousIndex (Fin 2) 1 := ⟨Finsupp.single 0 1, by simp⟩
     let α₁ : HomogeneousIndex (Fin 2) 1 := ⟨Finsupp.single 1 1, by simp⟩
     have hne : α₀ ≠ α₁ := fun h ↦ by
-      simpa [α₀, α₁] using congrArg (fun a : HomogeneousIndex (Fin 2) 1 ↦ a.1 0) h
+      simpa [α₀, α₁] using congrArg (fun a : HomogeneousIndex (Fin 2) 1 ↦ a.val 0) h
     have huniv : (Finset.univ : Finset (HomogeneousIndex (Fin 2) 1)) = {α₀, α₁} := by
       ext α; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
       exact (fin_two_homIndex_one_cases α).imp Subtype.ext Subtype.ext
     have hdiag : homGramPolyOver ℚ
         (1 : Matrix (HomogeneousIndex (Fin 2) 1) (HomogeneousIndex (Fin 2) 1) ℚ) =
-        ∑ α : HomogeneousIndex (Fin 2) 1, monomial (α.1 + α.1) 1 := by
+        ∑ α : HomogeneousIndex (Fin 2) 1, monomial (α.val + α.val) 1 := by
       rw [homGramPolyOver_def]; exact Finset.sum_congr rfl fun _ _ ↦ by simp [Matrix.one_apply]
     rw [hdiag, huniv, Finset.sum_pair hne]; simp [α₀, α₁, ← Finsupp.single_add, X_pow_eq_monomial]
 
@@ -901,9 +863,9 @@ theorem not_exists_posDef_homGramPolyOver_X_zero_sq
   have hcoeff := congrArg (fun p ↦ p.coeff (Finsupp.single (1 : Fin 2) 2)) hQeq
   rw [coeff_homGramPolyOver] at hcoeff
   have huniq : ∀ α β : HomogeneousIndex (Fin 2) 1,
-      α.1 + β.1 = Finsupp.single (1 : Fin 2) 2 ↔ α = α₁ ∧ β = α₁ := fun α β ↦ by
+      α.val + β.val = Finsupp.single (1 : Fin 2) 2 ↔ α = α₁ ∧ β = α₁ := fun α β ↦ by
     refine ⟨fun h ↦ ?_, fun ⟨hα, hβ⟩ ↦ by rw [hα, hβ]; simp [α₁, ← Finsupp.single_add]⟩
-    have h0 : α.1 0 + β.1 0 = 0 := by simpa using congrArg (fun s : Fin 2 →₀ ℕ ↦ s 0) h
+    have h0 : α.val 0 + β.val 0 = 0 := by simpa using congrArg (fun s : Fin 2 →₀ ℕ ↦ s 0) h
     have hα : α = α₁ := (fin_two_homIndex_one_cases α).elim
       (fun hα' ↦ by have := congrArg (fun s : Fin 2 →₀ ℕ ↦ s 0) hα'; simp at this; omega)
       (fun hα' ↦ Subtype.ext hα')
@@ -912,7 +874,7 @@ theorem not_exists_posDef_homGramPolyOver_X_zero_sq
       (fun hβ' ↦ Subtype.ext hβ')
     exact ⟨hα, hβ⟩
   have hlhs : ∑ α : HomogeneousIndex (Fin 2) 1, ∑ β : HomogeneousIndex (Fin 2) 1,
-      (if α.1 + β.1 = Finsupp.single (1 : Fin 2) 2 then Q α β else 0) = Q α₁ α₁ := by
+      (if α.val + β.val = Finsupp.single (1 : Fin 2) 2 then Q α β else 0) = Q α₁ α₁ := by
     simp_rw [huniq]
     rw [Finset.sum_eq_single α₁ (fun _ _ hα ↦ Finset.sum_eq_zero fun _ _ ↦ by simp [hα])
       (fun h ↦ absurd (Finset.mem_univ _) h)]

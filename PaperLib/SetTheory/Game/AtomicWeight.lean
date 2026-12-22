@@ -75,6 +75,8 @@ integer-valued Atomic Weight Calculus. All proofs rely solely on standard Lean a
   A K Peters/CRC Press, 2018, `doi:10.1201/9780429487330`.
 * A. N. Siegel, *Combinatorial Game Theory*, Graduate Studies in Mathematics 146, American
   Mathematical Society, 2013, `doi:10.1090/gsm/146`.
+* Nathan Shank, Devon Vukovich, *Partisan Combinatorial Game of Edge and Vertex Removal on
+  Graphs*, arXiv:2101.01630 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -360,8 +362,8 @@ private theorem exists_pgame_ofLists_of_isShort {L R : List Game.{u}}
       (∀ l ∈ L, ∃ i : x.LeftMoves, Game.mk (x.moveLeft i) = l) ∧
       (∀ j : x.RightMoves, Game.mk (x.moveRight j) ∈ R) ∧
       (∀ r ∈ R, ∃ j : x.RightMoves, Game.mk (x.moveRight j) = r) := by
-  choose fL hfL hmkL using fun i : Fin L.length ↦ (hL L[i] (List.getElem_mem i.2)).out
-  choose fR hfR hmkR using fun j : Fin R.length ↦ (hR R[j] (List.getElem_mem j.2)).out
+  choose fL hfL hmkL using fun i : Fin L.length ↦ (hL L[i] (List.getElem_mem i.isLt)).out
+  choose fR hfR hmkR using fun j : Fin R.length ↦ (hR R[j] (List.getElem_mem j.isLt)).out
   let x := PGame.mk (ULift.{u} (Fin L.length)) (ULift.{u} (Fin R.length)) (fL ·.down) (fR ·.down)
   have h1 (i : x.LeftMoves) : Game.mk (x.moveLeft i) ∈ L := hmkL i.down ▸ List.getElem_mem _
   have h2 (l) (hl : l ∈ L) : ∃ i : x.LeftMoves, Game.mk (x.moveLeft i) = l :=
@@ -699,7 +701,7 @@ private theorem zero_le_ofLists_sub_nsmulUp_add_nim {L R : List Game.{u}} {fR : 
         ← sub_eq_add_neg] at hle
       exact farStarGT_not_add_nim_le_zero (hprev s' (Nat.le_succ s')) k hle
   · obtain ⟨i, hi⟩ := Ordinal.eq_natCast_of_le_natCast
-      (PGame.toRightMovesNim (k : Ordinal.{u}) j).2.le
+      (PGame.toRightMovesNim (k : Ordinal.{u}) j).property.le
     have hle := mk_le_mk.mpr h
     rw [PGame.add_moveRight_inr, mk_add, mk_add, hxg, mk_neg, mk_nsmulUpPGame,
       PGame.nim_moveRight', mk_zero, hi, ← sub_eq_add_neg] at hle

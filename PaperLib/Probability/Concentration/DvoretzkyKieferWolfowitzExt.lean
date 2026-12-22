@@ -61,6 +61,12 @@ sample size $N \ge 1$ and every deviation threshold $\lambda \ge 0$:
   $2$ for i.i.d. real-valued random variables.
 * `ProbabilityTheory.exists_dependent_uniform_refuting_dkw`: sharpness counterexample when
   independence is dropped.
+
+## References
+
+* Romain Périer, Gilles Blanchard, Sebastian Döhler, Guillermo Durand, Etienne Roquain,
+  *Confidence envelopes for the false discoveries with heterogeneous data*, arXiv:2604.11812
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -557,14 +563,14 @@ private lemma setIntegral_dkwFactor_Ioi_eq {q s t : ℝ} (hs : s ∈ Ioo (0 : �
 /-- Finite discrete coordinate-threshold indicator map generating the discrete filtration. -/
 private noncomputable def dkwGridMap (N : ℕ) (t : ℕ → ℝ) (k : ℕ) (ω : Fin N → ℝ) :
     Fin (k + 1) → Fin N → Bool :=
-  fun j i ↦ decide (ω i ≤ t j.1)
+  fun j i ↦ decide (ω i ≤ t j.val)
 
 private lemma measurable_dkwGridMap (N : ℕ) (t : ℕ → ℝ) (k : ℕ) :
     Measurable (dkwGridMap N t k) :=
   measurable_pi_iff.mpr fun j ↦ measurable_pi_iff.mpr fun i ↦ by
     have hite : (fun ω : Fin N → ℝ ↦ dkwGridMap N t k ω j i) =
-        fun ω ↦ if ω i ≤ t j.1 then true else false := by
-      ext ω; unfold dkwGridMap; by_cases h : ω i ≤ t j.1 <;> simp [h]
+        fun ω ↦ if ω i ≤ t j.val then true else false := by
+      ext ω; unfold dkwGridMap; by_cases h : ω i ≤ t j.val <;> simp [h]
     rw [hite]
     exact Measurable.ite (measurableSet_le (measurable_pi_apply i) measurable_const)
       measurable_const measurable_const
@@ -575,7 +581,7 @@ private noncomputable def dkwFiltration (N : ℕ) (t : ℕ → ℝ) :
   mono' k l hkl := by
     dsimp only
     let proj : (Fin (l + 1) → Fin N → Bool) → (Fin (k + 1) → Fin N → Bool) :=
-      fun b j i ↦ b ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.add_le_add_right hkl 1)⟩ i
+      fun b j i ↦ b ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.add_le_add_right hkl 1)⟩ i
     rw [show dkwGridMap N t k = proj ∘ dkwGridMap N t l from rfl, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (fun _ _ ↦ MeasurableSet.of_discrete)
   le' k := (measurable_dkwGridMap N t k).comap_le
@@ -622,7 +628,7 @@ private lemma dkwMartingale_submartingale {N : ℕ} {q : ℝ} {t : ℕ → ℝ}
     integral_biUnion_finset SF (fun b _ ↦ hfiber_meas b) hpair
       (fun _ _ ↦ (hint (k + 1)).integrableOn)]
   refine Finset.sum_le_sum fun b _ ↦ le_of_eq ?_
-  let I : Fin N → Set ℝ := fun i ↦ ⋂ j : Fin (k + 1), if b j i then Iic (t j.1) else Ioi (t j.1)
+  let I : Fin N → Set ℝ := fun i ↦ ⋂ j : Fin (k + 1), if b j i then Iic (t j.val) else Ioi (t j.val)
   have hI_meas : ∀ i, MeasurableSet (I i) := fun i ↦
     MeasurableSet.iInter fun j ↦ by split_ifs <;> [exact measurableSet_Iic; exact measurableSet_Ioi]
   have hrect : dkwGridMap N t k ⁻¹' ({b} : Set _) = Set.univ.pi I := by
@@ -651,15 +657,16 @@ private lemma dkwMartingale_submartingale {N : ℕ} {q : ℝ} {t : ℕ → ℝ}
   · by_cases hex : ∃ j : Fin (k + 1), b j i = true
     · obtain ⟨j, hj⟩ := hex
       have hempty : I i = ∅ := eq_empty_of_forall_notMem fun v hv ↦
-        not_lt.mpr ((by simpa [hj] using mem_iInter.mp hv j : v ≤ t j.1).trans
-          (ht_mono (Nat.lt_succ_iff.mp j.2))) (by simpa [hlast] using mem_iInter.mp hv (Fin.last k))
+        not_lt.mpr ((by simpa [hj] using mem_iInter.mp hv j : v ≤ t j.val).trans
+          (ht_mono (Nat.lt_succ_iff.mp j.isLt)))
+            (by simpa [hlast] using mem_iInter.mp hv (Fin.last k))
       simp [hempty]
     · push Not at hex
       have hI_eq : I i = Ioi (t k) := by
         ext v; simp only [I, mem_iInter, mem_Ioi]
         refine ⟨fun hv ↦ by simpa [hlast] using hv (Fin.last k), fun hv j ↦ ?_⟩
         simp only [Bool.eq_false_iff.mpr (hex j), Bool.false_eq_true, ↓reduceIte, mem_Ioi]
-        exact (ht_mono (Nat.lt_succ_iff.mp j.2)).trans_lt hv
+        exact (ht_mono (Nat.lt_succ_iff.mp j.isLt)).trans_lt hv
       rw [hI_eq]
       exact (setIntegral_dkwFactor_Ioi_eq (ht_mem k) (ht_mem (k + 1))
         (ht_mono (Nat.le_succ k))).symm
@@ -785,22 +792,22 @@ private lemma dkw_prodUnif_sub_le {N : ℕ} (hN : 0 < N) {ε : ℝ} (hε0 : 0 < 
   let e : ℕ → Qset := (exists_surjective_nat Qset).choose
   have he : Function.Surjective e := (exists_surjective_nat Qset).choose_spec
   let A : ℕ → Set (Fin N → ℝ) := fun n ↦
-    {ω | ∃ j ≤ n, ε < ((e j).1 : ℝ) -
-      (N : ℝ)⁻¹ * ∑ i : Fin N, (Iic ((e j).1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (ω i)}
+    {ω | ∃ j ≤ n, ε < ((e j).val : ℝ) -
+      (N : ℝ)⁻¹ * ∑ i : Fin N, (Iic ((e j).val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (ω i)}
   have hA_mono : Monotone A := fun m n hmn ω ⟨j, hjm, hlt⟩ ↦ ⟨j, hjm.trans hmn, hlt⟩
   have hA_union : (⋃ n, A n) = {ω | ∃ s ∈ Ioo ε 1,
       ε < s - (N : ℝ)⁻¹ * ∑ i : Fin N, (Iic s).indicator (fun _ ↦ (1 : ℝ)) (ω i)} := by
     ext ω; simp only [mem_iUnion, A, mem_ofPred_eq]
     constructor
-    · rintro ⟨_, j, _, hlt⟩; exact ⟨((e j).1 : ℝ), (e j).2, hlt⟩
+    · rintro ⟨_, j, _, hlt⟩; exact ⟨((e j).val : ℝ), (e j).property, hlt⟩
     · rintro ⟨s, hs, hlt⟩
       obtain ⟨r, hr, hlt'⟩ := exists_rat_Ioo_sub_gt hs hlt
       obtain ⟨j, hj⟩ := he ⟨r, hr⟩
       exact ⟨j, j, le_rfl, by
-        rwa [show ((e j).1 : ℝ) = (r : ℝ) from congrArg (fun z : Qset ↦ (z.1 : ℝ)) hj]⟩
+        rwa [show ((e j).val : ℝ) = (r : ℝ) from congrArg (fun z : Qset ↦ (z.val : ℝ)) hj]⟩
   have hA_bound : ∀ n : ℕ, (prodUnif N).real (A n) ≤ Real.exp (-2 * (N : ℝ) * ε ^ 2) := fun n ↦ by
-    let S : Finset ℝ := (Finset.range (n + 1)).image fun j ↦ ((e j).1 : ℝ)
-    have hSne : S.Nonempty := ⟨((e 0).1 : ℝ), Finset.mem_image.mpr ⟨0, by simp, rfl⟩⟩
+    let S : Finset ℝ := (Finset.range (n + 1)).image fun j ↦ ((e j).val : ℝ)
+    have hSne : S.Nonempty := ⟨((e 0).val : ℝ), Finset.mem_image.mpr ⟨0, by simp, rfl⟩⟩
     let L : List ℝ := S.sort (· ≤ ·)
     have hL_len : 0 < L.length := by
       have h1 : 0 < S.card := hSne.card_pos
@@ -809,7 +816,7 @@ private lemma dkw_prodUnif_sub_le {N : ℕ} (hN : 0 < N) {ε : ℝ} (hε0 : 0 < 
     have hL_pair : L.Pairwise (· ≤ ·) := Finset.pairwise_sort S (· ≤ ·)
     have hL_mem : ∀ x ∈ L, x ∈ Ico ε 1 := fun x hx ↦ by
       obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp ((Finset.mem_sort (· ≤ ·)).mp hx)
-      exact ⟨(e j).2.1.le, (e j).2.2⟩
+      exact ⟨(e j).property.1.le, (e j).property.2⟩
     let K : ℕ := L.length - 1
     let t : ℕ → ℝ := fun k ↦ if hk : k < L.length then L[k] else L[K]
     have ht_mono : Monotone t := fun i j hij ↦ by
@@ -829,7 +836,7 @@ private lemma dkw_prodUnif_sub_le {N : ℕ} (hN : 0 < N) {ε : ℝ} (hε0 : 0 < 
     have hsub : A n ⊆ {ω | ∃ k ≤ K,
         ε < t k - (N : ℝ)⁻¹ * ∑ i : Fin N, (Iic (t k)).indicator (fun _ ↦ (1 : ℝ)) (ω i)} := by
       intro ω ⟨j, hjn, hlt⟩
-      have hjL : ((e j).1 : ℝ) ∈ L :=
+      have hjL : ((e j).val : ℝ) ∈ L :=
         (Finset.mem_sort (· ≤ ·)).mpr
           (Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (by omega), rfl⟩)
       obtain ⟨k, hk, hke⟩ := List.getElem_of_mem hjL
@@ -1009,8 +1016,8 @@ private lemma one_sided_dkw_prodUnif {N : ℕ} (hN : 0 < N) {lam : ℝ} (hlam : 
       exact ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hae_sub)
     have hB_meas : MeasurableSet B := by
       have hB_eq : B = ⋃ r : {r : ℚ // ε < (r : ℝ) ∧ (r : ℝ) < 1},
-          {ω : Fin N → ℝ | ε < (r.1 : ℝ) -
-            (N : ℝ)⁻¹ * ∑ i : Fin N, (Iic (r.1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (ω i)} := by
+          {ω : Fin N → ℝ | ε < (r.val : ℝ) -
+            (N : ℝ)⁻¹ * ∑ i : Fin N, (Iic (r.val : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (ω i)} := by
         ext ω; simp only [B, mem_ofPred_eq, mem_iUnion]
         exact ⟨fun ⟨s, hs, hlt⟩ ↦ let ⟨r, hr, h⟩ := exists_rat_Ioo_sub_gt hs hlt; ⟨⟨r, hr⟩, h⟩,
           fun ⟨⟨r, hr⟩, hlt⟩ ↦ ⟨(r : ℝ), hr, hlt⟩⟩

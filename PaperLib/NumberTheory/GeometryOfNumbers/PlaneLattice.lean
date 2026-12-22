@@ -23,6 +23,11 @@ covolume identity for arbitrary rank-`2` lattices in `ℝ³`, and derives the cl
   `ZLattice.coe_planeIntLatticeBasis_one_of_ne`, `ZLattice.coe_planeIntLatticeBasis_of_zero`,
   `ZLattice.isZLattice_planeIntLattice`.
 - `ZLattice.covolume_eq_norm_cross`, `ZLattice.covolume_planeIntLattice`.
+
+## References
+
+* Max Aldrich, Daniel Gulbrandsen, Clara Keddy, *Enumerating Integral Points on Triangles in
+  $\mathbb{R}^3$*, arXiv:2610.20899 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,7 +137,7 @@ theorem mem_planeIntLattice_iff {a b c : ℤ} {v : planeSubmodule a b c} :
 instance instDiscreteTopologyPlaneIntLattice (a b c : ℤ) :
     DiscreteTopology (planeIntLattice a b c) :=
   ZLattice.comap_discreteTopology ℝ (PaperLib.EuclideanLattice.stdIntLattice 3)
-    continuous_subtype_val (planeSubmodule a b c).injective_subtype
+    continuous_subtypeVal (planeSubmodule a b c).injective_subtype
 
 private def planeBezoutVecInt (a b c : ℤ) : Fin 2 → Fin 3 → ℤ :=
   if a ≠ 0 ∨ b ≠ 0 then
@@ -525,7 +530,7 @@ theorem isZLattice_planeIntLattice {a b c : ℤ} (hne : a ≠ 0 ∨ b ≠ 0 ∨ 
       Submodule.eq_top_of_finrank_eq ((finrank_span_eq_card hli).trans (by simp [hfin]))
     have hx_top : x ∈ Submodule.span ℝ (Set.range (fun i ↦ (bℤ i : planeSubmodule a b c))) :=
       hsp.symm ▸ Submodule.mem_top
-    exact Submodule.span_mono (Set.range_subset_iff.mpr fun i ↦ (bℤ i).2) hx_top
+    exact Submodule.span_mono (Set.range_subset_iff.mpr fun i ↦ (bℤ i).property) hx_top
   exact ⟨htop⟩
 
 /-- `IsZLattice ℝ` instance for `ZLattice.planeIntLattice a b c` whenever `NeZero c` holds

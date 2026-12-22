@@ -23,6 +23,13 @@ supported on `G` under standard Lean axioms:
 - **Necessity criteria**: `Matrix.not_isObservable_kronecker_of_sink_scc_unreach` and
   `Matrix.not_isObservable_kronecker_of_unreach_sink_scc`.
 - **Concrete witness**: `Matrix.exists_kronecker_observable_fin_two`.
+
+## References
+
+* Mohammadreza Doostmohammadian, Themistoklis Charalambous, Miadreza Shafie-khah, Nader Meskin,
+  Usman A. Khan, *Simultaneous Distributed Estimation and Attack Detection/Isolation in Social
+  Networks: Structural Observability, Kronecker-Product Network, and Chi-Square Detector*,
+  arXiv:2105.10639 (2021) (source licensed under CC BY 4.0).
 -/
 
 open scoped Kronecker
@@ -319,7 +326,7 @@ theorem exists_kronecker_isObservable_of_isStronglyConnected
       by_contra hnot; apply hij
       simp only [W_eval, W_sym, Matrix.map_apply, Matrix.of_apply, hnot, ↓reduceDIte, map_zero]
   have hWeval_surj : ∀ W : Matrix S S ℝ, W.IsSupportedOnDigraph G_N →
-      ∃ x : E → ℝ, W_eval x = W := fun W hW ↦ ⟨fun e ↦ W e.1.1 e.1.2, by
+      ∃ x : E → ℝ, W_eval x = W := fun W hW ↦ ⟨fun e ↦ W e.val.1 e.val.2, by
     ext i j; simp only [W_eval, W_sym, Matrix.map_apply, Matrix.of_apply]
     split_ifs with h
     · simp

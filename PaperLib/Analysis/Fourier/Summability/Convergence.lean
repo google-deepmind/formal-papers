@@ -43,6 +43,12 @@ approximation for Cesàro–Fejér means (`N → ∞`) and Abel–Poisson means 
   `AddCircle.circlePoissonMeanLp`, `AddCircle.norm_circlePoissonMeanLp_le`,
   `AddCircle.tendsto_circlePoissonMeanLp`, `AddCircle.tendsto_norm_circlePoissonMeanLp_sub`:
   Abel–Poisson contractivity and uniform / $L^p$ boundary convergence.
+
+## References
+
+* Diana Al Zareef, Ahmad El Hajj, Hassan Ibrahim, Antoine Zurek, *Convergence of a semi-explicit
+  scheme for a one dimensional periodic nonlocal eikonal equation modeling dislocation
+  dynamics*, arXiv:2501.18428 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +97,7 @@ theorem fourierCoeff_circleDirichletKernel (N : ℕ) (k : ℤ) :
   have hint : ∀ m ∈ Finset.Icc (-(N : ℤ)) N,
       Integrable (fun x : AddCircle T ↦ fourier m x) haarAddCircle :=
     fun m _ ↦ (fourier m).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
-  rw [hfun, congr_fun (fourierCoeff.sum (Finset.Icc (-(N : ℤ)) N) _ hint) k, Finset.sum_apply]
+  rw [hfun, congr_fun (fourierCoeff_sum (Finset.Icc (-(N : ℤ)) N) _ hint) k, Finset.sum_apply]
   simp_rw [fourierCoeff_fourier, Pi.single_apply]
   by_cases hk : k ∈ Finset.Icc (-(N : ℤ)) N
   · rw [Finset.sum_eq_single k (fun m _ hmk ↦ by simp [hmk.symm]) (fun h ↦ absurd hk h)]; simp [hk]
@@ -110,8 +116,8 @@ theorem fourierCoeff_circleFejerKernel {N : ℕ} (hN : 0 < N) (k : ℤ) :
         haarAddCircle :=
     fun m _ ↦ (continuous_const.mul (fourier m).continuous).integrable_of_hasCompactSupport
       (.of_compactSpace _)
-  rw [hfun, congr_fun (fourierCoeff.sum (Finset.Ioo (-(N : ℤ)) N) _ hint) k, Finset.sum_apply]
-  simp_rw [fourierCoeff.const_mul, fourierCoeff_fourier, Pi.single_apply]
+  rw [hfun, congr_fun (fourierCoeff_sum (Finset.Ioo (-(N : ℤ)) N) _ hint) k, Finset.sum_apply]
+  simp_rw [fourierCoeff_const_mul, fourierCoeff_fourier, Pi.single_apply]
   have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   by_cases hk : k ∈ Finset.Ioo (-(N : ℤ)) N
   · rw [Finset.sum_eq_single k (fun m _ hmk ↦ by simp [hmk.symm]) (fun h ↦ absurd hk h)]
@@ -387,7 +393,9 @@ private lemma tendsto_eLpNorm_circleConv_sub_of_tail
 
 private lemma exists_lift_sin_sq_ge (y : AddCircle T) :
     ∃ t : ℝ, (t : AddCircle T) = y ∧ 4 * (‖y‖ / T) ^ 2 ≤ Real.sin (Real.pi * t / T) ^ 2 := by
-  obtain ⟨t, ht_coe, ht_norm, ht_le⟩ := exists_coe_eq_and_abs_eq_norm y
+  obtain ⟨t, ht_coe, ht_norm⟩ := exists_coe_eq_and_abs_eq_norm y
+  have ht_le : |t| ≤ T / 2 :=
+    ht_norm.trans_le (by simpa [abs_of_pos hT.out] using norm_le_half_period T hT.out.ne')
   refine ⟨t, ht_coe, ?_⟩
   have harg₁ : Real.pi * |t| / T ≤ Real.pi / 2 := by
     rw [div_le_iff₀ hT.out]

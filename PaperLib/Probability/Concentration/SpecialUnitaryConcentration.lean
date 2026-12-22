@@ -62,6 +62,8 @@ pointwise to $f$, extending the sub-Gaussian MGF bound to all Frobenius-Lipschit
   89, American Mathematical Society, Chapter 5, doi:10.1090/surv/089.
 * E. S. Meckes (2019), *The Random Matrix Theory of the Classical Compact Groups*, Cambridge Tracts
   in Mathematics 218, Cambridge University Press, Chapter 5, doi:10.1017/9781108303453.
+* Shima Bab Hadiashar, Ashwin Nayak, *On the Entanglement Cost of One-Shot Compression*,
+  arXiv:1905.02110 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,7 +220,7 @@ private lemma ent_exp_le_of_matPoly {m k : ℕ} (hm : 0 < m)
   have hcont_f : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       f (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
-      hf_cd.continuous.comp ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+      hf_cd.continuous.comp ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
   obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn
     (continuous_const.mul hcont_f).continuousOn
   set M := max B 0
@@ -292,7 +294,7 @@ private lemma ent_exp_le_of_matPoly {m k : ℕ} (hm : 0 < m)
         u N (U : Matrix (Fin m) (Fin m) ℂ)) := by
       simpa [Function.comp_def] using
         (contDiff_of_mem_matPoly (hu_mem N)).continuous.comp
-          ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+          ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
     have hcont_prev : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
         expTrunc N (s * f (U : Matrix (Fin m) (Fin m) ℂ))) := by
       unfold expTrunc
@@ -308,7 +310,7 @@ private lemma ent_exp_le_of_matPoly {m k : ℕ} (hm : 0 < m)
           simpa [Function.comp_def] using
             (contDiffOn_suDirDeriv (X := suE m a) isOpen_univ
               hf_cd.contDiffOn).continuousOn.comp_continuous
-              ((continuous_suFrobEquiv m).comp continuous_subtype_val) (fun _ ↦ Set.mem_univ _)
+              ((continuous_suFrobEquiv m).comp continuous_subtypeVal) (fun _ ↦ Set.mem_univ _)
         exact hd.mul hd
       exact ((hcont_prev.pow 2).mul (continuous_const.mul h2)).congr fun U ↦ (hgam_u N U).symm
     refine MeasureTheory.integral_mono
@@ -324,7 +326,7 @@ private lemma ent_exp_le_of_matPoly {m k : ℕ} (hm : 0 < m)
       u N (U : Matrix (Fin m) (Fin m) ℂ)) := fun N ↦ by
     simpa [Function.comp_def] using
       (contDiff_of_mem_matPoly (hu_mem N)).continuous.comp
-        ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+        ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
   have hZ_lim : Filter.Tendsto
       (fun N ↦ ∫ U : Matrix.specialUnitaryGroup (Fin m) ℂ, u N (U : Matrix (Fin m) (Fin m) ℂ) ∂μ)
       Filter.atTop
@@ -409,7 +411,7 @@ private lemma ent_exp_le_of_matPoly {m k : ℕ} (hm : 0 < m)
                 (matPoly_mono (Nat.mul_le_mul_left k hj_le) (pow_mem_matPoly hsf_mem j))
             simpa [Function.comp_def] using
               (contDiff_of_mem_matPoly hmemN).continuous.comp
-                ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+                ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
           exact (((hcont_prev.pow 2).div (hcont_uN N) fun U ↦
             ne_of_gt (lt_of_lt_of_le (by positivity) (hN U))).mul
             continuous_const).aestronglyMeasurable)
@@ -467,7 +469,7 @@ private lemma mgf_le_of_matPoly_nonneg {m k : ℕ} (hm : 0 < m)
       f (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
       (contDiff_of_mem_matPoly hf).continuous.comp
-        ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+        ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
   obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn hcont_f.continuousOn
   set M := max B 0
   have hf_le : ∀ U : Matrix.specialUnitaryGroup (Fin m) ℂ,
@@ -639,7 +641,7 @@ private lemma suFrobEquiv_norm_sq_sub_one {m : ℕ} (W : Matrix.specialUnitaryGr
       2 * (m : ℝ) - 2 * (W : Matrix (Fin m) (Fin m) ℂ).trace.re := by
   have hWW : (W : Matrix (Fin m) (Fin m) ℂ)ᴴ * (W : Matrix (Fin m) (Fin m) ℂ) = 1 := by
     simpa [Matrix.star_eq_conjTranspose] using
-      (Matrix.mem_unitaryGroup_iff').mp W.2.1
+      (Matrix.mem_unitaryGroup_iff').mp W.property.1
   rw [suFrobEquiv_norm_sq_eq_trace, Matrix.conjTranspose_sub, Matrix.conjTranspose_one,
     Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, hWW, Matrix.mul_one, Matrix.one_mul,
     Matrix.one_mul]
@@ -652,7 +654,7 @@ private lemma suFrobEquiv_norm_sq_add_one {m : ℕ} (W : Matrix.specialUnitaryGr
       2 * (m : ℝ) + 2 * (W : Matrix (Fin m) (Fin m) ℂ).trace.re := by
   have hWW : (W : Matrix (Fin m) (Fin m) ℂ)ᴴ * (W : Matrix (Fin m) (Fin m) ℂ) = 1 := by
     simpa [Matrix.star_eq_conjTranspose] using
-      (Matrix.mem_unitaryGroup_iff').mp W.2.1
+      (Matrix.mem_unitaryGroup_iff').mp W.property.1
   rw [suFrobEquiv_norm_sq_eq_trace, Matrix.conjTranspose_add, Matrix.conjTranspose_one,
     Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, hWW, Matrix.mul_one, Matrix.one_mul,
     Matrix.one_mul]
@@ -729,7 +731,7 @@ private lemma suGamma_le_sq_of_lipschitz {m : ℕ} {f : Matrix (Fin m) (Fin m) �
       (nhdsWithin 0 (Set.Ioi 0)) (nhds (κ * ‖suFrobEquiv m Y‖)) := by
     have h1 := (hγ_deriv.tendsto_slope_zero_right).norm.const_mul κ
     have hnorm_UY : ‖suFrobEquiv m ((U : Matrix (Fin m) (Fin m) ℂ) * Y)‖ = ‖suFrobEquiv m Y‖ :=
-      suFrobEquiv_norm_mul_unitary_left (U : Matrix (Fin m) (Fin m) ℂ) U.2.1 Y
+      suFrobEquiv_norm_mul_unitary_left (U : Matrix (Fin m) (Fin m) ℂ) U.property.1 Y
     simpa [zero_add, hnorm_UY] using h1
   have hle_ev : ∀ᶠ t : ℝ in nhdsWithin 0 (Set.Ioi 0),
       t⁻¹ * (φ t - φ 0) ≤ κ * ‖t⁻¹ • (γ t - γ 0)‖ := by
@@ -800,7 +802,7 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
     have hcont_d : Continuous (fun V : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
         κ * ‖suFrobEquiv m ((V : Matrix (Fin m) (Fin m) ℂ) - (U : Matrix (Fin m) (Fin m) ℂ))‖) :=
       continuous_const.mul
-        ((continuous_suFrobEquiv m).comp (continuous_subtype_val.sub continuous_const)).norm
+        ((continuous_suFrobEquiv m).comp (continuous_subtypeVal.sub continuous_const)).norm
     have hmem : {V : Matrix.specialUnitaryGroup (Fin m) ℂ |
         κ * ‖suFrobEquiv m ((V : Matrix (Fin m) (Fin m) ℂ) -
           (U : Matrix (Fin m) (Fin m) ℂ))‖ < ε} ∈ nhds U :=
@@ -857,7 +859,7 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
     exact continuous_const.add (htr.div_const _)
   have hcont_K : ∀ N, Continuous (fun W : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       K_raw N (W : Matrix (Fin m) (Fin m) ℂ)) := fun N ↦
-    (hcont_K1.comp continuous_subtype_val).pow N
+    (hcont_K1.comp continuous_subtypeVal).pow N
   let Z : ℕ → ℝ := fun N ↦
     ∫ W : Matrix.specialUnitaryGroup (Fin m) ℂ, K_raw N (W : Matrix (Fin m) (Fin m) ℂ) ∂μ
   have hZ_pos : ∀ N : ℕ, 0 < Z N := by
@@ -895,7 +897,7 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
             funext V; rfl
           rw [hfn]
           exact continuous_star.comp ((continuous_apply j).comp
-            ((continuous_apply i).comp continuous_subtype_val))
+            ((continuous_apply i).comp continuous_subtypeVal))
         cases b
         · exact ((Complex.continuous_im.comp hentry).neg).div_const _
         · exact (Complex.continuous_re.comp hentry).div_const _
@@ -980,7 +982,7 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
         (W : Matrix (Fin m) (Fin m) ℂ) := by
       have hUU : (U : Matrix (Fin m) (Fin m) ℂ)ᴴ * (U : Matrix (Fin m) (Fin m) ℂ) = 1 := by
         simpa [Matrix.star_eq_conjTranspose] using
-          (Matrix.mem_unitaryGroup_iff').mp U.2.1
+          (Matrix.mem_unitaryGroup_iff').mp U.property.1
       have hWinv : ((W⁻¹ : Matrix.specialUnitaryGroup (Fin m) ℂ) :
           Matrix (Fin m) (Fin m) ℂ) = (W : Matrix (Fin m) (Fin m) ℂ)ᴴ := by
         have hmul : (W : Matrix (Fin m) (Fin m) ℂ) * ((W⁻¹ : Matrix.specialUnitaryGroup (Fin m) ℂ) :
@@ -988,7 +990,7 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
           exact congrArg Subtype.val (mul_inv_cancel W)
         have hWW : (W : Matrix (Fin m) (Fin m) ℂ)ᴴ * (W : Matrix (Fin m) (Fin m) ℂ) = 1 := by
           simpa [Matrix.star_eq_conjTranspose] using
-            (Matrix.mem_unitaryGroup_iff').mp W.2.1
+            (Matrix.mem_unitaryGroup_iff').mp W.property.1
         calc ((W⁻¹ : Matrix.specialUnitaryGroup (Fin m) ℂ) : Matrix (Fin m) (Fin m) ℂ)
             = 1 * ((W⁻¹ : Matrix.specialUnitaryGroup (Fin m) ℂ) : Matrix (Fin m) (Fin m) ℂ) := by
               rw [Matrix.one_mul]
@@ -1035,7 +1037,7 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
           ((U₁ : Matrix (Fin m) (Fin m) ℂ) - (U₂ : Matrix (Fin m) (Fin m) ℂ)) *
             ((W⁻¹ : Matrix.specialUnitaryGroup (Fin m) ℂ) : Matrix (Fin m) (Fin m) ℂ) := by
         simp [Matrix.sub_mul]
-      rw [hmat, suFrobEquiv_norm_mul_unitary_right _ _ W⁻¹.2.1] at h1
+      rw [hmat, suFrobEquiv_norm_mul_unitary_right _ _ W⁻¹.property.1] at h1
       exact h1
     have hnorm_int : |∫ W, (f (U₁ * W⁻¹) * K_raw N (W : Matrix (Fin m) (Fin m) ℂ) -
         f (U₂ * W⁻¹) * K_raw N (W : Matrix (Fin m) (Fin m) ℂ)) ∂μ| ≤
@@ -1093,7 +1095,7 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
     let B_half : Set (Matrix.specialUnitaryGroup (Fin m) ℂ) :=
       {W | ‖suFrobEquiv m ((W : Matrix (Fin m) (Fin m) ℂ) - 1)‖ < δ / 2}
     have hB_open : IsOpen B_half :=
-      isOpen_lt ((continuous_suFrobEquiv m).comp (continuous_subtype_val.sub continuous_const)).norm
+      isOpen_lt ((continuous_suFrobEquiv m).comp (continuous_subtypeVal.sub continuous_const)).norm
         continuous_const
     have hB_ne : B_half.Nonempty := ⟨1, by simp [B_half, hδ_pos]⟩
     have hB_pos : 0 < μ.real B_half := by
@@ -1189,8 +1191,8 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
         have hnormW : ‖suFrobEquiv m (((U * W⁻¹ : Matrix.specialUnitaryGroup (Fin m) ℂ) :
             Matrix (Fin m) (Fin m) ℂ) - (U : Matrix (Fin m) (Fin m) ℂ))‖ =
             ‖suFrobEquiv m ((W : Matrix (Fin m) (Fin m) ℂ) - 1)‖ := by
-          rw [hmat, suFrobEquiv_norm_mul_unitary_right _ _ W⁻¹.2.1,
-            suFrobEquiv_norm_mul_unitary_left _ U.2.1]
+          rw [hmat, suFrobEquiv_norm_mul_unitary_right _ _ W⁻¹.property.1,
+            suFrobEquiv_norm_mul_unitary_left _ U.property.1]
           have hneg : (1 : Matrix (Fin m) (Fin m) ℂ) - (W : Matrix (Fin m) (Fin m) ℂ) =
               -((W : Matrix (Fin m) (Fin m) ℂ) - 1) := by abel
           rw [hneg, map_neg, norm_neg]
@@ -1309,7 +1311,7 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
             fN N (V : Matrix (Fin m) (Fin m) ℂ)) := by
           simpa [Function.comp_def] using
             (contDiff_of_mem_matPoly (hfN_mem N)).continuous.comp
-              ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+              ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
         exact hc.aestronglyMeasurable)
       (Filter.Eventually.of_forall fun N ↦ Filter.Eventually.of_forall fun V ↦ by
         simpa [Real.norm_eq_abs] using hfN_bdd N V)
@@ -1329,7 +1331,7 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
             fN N (U : Matrix (Fin m) (Fin m) ℂ)) := by
           simpa [Function.comp_def] using
             (contDiff_of_mem_matPoly (hfN_mem N)).continuous.comp
-              ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+              ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
         exact (Real.continuous_exp.comp
           (continuous_const.mul (hc.sub continuous_const))).aestronglyMeasurable)
       (Filter.Eventually.of_forall fun N ↦ Filter.Eventually.of_forall fun U ↦ by
@@ -1348,7 +1350,7 @@ theorem specialUnitaryHaar_mgf_le {m : ℕ} (hm : 0 < m)
                     fN N (V : Matrix (Fin m) (Fin m) ℂ)) := by
                   simpa [Function.comp_def] using
                     (contDiff_of_mem_matPoly (hfN_mem N)).continuous.comp
-                      ((continuous_suFrobEquiv m).comp continuous_subtype_val)
+                      ((continuous_suFrobEquiv m).comp continuous_subtypeVal)
                 exact MeasureTheory.integral_mono
                   (hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).norm
                   (integrable_const B_f) fun V ↦ by simpa [Real.norm_eq_abs] using hfN_bdd N V
@@ -1398,7 +1400,7 @@ theorem specialUnitaryHaar_concentration {m : ℕ} (hm : 0 < m)
     have hcont_d : Continuous (fun V : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
         κ * ‖suFrobEquiv m ((V : Matrix (Fin m) (Fin m) ℂ) - (U : Matrix (Fin m) (Fin m) ℂ))‖) :=
       continuous_const.mul
-        ((continuous_suFrobEquiv m).comp (continuous_subtype_val.sub continuous_const)).norm
+        ((continuous_suFrobEquiv m).comp (continuous_subtypeVal.sub continuous_const)).norm
     have hmem : {V : Matrix.specialUnitaryGroup (Fin m) ℂ |
         κ * ‖suFrobEquiv m ((V : Matrix (Fin m) (Fin m) ℂ) -
           (U : Matrix (Fin m) (Fin m) ℂ))‖ < ε} ∈ nhds U :=

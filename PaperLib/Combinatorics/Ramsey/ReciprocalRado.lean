@@ -47,10 +47,15 @@ proved under standard Lean axioms.
 ## Source correspondence
 
 - T. C. Brown and V. Rödl, *Bull. Aust. Math. Soc.* 43 (1991), 387–392; H. Lefmann,
-  *J. Combin. Theory Ser. A* 58 (1991), 35–53 (`\label{def:rr-solutions}`,
-  `\label{def:rr-recip-rado}`, `\label{thm:rr-lcm-duality}`, `\label{thm:rr-finiteness}`).
-- C. Gaiser, *Discrete Math.* 347 (2024), no. 11, 114156 (`\label{thm:rr-lcm-duality}`,
-  `\label{prop:rr-basic-bounds}`).
+  *J. Combin. Theory Ser. A* 58 (1991), 35–53 (
+   ).
+- C. Gaiser, *Discrete Math.* 347 (2024), no. 11, 114156 (
+ ).
+
+## References
+
+* Collier Gaiser, Mojtaba Ramezanpour, *A sharp lower bound for some reciprocal Rado numbers*,
+  arXiv:2607.04373 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,10 +156,10 @@ theorem isUnitFractionSol_iff_real {k : ℕ} {x : Fin k → ℕ} {y : ℕ} :
 /-- Every left-hand denominator strictly exceeds `y` whenever `2 ≤ k`. -/
 theorem IsUnitFractionSol.lt {k : ℕ} {x : Fin k → ℕ} {y : ℕ} (hk : 2 ≤ k)
     (h : IsUnitFractionSol k x y) (i : Fin k) : y < x i := by
-  let j : Fin k := if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+  let j : Fin k := if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
   have hji : j ≠ i := fun hij ↦ by
-    have hval : j.1 = i.1 := congrArg Fin.val hij
-    by_cases hi0 : i.1 = 0
+    have hval : j.val = i.val := congrArg Fin.val hij
+    by_cases hi0 : i.val = 0
     · simp [j, hi0] at hval
     · simp [j, hi0] at hval; omega
   have hjpos : (0 : ℚ) < (x j : ℚ) := Nat.cast_pos.mpr (h.pos_left j)
@@ -226,9 +231,9 @@ theorem hasMonoUnitFractionSol_iff_exists_nat {r k n : ℕ} {c : Finset.Icc 1 n 
         (∀ i, c ⟨x i, hx i⟩ = col) ∧ c ⟨y, hy⟩ = col ∧ IsUnitFractionSol k x y := by
   rw [hasMonoUnitFractionSol_iff]
   exact ⟨fun ⟨x, y, col, hx, hy, hsum⟩ ↦ ⟨fun i ↦ (x i : ℕ), (y : ℕ), col,
-    fun i ↦ (x i).2, y.2, fun i ↦ by simpa using hx i, by simpa using hy,
+    fun i ↦ (x i).property, y.property, fun i ↦ by simpa using hx i, by simpa using hy,
     isUnitFractionSol_iff.mpr
-      ⟨fun i ↦ (Finset.mem_Icc.mp (x i).2).1, (Finset.mem_Icc.mp y.2).1, hsum⟩⟩,
+      ⟨fun i ↦ (Finset.mem_Icc.mp (x i).property).1, (Finset.mem_Icc.mp y.property).1, hsum⟩⟩,
    fun ⟨x, y, col, hx, hy, hcx, hcy, hsol⟩ ↦
     ⟨fun i ↦ ⟨x i, hx i⟩, ⟨y, hy⟩, col, hcx, hcy, hsol.sum_eq⟩⟩
 
@@ -286,10 +291,11 @@ theorem IsRecipRadoRamsey.mono {r k m n : ℕ} (hmn : m ≤ n) (hm : IsRecipRado
     IsRecipRadoRamsey r k n := by
   refine ⟨le_trans hm.1 hmn, fun c ↦ ?_⟩
   obtain ⟨x, y, col, hx, hy, hsum⟩ :=
-    hasMonoUnitFractionSol_iff.mp (hm.2 fun z ↦ c ⟨z.1, Finset.Icc_subset_Icc le_rfl hmn z.2⟩)
+    hasMonoUnitFractionSol_iff.mp
+      (hm.2 fun z ↦ c ⟨z.val, Finset.Icc_subset_Icc le_rfl hmn z.property⟩)
   exact hasMonoUnitFractionSol_iff.mpr
-    ⟨fun i ↦ ⟨(x i).1, Finset.Icc_subset_Icc le_rfl hmn (x i).2⟩,
-      ⟨y.1, Finset.Icc_subset_Icc le_rfl hmn y.2⟩, col, hx, hy, hsum⟩
+    ⟨fun i ↦ ⟨(x i).val, Finset.Icc_subset_Icc le_rfl hmn (x i).property⟩,
+      ⟨y.val, Finset.Icc_subset_Icc le_rfl hmn y.property⟩, col, hx, hy, hsum⟩
 
 /-- Ambient-coloring characterization of `Nat.IsRecipRadoRamsey` for `1 ≤ r`. -/
 theorem isRecipRadoRamsey_iff_ambient {r k n : ℕ} (hr : 1 ≤ r) :
@@ -300,7 +306,7 @@ theorem isRecipRadoRamsey_iff_ambient {r k n : ℕ} (hr : 1 ≤ r) :
             (∀ i, c (x i) = col) ∧ c y = col ∧ IsUnitFractionSol k x y := by
   refine ⟨fun ⟨hn, hram⟩ ↦ ⟨hn, fun c ↦ ?_⟩, fun ⟨hn, hram⟩ ↦ ⟨hn, fun c ↦ ?_⟩⟩
   · obtain ⟨x, y, col, hx, hy, hcx, hcy, hsol⟩ :=
-      hasMonoUnitFractionSol_iff_exists_nat.mp (hram fun z ↦ c z.1)
+      hasMonoUnitFractionSol_iff_exists_nat.mp (hram fun z ↦ c z.val)
     exact ⟨x, y, col, hx, hy, hcx, hcy, hsol⟩
   · classical
     let c' : ℕ → Fin r := fun m ↦ if hm : m ∈ Finset.Icc 1 n then c ⟨m, hm⟩ else ⟨0, hr⟩
@@ -313,10 +319,10 @@ theorem isRecipRadoRamsey_iff_ambient {r k n : ℕ} (hr : 1 ≤ r) :
       exact hcyi ▸ hcy
 
 private def finEquivIccOnePalette (r : ℕ) : Fin r ≃ Finset.Icc 1 r where
-  toFun i := ⟨i.1 + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
-  invFun y := ⟨y.1 - 1, by have := Finset.mem_Icc.mp y.2; omega⟩
+  toFun i := ⟨i.val + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+  invFun y := ⟨y.val - 1, by have := Finset.mem_Icc.mp y.property; omega⟩
   left_inv i := by ext; simp
-  right_inv y := by ext; have := (Finset.mem_Icc.mp y.2).1; simp; omega
+  right_inv y := by ext; have := (Finset.mem_Icc.mp y.property).1; simp; omega
 
 /-- Characterization of `Nat.IsRecipRadoRamsey` using colorings into `{1, ..., r}`. -/
 theorem isRecipRadoRamsey_iff_iccOne_palette {r k n : ℕ} :
@@ -387,9 +393,9 @@ theorem hasMonoWeightedRecipSol_iff_exists_nat {r k : ℕ} {a : Fin k → ℕ} {
         (∀ i, c ⟨x i, hx i⟩ = col) ∧ c ⟨y, hy⟩ = col ∧ IsWeightedRecipSol a x y := by
   rw [hasMonoWeightedRecipSol_iff]
   exact ⟨fun ⟨x, y, col, hx, hy, hsum⟩ ↦ ⟨fun i ↦ (x i : ℕ), (y : ℕ), col,
-    fun i ↦ (x i).2, y.2, fun i ↦ by simpa using hx i, by simpa using hy,
+    fun i ↦ (x i).property, y.property, fun i ↦ by simpa using hx i, by simpa using hy,
     isWeightedRecipSol_iff.mpr
-      ⟨fun i ↦ (Finset.mem_Icc.mp (x i).2).1, (Finset.mem_Icc.mp y.2).1, hsum⟩⟩,
+      ⟨fun i ↦ (Finset.mem_Icc.mp (x i).property).1, (Finset.mem_Icc.mp y.property).1, hsum⟩⟩,
    fun ⟨x, y, col, hx, hy, hcx, hcy, hsol⟩ ↦
     ⟨fun i ↦ ⟨x i, hx i⟩, ⟨y, hy⟩, col, hcx, hcy, hsol.sum_eq⟩⟩
 
@@ -441,10 +447,10 @@ theorem IsWeightedRecipRadoRamsey.mono {r k m n : ℕ} {a : Fin k → ℕ} (hmn 
   refine ⟨le_trans hm.1 hmn, fun c ↦ ?_⟩
   obtain ⟨x, y, col, hx, hy, hsum⟩ :=
     hasMonoWeightedRecipSol_iff.mp
-      (hm.2 fun z ↦ c ⟨z.1, Finset.Icc_subset_Icc le_rfl hmn z.2⟩)
+      (hm.2 fun z ↦ c ⟨z.val, Finset.Icc_subset_Icc le_rfl hmn z.property⟩)
   exact hasMonoWeightedRecipSol_iff.mpr
-    ⟨fun i ↦ ⟨(x i).1, Finset.Icc_subset_Icc le_rfl hmn (x i).2⟩,
-      ⟨y.1, Finset.Icc_subset_Icc le_rfl hmn y.2⟩, col, hx, hy, hsum⟩
+    ⟨fun i ↦ ⟨(x i).val, Finset.Icc_subset_Icc le_rfl hmn (x i).property⟩,
+      ⟨y.val, Finset.Icc_subset_Icc le_rfl hmn y.property⟩, col, hx, hy, hsum⟩
 
 theorem isWeightedRecipRadoRamsey_ones_iff {r k n : ℕ} :
     IsWeightedRecipRadoRamsey r (fun _ : Fin k ↦ 1) n ↔ IsRecipRadoRamsey r k n := by
@@ -493,35 +499,35 @@ theorem isWeightedRecipRadoRamsey_lcm_of_finset {r k : ℕ} {a : Fin k → ℕ} 
   obtain ⟨m₀, hm₀⟩ := hAne
   have hL_pos : 1 ≤ L :=
     le_trans (hApos m₀ hm₀) (Nat.le_of_dvd (Nat.pos_of_ne_zero hL_ne) (Finset.dvd_lcm hm₀))
-  have hdiv_mem : ∀ m : A, L / m.1 ∈ Finset.Icc 1 L := fun m ↦ by
-    have hmul : L / m.1 * m.1 = L := Nat.div_mul_cancel (Finset.dvd_lcm m.2)
-    have hpos : 1 ≤ L / m.1 := by
-      rcases Nat.eq_zero_or_pos (L / m.1) with h0 | hpos
+  have hdiv_mem : ∀ m : A, L / m.val ∈ Finset.Icc 1 L := fun m ↦ by
+    have hmul : L / m.val * m.val = L := Nat.div_mul_cancel (Finset.dvd_lcm m.property)
+    have hpos : 1 ≤ L / m.val := by
+      rcases Nat.eq_zero_or_pos (L / m.val) with h0 | hpos
       · rw [h0, zero_mul] at hmul; exact absurd hmul.symm hL_ne
       · exact hpos
-    exact Finset.mem_Icc.mpr ⟨hpos, Nat.div_le_self L m.1⟩
+    exact Finset.mem_Icc.mpr ⟨hpos, Nat.div_le_self L m.val⟩
   refine isWeightedRecipRadoRamsey_iff.mpr ⟨hL_pos, fun c ↦ hasMonoWeightedRecipSol_iff.mpr ?_⟩
-  obtain ⟨x, y, col, hx, hy, hsum⟩ := hA fun m ↦ c ⟨L / m.1, hdiv_mem m⟩
-  refine ⟨fun i ↦ ⟨L / (x i).1, hdiv_mem (x i)⟩, ⟨L / y.1, hdiv_mem y⟩, col, hx, hy, ?_⟩
+  obtain ⟨x, y, col, hx, hy, hsum⟩ := hA fun m ↦ c ⟨L / m.val, hdiv_mem m⟩
+  refine ⟨fun i ↦ ⟨L / (x i).val, hdiv_mem (x i)⟩, ⟨L / y.val, hdiv_mem y⟩, col, hx, hy, ?_⟩
   have hL_q : (L : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hL_ne
-  have hterm : ∀ m : A, (1 : ℚ) / ((L / m.1 : ℕ) : ℚ) = (m.1 : ℚ) / (L : ℚ) := fun m ↦ by
-    have hm_ne : (m.1 : ℚ) ≠ 0 := (Nat.cast_pos.mpr (hApos m.1 m.2)).ne'
-    have hmul_q : ((L / m.1 : ℕ) : ℚ) * (m.1 : ℚ) = (L : ℚ) := by
-      exact_mod_cast Nat.div_mul_cancel (Finset.dvd_lcm m.2)
-    have hdiv_ne : ((L / m.1 : ℕ) : ℚ) ≠ 0 :=
+  have hterm : ∀ m : A, (1 : ℚ) / ((L / m.val : ℕ) : ℚ) = (m.val : ℚ) / (L : ℚ) := fun m ↦ by
+    have hm_ne : (m.val : ℚ) ≠ 0 := (Nat.cast_pos.mpr (hApos m.val m.property)).ne'
+    have hmul_q : ((L / m.val : ℕ) : ℚ) * (m.val : ℚ) = (L : ℚ) := by
+      exact_mod_cast Nat.div_mul_cancel (Finset.dvd_lcm m.property)
+    have hdiv_ne : ((L / m.val : ℕ) : ℚ) ≠ 0 :=
       (Nat.cast_pos.mpr (Finset.mem_Icc.mp (hdiv_mem m)).1).ne'
     field_simp; linarith
-  have hLterm : ∀ i : Fin k, (a i : ℚ) / ((L / (x i).1 : ℕ) : ℚ) =
-      ((a i * (x i).1 : ℕ) : ℚ) * (L : ℚ)⁻¹ := fun i ↦ by
+  have hLterm : ∀ i : Fin k, (a i : ℚ) / ((L / (x i).val : ℕ) : ℚ) =
+      ((a i * (x i).val : ℕ) : ℚ) * (L : ℚ)⁻¹ := fun i ↦ by
     rw [div_eq_mul_one_div, hterm (x i), Nat.cast_mul]; ring
   calc
-    ∑ i : Fin k, (a i : ℚ) / ((L / (x i).1 : ℕ) : ℚ)
-        = ∑ i : Fin k, ((a i * (x i).1 : ℕ) : ℚ) * (L : ℚ)⁻¹ :=
+    ∑ i : Fin k, (a i : ℚ) / ((L / (x i).val : ℕ) : ℚ)
+        = ∑ i : Fin k, ((a i * (x i).val : ℕ) : ℚ) * (L : ℚ)⁻¹ :=
             Finset.sum_congr rfl fun i _ ↦ hLterm i
-    _ = (∑ i : Fin k, ((a i * (x i).1 : ℕ) : ℚ)) * (L : ℚ)⁻¹ := (Finset.sum_mul _ _ _).symm
-    _ = ((∑ i : Fin k, a i * (x i).1 : ℕ) : ℚ) / (L : ℚ) := by push_cast; rw [div_eq_mul_inv]
-    _ = (y.1 : ℚ) / (L : ℚ) := by rw [hsum]
-    _ = 1 / ((L / y.1 : ℕ) : ℚ) := (hterm y).symm
+    _ = (∑ i : Fin k, ((a i * (x i).val : ℕ) : ℚ)) * (L : ℚ)⁻¹ := (Finset.sum_mul _ _ _).symm
+    _ = ((∑ i : Fin k, a i * (x i).val : ℕ) : ℚ) / (L : ℚ) := by push_cast; rw [div_eq_mul_inv]
+    _ = (y.val : ℚ) / (L : ℚ) := by rw [hsum]
+    _ = 1 / ((L / y.val : ℕ) : ℚ) := (hterm y).symm
 
 /-- Least-common-multiple duality (unit coefficients): if every `r`-coloring of a nonempty finite
 set `A` of positive integers admits a monochromatic solution to `x₁ + ⋯ + x_k = y`, then
@@ -639,10 +645,10 @@ section BasicBounds
     have hn_pos : (0 : ℚ) < (recipRado 1 k : ℚ) := Nat.cast_pos.mpr (one_le_recipRado hk)
     have hsum_ge : (k : ℚ) / (recipRado 1 k : ℚ) ≤ ∑ i : Fin k, (1 : ℚ) / ((x i : ℕ) : ℚ) := by
       have := Finset.sum_le_sum fun (i : Fin k) (_ : i ∈ Finset.univ) ↦
-        one_div_le_one_div_of_le (Nat.cast_pos.mpr (Finset.mem_Icc.mp (x i).2).1)
-          ((Nat.cast_le (α := ℚ)).mpr (Finset.mem_Icc.mp (x i).2).2)
+        one_div_le_one_div_of_le (Nat.cast_pos.mpr (Finset.mem_Icc.mp (x i).property).1)
+          ((Nat.cast_le (α := ℚ)).mpr (Finset.mem_Icc.mp (x i).property).2)
       simpa [div_eq_mul_inv] using this
-    have hy1 : (1 : ℚ) ≤ ((y : ℕ) : ℚ) := Nat.one_le_cast.mpr (Finset.mem_Icc.mp y.2).1
+    have hy1 : (1 : ℚ) ≤ ((y : ℕ) : ℚ) := Nat.one_le_cast.mpr (Finset.mem_Icc.mp y.property).1
     have hy_le : (1 : ℚ) / ((y : ℕ) : ℚ) ≤ 1 := div_le_one_of_le₀ hy1 (by positivity)
     have hk_le_q : (k : ℚ) ≤ (recipRado 1 k : ℚ) :=
       (div_le_one hn_pos).mp (le_trans hsum_ge (hsum ▸ hy_le))
@@ -679,31 +685,33 @@ theorem pow_le_recipRado {r k : ℕ} (hr : 1 ≤ r) (hk : 2 ≤ k) :
   intro _
   classical
   let c : Finset.Icc 1 (k ^ r - 1) → Fin r := fun z ↦
-    let hex : ∃ i, i < r ∧ k ^ i ≤ z.1 ∧ z.1 < k ^ (i + 1) :=
-      exists_pow_shell (Finset.mem_Icc.mp z.2).1 (by have := (Finset.mem_Icc.mp z.2).2; omega)
+    let hex : ∃ i, i < r ∧ k ^ i ≤ z.val ∧ z.val < k ^ (i + 1) :=
+      exists_pow_shell (Finset.mem_Icc.mp z.property).1
+        (by have := (Finset.mem_Icc.mp z.property).2; omega)
     ⟨Nat.find hex, (Nat.find_spec hex).1⟩
   refine ⟨c, not_hasMonoUnitFractionSol_of_color_classes
-    (fun col ↦ {z : ℕ | k ^ col.1 ≤ z ∧ z < k ^ (col.1 + 1)})
+    (fun col ↦ {z : ℕ | k ^ col.val ≤ z ∧ z < k ^ (col.val + 1)})
     (fun z ↦ ?_) (fun col x y hx hy hsol ↦ ?_)⟩
-  · have hex : ∃ i, i < r ∧ k ^ i ≤ z.1 ∧ z.1 < k ^ (i + 1) :=
-      exists_pow_shell (Finset.mem_Icc.mp z.2).1 (by have := (Finset.mem_Icc.mp z.2).2; omega)
+  · have hex : ∃ i, i < r ∧ k ^ i ≤ z.val ∧ z.val < k ^ (i + 1) :=
+      exists_pow_shell (Finset.mem_Icc.mp z.property).1
+        (by have := (Finset.mem_Icc.mp z.property).2; omega)
     exact (Nat.find_spec hex).2
   · simp only [Set.mem_ofPred_eq] at hx hy
-    have hterm : ∀ j : Fin k, (1 : ℚ) / ((k ^ (col.1 + 1) : ℕ) : ℚ) < 1 / (x j : ℚ) := fun j ↦
+    have hterm : ∀ j : Fin k, (1 : ℚ) / ((k ^ (col.val + 1) : ℕ) : ℚ) < 1 / (x j : ℚ) := fun j ↦
       one_div_lt_one_div_of_lt (Nat.cast_pos.mpr (hsol.pos_left j)) (Nat.cast_lt.mpr (hx j).2)
-    have hsum_gt : ∑ _j : Fin k, (1 : ℚ) / ((k ^ (col.1 + 1) : ℕ) : ℚ) <
+    have hsum_gt : ∑ _j : Fin k, (1 : ℚ) / ((k ^ (col.val + 1) : ℕ) : ℚ) <
         ∑ j : Fin k, (1 : ℚ) / (x j : ℚ) :=
       Finset.sum_lt_sum (fun j _ ↦ (hterm j).le) ⟨⟨0, by omega⟩, Finset.mem_univ _, hterm _⟩
-    have hconst : ∑ _j : Fin k, (1 : ℚ) / ((k ^ (col.1 + 1) : ℕ) : ℚ) =
-        1 / ((k ^ col.1 : ℕ) : ℚ) := by
+    have hconst : ∑ _j : Fin k, (1 : ℚ) / ((k ^ (col.val + 1) : ℕ) : ℚ) =
+        1 / ((k ^ col.val : ℕ) : ℚ) := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, pow_succ',
         Nat.cast_mul, Nat.cast_pow]
       have hkq : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       field_simp
-    have hgt_y : (1 : ℚ) / ((k ^ col.1 : ℕ) : ℚ) < 1 / (y : ℚ) := by
+    have hgt_y : (1 : ℚ) / ((k ^ col.val : ℕ) : ℚ) < 1 / (y : ℚ) := by
       rw [← hconst]; exact hsum_gt.trans_eq hsol.sum_eq
-    have hy_lt : y < k ^ col.1 := by
-      have hq := (one_div_lt_one_div (by positivity : (0 : ℚ) < ((k ^ col.1 : ℕ) : ℚ))
+    have hy_lt : y < k ^ col.val := by
+      have hq := (one_div_lt_one_div (by positivity : (0 : ℚ) < ((k ^ col.val : ℕ) : ℚ))
         (Nat.cast_pos.mpr hsol.pos_right)).mp hgt_y
       exact_mod_cast hq
     omega

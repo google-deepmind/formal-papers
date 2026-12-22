@@ -6,11 +6,11 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.RingTheory.PowerSeries.Basic
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Wronskian
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Gauss Contiguous Relations, First-Order Derivative Identities, and Wronskians for `₂F₁`
@@ -63,6 +63,12 @@ first-order derivative contiguous identities and bilinear Wronskian identities:
   `Hypergeometric.ordinaryHypergeometric_wronskian_shift_b`.
 * `Hypergeometric.ordinaryHypergeometric_contiguous_be_witness`,
   `Hypergeometric.ordinaryHypergeometric_wronskian_witness`.
+
+## References
+
+* Khalid Ahbli, *Closed-form expressions, generating function and Mehler-Heine type formula for
+  the associated Meixner polynomials and some applications*, arXiv:2103.08367 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,17 +94,13 @@ private lemma forall_add_one_ne_zero {K : Type*} [Field K] {e : K}
     (he : ∀ k : ℕ, e + k ≠ 0) : ∀ k : ℕ, (e + 1) + k ≠ 0 := fun k ↦ by
   simpa [add_assoc, Nat.cast_succ, add_comm (1 : K)] using he (k + 1)
 
-private lemma mul_ascPochhammer_eval_add_one {R : Type*} [CommSemiring R] (b : R) (k : ℕ) :
-    b * (ascPochhammer R k).eval (b + 1) = (ascPochhammer R k).eval b * (b + k) := by
-  rw [← ascPochhammer_eval_succ_left, ascPochhammer_succ_eval]
-
 private lemma inv_ascPochhammer_eval_add_one {K : Type*} [Field K] {e : K}
     (he : ∀ k : ℕ, e + k ≠ 0) (k : ℕ) :
     ((ascPochhammer K k).eval (e + 1))⁻¹ =
       e * ((ascPochhammer K k).eval e * (e + k))⁻¹ := by
   have he0 : e ≠ 0 := by simpa using he 0
   have h1 : (ascPochhammer K (k + 1)).eval e = e * (ascPochhammer K k).eval (e + 1) :=
-    ascPochhammer_eval_succ_left k e
+    TauCeti.ascPochhammer_succ_eval_left k e
   have hne : (ascPochhammer K (k + 1)).eval e ≠ 0 :=
     ascPochhammer_eval_ne_zero_of_forall he (k + 1)
   have hne' : (ascPochhammer K k).eval (e + 1) ≠ 0 := right_ne_zero_of_mul (h1 ▸ hne)
@@ -197,8 +199,8 @@ private lemma hasSum_mul_deriv_ordinaryHypergeometric {𝕂 : Type*} [RCLike �
   have hm1 : ((m : 𝕂) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero m
   have hcoeff : ((m : 𝕂) + 1) * ordinaryHypergeometricCoefficient a b e (m + 1) =
       a * b / e * ordinaryHypergeometricCoefficient (a + 1) (b + 1) (e + 1) m := by
-    simp only [ordinaryHypergeometricCoefficient, ascPochhammer_eval_succ_left, Nat.factorial_succ,
-      Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+    simp only [ordinaryHypergeometricCoefficient, TauCeti.ascPochhammer_succ_eval_left,
+      Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
     rw [mul_inv, mul_inv]
     field_simp [he0, hm1]
   rw [Nat.cast_succ, pow_succ, ← mul_assoc _ (ordinaryHypergeometricCoefficient _ _ _ _),
@@ -238,7 +240,7 @@ theorem ordinaryHypergeometricSeries_contiguous_b {K : Type*} [Field K] [CharZer
     simp only [ordinaryHypergeometricCoefficient, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
       Nat.cast_one]
     rw [show (ascPochhammer K (k + 1)).eval (b - 1) = (b - 1) * (ascPochhammer K k).eval b by
-      rw [ascPochhammer_eval_succ_left, sub_add_cancel]]
+      rw [TauCeti.ascPochhammer_succ_eval_left, sub_add_cancel]]
     simp only [ascPochhammer_succ_eval]
     rw [show b * (((((k : K) + 1) * (k ! : K))⁻¹ *
         ((ascPochhammer K k).eval a * (a + k)) *
@@ -251,7 +253,7 @@ theorem ordinaryHypergeometricSeries_contiguous_b {K : Type*} [Field K] [CharZer
         ((ascPochhammer K k).eval e * (e + k))⁻¹) -
         ((k ! : K)⁻¹ * (ascPochhammer K k).eval a * (b * (ascPochhammer K k).eval (b + 1)) *
         ((ascPochhammer K k).eval e)⁻¹)) by ring]
-    rw [mul_ascPochhammer_eval_add_one b k]
+    rw [ascPochhammer_eval_succ k b]
     field_simp [hpe, hek, hfac, hk1]
     ring
 
@@ -275,7 +277,7 @@ theorem ordinaryHypergeometricSeries_contiguous_shift_e {K : Type*} [Field K] [C
       (e * ((ascPochhammer K n).eval e * (e + n))⁻¹)) =
     (n ! : K)⁻¹ * (ascPochhammer K n).eval a * (b * (ascPochhammer K n).eval (b + 1)) *
       (e * ((ascPochhammer K n).eval e * (e + n))⁻¹) by ring]
-  rw [mul_ascPochhammer_eval_add_one b n]
+  rw [ascPochhammer_eval_succ n b]
   field_simp [hpe, hen, hfac]
   ring
 
@@ -305,7 +307,7 @@ theorem ordinaryHypergeometricSeries_contiguous_b_sub_shift_e {K : Type*} [Field
     simp only [ordinaryHypergeometricCoefficient, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
       Nat.cast_one]
     rw [show (ascPochhammer K (k + 1)).eval (b - 1) = (b - 1) * (ascPochhammer K k).eval b by
-      rw [ascPochhammer_eval_succ_left, sub_add_cancel]]
+      rw [TauCeti.ascPochhammer_succ_eval_left, sub_add_cancel]]
     simp only [ascPochhammer_succ_eval]
     rw [inv_ascPochhammer_eval_add_one he k]
     field_simp [hpe, hek, hfac, hk1]
@@ -355,7 +357,7 @@ theorem ordinaryHypergeometricSeries_contiguous_be {K : Type*} [Field K] [CharZe
     simp only [ordinaryHypergeometricCoefficient, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
       Nat.cast_one]
     rw [show (ascPochhammer K (k + 1)).eval (b - 1) = (b - 1) * (ascPochhammer K k).eval b by
-      rw [ascPochhammer_eval_succ_left, sub_add_cancel]]
+      rw [TauCeti.ascPochhammer_succ_eval_left, sub_add_cancel]]
     rw [hinv_e_succ, hinv_e, hinv_e1]
     simp only [ascPochhammer_succ_eval]
     rw [show b * (e - a) * ((k ! : K)⁻¹ * (ascPochhammer K k).eval a *
@@ -364,7 +366,7 @@ theorem ordinaryHypergeometricSeries_contiguous_be {K : Type*} [Field K] [CharZe
       (e - a) * ((k ! : K)⁻¹ * (ascPochhammer K k).eval a *
         (b * (ascPochhammer K k).eval (b + 1)) * (e * (e - 1) *
           ((ascPochhammer K k).eval (e - 1) * ((e - 1) + k) * (e + k))⁻¹)) by ring]
-    rw [mul_ascPochhammer_eval_add_one b k]
+    rw [ascPochhammer_eval_succ k b]
     field_simp [hpe1, he1k, hek, hfac, hk1]
     ring
 
@@ -542,10 +544,10 @@ theorem one_sub_deriv_ordinaryHypergeometric_shift_ae (p q : 𝕂) {r z : 𝕂}
       have hk1 : (k : 𝕂) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
       have hp_succ : p * (ascPochhammer 𝕂 (k + 1)).eval (p + 1) =
           (ascPochhammer 𝕂 k).eval p * (p + k) * (p + 1 + k) := by
-        rw [ascPochhammer_succ_eval, ← mul_assoc, mul_ascPochhammer_eval_add_one]
+        rw [ascPochhammer_succ_eval, ← mul_assoc, ascPochhammer_eval_succ]
       have hq_succ : q * (ascPochhammer 𝕂 (k + 1)).eval (q + 1) =
           (ascPochhammer 𝕂 k).eval q * (q + k) * (q + 1 + k) := by
-        rw [ascPochhammer_succ_eval, ← mul_assoc, mul_ascPochhammer_eval_add_one]
+        rw [ascPochhammer_succ_eval, ← mul_assoc, ascPochhammer_eval_succ]
       have hr_succ : ((ascPochhammer 𝕂 (k + 1)).eval (r + 1))⁻¹ =
           r * ((ascPochhammer 𝕂 k).eval r * (r + k) * (r + 1 + k))⁻¹ := by
         rw [ascPochhammer_succ_eval, mul_inv, inv_ascPochhammer_eval_add_one hr k]
@@ -571,7 +573,7 @@ theorem one_sub_deriv_ordinaryHypergeometric_shift_ae (p q : 𝕂) {r z : 𝕂}
         (r - q) * (((((k : 𝕂) + 1) * (k ! : 𝕂))⁻¹ * (p * (ascPochhammer 𝕂 (k + 1)).eval (p + 1)) *
           (ascPochhammer 𝕂 (k + 1)).eval q *
           ((ascPochhammer 𝕂 k).eval r * (r + k) * (r + 1 + k))⁻¹)) by field_simp [hr0]]
-      rw [hp_succ, hq_succ, mul_ascPochhammer_eval_add_one p k, mul_ascPochhammer_eval_add_one q k]
+      rw [hp_succ, hq_succ, ascPochhammer_eval_succ k p, ascPochhammer_eval_succ k q]
       simp only [ascPochhammer_succ_eval]
       field_simp [hr0, hpr, hrk, hrk1, hfac, hk1]
       ring
@@ -620,7 +622,7 @@ theorem mul_one_sub_deriv_ordinaryHypergeometric_shift_ae_succ (p q : 𝕂) {r z
         field_simp [hpr, hrk, hrk1]
       have hp_base : (ascPochhammer 𝕂 (k + 1)).eval p =
           p * (ascPochhammer 𝕂 k).eval (p + 1) :=
-        ascPochhammer_eval_succ_left k p
+        TauCeti.ascPochhammer_succ_eval_left k p
       simp only [d, ordinaryHypergeometricCoefficient, Nat.factorial_succ, Nat.cast_mul,
         Nat.cast_add, Nat.cast_one]
       rw [hr_succ, inv_ascPochhammer_eval_add_one hr k, hp_base]

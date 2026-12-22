@@ -40,6 +40,11 @@ block `σ`-algebras `TauCeti.Probability.blockSigma X (Set.Icc a b)` and establi
 * `ProbabilityTheory.integral_exp_I_mul_sub_one_re_eq`,
   `ProbabilityTheory.norm_integral_exp_Ico_sub_exp_sum_le`,
   `ProbabilityTheory.norm_cov_exp_Ico_sub_one_tail_le`.
+
+## References
+
+* Gabriela Ileana Sebe, Dan Lascu, Bilel Selmi, *On the Extreme Value Behavior of
+  $\vartheta$-Expansions*, arXiv:2309.12654 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

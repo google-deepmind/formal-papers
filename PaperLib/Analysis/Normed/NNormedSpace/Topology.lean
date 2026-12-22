@@ -57,6 +57,8 @@ uniform-in-auxiliary-tuple collapse, and sequential and uniform characterization
 - H. Gunawan and M. Mashadi, *On $n$-normed spaces*, Int. J. Math. Math. Sci. **27** (2001),
   no. 10, 631–639.
 - F. Trèves, *Topological Vector Spaces, Distributions and Kernels*, Academic Press, 1967.
+* Sibel Ersan, *A variation of continuity in $n$-normed spaces*, arXiv:2211.16026 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,17 +97,17 @@ variable {n : ℕ} {X : Type*} [AddCommGroup X] [Module ℝ X]
 @[expose]
 def linIndepSeminorm (N : NNorm n X) :
     SeminormFamily ℝ X {μ : Fin (n - 1) → X // LinearIndependent ℝ μ} :=
-  fun μ ↦ N.seminorm μ.1
+  fun μ ↦ N.seminorm μ.val
 
 /-- Definitional unfolding of `NNorm.linIndepSeminorm`. -/
 theorem linIndepSeminorm_def (N : NNorm n X)
     (μ : {μ : Fin (n - 1) → X // LinearIndependent ℝ μ}) :
-    N.linIndepSeminorm μ = N.seminorm μ.1 := rfl
+    N.linIndepSeminorm μ = N.seminorm μ.val := rfl
 
 @[simp, grind =]
 theorem linIndepSeminorm_apply (N : NNorm n X)
     (μ : {μ : Fin (n - 1) → X // LinearIndependent ℝ μ}) (x : X) :
-    N.linIndepSeminorm μ x = N (nnormCons x μ.1) := rfl
+    N.linIndepSeminorm μ x = N (nnormCons x μ.val) := rfl
 
 /-- Restricting the auxiliary seminorm family to linearly independent `(n - 1)`-tuples generates
 the exact same topology on `X` as the full family `N.seminorm`, because `N.seminorm μ = 0` whenever
@@ -125,7 +127,7 @@ theorem linIndepSeminorm_topology_eq (N : NNorm n X) :
       · refine ⟨∅, 1, ?_⟩
         simp [N.seminorm_eq_zero_of_not_linearIndependent hμ, Seminorm.bot_eq_zero]
     · intro μ
-      refine ⟨{μ.1}, 1, ?_⟩
+      refine ⟨{μ.val}, 1, ?_⟩
       rw [Finset.sup_singleton, one_smul]
       rfl
   exact hws_all.topology_eq_withSeminorms

@@ -10,7 +10,7 @@ import PaperLib.Topology.FixedPoint.AcuteAngleZero
 /-!
 # Carathéodory Maps and Measurable Implicit Root Selection
 
-This module develops the theory of Carathéodory maps $g : \Omega \to X \to Y$ over arbitrary
+This module develops the theory of Carathéodory maps $g: \Omega \to X \to Y$ over arbitrary
 (not necessarily complete) measurable spaces $(\Omega, \mathcal{F})$, establishing their
 structural, algebraic, metric, and bilinear/inner-product closure properties; measurability of
 compact attainment events $\{\omega \mid \exists x \in K,\; g(\omega, x) = y_0(\omega)\}$ without
@@ -49,13 +49,13 @@ finite-dimensional real inner product spaces.
 
 ## Source correspondence
 
-- `\label{subsec:caratheodory_root_selection}`: module overview of Carathéodory operators and
+- module overview of Carathéodory operators and
   completeness-free implicit root selection.
-- `\label{def:caratheodory_map}`: `MeasureTheory.IsCaratheodoryMap`,
+- `MeasureTheory.IsCaratheodoryMap`,
   `MeasureTheory.isCaratheodoryMap_def`, `MeasureTheory.isCaratheodoryMap_iff`,
   `MeasureTheory.IsCaratheodoryMap.continuous_apply`,
   `MeasureTheory.IsCaratheodoryMap.measurable_apply`.
-- `\label{prop:caratheodory_map_closure}`: `MeasureTheory.IsCaratheodoryMap.mono`,
+- `MeasureTheory.IsCaratheodoryMap.mono`,
   `MeasureTheory.IsCaratheodoryMap.comp_measurable`,
   `MeasureTheory.IsCaratheodoryMap.comp_continuous_right`,
   `MeasureTheory.IsCaratheodoryMap.comp_continuous_measurable`,
@@ -72,17 +72,17 @@ finite-dimensional real inner product spaces.
   `MeasureTheory.IsCaratheodoryMap.clm_eval`, `MeasureTheory.IsCaratheodoryMap.clm_apply₂`,
   `MeasureTheory.IsCaratheodoryMap.inner`, `MeasureTheory.IsCaratheodoryMap.measurable_uncurry`,
   `MeasureTheory.IsCaratheodoryMap.measurable_comp`.
-- `\label{lem:caratheodory_map_examples}`: `MeasureTheory.isCaratheodoryMap_add_real`,
+- `MeasureTheory.isCaratheodoryMap_add_real`,
   `MeasureTheory.exists_isCaratheodoryMap`, `MeasureTheory.not_isCaratheodoryMap_indicator_zero`,
   `MeasureTheory.exists_not_isCaratheodoryMap`.
-- `\label{thm:caratheodory_compact_attainment_measurable}`:
+-
   `MeasureTheory.IsCaratheodoryMap.measurableSet_exists_mem_eq_const`,
   `MeasureTheory.IsCaratheodoryMap.measurableSet_exists_mem_eq_zero`,
   `MeasureTheory.IsCaratheodoryMap.measurableSet_exists_mem_eq`.
-- `\label{def:unique_root_selector}`: `MeasureTheory.uniqueRootSelector`,
+- `MeasureTheory.uniqueRootSelector`,
   `MeasureTheory.uniqueRootSelector_def`, `MeasureTheory.apply_uniqueRootSelector_eq_zero`,
   `MeasureTheory.eq_uniqueRootSelector_of_eq_zero`, `MeasureTheory.uniqueRootSelector_eq_iff`.
-- `\label{thm:caratheodory_sigma_compact_unique_root_measurable}`:
+-
   `MeasureTheory.IsCaratheodoryMap.measurable_of_eq_const_unique`,
   `MeasureTheory.IsCaratheodoryMap.stronglyMeasurable_of_eq_const_unique`,
   `MeasureTheory.IsCaratheodoryMap.measurable_of_eq_zero_unique`,
@@ -91,18 +91,18 @@ finite-dimensional real inner product spaces.
   `MeasureTheory.IsCaratheodoryMap.stronglyMeasurable_uniqueRootSelector`,
   `MeasureTheory.IsCaratheodoryMap.measurable_of_eq_unique`,
   `MeasureTheory.IsCaratheodoryMap.stronglyMeasurable_of_eq_unique`.
-- `\label{cor:caratheodory_finite_dim_unique_root_measurable}`:
+-
   `MeasureTheory.measurable_of_eq_zero_unique_of_finiteDimensional`,
   `MeasureTheory.stronglyMeasurable_of_eq_zero_unique_of_finiteDimensional`,
   `MeasureTheory.measurable_uniqueRootSelector_of_finiteDimensional`,
   `MeasureTheory.stronglyMeasurable_uniqueRootSelector_of_finiteDimensional`,
   `MeasureTheory.measurable_of_eq_unique_of_finiteDimensional`,
   `MeasureTheory.stronglyMeasurable_of_eq_unique_of_finiteDimensional`.
-- `\label{lem:temam_nonneg_acute_angle_and_strict_mono}`:
+-
   `MeasureTheory.exists_zero_of_inner_nonneg_on_sphere`,
   `MeasureTheory.eq_of_strictMono_inner_of_eq_zero`,
   `MeasureTheory.existsUnique_zero_of_strictMono_of_inner_nonneg`.
-- `\label{thm:caratheodory_coercive_strict_mono_root}`:
+-
   `MeasureTheory.IsCaratheodoryMap.existsUnique_zero_of_strictMono_coercive`,
   `MeasureTheory.IsCaratheodoryMap.measurable_root_of_strictMono_coercive`,
   `MeasureTheory.IsCaratheodoryMap.stronglyMeasurable_root_of_strictMono_coercive`,
@@ -449,14 +449,14 @@ theorem IsCaratheodoryMap.measurableSet_exists_mem_eq_const {Ω X Y : Type*} [Me
       · rintro ⟨x, hxK, hgx⟩ n
         let U : Set K := (fun z : K ↦ g ω z) ⁻¹' Metric.ball c (1 / ((n : ℝ) + 1))
         have hU_open : IsOpen U :=
-          Metric.isOpen_ball.preimage ((hg.continuous_apply ω).comp continuous_subtype_val)
+          Metric.isOpen_ball.preimage ((hg.continuous_apply ω).comp continuous_subtypeVal)
         have hxU : (⟨x, hxK⟩ : K) ∈ U := by
           simp only [U, mem_preimage, Metric.mem_ball, hgx, dist_self]
           positivity
         exact hd.exists_mem_open hU_open ⟨⟨x, hxK⟩, hxU⟩
       · intro happrox
         choose k hk using happrox
-        obtain ⟨x, hxK, φ, hφ_mono, hφ_lim⟩ := hK.isSeqCompact fun n ↦ (d (k n)).2
+        obtain ⟨x, hxK, φ, hφ_mono, hφ_lim⟩ := hK.isSeqCompact fun n ↦ (d (k n)).property
         refine ⟨x, hxK, ?_⟩
         have hg_lim : Tendsto (fun j ↦ dist (g ω (d (k (φ j)))) c) atTop (𝓝 (dist (g ω x) c)) :=
           (((hg.continuous_apply ω).tendsto x).comp hφ_lim).dist tendsto_const_nhds

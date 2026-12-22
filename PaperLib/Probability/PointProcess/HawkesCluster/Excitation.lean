@@ -774,7 +774,7 @@ private lemma lintegral_sum_subtree_step {φ : ℝ → ℝ} (hφ : Measurable φ
     have hdiag_fin : ∫⁻ s, (mH1 (A - (s : ℝ))) ^ 2 ∂Λ ≠ ∞ := by
       refine ne_top_of_le_ne_top ?_
         (lintegral_mono (g := fun _ : ℝ≥0 ↦ ((C : ℝ≥0∞) ^ 2)) fun s ↦
-          pow_le_pow_left' (hC (A - (s : ℝ)) (sub_le_self A s.coe_nonneg)) 2)
+          pow_le_pow_left (hC (A - (s : ℝ)) (sub_le_self A s.coe_nonneg)) 2)
       rw [lintegral_const]
       exact ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.coe_ne_top) (measure_ne_top Λ univ)
     have hprod_sq : ∫⁻ ω, (S A (ω []) (fun i ↦ clusterSubtree i ω)) ^ 2 ∂P =

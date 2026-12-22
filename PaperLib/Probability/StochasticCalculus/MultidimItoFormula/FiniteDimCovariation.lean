@@ -52,6 +52,11 @@ filtration `ℱ` (without right-continuity or null-completion hypotheses):
   `locallyBrownianIntegrable_fderiv_finiteDim_comp_on`,
   `locallyBrownianIntegrable_fderiv_finiteDim_comp_on_predictable`,
   `exists_covariationSum_multiLocalItoIntegral_witness`.
+
+## References
+
+* Kevin Kamm, Stefano Pagliarani, Andrea Pascucci, *On the Stochastic Magnus Expansion and Its
+  Application to SPDEs*, arXiv:2001.01098 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,10 +264,10 @@ private lemma exists_strictMono_ae_quadVar_pi_seq
   let Q_rat := {q : ℚ // (q : ℝ) ∈ Icc 0 (T : ℝ)}
   let idx_u : Unit ⊕ Q_rat → ℝ≥0
     | Sum.inl () => T
-    | Sum.inr q => ⟨q.1, q.2.1⟩
+    | Sum.inr q => ⟨q.val, q.property.1⟩
   have hidx_le : ∀ x : Unit ⊕ Q_rat, idx_u x ≤ T
     | Sum.inl () => le_rfl
-    | Sum.inr q => NNReal.coe_le_coe.mp q.2.2
+    | Sum.inr q => NNReal.coe_le_coe.mp q.property.2
   let σ_tag : ℕ × (κ × κ) × Fin 3 → ι → ℝ≥0 → Ω → ℝ
     | ⟨R, ⟨a, _⟩, 0⟩, i => σ R a i
     | ⟨R, ⟨a, c⟩, 1⟩, i => σ R a i + σ R c i
@@ -732,9 +737,10 @@ private lemma locallyBrownianIntegrable_continuousOn_mul_gen
   obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
     (hg.comp hcX.continuousOn fun s hs ↦ hmemω s hs.2)
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 ⟨le_rfl, zero_le⟩)
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hmem' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 S)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp S
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] using
+      hσlp S
   refine (hmem'.const_mul C).mono
     (((hH_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable
@@ -1041,7 +1047,7 @@ theorem exists_covariationSum_multiLocalItoIntegral_witness :
       (fun _ _ ↦ if i = 0 then (3 : ℝ) else 1) :=
     (locallyBrownianIntegrable_const_iff (ℱ := ℱ) (P := piGluedWienerMeasure (Fin 2))
       (ξ := fun _ ↦ if i = 0 then (3 : ℝ) else 1)).mpr stronglyMeasurable_const
-  have hc (i : Fin 2) := (isIndepBrownian_piGluedWienerProcess (Fin 2)).ae_continuous i
+  have hc (i : Fin 2) := (isBrownianVector_piGluedWienerProcess (Fin 2)).ae_continuous i
   have hmesh : Tendsto (fun n ↦ (partitionMesh (uniformNNRealGrid 1 n) : ℝ)) atTop (𝓝 0) := by
     simpa only [NNReal.coe_zero] using
       NNReal.tendsto_coe.mpr (tendsto_partitionMesh_uniformNNRealGrid 1)

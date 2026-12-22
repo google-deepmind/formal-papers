@@ -71,6 +71,9 @@ $p$-nilpotent (`Group.IsPNilpotent p`).
   Springer, 1967, Kap. IV, §4 (`doi:10.1007/978-3-642-64981-3`).
 - D. Gorenstein, *Finite Groups*, AMS Chelsea Publishing **301**, 2007, Ch. 7, §4
   (`ISBN 978-0-8218-4342-0`).
+* Zhenya Liu, Wenbin Guo, *The permutability of $\sigma_i$-sylowizers of some
+  $\sigma_i$-subgroups in finite groups*, arXiv:2301.02337 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -91,7 +94,7 @@ namespace Subgroup
 theorem subgroupOf_le_iff_inf_le_map_subtype {G : Type*} [Group G] {N H : Subgroup G}
     {K : Subgroup H} : N.subgroupOf H ≤ K ↔ N ⊓ H ≤ K.map H.subtype := by
   refine ⟨fun h g hg ↦ ⟨⟨g, hg.2⟩, h hg.1, rfl⟩, fun h x hx ↦ ?_⟩
-  obtain ⟨y, hy, hyx⟩ := h ⟨hx, x.2⟩; exact H.subtype_injective hyx ▸ hy
+  obtain ⟨y, hy, hyx⟩ := h ⟨hx, x.property⟩; exact H.subtype_injective hyx ▸ hy
 
 end Subgroup
 
@@ -119,7 +122,7 @@ private instance instIsMulCommutativeRelPQuot {H : Type} [Group H] (p : ℕ) (L 
     have hc : (((x * y)⁻¹ * (y * x) : L) : H) = ⁅(y : H)⁻¹, (x : H)⁻¹⁆ := by
       simp [commutatorElement_def, mul_assoc]
     exact hc ▸ Subgroup.mem_sup_right
-      (Subgroup.commutator_mem_commutator (L.inv_mem y.2) (Subgroup.mem_top _))⟩⟩
+      (Subgroup.commutator_mem_commutator (L.inv_mem y.property) (Subgroup.mem_top _))⟩⟩
 
 private lemma relPQuot_nsmul_eq_zero {H : Type} [Group H] (p : ℕ) (L : Subgroup H) [L.Normal]
     (x : Additive (L ⧸ relPSubgroup p L)) : p • x = 0 := by
@@ -128,7 +131,7 @@ private lemma relPQuot_nsmul_eq_zero {H : Type} [Group H] (p : ℕ) (L : Subgrou
   have hmem : u ^ p ∈ relPSubgroup p L := by
     change ((u ^ p : L) : H) ∈ L.agemo p 1 ⊔ ⁅L, (⊤ : Subgroup H)⁆
     have hp1 : ((u ^ p : L) : H) = (u : H) ^ (p ^ 1) := by rw [pow_one, Subgroup.coe_pow]
-    exact hp1 ▸ Subgroup.mem_sup_left (Subgroup.pow_mem_agemo u.2)
+    exact hp1 ▸ Subgroup.mem_sup_left (Subgroup.pow_mem_agemo u.property)
   rw [(QuotientGroup.eq_one_iff _).mpr hmem, ofMul_one]
 
 private instance instIsMulCommutativePLowerOne (H : Type) [Group H] (p : ℕ) :
@@ -294,7 +297,7 @@ private lemma h1ResToRelZMod_conj (H : Type) [Group H] (p : ℕ) (L : Subgroup H
     have hval : ((((groupHomology.normalConjHom L g r)⁻¹ * r : L) : H)) = ⁅(r : H)⁻¹, g⁆⁻¹ := by
       simp [commutatorElement_def, mul_assoc]
     exact hval ▸ Subgroup.mem_sup_right ((⁅L, (⊤ : Subgroup H)⁆).inv_mem
-      (Subgroup.commutator_mem_commutator (L.inv_mem r.2) (Subgroup.mem_top g)))
+      (Subgroup.commutator_mem_commutator (L.inv_mem r.property) (Subgroup.mem_top g)))
 
 private noncomputable def conjCoinvariantsZModToRel (H : Type) [Group H] (p : ℕ) (L : Subgroup H)
     [L.Normal] :
@@ -659,7 +662,7 @@ private lemma map_one_trivialResHom_injective {p : ℕ} {G : Type} [Group G] (P 
   have h0 := congrArg (h1TrivialZModToQuot G p) (hmap.symm.trans hz)
   rw [map_zero, h1TrivialZModToQuot_mk] at h0
   have hx_mem : (x : G) ∈ (P : Subgroup G) ⊓ (⊤ : Subgroup G).pLowerCentralSeries p 1 :=
-    ⟨x.2, (QuotientGroup.eq_one_iff (x : G)).mp (ofMul_eq_zero.mp h0)⟩
+    ⟨x.property, (QuotientGroup.eq_one_iff (x : G)).mp (ofMul_eq_zero.mp h0)⟩
   rw [hbase] at hx_mem
   have hx_top : x ∈ (⊤ : Subgroup (P : Subgroup G)).pLowerCentralSeries p 1 := by
     rwa [← Subgroup.subgroupOf_pLowerCentralSeries 1, Subgroup.mem_subgroupOf]
@@ -691,7 +694,8 @@ private lemma inf_pLowerCentralSeries_succ {p : ℕ} (hp : p.Prime) {G : Type} [
   have hqmap_bij : Function.Bijective qmap := by
     refine ⟨?_, fun y ↦ ?_⟩
     · rw [injective_iff_map_eq_one]; intro q hq; obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-      have hxG : (x : G) ∈ (P : Subgroup G) ⊓ LG := ⟨x.2, (QuotientGroup.eq_one_iff (x : G)).mp hq⟩
+      have hxG : (x : G) ∈ (P : Subgroup G) ⊓ LG :=
+          ⟨x.property, (QuotientGroup.eq_one_iff (x : G)).mp hq⟩
       dsimp only [LG] at hxG; rw [ih] at hxG
       have hxLP : x ∈ LP := by
         dsimp only [LP]; rwa [← Subgroup.subgroupOf_pLowerCentralSeries k, Subgroup.mem_subgroupOf]
@@ -791,7 +795,7 @@ private lemma isPNilpotent_of_sup_eq_top_type0 {p : ℕ} (hp : p.Prime) {G : Typ
       (sup_comm (P : Subgroup G) K ▸ sylow_sup_top_pLowerCentralSeries_eq_top hp P n)⟩
     rw [injective_iff_map_eq_one]; intro x hx
     exact Subtype.ext (Subgroup.disjoint_def.mp hdisj ((QuotientGroup.eq_one_iff (x : G)).mp hx)
-      x.2)
+      x.property)
   have hcardP : Nat.card (P : Subgroup G) = K.index :=
     (Nat.card_congr (Equiv.ofBijective _ hbij)).trans K.index_eq_card.symm
   have hcomp : K.IsComplement' (P : Subgroup G) :=
@@ -847,14 +851,15 @@ theorem isPNilpotent_sup_of_normal_subgroupOf_le_frattini {p : ℕ} (hp : p.Prim
         Subgroup.map_comap_eq_self_of_surjective e.surjective]
     obtain ⟨y, hy, hyx⟩ := Subgroup.mem_map.mp (hmap.symm ▸ hex); exact e.injective hyx ▸ hy
   let eP : (P₀ : Subgroup G₀) ≃* (P : Subgroup G) :=
-    { toFun := fun x ↦ ⟨(e x.1 : G), x.2⟩
-      invFun := fun y ↦ ⟨e.symm ⟨y.1, (le_sup_right : (P : Subgroup G) ≤ K) y.2⟩, by
-        change ((e (e.symm ⟨y.1, (le_sup_right : (P : Subgroup G) ≤ K) y.2⟩) : K) : G) ∈
+    { toFun := fun x ↦ ⟨(e x.val : G), x.property⟩
+      invFun := fun y ↦ ⟨e.symm ⟨y.val, (le_sup_right : (P : Subgroup G) ≤ K) y.property⟩, by
+        change ((e (e.symm ⟨y.val, (le_sup_right : (P : Subgroup G) ≤ K) y.property⟩) : K) : G) ∈
           (P : Subgroup G)
-        rw [e.apply_symm_apply]; exact y.2⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
+        rw [e.apply_symm_apply]; exact y.property⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
       right_inv := fun y ↦ Subtype.ext <| by
-        change ((e (e.symm ⟨y.1, (le_sup_right : (P : Subgroup G) ≤ K) y.2⟩) : K) : G) = y.1
+        change ((e (e.symm ⟨y.val, (le_sup_right : (P : Subgroup G) ≤
+            K) y.property⟩) : K) : G) = y.val
         rw [e.apply_symm_apply]
       map_mul' := fun x y ↦ Subtype.ext (by simp) }
   have hN_l1 := hN.trans P.isPGroup.frattini_eq_top_pLowerCentralSeries_one.le
@@ -874,8 +879,8 @@ theorem isPNilpotent_of_normal_subgroupOf_le_frattini {p : ℕ} (hp : p.Prime)
     (hN : N.subgroupOf (P : Subgroup G) ≤ frattini (P : Subgroup G)) : Group.IsPNilpotent p N := by
   have hsup := isPNilpotent_sup_of_normal_subgroupOf_le_frattini hp P hN
   let eN : N ≃* ↥(N.subgroupOf (N ⊔ (P : Subgroup G))) :=
-    { toFun := fun x ↦ ⟨⟨x.1, (le_sup_left : N ≤ N ⊔ (P : Subgroup G)) x.2⟩, x.2⟩
-      invFun := fun y ↦ ⟨y.1.1, y.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val, (le_sup_left : N ≤ N ⊔ (P : Subgroup G)) x.property⟩, x.property⟩
+      invFun := fun y ↦ ⟨y.val.val, y.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl }
   exact (MulEquiv.isPNilpotent_congr eN).mpr (hsup.subgroup (N.subgroupOf (N ⊔ (P : Subgroup G))))
 
@@ -962,7 +967,7 @@ theorem Group.isPNilpotent_two_center_quaternionGroup_two :
       (Subgroup.center (QuaternionGroup 2)).subgroupOf (P : Subgroup (QuaternionGroup 2)) ≠
         ⊥ := fun P ↦ by
     have hP_card : Nat.card P = Nat.card (QuaternionGroup 2) := by
-      rw [P.card_eq_multiplicity, hcardQ8, Nat.factorization_pow, Finsupp.smul_apply,
+      rw [P.card_eq_multiplicity, hcardQ8, Nat.factorization_pow, smul_apply,
         Nat.Prime.factorization_self Nat.prime_two]; rfl
     have hP_top : (P : Subgroup (QuaternionGroup 2)) = ⊤ := Subgroup.eq_top_of_card_eq _ hP_card
     let u : (P : Subgroup (QuaternionGroup 2)) := ⟨QuaternionGroup.a 1, hP_top ▸ Subgroup.mem_top _⟩
@@ -1039,7 +1044,7 @@ theorem Group.isPNilpotent_two_quaternionGroup_three :
       Q₀.isPGroup.top_agemo_one_le_frattini (Subgroup.pow_mem_agemo (Subgroup.mem_top gen))
     refine ⟨fun x hx ↦ ?_, fun hbot ↦ ?_⟩
     · have hxR : (x : QuaternionGroup 3) ∈ TauCeti.quaternionRotations 3 := hx
-      rcases hmem_Qsub (x : QuaternionGroup 3) x.2 with h1 | hxa0 | ha3 | hxa3
+      rcases hmem_Qsub (x : QuaternionGroup 3) x.property with h1 | hxa0 | ha3 | hxa3
       · exact (Subtype.ext h1 : x = 1) ▸ one_mem _
       · exact absurd (hxa0 ▸ hxR) (TauCeti.xa_notMem_quaternionRotations 0)
       · have hgx : x = gen ^ (2 ^ 1) := Subtype.ext (ha3.trans

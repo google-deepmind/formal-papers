@@ -46,6 +46,11 @@ filtration `ℱ` without right-continuity or null-completion hypotheses:
   `ProbabilityTheory.IsFilteredIndepPreBrownian.exp_integral_mul_semimartingale`,
   `ProbabilityTheory.IsFilteredIndepPreBrownian.exp_integral_mul_semimartingale_all_time`.
 * `ProbabilityTheory.exists_multiWiener_ito_formula_exp`.
+
+## References
+
+* Saber Jafarpour, Zishun Liu, Yongxin Chen, *Probabilistic Reachability Analysis of Stochastic
+  Control Systems*, arXiv:2407.12225 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,9 +128,10 @@ theorem locallyBrownianIntegrable_mul_continuousOn
     (hα.mono fun _ hs ↦ hs.2)
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 ⟨le_rfl, zero_le⟩)
   filter_upwards [hσ.ae_memLp] with ω hσlp S
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hmem' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 S)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp S
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
+      using hσlp S
   refine (hmem'.const_mul C).mono
     (((hg_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable
@@ -240,7 +246,7 @@ private lemma ito_formula_contDiff_fixed_time
   classical
   have := hB.isProbabilityMeasure
   let hB' := hB.ambientNullAugmentation
-  have hle := ℱ.le_ambientNullAugmentation P
+  have hle := (Filtration.ambientNullAugmentation P).le_closure ℱ
   have hσ' (i : ι) := locallyBrownianIntegrable_mono hle (hσ i)
   have hdf_cont : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
   have hddf_cont : Continuous (deriv (deriv f)) :=

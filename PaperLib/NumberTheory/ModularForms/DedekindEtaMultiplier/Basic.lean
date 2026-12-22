@@ -32,6 +32,8 @@ law under $T$, and the negation law for $-M$.
 ## References
 
 - M. I. Knopp, *Modular Functions in Analytic Number Theory*, Markham, 1970, Chapter 3.
+* Kazuhide Matsuda, *Analogue of the theta group $Γ_θ$*, arXiv:2602.22471 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -317,7 +319,7 @@ theorem etaMultiplier_pow_24 (M : SL(2, ℤ)) : etaMultiplier M ^ 24 = 1 := by
   rw [etaMultiplier_def]
   have hexp24 : ∀ k : ℤ, Complex.exp (π * I / 12 * (k : ℂ)) ^ 24 = 1 := by
     intro k
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have harg : (24 : ℕ) * (π * I / 12 * (k : ℂ)) = (k : ℤ) * (2 * π * I) := by
       push_cast
       ring

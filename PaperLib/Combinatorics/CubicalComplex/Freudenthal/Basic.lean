@@ -35,6 +35,11 @@ boundary complex `cubeBoundary (⊤ : Subcube ι) hc` of the full hypercube over
   `CubicalComplex.range_cubicalBoundary_zero_cubeBoundary_top_eq_ker_augmentation`, and
   `CubicalComplex.ker_cubicalBoundary_cubeBoundary_top_eq_range`, together with `Fin 2` and `Fin 3`
   sharpness and nontriviality witnesses.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -397,27 +402,28 @@ theorem cubicalBoundary_comp_antipodeChainMap [LinearOrder ι] (K : CubicalCompl
     simp [S', S, Subcube.mem_freeFinset_iff, coe_antipodeDimCell]
   have hS : S' = S := Finset.ext hmem_iff
   refine Finset.sum_bij
-    (fun (x : {a // a ∈ S'}) _ ↦ (⟨x.1, (hmem_iff x.1).mp x.2⟩ : {a // a ∈ S}))
+    (fun (x : {a // a ∈ S'}) _ ↦ (⟨x.val, (hmem_iff x.val).mp x.property⟩ : {a // a ∈ S}))
     (fun _ _ ↦ Finset.mem_attach _ _)
-    (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun z : {a // a ∈ S} ↦ z.1) h))
-    (fun (y : {a // a ∈ S}) _ ↦ ⟨⟨y.1, (hmem_iff y.1).mpr y.2⟩, Finset.mem_attach _ _, rfl⟩)
+    (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun z : {a // a ∈ S} ↦ z.val) h))
+    (fun (y : {a // a ∈ S}) _ ↦ ⟨⟨y.val,
+        (hmem_iff y.val).mpr y.property⟩, Finset.mem_attach _ _, rfl⟩)
     (fun x _ ↦ ?_)
-  have hxS : x.1 ∈ S := (hmem_iff x.1).mp x.2
-  have hpos : coordPos S' x.1 = coordPos S x.1 := congrArg (coordPos · x.1) hS
+  have hxS : x.val ∈ S := (hmem_iff x.val).mp x.property
+  have hpos : coordPos S' x.val = coordPos S x.val := congrArg (coordPos · x.val) hS
   have hf_true :
-      facetDimCell (antipodeDimCell hinv c) x.2 true =
+      facetDimCell (antipodeDimCell hinv c) x.property true =
         antipodeDimCell hinv (facetDimCell c hxS false) := by
     refine DimCell.ext ?_
     simp [coe_facetDimCell, coe_antipodeDimCell, Subcube.antipode_facet]
   have hf_false :
-      facetDimCell (antipodeDimCell hinv c) x.2 false =
+      facetDimCell (antipodeDimCell hinv c) x.property false =
         antipodeDimCell hinv (facetDimCell c hxS true) := by
     refine DimCell.ext ?_
     simp [coe_facetDimCell, coe_antipodeDimCell, Subcube.antipode_facet]
   rw [hpos, hf_true, hf_false]
   congr 1
   ext d
-  simp only [Finsupp.coe_sub, Pi.sub_apply]
+  simp only [FunLike.coe_sub, Pi.sub_apply]
   rw [CharTwo.sub_eq_add, add_comm, ← CharTwo.sub_eq_add]
 
 /-- `antipodeChainMap` preserves the degree-`0` augmentation map over `ZMod 2`: `ε ∘ₗ A_0 = ε`. -/
@@ -603,14 +609,14 @@ theorem exists_ker_cubicalBoundary_cubeBoundary_top_ne_range_fin_two :
             Finsupp.single
               (facetDimCell (mkEdge i hi b) (hff ▸ Finset.mem_singleton_self j) false) 1 := by
       rw [cubicalBoundaryCell_def, Finset.sum_eq_single ⟨j, hff ▸ Finset.mem_singleton_self j⟩
-        (fun x _ hne ↦ (hne (Subtype.ext (Finset.mem_singleton.mp (hff ▸ x.2)))).elim)
+        (fun x _ hne ↦ (hne (Subtype.ext (Finset.mem_singleton.mp (hff ▸ x.property)))).elim)
         (fun h ↦ (h (Finset.mem_attach _ _)).elim)]
       dsimp only
       rw [show coordPos (mkEdge i hi b).isFiniteDim.freeFinset j = 0 by
           rw [hff, coordPos_singleton_self],
         pow_zero, one_smul]
       ext w
-      simp only [Finsupp.coe_sub, Finsupp.coe_add, Pi.sub_apply, Pi.add_apply]
+      simp only [FunLike.coe_sub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply]
       exact CharTwo.sub_eq_add _ _
     have hff1 (b : Bool) : (mkEdge 1 hfree1 b).isFiniteDim.freeFinset = {0} := by
       ext k
@@ -662,7 +668,7 @@ theorem exists_ker_cubicalBoundary_cubeBoundary_top_ne_range_fin_two :
       · exact Subcube.facet_apply_self _ 1 false
     simp only [z, map_add, cubicalBoundary_single, one_smul, hv_e1, hv_e0]
     ext w
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_zero, Pi.zero_apply]
     calc
       (Finsupp.single (v true false) (1 : ZMod 2) w + Finsupp.single (v false false) 1 w) +
             (Finsupp.single (v true true) 1 w + Finsupp.single (v true false) 1 w) +
@@ -693,9 +699,9 @@ theorem exists_ker_cubicalBoundary_cubeBoundary_top_ne_range_fin_two :
     rw [Subcube.facet_apply_of_ne (by decide : (0 : Fin 2) ≠ 1), Subcube.top_apply,
       Subcube.facet_apply_self] at h0
     cases h0
-  simp only [z, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+  simp only [z, FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne hne1, Finsupp.single_eq_of_ne hne2, Finsupp.single_eq_of_ne hne3,
-    add_zero, Finsupp.coe_zero, Pi.zero_apply] at hz_eval
+    add_zero, FunLike.coe_zero, Pi.zero_apply] at hz_eval
   exact (by decide : (1 : ZMod 2) ≠ 0) hz_eval
 
 /-- On `Fin 3`, where `0 + 2 < Fintype.card (Fin 3)`, `cubeBoundary (⊤ : Subcube (Fin 3)) hc` is

@@ -68,6 +68,12 @@ Fiamčík's acyclic edge-coloring conjecture:
   `chromaticNumber_lineGraph_cycleGraph_four_lt_acyclicChromaticIndex`,
   `not_isAcyclicEdgeColoring_topFinFour`,
   `acyclicChromaticIndex_pathGraph_four`.
+
+## References
+
+* Nevil Anto, Manu Basavaraju, Suresh Manjanath Hegde, Shashanka Kulamarva, *Upper Bounds on the
+  Acyclic Chromatic Index of Degenerate Graphs*, arXiv:2305.01948 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -408,7 +414,7 @@ theorem IsAcyclicEdgeColorable.colorable_lineGraph {G : SimpleGraph V} {k : ℕ}
 
 /-- The edgeless graph `⊥` is acyclically `k`-edge-colorable for every `k : ℕ`. -/
 theorem isAcyclicEdgeColorable_bot (k : ℕ) : (⊥ : SimpleGraph V).IsAcyclicEdgeColorable k := by
-  exact ⟨fun e ↦ False.elim (by simpa using e.2), isAcyclicEdgeColoring_bot _⟩
+  exact ⟨fun e ↦ False.elim (by simpa using e.property), isAcyclicEdgeColoring_bot _⟩
 
 /-- Every graph on a subsingleton vertex type is acyclically `k`-edge-colorable for all `k`. -/
 theorem isAcyclicEdgeColorable_of_subsingleton [Subsingleton V] (G : SimpleGraph V) (k : ℕ) :

@@ -717,7 +717,7 @@ private lemma scaleMetricSpace_diamCoveringNumber (a : ℕ → ℕ) (ha : ∀ k,
       ∏ k ∈ Finset.range (m + 1), a k := by
   let _ : MetricSpace (∀ k, Fin (a k)) := scaleMetricSpace a
   have : CompactSpace (∀ k, Fin (a k)) := Pi.compactSpace
-  let P : Type := ∀ k : Fin (m + 1), Fin (a k.1)
+  let P : Type := ∀ k : Fin (m + 1), Fin (a k.val)
   have hcard : Fintype.card P = ∏ k ∈ Finset.range (m + 1), a k := by
     dsimp [P]; rw [Fintype.card_pi]; simp only [Fintype.card_fin]
     exact Fin.prod_univ_eq_prod_range a (m + 1)
@@ -725,10 +725,10 @@ private lemma scaleMetricSpace_diamCoveringNumber (a : ℕ → ℕ) (ha : ∀ k,
   refine le_antisymm ?_ ?_
   · let e : P ≃ Fin (Fintype.card P) := Fintype.equivFin P
     refine diamCoveringNumber_le_of_hasDiamCover
-      ⟨fun i ↦ {x | ∀ k : Fin (m + 1), x k.1 = e.symm i k},
-       fun x _ ↦ mem_iUnion.mpr ⟨e (fun k : Fin (m + 1) ↦ x k.1), fun k ↦ by simp⟩, fun i ↦ ?_⟩
-    have hdist : ∀ u ∈ {x : ∀ k, Fin (a k) | ∀ k : Fin (m + 1), x k.1 = e.symm i k},
-        ∀ v ∈ {x : ∀ k, Fin (a k) | ∀ k : Fin (m + 1), x k.1 = e.symm i k}, dist u v ≤ s :=
+      ⟨fun i ↦ {x | ∀ k : Fin (m + 1), x k.val = e.symm i k},
+       fun x _ ↦ mem_iUnion.mpr ⟨e (fun k : Fin (m + 1) ↦ x k.val), fun k ↦ by simp⟩, fun i ↦ ?_⟩
+    have hdist : ∀ u ∈ {x : ∀ k, Fin (a k) | ∀ k : Fin (m + 1), x k.val = e.symm i k},
+        ∀ v ∈ {x : ∀ k, Fin (a k) | ∀ k : Fin (m + 1), x k.val = e.symm i k}, dist u v ≤ s :=
       fun u hu v hv ↦ (scaleDist_le_of_agree fun k hk ↦
         (hu ⟨k, hk⟩).trans (hv ⟨k, hk⟩).symm).trans hs_lo
     exact ⟨isBounded_iff.mpr ⟨s, hdist⟩,
@@ -742,12 +742,13 @@ private lemma scaleMetricSpace_diamCoveringNumber (a : ℕ → ℕ) (ha : ∀ k,
       have hdist_le : dist (rep w₁) (rep w₂) ≤ s :=
         (dist_le_diam_of_mem (hU_diam (g w₁)).1 (hg w₁) (hEq ▸ hg w₂)).trans (hU_diam (g w₁)).2
       funext k
-      have hagree : rep w₁ k.1 = rep w₂ k.1 := by
+      have hagree : rep w₁ k.val = rep w₂ k.val := by
         by_contra hne
         have hge : scaleR m ≤ dist (rep w₁) (rep w₂) :=
-          (scaleR_strictAnti.antitone (Nat.le_of_lt_succ k.2)).trans (scaleR_le_scaleDist_of_ne hne)
+          (scaleR_strictAnti.antitone (Nat.le_of_lt_succ k.isLt)).trans
+              (scaleR_le_scaleDist_of_ne hne)
         linarith
-      simpa only [rep, k.2, ↓reduceDIte] using hagree
+      simpa only [rep, k.isLt, ↓reduceDIte] using hagree
     simpa using Fintype.card_le_of_injective g hg_inj
 
 private lemma scaleMetricSpace_prod_isometry (a b : ℕ → ℕ) :
@@ -887,12 +888,12 @@ private lemma scaleMetricSpace_eUpperBoxDim_le (a : ℕ → ℕ) (ha : ∀ k, 0 
 
 private lemma scaleMetricSpace_eUpperBoxDim_ge (a : ℕ → ℕ) (ha : ∀ k, 0 < a k)
     (L : ℝ) (j₀ : Fin 3)
-    (hlo : ∀ n, (2 : ℝ) ^ (L * (scaleT (3 * n + j₀.1) : ℝ)) ≤ (a (3 * n + j₀.1) : ℝ)) :
+    (hlo : ∀ n, (2 : ℝ) ^ (L * (scaleT (3 * n + j₀.val) : ℝ)) ≤ (a (3 * n + j₀.val) : ℝ)) :
     (L : EReal) ≤
       @eUpperBoxDim (∀ k, Fin (a k)) (scaleMetricSpace a).toPseudoMetricSpace univ := by
   let _ : MetricSpace (∀ k, Fin (a k)) := scaleMetricSpace a
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos one_lt_two
-  let idx : ℕ → ℕ := fun n ↦ 3 * n + j₀.1
+  let idx : ℕ → ℕ := fun n ↦ 3 * n + j₀.val
   have hidx_top : Tendsto idx atTop atTop :=
     Filter.tendsto_atTop_mono (fun n ↦ Nat.le_add_right _ _)
       (tendsto_atTop_atTop_of_monotone (fun _ _ h ↦ Nat.mul_le_mul_left 3 h) fun b ↦ ⟨b, by omega⟩)
@@ -956,9 +957,9 @@ private lemma scaleMetricSpace_eUpperBoxDim (a : ℕ → ℕ) (ha : ∀ k, 0 < a
         (Real.rpow_le_rpow_of_exponent_le one_le_two
           (mul_le_mul_of_nonneg_right (hf_le _) (Nat.cast_nonneg _))) (zero_le_one.trans hC)))
     (scaleMetricSpace_eUpperBoxDim_ge a ha L j₀ fun n ↦ by
-      have hmod : (⟨(3 * n + j₀.1) % 3, Nat.mod_lt _ (by norm_num)⟩ : Fin 3) = j₀ := by
-        ext; simp only [Nat.mul_add_mod, Nat.mod_eq_of_lt j₀.2]
-      simpa only [hmod, hj₀] using hlo (3 * n + j₀.1))
+      have hmod : (⟨(3 * n + j₀.val) % 3, Nat.mod_lt _ (by norm_num)⟩ : Fin 3) = j₀ := by
+        ext; simp only [Nat.mul_add_mod, Nat.mod_eq_of_lt j₀.isLt]
+      simpa only [hmod, hj₀] using hlo (3 * n + j₀.val))
 
 private lemma ceil_two_rpow_bounds {x : ℝ} (hx : 0 ≤ x) :
     0 < ⌈(2 : ℝ) ^ x⌉₊ ∧ (2 : ℝ) ^ x ≤ (⌈(2 : ℝ) ^ x⌉₊ : ℝ) ∧

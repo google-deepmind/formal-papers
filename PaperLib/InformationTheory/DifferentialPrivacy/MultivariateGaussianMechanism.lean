@@ -64,6 +64,11 @@ All declarations are proved under standard Lean axioms.
   `InformationTheory.not_isDifferentiallyPrivate_finTwo_gaussianEuclidean_gt_one`: positive
   witness for $\varepsilon \in (0, 1]$ and sharpness counterexample for $\varepsilon > 1$ on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Kennon Stewart, *Form and Function: Machine Unlearning as a Problem of Misaligned States*,
+  arXiv:2605.17590 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,7 +172,7 @@ theorem isApproxIndistinguishable_pi_single {ι : Type*} [Fintype ι] {α : ι �
     · exact hmp.map_eq
     · exact Measure.map_id
   have hrest : (fun i : {i // ¬ p i} ↦ μ i) = (fun i : {i // ¬ p i} ↦ ν i) :=
-    funext fun j ↦ h_eq j.1 j.2
+    funext fun j ↦ h_eq j.val j.property
   have hprod : IsApproxIndistinguishable ε δ
       ((μ i₀).prod (Measure.pi fun i : {i // ¬ p i} ↦ μ i))
       ((ν i₀).prod (Measure.pi fun i : {i // ¬ p i} ↦ ν i)) := by
@@ -202,13 +207,13 @@ private lemma exists_orthonormalBasis_zero_eq {E : Type*} [NormedAddCommGroup E]
     · intro j'
       have horth : inner ℝ v (b_perp j' : E) = 0 :=
         Submodule.inner_right_of_mem_orthogonal (Submodule.mem_span_singleton_self v)
-          (b_perp j').2
+          (b_perp j').property
       simp [f, horth, ne_comm.mp (Fin.succ_ne_zero j')]
     · intro i'
       have horth : inner ℝ (b_perp i' : E) v = 0 := by
         rw [real_inner_comm]
         exact Submodule.inner_right_of_mem_orthogonal (Submodule.mem_span_singleton_self v)
-          (b_perp i').2
+          (b_perp i').property
       simp [f, horth]
     · intro j' i'
       simp only [f, Fin.cases_succ, Fin.succ_inj]

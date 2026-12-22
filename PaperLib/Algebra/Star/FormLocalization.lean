@@ -345,7 +345,7 @@ namespace OreLocalization
 theorem map_oreDiv_of_numeratorRingHom_eq {R : Type*} [Semiring R] {S₁ S₂ : Submonoid R}
     [OreSet S₁] [OreSet S₂] (h : S₁ ≤ S₂) (φ : R[S₁⁻¹] →+* R[S₂⁻¹])
     (hφ : ∀ a : R, φ (numeratorRingHom (S := S₁) a) = numeratorRingHom (S := S₂) a)
-    (r : R) (s : S₁) : φ (r /ₒ s) = r /ₒ ⟨(s : R), h s.2⟩ := by
+    (r : R) (s : S₁) : φ (r /ₒ s) = r /ₒ ⟨(s : R), h s.property⟩ := by
   rw [submonoidLeRingHom_unique h φ hφ, submonoidLeRingHom_oreDiv]
 
 /-- Negating an Ore fraction negates its numerator: `-(a /ₒ s) = (-a) /ₒ s`. -/
@@ -356,16 +356,16 @@ theorem neg_oreDiv {R : Type*} [Ring R] {S : Submonoid R} [OreSet S] (a : R) (s 
 theorem oreDiv_mul_oreDiv_of_isCentralSubmonoid {R : Type*} [Monoid R] {S : Submonoid R}
     [OreSet S] (hS_cent : IsCentralSubmonoid S) (a b : R) (s₁ s₂ : S) :
     (a /ₒ s₁ : R[S⁻¹]) * (b /ₒ s₂) = (a * b) /ₒ (s₁ * s₂) := by
-  have hst : s₁ * s₂ = s₂ * s₁ := Subtype.ext (hS_cent.mul_comm s₁.2 (s₂ : R))
-  rw [oreDiv_mul_char a b s₁ s₂ a s₂ (hS_cent.mul_comm s₂.2 a), hst]
+  have hst : s₁ * s₂ = s₂ * s₁ := Subtype.ext (hS_cent.mul_comm s₁.property (s₂ : R))
+  rw [oreDiv_mul_char a b s₁ s₂ a s₂ (hS_cent.mul_comm s₂.property a), hst]
 
 private lemma mul_sq_comm_cent {R : Type*} [Ring R] {S : Submonoid R}
     (hS_cent : IsCentralSubmonoid S) (s t : S) :
     (t : R) * ((s : R) * (s : R)) * (t : R) = ((s : R) * (t : R)) * ((s : R) * (t : R)) := by
   calc (t : R) * ((s : R) * (s : R)) * (t : R)
       = (s : R) * ((s : R) * (t : R)) * (t : R) := by
-          rw [hS_cent.mul_comm t.2 ((s : R) * (s : R))]; noncomm_ring
-    _ = (s : R) * ((t : R) * (s : R)) * (t : R) := by rw [hS_cent.mul_comm s.2 (t : R)]
+          rw [hS_cent.mul_comm t.property ((s : R) * (s : R))]; noncomm_ring
+    _ = (s : R) * ((t : R) * (s : R)) * (t : R) := by rw [hS_cent.mul_comm s.property (t : R)]
     _ = ((s : R) * (t : R)) * ((s : R) * (t : R)) := by noncomm_ring
 end OreLocalization
 end OreSubmonoidLe
@@ -406,7 +406,7 @@ theorem map_star_of_numeratorRingHom_eq {S₁ S₂ : Submonoid R} [OreSet S₁] 
   induction x using OreLocalization.ind with | _ r s =>
   rw [star_oreDiv_of_central_selfAdjoint hS₁_cent hS₁_sa hstar₁ r s,
     map_oreDiv_of_numeratorRingHom_eq h φ hφ, map_oreDiv_of_numeratorRingHom_eq h φ hφ,
-    star_oreDiv_of_central_selfAdjoint hS₂_cent hS₂_sa hstar₂ r ⟨(s : R), h s.2⟩]
+    star_oreDiv_of_central_selfAdjoint hS₂_cent hS₂_sa hstar₂ r ⟨(s : R), h s.property⟩]
 end SemiringStar
 
 section RingStar
@@ -420,15 +420,15 @@ private lemma star_prod_self_eq {S : Submonoid R} (hS_cent : IsCentralSubmonoid 
   calc (s₁ : R) * (s₂ : R) * ((s₁ : R) * (s₂ : R))
       = (s₁ : R) * ((s₂ : R) * (s₁ : R)) * (s₂ : R) := by noncomm_ring
     _ = ((s₁ : R) * (s₁ : R)) * ((s₂ : R) * (s₂ : R)) := by
-          rw [hS_cent.mul_comm s₂.2 (s₁ : R)]; noncomm_ring
+          rw [hS_cent.mul_comm s₂.property (s₁ : R)]; noncomm_ring
     _ = ((s₂ : R) * (s₂ : R)) * ((s₁ : R) * (s₁ : R)) :=
-          hS_cent.mul_comm (s₁ * s₁).2 ((s₂ : R) * (s₂ : R))
+          hS_cent.mul_comm (s₁ * s₁).property ((s₂ : R) * (s₂ : R))
 
 private lemma star_self_mul_eq_conj {S : Submonoid R} (hS_cent : IsCentralSubmonoid S)
     (hS_sa : IsSelfAdjointSubmonoid S) (s : S) (a : R) :
     (star (s : R) * (s : R)) * a = star (s : R) * a * (s : R) := by
   calc (star (s : R) * (s : R)) * a = (s : R) * ((s : R) * a) := by rw [hS_sa s, mul_assoc]
-    _ = (s : R) * (a * (s : R)) := by rw [hS_cent.mul_comm s.2 a]
+    _ = (s : R) * (a * (s : R)) := by rw [hS_cent.mul_comm s.property a]
     _ = star (s : R) * a * (s : R) := by rw [hS_sa s, mul_assoc]
 
 /-- Bak's localized form subgroup `{a /ₒ (star s * s) | a ∈ Λ, s ∈ S}` in `R[S⁻¹]` over a central
@@ -437,20 +437,20 @@ def formParameter {S : Submonoid R} [OreSet S] (hS_cent : IsCentralSubmonoid S)
     (hS_sa : IsSelfAdjointSubmonoid S) (Λ : AddSubgroup R)
     (hconj : ∀ a ∈ Λ, ∀ x : R, star x * a * x ∈ Λ) : AddSubgroup R[S⁻¹] where
   carrier := {x : R[S⁻¹] | ∃ a ∈ Λ, ∃ s : S,
-    x = a /ₒ ⟨star (s : R) * (s : R), by rw [hS_sa s]; exact (s * s).2⟩}
+    x = a /ₒ ⟨star (s : R) * (s : R), by rw [hS_sa s]; exact (s * s).property⟩}
   zero_mem' := ⟨0, Λ.zero_mem, 1, by simp⟩
   add_mem' {x₁ x₂} hx₁ hx₂ := by
     rcases hx₁ with ⟨a₁, ha₁, s₁, rfl⟩; rcases hx₂ with ⟨a₂, ha₂, s₂, rfl⟩
-    let d₁ : S := ⟨star (s₁ : R) * (s₁ : R), by rw [hS_sa s₁]; exact (s₁ * s₁).2⟩
-    let d₂ : S := ⟨star (s₂ : R) * (s₂ : R), by rw [hS_sa s₂]; exact (s₂ * s₂).2⟩
+    let d₁ : S := ⟨star (s₁ : R) * (s₁ : R), by rw [hS_sa s₁]; exact (s₁ * s₁).property⟩
+    let d₂ : S := ⟨star (s₂ : R) * (s₂ : R), by rw [hS_sa s₂]; exact (s₂ * s₂).property⟩
     refine ⟨star (s₂ : R) * a₁ * (s₂ : R) + star (s₁ : R) * a₂ * (s₁ : R),
       Λ.add_mem (hconj a₁ ha₁ (s₂ : R)) (hconj a₂ ha₂ (s₁ : R)), s₁ * s₂, ?_⟩
     have hd12 :
         (⟨star ((s₁ * s₂ : S) : R) * ((s₁ * s₂ : S) : R),
-          by rw [hS_sa (s₁ * s₂)]; exact ((s₁ * s₂) * (s₁ * s₂)).2⟩ : S) = d₂ * d₁ :=
+          by rw [hS_sa (s₁ * s₂)]; exact ((s₁ * s₂) * (s₁ * s₂)).property⟩ : S) = d₂ * d₁ :=
       Subtype.ext (star_prod_self_eq hS_cent hS_sa s₁ s₂)
     have hadd := oreDiv_add_char (r := a₁) (r' := a₂) d₁ d₂ (d₁ : R) d₂
-      (hS_cent.mul_comm d₂.2 (d₁ : R))
+      (hS_cent.mul_comm d₂.property (d₁ : R))
     simp only [Submonoid.smul_def, smul_eq_mul, d₁, d₂,
       star_self_mul_eq_conj hS_cent hS_sa] at hadd
     rw [hd12]; exact hadd
@@ -462,7 +462,7 @@ lemma formParameter_def {S : Submonoid R} [OreSet S] (hS_cent : IsCentralSubmono
     (hconj : ∀ a ∈ Λ, ∀ x : R, star x * a * x ∈ Λ) :
     (formParameter hS_cent hS_sa Λ hconj : Set R[S⁻¹]) =
       {x : R[S⁻¹] | ∃ a ∈ Λ, ∃ s : S,
-        x = a /ₒ ⟨star (s : R) * (s : R), by rw [hS_sa s]; exact (s * s).2⟩} := rfl
+        x = a /ₒ ⟨star (s : R) * (s : R), by rw [hS_sa s]; exact (s * s).property⟩} := rfl
 
 /-- Membership characterization for `OreLocalization.formParameter`: `x ∈ R[S⁻¹]` lies in the
 localized form parameter if and only if `x = a /ₒ (star s * s)` for some `a ∈ Λ` and `s : S`. -/
@@ -471,7 +471,7 @@ localized form parameter if and only if `x = a /ₒ (star s * s)` for some `a �
     (hconj : ∀ a ∈ Λ, ∀ x : R, star x * a * x ∈ Λ) {x : R[S⁻¹]} :
     x ∈ formParameter hS_cent hS_sa Λ hconj ↔
       ∃ a ∈ Λ, ∃ s : S,
-        x = a /ₒ ⟨star (s : R) * (s : R), by rw [hS_sa s]; exact (s * s).2⟩ := Iff.rfl
+        x = a /ₒ ⟨star (s : R) * (s : R), by rw [hS_sa s]; exact (s * s).property⟩ := Iff.rfl
 
 /-- Membership characterization for `OreLocalization.formParameter` via squared denominators. -/
 lemma mem_formParameter_iff_exists_sq {S : Submonoid R} [OreSet S]
@@ -480,7 +480,7 @@ lemma mem_formParameter_iff_exists_sq {S : Submonoid R} [OreSet S]
     x ∈ formParameter hS_cent hS_sa Λ hconj ↔ ∃ a ∈ Λ, ∃ s : S, x = a /ₒ (s * s) := by
   rw [mem_formParameter_iff]
   refine exists_congr fun a ↦ and_congr_right fun _ ↦ exists_congr fun s ↦ ?_
-  have hs : (⟨star (s : R) * (s : R), by rw [hS_sa s]; exact (s * s).2⟩ : S) = s * s :=
+  have hs : (⟨star (s : R) * (s : R), by rw [hS_sa s]; exact (s * s).property⟩ : S) = s * s :=
     Subtype.ext (by dsimp; rw [hS_sa s])
   rw [hs]
 
@@ -526,7 +526,8 @@ theorem isFormParameter_formParameter {S : Submonoid R} [OreSet S]
         oreDiv_mul_oreDiv_of_isCentralSubmonoid hS_cent, one_mul, StarMul.star_mul, hS_sa s]
       have hexp := OreLocalization.expand' (ε * star r) s s
       rw [Submonoid.smul_def, smul_eq_mul] at hexp; rw [hexp]; congr 1
-      rw [← mul_assoc, hS_cent.mul_comm s.2 ε, mul_assoc, hS_cent.mul_comm s.2 (star r)]
+      rw [← mul_assoc, hS_cent.mul_comm s.property ε, mul_assoc, hS_cent.mul_comm s.property
+          (star r)]
     rw [hmul_eps, ← hsr, sub_eq_add_neg, neg_oreDiv, add_oreDiv, ← sub_eq_add_neg]
   · intro x hx; rw [mem_formParameter_iff_exists_sq] at hx
     rcases hx with ⟨a, ha, s, rfl⟩
@@ -584,7 +585,7 @@ theorem map_mem_formParameter_of_numeratorRingHom_eq {S₁ S₂ : Submonoid R} [
     φ x ∈ formParameter hS₂_cent hS₂_sa Λ hconj := by
   rcases (mem_formParameter_iff_exists_sq hS₁_cent hS₁_sa Λ hconj).mp hx with ⟨a, ha, s, rfl⟩
   exact (mem_formParameter_iff_exists_sq hS₂_cent hS₂_sa Λ hconj).mpr
-    ⟨a, ha, ⟨(s : R), h s.2⟩, map_oreDiv_of_numeratorRingHom_eq h φ hφ a (s * s)⟩
+    ⟨a, ha, ⟨(s : R), h s.property⟩, map_oreDiv_of_numeratorRingHom_eq h φ hφ a (s * s)⟩
 end RingStar
 end OreLocalization
 end OreLocalizationFormParameter
@@ -628,7 +629,7 @@ theorem exists_clear_denom_mem_polyFormParameter {S : Submonoid R} [OreSet S]
               star ((s₁ * s₂ : S) : R) * ((s₁ * s₂ : S) : R) =
                 ((s₁ : R) * (s₁ : R)) * ((s₂ * s₂ : S) : R) := by
             rw [hs12, hS_sa s₁, hS_sa s₂, Submonoid.coe_mul]
-            exact hS_cent.mul_comm (s₂ * s₂).2 ((s₁ : R) * (s₁ : R))
+            exact hS_cent.mul_comm (s₂ * s₂).property ((s₁ : R) * (s₁ : R))
           rw [hs12', ← star_self_mul_eq_conj hS_cent hS_sa s₁ a, hS_sa s₁, map_mul, mul_assoc,
             numeratorRingHom_coe_mul_oreDiv, ← map_mul]
         · rw [hs12, map_mul, Polynomial.C_mul, mul_assoc, heq₁, Polynomial.map_mul,
@@ -658,7 +659,7 @@ theorem exists_pow_clear_denom_mem_polyFormParameter {S : Submonoid R} [OreSet S
   let u : R := star (s : R) * (s : R)
   have hu_sq : u = (s : R) ^ 2 := by dsimp only [u]; rw [hS_sa s, sq]
   have hu_form : u ∈ Λ.formScalarSubring :=
-    hu_sq ▸ hΛ.sq_mem_formScalarSubring (hS_cent.mem_subringCenter s.2) (hS_sa s)
+    hu_sq ▸ hΛ.sq_mem_formScalarSubring (hS_cent.mem_subringCenter s.property) (hS_sa s)
   let q : Polynomial R := q₀.sum fun k a ↦
     if k = 0 then 0 else Polynomial.monomial k (u ^ (k - 1) * a)
   refine ⟨s, q, ?_, fun k hk ↦ ?_⟩

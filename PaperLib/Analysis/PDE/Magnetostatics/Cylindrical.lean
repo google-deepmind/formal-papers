@@ -45,6 +45,12 @@ three-dimensional annular rings in `EuclideanSpace ℝ (Fin 3)`.
   $\{y \in \mathbb{R}^3 : R_1 \le \rho(y) \le R_2,\ Z_1 \le y_2 \le Z_2\}$, cylindrical
   Fubini--polar
   change of variables, and exact volume $\pi (R_2^2 - R_1^2)(Z_2 - Z_1)$.
+
+## References
+
+* Pavel Karban, David Pánek, Tamás Orosz, Ivo Doležel, *Semi-Analytical Solution for a
+  Multi-Objective TEAM Benchmark Problem*, arXiv:2008.06954 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -54,7 +60,7 @@ open scoped ENNReal Real Topology
 
 namespace PaperLib.Magnetostatics
 
-/-! ### 1. Cylindrical Coordinates and Radial Norm (`\label{def:mag-cyl-coords}`) -/
+/-! ### 1. Cylindrical Coordinates and Radial Norm -/
 
 /-- Cylindrical coordinate parameterization
 $(r, \varphi, z) \mapsto (r \cos \varphi, r \sin \varphi, z)$ into `EuclideanSpace ℝ (Fin 3)`. -/
@@ -153,7 +159,7 @@ theorem cylRadius_cylPoint_of_nonneg {r φ z : ℝ} (hr : 0 ≤ r) :
     cylRadius (cylPoint r φ z) = r := by
   rw [cylRadius_cylPoint, abs_of_nonneg hr]
 
-/-! ### 2. Orthonormal Cylindrical Frame and 3D Cross Product (`\label{prop:mag-cyl-frame}`) -/
+/-! ### 2. Orthonormal Cylindrical Frame and 3D Cross Product -/
 
 /-- Unit radial basis vector $\hat{e}_r(\theta) = (\cos \theta, \sin \theta, 0)$ in
 `EuclideanSpace ℝ (Fin 3)`. -/
@@ -443,7 +449,7 @@ theorem inner_cross3D_azimuthal_sub_axial (R θ Z r φ z : ℝ) :
   linear_combination r * (Real.cos φ ^ 2 + Real.sin φ ^ 2) * hθ + r * hφ -
     R * Real.cos φ * hθ
 
-/-! ### 3. Solid Annular Ring and Cylindrical Volume Integration (`\label{thm:mag-cyl-volume}`) -/
+/-! ### 3. Solid Annular Ring and Cylindrical Volume Integration -/
 
 /-- Solid three-dimensional cylindrical annular ring
 $\{y \in \mathbb{R}^3 : R_1 \le \rho(y) \le R_2 \text{ and } Z_1 \le y_2 \le Z_2\}$. -/
@@ -540,9 +546,9 @@ private lemma Ioi_zero_inter_Icc_ae_eq_Ioc {R₁ R₂ : ℝ} (hR₁ : 0 ≤ R₁
   filter_upwards [Ioc_ae_eq_Icc] with r hr
   exact ⟨fun h ↦ hr.mpr h.2, fun h ↦ ⟨hR₁.trans_lt h.1, hr.mp h⟩⟩
 
-/-- **Cylindrical Volume Integration on a 3D Annular Ring** (`\label{thm:mag-cyl-volume}`):
+/-- **Cylindrical Volume Integration on a 3D Annular Ring**:
 For $0 \le R_1 \le R_2$, $Z_1 \le Z_2$, and any Bochner-integrable vector field
-$F : \mathrm{EuclideanSpace}\ \mathbb{R}\ (\mathrm{Fin}\ 3) \to E$ on `annularRing R₁ R₂ Z₁ Z₂`,
+$F: \mathrm{EuclideanSpace}\ \mathbb{R}\ (\mathrm{Fin}\ 3) \to E$ on `annularRing R₁ R₂ Z₁ Z₂`,
 the set integral equals the iterated cylindrical integral with Jacobian weight $r$. -/
 theorem setIntegral_annularRing {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {R₁ R₂ Z₁ Z₂ : ℝ} (hR₁ : 0 ≤ R₁) (hR : R₁ ≤ R₂) (hZ : Z₁ ≤ Z₂)
@@ -678,7 +684,7 @@ theorem setIntegral_annularRing_shift_of_continuousOn {E : Type*} [NormedAddComm
   setIntegral_annularRing_shift hR₁ hR hZ
     (hF.integrableOn_compact (isCompact_annularRing R₁ R₂ Z₁ Z₂)) θ
 
-/-- **Exact Real Lebesgue Volume of a 3D Solid Annular Ring** (`\label{thm:mag-cyl-volume}`):
+/-- **Exact Real Lebesgue Volume of a 3D Solid Annular Ring**:
 For $0 \le R_1 \le R_2$ and $Z_1 \le Z_2$, the Euclidean volume of `annularRing R₁ R₂ Z₁ Z₂` is
 $\pi (R_2^2 - R_1^2)(Z_2 - Z_1)$. -/
 theorem volume_real_annularRing {R₁ R₂ Z₁ Z₂ : ℝ}

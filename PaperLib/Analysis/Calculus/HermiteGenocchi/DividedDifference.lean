@@ -29,6 +29,11 @@ equating divided differences on pairwise distinct nodes with `Lagrange.hermiteGe
   `Lagrange.dividedDiff_eq_hermiteGenocchi`,
   `Lagrange.dividedDiff_eq_hermiteGenocchi_of_contDiff`: the Hermite--Genocchi identity on convex
   open sets and globally on `ℝ`.
+
+## References
+
+* Michael Borinsky, Zeno Capatti, Eric Laenen, Alexandre Salas-Bernárdez, *Flow-oriented
+  perturbation theory*, arXiv:2210.05532 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

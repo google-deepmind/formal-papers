@@ -211,7 +211,7 @@ theorem acousticWaveOp_def (c : ℝ) (u : E → ℝ → ℝ) (x : E) (t : ℝ) :
 @[simp, grind =]
 theorem acousticWaveOp_zero (c : ℝ) (x : E) (t : ℝ) :
     acousticWaveOp c (fun _ _ ↦ (0 : ℝ)) x t = 0 := by
-  simp [acousticWaveOp_def, InnerProductSpace.laplacian_const]
+  simp [acousticWaveOp_def]
 
 /-- Constant fields are annihilated by `acousticWaveOp`. -/
 theorem acousticWaveOp_const (c a : ℝ) (x : E) (t : ℝ) :

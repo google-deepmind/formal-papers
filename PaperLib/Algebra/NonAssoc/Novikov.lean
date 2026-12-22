@@ -64,6 +64,10 @@ rings without characteristic or unitality hypotheses:
   `GelfandDorfman.bivariateSepDerivation`, `GelfandDorfman.exists_mul_ne_comm_bivariateSep`,
   `GelfandDorfman.exists_mul_assoc_ne_bivariateSep`, `Matrix.exists_mul_right_comm_ne_fin_two`,
   `Matrix.not_exists_leftNovikovRing_fin_two`.
+
+## References
+
+* Ivan Kaygorodov, *On The Kantor Product*, arXiv:1506.00736 (2015) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

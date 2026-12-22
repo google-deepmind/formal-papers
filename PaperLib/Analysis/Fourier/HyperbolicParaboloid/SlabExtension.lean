@@ -35,6 +35,11 @@ parabolic shear `hpVertShearEquiv v`, and the parabolic slab extension bound
   measure-preserving parabolic shear `(ξ', t) ↦ (ξ', Q_v(ξ') + t)`.
 * `MeasureTheory.eLpNorm_le_of_fourier_support_slab`: `L^q` bound (`1 < q`) for functions
   Fourier-supported in a parabolic slab of thickness `2 L R⁻¹` over `[-N, N]^m`.
+
+## References
+
+* Changkeun Oh, *On decoupling and restriction estimates*, arXiv:2503.14276 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,7 +223,7 @@ theorem eLpNorm_hpExtOn_hpHorizBox_le {m N : ℕ} {v : Fin m → ℝ}
     have hint_box : IntegrableOn (fun ξ' ↦ Real.fourierChar ⟪x, hpLift v ξ'⟫ • f ξ')
         (hpHorizBox m N) volume := by
       have hc : Continuous fun ξ' ↦ (Real.fourierChar ⟪x, hpLift v ξ'⟫ : ℂ) :=
-        continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
           (continuous_const.inner (continuous_hpLift v)))
       refine hf.norm.mono' ?_ (ae_of_all _ fun _ ↦ by simp [Circle.norm_smul])
       exact hc.aestronglyMeasurable.mul hf.aestronglyMeasurable
@@ -326,11 +331,11 @@ private theorem continuous_hpExtOn_slice {m N : ℕ} (v : Fin m → ℝ)
       rw [norm_mul, Circle.norm_coe, one_mul]; exact hW_bdd _)
     (integrableOn_const (hs := (isCompact_hpHorizBox m N).measure_lt_top.ne))
     (ae_of_all _ fun ξ' ↦ ?_)
-  · exact ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+  · exact ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_const.inner (continuous_hpLift v)))).mul (hW_cont.comp (continuous_hpSnoc.comp
         (continuous_id.prodMk ((continuous_hpQuadForm v).add continuous_const))))
       ).aestronglyMeasurable
-  · exact (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+  · exact (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_snd.inner continuous_const))).mul
       (hW_cont.comp (continuous_hpSnoc.comp
         (continuous_const.prodMk (continuous_const.add continuous_fst))))
@@ -349,7 +354,7 @@ private theorem slab_fourier_repr {m N : ℕ} {v : Fin m → ℝ} {L R : ℝ}
       (volume.prod volume) := by
     have hc : Continuous fun ζ : EuclideanSpace ℝ (Fin (m + 1)) ↦
         (Real.fourierChar ⟪ζ, x⟫ : ℂ) * 𝓕 H ζ :=
-      (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         (continuous_id.inner continuous_const))).mul hH_int.continuous_fourier
     exact ((measurePreserving_hpVertShearEquiv v).integrable_comp_emb
       (hpVertShearEquiv v).measurableEmbedding).mpr

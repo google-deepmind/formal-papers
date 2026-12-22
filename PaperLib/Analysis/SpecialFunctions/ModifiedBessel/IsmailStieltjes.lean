@@ -40,6 +40,11 @@ base case `ν = -1 / 2` and the sharpness witness at `ν = -2`.
 * `Real.besselK_neg_one_half_div_sqrt_mul_besselK_one_half`,
   `Real.tendsto_mul_besselK_neg_two_div_sqrt_nhdsGT_zero`: exact half-integer base case at
   `ν = -1 / 2` and pole sharpness witness at `ν = -2`.
+
+## References
+
+* Thorsten Prustel, Martin Meier-Schellersheim, *Note on an integral expression for the average
+  lifetime of the bound state in 2D*, arXiv:1210.1265 (2012) (source licensed under CC-PDDC).
 -/
 
 public section

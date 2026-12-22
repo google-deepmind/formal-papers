@@ -54,6 +54,12 @@ signed vector--interval $gH$-inner product on `NonemptyInterval ℝ` ($I(\mathbb
   `NonemptyInterval.ghInner_ghGradEuclidean_fin_one`,
   `NonemptyInterval.ghInner_ghGradEuclidean_of_gradient_eq`,
   `NonemptyInterval.exists_ghInner_ghGradEuclidean_ne_endpoints`.
+
+## References
+
+* Tauheed, Akhlad Iqbal, Amir Suhail, *Interval-Valued Optimization Problems for Strongly
+  LU-E-Invex and Strongly LU-E-Preinvex Functions*, arXiv:2602.23704 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

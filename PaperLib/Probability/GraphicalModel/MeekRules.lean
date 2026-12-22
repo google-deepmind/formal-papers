@@ -49,6 +49,11 @@ All declarations in this module are proved under standard Lean axioms.
   `MixedGraph.IsChainGraph.exists_dagExtension_of_isChordal_isMeek1Closed`,
   `MixedGraph.IsChainGraph.exists_dagExtension_adj_of_isChordal_isMeek1Closed`,
   `MixedGraph.IsChainGraph.exists_dagExtension_inNeighborSet_eq_of_isChordal_isMeek1Closed`
+
+## References
+
+* Christine W. Bang, Vanessa Didelez, *Do we become wiser with time? On causal equivalence with
+  tiered background knowledge*, arXiv:2306.01638 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

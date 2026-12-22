@@ -71,7 +71,7 @@ private theorem link_map_of_injective {ι κ : Type*} [DecidableEq ι] [Decidabl
 private theorem eulerChar_map_of_injective {ι κ : Type*} [DecidableEq κ]
     {K : PreAbstractSimplicialComplex ι} {f : ι → κ} (hf : Function.Injective f)
     (hK : K.faces.Finite) : (K.map f).eulerChar = K.eulerChar := by
-  have hKm : (K.map f).faces.Finite := (finite_faces_map_iff_of_injective f hf).mpr hK
+  have hKm : (K.map f).faces.Finite := (finite_faces_map_iff_of_injOn f hf.injOn).mpr hK
   rw [eulerChar_eq_sum_toFinset hKm, eulerChar_eq_sum_toFinset hK]
   exact (Finset.sum_bij (fun σ _ ↦ σ.image f)
     (fun σ hσ ↦ hKm.mem_toFinset.mpr (mem_map_iff.mpr ⟨σ, hK.mem_toFinset.mp hσ, rfl⟩))
@@ -157,7 +157,7 @@ theorem isEulerianSphere_map_iff_of_injective {ι κ : Type*} [DecidableEq ι] [
   rw [isEulerianSphere_iff, isEulerianSphere_iff]
   constructor
   · rintro ⟨hfinm, hdm, hchim, hlkm⟩
-    have hfin : K.faces.Finite := (finite_faces_map_iff_of_injective f hf).mp hfinm
+    have hfin : K.faces.Finite := (finite_faces_map_iff_of_injOn f hf.injOn).mp hfinm
     refine ⟨hfin, fun σ hσ ↦ ?_, by rwa [eulerChar_map_of_injective hf hfin] at hchim,
       fun σ hσ ↦ ?_⟩
     · have h := hdm (σ.image f) (mem_map_iff.mpr ⟨σ, hσ, rfl⟩)
@@ -166,7 +166,7 @@ theorem isEulerianSphere_map_iff_of_injective {ι κ : Type*} [DecidableEq ι] [
       rwa [link_map_of_injective hf σ, eulerChar_map_of_injective hf (hfin.subset link_le),
         Finset.card_image_of_injective _ hf] at h
   · rintro ⟨hfin, hd, hchi, hlk⟩
-    refine ⟨(finite_faces_map_iff_of_injective f hf).mpr hfin, fun τ hτ ↦ ?_,
+    refine ⟨(finite_faces_map_iff_of_injOn f hf.injOn).mpr hfin, fun τ hτ ↦ ?_,
       by rwa [eulerChar_map_of_injective hf hfin], fun τ hτ ↦ ?_⟩
     · obtain ⟨σ, hσ, rfl⟩ := mem_map_iff.mp hτ
       rw [Finset.card_image_of_injective _ hf]; exact hd σ hσ
@@ -665,7 +665,7 @@ abbrev FaceFacet [DecidableEq F] (P : CombPolytope F) (σ : Finset F) : Type _ :
 private def liftFaceFacetFinset [DecidableEq F] (P : CombPolytope F) (σ τ : Finset F)
     (hτ : ∀ x ∈ τ, x ∉ σ ∧ insert x σ ∈ P.nerve) : Finset (FaceFacet P σ) :=
   τ.attach.map
-    ({ toFun := fun x : {x // x ∈ τ} ↦ (⟨x.1, hτ x.1 x.2⟩ : FaceFacet P σ),
+    ({ toFun := fun x : {x // x ∈ τ} ↦ (⟨x.val, hτ x.val x.property⟩ : FaceFacet P σ),
        inj' := fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : FaceFacet P σ → F) h) } :
       {x // x ∈ τ} ↪ FaceFacet P σ)
 
@@ -726,7 +726,7 @@ theorem mem_nerve_face_iff [DecidableEq F] {P : CombPolytope F} (hP : P.IsDownwa
     have hdis : Disjoint (α.map (Function.Embedding.subtype _)) σ := by
       refine Finset.disjoint_left.mpr fun x hx hxσ ↦ ?_
       obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
-      exact y.2.1 hxσ
+      exact y.property.1 hxσ
     ext y
     simp only [Finset.mem_filterMap, Finset.union_sdiff_cancel_right hdis, Finset.mem_map,
       Function.Embedding.coe_subtype]
@@ -734,7 +734,7 @@ theorem mem_nerve_face_iff [DecidableEq F] {P : CombPolytope F} (hP : P.IsDownwa
     · rintro ⟨z, ⟨w, hw, rfl⟩, hopt⟩
       split_ifs at hopt with h
       · exact (Subtype.ext (congrArg Subtype.val (Option.some.inj hopt)).symm) ▸ hw
-    · intro hy; exact ⟨y.1, ⟨y, hy, rfl⟩, by rw [dite_eq_left y.2]⟩
+    · intro hy; exact ⟨y.val, ⟨y, hy, rfl⟩, by rw [dite_eq_left y.property]⟩
 
 /-- Taking a face preserves downward closure. -/
 theorem IsDownwardClosed.face [DecidableEq F] {P : CombPolytope F} (hP : P.IsDownwardClosed)
@@ -757,7 +757,7 @@ theorem toPreAbstractSimplicialComplex_face_map [DecidableEq F] {P : CombPolytop
     rw [mem_nerve_face_iff hP] at hαmem
     have himg : α.image Subtype.val = α.map (Function.Embedding.subtype _) := by ext x; simp
     refine ⟨hαne.image _, Finset.disjoint_left.mpr fun _ hx hxσ ↦
-      let ⟨y, _, hy⟩ := Finset.mem_image.mp hx; y.2.1 (hy ▸ hxσ),
+      let ⟨y, _, hy⟩ := Finset.mem_image.mp hx; y.property.1 (hy ▸ hxσ),
       (mem_toPreAbstractSimplicialComplex_iff hP).mpr
         ⟨(hαne.image _).mono Finset.subset_union_left, by rwa [himg]⟩⟩
   · rintro ⟨hτne, hdis, hτσ⟩
@@ -778,7 +778,7 @@ theorem IsSimpleCombPolytope.face [DecidableEq F] {P : CombPolytope F}
     (P.face σ).IsSimpleCombPolytope := by
   have hdown := hP.isDownwardClosed
   refine ⟨by simpa [mem_nerve_face_iff hdown] using hσ, hdown.face σ,
-    fun f ↦ by rw [mem_nerve_face_iff hdown]; simpa [Finset.singleton_union] using f.2.2,
+    fun f ↦ by rw [mem_nerve_face_iff hdown]; simpa [Finset.singleton_union] using f.property.2,
     fun α hα ↦ ?_, ?_⟩
   · rw [mem_nerve_face_iff hdown] at hα
     obtain ⟨ρ, hρP, hsub, hρcard⟩ := hP.pure hα
@@ -791,9 +791,9 @@ theorem IsSimpleCombPolytope.face [DecidableEq F] {P : CombPolytope F}
         Finset.sdiff_union_of_subset hσρ]; exact hρP, fun y hy ↦ ?_, by
       rw [dim_face, liftFaceFacetFinset, Finset.card_map, Finset.card_attach,
         Finset.card_sdiff_of_subset hσρ, hρcard]⟩
-    have hyρ : y.1 ∈ ρ := hsub (Finset.mem_union_left σ (Finset.mem_map.mpr ⟨y, hy, rfl⟩))
+    have hyρ : y.val ∈ ρ := hsub (Finset.mem_union_left σ (Finset.mem_map.mpr ⟨y, hy, rfl⟩))
     simp only [liftFaceFacetFinset, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists]
-    exact ⟨y.1, Finset.mem_sdiff.mpr ⟨hyρ, y.2.1⟩, rfl⟩
+    exact ⟨y.val, Finset.mem_sdiff.mpr ⟨hyρ, y.property.1⟩, rfl⟩
   · rw [dim_face, ← PreAbstractSimplicialComplex.isEulerianSphere_map_iff_of_injective
       (f := (Subtype.val : FaceFacet P σ → F)) Subtype.val_injective,
       toPreAbstractSimplicialComplex_face_map hdown σ]
@@ -817,10 +817,10 @@ theorem IsFlagPolytope.face [DecidableEq F] {P : CombPolytope F} (hdown : P.IsDo
       exact Finset.mem_union_left σ
         (Finset.mem_map.mpr ⟨y, Finset.mem_insert_of_mem (Finset.mem_singleton_self _), rfl⟩)
   · obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hfα
-    exact hdown x.2.2 (Finset.insert_subset_iff.mpr
+    exact hdown x.property.2 (Finset.insert_subset_iff.mpr
       ⟨Finset.mem_insert_self _ _, Finset.singleton_subset_iff.mpr (Finset.mem_insert_of_mem hgσ)⟩)
   · obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hgα
-    exact hdown y.2.2 (Finset.insert_subset_iff.mpr
+    exact hdown y.property.2 (Finset.insert_subset_iff.mpr
       ⟨Finset.mem_insert_of_mem hfσ, Finset.singleton_subset_iff.mpr (Finset.mem_insert_self _ _)⟩)
   · exact hdown hσ (Finset.insert_subset_iff.mpr ⟨hfσ, Finset.singleton_subset_iff.mpr hgσ⟩)
 
@@ -853,10 +853,10 @@ theorem isCombEquiv_face_mapEquiv [DecidableEq F] [DecidableEq G] {P : CombPolyt
       ext x; simp
     rw [hins, map_mem_nerve_mapEquiv_iff]; simp
   let φ : FaceFacet P σ ≃ FaceFacet (P.mapEquiv e) (σ.map e.toEmbedding) :=
-    { toFun := fun x ↦ ⟨e x.1, (hmem_iff x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, (hmem_iff (e.symm y.1)).mpr (by simpa using y.2)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, (hmem_iff x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, (hmem_iff (e.symm y.val)).mpr (by simpa using y.property)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   refine ⟨⟨φ, by simp, ?_⟩⟩
   ext β; · simp
   · rw [mem_nerve_mapEquiv_iff, mem_nerve_face_iff hP, mem_nerve_face_iff (hP.mapEquiv e)]
@@ -864,7 +864,7 @@ theorem isCombEquiv_face_mapEquiv [DecidableEq F] [DecidableEq G] {P : CombPolyt
         (β.map (Function.Embedding.subtype _) ∪ σ.map e.toEmbedding).map e.symm.toEmbedding := by
       ext x; simp only [Finset.mem_union, Finset.mem_map, Equiv.coe_toEmbedding]
       exact ⟨by rintro (⟨y, ⟨z, hz, rfl⟩, hy⟩ | hx)
-                · exact ⟨z.1, Or.inl ⟨z, hz, rfl⟩, hy⟩
+                · exact ⟨z.val, Or.inl ⟨z, hz, rfl⟩, hy⟩
                 · exact ⟨e x, Or.inr ⟨x, hx, rfl⟩, e.symm_apply_apply x⟩,
              by rintro ⟨y, (⟨z, hz, rfl⟩ | ⟨a, ha, rfl⟩), hy⟩
                 · exact Or.inl ⟨φ.symm z, ⟨z, hz, rfl⟩, hy⟩
@@ -1036,8 +1036,8 @@ theorem isCombEquiv_face_prod [DecidableEq F] [DecidableEq G]
         | ⟨Sum.inl f, hf⟩ => Sum.inl ⟨f, (hinl f).mp hf⟩
         | ⟨Sum.inr g, hg⟩ => Sum.inr ⟨g, (hinr g).mp hg⟩
       invFun := fun
-        | Sum.inl x => ⟨Sum.inl x.1, (hinl x.1).mpr x.2⟩
-        | Sum.inr y => ⟨Sum.inr y.1, (hinr y.1).mpr y.2⟩
+        | Sum.inl x => ⟨Sum.inl x.val, (hinl x.val).mpr x.property⟩
+        | Sum.inr y => ⟨Sum.inr y.val, (hinr y.val).mpr y.property⟩
       left_inv := by rintro ⟨f | g, h⟩ <;> rfl
       right_inv := by rintro (⟨f, h⟩ | ⟨g, h⟩) <;> rfl }
   refine ⟨⟨φ, by simpa [dim_face, dim_prod] using hdim, ?_⟩⟩
@@ -1053,7 +1053,7 @@ theorem isCombEquiv_face_prod [DecidableEq F] [DecidableEq G]
       exact ⟨fun ⟨_, ⟨z, hz, hφ⟩, h⟩ ↦ match z, hφ, h with
           | Sum.inl z, rfl, h => ⟨z, Finset.mem_toLeft.mpr hz, Sum.inl.inj h⟩
           | Sum.inr _, rfl, h => absurd h Sum.inr_ne_inl,
-        fun ⟨z, hz, h⟩ ↦ ⟨⟨Sum.inl z.1, (hinl z.1).mpr z.2⟩,
+        fun ⟨z, hz, h⟩ ↦ ⟨⟨Sum.inl z.val, (hinl z.val).mpr z.property⟩,
           ⟨Sum.inl z, Finset.mem_toLeft.mp hz, rfl⟩, h ▸ rfl⟩⟩
     have hR : ((β.map φ.symm.toEmbedding).map (Function.Embedding.subtype _) ∪ ω).toRight =
         β.toRight.map (Function.Embedding.subtype _) ∪ ω.toRight := by
@@ -1064,7 +1064,7 @@ theorem isCombEquiv_face_prod [DecidableEq F] [DecidableEq G]
       exact ⟨fun ⟨_, ⟨z, hz, hφ⟩, h⟩ ↦ match z, hφ, h with
           | Sum.inl _, rfl, h => absurd h Sum.inl_ne_inr
           | Sum.inr z, rfl, h => ⟨z, Finset.mem_toRight.mpr hz, Sum.inr.inj h⟩,
-        fun ⟨z, hz, h⟩ ↦ ⟨⟨Sum.inr z.1, (hinr z.1).mpr z.2⟩,
+        fun ⟨z, hz, h⟩ ↦ ⟨⟨Sum.inr z.val, (hinr z.val).mpr z.property⟩,
           ⟨Sum.inr z, Finset.mem_toRight.mp hz, rfl⟩, h ▸ rfl⟩⟩
     rw [hL, hR]
 

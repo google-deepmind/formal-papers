@@ -25,14 +25,16 @@ unitary $U_A$ is Hermitian:
    `qsvtHermitianCircuit` with composite-register unitarity
    (`qsvtHermitianCircuit_mem_unitaryGroup`).
 3. **Two-dimensional qubitized invariant subspace and eigenvalue transformation**:
-   `qsvtHermitian_eigenvec`, `qsvtHermitian_exists_poly`, and `qsvtHermitian_exists_realPoly`,
-   proving polynomial transformations on every eigenspace of any Hermitian matrix $A$ encoded in
-   the $|0^m\rangle\langle 0^m|$ block of an arbitrary unitary $U_A$.
+   `qsvtHermitian_eigenvec`, `qsvtHermitian_exists_poly`, `qsvtHermitian_exists_realPoly`, and
+   `qsvtHermitian_exists_realPoly_of_bound`, proving polynomial transformations on every eigenspace
+   of any Hermitian matrix $A$ encoded in the $|0^m\rangle\langle 0^m|$ block of an arbitrary
+   unitary $U_A$.
 4. **Matrix-level continuous functional calculus block-encoding**:
    `qsvtHermitianCircuit_block_eq_cfc`, `qsvtHermitian_exists_poly_cfc`,
-   `qsvtHermitian_exists_realPoly_cfc`, and the Chebyshev degree-$2$ specialization
-   `qsvtHermitian_exists_chebyshev_two_cfc`, identifying the $(|0\rangle|0^m\rangle)$-block of
-   `qsvtHermitianCircuit` with `cfc (fun x ↦ f.eval x) A`.
+   `qsvtHermitian_exists_realPoly_cfc`, `qsvtHermitian_exists_realPoly_cfc_of_bound`, and the
+   specializations `qsvtHermitian_exists_chebyshev_two_cfc` and
+   `qsvtHermitian_exists_half_const_degree_two_cfc`, identifying the $(|0\rangle|0^m\rangle)$-block
+   of `qsvtHermitianCircuit` with `cfc (fun x ↦ f.eval x) A`.
 
 ## Main declarations
 
@@ -42,11 +44,20 @@ unitary $U_A$ is Hermitian:
   `QuantumInformation.qsvtHermitianCircuit`,
   `QuantumInformation.qsvtHermitianCircuit_mem_unitaryGroup`.
 - `QuantumInformation.qsvtHermitian_eigenvec`, `QuantumInformation.qsvtHermitian_exists_poly`,
-  `QuantumInformation.qsvtHermitian_exists_realPoly`.
+  `QuantumInformation.qsvtHermitian_exists_realPoly`,
+  `QuantumInformation.qsvtHermitian_exists_realPoly_of_bound`.
 - `QuantumInformation.qsvtHermitianCircuit_block_eq_cfc`,
   `QuantumInformation.qsvtHermitian_exists_poly_cfc`,
   `QuantumInformation.qsvtHermitian_exists_realPoly_cfc`,
-  `QuantumInformation.qsvtHermitian_exists_chebyshev_two_cfc`.
+  `QuantumInformation.qsvtHermitian_exists_realPoly_cfc_of_bound`,
+  `QuantumInformation.qsvtHermitian_exists_chebyshev_two_cfc`,
+  `QuantumInformation.qsvtHermitian_exists_half_const_degree_two_cfc`.
+
+## References
+
+* Diyi Liu, Weijie Du, Lin Lin, James P. Vary, Chao Yang, *An Efficient Quantum Circuit for
+  Block Encoding a Pairing Hamiltonian*, arXiv:2402.11205 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1110,6 +1121,36 @@ theorem qsvtHermitian_exists_realPoly {m n d : ℕ}
       _ = ((f.eval t : ℝ) : ℂ) := by rw [hI2, one_pow, one_mul]
   simpa [hId] using hΦ hψ j
 
+/-- **Hermitian QSVT Real-Polynomial Realization without Complementary Hypothesis
+(Gilyén–Su–Low–Wiebe 2019, Corollary 10)**:
+For any real polynomial $f \in \mathbb{R}[X]$ of degree $\le d$, parity $d \bmod 2$, and
+$|f(t)| \le 1$ on $[-1, 1]$, and any unitary $(1, m)$-block-encoding $U_A$ of a Hermitian matrix
+$A$, there exists $\Phi \in \mathbb{R}^{d+1}$ whose alternating QSVT circuit maps every
+eigenstate $|\psi\rangle$ of $A$ with eigenvalue $t$ to $f(t)|\psi\rangle$ in the
+ancilla-zero block. -/
+theorem qsvtHermitian_exists_realPoly_of_bound {m n d : ℕ}
+    (U_A : Matrix ((Fin m → Bool) × (Fin n → Bool)) ((Fin m → Bool) × (Fin n → Bool)) ℂ)
+    (hU_unit : U_A ∈ Matrix.unitaryGroup ((Fin m → Bool) × (Fin n → Bool)) ℂ)
+    (A : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) (hA_herm : A.IsHermitian)
+    (hBE : ∀ j k : Fin n → Bool,
+      U_A (fun _ : Fin m ↦ false, j) (fun _ : Fin m ↦ false, k) = A j k)
+    (f : Polynomial ℝ) (hf_deg : f.natDegree ≤ d)
+    (hf_par : HasParity (f.map (algebraMap ℝ ℂ)) d)
+    (hf_bound : ∀ t : ℝ, |t| ≤ 1 → |f.eval t| ≤ 1) :
+    ∃ Φ : Fin (d + 1) → ℝ, ∀ {t : ℝ} {ψ : (Fin n → Bool) → ℂ},
+      A *ᵥ ψ = (t : ℂ) • ψ →
+      ∀ j : Fin n → Bool,
+        (qsvtHermitianCircuit m n U_A Φ *ᵥ
+          fun (s, a, k) ↦
+            if s = false ∧ a = (fun _ : Fin m ↦ false) then ψ k else 0)
+          (false, fun _ : Fin m ↦ false, j) =
+        ((f.eval t : ℝ) : ℂ) * ψ j := by
+  obtain ⟨p, q, hpdeg, hq0, hqdeg, hppar, hnorm, hre⟩ :=
+    exists_qspPolyPair_of_realPoly d f hf_deg hf_par hf_bound
+  obtain ⟨Φ, hΦ⟩ :=
+    qsvtHermitian_exists_poly U_A hU_unit A hA_herm hBE p q hpdeg hq0 hqdeg hppar hnorm
+  exact ⟨Φ, fun hψ j ↦ by simpa only [hre] using hΦ hψ j⟩
+
 end QSVTHermitianEigenvec
 
 /-! ### 4. Matrix-level continuous functional calculus block-encoding -/
@@ -1236,6 +1277,32 @@ theorem qsvtHermitian_exists_realPoly_cfc {m n d : ℕ}
     (fun x : ℝ ↦ f.eval x) (fun hψ k ↦ hΦ hψ k)
   exact congrFun (congrFun hmat i) j
 
+/-- **Matrix-Level Hermitian QSVT Real-Polynomial CFC Realization without Complementary Hypothesis
+(Gilyén–Su–Low–Wiebe 2019, Corollary 10)**:
+For any real polynomial $f \in \mathbb{R}[X]$ of degree $\le d$, parity $d \bmod 2$, and
+$|f(t)| \le 1$ on $[-1, 1]$, and any unitary $(1, m)$-block-encoding $U_A$ of a Hermitian matrix
+$A$, there exists $\Phi \in \mathbb{R}^{d+1}$ such that the $|0\rangle|0^m\rangle$ block of
+`qsvtHermitianCircuit m n U_A Φ` equals `cfc (fun x ↦ f.eval x) A`. -/
+theorem qsvtHermitian_exists_realPoly_cfc_of_bound {m n d : ℕ}
+    (U_A : Matrix ((Fin m → Bool) × (Fin n → Bool)) ((Fin m → Bool) × (Fin n → Bool)) ℂ)
+    (hU_unit : U_A ∈ Matrix.unitaryGroup ((Fin m → Bool) × (Fin n → Bool)) ℂ)
+    (A : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) (hA_herm : A.IsHermitian)
+    (hBE : ∀ j k : Fin n → Bool,
+      U_A (fun _ : Fin m ↦ false, j) (fun _ : Fin m ↦ false, k) = A j k)
+    (f : Polynomial ℝ) (hf_deg : f.natDegree ≤ d)
+    (hf_par : HasParity (f.map (algebraMap ℝ ℂ)) d)
+    (hf_bound : ∀ t : ℝ, |t| ≤ 1 → |f.eval t| ≤ 1) :
+    ∃ Φ : Fin (d + 1) → ℝ, ∀ i j : Fin n → Bool,
+      qsvtHermitianCircuit m n U_A Φ
+          (false, fun _ : Fin m ↦ false, i) (false, fun _ : Fin m ↦ false, j) =
+        cfc (fun x : ℝ ↦ f.eval x) A i j := by
+  obtain ⟨Φ, hΦ⟩ :=
+    qsvtHermitian_exists_realPoly_of_bound U_A hU_unit A hA_herm hBE f hf_deg hf_par hf_bound
+  refine ⟨Φ, fun i j ↦ ?_⟩
+  have hmat := qsvtBlockMatrix_eq_cfc (qsvtHermitianCircuit m n U_A Φ) A hA_herm
+    (fun x : ℝ ↦ f.eval x) (fun hψ k ↦ hΦ hψ k)
+  exact congrFun (congrFun hmat i) j
+
 /-- **Degree-$2$ Chebyshev QSVT Realization ($T_2(x) = 2x^2 - 1$)**:
 For any unitary $(1, m)$-block-encoding $U_A$ of a Hermitian matrix $A$, there exists a phase
 sequence $\Phi \in \mathbb{R}^3$ whose alternating QSVT circuit block-encodes
@@ -1282,6 +1349,33 @@ theorem qsvtHermitian_exists_chebyshev_two_cfc {m n : ℕ}
   refine ⟨Φ, fun i j ↦ ?_⟩
   have hfev : (fun x : ℝ ↦ f.eval x) = fun x : ℝ ↦ 2 * x ^ 2 - 1 := by ext x; simp [f]
   simpa [hfev] using hΦ i j
+
+/-- **Half-Identity Degree-$2$ QSVT Realization via Bound-Only Existence**:
+For any unitary $(1, m)$-block-encoding $U_A$ of a Hermitian matrix $A$, there exists a phase
+sequence $\Phi \in \mathbb{R}^3$ whose alternating QSVT circuit block-encodes
+`cfc (fun _ ↦ (1 / 2 : ℝ)) A` in its $|0\rangle|0^m\rangle$ sector, deduced from
+`qsvtHermitian_exists_realPoly_cfc_of_bound` without specifying a complementary polynomial. -/
+theorem qsvtHermitian_exists_half_const_degree_two_cfc {m n : ℕ}
+    (U_A : Matrix ((Fin m → Bool) × (Fin n → Bool)) ((Fin m → Bool) × (Fin n → Bool)) ℂ)
+    (hU_unit : U_A ∈ Matrix.unitaryGroup ((Fin m → Bool) × (Fin n → Bool)) ℂ)
+    (A : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) (hA_herm : A.IsHermitian)
+    (hBE : ∀ j k : Fin n → Bool,
+      U_A (fun _ : Fin m ↦ false, j) (fun _ : Fin m ↦ false, k) = A j k) :
+    ∃ Φ : Fin 3 → ℝ, ∀ i j : Fin n → Bool,
+      qsvtHermitianCircuit m n U_A Φ
+          (false, fun _ : Fin m ↦ false, i) (false, fun _ : Fin m ↦ false, j) =
+        cfc (fun _ : ℝ ↦ (1 / 2 : ℝ)) A i j := by
+  let f : Polynomial ℝ := Polynomial.C (1 / 2 : ℝ)
+  have hf_deg : f.natDegree ≤ 2 := by dsimp only [f]; compute_degree!
+  have hf_par : HasParity (f.map (algebraMap ℝ ℂ)) 2 := by
+    dsimp only [f]; rw [Polynomial.map_C]; exact hasParity_C _ rfl
+  have hf_bound : ∀ t : ℝ, |t| ≤ 1 → |f.eval t| ≤ 1 := fun t _ ↦ by
+    dsimp only [f]; rw [Polynomial.eval_C]; norm_num
+  obtain ⟨Φ, hΦ⟩ := qsvtHermitian_exists_realPoly_cfc_of_bound (d := 2) U_A hU_unit A hA_herm
+    hBE f hf_deg hf_par hf_bound
+  refine ⟨Φ, fun i j ↦ ?_⟩
+  have hev : (fun x : ℝ ↦ f.eval x) = fun _ : ℝ ↦ (1 / 2 : ℝ) := by ext x; simp [f]
+  simpa only [hev] using hΦ i j
 
 end ContinuousFunctionalCalculus
 

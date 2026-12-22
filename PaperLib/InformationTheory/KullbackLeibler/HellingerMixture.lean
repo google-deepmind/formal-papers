@@ -63,6 +63,11 @@ bounded-density KL-to-$L_2$ and log-likelihood second-moment inequalities.
   `InformationTheory.exists_bounded_density_klDiv_witness`: bounded-density $L_2$ and
   log-likelihood-ratio second-moment bounds controlled by `sqHellingerIntegral` and `klDiv`,
   together with a non-trivial witness on `Bool`.
+
+## References
+
+* Zihao Li, Hui Lan, Vasilis Syrgkanis, Mengdi Wang, Masatoshi Uehara, *Regularized DeepIV with
+  Model Selection*, arXiv:2403.04236 (2024) (source licensed under CC0 1.0).
 -/
 
 public section

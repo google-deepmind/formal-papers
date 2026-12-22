@@ -435,7 +435,7 @@ private lemma harmonicPoly_sphere (ℓ : ℕ) (m : ℤ) (θ : ℝ) {φ : ℝ} (h
       rw [show ((Real.sin φ * Real.cos θ : ℝ) : ℂ) +
             Complex.I * ((Real.sin φ * Real.sin θ : ℝ) : ℂ) =
           (Real.sin φ : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) by
-            rw [Complex.exp_mul_I]; push_cast; ring, mul_pow, ← Complex.exp_nat_mul]
+            rw [Complex.exp_mul_I]; push_cast; ring, mul_pow, ← Complex.exp_natCast_mul]
       push_cast; congr 2; ring
     rw [harmonicPoly_natCast, hexp, sphericalHarmonic_def, Real.assocLegendre_cos ℓ (k : ℤ) hφ]
     simp only [Nat.cast_nonneg, ↓reduceIte, Int.natAbs_natCast, Int.cast_natCast]; push_cast; ring

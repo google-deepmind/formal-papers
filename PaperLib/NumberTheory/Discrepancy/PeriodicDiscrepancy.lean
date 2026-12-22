@@ -9,10 +9,10 @@ import PaperLib.NumberTheory.Analytic.VaalerApproximation
 # The Multidimensional Erdős–Turán–Koksma Inequality
 
 Multidimensional periodic $L_\infty$ discrepancy, Erdős–Turán–Koksma frequency weights, Cochrane's
-tensor-product Vaaler proof of the multidimensional Erdős–Turán–Koksma discrepancy inequality with
-explicit constant $C_{\mathrm{ETK}}(d) = (d + 1) 2^d$ for star, extreme, and periodic $L_\infty$
-discrepancies, quantitative box-hitting and multidimensional Weyl equidistribution corollaries, and
-sharpness / vanishing-exponential-sum witnesses in dimensions $d = 1$ and $d \ge 0$.
+tensor-product Vaaler proof of the multidimensional Erdős–Turán–Koksma–Szüsz inequality with sharp
+exponential constant $(3 / 2)^d$ and the classical bound $C_{\mathrm{ETK}}(d) = (d + 1) 2^d$ for
+star, extreme, and periodic $L_\infty$ discrepancies, quantitative box-hitting and multidimensional
+Weyl equidistribution corollaries, and sharpness / 1D grid / Korobov benchmarks.
 
 ## Main declarations
 
@@ -27,6 +27,13 @@ sharpness / vanishing-exponential-sum witnesses in dimensions $d = 1$ and $d \ge
   `NumberTheory.Discrepancy.erdosTuranConst`:
   product frequency weights $R(\mathbf{h}) = \prod_{i=1}^d \max(1, |h_i|)$, truncated nonzero
   frequency box $\Lambda_d(N)$, and dimensional constant $C_{\mathrm{ETK}}(d) = (d + 1) 2^d$.
+* `NumberTheory.Discrepancy.abs_localDiscrepancy_fract_axisBox_le_cochrane`,
+  `NumberTheory.Discrepancy.linfPeriodicDiscrepancy_fract_le_cochrane`,
+  `NumberTheory.Discrepancy.linfExtremeDiscrepancy_fract_le_cochrane`,
+  `NumberTheory.Discrepancy.linfStarDiscrepancy_fract_le_cochrane`,
+  `NumberTheory.Discrepancy.linfExtremeDiscrepancy_fract_div_le_cochrane`,
+  `NumberTheory.Discrepancy.linfStarDiscrepancy_fract_div_le_cochrane`:
+  Cochrane's $(3 / 2)^d$ multidimensional Erdős–Turán–Koksma–Szüsz bounds.
 * `NumberTheory.Discrepancy.linfStarDiscrepancy_fract_le_erdos_turan_koksma`,
   `NumberTheory.Discrepancy.linfPeriodicDiscrepancy_fract_le_erdos_turan_koksma`,
   `NumberTheory.Discrepancy.linfExtremeDiscrepancy_fract_le_erdos_turan_koksma`,
@@ -46,11 +53,15 @@ sharpness / vanishing-exponential-sum witnesses in dimensions $d = 1$ and $d \ge
   `NumberTheory.Discrepancy.seqExtremeDiscrepancy_fract_div_natCast_le`,
   `NumberTheory.Discrepancy.seqPeriodicDiscrepancy_korobovLattice_le`,
   `NumberTheory.Discrepancy.seqExtremeDiscrepancy_korobovLattice_le`:
-  sharpness witness for the exponential-sum term and vanishing-sum rational grid / Korobov lattice
-  benchmarks in dimension $1$ and arbitrary dimension $d$.
+  sharpness, 1D grid, and arbitrary-dimension Korobov lattice benchmarks.
+
+## References
+
+* David Conlon, Jakob Führer, *Non-spherical sets versus lines in Euclidean Ramsey theory*,
+  arXiv:2406.07718 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set
 open PaperLib.MeasureTheory
@@ -62,7 +73,7 @@ namespace NumberTheory.Discrepancy
 
 /-- Unnormalized periodic $L_\infty$ discrepancy
 $D_N^{\mathrm{per}}(\mathcal{P}) = \sup_{x, y \in [0, 1)^d} |\Delta(\mathcal{P}, I(x, y))|$. -/
-noncomputable def linfPeriodicDiscrepancy {d N : ℕ} (P : Fin N → Fin d → ℝ) : ℝ :=
+@[expose] noncomputable def linfPeriodicDiscrepancy {d N : ℕ} (P : Fin N → Fin d → ℝ) : ℝ :=
   sSup {r : ℝ | ∃ x ∈ unitCube d, ∃ y ∈ unitCube d,
     r = |localDiscrepancy P (periodicBox x y)|}
 
@@ -159,7 +170,7 @@ theorem linfExtremeDiscrepancy_le_linfPeriodicDiscrepancy {d N : ℕ} (P : Fin N
 
 /-- Normalized periodic $L_\infty$ discrepancy
 $D_N^{\mathrm{per}}(\omega) = N^{-1} D_N^{\mathrm{per}}(\omega_1, \dots, \omega_N)$. -/
-noncomputable def seqPeriodicDiscrepancy {d : ℕ} (ω : ℕ → Fin d → ℝ) (N : ℕ) : ℝ :=
+@[expose] noncomputable def seqPeriodicDiscrepancy {d : ℕ} (ω : ℕ → Fin d → ℝ) (N : ℕ) : ℝ :=
   linfPeriodicDiscrepancy (seqPrefix ω N) / (N : ℝ)
 
 theorem seqPeriodicDiscrepancy_def {d : ℕ} (ω : ℕ → Fin d → ℝ) (N : ℕ) :
@@ -205,7 +216,7 @@ theorem abs_div_card_filter_periodicBox_sub_volume_le_seqPeriodicDiscrepancy {d 
 
 /-- Multidimensional Erdős–Turán–Koksma product frequency weight
 $R(\mathbf{h}) = \prod_{i=1}^d \max(1, |h_i|)$. -/
-def erdosTuranWeight {d : ℕ} (h : Fin d → ℤ) : ℕ :=
+@[expose] def erdosTuranWeight {d : ℕ} (h : Fin d → ℤ) : ℕ :=
   ∏ i : Fin d, max 1 (h i).natAbs
 
 theorem erdosTuranWeight_def {d : ℕ} (h : Fin d → ℤ) :
@@ -232,9 +243,33 @@ theorem cast_erdosTuranWeight_eq_prod_max {d : ℕ} (h : Fin d → ℤ) :
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [Nat.cast_max, Nat.cast_one, Nat.cast_natAbs, Int.cast_abs]
 
+/-- In dimension $d = 1$, $R(h) = \max(1, |h_0|)$. -/
+theorem erdosTuranWeight_finOne (h : Fin 1 → ℤ) :
+    erdosTuranWeight h = max 1 (h 0).natAbs := by
+  simp [erdosTuranWeight_def]
+
+/-- On the support $\{i : h_i \neq 0\}$, $(R(\mathbf{h}) : \mathbb{R}) = \prod_{h_i \neq 0}
+|h_i|$. -/
+theorem cast_erdosTuranWeight_eq_prod_filter_ne_zero {d : ℕ} (h : Fin d → ℤ) :
+    (erdosTuranWeight h : ℝ) =
+      ∏ i ∈ Finset.univ.filter (fun i : Fin d ↦ h i ≠ 0), |(h i : ℝ)| := by
+  rw [cast_erdosTuranWeight_eq_prod_max,
+    ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin d ↦ h i ≠ 0)]
+  have h1 : ∏ i ∈ Finset.univ.filter (fun i : Fin d ↦ h i ≠ 0), max (1 : ℝ) |(h i : ℝ)| =
+      ∏ i ∈ Finset.univ.filter (fun i : Fin d ↦ h i ≠ 0), |(h i : ℝ)| :=
+    Finset.prod_congr rfl fun i hi ↦ max_eq_right (by
+      have hne : h i ≠ 0 := (Finset.mem_filter.mp hi).2
+      exact_mod_cast Int.one_le_abs hne)
+  have h2 : ∏ i ∈ Finset.univ.filter (fun i : Fin d ↦ ¬ h i ≠ 0),
+      max (1 : ℝ) |(h i : ℝ)| = 1 :=
+    Finset.prod_eq_one fun i hi ↦ by
+      have hz : h i = 0 := not_not.mp (Finset.mem_filter.mp hi).2
+      simp [hz]
+  rw [h1, h2, mul_one]
+
 /-- Truncated nonzero integer frequency box
 $\Lambda_d(N) = ([-N, N] \cap \mathbb{Z})^d \setminus \{0\}$. -/
-def erdosTuranFreqFinset (d N : ℕ) : Finset (Fin d → ℤ) :=
+@[expose] def erdosTuranFreqFinset (d N : ℕ) : Finset (Fin d → ℤ) :=
   (Fintype.piFinset fun _ : Fin d ↦ Finset.Icc (-(N : ℤ)) N).erase 0
 
 theorem erdosTuranFreqFinset_def (d N : ℕ) :
@@ -259,9 +294,19 @@ theorem erdosTuranFreqFinset_def (d N : ℕ) :
   ext h
   simp [mem_erdosTuranFreqFinset, Subsingleton.elim h 0]
 
+/-- Cardinality $|\Lambda_d(N)| = (2N + 1)^d - 1$ for all $d, N \in \mathbb{N}$. -/
+theorem card_erdosTuranFreqFinset (d N : ℕ) :
+    (erdosTuranFreqFinset d N).card = (2 * N + 1) ^ d - 1 := by
+  have h0 : (0 : Fin d → ℤ) ∈ Fintype.piFinset fun _ : Fin d ↦ Finset.Icc (-(N : ℤ)) N := by
+    simp [Fintype.mem_piFinset]
+  rw [erdosTuranFreqFinset_def, Finset.card_erase_of_mem h0, Fintype.card_piFinset,
+    Finset.prod_const, Finset.card_univ, Fintype.card_fin, Int.card_Icc]
+  congr 2
+  omega
+
 /-- Dimensional constant $C_{\mathrm{ETK}}(d) = (d + 1) 2^d$ in the Erdős–Turán–Koksma
 inequality. -/
-noncomputable def erdosTuranConst (d : ℕ) : ℝ :=
+@[expose] noncomputable def erdosTuranConst (d : ℕ) : ℝ :=
   ((d + 1 : ℕ) : ℝ) * (2 : ℝ) ^ d
 
 theorem erdosTuranConst_def (d : ℕ) :
@@ -277,7 +322,7 @@ theorem erdosTuranConst_pos (d : ℕ) : 0 < erdosTuranConst d := by
 @[simp, grind =] theorem erdosTuranConst_one : erdosTuranConst 1 = 4 := by
   norm_num [erdosTuranConst_def]
 
-/-! ### 2. Tensor-Product Vaaler Majorants and Erdős–Turán–Koksma Inequality -/
+/-! ### 2. Cochrane–Vaaler Tensor-Product Proof and Erdős–Turán–Koksma Inequalities -/
 
 private lemma eval_distInt_eq_of_even_intCast {f : ℝ → ℝ} (heven : ∀ x, f (-x) = f x)
     (hper : ∀ x (m : ℤ), f (x + m) = f x) (y : ℝ) : f (Real.distInt y) = f y := by
@@ -288,585 +333,453 @@ private lemma eval_distInt_eq_of_even_intCast {f : ℝ → ℝ} (heven : ∀ x, 
   · rw [abs_of_neg h, heven,
       show y - (round y : ℝ) = y + ((-round y : ℤ) : ℝ) by push_cast; ring, hper]
 
-private lemma abs_indicator_Ico_fract_sub_vaaler_le (N : ℕ) {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1)
-    (u : ℝ) :
-    |(Set.Ico (0 : ℝ) t).indicator (1 : ℝ → ℝ) (Int.fract u) -
-        (t - CircleMethod.vaalerSawtoothDiff N (t / 2) (u - t / 2))| ≤
-      CircleMethod.vaalerErrorSum N (t / 2) (u - t / 2) := by
-  let δ : ℝ := t / 2
-  let y : ℝ := u - t / 2
+private lemma abs_fract_indicator_Ico_sub_vaaler_le (K : ℕ) {a b : ℝ} (ha : 0 ≤ a)
+    (hab : a ≤ b) (hb : b ≤ 1) (y : ℝ) :
+    |(Set.Ico a b).indicator (1 : ℝ → ℝ) (Int.fract y) -
+        (2 * ((b - a) / 2) - CircleMethod.vaalerSawtoothDiff K ((b - a) / 2) (y - (a + b) / 2))| ≤
+      CircleMethod.vaalerErrorSum K ((b - a) / 2) (y - (a + b) / 2) := by
+  let c : ℝ := (a + b) / 2
+  let δ : ℝ := (b - a) / 2
+  let u : ℝ := y - c
+  let w : ℝ := (Set.Ico a b).indicator (1 : ℝ → ℝ) (Int.fract y)
   have hδ₀ : 0 ≤ δ := by dsimp [δ]; linarith
   have hδ₁ : δ ≤ 1 / 2 := by dsimp [δ]; linarith
-  have ht_eq : t = 2 * δ := by dsimp [δ]; ring
-  change |(Set.Ico (0 : ℝ) t).indicator (1 : ℝ → ℝ) (Int.fract u) -
-      (t - CircleMethod.vaalerSawtoothDiff N δ y)| ≤ CircleMethod.vaalerErrorSum N δ y
-  by_cases hmem : Int.fract u ∈ Set.Ico (0 : ℝ) t
-  · have hdist_le : Real.distInt y ≤ δ := by
-      have hshift : Real.distInt y = Real.distInt (Int.fract u - t / 2) := by
-        rw [show y = (Int.fract u - t / 2) + (⌊u⌋ : ℤ) by
-          dsimp [y]; linarith [Int.fract_add_floor u], Real.distInt_add_intCast]
-      rw [hshift]
-      refine (Real.distInt_le_abs_sub_int _ 0).trans ?_
-      rw [Int.cast_zero, sub_zero, abs_le]
-      exact ⟨by dsimp [δ]; linarith [hmem.1], by dsimp [δ]; linarith [hmem.2]⟩
-    have hind := CircleMethod.abs_indicator_distInt_sub_vaaler_le N hδ₀ hδ₁ y
-    simp only [hdist_le, ↓reduceIte, ← ht_eq] at hind
-    rwa [Set.indicator_of_mem hmem, Pi.one_apply]
-  · rw [Set.indicator_of_notMem hmem]
-    have hnot_lt : ¬ (Real.distInt y < δ) := fun hlt ↦ by
-      have hIoo : Int.fract u ∈ Set.Ioo (0 : ℝ) t :=
-        (Real.fract_mem_Ioo_iff_distInt_lt (le_rfl : (0 : ℝ) ≤ 0) ht₁ u).mpr
-          (by simpa [y, δ] using hlt)
-      exact hmem ⟨hIoo.1.le, hIoo.2⟩
-    rcases lt_or_eq_of_le (not_lt.mp hnot_lt) with hgt | heq
-    · have hind := CircleMethod.abs_indicator_distInt_sub_vaaler_le N hδ₀ hδ₁ y
-      simp only [not_le.mpr hgt, ↓reduceIte, ← ht_eq] at hind
-      exact hind
-    · rw [← eval_distInt_eq_of_even_intCast (CircleMethod.vaalerSawtoothDiff_neg_right N δ)
-            (CircleMethod.vaalerSawtoothDiff_add_intCast_right N δ) y,
-          ← eval_distInt_eq_of_even_intCast (CircleMethod.vaalerErrorSum_neg_right N δ)
-            (CircleMethod.vaalerErrorSum_add_intCast_right N δ) y, ← heq]
-      rcases eq_or_lt_of_le ht₀ with rfl | ht_pos
-      · have hδ0 : δ = 0 := by dsimp [δ]; ring
-        rw [hδ0, CircleMethod.vaalerSawtoothDiff_zero_mid, sub_self, sub_zero, abs_zero]
-        exact CircleMethod.vaalerErrorSum_nonneg N 0 0
-      rcases eq_or_lt_of_le ht₁ with rfl | ht_lt
-      · exfalso
-        exact hmem ⟨Int.fract_nonneg u, Int.fract_lt_one u⟩
-      · have hvaal := CircleMethod.abs_vaalerSawtooth_sub_periodicBernoulli_le N t
-        rw [Asymptotics.periodicBernoulli_one_eq,
-          Int.fract_eq_self.mpr ⟨ht_pos.le, ht_lt⟩] at hvaal
-        have hdiff : CircleMethod.vaalerSawtoothDiff N δ δ = CircleMethod.vaalerSawtooth N t := by
-          rw [CircleMethod.vaalerSawtoothDiff_def, sub_self, CircleMethod.vaalerSawtooth_zero_right,
-            show -δ - δ = -t by dsimp [δ]; ring, CircleMethod.vaalerSawtooth_neg]; ring
-        have herr : CircleMethod.vaalerErrorSum N δ δ = 1 / 2 + CircleMethod.vaalerError N t := by
-          rw [CircleMethod.vaalerErrorSum_def, sub_self, CircleMethod.vaalerError_zero_right,
-            show -δ - δ = -t by dsimp [δ]; ring, CircleMethod.vaalerError_neg]
-        have hhalf : |(-1 / 2 : ℝ)| = 1 / 2 := by norm_num
-        rw [hdiff, herr, show (0 : ℝ) - (t - CircleMethod.vaalerSawtooth N t) =
-          (CircleMethod.vaalerSawtooth N t - (t - 1 / 2)) + (-1 / 2) by ring]
-        calc |(CircleMethod.vaalerSawtooth N t - (t - 1 / 2)) + (-1 / 2)|
-            ≤ |CircleMethod.vaalerSawtooth N t - (t - 1 / 2)| + |(-1 / 2 : ℝ)| := abs_add_le _ _
-          _ ≤ CircleMethod.vaalerError N t + 1 / 2 := by rw [hhalf]; linarith
-          _ = 1 / 2 + CircleMethod.vaalerError N t := add_comm _ _
+  have hw₀ : 0 ≤ w := by by_cases hm : Int.fract y ∈ Set.Ico a b <;> simp [w, hm]
+  have hw₁ : w ≤ 1 := by by_cases hm : Int.fract y ∈ Set.Ico a b <;> simp [w, hm]
+  change |w - (2 * δ - CircleMethod.vaalerSawtoothDiff K δ u)| ≤ CircleMethod.vaalerErrorSum K δ u
+  rcases lt_trichotomy (Real.distInt u) δ with hu_lt | hu_eq | hu_gt
+  · have hmem : Int.fract y ∈ Set.Ico a b :=
+      Set.Ioo_subset_Ico_self ((Real.fract_mem_Ioo_iff_distInt_lt ha hb y).mpr hu_lt)
+    have hw_eq : w = 1 := by simp [w, hmem]
+    rw [hw_eq]
+    simpa [hu_lt.le] using CircleMethod.abs_indicator_distInt_sub_vaaler_le K hδ₀ hδ₁ u
+  · rw [← eval_distInt_eq_of_even_intCast (CircleMethod.vaalerSawtoothDiff_neg_right K δ)
+        (CircleMethod.vaalerSawtoothDiff_add_intCast_right K δ) u,
+      ← eval_distInt_eq_of_even_intCast (CircleMethod.vaalerErrorSum_neg_right K δ)
+        (CircleMethod.vaalerErrorSum_add_intCast_right K δ) u, hu_eq]
+    rcases eq_or_lt_of_le hδ₀ with hδ0 | hδ_pos
+    · rw [← hδ0, CircleMethod.vaalerSawtoothDiff_zero_mid, CircleMethod.vaalerErrorSum_def]
+      simp only [mul_zero, sub_zero, neg_zero, CircleMethod.vaalerError_zero_right]
+      rw [abs_of_nonneg hw₀]; linarith
+    rcases eq_or_lt_of_le hδ₁ with hδ_half | hδ_lt
+    · rw [hδ_half, CircleMethod.vaalerSawtoothDiff_def, CircleMethod.vaalerErrorSum_def]
+      simp only [sub_self, CircleMethod.vaalerSawtooth_zero_right,
+        CircleMethod.vaalerError_zero_right]
+      rw [show (-(1 / 2 : ℝ) - 1 / 2) = ((-1 : ℤ) : ℝ) by norm_num,
+        CircleMethod.vaalerSawtooth_intCast, CircleMethod.vaalerError_intCast,
+        show w - (2 * (1 / 2 : ℝ) - (0 - 0)) = -(1 - w) by ring, abs_neg,
+        abs_of_nonneg (by linarith)]
+      linarith
+    have hvaal := CircleMethod.abs_vaalerSawtooth_sub_periodicBernoulli_le K (2 * δ)
+    rw [Asymptotics.periodicBernoulli_one_eq,
+      Int.fract_eq_self.mpr ⟨by linarith, by linarith⟩] at hvaal
+    have hdiff : CircleMethod.vaalerSawtoothDiff K δ δ = CircleMethod.vaalerSawtooth K (2 * δ) := by
+      rw [CircleMethod.vaalerSawtoothDiff_def, sub_self, CircleMethod.vaalerSawtooth_zero_right,
+        show -δ - δ = -(2 * δ) by ring, CircleMethod.vaalerSawtooth_neg]; ring
+    have herr : CircleMethod.vaalerErrorSum K δ δ = 1 / 2 + CircleMethod.vaalerError K (2 * δ) := by
+      rw [CircleMethod.vaalerErrorSum_def, sub_self, CircleMethod.vaalerError_zero_right,
+        show -δ - δ = -(2 * δ) by ring, CircleMethod.vaalerError_neg]
+    rw [hdiff, herr, show w - (2 * δ - CircleMethod.vaalerSawtooth K (2 * δ)) =
+      (w - 1 / 2) + (CircleMethod.vaalerSawtooth K (2 * δ) - (2 * δ - 1 / 2)) by ring]
+    exact (abs_add_le _ _).trans (add_le_add (abs_le.mpr ⟨by linarith, by linarith⟩) hvaal)
+  · have hnmem : Int.fract y ∉ Set.Ico a b := fun ⟨hlo, hhi⟩ ↦ by
+      have hshift : Real.distInt u = Real.distInt (Int.fract y - c) := by
+        rw [show u = (Int.fract y - c) + (⌊y⌋ : ℤ) by
+          dsimp [u]; linarith [Int.fract_add_floor y], Real.distInt_add_intCast]
+      have hle : Real.distInt u ≤ δ := by
+        rw [hshift]
+        refine (Real.distInt_le_abs_sub_int _ 0).trans ?_
+        rw [Int.cast_zero, sub_zero, abs_le]
+        exact ⟨by dsimp [c, δ]; linarith, by dsimp [c, δ]; linarith⟩
+      linarith
+    have hw_eq : w = 0 := by simp [w, hnmem]
+    rw [hw_eq]
+    simpa [not_le.mpr hu_gt] using CircleMethod.abs_indicator_distInt_sub_vaaler_le K hδ₀ hδ₁ u
 
-private lemma stdExp_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ) :
-    CircleMethod.stdExp (∑ i ∈ s, f i) = ∏ i ∈ s, CircleMethod.stdExp (f i) := by
+private lemma norm_vaalerErrorSumCoeff_le_inv_four_mul_abs (K : ℕ) (δ : ℝ) {h : ℤ} (hh : h ≠ 0) :
+    ‖CircleMethod.vaalerErrorSumCoeff K δ h‖ ≤ 1 / (4 * |(h : ℝ)|) := by
+  by_cases hlt : (K : ℤ) < |h|
+  · rw [CircleMethod.vaalerErrorSumCoeff_def, CircleMethod.vaalerErrorCoeff_of_lt_abs hlt,
+      zero_mul, norm_zero]
+    positivity
+  have hK1 : (0 : ℝ) < (K : ℝ) + 1 := by positivity
+  have habs_pos : (0 : ℝ) < |(h : ℝ)| := abs_pos.mpr (Int.cast_ne_zero.mpr hh)
+  have hle : |(h : ℝ)| ≤ (K : ℝ) := by exact_mod_cast not_lt.mp hlt
+  let u : ℝ := |(h : ℝ)| / ((K : ℝ) + 1)
+  have hu_le : u ≤ 1 := (div_le_one hK1).mpr (by linarith)
+  have herr : ‖CircleMethod.vaalerErrorCoeff K h‖ = (1 / (2 * ((K : ℝ) + 1))) * (1 - u) := by
+    rw [CircleMethod.vaalerErrorCoeff_def]
+    simp only [hlt, ↓reduceIte, Complex.norm_real, Real.norm_eq_abs]
+    exact abs_of_nonneg (mul_nonneg (by positivity) (sub_nonneg.mpr hu_le))
+  have h2 : ‖CircleMethod.stdExp ((h : ℝ) * δ) + CircleMethod.stdExp (-((h : ℝ) * δ))‖ ≤ 2 :=
+    (norm_add_le _ _).trans_eq (by simp [CircleMethod.norm_stdExp]; norm_num)
+  have hprod : ‖CircleMethod.vaalerErrorSumCoeff K δ h‖ ≤ (1 / |(h : ℝ)|) * (u * (1 - u)) := by
+    rw [CircleMethod.vaalerErrorSumCoeff_def, norm_mul, herr]
+    refine (mul_le_mul_of_nonneg_left h2 (by positivity)).trans_eq ?_
+    dsimp [u]
+    field_simp [hK1.ne', habs_pos.ne']
+  have hquad : u * (1 - u) ≤ 1 / 4 := by nlinarith [sq_nonneg (u - 1 / 2)]
+  exact hprod.trans ((mul_le_mul_of_nonneg_left hquad (by positivity)).trans_eq (by ring))
+
+private lemma abs_prod_sub_prod_le_prod_one_add_sub_one {ι : Type*} (s : Finset ι)
+    (w f h : ι → ℝ) (hw : ∀ i ∈ s, |w i| ≤ 1) (hh : ∀ i ∈ s, 0 ≤ h i)
+    (hwf : ∀ i ∈ s, |w i - f i| ≤ h i) :
+    |(∏ i ∈ s, w i) - ∏ i ∈ s, f i| ≤ (∏ i ∈ s, (1 + h i)) - 1 := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | @insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.prod_insert hi, CircleMethod.stdExp_add, ih]
+  | insert a t hat ih =>
+    have hw_t : ∀ i ∈ t, |w i| ≤ 1 := fun i hi ↦ hw i (Finset.mem_insert_of_mem hi)
+    have hh_t : ∀ i ∈ t, 0 ≤ h i := fun i hi ↦ hh i (Finset.mem_insert_of_mem hi)
+    have hwf_t : ∀ i ∈ t, |w i - f i| ≤ h i := fun i hi ↦ hwf i (Finset.mem_insert_of_mem hi)
+    have ih' := ih hw_t hh_t hwf_t
+    let Pw : ℝ := ∏ i ∈ t, w i
+    let Pf : ℝ := ∏ i ∈ t, f i
+    let Q : ℝ := ∏ i ∈ t, (1 + h i)
+    have hPf : |Pf| ≤ Q := by
+      dsimp [Pf, Q]
+      rw [Finset.abs_prod]
+      refine Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun i hi ↦ ?_
+      calc |f i| = |(f i - w i) + w i| := by ring_nf
+        _ ≤ |f i - w i| + |w i| := abs_add_le _ _
+        _ = |w i - f i| + |w i| := by rw [abs_sub_comm]
+        _ ≤ h i + 1 := add_le_add (hwf_t i hi) (hw_t i hi)
+        _ = 1 + h i := add_comm _ _
+    have hwa : |w a| ≤ 1 := hw a (Finset.mem_insert_self a t)
+    have hha : 0 ≤ h a := hh a (Finset.mem_insert_self a t)
+    have hwfa : |w a - f a| ≤ h a := hwf a (Finset.mem_insert_self a t)
+    rw [Finset.prod_insert hat, Finset.prod_insert hat, Finset.prod_insert hat]
+    change |w a * Pw - f a * Pf| ≤ (1 + h a) * Q - 1
+    rw [show w a * Pw - f a * Pf = w a * (Pw - Pf) + (w a - f a) * Pf by ring]
+    calc |w a * (Pw - Pf) + (w a - f a) * Pf|
+        ≤ |w a * (Pw - Pf)| + |(w a - f a) * Pf| := abs_add_le _ _
+      _ = |w a| * |Pw - Pf| + |w a - f a| * |Pf| := by rw [abs_mul, abs_mul]
+      _ ≤ 1 * (Q - 1) + h a * Q :=
+          add_le_add (mul_le_mul hwa ih' (abs_nonneg _) zero_le_one)
+            (mul_le_mul hwfa hPf (abs_nonneg _) hha)
+      _ = (1 + h a) * Q - 1 := by ring
 
-private lemma prod_add_const_sub_prod_le :
-    ∀ (s : ℕ) (a : Fin s → ℝ) {ε : ℝ},
-      (∀ i, 0 ≤ a i) → (∀ i, a i ≤ 1) → 0 ≤ ε → ε ≤ 1 →
-      (∏ i : Fin s, (a i + ε)) - (∏ i : Fin s, a i) ≤ ((2 : ℝ) ^ s - 1) * ε
-  | 0, _, _, _, _, _, _ => by simp
-  | s + 1, a, ε, ha0, ha1, hε0, hε1 => by
-    rw [Fin.prod_univ_succ, Fin.prod_univ_succ]
-    set P₁ := ∏ i : Fin s, (a i.succ + ε)
-    set P₀ := ∏ i : Fin s, a i.succ
-    have hP₀_le_P₁ : P₀ ≤ P₁ :=
-      Finset.prod_le_prod₀ (fun i _ ↦ ha0 i.succ) (fun i _ ↦ by linarith)
-    have hP₁_le : P₁ ≤ (2 : ℝ) ^ s := by
-      calc P₁ ≤ ∏ _i : Fin s, (2 : ℝ) :=
-            Finset.prod_le_prod₀ (fun i _ ↦ add_nonneg (ha0 i.succ) hε0)
-              (fun i _ ↦ by linarith [ha1 i.succ])
-        _ = (2 : ℝ) ^ s := by simp
-    have hih := prod_add_const_sub_prod_le s (fun i ↦ a i.succ)
-      (fun i ↦ ha0 i.succ) (fun i ↦ ha1 i.succ) hε0 hε1
-    have h00 := ha0 0
-    have h01 := ha1 0
-    rw [pow_succ]
+private lemma prod_stdExp_eq {ι : Type*} (s : Finset ι) (g : ι → ℝ) :
+    ∏ i ∈ s, CircleMethod.stdExp (g i) = CircleMethod.stdExp (∑ i ∈ s, g i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a t hat ih =>
+    rw [Finset.prod_insert hat, Finset.sum_insert hat, CircleMethod.stdExp_add, ih]
+
+private lemma prod_sum_piFinset_stdExp {d : ℕ} (K : ℕ) (γ : Fin d → ℤ → ℂ) (x : Fin d → ℝ) :
+    (∏ i : Fin d, ∑ h ∈ Finset.Icc (-(K : ℤ)) K, γ i h * CircleMethod.stdExp ((h : ℝ) * x i)) =
+      (∏ i : Fin d, γ i 0) +
+        ∑ k ∈ erdosTuranFreqFinset d K,
+          (∏ i : Fin d, γ i (k i)) * CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * x i) := by
+  have h0 : (0 : Fin d → ℤ) ∈ Fintype.piFinset fun _ : Fin d ↦ Finset.Icc (-(K : ℤ)) K := by
+    simp [Fintype.mem_piFinset]
+  rw [Finset.prod_univ_sum]
+  have hcongr : ∀ k : Fin d → ℤ,
+      (∏ i : Fin d, γ i (k i) * CircleMethod.stdExp ((k i : ℝ) * x i)) =
+        (∏ i : Fin d, γ i (k i)) * CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * x i) := fun k ↦ by
+    rw [Finset.prod_mul_distrib, prod_stdExp_eq]
+  simp_rw [hcongr]
+  rw [← Finset.add_sum_erase _ _ h0, ← erdosTuranFreqFinset_def]
+  simp
+
+private lemma norm_sum_sub_zero_freq_le {d N : ℕ} (K : ℕ) (γ : Fin d → ℤ → ℂ)
+    (X : Fin N → Fin d → ℝ) :
+    ‖(∑ n : Fin N, ∏ i : Fin d,
+        ∑ h ∈ Finset.Icc (-(K : ℤ)) K, γ i h * CircleMethod.stdExp ((h : ℝ) * X n i)) -
+      (N : ℂ) * ∏ i : Fin d, γ i 0‖ ≤
+      ∑ k ∈ erdosTuranFreqFinset d K,
+        (∏ i : Fin d, ‖γ i (k i)‖) *
+          ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖ := by
+  simp_rw [prod_sum_piFinset_stdExp]
+  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    add_sub_cancel_left, Finset.sum_comm]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
+  rw [← Finset.mul_sum, norm_mul, norm_prod]
+
+private lemma prod_le_pow_div_erdosTuranWeight {d : ℕ} (k : Fin d → ℤ) (u : Fin d → ℝ)
+    {c₀ c₁ : ℝ} (hu_nn : ∀ i, 0 ≤ u i) (hc₁ : 0 ≤ c₁)
+    (hu₀ : ∀ i, k i = 0 → u i ≤ c₀) (hu₁ : ∀ i, k i ≠ 0 → u i ≤ c₁ / |(k i : ℝ)|) :
+    ∏ i : Fin d, u i ≤
+      c₀ ^ (d - (Finset.univ.filter fun i : Fin d ↦ k i ≠ 0).card) *
+        c₁ ^ (Finset.univ.filter fun i : Fin d ↦ k i ≠ 0).card / (erdosTuranWeight k : ℝ) := by
+  let S : Finset (Fin d) := Finset.univ.filter fun i : Fin d ↦ k i ≠ 0
+  let Sc : Finset (Fin d) := Finset.univ.filter fun i : Fin d ↦ ¬ k i ≠ 0
+  have hcard_compl : Sc.card = d - S.card := by
+    have hsum := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin d)))
+      (p := fun i : Fin d ↦ k i ≠ 0)
+    rw [Finset.card_univ, Fintype.card_fin] at hsum
+    dsimp [S, Sc] at hsum ⊢
+    omega
+  rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin d ↦ k i ≠ 0)]
+  change (∏ i ∈ S, u i) * (∏ i ∈ Sc, u i) ≤
+    c₀ ^ (d - S.card) * c₁ ^ S.card / (erdosTuranWeight k : ℝ)
+  have hS : ∏ i ∈ S, u i ≤ c₁ ^ S.card / (erdosTuranWeight k : ℝ) := by
+    refine (Finset.prod_le_prod₀ (fun i _ ↦ hu_nn i) fun i hi ↦
+      hu₁ i (Finset.mem_filter.mp hi).2).trans_eq ?_
+    rw [Finset.prod_div_distrib, Finset.prod_const, cast_erdosTuranWeight_eq_prod_filter_ne_zero]
+  have hSc : ∏ i ∈ Sc, u i ≤ c₀ ^ (d - S.card) := by
+    refine (Finset.prod_le_prod₀ (fun i _ ↦ hu_nn i) fun i hi ↦
+      hu₀ i (not_not.mp (Finset.mem_filter.mp hi).2)).trans_eq ?_
+    rw [Finset.prod_const, hcard_compl]
+  calc (∏ i ∈ S, u i) * (∏ i ∈ Sc, u i)
+      ≤ (c₁ ^ S.card / (erdosTuranWeight k : ℝ)) * c₀ ^ (d - S.card) :=
+        mul_le_mul hS hSc (Finset.prod_nonneg fun i _ ↦ hu_nn i)
+          (div_nonneg (pow_nonneg hc₁ _) (Nat.cast_nonneg _))
+    _ = c₀ ^ (d - S.card) * c₁ ^ S.card / (erdosTuranWeight k : ℝ) := by ring
+
+private lemma one_add_pow_sub_one_le (d : ℕ) {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1 / 2) :
+    (1 + t) ^ d - 1 ≤ (3 / 2 : ℝ) ^ d * (2 * t) := by
+  suffices hstrong : (1 + t) ^ d - 1 ≤ 2 * t * ((3 / 2 : ℝ) ^ d - 1) by linarith
+  induction d with
+  | zero => norm_num
+  | succ d ih =>
+    have hpow_ge : 0 ≤ (1 + t) ^ d - 1 := sub_nonneg.mpr (one_le_pow₀ (by linarith))
+    have hstep1 : (1 + t) * ((1 + t) ^ d - 1) ≤ (3 / 2 : ℝ) * ((1 + t) ^ d - 1) :=
+      mul_le_mul_of_nonneg_right (by linarith) hpow_ge
+    have hstep2 : (3 / 2 : ℝ) * ((1 + t) ^ d - 1) ≤
+        (3 / 2 : ℝ) * (2 * t * ((3 / 2 : ℝ) ^ d - 1)) :=
+      mul_le_mul_of_nonneg_left ih (by positivity)
+    calc (1 + t) ^ (d + 1) - 1
+        = (1 + t) * ((1 + t) ^ d - 1) + t := by ring
+      _ ≤ (3 / 2 : ℝ) * (2 * t * ((3 / 2 : ℝ) ^ d - 1)) + t := by linarith
+      _ = 2 * t * ((3 / 2 : ℝ) ^ (d + 1) - 1) := by ring
+
+private lemma inv_pi_pow_add_three_halves_pow_le {d m : ℕ} (hm₁ : 1 ≤ m) (hmd : m ≤ d) :
+    (1 / Real.pi) ^ m + (3 / 2 : ℝ) ^ (d - m) * (1 / 4 : ℝ) ^ m ≤ (3 / 2 : ℝ) ^ d := by
+  have hpi_inv : 1 / Real.pi ≤ 1 / 2 := one_div_le_one_div_of_le two_pos Real.two_le_pi
+  have h1 : (1 / Real.pi) ^ m ≤ 1 / 2 :=
+    (pow_le_pow_left₀ (by positivity) hpi_inv m).trans
+      ((pow_le_pow_of_le_one (by positivity) (by norm_num) hm₁).trans_eq (pow_one _))
+  have h2 : (1 / 4 : ℝ) ^ m ≤ 1 / 4 :=
+    (pow_le_pow_of_le_one (by positivity) (by norm_num) hm₁).trans_eq (pow_one _)
+  have h3 : (3 / 2 : ℝ) ≤ (3 / 2 : ℝ) ^ m :=
+    (pow_one (3 / 2 : ℝ)).symm.trans_le (pow_le_pow_right₀ (by norm_num) hm₁)
+  have h4 : (1 : ℝ) ≤ (3 / 2 : ℝ) ^ (d - m) := one_le_pow₀ (by norm_num)
+  calc (1 / Real.pi) ^ m + (3 / 2 : ℝ) ^ (d - m) * (1 / 4 : ℝ) ^ m
+      ≤ (3 / 2 : ℝ) ^ (d - m) * (1 / Real.pi) ^ m + (3 / 2 : ℝ) ^ (d - m) * (1 / 4 : ℝ) ^ m :=
+        add_le_add (le_mul_of_one_le_left (by positivity) h4) le_rfl
+    _ = (3 / 2 : ℝ) ^ (d - m) * ((1 / Real.pi) ^ m + (1 / 4 : ℝ) ^ m) := by ring
+    _ ≤ (3 / 2 : ℝ) ^ (d - m) * (3 / 2 : ℝ) ^ m :=
+        mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+    _ = (3 / 2 : ℝ) ^ d := by rw [← pow_add, Nat.sub_add_cancel hmd]
+
+/-- **Local Multidimensional Erdős–Turán–Koksma–Szüsz Inequality** (Cochrane; Drmota–Tichy): for
+every $d, N, K \in \mathbb{N}$, every $N$-point configuration $X$ in $\mathbb{R}^d$, and every
+axis-aligned box $[a, b) \subseteq [0, 1)^d$ ($a, b \in [0, 1]^d$, $a \le b$), the unnormalized
+local discrepancy of the fractional-part configuration $\{X\}$ satisfies
+$|\Delta(\{X\}, [a, b))| \le (3/2)^d \bigl(2 N / (K + 1) +
+\sum_{h \in \Lambda_d(K)} R(h)^{-1} |\sum_{n=0}^{N-1} \mathrm{e}(h \cdot X_n)|\bigr)$. -/
+theorem abs_localDiscrepancy_fract_axisBox_le_cochrane {d N : ℕ} (X : Fin N → Fin d → ℝ)
+    {a b : Fin d → ℝ} (ha : a ∈ Set.Icc (0 : Fin d → ℝ) 1) (hb : b ∈ Set.Icc (0 : Fin d → ℝ) 1)
+    (hab : ∀ i, a i ≤ b i) (K : ℕ) :
+    |localDiscrepancy (fun n i ↦ Int.fract (X n i)) (axisBox a b)| ≤
+      (3 / 2 : ℝ) ^ d * (2 * (N : ℝ) / ((K : ℝ) + 1) +
+        ∑ k ∈ erdosTuranFreqFinset d K, (1 / (erdosTuranWeight k : ℝ)) *
+          ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖) := by
+  let P : Fin N → Fin d → ℝ := fun n i ↦ Int.fract (X n i)
+  rcases eq_or_ne K 0 with rfl | hK_ne
+  · rw [erdosTuranFreqFinset_zero_right, Finset.sum_empty, add_zero, Nat.cast_zero, zero_add,
+      div_one]
+    have hvol : volume.real (axisBox a b) ≤ 1 := by
+      rw [volume_real_axisBox hab]
+      exact Finset.prod_le_one₀ (fun i _ ↦ sub_nonneg.mpr (hab i)) fun i _ ↦ by
+        have ha0 : 0 ≤ a i := ha.1 i
+        have hb1 : b i ≤ 1 := hb.2 i
+        linarith
+    have hloc : |localDiscrepancy P (axisBox a b)| ≤ (N : ℝ) := abs_localDiscrepancy_le P hvol
+    have hpow : (1 : ℝ) ≤ (3 / 2 : ℝ) ^ d := one_le_pow₀ (by norm_num)
     nlinarith
-
-private lemma one_sub_prod_eq_sum_filter_lt :
-    ∀ (d : ℕ) (x : Fin d → ℝ),
-      1 - ∏ i : Fin d, x i =
-        ∑ k : Fin d, (∏ i ∈ Finset.univ.filter (· < k), x i) * (1 - x k)
-  | 0, _ => by simp
-  | d + 1, x => by
-    rw [Fin.prod_univ_castSucc, Fin.sum_univ_castSucc]
-    have hcast (k : Fin d) :
-        (Finset.univ : Finset (Fin (d + 1))).filter (· < k.castSucc) =
-          (Finset.univ.filter (· < k)).map Fin.castSuccEmb := by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
-        Fin.castSuccEmb_apply]
-      refine ⟨fun hi ↦ ?_, ?_⟩
-      · have hlt : i.val < d := lt_trans hi k.isLt
-        exact ⟨⟨i.val, hlt⟩, hi, rfl⟩
-      · rintro ⟨j, hjk, rfl⟩
-        exact Fin.castSucc_lt_castSucc_iff.mpr hjk
-    have hlast :
-        (Finset.univ : Finset (Fin (d + 1))).filter (· < Fin.last d) =
-          (Finset.univ : Finset (Fin d)).map Fin.castSuccEmb := by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
-        Fin.castSuccEmb_apply]
-      refine ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, ?_⟩
-      rintro ⟨j, rfl⟩
-      exact Fin.castSucc_lt_last j
-    have hsum :
-        ∑ k : Fin d,
-          (∏ i ∈ (Finset.univ : Finset (Fin (d + 1))).filter (· < k.castSucc), x i) *
-            (1 - x k.castSucc) =
-        1 - ∏ j : Fin d, x j.castSucc := by
-      rw [show (∑ k : Fin d,
-            (∏ i ∈ (Finset.univ : Finset (Fin (d + 1))).filter (· < k.castSucc), x i) *
-              (1 - x k.castSucc)) =
-          ∑ k : Fin d,
-            (∏ j ∈ (Finset.univ : Finset (Fin d)).filter (· < k), x j.castSucc) *
-              (1 - x k.castSucc) from
-        Finset.sum_congr rfl fun k _ ↦ by
-          rw [hcast k, Finset.prod_map]
-          simp only [Fin.castSuccEmb_apply]]
-      exact (one_sub_prod_eq_sum_filter_lt d (fun j : Fin d ↦ x j.castSucc)).symm
-    rw [hsum, hlast, Finset.prod_map]
-    simp only [Fin.castSuccEmb_apply]
-    ring
-
-private lemma prod_ite_lt_eq {d : ℕ} (k : Fin d) (f g : Fin d → ℝ) :
-    (∏ i : Fin d, if i < k then f i else if i = k then g i else 1) =
-      (∏ i ∈ Finset.univ.filter (· < k), f i) * g k := by
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
-  simp only [lt_irrefl, ↓reduceIte]
-  have herase :
-      ∏ i ∈ Finset.univ.erase k, (if i < k then f i else if i = k then g i else 1) =
-        ∏ i ∈ (Finset.univ.erase k).filter (· < k), f i := by
-    rw [show (∏ i ∈ Finset.univ.erase k,
-          (if i < k then f i else if i = k then g i else 1)) =
-        ∏ i ∈ Finset.univ.erase k, (if i < k then f i else 1) from
-      Finset.prod_congr rfl fun i hi ↦ by simp only [Finset.ne_of_mem_erase hi, ↓reduceIte]]
-    rw [Finset.prod_ite, Finset.prod_const_one, mul_one]
-  have hfilt : (Finset.univ.erase k).filter (· < k) = Finset.univ.filter (· < k) := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true, true_and,
-      and_iff_right_iff_imp]
-    exact ne_of_lt
-  rw [herase, hfilt, mul_comm]
-
-private noncomputable def vaalerPlusCoeff (N : ℕ) (t : ℝ) (h : ℤ) : ℂ :=
-  if h = 0 then ((t + 1 / ((N : ℝ) + 1) : ℝ) : ℂ)
-  else (CircleMethod.vaalerErrorSumCoeff N (t / 2) h -
-    CircleMethod.vaalerDiffCoeff N (t / 2) h) * CircleMethod.stdExp (-((h : ℝ) * (t / 2)))
-
-private noncomputable def vaalerMinusCoeff (N : ℕ) (t : ℝ) (h : ℤ) : ℂ :=
-  if h = 0 then (((1 - t) + 1 / ((N : ℝ) + 1) : ℝ) : ℂ)
-  else (CircleMethod.vaalerErrorSumCoeff N (t / 2) h +
-    CircleMethod.vaalerDiffCoeff N (t / 2) h) * CircleMethod.stdExp (-((h : ℝ) * (t / 2)))
-
-private lemma vaalerPlus_eq_sum_stdExp (N : ℕ) (t u : ℝ) :
-    ((t - CircleMethod.vaalerSawtoothDiff N (t / 2) (u - t / 2) +
-        CircleMethod.vaalerErrorSum N (t / 2) (u - t / 2) : ℝ) : ℂ) =
-      ∑ h ∈ Finset.Icc (-(N : ℤ)) N, vaalerPlusCoeff N t h * CircleMethod.stdExp ((h : ℝ) * u) := by
-  have h0_mem : (0 : ℤ) ∈ Finset.Icc (-(N : ℤ)) N := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-  rw [← Finset.add_sum_erase (Finset.Icc (-(N : ℤ)) N) _ h0_mem]
-  simp only [vaalerPlusCoeff, ↓reduceIte, Int.cast_zero, zero_mul, CircleMethod.stdExp_zero,
-    mul_one, Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_div, Complex.ofReal_one,
-    Complex.ofReal_natCast, CircleMethod.vaalerSawtoothDiff_eq_sum_stdExp,
-    CircleMethod.vaalerErrorSum_eq_inv_add_sum_stdExp]
-  have hsum :
-      ∑ h ∈ (Finset.Icc (-(N : ℤ)) N).erase 0,
-        (if h = 0 then (t : ℂ) + 1 / ((N : ℂ) + 1)
-         else (CircleMethod.vaalerErrorSumCoeff N (t / 2) h -
-           CircleMethod.vaalerDiffCoeff N (t / 2) h) *
-             CircleMethod.stdExp (-((h : ℝ) * (t / 2)))) *
-          CircleMethod.stdExp ((h : ℝ) * u) =
-      (∑ h ∈ (Finset.Icc (-(N : ℤ)) N).erase 0,
-          CircleMethod.vaalerErrorSumCoeff N (t / 2) h *
-            CircleMethod.stdExp ((h : ℝ) * (u - t / 2))) -
-        ∑ h ∈ (Finset.Icc (-(N : ℤ)) N).erase 0,
-          CircleMethod.vaalerDiffCoeff N (t / 2) h *
-            CircleMethod.stdExp ((h : ℝ) * (u - t / 2)) := by
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun h hh ↦ ?_
-    simp only [Finset.ne_of_mem_erase hh, ↓reduceIte]
-    rw [mul_assoc, ← CircleMethod.stdExp_add,
-      show -((h : ℝ) * (t / 2)) + (h : ℝ) * u = (h : ℝ) * (u - t / 2) by ring]
-    ring
-  rw [hsum]; ring
-
-private lemma vaalerMinus_eq_sum_stdExp (N : ℕ) (t u : ℝ) :
-    (((1 - (t - CircleMethod.vaalerSawtoothDiff N (t / 2) (u - t / 2)) +
-        CircleMethod.vaalerErrorSum N (t / 2) (u - t / 2)) : ℝ) : ℂ) =
-      ∑ h ∈ Finset.Icc (-(N : ℤ)) N,
-        vaalerMinusCoeff N t h * CircleMethod.stdExp ((h : ℝ) * u) := by
-  have h0_mem : (0 : ℤ) ∈ Finset.Icc (-(N : ℤ)) N := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-  rw [← Finset.add_sum_erase (Finset.Icc (-(N : ℤ)) N) _ h0_mem]
-  simp only [vaalerMinusCoeff, ↓reduceIte, Int.cast_zero, zero_mul, CircleMethod.stdExp_zero,
-    mul_one, Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_div, Complex.ofReal_one,
-    Complex.ofReal_natCast, CircleMethod.vaalerSawtoothDiff_eq_sum_stdExp,
-    CircleMethod.vaalerErrorSum_eq_inv_add_sum_stdExp]
-  have hsum :
-      ∑ h ∈ (Finset.Icc (-(N : ℤ)) N).erase 0,
-        (if h = 0 then 1 - (t : ℂ) + 1 / ((N : ℂ) + 1)
-         else (CircleMethod.vaalerErrorSumCoeff N (t / 2) h +
-           CircleMethod.vaalerDiffCoeff N (t / 2) h) *
-             CircleMethod.stdExp (-((h : ℝ) * (t / 2)))) *
-          CircleMethod.stdExp ((h : ℝ) * u) =
-      (∑ h ∈ (Finset.Icc (-(N : ℤ)) N).erase 0,
-          CircleMethod.vaalerErrorSumCoeff N (t / 2) h *
-            CircleMethod.stdExp ((h : ℝ) * (u - t / 2))) +
-        ∑ h ∈ (Finset.Icc (-(N : ℤ)) N).erase 0,
-          CircleMethod.vaalerDiffCoeff N (t / 2) h *
-            CircleMethod.stdExp ((h : ℝ) * (u - t / 2)) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun h hh ↦ ?_
-    simp only [Finset.ne_of_mem_erase hh, ↓reduceIte]
-    rw [mul_assoc, ← CircleMethod.stdExp_add,
-      show -((h : ℝ) * (t / 2)) + (h : ℝ) * u = (h : ℝ) * (u - t / 2) by ring]
-    ring
-  rw [hsum]; ring
-
-private lemma norm_vaalerPlusMinus_nonzero_le {N : ℕ} {t : ℝ} (ht₀ : 0 ≤ t)
-    {h : ℤ} (hh_mem : h ∈ Finset.Icc (-(N : ℤ)) N) (hh : h ≠ 0) :
-    ‖CircleMethod.vaalerErrorSumCoeff N (t / 2) h‖ +
-      ‖CircleMethod.vaalerDiffCoeff N (t / 2) h‖ ≤
-      (3 / 2 : ℝ) / max (1 : ℝ) |(h : ℝ)| := by
-  have hh_le_N : |(h : ℝ)| ≤ (N : ℝ) := by
-    rw [Finset.mem_Icc, ← abs_le] at hh_mem
-    exact_mod_cast hh_mem
-  have hh1 : (1 : ℝ) ≤ |(h : ℝ)| := by exact_mod_cast Int.one_le_abs hh
-  have hpos : 0 < |(h : ℝ)| := lt_of_lt_of_le zero_lt_one hh1
-  have hmax : max (1 : ℝ) |(h : ℝ)| = |(h : ℝ)| := max_eq_right hh1
-  have herr := (CircleMethod.norm_vaalerErrorSumCoeff_le N (t / 2) h).trans
-    (one_div_le_one_div_of_le hpos (by linarith))
-  have hdiff : ‖CircleMethod.vaalerDiffCoeff N (t / 2) h‖ ≤ (1 / 2 : ℝ) * (1 / |(h : ℝ)|) := by
-    refine (CircleMethod.norm_vaalerDiffCoeff_le N (by positivity) hh).trans
-      ((min_le_right _ _).trans ?_)
-    rw [one_div_mul_one_div, one_div_le_one_div (mul_pos Real.pi_pos hpos) (by positivity)]
-    nlinarith [Real.two_le_pi]
-  rw [hmax]
-  linarith [show 1 / |(h : ℝ)| + (1 / 2 : ℝ) * (1 / |(h : ℝ)|) = (3 / 2 : ℝ) / |(h : ℝ)| by ring]
-
-private lemma norm_vaalerPlusCoeff_le {N : ℕ} (hN : 1 ≤ N) {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1)
-    {h : ℤ} (hh_mem : h ∈ Finset.Icc (-(N : ℤ)) N) :
-    ‖vaalerPlusCoeff N t h‖ ≤ (3 / 2 : ℝ) / max (1 : ℝ) |(h : ℝ)| := by
-  by_cases hh : h = 0
-  · subst hh
-    simp only [vaalerPlusCoeff, ↓reduceIte, Int.cast_zero, abs_zero,
-      max_eq_left (zero_le_one : (0 : ℝ) ≤ 1), div_one, Complex.norm_real, Real.norm_eq_abs]
-    have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
-    have hinv : 1 / ((N : ℝ) + 1) ≤ 1 / 2 :=
-      one_div_le_one_div_of_le two_pos (by linarith)
-    rw [abs_of_nonneg (by positivity)]
-    linarith
-  · simp only [vaalerPlusCoeff, hh, ↓reduceIte, norm_mul, CircleMethod.norm_stdExp, mul_one]
-    exact (norm_sub_le _ _).trans (norm_vaalerPlusMinus_nonzero_le ht₀ hh_mem hh)
-
-private lemma norm_vaalerMinusCoeff_le {N : ℕ} (hN : 1 ≤ N) {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1)
-    {h : ℤ} (hh_mem : h ∈ Finset.Icc (-(N : ℤ)) N) :
-    ‖vaalerMinusCoeff N t h‖ ≤ (3 / 2 : ℝ) / max (1 : ℝ) |(h : ℝ)| := by
-  by_cases hh : h = 0
-  · subst hh
-    simp only [vaalerMinusCoeff, ↓reduceIte, Int.cast_zero, abs_zero,
-      max_eq_left (zero_le_one : (0 : ℝ) ≤ 1), div_one, Complex.norm_real, Real.norm_eq_abs]
-    have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
-    have hinv : 1 / ((N : ℝ) + 1) ≤ 1 / 2 :=
-      one_div_le_one_div_of_le two_pos (by linarith)
-    rw [abs_of_nonneg (add_nonneg (sub_nonneg.mpr ht₁) (by positivity))]
-    linarith
-  · simp only [vaalerMinusCoeff, hh, ↓reduceIte, norm_mul, CircleMethod.norm_stdExp, mul_one]
-    exact (norm_add_le _ _).trans (norm_vaalerPlusMinus_nonzero_le ht₀ hh_mem hh)
-
-private lemma tensor_fourier_upper_bound {d m N : ℕ} (hN : 1 ≤ N)
-    (z : Fin m → Fin d → ℝ) (v : Fin d → ℝ → ℝ) (a b : Fin d → ℝ) (c : Fin d → ℤ → ℂ)
-    (ha0 : ∀ i, 0 ≤ a i) (ha1 : ∀ i, a i ≤ 1)
-    (hab : ∀ i, a i ≤ b i) (hba : ∀ i, b i ≤ a i + 1 / ((N : ℝ) + 1))
-    (hc0 : ∀ i, c i 0 = (b i : ℂ))
-    (hfour : ∀ i u, (v i u : ℂ) =
-      ∑ h ∈ Finset.Icc (-(N : ℤ)) N, c i h * CircleMethod.stdExp ((h : ℝ) * u))
-    (hcoeff : ∀ i, ∀ h ∈ Finset.Icc (-(N : ℤ)) N,
-      ‖c i h‖ ≤ (3 / 2 : ℝ) / max (1 : ℝ) |(h : ℝ)|) :
-    (∑ j : Fin m, ∏ i : Fin d, v i (z j i)) - (m : ℝ) * (∏ i : Fin d, a i) ≤
-      (2 : ℝ) ^ d * ((m : ℝ) / (N : ℝ) +
-        ∑ h ∈ erdosTuranFreqFinset d N,
-          (1 / (erdosTuranWeight h : ℝ)) *
-            ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i)‖) := by
-  let B : Finset (Fin d → ℤ) := Fintype.piFinset fun _ : Fin d ↦ Finset.Icc (-(N : ℤ)) N
-  have h0_mem : (0 : Fin d → ℤ) ∈ B :=
-    Fintype.mem_piFinset.mpr fun _ ↦ Finset.mem_Icc.mpr ⟨by simp, by simp⟩
-  have hB_erase : B.erase 0 = erdosTuranFreqFinset d N := rfl
-  let E : ℝ := (∑ j : Fin m, ∏ i : Fin d, v i (z j i)) - (m : ℝ) * (∏ i : Fin d, a i)
-  have hprod_j (j : Fin m) :
-      ((∏ i : Fin d, v i (z j i) : ℝ) : ℂ) =
-        ∑ h ∈ B, (∏ i : Fin d, c i (h i)) *
-          CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i) := by
-    rw [Complex.ofReal_prod]
-    simp_rw [hfour]
-    rw [Finset.prod_univ_sum]
-    refine Finset.sum_congr rfl fun h _ ↦ ?_
-    rw [Finset.prod_mul_distrib, stdExp_sum]
-  have hE_complex : (E : ℂ) =
-      (((m : ℝ) * ((∏ i : Fin d, b i) - (∏ i : Fin d, a i)) : ℝ) : ℂ) +
-        ∑ h ∈ erdosTuranFreqFinset d N,
-          (∏ i : Fin d, c i (h i)) *
-            ∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i) := by
-    dsimp only [E]
-    rw [Complex.ofReal_sub, Complex.ofReal_sum]
-    simp_rw [hprod_j]
-    rw [Finset.sum_comm]
-    simp_rw [← Finset.mul_sum]
-    rw [← Finset.add_sum_erase B _ h0_mem, hB_erase]
-    have h0_term :
-        (∏ i : Fin d, c i ((0 : Fin d → ℤ) i)) *
-          (∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (((0 : Fin d → ℤ) i : ℤ) : ℝ) * z j i)) =
-        (m : ℂ) * ∏ i : Fin d, (b i : ℂ) := by
-      simp only [Pi.zero_apply, hc0, Int.cast_zero, zero_mul, Finset.sum_const_zero,
-        CircleMethod.stdExp_zero, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        nsmul_eq_mul, mul_one]
-      ring
-    rw [h0_term]
-    push_cast
-    ring
-  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
-  have h0_bound :
-      ‖(((m : ℝ) * ((∏ i : Fin d, b i) - (∏ i : Fin d, a i)) : ℝ) : ℂ)‖ ≤
-        (2 : ℝ) ^ d * ((m : ℝ) / (N : ℝ)) := by
-    have hsub_nn : 0 ≤ (∏ i : Fin d, b i) - (∏ i : Fin d, a i) :=
-      sub_nonneg.mpr (Finset.prod_le_prod₀ (fun i _ ↦ ha0 i) (fun i _ ↦ hab i))
-    rw [Complex.norm_real, Real.norm_of_nonneg (mul_nonneg (Nat.cast_nonneg m) hsub_nn)]
-    have hb_le : ∏ i : Fin d, b i ≤ ∏ i : Fin d, (a i + 1 / ((N : ℝ) + 1)) :=
-      Finset.prod_le_prod₀ (fun i _ ↦ (ha0 i).trans (hab i)) (fun i _ ↦ hba i)
-    have hε1 : 1 / ((N : ℝ) + 1) ≤ 1 :=
-      (div_le_one (by positivity)).mpr (by linarith)
-    have hpert := (sub_le_sub_right hb_le _).trans
-      (prod_add_const_sub_prod_le d a ha0 ha1 (by positivity) hε1)
-    have hpert' : (∏ i : Fin d, b i) - (∏ i : Fin d, a i) ≤ (2 : ℝ) ^ d * (1 / (N : ℝ)) := by
-      refine hpert.trans ?_
-      have h1 : ((2 : ℝ) ^ d - 1) * (1 / ((N : ℝ) + 1)) ≤ (2 : ℝ) ^ d * (1 / ((N : ℝ) + 1)) :=
-        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-      have h2 : (2 : ℝ) ^ d * (1 / ((N : ℝ) + 1)) ≤ (2 : ℝ) ^ d * (1 / (N : ℝ)) :=
-        mul_le_mul_of_nonneg_left (one_div_le_one_div_of_le hNpos (by linarith)) (by positivity)
-      exact h1.trans h2
-    exact (mul_le_mul_of_nonneg_left hpert' (Nat.cast_nonneg m)).trans_eq (by ring)
-  have hfreq_bound :
-      ‖∑ h ∈ erdosTuranFreqFinset d N,
-          (∏ i : Fin d, c i (h i)) *
-            ∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i)‖ ≤
-        (2 : ℝ) ^ d * ∑ h ∈ erdosTuranFreqFinset d N,
-          (1 / (erdosTuranWeight h : ℝ)) *
-            ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i)‖ := by
-    refine (norm_sum_le _ _).trans ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun h hh ↦ ?_
-    have hhB : ∀ i : Fin d, h i ∈ Finset.Icc (-(N : ℤ)) N := fun i ↦
-      Finset.mem_Icc.mpr (abs_le.mp ((mem_erdosTuranFreqFinset.mp hh).2 i))
-    rw [norm_mul, norm_prod, ← mul_assoc]
-    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-    calc ∏ i : Fin d, ‖c i (h i)‖
-        ≤ ∏ i : Fin d, ((2 : ℝ) / max (1 : ℝ) |(h i : ℝ)|) := by
-          refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
-          exact (hcoeff i (h i) (hhB i)).trans
-            (div_le_div_of_nonneg_right (by norm_num)
-              (lt_of_lt_of_le zero_lt_one (le_max_left _ _)).le)
-      _ = (2 : ℝ) ^ d * (1 / (erdosTuranWeight h : ℝ)) := by
-          rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-            ← cast_erdosTuranWeight_eq_prod_max, div_eq_mul_one_div]
-  calc E ≤ |E| := le_abs_self E
-    _ = ‖(E : ℂ)‖ := by rw [Complex.norm_real, Real.norm_eq_abs]
-    _ ≤ (2 : ℝ) ^ d * ((m : ℝ) / (N : ℝ)) +
-          (2 : ℝ) ^ d * ∑ h ∈ erdosTuranFreqFinset d N,
-            (1 / (erdosTuranWeight h : ℝ)) *
-              ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i)‖ := by
-        rw [hE_complex]
-        exact (norm_add_le _ _).trans (add_le_add h0_bound hfreq_bound)
-    _ = _ := by rw [← mul_add]
-
-/-- **Unnormalized Multidimensional Erdős–Turán–Koksma Inequality (Star Discrepancy)**:
-for every $d, m \in \mathbb{N}$, $N \ge 1$, and $z : \mathrm{Fin}\,m \to \mathrm{Fin}\,d \to
-\mathbb{R}$, the unnormalized $L_\infty$ star discrepancy of the fractional-part configuration
-$P_{j, i} = \{z_{j, i}\}$ satisfies
-$D_m^*(P) \le (d + 1) 2^d \bigl(m / N + \sum_{\mathbf{h} \in \Lambda_d(N)} R(\mathbf{h})^{-1}
-|\sum_{j} e(\mathbf{h} \cdot \mathbf{z}_j)|\bigr)$. -/
-theorem linfStarDiscrepancy_fract_le_erdos_turan_koksma {d m N : ℕ} (hN : 1 ≤ N)
-    (z : Fin m → Fin d → ℝ) :
-    linfStarDiscrepancy (fun j : Fin m ↦ fun i : Fin d ↦ Int.fract (z j i)) ≤
-      erdosTuranConst d * ((m : ℝ) / (N : ℝ) +
-        ∑ h ∈ erdosTuranFreqFinset d N,
-          (1 / (erdosTuranWeight h : ℝ)) *
-            ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i)‖) := by
-  let P : Fin m → Fin d → ℝ := fun j i ↦ Int.fract (z j i)
-  set R : ℝ := (m : ℝ) / (N : ℝ) +
-    ∑ h ∈ erdosTuranFreqFinset d N,
-      (1 / (erdosTuranWeight h : ℝ)) *
-        ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i)‖
-  have hR_nn : 0 ≤ R := add_nonneg (by positivity)
-    (Finset.sum_nonneg fun h _ ↦ mul_nonneg (by positivity) (norm_nonneg _))
-  rw [linfStarDiscrepancy_def]
-  refine csSup_le ⟨|localDiscrepancy P (axisBox 0 0)|, 0, ⟨le_rfl, fun _ ↦ zero_le_one⟩, rfl⟩ ?_
-  rintro _ ⟨t, ht, rfl⟩
-  have ht0 (i : Fin d) : 0 ≤ t i := ht.1 i
-  have ht1 (i : Fin d) : t i ≤ 1 := ht.2 i
-  let w (i : Fin d) (u : ℝ) : ℝ := (Set.Ico (0 : ℝ) (t i)).indicator (1 : ℝ → ℝ) (Int.fract u)
-  let f (i : Fin d) (u : ℝ) : ℝ :=
-    t i - CircleMethod.vaalerSawtoothDiff N (t i / 2) (u - t i / 2)
-  let g (i : Fin d) (u : ℝ) : ℝ := CircleMethod.vaalerErrorSum N (t i / 2) (u - t i / 2)
-  let uPlus (i : Fin d) (u : ℝ) : ℝ := f i u + g i u
-  let uMinus (i : Fin d) (u : ℝ) : ℝ := 1 - f i u + g i u
-  have hw0 (i : Fin d) (u : ℝ) : 0 ≤ w i u := by
-    dsimp only [w]; by_cases h : Int.fract u ∈ Set.Ico (0 : ℝ) (t i) <;> simp [h]
-  have hw1 (i : Fin d) (u : ℝ) : w i u ≤ 1 := by
-    dsimp only [w]; by_cases h : Int.fract u ∈ Set.Ico (0 : ℝ) (t i) <;> simp [h]
-  have hvaal (i : Fin d) (u : ℝ) : |w i u - f i u| ≤ g i u :=
-    abs_indicator_Ico_fract_sub_vaaler_le N (ht0 i) (ht1 i) u
-  have hw_le_plus (i : Fin d) (u : ℝ) : w i u ≤ uPlus i u := by
-    have h := (abs_le.mp (hvaal i u)).2; dsimp only [uPlus]; linarith
-  have h1sub_le_minus (i : Fin d) (u : ℝ) : 1 - w i u ≤ uMinus i u := by
-    have h := (abs_le.mp (hvaal i u)).1; dsimp only [uMinus]; linarith
-  have hloc_eq : localDiscrepancy P (axisBox 0 t) =
-      (∑ j : Fin m, ∏ i : Fin d, w i (z j i)) - (m : ℝ) * (∏ i : Fin d, t i) := by
-    rw [localDiscrepancy_def, cast_pointCount_eq_sum_indicator, volume_real_axisBox_zero ht0]
+  have hK1 : 1 ≤ K := Nat.pos_of_ne_zero hK_ne
+  let c : Fin d → ℝ := fun i ↦ (a i + b i) / 2
+  let δ : Fin d → ℝ := fun i ↦ (b i - a i) / 2
+  have hδ₀ (i : Fin d) : 0 ≤ δ i := by dsimp [δ]; linarith [hab i]
+  have h2δ_le (i : Fin d) : 2 * δ i ≤ 1 := by
+    have ha0 : 0 ≤ a i := ha.1 i
+    have hb1 : b i ≤ 1 := hb.2 i
+    dsimp [δ]; linarith
+  let w : Fin d → ℝ → ℝ := fun i y ↦ (Set.Ico (a i) (b i)).indicator (1 : ℝ → ℝ) (Int.fract y)
+  let f : Fin d → ℝ → ℝ := fun i y ↦
+    2 * δ i - CircleMethod.vaalerSawtoothDiff K (δ i) (y - c i)
+  let h : Fin d → ℝ → ℝ := fun i y ↦ CircleMethod.vaalerErrorSum K (δ i) (y - c i)
+  have htel (n : Fin N) :
+      |(∏ i : Fin d, w i (X n i)) - ∏ i : Fin d, f i (X n i)| ≤
+        (∏ i : Fin d, (1 + h i (X n i))) - 1 :=
+    abs_prod_sub_prod_le_prod_one_add_sub_one Finset.univ (fun i ↦ w i (X n i))
+      (fun i ↦ f i (X n i)) (fun i ↦ h i (X n i))
+      (fun i _ ↦ by dsimp [w]; by_cases hm : Int.fract (X n i) ∈ Set.Ico (a i) (b i) <;> simp [hm])
+      (fun i _ ↦ CircleMethod.vaalerErrorSum_nonneg K (δ i) (X n i - c i))
+      (fun i _ ↦ abs_fract_indicator_Ico_sub_vaaler_le K (ha.1 i) (hab i) (hb.2 i) (X n i))
+  have hcnt : (pointCount P (axisBox a b) : ℝ) = ∑ n : Fin N, ∏ i : Fin d, w i (X n i) := by
+    rw [cast_pointCount_eq_sum_indicator, axisBox_def]
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    by_cases hm : P n ∈ Set.pi Set.univ (fun i ↦ Set.Ico (a i) (b i))
+    · rw [Set.indicator_of_mem hm, Pi.one_apply]
+      exact (Finset.prod_eq_one fun i _ ↦ by
+        dsimp [w]; rw [Set.indicator_of_mem (hm i (Set.mem_univ i)), Pi.one_apply]).symm
+    · rw [Set.indicator_of_notMem hm]
+      obtain ⟨i, hi⟩ : ∃ i, P n i ∉ Set.Ico (a i) (b i) := by simpa [Set.mem_pi] using hm
+      exact (Finset.prod_eq_zero (Finset.mem_univ i)
+        (Set.indicator_of_notMem hi (1 : ℝ → ℝ))).symm
+  have hvol : volume.real (axisBox a b) = ∏ i : Fin d, (2 * δ i) := by
+    rw [volume_real_axisBox hab]
+    exact Finset.prod_congr rfl fun i _ ↦ by dsimp [δ]; ring
+  have hdecomp : |localDiscrepancy P (axisBox a b)| ≤
+      |(∑ n : Fin N, ∏ i : Fin d, f i (X n i)) - (N : ℝ) * ∏ i : Fin d, (2 * δ i)| +
+        ∑ n : Fin N, ((∏ i : Fin d, (1 + h i (X n i))) - 1) := by
+    rw [localDiscrepancy_def, hcnt, hvol,
+      show (∑ n : Fin N, ∏ i : Fin d, w i (X n i)) - (N : ℝ) * ∏ i : Fin d, (2 * δ i) =
+        ((∑ n : Fin N, ∏ i : Fin d, f i (X n i)) - (N : ℝ) * ∏ i : Fin d, (2 * δ i)) +
+          ∑ n : Fin N, ((∏ i : Fin d, w i (X n i)) - ∏ i : Fin d, f i (X n i)) by
+        rw [Finset.sum_sub_distrib]; ring]
+    exact (abs_add_le _ _).trans (add_le_add le_rfl
+      ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun n _ ↦ htel n)))
+  let α : Fin d → ℤ → ℂ := fun i m ↦
+    if m = 0 then ((2 * δ i : ℝ) : ℂ)
+    else -CircleMethod.vaalerDiffCoeff K (δ i) m * CircleMethod.stdExp (-((m : ℝ) * c i))
+  let β : Fin d → ℤ → ℂ := fun i m ↦
+    if m = 0 then ((1 + 1 / ((K : ℝ) + 1) : ℝ) : ℂ)
+    else CircleMethod.vaalerErrorSumCoeff K (δ i) m * CircleMethod.stdExp (-((m : ℝ) * c i))
+  have hα_exp (i : Fin d) (y : ℝ) : (f i y : ℂ) =
+      ∑ m ∈ Finset.Icc (-(K : ℤ)) K, α i m * CircleMethod.stdExp ((m : ℝ) * y) := by
+    have h0_mem : (0 : ℤ) ∈ Finset.Icc (-(K : ℤ)) K := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    rw [← Finset.add_sum_erase _ _ h0_mem]
+    dsimp only [f]
+    rw [Complex.ofReal_sub, CircleMethod.vaalerSawtoothDiff_eq_sum_stdExp, sub_eq_add_neg,
+      ← Finset.sum_neg_distrib]
     congr 1
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : P j ∈ axisBox 0 t
-    · rw [Set.indicator_of_mem hj, Pi.one_apply]
-      refine (Finset.prod_eq_one fun i _ ↦ ?_).symm
-      have hji : Int.fract (z j i) ∈ Set.Ico (0 : ℝ) (t i) := by
-        simpa [P, Pi.zero_apply] using mem_axisBox.mp hj i
-      dsimp only [w]
-      rw [Set.indicator_of_mem hji, Pi.one_apply]
-    · rw [Set.indicator_of_notMem hj]
-      obtain ⟨i₀, hi₀⟩ : ∃ i, Int.fract (z j i) ∉ Set.Ico (0 : ℝ) (t i) := by
-        simpa [mem_axisBox, P, Pi.zero_apply] using hj
-      exact (Finset.prod_eq_zero (Finset.mem_univ i₀)
-        (Set.indicator_of_notMem hi₀ (1 : ℝ → ℝ))).symm
-  have hupper : localDiscrepancy P (axisBox 0 t) ≤ erdosTuranConst d * R := by
-    have hle1 : localDiscrepancy P (axisBox 0 t) ≤
-        (∑ j : Fin m, ∏ i : Fin d, uPlus i (z j i)) - (m : ℝ) * (∏ i : Fin d, t i) := by
-      rw [hloc_eq]
-      refine sub_le_sub_right (Finset.sum_le_sum fun j _ ↦ ?_) _
-      exact Finset.prod_le_prod₀ (fun i _ ↦ hw0 i (z j i)) (fun i _ ↦ hw_le_plus i (z j i))
-    have hle2 : (∑ j : Fin m, ∏ i : Fin d, uPlus i (z j i)) - (m : ℝ) * (∏ i : Fin d, t i) ≤
-        (2 : ℝ) ^ d * R :=
-      tensor_fourier_upper_bound hN z uPlus t (fun i ↦ t i + 1 / ((N : ℝ) + 1))
-        (fun i ↦ vaalerPlusCoeff N (t i)) ht0 ht1
-        (fun _ ↦ le_add_of_nonneg_right (by positivity)) (fun _ ↦ le_rfl)
-        (fun i ↦ by simp [vaalerPlusCoeff])
-        (fun i u ↦ vaalerPlus_eq_sum_stdExp N (t i) u)
-        (fun i h hh ↦ norm_vaalerPlusCoeff_le hN (ht0 i) (ht1 i) hh)
-    refine (hle1.trans hle2).trans ?_
-    rw [erdosTuranConst_def]
-    have hd1 : (1 : ℝ) ≤ ((d + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos d
-    nlinarith [show (0 : ℝ) ≤ (2 : ℝ) ^ d * R by positivity]
-  have hlower : -localDiscrepancy P (axisBox 0 t) ≤ erdosTuranConst d * R := by
-    have hneg_eq : -localDiscrepancy P (axisBox 0 t) =
-        (∑ j : Fin m, (1 - ∏ i : Fin d, w i (z j i))) -
-          (m : ℝ) * (1 - ∏ i : Fin d, t i) := by
-      rw [hloc_eq, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        nsmul_eq_mul, mul_one]
+    · simp [α]
+    · refine Finset.sum_congr rfl fun m hm ↦ ?_
+      have hne : m ≠ 0 := (Finset.mem_erase.mp hm).1
+      simp only [α, hne, ↓reduceIte]
+      rw [show (m : ℝ) * (y - c i) = -((m : ℝ) * c i) + (m : ℝ) * y by ring,
+        CircleMethod.stdExp_add]
       ring
-    have hpw (j : Fin m) : 1 - ∏ i : Fin d, w i (z j i) ≤
-        ∑ k : Fin d, (∏ i ∈ Finset.univ.filter (· < k), uPlus i (z j i)) * uMinus k (z j k) := by
-      rw [one_sub_prod_eq_sum_filter_lt d (fun i ↦ w i (z j i))]
-      refine Finset.sum_le_sum fun k _ ↦ mul_le_mul
-        (Finset.prod_le_prod₀ (fun i _ ↦ hw0 i (z j i)) (fun i _ ↦ hw_le_plus i (z j i)))
-        (h1sub_le_minus k (z j k))
-        (sub_nonneg.mpr (hw1 k (z j k)))
-        (Finset.prod_nonneg fun i _ ↦ (hw0 i (z j i)).trans (hw_le_plus i (z j i)))
-    have hdecomp : -localDiscrepancy P (axisBox 0 t) ≤
-        ∑ k : Fin d,
-          ((∑ j : Fin m,
-              (∏ i ∈ Finset.univ.filter (· < k), uPlus i (z j i)) * uMinus k (z j k)) -
-            (m : ℝ) * ((∏ i ∈ Finset.univ.filter (· < k), t i) * (1 - t k))) := by
-      rw [hneg_eq]
-      refine (sub_le_sub_right (Finset.sum_le_sum fun j _ ↦ hpw j) _).trans_eq ?_
-      rw [Finset.sum_comm, one_sub_prod_eq_sum_filter_lt d t, Finset.mul_sum,
-        ← Finset.sum_sub_distrib]
-    have hk_bound (k : Fin d) :
-        (∑ j : Fin m,
-            (∏ i ∈ Finset.univ.filter (· < k), uPlus i (z j i)) * uMinus k (z j k)) -
-          (m : ℝ) * ((∏ i ∈ Finset.univ.filter (· < k), t i) * (1 - t k)) ≤
-        (2 : ℝ) ^ d * R := by
-      let vk (i : Fin d) (u : ℝ) : ℝ :=
-        if i < k then uPlus i u else if i = k then uMinus k u else 1
-      let ak (i : Fin d) : ℝ :=
-        if i < k then t i else if i = k then 1 - t k else 1
-      let bk (i : Fin d) : ℝ :=
-        if i < k then t i + 1 / ((N : ℝ) + 1)
-        else if i = k then (1 - t k) + 1 / ((N : ℝ) + 1) else 1
-      let ck (i : Fin d) (h : ℤ) : ℂ :=
-        if i < k then vaalerPlusCoeff N (t i) h
-        else if i = k then vaalerMinusCoeff N (t k) h
-        else if h = 0 then 1 else 0
-      have hvk_eq (j : Fin m) :
-          (∏ i : Fin d, vk i (z j i)) =
-            (∏ i ∈ Finset.univ.filter (· < k), uPlus i (z j i)) * uMinus k (z j k) := by
-        dsimp only [vk]
-        exact prod_ite_lt_eq k (fun i ↦ uPlus i (z j i)) (fun i ↦ uMinus k (z j i))
-      have hak_eq :
-          (∏ i : Fin d, ak i) =
-            (∏ i ∈ Finset.univ.filter (· < k), t i) * (1 - t k) := by
-        dsimp only [ak]
-        exact prod_ite_lt_eq k t (fun _ ↦ 1 - t k)
-      rw [← hak_eq]
-      simp_rw [← hvk_eq]
-      refine tensor_fourier_upper_bound hN z vk ak bk ck
-        (fun i ↦ by
-          dsimp only [ak]
-          split_ifs with h1 h2
-          · exact ht0 i
-          · exact sub_nonneg.mpr (ht1 k)
-          · exact zero_le_one)
-        (fun i ↦ by
-          dsimp only [ak]
-          split_ifs with h1 h2
-          · exact ht1 i
-          · linarith [ht0 k]
-          · exact le_rfl)
-        (fun i ↦ by
-          dsimp only [ak, bk]
-          split_ifs <;> linarith [show (0 : ℝ) ≤ 1 / ((N : ℝ) + 1) by positivity])
-        (fun i ↦ by
-          dsimp only [ak, bk]
-          split_ifs <;> linarith [show (0 : ℝ) ≤ 1 / ((N : ℝ) + 1) by positivity])
-        (fun i ↦ by
-          dsimp only [bk, ck]
-          by_cases h1 : i < k
-          · simp [h1, vaalerPlusCoeff]
-          · by_cases h2 : i = k
-            · subst h2; simp [vaalerMinusCoeff]
-            · simp [h1, h2])
-        (fun i u ↦ by
-          dsimp only [vk, ck]
-          by_cases h1 : i < k
-          · simp only [h1, ↓reduceIte]
-            exact vaalerPlus_eq_sum_stdExp N (t i) u
-          · by_cases h2 : i = k
-            · subst h2
-              simp only [lt_irrefl, ↓reduceIte]
-              exact vaalerMinus_eq_sum_stdExp N (t i) u
-            · simp only [h1, h2, ↓reduceIte]
-              have h0 : (0 : ℤ) ∈ Finset.Icc (-(N : ℤ)) N :=
-                Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-              rw [← Finset.add_sum_erase (Finset.Icc (-(N : ℤ)) N) _ h0,
-                Finset.sum_eq_zero fun h hh ↦ by
-                  simp only [Finset.ne_of_mem_erase hh, ↓reduceIte, zero_mul]]
-              simp)
-        (fun i h hh ↦ by
-          dsimp only [ck]
-          by_cases h1 : i < k
-          · simp only [h1, ↓reduceIte]
-            exact norm_vaalerPlusCoeff_le hN (ht0 i) (ht1 i) hh
-          · by_cases h2 : i = k
-            · subst h2
-              simp only [lt_irrefl, ↓reduceIte]
-              exact norm_vaalerMinusCoeff_le hN (ht0 i) (ht1 i) hh
-            · by_cases hh0 : h = 0
-              · subst hh0
-                simp only [h1, h2, ↓reduceIte, norm_one, Int.cast_zero, abs_zero,
-                  max_eq_left (zero_le_one : (0 : ℝ) ≤ 1), div_one]
-                norm_num
-              · simp only [h1, h2, hh0, ↓reduceIte, norm_zero]
-                exact div_nonneg (by norm_num)
-                  (lt_of_lt_of_le zero_lt_one (le_max_left _ _)).le)
-    refine (hdecomp.trans (Finset.sum_le_sum fun k _ ↦ hk_bound k)).trans ?_
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, erdosTuranConst_def]
-    have hd1 : (d : ℝ) ≤ ((d + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ d
-    nlinarith [show (0 : ℝ) ≤ (2 : ℝ) ^ d * R by positivity]
-  exact abs_le.mpr ⟨by linarith, hupper⟩
+  have hβ_exp (i : Fin d) (y : ℝ) : ((1 + h i y : ℝ) : ℂ) =
+      ∑ m ∈ Finset.Icc (-(K : ℤ)) K, β i m * CircleMethod.stdExp ((m : ℝ) * y) := by
+    have h0_mem : (0 : ℤ) ∈ Finset.Icc (-(K : ℤ)) K := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    rw [← Finset.add_sum_erase _ _ h0_mem]
+    dsimp only [h]
+    rw [Complex.ofReal_add, Complex.ofReal_one, CircleMethod.vaalerErrorSum_eq_sum_stdExp,
+      ← Finset.add_sum_erase (Finset.Icc (-(K : ℤ)) K) _ h0_mem, ← add_assoc]
+    congr 1
+    · simp [β]
+    · refine Finset.sum_congr rfl fun m hm ↦ ?_
+      have hne : m ≠ 0 := (Finset.mem_erase.mp hm).1
+      simp only [β, hne, ↓reduceIte]
+      rw [show (m : ℝ) * (y - c i) = -((m : ℝ) * c i) + (m : ℝ) * y by ring,
+        CircleMethod.stdExp_add]
+      ring
+  have hF_bound :
+      |(∑ n : Fin N, ∏ i : Fin d, f i (X n i)) - (N : ℝ) * ∏ i : Fin d, (2 * δ i)| ≤
+        ∑ k ∈ erdosTuranFreqFinset d K, (∏ i : Fin d, ‖α i (k i)‖) *
+          ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖ := by
+    have hnorm : |(∑ n : Fin N, ∏ i : Fin d, f i (X n i)) - (N : ℝ) * ∏ i : Fin d, (2 * δ i)| =
+        ‖(∑ n : Fin N, ∏ i : Fin d,
+            ∑ m ∈ Finset.Icc (-(K : ℤ)) K, α i m * CircleMethod.stdExp ((m : ℝ) * X n i)) -
+          (N : ℂ) * ∏ i : Fin d, α i 0‖ := by
+      simp_rw [← hα_exp, ← Complex.ofReal_prod, ← Complex.ofReal_sum]
+      have h0 : ∏ i : Fin d, α i 0 = ((∏ i : Fin d, (2 * δ i) : ℝ) : ℂ) := by simp [α]
+      rw [h0, ← Complex.ofReal_natCast, ← Complex.ofReal_mul, ← Complex.ofReal_sub,
+        Complex.norm_real, Real.norm_eq_abs]
+    rw [hnorm]
+    exact norm_sum_sub_zero_freq_le K α X
+  have hH_bound :
+      ∑ n : Fin N, ((∏ i : Fin d, (1 + h i (X n i))) - 1) ≤
+        (N : ℝ) * ((1 + 1 / ((K : ℝ) + 1)) ^ d - 1) +
+          ∑ k ∈ erdosTuranFreqFinset d K, (∏ i : Fin d, ‖β i (k i)‖) *
+            ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖ := by
+    have hsplit : ∑ n : Fin N, ((∏ i : Fin d, (1 + h i (X n i))) - 1) =
+        (N : ℝ) * ((1 + 1 / ((K : ℝ) + 1)) ^ d - 1) +
+          ((∑ n : Fin N, ∏ i : Fin d, (1 + h i (X n i))) -
+            (N : ℝ) * (1 + 1 / ((K : ℝ) + 1)) ^ d) := by
+      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+        nsmul_eq_mul]
+      ring
+    rw [hsplit]
+    refine add_le_add le_rfl ((le_abs_self _).trans ?_)
+    have hnorm : |(∑ n : Fin N, ∏ i : Fin d, (1 + h i (X n i))) -
+          (N : ℝ) * (1 + 1 / ((K : ℝ) + 1)) ^ d| =
+        ‖(∑ n : Fin N, ∏ i : Fin d,
+            ∑ m ∈ Finset.Icc (-(K : ℤ)) K, β i m * CircleMethod.stdExp ((m : ℝ) * X n i)) -
+          (N : ℂ) * ∏ i : Fin d, β i 0‖ := by
+      simp_rw [← hβ_exp, ← Complex.ofReal_prod, ← Complex.ofReal_sum]
+      have h0 : ∏ i : Fin d, β i 0 = (((1 + 1 / ((K : ℝ) + 1)) ^ d : ℝ) : ℂ) := by
+        simp [β, Complex.ofReal_pow]
+      rw [h0, ← Complex.ofReal_natCast, ← Complex.ofReal_mul, ← Complex.ofReal_sub,
+        Complex.norm_real, Real.norm_eq_abs]
+    rw [hnorm]
+    exact norm_sum_sub_zero_freq_le K β X
+  have ht_half : 1 / ((K : ℝ) + 1) ≤ 1 / 2 :=
+    one_div_le_one_div_of_le two_pos (by linarith [show (1 : ℝ) ≤ K by exact_mod_cast hK1])
+  have hzero_term :
+      (N : ℝ) * ((1 + 1 / ((K : ℝ) + 1)) ^ d - 1) ≤
+        (3 / 2 : ℝ) ^ d * (2 * (N : ℝ) / ((K : ℝ) + 1)) := by
+    have hpow := one_add_pow_sub_one_le d (by positivity) ht_half
+    exact (mul_le_mul_of_nonneg_left hpow (Nat.cast_nonneg N)).trans_eq (by ring)
+  have hfreq_term (k : Fin d → ℤ) (hk : k ∈ erdosTuranFreqFinset d K) :
+      ∏ i : Fin d, ‖α i (k i)‖ + ∏ i : Fin d, ‖β i (k i)‖ ≤
+        (3 / 2 : ℝ) ^ d * (1 / (erdosTuranWeight k : ℝ)) := by
+    let S : Finset (Fin d) := Finset.univ.filter fun i : Fin d ↦ k i ≠ 0
+    have hm_pos : 1 ≤ S.card := by
+      obtain ⟨hne, _⟩ := mem_erdosTuranFreqFinset.mp hk
+      obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
+      exact Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
+    have hm_le : S.card ≤ d := by simpa using Finset.card_le_univ S
+    have hα_prod :
+        ∏ i : Fin d, ‖α i (k i)‖ ≤ (1 / Real.pi) ^ S.card / (erdosTuranWeight k : ℝ) := by
+      have hp := prod_le_pow_div_erdosTuranWeight k (fun i ↦ ‖α i (k i)‖) (c₀ := 1)
+        (c₁ := 1 / Real.pi) (fun _ ↦ norm_nonneg _) (by positivity)
+        (fun i hz ↦ by
+          simp only [α, hz, ↓reduceIte]
+          rw [Complex.norm_real, Real.norm_of_nonneg (mul_nonneg zero_le_two (hδ₀ i))]
+          exact h2δ_le i)
+        (fun i hne ↦ by
+          simp only [α, hne, ↓reduceIte, norm_mul, norm_neg, CircleMethod.norm_stdExp, mul_one]
+          exact (CircleMethod.norm_vaalerDiffCoeff_le K (hδ₀ i) hne).trans
+            ((min_le_right _ _).trans_eq (by ring)))
+      simpa [S] using hp
+    have hβ_prod : ∏ i : Fin d, ‖β i (k i)‖ ≤
+        (3 / 2 : ℝ) ^ (d - S.card) * (1 / 4 : ℝ) ^ S.card / (erdosTuranWeight k : ℝ) :=
+      prod_le_pow_div_erdosTuranWeight k (fun i ↦ ‖β i (k i)‖) (c₀ := 3 / 2) (c₁ := 1 / 4)
+        (fun _ ↦ norm_nonneg _) (by positivity)
+        (fun i hz ↦ by
+          simp only [β, hz, ↓reduceIte]
+          rw [Complex.norm_real,
+            Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + 1 / ((K : ℝ) + 1))]
+          linarith)
+        (fun i hne ↦ by
+          simp only [β, hne, ↓reduceIte, norm_mul, CircleMethod.norm_stdExp, mul_one]
+          exact (norm_vaalerErrorSumCoeff_le_inv_four_mul_abs K (δ i) hne).trans_eq (by ring))
+    have hwt_nn : (0 : ℝ) ≤ (erdosTuranWeight k : ℝ) := Nat.cast_nonneg _
+    calc ∏ i : Fin d, ‖α i (k i)‖ + ∏ i : Fin d, ‖β i (k i)‖
+        ≤ ((1 / Real.pi) ^ S.card + (3 / 2 : ℝ) ^ (d - S.card) * (1 / 4 : ℝ) ^ S.card) /
+            (erdosTuranWeight k : ℝ) := by
+          rw [add_div]
+          exact add_le_add hα_prod hβ_prod
+      _ ≤ (3 / 2 : ℝ) ^ d / (erdosTuranWeight k : ℝ) :=
+          div_le_div_of_nonneg_right (inv_pi_pow_add_three_halves_pow_le hm_pos hm_le) hwt_nn
+      _ = (3 / 2 : ℝ) ^ d * (1 / (erdosTuranWeight k : ℝ)) := by ring
+  calc |localDiscrepancy P (axisBox a b)|
+      ≤ (N : ℝ) * ((1 + 1 / ((K : ℝ) + 1)) ^ d - 1) +
+          ∑ k ∈ erdosTuranFreqFinset d K, (∏ i : Fin d, ‖α i (k i)‖ + ∏ i : Fin d, ‖β i (k i)‖) *
+            ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖ := by
+        refine hdecomp.trans ((add_le_add hF_bound hH_bound).trans_eq ?_)
+        rw [add_left_comm, ← Finset.sum_add_distrib]
+        congr 1
+        exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    _ ≤ (3 / 2 : ℝ) ^ d * (2 * (N : ℝ) / ((K : ℝ) + 1)) +
+          ∑ k ∈ erdosTuranFreqFinset d K,
+            ((3 / 2 : ℝ) ^ d * (1 / (erdosTuranWeight k : ℝ))) *
+              ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖ :=
+        add_le_add hzero_term (Finset.sum_le_sum fun k hk ↦
+          mul_le_mul_of_nonneg_right (hfreq_term k hk) (norm_nonneg _))
+    _ = (3 / 2 : ℝ) ^ d * (2 * (N : ℝ) / ((K : ℝ) + 1) +
+          ∑ k ∈ erdosTuranFreqFinset d K, (1 / (erdosTuranWeight k : ℝ)) *
+            ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖) := by
+        rw [mul_add, Finset.mul_sum]
+        congr 1
+        exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 private lemma fract_sub_mem_Ico_iff_fract_mem_periodicIco {x y : ℝ}
     (hx : x ∈ Set.Ico (0 : ℝ) 1) (hy : y ∈ Set.Ico (0 : ℝ) 1) (u : ℝ) :
@@ -889,8 +802,7 @@ private lemma fract_sub_mem_Ico_iff_fract_mem_periodicIco {x y : ℝ}
     · simp only [Set.mem_Ico]
       exact ⟨fun h ↦ ⟨hxp, by linarith [h.2]⟩, fun h ↦ ⟨by linarith, by linarith [h.2]⟩⟩
     · simp only [Set.mem_Ico, Set.mem_union]
-      exact ⟨fun _ ↦ Or.inl ⟨hxp, hp1⟩,
-        fun _ ↦ ⟨by linarith, by linarith⟩⟩
+      exact ⟨fun _ ↦ Or.inl ⟨hxp, hp1⟩, fun _ ↦ ⟨by linarith, by linarith⟩⟩
   · push Not at hxp
     have hpx : Int.fract (p - x) = p - x + 1 := by
       rw [← Int.fract_add_one]
@@ -898,17 +810,123 @@ private lemma fract_sub_mem_Ico_iff_fract_mem_periodicIco {x y : ℝ}
     rw [hpx, periodicIco_def]
     split_ifs with hxy
     · simp only [Set.mem_Ico]
-      exact ⟨fun h ↦ False.elim (by linarith [h.2]),
-        fun h ↦ False.elim (by linarith [h.1])⟩
+      exact ⟨fun h ↦ False.elim (by linarith [h.2]), fun h ↦ False.elim (by linarith [h.1])⟩
     · simp only [Set.mem_Ico, Set.mem_union]
       exact ⟨fun h ↦ Or.inr ⟨hp0, by linarith [h.2]⟩,
         fun h ↦ h.elim (fun h1 ↦ False.elim (by linarith [h1.1]))
           (fun h2 ↦ ⟨by linarith, by linarith [h2.2]⟩)⟩
 
+/-- **Unnormalized Multidimensional Erdős–Turán–Koksma–Szüsz Inequality (Periodic Discrepancy)**
+with Cochrane's constant $(3/2)^d$. -/
+theorem linfPeriodicDiscrepancy_fract_le_cochrane {d N : ℕ} (X : Fin N → Fin d → ℝ) (K : ℕ) :
+    linfPeriodicDiscrepancy (fun n i ↦ Int.fract (X n i)) ≤
+      (3 / 2 : ℝ) ^ d * (2 * (N : ℝ) / ((K : ℝ) + 1) +
+        ∑ k ∈ erdosTuranFreqFinset d K, (1 / (erdosTuranWeight k : ℝ)) *
+          ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖) := by
+  let P : Fin N → Fin d → ℝ := fun n i ↦ Int.fract (X n i)
+  rw [linfPeriodicDiscrepancy_def]
+  refine csSup_le ⟨|localDiscrepancy P (periodicBox 0 0)|, 0, zero_mem_unitCube d, 0,
+    zero_mem_unitCube d, rfl⟩ ?_
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  let X' : Fin N → Fin d → ℝ := fun n i ↦ X n i - x i
+  let P' : Fin N → Fin d → ℝ := fun n i ↦ Int.fract (X' n i)
+  let t : Fin d → ℝ := fun i ↦ if x i < y i then y i - x i else 1 - (x i - y i)
+  have ht_mem : t ∈ Set.Icc (0 : Fin d → ℝ) 1 := by
+    refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩ <;>
+    · have hxi := mem_unitCube.mp hx i
+      have hyi := mem_unitCube.mp hy i
+      simp only [Pi.zero_apply, Pi.one_apply, t]
+      split_ifs <;> linarith [hxi.1, hxi.2, hyi.1, hyi.2]
+  have hcnt : pointCount P (periodicBox x y) = pointCount P' (axisBox 0 t) := by
+    apply Nat.cast_injective (R := ℝ)
+    rw [cast_pointCount_eq_sum_indicator, cast_pointCount_eq_sum_indicator]
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    have hiff : P' n ∈ axisBox 0 t ↔ P n ∈ periodicBox x y := by
+      simp only [mem_axisBox, mem_periodicBox, Pi.zero_apply, P', P, X', t]
+      exact forall_congr' fun i ↦
+        fract_sub_mem_Ico_iff_fract_mem_periodicIco
+          (mem_unitCube.mp hx i) (mem_unitCube.mp hy i) (X n i)
+    by_cases hn : P n ∈ periodicBox x y
+    · rw [Set.indicator_of_mem hn, Set.indicator_of_mem (hiff.mpr hn), Pi.one_apply, Pi.one_apply]
+    · rw [Set.indicator_of_notMem hn, Set.indicator_of_notMem (hiff.not.mpr hn)]
+  have hvol : volume.real (periodicBox x y) = volume.real (axisBox 0 t) := by
+    rw [volume_real_periodicBox hx hy, volume_real_axisBox_zero fun i ↦ ht_mem.1 i]
+  have hloc : localDiscrepancy P (periodicBox x y) = localDiscrepancy P' (axisBox 0 t) := by
+    rw [localDiscrepancy_def, localDiscrepancy_def, hcnt, hvol]
+  have hnorm_shift (k : Fin d → ℤ) :
+      ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X' n i)‖ =
+        ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖ := by
+    have hfac :
+        (∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X' n i)) =
+          CircleMethod.stdExp (-∑ i : Fin d, (k i : ℝ) * x i) *
+            ∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun n _ ↦ ?_
+      rw [← CircleMethod.stdExp_add]
+      congr 1
+      dsimp only [X']
+      simp_rw [mul_sub, Finset.sum_sub_distrib]
+      ring
+    rw [hfac, norm_mul, CircleMethod.norm_stdExp, one_mul]
+  rw [hloc]
+  simpa only [P', hnorm_shift] using abs_localDiscrepancy_fract_axisBox_le_cochrane X'
+    ⟨le_rfl, fun _ ↦ zero_le_one⟩ ht_mem ht_mem.1 K
+
+/-- **Multidimensional Erdős–Turán–Koksma–Szüsz Inequality** (unnormalized extreme $L_\infty$
+discrepancy; Cochrane, Drmota–Tichy). -/
+theorem linfExtremeDiscrepancy_fract_le_cochrane {d N : ℕ} (X : Fin N → Fin d → ℝ) (K : ℕ) :
+    linfExtremeDiscrepancy (fun n i ↦ Int.fract (X n i)) ≤
+      (3 / 2 : ℝ) ^ d * (2 * (N : ℝ) / ((K : ℝ) + 1) +
+        ∑ k ∈ erdosTuranFreqFinset d K, (1 / (erdosTuranWeight k : ℝ)) *
+          ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖) :=
+  (linfExtremeDiscrepancy_le_linfPeriodicDiscrepancy _).trans
+    (linfPeriodicDiscrepancy_fract_le_cochrane X K)
+
+/-- Unnormalized $L_\infty$ star discrepancy specialization of the multidimensional
+Erdős–Turán–Koksma–Szüsz inequality with Cochrane's constant $(3/2)^d$. -/
+theorem linfStarDiscrepancy_fract_le_cochrane {d N : ℕ} (X : Fin N → Fin d → ℝ) (K : ℕ) :
+    linfStarDiscrepancy (fun n i ↦ Int.fract (X n i)) ≤
+      (3 / 2 : ℝ) ^ d * (2 * (N : ℝ) / ((K : ℝ) + 1) +
+        ∑ k ∈ erdosTuranFreqFinset d K, (1 / (erdosTuranWeight k : ℝ)) *
+          ‖∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖) :=
+  (linfStarDiscrepancy_le_extreme _).trans (linfExtremeDiscrepancy_fract_le_cochrane X K)
+
+/-- **Normalized Multidimensional Erdős–Turán–Koksma–Szüsz Inequality** (Cochrane, Drmota–Tichy):
+for $N \ge 1$, dividing by $N$ bounds $D_N(\{X\}) / N$. -/
+theorem linfExtremeDiscrepancy_fract_div_le_cochrane {d N : ℕ} (hN : 1 ≤ N)
+    (X : Fin N → Fin d → ℝ) (K : ℕ) :
+    linfExtremeDiscrepancy (fun n i ↦ Int.fract (X n i)) / (N : ℝ) ≤
+      (3 / 2 : ℝ) ^ d * (2 / ((K : ℝ) + 1) +
+        ∑ k ∈ erdosTuranFreqFinset d K, (1 / (erdosTuranWeight k : ℝ)) *
+          ‖(1 / (N : ℂ)) *
+            ∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖) := by
+  have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
+  refine (div_le_iff₀ hN_pos).mpr ((linfExtremeDiscrepancy_fract_le_cochrane X K).trans_eq ?_)
+  rw [mul_assoc ((3 / 2 : ℝ) ^ d)]
+  congr 1
+  rw [add_mul, Finset.sum_mul]
+  congr 1
+  · ring
+  · refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [norm_mul, norm_div, norm_one, Complex.norm_natCast]
+    field_simp [hN_pos.ne']
+
+/-- Normalized $L_\infty$ star discrepancy specialization of the multidimensional
+Erdős–Turán–Koksma–Szüsz inequality for $N \ge 1$. -/
+theorem linfStarDiscrepancy_fract_div_le_cochrane {d N : ℕ} (hN : 1 ≤ N)
+    (X : Fin N → Fin d → ℝ) (K : ℕ) :
+    linfStarDiscrepancy (fun n i ↦ Int.fract (X n i)) / (N : ℝ) ≤
+      (3 / 2 : ℝ) ^ d * (2 / ((K : ℝ) + 1) +
+        ∑ k ∈ erdosTuranFreqFinset d K, (1 / (erdosTuranWeight k : ℝ)) *
+          ‖(1 / (N : ℂ)) *
+            ∑ n : Fin N, CircleMethod.stdExp (∑ i : Fin d, (k i : ℝ) * X n i)‖) :=
+  (div_le_div_of_nonneg_right (linfStarDiscrepancy_le_extreme _) (Nat.cast_nonneg N)).trans
+    (linfExtremeDiscrepancy_fract_div_le_cochrane hN X K)
+
 /-- **Unnormalized Multidimensional Erdős–Turán–Koksma Inequality (Periodic Discrepancy)**:
-by torus shift invariance of exponential-sum moduli, the periodic $L_\infty$ discrepancy
-$D_m^{\mathrm{per}}(\{\mathcal{Z}\})$ obeys the exact same bound with constant
-`erdosTuranConst d`. -/
+for every $d, m \in \mathbb{N}$, $N \ge 1$, and $z : \mathrm{Fin}\,m \to \mathrm{Fin}\,d \to
+\mathbb{R}$, the periodic $L_\infty$ discrepancy $D_m^{\mathrm{per}}(\{\mathcal{Z}\})$ obeys the
+Erdős–Turán–Koksma bound with constant `erdosTuranConst d`. -/
 theorem linfPeriodicDiscrepancy_fract_le_erdos_turan_koksma {d m N : ℕ} (hN : 1 ≤ N)
     (z : Fin m → Fin d → ℝ) :
     linfPeriodicDiscrepancy (fun j : Fin m ↦ fun i : Fin d ↦ Int.fract (z j i)) ≤
@@ -916,63 +934,55 @@ theorem linfPeriodicDiscrepancy_fract_le_erdos_turan_koksma {d m N : ℕ} (hN : 
         ∑ h ∈ erdosTuranFreqFinset d N,
           (1 / (erdosTuranWeight h : ℝ)) *
             ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i)‖) := by
-  let P : Fin m → Fin d → ℝ := fun j i ↦ Int.fract (z j i)
-  rw [linfPeriodicDiscrepancy_def]
-  refine csSup_le ⟨|localDiscrepancy P (periodicBox 0 0)|, 0, zero_mem_unitCube d, 0,
-    zero_mem_unitCube d, rfl⟩ ?_
-  rintro _ ⟨x, hx, y, hy, rfl⟩
-  let z' : Fin m → Fin d → ℝ := fun j i ↦ z j i - x i
-  let P' : Fin m → Fin d → ℝ := fun j i ↦ Int.fract (z' j i)
-  let t : Fin d → ℝ := fun i ↦ if x i < y i then y i - x i else 1 - (x i - y i)
-  have ht_mem : t ∈ Set.Icc (0 : Fin d → ℝ) 1 := by
-    refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
-    · have hxi := mem_unitCube.mp hx i
-      have hyi := mem_unitCube.mp hy i
-      simp only [Pi.zero_apply, t]
-      split_ifs <;> linarith [hxi.1, hxi.2, hyi.1, hyi.2]
-    · have hxi := mem_unitCube.mp hx i
-      have hyi := mem_unitCube.mp hy i
-      simp only [Pi.one_apply, t]
-      split_ifs <;> linarith [hxi.1, hxi.2, hyi.1, hyi.2]
-  have hcnt : pointCount P (periodicBox x y) = pointCount P' (axisBox 0 t) := by
-    apply Nat.cast_injective (R := ℝ)
-    rw [cast_pointCount_eq_sum_indicator, cast_pointCount_eq_sum_indicator]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hiff : P' j ∈ axisBox 0 t ↔ P j ∈ periodicBox x y := by
-      simp only [mem_axisBox, mem_periodicBox, Pi.zero_apply, P', P, z', t]
-      exact forall_congr' fun i ↦
-        fract_sub_mem_Ico_iff_fract_mem_periodicIco
-          (mem_unitCube.mp hx i) (mem_unitCube.mp hy i) (z j i)
-    by_cases hj : P j ∈ periodicBox x y
-    · rw [Set.indicator_of_mem hj, Set.indicator_of_mem (hiff.mpr hj), Pi.one_apply, Pi.one_apply]
-    · rw [Set.indicator_of_notMem hj, Set.indicator_of_notMem (hiff.not.mpr hj)]
-  have hvol : volume.real (periodicBox x y) = volume.real (axisBox 0 t) := by
-    rw [volume_real_periodicBox hx hy, volume_real_axisBox_zero fun i ↦ ht_mem.1 i]
-  have hloc : localDiscrepancy P (periodicBox x y) = localDiscrepancy P' (axisBox 0 t) := by
-    rw [localDiscrepancy_def, localDiscrepancy_def, hcnt, hvol]
-  have hnorm_shift (h : Fin d → ℤ) :
-      ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z' j i)‖ =
-        ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i)‖ := by
-    have hfac :
-        (∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z' j i)) =
-          CircleMethod.stdExp (-∑ i : Fin d, (h i : ℝ) * x i) *
-            ∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [← CircleMethod.stdExp_add]
-      congr 1
-      dsimp only [z']
-      simp_rw [mul_sub, Finset.sum_sub_distrib]
-      ring
-    rw [hfac, norm_mul, CircleMethod.norm_stdExp, one_mul]
-  rw [hloc]
-  refine (abs_localDiscrepancy_le_linfStarDiscrepancy P' ht_mem).trans ?_
-  simpa only [P', hnorm_shift] using linfStarDiscrepancy_fract_le_erdos_turan_koksma hN z'
+  cases d with
+  | zero =>
+    let P : Fin m → Fin 0 → ℝ := fun j i ↦ Int.fract (z j i)
+    have hzero : linfPeriodicDiscrepancy P = 0 := by
+      refine le_antisymm ?_ (linfPeriodicDiscrepancy_nonneg P)
+      rw [linfPeriodicDiscrepancy_def]
+      refine csSup_le ⟨|localDiscrepancy P (periodicBox 0 0)|, 0, zero_mem_unitCube 0, 0,
+        zero_mem_unitCube 0, rfl⟩ ?_
+      rintro _ ⟨x, hx, y, hy, rfl⟩
+      have hbox : periodicBox x y = Set.univ := by ext u; simp [mem_periodicBox]
+      have hcnt : pointCount P (periodicBox x y) = m := by
+        rw [hbox, pointCount_eq_card_filter]; simp
+      have hvol : volume.real (periodicBox x y) = 1 := by
+        rw [volume_real_periodicBox hx hy]; simp
+      rw [localDiscrepancy_def, hcnt, hvol, mul_one, sub_self, abs_zero]
+    rw [hzero]
+    exact mul_nonneg (erdosTuranConst_pos 0).le (add_nonneg (by positivity)
+      (Finset.sum_nonneg fun _ _ ↦ by positivity))
+  | succ d =>
+    have hcoch := linfPeriodicDiscrepancy_fract_le_cochrane z N
+    set S : ℝ := ∑ h ∈ erdosTuranFreqFinset (d + 1) N, (1 / (erdosTuranWeight h : ℝ)) *
+      ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin (d + 1), (h i : ℝ) * z j i)‖
+    have hS_nn : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ by positivity
+    have hpow : (3 / 2 : ℝ) ^ (d + 1) ≤ (2 : ℝ) ^ (d + 1) :=
+      pow_le_pow_left₀ (by norm_num) (by norm_num) (d + 1)
+    have hd2 : (2 : ℝ) ≤ ((d + 1 + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left 2 d
+    have hd1 : (1 : ℝ) ≤ ((d + 1 + 1 : ℕ) : ℝ) := by linarith
+    have hc_le : (3 / 2 : ℝ) ^ (d + 1) ≤ erdosTuranConst (d + 1) := by
+      rw [erdosTuranConst_def]
+      nlinarith [pow_nonneg (zero_le_two : (0 : ℝ) ≤ 2) (d + 1)]
+    have hc2_le : (3 / 2 : ℝ) ^ (d + 1) * 2 ≤ erdosTuranConst (d + 1) := by
+      rw [erdosTuranConst_def]
+      nlinarith [pow_nonneg (zero_le_two : (0 : ℝ) ≤ 2) (d + 1)]
+    have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
+    have hm_le : (m : ℝ) / ((N : ℝ) + 1) ≤ (m : ℝ) / (N : ℝ) :=
+      div_le_div_of_nonneg_left (Nat.cast_nonneg m) hN_pos (by linarith)
+    refine hcoch.trans ?_
+    calc (3 / 2 : ℝ) ^ (d + 1) * (2 * (m : ℝ) / ((N : ℝ) + 1) + S)
+        = ((3 / 2 : ℝ) ^ (d + 1) * 2) * ((m : ℝ) / ((N : ℝ) + 1)) +
+            (3 / 2 : ℝ) ^ (d + 1) * S := by ring
+      _ ≤ erdosTuranConst (d + 1) * ((m : ℝ) / (N : ℝ)) + erdosTuranConst (d + 1) * S :=
+          add_le_add (mul_le_mul hc2_le hm_le (by positivity) (erdosTuranConst_pos (d + 1)).le)
+            (mul_le_mul_of_nonneg_right hc_le hS_nn)
+      _ = erdosTuranConst (d + 1) * ((m : ℝ) / (N : ℝ) + S) := by ring
 
 /-- **Unnormalized Multidimensional Erdős–Turán–Koksma Inequality (Extreme Discrepancy)**:
 for every $d, m \in \mathbb{N}$, $N \ge 1$, and $z : \mathrm{Fin}\,m \to \mathrm{Fin}\,d \to
 \mathbb{R}$, the extreme discrepancy $D_m(\{\mathcal{Z}\})$ obeys the Erdős–Turán–Koksma bound
-with the same constant `erdosTuranConst d`. -/
+with constant `erdosTuranConst d`. -/
 theorem linfExtremeDiscrepancy_fract_le_erdos_turan_koksma {d m N : ℕ} (hN : 1 ≤ N)
     (z : Fin m → Fin d → ℝ) :
     linfExtremeDiscrepancy (fun j : Fin m ↦ fun i : Fin d ↦ Int.fract (z j i)) ≤
@@ -982,6 +992,20 @@ theorem linfExtremeDiscrepancy_fract_le_erdos_turan_koksma {d m N : ℕ} (hN : 1
             ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i)‖) :=
   (linfExtremeDiscrepancy_le_linfPeriodicDiscrepancy _).trans
     (linfPeriodicDiscrepancy_fract_le_erdos_turan_koksma hN z)
+
+/-- **Unnormalized Multidimensional Erdős–Turán–Koksma Inequality (Star Discrepancy)**:
+for every $d, m \in \mathbb{N}$, $N \ge 1$, and $z : \mathrm{Fin}\,m \to \mathrm{Fin}\,d \to
+\mathbb{R}$, the unnormalized $L_\infty$ star discrepancy satisfies the Erdős–Turán–Koksma bound
+with constant `erdosTuranConst d`. -/
+theorem linfStarDiscrepancy_fract_le_erdos_turan_koksma {d m N : ℕ} (hN : 1 ≤ N)
+    (z : Fin m → Fin d → ℝ) :
+    linfStarDiscrepancy (fun j : Fin m ↦ fun i : Fin d ↦ Int.fract (z j i)) ≤
+      erdosTuranConst d * ((m : ℝ) / (N : ℝ) +
+        ∑ h ∈ erdosTuranFreqFinset d N,
+          (1 / (erdosTuranWeight h : ℝ)) *
+            ‖∑ j : Fin m, CircleMethod.stdExp (∑ i : Fin d, (h i : ℝ) * z j i)‖) :=
+  (linfStarDiscrepancy_le_extreme _).trans
+    (linfExtremeDiscrepancy_fract_le_erdos_turan_koksma hN z)
 
 private lemma sum_fin_eq_sum_Icc_succ {M : Type*} [AddCommMonoid M] (m : ℕ) (f : ℕ → M) :
     (∑ k : Fin m, f (k.val + 1)) = ∑ j ∈ Finset.Icc 1 m, f j := by

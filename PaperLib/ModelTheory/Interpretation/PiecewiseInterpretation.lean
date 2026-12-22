@@ -45,6 +45,11 @@ focused and modular.)
   `FirstOrder.Language.exists_nontrivial_not_validIn_piecewise`,
   `FirstOrder.Language.not_piecewiseInterprets_completeTheory_punit_theoryR`: positive and
   negative non-vacuity witnesses.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -867,7 +872,7 @@ end OneDimBridgeAndTheory
 section NonVacuityWitnesses
 
 /-- Piece-dependent dimension function `(0 ↦ 1, 1 ↦ 2)` for `twoPieceArithInterp`. -/
-abbrev twoPieceDim (p : Fin 2) : ℕ := if p.1 = 0 then 1 else 2
+abbrev twoPieceDim (p : Fin 2) : ℕ := if p.val = 0 then 1 else 2
 
 /-- Piece evaluation term for `twoPieceArithInterp` in free context `γ ⊕ Fin 0`. -/
 def arithPieceTerm {γ : Type*} (pw : Fin 1 → γ) :
@@ -934,7 +939,7 @@ theorem exists_nontrivial_twoPiece_validIn :
       I.numPieces = 2 ∧
       (∃ p q : Fin I.numPieces, I.dim p = 1 ∧ I.dim q = 2 ∧
         ∃ (w : Fin I.paramDim → M) (x y : I.InterpretedDomain M w),
-          x.1.1 = p ∧ y.1.1 = q ∧ I.EquivRel M w x y) ∧
+          x.val.1 = p ∧ y.val.1 = q ∧ I.EquivRel M w x y) ∧
       I.paramDim = 1 ∧ I.ValidIn M := by
   refine ⟨ℕ, inferInstance, inferInstance, twoPieceArithInterp, rfl,
     ⟨0, 1, rfl, rfl, 0,

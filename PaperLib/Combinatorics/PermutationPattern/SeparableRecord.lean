@@ -50,6 +50,8 @@ symmetries across separable, sum-irreducible separable, and sum-reducible separa
   (DOI: `10.1007/978-3-642-17333-2`).
 - T. Kyle Petersen, *Eulerian Numbers*, Birkhäuser, 2015
   (DOI: `10.1007/978-1-4939-3091-3`).
+* Joanna N. Chen, Sergey Kitaev, Philip B. Zhang, *Distributions of statistics on separable
+  permutations*, arXiv:2404.18517 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

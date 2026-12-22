@@ -78,6 +78,8 @@ rings, the canonical shift construction `PaperLib.Sudoku.standard`, partial Sudo
   Cambridge University Press, 1999, `doi:10.1017/cbo9780511609589`.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed.,
   Cambridge University Press, 2012, `doi:10.1017/cbo9781139020411`.
+* Ralf Pöppel, *Linear Equations for Solving Partial Latin Squares and Sudokus*,
+  arXiv:2509.10472 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,13 +124,13 @@ theorem unitSymbolSum_eq_sum_range (n : ℕ) :
   | succ n ih => rw [unitSymbolSum_succ, Finset.sum_range_succ, ih]
 
 /-- The sum of `k.1 + 1` over `k : Fin n` equals `unitSymbolSum n`. -/
-theorem sum_fin_val_add_one (n : ℕ) : (∑ k : Fin n, (k.1 + 1)) = unitSymbolSum n := by
+theorem sum_fin_val_add_one (n : ℕ) : (∑ k : Fin n, (k.val + 1)) = unitSymbolSum n := by
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ k + 1) n, unitSymbolSum_eq_sum_range]
 
 /-- Over any semiring `R`, the sum of `((k.1 + 1 : ℕ) : R)` over `k : Fin n` equals
 `(unitSymbolSum n : R)`. -/
 theorem sum_fin_val_add_one_ring (n : ℕ) (R : Type*) [Semiring R] :
-    (∑ k : Fin n, ((k.1 + 1 : ℕ) : R)) = (unitSymbolSum n : R) := by
+    (∑ k : Fin n, ((k.val + 1 : ℕ) : R)) = (unitSymbolSum n : R) := by
   rw [← Nat.cast_sum, sum_fin_val_add_one]
 
 end UnitSymbolSum
@@ -160,50 +162,51 @@ lemma mod_mul_add_lt_of_lt {a b l m : ℕ} (hl : 0 < l) (hb : b < m) :
 lemma pos_left_of_fin_mul {l m : ℕ} (i : Fin (l * m)) : 0 < l := by
   refine Nat.pos_of_ne_zero fun h ↦ ?_
   cases h
-  exact Nat.not_lt_zero i.1 (by simpa using i.2)
+  exact Nat.not_lt_zero i.val (by simpa using i.isLt)
 
 /-- Positivity of the column-block factor `m` when `Fin (l * m)` is inhabited. -/
 lemma pos_right_of_fin_mul {l m : ℕ} (i : Fin (l * m)) : 0 < m := by
   refine Nat.pos_of_ne_zero fun h ↦ ?_
   cases h
-  exact Nat.not_lt_zero i.1 (by simpa using i.2)
+  exact Nat.not_lt_zero i.val (by simpa using i.isLt)
 
 /-- Maps block index `k : Fin (l * m)` and intra-block offset `p : Fin l × Fin m` to the global
 row-column coordinates in `Fin (l * m) × Fin (l * m)` of an `l × m` Sudoku grid (with `l` rows and
 `m` columns per block). -/
 def sudokuBlockCell (l m : ℕ) (k : Fin (l * m)) (p : Fin l × Fin m) :
     Fin (l * m) × Fin (l * m) :=
-  (⟨(k.1 / l) * l + p.1.1, div_mul_add_lt_of_lt k.2 p.1.2⟩,
-   ⟨(k.1 % l) * m + p.2.1, mod_mul_add_lt_of_lt (Nat.zero_lt_of_lt p.1.2) p.2.2⟩)
+  (⟨(k.val / l) * l + p.1.val, div_mul_add_lt_of_lt k.isLt p.1.isLt⟩,
+   ⟨(k.val % l) * m + p.2.val, mod_mul_add_lt_of_lt (Nat.zero_lt_of_lt p.1.isLt) p.2.isLt⟩)
 
 /-- Definitional unfolding of `sudokuBlockCell`. -/
 theorem sudokuBlockCell_def (l m : ℕ) (k : Fin (l * m)) (p : Fin l × Fin m) :
     sudokuBlockCell l m k p =
-      (⟨(k.1 / l) * l + p.1.1, div_mul_add_lt_of_lt k.2 p.1.2⟩,
-       ⟨(k.1 % l) * m + p.2.1, mod_mul_add_lt_of_lt (Nat.zero_lt_of_lt p.1.2) p.2.2⟩) := by
+      (⟨(k.val / l) * l + p.1.val, div_mul_add_lt_of_lt k.isLt p.1.isLt⟩,
+       ⟨(k.val % l) * m +
+           p.2.val, mod_mul_add_lt_of_lt (Nat.zero_lt_of_lt p.1.isLt) p.2.isLt⟩) := by
   rfl
 
 /-- Row coordinate of `sudokuBlockCell l m k p`. -/
 @[simp, grind =]
 theorem sudokuBlockCell_fst (l m : ℕ) (k : Fin (l * m)) (p : Fin l × Fin m) :
     (sudokuBlockCell l m k p).1 =
-      ⟨(k.1 / l) * l + p.1.1, div_mul_add_lt_of_lt k.2 p.1.2⟩ := by
+      ⟨(k.val / l) * l + p.1.val, div_mul_add_lt_of_lt k.isLt p.1.isLt⟩ := by
   rfl
 
 /-- Column coordinate of `sudokuBlockCell l m k p`. -/
 @[simp, grind =]
 theorem sudokuBlockCell_snd (l m : ℕ) (k : Fin (l * m)) (p : Fin l × Fin m) :
     (sudokuBlockCell l m k p).2 =
-      ⟨(k.1 % l) * m + p.2.1, mod_mul_add_lt_of_lt (Nat.zero_lt_of_lt p.1.2) p.2.2⟩ := by
+      ⟨(k.val % l) * m + p.2.val, mod_mul_add_lt_of_lt (Nat.zero_lt_of_lt p.1.isLt) p.2.isLt⟩ := by
   rfl
 
 /-- Subtraction-modulo formula `(sudokuBlockCell l m k p).1.1 = k.1 - k.1 % l + p.1.1` for the row
 index of a block cell. -/
 theorem sudokuBlockCell_fst_eq_sub_mod (l m : ℕ) (k : Fin (l * m)) (p : Fin l × Fin m) :
-    (sudokuBlockCell l m k p).1.1 = k.1 - k.1 % l + p.1.1 := by
-  have hdiv : (k.1 / l) * l + k.1 % l = k.1 := by
-    rw [mul_comm (k.1 / l) l]; exact Nat.div_add_mod k.1 l
-  change (k.1 / l) * l + p.1.1 = k.1 - k.1 % l + p.1.1
+    (sudokuBlockCell l m k p).1.val = k.val - k.val % l + p.1.val := by
+  have hdiv : (k.val / l) * l + k.val % l = k.val := by
+    rw [mul_comm (k.val / l) l]; exact Nat.div_add_mod k.val l
+  change (k.val / l) * l + p.1.val = k.val - k.val % l + p.1.val
   omega
 
 /-- Canonical bijection `Fin (l * m) × (Fin l × Fin m) ≃ Fin (l * m) × Fin (l * m)` between
@@ -212,40 +215,40 @@ def sudokuBlockEquiv (l m : ℕ) :
     Fin (l * m) × (Fin l × Fin m) ≃ Fin (l * m) × Fin (l * m) where
   toFun kp := sudokuBlockCell l m kp.1 kp.2
   invFun ij :=
-    (⟨(ij.1.1 / l) * l + ij.2.1 / m,
-        div_mul_add_lt_of_lt ij.1.2 (Nat.div_lt_of_lt_mul (Nat.mul_comm l m ▸ ij.2.2))⟩,
-      (⟨ij.1.1 % l, Nat.mod_lt ij.1.1 (pos_left_of_fin_mul ij.1)⟩,
-       ⟨ij.2.1 % m, Nat.mod_lt ij.2.1 (pos_right_of_fin_mul ij.2)⟩))
+    (⟨(ij.1.val / l) * l + ij.2.val / m,
+        div_mul_add_lt_of_lt ij.1.isLt (Nat.div_lt_of_lt_mul (Nat.mul_comm l m ▸ ij.2.isLt))⟩,
+      (⟨ij.1.val % l, Nat.mod_lt ij.1.val (pos_left_of_fin_mul ij.1)⟩,
+       ⟨ij.2.val % m, Nat.mod_lt ij.2.val (pos_right_of_fin_mul ij.2)⟩))
   left_inv kp := by
     rcases kp with ⟨k, p₁, p₂⟩
-    have hl : 0 < l := Nat.zero_lt_of_lt p₁.2
-    have hm : 0 < m := Nat.zero_lt_of_lt p₂.2
-    have hi_div : ((k.1 / l) * l + p₁.1) / l = k.1 / l := by
-      rw [mul_comm (k.1 / l) l, Nat.mul_add_div hl, Nat.div_eq_of_lt p₁.2, add_zero]
-    have hi_mod : ((k.1 / l) * l + p₁.1) % l = p₁.1 := by
-      rw [mul_comm (k.1 / l) l, Nat.mul_add_mod, Nat.mod_eq_of_lt p₁.2]
-    have hj_div : ((k.1 % l) * m + p₂.1) / m = k.1 % l := by
-      rw [mul_comm (k.1 % l) m, Nat.mul_add_div hm, Nat.div_eq_of_lt p₂.2, add_zero]
-    have hj_mod : ((k.1 % l) * m + p₂.1) % m = p₂.1 := by
-      rw [mul_comm (k.1 % l) m, Nat.mul_add_mod, Nat.mod_eq_of_lt p₂.2]
+    have hl : 0 < l := Nat.zero_lt_of_lt p₁.isLt
+    have hm : 0 < m := Nat.zero_lt_of_lt p₂.isLt
+    have hi_div : ((k.val / l) * l + p₁.val) / l = k.val / l := by
+      rw [mul_comm (k.val / l) l, Nat.mul_add_div hl, Nat.div_eq_of_lt p₁.isLt, add_zero]
+    have hi_mod : ((k.val / l) * l + p₁.val) % l = p₁.val := by
+      rw [mul_comm (k.val / l) l, Nat.mul_add_mod, Nat.mod_eq_of_lt p₁.isLt]
+    have hj_div : ((k.val % l) * m + p₂.val) / m = k.val % l := by
+      rw [mul_comm (k.val % l) m, Nat.mul_add_div hm, Nat.div_eq_of_lt p₂.isLt, add_zero]
+    have hj_mod : ((k.val % l) * m + p₂.val) % m = p₂.val := by
+      rw [mul_comm (k.val % l) m, Nat.mul_add_mod, Nat.mod_eq_of_lt p₂.isLt]
     ext
     · simp only [sudokuBlockCell_fst, sudokuBlockCell_snd, hi_div, hj_div]
-      rw [mul_comm (k.1 / l) l]; exact Nat.div_add_mod k.1 l
+      rw [mul_comm (k.val / l) l]; exact Nat.div_add_mod k.val l
     · exact hi_mod
     · exact hj_mod
   right_inv ij := by
     rcases ij with ⟨i, j⟩
     have hl : 0 < l := pos_left_of_fin_mul i
-    have hj_lt : j.1 / m < l := Nat.div_lt_of_lt_mul (Nat.mul_comm l m ▸ j.2)
-    have hk_div : ((i.1 / l) * l + j.1 / m) / l = i.1 / l := by
-      rw [mul_comm (i.1 / l) l, Nat.mul_add_div hl, Nat.div_eq_of_lt hj_lt, add_zero]
-    have hk_mod : ((i.1 / l) * l + j.1 / m) % l = j.1 / m := by
-      rw [mul_comm (i.1 / l) l, Nat.mul_add_mod, Nat.mod_eq_of_lt hj_lt]
+    have hj_lt : j.val / m < l := Nat.div_lt_of_lt_mul (Nat.mul_comm l m ▸ j.isLt)
+    have hk_div : ((i.val / l) * l + j.val / m) / l = i.val / l := by
+      rw [mul_comm (i.val / l) l, Nat.mul_add_div hl, Nat.div_eq_of_lt hj_lt, add_zero]
+    have hk_mod : ((i.val / l) * l + j.val / m) % l = j.val / m := by
+      rw [mul_comm (i.val / l) l, Nat.mul_add_mod, Nat.mod_eq_of_lt hj_lt]
     ext
     · simp only [sudokuBlockCell_fst, hk_div]
-      rw [mul_comm (i.1 / l) l]; exact Nat.div_add_mod i.1 l
+      rw [mul_comm (i.val / l) l]; exact Nat.div_add_mod i.val l
     · simp only [sudokuBlockCell_snd, hk_mod]
-      rw [mul_comm (j.1 / m) m]; exact Nat.div_add_mod j.1 m
+      rw [mul_comm (j.val / m) m]; exact Nat.div_add_mod j.val m
 
 /-- Evaluating `sudokuBlockEquiv l m` at `(k, p)` returns `sudokuBlockCell l m k p`. -/
 @[simp] theorem sudokuBlockEquiv_apply (l m : ℕ) (k : Fin (l * m)) (p : Fin l × Fin m) :
@@ -255,10 +258,10 @@ def sudokuBlockEquiv (l m : ℕ) :
 offset of cell `(i, j)`. -/
 @[simp] theorem sudokuBlockEquiv_symm_apply (l m : ℕ) (i j : Fin (l * m)) :
     (sudokuBlockEquiv l m).symm (i, j) =
-      (⟨(i.1 / l) * l + j.1 / m,
-          div_mul_add_lt_of_lt i.2 (Nat.div_lt_of_lt_mul (Nat.mul_comm l m ▸ j.2))⟩,
-        (⟨i.1 % l, Nat.mod_lt i.1 (pos_left_of_fin_mul i)⟩,
-         ⟨j.1 % m, Nat.mod_lt j.1 (pos_right_of_fin_mul j)⟩)) := by
+      (⟨(i.val / l) * l + j.val / m,
+          div_mul_add_lt_of_lt i.isLt (Nat.div_lt_of_lt_mul (Nat.mul_comm l m ▸ j.isLt))⟩,
+        (⟨i.val % l, Nat.mod_lt i.val (pos_left_of_fin_mul i)⟩,
+         ⟨j.val % m, Nat.mod_lt j.val (pos_right_of_fin_mul j)⟩)) := by
   rfl
 
 end BlockDecomposition
@@ -349,26 +352,26 @@ theorem isSudoku_iff_surjective {l m : ℕ} {S : Fin (l * m) → Fin (l * m) →
 /-- Every row of a Latin square on `Fin n` has 1-based symbol sum `unitSymbolSum n`. -/
 theorem IsLatinSquare.row_sum_eq {n : ℕ} {L : Fin n → Fin n → Fin n}
     (hL : IsLatinSquare L) (i : Fin n) :
-    (∑ j : Fin n, ((L i j).1 + 1)) = unitSymbolSum n := by
+    (∑ j : Fin n, ((L i j).val + 1)) = unitSymbolSum n := by
   refine (Fintype.sum_bijective (L i) (hL.1 i)
-    (fun j ↦ (L i j).1 + 1) (fun k ↦ k.1 + 1) fun _ ↦ rfl).trans ?_
+    (fun j ↦ (L i j).val + 1) (fun k ↦ k.val + 1) fun _ ↦ rfl).trans ?_
   exact sum_fin_val_add_one n
 
 /-- Every column of a Latin square on `Fin n` has 1-based symbol sum `unitSymbolSum n`. -/
 theorem IsLatinSquare.col_sum_eq {n : ℕ} {L : Fin n → Fin n → Fin n}
     (hL : IsLatinSquare L) (j : Fin n) :
-    (∑ i : Fin n, ((L i j).1 + 1)) = unitSymbolSum n := by
+    (∑ i : Fin n, ((L i j).val + 1)) = unitSymbolSum n := by
   refine (Fintype.sum_bijective (fun i ↦ L i j) (hL.2 j)
-    (fun i ↦ (L i j).1 + 1) (fun k ↦ k.1 + 1) fun _ ↦ rfl).trans ?_
+    (fun i ↦ (L i j).val + 1) (fun k ↦ k.val + 1) fun _ ↦ rfl).trans ?_
   exact sum_fin_val_add_one n
 
 /-- Over any commutative ring `R`, every row of a Latin square on `Fin n` has 1-based symbol sum
 `(unitSymbolSum n : R)`. -/
 theorem IsLatinSquare.row_sum_eq_ring {n : ℕ} {L : Fin n → Fin n → Fin n}
     (hL : IsLatinSquare L) (R : Type*) [CommRing R] (i : Fin n) :
-    (∑ j : Fin n, ((L i j).1 + 1 : R)) = (unitSymbolSum n : R) := by
-  have hsum : (∑ j : Fin n, ((L i j).1 + 1 : R)) =
-      ((∑ j : Fin n, ((L i j).1 + 1) : ℕ) : R) := by
+    (∑ j : Fin n, ((L i j).val + 1 : R)) = (unitSymbolSum n : R) := by
+  have hsum : (∑ j : Fin n, ((L i j).val + 1 : R)) =
+      ((∑ j : Fin n, ((L i j).val + 1) : ℕ) : R) := by
     push_cast; rfl
   rw [hsum, IsLatinSquare.row_sum_eq hL i]
 
@@ -376,47 +379,47 @@ theorem IsLatinSquare.row_sum_eq_ring {n : ℕ} {L : Fin n → Fin n → Fin n}
 `(unitSymbolSum n : R)`. -/
 theorem IsLatinSquare.col_sum_eq_ring {n : ℕ} {L : Fin n → Fin n → Fin n}
     (hL : IsLatinSquare L) (R : Type*) [CommRing R] (j : Fin n) :
-    (∑ i : Fin n, ((L i j).1 + 1 : R)) = (unitSymbolSum n : R) := by
-  have hsum : (∑ i : Fin n, ((L i j).1 + 1 : R)) =
-      ((∑ i : Fin n, ((L i j).1 + 1) : ℕ) : R) := by
+    (∑ i : Fin n, ((L i j).val + 1 : R)) = (unitSymbolSum n : R) := by
+  have hsum : (∑ i : Fin n, ((L i j).val + 1 : R)) =
+      ((∑ i : Fin n, ((L i j).val + 1) : ℕ) : R) := by
     push_cast; rfl
   rw [hsum, IsLatinSquare.col_sum_eq hL j]
 
 /-- Every row of an `l × m` Sudoku has 1-based symbol sum `unitSymbolSum (l * m)`. -/
 theorem IsSudoku.row_sum_eq {l m : ℕ} {S : Fin (l * m) → Fin (l * m) → Fin (l * m)}
     (hS : IsSudoku l m S) (i : Fin (l * m)) :
-    (∑ j : Fin (l * m), ((S i j).1 + 1)) = unitSymbolSum (l * m) :=
+    (∑ j : Fin (l * m), ((S i j).val + 1)) = unitSymbolSum (l * m) :=
   IsLatinSquare.row_sum_eq hS.isLatinSquare i
 
 /-- Every column of an `l × m` Sudoku has 1-based symbol sum `unitSymbolSum (l * m)`. -/
 theorem IsSudoku.col_sum_eq {l m : ℕ} {S : Fin (l * m) → Fin (l * m) → Fin (l * m)}
     (hS : IsSudoku l m S) (j : Fin (l * m)) :
-    (∑ i : Fin (l * m), ((S i j).1 + 1)) = unitSymbolSum (l * m) :=
+    (∑ i : Fin (l * m), ((S i j).val + 1)) = unitSymbolSum (l * m) :=
   IsLatinSquare.col_sum_eq hS.isLatinSquare j
 
 /-- Every `l × m` block of an `l × m` Sudoku has 1-based symbol sum `unitSymbolSum (l * m)`. -/
 theorem IsSudoku.block_sum_eq {l m : ℕ} {S : Fin (l * m) → Fin (l * m) → Fin (l * m)}
     (hS : IsSudoku l m S) (k : Fin (l * m)) :
     (∑ p : Fin l × Fin m,
-      ((S (sudokuBlockCell l m k p).1 (sudokuBlockCell l m k p).2).1 + 1)) =
+      ((S (sudokuBlockCell l m k p).1 (sudokuBlockCell l m k p).2).val + 1)) =
       unitSymbolSum (l * m) := by
   refine (Fintype.sum_bijective
     (fun p : Fin l × Fin m ↦ S (sudokuBlockCell l m k p).1 (sudokuBlockCell l m k p).2)
-    (hS.block_bijective k) _ (fun s : Fin (l * m) ↦ s.1 + 1) fun _ ↦ rfl).trans ?_
+    (hS.block_bijective k) _ (fun s : Fin (l * m) ↦ s.val + 1) fun _ ↦ rfl).trans ?_
   exact sum_fin_val_add_one (l * m)
 
 /-- Over any commutative ring `R`, every row of an `l × m` Sudoku has 1-based symbol sum
 `(unitSymbolSum (l * m) : R)`. -/
 theorem IsSudoku.row_sum_eq_ring {l m : ℕ} {S : Fin (l * m) → Fin (l * m) → Fin (l * m)}
     (hS : IsSudoku l m S) (R : Type*) [CommRing R] (i : Fin (l * m)) :
-    (∑ j : Fin (l * m), ((S i j).1 + 1 : R)) = (unitSymbolSum (l * m) : R) :=
+    (∑ j : Fin (l * m), ((S i j).val + 1 : R)) = (unitSymbolSum (l * m) : R) :=
   IsLatinSquare.row_sum_eq_ring hS.isLatinSquare R i
 
 /-- Over any commutative ring `R`, every column of an `l × m` Sudoku has 1-based symbol sum
 `(unitSymbolSum (l * m) : R)`. -/
 theorem IsSudoku.col_sum_eq_ring {l m : ℕ} {S : Fin (l * m) → Fin (l * m) → Fin (l * m)}
     (hS : IsSudoku l m S) (R : Type*) [CommRing R] (j : Fin (l * m)) :
-    (∑ i : Fin (l * m), ((S i j).1 + 1 : R)) = (unitSymbolSum (l * m) : R) :=
+    (∑ i : Fin (l * m), ((S i j).val + 1 : R)) = (unitSymbolSum (l * m) : R) :=
   IsLatinSquare.col_sum_eq_ring hS.isLatinSquare R j
 
 /-- Over any commutative ring `R`, every `l × m` block of an `l × m` Sudoku has 1-based symbol sum
@@ -424,12 +427,12 @@ theorem IsSudoku.col_sum_eq_ring {l m : ℕ} {S : Fin (l * m) → Fin (l * m) �
 theorem IsSudoku.block_sum_eq_ring {l m : ℕ} {S : Fin (l * m) → Fin (l * m) → Fin (l * m)}
     (hS : IsSudoku l m S) (R : Type*) [CommRing R] (k : Fin (l * m)) :
     (∑ p : Fin l × Fin m,
-      ((S (sudokuBlockCell l m k p).1 (sudokuBlockCell l m k p).2).1 + 1 : R)) =
+      ((S (sudokuBlockCell l m k p).1 (sudokuBlockCell l m k p).2).val + 1 : R)) =
       (unitSymbolSum (l * m) : R) := by
   have hsum : (∑ p : Fin l × Fin m,
-      ((S (sudokuBlockCell l m k p).1 (sudokuBlockCell l m k p).2).1 + 1 : R)) =
+      ((S (sudokuBlockCell l m k p).1 (sudokuBlockCell l m k p).2).val + 1 : R)) =
       ((∑ p : Fin l × Fin m,
-        ((S (sudokuBlockCell l m k p).1 (sudokuBlockCell l m k p).2).1 + 1) : ℕ) : R) := by
+        ((S (sudokuBlockCell l m k p).1 (sudokuBlockCell l m k p).2).val + 1) : ℕ) : R) := by
     push_cast; rfl
   rw [hsum, hS.block_sum_eq k]
 
@@ -556,85 +559,87 @@ private lemma mod_eq_mod_add_cancel {a b c n : ℕ} (hb : b < n) (hc : c < n)
 /-- Verification that the standard cyclic-shift formula defines an `l × m` Sudoku. -/
 lemma isSudoku_standard (l m : ℕ) :
     IsSudoku l m fun i j : Fin (l * m) ↦
-      ⟨((i.1 % l) * m + i.1 / l + j.1) % (l * m),
-        Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩ := by
+      ⟨((i.val % l) * m + i.val / l + j.val) % (l * m),
+        Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩ := by
   rw [isSudoku_iff_injective]
   refine ⟨fun i j₁ j₂ h ↦ ?_, fun j i₁ i₂ h ↦ ?_, fun k p q h ↦ ?_⟩
   · have hv := congrArg Fin.val h
     dsimp only at hv
-    exact Fin.ext (mod_eq_mod_add_cancel j₁.2 j₂.2 hv)
+    exact Fin.ext (mod_eq_mod_add_cancel j₁.isLt j₂.isLt hv)
   · have hl : 0 < l := pos_left_of_fin_mul i₁
     have hm : 0 < m := pos_right_of_fin_mul i₁
-    have hdiv₁ : i₁.1 / l < m := Nat.div_lt_of_lt_mul i₁.2
-    have hdiv₂ : i₂.1 / l < m := Nat.div_lt_of_lt_mul i₂.2
-    have hs₁ : (i₁.1 % l) * m + i₁.1 / l < l * m := mod_mul_add_lt_of_lt hl hdiv₁
-    have hs₂ : (i₂.1 % l) * m + i₂.1 / l < l * m := mod_mul_add_lt_of_lt hl hdiv₂
+    have hdiv₁ : i₁.val / l < m := Nat.div_lt_of_lt_mul i₁.isLt
+    have hdiv₂ : i₂.val / l < m := Nat.div_lt_of_lt_mul i₂.isLt
+    have hs₁ : (i₁.val % l) * m + i₁.val / l < l * m := mod_mul_add_lt_of_lt hl hdiv₁
+    have hs₂ : (i₂.val % l) * m + i₂.val / l < l * m := mod_mul_add_lt_of_lt hl hdiv₂
     have hv := congrArg Fin.val h
     dsimp only at hv
-    rw [add_comm _ j.1, add_comm _ j.1] at hv
+    rw [add_comm _ j.val, add_comm _ j.val] at hv
     have hs := mod_eq_mod_add_cancel hs₁ hs₂ hv
-    have hmod_eq : i₁.1 % l = i₂.1 % l := by
+    have hmod_eq : i₁.val % l = i₂.val % l := by
       have hd := congrArg (· / m) hs
-      rwa [mul_comm (i₁.1 % l) m, Nat.mul_add_div hm, Nat.div_eq_of_lt hdiv₁, add_zero,
-        mul_comm (i₂.1 % l) m, Nat.mul_add_div hm, Nat.div_eq_of_lt hdiv₂, add_zero] at hd
-    have hdiv_eq : i₁.1 / l = i₂.1 / l := by
+      rwa [mul_comm (i₁.val % l) m, Nat.mul_add_div hm, Nat.div_eq_of_lt hdiv₁, add_zero,
+        mul_comm (i₂.val % l) m, Nat.mul_add_div hm, Nat.div_eq_of_lt hdiv₂, add_zero] at hd
+    have hdiv_eq : i₁.val / l = i₂.val / l := by
       have hrm := congrArg (· % m) hs
-      rwa [mul_comm (i₁.1 % l) m, Nat.mul_add_mod, Nat.mod_eq_of_lt hdiv₁,
-        mul_comm (i₂.1 % l) m, Nat.mul_add_mod, Nat.mod_eq_of_lt hdiv₂] at hrm
+      rwa [mul_comm (i₁.val % l) m, Nat.mul_add_mod, Nat.mod_eq_of_lt hdiv₁,
+        mul_comm (i₂.val % l) m, Nat.mul_add_mod, Nat.mod_eq_of_lt hdiv₂] at hrm
     ext
-    rw [← Nat.div_add_mod i₁.1 l, ← Nat.div_add_mod i₂.1 l, hdiv_eq, hmod_eq]
+    rw [← Nat.div_add_mod i₁.val l, ← Nat.div_add_mod i₂.val l, hdiv_eq, hmod_eq]
   · rcases p with ⟨p₁, p₂⟩
     rcases q with ⟨q₁, q₂⟩
-    have hl : 0 < l := Nat.zero_lt_of_lt p₁.2
-    have hm : 0 < m := Nat.zero_lt_of_lt p₂.2
+    have hl : 0 < l := Nat.zero_lt_of_lt p₁.isLt
+    have hm : 0 < m := Nat.zero_lt_of_lt p₂.isLt
     have hv := congrArg Fin.val h
     simp only [sudokuBlockCell_fst, sudokuBlockCell_snd] at hv
-    rw [mul_comm (k.1 / l) l, Nat.mul_add_mod, Nat.mod_eq_of_lt p₁.2,
-      Nat.mul_add_div hl, Nat.div_eq_of_lt p₁.2, add_zero,
-      Nat.mul_add_mod, Nat.mod_eq_of_lt q₁.2,
-      Nat.mul_add_div hl, Nat.div_eq_of_lt q₁.2, add_zero] at hv
+    rw [mul_comm (k.val / l) l, Nat.mul_add_mod, Nat.mod_eq_of_lt p₁.isLt,
+      Nat.mul_add_div hl, Nat.div_eq_of_lt p₁.isLt, add_zero,
+      Nat.mul_add_mod, Nat.mod_eq_of_lt q₁.isLt,
+      Nat.mul_add_div hl, Nat.div_eq_of_lt q₁.isLt, add_zero] at hv
     have hrearr : ∀ a b c d : ℕ, a * m + b + (c * m + d) = (b + c * m) + (a * m + d) := by
       intros; ring
-    rw [hrearr p₁.1 (k.1 / l) (k.1 % l) p₂.1, hrearr q₁.1 (k.1 / l) (k.1 % l) q₂.1] at hv
-    have hp_lt : p₁.1 * m + p₂.1 < l * m := by
-      have hp1 : p₁.1 + 1 ≤ l := p₁.2
-      have hmul : (p₁.1 + 1) * m ≤ l * m := Nat.mul_le_mul_right m hp1
+    rw [hrearr p₁.val (k.val / l) (k.val % l) p₂.val, hrearr q₁.val (k.val / l)
+        (k.val % l) q₂.val] at hv
+    have hp_lt : p₁.val * m + p₂.val < l * m := by
+      have hp1 : p₁.val + 1 ≤ l := p₁.isLt
+      have hmul : (p₁.val + 1) * m ≤ l * m := Nat.mul_le_mul_right m hp1
       rw [Nat.add_one_mul] at hmul
-      exact lt_of_lt_of_le (Nat.add_lt_add_left p₂.2 _) hmul
-    have hq_lt : q₁.1 * m + q₂.1 < l * m := by
-      have hq1 : q₁.1 + 1 ≤ l := q₁.2
-      have hmul : (q₁.1 + 1) * m ≤ l * m := Nat.mul_le_mul_right m hq1
+      exact lt_of_lt_of_le (Nat.add_lt_add_left p₂.isLt _) hmul
+    have hq_lt : q₁.val * m + q₂.val < l * m := by
+      have hq1 : q₁.val + 1 ≤ l := q₁.isLt
+      have hmul : (q₁.val + 1) * m ≤ l * m := Nat.mul_le_mul_right m hq1
       rw [Nat.add_one_mul] at hmul
-      exact lt_of_lt_of_le (Nat.add_lt_add_left q₂.2 _) hmul
+      exact lt_of_lt_of_le (Nat.add_lt_add_left q₂.isLt _) hmul
     have hpq := mod_eq_mod_add_cancel hp_lt hq_lt hv
-    have h1 : p₁.1 = q₁.1 := by
+    have h1 : p₁.val = q₁.val := by
       have hd := congrArg (· / m) hpq
-      rwa [mul_comm p₁.1 m, Nat.mul_add_div hm, Nat.div_eq_of_lt p₂.2, add_zero,
-        mul_comm q₁.1 m, Nat.mul_add_div hm, Nat.div_eq_of_lt q₂.2, add_zero] at hd
-    have h2 : p₂.1 = q₂.1 := by
+      rwa [mul_comm p₁.val m, Nat.mul_add_div hm, Nat.div_eq_of_lt p₂.isLt, add_zero,
+        mul_comm q₁.val m, Nat.mul_add_div hm, Nat.div_eq_of_lt q₂.isLt, add_zero] at hd
+    have h2 : p₂.val = q₂.val := by
       have hrm := congrArg (· % m) hpq
-      rwa [mul_comm p₁.1 m, Nat.mul_add_mod, Nat.mod_eq_of_lt p₂.2,
-        mul_comm q₁.1 m, Nat.mul_add_mod, Nat.mod_eq_of_lt q₂.2] at hrm
+      rwa [mul_comm p₁.val m, Nat.mul_add_mod, Nat.mod_eq_of_lt p₂.isLt,
+        mul_comm q₁.val m, Nat.mul_add_mod, Nat.mod_eq_of_lt q₂.isLt] at hrm
     ext <;> assumption
 
 /-- The standard cyclic-shift `l × m` Sudoku on `Fin (l * m)`, with `(i, j)`-entry
 `((i.1 % l) * m + i.1 / l + j.1) % (l * m)`. -/
 def standard (l m : ℕ) : Sudoku l m where
   toFun i j :=
-    ⟨((i.1 % l) * m + i.1 / l + j.1) % (l * m), Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩
+    ⟨((i.val % l) * m + i.val / l + j.val) % (l * m), Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩
   isSudoku' := isSudoku_standard l m
 
 /-- Definitional unfolding of `Sudoku.standard`. -/
 theorem standard_def (l m : ℕ) :
     Sudoku.standard l m =
-      ⟨fun i j ↦ ⟨((i.1 % l) * m + i.1 / l + j.1) % (l * m),
-        Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩, isSudoku_standard l m⟩ := by rfl
+      ⟨fun i j ↦ ⟨((i.val % l) * m + i.val / l + j.val) % (l * m),
+        Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩, isSudoku_standard l m⟩ := by rfl
 
 /-- Evaluating `Sudoku.standard l m` at `(i, j)` returns
 `⟨((i.1 % l) * m + i.1 / l + j.1) % (l * m), ...⟩`. -/
 @[simp, grind =] theorem standard_apply (l m : ℕ) (i j : Fin (l * m)) :
     Sudoku.standard l m i j =
-      ⟨((i.1 % l) * m + i.1 / l + j.1) % (l * m), Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩ := by
+      ⟨((i.val % l) * m + i.val / l +
+          j.val) % (l * m), Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩ := by
   rfl
 
 /-- Every `l × m` Sudoku type `Sudoku l m` is inhabited by `Sudoku.standard l m`. -/

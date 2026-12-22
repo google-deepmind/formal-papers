@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.GroupTheory.Automorphism.RoseNorm
+public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 public import PaperLib.GroupTheory.OneRelator.MagnusHelpers
 public import Mathlib.GroupTheory.SemidirectProduct
 
@@ -35,7 +35,8 @@ induction on one-relator groups:
 ## Main declarations
 
 - `FreeGroup.expSumHom`, `FreeGroup.listExpSum`: exponent-sum homomorphism and word-level exponent
-  sum (interoperating with `FreeGroup.expSum` from `PaperLib.GroupTheory.Automorphism.RoseNorm`).
+  sum (interoperating with `FreeGroup.expSum` from
+  `TauCeti.GroupTheory.FreeGroup.Abelianization.Basic`).
 - `FreeGroup.rsAction`, `FreeGroup.rsSemidirectHom`, `FreeGroup.rsEval`, `FreeGroup.rsRewrite`:
   Reidemeister–Schreier semidirect-product homomorphism and evaluation inverse for a generator $t$.
 - `FreeGroup.rsRewriteList`, `FreeGroup.isCyclicallyReduced_rsRewriteList`,
@@ -44,6 +45,11 @@ induction on one-relator groups:
 - `FreeGroup.magnusSubst'`, `FreeGroup.expSum_magnusSubst'_eq_zero`,
   `FreeGroup.not_isProperPower_magnusSubst'`,
   `FreeGroup.nonYCount_reduceCyclically_magnusSubst'_lt`: Magnus's Case 2 substitution.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,26 +72,27 @@ def expSumHom (t : α) : FreeGroup α →* Multiplicative ℤ :=
     expSumHom t (FreeGroup.of a) = 1 := by simp [expSumHom, h]
 
 private lemma toAdd_expSumHom (t : α) (w : FreeGroup α) :
-    Multiplicative.toAdd (expSumHom t w) = expSum t w := by
+    Multiplicative.toAdd (expSumHom t w) = Multiplicative.toAdd (FreeGroup.expSum w) t := by
   induction w using FreeGroup.induction_on with
   | one => simp
   | of a =>
     by_cases ha : a = t
-    · subst ha; simp
-    · simp [ha]
+    · subst ha; simp [FreeGroup.expSum_of]
+    · simp [ha, FreeGroup.expSum_of]
   | inv_of a =>
     by_cases ha : a = t
-    · subst ha; simp
-    · simp [ha]
+    · subst ha; simp [FreeGroup.expSum_of]
+    · simp [ha, FreeGroup.expSum_of]
   | mul u v ihu ihv =>
-    rw [_root_.map_mul, toAdd_mul, expSum_mul, ihu, ihv]
+    rw [(expSumHom t).map_mul, FreeGroup.expSum.map_mul, toAdd_mul, toAdd_mul, Pi.add_apply,
+      ihu, ihv]
 
-omit [DecidableEq α] in
-theorem expSum_of_eq (t : α) : expSum t (FreeGroup.of t) = 1 :=
-  expSum_of_self t
+theorem expSum_of_eq (t : α) :
+    Multiplicative.toAdd (FreeGroup.expSum (FreeGroup.of t)) t = 1 := by
+  simp [FreeGroup.expSum_of]
 
 theorem expSumHom_eq_one_iff (t : α) (w : FreeGroup α) :
-    expSumHom t w = 1 ↔ expSum t w = 0 := by
+    expSumHom t w = 1 ↔ Multiplicative.toAdd (FreeGroup.expSum w) t = 0 := by
   rw [← toAdd_expSumHom]
   change expSumHom t w = Multiplicative.ofAdd (0 : ℤ) ↔ Multiplicative.toAdd (expSumHom t w) = 0
   constructor
@@ -120,28 +127,31 @@ private lemma mk_cons_eq (a : α) (b : Bool) (L : List (α × Bool)) :
   cases b <;> rfl
 
 theorem expSum_mk (t : α) (L : List (α × Bool)) :
-    expSum t (FreeGroup.mk L) = listExpSum t L := by
+    Multiplicative.toAdd (FreeGroup.expSum (FreeGroup.mk L)) t = listExpSum t L := by
   induction L with
   | nil =>
     have h1 : FreeGroup.mk ([] : List (α × Bool)) = 1 := rfl
-    rw [h1, expSum_one, listExpSum_nil]
+    rw [h1, FreeGroup.expSum.map_one, toAdd_one, Pi.zero_apply, listExpSum_nil]
   | cons p L ih =>
     rcases p with ⟨a, b⟩
-    rw [mk_cons_eq, expSum_mul, ih, listExpSum_cons]
+    rw [mk_cons_eq, FreeGroup.expSum.map_mul, toAdd_mul, Pi.add_apply, ih, listExpSum_cons]
+    congr 1
     by_cases ha : a = t
     · subst ha
-      cases b <;> simp
-    · cases b <;> simp [ha]
+      cases b <;> simp [FreeGroup.expSum_of]
+    · cases b <;> simp [ha, FreeGroup.expSum_of]
 
 theorem expSum_eq_listExpSum_toWord (t : α) (w : FreeGroup α) :
-    expSum t w = listExpSum t w.toWord := by
+    Multiplicative.toAdd (FreeGroup.expSum w) t = listExpSum t w.toWord := by
   rw [← expSum_mk, FreeGroup.mk_toWord]
 
-omit [DecidableEq α] in
 theorem expSum_eq_of_isConj (t : α) {u v : FreeGroup α} (h : IsConj u v) :
-    expSum t u = expSum t v := by
+    Multiplicative.toAdd (FreeGroup.expSum u) t =
+      Multiplicative.toAdd (FreeGroup.expSum v) t := by
   obtain ⟨c, hc⟩ := isConj_iff.mp h
-  rw [← hc, expSum_conj]
+  rw [← hc, FreeGroup.expSum.map_mul, FreeGroup.expSum.map_mul, FreeGroup.expSum.map_inv,
+    toAdd_mul, toAdd_mul, toAdd_inv, Pi.add_apply, Pi.add_apply, Pi.neg_apply]
+  ring
 
 end ExpSum
 
@@ -163,35 +173,19 @@ theorem rsShiftAut_of (t : α) (k : ℤ) (x : {x : α // x ≠ t}) (i : ℤ) :
 def rsAction (t : α) : Multiplicative ℤ →* MulAut (FreeGroup ({x : α // x ≠ t} × ℤ)) where
   toFun k := rsShiftAut t (Multiplicative.toAdd k)
   map_one' := by
-    ext w
-    induction w using FreeGroup.induction_on with
-    | one => simp
-    | of p => rcases p with ⟨x, i⟩; simp
-    | inv_of p => rcases p with ⟨x, i⟩; simp
-    | mul u v ihu ihv =>
-      change rsShiftAut t 0 (u * v) = u * v
-      rw [_root_.map_mul]
-      exact congrArg₂ (· * ·) ihu ihv
+    apply MulEquiv.toMonoidHom_injective
+    apply FreeGroup.ext_hom
+    rintro ⟨x, i⟩
+    simp
   map_mul' k₁ k₂ := by
-    ext w
-    induction w using FreeGroup.induction_on with
-    | one => simp
-    | of p =>
-      rcases p with ⟨x, i⟩
-      simp only [toAdd_mul, rsShiftAut_of, MulAut.mul_apply]
-      congr 2; ring
-    | inv_of p =>
-      rcases p with ⟨x, i⟩
-      change rsShiftAut t (Multiplicative.toAdd (k₁ * k₂)) (FreeGroup.of (x, i))⁻¹ =
-        rsShiftAut t (Multiplicative.toAdd k₁)
-          (rsShiftAut t (Multiplicative.toAdd k₂) (FreeGroup.of (x, i))⁻¹)
-      simp only [_root_.map_inv, toAdd_mul, rsShiftAut_of]
-      congr 3; ring
-    | mul u v ihu ihv =>
-      change rsShiftAut t (Multiplicative.toAdd (k₁ * k₂)) (u * v) =
-        (rsShiftAut t (Multiplicative.toAdd k₁) * rsShiftAut t (Multiplicative.toAdd k₂)) (u * v)
-      rw [MulEquiv.map_mul, MulEquiv.map_mul]
-      exact congrArg₂ (· * ·) ihu ihv
+    apply MulEquiv.toMonoidHom_injective
+    apply FreeGroup.ext_hom
+    rintro ⟨x, i⟩
+    change rsShiftAut t (Multiplicative.toAdd (k₁ * k₂)) (FreeGroup.of (x, i)) =
+      rsShiftAut t (Multiplicative.toAdd k₁)
+        (rsShiftAut t (Multiplicative.toAdd k₂) (FreeGroup.of (x, i)))
+    simp only [toAdd_mul, rsShiftAut_of]
+    congr 2; ring
 
 @[simp]
 theorem rsAction_ofAdd_of (t : α) (k : ℤ) (x : {x : α // x ≠ t}) (i : ℤ) :
@@ -201,12 +195,12 @@ theorem rsAction_ofAdd_of (t : α) (k : ℤ) (x : {x : α // x ≠ t}) (i : ℤ)
 /-- Evaluation homomorphism `FreeGroup ({x // x ≠ t} × ℤ) →* FreeGroup α` sending
 `(x, i) ↦ t^i * x * t^{-i}`. -/
 def rsEval (t : α) : FreeGroup ({x : α // x ≠ t} × ℤ) →* FreeGroup α :=
-  FreeGroup.lift fun p ↦ FreeGroup.of t ^ p.2 * FreeGroup.of p.1.1 * (FreeGroup.of t ^ p.2)⁻¹
+  FreeGroup.lift fun p ↦ FreeGroup.of t ^ p.2 * FreeGroup.of p.1.val * (FreeGroup.of t ^ p.2)⁻¹
 
 @[simp]
 theorem rsEval_of (t : α) (x : {x : α // x ≠ t}) (i : ℤ) :
     rsEval t (FreeGroup.of (x, i)) =
-      FreeGroup.of t ^ i * FreeGroup.of x.1 * (FreeGroup.of t ^ i)⁻¹ := by
+      FreeGroup.of t ^ i * FreeGroup.of x.val * (FreeGroup.of t ^ i)⁻¹ := by
   simp [rsEval]
 
 theorem rsEval_rsAction (t : α) (k : ℤ) (z : FreeGroup ({x : α // x ≠ t} × ℤ)) :
@@ -281,14 +275,14 @@ theorem rsSemidirectHom_rsEval (t : α) (v : FreeGroup ({x : α // x ≠ t} × �
   | of p =>
     rcases p with ⟨x, i⟩
     rw [rsEval_of, _root_.map_mul, _root_.map_mul, _root_.map_inv, _root_.map_zpow,
-      rsSemidirectHom_of_eq, rsSemidirectHom_of_ne x.2, hinr_zpow]
+      rsSemidirectHom_of_eq, rsSemidirectHom_of_ne x.property, hinr_zpow]
     ext
     · simp [rsAction_ofAdd_of]
     · simp
   | inv_of p =>
     rcases p with ⟨x, i⟩
     rw [_root_.map_inv, _root_.map_inv, rsEval_of, _root_.map_mul, _root_.map_mul,
-      _root_.map_inv, _root_.map_zpow, rsSemidirectHom_of_eq, rsSemidirectHom_of_ne x.2,
+      _root_.map_inv, _root_.map_zpow, rsSemidirectHom_of_eq, rsSemidirectHom_of_ne x.property,
       hinr_zpow]
     ext
     · simp [rsAction_ofAdd_of]
@@ -304,74 +298,88 @@ theorem rsEval_injective (t : α) : Function.Injective (rsEval t) := by
   simpa [rsSemidirectHom_rsEval] using h
 
 theorem rsEval_rsSemidirectHom_left (t : α) (w : FreeGroup α) :
-    rsEval t (rsSemidirectHom t w).left * FreeGroup.of t ^ expSum t w = w := by
+    rsEval t (rsSemidirectHom t w).left *
+      FreeGroup.of t ^ (Multiplicative.toAdd (FreeGroup.expSum w) t) = w := by
   induction w using FreeGroup.induction_on with
   | one => simp
   | of a =>
     by_cases h : a = t
-    · subst h; simp
-    · simp [h]
+    · subst h; simp [FreeGroup.expSum_of]
+    · simp [h, FreeGroup.expSum_of]
   | inv_of a =>
     by_cases h : a = t
-    · subst h; simp
-    · simp [h]
+    · subst h; simp [FreeGroup.expSum_of]
+    · simp [h, FreeGroup.expSum_of]
   | mul u v ihu ihv =>
     have hleft : (rsSemidirectHom t (u * v)).left =
         (rsSemidirectHom t u).left *
           rsAction t (rsSemidirectHom t u).right (rsSemidirectHom t v).left := by
       rw [_root_.map_mul, SemidirectProduct.mul_left]
-    have hright : (rsSemidirectHom t u).right = Multiplicative.ofAdd (expSum t u) := by
+    have hright : (rsSemidirectHom t u).right =
+        Multiplicative.ofAdd (Multiplicative.toAdd (FreeGroup.expSum u) t) := by
       rw [rsSemidirectHom_right, ← toAdd_expSumHom]; rfl
-    rw [hleft, _root_.map_mul, hright, rsEval_rsAction, expSum_mul, zpow_add]
+    rw [hleft, _root_.map_mul, hright, rsEval_rsAction, FreeGroup.expSum.map_mul, toAdd_mul,
+      Pi.add_apply, zpow_add]
     calc
       rsEval t (rsSemidirectHom t u).left *
-          (FreeGroup.of t ^ expSum t u * rsEval t (rsSemidirectHom t v).left *
-            (FreeGroup.of t ^ expSum t u)⁻¹) *
-          (FreeGroup.of t ^ expSum t u * FreeGroup.of t ^ expSum t v)
-          = (rsEval t (rsSemidirectHom t u).left * FreeGroup.of t ^ expSum t u) *
-              (rsEval t (rsSemidirectHom t v).left * FreeGroup.of t ^ expSum t v) := by group
+          (FreeGroup.of t ^ Multiplicative.toAdd (FreeGroup.expSum u) t *
+            rsEval t (rsSemidirectHom t v).left *
+            (FreeGroup.of t ^ Multiplicative.toAdd (FreeGroup.expSum u) t)⁻¹) *
+          (FreeGroup.of t ^ Multiplicative.toAdd (FreeGroup.expSum u) t *
+            FreeGroup.of t ^ Multiplicative.toAdd (FreeGroup.expSum v) t)
+          = (rsEval t (rsSemidirectHom t u).left *
+              FreeGroup.of t ^ Multiplicative.toAdd (FreeGroup.expSum u) t) *
+              (rsEval t (rsSemidirectHom t v).left *
+                FreeGroup.of t ^ Multiplicative.toAdd (FreeGroup.expSum v) t) := by group
       _ = u * v := by rw [ihu, ihv]
 
 /-- Rewriting a word in `ker(expSumHom t)` to `FreeGroup ({x // x ≠ t} × ℤ)`. -/
 def rsRewrite (t : α) (w : FreeGroup α) : FreeGroup ({x : α // x ≠ t} × ℤ) :=
   (rsSemidirectHom t w).left
 
-theorem rsEval_rsRewrite_of_expSum_eq_zero (t : α) {w : FreeGroup α} (hw : expSum t w = 0) :
+theorem rsEval_rsRewrite_of_expSum_eq_zero (t : α) {w : FreeGroup α}
+    (hw : Multiplicative.toAdd (FreeGroup.expSum w) t = 0) :
     rsEval t (rsRewrite t w) = w := by
   have h := rsEval_rsSemidirectHom_left t w
   simpa [rsRewrite, hw] using h
 
-theorem rsRewrite_mul_of_expSum_eq_zero (t : α) {u v : FreeGroup α} (hu : expSum t u = 0) :
+theorem rsRewrite_mul_of_expSum_eq_zero (t : α) {u v : FreeGroup α}
+    (hu : Multiplicative.toAdd (FreeGroup.expSum u) t = 0) :
     rsRewrite t (u * v) = rsRewrite t u * rsRewrite t v := by
   have hright : (rsSemidirectHom t u).right = 1 := by
     rw [rsSemidirectHom_right]
     exact (expSumHom_eq_one_iff t u).mpr hu
   simp [rsRewrite, hright]
 
-theorem rsRewrite_pow_of_expSum_eq_zero (t : α) {u : FreeGroup α} (hu : expSum t u = 0)
+theorem rsRewrite_pow_of_expSum_eq_zero (t : α) {u : FreeGroup α}
+    (hu : Multiplicative.toAdd (FreeGroup.expSum u) t = 0)
     (n : ℕ) : rsRewrite t (u ^ n) = rsRewrite t u ^ n := by
   induction n with
   | zero => simp [rsRewrite]
   | succ n ih =>
     rw [pow_succ, pow_succ, rsRewrite_mul_of_expSum_eq_zero t (by simp [hu]), ih]
 
-theorem rsRewrite_conj_t_zpow (t : α) (k : ℤ) {w : FreeGroup α} (hw : expSum t w = 0) :
+theorem rsRewrite_conj_t_zpow (t : α) (k : ℤ) {w : FreeGroup α}
+    (hw : Multiplicative.toAdd (FreeGroup.expSum w) t = 0) :
     rsRewrite t (FreeGroup.of t ^ k * w * (FreeGroup.of t ^ k)⁻¹) =
       rsAction t (Multiplicative.ofAdd k) (rsRewrite t w) := by
   apply rsEval_injective t
-  have h0 : expSum t (FreeGroup.of t ^ k * w * (FreeGroup.of t ^ k)⁻¹) = 0 := by
-    rw [expSum_conj, hw]
+  have h0 : Multiplicative.toAdd (FreeGroup.expSum
+      (FreeGroup.of t ^ k * w * (FreeGroup.of t ^ k)⁻¹)) t = 0 := by
+    rw [FreeGroup.expSum.map_mul, FreeGroup.expSum.map_mul, FreeGroup.expSum.map_inv,
+      toAdd_mul, toAdd_mul, toAdd_inv, Pi.add_apply, Pi.add_apply, Pi.neg_apply, hw]
+    ring
   rw [rsEval_rsRewrite_of_expSum_eq_zero t h0, rsEval_rsAction,
     rsEval_rsRewrite_of_expSum_eq_zero t hw]
 
 theorem not_isProperPower_rsRewrite (t : α) {w : FreeGroup α}
-    (hw0 : expSum t w = 0) (hnp : ¬ Group.IsProperPower w) :
-    ¬ Group.IsProperPower (rsRewrite t w) := by
+    (hw0 : Multiplicative.toAdd (FreeGroup.expSum w) t = 0) (hnp : ¬ TauCeti.IsProperPower w) :
+    ¬ TauCeti.IsProperPower (rsRewrite t w) := by
   intro hpp
-  rw [Group.isProperPower_iff] at hpp
+  rw [TauCeti.isProperPower_iff] at hpp
   obtain ⟨u, d, hd, hu⟩ := hpp
   apply hnp
-  rw [Group.isProperPower_iff]
+  rw [TauCeti.isProperPower_iff]
   refine ⟨rsEval t u, d, hd, ?_⟩
   rw [← map_pow, ← hu, rsEval_rsRewrite_of_expSum_eq_zero t hw0]
 
@@ -632,7 +640,7 @@ theorem isReduced_rsRewriteList (t : α) (c : ℤ) {L : List (α × Bool)}
           rw [FreeGroup.IsReduced, List.isChain_cons_cons]
           refine ⟨?_, hR_ih⟩
           intro heq
-          have hxa : a = qa := congrArg (fun p ↦ p.1.1) heq
+          have hxa : a = qa := congrArg (fun p ↦ p.1.val) heq
           have hci : c = c + listExpSum t M := congrArg Prod.snd heq
           have hM0 : listExpSum t M = 0 := by linarith
           by_cases hMnil : M = []
@@ -648,7 +656,8 @@ theorem isReduced_rsRewriteList (t : α) (c : ℤ) {L : List (α × Bool)}
 /-- If `w : FreeGroup α` is cyclically reduced with `expSum t w = 0`, then
 `rsRewriteList t 0 w.toWord` is cyclically reduced. -/
 theorem isCyclicallyReduced_rsRewriteList (t : α) {w : FreeGroup α}
-    (hcr : FreeGroup.IsCyclicallyReduced w.toWord) (hw0 : expSum t w = 0) :
+    (hcr : FreeGroup.IsCyclicallyReduced w.toWord)
+    (hw0 : Multiplicative.toAdd (FreeGroup.expSum w) t = 0) :
     FreeGroup.IsCyclicallyReduced (rsRewriteList t 0 w.toWord) := by
   have hred_w : FreeGroup.IsReduced w.toWord := hcr.1
   have hred : FreeGroup.IsReduced (rsRewriteList t 0 w.toWord) :=
@@ -664,13 +673,15 @@ theorem isCyclicallyReduced_rsRewriteList (t : α) {w : FreeGroup α}
   exact hrr_red.2.2
 
 theorem toWord_rsRewrite_of_isCyclicallyReduced (t : α) {w : FreeGroup α}
-    (hcr : FreeGroup.IsCyclicallyReduced w.toWord) (hw0 : expSum t w = 0) :
+    (hcr : FreeGroup.IsCyclicallyReduced w.toWord)
+    (hw0 : Multiplicative.toAdd (FreeGroup.expSum w) t = 0) :
     (rsRewrite t w).toWord = rsRewriteList t 0 w.toWord := by
   rw [rsRewrite_eq_mk_rsRewriteList, FreeGroup.toWord_mk]
   exact (isCyclicallyReduced_rsRewriteList t hcr hw0).1.reduce_eq
 
 theorem toWord_rsRewrite_length_lt (t : α) {w : FreeGroup α}
-    (hcr : FreeGroup.IsCyclicallyReduced w.toWord) (hw0 : expSum t w = 0)
+    (hcr : FreeGroup.IsCyclicallyReduced w.toWord)
+    (hw0 : Multiplicative.toAdd (FreeGroup.expSum w) t = 0)
     (ht : t ∈ w.toWord.map Prod.fst) :
     (rsRewrite t w).toWord.length < w.toWord.length := by
   rw [toWord_rsRewrite_of_isCyclicallyReduced t hcr hw0]
@@ -679,7 +690,8 @@ theorem toWord_rsRewrite_length_lt (t : α) {w : FreeGroup α}
 /-- If `w` is cyclically reduced, `expSum t w = 0`, and `t` occurs in `w.toWord`, then
 `rsRewriteList t 0 w.toWord` contains a letter whose `ℤ`-index is nonzero. -/
 theorem exists_snd_ne_zero_of_mem_rsRewriteList (t : α) {w : FreeGroup α}
-    (hcr : FreeGroup.IsCyclicallyReduced w.toWord) (hw0 : expSum t w = 0)
+    (hcr : FreeGroup.IsCyclicallyReduced w.toWord)
+    (hw0 : Multiplicative.toAdd (FreeGroup.expSum w) t = 0)
     (ht : t ∈ w.toWord.map Prod.fst) :
     ∃ p ∈ rsRewriteList t 0 w.toWord, p.1.2 ≠ 0 := by
   have hex : ∃ p ∈ w.toWord, p.1 = t := by
@@ -748,7 +760,7 @@ theorem exists_snd_ne_zero_of_mem_rsRewriteList (t : α) {w : FreeGroup α}
 /-- Every letter appearing in `rsRewriteList t c L` has first coordinate occurring in `L`. -/
 theorem mem_map_fst_of_mem_rsRewriteList (t : α) (c : ℤ) (L : List (α × Bool))
     {p : ({x : α // x ≠ t} × ℤ) × Bool} (hp : p ∈ rsRewriteList t c L) :
-    p.1.1.1 ∈ L.map Prod.fst := by
+    p.1.1.val ∈ L.map Prod.fst := by
   induction L generalizing c with
   | nil => simp at hp
   | cons q L ih =>
@@ -859,28 +871,37 @@ theorem magnusSubst'_eq_comp {x y : α} (hxy : x ≠ y) (m : ℕ) (β : ℤ) :
     · simp [magnusSubst', magnusShear, powerSubst, hax, hay]
 
 theorem expSum_magnusSubst' {x y : α} (hxy : x ≠ y) (m : ℕ) (β : ℤ) (w : FreeGroup α) :
-    expSum y (magnusSubst' x y m β w) = (m : ℤ) * expSum y w - β * expSum x w := by
+    Multiplicative.toAdd (FreeGroup.expSum (magnusSubst' x y m β w)) y =
+      (m : ℤ) * Multiplicative.toAdd (FreeGroup.expSum w) y -
+        β * Multiplicative.toAdd (FreeGroup.expSum w) x := by
   induction w using FreeGroup.induction_on with
   | one => simp
   | of a =>
     by_cases hax : a = x
-    · subst hax; simp [hxy]
+    · subst hax
+      simp [hxy, FreeGroup.expSum_of]
     · by_cases hay : a = y
-      · subst hay; rw [magnusSubst'_of_y hxy]; simp [hax]
-      · simp [hax, hay]
+      · subst hay; rw [magnusSubst'_of_y hxy]
+        simp [hax, FreeGroup.expSum_of]
+      · simp [hax, hay, FreeGroup.expSum_of]
   | inv_of a =>
     by_cases hax : a = x
-    · subst hax; simp [hxy]
+    · subst hax
+      simp [hxy, FreeGroup.expSum_of]
     · by_cases hay : a = y
-      · subst hay; rw [_root_.map_inv, magnusSubst'_of_y hxy]; simp [hax]
-      · simp [hax, hay]
+      · subst hay; rw [_root_.map_inv, magnusSubst'_of_y hxy]
+        simp [hax, FreeGroup.expSum_of]
+      · simp [hax, hay, FreeGroup.expSum_of]
   | mul u v ihu ihv =>
-    rw [_root_.map_mul, expSum_mul, expSum_mul, expSum_mul, ihu, ihv]
+    rw [(magnusSubst' x y m β).map_mul, FreeGroup.expSum.map_mul, FreeGroup.expSum.map_mul,
+      toAdd_mul, toAdd_mul, Pi.add_apply, Pi.add_apply, Pi.add_apply, ihu, ihv]
     ring
 
 theorem expSum_magnusSubst'_eq_zero {x y : α} (hxy : x ≠ y) {w : FreeGroup α}
-    {m : ℕ} (hm : (m : ℤ) = expSum x w) :
-    expSum y (magnusSubst' x y m (expSum y w) w) = 0 := by
+    {m : ℕ} (hm : (m : ℤ) = Multiplicative.toAdd (FreeGroup.expSum w) x) :
+    Multiplicative.toAdd
+      (FreeGroup.expSum (magnusSubst' x y m (Multiplicative.toAdd (FreeGroup.expSum w) y) w)) y =
+        0 := by
   rw [expSum_magnusSubst' hxy, hm]
   ring
 
@@ -1167,9 +1188,9 @@ variable {α : Type*} [DecidableEq α]
 /-- If `w : FreeGroup α` is not a proper power and its cyclic reduction contains a letter
 different from `y`, then `powerSubst y m w` (for `m ≥ 1`) is not a proper power. -/
 theorem not_isProperPower_powerSubst (y : α) {m : ℕ} (hm : 1 ≤ m) {w : FreeGroup α}
-    (hnp : ¬ Group.IsProperPower w)
+    (hnp : ¬ TauCeti.IsProperPower w)
     (hnon_y : ∃ a ∈ (FreeGroup.reduceCyclically w.toWord).map Prod.fst, a ≠ y) :
-    ¬ Group.IsProperPower (powerSubst y m w) := by
+    ¬ TauCeti.IsProperPower (powerSubst y m w) := by
   set L₀ := FreeGroup.reduceCyclically w.toWord
   have hcr₀ : FreeGroup.IsCyclicallyReduced L₀ :=
     FreeGroup.reduceCyclically.isCyclicallyReduced FreeGroup.isReduced_toWord
@@ -1190,7 +1211,7 @@ theorem not_isProperPower_powerSubst (y : α) {m : ℕ} (hm : 1 ≤ m) {w : Free
   have hconj_M : IsConj w (FreeGroup.mk M) :=
     hconj_w.trans (FreeGroup.isConj_mk_of_isRotated hrot_M)
   intro hpp
-  rw [Group.isProperPower_iff] at hpp
+  rw [TauCeti.isProperPower_iff] at hpp
   obtain ⟨v, d, hd, hv⟩ := hpp
   have hconj_pow : IsConj (powerSubst y m (FreeGroup.mk M)) (v ^ d) := by
     rw [← hv]
@@ -1291,21 +1312,21 @@ theorem not_isProperPower_powerSubst (y : α) {m : ℕ} (hm : 1 ≤ m) {w : Free
     exact hconj_M.trans (FreeGroup.isConj_mk_of_isRotated hrot_M')
   obtain ⟨c, hc⟩ := isConj_iff.mp hconj_U.symm
   apply hnp
-  rw [← hc, Group.isProperPower_conj_iff]
-  exact Group.isProperPower_iff.mpr ⟨FreeGroup.mk U, d, hd, rfl⟩
+  rw [← hc, TauCeti.isProperPower_conj_iff]
+  exact TauCeti.isProperPower_iff.mpr ⟨FreeGroup.mk U, d, hd, rfl⟩
 
 /-- `magnusSubst' x y m β` preserves non-proper-power words when `m ≥ 1` and `w` contains a
 generator other than `y`. -/
 theorem not_isProperPower_magnusSubst' {x y : α} (hxy : x ≠ y) {m : ℕ} (hm : 1 ≤ m) (β : ℤ)
-    {w : FreeGroup α} (hnp : ¬ Group.IsProperPower w)
+    {w : FreeGroup α} (hnp : ¬ TauCeti.IsProperPower w)
     (hnon_y : ∃ a ∈ (FreeGroup.reduceCyclically w.toWord).map Prod.fst, a ≠ y) :
-    ¬ Group.IsProperPower (magnusSubst' x y m β w) := by
+    ¬ TauCeti.IsProperPower (magnusSubst' x y m β w) := by
   rw [magnusSubst'_eq_comp hxy, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   intro hpp
-  rw [Group.isProperPower_iff] at hpp
+  rw [TauCeti.isProperPower_iff] at hpp
   obtain ⟨u, d, hd, hu⟩ := hpp
   apply not_isProperPower_powerSubst y hm hnp hnon_y
-  rw [Group.isProperPower_iff]
+  rw [TauCeti.isProperPower_iff]
   refine ⟨(magnusShear hxy β).symm u, d, hd, ?_⟩
   rw [← _root_.map_pow, ← hu, MulEquiv.symm_apply_apply]
 

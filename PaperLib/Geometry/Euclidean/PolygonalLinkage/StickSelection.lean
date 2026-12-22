@@ -83,6 +83,8 @@ realizability criteria for planar Euclidean polygonal linkages on top of
   DOI `10.1007/978-3-540-93815-6`.
 * T. K. Petersen and B. E. Tenner, *Broken bricks and the pick-up sticks problem*, Mathematics
   Magazine 93 (2020), no. 3, 175–185.
+* Julian Kern, *Computer-aided solution to the $k$-bonacci pick-up sticks problem*,
+  arXiv:2508.07943 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -329,8 +331,8 @@ private lemma orderEmb_val_add_le {m N : ℕ} (φ : Fin m ↪o Fin N) {a b : Fin
   simpa [g, a.isLt, b.isLt] using h1
 
 private lemma sum_window_split {n k i : ℕ} (hk : 1 ≤ k) (hi : i + k ≤ n) (y : Fin n → ℝ) :
-    (∑ r : Fin k, y ⟨i + r.1, by omega⟩) =
-      (∑ j : Fin (k - 1), y ⟨i + j.1, by omega⟩) + y ⟨i + k - 1, by omega⟩ := by
+    (∑ r : Fin k, y ⟨i + r.val, by omega⟩) =
+      (∑ j : Fin (k - 1), y ⟨i + j.val, by omega⟩) + y ⟨i + k - 1, by omega⟩ := by
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, k = m + 1 := ⟨k - 1, by omega⟩
   rw [Fin.sum_univ_castSucc]
   simp only [Fin.val_castSucc, Fin.val_last]
@@ -340,19 +342,19 @@ private lemma erased_last_sum_le_window {n k : ℕ} (hk : 3 ≤ k) (hkn : k ≤ 
     {y : Fin (n + 1) → ℝ} (hy_mono : Monotone y) {s : Finset (Fin (n + 1))} (hs_card : s.card = k)
     (hn_mem : Fin.last n ∈ s) :
     ∑ u ∈ s.erase (Fin.last n), y u ≤
-      ∑ j : Fin (k - 1), y ⟨n + 1 - k + j.1, by omega⟩ := by
+      ∑ j : Fin (k - 1), y ⟨n + 1 - k + j.val, by omega⟩ := by
   let t : Finset (Fin (n + 1)) := s.erase (Fin.last n)
   have ht_card : t.card = k - 1 := by rw [Finset.card_erase_of_mem hn_mem, hs_card]
   let φ : Fin (k - 1) ↪o Fin (n + 1) := t.orderEmbOfFin ht_card
   have hmap : Finset.univ.map φ.toEmbedding = t := by ext u; simp [φ]
   rw [show s.erase (Fin.last n) = t from rfl, ← hmap, Finset.sum_map]
   refine Finset.sum_le_sum fun j _ ↦ hy_mono ?_
-  have hj_lt : j.1 < k - 1 := j.isLt
+  have hj_lt : j.val < k - 1 := j.isLt
   have hj_le : j ≤ ⟨k - 2, by omega⟩ := Fin.mk_le_mk.mpr (by omega)
   have hgap := orderEmb_val_add_le φ hj_le
   have htop_ne : φ ⟨k - 2, by omega⟩ ≠ Fin.last n :=
     Finset.ne_of_mem_erase (t.orderEmbOfFin_mem ht_card ⟨k - 2, by omega⟩)
-  have htop_lt : (φ ⟨k - 2, by omega⟩).1 < n :=
+  have htop_lt : (φ ⟨k - 2, by omega⟩).val < n :=
     lt_of_le_of_ne (Nat.le_of_lt_succ (φ ⟨k - 2, by omega⟩).isLt) (Fin.val_ne_of_ne htop_ne)
   simp only [RelEmbedding.coe_toEmbedding, Fin.le_def] at hgap ⊢
   omega
@@ -375,21 +377,21 @@ private lemma monotone_finset_iff_window_weak {k : ℕ} (hk : 3 ≤ k) :
     ∀ {n : ℕ}, k ≤ n → ∀ {y : Fin n → ℝ}, Monotone y → (∀ r, 0 ≤ y r) →
       ((∃ s : Finset (Fin n), s.card = k ∧ (∀ i ∈ s, 0 ≤ y i) ∧ ∀ i ∈ s, 2 * y i ≤ ∑ j ∈ s, y j) ↔
         ∃ (i : ℕ) (hi : i + k ≤ n),
-          y ⟨i + k - 1, by omega⟩ ≤ ∑ j : Fin (k - 1), y ⟨i + j.1, by omega⟩) := by
+          y ⟨i + k - 1, by omega⟩ ≤ ∑ j : Fin (k - 1), y ⟨i + j.val, by omega⟩) := by
   have hk1 : 1 ≤ k := by omega
   have hback : ∀ {n : ℕ} {y : Fin n → ℝ}, Monotone y → (∀ r, 0 ≤ y r) →
       (∃ (i : ℕ) (hi : i + k ≤ n),
-        y ⟨i + k - 1, by omega⟩ ≤ ∑ j : Fin (k - 1), y ⟨i + j.1, by omega⟩) →
+        y ⟨i + k - 1, by omega⟩ ≤ ∑ j : Fin (k - 1), y ⟨i + j.val, by omega⟩) →
       ∃ s : Finset (Fin n), s.card = k ∧ (∀ i ∈ s, 0 ≤ y i) ∧ ∀ i ∈ s, 2 * y i ≤ ∑ j ∈ s, y j := by
     rintro n y hy_mono hy_nonneg ⟨i, hi, hwin⟩
     let e : Fin k ↪ Fin n :=
-      ⟨fun r ↦ ⟨i + r.1, by omega⟩, fun r₁ r₂ h ↦ Fin.ext (by simpa using Fin.mk.inj h)⟩
+      ⟨fun r ↦ ⟨i + r.val, by omega⟩, fun r₁ r₂ h ↦ Fin.ext (by simpa using Fin.mk.inj h)⟩
     refine ⟨Finset.univ.map e, by simp, fun u _ ↦ hy_nonneg u, fun u hu ↦ ?_⟩
     obtain ⟨r, -, rfl⟩ := Finset.mem_map.mp hu
     rw [Finset.sum_map]
-    change 2 * y ⟨i + r.1, by omega⟩ ≤ ∑ q : Fin k, y ⟨i + q.1, by omega⟩
+    change 2 * y ⟨i + r.val, by omega⟩ ≤ ∑ q : Fin k, y ⟨i + q.val, by omega⟩
     have hsplit := sum_window_split hk1 hi y
-    have hr_le : y ⟨i + r.1, by omega⟩ ≤ y ⟨i + k - 1, by omega⟩ :=
+    have hr_le : y ⟨i + r.val, by omega⟩ ≤ y ⟨i + k - 1, by omega⟩ :=
       hy_mono (Fin.mk_le_mk.mpr (by have := r.isLt; omega))
     linarith
   intro n hkn
@@ -405,7 +407,7 @@ private lemma monotone_finset_iff_window_weak {k : ℕ} (hk : 3 ≤ k) :
     have hlast := hpoly (⟨k - 1, by omega⟩ : Fin k) (Finset.mem_univ _)
     have hsplit := sum_window_split (i := 0) hk1 (Nat.zero_add k).le y
     simp only [zero_add] at hsplit ⊢
-    have huniv : (∑ j : Fin k, y j) = ∑ r : Fin k, y ⟨r.1, r.2⟩ := rfl
+    have huniv : (∑ j : Fin k, y j) = ∑ r : Fin k, y ⟨r.val, r.isLt⟩ := rfl
     linarith [huniv]
   | succ n hkn_ge ih =>
     intro y hy_mono hy_nonneg
@@ -437,21 +439,21 @@ private lemma monotone_finset_iff_window_strict {k : ℕ} (hk : 3 ≤ k) :
     ∀ {n : ℕ}, k ≤ n → ∀ {y : Fin n → ℝ}, Monotone y → (∀ r, 0 < y r) →
       ((∃ s : Finset (Fin n), s.card = k ∧ (∀ i ∈ s, 0 < y i) ∧ ∀ i ∈ s, 2 * y i < ∑ j ∈ s, y j) ↔
         ∃ (i : ℕ) (hi : i + k ≤ n),
-          y ⟨i + k - 1, by omega⟩ < ∑ j : Fin (k - 1), y ⟨i + j.1, by omega⟩) := by
+          y ⟨i + k - 1, by omega⟩ < ∑ j : Fin (k - 1), y ⟨i + j.val, by omega⟩) := by
   have hk1 : 1 ≤ k := by omega
   have hback : ∀ {n : ℕ} {y : Fin n → ℝ}, Monotone y → (∀ r, 0 < y r) →
       (∃ (i : ℕ) (hi : i + k ≤ n),
-        y ⟨i + k - 1, by omega⟩ < ∑ j : Fin (k - 1), y ⟨i + j.1, by omega⟩) →
+        y ⟨i + k - 1, by omega⟩ < ∑ j : Fin (k - 1), y ⟨i + j.val, by omega⟩) →
       ∃ s : Finset (Fin n), s.card = k ∧ (∀ i ∈ s, 0 < y i) ∧ ∀ i ∈ s, 2 * y i < ∑ j ∈ s, y j := by
     rintro n y hy_mono hy_pos ⟨i, hi, hwin⟩
     let e : Fin k ↪ Fin n :=
-      ⟨fun r ↦ ⟨i + r.1, by omega⟩, fun r₁ r₂ h ↦ Fin.ext (by simpa using Fin.mk.inj h)⟩
+      ⟨fun r ↦ ⟨i + r.val, by omega⟩, fun r₁ r₂ h ↦ Fin.ext (by simpa using Fin.mk.inj h)⟩
     refine ⟨Finset.univ.map e, by simp, fun u _ ↦ hy_pos u, fun u hu ↦ ?_⟩
     obtain ⟨r, -, rfl⟩ := Finset.mem_map.mp hu
     rw [Finset.sum_map]
-    change 2 * y ⟨i + r.1, by omega⟩ < ∑ q : Fin k, y ⟨i + q.1, by omega⟩
+    change 2 * y ⟨i + r.val, by omega⟩ < ∑ q : Fin k, y ⟨i + q.val, by omega⟩
     have hsplit := sum_window_split hk1 hi y
-    have hr_le : y ⟨i + r.1, by omega⟩ ≤ y ⟨i + k - 1, by omega⟩ :=
+    have hr_le : y ⟨i + r.val, by omega⟩ ≤ y ⟨i + k - 1, by omega⟩ :=
       hy_mono (Fin.mk_le_mk.mpr (by have := r.isLt; omega))
     linarith
   intro n hkn
@@ -467,7 +469,7 @@ private lemma monotone_finset_iff_window_strict {k : ℕ} (hk : 3 ≤ k) :
     have hlast := hpoly (⟨k - 1, by omega⟩ : Fin k) (Finset.mem_univ _)
     have hsplit := sum_window_split (i := 0) hk1 (Nat.zero_add k).le y
     simp only [zero_add] at hsplit ⊢
-    have huniv : (∑ j : Fin k, y j) = ∑ r : Fin k, y ⟨r.1, r.2⟩ := rfl
+    have huniv : (∑ j : Fin k, y j) = ∑ r : Fin k, y ⟨r.val, r.isLt⟩ := rfl
     linarith [huniv]
   | succ n hkn_ge ih =>
     intro y hy_mono hy_pos
@@ -504,7 +506,7 @@ theorem canFormPolygon_iff_exists_orderStatistic {n k : ℕ} (hk : 3 ≤ k) (hkn
     CanFormPolygon k x ↔
       ∃ (i : ℕ) (hi : i + k ≤ n),
         TauCeti.orderStatistic ⟨i + k - 1, by omega⟩ x ≤
-          ∑ j : Fin (k - 1), TauCeti.orderStatistic ⟨i + j.1, by omega⟩ x := by
+          ∑ j : Fin (k - 1), TauCeti.orderStatistic ⟨i + j.val, by omega⟩ x := by
   let y : Fin n → ℝ := fun r ↦ TauCeti.orderStatistic r x
   have hy_eq : y = x ∘ Tuple.sort x := funext fun r ↦ TauCeti.orderStatistic_def r x
   have hy_mono : Monotone y := hy_eq ▸ Tuple.monotone_sort x
@@ -525,7 +527,7 @@ theorem canFormStrictPolygon_iff_exists_orderStatistic {n k : ℕ} (hk : 3 ≤ k
     CanFormStrictPolygon k x ↔
       ∃ (i : ℕ) (hi : i + k ≤ n),
         TauCeti.orderStatistic ⟨i + k - 1, by omega⟩ x <
-          ∑ j : Fin (k - 1), TauCeti.orderStatistic ⟨i + j.1, by omega⟩ x := by
+          ∑ j : Fin (k - 1), TauCeti.orderStatistic ⟨i + j.val, by omega⟩ x := by
   let y : Fin n → ℝ := fun r ↦ TauCeti.orderStatistic r x
   have hy_eq : y = x ∘ Tuple.sort x := funext fun r ↦ TauCeti.orderStatistic_def r x
   have hy_mono : Monotone y := hy_eq ▸ Tuple.monotone_sort x
@@ -544,7 +546,7 @@ theorem not_canFormPolygon_iff_forall_orderStatistic {n k : ℕ} (hk : 3 ≤ k) 
     {x : Fin n → ℝ} (hx : ∀ i, 0 ≤ x i) :
     ¬ CanFormPolygon k x ↔
       ∀ (i : ℕ) (hi : i + k ≤ n),
-        ∑ j : Fin (k - 1), TauCeti.orderStatistic ⟨i + j.1, by omega⟩ x <
+        ∑ j : Fin (k - 1), TauCeti.orderStatistic ⟨i + j.val, by omega⟩ x <
           TauCeti.orderStatistic ⟨i + k - 1, by omega⟩ x := by
   rw [canFormPolygon_iff_exists_orderStatistic hk hkn hx]
   push Not
@@ -557,7 +559,7 @@ theorem not_canFormStrictPolygon_iff_forall_orderStatistic {n k : ℕ} (hk : 3 �
     {x : Fin n → ℝ} (hx : ∀ i, 0 < x i) :
     ¬ CanFormStrictPolygon k x ↔
       ∀ (i : ℕ) (hi : i + k ≤ n),
-        ∑ j : Fin (k - 1), TauCeti.orderStatistic ⟨i + j.1, by omega⟩ x ≤
+        ∑ j : Fin (k - 1), TauCeti.orderStatistic ⟨i + j.val, by omega⟩ x ≤
           TauCeti.orderStatistic ⟨i + k - 1, by omega⟩ x := by
   rw [canFormStrictPolygon_iff_exists_orderStatistic hk hkn hx]
   push Not

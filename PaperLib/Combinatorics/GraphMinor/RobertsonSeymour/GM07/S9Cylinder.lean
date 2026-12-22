@@ -91,7 +91,7 @@ theorem lemma_9_3_claim_2 {S Z : Type u} [TopologicalSpace S] [T2Space S]
     rw [← sUnion_cuffs]
     obtain ⟨C₀, hC₀⟩ := hcuffs_ne
     obtain ⟨x₀, hx₀⟩ := isOArc_nonempty (cuff_isOArc hS' hC₀)
-    exact nonempty_iff_ne_empty.mp ⟨x₀, C₀, hC₀, hx₀⟩
+    exact ne_empty_iff_nonempty.mpr ⟨x₀, C₀, hC₀, hx₀⟩
   have hnsS' : ¬ IsSphere S' := not_isSphere_of_bd_ne_empty hbd_ne
   have hex_cand : ∃ X', IsAlphaCandidate G'_draw X' :=
     exists_alphaCandidate_of_two_prescribed_cuffs hCS_Z Γ P hP hP_disj
@@ -138,7 +138,7 @@ theorem lemma_9_3_claim_2 {S Z : Type u} [TopologicalSpace S] [T2Space S]
         have hq_cap : q ∈ M₁ ∩ M₂ := ⟨hk1 hq.1, hk2 hq.1⟩
         rw [hcapM] at hq_cap
         obtain ⟨y, _, rfl⟩ := hq_cap
-        exact hq.2 (discComplement_inter_disc_subset_boundary hCS_Z P hP k ⟨y.2, hq.1⟩)
+        exact hq.2 (discComplement_inter_disc_subset_boundary hCS_Z P hP k ⟨y.property, hq.1⟩)
       have hone_M : (∀ i k : Fin 3, P i ⊆ M₁ → P k ⊆ M₁ → i = k) ∨
           (∀ i k : Fin 3, P i ⊆ M₂ → P k ⊆ M₂ → i = k) := by
         by_contra hnot
@@ -194,7 +194,7 @@ theorem lemma_9_3_claim_2 {S Z : Type u} [TopologicalSpace S] [T2Space S]
   -- Step 2: Pull X' back to S as X := unliftEdge j C_sub X'
   let X : Set S := unliftEdge j C_sub X'
   have hX'_val_range : (Subtype.val : S' → Z) '' X' ⊆ range j :=
-    (image_subset_iff.mpr fun y _ => y.2).trans hC_sub_range
+    (image_subset_iff.mpr fun y _ => y.property).trans hC_sub_range
   have hjX_eq : j '' X = (Subtype.val : S' → Z) '' X' :=
     image_unliftEdge_of_subset hX'_val_range
   obtain ⟨hX'_sol, hX'_conn⟩ := hX'_sch.isSolid_and_isConnected hS'
@@ -209,15 +209,15 @@ theorem lemma_9_3_claim_2 {S Z : Type u} [TopologicalSpace S] [T2Space S]
     have hR'_range : (Subtype.val : S' → Z) '' R' ⊆ range j :=
       (image_mono hR'_sub).trans hX'_val_range
     let eR : R' ≃ₜ R := unliftEdgeHomeomorph hj.isEmbedding hR'_range
-    have hjeR : ∀ y : R', j (eR y).1 = y.1.1 := fun y =>
+    have hjeR : ∀ y : R', j (eR y).val = y.val.val := fun y =>
       congrArg Subtype.val ((hj.isEmbedding.homeomorphImage R).apply_symm_apply
-        ⟨y.1.1, (image_unliftEdge_of_subset hR'_range).symm ▸ ⟨y.1, y.2, rfl⟩⟩)
+        ⟨y.val.val, (image_unliftEdge_of_subset hR'_range).symm ▸ ⟨y.val, y.property, rfl⟩⟩)
     let φ : unitInterval ≃ₜ R := fR.trans eR
-    have hφ0 : (φ 0).1 = a := hj.injective (by
-      change j (eR (fR 0)).1 = j a
+    have hφ0 : (φ 0).val = a := hj.injective (by
+      change j (eR (fR 0)).val = j a
       rw [hjeR, hfR0, hja])
-    have hφ1 : (φ 1).1 = b := hj.injective (by
-      change j (eR (fR 1)).1 = j b
+    have hφ1 : (φ 1).val = b := hj.injective (by
+      change j (eR (fR 1)).val = j b
       rw [hjeR, hfR1, hjb])
     exact ⟨R, hR_sub, φ, hφ0, hφ1⟩
   have hX_pre : IsPreconnected X := by
@@ -226,12 +226,12 @@ theorem lemma_9_3_claim_2 {S Z : Type u} [TopologicalSpace S] [T2Space S]
       ext x
       constructor
       · rintro ⟨y, _, rfl⟩
-        exact (e y).2
+        exact (e y).property
       · intro hx
         exact ⟨e.symm ⟨x, hx⟩, mem_univ _, congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)⟩
     have : ConnectedSpace X' := Subtype.connectedSpace hX'_conn
     rw [← himg]
-    exact isPreconnected_univ.image _ (continuous_subtype_val.comp e.continuous).continuousOn
+    exact isPreconnected_univ.image _ (continuous_subtypeVal.comp e.continuous).continuousOn
   have hX_norm : G.IsNormal X :=
     drawingInSubspace_embedDrawing_isNormal_unliftEdge hj G C_sub hUC_G hX'_norm
   have hVX_eq : (X' ∩ G'_draw.V).ncard = (G.V ∩ X).ncard := by
@@ -244,8 +244,8 @@ theorem lemma_9_3_claim_2 {S Z : Type u} [TopologicalSpace S] [T2Space S]
     surrounding_bounds_disc_including_exactly_one hCS_Z P hP hP_disj i₁ hB₁_oarc hs₁
   obtain ⟨D_B₂, hDB₂, hbdB₂, honeB₂⟩ :=
     surrounding_bounds_disc_including_exactly_one hCS_Z P hP hP_disj i₂ hB₂_oarc hs₂
-  have hbdB₁_sub : discBd D_B₁ ⊆ C_sub := by rw [hbdB₁]; rintro _ ⟨y, _, rfl⟩; exact y.2
-  have hbdB₂_sub : discBd D_B₂ ⊆ C_sub := by rw [hbdB₂]; rintro _ ⟨y, _, rfl⟩; exact y.2
+  have hbdB₁_sub : discBd D_B₁ ⊆ C_sub := by rw [hbdB₁]; rintro _ ⟨y, _, rfl⟩; exact y.property
+  have hbdB₂_sub : discBd D_B₂ ⊆ C_sub := by rw [hbdB₂]; rintro _ ⟨y, _, rfl⟩; exact y.property
   have hDB₁_K := discBd_meets_K₁_or_K₂ hCS_Z hSphZ hj hbarI₁_ends hbarI₂_ends hu hv
     hD₁ hD₂ hD₃ hE₂ hbE₂ hE₁' hbE₁' hD₁_in_E₂ hD₂_in_E₁' hjz_D₃ hDB₁ hbdB₁_sub
   have hDB₂_K := discBd_meets_K₁_or_K₂ hCS_Z hSphZ hj hbarI₁_ends hbarI₂_ends hu hv

@@ -48,6 +48,11 @@ half-open intervals `Set.Ico a b`.
 * `Real.norm_pi_fin2_tie_sharpness`, `Real.span_pi_fin2_tie_sharpness`: concrete `Fin 2` tie-point
   witnesses `u t = fun i ↦ if i = 0 then t else -t` attaining exact equality in the supremum-norm
   and span-oscillation derivative bounds while failing two-sided differentiability at `0`.
+
+## References
+
+* Rubin Zhang, Ning Zhang, *Graph-diameter criteria and sharp dissipation in discrete
+  Wasserstein-Fisher geometry*, arXiv:2610.38129 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

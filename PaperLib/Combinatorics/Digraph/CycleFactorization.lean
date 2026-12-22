@@ -52,6 +52,11 @@ arbitrary and finite vertex types:
   `Digraph.HasDirectedCycleFactorization`, `Digraph.HasTwoDirectedCycleFactorization`
 - `Digraph.burgess_sajna_completeEquipartite_two_decomposition`,
   `Digraph.burgess_sajna_completeEquipartite_two_directedCycleFactorization`
+
+## References
+
+* Fatih Yetgin, Uğur Odabaşı, Sibel Özkan, *On the Directed Hamilton-Waterloo Problem with Two
+  Cycle Sizes*, arXiv:2209.14588 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -418,8 +423,8 @@ theorem IsHFactor.disjointCopies {D F : Digraph V} {H : Digraph W} (h : D.IsHFac
     obtain ⟨φ⟩ := hPiso S hS
     have eSub : (Digraph.disjointCopies ι F).induce (({i} : Set ι) ×ˢ S) |>.Iso (F.induce S) :=
       { toEquiv :=
-          { toFun := fun x ↦ ⟨x.1.2, x.2.2⟩
-            invFun := fun y ↦ ⟨(i, y.1), ⟨rfl, y.2⟩⟩
+          { toFun := fun x ↦ ⟨x.val.2, x.property.2⟩
+            invFun := fun y ↦ ⟨(i, y.val), ⟨rfl, y.property⟩⟩
             left_inv := fun ⟨⟨j, v⟩, ⟨hj, _⟩⟩ ↦
               Subtype.ext (Prod.ext (Set.mem_singleton_iff.mp hj).symm rfl)
             right_inv := fun _ ↦ rfl }
@@ -464,8 +469,8 @@ theorem IsHFactor.lexProd_bot {D F : Digraph V} {H : Digraph W} (h : D.IsHFactor
     let eSub : ((F.lexProd (⊥ : Digraph U)).induce (S ×ˢ (Set.univ : Set U))).Iso
         ((F.induce S).lexProd (⊥ : Digraph U)) :=
       { toEquiv :=
-          { toFun := fun x ↦ (⟨x.1.1, x.2.1⟩, x.1.2)
-            invFun := fun y ↦ ⟨(y.1.1, y.2), ⟨y.1.2, trivial⟩⟩
+          { toFun := fun x ↦ (⟨x.val.1, x.property.1⟩, x.val.2)
+            invFun := fun y ↦ ⟨(y.1.val, y.2), ⟨y.1.property, trivial⟩⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
         map_rel_iff' := by
@@ -612,25 +617,25 @@ theorem IsHFactor.lift_isArcDecomposition {D F : Digraph V} {H : Digraph W} {K :
     · rintro _ ⟨S, hS, T, hT, rfl⟩
       obtain ⟨ψ⟩ := hQiso T hT
       have hsub : liftBlock S hS T ⊆ S := by
-        rintro _ ⟨x, -, rfl⟩; exact x.2
-      have hmemT : ∀ x : liftBlock S hS T, φ S hS ⟨x.1, hsub x.2⟩ ∈ T := by
+        rintro _ ⟨x, -, rfl⟩; exact x.property
+      have hmemT : ∀ x : liftBlock S hS T, φ S hS ⟨x.val, hsub x.property⟩ ∈ T := by
         rintro ⟨v, ⟨⟨v', hv'S⟩, hv'T, rfl⟩⟩
         exact hv'T
       let eBT : ((G' i).induce (liftBlock S hS T)).Iso ((G i).induce T) :=
         { toEquiv :=
-            { toFun := fun x ↦ ⟨φ S hS ⟨x.1, hsub x.2⟩, hmemT x⟩
+            { toFun := fun x ↦ ⟨φ S hS ⟨x.val, hsub x.property⟩, hmemT x⟩
               invFun := fun y ↦
-                ⟨((φ S hS).symm y.1).1, ⟨(φ S hS).symm y.1, by simp [y.2], rfl⟩⟩
+                ⟨((φ S hS).symm y.val).val, ⟨(φ S hS).symm y.val, by simp [y.property], rfl⟩⟩
               left_inv := fun x ↦ Subtype.ext (by
                 dsimp only
-                exact congrArg Subtype.val ((φ S hS).symm_apply_apply ⟨x.1, hsub x.2⟩))
-              right_inv := fun y ↦ Subtype.ext ((φ S hS).apply_symm_apply y.1) }
+                exact congrArg Subtype.val ((φ S hS).symm_apply_apply ⟨x.val, hsub x.property⟩))
+              right_inv := fun y ↦ Subtype.ext ((φ S hS).apply_symm_apply y.val) }
           map_rel_iff' := by
             intro x₁ x₂
             simp only [Equiv.coe_fn_mk, induce_adj]
-            refine ⟨fun h ↦ ⟨S, hS, hsub x₁.2, hsub x₂.2, h⟩, ?_⟩
+            refine ⟨fun h ↦ ⟨S, hS, hsub x₁.property, hsub x₂.property, h⟩, ?_⟩
             rintro ⟨S', hS', hu', hv', hadj⟩
-            have hEq : S' = S := hS_eq hS' hS hu' (hsub x₁.2)
+            have hEq : S' = S := hS_eq hS' hS hu' (hsub x₁.property)
             subst hEq
             exact hadj }
       exact ⟨eBT.trans ψ⟩
@@ -665,8 +670,8 @@ theorem HasHFactorization.of_isArcDecomposition {D : Digraph V} {H : Digraph W}
 
 private theorem HasHFactorization.subtype_isArcDecomposition {D : Digraph V}
     {S : Set (Digraph V)} (hdisj : S.PairwiseDisjoint id) (hsup : sSup S = D) :
-    D.IsArcDecomposition (fun x : S ↦ x.1) := by
-  refine ⟨fun x y hxy ↦ hdisj x.2 y.2 (Subtype.coe_ne_coe.mpr hxy), ?_⟩
+    D.IsArcDecomposition (fun x : S ↦ x.val) := by
+  refine ⟨fun x y hxy ↦ hdisj x.property y.property (Subtype.coe_ne_coe.mpr hxy), ?_⟩
   ext u v
   simp [← hsup, sSup_adj]
 
@@ -685,7 +690,7 @@ private theorem HasHFactorization.congr_host {D : Digraph V} {D' : Digraph V'} {
   have : Nonempty S := hSne.to_subtype
   exact .of_isArcDecomposition
     ((HasHFactorization.subtype_isArcDecomposition hSdisj hSsup).congr e)
-    fun x ↦ (hSfac x.1 x.2).congr e
+    fun x ↦ (hSfac x.val x.property).congr e
 
 /-- Isomorphic host digraphs admit the same `H`-factorizations. -/
 theorem Iso.hasHFactorization_iff {D : Digraph V} {D' : Digraph V'} {H : Digraph W}
@@ -707,7 +712,7 @@ theorem HasHFactorization.disjointCopies {D : Digraph V} {H : Digraph W}
   have : Nonempty S := hSne.to_subtype
   exact .of_isArcDecomposition
     ((HasHFactorization.subtype_isArcDecomposition hSdisj hSsup).disjointCopies ι)
-    fun x ↦ (hSfac x.1 x.2).disjointCopies ι
+    fun x ↦ (hSfac x.val x.property).disjointCopies ι
 
 /-- Blowing up by `(⊥ : Digraph U)` sends an `H`-factorization of `D` to an
 `(H.lexProd (⊥ : Digraph U))`-factorization of `D.lexProd (⊥ : Digraph U)`. -/
@@ -718,7 +723,7 @@ theorem HasHFactorization.lexProd_bot {D : Digraph V} {H : Digraph W}
   have : Nonempty S := hSne.to_subtype
   exact .of_isArcDecomposition
     ((HasHFactorization.subtype_isArcDecomposition hSdisj hSsup).lexProd_bot U)
-    fun x ↦ (hSfac x.1 x.2).lexProd_bot U
+    fun x ↦ (hSfac x.val x.property).lexProd_bot U
 
 /-- On a finite vertex type, every `HasHFactorization` can be presented as a nonempty finite
 indexed arc decomposition `Fin r → Digraph V` (`0 < r`). -/
@@ -737,16 +742,16 @@ theorem HasHFactorization.exists_isArcDecomposition [Finite V] {D : Digraph V} {
   let r : ℕ := #Sf
   have hr : 0 < r := Finset.card_pos.mpr hSf_ne
   let e : Fin r ≃ Sf := (Finset.equivFin Sf).symm
-  let F : Fin r → Digraph V := fun i ↦ (e i).1
-  refine ⟨r, F, hr, ⟨?_, ?_⟩, fun i ↦ hSfac (F i) ((Set.Finite.mem_toFinset _).mp (e i).2)⟩
+  let F : Fin r → Digraph V := fun i ↦ (e i).val
+  refine ⟨r, F, hr, ⟨?_, ?_⟩, fun i ↦ hSfac (F i) ((Set.Finite.mem_toFinset _).mp (e i).property)⟩
   · intro i j hij
-    have hFi : F i ∈ S := (Set.Finite.mem_toFinset _).mp (e i).2
-    have hFj : F j ∈ S := (Set.Finite.mem_toFinset _).mp (e j).2
+    have hFi : F i ∈ S := (Set.Finite.mem_toFinset _).mp (e i).property
+    have hFj : F j ∈ S := (Set.Finite.mem_toFinset _).mp (e j).property
     have hFne : F i ≠ F j := fun hEq ↦ hij (e.injective (Subtype.ext hEq))
     exact hSdisj hFi hFj hFne
   · ext u v
     rw [iSup_adj, ← hSsup, sSup_adj]
-    refine ⟨fun ⟨i, hi⟩ ↦ ⟨F i, (Set.Finite.mem_toFinset _).mp (e i).2, hi⟩, ?_⟩
+    refine ⟨fun ⟨i, hi⟩ ↦ ⟨F i, (Set.Finite.mem_toFinset _).mp (e i).property, hi⟩, ?_⟩
     rintro ⟨G, hGS, hGuv⟩
     have hGSf : G ∈ Sf := (Set.Finite.mem_toFinset _).mpr hGS
     exact ⟨e.symm ⟨G, hGSf⟩, by simpa [F] using hGuv⟩
@@ -896,37 +901,37 @@ theorem isDirectedCycleFactor_iff_exists_perm [Nonempty V] {D F : Digraph V} {m 
         left_inv := fun x ↦ by simp
         right_inv := fun y ↦ by simp }
     let σ : Equiv.Perm V :=
-      { toFun := fun v ↦ (τ (Sof v) (hSof v) ⟨v, hvSof v⟩).1
-        invFun := fun v ↦ ((τ (Sof v) (hSof v)).symm ⟨v, hvSof v⟩).1
+      { toFun := fun v ↦ (τ (Sof v) (hSof v) ⟨v, hvSof v⟩).val
+        invFun := fun v ↦ ((τ (Sof v) (hSof v)).symm ⟨v, hvSof v⟩).val
         left_inv := fun v ↦ by
           dsimp only
-          set w : V := (τ (Sof v) (hSof v) ⟨v, hvSof v⟩).1
-          have hw : w ∈ Sof v := (τ (Sof v) (hSof v) ⟨v, hvSof v⟩).2
+          set w : V := (τ (Sof v) (hSof v) ⟨v, hvSof v⟩).val
+          have hw : w ∈ Sof v := (τ (Sof v) (hSof v) ⟨v, hvSof v⟩).property
           have hEq : Sof w = Sof v := hS_eq (hSof w) (hSof v) (hvSof w) hw
           have hcast : ∀ (S : Set V) (hS : S ∈ P) (h : Sof w = S) (hw' : w ∈ S),
-              ((τ (Sof w) (hSof w)).symm ⟨w, hvSof w⟩).1 = ((τ S hS).symm ⟨w, hw'⟩).1 := by
+              ((τ (Sof w) (hSof w)).symm ⟨w, hvSof w⟩).val = ((τ S hS).symm ⟨w, hw'⟩).val := by
             rintro _ hS rfl hw'; rfl
           rw [hcast (Sof v) (hSof v) hEq hw]
           exact congrArg Subtype.val ((τ (Sof v) (hSof v)).symm_apply_apply ⟨v, hvSof v⟩)
         right_inv := fun v ↦ by
           dsimp only
-          set w : V := ((τ (Sof v) (hSof v)).symm ⟨v, hvSof v⟩).1
-          have hw : w ∈ Sof v := ((τ (Sof v) (hSof v)).symm ⟨v, hvSof v⟩).2
+          set w : V := ((τ (Sof v) (hSof v)).symm ⟨v, hvSof v⟩).val
+          have hw : w ∈ Sof v := ((τ (Sof v) (hSof v)).symm ⟨v, hvSof v⟩).property
           have hEq : Sof w = Sof v := hS_eq (hSof w) (hSof v) (hvSof w) hw
           have hcast : ∀ (S : Set V) (hS : S ∈ P) (h : Sof w = S) (hw' : w ∈ S),
-              (τ (Sof w) (hSof w) ⟨w, hvSof w⟩).1 = (τ S hS ⟨w, hw'⟩).1 := by
+              (τ (Sof w) (hSof w) ⟨w, hvSof w⟩).val = (τ S hS ⟨w, hw'⟩).val := by
             rintro _ hS rfl hw'; rfl
           rw [hcast (Sof v) (hSof v) hEq hw]
           exact congrArg Subtype.val ((τ (Sof v) (hSof v)).apply_symm_apply ⟨v, hvSof v⟩) }
-    have hσ_apply : ∀ (S : Set V) (hS : S ∈ P) (x : S), σ x.1 = (τ S hS x).1 := by
+    have hσ_apply : ∀ (S : Set V) (hS : S ∈ P) (x : S), σ x.val = (τ S hS x).val := by
       intro S hS x
-      have hEq : Sof x.1 = S := hS_eq (hSof x.1) hS (hvSof x.1) x.2
-      have hcast : ∀ (S' : Set V) (hS' : S' ∈ P) (h : Sof x.1 = S') (hx' : x.1 ∈ S'),
-          (τ (Sof x.1) (hSof x.1) ⟨x.1, hvSof x.1⟩).1 = (τ S' hS' ⟨x.1, hx'⟩).1 := by
+      have hEq : Sof x.val = S := hS_eq (hSof x.val) hS (hvSof x.val) x.property
+      have hcast : ∀ (S' : Set V) (hS' : S' ∈ P) (h : Sof x.val = S') (hx' : x.val ∈ S'),
+          (τ (Sof x.val) (hSof x.val) ⟨x.val, hvSof x.val⟩).val = (τ S' hS' ⟨x.val, hx'⟩).val := by
         rintro _ _ rfl _; rfl
-      exact hcast S hS hEq x.2
+      exact hcast S hS hEq x.property
     have hσ_iter : ∀ (S : Set V) (hS : S ∈ P) (k : ℕ) (x : S),
-        (σ^[k]) x.1 = (((τ S hS)^[k]) x).1 := by
+        (σ^[k]) x.val = (((τ S hS)^[k]) x).val := by
       intro S hS k x
       induction k with
       | zero => rfl
@@ -1342,7 +1347,7 @@ theorem not_hasDirectedCycleFactorization_completeEquipartite_two_of_odd {m t : 
   · subst ht
     rcases hfac.2 with ⟨-, P, ⟨B, hBP⟩, -, -, -, hPiso⟩
     obtain ⟨φ⟩ := hPiso B hBP
-    exact (⟨fun x : B ↦ Fin.elim0 x.1.2⟩ : IsEmpty B).false (φ.symm ⟨0, by omega⟩)
+    exact (⟨fun x : B ↦ Fin.elim0 x.val.2⟩ : IsEmpty B).false (φ.symm ⟨0, by omega⟩)
   · have : Nonempty (Fin 2 × Fin t) := ⟨(0, ⟨0, Nat.pos_of_ne_zero ht⟩)⟩
     obtain ⟨σ, hσ, hper, -⟩ := (isDirectedCycleFactor_iff_exists_perm hm).mp hfac
     have hstep : ∀ w : Fin 2 × Fin t, (σ w).1.val = (w.1.val + 1) % 2 := fun w ↦ by

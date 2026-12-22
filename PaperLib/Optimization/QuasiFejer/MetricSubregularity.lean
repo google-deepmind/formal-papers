@@ -7,7 +7,10 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import PaperLib.Analysis.FixedPoint.TailConvergence
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Metric Subregularity, Closed Affine Sets, and Geometric Rate Transfer
@@ -61,6 +64,11 @@ and proximal algorithms:
   `Metric.IsFejerMonotone.limsup_dist_rpow_inv_le_of_tail_infDist`.
 - Separation witnesses: `VariationalAnalysis.isMetricallySubregularAt_zero_fun`,
   `VariationalAnalysis.not_isMetricallySubregularAt_sq`.
+
+## References
+
+* Hui Ouyang, *On the Stability of Krasnosel'ski\v{\i}-Mann Iterations*, arXiv:2203.04527 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

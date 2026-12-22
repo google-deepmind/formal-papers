@@ -50,6 +50,12 @@ regularity of the linear homogeneous Neumann heat equation
   `TauCeti.PDE.isIntervalNeumannHeatSol_cosine_decay_zero_pi`,
   `TauCeti.PDE.not_isIntervalNeumannHeatSol_zero_init_cosine_zero_pi`,
   `TauCeti.PDE.not_isIntervalNeumannHeatSol_stationary_cosine_zero_pi`.
+
+## References
+
+* Piotr Michał Bies, Tomasz Cieślak, *Global-in-time regular unique solutions with positive
+  temperature to the 1d thermoelasticity*, arXiv:2303.12522 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -76,28 +82,6 @@ private lemma inner_lp_eq_setIntegral_Ioo {a b : ℝ} (f g : Lp ℝ 2 (volume.re
 private lemma inner_lp_eq_intervalIntegral {a b : ℝ} (hab : a ≤ b)
     (f g : Lp ℝ 2 (volume.restrict (Ioo a b))) : ⟪f, g⟫_ℝ = ∫ x in a..b, f x * g x := by
   rw [inner_lp_eq_setIntegral_Ioo, intervalIntegral_eq_setIntegral_Ioo hab]
-
-private lemma w1p_value_zero (a b : ℝ) :
-    W1p.value (0 : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
-
-private lemma w1p_value_add {a b : ℝ} (u v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    W1p.value (u + v) = W1p.value u + W1p.value v := by
-  rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
-
-private lemma w1p_value_smul {a b : ℝ} (c : ℝ) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    W1p.value (c • u) = c • W1p.value u := by rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
-
-private lemma w1p_gradient_zero (a b : ℝ) :
-    W1p.gradient (0 : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) = 0 := by
-  rw [← W1p.gradientL_apply, map_zero]
-
-private lemma w1p_gradient_add {a b : ℝ} (u v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    W1p.gradient (u + v) = W1p.gradient u + W1p.gradient v := by
-  rw [← W1p.gradientL_apply, map_add, W1p.gradientL_apply, W1p.gradientL_apply]
-
-private lemma w1p_gradient_smul {a b : ℝ} (c : ℝ) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    W1p.gradient (c • u) = c • W1p.gradient u := by
-  rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
 
 private lemma norm_clm_real_eq_abs_apply_one (A : ℝ →L[ℝ] ℝ) : ‖A‖ = |A 1| := by
   refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (abs_nonneg _) fun x ↦ ?_)
@@ -177,10 +161,10 @@ theorem isIntervalNeumannHeatSol_add {a b T κ : ℝ} {u₀₁ u₀₂ : W1p vol
       (intervalIntegrable_iff_integrableOn_Ioo_of_le ht.1).mpr
         ((h₂.2.2.1.integrable one_le_two).mono_measure
           (Measure.restrict_mono (Ioo_subset_Ioo_right ht.2) le_rfl))
-    rw [w1p_value_add, w1p_value_add, h₁.2.2.2.1 t ht, h₂.2.2.2.1 t ht,
+    rw [map_add, map_add, h₁.2.2.2.1 t ht, h₂.2.2.2.1 t ht,
       intervalIntegral.integral_add hi₁ hi₂, add_add_add_comm]
   · filter_upwards [h₁.2.2.2.2, h₂.2.2.2.2] with t ht₁ ht₂ v
-    rw [w1p_gradient_add, inner_add_left, inner_add_left, inner_add_left]; linarith [ht₁ v, ht₂ v]
+    rw [map_add, inner_add_left, inner_add_left, inner_add_left]; linarith [ht₁ v, ht₂ v]
 
 /-- Linearity of `IsIntervalNeumannHeatSol` under real scalar multiplication. -/
 theorem isIntervalNeumannHeatSol_smul {a b T κ : ℝ} {u₀ : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2}
@@ -190,9 +174,9 @@ theorem isIntervalNeumannHeatSol_smul {a b T κ : ℝ} {u₀ : W1p volume ⟨Ioo
     IsIntervalNeumannHeatSol a b T κ (c • u₀) (fun t ↦ c • f t)
       (fun t ↦ c • u t) (fun t ↦ c • u' t) := by
   refine ⟨hsol.1.const_smul c, by simp [hsol.2.1], hsol.2.2.1.const_smul c, fun t ht ↦ ?_, ?_⟩
-  · rw [w1p_value_smul, w1p_value_smul, hsol.2.2.2.1 t ht, smul_add, intervalIntegral.integral_smul]
+  · rw [map_smul, map_smul, hsol.2.2.2.1 t ht, smul_add, intervalIntegral.integral_smul]
   · filter_upwards [hsol.2.2.2.2] with t ht v
-    rw [w1p_gradient_smul, real_inner_smul_left, real_inner_smul_left, real_inner_smul_left]
+    rw [map_smul, real_inner_smul_left, real_inner_smul_left, real_inner_smul_left]
     linear_combination c * ht v
 
 /-- Linearity of `IsIntervalNeumannHeatSol` under negation. -/
@@ -261,9 +245,8 @@ theorem intervalNeumannHeat_l2_sub_bound {a b T κ : ℝ} (hκ : 0 < κ)
   have hw_sol := isIntervalNeumannHeatSol_sub h₁ h₂
   have hg_int : IntegrableOn g (Ioo 0 T) volume := hf₁.sub hf₂
   have hφ_cont : ContinuousOn (fun s ↦ ‖W1p.value (w s)‖) (Icc 0 t) :=
-    (((W1p.valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩)
-      (p := 2)).continuous.comp_continuousOn (hw_sol.1.mono (Icc_subset_Icc_right ht.2))).congr
-        fun s _ ↦ (W1p.valueL_apply (w s)).symm).norm
+    ((W1p.value (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩)
+      (p := 2)).continuous.comp_continuousOn (hw_sol.1.mono (Icc_subset_Icc_right ht.2))).norm
   obtain ⟨t₀, ht₀, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨0, left_mem_Icc.mpr ht.1⟩ hφ_cont
   set M : ℝ := ‖W1p.value (w t₀)‖
   have hM_nn : 0 ≤ M := norm_nonneg _
@@ -275,11 +258,10 @@ theorem intervalNeumannHeat_l2_sub_bound {a b T κ : ℝ} (hκ : 0 < κ)
     hg_int.mono_set (Ioo_subset_Ioo_right (ht₀.2.trans ht.2))
   have hw_val_meas : AEStronglyMeasurable (fun s ↦ W1p.value (w s))
       (volume.restrict (Ioo 0 t₀)) :=
-    ((((W1p.valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩)
+    (((W1p.value (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩)
       (p := 2)).continuous.comp_continuousOn
-      (hw_sol.1.mono (Icc_subset_Icc_right (ht₀.2.trans ht.2)))).congr
-        fun s _ ↦ (W1p.valueL_apply (w s)).symm).aestronglyMeasurable measurableSet_Icc).mono_set
-      Ioo_subset_Icc_self
+      (hw_sol.1.mono (Icc_subset_Icc_right (ht₀.2.trans ht.2)))).aestronglyMeasurable
+        measurableSet_Icc).mono_set Ioo_subset_Icc_self
   have hinner_int : IntervalIntegrable (fun s ↦ ⟪g s, W1p.value (w s)⟫_ℝ) volume 0 t₀ := by
     rw [intervalIntegrable_iff_integrableOn_Ioo_of_le ht₀.1]
     refine (hg_t0.norm.mul_const M).mono' (hg_t0.aestronglyMeasurable.inner hw_val_meas) ?_
@@ -604,7 +586,7 @@ private lemma exists_continuousOn_of_hilbertBasis_modes {V : Type*}
     if ht : t ∈ Icc 0 T then fV.repr.symm ⟨fun i ↦ q i t, hmem t ht⟩ else u₀
   have hu_repr : ∀ t ∈ Icc 0 T, ∀ i, fV.repr (u t) i = q i t := fun t ht i ↦ by
     rw [show u t = fV.repr.symm ⟨fun j ↦ q j t, hmem t ht⟩ from dite_eq_left ht,
-      LinearIsometryEquiv.apply_symm_apply]
+      LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   refine ⟨u, ?_,
     fV.repr.injective (lp.ext (funext fun i ↦ (hu_repr 0 ⟨le_rfl, hT⟩ i).trans (hq0 i))), hu_repr⟩
   rw [Metric.continuousOn_iff]; intro t₀ ht₀ ε hε
@@ -619,7 +601,7 @@ private lemma exists_continuousOn_of_hilbertBasis_modes {V : Type*}
     rw [← real_inner_self_eq_norm_sq]
     refine ((fV.hasSum_inner_mul_inner (u t - u t₀) (u t - u t₀)).congr_fun
       fun i ↦ ?_).tsum_eq.symm
-    rw [real_inner_comm (fV i) _, ← fV.repr_apply_apply, map_sub, lp.coeFn_sub, Pi.sub_apply,
+    rw [real_inner_comm (fV i) _, ← fV.repr_apply_apply, map_sub, FunLike.coe_sub, Pi.sub_apply,
       hu_repr t ht i, hu_repr t₀ ht₀ i, sq]
   have hterm_le : ∀ i, (q i t - q i t₀) ^ 2 ≤ 4 * M i := fun i ↦ by
     nlinarith [hq_bd i t ht, hq_bd i t₀ ht₀, sq_nonneg (q i t + q i t₀)]
@@ -673,7 +655,7 @@ private lemma exists_memLp_of_hilbertBasis_sq_summable {H : Type*}
   have hu'_coord : ∀ᵐ s ∂ν, ∀ i, ⟪u' s, b i⟫_ℝ = c' i s := by
     filter_upwards [hae_fin] with s hs i
     rw [show u' s = b.repr.symm ⟨fun j ↦ c' j s, hgood_sum s hs⟩ from dite_eq_left hs,
-      real_inner_comm, ← b.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+      real_inner_comm, ← b.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   have hu'_norm_sq : (fun s ↦ ‖u' s‖ ^ 2) =ᵐ[ν] fun s ↦ ∑' i, c' i s ^ 2 := by
     filter_upwards [hu'_coord] with s hs; rw [← real_inner_self_eq_norm_sq]
     refine ((b.hasSum_inner_mul_inner (u' s) (u' s)).congr_fun fun i ↦ ?_).tsum_eq.symm
@@ -797,7 +779,7 @@ theorem existsUnique_intervalNeumannHeat {a b T κ : ℝ} (hab : a < b) (hT : 0 
         ((hu'_mem.integrable one_le_two).mono_measure
           (Measure.restrict_mono (Ioo_subset_Ioo_right ht.2) le_rfl))
     apply B.repr.injective; refine lp.ext (funext fun k ↦ ?_)
-    rw [map_add, lp.coeFn_add, Pi.add_apply, B.repr_apply_apply, B.repr_apply_apply,
+    rw [map_add, FunLike.coe_add, Pi.add_apply, B.repr_apply_apply, B.repr_apply_apply,
       B.repr_apply_apply, real_inner_comm (W1p.value (u t)) (B k), hu_coord t ht k,
       real_inner_comm (W1p.value u₀) (B k),
       modeCoeff_ftc hT.le hκ (μ k) _ ((hg_mem k).integrable one_le_two) ht]
@@ -1215,7 +1197,7 @@ section Witnesses
 on `(0, π)` is nonzero. -/
 theorem intervalCosineW1p_zero_pi_one_ne_zero : intervalCosineW1p Real.pi_pos 1 ≠ 0 := by
   intro h0
-  have hval : W1p.value (intervalCosineW1p Real.pi_pos 1) = 0 := by rw [h0, w1p_value_zero]
+  have hval : W1p.value (intervalCosineW1p Real.pi_pos 1) = 0 := by rw [h0, map_zero]
   rw [value_intervalCosineW1p] at hval
   have hnorm := (intervalCosineHilbertBasis Real.pi_pos).orthonormal.1 1
   rw [hval, norm_zero] at hnorm; norm_num at hnorm
@@ -1241,10 +1223,10 @@ theorem isIntervalNeumannHeatSol_cosine_decay_zero_pi :
       rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
         ((Real.continuous_exp.comp continuous_neg).neg.intervalIntegrable 0 t), neg_zero,
         Real.exp_zero]
-    rw [w1p_value_smul, value_intervalCosineW1p, intervalIntegral.integral_smul_const, hftc_exp,
+    rw [map_smul, value_intervalCosineW1p, intervalIntegral.integral_smul_const, hftc_exp,
       sub_smul, one_smul, add_sub_cancel]
   · dsimp only
-    rw [one_mul, real_inner_smul_left, w1p_gradient_smul, real_inner_smul_left,
+    rw [one_mul, real_inner_smul_left, map_smul, real_inner_smul_left,
       inner_gradient_intervalCosineW1p Real.pi_pos 1 v, intervalCosineEigenvalue_zero_pi_one,
       one_mul, value_intervalCosineW1p, Pi.zero_apply, inner_zero_left]
     ring
@@ -1267,7 +1249,7 @@ theorem not_isIntervalNeumannHeatSol_stationary_cosine_zero_pi :
     hsol isIntervalNeumannHeatSol_cosine_decay_zero_pi).1 (right_mem_Icc.mpr zero_le_one)
   dsimp only at huniq
   have hval := congrArg W1p.value huniq
-  rw [w1p_value_smul, value_intervalCosineW1p] at hval
+  rw [map_smul, value_intervalCosineW1p] at hval
   have hnorm := congrArg norm hval
   rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _),
     (intervalCosineHilbertBasis Real.pi_pos).orthonormal.1 1, mul_one] at hnorm

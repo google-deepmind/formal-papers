@@ -51,7 +51,8 @@ namespace ZFSet
 theorem card_le_of_subset {x y : ZFSet.{u}} (h : x ⊆ y) : x.card ≤ y.card := by
   apply Cardinal.lift_le.{u + 1, u}.mp
   rw [← ZFSet.cardinalMk_coe_sort, ← ZFSet.cardinalMk_coe_sort]
-  exact Cardinal.mk_le_of_injective (f := fun u : ↥x ↦ (⟨u.1, h u.2⟩ : ↥y)) fun u v huv ↦ by
+  exact Cardinal.mk_le_of_injective (f :=
+      fun u : ↥x ↦ (⟨u.val, h u.property⟩ : ↥y)) fun u v huv ↦ by
     injection huv with hval; exact Subtype.ext hval
 
 theorem card_insert_of_notMem {a x : ZFSet.{u}} (h : a ∉ x) :
@@ -61,11 +62,11 @@ theorem card_insert_of_notMem {a x : ZFSet.{u}} (h : a ∉ x) :
     ← ZFSet.cardinalMk_coe_sort]
   have e : ↥(insert a x) ≃ Option ↥x := by
     classical
-    refine ⟨fun u ↦ if hu : u.1 = a then none else
-        some ⟨u.1, (ZFSet.mem_insert_iff.mp u.2).resolve_left hu⟩,
+    refine ⟨fun u ↦ if hu : u.val = a then none else
+        some ⟨u.val, (ZFSet.mem_insert_iff.mp u.property).resolve_left hu⟩,
       fun o ↦ match o with
         | none => ⟨a, ZFSet.mem_insert_iff.mpr (.inl rfl)⟩
-        | some u => ⟨u.1, ZFSet.mem_insert_iff.mpr (.inr u.2)⟩, fun u ↦ ?_, fun o ↦ ?_⟩
+        | some u => ⟨u.val, ZFSet.mem_insert_iff.mpr (.inr u.property)⟩, fun u ↦ ?_, fun o ↦ ?_⟩
     · dsimp only
       split_ifs with hu
       · exact Subtype.ext hu.symm
@@ -73,7 +74,7 @@ theorem card_insert_of_notMem {a x : ZFSet.{u}} (h : a ∉ x) :
     · cases o with
       | none => simp
       | some u =>
-        have hne : u.1 ≠ a := fun heq ↦ h (heq ▸ u.2)
+        have hne : u.val ≠ a := fun heq ↦ h (heq ▸ u.property)
         simp [hne]
   rw [Cardinal.mk_congr e, Cardinal.mk_option]
 
@@ -102,12 +103,12 @@ theorem isModelFinite_iff {x : ZFSet.{u}} :
       x ∈ M ∧ ∃ m ∈ Ordinal.omega0.toZFSet, ∃ f ∈ M, ZFSet.IsZFBijection x m f := Iff.rfl
 
 theorem isDef_isModelFinite (hM : M.IsTransitiveClass) (hω : Ordinal.omega0.toZFSet ∈ M) :
-    M.StDef 1 (fun xs ↦ M.IsModelFinite (xs 0).1) :=
+    M.StDef 1 (fun xs ↦ M.IsModelFinite (xs 0).val) :=
   StDef.congr (fun xs ↦ by
     simp only [isModelFinite_iff, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     exact ⟨fun ⟨_, m, hm, f, hfM, hf⟩ ↦ ⟨⟨m, hM.mem_of_mem hω hm⟩, hm, ⟨f, hfM⟩, hf⟩,
-      fun ⟨m, hm, f, hf⟩ ↦ ⟨(xs 0).2, m.1, hm, f.1, f.2, hf⟩⟩) <|
+      fun ⟨m, hm, f, hf⟩ ↦ ⟨(xs 0).property, m.val, hm, f.val, f.property, hf⟩⟩) <|
   StDef.ex ((StDef.of_mem_const 0 ⟨Ordinal.omega0.toZFSet, hω⟩).and
     (StDef.ex ((isDef_isBij hM).relabel ![2, 1, 0])))
 
@@ -272,11 +273,12 @@ theorem IsZFModel.finPartialFuncsIn_mem (hZF : M.IsZFModel) {A B : ZFSet.{u}}
     (hAM : A ∈ M) (hBM : B ∈ M) : M.finPartialFuncsIn A B ∈ M := by
   let htr := hZF.isTransitiveClass
   have hP := hZF.powersetIn_mem (hZF.isRudimentaryClosed.prod_mem hAM hBM)
-  have hdef : M.StDef 1 (fun xs ↦ ZFSet.IsPartialFunc (xs 0).1 ∧ M.IsModelFinite (xs 0).1.dom) :=
+  have hdef : M.StDef 1 (fun xs ↦ ZFSet.IsPartialFunc (xs 0).val ∧
+      M.IsModelFinite (xs 0).val.dom) :=
     StDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
       exact and_congr_right fun _ ↦
-        ⟨fun h ↦ ⟨⟨_, hZF.stDmMem (xs 0).2⟩, rfl, h⟩, fun ⟨d, hd, h⟩ ↦ hd ▸ h⟩) <|
+        ⟨fun h ↦ ⟨⟨_, hZF.stDmMem (xs 0).property⟩, rfl, h⟩, fun ⟨d, hd, h⟩ ↦ hd ▸ h⟩) <|
     (isDef_isPartialFunc htr).and
       (StDef.ex (((isDef_isDom htr).relabel ![1, 0]).and
         ((isDef_isModelFinite htr hZF.stOmg0_toZFSet_mem).relabel ![0])))
@@ -289,10 +291,10 @@ end ModelFinite
 section CardinalBounds
 
 private lemma isDef_pairPairMem_const (hZF : M.IsZFModel) (π : M) :
-    M.StDef 3 (fun xs ↦ ZFSet.pair (ZFSet.pair (xs 0).1 (xs 1).1) (xs 2).1 ∈ π.1) :=
+    M.StDef 3 (fun xs ↦ ZFSet.pair (ZFSet.pair (xs 0).val (xs 1).val) (xs 2).val ∈ π.val) :=
   StDef.congr (fun xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    exact ⟨fun h ↦ ⟨⟨_, hZF.isRudimentaryClosed.pair_mem (xs 0).2 (xs 1).2⟩, rfl, h⟩,
+    exact ⟨fun h ↦ ⟨⟨_, hZF.isRudimentaryClosed.pair_mem (xs 0).property (xs 1).property⟩, rfl, h⟩,
       fun ⟨_, e, h⟩ ↦ e ▸ h⟩) <|
   StDef.ex (((isDef_isPair hZF.isTransitiveClass).relabel ![1, 2, 0]).and
     (stDef_pairMem_const hZF.isTransitiveClass π 0 3))
@@ -312,24 +314,25 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
   obtain ⟨π, hπM, hπ⟩ := hZF.stExst_isZFInjection_prod_self hω hκ
   -- Step 1: Recursive family `H(n) : (κ^n)^M ↪ κ` for `n < ω`.
   let Step : M → M → M → Prop := fun α g y ↦
-    (α.1 = ∅ ∧ y.1 = {ZFSet.pair ∅ ∅}) ∨
-    (∃ β h : M, α.1 = insert β.1 β.1 ∧ ZFSet.pair β.1 h.1 ∈ g.1 ∧
-      ∀ p : M, p.1 ∈ y.1 ↔ ∃ f f' c d v : M,
-        ZFSet.IsFunc α.1 κ.toZFSet f.1 ∧ f'.1 = ZFSet.funcRestrict f.1 β.1 ∧
-        ZFSet.pair f'.1 c.1 ∈ h.1 ∧ ZFSet.pair β.1 d.1 ∈ f.1 ∧
-        ZFSet.pair (ZFSet.pair c.1 d.1) v.1 ∈ π ∧ p.1 = ZFSet.pair f.1 v.1) ∨
-    (α.1 ≠ ∅ ∧ (¬ ∃ β h : M, α.1 = insert β.1 β.1 ∧ ZFSet.pair β.1 h.1 ∈ g.1) ∧ y.1 = ∅)
+    (α.val = ∅ ∧ y.val = {ZFSet.pair ∅ ∅}) ∨
+    (∃ β h : M, α.val = insert β.val β.val ∧ ZFSet.pair β.val h.val ∈ g.val ∧
+      ∀ p : M, p.val ∈ y.val ↔ ∃ f f' c d v : M,
+        ZFSet.IsFunc α.val κ.toZFSet f.val ∧ f'.val = ZFSet.funcRestrict f.val β.val ∧
+        ZFSet.pair f'.val c.val ∈ h.val ∧ ZFSet.pair β.val d.val ∈ f.val ∧
+        ZFSet.pair (ZFSet.pair c.val d.val) v.val ∈ π ∧ p.val = ZFSet.pair f.val v.val) ∨
+    (α.val ≠ ∅ ∧ (¬ ∃ β h : M, α.val = insert β.val β.val ∧ ZFSet.pair β.val h.val ∈ g.val) ∧
+        y.val = ∅)
   have hPair3 := isDef_pairPairMem_const hZF ⟨π, hπM⟩
   have hStepDef : M.StDef 3 (fun xs ↦ Step (xs 0) (xs 1) (xs 2)) := by
-    have hbase : M.StDef 3 (fun xs ↦ (xs 0).1 = ∅ ∧ (xs 2).1 = {ZFSet.pair ∅ ∅}) :=
+    have hbase : M.StDef 3 (fun xs ↦ (xs 0).val = ∅ ∧ (xs 2).val = {ZFSet.pair ∅ ∅}) :=
       StDef.congr (fun xs ↦ by simp [Subtype.ext_iff]) <|
         (StDef.of_const_eq 0 ⟨∅, hrud.empty_mem⟩).and
           (StDef.of_const_eq 2 ⟨{ZFSet.pair ∅ ∅},
             hrud.singleton_mem (hrud.pair_mem hrud.empty_mem hrud.empty_mem)⟩)
-    have hsuccBody : M.StDef 5 (fun xs ↦ ∀ p : M, p.1 ∈ (xs 4).1 ↔ ∃ f f' c d v : M,
-        ZFSet.IsFunc (xs 2).1 κ.toZFSet f.1 ∧ f'.1 = ZFSet.funcRestrict f.1 (xs 0).1 ∧
-        ZFSet.pair f'.1 c.1 ∈ (xs 1).1 ∧ ZFSet.pair (xs 0).1 d.1 ∈ f.1 ∧
-        ZFSet.pair (ZFSet.pair c.1 d.1) v.1 ∈ π ∧ p.1 = ZFSet.pair f.1 v.1) :=
+    have hsuccBody : M.StDef 5 (fun xs ↦ ∀ p : M, p.val ∈ (xs 4).val ↔ ∃ f f' c d v : M,
+        ZFSet.IsFunc (xs 2).val κ.toZFSet f.val ∧ f'.val = ZFSet.funcRestrict f.val (xs 0).val ∧
+        ZFSet.pair f'.val c.val ∈ (xs 1).val ∧ ZFSet.pair (xs 0).val d.val ∈ f.val ∧
+        ZFSet.pair (ZFSet.pair c.val d.val) v.val ∈ π ∧ p.val = ZFSet.pair f.val v.val) :=
       StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
           Matrix.cons_val_one, Matrix.cons_val]) <|
       StDef.all ((StDef.of_mem 0 5).iff <|
@@ -340,24 +343,24 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
           ((isDef_pairMem htr).relabel ![6, 1, 4]).and <|
           (hPair3.relabel ![2, 1, 0]).and <|
           ((isDef_isPair htr).relabel ![4, 0, 5]))))))
-    have hsucc : M.StDef 3 (fun xs ↦ ∃ β h : M, (xs 0).1 = insert β.1 β.1 ∧
-        ZFSet.pair β.1 h.1 ∈ (xs 1).1 ∧ ∀ p : M, p.1 ∈ (xs 2).1 ↔ ∃ f f' c d v : M,
-          ZFSet.IsFunc (xs 0).1 κ.toZFSet f.1 ∧ f'.1 = ZFSet.funcRestrict f.1 β.1 ∧
-          ZFSet.pair f'.1 c.1 ∈ h.1 ∧ ZFSet.pair β.1 d.1 ∈ f.1 ∧
-          ZFSet.pair (ZFSet.pair c.1 d.1) v.1 ∈ π ∧ p.1 = ZFSet.pair f.1 v.1) :=
+    have hsucc : M.StDef 3 (fun xs ↦ ∃ β h : M, (xs 0).val = insert β.val β.val ∧
+        ZFSet.pair β.val h.val ∈ (xs 1).val ∧ ∀ p : M, p.val ∈ (xs 2).val ↔ ∃ f f' c d v : M,
+          ZFSet.IsFunc (xs 0).val κ.toZFSet f.val ∧ f'.val = ZFSet.funcRestrict f.val β.val ∧
+          ZFSet.pair f'.val c.val ∈ h.val ∧ ZFSet.pair β.val d.val ∈ f.val ∧
+          ZFSet.pair (ZFSet.pair c.val d.val) v.val ∈ π ∧ p.val = ZFSet.pair f.val v.val) :=
       StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
           Matrix.cons_val_one, Matrix.cons_val]) <|
       StDef.ex (StDef.ex (((isDef_isInsert htr).relabel ![1, 1, 2]).and <|
         ((isDef_pairMem htr).relabel ![1, 0, 3]).and <| hsuccBody.relabel ![1, 0, 2, 3, 4]))
-    have hhasSucc : M.StDef 3 (fun xs ↦ ∃ β h : M, (xs 0).1 = insert β.1 β.1 ∧
-        ZFSet.pair β.1 h.1 ∈ (xs 1).1) :=
+    have hhasSucc : M.StDef 3 (fun xs ↦ ∃ β h : M, (xs 0).val = insert β.val β.val ∧
+        ZFSet.pair β.val h.val ∈ (xs 1).val) :=
       StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
           Matrix.cons_val_one, Matrix.cons_val]) <|
       StDef.ex (StDef.ex (((isDef_isInsert htr).relabel ![1, 1, 2]).and
         ((isDef_pairMem htr).relabel ![1, 0, 3])))
-    have hfallback : M.StDef 3 (fun xs ↦ (xs 0).1 ≠ ∅ ∧
-        (¬ ∃ β h : M, (xs 0).1 = insert β.1 β.1 ∧ ZFSet.pair β.1 h.1 ∈ (xs 1).1) ∧
-        (xs 2).1 = ∅) :=
+    have hfallback : M.StDef 3 (fun xs ↦ (xs 0).val ≠ ∅ ∧
+        (¬ ∃ β h : M, (xs 0).val = insert β.val β.val ∧ ZFSet.pair β.val h.val ∈ (xs 1).val) ∧
+        (xs 2).val = ∅) :=
       StDef.congr (fun xs ↦ by simp [Subtype.ext_iff]) <|
       (StDef.of_const_eq 0 ⟨∅, hrud.empty_mem⟩).not.and <|
         hhasSucc.not.and (StDef.of_const_eq 2 ⟨∅, hrud.empty_mem⟩)
@@ -377,10 +380,10 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
       rcases hy with ⟨_, hyEq⟩ | ⟨β, _, hβ, _, _⟩ | ⟨hne, _, _⟩
       · exact Subtype.ext hyEq
       · dsimp only at hβ
-        have hβMem : β.1 ∈ ((0 : ℕ) : Ordinal.{u}).toZFSet := by
+        have hβMem : β.val ∈ ((0 : ℕ) : Ordinal.{u}).toZFSet := by
           rw [hβ]; exact ZFSet.mem_insert_iff.mpr (.inl rfl)
         rw [hα0] at hβMem
-        exact (ZFSet.notMem_empty β.1 hβMem).elim
+        exact (ZFSet.notMem_empty β.val hβMem).elim
       · exact (hne hα0).elim
     | succ n =>
       let nZ : ZFSet.{u} := (n : Ordinal.{u}).toZFSet
@@ -390,15 +393,15 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
       have hnM : nZ ∈ M := hrud.natCast_toZFSet_mem n
       have hnsM : nsZ ∈ M := hrud.natCast_toZFSet_mem (n + 1)
       have hnMem : nZ ∈ nsZ := hnsEq ▸ ZFSet.mem_insert_iff.mpr (.inl rfl)
-      have hnDom : nZ ∈ g.1.dom := by rw [hg.2.2.1]; exact hnMem
+      have hnDom : nZ ∈ g.val.dom := by rw [hg.2.2.1]; exact hnMem
       obtain ⟨h0, hnh0⟩ := ZFSet.mem_dom_iff.mp hnDom
-      have hh0M : h0 ∈ M := pair_right_mem htr (htr.mem_of_mem g.2 hnh0)
+      have hh0M : h0 ∈ M := pair_right_mem htr (htr.mem_of_mem g.property hnh0)
       let Fns := M.funcSpaceIn nsZ κ.toZFSet
       have hFnsM : Fns ∈ M := hZF.funcSpaceIn_mem hnsM hκM
       let y0 := (Fns.prod κ.toZFSet).sep fun p ↦ ∃ f f' c d v : M,
-        ZFSet.IsFunc nsZ κ.toZFSet f.1 ∧ f'.1 = ZFSet.funcRestrict f.1 nZ ∧
-        ZFSet.pair f'.1 c.1 ∈ h0 ∧ ZFSet.pair nZ d.1 ∈ f.1 ∧
-        ZFSet.pair (ZFSet.pair c.1 d.1) v.1 ∈ π ∧ p = ZFSet.pair f.1 v.1
+        ZFSet.IsFunc nsZ κ.toZFSet f.val ∧ f'.val = ZFSet.funcRestrict f.val nZ ∧
+        ZFSet.pair f'.val c.val ∈ h0 ∧ ZFSet.pair nZ d.val ∈ f.val ∧
+        ZFSet.pair (ZFSet.pair c.val d.val) v.val ∈ π ∧ p = ZFSet.pair f.val v.val
       have hy0M : y0 ∈ M :=
         (StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val]) <|
@@ -410,59 +413,60 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
             (((isDef_pairMem htr).fix ⟨nZ, hnM⟩).relabel ![1, 4]).and <|
             (hPair3.relabel ![2, 1, 0]).and <|
             ((isDef_isPair htr).relabel ![4, 0, 5])))))).sep_mem htr hcomp (hrud.prod_mem hFnsM hκM)
-      have huniqIns : ∀ β : M, nsZ = insert β.1 β.1 → β.1 = nZ := fun β hβ ↦ by
-        have h1 : β.1 ∈ insert nZ nZ := by
+      have huniqIns : ∀ β : M, nsZ = insert β.val β.val → β.val = nZ := fun β hβ ↦ by
+        have h1 : β.val ∈ insert nZ nZ := by
           rw [← hnsEq, hβ]; exact ZFSet.mem_insert_iff.mpr (.inl rfl)
-        have h2 : nZ ∈ insert β.1 β.1 := by
+        have h2 : nZ ∈ insert β.val β.val := by
           rw [← hβ, hnsEq]; exact ZFSet.mem_insert_iff.mpr (.inl rfl)
         rcases ZFSet.mem_insert_iff.mp h1 with hEq | hβn
         · exact hEq
         · rcases ZFSet.mem_insert_iff.mp h2 with hEq | hnβ
           · exact hEq.symm
           · exact (ZFSet.mem_asymm hβn hnβ).elim
-      have hmemY0 : ∀ p : M, p.1 ∈ y0 ↔ ∃ f f' c d v : M,
-          ZFSet.IsFunc nsZ κ.toZFSet f.1 ∧ f'.1 = ZFSet.funcRestrict f.1 nZ ∧
-          ZFSet.pair f'.1 c.1 ∈ h0 ∧ ZFSet.pair nZ d.1 ∈ f.1 ∧
-          ZFSet.pair (ZFSet.pair c.1 d.1) v.1 ∈ π ∧ p.1 = ZFSet.pair f.1 v.1 := fun p ↦ by
+      have hmemY0 : ∀ p : M, p.val ∈ y0 ↔ ∃ f f' c d v : M,
+          ZFSet.IsFunc nsZ κ.toZFSet f.val ∧ f'.val = ZFSet.funcRestrict f.val nZ ∧
+          ZFSet.pair f'.val c.val ∈ h0 ∧ ZFSet.pair nZ d.val ∈ f.val ∧
+          ZFSet.pair (ZFSet.pair c.val d.val) v.val ∈ π ∧ p.val = ZFSet.pair f.val v.val :=
+              fun p ↦ by
         simp only [y0, ZFSet.mem_sep]
         refine ⟨And.right, fun h ↦ ⟨?_, h⟩⟩
         obtain ⟨f, _, c, d, v, hf, _, _, _, hpπ, hpEq⟩ := h
         exact hpEq ▸ ZFSet.pair_mem_prod.mpr
-          ⟨mem_funcSpaceIn_iff.mpr ⟨f.2, hf⟩, (ZFSet.pair_mem_prod.mp (hπ.1.1 hpπ)).2⟩
+          ⟨mem_funcSpaceIn_iff.mpr ⟨f.property, hf⟩, (ZFSet.pair_mem_prod.mp (hπ.1.1 hpπ)).2⟩
       refine ⟨⟨y0, hy0M⟩, .inr (.inl ⟨⟨nZ, hnM⟩, ⟨h0, hh0M⟩, hnsEq, hnh0, hmemY0⟩), fun y hy ↦ ?_⟩
       rcases hy with ⟨h0Eq, _⟩ | ⟨β, h, hβEq, hβh, hmem⟩ | ⟨_, hno, _⟩
       · exact (ZFSet.notMem_empty nZ (h0Eq ▸ hnMem)).elim
-      · have hβn : β.1 = nZ := huniqIns β hβEq
-        have hhEq : h.1 = h0 := hg.2.1.2 nZ h.1 h0 (hβn ▸ hβh) hnh0
+      · have hβn : β.val = nZ := huniqIns β hβEq
+        have hhEq : h.val = h0 := hg.2.1.2 nZ h.val h0 (hβn ▸ hβh) hnh0
         apply Subtype.ext; apply ZFSet.ext; intro p
-        refine ⟨fun hp ↦ (hmemY0 ⟨p, htr.mem_of_mem y.2 hp⟩).mpr
-            (by rw [← hβn, ← hhEq]; exact (hmem ⟨p, htr.mem_of_mem y.2 hp⟩).mp hp),
+        refine ⟨fun hp ↦ (hmemY0 ⟨p, htr.mem_of_mem y.property hp⟩).mpr
+            (by rw [← hβn, ← hhEq]; exact (hmem ⟨p, htr.mem_of_mem y.property hp⟩).mp hp),
           fun hp ↦ (hmem ⟨p, htr.mem_of_mem hy0M hp⟩).mpr
             (by rw [hβn, hhEq]; exact (hmemY0 ⟨p, htr.mem_of_mem hy0M hp⟩).mp hp)⟩
       · exact (hno ⟨⟨nZ, hnM⟩, ⟨h0, hh0M⟩, hnsEq, hnh0⟩).elim
   obtain ⟨H, hHrec, _⟩ := hZF.transfiniteRecursion hωM hStepDef hStepTot
   -- Step 2: Verify by induction on `n : ℕ` that `H(n)` injects `(κ^n)^M ↪ κ`.
-  have hHinj : ∀ n : ℕ, ∃ h ∈ M, ZFSet.pair (n : Ordinal.{u}).toZFSet h ∈ H.1 ∧
+  have hHinj : ∀ n : ℕ, ∃ h ∈ M, ZFSet.pair (n : Ordinal.{u}).toZFSet h ∈ H.val ∧
       ZFSet.IsZFInjection (M.funcSpaceIn (n : Ordinal.{u}).toZFSet κ.toZFSet) κ.toZFSet h := by
     intro n
     induction n with
     | zero =>
       have h0ω : ((0 : ℕ) : Ordinal.{u}).toZFSet ∈ Ordinal.omega0.toZFSet :=
         Ordinal.toZFSet_mem_toZFSet_iff.mpr (Ordinal.natCast_lt_omega0 0)
-      have h0Dom : ((0 : ℕ) : Ordinal.{u}).toZFSet ∈ H.1.dom := by rw [hHrec.2.2.1]; exact h0ω
+      have h0Dom : ((0 : ℕ) : Ordinal.{u}).toZFSet ∈ H.val.dom := by rw [hHrec.2.2.1]; exact h0ω
       obtain ⟨h, h0h⟩ := ZFSet.mem_dom_iff.mp h0Dom
-      have hhM := pair_right_mem htr (htr.mem_of_mem H.2 h0h)
+      have hhM := pair_right_mem htr (htr.mem_of_mem H.property h0h)
       have hstep := hHrec.2.2.2 ⟨_, htr.mem_of_mem hωM h0ω⟩ h0ω
-        ⟨_, hZF.funcRestrict_mem H.2 (hrud.natCast_toZFSet_mem 0)⟩ ⟨h, hhM⟩ rfl h0h
+        ⟨_, hZF.funcRestrict_mem H.property (hrud.natCast_toZFSet_mem 0)⟩ ⟨h, hhM⟩ rfl h0h
       have h0Eq : ((0 : ℕ) : Ordinal.{u}).toZFSet = ∅ := by rw [Nat.cast_zero, Ordinal.toZFSet_zero]
       have hhEq : h = {ZFSet.pair ∅ ∅} := by
         rcases hstep with ⟨_, heq⟩ | ⟨β, _, hβ, _, _⟩ | ⟨hne, _, _⟩
         · exact heq
         · dsimp only at hβ
-          have hβMem : β.1 ∈ ((0 : ℕ) : Ordinal.{u}).toZFSet := by
+          have hβMem : β.val ∈ ((0 : ℕ) : Ordinal.{u}).toZFSet := by
             rw [hβ]; exact ZFSet.mem_insert_iff.mpr (.inl rfl)
           rw [h0Eq] at hβMem
-          exact (ZFSet.notMem_empty β.1 hβMem).elim
+          exact (ZFSet.notMem_empty β.val hβMem).elim
         · exact (hne h0Eq).elim
       refine ⟨h, hhM, h0h, ?_⟩
       rw [hhEq, h0Eq]
@@ -488,32 +492,32 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
       have hnsEq : nsZ = insert nZ nZ := by
         simp only [nsZ, nZ, Nat.cast_add, Nat.cast_one, Ordinal.toZFSet_add_one]
       have hnMem : nZ ∈ nsZ := hnsEq ▸ ZFSet.mem_insert_iff.mpr (.inl rfl)
-      have hnsDom : nsZ ∈ H.1.dom := by rw [hHrec.2.2.1]; exact hnsω
+      have hnsDom : nsZ ∈ H.val.dom := by rw [hHrec.2.2.1]; exact hnsω
       obtain ⟨h, hnsh⟩ := ZFSet.mem_dom_iff.mp hnsDom
-      have hhM := pair_right_mem htr (htr.mem_of_mem H.2 hnsh)
+      have hhM := pair_right_mem htr (htr.mem_of_mem H.property hnsh)
       have hstep := hHrec.2.2.2 ⟨nsZ, htr.mem_of_mem hωM hnsω⟩ hnsω
-        ⟨_, hZF.funcRestrict_mem H.2 (hrud.natCast_toZFSet_mem (n + 1))⟩ ⟨h, hhM⟩ rfl hnsh
-      have hnhRest : ZFSet.pair nZ hprev ∈ ZFSet.funcRestrict H.1 nsZ :=
+        ⟨_, hZF.funcRestrict_mem H.property (hrud.natCast_toZFSet_mem (n + 1))⟩ ⟨h, hhM⟩ rfl hnsh
+      have hnhRest : ZFSet.pair nZ hprev ∈ ZFSet.funcRestrict H.val nsZ :=
         ZFSet.pair_mem_funcRestrict_iff.mpr ⟨hnp, hnMem⟩
-      have hmemH : ∀ p : M, p.1 ∈ h ↔ ∃ f f' c d v : M,
-          ZFSet.IsFunc nsZ κ.toZFSet f.1 ∧ f'.1 = ZFSet.funcRestrict f.1 nZ ∧
-          ZFSet.pair f'.1 c.1 ∈ hprev ∧ ZFSet.pair nZ d.1 ∈ f.1 ∧
-          ZFSet.pair (ZFSet.pair c.1 d.1) v.1 ∈ π ∧ p.1 = ZFSet.pair f.1 v.1 := by
+      have hmemH : ∀ p : M, p.val ∈ h ↔ ∃ f f' c d v : M,
+          ZFSet.IsFunc nsZ κ.toZFSet f.val ∧ f'.val = ZFSet.funcRestrict f.val nZ ∧
+          ZFSet.pair f'.val c.val ∈ hprev ∧ ZFSet.pair nZ d.val ∈ f.val ∧
+          ZFSet.pair (ZFSet.pair c.val d.val) v.val ∈ π ∧ p.val = ZFSet.pair f.val v.val := by
         rcases hstep with ⟨h0Eq, _⟩ | ⟨β, h', hβEq, hβh', hmem⟩ | ⟨_, hno, _⟩
         · exact (ZFSet.notMem_empty nZ (h0Eq ▸ hnMem)).elim
-        · have hβn : β.1 = nZ := by
+        · have hβn : β.val = nZ := by
             dsimp only at hβEq
-            have h1 : β.1 ∈ insert nZ nZ := by
+            have h1 : β.val ∈ insert nZ nZ := by
               rw [← hnsEq, hβEq]; exact ZFSet.mem_insert_iff.mpr (.inl rfl)
-            have h2 : nZ ∈ insert β.1 β.1 := by
+            have h2 : nZ ∈ insert β.val β.val := by
               rw [← hβEq]; exact hnMem
             rcases ZFSet.mem_insert_iff.mp h1 with hEq | hβn
             · exact hEq
             · rcases ZFSet.mem_insert_iff.mp h2 with hEq | hnβ
               · exact hEq.symm
               · exact (ZFSet.mem_asymm hβn hnβ).elim
-          have hh'Eq : h'.1 = hprev :=
-            hHrec.2.1.restrict.2 nZ h'.1 hprev (hβn ▸ hβh') hnhRest
+          have hh'Eq : h'.val = hprev :=
+            hHrec.2.1.restrict.2 nZ h'.val hprev (hβn ▸ hβh') hnhRest
           intro p; rw [hmem p, hβn, hh'Eq]
         · exact (hno ⟨⟨nZ, hrud.natCast_toZFSet_mem n⟩, ⟨hprev, hhprevM⟩, hnsEq, hnhRest⟩).elim
       refine ⟨h, hhM, hnsh, ⟨⟨fun p hp ↦ ?_, fun f hf ↦ ?_⟩, fun f₁ hf₁ f₂ hf₂ v h1 h2 ↦ ?_⟩⟩
@@ -521,7 +525,7 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
           (hmemH ⟨p, htr.mem_of_mem hhM hp⟩).mp hp
         dsimp only at hpEq; rw [hpEq]
         exact ZFSet.pair_mem_prod.mpr
-          ⟨mem_funcSpaceIn_iff.mpr ⟨f.2, hf⟩, (ZFSet.pair_mem_prod.mp (hπ.1.1 hpπ)).2⟩
+          ⟨mem_funcSpaceIn_iff.mpr ⟨f.property, hf⟩, (ZFSet.pair_mem_prod.mp (hπ.1.1 hpπ)).2⟩
       · obtain ⟨hfM, hfFunc⟩ := mem_funcSpaceIn_iff.mp hf
         let f' := ZFSet.funcRestrict f nZ
         have hf'M : f' ∈ M := hZF.funcRestrict_mem hfM (hrud.natCast_toZFSet_mem n)
@@ -540,10 +544,10 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
         obtain ⟨f₁, f₁', c₁, d₁, v₁, _, hf₁', hf₁'c, hnd₁, hcdv₁, hpEq⟩ :=
           (hmemH ⟨_, htr.mem_of_mem hhM hv'⟩).mp hv'
         obtain ⟨ef, ev⟩ := ZFSet.pair_injective hpEq
-        have hf'eq : f₁'.1 = f' := by rw [hf₁', ← ef]
-        have ec : c₁.1 = c := hfcU c₁.1 (hf'eq ▸ hf₁'c)
-        have ed : d₁.1 = d := hndU d₁.1 (ef ▸ hnd₁)
-        exact ev.trans (hcdvU v₁.1 (ec ▸ ed ▸ hcdv₁))
+        have hf'eq : f₁'.val = f' := by rw [hf₁', ← ef]
+        have ec : c₁.val = c := hfcU c₁.val (hf'eq ▸ hf₁'c)
+        have ed : d₁.val = d := hndU d₁.val (ef ▸ hnd₁)
+        exact ev.trans (hcdvU v₁.val (ec ▸ ed ▸ hcdv₁))
       · obtain ⟨f₁', r₁, c₁, d₁, v₁, hf₁F, hr₁, hr₁c, hnd₁, hcd₁, hp1⟩ :=
           (hmemH ⟨_, htr.mem_of_mem hhM h1⟩).mp h1
         obtain ⟨f₂', r₂, c₂, d₂, v₂, hf₂F, hr₂, hr₂c, hnd₂, hcd₂, hp2⟩ :=
@@ -551,15 +555,15 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
         obtain ⟨ef1, ev1⟩ := ZFSet.pair_injective hp1
         obtain ⟨ef2, ev2⟩ := ZFSet.pair_injective hp2
         have hcdEq := hπ.2 _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hcd₁)).1
-          _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hcd₂)).1 v₁.1 hcd₁ (ev1.symm.trans ev2 ▸ hcd₂)
+          _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hcd₂)).1 v₁.val hcd₁ (ev1.symm.trans ev2 ▸ hcd₂)
         obtain ⟨ec, ed⟩ := ZFSet.pair_injective hcdEq
-        have hrEq : r₁.1 = r₂.1 := hhprevInj.2
-          r₁.1 (ZFSet.pair_mem_prod.mp (hhprevInj.1.1 hr₁c)).1
-          r₂.1 (ZFSet.pair_mem_prod.mp (hhprevInj.1.1 hr₂c)).1 c₁.1 hr₁c (ec ▸ hr₂c)
+        have hrEq : r₁.val = r₂.val := hhprevInj.2
+          r₁.val (ZFSet.pair_mem_prod.mp (hhprevInj.1.1 hr₁c)).1
+          r₂.val (ZFSet.pair_mem_prod.mp (hhprevInj.1.1 hr₂c)).1 c₁.val hr₁c (ec ▸ hr₂c)
         rw [ef1, ef2]
         apply ZFSet.ext; intro q
-        have hqiff : ∀ f : M, ZFSet.IsFunc nsZ κ.toZFSet f.1 →
-            (q ∈ f.1 ↔ q ∈ ZFSet.funcRestrict f.1 nZ ∨ ∃ b, ZFSet.pair nZ b ∈ f.1 ∧
+        have hqiff : ∀ f : M, ZFSet.IsFunc nsZ κ.toZFSet f.val →
+            (q ∈ f.val ↔ q ∈ ZFSet.funcRestrict f.val nZ ∨ ∃ b, ZFSet.pair nZ b ∈ f.val ∧
               q = ZFSet.pair nZ b) := fun f hf ↦ by
           refine ⟨fun hq ↦ ?_, fun h ↦ h.elim (fun h1 ↦ (ZFSet.mem_funcRestrict_iff.mp h1).1)
             fun ⟨_, hb, e⟩ ↦ e ▸ hb⟩
@@ -569,15 +573,15 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
           · exact .inl (ZFSet.pair_mem_funcRestrict_iff.mpr ⟨hq, han⟩)
         rw [hqiff f₁' hf₁F, hqiff f₂' hf₂F, ← hr₁, ← hr₂, hrEq]
         refine or_congr Iff.rfl ⟨fun ⟨b, hb, e⟩ ↦ ⟨b, ?_, e⟩, fun ⟨b, hb, e⟩ ↦ ⟨b, ?_, e⟩⟩
-        · have hbd : b = d₁.1 := (hf₁F.2 nZ hnMem).unique hb hnd₁
+        · have hbd : b = d₁.val := (hf₁F.2 nZ hnMem).unique hb hnd₁
           exact hbd ▸ ed ▸ hnd₂
-        · have hbd : b = d₂.1 := (hf₂F.2 nZ hnMem).unique hb hnd₂
+        · have hbd : b = d₂.val := (hf₂F.2 nZ hnMem).unique hb hnd₂
           exact hbd ▸ ed.symm ▸ hnd₁
   -- Step 3: Encode each `p ∈ M.finPartialFuncsIn κ κ` via `(n, iso_dom, p ∘ iso_dom)`.
   let U := M.finPartialFuncsIn κ.toZFSet κ.toZFSet
   have hUM : U ∈ M := hZF.finPartialFuncsIn_mem hκM hκM
   let epsK := (κ.toZFSet.prod κ.toZFSet).sep fun q ↦ ∃ a b : M,
-    a.1 ∈ κ.toZFSet ∧ b.1 ∈ κ.toZFSet ∧ a.1 ∈ b.1 ∧ q = ZFSet.pair a.1 b.1
+    a.val ∈ κ.toZFSet ∧ b.val ∈ κ.toZFSet ∧ a.val ∈ b.val ∧ q = ZFSet.pair a.val b.val
   have hepsKM : epsK ∈ M :=
     (StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val]) <|
@@ -590,16 +594,18 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
       ⟨⟨ha, hb⟩, ⟨a, htr.mem_of_mem hκM ha⟩, ⟨b, htr.mem_of_mem hκM hb⟩, ha, hb, hab, rfl⟩⟩
     obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective hEq; exact ⟨ha, hb, hab⟩
   let enc := (U.prod κ.toZFSet).sep fun q ↦ ∃ p n d iso val h c₁ c₂ c₁₂ w : M,
-    p.1 ∈ U ∧ n.1 ∈ Ordinal.omega0.toZFSet ∧ d.1 = p.1.dom ∧
-    ZFSet.IsZFOrdRelIso iso.1 n.1 d.1 epsK ∧ ZFSet.IsFunc n.1 κ.toZFSet val.1 ∧
-    (∀ i a b : M, ZFSet.pair i.1 a.1 ∈ iso.1 → ZFSet.pair a.1 b.1 ∈ p.1 →
-      ZFSet.pair i.1 b.1 ∈ val.1) ∧
-    ZFSet.pair n.1 h.1 ∈ H.1 ∧ ZFSet.pair iso.1 c₁.1 ∈ h.1 ∧ ZFSet.pair val.1 c₂.1 ∈ h.1 ∧
-    ZFSet.pair (ZFSet.pair c₁.1 c₂.1) c₁₂.1 ∈ π ∧ ZFSet.pair (ZFSet.pair n.1 c₁₂.1) w.1 ∈ π ∧
-    q = ZFSet.pair p.1 w.1
+    p.val ∈ U ∧ n.val ∈ Ordinal.omega0.toZFSet ∧ d.val = p.val.dom ∧
+    ZFSet.IsZFOrdRelIso iso.val n.val d.val epsK ∧ ZFSet.IsFunc n.val κ.toZFSet val.val ∧
+    (∀ i a b : M, ZFSet.pair i.val a.val ∈ iso.val → ZFSet.pair a.val b.val ∈ p.val →
+      ZFSet.pair i.val b.val ∈ val.val) ∧
+    ZFSet.pair n.val h.val ∈ H.val ∧ ZFSet.pair iso.val c₁.val ∈ h.val ∧
+        ZFSet.pair val.val c₂.val ∈ h.val ∧
+    ZFSet.pair (ZFSet.pair c₁.val c₂.val) c₁₂.val ∈ π ∧
+        ZFSet.pair (ZFSet.pair n.val c₁₂.val) w.val ∈ π ∧
+    q = ZFSet.pair p.val w.val
   have hencM : enc ∈ M := by
-    have hcompP : M.StDef 3 (fun xs ↦ ∀ i a b : M, ZFSet.pair i.1 a.1 ∈ (xs 0).1 →
-        ZFSet.pair a.1 b.1 ∈ (xs 1).1 → ZFSet.pair i.1 b.1 ∈ (xs 2).1) :=
+    have hcompP : M.StDef 3 (fun xs ↦ ∀ i a b : M, ZFSet.pair i.val a.val ∈ (xs 0).val →
+        ZFSet.pair a.val b.val ∈ (xs 1).val → ZFSet.pair i.val b.val ∈ (xs 2).val) :=
       StDef.all (StDef.all (StDef.all (((isDef_pairMem htr).relabel ![2, 1, 3]).imp
         (((isDef_pairMem htr).relabel ![1, 0, 4]).imp ((isDef_pairMem htr).relabel ![2, 0, 5])))))
     exact (StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
@@ -613,7 +619,7 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
               ![6, 8, 7]).and <|
           ((((isDef_isFunc htr).relabel ![1, 0, 2]).fix ⟨_, hκM⟩).relabel ![8, 5]).and <|
           (hcompP.relabel ![6, 9, 5]).and <|
-          (stDef_pairMem_const htr ⟨H.1, H.2⟩ 8 4).and <|
+          (stDef_pairMem_const htr ⟨H.val, H.property⟩ 8 4).and <|
           ((isDef_pairMem htr).relabel ![6, 3, 4]).and <|
           ((isDef_pairMem htr).relabel ![5, 2, 4]).and <|
           (hPair3.relabel ![3, 2, 1]).and <|
@@ -673,11 +679,11 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
     obtain ⟨w, hw, hwU⟩ := hπ.1.2 (ZFSet.pair (n : Ordinal.{u}).toZFSet c₁₂)
       (ZFSet.pair_mem_prod.mpr ⟨hnκ, hc₁₂κ⟩)
     have hwκ := (ZFSet.pair_mem_prod.mp (hπ.1.1 hw)).2
-    have hcompRel : ∀ i a b : M, ZFSet.pair i.1 a.1 ∈ iso → ZFSet.pair a.1 b.1 ∈ p →
-        ZFSet.pair i.1 b.1 ∈ val := fun i a b hia hab ↦
+    have hcompRel : ∀ i a b : M, ZFSet.pair i.val a.val ∈ iso → ZFSet.pair a.val b.val ∈ p →
+        ZFSet.pair i.val b.val ∈ val := fun i a b hia hab ↦
       ZFSet.pair_mem_funcComp_iff.mpr
         ⟨(ZFSet.pair_mem_prod.mp (hiso.2.1.1 hia)).1,
-          (ZFSet.pair_mem_prod.mp (hpSub hab)).2, a.1, hia, hab⟩
+          (ZFSet.pair_mem_prod.mp (hpSub hab)).2, a.val, hia, hab⟩
     refine ⟨w, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨hp, hwκ⟩,
         ⟨p, hpM⟩, ⟨_, hrud.natCast_toZFSet_mem n⟩, ⟨_, hdM⟩, ⟨iso, hisoM⟩, ⟨val, hvalM⟩,
         ⟨h, hhM⟩, ⟨c₁, htr.mem_of_mem hκM hc₁κ⟩, ⟨c₂, htr.mem_of_mem hκM hc₂κ⟩,
@@ -687,29 +693,29 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
     obtain ⟨_, p', n', d', iso', val', h', c₁', c₂', c₁₂', w'', _, _, hd', hiso', hval', hcomp',
       hnh', hc₁', hc₂', hc₁₂', hw'', hpEq⟩ := ZFSet.mem_sep.mp hw'
     obtain ⟨ep, ew⟩ := ZFSet.pair_injective hpEq
-    have hdEq : d'.1 = p.dom := hd'.trans (by rw [← ep])
+    have hdEq : d'.val = p.dom := hd'.trans (by rw [← ep])
     have hIsoEq := hiso'.unique (hdEq.symm ▸ hisoEpsK)
-    have hhEq : h'.1 = h := hHrec.2.1.2 _ h'.1 h (hIsoEq.1 ▸ hnh') hnh
-    have hvalEq : val'.1 = val := ZFSet.ext fun q ↦ by
+    have hhEq : h'.val = h := hHrec.2.1.2 _ h'.val h (hIsoEq.1 ▸ hnh') hnh
+    have hvalEq : val'.val = val := ZFSet.ext fun q ↦ by
       refine ⟨fun hq ↦ ?_, fun hq ↦ ?_⟩
       · obtain ⟨i, hi, b, _, rfl⟩ := ZFSet.mem_prod.mp (hval'.1 hq)
         obtain ⟨a, hia, _⟩ := hiso'.2.1.2 i hi
         have haD : a ∈ p.dom := hdEq ▸ (ZFSet.pair_mem_prod.mp (hiso'.2.1.1 hia)).2
         obtain ⟨b₀, hab₀⟩ := ZFSet.mem_dom_iff.mp haD
         have hbEq : b = b₀ := (hval'.2 i hi).unique hq
-          (hcomp' ⟨i, htr.mem_of_mem n'.2 hi⟩ ⟨a, htr.mem_of_mem hdM haD⟩
+          (hcomp' ⟨i, htr.mem_of_mem n'.property hi⟩ ⟨a, htr.mem_of_mem hdM haD⟩
             ⟨b₀, pair_right_mem htr (htr.mem_of_mem hpM hab₀)⟩ hia (ep ▸ hab₀))
-        exact hbEq ▸ hcompRel ⟨i, htr.mem_of_mem n'.2 hi⟩ ⟨a, htr.mem_of_mem hdM haD⟩
+        exact hbEq ▸ hcompRel ⟨i, htr.mem_of_mem n'.property hi⟩ ⟨a, htr.mem_of_mem hdM haD⟩
           ⟨b₀, pair_right_mem htr (htr.mem_of_mem hpM hab₀)⟩ (hIsoEq.2 ▸ hia) hab₀
       · obtain ⟨i, hi, b, _, rfl⟩ := ZFSet.mem_prod.mp (hvalFunc.1 hq)
         obtain ⟨_, _, a, hia, hab⟩ := ZFSet.pair_mem_funcComp_iff.mp hq
         exact hcomp' ⟨i, htr.mem_of_mem (hrud.natCast_toZFSet_mem n) hi⟩
           ⟨a, pair_left_mem htr (htr.mem_of_mem hpM hab)⟩
           ⟨b, pair_right_mem htr (htr.mem_of_mem hpM hab)⟩ (hIsoEq.2.symm ▸ hia) (ep ▸ hab)
-    have ec₁ : c₁'.1 = c₁ := hc₁U c₁'.1 (hhEq ▸ hIsoEq.2 ▸ hc₁')
-    have ec₂ : c₂'.1 = c₂ := hc₂U c₂'.1 (hhEq ▸ hvalEq ▸ hc₂')
-    have ec₁₂ : c₁₂'.1 = c₁₂ := hc₁₂U c₁₂'.1 (ec₁ ▸ ec₂ ▸ hc₁₂')
-    exact ew.trans (hwU w''.1 (hIsoEq.1 ▸ ec₁₂ ▸ hw''))
+    have ec₁ : c₁'.val = c₁ := hc₁U c₁'.val (hhEq ▸ hIsoEq.2 ▸ hc₁')
+    have ec₂ : c₂'.val = c₂ := hc₂U c₂'.val (hhEq ▸ hvalEq ▸ hc₂')
+    have ec₁₂ : c₁₂'.val = c₁₂ := hc₁₂U c₁₂'.val (ec₁ ▸ ec₂ ▸ hc₁₂')
+    exact ew.trans (hwU w''.val (hIsoEq.1 ▸ ec₁₂ ▸ hw''))
   · obtain ⟨_, p₁', n₁, d₁, iso₁, val₁, h₁, c₁a, c₂a, c₁₂a, w₁, hp₁U, hn₁ω, hd₁, hiso₁, hval₁,
       hcomp₁, hnh₁, hc₁a, hc₂a, hc₁₂a, hw₁, hp1⟩ := ZFSet.mem_sep.mp h1
     obtain ⟨_, p₂', n₂, d₂, iso₂, val₂, h₂, c₁b, c₂b, c₁₂b, w₂, hp₂U, _, hd₂, hiso₂, hval₂,
@@ -717,46 +723,47 @@ theorem IsZFModel.finPartialFuncsIn_inj (hZF : M.IsZFModel) {κ : Ordinal.{u}}
     obtain ⟨ep1, ew1⟩ := ZFSet.pair_injective hp1
     obtain ⟨ep2, ew2⟩ := ZFSet.pair_injective hp2
     have hnc := hπ.2 _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hw₁)).1
-      _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hw₂)).1 w₁.1 hw₁ (ew1.symm.trans ew2 ▸ hw₂)
+      _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hw₂)).1 w₁.val hw₁ (ew1.symm.trans ew2 ▸ hw₂)
     obtain ⟨en, ec₁₂⟩ := ZFSet.pair_injective hnc
     have hc12 := hπ.2 _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hc₁₂a)).1
-      _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hc₁₂b)).1 c₁₂a.1 hc₁₂a (ec₁₂ ▸ hc₁₂b)
+      _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hc₁₂b)).1 c₁₂a.val hc₁₂a (ec₁₂ ▸ hc₁₂b)
     obtain ⟨ec₁, ec₂⟩ := ZFSet.pair_injective hc12
-    have eh : h₁.1 = h₂.1 := hHrec.2.1.2 n₁.1 h₁.1 h₂.1 hnh₁ (en ▸ hnh₂)
+    have eh : h₁.val = h₂.val := hHrec.2.1.2 n₁.val h₁.val h₂.val hnh₁ (en ▸ hnh₂)
     obtain ⟨α, hαω, hn₁Eq⟩ := Ordinal.mem_toZFSet_iff.mp hn₁ω
     obtain ⟨k, rfl⟩ := Ordinal.lt_omega0.mp hαω
     obtain ⟨hk, _, hkh, hkInj⟩ := hHinj k
-    have ehk : h₁.1 = hk := hHrec.2.1.2 _ h₁.1 hk (hn₁Eq ▸ hnh₁) hkh
-    have eiso : iso₁.1 = iso₂.1 := hkInj.2
-      iso₁.1 (ZFSet.pair_mem_prod.mp (hkInj.1.1 (ehk ▸ hc₁a))).1
-      iso₂.1 (ZFSet.pair_mem_prod.mp (hkInj.1.1 (ehk ▸ eh ▸ hc₁b))).1
-      c₁a.1 (ehk ▸ hc₁a) (ec₁ ▸ ehk ▸ eh ▸ hc₁b)
-    have eval : val₁.1 = val₂.1 := hkInj.2
-      val₁.1 (ZFSet.pair_mem_prod.mp (hkInj.1.1 (ehk ▸ hc₂a))).1
-      val₂.1 (ZFSet.pair_mem_prod.mp (hkInj.1.1 (ehk ▸ eh ▸ hc₂b))).1
-      c₂a.1 (ehk ▸ hc₂a) (ec₂ ▸ ehk ▸ eh ▸ hc₂b)
+    have ehk : h₁.val = hk := hHrec.2.1.2 _ h₁.val hk (hn₁Eq ▸ hnh₁) hkh
+    have eiso : iso₁.val = iso₂.val := hkInj.2
+      iso₁.val (ZFSet.pair_mem_prod.mp (hkInj.1.1 (ehk ▸ hc₁a))).1
+      iso₂.val (ZFSet.pair_mem_prod.mp (hkInj.1.1 (ehk ▸ eh ▸ hc₁b))).1
+      c₁a.val (ehk ▸ hc₁a) (ec₁ ▸ ehk ▸ eh ▸ hc₁b)
+    have eval : val₁.val = val₂.val := hkInj.2
+      val₁.val (ZFSet.pair_mem_prod.mp (hkInj.1.1 (ehk ▸ hc₂a))).1
+      val₂.val (ZFSet.pair_mem_prod.mp (hkInj.1.1 (ehk ▸ eh ▸ hc₂b))).1
+      c₂a.val (ehk ▸ hc₂a) (ec₂ ▸ ehk ▸ eh ▸ hc₂b)
     have hp₁PF := (mem_finPartialFuncsIn_iff.mp hp₁U).2.2.1
     have hp₂PF := (mem_finPartialFuncsIn_iff.mp hp₂U).2.2.1
     rw [ep1, ep2]
     apply ZFSet.ext; intro q
-    have hmemP : ∀ (p' d' iso' val' n' : M), ZFSet.IsPartialFunc p'.1 → d'.1 = p'.1.dom →
-        ZFSet.IsZFOrdRelIso iso'.1 n'.1 d'.1 epsK → ZFSet.IsFunc n'.1 κ.toZFSet val'.1 →
-        (∀ i a b : M, ZFSet.pair i.1 a.1 ∈ iso'.1 → ZFSet.pair a.1 b.1 ∈ p'.1 →
-          ZFSet.pair i.1 b.1 ∈ val'.1) →
-        (q ∈ p'.1 ↔ ∃ i a b, ZFSet.pair i a ∈ iso'.1 ∧ ZFSet.pair i b ∈ val'.1 ∧
+    have hmemP : ∀ (p' d' iso' val' n' : M), ZFSet.IsPartialFunc p'.val → d'.val = p'.val.dom →
+        ZFSet.IsZFOrdRelIso iso'.val n'.val d'.val epsK → ZFSet.IsFunc n'.val κ.toZFSet val'.val →
+        (∀ i a b : M, ZFSet.pair i.val a.val ∈ iso'.val → ZFSet.pair a.val b.val ∈ p'.val →
+          ZFSet.pair i.val b.val ∈ val'.val) →
+        (q ∈ p'.val ↔ ∃ i a b, ZFSet.pair i a ∈ iso'.val ∧ ZFSet.pair i b ∈ val'.val ∧
           q = ZFSet.pair a b) := fun p' d' iso' val' n' hPF hd hiso hval hcomp ↦ by
       refine ⟨fun hq ↦ ?_, fun ⟨i, a, b, hia, hib, hEq⟩ ↦ ?_⟩
       · obtain ⟨a, b, rfl⟩ := hPF.1 q hq
-        have haD : a ∈ d'.1 := hd ▸ ZFSet.mem_dom_iff.mpr ⟨b, hq⟩
+        have haD : a ∈ d'.val := hd ▸ ZFSet.mem_dom_iff.mpr ⟨b, hq⟩
         obtain ⟨i, hi, hia⟩ := hiso.2.2.1 a haD
-        exact ⟨i, a, b, hia, hcomp ⟨i, htr.mem_of_mem n'.2 hi⟩ ⟨a, htr.mem_of_mem d'.2 haD⟩
-          ⟨b, pair_right_mem htr (htr.mem_of_mem p'.2 hq)⟩ hia hq, rfl⟩
+        exact ⟨i, a, b, hia, hcomp ⟨i, htr.mem_of_mem n'.property hi⟩ ⟨a, htr.mem_of_mem
+            d'.property haD⟩
+          ⟨b, pair_right_mem htr (htr.mem_of_mem p'.property hq)⟩ hia hq, rfl⟩
       · have hi := (ZFSet.pair_mem_prod.mp (hiso.2.1.1 hia)).1
-        have haD : a ∈ p'.1.dom := hd ▸ (ZFSet.pair_mem_prod.mp (hiso.2.1.1 hia)).2
+        have haD : a ∈ p'.val.dom := hd ▸ (ZFSet.pair_mem_prod.mp (hiso.2.1.1 hia)).2
         obtain ⟨b₀, hab₀⟩ := ZFSet.mem_dom_iff.mp haD
-        have hb₀ : ZFSet.pair i b₀ ∈ val'.1 := hcomp ⟨i, htr.mem_of_mem n'.2 hi⟩
-          ⟨a, pair_left_mem htr (htr.mem_of_mem p'.2 hab₀)⟩
-          ⟨b₀, pair_right_mem htr (htr.mem_of_mem p'.2 hab₀)⟩ hia hab₀
+        have hb₀ : ZFSet.pair i b₀ ∈ val'.val := hcomp ⟨i, htr.mem_of_mem n'.property hi⟩
+          ⟨a, pair_left_mem htr (htr.mem_of_mem p'.property hab₀)⟩
+          ⟨b₀, pair_right_mem htr (htr.mem_of_mem p'.property hab₀)⟩ hia hab₀
         have hbEq : b = b₀ := (hval.2 i hi).unique hib hb₀
         exact hEq ▸ hbEq ▸ hab₀
     rw [hmemP p₁' d₁ iso₁ val₁ n₁ hp₁PF hd₁ hiso₁ hval₁ hcomp₁,
@@ -781,12 +788,12 @@ theorem IsZFCModel.funcSpaceIn_inj_of_hasModelWeakPowerEq (hM : M.IsZFCModel) {�
   have hBM : B ∈ M := hZF.powersetIn_mem (hrud.prod_mem hUM hκM)
   -- Relation choosing an injection `e_γ : (γ^μ)^M ↪ κ` for each `γ < κ`.
   let R := (κ.toZFSet.prod B).sep fun q ↦ ∃ γ e : M,
-    γ.1 ∈ κ.toZFSet ∧ e.1 ∈ B ∧ q = ZFSet.pair γ.1 e.1 ∧
-    ∃ F : M, (∀ f : M, f.1 ∈ F.1 ↔ ZFSet.IsFunc μ.toZFSet γ.1 f.1) ∧
-      ZFSet.IsZFInjection F.1 κ.toZFSet e.1
+    γ.val ∈ κ.toZFSet ∧ e.val ∈ B ∧ q = ZFSet.pair γ.val e.val ∧
+    ∃ F : M, (∀ f : M, f.val ∈ F.val ↔ ZFSet.IsFunc μ.toZFSet γ.val f.val) ∧
+      ZFSet.IsZFInjection F.val κ.toZFSet e.val
   have hRM : R ∈ M := by
-    have hdefF : M.StDef 2 (fun xs ↦ ∀ f : M, f.1 ∈ (xs 1).1 ↔
-        ZFSet.IsFunc μ.toZFSet (xs 0).1 f.1) :=
+    have hdefF : M.StDef 2 (fun xs ↦ ∀ f : M, f.val ∈ (xs 1).val ↔
+        ZFSet.IsFunc μ.toZFSet (xs 0).val f.val) :=
       StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
           Matrix.cons_val_one, Matrix.cons_val]) <|
       StDef.all ((StDef.of_mem 0 2).iff
@@ -839,16 +846,16 @@ theorem IsZFCModel.funcSpaceIn_inj_of_hasModelWeakPowerEq (hM : M.IsZFCModel) {�
       hbijθInv.isZFInjection.restrict hγlam
     -- Inject `μ × γo ↪ θ × θ ↪ θ`.
     let prodInj := ((μ.toZFSet.prod γo.toZFSet).prod (θ.toZFSet.prod θ.toZFSet)).sep fun q ↦
-      ∃ a b u v : M, ZFSet.pair a.1 u.1 ∈ iμ ∧ ZFSet.pair b.1 v.1 ∈ iγ ∧
-        q = ZFSet.pair (ZFSet.pair a.1 b.1) (ZFSet.pair u.1 v.1)
+      ∃ a b u v : M, ZFSet.pair a.val u.val ∈ iμ ∧ ZFSet.pair b.val v.val ∈ iγ ∧
+        q = ZFSet.pair (ZFSet.pair a.val b.val) (ZFSet.pair u.val v.val)
     have hprodInjM : prodInj ∈ M := by
-      have hp4 : M.StDef 5 (fun xs ↦ (xs 4).1 = ZFSet.pair (ZFSet.pair (xs 0).1 (xs 1).1)
-          (ZFSet.pair (xs 2).1 (xs 3).1)) :=
+      have hp4 : M.StDef 5 (fun xs ↦ (xs 4).val = ZFSet.pair (ZFSet.pair (xs 0).val (xs 1).val)
+          (ZFSet.pair (xs 2).val (xs 3).val)) :=
         StDef.congr (fun xs ↦ by
           simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
             Matrix.cons_val]
-          exact ⟨fun e ↦ ⟨⟨_, hrud.pair_mem (xs 0).2 (xs 1).2⟩,
-            ⟨_, hrud.pair_mem (xs 2).2 (xs 3).2⟩, rfl, rfl, e⟩,
+          exact ⟨fun e ↦ ⟨⟨_, hrud.pair_mem (xs 0).property (xs 1).property⟩,
+            ⟨_, hrud.pair_mem (xs 2).property (xs 3).property⟩, rfl, rfl, e⟩,
             fun ⟨_, _, e1, e2, e⟩ ↦ e1 ▸ e2 ▸ e⟩) <|
         StDef.ex (StDef.ex (((isDef_isPair htr).relabel ![2, 3, 1]).and <|
           ((isDef_isPair htr).relabel ![4, 5, 0]).and ((isDef_isPair htr).relabel ![1, 0, 6])))
@@ -876,16 +883,16 @@ theorem IsZFCModel.funcSpaceIn_inj_of_hasModelWeakPowerEq (hM : M.IsZFCModel) {�
         obtain ⟨_, a', b', u', v', hau', hbv', hpEq⟩ := ZFSet.mem_sep.mp hr
         obtain ⟨ep, er⟩ := ZFSet.pair_injective hpEq
         obtain ⟨ea, eb⟩ := ZFSet.pair_injective ep
-        rw [er, huU u'.1 (ea ▸ hau'), hvU v'.1 (eb ▸ hbv')]
+        rw [er, huU u'.val (ea ▸ hau'), hvU v'.val (eb ▸ hbv')]
       · obtain ⟨_, a₁, b₁, u₁, v₁, hau₁, hbv₁, hp1⟩ := ZFSet.mem_sep.mp h1
         obtain ⟨_, a₂, b₂, u₂, v₂, hau₂, hbv₂, hp2⟩ := ZFSet.mem_sep.mp h2
         obtain ⟨ep1, er1⟩ := ZFSet.pair_injective hp1
         obtain ⟨ep2, er2⟩ := ZFSet.pair_injective hp2
         obtain ⟨eu, ev⟩ := ZFSet.pair_injective (er1.symm.trans er2)
-        have ea := hiμInj.2 a₁.1 (ZFSet.pair_mem_prod.mp (hiμInj.1.1 hau₁)).1
-          a₂.1 (ZFSet.pair_mem_prod.mp (hiμInj.1.1 hau₂)).1 u₁.1 hau₁ (eu ▸ hau₂)
-        have eb := hiγInj.2 b₁.1 (ZFSet.pair_mem_prod.mp (hiγInj.1.1 hbv₁)).1
-          b₂.1 (ZFSet.pair_mem_prod.mp (hiγInj.1.1 hbv₂)).1 v₁.1 hbv₁ (ev ▸ hbv₂)
+        have ea := hiμInj.2 a₁.val (ZFSet.pair_mem_prod.mp (hiμInj.1.1 hau₁)).1
+          a₂.val (ZFSet.pair_mem_prod.mp (hiμInj.1.1 hau₂)).1 u₁.val hau₁ (eu ▸ hau₂)
+        have eb := hiγInj.2 b₁.val (ZFSet.pair_mem_prod.mp (hiγInj.1.1 hbv₁)).1
+          b₂.val (ZFSet.pair_mem_prod.mp (hiγInj.1.1 hbv₂)).1 v₁.val hbv₁ (ev ▸ hbv₂)
         rw [ep1, ep2, ea, eb]
     let j := ZFSet.funcComp (μ.toZFSet.prod γo.toZFSet) θ.toZFSet prodInj πθ
     have hjM : j ∈ M := hZF.funcComp_mem (hrud.prod_mem hμM hγM) (hrud.prod_mem hθC.1 hθC.1)
@@ -895,8 +902,8 @@ theorem IsZFCModel.funcSpaceIn_inj_of_hasModelWeakPowerEq (hM : M.IsZFCModel) {�
     obtain ⟨Pθ, hPθM, hPθIff, eθ, heθM, heθInj⟩ := hwp.2 θ hθκ hθC
     -- Map `f ∈ Fγ` to its image `j '' f ∈ Pθ`.
     let imgMap := (Fγ.prod Pθ).sep fun q ↦ ∃ f s : M,
-      f.1 ∈ Fγ ∧ s.1 ∈ Pθ ∧ q = ZFSet.pair f.1 s.1 ∧
-      ∀ y : M, y.1 ∈ s.1 ↔ ∃ x : M, x.1 ∈ f.1 ∧ ZFSet.pair x.1 y.1 ∈ j
+      f.val ∈ Fγ ∧ s.val ∈ Pθ ∧ q = ZFSet.pair f.val s.val ∧
+      ∀ y : M, y.val ∈ s.val ↔ ∃ x : M, x.val ∈ f.val ∧ ZFSet.pair x.val y.val ∈ j
     have himgMapM : imgMap ∈ M :=
       (StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
           Matrix.cons_val_one, Matrix.cons_val]) <|
@@ -909,11 +916,11 @@ theorem IsZFCModel.funcSpaceIn_inj_of_hasModelWeakPowerEq (hM : M.IsZFCModel) {�
       refine ⟨⟨fun q hq ↦ (ZFSet.mem_sep.mp hq).1, fun f hf ↦ ?_⟩,
         fun f₁ _ f₂ _ s h1 h2 ↦ ?_⟩
       · have hfM := htr.mem_of_mem hFγM hf
-        let s := θ.toZFSet.sep fun y ↦ ∃ x : M, x.1 ∈ f ∧ ZFSet.pair x.1 y ∈ j
+        let s := θ.toZFSet.sep fun y ↦ ∃ x : M, x.val ∈ f ∧ ZFSet.pair x.val y ∈ j
         have hsM : s ∈ M := (StDef.ex ((StDef.of_mem_const 0 ⟨f, hfM⟩).and
           (stDef_pairMem_const htr ⟨j, hjM⟩ 0 1))).sep_mem htr hcomp hθC.1
         have hsPθ : s ∈ Pθ := (hPθIff s).mpr ⟨hsM, ZFSet.sep_subset⟩
-        have hsChar : ∀ y : M, y.1 ∈ s ↔ ∃ x : M, x.1 ∈ f ∧ ZFSet.pair x.1 y ∈ j := fun y ↦ by
+        have hsChar : ∀ y : M, y.val ∈ s ↔ ∃ x : M, x.val ∈ f ∧ ZFSet.pair x.val y ∈ j := fun y ↦ by
           simp only [s, ZFSet.mem_sep]
           exact ⟨And.right, fun ⟨x, hxf, hxy⟩ ↦
             ⟨(ZFSet.pair_mem_prod.mp (hjInj.1.1 hxy)).2, x, hxf, hxy⟩⟩
@@ -923,8 +930,8 @@ theorem IsZFCModel.funcSpaceIn_inj_of_hasModelWeakPowerEq (hM : M.IsZFCModel) {�
         obtain ⟨ef, es⟩ := ZFSet.pair_injective hpEq
         rw [es]
         apply ZFSet.ext; intro y
-        refine ⟨fun hy ↦ (hsChar ⟨y, htr.mem_of_mem s''.2 hy⟩).mpr
-            (ef ▸ (hch ⟨y, htr.mem_of_mem s''.2 hy⟩).mp hy),
+        refine ⟨fun hy ↦ (hsChar ⟨y, htr.mem_of_mem s''.property hy⟩).mpr
+            (ef ▸ (hch ⟨y, htr.mem_of_mem s''.property hy⟩).mp hy),
           fun hy ↦ (hch ⟨y, htr.mem_of_mem hsM hy⟩).mpr
             (ef.symm ▸ (hsChar ⟨y, htr.mem_of_mem hsM hy⟩).mp hy)⟩
       · obtain ⟨_, f₁', s₁, hf₁, _, hp1, hch1⟩ := ZFSet.mem_sep.mp h1
@@ -938,15 +945,17 @@ theorem IsZFCModel.funcSpaceIn_inj_of_hasModelWeakPowerEq (hM : M.IsZFCModel) {�
         refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
         · obtain ⟨y, hxy, _⟩ := hjInj.1.2 x (hf₁Sub hx)
           have hyM := pair_right_mem htr (htr.mem_of_mem hjM hxy)
-          have hys1 : y ∈ s₁.1 := (hch1 ⟨y, hyM⟩).mpr ⟨⟨x, htr.mem_of_mem f₁'.2 hx⟩, hx, hxy⟩
+          have hys1 : y ∈ s₁.val :=
+              (hch1 ⟨y, hyM⟩).mpr ⟨⟨x, htr.mem_of_mem f₁'.property hx⟩, hx, hxy⟩
           obtain ⟨x₂, hx₂, hx₂y⟩ := (hch2 ⟨y, hyM⟩).mp (es1.symm.trans es2 ▸ hys1)
-          have hxEq := hjInj.2 x (hf₁Sub hx) x₂.1 (hf₂Sub hx₂) y hxy hx₂y
+          have hxEq := hjInj.2 x (hf₁Sub hx) x₂.val (hf₂Sub hx₂) y hxy hx₂y
           exact hxEq ▸ hx₂
         · obtain ⟨y, hxy, _⟩ := hjInj.1.2 x (hf₂Sub hx)
           have hyM := pair_right_mem htr (htr.mem_of_mem hjM hxy)
-          have hys2 : y ∈ s₂.1 := (hch2 ⟨y, hyM⟩).mpr ⟨⟨x, htr.mem_of_mem f₂'.2 hx⟩, hx, hxy⟩
+          have hys2 : y ∈ s₂.val :=
+              (hch2 ⟨y, hyM⟩).mpr ⟨⟨x, htr.mem_of_mem f₂'.property hx⟩, hx, hxy⟩
           obtain ⟨x₁, hx₁, hx₁y⟩ := (hch1 ⟨y, hyM⟩).mp (es2.symm.trans es1 ▸ hys2)
-          have hxEq := hjInj.2 x (hf₂Sub hx) x₁.1 (hf₁Sub hx₁) y hxy hx₁y
+          have hxEq := hjInj.2 x (hf₂Sub hx) x₁.val (hf₁Sub hx₁) y hxy hx₁y
           exact hxEq ▸ hx₁
     let e := ZFSet.funcComp Fγ κ.toZFSet imgMap eθ
     have heM : e ∈ M := hZF.funcComp_mem hFγM hPθM hκM himgMapM heθM himgMapInj.1.1
@@ -962,17 +971,17 @@ theorem IsZFCModel.funcSpaceIn_inj_of_hasModelWeakPowerEq (hM : M.IsZFCModel) {�
       hEq ▸ ZFSet.pair_mem_prod.mpr ⟨hFγSubU hf, hv⟩, heM⟩
     exact ⟨e, heB, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨hγκ, heB⟩,
       ⟨γo.toZFSet, hγM⟩, ⟨e, heM⟩, hγκ, heB, rfl, ⟨Fγ, hFγM⟩,
-      fun f ↦ by simp [Fγ, mem_funcSpaceIn_iff, f.2], heInj⟩⟩
+      fun f ↦ by simp [Fγ, mem_funcSpaceIn_iff, f.property], heInj⟩⟩
   obtain ⟨sel, hselM, hselF, hselR⟩ := hM.exists_choice_func hκM hBM hRM hRtot
   -- Map each `f ∈ U` to `π(γ_f, (sel γ_f)(f))` where `γ_f < κ` is least with `f.ran ⊆ γ_f`.
   let Phi := (U.prod κ.toZFSet).sep fun q ↦ ∃ f γ e c w : M,
-    f.1 ∈ U ∧ γ.1 ∈ κ.toZFSet ∧ ZFSet.IsFunc μ.toZFSet γ.1 f.1 ∧
-    (∀ γ' : M, γ'.1 ∈ γ.1 → ¬ ZFSet.IsFunc μ.toZFSet γ'.1 f.1) ∧
-    ZFSet.pair γ.1 e.1 ∈ sel ∧ ZFSet.pair f.1 c.1 ∈ e.1 ∧
-    ZFSet.pair (ZFSet.pair γ.1 c.1) w.1 ∈ π ∧ q = ZFSet.pair f.1 w.1
+    f.val ∈ U ∧ γ.val ∈ κ.toZFSet ∧ ZFSet.IsFunc μ.toZFSet γ.val f.val ∧
+    (∀ γ' : M, γ'.val ∈ γ.val → ¬ ZFSet.IsFunc μ.toZFSet γ'.val f.val) ∧
+    ZFSet.pair γ.val e.val ∈ sel ∧ ZFSet.pair f.val c.val ∈ e.val ∧
+    ZFSet.pair (ZFSet.pair γ.val c.val) w.val ∈ π ∧ q = ZFSet.pair f.val w.val
   have hPhiM : Phi ∈ M := by
     have hPair3 := isDef_pairPairMem_const hZF ⟨π, hπM⟩
-    have hIsFμ : M.StDef 2 (fun xs ↦ ZFSet.IsFunc μ.toZFSet (xs 0).1 (xs 1).1) :=
+    have hIsFμ : M.StDef 2 (fun xs ↦ ZFSet.IsFunc μ.toZFSet (xs 0).val (xs 1).val) :=
       StDef.congr (fun xs ↦ by simp only [Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]) ((isDef_isFunc htr).fix ⟨_, hμM⟩)
     exact (StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
@@ -998,14 +1007,15 @@ theorem IsZFCModel.funcSpaceIn_inj_of_hasModelWeakPowerEq (hM : M.IsZFCModel) {�
     let γ := WellFounded.min (wellFounded_lt (α := Ordinal.{u})) S hSne
     obtain ⟨hγκ, hfγ⟩ := WellFounded.min_mem (wellFounded_lt (α := Ordinal.{u})) S hSne
     have hγMem := Ordinal.toZFSet_mem_toZFSet_iff.mpr hγκ
-    have hmin : ∀ γ' : M, γ'.1 ∈ γ.toZFSet → ¬ ZFSet.IsFunc μ.toZFSet γ'.1 f := fun γ' hlt hf' ↦ by
+    have hmin : ∀ γ' : M, γ'.val ∈ γ.toZFSet → ¬ ZFSet.IsFunc μ.toZFSet γ'.val f :=
+        fun γ' hlt hf' ↦ by
       obtain ⟨ζ, hζγ, hEq⟩ := Ordinal.mem_toZFSet_iff.mp hlt
       exact WellFounded.not_lt_min (wellFounded_lt (α := Ordinal.{u})) S
         ⟨hζγ.trans hγκ, hEq ▸ hf'⟩ hζγ
     obtain ⟨e, hγe, hγeU⟩ := hselF.2 γ.toZFSet hγMem
     obtain ⟨_, γ₀, e₀, _, _, hpEq, F, hFiff, heInj⟩ := ZFSet.mem_sep.mp (hselR _ _ hγe)
     obtain ⟨eγ0, ee0⟩ := ZFSet.pair_injective hpEq
-    have hfF : f ∈ F.1 := (hFiff ⟨f, hfM⟩).mpr (eγ0 ▸ hfγ)
+    have hfF : f ∈ F.val := (hFiff ⟨f, hfM⟩).mpr (eγ0 ▸ hfγ)
     obtain ⟨c, hfc, hfcU⟩ := heInj.1.2 f hfF
     have hfc' : ZFSet.pair f c ∈ e := ee0 ▸ hfc
     have hcκ := (ZFSet.pair_mem_prod.mp (heInj.1.1 hfc)).2
@@ -1025,26 +1035,26 @@ theorem IsZFCModel.funcSpaceIn_inj_of_hasModelWeakPowerEq (hM : M.IsZFCModel) {�
       · rfl
       · exact (hmin' ⟨_, htr.mem_of_mem hκM hγMem⟩
           (hγ'Eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt) (ef.symm ▸ hfγ)).elim
-    have eγ : γ'.1 = γ.toZFSet := hγ'Eq.symm.trans (by rw [hζγ])
-    have ee : e'.1 = e := hγeU e'.1 (eγ ▸ hγ'e')
-    have hf'c'' : ZFSet.pair f c'.1 ∈ e₀.1 := by rw [← ee0, ← ee, ef]; exact hf'c'
-    have ec : c'.1 = c := hfcU c'.1 hf'c''
-    exact ew.trans (hwU w''.1 (eγ ▸ ec ▸ hw''))
+    have eγ : γ'.val = γ.toZFSet := hγ'Eq.symm.trans (by rw [hζγ])
+    have ee : e'.val = e := hγeU e'.val (eγ ▸ hγ'e')
+    have hf'c'' : ZFSet.pair f c'.val ∈ e₀.val := by rw [← ee0, ← ee, ef]; exact hf'c'
+    have ec : c'.val = c := hfcU c'.val hf'c''
+    exact ew.trans (hwU w''.val (eγ ▸ ec ▸ hw''))
   · obtain ⟨_, f₁', γ₁, e₁, c₁, w₁, _, _, hf₁γ, _, hγ₁e₁, hf₁c₁, hw₁, hp1⟩ := ZFSet.mem_sep.mp h1
     obtain ⟨_, f₂', γ₂, e₂, c₂, w₂, _, _, hf₂γ, _, hγ₂e₂, hf₂c₂, hw₂, hp2⟩ := ZFSet.mem_sep.mp h2
     obtain ⟨ef1, ew1⟩ := ZFSet.pair_injective hp1
     obtain ⟨ef2, ew2⟩ := ZFSet.pair_injective hp2
     have hγc := hπ.2 _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hw₁)).1
-      _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hw₂)).1 w₁.1 hw₁ (ew1.symm.trans ew2 ▸ hw₂)
+      _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hw₂)).1 w₁.val hw₁ (ew1.symm.trans ew2 ▸ hw₂)
     obtain ⟨eγ, ec⟩ := ZFSet.pair_injective hγc
-    have ee : e₁.1 = e₂.1 := (hselF.2 γ₁.1 (ZFSet.pair_mem_prod.mp (hselF.1 hγ₁e₁)).1).unique
+    have ee : e₁.val = e₂.val := (hselF.2 γ₁.val (ZFSet.pair_mem_prod.mp (hselF.1 hγ₁e₁)).1).unique
       hγ₁e₁ (eγ ▸ hγ₂e₂)
     obtain ⟨_, γ₀, e₀, _, _, hpEq, F, hFiff, heInj⟩ := ZFSet.mem_sep.mp (hselR _ _ hγ₁e₁)
     obtain ⟨eγ0, ee0⟩ := ZFSet.pair_injective hpEq
-    have hf₁F : f₁'.1 ∈ F.1 := (hFiff f₁').mpr (eγ0 ▸ hf₁γ)
-    have hf₂F : f₂'.1 ∈ F.1 := (hFiff f₂').mpr (eγ0 ▸ eγ ▸ hf₂γ)
+    have hf₁F : f₁'.val ∈ F.val := (hFiff f₁').mpr (eγ0 ▸ hf₁γ)
+    have hf₂F : f₂'.val ∈ F.val := (hFiff f₂').mpr (eγ0 ▸ eγ ▸ hf₂γ)
     rw [ef1, ef2]
-    exact heInj.2 f₁'.1 hf₁F f₂'.1 hf₂F c₁.1 (ee0 ▸ hf₁c₁) (ec ▸ ee0 ▸ ee ▸ hf₂c₂)
+    exact heInj.2 f₁'.val hf₁F f₂'.val hf₂F c₁.val (ee0 ▸ hf₁c₁) (ec ▸ ee0 ▸ ee ▸ hf₂c₂)
 
 /-- Under `M.IsInnerModelRegularCardinal κ`, `ω < κ`, and `M.HasModelWeakPowerEq κ`, if `X ∈ M`
 injects into `κ.toZFSet` in `M`, then the family of `M`-countable subsets of `X` injects inside `M`
@@ -1069,10 +1079,10 @@ theorem IsZFCModel.countableSubsets_inj_of_hasModelWeakPowerEq (hM : M.IsZFCMode
   have hFωM : Fω ∈ M := hZF.funcSpaceIn_mem hωM hκM
   -- Pair each nonempty `A ∈ C` with a surjection `f : ω → ι''A`, and `∅` with `0`-const.
   let R := (C.prod Fω).sep fun q ↦ ∃ A f : M,
-    A.1 ∈ C ∧ f.1 ∈ Fω ∧ q = ZFSet.pair A.1 f.1 ∧
-    ((A.1 = ∅ ∧ ∀ n : M, n.1 ∈ Ordinal.omega0.toZFSet → ZFSet.pair n.1 ∅ ∈ f.1) ∨
-      (A.1 ≠ ∅ ∧ ∀ y : M, (∃ n : M, ZFSet.pair n.1 y.1 ∈ f.1) ↔
-        ∃ x : M, x.1 ∈ A.1 ∧ ZFSet.pair x.1 y.1 ∈ ι))
+    A.val ∈ C ∧ f.val ∈ Fω ∧ q = ZFSet.pair A.val f.val ∧
+    ((A.val = ∅ ∧ ∀ n : M, n.val ∈ Ordinal.omega0.toZFSet → ZFSet.pair n.val ∅ ∈ f.val) ∨
+      (A.val ≠ ∅ ∧ ∀ y : M, (∃ n : M, ZFSet.pair n.val y.val ∈ f.val) ↔
+        ∃ x : M, x.val ∈ A.val ∧ ZFSet.pair x.val y.val ∈ ι))
   have hRM : R ∈ M :=
     (StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val, Subtype.ext_iff]) <|
@@ -1112,9 +1122,9 @@ theorem IsZFCModel.countableSubsets_inj_of_hasModelWeakPowerEq (hM : M.IsZFCMode
       obtain ⟨y₀, ha₀y₀, _⟩ := hι.1.2 a₀ (hAX ha₀A)
       have hy₀κ := (ZFSet.pair_mem_prod.mp (hι.1.1 ha₀y₀)).2
       let f := (Ordinal.omega0.toZFSet.prod κ.toZFSet).sep fun q ↦ ∃ n y : M,
-        n.1 ∈ Ordinal.omega0.toZFSet ∧ y.1 ∈ κ.toZFSet ∧ q = ZFSet.pair n.1 y.1 ∧
-        ((∃ x : M, x.1 ∈ A ∧ ZFSet.pair x.1 n.1 ∈ h ∧ ZFSet.pair x.1 y.1 ∈ ι) ∨
-          ((¬ ∃ x : M, x.1 ∈ A ∧ ZFSet.pair x.1 n.1 ∈ h) ∧ y.1 = y₀))
+        n.val ∈ Ordinal.omega0.toZFSet ∧ y.val ∈ κ.toZFSet ∧ q = ZFSet.pair n.val y.val ∧
+        ((∃ x : M, x.val ∈ A ∧ ZFSet.pair x.val n.val ∈ h ∧ ZFSet.pair x.val y.val ∈ ι) ∨
+          ((¬ ∃ x : M, x.val ∈ A ∧ ZFSet.pair x.val n.val ∈ h) ∧ y.val = y₀))
       have hfM : f ∈ M :=
         (StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val, Subtype.ext_iff]) <|
@@ -1139,16 +1149,16 @@ theorem IsZFCModel.countableSubsets_inj_of_hasModelWeakPowerEq (hM : M.IsZFCMode
           obtain ⟨_, n', y'', _, _, hpEq, hdisj⟩ := ZFSet.mem_sep.mp hy'
           obtain ⟨en, ey⟩ := ZFSet.pair_injective hpEq
           rcases hdisj with ⟨x', hx'A, hx'n, hx'y'⟩ | ⟨hno, _⟩
-          · have ex := hh.2 x'.1 hx'A x hxA n (en ▸ hx'n) hxn
-            exact ey.trans (hxyU y''.1 (ex ▸ hx'y'))
+          · have ex := hh.2 x'.val hx'A x hxA n (en ▸ hx'n) hxn
+            exact ey.trans (hxyU y''.val (ex ▸ hx'y'))
           · exact (hno ⟨⟨x, htr.mem_of_mem hAM hxA⟩, hxA, en.symm ▸ hxn⟩).elim
         · refine ⟨y₀, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨hn, hy₀κ⟩,
               ⟨n, htr.mem_of_mem hωM hn⟩, ⟨y₀, htr.mem_of_mem hκM hy₀κ⟩, hn, hy₀κ, rfl,
-              .inr ⟨fun ⟨x, hxA, hxn⟩ ↦ hex ⟨x.1, hxA, hxn⟩, rfl⟩⟩, fun y' hy' ↦ ?_⟩
+              .inr ⟨fun ⟨x, hxA, hxn⟩ ↦ hex ⟨x.val, hxA, hxn⟩, rfl⟩⟩, fun y' hy' ↦ ?_⟩
           obtain ⟨_, n', y'', _, _, hpEq, hdisj⟩ := ZFSet.mem_sep.mp hy'
           obtain ⟨en, ey⟩ := ZFSet.pair_injective hpEq
           rcases hdisj with ⟨x', hx'A, hx'n, _⟩ | ⟨_, hyEq⟩
-          · exact (hex ⟨x'.1, hx'A, en ▸ hx'n⟩).elim
+          · exact (hex ⟨x'.val, hx'A, en ▸ hx'n⟩).elim
           · exact ey.trans hyEq
       have hfIn : f ∈ Fω := mem_funcSpaceIn_iff.mpr ⟨hfM, hfFunc⟩
       refine ⟨f, hfIn, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨hAC, hfIn⟩,
@@ -1162,11 +1172,11 @@ theorem IsZFCModel.countableSubsets_inj_of_hasModelWeakPowerEq (hM : M.IsZFCMode
         · exact ⟨x, hxA, ey.symm ▸ hxy⟩
         · exact ⟨⟨a₀, htr.mem_of_mem hAM ha₀A⟩, ha₀A, ey.symm ▸ hyEq ▸ ha₀y₀⟩
       · rintro ⟨x, hxA, hxy⟩
-        obtain ⟨n, hxn, _⟩ := hh.1.2 x.1 hxA
+        obtain ⟨n, hxn, _⟩ := hh.1.2 x.val hxA
         have hnω := (ZFSet.pair_mem_prod.mp (hh.1.1 hxn)).2
         have hyκ := (ZFSet.pair_mem_prod.mp (hι.1.1 hxy)).2
         refine ⟨⟨n, htr.mem_of_mem hωM hnω⟩, ?_⟩
-        change ZFSet.pair n y.1 ∈ f
+        change ZFSet.pair n y.val ∈ f
         exact ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨hnω, hyκ⟩,
           ⟨n, htr.mem_of_mem hωM hnω⟩, y, hnω, hyκ, rfl, .inl ⟨x, hxA, hxn, hxy⟩⟩
   obtain ⟨sel, hselM, hselF, hselR⟩ := hM.exists_choice_func hCM hFωM hRM hRtot
@@ -1183,9 +1193,9 @@ theorem IsZFCModel.countableSubsets_inj_of_hasModelWeakPowerEq (hM : M.IsZFCMode
     rw [← h] at h1
     exact ZFSet.notMem_empty ∅ h1
   let g := (C.prod κ.toZFSet).sep fun q ↦ ∃ A f c t w : M,
-    A.1 ∈ C ∧ ZFSet.pair A.1 f.1 ∈ sel ∧ ZFSet.pair f.1 c.1 ∈ encF ∧
-    ((A.1 = ∅ ∧ t.1 = ∅) ∨ (A.1 ≠ ∅ ∧ t.1 = one)) ∧
-    ZFSet.pair (ZFSet.pair t.1 c.1) w.1 ∈ π ∧ q = ZFSet.pair A.1 w.1
+    A.val ∈ C ∧ ZFSet.pair A.val f.val ∈ sel ∧ ZFSet.pair f.val c.val ∈ encF ∧
+    ((A.val = ∅ ∧ t.val = ∅) ∨ (A.val ≠ ∅ ∧ t.val = one)) ∧
+    ZFSet.pair (ZFSet.pair t.val c.val) w.val ∈ π ∧ q = ZFSet.pair A.val w.val
   have hgM : g ∈ M := by
     have hPair3 := isDef_pairPairMem_const hZF ⟨π, hπM⟩
     exact (StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
@@ -1219,9 +1229,9 @@ theorem IsZFCModel.countableSubsets_inj_of_hasModelWeakPowerEq (hM : M.IsZFCMode
         hA, hAf, hfc, htSpec, hw, rfl⟩, fun w' hw' ↦ ?_⟩
     obtain ⟨_, A', f', c', t', w'', _, hAf', hf'c', ht', hw'', hpEq⟩ := ZFSet.mem_sep.mp hw'
     obtain ⟨eA, ew⟩ := ZFSet.pair_injective hpEq
-    have ef : f'.1 = f := hAfU f'.1 (eA ▸ hAf')
-    have ec : c'.1 = c := hfcU c'.1 (ef ▸ hf'c')
-    have et : t'.1 = t := by
+    have ef : f'.val = f := hAfU f'.val (eA ▸ hAf')
+    have ec : c'.val = c := hfcU c'.val (ef ▸ hf'c')
+    have et : t'.val = t := by
       rcases htSpec with ⟨h0, htE⟩ | ⟨hne, htO⟩
       · rcases ht' with ⟨_, ht'E⟩ | ⟨hne', _⟩
         · exact ht'E.trans htE.symm
@@ -1229,21 +1239,21 @@ theorem IsZFCModel.countableSubsets_inj_of_hasModelWeakPowerEq (hM : M.IsZFCMode
       · rcases ht' with ⟨h0', _⟩ | ⟨_, ht'O⟩
         · exact (hne (eA.trans h0')).elim
         · exact ht'O.trans htO.symm
-    exact ew.trans (hwU w''.1 (et ▸ ec ▸ hw''))
+    exact ew.trans (hwU w''.val (et ▸ ec ▸ hw''))
   · obtain ⟨_, A₁', f₁, c₁, t₁, w₁, hA₁C, hA₁f₁, hf₁c₁, ht₁, hw₁, hp1⟩ := ZFSet.mem_sep.mp h1
     obtain ⟨_, A₂', f₂, c₂, t₂, w₂, hA₂C, hA₂f₂, hf₂c₂, ht₂, hw₂, hp2⟩ := ZFSet.mem_sep.mp h2
     obtain ⟨eA1, ew1⟩ := ZFSet.pair_injective hp1
     obtain ⟨eA2, ew2⟩ := ZFSet.pair_injective hp2
     have htc := hπ.2 _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hw₁)).1
-      _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hw₂)).1 w₁.1 hw₁ (ew1.symm.trans ew2 ▸ hw₂)
+      _ (ZFSet.pair_mem_prod.mp (hπ.1.1 hw₂)).1 w₁.val hw₁ (ew1.symm.trans ew2 ▸ hw₂)
     obtain ⟨et, ec⟩ := ZFSet.pair_injective htc
     rw [eA1, eA2]
     rcases ht₁ with ⟨h1E, ht1E⟩ | ⟨h1NE, ht1O⟩ <;> rcases ht₂ with ⟨h2E, ht2E⟩ | ⟨h2NE, ht2O⟩
     · exact h1E.trans h2E.symm
     · exact (h01 (ht1E.symm.trans (et.trans ht2O))).elim
     · exact (h01 (ht2E.symm.trans (et.symm.trans ht1O))).elim
-    · have ef : f₁.1 = f₂.1 := hencF.2 f₁.1 (ZFSet.pair_mem_prod.mp (hselF.1 hA₁f₁)).2
-        f₂.1 (ZFSet.pair_mem_prod.mp (hselF.1 hA₂f₂)).2 c₁.1 hf₁c₁ (ec ▸ hf₂c₂)
+    · have ef : f₁.val = f₂.val := hencF.2 f₁.val (ZFSet.pair_mem_prod.mp (hselF.1 hA₁f₁)).2
+        f₂.val (ZFSet.pair_mem_prod.mp (hselF.1 hA₂f₂)).2 c₁.val hf₁c₁ (ec ▸ hf₂c₂)
       obtain ⟨_, A₁'', f₁'', _, _, hpR1, hR1⟩ := ZFSet.mem_sep.mp (hselR _ _ hA₁f₁)
       obtain ⟨_, A₂'', f₂'', _, _, hpR2, hR2⟩ := ZFSet.mem_sep.mp (hselR _ _ hA₂f₂)
       obtain ⟨e1A, e1f⟩ := ZFSet.pair_injective hpR1
@@ -1256,19 +1266,19 @@ theorem IsZFCModel.countableSubsets_inj_of_hasModelWeakPowerEq (hM : M.IsZFCMode
       refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
       · obtain ⟨y, hxy, _⟩ := hι.1.2 x (hA₁X hx)
         have hyM := pair_right_mem htr (htr.mem_of_mem hιM hxy)
-        have hny := (hch1.2 ⟨y, hyM⟩).mpr ⟨⟨x, htr.mem_of_mem A₁'.2 hx⟩, e1A ▸ hx, hxy⟩
-        have hny' : ∃ n : M, ZFSet.pair n.1 y ∈ f₂''.1 := by
+        have hny := (hch1.2 ⟨y, hyM⟩).mpr ⟨⟨x, htr.mem_of_mem A₁'.property hx⟩, e1A ▸ hx, hxy⟩
+        have hny' : ∃ n : M, ZFSet.pair n.val y ∈ f₂''.val := by
           obtain ⟨n, hn⟩ := hny; exact ⟨n, by rw [← e2f, ← ef, e1f]; exact hn⟩
         obtain ⟨x₂, hx₂, hx₂y⟩ := (hch2.2 ⟨y, hyM⟩).mp hny'
-        have ex := hι.2 x (hA₁X hx) x₂.1 (hA₂X (e2A.symm ▸ hx₂)) y hxy hx₂y
+        have ex := hι.2 x (hA₁X hx) x₂.val (hA₂X (e2A.symm ▸ hx₂)) y hxy hx₂y
         exact ex ▸ e2A.symm ▸ hx₂
       · obtain ⟨y, hxy, _⟩ := hι.1.2 x (hA₂X hx)
         have hyM := pair_right_mem htr (htr.mem_of_mem hιM hxy)
-        have hny := (hch2.2 ⟨y, hyM⟩).mpr ⟨⟨x, htr.mem_of_mem A₂'.2 hx⟩, e2A ▸ hx, hxy⟩
-        have hny' : ∃ n : M, ZFSet.pair n.1 y ∈ f₁''.1 := by
+        have hny := (hch2.2 ⟨y, hyM⟩).mpr ⟨⟨x, htr.mem_of_mem A₂'.property hx⟩, e2A ▸ hx, hxy⟩
+        have hny' : ∃ n : M, ZFSet.pair n.val y ∈ f₁''.val := by
           obtain ⟨n, hn⟩ := hny; exact ⟨n, by rw [← e1f, ef, e2f]; exact hn⟩
         obtain ⟨x₁, hx₁, hx₁y⟩ := (hch1.2 ⟨y, hyM⟩).mp hny'
-        have ex := hι.2 x (hA₂X hx) x₁.1 (hA₁X (e1A.symm ▸ hx₁)) y hxy hx₁y
+        have ex := hι.2 x (hA₂X hx) x₁.val (hA₁X (e1A.symm ▸ hx₁)) y hxy hx₁y
         exact ex ▸ e1A.symm ▸ hx₁
 
 end CardinalBounds

@@ -139,20 +139,20 @@ omit [T2Space Shat] [T2Space S] in
 theorem isPreconnected_of_line {T : Type} [TopologicalSpace T] {L : Set T} {a b : T}
     (hl : IsLineWithEnds L a b) : IsPreconnected L := by
   obtain ⟨f, -, -⟩ := hl
-  have : L = range fun t ↦ (f t).1 := by
+  have : L = range fun t ↦ (f t).val := by
     ext x
     constructor
     · intro hx
       exact ⟨f.symm ⟨x, hx⟩, by simp⟩
     · rintro ⟨t, rfl⟩
-      exact (f t).2
+      exact (f t).property
   rw [this]
-  exact isPreconnected_range (continuous_subtype_val.comp f.continuous)
+  exact isPreconnected_range (continuous_subtypeVal.comp f.continuous)
 
 theorem ends_of_line {T : Type} [TopologicalSpace T] {L : Set T} {a b : T}
     (hl : IsLineWithEnds L a b) : a ∈ L ∧ b ∈ L ∧ a ≠ b := by
   obtain ⟨f, h0, h1⟩ := hl
-  refine ⟨h0 ▸ (f 0).2, h1 ▸ (f 1).2, fun h ↦ ?_⟩
+  refine ⟨h0 ▸ (f 0).property, h1 ▸ (f 1).property, fun h ↦ ?_⟩
   have : (0 : unitInterval) = 1 := f.injective (Subtype.ext (h0.trans (h.trans h1.symm)))
   exact zero_ne_one this
 

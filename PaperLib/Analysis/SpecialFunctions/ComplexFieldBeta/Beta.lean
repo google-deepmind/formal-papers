@@ -56,6 +56,11 @@ Gaussian regularization, and its rescaled/translated convolution identity:
   `Complex.not_integrable_betaCIntegrand_zero_right`,
   `Complex.not_integrable_betaCIntegrand_sum_one`:
   non-vacuity evaluations and integrability-sharpness witnesses.
+
+## References
+
+* Yury A. Neretin, *On the Dotsenko-Fateev complex twin of the Selberg integral and its
+  extensions*, arXiv:2212.09112 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -875,9 +880,9 @@ theorem integrable_fieldPow_mul_sub {α β : FieldExponent} (hα : 0 < α.floor)
   rw [hfun]
   exact (integrable_betaCIntegrand_iff.mpr ⟨hα, hβ, hαβ⟩).const_mul _
 
-/-- Rescaled/translated convolution Beta integral identity (`\label{thm:sf-cfb-beta-conv}`):
-for `0 < α.floor`, `0 < β.floor`, `(α + β).floor < 1`, and ALL `u : ℂ` (including `u = 0`),
-`∫ t : ℂ, fieldPow t (α - 1) * fieldPow (u - t) (β - 1) =
+/-- Rescaled/translated convolution Beta integral identity:
+for `0 < α.floor`, `0 < β.floor`, `(α + β).floor < 1`, and ALL `u: ℂ` (including `u = 0`),
+`∫ t: ℂ, fieldPow t (α - 1) * fieldPow (u - t) (β - 1) =
   π * fieldPow u (α + β - 1) * (gammaC α * gammaC β / gammaC (α + β))`. -/
 theorem integral_fieldPow_mul_sub_eq {α β : FieldExponent} (hα : 0 < α.floor) (hβ : 0 < β.floor)
     (hαβ : (α + β).floor < 1) (u : ℂ) :

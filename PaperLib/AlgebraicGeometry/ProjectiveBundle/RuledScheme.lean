@@ -1,7 +1,13 @@
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.GlobalGeneration
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Hom
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Power
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Relative
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Splitting
 
 import PaperLib.AlgebraicGeometry.Picard.Affine
 import PaperLib.AlgebraicGeometry.Picard.Ample
@@ -18,8 +24,7 @@ $\mathbb{F}_{0, R} = \mathbb{P}^1_R \times_{\mathrm{Spec}\,R} \mathbb{P}^1_R$.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_pullback_of_comp_eq_id`,
-  `TauCeti.AlgebraicGeometry.LineBundleClass.leftInverse_pullbackHom_of_comp_eq_id`,
+* `TauCeti.AlgebraicGeometry.LineBundleClass.leftInverse_pullbackHom_of_comp_eq_id`,
   `TauCeti.AlgebraicGeometry.LineBundleClass.injective_pullbackHom_of_comp_eq_id`: section
   splitting of Picard pullback homomorphisms.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.subsingleton_of_subsingleton`,
@@ -59,13 +64,6 @@ open _root_.AlgebraicGeometry
 section SectionSplitting
 
 variable {P B F S : Scheme.{u}}
-
-/-- If `σ : B ⟶ P` is a section of `π : P ⟶ B` (`σ ≫ π = 𝟙 B`), then pulling back any
-`L ∈ Pic(B)` along `π` and then along `σ` recovers `L`. -/
-theorem pullback_pullback_of_comp_eq_id {σ : B ⟶ P} {π : P ⟶ B} (hσ : σ ≫ π = 𝟙 B)
-    (L : LineBundleClass B) :
-    pullback σ (pullback π L) = L := by
-  rw [pullback_comp, hσ, pullback_id]
 
 /-- If `σ : B ⟶ P` is a section of `π : P ⟶ B` (`σ ≫ π = 𝟙 B`), then `pullbackHom σ` is a left
 inverse to `pullbackHom π`. -/

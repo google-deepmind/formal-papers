@@ -24,6 +24,11 @@ lemma for symmetric `k`-uniform tuple hypergraphs, `k`-partite `I`-doubling, and
   `Hypergraph.PartiteHypergraph.iteratedDoubling_isIso_towsnerGraph`: Towsner's complete `d`-linear
   `k`-graph $\mathrm{M}^{(k)}_d$ with $k 2^{\binom{k - 1}{d}}$ vertices and $2^{\binom{k}{d}}$
   edges, `d`-linearity, and isomorphism with iterated `I`-doubling.
+
+## References
+
+* Davi Castro-Silva, *Quasirandom additive sets and Cayley hypergraphs*, arXiv:2305.03012 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,31 +173,31 @@ theorem squashedOctahedron_isSimpleOfOrder {s : ℕ} (hsk : s ≤ k) :
 
 /-- First hyperedge `{0, …, k - 1}` of `twoEdgeOverlapHypergraph k d hdk`. -/
 def twoEdgeFirst (k d : ℕ) (hdk : d < k) : Finset (Fin (2 * k - d)) :=
-  Finset.univ.image fun i : Fin k ↦ ⟨i.1, by omega⟩
+  Finset.univ.image fun i : Fin k ↦ ⟨i.val, by omega⟩
 
 /-- Second hyperedge `{k - d, …, 2k - d - 1}` of `twoEdgeOverlapHypergraph k d hdk`. -/
 def twoEdgeSecond (k d : ℕ) (hdk : d < k) : Finset (Fin (2 * k - d)) :=
-  Finset.univ.image fun i : Fin k ↦ ⟨(k - d) + i.1, by omega⟩
+  Finset.univ.image fun i : Fin k ↦ ⟨(k - d) + i.val, by omega⟩
 
 @[simp, grind =] theorem mem_twoEdgeFirst_iff {k d : ℕ} {hdk : d < k} {v : Fin (2 * k - d)} :
-    v ∈ twoEdgeFirst k d hdk ↔ v.1 < k := by
+    v ∈ twoEdgeFirst k d hdk ↔ v.val < k := by
   simp only [twoEdgeFirst, Finset.mem_image, Finset.mem_univ, true_and]
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ i.isLt, fun hv ↦ ⟨⟨v.1, hv⟩, Fin.ext rfl⟩⟩
+  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ i.isLt, fun hv ↦ ⟨⟨v.val, hv⟩, Fin.ext rfl⟩⟩
 
 @[simp, grind =] theorem mem_twoEdgeSecond_iff {k d : ℕ} {hdk : d < k} {v : Fin (2 * k - d)} :
-    v ∈ twoEdgeSecond k d hdk ↔ k - d ≤ v.1 := by
+    v ∈ twoEdgeSecond k d hdk ↔ k - d ≤ v.val := by
   simp only [twoEdgeSecond, Finset.mem_image, Finset.mem_univ, true_and]
   refine ⟨fun ⟨i, hi⟩ ↦ by have hval := congrArg Fin.val hi; dsimp at hval; omega,
-    fun hv ↦ ⟨⟨v.1 - (k - d), by omega⟩, Fin.ext (by dsimp; omega)⟩⟩
+    fun hv ↦ ⟨⟨v.val - (k - d), by omega⟩, Fin.ext (by dsimp; omega)⟩⟩
 
 @[simp] theorem card_twoEdgeFirst {k d : ℕ} (hdk : d < k) : #(twoEdgeFirst k d hdk) = k := by
-  have hinj : Function.Injective (fun i : Fin k ↦ (⟨i.1, by omega⟩ : Fin (2 * k - d))) :=
+  have hinj : Function.Injective (fun i : Fin k ↦ (⟨i.val, by omega⟩ : Fin (2 * k - d))) :=
     fun _ _ h ↦ Fin.ext (congrArg (@Fin.val (2 * k - d)) h)
   rw [twoEdgeFirst, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
 
 @[simp] theorem card_twoEdgeSecond {k d : ℕ} (hdk : d < k) : #(twoEdgeSecond k d hdk) = k := by
   have hinj : Function.Injective
-      (fun i : Fin k ↦ (⟨(k - d) + i.1, by omega⟩ : Fin (2 * k - d))) :=
+      (fun i : Fin k ↦ (⟨(k - d) + i.val, by omega⟩ : Fin (2 * k - d))) :=
     fun _ _ h ↦ Fin.ext (Nat.add_left_cancel (congrArg (@Fin.val (2 * k - d)) h))
   rw [twoEdgeSecond, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
 
@@ -226,14 +231,14 @@ theorem twoEdgeOverlapHypergraph_spec {k d : ℕ} (hd : 1 ≤ d) (hdk : d < k) :
   have hne : e₁ ≠ e₂ := fun heq ↦ hv₀₂ (heq ▸ hv₀₁)
   have hcard_edges : #(twoEdgeOverlapHypergraph k d hdk).edges = 2 := Finset.card_pair hne
   have hinter : #(e₁ ∩ e₂) = d := by
-    let g : Fin d → Fin (2 * k - d) := fun j ↦ ⟨(k - d) + j.1, by omega⟩
+    let g : Fin d → Fin (2 * k - d) := fun j ↦ ⟨(k - d) + j.val, by omega⟩
     have hg_inj : Function.Injective g :=
       fun _ _ h ↦ Fin.ext (Nat.add_left_cancel (congrArg (@Fin.val (2 * k - d)) h))
     have heq : e₁ ∩ e₂ = Finset.univ.image g := by
       ext v
       simp only [Finset.mem_inter, mem_twoEdgeFirst_iff, mem_twoEdgeSecond_iff, Finset.mem_image,
         Finset.mem_univ, true_and, e₁, e₂, g]
-      refine ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨v.1 - (k - d), by omega⟩, Fin.ext (by dsimp; omega)⟩, ?_⟩
+      refine ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨v.val - (k - d), by omega⟩, Fin.ext (by dsimp; omega)⟩, ?_⟩
       rintro ⟨j, rfl⟩; dsimp; omega
     rw [heq, Finset.card_image_of_injective _ hg_inj, Finset.card_univ, Fintype.card_fin]
   have hlin : (twoEdgeOverlapHypergraph k d hdk).IsLinearOfOrder d := by
@@ -323,54 +328,56 @@ theorem abs_homDensity_sub_pow_le_card_edges_mul_discrepancy
         else y ⟨u, Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, hu⟩⟩
       let eSplit : ((Fin k → V) × Out) ≃ (U → V) :=
         { toFun := fun p ↦ glue p.1 p.2
-          invFun := fun ϕ ↦ (fun i ↦ ϕ (α i), fun u ↦ ϕ u.1)
-          left_inv := fun ⟨x, y⟩ ↦ Prod.ext (funext fun i ↦ by simp [glue, (α i).2])
-            (funext fun u ↦ by have hu : u.1 ∉ e₀ := (Finset.mem_sdiff.mp u.2).2; simp [glue, hu])
+          invFun := fun ϕ ↦ (fun i ↦ ϕ (α i), fun u ↦ ϕ u.val)
+          left_inv := fun ⟨x, y⟩ ↦ Prod.ext (funext fun i ↦ by simp [glue, (α i).property])
+            (funext fun u ↦ by
+              have hu : u.val ∉ e₀ := (Finset.mem_sdiff.mp u.property).2
+              simp [glue, hu])
           right_inv := fun ϕ ↦ funext fun u ↦ by by_cases hu : u ∈ e₀ <;> simp [glue, hu] }
       have heval₀ (x : Fin k → V) (y : Out) :
           evalOnFinset H.indicator e₀ (glue x y) = H.indicator x := by
         rw [evalOnFinset_eq_of_equiv H.isSymmetricTupleFun_indicator α (glue x y)]
-        congr 1; funext i; simp [glue, (α i).2]
-      let A : Finset U → Finset (Fin k) := fun e ↦ Finset.univ.filter fun i : Fin k ↦ (α i).1 ∈ e
+        congr 1; funext i; simp [glue, (α i).property]
+      let A : Finset U → Finset (Fin k) := fun e ↦ Finset.univ.filter fun i : Fin k ↦ (α i).val ∈ e
       have hA_card (e : Finset U) (heS : e ∈ S) : #(A e) ≤ d := by
         have hne : e ≠ e₀ := fun heq ↦ he₀S (heq ▸ heS)
-        have hsub_inter : (A e).image (fun i : Fin k ↦ (α i).1) ⊆ e ∩ e₀ := by
+        have hsub_inter : (A e).image (fun i : Fin k ↦ (α i).val) ⊆ e ∩ e₀ := by
           intro u hu; rcases Finset.mem_image.mp hu with ⟨i, hi, rfl⟩
-          exact Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hi).2, (α i).2⟩
-        have hinj : Function.Injective (fun i : Fin k ↦ (α i).1) :=
+          exact Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hi).2, (α i).property⟩
+        have hinj : Function.Injective (fun i : Fin k ↦ (α i).val) :=
           Subtype.val_injective.comp α.injective
-        calc #(A e) = #((A e).image fun i : Fin k ↦ (α i).1) :=
+        calc #(A e) = #((A e).image fun i : Fin k ↦ (α i).val) :=
               (Finset.card_image_of_injective _ hinj).symm
           _ ≤ #(e ∩ e₀) := Finset.card_le_card hsub_inter
           _ ≤ d := hF.card_inter_le (hS heS) he₀ hne
-      have hexB (e : ↥S) : ∃ B : {B : Finset (Fin k) // B.card = d}, A e.1 ⊆ B.1 := by
-        obtain ⟨t, hsubB, _, hcardB⟩ := Finset.exists_subsuperset_card_eq (s := A e.1)
-          (t := Finset.univ) (n := d) (Finset.subset_univ _) (hA_card e.1 e.2)
+      have hexB (e : ↥S) : ∃ B : {B : Finset (Fin k) // B.card = d}, A e.val ⊆ B.val := by
+        obtain ⟨t, hsubB, _, hcardB⟩ := Finset.exists_subsuperset_card_eq (s := A e.val)
+          (t := Finset.univ) (n := d) (Finset.subset_univ _) (hA_card e.val e.property)
           (by simpa using hdk.le)
         exact ⟨⟨t, hcardB⟩, hsubB⟩
       choose φB hφB using hexB
       let v₀ : V := Classical.arbitrary V
-      let extZ : (B : {B : Finset (Fin k) // B.card = d}) → (↥B.1 → V) → (Fin k → V) :=
-        fun B z i ↦ if hi : i ∈ B.1 then z ⟨i, hi⟩ else v₀
+      let extZ : (B : {B : Finset (Fin k) // B.card = d}) → (↥B.val → V) → (Fin k → V) :=
+        fun B z i ↦ if hi : i ∈ B.val then z ⟨i, hi⟩ else v₀
       have heval_e (x : Fin k → V) (y : Out) (e : ↥S) :
-          evalOnFinset H.indicator e.1 (glue x y) =
-            evalOnFinset H.indicator e.1 (glue (extZ (φB e) (fun j ↦ x j.1)) y) := by
-        have he_card : #e.1 = k := F.edge_card e.1 (hS e.2)
-        let β : Fin k ≃ ↥e.1 := (Fintype.equivFinOfCardEq (by simp [he_card])).symm
+          evalOnFinset H.indicator e.val (glue x y) =
+            evalOnFinset H.indicator e.val (glue (extZ (φB e) (fun j ↦ x j.val)) y) := by
+        have he_card : #e.val = k := F.edge_card e.val (hS e.property)
+        let β : Fin k ≃ ↥e.val := (Fintype.equivFinOfCardEq (by simp [he_card])).symm
         rw [evalOnFinset_eq_of_equiv H.isSymmetricTupleFun_indicator β (glue x y),
           evalOnFinset_eq_of_equiv H.isSymmetricTupleFun_indicator β]
-        congr 1; funext j; by_cases hj : (β j).1 ∈ e₀
-        · have hmemA : α.symm ⟨(β j).1, hj⟩ ∈ A e.1 := by simp [A, (β j).2]
-          have hmemB : α.symm ⟨(β j).1, hj⟩ ∈ (φB e).1 := hφB e hmemA
+        congr 1; funext j; by_cases hj : (β j).val ∈ e₀
+        · have hmemA : α.symm ⟨(β j).val, hj⟩ ∈ A e.val := by simp [A, (β j).property]
+          have hmemB : α.symm ⟨(β j).val, hj⟩ ∈ (φB e).val := hφB e hmemA
           simp [glue, hj, extZ, hmemB]
         · simp [glue, hj]
       have hinner_y (y : Out) :
           |𝔼 x : Fin k → V, (H.indicator x - δ) *
               ∏ e ∈ S, evalOnFinset H.indicator e (glue x y)| ≤ H.discrepancy d := by
-        let u_y : ∀ B : {B : Finset (Fin k) // B.card = d}, (↥B.1 → V) → ℝ := fun B z ↦
+        let u_y : ∀ B : {B : Finset (Fin k) // B.card = d}, (↥B.val → V) → ℝ := fun B z ↦
           ∏ e ∈ S.attach.filter (fun e ↦ φB e = B),
-            evalOnFinset H.indicator e.1 (glue (extZ B z) y)
-        have hu_mem (B : {B : Finset (Fin k) // B.card = d}) (z : ↥B.1 → V) :
+            evalOnFinset H.indicator e.val (glue (extZ B z) y)
+        have hu_mem (B : {B : Finset (Fin k) // B.card = d}) (z : ↥B.val → V) :
             u_y B z ∈ Set.Icc 0 1 := by
           refine ⟨Finset.prod_nonneg fun e _ ↦ ?_, Finset.prod_le_one₀ (fun e _ ↦ ?_) fun e _ ↦ ?_⟩
           · rw [evalOnFinset_def]; split_ifs <;> [exact H.indicator_nonneg _; exact le_rfl]
@@ -378,10 +385,10 @@ theorem abs_homDensity_sub_pow_le_card_edges_mul_discrepancy
           · rw [evalOnFinset_def]; split_ifs <;> [exact H.indicator_le_one _; exact zero_le_one]
         have hprod_eq (x : Fin k → V) :
             (∏ e ∈ S, evalOnFinset H.indicator e (glue x y)) =
-              ∏ B : {B : Finset (Fin k) // B.card = d}, u_y B (fun j ↦ x j.1) := by
+              ∏ B : {B : Finset (Fin k) // B.card = d}, u_y B (fun j ↦ x j.val) := by
           rw [← Finset.prod_attach S]; simp_rw [heval_e x y]
           rw [← Finset.prod_fiberwise_of_maps_to (g := φB) (fun _ _ ↦ Finset.mem_univ _)
-            (fun e ↦ evalOnFinset H.indicator e.1 (glue (extZ (φB e) fun j ↦ x j.1) y))]
+            (fun e ↦ evalOnFinset H.indicator e.val (glue (extZ (φB e) fun j ↦ x j.val) y))]
           exact Finset.prod_congr rfl fun B _ ↦ Finset.prod_congr rfl fun e he ↦ by
             rw [(Finset.mem_filter.mp he).2]
         simp_rw [hprod_eq]; rw [discrepancy_def]
@@ -506,21 +513,22 @@ section TowsnerGraph
 /-- Vertex set $\mathcal{J}_{k, d}$ of Towsner's hypergraph $\mathrm{M}^{(k)}_d$: disjoint union
 over `j : Fin k` of `{0, 1}`-labelings of `d`-subsets of `Fin k` avoiding `j`. -/
 abbrev towsnerVertex (k d : ℕ) : Type :=
-  Σ j : Fin k, ({B : Finset (Fin k) // B.card = d ∧ j ∉ B.1} → Bool)
+  Σ j : Fin k, ({B : Finset (Fin k) // B.card = d ∧ j ∉ B.val} → Bool)
 
 /-- Vertex count $|\mathcal{J}_{k, d}| = k \cdot 2^{\binom{k - 1}{d}}$. -/
 theorem card_towsnerVertex (k d : ℕ) :
     Fintype.card (towsnerVertex k d) = k * 2 ^ ((k - 1).choose d) := by
   rw [Fintype.card_sigma]
   have hfiber (j : Fin k) :
-      Fintype.card ({B : Finset (Fin k) // B.card = d ∧ j ∉ B.1} → Bool) =
+      Fintype.card ({B : Finset (Fin k) // B.card = d ∧ j ∉ B.val} → Bool) =
         2 ^ ((k - 1).choose d) := by
-    let heqv : {B : Finset (Fin k) // B.card = d ∧ j ∉ B.1} ≃
+    let heqv : {B : Finset (Fin k) // B.card = d ∧ j ∉ B.val} ≃
         ↥((Finset.univ.erase j).powersetCard d) :=
-      { toFun := fun B ↦ ⟨B.1, Finset.mem_powersetCard.mpr
-          ⟨fun x hx ↦ Finset.mem_erase.mpr ⟨fun hxj ↦ B.2.2 (hxj ▸ hx), Finset.mem_univ x⟩, B.2.1⟩⟩
-        invFun := fun B ↦ ⟨B.1, (Finset.mem_powersetCard.mp B.2).2,
-          fun hjB ↦ (Finset.mem_erase.mp ((Finset.mem_powersetCard.mp B.2).1 hjB)).1 rfl⟩
+      { toFun := fun B ↦ ⟨B.val, Finset.mem_powersetCard.mpr
+          ⟨fun x hx ↦ Finset.mem_erase.mpr
+            ⟨fun hxj ↦ B.property.2 (hxj ▸ hx), Finset.mem_univ x⟩, B.property.1⟩⟩
+        invFun := fun B ↦ ⟨B.val, (Finset.mem_powersetCard.mp B.property).2,
+          fun hjB ↦ (Finset.mem_erase.mp ((Finset.mem_powersetCard.mp B.property).1 hjB)).1 rfl⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_congr heqv, Fintype.card_coe,
@@ -531,15 +539,17 @@ theorem card_towsnerVertex (k d : ℕ) :
 /-- The `σ`-indexed hyperedge of $\mathrm{M}^{(k)}_d$, choosing `(j, σ|_{...})` in part `j`. -/
 def towsnerEdge (k d : ℕ) (σ : {B : Finset (Fin k) // B.card = d} → Bool) :
     Finset (towsnerVertex k d) :=
-  Finset.univ.map ⟨fun j : Fin k ↦ ⟨j, fun B ↦ σ ⟨B.1, B.2.1⟩⟩, fun _ _ h ↦ congrArg Sigma.fst h⟩
+  Finset.univ.map
+    ⟨fun j : Fin k ↦ ⟨j, fun B ↦ σ ⟨B.val, B.property.1⟩⟩, fun _ _ h ↦ congrArg Sigma.fst h⟩
 
 lemma towsnerEdge_def (k d : ℕ) (σ : {B : Finset (Fin k) // B.card = d} → Bool) :
     towsnerEdge k d σ = Finset.univ.map
-      ⟨fun j : Fin k ↦ ⟨j, fun B ↦ σ ⟨B.1, B.2.1⟩⟩, fun _ _ h ↦ congrArg Sigma.fst h⟩ := by rfl
+      ⟨fun j : Fin k ↦ ⟨j, fun B ↦ σ ⟨B.val, B.property.1⟩⟩,
+        fun _ _ h ↦ congrArg Sigma.fst h⟩ := by rfl
 
 @[simp, grind =] theorem mem_towsnerEdge_iff {k d : ℕ}
     {σ : {B : Finset (Fin k) // B.card = d} → Bool} {v : towsnerVertex k d} :
-    v ∈ towsnerEdge k d σ ↔ v.2 = fun B ↦ σ ⟨B.1, B.2.1⟩ := by
+    v ∈ towsnerEdge k d σ ↔ v.2 = fun B ↦ σ ⟨B.val, B.property.1⟩ := by
   rw [towsnerEdge_def, Finset.mem_map]
   refine ⟨?_, fun hv ↦ ⟨v.1, Finset.mem_univ v.1, Sigma.ext rfl (heq_of_eq hv.symm)⟩⟩
   · rintro ⟨j, _, rfl⟩; rfl
@@ -551,14 +561,15 @@ lemma towsnerEdge_def (k d : ℕ) (σ : {B : Finset (Fin k) // B.card = d} → B
 theorem towsnerEdge_injective {k d : ℕ} (hdk : d < k) :
     Function.Injective (towsnerEdge k d) := by
   intro σ₁ σ₂ h; funext B
-  have hex : ∃ j : Fin k, j ∉ B.1 := by
+  have hex : ∃ j : Fin k, j ∉ B.val := by
     by_contra! hall
-    have heq : B.1 = Finset.univ := Finset.eq_univ_iff_forall.mpr hall
-    have hc := B.2; rw [heq, Finset.card_univ, Fintype.card_fin] at hc; omega
+    have heq : B.val = Finset.univ := Finset.eq_univ_iff_forall.mpr hall
+    have hc := B.property; rw [heq, Finset.card_univ, Fintype.card_fin] at hc; omega
   rcases hex with ⟨j, hj⟩
-  have hmem : (⟨j, fun B' ↦ σ₁ ⟨B'.1, B'.2.1⟩⟩ : towsnerVertex k d) ∈ towsnerEdge k d σ₂ := by
+  have hmem : (⟨j, fun B' ↦ σ₁ ⟨B'.val, B'.property.1⟩⟩ : towsnerVertex k d) ∈
+      towsnerEdge k d σ₂ := by
     rw [← h, mem_towsnerEdge_iff]
-  exact congrFun (mem_towsnerEdge_iff.mp hmem) ⟨B.1, B.2, hj⟩
+  exact congrFun (mem_towsnerEdge_iff.mp hmem) ⟨B.val, B.property, hj⟩
 
 /-- Towsner's complete `d`-linear `k`-uniform hypergraph $\mathrm{M}^{(k)}_d$. -/
 def towsnerGraph (k d : ℕ) : UniformHypergraph k (towsnerVertex k d) where
@@ -579,8 +590,8 @@ theorem card_edges_towsnerGraph {k d : ℕ} (hdk : d < k) :
   have hcardB : Fintype.card {B : Finset (Fin k) // B.card = d} = k.choose d := by
     let heqv : {B : Finset (Fin k) // B.card = d} ≃
         ↥((Finset.univ : Finset (Fin k)).powersetCard d) :=
-      ⟨fun B ↦ ⟨B.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ B.1, B.2⟩⟩,
-       fun B ↦ ⟨B.1, (Finset.mem_powersetCard.mp B.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun B ↦ ⟨B.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ B.val, B.property⟩⟩,
+       fun B ↦ ⟨B.val, (Finset.mem_powersetCard.mp B.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [Fintype.card_congr heqv, Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ,
       Fintype.card_fin]
   rw [towsnerGraph_def, Finset.card_image_of_injective _ (towsnerEdge_injective hdk),
@@ -596,14 +607,15 @@ theorem towsnerGraph_isLinearOfOrder (k d : ℕ) : (towsnerGraph k d).IsLinearOf
     contrapose! hσ_ne; exact funext hσ_ne
   rcases hexB with ⟨B₀, hB₀⟩
   have hsub : towsnerEdge k d σ₁ ∩ towsnerEdge k d σ₂ ⊆
-      B₀.1.image (fun j : Fin k ↦ (⟨j, fun B' ↦ σ₁ ⟨B'.1, B'.2.1⟩⟩ : towsnerVertex k d)) := by
+      B₀.val.image (fun j : Fin k ↦
+        (⟨j, fun B' ↦ σ₁ ⟨B'.val, B'.property.1⟩⟩ : towsnerVertex k d)) := by
     intro v hv; rcases Finset.mem_inter.mp hv with ⟨hv₁, hv₂⟩
     have h1 := mem_towsnerEdge_iff.mp hv₁; have h2 := mem_towsnerEdge_iff.mp hv₂
-    have hjB₀ : v.1 ∈ B₀.1 := by
-      by_contra hj; exact hB₀ (congrFun (h1.symm.trans h2) ⟨B₀.1, B₀.2, hj⟩)
+    have hjB₀ : v.1 ∈ B₀.val := by
+      by_contra hj; exact hB₀ (congrFun (h1.symm.trans h2) ⟨B₀.val, B₀.property, hj⟩)
     refine Finset.mem_image.mpr ⟨v.1, hjB₀, ?_⟩
     rcases v with ⟨j, τ⟩; dsimp at h1 ⊢; rw [h1]
-  exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans_eq B₀.2)
+  exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans_eq B₀.property)
 
 end TowsnerGraph
 end TauCeti.UniformHypergraph
@@ -618,24 +630,26 @@ private def partEquivStep {k : ℕ} {A : Type} (I₀ : Finset (Fin k)) (L : List
   | true, hb =>
       have hj : j ∈ I₀ := of_decide_eq_true hb
       eL.trans
-        { toFun := fun f I ↦ f ⟨I.1, (List.mem_cons.mp I.2.1).resolve_left
-            (fun heq ↦ I.2.2 (by rwa [heq])), I.2.2⟩
-          invFun := fun g I ↦ g ⟨I.1, List.mem_cons_of_mem I₀ I.2.1, I.2.2⟩
+        { toFun := fun f I ↦ f ⟨I.val, (List.mem_cons.mp I.property.1).resolve_left
+            (fun heq ↦ I.property.2 (by rwa [heq])), I.property.2⟩
+          invFun := fun g I ↦ g ⟨I.val, List.mem_cons_of_mem I₀ I.property.1, I.property.2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
   | false, hb =>
       have hj : j ∉ I₀ := of_decide_eq_false hb
       (Equiv.prodCongr eL (Equiv.refl Bool)).trans
-        { toFun := fun p I ↦ if h : I.1 = I₀ then p.2 else
-            p.1 ⟨I.1, (List.mem_cons.mp I.2.1).resolve_left h, I.2.2⟩
+        { toFun := fun p I ↦ if h : I.val = I₀ then p.2 else
+            p.1 ⟨I.val, (List.mem_cons.mp I.property.1).resolve_left h, I.property.2⟩
           invFun := fun g ↦
-            (fun I ↦ g ⟨I.1, List.mem_cons_of_mem I₀ I.2.1, I.2.2⟩,
+            (fun I ↦ g ⟨I.val, List.mem_cons_of_mem I₀ I.property.1, I.property.2⟩,
              g ⟨I₀, List.mem_cons_self, hj⟩)
           left_inv := fun ⟨_, _⟩ ↦ Prod.ext
-            (funext fun I ↦ by have hne : I.1 ≠ I₀ := fun heq ↦ hI₀ (heq ▸ I.2.1); simp [hne])
+            (funext fun I ↦ by
+              have hne : I.val ≠ I₀ := fun heq ↦ hI₀ (heq ▸ I.property.1)
+              simp [hne])
             (by simp)
           right_inv := fun g ↦ funext fun I ↦ by
-            by_cases h : I.1 = I₀
+            by_cases h : I.val = I₀
             · simp only [h, ↓reduceDIte]; congr 1; exact Subtype.ext h.symm
             · simp [h] }
 
@@ -644,13 +658,14 @@ private lemma partEquivStep_doubledTupleAux {k : ℕ} {A : Type} (I₀ : Finset 
     (eL : A ≃ ({I : Finset (Fin k) // I ∈ L ∧ j ∉ I} → Bool)) (y : A) (a : Bool) :
     ∀ (b : Bool) (hb : decide (j ∈ I₀) = b),
       partEquivStep I₀ L hI₀ j eL b hb (doubledTupleAux y a b) = fun I ↦
-        if h : I.1 = I₀ then a else eL y ⟨I.1, (List.mem_cons.mp I.2.1).resolve_left h, I.2.2⟩
+        if h : I.val = I₀ then a
+        else eL y ⟨I.val, (List.mem_cons.mp I.property.1).resolve_left h, I.property.2⟩
   | true, hb => by
       have hj : j ∈ I₀ := of_decide_eq_true hb
-      ext I; have hne : I.1 ≠ I₀ := fun heq ↦ I.2.2 (by rwa [heq])
+      ext I; have hne : I.val ≠ I₀ := fun heq ↦ I.property.2 (by rwa [heq])
       simp [partEquivStep, doubledTupleAux, hne]
   | false, _ => by
-      ext I; by_cases h : I.1 = I₀
+      ext I; by_cases h : I.val = I₀
       · simp [partEquivStep, doubledTupleAux, h]
       · simp [partEquivStep, doubledTupleAux, h]
 
@@ -660,10 +675,10 @@ def iteratedDoublingPartEquiv {k : ℕ} :
     ∀ (L : List (Finset (Fin k))), L.Nodup → ∀ (j : Fin k),
       iteratedDoublingParts k L j ≃ ({I : Finset (Fin k) // I ∈ L ∧ j ∉ I} → Bool)
   | [], _, _ =>
-      { toFun := fun _ b ↦ nomatch b.2.1
+      { toFun := fun _ b ↦ nomatch b.property.1
         invFun := fun _ ↦ ()
         left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ funext fun b ↦ nomatch b.2.1 }
+        right_inv := fun _ ↦ funext fun b ↦ nomatch b.property.1 }
   | I₀ :: L, hnodup, j =>
       partEquivStep I₀ L (List.nodup_cons.mp hnodup).1 j
         (iteratedDoublingPartEquiv L (List.nodup_cons.mp hnodup).2 j) (decide (j ∈ I₀)) rfl
@@ -673,11 +688,11 @@ private lemma mem_iteratedDoubling_edges_iff {k : ℕ} :
       (x : ∀ j : Fin k, iteratedDoublingParts k L j),
       x ∈ (iteratedDoubling k L).edges ↔
         ∃ σ : ({I : Finset (Fin k) // I ∈ L} → Bool), ∀ j : Fin k,
-          iteratedDoublingPartEquiv L hnodup j (x j) = fun I ↦ σ ⟨I.1, I.2.1⟩
+          iteratedDoublingPartEquiv L hnodup j (x j) = fun I ↦ σ ⟨I.val, I.property.1⟩
   | [], _, x => by
       rw [show iteratedDoubling k [] = singleEdge k from rfl, singleEdge_def, Finset.mem_singleton]
-      let σ₀ : {I : Finset (Fin k) // I ∈ []} → Bool := fun b ↦ nomatch b.2
-      exact ⟨fun _ ↦ ⟨σ₀, fun _ ↦ funext fun b ↦ nomatch b.2.1⟩,
+      let σ₀ : {I : Finset (Fin k) // I ∈ []} → Bool := fun b ↦ nomatch b.property
+      exact ⟨fun _ ↦ ⟨σ₀, fun _ ↦ funext fun b ↦ nomatch b.property.1⟩,
         fun _ ↦ funext fun _ ↦ Subsingleton.elim _ _⟩
   | I₀ :: L, hnodup, x => by
       classical
@@ -693,17 +708,18 @@ private lemma mem_iteratedDoubling_edges_iff {k : ℕ} :
       constructor
       · rintro ⟨x', a, hx', rfl⟩
         obtain ⟨σ', hσ'⟩ := (mem_iteratedDoubling_edges_iff L hL x').mp hx'
-        refine ⟨fun I ↦ if h : I.1 = I₀ then a else σ' ⟨I.1, (List.mem_cons.mp I.2).resolve_left h⟩,
+        refine ⟨fun I ↦ if h : I.val = I₀ then a
+            else σ' ⟨I.val, (List.mem_cons.mp I.property).resolve_left h⟩,
           fun j ↦ ?_⟩
         change partEquivStep I₀ L hI₀ j (iteratedDoublingPartEquiv L hL j) (decide (j ∈ I₀)) rfl
           (doubledTupleAux (x' j) a (decide (j ∈ I₀))) = _
         rw [partEquivStep_doubledTupleAux, hσ' j]
       · rintro ⟨σ, hσ⟩
         let σ' : {I : Finset (Fin k) // I ∈ L} → Bool :=
-          fun I ↦ σ ⟨I.1, List.mem_cons_of_mem I₀ I.2⟩
+          fun I ↦ σ ⟨I.val, List.mem_cons_of_mem I₀ I.property⟩
         let a : Bool := σ ⟨I₀, List.mem_cons_self⟩
         let x' : ∀ j : Fin k, iteratedDoublingParts k L j := fun j ↦
-          (iteratedDoublingPartEquiv L hL j).symm (fun I ↦ σ' ⟨I.1, I.2.1⟩)
+          (iteratedDoublingPartEquiv L hL j).symm (fun I ↦ σ' ⟨I.val, I.property.1⟩)
         have hx' : x' ∈ (iteratedDoubling k L).edges :=
           (mem_iteratedDoubling_edges_iff L hL x').mpr
             ⟨σ', fun j ↦ (iteratedDoublingPartEquiv L hL j).apply_symm_apply _⟩
@@ -713,13 +729,14 @@ private lemma mem_iteratedDoubling_edges_iff {k : ℕ} :
         change partEquivStep I₀ L hI₀ j (iteratedDoublingPartEquiv L hL j) (decide (j ∈ I₀)) rfl
           (doubledTupleAux (x' j) a (decide (j ∈ I₀))) = _
         rw [partEquivStep_doubledTupleAux]
-        ext I; by_cases h : I.1 = I₀
+        ext I; by_cases h : I.val = I₀
         · simp only [h, ↓reduceDIte, a]
-        · have happ : iteratedDoublingPartEquiv L hL j (x' j) = fun I ↦ σ' ⟨I.1, I.2.1⟩ :=
+        · have happ : iteratedDoublingPartEquiv L hL j (x' j) =
+              fun I ↦ σ' ⟨I.val, I.property.1⟩ :=
             (iteratedDoublingPartEquiv L hL j).apply_symm_apply _
-          have hmem : I.1 ∈ L := (List.mem_cons.mp I.2.1).resolve_left h
+          have hmem : I.val ∈ L := (List.mem_cons.mp I.property.1).resolve_left h
           simp only [h, ↓reduceDIte]
-          exact congrFun happ ⟨I.1, hmem, I.2.2⟩
+          exact congrFun happ ⟨I.val, hmem, I.property.2⟩
 
 /-- Applying `iteratedDoubling` along any duplicate-free enumeration `L` of all `d`-element subsets
 of `Fin k` produces a `k`-uniform hypergraph isomorphic to `towsnerGraph k d`. -/
@@ -728,13 +745,13 @@ noncomputable def iteratedDoublingIsoTowsnerGraph {k d : ℕ} (L : List (Finset 
     (iteratedDoubling k L).toUniformHypergraph.Iso
       (TauCeti.UniformHypergraph.towsnerGraph k d) := by
   let idxEqv (j : Fin k) : {I : Finset (Fin k) // I ∈ L ∧ j ∉ I} ≃
-      {B : Finset (Fin k) // B.card = d ∧ j ∉ B.1} :=
-    { toFun := fun I ↦ ⟨I.1, (hmem I.1).mp I.2.1, I.2.2⟩
-      invFun := fun B ↦ ⟨B.1, (hmem B.1).mpr B.2.1, B.2.2⟩
+      {B : Finset (Fin k) // B.card = d ∧ j ∉ B.val} :=
+    { toFun := fun I ↦ ⟨I.val, (hmem I.val).mp I.property.1, I.property.2⟩
+      invFun := fun B ↦ ⟨B.val, (hmem B.val).mpr B.property.1, B.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let eqvJ (j : Fin k) : iteratedDoublingParts k L j ≃
-      ({B : Finset (Fin k) // B.card = d ∧ j ∉ B.1} → Bool) :=
+      ({B : Finset (Fin k) // B.card = d ∧ j ∉ B.val} → Bool) :=
     (iteratedDoublingPartEquiv L hL j).trans (Equiv.arrowCongr (idxEqv j) (Equiv.refl Bool))
   let ψ : (Σ j : Fin k, iteratedDoublingParts k L j) ≃
       TauCeti.UniformHypergraph.towsnerVertex k d := Equiv.sigmaCongrRight eqvJ
@@ -750,14 +767,15 @@ noncomputable def iteratedDoublingIsoTowsnerGraph {k d : ℕ} (L : List (Finset 
   constructor
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨σL, hσL⟩ := (mem_iteratedDoubling_edges_iff L hL x).mp hx
-    refine ⟨fun B ↦ σL ⟨B.1, (hmem B.1).mpr B.2⟩, ?_⟩
+    refine ⟨fun B ↦ σL ⟨B.val, (hmem B.val).mpr B.property⟩, ?_⟩
     symm; rw [hmap_eq x, TauCeti.UniformHypergraph.towsnerEdge_def]
     congr 1; ext j; · rfl
     · refine heq_of_eq (funext fun B ↦ ?_); exact congrFun (hσL j) _
   · rintro ⟨σ, hσ⟩
-    let σL : {I : Finset (Fin k) // I ∈ L} → Bool := fun I ↦ σ ⟨I.1, (hmem I.1).mp I.2⟩
+    let σL : {I : Finset (Fin k) // I ∈ L} → Bool :=
+      fun I ↦ σ ⟨I.val, (hmem I.val).mp I.property⟩
     let x : ∀ j : Fin k, iteratedDoublingParts k L j := fun j ↦
-      (iteratedDoublingPartEquiv L hL j).symm (fun I ↦ σL ⟨I.1, I.2.1⟩)
+      (iteratedDoublingPartEquiv L hL j).symm (fun I ↦ σL ⟨I.val, I.property.1⟩)
     have hx : x ∈ (iteratedDoubling k L).edges :=
       (mem_iteratedDoubling_edges_iff L hL x).mpr
         ⟨σL, fun j ↦ (iteratedDoublingPartEquiv L hL j).apply_symm_apply _⟩

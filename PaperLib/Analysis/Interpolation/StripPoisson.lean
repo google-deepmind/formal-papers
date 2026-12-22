@@ -1,9 +1,24 @@
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Lebesgue
+public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
+import Mathlib.Analysis.Complex.RemovableSingularity
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Symmetry
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ToLp
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Contraction
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Density
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Lebesgue
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Bochner
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.ExponentialPartition
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.FiniteSum
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.KMethod
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Matrix
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.PiLp
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Swap
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SimpleCore
 
 /-!
 # Strip Poisson Kernel and Complex-to-Real Comparison Embeddings
@@ -32,7 +47,6 @@ bounds; and the contractive injective embedding `[X₀, X₁]_θ →L[ℂ] (X₀
   `Complex.integrable_stripPoissonKernel₀_smul`, `Complex.integrable_stripPoissonKernel₁_smul`,
   `Complex.strip_poisson_integral_eq`
 - `ComplexMethodSpace.norm_ofInter_le_rpow_neg_mul_max`,
-  `ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow`,
   `IsStripFunction.rpow_neg_mul_kFunctional_le`, `IsStripFunction.rpow_neg_mul_kFunctional_le_norm`,
   `ComplexMethodSpace.kMethodENorm_top_toSum_le`, `ComplexMethodSpace.toSum_mem_kMethod_top`,
   `ComplexMethodSpace.toKMethodSpaceTop`, `CompatibleCouple.exists_ne_zero_toKMethodSpaceTop_refl`
@@ -754,21 +768,6 @@ theorem norm_ofInter_le_rpow_neg_mul_max {θ : ℝ} (hθ : θ ∈ Icc 0 1) {t : 
     simpa using ((by fun_prop : Continuous fun δ : ℝ ↦
       Real.exp (δ * (|θ| + 1) ^ 2) * (t ^ (-θ) * J)).tendsto 0).mono_left nhdsWithin_le_nhds
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall key)
-
-/-- **Multiplicative intersection inequality.** For `θ ∈ (0, 1)` and `x ∈ X₀ ∩ X₁`,
-`‖x‖_{[X₀, X₁]_θ} ≤ ‖x‖_{X₀} ^ (1 - θ) * ‖x‖_{X₁} ^ θ`. -/
-theorem norm_ofInter_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (x : C.inter) :
-    ‖ofInter θ x‖ ≤ ‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ := by
-  rcases eq_or_lt_of_le (norm_nonneg (C.interFst x)) with h0 | h0
-  · have hx0 : x = 0 := C.interFst_injective (by simpa using norm_eq_zero.1 h0.symm)
-    subst hx0; simp [Real.zero_rpow (sub_pos.2 hθ.2).ne']
-  rcases eq_or_lt_of_le (norm_nonneg (C.interSnd x)) with h1 | h1
-  · have hx0 : x = 0 := C.interSnd_injective (by simpa using norm_eq_zero.1 h1.symm)
-    subst hx0; simp [Real.zero_rpow hθ.1.ne']
-  refine (norm_ofInter_le_rpow_neg_mul_max (Ioo_subset_Icc_self hθ) (div_pos h0 h1) x).trans_eq ?_
-  rw [div_mul_cancel₀ _ h1.ne', max_self, Real.div_rpow h0.le h1.le, div_eq_mul_inv,
-    ← Real.rpow_neg h1.le, neg_neg, mul_right_comm, ← Real.rpow_add_one h0.ne']
-  congr 2; ring
 
 end ComplexMethodSpace
 

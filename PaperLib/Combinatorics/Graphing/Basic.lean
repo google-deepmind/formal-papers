@@ -51,6 +51,11 @@ following Lovász (*Large Networks and Graph Limits*, AMS, 2012, Chapter 18):
   `SimpleGraph.Graphing.edgeMeasure_subgraphing`.
 - `SimpleGraph.Graphing.ofFiniteGraph`, `SimpleGraph.completeTwoGraphing`,
   `SimpleGraph.pathThreeGraphing`, `SimpleGraph.not_measure_preserving_completeTwo_nonUniform`.
+
+## References
+
+* László Lovász, *The matroid of a graphing*, arXiv:2311.03868 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

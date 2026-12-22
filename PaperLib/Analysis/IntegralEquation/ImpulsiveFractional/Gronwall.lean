@@ -38,6 +38,12 @@ conditions, and concrete impulse-grid and exponential sharpness witnesses:
 - `MeasureTheory.existsUnique_impulsive_fractional_volterra`.
 - `MeasureTheory.halfImpulseGrid`, `MeasureTheory.halfStepImpulsiveCont`,
   `MeasureTheory.halfStepImpulsiveCont_witness`, `MeasureTheory.impulsive_gronwall_exp_witness`.
+
+## References
+
+* Yun-hua Weng, Tao Chen, Nan-jing Huang, Donal O'Regan, *A new class of fractional impulsive
+  differential hemivariational inequalities with an application*, arXiv:2011.07789 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -548,9 +554,9 @@ theorem existsUnique_impulsive_fractional_volterra
         exact hsplice_lt w hj_lt s hmem
       -- Exponential weight conversions on `C(g.closedPiece k, E)`
       let unweight : C(g.closedPiece k, E) → C(g.closedPiece k, E) := fun u ↦
-        ⟨fun x ↦ Real.exp (lam * (x.1 - a)) • u x,
+        ⟨fun x ↦ Real.exp (lam * (x.val - a)) • u x,
           (Real.continuous_exp.comp
-            (continuous_const.mul (continuous_subtype_val.sub continuous_const))).smul u.continuous⟩
+            (continuous_const.mul (continuous_subtypeVal.sub continuous_const))).smul u.continuous⟩
       have hcont_op : ∀ u : C(g.closedPiece k, E),
           ContinuousOn
             (fun t ↦ Real.exp (-lam * (t - a)) •
@@ -567,16 +573,16 @@ theorem existsUnique_impulsive_fractional_volterra
           (continuous_const.mul (continuous_id.sub continuous_const))).continuousOn.smul
           (continuousOn_const.add (hrl_cont.mono (g.closedPiece_subset_Icc k)))
       let Op : C(g.closedPiece k, E) → C(g.closedPiece k, E) := fun u ↦
-        ⟨fun x ↦ Real.exp (-lam * (x.1 - a)) •
-            (c_step + riemannLiouvilleIntegral κ 0 (fun s ↦ F s (splice (unweight u) s)) x.1),
-          (hcont_op u).comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+        ⟨fun x ↦ Real.exp (-lam * (x.val - a)) •
+            (c_step + riemannLiouvilleIntegral κ 0 (fun s ↦ F s (splice (unweight u) s)) x.val),
+          (hcont_op u).comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
       let half_nn : ℝ≥0 := ⟨1 / 2, by norm_num⟩
       have hOp_contr : ContractingWith half_nn Op := by
         refine ⟨NNReal.coe_lt_one.mp (by change (1 / 2 : ℝ) < 1; norm_num),
           LipschitzWith.of_dist_le_mul fun u₁ u₂ ↦ ?_⟩
         rw [dist_eq_norm]
         have hrhs_nn : 0 ≤ (half_nn : ℝ) * dist u₁ u₂ :=
-          mul_nonneg half_nn.2 dist_nonneg
+          mul_nonneg half_nn.val_nonneg dist_nonneg
         refine (ContinuousMap.norm_le _ hrhs_nn).mpr fun ⟨t, ht⟩ ↦ ?_
         have ht_Icc : t ∈ Icc 0 g.T := g.closedPiece_subset_Icc k ht
         have hint1 := riemannLiouvilleIntegrable_of_memLp hp hpκ hκ1 hφ hφ_nn
@@ -944,7 +950,7 @@ theorem halfStepImpulsiveCont_witness :
     rw [ImpulsiveCont.norm_eq_iSup_Icc]
     let t0 : Icc (0 : ℝ) halfImpulseGrid.T := ⟨0, le_rfl, halfImpulseGrid.pos_T.le⟩
     let _ : Nonempty (Icc (0 : ℝ) halfImpulseGrid.T) := ⟨t0⟩
-    have hle : ∀ t : Icc (0 : ℝ) halfImpulseGrid.T, ‖halfStepImpulsiveCont t.1‖ ≤ 3 := by
+    have hle : ∀ t : Icc (0 : ℝ) halfImpulseGrid.T, ‖halfStepImpulsiveCont t.val‖ ≤ 3 := by
       intro ⟨t, ht⟩
       rw [halfStepImpulsiveCont, ImpulsiveCont.addImpulses_apply continuousOn_const (fun _ ↦ 2) ht]
       by_cases hlt : halfImpulseGrid.node 0 < t
@@ -956,7 +962,7 @@ theorem halfStepImpulsiveCont_witness :
         rw [hfilt, Finset.sum_empty]; norm_num
     refine le_antisymm (ciSup_le hle) ?_
     have hbdd : BddAbove (range fun t : Icc (0 : ℝ) halfImpulseGrid.T ↦
-        ‖halfStepImpulsiveCont t.1‖) := ⟨3, by rintro _ ⟨t, rfl⟩; exact hle t⟩
+        ‖halfStepImpulsiveCont t.val‖) := ⟨3, by rintro _ ⟨t, rfl⟩; exact hle t⟩
     have h1 : ‖halfStepImpulsiveCont 1‖ = 3 := by
       rw [halfStepImpulsiveCont, ImpulsiveCont.addImpulses_apply continuousOn_const (fun _ ↦ 2)
         ⟨zero_le_one, le_rfl⟩]

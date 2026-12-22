@@ -77,6 +77,48 @@ under within-interval continuity and exhibit a smooth polynomial counterexample 
   `PaperLib.Real.strictAntiOn_Icc_of_strictAntiOn_Ioo`:
   extension of weak and strict monotonicity from `(a, b)` to `(a, b]`, `[a, b)`, and `[a, b]` under
   within-interval endpoint continuity.
+* `PaperLib.Real.monotoneOn_div_sub_of_tendsto_nhdsGT`,
+  `PaperLib.Real.antitoneOn_div_sub_of_tendsto_nhdsGT`,
+  `PaperLib.Real.strictMonoOn_div_sub_of_tendsto_nhdsGT`,
+  `PaperLib.Real.strictAntiOn_div_sub_of_tendsto_nhdsGT`,
+  `PaperLib.Real.monotoneOn_div_of_tendsto_nhdsGT_zero`,
+  `PaperLib.Real.antitoneOn_div_of_tendsto_nhdsGT_zero`,
+  `PaperLib.Real.strictMonoOn_div_of_tendsto_nhdsGT_zero`,
+  `PaperLib.Real.strictAntiOn_div_of_tendsto_nhdsGT_zero`,
+  `PaperLib.Real.monotoneOn_div_sub_of_tendsto_nhdsLT`,
+  `PaperLib.Real.antitoneOn_div_sub_of_tendsto_nhdsLT`,
+  `PaperLib.Real.strictMonoOn_div_sub_of_tendsto_nhdsLT`,
+  `PaperLib.Real.strictAntiOn_div_sub_of_tendsto_nhdsLT`,
+  `PaperLib.Real.monotoneOn_div_of_tendsto_nhdsLT_zero`,
+  `PaperLib.Real.antitoneOn_div_of_tendsto_nhdsLT_zero`,
+  `PaperLib.Real.strictMonoOn_div_of_tendsto_nhdsLT_zero`,
+  `PaperLib.Real.strictAntiOn_div_of_tendsto_nhdsLT_zero`:
+  open-interval `(a, b)` monotone l'Hôpital rules under one-sided endpoint limits
+  `Tendsto f (𝓝[>] a) (𝓝 Lf)` / `Tendsto f (𝓝[<] b) (𝓝 Lf)` and zero-limit specializations.
+* `PaperLib.Real.monotoneOn_div_sub_Ioi_of_tendsto_nhdsGT`,
+  `PaperLib.Real.antitoneOn_div_sub_Ioi_of_tendsto_nhdsGT`,
+  `PaperLib.Real.strictMonoOn_div_sub_Ioi_of_tendsto_nhdsGT`,
+  `PaperLib.Real.strictAntiOn_div_sub_Ioi_of_tendsto_nhdsGT`,
+  `PaperLib.Real.monotoneOn_div_Ioi_of_tendsto_nhdsGT_zero`,
+  `PaperLib.Real.antitoneOn_div_Ioi_of_tendsto_nhdsGT_zero`,
+  `PaperLib.Real.strictMonoOn_div_Ioi_of_tendsto_nhdsGT_zero`,
+  `PaperLib.Real.strictAntiOn_div_Ioi_of_tendsto_nhdsGT_zero`,
+  `PaperLib.Real.monotoneOn_div_Ioi_of_zero`,
+  `PaperLib.Real.antitoneOn_div_Ioi_of_zero`,
+  `PaperLib.Real.strictMonoOn_div_Ioi_of_zero`,
+  `PaperLib.Real.strictAntiOn_div_Ioi_of_zero`:
+  half-line `(a, ∞)` monotone l'Hôpital rules under right-endpoint limits or right-continuity
+  with vanishing at `a`.
+* `PaperLib.Real.superadditive_of_monotoneOn_div_id`,
+  `PaperLib.Real.strictSuperadditive_of_strictMonoOn_div_id`,
+  `PaperLib.Real.subadditive_of_antitoneOn_div_id`,
+  `PaperLib.Real.strictSubadditive_of_strictAntiOn_div_id`,
+  `PaperLib.Real.superadditive_Ioi_of_monotoneOn_div_id`,
+  `PaperLib.Real.strictSuperadditive_Ioi_of_strictMonoOn_div_id`,
+  `PaperLib.Real.subadditive_Ioi_of_antitoneOn_div_id`,
+  `PaperLib.Real.strictSubadditive_Ioi_of_strictAntiOn_div_id`:
+  quotient-monotonicity superadditivity and subadditivity criteria on subsets of `(0, ∞)` and on
+  `(0, ∞)`.
 * `PaperLib.Real.deriv_zero_sharpness_cubic_quad`,
   `PaperLib.Real.exists_not_monotoneOn_div_sub_left_of_deriv_zero`: explicit smooth
   cubic-over-quadratic counterexample on `[-2, 3 / 2]` and existential sharpness witness showing
@@ -84,6 +126,12 @@ under within-interval continuity and exhibit a smooth polynomial counterexample 
   `x ↦ (f x - f a) / (g x - g a)` on `(a, b)` even when `0 < g x - g a` on `(a, b]` and
   `x ↦ deriv f x / deriv g x` extends continuously across the critical point to a strictly
   increasing function on `(a, b)`.
+
+## References
+
+* Christophe Chesneau, Marko Kostic, Branko Malesevic, Bojan Banjac, Yogesh J. Bagul, *New
+  Refinements of Cusa-Huygens inequality*, arXiv:2009.01688 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -938,5 +986,506 @@ theorem exists_not_monotoneOn_div_sub_left_of_deriv_zero :
   split_ifs with hx
   · simp only [hx, hdg0, div_zero]
   · rfl
+
+/-! ### One-Sided Limit Monotone l'Hôpital Rule on Open Intervals -/
+
+private lemma neg_div_sub_eq (a b c d : ℝ) : (-a - -b) / (c - d) = -((a - b) / (c - d)) := by
+  ring
+
+private lemma continuousOn_update_Icc_of_tendsto_nhdsGT {f : ℝ → ℝ} {a b L : ℝ}
+    (hf : ContinuousOn f (Set.Ioc a b)) (hfL : Tendsto f (𝓝[>] a) (𝓝 L)) :
+    ContinuousOn (Function.update f a L) (Set.Icc a b) := by
+  classical
+  intro x hx
+  rcases eq_or_lt_of_le hx.1 with rfl | hax
+  · rw [← continuousWithinAt_sdiff_self, ContinuousWithinAt, Function.update_self]
+    have hsub : Set.Icc a b \ {a} ⊆ Set.Ioi a := fun y hy ↦ lt_of_le_of_ne hy.1.1 (Ne.symm hy.2)
+    refine (hfL.congr' (eventually_nhdsWithin_of_forall fun y (hy : a < y) ↦
+      (Function.update_of_ne hy.ne' L f).symm)).mono_left (nhdsWithin_mono a hsub)
+  · have hnhds : 𝓝[Set.Icc a b] x = 𝓝[Set.Ioc a b] x := by
+      refine nhdsWithin_eq_nhdsWithin' (Ioi_mem_nhds hax) ?_
+      ext y; simp only [Set.mem_inter_iff, Set.mem_Icc, Set.mem_Ioi, Set.mem_Ioc]; grind
+    have hcont : ContinuousWithinAt (Function.update f a L) (Set.Ioc a b) x :=
+      (hf x ⟨hax, hx.2⟩).congr_of_eventuallyEq
+        (eventually_nhdsWithin_of_forall fun y hy ↦ Function.update_of_ne hy.1.ne' L f)
+        (Function.update_of_ne hax.ne' L f)
+    rwa [ContinuousWithinAt, hnhds]
+
+private lemma exists_update_left_Icc {f g : ℝ → ℝ} {a b Lf Lg x y : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ t ∈ Set.Ioo a b, deriv g t ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 Lf)) (hga : Tendsto g (𝓝[>] a) (𝓝 Lg))
+    (hx : x ∈ Set.Ioo a b) (hy : y ∈ Set.Ioo a b) (hxy : x < y) :
+    ∃ c : ℝ, x ∈ Set.Ioo a c ∧ y ∈ Set.Ioo a c ∧ Set.Ioo a c ⊆ Set.Ioo a b ∧
+      ContinuousOn (Function.update f a Lf) (Set.Icc a c) ∧
+      ContinuousOn (Function.update g a Lg) (Set.Icc a c) ∧
+      DifferentiableOn ℝ (Function.update f a Lf) (Set.Ioo a c) ∧
+      DifferentiableOn ℝ (Function.update g a Lg) (Set.Ioo a c) ∧
+      (∀ t ∈ Set.Ioo a c, deriv (Function.update g a Lg) t ≠ 0) ∧
+      (∀ t ∈ Set.Ioo a c,
+        deriv (Function.update f a Lf) t / deriv (Function.update g a Lg) t =
+          deriv f t / deriv g t) := by
+  classical
+  let c : ℝ := (y + b) / 2
+  have hyc : y < c := by dsimp [c]; linarith [hy.2]
+  have hcb : c < b := by dsimp [c]; linarith [hy.2]
+  have hsub_oo : Set.Ioo a c ⊆ Set.Ioo a b := Set.Ioo_subset_Ioo_right hcb.le
+  have hsub_oc : Set.Ioc a c ⊆ Set.Ioo a b := Set.Ioc_subset_Ioo_right hcb
+  have hf_eq : ∀ t ∈ Set.Ioo a c, deriv (Function.update f a Lf) t = deriv f t := fun t ht ↦
+    Filter.EventuallyEq.deriv_eq (eventually_nhds_iff.mpr
+      ⟨Set.Ioi a, fun u hu ↦ Function.update_of_ne hu.ne' Lf f, isOpen_Ioi, ht.1⟩)
+  have hg_eq : ∀ t ∈ Set.Ioo a c, deriv (Function.update g a Lg) t = deriv g t := fun t ht ↦
+    Filter.EventuallyEq.deriv_eq (eventually_nhds_iff.mpr
+      ⟨Set.Ioi a, fun u hu ↦ Function.update_of_ne hu.ne' Lg g, isOpen_Ioi, ht.1⟩)
+  refine ⟨c, ⟨hx.1, hxy.trans hyc⟩, ⟨hy.1, hyc⟩, hsub_oo,
+    continuousOn_update_Icc_of_tendsto_nhdsGT (hfd.mono hsub_oc).continuousOn hfa,
+    continuousOn_update_Icc_of_tendsto_nhdsGT (hgd.mono hsub_oc).continuousOn hga,
+    (hfd.mono hsub_oo).congr fun t ht ↦ Function.update_of_ne ht.1.ne' Lf f,
+    (hgd.mono hsub_oo).congr fun t ht ↦ Function.update_of_ne ht.1.ne' Lg g,
+    fun t ht ↦ by rw [hg_eq t ht]; exact hg' t (hsub_oo ht),
+    fun t ht ↦ by rw [hf_eq t ht, hg_eq t ht]⟩
+
+private lemma reflected_nhdsGT_data {f g : ℝ → ℝ} {a b Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfb : Tendsto f (𝓝[<] b) (𝓝 Lf)) (hgb : Tendsto g (𝓝[<] b) (𝓝 Lg)) :
+    DifferentiableOn ℝ (fun t ↦ f (-t)) (Set.Ioo (-b) (-a)) ∧
+      DifferentiableOn ℝ (fun t ↦ g (-t)) (Set.Ioo (-b) (-a)) ∧
+      (∀ t ∈ Set.Ioo (-b) (-a), deriv (fun s ↦ g (-s)) t ≠ 0) ∧
+      Tendsto (fun t ↦ f (-t)) (𝓝[>] (-b)) (𝓝 Lf) ∧
+      Tendsto (fun t ↦ g (-t)) (𝓝[>] (-b)) (𝓝 Lg) ∧
+      (∀ t ∈ Set.Ioo (-b) (-a),
+        deriv (fun s ↦ f (-s)) t / deriv (fun s ↦ g (-s)) t = deriv f (-t) / deriv g (-t)) := by
+  have hmaps : Set.MapsTo Neg.neg (Set.Ioo (-b) (-a)) (Set.Ioo a b) := fun t ht ↦
+    ⟨lt_neg.mp ht.2, neg_lt.mp ht.1⟩
+  have hderiv : ∀ {h : ℝ → ℝ}, DifferentiableOn ℝ h (Set.Ioo a b) →
+      ∀ t ∈ Set.Ioo (-b) (-a), HasDerivAt (fun s ↦ h (-s)) (-deriv h (-t)) t := by
+    intro h hhd t ht
+    have hd : DifferentiableAt ℝ h (-t) :=
+      (hhd (-t) (hmaps ht)).differentiableAt (isOpen_Ioo.mem_nhds (hmaps ht))
+    simpa only [Function.comp_def, mul_neg, mul_one] using hd.hasDerivAt.comp t (hasDerivAt_neg t)
+  refine ⟨fun t ht ↦ (hderiv hfd t ht).differentiableAt.differentiableWithinAt,
+    fun t ht ↦ (hderiv hgd t ht).differentiableAt.differentiableWithinAt,
+    fun t ht ↦ by rw [(hderiv hgd t ht).deriv]; exact neg_ne_zero.mpr (hg' (-t) (hmaps ht)),
+    hfb.comp tendsto_neg_nhdsGT_neg, hgb.comp tendsto_neg_nhdsGT_neg,
+    fun t ht ↦ by rw [(hderiv hfd t ht).deriv, (hderiv hgd t ht).deriv, neg_div_neg_eq]⟩
+
+/-- **Monotone l'Hôpital rule (open-interval right-limit at `a`, nondecreasing)**. -/
+theorem monotoneOn_div_sub_of_tendsto_nhdsGT {f g : ℝ → ℝ} {a b Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 Lf)) (hga : Tendsto g (𝓝[>] a) (𝓝 Lg))
+    (hmono : MonotoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    MonotoneOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioo a b) := by
+  classical
+  intro x hx y hy hxy
+  rcases hxy.eq_or_lt with rfl | hlt
+  · exact le_rfl
+  obtain ⟨c, hx', hy', hsub, hf₁_c, hg₁_c, hf₁_d, hg₁_d, hg₁', hratio⟩ :=
+    exists_update_left_Icc hfd hgd hg' hfa hga hx hy hlt
+  have hle := monotoneOn_div_sub_left_of_deriv_div hf₁_c hg₁_c hf₁_d hg₁_d hg₁'
+    (fun s hs t ht hst ↦ by
+      dsimp only; rw [hratio s hs, hratio t ht]; exact hmono (hsub hs) (hsub ht) hst)
+    hx' hy' hlt.le
+  simpa only [Function.update_self, Function.update_of_ne hx.1.ne',
+    Function.update_of_ne hy.1.ne'] using hle
+
+/-- **Monotone l'Hôpital rule (open-interval right-limit at `a`, nonincreasing)**. -/
+theorem antitoneOn_div_sub_of_tendsto_nhdsGT {f g : ℝ → ℝ} {a b Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 Lf)) (hga : Tendsto g (𝓝[>] a) (𝓝 Lg))
+    (hanti : AntitoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    AntitoneOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioo a b) := by
+  have hres := monotoneOn_div_sub_of_tendsto_nhdsGT hfd.neg hgd hg' hfa.neg hga
+    fun x hx y hy hxy ↦ by simp only [deriv.neg', neg_div]; exact neg_le_neg (hanti hx hy hxy)
+  intro x hx y hy hxy
+  have hle := hres hx hy hxy
+  simp only [Pi.neg_apply, neg_div_sub_eq] at hle
+  exact neg_le_neg_iff.mp hle
+
+/-- **Monotone l'Hôpital rule (open-interval right-limit at `a`, strictly increasing)**. -/
+theorem strictMonoOn_div_sub_of_tendsto_nhdsGT {f g : ℝ → ℝ} {a b Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 Lf)) (hga : Tendsto g (𝓝[>] a) (𝓝 Lg))
+    (hmono : StrictMonoOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    StrictMonoOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioo a b) := by
+  classical
+  intro x hx y hy hxy
+  obtain ⟨c, hx', hy', hsub, hf₁_c, hg₁_c, hf₁_d, hg₁_d, hg₁', hratio⟩ :=
+    exists_update_left_Icc hfd hgd hg' hfa hga hx hy hxy
+  have hlt := strictMonoOn_div_sub_left_of_deriv_div hf₁_c hg₁_c hf₁_d hg₁_d hg₁'
+    (fun s hs t ht hst ↦ by
+      dsimp only; rw [hratio s hs, hratio t ht]; exact hmono (hsub hs) (hsub ht) hst)
+    hx' hy' hxy
+  simpa only [Function.update_self, Function.update_of_ne hx.1.ne',
+    Function.update_of_ne hy.1.ne'] using hlt
+
+/-- **Monotone l'Hôpital rule (open-interval right-limit at `a`, strictly decreasing)**. -/
+theorem strictAntiOn_div_sub_of_tendsto_nhdsGT {f g : ℝ → ℝ} {a b Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 Lf)) (hga : Tendsto g (𝓝[>] a) (𝓝 Lg))
+    (hanti : StrictAntiOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    StrictAntiOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioo a b) := by
+  have hres := strictMonoOn_div_sub_of_tendsto_nhdsGT hfd.neg hgd hg' hfa.neg hga
+    fun x hx y hy hxy ↦ by simp only [deriv.neg', neg_div]; exact neg_lt_neg (hanti hx hy hxy)
+  intro x hx y hy hxy
+  have hlt := hres hx hy hxy
+  simp only [Pi.neg_apply, neg_div_sub_eq] at hlt
+  exact neg_lt_neg_iff.mp hlt
+
+/-- **Monotone l'Hôpital rule (open-interval zero right-limit at `a`, nondecreasing)**. -/
+theorem monotoneOn_div_of_tendsto_nhdsGT_zero {f g : ℝ → ℝ} {a b : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 0)) (hga : Tendsto g (𝓝[>] a) (𝓝 0))
+    (hmono : MonotoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    MonotoneOn (fun x ↦ f x / g x) (Set.Ioo a b) := by
+  simpa only [sub_zero] using monotoneOn_div_sub_of_tendsto_nhdsGT hfd hgd hg' hfa hga hmono
+
+/-- **Monotone l'Hôpital rule (open-interval zero right-limit at `a`, nonincreasing)**. -/
+theorem antitoneOn_div_of_tendsto_nhdsGT_zero {f g : ℝ → ℝ} {a b : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 0)) (hga : Tendsto g (𝓝[>] a) (𝓝 0))
+    (hanti : AntitoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    AntitoneOn (fun x ↦ f x / g x) (Set.Ioo a b) := by
+  simpa only [sub_zero] using antitoneOn_div_sub_of_tendsto_nhdsGT hfd hgd hg' hfa hga hanti
+
+/-- **Monotone l'Hôpital rule (open-interval zero right-limit at `a`, strictly increasing)**. -/
+theorem strictMonoOn_div_of_tendsto_nhdsGT_zero {f g : ℝ → ℝ} {a b : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 0)) (hga : Tendsto g (𝓝[>] a) (𝓝 0))
+    (hmono : StrictMonoOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    StrictMonoOn (fun x ↦ f x / g x) (Set.Ioo a b) := by
+  simpa only [sub_zero] using strictMonoOn_div_sub_of_tendsto_nhdsGT hfd hgd hg' hfa hga hmono
+
+/-- **Monotone l'Hôpital rule (open-interval zero right-limit at `a`, strictly decreasing)**. -/
+theorem strictAntiOn_div_of_tendsto_nhdsGT_zero {f g : ℝ → ℝ} {a b : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 0)) (hga : Tendsto g (𝓝[>] a) (𝓝 0))
+    (hanti : StrictAntiOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    StrictAntiOn (fun x ↦ f x / g x) (Set.Ioo a b) := by
+  simpa only [sub_zero] using strictAntiOn_div_sub_of_tendsto_nhdsGT hfd hgd hg' hfa hga hanti
+
+/-- **Monotone l'Hôpital rule (open-interval left-limit at `b`, nondecreasing)**. -/
+theorem monotoneOn_div_sub_of_tendsto_nhdsLT {f g : ℝ → ℝ} {a b Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfb : Tendsto f (𝓝[<] b) (𝓝 Lf)) (hgb : Tendsto g (𝓝[<] b) (𝓝 Lg))
+    (hmono : MonotoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    MonotoneOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioo a b) := by
+  obtain ⟨hf₁, hg₁, hg₁', hf₁b, hg₁b, hrat⟩ := reflected_nhdsGT_data hfd hgd hg' hfb hgb
+  have hanti := antitoneOn_div_sub_of_tendsto_nhdsGT hf₁ hg₁ hg₁' hf₁b hg₁b fun u hu v hv huv ↦ by
+    dsimp only; rw [hrat u hu, hrat v hv]
+    exact hmono ⟨lt_neg.mp hv.2, neg_lt.mp hv.1⟩ ⟨lt_neg.mp hu.2, neg_lt.mp hu.1⟩
+      (neg_le_neg huv)
+  intro x hx y hy hxy
+  simpa only [neg_neg] using hanti ⟨neg_lt_neg hy.2, neg_lt_neg hy.1⟩
+    ⟨neg_lt_neg hx.2, neg_lt_neg hx.1⟩ (neg_le_neg hxy)
+
+/-- **Monotone l'Hôpital rule (open-interval left-limit at `b`, nonincreasing)**. -/
+theorem antitoneOn_div_sub_of_tendsto_nhdsLT {f g : ℝ → ℝ} {a b Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfb : Tendsto f (𝓝[<] b) (𝓝 Lf)) (hgb : Tendsto g (𝓝[<] b) (𝓝 Lg))
+    (hanti : AntitoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    AntitoneOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioo a b) := by
+  have hres := monotoneOn_div_sub_of_tendsto_nhdsLT hfd.neg hgd hg' hfb.neg hgb
+    fun x hx y hy hxy ↦ by simp only [deriv.neg', neg_div]; exact neg_le_neg (hanti hx hy hxy)
+  intro x hx y hy hxy
+  have hle := hres hx hy hxy
+  simp only [Pi.neg_apply, neg_div_sub_eq] at hle
+  exact neg_le_neg_iff.mp hle
+
+/-- **Monotone l'Hôpital rule (open-interval left-limit at `b`, strictly increasing)**. -/
+theorem strictMonoOn_div_sub_of_tendsto_nhdsLT {f g : ℝ → ℝ} {a b Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfb : Tendsto f (𝓝[<] b) (𝓝 Lf)) (hgb : Tendsto g (𝓝[<] b) (𝓝 Lg))
+    (hmono : StrictMonoOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    StrictMonoOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioo a b) := by
+  obtain ⟨hf₁, hg₁, hg₁', hf₁b, hg₁b, hrat⟩ := reflected_nhdsGT_data hfd hgd hg' hfb hgb
+  have hanti := strictAntiOn_div_sub_of_tendsto_nhdsGT hf₁ hg₁ hg₁' hf₁b hg₁b fun u hu v hv huv ↦ by
+    dsimp only; rw [hrat u hu, hrat v hv]
+    exact hmono ⟨lt_neg.mp hv.2, neg_lt.mp hv.1⟩ ⟨lt_neg.mp hu.2, neg_lt.mp hu.1⟩
+      (neg_lt_neg huv)
+  intro x hx y hy hxy
+  simpa only [neg_neg] using hanti ⟨neg_lt_neg hy.2, neg_lt_neg hy.1⟩
+    ⟨neg_lt_neg hx.2, neg_lt_neg hx.1⟩ (neg_lt_neg hxy)
+
+/-- **Monotone l'Hôpital rule (open-interval left-limit at `b`, strictly decreasing)**. -/
+theorem strictAntiOn_div_sub_of_tendsto_nhdsLT {f g : ℝ → ℝ} {a b Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfb : Tendsto f (𝓝[<] b) (𝓝 Lf)) (hgb : Tendsto g (𝓝[<] b) (𝓝 Lg))
+    (hanti : StrictAntiOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    StrictAntiOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioo a b) := by
+  have hres := strictMonoOn_div_sub_of_tendsto_nhdsLT hfd.neg hgd hg' hfb.neg hgb
+    fun x hx y hy hxy ↦ by simp only [deriv.neg', neg_div]; exact neg_lt_neg (hanti hx hy hxy)
+  intro x hx y hy hxy
+  have hlt := hres hx hy hxy
+  simp only [Pi.neg_apply, neg_div_sub_eq] at hlt
+  exact neg_lt_neg_iff.mp hlt
+
+/-- **Monotone l'Hôpital rule (open-interval zero left-limit at `b`, nondecreasing)**. -/
+theorem monotoneOn_div_of_tendsto_nhdsLT_zero {f g : ℝ → ℝ} {a b : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfb : Tendsto f (𝓝[<] b) (𝓝 0)) (hgb : Tendsto g (𝓝[<] b) (𝓝 0))
+    (hmono : MonotoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    MonotoneOn (fun x ↦ f x / g x) (Set.Ioo a b) := by
+  simpa only [sub_zero] using monotoneOn_div_sub_of_tendsto_nhdsLT hfd hgd hg' hfb hgb hmono
+
+/-- **Monotone l'Hôpital rule (open-interval zero left-limit at `b`, nonincreasing)**. -/
+theorem antitoneOn_div_of_tendsto_nhdsLT_zero {f g : ℝ → ℝ} {a b : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfb : Tendsto f (𝓝[<] b) (𝓝 0)) (hgb : Tendsto g (𝓝[<] b) (𝓝 0))
+    (hanti : AntitoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    AntitoneOn (fun x ↦ f x / g x) (Set.Ioo a b) := by
+  simpa only [sub_zero] using antitoneOn_div_sub_of_tendsto_nhdsLT hfd hgd hg' hfb hgb hanti
+
+/-- **Monotone l'Hôpital rule (open-interval zero left-limit at `b`, strictly increasing)**. -/
+theorem strictMonoOn_div_of_tendsto_nhdsLT_zero {f g : ℝ → ℝ} {a b : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfb : Tendsto f (𝓝[<] b) (𝓝 0)) (hgb : Tendsto g (𝓝[<] b) (𝓝 0))
+    (hmono : StrictMonoOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    StrictMonoOn (fun x ↦ f x / g x) (Set.Ioo a b) := by
+  simpa only [sub_zero] using strictMonoOn_div_sub_of_tendsto_nhdsLT hfd hgd hg' hfb hgb hmono
+
+/-- **Monotone l'Hôpital rule (open-interval zero left-limit at `b`, strictly decreasing)**. -/
+theorem strictAntiOn_div_of_tendsto_nhdsLT_zero {f g : ℝ → ℝ} {a b : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioo a b)) (hgd : DifferentiableOn ℝ g (Set.Ioo a b))
+    (hg' : ∀ x ∈ Set.Ioo a b, deriv g x ≠ 0)
+    (hfb : Tendsto f (𝓝[<] b) (𝓝 0)) (hgb : Tendsto g (𝓝[<] b) (𝓝 0))
+    (hanti : StrictAntiOn (fun x ↦ deriv f x / deriv g x) (Set.Ioo a b)) :
+    StrictAntiOn (fun x ↦ f x / g x) (Set.Ioo a b) := by
+  simpa only [sub_zero] using strictAntiOn_div_sub_of_tendsto_nhdsLT hfd hgd hg' hfb hgb hanti
+
+/-! ### Half-Line `(a, ∞)` Monotone l'Hôpital Rule -/
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` (right-limit at `a`, nondecreasing)**. -/
+theorem monotoneOn_div_sub_Ioi_of_tendsto_nhdsGT {f g : ℝ → ℝ} {a Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 Lf)) (hga : Tendsto g (𝓝[>] a) (𝓝 Lg))
+    (hmono : MonotoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    MonotoneOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioi a) := by
+  intro x hx y hy hxy
+  have hsub : Set.Ioo a (max x y + 1) ⊆ Set.Ioi a := Set.Ioo_subset_Ioi_self
+  exact (monotoneOn_div_sub_of_tendsto_nhdsGT (hfd.mono hsub) (hgd.mono hsub)
+    (fun t ht ↦ hg' t ht.1) hfa hga (hmono.mono hsub))
+    ⟨hx, by linarith [le_max_left x y]⟩ ⟨hy, by linarith [le_max_right x y]⟩ hxy
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` (right-limit at `a`, nonincreasing)**. -/
+theorem antitoneOn_div_sub_Ioi_of_tendsto_nhdsGT {f g : ℝ → ℝ} {a Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 Lf)) (hga : Tendsto g (𝓝[>] a) (𝓝 Lg))
+    (hanti : AntitoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    AntitoneOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioi a) := by
+  intro x hx y hy hxy
+  have hsub : Set.Ioo a (max x y + 1) ⊆ Set.Ioi a := Set.Ioo_subset_Ioi_self
+  exact (antitoneOn_div_sub_of_tendsto_nhdsGT (hfd.mono hsub) (hgd.mono hsub)
+    (fun t ht ↦ hg' t ht.1) hfa hga (hanti.mono hsub))
+    ⟨hx, by linarith [le_max_left x y]⟩ ⟨hy, by linarith [le_max_right x y]⟩ hxy
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` (right-limit at `a`, strictly increasing)**. -/
+theorem strictMonoOn_div_sub_Ioi_of_tendsto_nhdsGT {f g : ℝ → ℝ} {a Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 Lf)) (hga : Tendsto g (𝓝[>] a) (𝓝 Lg))
+    (hmono : StrictMonoOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    StrictMonoOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioi a) := by
+  intro x hx y hy hxy
+  have hsub : Set.Ioo a (max x y + 1) ⊆ Set.Ioi a := Set.Ioo_subset_Ioi_self
+  exact (strictMonoOn_div_sub_of_tendsto_nhdsGT (hfd.mono hsub) (hgd.mono hsub)
+    (fun t ht ↦ hg' t ht.1) hfa hga (hmono.mono hsub))
+    ⟨hx, by linarith [le_max_left x y]⟩ ⟨hy, by linarith [le_max_right x y]⟩ hxy
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` (right-limit at `a`, strictly decreasing)**. -/
+theorem strictAntiOn_div_sub_Ioi_of_tendsto_nhdsGT {f g : ℝ → ℝ} {a Lf Lg : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 Lf)) (hga : Tendsto g (𝓝[>] a) (𝓝 Lg))
+    (hanti : StrictAntiOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    StrictAntiOn (fun x ↦ (f x - Lf) / (g x - Lg)) (Set.Ioi a) := by
+  intro x hx y hy hxy
+  have hsub : Set.Ioo a (max x y + 1) ⊆ Set.Ioi a := Set.Ioo_subset_Ioi_self
+  exact (strictAntiOn_div_sub_of_tendsto_nhdsGT (hfd.mono hsub) (hgd.mono hsub)
+    (fun t ht ↦ hg' t ht.1) hfa hga (hanti.mono hsub))
+    ⟨hx, by linarith [le_max_left x y]⟩ ⟨hy, by linarith [le_max_right x y]⟩ hxy
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` (zero right-limit at `a`, nondecreasing)**. -/
+theorem monotoneOn_div_Ioi_of_tendsto_nhdsGT_zero {f g : ℝ → ℝ} {a : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 0)) (hga : Tendsto g (𝓝[>] a) (𝓝 0))
+    (hmono : MonotoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    MonotoneOn (fun x ↦ f x / g x) (Set.Ioi a) := by
+  simpa only [sub_zero] using monotoneOn_div_sub_Ioi_of_tendsto_nhdsGT hfd hgd hg' hfa hga hmono
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` (zero right-limit at `a`, nonincreasing)**. -/
+theorem antitoneOn_div_Ioi_of_tendsto_nhdsGT_zero {f g : ℝ → ℝ} {a : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 0)) (hga : Tendsto g (𝓝[>] a) (𝓝 0))
+    (hanti : AntitoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    AntitoneOn (fun x ↦ f x / g x) (Set.Ioi a) := by
+  simpa only [sub_zero] using antitoneOn_div_sub_Ioi_of_tendsto_nhdsGT hfd hgd hg' hfa hga hanti
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` (zero right-limit at `a`, strictly increasing)**. -/
+theorem strictMonoOn_div_Ioi_of_tendsto_nhdsGT_zero {f g : ℝ → ℝ} {a : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 0)) (hga : Tendsto g (𝓝[>] a) (𝓝 0))
+    (hmono : StrictMonoOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    StrictMonoOn (fun x ↦ f x / g x) (Set.Ioi a) := by
+  simpa only [sub_zero] using strictMonoOn_div_sub_Ioi_of_tendsto_nhdsGT hfd hgd hg' hfa hga hmono
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` (zero right-limit at `a`, strictly decreasing)**. -/
+theorem strictAntiOn_div_Ioi_of_tendsto_nhdsGT_zero {f g : ℝ → ℝ} {a : ℝ}
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hfa : Tendsto f (𝓝[>] a) (𝓝 0)) (hga : Tendsto g (𝓝[>] a) (𝓝 0))
+    (hanti : StrictAntiOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    StrictAntiOn (fun x ↦ f x / g x) (Set.Ioi a) := by
+  simpa only [sub_zero] using strictAntiOn_div_sub_Ioi_of_tendsto_nhdsGT hfd hgd hg' hfa hga hanti
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` from endpoint vanishing (nondecreasing)**. -/
+theorem monotoneOn_div_Ioi_of_zero {f g : ℝ → ℝ} {a : ℝ}
+    (hfa0 : f a = 0) (hga0 : g a = 0)
+    (hfca : ContinuousWithinAt f (Set.Ioi a) a) (hgca : ContinuousWithinAt g (Set.Ioi a) a)
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hmono : MonotoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    MonotoneOn (fun x ↦ f x / g x) (Set.Ioi a) :=
+  monotoneOn_div_Ioi_of_tendsto_nhdsGT_zero hfd hgd hg'
+    (by simpa only [ContinuousWithinAt, hfa0] using hfca)
+    (by simpa only [ContinuousWithinAt, hga0] using hgca) hmono
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` from endpoint vanishing (nonincreasing)**. -/
+theorem antitoneOn_div_Ioi_of_zero {f g : ℝ → ℝ} {a : ℝ}
+    (hfa0 : f a = 0) (hga0 : g a = 0)
+    (hfca : ContinuousWithinAt f (Set.Ioi a) a) (hgca : ContinuousWithinAt g (Set.Ioi a) a)
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hanti : AntitoneOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    AntitoneOn (fun x ↦ f x / g x) (Set.Ioi a) :=
+  antitoneOn_div_Ioi_of_tendsto_nhdsGT_zero hfd hgd hg'
+    (by simpa only [ContinuousWithinAt, hfa0] using hfca)
+    (by simpa only [ContinuousWithinAt, hga0] using hgca) hanti
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` from endpoint vanishing (strictly increasing)**. -/
+theorem strictMonoOn_div_Ioi_of_zero {f g : ℝ → ℝ} {a : ℝ}
+    (hfa0 : f a = 0) (hga0 : g a = 0)
+    (hfca : ContinuousWithinAt f (Set.Ioi a) a) (hgca : ContinuousWithinAt g (Set.Ioi a) a)
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hmono : StrictMonoOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    StrictMonoOn (fun x ↦ f x / g x) (Set.Ioi a) :=
+  strictMonoOn_div_Ioi_of_tendsto_nhdsGT_zero hfd hgd hg'
+    (by simpa only [ContinuousWithinAt, hfa0] using hfca)
+    (by simpa only [ContinuousWithinAt, hga0] using hgca) hmono
+
+/-- **Monotone l'Hôpital rule on `(a, ∞)` from endpoint vanishing (strictly decreasing)**. -/
+theorem strictAntiOn_div_Ioi_of_zero {f g : ℝ → ℝ} {a : ℝ}
+    (hfa0 : f a = 0) (hga0 : g a = 0)
+    (hfca : ContinuousWithinAt f (Set.Ioi a) a) (hgca : ContinuousWithinAt g (Set.Ioi a) a)
+    (hfd : DifferentiableOn ℝ f (Set.Ioi a)) (hgd : DifferentiableOn ℝ g (Set.Ioi a))
+    (hg' : ∀ x ∈ Set.Ioi a, deriv g x ≠ 0)
+    (hanti : StrictAntiOn (fun x ↦ deriv f x / deriv g x) (Set.Ioi a)) :
+    StrictAntiOn (fun x ↦ f x / g x) (Set.Ioi a) :=
+  strictAntiOn_div_Ioi_of_tendsto_nhdsGT_zero hfd hgd hg'
+    (by simpa only [ContinuousWithinAt, hfa0] using hfca)
+    (by simpa only [ContinuousWithinAt, hga0] using hgca) hanti
+
+/-! ### Quotient-Monotonicity Superadditivity and Subadditivity -/
+
+/-- **Quotient-monotonicity superadditivity criterion**: if `s ⊆ (0, ∞)` and `x ↦ f x / x` is
+nondecreasing on `s`, then `f x + f y ≤ f (x + y)` for all `x, y ∈ s` with `x + y ∈ s`. -/
+theorem superadditive_of_monotoneOn_div_id {f : ℝ → ℝ} {s : Set ℝ}
+    (hmono : MonotoneOn (fun x ↦ f x / x) s) (hs : s ⊆ Set.Ioi 0)
+    {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) (hxy : x + y ∈ s) :
+    f x + f y ≤ f (x + y) := by
+  have hx0 : 0 < x := hs hx
+  have hy0 : 0 < y := hs hy
+  have hxy0 : 0 < x + y := hs hxy
+  have h1 : f x ≤ x * (f (x + y) / (x + y)) :=
+    (div_le_iff₀ hx0).mp (hmono hx hxy (by linarith)) |>.trans_eq (mul_comm _ _)
+  have h2 : f y ≤ y * (f (x + y) / (x + y)) :=
+    (div_le_iff₀ hy0).mp (hmono hy hxy (by linarith)) |>.trans_eq (mul_comm _ _)
+  calc f x + f y ≤ x * (f (x + y) / (x + y)) + y * (f (x + y) / (x + y)) := add_le_add h1 h2
+    _ = (x + y) * (f (x + y) / (x + y)) := by ring
+    _ = f (x + y) := mul_div_cancel₀ _ hxy0.ne'
+
+/-- **Quotient-monotonicity strict superadditivity criterion**: if `s ⊆ (0, ∞)` and `x ↦ f x / x`
+is strictly increasing on `s`, then `f x + f y < f (x + y)` for all `x, y ∈ s` with
+`x + y ∈ s`. -/
+theorem strictSuperadditive_of_strictMonoOn_div_id {f : ℝ → ℝ} {s : Set ℝ}
+    (hmono : StrictMonoOn (fun x ↦ f x / x) s) (hs : s ⊆ Set.Ioi 0)
+    {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) (hxy : x + y ∈ s) :
+    f x + f y < f (x + y) := by
+  have hx0 : 0 < x := hs hx
+  have hy0 : 0 < y := hs hy
+  have hxy0 : 0 < x + y := hs hxy
+  have h1 : f x < x * (f (x + y) / (x + y)) :=
+    (div_lt_iff₀ hx0).mp (hmono hx hxy (by linarith)) |>.trans_eq (mul_comm _ _)
+  have h2 : f y < y * (f (x + y) / (x + y)) :=
+    (div_lt_iff₀ hy0).mp (hmono hy hxy (by linarith)) |>.trans_eq (mul_comm _ _)
+  calc f x + f y < x * (f (x + y) / (x + y)) + y * (f (x + y) / (x + y)) := add_lt_add h1 h2
+    _ = (x + y) * (f (x + y) / (x + y)) := by ring
+    _ = f (x + y) := mul_div_cancel₀ _ hxy0.ne'
+
+/-- **Quotient-monotonicity subadditivity criterion**: if `s ⊆ (0, ∞)` and `x ↦ f x / x` is
+nonincreasing on `s`, then `f (x + y) ≤ f x + f y` for all `x, y ∈ s` with `x + y ∈ s`. -/
+theorem subadditive_of_antitoneOn_div_id {f : ℝ → ℝ} {s : Set ℝ}
+    (hanti : AntitoneOn (fun x ↦ f x / x) s) (hs : s ⊆ Set.Ioi 0)
+    {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) (hxy : x + y ∈ s) :
+    f (x + y) ≤ f x + f y := by
+  have hmono : MonotoneOn (fun x ↦ (-f x) / x) s := by simpa [neg_div] using hanti.neg
+  linarith [superadditive_of_monotoneOn_div_id hmono hs hx hy hxy]
+
+/-- **Quotient-monotonicity strict subadditivity criterion**: if `s ⊆ (0, ∞)` and `x ↦ f x / x`
+is strictly decreasing on `s`, then `f (x + y) < f x + f y` for all `x, y ∈ s` with
+`x + y ∈ s`. -/
+theorem strictSubadditive_of_strictAntiOn_div_id {f : ℝ → ℝ} {s : Set ℝ}
+    (hanti : StrictAntiOn (fun x ↦ f x / x) s) (hs : s ⊆ Set.Ioi 0)
+    {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) (hxy : x + y ∈ s) :
+    f (x + y) < f x + f y := by
+  have hmono : StrictMonoOn (fun x ↦ (-f x) / x) s := by simpa [neg_div] using hanti.neg
+  linarith [strictSuperadditive_of_strictMonoOn_div_id hmono hs hx hy hxy]
+
+/-- Specialization of `PaperLib.Real.superadditive_of_monotoneOn_div_id` to `(0, ∞)`. -/
+theorem superadditive_Ioi_of_monotoneOn_div_id {f : ℝ → ℝ}
+    (hmono : MonotoneOn (fun x ↦ f x / x) (Set.Ioi 0)) {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    f x + f y ≤ f (x + y) :=
+  superadditive_of_monotoneOn_div_id hmono Set.Subset.rfl hx hy (add_pos hx hy)
+
+/-- Specialization of `PaperLib.Real.strictSuperadditive_of_strictMonoOn_div_id` to
+`(0, ∞)`. -/
+theorem strictSuperadditive_Ioi_of_strictMonoOn_div_id {f : ℝ → ℝ}
+    (hmono : StrictMonoOn (fun x ↦ f x / x) (Set.Ioi 0)) {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    f x + f y < f (x + y) :=
+  strictSuperadditive_of_strictMonoOn_div_id hmono Set.Subset.rfl hx hy (add_pos hx hy)
+
+/-- Specialization of `PaperLib.Real.subadditive_of_antitoneOn_div_id` to `(0, ∞)`. -/
+theorem subadditive_Ioi_of_antitoneOn_div_id {f : ℝ → ℝ}
+    (hanti : AntitoneOn (fun x ↦ f x / x) (Set.Ioi 0)) {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    f (x + y) ≤ f x + f y :=
+  subadditive_of_antitoneOn_div_id hanti Set.Subset.rfl hx hy (add_pos hx hy)
+
+/-- Specialization of `PaperLib.Real.strictSubadditive_of_strictAntiOn_div_id` to
+`(0, ∞)`. -/
+theorem strictSubadditive_Ioi_of_strictAntiOn_div_id {f : ℝ → ℝ}
+    (hanti : StrictAntiOn (fun x ↦ f x / x) (Set.Ioi 0)) {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    f (x + y) < f x + f y :=
+  strictSubadditive_of_strictAntiOn_div_id hanti Set.Subset.rfl hx hy (add_pos hx hy)
 
 end PaperLib.Real

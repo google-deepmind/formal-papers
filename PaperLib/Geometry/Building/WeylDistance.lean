@@ -73,7 +73,8 @@ theorem isWeylBuilding_iff {δ : C → C → W} :
       (∀ {x y z : C} {i : B},
         ¬ cs.IsRightDescent (δ x y) i → δ y z = cs.simple i → δ x z = δ x y * cs.simple i) ∧
       (∀ (x y : C) (i : B), ∃ z : C, δ y z = cs.simple i ∧ δ x z = δ x y * cs.simple i) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.dist_eq_one_iff, h.dist_step_right, h.dist_step_right_of_not_isRightDescent,
+      h.exists_step_right⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- In any Weyl-distance building, the Weyl distance from a chamber to itself is `1`. -/
 theorem dist_self (δ : C → C → W) [cs.IsWeylBuilding δ] (x : C) : δ x x = 1 :=
@@ -580,13 +581,14 @@ theorem buildingResidue_eq_iff (δ : C → C → W) [cs.IsWeylBuilding δ] {J : 
 `cs.parabolic J`. -/
 def residueDist (δ : C → C → W) [cs.IsWeylBuilding δ] (J : Set B) (c : C)
     (x y : cs.buildingResidue δ J c) : cs.parabolic J :=
-  ⟨δ x.1 y.1,
-    (cs.equivalence_residueEquiv δ J).trans ((cs.equivalence_residueEquiv δ J).symm x.2) y.2⟩
+  ⟨δ x.val y.val,
+    (cs.equivalence_residueEquiv δ J).trans
+        ((cs.equivalence_residueEquiv δ J).symm x.property) y.property⟩
 
 /-- Coercion of `cs.residueDist δ J c x y` to `W` equals the ambient Weyl distance `δ x.1 y.1`. -/
 @[simp, grind =] theorem coe_residueDist (δ : C → C → W) [cs.IsWeylBuilding δ] (J : Set B) (c : C)
     (x y : cs.buildingResidue δ J c) :
-    (cs.residueDist δ J c x y : W) = δ x.1 y.1 := (rfl)
+    (cs.residueDist δ J c x y : W) = δ x.val y.val := (rfl)
 
 /-- **Parabolic restriction**: restricting `δ` to any `J`-residue `cs.buildingResidue δ J c` defines
 a Weyl-distance building of restricted Coxeter type `cs.parabolicSystem J`. -/
@@ -596,19 +598,19 @@ theorem isWeylBuilding_residueDist (δ : C → C → W) [cs.IsWeylBuilding δ] (
     rw [Subtype.ext_iff, Subgroup.coe_one, coe_residueDist,
       IsWeylBuilding.dist_eq_one_iff (cs := cs), Subtype.ext_iff]
   dist_step_right {x y z} {i} hyz := by
-    have hyz' : δ y.1 z.1 = cs.simple i.1 := by simpa [Subtype.ext_iff] using hyz
-    rcases IsWeylBuilding.dist_step_right (cs := cs) (x := x.1) hyz' with hmul | heq
+    have hyz' : δ y.val z.val = cs.simple i.val := by simpa [Subtype.ext_iff] using hyz
+    rcases IsWeylBuilding.dist_step_right (cs := cs) (x := x.val) hyz' with hmul | heq
     · left; ext; simp [hmul]
     · right; ext; simp [heq]
   dist_step_right_of_not_isRightDescent {x y z} {i} hnd hyz := by
-    have hyz' : δ y.1 z.1 = cs.simple i.1 := by simpa [Subtype.ext_iff] using hyz
-    have hnd' : ¬ cs.IsRightDescent (δ x.1 y.1) i.1 := by simpa [IsRightDescent] using hnd
+    have hyz' : δ y.val z.val = cs.simple i.val := by simpa [Subtype.ext_iff] using hyz
+    have hnd' : ¬ cs.IsRightDescent (δ x.val y.val) i.val := by simpa [IsRightDescent] using hnd
     ext; simp [IsWeylBuilding.dist_step_right_of_not_isRightDescent (cs := cs) hnd' hyz']
   exists_step_right x y i := by
-    obtain ⟨z, hyz, hxz⟩ := IsWeylBuilding.exists_step_right (cs := cs) (δ := δ) x.1 y.1 i.1
+    obtain ⟨z, hyz, hxz⟩ := IsWeylBuilding.exists_step_right (cs := cs) (δ := δ) x.val y.val i.val
     have hz_mem : z ∈ cs.buildingResidue δ J c :=
-      (cs.equivalence_residueEquiv δ J).trans y.2
-        (by rw [residueEquiv_iff, hyz]; exact cs.simple_mem_parabolic i.2)
+      (cs.equivalence_residueEquiv δ J).trans y.property
+        (by rw [residueEquiv_iff, hyz]; exact cs.simple_mem_parabolic i.property)
     exact ⟨⟨z, hz_mem⟩, Subtype.ext (by simpa using hyz), Subtype.ext (by simpa using hxz)⟩
 
 /-- Instance equipping any `J`-residue with its restricted `cs.parabolicSystem J` Weyl-building
@@ -623,15 +625,15 @@ building coincides under `Subtype.val` with the ambient `i.1`-panel `cs.panel δ
 theorem image_panel_residueDist (δ : C → C → W) [cs.IsWeylBuilding δ]
     (J : Set B) (c : C) (i : J) (x : cs.buildingResidue δ J c) :
     Subtype.val '' (cs.parabolicSystem J).panel (cs.residueDist δ J c) i x =
-      cs.panel δ i.1 x.1 := by
+      cs.panel δ i.val x.val := by
   ext y
   simp only [Set.mem_image, mem_panel_iff, Subtype.ext_iff, Subgroup.coe_one,
     coe_residueDist, parabolicSystem_simple]
   refine ⟨fun ⟨⟨_, _⟩, hpanel, rfl⟩ ↦ hpanel, fun hpanel ↦ ?_⟩
   have hy_mem : y ∈ cs.buildingResidue δ J c :=
-    hpanel.elim (fun h1 ↦ ((IsWeylBuilding.dist_eq_one_iff (cs := cs) x.1 y).mp h1) ▸ x.2)
-      fun hs ↦ (cs.equivalence_residueEquiv δ J).trans x.2
-        (by rw [residueEquiv_iff, hs]; exact cs.simple_mem_parabolic i.2)
+    hpanel.elim (fun h1 ↦ ((IsWeylBuilding.dist_eq_one_iff (cs := cs) x.val y).mp h1) ▸ x.property)
+      fun hs ↦ (cs.equivalence_residueEquiv δ J).trans x.property
+        (by rw [residueEquiv_iff, hs]; exact cs.simple_mem_parabolic i.property)
   exact ⟨⟨y, hy_mem⟩, hpanel, rfl⟩
 
 end SymmetryPanelsResidues

@@ -29,6 +29,11 @@ including the infinite-entropy case `h_top(G ↷ X) = ⊤`.
   measure `ν` with `ENNReal.ofReal α ≤ h_ν(G ↷ X)` whenever `α < h_top(G ↷ X)`.
 - `Dynamics.variationalPrinciple_actionCoverEntropy_metric`: Amenable Variational Principle
   `h_top(G ↷ X) = ⨆ ν, h_ν(G ↷ X)` along Følner sequences on compact nonempty Borel metric spaces.
+
+## References
+
+* Junhao Chen, Jie Zou, *The Borel Distinguishing Number of Schreier Graphs*, arXiv:2609.15003
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,8 +65,8 @@ private lemma partitionEntropy_ofFibers_var {X κ : Type*} [MeasurableSpace X] [
       (Finset.univ.image fun w : κ ↦ g ⁻¹' {w}).erase ∅ by
     ext B; simp only [Finpartition.mem_ofFibers_parts, mem_erase, Finset.mem_image,
       Finset.mem_univ, true_and]
-    refine ⟨fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, g x, h⟩, ?_⟩
-    rintro ⟨hB, w, rfl⟩; obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+    refine ⟨fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, g x, h⟩, ?_⟩
+    rintro ⟨hB, w, rfl⟩; obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
     exact ⟨x, by simpa using hx ▸ rfl⟩]
   exact sum_erase_empty_image_var Finset.univ (fun w : κ ↦ g ⁻¹' {w})
     (fun _ _ _ _ hne ↦ (Set.disjoint_singleton.mpr hne).preimage g) _ (by simp [Measure.real])
@@ -124,8 +129,8 @@ private lemma eq_of_forall_subset_preimage_groupRef {G X : Type*} [Group G] [Mul
     obtain ⟨hA₁, hC₁⟩ := Finset.mem_product.mp hAC₁
     obtain ⟨h2ne, ⟨A₂, C₂⟩, hAC₂, rfl⟩ := hD₂
     obtain ⟨hA₂, hC₂⟩ := Finset.mem_product.mp hAC₂
-    obtain ⟨x₁, hx₁A, hx₁C⟩ := Set.nonempty_iff_ne_empty.mpr h1ne
-    obtain ⟨x₂, hx₂A, hx₂C⟩ := Set.nonempty_iff_ne_empty.mpr h2ne
+    obtain ⟨x₁, hx₁A, hx₁C⟩ := Set.ne_empty_iff_nonempty.mp h1ne
+    obtain ⟨x₂, hx₂A, hx₂C⟩ := Set.ne_empty_iff_nonempty.mp h2ne
     have hA_eq : A₁ = A₂ := by
       obtain ⟨B, hB, h1B, h2B⟩ := hall g (Finset.mem_insert_self g E)
       obtain ⟨_, B₁, hB₁, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hA₁
@@ -206,7 +211,7 @@ private lemma card_groupRefinement_le_subcover_mul_two_pow {G X : Type*} [Group 
       hinj).trans_eq (by simp)
   have hsub : Pparts ⊆ Gcov.biUnion fun M ↦ Pparts.filter fun D ↦ (D ∩ M).Nonempty := by
     intro D hD
-    obtain ⟨x, hxD⟩ := Set.nonempty_iff_ne_empty.mpr ((Q.groupRefinement E).ne_bot hD)
+    obtain ⟨x, hxD⟩ := Set.ne_empty_iff_nonempty.mp ((Q.groupRefinement E).ne_bot hD)
     obtain ⟨M, hMG, hxM⟩ := Set.mem_iUnion₂.mp (hG_cov (Set.mem_univ x))
     exact Finset.mem_biUnion.mpr ⟨M, hMG, Finset.mem_filter.mpr ⟨hD, ⟨x, hxD, hxM⟩⟩⟩
   calc Pparts.card ≤ ∑ M ∈ Gcov, (Pparts.filter fun D ↦ (D ∩ M).Nonempty).card :=
@@ -235,7 +240,7 @@ private lemma condPartitionEntropy_le_measureReal_mul_log_card_var {X : Type*} [
     MeasureTheory.condPartitionEntropy ν P Q ≤ ν.real B₀ * Real.log (P.parts.card : ℝ) := by
   classical
   have hcard_pos : (0 : ℝ) < P.parts.card := Nat.cast_pos.mpr
-    (P.parts_nonempty (Set.nonempty_iff_ne_empty.mp
+    (P.parts_nonempty (Set.ne_empty_iff_nonempty.mpr
       ⟨(MeasureTheory.nonempty_of_isProbabilityMeasure ν).some, Set.mem_univ _⟩)).card_pos
   have hlog_nn : 0 ≤ Real.log (P.parts.card : ℝ) := Real.log_natCast_nonneg _
   rw [MeasureTheory.condPartitionEntropy_def, MeasureTheory.partitionEntropy_def,
@@ -576,9 +581,9 @@ private lemma partitionEntropy_pi_piFin {X : Type*} [MeasurableSpace X] (m : ℕ
   have hterm (u : Fin m → P.parts) :
       (Measure.pi fun _ : Fin m ↦ ν).real
           ((fun (x : Fin m → X) (i : Fin m) ↦ P.indexedPartition.index (x i)) ⁻¹' {u}) =
-        ∏ i : Fin m, ν.real (u i).1 := by
+        ∏ i : Fin m, ν.real (u i).val := by
     have hset : ((fun (x : Fin m → X) (i : Fin m) ↦ P.indexedPartition.index (x i)) ⁻¹' {u}) =
-        Set.univ.pi fun i : Fin m ↦ (u i).1 := by
+        Set.univ.pi fun i : Fin m ↦ (u i).val := by
       ext x
       simp only [Set.mem_preimage, Set.mem_singleton_iff, funext_iff, Set.mem_pi, Set.mem_univ,
         true_implies]
@@ -586,7 +591,7 @@ private lemma partitionEntropy_pi_piFin {X : Type*} [MeasurableSpace X] (m : ℕ
     rw [hset, Measure.real, Measure.pi_pi, ENNReal.toReal_prod]
     rfl
   simp_rw [hterm]
-  have hw1 : ∑ A : P.parts, ν.real A.1 = 1 := by
+  have hw1 : ∑ A : P.parts, ν.real A.val = 1 := by
     have hsup : (⋃ A ∈ P.parts, A) = Set.univ := by
       simpa [Finset.sup_id_set_eq_sUnion] using P.sup_parts
     rw [Finset.sum_coe_sort P.parts (fun A ↦ ν.real A),
@@ -685,7 +690,7 @@ private lemma actionCoverEntropy_pi_le {G X : Type*} [Group G] [MeasurableSpace 
       · rw [htop, ENat.top_pow hm.ne']; exact le_top
     obtain ⟨Gcov, hG_sub, hG_cov, hG_card⟩ := (subcoverMincard_finite_iff _ _).mp hfin
     let prodB : (Fin m → Gcov) → Set (Fin m → X) :=
-      fun B ↦ {x : Fin m → X | ∀ i : Fin m, x i ∈ (B i).1}
+      fun B ↦ {x : Fin m → X | ∀ i : Fin m, x i ∈ (B i).val}
     have hprodB_cov : Set.univ ⊆ ⋃ E ∈ (Finset.univ.image prodB), E := fun x _ ↦ by
       choose B hBG hxB using fun i : Fin m ↦ Set.mem_iUnion₂.mp (hG_cov (Set.mem_univ (x i)))
       exact Set.mem_iUnion₂.mpr ⟨prodB fun i ↦ ⟨B i, hBG i⟩,
@@ -698,7 +703,7 @@ private lemma actionCoverEntropy_pi_le {G X : Type*} [Group G] [MeasurableSpace 
       · rw [hFn_empty, actionDynSetCover_empty]
         exact ⟨Set.univ, Set.mem_singleton _, Set.subset_univ _⟩
       choose U hU_mem hB_eq using fun i : Fin m ↦
-        (mem_actionDynSetCover_of_nonempty hFn_ne).mp (hG_sub (B i).2)
+        (mem_actionDynSetCover_of_nonempty hFn_ne).mp (hG_sub (B i).property)
       choose z _ hUz using fun (i : Fin m) (g : (F n : Set G)) ↦ hU_mem i g
       choose V hV_mem hball_V using fun g : (F n : Set G) ↦
         hδ_leb (fun i : Fin m ↦ z i g) (Set.mem_univ _)
@@ -707,13 +712,14 @@ private lemma actionCoverEntropy_pi_le {G X : Type*} [Group G] [MeasurableSpace 
       refine Set.mem_iInter.mpr fun g ↦ Set.mem_preimage.mpr (hball_V g (Metric.mem_ball.mpr ?_))
       rw [dist_pi_lt_iff hδ_pos]
       intro i
-      have hxi : x i ∈ (B i).1 := hx i
+      have hxi : x i ∈ (B i).val := hx i
       rw [hB_eq i, Set.mem_iInter] at hxi
       have hxg := hxi g
       rwa [Set.mem_preimage, ← hUz i g, Metric.mem_ball] at hxg
     have hle_img : subcoverMincard (Set.univ : Set (Fin m → X))
         (actionDynSetCover (F n : Set G) 𝒱) ≤ ((Finset.univ.image prodB).card : ℕ∞) := by
-      choose φ hφ_mem hφ_sub using fun E : ↥(Finset.univ.image prodB) ↦ hprodB_ref E.1 E.2
+      choose φ hφ_mem hφ_sub using
+        fun E : ↥(Finset.univ.image prodB) ↦ hprodB_ref E.val E.property
       refine (subcoverMincard_le_card (G := (Finset.univ.image prodB).attach.image φ)
         (fun V hV ↦ by
           obtain ⟨E, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hV); exact hφ_mem E)
@@ -871,7 +877,7 @@ private lemma exists_null_frontier_partition_metric_var {X : Type*} [MetricSpace
     (fun x : X ↦ Metric.ball x (rad x)) (fun _ ↦ Metric.isOpen_ball)
     (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, Metric.mem_ball_self (hex_r x).choose_spec.1.1⟩)
   let enum : Fin F.card ≃ F := (Fintype.equivFinOfCardEq (Fintype.card_coe F)).symm
-  let V : Fin F.card → Set X := fun i ↦ Metric.ball (enum i).1 (rad (enum i).1)
+  let V : Fin F.card → Set X := fun i ↦ Metric.ball (enum i).val (rad (enum i).val)
   let A : Fin F.card → Set X := fun i ↦ V i \ ⋃ j ∈ Finset.univ.filter (· < i), V j
   have hSA_indep : (Finset.univ.image A).SupIndep id := by
     rw [Finset.supIndep_iff_pairwiseDisjoint]
@@ -900,7 +906,7 @@ private lemma exists_null_frontier_partition_metric_var {X : Type*} [MetricSpace
     exact Metric.isOpen_ball.measurableSet.diff
       (Finset.measurableSet_biUnion _ fun _ _ ↦ Metric.isOpen_ball.measurableSet)
   · intro B hB; obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase hB)
-    have hV_fr : ∀ j, ν (frontier (V j)) = 0 := fun j ↦ (hex_r (enum j).1).choose_spec.2
+    have hV_fr : ∀ j, ν (frontier (V j)) = 0 := fun j ↦ (hex_r (enum j).val).choose_spec.2
     have hsub : frontier (A i) ⊆
         frontier (V i) ∪ ⋃ j ∈ Finset.univ.filter (· < i), frontier (V j) := by
       dsimp [A]; rw [Set.sdiff_eq]
@@ -911,8 +917,8 @@ private lemma exists_null_frontier_partition_metric_var {X : Type*} [MetricSpace
       rw [hV_fr i, zero_add]; exact (measure_biUnion_finset_le _ _).trans_eq (by simp [hV_fr]))
       (by positivity)
   · intro B hB x hx y hy; obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase hB)
-    linarith [dist_triangle x (enum i).1 y, Metric.mem_ball.mp hx.1,
-      dist_comm y (enum i).1 ▸ Metric.mem_ball.mp hy.1, (hex_r (enum i).1).choose_spec.1.2]
+    linarith [dist_triangle x (enum i).val y, Metric.mem_ball.mp hx.1,
+      dist_comm y (enum i).val ▸ Metric.mem_ball.mp hy.1, (hex_r (enum i).val).choose_spec.1.2]
 
 private lemma null_frontier_groupRefinement_var {G X : Type*} [Group G] [TopologicalSpace X]
     [MeasurableSpace X] [MulAction G X] [ContinuousConstSMul G X]
@@ -1050,18 +1056,19 @@ private lemma partitionEntropy_div_le_foelnerEmpAvg_var {G X : Type*} [Group G] 
     exact le_antisymm
       (Finset.le_inf fun e he ↦ (Finset.inf_le (Finset.mem_univ (eE ⟨e, he⟩))).trans_eq
         (by simp [Q]))
-      (Finset.le_inf fun i _ ↦ Finset.inf_le (eE.symm i).2)
+      (Finset.le_inf fun i _ ↦ Finset.inf_le (eE.symm i).property)
   let S : Finset G := K.image Inv.inv * E
   let Fidx : G → Finset (Fin E.card) :=
-    fun g ↦ ((K.image (· * g)) ∩ E).attach.image fun e ↦ eE ⟨e.1, (Finset.mem_inter.mp e.2).2⟩
+    fun g ↦ ((K.image (· * g)) ∩ E).attach.image fun e ↦
+      eE ⟨e.val, (Finset.mem_inter.mp e.property).2⟩
   have hk_cov : ∀ i : Fin E.card, K.card ≤ (S.filter fun g ↦ i ∈ Fidx g).card := fun i ↦ by
     let e : G := ((eE.symm i : E) : G)
     let φ : K → G := fun k ↦ (k : G)⁻¹ * e
     have hφ_mem : ∀ k : K, φ k ∈ S.filter fun g ↦ i ∈ Fidx g := fun k ↦ by
       refine Finset.mem_filter.mpr ⟨Finset.mem_mul.mpr
-        ⟨(k : G)⁻¹, Finset.mem_image_of_mem Inv.inv k.2, e, (eE.symm i).2, rfl⟩, ?_⟩
+        ⟨(k : G)⁻¹, Finset.mem_image_of_mem Inv.inv k.property, e, (eE.symm i).property, rfl⟩, ?_⟩
       refine Finset.mem_image.mpr ⟨⟨e, Finset.mem_inter.mpr
-        ⟨Finset.mem_image.mpr ⟨k.1, k.2, by simp [φ]⟩, (eE.symm i).2⟩⟩,
+        ⟨Finset.mem_image.mpr ⟨k.val, k.property, by simp [φ]⟩, (eE.symm i).property⟩⟩,
         Finset.mem_attach _ _, by simp [e]⟩
     calc K.card = Fintype.card K := (Fintype.card_coe K).symm
       _ ≤ Fintype.card (S.filter fun g ↦ i ∈ Fidx g) :=

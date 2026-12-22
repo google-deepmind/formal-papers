@@ -46,6 +46,12 @@ ring modulus `Complex.ringModulus`.
   `Complex.ringModulus_eq_of_isConformalAnnulusWith`, `Complex.ringModulus_pos_iff`,
   `Complex.IsBiholomorphicOn.ringModulus_eq`: conformal annuli and well-definedness, positivity
   characterization, and conformal invariance of `Complex.ringModulus`.
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -106,7 +112,7 @@ theorem sum_inv_conformalModulus_le_inv {ι : Type*} (I : Finset ι)
     rw [conformalModulusExt_def, conformalPModulusExt_def, curvePModulus_def] at hlt
     obtain ⟨_, ⟨ρ, hρ, rfl⟩, hρ_lt⟩ := sInf_lt_iff.mp hlt
     exact ⟨ρ, hρ, hρ_lt.le⟩
-  choose ρi hρi_adm hρi_int using fun (i : I) ↦ hex i.1 i.2
+  choose ρi hρi_adm hρi_int using fun (i : I) ↦ hex i.val i.property
   let ρf : ι → EuclideanSpace ℝ (Fin 2) → ℝ≥0∞ := fun i ↦
     if hi : i ∈ I then (Ui i).indicator (ρi ⟨i, hi⟩) else 0
   have hρf_meas : ∀ i ∈ I, Measurable (ρf i) := fun i hi ↦ by

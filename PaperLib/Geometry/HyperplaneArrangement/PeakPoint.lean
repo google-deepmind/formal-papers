@@ -46,6 +46,11 @@ the Coxeter `B₂` non-peak-point conjecture over an arbitrary field `K` (under 
 * `teraoConjecture_iff_central`, `teraoConjecture_iff_coord`,
   `CoxeterB2NonPeakConjecture`, `coxeterB2NonPeakConjecture_iff`,
   `exists_coxeterB2NonPeakHypotheses`.
+
+## References
+
+* Shota Maehara, *On an exponent-preserving duality for Coxeter multiarrangements of type
+  $B_2$*, arXiv:2610.36547 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,7 +445,7 @@ theorem three_le_card_of_isBalancedPeakPoint {K V : Type*} [Field K] [AddCommGro
     {m : ℙ K (Dual K V) → ℕ} (hpeak : IsBalancedPeakPoint A m) :
     3 ≤ A.card := by
   have hne : A.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     rintro rfl
     exact not_isBalancedPeakPoint_empty m hpeak
   exact three_le_card_of_isBalancedMulti_nonempty hne hpeak.1

@@ -8,7 +8,12 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
 import Mathlib.Tactic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
@@ -41,25 +46,25 @@ private lemma eq_C_of_hom_zero {K : Type*} [Field K] {f : MvPolynomial (Fin 4) K
     have hle : s i ≤ ∑ j : Fin 4, s j :=
       Finset.single_le_sum (f := fun j : Fin 4 ↦ s j) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
     have hi : s i = 0 := by omega
-    exact hi.symm
+    exact hi
 
 private lemma exists_basis_with_right' {K : Type*} [Field K] {L : ProjLine K} {v : Fin 4 → K}
-    (hvL : v ∈ L.1) (hv0 : v ≠ 0) :
+    (hvL : v ∈ L.val) (hv0 : v ≠ 0) :
     ∃ (u : Fin 4 → K) (h : LinearIndependent K ![u, v]), L = ProjLine.ofBasis h := by
   obtain ⟨u₀, v₀, h₀, rfl⟩ := L.exists_basis
   obtain ⟨s, t, rfl⟩ := (ProjLine.mem_ofBasis_iff h₀).mp hvL
-  have hspan_eq {u : Fin 4 → K} (hu : u ∈ (ProjLine.ofBasis h₀).1)
+  have hspan_eq {u : Fin 4 → K} (hu : u ∈ (ProjLine.ofBasis h₀).val)
       (hli : LinearIndependent K ![u, s • u₀ + t • v₀]) :
       ProjLine.ofBasis h₀ = ProjLine.ofBasis hli := by
     apply Subtype.ext
-    have hle : (ProjLine.ofBasis hli).1 ≤ (ProjLine.ofBasis h₀).1 := by
+    have hle : (ProjLine.ofBasis hli).val ≤ (ProjLine.ofBasis h₀).val := by
       refine Submodule.span_le.mpr ?_
       rintro _ ⟨i, rfl⟩
       fin_cases i
       · exact hu
       · exact (ProjLine.mem_ofBasis_iff h₀).mpr ⟨s, t, rfl⟩
     exact (Submodule.eq_of_le_of_finrank_eq hle
-      (by rw [(ProjLine.ofBasis hli).2, (ProjLine.ofBasis h₀).2])).symm
+      (by rw [(ProjLine.ofBasis hli).property, (ProjLine.ofBasis h₀).property])).symm
   by_cases hs : s = 0
   · subst hs
     have ht0 : t ≠ 0 := fun ht ↦ hv0 (by simp [ht])
@@ -101,11 +106,11 @@ private theorem card_meets_of_not_vanishesOnLine_at_inter_le {K : Type*} [Field 
     {L : ProjLine K} (hL : ¬ VanishesOnLine f L)
     (ℬ : Finset (ProjLine K))
     (hℬ_skew : ∀ M₁ ∈ ℬ, ∀ M₂ ∈ ℬ, M₁ ≠ M₂ → ¬ M₁.Meets M₂)
-    (h_inter : ∀ M ∈ ℬ, ∀ w ∈ L.1, w ∈ M.1 → w ≠ 0 → MvPolynomial.eval w f = 0)
+    (h_inter : ∀ M ∈ ℬ, ∀ w ∈ L.val, w ∈ M.val → w ≠ 0 → MvPolynomial.eval w f = 0)
     [DecidablePred fun M : ProjLine K ↦ L.Meets M] :
     #{M ∈ ℬ | L.Meets M} ≤ D := by
   classical
-  have hex_ne : ∃ v ∈ L.1, MvPolynomial.eval v f ≠ 0 := by
+  have hex_ne : ∃ v ∈ L.val, MvPolynomial.eval v f ≠ 0 := by
     by_contra hall; push Not at hall; exact hL (vanishesOnLine_iff.mpr hall)
   obtain ⟨v, hvL, hv_ne⟩ := hex_ne
   rcases Nat.eq_zero_or_pos D with rfl | hDpos
@@ -132,7 +137,7 @@ private theorem card_meets_of_not_vanishesOnLine_at_inter_le {K : Type*} [Field 
     change p.coeff D = _ at htop
     rw [← htop, hp0, Polynomial.coeff_zero]
   have hroot_exists : ∀ M ∈ {M ∈ ℬ | (ProjLine.ofBasis hli).Meets M},
-      ∃ t : K, u + t • v ∈ M.1 ∧ p.IsRoot t := by
+      ∃ t : K, u + t • v ∈ M.val ∧ p.IsRoot t := by
     intro M hM
     rw [Finset.mem_filter] at hM
     obtain ⟨w, hw0, hwL, hwM⟩ := ProjLine.meets_iff_exists_ne_zero.mp hM.2
@@ -140,14 +145,14 @@ private theorem card_meets_of_not_vanishesOnLine_at_inter_le {K : Type*} [Field 
     have hs0 : s ≠ 0 := by
       rintro rfl
       have ht0 : t ≠ 0 := fun ht ↦ hw0 (by simp [ht])
-      have hvM : v ∈ M.1 := by
-        have h1 : t • v ∈ M.1 := by simpa using hwM
-        simpa [inv_smul_smul₀ ht0] using M.1.smul_mem t⁻¹ h1
+      have hvM : v ∈ M.val := by
+        have h1 : t • v ∈ M.val := by simpa using hwM
+        simpa [inv_smul_smul₀ ht0] using M.val.smul_mem t⁻¹ h1
       exact hv_ne (h_inter M hM.1 v hvL hvM hv0)
     have h1 : s⁻¹ • (s • u + t • v) = u + (s⁻¹ * t) • v := by
       rw [smul_add, inv_smul_smul₀ hs0, smul_smul]
-    have hmemM : u + (s⁻¹ * t) • v ∈ M.1 := h1 ▸ M.1.smul_mem s⁻¹ hwM
-    have hmemL : u + (s⁻¹ * t) • v ∈ (ProjLine.ofBasis hli).1 :=
+    have hmemM : u + (s⁻¹ * t) • v ∈ M.val := h1 ▸ M.val.smul_mem s⁻¹ hwM
+    have hmemL : u + (s⁻¹ * t) • v ∈ (ProjLine.ofBasis hli).val :=
       (ProjLine.mem_ofBasis_iff hli).mpr ⟨1, s⁻¹ * t, by simp⟩
     have hne0 : u + (s⁻¹ * t) • v ≠ 0 := by
       intro h0
@@ -158,17 +163,18 @@ private theorem card_meets_of_not_vanishesOnLine_at_inter_le {K : Type*} [Field 
     rw [Polynomial.IsRoot.def, eval_linePoly]
     exact h_inter M hM.1 _ hmemL hmemM hne0
   let S := {M ∈ ℬ | (ProjLine.ofBasis hli).Meets M}
-  choose tVal htMem htRoot using fun (M : S) ↦ hroot_exists M.1 M.2
+  choose tVal htMem htRoot using fun (M : S) ↦ hroot_exists M.val M.property
   have hinj : Function.Injective tVal := fun M₁ M₂ hEq ↦ by
     apply Subtype.ext
     by_contra hne
-    have hmeet : M₁.1.Meets M₂.1 := by
+    have hmeet : M₁.val.Meets M₂.val := by
       refine ProjLine.meets_iff_exists_ne_zero.mpr ⟨u + tVal M₁ • v, ?_, htMem M₁, hEq ▸ htMem M₂⟩
       intro h0
       have := Fintype.linearIndependent_iff.mp hli ![1, tVal M₁]
         (by simpa [Fin.sum_univ_two] using h0) 0
       exact one_ne_zero this
-    exact hℬ_skew M₁.1 (Finset.mem_filter.mp M₁.2).1 M₂.1 (Finset.mem_filter.mp M₂.2).1 hne hmeet
+    exact hℬ_skew M₁.val (Finset.mem_filter.mp M₁.property).1 M₂.val
+        (Finset.mem_filter.mp M₂.property).1 hne hmeet
   have hmem_roots : ∀ M : S, tVal M ∈ p.roots.toFinset := fun M ↦
     Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hp_ne).mpr (htRoot M))
   have hcard1 : Fintype.card S ≤ p.roots.toFinset.card := by
@@ -198,14 +204,14 @@ private theorem card_meets_deg_ge_three_of_pderiv2 {K : Type*} [Field K] [IsAlgC
   have hex_h : ∃ (d_h : ℕ) (h : MvPolynomial (Fin 4) K),
       d_h ≤ 10 * e - 14 ∧ h.IsHomogeneous d_h ∧ ¬ g ∣ h ∧
       ∀ L₁ L₂ : ProjLine K, L₁ ≠ L₂ → VanishesOnLine g L₁ → VanishesOnLine g L₂ →
-        ∀ v : Fin 4 → K, v ∈ L₁.1 → v ∈ L₂.1 → v 3 ≠ 0 →
+        ∀ v : Fin 4 → K, v ∈ L₁.val → v ∈ L₂.val → v 3 ≠ 0 →
           MvPolynomial.eval v (MvPolynomial.pderiv 2 g) ≠ 0 → MvPolynomial.eval v h = 0 := by
     by_cases hdisc : g ∣ surfDisc g
     · have hnotAll : ¬ (g ∣ surfA g ∧ g ∣ surfB g ∧ g ∣ surfC g) :=
         fun hABC ↦ not_dvd_surfABC_of_irreducible he2 (hchar.imp id fun h ↦ by omega)
           hg_hom hg_irr hp2 hABC
       have hvan_all : ∀ L₁ L₂ : ProjLine K, L₁ ≠ L₂ → VanishesOnLine g L₁ → VanishesOnLine g L₂ →
-          ∀ v : Fin 4 → K, v ∈ L₁.1 → v ∈ L₂.1 → v 3 ≠ 0 →
+          ∀ v : Fin 4 → K, v ∈ L₁.val → v ∈ L₂.val → v 3 ≠ 0 →
             MvPolynomial.eval v (MvPolynomial.pderiv 2 g) ≠ 0 →
             MvPolynomial.eval v (surfA g) = 0 ∧ MvPolynomial.eval v (surfB g) = 0 ∧
               MvPolynomial.eval v (surfC g) = 0 := by
@@ -265,7 +271,7 @@ private theorem card_meets_deg_ge_three_of_pderiv2 {K : Type*} [Field K] [IsAlgC
       · exact not_dvd_of_hom_lt hg_hom (isHomogeneous_pderiv_of_hom hg_hom 2) hp2 (by omega) hdp2
     · exact hndvd_h hdh
   have hH_inter : ∀ L₁ L₂ : ProjLine K, L₁ ≠ L₂ → VanishesOnLine g L₁ → VanishesOnLine g L₂ →
-      ∀ v : Fin 4 → K, v ∈ L₁.1 → v ∈ L₂.1 → MvPolynomial.eval v H = 0 := by
+      ∀ v : Fin 4 → K, v ∈ L₁.val → v ∈ L₂.val → MvPolynomial.eval v H = 0 := by
     intro L₁ L₂ hne hL₁ hL₂ v hv1 hv2
     simp only [H, map_mul, MvPolynomial.eval_X]
     by_cases hv3 : v 3 = 0

@@ -12,6 +12,11 @@ This module proves that deleting any single triangular face `f₀ = faceOf M d�
 triangulated `SimpleGraph.PlanarMap` on at least `4` vertices yields a valid combinatorial disk
 `PaperLib.ProductStructure.Disk M` (`Disk.init`), together with exact characterizations of its face
 set (`Disk.init_faces`) and boundary dart set (`Disk.init_bdyDarts`).
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,7 +222,7 @@ noncomputable def Disk.init {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
           (DartIn M K)) = 1) ∧
       TauCeti.dartEulerChar (faceOn M K) (intSwap M K) = 2 ∧
       (∀ a b : DartIn M K,
-          a.1 ∈ bdyDarts M K → b.1 ∈ bdyDarts M K → (psi M K).SameCycle a b) := by
+          a.val ∈ bdyDarts M K → b.val ∈ bdyDarts M K → (psi M K).SameCycle a b) := by
     set ρ : Perm T.Dart := M.facePerm
     set α₀ : Perm T.Dart := T.dartSymmPerm
     set α₁ : Perm T.Dart := TauCeti.deleteInvolution α₀ d₀
@@ -530,7 +535,7 @@ noncomputable def Disk.init {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
         exact ⟨g⁻¹, G₃.inv_mem hg, by have : g y = x := hgy; rw [← this]; simp⟩
       -- Lift any `g ∈ G₃` to `Subgroup.closure {faceOn M K, intSwap M K}`.
       set GK := Subgroup.closure ({faceOn M K, intSwap M K} : Set (Perm (DartIn M K)))
-      have hlift : ∀ g ∈ G₃, ∃ gK ∈ GK, ∀ x : DartIn M K, (gK x).1 = g x.1 := by
+      have hlift : ∀ g ∈ G₃, ∃ gK ∈ GK, ∀ x : DartIn M K, (gK x).val = g x.val := by
         intro g hg
         induction hg using Subgroup.closure_induction with
         | mem s hs =>
@@ -538,27 +543,27 @@ noncomputable def Disk.init {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
           · exact ⟨faceOn M K, Subgroup.subset_closure (by simp), fun x ↦ faceOn_apply_val M K x⟩
           · refine ⟨intSwap M K, Subgroup.subset_closure (by simp), fun x ↦ ?_⟩
             rw [hα₃_apply]
-            have hxne : faceOf M x.1 ≠ f₀ := (Finset.mem_erase.mp x.2).1
-            by_cases hsymm : faceOf M x.1.symm ∈ K
-            · have hsymm_ne : faceOf M x.1.symm ≠ f₀ := (Finset.mem_erase.mp hsymm).1
+            have hxne : faceOf M x.val ≠ f₀ := (Finset.mem_erase.mp x.property).1
+            by_cases hsymm : faceOf M x.val.symm ∈ K
+            · have hsymm_ne : faceOf M x.val.symm ≠ f₀ := (Finset.mem_erase.mp hsymm).1
               simp [hxne, hsymm_ne, intSwap_apply_of_int M K x hsymm]
-            · have hsymm_eq : faceOf M x.1.symm = f₀ := by
+            · have hsymm_eq : faceOf M x.val.symm = f₀ := by
                 by_contra hne; exact hsymm (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ _⟩)
               simp [hsymm_eq, intSwap_apply_of_bdy M K x hsymm]
         | one => exact ⟨1, GK.one_mem, fun _ ↦ rfl⟩
         | mul g₁ g₂ _ _ ih₁ ih₂ =>
           rcases ih₁ with ⟨k₁, hk₁, h₁⟩; rcases ih₂ with ⟨k₂, hk₂, h₂⟩
           exact ⟨k₁ * k₂, GK.mul_mem hk₁ hk₂, fun x ↦ by
-            change (k₁ (k₂ x)).1 = g₁ (g₂ x.1); rw [h₁, h₂]⟩
+            change (k₁ (k₂ x)).val = g₁ (g₂ x.val); rw [h₁, h₂]⟩
         | inv g₁ hg₁ ih₁ =>
           rcases ih₁ with ⟨k₁, hk₁, h₁⟩
           refine ⟨k₁⁻¹, GK.inv_mem hk₁, fun x ↦ ?_⟩
-          have hx' : (k₁ (k₁⁻¹ x)).1 = g₁ (k₁⁻¹ x).1 := h₁ (k₁⁻¹ x)
+          have hx' : (k₁ (k₁⁻¹ x)).val = g₁ (k₁⁻¹ x).val := h₁ (k₁⁻¹ x)
           have hkk : k₁ (k₁⁻¹ x) = x := k₁.apply_symm_apply x
           rw [hkk] at hx'
           exact g₁.injective (by simp [hx'])
       intro a b
-      obtain ⟨g, hg, hgab⟩ := htrans_K a.1 b.1 a.2 b.2
+      obtain ⟨g, hg, hgab⟩ := htrans_K a.val b.val a.property b.property
       obtain ⟨gK, hgK, hval⟩ := hlift g hg
       exact ⟨⟨gK, hgK⟩, Subtype.ext ((hval a).trans hgab)⟩
     have hdual_conn : Nat.card (MulAction.orbitRel.Quotient
@@ -578,23 +583,23 @@ noncomputable def Disk.init {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
       norm_num
     -- Finally, `bdy_sameCycle`: all three darts `d₀.symm, d₁.symm, d₂.symm` lie in `hC_bdy` of
     -- `ρ * α₃`, and on `DartIn M K`, `psi M K` agrees with `ρ * α₃`!
-    have hpsi_eq : ∀ a : DartIn M K, (psi M K a).1 = (ρ * α₃) a.1 := by
+    have hpsi_eq : ∀ a : DartIn M K, (psi M K a).val = (ρ * α₃) a.val := by
       intro a
       rw [Perm.mul_apply, hα₃_apply]
-      have hane : faceOf M a.1 ≠ f₀ := (Finset.mem_erase.mp a.2).1
-      by_cases h : faceOf M a.1.symm ∈ K
-      · have hne : faceOf M a.1.symm ≠ f₀ := (Finset.mem_erase.mp h).1
+      have hane : faceOf M a.val ≠ f₀ := (Finset.mem_erase.mp a.property).1
+      by_cases h : faceOf M a.val.symm ∈ K
+      · have hne : faceOf M a.val.symm ≠ f₀ := (Finset.mem_erase.mp h).1
         rw [psi_apply_of_int M K a h]
-        have hrot_eq : M.rot a.1 = ρ a.1.symm := by
-          change M.rot a.1 = M.facePerm a.1.symm
+        have hrot_eq : M.rot a.val = ρ a.val.symm := by
+          change M.rot a.val = M.facePerm a.val.symm
           rw [M.facePerm_def, Perm.mul_apply, T.dartSymmPerm_apply, Dart.symm_symm]
         simp [hane, hne, hrot_eq]
-      · have heq : faceOf M a.1.symm = f₀ := by
+      · have heq : faceOf M a.val.symm = f₀ := by
           by_contra hne; exact h (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ _⟩)
         rw [psi_apply_of_bdy M K a h]
         simp [heq, ρ]
     have hbdy_sc : ∀ a b : DartIn M K,
-        a.1 ∈ bdyDarts M K → b.1 ∈ bdyDarts M K → (psi M K).SameCycle a b := by
+        a.val ∈ bdyDarts M K → b.val ∈ bdyDarts M K → (psi M K).SameCycle a b := by
       intro a b ha hb
       have hmemC : ∀ x : T.Dart, x ∈ bdyDarts M K →
           x ∈ (A₂ ++ [d₁.symm] ++ A₁ ++ [d₀.symm] ++ A₀) ++ [d₂.symm] := by
@@ -602,10 +607,10 @@ noncomputable def Disk.init {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
         rw [hbdy_eq] at hx
         simp only [Finset.mem_insert, Finset.mem_singleton] at hx
         rcases hx with rfl | rfl | rfl <;> simp
-      have hsc3 : (ρ * α₃).SameCycle a.1 b.1 :=
-        hC_bdy.sameCycle_of_mem (hmemC a.1 ha) (hmemC b.1 hb)
+      have hsc3 : (ρ * α₃).SameCycle a.val b.val :=
+        hC_bdy.sameCycle_of_mem (hmemC a.val ha) (hmemC b.val hb)
       obtain ⟨k, hk⟩ := hsc3.exists_nat_pow_eq
-      have hpow : ∀ n : ℕ, ((psi M K ^ n) a).1 = ((ρ * α₃) ^ n) a.1 := by
+      have hpow : ∀ n : ℕ, ((psi M K ^ n) a).val = ((ρ * α₃) ^ n) a.val := by
         intro n; induction n with
         | zero => simp
         | succ n ih => rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply, hpsi_eq, ih]

@@ -19,6 +19,11 @@ vector fields, under standard Lean axioms (`propext`, `Classical.choice`, and `Q
 * `transversal_side_dichotomy`, `transversal_endpoint_pos_side`,
   `transversal_endpoint_neg_side`
 * `transversalSegment_monotone_of_isTwoSidedODESol`
+
+## References
+
+* Pranav Agarwal, Gheorghe Craciun, Abhishek Deshpande, Jiaxin Jin, *Extinction in Reaction
+  Network Models*, arXiv:2601.08801 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1102,12 +1107,12 @@ theorem transversalSegment_monotone_of_isTwoSidedODESol
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · linarith [hneg u ⟨hu.1.le, hlt⟩]
       · linarith [hpos u ⟨hgt, hu.2.le⟩]
-    choose U hU_open hU_mem hU_sub using fun t : A ↦ hcov t.1 t.2
+    choose U hU_open hU_mem hU_sub using fun t : A ↦ hcov t.val t.property
     obtain ⟨F, hF⟩ := hA_comp.elim_finite_subcover (fun t : A ↦ U t) (fun t ↦ hU_open t)
       (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hU_mem ⟨x, hx⟩⟩)
     refine (F.finite_toSet.image Subtype.val).subset fun x hx ↦ ?_
     obtain ⟨t, htF, hxt⟩ := mem_iUnion₂.mp (hF hx)
-    have heq : x = t.1 := mem_singleton_iff.mp (hU_sub t ⟨hx, hxt⟩)
+    have heq : x = t.val := mem_singleton_iff.mp (hU_sub t ⟨hx, hxt⟩)
     exact heq ▸ ⟨t, htF, rfl⟩
   let Sfin : Finset ℝ := hA_fin.toFinset
   let m := Sfin.card
@@ -1128,7 +1133,7 @@ theorem transversalSegment_monotone_of_isTwoSidedODESol
       · simp [ht₁₂.ne, (ht₁₂.trans ht₂₃).ne]
     exact hcard ▸ Finset.card_le_card hsub
   have he_mem : ∀ i : Fin m, (e i : ℝ) ∈ A := fun i ↦
-    hA_fin.mem_toFinset.mp (e i).2
+    hA_fin.mem_toFinset.mp (e i).property
   let σ : Fin m → ℝ := fun i ↦ Classical.choose (he_mem i).2
   have hσ_spec : ∀ i : Fin m, σ i ∈ Icc (-δ) δ ∧ γ (e i : ℝ) = w + σ i • n := fun i ↦
     Classical.choose_spec (he_mem i).2
@@ -1195,7 +1200,7 @@ theorem transversalSegment_monotone_of_isTwoSidedODESol
           · linarith
       left
       intro i j hij
-      exact h_step (fun _ _ ↦ True) (fun _ _ ↦ trivial) i.1 j.1 i.2 j.2 hij (· < ·)
+      exact h_step (fun _ _ ↦ True) (fun _ _ ↦ trivial) i.val j.val i.isLt j.isLt hij (· < ·)
         ⟨fun _ _ _ ↦ lt_trans⟩ hstep
     · have hstep : ∀ k (hk : k + 1 < m), σ ⟨k + 1, by omega⟩ < σ ⟨k, by omega⟩ := by
         intro k
@@ -1209,7 +1214,7 @@ theorem transversalSegment_monotone_of_isTwoSidedODESol
           · exact h1
       right
       intro i j hij
-      have := h_step (fun _ _ ↦ True) (fun _ _ ↦ trivial) i.1 j.1 i.2 j.2 hij (· > ·)
+      have := h_step (fun _ _ ↦ True) (fun _ _ ↦ trivial) i.val j.val i.isLt j.isLt hij (· > ·)
         ⟨fun _ _ _ a b ↦ lt_trans b a⟩ hstep
       exact this
   obtain ⟨i1, hi1⟩ := e.surjective ⟨t₁, hA_fin.mem_toFinset.mpr

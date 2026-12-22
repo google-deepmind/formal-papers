@@ -356,21 +356,22 @@ private lemma thickGraph_graphGenus_le {W : Type*} [Finite W] {H : SimpleGraph W
   let TDart := {x : TV × Fin 4 // thickValid N x.1 x.2}
   let _ : Fintype TDart := Fintype.ofFinite TDart
   let eDart : TDart ≃ G.Dart :=
-    { toFun := fun x ↦ ⟨(x.1.1, thickStep ρ N hN0 x.1.1 x.1.2), ⟨x.1.2, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨(x.val.1, thickStep ρ N hN0 x.val.1 x.val.2), ⟨x.val.2, x.property, rfl⟩⟩
       invFun := fun d ↦ ⟨(d.fst, d.adj.choose), d.adj.choose_spec.1⟩
       left_inv := fun x ↦ by
-        let h : G.Adj x.1.1 (thickStep ρ N hN0 x.1.1 x.1.2) := ⟨x.1.2, x.2, rfl⟩
-        exact Subtype.ext (Prod.ext rfl (thickStep_inj hρ hN h.choose_spec.1 x.2 h.choose_spec.2))
+        let h : G.Adj x.val.1 (thickStep ρ N hN0 x.val.1 x.val.2) := ⟨x.val.2, x.property, rfl⟩
+        exact Subtype.ext (Prod.ext rfl
+            (thickStep_inj hρ hN h.choose_spec.1 x.property h.choose_spec.2))
       right_inv := fun d ↦ Dart.ext _ _ (Prod.ext rfl d.adj.choose_spec.2) }
   let αG : Perm TDart :=
-    { toFun := fun x ↦ ⟨(thickStep ρ N hN0 x.1.1 x.1.2, thickOpp N x.1.1 x.1.2),
-        thickValid_step_opp ρ hN0 x.2⟩
-      invFun := fun x ↦ ⟨(thickStep ρ N hN0 x.1.1 x.1.2, thickOpp N x.1.1 x.1.2),
-        thickValid_step_opp ρ hN0 x.2⟩
-      left_inv := fun x ↦ Subtype.ext (Prod.ext (thickStep_step_opp ρ hN0 x.2)
-        (thickOpp_step_opp ρ hN0 x.2))
-      right_inv := fun x ↦ Subtype.ext (Prod.ext (thickStep_step_opp ρ hN0 x.2)
-        (thickOpp_step_opp ρ hN0 x.2)) }
+    { toFun := fun x ↦ ⟨(thickStep ρ N hN0 x.val.1 x.val.2, thickOpp N x.val.1 x.val.2),
+        thickValid_step_opp ρ hN0 x.property⟩
+      invFun := fun x ↦ ⟨(thickStep ρ N hN0 x.val.1 x.val.2, thickOpp N x.val.1 x.val.2),
+        thickValid_step_opp ρ hN0 x.property⟩
+      left_inv := fun x ↦ Subtype.ext (Prod.ext (thickStep_step_opp ρ hN0 x.property)
+        (thickOpp_step_opp ρ hN0 x.property))
+      right_inv := fun x ↦ Subtype.ext (Prod.ext (thickStep_step_opp ρ hN0 x.property)
+        (thickOpp_step_opp ρ hN0 x.property)) }
   have hsymm : eDart.permCongr αG = dartSymmPerm G :=
     Equiv.ext fun d ↦ Dart.ext _ _ (Prod.ext d.adj.choose_spec.2
       (thickStep_step_opp ρ hN0 d.adj.choose_spec.1))
@@ -381,7 +382,7 @@ private lemma thickGraph_graphGenus_le {W : Type*} [Finite W] {H : SimpleGraph W
     match dir.val with
     | 0 => 3 | 1 => 0 | 2 => 1 | _ => if u.2.val + 1 < N then 2 else 1
   let ρG : Perm TDart :=
-    { toFun := fun x ↦ ⟨(x.1.1, nextDir x.1.1 x.1.2), by
+    { toFun := fun x ↦ ⟨(x.val.1, nextDir x.val.1 x.val.2), by
         rcases x with ⟨⟨⟨p, ⟨r, hr⟩⟩, ⟨_ | _ | _ | _ | k, hk⟩⟩, hv⟩
         · intro ⟨_, h2⟩; simp [nextDir] at h2
         · dsimp [thickValid, nextDir]; split_ifs with h
@@ -390,7 +391,7 @@ private lemma thickGraph_graphGenus_le {W : Type*} [Finite W] {H : SimpleGraph W
         · intro ⟨_, h2⟩; simp [nextDir] at h2
         · intro ⟨_, h2⟩; simp [nextDir] at h2
         · omega⟩
-      invFun := fun x ↦ ⟨(x.1.1, prevDir x.1.1 x.1.2), by
+      invFun := fun x ↦ ⟨(x.val.1, prevDir x.val.1 x.val.2), by
         rcases x with ⟨⟨⟨p, ⟨r, hr⟩⟩, ⟨_ | _ | _ | _ | k, hk⟩⟩, hv⟩
         · intro ⟨_, h2⟩; simp [prevDir] at h2
         · intro ⟨_, h2⟩; simp [prevDir] at h2
@@ -417,14 +418,14 @@ private lemma thickGraph_graphGenus_le {W : Type*} [Finite W] {H : SimpleGraph W
           exact Subtype.ext (Prod.ext rfl (by
             change nextDir (p, ⟨r, hr⟩) 1 = 2; simp [nextDir, hlt]))
         · exact Subtype.ext (Prod.ext rfl (by dsimp [nextDir, prevDir]; split_ifs <;> rfl)) }
-  have hρG_sc : ∀ x y : TDart, ρG.SameCycle x y ↔ x.1.1 = y.1.1 := fun x y ↦ by
+  have hρG_sc : ∀ x y : TDart, ρG.SameCycle x y ↔ x.val.1 = y.val.1 := fun x y ↦ by
     refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun hu ↦ ?_⟩
-    · have hinv : ∀ (m : ℤ) (z : TDart), ((ρG ^ m) z).1.1 = z.1.1 := fun m ↦
+    · have hinv : ∀ (m : ℤ) (z : TDart), ((ρG ^ m) z).val.1 = z.val.1 := fun m ↦
         Int.induction_on m (fun _ ↦ rfl)
           (fun _ ih z ↦ by rw [zpow_add, zpow_one, Perm.mul_apply, ih]; rfl)
           (fun _ ih z ↦ by rw [sub_eq_add_neg, zpow_add, zpow_neg_one, Perm.mul_apply, ih]; rfl)
-      exact (hinv k x).symm.trans (congrArg (fun z : TDart ↦ z.1.1) hk)
-    · have h0 : ∀ z : TDart, ρG.SameCycle ⟨(z.1.1, 0), fun h ↦ by simp at h⟩ z := by
+      exact (hinv k x).symm.trans (congrArg (fun z : TDart ↦ z.val.1) hk)
+    · have h0 : ∀ z : TDart, ρG.SameCycle ⟨(z.val.1, 0), fun h ↦ by simp at h⟩ z := by
         rintro ⟨⟨⟨p, ⟨r, hr⟩⟩, dir⟩, hv⟩
         induction dir using fin4_cases
         · exact SameCycle.refl _ _
@@ -442,8 +443,8 @@ private lemma thickGraph_graphGenus_le {W : Type*} [Finite W] {H : SimpleGraph W
             simp [nextDir, hlt]
       exact (h0 x).symm.trans (by rw [hu]; exact h0 y)
   have hrot : IsGraphRotation G (eDart.permCongr ρG) := fun d₁ d₂ ↦ by
-    have h1 : (eDart.symm d₁).1.1 = d₁.fst := rfl
-    have h2 : (eDart.symm d₂).1.1 = d₂.fst := rfl
+    have h1 : (eDart.symm d₁).val.1 = d₁.fst := rfl
+    have h2 : (eDart.symm d₂).val.1 = d₂.fst := rfl
     rw [sameCycle_permCongr_iff, hρG_sc, h1, h2]
   refine (graphGenus_le_rotationGenus hrot).trans ?_
   -- 1. Dart count: card TDart + D * N = 4 * D * N * N
@@ -470,7 +471,7 @@ private lemma thickGraph_graphGenus_le {W : Type*} [Finite W] {H : SimpleGraph W
   -- 2. Vertex count: D * N * N ≤ orbitCount ρG
   have hV : D * N * N ≤ orbitCount ρG := by
     let proj : Quotient (SameCycle.setoid ρG) → TV :=
-      Quotient.lift (fun x ↦ x.1.1) (fun _ _ h ↦ (hρG_sc _ _).mp h)
+      Quotient.lift (fun x ↦ x.val.1) (fun _ _ h ↦ (hρG_sc _ _).mp h)
     have hsurj : Function.Surjective proj := fun u ↦
       ⟨Quotient.mk _ ⟨(u, 0), fun h ↦ by simp at h⟩, rfl⟩
     have hle := Nat.card_le_card_of_surjective proj hsurj
@@ -623,10 +624,10 @@ private lemma thickGraph_graphGenus_le {W : Type*} [Finite W] {H : SimpleGraph W
           Quotient.sound (h ▸ h1 g hg _)
         invFun := Quotient.lift (fun y ↦ Quotient.mk'' (eDart.symm y)) fun _ _ ⟨⟨g, hg⟩, h⟩ ↦
           Quotient.sound (h ▸ h2 g hg _)
-        left_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp
-        right_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp }
+        left_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ by simp
+        right_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ by simp }
     exact Nat.card_congr φ.symm
-  have hrel_u : ∀ x y : TDart, x.1.1 = y.1.1 → orbitRel HG TDart x y := fun x y hu ↦ by
+  have hrel_u : ∀ x y : TDart, x.val.1 = y.val.1 → orbitRel HG TDart x y := fun x y hu ↦ by
     obtain ⟨k, hk⟩ := (hρG_sc y x).mpr hu.symm
     exact ⟨⟨ρG ^ k, zpow_mem (Subgroup.subset_closure (Set.mem_insert _ _)) k⟩, hk⟩
   have hrel_step : ∀ (u : TV) (dir : Fin 4) (hv : thickValid N u dir),
@@ -669,7 +670,7 @@ private lemma thickGraph_graphGenus_le {W : Type*} [Finite W] {H : SimpleGraph W
     Quotient.lift (fun d ↦ Quotient.mk'' (fC d)) fun _ _ ⟨⟨g, hg⟩, h⟩ ↦
       Quotient.sound (h ▸ hfC_le g hg _)
   have hC : Nat.card (orbitRel.Quotient HG TDart) ≤ Nat.card (orbitRel.Quotient HH H.Dart) :=
-    Nat.card_le_card_of_surjective qC fun q ↦ Quotient.inductionOn' q fun ⟨⟨⟨⟨d, j⟩, r⟩, dir⟩, hv⟩ ↦
+    Nat.card_le_card_of_surjective qC fun q ↦ Quotient.inductionOn q fun ⟨⟨⟨⟨d, j⟩, r⟩, dir⟩, hv⟩ ↦
       ⟨Quotient.mk'' d, Quotient.sound ((orbitRel HG TDart).symm (by
         have h1 := hrel_u ⟨(((d, j), r), dir), hv⟩ ⟨(((d, j), r), 0), fun h ↦ by simp at h⟩ rfl
         have h2 := hrel_r r.val r.isLt (d, j)
@@ -678,8 +679,9 @@ private lemma thickGraph_graphGenus_le {W : Type*} [Finite W] {H : SimpleGraph W
         exact (orbitRel HG TDart).trans h1 ((orbitRel HG TDart).trans h2 h3)))⟩
   -- 5. Euler characteristic inequality
   have hαG_pm : IsPerfectMatching αG := isPerfectMatching_iff.mpr
-    ⟨fun x ↦ Subtype.ext (Prod.ext (thickStep_step_opp ρ hN0 x.2) (thickOpp_step_opp ρ hN0 x.2)),
-      fun x h ↦ thickStep_ne ρ hN x.2 (congrArg (fun z : TDart ↦ z.1.1) h)⟩
+    ⟨fun x ↦ Subtype.ext (Prod.ext (thickStep_step_opp ρ hN0 x.property)
+        (thickOpp_step_opp ρ hN0 x.property)),
+      fun x h ↦ thickStep_ne ρ hN x.property (congrArg (fun z : TDart ↦ z.val.1) h)⟩
   have hEG := two_mul_involutionEdgeCount_of_isPerfectMatching hαG_pm
   have hEH := two_mul_involutionEdgeCount_of_isPerfectMatching (isPerfectMatching_dartSymmPerm H)
   have hχ : dartEulerChar ρ (dartSymmPerm H) ≤ dartEulerChar ρG αG := by
@@ -723,7 +725,7 @@ private lemma exists_thickening_minor_survival {W : Type*} [Finite W] (H : Simpl
     let S : Set (Fin N) := {r : Fin N | ∃ p : H.Dart × Fin N, Sum.inr (p, r) ∈ X}
     have hle : S.ncard ≤ X.ncard := by
       let f : {x // x ∈ X} → Option (Fin N) := fun x ↦
-        match x.1 with | Sum.inr v => some v.2 | Sum.inl _ => none
+        match x.val with | Sum.inr v => some v.2 | Sum.inl _ => none
       have hsub : some '' S ⊆ Set.range f := by
         rintro _ ⟨r, ⟨p, hp⟩, rfl⟩; exact ⟨⟨Sum.inr (p, r), hp⟩, rfl⟩
       calc S.ncard = (some '' S).ncard :=
@@ -744,7 +746,7 @@ private lemma exists_thickening_minor_survival {W : Type*} [Finite W] (H : Simpl
     let S₂ : Set (Fin N) := Fin.rev '' S₁
     have hle₁ : S₁.ncard ≤ X.ncard := by
       let f : {x // x ∈ X} → Option (Fin N) := fun x ↦
-        match x.1 with | Sum.inr v => some v.1.2 | Sum.inl _ => none
+        match x.val with | Sum.inr v => some v.1.2 | Sum.inl _ => none
       have hsub : some '' S₁ ⊆ Set.range f := by
         rintro _ ⟨j, ⟨d, r, hp⟩, rfl⟩; exact ⟨⟨Sum.inr ((d, j), r), hp⟩, rfl⟩
       calc S₁.ncard = (some '' S₁).ncard :=
@@ -777,7 +779,7 @@ private lemma exists_thickening_minor_survival {W : Type*} [Finite W] (H : Simpl
   let Vc := {v : W_iso × Fin (M + 1) ⊕ (H.Dart × Fin N) × Fin N // v ∈ Xᶜ}
   let B : W → Set Vc := fun w ↦
     if h : ∃ u, H.Adj w u then
-      {v : Vc | ∃ (d : H.Dart) (j r : Fin N), v.1 = Sum.inr ((d, j), r) ∧ d.fst = w ∧
+      {v : Vc | ∃ (d : H.Dart) (j r : Fin N), v.val = Sum.inr ((d, j), r) ∧ d.fst = w ∧
         (r = r₀ ∨ ((j = j₀ ∨ j = j₀.rev) ∧ r.val ≤ r₀.val))}
     else {⟨Sum.inl (⟨w, h⟩, (hiso_ex ⟨w, h⟩).choose), (hiso_ex ⟨w, h⟩).choose_spec⟩}
   refine ⟨B, ?_, ?_, ?_, ?_⟩
@@ -859,13 +861,13 @@ private lemma exists_thickening_minor_survival {W : Type*} [Finite W] (H : Simpl
             dsimp only [r']; omega) hx')
       refine ⟨fun x y ↦ ?_⟩
       have hto : ∀ z : B w, ((G.induce Xᶜ).induce (B w)).Reachable z base := fun z ↦ by
-        have hz := z.2
+        have hz := z.property
         simp only [B, show ∃ u, H.Adj w u from ⟨u₀, hu₀⟩, ↓reduceDIte] at hz
         obtain ⟨d, j, r, heq, hd, hcase⟩ := hz
         rcases hcase with hreq | ⟨hj, hle⟩
         · have hz_eq : z = mkRing (d, j) hd := Subtype.ext (Subtype.ext (heq.trans (hreq ▸ rfl)))
           rw [hz_eq]; exact hring (d, j) hd
-        · have hx : Sum.inr ((d, j), r) ∉ X := heq ▸ z.1.2
+        · have hx : Sum.inr ((d, j), r) ∉ X := heq ▸ z.val.property
           have hz_eq : z = ⟨⟨Sum.inr ((d, j), r), hx⟩, by
               simp only [B, show ∃ u, H.Adj w u from ⟨u₀, hu₀⟩, ↓reduceDIte]
               exact ⟨d, j, r, rfl, hd, Or.inr ⟨hj, hle⟩⟩⟩ := Subtype.ext (Subtype.ext heq)
@@ -876,8 +878,8 @@ private lemma exists_thickening_minor_survival {W : Type*} [Finite W] (H : Simpl
         (hiso_ex ⟨w, hw⟩).choose_spec⟩, by simp [B, hw]⟩
       have _ : Nonempty (B w) := ⟨pt⟩
       refine ⟨fun x y ↦ ?_⟩
-      have hx : x = pt := Subtype.ext (by simpa [B, hw] using x.2)
-      have hy : y = pt := Subtype.ext (by simpa [B, hw] using y.2)
+      have hx : x = pt := Subtype.ext (by simpa [B, hw] using x.property)
+      have hy : y = pt := Subtype.ext (by simpa [B, hw] using y.property)
       rw [hx, hy]
   · intro w₁ w₂ hne; refine Set.disjoint_left.mpr fun v hv₁ hv₂ ↦ ?_
     by_cases h1 : ∃ u, H.Adj w₁ u <;> by_cases h2 : ∃ u, H.Adj w₂ u
@@ -934,14 +936,14 @@ theorem exists_thickening_graphGenus_le_and_isMinor_induce_compl {W : Type u} [F
             (Subgroup.closure ({1, dartSymmPerm (⊥ : SimpleGraph (W_iso × Fin (M + 1)))} :
               Set (Perm (⊥ : SimpleGraph (W_iso × Fin (M + 1))).Dart)))
             (⊥ : SimpleGraph (W_iso × Fin (M + 1))).Dart) :=
-          ⟨fun q ↦ Quotient.inductionOn' q fun d ↦ hempty.elim d⟩
+          ⟨fun q ↦ Quotient.inductionOn q fun d ↦ hempty.elim d⟩
         exact Nat.card_eq_zero.mpr (Or.inl this)
       have hχ : dartEulerChar (1 : Perm (⊥ : SimpleGraph (W_iso × Fin (M + 1))).Dart)
           (dartSymmPerm _) = 0 := by
         rw [dartEulerChar_eq_sum_sub_card, orbitCount_def, orbitCount_def, orbitCount_def]
         have hq : ∀ σ : Perm (⊥ : SimpleGraph (W_iso × Fin (M + 1))).Dart,
             Nat.card (Quotient (SameCycle.setoid σ)) = 0 := fun σ ↦
-          Nat.card_eq_zero.mpr (Or.inl ⟨fun q ↦ Quotient.inductionOn' q fun d ↦ hempty.elim d⟩)
+          Nat.card_eq_zero.mpr (Or.inl ⟨fun q ↦ Quotient.inductionOn q fun d ↦ hempty.elim d⟩)
         rw [hq, hq, hq, Fintype.card_eq_zero]; rfl
       omega
     exact Nat.eq_zero_of_le_zero ((graphGenus_le_rotationGenus hrot).trans (le_of_eq hrg))
@@ -963,8 +965,8 @@ theorem exists_thickening_graphGenus_le_and_isMinor_induce_compl {W : Type u} [F
     exists_thickening_minor_survival H hρ M (e ⁻¹' X) hX'
   let isoC : G₀.induce (e ⁻¹' X)ᶜ ≃g G.induce Xᶜ :=
     { toEquiv :=
-        { toFun := fun z ↦ ⟨e z.1, z.2⟩
-          invFun := fun z ↦ ⟨e.symm z.1, fun h ↦ z.2 (by simpa [Set.mem_preimage] using h)⟩
+        { toFun := fun z ↦ ⟨e z.val, z.property⟩
+          invFun := fun z ↦ ⟨e.symm z.val, fun h ↦ z.property (by simpa [Set.mem_preimage] using h)⟩
           left_inv := fun _ ↦ Subtype.ext (e.symm_apply_apply _)
           right_inv := fun _ ↦ Subtype.ext (e.apply_symm_apply _) }
       map_rel_iff' := fun {a b} ↦ iso.map_rel_iff }

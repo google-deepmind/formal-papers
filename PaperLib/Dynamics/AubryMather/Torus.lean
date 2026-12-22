@@ -492,14 +492,15 @@ theorem measurable_torusToFundamental : Measurable (torusToFundamental (d := d))
   have hcoord : Measurable (fun z : UnitAddTorus (Fin d) ↦
       fun i : Fin d ↦ (AddCircle.equivIco (1 : ℝ) 0 (z i) : ℝ)) := by
     refine Measurable.of_eval fun i ↦ ?_
-    exact measurable_subtype_coe.comp
+    exact measurable_subtypeVal.comp
       ((AddCircle.measurableEquivIco (1 : ℝ) 0).measurable.comp (measurable_pi_apply i))
   exact (EuclideanSpace.equiv (Fin d) ℝ).symm.continuous.measurable.comp hcoord
 
 /-- Every value of `Dynamics.torusToFundamental` lies in `fundamentalCube d`. -/
 theorem torusToFundamental_mem (z : UnitAddTorus (Fin d)) :
     torusToFundamental z ∈ fundamentalCube d := fun i ↦ by
-  simpa only [torusToFundamental_apply, zero_add] using (AddCircle.equivIco (1 : ℝ) 0 (z i)).2
+  simpa only [torusToFundamental_apply,
+    zero_add] using (AddCircle.equivIco (1 : ℝ) 0 (z i)).property
 
 /-- `Dynamics.torusToFundamental` is a right inverse of `Dynamics.toUnitAddTorus`. -/
 @[simp]

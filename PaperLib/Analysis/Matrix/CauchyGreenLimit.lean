@@ -40,6 +40,11 @@ Eulerian rate-of-strain tensors, together with Lipschitz `C¹` flow specializati
   specialization to spatial Jacobians of globally Lipschitz `C¹` autonomous flows.
 - `Matrix.ftle_limit_diagonal_fin_two_witness`, `Matrix.ftle_limit_shear_fin_two_witness`:
   non-vacuity and non-normal shear witnesses on `Fin 2`.
+
+## References
+
+* Erik M. Bollt, Shane D. Ross, *Is the Finite-Time Lyapunov Exponent Field a Koopman
+  Eigenfunction?*, arXiv:2109.12163 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import PaperLib.Analysis.EllipticBoundaryContinuity.StampacchiaRegularity.OscillationUpgrade
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Layercake
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.MaximumPrinciple.Weak
 import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
@@ -67,7 +68,7 @@ theorem w1pTrunc_sub_smul_mem_range_extendByZeroL
     (hu1 : ∀ᵐ x ∂mu.restrict B, W1p.value (u : W1p mu B 2) x ≤ 1)
     {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     (⟨w1pTrunc ht0 (u : W1p mu B 2),
-      w1pTrunc_mem_w1p0Submodule ht0 u.2⟩ : W1p0 mu B 2) - t • u ∈
+      w1pTrunc_mem_w1p0Submodule ht0 u.property⟩ : W1p0 mu B 2) - t • u ∈
       Set.range (W1p0.extendByZeroL (mu := mu) (p := 2)
         (Omega := ⟨(B : Set _) \ K, B.isOpen.sdiff hK.isClosed⟩) (Omega' := B) sdiff_subset) := by
   let U : Opens (EuclideanSpace ℝ ι) := ⟨(B : Set _) \ K, B.isOpen.sdiff hK.isClosed⟩
@@ -75,19 +76,19 @@ theorem w1pTrunc_sub_smul_mem_range_extendByZeroL
   let Φ : W1p0 mu B 2 → W1p0 mu B 2 := fun v ↦
     let v₁ : W1p mu B 2 := w1pTrunc zero_le_one (v : W1p mu B 2)
     ⟨w1pTrunc ht0 v₁,
-      w1pTrunc_mem_w1p0Submodule ht0 (w1pTrunc_mem_w1p0Submodule zero_le_one v.2)⟩ -
-      t • ⟨v₁, w1pTrunc_mem_w1p0Submodule zero_le_one v.2⟩
+      w1pTrunc_mem_w1p0Submodule ht0 (w1pTrunc_mem_w1p0Submodule zero_le_one v.property)⟩ -
+      t • ⟨v₁, w1pTrunc_mem_w1p0Submodule zero_le_one v.property⟩
   have hΦ_cont : Continuous Φ := by
     have h1 : Continuous (fun v : W1p0 mu B 2 ↦
         (⟨w1pTrunc zero_le_one (v : W1p mu B 2),
-          w1pTrunc_mem_w1p0Submodule zero_le_one v.2⟩ : W1p0 mu B 2)) :=
-      ((continuous_w1pTrunc zero_le_one).comp continuous_subtype_val).subtype_mk _
+          w1pTrunc_mem_w1p0Submodule zero_le_one v.property⟩ : W1p0 mu B 2)) :=
+      ((continuous_w1pTrunc zero_le_one).comp continuous_subtypeVal).subtype_mk _
     have h2 : Continuous (fun v : W1p0 mu B 2 ↦
         (⟨w1pTrunc ht0 (w1pTrunc zero_le_one (v : W1p mu B 2)),
           w1pTrunc_mem_w1p0Submodule ht0
-            (w1pTrunc_mem_w1p0Submodule zero_le_one v.2)⟩ : W1p0 mu B 2)) :=
+            (w1pTrunc_mem_w1p0Submodule zero_le_one v.property)⟩ : W1p0 mu B 2)) :=
       ((continuous_w1pTrunc ht0).comp
-        ((continuous_w1pTrunc zero_le_one).comp continuous_subtype_val)).subtype_mk _
+        ((continuous_w1pTrunc zero_le_one).comp continuous_subtypeVal)).subtype_mk _
     exact h2.sub (h1.const_smul t)
   have hrange_closed : IsClosed (Set.range (W1p0.extendByZeroL (mu := mu) (p := 2) hU)) := by
     have hisom : Isometry (W1p0.extendByZeroL (mu := mu) (p := 2) hU) :=
@@ -151,7 +152,7 @@ theorem w1pTrunc_sub_smul_mem_range_extendByZeroL
     · rw [indicator_of_notMem hxU]
       exact (hx0 fun hxF ↦ hxU (hF_sub hxF)).symm
   have hΦu_eq : Φ u =
-      ⟨w1pTrunc ht0 (u : W1p mu B 2), w1pTrunc_mem_w1p0Submodule ht0 u.2⟩ - t • u := by
+      ⟨w1pTrunc ht0 (u : W1p mu B 2), w1pTrunc_mem_w1p0Submodule ht0 u.property⟩ - t • u := by
     apply Subtype.ext
     change w1pTrunc ht0 (w1pTrunc zero_le_one (u : W1p mu B 2)) -
         t • w1pTrunc zero_le_one (u : W1p mu B 2) =
@@ -188,7 +189,7 @@ theorem capPotential_energy_w1pTrunc_eq
         w1pTrunc ht0 (w : W1p mu B 2) - t • (w : W1p mu B 2) := congrArg Subtype.val hz
     rw [← hcoe, ← energyFormH1_restrictL a 0 0 hU (w : W1p mu B 2) z]
     exact capPotential_isHarmonic_sdiff hB hK hKB hell ha hsym z
-  rw [energyFormH1_sub_right_capacitary_potential hcoeff, energyFormH1_smul_right] at hharm
+  rw [energyFormH1_sub_right hcoeff, energyFormH1_smul_right] at hharm
   have hcross : energyFormH1 a 0 0 (w : W1p mu B 2) (w1pTrunc ht0 (w : W1p mu B 2)) =
       t * energyFormH1 a 0 0 (w : W1p mu B 2) (w : W1p mu B 2) := sub_eq_zero.mp hharm
   rw [← hcross, energyFormH1_zero_zero_eq_setIntegral, energyFormH1_zero_zero_eq_setIntegral]
@@ -251,7 +252,9 @@ theorem capPotential_meas_level_le [Nonempty ι] (hcard : 3 ≤ Fintype.card ι)
   have hnm2 : (0 : ℝ) < (n : ℝ) - 2 := by linarith
   have hE_nn : 0 ≤ E :=
     (mul_nonneg hell.pos.le (sq_nonneg _)).trans
-      (mul_norm_gradient_sq_le_energyFormH1_self hell ha (w : W1p mu B 2))
+      (hell.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (b := 0) (c := 0) (gamma := 0)
+        ha aestronglyMeasurable_const (fun _ _ ↦ rfl) (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl)
+        (w : W1p mu B 2))
   by_cases ht1 : 1 < t
   · have hnull : mu.restrict (B : Set _) {x | t ≤ W1p.value (w : W1p mu B 2) x} = 0 :=
       measure_mono_null (fun x (hx : t ≤ _) ↦ not_le_of_gt (ht1.trans_le hx))
@@ -264,9 +267,11 @@ theorem capPotential_meas_level_le [Nonempty ι] (hcard : 3 ≤ Fintype.card ι)
   obtain ⟨hpstar_ne_top, hexp⟩ := critical_sobolev_exp hcard
   let wt : W1p mu B 2 := w1pTrunc ht.le (w : W1p mu B 2)
   have hsob := W1p.eLpNorm_value_le_mul_enorm_gradient (mu := mu) (Omega := B) (p := 2)
-    (pstar := pstar) hpstar_ne_top hexp (w1pTrunc_mem_w1p0Submodule ht.le w.2)
+    (pstar := pstar) hpstar_ne_top hexp (w1pTrunc_mem_w1p0Submodule ht.le w.property)
   have hgrad_wt : ‖W1p.gradient wt‖ ^ 2 ≤ t * E / lam := by
-    have h1 := mul_norm_gradient_sq_le_energyFormH1_self hell ha wt
+    have h1 := hell.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (b := 0) (c := 0)
+      (gamma := 0) ha aestronglyMeasurable_const (fun _ _ ↦ rfl) (fun _ _ ↦ by simp)
+      (fun _ _ ↦ le_rfl) wt
     have h2 := capPotential_energy_w1pTrunc_eq hB hK hKB hell ha hsym ht.le ht1
     rw [le_div_iff₀ hell.pos]; linarith
   have hgrad_norm : ‖W1p.gradient wt‖ ≤ Real.sqrt (t * E) / Real.sqrt lam := by
@@ -362,7 +367,9 @@ theorem capPotential_setIntegral_ball_le [Nonempty ι] (hcard : 3 ≤ Fintype.ca
       (Measure.restrict_mono hball le_rfl)).integrable one_le_two
   have hE_nn : 0 ≤ E :=
     (mul_nonneg hell.pos.le (sq_nonneg _)).trans
-      (mul_norm_gradient_sq_le_energyFormH1_self hell ha (w : W1p mu B 2))
+      (hell.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (b := 0) (c := 0) (gamma := 0)
+        ha aestronglyMeasurable_const (fun _ _ ↦ rfl) (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl)
+        (w : W1p mu B 2))
   rcases hE_nn.eq_or_lt with hE0 | hE_pos
   · obtain ⟨c₀, hc₀, hcoerc⟩ := exists_poincare_coercive_constant (mu := mu) hB hell.pos
     have hw0 := value_eq_zero_of_energyFormH1_self_nonpos hc₀
@@ -532,7 +539,9 @@ theorem exists_capPotential_ae_le_mul_cap_div [Nonempty ι] (hcard : 3 ≤ Finty
   have hL1 := capPotential_setIntegral_ball_le hcard hB hK hKB hell ha hsym (by positivity) hball
   have hE_nn : 0 ≤ energyFormH1 a 0 0 (w : W1p mu B 2) (w : W1p mu B 2) :=
     (mul_nonneg hell.pos.le (sq_nonneg _)).trans
-      (mul_norm_gradient_sq_le_energyFormH1_self hell ha (w : W1p mu B 2))
+      (hell.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (b := 0) (c := 0) (gamma := 0)
+        ha aestronglyMeasurable_const (fun _ _ ↦ rfl) (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl)
+        (w : W1p mu B 2))
   have hE_le : energyFormH1 a 0 0 (w : W1p mu B 2) (w : W1p mu B 2) ≤
       max Lam lam * (dirichletCapacity mu K B).toReal :=
     (capPotential_energy_comparable_dirichletCapacity hB hK hKB hell ha hsym).2.trans
@@ -575,10 +584,8 @@ theorem w1p_value_const_ae
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
     {B : Opens E} [IsFiniteMeasure (mu.restrict (B : Set E))] (c : ℝ) :
-    ∀ᵐ x ∂mu.restrict (B : Set E), W1p.value (W1p.const c : W1p mu B 2) x = c := by
-  rw [W1p.value_const]
-  filter_upwards [Lp.coeFn_const 2 (mu.restrict (B : Set E)) c] with x hx
-  exact hx
+    ∀ᵐ x ∂mu.restrict (B : Set E), W1p.value (W1p.const c : W1p mu B 2) x = c :=
+  W1p.value_const_ae c
 
 /-- Zero-extending a nonnegative `W_0^{1,2}(U)` function to a larger open set `B ≥ U` preserves
 almost-everywhere nonnegativity. -/
@@ -587,16 +594,8 @@ theorem w1p0_extendByZeroL_nonneg_ae
     [MeasurableSpace E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
     {U B : Opens E} (hUB : U ≤ B) (v : W1p0 mu U 2)
     (hv : ∀ᵐ x ∂mu.restrict U, 0 ≤ W1p.value (v : W1p mu U 2) x) :
-    ∀ᵐ x ∂mu.restrict B, 0 ≤ W1p.value (W1p0.extendByZeroL hUB v : W1p mu B 2) x := by
-  rw [W1p0.value_extendByZeroL hUB v]
-  have h2 := coeFn_extendByZeroLpₗᵢ ℝ U.isOpen.measurableSet.nullMeasurableSet hUB
-    (W1p.value (v : W1p mu U 2))
-  have h3 := (ae_restrict_iff' U.isOpen.measurableSet).mp hv
-  filter_upwards [h2, ae_restrict_of_ae (s := (B : Set E)) h3] with x hx1 hx2
-  rw [hx1]
-  by_cases hxU : x ∈ (U : Set E)
-  · rw [indicator_of_mem hxU]; exact hx2 hxU
-  · rw [indicator_of_notMem hxU]
+    ∀ᵐ x ∂mu.restrict B, 0 ≤ W1p.value (W1p0.extendByZeroL hUB v : W1p mu B 2) x :=
+  W1p0.ae_nonneg_value_extendByZeroL hUB hv
 
 /-- Restricting the global zero-extension of `H0 ∈ W_0^{1,2}(Omega)` to an open set `B` gives
 `Omega.indicator (W1p.value H0)` almost everywhere on `B`. -/
@@ -607,17 +606,8 @@ theorem w1p_value_restrictL_extendByZeroL_ae
     ∀ᵐ x ∂mu.restrict B,
       W1p.value (W1p.restrictL (le_top : B ≤ ⊤)
         (W1p0.extendByZeroL (le_top : Omega ≤ ⊤) H0 : W1p mu ⊤ 2)) x =
-        (Omega : Set E).indicator (W1p.value (H0 : W1p mu Omega 2)) x := by
-  have hres := W1p.value_restrictL_ae (le_top : B ≤ ⊤)
-    (W1p0.extendByZeroL (le_top : Omega ≤ ⊤) H0 : W1p mu ⊤ 2)
-  have h2 : ∀ᵐ x ∂mu.restrict (⊤ : Opens E),
-      W1p.value (W1p0.extendByZeroL (le_top : Omega ≤ ⊤) H0 : W1p mu ⊤ 2) x =
-        (Omega : Set E).indicator (W1p.value (H0 : W1p mu Omega 2)) x := by
-    rw [W1p0.value_extendByZeroL (le_top : Omega ≤ ⊤) H0]
-    exact coeFn_extendByZeroLpₗᵢ ℝ Omega.isOpen.measurableSet.nullMeasurableSet
-      (le_top : Omega ≤ ⊤) _
-  filter_upwards [hres, ae_restrict_of_ae_restrict_of_subset (le_top : B ≤ ⊤) h2] with x h1 h2x
-  exact h1.trans h2x
+        (Omega : Set E).indicator (W1p.value (H0 : W1p mu Omega 2)) x :=
+  W1p0.value_restrictL_extendByZeroL_ae (le_top : Omega ≤ ⊤) (le_top : B ≤ ⊤) H0
 
 /-- Subtracting a constant from the left argument leaves `energyFormH1 a 0 0` unchanged. -/
 theorem energyFormH1_sub_const_left
@@ -626,8 +616,7 @@ theorem energyFormH1_sub_const_left
     (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (u v : W1p mu B 2) (c : ℝ) :
     energyFormH1 a 0 0 (u - W1p.const c) v = energyFormH1 a 0 0 u v := by
   have hgrad : W1p.gradient (u - W1p.const c) = W1p.gradient u := by
-    rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply,
-      W1p.gradient_const, sub_zero]
+    rw [map_sub, W1p.gradient_const, sub_zero]
   rw [energyFormH1_zero_zero_eq_setIntegral, energyFormH1_zero_zero_eq_setIntegral, hgrad]
 
 /-- Evaluating `energyFormH1 a 0 0` on `W1p.const c - t • u` on the left scales by `-t`. -/
@@ -637,8 +626,7 @@ theorem energyFormH1_const_sub_smul_left
     (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (c t : ℝ) (u v : W1p mu B 2) :
     energyFormH1 a 0 0 (W1p.const c - t • u) v = -t * energyFormH1 a 0 0 u v := by
   have hgrad : W1p.gradient (W1p.const c - t • u) = (-t) • W1p.gradient u := by
-    rw [← W1p.gradientL_apply, map_sub, map_smul, W1p.gradientL_apply, W1p.gradientL_apply,
-      W1p.gradient_const, zero_sub, neg_smul]
+    rw [map_sub, map_smul, W1p.gradient_const, zero_sub, neg_smul]
   rw [energyFormH1_zero_zero_eq_setIntegral, energyFormH1_zero_zero_eq_setIntegral,
     hgrad, ← integral_const_mul]
   refine integral_congr_ae ?_

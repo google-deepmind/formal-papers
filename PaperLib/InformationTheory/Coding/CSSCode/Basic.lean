@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Finset.SymmDiff
+public import PaperLib.InformationTheory.Coding.TannerGraph
 public import TauCeti.InformationTheory.Coding.Basic
 public import TauCeti.InformationTheory.Coding.EuclideanDual
 public import TauCeti.InformationTheory.Coding.Matrix
@@ -24,8 +25,9 @@ import TauCeti.InformationTheory.Coding.GeneratorParityCheck
 This module formalizes the combinatorial and linear-algebraic foundations of
 Calderbank–Shor–Steane (CSS) quantum error-correcting codes over binary check matrices:
 
-1. **Matrix Tanner graphs (`Matrix.tannerGraph`)**: the bipartite simple graph on `ι ⊕ ρ` induced
-   by nonzero entries of a matrix `H : Matrix ρ ι R`, with full adjacency, bipartition,
+1. **Matrix Tanner graphs (`Matrix.tannerGraph`)**: delegates to the canonical bipartite simple
+   graph `InformationTheory.tannerGraph` on `ι ⊕ ρ` from
+   `PaperLib.InformationTheory.Coding.TannerGraph`, with full adjacency, bipartition,
    neighbor-finset, and degree APIs.
 2. **Binary coordinate supports and ordered-monoid even-cardinality sums**:
    `QuantumCoding.CSSCode.support`, `QuantumCoding.CSSCode.ofSupport`, symmetric-difference
@@ -93,9 +95,14 @@ The Hilbert-space realization on `QubitSpace n` and the Steane `[[7, 1, 3]]` wit
   `QuantumCoding.CSSCode.two_mul_hammingNorm_lt_zDistENat_implies_mem_zStabilizerCode`.
 * `QuantumCoding.CSSCode.xTannerGraph`, `QuantumCoding.CSSCode.zTannerGraph`,
   `QuantumCoding.CSSCode.tannerGraph`, `QuantumCoding.CSSCode.tannerGraph_isBipartiteWith`.
+
+## References
+
+* Shouzhen Gu, Mehdi Soleimanifar, *Power and Limitations of Linear Programming Decoder for
+  Quantum LDPC Codes*, arXiv:2508.04769 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset Matrix TauCeti
 
@@ -109,14 +116,8 @@ variable {ι ρ R : Type*} [Zero R]
 
 /-- The bipartite Tanner graph of a check matrix `H : Matrix ρ ι R` on `ι ⊕ ρ`, with variable
 nodes `Sum.inl i` and check nodes `Sum.inr j` adjacent when `H j i ≠ 0`. -/
-def tannerGraph (H : Matrix ρ ι R) : SimpleGraph (ι ⊕ ρ) where
-  Adj
-    | .inl i, .inr j => H j i ≠ 0
-    | .inr j, .inl i => H j i ≠ 0
-    | .inl _, .inl _ => False
-    | .inr _, .inr _ => False
-  symm := ⟨by rintro (i | j) (i' | j') h <;> exact h⟩
-  loopless := ⟨by rintro (i | j) <;> exact id⟩
+abbrev tannerGraph (H : Matrix ρ ι R) : SimpleGraph (ι ⊕ ρ) :=
+  InformationTheory.tannerGraph H
 
 /-- Definitional expansion of `Matrix.tannerGraph`. -/
 theorem tannerGraph_def (H : Matrix ρ ι R) :
@@ -127,60 +128,43 @@ theorem tannerGraph_def (H : Matrix ρ ι R) :
           | .inl _, .inl _ => False
           | .inr _, .inr _ => False
         symm := ⟨by rintro (i | j) (i' | j') h <;> exact h⟩
-        loopless := ⟨by rintro (i | j) <;> exact id⟩ } :=
-  rfl
+        loopless := ⟨by rintro (i | j) <;> exact id⟩ } := by
+  ext (i | j) (i' | j') <;> rfl
 
 /-- Adjacency between a variable node `inl i` and a check node `inr j` in `H.tannerGraph`. -/
-@[simp, grind =]
+@[grind =]
 theorem tannerGraph_adj_inl_inr (H : Matrix ρ ι R) (i : ι) (j : ρ) :
     H.tannerGraph.Adj (.inl i) (.inr j) ↔ H j i ≠ 0 :=
-  Iff.rfl
+  InformationTheory.tannerGraph_adj_inl_inr H i j
 
 /-- Adjacency between a check node `inr j` and a variable node `inl i` in `H.tannerGraph`. -/
-@[simp, grind =]
+@[grind =]
 theorem tannerGraph_adj_inr_inl (H : Matrix ρ ι R) (j : ρ) (i : ι) :
     H.tannerGraph.Adj (.inr j) (.inl i) ↔ H j i ≠ 0 :=
-  Iff.rfl
+  InformationTheory.tannerGraph_adj_inr_inl H j i
 
 /-- Variable nodes in `H.tannerGraph` are never adjacent to one another. -/
-@[simp, grind =]
+@[grind =]
 theorem tannerGraph_adj_inl_inl (H : Matrix ρ ι R) (i₁ i₂ : ι) :
     H.tannerGraph.Adj (.inl i₁) (.inl i₂) ↔ False :=
-  Iff.rfl
+  iff_false_intro (InformationTheory.not_tannerGraph_adj_inl_inl H i₁ i₂)
 
 /-- Check nodes in `H.tannerGraph` are never adjacent to one another. -/
-@[simp, grind =]
+@[grind =]
 theorem tannerGraph_adj_inr_inr (H : Matrix ρ ι R) (j₁ j₂ : ρ) :
     H.tannerGraph.Adj (.inr j₁) (.inr j₂) ↔ False :=
-  Iff.rfl
-
-/-- Decidable adjacency instance for `Matrix.tannerGraph` when entries have decidable equality. -/
-instance instDecidableRelTannerGraphAdj [DecidableEq R] (H : Matrix ρ ι R) :
-    DecidableRel H.tannerGraph.Adj
-  | .inl i, .inr j => inferInstanceAs (Decidable (H j i ≠ 0))
-  | .inr j, .inl i => inferInstanceAs (Decidable (H j i ≠ 0))
-  | .inl _, .inl _ => isFalse id
-  | .inr _, .inr _ => isFalse id
+  iff_false_intro (InformationTheory.not_tannerGraph_adj_inr_inr H j₁ j₂)
 
 /-- `H.tannerGraph` is bipartite with parts `Set.range Sum.inl` (variables) and
 `Set.range Sum.inr` (checks). -/
 theorem tannerGraph_isBipartiteWith (H : Matrix ρ ι R) :
     H.tannerGraph.IsBipartiteWith (Set.range (Sum.inl : ι → ι ⊕ ρ))
-      (Set.range (Sum.inr : ρ → ι ⊕ ρ)) where
-  disjoint := by
-    rw [Set.disjoint_left]
-    rintro _ ⟨i, rfl⟩ ⟨j, h⟩
-    cases h
-  mem_of_adj := by
-    rintro (i | j) (i' | j') hadj
-    · exact False.elim ((tannerGraph_adj_inl_inl H i i').mp hadj)
-    · exact Or.inl ⟨⟨i, rfl⟩, ⟨j', rfl⟩⟩
-    · exact Or.inr ⟨⟨j, rfl⟩, ⟨i', rfl⟩⟩
-    · exact False.elim ((tannerGraph_adj_inr_inr H j j').mp hadj)
+      (Set.range (Sum.inr : ρ → ι ⊕ ρ)) :=
+  InformationTheory.tannerGraph_isBipartiteWith H
 
 /-- `H.tannerGraph` is bipartite. -/
 theorem tannerGraph_isBipartite (H : Matrix ρ ι R) : H.tannerGraph.IsBipartite :=
-  H.tannerGraph_isBipartiteWith.isBipartite
+  InformationTheory.tannerGraph_isBipartite H
 
 /-- The neighbor finset of a variable node `inl i` in `H.tannerGraph` consists of the checks `j`
 with `H j i ≠ 0`, embedded via `Sum.inr`. -/
@@ -188,7 +172,10 @@ theorem tannerGraph_neighborFinset_inl [Fintype ρ] [DecidableEq R] (H : Matrix 
     [Fintype (H.tannerGraph.neighborSet (.inl i))] :
     H.tannerGraph.neighborFinset (.inl i) =
       (Finset.univ.filter fun j : ρ ↦ H j i ≠ 0).map Function.Embedding.inr := by
-  ext (i' | j) <;> simp
+  rw [InformationTheory.tannerGraph_neighborFinset_inl]
+  congr 1
+  ext j
+  simp [InformationTheory.mem_cnNeighbors_iff]
 
 /-- The neighbor finset of a check node `inr j` in `H.tannerGraph` consists of the variables `i`
 with `H j i ≠ 0`, embedded via `Sum.inl`. -/
@@ -196,7 +183,8 @@ theorem tannerGraph_neighborFinset_inr [Fintype ι] [DecidableEq R] (H : Matrix 
     [Fintype (H.tannerGraph.neighborSet (.inr j))] :
     H.tannerGraph.neighborFinset (.inr j) =
       (Finset.univ.filter fun i : ι ↦ H j i ≠ 0).map Function.Embedding.inl := by
-  ext (i | j') <;> simp
+  rw [InformationTheory.tannerGraph_neighborFinset_inr]
+  rfl
 
 /-- The degree of a variable node `inl i` in `H.tannerGraph` equals `hammingNorm (H.col i)`. -/
 theorem tannerGraph_degree_inl [Fintype ρ] [DecidableEq R] (H : Matrix ρ ι R) (i : ι)
@@ -280,6 +268,7 @@ section BinarySupport
 variable {Q : Type*}
 
 /-- Coordinate support `Finset` of a binary vector `v : Q → ZMod 2`. -/
+@[expose]
 def support [Fintype Q] (v : Q → ZMod 2) : Finset Q :=
   Finset.univ.filter fun i ↦ v i ≠ 0
 
@@ -289,6 +278,7 @@ theorem support_def [Fintype Q] (v : Q → ZMod 2) :
   rfl
 
 /-- Characteristic binary vector of a finset `S : Finset Q`. -/
+@[expose]
 def ofSupport [DecidableEq Q] (S : Finset Q) : Q → ZMod 2 :=
   fun i ↦ if i ∈ S then 1 else 0
 
@@ -407,6 +397,7 @@ variable {Q C_X C_Z : Type*}
 
 /-- A CSS code satisfies the commutativity condition when `C.hX * C.hZᵀ = 0`, equivalently every
 `X`-check row and `Z`-check row overlap in an even number of qubits. -/
+@[expose]
 def Commutes [Fintype Q] (C : CSSCode Q C_X C_Z) : Prop :=
   C.hX * C.hZᵀ = 0
 
@@ -451,6 +442,7 @@ theorem Commutes.hZ_mul_hX_transpose [Fintype Q] {C : CSSCode Q C_X C_Z}
   C.commutes_iff_hZ_mul_hX_transpose.mp hC
 
 /-- Qubit support of the `j`-th `X`-check generator. -/
+@[expose]
 def xSupport [Fintype Q] (C : CSSCode Q C_X C_Z) (j : C_X) : Finset Q :=
   support (C.hX.row j)
 
@@ -460,6 +452,7 @@ theorem xSupport_def [Fintype Q] (C : CSSCode Q C_X C_Z) (j : C_X) :
   rfl
 
 /-- Qubit support of the `k`-th `Z`-check generator. -/
+@[expose]
 def zSupport [Fintype Q] (C : CSSCode Q C_X C_Z) (k : C_Z) : Finset Q :=
   support (C.hZ.row k)
 
@@ -469,6 +462,7 @@ theorem zSupport_def [Fintype Q] (C : CSSCode Q C_X C_Z) (k : C_Z) :
   rfl
 
 /-- `X`-checks incident to qubit `i`. -/
+@[expose]
 def xChecksOf [Fintype C_X] (C : CSSCode Q C_X C_Z) (i : Q) : Finset C_X :=
   support (C.hX.col i)
 
@@ -478,6 +472,7 @@ theorem xChecksOf_def [Fintype C_X] (C : CSSCode Q C_X C_Z) (i : Q) :
   rfl
 
 /-- `Z`-checks incident to qubit `i`. -/
+@[expose]
 def zChecksOf [Fintype C_Z] (C : CSSCode Q C_X C_Z) (i : Q) : Finset C_Z :=
   support (C.hZ.col i)
 
@@ -487,6 +482,7 @@ theorem zChecksOf_def [Fintype C_Z] (C : CSSCode Q C_X C_Z) (i : Q) :
   rfl
 
 /-- Weight of the `j`-th `X`-check generator. -/
+@[expose]
 def xCheckWeight [Fintype Q] (C : CSSCode Q C_X C_Z) (j : C_X) : ℕ :=
   (C.xSupport j).card
 
@@ -496,6 +492,7 @@ theorem xCheckWeight_def [Fintype Q] (C : CSSCode Q C_X C_Z) (j : C_X) :
   rfl
 
 /-- Weight of the `k`-th `Z`-check generator. -/
+@[expose]
 def zCheckWeight [Fintype Q] (C : CSSCode Q C_X C_Z) (k : C_Z) : ℕ :=
   (C.zSupport k).card
 
@@ -505,6 +502,7 @@ theorem zCheckWeight_def [Fintype Q] (C : CSSCode Q C_X C_Z) (k : C_Z) :
   rfl
 
 /-- `X`-check degree of qubit `i`. -/
+@[expose]
 def xCheckDegree [Fintype C_X] (C : CSSCode Q C_X C_Z) (i : Q) : ℕ :=
   (C.xChecksOf i).card
 
@@ -514,6 +512,7 @@ theorem xCheckDegree_def [Fintype C_X] (C : CSSCode Q C_X C_Z) (i : Q) :
   rfl
 
 /-- `Z`-check degree of qubit `i`. -/
+@[expose]
 def zCheckDegree [Fintype C_Z] (C : CSSCode Q C_X C_Z) (i : Q) : ℕ :=
   (C.zChecksOf i).card
 
@@ -605,6 +604,7 @@ section CodesAndLinearAlgebra
 variable {Q C_X C_Z : Type*}
 
 /-- Classical binary linear code generated by the rows of `C.hX`. -/
+@[expose]
 noncomputable def xStabilizerCode [Fintype C_X] (C : CSSCode Q C_X C_Z) :
     LinearCode (ZMod 2) Q :=
   C.hX.generatedBy
@@ -615,6 +615,7 @@ theorem xStabilizerCode_def [Fintype C_X] (C : CSSCode Q C_X C_Z) :
   rfl
 
 /-- Classical binary linear code generated by the rows of `C.hZ`. -/
+@[expose]
 noncomputable def zStabilizerCode [Fintype C_Z] (C : CSSCode Q C_X C_Z) :
     LinearCode (ZMod 2) Q :=
   C.hZ.generatedBy
@@ -625,6 +626,7 @@ theorem zStabilizerCode_def [Fintype C_Z] (C : CSSCode Q C_X C_Z) :
   rfl
 
 /-- Classical binary linear code checked by `C.hX` (the `Z`-normalizer words). -/
+@[expose]
 noncomputable def zNormalizerCode [Fintype Q] (C : CSSCode Q C_X C_Z) :
     LinearCode (ZMod 2) Q :=
   C.hX.checkedBy
@@ -635,6 +637,7 @@ theorem zNormalizerCode_def [Fintype Q] (C : CSSCode Q C_X C_Z) :
   rfl
 
 /-- Classical binary linear code checked by `C.hZ` (the `X`-normalizer words). -/
+@[expose]
 noncomputable def xNormalizerCode [Fintype Q] (C : CSSCode Q C_X C_Z) :
     LinearCode (ZMod 2) Q :=
   C.hZ.checkedBy
@@ -645,6 +648,7 @@ theorem xNormalizerCode_def [Fintype Q] (C : CSSCode Q C_X C_Z) :
   rfl
 
 /-- Syndrome of a `Z`-type error `e` against the `X`-checks `C.hX`. -/
+@[expose]
 def zSyndrome [Fintype Q] (C : CSSCode Q C_X C_Z) (e : Q → ZMod 2) : C_X → ZMod 2 :=
   C.hX *ᵥ e
 
@@ -654,6 +658,7 @@ theorem zSyndrome_def [Fintype Q] (C : CSSCode Q C_X C_Z) (e : Q → ZMod 2) :
   rfl
 
 /-- Syndrome of an `X`-type error `e` against the `Z`-checks `C.hZ`. -/
+@[expose]
 def xSyndrome [Fintype Q] (C : CSSCode Q C_X C_Z) (e : Q → ZMod 2) : C_Z → ZMod 2 :=
   C.hZ *ᵥ e
 
@@ -663,13 +668,13 @@ theorem xSyndrome_def [Fintype Q] (C : CSSCode Q C_X C_Z) (e : Q → ZMod 2) :
   rfl
 
 /-- Membership characterization for `xStabilizerCode`. -/
-@[simp, grind =]
+@[grind =]
 theorem mem_xStabilizerCode_iff [Fintype C_X] (C : CSSCode Q C_X C_Z) (v : Q → ZMod 2) :
     v ∈ C.xStabilizerCode ↔ ∃ a : C_X → ZMod 2, a ᵥ* C.hX = v := by
   rw [xStabilizerCode_def, Matrix.mem_generatedBy_iff]
 
 /-- Membership characterization for `zStabilizerCode`. -/
-@[simp, grind =]
+@[grind =]
 theorem mem_zStabilizerCode_iff [Fintype C_Z] (C : CSSCode Q C_X C_Z) (v : Q → ZMod 2) :
     v ∈ C.zStabilizerCode ↔ ∃ a : C_Z → ZMod 2, a ᵥ* C.hZ = v := by
   rw [zStabilizerCode_def, Matrix.mem_generatedBy_iff]
@@ -762,6 +767,7 @@ theorem Commutes.even_card_xSupport_inter_support_of_mem_zStabilizerCode [Fintyp
 
 /-- The number of logical qubits encoded by a CSS code:
 `k = |Q| - rank(hX) - rank(hZ)`. -/
+@[expose]
 noncomputable def logicalDim [Fintype Q] (C : CSSCode Q C_X C_Z) : ℕ :=
   Fintype.card Q - C.hX.rank - C.hZ.rank
 
@@ -852,6 +858,7 @@ variable {Q C_X C_Z : Type*}
 
 /-- Extended-natural-number `Z`-distance of a CSS code: the infimum of Hamming weights of
 vectors in `C.zNormalizerCode \ C.zStabilizerCode` (taking value `⊤` when empty, e.g. `k = 0`). -/
+@[expose]
 noncomputable def zDistENat [Fintype Q] [Fintype C_Z] (C : CSSCode Q C_X C_Z) : ℕ∞ :=
   sInf ((fun v : Q → ZMod 2 ↦ (hammingNorm v : ℕ∞)) ''
     ((C.zNormalizerCode : Set (Q → ZMod 2)) \ C.zStabilizerCode))
@@ -864,6 +871,7 @@ theorem zDistENat_def [Fintype Q] [Fintype C_Z] (C : CSSCode Q C_X C_Z) :
 
 /-- Extended-natural-number `X`-distance of a CSS code: the infimum of Hamming weights of
 vectors in `C.xNormalizerCode \ C.xStabilizerCode` (taking value `⊤` when empty, e.g. `k = 0`). -/
+@[expose]
 noncomputable def xDistENat [Fintype Q] [Fintype C_X] (C : CSSCode Q C_X C_Z) : ℕ∞ :=
   sInf ((fun v : Q → ZMod 2 ↦ (hammingNorm v : ℕ∞)) ''
     ((C.xNormalizerCode : Set (Q → ZMod 2)) \ C.xStabilizerCode))
@@ -875,6 +883,7 @@ theorem xDistENat_def [Fintype Q] [Fintype C_X] (C : CSSCode Q C_X C_Z) :
   rfl
 
 /-- Extended-natural-number CSS distance `min C.xDistENat C.zDistENat`. -/
+@[expose]
 noncomputable def distENat [Fintype Q] [Fintype C_X] [Fintype C_Z]
     (C : CSSCode Q C_X C_Z) : ℕ∞ :=
   min C.xDistENat C.zDistENat
@@ -885,6 +894,7 @@ theorem distENat_def [Fintype Q] [Fintype C_X] [Fintype C_Z] (C : CSSCode Q C_X 
   rfl
 
 /-- Natural-number `Z`-distance `C.zDistENat.toNat` (taking default `0` when `C.zDistENat = ⊤`). -/
+@[expose]
 noncomputable def zDist [Fintype Q] [Fintype C_Z] (C : CSSCode Q C_X C_Z) : ℕ :=
   C.zDistENat.toNat
 
@@ -894,6 +904,7 @@ theorem zDist_def [Fintype Q] [Fintype C_Z] (C : CSSCode Q C_X C_Z) :
   rfl
 
 /-- Natural-number `X`-distance `C.xDistENat.toNat` (taking default `0` when `C.xDistENat = ⊤`). -/
+@[expose]
 noncomputable def xDist [Fintype Q] [Fintype C_X] (C : CSSCode Q C_X C_Z) : ℕ :=
   C.xDistENat.toNat
 
@@ -903,6 +914,7 @@ theorem xDist_def [Fintype Q] [Fintype C_X] (C : CSSCode Q C_X C_Z) :
   rfl
 
 /-- Natural-number CSS distance `min C.xDist C.zDist`. -/
+@[expose]
 noncomputable def dist [Fintype Q] [Fintype C_X] [Fintype C_Z] (C : CSSCode Q C_X C_Z) : ℕ :=
   min C.xDist C.zDist
 
@@ -919,7 +931,7 @@ theorem Commutes.zNormalizer_sdiff_zStabilizer_nonempty_iff_logicalDim_pos
   have hle : C.zStabilizerCode ≤ C.zNormalizerCode := hC.zStabilizerCode_le_zNormalizerCode
   have hne : ((C.zNormalizerCode : Set (Q → ZMod 2)) \ C.zStabilizerCode).Nonempty ↔
       ¬ C.zNormalizerCode ≤ C.zStabilizerCode := by
-    rw [Set.nonempty_iff_ne_empty, ne_eq, Set.sdiff_eq_empty]
+    rw [← Set.ne_empty_iff_nonempty, ne_eq, Set.sdiff_eq_empty]
     rfl
   rw [hne]
   constructor
@@ -949,7 +961,7 @@ theorem Commutes.xNormalizer_sdiff_xStabilizer_nonempty_iff_logicalDim_pos
   have hle : C.xStabilizerCode ≤ C.xNormalizerCode := hC.xStabilizerCode_le_xNormalizerCode
   have hne : ((C.xNormalizerCode : Set (Q → ZMod 2)) \ C.xStabilizerCode).Nonempty ↔
       ¬ C.xNormalizerCode ≤ C.xStabilizerCode := by
-    rw [Set.nonempty_iff_ne_empty, ne_eq, Set.sdiff_eq_empty]
+    rw [← Set.ne_empty_iff_nonempty, ne_eq, Set.sdiff_eq_empty]
     rfl
   rw [hne]
   constructor
@@ -979,7 +991,7 @@ theorem zDistENat_eq_top_iff [Fintype Q] [Fintype C_Z] (C : CSSCode Q C_X C_Z) :
   constructor
   · intro h
     by_contra hne
-    obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp hne
     have hle : sInf ((fun w : Q → ZMod 2 ↦ (hammingNorm w : ℕ∞)) ''
         ((C.zNormalizerCode : Set (Q → ZMod 2)) \ C.zStabilizerCode)) ≤ (hammingNorm v : ℕ∞) :=
       sInf_le (Set.mem_image_of_mem _ hv)
@@ -996,7 +1008,7 @@ theorem xDistENat_eq_top_iff [Fintype Q] [Fintype C_X] (C : CSSCode Q C_X C_Z) :
   constructor
   · intro h
     by_contra hne
-    obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp hne
     have hle : sInf ((fun w : Q → ZMod 2 ↦ (hammingNorm w : ℕ∞)) ''
         ((C.xNormalizerCode : Set (Q → ZMod 2)) \ C.xStabilizerCode)) ≤ (hammingNorm v : ℕ∞) :=
       sInf_le (Set.mem_image_of_mem _ hv)
@@ -1162,6 +1174,7 @@ section CSSTannerGraphs
 variable {Q C_X C_Z : Type*}
 
 /-- The `X`-check Tanner graph of a CSS code, on `Q ⊕ C_X`. -/
+@[expose]
 def xTannerGraph (C : CSSCode Q C_X C_Z) : SimpleGraph (Q ⊕ C_X) :=
   C.hX.tannerGraph
 
@@ -1171,6 +1184,7 @@ theorem xTannerGraph_def (C : CSSCode Q C_X C_Z) :
   rfl
 
 /-- The `Z`-check Tanner graph of a CSS code, on `Q ⊕ C_Z`. -/
+@[expose]
 def zTannerGraph (C : CSSCode Q C_X C_Z) : SimpleGraph (Q ⊕ C_Z) :=
   C.hZ.tannerGraph
 
@@ -1181,6 +1195,7 @@ theorem zTannerGraph_def (C : CSSCode Q C_X C_Z) :
 
 /-- The full CSS Tanner graph on `(C_Z ⊕ Q) ⊕ C_X`, with `Z`-checks `.inl (.inl k)`, qubits
 `.inl (.inr i)`, and `X`-checks `.inr j`. -/
+@[expose]
 def tannerGraph (C : CSSCode Q C_X C_Z) : SimpleGraph ((C_Z ⊕ Q) ⊕ C_X) where
   Adj
     | .inl (.inl k), .inl (.inr i) => C.hZ k i ≠ 0

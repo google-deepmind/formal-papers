@@ -40,6 +40,12 @@ Banach space `C([0, T], X)`, and specialize to globally Lipschitz autonomous non
   positive exponential relaxation witness on `ℝ`.
 * `SemilinearEvolution.semilinearMildSolution_counterexample_peano`:
   non-uniqueness counterexample showing sharpness of the Lipschitz hypothesis.
+
+## References
+
+* Yevgeniia Yevgenieva, Alexander Zuyev, Peter Benner, *Stability and decay rate estimates for a
+  nonlinear dispersed flow reactor model with boundary control*, arXiv:2411.11550 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,9 +155,9 @@ private lemma continuousOn_duhamelIntegral_of_integrableOn (S : StronglyContinuo
 omit [CompleteSpace X] in
 private noncomputable def bieleckiEquiv {T : ℝ} (hT : 0 ≤ T) (K : ℝ) (A : ℝ → ℝ)
     (hA : ContinuousOn A (Set.Icc 0 T)) : C(Set.Icc 0 T, X) ≃L[ℝ] C(Set.Icc 0 T, X) :=
-  let φ : Set.Icc 0 T → ℝ := fun t ↦ Real.exp (-2 * K * A t.1)
-  let φInv : Set.Icc 0 T → ℝ := fun t ↦ Real.exp (2 * K * A t.1)
-  have hA_cont : Continuous (fun t : Set.Icc 0 T ↦ A t.1) :=
+  let φ : Set.Icc 0 T → ℝ := fun t ↦ Real.exp (-2 * K * A t.val)
+  let φInv : Set.Icc 0 T → ℝ := fun t ↦ Real.exp (2 * K * A t.val)
+  have hA_cont : Continuous (fun t : Set.Icc 0 T ↦ A t.val) :=
     continuousOn_iff_continuous_domRestrict.mp hA
   have hφ_cont : Continuous φ := Real.continuous_exp.comp (continuous_const.mul hA_cont)
   have hφInv_cont : Continuous φInv := Real.continuous_exp.comp (continuous_const.mul hA_cont)
@@ -190,13 +196,13 @@ private noncomputable def bieleckiEquiv {T : ℝ} (hT : 0 ≤ T) (K : ℝ) (A : 
           ext t
           change φInv t • (φ t • u t) = u t
           rw [smul_smul, ← Real.exp_add]
-          have hexp : 2 * K * A t.1 + -2 * K * A t.1 = 0 := by ring
+          have hexp : 2 * K * A t.val + -2 * K * A t.val = 0 := by ring
           rw [hexp, Real.exp_zero, one_smul]
         right_inv := fun v ↦ by
           ext t
           change φ t • (φInv t • v t) = v t
           rw [smul_smul, ← Real.exp_add]
-          have hexp : -2 * K * A t.1 + 2 * K * A t.1 = 0 := by ring
+          have hexp : -2 * K * A t.val + 2 * K * A t.val = 0 := by ring
           rw [hexp, Real.exp_zero, one_smul] }
     continuous_toFun := Lc.continuous
     continuous_invFun := LInvc.continuous }
@@ -204,13 +210,13 @@ private noncomputable def bieleckiEquiv {T : ℝ} (hT : 0 ≤ T) (K : ℝ) (A : 
 omit [CompleteSpace X] in
 private lemma bieleckiEquiv_apply {T : ℝ} (hT : 0 ≤ T) (K : ℝ) (A : ℝ → ℝ)
     (hA : ContinuousOn A (Set.Icc 0 T)) (u : C(Set.Icc 0 T, X)) (t : Set.Icc 0 T) :
-    bieleckiEquiv hT K A hA u t = Real.exp (-2 * K * A t.1) • u t :=
+    bieleckiEquiv hT K A hA u t = Real.exp (-2 * K * A t.val) • u t :=
   rfl
 
 omit [CompleteSpace X] in
 private lemma bieleckiEquiv_symm_apply {T : ℝ} (hT : 0 ≤ T) (K : ℝ) (A : ℝ → ℝ)
     (hA : ContinuousOn A (Set.Icc 0 T)) (v : C(Set.Icc 0 T, X)) (t : Set.Icc 0 T) :
-    (bieleckiEquiv hT K A hA).symm v t = Real.exp (2 * K * A t.1) • v t :=
+    (bieleckiEquiv hT K A hA).symm v t = Real.exp (2 * K * A t.val) • v t :=
   rfl
 
 private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyContinuousSemigroup X)
@@ -230,7 +236,7 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
         ∃ Φ : C(Set.Icc 0 T, X) → C(Set.Icc 0 T, X),
           (∀ (u : C(Set.Icc 0 T, X)) (t : Set.Icc 0 T),
             Φ u t = S.duhamelFlow
-              (fun s ↦ f s (u ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩)) x t.1) ∧
+              (fun s ↦ f s (u ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩)) x t.val) ∧
           ContractingWith (1 / 2 : ℝ≥0) (W ∘ Φ ∘ W.symm) := by
   obtain ⟨ω, M, hb⟩ := S.existsGrowthBound
   let K : ℝ := M * Real.exp (max ω 0 * T)
@@ -269,7 +275,7 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
             (u.norm_coe_le_norm _) (norm_nonneg _) (le_max_right _ _)) le_rfl
   let Φ : C(Set.Icc 0 T, X) → C(Set.Icc 0 T, X) := fun u ↦
     ⟨fun t ↦ S.duhamelFlow
-        (fun s ↦ f s (u ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩)) x t.1,
+        (fun s ↦ f s (u ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩)) x t.val,
       by
         have h1 : ContinuousOn (fun t : ℝ ↦ S.realOperator t x) (Set.Icc 0 T) :=
           (S.realOperator_continuousOn_Ici x).mono Icc_subset_Ici_self
@@ -295,26 +301,26 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
   let u₂ : C(Set.Icc 0 T, X) := W.symm v₂
   let g₁ : ℝ → X := fun s ↦ f s (u₁ ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩)
   let g₂ : ℝ → X := fun s ↦ f s (u₂ ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩)
-  have ht_mem : t.1 ∈ Set.Icc 0 T := t.property
-  have hsub : Set.Ioc 0 t.1 ⊆ Set.Icc 0 T :=
+  have ht_mem : t.val ∈ Set.Icc 0 T := t.property
+  have hsub : Set.Ioc 0 t.val ⊆ Set.Icc 0 T :=
     Ioc_subset_Icc_self.trans (Icc_subset_Icc_right ht_mem.2)
   have hint1 := integrableOn_Ioc_duhamel_of_integrableOn S (hf_int u₁) ht_mem
   have hint2 := integrableOn_Ioc_duhamel_of_integrableOn S (hf_int u₂) ht_mem
   have hdiff_eq : (W (Φ u₁) - W (Φ u₂)) t =
-      Real.exp (-2 * K * A t.1) •
-        ∫ s in Set.Ioc 0 t.1,
-          (S.realOperator (t.1 - s) (g₁ s) - S.realOperator (t.1 - s) (g₂ s)) := by
-    rw [ContinuousMap.sub_apply]
+      Real.exp (-2 * K * A t.val) •
+        ∫ s in Set.Ioc 0 t.val,
+          (S.realOperator (t.val - s) (g₁ s) - S.realOperator (t.val - s) (g₂ s)) := by
+    rw [sub_apply]
     change bieleckiEquiv hT K A hA_cont (Φ u₁) t - bieleckiEquiv hT K A hA_cont (Φ u₂) t = _
     rw [bieleckiEquiv_apply, bieleckiEquiv_apply, ← smul_sub]
     congr 1
-    change S.duhamelFlow g₁ x t.1 - S.duhamelFlow g₂ x t.1 = _
+    change S.duhamelFlow g₁ x t.val - S.duhamelFlow g₂ x t.val = _
     rw [S.duhamel_apply, S.duhamel_apply, add_sub_add_left_eq_sub, ← integral_sub hint1 hint2]
-  have hpt : ∀ s ∈ Set.Ioc 0 t.1,
-      ‖S.realOperator (t.1 - s) (g₁ s) - S.realOperator (t.1 - s) (g₂ s)‖ ≤
+  have hpt : ∀ s ∈ Set.Ioc 0 t.val,
+      ‖S.realOperator (t.val - s) (g₁ s) - S.realOperator (t.val - s) (g₂ s)‖ ≤
         (μpos s * Real.exp (2 * K * A s)) * (K * ‖v₁ - v₂‖) := fun s hs ↦ by
     have hs_mem : s ∈ Set.Icc 0 T := hsub hs
-    have hts_mem : t.1 - s ∈ Set.Icc 0 T := ⟨sub_nonneg.mpr hs.2, by linarith [hs.1, ht_mem.2]⟩
+    have hts_mem : t.val - s ∈ Set.Icc 0 T := ⟨sub_nonneg.mpr hs.2, by linarith [hs.1, ht_mem.2]⟩
     have hu_diff :
         u₁ ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩ -
           u₂ ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩ =
@@ -324,10 +330,10 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
       rw [hproj]
       dsimp only [u₁, u₂]
       rw [bieleckiEquiv_symm_apply, bieleckiEquiv_symm_apply, ← smul_sub,
-        ContinuousMap.sub_apply]
-    calc ‖S.realOperator (t.1 - s) (g₁ s) - S.realOperator (t.1 - s) (g₂ s)‖
-        = ‖S.realOperator (t.1 - s) (g₁ s - g₂ s)‖ := by rw [map_sub]
-      _ ≤ ‖S.realOperator (t.1 - s)‖ * ‖g₁ s - g₂ s‖ := (S.realOperator _).le_opNorm _
+        sub_apply]
+    calc ‖S.realOperator (t.val - s) (g₁ s) - S.realOperator (t.val - s) (g₂ s)‖
+        = ‖S.realOperator (t.val - s) (g₁ s - g₂ s)‖ := by rw [map_sub]
+      _ ≤ ‖S.realOperator (t.val - s)‖ * ‖g₁ s - g₂ s‖ := (S.realOperator _).le_opNorm _
       _ ≤ K * (μpos s * ‖u₁ ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩ -
             u₂ ⟨Set.projIcc 0 T hT s, (Set.projIcc 0 T hT s).property⟩‖) := by
           refine mul_le_mul (hSK _ hts_mem) ?_ (norm_nonneg _) hKpos.le
@@ -343,10 +349,10 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
   have hExp_ac : AbsolutelyContinuousOnInterval (fun r ↦ Real.exp (2 * K * A r)) 0 T :=
     (hA_ac.const_smul (2 * K)).comp_of_contDiffAt
       (fun _ _ ↦ Real.contDiff_exp.contDiffAt)
-  have hExp_ac_t : AbsolutelyContinuousOnInterval (fun r ↦ Real.exp (2 * K * A r)) 0 t.1 :=
+  have hExp_ac_t : AbsolutelyContinuousOnInterval (fun r ↦ Real.exp (2 * K * A r)) 0 t.val :=
     hExp_ac.mono (by rw [uIcc_of_le ht_mem.1, uIcc_of_le hT]; exact Icc_subset_Icc_right ht_mem.2)
   have hExp_deriv_ae :
-      ∀ᵐ s ∂volume.restrict (Set.Icc 0 t.1),
+      ∀ᵐ s ∂volume.restrict (Set.Icc 0 t.val),
         deriv (fun r ↦ Real.exp (2 * K * A r)) s = 2 * K * μpos s * Real.exp (2 * K * A s) := by
     rw [ae_restrict_iff' measurableSet_Icc]
     filter_upwards [hμpos_ii.ae_hasDerivAt_integral] with s hs_int hsI
@@ -359,20 +365,20 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
         (Real.hasDerivAt_exp (2 * K * A s)).comp s (hAd.const_mul (2 * K))
     rw [hEd.deriv]
     ring
-  have hFTC_exp : ∫ s in Set.Ioc 0 t.1, 2 * K * μpos s * Real.exp (2 * K * A s) =
-      Real.exp (2 * K * A t.1) - 1 := by
+  have hFTC_exp : ∫ s in Set.Ioc 0 t.val, 2 * K * μpos s * Real.exp (2 * K * A s) =
+      Real.exp (2 * K * A t.val) - 1 := by
     rw [← intervalIntegral.integral_of_le ht_mem.1]
-    have hcongr : ∫ s in (0 : ℝ)..t.1, 2 * K * μpos s * Real.exp (2 * K * A s) =
-        ∫ s in (0 : ℝ)..t.1, deriv (fun r ↦ Real.exp (2 * K * A r)) s := by
+    have hcongr : ∫ s in (0 : ℝ)..t.val, 2 * K * μpos s * Real.exp (2 * K * A s) =
+        ∫ s in (0 : ℝ)..t.val, deriv (fun r ↦ Real.exp (2 * K * A r)) s := by
       refine intervalIntegral.integral_congr_ae ?_
       have hae := (ae_restrict_iff' measurableSet_Icc).mp hExp_deriv_ae
       filter_upwards [hae] with s hs hmem
-      have hmem' : s ∈ Set.Ioc 0 t.1 := uIoc_of_le ht_mem.1 ▸ hmem
+      have hmem' : s ∈ Set.Ioc 0 t.val := uIoc_of_le ht_mem.1 ▸ hmem
       exact (hs (Ioc_subset_Icc_self hmem')).symm
     rw [hcongr, hExp_ac_t.integral_deriv_eq_sub]
     simp [A]
   have hRhs_int : IntegrableOn (fun s ↦ (μpos s * Real.exp (2 * K * A s)) * (K * ‖v₁ - v₂‖))
-      (Set.Ioc 0 t.1) volume := by
+      (Set.Ioc 0 t.val) volume := by
     have h1 : IntegrableOn (fun s ↦ μpos s * Real.exp (2 * K * A s)) (Set.Icc 0 T) volume := by
       have hAc : ContinuousOn (fun s ↦ Real.exp (2 * K * A s)) (Set.Icc 0 T) :=
         Real.continuous_exp.continuousOn.comp (continuousOn_const.mul hA_cont)
@@ -384,42 +390,43 @@ private lemma picard_contractingWith {T : ℝ} (hT : 0 ≤ T) (S : StronglyConti
       rw [norm_mul]
       exact mul_le_mul_of_nonneg_left ((hC s hs).trans (le_max_left _ _)) (norm_nonneg _)
     exact (h1.mono_set hsub).mul_const _
-  have hIoc_le : ‖∫ s in Set.Ioc 0 t.1,
-        (S.realOperator (t.1 - s) (g₁ s) - S.realOperator (t.1 - s) (g₂ s))‖ ≤
-      ((Real.exp (2 * K * A t.1) - 1) / 2) * ‖v₁ - v₂‖ := by
-    calc ‖∫ s in Set.Ioc 0 t.1,
-            (S.realOperator (t.1 - s) (g₁ s) - S.realOperator (t.1 - s) (g₂ s))‖
-        ≤ ∫ s in Set.Ioc 0 t.1,
-            ‖S.realOperator (t.1 - s) (g₁ s) - S.realOperator (t.1 - s) (g₂ s)‖ :=
+  have hIoc_le : ‖∫ s in Set.Ioc 0 t.val,
+        (S.realOperator (t.val - s) (g₁ s) - S.realOperator (t.val - s) (g₂ s))‖ ≤
+      ((Real.exp (2 * K * A t.val) - 1) / 2) * ‖v₁ - v₂‖ := by
+    calc ‖∫ s in Set.Ioc 0 t.val,
+            (S.realOperator (t.val - s) (g₁ s) - S.realOperator (t.val - s) (g₂ s))‖
+        ≤ ∫ s in Set.Ioc 0 t.val,
+            ‖S.realOperator (t.val - s) (g₁ s) - S.realOperator (t.val - s) (g₂ s)‖ :=
           norm_integral_le_integral_norm _
-      _ ≤ ∫ s in Set.Ioc 0 t.1,
+      _ ≤ ∫ s in Set.Ioc 0 t.val,
             (μpos s * Real.exp (2 * K * A s)) * (K * ‖v₁ - v₂‖) :=
           setIntegral_mono_on (hint1.sub hint2).norm hRhs_int measurableSet_Ioc hpt
-      _ = ((∫ s in Set.Ioc 0 t.1, 2 * K * μpos s * Real.exp (2 * K * A s)) / 2) *
+      _ = ((∫ s in Set.Ioc 0 t.val, 2 * K * μpos s * Real.exp (2 * K * A s)) / 2) *
             ‖v₁ - v₂‖ := by
           rw [integral_mul_const]
-          have hpull : (∫ s in Set.Ioc 0 t.1, 2 * K * μpos s * Real.exp (2 * K * A s)) =
-              (2 * K) * ∫ s in Set.Ioc 0 t.1, μpos s * Real.exp (2 * K * A s) := by
+          have hpull : (∫ s in Set.Ioc 0 t.val, 2 * K * μpos s * Real.exp (2 * K * A s)) =
+              (2 * K) * ∫ s in Set.Ioc 0 t.val, μpos s * Real.exp (2 * K * A s) := by
             rw [← integral_const_mul]
             exact setIntegral_congr_fun measurableSet_Ioc fun s _ ↦ by ring
           rw [hpull]
           field_simp
-      _ = ((Real.exp (2 * K * A t.1) - 1) / 2) * ‖v₁ - v₂‖ := by rw [hFTC_exp]
-  have hexp : Real.exp (-2 * K * A t.1) * Real.exp (2 * K * A t.1) = 1 := by
+      _ = ((Real.exp (2 * K * A t.val) - 1) / 2) * ‖v₁ - v₂‖ := by rw [hFTC_exp]
+  have hexp : Real.exp (-2 * K * A t.val) * Real.exp (2 * K * A t.val) = 1 := by
     rw [← Real.exp_add]
     simp
   calc ‖(W (Φ (W.symm v₁)) - W (Φ (W.symm v₂))) t‖
-      = Real.exp (-2 * K * A t.1) *
-          ‖∫ s in Set.Ioc 0 t.1,
-            (S.realOperator (t.1 - s) (g₁ s) - S.realOperator (t.1 - s) (g₂ s))‖ := by
+      = Real.exp (-2 * K * A t.val) *
+          ‖∫ s in Set.Ioc 0 t.val,
+            (S.realOperator (t.val - s) (g₁ s) - S.realOperator (t.val - s) (g₂ s))‖ := by
           rw [hdiff_eq, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
-    _ ≤ Real.exp (-2 * K * A t.1) * (((Real.exp (2 * K * A t.1) - 1) / 2) * ‖v₁ - v₂‖) :=
+    _ ≤ Real.exp (-2 * K * A t.val) * (((Real.exp (2 * K * A t.val) - 1) / 2) * ‖v₁ - v₂‖) :=
           mul_le_mul_of_nonneg_left hIoc_le (Real.exp_nonneg _)
-    _ ≤ Real.exp (-2 * K * A t.1) * ((Real.exp (2 * K * A t.1) / 2) * ‖v₁ - v₂‖) := by
-          have h1 : (Real.exp (2 * K * A t.1) - 1) / 2 ≤ Real.exp (2 * K * A t.1) / 2 := by linarith
+    _ ≤ Real.exp (-2 * K * A t.val) * ((Real.exp (2 * K * A t.val) / 2) * ‖v₁ - v₂‖) := by
+          have h1 : (Real.exp (2 * K * A t.val) - 1) / 2 ≤ Real.exp (2 * K * A t.val) / 2 := by
+              linarith
           exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h1 (norm_nonneg _))
             (Real.exp_nonneg _)
-    _ = ((Real.exp (-2 * K * A t.1) * Real.exp (2 * K * A t.1)) / 2) * ‖v₁ - v₂‖ := by ring
+    _ = ((Real.exp (-2 * K * A t.val) * Real.exp (2 * K * A t.val)) / 2) * ‖v₁ - v₂‖ := by ring
     _ = 1 / 2 * ‖v₁ - v₂‖ := by rw [hexp]
 
 /-- **Carathéodory–Bielecki well-posedness (`L¹`-Lipschitz case)**: on a real Banach space `X`
@@ -472,7 +479,7 @@ theorem existsUnique_semilinearMildSolution_of_integrableOn_lipschitz
             (uStarMap.norm_coe_le_norm _) (norm_nonneg _) (le_max_right _ _)) le_rfl
   have huStar_cont : ContinuousOn uStar (Set.Icc 0 T) :=
     (uStarMap.continuous.comp
-      (Continuous.subtype_mk (continuous_subtype_val.comp continuous_projIcc) _)).continuousOn
+      (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_projIcc) _)).continuousOn
   refine ⟨uStar, ?_, fun v hv t ht ↦ ?_⟩
   · rw [isSemilinearMildSolution_iff]
     refine ⟨inferInstance, huStar_cont, fun t ht ↦ ⟨?_, ?_⟩⟩
@@ -484,7 +491,7 @@ theorem existsUnique_semilinearMildSolution_of_integrableOn_lipschitz
         rw [hproj, huStar_fix]
       rw [hval, hΦ_eq]
   · let vMap : C(Set.Icc 0 T, X) :=
-      ⟨fun t ↦ v t.1, continuousOn_iff_continuous_domRestrict.mp hv.continuousOn⟩
+      ⟨fun t ↦ v t.val, continuousOn_iff_continuous_domRestrict.mp hv.continuousOn⟩
     have hv_fix : Φ vMap = vMap := by
       ext ⟨s, hs⟩
       rw [hΦ_eq]
@@ -562,7 +569,7 @@ theorem existsUnique_semilinearMildSolution_of_lipschitz
   refine existsUnique_semilinearMildSolution_of_integrableOn_lipschitz S hT
     (μ := fun _ ↦ L) (integrableOn_const (hs := measure_Icc_lt_top.ne))
     (fun u ↦ (hg_cont.comp (u.continuous.comp
-      (Continuous.subtype_mk (continuous_subtype_val.comp continuous_projIcc)
+      (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_projIcc)
         _))).aestronglyMeasurable)
     (fun _ _ x₁ x₂ ↦ hg_lip x₁ x₂)
     (integrableOn_const (hs := measure_Icc_lt_top.ne)) x

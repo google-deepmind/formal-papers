@@ -1,25 +1,27 @@
 module
 
+
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Number
 public import TauCeti.LinearAlgebra.RootSystem.NumberOfRoots
 
 /-!
 # Coxeter Numbers, Torsion Primes, and Parity--Tilting Prime Bounds
 
-This module develops Coxeter numbers, Springer--Steinberg torsion (bad) primes, good
-characteristics, numerical good-prime bounds, and Juteau--Mautner--Williamson parity--tilting
-prime bounds directly on `TauCeti.DynkinType`, together with their finite-lattice group bounds on
+This module develops Springer--Steinberg torsion (bad) primes, good characteristics, numerical
+good-prime bounds, Juteau--Mautner--Williamson parity--tilting prime bounds, and additional
+Coxeter-number comparisons over `TauCeti.DynkinType.coxeterNumber` (from
+`TauCeti.LinearAlgebra.RootSystem.Coxeter.Number`), together with finite-lattice group bounds on
 `Finset TauCeti.DynkinType`.
 
-For every Cartan--Killing Dynkin symbol `t : TauCeti.DynkinType`, we prove the unconditional
-root-count identity `t.numRoots = t.rank * t.coxeterNumber`, standard-rank Coxeter and
-parity--tilting comparisons under `t.Valid`, the equivalence between good characteristics and
+For every Cartan--Killing Dynkin symbol `t : TauCeti.DynkinType`, we prove standard-rank Coxeter
+and parity--tilting comparisons under `t.Valid`, the equivalence between good characteristics and
 numerical good-prime bounds for primes `p : ℕ`, sufficient good-prime criteria from
 `t.badPrimeBound < ℓ` and `t.coxeterNumber < ℓ`, and factorwise lattice characterizations of
 `IsAboveBadPrimeBound`.
 
 ## Main declarations
 
-- `TauCeti.DynkinType.coxeterNumber`: the Coxeter number `h(Φ)` of a Dynkin type.
+- `TauCeti.DynkinType.coxeterNumber_def`: case-split formula for `TauCeti.DynkinType.coxeterNumber`.
 - `TauCeti.DynkinType.IsBadPrime`: torsion (bad) primes of a Dynkin type (`∅` for `Aₙ`, `{2}` for
   `Bₙ, Cₙ, Dₙ`, `{2, 3}` for `E₆, E₇, F₄, G₂`, and `{2, 3, 5}` for `E₈`).
 - `TauCeti.DynkinType.IsGoodCharacteristic`: primes that are not bad primes of a Dynkin type.
@@ -30,7 +32,6 @@ numerical good-prime bounds for primes `p : ℕ`, sufficient good-prime criteria
   `31` for `E₈`).
 - `TauCeti.DynkinType.groupBadPrimeBound`: finite-supremum group bound `factors.sup badPrimeBound`.
 - `TauCeti.DynkinType.IsAboveBadPrimeBound`: strict group bound `groupBadPrimeBound factors < ℓ`.
-- `TauCeti.DynkinType.numRoots_eq_rank_mul_coxeterNumber`: `t.numRoots = t.rank * t.coxeterNumber`.
 - `TauCeti.DynkinType.isGoodCharacteristic_iff_isGoodPrimeBound`: for prime `p`,
   `t.IsGoodCharacteristic p ↔ t.IsGoodPrimeBound p`.
 - `TauCeti.DynkinType.isAboveBadPrimeBound_iff_forall_lt`: unconditional factorwise criterion for
@@ -43,20 +44,7 @@ namespace TauCeti.DynkinType
 
 /-! ### Coxeter numbers -/
 
-/-- The Coxeter number `h(Φ)` of a Cartan--Killing Dynkin type: `n + 1` for `A n`, `2 * n` for
-`B n` and `C n`, `2 * (n - 1)` for `D n` (with `0 - 1 = 0` in `ℕ`), `12` for `E6` and `F4`, `18`
-for `E7`, `30` for `E8`, and `6` for `G2`. -/
-def coxeterNumber : DynkinType → ℕ
-  | .A n => n + 1
-  | .B n | .C n => 2 * n
-  | .D n => 2 * (n - 1)
-  | .E6 => 12
-  | .E7 => 18
-  | .E8 => 30
-  | .F4 => 12
-  | .G2 => 6
-
-/-- Definitional unfolding of `TauCeti.DynkinType.coxeterNumber`. -/
+/-- Case-split formula for `TauCeti.DynkinType.coxeterNumber`. -/
 theorem coxeterNumber_def (t : DynkinType) :
     t.coxeterNumber =
       match t with
@@ -67,35 +55,8 @@ theorem coxeterNumber_def (t : DynkinType) :
       | .E7 => 18
       | .E8 => 30
       | .F4 => 12
-      | .G2 => 6 :=
-  rfl
-
-/-- The Coxeter number of type `A n` is `n + 1`. -/
-@[simp, grind =] theorem coxeterNumber_A (n : ℕ) : (A n).coxeterNumber = n + 1 := rfl
-
-/-- The Coxeter number of type `B n` is `2 * n`. -/
-@[simp, grind =] theorem coxeterNumber_B (n : ℕ) : (B n).coxeterNumber = 2 * n := rfl
-
-/-- The Coxeter number of type `C n` is `2 * n`. -/
-@[simp, grind =] theorem coxeterNumber_C (n : ℕ) : (C n).coxeterNumber = 2 * n := rfl
-
-/-- The Coxeter number of type `D n` is `2 * (n - 1)`. -/
-@[simp, grind =] theorem coxeterNumber_D (n : ℕ) : (D n).coxeterNumber = 2 * (n - 1) := rfl
-
-/-- The Coxeter number of type `E6` is `12`. -/
-@[simp, grind =] theorem coxeterNumber_E6 : E6.coxeterNumber = 12 := rfl
-
-/-- The Coxeter number of type `E7` is `18`. -/
-@[simp, grind =] theorem coxeterNumber_E7 : E7.coxeterNumber = 18 := rfl
-
-/-- The Coxeter number of type `E8` is `30`. -/
-@[simp, grind =] theorem coxeterNumber_E8 : E8.coxeterNumber = 30 := rfl
-
-/-- The Coxeter number of type `F4` is `12`. -/
-@[simp, grind =] theorem coxeterNumber_F4 : F4.coxeterNumber = 12 := rfl
-
-/-- The Coxeter number of type `G2` is `6`. -/
-@[simp, grind =] theorem coxeterNumber_G2 : G2.coxeterNumber = 6 := rfl
+      | .G2 => 6 := by
+  cases t <;> simp
 
 /-! ### Bad primes, good characteristics, and numerical good-prime bounds -/
 
@@ -459,52 +420,12 @@ theorem isAboveBadPrimeBound_union_iff (factors₁ factors₂ : Finset DynkinTyp
   rw [isAboveBadPrimeBound_iff, groupBadPrimeBound_union, sup_lt_iff, isAboveBadPrimeBound_iff,
     isAboveBadPrimeBound_iff]
 
-/-! ### Root-count identities, Coxeter comparisons, and good-prime criteria -/
-
-/-- For every Cartan--Killing Dynkin symbol `t` (valid or degenerate), the number of roots equals
-the rank times the Coxeter number: `t.numRoots = t.rank * t.coxeterNumber`. -/
-theorem numRoots_eq_rank_mul_coxeterNumber (t : DynkinType) :
-    t.numRoots = t.rank * t.coxeterNumber := by
-  cases t with
-  | A n => rfl
-  | B n | C n =>
-    simp only [numRoots_B, numRoots_C, rank_B, rank_C, coxeterNumber_B, coxeterNumber_C]
-    ring
-  | D n =>
-    simp only [numRoots_D, rank_D, coxeterNumber_D]
-    ring
-  | E6 | E7 | E8 | F4 | G2 => rfl
+/-! ### Coxeter comparisons and good-prime criteria -/
 
 /-- For `n ≥ 1`, casting the Coxeter number `2 * (n - 1)` of `D n` to `ℤ` yields `2 * n - 2`. -/
 theorem intCast_coxeterNumber_D {n : ℕ} (hn : 1 ≤ n) :
     (((D n).coxeterNumber : ℕ) : ℤ) = 2 * (n : ℤ) - 2 := by
   rw [coxeterNumber_D]
-  omega
-
-/-- Every valid Dynkin type has Coxeter number at least `2`. -/
-theorem two_le_coxeterNumber {t : DynkinType} (ht : t.Valid) : 2 ≤ t.coxeterNumber := by
-  cases t with
-  | A n =>
-    simp only [valid_A] at ht
-    simp only [coxeterNumber_A]
-    omega
-  | B n =>
-    simp only [valid_B] at ht
-    simp only [coxeterNumber_B]
-    omega
-  | C n =>
-    simp only [valid_C] at ht
-    simp only [coxeterNumber_C]
-    omega
-  | D n =>
-    simp only [valid_D] at ht
-    simp only [coxeterNumber_D]
-    omega
-  | E6 | E7 | E8 | F4 | G2 => decide
-
-/-- Every valid Dynkin type has positive Coxeter number. -/
-theorem coxeterNumber_pos {t : DynkinType} (ht : t.Valid) : 0 < t.coxeterNumber := by
-  have h := two_le_coxeterNumber ht
   omega
 
 /-- For every valid Dynkin type, the rank is strictly less than the Coxeter number. -/
@@ -525,7 +446,7 @@ theorem rank_lt_coxeterNumber {t : DynkinType} (ht : t.Valid) : t.rank < t.coxet
     simp only [valid_D] at ht
     simp only [rank_D, coxeterNumber_D]
     omega
-  | E6 | E7 | E8 | F4 | G2 => decide
+  | E6 | E7 | E8 | F4 | G2 => simp
 
 /-- Every valid Dynkin type has parity--tilting prime bound at least `1`. -/
 theorem one_le_badPrimeBound {t : DynkinType} (ht : t.Valid) : 1 ≤ t.badPrimeBound := by
@@ -560,19 +481,19 @@ theorem badPrimeBound_lt_coxeterNumber {t : DynkinType} (ht : t.Valid) (hE7 : t 
     simp only [valid_D] at ht
     simp only [badPrimeBound_D, coxeterNumber_D]
     omega
-  | E6 | F4 | G2 => decide
+  | E6 | F4 | G2 => simp
   | E7 => exact absurd rfl hE7
   | E8 => exact absurd rfl hE8
 
 /-- In type `E7`, the parity--tilting prime bound `19` equals `E7.coxeterNumber + 1`. -/
 theorem badPrimeBound_E7_eq_coxeterNumber_add_one :
-    E7.badPrimeBound = E7.coxeterNumber + 1 :=
-  rfl
+    E7.badPrimeBound = E7.coxeterNumber + 1 := by
+  simp
 
 /-- In type `E8`, the parity--tilting prime bound `31` equals `E8.coxeterNumber + 1`. -/
 theorem badPrimeBound_E8_eq_coxeterNumber_add_one :
-    E8.badPrimeBound = E8.coxeterNumber + 1 :=
-  rfl
+    E8.badPrimeBound = E8.coxeterNumber + 1 := by
+  simp
 
 /-- For a prime `p`, `p` is not a bad prime of `t` if and only if `p` satisfies the numerical
 good-prime bound `t.IsGoodPrimeBound p`. -/

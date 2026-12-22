@@ -43,6 +43,11 @@ long-run average-gain optimality from canonical Bellman optimality.
   verification bound, gain comparison, and scalar gain uniqueness `g₁ = g₂`.
 * `ProbabilityTheory.exists_pure_gain_optimal_not_canonical`: `Bool` transient-state separation
   counterexample.
+
+## References
+
+* Saad Kriouile, Mohamad Assaad, *Minimizing the Age of Incorrect Information for Real-time
+  Tracking of Markov Remote Sources*, arXiv:2102.03245 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

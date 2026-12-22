@@ -42,6 +42,12 @@ This module develops sample-mean variance estimators and asymptotic Sample Avera
   `ProbabilityTheory.tendsto_saaOptimalValue_ae_infinitePi`,
   `ProbabilityTheory.eventually_saaOptimalArgmin_subset_ae_infinitePi`,
   `ProbabilityTheory.tendsto_measureReal_saaOptimalValue_sub_gt_zero`.
+
+## References
+
+* Arian Andam, Hossein Hashemi Doulabi, *Operating room planning with pooling downstream beds
+  among specialties: A stochastic programming approach*, arXiv:2602.15269 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

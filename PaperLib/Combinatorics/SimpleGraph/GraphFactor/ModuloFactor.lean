@@ -65,6 +65,11 @@ trees, hypothesis-sharpness counterexamples, and Thomassen's modulo-$2k$ graph f
 - `PaperLib.SimpleGraph.exists_subgraph_degree_modEq_of_isEdgeConnected_fintype`
 - `PaperLib.SimpleGraph.exists_nonempty_kDivisible_subgraph_of_two_mul_le`
 - `PaperLib.SimpleGraph.card_edgeFinset_lt_of_not_hasNonemptyKDivisibleSubgraph`
+
+## References
+
+* Oothan Nweit, Daqing Yang, *On the mod $k$ chromatic index of graphs*, arXiv:2403.03614 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,7 +249,7 @@ theorem hasNonemptyKDivisibleSubgraph_iff_exists_subgraph {G : SimpleGraph V} {k
           loopless := ⟨fun x hx ↦ G.loopless.irrefl x (J.adj_sub hx)⟩ }
       have hHG : H ≤ G := fun _ _ h ↦ J.adj_sub h
       have hHne : H ≠ ⊥ := fun hbot ↦ by
-        have hadj : H.Adj u.1 v.1 := he
+        have hadj : H.Adj u.val v.val := he
         simp [hbot] at hadj
       refine ⟨H, hHG, hHne, fun x ↦ ?_⟩
       by_cases hx : x ∈ J.verts
@@ -823,7 +828,7 @@ theorem exists_nonempty_kDivisible_subgraph_of_two_mul_le {V : Type u} [Fintype 
     omega
   obtain ⟨u₁, hu₁⟩ := Set.ncard_pos (Set.toFinite _) |>.mp hpos₀
   have hHne : H ≠ ⊥ := fun hbot ↦ by
-    have hadj : H.Adj u₀ u₁.1 := ⟨hu₀, u₁.2, hu₁⟩
+    have hadj : H.Adj u₀ u₁.val := ⟨hu₀, u₁.property, hu₁⟩
     simp [hbot] at hadj
   refine ⟨H, hHG, hHne, fun v ↦ ⟨Set.toFinite _, ?_⟩⟩
   by_cases hv : v ∈ U
@@ -832,7 +837,7 @@ theorem exists_nonempty_kDivisible_subgraph_of_two_mul_le {V : Type u} [Fintype 
       simp only [Set.mem_image, mem_neighborSet, H]
       refine ⟨?_, ?_⟩
       · rintro ⟨y, hy, rfl⟩
-        exact ⟨hv, y.2, hy⟩
+        exact ⟨hv, y.property, hy⟩
       · rintro ⟨_, hw, hadj⟩
         exact ⟨⟨w, hw⟩, hadj, rfl⟩
     rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]

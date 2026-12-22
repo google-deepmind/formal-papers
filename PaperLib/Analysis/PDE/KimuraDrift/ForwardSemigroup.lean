@@ -33,6 +33,11 @@ $\lambda_0 > 0$, and boundary-aware spatial integration by parts on $[0, 1]$.
   `KimuraDrift.kimuraBackwardOpWithin_kimuraFixationProb`,
   `KimuraDrift.integral_kimuraBackwardOpWithin_mul_eq`: harmonicity of $1$ and $\theta$ on
   $[0, 1]$ and spatial Green identity with exact boundary flux terms $\rho(0)f(0) + \rho(1)f(1)$.
+
+## References
+
+* Chenghua Duan, Chun Liu, Xingye Yue, *The Cumulative Distribution Function Based Method for
+  Random Drift Model*, arXiv:2310.17117 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

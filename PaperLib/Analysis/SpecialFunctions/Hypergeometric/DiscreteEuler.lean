@@ -67,6 +67,11 @@ multivariate hypergeometric series and difference equations:
   `Complex.integrableOn_exp_neg_mul_cpow_mul_finset_sum`,
   `Complex.integral_exp_neg_mul_cpow_mul_finset_sum`,
   `Complex.integral_exp_neg_mul_cpow_mul_pow_one_three`.
+
+## References
+
+* Ravi Dwivedi, Vivek Sahai, *On the discrete analogues of Appell function $F_4$*,
+  arXiv:2402.18931 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

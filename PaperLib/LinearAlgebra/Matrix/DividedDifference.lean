@@ -8,6 +8,7 @@ import PaperLib.LinearAlgebra.Charpoly.SylvesterResultant.Operator
 import PaperLib.LinearAlgebra.FreeModule.ModuleWithEndo.Semisimplicity
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
@@ -46,6 +47,12 @@ and two-sided matrix systems, and concrete `Fin 2` witnesses over `ℤ` and `ℚ
 * `Matrix.aeval_fromBlocks_zero₂₁_fin_two_int_witness`,
   `Matrix.sylvesterDivDiff_comp_fin_two_int_witness`,
   `Matrix.bijective_add_mul_fin_two_rat_witnesses`: concrete `Fin 2` witnesses over `ℤ` and `ℚ`.
+
+## References
+
+* Gilbert Groenewald, Dawie Janse van Rensburg, Andre Ran, Madelein van Straaten, Frieda Theron,
+  *Solutions of the matrix equation $p(X)=A$, with polynomial function $p(\lambda)$ over field
+  extensions of $\mathbb{Q}$*, arXiv:2205.15682 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +74,7 @@ theorem sylvesterDivDiff_add (p q : R[X]) (W : Matrix m m R) (Y : Matrix n n R) 
   classical
   let term : ℕ → Matrix m n R →ₗ[R] Matrix m n R := fun k ↦
     ∑ j ∈ Finset.range k,
-      (mulLeftLinearMap R n W ^ j) ∘ₗ (mulRightLinearMap R m Y ^ (k - 1 - j))
+      (mulLeftLinearMap n R W ^ j) ∘ₗ (mulRightLinearMap m R Y ^ (k - 1 - j))
   have h1 : sylvesterDivDiff (p + q) W Y =
       ∑ k ∈ p.support ∪ q.support, (p + q).coeff k • term k := by
     rw [sylvesterDivDiff_def]
@@ -91,7 +98,7 @@ theorem sylvesterDivDiff_smul (r : R) (p : R[X]) (W : Matrix m m R) (Y : Matrix 
   classical
   let term : ℕ → Matrix m n R →ₗ[R] Matrix m n R := fun k ↦
     ∑ j ∈ Finset.range k,
-      (mulLeftLinearMap R n W ^ j) ∘ₗ (mulRightLinearMap R m Y ^ (k - 1 - j))
+      (mulLeftLinearMap n R W ^ j) ∘ₗ (mulRightLinearMap m R Y ^ (k - 1 - j))
   have h1 : sylvesterDivDiff (r • p) W Y = ∑ k ∈ p.support, (r • p).coeff k • term k := by
     rw [sylvesterDivDiff_def]
     exact Finset.sum_subset (Polynomial.support_smul r p) fun k _ hk ↦ by
@@ -124,8 +131,8 @@ theorem sylvesterDivDiff_X_sq (W : Matrix m m R) (Y : Matrix n n R) (Z : Matrix 
     sylvesterDivDiff (X ^ 2) W Y Z = W * Z + Z * Y := by
   rw [← monomial_one_right_eq_X_pow, sylvesterDivDiff_monomial, one_smul, Finset.sum_range_succ,
     Finset.sum_range_one]
-  change (mulLeftLinearMap R n W ^ 0) ((mulRightLinearMap R m Y ^ 1) Z) +
-    (mulLeftLinearMap R n W ^ 1) ((mulRightLinearMap R m Y ^ 0) Z) = W * Z + Z * Y
+  change (mulLeftLinearMap n R W ^ 0) ((mulRightLinearMap m R Y ^ 1) Z) +
+    (mulLeftLinearMap n R W ^ 1) ((mulRightLinearMap m R Y ^ 0) Z) = W * Z + Z * Y
   rw [pow_zero, pow_zero, pow_one, pow_one, one_apply_eq_self, one_apply_eq_self,
     mulLeftLinearMap_apply, mulRightLinearMap_apply, add_comm]
 
@@ -156,8 +163,8 @@ variable {m n R : Type*} [CommSemiring R] [Fintype m] [DecidableEq m] [Fintype n
 theorem sylvesterDivDiff_X_pow (k : ℕ) (W : Matrix m m R) (Y : Matrix n n R) (Z : Matrix m n R) :
     sylvesterDivDiff (X ^ k) W Y Z = ∑ j ∈ Finset.range k, W ^ (k - 1 - j) * Z * Y ^ j := by
   rw [← monomial_one_right_eq_X_pow, sylvesterDivDiff_monomial, one_smul]
-  simp only [LinearMap.sum_apply, LinearMap.comp_apply, mulLeftLinearMap_pow,
-    mulRightLinearMap_pow, mulLeftLinearMap_apply, mulRightLinearMap_apply, Matrix.mul_assoc]
+  simp only [LinearMap.sum_apply, LinearMap.comp_apply, pow_mulLeftLinearMap,
+    pow_mulRightLinearMap, mulLeftLinearMap_apply, mulRightLinearMap_apply, Matrix.mul_assoc]
   rw [← Finset.sum_range_reflect]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hj' : j ≤ k - 1 := Nat.le_sub_one_of_lt (Finset.mem_range.mp hj)
@@ -419,24 +426,23 @@ theorem sylvesterDivDiffMatrix_def (p : R[X]) (W : Matrix m m R) (Y : Matrix n n
 `sylvesterDivDiffMatrix p W Y`. -/
 theorem vec_sylvesterDivDiff (p : R[X]) (W : Matrix m m R) (Y : Matrix n n R) (Z : Matrix m n R) :
     (sylvesterDivDiff p W Y Z).vec = sylvesterDivDiffMatrix p W Y *ᵥ Z.vec := by
-  rw [sylvesterDivDiff_apply, sylvesterDivDiffMatrix_def,
-    ← coe_vecLinearEquiv, map_sum, coe_vecLinearEquiv, sum_mulVec]
+  rw [sylvesterDivDiff_apply, sylvesterDivDiffMatrix_def, vec_sum, sum_mulVec]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [vec_smul, smul_mulVec, ← coe_vecLinearEquiv, map_sum, coe_vecLinearEquiv, sum_mulVec]
+  rw [vec_smul, smul_mulVec, vec_sum, sum_mulVec]
   refine congrArg (p.coeff k • ·) ?_
   rw [← Finset.sum_range_reflect]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hj' : j ≤ k - 1 := Nat.le_sub_one_of_lt (Finset.mem_range.mp hj)
   rw [Nat.sub_sub_self hj', kronecker_mulVec_vec, ← transpose_pow, transpose_transpose]
 
-/-- Conjugating `sylvesterDivDiff p W Y` by `vecLinearEquiv R m n` yields
+/-- Conjugating `sylvesterDivDiff p W Y` by `vecLinearEquiv R` yields
 `(sylvesterDivDiffMatrix p W Y).mulVecLin`. -/
 theorem conj_vecLinearEquiv_sylvesterDivDiff (p : R[X]) (W : Matrix m m R) (Y : Matrix n n R) :
-    (vecLinearEquiv R m n).conj (sylvesterDivDiff p W Y) =
+    (vecLinearEquiv R).conj (sylvesterDivDiff p W Y) =
       (sylvesterDivDiffMatrix p W Y).mulVecLin := by
   apply LinearMap.ext; intro v
-  rw [LinearEquiv.conj_apply_apply, coe_vecLinearEquiv, vec_sylvesterDivDiff, mulVecLin_apply,
-    ← coe_vecLinearEquiv, LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.conj_apply_apply, vecLinearEquiv_apply, vec_sylvesterDivDiff, mulVecLin_apply,
+    vec_vecLinearEquiv_symm]
 
 /-- At `X ^ 2`, `sylvesterDivDiffMatrix (X ^ 2) W Y = kroneckerSum Yᵀ W = Yᵀ ⊗ₖ 1 + 1 ⊗ₖ W`. -/
 @[simp, grind =]
@@ -695,7 +701,7 @@ theorem charpoly_sylvesterDivDiff_of_splits (p : K[X]) {W : Matrix m m K} {Y : M
     (sylvesterDivDiff p W Y).charpoly =
       ((W.charpoly.roots ×ˢ Y.charpoly.roots).map
         fun pq ↦ X - C (bivariateDivDiff p pq.1 pq.2)).prod := by
-  rw [← (vecLinearEquiv K m n).charpoly_conj (sylvesterDivDiff p W Y),
+  rw [← (vecLinearEquiv K).charpoly_conj (sylvesterDivDiff p W Y),
     conj_vecLinearEquiv_sylvesterDivDiff, charpoly_mulVecLin,
     charpoly_sylvesterDivDiffMatrix_of_splits p hW hY]
 
@@ -725,10 +731,10 @@ theorem det_sylvesterDivDiff_of_splits (p : K[X]) {W : Matrix m m K} {Y : Matrix
     LinearMap.det (sylvesterDivDiff p W Y) =
       ((W.charpoly.roots ×ˢ Y.charpoly.roots).map
         fun pq ↦ bivariateDivDiff p pq.1 pq.2).prod := by
-  have hconj : LinearMap.det ((vecLinearEquiv K m n).conj (sylvesterDivDiff p W Y)) =
+  have hconj : LinearMap.det ((vecLinearEquiv K).conj (sylvesterDivDiff p W Y)) =
       LinearMap.det (sylvesterDivDiff p W Y) := by
     rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj]
-  rw [← hconj, conj_vecLinearEquiv_sylvesterDivDiff, ← toLin'_apply', LinearMap.det_toLin',
+  rw [← hconj, conj_vecLinearEquiv_sylvesterDivDiff, det_mulVecLin,
     det_sylvesterDivDiffMatrix_of_splits p hW hY]
 
 /-- Nonvanishing criterion for `(sylvesterDivDiffMatrix p W Y).det` over an integral domain when
@@ -856,7 +862,7 @@ theorem exists_sum_mul_eq_map_iff {H K l m n q : Type*} [Field H] [Field K] [Alg
   let MH : Matrix (q × l) (n × m) H := ∑ j : Fin k, a j • ((B j)ᵀ ⊗ₖ A j)
   have hvecH : ∀ X : Matrix m n H,
       (∑ j : Fin k, a j • A j * X * B j).vec = MH *ᵥ X.vec := fun X ↦ by
-    rw [← coe_vecLinearEquiv, map_sum, coe_vecLinearEquiv, sum_mulVec]
+    rw [vec_sum, sum_mulVec]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Matrix.smul_mul, Matrix.smul_mul, vec_smul, smul_mulVec, kronecker_mulVec_vec,
       transpose_transpose]
@@ -869,7 +875,7 @@ theorem exists_sum_mul_eq_map_iff {H K l m n q : Type*} [Field H] [Field K] [Alg
       (∑ j : Fin k, algebraMap H K (a j) •
         (A j).map (algebraMap H K) * X * (B j).map (algebraMap H K)).vec =
         MH.map (algebraMap H K) *ᵥ X.vec := fun X ↦ by
-    rw [hMH_map, ← coe_vecLinearEquiv, map_sum, coe_vecLinearEquiv, sum_mulVec]
+    rw [hMH_map, vec_sum, sum_mulVec]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Matrix.smul_mul, Matrix.smul_mul, vec_smul, smul_mulVec, kronecker_mulVec_vec,
       transpose_transpose]
@@ -878,8 +884,8 @@ theorem exists_sum_mul_eq_map_iff {H K l m n q : Type*} [Field H] [Field K] [Alg
   · rintro ⟨X, hX⟩
     obtain ⟨v, hvH⟩ := (exists_mulVec_eq_map_iff MH C.vec).mp
       ⟨X.vec, by rw [← hvecK, hX, hC_vec]⟩
-    refine ⟨(vecLinearEquiv H m n).symm v, vec_inj.mp ?_⟩
-    rw [hvecH, ← coe_vecLinearEquiv, LinearEquiv.apply_symm_apply]; exact hvH
+    refine ⟨(vecLinearEquiv H).symm v, vec_inj.mp ?_⟩
+    rw [hvecH, vec_vecLinearEquiv_symm]; exact hvH
   · rintro ⟨X, rfl⟩
     refine ⟨X.map (algebraMap H K), vec_inj.mp ?_⟩
     rw [hvecK, hC_vec, hvecH]; ext ij; simp [mulVec, dotProduct]

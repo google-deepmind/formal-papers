@@ -34,6 +34,12 @@ round-count inversion, and a sharpness counterexample for $\gamma \le 1$.
   natural-number ceiling bounds for target suboptimality `ε > 0`.
 * `Optimization.not_noisySublinearRecurrence_of_gamma_le_one`: sharpness counterexample
   demonstrating failure of the `O(1 / (t + ν + l))` rate when `γ ≤ 1`.
+
+## References
+
+* Maojun Zhang, Yang Li, Dongzhu Liu, Richeng Jin, Guangxu Zhu, et al., *Joint Compression and
+  Deadline Optimization for Wireless Federated Learning*, arXiv:2305.03969 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

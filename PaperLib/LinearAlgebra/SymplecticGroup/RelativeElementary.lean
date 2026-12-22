@@ -61,6 +61,11 @@ and head-tail `I₂ ⊥ g` block stabilization under standard Lean axioms:
   `blockTwoLeftGL_mem_relSymplecticElemSubgroup`.
 * `Matrix.GeneralLinearGroup.exists_mem_relSymplecticElemSubgroup_int_ne_one`,
   `Matrix.GeneralLinearGroup.exists_not_mem_relSymplecticElemSubgroup_int`.
+
+## References
+
+* Ruddarraju Amrutha, Pratyusha Chattopadhyay, *Equality of elementary symplectic group and
+  symplectic group*, arXiv:2412.10696 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +195,7 @@ variable (m R) in
 /-- `relSymplecticElemSubgroup m R I` is normal inside `symplecticElemSubgroup m R`. -/
 instance relSymplecticElemSubgroup_normal (I : Ideal R) :
     ((relSymplecticElemSubgroup m R I).subgroupOf (symplecticElemSubgroup m R)).Normal where
-  conj_mem _ hx g := relSymplecticElemSubgroup_conj_mem g.2 hx
+  conj_mem _ hx g := relSymplecticElemSubgroup_conj_mem g.property hx
 
 /-- Monotonicity of `relSymplecticElemSubgroup` in the ideal `I`. -/
 @[gcongr]

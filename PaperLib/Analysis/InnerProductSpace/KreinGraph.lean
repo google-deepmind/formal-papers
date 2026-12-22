@@ -3,7 +3,9 @@ module
 public import PaperLib.Analysis.InnerProductSpace.BlockOperator
 public import PaperLib.Analysis.InnerProductSpace.KreinSpace
 public import PaperLib.Analysis.InnerProductSpace.RiccatiSubspace
-public import TauCeti.Analysis.InnerProductSpace.Sylvester
+public import TauCeti.Analysis.InnerProductSpace.Sylvester.Basic
+public import TauCeti.Analysis.InnerProductSpace.Sylvester.Integral
+public import TauCeti.Analysis.InnerProductSpace.Sylvester.Pairwise
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
@@ -532,7 +534,7 @@ theorem isKreinMaxNonneg_iff_exists_kreinGraph [CompleteSpace H₁] [CompleteSpa
     let fstSub : M →L[𝕜] H₁ := (WithLp.fstL 2 𝕜 H₁ H₂).comp M.subtypeL
     have hanti : AntilipschitzWith ⟨√2, Real.sqrt_nonneg 2⟩ fstSub :=
       AddMonoidHomClass.antilipschitz_of_bound fstSub fun x ↦
-        InnerProductSpace.norm_le_sqrt_two_mul_norm_fst_of_isKreinNonnegSubspace hM.1 x.2
+        InnerProductSpace.norm_le_sqrt_two_mul_norm_fst_of_isKreinNonnegSubspace hM.1 x.property
     let M₁ : Submodule 𝕜 H₁ := M.map (WithLp.fstL 2 𝕜 H₁ H₂).toLinearMap
     have hM₁_set : (M₁ : Set H₁) = Set.range fstSub := by ext y; simp [M₁, fstSub]
     have hM₁_closed : IsClosed (M₁ : Set H₁) :=
@@ -571,7 +573,7 @@ theorem isKreinMaxNonneg_iff_exists_kreinGraph [CompleteSpace H₁] [CompleteSpa
     have hfst_inj : Function.Injective fstSub.toLinearMap := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
       exact fun x hx ↦ Subtype.ext
-        (InnerProductSpace.eq_zero_of_fst_eq_zero_of_isKreinNonnegSubspace hM.1 x.2
+        (InnerProductSpace.eq_zero_of_fst_eq_zero_of_isKreinNonnegSubspace hM.1 x.property
           (by simpa [fstSub] using hx))
     have hfst_surj : Function.Surjective fstSub.toLinearMap := fun x₁ ↦ by
       have hx₁ : x₁ ∈ M₁ := hM₁_top ▸ trivial
@@ -584,7 +586,8 @@ theorem isKreinMaxNonneg_iff_exists_kreinGraph [CompleteSpace H₁] [CompleteSpa
       have hx₁_eq : ((e.symm x₁ : M) : WithLp 2 (H₁ × H₂)).fst = x₁ := e.apply_symm_apply x₁
       calc ‖X₀ x₁‖ = ‖((e.symm x₁ : M) : WithLp 2 (H₁ × H₂)).snd‖ := rfl
         _ ≤ ‖((e.symm x₁ : M) : WithLp 2 (H₁ × H₂)).fst‖ :=
-            InnerProductSpace.norm_snd_le_norm_fst_of_isKreinNonnegSubspace hM.1 (e.symm x₁).2
+            InnerProductSpace.norm_snd_le_norm_fst_of_isKreinNonnegSubspace hM.1
+              (e.symm x₁).property
         _ = 1 * ‖x₁‖ := by rw [hx₁_eq, one_mul]
     let X : H₁ →L[𝕜] H₂ := X₀.mkContinuous 1 hX₀_bound
     have hM_eq : M = kreinGraph X := by
@@ -595,7 +598,7 @@ theorem isKreinMaxNonneg_iff_exists_kreinGraph [CompleteSpace H₁] [CompleteSpa
         rw [← heq]
       · have hy_eq : ((e.symm y.fst : M) : WithLp 2 (H₁ × H₂)) = y :=
           WithLp.ofLp_injective 2 <| Prod.ext (e.apply_symm_apply y.fst) hy.symm
-        exact hy_eq ▸ (e.symm y.fst).2
+        exact hy_eq ▸ (e.symm y.fst).property
     exact ⟨X, LinearMap.mkContinuous_norm_le X₀ zero_le_one hX₀_bound, hM_eq⟩
   · rintro ⟨X, hX, rfl⟩
     exact (isKreinMaxNonneg_kreinGraph_iff X).2 hX

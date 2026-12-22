@@ -29,6 +29,11 @@ Cambridge University Press, 1995, §§3.3 and 4.4.
   `LabeledGraph.IsTerminalComponent.isHereditarySet_carrier`,
   `LabeledGraph.existsUnique_leftTail_component`, `LabeledGraph.existsUnique_rightTail_component`,
   `LabeledGraph.exists_component_presentedShift_eq_of_isIrreducible`.
+
+## References
+
+* Klaus Thomsen, *On the future cover of a sofic shift*, arXiv:2512.01368 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,14 +59,14 @@ private theorem restrictShift_one_iterate {A : Type*} [TopologicalSpace A] (X : 
     exact congrArg (fun m : ℤ ↦ X.restrictShift m x) (by omega)
 
 private theorem eq_getElem_of_ofFn_eq {α : Type*} {n : ℕ} {f : ℤ → α} {w : List α}
-    (h : List.ofFn (fun i : Fin n ↦ f (i.1 : ℤ)) = w) (k : ℕ) (hk : k < w.length) :
+    (h : List.ofFn (fun i : Fin n ↦ f (i.val : ℤ)) = w) (k : ℕ) (hk : k < w.length) :
     f (k : ℤ) = w[k] := by
   have hkn : k < n := (by have := congrArg List.length h; simp at this; omega)
   simpa [hk, hkn] using congrArg (fun l : List α ↦ l[k]?) h
 
 private def walkCast {V E A : Type*} {G : LabeledGraph V E A} {n m : ℕ} (h : n = m)
     (w : G.Walk n) : G.Walk m :=
-  ⟨fun i ↦ w.edges ⟨i.1, h ▸ i.2⟩, fun i hi ↦ w.adj i (h ▸ hi)⟩
+  ⟨fun i ↦ w.edges ⟨i.val, h ▸ i.isLt⟩, fun i hi ↦ w.adj i (h ▸ hi)⟩
 
 private theorem walkCast_label {V E A : Type*} {G : LabeledGraph V E A} {n m : ℕ} (h : n = m)
     (w : G.Walk n) : (walkCast h w).label = w.label := by
@@ -236,9 +241,10 @@ theorem IsStronglyConnected.dense_periodicPts_edgeShift {G : LabeledGraph V E A}
     (hG : G.IsStronglyConnected) :
     Dense {x : G.edgeShift | ∃ p > 0, (G.edgeShift.restrictShift 1)^[p] x = x} := by
   rw [dense_iff_inter_open]; rintro O hO ⟨z, hzO⟩; obtain ⟨W, hW, rfl⟩ := isOpen_induced_iff.mp hO
-  obtain ⟨I, s, hs, hpi⟩ := isOpen_pi_iff.mp hW z.1 hzO
+  obtain ⟨I, s, hs, hpi⟩ := isOpen_pi_iff.mp hW z.val hzO
   let L : ℕ := I.sup Int.natAbs; let m : ℕ := 2 * L + 1; have hm : 0 < m := by omega
-  let w₁ := Walk.ofEdgeShift z.2 (-(L : ℤ)) m; obtain ⟨k, hk, ⟨q⟩⟩ := hG.2 (w₁.tgt hm) (w₁.src hm)
+  let w₁ := Walk.ofEdgeShift z.property (-(L : ℤ)) m; obtain ⟨k, hk, ⟨q⟩⟩ :=
+      hG.2 (w₁.tgt hm) (w₁.src hm)
   let p : ℕ := m + k; have hp : 0 < p := by omega
   let C := w₁.append q.toWalk fun _ _ ↦ (q.src_eq hk).symm
   let idx : ℤ → Fin p := fun n ↦ ⟨((n + (L : ℤ)) % (p : ℤ)).toNat, by
@@ -249,14 +255,14 @@ theorem IsStronglyConnected.dense_periodicPts_edgeShift {G : LabeledGraph V E A}
     have h0 := Int.emod_nonneg (n + (L : ℤ)) (by omega : (p : ℤ) ≠ 0)
     have h1 := Int.emod_lt_of_pos (n + (L : ℤ)) (by omega : (0 : ℤ) < p)
     have hone : (1 : ℤ) % (p : ℤ) = 1 := Int.emod_eq_of_lt (by omega) (by omega)
-    by_cases hlt : (idx n).1 + 1 < p
+    by_cases hlt : (idx n).val + 1 < p
     · have hlt_z : (n + (L : ℤ)) % (p : ℤ) + 1 < (p : ℤ) := by dsimp [idx] at hlt; omega
-      have hnext : idx (n + 1) = ⟨(idx n).1 + 1, hlt⟩ := by
+      have hnext : idx (n + 1) = ⟨(idx n).val + 1, hlt⟩ := by
         ext; dsimp [idx]
         rw [show n + 1 + (L : ℤ) = (n + (L : ℤ)) + 1 by omega, Int.add_emod, hone,
           Int.emod_eq_of_lt (by omega) hlt_z]; omega
-      simpa [x₀, hnext] using C.adj (idx n).1 hlt
-    · have hlast : (idx n).1 = p - 1 := by have := (idx n).2; omega
+      simpa [x₀, hnext] using C.adj (idx n).val hlt
+    · have hlast : (idx n).val = p - 1 := by have := (idx n).isLt; omega
       have hnext : idx (n + 1) = ⟨0, hp⟩ := by
         ext; dsimp [idx]
         have hrem : (n + (L : ℤ)) % (p : ℤ) = (p : ℤ) - 1 := by dsimp [idx] at hlast; omega
@@ -275,10 +281,10 @@ theorem IsStronglyConnected.dense_periodicPts_edgeShift {G : LabeledGraph V E A}
       have hmod : (i + (L : ℤ)) % (p : ℤ) = i + (L : ℤ) :=
         Int.emod_eq_of_lt (by omega) (by dsimp [p, m]; omega)
       have hlt_m : (i + (L : ℤ)).toNat < m := by dsimp [m]; omega
-      have hx_eq : x₀ i = z.1 i := by
+      have hx_eq : x₀ i = z.val i := by
         dsimp only [x₀]; rw [Walk.append_def]
         simp only [idx, hmod, hlt_m, ↓reduceDIte, w₁, Walk.edges_ofEdgeShift]
-        exact congrArg z.1 (by omega)
+        exact congrArg z.val (by omega)
       change x₀ i ∈ s i; rw [hx_eq]; exact (hs i hi).2, p, hp, by
       ext n; rw [restrictShift_one_iterate, Subshift.coe_restrictShift, shift_apply]
       dsimp only [x₀]; congr 1; ext; dsimp [idx]
@@ -314,15 +320,16 @@ variable {V : Type u} {E : Type v} {A : Type w}
 
 /-- Mutual positive-length reachability equivalence relation on recurrent vertices of `G`. -/
 def recurrentSetoid (G : LabeledGraph V E A) : Setoid {v : V // G.IsRecurrent v} where
-  r u w := G.HasPosPath u.1 w.1 ∧ G.HasPosPath w.1 u.1
-  iseqv := ⟨fun u ↦ ⟨u.2, u.2⟩, fun h ↦ ⟨h.2, h.1⟩, fun h₁ h₂ ↦ ⟨h₁.1.trans h₂.1, h₂.2.trans h₁.2⟩⟩
+  r u w := G.HasPosPath u.val w.val ∧ G.HasPosPath w.val u.val
+  iseqv := ⟨fun u ↦ ⟨u.property, u.property⟩, fun h ↦ ⟨h.2, h.1⟩, fun h₁ h₂ ↦ ⟨h₁.1.trans h₂.1,
+      h₂.2.trans h₁.2⟩⟩
 
 theorem recurrentSetoid_def (G : LabeledGraph V E A) (u w : {v : V // G.IsRecurrent v}) :
-    G.recurrentSetoid.r u w = (G.HasPosPath u.1 w.1 ∧ G.HasPosPath w.1 u.1) := by rfl
+    G.recurrentSetoid.r u w = (G.HasPosPath u.val w.val ∧ G.HasPosPath w.val u.val) := by rfl
 
 @[simp, grind =] theorem recurrentSetoid_rel_iff {G : LabeledGraph V E A}
     {u w : {v : V // G.IsRecurrent v}} :
-    G.recurrentSetoid.r u w ↔ G.HasPosPath u.1 w.1 ∧ G.HasPosPath w.1 u.1 := by rfl
+    G.recurrentSetoid.r u w ↔ G.HasPosPath u.val w.val ∧ G.HasPosPath w.val u.val := by rfl
 
 /-- Type of **communicating components** (irreducible components) of `G`. -/
 def Component (G : LabeledGraph V E A) : Type u := Quotient G.recurrentSetoid
@@ -357,7 +364,7 @@ theorem Component.carrier_def {G : LabeledGraph V E A} (C : G.Component) :
 /-- Every communicating component has a nonempty vertex carrier. -/
 theorem Component.carrier_nonempty {G : LabeledGraph V E A} (C : G.Component) :
     C.carrier.Nonempty := by
-  delta Component at C; exact Quotient.inductionOn C fun u ↦ ⟨u.1, u.2, rfl⟩
+  delta Component at C; exact Quotient.inductionOn C fun u ↦ ⟨u.val, u.property, rfl⟩
 
 /-- Every vertex in a component carrier is recurrent. -/
 theorem Component.isRecurrent_of_mem {G : LabeledGraph V E A} {C : G.Component} {v : V}
@@ -389,17 +396,17 @@ theorem componentSubgraph_def (G : LabeledGraph V E A) (C : G.Component) :
 
 @[simp, grind =] theorem coe_componentSubgraph_src (G : LabeledGraph V E A) (C : G.Component)
     (e : {e : E // G.src e ∈ C.carrier ∧ G.tgt e ∈ C.carrier}) :
-    ((G.componentSubgraph C).src e).1 = G.src e.1 := by
+    ((G.componentSubgraph C).src e).val = G.src e.val := by
   rw [componentSubgraph_def, coe_hereditarySubgraph_src]
 
 @[simp, grind =] theorem coe_componentSubgraph_tgt (G : LabeledGraph V E A) (C : G.Component)
     (e : {e : E // G.src e ∈ C.carrier ∧ G.tgt e ∈ C.carrier}) :
-    ((G.componentSubgraph C).tgt e).1 = G.tgt e.1 := by
+    ((G.componentSubgraph C).tgt e).val = G.tgt e.val := by
   rw [componentSubgraph_def, coe_hereditarySubgraph_tgt]
 
 @[simp, grind =] theorem componentSubgraph_label (G : LabeledGraph V E A) (C : G.Component)
     (e : {e : E // G.src e ∈ C.carrier ∧ G.tgt e ∈ C.carrier}) :
-    (G.componentSubgraph C).label e = G.label e.1 := by
+    (G.componentSubgraph C).label e = G.label e.val := by
   rw [componentSubgraph_def, hereditarySubgraph_label]
 
 /-- Canonical labeled-graph inclusion homomorphism `(G.componentSubgraph C) → G`. -/
@@ -413,11 +420,11 @@ theorem componentInclusion_def (G : LabeledGraph V E A) (C : G.Component) :
       (G.componentInclusion C).edgeMap = Subtype.val := by exact ⟨rfl, rfl⟩
 
 @[simp] theorem componentInclusion_vertMap (G : LabeledGraph V E A) (C : G.Component)
-    (u : C.carrier) : (G.componentInclusion C).vertMap u = u.1 := by rfl
+    (u : C.carrier) : (G.componentInclusion C).vertMap u = u.val := by rfl
 
 @[simp] theorem componentInclusion_edgeMap (G : LabeledGraph V E A) (C : G.Component)
     (e : {e : E // G.src e ∈ C.carrier ∧ G.tgt e ∈ C.carrier}) :
-    (G.componentInclusion C).edgeMap e = e.1 := by rfl
+    (G.componentInclusion C).edgeMap e = e.val := by rfl
 
 private theorem anchoredWalk_edges_mem_carrier {G : LabeledGraph V E A} {C : G.Component}
     {u v : V} {n : ℕ} (hu : u ∈ C.carrier) (hv : v ∈ C.carrier) (hn : 0 < n)
@@ -425,14 +432,14 @@ private theorem anchoredWalk_edges_mem_carrier {G : LabeledGraph V E A} {C : G.C
     G.src (p.toWalk.edges i) ∈ C.carrier ∧ G.tgt (p.toWalk.edges i) ∈ C.carrier := by
   have hvu := Component.hasPosPath_of_mem hv hu
   have hux : G.HasPosPath u (G.src (p.toWalk.edges i)) := by
-    rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+    rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
     · rw [(Fin.ext hi0 : i = ⟨0, hn⟩), ← Walk.src_apply, p.src_eq hn]
       exact isRecurrent_iff.mp (Component.isRecurrent_of_mem hu)
-    · exact ⟨i.1, hipos, ⟨p.takePos hipos i.2⟩⟩
+    · exact ⟨i.val, hipos, ⟨p.takePos hipos i.isLt⟩⟩
   have hyv : G.HasPosPath (G.tgt (p.toWalk.edges i)) v := by
-    by_cases hilt : i.1 + 1 < n
-    · rw [p.toWalk.adj i.1 hilt]; exact ⟨n - (i.1 + 1), by omega, ⟨p.dropPos hilt⟩⟩
-    · rw [(Fin.ext (by omega : i.1 = n - 1) : i = ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩),
+    by_cases hilt : i.val + 1 < n
+    · rw [p.toWalk.adj i.val hilt]; exact ⟨n - (i.val + 1), by omega, ⟨p.dropPos hilt⟩⟩
+    · rw [(Fin.ext (by omega : i.val = n - 1) : i = ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩),
         ← Walk.tgt_apply _ hn, p.tgt_eq hn]
       exact Component.hasPosPath_of_mem hv hv
   have hxy := HasPosPath.of_edge (G := G) (p.toWalk.edges i)
@@ -443,8 +450,9 @@ private theorem anchoredWalk_edges_mem_carrier {G : LabeledGraph V E A} {C : G.C
 theorem componentSubgraph_isStronglyConnected (G : LabeledGraph V E A) (C : G.Component) :
     (G.componentSubgraph C).IsStronglyConnected := by
   refine ⟨C.carrier_nonempty.to_subtype, fun u v ↦ ?_⟩
-  obtain ⟨n, hn, ⟨p⟩⟩ := Component.hasPosPath_of_mem u.2 v.2
-  refine ⟨n, hn, ⟨⟨⟨fun i ↦ ⟨p.toWalk.edges i, anchoredWalk_edges_mem_carrier u.2 v.2 hn p i⟩,
+  obtain ⟨n, hn, ⟨p⟩⟩ := Component.hasPosPath_of_mem u.property v.property
+  refine ⟨n, hn, ⟨⟨⟨fun i ↦ ⟨p.toWalk.edges i, anchoredWalk_edges_mem_carrier u.property
+      v.property hn p i⟩,
     fun i hi ↦ Subtype.ext <| by simp [p.toWalk.adj i hi]⟩,
     fun _ ↦ Subtype.ext <| by simpa [Walk.src_apply] using p.src_eq hn,
     fun _ ↦ Subtype.ext <| by simpa [Walk.tgt_apply] using p.tgt_eq hn,
@@ -486,25 +494,27 @@ theorem componentShift_def (G : LabeledGraph V E A) (C : G.Component) :
 def componentShiftEquiv (G : LabeledGraph V E A) (C : G.Component) :
     SubshiftEquiv (G.componentSubgraph C).edgeShift (G.componentShift C) :=
   SubshiftEquiv.ofEquiv
-    ⟨fun x ↦ ⟨fun n ↦ (x.1 n).1, mem_edgeShift_iff.mpr fun n ↦ by
-        have h := congrArg Subtype.val (mem_edgeShift_iff.mp x.2 n)
-        rwa [coe_componentSubgraph_tgt, coe_componentSubgraph_src] at h, fun n ↦ (x.1 n).2.1⟩,
-      fun y ↦ ⟨fun n ↦ ⟨y.1 n, y.2.2 n, (mem_edgeShift_iff.mp y.2.1 n).symm ▸ y.2.2 (n + 1)⟩,
-        mem_edgeShift_iff.mpr fun n ↦ Subtype.ext <| by simp [mem_edgeShift_iff.mp y.2.1 n]⟩,
+    ⟨fun x ↦ ⟨fun n ↦ (x.val n).val, mem_edgeShift_iff.mpr fun n ↦ by
+        have h := congrArg Subtype.val (mem_edgeShift_iff.mp x.property n)
+        rwa [coe_componentSubgraph_tgt, coe_componentSubgraph_src] at h, fun n ↦
+            (x.val n).property.1⟩,
+      fun y ↦ ⟨fun n ↦ ⟨y.val n, y.property.2 n,
+          (mem_edgeShift_iff.mp y.property.1 n).symm ▸ y.property.2 (n + 1)⟩,
+        mem_edgeShift_iff.mpr fun n ↦ Subtype.ext <| by simp [mem_edgeShift_iff.mp y.property.1 n]⟩,
       fun _ ↦ Subtype.ext <| funext fun _ ↦ Subtype.ext rfl, fun _ ↦ Subtype.ext rfl⟩
-    ((continuous_pi fun n ↦ continuous_subtype_val.comp
-      ((continuous_apply n).comp continuous_subtype_val)).subtype_mk _)
+    ((continuous_pi fun n ↦ continuous_subtypeVal.comp
+      ((continuous_apply n).comp continuous_subtypeVal)).subtype_mk _)
     ((continuous_pi fun n ↦ ((continuous_apply n).comp
-      continuous_subtype_val).subtype_mk _).subtype_mk _)
+      continuous_subtypeVal).subtype_mk _).subtype_mk _)
     (fun _ _ ↦ Subtype.ext rfl)
 
 theorem componentShiftEquiv_def (G : LabeledGraph V E A) (C : G.Component)
     (x : (G.componentSubgraph C).edgeShift) (n : ℤ) :
-    ((G.componentShiftEquiv C x : G.componentShift C) : ℤ → E) n = (x.1 n).1 := by rfl
+    ((G.componentShiftEquiv C x : G.componentShift C) : ℤ → E) n = (x.val n).val := by rfl
 
 @[simp, grind =] theorem coe_componentShiftEquiv_apply (G : LabeledGraph V E A) (C : G.Component)
     (x : (G.componentSubgraph C).edgeShift) (n : ℤ) :
-    ((G.componentShiftEquiv C x : G.componentShift C) : ℤ → E) n = (x.1 n).1 := by rfl
+    ((G.componentShiftEquiv C x : G.componentShift C) : ℤ → E) n = (x.val n).val := by rfl
 
 /-- Left-tail stabilization in `C.carrier` gives agreement on `(-∞, M]` with `componentShift`. -/
 theorem exists_mem_componentShift_eq_of_le {G : LabeledGraph V E A} {x : ℤ → E}
@@ -514,8 +524,8 @@ theorem exists_mem_componentShift_eq_of_le {G : LabeledGraph V E A} {x : ℤ →
   obtain ⟨γ, hγ, hγ0⟩ :=
     (G.componentSubgraph_isEssential C).hasNoSinks.exists_mem_oneSidedShift_src_eq
       ⟨G.src (x N), hN N le_rfl⟩
-  let r : ℤ → E := glueRightRay x (N - 1) (fun k ↦ (γ k).1)
-  have hcompat : G.tgt (x (N - 1)) = G.src (γ 0).1 := by
+  let r : ℤ → E := glueRightRay x (N - 1) (fun k ↦ (γ k).val)
+  have hcompat : G.tgt (x (N - 1)) = G.src (γ 0).val := by
     have hstep := mem_edgeShift_iff.mp hx (N - 1); rw [show N - 1 + 1 = N by omega] at hstep
     have hsrc0 := congrArg Subtype.val hγ0; rw [coe_componentSubgraph_src] at hsrc0
     exact hstep.trans hsrc0.symm
@@ -527,7 +537,7 @@ theorem exists_mem_componentShift_eq_of_le {G : LabeledGraph V E A} {x : ℤ →
   by_cases hj : j ≤ N - 1
   · dsimp only [r]; rw [glueRightRay_of_le _ _ hj]; exact hN j (by omega)
   · rw [show j = (N - 1) + 1 + ((j - N).toNat : ℤ) by omega]; dsimp only [r]
-    rw [glueRightRay_add_one_add_nat]; exact (γ (j - N).toNat).2.1
+    rw [glueRightRay_add_one_add_nat]; exact (γ (j - N).toNat).property.1
 end ComponentShift
 
 /-- Condensation reachability `C₁ ≼ C₂` between communicating components via a positive walk. -/
@@ -585,7 +595,7 @@ private theorem hasNoSinks_exists_recurrent_reachable [Finite V] {G : LabeledGra
   let ed : ℕ → E := fun n ↦ Nat.recOn n (outEdge v) fun _ e ↦ outEdge (G.tgt e)
   have hadj : ∀ n : ℕ, G.tgt (ed n) = G.src (ed (n + 1)) := fun n ↦ (hout (G.tgt (ed n))).symm
   have hseg : ∀ {a b : ℕ}, a < b → G.HasPosPath (G.src (ed a)) (G.src (ed b)) := fun {a b} hab ↦ by
-    let w : G.Walk (b - a) := ⟨fun t ↦ ed (a + t.1), fun t _ ↦ (hadj (a + t)).trans rfl⟩
+    let w : G.Walk (b - a) := ⟨fun t ↦ ed (a + t.val), fun t _ ↦ (hadj (a + t)).trans rfl⟩
     have ht : w.tgt (by omega) = G.src (ed b) := by
       simp only [w, Walk.tgt_apply]
       simpa [show a + (b - a - 1) = b - 1 by omega, show b - 1 + 1 = b by omega] using hadj (b - 1)
@@ -636,7 +646,7 @@ theorem IsTerminalComponent.isHereditarySet_carrier [Finite V] {G : LabeledGraph
 @[simp, grind =] theorem IsTerminalComponent.vertexFollowerSet_componentSubgraph [Finite V]
     [TopologicalSpace E] [DiscreteTopology E] {G : LabeledGraph V E A} {C : G.Component}
     (hC : G.IsTerminalComponent C) (hG : G.HasNoSinks) (u : C.carrier) :
-    (G.componentSubgraph C).vertexFollowerSet u = G.vertexFollowerSet u.1 := by
+    (G.componentSubgraph C).vertexFollowerSet u = G.vertexFollowerSet u.val := by
   rw [componentSubgraph_def]
   exact (hC.isHereditarySet_carrier hG).vertexFollowerSet_hereditarySubgraph u
 
@@ -763,45 +773,45 @@ theorem exists_component_presentedShift_eq_of_isIrreducible [Finite E] [Topologi
   obtain ⟨U, hU, pos, hgap, hat⟩ := hrep K; obtain ⟨y, hy, hyU⟩ := mem_biLanguage_iff.mp hU
   obtain ⟨z, hz, rfl⟩ := mem_presentedShift_iff.mp hy
   obtain ⟨i, j, hij_ne, hv_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun t : Fin (K + 1) ↦ G.src (z ((pos t.1 : ℕ) : ℤ))) (by simp [K])
-  wlog hij : i.1 < j.1 generalizing i j
+    (fun t : Fin (K + 1) ↦ G.src (z ((pos t.val : ℕ) : ℤ))) (by simp [K])
+  wlog hij : i.val < j.val generalizing i j
   · exact this j i hij_ne.symm hv_eq.symm
       (lt_of_le_of_ne (not_lt.mp hij) (Fin.val_ne_of_ne hij_ne.symm))
-  have hi_le_j : pos i.1 + W.length ≤ pos j.1 := hgap i.1 j.1 hij (Nat.le_of_lt_succ j.2)
-  have hrec : G.IsRecurrent (G.src (z ((pos i.1 : ℕ) : ℤ))) := isRecurrent_iff.mpr <| by
-    simpa [← hv_eq] using hasPosPath_of_edgeShift hz (a := (pos i.1 : ℤ)) (b := (pos j.1 : ℤ))
-      (by exact_mod_cast (by omega : pos i.1 < pos j.1))
+  have hi_le_j : pos i.val + W.length ≤ pos j.val := hgap i.val j.val hij (Nat.le_of_lt_succ j.isLt)
+  have hrec : G.IsRecurrent (G.src (z ((pos i.val : ℕ) : ℤ))) := isRecurrent_iff.mpr <| by
+    simpa [← hv_eq] using hasPosPath_of_edgeShift hz (a := (pos i.val : ℤ)) (b := (pos j.val : ℤ))
+      (by exact_mod_cast (by omega : pos i.val < pos j.val))
   let C : G.Component := Component.mk _ hrec
-  have hmemC : ∀ t : ℕ, pos i.1 ≤ t → t ≤ pos j.1 → G.src (z (t : ℤ)) ∈ C.carrier :=
+  have hmemC : ∀ t : ℕ, pos i.val ≤ t → t ≤ pos j.val → G.src (z (t : ℤ)) ∈ C.carrier :=
     fun t h1 h2 ↦ by
-      have hiC : G.src (z ((pos i.1 : ℕ) : ℤ)) ∈ C.carrier := ⟨hrec, rfl⟩
+      have hiC : G.src (z ((pos i.val : ℕ) : ℤ)) ∈ C.carrier := ⟨hrec, rfl⟩
       rcases eq_or_lt_of_le h1 with rfl | h1'; · exact hiC
       rcases eq_or_lt_of_le h2 with rfl | h2'; · exact hv_eq ▸ hiC
       exact Component.mem_carrier_of_mutual hiC
         (hasPosPath_of_edgeShift hz (by exact_mod_cast h1'))
         (hv_eq ▸ hasPosPath_of_edgeShift hz (by exact_mod_cast h2'))
   obtain ⟨pre, suf, hW_eq⟩ := hW_all C (Finset.mem_toList.mpr (Finset.mem_univ C))
-  let st : ℕ := pos i.1 + pre.length
-  have hst_end : st + (wBad C).length ≤ pos j.1 := by dsimp [st]; simp [hW_eq] at hi_le_j; omega
+  let st : ℕ := pos i.val + pre.length
+  have hst_end : st + (wBad C).length ≤ pos j.val := by dsimp [st]; simp [hW_eq] at hi_le_j; omega
   let wSub : (G.componentSubgraph C).Walk (wBad C).length :=
-    ⟨fun r ↦ ⟨z ((st + r.1 : ℕ) : ℤ), hmemC _ (by dsimp [st]; omega) (by omega),
-        (mem_edgeShift_iff.mp hz ((st + r.1 : ℕ) : ℤ)).symm ▸
-          hmemC (st + r.1 + 1) (by dsimp [st]; omega) (by omega)⟩,
+    ⟨fun r ↦ ⟨z ((st + r.val : ℕ) : ℤ), hmemC _ (by dsimp [st]; omega) (by omega),
+        (mem_edgeShift_iff.mp hz ((st + r.val : ℕ) : ℤ)).symm ▸
+          hmemC (st + r.val + 1) (by dsimp [st]; omega) (by omega)⟩,
       fun r _ ↦ Subtype.ext <| by
         simpa [show ((st + (r + 1) : ℕ) : ℤ) = ((st + r : ℕ) : ℤ) + 1 by omega] using
           mem_edgeShift_iff.mp hz ((st + r : ℕ) : ℤ)⟩
   refine hwBad_not C (((G.componentSubgraph_isEssential
     C).mem_biLanguage_presentedShift_iff_of_ne_nil (hwBad_ne C)).mpr
     ⟨wSub, List.ext_getElem (by simp) fun r _ h₂ ↦ ?_⟩)
-  obtain ⟨hi_len, hi_eq⟩ := hat i.1 (Nat.le_of_lt_succ i.2)
+  obtain ⟨hi_len, hi_eq⟩ := hat i.val (Nat.le_of_lt_succ i.isLt)
   have hWr : pre.length + r < W.length := by simp [hW_eq]; omega
-  have heqW : U[pos i.1 + (pre.length + r)]'(by omega) = W[pre.length + r] := by
+  have heqW : U[pos i.val + (pre.length + r)]'(by omega) = W[pre.length + r] := by
     have hdt := congrArg (fun l : List A ↦ l[pre.length + r]?) hi_eq
-    simpa [hWr, show pos i.1 + (pre.length + r) < U.length by omega] using hdt
-  have hz_eq := eq_getElem_of_ofFn_eq hyU (pos i.1 + (pre.length + r)) (by omega)
+    simpa [hWr, show pos i.val + (pre.length + r) < U.length by omega] using hdt
+  have hz_eq := eq_getElem_of_ofFn_eq hyU (pos i.val + (pre.length + r)) (by omega)
   rw [Walk.getElem_label]; simp only [wSub, componentSubgraph_label]
   simp only [oneBlockCode_apply] at hz_eq
-  rw [show st + r = pos i.1 + (pre.length + r) by dsimp [st]; omega]
+  rw [show st + r = pos i.val + (pre.length + r) by dsimp [st]; omega]
   exact_mod_cast hz_eq.trans (heqW.trans <| by
     simp [hW_eq, List.append_assoc, List.getElem_append_right (Nat.le_add_right pre.length r),
       List.getElem_append_left h₂])

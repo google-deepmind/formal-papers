@@ -80,6 +80,8 @@ results are proved unconditionally under standard Lean axioms.
   doi:10.1145/989393.989430.
 * G. L. Steele and J. L. White, *How to print floating-point numbers accurately*, ACM SIGPLAN
   Notices (2004), doi:10.1145/989393.989431.
+* Noble Mushtak, Daniel Lemire, *Fast Number Parsing Without Fallback*, arXiv:2212.06644 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -32,6 +32,11 @@ standard Lean axioms.
 - `Order.POGUnitCat.instMonoidalCategoryStruct`, `Order.POGUnitCat.instMonoidalCategory`,
   `Order.uliftIntTensorULiftIntIso`, `Order.intTensorIntIsoInt`: universe-polymorphic monoidal
   category structure on `Order.POGUnitCat.{u}` and unit tensor isomorphisms.
+
+## References
+
+* Dominik Lachman, *Tensor Product in the Category of Effect Algebras*, arXiv:2503.01365 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -195,7 +200,7 @@ private lemma exists_pos_rat_sum_eq_zero_aux :
     · exact ⟨fun i ↦ IsEmpty.elim hEmpty i, fun i ↦ IsEmpty.elim hEmpty i, fun _ ↦ by simp⟩
     · by_cases hw : LinearIndependent ℚ w
       · obtain ⟨φ, hφ⟩ := ((Module.Basis.span hw).coord i₀).exists_extend
-        have hφ_w : ∀ i : ι, φ (w i) = if i = i₀ then 1 else 0 := fun i ↦ by
+        have hφ_w : ∀ i : ι, φ (w i) = if i₀ = i then 1 else 0 := fun i ↦ by
           have h1 : φ (w i) =
               (Module.Basis.span hw).coord i₀ ⟨w i, Submodule.subset_span ⟨i, rfl⟩⟩ :=
             DFunLike.congr_fun hφ ⟨w i, Submodule.subset_span ⟨i, rfl⟩⟩
@@ -206,7 +211,7 @@ private lemma exists_pos_rat_sum_eq_zero_aux :
           have hx : x = ∑ k : Fin s, x k • Pi.single k (1 : ℚ) := by ext k; simp [Pi.single_apply]
           simpa [map_sum, smul_eq_mul] using congrArg φ hx
         have hcontra : α i₀ = 0 := by
-          calc α i₀ = ∑ i : ι, α i * (if i = i₀ then (1 : ℝ) else 0) := by simp
+          calc α i₀ = ∑ i : ι, α i * (if i₀ = i then (1 : ℝ) else 0) := by simp
             _ = ∑ i : ι, α i * (φ (w i) : ℝ) :=
                 Finset.sum_congr rfl fun i _ ↦ by rw [hφ_w i]; split_ifs <;> simp
             _ = ∑ i : ι, α i * ∑ k : Fin s, (w i k : ℝ) * (φ (Pi.single k 1) : ℝ) :=
@@ -246,7 +251,7 @@ private lemma exists_pos_rat_sum_eq_zero_aux :
         have hJ_lt : J.card < n := by
           rw [← hcard]; exact Finset.card_lt_card (Finset.ssubset_univ_iff.mpr fun huniv ↦ by
             have hmem : iStar ∈ J := huniv ▸ Finset.mem_univ iStar; simp [J, hα'Star] at hmem)
-        have hsum_J : ∀ k : Fin s, ∑ i : ↥J, α' i.1 * (w i.1 k : ℝ) = 0 := fun k ↦ by
+        have hsum_J : ∀ k : Fin s, ∑ i : ↥J, α' i.val * (w i.val k : ℝ) = 0 := fun k ↦ by
           rw [Finset.sum_coe_sort J (fun i ↦ α' i * (w i k : ℝ)),
             Finset.sum_subset (Finset.filter_subset _ _) fun i _ hiJ ↦ by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hiJ
@@ -258,30 +263,30 @@ private lemma exists_pos_rat_sum_eq_zero_aux :
               = (∑ i : ι, α i * (w i k : ℝ)) - t₀ * ∑ i : ι, (β i : ℝ) * (w i k : ℝ) := by
                 simp_rw [sub_mul, Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum]
             _ = 0 := by rw [hsum k, hβk, mul_zero, sub_zero]
-        obtain ⟨q', hq'_pos, hq'_sum⟩ := ih J.card hJ_lt s (Fintype.card_coe J) (fun i ↦ w i.1)
-          (fun i ↦ α' i.1) (fun i ↦ (Finset.mem_filter.mp i.2).2) hsum_J
-        have hε_exists : ∃ ε : ℚ, 0 < ε ∧ ∀ i : ↥J, 0 < q' i + ε * β i.1 := by
-          let Jneg := Finset.univ.filter (fun i : ↥J ↦ β i.1 < 0)
+        obtain ⟨q', hq'_pos, hq'_sum⟩ := ih J.card hJ_lt s (Fintype.card_coe J) (fun i ↦ w i.val)
+          (fun i ↦ α' i.val) (fun i ↦ (Finset.mem_filter.mp i.property).2) hsum_J
+        have hε_exists : ∃ ε : ℚ, 0 < ε ∧ ∀ i : ↥J, 0 < q' i + ε * β i.val := by
+          let Jneg := Finset.univ.filter (fun i : ↥J ↦ β i.val < 0)
           by_cases hJneg : Jneg.Nonempty
           · obtain ⟨iMin, hiMin_mem, hiMin⟩ :=
-              Jneg.exists_min_image (fun i : ↥J ↦ q' i / (-β i.1)) hJneg
-            let r0 : ℚ := q' iMin / (-β iMin.1)
+              Jneg.exists_min_image (fun i : ↥J ↦ q' i / (-β i.val)) hJneg
+            let r0 : ℚ := q' iMin / (-β iMin.val)
             have hr0 : 0 < r0 :=
               div_pos (hq'_pos iMin) (neg_pos.mpr (Finset.mem_filter.mp hiMin_mem).2)
             refine ⟨r0 / 2, half_pos hr0, fun i ↦ ?_⟩
-            by_cases hi_neg : β i.1 < 0
+            by_cases hi_neg : β i.val < 0
             · have hle := hiMin i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi_neg⟩)
-              have hmul : (r0 / 2) * (-β i.1) < q' i :=
+              have hmul : (r0 / 2) * (-β i.val) < q' i :=
                 (lt_div_iff₀ (neg_pos.mpr hi_neg)).mp ((half_lt_self hr0).trans_le hle)
               linarith
             · linarith [hq'_pos i, mul_nonneg (half_pos hr0).le (not_lt.mp hi_neg)]
           · rw [Finset.not_nonempty_iff_eq_empty] at hJneg
             refine ⟨1, zero_lt_one, fun i ↦ ?_⟩
-            have hge : 0 ≤ β i.1 := by
+            have hge : 0 ≤ β i.val := by
               by_contra hlt; push Not at hlt
               have hmem : i ∈ Jneg := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hlt⟩
               rw [hJneg] at hmem; exact Finset.notMem_empty i hmem
-            linarith [hq'_pos i, one_mul (β i.1)]
+            linarith [hq'_pos i, one_mul (β i.val)]
         obtain ⟨ε, hε_pos, hε_bound⟩ := hε_exists
         let q : ι → ℚ := fun i ↦ (if hi : i ∈ J then q' ⟨i, hi⟩ else 0) + ε * β i
         refine ⟨q, fun i ↦ ?_, fun k ↦ ?_⟩
@@ -294,7 +299,7 @@ private lemma exists_pos_rat_sum_eq_zero_aux :
             exact mul_pos hε_pos (Rat.cast_pos.mp
               ((pos_iff_pos_of_mul_pos (hmul.symm ▸ hα i)).mp ht₀_pos))
         · have h1 : (∑ i : ι, (if hi : i ∈ J then q' ⟨i, hi⟩ else 0) * w i k) =
-              ∑ i : ↥J, q' i * w i.1 k := by
+              ∑ i : ↥J, q' i * w i.val k := by
             rw [← Finset.sum_subset (Finset.subset_univ J) (fun i _ hi ↦ by simp [hi]),
               ← Finset.sum_coe_sort J]
             exact Finset.sum_congr rfl fun ⟨i, hi⟩ _ ↦ by simp [hi]
@@ -387,16 +392,16 @@ private lemma exists_nonzero_nonneg_hom_pi_int {r : ℕ} (hr : 0 < r)
       have hU_open : IsOpen U := isOpen_iInter_of_finite fun k ↦
         isOpen_Iio.preimage (b.coord k).continuous_of_finiteDimensional
       have hv₀_mem : v₀ ∈ U := Set.mem_iInter.mpr fun k ↦ by
-        have hjk : ∀ j : Bset, b.coord k (j : E) = if j = k then 1 else 0 := fun j ↦ by
+        have hjk : ∀ j : Bset, b.coord k (j : E) = if k = j then 1 else 0 := fun j ↦ by
           rw [(Module.Basis.mk_apply hBli hBtop j).symm, Module.Basis.coord_apply,
             Module.Basis.repr_self, Finsupp.single_apply]
         change b.coord k v₀ < 0; simp [v₀, map_neg, map_sum, hjk]
       obtain ⟨w, hw_mem_U, m, c, x, hc, hx, hw_eq⟩ :=
         mem_closure_iff_nhds.mp (huniv ▸ Set.mem_univ v₀) U (hU_open.mem_nhds hv₀_mem)
       have hw_U : ∀ k : Bset, b.coord k w < 0 := Set.mem_iInter.mp hw_mem_U
-      let yB : Bset → (Fin r → ℤ) := fun k ↦ (hBsub k.2).choose
-      have hyB_mem : ∀ k : Bset, yB k ∈ C := fun k ↦ (hBsub k.2).choose_spec.1
-      have hyB_eq : ∀ k : Bset, ι (yB k) = (k : E) := fun k ↦ (hBsub k.2).choose_spec.2
+      let yB : Bset → (Fin r → ℤ) := fun k ↦ (hBsub k.property).choose
+      have hyB_mem : ∀ k : Bset, yB k ∈ C := fun k ↦ (hBsub k.property).choose_spec.1
+      have hyB_eq : ∀ k : Bset, ι (yB k) = (k : E) := fun k ↦ (hBsub k.property).choose_spec.2
       have hsum_repr : w + ∑ k : Bset, (-(b.coord k w)) • ι (yB k) = 0 := by
         have hrepr : ∑ k : Bset, (b.coord k w) • (k : E) = w := by
           simpa [b, Module.Basis.coord_apply] using b.sum_repr w
@@ -414,8 +419,9 @@ private lemma exists_nonzero_nonneg_hom_pi_int {r : ℕ} (hr : 0 < r)
         ((Module.Basis.mk_apply hBli hBtop k₀).trans (by rw [← hyB_eq k₀, hy0, map_zero]))
       let idx₀ : ↥J := ⟨Sum.inr k₀,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, neg_pos.mpr (hw_U k₀), hk₀_ne⟩⟩
-      refine hk₀_ne (eq_zero_of_pos_real_sum_mem_pointed C hC (fun i : ↥J ↦ xT i.1)
-        (fun i ↦ hxT_mem i.1) (fun i : ↥J ↦ αT i.1) (fun i ↦ (Finset.mem_filter.mp i.2).2.1)
+      refine hk₀_ne (eq_zero_of_pos_real_sum_mem_pointed C hC (fun i : ↥J ↦ xT i.val)
+        (fun i ↦ hxT_mem i.val) (fun i : ↥J ↦ αT i.val) (fun i ↦
+            (Finset.mem_filter.mp i.property).2.1)
         (fun j ↦ ?_) idx₀)
       have hj : ∑ p : Idx, αT p * (xT p j : ℝ) = 0 := by
         simpa [e, ι, map_sum] using congrArg (fun z : E ↦ e z j) hsumT
@@ -468,8 +474,8 @@ private lemma linearIndependent_real_of_int {r' r : ℕ} (v : Fin r' → Fin r �
   classical
   rw [linearIndependent_iff']; intro t c hsum_c k₀ hk₀; by_contra hck₀
   let Jc : Finset (Fin r') := t.filter (fun k ↦ c k ≠ 0)
-  let vSigned : ↥Jc → Fin r → ℤ := fun m ↦ if 0 ≤ c m.1 then v m.1 else -v m.1
-  let αSigned : ↥Jc → ℝ := fun m ↦ |c m.1|
+  let vSigned : ↥Jc → Fin r → ℤ := fun m ↦ if 0 ≤ c m.val then v m.val else -v m.val
+  let αSigned : ↥Jc → ℝ := fun m ↦ |c m.val|
   have hsumSigned : ∀ j : Fin r, ∑ m : ↥Jc, αSigned m * (vSigned m j : ℝ) = 0 := fun j ↦ by
     have hj_eval := congrArg (fun z : Fin r → ℝ ↦ z j) hsum_c
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hj_eval
@@ -483,7 +489,7 @@ private lemma linearIndependent_real_of_int {r' r : ℕ} (v : Fin r' → Fin r �
     refine Finset.sum_subset (Finset.filter_subset _ _) fun k hkt hkJc ↦ ?_
     simp only [Jc, Finset.mem_filter, not_and, not_not] at hkJc; rw [hkJc hkt, zero_mul]
   obtain ⟨mNat, hmNat_pos, hmNat_sum⟩ := exists_pos_nat_sum_eq_zero_of_pos_real_sum_eq_zero
-    vSigned αSigned (fun m ↦ abs_pos.mpr (Finset.mem_filter.mp m.2).2) hsumSigned
+    vSigned αSigned (fun m ↦ abs_pos.mpr (Finset.mem_filter.mp m.property).2) hsumSigned
   let coeff : Fin r' → ℤ := fun k ↦
     if hk : k ∈ Jc then (if 0 ≤ c k then (mNat ⟨k, hk⟩ : ℤ) else -(mNat ⟨k, hk⟩ : ℤ)) else 0
   have hZ_rel : ∑ k : Fin r', coeff k • v k = 0 := by
@@ -512,7 +518,7 @@ private lemma fin_pi_int_tensor_zero_imp :
     · exact fun i ↦ Or.inl (Subsingleton.elim (u i) 0)
     · obtain ⟨f, hf_ne, hf_nonneg⟩ := exists_nonzero_nonneg_hom_pi_int hr C_A hCA
       let J : Finset ι := Finset.univ.filter (fun i ↦ 0 < f (u i))
-      have hreal_sum : ∀ k : Fin s, ∑ i : ↥J, f (u i.1) * (v i.1 k : ℝ) = 0 := fun k ↦ by
+      have hreal_sum : ∀ k : Fin s, ∑ i : ↥J, f (u i.val) * (v i.val k : ℝ) = 0 := fun k ↦ by
         let bil : (Fin r → ℤ) →+ (Fin s → ℤ) →+ ℝ :=
           { toFun := fun a ↦ ⟨⟨fun b ↦ f a * (b k : ℝ), by simp⟩, fun _ _ ↦ by simp [mul_add]⟩
             map_zero' := by ext b; simp
@@ -531,8 +537,8 @@ private lemma fin_pi_int_tensor_zero_imp :
         simp only [J, Finset.mem_filter, Finset.mem_univ, true_and] at hiJ
         simp [le_antisymm (not_lt.mp hiJ) (hf_nonneg (u i) (hu i))]
       have hv_zero_of_mem_J : ∀ i ∈ J, v i = 0 := fun i hi ↦
-        eq_zero_of_pos_real_sum_mem_pointed C_B hCB (fun j : ↥J ↦ v j.1) (fun j ↦ hv j.1)
-          (fun j : ↥J ↦ f (u j.1)) (fun j ↦ (Finset.mem_filter.mp j.2).2) hreal_sum ⟨i, hi⟩
+        eq_zero_of_pos_real_sum_mem_pointed C_B hCB (fun j : ↥J ↦ v j.val) (fun j ↦ hv j.val)
+          (fun j : ↥J ↦ f (u j.val)) (fun j ↦ (Finset.mem_filter.mp j.property).2) hreal_sum ⟨i, hi⟩
       let K : Submodule ℤ (Fin r → ℤ) :=
         { carrier := { x : Fin r → ℤ | f x = 0 }, zero_mem' := map_zero f
           add_mem' := fun {x y} hx hy ↦ by change f (x + y) = 0; rw [map_add, hx, hy, add_zero]
@@ -562,14 +568,14 @@ private lemma fin_pi_int_tensor_zero_imp :
           rw [LinearMap.mem_ker, hFℝ_eq] at hmem; exact hmem
         have hspan_le : Submodule.span ℝ (Set.range w) ≤ LinearMap.ker Fℝ := by
           rw [Submodule.span_le]; rintro _ ⟨k, rfl⟩
-          change Fℝ (ιℝ (bK k : Fin r → ℤ)) = 0; rw [hFℝ_eq]; exact (bK k).2
+          change Fℝ (ιℝ (bK k : Fin r → ℤ)) = 0; rw [hFℝ_eq]; exact (bK k).property
         have hcard_le := Submodule.finrank_mono hspan_le
         rw [finrank_span_eq_card hw_indep, Fintype.card_fin] at hcard_le
         have hlt_top := Submodule.finrank_lt hFℝ_ne
         rw [Module.finrank_fin_fun ℝ] at hlt_top; exact hcard_le.trans_lt hlt_top
       let Jc := { i : ι // i ∉ J }
-      let u' : Jc → (Fin r' → ℤ) := fun i ↦ bK.equivFun ⟨u i.1, hu_mem_K i.1 i.2⟩
-      let v' : Jc → (Fin s → ℤ) := fun i ↦ v i.1
+      let u' : Jc → (Fin r' → ℤ) := fun i ↦ bK.equivFun ⟨u i.val, hu_mem_K i.val i.property⟩
+      let v' : Jc → (Fin s → ℤ) := fun i ↦ v i.val
       let C_A' : AddSubmonoid (Fin r' → ℤ) :=
         (C_A.comap K.subtype.toAddMonoidHom).map bK.equivFun.toAddMonoidHom
       have hCA' : C_A'.IsPointed := by
@@ -583,7 +589,7 @@ private lemma fin_pi_int_tensor_zero_imp :
           Finset.sum_apply, Pi.zero_apply]
         apply bK.equivFun.symm.injective; apply Subtype.ext
         simp only [map_sum, map_zsmul, LinearEquiv.symm_apply_apply, map_zero, u', v']
-        change K.subtype (∑ x : Jc, v x.1 j • ⟨u x.1, hu_mem_K x.1 x.2⟩) = 0
+        change K.subtype (∑ x : Jc, v x.val j • ⟨u x.val, hu_mem_K x.val x.property⟩) = 0
         rw [map_sum]; simp only [map_zsmul, Submodule.coe_subtype]
         have hpi := congrArg (fun t : (Fin r → ℤ) ⊗[ℤ] (Fin s → ℤ) ↦
           TensorProduct.piScalarRight ℤ ℤ (Fin r → ℤ) (Fin s) t j) hsum
@@ -596,7 +602,7 @@ private lemma fin_pi_int_tensor_zero_imp :
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hiJc
         rw [hv_zero_of_mem_J i hiJc, Pi.zero_apply, zero_smul]
       have ih_res := ih r' hr'_lt C_A' hCA' C_B hCB u'
-        (fun i ↦ ⟨⟨u i.1, hu_mem_K i.1 i.2⟩, hu i.1, rfl⟩) v' (fun i ↦ hv i.1) hsum'
+        (fun i ↦ ⟨⟨u i.val, hu_mem_K i.val i.property⟩, hu i.val, rfl⟩) v' (fun i ↦ hv i.val) hsum'
       intro i; by_cases hiJ : i ∈ J
       · exact Or.inr (hv_zero_of_mem_J i hiJ)
       · rcases ih_res ⟨i, hiJ⟩ with hum | hvm

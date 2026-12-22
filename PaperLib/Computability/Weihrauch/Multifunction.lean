@@ -30,6 +30,11 @@ together with monotonicity under all four operations.
 - `Weihrauch.Multifunction.Solves`: problem strengthening (`P₂.dom ⊆ P₁.dom` and
   `∀ x ∈ P₂.dom, P₁ x ⊆ P₂ x`), with reflexivity, transitivity, and monotonicity under `comp`,
   `prod`, `coprod`, `finParallel`, and `infParallel`.
+
+## References
+
+* Andrej Bauer, *Instance reducibility and Weihrauch degrees*, arXiv:2106.01734 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -437,7 +442,7 @@ lemma finParallel_dom (f : Multifunction X Y) :
   ext ⟨n, x⟩
   refine ⟨fun ⟨⟨m, y⟩, h_eq, hy⟩ i ↦ ?_, fun hx ↦ ?_⟩
   · dsimp at h_eq
-    exact ⟨y ⟨i.1, h_eq.symm ▸ i.2⟩, hy i.1 i.2 (h_eq.symm ▸ i.2)⟩
+    exact ⟨y ⟨i.val, h_eq.symm ▸ i.isLt⟩, hy i.val i.isLt (h_eq.symm ▸ i.isLt)⟩
   · choose y hy using hx
     exact ⟨⟨n, y⟩, rfl, fun k hk _ ↦ hy ⟨k, hk⟩⟩
 

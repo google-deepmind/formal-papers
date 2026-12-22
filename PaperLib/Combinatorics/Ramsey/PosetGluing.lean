@@ -26,6 +26,11 @@ red-cube versus blue-prefix-chain dichotomy, and exact chain / fiberwise anticha
 - `Order.posetRamsey₂_fin_succ_finset_fin`, `Order.posetRamsey₂_fin_finset_fin`,
   `Order.posetRamsey₂_antichainPoset_le_add_of_antichain`,
   `Order.posetRamsey₂_antichainPoset_two_finset_fin`: exact chain formula and antichain bounds.
+
+## References
+
+* Christian Winter, *Poset Ramsey number $R(P,Q_n)$. I. Complete multipartite posets*,
+  arXiv:2204.03010 (2022) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 universe u v
@@ -476,14 +481,15 @@ section PrefixChainDichotomy
 /-- Product decomposition `Set.Iic (X ∪ Y) ≃o Set.Iic X × Set.Iic Y` for disjoint `X, Y`. -/
 def finsetIicProdOrderIso {α : Type*} [DecidableEq α] {X Y : Finset α} (hXY : Disjoint X Y) :
     Set.Iic (X ∪ Y) ≃o Set.Iic X × Set.Iic Y where
-  toFun Z := (⟨Z.1 ∩ X, Set.mem_Iic.mpr Finset.inter_subset_right⟩,
-    ⟨Z.1 ∩ Y, Set.mem_Iic.mpr Finset.inter_subset_right⟩)
-  invFun p := ⟨p.1.1 ∪ p.2.1, Set.mem_Iic.mpr (Finset.union_subset
-    ((Set.mem_Iic.mp p.1.2).trans Finset.subset_union_left)
-    ((Set.mem_Iic.mp p.2.2).trans Finset.subset_union_right))⟩
+  toFun Z := (⟨Z.val ∩ X, Set.mem_Iic.mpr Finset.inter_subset_right⟩,
+    ⟨Z.val ∩ Y, Set.mem_Iic.mpr Finset.inter_subset_right⟩)
+  invFun p := ⟨p.1.val ∪ p.2.val, Set.mem_Iic.mpr (Finset.union_subset
+    ((Set.mem_Iic.mp p.1.property).trans Finset.subset_union_left)
+    ((Set.mem_Iic.mp p.2.property).trans Finset.subset_union_right))⟩
   left_inv Z := by
     apply Subtype.ext; dsimp only
-    rw [← Finset.inter_union_distrib_left]; exact Finset.inter_eq_left.mpr (Set.mem_Iic.mp Z.2)
+    rw [← Finset.inter_union_distrib_left]; exact Finset.inter_eq_left.mpr
+        (Set.mem_Iic.mp Z.property)
   right_inv := fun ⟨⟨A, hA⟩, ⟨B, hB⟩⟩ ↦ by
     have hA' : A ⊆ X := Set.mem_Iic.mp hA; have hB' : B ⊆ Y := Set.mem_Iic.mp hB
     have hBX : B ∩ X = ∅ := Finset.disjoint_iff_inter_eq_empty.mp (hXY.symm.mono_left hB')
@@ -492,39 +498,40 @@ def finsetIicProdOrderIso {α : Type*} [DecidableEq α] {X Y : Finset α} (hXY :
     · rw [Finset.union_inter_distrib_right, Finset.inter_eq_left.mpr hA', hBX, Finset.union_empty]
     · rw [Finset.union_inter_distrib_right, hAY, Finset.inter_eq_left.mpr hB', Finset.empty_union]
   map_rel_iff' {Z₁ Z₂} := by
-    change (Z₁.1 ∩ X ⊆ Z₂.1 ∩ X ∧ Z₁.1 ∩ Y ⊆ Z₂.1 ∩ Y) ↔ Z₁.1 ⊆ Z₂.1
+    change (Z₁.val ∩ X ⊆ Z₂.val ∩ X ∧ Z₁.val ∩ Y ⊆ Z₂.val ∩ Y) ↔ Z₁.val ⊆ Z₂.val
     refine ⟨fun ⟨h₁, h₂⟩ ↦ ?_, fun h ↦ ⟨Finset.inter_subset_inter_right h,
       Finset.inter_subset_inter_right h⟩⟩
-    have hZ (Z : Set.Iic (X ∪ Y)) : (Z.1 ∩ X) ∪ (Z.1 ∩ Y) = Z.1 := by
-      rw [← Finset.inter_union_distrib_left]; exact Finset.inter_eq_left.mpr (Set.mem_Iic.mp Z.2)
+    have hZ (Z : Set.Iic (X ∪ Y)) : (Z.val ∩ X) ∪ (Z.val ∩ Y) = Z.val := by
+      rw [← Finset.inter_union_distrib_left]; exact Finset.inter_eq_left.mpr
+          (Set.mem_Iic.mp Z.property)
     rw [← hZ Z₁, ← hZ Z₂]; exact Finset.union_subset_union h₁ h₂
 
 lemma finsetIicProdOrderIso_def {α : Type*} [DecidableEq α] {X Y : Finset α} (hXY : Disjoint X Y)
     (Z : Set.Iic (X ∪ Y)) : finsetIicProdOrderIso hXY Z =
-      (⟨Z.1 ∩ X, Set.mem_Iic.mpr Finset.inter_subset_right⟩,
-       ⟨Z.1 ∩ Y, Set.mem_Iic.mpr Finset.inter_subset_right⟩) := rfl
+      (⟨Z.val ∩ X, Set.mem_Iic.mpr Finset.inter_subset_right⟩,
+       ⟨Z.val ∩ Y, Set.mem_Iic.mpr Finset.inter_subset_right⟩) := rfl
 
 @[simp, grind =] lemma finsetIicProdOrderIso_apply {α : Type*} [DecidableEq α] {X Y : Finset α}
     (hXY : Disjoint X Y) (Z : Set.Iic (X ∪ Y)) : finsetIicProdOrderIso hXY Z =
-      (⟨Z.1 ∩ X, Set.mem_Iic.mpr Finset.inter_subset_right⟩,
-       ⟨Z.1 ∩ Y, Set.mem_Iic.mpr Finset.inter_subset_right⟩) := rfl
+      (⟨Z.val ∩ X, Set.mem_Iic.mpr Finset.inter_subset_right⟩,
+       ⟨Z.val ∩ Y, Set.mem_Iic.mpr Finset.inter_subset_right⟩) := rfl
 
 @[simp, grind =] lemma finsetIicProdOrderIso_symm_apply {α : Type*} [DecidableEq α]
     {X Y : Finset α} (hXY : Disjoint X Y) (p : Set.Iic X × Set.Iic Y) :
     (finsetIicProdOrderIso hXY).symm p =
-      ⟨p.1.1 ∪ p.2.1, Set.mem_Iic.mpr (Finset.union_subset
-        ((Set.mem_Iic.mp p.1.2).trans Finset.subset_union_left)
-        ((Set.mem_Iic.mp p.2.2).trans Finset.subset_union_right))⟩ := rfl
+      ⟨p.1.val ∪ p.2.val, Set.mem_Iic.mpr (Finset.union_subset
+        ((Set.mem_Iic.mp p.1.property).trans Finset.subset_union_left)
+        ((Set.mem_Iic.mp p.2.property).trans Finset.subset_union_right))⟩ := rfl
 
 /-- The `i`-th prefix subset `{(π j).1 | j < i} ⊆ Y` of `π : Fin k ≃ {y : α // y ∈ Y}`. -/
 def prefixFinset {α : Type*} [DecidableEq α] {Y : Finset α} {k : ℕ}
     (π : Fin k ≃ {y : α // y ∈ Y}) (i : Fin (k + 1)) : Finset α :=
-  (Finset.univ.filter (fun j : Fin k ↦ j.val < i.val)).image (fun j ↦ (π j).1)
+  (Finset.univ.filter (fun j : Fin k ↦ j.val < i.val)).image (fun j ↦ (π j).val)
 
 lemma prefixFinset_def {α : Type*} [DecidableEq α] {Y : Finset α} {k : ℕ}
     (π : Fin k ≃ {y : α // y ∈ Y}) (i : Fin (k + 1)) :
     prefixFinset π i =
-      (Finset.univ.filter (fun j : Fin k ↦ j.val < i.val)).image (fun j ↦ (π j).1) := rfl
+      (Finset.univ.filter (fun j : Fin k ↦ j.val < i.val)).image (fun j ↦ (π j).val) := rfl
 
 @[simp, grind =] lemma prefixFinset_zero {α : Type*} [DecidableEq α] {Y : Finset α} {k : ℕ}
     (π : Fin k ≃ {y : α // y ∈ Y}) : prefixFinset π 0 = ∅ := by simp [prefixFinset_def]
@@ -533,17 +540,17 @@ lemma prefixFinset_def {α : Type*} [DecidableEq α] {Y : Finset α} {k : ℕ}
     (π : Fin k ≃ {y : α // y ∈ Y}) : prefixFinset π (Fin.last k) = Y := by
   ext y; simp only [prefixFinset_def, Fin.val_last, Finset.mem_image, Finset.mem_filter,
     Finset.mem_univ, true_and]
-  refine ⟨fun ⟨j, _, hj⟩ ↦ hj ▸ (π j).2, fun hy ↦ ?_⟩
+  refine ⟨fun ⟨j, _, hj⟩ ↦ hj ▸ (π j).property, fun hy ↦ ?_⟩
   obtain ⟨j, hj⟩ := π.surjective ⟨y, hy⟩; exact ⟨j, j.isLt, congrArg Subtype.val hj⟩
 
 /-- Every prefix subset `prefixFinset π i` is contained in `Y`. -/
 theorem prefixFinset_subset {α : Type*} [DecidableEq α] {Y : Finset α} {k : ℕ}
     (π : Fin k ≃ {y : α // y ∈ Y}) (i : Fin (k + 1)) : prefixFinset π i ⊆ Y := fun _ hy ↦ by
-  obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hy; exact (π j).2
+  obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hy; exact (π j).property
 
 @[simp, grind =] theorem card_prefixFinset {α : Type*} [DecidableEq α] {Y : Finset α} {k : ℕ}
     (π : Fin k ≃ {y : α // y ∈ Y}) (i : Fin (k + 1)) : (prefixFinset π i).card = i.val := by
-  have hinj : Function.Injective (fun j : Fin k ↦ (π j).1) :=
+  have hinj : Function.Injective (fun j : Fin k ↦ (π j).val) :=
     fun _ _ h ↦ π.injective (Subtype.ext h)
   rw [prefixFinset_def, Finset.card_image_of_injective _ hinj]
   have hmap : Finset.univ.filter (fun j : Fin k ↦ j.val < i.val) =
@@ -566,8 +573,8 @@ theorem prefixFinset_strictMono {α : Type*} [DecidableEq α] {Y : Finset α} {k
 /-- Consecutive prefix subsets differ by the singleton `{(π j).1}`. -/
 theorem prefixFinset_succ_sdiff {α : Type*} [DecidableEq α] {Y : Finset α} {k : ℕ}
     (π : Fin k ≃ {y : α // y ∈ Y}) (j : Fin k) :
-    prefixFinset π j.succ \ prefixFinset π j.castSucc = {(π j).1} := by
-  have hinj : Function.Injective (fun m : Fin k ↦ (π m).1) :=
+    prefixFinset π j.succ \ prefixFinset π j.castSucc = {(π j).val} := by
+  have hinj : Function.Injective (fun m : Fin k ↦ (π m).val) :=
     fun _ _ h ↦ π.injective (Subtype.ext h)
   ext y; simp only [prefixFinset_def, Finset.mem_sdiff, Finset.mem_image, Finset.mem_filter,
     Finset.mem_univ, true_and, Fin.val_succ, Fin.val_castSucc, Finset.mem_singleton]
@@ -586,8 +593,8 @@ theorem prefixFinset_injective {α : Type*} [DecidableEq α] {Y : Finset α} {k 
 private noncomputable def finsetFinOrderIsoIic {α : Type*} [DecidableEq α] {X : Finset α} {n : ℕ}
     (hX : X.card = n) : Finset (Fin n) ≃o Set.Iic X :=
   let iicIsoIcc : Set.Iic X ≃o Set.Icc (∅ : Finset α) X :=
-    { toFun := fun Z ↦ ⟨Z.1, Finset.empty_subset _, Set.mem_Iic.mp Z.2⟩
-      invFun := fun Z ↦ ⟨Z.1, Set.mem_Iic.mpr Z.2.2⟩
+    { toFun := fun Z ↦ ⟨Z.val, Finset.empty_subset _, Set.mem_Iic.mp Z.property⟩
+      invFun := fun Z ↦ ⟨Z.val, Set.mem_Iic.mpr Z.property.2⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   (finsetOrderIsoOfEquiv (Fin.castOrderIso (by simp [hX])).toEquiv).trans
     (iicIsoIcc.trans (booleanIccOrderIsoFin (Finset.empty_subset X))).symm
@@ -673,8 +680,8 @@ theorem exists_red_finset_or_blue_prefixChain_finset {α : Type*} [DecidableEq �
   let subEmb : Set.Iic (X ∪ Y) ↪o Finset α := OrderEmbedding.subtype _
   rcases exists_red_finset_or_blue_prefixChain hXY hX π (χ ∘ subEmb) with hred | ⟨Xs, hmono, hcol⟩
   · exact Or.inl (hred.of_orderEmbedding_right subEmb)
-  · exact Or.inr ⟨fun i ↦ (Xs i).1, fun _ _ h ↦ hmono h,
-      fun i ↦ Set.mem_Iic.mp (Xs i).2, fun i ↦ hcol i⟩
+  · exact Or.inr ⟨fun i ↦ (Xs i).val, fun _ _ h ↦ hmono h,
+      fun i ↦ Set.mem_Iic.mp (Xs i).property, fun i ↦ hcol i⟩
 
 end PrefixChainDichotomy
 
@@ -738,13 +745,13 @@ theorem posetRamsey₂_fin_succ_finset_fin (k n : ℕ) :
     have hXY : Disjoint X Y := finDisjointCastAddNatAdd n k
     let π : Fin k ≃ {y : Fin (n + k) // y ∈ Y} :=
       { toFun := fun j ↦ ⟨Fin.natAdd n j, Finset.mem_map.mpr ⟨j, Finset.mem_univ j, rfl⟩⟩
-        invFun := fun y ↦ ⟨y.1.val - n, by
-          obtain ⟨j, -, hj⟩ := Finset.mem_map.mp y.2
+        invFun := fun y ↦ ⟨y.val.val - n, by
+          obtain ⟨j, -, hj⟩ := Finset.mem_map.mp y.property
           have hv := congrArg Fin.val hj; simp only [Fin.natAddEmb_apply, Fin.val_natAdd] at hv
           omega⟩
         left_inv := fun j ↦ by apply Fin.ext; simp
         right_inv := fun y ↦ by
-          apply Subtype.ext; apply Fin.ext; obtain ⟨j, -, hj⟩ := Finset.mem_map.mp y.2
+          apply Subtype.ext; apply Fin.ext; obtain ⟨j, -, hj⟩ := Finset.mem_map.mp y.property
           have hv := congrArg Fin.val hj
           simp only [Fin.natAddEmb_apply, Fin.val_natAdd] at hv ⊢; omega }
     rcases exists_red_finset_or_blue_prefixChain_finset hXY (by simp [X] : X.card = n) π χ with
@@ -846,14 +853,14 @@ theorem posetRamsey₂_antichainPoset_le_add_of_antichain {t m n : ℕ}
   · left; push Not at hred
     let e : Fin t ≃ A := (A.equivFinOfCardEq hcard).symm
     choose S hS using fun i : Fin t ↦
-      (hred (e i).1 (e i).2).imp fun _ h ↦ Bool.eq_false_iff.mpr h
+      (hred (e i).val (e i).property).imp fun _ h ↦ Bool.eq_false_iff.mpr h
     refine hasMonoPosetCopy_iff.mpr ⟨(OrderEmbedding.ofMapLEIff
       (fun x : AntichainPoset (Fin t) ↦
-        (S (AntichainPoset.equiv (Fin t) x), (e (AntichainPoset.equiv (Fin t) x)).1))
+        (S (AntichainPoset.equiv (Fin t) x), (e (AntichainPoset.equiv (Fin t) x)).val))
       fun x y ↦ by
         rw [Prod.mk_le_mk, AntichainPoset.le_iff]
         exact ⟨fun hle ↦ (AntichainPoset.equiv (Fin t)).injective
-          (e.injective (Subtype.ext (hanti.eq (e _).2 (e _).2 hle.2))),
+          (e.injective (Subtype.ext (hanti.eq (e _).property (e _).property hle.2))),
           fun heq ↦ heq ▸ ⟨le_rfl, le_rfl⟩⟩).trans Φ,
       fun x ↦ hS (AntichainPoset.equiv (Fin t) x)⟩
 
@@ -947,7 +954,7 @@ theorem posetRamsey₂_antichainPoset_two_finset_fin (n : ℕ) :
     have htop_ne : g Finset.univ ≠ Finset.univ := fun heq ↦ of_decide_eq_true (hg Finset.univ)
       ⟨Fin.last (n + 1), (standardChainEmbedding_last (n + 1)).trans heq.symm⟩
     have hbot_pos : 1 ≤ (g ∅).card :=
-      Finset.one_le_card.mpr (Finset.nonempty_iff_ne_empty.mpr hbot_ne)
+      Finset.one_le_card.mpr (Finset.ne_empty_iff_nonempty.mp hbot_ne)
     have htop_le : (g Finset.univ).card ≤ n := by
       have hle : (g Finset.univ).card ≤ n + 1 := by simpa using Finset.card_le_univ (g Finset.univ)
       by_contra hgt; exact htop_ne (Finset.eq_univ_of_card _ (by rw [Fintype.card_fin]; omega))

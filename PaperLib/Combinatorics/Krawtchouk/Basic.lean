@@ -30,6 +30,12 @@ generating-function expansions, sample-path product formulas, direct bridges to
 - `Krawtchouk.coeff_succ_N`, `Krawtchouk.coeff_succ_j_succ_N`,
   `Krawtchouk.coeff_martingale_recurrence`, `Krawtchouk.coeff_square_identity`: Pascal recurrences,
   algebraic martingale recurrence, and division-free square identity.
+
+## References
+
+* Quentin Labriet, Lucia Morey, Luc Vinet, *Algebraic interpretation of discrete families of
+  matrix valued orthogonal polynomials*, arXiv:2510.25948 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -41,6 +41,11 @@ linearly and isometrically whenever open sets of `X` are measurable, and postcom
   `MeasureTheory.BoundedBorelMap.ofZeroAtInftyContinuousMap`,
   `MeasureTheory.BoundedBorelMap.postcompLipschitz`: constructors, evaluation, measurable pullback,
   isometric continuous embeddings, and Lipschitz postcomposition.
+
+## References
+
+* Ryszard Kukulski, Hanna Wojewódka-Ściążko, *The e-property of asymptotically stable Markov
+  semigroups*, arXiv:2211.16424 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,6 +132,14 @@ theorem coe_injective : Function.Injective (DFunLike.coe : BoundedBorelMap X E �
 
 @[simp] theorem smul_apply (c : ℝ) (f : BoundedBorelMap X E) (x : X) :
     (c • f) x = c • f x := rfl
+
+@[simp, grind =] theorem finset_sum_apply {ι : Type*} (I : Finset ι)
+    (f : ι → BoundedBorelMap X E) (x : X) :
+    (∑ i ∈ I, f i) x = ∑ i ∈ I, f i x := by
+  classical
+  induction I using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => simp [Finset.sum_insert hi, ih]
 
 /-- The norm of a bounded Borel map is the supremum of the pointwise norms of its values. -/
 theorem norm_eq_iSup_norm (f : BoundedBorelMap X E) : ‖f‖ = ⨆ x, ‖f x‖ :=
@@ -357,7 +370,118 @@ theorem lipschitzWith_postcompLipschitz {K : ℝ≥0} (φ : E → F) (hφ : Lips
 
 end Postcomp
 
+section Order
+
+instance instPartialOrder [PartialOrder E] : PartialOrder (BoundedBorelMap X E) :=
+  PartialOrder.lift (⇑) coe_injective
+
+theorem le_iff [PartialOrder E] {f g : BoundedBorelMap X E} : f ≤ g ↔ ∀ x, f x ≤ g x := Iff.rfl
+
+theorem nonneg_iff [PartialOrder E] {f : BoundedBorelMap X E} : 0 ≤ f ↔ ∀ x, 0 ≤ f x := Iff.rfl
+
+instance instIsOrderedAddMonoid [PartialOrder E] [IsOrderedAddMonoid E] :
+    IsOrderedAddMonoid (BoundedBorelMap X E) where
+  add_le_add_left _ _ h c x := add_le_add_left (h x) (c x)
+
+instance instIsOrderedModule [PartialOrder E] [IsOrderedModule ℝ E] :
+    IsOrderedModule ℝ (BoundedBorelMap X E) where
+  smul_le_smul_of_nonneg_left _ hc _ _ h x := smul_le_smul_of_nonneg_left (h x) hc
+  smul_le_smul_of_nonneg_right _ hf _ _ hc x := smul_le_smul_of_nonneg_right hc (hf x)
+
+end Order
+
+section RealAlgebra
+
+variable {X : Type*} [MeasurableSpace X]
+
+theorem abs_apply_le_norm (f : BoundedBorelMap X ℝ) (x : X) : |f x| ≤ ‖f‖ := by
+  simpa [Real.norm_eq_abs] using norm_coe_le_norm f x
+
+theorem norm_eq_sSup (f : BoundedBorelMap X ℝ) : ‖f‖ = sSup (Set.range fun x ↦ |f x|) :=
+  (norm_eq_iSup_norm f).trans (by simp [Real.norm_eq_abs]; rfl)
+
+instance instOne : One (BoundedBorelMap X ℝ) := ⟨const 1⟩
+
+instance instMul : Mul (BoundedBorelMap X ℝ) where
+  mul f g := ofFunction (f * g) (f.measurable.mul g.measurable)
+    ⟨‖f‖ * ‖g‖, by positivity, fun x ↦ by
+      rw [Pi.mul_apply, Real.norm_eq_abs, abs_mul]
+      exact mul_le_mul (abs_apply_le_norm f x) (abs_apply_le_norm g x)
+        (abs_nonneg _) (norm_nonneg f)⟩
+
+instance instPowNat : Pow (BoundedBorelMap X ℝ) ℕ where
+  pow f n := ofFunction (fun x ↦ f x ^ n) (f.measurable.pow_const n)
+    ⟨‖f‖ ^ n, by positivity, fun x ↦ by
+      rw [Real.norm_eq_abs, abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg _) (abs_apply_le_norm f x) n⟩
+
+instance instNatCast : NatCast (BoundedBorelMap X ℝ) := ⟨fun n ↦ const n⟩
+
+instance instIntCast : IntCast (BoundedBorelMap X ℝ) := ⟨fun z ↦ const z⟩
+
+@[simp, grind =] theorem one_apply (x : X) : (1 : BoundedBorelMap X ℝ) x = 1 :=
+  const_apply 1 x
+
+@[simp] theorem coe_one : ⇑(1 : BoundedBorelMap X ℝ) = 1 :=
+  funext one_apply
+
+@[simp, grind =] theorem mul_apply (f g : BoundedBorelMap X ℝ) (x : X) :
+    (f * g) x = f x * g x :=
+  ofFunction_apply _ _ _ x
+
+@[simp] theorem coe_mul (f g : BoundedBorelMap X ℝ) : ⇑(f * g) = ⇑f * ⇑g :=
+  funext (mul_apply f g)
+
+@[simp, grind =] theorem pow_apply (f : BoundedBorelMap X ℝ) (n : ℕ) (x : X) :
+    (f ^ n) x = f x ^ n :=
+  ofFunction_apply _ _ _ x
+
+instance instCommRing : CommRing (BoundedBorelMap X ℝ) where
+  __ := (inferInstance : AddCommGroup (BoundedBorelMap X ℝ))
+  npow n f := f ^ n
+  left_distrib _ _ _ := ext fun _ ↦ by simp [left_distrib]
+  right_distrib _ _ _ := ext fun _ ↦ by simp [right_distrib]
+  zero_mul _ := ext fun _ ↦ by simp
+  mul_zero _ := ext fun _ ↦ by simp
+  mul_assoc _ _ _ := ext fun _ ↦ by simp [mul_assoc]
+  one_mul _ := ext fun _ ↦ by simp
+  mul_one _ := ext fun _ ↦ by simp
+  npow_zero _ := ext fun _ ↦ by simp
+  npow_succ _ _ := ext fun _ ↦ by simp [pow_succ]
+  natCast_zero := ext fun x ↦ by
+    rw [zero_apply]; change const ((0 : ℕ) : ℝ) x = 0; simp
+  natCast_succ n := ext fun x ↦ by
+    rw [add_apply, one_apply]; change const ((n + 1 : ℕ) : ℝ) x = const (n : ℝ) x + 1; simp
+  intCast_ofNat n := ext fun x ↦ by
+    change const ((Int.ofNat n : ℤ) : ℝ) x = const (n : ℝ) x; simp
+  intCast_negSucc n := ext fun x ↦ by
+    rw [neg_apply]; change const ((Int.negSucc n : ℤ) : ℝ) x = -const ((n + 1 : ℕ) : ℝ) x
+    simp [Int.negSucc_eq]
+  mul_comm _ _ := ext fun _ ↦ by simp [mul_comm]
+
+instance instAlgebra : Algebra ℝ (BoundedBorelMap X ℝ) where
+  algebraMap :=
+    { toFun := const
+      map_one' := rfl
+      map_mul' _ _ := ext fun _ ↦ by simp
+      map_zero' := ext fun _ ↦ by simp
+      map_add' _ _ := ext fun _ ↦ by simp }
+  commutes' _ _ := ext fun _ ↦ by simp [mul_comm]
+  smul_def' _ _ := ext fun _ ↦ by simp
+
+@[simp, grind =] theorem algebraMap_apply (c : ℝ) (x : X) :
+    algebraMap ℝ (BoundedBorelMap X ℝ) c x = c :=
+  const_apply c x
+
+theorem algebraMap_eq_const (c : ℝ) :
+    algebraMap ℝ (BoundedBorelMap X ℝ) c = const c := by
+  ext x; simp
+
+theorem const_eq_smul_one (c : ℝ) : (const c : BoundedBorelMap X ℝ) = c • 1 := by
+  ext x; simp
+
+end RealAlgebra
+
 end BoundedBorelMap
 
 end MeasureTheory
-

@@ -26,6 +26,11 @@ witnesses/sharpness examples on `cantorSet` and `PaperLib.MeasureTheory.centralC
   transfer on central Cantor branch sets.
 - `PaperLib.MeasureTheory.sumset_eq_Icc_of_hasThickness`: $\Lambda$-scale sumset interval theorem.
 - `PaperLib.MeasureTheory.newhouse_gap_lemma`: Newhouse's gap lemma for two thick compact sets.
+
+## References
+
+* Aritro Pathak, *Open intervals in sums and products of Cantor sets*, arXiv:2307.08135 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

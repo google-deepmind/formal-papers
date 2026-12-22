@@ -38,6 +38,11 @@ Develops `Tropical.TropicalTorus ι := (ι → ℝ) ⧸ Tropical.TropicalTorus.c
   `Tropical.exists_tropicalAsymDist_finThree_witness`,
   `Tropical.exists_tropConvexHull_finThree_separation_witness`,
   `Tropical.exists_isMaxTropConvex_not_isMinTropConvex_finThree`.
+
+## References
+
+* Fabian Lenzen, Lena Weis, *Tropical $k$-means clustering for phylogenetic trees*,
+  arXiv:2602.24095 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -733,18 +738,18 @@ open TropicalTorus
 /-- The max-tropical convex hull of $S \subseteq \mathbb{R}^\iota / \mathbb{R}\mathbf{1}$. -/
 def tropConvexHull (S : Set (TropicalTorus ι)) : Set (TropicalTorus ι) :=
   {q | ∃ (T : Finset (TropicalTorus ι)) (hT : T.Nonempty) (rep : T → ι → ℝ) (c : T → ℝ),
-    (∀ t : T, t.1 ∈ S ∧ TropicalTorus.mk (rep t) = t.1) ∧ q = TropicalTorus.mk (fun i ↦
+    (∀ t : T, t.val ∈ S ∧ TropicalTorus.mk (rep t) = t.val) ∧ q = TropicalTorus.mk (fun i ↦
       Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hT.to_subtype) (fun t : T ↦ rep t i + c t))}
 
 theorem tropConvexHull_def (S : Set (TropicalTorus ι)) : tropConvexHull S =
     {q | ∃ (T : Finset (TropicalTorus ι)) (hT : T.Nonempty) (rep : T → ι → ℝ) (c : T → ℝ),
-      (∀ t : T, t.1 ∈ S ∧ TropicalTorus.mk (rep t) = t.1) ∧ q = TropicalTorus.mk (fun i ↦
+      (∀ t : T, t.val ∈ S ∧ TropicalTorus.mk (rep t) = t.val) ∧ q = TropicalTorus.mk (fun i ↦
         Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hT.to_subtype)
           (fun t : T ↦ rep t i + c t))} := rfl
 
 @[simp, grind =] theorem mem_tropConvexHull_iff {S : Set (TropicalTorus ι)} {q : TropicalTorus ι} :
     q ∈ tropConvexHull S ↔ ∃ (T : Finset (TropicalTorus ι)) (hT : T.Nonempty) (rep : T → ι → ℝ)
-      (c : T → ℝ), (∀ t : T, t.1 ∈ S ∧ TropicalTorus.mk (rep t) = t.1) ∧ q = TropicalTorus.mk
+      (c : T → ℝ), (∀ t : T, t.val ∈ S ∧ TropicalTorus.mk (rep t) = t.val) ∧ q = TropicalTorus.mk
         (fun i ↦ Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hT.to_subtype)
           (fun t : T ↦ rep t i + c t)) := Iff.rfl
 
@@ -752,7 +757,7 @@ theorem tropConvexHull_def (S : Set (TropicalTorus ι)) : tropConvexHull S =
 theorem subset_tropConvexHull (S : Set (TropicalTorus ι)) : S ⊆ tropConvexHull S := by
   intro s hs; obtain ⟨x, rfl⟩ := TropicalTorus.exists_mk s
   refine ⟨{TropicalTorus.mk x}, Finset.singleton_nonempty _, fun _ ↦ x, fun _ ↦ 0, fun t ↦ ?_, ?_⟩
-  · rw [Finset.mem_singleton.mp t.2]; exact ⟨hs, rfl⟩
+  · rw [Finset.mem_singleton.mp t.property]; exact ⟨hs, rfl⟩
   · rw [show (fun i : ι ↦ Finset.univ.sup' (Finset.univ_nonempty_iff.mpr
         (Finset.singleton_nonempty (TropicalTorus.mk x)).to_subtype)
         (fun _ : ({TropicalTorus.mk x} : Finset (TropicalTorus ι)) ↦ x i + 0)) = x from by
@@ -766,24 +771,24 @@ theorem tropConvexHull_mono {S₁ S₂ : Set (TropicalTorus ι)} (h : S₁ ⊆ S
 
 private lemma exists_exact_rep_tropConvexHull {S : Set (TropicalTorus ι)} {x : ι → ℝ}
     (hx : TropicalTorus.mk x ∈ tropConvexHull S) (k : ℝ) :
-    ∃ (T : Finset (TropicalTorus ι)) (hT : T.Nonempty) (c : T → ℝ), (∀ t : T, t.1 ∈ S) ∧
+    ∃ (T : Finset (TropicalTorus ι)) (hT : T.Nonempty) (c : T → ℝ), (∀ t : T, t.val ∈ S) ∧
       ∀ i : ι, x i + k = Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hT.to_subtype)
-        (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.1) i + c t) := by
+        (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.val) i + c t) := by
   obtain ⟨T, hT, rep, c, hrep, hxeq⟩ := mem_tropConvexHull_iff.mp hx
   have hδ : ∀ t : T, ∃ δ : ℝ, ∀ i : ι,
-      rep t i - Classical.choose (TropicalTorus.exists_mk t.1) i = δ := fun t ↦
+      rep t i - Classical.choose (TropicalTorus.exists_mk t.val) i = δ := fun t ↦
     TropicalTorus.mk_eq_mk_iff.mp
-      ((hrep t).2.trans (Classical.choose_spec (TropicalTorus.exists_mk t.1)).symm)
+      ((hrep t).2.trans (Classical.choose_spec (TropicalTorus.exists_mk t.val)).symm)
   let c' : T → ℝ := fun t ↦ c t + Classical.choose (hδ t)
   have hmk : TropicalTorus.mk x = TropicalTorus.mk (fun i ↦ Finset.univ.sup'
       (Finset.univ_nonempty_iff.mpr hT.to_subtype)
-      (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.1) i + c' t)) := by
+      (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.val) i + c' t)) := by
     rw [hxeq]; congr 1; ext i; refine congr_arg (Finset.univ.sup' _) (funext fun t ↦ ?_)
     dsimp only [c']; linarith [Classical.choose_spec (hδ t) i]
   obtain ⟨d, hd⟩ := TropicalTorus.mk_eq_mk_iff.mp hmk
   refine ⟨T, hT, fun t ↦ c' t + (d + k), fun t ↦ (hrep t).1, fun i ↦ ?_⟩
-  rw [show (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.1) i + (c' t + (d + k))) =
-      fun t : T ↦ (Classical.choose (TropicalTorus.exists_mk t.1) i + c' t) + (d + k) from
+  rw [show (fun t : T ↦ Classical.choose (TropicalTorus.exists_mk t.val) i + (c' t + (d + k))) =
+      fun t : T ↦ (Classical.choose (TropicalTorus.exists_mk t.val) i + c' t) + (d + k) from
         funext fun t ↦ by ring, finset_sup'_add_const]
   linarith [hd i]
 
@@ -796,37 +801,37 @@ theorem isMaxTropConvex_tropConvexHull (S : Set (TropicalTorus ι)) :
   obtain ⟨T₂, hT₂, c₂, hS₂, hy_eq⟩ := exists_exact_rep_tropConvexHull hy b
   let T : Finset (TropicalTorus ι) := T₁ ∪ T₂
   let rep₀ : TropicalTorus ι → ι → ℝ := fun q ↦ Classical.choose (TropicalTorus.exists_mk q)
-  let c : T → ℝ := fun t ↦ if ht₁ : t.1 ∈ T₁ then
-      if ht₂ : t.1 ∈ T₂ then max (c₁ ⟨t.1, ht₁⟩) (c₂ ⟨t.1, ht₂⟩) else c₁ ⟨t.1, ht₁⟩
-    else c₂ ⟨t.1, (Finset.mem_union.mp t.2).resolve_left ht₁⟩
-  refine ⟨T, hT₁.mono Finset.subset_union_left, fun t ↦ rep₀ t.1, c, fun t ↦
-    ⟨(Finset.mem_union.mp t.2).elim (fun h ↦ hS₁ ⟨t.1, h⟩) (fun h ↦ hS₂ ⟨t.1, h⟩),
-      Classical.choose_spec (TropicalTorus.exists_mk t.1)⟩, ?_⟩
+  let c : T → ℝ := fun t ↦ if ht₁ : t.val ∈ T₁ then
+      if ht₂ : t.val ∈ T₂ then max (c₁ ⟨t.val, ht₁⟩) (c₂ ⟨t.val, ht₂⟩) else c₁ ⟨t.val, ht₁⟩
+    else c₂ ⟨t.val, (Finset.mem_union.mp t.property).resolve_left ht₁⟩
+  refine ⟨T, hT₁.mono Finset.subset_union_left, fun t ↦ rep₀ t.val, c, fun t ↦
+    ⟨(Finset.mem_union.mp t.property).elim (fun h ↦ hS₁ ⟨t.val, h⟩) (fun h ↦ hS₂ ⟨t.val, h⟩),
+      Classical.choose_spec (TropicalTorus.exists_mk t.val)⟩, ?_⟩
   congr 1; ext i; rw [hx_eq i, hy_eq i]
   refine le_antisymm (max_le (Finset.sup'_le _ _ fun t _ ↦ ?_) (Finset.sup'_le _ _ fun t _ ↦ ?_))
     (Finset.sup'_le _ _ fun t _ ↦ ?_)
-  · have hle := Finset.le_sup' (f := fun u : T ↦ rep₀ u.1 i + c u)
-      (Finset.mem_univ ⟨t.1, Finset.mem_union_left T₂ t.2⟩)
+  · have hle := Finset.le_sup' (f := fun u : T ↦ rep₀ u.val i + c u)
+      (Finset.mem_univ ⟨t.val, Finset.mem_union_left T₂ t.property⟩)
     dsimp only [c] at hle; split_ifs at hle with ht₁ ht₂
     · exact le_trans (add_le_add le_rfl (le_max_left _ _)) hle
     · exact hle
-    · exact absurd t.2 ht₁
-  · have hle := Finset.le_sup' (f := fun u : T ↦ rep₀ u.1 i + c u)
-      (Finset.mem_univ ⟨t.1, Finset.mem_union_right T₁ t.2⟩)
+    · exact absurd t.property ht₁
+  · have hle := Finset.le_sup' (f := fun u : T ↦ rep₀ u.val i + c u)
+      (Finset.mem_univ ⟨t.val, Finset.mem_union_right T₁ t.property⟩)
     dsimp only [c] at hle; split_ifs at hle with ht₁ ht₂
     · exact le_trans (add_le_add le_rfl (le_max_right _ _)) hle
-    · exact absurd t.2 ht₂
+    · exact absurd t.property ht₂
     · exact hle
   · dsimp only [c]; split_ifs with ht₁ ht₂
     · rw [add_max]; exact max_le
-        (le_max_of_le_left (Finset.le_sup' (f := fun u : T₁ ↦ rep₀ u.1 i + c₁ u)
-          (Finset.mem_univ ⟨t.1, ht₁⟩)))
-        (le_max_of_le_right (Finset.le_sup' (f := fun u : T₂ ↦ rep₀ u.1 i + c₂ u)
-          (Finset.mem_univ ⟨t.1, ht₂⟩)))
-    · exact le_max_of_le_left (Finset.le_sup' (f := fun u : T₁ ↦ rep₀ u.1 i + c₁ u)
-        (Finset.mem_univ ⟨t.1, ht₁⟩))
-    · exact le_max_of_le_right (Finset.le_sup' (f := fun u : T₂ ↦ rep₀ u.1 i + c₂ u)
-        (Finset.mem_univ ⟨t.1, (Finset.mem_union.mp t.2).resolve_left ht₁⟩))
+        (le_max_of_le_left (Finset.le_sup' (f := fun u : T₁ ↦ rep₀ u.val i + c₁ u)
+          (Finset.mem_univ ⟨t.val, ht₁⟩)))
+        (le_max_of_le_right (Finset.le_sup' (f := fun u : T₂ ↦ rep₀ u.val i + c₂ u)
+          (Finset.mem_univ ⟨t.val, ht₂⟩)))
+    · exact le_max_of_le_left (Finset.le_sup' (f := fun u : T₁ ↦ rep₀ u.val i + c₁ u)
+        (Finset.mem_univ ⟨t.val, ht₁⟩))
+    · exact le_max_of_le_right (Finset.le_sup' (f := fun u : T₂ ↦ rep₀ u.val i + c₂ u)
+        (Finset.mem_univ ⟨t.val, (Finset.mem_union.mp t.property).resolve_left ht₁⟩))
 
 private lemma sup'_mem_of_isMaxTropConvex {K : Set (TropicalTorus ι)} (hK : IsMaxTropConvex K) :
     ∀ (U : Finset (ι → ℝ)) (hU : U.Nonempty), (∀ f ∈ U, TropicalTorus.mk f ∈ K) →
@@ -918,10 +923,10 @@ noncomputable def tropProj (S : Finset (TropicalTorus ι)) (hS : S.Nonempty)
   classical
   exact if hι : Nonempty ι then have : Fintype ι := Fintype.ofFinite ι
     TropicalTorus.mk fun i ↦ Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hS.to_subtype)
-      fun t : S ↦ Classical.choose (TropicalTorus.exists_mk t.1) i +
+      fun t : S ↦ Classical.choose (TropicalTorus.exists_mk t.val) i +
         Finset.univ.inf' (Finset.univ_nonempty_iff.mpr hι) fun j ↦
           Classical.choose (TropicalTorus.exists_mk x) j -
-            Classical.choose (TropicalTorus.exists_mk t.1) j
+            Classical.choose (TropicalTorus.exists_mk t.val) j
   else 0
 
 end TropicalTorus
@@ -939,7 +944,7 @@ private lemma finset_inf'_fintype_congr {ι : Type*} (inst₁ inst₂ : Fintype 
 theorem tropProj_eq_mk_of_reps {ι : Type*} [Fintype ι] [Nonempty ι]
     (S : Finset (TropicalTorus ι)) (hS : S.Nonempty) (x : TropicalTorus ι) (xRep : ι → ℝ)
     (hx : TropicalTorus.mk xRep = x) (rep : S → ι → ℝ)
-    (hrep : ∀ t : S, TropicalTorus.mk (rep t) = t.1) :
+    (hrep : ∀ t : S, TropicalTorus.mk (rep t) = t.val) :
     tropProj S hS x = TropicalTorus.mk (fun i ↦ Finset.univ.sup'
       (Finset.univ_nonempty_iff.mpr hS.to_subtype) fun t : S ↦
         rep t i + Finset.univ.inf' Finset.univ_nonempty (fun j ↦ xRep j - rep t j)) := by
@@ -949,28 +954,28 @@ theorem tropProj_eq_mk_of_reps {ι : Type*} [Fintype ι] [Nonempty ι]
   obtain ⟨cx, hcx⟩ := TropicalTorus.mk_eq_mk_iff.mp
     ((Classical.choose_spec (TropicalTorus.exists_mk x)).trans hx.symm)
   have hct : ∀ t : S, ∃ c : ℝ, ∀ j : ι,
-      Classical.choose (TropicalTorus.exists_mk t.1) j - rep t j = c := fun t ↦
+      Classical.choose (TropicalTorus.exists_mk t.val) j - rep t j = c := fun t ↦
     TropicalTorus.mk_eq_mk_iff.mp
-      ((Classical.choose_spec (TropicalTorus.exists_mk t.1)).trans (hrep t).symm)
+      ((Classical.choose_spec (TropicalTorus.exists_mk t.val)).trans (hrep t).symm)
   refine TropicalTorus.mk_eq_mk_iff.mpr ⟨cx, fun i ↦ ?_⟩
-  have hterm : ∀ t : S, Classical.choose (TropicalTorus.exists_mk t.1) i +
+  have hterm : ∀ t : S, Classical.choose (TropicalTorus.exists_mk t.val) i +
         (@Finset.univ ι (Fintype.ofFinite ι)).inf'
           ((@Finset.univ_nonempty_iff ι (Fintype.ofFinite ι)).mpr ‹Nonempty ι›)
-          (fun j ↦ x₀ j - Classical.choose (TropicalTorus.exists_mk t.1) j) =
+          (fun j ↦ x₀ j - Classical.choose (TropicalTorus.exists_mk t.val) j) =
       (rep t i + Finset.univ.inf' Finset.univ_nonempty (fun j ↦ xRep j - rep t j)) + cx := by
     intro t; obtain ⟨ct, hct_spec⟩ := hct t
     rw [finset_inf'_fintype_congr (Fintype.ofFinite ι) ‹Fintype ι› _ Finset.univ_nonempty,
-      show (fun j : ι ↦ x₀ j - Classical.choose (TropicalTorus.exists_mk t.1) j) =
+      show (fun j : ι ↦ x₀ j - Classical.choose (TropicalTorus.exists_mk t.val) j) =
         fun j ↦ (xRep j - rep t j) + (cx - ct) from
           funext fun j ↦ by linarith [hcx j, hct_spec j], finset_inf'_add_const]
     linarith [hct_spec i]
   have hsup := finset_sup'_add_const Finset.univ (Finset.univ_nonempty_iff.mpr hS.to_subtype)
     (fun t : S ↦ rep t i + Finset.univ.inf' Finset.univ_nonempty (fun j ↦ xRep j - rep t j)) cx
   rw [show Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hS.to_subtype) (fun t : S ↦
-      Classical.choose (TropicalTorus.exists_mk t.1) i +
+      Classical.choose (TropicalTorus.exists_mk t.val) i +
         (@Finset.univ ι (Fintype.ofFinite ι)).inf'
           ((@Finset.univ_nonempty_iff ι (Fintype.ofFinite ι)).mpr ‹Nonempty ι›) fun j ↦
-          x₀ j - Classical.choose (TropicalTorus.exists_mk t.1) j) =
+          x₀ j - Classical.choose (TropicalTorus.exists_mk t.val) j) =
       Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hS.to_subtype) (fun t : S ↦
         (rep t i + Finset.univ.inf' Finset.univ_nonempty (fun j ↦ xRep j - rep t j)) + cx) from
     congrArg (Finset.univ.sup' _) (funext hterm), hsup, add_sub_cancel_left]
@@ -1004,9 +1009,9 @@ private lemma tropProj_rep_parts {ι : Type*} [Fintype ι] [Nonempty ι]
       Finset.univ.sup' Finset.univ_nonempty (fun i ↦ sRep i - pRep i) ≤
         Finset.univ.sup' Finset.univ_nonempty (fun i ↦ sRep i - xRep i) := by
   obtain ⟨xRep, hx⟩ := TropicalTorus.exists_mk x
-  let rep : S → ι → ℝ := fun t ↦ Classical.choose (TropicalTorus.exists_mk t.1)
-  have hrep : ∀ t : S, TropicalTorus.mk (rep t) = t.1 := fun t ↦
-    Classical.choose_spec (TropicalTorus.exists_mk t.1)
+  let rep : S → ι → ℝ := fun t ↦ Classical.choose (TropicalTorus.exists_mk t.val)
+  have hrep : ∀ t : S, TropicalTorus.mk (rep t) = t.val := fun t ↦
+    Classical.choose_spec (TropicalTorus.exists_mk t.val)
   exact ⟨xRep, rep ⟨s, hs⟩, fun i ↦ Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hS.to_subtype)
       (fun t : S ↦ rep t i + Finset.univ.inf' Finset.univ_nonempty (fun j ↦ xRep j - rep t j)),
     hx, hrep ⟨s, hs⟩, tropProj_eq_mk_of_reps S hS x xRep hx rep hrep,
@@ -1024,12 +1029,12 @@ theorem tropProj_mem_tropConvexHull (S : Finset (TropicalTorus ι)) (hS : S.None
   classical
   have := Fintype.ofFinite ι; by_cases hne : Nonempty ι
   · obtain ⟨xRep, hx⟩ := TropicalTorus.exists_mk x
-    let rep : S → ι → ℝ := fun t ↦ Classical.choose (TropicalTorus.exists_mk t.1)
-    have hrep : ∀ t : S, TropicalTorus.mk (rep t) = t.1 := fun t ↦
-      Classical.choose_spec (TropicalTorus.exists_mk t.1)
+    let rep : S → ι → ℝ := fun t ↦ Classical.choose (TropicalTorus.exists_mk t.val)
+    have hrep : ∀ t : S, TropicalTorus.mk (rep t) = t.val := fun t ↦
+      Classical.choose_spec (TropicalTorus.exists_mk t.val)
     rw [tropProj_eq_mk_of_reps S hS x xRep hx rep hrep]
     exact ⟨S, hS, rep, fun t ↦ Finset.univ.inf' Finset.univ_nonempty (fun j ↦ xRep j - rep t j),
-      fun t ↦ ⟨t.2, hrep t⟩, rfl⟩
+      fun t ↦ ⟨t.property, hrep t⟩, rfl⟩
   · have : IsEmpty ι := not_nonempty_iff.mp hne
     have : Subsingleton (TropicalTorus ι) := TropicalTorus.subsingleton_of_subsingleton_index
     obtain ⟨s₀, hs₀⟩ := id hS; rw [Subsingleton.elim (tropProj S hS x) s₀]
@@ -1078,23 +1083,23 @@ theorem tropProj_eq_self_iff_mem_tropConvexHull (S : Finset (TropicalTorus ι)) 
     let xRep : ι → ℝ := fun i ↦
       Finset.univ.sup' (Finset.univ_nonempty_iff.mpr hT.to_subtype) (fun t : T ↦ rep t i + c t)
     let repS : S → ι → ℝ := fun s ↦
-      if hs : s.1 ∈ T then rep ⟨s.1, hs⟩ else Classical.choose (TropicalTorus.exists_mk s.1)
-    have hrepS : ∀ s : S, TropicalTorus.mk (repS s) = s.1 := fun s ↦ by
+      if hs : s.val ∈ T then rep ⟨s.val, hs⟩ else Classical.choose (TropicalTorus.exists_mk s.val)
+    have hrepS : ∀ s : S, TropicalTorus.mk (repS s) = s.val := fun s ↦ by
       dsimp only [repS]; split_ifs with hs
-      · exact (hrep ⟨s.1, hs⟩).2
-      · exact Classical.choose_spec (TropicalTorus.exists_mk s.1)
+      · exact (hrep ⟨s.val, hs⟩).2
+      · exact Classical.choose_spec (TropicalTorus.exists_mk s.val)
     rw [tropProj_eq_mk_of_reps S hS (TropicalTorus.mk xRep) xRep rfl repS hrepS]
     congr 1; ext i; refine le_antisymm (raw_tropProj_le_rep hS xRep repS i)
       (Finset.sup'_le _ _ fun t _ ↦ ?_)
-    have htS : t.1 ∈ S := (hrep t).1
-    have hrepS_eq : repS ⟨t.1, htS⟩ = rep t := by
-      dsimp only [repS]; split_ifs with h <;> first | rfl | exact absurd t.2 h
+    have htS : t.val ∈ S := (hrep t).1
+    have hrepS_eq : repS ⟨t.val, htS⟩ = rep t := by
+      dsimp only [repS]; split_ifs with h <;> first | rfl | exact absurd t.property h
     have hcle : c t ≤ Finset.univ.inf' Finset.univ_nonempty
-        (fun j ↦ xRep j - repS ⟨t.1, htS⟩ j) := Finset.le_inf' Finset.univ_nonempty _ fun j _ ↦ by
+        (fun j ↦ xRep j - repS ⟨t.val, htS⟩ j) := Finset.le_inf' Finset.univ_nonempty _ fun j _ ↦ by
       rw [hrepS_eq]; linarith [Finset.le_sup' (f := fun u : T ↦ rep u j + c u) (Finset.mem_univ t)]
     have hle_sup := Finset.le_sup' (f := fun u : S ↦
       repS u i + Finset.univ.inf' Finset.univ_nonempty (fun j ↦ xRep j - repS u j))
-      (Finset.mem_univ ⟨t.1, htS⟩)
+      (Finset.mem_univ ⟨t.val, htS⟩)
     rw [hrepS_eq] at hcle hle_sup; linarith
   · have : IsEmpty ι := not_nonempty_iff.mp hne
     have : Subsingleton (TropicalTorus ι) := TropicalTorus.subsingleton_of_subsingleton_index
@@ -1160,7 +1165,7 @@ theorem exists_tropConvexHull_finThree_separation_witness :
   have hx_not : x ∉ tropConvexHull (S : Set (TropicalTorus (Fin 3))) := by
     rintro ⟨T, hT, rep, c, hrep, hxeq⟩
     have h12 : ∀ t : T, rep t 1 = rep t 2 := fun t ↦ by
-      rcases (by simpa [S] using (hrep t).1 : t.1 = s₀ ∨ t.1 = s₁) with h0 | h1
+      rcases (by simpa [S] using (hrep t).1 : t.val = s₀ ∨ t.val = s₁) with h0 | h1
       · have := (fin3_mk_eq_coords ((hrep t).2.trans (h0.trans (map_zero TropicalTorus.mk).symm))).2
         simp only [Pi.zero_apply, sub_zero] at this; exact this
       · have := (fin3_mk_eq_coords ((hrep t).2.trans h1)).2; norm_num at this; linarith

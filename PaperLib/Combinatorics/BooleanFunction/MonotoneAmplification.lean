@@ -41,6 +41,11 @@ measure $\mu_p$, deduced by integrating the monotone $p$-biased log-Sobolev ineq
   `BooleanFunction.pBiasedMeasure_majorityFin3_two_thirds`,
   `BooleanFunction.exists_strict_amplification_fin_three`,
   `BooleanFunction.exists_not_le_pBiasedMeasure_of_not_isUpperSet_fin_two`
+
+## References
+
+* Yongjiang Wu, Lihua Feng, *Random partition for Tokushige's $r$-wise intersecting conjecture*,
+  arXiv:2606.31075 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +127,7 @@ theorem pBiasedMeasure_rpow_le_of_lt {X : Type*} [Fintype X] {ℱ : Set (Finset 
     · simp [hUniv]
     · have hNt : IsNontrivialUpperSet ℱ :=
         (isNontrivialUpperSet_iff_nonempty_ne_univ ℱ).mpr
-          ⟨hℱ, Set.nonempty_iff_ne_empty.mpr hEmp, hUniv⟩
+          ⟨hℱ, Set.ne_empty_iff_nonempty.mp hEmp, hUniv⟩
       obtain ⟨c, hc, hSlope⟩ := exists_log_pBiasedMeasure_div_log_slope hNt hp hpq hq
       have hcIoo : c ∈ Set.Ioo (0 : ℝ) 1 := ⟨hp.trans hc.1, hc.2.trans hq⟩
       have hμc := pBiasedMeasure_mem_Ioo_of_isNontrivialUpperSet hNt hcIoo
@@ -173,7 +178,7 @@ theorem pBiasedMeasure_rpow_eq_iff_of_lt {X : Type*} [Fintype X] {ℱ : Set (Fin
         rw [hUniv]; ext A; simp
       · have hNt : IsNontrivialUpperSet ℱ :=
           (isNontrivialUpperSet_iff_nonempty_ne_univ ℱ).mpr
-            ⟨hℱ, Set.nonempty_iff_ne_empty.mpr hEmp, hUniv⟩
+            ⟨hℱ, Set.ne_empty_iff_nonempty.mp hEmp, hUniv⟩
         have hμp := pBiasedMeasure_mem_Ioo_of_isNontrivialUpperSet hNt ⟨hp, hp1⟩
         have hμq := pBiasedMeasure_mem_Ioo_of_isNontrivialUpperSet hNt ⟨hq0, hq⟩
         have hLogEq : Real.log (pBiasedMeasure q ℱ) / Real.log q =

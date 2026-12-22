@@ -59,6 +59,11 @@ Specializes `MeasureTheory.exists_mercer_expansion` (from
   `MeasureTheory.mercer_expansion_rank_one_witness_euclideanBox`,
   `MeasureTheory.not_exists_nonneg_mercer_const_neg_one_euclideanBox`,
   `MeasureTheory.not_exists_mercer_expansion_euclideanBox_of_eq`.
+
+## References
+
+* Xiuyuan Cheng, Zheng Dong, Yao Xie, *Deep spatio-temporal point processes: Advances and new
+  directions*, arXiv:2504.06364 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +117,7 @@ instance instIsFiniteMeasureComapSubtypeEuclideanBox (a b : ι → ℝ) :
     IsFiniteMeasure
       (Measure.comap (Subtype.val : Convex.euclideanBox a b → EuclideanSpace ℝ ι) volume) := by
   refine ⟨?_⟩
-  rw [comap_subtype_coe_apply (measurableSet_euclideanBox a b), Subtype.coe_image_univ]
+  rw [comap_subtypeVal_apply (measurableSet_euclideanBox a b), Subtype.coe_image_univ]
   exact (isCompact_euclideanBox a b).measure_lt_top
 
 /-- When `∀ i, a i ≤ b i`, the Lebesgue subtype measure of `Convex.euclideanBox a b` equals
@@ -127,7 +132,7 @@ theorem measureReal_comap_subtype_euclideanBox_univ {a b : ι → ℝ} (hab : �
   have hpi : Convex.piBox a b = Set.Icc a b := by
     ext y
     simp [Convex.mem_piBox_iff, Set.mem_Icc, Pi.le_def, forall_and]
-  rw [measureReal_def, comap_subtype_coe_apply (measurableSet_euclideanBox a b),
+  rw [measureReal_def, comap_subtypeVal_apply (measurableSet_euclideanBox a b),
     Subtype.coe_image_univ, hpre,
     (PiLp.volume_preserving_ofLp (ι := ι)).measure_preimage
       ((hpi ▸ measurableSet_Icc).nullMeasurableSet),
@@ -140,7 +145,7 @@ theorem isOpenPosMeasure_comap_subtype_euclideanBox {a b : ι → ℝ} (hab : �
     (Measure.comap (Subtype.val : Convex.euclideanBox a b → EuclideanSpace ℝ ι)
       volume).IsOpenPosMeasure := by
   refine ⟨fun U hU ⟨x₀, hx₀⟩ ↦ ?_⟩
-  rw [comap_subtype_coe_apply (measurableSet_euclideanBox a b)]
+  rw [comap_subtypeVal_apply (measurableSet_euclideanBox a b)]
   obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.1 hU
   let e := (EuclideanSpace.equiv ι ℝ).toHomeomorph
   have hint_pi : interior (Convex.piBox a b) = Set.pi Set.univ fun i ↦ Set.Ioo (a i) (b i) := by
@@ -158,7 +163,7 @@ theorem isOpenPosMeasure_comap_subtype_euclideanBox {a b : ι → ℝ} (hab : �
     rw [← himg, ← e.symm.image_closure, hclos_pi]
     exact Convex.image_symm_equiv_piBox a b
   have hx₀_clos : (x₀ : EuclideanSpace ℝ ι) ∈ closure (interior (Convex.euclideanBox a b)) :=
-    hclos_euc.symm ▸ x₀.2
+    hclos_euc.symm ▸ x₀.property
   obtain ⟨y, hyV, hyInt⟩ := mem_closure_iff.1 hx₀_clos V hV_open hx₀
   refine (((hV_open.inter isOpen_interior).measure_pos volume ⟨y, hyV, hyInt⟩).trans_le
     (measure_mono ?_)).ne'
@@ -265,15 +270,15 @@ theorem mercer_expansion_rank_one_witness_euclideanBox (d : ℕ) (i₀ : Fin (d 
     let B := Convex.euclideanBox (0 : Fin (d + 1) → ℝ) 1
     let μ := Measure.comap (Subtype.val : B → EuclideanSpace ℝ (Fin (d + 1))) volume
     let K : C(B × B, ℝ) :=
-      ⟨fun p ↦ 3 * p.1.1.ofLp i₀ * p.2.1.ofLp i₀,
+      ⟨fun p ↦ 3 * p.1.val.ofLp i₀ * p.2.val.ofLp i₀,
         ((continuous_const.mul ((PiLp.continuous_apply 2 (fun _ ↦ ℝ) i₀).comp
-          (continuous_subtype_val.comp continuous_fst))).mul
+          (continuous_subtypeVal.comp continuous_fst))).mul
           ((PiLp.continuous_apply 2 (fun _ ↦ ℝ) i₀).comp
-            (continuous_subtype_val.comp continuous_snd)))⟩
+            (continuous_subtypeVal.comp continuous_snd)))⟩
     let e₀ : C(B, ℝ) :=
-      ⟨fun x ↦ √3 * x.1.ofLp i₀,
+      ⟨fun x ↦ √3 * x.val.ofLp i₀,
         continuous_const.mul
-          ((PiLp.continuous_apply 2 (fun _ ↦ ℝ) i₀).comp continuous_subtype_val)⟩
+          ((PiLp.continuous_apply 2 (fun _ ↦ ℝ) i₀).comp continuous_subtypeVal)⟩
     let lam : ℕ → ℝ := fun k ↦ if k = 0 then 1 else 0
     let e : ℕ → C(B, ℝ) := fun k ↦ if k = 0 then e₀ else 0
     (∀ k, 0 ≤ lam k) ∧ Antitone lam ∧
@@ -290,7 +295,7 @@ theorem mercer_expansion_rank_one_witness_euclideanBox (d : ℕ) (i₀ : Fin (d 
   let eSplit := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (d + 1) ↦ ℝ) i₀
   have hmp_split : MeasurePreserving eSplit volume (volume.prod volume) :=
     MeasureTheory.volume_preserving_piFinSuccAbove (fun _ : Fin (d + 1) ↦ ℝ) i₀
-  have hsq_int : ∫ x : B, (x.1.ofLp i₀) ^ 2 ∂μ = 1 / 3 := by
+  have hsq_int : ∫ x : B, (x.val.ofLp i₀) ^ 2 ∂μ = 1 / 3 := by
     rw [integral_subtype_comap (measurableSet_euclideanBox (0 : Fin (d + 1) → ℝ) 1)
       (fun x : EuclideanSpace ℝ (Fin (d + 1)) ↦ (x.ofLp i₀) ^ 2), hB_eq,
       (PiLp.volume_preserving_ofLp (ι := Fin (d + 1))).setIntegral_preimage_emb
@@ -329,14 +334,14 @@ theorem mercer_expansion_rank_one_witness_euclideanBox (d : ℕ) (i₀ : Fin (d 
       simp
     rw [h1, h2, mul_one]
   have he₀_sq : ∫ x : B, (e₀ x) ^ 2 ∂μ = 1 := by
-    have hrew : (fun x : B ↦ (e₀ x) ^ 2) = fun x : B ↦ 3 * (x.1.ofLp i₀) ^ 2 := by
+    have hrew : (fun x : B ↦ (e₀ x) ^ 2) = fun x : B ↦ 3 * (x.val.ofLp i₀) ^ 2 := by
       ext x
       dsimp only [e₀, ContinuousMap.coe_mk]
       rw [mul_pow, Real.sq_sqrt (by norm_num)]
     rw [hrew, integral_const_mul, hsq_int]
     norm_num
   have hK_trace : ∫ x : B, K (x, x) ∂μ = 1 := by
-    have hrew : (fun x : B ↦ K (x, x)) = fun x : B ↦ 3 * (x.1.ofLp i₀) ^ 2 := by
+    have hrew : (fun x : B ↦ K (x, x)) = fun x : B ↦ 3 * (x.val.ofLp i₀) ^ 2 := by
       ext x
       dsimp only [K, ContinuousMap.coe_mk]
       ring
@@ -362,8 +367,8 @@ theorem mercer_expansion_rank_one_witness_euclideanBox (d : ℕ) (i₀ : Fin (d 
   · by_cases hk : k = 0
     · subst hk
       simp only [lam, e, K, e₀, ↓reduceIte, ContinuousMap.coe_mk, one_mul]
-      have hrew : (fun y : B ↦ 3 * x.1.ofLp i₀ * y.1.ofLp i₀ * (√3 * y.1.ofLp i₀)) =
-          fun y : B ↦ (3 * √3 * x.1.ofLp i₀) * (y.1.ofLp i₀) ^ 2 := by
+      have hrew : (fun y : B ↦ 3 * x.val.ofLp i₀ * y.val.ofLp i₀ * (√3 * y.val.ofLp i₀)) =
+          fun y : B ↦ (3 * √3 * x.val.ofLp i₀) * (y.val.ofLp i₀) ^ 2 := by
         ext y; ring
       rw [hrew, integral_const_mul, hsq_int]
       ring
@@ -372,9 +377,9 @@ theorem mercer_expansion_rank_one_witness_euclideanBox (d : ℕ) (i₀ : Fin (d 
       simp [lam, hk]
     have h0 : lam 0 * e 0 x * e 0 y = K (x, y) := by
       simp only [lam, e, e₀, K, ↓reduceIte, ContinuousMap.coe_mk, one_mul]
-      calc √3 * x.1.ofLp i₀ * (√3 * y.1.ofLp i₀)
-          = (√3 * √3) * x.1.ofLp i₀ * y.1.ofLp i₀ := by ring
-        _ = 3 * x.1.ofLp i₀ * y.1.ofLp i₀ := by rw [Real.mul_self_sqrt (by norm_num)]
+      calc √3 * x.val.ofLp i₀ * (√3 * y.val.ofLp i₀)
+          = (√3 * √3) * x.val.ofLp i₀ * y.val.ofLp i₀ := by ring
+        _ = 3 * x.val.ofLp i₀ * y.val.ofLp i₀ := by rw [Real.mul_self_sqrt (by norm_num)]
     simpa [h0] using hsingle
   · rw [Metric.tendstoUniformly_iff]
     intro ε hε
@@ -382,9 +387,9 @@ theorem mercer_expansion_rank_one_witness_euclideanBox (d : ℕ) (i₀ : Fin (d 
     have hsum_eq : (∑ k ∈ Finset.range N, lam k * e k p.1 * e k p.2) = K p := by
       rw [Finset.sum_eq_single 0]
       · simp only [lam, e, e₀, K, ↓reduceIte, ContinuousMap.coe_mk, one_mul]
-        calc √3 * p.1.1.ofLp i₀ * (√3 * p.2.1.ofLp i₀)
-            = (√3 * √3) * p.1.1.ofLp i₀ * p.2.1.ofLp i₀ := by ring
-          _ = 3 * p.1.1.ofLp i₀ * p.2.1.ofLp i₀ := by rw [Real.mul_self_sqrt (by norm_num)]
+        calc √3 * p.1.val.ofLp i₀ * (√3 * p.2.val.ofLp i₀)
+            = (√3 * √3) * p.1.val.ofLp i₀ * p.2.val.ofLp i₀ := by ring
+          _ = 3 * p.1.val.ofLp i₀ * p.2.val.ofLp i₀ := by rw [Real.mul_self_sqrt (by norm_num)]
       · intro k _ hk; simp [lam, hk]
       · intro h0; exfalso; exact (Finset.mem_range.not.1 h0) (Nat.succ_le_iff.1 hN)
     rw [hsum_eq, dist_self]

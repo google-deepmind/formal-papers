@@ -36,6 +36,11 @@ normality, and full normality in base $g$.
   list and within the first $n$ base-$g$ fractional digits of $\alpha \in \mathbb{R}$.
 - `Real.IsNormalOfOrder`, `Real.IsSimplyNormalBase`, `Real.IsNormalBase`: asymptotic digit-block
   frequency definitions for normality of order $k$, simple normality, and normality in base $g$.
+
+## References
+
+* John M. Campbell, *The prime-counting Copeland-Erdős constant*, arXiv:2309.13520 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

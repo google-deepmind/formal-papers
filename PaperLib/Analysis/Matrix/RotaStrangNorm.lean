@@ -65,6 +65,8 @@ axioms:
   in *Wavelets: Mathematics and Applications*, CRC Press, 1992, 163–201.
 - J. E. Hutchinson, *Fractals and self similarity*, Indiana University Mathematics Journal
   **30** (1981), no. 5, 713–747.
+* Lenka Ptackova, Franco Vivaldi, *Bézier curves and the Takagi function*, arXiv:2401.16178
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

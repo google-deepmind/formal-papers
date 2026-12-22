@@ -88,6 +88,8 @@ and sharpness examples:
   *Operations Research* **49** (2001), no. 3, 363–371.
 - M. Conforti, G. Cornuéjols, and G. Zambelli, *Integer Programming*, Graduate Texts in Mathematics
   **271**, Springer, Cham, 2014, Chapter 5.
+* Liding Xu, Gioni Mexi, Ksenia Bestuzheva, *Sparsity-driven Aggregation of Mixed Integer
+  Programs*, arXiv:2502.01192 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

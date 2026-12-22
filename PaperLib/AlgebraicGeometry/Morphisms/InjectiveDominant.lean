@@ -11,7 +11,13 @@ public import PaperLib.AlgebraicGeometry.Variety.Basic
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import Mathlib.RingTheory.Nullstellensatz
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.PrimesOver
+import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
+import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.Topology.Constructible.Jacobson
 
@@ -60,6 +66,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   Chapter II, §§3–4, doi:10.1007/978-1-4757-3849-0, ISBN 0-387-90244-9.
 * H. Kraft, *Geometrische Methoden in der Invariantentheorie*, Aspekte der Mathematik D1, Vieweg,
   1984, Appendix 1.
+* Klaus Bongartz, *On normal forms for the similarity classes of matrices and pairs of
+  matrices*, arXiv:2502.10926 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,7 +338,7 @@ private lemma isAlgebraic_of_injOn_closedPoints {K : Type u} [Field K] [IsAlgClo
     exact Algebra.IsAlgebraic.trans A (⊥ : Subalgebra A B) B
   · -- Step 2: If `t` is nonempty, localize `A[t] ↪ B` to an integral extension `(A[t])_h₀ ↪ B_h₀`.
     exfalso
-    obtain ⟨t₀, ht₀⟩ := Set.nonempty_iff_ne_empty.mpr ht_emp
+    obtain ⟨t₀, ht₀⟩ := Set.ne_empty_iff_nonempty.mp ht_emp
     let R₀ : Subalgebra A B := Algebra.adjoin A (Set.range ((↑) : t → B))
     have : Algebra.IsAlgebraic R₀ B := ht.isAlgebraic
     have : Algebra.FiniteType R₀ B := Algebra.FiniteType.of_restrictScalars_finiteType A R₀ B
@@ -383,19 +391,19 @@ private lemma isAlgebraic_of_injOn_closedPoints {K : Type u} [Field K] [IsAlgClo
         awayMap_injective_of_injective (f := R₀.val.toRingHom) Subtype.val_injective h₀
       obtain ⟨ψ_loc, hψ_loc⟩ := exists_algHom_ext_of_isIntegral (K := K) (S := Bh) hinj_bh β_loc
       let ψ : B →ₐ[K] K := ψ_loc.comp (IsScalarTower.toAlgHom K B Bh)
-      have hψR₀ : ∀ r : R₀, ψ r.1 = β r := fun r ↦ by
-        have hr : algebraMap B Bh r.1 =
+      have hψR₀ : ∀ r : R₀, ψ r.val = β r := fun r ↦ by
+        have hr : algebraMap B Bh r.val =
             algebraMap (Localization.Away h₀) Bh (algebraMap R₀ (Localization.Away h₀) r) := by
           change _ = Localization.awayMap R₀.val.toRingHom h₀ (algebraMap R₀ _ r)
           rw [Localization.awayMap, IsLocalization.Away.map, IsLocalization.map_eq]
           rfl
-        change ψ_loc (algebraMap B Bh r.1) = β r
+        change ψ_loc (algebraMap B Bh r.val) = β r
         rw [hr]
         simpa [β_loc, IsLocalization.Away.lift_eq] using
           DFunLike.congr_fun hψ_loc (algebraMap R₀ (Localization.Away h₀) r)
       refine ⟨ψ, ?_, ?_⟩
       · ext a
-        change ψ (algebraMap A R₀ a).1 = α a
+        change ψ (algebraMap A R₀ a).val = α a
         rw [hψR₀]
         have he : e.symm (algebraMap A R₀ a) = MvPolynomial.C a := e.injective (by simp)
         change (MvPolynomial.eval₂Hom α.toRingHom v) (e.symm (algebraMap A R₀ a)) = α a
@@ -467,7 +475,7 @@ private lemma mem_range_awayToFractionRing_of_dvd {A : Type u} [CommRing A] [IsD
   let den : A := (IsLocalization.sec (nonZeroDivisors A) f).2
   refine ⟨algebraMap A (Localization.Away a) (num * d) * IsLocalization.Away.invSelf a, ?_⟩
   apply mul_right_cancel₀ (algebraMap_fractionRing_ne_zero
-    (mem_nonZeroDivisors_iff_ne_zero.mp (IsLocalization.sec (nonZeroDivisors A) f).2.2))
+    (mem_nonZeroDivisors_iff_ne_zero.mp (IsLocalization.sec (nonZeroDivisors A) f).2.property))
   rw [IsLocalization.sec_spec (nonZeroDivisors A) f]
   apply mul_right_cancel₀ (algebraMap_fractionRing_ne_zero ha)
   rw [mul_right_comm, awayToFractionRing_mul_invSelf ha, ← map_mul,
@@ -480,7 +488,8 @@ private noncomputable def polyDenom {A : Type u} [CommRing A]
 private lemma polyDenom_ne_zero {A : Type u} [CommRing A] [IsDomain A]
     (q : Polynomial (FractionRing A)) : polyDenom q ≠ 0 :=
   Finset.prod_ne_zero_iff.mpr fun i _ ↦
-    mem_nonZeroDivisors_iff_ne_zero.mp (IsLocalization.sec (nonZeroDivisors A) (q.coeff i)).2.2
+    mem_nonZeroDivisors_iff_ne_zero.mp (IsLocalization.sec (nonZeroDivisors A)
+        (q.coeff i)).2.property
 
 private lemma poly_mem_lifts_of_dvd {A : Type u} [CommRing A] [IsDomain A]
     (q : Polynomial (FractionRing A)) {a : A} (ha : a ≠ 0) (hdvd : polyDenom q ∣ a) :
@@ -676,12 +685,12 @@ private lemma surjective_fractionRingMap_of_injOn_closedPoints
           rw [hk, hγ_aeval]
           exact (Polynomial.eval₂_C α.toRingHom r).trans (α.commutes k) }
     obtain ⟨ψ_a, hψ_a⟩ := exists_algHom_ext_of_isIntegral (K := K) (S := Ba) Subtype.val_injective γ
-    have hψR₁ : ∀ z : R₁, ψ_a z.1 = γ z := fun z ↦ DFunLike.congr_fun hψ_a z
+    have hψR₁ : ∀ z : R₁, ψ_a z.val = γ z := fun z ↦ DFunLike.congr_fun hψ_a z
     refine ⟨ψ_a.comp (IsScalarTower.toAlgHom K B Ba), ?_, ?_⟩
     · ext x
       change ψ_a (algebraMap B Ba (φ x)) = α (algebraMap A Aa x)
       let xR₁ : R₁ := aev.rangeRestrict (Polynomial.C (algebraMap A Aa x))
-      have hx_eq : algebraMap B Ba (φ x) = xR₁.1 := by
+      have hx_eq : algebraMap B Ba (φ x) = xR₁.val := by
         change algebraMap B Ba (φ x) = Polynomial.aeval b_a (Polynomial.C (algebraMap A Aa x))
         rw [Polynomial.aeval_C]
         change _ = Localization.awayMap φ.toRingHom a (algebraMap A Aa x)
@@ -691,7 +700,7 @@ private lemma surjective_fractionRingMap_of_injOn_closedPoints
       exact (hγ_aeval _).trans (Polynomial.eval₂_C α.toRingHom r)
     · change ψ_a b_a = r
       let bR₁ : R₁ := aev.rangeRestrict Polynomial.X
-      have hb_eq : b_a = bR₁.1 := (Polynomial.aeval_X b_a).symm
+      have hb_eq : b_a = bR₁.val := (Polynomial.aeval_X b_a).symm
       rw [hb_eq, hψR₁ bR₁]
       exact (hγ_aeval _).trans (Polynomial.eval₂_X α.toRingHom r)
   obtain ⟨ψ₁, hψ₁A, hψ₁b⟩ := mkRootHom r₁ hr₁
@@ -719,10 +728,10 @@ theorem exists_basicOpen_isIso_specMap_of_injOn_closedPoints
     ⟨RingHom.injective _, surjective_fractionRingMap_of_injOn_closedPoints φ hφ hinj⟩
   have : Algebra.FiniteType A B := Algebra.FiniteType.of_restrictScalars_finiteType K A B
   obtain ⟨S, hS⟩ := ‹Algebra.FiniteType A B›
-  let fGen : S → FractionRing A := fun s ↦ eFE.symm (algebraMap B (FractionRing B) s.1)
+  let fGen : S → FractionRing A := fun s ↦ eFE.symm (algebraMap B (FractionRing B) s.val)
   let a : A := ∏ s : S, (IsLocalization.sec (nonZeroDivisors A) (fGen s)).2
   have ha : a ≠ 0 := Finset.prod_ne_zero_iff.mpr fun s _ ↦
-    mem_nonZeroDivisors_iff_ne_zero.mp (IsLocalization.sec (nonZeroDivisors A) (fGen s)).2.2
+    mem_nonZeroDivisors_iff_ne_zero.mp (IsLocalization.sec (nonZeroDivisors A) (fGen s)).2.property
   let Aa := Localization.Away a
   let ιF : Aa →+* FractionRing A := awayToFractionRing ha
   have hιF_inj : Function.Injective ιF := awayToFractionRing_injective ha
@@ -792,13 +801,13 @@ theorem exists_dense_isIso_morphismRestrict_of_injOn_closedPoints
   obtain ⟨⟨x₀, hx₀⟩⟩ := (inferInstance : Nonempty (f ⁻¹ᵁ V))
   obtain ⟨W, hW, hx₀W, hWV⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens hx₀
   have hW_cons : Topology.IsConstructible (W : Set X) :=
-    (TopologicalSpace.NoetherianSpace.isCompact (W : Set X)).isConstructible W.2
+    (TopologicalSpace.NoetherianSpace.isCompact (W : Set X)).isConstructible W.is_open'
   have hfW_cons := f.isConstructible_image hW_cons
   have hfWc_cons := f.isConstructible_image hW_cons.compl
   have hdisj : (f '' (W : Set X)) ∩ (f '' (W : Set X)ᶜ) = ∅ := by
     by_contra hne
     obtain ⟨y, ⟨hyW, hyWc⟩, hyc⟩ :=
-      (hfW_cons.inter hfWc_cons).nonempty_inter_closedPoints (Set.nonempty_iff_ne_empty.mpr hne)
+      (hfW_cons.inter hfWc_cons).nonempty_inter_closedPoints (Set.ne_empty_iff_nonempty.mp hne)
     obtain ⟨x₁, ⟨hx₁W, hx₁c⟩, hx₁f⟩ : y ∈ f '' ((W : Set X) ∩ closedPoints X) := by
       rw [← image_inter_closedPoints_of_isConstructible (K := K) f hW_cons]; exact ⟨hyW, hyc⟩
     obtain ⟨x₂, ⟨hx₂Wc, hx₂c⟩, hx₂f⟩ : y ∈ f '' ((W : Set X)ᶜ ∩ closedPoints X) := by
@@ -808,10 +817,11 @@ theorem exists_dense_isIso_morphismRestrict_of_injOn_closedPoints
   -- Step 2: Find nonempty basic affine `U₀ = D_V(r) ⊆ interior (f '' W)` so `f⁻¹(U₀) ⊆ W`.
   have hdW : Dense (f '' (W : Set X)) := dense_iff_inter_open.mpr fun O hO hOne ↦ by
     obtain ⟨_, hyO, ⟨x, rfl⟩⟩ := f.denseRange.inter_open_nonempty O hO hOne
-    obtain ⟨z, _, hzW, hzO⟩ := (IrreducibleSpace.isIrreducible_univ X).2 W (f ⁻¹' O) W.2
+    obtain ⟨z, _, hzW, hzO⟩ := (IrreducibleSpace.isIrreducible_univ X).2 W (f ⁻¹' O) W.is_open'
       (hO.preimage f.continuous) ⟨x₀, trivial, hx₀W⟩ ⟨x, trivial, hyO⟩
     exact ⟨f z, hzO, ⟨z, hzW, rfl⟩⟩
-  obtain ⟨y₁, hy₁V, hy₁I⟩ := (hfW_cons.dense_interior hdW).inter_open_nonempty V V.2 ⟨y₀, hy₀V⟩
+  obtain ⟨y₁, hy₁V, hy₁I⟩ :=
+      (hfW_cons.dense_interior hdW).inter_open_nonempty V V.is_open' ⟨y₀, hy₀V⟩
   obtain ⟨r, hrU₁, hy₁r⟩ := hV.exists_basicOpen_le
     (V := V ⊓ ⟨interior (f '' (W : Set X)), isOpen_interior⟩) ⟨y₁, hy₁V, hy₁I⟩ hy₁V
   let U₀ : Y.Opens := Y.basicOpen r
@@ -834,8 +844,8 @@ theorem exists_dense_isIso_morphismRestrict_of_injOn_closedPoints
       comp_over f (Spec (.of K)), comp_over]⟩
   have : IsDominant g := ⟨dense_iff_inter_open.mpr fun O hO ⟨y, hyO⟩ ↦ by
     obtain ⟨_, ⟨y', hy'O, hy'eq⟩, ⟨x, hfx⟩⟩ := f.denseRange.inter_open_nonempty
-      (U₀.ι ''ᵁ ⟨O, hO⟩) (U₀.ι ''ᵁ ⟨O, hO⟩).2 ⟨U₀.ι y, ⟨y, hyO, rfl⟩⟩
-    let x' : X₀ := ⟨x, by change f x ∈ U₀; rw [hfx, ← hy'eq]; exact y'.2⟩
+      (U₀.ι ''ᵁ ⟨O, hO⟩) (U₀.ι ''ᵁ ⟨O, hO⟩).is_open' ⟨U₀.ι y, ⟨y, hyO, rfl⟩⟩
+    let x' : X₀ := ⟨x, by change f x ∈ U₀; rw [hfx, ← hy'eq]; exact y'.property⟩
     have hgy : g x' = y' := U₀.ι.isOpenEmbedding.injective (by
       rw [← Scheme.Hom.comp_apply g U₀.ι x', morphismRestrict_ι, Scheme.Hom.comp_apply]
       exact hfx.trans hy'eq.symm)
@@ -905,7 +915,7 @@ theorem exists_dense_isIso_morphismRestrict_of_injOn_closedPoints
     rw [Iso.inv_hom_id]
     change a ∉ (⊥ : Ideal Γ(Y₀, ⊤))
     simpa using ha, rfl⟩
-  exact ⟨U, U.2.dense ⟨_, hy_mem⟩,
+  exact ⟨U, U.is_open'.dense ⟨_, hy_mem⟩,
     (MorphismProperty.isomorphisms Scheme).arrow_mk_iso_iff
       (morphismRestrictRestrict f U₀ O₀) |>.mp hiso_gO₀⟩
 
@@ -1056,7 +1066,7 @@ theorem isDominant_and_injOn_closedPoints_specRelativeFrobeniusPolyZModTwo :
       have hcomp_ker : RingHom.ker (ψ₁.comp φ₂).toRingHom = RingHom.ker (ψ₂.comp φ₂).toRingHom := by
         ext p
         change φ₂ p ∈ RingHom.ker ψ₁.toRingHom ↔ φ₂ p ∈ RingHom.ker ψ₂.toRingHom
-        rw [hker₁, hker₂, ← Ideal.mem_comap, ← Ideal.mem_comap]
+        rw [hker₁, hker₂]
         exact Eq.to_iff (congrArg (p ∈ ·) ((congrArg PrimeSpectrum.asIdeal
           (Spec.map_apply (CommRingCat.ofHom φ₂.toRingHom) q₁)).symm.trans
             ((congrArg _ h12).trans (congrArg PrimeSpectrum.asIdeal

@@ -55,6 +55,11 @@ To avoid a diamond with `Subtype.metricSpace` on `{x : ι → ℝ // x ∈ PosOr
   `Metric.zero_notMem_posOrthant_and_thompsonDist_eq_zero_finTwo`,
   `Metric.existsUnique_isFixedPt_sqrt_mul_finTwo`: nontrivial positive and negative witnesses on
   `Fin 2`.
+
+## References
+
+* Eduardo D. Sontag, *Global stability of Michaelis-Menten networks*, arXiv:2610.24351 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -595,16 +600,16 @@ private theorem existsUnique_isFixedPt_of_thompson_contraction_aux [Finite ι]
   have hKnn_lt : Knn < 1 := hc.2
   have hQ_contract : ContractingWith Knn (hQ_maps.restrict Q S S) := by
     refine ⟨hKnn_lt, LipschitzWith.of_dist_le_mul fun y₁ y₂ ↦ ?_⟩
-    have h1 : expMap y₁.1 ∈ K := y₁.2
-    have h2 : expMap y₂.1 ∈ K := y₂.2
-    have hP1 : P (expMap y₁.1) ∈ PosOrthant ι := hK_sub (hP_maps h1)
-    have hP2 : P (expMap y₂.1) ∈ PosOrthant ι := hK_sub (hP_maps h2)
-    change dist (logMap (P (expMap y₁.1))) (logMap (P (expMap y₂.1))) ≤ c * dist y₁.1 y₂.1
+    have h1 : expMap y₁.val ∈ K := y₁.property
+    have h2 : expMap y₂.val ∈ K := y₂.property
+    have hP1 : P (expMap y₁.val) ∈ PosOrthant ι := hK_sub (hP_maps h1)
+    have hP2 : P (expMap y₂.val) ∈ PosOrthant ι := hK_sub (hP_maps h2)
+    change dist (logMap (P (expMap y₁.val))) (logMap (P (expMap y₂.val))) ≤ c * dist y₁.val y₂.val
     rw [← thompsonDist_eq_dist_log hP1 hP2]
-    have hdist_eq : thompsonDist (expMap y₁.1) (expMap y₂.1) = dist y₁.1 y₂.1 :=
-      (thompsonDist_exp_eq_norm_sub y₁.1 y₂.1).trans (dist_eq_norm y₁.1 y₂.1).symm
+    have hdist_eq : thompsonDist (expMap y₁.val) (expMap y₂.val) = dist y₁.val y₂.val :=
+      (thompsonDist_exp_eq_norm_sub y₁.val y₂.val).trans (dist_eq_norm y₁.val y₂.val).symm
     rw [← hdist_eq]
-    exact hcontract (expMap y₁.1) h1 (expMap y₂.1) h2
+    exact hcontract (expMap y₁.val) h1 (expMap y₂.val) h2
   obtain ⟨x₀, hx₀⟩ := hK_nonempty
   have hy₀ : logMap x₀ ∈ S := by
     change expMap (logMap x₀) ∈ K

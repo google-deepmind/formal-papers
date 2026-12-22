@@ -6,6 +6,7 @@ public import PaperLib.NumericalAnalysis.FiniteElement.GradientRecovery.SmoothCo
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
@@ -28,6 +29,11 @@ sharpness witnesses on `(0, 1)^2` under standard Lean axioms.
 * Non-vacuity & sharpness witnesses:
   `FiniteElement.exists_cartesianPPR_consistency_cubic_witness`,
   `FiniteElement.exists_cartesianPPR_exact_quadratic_zero_error_witness`.
+
+## References
+
+* Ferhat Sindy, Annalisa Buffa, Marco Picasso, *A Recovery-Based Error Indicator for Finite
+  Difference Methods*, arXiv:2601.11308 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,51 +89,6 @@ end WkpTopHelpers
 /-! ### 2. Sobolev `W^{r+2, ∞}(Ω)` Consistency (`d ≥ 1`) -/
 
 section SobolevWkpTopConsistency
-
-private lemma iteratedGradientChain_smoothField {d : ℕ}
-    {U Q : Opens (EuclideanSpace ℝ (Fin d))} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)))
-    (hU : ∀ z ∈ U, Metric.closedBall z φ.rOut ⊆ Q) :
-    ∀ (k : ℕ) (u : TauCeti.Wkp volume Q p (k + 1)), ∀ z ∈ U,
-      TauCeti.iteratedGradientChain (TauCeti.Wkp.smoothField φ (TauCeti.Wkp.value (k + 1) u)) k z =
-        TauCeti.Wkp.smoothField φ (TauCeti.Wkp.iteratedGradient k u) z
-  | 0, u, z, hz => by
-    rw [TauCeti.iteratedGradientChain_zero, TauCeti.Wkp.value_succ, TauCeti.Wkp.value_zero,
-      TauCeti.Wkp.lowerOrder_zero, ← TauCeti.Wkp.value_one]
-    exact TauCeti.Wkp.gradient_smoothField u φ z (hU z hz)
-  | k + 1, u, z, hz => by
-    rw [TauCeti.iteratedGradientChain_succ]
-    have heq : TauCeti.iteratedGradientChain
-        (TauCeti.Wkp.smoothField φ (TauCeti.Wkp.value (k + 2) u)) k =ᶠ[nhds z]
-        TauCeti.Wkp.smoothField φ
-          (TauCeti.Wkp.iteratedGradient k (TauCeti.Wkp.lowerOrder (k + 1) u)) := by
-      filter_upwards [U.isOpen.mem_nhds hz] with y hy
-      rw [TauCeti.Wkp.value_succ]
-      exact iteratedGradientChain_smoothField φ hU k (TauCeti.Wkp.lowerOrder (k + 1) u) y hy
-    rw [heq.fderiv_eq]; exact TauCeti.Wkp.fderiv_smoothField k u φ z (hU z hz)
-
-private lemma norm_smoothField_le_norm_top {d : ℕ} {G : Type*}
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {Q : Opens (EuclideanSpace ℝ (Fin d))}
-    (φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)))
-    (F : Lp G ⊤ (volume.restrict (Q : Set (EuclideanSpace ℝ (Fin d)))))
-    (x : EuclideanSpace ℝ (Fin d)) :
-    ‖TauCeti.Wkp.smoothField φ F x‖ ≤ ‖F‖ := by
-  let F_ext : EuclideanSpace ℝ (Fin d) → G := (Q : Set _).indicator (F : _ → G)
-  let F_trunc : EuclideanSpace ℝ (Fin d) → G := fun y ↦ if ‖F_ext y‖ ≤ ‖F‖ then F_ext y else 0
-  have hae : F_ext =ᵐ[volume] F_trunc := by
-    filter_upwards [(ae_restrict_iff' Q.isOpen.measurableSet).1
-        (MeasureTheory.Lp.ae_norm_le_norm_top F)] with y hy
-    by_cases hyQ : y ∈ (Q : Set (EuclideanSpace ℝ (Fin d)))
-    · have hy' : ‖F_ext y‖ ≤ ‖F‖ := by simpa [F_ext, hyQ] using hy hyQ
-      simp [F_trunc, hy']
-    · have hy' : ‖F_ext y‖ ≤ ‖F‖ := by simp [F_ext, hyQ]
-      simp [F_trunc, hy']
-  rw [TauCeti.Wkp.smoothField_def, MeasureTheory.convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ)
-    (Filter.EventuallyEq.refl _ _) hae]
-  refine φ.norm_normed_convolution_le (g := F_trunc) (M := ‖F‖) (fun y ↦ ?_) x
-  dsimp only [F_trunc]; split_ifs with h
-  · exact h
-  · simpa only [norm_zero] using norm_nonneg F
 
 private lemma homothety_box_props {d : ℕ} {a b : Fin d → ℝ} (hd : 0 < d) (hab : ∀ k, a k < b k)
     {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) :
@@ -347,7 +308,8 @@ private lemma eLpNorm_homothety_sub_bound {d : ℕ} (Q : Opens (EuclideanSpace �
       (2 : ℝ) ^ ((d : ℝ) / 2) * B := by
   have hle := eLpNorm_smul_homothety_le Q hθ0 xc hmaps hf
   have hmem : MemLp (fun x ↦ θ • f (θ • x + (1 - θ) • xc)) 2 (volume.restrict (Q : Set _)) :=
-    hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf_fin.lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr <|
+      hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf_fin.lt_top)
   refine ⟨hmem, ?_⟩
   have hto := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf_fin) hle
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (mul_nonneg hθ0.le (Real.rpow_nonneg hθ0.le _))]
@@ -456,7 +418,7 @@ private lemma homothety_smoothField_step {d : ℕ} (Q : Opens (EuclideanSpace �
   have hw_sm_eq : w = TauCeti.Wkp.smoothField ψ₀ (TauCeti.W1p.gradient u₁_top) :=
     (smoothField_gradient_ofExponentLE Q hQ_fin ψ₀ u₁_top).symm
   have hw_bd : ∀ x, ‖w x‖ ≤ ‖TauCeti.W1p.gradient u₁_top‖ := fun x ↦ by
-    rw [hw_sm_eq]; exact norm_smoothField_le_norm_top ψ₀ _ x
+    rw [hw_sm_eq]; exact TauCeti.Wkp.norm_smoothField_top_le ψ₀ _ x
   have hw_mem : MemLp w 2 (volume.restrict (Q : Set (EuclideanSpace ℝ (Fin d)))) :=
     MemLp.of_bound hw_cont.aestronglyMeasurable _ (.of_forall hw_bd)
   exact homothety_smoothField_step_aux Q hQ_fin xc hθ_half hθ0 hθ1 hε hmaps g_grad
@@ -655,7 +617,7 @@ private lemma wkpTop_homothety_moll_grad_conv {d r : ℕ} (Q : Opens (EuclideanS
       (volume.restrict (Q : Set _)) :=
     MemLp.of_bound (TauCeti.Wkp.contDiff_smoothField (φ n) _).continuous.aestronglyMeasurable
       ‖TauCeti.W1p.gradient u₁_top‖ (.of_forall fun z ↦ by
-        rw [← hsm_grad]; exact norm_smoothField_le_norm_top (φ n) _ z)
+        rw [← hsm_grad]; exact TauCeti.Wkp.norm_smoothField_top_le (φ n) _ z)
   have hm_fin : eLpNorm (fun z ↦ TauCeti.Wkp.smoothField (φ n) (TauCeti.W1p.gradient u₁) z -
         (TauCeti.W1p.gradient u₁_top : _ → _) z) 2 (volume.restrict (Q : Set _)) ≠ ⊤ := by
     have hcoe : (TauCeti.W1p.gradient u₁ : _ → _) = TauCeti.W1p.gradient u₁_top :=
@@ -734,9 +696,10 @@ private lemma wkpTop_homothety_moll_bd {d r : ℕ} (hd : 0 < d) (hr : 1 ≤ r)
     rw [show g_fn n = fun z ↦ g_tr (θ • z) from rfl,
       TauCeti.norm_iteratedFDeriv_comp_const_smul g_tr θ x (r + 2)]
     dsimp only [g_tr]; rw [iteratedFDeriv_comp_add_right, Real.norm_of_nonneg hθ0.le]
-    rw [show θ • x + (1 - θ) • xc = H x from rfl, ← TauCeti.norm_iteratedGradientChain,
-      iteratedGradientChain_smoothField (φ n) (hφ_ball n) (r + 1) u (H x) (hmaps_cl hx)]
-    exact (mul_le_mul_of_nonneg_left (norm_smoothField_le_norm_top (φ n) _ (H x))
+    rw [show θ • x + (1 - θ) • xc = H x from rfl, ← TauCeti.norm_iteratedGradientChain]
+    exact (mul_le_mul_of_nonneg_left
+      (TauCeti.Wkp.norm_iteratedGradientChain_smoothField_value_top_le (r + 1) u (φ n) (H x)
+        (hφ_ball n (H x) (hmaps_cl hx)))
       (pow_nonneg hθ0.le _)).trans
       (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hθ0.le hθ1.le))
   let W_field : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) :=
@@ -762,9 +725,10 @@ private lemma wkpTop_homothety_moll_bd {d r : ℕ} (hd : 0 < d) (hr : 1 ≤ r)
     have htop : eLpNorm (TauCeti.W1p.gradient u₁_top) 2 (volume.restrict (Q : Set _)) < ⊤ := by
       rw [← hcoe]
       exact (Lp.memLp (TauCeti.W1p.gradient u₁)).eLpNorm_lt_top
-    exact (eLpNorm_smul_homothety_le Q hθ0 xc hmaps_QQ
-      (Lp.aestronglyMeasurable (TauCeti.W1p.gradient u₁_top))).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top htop)
+    exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr <|
+      (eLpNorm_smul_homothety_le Q hθ0 xc hmaps_QQ
+        (Lp.aestronglyMeasurable (TauCeti.W1p.gradient u₁_top))).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top htop)
   have h_tri_n : ∀ n, ‖g_grad - pprLM (fun ν ↦ f (H (cartesianNode a b M r ν)))‖ ≤
       (eLpNorm (fun x ↦ g_grad x - W_field x) 2 (volume.restrict (Q : Set _))).toReal +
       (eLpNorm (fun x ↦ (TauCeti.Wkp.iteratedGradient 0 (contDiffToWkp Q (isBounded_openBox a b)

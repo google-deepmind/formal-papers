@@ -308,7 +308,7 @@ theorem map_comp (g : C(Y, Z)) (f : C(X, Y)) : map (g.comp f) = (map g).comp (ma
   rw [image_comp]
   exact Subset.antisymm (closure_mono (image_mono subset_closure))
     (closure_minimal (image_subset_iff.mpr (closure_minimal (image_subset_iff.mp subset_closure)
-      (isClosed_closure.preimage g.2))) isClosed_closure)
+      (isClosed_closure.preimage g.continuous_toFun))) isClosed_closure)
 
 end Functoriality
 end LowerPowerspace
@@ -889,7 +889,7 @@ theorem exists_mem_of_positeCoverSet_chain {X : Type*} {U : ℕ → Set X}
     rw [hrange, mem_iInter]; intro j hyA
     obtain ⟨_, ⟨I, rfl⟩, hyI, hIA⟩ :=
       isTopologicalBasis_range_sierpinskiCylinder.exists_subset_of_mem_open hyA (hA_open j)
-    choose s_of hs_of using fun i : I ↦ hyI i.1 i.2
+    choose s_of hs_of using fun i : I ↦ hyI i.val i.property
     let M : ℕ := I.attach.sup s_of
     have hM : U (u M) ⊆ ⋂ i ∈ I, U i := subset_iInter₂_iff.mpr fun i hi ↦
       (hu_mono (Finset.le_sup (Finset.mem_attach I ⟨i, hi⟩))).trans (hs_of ⟨i, hi⟩)
@@ -915,11 +915,11 @@ instance (priority := 100) IsQuasiPolishSpace.baireSpace {X : Type*} [Topologica
     obtain ⟨_, ⟨u₀, rfl⟩, hx₀u₀, hu₀O⟩ := hU.exists_subset_of_mem_open hx₀ hOo
     have h_step : ∀ (s : ℕ) (v : {u : ℕ // (U u).Nonempty}),
         ∃ w : {u : ℕ // (U u).Nonempty},
-          w.1 ∈ positeCoverSet U A B (epair (Nat.unpair s).1).1 (epair (Nat.unpair s).1).2 v.1 ∧
-            U w.1 ⊆ D s := fun s v ↦ by
-      obtain ⟨y₀, hy₀⟩ := v.2
+          w.val ∈ positeCoverSet U A B (epair (Nat.unpair s).1).1 (epair (Nat.unpair s).1).2 v.val ∧
+            U w.val ⊆ D s := fun s v ↦ by
+      obtain ⟨y₀, hy₀⟩ := v.property
       rw [eq_biUnion_positeCoverSet hU hBo hrange (epair (Nat.unpair s).1).1
-        (epair (Nat.unpair s).1).2 v.1] at hy₀
+        (epair (Nat.unpair s).1).2 v.val] at hy₀
       obtain ⟨m, hm_cov, hym⟩ := mem_iUnion₂.mp hy₀
       obtain ⟨y₁, hy₁m, hy₁D⟩ := dense_iff_inter_open.mp (hDd s) (U m) (hUo m) ⟨y₀, hym⟩
       obtain ⟨_, ⟨w, rfl⟩, hy₁w, hw_sub⟩ :=
@@ -931,7 +931,7 @@ instance (priority := 100) IsQuasiPolishSpace.baireSpace {X : Type*} [Topologica
     obtain ⟨x, hx⟩ := exists_mem_of_positeCoverSet_chain hAo hrange hepair
       (fun s ↦ hnext_cov s (u_sub s))
     exact ⟨x, hu₀O ((hx u₀).mpr ⟨0, Subset.rfl⟩), mem_iInter.mpr fun s ↦
-      hnext_D s (u_sub s) ((hx (u_sub (s + 1)).1).mpr ⟨s + 1, Subset.rfl⟩)⟩
+      hnext_D s (u_sub s) ((hx (u_sub (s + 1)).val).mpr ⟨s + 1, Subset.rfl⟩)⟩
 
 /-- **Existence of a characterizing posite cover presentation** on any quasi-Polish space `X` with
 countable open basis `U : ℕ → Set X`. -/
@@ -956,7 +956,7 @@ theorem IsQuasiPolishSpace.exists_isPositeCover {X : Type*} [TopologicalSpace X]
       ⟨⟨(⋃ m ∈ Cᶜ, U m)ᶜ, isClosed_compl_iff.mpr (isOpen_biUnion fun m _ ↦ hU.isOpen ⟨m, rfl⟩)⟩⟩
     refine ⟨F, Subset.antisymm (fun u₀ hu₀ ↦ ?_) (fun n ⟨x, hxF, hxn⟩ ↦ ?_)⟩
     · choose next hnext_cov hnext_mem using fun (s : ℕ) (v : {n : ℕ // n ∈ C}) ↦
-        hC.exists_mem_cover (k := Nat.pair (Nat.unpair s).1 v.1) (by simp [u, v.2])
+        hC.exists_mem_cover (k := Nat.pair (Nat.unpair s).1 v.val) (by simp [u, v.property])
       let u_sub : ℕ → {n : ℕ // n ∈ C} :=
         fun s ↦ Nat.rec ⟨u₀, hu₀⟩ (fun s v ↦ ⟨next s v, hnext_mem s v⟩) s
       obtain ⟨x, hx⟩ := exists_mem_of_positeCoverSet_chain hAo hrange hepair fun s ↦ by
@@ -964,7 +964,7 @@ theorem IsQuasiPolishSpace.exists_isPositeCover {X : Type*} [TopologicalSpace X]
       refine ⟨x, fun hxm ↦ ?_, (hx u₀).mpr ⟨0, Subset.rfl⟩⟩
       obtain ⟨m, hmC, hxm⟩ := mem_iUnion₂.mp hxm
       obtain ⟨s, hs⟩ := (hx m).mp hxm
-      exact hmC (hC.mono hs (u_sub s).2)
+      exact hmC (hC.mono hs (u_sub s).property)
     · by_contra hnC; exact hxF (mem_iUnion₂.mpr ⟨n, hnC, hxn⟩)
   · exact hF ▸ LowerPowerspace.isOpenCoverCoideal_setOf_inter_nonempty hP F
 
@@ -1006,7 +1006,7 @@ def LowerPowerspace.equivOpenCoverCoideal (hU : IsTopologicalBasis (Set.range U)
     isClosed_compl_iff.mpr (isOpen_biUnion fun m _ ↦ hU.isOpen ⟨m, rfl⟩)⟩⟩
   left_inv F := lowerPowerspace_compl_biUnion_eq hU F
   right_inv C := by
-    obtain ⟨G, hCG⟩ := (hP C.1).mp C.2; ext n
+    obtain ⟨G, hCG⟩ := (hP C.val).mp C.property; ext n
     have hG : (⟨⟨(⋃ m ∈ (C : Set ℕ)ᶜ, U m)ᶜ,
         isClosed_compl_iff.mpr (isOpen_biUnion fun m _ ↦ hU.isOpen ⟨m, rfl⟩)⟩⟩ :
           LowerPowerspace X) = G := by simpa only [hCG] using lowerPowerspace_compl_biUnion_eq hU G
@@ -1051,13 +1051,13 @@ theorem isPositePrimeFilter_iff_exists_eq_setOf_mem (hBaire : ∀ F : Closeds X,
     obtain ⟨n₀, hn₀⟩ := hA.nonempty
     obtain ⟨x₀, hx₀F, _⟩ := (Set.ext_iff.mp hAF n₀).mp hn₀
     have _ : Nonempty F.toCloseds := ⟨⟨x₀, hx₀F⟩⟩
-    have hV_open : ∀ a : A, IsOpen ((Subtype.val : F.toCloseds → X) ⁻¹' U a.1) := fun a ↦
-      (hU.isOpen ⟨a.1, rfl⟩).preimage continuous_subtype_val
-    have hV_dense : ∀ a : A, Dense ((Subtype.val : F.toCloseds → X) ⁻¹' U a.1) := fun a ↦ by
+    have hV_open : ∀ a : A, IsOpen ((Subtype.val : F.toCloseds → X) ⁻¹' U a.val) := fun a ↦
+      (hU.isOpen ⟨a.val, rfl⟩).preimage continuous_subtypeVal
+    have hV_dense : ∀ a : A, Dense ((Subtype.val : F.toCloseds → X) ⁻¹' U a.val) := fun a ↦ by
       rw [dense_iff_inter_open]; rintro W hW ⟨⟨y, hyF⟩, hyW⟩
       obtain ⟨O, hO_open, rfl⟩ := isOpen_induced_iff.mp hW
       obtain ⟨_, ⟨m, rfl⟩, hym, hmO⟩ := hU.exists_subset_of_mem_open hyW hO_open
-      obtain ⟨k, hkA, hk_sub⟩ := hA.directed a.2 ((Set.ext_iff.mp hAF m).mpr ⟨y, hyF, hym⟩)
+      obtain ⟨k, hkA, hk_sub⟩ := hA.directed a.property ((Set.ext_iff.mp hAF m).mpr ⟨y, hyF, hym⟩)
       obtain ⟨z, hzF, hzk⟩ := (Set.ext_iff.mp hAF k).mp hkA
       exact ⟨⟨z, hzF⟩, hmO (hk_sub hzk).2, (hk_sub hzk).1⟩
     obtain ⟨⟨x, hxF⟩, hx_inter⟩ := (dense_iInter_of_isOpen hV_open hV_dense).nonempty
@@ -1131,7 +1131,8 @@ instance LowerPowerspace.instIsQuasiPolishSpace [IsQuasiPolishSpace X] :
   obtain ⟨u, 𝒱, _, hP⟩ := IsQuasiPolishSpace.exists_isPositeCover hU
   refine IsQuasiPolishSpace.of_isEmbedding (LowerPowerspace.isEmbedding_basisEval hU) ?_
   have h_range : Set.range (LowerPowerspace.basisEval U) =
-      (⋂ p : {p : ℕ × ℕ // U p.1 ⊆ U p.2}, ({z : ℕ → Prop | z p.1.1} ⇨ {z : ℕ → Prop | z p.1.2})) ∩
+      (⋂ p : {p : ℕ × ℕ // U p.1 ⊆ U p.2}, ({z : ℕ → Prop | z p.val.1} ⇨ {z : ℕ →
+        Prop | z p.val.2})) ∩
       (⋂ k : ℕ, ({z : ℕ → Prop | z (u k)} ⇨ ⋃ m ∈ 𝒱 k, {z : ℕ → Prop | z m})) := by
     ext y
     simp only [mem_range, mem_inter_iff, mem_iInter, mem_himp_iff, mem_ofPred_eq, mem_iUnion,
@@ -1147,7 +1148,7 @@ instance LowerPowerspace.instIsQuasiPolishSpace [IsQuasiPolishSpace X] :
   have h_open : ∀ n : ℕ, IsOpen {z : ℕ → Prop | z n} :=
     fun n ↦ continuous_Prop.mp (continuous_apply n)
   exact IsPi0Two.inter
-    (IsPi0Two.iInter_countable fun p ↦ IsPi0Two.himp_of_isOpen (h_open p.1.1) (h_open p.1.2))
+    (IsPi0Two.iInter_countable fun p ↦ IsPi0Two.himp_of_isOpen (h_open p.val.1) (h_open p.val.2))
     (IsPi0Two.iInter_nat fun k ↦
       IsPi0Two.himp_of_isOpen (h_open (u k)) (isOpen_biUnion fun m _ ↦ h_open m))
 

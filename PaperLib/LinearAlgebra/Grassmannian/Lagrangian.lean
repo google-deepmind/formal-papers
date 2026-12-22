@@ -3,7 +3,7 @@ module
 public import PaperLib.LinearAlgebra.BilinearForm.CotangentLagrangian
 public import PaperLib.Topology.Algebra.GaloisActionSymplectic.Similitude
 
-import TauCeti.LinearAlgebra.BilinearForm.LagrangianBasis
+import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
 
 /-!
 # Conformal Bilinear Maps, Lagrangian Grassmannians, and Conformal Symplectic Bases
@@ -102,7 +102,7 @@ theorem IsConformalMap.symm {u : Rˣ} {e : V₁ ≃ₗ[R] V₂}
     IsConformalMap ω₂ ω₁ (↑u⁻¹ : R) e.symm.toLinearMap := by
   intro x y
   have hxy := he.apply (e.symm x) (e.symm y)
-  simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hxy ⊢
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at hxy ⊢
   calc ω₁ (e.symm x) (e.symm y)
       = ((↑u⁻¹ : R) * (u : R)) * ω₁ (e.symm x) (e.symm y) := by rw [Units.inv_mul, one_mul]
     _ = (↑u⁻¹ : R) * ((u : R) * ω₁ (e.symm x) (e.symm y)) := mul_assoc _ _ _
@@ -374,10 +374,10 @@ theorem exists_areTransverseLagrangians (hω : ω.IsAlt) (hnd : ω.Nondegenerate
     refine b.repr.injective (by
       rw [map_zero]; ext (i | j)
       · exact (Submodule.span_le.mpr (by rintro - ⟨k, rfl⟩; simp) :
-          L' ≤ LinearMap.ker ((Finsupp.lapply (Sum.inl i)).comp b.repr.toLinearMap)) hvL'
+          L' ≤ LinearMap.ker (b.coord (Sum.inl i))) hvL'
       · exact (Submodule.span_le.mpr (by rintro - ⟨k, rfl⟩; simp) :
           Submodule.span F (Set.range fun i ↦ b (Sum.inl i)) ≤
-            LinearMap.ker ((Finsupp.lapply (Sum.inr j)).comp b.repr.toLinearMap))
+            LinearMap.ker (b.coord (Sum.inr j)))
           (hL_span.symm ▸ hvL))
   exact ⟨L', (ω.areTransverseLagrangians_iff_disjoint hnd).mpr ⟨hL, hL'_lag, hdisj⟩⟩
 
@@ -388,10 +388,10 @@ noncomputable def transversePairingEquiv (hnd : ω.Nondegenerate)
   LinearEquiv.ofBijective (ω.flip.compl₁₂ L₂.subtype L₁.subtype) <| by
     have hinj : Function.Injective (ω.flip.compl₁₂ L₂.subtype L₁.subtype) := by
       rw [← LinearMap.ker_eq_bot, eq_bot_iff]; intro y hy; rw [Submodule.mem_bot]
-      have hy_orth : y.1 ∈ ω.orthogonal L₁ :=
+      have hy_orth : y.val ∈ ω.orthogonal L₁ :=
         mem_orthogonal_iff.mpr fun x hx ↦ LinearMap.congr_fun (LinearMap.mem_ker.mp hy) ⟨x, hx⟩
       rw [htr.isLagrangian_left.orthogonal_eq] at hy_orth
-      have hmem : y.1 ∈ L₁ ⊓ L₂ := ⟨hy_orth, y.2⟩
+      have hmem : y.val ∈ L₁ ⊓ L₂ := ⟨hy_orth, y.property⟩
       rw [htr.isCompl.inf_eq_bot, Submodule.mem_bot] at hmem; exact Subtype.ext hmem
     have hdim : Module.finrank F L₂ = Module.finrank F (Module.Dual F L₁) := by
       have h1 := htr.isLagrangian_left.two_mul_finrank hnd
@@ -401,12 +401,12 @@ noncomputable def transversePairingEquiv (hnd : ω.Nondegenerate)
 
 @[simp, grind =] lemma transversePairingEquiv_apply (hnd : ω.Nondegenerate)
     (htr : ω.AreTransverseLagrangians L₁ L₂) (y : L₂) (x : L₁) :
-    ω.transversePairingEquiv hnd htr y x = ω x.1 y.1 := rfl
+    ω.transversePairingEquiv hnd htr y x = ω x.val y.val := rfl
 
 /-- Pairing `x ∈ L₁` on the left with `(ω.transversePairingEquiv hnd htr).symm α` recovers `α x`. -/
 @[simp, grind =] theorem apply_transversePairingEquiv_symm (hnd : ω.Nondegenerate)
     (htr : ω.AreTransverseLagrangians L₁ L₂) (x : L₁) (α : Module.Dual F L₁) :
-    ω x.1 ((ω.transversePairingEquiv hnd htr).symm α : V) = α x :=
+    ω x.val ((ω.transversePairingEquiv hnd htr).symm α : V) = α x :=
   LinearMap.congr_fun ((ω.transversePairingEquiv hnd htr).apply_symm_apply α) x
 
 /-- Direct-sum linear equivalence `(L₁ × Module.Dual F L₁) ≃ₗ[F] V` sending `(x, α)` to
@@ -424,7 +424,7 @@ lemma transverseCotangentEquiv_def (hnd : ω.Nondegenerate)
 @[simp, grind =] lemma transverseCotangentEquiv_apply (hnd : ω.Nondegenerate)
     (htr : ω.AreTransverseLagrangians L₁ L₂) (p : L₁ × Module.Dual F L₁) :
     ω.transverseCotangentEquiv hnd htr p =
-      p.1.1 + ((ω.transversePairingEquiv hnd htr).symm p.2 : V) := rfl
+      p.1.val + ((ω.transversePairingEquiv hnd htr).symm p.2 : V) := rfl
 
 /-- For an alternating nondegenerate bilinear form `ω`, `transverseCotangentEquiv` is conformal
 with multiplier `1` from `cotangent F L₁` to `ω`. -/
@@ -432,12 +432,13 @@ theorem isConformalMap_transverseCotangentEquiv (hω : ω.IsAlt) (hnd : ω.Nonde
     (htr : ω.AreTransverseLagrangians L₁ L₂) :
     IsConformalMap (cotangent F L₁) ω 1 (ω.transverseCotangentEquiv hnd htr).toLinearMap := by
   rw [isConformalMap_one_iff]; rintro ⟨x, α⟩ ⟨y, β⟩
-  have hαy : ω ((ω.transversePairingEquiv hnd htr).symm α : V) y.1 = -α y := by
-    rw [← hω.neg_eq y.1, apply_transversePairingEquiv_symm]
-  simp only [LinearEquiv.coe_coe, transverseCotangentEquiv_apply, map_add, LinearMap.add_apply,
-    htr.isLagrangian_left.apply_eq_zero x.2 y.2,
-    htr.isLagrangian_right.apply_eq_zero ((ω.transversePairingEquiv hnd htr).symm α).2
-      ((ω.transversePairingEquiv hnd htr).symm β).2,
+  have hαy : ω ((ω.transversePairingEquiv hnd htr).symm α : V) y.val = -α y := by
+    rw [← hω.neg_eq y.val, apply_transversePairingEquiv_symm]
+  simp only [LinearEquiv.coe_toLinearMap, transverseCotangentEquiv_apply, map_add,
+      LinearMap.add_apply,
+    htr.isLagrangian_left.apply_eq_zero x.property y.property,
+    htr.isLagrangian_right.apply_eq_zero ((ω.transversePairingEquiv hnd htr).symm α).property
+      ((ω.transversePairingEquiv hnd htr).symm β).property,
     apply_transversePairingEquiv_symm, hαy, cotangent_apply]
   ring
 
@@ -446,7 +447,8 @@ theorem isConformalMap_transverseCotangentEquiv (hω : ω.IsAlt) (hnd : ω.Nonde
     (htr : ω.AreTransverseLagrangians L₁ L₂) :
     (cotangentZeroSection F L₁).map (ω.transverseCotangentEquiv hnd htr).toLinearMap = L₁ := by
   ext v
-  simp only [Submodule.mem_map, Prod.exists, mem_cotangentZeroSection_iff, LinearEquiv.coe_coe,
+  simp only [Submodule.mem_map, Prod.exists, mem_cotangentZeroSection_iff,
+      LinearEquiv.coe_toLinearMap,
     transverseCotangentEquiv_apply]
   refine ⟨?_, fun hv ↦ ⟨⟨v, hv⟩, 0, rfl, by simp⟩⟩
   rintro ⟨x, _, rfl, rfl⟩; simp
@@ -456,7 +458,7 @@ theorem isConformalMap_transverseCotangentEquiv (hω : ω.IsAlt) (hnd : ω.Nonde
     (htr : ω.AreTransverseLagrangians L₁ L₂) :
     (cotangentFiber F L₁).map (ω.transverseCotangentEquiv hnd htr).toLinearMap = L₂ := by
   ext v
-  simp only [Submodule.mem_map, Prod.exists, mem_cotangentFiber_iff, LinearEquiv.coe_coe,
+  simp only [Submodule.mem_map, Prod.exists, mem_cotangentFiber_iff, LinearEquiv.coe_toLinearMap,
     transverseCotangentEquiv_apply]
   refine ⟨?_, fun hv ↦ ⟨0, ω.transversePairingEquiv hnd htr ⟨v, hv⟩, rfl, by simp⟩⟩
   rintro ⟨_, α, rfl, rfl⟩; simp
@@ -486,11 +488,11 @@ variable {R V V₁ V₂ V₃ : Type*} [CommSemiring R] [AddCommMonoid V] [Module
 
 /-- Canonical coercion from `LagrangianGrassmannian ω` to `Submodule R V`. -/
 instance instCoeOutSubmodule (ω : BilinForm R V) :
-    CoeOut (LagrangianGrassmannian ω) (Submodule R V) where coe L := L.1
+    CoeOut (LagrangianGrassmannian ω) (Submodule R V) where coe L := L.val
 
 /-- `SetLike` structure on `LagrangianGrassmannian ω` identifying points with subsets of `V`. -/
 instance instSetLike (ω : BilinForm R V) : SetLike (LagrangianGrassmannian ω) V where
-  coe L := (L.1 : Set V)
+  coe L := (L.val : Set V)
   coe_injective _ _ h := Subtype.ext (SetLike.coe_injective h)
 
 @[simp] lemma coe_mk (L : Submodule R V) (hL : IsLagrangian ω L) :
@@ -505,35 +507,36 @@ instance instSetLike (ω : BilinForm R V) : SetLike (LagrangianGrassmannian ω) 
 
 /-- The right orthogonal complement of `(L : Submodule R V)` equals `(L : Submodule R V)`. -/
 @[simp, grind =] theorem orthogonal_coe (L : LagrangianGrassmannian ω) :
-    ω.orthogonal (L : Submodule R V) = (L : Submodule R V) := L.2.orthogonal_eq
+    ω.orthogonal (L : Submodule R V) = (L : Submodule R V) := L.property.orthogonal_eq
 
 /-- Every point of `LagrangianGrassmannian ω` is `ω`-Lagrangian. -/
-theorem isLagrangian (L : LagrangianGrassmannian ω) : IsLagrangian ω (L : Submodule R V) := L.2
+theorem isLagrangian (L : LagrangianGrassmannian ω) : IsLagrangian ω (L : Submodule R V) :=
+    L.property
 
 /-- Every point of `LagrangianGrassmannian ω` is `ω`-isotropic. -/
 theorem isIsotropic (L : LagrangianGrassmannian ω) :
-    IsIsotropic ω (L : Submodule R V) := L.2.isIsotropic
+    IsIsotropic ω (L : Submodule R V) := L.property.isIsotropic
 
 /-- Every point of `LagrangianGrassmannian ω` is `ω`-coisotropic. -/
 theorem isCoisotropic (L : LagrangianGrassmannian ω) :
-    IsCoisotropic ω (L : Submodule R V) := L.2.isCoisotropic
+    IsCoisotropic ω (L : Submodule R V) := L.property.isCoisotropic
 
 /-- The bilinear form `ω` vanishes on pairs of elements in `L : LagrangianGrassmannian ω`. -/
 theorem apply_eq_zero (L : LagrangianGrassmannian ω) {x y : V} (hx : x ∈ L) (hy : y ∈ L) :
-    ω x y = 0 := L.2.apply_eq_zero hx hy
+    ω x y = 0 := L.property.apply_eq_zero hx hy
 
 /-- Rescaling `ω` by a unit `u : Rˣ` induces the identity-on-submodules equivalence
 `LagrangianGrassmannian (u • ω) ≃ LagrangianGrassmannian ω`. -/
 def conformalRescaleEquiv (ω : BilinForm R V) (u : Rˣ) :
     LagrangianGrassmannian (u • ω) ≃ LagrangianGrassmannian ω where
-  toFun L := ⟨L.1, LinearMap.BilinForm.isLagrangian_units_smul_iff.mp L.2⟩
-  invFun L := ⟨L.1, LinearMap.BilinForm.isLagrangian_units_smul_iff.mpr L.2⟩
+  toFun L := ⟨L.val, LinearMap.BilinForm.isLagrangian_units_smul_iff.mp L.property⟩
+  invFun L := ⟨L.val, LinearMap.BilinForm.isLagrangian_units_smul_iff.mpr L.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 lemma conformalRescaleEquiv_def (ω : BilinForm R V) (u : Rˣ) (L : LagrangianGrassmannian (u • ω)) :
     conformalRescaleEquiv ω u L =
-      ⟨L.1, LinearMap.BilinForm.isLagrangian_units_smul_iff.mp L.2⟩ := rfl
+      ⟨L.val, LinearMap.BilinForm.isLagrangian_units_smul_iff.mp L.property⟩ := rfl
 
 @[simp, grind =] lemma coe_conformalRescaleEquiv (ω : BilinForm R V) (u : Rˣ)
     (L : LagrangianGrassmannian (u • ω)) :
@@ -557,8 +560,9 @@ conformal linear equivalence `e : V₁ ≃ₗ[R] V₂` with unit multiplier `u :
 def conformalMapEquiv {u : Rˣ} (e : V₁ ≃ₗ[R] V₂)
     (he : LinearMap.BilinForm.IsConformalMap ω₁ ω₂ (u : R) e.toLinearMap) :
     LagrangianGrassmannian ω₁ ≃ LagrangianGrassmannian ω₂ where
-  toFun L := ⟨(L : Submodule R V₁).map e.toLinearMap, he.isLagrangian_map_iff.mpr L.2⟩
-  invFun L := ⟨(L : Submodule R V₂).map e.symm.toLinearMap, he.symm.isLagrangian_map_iff.mpr L.2⟩
+  toFun L := ⟨(L : Submodule R V₁).map e.toLinearMap, he.isLagrangian_map_iff.mpr L.property⟩
+  invFun L := ⟨(L : Submodule R V₂).map e.symm.toLinearMap, he.symm.isLagrangian_map_iff.mpr
+      L.property⟩
   left_inv L := ext <| by
     rw [coe_mk, coe_mk, ← Submodule.map_comp, LinearEquiv.symm_comp, Submodule.map_id]
   right_inv L := ext <| by
@@ -567,7 +571,7 @@ def conformalMapEquiv {u : Rˣ} (e : V₁ ≃ₗ[R] V₂)
 lemma conformalMapEquiv_def {u : Rˣ} (e : V₁ ≃ₗ[R] V₂)
     (he : LinearMap.BilinForm.IsConformalMap ω₁ ω₂ (u : R) e.toLinearMap)
     (L : LagrangianGrassmannian ω₁) : conformalMapEquiv e he L =
-      ⟨(L : Submodule R V₁).map e.toLinearMap, he.isLagrangian_map_iff.mpr L.2⟩ := rfl
+      ⟨(L : Submodule R V₁).map e.toLinearMap, he.isLagrangian_map_iff.mpr L.property⟩ := rfl
 
 @[simp, grind =] lemma coe_conformalMapEquiv {u : Rˣ} (e : V₁ ≃ₗ[R] V₂)
     (he : LinearMap.BilinForm.IsConformalMap ω₁ ω₂ (u : R) e.toLinearMap)
@@ -600,7 +604,8 @@ instance instSMulSimilitudeGroup (ω : BilinForm R V) :
     SMul (similitudeGroup ω) (LagrangianGrassmannian ω) where
   smul g L := ⟨(L : Submodule R V).map (g : (V ≃ₗ[R] V) × Rˣ).1.toLinearMap,
     (LinearMap.BilinForm.isConformalMap_self_iff.mpr
-      (PaperLib.LinearMap.BilinForm.mem_similitudeGroup_iff.mp g.2)).isLagrangian_map_iff.mpr L.2⟩
+      (PaperLib.LinearMap.BilinForm.mem_similitudeGroup_iff.mp
+          g.property)).isLagrangian_map_iff.mpr L.property⟩
 
 @[simp, grind =] lemma coe_smul_similitudeGroup (g : similitudeGroup ω)
     (L : LagrangianGrassmannian ω) : ((g • L : LagrangianGrassmannian ω) : Submodule R V) =
@@ -616,8 +621,8 @@ instance instMulActionSimilitudeGroup (ω : BilinForm R V) :
 instance instSMulSimilitudeAutSubgroup (ω : BilinForm R V) :
     SMul (similitudeAutSubgroup ω) (LagrangianGrassmannian ω) where
   smul g L := ⟨(L : Submodule R V).map (g : V ≃ₗ[R] V).toLinearMap, by
-    obtain ⟨u, hu⟩ := PaperLib.LinearMap.BilinForm.mem_similitudeAutSubgroup_iff.mp g.2
-    exact (LinearMap.BilinForm.isConformalMap_self_iff.mpr hu).isLagrangian_map_iff.mpr L.2⟩
+    obtain ⟨u, hu⟩ := PaperLib.LinearMap.BilinForm.mem_similitudeAutSubgroup_iff.mp g.property
+    exact (LinearMap.BilinForm.isConformalMap_self_iff.mpr hu).isLagrangian_map_iff.mpr L.property⟩
 
 @[simp, grind =] lemma coe_smul_similitudeAutSubgroup (g : similitudeAutSubgroup ω)
     (L : LagrangianGrassmannian ω) : ((g • L : LagrangianGrassmannian ω) : Submodule R V) =
@@ -632,7 +637,7 @@ instance instMulActionSimilitudeAutSubgroup (ω : BilinForm R V) :
 /-- Left action of the isometry group `ω.isometryGroup` on `LagrangianGrassmannian ω`. -/
 instance instSMulIsometryGroup (ω : BilinForm R V) :
     SMul ω.isometryGroup (LagrangianGrassmannian ω) where
-  smul g L := (⟨g.1, LinearMap.BilinForm.isometryGroup_le_similitudeAutSubgroup ω g.2⟩ :
+  smul g L := (⟨g.val, LinearMap.BilinForm.isometryGroup_le_similitudeAutSubgroup ω g.property⟩ :
     similitudeAutSubgroup ω) • L
 
 @[simp, grind =] lemma coe_smul_isometryGroup (g : ω.isometryGroup)
@@ -721,7 +726,7 @@ theorem exists_mem_isometryGroup_map_lagrangian_eq (hω : ω.IsAlt) (hnd : ω.No
     ext ⟨y, β⟩
     simp only [Submodule.mem_map, Prod.exists,
       PaperLib.LinearMap.BilinForm.mem_cotangentZeroSection_iff,
-      LinearEquiv.coe_coe, eDual, LinearEquiv.prodCongr_apply, Prod.mk.injEq]
+      LinearEquiv.coe_toLinearMap, eDual, LinearEquiv.prodCongr_apply, Prod.mk.injEq]
     refine ⟨?_, fun hβ ↦ ⟨eL.symm y, 0, rfl, eL.apply_symm_apply y, hβ.symm ▸ map_zero _⟩⟩
     rintro ⟨_, _, rfl, rfl, hβ⟩; exact hβ.symm.trans (map_zero _)
   let Ψ₁ := ω.transverseCotangentEquiv hnd htr₁
@@ -731,7 +736,7 @@ theorem exists_mem_isometryGroup_map_lagrangian_eq (hω : ω.IsAlt) (hnd : ω.No
   have hΨ₂ : LinearMap.BilinForm.IsConformalMap (PaperLib.LinearMap.BilinForm.cotangent F L₂) ω
       ((1 : Fˣ) : F) Ψ₂.toLinearMap := ω.isConformalMap_transverseCotangentEquiv hω hnd htr₂
   let g : V ≃ₗ[F] V := Ψ₁.symm.trans (eDual.trans Ψ₂)
-  have hg_iso : g ∈ ω.isometryGroup := LinearMap.BilinForm.mem_isometryGroup_iff.mpr fun u v ↦ by
+  have hg_iso : g ∈ ω.isometryGroup := LinearMap.mem_isometryGroup_iff.mpr fun u v ↦ by
     simpa [g] using (hΨ₂.comp (heDual.comp hΨ₁.symm)).apply u v
   refine ⟨g, hg_iso, ?_⟩
   calc L₁.map g.toLinearMap
@@ -749,7 +754,8 @@ theorem isPretransitive_isometryGroup_lagrangianGrassmannian (hω : ω.IsAlt)
     (hnd : ω.Nondegenerate) : MulAction.IsPretransitive ω.isometryGroup (LagrangianGrassmannian ω)
     where
   exists_smul_eq L₁ L₂ := by
-    obtain ⟨g, hg, hmap⟩ := exists_mem_isometryGroup_map_lagrangian_eq hω hnd L₁.2 L₂.2
+    obtain ⟨g, hg, hmap⟩ :=
+        exists_mem_isometryGroup_map_lagrangian_eq hω hnd L₁.property L₂.property
     exact ⟨⟨g, hg⟩, ext hmap⟩
 
 /-- `similitudeAutSubgroup ω` acts pretransitively on `LagrangianGrassmannian ω` over any field
@@ -758,7 +764,8 @@ theorem isPretransitive_similitudeAutSubgroup_lagrangianGrassmannian (hω : ω.I
     (hnd : ω.Nondegenerate) :
     MulAction.IsPretransitive (similitudeAutSubgroup ω) (LagrangianGrassmannian ω) where
   exists_smul_eq L₁ L₂ := by
-    obtain ⟨g, hg, hmap⟩ := exists_mem_isometryGroup_map_lagrangian_eq hω hnd L₁.2 L₂.2
+    obtain ⟨g, hg, hmap⟩ :=
+        exists_mem_isometryGroup_map_lagrangian_eq hω hnd L₁.property L₂.property
     exact ⟨⟨g, LinearMap.BilinForm.isometryGroup_le_similitudeAutSubgroup ω hg⟩, ext hmap⟩
 
 /-- `similitudeGroup ω` acts pretransitively on `LagrangianGrassmannian ω` over any field `F`. -/
@@ -766,8 +773,9 @@ theorem isPretransitive_similitudeGroup_lagrangianGrassmannian (hω : ω.IsAlt)
     (hnd : ω.Nondegenerate) :
     MulAction.IsPretransitive (similitudeGroup ω) (LagrangianGrassmannian ω) where
   exists_smul_eq L₁ L₂ := by
-    obtain ⟨g, hg, hmap⟩ := exists_mem_isometryGroup_map_lagrangian_eq hω hnd L₁.2 L₂.2
-    refine ⟨((kerSimilitudeMultiplierEquivIsometryGroup ω).symm ⟨g, hg⟩).1, ext ?_⟩
+    obtain ⟨g, hg, hmap⟩ :=
+        exists_mem_isometryGroup_map_lagrangian_eq hω hnd L₁.property L₂.property
+    refine ⟨((kerSimilitudeMultiplierEquivIsometryGroup ω).symm ⟨g, hg⟩).val, ext ?_⟩
     simpa [coe_smul_similitudeGroup] using hmap
 end TransitivityField
 end LagrangianGrassmannian
@@ -867,10 +875,10 @@ theorem isConformalSymplecticBasis_transverseCSBasis [Fintype ι] [DecidableEq �
     (r : Fˣ) : ω.IsConformalSymplecticBasis r (ω.transverseCSBasis hnd htr b₁ r) := by
   refine ⟨fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩
   · rw [transverseCSBasis_apply_inl, transverseCSBasis_apply_inl]
-    exact htr.isLagrangian_left.apply_eq_zero (b₁ i).2 (b₁ j).2
+    exact htr.isLagrangian_left.apply_eq_zero (b₁ i).property (b₁ j).property
   · rw [transverseCSBasis_apply_inr, transverseCSBasis_apply_inr]
-    exact htr.isLagrangian_right.apply_eq_zero ((ω.transversePairingEquiv hnd htr).symm _).2
-      ((ω.transversePairingEquiv hnd htr).symm _).2
+    exact htr.isLagrangian_right.apply_eq_zero ((ω.transversePairingEquiv hnd htr).symm _).property
+      ((ω.transversePairingEquiv hnd htr).symm _).property
   · rw [transverseCSBasis_apply_inl, transverseCSBasis_apply_inr, apply_transversePairingEquiv_symm,
       LinearMap.smul_apply, b₁.dualBasis_apply_self, Units.smul_def, smul_eq_mul]
     by_cases hij : i = j

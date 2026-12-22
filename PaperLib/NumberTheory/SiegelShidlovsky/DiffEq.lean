@@ -453,7 +453,7 @@ private lemma finsupp_prod_exp_ofReal_mul {ι : Type*} (μ : ι → ℝ) (u : ι
       hu₁, hu₂, add_mul, Real.exp_add, Complex.ofReal_mul]
   | single i k =>
     rw [Finsupp.prod_single_index (by simp), Finsupp.sum_single_index (by simp),
-      ← Complex.exp_nat_mul, Complex.ofReal_exp]
+      ← Complex.exp_natCast_mul, Complex.ofReal_exp]
     congr 1
     push_cast
     ring

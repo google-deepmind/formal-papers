@@ -34,6 +34,11 @@ for Optimistic Hedge in both scalar expert-loss and inner-product settings.
   `ProbabilityTheory.sum_optimisticHedge_inner_sub_le`: Optimistic Hedge regret bounds.
 - `ProbabilityTheory.optimistic_hedge_regret_exact_prediction_le`: exact-prediction variance
   elimination.
+
+## References
+
+* Shuche Wang, Adarsh Barik, Vincent Y. F. Tan, *Bandit Convex Optimization with Gradient
+  Prediction Adaptivity*, arXiv:2605.22191 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

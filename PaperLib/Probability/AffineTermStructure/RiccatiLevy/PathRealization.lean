@@ -374,20 +374,20 @@ private def uliftEval.{u} (t : ℝ≥0) (ω : ULift.{u} (SkorokhodSpace ℝ)) : 
 
 private def uliftFiltration.{u} :
     Filtration ℝ≥0 (uliftSkorokhodMeasurableSpace.{u}) where
-  seq s := ⨆ r : Iic s, MeasurableSpace.comap (uliftEval.{u} r.1) inferInstance
+  seq s := ⨆ r : Iic s, MeasurableSpace.comap (uliftEval.{u} r.val) inferInstance
   mono' s t hst := by
     dsimp only
     refine iSup_le fun r ↦ ?_
-    exact le_iSup_of_le ⟨r.1, r.2.trans hst⟩ le_rfl
+    exact le_iSup_of_le ⟨r.val, r.property.trans hst⟩ le_rfl
   le' _ := by
     refine iSup_le fun r ↦ ?_
-    have hm : Measurable (uliftEval.{u} r.1) :=
-      (SkorokhodSpace.measurable_eval r.1).comp (Measurable.of_comap_le le_rfl)
+    have hm : Measurable (uliftEval.{u} r.val) :=
+      (SkorokhodSpace.measurable_eval r.val).comp (Measurable.of_comap_le le_rfl)
     exact hm.comap_le
 
 private def uliftFinCylinders.{u} (s : ℝ≥0) : Set (Set (ULift.{u} (SkorokhodSpace ℝ))) :=
   {S | ∃ (J : Finset ℝ≥0) (_ : ∀ r ∈ J, r ≤ s) (B : Set (∀ _ : J, ℝ)),
-    MeasurableSet B ∧ S = {ω | (fun r : J ↦ uliftEval.{u} r.1 ω) ∈ B}}
+    MeasurableSet B ∧ S = {ω | (fun r : J ↦ uliftEval.{u} r.val ω) ∈ B}}
 
 private lemma isPiSystem_uliftFinCylinders.{u} (s : ℝ≥0) :
     IsPiSystem (uliftFinCylinders.{u} s) := by
@@ -414,18 +414,18 @@ private lemma generateFrom_uliftFinCylinders.{u} (s : ℝ≥0) :
   · refine MeasurableSpace.generateFrom_le ?_
     rintro _ ⟨J, hJ, B, hB, rfl⟩
     have hm : @Measurable (ULift.{u} (SkorokhodSpace ℝ)) (∀ _ : J, ℝ)
-        (uliftFiltration.{u} s) inferInstance (fun ω (r : J) ↦ uliftEval.{u} r.1 ω) :=
+        (uliftFiltration.{u} s) inferInstance (fun ω (r : J) ↦ uliftEval.{u} r.val ω) :=
       @Measurable.of_eval _ J (fun _ ↦ ℝ) (uliftFiltration.{u} s) _ _ fun r ↦
         Measurable.of_comap_le (le_iSup
-          (fun u : Iic s ↦ MeasurableSpace.comap (uliftEval.{u} u.1) inferInstance)
-          ⟨r.1, hJ r.1 r.2⟩)
+          (fun u : Iic s ↦ MeasurableSpace.comap (uliftEval.{u} u.val) inferInstance)
+          ⟨r.val, hJ r.val r.property⟩)
     exact hm hB
   · refine iSup_le fun r ↦ ?_
     rintro _ ⟨A, hA, rfl⟩
     refine MeasurableSpace.measurableSet_generateFrom
-      ⟨{r.1}, fun u hu ↦ (Finset.mem_singleton.mp hu).le.trans r.2,
-        (fun w : (∀ _ : ({r.1} : Finset ℝ≥0), ℝ) ↦
-          w ⟨r.1, Finset.mem_singleton_self r.1⟩) ⁻¹' A,
+      ⟨{r.val}, fun u hu ↦ (Finset.mem_singleton.mp hu).le.trans r.property,
+        (fun w : (∀ _ : ({r.val} : Finset ℝ≥0), ℝ) ↦
+          w ⟨r.val, Finset.mem_singleton_self r.val⟩) ⁻¹' A,
         measurable_pi_apply _ hA, ?_⟩
     ext ω
     simp
@@ -496,7 +496,7 @@ theorem dawson_li_conservative_cbi_realization_aux.{u}
     (SkorokhodSpace.measurable_eval t).comp (Measurable.of_comap_le le_rfl)
   have hR_adp : StronglyAdapted ℱ R := fun t ↦
     (Measurable.of_comap_le (le_iSup
-      (fun r : Iic t ↦ MeasurableSpace.comap (uliftEval.{u} r.1) inferInstance)
+      (fun r : Iic t ↦ MeasurableSpace.comap (uliftEval.{u} r.val) inferInstance)
       ⟨t, le_rfl⟩)).stronglyMeasurable
   have hR_cad : ∀ ω : Ω, IsCadlag (fun t : ℝ≥0 ↦ R t ω) := fun ω ↦ ω.down.isCadlag
   have hmap_R : ∀ (x : ℝ) (t : ℝ≥0),
@@ -603,13 +603,13 @@ theorem dawson_li_conservative_cbi_realization_aux.{u}
       (fun _ _ _ ↦ hf₂_int.integrableOn) (fun A hA _ ↦ ?_) hf₂_sm.aestronglyMeasurable).symm
     refine setIntegral_eq_of_uliftFinCylinders.{u} hf₂_int hf₁_int (fun S hS ↦ ?_) A hA
     rcases hS with ⟨J, hJ, B, hB, rfl⟩
-    have hS_m : MeasurableSet {ω : Ω | (fun r : J ↦ R r.1 ω) ∈ B} :=
-      (Measurable.of_eval fun r : J ↦ hR_meas r.1) hB
+    have hS_m : MeasurableSet {ω : Ω | (fun r : J ↦ R r.val ω) ∈ B} :=
+      (Measurable.of_eval fun r : J ↦ hR_meas r.val) hB
     rw [← integral_indicator hS_m, ← integral_indicator hS_m]
     dsimp only [law]
-    have hind1_m : Measurable (Set.indicator {ω : Ω | (fun r : J ↦ R r.1 ω) ∈ B} f₂) :=
+    have hind1_m : Measurable (Set.indicator {ω : Ω | (fun r : J ↦ R r.val ω) ∈ B} f₂) :=
       (hk_cont.measurable.comp (hR_meas s)).indicator hS_m
-    have hind2_m : Measurable (Set.indicator {ω : Ω | (fun r : J ↦ R r.1 ω) ∈ B} f₁) :=
+    have hind2_m : Measurable (Set.indicator {ω : Ω | (fun r : J ↦ R r.val ω) ∈ B} f₁) :=
       (g.continuous.measurable.comp (hR_meas (s + t))).indicator hS_m
     rw [integral_map hΦ_meas.aemeasurable hind1_m.aestronglyMeasurable,
       integral_map hΦ_meas.aemeasurable hind2_m.aestronglyMeasurable]
@@ -629,19 +629,19 @@ theorem dawson_li_conservative_cbi_realization_aux.{u}
       exact MeasurableSpace.measurableSet_generateFrom
         (cylinder_mem_measurableCylinders (α := fun _ : ℝ≥0 ↦ ℝ≥0) J B_nn hB_nn)
     have hcongr1 : (fun w : ℝ≥0 → ℝ≥0 ↦
-        Set.indicator {ω : Ω | (fun r : J ↦ R r.1 ω) ∈ B} f₂ (Φ_up w))
+        Set.indicator {ω : Ω | (fun r : J ↦ R r.val ω) ∈ B} f₂ (Φ_up w))
           =ᵐ[cbiRawLaw params hcons x.toNNReal]
         Set.indicator (cylinder (α := fun _ : ℝ≥0 ↦ ℝ≥0) J B_nn)
           (fun w ↦ ∫ z : ℝ≥0, g (z : ℝ) ∂(cbiKernel params hcons t (w s))) := by
       filter_upwards [hae_J] with w hw
       have hs_eq : R s (Φ_up w) = (w s : ℝ) :=
         hw s (Finset.mem_insert_self s _)
-      have hmem_iff : Φ_up w ∈ {ω : Ω | (fun r : J ↦ R r.1 ω) ∈ B} ↔
+      have hmem_iff : Φ_up w ∈ {ω : Ω | (fun r : J ↦ R r.val ω) ∈ B} ↔
           w ∈ cylinder (α := fun _ : ℝ≥0 ↦ ℝ≥0) J B_nn := by
-        have hfn : (fun r : J ↦ R r.1 (Φ_up w)) = coe_J (J.restrict w) := by
+        have hfn : (fun r : J ↦ R r.val (Φ_up w)) = coe_J (J.restrict w) := by
           funext r
-          exact hw r.1 (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem r.2))
-        change (fun r : J ↦ R r.1 (Φ_up w)) ∈ B ↔ coe_J (J.restrict w) ∈ B
+          exact hw r.val (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem r.property))
+        change (fun r : J ↦ R r.val (Φ_up w)) ∈ B ↔ coe_J (J.restrict w) ∈ B
         rw [hfn]
       by_cases hm : w ∈ cylinder (α := fun _ : ℝ≥0 ↦ ℝ≥0) J B_nn
       · rw [Set.indicator_of_mem (hmem_iff.mpr hm), Set.indicator_of_mem hm]
@@ -649,19 +649,19 @@ theorem dawson_li_conservative_cbi_realization_aux.{u}
         rw [hs_eq, hint_R (w s : ℝ) t g.continuous.measurable, toNNReal_coe_nnrealPR]
       · rw [Set.indicator_of_notMem (mt hmem_iff.mp hm), Set.indicator_of_notMem hm]
     have hcongr2 : (fun w : ℝ≥0 → ℝ≥0 ↦
-        Set.indicator {ω : Ω | (fun r : J ↦ R r.1 ω) ∈ B} f₁ (Φ_up w))
+        Set.indicator {ω : Ω | (fun r : J ↦ R r.val ω) ∈ B} f₁ (Φ_up w))
           =ᵐ[cbiRawLaw params hcons x.toNNReal]
         Set.indicator (cylinder (α := fun _ : ℝ≥0 ↦ ℝ≥0) J B_nn)
           (fun w ↦ g (w (s + t) : ℝ)) := by
       filter_upwards [hae_J] with w hw
       have hst_eq : R (s + t) (Φ_up w) = (w (s + t) : ℝ) :=
         hw (s + t) (Finset.mem_insert_of_mem (Finset.mem_insert_self (s + t) J))
-      have hmem_iff : Φ_up w ∈ {ω : Ω | (fun r : J ↦ R r.1 ω) ∈ B} ↔
+      have hmem_iff : Φ_up w ∈ {ω : Ω | (fun r : J ↦ R r.val ω) ∈ B} ↔
           w ∈ cylinder (α := fun _ : ℝ≥0 ↦ ℝ≥0) J B_nn := by
-        have hfn : (fun r : J ↦ R r.1 (Φ_up w)) = coe_J (J.restrict w) := by
+        have hfn : (fun r : J ↦ R r.val (Φ_up w)) = coe_J (J.restrict w) := by
           funext r
-          exact hw r.1 (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem r.2))
-        change (fun r : J ↦ R r.1 (Φ_up w)) ∈ B ↔ coe_J (J.restrict w) ∈ B
+          exact hw r.val (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem r.property))
+        change (fun r : J ↦ R r.val (Φ_up w)) ∈ B ↔ coe_J (J.restrict w) ∈ B
         rw [hfn]
       by_cases hm : w ∈ cylinder (α := fun _ : ℝ≥0 ↦ ℝ≥0) J B_nn
       · rw [Set.indicator_of_mem (hmem_iff.mpr hm), Set.indicator_of_mem hm]
@@ -802,7 +802,7 @@ theorem dawson_li_conservative_cbi_realization_aux.{u}
       have ht2 := norm_sub_le (expNegTest lam (R u ω)) (expNegTest lam (R 0 ω))
       simp only [Real.norm_eq_abs] at ht1 ht2
       linarith
-    refine ⟨hadp_M, fun s t hst ↦ ?_⟩
+    refine ⟨hadp_M, fun {s t} hst ↦ ?_⟩
     refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hM_int t)
       (fun _ _ _ ↦ (hM_int s).integrableOn) (fun A hA _ ↦ ?_)
       (hadp_M s).aestronglyMeasurable).symm

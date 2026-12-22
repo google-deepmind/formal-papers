@@ -40,12 +40,12 @@ and whole-space uniqueness of compactly supported classical solutions.
 
 ## Source correspondence
 
-* `\label{sec:soe-stokeslet}` — module overview and conventions.
-* `\label{def:soe-stokes-oseen-operators}` — `TauCeti.PDE.stokesResidual`,
+* — module overview and conventions.
+* — `TauCeti.PDE.stokesResidual`,
   `TauCeti.PDE.oseenResidual`, `TauCeti.PDE.IsClassicalStokesSolutionOn`,
   `TauCeti.PDE.IsClassicalOseenSolutionOn`, `TauCeti.PDE.IsHomogeneousStokesOn`,
   `TauCeti.PDE.IsHomogeneousOseenOn`.
-* `\label{lem:soe-operator-calculus}` — `TauCeti.PDE.oseenResidual_zero_drift`,
+* — `TauCeti.PDE.oseenResidual_zero_drift`,
   `TauCeti.PDE.isClassicalOseenSolutionOn_zero_drift_iff`,
   `TauCeti.PDE.isHomogeneousOseenOn_zero_drift_iff`, `TauCeti.PDE.IsClassicalOseenSolutionOn.add`,
   `TauCeti.PDE.IsClassicalOseenSolutionOn.smul`, `TauCeti.PDE.IsClassicalStokesSolutionOn.add`,
@@ -62,7 +62,7 @@ and whole-space uniqueness of compactly supported classical solutions.
   `TauCeti.PDE.not_isClassicalStokesSolutionOn_id`,
   `TauCeti.PDE.not_isHomogeneousOseenOn_id`, `TauCeti.PDE.not_isHomogeneousStokesOn_id`,
   `TauCeti.PDE.isHomogeneousStokesOn_planarShearVelocity_id`.
-* `\label{prop:soe-oseen-energy-dissipation}` —
+* —
   `TauCeti.PDE.integral_inner_fderiv_const_self_eq_zero`,
   `TauCeti.PDE.integral_inner_gradient_eq_zero_of_pointwiseDiv_eq_zero`,
   `TauCeti.PDE.integral_inner_oseenResidual_self_eq`,

@@ -60,6 +60,11 @@ space $V$:
   `ProbabilityTheory.dobrushinErgodicCoeff_le_two_mul_inhomogMixingDist`:
   inhomogeneous mixing distance, mixing time, monotonicity, and Dobrushin comparison.
 * `ProbabilityTheory.exists_inhomogLazyTwoState_witness`: non-vacuity witness on `Fin 2`.
+
+## References
+
+* Raphael Erb, *Bounds on Mixing Time for Time-Inhomogeneous Markov Chains*, arXiv:2309.14790
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -876,7 +881,7 @@ private lemma chainWindowPMF_cast {V : Type*} [Fintype V]
     {π : ℤ → V → ℝ} (hπ : ∀ t, IsProbDist (π t))
     {a b : ℤ} (hab : a = b) {m n : ℕ} (hmn : m = n) :
     (chainWindowPMF hP hπ a m).map
-        (fun (x : Fin (m + 1) → V) (i : Fin (n + 1)) ↦ x ⟨i.1, by omega⟩) =
+        (fun (x : Fin (m + 1) → V) (i : Fin (n + 1)) ↦ x ⟨i.val, by omega⟩) =
       chainWindowPMF hP hπ b n := by
   subst hab hmn; exact PMF.map_id _
 
@@ -884,16 +889,16 @@ private lemma chainWindowPMF_map_right {V : Type*} [Fintype V]
     {P : ℤ → Matrix V V ℝ} (hP : ∀ u, IsStochasticMatrix (P u))
     {π : ℤ → V → ℝ} (hπ : ∀ t, IsProbDist (π t)) (a : ℤ) (m r : ℕ) :
     (chainWindowPMF hP hπ a (m + r)).map
-        (fun (x : Fin (m + r + 1) → V) (i : Fin (m + 1)) ↦ x ⟨i.1, by omega⟩) =
+        (fun (x : Fin (m + r + 1) → V) (i : Fin (m + 1)) ↦ x ⟨i.val, by omega⟩) =
       chainWindowPMF hP hπ a m := by
   induction r with
   | zero => exact PMF.map_id _
   | succ r ih =>
     let castF : (Fin (m + (r + 1) + 1) → V) → (Fin (m + r + 1 + 1) → V) :=
-      fun x i ↦ x ⟨i.1, by omega⟩
+      fun x i ↦ x ⟨i.val, by omega⟩
     have hsplit :
-        (fun (x : Fin (m + (r + 1) + 1) → V) (i : Fin (m + 1)) ↦ x ⟨i.1, by omega⟩) =
-          (fun (y : Fin (m + r + 1) → V) (i : Fin (m + 1)) ↦ y ⟨i.1, by omega⟩) ∘
+        (fun (x : Fin (m + (r + 1) + 1) → V) (i : Fin (m + 1)) ↦ x ⟨i.val, by omega⟩) =
+          (fun (y : Fin (m + r + 1) → V) (i : Fin (m + 1)) ↦ y ⟨i.val, by omega⟩) ∘
             (Fin.init ∘ castF) := rfl
     rw [hsplit, ← PMF.map_comp, ← PMF.map_comp, chainWindowPMF_cast hP hπ rfl (by omega),
       chainWindowPMF_map_init hP hπ, ih]
@@ -903,7 +908,7 @@ private lemma chainWindowPMF_map_left {V : Type*} [Fintype V]
     {π : ℤ → V → ℝ} (hπ : ∀ t, IsProbDist (π t))
     (hπ_step : ∀ u, π (u + 1) = π u ᵥ* P (u + 1)) (a : ℤ) (l k : ℕ) :
     (chainWindowPMF hP hπ (a - l) (l + k)).map
-        (fun (x : Fin (l + k + 1) → V) (i : Fin (k + 1)) ↦ x ⟨l + i.1, by omega⟩) =
+        (fun (x : Fin (l + k + 1) → V) (i : Fin (k + 1)) ↦ x ⟨l + i.val, by omega⟩) =
       chainWindowPMF hP hπ a k := by
   induction l generalizing a with
   | zero =>
@@ -911,10 +916,10 @@ private lemma chainWindowPMF_map_left {V : Type*} [Fintype V]
       (m := 0 + k) (n := k) (by omega)
   | succ l ih =>
     let castF : (Fin (l + 1 + k + 1) → V) → (Fin ((l + k) + 1 + 1) → V) :=
-      fun x i ↦ x ⟨i.1, by omega⟩
+      fun x i ↦ x ⟨i.val, by omega⟩
     have hsplit :
-        (fun (x : Fin (l + 1 + k + 1) → V) (i : Fin (k + 1)) ↦ x ⟨l + 1 + i.1, by omega⟩) =
-          (fun (y : Fin (l + k + 1) → V) (i : Fin (k + 1)) ↦ y ⟨l + i.1, by omega⟩) ∘
+        (fun (x : Fin (l + 1 + k + 1) → V) (i : Fin (k + 1)) ↦ x ⟨l + 1 + i.val, by omega⟩) =
+          (fun (y : Fin (l + k + 1) → V) (i : Fin (k + 1)) ↦ y ⟨l + i.val, by omega⟩) ∘
             (Fin.tail ∘ castF) := by
       ext x i; simp only [Function.comp_apply, Fin.tail, castF]; congr 1; ext; dsimp; omega
     rw [hsplit, ← PMF.map_comp, ← PMF.map_comp, chainWindowPMF_cast hP hπ rfl (by omega),
@@ -927,12 +932,12 @@ private lemma chainWindowPMF_map_subwindow {V : Type*} [Fintype V]
     {π : ℤ → V → ℝ} (hπ : ∀ t, IsProbDist (π t))
     (hπ_step : ∀ u, π (u + 1) = π u ᵥ* P (u + 1)) (a : ℤ) (l k r : ℕ) :
     (chainWindowPMF hP hπ (a - l) (l + k + r)).map
-        (fun (x : Fin (l + k + r + 1) → V) (i : Fin (k + 1)) ↦ x ⟨l + i.1, by omega⟩) =
+        (fun (x : Fin (l + k + r + 1) → V) (i : Fin (k + 1)) ↦ x ⟨l + i.val, by omega⟩) =
       chainWindowPMF hP hπ a k := by
   have hsplit :
-      (fun (x : Fin (l + k + r + 1) → V) (i : Fin (k + 1)) ↦ x ⟨l + i.1, by omega⟩) =
-        (fun (y : Fin (l + k + 1) → V) (i : Fin (k + 1)) ↦ y ⟨l + i.1, by omega⟩) ∘
-          (fun (x : Fin (l + k + r + 1) → V) (i : Fin (l + k + 1)) ↦ x ⟨i.1, by omega⟩) := rfl
+      (fun (x : Fin (l + k + r + 1) → V) (i : Fin (k + 1)) ↦ x ⟨l + i.val, by omega⟩) =
+        (fun (y : Fin (l + k + 1) → V) (i : Fin (k + 1)) ↦ y ⟨l + i.val, by omega⟩) ∘
+          (fun (x : Fin (l + k + r + 1) → V) (i : Fin (l + k + 1)) ↦ x ⟨i.val, by omega⟩) := rfl
   rw [hsplit, ← PMF.map_comp, chainWindowPMF_map_right hP hπ (a - l) (l + k) r,
     chainWindowPMF_map_left hP hπ hπ_step a l k]
 
@@ -967,8 +972,8 @@ private noncomputable def inhomogProjFamily {V : Type*} [Fintype V] [MeasurableS
     {P : ℤ → Matrix V V ℝ} (hP : ∀ u, IsStochasticMatrix (P u))
     {π : ℤ → V → ℝ} (hπ : ∀ t, IsProbDist (π t)) (I : Finset ℤ) : Measure (∀ _ : I, V) :=
   (chainWindowPMF hP hπ (windowLower I) (windowUpper I - windowLower I).toNat).toMeasure.map
-    (fun x (i : I) ↦ x ⟨(i.1 - windowLower I).toNat, by
-      have _ := windowLower_le_mem i.2; have _ := mem_le_windowUpper i.2; omega⟩)
+    (fun x (i : I) ↦ x ⟨(i.val - windowLower I).toNat, by
+      have _ := windowLower_le_mem i.property; have _ := mem_le_windowUpper i.property; omega⟩)
 
 private instance instIsProbabilityMeasureInhomogProjFamily
     {V : Type*} [Fintype V] [MeasurableSpace V] [DiscreteMeasurableSpace V]
@@ -978,8 +983,8 @@ private instance instIsProbabilityMeasureInhomogProjFamily
   rw [inhomogProjFamily]
   have : AEMeasurable
       (fun (x : Fin ((windowUpper I - windowLower I).toNat + 1) → V) (i : I) ↦
-        x ⟨(i.1 - windowLower I).toNat, by
-          have _ := windowLower_le_mem i.2; have _ := mem_le_windowUpper i.2; omega⟩)
+        x ⟨(i.val - windowLower I).toNat, by
+          have _ := windowLower_le_mem i.property; have _ := mem_le_windowUpper i.property; omega⟩)
       (chainWindowPMF hP hπ (windowLower I) (windowUpper I - windowLower I).toNat).toMeasure :=
     (measurable_of_countable _).aemeasurable
   infer_instance
@@ -1006,28 +1011,28 @@ private lemma isProjectiveMeasureFamily_inhomogProjFamily
     have hsub :
         (chainWindowPMF hP hπ aI (bI - aI).toNat).map
             (fun (x : Fin ((bI - aI).toNat + 1) → V) (i : Fin (k + 1)) ↦
-              x ⟨l + i.1, by omega⟩) =
+              x ⟨l + i.val, by omega⟩) =
           chainWindowPMF hP hπ aJ k := by
       have hcomp0 :
           (fun (x : Fin ((bI - aI).toNat + 1) → V) (i : Fin (k + 1)) ↦
-            x ⟨l + i.1, by omega⟩) =
-          (fun (y : Fin (l + k + r + 1) → V) (i : Fin (k + 1)) ↦ y ⟨l + i.1, by omega⟩) ∘
+            x ⟨l + i.val, by omega⟩) =
+          (fun (y : Fin (l + k + r + 1) → V) (i : Fin (k + 1)) ↦ y ⟨l + i.val, by omega⟩) ∘
             (fun (x : Fin ((bI - aI).toNat + 1) → V) (i : Fin (l + k + r + 1)) ↦
-              x ⟨i.1, by omega⟩) := rfl
+              x ⟨i.val, by omega⟩) := rfl
       rw [hcomp0, ← PMF.map_comp, hcast, chainWindowPMF_map_subwindow hP hπ hπ_step aJ l k r]
     have hmeas_sub := congrArg PMF.toMeasure hsub
     rw [← PMF.toMeasure_map _ _ (measurable_of_countable _)] at hmeas_sub
     let fI : (Fin ((bI - aI).toNat + 1) → V) → (∀ _ : I, V) :=
-      fun x i ↦ x ⟨(i.1 - aI).toNat, by
-        have _ := windowLower_le_mem i.2; have _ := mem_le_windowUpper i.2; omega⟩
+      fun x i ↦ x ⟨(i.val - aI).toNat, by
+        have _ := windowLower_le_mem i.property; have _ := mem_le_windowUpper i.property; omega⟩
     let fJ : (Fin ((bJ - aJ).toNat + 1) → V) → (∀ _ : J, V) :=
-      fun y j ↦ y ⟨(j.1 - aJ).toNat, by
-        have _ := windowLower_le_mem j.2; have _ := mem_le_windowUpper j.2; omega⟩
+      fun y j ↦ y ⟨(j.val - aJ).toNat, by
+        have _ := windowLower_le_mem j.property; have _ := mem_le_windowUpper j.property; omega⟩
     let gSub : (Fin ((bI - aI).toNat + 1) → V) → (Fin (k + 1) → V) :=
-      fun x i ↦ x ⟨l + i.1, by omega⟩
+      fun x i ↦ x ⟨l + i.val, by omega⟩
     have hcomp : (Finset.restrict₂ (π := fun _ ↦ V) hJI) ∘ fI = fJ ∘ gSub := by
       ext x j; simp only [Function.comp_apply, Finset.restrict₂_def, fI, fJ, gSub]
-      have _ := windowLower_le_mem j.2; congr 1; ext; dsimp [l]; omega
+      have _ := windowLower_le_mem j.property; congr 1; ext; dsimp [l]; omega
     have hmap1 :
         Measure.map (Finset.restrict₂ (π := fun _ ↦ V) hJI)
             ((chainWindowPMF hP hπ aI (bI - aI).toNat).toMeasure.map fI) =
@@ -1042,7 +1047,7 @@ private lemma isProjectiveMeasureFamily_inhomogProjFamily
     rw [inhomogProjFamily, inhomogProjFamily, hmap1, hcomp, ← hmap2, hmeas_sub]
   · rw [Finset.not_nonempty_iff_eq_empty] at hJ; subst hJ
     have hsub : Subsingleton ((j : ↥(∅ : Finset ℤ)) → V) := ⟨fun f g ↦ funext fun j ↦
-      False.elim (Finset.notMem_empty j.1 j.2)⟩
+      False.elim (Finset.notMem_empty j.val j.property)⟩
     refine Measure.ext fun s _ ↦ ?_
     rcases Set.eq_empty_or_nonempty s with rfl | ⟨x, hx⟩
     · simp
@@ -1056,8 +1061,9 @@ private lemma measureReal_inhomogProjFamily_eq
     (I : Finset ℤ) (S : Set (∀ _ : I, V))
     (w : Fin ((windowUpper I - windowLower I).toNat + 1) → V)
     (hw : (fun (x : Fin ((windowUpper I - windowLower I).toNat + 1) → V) (i : I) ↦
-        x ⟨(i.1 - windowLower I).toNat, by
-          have _ := windowLower_le_mem i.2; have _ := mem_le_windowUpper i.2; omega⟩) ⁻¹' S =
+        x ⟨(i.val - windowLower I).toNat, by
+          have _ := windowLower_le_mem i.property; have _ :=
+              mem_le_windowUpper i.property; omega⟩) ⁻¹' S =
       {w}) :
     (inhomogProjFamily hP hπ I).real S =
       chainWindowWeight P π (windowLower I) (windowUpper I - windowLower I).toNat w := by
@@ -1121,7 +1127,8 @@ public theorem exists_inhomogStationaryLaw
           simp only [I, Finset.mem_insert, Finset.mem_singleton] at hz; omega)
         (Finset.le_max' I (t + 1) ht1_mem)
     have hone : (windowUpper I - windowLower I).toNat = 1 := by omega
-    let w : Fin ((windowUpper I - windowLower I).toNat + 1) → V := fun i ↦ if i.1 = 0 then x else y
+    let w : Fin ((windowUpper I - windowLower I).toNat + 1) → V :=
+        fun i ↦ if i.val = 0 then x else y
     rw [measureReal_def, show {ω : ℤ → V | ω t = x ∧ ω (t + 1) = y} = I.restrict ⁻¹' S from rfl,
       ← Measure.map_apply (Finset.measurable_restrict I) (Set.toFinite S).measurableSet,
       hlim I, ← measureReal_def, measureReal_inhomogProjFamily_eq hP hπ I S w]
@@ -1144,14 +1151,14 @@ public theorem exists_inhomogStationaryLaw
           Fin ((windowUpper I - windowLower I).toNat + 1)) = ⟨1, by omega⟩ :=
         Fin.ext (by dsimp; omega)
       refine ⟨fun ⟨hz0, hz1⟩ i ↦ ?_, fun hz ↦ ⟨?_, ?_⟩⟩
-      · rcases (by omega : i.1 = 0 ∨ i.1 = 1) with hi | hi
+      · rcases (by omega : i.val = 0 ∨ i.val = 1) with hi | hi
         · have hi0 : i = ⟨0, by omega⟩ := Fin.ext hi
           have hw0 : (if (⟨0, by omega⟩ :
-              Fin ((windowUpper I - windowLower I).toNat + 1)).1 = 0 then x else y) = x := rfl
+              Fin ((windowUpper I - windowLower I).toNat + 1)).val = 0 then x else y) = x := rfl
           rw [hi0, hw0, ← h0]; exact hz0
         · have hi1 : i = ⟨1, by omega⟩ := Fin.ext hi
           have hw1 : (if (⟨1, by omega⟩ :
-              Fin ((windowUpper I - windowLower I).toNat + 1)).1 = 0 then x else y) = y := rfl
+              Fin ((windowUpper I - windowLower I).toNat + 1)).val = 0 then x else y) = y := rfl
           rw [hi1, hw1, ← h1]; exact hz1
       · simpa [h0] using hz ⟨0, by omega⟩
       · simpa [h1] using hz ⟨1, by omega⟩

@@ -54,6 +54,12 @@ establishes $L^2([0, h])$ orthogonality of interval-scaled shifted Legendre poly
   `NumericalAnalysis.quartic_bubble_cubicHermite_error_pos`,
   `NumericalAnalysis.deriv_hermiteBasisRight_vs_reflected_left_two_one`,
   `NumericalAnalysis.integral_intervalShiftedLegendre_sq_pos`: exactness and sharpness witnesses.
+
+## References
+
+* Harsh Sharma, Mayuresh Patil, Craig Woolsey, *Hermite-based, One-step, Variational and
+  Galerkin Time Integrators for Mechanical Systems*, arXiv:2201.07327 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

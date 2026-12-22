@@ -33,7 +33,7 @@ Burago–Burago–Ivanov correspondence formula on arbitrary metric spaces.
 
 ## Source correspondence
 
-- `\label{def:gh-cloud-scaled-l1}`: `Metric.ScaledMetric`, `Metric.ScaledMetric.ofVal`,
+- `Metric.ScaledMetric`, `Metric.ScaledMetric.ofVal`,
   `Metric.ScaledMetric.equivVal`, `Metric.ScaledMetric.instPseudoMetricSpace`,
   `Metric.ScaledMetric.instMetricSpace`, `Metric.correspondenceEGHDist_separationQuotient`,
   `Metric.diam_univ_separationQuotient`, `Metric.separationQuotientScaledMetricZeroIsometryEquiv`,
@@ -43,7 +43,7 @@ Burago–Burago–Ivanov correspondence formula on arbitrary metric spaces.
   `Metric.ProdL1.isometryEquivOfIsometryEquiv`, `Metric.ProdL1.realPUnitIsometryEquiv`,
   `Metric.ProdL1.negFstIsometryEquiv`, `Metric.ProdL2`, `Metric.ProdL2.equivProd`,
   `Metric.ProdL2.instPseudoMetricSpace`, `Metric.ProdL2.instMetricSpace`
-- `\label{prop:gh-cloud-scaled-l1-props}`: `Metric.ProdL1.homeomorphProd`,
+- `Metric.ProdL1.homeomorphProd`,
   `Metric.ProdL2.homeomorphProd`, `Metric.ProdL2.max_dist_le_dist`,
   `Metric.ProdL2.dist_le_add_dist`, `Metric.ScaledMetric.ediam_univ`,
   `Metric.ScaledMetric.diam_univ`, `Metric.ProdL1.ediam_univ`, `Metric.ProdL1.diam_univ`,
@@ -51,10 +51,10 @@ Burago–Burago–Ivanov correspondence formula on arbitrary metric spaces.
   `Metric.ScaledMetric.instProperSpace`, `Metric.ScaledMetric.instPathConnectedSpace`,
   `Metric.ProdL1.instBoundedSpace`, `Metric.ProdL1.instProperSpace`,
   `Metric.ProdL1.instPathConnectedSpace`
-- `\label{def:gh-cloud-realization}`: `Metric.hausdorffEDist_eq_iInf_thickening`,
+- `Metric.hausdorffEDist_eq_iInf_thickening`,
   `Metric.GHRealization`, `Metric.GHRealization.ofIsometry`, `Metric.realizationEGHDist`,
   `Metric.realizationEGHDist_def`, `Metric.realizationEGHDist_eq_iInf_hausdorffEDist`
-- `\label{thm:gh-cloud-bbi-realization}`:
+-
   `Metric.correspondenceEGHDist_le_hausdorffEDist_of_isometry`,
   `Metric.realizationEGHDist_eq_correspondenceEGHDist`,
   `Metric.two_mul_realizationEGHDist_eq_iInf_edistortion`,
@@ -65,6 +65,11 @@ Burago–Burago–Ivanov correspondence formula on arbitrary metric spaces.
   `Metric.correspondenceEGHDist_isometryEquiv_right`,
   `Metric.correspondenceEGHDist_Ioo_Icc_zero_one`,
   `Metric.isEmpty_isometryEquiv_Ioo_Icc_zero_one`, `Metric.correspondenceEGHDist_punit_real`
+
+## References
+
+* Ivan N. Mikhailov, *Geodesic in the Gromov-Hausdorff class for which the real line is an
+  interior point*, arXiv:2510.22707 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,10 +312,10 @@ theorem boundedSpace_iff (r : ℝ≥0) [NeZero r] :
 equivalent to the dilated subset `((r : ℝ) * ·) '' s ⊆ ℝ`. -/
 def isometryEquivRealImage (r : ℝ≥0) [NeZero r] (s : Set ℝ) :
     ScaledMetric r s ≃ᵢ ((fun x : ℝ ↦ (r : ℝ) * x) '' s) where
-  toFun a := ⟨(r : ℝ) * (a.val : ℝ), ⟨a.val.1, a.val.2, rfl⟩⟩
+  toFun a := ⟨(r : ℝ) * (a.val : ℝ), ⟨a.val.val, a.val.property, rfl⟩⟩
   invFun b := ofVal r ⟨(r : ℝ)⁻¹ * (b : ℝ), by
     have hr : (r : ℝ) ≠ 0 := NNReal.coe_ne_zero.mpr (NeZero.ne r)
-    obtain ⟨x, hx, hbx⟩ := b.2; rw [← hbx, inv_mul_cancel_left₀ hr]; exact hx⟩
+    obtain ⟨x, hx, hbx⟩ := b.property; rw [← hbx, inv_mul_cancel_left₀ hr]; exact hx⟩
   left_inv a := by
     ext; exact inv_mul_cancel_left₀ (NNReal.coe_ne_zero.mpr (NeZero.ne r)) (a.val : ℝ)
   right_inv b := by
@@ -882,10 +887,10 @@ private lemma exists_ghRealization_hausdorffEDist_le {X : Type u} {Y : Type v} [
     ∃ M : GHRealization X Y, hausdorffEDist M.X' M.Y' ≤ ENNReal.ofReal ε := by
   obtain ⟨y₀, hxy₀⟩ := hR.1 x₀
   let _ : Nonempty R := ⟨⟨(x₀, y₀), hxy₀⟩⟩
-  let Φ : R → X := fun p ↦ p.1.1
-  let Ψ : R → Y := fun p ↦ p.1.2
+  let Φ : R → X := fun p ↦ p.val.1
+  let Ψ : R → Y := fun p ↦ p.val.2
   let _ : MetricSpace (X ⊕ Y) := glueMetricApprox Φ Ψ ε hε fun p q ↦
-    (abs_dist_sub_le_distortion hfin p.2 q.2).trans hdis
+    (abs_dist_sub_le_distortion hfin p.property q.property).trans hdis
   have hIl : Isometry (Sum.inl : X → X ⊕ Y) := Isometry.of_dist_eq fun _ _ ↦ rfl
   have hIr : Isometry (Sum.inr : Y → X ⊕ Y) := Isometry.of_dist_eq fun _ _ ↦ rfl
   have hhd : hausdorffEDist (Set.range (Sum.inl : X → X ⊕ Y))
@@ -944,7 +949,7 @@ theorem realizationEGHDist_eq_correspondenceEGHDist (X : Type u) (Y : Type v) [M
     have hrg : Set.range (Subtype.val ∘ M.isoY) = M.Y' := by
       rw [Set.range_comp, M.isoY.surjective.range_eq, Set.image_univ, Subtype.range_coe]
     simpa only [hrf, hrg] using correspondenceEGHDist_le_hausdorffEDist_of_isometry
-      (isometry_subtype_coe.comp M.isoX.isometry) (isometry_subtype_coe.comp M.isoY.isometry)
+      (isometry_subtypeVal.comp M.isoX.isometry) (isometry_subtypeVal.comp M.isoY.isometry)
 
 /-- Twice `realizationEGHDist X Y` equals the infimum of `edistortion` over correspondences. -/
 theorem two_mul_realizationEGHDist_eq_iInf_edistortion (X : Type u) (Y : Type v) [MetricSpace X]
@@ -1010,8 +1015,8 @@ theorem correspondenceEGHDist_Ioo_Icc_zero_one :
     correspondenceEGHDist (Set.Ioo (0 : ℝ) 1) (Set.Icc (0 : ℝ) 1) = 0 := by
   refine le_antisymm ?_ bot_le
   have hle := correspondenceEGHDist_le_hausdorffEDist_of_isometry
-    (isometry_subtype_coe : Isometry (Subtype.val : Set.Ioo (0 : ℝ) 1 → ℝ))
-    (isometry_subtype_coe : Isometry (Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ))
+    (isometry_subtypeVal : Isometry (Subtype.val : Set.Ioo (0 : ℝ) 1 → ℝ))
+    (isometry_subtypeVal : Isometry (Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ))
   rw [Subtype.range_coe, Subtype.range_coe, ← hausdorffEDist_closure_left,
     closure_Ioo (zero_ne_one' ℝ), hausdorffEDist_self] at hle
   exact hle
@@ -1025,7 +1030,7 @@ theorem isEmpty_isometryEquiv_Ioo_Icc_zero_one :
   have hdist : dist u v = 1 := by rw [e.symm.dist_eq, Subtype.dist_eq, Real.dist_eq]; norm_num
   have hlt : dist u v < 1 := by
     rw [Subtype.dist_eq, Real.dist_eq, abs_lt]
-    exact ⟨by linarith [u.2.1, v.2.2], by linarith [u.2.2, v.2.1]⟩
+    exact ⟨by linarith [u.property.1, v.property.2], by linarith [u.property.2, v.property.1]⟩
   linarith
 
 /-- Benchmark witness: the Gromov–Hausdorff distance between `PUnit` and $\mathbb{R}$ is $\infty$.

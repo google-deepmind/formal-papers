@@ -56,6 +56,9 @@ results in this module hold unconditionally under standard Lean axioms (`propext
   doi:10.1016/j.aim.2004.05.006.
 * H. Cohn and A. Kumar, *Universally optimal distribution of points on spheres*,
   J. Amer. Math. Soc. **20** (2007), 99–148, doi:10.1090/s0894-0347-06-00546-7.
+* Jiachen Jiang, Jinxin Zhou, Peng Wang, Qing Qu, Dustin Mixon, et al., *Generalized Neural
+  Collapse for a Large Number of Classes*, arXiv:2310.05351 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -252,7 +255,8 @@ theorem oneVsRestSphereMargin_antipodal_and_repeated_fin2 :
           ≤ ‖(w' 0 : EuclideanSpace ℝ (Fin 2))‖ + ‖(w' 1 : EuclideanSpace ℝ (Fin 2))‖ :=
             dist_le_norm_add_norm _ _
       _ = 2 := by
-            rw [mem_sphere_zero_iff_norm.1 (w' 0).2, mem_sphere_zero_iff_norm.1 (w' 1).2]
+            rw [mem_sphere_zero_iff_norm.1 (w' 0).property,
+              mem_sphere_zero_iff_norm.1 (w' 1).property]
             norm_num
   have hrep_val : oneVsRestSphereMargin w_rep = 0 := by
     rw [oneVsRestSphereMargin_fin2]

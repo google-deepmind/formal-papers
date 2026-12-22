@@ -46,6 +46,11 @@ polynomial `Affine.cayleyMengerVolumeSqPoly` in `EuclideanSpace ℝ (Fin d)`.
   vertex gradient, `C^m` smoothness, and multivariate coordinate polynomial identity.
 * `Affine.simplexVol_stdBasis_eq`, `Affine.simplexVol_collinear_eq_zero`: standard-basis
   non-degenerate witness and collinear degenerate witness.
+
+## References
+
+* Dohyun Kim, Hansol Park, Woojoo Shim, *Higher-order interaction model from geometric
+  measurements*, arXiv:2211.13001 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,9 +193,9 @@ variable [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P] [Norme
 /-- Equivalence between `Fin n` and `{i : Fin (n + 1) // i ≠ 0}`. -/
 private def finEquivNeZero (n : ℕ) : Fin n ≃ {i : Fin (n + 1) // i ≠ 0} where
   toFun i := ⟨i.succ, Fin.succ_ne_zero i⟩
-  invFun j := j.1.pred j.2
+  invFun j := j.val.pred j.property
   left_inv i := Fin.pred_succ i
-  right_inv j := Subtype.ext (Fin.succ_pred j.1 j.2)
+  right_inv j := Subtype.ext (Fin.succ_pred j.val j.property)
 
 /-- **Unconditional Gram-determinant volume identity.** For every `p : Fin (n + 1) → P`,
 `((n!) * simplexVol p) ^ 2` equals the Gram determinant of the anchored edge vectors
@@ -202,13 +207,13 @@ theorem simplexVol_sq_eq_gram_det {n : ℕ} (p : Fin (n + 1) → P) :
   · rw [simplexVol_of_affineIndependent h]
     exact (Affine.Simplex.det_gram_eq_factorial_mul_volume_sq (Affine.Simplex.mk p h)).symm
   · rw [simplexVol_of_not_affineIndependent h, mul_zero, sq, zero_mul]
-    have hli : ¬ LinearIndependent ℝ (fun j : {i : Fin (n + 1) // i ≠ 0} ↦ p j.1 -ᵥ p 0) :=
+    have hli : ¬ LinearIndependent ℝ (fun j : {i : Fin (n + 1) // i ≠ 0} ↦ p j.val -ᵥ p 0) :=
       mt (affineIndependent_iff_linearIndependent_vsub ℝ p 0).mpr h
     have hli_fin : ¬ LinearIndependent ℝ (fun i : Fin n ↦ p i.succ -ᵥ p 0) := by
       intro hl
       exact hli (by
         have hcomp :
-            (fun j : {i : Fin (n + 1) // i ≠ 0} ↦ p j.1 -ᵥ p 0) =
+            (fun j : {i : Fin (n + 1) // i ≠ 0} ↦ p j.val -ᵥ p 0) =
               (fun i : Fin n ↦ p i.succ -ᵥ p 0) ∘ (finEquivNeZero n).symm := by
           ext j
           simp [finEquivNeZero]
@@ -230,10 +235,10 @@ theorem simplexVol_sq_eq_cayleyMengerDet {n : ℕ} (p : Fin (n + 1) → P) :
     hz_diag hz_symm (0 : Fin (n + 1)) (Fintype.card_fin (n + 1))
   have hgram :
       PaperLib.EuclideanGeometry.centeredGramMatrix z 0 =
-        Matrix.gram ℝ (fun j : {i : Fin (n + 1) // i ≠ 0} ↦ p j.1 -ᵥ p 0) :=
+        Matrix.gram ℝ (fun j : {i : Fin (n + 1) // i ≠ 0} ↦ p j.val -ᵥ p 0) :=
     PaperLib.EuclideanGeometry.centeredGramMatrix_dist_sq_eq_gram p 0
   have hsub :
-      (Matrix.gram ℝ (fun j : {i : Fin (n + 1) // i ≠ 0} ↦ p j.1 -ᵥ p 0)).submatrix
+      (Matrix.gram ℝ (fun j : {i : Fin (n + 1) // i ≠ 0} ↦ p j.val -ᵥ p 0)).submatrix
           (finEquivNeZero n) (finEquivNeZero n) =
         Matrix.gram ℝ (fun i : Fin n ↦ p i.succ -ᵥ p 0) := by
     ext i j
@@ -366,17 +371,17 @@ private lemma affineIndependent_snoc_iff {n : ℕ} (p : Fin (n + 1) → P) (x : 
   · rintro ⟨hp, hx⟩
     let e : Fin (n + 1) ≃ {j : Fin (n + 2) // j ≠ Fin.last (n + 1)} :=
       { toFun := fun k ↦ ⟨k.castSucc, Fin.castSucc_ne_last k⟩
-        invFun := fun j ↦ j.1.castPred j.2
+        invFun := fun j ↦ j.val.castPred j.property
         left_inv := fun _ ↦ Fin.castPred_castSucc
-        right_inv := fun j ↦ Subtype.ext (Fin.castSucc_castPred j.1 j.2) }
+        right_inv := fun j ↦ Subtype.ext (Fin.castSucc_castPred j.val j.property) }
     have hsub : AffineIndependent ℝ (fun j : {j : Fin (n + 2) // j ≠ Fin.last (n + 1)} ↦
-        (Fin.snoc p x : Fin (n + 2) → P) j.1) := by
+        (Fin.snoc p x : Fin (n + 2) → P) j.val) := by
       have hcomp :
           (fun j : {j : Fin (n + 2) // j ≠ Fin.last (n + 1)} ↦
-              (Fin.snoc p x : Fin (n + 2) → P) j.1) =
+              (Fin.snoc p x : Fin (n + 2) → P) j.val) =
             p ∘ e.symm := by
         ext j
-        exact snoc_of_ne_last p x j.2
+        exact snoc_of_ne_last p x j.property
       rw [hcomp]
       exact (affineIndependent_equiv e.symm).2 hp
     refine AffineIndependent.affineIndependent_of_notMem_span hsub ?_

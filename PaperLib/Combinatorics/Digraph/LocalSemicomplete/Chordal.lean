@@ -35,6 +35,11 @@ digraphs as an immediate corollary, together with finite separation witnesses on
 - `Digraph.lscChordalFinFour`, `Digraph.lscChordalFinFour_def`, `Digraph.lscChordalFinFour_adj`,
   `Digraph.instDecidableRelLscChordalFinFourAdj`
 - `Digraph.exists_fin_four_localSemicomplete_witnesses`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,9 +154,10 @@ private lemma exists_typeOne_asym_cycle [Finite V] {P : V → Prop} {v₀ : V} (
     ∃ C : List V, D.asymPart.IsDirectedCycle C ∧ ∀ v ∈ C, P v := by
   classical
   let T := {v : V // P v}
-  let next : T → T := fun x ↦ ⟨(hpred x.1 x.2).choose, (hpred x.1 x.2).choose_spec.1⟩
-  have hnext_adj : ∀ x : T, D.asymPart.Adj (next x).1 x.1 :=
-    fun x ↦ (hpred x.1 x.2).choose_spec.2
+  let next : T → T :=
+      fun x ↦ ⟨(hpred x.val x.property).choose, (hpred x.val x.property).choose_spec.1⟩
+  have hnext_adj : ∀ x : T, D.asymPart.Adj (next x).val x.val :=
+    fun x ↦ (hpred x.val x.property).choose_spec.2
   let seq : ℕ → T := fun n ↦ next^[n] ⟨v₀, hv₀⟩
   obtain ⟨a₀, b₀, hab₀, heq₀⟩ := Finite.exists_ne_map_eq_of_infinite seq
   have hexQ : ∃ b : ℕ, ∃ a < b, seq a = seq b := by
@@ -164,13 +170,13 @@ private lemma exists_typeOne_asym_cycle [Finite V] {P : V → Prop} {v₀ : V} (
     fun b' hb' a' ha' h ↦ Nat.find_min hexQ hb' ⟨a', ha', h⟩
   let L := b - a
   have hLpos : 0 < L := Nat.sub_pos_of_lt hab
-  let C : List V := (List.ofFn fun i : Fin L ↦ (seq (a + i.1)).1).reverse
+  let C : List V := (List.ofFn fun i : Fin L ↦ (seq (a + i.val)).val).reverse
   have hC_len : C.length = L := by simp [C]
   refine ⟨C, ⟨List.ne_nil_iff_length_pos.mpr (by omega), ?_, ?_, ?_⟩, ?_⟩
   · refine List.nodup_reverse.mpr (List.nodup_ofFn.mpr fun i j hij ↦ ?_)
-    wlog hlt : i.1 < j.1 generalizing i j
+    wlog hlt : i.val < j.val generalizing i j
     · exact if h : i = j then h else (this j i hij.symm (by omega)).symm
-    exact (hbmin (a + j.1) (by omega) (a + i.1) (by omega) (Subtype.ext hij)).elim
+    exact (hbmin (a + j.val) (by omega) (a + i.val) (by omega) (Subtype.ext hij)).elim
   · rw [List.isChain_reverse]
     rw [List.isChain_iff_getElem]
     intro i hi
@@ -189,33 +195,33 @@ private lemma exists_typeOne_asym_cycle [Finite V] {P : V → Prop} {v₀ : V} (
   · intro v hv
     simp only [C, List.mem_reverse, List.mem_ofFn] at hv
     obtain ⟨i, rfl⟩ := hv
-    exact (seq (a + i.1)).2
+    exact (seq (a + i.val)).property
 
 private lemma shorter_asym_cycle_of_chord {C : List V} (hC : D.asymPart.IsDirectedCycle C)
     {i j : Fin C.length} (hij_ne : i ≠ j)
-    (hnot : ¬ ((i.1 + 1) % C.length = j.1 ∨ (j.1 + 1) % C.length = i.1))
-    (hadj : D.asymPart.Adj C[i.1] C[j.1]) :
+    (hnot : ¬ ((i.val + 1) % C.length = j.val ∨ (j.val + 1) % C.length = i.val))
+    (hadj : D.asymPart.Adj C[i.val] C[j.val]) :
     ∃ C' : List V, D.asymPart.IsDirectedCycle C' ∧ C'.length < C.length ∧ ∀ x ∈ C', x ∈ C := by
-  let L := C.length; let C' := C.rotate j.1; let k := (i.1 + L - j.1) % L
+  let L := C.length; let C' := C.rotate j.val; let k := (i.val + L - j.val) % L
   have hL : 0 < L := List.length_pos_iff.mpr hC.ne_nil
-  have hkj : (k + j.1) % L = i.1 := by
-    dsimp [k]; rw [Nat.mod_add_mod, show i.1 + L - j.1 + j.1 = i.1 + L by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+  have hkj : (k + j.val) % L = i.val := by
+    dsimp [k]; rw [Nat.mod_add_mod, show i.val + L - j.val + j.val = i.val + L by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
   have hk_pos : 0 < k := by
-    by_contra hk0; rw [show k = 0 by omega, zero_add, Nat.mod_eq_of_lt j.2] at hkj
+    by_contra hk0; rw [show k = 0 by omega, zero_add, Nat.mod_eq_of_lt j.isLt] at hkj
     exact hij_ne (Fin.ext hkj.symm)
   have hk_lt : k + 1 < L := by
     have hk_le : k < L := Nat.mod_lt _ hL; by_contra hkge; have hkeq : k + 1 = L := by omega
-    exact hnot (.inl (by rw [← hkj, Nat.mod_add_mod, show k + j.1 + 1 = (k + 1) + j.1 by omega,
-      hkeq, Nat.add_mod_left, Nat.mod_eq_of_lt j.2]))
-  let C₂ := C'.take (k + 1); have hC' := hC.rotate j.1
+    exact hnot (.inl (by rw [← hkj, Nat.mod_add_mod, show k + j.val + 1 = (k + 1) + j.val by omega,
+      hkeq, Nat.add_mod_left, Nat.mod_eq_of_lt j.isLt]))
+  let C₂ := C'.take (k + 1); have hC' := hC.rotate j.val
   have hlenC2 : C₂.length = k + 1 := List.length_take_of_le (by rw [List.length_rotate]; omega)
   refine ⟨C₂, ⟨List.ne_nil_iff_length_pos.mpr (by omega), hC'.nodup.sublist (List.take_sublist _ _),
     hC'.isChain.take (k + 1), ?_⟩, by omega,
     fun x hx ↦ List.mem_rotate.mp (List.mem_of_mem_take hx)⟩
   rw [List.getLast_eq_getElem, List.head_eq_getElem_zero]
   simp only [C₂, List.getElem_take, hlenC2, Nat.add_sub_cancel, C', List.getElem_rotate,
-    zero_add, Nat.mod_eq_of_lt j.2]
+    zero_add, Nat.mod_eq_of_lt j.isLt]
   simpa only [L, hkj] using hadj
 
 private lemma not_exists_isTypeOne [Finite V] (hL : D.IsLoopless) (hlsc : D.IsLocallySemicomplete)
@@ -244,14 +250,14 @@ private lemma not_exists_isTypeOne [Finite V] (hL : D.IsLoopless) (hlsc : D.IsLo
     simp only [hLeq] at h01 h12 h20
     exact not_three_asym_cycle hL hfree h01 h12 h20
   have : NeZero L := ⟨by omega⟩
-  have h1val : (1 : Fin L).1 = 1 := by rw [Fin.val_one', Nat.mod_eq_of_lt (by omega)]
-  let g : Fin L → V := fun i ↦ C[i.1]
+  have h1val : (1 : Fin L).val = 1 := by rw [Fin.val_one', Nat.mod_eq_of_lt (by omega)]
+  let g : Fin L → V := fun i ↦ C[i.val]
   have hginj : Function.Injective g := List.nodup_iff_injective_getElem.mp hC.nodup
   have hgfwd : ∀ i : Fin L, D.asymPart.Adj (g i) (g (i + 1)) := fun i ↦ by
-    have hsucc : (i + 1).1 = (i.1 + 1) % L := by rw [Fin.val_add, h1val]
+    have hsucc : (i + 1).val = (i.val + 1) % L := by rw [Fin.val_add, h1val]
     simpa only [g, hsucc] using hC.adj_mod_succ i
   have hchord_symm : ∀ {i j : Fin L}, i ≠ j →
-      ¬ ((i.1 + 1) % L = j.1 ∨ (j.1 + 1) % L = i.1) →
+      ¬ ((i.val + 1) % L = j.val ∨ (j.val + 1) % L = i.val) →
       (D.Adj (g i) (g j) ∨ D.Adj (g j) (g i)) → D.symmPart.Adj (g i) (g j) := by
     intro i j hij_ne hnon hadj
     have hna : ¬ D.asymPart.Adj (g i) (g j) := fun ha ↦ by
@@ -267,7 +273,7 @@ private lemma not_exists_isTypeOne [Finite V] (hL : D.IsLoopless) (hlsc : D.IsLo
   have hnot_ind : ¬ D.IsInducedDirectedCycle C := fun hind ↦ hnocyc ⟨C, hC, hind⟩
   have hDC : D.IsDirectedCycle C := hC.mono D.asymPart_le
   have hex_chord : ∃ a b : Fin L, a ≠ b ∧
-      ¬ ((a.1 + 1) % L = b.1 ∨ (b.1 + 1) % L = a.1) ∧ D.symmPart.Adj (g a) (g b) := by
+      ¬ ((a.val + 1) % L = b.val ∨ (b.val + 1) % L = a.val) ∧ D.symmPart.Adj (g a) (g b) := by
     by_contra hno_c
     push Not at hno_c
     refine hnot_ind ⟨hDC, fun i j hadj ↦ ?_⟩
@@ -276,10 +282,11 @@ private lemma not_exists_isTypeOne [Finite V] (hL : D.IsLoopless) (hlsc : D.IsLo
     exact hno_c i j hij_ne (not_or.mp hnon)
       (hchord_symm hij_ne hnon ((toSimpleGraphInclusive_adj D _ _).mp hadj).2)
   obtain ⟨a, b, hab_ne, hab_non, hab_sym⟩ := hex_chord
-  let d₀ := (b.1 + L - a.1) % L
+  let d₀ := (b.val + L - a.val) % L
   have hd₀_sum : a + Fin.ofNat L d₀ = b := Fin.ext (by
     rw [Fin.val_add, Fin.val_ofNat, Nat.mod_mod, Nat.add_mod_mod,
-      show a.1 + (b.1 + L - a.1) = b.1 + L by omega, Nat.add_mod_right, Nat.mod_eq_of_lt b.2])
+      show a.val + (b.val + L - a.val) =
+          b.val + L by omega, Nat.add_mod_right, Nat.mod_eq_of_lt b.isLt])
   have hd₀_ge2 : 2 ≤ d₀ := by
     have hd₀_lt : d₀ < L := Nat.mod_lt _ (by omega)
     by_contra hlt
@@ -325,8 +332,8 @@ private lemma not_exists_isTypeOne [Finite V] (hL : D.IsLoopless) (hlsc : D.IsLo
       exact Fin.ext (by
         rw [Fin.val_add, h1val, Fin.val_ofNat, Fin.val_ofNat,
           Nat.mod_eq_of_lt (by omega : s - 1 < L), show 1 + (s - 1) = s by omega])
-    have h1s_non : ¬ (((i₀ + 1).1 + 1) % L = (i₀ + Fin.ofNat L s).1 ∨
-        ((i₀ + Fin.ofNat L s).1 + 1) % L = (i₀ + 1).1) := by
+    have h1s_non : ¬ (((i₀ + 1).val + 1) % L = (i₀ + Fin.ofNat L s).val ∨
+        ((i₀ + Fin.ofNat L s).val + 1) % L = (i₀ + 1).val) := by
       rintro (h1 | h2)
       · have hEq : i₀ + 1 + 1 = i₀ + Fin.ofNat L s := Fin.ext (by
           rw [Fin.val_add, h1val]; exact h1)

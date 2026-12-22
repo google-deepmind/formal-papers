@@ -14,7 +14,12 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Independence.CharacteristicFunction
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.Prod.Lp
+import TauCeti.MeasureTheory.Integral.Prod.MulLog
+import TauCeti.MeasureTheory.Integral.Prod.Support
+import TauCeti.MeasureTheory.Integral.Prod.Swap
+import TauCeti.MeasureTheory.Integral.Prod.WeightedSeries
 
 /-!
 # Large-Jump Thinning Independence and Compound Poisson Law for Real Lévy Processes
@@ -31,6 +36,11 @@ semigroup law of `largeJumpPart (ξ ·) a t`, and independence at any fixed time
 * `ProbabilityTheory.charFun_largeJumpPart`: characteristic function of `largeJumpPart`.
 * `ProbabilityTheory.hasLaw_largeJumpPart_compoundPoissonSemigroup`: compound Poisson law.
 * `ProbabilityTheory.indepFun_smallJumpPart_largeJumpPart_at`: independence at `t ≥ 0`.
+
+## References
+
+* Martin Minchev, *On a moment determinacy conjecture of Bertoin and Yor*, arXiv:2607.00132
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -620,12 +630,12 @@ theorem joint_charFun_small_large_of_nonneg {Ω : Type*} [MeasurableSpace Ω] {P
           v * dyadicJumpSum φ (ξ · ω) t N : ℝ) : ℂ) * Complex.I) ∂P =
         (∫ ω, ψ (ξ (t / ((N + 1 : ℕ) : ℝ)) ω) ∂P) ^ (N + 1) := by
       let grid : Fin ((N + 1) + 1) → ℝ≥0 :=
-        fun k ↦ ⟨(k.1 : ℝ) / ((N + 1 : ℕ) : ℝ) * t, by positivity⟩
+        fun k ↦ ⟨(k.val : ℝ) / ((N + 1 : ℕ) : ℝ) * t, by positivity⟩
       have hgrid : Monotone grid := fun i j hij ↦ mul_le_mul_of_nonneg_right
         (div_le_div_of_nonneg_right (Nat.cast_le.mpr hij) (by positivity)) ht
       let X : Fin (N + 1) → Ω → ℝ := fun k ω ↦
-        ξ (((k.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ) * t) ω -
-          ξ ((k.1 : ℝ) / ((N + 1 : ℕ) : ℝ) * t) ω
+        ξ (((k.val + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ) * t) ω -
+          ξ ((k.val : ℝ) / ((N + 1 : ℕ) : ℝ) * t) ω
       have hX_eq : X = fun k : Fin (N + 1) ↦ fun ω ↦
           ξ ((grid k.succ : ℝ≥0) : ℝ) ω - ξ ((grid k.castSucc : ℝ≥0) : ℝ) ω := by
         ext k ω; dsimp only [X, grid]; simp only [Fin.val_succ, Fin.val_castSucc, Nat.cast_add,

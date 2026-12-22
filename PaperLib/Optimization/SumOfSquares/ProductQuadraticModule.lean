@@ -52,6 +52,12 @@ hierarchies:
   `Optimization.SumOfSquares.isBoundedQuadraticModule_box_fin2`,
   `Optimization.SumOfSquares.not_isBoundedQuadraticModule_neg_one_fin2`,
   `Optimization.SumOfSquares.oddDegree_floor_vs_polyHalfDegree_sharpness_fin2`.
+
+## References
+
+* Rui Soares Barbosa, Tom Douce, Pierre-Emmanuel Emeriau, Elham Kashefi, Shane Mansfield,
+  *Continuous-variable nonlocality and contextuality*, arXiv:1905.08267 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -583,21 +589,21 @@ theorem exists_sq_lt_add_of_nonneg_of_isCompact {σ : Type*} {K : Set (σ → �
     (hK : IsCompact K) (f : C(K, ℝ)) (hf : ∀ x : K, 0 ≤ f x) {δ : ℝ} (hδ : 0 < δ) :
     ∃ q : MvPolynomial σ ℝ,
       IsBoundedDegreeSOS q.totalDegree (q ^ 2) ∧
-      ∀ x : K, f x < eval x.1 (q ^ 2) ∧ eval x.1 (q ^ 2) < f x + δ := by
+      ∀ x : K, f x < eval x.val (q ^ 2) ∧ eval x.val (q ^ 2) < f x + δ := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let evalAlgHom : MvPolynomial σ ℝ →ₐ[ℝ] C(K, ℝ) :=
-    { toFun := fun q ↦ ⟨fun x : K ↦ eval x.1 q, (continuous_eval q).comp continuous_subtype_val⟩
+    { toFun := fun q ↦ ⟨fun x : K ↦ eval x.val q, (continuous_eval q).comp continuous_subtypeVal⟩
       map_one' := by ext; simp
       map_mul' := fun _ _ ↦ by ext; simp
       map_zero' := by ext; simp
       map_add' := fun _ _ ↦ by ext; simp
       commutes' := fun _ ↦ by ext; simp }
   have hsep : evalAlgHom.range.SeparatesPoints := fun x y hxy ↦ by
-    obtain ⟨i, hi⟩ : ∃ i : σ, x.1 i ≠ y.1 i := by
+    obtain ⟨i, hi⟩ : ∃ i : σ, x.val i ≠ y.val i := by
       by_contra hall
       push Not at hall
       exact hxy (Subtype.ext (funext hall))
-    exact ⟨fun z : K ↦ z.1 i, ⟨evalAlgHom (X i), ⟨X i, rfl⟩, by ext z; simp [evalAlgHom]⟩, hi⟩
+    exact ⟨fun z : K ↦ z.val i, ⟨evalAlgHom (X i), ⟨X i, rfl⟩, by ext z; simp [evalAlgHom]⟩, hi⟩
   have hdense :=
     ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints evalAlgHom.range hsep
   let s : C(K, ℝ) := ⟨fun x : K ↦ Real.sqrt (f x + δ / 2), (f.continuous.add continuous_const).sqrt⟩
@@ -608,29 +614,29 @@ theorem exists_sq_lt_add_of_nonneg_of_isCompact {σ : Type*} {K : Set (σ → �
   let η : ℝ := min 1 ((δ / 4) / C₀)
   have hη_pos : 0 < η := lt_min one_pos (div_pos (by positivity) hC₀_pos)
   obtain ⟨_, ⟨q, rfl⟩, hq_dist⟩ := Metric.mem_closure_iff.mp hs_mem η hη_pos
-  have hq_approx : ∀ x : K, |eval x.1 q - s x| < η := fun x ↦ by
+  have hq_approx : ∀ x : K, |eval x.val q - s x| < η := fun x ↦ by
     have hlt : dist (evalAlgHom q x) (s x) < η :=
       (ContinuousMap.dist_apply_le_dist (f := evalAlgHom q) (g := s) x).trans_lt
         (dist_comm s (evalAlgHom q) ▸ hq_dist)
     simpa [evalAlgHom, Real.dist_eq] using hlt
   refine ⟨q, isBoundedDegreeSOS_sq le_rfl, fun x ↦ ?_⟩
   have hsq : s x ^ 2 = f x + δ / 2 := Real.sq_sqrt (by linarith [hf x])
-  have hdiff : |eval x.1 q - s x| < η := hq_approx x
+  have hdiff : |eval x.val q - s x| < η := hq_approx x
   have hnorm : |s x| ≤ ‖s‖ := by
     simpa only [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm s x
-  have hsum_le : |eval x.1 q + s x| ≤ C₀ := by
-    calc |eval x.1 q + s x| = |(eval x.1 q - s x) + 2 * s x| := by ring_nf
-      _ ≤ |eval x.1 q - s x| + |2 * s x| := abs_add_le _ _
-      _ = |eval x.1 q - s x| + 2 * |s x| := by
+  have hsum_le : |eval x.val q + s x| ≤ C₀ := by
+    calc |eval x.val q + s x| = |(eval x.val q - s x) + 2 * s x| := by ring_nf
+      _ ≤ |eval x.val q - s x| + |2 * s x| := abs_add_le _ _
+      _ = |eval x.val q - s x| + 2 * |s x| := by
         rw [abs_mul, abs_of_pos (two_pos : (0 : ℝ) < 2)]
       _ ≤ η + 2 * ‖s‖ := add_le_add hdiff.le (mul_le_mul_of_nonneg_left hnorm two_pos.le)
       _ ≤ 1 + 2 * ‖s‖ := add_le_add_left (min_le_left _ _) _
-  have herr : |eval x.1 (q ^ 2) - (f x + δ / 2)| < δ / 2 := by
-    have hfac : eval x.1 (q ^ 2) - (f x + δ / 2) =
-        (eval x.1 q - s x) * (eval x.1 q + s x) := by
+  have herr : |eval x.val (q ^ 2) - (f x + δ / 2)| < δ / 2 := by
+    have hfac : eval x.val (q ^ 2) - (f x + δ / 2) =
+        (eval x.val q - s x) * (eval x.val q + s x) := by
       rw [map_pow, ← hsq]; ring
     rw [hfac, abs_mul]
-    calc |eval x.1 q - s x| * |eval x.1 q + s x|
+    calc |eval x.val q - s x| * |eval x.val q + s x|
         ≤ η * C₀ := mul_le_mul hdiff.le hsum_le (abs_nonneg _) hη_pos.le
       _ ≤ ((δ / 4) / C₀) * C₀ := mul_le_mul_of_nonneg_right (min_le_right _ _) hC₀_pos.le
       _ = δ / 4 := div_mul_cancel₀ _ hC₀_pos.ne'
@@ -660,12 +666,12 @@ theorem exists_boundedQuadraticModule_separable_approx
     ∃ (k : ℕ) (q : ∀ i : ι, MvPolynomial (τ i) ℝ),
       (∀ i : ι, IsBoundedDegreeSOS k (q i ^ 2)) ∧
       (∀ (i : ι) (y : K i),
-        f i y < eval y.1 (q i ^ 2) ∧ eval y.1 (q i ^ 2) < f i y + ε) ∧
+        f i y < eval y.val (q i ^ 2) ∧ eval y.val (q i ^ 2) < f i y + ε) ∧
       IsBoundedQuadraticModule g k ((∑ i : ι, MvPolynomial.rename (π i) (q i ^ 2)) - 1) := by
   classical
   have hsingle : ∀ i : ι, ∃ qi : MvPolynomial (τ i) ℝ,
       IsBoundedDegreeSOS qi.totalDegree (qi ^ 2) ∧
-      ∀ y : K i, f i y < eval y.1 (qi ^ 2) ∧ eval y.1 (qi ^ 2) < f i y + ε :=
+      ∀ y : K i, f i y < eval y.val (qi ^ 2) ∧ eval y.val (qi ^ 2) < f i y + ε :=
     fun i ↦ exists_sq_lt_add_of_nonneg_of_isCompact (hK i) (f i) (hf i) hε
   choose q hq_sos hq_bound using hsingle
   let P : MvPolynomial σ ℝ := (∑ i : ι, MvPolynomial.rename (π i) (q i ^ 2)) - 1
@@ -775,7 +781,7 @@ private lemma totalDegree_one_sub_X_zero_cube :
         simp [α] at this
       have h2 : ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℝ) ^ 3).coeff α = 1 := by
         rw [X_pow_eq_monomial, coeff_monomial, ite_eq_left rfl]
-      rw [coeff_sub, h1, h2]
+      rw [AddMonoidAlgebra.coeff_sub, sub_apply, h1, h2]
       norm_num
     have hmem : α ∈ ((1 : MvPolynomial (Fin 2) ℝ) - X 0 ^ 3).support :=
       MvPolynomial.mem_support_iff.mpr (by rw [hcoeff]; norm_num)
@@ -803,7 +809,7 @@ private lemma totalDegree_X_zero_sq_mul_one_sub_X_zero_cube :
         simp [α] at this
       have h5 : ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℝ) ^ 5).coeff α = 1 := by
         rw [X_pow_eq_monomial, coeff_monomial, ite_eq_left rfl]
-      rw [coeff_sub, h2, h5]
+      rw [AddMonoidAlgebra.coeff_sub, sub_apply, h2, h5]
       norm_num
     have hmem : α ∈ ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℝ) ^ 2 * (1 - X 0 ^ 3)).support :=
       MvPolynomial.mem_support_iff.mpr (by rw [hrew, hcoeff]; norm_num)

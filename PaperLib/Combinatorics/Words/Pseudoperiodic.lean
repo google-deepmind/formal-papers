@@ -24,6 +24,11 @@ $3^+$-free pseudoperiodicity conjecture and its coprime specialization.
   `InfiniteWord.isPseudoperiodic_const`, `InfiniteWord.not_isPseudoperiodic_thueMorse_one_two`.
 - `InfiniteWord.MeleshkoPseudoperiodicConjecture`,
   `InfiniteWord.MeleshkoPseudoperiodicCoprimeConjecture`.
+
+## References
+
+* Jeffrey Shallit, Arseny M. Shur, Stefan Zorcic, *Power-free complementary binary morphisms*,
+  arXiv:2310.15064 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

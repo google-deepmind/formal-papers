@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Prestarlike.Basic
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -29,6 +30,11 @@ Carathéodory class $\mathcal{P}$ (`Complex.IsNormalizedCaratheodory.exists_coef
   parameters `t₁, t₂, t₃, t₄` in the closed unit disc.
 - `Complex.isNormalizedCaratheodory_cayleyKernel_cube`: concrete non-vacuity witness
   `z ↦ (1 + z ^ 3) / (1 - z ^ 3)` attaining `(t₁, t₂, t₃, t₄) = (0, 0, 1, 0)`.
+
+## References
+
+* Mohsan Raza, Nikola Tuneski, *The Third Hankel determinant for inverse coefficients of bounded
+  turning functions*, arXiv:2506.16212 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -466,7 +472,7 @@ theorem isNormalizedCaratheodory_cayleyKernel_cube :
   have hmaps : Set.MapsTo (fun z : ℂ ↦ z ^ 3) (Metric.ball 0 1) (Metric.ball 0 1) := fun z hz ↦ by
     rw [mem_ball_zero_iff, norm_pow]
     exact pow_lt_one₀ (norm_nonneg z) (mem_ball_zero_iff.mp hz) (by decide)
-  exact isCaratheodoryOnDisc_cayleyCaratheodoryKernel.comp_mapsTo (differentiableOn_id.pow 3) hmaps
+  exact isCaratheodoryOnDisc_cayleyCaratheodoryKernel.comp_mapsTo (differentiableOn_pow 3) hmaps
 
 end FourthOrderParameterization
 

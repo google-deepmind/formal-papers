@@ -247,29 +247,29 @@ private lemma constr_intersectionMatrix_adj (hA : IsAssociationScheme i₀ A) (i
 sending $A_i \mapsto L_i$. -/
 noncomputable def intersectionAlgHom [DecidableEq I] (hA : IsAssociationScheme i₀ A) :
     hA.boseMesnerSubalgebra →ₐ[ℂ] Matrix I I ℂ where
-  toFun M := hA.boseMesnerBasis.constr ℂ (intersectionMatrix A) ⟨M.1, M.2⟩
+  toFun M := hA.boseMesnerBasis.constr ℂ (intersectionMatrix A) ⟨M.val, M.property⟩
   map_one' := by
     have h1 : (⟨(1 : Matrix X X ℂ), hA.one_mem_boseMesnerSubmodule⟩ : hA.boseMesnerSubmodule) =
         ⟨A i₀, hA.apply_mem_boseMesnerSubmodule i₀⟩ := Subtype.ext hA.apply_i₀.symm
     change hA.boseMesnerBasis.constr ℂ (intersectionMatrix A) ⟨1, _⟩ = 1
     rw [h1, constr_intersectionMatrix_adj hA, hA.intersectionMatrix_i₀]
   map_mul' M N := by
-    obtain ⟨c, hc⟩ := hA.mem_boseMesnerSubalgebra_iff.mp M.2
-    obtain ⟨d, hd⟩ := hA.mem_boseMesnerSubalgebra_iff.mp N.2
-    have hM : (⟨M.1, M.2⟩ : hA.boseMesnerSubmodule) =
+    obtain ⟨c, hc⟩ := hA.mem_boseMesnerSubalgebra_iff.mp M.property
+    obtain ⟨d, hd⟩ := hA.mem_boseMesnerSubalgebra_iff.mp N.property
+    have hM : (⟨M.val, M.property⟩ : hA.boseMesnerSubmodule) =
         ∑ i, c i • ⟨A i, hA.apply_mem_boseMesnerSubmodule i⟩ := Subtype.ext (by simpa using hc)
-    have hN : (⟨N.1, N.2⟩ : hA.boseMesnerSubmodule) =
+    have hN : (⟨N.val, N.property⟩ : hA.boseMesnerSubmodule) =
         ∑ j, d j • ⟨A j, hA.apply_mem_boseMesnerSubmodule j⟩ := Subtype.ext (by simpa using hd)
-    have hprod : (⟨M.1 * N.1, hA.mul_mem_boseMesnerSubmodule M.2 N.2⟩ :
+    have hprod : (⟨M.val * N.val, hA.mul_mem_boseMesnerSubmodule M.property N.property⟩ :
         hA.boseMesnerSubmodule) = ∑ i, ∑ j, (c i * d j) •
           ∑ s, (intersectionNumber A i j s : ℂ) •
             (⟨A s, hA.apply_mem_boseMesnerSubmodule s⟩ : hA.boseMesnerSubmodule) := by
-      apply Subtype.ext; change M.1 * N.1 = _
+      apply Subtype.ext; change M.val * N.val = _
       rw [hc, hd, Finset.sum_mul]
       simp only [Finset.mul_sum, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
         hA.mul_eq_sum_intersectionNumber, Submodule.coe_sum, SetLike.val_smul]
       exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm (d j)]
-    change hA.boseMesnerBasis.constr ℂ (intersectionMatrix A) ⟨M.1 * N.1, _⟩ = _
+    change hA.boseMesnerBasis.constr ℂ (intersectionMatrix A) ⟨M.val * N.val, _⟩ = _
     rw [hprod, hM, hN, map_sum, map_sum, map_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_sum, map_smul, constr_intersectionMatrix_adj hA, Finset.mul_sum]
@@ -279,7 +279,8 @@ noncomputable def intersectionAlgHom [DecidableEq I] (hA : IsAssociationScheme i
     rw [← hA.intersectionMatrix_mul i j, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
   map_zero' := (hA.boseMesnerBasis.constr ℂ (intersectionMatrix A)).map_zero
   map_add' M N :=
-    (hA.boseMesnerBasis.constr ℂ (intersectionMatrix A)).map_add ⟨M.1, M.2⟩ ⟨N.1, N.2⟩
+    (hA.boseMesnerBasis.constr ℂ
+        (intersectionMatrix A)).map_add ⟨M.val, M.property⟩ ⟨N.val, N.property⟩
   commutes' r := by
     have h1 : (⟨algebraMap ℂ (Matrix X X ℂ) r,
         hA.boseMesnerSubalgebra.algebraMap_mem r⟩ : hA.boseMesnerSubmodule) =
@@ -300,11 +301,11 @@ $\Phi : \mathcal{A} \to \mathrm{Mat}_{I \times I}(\mathbb{C})$ is injective. -/
 theorem injective_intersectionAlgHom [DecidableEq I] (hA : IsAssociationScheme i₀ A) :
     Function.Injective hA.intersectionAlgHom := by
   rw [injective_iff_map_eq_zero]; intro M hM
-  obtain ⟨c, hc⟩ := hA.mem_boseMesnerSubalgebra_iff.mp M.2
+  obtain ⟨c, hc⟩ := hA.mem_boseMesnerSubalgebra_iff.mp M.property
   have hmap : hA.intersectionAlgHom M = ∑ i, c i • intersectionMatrix A i := by
-    have hMeq : (⟨M.1, M.2⟩ : hA.boseMesnerSubmodule) =
+    have hMeq : (⟨M.val, M.property⟩ : hA.boseMesnerSubmodule) =
         ∑ i, c i • ⟨A i, hA.apply_mem_boseMesnerSubmodule i⟩ := Subtype.ext (by simpa using hc)
-    change hA.boseMesnerBasis.constr ℂ (intersectionMatrix A) ⟨M.1, M.2⟩ = _
+    change hA.boseMesnerBasis.constr ℂ (intersectionMatrix A) ⟨M.val, M.property⟩ = _
     rw [hMeq, map_sum]; simp_rw [map_smul, constr_intersectionMatrix_adj hA]
   have hcoeff : ∀ k, c k = 0 := fun k ↦ by
     have heval := congr_fun (congr_fun (hmap.symm.trans hM) k) i₀
@@ -511,11 +512,11 @@ theorem existsUnique_equiv {J₂ : Type*} [Fintype J₂] [DecidableEq J₂] {j�
           by_cases ha : a₁ = a₂ <;> by_cases hb : b₁ = b₂ <;> simp [Q, ha, hb]
   let S : Finset (J × J₂) := Finset.univ.filter fun p ↦ Q p ≠ 0
   have hS_ind : LinearIndependent ℂ (fun p : S ↦
-      (⟨Q p.1, hQmem p.1⟩ : hA.boseMesnerSubmodule)) := by
+      (⟨Q p.val, hQmem p.val⟩ : hA.boseMesnerSubmodule)) := by
     have hli := linearIndependent_of_orthogonal_idempotents
-      (E := fun p : S ↦ Q p.1) (fun p ↦ (Finset.mem_filter.mp p.2).2)
+      (E := fun p : S ↦ Q p.val) (fun p ↦ (Finset.mem_filter.mp p.property).2)
       (fun p q ↦ by
-        rw [hQmul p.1 q.1]
+        rw [hQmul p.val q.val]
         by_cases hpq : p = q
         · subst hpq; simp
         · simp [hpq, Subtype.coe_ne_coe.mpr hpq])
@@ -588,14 +589,16 @@ private lemma proj_mem_subalgebra_of_unitary_diag
   choose idx hidx using hsep
   let L : List {w // w ∈ s.erase v₀} := (s.erase v₀).attach.toList
   let fac : {w // w ∈ s.erase v₀} → Matrix X X ℂ := fun p ↦
-    ((v₀ (idx p.1 p.2) - p.1 (idx p.1 p.2))⁻¹) •
-      (M (idx p.1 p.2) - p.1 (idx p.1 p.2) • (1 : Matrix X X ℂ))
+    ((v₀ (idx p.val p.property) - p.val (idx p.val p.property))⁻¹) •
+      (M (idx p.val p.property) - p.val (idx p.val p.property) • (1 : Matrix X X ℂ))
   let dFac : {w // w ∈ s.erase v₀} → X → ℂ := fun p y ↦
-    (v₀ (idx p.1 p.2) - p.1 (idx p.1 p.2))⁻¹ * (v_at y (idx p.1 p.2) - p.1 (idx p.1 p.2))
+    (v₀ (idx p.val p.property) -
+        p.val (idx p.val p.property))⁻¹ * (v_at y (idx p.val p.property) -
+            p.val (idx p.val p.property))
   have hfac_eq : ∀ p, fac p = U * Matrix.diagonal (dFac p) * star U := fun p ↦ by
     have h1 : (1 : Matrix X X ℂ) = U * Matrix.diagonal (fun _ ↦ (1 : ℂ)) * star U := by
       simp [hmul_star]
-    dsimp [fac, dFac]; rw [hM_eq (idx p.1 p.2)]; conv_lhs => rw [h1]
+    dsimp [fac, dFac]; rw [hM_eq (idx p.val p.property)]; conv_lhs => rw [h1]
     rw [← Matrix.smul_mul, ← Matrix.mul_smul, ← Matrix.sub_mul, ← Matrix.mul_sub,
       ← Matrix.smul_mul, ← Matrix.mul_smul]
     congr 2; ext x y; by_cases hxy : x = y <;> simp [hxy]
@@ -619,7 +622,7 @@ private lemma proj_mem_subalgebra_of_unitary_diag
     · simp only [hy, ↓reduceIte]
       refine List.prod_eq_one fun z hz ↦ ?_
       obtain ⟨p, _, rfl⟩ := List.mem_map.mp hz
-      dsimp [dFac]; rw [hy]; exact inv_mul_cancel₀ (sub_ne_zero.mpr (hidx p.1 p.2))
+      dsimp [dFac]; rw [hy]; exact inv_mul_cancel₀ (sub_ne_zero.mpr (hidx p.val p.property))
     · simp only [hy, ↓reduceIte]
       exact List.prod_eq_zero (List.mem_map.mpr ⟨⟨v_at y, Finset.mem_erase.mpr ⟨hy, hmem y⟩⟩,
         Finset.mem_toList.mpr (Finset.mem_attach _ _), by simp [dFac]⟩)
@@ -641,10 +644,10 @@ theorem IsCommAssociationScheme.exists_primitiveIdempotentBasis [DecidableEq I]
   have hmul_star : U * star U = 1 := Matrix.mem_unitaryGroup_iff.mp hU
   let v : X → (I → ℂ) := fun y i ↦ d i y
   let S : Finset (I → ℂ) := Finset.univ.image v
-  let ind : S → X → ℂ := fun w y ↦ if v y = w.1 then 1 else 0
+  let ind : S → X → ℂ := fun w y ↦ if v y = w.val then 1 else 0
   let P : S → Matrix X X ℂ := fun w ↦ U * Matrix.diagonal (ind w) * star U
   have hP_mem : ∀ w : S, P w ∈ hA.boseMesnerSubmodule := fun w ↦
-    proj_mem_subalgebra_of_unitary_diag S w.1 v
+    proj_mem_subalgebra_of_unitary_diag S w.val v
       (fun y ↦ Finset.mem_image_of_mem v (Finset.mem_univ y)) U hU A hd
       hA.boseMesnerSubalgebra fun i ↦ hA.apply_mem_boseMesnerSubmodule i
   have hP_ne : ∀ w : S, P w ≠ 0 := fun ⟨w, hw⟩ h0 ↦ by
@@ -659,7 +662,7 @@ theorem IsCommAssociationScheme.exists_primitiveIdempotentBasis [DecidableEq I]
     dsimp [P]; simp only [star_mul, star_star, Matrix.mul_assoc]
     congr 2; rw [Matrix.star_eq_conjTranspose]; ext x y
     by_cases hxy : x = y
-    · subst hxy; dsimp [ind]; by_cases h : v x = w.1 <;> simp [h]
+    · subst hxy; dsimp [ind]; by_cases h : v x = w.val <;> simp [h]
     · simp [Matrix.conjTranspose_apply, hxy, Ne.symm hxy]
   have hP_mul : ∀ w₁ w₂ : S, P w₁ * P w₂ = if w₁ = w₂ then P w₁ else 0 := fun w₁ w₂ ↦ by
     have hmid : P w₁ * P w₂ =
@@ -672,7 +675,7 @@ theorem IsCommAssociationScheme.exists_primitiveIdempotentBasis [DecidableEq I]
     · simp only [h12, ↓reduceIte]
       have h0 : Matrix.diagonal (fun y : X ↦ ind w₁ y * ind w₂ y) = 0 := by
         ext x y; by_cases hxy : x = y
-        · subst hxy; dsimp [ind]; by_cases h1 : v x = w₁.1 <;> simp [h1, h12]
+        · subst hxy; dsimp [ind]; by_cases h1 : v x = w₁.val <;> simp [h1, h12]
         · simp [hxy]
       rw [h0, Matrix.mul_zero, Matrix.zero_mul]
   have hP_sum : ∑ w : S, P w = 1 := by
@@ -680,7 +683,7 @@ theorem IsCommAssociationScheme.exists_primitiveIdempotentBasis [DecidableEq I]
       ext x y; by_cases hxy : x = y
       · subst hxy; simp only [Matrix.sum_apply, Matrix.diagonal_apply_eq, Matrix.one_apply_eq]
         rw [Finset.sum_eq_single ⟨v x, Finset.mem_image_of_mem v (Finset.mem_univ x)⟩
-          (fun w _ hw ↦ by simp [ind, show v x ≠ w.1 from fun h ↦ hw (Subtype.ext h.symm)])
+          (fun w _ hw ↦ by simp [ind, show v x ≠ w.val from fun h ↦ hw (Subtype.ext h.symm)])
           (by simp)]; simp [ind]
       · simp [Matrix.sum_apply, Matrix.diagonal_apply_ne _ hxy, Matrix.one_apply_ne hxy]
     calc ∑ w : S, P w = U * (∑ w : S, Matrix.diagonal (ind w)) * star U := by
@@ -690,20 +693,20 @@ theorem IsCommAssociationScheme.exists_primitiveIdempotentBasis [DecidableEq I]
     refine le_antisymm (Submodule.span_le.mpr fun _ ⟨w, hw⟩ ↦ hw ▸ hP_mem w)
       (Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦ ?_)
     rw [← hi]
-    have hdiag_i : Matrix.diagonal (d i) = ∑ w : S, w.1 i • Matrix.diagonal (ind w) := by
+    have hdiag_i : Matrix.diagonal (d i) = ∑ w : S, w.val i • Matrix.diagonal (ind w) := by
       ext x y; by_cases hxy : x = y
       · subst hxy
         simp only [Matrix.diagonal_apply_eq, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
         rw [Finset.sum_eq_single ⟨v x, Finset.mem_image_of_mem v (Finset.mem_univ x)⟩
-          (fun w _ hw ↦ by simp [ind, show v x ≠ w.1 from fun h ↦ hw (Subtype.ext h.symm)])
+          (fun w _ hw ↦ by simp [ind, show v x ≠ w.val from fun h ↦ hw (Subtype.ext h.symm)])
           (by simp)]; simp [ind, v]
       · simp [Matrix.diagonal_apply_ne _ hxy, Matrix.sum_apply]
-    have hAi : A i = ∑ w : S, w.1 i • P w := by
+    have hAi : A i = ∑ w : S, w.val i • P w := by
       calc A i = U * (star U * A i * U) * star U := by
             simp only [Matrix.mul_assoc, hmul_star, Matrix.mul_one]
             rw [← Matrix.mul_assoc, hmul_star, Matrix.one_mul]
         _ = U * Matrix.diagonal (d i) * star U := by rw [hd i]
-        _ = ∑ w : S, w.1 i • P w := by
+        _ = ∑ w : S, w.val i • P w := by
             rw [hdiag_i]; simp only [P, Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul,
               Matrix.smul_mul]
     rw [hAi]
@@ -733,13 +736,13 @@ theorem IsCommAssociationScheme.exists_primitiveIdempotentBasis [DecidableEq I]
     have hsc : c0 w * c0 w - c0 w = 0 := (smul_eq_zero.mp hzero).resolve_right (hP_ne w)
     exact (mul_eq_zero.mp (by linear_combination hsc : c0 w * (c0 w - 1) = 0)).imp_right
       sub_eq_zero.mp
-  have hP_trace : ∀ w : S, (P w).trace = ((Finset.univ.filter fun y : X ↦ v y = w.1).card : ℂ) :=
+  have hP_trace : ∀ w : S, (P w).trace = ((Finset.univ.filter fun y : X ↦ v y = w.val).card : ℂ) :=
     fun w ↦ by
       have htr : (P w).trace = (Matrix.diagonal (ind w)).trace := by
         dsimp [P]; rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hstar_mul, Matrix.one_mul]
       rw [htr, Matrix.trace_diagonal]; simp [ind]
   let T : Finset S := Finset.univ.filter fun w : S ↦ c0 w = 1
-  have hsum_T : (∑ w ∈ T, (Finset.univ.filter fun y : X ↦ v y = w.1).card : ℕ) = 1 := by
+  have hsum_T : (∑ w ∈ T, (Finset.univ.filter fun y : X ↦ v y = w.val).card : ℕ) = 1 := by
     apply Nat.cast_injective (R := ℂ)
     rw [Nat.cast_sum, Nat.cast_one, ← he0_trace, ← hc0, Matrix.trace_sum]
     simp_rw [Matrix.trace_smul, hP_trace, smul_eq_mul]
@@ -751,7 +754,7 @@ theorem IsCommAssociationScheme.exists_primitiveIdempotentBasis [DecidableEq I]
       simp [h0]
   have hT_le : T.card ≤ 1 := by
     calc T.card = ∑ _w ∈ T, 1 := by simp
-      _ ≤ ∑ w ∈ T, (Finset.univ.filter fun y : X ↦ v y = w.1).card :=
+      _ ≤ ∑ w ∈ T, (Finset.univ.filter fun y : X ↦ v y = w.val).card :=
         Finset.sum_le_sum fun ⟨w, hw⟩ _ ↦
           let ⟨y, _, hy⟩ := Finset.mem_image.mp hw
           Finset.card_pos.mpr ⟨y, Finset.mem_filter.mpr ⟨Finset.mem_univ y, hy⟩⟩
@@ -781,38 +784,42 @@ theorem IsCommAssociationScheme.exists_starAlgEquiv_pi [DecidableEq I]
   have hA := hcomm.1; obtain ⟨E, hE⟩ := hcomm.exists_primitiveIdempotentBasis
   let bE := hE.toBasis
   have hval : ∀ M : hA.boseMesnerStarSubalgebra,
-      (M : Matrix X X ℂ) = ∑ i, bE.repr ⟨M.1, M.2⟩ i • E i := fun M ↦ by
-    have hs : (M : Matrix X X ℂ) = (∑ i, bE.repr ⟨M.1, M.2⟩ i • bE i : hA.boseMesnerSubmodule) :=
-      congr_arg Subtype.val (bE.sum_repr ⟨M.1, M.2⟩).symm
+      (M : Matrix X X ℂ) = ∑ i, bE.repr ⟨M.val, M.property⟩ i • E i := fun M ↦ by
+    have hs : (M : Matrix X X ℂ) =
+        (∑ i, bE.repr ⟨M.val, M.property⟩ i • bE i : hA.boseMesnerSubmodule) :=
+      congr_arg Subtype.val (bE.sum_repr ⟨M.val, M.property⟩).symm
     exact hs.trans (by
       rw [Submodule.coe_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [SetLike.val_smul, hE.coe_toBasis i])
   have hcoeff : ∀ (M : hA.boseMesnerStarSubalgebra) (c : I → ℂ),
-      (M : Matrix X X ℂ) = ∑ i, c i • E i → ∀ i, bE.repr ⟨M.1, M.2⟩ i = c i := fun M c hc i ↦ by
-    have hdiff : ∑ j, (bE.repr ⟨M.1, M.2⟩ j - c j) • E j = 0 := by
+      (M : Matrix X X ℂ) = ∑ i, c i • E i → ∀ i, bE.repr ⟨M.val, M.property⟩ i = c i :=
+          fun M c hc i ↦ by
+    have hdiff : ∑ j, (bE.repr ⟨M.val, M.property⟩ j - c j) • E j = 0 := by
       simp_rw [sub_smul, Finset.sum_sub_distrib]; exact sub_eq_zero.mpr ((hval M).symm.trans hc)
     exact sub_eq_zero.mp (Fintype.linearIndependent_iff.mp hE.linearIndependent _ hdiff i)
   let Ψ : hA.boseMesnerStarSubalgebra ≃⋆ₐ[ℂ] (I → ℂ) :=
-    { toFun := fun M i ↦ bE.repr ⟨M.1, M.2⟩ i
+    { toFun := fun M i ↦ bE.repr ⟨M.val, M.property⟩ i
       invFun := fun f ↦ ⟨∑ i, f i • E i,
         Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hE.mem_boseMesner i)⟩
       left_inv := fun M ↦ Subtype.ext (hval M).symm
       right_inv := fun f ↦ funext fun i ↦ hcoeff _ f rfl i
       map_mul' := fun M N ↦ funext fun i ↦ by
-        refine hcoeff (M * N) (fun j ↦ bE.repr ⟨M.1, M.2⟩ j * bE.repr ⟨N.1, N.2⟩ j) ?_ i
+        refine hcoeff (M * N)
+            (fun j ↦ bE.repr ⟨M.val, M.property⟩ j * bE.repr ⟨N.val, N.property⟩ j) ?_ i
         change (M : Matrix X X ℂ) * (N : Matrix X X ℂ) = _; conv_lhs => rw [hval M, hval N]
         rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [Finset.mul_sum]; simp_rw [Matrix.smul_mul, Matrix.mul_smul, hE.mul_eq]
         rw [Finset.sum_eq_single j (fun l _ hlj ↦ by simp [Ne.symm hlj]) (by simp)]
         simp [smul_smul]
       map_add' := fun M N ↦ funext fun i ↦ by
-        change bE.repr (⟨M.1, M.2⟩ + ⟨N.1, N.2⟩) i = bE.repr ⟨M.1, M.2⟩ i + bE.repr ⟨N.1, N.2⟩ i
-        rw [map_add, Finsupp.add_apply]
+        change bE.repr (⟨M.val, M.property⟩ + ⟨N.val, N.property⟩) i =
+            bE.repr ⟨M.val, M.property⟩ i + bE.repr ⟨N.val, N.property⟩ i
+        rw [map_add, add_apply]
       map_smul' := fun r M ↦ funext fun i ↦ by
-        change bE.repr (r • ⟨M.1, M.2⟩) i = r * bE.repr ⟨M.1, M.2⟩ i
-        rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+        change bE.repr (r • ⟨M.val, M.property⟩) i = r * bE.repr ⟨M.val, M.property⟩ i
+        rw [map_smul, smul_apply, smul_eq_mul]
       map_star' := fun M ↦ funext fun i ↦ by
-        refine hcoeff (star M) (fun j ↦ star (bE.repr ⟨M.1, M.2⟩ j)) ?_ i
+        refine hcoeff (star M) (fun j ↦ star (bE.repr ⟨M.val, M.property⟩ j)) ?_ i
         change (M : Matrix X X ℂ)ᴴ = _; conv_lhs => rw [hval M]
         rw [Matrix.conjTranspose_sum]
         exact Finset.sum_congr rfl fun j _ ↦ by

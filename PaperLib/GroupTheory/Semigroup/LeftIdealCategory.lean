@@ -70,6 +70,11 @@ functoriality of $\mathbb{L}(-)$:
   `Semigroup.LeftIdealCat.mapNormalCatIso`.
 - `Semigroup.not_isRegularSemigroup_int`, `Semigroup.rightZeroSemigroup_bool_idealCat_witnesses`,
   `Semigroup.not_injective_principalConeHom_leftZeroSemigroup_bool`.
+
+## References
+
+* C S Preenu, A R Rajan, K S Zeenath, *Partial Order in the Normal Category Arising from Normal
+  Bands*, arXiv:2105.01135 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -249,7 +254,7 @@ structure LeftIdealCat (S : Type u) [Semigroup S] where
   /-- Underlying subset $I \subseteq S$. -/
   carrier : Set S
   /-- Existence of an idempotent generator $e \in E(S)$ with $I = \mathrm{leftPrincipalIdeal}\ e$.
-  -/
+-/
   exists_idempotent' : ∃ e : S, IsIdempotentElem e ∧ carrier = leftPrincipalIdeal e
 
 /-- For an idempotent $e \in E(S)$, `leftPrincipalIdeal e` coincides with $\{s e \mid s \in S\}$. -/
@@ -300,9 +305,9 @@ noncomputable def genMem (I : LeftIdealCat S) : I.carrier :=
 @[simp, grind =] theorem coe_genMem (I : LeftIdealCat S) : (I.genMem : S) = I.gen := rfl
 
 /-- Right multiplication by `I.gen` acts as the identity on every element of `I.carrier`. -/
-theorem mul_gen_eq (I : LeftIdealCat S) (x : I.carrier) : x.1 * I.gen = x.1 :=
+theorem mul_gen_eq (I : LeftIdealCat S) (x : I.carrier) : x.val * I.gen = x.val :=
   I.isIdempotentElem_gen.mul_eq_left_of_greenLLE
-    (mem_leftPrincipalIdeal_iff.mp (I.carrier_eq_gen ▸ x.2))
+    (mem_leftPrincipalIdeal_iff.mp (I.carrier_eq_gen ▸ x.property))
 
 /-- A morphism $I \to J$ in $\mathbb{L}(S)$ is a map $I \to J$ given by right multiplication
 $x \mapsto x u$ for some $u \in S$. -/
@@ -311,15 +316,15 @@ structure Hom (I J : LeftIdealCat S) where
   /-- Underlying map between the carriers of $I$ and $J$. -/
   toFun : I.carrier → J.carrier
   /-- Existence of $u \in S$ representing `toFun` by right multiplication $x \mapsto x u$. -/
-  exists_mul_right' : ∃ u : S, ∀ x : I.carrier, (toFun x).1 = x.1 * u
+  exists_mul_right' : ∃ u : S, ∀ x : I.carrier, (toFun x).val = x.val * u
 
 /-- Every morphism in `LeftIdealCat S` is induced by right multiplication by some element of $S$. -/
 theorem Hom.exists_mul_right {I J : LeftIdealCat S} (f : Hom I J) :
-    ∃ u : S, ∀ x : I.carrier, (f.toFun x).1 = x.1 * u := f.exists_mul_right'
+    ∃ u : S, ∀ x : I.carrier, (f.toFun x).val = x.val * u := f.exists_mul_right'
 
 /-- Extensionality for morphisms in `LeftIdealCat S` by underlying values in $S$. -/
 theorem Hom.ext_val {I J : LeftIdealCat S} {f g : Hom I J}
-    (h : ∀ x : I.carrier, (f.toFun x).1 = (g.toFun x).1) : f = g :=
+    (h : ∀ x : I.carrier, (f.toFun x).val = (g.toFun x).val) : f = g :=
   Hom.ext (funext fun x ↦ Subtype.ext (h x))
 
 end GeneratorsAndHom
@@ -331,7 +336,7 @@ instance instSmallCategory (S : Type u) [Semigroup S] : SmallCategory (LeftIdeal
   Hom := Hom
   id I := ⟨id, let ⟨e, he, hI⟩ := I.exists_idempotent
     ⟨e, fun x ↦
-      (he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp (hI ▸ x.2))).symm⟩⟩
+      (he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp (hI ▸ x.property))).symm⟩⟩
   comp f g := ⟨g.toFun ∘ f.toFun,
     let ⟨u, hu⟩ := f.exists_mul_right; let ⟨v, hv⟩ := g.exists_mul_right
     ⟨u * v, fun x ↦ by rw [Function.comp_apply, hv, hu, mul_assoc]⟩⟩
@@ -343,19 +348,19 @@ instance instSubobjectCategory (S : Type u) [Semigroup S] :
   subLE_refl _ := Set.Subset.rfl
   subLE_trans h1 h2 := Set.Subset.trans h1 h2
   subLE_antisymm h1 h2 := LeftIdealCat.ext (Set.Subset.antisymm h1 h2)
-  incl {I _} h := ⟨fun x ↦ ⟨x.1, h x.2⟩, let ⟨e, he, hI⟩ := I.exists_idempotent
+  incl {I _} h := ⟨fun x ↦ ⟨x.val, h x.property⟩, let ⟨e, he, hI⟩ := I.exists_idempotent
     ⟨e, fun x ↦
-      (he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp (hI ▸ x.2))).symm⟩⟩
+      (he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp (hI ▸ x.property))).symm⟩⟩
   incl_refl _ := rfl
   incl_comp _ _ := rfl
   mono_incl _ := ⟨fun _ _ hEq ↦ Hom.ext_val fun x ↦ by
     have h0 := congrArg Subtype.val (congrFun (congrArg Hom.toFun hEq) x); exact h0⟩
   incl_of_comp {I _ _} _ _ k hk := by
-    have hval : ∀ x : I.carrier, (k.toFun x).1 = x.1 := fun x ↦ by
+    have hval : ∀ x : I.carrier, (k.toFun x).val = x.val := fun x ↦ by
       have h0 := congrArg Subtype.val (congrFun (congrArg Hom.toFun hk) x); exact h0
     refine ⟨fun s hs ↦ ?_, Hom.ext_val hval⟩
-    have hs_eq : (k.toFun ⟨s, hs⟩).1 = s := hval ⟨s, hs⟩
-    exact hs_eq ▸ (k.toFun ⟨s, hs⟩).2
+    have hs_eq : (k.toFun ⟨s, hs⟩).val = s := hval ⟨s, hs⟩
+    exact hs_eq ▸ (k.toFun ⟨s, hs⟩).property
 
 end CategoryInstances
 
@@ -371,11 +376,11 @@ variable {S : Type u} [Semigroup S]
 
 /-- Underlying value of `eqToHom h` on an element of `I.carrier`. -/
 theorem eqToHom_toFun_coe {I J : LeftIdealCat S} (h : I = J) (x : I.carrier) :
-    ((eqToHom h).toFun x).1 = x.1 := by cases h; rfl
+    ((eqToHom h).toFun x).val = x.val := by cases h; rfl
 
 /-- Any morphism `f : I ⟶ J` in `LeftIdealCat S` acts by right multiplication by `f(I.gen)`. -/
 theorem toFun_coe_eq_mul_genMem {I J : LeftIdealCat S} (f : I ⟶ J) (x : I.carrier) :
-    (f.toFun x).1 = x.1 * (f.toFun I.genMem).1 := by
+    (f.toFun x).val = x.val * (f.toFun I.genMem).val := by
   obtain ⟨u, hu⟩ := f.exists_mul_right
   rw [hu x, hu I.genMem, coe_genMem, ← mul_assoc, I.mul_gen_eq x]
 
@@ -390,7 +395,7 @@ theorem epi_of_surjective {I J : LeftIdealCat S} {f : I ⟶ J}
     subLE I J ↔ I.carrier ⊆ J.carrier := Iff.rfl
 
 @[simp, grind =] theorem incl_toFun_coe {I J : LeftIdealCat S} (h : subLE I J) (x : I.carrier) :
-    ((incl h).toFun x).1 = x.1 := rfl
+    ((incl h).toFun x).val = x.val := rfl
 
 /-- Object $S e \in \mathbb{L}(S)$ associated to an idempotent $e \in E(S)$. -/
 def mkObj {e : S} (he : IsIdempotentElem e) : LeftIdealCat S :=
@@ -421,19 +426,19 @@ theorem subLE_mkObj_iff {e f : S} (he : IsIdempotentElem e)
 $e u f = u$, acting by $x \mapsto x u$. -/
 def rMor {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f) (u : S)
     (hu : e * u * f = u) : mkObj he ⟶ mkObj hf where
-  toFun x := ⟨x.1 * u, mem_leftPrincipalIdeal_iff.mpr <| by
-    have hmul : (x.1 * u) * f = x.1 * u := by rw [mul_assoc, mul_right_of_idem_mul_idem hf hu]
-    exact hmul ▸ greenLLE_mul_left (x.1 * u) f⟩
+  toFun x := ⟨x.val * u, mem_leftPrincipalIdeal_iff.mpr <| by
+    have hmul : (x.val * u) * f = x.val * u := by rw [mul_assoc, mul_right_of_idem_mul_idem hf hu]
+    exact hmul ▸ greenLLE_mul_left (x.val * u) f⟩
   exists_mul_right' := ⟨u, fun _ ↦ rfl⟩
 
 @[simp, grind =] theorem rMor_toFun_coe {e f : S} (he : IsIdempotentElem e)
     (hf : IsIdempotentElem f) (u : S) (hu : e * u * f = u) (x : (mkObj he).carrier) :
-    ((rMor he hf u hu).toFun x).1 = x.1 * u := rfl
+    ((rMor he hf u hu).toFun x).val = x.val * u := rfl
 
 /-- The identity morphism on `mkObj he` is $r(e, e, e)$. -/
 theorem rMor_self {e : S} (he : IsIdempotentElem e) :
     rMor he he e (by rw [he.eq, he.eq]) = 𝟙 (mkObj he) :=
-  Hom.ext_val fun x ↦ he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.2)
+  Hom.ext_val fun x ↦ he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.property)
 
 /-- Composition formula $r(e, u, f) \gg r(f, v, h) = r(e, u v, h)$ in `LeftIdealCat S`. -/
 theorem rMor_comp_rMor {e f h : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
@@ -447,12 +452,12 @@ theorem rMor_comp_rMor {e f h : S} (he : IsIdempotentElem e) (hf : IsIdempotentE
 theorem incl_mkObj_eq_rMor {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (h : subLE (mkObj he) (mkObj hf)) : incl h = rMor he hf e
       (by rw [he.eq]; exact hf.mul_eq_left_of_greenLLE ((subLE_mkObj_iff he hf).mp h)) :=
-  Hom.ext_val fun x ↦ (he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.2)).symm
+  Hom.ext_val fun x ↦ (he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.property)).symm
 
 /-- Canonical multiplier $u = \varphi(e) \in e S f$ representing $\varphi : S e \to S f$. -/
 def homVal {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (φ : mkObj he ⟶ mkObj hf) : S :=
-  (φ.toFun ⟨e, mem_leftPrincipalIdeal_iff.mpr (GreenLLE.refl e)⟩).1
+  (φ.toFun ⟨e, mem_leftPrincipalIdeal_iff.mpr (GreenLLE.refl e)⟩).val
 
 /-- The canonical multiplier `homVal he hf φ` lies in $e S f$. -/
 theorem homVal_spec {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
@@ -460,9 +465,9 @@ theorem homVal_spec {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f
   let xe : (mkObj he).carrier := ⟨e, mem_leftPrincipalIdeal_iff.mpr (GreenLLE.refl e)⟩
   obtain ⟨u₀, hu₀⟩ := φ.exists_mul_right
   have he_l : e * homVal he hf φ = homVal he hf φ := by
-    change e * (φ.toFun xe).1 = (φ.toFun xe).1; rw [hu₀ xe, ← mul_assoc, he.eq]
+    change e * (φ.toFun xe).val = (φ.toFun xe).val; rw [hu₀ xe, ← mul_assoc, he.eq]
   have hf_r : homVal he hf φ * f = homVal he hf φ :=
-    hf.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp (φ.toFun xe).2)
+    hf.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp (φ.toFun xe).property)
   rw [he_l, hf_r]
 
 /-- Every morphism `φ : mkObj he ⟶ mkObj hf` is represented by `rMor` via `homVal`. -/
@@ -472,7 +477,7 @@ theorem rMor_homVal {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f
   obtain ⟨u₀, hu₀⟩ := φ.exists_mul_right
   exact Hom.ext_val fun x ↦ by
     rw [rMor_toFun_coe, homVal, hu₀ xe, ← mul_assoc,
-      he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.2), hu₀ x]
+      he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.property), hu₀ x]
 
 @[simp, grind =] theorem homVal_rMor {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (u : S) (hu : e * u * f = u) : homVal he hf (rMor he hf u hu) = u :=
@@ -496,7 +501,7 @@ theorem rMor_eq_iff {e f g h : S} (he : IsIdempotentElem e) (hf : IsIdempotentEl
   · refine ⟨(mkObj_eq_mkObj_iff he hg).mpr hLeg, (mkObj_eq_mkObj_iff hf hh).mpr hLfh,
       Hom.ext_val fun x ↦ ?_⟩
     simp only [comp_toFun, eqToHom_toFun_coe, rMor_toFun_coe]
-    rw [hv_eq, ← mul_assoc, hg.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.2)]
+    rw [hv_eq, ← mul_assoc, hg.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.property)]
 
 @[simp, grind =] theorem rMor_eq_rMor_same_iff {e f : S} (he : IsIdempotentElem e)
     (hf : IsIdempotentElem f) {u v : S} (hu : e * u * f = u) (hv : e * v * f = v) :
@@ -615,7 +620,7 @@ theorem LeftIdealCat.idealObj_eq_mkObj_of_greenL {a f : S} (hf : IsIdempotentEle
 components $x \mapsto x a$. -/
 def principalCone (a : S) : Cone (LeftIdealCat S) where
   vertex := LeftIdealCat.idealObj a
-  app _ := ⟨fun x ↦ ⟨x.1 * a, mem_leftPrincipalIdeal_iff.mpr (greenLLE_mul_left x.1 a)⟩,
+  app _ := ⟨fun x ↦ ⟨x.val * a, mem_leftPrincipalIdeal_iff.mpr (greenLLE_mul_left x.val a)⟩,
     ⟨a, fun _ ↦ rfl⟩⟩
   naturality' _ := rfl
   exists_isIso' := by
@@ -628,7 +633,7 @@ def principalCone (a : S) : Cone (LeftIdealCat S) where
     have _ : IsIso (LeftIdealCat.rMor he hf a hu) :=
       (LeftIdealCat.isIso_rMor_iff he hf hu).mpr ⟨hRe.symm, hLf.symm⟩
     have hEq : ({ toFun := fun x : (LeftIdealCat.mkObj he).carrier ↦
-                    (⟨x.1 * a, mem_leftPrincipalIdeal_iff.mpr (greenLLE_mul_left x.1 a)⟩ :
+                    (⟨x.val * a, mem_leftPrincipalIdeal_iff.mpr (greenLLE_mul_left x.val a)⟩ :
                       (LeftIdealCat.idealObj a).carrier)
                   exists_mul_right' := ⟨a, fun _ ↦ rfl⟩ } :
                     LeftIdealCat.mkObj he ⟶ LeftIdealCat.idealObj a) =
@@ -642,12 +647,13 @@ def principalCone (a : S) : Cone (LeftIdealCat S) where
     (principalCone a).vertex = LeftIdealCat.idealObj a := rfl
 
 @[simp, grind =] theorem principalCone_app_toFun_coe (a : S) (I : LeftIdealCat S)
-    (x : I.carrier) : (((principalCone a).app I).toFun x).1 = x.1 * a := rfl
+    (x : I.carrier) : (((principalCone a).app I).toFun x).val = x.val * a := rfl
 
 /-- For an idempotent $e \in E(S)$, the vertex component of `principalCone e` is the identity. -/
 theorem principalCone_app_vertex_of_isIdempotentElem {e : S} (he : IsIdempotentElem e) :
     (principalCone e).app (principalCone e).vertex = 𝟙 (principalCone e).vertex :=
-  LeftIdealCat.Hom.ext_val fun x ↦ he.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.2)
+  LeftIdealCat.Hom.ext_val fun x ↦ he.mul_eq_left_of_greenLLE
+      (mem_leftPrincipalIdeal_iff.mp x.property)
 
 /-- For any regular semigroup $S$, `LeftIdealCat S` carries a canonical `NormalCategory`
 structure. -/
@@ -713,7 +719,7 @@ theorem LeftIdealCat.im_rMor_carrier {e f : S} (he : IsIdempotentElem e) (hf : I
     greenLLE_iff_leftPrincipalIdeal_subset.mp
       ((mul_right_of_idem_mul_idem hf hu) ▸ greenLLE_mul_left u f)
   let p : LeftIdealCat.mkObj he ⟶ LeftIdealCat.idealObj u :=
-    ⟨fun x ↦ ⟨x.1 * u, mem_leftPrincipalIdeal_iff.mpr (greenLLE_mul_left x.1 u)⟩,
+    ⟨fun x ↦ ⟨x.val * u, mem_leftPrincipalIdeal_iff.mpr (greenLLE_mul_left x.val u)⟩,
       ⟨u, fun _ ↦ rfl⟩⟩
   have _ : Epi p := LeftIdealCat.epi_of_surjective fun ⟨y, hy⟩ ↦ by
     rcases greenLLE_cases (mem_leftPrincipalIdeal_iff.mp hy) with rfl | ⟨s, rfl⟩
@@ -750,8 +756,8 @@ theorem principalCone_mul (a b : S) :
   have hsub : subLE (principalCone (a * b)).vertex (principalCone b).vertex :=
     greenLLE_iff_leftPrincipalIdeal_subset.mp (greenLLE_mul_left a b)
   let p : (principalCone a).vertex ⟶ (principalCone (a * b)).vertex :=
-    ⟨fun x ↦ ⟨x.1 * b,
-        mem_leftPrincipalIdeal_iff.mpr ((mem_leftPrincipalIdeal_iff.mp x.2).mul_right b)⟩,
+    ⟨fun x ↦ ⟨x.val * b,
+        mem_leftPrincipalIdeal_iff.mpr ((mem_leftPrincipalIdeal_iff.mp x.property).mul_right b)⟩,
      ⟨b, fun _ ↦ rfl⟩⟩
   have _ : Epi p := LeftIdealCat.epi_of_surjective fun ⟨y, hy⟩ ↦ by
     rcases greenLLE_cases (mem_leftPrincipalIdeal_iff.mp hy) with rfl | ⟨s, rfl⟩
@@ -769,7 +775,7 @@ theorem principalCone_mul (a b : S) :
     change ((principalCone a).app I ≫
       epiPart ((principalCone b).app (principalCone a).vertex)) ≫ eqToHom hv = _
     rw [Category.assoc, hepi]
-  exact hcomp.trans (LeftIdealCat.Hom.ext_val fun x ↦ mul_assoc x.1 a b)
+  exact hcomp.trans (LeftIdealCat.Hom.ext_val fun x ↦ mul_assoc x.val a b)
 
 /-- Nambooripad's principal cone representation $\bar{\rho} : S \to_{\mathrm{n}*}
 \widehat{\mathbb{L}(S)}$ sending $a \mapsto r^a$. -/
@@ -798,7 +804,7 @@ theorem principalConeHom_injective_iff_isLeftReductive :
       LeftIdealCat.ext (greenL_iff_leftPrincipalIdeal_eq.mp hLab)
     refine hInj (Cone.ext_of_vertex_eq hv fun I ↦ LeftIdealCat.Hom.ext_val fun x ↦ ?_)
     rw [LeftIdealCat.comp_toFun, LeftIdealCat.eqToHom_toFun_coe, principalCone_app_toFun_coe,
-      principalCone_app_toFun_coe, hab x.1]
+      principalCone_app_toFun_coe, hab x.val]
   · obtain ⟨_, happ⟩ := Cone.ext_iff.mp hab
     refine hLR fun x ↦ ?_
     let xx : (LeftIdealCat.idealObj x).carrier :=
@@ -887,7 +893,7 @@ theorem principalCone_greenR_iff (hLR : IsLeftReductive S) {a b : S} :
 for a left reductive regular semigroup $S$. -/
 noncomputable def principalConeGreenRClassEquiv (hLR : IsLeftReductive S) (a : S) :
     greenRClass a ≃ greenRClass (principalCone a) :=
-  Equiv.ofBijective (fun x ↦ ⟨principalCone x.1, x.2.map principalConeHom⟩)
+  Equiv.ofBijective (fun x ↦ ⟨principalCone x.val, x.property.map principalConeHom⟩)
     ⟨fun _ _ hxy ↦ Subtype.ext
         (principalConeHom_injective_iff_isLeftReductive.mpr hLR (congrArg Subtype.val hxy)),
      fun ⟨γ, hγ⟩ ↦ by
@@ -896,7 +902,7 @@ noncomputable def principalConeGreenRClassEquiv (hLR : IsLeftReductive S) (a : S
 
 @[simp] theorem coe_principalConeGreenRClassEquiv_apply (hLR : IsLeftReductive S) (a : S)
     (x : greenRClass a) :
-    (principalConeGreenRClassEquiv hLR a x : Cone (LeftIdealCat S)) = principalCone x.1 := rfl
+    (principalConeGreenRClassEquiv hLR a x : Cone (LeftIdealCat S)) = principalCone x.val := rfl
 
 /-- Order embedding $S / \mathcal{R} \hookrightarrow_o \widehat{\mathbb{L}(S)} / \mathcal{R}$
 induced by `principalCone` for a left reductive regular semigroup $S$. -/
@@ -1006,13 +1012,13 @@ theorem Cone.leftIdealObj_gen_vertex {C : Type u} [Category.{v} C] [NormalCatego
     rw [Cone.leftIdealObj_carrier, Set.mem_ofPred_eq, hεcv]; exact subLE_refl c
   rw [(Cone.leftIdealObj c).carrier_eq_gen, mem_leftPrincipalIdeal_iff, cone_greenLLE_iff,
     hεcv] at hmem
-  exact subLE_antisymm (Cone.leftIdealObj c).genMem.2 hmem
+  exact subLE_antisymm (Cone.leftIdealObj c).genMem.property hmem
 
 /-- Every cone belonging to an object `I : LeftIdealCat (Cone C)` has vertex bounded by
 `I.gen.vertex`. -/
 theorem Cone.mem_leftIdeal_subLE_gen {C : Type u} [Category.{v} C] [NormalCategory C]
-    {I : LeftIdealCat (Cone C)} (x : I.carrier) : subLE x.1.vertex I.gen.vertex :=
-  cone_greenLLE_iff.mp (mem_leftPrincipalIdeal_iff.mp (I.carrier_eq_gen ▸ x.2))
+    {I : LeftIdealCat (Cone C)} (x : I.carrier) : subLE x.val.vertex I.gen.vertex :=
+  cone_greenLLE_iff.mp (mem_leftPrincipalIdeal_iff.mp (I.carrier_eq_gen ▸ x.property))
 
 private lemma compEpi_epiPart_comp_incl_eq {C : Type u} [Category.{v} C] [NormalCategory C]
     {c₁ c₂ : C} (γ : Cone C) (f : γ.vertex ⟶ c₁) (h : subLE c₁ c₂) :
@@ -1032,7 +1038,7 @@ noncomputable def coneLeftIdealCatNormalCatIso (C : Type u) [Category.{v} C] [No
   functor :=
     { obj := fun I ↦ I.gen.vertex
       map := fun {I _} φ ↦
-        (φ.toFun I.genMem).1.app I.gen.vertex ≫
+        (φ.toFun I.genMem).val.app I.gen.vertex ≫
           incl (Cone.mem_leftIdeal_subLE_gen (φ.toFun I.genMem))
       map_id := fun I ↦ by
         change I.gen.app I.gen.vertex ≫ incl (subLE_refl I.gen.vertex) = 𝟙 I.gen.vertex
@@ -1047,42 +1053,43 @@ noncomputable def coneLeftIdealCatNormalCatIso (C : Type u) [Category.{v} C] [No
   inverse :=
     { obj := Cone.leftIdealObj
       map := fun {c₁ c₂} f ↦
-        { toFun := fun x ↦ ⟨x.1.compEpi (epiPart (incl x.2 ≫ f)), im_subLE (incl x.2 ≫ f)⟩
+        { toFun := fun x ↦ ⟨x.val.compEpi (epiPart (incl x.property ≫ f)), im_subLE
+            (incl x.property ≫ f)⟩
           exists_mul_right' := by
             obtain ⟨ε₁, hε₁v, hε₁id⟩ := exists_idempotent_cone c₁
             let η : Cone C := ε₁.compEpi (eqToHom hε₁v ≫ epiPart f)
             have hηv : subLE η.vertex c₂ := im_subLE f
             refine ⟨η, fun x ↦ ?_⟩
-            have hγ : subLE x.1.vertex c₁ := x.2
-            have hε₁_app : ε₁.app x.1.vertex ≫ eqToHom hε₁v = incl hγ := by
+            have hγ : subLE x.val.vertex c₁ := x.property
+            have hε₁_app : ε₁.app x.val.vertex ≫ eqToHom hε₁v = incl hγ := by
               subst hε₁v; rw [eqToHom_refl, Category.comp_id, ← ε₁.naturality hγ, hε₁id,
                 Category.comp_id]
-            have hη_fac : η.app x.1.vertex ≫ incl hηv = incl hγ ≫ f := by
-              change (ε₁.app x.1.vertex ≫ eqToHom hε₁v ≫ epiPart f) ≫
+            have hη_fac : η.app x.val.vertex ≫ incl hηv = incl hγ ≫ f := by
+              change (ε₁.app x.val.vertex ≫ eqToHom hε₁v ≫ epiPart f) ≫
                 incl (im_subLE f) = _
-              rw [← Category.assoc (ε₁.app x.1.vertex) (eqToHom hε₁v), hε₁_app,
+              rw [← Category.assoc (ε₁.app x.val.vertex) (eqToHom hε₁v), hε₁_app,
                 Category.assoc, epiPart_comp_incl]
-            have hfac_tot : epiPart (η.app x.1.vertex) ≫
-                incl (subLE_trans (im_subLE (η.app x.1.vertex)) hηv) = incl hγ ≫ f := by
-              rw [← incl_comp (im_subLE (η.app x.1.vertex)) hηv, ← Category.assoc,
+            have hfac_tot : epiPart (η.app x.val.vertex) ≫
+                incl (subLE_trans (im_subLE (η.app x.val.vertex)) hηv) = incl hγ ≫ f := by
+              rw [← incl_comp (im_subLE (η.app x.val.vertex)) hηv, ← Category.assoc,
                 epiPart_comp_incl, hη_fac]
-            have hEpi : Epi (epiPart (η.app x.1.vertex)) := epi_epiPart (η.app x.1.vertex)
+            have hEpi : Epi (epiPart (η.app x.val.vertex)) := epi_epiPart (η.app x.val.vertex)
             refine Cone.ext_of_vertex_eq
-              (@im_eq_of_epi_comp_incl C _ _ _ _ _ _ (epiPart (η.app x.1.vertex)) hEpi _ hfac_tot)
+              (@im_eq_of_epi_comp_incl C _ _ _ _ _ _ (epiPart (η.app x.val.vertex)) hEpi _ hfac_tot)
               fun d ↦ ?_
-            change (x.1.app d ≫ epiPart (incl hγ ≫ f)) ≫ eqToHom _ =
-              x.1.app d ≫ epiPart (η.app x.1.vertex)
+            change (x.val.app d ≫ epiPart (incl hγ ≫ f)) ≫ eqToHom _ =
+              x.val.app d ≫ epiPart (η.app x.val.vertex)
             rw [Category.assoc,
-              @epiPart_eq_of_epi_comp_incl C _ _ _ _ _ _ (epiPart (η.app x.1.vertex)) hEpi _
+              @epiPart_eq_of_epi_comp_incl C _ _ _ _ _ _ (epiPart (η.app x.val.vertex)) hEpi _
                 hfac_tot] }
       map_id := fun c ↦ LeftIdealCat.Hom.ext_val fun x ↦ by
-        have hγ : subLE x.1.vertex c := x.2
-        have hfac : (𝟙 x.1.vertex) ≫ incl hγ = incl hγ ≫ 𝟙 c := by simp
+        have hγ : subLE x.val.vertex c := x.property
+        have hfac : (𝟙 x.val.vertex) ≫ incl hγ = incl hγ ≫ 𝟙 c := by simp
         refine Cone.ext_of_vertex_eq (im_eq_of_epi_comp_incl (𝟙 _) hγ hfac) fun d ↦ ?_
-        change (x.1.app d ≫ epiPart (incl hγ ≫ 𝟙 c)) ≫ eqToHom _ = x.1.app d
+        change (x.val.app d ≫ epiPart (incl hγ ≫ 𝟙 c)) ≫ eqToHom _ = x.val.app d
         rw [Category.assoc, epiPart_eq_of_epi_comp_incl (𝟙 _) hγ hfac, Category.comp_id]
       map_comp := fun {c₁ c₂ c₃} f g ↦ LeftIdealCat.Hom.ext_val fun x ↦ by
-        have hγ : subLE x.1.vertex c₁ := x.2
+        have hγ : subLE x.val.vertex c₁ := x.property
         have hassoc : (incl hγ ≫ f) ≫ g = incl hγ ≫ f ≫ g := Category.assoc _ _ _
         have him₁ := im_comp_eq (incl hγ ≫ f) g
         have him₂ := im_eq_of_hom_eq hassoc.symm
@@ -1094,35 +1101,35 @@ noncomputable def coneLeftIdealCatNormalCatIso (C : Type u) [Category.{v} C] [No
               = (epiPart (incl hγ ≫ f ≫ g) ≫ eqToHom him₂) ≫ eqToHom him₁ := by
                 rw [Category.assoc (epiPart _), eqToHom_trans]
             _ = _ := by rw [epiPart_eq_of_hom_eq hassoc.symm, epiPart_comp_eq (incl hγ ≫ f) g]
-        change (x.1.app d ≫ epiPart (incl hγ ≫ f ≫ g)) ≫ eqToHom him =
-          (x.1.app d ≫ epiPart (incl hγ ≫ f)) ≫
+        change (x.val.app d ≫ epiPart (incl hγ ≫ f ≫ g)) ≫ eqToHom him =
+          (x.val.app d ≫ epiPart (incl hγ ≫ f)) ≫
             epiPart (incl (im_subLE (incl hγ ≫ f)) ≫ g)
-        rw [Category.assoc (x.1.app d), hepi, Category.assoc] }
+        rw [Category.assoc (x.val.app d), hepi, Category.assoc] }
   inv_obj_functor I := by
     ext γ; rw [I.carrier_eq_gen, mem_leftPrincipalIdeal_iff, cone_greenLLE_iff]; rfl
   functor_obj_inv := Cone.leftIdealObj_gen_vertex
   inv_map_functor {I _} φ := LeftIdealCat.Hom.ext_val fun x ↦ by
-    let γ : Cone C := (φ.toFun I.genMem).1
+    let γ : Cone C := (φ.toFun I.genMem).val
     have hγ₂ := Cone.mem_leftIdeal_subLE_gen (φ.toFun I.genMem)
     simp only [LeftIdealCat.comp_toFun, LeftIdealCat.eqToHom_toFun_coe]
     have hI_eq : I = Cone.leftIdealObj I.gen.vertex := by
       ext δ; rw [I.carrier_eq_gen, mem_leftPrincipalIdeal_iff, cone_greenLLE_iff]; rfl
-    have hy_eq : ((eqToHom hI_eq).toFun x).1 = x.1 := LeftIdealCat.eqToHom_toFun_coe hI_eq x
+    have hy_eq : ((eqToHom hI_eq).toFun x).val = x.val := LeftIdealCat.eqToHom_toFun_coe hI_eq x
     generalize ((eqToHom hI_eq).toFun x) = y at hy_eq ⊢
     rcases y with ⟨y₁, hy₂⟩
     dsimp only at hy_eq
     subst hy_eq
-    change x.1.compEpi (epiPart (incl hy₂ ≫ γ.app I.gen.vertex ≫ incl hγ₂)) =
-      (φ.toFun x).1
+    change x.val.compEpi (epiPart (incl hy₂ ≫ γ.app I.gen.vertex ≫ incl hγ₂)) =
+      (φ.toFun x).val
     rw [LeftIdealCat.toFun_coe_eq_mul_genMem φ x, ← Category.assoc (incl hy₂),
       γ.naturality hy₂]
-    exact compEpi_epiPart_comp_incl_eq x.1 (γ.app x.1.vertex) hγ₂
+    exact compEpi_epiPart_comp_incl_eq x.val (γ.app x.val.vertex) hγ₂
   functor_map_inv {c₁ c₂} f := by
     let ε₁ := (Cone.leftIdealObj c₁).gen
     have hε₁_id := isIdempotentElem_cone_iff.mp (Cone.leftIdealObj c₁).isIdempotentElem_gen
     have hv₁ := Cone.leftIdealObj_gen_vertex c₁
     have hv₂ := Cone.leftIdealObj_gen_vertex c₂
-    have hε₁_sub : subLE ε₁.vertex c₁ := (Cone.leftIdealObj c₁).genMem.2
+    have hε₁_sub : subLE ε₁.vertex c₁ := (Cone.leftIdealObj c₁).genMem.property
     have hγ₂ : subLE (im (incl hε₁_sub ≫ f)) (Cone.leftIdealObj c₂).gen.vertex :=
       hv₂.symm ▸ im_subLE (incl hε₁_sub ≫ f)
     have hincl_eq : incl hγ₂ ≫ eqToHom hv₂ = incl (im_subLE (incl hε₁_sub ≫ f)) := by
@@ -1134,7 +1141,7 @@ noncomputable def coneLeftIdealCatNormalCatIso (C : Type u) [Category.{v} C] [No
     rw [hε₁_id, Category.id_comp, Category.assoc, hincl_eq, epiPart_comp_incl,
       incl_eq_eqToHom_of_eq hε₁_sub hv₁, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   isInclusionPreserving_functor := ⟨fun {I _} hIJ ↦ by
-    have hsub := Cone.mem_leftIdeal_subLE_gen ⟨I.gen, hIJ I.genMem.2⟩
+    have hsub := Cone.mem_leftIdeal_subLE_gen ⟨I.gen, hIJ I.genMem.property⟩
     refine ⟨hsub, ?_⟩
     change I.gen.app I.gen.vertex ≫ incl hsub = incl hsub
     rw [isIdempotentElem_cone_iff.mp I.isIdempotentElem_gen, Category.id_comp]⟩
@@ -1142,12 +1149,12 @@ noncomputable def coneLeftIdealCatNormalCatIso (C : Type u) [Category.{v} C] [No
     have hsub : subLE (Cone.leftIdealObj c₁) (Cone.leftIdealObj c₂) :=
       fun _ hγ ↦ subLE_trans hγ h
     refine ⟨hsub, LeftIdealCat.Hom.ext_val fun x ↦ ?_⟩
-    have hγ : subLE x.1.vertex c₁ := x.2
-    have hfac : (𝟙 x.1.vertex) ≫ incl (subLE_trans hγ h) = incl hγ ≫ incl h := by
+    have hγ : subLE x.val.vertex c₁ := x.property
+    have hfac : (𝟙 x.val.vertex) ≫ incl (subLE_trans hγ h) = incl hγ ≫ incl h := by
       rw [Category.id_comp, incl_comp]
     refine Cone.ext_of_vertex_eq
       (im_eq_of_epi_comp_incl (𝟙 _) (subLE_trans hγ h) hfac) fun d ↦ ?_
-    change (x.1.app d ≫ epiPart (incl hγ ≫ incl h)) ≫ eqToHom _ = x.1.app d
+    change (x.val.app d ≫ epiPart (incl hγ ≫ incl h)) ≫ eqToHom _ = x.val.app d
     rw [Category.assoc, epiPart_eq_of_epi_comp_incl (𝟙 _) (subLE_trans hγ h) hfac,
       Category.comp_id]⟩
 
@@ -1304,10 +1311,11 @@ theorem mapFunctor_map_rMor {S : Type u₁} {S' : Type u₂} [Semigroup S] [Semi
   have hval : homVal I.isIdempotentElem_gen J.isIdempotentElem_gen c = I.gen * u := by
     simp only [c, homVal, comp_toFun, eqToHom_toFun_coe, rMor_toFun_coe]
   refine Hom.ext_val fun x ↦ ?_
-  change x.1 * φ (homVal I.isIdempotentElem_gen J.isIdempotentElem_gen c) = _
+  change x.val * φ (homVal I.isIdempotentElem_gen J.isIdempotentElem_gen c) = _
   simp only [comp_toFun, eqToHom_toFun_coe, rMor_toFun_coe, hval, map_mul, ← mul_assoc]
-  have hx : x.1 * φ I.gen = x.1 :=
-    (I.isIdempotentElem_gen.map φ).mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.2)
+  have hx : x.val * φ I.gen = x.val :=
+    (I.isIdempotentElem_gen.map φ).mul_eq_left_of_greenLLE
+        (mem_leftPrincipalIdeal_iff.mp x.property)
   rw [hx]
 
 /-- Functoriality of `LeftIdealCat.mapFunctor` on the identity semigroup homomorphism. -/

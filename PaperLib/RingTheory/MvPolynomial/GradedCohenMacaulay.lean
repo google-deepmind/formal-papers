@@ -55,6 +55,11 @@ field `K` with respect to the standard total-degree grading `MvPolynomial.homoge
   local-to-global Cohen–Macaulay equivalence for homogeneous and monomial ideals.
 - `MvPolynomial.not_isCohenMacaulay_nonUnmixed_witness_fin_three`: concrete `ℚ[X₀, X₁, X₂]`
   height-unmixedness obstruction witness.
+
+## References
+
+* Yuriko Pitones, Enrique Reyes, Jonathan Toledo, *Monomial ideals of weighted oriented graphs*,
+  arXiv:1710.03785 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,7 @@ private lemma mem_idealOfVars_of_isHomogeneous_prime {K V : Type*} [Field K]
       rw [Finset.sum_eq_single 0]
       · intro d _ hd0
         have hdeg := (mem_homogeneousSubmodule d _).mp
-          (DirectSum.decompose (homogeneousSubmodule V K) f d).2
+          (DirectSum.decompose (homogeneousSubmodule V K) f d).property
         rw [constantCoeff_eq]
         exact hdeg.coeff_eq_zero (by simpa using hd0.symm)
       · intro hnot
@@ -114,7 +119,7 @@ private lemma mem_idealOfVars_of_isHomogeneous_prime {K V : Type*} [Field K]
       have hf0_deg : f0.totalDegree = 0 :=
         (totalDegree_zero_iff_isHomogeneous (p := f0)).mpr
           ((mem_homogeneousSubmodule 0 f0).mp
-            (DirectSum.decompose (homogeneousSubmodule V K) f 0).2)
+            (DirectSum.decompose (homogeneousSubmodule V K) f 0).property)
       calc f0 = C (f0.coeff 0) := totalDegree_eq_zero_iff_eq_C.mp hf0_deg
         _ = C (constantCoeff f0) := by rw [constantCoeff_eq]
         _ = C (constantCoeff f) := by rw [hcc0]
@@ -175,14 +180,14 @@ theorem IsHomogeneous.connectedSpace_primeSpectrum_quotient {K V : Type*} [Field
             have hg0_deg : g0.totalDegree = 0 :=
               (totalDegree_zero_iff_isHomogeneous (p := g0)).mpr
                 ((mem_homogeneousSubmodule 0 g0).mp
-                  (DirectSum.decompose (homogeneousSubmodule V K) g 0).2)
+                  (DirectSum.decompose (homogeneousSubmodule V K) g 0).property)
             have hcc0 : constantCoeff g0 = constantCoeff g := by
               conv_rhs =>
                 rw [← DirectSum.sum_support_decompose (homogeneousSubmodule V K) g, map_sum]
               rw [Finset.sum_eq_single 0]
               · intro k _ hk0
                 have hdeg := (mem_homogeneousSubmodule k _).mp
-                  (DirectSum.decompose (homogeneousSubmodule V K) g k).2
+                  (DirectSum.decompose (homogeneousSubmodule V K) g k).property
                 rw [constantCoeff_eq]
                 exact hdeg.coeff_eq_zero (by simpa using hk0.symm)
               · intro hnot
@@ -397,7 +402,7 @@ theorem IsHomogeneous.isHeightUnmixed_of_isCohenMacaulay_quotient {K V : Type*} 
         have : P.IsPrime := Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective hp_ker
         have hP_min : P ∈ minimalPrimes R := by
           refine ⟨⟨this, bot_le⟩, fun Q ⟨hQ, _⟩ hQP ↦ ?_⟩
-          have hQp_prime : (Q.comap f).IsPrime := Ideal.comap_isPrime f Q
+          have hQp_prime : (Q.comap f).IsPrime := Ideal.comap_isPrime Q f
           have hIQ : I ≤ Q.comap f := (Ideal.mk_ker (I := I)).symm.trans_le (Ideal.ker_le_comap f)
           have hQ_le_p : Q.comap f ≤ p := by
             calc Q.comap f ≤ P.comap f := Ideal.comap_mono hQP
@@ -451,7 +456,7 @@ private lemma span_bounded_compl_quotient {K : Type u} {V : Type v} [Field K] [F
   have : Fintype V := Fintype.ofFinite V
   let mons : Finset (V →₀ ℕ) :=
     (Finset.univ : Finset (V → Fin N)).image fun e ↦
-      Finsupp.equivFunOnFinite.symm fun v ↦ (e v).1
+      Finsupp.equivFunOnFinite.symm fun v ↦ (e v).val
   refine ⟨mons, ?_⟩
   rw [_root_.eq_top_iff]
   rintro x -
@@ -576,37 +581,37 @@ private theorem span_over_poly_of_homog_quotient {K : Type u} {V : Type v} [Fiel
         rwa [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add] at hdec
       obtain ⟨t, coeff, elem, hsum_b⟩ := Submodule.mem_span_set'.mp hb_n
       have hb_n_eq : b_n = ∑ k : Fin t,
-          if (hfs_pos (elem k).1 (elem k).2).choose ≤ n then
+          if (hfs_pos (elem k).val (elem k).property).choose ≤ n then
             ((DirectSum.decompose (homogeneousSubmodule V K) (coeff k)
-                (n - (hfs_pos (elem k).1 (elem k).2).choose) : S) * (elem k).1)
+                (n - (hfs_pos (elem k).val (elem k).property).choose) : S) * (elem k).val)
           else 0 := by
         have h1 : b_n = (DirectSum.decompose (homogeneousSubmodule V K) b_n n : S) := by
           dsimp [b_n]
           rw [DirectSum.decompose_coe, DirectSum.of_eq_same]
         rw [h1, ← hsum_b, decompose_finset_sum_val]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        have hspec := (hfs_pos (elem k).1 (elem k).2).choose_spec
+        have hspec := (hfs_pos (elem k).val (elem k).property).choose_spec
         change ((DirectSum.decompose (homogeneousSubmodule V K)
-          (coeff k * (elem k).1) n : homogeneousSubmodule V K n) : S) = _
+          (coeff k * (elem k).val) n : homogeneousSubmodule V K n) : S) = _
         rw [DirectSum.coe_decompose_mul_of_right_mem _ n hspec.2]
       have hb_n_mem : Ideal.Quotient.mk I b_n ∈ M := by
         rw [hb_n_eq, map_sum]
         refine M.sum_mem fun k _ ↦ ?_
         split_ifs with hle
-        · have hspec := (hfs_pos (elem k).1 (elem k).2).choose_spec
-          have hlt : n - (hfs_pos (elem k).1 (elem k).2).choose < n := by
-            have hd_pos : 0 < (hfs_pos (elem k).1 (elem k).2).choose := hspec.1
+        · have hspec := (hfs_pos (elem k).val (elem k).property).choose_spec
+          have hlt : n - (hfs_pos (elem k).val (elem k).property).choose < n := by
+            have hd_pos : 0 < (hfs_pos (elem k).val (elem k).property).choose := hspec.1
             omega
           have hcoeff_M : Ideal.Quotient.mk I (DirectSum.decompose (homogeneousSubmodule V K)
-              (coeff k) (n - (hfs_pos (elem k).1 (elem k).2).choose) : S) ∈ M :=
+              (coeff k) (n - (hfs_pos (elem k).val (elem k).property).choose) : S) ∈ M :=
             ih _ hlt _ (SetLike.coe_mem _)
-          obtain ⟨i, hi_len, hi_eq⟩ := List.mem_iff_getElem.mp (elem k).2
+          obtain ⟨i, hi_len, hi_eq⟩ := List.mem_iff_getElem.mp (elem k).property
           have hmul_eq : Ideal.Quotient.mk I
               ((DirectSum.decompose (homogeneousSubmodule V K) (coeff k)
-                  (n - (hfs_pos (elem k).1 (elem k).2).choose) : S) * (elem k).1) =
+                  (n - (hfs_pos (elem k).val (elem k).property).choose) : S) * (elem k).val) =
               (X (⟨i, hi_len⟩ : Fin fs.length) : P) •
                 Ideal.Quotient.mk I (DirectSum.decompose (homogeneousSubmodule V K) (coeff k)
-                  (n - (hfs_pos (elem k).1 (elem k).2).choose) : S) := by
+                  (n - (hfs_pos (elem k).val (elem k).property).choose) : S) := by
             rw [smul_evalHomogList_quot]
             change _ = (evalHomogList fs (X ⟨i, hi_len⟩)) • _
             rw [evalHomogList, aeval_X]
@@ -974,7 +979,7 @@ private lemma exists_homog_regular_list_quotient {K : Type u} {V : Type v} [Fiel
       have hle_sum : 𝔪.depth (ModuleCat.of S (S ⧸ J)) + (k : ℕ∞) ≥ (d : ℕ∞) :=
         hdepth_quot ▸ hd
       by_contra h0
-      have hz : 𝔪.depth (ModuleCat.of S (S ⧸ J)) = 0 := le_zero_iff.mp (not_lt.mp h0)
+      have hz : 𝔪.depth (ModuleCat.of S (S ⧸ J)) = 0 := nonpos_iff_eq_zero.mp (not_lt.mp h0)
       rw [hz, zero_add] at hle_sum
       exact not_lt_of_ge hle_sum hk_lt
     have hfin : (associatedPrimes S (S ⧸ J)).Finite := associatedPrimes.finite S (S ⧸ J)
@@ -1190,7 +1195,7 @@ theorem IsHomogeneous.isCohenMacaulay_quotient_iff_depth_eq_ringKrullDim {K : Ty
     obtain ⟨mons, hspan_K⟩ := span_bounded_compl_quotient hpow
     obtain ⟨b_idx, hb_sub, hb_span, hb_indep⟩ := exists_linearIndependent K
       ((fun e ↦ Ideal.Quotient.mk H (monomial e (1 : K))) '' (mons : Set (V →₀ ℕ)))
-    have hlift : ∀ x : b_idx, ∃ e ∈ mons, Ideal.Quotient.mk H (monomial e (1 : K)) = x.1 := by
+    have hlift : ∀ x : b_idx, ∃ e ∈ mons, Ideal.Quotient.mk H (monomial e (1 : K)) = x.val := by
       rintro ⟨x, hx⟩
       obtain ⟨e, he, rfl⟩ := hb_sub hx
       exact ⟨e, he, rfl⟩
@@ -1207,12 +1212,12 @@ theorem IsHomogeneous.isCohenMacaulay_quotient_iff_depth_eq_ringKrullDim {K : Ty
       exact ⟨(liftE ⟨x, hxb⟩).degree,
         (mem_homogeneousSubmodule _ _).mpr (isHomogeneous_monomial 1 rfl)⟩
     have hus_mk (j : Fin us.length) :
-        Ideal.Quotient.mk H us[j] = bFin.toList[j.1]'(by simpa [us] using j.2) := by
+        Ideal.Quotient.mk H us[j] = bFin.toList[j.val]'(by simpa [us] using j.isLt) := by
       have hget : us[j] =
-          (if hx : bFin.toList[j.1]'(by simpa [us] using j.2) ∈ b_idx then
+          (if hx : bFin.toList[j.val]'(by simpa [us] using j.isLt) ∈ b_idx then
             monomial (liftE ⟨_, hx⟩) (1 : K) else 0) := by
         simp [us]
-      have hxb : bFin.toList[j.1]'(by simpa [us] using j.2) ∈ b_idx :=
+      have hxb : bFin.toList[j.val]'(by simpa [us] using j.isLt) ∈ b_idx :=
         hb_fin.mem_toFinset.mp (Finset.mem_toList.mp (List.getElem_mem _))
       rw [hget, dite_eq_left hxb]
       exact hliftE_eq ⟨_, hxb⟩
@@ -1234,11 +1239,11 @@ theorem IsHomogeneous.isCohenMacaulay_quotient_iff_depth_eq_ringKrullDim {K : Ty
     have hus_indep : LinearIndependent K fun j : Fin us.length ↦
         Ideal.Quotient.mk H us[j] := by
       let f_idx : Fin us.length → b_idx := fun j ↦
-        ⟨bFin.toList[j.1]'(by simpa [us] using j.2),
+        ⟨bFin.toList[j.val]'(by simpa [us] using j.isLt),
           hb_fin.mem_toFinset.mp (Finset.mem_toList.mp (List.getElem_mem _))⟩
       have hf_inj : Function.Injective f_idx := fun j₁ j₂ heq ↦ by
-        have h1 : bFin.toList[j₁.1]'(by simpa [us] using j₁.2) =
-            bFin.toList[j₂.1]'(by simpa [us] using j₂.2) := congrArg Subtype.val heq
+        have h1 : bFin.toList[j₁.val]'(by simpa [us] using j₁.isLt) =
+            bFin.toList[j₂.val]'(by simpa [us] using j₂.isLt) := congrArg Subtype.val heq
         exact Fin.ext ((List.Nodup.getElem_inj_iff (Finset.nodup_toList bFin)).mp h1)
       have hcomp : (fun j : Fin us.length ↦ Ideal.Quotient.mk H us[j]) =
           (Subtype.val : b_idx → S ⧸ H) ∘ f_idx := by

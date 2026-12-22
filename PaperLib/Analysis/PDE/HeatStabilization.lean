@@ -55,6 +55,12 @@ data in terms of the Euclidean ball-average operator `TauCeti.ballAverage`:
 * `PDE.tendsto_iSup_abs_heatCauchyPotential_sub_atTop_iff_ballAverage`,
   `PDE.tendsto_iSup_abs_heatCauchyPotential_atTop_iff_ballAverage`: Kamin uniform stabilization
   criterion.
+
+## References
+
+* Dong-Ho Tsai, *Prescribing Oscillation Behavior of Solutions to the Heat Equation on
+  $\mathbb{R}^n$ via the Initial Data and its Average Integral*, arXiv:2103.06448 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +140,7 @@ private theorem gaussian_monomial_eq_heatKernel {τ : ℝ} (hτ : 0 < τ) (j : �
   set t : ℝ := τ ^ 2 / (4 * a)
   have ht : 0 < t := by positivity
   have hexp : (Real.exp (-‖y‖ ^ 2 / τ ^ 2)) ^ (j + 1) = Real.exp (-‖y‖ ^ 2 / (4 * t)) := by
-    rw [← Real.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     dsimp only [a, t]
     field_simp [ha.ne', hτ.ne']

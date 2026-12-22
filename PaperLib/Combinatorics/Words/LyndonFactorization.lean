@@ -39,6 +39,11 @@ a linearly ordered alphabet (`List α`, `[LinearOrder α]`):
   `List.existsUnique_isLyndonFactorization`, `List.lyndonFactorization`,
   `List.isLyndonFactorization_lyndonFactorization`
 - `List.isLyndon_iff_singleton_or_exists_append_lt`, `List.isLyndon_split_longest_suffix`
+
+## References
+
+* Hossein Teimoori Faal, *On Lyndon-Word Representable Graphs*, arXiv:2205.13752 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

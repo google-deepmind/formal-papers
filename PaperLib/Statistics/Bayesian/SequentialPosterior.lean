@@ -61,6 +61,12 @@ recursions, and Bayesian threshold stopping times:
   `ProbabilityTheory.lt_of_lt_bayesThresholdTime`,
   `ProbabilityTheory.ae_ne_top_bayesThresholdTime`,
   `ProbabilityTheory.stoppedValue_bayesThresholdTime_le`.
+
+## References
+
+* Aneesh Raghavan, M. Umar B. Niazi, Karl H. Johansson, *Sequential Binary Hypothesis Testing
+  with Competing Agents under Information Asymmetry*, arXiv:2504.02743 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 open Filter Finset Function MeasureTheory Set Topology
@@ -463,8 +469,8 @@ public theorem posteriorProb_ae_eq_discretePosteriorProb {Ω : Type*} {mΩ : Mea
   refine (ae_eq_condExp_of_forall_setIntegral_eq ((prefixFiltration Y hY).le n)
     ((integrable_const (1 : ℝ)).indicator hA) (fun _ _ _ ↦ hpost_int.integrableOn)
     (fun F hF _ ↦ ?_) hpost_meas.aestronglyMeasurable).symm
-  let π : Ω → (Fin n → S) := fun ω i ↦ Y i.1 ω
-  have hπ_meas : Measurable π := measurable_pi_iff.mpr fun i ↦ hY i.1
+  let π : Ω → (Fin n → S) := fun ω i ↦ Y i.val ω
+  have hπ_meas : Measurable π := measurable_pi_iff.mpr fun i ↦ hY i.val
   have hle_comap : prefixFiltration Y hY n ≤ MeasurableSpace.comap π inferInstance := by
     rw [prefixFiltration_def]
     refine iSup₂_le fun k hk ↦ Measurable.comap_le ?_
@@ -472,15 +478,15 @@ public theorem posteriorProb_ae_eq_discretePosteriorProb {Ω : Type*} {mΩ : Mea
     exact (measurable_pi_apply (⟨k, hk⟩ : Fin n)).comp (comap_measurable π)
   obtain ⟨E, hE_meas, rfl⟩ := hle_comap F hF
   have hmap₀ : Q₀.map π = Measure.pi (fun _ : Fin n ↦ f₀.toMeasure) := by
-    have hind' : iIndepFun (fun (i : Fin n) ω ↦ Y i.1 ω) Q₀ := hind₀.precomp Fin.val_injective
+    have hind' : iIndepFun (fun (i : Fin n) ω ↦ Y i.val ω) Q₀ := hind₀.precomp Fin.val_injective
     dsimp only [π]
-    rw [(iIndepFun_iff_map_fun_eq_pi_map (fun (i : Fin n) ↦ (hY i.1).aemeasurable)).mp hind']
-    exact congrArg Measure.pi (funext fun i ↦ hlaw₀ i.1)
+    rw [(iIndepFun_iff_map_fun_eq_pi_map (fun (i : Fin n) ↦ (hY i.val).aemeasurable)).mp hind']
+    exact congrArg Measure.pi (funext fun i ↦ hlaw₀ i.val)
   have hmap₁ : Q₁.map π = Measure.pi (fun _ : Fin n ↦ f₁.toMeasure) := by
-    have hind' : iIndepFun (fun (i : Fin n) ω ↦ Y i.1 ω) Q₁ := hind₁.precomp Fin.val_injective
+    have hind' : iIndepFun (fun (i : Fin n) ω ↦ Y i.val ω) Q₁ := hind₁.precomp Fin.val_injective
     dsimp only [π]
-    rw [(iIndepFun_iff_map_fun_eq_pi_map (fun (i : Fin n) ↦ (hY i.1).aemeasurable)).mp hind']
-    exact congrArg Measure.pi (funext fun i ↦ hlaw₁ i.1)
+    rw [(iIndepFun_iff_map_fun_eq_pi_map (fun (i : Fin n) ↦ (hY i.val).aemeasurable)).mp hind']
+    exact congrArg Measure.pi (funext fun i ↦ hlaw₁ i.val)
   let w₀ : (Fin n → S) → ℝ := fun u ↦ p₀ * ∏ i : Fin n, (f₀ (u i)).toReal
   let w₁ : (Fin n → S) → ℝ := fun u ↦ p₁ * ∏ i : Fin n, (f₁ (u i)).toReal
   let g : (Fin n → S) → ℝ := fun u ↦ w₁ u / (w₀ u + w₁ u)
@@ -569,12 +575,12 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
 /-- First iteration `n ≥ 1` at which `min (π n ω) (1 - π n ω) ≤ β` (or `⊤` if never). -/
 @[expose]
 public noncomputable def bayesThresholdTime (π : ℕ → Ω → ℝ) (β : ℝ) (ω : Ω) : WithTop ℕ :=
-  hittingAfter (fun n ω' ↦ min (π n ω') (1 - π n ω')) (Set.Iic β) 1 ω
+  Function.hittingAfter (fun n ↦ min (π n ω) (1 - π n ω)) (Set.Iic β) 1
 
 /-- Definitional unfolding of `ProbabilityTheory.bayesThresholdTime`. -/
 public theorem bayesThresholdTime_def (π : ℕ → Ω → ℝ) (β : ℝ) (ω : Ω) :
     bayesThresholdTime π β ω =
-      hittingAfter (fun n ω' ↦ min (π n ω') (1 - π n ω')) (Set.Iic β) 1 ω :=
+      Function.hittingAfter (fun n ↦ min (π n ω) (1 - π n ω)) (Set.Iic β) 1 :=
   rfl
 
 /-- `bayesThresholdTime π β` is an `ℱ`-stopping time whenever `π` is `ℱ`-strongly adapted. -/
@@ -589,7 +595,7 @@ public theorem isStoppingTime_bayesThresholdTime {ℱ : Filtration ℕ mΩ} {π 
 public theorem one_le_bayesThresholdTime (π : ℕ → Ω → ℝ) (β : ℝ) (ω : Ω) :
     (1 : WithTop ℕ) ≤ bayesThresholdTime π β ω := by
   rw [bayesThresholdTime_def]
-  exact le_hittingAfter ω
+  exact Function.start_le_hittingAfter _ _ _
 
 /-- Strictly before `bayesThresholdTime π β ω` (for `1 ≤ k`), both `π k ω` and `1 - π k ω`
 exceed `β`. -/
@@ -597,7 +603,7 @@ public theorem lt_of_lt_bayesThresholdTime {π : ℕ → Ω → ℝ} {β : ℝ} 
     (hk : (k : WithTop ℕ) < bayesThresholdTime π β ω) :
     β < π k ω ∧ β < 1 - π k ω := by
   rw [bayesThresholdTime_def] at hk
-  have hnot := notMem_of_lt_hittingAfter hk hk1
+  have hnot := Function.notMem_of_lt_hittingAfter hk1 hk
   simp only [Set.mem_Iic, not_le, lt_min_iff] at hnot
   exact hnot
 
@@ -608,7 +614,7 @@ public theorem ae_ne_top_bayesThresholdTime {P : Measure Ω} [IsFiniteMeasure P]
     (hA_id : IsAsymptoticallyIdentifiable P ℱ A) {β : ℝ} (hβ : 0 < β) :
     ∀ᵐ ω ∂P, bayesThresholdTime (posteriorProb P ℱ A) β ω ≠ ⊤ := by
   filter_upwards [hA_id.eventually_posteriorProb_lt_or hA_meas hβ] with ω ⟨N, hN⟩
-  rw [bayesThresholdTime_def, ne_eq, hittingAfter_eq_top_iff]
+  rw [bayesThresholdTime_def, ne_eq, Function.hittingAfter_eq_top_iff]
   push Not
   refine ⟨max N 1 + 1, by omega, ?_⟩
   rcases hN (max N 1 + 1) (by omega) with hlt | hlt
@@ -622,7 +628,7 @@ public theorem stoppedValue_bayesThresholdTime_le {π : ℕ → Ω → ℝ} {β 
     min (stoppedValue π (bayesThresholdTime π β) ω)
       (1 - stoppedValue π (bayesThresholdTime π β) ω) ≤ β := by
   simp_rw [bayesThresholdTime_def] at hfin ⊢
-  exact hittingAfter_mem_set_of_ne_top hfin
+  exact Function.hittingAfter_mem_of_ne_top hfin
 
 end StoppingTime
 

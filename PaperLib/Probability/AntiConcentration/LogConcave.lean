@@ -80,6 +80,11 @@ Proposition 2.1):
   `ProbabilityTheory.uniform_Icc_fin2_weighted_sum_witness`,
   `ProbabilityTheory.uniform_Icc_zero_coeff_sharpness_witness`,
   `ProbabilityTheory.bimodal_non_logConcave_counterexample_witness`.
+
+## References
+
+* Lisa Sauermann, Zixuan Xu, *Improved lower bound for hypercube edge slicing*, arXiv:2510.16592
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -724,8 +729,8 @@ private lemma isLogConcaveDensity_densityConv {f g : ℝ → ℝ} (hf_meas : Mea
     (hf_meas.ennreal_ofReal.comp measurable_snd).mul
       (hg_meas.ennreal_ofReal.comp (measurable_fst.sub measurable_snd))
   have hK_lc : TauCeti.LogConcave K :=
-    (hf.logConcave.comp_linearMap (LinearMap.snd ℝ ℝ ℝ)).mul
-      (hg.logConcave.comp_linearMap (LinearMap.fst ℝ ℝ ℝ - LinearMap.snd ℝ ℝ ℝ))
+    (hf.logConcave.comp_affineMap (LinearMap.snd ℝ ℝ ℝ).toAffineMap).mul
+      (hg.logConcave.comp_affineMap (LinearMap.fst ℝ ℝ ℝ - LinearMap.snd ℝ ℝ ℝ).toAffineMap)
   have hm_lc := hK_lc.lintegral_prod_right
     (fun _ h0 h1 ↦ TauCeti.hasPrekopaLeindler_volume ℝ h0 h1) hK_meas
   have hm_eq : (fun z : ℝ ↦ ∫⁻ y : ℝ, K (z, y)) =
@@ -889,14 +894,14 @@ theorem iIndepFun.isLogConcaveMeasure_map_sum {ι Ω : Type*} [MeasurableSpace �
     (hlc : ∀ i ∈ s, MeasureTheory.IsLogConcaveMeasure (P.map (X i))) :
     MeasureTheory.IsLogConcaveMeasure (P.map fun ω ↦ ∑ i ∈ s, X i ω) := by
   let _ : Nonempty s := hs.to_subtype
-  let Y : s → Ω → ℝ := fun i ω ↦ X i.1 ω
+  let Y : s → Ω → ℝ := fun i ω ↦ X i.val ω
   have hY_indep : iIndepFun Y P := hIndep.precomp Subtype.coe_injective
-  have hY_law : ∀ i : s, HasLaw (Y i) (P.map (Y i)) P := fun i ↦ ⟨hX i.1 i.2, rfl⟩
+  have hY_law : ∀ i : s, HasLaw (Y i) (P.map (Y i)) P := fun i ↦ ⟨hX i.val i.property, rfl⟩
   have hsum_law := InformationTheory.hasLaw_sum_of_iIndepFun hY_indep hY_law
   have hsum_eq : (fun ω ↦ ∑ i ∈ s, X i ω) = fun ω ↦ ∑ i : s, Y i ω := by
     ext ω; exact (Finset.sum_attach s (fun i ↦ X i ω)).symm
   rw [hsum_eq, hsum_law.map_eq]
-  exact MeasureTheory.IsLogConcaveMeasure.piMeasureConv fun i ↦ hlc i.1 i.2
+  exact MeasureTheory.IsLogConcaveMeasure.piMeasureConv fun i ↦ hlc i.val i.property
 
 /-- Interval anti-concentration for a nonempty finite sum of independent random variables with
 log-concave marginals. -/

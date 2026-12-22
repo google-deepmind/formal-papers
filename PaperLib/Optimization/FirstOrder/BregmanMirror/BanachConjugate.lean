@@ -6,7 +6,7 @@ module
 
 public import PaperLib.Optimization.Convex.FenchelRockafellar
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!

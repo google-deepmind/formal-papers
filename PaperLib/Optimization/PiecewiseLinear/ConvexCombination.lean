@@ -39,6 +39,12 @@ interval subdivisions `IntervalSubdivision a b`.
 - **Non-vacuity and sharpness witnesses**: `Optimization.pwlEnvelopeMILP_quad_twoCell_witness`,
   `Optimization.exists_pwlMILP_failure_without_nonneg`,
   `Optimization.minlpToMilpPwlRelax_quad_witness`.
+
+## References
+
+* Viktoriya Nikitina, Sergejs Rogovs, Matthias Gerdts, *Piecewise linear value function
+  approximations in nonlinear dynamic scheduling problems with VTOLs*, arXiv:2303.03351 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

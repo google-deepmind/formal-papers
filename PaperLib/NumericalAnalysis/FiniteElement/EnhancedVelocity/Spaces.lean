@@ -45,7 +45,7 @@ are established in `PaperLib.NumericalAnalysis.FiniteElement.EnhancedVelocity.Di
   `PaperLib.FiniteElement.boundaryNormalFlux`:
   normal-flux DOFs, enhanced velocity space $V_h \subset L^2(\Omega; \mathbb{R}^{n+1})$, discrete
   divergence $\nabla \cdot \mathbf{u}_h$, and boundary normal flux.
--/
+* References: Yerlan Amanbek, Mary F. Wheeler, arXiv:1812.04809 (2018) (CC0 1.0). -/
 
 public section
 
@@ -153,7 +153,7 @@ instance instCompleteSpacePiecewiseConstantSpace (mesh : EnhancedMesh n Ω) :
   FiniteDimensional.completeSpace ℝ (piecewiseConstantSpace mesh)
 
 /-- Orthogonal `L^2(Ω)` projection `Π_h : L^2(Ω) →L[ℝ] W_h` onto `piecewiseConstantSpace mesh`. -/
-def pressureProj (mesh : EnhancedMesh n Ω) :
+@[expose] def pressureProj (mesh : EnhancedMesh n Ω) :
     Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
       piecewiseConstantSpace mesh :=
   (piecewiseConstantSpace mesh).orthogonalProjectionOnto
@@ -172,7 +172,7 @@ theorem pressureProjVal_def (mesh : EnhancedMesh n Ω)
 /-- `pressureProjVal mesh p` lies in `piecewiseConstantSpace mesh`. -/
 theorem pressureProjVal_mem (mesh : EnhancedMesh n Ω)
     (p : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    pressureProjVal mesh p ∈ piecewiseConstantSpace mesh := (pressureProj mesh p).2
+    pressureProjVal mesh p ∈ piecewiseConstantSpace mesh := (pressureProj mesh p).property
 
 /-- Galerkin orthogonality `(p - Π_h p, q)_Ω = 0` for all `q ∈ W_h`. -/
 theorem inner_sub_pressureProjVal_eq_zero (mesh : EnhancedMesh n Ω)

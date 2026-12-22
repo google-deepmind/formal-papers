@@ -254,13 +254,14 @@ private lemma aestronglyMeasurable_peanoKernel (r : ℕ) (a b x : ℝ) :
 private lemma norm_peanoKernel_le (r : ℕ) {a b : ℝ} (x : Icc a b) (t : ℝ) :
     ‖(Ioo a (x : ℝ)).indicator (fun s ↦ ((x : ℝ) - s) ^ (r - 1) / ((r - 1)! : ℝ)) t‖ ≤
       (b - a) ^ (r - 1) / ((r - 1)! : ℝ) := by
-  have hba : 0 ≤ b - a := sub_nonneg.mpr (x.2.1.trans x.2.2)
+  have hba : 0 ≤ b - a := sub_nonneg.mpr (x.property.1.trans x.property.2)
   have hfac : (0 : ℝ) < ((r - 1)! : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
   by_cases ht : t ∈ Ioo a (x : ℝ)
   · simp only [Set.indicator_of_mem ht, Real.norm_eq_abs]
     have hxt : 0 ≤ (x : ℝ) - t := sub_nonneg.mpr ht.2.le
     rw [abs_of_nonneg (div_nonneg (pow_nonneg hxt _) hfac.le)]
-    exact div_le_div_of_nonneg_right (pow_le_pow_left₀ hxt (sub_le_sub x.2.2 ht.1.le) _) hfac.le
+    exact div_le_div_of_nonneg_right (pow_le_pow_left₀ hxt
+        (sub_le_sub x.property.2 ht.1.le) _) hfac.le
   · simp only [Set.indicator_of_notMem ht, norm_zero]
     exact div_nonneg (pow_nonneg hba _) hfac.le
 
@@ -325,7 +326,7 @@ theorem evalCLM_apply (r : ℕ) (a b : ℝ) (x : Icc a b)
     rw [RCLike.inner_apply, conj_trivial, mul_comm, ht, Set.indicator_mul_left]
   rw [integral_congr_ae hcongr, integral_indicator measurableSet_Ioo,
     Measure.restrict_restrict measurableSet_Ioo,
-    Set.inter_eq_self_of_subset_left (Ioo_subset_Ioo_right x.2.2)]
+    Set.inter_eq_self_of_subset_left (Ioo_subset_Ioo_right x.property.2)]
 
 /-- Point evaluation of a polynomial element `(c, 0)` with zero top derivative. -/
 theorem evalCLM_mkPair_zero (r : ℕ) (a b : ℝ) (x : Icc a b)
@@ -337,7 +338,7 @@ theorem evalCLM_mkPair_zero (r : ℕ) (a b : ℝ) (x : Icc a b)
   rw [evalCLM_apply]
   have h0 : (fun t ↦ ((x : ℝ) - t) ^ (r - 1) / ((r - 1)! : ℝ) * u.topDeriv t)
       =ᵐ[volume.restrict (Ioo a (x : ℝ))] fun _ ↦ (0 : ℝ) := by
-    have hae := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right x.2.2)
+    have hae := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right x.property.2)
       (Lp.coeFn_zero ℝ 2 (volume.restrict (Ioo a b)))
     filter_upwards [hae] with t ht
     change ((x : ℝ) - t) ^ (r - 1) / ((r - 1)! : ℝ) * (0 : Lp ℝ 2 (volume.restrict (Ioo a b))) t = 0
@@ -393,9 +394,9 @@ private lemma ae_hasDerivAt_peanoIntegral_succ {m : ℕ} {a b : ℝ} {g : ℝ �
       HasDerivAt (peanoIntegral (m + 1) a g) (peanoIntegral m a g x) x := by
   have hae : ∀ j : Fin (m + 2),
       ∀ᵐ x, x ∈ uIcc a b →
-        HasDerivAt (fun x ↦ ∫ t in a..x, (-t) ^ (m + 1 - j.1) * g t)
-          ((-x) ^ (m + 1 - j.1) * g x) x := fun j ↦ by
-    filter_upwards [(intervalIntegrable_neg_pow_mul hg (m + 1 - j.1)).ae_hasDerivAt_integral]
+        HasDerivAt (fun x ↦ ∫ t in a..x, (-t) ^ (m + 1 - j.val) * g t)
+          ((-x) ^ (m + 1 - j.val) * g x) x := fun j ↦ by
+    filter_upwards [(intervalIntegrable_neg_pow_mul hg (m + 1 - j.val)).ae_hasDerivAt_integral]
       with x hx hxmem
     exact hx hxmem a left_mem_uIcc
   rw [← ae_all_iff] at hae
@@ -674,7 +675,7 @@ theorem continuous_kernelElem (r : ℕ) (a b : ℝ) : Continuous (kernelElem r a
       · have hev : ∀ᶠ y : Icc a b in 𝓝 x, (K y t - K x t) ^ 2 =
             (((y : ℝ) - t) ^ (r - 1) / ((r - 1)! : ℝ) -
               ((x : ℝ) - t) ^ (r - 1) / ((r - 1)! : ℝ)) ^ 2 := by
-          filter_upwards [(isOpen_Ioi.preimage continuous_subtype_val).mem_nhds hlt] with y hy
+          filter_upwards [(isOpen_Ioi.preimage continuous_subtypeVal).mem_nhds hlt] with y hy
           simp [K, show t ∈ Ioo a (y : ℝ) from ⟨htoo.1, hy⟩,
             show t ∈ Ioo a (x : ℝ) from ⟨htoo.1, hlt⟩]
         have hcont : Continuous (fun y : Icc a b ↦
@@ -686,7 +687,7 @@ theorem continuous_kernelElem (r : ℕ) (a b : ℝ) : Continuous (kernelElem r a
           simpa using hcont.tendsto x
         exact htend.congr' (hev.mono fun _ h ↦ h.symm)
       · have hev : ∀ᶠ y : Icc a b in 𝓝 x, (K y t - K x t) ^ 2 = 0 := by
-          filter_upwards [(isOpen_Iio.preimage continuous_subtype_val).mem_nhds hgt] with y hy
+          filter_upwards [(isOpen_Iio.preimage continuous_subtypeVal).mem_nhds hgt] with y hy
           simp [K, show t ∉ Ioo a (y : ℝ) from fun h ↦ hy.not_ge h.2.le,
             show t ∉ Ioo a (x : ℝ) from fun h ↦ hgt.not_ge h.2.le]
         exact tendsto_const_nhds.congr' (hev.mono fun _ h ↦ h.symm)
@@ -701,7 +702,7 @@ theorem continuous_kerFun (r : ℕ) [NeZero r] (a b : ℝ) [Fact (a < b)] :
     change RKHS.kerFun (TaylorSobolevSpace r a b) x 1 = (1 : ℝ) • kernelElem r a b x
     rw [one_smul, ← RKHS.scalarKer_def, scalarKer_eq]
   rw [heq]
-  exact (ContinuousLinearMap.smulRightL ℝ ℝ (TaylorSobolevSpace r a b)
+  exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ (TaylorSobolevSpace r a b)
     (ContinuousLinearMap.id ℝ ℝ)).continuous.comp (continuous_kernelElem r a b)
 
 /-- Every element of `TaylorSobolevSpace r a b` defines a continuous function on `[a, b]`. -/
@@ -779,7 +780,7 @@ theorem ofContDiffOn_apply (r : ℕ) [NeZero r] (a b : ℝ) [Fact (a < b)]
   have hr : 0 < r := Nat.pos_of_ne_zero (NeZero.ne r)
   have hrm : (r - 1) + 1 = r := Nat.sub_add_cancel hr
   rw [coe_eq_evalCLM, evalCLM_apply]
-  rcases eq_or_lt_of_le x.2.1 with hax | hax
+  rcases eq_or_lt_of_le x.property.1 with hax | hax
   · have hsum : (∑ i : Fin r,
         ((x : ℝ) - a) ^ (i : ℕ) / ((i : ℕ)! : ℝ) *
           (ofContDiffOn r a b f hf).initJet i) = f a := by
@@ -789,7 +790,7 @@ theorem ofContDiffOn_apply (r : ℕ) [NeZero r] (a b : ℝ) [Fact (a < b)]
       rw [← hrm, Finset.sum_range_succ']
       simp [iteratedDerivWithin_zero]
     rw [hsum, ← hax, Ioo_self, Measure.restrict_empty, integral_zero_measure, add_zero]
-  · have hsub : Icc a (x : ℝ) ⊆ Icc a b := Icc_subset_Icc_right x.2.2
+  · have hsub : Icc a (x : ℝ) ⊆ Icc a b := Icc_subset_Icc_right x.property.2
     have hu : uIcc a (x : ℝ) = Icc a (x : ℝ) := uIcc_of_le hax.le
     have hcd : ContDiffOn ℝ (((r - 1) + 1 : ℕ)) f (uIcc a (x : ℝ)) := by
       rw [hu, hrm]; exact hf.mono hsub
@@ -815,7 +816,7 @@ theorem ofContDiffOn_apply (r : ℕ) [NeZero r] (a b : ℝ) [Fact (a < b)]
             iteratedDerivWithin r f (Icc a (x : ℝ)) t := by
       rw [intervalIntegral.integral_of_le hax.le, integral_Ioc_eq_integral_Ioo]
       refine integral_congr_ae ?_
-      have hae_sub := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right x.2.2)
+      have hae_sub := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right x.property.2)
         (topDeriv_ofContDiffOn_ae r a b f hf)
       filter_upwards [hae_sub, ae_restrict_mem measurableSet_Ioo] with t ht htoo
       rw [ht, smul_eq_mul, hiter_eq r le_rfl t (Ioo_subset_Icc_self htoo)]
@@ -874,10 +875,11 @@ private lemma inner_kernelElem_eq (r : ℕ) (a b : ℝ) (y s : Icc a b) :
     by_cases h1 : t ∈ Ioo a (y : ℝ) <;> by_cases h2 : t ∈ Ioo a (s : ℝ) <;>
       simp [Set.indicator, hiff, h1, h2]
   have hsub : Ioo a (min (y : ℝ) (s : ℝ)) ⊆ Ioo a b :=
-    Ioo_subset_Ioo_right (min_le_of_left_le y.2.2)
+    Ioo_subset_Ioo_right (min_le_of_left_le y.property.2)
   rw [integral_congr_ae hcongr, integral_indicator measurableSet_Ioo,
     Measure.restrict_restrict measurableSet_Ioo, Set.inter_eq_self_of_subset_left hsub,
-    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (le_min y.2.1 s.2.1)]
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le
+        (le_min y.property.1 s.property.1)]
 
 private lemma continuous_kerFun_submodule {X : Type*} [TopologicalSpace X]
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
@@ -1024,18 +1026,18 @@ theorem scalarKer_zeroLeftSubmodule2_apply (v ζ : Icc (0 : ℝ) 1) :
   let kv : TaylorSobolevSpace 2 0 1 := kernelElem 2 0 1 v - kernelElem 2 0 1 x0
   have hkv_mem : kv ∈ zeroLeftSubmodule2 := by
     rw [mem_zeroLeftSubmodule2_iff, ← RKHS.inner_scalarKer_left, scalarKer_eq]
-    simp only [kv, inner_sub_right, inner_kernelElem2, x0, min_eq_left v.2.1, min_self]
+    simp only [kv, inner_sub_right, inner_kernelElem2, x0, min_eq_left v.property.1, min_self]
     ring
   have hker_eq : RKHS.scalarKer zeroLeftSubmodule2 v = ⟨kv, hkv_mem⟩ := by
     refine ext_inner_right ℝ fun u ↦ ?_
     rw [RKHS.inner_scalarKer_left]
     change (u : TaylorSobolevSpace 2 0 1) v = ⟪kv, (u : TaylorSobolevSpace 2 0 1)⟫_ℝ
-    have hu0 : (u : TaylorSobolevSpace 2 0 1) x0 = 0 := mem_zeroLeftSubmodule2_iff.mp u.2
+    have hu0 : (u : TaylorSobolevSpace 2 0 1) x0 = 0 := mem_zeroLeftSubmodule2_iff.mp u.property
     simp only [kv, inner_sub_left, ← scalarKer_eq, RKHS.inner_scalarKer_left, hu0, sub_zero]
   rw [hker_eq]
   change kv ζ = unitKernel2 v ζ
   rw [← RKHS.inner_scalarKer_left, scalarKer_eq]
-  simp only [kv, inner_sub_right, inner_kernelElem2, x0, min_eq_right ζ.2.1]
+  simp only [kv, inner_sub_right, inner_kernelElem2, x0, min_eq_right ζ.property.1]
   by_cases h : (ζ : ℝ) ≤ (v : ℝ)
   · simp only [unitKernel2, h, ↓reduceIte, min_eq_left h]
     ring
@@ -1151,7 +1153,7 @@ theorem scalarKer_dirichletSubmodule3_apply (y s : Icc (0 : ℝ) 1) :
   let x0 : Icc (0 : ℝ) 1 := ⟨0, left_mem_Icc.mpr zero_le_one⟩
   let x1 : Icc (0 : ℝ) 1 := ⟨1, right_mem_Icc.mpr zero_le_one⟩
   have he0_inner : ∀ z : Icc (0 : ℝ) 1, ⟪kernelElem 3 0 1 x0, kernelElem 3 0 1 z⟫_ℝ = 1 :=
-    fun z ↦ by simp only [inner_kernelElem3, x0, min_eq_left z.2.1]; ring
+    fun z ↦ by simp only [inner_kernelElem3, x0, min_eq_left z.property.1]; ring
   have het_inner : ∀ a b : Icc (0 : ℝ) 1,
       ⟪kernelElem 3 0 1 a - kernelElem 3 0 1 x0, kernelElem 3 0 1 b - kernelElem 3 0 1 x0⟫_ℝ =
         ⟪kernelElem 3 0 1 a, kernelElem 3 0 1 b⟫_ℝ - 1 := fun a b ↦ by
@@ -1182,7 +1184,7 @@ theorem scalarKer_dirichletSubmodule3_apply (y s : Icc (0 : ℝ) 1) :
     refine ext_inner_right ℝ fun u ↦ ?_
     rw [RKHS.inner_scalarKer_left]
     change (u : TaylorSobolevSpace 3 0 1) y = ⟪ky, (u : TaylorSobolevSpace 3 0 1)⟫_ℝ
-    obtain ⟨hu0, hu1⟩ := mem_dirichletSubmodule3_iff.mp u.2
+    obtain ⟨hu0, hu1⟩ := mem_dirichletSubmodule3_iff.mp u.property
     simp only [ky, ety, et1, inner_sub_left, inner_smul_left, ← scalarKer_eq,
       RKHS.inner_scalarKer_left, x0, x1, hu0, hu1, sub_zero, mul_zero]
   rw [hker_eq]
@@ -1195,7 +1197,7 @@ theorem scalarKer_dirichletSubmodule3_apply (y s : Icc (0 : ℝ) 1) :
     simp only [ky, inner_sub_right, inner_smul_right]
   rw [hsk]
   simp only [ets, ety, et1, het_inner, inner_kernelElem3, x1,
-    min_eq_right y.2.2, min_eq_left s.2.2]
+    min_eq_right y.property.2, min_eq_left s.property.2]
   by_cases h : (s : ℝ) ≤ (y : ℝ)
   · simp only [unitKernel3, h, ↓reduceIte, min_eq_left h]
     ring
@@ -1227,16 +1229,16 @@ theorem not_reproducing_unitKernel2_unconstrained (v : Icc (0 : ℝ) 1) :
         RKHS.scalarKer (TaylorSobolevSpace 2 0 1) v ⟨0, left_mem_Icc.mpr zero_le_one⟩ ∧
       ⟪(RKHS.scalarKer zeroLeftSubmodule2 v : TaylorSobolevSpace 2 0 1), constOne 2 0 1⟫_ℝ ≠
         constOne 2 0 1 v := by
-  have hu2 : unitKernel2 v 0 = 0 := by simp [unitKernel2, v.2.1]
+  have hu2 : unitKernel2 v 0 = 0 := by simp [unitKernel2, v.property.1]
   have hfull : RKHS.scalarKer (TaylorSobolevSpace 2 0 1) v
       ⟨0, left_mem_Icc.mpr zero_le_one⟩ = 1 := by
     rw [← RKHS.inner_scalarKer_left, scalarKer_eq, scalarKer_eq, inner_kernelElem2]
-    simp [min_eq_left v.2.1]
+    simp [min_eq_left v.property.1]
   have hinner :
       ⟪(RKHS.scalarKer zeroLeftSubmodule2 v : TaylorSobolevSpace 2 0 1),
         constOne 2 0 1⟫_ℝ = 0 := by
     rw [constOne_eq_kernelElem_left, real_inner_comm, ← scalarKer_eq, RKHS.inner_scalarKer_left]
-    exact mem_zeroLeftSubmodule2_iff.mp (RKHS.scalarKer zeroLeftSubmodule2 v).2
+    exact mem_zeroLeftSubmodule2_iff.mp (RKHS.scalarKer zeroLeftSubmodule2 v).property
   rw [hu2, hfull, hinner, constOne_apply]
   exact ⟨zero_ne_one, zero_ne_one⟩
 
@@ -1247,16 +1249,16 @@ theorem not_reproducing_unitKernel3_unconstrained (y : Icc (0 : ℝ) 1) :
         RKHS.scalarKer (TaylorSobolevSpace 3 0 1) y ⟨0, left_mem_Icc.mpr zero_le_one⟩ ∧
       ⟪(RKHS.scalarKer dirichletSubmodule3 y : TaylorSobolevSpace 3 0 1), constOne 3 0 1⟫_ℝ ≠
         constOne 3 0 1 y := by
-  have hu3 : unitKernel3 y 0 = 0 := by simp [unitKernel3, y.2.1]
+  have hu3 : unitKernel3 y 0 = 0 := by simp [unitKernel3, y.property.1]
   have hfull : RKHS.scalarKer (TaylorSobolevSpace 3 0 1) y
       ⟨0, left_mem_Icc.mpr zero_le_one⟩ = 1 := by
     rw [← RKHS.inner_scalarKer_left, scalarKer_eq, scalarKer_eq, inner_kernelElem3]
-    simp [min_eq_left y.2.1]
+    simp [min_eq_left y.property.1]
   have hinner :
       ⟪(RKHS.scalarKer dirichletSubmodule3 y : TaylorSobolevSpace 3 0 1),
         constOne 3 0 1⟫_ℝ = 0 := by
     rw [constOne_eq_kernelElem_left, real_inner_comm, ← scalarKer_eq, RKHS.inner_scalarKer_left]
-    exact (mem_dirichletSubmodule3_iff.mp (RKHS.scalarKer dirichletSubmodule3 y).2).1
+    exact (mem_dirichletSubmodule3_iff.mp (RKHS.scalarKer dirichletSubmodule3 y).property).1
   rw [hu3, hfull, hinner, constOne_apply]
   exact ⟨zero_ne_one, zero_ne_one⟩
 

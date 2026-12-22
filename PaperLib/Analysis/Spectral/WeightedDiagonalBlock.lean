@@ -4,7 +4,6 @@ public import PaperLib.Analysis.FormalizedPaper.FirmlyNonexpansive
 public import PaperLib.Analysis.InnerProductSpace.BlockOperator
 public import PaperLib.Analysis.Spectral.DiagonalFredholm
 
-import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.Normed.Lp.ProdLp
 
 /-!
@@ -37,6 +36,12 @@ blocks are diagonal in an orthonormal Hilbert basis.
 - **Concrete nontrivial witnesses on $\ell^2(\mathbb{N}, \mathbb{R})$**:
   `HilbertBasis.weightedDiagonalBlock_stdL2_witness`,
   `HilbertBasis.weightedBlockOp_stdL2_nonisometric_witness`.
+
+## References
+
+* Emilie Chouzenoux, Cecile Della Valle, Jean-Christophe Pesquet, *Stability Bounds for the
+  Unfolded Forward-Backward Algorithm*, arXiv:2412.17888 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -295,7 +300,7 @@ theorem memWeightedScale_of_bdd (b : HilbertBasis ι ℝ H) {ϖ : ι → ℝ} {w
     b.MemHilbertScale (fun i ↦ (Real.sqrt (ϖ i))⁻¹) 1 v := by
   rw [b.memHilbertScale_def]
   refine Summable.of_nonneg_of_le (fun i ↦ by positivity) (fun i ↦ ?_)
-    ((b.summable_norm_sq_inner v).mul_left wMin⁻¹)
+    ((b.summable_norm_inner_sq v).mul_left wMin⁻¹)
   have hpos : 0 < ϖ i := hwMin.trans_le (hlow i)
   simp only [inv_sqrt_sq_eq hpos, b.repr_apply_apply, Real.norm_eq_abs, sq_abs]
   exact mul_le_mul_of_nonneg_right (inv_anti₀ hwMin (hlow i)) (sq_nonneg _)
@@ -370,10 +375,10 @@ noncomputable def weightedEquiv (b : HilbertBasis ι ℝ H) {ϖ : ι → ℝ} (h
       have hsq : ‖(⟨v, b.memWeightedScale_of_bdd hwMin hlow v⟩ : b.WeightedScale ϖ hpos)‖ ^ 2 ≤
           ((Real.sqrt wMin)⁻¹ * ‖v‖) ^ 2 := by
         rw [b.norm_sq_weightedScale_eq hpos, mul_pow, inv_pow, Real.sq_sqrt hwMin.le,
-          ← b.tsum_norm_sq_inner v, ← tsum_mul_left]
+          ← b.tsum_norm_inner_sq v, ← tsum_mul_left]
         refine (b.memWeightedScale_of_bdd hwMin hlow v |>.congr fun i ↦ by
           rw [inv_sqrt_sq_eq (hpos i)]).tsum_le_tsum (fun i ↦ ?_)
-            ((b.summable_norm_sq_inner v).mul_left wMin⁻¹)
+            ((b.summable_norm_inner_sq v).mul_left wMin⁻¹)
         simp only [b.repr_apply_apply, Real.norm_eq_abs, sq_abs]
         exact mul_le_mul_of_nonneg_right (inv_anti₀ hwMin (hlow i)) (sq_nonneg _)
       exact le_of_pow_le_pow_left₀ two_ne_zero
@@ -416,10 +421,10 @@ theorem norm_weightedEquiv_symm_le (b : HilbertBasis ι ℝ H) {ϖ : ι → ℝ}
   have hsq : ‖(b.weightedEquiv hpos hwMin hlow hwMax hup).symm v‖ ^ 2 ≤
       ((Real.sqrt wMin)⁻¹ * ‖v‖) ^ 2 := by
     rw [b.norm_sq_weightedScale_eq hpos, weightedEquiv_symm_val, mul_pow, inv_pow,
-      Real.sq_sqrt hwMin.le, ← b.tsum_norm_sq_inner v, ← tsum_mul_left]
+      Real.sq_sqrt hwMin.le, ← b.tsum_norm_inner_sq v, ← tsum_mul_left]
     refine (b.memWeightedScale_of_bdd hwMin hlow v |>.congr fun i ↦ by
       rw [inv_sqrt_sq_eq (hpos i)]).tsum_le_tsum (fun i ↦ ?_)
-        ((b.summable_norm_sq_inner v).mul_left wMin⁻¹)
+        ((b.summable_norm_inner_sq v).mul_left wMin⁻¹)
     simp only [b.repr_apply_apply, Real.norm_eq_abs, sq_abs]
     exact mul_le_mul_of_nonneg_right (inv_anti₀ hwMin (hlow i)) (sq_nonneg _)
   exact le_of_pow_le_pow_left₀ two_ne_zero
@@ -459,7 +464,7 @@ private lemma summable_blockOp_weighted_terms (b : HilbertBasis ι ℝ H)
       η ^ 2 * ((ϖ i)⁻¹ * (b.repr u.val i) ^ 2) := by
   obtain ⟨C₁, hC₁⟩ := h₁₁
   obtain ⟨C₂, hC₂⟩ := h₁₂
-  have h1 := (b.summable_norm_sq_inner x).mul_left (2 * max C₁ 0 ^ 2)
+  have h1 := (b.summable_norm_inner_sq x).mul_left (2 * max C₁ 0 ^ 2)
   have h2 := u.mem.congr fun i ↦ by rw [inv_sqrt_sq_eq (hpos i)]
   have h2' := h2.mul_left (2 * wMax * max C₂ 0 ^ 2 + η ^ 2)
   refine Summable.of_nonneg_of_le (fun i ↦ by have := hpos i; positivity) (fun i ↦ ?_)
@@ -549,18 +554,18 @@ theorem opNorm_sq_blockOp_weighted_eq (b : HilbertBasis ι ℝ H)
         ∑' i, (β₁₁ i * b.repr z.fst i + β₁₂ i * b.repr z.snd.val i) ^ 2 := by
       have hrep : (M z).fst = b.diagonalCLM β₁₁ h₁₁ z.fst + b.diagonalCLM β₁₂ h₁₂ z.snd.val :=
         ContinuousLinearMap.fst_blockOp_apply _ _ _ _ z
-      rw [hrep, ← b.tsum_norm_sq_inner]
+      rw [hrep, ← b.tsum_norm_inner_sq]
       refine tsum_congr fun i ↦ ?_
-      rw [← b.repr_apply_apply, map_add, lp.coeFn_add, Pi.add_apply,
+      rw [← b.repr_apply_apply, map_add, FunLike.coe_add, Pi.add_apply,
         repr_diagonalCLM_apply, repr_diagonalCLM_apply, Real.norm_eq_abs, sq_abs]
     have hsnd : ‖(M z).snd‖ ^ 2 = ∑' i, η ^ 2 * ((ϖ i)⁻¹ * (b.repr z.snd.val i) ^ 2) := by
       have hrep : (M z).snd = η • z.snd := by simp [M]
       rw [hrep, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
         b.norm_sq_weightedScale_eq hpos z.snd, ← tsum_mul_left]
     have hs₁ : Summable fun i ↦ (β₁₁ i * b.repr z.fst i + β₁₂ i * b.repr z.snd.val i) ^ 2 := by
-      refine (b.summable_norm_sq_inner (b.diagonalCLM β₁₁ h₁₁ z.fst +
+      refine (b.summable_norm_inner_sq (b.diagonalCLM β₁₁ h₁₁ z.fst +
         b.diagonalCLM β₁₂ h₁₂ z.snd.val)).congr fun i ↦ ?_
-      rw [← b.repr_apply_apply, map_add, lp.coeFn_add, Pi.add_apply,
+      rw [← b.repr_apply_apply, map_add, FunLike.coe_add, Pi.add_apply,
         repr_diagonalCLM_apply, repr_diagonalCLM_apply, Real.norm_eq_abs, sq_abs]
     have hs₂ : Summable fun i ↦ η ^ 2 * ((ϖ i)⁻¹ * (b.repr z.snd.val i) ^ 2) :=
       (z.snd.mem.congr fun i ↦ by rw [inv_sqrt_sq_eq (hpos i)]).mul_left (η ^ 2)
@@ -576,10 +581,10 @@ theorem opNorm_sq_blockOp_weighted_eq (b : HilbertBasis ι ℝ H)
       ‖z‖ ^ 2 = ∑' i : ι, (b.repr z.fst i ^ 2 + ((Real.sqrt (ϖ i))⁻¹ * b.repr z.snd.val i) ^ 2) :=
     fun z ↦ by
       have hfst_sum : ‖z.fst‖ ^ 2 = ∑' i : ι, b.repr z.fst i ^ 2 := by
-        rw [← b.tsum_norm_sq_inner z.fst]
+        rw [← b.tsum_norm_inner_sq z.fst]
         exact tsum_congr fun i ↦ by rw [← b.repr_apply_apply, Real.norm_eq_abs, sq_abs]
       have hs₁' : Summable fun i ↦ b.repr z.fst i ^ 2 :=
-        (b.summable_norm_sq_inner z.fst).congr fun i ↦ by
+        (b.summable_norm_inner_sq z.fst).congr fun i ↦ by
           rw [← b.repr_apply_apply, Real.norm_eq_abs, sq_abs]
       have hs₂ := z.snd.mem.congr fun i ↦ by rw [inv_sqrt_sq_eq (hpos i)]
       rw [WithLp.prod_norm_sq_eq_of_L2, hfst_sum, b.norm_sq_weightedScale_eq hpos z.snd,
@@ -594,7 +599,7 @@ theorem opNorm_sq_blockOp_weighted_eq (b : HilbertBasis ι ℝ H)
         have hsR : Summable fun i ↦ (⨆ j : ι, f j) *
             (b.repr z.fst i ^ 2 + ((Real.sqrt (ϖ i))⁻¹ * b.repr z.snd.val i) ^ 2) := by
           have hs₁ : Summable fun i ↦ b.repr z.fst i ^ 2 := by
-            simpa [← b.repr_apply_apply] using b.summable_norm_sq_inner z.fst
+            simpa [← b.repr_apply_apply] using b.summable_norm_inner_sq z.fst
           have hs₂ : Summable fun i ↦ ((Real.sqrt (ϖ i))⁻¹ * b.repr z.snd.val i) ^ 2 := by
             simpa [mul_pow, inv_pow, Real.sq_sqrt (hpos _).le] using
               (z.snd.mem.congr fun i ↦ by rw [inv_sqrt_sq_eq (hpos i)])
@@ -628,12 +633,12 @@ theorem opNorm_sq_blockOp_weighted_eq (b : HilbertBasis ι ℝ H)
         WithLp.toLp 2 (x₀ • b i, (Real.sqrt (ϖ i) * y₀) • b.weightedBasisElem ϖ hpos i)
       have hz_fst (j : ι) : b.repr z.fst j = x₀ * if j = i then 1 else 0 := by
         change b.repr (x₀ • b i) j = _
-        simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, b.repr_self,
+        simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, b.repr_self,
           lp.single_apply, Pi.single_apply, mul_ite, mul_one, mul_zero]
       have hz_snd (j : ι) : (Real.sqrt (ϖ j))⁻¹ * b.repr z.snd.val j =
           y₀ * if j = i then 1 else 0 := by
         change (Real.sqrt (ϖ j))⁻¹ * b.repr ((Real.sqrt (ϖ i) * y₀) • b i) j = _
-        simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, b.repr_self,
+        simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, b.repr_self,
           lp.single_apply, Pi.single_apply]
         split_ifs with hj
         · subst hj

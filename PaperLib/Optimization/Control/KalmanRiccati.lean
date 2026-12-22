@@ -59,6 +59,11 @@ on canonical real `Matrix` carriers:
 - `Matrix.inv_add_inv_eq_inv_sub`, `Matrix.inv_sub_inv_mul_eq`,
   `Matrix.posSemidef_fromBlocks₂₂_iff`, `Matrix.posSemidef_kalmanUtilityLMI_iff`,
   `Matrix.posSemidef_kalmanPrivacyLMI_iff`.
+
+## References
+
+* Niladri Das, Raktim Bhattacharya, *Utility and Privacy in Object Tracking from Video Stream
+  using Kalman Filter*, arXiv:2006.08098 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

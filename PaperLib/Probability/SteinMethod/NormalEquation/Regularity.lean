@@ -3,10 +3,13 @@ module
 public import PaperLib.Probability.SteinMethod.NormalEquation.Basic
 
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Green-Kernel Representation and Magic-Factor Stein Regularity Bounds

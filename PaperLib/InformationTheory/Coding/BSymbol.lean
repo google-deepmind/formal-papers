@@ -73,6 +73,11 @@ metric (`hammingNorm`, `hammingDist`):
   `TauCeti.bSymbolWeight_lt_hammingNorm_add_sub_one_fin_four_zmod_two`,
   `TauCeti.bSymbolBallVolume_two_two_four_two`,
   `TauCeti.bSymbolBallVolume_three_two_eleven_four`.
+
+## References
+
+* Gyanendra K. Verma, Nupur Patanker, Abhay Kumar Singh, *Code size constraints in b-symbol read
+  channels: A bound analysis*, arXiv:2504.10088 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,7 +91,7 @@ section BSymbolRead
 private lemma cyclicShiftPerm_pow_apply_val {n : ℕ} [NeZero n] (k : ℕ) (i : Fin n) :
     (((cyclicShiftPerm n) ^ k) i : ℕ) = ((i : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -94,24 +99,24 @@ private lemma cyclicShiftPerm_pow_apply_val {n : ℕ} [NeZero n] (k : ℕ) (i : 
 /-- The $b$-symbol read map sending a word `y : Fin n → α` to its cyclic contiguous $b$-tuples
 `(y_i, y_{i+1}, ..., y_{i+b-1})` with indices reduced modulo `n`. -/
 def bSymbolRead (b n : ℕ) {α : Type*} : (Fin n → α) → (Fin n → Fin b → α) :=
-  fun y i j ↦ y (((cyclicShiftPerm n) ^ j.1) i)
+  fun y i j ↦ y (((cyclicShiftPerm n) ^ j.val) i)
 
 /-- Definitional expansion of `TauCeti.bSymbolRead`. -/
 theorem bSymbolRead_def (b n : ℕ) {α : Type*} (y : Fin n → α) :
-    bSymbolRead b n y = fun i j ↦ y (((cyclicShiftPerm n) ^ j.1) i) := rfl
+    bSymbolRead b n y = fun i j ↦ y (((cyclicShiftPerm n) ^ j.val) i) := rfl
 
 /-- Coordinate evaluation of `TauCeti.bSymbolRead`. -/
 @[simp, grind =]
 theorem bSymbolRead_apply (b n : ℕ) {α : Type*} (y : Fin n → α) (i : Fin n) (j : Fin b) :
-    bSymbolRead b n y i j = y (((cyclicShiftPerm n) ^ j.1) i) := rfl
+    bSymbolRead b n y i j = y (((cyclicShiftPerm n) ^ j.val) i) := rfl
 
 /-- Modular index formula for `bSymbolRead` when `n ≠ 0`. -/
 theorem bSymbolRead_apply_val (b : ℕ) {n : ℕ} [NeZero n] {α : Type*} (y : Fin n → α)
     (i : Fin n) (j : Fin b) :
-    bSymbolRead b n y i j = y ⟨(i.1 + j.1) % n, Nat.mod_lt _ (NeZero.pos n)⟩ := by
+    bSymbolRead b n y i j = y ⟨(i.val + j.val) % n, Nat.mod_lt _ (NeZero.pos n)⟩ := by
   rw [bSymbolRead_apply]
   congr 1
-  exact Fin.ext (cyclicShiftPerm_pow_apply_val j.1 i)
+  exact Fin.ext (cyclicShiftPerm_pow_apply_val j.val i)
 
 /-- Reading the zero word gives the zero array of $b$-tuples. -/
 @[simp]
@@ -358,11 +363,11 @@ theorem bSymbolWeight_le_mul_hammingNorm (b : ℕ) {n : ℕ} {α : Type*} [Zero 
   let suppY : Finset (Fin n) := Finset.univ.filter fun k ↦ y k ≠ 0
   have hsub : (Finset.univ.filter fun i : Fin n ↦ bSymbolRead b n y i ≠ 0) ⊆
       suppY.biUnion fun k ↦
-        (Finset.univ : Finset (Fin b)).image fun j ↦ ((cyclicShiftPerm n) ^ j.1).symm k := by
+        (Finset.univ : Finset (Fin b)).image fun j ↦ ((cyclicShiftPerm n) ^ j.val).symm k := by
     intro i hi
     have hne : bSymbolRead b n y i ≠ 0 := (Finset.mem_filter.mp hi).2
     obtain ⟨j, hj⟩ := Function.ne_iff.mp hne
-    refine Finset.mem_biUnion.mpr ⟨((cyclicShiftPerm n) ^ j.1) i, ?_, ?_⟩
+    refine Finset.mem_biUnion.mpr ⟨((cyclicShiftPerm n) ^ j.val) i, ?_, ?_⟩
     · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩
     · refine Finset.mem_image.mpr ⟨j, Finset.mem_univ _, ?_⟩
       exact Equiv.symm_apply_apply _ i
@@ -370,14 +375,14 @@ theorem bSymbolWeight_le_mul_hammingNorm (b : ℕ) {n : ℕ} {α : Type*} [Zero 
     (Finset.univ.filter fun i : Fin n ↦ bSymbolRead b n y i ≠ 0).card
         ≤ (suppY.biUnion fun k ↦
             (Finset.univ : Finset (Fin b)).image fun j ↦
-              ((cyclicShiftPerm n) ^ j.1).symm k).card := Finset.card_le_card hsub
+              ((cyclicShiftPerm n) ^ j.val).symm k).card := Finset.card_le_card hsub
     _ ≤ ∑ k ∈ suppY, ((Finset.univ : Finset (Fin b)).image fun j ↦
-          ((cyclicShiftPerm n) ^ j.1).symm k).card := Finset.card_biUnion_le
+          ((cyclicShiftPerm n) ^ j.val).symm k).card := Finset.card_biUnion_le
     _ ≤ ∑ _k ∈ suppY, b := by
       refine Finset.sum_le_sum fun k _ ↦ ?_
       simpa only [Finset.card_univ, Fintype.card_fin] using
         (Finset.card_image_le (s := (Finset.univ : Finset (Fin b)))
-          (f := fun j : Fin b ↦ ((cyclicShiftPerm n) ^ j.1).symm k))
+          (f := fun j : Fin b ↦ ((cyclicShiftPerm n) ^ j.val).symm k))
     _ = b * hammingNorm y := by
       rw [Finset.sum_const, smul_eq_mul, mul_comm]
       rfl
@@ -389,17 +394,17 @@ private lemma bSymbolWeight_comp_cyclicShiftPerm (b n : ℕ) {α : Type*} [Zero 
       (bSymbolRead b n y) ∘ ⇑((cyclicShiftPerm n) ^ m) := by
     ext i j
     simp only [bSymbolRead_apply, Function.comp_apply]
-    have hcomm : ((cyclicShiftPerm n) ^ m) (((cyclicShiftPerm n) ^ j.1) i) =
-        ((cyclicShiftPerm n) ^ j.1) (((cyclicShiftPerm n) ^ m) i) := by
-      change (((cyclicShiftPerm n) ^ m) * ((cyclicShiftPerm n) ^ j.1)) i =
-        (((cyclicShiftPerm n) ^ j.1) * ((cyclicShiftPerm n) ^ m)) i
+    have hcomm : ((cyclicShiftPerm n) ^ m) (((cyclicShiftPerm n) ^ j.val) i) =
+        ((cyclicShiftPerm n) ^ j.val) (((cyclicShiftPerm n) ^ m) i) := by
+      change (((cyclicShiftPerm n) ^ m) * ((cyclicShiftPerm n) ^ j.val)) i =
+        (((cyclicShiftPerm n) ^ j.val) * ((cyclicShiftPerm n) ^ m)) i
       rw [← pow_add, ← pow_add, add_comm]
     rw [hcomm]
   rw [bSymbolWeight_def, bSymbolWeight_def, hread, Equiv.hammingNorm_comp]
 
 private lemma bSymbolWeight_eq_hammingNorm_add_sub_one_aux {b n : ℕ} (hb : 1 ≤ b) (hbn : b ≤ n)
     {α : Type*} [Zero α] [DecidableEq α] {y : Fin n → α} (hy0 : 0 < hammingNorm y)
-    (hvanish : ∀ j : Fin b, y ⟨j.1, j.2.trans_le hbn⟩ = 0) :
+    (hvanish : ∀ j : Fin b, y ⟨j.val, j.isLt.trans_le hbn⟩ = 0) :
     hammingNorm y + (b - 1) ≤ bSymbolWeight b y := by
   classical
   have hsupp_ne : (Finset.univ.filter fun k : Fin n ↦ y k ≠ 0).Nonempty := by
@@ -408,13 +413,13 @@ private lemma bSymbolWeight_eq_hammingNorm_add_sub_one_aux {b n : ℕ} (hb : 1 �
   let k₀ : Fin n := suppY.min' hsupp_ne
   have hk₀_mem : k₀ ∈ suppY := Finset.min'_mem suppY hsupp_ne
   have hk₀_ne : y k₀ ≠ 0 := (Finset.mem_filter.mp hk₀_mem).2
-  have hk₀_ge : b ≤ k₀.1 := by
+  have hk₀_ge : b ≤ k₀.val := by
     by_contra hlt
     push Not at hlt
-    exact hk₀_ne (hvanish ⟨k₀.1, hlt⟩)
+    exact hk₀_ne (hvanish ⟨k₀.val, hlt⟩)
   let tail : Finset (Fin n) :=
     (Finset.univ : Finset (Fin (b - 1))).image fun t ↦
-      ⟨k₀.1 - (t.1 + 1), by have := k₀.2; omega⟩
+      ⟨k₀.val - (t.val + 1), by have := k₀.isLt; omega⟩
   have htail_card : tail.card = b - 1 := by
     rw [Finset.card_image_of_injective]
     · simp
@@ -426,9 +431,9 @@ private lemma bSymbolWeight_eq_hammingNorm_add_sub_one_aux {b n : ℕ} (hb : 1 �
     rw [Finset.disjoint_left]
     intro i hiS hiT
     rcases Finset.mem_image.mp hiT with ⟨t, -, rfl⟩
-    have hmin : k₀ ≤ ⟨k₀.1 - (t.1 + 1), by have := k₀.2; omega⟩ :=
+    have hmin : k₀ ≤ ⟨k₀.val - (t.val + 1), by have := k₀.isLt; omega⟩ :=
       Finset.min'_le suppY _ hiS
-    have hval : k₀.1 ≤ k₀.1 - (t.1 + 1) := hmin
+    have hval : k₀.val ≤ k₀.val - (t.val + 1) := hmin
     omega
   have hsub : suppY ∪ tail ⊆ Finset.univ.filter fun i : Fin n ↦ bSymbolRead b n y i ≠ 0 := by
     intro i hi
@@ -441,15 +446,15 @@ private lemma bSymbolWeight_eq_hammingNorm_add_sub_one_aux {b n : ℕ} (hb : 1 �
     · rcases Finset.mem_image.mp hiT with ⟨t, -, rfl⟩
       have hne_pos : NeZero n := ⟨by omega⟩
       intro hzero
-      have hj : bSymbolRead b n y ⟨k₀.1 - (t.1 + 1), by have := k₀.2; omega⟩
-          ⟨t.1 + 1, by omega⟩ = 0 := congrFun hzero ⟨t.1 + 1, by omega⟩
+      have hj : bSymbolRead b n y ⟨k₀.val - (t.val + 1), by have := k₀.isLt; omega⟩
+          ⟨t.val + 1, by omega⟩ = 0 := congrFun hzero ⟨t.val + 1, by omega⟩
       rw [bSymbolRead_apply_val] at hj
-      have hidx : (⟨((k₀.1 - (t.1 + 1)) + (t.1 + 1)) % n, Nat.mod_lt _ (NeZero.pos n)⟩ :
+      have hidx : (⟨((k₀.val - (t.val + 1)) + (t.val + 1)) % n, Nat.mod_lt _ (NeZero.pos n)⟩ :
           Fin n) = k₀ := by
         refine Fin.ext ?_
-        have hlt : k₀.1 - (t.1 + 1) + (t.1 + 1) = k₀.1 := by omega
+        have hlt : k₀.val - (t.val + 1) + (t.val + 1) = k₀.val := by omega
         dsimp only
-        rw [hlt, Nat.mod_eq_of_lt k₀.2]
+        rw [hlt, Nat.mod_eq_of_lt k₀.isLt]
       rw [hidx] at hj
       exact hk₀_ne hj
   calc
@@ -473,17 +478,17 @@ theorem hammingNorm_add_sub_one_le_bSymbolWeight {b n : ℕ} (hb : 1 ≤ b) (hbn
       obtain ⟨i₀, -, hi₀⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt_univ
       have hi₀_zero : bSymbolRead b n y i₀ = 0 := by
         simpa only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] using hi₀
-      let y' : Fin n → α := y ∘ ⇑((cyclicShiftPerm n) ^ i₀.1)
+      let y' : Fin n → α := y ∘ ⇑((cyclicShiftPerm n) ^ i₀.val)
       have hnorm' : hammingNorm y' = hammingNorm y :=
-        Equiv.hammingNorm_comp ((cyclicShiftPerm n) ^ i₀.1) y
+        Equiv.hammingNorm_comp ((cyclicShiftPerm n) ^ i₀.val) y
       have hwt' : bSymbolWeight b y' = bSymbolWeight b y :=
-        bSymbolWeight_comp_cyclicShiftPerm b n y i₀.1
-      have hvanish : ∀ j : Fin b, y' ⟨j.1, j.2.trans_le hbn⟩ = 0 := fun j ↦ by
+        bSymbolWeight_comp_cyclicShiftPerm b n y i₀.val
+      have hvanish : ∀ j : Fin b, y' ⟨j.val, j.isLt.trans_le hbn⟩ = 0 := fun j ↦ by
         have hne_pos : NeZero n := ⟨by omega⟩
         have hj0 := congrFun hi₀_zero j
         rw [bSymbolRead_apply_val] at hj0
-        have heq_idx : ((cyclicShiftPerm n) ^ i₀.1) ⟨j.1, j.2.trans_le hbn⟩ =
-            ⟨(i₀.1 + j.1) % n, Nat.mod_lt _ (NeZero.pos n)⟩ :=
+        have heq_idx : ((cyclicShiftPerm n) ^ i₀.val) ⟨j.val, j.isLt.trans_le hbn⟩ =
+            ⟨(i₀.val + j.val) % n, Nat.mod_lt _ (NeZero.pos n)⟩ :=
           Fin.ext (by rw [cyclicShiftPerm_pow_apply_val, add_comm])
         simpa only [y', Function.comp_apply, heq_idx, Pi.zero_apply] using hj0
       rw [← hnorm', ← hwt']
@@ -733,8 +738,8 @@ private lemma bSymbolDist_zero_piCongrRight (b n : ℕ) {α β : Type*} [Zero β
   · ext j
     have hj := congrFun heq j
     simp only [bSymbolRead_apply, Pi.zero_apply, Equiv.piCongrRight_apply, Pi.map_apply] at hj ⊢
-    exact (τ (((cyclicShiftPerm n) ^ j.1) i)).injective
-      ((hτ (((cyclicShiftPerm n) ^ j.1) i)).trans hj)
+    exact (τ (((cyclicShiftPerm n) ^ j.val) i)).injective
+      ((hτ (((cyclicShiftPerm n) ^ j.val) i)).trans hj)
   · ext j
     have hj := congrFun heq j
     simp only [bSymbolRead_apply, Pi.zero_apply, Equiv.piCongrRight_apply, Pi.map_apply] at hj ⊢
@@ -1237,12 +1242,12 @@ private lemma bSymbolWeight_three_eleven_le_four_imp_hammingNorm_le_two
       have hp01 : p₀ ≠ p₁ := by
         intro h
         have hv := congrArg Fin.val h
-        simp only [p₀, p₁, cyclicShiftPerm_pow_apply_val, add_zero, Nat.mod_eq_of_lt i.2] at hv
+        simp only [p₀, p₁, cyclicShiftPerm_pow_apply_val, add_zero, Nat.mod_eq_of_lt i.isLt] at hv
         omega
       have hp02 : p₀ ≠ p₂ := by
         intro h
         have hv := congrArg Fin.val h
-        simp only [p₀, p₂, cyclicShiftPerm_pow_apply_val, add_zero, Nat.mod_eq_of_lt i.2] at hv
+        simp only [p₀, p₂, cyclicShiftPerm_pow_apply_val, add_zero, Nat.mod_eq_of_lt i.isLt] at hv
         omega
       have hp12 : p₁ ≠ p₂ := by
         intro h
@@ -1280,7 +1285,7 @@ private lemma bSymbolWeight_three_eleven_le_four_imp_hammingNorm_le_two
 
 private lemma mem_tripleWindow_three_eleven_iff {i k : Fin 11} :
     i ∈ ({((cyclicShiftPerm 11) ^ 2).symm k, (cyclicShiftPerm 11).symm k, k} : Finset (Fin 11)) ↔
-      ∃ j : Fin 3, ((cyclicShiftPerm 11) ^ j.1) i = k := by
+      ∃ j : Fin 3, ((cyclicShiftPerm 11) ^ j.val) i = k := by
   constructor
   · intro hi
     simp only [Finset.mem_insert, Finset.mem_singleton] at hi
@@ -1310,7 +1315,7 @@ private lemma tripleWindow_three_eleven_card_inter_le_one {i j : Fin 11} (hne : 
 
 private lemma fin_two_eq_one_of_ne_zero {x : Fin 2} (hx : x ≠ 0) : x = 1 := by
   refine Fin.ext ?_
-  have hx0 : x.1 ≠ 0 := fun h0 ↦ hx (Fin.ext h0)
+  have hx0 : x.val ≠ 0 := fun h0 ↦ hx (Fin.ext h0)
   omega
 
 /-- Exact ball-volume witness from the $b$-symbol literature: `bSymbolBallVolume 3 2 11 4 = 23`.

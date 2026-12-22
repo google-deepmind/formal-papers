@@ -131,7 +131,7 @@ namespace PeriodicHolderSpace
 section Basic
 variable {T : ℝ} {β : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The underlying element of `TauCeti.HolderSpace β ℝ E`. -/
-@[expose] def toHolderSpace (u : PeriodicHolderSpace T β E) : HolderSpace β ℝ E := u.toSubmodule.1
+@[expose] def toHolderSpace (u : PeriodicHolderSpace T β E) : HolderSpace β ℝ E := u.toSubmodule.val
 /-- The underlying bounded continuous function `ℝ →ᵇ E`. -/
 def toBoundedContinuousFunction (u : PeriodicHolderSpace T β E) : ℝ →ᵇ E :=
   u.toHolderSpace.toBoundedContinuousFunction
@@ -177,7 +177,8 @@ theorem toBoundedContinuousFunction_injective :
     Function.Injective (toBoundedContinuousFunction : PeriodicHolderSpace T β E → ℝ →ᵇ E) :=
   fun _ _ h ↦ ext fun s ↦ by
     rw [← toBoundedContinuousFunction_apply, ← toBoundedContinuousFunction_apply, h]
-theorem periodic : Function.Periodic u T := mem_periodicHolderSubmodule_iff.mp u.toSubmodule.2
+theorem periodic : Function.Periodic u T :=
+    mem_periodicHolderSubmodule_iff.mp u.toSubmodule.property
 @[simp, grind =] theorem apply_add_period : u (t + T) = u t := u.periodic t
 @[simp, grind =] theorem apply_sub_period : u (t - T) = u t := u.periodic.sub_eq t
 theorem continuous : Continuous (u : ℝ → E) := u.toHolderSpace.continuous
@@ -1178,9 +1179,9 @@ def toAddCircleContinuousMap {T : ℝ} {β : ℝ≥0} {E : Type*} [NormedAddComm
     u.toAddCircleContinuousMap (t : AddCircle T) = u t := u.periodic.lift_coe t
 
 private theorem fourier_two_pi_coe (k : ℤ) (t : ℝ) :
-    fourier (T := 2 * Real.pi) k (t : AddCircle (2 * Real.pi)) =
+    AddCircle.fourier (T := 2 * Real.pi) k (t : AddCircle (2 * Real.pi)) =
       Complex.exp ((k : ℂ) * (t : ℂ) * Complex.I) := by
-  rw [fourier_coe_apply]; congr 1
+  rw [AddCircle.fourier_coe_apply]; congr 1
   have hpi : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   push_cast; field_simp [hpi]
 
@@ -1235,12 +1236,13 @@ private theorem fourierCoeff_toAddCircle_aux {β : ℝ≥0} {E : Type*} [NormedA
     [NormedSpace ℂ E] (instR : NormedSpace ℝ E)
     (htower : @IsScalarTower ℝ ℂ E _ _ instR.toModule.toSMul) (k : ℤ)
     (u : @PeriodicHolderSpace (2 * Real.pi) β E _ instR) :
-    fourierCoeff ((@toAddCircleContinuousMap _ β E _ instR u : AddCircle (2 * Real.pi) → E)) k =
+    AddCircle.fourierCoeff ((@toAddCircleContinuousMap _ β E _ instR u : AddCircle
+        (2 * Real.pi) → E)) k =
       @fourierCoeffL β E _ instR _ htower k u := by
   have heq : instR = NormedSpace.complexToReal :=
     @normedSpace_real_eq_complexToReal E _ instR _ htower
   subst heq
-  rw [fourierCoeff_eq_intervalIntegral _ k 0, zero_add, one_div, fourierCoeffL_def]
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral _ k 0, zero_add, one_div, fourierCoeffL_def]
   congr 1; refine intervalIntegral.integral_congr fun t _ ↦ ?_
   rw [fourier_two_pi_coe, toAddCircleContinuousMap_coe]; push_cast; ring_nf
 
@@ -1254,17 +1256,18 @@ private theorem fourierCoeffL_expModeL_aux {β : ℝ≥0} {E : Type*} [NormedAdd
   subst heq
   rw [← fourierCoeff_toAddCircle_aux inferInstance inferInstance]
   have hfun : (expModeL hβ m a).toAddCircleContinuousMap =
-      (fun x : AddCircle (2 * Real.pi) ↦ fourier m x • a) := by
+      (fun x : AddCircle (2 * Real.pi) ↦ AddCircle.fourier m x • a) := by
     funext x; obtain ⟨t, rfl⟩ := QuotientAddGroup.mk'_surjective _ x
     change (expModeL hβ m a).toAddCircleContinuousMap (t : AddCircle (2 * Real.pi)) =
-      fourier (T := 2 * Real.pi) m (t : AddCircle (2 * Real.pi)) • a
+      AddCircle.fourier (T := 2 * Real.pi) m (t : AddCircle (2 * Real.pi)) • a
     rw [toAddCircleContinuousMap_coe, expModeL_apply, fourier_two_pi_coe]
-  change fourierCoeff (fun x ↦ (expModeL hβ m a).toAddCircleContinuousMap x) k = _
+  change AddCircle.fourierCoeff (fun x ↦ (expModeL hβ m a).toAddCircleContinuousMap x) k = _
   rw [hfun]
-  have h1 : fourierCoeff (fun x : AddCircle (2 * Real.pi) ↦ fourier m x • a) k =
-      fourierCoeff (fun x : AddCircle (2 * Real.pi) ↦ (fourier m x : ℂ)) k • a := by
-    simp only [fourierCoeff, smul_smul]; exact integral_smul_const _ a
-  rw [h1, fourierCoeff_fourier]; by_cases hkm : k = m <;> simp [hkm]
+  have h1 : AddCircle.fourierCoeff (fun x : AddCircle (2 * Real.pi) ↦ AddCircle.fourier m x • a) k =
+      AddCircle.fourierCoeff (fun x : AddCircle (2 * Real.pi) ↦
+          (AddCircle.fourier m x : ℂ)) k • a := by
+    simp only [AddCircle.fourierCoeff, ← smul_assoc]; exact integral_smul_const _ a
+  rw [h1, AddCircle.fourierCoeff_fourier]; by_cases hkm : k = m <;> simp [hkm]
 
 section FourierTheorems
 variable {β : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace ℂ E]
@@ -1272,7 +1275,7 @@ variable {β : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
 /-- `fourierCoeffL k u` matches Mathlib's `fourierCoeff` on `u.toAddCircleContinuousMap`. -/
 @[simp] theorem fourierCoeff_toAddCircleContinuousMap (k : ℤ)
     (u : PeriodicHolderSpace (2 * Real.pi) β E) :
-    fourierCoeff (u.toAddCircleContinuousMap : AddCircle (2 * Real.pi) → E) k =
+    AddCircle.fourierCoeff (u.toAddCircleContinuousMap : AddCircle (2 * Real.pi) → E) k =
       fourierCoeffL k u :=
   fourierCoeff_toAddCircle_aux inferInstance inferInstance k u
 /-- Phase-shift equivariance:
@@ -1311,7 +1314,8 @@ theorem eq_zero_of_forall_fourierCoeffL_eq_zero [CompleteSpace E]
     {u : PeriodicHolderSpace (2 * Real.pi) β E}
     (hu : ∀ k : ℤ, fourierCoeffL k u = 0) : u = 0 := by
   have hzero_coeff : ∀ k : ℤ,
-      fourierCoeff (u.toAddCircleContinuousMap : AddCircle (2 * Real.pi) → E) k = 0 := fun k ↦ by
+      AddCircle.fourierCoeff (u.toAddCircleContinuousMap : AddCircle (2 * Real.pi) → E) k = 0 :=
+          fun k ↦ by
     rw [fourierCoeff_toAddCircleContinuousMap, hu k]
   have hcesaro : ∀ (N : ℕ) (x : AddCircle (2 * Real.pi)), AddCircle.circleCesaroMean N
       (u.toAddCircleContinuousMap : AddCircle (2 * Real.pi) → E) x = 0 := fun N x ↦ by

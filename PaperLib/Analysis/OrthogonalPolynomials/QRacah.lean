@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Analysis.MacdonaldPolynomialsAt.QPochhammer
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.BasicSeries
 public import PaperLib.Analysis.SpecialFunctions.Racah
 public import Mathlib.RingTheory.Polynomial.Basic
@@ -32,6 +32,11 @@ symbols*, SIAM J. Math. Anal. 10 (1979), 1008–1016):
    `Hypergeometric.racahPolynomial`.
 
 All declarations are proved under standard Lean axioms.
+
+## References
+
+* Iván Area, *Bernstein-type bases on $q$-quadratic lattices and Askey--Wilson / $q$-Racah
+  connection coefficients*, arXiv:2608.04802 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +96,7 @@ private lemma qPochhammer_q_neg_pow_self {K : Type*} [Field K] {q : K} (hq : q �
       TauCeti.qPochhammer (q ^ (-((n + 1 : ℕ) : ℤ))) q (n + 1) * q ^ (n + 1)
         = (1 - q ^ (-((n + 1 : ℕ) : ℤ))) * q *
             (TauCeti.qPochhammer (q ^ (-(n : ℤ))) q n * q ^ n) := by
-          rw [TauCeti.qPochhammer_succ_left, hshift, pow_succ]; ring
+          rw [TauCeti.qPochhammer_succ', hshift, pow_succ]; ring
       _ = (-q ^ (-(n : ℤ)) * (1 - q ^ (n + 1))) *
             ((-1 : K) ^ n * q ^ (-(n.choose 2 : ℤ)) * TauCeti.qPochhammer q q n) := by
           rw [hfac, ih]
@@ -279,7 +284,7 @@ theorem eval_qRacahPoly_node_zero {K : Type*} [Field K] (α β γ δ : K) {q : K
   · simp
   · intro k _ hk0
     obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
-    simp [TauCeti.qPochhammer_one_left_succ]
+    simp
   · simp
 
 /-- Compatibility of `qRacahPoly` with field homomorphisms. -/
@@ -466,7 +471,7 @@ theorem secondOrderDiffOp_qRacahMonomial {K : Type*} [Field K] (α β γ δ : K)
           (1 - γ * δ * q ^ (2 * x + 2)) := by
       have hp1 : TauCeti.qPochhammer (q ^ (-(x + 1))) q (r + 1) = (1 - q⁻¹ * X⁻¹) * ψ₁ := by
         dsimp only [ψ₁]
-        rw [TauCeti.qPochhammer_succ_left,
+        rw [TauCeti.qPochhammer_succ',
           show q ^ (-(x + 1)) * q = q ^ (-x) by rw [← zpow_add_one₀ hq]; congr 1; ring,
           show q ^ (-(x + 1)) = q⁻¹ * X⁻¹ by
             rw [neg_add, zpow_add₀ hq, zpow_neg_one, hqnx, mul_comm]]
@@ -476,7 +481,7 @@ theorem secondOrderDiffOp_qRacahMonomial {K : Type*} [Field K] (α β γ δ : K)
         dsimp only [ψ₂]
         rw [show γ * δ * q ^ (x + 1 + 1) = γ * δ * q ^ (x + 1) * q by
             rw [zpow_add_one₀ hq]; ring,
-          ← TauCeti.qPochhammer_succ_left, TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ,
+          ← TauCeti.qPochhammer_succ', TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ,
           pow_succ q r]
         rw [show γ * δ * q ^ (x + 1) * Q = γ * δ * q * Q * X by rw [hqx1]; ring,
           show γ * δ * q ^ (x + 1) * (Q * q) = γ * δ * q ^ 2 * Q * X by rw [hqx1]; ring]
@@ -524,14 +529,14 @@ theorem secondOrderDiffOp_qRacahMonomial {K : Type*} [Field K] (α β γ δ : K)
         dsimp only [ψ₁]
         rw [show q ^ (-(x - 1)) = q ^ (-x) * q by
             rw [← zpow_add_one₀ hq]; congr 1; ring,
-          ← TauCeti.qPochhammer_succ_left, TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ,
+          ← TauCeti.qPochhammer_succ', TauCeti.qPochhammer_succ, TauCeti.qPochhammer_succ,
           pow_succ q r]
         rw [show q ^ (-x) * Q = Q * X⁻¹ by rw [hqnx]; ring,
           show q ^ (-x) * (Q * q) = q * Q * X⁻¹ by rw [hqnx]; ring]
       have hm2 : TauCeti.qPochhammer (γ * δ * q ^ (x - 1 + 1)) q (r + 1) =
           (1 - γ * δ * X) * ψ₂ := by
         dsimp only [ψ₂]
-        rw [sub_add_cancel, TauCeti.qPochhammer_succ_left,
+        rw [sub_add_cancel, TauCeti.qPochhammer_succ',
           show γ * δ * X * q = γ * δ * q ^ (x + 1) by rw [hqx1]; ring]
       have hp3 : TauCeti.qPochhammer (q ^ (-x)) q (r + 1) = ψ₁ * (1 - Q * X⁻¹) := by
         dsimp only [ψ₁]

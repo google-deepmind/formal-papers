@@ -3,13 +3,14 @@ module
 public import PaperLib.MeasureTheory.Measure.MeasureAlgebra
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
-import PaperLib.Topology.Baire.Pettis
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Topology.Algebra.Group.Baire
 
 /-!
 # Probability-Space Automorphism Groups and the Glasner–Tsirelson–Weiss Correspondence
@@ -48,6 +49,11 @@ homomorphisms `G →* MeasureAlgebraAut μ`.
 - `MeasureTheory.exists_nontrivial_measureAlgebraAut_real`,
   `MeasureTheory.exists_not_isAEProbabilityPreservingAction_real`:
   `[Nontrivial]` positive and negative witnesses on Borel `ℝ`.
+
+## References
+
+* Nachi Avraham-Re'em, Emmanuel Roy, *Ergodicity and weak mixing for group-indexed infinitely
+  divisible stationary processes*, arXiv:2601.17988 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,22 +200,24 @@ transformation `(T, S)` via `A ↦ T ⁻¹' A`. -/
 def ofMeasurePreserving (T S : Ω → Ω) (hT : MeasurePreserving T μ μ) (hS : MeasurePreserving S μ μ)
     (hST : S ∘ T =ᵐ[μ] id) (hTS : T ∘ S =ᵐ[μ] id) : MeasureAlgebraAut μ where
   toOrderIso :=
-    { toFun := Quotient.map (fun A ↦ ⟨T ⁻¹' A.1, hT.measurable A.2⟩) fun A B h ↦ by
-        change μ ((T ⁻¹' A.1) ∆ (T ⁻¹' B.1)) = 0
-        rw [← preimage_symmDiff, hT.measure_preimage (A.2.symmDiff B.2).nullMeasurableSet]
+    { toFun := Quotient.map (fun A ↦ ⟨T ⁻¹' A.val, hT.measurable A.property⟩) fun A B h ↦ by
+        change μ ((T ⁻¹' A.val) ∆ (T ⁻¹' B.val)) = 0
+        rw [← preimage_symmDiff, hT.measure_preimage
+            (A.property.symmDiff B.property).nullMeasurableSet]
         exact h
-      invFun := Quotient.map (fun A ↦ ⟨S ⁻¹' A.1, hS.measurable A.2⟩) fun A B h ↦ by
-        change μ ((S ⁻¹' A.1) ∆ (S ⁻¹' B.1)) = 0
-        rw [← preimage_symmDiff, hS.measure_preimage (A.2.symmDiff B.2).nullMeasurableSet]
+      invFun := Quotient.map (fun A ↦ ⟨S ⁻¹' A.val, hS.measurable A.property⟩) fun A B h ↦ by
+        change μ ((S ⁻¹' A.val) ∆ (S ⁻¹' B.val)) = 0
+        rw [← preimage_symmDiff, hS.measure_preimage
+            (A.property.symmDiff B.property).nullMeasurableSet]
         exact h
       left_inv := Quotient.ind fun A ↦ Quotient.sound <| by
-        change μ ((S ⁻¹' (T ⁻¹' A.1)) ∆ A.1) = 0
+        change μ ((S ⁻¹' (T ⁻¹' A.val)) ∆ A.val) = 0
         rw [measure_symmDiff_eq_zero_iff]
         filter_upwards [hTS] with ω hω
         simp only [mem_preimage]
         rw [← comp_apply (f := T) (g := S), hω, id_eq]
       right_inv := Quotient.ind fun A ↦ Quotient.sound <| by
-        change μ ((T ⁻¹' (S ⁻¹' A.1)) ∆ A.1) = 0
+        change μ ((T ⁻¹' (S ⁻¹' A.val)) ∆ A.val) = 0
         rw [measure_symmDiff_eq_zero_iff]
         filter_upwards [hST] with ω hω
         simp only [mem_preimage]
@@ -218,8 +226,8 @@ def ofMeasurePreserving (T S : Ω → Ω) (hT : MeasurePreserving T μ μ) (hS :
         intro q₁ q₂
         induction q₁ using Quotient.ind with | _ A =>
         induction q₂ using Quotient.ind with | _ B =>
-        change μ ((T ⁻¹' A.1) \ (T ⁻¹' B.1)) = 0 ↔ μ (A.1 \ B.1) = 0
-        rw [← preimage_sdiff, hT.measure_preimage (A.2.diff B.2).nullMeasurableSet] }
+        change μ ((T ⁻¹' A.val) \ (T ⁻¹' B.val)) = 0 ↔ μ (A.val \ B.val) = 0
+        rw [← preimage_sdiff, hT.measure_preimage (A.property.diff B.property).nullMeasurableSet] }
   measure_map := by
     intro q
     induction q using MeasureAlgebra.ind with | _ A hA =>
@@ -944,16 +952,16 @@ theorem exists_measurePreserving_realization {Ω : Type*} [MeasurableSpace Ω]
     let B : ℚ → {s : Set Ω // MeasurableSet s} := fun q ↦
       Quotient.out (Ψ (MeasureAlgebra.mk μ (embeddingReal Ω ⁻¹' Iio (q : ℝ))
         ((measurable_embeddingReal Ω) measurableSet_Iio)))
-    let E : ℚ → Set (Unit × Ω) := fun q ↦ univ ×ˢ (B q).1
-    have hE_meas : ∀ q, MeasurableSet (E q) := fun q ↦ MeasurableSet.univ.prod (B q).2
+    let E : ℚ → Set (Unit × Ω) := fun q ↦ univ ×ˢ (B q).val
+    have hE_meas : ∀ q, MeasurableSet (E q) := fun q ↦ MeasurableSet.univ.prod (B q).property
     have hE_slice : ∀ (p : Unit) (q : ℚ),
         MeasureAlgebra.mk μ {ω | (p, ω) ∈ E q} (measurable_prodMk_left (hE_meas q)) =
         Ψ (MeasureAlgebra.mk μ (embeddingReal Ω ⁻¹' Iio (q : ℝ))
           ((measurable_embeddingReal Ω) measurableSet_Iio)) := by
       intro p q
-      have hset : {ω | (p, ω) ∈ E q} = (B q).1 := by ext ω; simp [E]
+      have hset : {ω | (p, ω) ∈ E q} = (B q).val := by ext ω; simp [E]
       have hmk : MeasureAlgebra.mk μ {ω | (p, ω) ∈ E q} (measurable_prodMk_left (hE_meas q)) =
-          MeasureAlgebra.mk μ (B q).1 (B q).2 := by simp [hset]
+          MeasureAlgebra.mk μ (B q).val (B q).property := by simp [hset]
       rw [hmk]
       exact Quotient.out_eq _
     obtain ⟨Tfam, _, hTmp, hTalg⟩ :=
@@ -1180,7 +1188,7 @@ theorem continuous_toMeasureAlgebraAutHom {G Ω : Type*} [Group G] [TopologicalS
     rw [measurable_iff_comap_le, BorelSpace.measurable_eq (α := MeasureAlgebraAut μ), hborel_eq,
       MeasurableSpace.comap_comp]
     exact hcomp_meas.comap_le
-  exact hT.toMeasureAlgebraAutHom.continuous_of_measurable h_hom_meas
+  exact TauCeti.continuous_of_measurable_monoidHom hT.toMeasureAlgebraAutHom h_hom_meas
 
 end IsAEProbabilityPreservingAction
 
@@ -1194,8 +1202,8 @@ private theorem exists_jointly_measurable_slice_of_continuous {G Ω : Type*}
       ∀ g : G, MeasureAlgebra.mk μ {ω | (g, ω) ∈ E} (measurable_prodMk_left hE) = ψ g := by
   let d : ℕ → MeasureAlgebra μ := denseSeq (MeasureAlgebra μ)
   have hd : DenseRange d := denseRange_denseSeq (MeasureAlgebra μ)
-  let D : ℕ → Set Ω := fun m ↦ (Quotient.out (d m)).1
-  have hD_meas : ∀ m, MeasurableSet (D m) := fun m ↦ (Quotient.out (d m)).2
+  let D : ℕ → Set Ω := fun m ↦ (Quotient.out (d m)).val
+  have hD_meas : ∀ m, MeasurableSet (D m) := fun m ↦ (Quotient.out (d m)).property
   let B : ℕ → ℕ → Set G := fun k m ↦ ψ ⁻¹' Metric.ball (d m) ((1 / 2 : ℝ) ^ k)
   have hB_meas : ∀ k m, MeasurableSet (B k m) :=
     fun k m ↦ (Metric.isOpen_ball.preimage hψ).measurableSet
@@ -1231,8 +1239,8 @@ private theorem exists_jointly_measurable_slice_of_continuous {G Ω : Type*}
     ext ω
     simp only [S, mem_ofPred_eq, mem_iUnion, mem_prod]
     exact ⟨fun ⟨m, hm, hω⟩ ↦ hidx_uniq k m hm ▸ hω, fun hω ↦ ⟨idx k, hidx_mem k, hω⟩⟩
-  let Ag : Set Ω := (Quotient.out (ψ g)).1
-  have hAg_meas : MeasurableSet Ag := (Quotient.out (ψ g)).2
+  let Ag : Set Ω := (Quotient.out (ψ g)).val
+  have hAg_meas : MeasurableSet Ag := (Quotient.out (ψ g)).property
   have hAg_mk : MeasureAlgebra.mk μ Ag hAg_meas = ψ g := Quotient.out_eq (ψ g)
   have hdist_lt : ∀ k, μ ({ω | (g, ω) ∈ S k} ∆ Ag) ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ k) := by
     intro k

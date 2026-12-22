@@ -61,7 +61,7 @@ variable {A : Type*} [TopologicalSpace A] [DiscreteTopology A]
 def subshiftOfMarkovSubsystem {T : A → A → Prop}
     (Y : SubsystemSpace (twoSidedMarkovShift T)) : Subshift A ℤ where
   carrier := Subtype.val '' (Y : Set (TwoSidedMarkovSpace T))
-  isClosed := (Y.isCompact.image continuous_subtype_val).isClosed
+  isClosed := (Y.isCompact.image continuous_subtypeVal).isClosed
   mapsTo g _ := by
     rintro ⟨ω, hω, rfl⟩
     refine ⟨(twoSidedMarkovShift T ^ g) ω, Y.mapsTo_zpow g hω, ?_⟩
@@ -84,7 +84,7 @@ lemma coe_subshiftOfMarkovSubsystem {T : A → A → Prop}
 @[simp, grind =]
 lemma mem_subshiftOfMarkovSubsystem_iff {T : A → A → Prop}
     {Y : SubsystemSpace (twoSidedMarkovShift T)} {x : ℤ → A} :
-    x ∈ subshiftOfMarkovSubsystem Y ↔ ∃ ω ∈ Y, ω.1 = x :=
+    x ∈ subshiftOfMarkovSubsystem Y ↔ ∃ ω ∈ Y, ω.val = x :=
   Iff.rfl
 
 /-- Every `Dynamics.subshiftOfMarkovSubsystem Y` is nonempty. -/
@@ -98,7 +98,7 @@ theorem subshiftOfMarkovSubsystem_subset_twoSidedMarkovSet {T : A → A → Prop
     (Y : SubsystemSpace (twoSidedMarkovShift T)) :
     (subshiftOfMarkovSubsystem Y : Set (ℤ → A)) ⊆ twoSidedMarkovSet T := by
   rintro _ ⟨ω, -, rfl⟩
-  exact ω.2
+  exact ω.property
 
 /-- Canonical subsystem of `Dynamics.twoSidedMarkovShift T` associated with a nonempty two-sided
 subshift `Z ⊆ twoSidedMarkovSet T` over a finite discrete alphabet. -/
@@ -107,21 +107,21 @@ def markovSubsystemOfSubshift [Finite A] {T : A → A → Prop} (Z : Subshift A 
     (hZ_sub : (Z : Set (ℤ → A)) ⊆ twoSidedMarkovSet T) :
     SubsystemSpace (twoSidedMarkovShift T) where
   carrier := Subtype.val ⁻¹' (Z : Set (ℤ → A))
-  isCompact' := (Z.isClosed.preimage continuous_subtype_val).isCompact
+  isCompact' := (Z.isClosed.preimage continuous_subtypeVal).isCompact
   nonempty' := let ⟨x, hx⟩ := hZ_ne; ⟨⟨x, hZ_sub hx⟩, hx⟩
   image_eq' := by
     ext ω
     constructor
     · rintro ⟨η, hη, rfl⟩
-      change twoSidedShift A η.1 ∈ Z
-      have hfun : twoSidedShift A η.1 = SymbolicDynamics.FullShift.shift (1 : ℤ) η.1 :=
+      change twoSidedShift A η.val ∈ Z
+      have hfun : twoSidedShift A η.val = SymbolicDynamics.FullShift.shift (1 : ℤ) η.val :=
         funext fun k ↦ by simp [twoSidedShift_apply, add_comm]
       rw [hfun]
       exact Z.mapsTo 1 hη
     · intro hω
       refine ⟨(twoSidedMarkovShift T).symm ω, ?_, (twoSidedMarkovShift T).apply_symm_apply ω⟩
-      change (twoSidedShift A).symm ω.1 ∈ Z
-      have hfun : (twoSidedShift A).symm ω.1 = SymbolicDynamics.FullShift.shift (-1 : ℤ) ω.1 :=
+      change (twoSidedShift A).symm ω.val ∈ Z
+      have hfun : (twoSidedShift A).symm ω.val = SymbolicDynamics.FullShift.shift (-1 : ℤ) ω.val :=
         funext fun k ↦ by simp [twoSidedShift_symm_apply, sub_eq_add_neg, add_comm]
       rw [hfun]
       exact Z.mapsTo (-1) hω
@@ -161,26 +161,26 @@ variable {A : Type*}
 /-- The length-`L₀` Rauzy overlap transition relation on a set `V` of words: `u` transitions to `v`
 when dropping the first letter of `u` equals the length-`(L₀ - 1)` prefix of `v`. -/
 def rauzyOverlapRel (L₀ : ℕ) (V : Set (List A)) (u v : V) : Prop :=
-  u.1.drop 1 = v.1.take (L₀ - 1)
+  u.val.drop 1 = v.val.take (L₀ - 1)
 
 lemma rauzyOverlapRel_def (L₀ : ℕ) (V : Set (List A)) (u v : V) :
-    rauzyOverlapRel L₀ V u v = (u.1.drop 1 = v.1.take (L₀ - 1)) :=
+    rauzyOverlapRel L₀ V u v = (u.val.drop 1 = v.val.take (L₀ - 1)) :=
   rfl
 
 @[simp, grind =]
 lemma rauzyOverlapRel_iff {L₀ : ℕ} {V : Set (List A)} {u v : V} :
-    rauzyOverlapRel L₀ V u v ↔ u.1.drop 1 = v.1.take (L₀ - 1) :=
+    rauzyOverlapRel L₀ V u v ↔ u.val.drop 1 = v.val.take (L₀ - 1) :=
   Iff.rfl
 
 private lemma isOpen_biSlice_cylinder_markov [TopologicalSpace A] [DiscreteTopology A]
     {T : A → A → Prop} (W : SubsystemSpace (twoSidedMarkovShift T)) (L₀ : ℕ) (w : List A) :
-    IsOpen {ω : W | InfiniteWord.biSlice ω.1.1 0 L₀ = w} := by
+    IsOpen {ω : W | InfiniteWord.biSlice ω.val.val 0 L₀ = w} := by
   rw [isOpen_iff_forall_mem_open]
   intro ω hω
   let U : Set W :=
-    Subtype.val ⁻¹' (Subtype.val ⁻¹' cylinder (Finset.Ico (0 : ℤ) (L₀ : ℤ)) ω.1.1)
+    Subtype.val ⁻¹' (Subtype.val ⁻¹' cylinder (Finset.Ico (0 : ℤ) (L₀ : ℤ)) ω.val.val)
   refine ⟨U, fun η hη ↦ ?_, (isOpen_cylinder _ _).preimage
-    (continuous_subtype_val.comp continuous_subtype_val), fun _ _ ↦ rfl⟩
+    (continuous_subtypeVal.comp continuous_subtypeVal), fun _ _ ↦ rfl⟩
   rw [← hω]
   refine List.ext_getElem (by simp) fun k hk _ ↦ ?_
   rw [InfiniteWord.getElem_biSlice, InfiniteWord.getElem_biSlice, zero_add]
@@ -192,8 +192,9 @@ private lemma rauzyOverlapRel_biSlice_step [TopologicalSpace A] [DiscreteTopolog
     (ω : W) (j : ℤ) :
     let V := (subshiftOfMarkovSubsystem W).biLanguageOfLength L₀
     rauzyOverlapRel L₀ V
-      ⟨InfiniteWord.biSlice ω.1.1 j L₀, ⟨ω.1.1, ⟨ω.1, ω.2, rfl⟩, j, rfl⟩⟩
-      ⟨InfiniteWord.biSlice ω.1.1 (j + 1) L₀, ⟨ω.1.1, ⟨ω.1, ω.2, rfl⟩, j + 1, rfl⟩⟩ := by
+      ⟨InfiniteWord.biSlice ω.val.val j L₀, ⟨ω.val.val, ⟨ω.val, ω.property, rfl⟩, j, rfl⟩⟩
+      ⟨InfiniteWord.biSlice ω.val.val (j + 1) L₀, ⟨ω.val.val, ⟨ω.val, ω.property, rfl⟩, j +
+          1, rfl⟩⟩ := by
   rw [rauzyOverlapRel_iff, InfiniteWord.biSlice_drop, InfiniteWord.biSlice_take,
     Nat.min_eq_left (by omega)]
   rfl
@@ -205,8 +206,9 @@ private lemma pow_transitionMatrix_rauzyOverlapRel_pos [TopologicalSpace A] [Dis
     (ω : W) {k : ℕ} (hk : 1 ≤ k) :
     0 < ((Matrix.transitionMatrix ℝ
       (rauzyOverlapRel L₀ ((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀))) ^ k)
-      ⟨InfiniteWord.biSlice ω.1.1 0 L₀, ⟨ω.1.1, ⟨ω.1, ω.2, rfl⟩, 0, rfl⟩⟩
-      ⟨InfiniteWord.biSlice ω.1.1 (k : ℤ) L₀, ⟨ω.1.1, ⟨ω.1, ω.2, rfl⟩, (k : ℤ), rfl⟩⟩ := by
+      ⟨InfiniteWord.biSlice ω.val.val 0 L₀, ⟨ω.val.val, ⟨ω.val, ω.property, rfl⟩, 0, rfl⟩⟩
+      ⟨InfiniteWord.biSlice ω.val.val (k : ℤ) L₀, ⟨ω.val.val, ⟨ω.val, ω.property, rfl⟩,
+          (k : ℤ), rfl⟩⟩ := by
   have hM_nn : ∀ u v : ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀),
       0 ≤ Matrix.transitionMatrix ℝ
         (rauzyOverlapRel L₀ ((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀)) u v :=
@@ -220,10 +222,11 @@ private lemma pow_transitionMatrix_rauzyOverlapRel_pos [TopologicalSpace A] [Dis
       simpa only [Nat.cast_one, zero_add] using rauzyOverlapRel_biSlice_step hL₀ ω 0
     · have hm1 : 1 ≤ m := Nat.one_le_iff_ne_zero.mpr hm
       let mid : ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀) :=
-        ⟨InfiniteWord.biSlice ω.1.1 (m : ℤ) L₀, ⟨ω.1.1, ⟨ω.1, ω.2, rfl⟩, (m : ℤ), rfl⟩⟩
+        ⟨InfiniteWord.biSlice ω.val.val (m : ℤ) L₀, ⟨ω.val.val, ⟨ω.val, ω.property, rfl⟩,
+            (m : ℤ), rfl⟩⟩
       let target : ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀) :=
-        ⟨InfiniteWord.biSlice ω.1.1 ((m + 1 : ℕ) : ℤ) L₀,
-          ⟨ω.1.1, ⟨ω.1, ω.2, rfl⟩, ((m + 1 : ℕ) : ℤ), rfl⟩⟩
+        ⟨InfiniteWord.biSlice ω.val.val ((m + 1 : ℕ) : ℤ) L₀,
+          ⟨ω.val.val, ⟨ω.val, ω.property, rfl⟩, ((m + 1 : ℕ) : ℤ), rfl⟩⟩
       have hmid_step : 0 < Matrix.transitionMatrix ℝ
           (rauzyOverlapRel L₀ ((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀))
           mid target := by
@@ -257,20 +260,20 @@ theorem isPrimitive_rauzyRel_of_mem_infiniteTotallyTransitive
   have hW_inf : (W : Set (TwoSidedMarkovSpace T)).Infinite := hW.2
   have hnt : Nontrivial ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀) := by
     obtain ⟨ω₁, hω₁, ω₂, hω₂, hne⟩ := hW_inf.nontrivial
-    have hfn : ω₁.1 ≠ ω₂.1 := fun h ↦ hne (Subtype.ext h)
+    have hfn : ω₁.val ≠ ω₂.val := fun h ↦ hne (Subtype.ext h)
     obtain ⟨k, hk⟩ := Function.ne_iff.mp hfn
-    refine ⟨⟨InfiniteWord.biSlice ω₁.1 k L₀, ⟨ω₁.1, ⟨ω₁, hω₁, rfl⟩, k, rfl⟩⟩,
-      ⟨InfiniteWord.biSlice ω₂.1 k L₀, ⟨ω₂.1, ⟨ω₂, hω₂, rfl⟩, k, rfl⟩⟩, fun heq ↦ hk ?_⟩
+    refine ⟨⟨InfiniteWord.biSlice ω₁.val k L₀, ⟨ω₁.val, ⟨ω₁, hω₁, rfl⟩, k, rfl⟩⟩,
+      ⟨InfiniteWord.biSlice ω₂.val k L₀, ⟨ω₂.val, ⟨ω₂, hω₂, rfl⟩, k, rfl⟩⟩, fun heq ↦ hk ?_⟩
     have hget := congrArg (fun l : ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀) ↦
-      l.1[0]?) heq
+      l.val[0]?) heq
     rw [List.getElem?_eq_getElem (by rw [InfiniteWord.length_biSlice]; omega),
       List.getElem?_eq_getElem (by rw [InfiniteWord.length_biSlice]; omega),
       InfiniteWord.getElem_biSlice, InfiniteWord.getElem_biSlice, Nat.cast_zero, add_zero] at hget
     exact Option.some.inj hget
   have hcyl_ne : ∀ u : ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀),
-      ({ω : W | InfiniteWord.biSlice ω.1.1 0 L₀ = u.1}).Nonempty := by
+      ({ω : W | InfiniteWord.biSlice ω.val.val 0 L₀ = u.val}).Nonempty := by
     intro u
-    obtain ⟨_, ⟨ω, hω, rfl⟩, hslice⟩ := Subshift.mem_biLanguageOfLength_iff_zero.mp u.2
+    obtain ⟨_, ⟨ω, hω, rfl⟩, hslice⟩ := Subshift.mem_biLanguageOfLength_iff_zero.mp u.property
     exact ⟨⟨ω, hω⟩, hslice⟩
   have hpow_step : ∀ (u v : ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀)) (m : ℕ),
       0 < m → ∃ k : ℕ, 1 ≤ k ∧ 0 < (M ^ (m * k)) u v := by
@@ -282,25 +285,26 @@ theorem isPrimitive_rauzyRel_of_mem_infiniteTotallyTransitive
       exact hW_tot m hm
     obtain ⟨k, hk_pos, _, ⟨ω, hωu, rfl⟩, hωv⟩ :=
       (isTopologicallyTransitive_iff_exists_pos.mp htr_m)
-        {ω : W | InfiniteWord.biSlice ω.1.1 0 L₀ = u.1}
-        {ω : W | InfiniteWord.biSlice ω.1.1 0 L₀ = v.1}
-        (isOpen_biSlice_cylinder_markov W L₀ u.1) (hcyl_ne u)
-        (isOpen_biSlice_cylinder_markov W L₀ v.1) (hcyl_ne v)
+        {ω : W | InfiniteWord.biSlice ω.val.val 0 L₀ = u.val}
+        {ω : W | InfiniteWord.biSlice ω.val.val 0 L₀ = v.val}
+        (isOpen_biSlice_cylinder_markov W L₀ u.val) (hcyl_ne u)
+        (isOpen_biSlice_cylinder_markov W L₀ v.val) (hcyl_ne v)
     have hmk_pos : 1 ≤ m * k := Nat.mul_pos hm hk_pos
     have hpos : 0 < (M ^ (m * k))
-        ⟨InfiniteWord.biSlice ω.1.1 0 L₀, ⟨ω.1.1, ⟨ω.1, ω.2, rfl⟩, 0, rfl⟩⟩
-        ⟨InfiniteWord.biSlice ω.1.1 ((m * k : ℕ) : ℤ) L₀,
-          ⟨ω.1.1, ⟨ω.1, ω.2, rfl⟩, ((m * k : ℕ) : ℤ), rfl⟩⟩ :=
+        ⟨InfiniteWord.biSlice ω.val.val 0 L₀, ⟨ω.val.val, ⟨ω.val, ω.property, rfl⟩, 0, rfl⟩⟩
+        ⟨InfiniteWord.biSlice ω.val.val ((m * k : ℕ) : ℤ) L₀,
+          ⟨ω.val.val, ⟨ω.val, ω.property, rfl⟩, ((m * k : ℕ) : ℤ), rfl⟩⟩ :=
       pow_transitionMatrix_rauzyOverlapRel_pos hL₀ ω hmk_pos
-    have hu_eq : (⟨InfiniteWord.biSlice ω.1.1 0 L₀, ⟨ω.1.1, ⟨ω.1, ω.2, rfl⟩, 0, rfl⟩⟩ :
+    have hu_eq : (⟨InfiniteWord.biSlice ω.val.val 0 L₀, ⟨ω.val.val, ⟨ω.val, ω.property, rfl⟩, 0,
+        rfl⟩⟩ :
         ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀)) = u :=
       Subtype.ext hωu
     have hv_eq :
-        (⟨InfiniteWord.biSlice ω.1.1 ((m * k : ℕ) : ℤ) L₀,
-          ⟨ω.1.1, ⟨ω.1, ω.2, rfl⟩, ((m * k : ℕ) : ℤ), rfl⟩⟩ :
+        (⟨InfiniteWord.biSlice ω.val.val ((m * k : ℕ) : ℤ) L₀,
+          ⟨ω.val.val, ⟨ω.val, ω.property, rfl⟩, ((m * k : ℕ) : ℤ), rfl⟩⟩ :
           ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀)) = v := by
       apply Subtype.ext
-      change InfiniteWord.biSlice ω.1.1 ((m * k : ℕ) : ℤ) L₀ = v.1
+      change InfiniteWord.biSlice ω.val.val ((m * k : ℕ) : ℤ) L₀ = v.val
       have hiter : ((⇑(W.restrictHomeomorph ^ m))^[k] ω : W) =
           (⇑W.restrictHomeomorph)^[m * k] ω := by
         have hfun : ⇑(W.restrictHomeomorph ^ m) = (⇑W.restrictHomeomorph)^[m] :=
@@ -308,37 +312,35 @@ theorem isPrimitive_rauzyRel_of_mem_infiniteTotallyTransitive
         rw [hfun, ← Function.iterate_mul, mul_comm]
       rw [hiter] at hωv
       change InfiniteWord.biSlice (((⇑W.restrictHomeomorph)^[m * k] ω : W) :
-        TwoSidedMarkovSpace T).1 0 L₀ = v.1 at hωv
-      have hfun : (((⇑W.restrictHomeomorph)^[m * k] ω : W) : TwoSidedMarkovSpace T).1 =
-          fun j : ℤ ↦ ω.1.1 (j + ((m * k : ℕ) : ℤ)) := funext fun j ↦ by
+        TwoSidedMarkovSpace T).val 0 L₀ = v.val at hωv
+      have hfun : (((⇑W.restrictHomeomorph)^[m * k] ω : W) : TwoSidedMarkovSpace T).val =
+          fun j : ℤ ↦ ω.val.val (j + ((m * k : ℕ) : ℤ)) := funext fun j ↦ by
         rw [W.coe_restrictHomeomorph_iterate, twoSidedMarkovShift_iterate_coe_apply]
       rw [hfun, InfiniteWord.biSlice_shift, zero_add] at hωv
       exact hωv
     rw [hu_eq, hv_eq] at hpos
     exact ⟨k, hk_pos, hpos⟩
   have hirr : M.IsIrreducible := by
-    rw [Matrix.isIrreducible_iff_forall_transGen hM_nn]
+    rw [Matrix.isIrreducible_iff_exists_pow_pos hM_nn]
     intro u v
-    rw [Matrix.transGen_supportDigraph_iff_exists_pow_pos hM_nn]
     obtain ⟨k, hk, hpos⟩ := hpow_step u v 1 Nat.one_pos
     exact ⟨k, hk, by simpa only [one_mul] using hpos⟩
   have hper : Matrix.matrixPeriod M = 1 := by
     obtain ⟨u⟩ : Nonempty ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀) := inferInstance
     obtain ⟨ω₀, hω₀⟩ := hcyl_ne u
     let v : ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀) :=
-      ⟨InfiniteWord.biSlice ω₀.1.1 1 L₀, ⟨ω₀.1.1, ⟨ω₀.1, ω₀.2, rfl⟩, 1, rfl⟩⟩
+      ⟨InfiniteWord.biSlice ω₀.val.val 1 L₀, ⟨ω₀.val.val, ⟨ω₀.val, ω₀.property, rfl⟩, 1, rfl⟩⟩
     have huv1 : 0 < (M ^ 1) u v := by
       have h : 0 < (M ^ 1)
-          ⟨InfiniteWord.biSlice ω₀.1.1 0 L₀, ⟨ω₀.1.1, ⟨ω₀.1, ω₀.2, rfl⟩, 0, rfl⟩⟩
-          ⟨InfiniteWord.biSlice ω₀.1.1 ((1 : ℕ) : ℤ) L₀,
-            ⟨ω₀.1.1, ⟨ω₀.1, ω₀.2, rfl⟩, ((1 : ℕ) : ℤ), rfl⟩⟩ :=
+          ⟨InfiniteWord.biSlice ω₀.val.val 0 L₀, ⟨ω₀.val.val, ⟨ω₀.val, ω₀.property, rfl⟩, 0, rfl⟩⟩
+          ⟨InfiniteWord.biSlice ω₀.val.val ((1 : ℕ) : ℤ) L₀,
+            ⟨ω₀.val.val, ⟨ω₀.val, ω₀.property, rfl⟩, ((1 : ℕ) : ℤ), rfl⟩⟩ :=
         pow_transitionMatrix_rauzyOverlapRel_pos hL₀ ω₀ le_rfl
-      have hu0 : (⟨InfiniteWord.biSlice ω₀.1.1 0 L₀,
-          ⟨ω₀.1.1, ⟨ω₀.1, ω₀.2, rfl⟩, 0, rfl⟩⟩ :
+      have hu0 : (⟨InfiniteWord.biSlice ω₀.val.val 0 L₀,
+          ⟨ω₀.val.val, ⟨ω₀.val, ω₀.property, rfl⟩, 0, rfl⟩⟩ :
           ↥((subshiftOfMarkovSubsystem W).biLanguageOfLength L₀)) = u := Subtype.ext hω₀
       simpa only [hu0, Nat.cast_one] using h
-    obtain ⟨r, hr1, hvu⟩ := (Matrix.transGen_supportDigraph_iff_exists_pow_pos hM_nn v u).mp
-      ((Matrix.isIrreducible_iff_forall_transGen hM_nn).mp hirr v u)
+    obtain ⟨r, hr1, hvu⟩ := (Matrix.isIrreducible_iff_exists_pow_pos hM_nn).mp hirr v u
     have h1r : 0 < (M ^ (1 + r)) u u := Matrix.pow_apply_add_pos_of_pos hM_nn huv1 hvu
     have hp_eq : Matrix.matrixPeriod M = Matrix.statePeriod M u :=
       Matrix.matrixPeriod_eq_statePeriod hirr u
@@ -417,17 +419,17 @@ lemma subshiftShiftHomeomorph_zpow_apply (S : Subshift B ℤ) (n : ℤ) (x : S) 
 
 private lemma exists_cylinder_radius_mem_open {S : Subshift B ℤ} {U : Set S} (hU : IsOpen U)
     {x : S} (hx : x ∈ U) :
-    ∃ r : ℕ, {y : S | ∀ k : ℤ, -(r : ℤ) ≤ k → k ≤ (r : ℤ) → y.1 k = x.1 k} ⊆ U := by
+    ∃ r : ℕ, {y : S | ∀ k : ℤ, -(r : ℤ) ≤ k → k ≤ (r : ℤ) → y.val k = x.val k} ⊆ U := by
   rw [isOpen_induced_iff] at hU
   obtain ⟨V, hV, hVU⟩ := hU
-  have hxV : x.1 ∈ V := by rwa [← hVU] at hx
-  obtain ⟨I, _, hI_open, hI_sub⟩ := isOpen_pi_iff.mp hV x.1 hxV
+  have hxV : x.val ∈ V := by rwa [← hVU] at hx
+  obtain ⟨I, _, hI_open, hI_sub⟩ := isOpen_pi_iff.mp hV x.val hxV
   let r : ℕ := I.sup Int.natAbs
   refine ⟨r, fun y hy ↦ ?_⟩
   rw [← hVU]
   refine hI_sub fun k hk ↦ ?_
   have habs : k.natAbs ≤ r := Finset.le_sup (f := Int.natAbs) (Finset.mem_coe.mp hk)
-  have heq : y.1 k = x.1 k := hy k (by omega) (by omega)
+  have heq : y.val k = x.val k := hy k (by omega) (by omega)
   exact heq.symm ▸ (hI_open k (Finset.mem_coe.mp hk)).2
 
 /-- Given a clopen marker set `F : Set S` from `Dynamics.exists_clopen_marker_of_aperiodic`, every
@@ -464,25 +466,25 @@ section ClopenMarker
 variable {B : Type*} [TopologicalSpace B] [DiscreteTopology B]
 
 private lemma isClopen_symmCylinder (S : Subshift B ℤ) (r : ℕ) (x : S) :
-    IsClopen {y : S | ∀ k : ℤ, -(r : ℤ) ≤ k → k ≤ (r : ℤ) → y.1 k = x.1 k} := by
-  have heq : {y : S | ∀ k : ℤ, -(r : ℤ) ≤ k → k ≤ (r : ℤ) → y.1 k = x.1 k} =
-      ⋂ k ∈ Finset.Icc (-(r : ℤ)) (r : ℤ), (fun y : S ↦ y.1 k) ⁻¹' {x.1 k} := by
+    IsClopen {y : S | ∀ k : ℤ, -(r : ℤ) ≤ k → k ≤ (r : ℤ) → y.val k = x.val k} := by
+  have heq : {y : S | ∀ k : ℤ, -(r : ℤ) ≤ k → k ≤ (r : ℤ) → y.val k = x.val k} =
+      ⋂ k ∈ Finset.Icc (-(r : ℤ)) (r : ℤ), (fun y : S ↦ y.val k) ⁻¹' {x.val k} := by
     ext y
     simp only [mem_ofPred_eq, mem_iInter, Finset.mem_Icc, mem_preimage, mem_singleton_iff]
     exact ⟨fun h k hk ↦ h k hk.1 hk.2, fun h k h1 h2 ↦ h k ⟨h1, h2⟩⟩
   rw [heq]
   exact (Finset.Icc (-(r : ℤ)) (r : ℤ)).finite_toSet.isClopen_biInter fun k _ ↦
-    (isClopen_discrete _).preimage ((continuous_apply k).comp continuous_subtype_val)
+    (isClopen_discrete _).preimage ((continuous_apply k).comp continuous_subtypeVal)
 
 /-- Every clopen subset `F` of a two-sided subshift `S` over a finite discrete alphabet depends
 only on a symmetric finite coordinate window `[-R, R]`. -/
 theorem exists_radius_mem_clopen_subshift [Finite B] {S : Subshift B ℤ} {F : Set S}
     (hF : IsClopen F) :
     ∃ R : ℕ, ∀ x y : S,
-      (∀ k : ℤ, -(R : ℤ) ≤ k → k ≤ (R : ℤ) → x.1 k = y.1 k) → (x ∈ F ↔ y ∈ F) := by
+      (∀ k : ℤ, -(R : ℤ) ≤ k → k ≤ (R : ℤ) → x.val k = y.val k) → (x ∈ F ↔ y ∈ F) := by
   have hcov : ∀ x : S, ∃ r : ℕ,
-      (x ∈ F → {y : S | ∀ k : ℤ, -(r : ℤ) ≤ k → k ≤ (r : ℤ) → y.1 k = x.1 k} ⊆ F) ∧
-      (x ∉ F → {y : S | ∀ k : ℤ, -(r : ℤ) ≤ k → k ≤ (r : ℤ) → y.1 k = x.1 k} ⊆ Fᶜ) := by
+      (x ∈ F → {y : S | ∀ k : ℤ, -(r : ℤ) ≤ k → k ≤ (r : ℤ) → y.val k = x.val k} ⊆ F) ∧
+      (x ∉ F → {y : S | ∀ k : ℤ, -(r : ℤ) ≤ k → k ≤ (r : ℤ) → y.val k = x.val k} ⊆ Fᶜ) := by
     intro x
     by_cases hx : x ∈ F
     · obtain ⟨r, hr⟩ := exists_cylinder_radius_mem_open hF.isOpen hx
@@ -491,7 +493,7 @@ theorem exists_radius_mem_clopen_subshift [Finite B] {S : Subshift B ℤ} {F : S
       exact ⟨r, fun h ↦ absurd h hx, fun _ ↦ hr⟩
   choose rad hrad using hcov
   let U : S → Set S := fun x ↦
-    {y : S | ∀ k : ℤ, -(rad x : ℤ) ≤ k → k ≤ (rad x : ℤ) → y.1 k = x.1 k}
+    {y : S | ∀ k : ℤ, -(rad x : ℤ) ≤ k → k ≤ (rad x : ℤ) → y.val k = x.val k}
   have hU_open : ∀ x : S, IsOpen (U x) := fun x ↦ (isClopen_symmCylinder S (rad x) x).isOpen
   have hU_cov : (Set.univ : Set S) ⊆ ⋃ x : S, U x := fun x _ ↦
     mem_iUnion.mpr ⟨x, fun _ _ _ ↦ rfl⟩
@@ -527,25 +529,26 @@ theorem exists_clopen_marker_of_aperiodic [Finite B] (S : Subshift B ℤ)
       ∀ y ∈ U, ∀ k : ℕ, 1 ≤ k → k < N → (T : S → S)^[k] y ∉ U := by
     intro x
     have hsep : ∀ k : ℕ, 1 ≤ k → k < N → ∃ r : ℕ,
-        ∀ y : S, (∀ j : ℤ, -(r : ℤ) ≤ j → j ≤ (r : ℤ) → y.1 j = x.1 j) →
-          ¬ (∀ j : ℤ, -(r : ℤ) ≤ j → j ≤ (r : ℤ) → ((T : S → S)^[k] y).1 j = x.1 j) := by
+        ∀ y : S, (∀ j : ℤ, -(r : ℤ) ≤ j → j ≤ (r : ℤ) → y.val j = x.val j) →
+          ¬ (∀ j : ℤ, -(r : ℤ) ≤ j → j ≤ (r : ℤ) → ((T : S → S)^[k] y).val j = x.val j) := by
       intro k hk1 _
       have hne : (S.restrictShift (1 : ℤ))^[k] x ≠ x := haper x k hk1
-      have hfn : (((S.restrictShift (1 : ℤ))^[k] x : S) : ℤ → B) ≠ x.1 := fun h ↦
+      have hfn : (((S.restrictShift (1 : ℤ))^[k] x : S) : ℤ → B) ≠ x.val := fun h ↦
         hne (Subtype.ext h)
       obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hfn
       refine ⟨j₀.natAbs + k, fun y hy hTy ↦ hj₀ ?_⟩
-      have h1 : y.1 (j₀ + (k : ℤ)) = x.1 (j₀ + (k : ℤ)) := hy (j₀ + (k : ℤ)) (by omega) (by omega)
-      have h2 : (((T : S → S)^[k] y : S) : ℤ → B) j₀ = x.1 j₀ :=
+      have h1 : y.val (j₀ + (k : ℤ)) = x.val (j₀ + (k : ℤ)) :=
+          hy (j₀ + (k : ℤ)) (by omega) (by omega)
+      have h2 : (((T : S → S)^[k] y : S) : ℤ → B) j₀ = x.val j₀ :=
         hTy j₀ (by omega) (by omega)
       rw [hT_iter, Subshift.coe_restrictShift_iterate, shift_apply, add_comm] at h2
-      have h3 : (((S.restrictShift (1 : ℤ))^[k] x : S) : ℤ → B) j₀ = x.1 (j₀ + (k : ℤ)) := by
+      have h3 : (((S.restrictShift (1 : ℤ))^[k] x : S) : ℤ → B) j₀ = x.val (j₀ + (k : ℤ)) := by
         rw [Subshift.coe_restrictShift_iterate, shift_apply, add_comm]
       rw [h3, ← h1, h2]
     let radk : ℕ → ℕ := fun k ↦
       if h : 1 ≤ k ∧ k < N then (hsep k h.1 h.2).choose else 0
     let r : ℕ := (Finset.range N).sup radk
-    refine ⟨{y : S | ∀ j : ℤ, -(r : ℤ) ≤ j → j ≤ (r : ℤ) → y.1 j = x.1 j},
+    refine ⟨{y : S | ∀ j : ℤ, -(r : ℤ) ≤ j → j ≤ (r : ℤ) → y.val j = x.val j},
       isClopen_symmCylinder S r x, fun _ _ _ ↦ rfl, fun y hy k hk1 hkN hTy ↦ ?_⟩
     have hrk : radk k ≤ r := Finset.le_sup (f := radk) (Finset.mem_range.mpr hkN)
     have hrk_eq : radk k = (hsep k hk1 hkN).choose := dite_eq_left ⟨hk1, hkN⟩
@@ -616,7 +619,7 @@ theorem exists_clopen_marker_of_aperiodic [Finite B] (S : Subshift B ℤ)
   have hF_symm : ∀ x : S, ∃ j : ℤ, -((N - 1 : ℕ) : ℤ) ≤ j ∧ j ≤ ((N - 1 : ℕ) : ℤ) ∧
       (T ^ j) x ∈ F := fun x ↦ by
     obtain ⟨i, hi⟩ := hxs_cov x
-    exact hF_cov_list xs[i] (List.getElem_mem i.2) x hi
+    exact hF_cov_list xs[i] (List.getElem_mem i.isLt) x hi
   refine ⟨F, hF_clopen, hF_sep, ?_, ?_⟩
   · intro x
     obtain ⟨j, hj1, hj2, hmem⟩ := hF_symm ((T ^ ((N - 1 : ℕ) : ℤ)) x)

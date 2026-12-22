@@ -30,6 +30,10 @@ Extends `PaperLib.RingTheory.WeylAlgebra.UniversalPBW` with:
   `WeylAlgebra.not_mem_supportedIn_of_pbw_coeff_ne_zero`.
 - `WeylAlgebra.mvEvalOrdered`, `WeylAlgebra.mvEvalCommAlgHom`, `WeylAlgebra.sliceMvPolyEquiv`,
   `WeylAlgebra.mvEvalOrdered_ne_zero_of_algebraicIndependent_homogeneousSlice`.
+
+## References
+
+* Jon Links, *The Yang-Baxter paradox*, arXiv:2105.02437 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,20 +181,18 @@ private lemma symbolSupportedIn_one {R σ : Type*} [CommSemiring R] (S : Set (σ
   classical
   intro β hβ
   have hβ0 : β = 0 := by
-    by_contra hne; apply MvPolynomial.mem_support_iff.mp hβ
-    rw [MvPolynomial.coeff_one]; split_ifs with h
-    · exact absurd h.symm hne
-    · rfl
+    by_contra hne
+    exact MvPolynomial.mem_support_iff.mp hβ
+      (by simp only [MvPolynomial.coeff_one, hne, ↓reduceIte])
   subst hβ0
-  refine ⟨fun j hj ↦ absurd Finsupp.zero_apply hj, fun α hα ↦ ?_⟩
-  rw [MvPolynomial.coeff_one] at hα; split_ifs at hα with h
-  · have hα0 : α = 0 := by
-      by_contra hne; apply MvPolynomial.mem_support_iff.mp hα
-      rw [MvPolynomial.coeff_one]; split_ifs with h'
-      · exact absurd h'.symm hne
-      · rfl
-    subst hα0; exact fun j hj ↦ absurd Finsupp.zero_apply hj
-  · exact absurd rfl h
+  refine ⟨fun j hj ↦ absurd (zero_apply j) hj, fun α hα ↦ ?_⟩
+  simp only [MvPolynomial.coeff_one, ↓reduceIte] at hα
+  have hα0 : α = 0 := by
+    by_contra hne
+    exact MvPolynomial.mem_support_iff.mp hα
+      (by simp only [MvPolynomial.coeff_one, hne, ↓reduceIte])
+  subst hα0
+  exact fun j hj ↦ absurd (zero_apply j) hj
 
 private lemma symbolSupportedIn_add {R σ : Type*} [CommSemiring R] {S : Set (σ ⊕ σ)}
     {c₁ c₂ : MvPolynomial σ (MvPolynomial σ R)}
@@ -202,7 +204,7 @@ private lemma symbolSupportedIn_add {R σ : Type*} [CommSemiring R] {S : Set (σ
   · rcases Finset.mem_union.mp (MvPolynomial.support_add hβ) with hβ₁ | hβ₂
     · exact (h₁ β hβ₁).1 j hj
     · exact (h₂ β hβ₂).1 j hj
-  · rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at hα
+  · rw [AddMonoidAlgebra.coeff_add, add_apply] at hα
     rcases Finset.mem_union.mp (MvPolynomial.support_add hα) with hα₁ | hα₂
     · exact (h₁ β (MvPolynomial.mem_support_iff.mpr fun h0 ↦ by
         rw [h0] at hα₁; simp at hα₁)).2 α hα₁
@@ -225,7 +227,7 @@ private lemma symbolSupportedIn_symbolMulX {R σ : Type*} [CommSemiring R] {S : 
   classical
   intro β hβ; rw [symbolMulX_apply] at hβ ⊢
   have hcoeff : (MvPolynomial.C (MvPolynomial.X i) * c).coeff β = MvPolynomial.X i * c.coeff β := by
-    rw [← MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_smul, smul_eq_mul]
+    rw [← MvPolynomial.smul_eq_C_mul, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
   have hβ_mem : β ∈ c.support := MvPolynomial.mem_support_iff.mpr fun h0 ↦
     MvPolynomial.mem_support_iff.mp hβ (by rw [hcoeff, h0, mul_zero])
   refine ⟨(hc β hβ_mem).1, fun α hα ↦ ?_⟩; rw [hcoeff] at hα
@@ -233,7 +235,7 @@ private lemma symbolSupportedIn_symbolMulX {R σ : Type*} [CommSemiring R] {S : 
   intro j hj; rcases eq_or_ne j i with rfl | hji
   · exact hi
   · exact (hc β hβ_mem).2 v hv j (by
-      simpa only [Finsupp.add_apply, Finsupp.single_eq_of_ne hji, zero_add] using hj)
+      simpa only [add_apply, Finsupp.single_eq_of_ne hji, zero_add] using hj)
 
 private lemma coeff_weylSymbolMapPDeriv {R σ : Type*} [CommSemiring R] (i : σ)
     (d : MvPolynomial σ (MvPolynomial σ R)) (β : σ →₀ ℕ) :
@@ -244,8 +246,8 @@ private lemma coeff_weylSymbolMapPDeriv {R σ : Type*} [CommSemiring R] (i : σ)
     rw [MvPolynomial.weylSymbolMapPDeriv_monomial, MvPolynomial.coeff_monomial,
       MvPolynomial.coeff_monomial]; split_ifs <;> simp
   | add c₁ c₂ ih₁ ih₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, map_add, ih₁, ih₂]
+    rw [map_add, AddMonoidAlgebra.coeff_add, add_apply,
+      AddMonoidAlgebra.coeff_add, add_apply, map_add, ih₁, ih₂]
 
 private lemma symbolSupportedIn_symbolDeriv {R σ : Type*} [CommSemiring R] {S : Set (σ ⊕ σ)}
     {i : σ} (hi : Sum.inr i ∈ S) {c : MvPolynomial σ (MvPolynomial σ R)}
@@ -258,7 +260,7 @@ private lemma symbolSupportedIn_symbolDeriv {R σ : Type*} [CommSemiring R] {S :
     · rcases eq_or_ne j i with rfl | hji
       · exact hi
       · exact (hc v hv).1 j (by
-          simpa only [Finsupp.add_apply, Finsupp.single_eq_of_ne hji, zero_add] using hj)
+          simpa only [add_apply, Finsupp.single_eq_of_ne hji, zero_add] using hj)
     · rw [MvPolynomial.coeff_X_mul] at hα; exact (hc v hv).2 α hα
   have h2 : SymbolSupportedIn S (MvPolynomial.weylSymbolMapPDeriv R i c) := by
     intro β hβ
@@ -270,7 +272,7 @@ private lemma symbolSupportedIn_symbolDeriv {R σ : Type*} [CommSemiring R] {S :
       exact fun h0 ↦ hα (by rw [h0, zero_mul])
     intro j hj
     exact (hc β hβ_mem).2 (α + Finsupp.single i 1) hα_mem j
-      (by rw [Finsupp.add_apply]; exact Nat.ne_of_gt (Nat.add_pos_left (Nat.pos_of_ne_zero hj) _))
+      (by rw [add_apply]; exact Nat.ne_of_gt (Nat.add_pos_left (Nat.pos_of_ne_zero hj) _))
   simpa only [symbolDeriv_apply] using symbolSupportedIn_add h1 h2
 
 private lemma XMonomial_mem_supportedIn {R σ : Type*} [CommSemiring R] {S : Set (σ ⊕ σ)}
@@ -308,7 +310,8 @@ theorem mem_supportedIn_iff_pbw {R σ : Type*} [CommSemiring R] {S : Set (σ ⊕
             Module.End.one_eq_id, LinearMap.id_coe] at hβ ⊢
           have hβ' : β ∈ c.support := MvPolynomial.support_smul hβ
           refine ⟨(hc β hβ').1, fun α hα ↦ ?_⟩
-          rw [MvPolynomial.coeff_smul] at hα; exact (hc β hβ').2 α (MvPolynomial.support_smul hα) }
+          rw [AddMonoidAlgebra.coeff_smul, smul_apply] at hα
+          exact (hc β hβ').2 α (MvPolynomial.support_smul hα) }
     have hadj : supportedIn R σ S ≤ A := by
       rw [supportedIn_def, Algebra.adjoin_le_iff]
       rintro _ ⟨s, hs, rfl⟩ c hc
@@ -325,7 +328,7 @@ theorem mem_supportedIn_iff_pbw {R σ : Type*} [CommSemiring R] {S : Set (σ ⊕
       exact hp
     have hp2 : p.2 ∈ (symbolEndAlgHom R σ w 1).support :=
       MvPolynomial.mem_support_iff.mpr fun h0 ↦
-        hcoeff (by rw [h0, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply])
+        hcoeff (by rw [h0, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply])
     exact ⟨(hgood p.2 hp2).2 p.1 (MvPolynomial.mem_support_iff.mpr hcoeff), (hgood p.2 hp2).1⟩
   · have hw_sum : w = ∑ p ∈ ((universalPbwBasis R σ).repr w).support,
         ((universalPbwBasis R σ).repr w p) • universalPbwBasis R σ p := by
@@ -588,7 +591,7 @@ theorem mvEvalCommAlgHom_injective_of_algebraicIndependent_homogeneousSlice :
       split_ifs with h
       · rfl
       · exact absurd ((hdeg_eq m₀).trans hm₀_deg.symm) h
-    rw [h0, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoeff
+    rw [h0, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hcoeff
     exact MvPolynomial.mem_support_iff.mp hm₀_supp hcoeff.symm
   have hslice_eq : homogeneousSlice R σ (N * d) (mvEvalOrdered w f) =
       ∑ m ∈ f.support with (m.sum fun _ e ↦ e) = N,

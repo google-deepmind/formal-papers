@@ -234,11 +234,12 @@ private lemma norm_toEuclideanCLM_single_add_le
   have hrest : ∑ k ∈ (Finset.univ.erase i).erase j,
       ‖(toEuclideanCLM (n := n) (𝕜 := ℂ) M v).ofLp k‖ ^ 2 = 0 :=
     Finset.sum_eq_zero fun k hk ↦ by
-      simp [hv_apply k, (Finset.mem_erase.mp (Finset.mem_erase.mp hk).2).1,
-        (Finset.mem_erase.mp hk).1]
-  have hi : ((toEuclideanCLM (n := n) (𝕜 := ℂ) M v).ofLp i) = c₁ * v.ofLp j := by simp [hv_apply i]
+      rw [hv_apply]
+      simp [(Finset.mem_erase.mp hk).1, Finset.ne_of_mem_erase (Finset.mem_erase.mp hk).2]
+  have hi : ((toEuclideanCLM (n := n) (𝕜 := ℂ) M v).ofLp i) = c₁ * v.ofLp j := by
+    rw [hv_apply]; simp
   have hj : ((toEuclideanCLM (n := n) (𝕜 := ℂ) M v).ofLp j) = c₂ * v.ofLp i := by
-    simp [hv_apply j, Ne.symm hij]
+    rw [hv_apply]; simp [hij.symm]
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
     ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨Ne.symm hij, Finset.mem_univ j⟩),
     hrest, add_zero, hi, hj, norm_mul, hc₁, one_mul, norm_mul, hc₂, one_mul,

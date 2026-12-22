@@ -46,6 +46,11 @@ Off-diagonal second-order Bonferroni bounds, asymptotic density on labeled simpl
 - `SimpleGraph.labeledDisconnectedCount_two`, `SimpleGraph.labeledDisconnectedCount_three`,
   `SimpleGraph.labeledBipartiteCount_two`, `SimpleGraph.labeledWithTwinsCount_two`,
   `SimpleGraph.almostAll_true`, `SimpleGraph.not_almostAll_false`
+
+## References
+
+* Yuanming Luo, *Almost Every Graph Is Reconstructible from Its Token Graphs*, arXiv:2608.22094
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,7 +132,7 @@ theorem labeledGraphCount_true (n : ℕ) :
 /-- No labeled simple graph on `Fin n` satisfies `False`. -/
 @[simp]
 theorem labeledGraphCount_false (n : ℕ) : labeledGraphCount (fun _ ↦ False) n = 0 :=
-  Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ x.2⟩)
+  Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ x.property⟩)
 
 /-- The number of labeled simple graphs on `Fin n` satisfying `P` is at most `2 ^ n.choose 2`. -/
 theorem labeledGraphCount_le_two_pow_choose_two
@@ -144,7 +149,7 @@ theorem labeledGraphCount_mono {P Q : ∀ {n : ℕ}, SimpleGraph (Fin n) → Pro
   classical
   rw [labeledGraphCount_def, labeledGraphCount_def, ← Fintype.card_eq_nat_card,
     ← Fintype.card_eq_nat_card]
-  exact Fintype.card_le_of_injective (fun G ↦ ⟨G.1, h G.1 G.2⟩)
+  exact Fintype.card_le_of_injective (fun G ↦ ⟨G.val, h G.val G.property⟩)
     (fun _ _ hEq ↦ Subtype.ext (by simpa using hEq))
 
 /-- Partition identity inside a family `F`: splitting `F` by a predicate `H` and its negation
@@ -156,8 +161,9 @@ theorem labeledGraphCount_inter_add_sdiff (F H : ∀ {n : ℕ}, SimpleGraph (Fin
   rw [labeledGraphCount_def, labeledGraphCount_def, labeledGraphCount_def]
   have e : {G : SimpleGraph (Fin n) // F G ∧ H G} ⊕ {G : SimpleGraph (Fin n) // F G ∧ ¬ H G} ≃
       {G : SimpleGraph (Fin n) // F G} :=
-    { toFun := Sum.elim (fun G ↦ ⟨G.1, G.2.1⟩) (fun G ↦ ⟨G.1, G.2.1⟩)
-      invFun := fun G ↦ if hH : H G.1 then Sum.inl ⟨G.1, G.2, hH⟩ else Sum.inr ⟨G.1, G.2, hH⟩
+    { toFun := Sum.elim (fun G ↦ ⟨G.val, G.property.1⟩) (fun G ↦ ⟨G.val, G.property.1⟩)
+      invFun := fun G ↦ if hH : H G.val then Sum.inl ⟨G.val, G.property, hH⟩ else Sum.inr ⟨G.val,
+          G.property, hH⟩
       left_inv := fun x ↦ by rcases x with ⟨_, _, hH⟩ | ⟨_, _, hH⟩ <;> simp [hH]
       right_inv := fun ⟨G, _⟩ ↦ by by_cases hH : H G <;> simp [hH] }
   rw [← Nat.card_sum, Nat.card_congr e]
@@ -708,15 +714,16 @@ theorem labeledBipartiteCount_le (n : ℕ) :
       exact hne (Fin.ext (by have := (c u).isLt; have := (c v).isLt; omega))
   have hcard_bipWith : ∀ A : Finset (Fin n), #(bipWith A) ≤ 2 ^ (n ^ 2 / 4) := fun A ↦ by
     let φ : {G : SimpleGraph (Fin n) // G ∈ bipWith A} → (A → {v : Fin n // v ∉ A} → Bool) :=
-      fun G u v ↦ decide (G.1.Adj u.1 v.1)
+      fun G u v ↦ decide (G.val.Adj u.val v.val)
     have hφ_inj : Function.Injective φ := fun G₁ G₂ hEq ↦ Subtype.ext <| by
       ext u v
-      have hG₁ := (Finset.mem_filter.mp G₁.2).2; have hG₂ := (Finset.mem_filter.mp G₂.2).2
+      have hG₁ := (Finset.mem_filter.mp G₁.property).2; have hG₂ :=
+          (Finset.mem_filter.mp G₂.property).2
       by_cases hu : u ∈ A <;> by_cases hv : v ∈ A
       · exact ⟨fun h ↦ by rcases hG₁ u v h with ⟨_, _⟩ | ⟨_, _⟩ <;> contradiction,
           fun h ↦ by rcases hG₂ u v h with ⟨_, _⟩ | ⟨_, _⟩ <;> contradiction⟩
       · simpa [φ] using congrFun (congrFun hEq ⟨u, hu⟩) ⟨v, hv⟩
-      · rw [adj_comm, G₂.1.adj_comm]; simpa [φ] using congrFun (congrFun hEq ⟨v, hv⟩) ⟨u, hu⟩
+      · rw [adj_comm, G₂.val.adj_comm]; simpa [φ] using congrFun (congrFun hEq ⟨v, hv⟩) ⟨u, hu⟩
       · exact ⟨fun h ↦ by rcases hG₁ u v h with ⟨_, _⟩ | ⟨_, _⟩ <;> contradiction,
           fun h ↦ by rcases hG₂ u v h with ⟨_, _⟩ | ⟨_, _⟩ <;> contradiction⟩
     have hle_card : #(bipWith A) ≤ 2 ^ (#A * (n - #A)) := by
@@ -779,9 +786,9 @@ theorem labeledWithTwinsCount_def (n : ℕ) :
       labeledGraphCount (fun G ↦ ∃ u v, u ≠ v ∧ G.neighborSet u = G.neighborSet v) n := rfl
 
 private def simpleGraphRetractionEquiv {V : Type*} (S : Set V)
-    (π : V → S) (hπ : ∀ u : S, π u.1 = u) :
-    {G : SimpleGraph V // ∀ u, G.neighborSet (π u).1 = G.neighborSet u} ≃ SimpleGraph S where
-  toFun G := G.1.induce S
+    (π : V → S) (hπ : ∀ u : S, π u.val = u) :
+    {G : SimpleGraph V // ∀ u, G.neighborSet (π u).val = G.neighborSet u} ≃ SimpleGraph S where
+  toFun G := G.val.induce S
   invFun H :=
     ⟨{ Adj := fun u v ↦ H.Adj (π u) (π v)
        symm := ⟨fun _ _ h ↦ h.symm⟩
@@ -789,16 +796,16 @@ private def simpleGraphRetractionEquiv {V : Type*} (S : Set V)
      fun u ↦ by ext w; simp only [mem_neighborSet, hπ (π u)]⟩
   left_inv G := by
     apply Subtype.ext; ext u v; simp only [induce_adj]
-    have hu : ∀ w, G.1.Adj (π u).1 w ↔ G.1.Adj u w := fun w ↦ by
-      simpa only [mem_neighborSet] using Set.ext_iff.mp (G.2 u) w
-    have hv : ∀ w, G.1.Adj (π v).1 w ↔ G.1.Adj v w := fun w ↦ by
-      simpa only [mem_neighborSet] using Set.ext_iff.mp (G.2 v) w
-    rw [hu (π v).1, G.1.adj_comm, hv u, G.1.adj_comm]
+    have hu : ∀ w, G.val.Adj (π u).val w ↔ G.val.Adj u w := fun w ↦ by
+      simpa only [mem_neighborSet] using Set.ext_iff.mp (G.property u) w
+    have hv : ∀ w, G.val.Adj (π v).val w ↔ G.val.Adj v w := fun w ↦ by
+      simpa only [mem_neighborSet] using Set.ext_iff.mp (G.property v) w
+    rw [hu (π v).val, G.val.adj_comm, hv u, G.val.adj_comm]
   right_inv H := by ext u v; simp only [induce_adj, hπ u, hπ v]
 
 private lemma natCard_of_retraction {n : ℕ} {P : SimpleGraph (Fin n) → Prop} (s : Finset (Fin n))
-    (π : Fin n → ({w : Fin n | w ∉ s} : Set (Fin n))) (hπ : ∀ u, π u.1 = u)
-    (hiff : ∀ G, P G ↔ ∀ u, G.neighborSet (π u).1 = G.neighborSet u) :
+    (π : Fin n → ({w : Fin n | w ∉ s} : Set (Fin n))) (hπ : ∀ u, π u.val = u)
+    (hiff : ∀ G, P G ↔ ∀ u, G.neighborSet (π u).val = G.neighborSet u) :
     Nat.card {G : SimpleGraph (Fin n) // P G} = 2 ^ (n - #s).choose 2 := by
   classical
   rw [Nat.card_congr (Equiv.subtypeEquivRight hiff),
@@ -817,11 +824,11 @@ theorem natCard_twinPair (n : ℕ) {i j : Fin n} (hij : i ≠ j) :
   let s : Finset (Fin n) := {j}
   let π : Fin n → ({w : Fin n | w ∉ s} : Set (Fin n)) :=
     fun u ↦ if hu : u = j then ⟨i, by simp [s, hij]⟩ else ⟨u, by simp [s, hu]⟩
-  have hπ : ∀ u : ({w : Fin n | w ∉ s} : Set (Fin n)), π u.1 = u := fun ⟨u, hu⟩ ↦ by
+  have hπ : ∀ u : ({w : Fin n | w ∉ s} : Set (Fin n)), π u.val = u := fun ⟨u, hu⟩ ↦ by
     have hu' : u ≠ j := by simpa [s] using Set.mem_ofPred_eq.mp hu
     simp [π, hu']
   have hiff : ∀ G : SimpleGraph (Fin n),
-      G.neighborSet i = G.neighborSet j ↔ ∀ u, G.neighborSet (π u).1 = G.neighborSet u := fun G ↦
+      G.neighborSet i = G.neighborSet j ↔ ∀ u, G.neighborSet (π u).val = G.neighborSet u := fun G ↦
     ⟨fun h u ↦ by
       by_cases hu : u = j
       · subst hu; simpa [π] using h
@@ -840,12 +847,12 @@ private lemma natCard_twinTwoPairsOrdered (n : ℕ) {i j k l : Fin n}
     if huj : u = j then ⟨i, by simp [s, hij, hil]⟩
     else if hul : u = l then ⟨k, by simp [s, hjk.symm, hkl]⟩
     else ⟨u, by simp [s, huj, hul]⟩
-  have hπ : ∀ u : ({w : Fin n | w ∉ s} : Set (Fin n)), π u.1 = u := fun ⟨u, hu⟩ ↦ by
+  have hπ : ∀ u : ({w : Fin n | w ∉ s} : Set (Fin n)), π u.val = u := fun ⟨u, hu⟩ ↦ by
     have hu' : u ≠ j ∧ u ≠ l := by simpa [s] using Set.mem_ofPred_eq.mp hu
     simp [π, hu'.1, hu'.2]
   have hiff : ∀ G : SimpleGraph (Fin n),
       (G.neighborSet i = G.neighborSet j ∧ G.neighborSet k = G.neighborSet l) ↔
-        ∀ u, G.neighborSet (π u).1 = G.neighborSet u := fun G ↦
+        ∀ u, G.neighborSet (π u).val = G.neighborSet u := fun G ↦
     ⟨fun ⟨h1, h2⟩ u ↦ by
       by_cases huj : u = j
       · subst huj; simpa [π] using h1

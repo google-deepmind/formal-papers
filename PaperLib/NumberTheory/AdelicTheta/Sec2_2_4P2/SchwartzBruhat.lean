@@ -265,27 +265,27 @@ and local functions $\varphi_v : F_v \to \mathbb{C}$ for $v \in S$, this functio
 $\prod_{v \in S} \varphi_v(x_v)$ when $x_v \in \mathcal{O}_v$ for all $v \notin S$, and $0$
 otherwise. -/
 def finitePlaceProd (S : Finset (HeightOneSpectrum (𝓞 F)))
-    (φ : ∀ v : S, v.1.adicCompletion F → ℂ) (x : FiniteAdeleRing (𝓞 F) F) : ℂ :=
-  if ∀ v ∉ S, x v ∈ v.adicCompletionIntegers F then ∏ v : S, φ v (x v.1) else 0
+    (φ : ∀ v : S, v.val.adicCompletion F → ℂ) (x : FiniteAdeleRing (𝓞 F) F) : ℂ :=
+  if ∀ v ∉ S, x v ∈ v.adicCompletionIntegers F then ∏ v : S, φ v (x v.val) else 0
 
 /-- Definitional expansion of `finitePlaceProd`. -/
 theorem finitePlaceProd_def (S : Finset (HeightOneSpectrum (𝓞 F)))
-    (φ : ∀ v : S, v.1.adicCompletion F → ℂ) (x : FiniteAdeleRing (𝓞 F) F) :
+    (φ : ∀ v : S, v.val.adicCompletion F → ℂ) (x : FiniteAdeleRing (𝓞 F) F) :
     finitePlaceProd F S φ x =
-      if ∀ v ∉ S, x v ∈ v.adicCompletionIntegers F then ∏ v : S, φ v (x v.1) else 0 := by
+      if ∀ v ∉ S, x v ∈ v.adicCompletionIntegers F then ∏ v : S, φ v (x v.val) else 0 := by
   rfl
 
 @[simp, grind =]
 theorem finitePlaceProd_apply_of_mem {S : Finset (HeightOneSpectrum (𝓞 F))}
-    {φ : ∀ v : S, v.1.adicCompletion F → ℂ} {x : FiniteAdeleRing (𝓞 F) F}
+    {φ : ∀ v : S, v.val.adicCompletion F → ℂ} {x : FiniteAdeleRing (𝓞 F) F}
     (hx : ∀ v ∉ S, x v ∈ v.adicCompletionIntegers F) :
-    finitePlaceProd F S φ x = ∏ v : S, φ v (x v.1) := by
+    finitePlaceProd F S φ x = ∏ v : S, φ v (x v.val) := by
   rw [finitePlaceProd_def]
   exact ite_eq_left_iff.mpr fun h ↦ (h hx).elim
 
 @[simp, grind =]
 theorem finitePlaceProd_apply_of_notMem {S : Finset (HeightOneSpectrum (𝓞 F))}
-    {φ : ∀ v : S, v.1.adicCompletion F → ℂ} {x : FiniteAdeleRing (𝓞 F) F}
+    {φ : ∀ v : S, v.val.adicCompletion F → ℂ} {x : FiniteAdeleRing (𝓞 F) F}
     (hx : ¬ ∀ v ∉ S, x v ∈ v.adicCompletionIntegers F) :
     finitePlaceProd F S φ x = 0 := by
   rw [finitePlaceProd_def]
@@ -294,7 +294,7 @@ theorem finitePlaceProd_apply_of_notMem {S : Finset (HeightOneSpectrum (𝓞 F))
 /-- On the empty set of places, `finitePlaceProd` is the indicator function of the integral finite
 adeles `∏_v 𝒪_v`. -/
 theorem finitePlaceProd_empty (φ : ∀ v : (∅ : Finset (HeightOneSpectrum (𝓞 F))),
-    v.1.adicCompletion F → ℂ) :
+    v.val.adicCompletion F → ℂ) :
     finitePlaceProd F ∅ φ =
       (FiniteAdeleRing.integralAdeles (𝓞 F) F : Set (FiniteAdeleRing (𝓞 F) F)).indicator
         (fun _ ↦ (1 : ℂ)) := by
@@ -330,8 +330,8 @@ theorem indicator_integralAdeles_mem_localSchwartz :
 /-- An elementary finite-place product with local Schwartz--Bruhat factors at $S$ belongs to
 `TauCeti.localSchwartz (FiniteAdeleRing (𝓞 F) F)`. -/
 theorem finitePlaceProd_mem_localSchwartz (S : Finset (HeightOneSpectrum (𝓞 F)))
-    (φ : ∀ v : S, v.1.adicCompletion F → ℂ)
-    (hφ : ∀ v : S, φ v ∈ TauCeti.localSchwartz (v.1.adicCompletion F)) :
+    (φ : ∀ v : S, v.val.adicCompletion F → ℂ)
+    (hφ : ∀ v : S, φ v ∈ TauCeti.localSchwartz (v.val.adicCompletion F)) :
     finitePlaceProd F S φ ∈ TauCeti.localSchwartz (FiniteAdeleRing (𝓞 F) F) := by
   let Sset : Set (HeightOneSpectrum (𝓞 F)) := (S : Set (HeightOneSpectrum (𝓞 F)))
   let U : ∀ v : HeightOneSpectrum (𝓞 F), AddSubgroup (v.adicCompletion F) :=
@@ -346,7 +346,7 @@ theorem finitePlaceProd_mem_localSchwartz (S : Finset (HeightOneSpectrum (𝓞 F
       compactSpace_adicCompletionIntegers_of_numberField F v
     exact isCompact_iff_compactSpace.mpr (inferInstance : CompactSpace (v.adicCompletionIntegers F))
   let e : FiniteAdeleRing (𝓞 F) F ≃ₜ
-      (∀ v : Sset, v.1.adicCompletion F) × TauCeti.RestrictedProductAddGroupAway Sset U :=
+      (∀ v : Sset, v.val.adicCompletion F) × TauCeti.RestrictedProductAddGroupAway Sset U :=
     { toFun := d
       invFun := d.symm
       left_inv := d.left_inv
@@ -355,21 +355,22 @@ theorem finitePlaceProd_mem_localSchwartz (S : Finset (HeightOneSpectrum (𝓞 F
       continuous_invFun :=
         TauCeti.continuous_addAwayDecomposition_symm Sset S.finite_toSet U fun v _ ↦ hU_open v }
   let K_away : Set (TauCeti.RestrictedProductAddGroupAway Sset U) :=
-    (TauCeti.integralAddSubgroup (fun j : {v // v ∉ Sset} ↦ U j.1) : Set _)
+    (TauCeti.integralAddSubgroup (fun j : {v // v ∉ Sset} ↦ U j.val) : Set _)
   have hK_open : IsOpen K_away :=
-    TauCeti.isOpen_integralAddSubgroup (fun j : {v // v ∉ Sset} ↦ U j.1) fun j ↦ hU_open j.1
+    TauCeti.isOpen_integralAddSubgroup (fun j : {v // v ∉ Sset} ↦ U j.val) fun j ↦ hU_open j.val
   have hK_compact : IsCompact K_away :=
-    TauCeti.isCompact_integralAddSubgroup (fun j : {v // v ∉ Sset} ↦ U j.1) fun j ↦ hU_compact j.1
-  let g_S : (∀ v : Sset, v.1.adicCompletion F) → ℂ :=
-    fun y ↦ ∏ v : S, φ v (y ⟨v.1, v.2⟩)
+    TauCeti.isCompact_integralAddSubgroup
+        (fun j : {v // v ∉ Sset} ↦ U j.val) fun j ↦ hU_compact j.val
+  let g_S : (∀ v : Sset, v.val.adicCompletion F) → ℂ :=
+    fun y ↦ ∏ v : S, φ v (y ⟨v.val, v.property⟩)
   let g_away : TauCeti.RestrictedProductAddGroupAway Sset U → ℂ :=
     K_away.indicator (fun _ ↦ (1 : ℂ))
-  let g : (∀ v : Sset, v.1.adicCompletion F) × TauCeti.RestrictedProductAddGroupAway Sset U → ℂ :=
+  let g : (∀ v : Sset, v.val.adicCompletion F) × TauCeti.RestrictedProductAddGroupAway Sset U → ℂ :=
     fun p ↦ g_S p.1 * g_away p.2
   have hg_S_lc : IsLocallyConstant g_S := by
     have hprod : ∀ t : Finset S,
-        IsLocallyConstant (fun y : ∀ v : Sset, v.1.adicCompletion F ↦
-          ∏ v ∈ t, φ v (y ⟨v.1, v.2⟩)) := by
+        IsLocallyConstant (fun y : ∀ v : Sset, v.val.adicCompletion F ↦
+          ∏ v ∈ t, φ v (y ⟨v.val, v.property⟩)) := by
       intro t
       classical
       induction t using Finset.induction_on with
@@ -377,24 +378,24 @@ theorem finitePlaceProd_mem_localSchwartz (S : Finset (HeightOneSpectrum (𝓞 F
         simp only [Finset.prod_empty]
         exact IsLocallyConstant.const (1 : ℂ)
       | insert a s ha ih =>
-        let idx : Sset := ⟨a.1, a.2⟩
-        have ha_lc : IsLocallyConstant (fun y : ∀ v : Sset, v.1.adicCompletion F ↦ φ a (y idx)) :=
+        let idx : Sset := ⟨a.val, a.property⟩
+        have ha_lc : IsLocallyConstant (fun y : ∀ v : Sset, v.val.adicCompletion F ↦ φ a (y idx)) :=
           (TauCeti.mem_localSchwartz_iff.mp (hφ a)).1.comp_continuous (continuous_apply idx)
         have hmul : IsLocallyConstant
-            (fun y : ∀ v : Sset, v.1.adicCompletion F ↦
-              φ a (y idx) * ∏ v ∈ s, φ v (y ⟨v.1, v.2⟩)) :=
+            (fun y : ∀ v : Sset, v.val.adicCompletion F ↦
+              φ a (y idx) * ∏ v ∈ s, φ v (y ⟨v.val, v.property⟩)) :=
           ha_lc.mul ih
         simpa [Finset.prod_insert ha, idx] using hmul
     exact hprod Finset.univ
   have hg_S_supp : HasCompactSupport g_S := by
-    let K_S : Set (∀ v : Sset, v.1.adicCompletion F) :=
-      Set.univ.pi fun v ↦ tsupport (φ ⟨v.1, v.2⟩)
+    let K_S : Set (∀ v : Sset, v.val.adicCompletion F) :=
+      Set.univ.pi fun v ↦ tsupport (φ ⟨v.val, v.property⟩)
     have hK_S : IsCompact K_S :=
-      isCompact_univ_pi fun v ↦ (TauCeti.mem_localSchwartz_iff.mp (hφ ⟨v.1, v.2⟩)).2
+      isCompact_univ_pi fun v ↦ (TauCeti.mem_localSchwartz_iff.mp (hφ ⟨v.val, v.property⟩)).2
     refine HasCompactSupport.of_support_subset_isCompact hK_S fun y hy v _ ↦ ?_
     by_contra hnot
     apply hy
-    exact Finset.prod_eq_zero (Finset.mem_univ (⟨v.1, v.2⟩ : S))
+    exact Finset.prod_eq_zero (Finset.mem_univ (⟨v.val, v.property⟩ : S))
       (image_eq_zero_of_notMem_tsupport hnot)
   have hg_away_lc : IsLocallyConstant g_away := by
     have hmem : g_away ∈ TauCeti.localSchwartz (TauCeti.RestrictedProductAddGroupAway Sset U) :=
@@ -417,9 +418,9 @@ theorem finitePlaceProd_mem_localSchwartz (S : Finset (HeightOneSpectrum (𝓞 F
   have hcomp : finitePlaceProd F S φ = g ∘ e := by
     ext x
     simp only [Function.comp_apply, g, g_S, g_away]
-    have hfst : ∀ v : S, (e x).1 ⟨v.1, v.2⟩ = x v.1 := fun v ↦
-      TauCeti.addAwayDecomposition_fst Sset S.finite_toSet U x ⟨v.1, v.2⟩
-    have hsnd_apply : ∀ j : {v // v ∉ Sset}, (e x).2 j = x j.1 := fun j ↦
+    have hfst : ∀ v : S, (e x).1 ⟨v.val, v.property⟩ = x v.val := fun v ↦
+      TauCeti.addAwayDecomposition_fst Sset S.finite_toSet U x ⟨v.val, v.property⟩
+    have hsnd_apply : ∀ j : {v // v ∉ Sset}, (e x).2 j = x j.val := fun j ↦
       TauCeti.addAwayDecomposition_snd Sset S.finite_toSet U x j
     have hsnd_iff : (e x).2 ∈ K_away ↔ ∀ v ∉ S, x v ∈ v.adicCompletionIntegers F := by
       rw [SetLike.mem_coe, TauCeti.mem_integralAddSubgroup]
@@ -429,7 +430,7 @@ theorem finitePlaceProd_mem_localSchwartz (S : Finset (HeightOneSpectrum (𝓞 F
         rwa [hsnd_apply ⟨v, hv⟩] at hj
       · intro h j
         rw [hsnd_apply j]
-        exact h j.1 j.2
+        exact h j.val j.property
     by_cases hx : ∀ v ∉ S, x v ∈ v.adicCompletionIntegers F
     · rw [finitePlaceProd_apply_of_mem F hx, Set.indicator_of_mem (hsnd_iff.mpr hx), mul_one]
       exact Finset.prod_congr rfl fun v _ ↦ congrArg (φ v) (hfst v).symm
@@ -443,8 +444,8 @@ Schwartz--Bruhat factors belongs to `AdelicSchwartz F`. -/
 theorem pureTensor_finitePlaceProd_mem_adelicSchwartz
     (f_inf : 𝓢(mixedEmbedding.mixedSpace F, ℂ))
     (S : Finset (HeightOneSpectrum (𝓞 F)))
-    (φ : ∀ v : S, v.1.adicCompletion F → ℂ)
-    (hφ : ∀ v : S, φ v ∈ TauCeti.localSchwartz (v.1.adicCompletion F)) :
+    (φ : ∀ v : S, v.val.adicCompletion F → ℂ)
+    (hφ : ∀ v : S, φ v ∈ TauCeti.localSchwartz (v.val.adicCompletion F)) :
     pureTensor F f_inf (finitePlaceProd F S φ) ∈ AdelicSchwartz F :=
   pureTensor_mem_adelicSchwartz F f_inf (finitePlaceProd_mem_localSchwartz F S φ hφ)
 
@@ -582,7 +583,7 @@ theorem mulTranslateFun_mem_adelicSchwartz (g : IdeleGroup (𝓞 F) F)
 /-- Multiplicative translation by a global idele $g \in \mathbb{A}_F^\times$ as a
 $\mathbb{C}$-linear endomorphism of `AdelicSchwartz F`. -/
 def mulTranslate (g : IdeleGroup (𝓞 F) F) : AdelicSchwartz F →ₗ[ℂ] AdelicSchwartz F where
-  toFun f := ⟨mulTranslateFun F g f.1, mulTranslateFun_mem_adelicSchwartz F g f.2⟩
+  toFun f := ⟨mulTranslateFun F g f.val, mulTranslateFun_mem_adelicSchwartz F g f.property⟩
   map_add' f₁ f₂ := by
     ext x
     simp [mulTranslateFun_apply]
@@ -592,7 +593,7 @@ def mulTranslate (g : IdeleGroup (𝓞 F) F) : AdelicSchwartz F →ₗ[ℂ] Adel
 
 /-- Definitional expansion of `mulTranslate`. -/
 theorem mulTranslate_def (g : IdeleGroup (𝓞 F) F) (f : AdelicSchwartz F) :
-    (mulTranslate F g f : AdeleRing (𝓞 F) F → ℂ) = mulTranslateFun F g f.1 := by
+    (mulTranslate F g f : AdeleRing (𝓞 F) F → ℂ) = mulTranslateFun F g f.val := by
   rfl
 
 @[simp, grind =]
@@ -890,12 +891,12 @@ theorem dirDerivFun_mem_adelicSchwartz (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 
 `γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F` as a `ℂ`-linear endomorphism
 `∂_γ : AdelicSchwartz F →ₗ[ℂ] AdelicSchwartz F`. -/
 def dirDeriv (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F) : AdelicSchwartz F →ₗ[ℂ] AdelicSchwartz F where
-  toFun f := ⟨dirDerivFun F γ f.1, dirDerivFun_mem_adelicSchwartz F γ f.2⟩
+  toFun f := ⟨dirDerivFun F γ f.val, dirDerivFun_mem_adelicSchwartz F γ f.property⟩
   map_add' f₁ f₂ := by
     ext x
-    have h1 := hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ f₁.2 x
-    have h2 := hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ f₂.2 x
-    have h12 := hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ (f₁ + f₂).2 x
+    have h1 := hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ f₁.property x
+    have h2 := hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ f₂.property x
+    have h12 := hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ (f₁ + f₂).property x
     have hsum := h1.add h2
     have hfun : (fun r : ℝ ↦ if hr : 0 < r then
           ((f₁ + f₂ : AdelicSchwartz F) : AdeleRing (𝓞 F) F → ℂ)
@@ -912,8 +913,8 @@ def dirDeriv (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F) : AdelicSchwartz F �
     exact h12.unique hsum
   map_smul' c f := by
     ext x
-    have h1 := hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ f.2 x
-    have hc := hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ (c • f).2 x
+    have h1 := hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ f.property x
+    have hc := hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ (c • f).property x
     have hsmul := h1.const_mul c
     have hfun : (fun r : ℝ ↦ if hr : 0 < r then
           ((c • f : AdelicSchwartz F) : AdeleRing (𝓞 F) F → ℂ)
@@ -929,14 +930,14 @@ def dirDeriv (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F) : AdelicSchwartz F �
 
 /-- Definitional expansion of `dirDeriv`. -/
 theorem dirDeriv_def (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F) (f : AdelicSchwartz F) :
-    (dirDeriv F γ f : AdeleRing (𝓞 F) F → ℂ) = dirDerivFun F γ f.1 := by
+    (dirDeriv F γ f : AdeleRing (𝓞 F) F → ℂ) = dirDerivFun F γ f.val := by
   rfl
 
 /-- Evaluation of `dirDeriv F γ f` equals `dirDerivFun F γ f`. -/
 @[simp, grind =]
 theorem coe_dirDeriv (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F) (f : AdelicSchwartz F)
     (x : AdeleRing (𝓞 F) F) :
-    (dirDeriv F γ f : AdeleRing (𝓞 F) F → ℂ) x = dirDerivFun F γ f.1 x := by
+    (dirDeriv F γ f : AdeleRing (𝓞 F) F → ℂ) x = dirDerivFun F γ f.val x := by
   rfl
 
 /-- Differentiability of `r ↦ (mulTranslate F (γ r) f) x` at `r = 1` with derivative
@@ -948,7 +949,7 @@ theorem hasDerivAt_mulTranslate_one (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) 
         if hr : 0 < r then (mulTranslate F (γ (mkPos r hr)) f : AdeleRing (𝓞 F) F → ℂ) x
         else 0)
       ((dirDeriv F γ f : AdeleRing (𝓞 F) F → ℂ) x) 1 :=
-  hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ f.2 x
+  hasDerivAt_mulTranslate_of_mem_adelicSchwartz F γ f.property x
 
 /-- Action of `dirDeriv` on a pure tensor in `AdelicSchwartz F`. -/
 theorem dirDeriv_pureTensor (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F)
@@ -977,7 +978,7 @@ theorem dirDerivFun_apply_zero (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F)
 /-- Every directional derivative of any global Schwartz--Bruhat function vanishes at `0 : 𝔸_F`. -/
 theorem dirDeriv_apply_zero (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F) (f : AdelicSchwartz F) :
     (dirDeriv F γ f : AdeleRing (𝓞 F) F → ℂ) 0 = 0 :=
-  dirDerivFun_apply_zero F γ f.2
+  dirDerivFun_apply_zero F γ f.property
 
 end GlobalDirDeriv
 

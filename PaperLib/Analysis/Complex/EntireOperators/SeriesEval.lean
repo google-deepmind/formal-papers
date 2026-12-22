@@ -66,6 +66,11 @@ entire functions endowed with the compact-open topology:
   `TauCeti.HolomorphicFunctions.HasSeriesOpEval.apply_of_pow_eq_zero`,
   `TauCeti.HolomorphicFunctions.HasSeriesOpEval.factor_X_pow`:
   power series operator evaluation and zero-factor reduction.
+
+## References
+
+* Alex Myers, Muhammadyusuf Odinaev, David Walmsley, *Two Families of Hypercyclic
+  Non-Convolution Operators*, arXiv:2011.14208 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,7 +141,7 @@ theorem taylorCoeff_def (ψ : holomorphicFunctions (⊤ : Opens ℂ)) (k : ℕ) 
 theorem taylorCoeff_zero (k : ℕ) :
     taylorCoeff (0 : holomorphicFunctions (⊤ : Opens ℂ)) k = 0 := by
   have h0 : extend (0 : holomorphicFunctions (⊤ : Opens ℂ)) = fun _ ↦ (0 : ℂ) :=
-    funext extend_zero
+    extend_zero
   rw [taylorCoeff_def, h0, iteratedDeriv_const]
   simp
 
@@ -391,13 +396,13 @@ theorem taylorCoeff_dslopeZero (ψ : holomorphicFunctions (⊤ : Opens ℂ)) (k 
   have h := congrArg (fun f ↦ taylorCoeff f (k + 1)) (ofPoly_X_mul_dslopeZero_add_const ψ)
   simp only [taylorCoeff_add, taylorCoeff_algebraMap, Nat.add_eq_zero_iff, one_ne_zero, and_false,
     ↓reduceIte, add_zero, taylorCoeff_mul] at h
-  have hX : ∀ i : ℕ, taylorCoeff (ofPoly Polynomial.X) i = if 1 = i then 1 else 0 := fun i ↦ by
+  have hX : ∀ i : ℕ, taylorCoeff (ofPoly Polynomial.X) i = if i = 1 then 1 else 0 := fun i ↦ by
     rw [taylorCoeff_ofPoly, Polynomial.coeff_X]
   simp_rw [hX] at h
   rw [Finset.sum_eq_single 1] at h
   · simpa using h
   · intro i _ hi
-    simp [Ne.symm hi]
+    simp [hi]
   · intro hnot
     exact (hnot (Finset.mem_range.mpr (by omega))).elim
 
@@ -455,7 +460,7 @@ theorem exists_factor_X_pow {ψ : holomorphicFunctions (⊤ : Opens ℂ)} (hψ :
     apply hψ
     ext z
     have hs := (hasSum_taylorCoeff_mul_pow ψ z).congr_fun fun k ↦ by rw [hall k, zero_mul]
-    rw [hs.unique hasSum_zero, extend_zero]
+    rw [hs.unique hasSum_zero, extend_zero, Pi.zero_apply]
   classical
   let ℓ : ℕ := Nat.find hex
   refine ⟨ℓ, dslopeZero^[ℓ] ψ, ?_, ?_, ?_, ?_⟩
@@ -747,7 +752,7 @@ theorem hasSeriesOpEval_ofPoly_X
   rw [Finset.sum_eq_single 1]
   · simp [taylorCoeff_ofPoly]
   · intro k _ hk
-    simp [taylorCoeff_ofPoly, Polynomial.coeff_X, Ne.symm hk]
+    simp [taylorCoeff_ofPoly, Polynomial.coeff_X, hk]
   · intro hnot
     exact (hnot (Finset.mem_range.mpr (by omega))).elim
 

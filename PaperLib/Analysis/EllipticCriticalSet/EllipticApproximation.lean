@@ -16,9 +16,20 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.InteriorLp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.PDE.Regularity.Classical
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.CurvedBoundary
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.FlatBoundary
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Morrey
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.ZeroOrder
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Function.PreciseRepresentative
 
 /-!
@@ -763,7 +774,7 @@ theorem exists_w1p_of_isWeakDivFormSolutionOn {lam : ℝ}
     have hsub : (w1p0Submodule volume B 2 : Set (W1p volume B 2)) ⊆ {w | L w = 0} :=
       w1p0Submodule_subset_of_isClosed (isClosed_eq L.continuous continuous_const) fun φ ↦ by
         simpa only [mem_ofPred_eq, hL] using htest φ
-    exact fun w ↦ by simpa only [mem_ofPred_eq, hL] using hsub w.2
+    exact fun w ↦ by simpa only [mem_ofPred_eq, hL] using hsub w.property
   exact ⟨u, hu_val, hu_grad, htest, hw1p0⟩
 
 private lemma setIntegral_norm_le_sqrt_measureReal_mul_sqrt {F : Type*}
@@ -1227,9 +1238,8 @@ private lemma exists_frozen_harmonic_ball19 {n : ℕ} {lam₁ α ε C_sch S : �
       ((mul_le_mul_of_nonneg_left hgrad_diff_norm (by norm_num)).trans_eq (by ring))
   have hsub_grad_ae : W1p.gradient (u19 - w) =ᵐ[volume.restrict (ball 0 (19 / 2))]
       fun x ↦ ∇ v x - ∇ h₀ x := by
-    filter_upwards [hu19_grad, hw_grad, Lp.coeFn_sub (W1p.gradient u19) (W1p.gradient w)]
-      with x h1 h2 h3
-    rw [W1p.gradient_sub, h3, Pi.sub_apply, h1, h2]
+    filter_upwards [W1p.gradient_sub_ae u19 w, hu19_grad, hw_grad] with x h1 h2 h3
+    rw [h1, Pi.sub_apply, h2, h3]
   have hsub_val_ae : W1p.value (u19 - w) =ᵐ[volume.restrict (ball 0 (19 / 2))]
       fun x ↦ v x - h₀ x := by
     filter_upwards [W1p.value_sub_ae u19 w, hu19_val, hw_val] with x h1 h2 h3
@@ -1254,7 +1264,7 @@ private lemma exists_frozen_harmonic_ball19 {n : ℕ} {lam₁ α ε C_sch S : �
   · have hC_grad_nn : 0 ≤ C_grad := by positivity
     have hnorm_w : ‖W1p.gradient w‖ ≤ (C_sch + C_grad) * S := by
       rw [show W1p.gradient w = W1p.gradient u19 - W1p.gradient (u19 - w) by
-        rw [W1p.gradient_sub, sub_sub_cancel]]
+        rw [map_sub, sub_sub_cancel]]
       calc ‖W1p.gradient u19 - W1p.gradient (u19 - w)‖
           ≤ ‖W1p.gradient u19‖ + ‖W1p.gradient (u19 - w)‖ := norm_sub_le _ _
         _ ≤ C_sch * S + C_grad * ε * S := add_le_add hu19_norm hgrad_diff_norm
@@ -1334,7 +1344,7 @@ theorem exists_harmonic_approx_unit (hd : 2 ≤ d)
     intro x hx
     obtain ⟨hb1, hb2⟩ := hC_h2 hh₀_harm.gradient hgh₀_int x hx
     have hm : (C_h2 : ℝ) * ∫ z in ball 0 (19 / 2), ‖∇ h₀ z‖ ≤ C_hgrad * S :=
-      (mul_le_mul_of_nonneg_left hgh₀_l1 C_h2.2).trans_eq
+      (mul_le_mul_of_nonneg_left hgh₀_l1 C_h2.val_nonneg).trans_eq
         (by dsimp only [C_hgrad, C_grad, V₁₉]; rw [← mul_assoc, ← mul_assoc]; rfl)
     exact ⟨hb1.trans hm, hb2.trans hm⟩
   have hgv_cont := continuousOn_gradient_of_sol hsol

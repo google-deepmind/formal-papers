@@ -35,6 +35,11 @@ Reusable Layer 3 foundation for order-`m`, dimension-`n` cubic tensors
   `CubicTensor.IsSymmetric.hasFDerivAt_vecContract`: smoothness and exact Fréchet calculus over `ℝ`.
 * `CubicTensor.nonSymmWitness`, `CubicTensor.symmNonDiagWitness`: `Fin 2` positive and negative
   witnesses for `IsDiagonal` and `IsSymmetric`.
+
+## References
+
+* Maolin Che, Liqun Qi, Yimin Wei, *Positive Definite Tensors to Nonlinear Complementarity
+  Problems*, arXiv:1501.02546 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

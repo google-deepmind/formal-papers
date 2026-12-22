@@ -13,15 +13,17 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 
 import PaperLib.RingTheory.Regular.Permutability
 import PaperLib.RingTheory.Regular.Transformation
+import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.PolynomialQuotient
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Quotient
+import TauCeti.RingTheory.GradedAlgebra.HilbertSeries
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries.RegularSequence
 import TauCeti.RingTheory.MvPolynomial.Finrank
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 import TauCeti.RingTheory.Regular.RegularSequence
 
@@ -58,6 +60,11 @@ $\mathrm{Proj}$-reducedness / square-factor obstructions for homogeneous complet
   `MvPolynomial.not_isRadical_rat_quadric_cube`,
   `MvPolynomial.isReduced_proj_span_X_zero_rat`,
   `MvPolynomial.not_isReduced_proj_span_X_zero_sq_rat`
+
+## References
+
+* Meghana Bhat, Ronnie Sebastian, *On the variety of sum of powers of certain complete
+  intersection forms*, arXiv:2610.21544 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -231,53 +238,9 @@ theorem hilbertSeries_mvPolynomial (K : Type*) [Field K] (n : ℕ) :
     PowerSeries.mk (fun m ↦
       (Module.finrank K (homogeneousSubmodule (Fin (n + 1)) K m) : ℤ)) *
         (1 - PowerSeries.X) ^ (n + 1) = 1 := by
-  let fs : List (MvPolynomial (Fin (n + 1)) K × ℕ) :=
-    (List.finRange (n + 1)).map fun i ↦ (X i, 1)
-  have hhom : ∀ p ∈ fs, p.1 ∈ homogeneousSubmodule (Fin (n + 1)) K p.2 := by
-    intro p hp; obtain ⟨i, -, rfl⟩ := List.mem_map.mp hp; exact isHomogeneous_X K i
-  have hmap_fst : fs.map Prod.fst = (List.finRange (n + 1)).map (X (R := K)) := by
-    simp [fs, List.map_map, Function.comp_def]
-  have hreg : IsWeaklyRegular (MvPolynomial (Fin (n + 1)) K) (fs.map Prod.fst) :=
-    hmap_fst ▸ isWeaklyRegular_map_X (List.finRange (n + 1)) (List.nodup_finRange (n + 1))
-  have hser := mk_finrank_quotientPiece_of_isWeaklyRegular (S := ℤ)
-    (homogeneousSubmodule (Fin (n + 1)) K) fs hhom hreg
-  have hprod : (fs.map (fun p ↦ (1 - PowerSeries.X ^ p.2 : PowerSeries ℤ))).prod =
-      (1 - PowerSeries.X) ^ (n + 1) := by
-    simp [fs, List.map_map, Function.comp_def, List.prod_replicate]
-  have hI : Ideal.ofList (fs.map Prod.fst) = idealOfVars (Fin (n + 1)) K := by
-    rw [hmap_fst, Ideal.ofList, idealOfVars]; congr 1; ext p; simp [List.mem_finRange]
-  have hlhs : PowerSeries.mk (fun m ↦ (Module.finrank K (quotientPiece
-      (homogeneousSubmodule (Fin (n + 1)) K) (Ideal.ofList (fs.map Prod.fst)) m) : ℤ)) = 1 := by
-    rw [hI]; ext m; rw [PowerSeries.coeff_mk, PowerSeries.coeff_one]
-    cases m with
-    | zero =>
-      simp only [↓reduceIte, Nat.cast_eq_one]
-      have hle : Module.finrank K (quotientPiece (homogeneousSubmodule (Fin (n + 1)) K)
-          (idealOfVars (Fin (n + 1)) K) 0) ≤ 1 := by
-        rw [← hilbertFun_eq_finrank_quotientPiece]
-        exact (hilbertFun_anti bot_le 0).trans_eq (by simp)
-      have hnt : Nontrivial (quotientPiece (homogeneousSubmodule (Fin (n + 1)) K)
-          (idealOfVars (Fin (n + 1)) K) 0) := by
-        refine ⟨⟨Ideal.Quotient.mk (idealOfVars (Fin (n + 1)) K) 1,
-          mk_mem_quotientPiece _ _ (isHomogeneous_one (Fin (n + 1)) K)⟩, 0, fun h0 ↦ ?_⟩
-        have h1mem : (1 : MvPolynomial (Fin (n + 1)) K) ∈ idealOfVars (Fin (n + 1)) K :=
-          Ideal.Quotient.eq_zero_iff_mem.mp (congrArg Subtype.val h0)
-        have hle_ker : idealOfVars (Fin (n + 1)) K ≤ RingHom.ker constantCoeff := by
-          rw [idealOfVars, Ideal.span_le]; rintro _ ⟨i, rfl⟩; simp
-        have h01 : constantCoeff (1 : MvPolynomial (Fin (n + 1)) K) = 0 := hle_ker h1mem
-        simp at h01
-      have hpos : 0 < Module.finrank K (quotientPiece (homogeneousSubmodule (Fin (n + 1)) K)
-          (idealOfVars (Fin (n + 1)) K) 0) := Module.finrank_pos
-      omega
-    | succ m =>
-      simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.cast_eq_zero]
-      have hbot : quotientPiece (homogeneousSubmodule (Fin (n + 1)) K)
-          (idealOfVars (Fin (n + 1)) K) (m + 1) = ⊥ :=
-        (quotientPiece_eq_bot_iff _ _).mpr fun _ hp ↦
-          mem_idealOfVars_of_isHomogeneous_pos hp (Nat.succ_pos m)
-      rw [hbot, finrank_bot]
-  rw [hlhs, hprod] at hser
-  exact hser.symm
+  simpa using mk_finrank_mul_prod_one_sub_X_pow (homogeneousSubmodule (Fin (n + 1)) K) ℤ
+    (f := X (R := K)) (d := fun _ ↦ 1) (isHomogeneous_X K)
+    (by simpa [aeval_X_left] using Function.bijective_id) (fun _ ↦ one_ne_zero)
 
 section CompleteIntersectionSeries
 
@@ -513,47 +476,6 @@ theorem isSaturated_of_exists_irrelevant_isSMulRegular {A σ : Type*} [CommRing 
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (hx g hg)
   exact Ideal.Quotient.eq_zero_iff_mem.mp (hreg.right_eq_zero_of_smul hsmul)
 
-private lemma exists_notMem_finset_submodule_of_infinite {K V ι : Type*} [Field K] [Infinite K]
-    [AddCommGroup V] [Module K V] (s : Finset ι) (W : ι → Submodule K V)
-    (hW : ∀ i ∈ s, W i ≠ ⊤) : ∃ v : V, ∀ i ∈ s, v ∉ W i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, fun _ hi ↦ (notMem_empty _ hi).elim⟩
-  | @insert a s ha ih =>
-    obtain ⟨u, hu⟩ := ih fun i hi ↦ hW i (mem_insert_of_mem hi)
-    by_cases hua : u ∈ W a
-    · obtain ⟨w, hw⟩ : ∃ w : V, w ∉ W a := by
-        by_contra! hall; exact hW a (mem_insert_self a s) (top_unique fun x _ ↦ hall x)
-      have hsub_fin : ∀ i ∈ s, ({c : K | u + c • w ∈ W i}).Finite := fun i hi ↦
-        Set.Subsingleton.finite fun c₁ hc₁ c₂ hc₂ ↦ by
-          by_contra hne
-          have hdiff : (c₁ - c₂) • w ∈ W i := by
-            have heq : (c₁ - c₂) • w = (u + c₁ • w) - (u + c₂ • w) := by rw [sub_smul]; abel
-            exact heq ▸ sub_mem hc₁ hc₂
-          have hw_mem : w ∈ W i := by
-            have hinv := (W i).smul_mem (c₁ - c₂)⁻¹ hdiff
-            rwa [smul_smul, inv_mul_cancel₀ (sub_ne_zero.mpr hne), one_smul] at hinv
-          have hu_mem : u ∈ W i := by
-            have heq : u = (u + c₁ • w) - c₁ • w := by abel
-            exact heq ▸ sub_mem hc₁ ((W i).smul_mem c₁ hw_mem)
-          exact hu i hi hu_mem
-      have hbad_fin : ({(0 : K)} ∪ ⋃ i ∈ s, {c : K | u + c • w ∈ W i}).Finite :=
-        (Set.finite_singleton 0).union (s.finite_toSet.biUnion hsub_fin)
-      obtain ⟨c, hc⟩ := hbad_fin.exists_notMem
-      have hc0 : c ≠ 0 := fun h0 ↦ hc (Or.inl h0)
-      refine ⟨u + c • w, fun i hi ↦ ?_⟩
-      rcases mem_insert.mp hi with hia | his
-      · subst hia; intro hmem
-        have hcw : c • w ∈ W i := by
-          have heq : c • w = (u + c • w) - u := by abel
-          exact heq ▸ sub_mem hmem hua
-        have hw_mem : w ∈ W i := by
-          have hinv := (W i).smul_mem c⁻¹ hcw
-          rwa [smul_smul, inv_mul_cancel₀ hc0, one_smul] at hinv
-        exact hw hw_mem
-      · exact fun hmem ↦ hc (Or.inr (Set.mem_biUnion his hmem))
-    · exact ⟨u, fun i hi ↦ (mem_insert.mp hi).elim (fun h ↦ h ▸ hua) (hu i)⟩
-
 /-- Over an infinite field `K`, if an ideal `J` of `K[X_0, ..., X_n]` admits a homogeneous regular
 element of positive degree `d ≥ 1`, then it admits a homogeneous regular linear form `ℓ` of degree
 `1`. -/
@@ -563,30 +485,29 @@ theorem exists_linearForm_isSMulRegular_of_exists_pos_isSMulRegular
       g.IsHomogeneous d ∧ IsSMulRegular (MvPolynomial (Fin (n + 1)) K ⧸ J) g) :
     ∃ ℓ : MvPolynomial (Fin (n + 1)) K,
       ℓ.IsHomogeneous 1 ∧ IsSMulRegular (MvPolynomial (Fin (n + 1)) K ⧸ J) ℓ := by
-  classical
   obtain ⟨d, hd, g, hg_hom, hg_reg⟩ := hex
   let T := MvPolynomial (Fin (n + 1)) K
-  have hfin : (associatedPrimes T (T ⧸ J)).Finite := associatedPrimes.finite T (T ⧸ J)
+  have : Finite {p // p ∈ associatedPrimes T (T ⧸ J)} :=
+    (associatedPrimes.finite T (T ⧸ J)).to_subtype
   let V := homogeneousSubmodule (Fin (n + 1)) K 1
-  let W : Ideal T → Submodule K V := fun p ↦ (p.restrictScalars K).comap V.subtype
-  have hne_top : ∀ p ∈ hfin.toFinset, W p ≠ ⊤ := by
-    intro p hp htop
-    have hvars_le : idealOfVars (Fin (n + 1)) K ≤ p := by
+  let W : {p // p ∈ associatedPrimes T (T ⧸ J)} → Submodule K V :=
+    fun p ↦ (p.val.restrictScalars K).comap V.subtype
+  have hne_top : ∀ p, W p ≠ ⊤ := by
+    intro p htop
+    have hvars_le : idealOfVars (Fin (n + 1)) K ≤ p.val := by
       rw [idealOfVars, Ideal.span_le]; rintro _ ⟨i, rfl⟩
       exact (htop ▸ Submodule.mem_top : (⟨X i, isHomogeneous_X K i⟩ : V) ∈ W p)
     have hg_mem : g ∈ ⋃ q ∈ associatedPrimes T (T ⧸ J), (q : Set T) :=
-      Set.mem_biUnion (hfin.mem_toFinset.mp hp)
-        (hvars_le (mem_idealOfVars_of_isHomogeneous_pos hg_hom hd))
+      Set.mem_biUnion p.property (hvars_le (mem_idealOfVars_of_isHomogeneous_pos hg_hom hd))
     rw [biUnion_associatedPrimes_eq_compl_regular T (T ⧸ J)] at hg_mem
     exact hg_mem hg_reg
-  obtain ⟨⟨ℓ, hℓ_hom⟩, hℓ_avoid⟩ :=
-    exists_notMem_finset_submodule_of_infinite hfin.toFinset W hne_top
+  obtain ⟨⟨ℓ, hℓ_hom⟩, hℓ_avoid⟩ := Submodule.exists_forall_notMem_of_forall_ne_top W hne_top
   refine ⟨ℓ, hℓ_hom, ?_⟩
   by_contra hnot
   have hmem : ℓ ∈ ⋃ q ∈ associatedPrimes T (T ⧸ J), (q : Set T) := by
     rw [biUnion_associatedPrimes_eq_compl_regular T (T ⧸ J)]; exact hnot
   obtain ⟨p, hp_ass, hℓp⟩ := Set.mem_iUnion₂.mp hmem
-  exact hℓ_avoid p (hfin.mem_toFinset.mpr hp_ass) hℓp
+  exact hℓ_avoid ⟨p, hp_ass⟩ hℓp
 
 /-- **Non-reducedness degree threshold for homogeneous complete intersections**: over an infinite
 field `K`, let `f : Fin (n + 1) → K[X_0, ..., X_n]` be a homogeneous regular sequence of degrees
@@ -762,7 +683,7 @@ theorem isReduced_proj_iff_isRadical_of_isSaturated {R : Type u} [CommRing R] {n
             monomial (e - Finsupp.single j (m j)) (g.coeff e) * (X j : T) ^ m j := by
           rw [X_pow_eq_monomial, monomial_mul_monomial, mul_one]
           refine congrArg (fun d ↦ monomial d (g.coeff e)) (Finsupp.ext fun i ↦ ?_)
-          rw [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+          rw [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
           split_ifs with hij
           · subst hij; omega
           · omega
@@ -942,10 +863,8 @@ theorem isReduced_proj_span_X_zero_rat :
   have hsat : J.IsSaturated := isSaturated_of_exists_irrelevant_isSMulRegular
     ⟨X 1, HomogeneousIdeal.mem_irrelevant_of_mem _ one_pos (isHomogeneous_X ℚ 1), hX1_reg⟩
   rw [isReduced_proj_iff_isRadical_of_isSaturated hsat]
-  have hker : J.toIdeal = RingHom.ker (aeval (R := ℚ) (S₁ := MvPolynomial (Fin 2) ℚ)
-      fun x : Fin 2 ↦ if x = 0 then 0 else X x) := by
-    simpa [J, Set.image_singleton] using
-      (span_X_image_eq_ker_aeval_ite_mem (R := ℚ) ({0} : Set (Fin 2)))
+  have hker := span_X_image_eq_ker_aeval_ite_mem (R := ℚ) ({0} : Set (Fin 2))
+  rw [Set.image_singleton] at hker
   exact (hker ▸ RingHom.ker_isPrime _).isRadical
 
 /-- **Negative `Proj`-reducedness witness over `ℚ`**: the saturated homogeneous ideal

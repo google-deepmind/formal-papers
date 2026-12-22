@@ -33,7 +33,6 @@ rotation ($\mathrm{SO}(2, R)$ and $\mathrm{SO}(2, \mathbb{R})$) specializations.
   `Matrix.seMatrix_mul_seMatrix_mul_transpose`, `Matrix.seMatrix_mul_seLieMatrix_mul_transpose`,
   `Matrix.seLieMatrix_commutator`.
 - **Dimension-3 cross-product specialization**:
-  `Matrix.conj_crossProductMatrix_of_mem_specialOrthogonalGroup`,
   `Matrix.seMatrix_conj_seLieMatrix_crossProductMatrix`,
   `Matrix.seLieMatrix_crossProductMatrix_commutator`.
 - **Dimension-2 planar rotation specialization**: `Matrix.so2GenMatrix`,
@@ -46,6 +45,12 @@ rotation ($\mathrm{SO}(2, R)$ and $\mathrm{SO}(2, \mathbb{R})$) specializations.
   `Matrix.exists_ne_one_specialEuclideanGroup_fin_three`,
   `Matrix.exists_mul_comm_ne_specialEuclideanGroup_fin_two`,
   `Matrix.exists_not_mem_specialEuclideanGroup_fin_two`.
+
+## References
+
+* Vakhtang Putkaradze, *Latent Lie-Poisson Neural Networks (LLPNNs): Discovering the motion of
+  Lie-Poisson systems through observable data and latent dynamics*, arXiv:2607.28939 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -343,7 +348,7 @@ instance instInvSpecialEuclideanGroup : Inv (specialEuclideanGroup n R) where
           seTranslation (g : Matrix (n ⊕ Unit) (n ⊕ Unit) R))),
       by
         exact seMatrix_mem_specialEuclideanGroup (transpose_mem_specialOrthogonalGroup
-          (toBlocks₁₁_mem_specialOrthogonalGroup g.2)) _⟩
+          (toBlocks₁₁_mem_specialOrthogonalGroup g.property)) _⟩
 
 @[simp] theorem inv_specialEuclideanGroup_coe (g : specialEuclideanGroup n R) :
     ((g⁻¹ : specialEuclideanGroup n R) : Matrix (n ⊕ Unit) (n ⊕ Unit) R) =
@@ -358,9 +363,9 @@ instance instGroupSpecialEuclideanGroup : Group (specialEuclideanGroup n R) wher
     change ((g⁻¹ : specialEuclideanGroup n R) : Matrix (n ⊕ Unit) (n ⊕ Unit) R) *
       (g : Matrix (n ⊕ Unit) (n ⊕ Unit) R) = 1
     rw [inv_specialEuclideanGroup_coe]
-    conv_lhs => enter [2]; rw [eq_seMatrix_of_mem_specialEuclideanGroup g.2]
+    conv_lhs => enter [2]; rw [eq_seMatrix_of_mem_specialEuclideanGroup g.property]
     exact transpose_mul_seMatrix_of_mem_specialOrthogonalGroup
-      (toBlocks₁₁_mem_specialOrthogonalGroup g.2) _
+      (toBlocks₁₁_mem_specialOrthogonalGroup g.property) _
 
 /-! ### Semidirect product isomorphism $R^n \rtimes \mathrm{SO}(n, R) \simeq \mathrm{SE}(n, R)$ -/
 
@@ -375,12 +380,12 @@ def specialOrthogonalMulAut :
       left_inv := fun x ↦ by
         dsimp only
         have hAtA := transpose_mul_eq_one_of_mem_orthogonalGroup
-          (mem_specialOrthogonalGroup_iff.mp A.2).1
+          (mem_specialOrthogonalGroup_iff.mp A.property).1
         rw [toAdd_ofAdd, mulVec_mulVec, hAtA, one_mulVec, ofAdd_toAdd]
       right_inv := fun x ↦ by
         dsimp only
         have hAAt := mul_transpose_eq_one_of_mem_orthogonalGroup
-          (mem_specialOrthogonalGroup_iff.mp A.2).1
+          (mem_specialOrthogonalGroup_iff.mp A.property).1
         rw [toAdd_ofAdd, mulVec_mulVec, hAAt, one_mulVec, ofAdd_toAdd]
       map_mul' := fun x y ↦ by
         simp only [toAdd_mul, mulVec_add, ofAdd_add] }
@@ -409,16 +414,16 @@ def specialEuclideanEquivSemidirectProduct :
     Multiplicative (n → R) ⋊[specialOrthogonalMulAut n R] Matrix.specialOrthogonalGroup n R ≃*
       specialEuclideanGroup n R where
   toFun p := ⟨seMatrix (p.right : Matrix n n R) (Multiplicative.toAdd p.left),
-    seMatrix_mem_specialEuclideanGroup p.right.2 _⟩
+    seMatrix_mem_specialEuclideanGroup p.right.property _⟩
   invFun g :=
     ⟨Multiplicative.ofAdd (seTranslation (g : Matrix (n ⊕ Unit) (n ⊕ Unit) R)),
       ⟨(g : Matrix (n ⊕ Unit) (n ⊕ Unit) R).toBlocks₁₁,
-        toBlocks₁₁_mem_specialOrthogonalGroup g.2⟩⟩
+        toBlocks₁₁_mem_specialOrthogonalGroup g.property⟩⟩
   left_inv p := by
     ext <;> simp
   right_inv g := by
     apply Subtype.ext
-    exact (eq_seMatrix_of_mem_specialEuclideanGroup g.2).symm
+    exact (eq_seMatrix_of_mem_specialEuclideanGroup g.property).symm
   map_mul' p q := by
     apply Subtype.ext
     change seMatrix ((p * q).right : Matrix n n R) (Multiplicative.toAdd (p * q).left) =
@@ -508,19 +513,6 @@ section DimensionThree
 
 variable {R : Type*} [CommRing R]
 
-/-- Equivariance of the 3D hat map `TauCeti.crossProductMatrix` under conjugation by
-`A ∈ Matrix.specialOrthogonalGroup (Fin 3) R`:
-`A * crossProductMatrix R ω * Aᵀ = crossProductMatrix R (A *ᵥ ω)`. -/
-theorem conj_crossProductMatrix_of_mem_specialOrthogonalGroup {A : Matrix (Fin 3) (Fin 3) R}
-    (hA : A ∈ Matrix.specialOrthogonalGroup (Fin 3) R) (ω : Fin 3 → R) :
-    A * TauCeti.crossProductMatrix R ω * Aᵀ = TauCeti.crossProductMatrix R (A *ᵥ ω) := by
-  have hAAt : A * Aᵀ = 1 :=
-    mul_transpose_eq_one_of_mem_orthogonalGroup (mem_specialOrthogonalGroup_iff.mp hA).1
-  refine Matrix.toLin'.injective (LinearMap.ext fun u ↦ ?_)
-  simp only [toLin'_apply, ← mulVec_mulVec, TauCeti.crossProductMatrix_mulVec]
-  rw [← Matrix.mulVec_cross_mulVec_of_mem_specialOrthogonalGroup hA, mulVec_mulVec, hAAt,
-    one_mulVec]
-
 /-- Three-dimensional $\mathrm{SE}(3, R)$ adjoint formula for twist matrices built from
 `TauCeti.crossProductMatrix`: for `A ∈ specialOrthogonalGroup (Fin 3) R`,
 conjugating `(ω̂, v)` by `(A, x)` yields `((A ω)^, A v + x ⨯₃ (A ω))`. -/
@@ -529,7 +521,7 @@ theorem seMatrix_conj_seLieMatrix_crossProductMatrix {A : Matrix (Fin 3) (Fin 3)
     seMatrix A x * seLieMatrix (TauCeti.crossProductMatrix R ω) v * seMatrix Aᵀ (-(Aᵀ *ᵥ x)) =
       seLieMatrix (TauCeti.crossProductMatrix R (A *ᵥ ω)) (A *ᵥ v + x ⨯₃ (A *ᵥ ω)) := by
   rw [seMatrix_mul_seLieMatrix_mul_transpose,
-    conj_crossProductMatrix_of_mem_specialOrthogonalGroup hA,
+    TauCeti.mul_crossProductMatrix_mul_transpose hA,
     TauCeti.crossProductMatrix_mulVec, ← cross_anticomm x (A *ᵥ ω), sub_neg_eq_add]
 
 /-- Three-dimensional $\mathfrak{se}(3, R)$ Lie commutator in axial-vector twist coordinates:

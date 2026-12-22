@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.SimpleGraph.Energy
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Matrix Energy, Spectral Integrality, Small-Matrix Energy Formulas, and Rank-One Rigidity
@@ -64,6 +65,11 @@ rank-one perturbation of a scalar matrix), bridging cleanly to `SimpleGraph.ener
   `Matrix.offDiag_eq_div_of_rank_one_zero_diag_of_nonneg`,
   `Matrix.offDiag_eq_div_of_rank_one_zero_diag_of_pos`,
   `Matrix.eq_of_sqrt_mul_eq_const`, `Matrix.eq_of_mul_symm_weight_eq_const`.
+
+## References
+
+* Monu Kadyan, Bikash Bhattacharjya, *Integral Mixed Circulant Graphs*, arXiv:2106.01261 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

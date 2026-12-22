@@ -76,6 +76,11 @@ $L^2([0, \infty))$, and the complex Laplace transform `LaplaceTransform.complexL
 - `SobolevSpace.expDecaySobolev`, `LaplaceTransform.complexLaplace_exp_neg_mul`,
   `LaplaceTransform.complexLaplace_deriv_exp_neg_mul`: exponentially damped $e^{-a t}$ ($a > 0$)
   Sobolev and Laplace witnesses.
+
+## References
+
+* Thomas Chaffey, Alberto Padoan, *Circuit Model Reduction with Scaled Relative Graphs*,
+  arXiv:2204.01434 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

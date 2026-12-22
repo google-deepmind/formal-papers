@@ -1,13 +1,15 @@
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import PaperLib.Analysis.SpecialFunctions.ComplexIncompleteGammaExt
+public import PaperLib.Analysis.SpecialFunctions.CosineIntegral.Basic
 public import PaperLib.Analysis.SpecialFunctions.Mehler
-public import PaperLib.Analysis.SpecialFunctions.SineIntegral
 
 import PaperLib.Analysis.SpecialFunctions.UpperIncompleteGamma
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 
@@ -17,7 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 This module develops Böhmer's generalized sine and cosine integrals (`Complex.genSinIntegral`,
 `Complex.genCosIntegral`) and their non-oscillatory auxiliary functions (`Complex.genTrigAuxF`,
 `Complex.genTrigAuxG`) on the logarithmic Riemann surface (`*Sheet`) and principal branch `ℂ`,
-built directly from `Complex.upperGammaSheet` and `Complex.upperGamma`.
+built directly from `Complex.upperGammaSheet` and `Complex.upperIncompleteGamma`.
 
 ## Main declarations
 
@@ -34,6 +36,11 @@ built directly from `Complex.upperGammaSheet` and `Complex.upperGamma`.
   `Complex.half_sub_genCosIntegralSheet_add_I_mul_genSinIntegralSheet_eq_erf`,
   `Complex.half_sub_genSinIntegralSheet_half_eq_erf`,
   `Complex.half_sub_genCosIntegralSheet_half_eq_erf`: classical special-function bridges.
+
+## References
+
+* Gergő Nemes, *Asymptotic expansions for the generalised trigonometric integral and its zeros*,
+  arXiv:2412.19174 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,55 +176,61 @@ theorem genTrigAuxF_of_ne_zero (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
 theorem genTrigAuxG_of_ne_zero (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
     genTrigAuxG a z = genTrigAuxGSheet a (Complex.log z) := by simp [genTrigAuxG_def, hz]
 
-private lemma upperGamma_mul_exp_pi_div_two_aux (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
-    upperGamma a (z * exp (-(Real.pi / 2 * I))) = upperGammaSheet a (log z - Real.pi / 2 * I) ∧
-      upperGamma a (z * exp (Real.pi / 2 * I)) = upperGammaSheet a (log z + Real.pi / 2 * I) := by
+private lemma upperIncompleteGamma_mul_exp_pi_div_two_aux (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
+    Complex.upperIncompleteGamma a (z * exp (-(Real.pi / 2 * I))) =
+        upperGammaSheet a (log z - Real.pi / 2 * I) ∧
+      Complex.upperIncompleteGamma a (z * exp (Real.pi / 2 * I)) =
+        upperGammaSheet a (log z + Real.pi / 2 * I) := by
   have hz0 : z ≠ 0 := ne_of_apply_ne re hz.ne'
   have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hz))
   have him : ((Real.pi / 2 : ℂ) * I).im = Real.pi / 2 := by simp
-  refine ⟨?_, ?_⟩ <;> rw [upperGamma_of_ne_zero a (mul_ne_zero hz0 (exp_ne_zero _))]
+  refine ⟨?_, ?_⟩
   · rw [show z * exp (-(Real.pi / 2 * I)) = exp (log z - Real.pi / 2 * I) by
         rw [sub_eq_add_neg, exp_add, exp_log hz0],
-      log_exp (by rw [sub_im, log_im, him]; linarith) (by rw [sub_im, log_im, him]; linarith)]
+      ← upperGammaSheet_eq_upperIncompleteGamma_exp a
+        (abs_lt.2 ⟨by rw [sub_im, log_im, him]; linarith, by rw [sub_im, log_im, him]; linarith⟩)]
   · rw [show z * exp (Real.pi / 2 * I) = exp (log z + Real.pi / 2 * I) by rw [exp_add, exp_log hz0],
-      log_exp (by rw [add_im, log_im, him]; linarith) (by rw [add_im, log_im, him]; linarith)]
+      ← upperGammaSheet_eq_upperIncompleteGamma_exp a
+        (abs_lt.2 ⟨by rw [add_im, log_im, him]; linarith, by rw [add_im, log_im, him]; linarith⟩)]
 
 /-- Principal-branch formula for `genSinIntegral` on `{z : 0 < z.re}`. -/
 theorem genSinIntegral_of_re_pos (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
     genSinIntegral a z = (1 / (2 * Complex.I)) * (Complex.exp (Real.pi / 2 * Complex.I * a) *
-      Complex.upperGamma a (z * Complex.exp (-(Real.pi / 2 * Complex.I))) -
+      Complex.upperIncompleteGamma a (z * Complex.exp (-(Real.pi / 2 * Complex.I))) -
       Complex.exp (-(Real.pi / 2 * Complex.I * a)) *
-        Complex.upperGamma a (z * Complex.exp (Real.pi / 2 * Complex.I))) := by
-  have h := upperGamma_mul_exp_pi_div_two_aux a hz
+        Complex.upperIncompleteGamma a (z * Complex.exp (Real.pi / 2 * Complex.I))) := by
+  have h := upperIncompleteGamma_mul_exp_pi_div_two_aux a hz
   rw [genSinIntegral_of_ne_zero a (ne_of_apply_ne re hz.ne'), genSinIntegralSheet_def, h.1, h.2]
 
 /-- Principal-branch formula for `genCosIntegral` on `{z : 0 < z.re}`. -/
 theorem genCosIntegral_of_re_pos (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
     genCosIntegral a z = (1 / 2) * (Complex.exp (Real.pi / 2 * Complex.I * a) *
-      Complex.upperGamma a (z * Complex.exp (-(Real.pi / 2 * Complex.I))) +
+      Complex.upperIncompleteGamma a (z * Complex.exp (-(Real.pi / 2 * Complex.I))) +
       Complex.exp (-(Real.pi / 2 * Complex.I * a)) *
-        Complex.upperGamma a (z * Complex.exp (Real.pi / 2 * Complex.I))) := by
-  have h := upperGamma_mul_exp_pi_div_two_aux a hz
+        Complex.upperIncompleteGamma a (z * Complex.exp (Real.pi / 2 * Complex.I))) := by
+  have h := upperIncompleteGamma_mul_exp_pi_div_two_aux a hz
   rw [genCosIntegral_of_ne_zero a (ne_of_apply_ne re hz.ne'), genCosIntegralSheet_def, h.1, h.2]
 
 /-- Principal-branch formula for `genTrigAuxF` on `{z : 0 < z.re}`. -/
 theorem genTrigAuxF_of_re_pos (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
     genTrigAuxF a z = (1 / (2 * Complex.I)) *
       (Complex.exp (Real.pi / 2 * Complex.I * a - z * Complex.I) *
-        Complex.upperGamma a (z * Complex.exp (-(Real.pi / 2 * Complex.I))) -
+        Complex.upperIncompleteGamma a (z * Complex.exp (-(Real.pi / 2 * Complex.I))) -
       Complex.exp (-(Real.pi / 2 * Complex.I * a) + z * Complex.I) *
-        Complex.upperGamma a (z * Complex.exp (Real.pi / 2 * Complex.I))) := by
-  have hz0 : z ≠ 0 := ne_of_apply_ne re hz.ne'; have h := upperGamma_mul_exp_pi_div_two_aux a hz
+        Complex.upperIncompleteGamma a (z * Complex.exp (Real.pi / 2 * Complex.I))) := by
+  have hz0 : z ≠ 0 := ne_of_apply_ne re hz.ne'
+  have h := upperIncompleteGamma_mul_exp_pi_div_two_aux a hz
   rw [genTrigAuxF_of_ne_zero a hz0, genTrigAuxFSheet_def, exp_log hz0, h.1, h.2]
 
 /-- Principal-branch formula for `genTrigAuxG` on `{z : 0 < z.re}`. -/
 theorem genTrigAuxG_of_re_pos (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
     genTrigAuxG a z = (1 / 2) *
       (Complex.exp (Real.pi / 2 * Complex.I * a - z * Complex.I) *
-        Complex.upperGamma a (z * Complex.exp (-(Real.pi / 2 * Complex.I))) +
+        Complex.upperIncompleteGamma a (z * Complex.exp (-(Real.pi / 2 * Complex.I))) +
       Complex.exp (-(Real.pi / 2 * Complex.I * a) + z * Complex.I) *
-        Complex.upperGamma a (z * Complex.exp (Real.pi / 2 * Complex.I))) := by
-  have hz0 : z ≠ 0 := ne_of_apply_ne re hz.ne'; have h := upperGamma_mul_exp_pi_div_two_aux a hz
+        Complex.upperIncompleteGamma a (z * Complex.exp (Real.pi / 2 * Complex.I))) := by
+  have hz0 : z ≠ 0 := ne_of_apply_ne re hz.ne'
+  have h := upperIncompleteGamma_mul_exp_pi_div_two_aux a hz
   rw [genTrigAuxG_of_ne_zero a hz0, genTrigAuxGSheet_def, exp_log hz0, h.1, h.2]
 
 /-! ### Algebraic, trigonometric, and conjugation identities -/
@@ -707,7 +720,7 @@ theorem genCosIntegralSheet_add_two_pi_I_mul_int {a : ℂ} (ha : ∀ n : ℕ, a 
 
 private lemma exp_add_two_pi_I_mul_int (w : ℂ) (m : ℤ) :
     exp (w + 2 * (Real.pi : ℂ) * I * (m : ℂ)) = exp w := by
-  rw [exp_add, mul_comm (2 * (Real.pi : ℂ) * I) (m : ℂ), exp_int_mul, exp_two_pi_mul_I,
+  rw [exp_add, mul_comm (2 * (Real.pi : ℂ) * I) (m : ℂ), exp_intCast_mul, exp_two_pi_mul_I,
     one_zpow, mul_one]
 
 /-- Monodromy formula for `genTrigAuxFSheet` when `a ∉ -ℕ`. -/
@@ -771,7 +784,7 @@ private lemma exp_two_pi_I_mul_int_neg_nat (n : ℕ) (m : ℤ) :
     exp (2 * (Real.pi : ℂ) * I * (m : ℂ) * -(n : ℂ)) = 1 := by
   rw [show 2 * (Real.pi : ℂ) * I * (m : ℂ) * -(n : ℂ) =
       ((-m * (n : ℤ) : ℤ) : ℂ) * (2 * (Real.pi : ℂ) * I) by push_cast; ring,
-    exp_int_mul, exp_two_pi_mul_I, one_zpow]
+    exp_intCast_mul, exp_two_pi_mul_I, one_zpow]
 
 private lemma tendsto_one_sub_exp_mul_Gamma_neg_nat (n : ℕ) (m : ℤ) :
     Tendsto (fun a : ℂ ↦ (1 - exp (2 * (Real.pi : ℂ) * I * (m : ℂ) * a)) * Gamma a)
@@ -967,7 +980,7 @@ private lemma stieltjes_pair_add {w : ℂ} (hw : |w.im| < Real.pi / 2) (s : ℝ)
     simpa [ofReal_pow] using
       TauCeti.ofReal_add_mem_slitPlane (exp_two_mul_mem_slitPlane hw) (sq_nonneg s))
   have h2w : exp (2 * w) * exp (-w) ^ 2 = 1 := by
-    rw [← exp_nat_mul, Nat.cast_ofNat, ← exp_add, show 2 * w + 2 * -w = 0 by ring, exp_zero]
+    rw [← exp_natCast_mul, Nat.cast_ofNat, ← exp_add, show 2 * w + 2 * -w = 0 by ring, exp_zero]
   have hden : (1 + (s : ℂ) * I * exp (-w)) * (1 - (s : ℂ) * I * exp (-w)) =
       ((s : ℂ) ^ 2 + exp (2 * w)) * exp (-w) ^ 2 := by
     calc _ = 1 + (s : ℂ) ^ 2 * exp (-w) ^ 2 := by
@@ -1253,17 +1266,19 @@ private lemma eq_of_hasDerivAt_eq_of_tendsto_Ioi {f g : ℝ → ℂ} {x : ℝ} (
   exact sub_eq_zero.1 (tendsto_nhds_unique (tendsto_const_nhds.congr' hev)
     (by simpa only [sub_zero] using hf.sub hg))
 
-/-- Bridge to `Real.sineIntegral`: for `x > 0`, `genSinIntegral 0 x = π / 2 - Si(x)`. -/
+/-- Bridge to the sine integral `Si(x) = ∫_0^x sinc t dt`: for `x > 0`,
+`genSinIntegral 0 x = π / 2 - ∫ t in 0..x, Real.sinc t`. -/
 theorem genSinIntegral_zero_left_ofReal {x : ℝ} (hx : 0 < x) :
-    genSinIntegral 0 (x : ℂ) = ((Real.pi / 2 - Real.sineIntegral x : ℝ) : ℂ) := by
+    genSinIntegral 0 (x : ℂ) = ((Real.pi / 2 - ∫ t in (0 : ℝ)..x, Real.sinc t : ℝ) : ℂ) := by
   refine eq_of_hasDerivAt_eq_of_tendsto_Ioi (f := fun u : ℝ ↦ genSinIntegral 0 (u : ℂ))
-    (g := fun u : ℝ ↦ ((Real.pi / 2 - Real.sineIntegral u : ℝ) : ℂ)) hx
+    (g := fun u : ℝ ↦ ((Real.pi / 2 - ∫ t in (0 : ℝ)..u, Real.sinc t : ℝ) : ℂ)) hx
     (fun t (ht : 0 < t) ↦ ?_) (tendsto_genSinIntegral_atTop (by norm_num : (0 : ℂ).re < 1)) (by
       simpa only [Function.comp_def, sub_self, ofReal_zero] using (continuous_ofReal.tendsto _).comp
-        ((tendsto_const_nhds (x := Real.pi / 2)).sub Real.tendsto_sineIntegral_atTop))
+        ((tendsto_const_nhds (x := Real.pi / 2)).sub TauCeti.Contour.tendsto_integral_sinc_atTop))
   refine (((hasDerivAt_genSinIntegral (ofReal_mem_slitPlane.2 ht)).comp_ofReal).fun_sub
     (by simpa only [Real.sinc_of_ne_zero ht.ne', ofReal_neg] using
-      ((Real.hasDerivAt_sineIntegral t).const_sub (Real.pi / 2)).ofReal_comp)).congr_deriv ?_
+      (((Real.continuous_sinc.integral_hasStrictDerivAt 0 t).hasDerivAt).const_sub
+        (Real.pi / 2)).ofReal_comp)).congr_deriv ?_
   rw [zero_sub, cpow_neg_one, ofReal_div, ofReal_sin]; ring
 
 /-- Bridge to `Real.cosineIntegral`: for `x > 0`, `genCosIntegral 0 x = -Ci(x)`. -/
@@ -1343,7 +1358,7 @@ theorem half_sub_genCosIntegralSheet_add_I_mul_genSinIntegralSheet_eq_erf (w₀ 
       have hexp_w : exp (w u) = ((Real.pi / 2 : ℝ) : ℂ) * exp (2 * u) := by
         dsimp only [w]; rw [exp_add, ← ofReal_exp, Real.exp_log hpi2]
       rw [show -(k * exp u) ^ 2 = exp (w u) * I by
-        rw [show -(k * exp u) ^ 2 = (-k ^ 2) * exp u ^ 2 by ring, hk_sq, ← exp_nat_mul,
+        rw [show -(k * exp u) ^ 2 = (-k ^ 2) * exp u ^ 2 by ring, hk_sq, ← exp_natCast_mul,
           Nat.cast_ofNat, hexp_w]; ring]
       linear_combination (exp u * exp (exp (w u) * I)) * hk_coeff
     dsimp only [F]; simpa only [sub_self] using hL.fun_sub hR

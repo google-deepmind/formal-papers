@@ -84,7 +84,7 @@ lemma coeff_reciprocalWeilPoly (q : R) (g : ℕ) (h : R[X]) (i : ℕ) :
     (reciprocalWeilPoly q g h).coeff i =
       if i ≤ 2 * g then h.coeff (2 * g - i) * q ^ (2 * g - i) else 0 := by
   rw [reciprocalWeilPoly_def, finsetSum_coeff]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_iff]
 
 /-- The genus-$g$ reciprocal Weil polynomial of $0$ is $0$. -/
 @[simp]
@@ -117,12 +117,12 @@ theorem reciprocalWeilPoly_monomial (q : R) (g : ℕ) {j : ℕ} (hj : j ≤ 2 * 
   rw [coeff_reciprocalWeilPoly, coeff_monomial_apply, coeff_monomial_apply]
   by_cases hi : i ≤ 2 * g
   · simp only [hi, ↓reduceIte]
-    by_cases hij : j = 2 * g - i
+    by_cases hij : 2 * g - i = j
     · subst hij
       simp only [Nat.sub_sub_self hi, ↓reduceIte]
-    · have hij' : ¬ (2 * g - j = i) := by omega
+    · have hij' : ¬ (i = 2 * g - j) := by omega
       simp only [hij, hij', ↓reduceIte, zero_mul]
-  · have hij' : ¬ (2 * g - j = i) := by omega
+  · have hij' : ¬ (i = 2 * g - j) := by omega
     simp only [hi, hij', ↓reduceIte]
 
 /-- For $\mathrm{natDegree}(h_1) \le 2 g_1$ and $\mathrm{natDegree}(h_2) \le 2 g_2$,

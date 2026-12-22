@@ -60,6 +60,11 @@ of halfspaces:
   `Matrix.exists_ellipsoid_subset_halfspace_boundary_fin_two`,
   `Matrix.exists_not_ellipsoid_subset_halfspace_fin_two`: nontrivial `Fin 2` non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Hoang Hai Nguyen, Maurice Friedel, Rolf Findeisen, *LMI-based Data-Driven Robust Model
+  Predictive Control*, arXiv:2303.04777 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

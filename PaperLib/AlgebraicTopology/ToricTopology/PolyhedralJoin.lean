@@ -33,6 +33,11 @@ and the geometric realization theorem
   `AbstractSimplicialComplex.polyhedralJoinEmptyPolyhedralJoinHomeomorph`,
   `AbstractSimplicialComplex.realizationHomeomorphPolyhedralJoin`,
   `AbstractSimplicialComplex.realizationHomeomorphPolyhedralJoinEmptyOfBot`.
+
+## References
+
+* Kengo Okura, *On the Homotopy Type of the Polyhedral Join over the Independence Complex of a
+  Forest*, arXiv:2303.11984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,8 +89,8 @@ private lemma tjCongr_mem_subjoin {A B A' B' : Type u} [TopologicalSpace A] [Top
     by_cases h1 : t = 1
     · subst h1; simp [TopJoin.congrHomeomorph_inr]
     simp [TopJoin.congrHomeomorph_seg, TopJoin.seg_mem_subjoin_iff_of_pos_of_lt_one
-      (lt_of_le_of_ne t.2.1 (Subtype.coe_ne_coe.2 h0).symm)
-      (lt_of_le_of_ne t.2.2 (Subtype.coe_ne_coe.2 h1))]
+      (lt_of_le_of_ne t.property.1 (Subtype.coe_ne_coe.2 h0).symm)
+      (lt_of_le_of_ne t.property.2 (Subtype.coe_ne_coe.2 h1))]
 
 private abbrev finSuccEquivPUnit (n : ℕ) : Fin n ⊕ PUnit.{1} ≃ Fin (n + 1) where
   toFun := Sum.elim Fin.castSucc (fun _ ↦ Fin.last n)
@@ -442,7 +447,7 @@ theorem polyhedralJoin_eq_iUnion (M : PreAbstractSimplicialComplex ι) (A : ∀ 
   · exact Or.inl h0
   · by_cases he : outsideSupport A z = ∅
     · exact Or.inl he
-    · exact Or.inr ((M.isRelLowerSet_faces hσM).2 hsub (Finset.nonempty_iff_ne_empty.2 he))
+    · exact Or.inr ((M.isRelLowerSet_faces hσM).2 hsub (Finset.ne_empty_iff_nonempty.1 he))
 
 /-- When `M ≠ ⊥`, the empty-face summand is redundant in `polyhedralJoin_eq_iUnion`. -/
 theorem polyhedralJoin_eq_iUnion_of_ne_bot {M : PreAbstractSimplicialComplex ι} (hM : M ≠ ⊥)
@@ -478,7 +483,7 @@ theorem polyhedralJoin_mono_pair (M : PreAbstractSimplicialComplex ι) {A B : �
   · exact Or.inl (Finset.subset_empty.1 (hsub.trans (Finset.subset_empty.2 h0)))
   · by_cases he : outsideSupport B z = ∅
     · exact Or.inl he
-    · exact Or.inr ((M.isRelLowerSet_faces hmem).2 hsub (Finset.nonempty_iff_ne_empty.2 he))
+    · exact Or.inr ((M.isRelLowerSet_faces hmem).2 hsub (Finset.ne_empty_iff_nonempty.1 he))
 
 @[simp, grind =] theorem polyhedralJoin_sup (M₁ M₂ : PreAbstractSimplicialComplex ι)
     (A : ∀ i, Set (X i)) :
@@ -518,7 +523,7 @@ def polyhedralJoinEmpty (M : PreAbstractSimplicialComplex ι) (X : ι → Type u
   simp only [mem_polyhedralJoin_iff, outsideSupport_empty, mem_polyhedralJoinEmpty_iff,
     or_iff_right_iff_imp]
   intro h0
-  exact absurd h0 (Finset.nonempty_iff_ne_empty.1 z.support_nonempty)
+  exact absurd h0 (Finset.ne_empty_iff_nonempty.2 z.support_nonempty)
 
 @[simp, grind =] theorem polyhedralJoinEmpty_bot :
     polyhedralJoinEmpty (⊥ : PreAbstractSimplicialComplex ι) X = ∅ := by
@@ -664,34 +669,34 @@ private lemma topJoinSumHomeomorph_mem_polyhedralJoinEmpty_iff
     obtain ⟨hL, hR⟩ := hchar _ z₁.support ∅ fun s _ ↦
       (hsub s _ (TopJoin.inl z₁)).trans (by simp [TopJoin.inl_mem_subjoin_iff])
     simp [PreAbstractSimplicialComplex.mem_join_iff, TopJoin.inl_mem_subjoin_iff, hL, hR,
-      support_nonempty, Finset.nonempty_iff_ne_empty.1 z₁.support_nonempty]
+      support_nonempty, Finset.ne_empty_iff_nonempty.2 z₁.support_nonempty]
   | hinr z₂ =>
     obtain ⟨hL, hR⟩ := hchar _ ∅ z₂.support fun _ t ↦
       (hsub _ t (TopJoin.inr z₂)).trans (by simp [TopJoin.inr_mem_subjoin_iff])
     simp [PreAbstractSimplicialComplex.mem_join_iff, TopJoin.inr_mem_subjoin_iff, hL, hR,
-      support_nonempty, Finset.nonempty_iff_ne_empty.1 z₂.support_nonempty]
+      support_nonempty, Finset.ne_empty_iff_nonempty.2 z₂.support_nonempty]
   | hseg s z₁ z₂ =>
     by_cases hs0 : s = 0
     · subst hs0
       obtain ⟨hL, hR⟩ := hchar _ z₁.support ∅ fun s _ ↦
         (hsub s _ (TopJoin.inl z₁)).trans (by simp [TopJoin.inl_mem_subjoin_iff])
       simp [TopJoin.inl_mem_subjoin_iff, PreAbstractSimplicialComplex.mem_join_iff, hL, hR,
-        support_nonempty, Finset.nonempty_iff_ne_empty.1 z₁.support_nonempty]
+        support_nonempty, Finset.ne_empty_iff_nonempty.2 z₁.support_nonempty]
     by_cases hs1 : s = 1
     · subst hs1
       obtain ⟨hL, hR⟩ := hchar _ ∅ z₂.support fun _ t ↦
         (hsub _ t (TopJoin.inr z₂)).trans (by simp [TopJoin.inr_mem_subjoin_iff])
       simp [TopJoin.inr_mem_subjoin_iff, PreAbstractSimplicialComplex.mem_join_iff, hL, hR,
-        support_nonempty, Finset.nonempty_iff_ne_empty.1 z₂.support_nonempty]
-    have hp : 0 < (s : ℝ) := lt_of_le_of_ne s.2.1 (Subtype.coe_ne_coe.2 hs0).symm
-    have hq : (s : ℝ) < 1 := lt_of_le_of_ne s.2.2 (Subtype.coe_ne_coe.2 hs1)
+        support_nonempty, Finset.ne_empty_iff_nonempty.2 z₂.support_nonempty]
+    have hp : 0 < (s : ℝ) := lt_of_le_of_ne s.property.1 (Subtype.coe_ne_coe.2 hs0).symm
+    have hq : (s : ℝ) < 1 := lt_of_le_of_ne s.property.2 (Subtype.coe_ne_coe.2 hs1)
     obtain ⟨hL, hR⟩ := hchar _ z₁.support z₂.support fun s' t' ↦
       (hsub s' t' (TopJoin.seg s z₁ z₂)).trans
         (TopJoin.seg_mem_subjoin_iff_of_pos_of_lt_one hp hq)
     simp [PreAbstractSimplicialComplex.mem_join_iff,
       TopJoin.seg_mem_subjoin_iff_of_pos_of_lt_one hp hq, hL, hR, support_nonempty,
-      Finset.nonempty_iff_ne_empty.1 z₁.support_nonempty,
-      Finset.nonempty_iff_ne_empty.1 z₂.support_nonempty]
+      Finset.ne_empty_iff_nonempty.2 z₁.support_nonempty,
+      Finset.ne_empty_iff_nonempty.2 z₂.support_nonempty]
 
 /-- Binary join decomposition at the image level for `polyhedralJoinEmpty`. -/
 theorem topJoinSumHomeomorph_image_polyhedralJoinEmpty_join
@@ -745,7 +750,7 @@ noncomputable def polyhedralFaceSubcomplex (A : ∀ i, Subcomplex (univ : Set (X
 /-- The finite CW subcomplex of `IndexedTopJoin X` realizing `polyhedralJoin M A`. -/
 noncomputable def polyhedralJoinSubcomplex (M : PreAbstractSimplicialComplex ι)
     (A : ∀ i, Subcomplex (univ : Set (X i))) : Subcomplex (univ : Set (IndexedTopJoin X)) :=
-  polyhedralFaceSubcomplex A ∅ ⊔ ⨆ σ : M.faces, polyhedralFaceSubcomplex A (σ.1 : Set ι)
+  polyhedralFaceSubcomplex A ∅ ⊔ ⨆ σ : M.faces, polyhedralFaceSubcomplex A (σ.val : Set ι)
 
 @[simp, norm_cast, grind =] theorem coe_polyhedralJoinSubcomplex
     (M : PreAbstractSimplicialComplex ι) (A : ∀ i, Subcomplex (univ : Set (X i))) :
@@ -889,7 +894,7 @@ def polyhedralJoin {ι : Type*} {V : ι → Type*} (M : PreAbstractSimplicialCom
       · exact Or.inl (Finset.subset_empty.1 (hsub.trans (Finset.subset_empty.2 h0)))
       · by_cases he : outsideSimplicialSupport L τ = ∅
         · exact Or.inl he
-        · exact Or.inr ((M.isRelLowerSet_faces hmem).2 hsub (Finset.nonempty_iff_ne_empty.2 he))
+        · exact Or.inr ((M.isRelLowerSet_faces hmem).2 hsub (Finset.ne_empty_iff_nonempty.1 he))
 
 /-- Explicit characterization of faces in `PreAbstractSimplicialComplex.polyhedralJoin`. -/
 theorem mem_polyhedralJoin_iff {ι : Type*} {V : ι → Type*} [DecidableEq ι]
@@ -949,7 +954,7 @@ theorem mem_polyhedralJoin_iff_exists {ι : Type*} {V : ι → Type*} [Decidable
     · exact Or.inl (Finset.subset_empty.1 hsub)
     · by_cases he : outsideSimplicialSupport L σ = ∅
       · exact Or.inl he
-      · exact Or.inr ((M.isRelLowerSet_faces hSM).2 hsub (Finset.nonempty_iff_ne_empty.2 he))
+      · exact Or.inr ((M.isRelLowerSet_faces hSM).2 hsub (Finset.ne_empty_iff_nonempty.1 he))
 
 end SimplicialPolyhedralJoin
 
@@ -1010,15 +1015,15 @@ section BarycentricRealization
 
 private def simplexOfRealization {ι : Type w} [Fintype ι] (K : AbstractSimplicialComplex ι)
     (x : Realization K) : StdSimplex ℝ (Finset.univ : Finset ι) where
-  weights := Finsupp.equivFunOnFinite.symm fun i : (Finset.univ : Finset ι) ↦ x.1 i.1
+  weights := Finsupp.equivFunOnFinite.symm fun i : (Finset.univ : Finset ι) ↦ x.val i.val
   nonneg _ := by
     rw [Finsupp.equivFunOnFinite_symm_apply_apply]
     exact Realization.nonneg K x _
   total := by
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]
     simp only [Finsupp.equivFunOnFinite_symm_apply_apply, Finset.univ_eq_attach,
-      Finset.sum_attach (Finset.univ : Finset ι) (fun i ↦ x.1 i)]
-    rw [← Finsupp.sum_fintype x.1 (fun _ r ↦ r) (fun _ ↦ rfl)]
+      Finset.sum_attach (Finset.univ : Finset ι) (fun i ↦ x.val i)]
+    rw [← Finsupp.sum_fintype x.val (fun _ r ↦ r) (fun _ ↦ rfl)]
     exact Realization.sum_eq_one K x
 
 private lemma realizationToJoin_continuous {ι : Type w} [Fintype ι] [Nonempty ι]
@@ -1033,7 +1038,7 @@ private lemma realizationToJoin_continuous {ι : Type w} [Fintype ι] [Nonempty 
   change Continuous fun x : Realization K ↦
     (simplexOfRealization K x).weights i
   simp only [simplexOfRealization, Finsupp.equivFunOnFinite_symm_apply_apply]
-  exact (continuous_apply i.1).comp (continuous_realization_coe K)
+  exact (continuous_apply i.val).comp (continuous_realization_coe K)
 
 private def realizationToJoinFun {ι : Type w} [Fintype ι] [Nonempty ι]
     (K : AbstractSimplicialComplex ι) (x : Realization K) :
@@ -1044,7 +1049,7 @@ private def realizationToJoinFun {ι : Type w} [Fintype ι] [Nonempty ι]
 private lemma weight_realizationToJoinFun {ι : Type w} [Fintype ι] [Nonempty ι]
     (K : AbstractSimplicialComplex ι) (x : Realization K) (i : ι) :
     (weight i (realizationToJoinFun K x :
-      IndexedTopJoin (fun _ : ι ↦ PUnit.{u + 1})) : ℝ) = x.1 i := by
+      IndexedTopJoin (fun _ : ι ↦ PUnit.{u + 1})) : ℝ) = x.val i := by
   dsimp only [realizationToJoinFun]
   rw [weight_mk_of_mem (Finset.mem_univ i)]
   simp [simplexOfRealization]
@@ -1056,12 +1061,12 @@ private def realizationHomeoNonempty {ι : Type w} [Fintype ι] [Nonempty ι]
         (fun _ : ι ↦ PUnit.{u + 1})) := by
   let f : Realization K → IndexedTopJoin (fun _ : ι ↦ PUnit.{u + 1}) :=
     realizationToJoinFun K
-  have hwf (x : Realization K) (i : ι) : (weight i (f x) : ℝ) = x.1 i :=
+  have hwf (x : Realization K) (i : ι) : (weight i (f x) : ℝ) = x.val i :=
     weight_realizationToJoinFun K x i
-  have hsupp (x : Realization K) : (f x).support = x.1.support := by
+  have hsupp (x : Realization K) : (f x).support = x.val.support := by
     ext i
     rw [mem_support_iff, ne_eq, Subtype.ext_iff]
-    change (weight i (f x) : ℝ) ≠ 0 ↔ i ∈ x.1.support
+    change (weight i (f x) : ℝ) ≠ 0 ↔ i ∈ x.val.support
     rw [hwf, Finsupp.mem_support_iff]
   have hfmem (x : Realization K) :
       f x ∈ polyhedralJoinEmpty K.toPreAbstractSimplicialComplex (fun _ : ι ↦ PUnit.{u + 1}) := by
@@ -1074,18 +1079,18 @@ private def realizationHomeoNonempty {ι : Type w} [Fintype ι] [Nonempty ι]
     apply injective_realization_coe K
     ext i
     have hw : weight i (f x) = weight i (f y) :=
-      congrArg (fun p : ↥(polyhedralJoinEmpty _ _) ↦ weight i p.1) hxy
+      congrArg (fun p : ↥(polyhedralJoinEmpty _ _) ↦ weight i p.val) hxy
     simpa [hwf] using congrArg Subtype.val hw
   have hgsurj : Function.Surjective g := fun z ↦ by
-    let w : ι → ℝ := fun i ↦ (weight i z.1 : ℝ)
-    have hw0 : ∀ i, 0 ≤ w i := fun i ↦ (weight i z.1).2.1
-    have hwsum : ∑ i, w i = 1 := sum_weight z.1
+    let w : ι → ℝ := fun i ↦ (weight i z.val : ℝ)
+    have hw0 : ∀ i, 0 ≤ w i := fun i ↦ (weight i z.val).property.1
+    have hwsum : ∑ i, w i = 1 := sum_weight z.val
     have hwsupp : (Finsupp.equivFunOnFinite.symm w).support ∈ K := by
-      have heq : (Finsupp.equivFunOnFinite.symm w).support = z.1.support := by
+      have heq : (Finsupp.equivFunOnFinite.symm w).support = z.val.support := by
         ext i
         rw [Finsupp.mem_support_iff, mem_support_iff, ne_eq, ne_eq, Subtype.ext_iff]
         rfl
-      rw [heq]; exact z.2
+      rw [heq]; exact z.property
     obtain ⟨x, hx⟩ := (mem_range_realization_coe_iff (K := K)).2 ⟨hw0, hwsum, hwsupp⟩
     refine ⟨x, Subtype.ext (IndexedTopJoin.ext (fun i ↦ Subtype.ext ?_)
       (fun _ _ _ ↦ Subsingleton.elim _ _))⟩
@@ -1111,7 +1116,7 @@ def realizationHomeomorphPolyhedralJoinEmpty {ι : Type w} [Finite ι]
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)] at hs
       simp at hs⟩
     let _ : IsEmpty ↥(polyhedralJoinEmpty K.toPreAbstractSimplicialComplex
-        (fun _ : ι ↦ PUnit.{u + 1})) := ⟨fun z ↦ isEmptyElim z.1⟩
+        (fun _ : ι ↦ PUnit.{u + 1})) := ⟨fun z ↦ isEmptyElim z.val⟩
     { toEquiv := Equiv.equivOfIsEmpty _ _
       continuous_toFun := continuous_iff_isClosed.2 fun _ _ ↦ by
         rw [Set.eq_empty_of_isEmpty (_ ⁻¹' _)]; exact isClosed_empty
@@ -1121,7 +1126,7 @@ def realizationHomeomorphPolyhedralJoinEmpty {ι : Type w} [Finite ι]
 @[simp, grind =] theorem weight_realizationHomeomorphPolyhedralJoinEmpty {ι : Type w} [Finite ι]
     (K : AbstractSimplicialComplex ι) (x : Realization K) (i : ι) :
     (weight i (realizationHomeomorphPolyhedralJoinEmpty K x :
-      IndexedTopJoin (fun _ : ι ↦ PUnit.{u + 1})) : ℝ) = x.1 i := by
+      IndexedTopJoin (fun _ : ι ↦ PUnit.{u + 1})) : ℝ) = x.val i := by
   let _ := Classical.propDecidable
   let _ := Fintype.ofFinite ι
   dsimp only [realizationHomeomorphPolyhedralJoinEmpty]
@@ -1132,10 +1137,10 @@ def realizationHomeomorphPolyhedralJoinEmpty {ι : Type w} [Finite ι]
 @[simp, grind =] theorem support_realizationHomeomorphPolyhedralJoinEmpty {ι : Type w}
     [Finite ι] (K : AbstractSimplicialComplex ι) (x : Realization K) :
     (realizationHomeomorphPolyhedralJoinEmpty K x :
-      IndexedTopJoin (fun _ : ι ↦ PUnit.{u + 1})).support = x.1.support := by
+      IndexedTopJoin (fun _ : ι ↦ PUnit.{u + 1})).support = x.val.support := by
   ext i
   rw [mem_support_iff, ne_eq, Subtype.ext_iff]
-  change (weight i _ : ℝ) ≠ 0 ↔ i ∈ x.1.support
+  change (weight i _ : ℝ) ≠ 0 ↔ i ∈ x.val.support
   rw [weight_realizationHomeomorphPolyhedralJoinEmpty, Finsupp.mem_support_iff]
 
 end BarycentricRealization
@@ -1165,97 +1170,98 @@ def polyhedralJoinEmptyPolyhedralJoinHomeomorph {ι : Type w} {V : ι → Type w
     isCompact_iff_compactSpace.mp (isClosed_polyhedralJoinEmpty (K i)).isCompact
   let e₁ := sigmaHomeomorph (V := V) (X := X)
   let e₂ := subjoinHomeomorph B
-  have he2w (w : IndexedTopJoin fun i ↦ ↥(B i)) (i : ι) : weight i (e₂ w).1 = weight i w := by
+  have he2w (w : IndexedTopJoin fun i ↦ ↥(B i)) (i : ι) : weight i (e₂ w).val = weight i w := by
     simp [e₂]
-  have he2c (w : IndexedTopJoin fun i ↦ ↥(B i)) (i : ι) (h1 : weight i (e₂ w).1 ≠ 0) :
-      coord (e₂ w).1 i h1 =
-        (coord w i (by simpa [he2w] using h1)).1 :=
+  have he2c (w : IndexedTopJoin fun i ↦ ↥(B i)) (i : ι) (h1 : weight i (e₂ w).val ≠ 0) :
+      coord (e₂ w).val i h1 =
+        (coord w i (by simpa [he2w] using h1)).val :=
     Option.some.inj <| by
       conv_lhs =>
         rw [← coordOption_eq_some_coord h1, coe_subjoinHomeomorph_apply, coordOption_map]
       rw [coordOption_eq_some_coord (by simpa [he2w] using h1)]
       rfl
   have hfib (w : IndexedTopJoin fun i ↦ ↥(B i)) (i : ι) (v : V i) :
-      v ∈ sigmaFiber (e₁ (e₂ w).1).support i ↔
-        ∃ h : weight i w ≠ 0, v ∈ (coord w i h).1.support := by
+      v ∈ sigmaFiber (e₁ (e₂ w).val).support i ↔
+        ∃ h : weight i w ≠ 0, v ∈ (coord w i h).val.support := by
     rw [mem_sigmaFiber_iff, mem_support_sigmaHomeomorph_iff]
     refine ⟨fun ⟨h1, h2⟩ ↦ ?_, fun ⟨h1, h2⟩ ↦ ?_⟩
     · refine ⟨by simpa [he2w] using h1, ?_⟩; rwa [he2c] at h2
-    · have h1' : weight i (e₂ w).1 ≠ 0 := by simpa [he2w] using h1
+    · have h1' : weight i (e₂ w).val ≠ 0 := by simpa [he2w] using h1
       refine ⟨h1', ?_⟩; rw [he2c w i h1']; exact h2
   have hmem (w : IndexedTopJoin fun i ↦ ↥(B i)) :
-      e₁ (e₂ w).1 ∈ polyhedralJoinEmpty (M.polyhedralJoin K L hLK) X ↔
+      e₁ (e₂ w).val ∈ polyhedralJoinEmpty (M.polyhedralJoin K L hLK) X ↔
         w ∈ IndexedTopJoin.polyhedralJoin M A_L := by
     rw [mem_polyhedralJoinEmpty_iff, mem_polyhedralJoin_iff_exists,
       IndexedTopJoin.mem_polyhedralJoin_iff]
     refine ⟨fun ⟨_, S, hS, hfibS⟩ ↦ ?_, fun hM ↦ ?_⟩
     · have hsub : outsideSupport A_L w ⊆ S := fun i hi ↦ by
         obtain ⟨hw, hnA⟩ := mem_outsideSupport_iff.1 hi
-        have hne : (sigmaFiber (e₁ (e₂ w).1).support i).Nonempty := by
-          obtain ⟨v, hv⟩ := (coord w i hw).1.support_nonempty
+        have hne : (sigmaFiber (e₁ (e₂ w).val).support i).Nonempty := by
+          obtain ⟨v, hv⟩ := (coord w i hw).val.support_nonempty
           exact ⟨v, (hfib w i v).2 ⟨hw, hv⟩⟩
         have hKL := hfibS i hne
         by_contra hiS
         rw [ite_eq_right_iff.mpr (fun hi' ↦ (hiS hi').elim)] at hKL
         apply hnA
-        change (coord w i hw).1.support ∈ L i
+        change (coord w i hw).val.support ∈ L i
         convert hKL using 1
         ext v; exact ((hfib w i v).trans ⟨fun ⟨_, hv⟩ ↦ hv, fun hv ↦ ⟨hw, hv⟩⟩).symm
       rcases hS with rfl | hSM
       · exact Or.inl (Finset.subset_empty.1 hsub)
       · by_cases he : outsideSupport A_L w = ∅
         · exact Or.inl he
-        · exact Or.inr ((M.isRelLowerSet_faces hSM).2 hsub (Finset.nonempty_iff_ne_empty.2 he))
-    · refine ⟨support_nonempty _, outsideSupport A_L w, hM, fun i hi ↦ ?_⟩
+        · exact Or.inr ((M.isRelLowerSet_faces hSM).2 hsub (Finset.ne_empty_iff_nonempty.1 he))
+    · refine ⟨IndexedTopJoin.support_nonempty _, outsideSupport A_L w, hM, fun i hi ↦ ?_⟩
       obtain ⟨v, hv⟩ := hi
       obtain ⟨hw, _⟩ := (hfib w i v).1 hv
-      have hEq : sigmaFiber (e₁ (e₂ w).1).support i = (coord w i hw).1.support := by
+      have hEq : sigmaFiber (e₁ (e₂ w).val).support i = (coord w i hw).val.support := by
         ext u; exact (hfib w i u).trans ⟨fun ⟨_, hu⟩ ↦ hu, fun hu ↦ ⟨hw, hu⟩⟩
       rw [hEq]
       by_cases hiS : i ∈ outsideSupport A_L w
-      · rw [ite_eq_left_iff.mpr (fun hn ↦ (hn hiS).elim)]; exact (coord w i hw).2
+      · rw [ite_eq_left_iff.mpr (fun hn ↦ (hn hiS).elim)]; exact (coord w i hw).property
       · rw [ite_eq_right_iff.mpr (fun hi' ↦ (hiS hi').elim)]
         by_contra hnL
         exact hiS (mem_outsideSupport_iff.2 ⟨hw, hnL⟩)
   have hsubB : ∀ u : ↥(polyhedralJoinEmpty (M.polyhedralJoin K L hLK) X),
-      e₁.symm u.1 ∈ subjoin B := fun u ↦ by
+      e₁.symm u.val ∈ subjoin B := fun u ↦ by
     rw [mem_subjoin_iff]
     intro i hi
-    obtain ⟨S, _, hfibS⟩ := (mem_polyhedralJoin_iff_exists (hLK := hLK).1 u.2).2
-    have heq1 : e₁ (e₁.symm u.1) = u.1 := e₁.apply_symm_apply u.1
-    have hsf : (coord (e₁.symm u.1) i hi).support = sigmaFiber u.1.support i := by
+    obtain ⟨S, _, hfibS⟩ := (mem_polyhedralJoin_iff_exists (hLK := hLK).1 u.property).2
+    have heq1 : e₁ (e₁.symm u.val) = u.val := e₁.apply_symm_apply u.val
+    have hsf : (coord (e₁.symm u.val) i hi).support = sigmaFiber u.val.support i := by
       ext v
       rw [mem_sigmaFiber_iff]
       conv_rhs => rw [← heq1, mem_support_sigmaHomeomorph_iff]
       exact ⟨fun hv ↦ ⟨hi, hv⟩, fun ⟨_, hv⟩ ↦ hv⟩
-    have hne : (sigmaFiber u.1.support i).Nonempty := by rw [← hsf]; exact support_nonempty _
+    have hne : (sigmaFiber u.val.support i).Nonempty := by
+      rw [← hsf]; exact IndexedTopJoin.support_nonempty _
     have hKL := hfibS i hne
     rw [← hsf] at hKL
-    change (coord (e₁.symm u.1) i hi).support ∈ K i
+    change (coord (e₁.symm u.val) i hi).support ∈ K i
     by_cases hiS : i ∈ S
     · rw [ite_eq_left_iff.mpr (fun hn ↦ (hn hiS).elim)] at hKL; exact hKL
     · rw [ite_eq_right_iff.mpr (fun hi' ↦ (hiS hi').elim)] at hKL; exact hLK i hKL
   refine {
     toFun := fun u ↦
-      ⟨e₂.symm ⟨e₁.symm u.1, hsubB u⟩,
+      ⟨e₂.symm ⟨e₁.symm u.val, hsubB u⟩,
         (hmem _).1 (by
-          have h1 : (e₂ (e₂.symm ⟨e₁.symm u.1, hsubB u⟩)).1 = e₁.symm u.1 :=
-            congrArg Subtype.val (e₂.apply_symm_apply ⟨e₁.symm u.1, hsubB u⟩)
-          rw [h1, e₁.apply_symm_apply]; exact u.2)⟩
-    invFun := fun w ↦ ⟨e₁ (e₂ w.1).1, (hmem w.1).2 w.2⟩
+          have h1 : (e₂ (e₂.symm ⟨e₁.symm u.val, hsubB u⟩)).val = e₁.symm u.val :=
+            congrArg Subtype.val (e₂.apply_symm_apply ⟨e₁.symm u.val, hsubB u⟩)
+          rw [h1, e₁.apply_symm_apply]; exact u.property)⟩
+    invFun := fun w ↦ ⟨e₁ (e₂ w.val).val, (hmem w.val).2 w.property⟩
     left_inv := fun u ↦ Subtype.ext <| by
       dsimp only
-      have h1 : (e₂ (e₂.symm ⟨e₁.symm u.1, hsubB u⟩)).1 = e₁.symm u.1 :=
-        congrArg Subtype.val (e₂.apply_symm_apply ⟨e₁.symm u.1, hsubB u⟩)
+      have h1 : (e₂ (e₂.symm ⟨e₁.symm u.val, hsubB u⟩)).val = e₁.symm u.val :=
+        congrArg Subtype.val (e₂.apply_symm_apply ⟨e₁.symm u.val, hsubB u⟩)
       rw [h1, e₁.apply_symm_apply]
     right_inv := fun w ↦ Subtype.ext <| e₂.injective <| Subtype.ext <| by
       simp [e₁.symm_apply_apply]
     continuous_toFun :=
-      (e₂.symm.continuous.comp ((e₁.symm.continuous.comp continuous_subtype_val).subtype_mk
+      (e₂.symm.continuous.comp ((e₁.symm.continuous.comp continuous_subtypeVal).subtype_mk
         hsubB)).subtype_mk _
     continuous_invFun :=
-      (e₁.continuous.comp (continuous_subtype_val.comp (e₂.continuous.comp
-        continuous_subtype_val))).subtype_mk _ }
+      (e₁.continuous.comp (continuous_subtypeVal.comp (e₂.continuous.comp
+        continuous_subtypeVal))).subtype_mk _ }
 
 /-- For finite `ι`, finite `V i`, abstract simplicial complexes `M`, `K_i`, and subcomplexes
 `L_i ≤ K_i`, the geometric realization `|M^(K, L)|` is homeomorphic to the topological polyhedral
@@ -1266,7 +1272,7 @@ def realizationHomeomorphPolyhedralJoin {ι : Type w} {V : ι → Type w'} [Fini
     (hLK : ∀ i, L i ≤ (K i).toPreAbstractSimplicialComplex) :
     Realization (M.polyhedralJoin K L hLK) ≃ₜ
       ↥(IndexedTopJoin.polyhedralJoin M.toPreAbstractSimplicialComplex
-        (fun i ↦ {x : Realization (K i) | x.1.support ∈ L i})) := by
+        (fun i ↦ {x : Realization (K i) | x.val.support ∈ L i})) := by
   let h1 : Realization (M.polyhedralJoin K L hLK) ≃ₜ
       ↥(polyhedralJoinEmpty (M.polyhedralJoin K L hLK).toPreAbstractSimplicialComplex
         (fun _ : Σ i, V i ↦ PUnit.{1})) :=
@@ -1280,7 +1286,7 @@ def realizationHomeomorphPolyhedralJoin {ι : Type w} {V : ι → Type w'} [Fini
   have hmem (z : IndexedTopJoin fun i ↦
       ↥(polyhedralJoinEmpty (K i).toPreAbstractSimplicialComplex (fun _ : V i ↦ PUnit.{1}))) :
       hc z ∈ IndexedTopJoin.polyhedralJoin M.toPreAbstractSimplicialComplex
-          (fun i ↦ {x : Realization (K i) | x.1.support ∈ L i}) ↔
+          (fun i ↦ {x : Realization (K i) | x.val.support ∈ L i}) ↔
         z ∈ IndexedTopJoin.polyhedralJoin M.toPreAbstractSimplicialComplex
           (fun i ↦ {y : ↥(polyhedralJoinEmpty (K i).toPreAbstractSimplicialComplex
               (fun _ : V i ↦ PUnit.{1})) |
@@ -1297,13 +1303,13 @@ def realizationHomeomorphPolyhedralJoin {ι : Type w} {V : ι → Type w'} [Fini
           (fun _ : V i ↦ PUnit.{1})) |
         (y : IndexedTopJoin _) ∈ polyhedralJoinEmpty (L i) (fun _ : V i ↦ PUnit.{1})})) ≃ₜ
       ↥(IndexedTopJoin.polyhedralJoin M.toPreAbstractSimplicialComplex
-        (fun i ↦ {x : Realization (K i) | x.1.support ∈ L i})) :=
-    { toFun := fun z ↦ ⟨hc z.1, (hmem z.1).2 z.2⟩
-      invFun := fun w ↦ ⟨hc.symm w.1, (hmem (hc.symm w.1)).1 (by simp)⟩
-      left_inv := fun z ↦ Subtype.ext (hc.symm_apply_apply z.1)
-      right_inv := fun w ↦ Subtype.ext (hc.apply_symm_apply w.1)
-      continuous_toFun := (hc.continuous.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (hc.symm.continuous.comp continuous_subtype_val).subtype_mk _ }
+        (fun i ↦ {x : Realization (K i) | x.val.support ∈ L i})) :=
+    { toFun := fun z ↦ ⟨hc z.val, (hmem z.val).2 z.property⟩
+      invFun := fun w ↦ ⟨hc.symm w.val, (hmem (hc.symm w.val)).1 (by simp)⟩
+      left_inv := fun z ↦ Subtype.ext (hc.symm_apply_apply z.val)
+      right_inv := fun w ↦ Subtype.ext (hc.apply_symm_apply w.val)
+      continuous_toFun := (hc.continuous.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (hc.symm.continuous.comp continuous_subtypeVal).subtype_mk _ }
   exact h1.trans (h2.trans h3)
 
 /-- Specialization of `realizationHomeomorphPolyhedralJoin` to `L i = ⊥`, giving
@@ -1316,7 +1322,7 @@ def realizationHomeomorphPolyhedralJoinEmptyOfBot {ι : Type w} {V : ι → Type
   refine (realizationHomeomorphPolyhedralJoin M K (fun _ ↦ ⊥) (fun _ ↦ bot_le)).trans
     (Homeomorph.setCongr ?_)
   have h0 : (fun i ↦ {x : Realization (K i) |
-      x.1.support ∈ (⊥ : PreAbstractSimplicialComplex (V i))}) = fun _ ↦ ∅ := by
+      x.val.support ∈ (⊥ : PreAbstractSimplicialComplex (V i))}) = fun _ ↦ ∅ := by
     funext i; ext x; exact ⟨fun h ↦ Set.notMem_empty _ h, fun h ↦ h.elim⟩
   rw [h0, polyhedralJoin_empty_eq_polyhedralJoinEmpty]
 
@@ -1459,7 +1465,7 @@ theorem nontrivial_polyhedralJoin_witness :
     ⟨hlt1, hlt2, hlt3⟩,
     ⟨⟨vertex _ ⟨0, 0⟩, vertex _ ⟨1, 0⟩, fun h ↦ by cases vertex_injective _ h⟩⟩,
     ⟨⟨vertex _ ⟨0, 0⟩, vertex _ ⟨1, 0⟩, fun h ↦ by cases vertex_injective _ h⟩⟩,
-    ⟨fun z ↦ by have hz := z.2; simp at hz⟩,
+    ⟨fun z ↦ by have hz := z.property; simp at hz⟩,
     by rw [polyhedralJoin_bot, polyhedralFace_empty_set]⟩
 
 end Witnesses

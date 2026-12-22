@@ -38,6 +38,12 @@ $R$-matrix.
   `SixVertex.baxterizedCheckR_gauge_flip_eq_xxzRMatrix`: spin-$1/2$ basis isomorphism on
   $L_1^+ \otimes L_1^+$ and Baxterization bridge from `PaperLib.UqSl2.fundamentalCheckRMatrix` to
   `xxzRMatrix`.
+
+## References
+
+* Parameshwar R. Pasnoori, *RG Limit Cycles in BKT Flows $\equiv$ Periodic Real-Time Dynamics in
+  the Current-Current Perturbed $SU(2)_1$ WZW Model*, arXiv:2609.34248 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1070,12 +1076,12 @@ theorem exists_genericQuantumParameter_exp :
   refine ⟨-Complex.I, Complex.exp 1, Complex.exp (1 / 2 : ℂ), ⟨Complex.exp_ne_zero 1⟩, ?_,
     TauCeti.isGenericQuantumParameter_iff.mpr ⟨Complex.exp_ne_zero 1, fun n hn hpow ↦ ?_⟩, ?_⟩
   · congr 1; simp [Complex.I_mul_I]
-  · rw [← Complex.exp_nat_mul, mul_one] at hpow
+  · rw [← Complex.exp_natCast_mul, mul_one] at hpow
     have hre := congrArg Complex.re hpow
     rw [show (n : ℂ) = ((n : ℝ) : ℂ) by rfl, Complex.exp_ofReal_re, Complex.one_re] at hre
     have hlt : (1 : ℝ) < Real.exp (n : ℝ) := Real.one_lt_exp_iff.mpr (Nat.cast_pos.mpr hn)
     linarith
-  · rw [← Complex.exp_nat_mul]; congr 1; norm_num
+  · rw [← Complex.exp_natCast_mul]; congr 1; norm_num
 
 end Baxterization
 

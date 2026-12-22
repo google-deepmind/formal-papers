@@ -31,6 +31,8 @@ subsets of products of compact spaces and a non-degenerate witness on the uncoun
   1–112.
 - B. A. Efimov, *Dyadic bicompacta*, Trudy Moskov. Mat. Obshch. 14 (1965), 211–247.
 - R. Engelking, *General Topology*, Heldermann Verlag, Berlin, 1989.
+* E. Shchepin, V. Valov, *On homogeneity of Cantor cubes*, arXiv:2109.07214 (2021) (source
+  licensed under CC0 1.0).
 
 ## Main declarations
 
@@ -59,12 +61,12 @@ private lemma mk_Iio_ord_toType_le {κ : Cardinal.{u}} (α : (Order.succ κ).ord
     #(Set.Iio α) ≤ κ := by
   let e := (Ordinal.ToType.mk (o := (Order.succ κ).ord)).symm
   have hinj : Function.Injective (fun p : ULift.{u + 1} (Set.Iio α) ↦
-      (⟨(e p.down.1).1, e.strictMono p.down.2⟩ : Set.Iio (e α).1)) := fun _ _ h ↦
+      (⟨(e p.down.val).val, e.strictMono p.down.property⟩ : Set.Iio (e α).val)) := fun _ _ h ↦
     ULift.ext (Subtype.ext (e.injective (Subtype.ext
-      (congrArg (fun q : Set.Iio (e α).1 ↦ q.1) h))))
+      (congrArg (fun q : Set.Iio (e α).val ↦ q.val) h))))
   exact Cardinal.lift_le.mp <| (Cardinal.mk_le_of_injective hinj).trans <|
-    (Ordinal.cardinalMk_Iio (e α).1).trans_le <|
-      Cardinal.lift_le.mpr (Order.lt_succ_iff.mp (Cardinal.lt_ord.mp (e α).2))
+    (Ordinal.cardinalMk_Iio (e α).val).trans_le <|
+      Cardinal.lift_le.mpr (Order.lt_succ_iff.mp (Cardinal.lt_ord.mp (e α).property))
 
 private lemma mk_Iic_ord_toType_le {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ)
     (α : (Order.succ κ).ord.ToType) : #(Set.Iic α) ≤ κ := by
@@ -124,7 +126,7 @@ private lemma exists_pairwise_disjoint_of_card_lt {A : Type*} {I : Type u}
         exact (Cardinal.mk_union_le _ _).trans_lt
           (Cardinal.add_lt_of_lt hreg.aleph0_le (hpt a) ih)
     exact (Cardinal.mk_le_mk_of_subset hT_cov).trans_lt (hfin_lt (E j))
-  have hScov : S ⊆ ⋃ j : ↥J, T j.1 := by
+  have hScov : S ⊆ ⋃ j : ↥J, T j.val := by
     intro i hiS
     by_cases hiJ : i ∈ J
     · refine Set.mem_iUnion.mpr ⟨⟨i, hiJ⟩, hiS, ?_⟩
@@ -139,8 +141,8 @@ private lemma exists_pairwise_disjoint_of_card_lt {A : Type*} {I : Type u}
       push Not at hnot_pw
       obtain ⟨j, hjJ, -, hnd⟩ := hnot_pw hJdisj
       exact Set.mem_iUnion.mpr ⟨⟨j, hjJ⟩, hiS, fun hd ↦ hnd hd hd.symm⟩
-  have hUn_lt : #(⋃ j : ↥J, T j.1) < κ :=
-    (Cardinal.card_iUnion_lt_iff_forall_of_isRegular hreg hJlt).mpr fun j ↦ hT_lt j.1
+  have hUn_lt : #(⋃ j : ↥J, T j.val) < κ :=
+    (Cardinal.card_iUnion_lt_iff_forall_of_isRegular hreg hJlt).mpr fun j ↦ hT_lt j.val
   exact not_lt_of_ge (hS.trans (Cardinal.mk_le_mk_of_subset hScov)) hUn_lt
 
 private lemma exists_deltaSystem_of_card_eq {A : Type*} [DecidableEq A] {I : Type u}
@@ -234,16 +236,17 @@ theorem exists_card_le_support_of_isClosed_locally_supported {A : Type u} {F : A
     refine ⟨E, U, fun a ha ↦ ⟨(hU a ha).1, (hU a ha).2.1⟩, fun z hz hzP ↦ ?_⟩
     exact hVP (fun a ha ↦ (hU a ha).2.2 (hz a ha)) hzP
   let mkBprev_le : ∀ (α : I) (f : Set.Iio α → {p : Set A × Finset A // #p.1 ≤ lam}),
-      #(⋃ β : Set.Iio α, ((f β).1.1 ∪ ((f β).1.2 : Set A))) ≤ lam := fun α f ↦ by
+      #(⋃ β : Set.Iio α, ((f β).val.1 ∪ ((f β).val.2 : Set A))) ≤ lam := fun α f ↦ by
     refine mk_iUnion_le_of_card_le hlam (mk_Iio_ord_toType_le α) fun β ↦ ?_
-    have hfin : #((f β).1.2 : Set A) ≤ lam :=
-      ((f β).1.2.finite_toSet.countable.le_aleph0).trans hlam
+    have hfin : #((f β).val.2 : Set A) ≤ lam :=
+      ((f β).val.2.finite_toSet.countable.le_aleph0).trans hlam
     exact (Cardinal.mk_union_le _ _).trans
-      ((add_le_add (f β).2 hfin).trans_eq (Cardinal.add_eq_self hlam))
+      ((add_le_add (f β).property hfin).trans_eq (Cardinal.add_eq_self hlam))
   let step : ∀ α : I, (∀ β : I, β < α → {p : Set A × Finset A // #p.1 ≤ lam}) →
       {p : Set A × Finset A // #p.1 ≤ lam} := fun α rec ↦ by
-    let Bprev : Set A := ⋃ β : Set.Iio α, ((rec β.1 β.2).1.1 ∪ ((rec β.1 β.2).1.2 : Set A))
-    let hpair := hcontra Bprev (mkBprev_le α fun β ↦ rec β.1 β.2)
+    let Bprev : Set A :=
+      ⋃ β : Set.Iio α, ((rec β.val β.property).val.1 ∪ ((rec β.val β.property).val.2 : Set A))
+    let hpair := hcontra Bprev (mkBprev_le α fun β ↦ rec β.val β.property)
     let x := hpair.choose
     let hxP : x ∈ P := hpair.choose_spec.1
     let S := (hloc x hxP).choose
@@ -254,8 +257,8 @@ theorem exists_card_le_support_of_isClosed_locally_supported {A : Type u} {F : A
   have hseq_eq : ∀ α : I, seq α = step α (fun β _ ↦ seq β) :=
     fun α ↦ WellFounded.fix_eq wellFounded_lt step α
   let Bprev : I → Set A :=
-    fun α ↦ ⋃ β : Set.Iio α, ((seq β.1).1.1 ∪ ((seq β.1).1.2 : Set A))
-  have hBprev_card : ∀ α : I, #(Bprev α) ≤ lam := fun α ↦ mkBprev_le α fun β ↦ seq β.1
+    fun α ↦ ⋃ β : Set.Iio α, ((seq β.val).val.1 ∪ ((seq β.val).val.2 : Set A))
+  have hBprev_card : ∀ α : I, #(Bprev α) ≤ lam := fun α ↦ mkBprev_le α fun β ↦ seq β.val
   let x : I → ∀ a, F a := fun α ↦ (hcontra (Bprev α) (hBprev_card α)).choose
   let hxP : ∀ α : I, x α ∈ P := fun α ↦ (hcontra (Bprev α) (hBprev_card α)).choose_spec.1
   let y : I → ∀ a, F a := fun α ↦ (hcontra (Bprev α) (hBprev_card α)).choose_spec.2.choose
@@ -275,14 +278,14 @@ theorem exists_card_le_support_of_isClosed_locally_supported {A : Type u} {F : A
     fun α ↦ (basisOpen_of_notMem (y α) (hyP α)).choose_spec.choose_spec.1
   have hU_disj : ∀ α : I, ∀ z : ∀ a, F a, (∀ a ∈ E α, z a ∈ U α a) → z ∉ P :=
     fun α ↦ (basisOpen_of_notMem (y α) (hyP α)).choose_spec.choose_spec.2
-  have hE_eq : ∀ α : I, E α = (seq α).1.2 := fun α ↦
-    (congrArg (fun q : {p : Set A × Finset A // #p.1 ≤ lam} ↦ q.1.2) (hseq_eq α)).symm
+  have hE_eq : ∀ α : I, E α = (seq α).val.2 := fun α ↦
+    (congrArg (fun q : {p : Set A × Finset A // #p.1 ≤ lam} ↦ q.val.2) (hseq_eq α)).symm
   obtain ⟨J, R, hJκ, hJpw⟩ := exists_deltaSystem_of_isRegular hκ_reg hκ_unc hI E
   have hJ_nontriv : J.Nontrivial := by
     by_contra hsub
     rw [Set.not_nontrivial_iff] at hsub
     have hle1 : #J ≤ 1 :=
-      Cardinal.le_one_iff_subsingleton.mpr ⟨fun a b ↦ Subtype.ext (hsub a.2 b.2)⟩
+      Cardinal.le_one_iff_subsingleton.mpr ⟨fun a b ↦ Subtype.ext (hsub a.property b.property)⟩
     rw [hJκ] at hle1
     exact not_lt_of_ge hle1 (Cardinal.one_lt_aleph0.trans hκ_unc)
   have hR_sub : ∀ α ∈ J, R ⊆ E α := by
@@ -291,8 +294,8 @@ theorem exists_card_le_support_of_isClosed_locally_supported {A : Type u} {F : A
     rw [← hJpw hα hβ hβα.symm]
     exact Finset.inter_subset_left
   let code : ↥J → (↥(R : Set A) → ℕ) := fun α r ↦
-    Encodable.encode (⟨U α.1 r.1, (hU_mem α.1 r.1 (hR_sub α.1 α.2 r.2)).1⟩ :
-      ↥(countableBasis (F r.1)))
+    Encodable.encode (⟨U α.val r.val, (hU_mem α.val r.val (hR_sub α.val α.property r.property)).1⟩ :
+      ↥(countableBasis (F r.val)))
   have hcode_lt : #(↥(R : Set A) → ℕ) < κ.ord.cof := by
     rw [hκ_reg.cof_ord, ← Cardinal.mk_univ]
     exact (Cardinal.le_aleph0_iff_set_countable.mpr Set.countable_univ).trans_lt hκ_unc
@@ -326,12 +329,12 @@ theorem exists_card_le_support_of_isClosed_locally_supported {A : Type u} {F : A
     have hpick_inj : Function.Injective pick := by
       rintro ⟨α, hα⟩ ⟨β, hβ⟩ heq
       apply Subtype.ext
-      let a := (pick ⟨α, hα⟩).1
-      have haS : a ∈ S α₁ := (pick ⟨α, hα⟩).2
+      let a := (pick ⟨α, hα⟩).val
+      have haS : a ∈ S α₁ := (pick ⟨α, hα⟩).property
       have haα : a ∈ E α \ R := hα.2.choose_spec.2
       have haβ : a ∈ E β \ R := by
-        have hEqVal : (pick ⟨α, hα⟩).1 = (pick ⟨β, hβ⟩).1 := congrArg Subtype.val heq
-        change (pick ⟨α, hα⟩).1 ∈ E β \ R
+        have hEqVal : (pick ⟨α, hα⟩).val = (pick ⟨β, hβ⟩).val := congrArg Subtype.val heq
+        change (pick ⟨α, hα⟩).val ∈ E β \ R
         rw [hEqVal]
         exact hβ.2.choose_spec.2
       exact hinj a haS ⟨hα.1, haα⟩ ⟨hβ.1, haβ⟩
@@ -409,8 +412,8 @@ theorem exists_finite_support_of_isClopen {A : Type*} {F : A → Type*}
     ∃ B : Finset A, ∀ x ∈ P, ∀ y : ∀ a : A, F a, (∀ a ∈ B, y a = x a) → y ∈ P := by
   classical
   have hcov : ∀ x : P, ∃ (Ix : Finset A) (Ux : ∀ a : A, Set (F a)),
-      (∀ a ∈ Ix, IsOpen (Ux a) ∧ x.1 a ∈ Ux a) ∧ (Ix : Set A).pi Ux ⊆ P := fun x ↦
-    isOpen_pi_iff.mp hP.2 x.1 x.2
+      (∀ a ∈ Ix, IsOpen (Ux a) ∧ x.val a ∈ Ux a) ∧ (Ix : Set A).pi Ux ⊆ P := fun x ↦
+    isOpen_pi_iff.mp hP.2 x.val x.property
   choose I U hU hUP using hcov
   let W : P → Set (∀ a : A, F a) := fun x ↦ (I x : Set A).pi (U x)
   have hWo : ∀ x : P, IsOpen (W x) := fun x ↦
@@ -459,7 +462,7 @@ theorem exists_nontrivial_efimov_support_witness :
   obtain ⟨B, hB_le, hB_eq⟩ := exists_card_le_preimage_image_domRestrict_eq hP le_rfl hloc
   have hB_ge : ℵ₀ ≤ #B := by
     by_contra! hB_lt
-    have hB_fin : B.Finite := Cardinal.lt_aleph0_iff_set_finite.mp hB_lt
+    have hB_fin : B.Finite := mk_set_lt_aleph0_iff.mp hB_lt
     have hsingleton_inj : Function.Injective (fun n : ℕ ↦ ({n} : Set ℕ)) :=
       fun _ _ h ↦ Set.singleton_eq_singleton_iff.mp h
     have hex_notMem : ∃ n : ℕ, ({n} : Set ℕ) ∉ B := by

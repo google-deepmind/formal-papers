@@ -32,10 +32,9 @@ unit index formula in `2`-power cyclotomic extensions:
 ## Main declarations
 
 - `Matrix.norm_det_dedekind_matrix`: Dedekind group determinant identity for finite abelian groups.
-- `DirichletCharacter.norm_gaussSum_eq_sqrt_of_isPrimitive`,
-  `DirichletCharacter.gaussSum_mul_LFunction_one_of_even_isPrimitive`,
-  `DirichletCharacter.norm_LFunction_one_of_even_isPrimitive`: Gauss-sum norm and explicit
-  cyclotomic logarithm formula for `L(1, ψ)` of primitive even nontrivial Dirichlet characters.
+- `DirichletCharacter.gaussSum_mul_LFunction_one_of_even_isPrimitive`,
+  `DirichletCharacter.norm_LFunction_one_of_even_isPrimitive`: explicit cyclotomic logarithm
+  formula and norm formula for `L(1, ψ)` of primitive even nontrivial Dirichlet characters.
 - `Complex.prod_one_sub_exp_shift`, `Real.sum_log_norm_one_sub_exp_shift`: root-of-unity shift
   factorization of `1 - z ^ r` and its logarithmic norm sum.
 - `DirichletCharacter.conductor_twoPow_even_ne_one`,
@@ -202,20 +201,20 @@ theorem norm_det_dedekind_matrix {G : Type*} [CommGroup G] [Fintype G] [Decidabl
   have hdetL : L.det = 1 := by
     rw [L.twoBlockTriangular_det' (fun τ ↦ τ = 1) (fun i hi j hj ↦ by
       simp [L, hi, hj, Ne.symm hj])]
-    have h1 : L.toSquareBlockProp (fun τ ↦ τ = 1) = 1 := by
-      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toSquareBlockProp, L, hi, hj, Matrix.one_apply]
-    have h2 : L.toSquareBlockProp (fun τ ↦ ¬ τ = 1) = 1 := by
-      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toSquareBlockProp, L, hj, Matrix.one_apply]
+    have h1 : L.toBlock (fun τ ↦ τ = 1) (fun τ ↦ τ = 1) = 1 := by
+      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toBlock, L, hi, hj, Matrix.one_apply]
+    have h2 : L.toBlock (fun τ ↦ ¬ τ = 1) (fun τ ↦ ¬ τ = 1) = 1 := by
+      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toBlock, L, hj, Matrix.one_apply]
     rw [h1, h2]
     convert (by rw [Matrix.det_one, Matrix.det_one, mul_one] :
       (1 : Matrix {τ : G // τ = 1} _ ℂ).det * (1 : Matrix {τ : G // ¬τ = 1} _ ℂ).det = 1)
   have hdetR : R.det = 1 := by
     rw [R.twoBlockTriangular_det (fun ρ ↦ ρ = 1) (fun i hi j hj ↦ by
       simp [R, hi, hj])]
-    have h1 : R.toSquareBlockProp (fun ρ ↦ ρ = 1) = 1 := by
-      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toSquareBlockProp, R, hi, hj, Matrix.one_apply]
-    have h2 : R.toSquareBlockProp (fun ρ ↦ ¬ ρ = 1) = 1 := by
-      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toSquareBlockProp, R, hi, Matrix.one_apply]
+    have h1 : R.toBlock (fun ρ ↦ ρ = 1) (fun ρ ↦ ρ = 1) = 1 := by
+      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toBlock, R, hi, hj, Matrix.one_apply]
+    have h2 : R.toBlock (fun ρ ↦ ¬ ρ = 1) (fun ρ ↦ ¬ ρ = 1) = 1 := by
+      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toBlock, R, hi, Matrix.one_apply]
     rw [h1, h2]
     convert (by rw [Matrix.det_one, Matrix.det_one, mul_one] :
       (1 : Matrix {ρ : G // ρ = 1} _ ℂ).det * (1 : Matrix {ρ : G // ¬ρ = 1} _ ℂ).det = 1)
@@ -252,13 +251,6 @@ end Matrix
 /-! ### 2. Primitive Even Dirichlet `L(1, ψ)` Logarithm Formula -/
 
 namespace DirichletCharacter
-
-/-- For any primitive complex Dirichlet character `ψ` modulo `N ≥ 1`, the Gauss sum against
-`ZMod.stdAddChar` has Euclidean norm `√N`. -/
-theorem norm_gaussSum_eq_sqrt_of_isPrimitive {N : ℕ} [NeZero N]
-    {ψ : DirichletCharacter ℂ N} (hψ : ψ.IsPrimitive) :
-    ‖gaussSum ψ ZMod.stdAddChar‖ = Real.sqrt N :=
-  DirichletCharacter.norm_gaussSum_stdAddChar hψ
 
 /-- **Explicit cyclotomic logarithm formula for `DirichletCharacter.LFunction ψ 1`** of a primitive
 even nontrivial complex Dirichlet character `ψ` modulo `N ≥ 1`. -/
@@ -373,7 +365,7 @@ theorem norm_LFunction_one_of_even_isPrimitive {N : ℕ} [NeZero N]
     rw [IsPrimitive, conductor_inv]
     exact hψ
   have h := congrArg norm (gaussSum_mul_LFunction_one_of_even_isPrimitive hψ hψ_even hψ_ne)
-  rw [norm_mul, norm_gaussSum_eq_sqrt_of_isPrimitive hψ_inv_prim, norm_neg] at h
+  rw [norm_mul, norm_gaussSum_stdAddChar hψ_inv_prim, norm_neg] at h
   have hsqrt_pos : (0 : ℝ) < Real.sqrt N :=
     Real.sqrt_pos.mpr (by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N))
   rw [one_div, eq_comm, inv_mul_eq_iff_eq_mul₀ hsqrt_pos.ne']
@@ -405,7 +397,7 @@ theorem prod_one_sub_exp_shift {r : ℕ} (hr : 1 ≤ r) (z : ℂ) :
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   have hpow : ζ ^ k = Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (r : ℂ)) := by
     dsimp only [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     ring
   rw [hpow]
@@ -630,7 +622,7 @@ theorem sum_log_norm_twoPow_eq_primitive {n : ℕ}
   have hzr_eq : z ^ r =
       Complex.exp (2 * Real.pi * Complex.I * (((b : ZMod f).val : ℝ) / f)) := by
     dsimp only [z]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     have hfr_c : (f : ℂ) * (r : ℂ) = (2 : ℂ) ^ n := by exact_mod_cast hf_mul_r
     have hf_c_ne : (f : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hf_pos.ne'
@@ -718,7 +710,7 @@ theorem norm_sum_log_norm_twoPow {n : ℕ}
   have hψ0_inv_prim : ψ.primitiveCharacter⁻¹.IsPrimitive := by
     rw [IsPrimitive, conductor_inv]
     exact hψ0_prim
-  rw [norm_mul, norm_gaussSum_eq_sqrt_of_isPrimitive hψ0_inv_prim, norm_neg] at hprim
+  rw [norm_mul, norm_gaussSum_stdAddChar hψ0_inv_prim, norm_neg] at hprim
   rw [← hprim, LFunction_twoPow_eq_primitiveCharacter hψ_even hψ_ne 1]
 
 /-- **Nonvanishing of the `(ZMod (2 ^ n))ˣ` cyclotomic logarithm sum**: for any even nontrivial

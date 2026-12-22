@@ -59,6 +59,11 @@ parameters:
   `Matrix.analyticOnNhd_hermitianSimpleEigenpair_real_of_continuousOn`.
 * `Matrix.hasDerivAt_idem_mul_add_mul_deriv`, `Matrix.idem_mul_deriv_mul_idem_eq_zero`,
   `Matrix.dotProduct_star_mulVec_deriv_eq_zero`.
+
+## References
+
+* Hanwen Zhang, *Constructing optimal Wannier functions via potential theory: isolated single
+  band for matrix models*, arXiv:2502.08641 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,16 +119,17 @@ theorem isSimpleEigenvalue_iff_finrank_ker_eq_one [DecidableEq n] (A : Matrix n 
     refine ⟨⟨v, (mem_ker_sub_smul_mulVecLin_iff A μ v).mpr hv_eig⟩, ?_, fun w ↦ ?_⟩
     · intro h0
       exact hv_ne (congrArg Subtype.val h0)
-    · obtain ⟨c, hc⟩ := huniq v w.1 hv_eig ((mem_ker_sub_smul_mulVecLin_iff A μ w.1).mp w.2) hv_ne
+    · obtain ⟨c, hc⟩ :=
+        huniq v w.val hv_eig ((mem_ker_sub_smul_mulVecLin_iff A μ w.val).mp w.property) hv_ne
       exact ⟨c, Subtype.ext hc.symm⟩
   · rintro ⟨v, hv_ne, hspan⟩
-    have hv_val : v.1 ≠ 0 := fun h0 ↦ hv_ne (Subtype.ext h0)
-    have hv_eig : A *ᵥ v.1 = μ • v.1 := (mem_ker_sub_smul_mulVecLin_iff A μ v.1).mp v.2
-    refine ⟨⟨v.1, hv_val, hv_eig⟩, fun u w hu hw hu_ne ↦ ?_⟩
+    have hv_val : v.val ≠ 0 := fun h0 ↦ hv_ne (Subtype.ext h0)
+    have hv_eig : A *ᵥ v.val = μ • v.val := (mem_ker_sub_smul_mulVecLin_iff A μ v.val).mp v.property
+    refine ⟨⟨v.val, hv_val, hv_eig⟩, fun u w hu hw hu_ne ↦ ?_⟩
     obtain ⟨c₁, hc₁⟩ := hspan ⟨u, (mem_ker_sub_smul_mulVecLin_iff A μ u).mpr hu⟩
     obtain ⟨c₂, hc₂⟩ := hspan ⟨w, (mem_ker_sub_smul_mulVecLin_iff A μ w).mpr hw⟩
-    have hc₁_val : c₁ • v.1 = u := congrArg Subtype.val hc₁
-    have hc₂_val : c₂ • v.1 = w := congrArg Subtype.val hc₂
+    have hc₁_val : c₁ • v.val = u := congrArg Subtype.val hc₁
+    have hc₂_val : c₂ • v.val = w := congrArg Subtype.val hc₂
     have hc₁_ne : c₁ ≠ 0 := by
       rintro rfl
       rw [zero_smul] at hc₁_val
@@ -183,8 +189,8 @@ theorem isSimpleEigenvalue_iff_rootMultiplicity_eq_one [DecidableEq n] {A : Matr
   rw [isSimpleEigenvalue_iff_finrank_ker_eq_one]
   let U : Matrix n n ℂ := hA.eigenvectorUnitary
   let d : n → ℂ := RCLike.ofReal ∘ hA.eigenvalues
-  have hUU : U * star U = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.2
-  have hUstarU : star U * U = 1 := Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.2
+  have hUU : U * star U = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property
+  have hUstarU : star U * U = 1 := Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property
   have hspec : A = U * diagonal d * star U := by
     simpa [U, d, Unitary.conjStarAlgAut_apply] using hA.spectral_theorem
   have hsub : A - μ • (1 : Matrix n n ℂ) = U * diagonal (fun i ↦ d i - μ) * star U := by
@@ -212,7 +218,7 @@ theorem isSimpleEigenvalue_iff_rootMultiplicity_eq_one [DecidableEq n] {A : Matr
       rw [hdiag, mulVec_zero]
   let e : LinearMap.ker (A - μ • (1 : Matrix n n ℂ)).mulVecLin ≃ₗ[ℂ]
       ({i : n // d i = μ} → ℂ) :=
-    { toFun := fun v i ↦ (star U *ᵥ v.1) i.1
+    { toFun := fun v i ↦ (star U *ᵥ v.val) i.val
       invFun := fun c ↦ ⟨U *ᵥ (fun i ↦ if h : d i = μ then c ⟨i, h⟩ else 0), by
         rw [hker_iff]
         intro i hne
@@ -221,18 +227,18 @@ theorem isSimpleEigenvalue_iff_rootMultiplicity_eq_one [DecidableEq n] {A : Matr
       map_add' := fun v w ↦ by ext i; simp [mulVec_add]
       map_smul' := fun a v ↦ by ext i; simp [mulVec_smul]
       left_inv := fun v ↦ Subtype.ext <| by
-        have hfix : (fun i ↦ if h : d i = μ then (star U *ᵥ v.1) i else 0) = star U *ᵥ v.1 := by
+        have hfix : (fun i ↦ if h : d i = μ then (star U *ᵥ v.val) i else 0) = star U *ᵥ v.val := by
           ext i
           split_ifs with hi
           · rfl
-          · exact ((hker_iff v.1).mp v.2 i hi).symm
-        change U *ᵥ (fun i ↦ if h : d i = μ then (star U *ᵥ v.1) i else 0) = v.1
+          · exact ((hker_iff v.val).mp v.property i hi).symm
+        change U *ᵥ (fun i ↦ if h : d i = μ then (star U *ᵥ v.val) i else 0) = v.val
         rw [hfix, mulVec_mulVec, hUU, one_mulVec]
       right_inv := fun c ↦ by
         ext i
-        change (star U *ᵥ (U *ᵥ fun j ↦ if h : d j = μ then c ⟨j, h⟩ else 0)) i.1 = c i
+        change (star U *ᵥ (U *ᵥ fun j ↦ if h : d j = μ then c ⟨j, h⟩ else 0)) i.val = c i
         rw [mulVec_mulVec, hUstarU, one_mulVec]
-        simp [i.2] }
+        simp [i.property] }
   have hfin : Module.finrank ℂ (LinearMap.ker (A - μ • (1 : Matrix n n ℂ)).mulVecLin) =
       (Finset.univ.filter (fun i : n ↦ d i = μ)).card := by
     rw [e.finrank_eq, Module.finrank_pi, Fintype.card_subtype]
@@ -479,8 +485,8 @@ theorem exists_unique_hermitian_reducedResolvent_of_isSimpleEigenvalue [Decidabl
     ∃! G : Matrix n n ℂ, G.IsHermitian ∧ IsReducedResolvent (A.eigenprojector μ) A μ G := by
   let U : Matrix n n ℂ := hA.eigenvectorUnitary
   let d : n → ℂ := RCLike.ofReal ∘ hA.eigenvalues
-  have hUU : U * star U = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.2
-  have hUstarU : star U * U = 1 := Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.2
+  have hUU : U * star U = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property
+  have hUstarU : star U * U = 1 := Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property
   have hspec : A = U * diagonal d * star U := by
     simpa [U, d, Unitary.conjStarAlgAut_apply] using hA.spectral_theorem
   let P₀ : Matrix n n ℂ := degDiagProj d μ
@@ -736,9 +742,9 @@ private lemma circleRieszProjection_matrix_rank_one_props {n : Type*} [Fintype n
   have hw₀_val : (w₀ : EuclideanSpace ℂ n) ≠ 0 := Submodule.coe_eq_zero.not.mpr hw₀_ne
   have hspan : Submodule.span ℂ {(w₀ : EuclideanSpace ℂ n)} = LinearMap.range P_clm.toLinearMap :=
     Submodule.eq_of_le_of_finrank_eq
-      (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr w₀.2))
+      (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr w₀.property))
       (by rw [finrank_span_singleton hw₀_val, hdim])
-  obtain ⟨u₀, hu₀⟩ := w₀.2
+  obtain ⟨u₀, hu₀⟩ := w₀.property
   have hPw₀ : P_clm (w₀ : EuclideanSpace ℂ n) = (w₀ : EuclideanSpace ℂ n) := by
     rw [← hu₀]
     simpa [mul_apply_eq_comp] using DFunLike.congr_fun hP_idem_clm u₀
@@ -783,7 +789,7 @@ private lemma circleRieszProjection_matrix_rank_one_props {n : Type*} [Fintype n
     change (P_clm (e j)).ofLp i =
       (toEuclideanCLM (𝕜 := ℂ) (vecMulVec (w₀ : EuclideanSpace ℂ n).ofLp y) (e j)).ofLp i
     rw [← hy j]
-    simp [e, toEuclideanCLM_apply, mulVec, dotProduct, vecMulVec_apply, Pi.single_apply, mul_comm]
+    simp [e, toEuclideanCLM_apply, mulVec, dotProduct, vecMulVec_apply, mul_comm]
   have hP_ne : P ≠ 0 := by
     intro hP0
     apply hw₀_val

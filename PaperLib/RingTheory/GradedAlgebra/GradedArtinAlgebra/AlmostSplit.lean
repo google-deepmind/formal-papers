@@ -6,14 +6,24 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
 public import TauCeti.Algebra.Module.GradedModule.Opposite
 
 import Mathlib.RingTheory.ZMod.LocalRing
-import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit
-import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Basic
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Duality
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Functor
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Irreducible
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Sequence
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.SourceSink
+import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Basic
+import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Ext
+import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Injective
+import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Nakayama
 import TauCeti.Algebra.Homology.Ext.Realization
+import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 import TauCeti.Algebra.Module.Projective.Local
 import TauCeti.CategoryTheory.AlmostSplit.Equivalence
 import TauCeti.CategoryTheory.AlmostSplit.Ext
 import TauCeti.CategoryTheory.AlmostSplit.Minimal
 import TauCeti.RingTheory.GradedAlgebra.Trivial
+import TauCeti.RingTheory.MatlisDuality.Cogenerator
 
 /-!
 # Graded Auslander–Reiten Translate and Graded Almost-Split Sequences
@@ -102,15 +112,15 @@ theorem isInternal_dualGradingPiece (P : GradedModuleCat.{u} 𝒜) [Module.Finit
     | zero => simp
     | of i ψ =>
       classical rw [DirectSum.coeAddMonoidHom_of]
-      have hψ : LinearMap.IsHomogeneous ψ.1 P.grading.piece (regular (𝒜 := 𝒜)).grading.piece i :=
+      have hψ : LinearMap.IsHomogeneous ψ.val P.grading.piece (regular (𝒜 := 𝒜)).grading.piece i :=
         LinearMap.isHomogeneous_def.2 fun _ _ hz ↦ by
           rw [InternalGrading.ofDecomposition_piece]
-          exact ((mem_dualGradingPiece_iff P i ψ.1).1 ψ.2).map_mem hz
+          exact ((mem_dualGradingPiece_iff P i ψ.val).1 ψ.property).map_mem hz
       by_cases hij : i = j
       · subst i; simp only [DirectSum.of_apply, dite_true]
-        exact P.grading.homogeneousPartOfGradedSMul_eq_self _ 𝒜 ψ.1 j hψ
+        exact P.grading.homogeneousPartOfGradedSMul_eq_self _ 𝒜 ψ.val j hψ
       · simp only [DirectSum.of_apply, hij, dite_false, ZeroMemClass.coe_zero]
-        exact P.grading.homogeneousPartOfGradedSMul_eq_zero_of_ne _ 𝒜 ψ.1 hψ (Ne.symm hij)
+        exact P.grading.homogeneousPartOfGradedSMul_eq_zero_of_ne _ 𝒜 ψ.val hψ (Ne.symm hij)
     | add _ _ hx hy => rw [map_add, P.grading.homogeneousPartOfGradedSMul_add, hx, hy,
         DirectSum.add_apply, AddMemClass.coe_add]
   refine ⟨fun x y h ↦ DirectSum.ext fun j ↦ Subtype.ext (by rw [← hpart, h, hpart]), fun ψ ↦ ?_⟩
@@ -149,7 +159,7 @@ private theorem decompose_dualGrading_eq_homogeneousPart (P : GradedModuleCat.{u
       (DirectSum.decompose (dualGrading P).piece ψ i : Module.Dual Λ P) P.grading.piece
       (regular (𝒜 := 𝒜)).grading.piece i := LinearMap.isHomogeneous_def.2 fun _ _ hz ↦ by
     rw [InternalGrading.ofDecomposition_piece]; exact ((mem_dualGradingPiece_iff P i _).1
-      (DirectSum.decompose (dualGrading P).piece ψ i).2).map_mem hz
+      (DirectSum.decompose (dualGrading P).piece ψ i).property).map_mem hz
   have hsum := congrArg F (DirectSum.sum_support_decompose (dualGrading P).piece ψ).symm
   rw [map_sum] at hsum; symm; refine hsum.trans ?_
   rw [← P.grading.homogeneousPartOfGradedSMul_eq_self _ 𝒜 _ d (hhom d)]
@@ -297,9 +307,9 @@ theorem isInternal_matlisDualPiece {N : Type u} [AddCommGroup N] [Module R N]
   · ext p y; change (equivLinearMap R E N (a p)).toAddMonoidHom y =
       (equivLinearMap R E N (b p)).toAddMonoidHom y
     rw [G.map_eq_map_decompose (equivLinearMap R E N (a p)).toAddMonoidHom
-        (fun q z hz hq ↦ (a p).2 q z hz hq) y,
+        (fun q z hz hq ↦ (a p).property q z hz hq) y,
       G.map_eq_map_decompose (equivLinearMap R E N (b p)).toAddMonoidHom
-        (fun q z hz hq ↦ (b p).2 q z hz hq) y]
+        (fun q z hz hq ↦ (b p).property q z hz hq) y]
     change equivLinearMap R E N (a p) _ = equivLinearMap R E N (b p) _
     have hcomp (c : ⨁ q, matlisDualPiece E G q) :
         equivLinearMap R E N (DirectSum.coeAddMonoidHom (matlisDualPiece E G) c)
@@ -312,8 +322,8 @@ theorem isInternal_matlisDualPiece {N : Type u} [AddCommGroup N] [Module R N]
         · subst q; simp
         · rw [DirectSum.coeAddMonoidHom_of, DirectSum.of_eq_of_ne _ _ _ (Ne.symm hqp)]
           simp only [ZeroMemClass.coe_zero, map_zero, LinearMap.zero_apply]
-          exact matlisDualPiece_apply_eq_zero_of_add_ne_zero E φ.2
-            (DirectSum.decompose G.piece y (-p)).2 (by omega)
+          exact matlisDualPiece_apply_eq_zero_of_add_ne_zero E φ.property
+            (DirectSum.decompose G.piece y (-p)).property (by omega)
       | add _ _ hc₁ hc₂ => simp [hc₁, hc₂]
     rw [← hcomp a, hab, hcomp b]
   · change Function.Surjective (DirectSum.coeLinearMap (matlisDualPiece E G)); classical
@@ -333,12 +343,13 @@ theorem isInternal_matlisDualPiece {N : Type u} [AddCommGroup N] [Module R N]
       · rw [show y = 0 from (Submodule.mem_bot R).1 (hq ▸ hy)]; simp
       · have hmemS : -q ∈ S := Finset.mem_image.2 ⟨q, hG.mem_toFinset.2 hq, rfl⟩
         refine Finset.sum_eq_single (-q)
-          (fun p _ hp ↦ matlisDualPiece_apply_eq_zero_of_add_ne_zero E (φp p).2 hy (by omega))
+          (fun p _ hp ↦
+            matlisDualPiece_apply_eq_zero_of_add_ne_zero E (φp p).property hy (by omega))
           (fun hnot ↦ absurd hmemS hnot) |>.trans ?_
         simp only [φp, LinearEquiv.apply_symm_apply, LinearMap.comp_apply, proj]
         change equivLinearMap R E N φ (DirectSum.decompose G.piece y (- -q) : N) = _
         rw [neg_neg, DirectSum.decompose_of_mem_same G.piece hy]
-    rw [← hsum]; exact Submodule.sum_mem _ fun p _ ↦ le_iSup (matlisDualPiece E G) p (φp p).2
+    rw [← hsum]; exact Submodule.sum_mem _ fun p _ ↦ le_iSup (matlisDualPiece E G) p (φp p).property
 
 /-- The canonical internal `R`-grading on `MatlisDual R E N` for finitely supported `G`. -/
 noncomputable def matlisDualGrading {N : Type u} [AddCommGroup N] [Module R N]
@@ -456,7 +467,11 @@ theorem injective_iff_module_injective (I : GradedModuleCat.{u} 𝒜) [Module.Fi
     Injective I ↔ Module.Injective Λ I := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ injective_of_module_injective I⟩; classical
   obtain ⟨E, _, _, ι, hι, -⟩ := exists_isInjectiveEnvelope_quotient_jacobson R
-  obtain ⟨n, g, hg⟩ := hι.exists_injective_linearMap_pi_matlisDual (A := Λ) (N := I)
+  have := IsArtinianRing.of_finite R Λ
+  have := hι.moduleInjective
+  obtain ⟨n, g, hg⟩ := exists_injective_linearMap_pi_matlisDual (A := Λ) (N := I)
+    (MatlisDual.injective_evalₗ
+      (nontrivial_linearMap_of_isMaximal hι.length_quotient_linearMap_eq_one))
   have h𝒜_fin : {d | (InternalGrading.ofDecomposition 𝒜).piece d ≠ ⊥}.Finite := by
     simpa only [InternalGrading.ofDecomposition_piece] using
       finite_piece_ne_bot_of_finite (regular (𝒜 := 𝒜))
@@ -478,7 +493,8 @@ theorem injective_iff_module_injective (I : GradedModuleCat.{u} 𝒜) [Module.Fi
   let y (k : Fin n) := (homShiftDirectSumEquivRing I J₀).symm ((LinearMap.proj k).comp g)
   let S : Finset (Fin n × ℤ) := Finset.univ.biUnion fun k ↦ (y k).support.map
     ⟨fun j ↦ (k, j), fun _ _ h ↦ (Prod.mk.inj h).2⟩
-  let emb : I ⟶ biproduct (fun p : S ↦ J₀.shiftObj p.1.2) := biproduct.lift fun p ↦ y p.1.1 p.1.2
+  let emb : I ⟶ biproduct (fun p : S ↦ J₀.shiftObj p.val.2) :=
+    biproduct.lift fun p ↦ y p.val.1 p.val.2
   have : Mono emb := (mono_iff_injective emb).2 fun x₁ x₂ hx ↦ by
     apply sub_eq_zero.1; apply hg; rw [map_zero]; funext k
     have h1 := congrArg (homShiftDirectSumEquivRing I J₀) (DirectSum.sum_support_of (y k))
@@ -489,16 +505,16 @@ theorem injective_iff_module_injective (I : GradedModuleCat.{u} 𝒜) [Module.Fi
     refine Finset.sum_eq_zero fun j hj ↦ ?_
     have hp : (k, j) ∈ S := Finset.mem_biUnion.2 ⟨k, Finset.mem_univ k,
       Finset.mem_map.2 ⟨j, hj, rfl⟩⟩
-    have hcomp := congrArg (fun z ↦ (biproduct.π (fun p : S ↦ J₀.shiftObj p.1.2)
+    have hcomp := congrArg (fun z ↦ (biproduct.π (fun p : S ↦ J₀.shiftObj p.val.2)
       ⟨(k, j), hp⟩).hom z) hx
     simp only [emb, ← LinearMap.comp_apply, ← hom_comp, biproduct.lift_π] at hcomp
     rw [map_sub, hcomp, sub_self]
   let ret := Injective.factorThru (𝟙 I) emb
   have hret : ret.hom ∘ₗ emb.hom = LinearMap.id :=
     congrArg Hom.hom (Injective.comp_factorThru (𝟙 I) emb)
-  let eBip := toModuleCat.mapBiproduct (fun p : S ↦ J₀.shiftObj p.1.2) ≪≫
-    ModuleCat.biproductIsoPi (fun p : S ↦ toModuleCat.obj (J₀.shiftObj p.1.2))
-  have hBip_inj : Module.Injective Λ (biproduct (fun p : S ↦ J₀.shiftObj p.1.2) :
+  let eBip := toModuleCat.mapBiproduct (fun p : S ↦ J₀.shiftObj p.val.2) ≪≫
+    ModuleCat.biproductIsoPi (fun p : S ↦ toModuleCat.obj (J₀.shiftObj p.val.2))
+  have hBip_inj : Module.Injective Λ (biproduct (fun p : S ↦ J₀.shiftObj p.val.2) :
       GradedModuleCat.{u} 𝒜) :=
     (Module.Baer.of_injective (Module.Injective.pi Λ (fun _ : S ↦ (J₀ : Type u)))).of_equiv
       eBip.symm.toLinearEquiv |>.injective
@@ -847,7 +863,7 @@ private theorem homogeneousPart_mem_cocycleKer {P₁ P₀ X : GradedModuleCat.{u
     ← DirectSum.sum_support_decompose P₁.grading.piece z.val, map_sum]
   refine Finset.sum_eq_zero fun p _ ↦ ?_
   rw [P₁.grading.homogeneousPartOfGradedSMul_apply_of_mem X.grading 𝒜 g (-j)
-    (DirectSum.decompose P₁.grading.piece z.val p).2,
+    (DirectSum.decompose P₁.grading.piece z.val p).property,
     hg ⟨_, f.isHomogeneous.isHomogeneous_ker p z.property⟩,
     DirectSum.decompose_zero, DirectSum.zero_apply, ZeroMemClass.coe_zero]
 
@@ -1021,7 +1037,7 @@ private theorem ext_eq_of_homogeneousPart_zero {E : Type u} [AddCommGroup E] [Mo
         (TauCeti.ArtinAlgebra.matlisARExtEquiv hι f.hom T (F.map (ud_hom d))) γ := by
     rw [hu_eq, Functor.map_sum, map_sum, map_sum, LinearMap.sum_apply]
   rw [hsum_eval β, hsum_eval α]; refine Finset.sum_congr rfl fun d _ ↦ ?_
-  have hud_mem : ud_fn d ∈ E_gr d := (DirectSum.decompose E_gr u_end d).2
+  have hud_mem : ud_fn d ∈ E_gr d := (DirectSum.decompose E_gr u_end d).property
   have hpair_β := matlisARExtEquiv_map_mk_eq_cocyclePairing hι f T (ud_hom d)
     (Submodule.Quotient.mk g₀_coc); by_cases hd0 : d = 0
   · subst hd0; refine hpair_β.trans ((hpair0 (ud_hom 0) hud_mem).trans ?_); rw [← hq_α]
@@ -1064,7 +1080,7 @@ theorem exists_graded_isAlmostSplit_of_minimalProjectivePresentation {E : Type u
   let ι_K : K_gr ⟶ P₀ := ofHom (M := K_gr) K.subtype
     (P₀.grading.isHomogeneous_subtype K f.isHomogeneous.isHomogeneous_range)
   let S₀_gr : ShortComplex (GradedModuleCat.{u} 𝒜) := ShortComplex.mk ι_K (cokernelπ f)
-    (hom_ext (LinearMap.ext fun z ↦ (Submodule.Quotient.mk_eq_zero K).2 z.2))
+    (hom_ext (LinearMap.ext fun z ↦ (Submodule.Quotient.mk_eq_zero K).2 z.property))
   have hS₀_gr : S₀_gr.ShortExact :=
     { exact := exact_iff.2 (LinearMap.exact_subtype_mkQ K),
       mono_f := (mono_iff_injective ι_K).2 K.injective_subtype,
@@ -1073,7 +1089,7 @@ theorem exists_graded_isAlmostSplit_of_minimalProjectivePresentation {E : Type u
     ⟨(g₀_gr.hom : P₁ →ₗ[Λ] T), hg₀_mem⟩; let h_im : K →ₗ[Λ] T := rangeHomOfCocycle f T g₀_coc
   let h_gr : K_gr ⟶ gradedMatlisARTranslate R E f := ofHom (M := K_gr) h_im <|
     LinearMap.isHomogeneous_def.2 fun p w hw ↦ by
-      rw [add_zero]; obtain ⟨z, hz⟩ := w.2
+      rw [add_zero]; obtain ⟨z, hz⟩ := w.property
       have hwP₀ := (P₀.grading.mem_submodule_piece K f.isHomogeneous.isHomogeneous_range).1 hw
       have hw_eq : f.hom.rangeRestrict (DirectSum.decompose P₁.grading.piece z p : P₁) = w :=
         Subtype.ext <| by have hm := f.isHomogeneous.map_decompose p z; rwa [add_zero, hz,
@@ -1082,7 +1098,8 @@ theorem exists_graded_isAlmostSplit_of_minimalProjectivePresentation {E : Type u
           gradedMatlisARTranslate R E f) =
           g₀_gr.hom (DirectSum.decompose P₁.grading.piece z p : P₁) :=
         rangeHomOfCocycle_apply_rangeRestrict f T g₀_coc _
-      rw [← hw_eq]; exact happ.symm ▸ map_mem g₀_gr (DirectSum.decompose P₁.grading.piece z p).2
+      rw [← hw_eq]
+      exact happ.symm ▸ map_mem g₀_gr (DirectSum.decompose P₁.grading.piece z p).property
   let sq_gr := IsPushout.of_hasPushout S₀_gr.f h_gr
   let S₁_gr := ShortComplex.mk (pushout.inr S₀_gr.f h_gr) (cobaseChangeπ S₀_gr sq_gr)
     (inr_cobaseChangeπ S₀_gr sq_gr)
@@ -1254,9 +1271,10 @@ theorem exists_graded_isAlmostSplit_starting_at_of_not_injective (X : GradedModu
       (isFiniteLength_of_finite_trans R Λ X) x ψ).trans
       (matlisDualPiece_apply_eq_zero_of_add_ne_zero E hψ hx (by omega))
   let ev_iso : X ≅ dualRight DX := isoMk ev_gr_lin fun p x ↦
-    ⟨fun hx ↦ by simpa only [add_zero, LinearEquiv.coe_coe] using hev_hom.map_mem hx, fun hx ↦ by
-      simpa only [add_zero, LinearEquiv.coe_coe, ev_gr_lin.symm_apply_apply] using
-        hev_hom.linearEquiv_symm.map_mem hx⟩
+    ⟨fun hx ↦ by simpa only [add_zero, LinearEquiv.coe_toLinearMap] using hev_hom.map_mem hx,
+      fun hx ↦ by
+        simpa only [add_zero, LinearEquiv.coe_toLinearMap, ev_gr_lin.symm_apply_apply] using
+          hev_hom.linearEquiv_symm.map_mem hx⟩
   let i_gr : X ⟶ Y := ev_iso.hom ≫ mapDual p_op; let p_gr : Y ⟶ Z := mapDual i_op
   have hp_zero : i_gr ≫ p_gr = 0 := hom_ext <| LinearMap.ext fun x ↦ by
     change MatlisDual.mapOp i_op.hom (MatlisDual.mapOp p_op.hom (ev_gr_lin x)) = 0; ext w
@@ -1334,7 +1352,7 @@ theorem isRightAlmostSplit_toModuleCat_radGradedIncl (P : GradedModuleCat.{u} �
       have h0 := congrArg (fun φ : toModuleCat.obj P ⟶ toModuleCat.obj P ↦ φ.hom x)
         (IsSplitEpi.id (toModuleCat.map (radGradedIncl P)))
       rw [ModuleCat.hom_comp, ModuleCat.hom_id, toModuleCat_map_radGradedIncl_hom] at h0; exact h0
-    exact h1 ▸ sx.2
+    exact h1 ▸ sx.property
   · have hrange : LinearMap.range g.hom ≠ ⊤ := fun htop ↦ hg <| by
       have : Projective (toModuleCat.obj P) := (projective_toModuleCat_obj_iff P).2 ‹_›
       have : Epi g := (ModuleCat.epi_iff_surjective g).2 (LinearMap.range_eq_top.1 htop)

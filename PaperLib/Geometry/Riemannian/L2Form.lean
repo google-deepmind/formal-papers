@@ -47,6 +47,11 @@ establishes:
   `DifferentialForm.continuousFormHodgePairing_hodgeStarL2`,
   `DifferentialForm.abs_continuousFormHodgePairing_le`,
   `DifferentialForm.abs_continuousFormHodgePairing_le_norm`.
+
+## References
+
+* Ryohei Chihara, *Proximal algorithm and calibrated cycles*, arXiv:2312.11304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,16 +150,16 @@ private def smoothTrivForm (x₀ : M) (χ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯)
         ContMDiffAt.sum fun r _ ↦ hterm r
       refine (χ.contMDiff.contMDiffAt.mul hsum).congr_of_eventuallyEq ?_
       filter_upwards [hU] with z hz
-      simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      simp only [smul_apply, smul_eq_mul]
       dsimp only [eA, ey, e]
       rw [fiber_trivializationAt_symmL_eval x₀ y z hz.1 hz.2 (g z) v]
       have hrepr : g z = ∑ r : Fin d, bF.coord r (g z) • bF r := (bF.sum_repr (g z)).symm
       congr 1
       conv_lhs => rw [hrepr]
       dsimp only [F]
-      rw [ContinuousAlternatingMap.sum_apply]
+      rw [sum_apply]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      rw [smul_apply, smul_eq_mul]
     · refine (contMDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
       filter_upwards [(isClosed_tsupport χ).isOpen_compl.mem_nhds hy] with z hz
       simp [image_eq_zero_of_notMem_tsupport hz]
@@ -163,7 +168,7 @@ private def smoothTrivForm (x₀ : M) (χ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯)
 private lemma smoothTrivForm_apply (x₀ : M) (χ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯)
     (hχ : tsupport χ ⊆ (trivializationAt E (TangentSpace I) x₀).baseSet)
     (g : C^∞⟮I, M; 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] ℝ), E [⋀^Fin k]→L[ℝ] ℝ⟯) (x : M) :
-    (smoothTrivForm x₀ χ hχ g).1 x =
+    (smoothTrivForm x₀ χ hχ g).val x =
       χ x • (trivializationAt (E [⋀^Fin k]→L[ℝ] ℝ)
         (fun z : M ↦ TangentSpace I z [⋀^Fin k]→L[ℝ] ℝ) x₀).symmL ℝ x (g x) := rfl
 
@@ -183,7 +188,7 @@ theorem ContinuousForm.exists_smoothForm_norm_sub_lt [T2Space M]
     (fun x _ ↦ mem_iUnion.2 ⟨x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
   let N := s.card
   let eqv : Fin N ≃ s := s.equivFin.symm
-  let c : Fin N → M := fun i ↦ (eqv i).1
+  let c : Fin N → M := fun i ↦ (eqv i).val
   let U : Fin N → Set M := fun i ↦ (trivializationAt E (TangentSpace I) (c i)).baseSet
   have hU_open (i : Fin N) : IsOpen (U i) :=
     (trivializationAt E (TangentSpace I) (c i)).open_baseSet
@@ -249,13 +254,13 @@ theorem ContinuousForm.exists_smoothForm_norm_sub_lt [T2Space M]
     have hcoe_sum :
         (α : TauCeti.RoughForm I M ℝ k) x =
           ∑ i : Fin N, χ i x • (trivializationAt F V (c i)).symmL ℝ x (h i x) := by
-      change (∑ i : Fin N, smoothTrivForm (c i) (χ i) (hχ_sub i) (h i)).1 x = _
+      change (∑ i : Fin N, smoothTrivForm (c i) (χ i) (hχ_sub i) (h i)).val x = _
       induction (Finset.univ : Finset (Fin N)) using Finset.induction_on with
       | empty => simp only [Finset.sum_empty]; rfl
       | insert a t ha ih =>
         rw [Finset.sum_insert ha, Finset.sum_insert ha]
         change (smoothTrivForm (c a) (χ a) (hχ_sub a) (h a) +
-          ∑ i ∈ t, smoothTrivForm (c i) (χ i) (hχ_sub i) (h i)).1 x = _
+          ∑ i ∈ t, smoothTrivForm (c i) (χ i) (hχ_sub i) (h i)).val x = _
         rw [TauCeti.SmoothForm.add_toRoughForm, Pi.add_apply, smoothTrivForm_apply, ih]
     have hdiff_eq : (ρ - ContinuousForm.ofSmoothForm α) x =
         ∑ i : Fin N, χ i x • (trivializationAt F V (c i)).symmL ℝ x (g i x - h i x) := by
@@ -281,14 +286,14 @@ theorem ContinuousForm.exists_smoothForm_norm_sub_lt [T2Space M]
       let A : F := g i x - h i x
       have hA_repr : A = ∑ r : Fin d, (bF.coord r A) • bF r := (bF.sum_repr A).symm
       have hterm_eq : χ i x • (trivializationAt F V (c i)).symmL ℝ x A =
-          ∑ r : Fin d, (bF.coord r A) • (φ_basis i r).1 x := by
+          ∑ r : Fin d, (bF.coord r A) • (φ_basis i r).val x := by
         conv_lhs => rw [hA_repr, map_sum, Finset.smul_sum]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         dsimp only [φ_basis]
         rw [map_smul, smul_comm]
         have happ := smoothTrivForm_apply (c i) (χ i) (hχ_sub i) (g_basis r) x
         change (bF.coord r A) • (χ i x • (trivializationAt F V (c i)).symmL ℝ x (bF r)) =
-          (bF.coord r A) • (smoothTrivForm (c i) (χ i) (hχ_sub i) (g_basis r)).1 x
+          (bF.coord r A) • (smoothTrivForm (c i) (χ i) (hχ_sub i) (g_basis r)).val x
         rw [happ]
         rfl
       rw [hterm_eq]
@@ -302,8 +307,9 @@ theorem ContinuousForm.exists_smoothForm_norm_sub_lt [T2Space M]
         | insert a s ha ih =>
           rw [Finset.sum_insert ha, Finset.sum_insert ha]
           exact (fiberEuclidNorm_add_le _ _).trans (add_le_add le_rfl ih)
-      calc fiberEuclidNorm (TangentSpace I x) (∑ r : Fin d, (bF.coord r A) • (φ_basis i r).1 x)
-          ≤ ∑ r : Fin d, fiberEuclidNorm (TangentSpace I x) ((bF.coord r A) • (φ_basis i r).1 x) :=
+      calc fiberEuclidNorm (TangentSpace I x) (∑ r : Fin d, (bF.coord r A) • (φ_basis i r).val x)
+          ≤ ∑ r : Fin d, fiberEuclidNorm (TangentSpace I x) ((bF.coord r A) •
+              (φ_basis i r).val x) :=
             htri Finset.univ _
         _ ≤ ∑ r : Fin d,
               ‖(bF.coord r).toContinuousLinearMap‖ * ‖ContinuousForm.ofSmoothForm (φ_basis i r)‖ *
@@ -311,7 +317,7 @@ theorem ContinuousForm.exists_smoothForm_norm_sub_lt [T2Space M]
             rw [fiberEuclidNorm_smul]
             have h1 : |bF.coord r A| ≤ ‖(bF.coord r).toContinuousLinearMap‖ * ‖A‖ :=
               (bF.coord r).toContinuousLinearMap.le_opNorm A
-            have h2 : fiberEuclidNorm (TangentSpace I x) ((φ_basis i r).1 x) ≤
+            have h2 : fiberEuclidNorm (TangentSpace I x) ((φ_basis i r).val x) ≤
                 ‖ContinuousForm.ofSmoothForm (φ_basis i r)‖ := by
               rw [← ContinuousForm.ofSmoothForm_apply]
               exact ContinuousForm.fiberEuclidNorm_apply_le_norm
@@ -394,7 +400,7 @@ variable {k : ℕ}
 private lemma integral_alternatingFormInner_sq_le (ρ : ContinuousForm I M k)
     (α : TauCeti.SmoothForm I M ℝ k) :
     let _ : MeasurableSpace M := borel M
-    (∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x)
+    (∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x)
         ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
             (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
           manifoldMeasure I M)) ^ 2 ≤
@@ -402,7 +408,7 @@ private lemma integral_alternatingFormInner_sq_le (ρ : ContinuousForm I M k)
         ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
             (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
           manifoldMeasure I M)) *
-        (∫ x, fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2
+        (∫ x, fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2
           ∂(let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
               (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
             manifoldMeasure I M)) := by
@@ -414,40 +420,40 @@ private lemma integral_alternatingFormInner_sq_le (ρ : ContinuousForm I M k)
   let αc : ContinuousForm I M k := ContinuousForm.ofSmoothForm α
   have hcr : Continuous (fun x : M ↦ fiberEuclidNorm (TangentSpace I x) (ρ x) ^ 2) :=
     (ContinuousForm.continuous_fiberEuclidNorm ρ).pow 2
-  have hca : Continuous (fun x : M ↦ fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2) := by
+  have hca : Continuous (fun x : M ↦ fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2) := by
     have h := ContinuousForm.continuous_fiberEuclidNorm (ContinuousForm.ofSmoothForm α)
     exact (h.mul h).congr fun x ↦ by
       simp only [Pi.mul_apply, ContinuousForm.ofSmoothForm_apply, sq]
   have hcp : Continuous (fun x : M ↦
-      TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x)) := by
+      TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x)) := by
     simpa only [αc, ContinuousForm.ofSmoothForm_apply] using
       ContinuousForm.continuous_alternatingFormInner ρ αc
   have hir : Integrable (fun x ↦ fiberEuclidNorm (TangentSpace I x) (ρ x) ^ 2) μ :=
     integrable_continuous_smooth (I := I) hcr
-  have hia : Integrable (fun x ↦ fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2) μ :=
+  have hia : Integrable (fun x ↦ fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2) μ :=
     integrable_continuous_smooth (I := I) hca
   have hip : Integrable (fun x ↦
-      TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x)) μ :=
+      TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x)) μ :=
     integrable_continuous_smooth (I := I) hcp
   set R : ℝ := ∫ x, fiberEuclidNorm (TangentSpace I x) (ρ x) ^ 2 ∂μ
-  set A : ℝ := ∫ x, fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2 ∂μ
-  set P : ℝ := ∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x) ∂μ
+  set A : ℝ := ∫ x, fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2 ∂μ
+  set P : ℝ := ∫ x, TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x) ∂μ
   have hR_nn : 0 ≤ R := integral_nonneg fun _ ↦ sq_nonneg _
   have hA_nn : 0 ≤ A := integral_nonneg fun _ ↦ sq_nonneg _
   have hquad (t : ℝ) : 0 ≤ t ^ 2 * A - 2 * t * P + R := by
-    have hpt (x : M) : 0 ≤ t ^ 2 * fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2 -
-        2 * t * TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x) +
+    have hpt (x : M) : 0 ≤ t ^ 2 * fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2 -
+        2 * t * TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x) +
         fiberEuclidNorm (TangentSpace I x) (ρ x) ^ 2 := by
-      have hcs := (abs_le.mp (abs_alternatingFormInner_le_fiberEuclidNorm (ρ x) (α.1 x))).2
-      have hcs' := (abs_le.mp (abs_alternatingFormInner_le_fiberEuclidNorm (ρ x) (α.1 x))).1
-      nlinarith [sq_nonneg (|t| * fiberEuclidNorm (TangentSpace I x) (α.1 x) -
+      have hcs := (abs_le.mp (abs_alternatingFormInner_le_fiberEuclidNorm (ρ x) (α.val x))).2
+      have hcs' := (abs_le.mp (abs_alternatingFormInner_le_fiberEuclidNorm (ρ x) (α.val x))).1
+      nlinarith [sq_nonneg (|t| * fiberEuclidNorm (TangentSpace I x) (α.val x) -
         fiberEuclidNorm (TangentSpace I x) (ρ x)), abs_mul_abs_self t,
         le_abs_self t, neg_le_abs t]
-    have hsub_int : Integrable (fun x ↦ t ^ 2 * fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2 -
-        2 * t * TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x)) μ :=
+    have hsub_int : Integrable (fun x ↦ t ^ 2 * fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2 -
+        2 * t * TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x)) μ :=
       (hia.const_mul _).sub (hip.const_mul _)
-    have hint : ∫ x, (t ^ 2 * fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2 -
-        2 * t * TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x) +
+    have hint : ∫ x, (t ^ 2 * fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2 -
+        2 * t * TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x) +
         fiberEuclidNorm (TangentSpace I x) (ρ x) ^ 2) ∂μ = t ^ 2 * A - 2 * t * P + R := by
       rw [integral_add hsub_int hir,
         integral_sub (hia.const_mul (t ^ 2)) (hip.const_mul (2 * t)),
@@ -475,7 +481,7 @@ private noncomputable def smoothInnerFunctional
     (let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
       (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
      manifoldMeasure I M)
-    (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x))
+    (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x))
   map_add' α₁ α₂ := by
     let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
       (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
@@ -485,19 +491,19 @@ private noncomputable def smoothInnerFunctional
     let β₁ := ContinuousForm.ofSmoothForm α₁
     let β₂ := ContinuousForm.ofSmoothForm α₂
     have hi₁ : Integrable (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-        (ρ x) (α₁.1 x)) (manifoldMeasure I M) := by
+        (ρ x) (α₁.val x)) (manifoldMeasure I M) := by
       simpa only [β₁, ContinuousForm.ofSmoothForm_apply] using
         (ContinuousForm.continuous_alternatingFormInner ρ β₁).integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _)
     have hi₂ : Integrable (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-        (ρ x) (α₂.1 x)) (manifoldMeasure I M) := by
+        (ρ x) (α₂.val x)) (manifoldMeasure I M) := by
       simpa only [β₂, ContinuousForm.ofSmoothForm_apply] using
         (ContinuousForm.continuous_alternatingFormInner ρ β₂).integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _)
     have hfun : (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-          (ρ x) ((α₁ + α₂).1 x)) =
-        fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α₁.1 x) +
-          TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α₂.1 x) := by
+          (ρ x) ((α₁ + α₂).val x)) =
+        fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α₁.val x) +
+          TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α₂.val x) := by
       funext x
       rw [TauCeti.SmoothForm.add_toRoughForm, Pi.add_apply, map_add]
     rw [hfun, integral_add hi₁ hi₂]
@@ -507,8 +513,8 @@ private noncomputable def smoothInnerFunctional
     let _ : MeasurableSpace M := borel M
     have _ : BorelSpace M := ⟨rfl⟩
     have hfun : (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-          (ρ x) ((c • α).1 x)) =
-        fun x ↦ c * TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x) := by
+          (ρ x) ((c • α).val x)) =
+        fun x ↦ c * TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x) := by
       funext x; simp [map_smul]
     rw [hfun, integral_const_mul, RingHom.id_apply, smul_eq_mul]
 
@@ -537,10 +543,10 @@ private lemma smoothInnerFunctional_bound [NeZero m]
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
   let _ : MeasurableSpace M := borel M
   have _ : BorelSpace M := ⟨rfl⟩
-  have hnorm_α : ‖TauCeti.toH o hkl α‖ ^ 2 = ∫ x, fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2
+  have hnorm_α : ‖TauCeti.toH o hkl α‖ ^ 2 = ∫ x, fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2
       ∂(manifoldMeasure I M) := by
     rw [TauCeti.norm_toH_sq, TauCeti.hodgeInner_def]
-    have hcont : Continuous (fun x : M ↦ fiberEuclidNorm (TangentSpace I x) (α.1 x) ^ 2) := by
+    have hcont : Continuous (fun x : M ↦ fiberEuclidNorm (TangentSpace I x) (α.val x) ^ 2) := by
       have h := ContinuousForm.continuous_fiberEuclidNorm (ContinuousForm.ofSmoothForm α)
       exact (h.mul h).congr fun x ↦ by
         simp only [Pi.mul_apply, ContinuousForm.ofSmoothForm_apply, sq]
@@ -590,21 +596,21 @@ def ContinuousForm.toHodgeL2 [NeZero m] (o : TauCeti.Manifold.Orientation I M (F
             ⟨_, smoothInnerFunctional_bound o hkl ρ₂⟩ α]
         simp only [smoothInnerFunctional, LinearMap.coe_mk, AddHom.coe_mk]
         have hi₁ : Integrable (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-            (ρ₁ x) (α.1 x)) (manifoldMeasure I M) := by
+            (ρ₁ x) (α.val x)) (manifoldMeasure I M) := by
           simpa only [ContinuousForm.ofSmoothForm_apply] using
             (ContinuousForm.continuous_alternatingFormInner ρ₁
               (ContinuousForm.ofSmoothForm α)).integrable_of_hasCompactSupport
                 (HasCompactSupport.of_compactSpace _)
         have hi₂ : Integrable (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-            (ρ₂ x) (α.1 x)) (manifoldMeasure I M) := by
+            (ρ₂ x) (α.val x)) (manifoldMeasure I M) := by
           simpa only [ContinuousForm.ofSmoothForm_apply] using
             (ContinuousForm.continuous_alternatingFormInner ρ₂
               (ContinuousForm.ofSmoothForm α)).integrable_of_hasCompactSupport
                 (HasCompactSupport.of_compactSpace _)
         have hfun : (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-              ((ρ₁ + ρ₂) x) (α.1 x)) =
-            fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ₁ x) (α.1 x) +
-              TauCeti.alternatingFormInner (TangentSpace I x) k (ρ₂ x) (α.1 x) := by
+              ((ρ₁ + ρ₂) x) (α.val x)) =
+            fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ₁ x) (α.val x) +
+              TauCeti.alternatingFormInner (TangentSpace I x) k (ρ₂ x) (α.val x) := by
           funext x; simp only [ContinuousForm.add_apply, map_add, LinearMap.add_apply]
         rw [hfun, integral_add hi₁ hi₂]
       map_smul' := fun c ρ ↦ by
@@ -624,8 +630,8 @@ def ContinuousForm.toHodgeL2 [NeZero m] (o : TauCeti.Manifold.Orientation I M (F
             ⟨_, smoothInnerFunctional_bound o hkl ρ⟩ α]
         simp only [smoothInnerFunctional, LinearMap.coe_mk, AddHom.coe_mk, smul_eq_mul]
         have hfun : (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-              ((c • ρ) x) (α.1 x)) =
-            fun x ↦ c * TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x) := by
+              ((c • ρ) x) (α.val x)) =
+            fun x ↦ c * TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x) := by
           funext x
           simp only [ContinuousForm.smul_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
         rw [hfun, integral_const_mul] }
@@ -659,7 +665,7 @@ theorem ContinuousForm.inner_toHodgeL2_toH [NeZero m]
         (let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
           (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
          manifoldMeasure I M)
-        (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.1 x)) := by
+        (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k (ρ x) (α.val x)) := by
   let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
   let _ : MeasurableSpace M := borel M
@@ -685,7 +691,7 @@ theorem ContinuousForm.toHodgeL2_ofSmoothForm [NeZero m]
     real_inner_comm (TauCeti.toH o hkl α) (TauCeti.toH o hkl β),
     ContinuousForm.inner_toHodgeL2_toH, TauCeti.inner_toH, TauCeti.hodgeInner_def]
   have hcont : Continuous (fun x : M ↦
-      TauCeti.alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x)) := by
+      TauCeti.alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x)) := by
     simpa only [ContinuousForm.ofSmoothForm_apply] using
       ContinuousForm.continuous_alternatingFormInner (ContinuousForm.ofSmoothForm α)
         (ContinuousForm.ofSmoothForm β)
@@ -767,7 +773,7 @@ theorem ContinuousForm.norm_toHodgeL2_sq [T2Space M] [NeZero m]
           (ρ x) ((ρ - ContinuousForm.ofSmoothForm α) x) ∂μ := by
     rw [ContinuousForm.inner_toHodgeL2_toH]
     have hi₁ : Integrable (fun x ↦ TauCeti.alternatingFormInner (TangentSpace I x) k
-        (ρ x) (α.1 x)) μ := by
+        (ρ x) (α.val x)) μ := by
       simpa only [ContinuousForm.ofSmoothForm_apply] using
         (ContinuousForm.continuous_alternatingFormInner ρ
           (ContinuousForm.ofSmoothForm α)).integrable_of_hasCompactSupport
@@ -906,10 +912,10 @@ theorem ContinuousForm.toHodgeL2_injective [T2Space M] [NeZero m]
     (isCompact_univ.of_isClosed_subset (_root_.isClosed_tsupport _) (Set.subset_univ _))
     (fun x c hc ↦ by
       let _ := o.fact_finrank_tangentSpace x
-      rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, TauCeti.riemannianVolumeForm_apply]
+      rw [_root_.smul_apply, smul_eq_mul, TauCeti.riemannianVolumeForm_apply]
       exact mul_nonneg (sq_nonneg _) (Orientation.volumeForm_apply_pos_iff.mpr hc).le)
     ⟨x₀, b.toBasis, hb, by
-      rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, OrthonormalBasis.coe_toBasis,
+      rw [_root_.smul_apply, smul_eq_mul, OrthonormalBasis.coe_toBasis,
         TauCeti.riemannianVolumeForm_apply_orthonormal o x₀ b hb, mul_one]
       exact hpos⟩
   exact hlt.ne' htop0
@@ -954,7 +960,7 @@ private lemma hodgeInner_hodgeStar (o : TauCeti.Manifold.Orientation I M (Fin m)
   simp_rw [TauCeti.SmoothForm.coe_hodgeStar, TauCeti.RoughForm.hodgeStar_apply]
   congr 1
   exact (o.orientationAt x).alternatingFormInner_formHodgeStar
-    (hkl.trans (o.fact_finrank_tangentSpace x).out.symm) (α.1 x) (β.1 x)
+    (hkl.trans (o.fact_finrank_tangentSpace x).out.symm) (α.val x) (β.val x)
 
 variable [CompactSpace M]
 
@@ -1074,7 +1080,7 @@ theorem hodgeStarL2_toHodgeL2 [NeZero m] (o : TauCeti.Manifold.Orientation I M (
   have hid := o.orientationAt x |>.alternatingFormInner_formHodgeStar
     (hkl.trans (o.fact_finrank_tangentSpace x).out.symm) (ρ x)
     ((-1 : ℝ) ^ (k * l) • (o.orientationAt x).formHodgeStar
-      (hlk.trans (o.fact_finrank_tangentSpace x).out.symm) (β.1 x))
+      (hlk.trans (o.fact_finrank_tangentSpace x).out.symm) (β.val x))
   rw [map_smul, Orientation.formHodgeStar_formHodgeStar, smul_smul, mul_comm l k,
     neg_one_pow_mul_self_l2, one_smul] at hid
   rw [map_smul, smul_eq_mul] at hid
@@ -1161,7 +1167,7 @@ theorem continuousFormHodgePairing_ofSmoothForm_toH [NeZero m]
         (fun x ↦
           let _ := o.fact_finrank_tangentSpace x
           ExteriorCalculus.topFormCoeff (o.orientationAt x)
-            (hkl.trans (o.fact_finrank_tangentSpace x).out.symm) ((ρ x).wedge (α.1 x))) := by
+            (hkl.trans (o.fact_finrank_tangentSpace x).out.symm) ((ρ x).wedge (α.val x))) := by
   let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
   rw [continuousFormHodgePairing_apply, ContinuousForm.inner_toHodgeL2_toH]

@@ -135,7 +135,7 @@ theorem Submartingale.ae_le_condExp_limitProcess
     (hY : Submartingale Y ℱ μ) (hui : UniformIntegrable Y 1 μ) (n : ℕ) :
     Y n ≤ᵐ[μ] μ[ℱ.limitProcess Y μ | ℱ n] := by
   have hlim_int : Integrable (ℱ.limitProcess Y μ) μ :=
-    (hY.memLp_limitProcess hui.iSup_eLpNorm_lt).integrable le_rfl
+    (hY.memLp_limitProcess hui.iSup_eLpNorm_lt one_ne_zero).integrable le_rfl
   have hl1 : Tendsto (fun m ↦ eLpNorm (Y m - ℱ.limitProcess Y μ) 1 μ) atTop (𝓝 0) :=
     hY.tendsto_eLpNorm_one_limitProcess hui
   suffices htrim : 0 ≤ᵐ[μ.trim (ℱ.le n)] μ[ℱ.limitProcess Y μ | ℱ n] - Y n by
@@ -164,7 +164,7 @@ private lemma submartingale_defect_props
       ℱ.limitProcess U μ =ᵐ[μ] 0 ∧
       ℱ.limitProcess M μ =ᵐ[μ] ℱ.limitProcess Y μ := by
   have hYlim_int : Integrable (ℱ.limitProcess Y μ) μ :=
-    (hY.memLp_limitProcess hui.iSup_eLpNorm_lt).integrable le_rfl
+    (hY.memLp_limitProcess hui.iSup_eLpNorm_lt one_ne_zero).integrable le_rfl
   let M : ℕ → Ω → ℝ := fun n ↦ μ[ℱ.limitProcess Y μ | ℱ n]
   let U : ℕ → Ω → ℝ := M - Y
   have hM : Martingale M ℱ μ := martingale_condExp (ℱ.limitProcess Y μ) ℱ μ

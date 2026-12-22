@@ -31,6 +31,11 @@ $\mathcal{R}_2(2, 4)$.
   nonempty $(m - r - 2)$-flat.
 * `InformationTheory.flatPair_weight_six_mem_reedMullerCode_two_four`,
   `InformationTheory.not_exists_mem_reedMullerCode_two_four_hammingNorm_five`.
+
+## References
+
+* Mohammad Rowshan, Vlad-Florin Dragoi, *Towards Weight Distribution-Aware Polar Codes*,
+  arXiv:2506.15467 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -331,9 +336,10 @@ private lemma finrank_direction_twistedPrism {m : ℕ} {M : AffineF2 m} (s : F2V
   rw [twistedPrism, AffineSubspace.direction_comap
     ((AffineSubspace.nonempty_iff_ne_bot _).mp (twistedPrism_nonempty s hM))]
   let e : (M.direction.comap (shearTailLinear m s)) ≃ₗ[ZMod 2] (ZMod 2 × M.direction) :=
-    { toFun := fun z ↦ (z.1 0, ⟨shearTailLinear m s z.1, z.2⟩)
+    { toFun := fun z ↦ (z.val 0, ⟨shearTailLinear m s z.val, z.property⟩)
       map_add' := fun _ _ ↦ by ext <;> simp, map_smul' := fun _ _ ↦ by ext <;> simp
-      invFun := fun p ↦ ⟨Fin.cons p.1 (p.2.1 + p.1 • s), by rw [mem_comap]; simp [shearTailLinear]⟩
+      invFun := fun p ↦ ⟨Fin.cons p.1 (p.2.val +
+          p.1 • s), by rw [mem_comap]; simp [shearTailLinear]⟩
       left_inv := fun z ↦ by
         ext j; refine Fin.cases (by simp) (fun _ ↦ by simp [shearTailLinear, Fin.tail]) j
       right_inv := fun p ↦ by ext <;> simp [shearTailLinear] }

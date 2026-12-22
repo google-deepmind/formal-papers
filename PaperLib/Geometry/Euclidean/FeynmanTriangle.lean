@@ -49,6 +49,12 @@ Euclidean triangle volume (`Affine.Simplex.volume`).
 ## Formalization notes
 
 None.
+
+## References
+
+* Mathew Miltonhardy, *The One-Seventh Area Triangle in the Complex Plane: Proving the
+  Proportionality Using Features of the Complex Number System*, arXiv:2510.15918 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +148,7 @@ private lemma eq_zero_of_smul_vsub_add_smul_vsub_eq_zero (t : Triangle ℝ P) (i
     t.independent.comp_embedding e.toEmbedding
   rw [affineIndependent_iff_linearIndependent_vsub ℝ (t.points ∘ e) 0,
     Fintype.linearIndependent_iff] at hind
-  let g : {k : Fin 3 // k ≠ 0} → ℝ := fun k ↦ if k.1 = 1 then a else b
+  let g : {k : Fin 3 // k ≠ 0} → ℝ := fun k ↦ if k.val = 1 then a else b
   have hsum : (∑ k : {k : Fin 3 // k ≠ 0}, g k • ((t.points ∘ e) k -ᵥ (t.points ∘ e) 0)) = 0 := by
     have huniv : (Finset.univ : Finset {k : Fin 3 // k ≠ 0}) =
         {⟨1, by decide⟩, ⟨2, by decide⟩} := by decide

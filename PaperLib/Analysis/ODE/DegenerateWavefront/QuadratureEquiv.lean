@@ -47,6 +47,12 @@ zero-flux traveling-wave threshold equivalence.
   `ODE.barrier_lt`, `ODE.barrier_gt`, `ODE.tendsto_atTop_of_deriv_ge_inv`,
   `ODE.tendsto_atBot_of_deriv_le_inv`, `ODE.bddAbove_quadratureDomain_of_pos_reaction`,
   `ODE.bddBelow_quadratureDomain_of_pos_reaction`, `ODE.exists_unique_boundedTW_zero_flux_iff`.
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

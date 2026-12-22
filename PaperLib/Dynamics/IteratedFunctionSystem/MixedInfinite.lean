@@ -86,6 +86,12 @@ pseudometric and complete metric spaces, extending `InfiniteProjection`, `Infini
 - `ex:mixed-iifs-witness`: `Dynamics.mixedShiftSplitIFS`,
   `Dynamics.isMixedIIFSWith_mixedShiftSplitIFS`, `Dynamics.not_isHyperbolicIFS_mixedShiftSplitIFS`,
   `Dynamics.mixedPointAttractor_mixedShiftSplitIFS_ne`.
+
+## References
+
+* Bogdan-Cristian Anghelina, Radu Miculescu, Alexandru Mihail, *The canonical projection
+  associated with a mixed possibly infinite iterated function system*, arXiv:2505.10688 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -541,7 +547,7 @@ theorem isMixedIIFSWith_iff_lipschitzSeminorm {r : ℝ≥0} {f : I ⊕ J → X �
       lipschitzSeminorm_le_coe (hf.lipschitzWith_one k)⟩,
       fun i ↦ lipschitzSeminorm_le_coe (hf.lipschitzWith_inl i), fun x j ↦ ?_⟩
     exact lipschitzSeminorm_le_coe <| LipschitzWith.of_dist_le_mul fun a b ↦
-      (hf.lipschitzOnWith_inr x j).dist_le_mul a.1 a.2 b.1 b.2
+      (hf.lipschitzOnWith_inr x j).dist_le_mul a.val a.property b.val b.property
   · rintro ⟨hbdd, hr, h1, hinl, hinr⟩
     refine ⟨hbdd, hr,
       fun k ↦ (h1 k).1.lipschitzWith_lipschitzSeminorm.weaken (NNReal.coe_le_coe.mp (h1 k).2),
@@ -1032,7 +1038,8 @@ theorem cauchySeq_iterate_singleton {r : ℝ≥0} {f : I ⊕ J → X → X}
 private lemma iterate_closedBoundedHutchinsonOp_eq_closure_iUnion_singletons
     {r : ℝ≥0} {f : I ⊕ J → X → X} (hf : IsMixedIIFSWith r f) (B : ClosedBoundeds X) (n : ℕ) :
     ((closedBoundedHutchinsonOp f hf.isBoundedIFS)^[n] B : Set X) = closure (⋃ x : (B : Set X),
-      ((closedBoundedHutchinsonOp f hf.isBoundedIFS)^[n] ({x.1} : ClosedBoundeds X) : Set X)) := by
+      ((closedBoundedHutchinsonOp f hf.isBoundedIFS)^[n]
+          ({x.val} : ClosedBoundeds X) : Set X)) := by
   let T := closedBoundedHutchinsonOp f hf.isBoundedIFS
   refine Subset.antisymm ?_ ?_
   · rw [closedBoundedHutchinsonOp_iterate_eq_closure_iUnion_wordsOfLength]
@@ -1042,9 +1049,9 @@ private lemma iterate_closedBoundedHutchinsonOp_eq_closure_iUnion_singletons
       (by simp [ClosedBoundeds.singleton_eq])⟩
   · refine closure_minimal (iUnion_subset fun x ↦ ?_) (T^[n] B).isClosed
     refine (mono_closedBoundedHutchinsonOp f hf.isBoundedIFS).iterate n ?_
-    change (({x.1} : ClosedBoundeds X) : Set X) ⊆ (B : Set X)
+    change (({x.val} : ClosedBoundeds X) : Set X) ⊆ (B : Set X)
     rw [ClosedBoundeds.singleton_eq, ClosedBoundeds.coe_singleton]
-    exact singleton_subset_iff.mpr x.2
+    exact singleton_subset_iff.mpr x.property
 
 variable [CompleteSpace X]
 
@@ -1275,26 +1282,27 @@ theorem tendsto_iterate_closedBoundedHutchinsonOp_mixedAttractor {r : ℝ≥0} {
       (tendsto_tsum_pow_sqrt_shift_zero hf.lt_one).const_mul (mixedSetRadius f (B : Set X))
   refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) htend
   have hB_iUnion : (⋃ x ∈ (B : Set X), (mixedPointAttractor hf x : Set X)) =
-      ⋃ x : (B : Set X), (mixedPointAttractor hf x.1 : Set X) := by ext y; simp
+      ⋃ x : (B : Set X), (mixedPointAttractor hf x.val : Set X) := by ext y; simp
   have hAbdd : Bornology.IsBounded
-      (⋃ x : (B : Set X), (T^[n] ({x.1} : ClosedBoundeds X) : Set X)) := by
+      (⋃ x : (B : Set X), (T^[n] ({x.val} : ClosedBoundeds X) : Set X)) := by
     refine (T^[n] B).isBounded.subset (iUnion_subset fun x ↦ ?_)
     refine (mono_closedBoundedHutchinsonOp f hf.isBoundedIFS).iterate n ?_
-    change (({x.1} : ClosedBoundeds X) : Set X) ⊆ (B : Set X)
+    change (({x.val} : ClosedBoundeds X) : Set X) ⊆ (B : Set X)
     rw [ClosedBoundeds.singleton_eq, ClosedBoundeds.coe_singleton]
-    exact singleton_subset_iff.mpr x.2
-  have hBbdd : Bornology.IsBounded (⋃ x : (B : Set X), (mixedPointAttractor hf x.1 : Set X)) := by
+    exact singleton_subset_iff.mpr x.property
+  have hBbdd : Bornology.IsBounded (⋃ x : (B : Set X), (mixedPointAttractor hf x.val : Set X)) := by
     rw [← hB_iUnion]; exact isBounded_iUnion_mixedPointAttractor hf B.isBounded
   have hle_iUnion : dist (T^[n] B) (mixedAttractor hf B) ≤
-      ⨆ x : (B : Set X), dist (T^[n] ({x.1} : ClosedBoundeds X)) (mixedPointAttractor hf x.1) := by
+      ⨆ x : (B : Set X), dist (T^[n] ({x.val} : ClosedBoundeds X))
+          (mixedPointAttractor hf x.val) := by
     rw [ClosedBoundeds.dist_eq, mixedAttractor_eq_closure_iUnion, hB_iUnion,
       iterate_closedBoundedHutchinsonOp_eq_closure_iUnion_singletons hf B n,
       Metric.hausdorffDist_closure]
     exact Metric.ClosedBoundeds.hausdorffDist_iUnion_le hAbdd hBbdd
   have hne : Nonempty (B : Set X) := B.nonempty.to_subtype
   refine hle_iUnion.trans (ciSup_le fun x ↦ ?_)
-  exact (dist_iterate_singleton_mixedPointAttractor_le hf x.1 n).trans
-    (mul_le_mul_of_nonneg_right (mixedPointRadius_le_mixedSetRadius hf B.isBounded x.2)
+  exact (dist_iterate_singleton_mixedPointAttractor_le hf x.val n).trans
+    (mul_le_mul_of_nonneg_right (mixedPointRadius_le_mixedSetRadius hf B.isBounded x.property)
       (tsum_nonneg fun _ ↦ pow_nonneg r.coe_nonneg _))
 
 /-- Every set attractor `Dynamics.mixedAttractor hf B` is a fixed point of

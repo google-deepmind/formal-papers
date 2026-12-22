@@ -31,6 +31,12 @@ weighted higher-order unanchored Sobolev norm `QMC.sobolevNorm` (`‖F‖_{s, α
   differentiation.
 - `QMC.sobolevMultiIndex`, `QMC.sobolevTauSet`, `QMC.sobolevBlock`, `QMC.sobolevNorm`:
   unanchored higher-order Sobolev norm `‖F‖_{s, α, γ, q, ∞}` and its comparison/derivative bounds.
+
+## References
+
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

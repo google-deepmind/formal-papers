@@ -101,6 +101,12 @@ complexity on finite product domains $X \times Y$:
   `CommunicationComplexity.commComplexity_fst_bool`,
   `CommunicationComplexity.exists_distCommComplexity_witness`,
   `CommunicationComplexity.exists_distCommComplexity_eqFun_bool_three_values`.
+
+## References
+
+* Zach Hunter, Aleksa Milojević, Benny Sudakov, Istvan Tomon, *Communication Complexity of
+  Disjointness under Product Distributions*, arXiv:2603.19490 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -128,8 +134,8 @@ variable {X Y Z : Type*}
   simp only [InteractiveProtocol.computes_iff, InteractiveProtocol.pad_run]
 
 private lemma sum_testBit_two_pow : ∀ {k m : ℕ} (_hm : m < 2 ^ k) {τ : Fin k → Bool},
-    (∀ t : Fin k, τ t = m.testBit t.1) →
-      (∑ t : Fin k, if τ t then 2 ^ t.1 else 0) = m
+    (∀ t : Fin k, τ t = m.testBit t.val) →
+      (∑ t : Fin k, if τ t then 2 ^ t.val else 0) = m
   | 0, m, hm, _, _ => by
     simp only [Nat.pow_zero, Nat.lt_one_iff] at hm
     simp [hm]
@@ -141,8 +147,8 @@ private lemma sum_testBit_two_pow : ∀ {k m : ℕ} (_hm : m < 2 ^ k) {τ : Fin 
       rw [hτ i.succ, Fin.val_succ, Nat.testBit_succ]
     rw [Fin.sum_univ_succ]
     have htail :
-        (∑ i : Fin k, if τ i.succ then 2 ^ i.succ.1 else 0) =
-          2 * ∑ i : Fin k, if τ i.succ then 2 ^ i.1 else 0 := by
+        (∑ i : Fin k, if τ i.succ then 2 ^ i.succ.val else 0) =
+          2 * ∑ i : Fin k, if τ i.succ then 2 ^ i.val else 0 := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Fin.val_succ, Nat.pow_succ, Nat.mul_comm]
@@ -155,8 +161,8 @@ private lemma sum_testBit_two_pow : ∀ {k m : ℕ} (_hm : m < 2 ^ k) {τ : Fin 
       omega
 
 private lemma decodeFin_eq_helper {α : Type*} [Fintype α] (a : α) :
-    (Fintype.equivFin α a).1 < 2 ^ Nat.clog 2 (Fintype.card α) :=
-  lt_of_lt_of_le (Fintype.equivFin α a).2 (Nat.le_pow_clog Nat.one_lt_two (Fintype.card α))
+    (Fintype.equivFin α a).val < 2 ^ Nat.clog 2 (Fintype.card α) :=
+  lt_of_lt_of_le (Fintype.equivFin α a).isLt (Nat.le_pow_clog Nat.one_lt_two (Fintype.card α))
 
 /-- Canonical $\lceil \log_2 |X| \rceil$-bit interactive protocol evaluating a function
 $g : X \to Z$ of Alice's input alone by transmitting the binary expansion of
@@ -164,10 +170,10 @@ $g : X \to Z$ of Alice's input alone by transmitting the binary expansion of
 noncomputable def InteractiveProtocol.ofAliceFun [Fintype X] [Nonempty Z] (g : X → Z) :
     InteractiveProtocol X Y Z (Nat.clog 2 (Fintype.card X)) where
   aliceSpeaks _ _ := true
-  aliceBit t x _ := (Fintype.equivFin X x).1.testBit t.1
+  aliceBit t x _ := (Fintype.equivFin X x).val.testBit t.val
   bobBit _ _ _ := false
   out τ :=
-    let m := ∑ t : Fin (Nat.clog 2 (Fintype.card X)), if τ t then 2 ^ t.1 else 0
+    let m := ∑ t : Fin (Nat.clog 2 (Fintype.card X)), if τ t then 2 ^ t.val else 0
     if hm : m < Fintype.card X then g ((Fintype.equivFin X).symm ⟨m, hm⟩)
     else Classical.arbitrary Z
 
@@ -175,22 +181,22 @@ noncomputable def InteractiveProtocol.ofAliceFun [Fintype X] [Nonempty Z] (g : X
 lemma InteractiveProtocol.ofAliceFun_def [Fintype X] [Nonempty Z] (g : X → Z) :
     InteractiveProtocol.ofAliceFun (Y := Y) g =
       { aliceSpeaks := fun _ _ ↦ true
-        aliceBit := fun t x _ ↦ (Fintype.equivFin X x).1.testBit t.1
+        aliceBit := fun t x _ ↦ (Fintype.equivFin X x).val.testBit t.val
         bobBit := fun _ _ _ ↦ false
         out := fun τ ↦
-          let m := ∑ t : Fin (Nat.clog 2 (Fintype.card X)), if τ t then 2 ^ t.1 else 0
+          let m := ∑ t : Fin (Nat.clog 2 (Fintype.card X)), if τ t then 2 ^ t.val else 0
           if hm : m < Fintype.card X then g ((Fintype.equivFin X).symm ⟨m, hm⟩)
           else Classical.arbitrary Z } := by rfl
 
 private lemma partialTranscript_ofAliceFun [Fintype X] [Nonempty Z] (g : X → Z) (x : X) (y : Y) :
     ∀ (m : ℕ) (hm : m ≤ Nat.clog 2 (Fintype.card X)) (i : Fin m),
       (InteractiveProtocol.ofAliceFun (Y := Y) g).partialTranscript x y m hm i =
-        (Fintype.equivFin X x).1.testBit i.1
+        (Fintype.equivFin X x).val.testBit i.val
   | 0, _, i => Fin.elim0 i
   | m + 1, hm, i => by
-    rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp i.2) with hi | heq
+    rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp i.isLt) with hi | heq
     · rw [(InteractiveProtocol.ofAliceFun (Y := Y) g).partialTranscript_succ_lt x y m hm hi]
-      exact partialTranscript_ofAliceFun g x y m (Nat.le_of_succ_le hm) ⟨i.1, hi⟩
+      exact partialTranscript_ofAliceFun g x y m (Nat.le_of_succ_le hm) ⟨i.val, hi⟩
     · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext heq
       subst him
       rw [(InteractiveProtocol.ofAliceFun (Y := Y) g).partialTranscript_succ_self x y m hm]
@@ -202,32 +208,32 @@ private lemma partialTranscript_ofAliceFun [Fintype X] [Nonempty Z] (g : X → Z
     (InteractiveProtocol.ofAliceFun g).run x y = g x := by
   have hm :
       (∑ t : Fin (Nat.clog 2 (Fintype.card X)),
-        if (InteractiveProtocol.ofAliceFun (Y := Y) g).transcript x y t then 2 ^ t.1 else 0) =
-        (Fintype.equivFin X x).1 :=
+        if (InteractiveProtocol.ofAliceFun (Y := Y) g).transcript x y t then 2 ^ t.val else 0) =
+        (Fintype.equivFin X x).val :=
     sum_testBit_two_pow (decodeFin_eq_helper x) fun t ↦
       partialTranscript_ofAliceFun g x y (Nat.clog 2 (Fintype.card X)) le_rfl t
   have hout :
       ∀ τ, (InteractiveProtocol.ofAliceFun (Y := Y) g).out τ =
-        let m := ∑ t : Fin (Nat.clog 2 (Fintype.card X)), if τ t then 2 ^ t.1 else 0
+        let m := ∑ t : Fin (Nat.clog 2 (Fintype.card X)), if τ t then 2 ^ t.val else 0
         if hm : m < Fintype.card X then g ((Fintype.equivFin X).symm ⟨m, hm⟩)
         else Classical.arbitrary Z := fun _ ↦ rfl
   rw [InteractiveProtocol.run_eq, hout]
-  simp only [hm, (Fintype.equivFin X x).2, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply]
+  simp only [hm, (Fintype.equivFin X x).isLt, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply]
 
 private lemma twoPhase_partial_lt {c₁ c₂ : ℕ}
     (P : InteractiveProtocol X Y Z (c₁ + c₂))
     (aBit : X → Fin c₁ → Bool)
-    (haSpeak : ∀ (t : Fin (c₁ + c₂)) hist, P.aliceSpeaks t hist = decide (t.1 < c₁))
-    (haBit : ∀ (t : Fin (c₁ + c₂)) (ht : t.1 < c₁) x hist,
-      P.aliceBit t x hist = aBit x ⟨t.1, ht⟩)
+    (haSpeak : ∀ (t : Fin (c₁ + c₂)) hist, P.aliceSpeaks t hist = decide (t.val < c₁))
+    (haBit : ∀ (t : Fin (c₁ + c₂)) (ht : t.val < c₁) x hist,
+      P.aliceBit t x hist = aBit x ⟨t.val, ht⟩)
     (x : X) (y : Y) :
-    ∀ (m : ℕ) (hm : m ≤ c₁ + c₂) (i : Fin m) (hi : i.1 < c₁),
-      P.partialTranscript x y m hm i = aBit x ⟨i.1, hi⟩
+    ∀ (m : ℕ) (hm : m ≤ c₁ + c₂) (i : Fin m) (hi : i.val < c₁),
+      P.partialTranscript x y m hm i = aBit x ⟨i.val, hi⟩
   | 0, _, i, _ => Fin.elim0 i
   | m + 1, hm, i, hi => by
-    rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp i.2) with him | heq
+    rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp i.isLt) with him | heq
     · rw [P.partialTranscript_succ_lt x y m hm him]
-      exact twoPhase_partial_lt P aBit haSpeak haBit x y m (Nat.le_of_succ_le hm) ⟨i.1, him⟩ hi
+      exact twoPhase_partial_lt P aBit haSpeak haBit x y m (Nat.le_of_succ_le hm) ⟨i.val, him⟩ hi
     · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext heq
       subst him
       rw [P.partialTranscript_succ_self x y m hm]
@@ -237,25 +243,26 @@ private lemma twoPhase_partial_lt {c₁ c₂ : ℕ}
 private lemma twoPhase_partial_ge {c₁ c₂ : ℕ}
     (P : InteractiveProtocol X Y Z (c₁ + c₂))
     (aBit : X → Fin c₁ → Bool) (bBit : Y → (Fin c₁ → Bool) → Fin c₂ → Bool)
-    (haSpeak : ∀ (t : Fin (c₁ + c₂)) hist, P.aliceSpeaks t hist = decide (t.1 < c₁))
-    (haBit : ∀ (t : Fin (c₁ + c₂)) (ht : t.1 < c₁) x hist,
-      P.aliceBit t x hist = aBit x ⟨t.1, ht⟩)
-    (hbBit : ∀ (t : Fin (c₁ + c₂)) (ht : c₁ ≤ t.1) y hist,
-      P.bobBit t y hist = bBit y (prefixTranscript ht hist) ⟨t.1 - c₁, by omega⟩)
+    (haSpeak : ∀ (t : Fin (c₁ + c₂)) hist, P.aliceSpeaks t hist = decide (t.val < c₁))
+    (haBit : ∀ (t : Fin (c₁ + c₂)) (ht : t.val < c₁) x hist,
+      P.aliceBit t x hist = aBit x ⟨t.val, ht⟩)
+    (hbBit : ∀ (t : Fin (c₁ + c₂)) (ht : c₁ ≤ t.val) y hist,
+      P.bobBit t y hist = bBit y (prefixTranscript ht hist) ⟨t.val - c₁, by omega⟩)
     (x : X) (y : Y) :
     ∀ (k : ℕ) (hk : k ≤ c₂) (j : Fin k),
       P.partialTranscript x y (c₁ + k) (Nat.add_le_add_left hk c₁)
-        ⟨c₁ + j.1, Nat.add_lt_add_left j.2 c₁⟩ = bBit y (aBit x) ⟨j.1, lt_of_lt_of_le j.2 hk⟩
+        ⟨c₁ + j.val, Nat.add_lt_add_left j.isLt c₁⟩ =
+            bBit y (aBit x) ⟨j.val, lt_of_lt_of_le j.isLt hk⟩
   | 0, _, j => Fin.elim0 j
   | k + 1, hk, j => by
     change P.partialTranscript x y ((c₁ + k) + 1) (Nat.add_le_add_left hk c₁)
-      ⟨c₁ + j.1, Nat.add_lt_add_left j.2 c₁⟩ = _
-    rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp j.2) with hjk | heq
-    · have hlt : c₁ + j.1 < c₁ + k := Nat.add_lt_add_left hjk c₁
+      ⟨c₁ + j.val, Nat.add_lt_add_left j.isLt c₁⟩ = _
+    rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp j.isLt) with hjk | heq
+    · have hlt : c₁ + j.val < c₁ + k := Nat.add_lt_add_left hjk c₁
       rw [P.partialTranscript_succ_lt x y (c₁ + k) (Nat.add_le_add_left hk c₁)
-        (i := ⟨c₁ + j.1, Nat.add_lt_add_left j.2 c₁⟩) hlt]
+        (i := ⟨c₁ + j.val, Nat.add_lt_add_left j.isLt c₁⟩) hlt]
       exact twoPhase_partial_ge P aBit bBit haSpeak haBit hbBit x y k
-        (Nat.le_of_succ_le hk) ⟨j.1, hjk⟩
+        (Nat.le_of_succ_le hk) ⟨j.val, hjk⟩
     · have hjeq : j = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext heq
       subst hjeq
       rw [P.partialTranscript_succ_self x y (c₁ + k) (Nat.add_le_add_left hk c₁)]
@@ -265,7 +272,7 @@ private lemma twoPhase_partial_ge {c₁ c₂ : ℕ}
               (Nat.le_of_succ_le (Nat.add_le_add_left hk c₁))) = aBit x := by
         ext i
         rw [prefixTranscript_apply]
-        exact twoPhase_partial_lt P aBit haSpeak haBit x y (c₁ + k) _ _ i.2
+        exact twoPhase_partial_lt P aBit haSpeak haBit x y (c₁ + k) _ _ i.isLt
       have hnotlt : ¬ c₁ + k < c₁ := Nat.not_lt.mpr (Nat.le_add_right c₁ k)
       have hsub : (c₁ + k) - c₁ = k := Nat.add_sub_cancel_left c₁ k
       simp only [InteractiveProtocol.stepBit_eq, haSpeak, decide_eq_false hnotlt,
@@ -277,30 +284,30 @@ private lemma twoPhase_partial_ge {c₁ c₂ : ℕ}
 private lemma twoPhase_run (c₁ c₂ : ℕ)
     (P : InteractiveProtocol X Y Z (c₁ + c₂))
     (aBit : X → Fin c₁ → Bool) (bBit : Y → (Fin c₁ → Bool) → Fin c₂ → Bool)
-    (haSpeak : ∀ (t : Fin (c₁ + c₂)) hist, P.aliceSpeaks t hist = decide (t.1 < c₁))
-    (haBit : ∀ (t : Fin (c₁ + c₂)) (ht : t.1 < c₁) x hist,
-      P.aliceBit t x hist = aBit x ⟨t.1, ht⟩)
-    (hbBit : ∀ (t : Fin (c₁ + c₂)) (ht : c₁ ≤ t.1) y hist,
-      P.bobBit t y hist = bBit y (prefixTranscript ht hist) ⟨t.1 - c₁, by omega⟩)
+    (haSpeak : ∀ (t : Fin (c₁ + c₂)) hist, P.aliceSpeaks t hist = decide (t.val < c₁))
+    (haBit : ∀ (t : Fin (c₁ + c₂)) (ht : t.val < c₁) x hist,
+      P.aliceBit t x hist = aBit x ⟨t.val, ht⟩)
+    (hbBit : ∀ (t : Fin (c₁ + c₂)) (ht : c₁ ≤ t.val) y hist,
+      P.bobBit t y hist = bBit y (prefixTranscript ht hist) ⟨t.val - c₁, by omega⟩)
     (x : X) (y : Y) :
     P.run x y = P.out (fun t : Fin (c₁ + c₂) ↦
-      if ht : t.1 < c₁ then aBit x ⟨t.1, ht⟩
-      else bBit y (aBit x) ⟨t.1 - c₁, by omega⟩) := by
+      if ht : t.val < c₁ then aBit x ⟨t.val, ht⟩
+      else bBit y (aBit x) ⟨t.val - c₁, by omega⟩) := by
   rw [InteractiveProtocol.run_eq]
   congr 1
   ext t
-  by_cases ht : t.1 < c₁
+  by_cases ht : t.val < c₁
   · simp only [ht, ↓reduceDIte]
     rw [InteractiveProtocol.transcript_eq]
     exact twoPhase_partial_lt P aBit haSpeak haBit x y (c₁ + c₂) le_rfl t ht
   · simp only [ht, ↓reduceDIte]
     rw [InteractiveProtocol.transcript_eq]
-    have hge : c₁ ≤ t.1 := Nat.le_of_not_lt ht
-    have hteq : t = ⟨c₁ + (t.1 - c₁), Nat.add_lt_add_left (by omega : t.1 - c₁ < c₂) c₁⟩ :=
+    have hge : c₁ ≤ t.val := Nat.le_of_not_lt ht
+    have hteq : t = ⟨c₁ + (t.val - c₁), Nat.add_lt_add_left (by omega : t.val - c₁ < c₂) c₁⟩ :=
       Fin.ext (Nat.add_sub_of_le hge).symm
     conv_lhs => rw [hteq]
     exact twoPhase_partial_ge P aBit bBit haSpeak haBit hbBit x y c₂ le_rfl
-      ⟨t.1 - c₁, by omega⟩
+      ⟨t.val - c₁, by omega⟩
 
 /-- Canonical $(\lceil \log_2 |X| \rceil + \lceil \log_2 |Y| \rceil)$-bit interactive protocol
 evaluating an arbitrary function $g : X \to Y \to Z$ on finite domains $X, Y$: Alice transmits
@@ -310,19 +317,19 @@ decoder reconstructs $(x, y)$ and evaluates $g(x, y)$. -/
 noncomputable def InteractiveProtocol.ofFiniteFun [Fintype X] [Fintype Y] [Nonempty Z]
     (g : X → Y → Z) :
     InteractiveProtocol X Y Z (Nat.clog 2 (Fintype.card X) + Nat.clog 2 (Fintype.card Y)) where
-  aliceSpeaks t _ := decide (t.1 < Nat.clog 2 (Fintype.card X))
+  aliceSpeaks t _ := decide (t.val < Nat.clog 2 (Fintype.card X))
   aliceBit t x _ :=
-    if _ : t.1 < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).1.testBit t.1
+    if _ : t.val < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).val.testBit t.val
     else false
   bobBit t y _ :=
-    if _ : Nat.clog 2 (Fintype.card X) ≤ t.1 then
-      (Fintype.equivFin Y y).1.testBit (t.1 - Nat.clog 2 (Fintype.card X))
+    if _ : Nat.clog 2 (Fintype.card X) ≤ t.val then
+      (Fintype.equivFin Y y).val.testBit (t.val - Nat.clog 2 (Fintype.card X))
     else false
   out τ :=
     let mX := ∑ i : Fin (Nat.clog 2 (Fintype.card X)),
-      if τ ⟨i.1, Nat.lt_add_right _ i.2⟩ then 2 ^ i.1 else 0
+      if τ ⟨i.val, Nat.lt_add_right _ i.isLt⟩ then 2 ^ i.val else 0
     let mY := ∑ j : Fin (Nat.clog 2 (Fintype.card Y)),
-      if τ ⟨Nat.clog 2 (Fintype.card X) + j.1, Nat.add_lt_add_left j.2 _⟩ then 2 ^ j.1 else 0
+      if τ ⟨Nat.clog 2 (Fintype.card X) + j.val, Nat.add_lt_add_left j.isLt _⟩ then 2 ^ j.val else 0
     if hmX : mX < Fintype.card X then
       if hmY : mY < Fintype.card Y then
         g ((Fintype.equivFin X).symm ⟨mX, hmX⟩) ((Fintype.equivFin Y).symm ⟨mY, hmY⟩)
@@ -332,20 +339,20 @@ noncomputable def InteractiveProtocol.ofFiniteFun [Fintype X] [Fintype Y] [Nonem
 /-- Definitional equality unfolding `InteractiveProtocol.ofFiniteFun`. -/
 lemma InteractiveProtocol.ofFiniteFun_def [Fintype X] [Fintype Y] [Nonempty Z] (g : X → Y → Z) :
     InteractiveProtocol.ofFiniteFun g =
-      { aliceSpeaks := fun t _ ↦ decide (t.1 < Nat.clog 2 (Fintype.card X))
+      { aliceSpeaks := fun t _ ↦ decide (t.val < Nat.clog 2 (Fintype.card X))
         aliceBit := fun t x _ ↦
-          if _ : t.1 < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).1.testBit t.1
+          if _ : t.val < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).val.testBit t.val
           else false
         bobBit := fun t y _ ↦
-          if _ : Nat.clog 2 (Fintype.card X) ≤ t.1 then
-            (Fintype.equivFin Y y).1.testBit (t.1 - Nat.clog 2 (Fintype.card X))
+          if _ : Nat.clog 2 (Fintype.card X) ≤ t.val then
+            (Fintype.equivFin Y y).val.testBit (t.val - Nat.clog 2 (Fintype.card X))
           else false
         out := fun τ ↦
           let mX := ∑ i : Fin (Nat.clog 2 (Fintype.card X)),
-            if τ ⟨i.1, Nat.lt_add_right _ i.2⟩ then 2 ^ i.1 else 0
+            if τ ⟨i.val, Nat.lt_add_right _ i.isLt⟩ then 2 ^ i.val else 0
           let mY := ∑ j : Fin (Nat.clog 2 (Fintype.card Y)),
-            if τ ⟨Nat.clog 2 (Fintype.card X) + j.1, Nat.add_lt_add_left j.2 _⟩
-            then 2 ^ j.1 else 0
+            if τ ⟨Nat.clog 2 (Fintype.card X) + j.val, Nat.add_lt_add_left j.isLt _⟩
+            then 2 ^ j.val else 0
           if hmX : mX < Fintype.card X then
             if hmY : mY < Fintype.card Y then
               g ((Fintype.equivFin X).symm ⟨mX, hmX⟩) ((Fintype.equivFin Y).symm ⟨mY, hmY⟩)
@@ -358,31 +365,31 @@ lemma InteractiveProtocol.ofFiniteFun_def [Fintype X] [Fintype Y] [Nonempty Z] (
     (InteractiveProtocol.ofFiniteFun g).run x y = g x y := by
   rw [twoPhase_run (Nat.clog 2 (Fintype.card X)) (Nat.clog 2 (Fintype.card Y))
     (InteractiveProtocol.ofFiniteFun g)
-    (fun x i ↦ (Fintype.equivFin X x).1.testBit i.1)
-    (fun y _ j ↦ (Fintype.equivFin Y y).1.testBit j.1)
+    (fun x i ↦ (Fintype.equivFin X x).val.testBit i.val)
+    (fun y _ j ↦ (Fintype.equivFin Y y).val.testBit j.val)
     (fun _ _ ↦ rfl)
     (fun t ht x _ ↦ by simp [InteractiveProtocol.ofFiniteFun, ht])
     (fun t ht y _ ↦ by simp [InteractiveProtocol.ofFiniteFun, ht])]
   dsimp only [InteractiveProtocol.ofFiniteFun]
   have hmX :
       (∑ i : Fin (Nat.clog 2 (Fintype.card X)),
-        if (if ht : i.1 < Nat.clog 2 (Fintype.card X) then
-            (Fintype.equivFin X x).1.testBit i.1
-          else (Fintype.equivFin Y y).1.testBit (i.1 - Nat.clog 2 (Fintype.card X)))
-        then 2 ^ i.1 else 0) = (Fintype.equivFin X x).1 :=
-    sum_testBit_two_pow (decodeFin_eq_helper x) fun i ↦ by simp [i.2]
+        if (if ht : i.val < Nat.clog 2 (Fintype.card X) then
+            (Fintype.equivFin X x).val.testBit i.val
+          else (Fintype.equivFin Y y).val.testBit (i.val - Nat.clog 2 (Fintype.card X)))
+        then 2 ^ i.val else 0) = (Fintype.equivFin X x).val :=
+    sum_testBit_two_pow (decodeFin_eq_helper x) fun i ↦ by simp [i.isLt]
   have hmY :
       (∑ j : Fin (Nat.clog 2 (Fintype.card Y)),
-        if (if ht : Nat.clog 2 (Fintype.card X) + j.1 < Nat.clog 2 (Fintype.card X) then
-            (Fintype.equivFin X x).1.testBit (Nat.clog 2 (Fintype.card X) + j.1)
-          else (Fintype.equivFin Y y).1.testBit
-            (Nat.clog 2 (Fintype.card X) + j.1 - Nat.clog 2 (Fintype.card X)))
-        then 2 ^ j.1 else 0) = (Fintype.equivFin Y y).1 :=
+        if (if ht : Nat.clog 2 (Fintype.card X) + j.val < Nat.clog 2 (Fintype.card X) then
+            (Fintype.equivFin X x).val.testBit (Nat.clog 2 (Fintype.card X) + j.val)
+          else (Fintype.equivFin Y y).val.testBit
+            (Nat.clog 2 (Fintype.card X) + j.val - Nat.clog 2 (Fintype.card X)))
+        then 2 ^ j.val else 0) = (Fintype.equivFin Y y).val :=
     sum_testBit_two_pow (decodeFin_eq_helper y) fun j ↦ by
-      have hnot : ¬ Nat.clog 2 (Fintype.card X) + j.1 < Nat.clog 2 (Fintype.card X) :=
+      have hnot : ¬ Nat.clog 2 (Fintype.card X) + j.val < Nat.clog 2 (Fintype.card X) :=
         Nat.not_lt.mpr (Nat.le_add_right _ _)
       simp [hnot]
-  simp only [hmX, hmY, (Fintype.equivFin X x).2, (Fintype.equivFin Y y).2, ↓reduceDIte,
+  simp only [hmX, hmY, (Fintype.equivFin X x).isLt, (Fintype.equivFin Y y).isLt, ↓reduceDIte,
     Fin.eta, Equiv.symm_apply_apply]
 
 /-- Canonical $(\lceil \log_2 |X| \rceil + \lceil \log_2 |Z| \rceil)$-bit interactive protocol
@@ -392,47 +399,47 @@ remaining $\lceil \log_2 |Z| \rceil$ rounds, and the decoder recovers $g(x, y)$.
 noncomputable def InteractiveProtocol.ofAliceBobFun [Fintype X] [Fintype Z] [Nonempty Z]
     (g : X → Y → Z) :
     InteractiveProtocol X Y Z (Nat.clog 2 (Fintype.card X) + Nat.clog 2 (Fintype.card Z)) where
-  aliceSpeaks t _ := decide (t.1 < Nat.clog 2 (Fintype.card X))
+  aliceSpeaks t _ := decide (t.val < Nat.clog 2 (Fintype.card X))
   aliceBit t x _ :=
-    if _ : t.1 < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).1.testBit t.1
+    if _ : t.val < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).val.testBit t.val
     else false
   bobBit t y hist :=
-    if ht : Nat.clog 2 (Fintype.card X) ≤ t.1 then
+    if ht : Nat.clog 2 (Fintype.card X) ≤ t.val then
       if hx : 0 < Fintype.card X then
         let τ₁ := prefixTranscript ht hist
-        let mX := ∑ i : Fin (Nat.clog 2 (Fintype.card X)), if τ₁ i then 2 ^ i.1 else 0
+        let mX := ∑ i : Fin (Nat.clog 2 (Fintype.card X)), if τ₁ i then 2 ^ i.val else 0
         let x₀ := if hmX : mX < Fintype.card X then (Fintype.equivFin X).symm ⟨mX, hmX⟩
           else @Classical.arbitrary X (Fintype.card_pos_iff.mp hx)
-        (Fintype.equivFin Z (g x₀ y)).1.testBit (t.1 - Nat.clog 2 (Fintype.card X))
+        (Fintype.equivFin Z (g x₀ y)).val.testBit (t.val - Nat.clog 2 (Fintype.card X))
       else false
     else false
   out τ :=
     let mZ := ∑ j : Fin (Nat.clog 2 (Fintype.card Z)),
-      if τ ⟨Nat.clog 2 (Fintype.card X) + j.1, Nat.add_lt_add_left j.2 _⟩ then 2 ^ j.1 else 0
+      if τ ⟨Nat.clog 2 (Fintype.card X) + j.val, Nat.add_lt_add_left j.isLt _⟩ then 2 ^ j.val else 0
     if hmZ : mZ < Fintype.card Z then (Fintype.equivFin Z).symm ⟨mZ, hmZ⟩
     else Classical.arbitrary Z
 
 /-- Definitional equality unfolding `InteractiveProtocol.ofAliceBobFun`. -/
 lemma InteractiveProtocol.ofAliceBobFun_def [Fintype X] [Fintype Z] [Nonempty Z] (g : X → Y → Z) :
     InteractiveProtocol.ofAliceBobFun g =
-      { aliceSpeaks := fun t _ ↦ decide (t.1 < Nat.clog 2 (Fintype.card X))
+      { aliceSpeaks := fun t _ ↦ decide (t.val < Nat.clog 2 (Fintype.card X))
         aliceBit := fun t x _ ↦
-          if _ : t.1 < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).1.testBit t.1
+          if _ : t.val < Nat.clog 2 (Fintype.card X) then (Fintype.equivFin X x).val.testBit t.val
           else false
         bobBit := fun t y hist ↦
-          if ht : Nat.clog 2 (Fintype.card X) ≤ t.1 then
+          if ht : Nat.clog 2 (Fintype.card X) ≤ t.val then
             if hx : 0 < Fintype.card X then
               let τ₁ := prefixTranscript ht hist
-              let mX := ∑ i : Fin (Nat.clog 2 (Fintype.card X)), if τ₁ i then 2 ^ i.1 else 0
+              let mX := ∑ i : Fin (Nat.clog 2 (Fintype.card X)), if τ₁ i then 2 ^ i.val else 0
               let x₀ := if hmX : mX < Fintype.card X then (Fintype.equivFin X).symm ⟨mX, hmX⟩
                 else @Classical.arbitrary X (Fintype.card_pos_iff.mp hx)
-              (Fintype.equivFin Z (g x₀ y)).1.testBit (t.1 - Nat.clog 2 (Fintype.card X))
+              (Fintype.equivFin Z (g x₀ y)).val.testBit (t.val - Nat.clog 2 (Fintype.card X))
             else false
           else false
         out := fun τ ↦
           let mZ := ∑ j : Fin (Nat.clog 2 (Fintype.card Z)),
-            if τ ⟨Nat.clog 2 (Fintype.card X) + j.1, Nat.add_lt_add_left j.2 _⟩
-            then 2 ^ j.1 else 0
+            if τ ⟨Nat.clog 2 (Fintype.card X) + j.val, Nat.add_lt_add_left j.isLt _⟩
+            then 2 ^ j.val else 0
           if hmZ : mZ < Fintype.card Z then (Fintype.equivFin Z).symm ⟨mZ, hmZ⟩
           else Classical.arbitrary Z } := by rfl
 
@@ -444,35 +451,35 @@ lemma InteractiveProtocol.ofAliceBobFun_def [Fintype X] [Fintype Z] [Nonempty Z]
   let bFn : Y → (Fin (Nat.clog 2 (Fintype.card X)) → Bool) →
       Fin (Nat.clog 2 (Fintype.card Z)) → Bool :=
     fun y τ₁ j ↦
-      let mX := ∑ i : Fin (Nat.clog 2 (Fintype.card X)), if τ₁ i then 2 ^ i.1 else 0
+      let mX := ∑ i : Fin (Nat.clog 2 (Fintype.card X)), if τ₁ i then 2 ^ i.val else 0
       let x₀ := if hmX : mX < Fintype.card X then (Fintype.equivFin X).symm ⟨mX, hmX⟩
         else @Classical.arbitrary X ⟨x⟩
-      (Fintype.equivFin Z (g x₀ y)).1.testBit j.1
+      (Fintype.equivFin Z (g x₀ y)).val.testBit j.val
   rw [twoPhase_run (Nat.clog 2 (Fintype.card X)) (Nat.clog 2 (Fintype.card Z))
     (InteractiveProtocol.ofAliceBobFun g)
-    (fun x i ↦ (Fintype.equivFin X x).1.testBit i.1) bFn
+    (fun x i ↦ (Fintype.equivFin X x).val.testBit i.val) bFn
     (fun _ _ ↦ rfl)
     (fun t ht x _ ↦ by simp [InteractiveProtocol.ofAliceBobFun, ht])
     (fun t ht y hist ↦ by simp [InteractiveProtocol.ofAliceBobFun, ht, hcx, bFn])]
   have hmX :
       (∑ i : Fin (Nat.clog 2 (Fintype.card X)),
-        if (Fintype.equivFin X x).1.testBit i.1 then 2 ^ i.1 else 0) =
-        (Fintype.equivFin X x).1 :=
+        if (Fintype.equivFin X x).val.testBit i.val then 2 ^ i.val else 0) =
+        (Fintype.equivFin X x).val :=
     sum_testBit_two_pow (decodeFin_eq_helper x) fun _ ↦ rfl
   have hmZ :
       (∑ j : Fin (Nat.clog 2 (Fintype.card Z)),
-        if (if ht : Nat.clog 2 (Fintype.card X) + j.1 < Nat.clog 2 (Fintype.card X) then
-            (Fintype.equivFin X x).1.testBit (Nat.clog 2 (Fintype.card X) + j.1)
-          else bFn y (fun i ↦ (Fintype.equivFin X x).1.testBit i.1)
-            ⟨Nat.clog 2 (Fintype.card X) + j.1 - Nat.clog 2 (Fintype.card X), by omega⟩)
-        then 2 ^ j.1 else 0) = (Fintype.equivFin Z (g x y)).1 :=
+        if (if ht : Nat.clog 2 (Fintype.card X) + j.val < Nat.clog 2 (Fintype.card X) then
+            (Fintype.equivFin X x).val.testBit (Nat.clog 2 (Fintype.card X) + j.val)
+          else bFn y (fun i ↦ (Fintype.equivFin X x).val.testBit i.val)
+            ⟨Nat.clog 2 (Fintype.card X) + j.val - Nat.clog 2 (Fintype.card X), by omega⟩)
+        then 2 ^ j.val else 0) = (Fintype.equivFin Z (g x y)).val :=
     sum_testBit_two_pow (decodeFin_eq_helper (g x y)) fun j ↦ by
-      have hnot : ¬ Nat.clog 2 (Fintype.card X) + j.1 < Nat.clog 2 (Fintype.card X) :=
+      have hnot : ¬ Nat.clog 2 (Fintype.card X) + j.val < Nat.clog 2 (Fintype.card X) :=
         Nat.not_lt.mpr (Nat.le_add_right _ _)
-      simp only [hnot, ↓reduceDIte, bFn, hmX, (Fintype.equivFin X x).2, Fin.eta,
+      simp only [hnot, ↓reduceDIte, bFn, hmX, (Fintype.equivFin X x).isLt, Fin.eta,
         Equiv.symm_apply_apply, Nat.add_sub_cancel_left]
   dsimp only [InteractiveProtocol.ofAliceBobFun]
-  simp only [hmZ, (Fintype.equivFin Z (g x y)).2, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply]
+  simp only [hmZ, (Fintype.equivFin Z (g x y)).isLt, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply]
 
 end ProtocolPaddingAndEncoding
 
@@ -932,10 +939,10 @@ indicator bits $\mathbf{1}_{i \in A}$ for $i \in [n]$, Bob reconstructs $A$ and 
 answer bit $\mathbf{1}_{A \cap B = \emptyset}$ at round $n$, and the decoder outputs that bit. -/
 def disjProtocol (n : ℕ) :
     InteractiveProtocol (Finset (Fin n)) (Finset (Fin n)) Bool (n + 1) where
-  aliceSpeaks t _ := decide (t.1 < n)
-  aliceBit t A _ := if ht : t.1 < n then decide (⟨t.1, ht⟩ ∈ A) else false
+  aliceSpeaks t _ := decide (t.val < n)
+  aliceBit t A _ := if ht : t.val < n then decide (⟨t.val, ht⟩ ∈ A) else false
   bobBit t B hist :=
-    if ht : n ≤ t.1 then
+    if ht : n ≤ t.val then
       let τ₁ := prefixTranscript ht hist
       decide (Disjoint (Finset.univ.filter fun i : Fin n ↦ τ₁ i = true) B)
     else false
@@ -944,10 +951,10 @@ def disjProtocol (n : ℕ) :
 /-- Definitional equality unfolding `disjProtocol`. -/
 lemma disjProtocol_def (n : ℕ) :
     disjProtocol n =
-      { aliceSpeaks := fun t _ ↦ decide (t.1 < n)
-        aliceBit := fun t A _ ↦ if ht : t.1 < n then decide (⟨t.1, ht⟩ ∈ A) else false
+      { aliceSpeaks := fun t _ ↦ decide (t.val < n)
+        aliceBit := fun t A _ ↦ if ht : t.val < n then decide (⟨t.val, ht⟩ ∈ A) else false
         bobBit := fun t B hist ↦
-          if ht : n ≤ t.1 then
+          if ht : n ≤ t.val then
             let τ₁ := prefixTranscript ht hist
             decide (Disjoint (Finset.univ.filter fun i : Fin n ↦ τ₁ i = true) B)
           else false
@@ -1145,7 +1152,7 @@ private lemma half_le_distError_unifBoolProd_eqFun_one (P : InteractiveProtocol 
         ↓reduceIte] <;> norm_num
 
 private def eqBoolTwoBitProtocol : InteractiveProtocol Bool Bool Bool 2 where
-  aliceSpeaks t _ := decide (t.1 < 1)
+  aliceSpeaks t _ := decide (t.val < 1)
   aliceBit _ x _ := x
   bobBit _ y _ := y
   out τ := decide (τ 0 = τ 1)

@@ -34,6 +34,12 @@ $\sigma$-finite Borel measure $\mu_q$ with orthogonal-complement slice disintegr
   `EuclideanSpace.AffineGrassmannian.measurePreserving_rotAct`,
   `EuclideanSpace.AffineGrassmannian.measurePreserving_mapLinearIsometryEquiv`,
   `EuclideanSpace.AffineGrassmannian.measurePreserving_vadd`
+
+## References
+
+* Emil Dare, Markus Kiderlen, Christoph Thäle, *A Blaschke–Petkantschin formula for linear and
+  affine subspaces with application to intersection probabilities*, arXiv:2404.14253 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -760,7 +766,7 @@ section InvariantMeasure
 private def submoduleMapLinearIsometryEquiv {E F : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     (U : E ≃ₗᵢ[ℝ] F) (M : Submodule ℝ E) : M ≃ₗᵢ[ℝ] M.map U.toLinearMap :=
-  ⟨LinearEquiv.submoduleMap U.toLinearEquiv M, fun x ↦ U.norm_map x.1⟩
+  ⟨LinearEquiv.submoduleMap U.toLinearEquiv M, fun x ↦ U.norm_map x.val⟩
 
 private def orthActOrthEquiv {n q : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (L : Grassmannian n q) :
@@ -774,18 +780,18 @@ private def orthActOrthEquiv {n q : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ
 private lemma coe_orthActOrthEquiv {n q : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (L : Grassmannian n q) (y : L.toSubmoduleᗮ) :
     (orthActOrthEquiv Q L y : EuclideanSpace ℝ (Fin n)) =
-      MeasureTheory.orthToLinearIsometryEquiv Q y.1 := rfl
+      MeasureTheory.orthToLinearIsometryEquiv Q y.val := rfl
 
 private def measureParamMap (n q : ℕ) (hq : q ≤ n)
     (p : Matrix.orthogonalGroup (Fin n) ℝ × (Grassmannian.stdCoord n q hq).toSubmoduleᗮ) :
     AffineGrassmannian n q :=
-  orthAct p.1 (mkOfPoint (Grassmannian.stdCoord n q hq) p.2.1)
+  orthAct p.1 (mkOfPoint (Grassmannian.stdCoord n q hq) p.2.val)
 
 private lemma continuous_measureParamMap (n q : ℕ) (hq : q ≤ n) :
     Continuous (measureParamMap n q hq) :=
   (continuous_orthAct n q).comp (continuous_fst.prodMk
     ((continuous_mkOfPoint n q).comp (continuous_const.prodMk
-      (continuous_subtype_val.comp continuous_snd))))
+      (continuous_subtypeVal.comp continuous_snd))))
 
 /-- Canonical Euclidean motion-invariant Borel measure $\mu_q$ on `AffineGrassmannian n q`. -/
 def measure (n q : ℕ) (hq : q ≤ n) : Measure (AffineGrassmannian n q) :=
@@ -797,13 +803,13 @@ theorem measure_def (n q : ℕ) (hq : q ≤ n) :
     measure n q hq =
       ((MeasureTheory.orthogonalHaarProbMeasure n).prod
         (volume : Measure (Grassmannian.stdCoord n q hq).toSubmoduleᗮ)).map
-        (fun p ↦ orthAct p.1 (mkOfPoint (Grassmannian.stdCoord n q hq) p.2.1)) := by rfl
+        (fun p ↦ orthAct p.1 (mkOfPoint (Grassmannian.stdCoord n q hq) p.2.val)) := by rfl
 
 private lemma norm_orthBasepoint_measureParamMap {n q : ℕ} (hq : q ≤ n)
     (p : Matrix.orthogonalGroup (Fin n) ℝ × (Grassmannian.stdCoord n q hq).toSubmoduleᗮ) :
     ‖(measureParamMap n q hq p).orthBasepoint‖ = ‖p.2‖ := by
   rw [measureParamMap, orthBasepoint_orthAct, LinearIsometryEquiv.norm_map,
-    orthBasepoint_mkOfPoint, Submodule.starProjection_eq_self_iff.mpr p.2.2]; rfl
+    orthBasepoint_mkOfPoint, Submodule.starProjection_eq_self_iff.mpr p.2.property]; rfl
 
 /-- `measure n q hq` is a $\sigma$-finite Borel measure on `AffineGrassmannian n q`. -/
 instance instSigmaFiniteMeasure (n q : ℕ) (hq : q ≤ n) : SigmaFinite (measure n q hq) := by
@@ -829,16 +835,16 @@ instance instSigmaFiniteMeasure (n q : ℕ) (hq : q ≤ n) : SigmaFinite (measur
       exact ⟨k, hk.trans (lt_add_one (k : ℝ))⟩ }⟩⟩
 
 private def orthSliceMeasure {n q : ℕ} (L : Grassmannian n q) : Measure (AffineGrassmannian n q) :=
-  (volume : Measure L.toSubmoduleᗮ).map (fun x ↦ mkOfPoint L x.1)
+  (volume : Measure L.toSubmoduleᗮ).map (fun x ↦ mkOfPoint L x.val)
 
 private lemma orthSliceMeasure_orthAct {n q : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (L : Grassmannian n q) :
     orthSliceMeasure (Grassmannian.orthAct Q L) = (orthSliceMeasure L).map (orthAct Q) := by
   have hm1 : Measurable fun x : (Grassmannian.orthAct Q L).toSubmoduleᗮ ↦
-      mkOfPoint (Grassmannian.orthAct Q L) x.1 :=
-    ((continuous_mkOfPoint n q).comp (continuous_const.prodMk continuous_subtype_val)).measurable
-  have hm2 : Measurable fun x : L.toSubmoduleᗮ ↦ mkOfPoint L x.1 :=
-    ((continuous_mkOfPoint n q).comp (continuous_const.prodMk continuous_subtype_val)).measurable
+      mkOfPoint (Grassmannian.orthAct Q L) x.val :=
+    ((continuous_mkOfPoint n q).comp (continuous_const.prodMk continuous_subtypeVal)).measurable
+  have hm2 : Measurable fun x : L.toSubmoduleᗮ ↦ mkOfPoint L x.val :=
+    ((continuous_mkOfPoint n q).comp (continuous_const.prodMk continuous_subtypeVal)).measurable
   have hmQ : Measurable (orthAct Q : AffineGrassmannian n q → AffineGrassmannian n q) :=
     ((continuous_orthAct n q).comp (continuous_const.prodMk continuous_id)).measurable
   rw [orthSliceMeasure, orthSliceMeasure, ← (orthActOrthEquiv Q L).measurePreserving.map_eq,
@@ -860,7 +866,7 @@ private lemma volume_closedBall_submodule {V : Type*} [NormedAddCommGroup V]
 private lemma measurable_lintegral_subspace_family {α : Type*} [MeasurableSpace α] {n d : ℕ}
     {W : α → Grassmannian n d} (hW : Measurable W) {F : α × EuclideanSpace ℝ (Fin n) → ℝ≥0∞}
     (hF : Measurable F) :
-    Measurable fun a : α ↦ ∫⁻ x : (W a).toSubmodule, F (a, x.1) ∂volume := by
+    Measurable fun a : α ↦ ∫⁻ x : (W a).toSubmodule, F (a, x.val) ∂volume := by
   let P : α × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) :=
     fun p ↦ (W p.1).starProjection p.2
   have hP : Measurable P :=
@@ -872,7 +878,7 @@ private lemma measurable_lintegral_subspace_family {α : Type*} [MeasurableSpace
     measurableSet_le (continuous_norm.measurable.comp (measurable_snd.sub hP)) measurable_const
   let G : α × EuclideanSpace ℝ (Fin n) → ℝ≥0∞ := A.indicator fun p ↦ F (p.1, P p)
   have hG : Measurable G := (hF.comp (measurable_fst.prodMk hP)).indicator hA
-  have heq : (fun a : α ↦ ∫⁻ x : (W a).toSubmodule, F (a, x.1) ∂volume) =
+  have heq : (fun a : α ↦ ∫⁻ x : (W a).toSubmodule, F (a, x.val) ∂volume) =
       fun a ↦ ENNReal.ofReal (unitBallVolume (n - d))⁻¹ *
         ∫⁻ z : EuclideanSpace ℝ (Fin n), G (a, z) ∂volume := by
     funext a
@@ -884,18 +890,18 @@ private lemma measurable_lintegral_subspace_family {α : Type*} [MeasurableSpace
       rw [← Measure.volume_eq_prod]
       exact (WithLp.volume_preserving_ofLp L.toSubmodule L.toSubmoduleᗮ).comp
         L.toSubmodule.orthogonalDecomposition.measurePreserving
-    let f1 : L.toSubmodule → ℝ≥0∞ := fun x ↦ F (a, x.1)
+    let f1 : L.toSubmodule → ℝ≥0∞ := fun x ↦ F (a, x.val)
     let f2 : L.toSubmoduleᗮ → ℝ≥0∞ := (Metric.closedBall (0 : L.toSubmoduleᗮ) 1).indicator 1
-    have hf1 : Measurable f1 := hF.comp (measurable_const.prodMk measurable_subtype_coe)
+    have hf1 : Measurable f1 := hF.comp (measurable_const.prodMk measurable_subtypeVal)
     have hf2 : Measurable f2 := measurable_const.indicator Metric.isClosed_closedBall.measurableSet
     have hdec : ∀ z : EuclideanSpace ℝ (Fin n), G (a, z) = f1 (φ z).1 * f2 (φ z).2 := fun z ↦ by
-      have hz : z = (φ z).1.1 + (φ z).2.1 := by simp [φ]
-      have hpr : L.starProjection z = (φ z).1.1 := by
+      have hz : z = (φ z).1.val + (φ z).2.val := by simp [φ]
+      have hpr : L.starProjection z = (φ z).1.val := by
         conv_lhs => rw [hz]
         rw [Grassmannian.starProjection_def, map_add,
-          Submodule.starProjection_eq_self_iff.mpr (φ z).1.2,
-          starProjection_eq_zero_iff_mem_orth.mpr (φ z).2.2, add_zero]
-      have horth : z - L.starProjection z = (φ z).2.1 := by
+          Submodule.starProjection_eq_self_iff.mpr (φ z).1.property,
+          starProjection_eq_zero_iff_mem_orth.mpr (φ z).2.property, add_zero]
+      have horth : z - L.starProjection z = (φ z).2.val := by
         rw [hpr]
         exact sub_eq_of_eq_add' hz
       by_cases hmem : (φ z).2 ∈ Metric.closedBall (0 : L.toSubmoduleᗮ) 1
@@ -904,7 +910,7 @@ private lemma measurable_lintegral_subspace_family {α : Type*} [MeasurableSpace
           rw [horth]; simpa [Metric.mem_closedBall, dist_zero_right] using hmem
         dsimp only [G, f1, f2]
         rw [Set.indicator_of_mem hA_mem, Set.indicator_of_mem hmem, Pi.one_apply, mul_one]
-        change F (a, L.starProjection z) = F (a, (φ z).1.1); rw [hpr]
+        change F (a, L.starProjection z) = F (a, (φ z).1.val); rw [hpr]
       · have hA_nmem : (a, z) ∉ A := by
           change ¬ ‖z - L.starProjection z‖ ≤ 1
           rw [horth]; simpa [Metric.mem_closedBall, dist_zero_right] using hmem
@@ -940,11 +946,11 @@ private lemma measurable_orthSliceMeasure {n q : ℕ} :
     have hmeas := measurable_lintegral_subspace_family (W := Grassmannian.orthComplEquiv hqn)
       (Grassmannian.orthComplEquiv hqn).continuous.measurable hF
     have heq : (fun L : Grassmannian n q ↦ orthSliceMeasure L s) =
-        fun L ↦ ∫⁻ x : (Grassmannian.orthComplEquiv hqn L).toSubmodule, F (L, x.1) ∂volume := by
+        fun L ↦ ∫⁻ x : (Grassmannian.orthComplEquiv hqn L).toSubmodule, F (L, x.val) ∂volume := by
       funext L
-      have hm0 : Measurable fun x : L.toSubmoduleᗮ ↦ mkOfPoint L x.1 :=
+      have hm0 : Measurable fun x : L.toSubmoduleᗮ ↦ mkOfPoint L x.val :=
         ((continuous_mkOfPoint n q).comp
-          (continuous_const.prodMk continuous_subtype_val)).measurable
+          (continuous_const.prodMk continuous_subtypeVal)).measurable
       rw [orthSliceMeasure, ← lintegral_indicator_one hs,
         lintegral_map (f := s.indicator 1) (measurable_const.indicator hs) hm0]; rfl
     rwa [heq]
@@ -958,7 +964,7 @@ private lemma measurable_orthSliceMeasure {n q : ℕ} :
 theorem measurable_lintegral_orthBasepoint {n q : ℕ}
     {f : AffineGrassmannian n q → ℝ≥0∞} (hf : Measurable f) :
     Measurable fun L : Grassmannian n q ↦
-      ∫⁻ x : L.toSubmoduleᗮ, f (mkOfPoint L x.1) ∂volume := by
+      ∫⁻ x : L.toSubmoduleᗮ, f (mkOfPoint L x.val) ∂volume := by
   by_cases hqn : q ≤ n
   · exact measurable_lintegral_subspace_family (W := Grassmannian.orthComplEquiv hqn)
       (Grassmannian.orthComplEquiv hqn).continuous.measurable
@@ -984,8 +990,8 @@ private lemma bind_orthSliceMeasure_eq_measure {n q : ℕ} (hq : q ≤ n) :
   refine lintegral_congr fun Q ↦ ?_
   have hmQ : Measurable (orthAct Q : AffineGrassmannian n q → AffineGrassmannian n q) :=
     ((continuous_orthAct n q).comp (continuous_const.prodMk continuous_id)).measurable
-  have hm0 : Measurable fun y : L₀.toSubmoduleᗮ ↦ mkOfPoint L₀ y.1 :=
-    ((continuous_mkOfPoint n q).comp (continuous_const.prodMk continuous_subtype_val)).measurable
+  have hm0 : Measurable fun y : L₀.toSubmoduleᗮ ↦ mkOfPoint L₀ y.val :=
+    ((continuous_mkOfPoint n q).comp (continuous_const.prodMk continuous_subtypeVal)).measurable
   rw [orthSliceMeasure_orthAct Q L₀, Measure.map_apply hmQ hs, orthSliceMeasure,
     Measure.map_apply hm0 (hmQ hs), Set.preimage_preimage]; rfl
 
@@ -995,20 +1001,20 @@ theorem lintegral_measure {n q : ℕ} (hq : q ≤ n)
     {f : AffineGrassmannian n q → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ E, f E ∂measure n q hq =
       ∫⁻ L : Grassmannian n q,
-        (∫⁻ x : L.toSubmoduleᗮ, f (mkOfPoint L x.1) ∂volume)
+        (∫⁻ x : L.toSubmoduleᗮ, f (mkOfPoint L x.val) ∂volume)
         ∂Grassmannian.probMeasure n q hq := by
   have hκ : Measurable (orthSliceMeasure (n := n) (q := q)) := measurable_orthSliceMeasure
   rw [← bind_orthSliceMeasure_eq_measure hq,
     Measure.lintegral_bind hκ.aemeasurable hf.aemeasurable]
   exact lintegral_congr fun L ↦ lintegral_map hf
-    ((continuous_mkOfPoint n q).comp (continuous_const.prodMk continuous_subtype_val)).measurable
+    ((continuous_mkOfPoint n q).comp (continuous_const.prodMk continuous_subtypeVal)).measurable
 
 /-- Canonical disintegration (Bochner `integral` form) of `measure n q hq`. -/
 theorem integral_measure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n q : ℕ}
     (hq : q ≤ n) {f : AffineGrassmannian n q → F} (hf : Integrable f (measure n q hq)) :
     ∫ E, f E ∂measure n q hq =
       ∫ L : Grassmannian n q,
-        (∫ x : L.toSubmoduleᗮ, f (mkOfPoint L x.1) ∂volume)
+        (∫ x : L.toSubmoduleᗮ, f (mkOfPoint L x.val) ∂volume)
         ∂Grassmannian.probMeasure n q hq := by
   let η : ProbabilityTheory.Kernel (Grassmannian n q) (AffineGrassmannian n q) :=
     ⟨orthSliceMeasure, measurable_orthSliceMeasure⟩
@@ -1023,7 +1029,7 @@ theorem integral_measure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] 
   refine integral_congr_ae ?_; filter_upwards [hf'.ae_of_comp] with L hL
   exact integral_map
     ((continuous_mkOfPoint n q).comp
-      (continuous_const.prodMk continuous_subtype_val)).measurable.aemeasurable
+      (continuous_const.prodMk continuous_subtypeVal)).measurable.aemeasurable
     hL.aestronglyMeasurable
 
 /-- `orthAct Q` preserves `measure n q hq` for every `Q ∈ O(n)`. -/
@@ -1075,15 +1081,16 @@ theorem measurePreserving_vadd {n q : ℕ} (hq : q ≤ n) (v : EuclideanSpace �
     have hslice : ∀ L : Grassmannian n q, (orthSliceMeasure L).map (vadd v) = orthSliceMeasure L :=
       fun L ↦ by
         let w : L.toSubmoduleᗮ := ⟨L.toSubmoduleᗮ.starProjection v, starProjection_apply_mem _ v⟩
-        have hm0 : Measurable fun x : L.toSubmoduleᗮ ↦ mkOfPoint L x.1 :=
+        have hm0 : Measurable fun x : L.toSubmoduleᗮ ↦ mkOfPoint L x.val :=
           ((continuous_mkOfPoint n q).comp
-            (continuous_const.prodMk continuous_subtype_val)).measurable
-        have hcomp : vadd v ∘ (fun x : L.toSubmoduleᗮ ↦ mkOfPoint L x.1) =
-            (fun x : L.toSubmoduleᗮ ↦ mkOfPoint L x.1) ∘ (w + ·) := by
+            (continuous_const.prodMk continuous_subtypeVal)).measurable
+        have hcomp : vadd v ∘ (fun x : L.toSubmoduleᗮ ↦ mkOfPoint L x.val) =
+            (fun x : L.toSubmoduleᗮ ↦ mkOfPoint L x.val) ∘ (w + ·) := by
           funext x
           rw [Function.comp_apply, Function.comp_apply, vadd_mkOfPoint, mkOfPoint_eq_iff]
           exact ⟨rfl, by
-            rw [map_add, Submodule.coe_add, map_add, Submodule.starProjection_eq_self_iff.mpr w.2]⟩
+            rw [map_add, Submodule.coe_add, map_add, Submodule.starProjection_eq_self_iff.mpr
+                w.property]⟩
         rw [orthSliceMeasure, Measure.map_map hmv hm0, hcomp,
           ← Measure.map_map hm0 (measurable_const_add w), map_add_left_eq_self]
     rw [← bind_orthSliceMeasure_eq_measure hq,

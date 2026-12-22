@@ -37,10 +37,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * `PaperLib.Ring.coe_centralIdempotents_symmDiff`,
   `PaperLib.Ring.exists_nontrivial_centralIdempotent_prod_zmod_two`: symmetric difference coercion
   and nontriviality witness for `TauCeti.centralIdempotents`.
-* `PaperLib.Ring.mul_add_one_sub_mul_of_mem_centralIdempotents`,
-  `PaperLib.Ring.pow_add_one_sub_mul_of_mem_centralIdempotents`,
+* `PaperLib.Ring.pow_add_one_sub_mul_of_mem_centralIdempotents`,
   `PaperLib.Ring.isUnit_mul_add_one_sub_mul_iff`, `PaperLib.Ring.isUnit_mul_add_one_sub_mul`:
-  noncommutative Peirce arithmetic, positive powers, and corner unit characterizations.
+  noncommutative Peirce positive powers and corner unit characterizations.
 * `PaperLib.IsIdempotentElem.symmDiff`, `PaperLib.IsIdempotentElem.unitsInvPart_trans`,
   `PaperLib.IsIdempotentElem.unitsInvPart_comp`,
   `PaperLib.IsIdempotentElem.unitsInvPart_eq_self_iff`,
@@ -53,17 +52,13 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `PaperLib.Prod.sumSubLinearEquiv_sq`: Jacobson's `Ring.inverse` formula and `ℤ`
   counterexample, Cline's quasiregular shift, smooth numeral invertibility, and square of the
   Hadamard transform.
-* `PaperLib.Ring.isUnit_one_add_iff_isUnit_one_sub`,
-  `PaperLib.Ring.cayleyParam_eq_mul_inverse_one_sub_mul`,
-  `PaperLib.Ring.cayleyParam_eq_mul_one_add_mul_inverse_one_sub`,
-  `PaperLib.Ring.isUnit_one_sub_mul_of_isUnit_add`,
-  `PaperLib.Ring.cayleyCoord_eq_neg_one_add_mul_mul_inverse`, `PaperLib.Ring.map_cayleyParam`,
-  `PaperLib.Ring.map_cayleyCoord`, `PaperLib.Ring.units_conj_cayleyParam`,
+* `PaperLib.Ring.cayleyParam_eq_mul_inverse_one_sub_mul`,
+  `PaperLib.Ring.map_cayleyParam`, `PaperLib.Ring.units_conj_cayleyParam`,
   `PaperLib.Ring.units_conj_cayleyCoord`, `PaperLib.Ring.star_cayleyParam_eq_neg_iff`,
   `PaperLib.Ring.exists_star_cayleyParam_skew_matrix_rat`,
-  `PaperLib.Ring.exists_star_cayleyParam_not_skew_matrix_rat`: rational normal forms,
-  functoriality, inner-conjugation equivariance, and star compatibility of `TauCeti.cayleyParam`
-  and `TauCeti.cayleyCoord` with `Matrix (Fin 4) (Fin 4) ℚ` witnesses.
+  `PaperLib.Ring.exists_star_cayleyParam_not_skew_matrix_rat`: left-inverse rational normal form,
+  ring-homomorphism naturality, inner-conjugation equivariance, and star compatibility of
+  `TauCeti.cayleyParam` and `TauCeti.cayleyCoord` with `Matrix (Fin 4) (Fin 4) ℚ` witnesses.
 
 ## References
 
@@ -76,6 +71,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * G. Shi, J. Chen, T. Li, and M. Zhou, *Jacobson's lemma and Cline's formula for generalized
   inverses in a ring with involution*, Communications in Algebra **48** (2020), no. 9,
   3948--3961, doi:10.1080/00927872.2020.1752226.
+* Huanyin Chen, Marjan Sheibani, *Generalized Cline's formula and Jacobson's lemma in a ring*,
+  arXiv:2110.00922 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -115,12 +112,13 @@ theorem coe_centralIdempotents_symmDiff (e f : centralIdempotents R) :
     ((symmDiff e f : centralIdempotents R) : R) = (e : R) + f - 2 * (e * f) := by
   rw [symmDiff_def, coe_centralIdempotents_sup, coe_centralIdempotents_sdiff,
     coe_centralIdempotents_sdiff]
-  have hef := mul_comm_of_mem_centralIdempotents e.2 f
+  have hef := mul_comm_of_mem_centralIdempotents e.property f
   have horth : ((e : R) * (1 - f)) * ((f : R) * (1 - e)) = 0 := by
     calc ((e : R) * (1 - f)) * ((f : R) * (1 - e))
         = (e : R) * ((1 - f) * f) * (1 - e) := by noncomm_ring
       _ = 0 := by
-          rw [(isIdempotentElem_of_mem_centralIdempotents f.2).one_sub_mul_self, mul_zero, zero_mul]
+          rw [(isIdempotentElem_of_mem_centralIdempotents f.property).one_sub_mul_self, mul_zero,
+              zero_mul]
   rw [horth, sub_zero]
   calc (e : R) * (1 - f) + f * (1 - e)
       = (e : R) - e * f + f - f * e := by noncomm_ring
@@ -143,26 +141,6 @@ section PeirceArithmetic
 
 variable {R : Type*} [Ring R]
 
-/-- **Noncommutative Peirce multiplication**: for any central idempotent `e` in a unital
-associative ring `R`, elements decomposed as `e * x + (1 - e) * y` multiply componentwise. -/
-theorem mul_add_one_sub_mul_of_mem_centralIdempotents {e : R} (he : e ∈ centralIdempotents R)
-    (x y x' y' : R) :
-    (e * x + (1 - e) * y) * (e * x' + (1 - e) * y') = e * (x * x') + (1 - e) * (y * y') := by
-  have he1 := isIdempotentElem_of_mem_centralIdempotents he
-  have hx : x * e = e * x := (mul_comm_of_mem_centralIdempotents he x).symm
-  have hy : y * e = e * y := (mul_comm_of_mem_centralIdempotents he y).symm
-  have hx1 : x * (1 - e) = (1 - e) * x := by rw [mul_sub, mul_one, hx, sub_mul, one_mul]
-  have hy1 : y * (1 - e) = (1 - e) * y := by rw [mul_sub, mul_one, hy, sub_mul, one_mul]
-  calc (e * x + (1 - e) * y) * (e * x' + (1 - e) * y')
-      = e * (x * e) * x' + e * (x * (1 - e)) * y' +
-        (1 - e) * (y * e) * x' + (1 - e) * (y * (1 - e)) * y' := by noncomm_ring
-    _ = (e * e) * (x * x') + (e * (1 - e)) * (x * y') +
-        ((1 - e) * e) * (y * x') + ((1 - e) * (1 - e)) * (y * y') := by
-        rw [hx, hx1, hy, hy1]; noncomm_ring
-    _ = e * (x * x') + (1 - e) * (y * y') := by
-        rw [he1.eq, he1.mul_one_sub_self, he1.one_sub_mul_self, he1.one_sub.eq,
-          zero_mul, zero_mul, add_zero, add_zero]
-
 /-- **Componentwise positive powers along a central idempotent**: for `e ∈ centralIdempotents R`
 and `n ≠ 0`, `(e * x + (1 - e) * y) ^ n = e * x ^ n + (1 - e) * y ^ n`. -/
 theorem pow_add_one_sub_mul_of_mem_centralIdempotents {e : R} (he : e ∈ centralIdempotents R)
@@ -173,7 +151,10 @@ theorem pow_add_one_sub_mul_of_mem_centralIdempotents {e : R} (he : e ∈ centra
   | succ k ih =>
     rcases eq_or_ne k 0 with rfl | hk
     · simp
-    · rw [pow_succ, ih hk, mul_add_one_sub_mul_of_mem_centralIdempotents he, ← pow_succ, ← pow_succ]
+    · rw [pow_succ, ih hk,
+        (isIdempotentElem_of_mem_centralIdempotents he).mul_add_one_sub_mul
+          (mul_comm_of_mem_centralIdempotents he _) (mul_comm_of_mem_centralIdempotents he _),
+        ← pow_succ, ← pow_succ]
 
 /-- At exponent `n = 0`, `e * 1 + (1 - e) * 1 = 1`. -/
 theorem mul_one_add_one_sub_mul_one (e : R) : e * 1 + (1 - e) * 1 = 1 := by simp
@@ -196,23 +177,23 @@ theorem isUnit_mul_add_one_sub_mul_iff {e : R} (he : e ∈ centralIdempotents R)
     IsUnit (e * x + (1 - e) * y) ↔
       (∃ u, e * x * u = e ∧ e * u * x = e) ∧
       (∃ v, (1 - e) * y * v = 1 - e ∧ (1 - e) * v * y = 1 - e) := by
+  have hmul (a b a' b' : R) := (isIdempotentElem_of_mem_centralIdempotents he).mul_add_one_sub_mul
+    (mul_comm_of_mem_centralIdempotents he a) (mul_comm_of_mem_centralIdempotents he b) a' b'
   constructor
   · rintro ⟨w, hw⟩
     have hwd : (↑w⁻¹ : R) = e * ↑w⁻¹ + (1 - e) * ↑w⁻¹ := by noncomm_ring
     have hw1 : e * (x * ↑w⁻¹) + (1 - e) * (y * ↑w⁻¹) = 1 := by
-      rw [← mul_add_one_sub_mul_of_mem_centralIdempotents he, ← hwd, ← hw, Units.mul_inv]
+      rw [← hmul, ← hwd, ← hw, Units.mul_inv]
     have hw2 : e * (↑w⁻¹ * x) + (1 - e) * (↑w⁻¹ * y) = 1 := by
-      rw [← mul_add_one_sub_mul_of_mem_centralIdempotents he, ← hwd, ← hw, Units.inv_mul]
+      rw [← hmul, ← hwd, ← hw, Units.inv_mul]
     obtain ⟨h1a, h1b⟩ := mul_eq_of_peirce_eq_one he hw1
     obtain ⟨h2a, h2b⟩ := mul_eq_of_peirce_eq_one he hw2
     exact ⟨⟨↑w⁻¹, by rwa [← mul_assoc] at h1a, by rwa [← mul_assoc] at h2a⟩,
       ⟨↑w⁻¹, by rwa [← mul_assoc] at h1b, by rwa [← mul_assoc] at h2b⟩⟩
   · rintro ⟨⟨u, hxu, hux⟩, ⟨v, hyv, hvy⟩⟩
     refine ⟨⟨e * x + (1 - e) * y, e * u + (1 - e) * v, ?_, ?_⟩, rfl⟩
-    · rw [mul_add_one_sub_mul_of_mem_centralIdempotents he, ← mul_assoc, hxu, ← mul_assoc, hyv,
-        add_sub_cancel]
-    · rw [mul_add_one_sub_mul_of_mem_centralIdempotents he, ← mul_assoc, hux, ← mul_assoc, hvy,
-        add_sub_cancel]
+    · rw [hmul, ← mul_assoc, hxu, ← mul_assoc, hyv, add_sub_cancel]
+    · rw [hmul, ← mul_assoc, hux, ← mul_assoc, hvy, add_sub_cancel]
 
 /-- **Peirce unit gluing**: if `e` is a central idempotent of `R` and `x, y` are units of `R`, then
 `e * x + (1 - e) * y` is a unit of `R`. -/
@@ -308,7 +289,9 @@ theorem symmDiff_def {e f : R} (he : IsIdempotentElem e) (hf : IsIdempotentElem 
     _root_.IsIdempotentElem.val_unitsInvPart]
   have hinv : ((he.unitsInvPart u)⁻¹ : Rˣ) = (e * u + (1 - e) * ↑u⁻¹ : R) := by
     apply (he.unitsInvPart u).mul_right_inj.mp
-    rw [Units.mul_inv, _root_.IsIdempotentElem.val_unitsInvPart, he.mul_add_one_sub_mul]; simp
+    rw [Units.mul_inv, _root_.IsIdempotentElem.val_unitsInvPart,
+      he.mul_add_one_sub_mul (.all _ _) (.all _ _)]
+    simp
   rw [hinv, _root_.IsIdempotentElem.val_unitsInvPart]; ring
 
 /-- **Pointwise homomorphism law** `τ_e(τ_f(u)) = τ_{e △ f}(u)` for componentwise unit involutions
@@ -550,80 +533,20 @@ variable {A B : Type*} [Ring A] [Ring B]
 private def unitOfSqEqNegOne {j : A} (hj : j * j = -1) : Aˣ :=
   ⟨j, -j, by rw [mul_neg, hj, neg_neg], by rw [neg_mul, hj, neg_neg]⟩
 
-/-- For `j * j = -1` and `j`-antilinear `η` (`η * j = -(j * η)`), `1 + η` is invertible iff
-`1 - η` is invertible. -/
-theorem isUnit_one_add_iff_isUnit_one_sub {j η : A} (hj : j * j = -1) (hη' : η * j = -(j * η)) :
-    IsUnit (1 + η) ↔ IsUnit (1 - η) := by
-  let uj := unitOfSqEqNegOne hj
-  have hconj : (uj : A) * (1 + η) * ↑uj⁻¹ = 1 - η := by
-    change j * (1 + η) * (-j) = 1 - η
-    calc j * (1 + η) * (-j) = -(j * j) - j * (η * j) := by noncomm_ring
-      _ = 1 - j * (-(j * η)) := by rw [hj, hη', neg_neg]
-      _ = 1 + (j * j) * η := by noncomm_ring
-      _ = 1 - η := by rw [hj]; noncomm_ring
-  refine ⟨fun h ↦ hconj ▸ (uj.isUnit.mul h).mul uj⁻¹.isUnit, fun h ↦ ?_⟩
-  have hconj' : ↑uj⁻¹ * (1 - η) * (uj : A) = 1 + η := by rw [← hconj]; simp [mul_assoc]
-  exact hconj' ▸ (uj⁻¹.isUnit.mul h).mul uj.isUnit
-
-/-- **First rational normal form of `TauCeti.cayleyParam`**: for `j * j = -1` and `j`-antilinear
-`η` with `IsUnit (1 + η)`, `cayleyParam j η = j * Ring.inverse (1 - η) * (1 + η)`. -/
+/-- **Left-inverse rational normal form of `TauCeti.cayleyParam`**: for `j * j = -1` and
+`j`-antilinear `η` with `IsUnit (1 + η)`, `cayleyParam j η = j * Ring.inverse (1 - η) * (1 + η)`. -/
 theorem cayleyParam_eq_mul_inverse_one_sub_mul {j η : A} (hj : j * j = -1)
     (hη' : η * j = -(j * η)) (hη : IsUnit (1 + η)) :
     cayleyParam j η = j * _root_.Ring.inverse (1 - η) * (1 + η) := by
   have hη_sub : IsUnit (1 - η) := (isUnit_one_add_iff_isUnit_one_sub hj hη').mp hη
-  have hinter : (1 + η) * j = j * (1 - η) := by
-    calc (1 + η) * j = j + η * j := by noncomm_ring
-      _ = j + -(j * η) := by rw [hη']
-      _ = j * (1 - η) := by noncomm_ring
   have hinv_inter : _root_.Ring.inverse (1 + η) * j = j * _root_.Ring.inverse (1 - η) := by
     apply hη.mul_left_cancel
-    rw [← mul_assoc, _root_.Ring.mul_inverse_cancel _ hη, one_mul, ← mul_assoc, hinter,
-      mul_assoc, _root_.Ring.mul_inverse_cancel _ hη_sub, mul_one]
+    rw [← mul_assoc, _root_.Ring.mul_inverse_cancel _ hη, one_mul, ← mul_assoc,
+      one_add_mul_eq_mul_one_sub hη', mul_assoc, _root_.Ring.mul_inverse_cancel _ hη_sub, mul_one]
   rw [cayleyParam_def, hinv_inter]
 
-/-- **Second rational normal form of `TauCeti.cayleyParam`**: for `j * j = -1` and `j`-antilinear
-`η` with `IsUnit (1 + η)`, `cayleyParam j η = j * (1 + η) * Ring.inverse (1 - η)`. -/
-theorem cayleyParam_eq_mul_one_add_mul_inverse_one_sub {j η : A} (hj : j * j = -1)
-    (hη' : η * j = -(j * η)) (hη : IsUnit (1 + η)) :
-    cayleyParam j η = j * (1 + η) * _root_.Ring.inverse (1 - η) := by
-  have hη_sub : IsUnit (1 - η) := (isUnit_one_add_iff_isUnit_one_sub hj hη').mp hη
-  have hcomm : Commute (1 + η) (1 - η) := by rw [Commute, SemiconjBy]; noncomm_ring
-  have hcomm_inv :
-      _root_.Ring.inverse (1 - η) * (1 + η) = (1 + η) * _root_.Ring.inverse (1 - η) := by
-    obtain ⟨u, hu⟩ := hη_sub
-    rw [← hu] at hcomm ⊢
-    rw [_root_.Ring.inverse_unit]
-    exact hcomm.units_inv_right.symm.eq
-  rw [cayleyParam_eq_mul_inverse_one_sub_mul hj hη' hη, mul_assoc, hcomm_inv, ← mul_assoc]
-
-/-- Whenever `j * j = -1` and `j + J` is invertible, `1 - j * J = -j * (j + J)` is invertible. -/
-theorem isUnit_one_sub_mul_of_isUnit_add {j J : A} (hj : j * j = -1) (hJ : IsUnit (j + J)) :
-    IsUnit (1 - j * J) := by
-  have hfac : -j * (j + J) = 1 - j * J := by
-    calc -j * (j + J) = -(j * j) - j * J := by noncomm_ring
-      _ = 1 - j * J := by rw [hj, neg_neg]
-  exact hfac ▸ (unitOfSqEqNegOne hj).isUnit.neg.mul hJ
-
-/-- **Rational normal form of `TauCeti.cayleyCoord`**: for square roots `j, J` of `-1` with
-`j + J` invertible, `cayleyCoord j J = -(1 + j * J) * Ring.inverse (1 - j * J)`. -/
-theorem cayleyCoord_eq_neg_one_add_mul_mul_inverse {j J : A} (hj : j * j = -1)
-    (hJJ : J * J = -1) (hJ : IsUnit (j + J)) :
-    cayleyCoord j J = -(1 + j * J) * _root_.Ring.inverse (1 - j * J) := by
-  have hfac : 1 - j * J = -j * (j + J) := by
-    rw [show 1 - j * J = -(j * j) - j * J by rw [hj, neg_neg]]; noncomm_ring
-  have h1 : IsUnit (1 - j * J) := isUnit_one_sub_mul_of_isUnit_add hj hJ
-  have hinv : _root_.Ring.inverse (1 - j * J) = _root_.Ring.inverse (j + J) * j := by
-    apply h1.mul_left_cancel; rw [_root_.Ring.mul_inverse_cancel _ h1, hfac]; symm
-    calc -j * (j + J) * (_root_.Ring.inverse (j + J) * j)
-        = -j * ((j + J) * _root_.Ring.inverse (j + J)) * j := by noncomm_ring
-      _ = 1 := by rw [_root_.Ring.mul_inverse_cancel _ hJ, mul_one, neg_mul, hj, neg_neg]
-  have hnum : j - J = -(1 + j * J) * J := by
-    rw [show -(1 + j * J) * J = -J - j * (J * J) by noncomm_ring, hJJ]; noncomm_ring
-  rw [cayleyCoord_def, hnum, mul_assoc,
-    ← inverse_add_mul_eq_mul_inverse_add_of_mul_self_eq_neg_one hj hJJ, ← hinv]
-
 /-- **Naturality of `TauCeti.cayleyParam`** along any unital ring homomorphism when `1 + η` is
-invertible. -/
+invertible (unlike `TauCeti.map_cayleyParam`, which requires a ring isomorphism). -/
 theorem map_cayleyParam {F : Type*} [FunLike F A B] [RingHomClass F A B] (f : F)
     {j η : A} (hη : IsUnit (1 + η)) :
     f (cayleyParam j η) = cayleyParam (f j) (f η) := by
@@ -633,18 +556,6 @@ theorem map_cayleyParam {F : Type*} [FunLike F A B] [RingHomClass F A B] (f : F)
   rw [cayleyParam_def, cayleyParam_def, ← hu, _root_.Ring.inverse_unit, ← hfu,
     _root_.Ring.inverse_unit]
   simp [hu]
-
-/-- **Naturality of `TauCeti.cayleyCoord`** along any unital ring homomorphism when `j + J` is
-invertible. -/
-theorem map_cayleyCoord {F : Type*} [FunLike F A B] [RingHomClass F A B] (f : F)
-    {j J : A} (hJ : IsUnit (j + J)) :
-    f (cayleyCoord j J) = cayleyCoord (f j) (f J) := by
-  obtain ⟨u, hu⟩ := hJ
-  have hfu : ((Units.map (f : A →* B) u : Bˣ) : B) = f j + f J := by
-    change f u = f j + f J; rw [hu, map_add]
-  rw [cayleyCoord_def, cayleyCoord_def, ← hu, _root_.Ring.inverse_unit, ← hfu,
-    _root_.Ring.inverse_unit]
-  simp [map_sub]
 
 private lemma units_conj_ringInverse (u : Aˣ) (x : A) :
     (u : A) * _root_.Ring.inverse x * ↑u⁻¹ = _root_.Ring.inverse ((u : A) * x * ↑u⁻¹) := by
@@ -741,7 +652,7 @@ theorem star_cayleyParam_eq_neg_iff {j η : A} (h2 : IsUnit (2 : A)) (hj : j * j
     have hinter' : (1 - η) * j = j * (1 + η) := by
       rw [sub_mul, one_mul, hη']; noncomm_ring
     rw [hstar_phi, hskew_eta, show 1 + -η = 1 - η from (sub_eq_add_neg 1 η).symm,
-      cayleyParam_eq_mul_one_add_mul_inverse_one_sub hj hη' hη,
+      cayleyParam_eq_mul_mul_inverse hj hη',
       show -(1 - η) * j * _root_.Ring.inverse (1 - η) =
         -((1 - η) * j * _root_.Ring.inverse (1 - η)) by noncomm_ring, hinter']
 

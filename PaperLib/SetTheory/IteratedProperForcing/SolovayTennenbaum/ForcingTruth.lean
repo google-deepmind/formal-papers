@@ -62,22 +62,22 @@ theorem IsGenericFilter.exists_dense_below {pSet leSet one p D : ZFSet.{u}} {G :
     (r ∈ D ∧ ZFSet.pair r p ∈ leSet) ∨
       ∀ w ∈ pSet, ZFSet.pair w r ∈ leSet → ZFSet.pair w p ∉ leSet
   let D' : ZFSet.{u} := pSet.sep Q
-  have hQDef : M.StDef 1 (fun xs ↦ Q (xs 0).1) := by
+  have hQDef : M.StDef 1 (fun xs ↦ Q (xs 0).val) := by
     have h1 : M.StDef 5 (fun xs ↦
-        ((xs 0).1 ∈ (xs 3).1 ∧ ZFSet.pair (xs 0).1 (xs 4).1 ∈ (xs 2).1) ∨
-          ∀ w : M, w.1 ∈ (xs 1).1 → ZFSet.pair w.1 (xs 0).1 ∈ (xs 2).1 →
-            ZFSet.pair w.1 (xs 4).1 ∉ (xs 2).1) :=
+        ((xs 0).val ∈ (xs 3).val ∧ ZFSet.pair (xs 0).val (xs 4).val ∈ (xs 2).val) ∨
+          ∀ w : M, w.val ∈ (xs 1).val → ZFSet.pair w.val (xs 0).val ∈ (xs 2).val →
+            ZFSet.pair w.val (xs 4).val ∉ (xs 2).val) :=
       ((StDef.of_mem 0 3).and ((isDef_pairMem htr).relabel ![0, 4, 2])).or <|
         StDef.all ((StDef.of_mem 0 2).imp (((isDef_pairMem htr).relabel ![0, 1, 3]).imp
           ((isDef_pairMem htr).relabel ![0, 5, 3]).not))
     have h2 : M.StDef 1 (fun xs ↦
-        ((xs 0).1 ∈ D ∧ ZFSet.pair (xs 0).1 p ∈ leSet) ∨
-          ∀ w : M, w.1 ∈ pSet → ZFSet.pair w.1 (xs 0).1 ∈ leSet →
-            ZFSet.pair w.1 p ∉ leSet) :=
+        ((xs 0).val ∈ D ∧ ZFSet.pair (xs 0).val p ∈ leSet) ∨
+          ∀ w : M, w.val ∈ pSet → ZFSet.pair w.val (xs 0).val ∈ leSet →
+            ZFSet.pair w.val p ∉ leSet) :=
       ((((h1.relabel ![4, 0, 1, 2, 3]).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).fix
         ⟨D, hDM⟩).fix ⟨p, hpMem⟩
     exact h2.congr fun xs ↦ or_congr_right
-      ⟨fun h (w : M) hw ↦ h w.1 hw,
+      ⟨fun h (w : M) hw ↦ h w.val hw,
        fun h (w : ZFSet) hw ↦ h ⟨w, htr.mem_of_mem hpM hw⟩ hw⟩
   have hD'M : D' ∈ M := hQDef.sep_mem htr hZF.satisfiesComprehension hpM
   have hD'dense : ∀ q ∈ pSet, ∃ d ∈ D', ZFSet.pair d q ∈ leSet := by
@@ -102,7 +102,7 @@ theorem IsGenericFilter.exists_dense_below {pSet leSet one p D : ZFSet.{u}} {G :
 theorem IsGenericFilter.exists_dense_below_of_isDef {pSet leSet one p : ZFSet.{u}}
     {G : Set ZFSet.{u}} {P : ZFSet.{u} → Prop}
     (hZF : M.IsZFModel) (hP : ZFSet.IsZFForcingPoset pSet leSet one)
-    (hpM : pSet ∈ M) (hleM : leSet ∈ M) (hDef : M.StDef 1 (fun xs ↦ P (xs 0).1))
+    (hpM : pSet ∈ M) (hleM : leSet ∈ M) (hDef : M.StDef 1 (fun xs ↦ P (xs 0).val))
     (hG : M.IsGenericFilter pSet leSet one G) (hpG : p ∈ G)
     (hdense : ∀ q ∈ pSet, ZFSet.pair q p ∈ leSet →
       ∃ d ∈ pSet, ZFSet.pair d q ∈ leSet ∧ P d) :
@@ -118,42 +118,42 @@ private lemma isDef_eqWitness (hZF : M.IsZFModel) {pSet leSet τ₂ σ : ZFSet.{
     (hpM : pSet ∈ M) (hleM : leSet ∈ M) (hτM : τ₂ ∈ M) (hσM : σ ∈ M) :
     M.StDef 1 (fun xs ↦
       ∃ σ' s' : ZFSet.{u}, ZFSet.pair σ' s' ∈ τ₂ ∧ s' ∈ pSet ∧
-        ZFSet.pair (xs 0).1 s' ∈ leSet ∧ ZFSet.StFrcsEq pSet leSet (xs 0).1 σ σ') := by
+        ZFSet.pair (xs 0).val s' ∈ leSet ∧ ZFSet.StFrcsEq pSet leSet (xs 0).val σ σ') := by
   let htr := hZF.isTransitiveClass
   have h5 : M.StDef 5 (fun xs ↦
-      ∃ σ' s' : M, ZFSet.pair σ'.1 s'.1 ∈ (xs 3).1 ∧ s'.1 ∈ (xs 1).1 ∧
-        ZFSet.pair (xs 0).1 s'.1 ∈ (xs 2).1 ∧
-        ZFSet.StFrcsEq (xs 1).1 (xs 2).1 (xs 0).1 (xs 4).1 σ'.1) :=
+      ∃ σ' s' : M, ZFSet.pair σ'.val s'.val ∈ (xs 3).val ∧ s'.val ∈ (xs 1).val ∧
+        ZFSet.pair (xs 0).val s'.val ∈ (xs 2).val ∧
+        ZFSet.StFrcsEq (xs 1).val (xs 2).val (xs 0).val (xs 4).val σ'.val) :=
     StDef.ex (StDef.ex (((isDef_pairMem htr).relabel ![1, 0, 5]).and
       ((StDef.of_mem 0 3).and (((isDef_pairMem htr).relabel ![2, 0, 4]).and
         ((isDef_forcesEq hZF).relabel ![3, 4, 2, 6, 1])))))
   have h1 : M.StDef 1 (fun xs ↦
-      ∃ σ' s' : M, ZFSet.pair σ'.1 s'.1 ∈ τ₂ ∧ s'.1 ∈ pSet ∧
-        ZFSet.pair (xs 0).1 s'.1 ∈ leSet ∧
-        ZFSet.StFrcsEq pSet leSet (xs 0).1 σ σ'.1) :=
+      ∃ σ' s' : M, ZFSet.pair σ'.val s'.val ∈ τ₂ ∧ s'.val ∈ pSet ∧
+        ZFSet.pair (xs 0).val s'.val ∈ leSet ∧
+        ZFSet.StFrcsEq pSet leSet (xs 0).val σ σ'.val) :=
     ((((h5.relabel ![4, 0, 1, 2, 3]).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).fix
       ⟨τ₂, hτM⟩).fix ⟨σ, hσM⟩
   exact h1.congr fun xs ↦
     ⟨fun ⟨σ', s', h1, h2, h3, h4⟩ ↦
       ⟨⟨σ', pair_left_mem htr (htr.mem_of_mem hτM h1)⟩, ⟨s', htr.mem_of_mem hpM h2⟩,
         h1, h2, h3, h4⟩,
-     fun ⟨σ', s', h1, h2, h3, h4⟩ ↦ ⟨σ'.1, s'.1, h1, h2, h3, h4⟩⟩
+     fun ⟨σ', s', h1, h2, h3, h4⟩ ↦ ⟨σ'.val, s'.val, h1, h2, h3, h4⟩⟩
 
 private lemma isDef_eqCounter (hZF : M.IsZFModel) {pSet leSet τ₁ τ₂ : ZFSet.{u}}
     (hpM : pSet ∈ M) (hleM : leSet ∈ M) (h1M : τ₁ ∈ M) (h2M : τ₂ ∈ M) :
     M.StDef 1 (fun xs ↦
-      ∃ σ s : ZFSet.{u}, ZFSet.pair σ s ∈ τ₁ ∧ s ∈ pSet ∧ ZFSet.pair (xs 0).1 s ∈ leSet ∧
-        ∀ r ∈ pSet, ZFSet.pair r (xs 0).1 ∈ leSet →
+      ∃ σ s : ZFSet.{u}, ZFSet.pair σ s ∈ τ₁ ∧ s ∈ pSet ∧ ZFSet.pair (xs 0).val s ∈ leSet ∧
+        ∀ r ∈ pSet, ZFSet.pair r (xs 0).val ∈ leSet →
           ∀ σ' s' : ZFSet.{u}, ZFSet.pair σ' s' ∈ τ₂ → s' ∈ pSet → ZFSet.pair r s' ∈ leSet →
             ¬ ZFSet.StFrcsEq pSet leSet r σ σ') := by
   let htr := hZF.isTransitiveClass
   have h5 : M.StDef 5 (fun xs ↦
-      ∃ σ s : M, ZFSet.pair σ.1 s.1 ∈ (xs 3).1 ∧ s.1 ∈ (xs 1).1 ∧
-        ZFSet.pair (xs 0).1 s.1 ∈ (xs 2).1 ∧
-        ∀ r : M, r.1 ∈ (xs 1).1 → ZFSet.pair r.1 (xs 0).1 ∈ (xs 2).1 →
-          ∀ σ' s' : M, ZFSet.pair σ'.1 s'.1 ∈ (xs 4).1 → s'.1 ∈ (xs 1).1 →
-            ZFSet.pair r.1 s'.1 ∈ (xs 2).1 →
-            ¬ ZFSet.StFrcsEq (xs 1).1 (xs 2).1 r.1 σ.1 σ'.1) :=
+      ∃ σ s : M, ZFSet.pair σ.val s.val ∈ (xs 3).val ∧ s.val ∈ (xs 1).val ∧
+        ZFSet.pair (xs 0).val s.val ∈ (xs 2).val ∧
+        ∀ r : M, r.val ∈ (xs 1).val → ZFSet.pair r.val (xs 0).val ∈ (xs 2).val →
+          ∀ σ' s' : M, ZFSet.pair σ'.val s'.val ∈ (xs 4).val → s'.val ∈ (xs 1).val →
+            ZFSet.pair r.val s'.val ∈ (xs 2).val →
+            ¬ ZFSet.StFrcsEq (xs 1).val (xs 2).val r.val σ.val σ'.val) :=
     StDef.ex (StDef.ex (((isDef_pairMem htr).relabel ![1, 0, 5]).and
       ((StDef.of_mem 0 3).and (((isDef_pairMem htr).relabel ![2, 0, 4]).and
         (StDef.all ((StDef.of_mem 0 4).imp (((isDef_pairMem htr).relabel ![0, 3, 5]).imp
@@ -161,19 +161,20 @@ private lemma isDef_eqCounter (hZF : M.IsZFModel) {pSet leSet τ₁ τ₂ : ZFSe
             ((StDef.of_mem 0 6).imp (((isDef_pairMem htr).relabel ![2, 0, 7]).imp
               ((isDef_forcesEq hZF).relabel ![6, 7, 2, 4, 1]).not))))))))))))
   have h1 : M.StDef 1 (fun xs ↦
-      ∃ σ s : M, ZFSet.pair σ.1 s.1 ∈ τ₁ ∧ s.1 ∈ pSet ∧ ZFSet.pair (xs 0).1 s.1 ∈ leSet ∧
-        ∀ r : M, r.1 ∈ pSet → ZFSet.pair r.1 (xs 0).1 ∈ leSet →
-          ∀ σ' s' : M, ZFSet.pair σ'.1 s'.1 ∈ τ₂ → s'.1 ∈ pSet →
-            ZFSet.pair r.1 s'.1 ∈ leSet →
-            ¬ ZFSet.StFrcsEq pSet leSet r.1 σ.1 σ'.1) :=
+      ∃ σ s : M, ZFSet.pair σ.val s.val ∈ τ₁ ∧ s.val ∈ pSet ∧ ZFSet.pair (xs 0).val s.val ∈ leSet ∧
+        ∀ r : M, r.val ∈ pSet → ZFSet.pair r.val (xs 0).val ∈ leSet →
+          ∀ σ' s' : M, ZFSet.pair σ'.val s'.val ∈ τ₂ → s'.val ∈ pSet →
+            ZFSet.pair r.val s'.val ∈ leSet →
+            ¬ ZFSet.StFrcsEq pSet leSet r.val σ.val σ'.val) :=
     ((((h5.relabel ![4, 0, 1, 2, 3]).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).fix
       ⟨τ₁, h1M⟩).fix ⟨τ₂, h2M⟩
   exact h1.congr fun xs ↦
     ⟨fun ⟨σ, s, h1, h2, h3, h4⟩ ↦
       ⟨⟨σ, pair_left_mem htr (htr.mem_of_mem h1M h1)⟩, ⟨s, htr.mem_of_mem hpM h2⟩,
-        h1, h2, h3, fun r hr hrp σ' s' hσ's' hs' hrs' ↦ h4 r.1 hr hrp σ'.1 s'.1 hσ's' hs' hrs'⟩,
+        h1, h2, h3, fun r hr hrp σ' s' hσ's' hs' hrs' ↦ h4 r.val hr hrp σ'.val s'.val hσ's' hs'
+            hrs'⟩,
      fun ⟨σ, s, h1, h2, h3, h4⟩ ↦
-      ⟨σ.1, s.1, h1, h2, h3, fun r hr hrp σ' s' hσ's' hs' hrs' ↦
+      ⟨σ.val, s.val, h1, h2, h3, fun r hr hrp σ' s' hσ's' hs' hrs' ↦
         h4 ⟨r, htr.mem_of_mem hpM hr⟩ hr hrp
           ⟨σ', pair_left_mem htr (htr.mem_of_mem h2M hσ's')⟩
           ⟨s', htr.mem_of_mem hpM hs'⟩ hσ's' hs' hrs'⟩⟩
@@ -210,10 +211,10 @@ theorem forcesEq_truth_iff {pSet leSet one : ZFSet.{u}} {G : Set ZFSet.{u}}
               ZFSet.pair r s ∈ leSet → ¬ ZFSet.StFrcsEq pSet leSet r σ' σ
       let P : ZFSet.{u} → Prop := fun p ↦
         ZFSet.StFrcsEq pSet leSet p τ₁ τ₂ ∨ C1 p ∨ C2 p
-      have hFeqDef : M.StDef 1 (fun xs ↦ ZFSet.StFrcsEq pSet leSet (xs 0).1 τ₁ τ₂) :=
+      have hFeqDef : M.StDef 1 (fun xs ↦ ZFSet.StFrcsEq pSet leSet (xs 0).val τ₁ τ₂) :=
         (((((isDef_forcesEq hZF).relabel (![0, 1, 4, 2, 3] : Fin 5 → Fin 5)).fix ⟨pSet, hpM⟩).fix
           ⟨leSet, hleM⟩).fix ⟨τ₁, h1M⟩).fix ⟨τ₂, h2M⟩
-      have hPDef : M.StDef 1 (fun xs ↦ P (xs 0).1) :=
+      have hPDef : M.StDef 1 (fun xs ↦ P (xs 0).val) :=
         hFeqDef.or ((isDef_eqCounter hZF hpM hleM h1M h2M).or
           (isDef_eqCounter hZF hpM hleM h2M h1M))
       have hDM : pSet.sep P ∈ M :=
@@ -334,11 +335,11 @@ theorem forcesMem_truth_iff {pSet leSet one : ZFSet.{u}} {G : Set ZFSet.{u}}
 
 private lemma realize_term_nameVal {α : Type v} {n : ℕ} {G : Set ZFSet.{u}}
     (t : Language.set.Term (α ⊕ Fin n)) (v : α → M) (xs : Fin n → M) :
-    (t.realize (Sum.elim (fun a ↦ (⟨ZFSet.nameVal G (v a).1, ⟨(v a).1, (v a).2, rfl⟩⟩ :
+    (t.realize (Sum.elim (fun a ↦ (⟨ZFSet.nameVal G (v a).val, ⟨(v a).val, (v a).property, rfl⟩⟩ :
         M.genericExtension G))
-      (fun i ↦ (⟨ZFSet.nameVal G (xs i).1, ⟨(xs i).1, (xs i).2, rfl⟩⟩ :
-        M.genericExtension G)))).1 =
-      ZFSet.nameVal G (evalNameM t v xs).1 := by
+      (fun i ↦ (⟨ZFSet.nameVal G (xs i).val, ⟨(xs i).val, (xs i).property, rfl⟩⟩ :
+        M.genericExtension G)))).val =
+      ZFSet.nameVal G (evalNameM t v xs).val := by
   cases t with
   | var x =>
     cases x with
@@ -351,55 +352,55 @@ definable over `M`. -/
 theorem stDef_forces_fixed {α : Type v} {n : ℕ} {pSet leSet : ZFSet.{u}}
     (hZF : M.IsZFModel) (hpM : pSet ∈ M) (hleM : leSet ∈ M)
     (v : α → M) (φ : Language.set.BoundedFormula α n) (xs : Fin n → M) :
-    M.StDef 1 (fun ys ↦ M.StFrcs pSet leSet v φ (ys 0).1 xs) := by
+    M.StDef 1 (fun ys ↦ M.StFrcs pSet leSet v φ (ys 0).val xs) := by
   have h0 : M.StDef (n + 1) (fun zs ↦
-      M.StFrcs pSet leSet v φ (zs 0).1 (fun i : Fin n ↦ zs ⟨i.1 + 1, by omega⟩)) :=
+      M.StFrcs pSet leSet v φ (zs 0).val (fun i : Fin n ↦ zs ⟨i.val + 1, by omega⟩)) :=
     (((isDef_forces hZF φ v).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).congr fun zs ↦ by
       have hfun : (fun i : Fin n ↦
           Matrix.vecCons ⟨pSet, hpM⟩ (Matrix.vecCons ⟨leSet, hleM⟩ zs)
-            ⟨i.1 + 3, by omega⟩) = (fun i : Fin n ↦ zs ⟨i.1 + 1, by omega⟩) := by
+            ⟨i.val + 3, by omega⟩) = (fun i : Fin n ↦ zs ⟨i.val + 1, by omega⟩) := by
         funext i; rfl
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hfun]
   let rec fixTail : ∀ j : ℕ, (hj : j ≤ n) →
-      M.StDef (j + 1) (fun zs ↦ M.StFrcs pSet leSet v φ (zs 0).1
-        (fun i : Fin n ↦ if h : i.1 < j then zs ⟨i.1 + 1, by omega⟩ else xs i)) := by
+      M.StDef (j + 1) (fun zs ↦ M.StFrcs pSet leSet v φ (zs 0).val
+        (fun i : Fin n ↦ if h : i.val < j then zs ⟨i.val + 1, by omega⟩ else xs i)) := by
     intro j hj
     by_cases hjn : j = n
     · subst hjn
       exact h0.congr fun zs ↦ iff_of_eq <| congrArg
-        (M.StFrcs pSet leSet v φ (zs 0).1)
-        (funext fun i ↦ by simp only [i.2, ↓reduceDIte])
+        (M.StFrcs pSet leSet v φ (zs 0).val)
+        (funext fun i ↦ by simp only [i.isLt, ↓reduceDIte])
     · have hlt : j < n := lt_of_le_of_ne hj hjn
       have hnext := fixTail (j + 1) hlt
       let idx : Fin (j + 2) → Fin (j + 2) := fun r ↦
-        if h : r.1 < j + 1 then ⟨r.1 + 1, by omega⟩ else 0
+        if h : r.val < j + 1 then ⟨r.val + 1, by omega⟩ else 0
       exact ((hnext.relabel idx).fix (xs ⟨j, hlt⟩)).congr fun zs ↦ by
         have h0' : Matrix.vecCons (xs ⟨j, hlt⟩) zs (idx 0) = zs 0 := by
           have hidx0 : idx 0 = (0 : Fin (j + 1)).succ := Fin.ext (by simp [idx])
           rw [hidx0, Matrix.cons_val_succ]
         have hfun : (fun i : Fin n ↦
-            if h : i.1 < j + 1 then
-              Matrix.vecCons (xs ⟨j, hlt⟩) zs (idx ⟨i.1 + 1, by omega⟩)
+            if h : i.val < j + 1 then
+              Matrix.vecCons (xs ⟨j, hlt⟩) zs (idx ⟨i.val + 1, by omega⟩)
             else xs i) =
             (fun i : Fin n ↦
-              if h : i.1 < j then zs ⟨i.1 + 1, by omega⟩ else xs i) := by
+              if h : i.val < j then zs ⟨i.val + 1, by omega⟩ else xs i) := by
           funext i
-          by_cases hij : i.1 < j
-          · have hij1 : i.1 < j + 1 := by omega
-            have hlt1 : i.1 + 1 < j + 1 := by omega
+          by_cases hij : i.val < j
+          · have hij1 : i.val < j + 1 := by omega
+            have hlt1 : i.val + 1 < j + 1 := by omega
             simp only [hij, hij1, ↓reduceDIte, idx, hlt1]
             rfl
-          · by_cases heq : i.1 = j
-            · have hij1 : i.1 < j + 1 := by omega
-              have hnlt1 : ¬ i.1 + 1 < j + 1 := by omega
+          · by_cases heq : i.val = j
+            · have hij1 : i.val < j + 1 := by omega
+              have hnlt1 : ¬ i.val + 1 < j + 1 := by omega
               simp only [hij, hij1, ↓reduceDIte, idx, hnlt1, Matrix.cons_val_zero]
               exact congrArg xs (Fin.ext heq.symm)
-            · have hij1 : ¬ i.1 < j + 1 := by omega
+            · have hij1 : ¬ i.val < j + 1 := by omega
               simp only [hij, hij1, ↓reduceDIte]
         simp only [Function.comp_apply, h0', hfun]
   exact (fixTail 0 (Nat.zero_le n)).congr fun ys ↦ by
-    have hfun : (fun i : Fin n ↦ if h : i.1 < 0 then ys ⟨i.1 + 1, by omega⟩ else xs i) = xs :=
-      funext fun i ↦ dite_eq_right (fun h ↦ (Nat.not_lt_zero i.1 h).elim)
+    have hfun : (fun i : Fin n ↦ if h : i.val < 0 then ys ⟨i.val + 1, by omega⟩ else xs i) = xs :=
+      funext fun i ↦ dite_eq_right (fun h ↦ (Nat.not_lt_zero i.val h).elim)
     rw [hfun]
 
 /-- Every fixed-prefix forcing predicate `(τ, p) ↦ M.StFrcs pSet leSet v φ p (Fin.snoc xs τ)`
@@ -407,43 +408,43 @@ is first-order definable over `M`. -/
 theorem isDef_forces_fixed_snoc {α : Type v} {n : ℕ} {pSet leSet : ZFSet.{u}}
     (hZF : M.IsZFModel) (hpM : pSet ∈ M) (hleM : leSet ∈ M)
     (v : α → M) (φ : Language.set.BoundedFormula α (n + 1)) (xs : Fin n → M) :
-    M.StDef 2 (fun ys ↦ M.StFrcs pSet leSet v φ (ys 1).1 (Fin.snoc xs (ys 0))) := by
+    M.StDef 2 (fun ys ↦ M.StFrcs pSet leSet v φ (ys 1).val (Fin.snoc xs (ys 0))) := by
   have h0 : M.StDef (n + 2) (fun zs ↦
-      M.StFrcs pSet leSet v φ (zs 0).1
-        (fun i : Fin (n + 1) ↦ zs ⟨i.1 + 1, by omega⟩)) :=
+      M.StFrcs pSet leSet v φ (zs 0).val
+        (fun i : Fin (n + 1) ↦ zs ⟨i.val + 1, by omega⟩)) :=
     (((isDef_forces hZF φ v).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).congr fun zs ↦ by
       have hfun : (fun i : Fin (n + 1) ↦
           Matrix.vecCons ⟨pSet, hpM⟩ (Matrix.vecCons ⟨leSet, hleM⟩ zs)
-            ⟨i.1 + 3, by omega⟩) = (fun i : Fin (n + 1) ↦ zs ⟨i.1 + 1, by omega⟩) := by
+            ⟨i.val + 3, by omega⟩) = (fun i : Fin (n + 1) ↦ zs ⟨i.val + 1, by omega⟩) := by
         funext i; rfl
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hfun]
   let rec fixPrefix : ∀ j : ℕ, (hj : j ≤ n) →
       M.StDef (j + 2) (fun zs ↦
-        M.StFrcs pSet leSet v φ (zs 1).1
+        M.StFrcs pSet leSet v φ (zs 1).val
           (Fin.snoc (fun i : Fin n ↦
-            if h : i.1 < j then zs ⟨i.1 + 2, by omega⟩ else xs i) (zs 0))) := by
+            if h : i.val < j then zs ⟨i.val + 2, by omega⟩ else xs i) (zs 0))) := by
     intro j hj
     by_cases hjn : j = n
     · cases hjn.symm
       let idx : Fin (n + 2) → Fin (n + 2) := fun r ↦
-        if r.1 = 0 then 1
-        else if h : r.1 < n + 1 then ⟨r.1 + 1, by omega⟩
+        if r.val = 0 then 1
+        else if h : r.val < n + 1 then ⟨r.val + 1, by omega⟩
         else 0
       exact (h0.relabel idx).congr fun zs ↦ by
         have h0' : zs (idx 0) = zs 1 := rfl
-        have hfun : (fun i : Fin (n + 1) ↦ zs (idx ⟨i.1 + 1, by omega⟩)) =
+        have hfun : (fun i : Fin (n + 1) ↦ zs (idx ⟨i.val + 1, by omega⟩)) =
             Fin.snoc (fun i : Fin n ↦
-              if h : i.1 < n then zs ⟨i.1 + 2, by omega⟩ else xs i) (zs 0) := by
+              if h : i.val < n then zs ⟨i.val + 2, by omega⟩ else xs i) (zs 0) := by
           funext i
           refine Fin.lastCases ?_ (fun r ↦ ?_) i
           · simp [idx, Fin.snoc_last]
-          · simp only [Fin.snoc_castSucc, r.2, ↓reduceDIte, idx]
+          · simp only [Fin.snoc_castSucc, r.isLt, ↓reduceDIte, idx]
             exact congrArg zs (Fin.ext (by simp))
         simp only [Function.comp_apply, h0', hfun]
     · have hlt : j < n := lt_of_le_of_ne hj hjn
       have hnext := fixPrefix (j + 1) hlt
       let idx : Fin (j + 3) → Fin (j + 3) := fun r ↦
-        if h : r.1 < j + 2 then ⟨r.1 + 1, by omega⟩ else 0
+        if h : r.val < j + 2 then ⟨r.val + 1, by omega⟩ else 0
       exact ((hnext.relabel idx).fix (xs ⟨j, hlt⟩)).congr fun zs ↦ by
         have h0' : Matrix.vecCons (xs ⟨j, hlt⟩) zs (idx 0) = zs 0 := by
           have hidx0 : idx 0 = (0 : Fin (j + 2)).succ := Fin.ext (by simp [idx])
@@ -455,28 +456,28 @@ theorem isDef_forces_fixed_snoc {α : Type v} {n : ℕ} {pSet leSet : ZFSet.{u}}
                 Nat.mod_eq_of_lt (show 2 < j + 3 by omega)])
           rw [hidx1, Matrix.cons_val_succ]
         have hfun : (fun i : Fin n ↦
-            if h : i.1 < j + 1 then
-              Matrix.vecCons (xs ⟨j, hlt⟩) zs (idx ⟨i.1 + 2, by omega⟩)
+            if h : i.val < j + 1 then
+              Matrix.vecCons (xs ⟨j, hlt⟩) zs (idx ⟨i.val + 2, by omega⟩)
             else xs i) =
             (fun i : Fin n ↦
-              if h : i.1 < j then zs ⟨i.1 + 2, by omega⟩ else xs i) := by
+              if h : i.val < j then zs ⟨i.val + 2, by omega⟩ else xs i) := by
           funext i
-          by_cases hij : i.1 < j
-          · have hij1 : i.1 < j + 1 := by omega
-            have hlt2 : i.1 + 2 < j + 2 := by omega
+          by_cases hij : i.val < j
+          · have hij1 : i.val < j + 1 := by omega
+            have hlt2 : i.val + 2 < j + 2 := by omega
             simp only [hij, hij1, ↓reduceDIte, idx, hlt2]
             rfl
-          · by_cases heq : i.1 = j
-            · have hij1 : i.1 < j + 1 := by omega
-              have hnlt2 : ¬ i.1 + 2 < j + 2 := by omega
+          · by_cases heq : i.val = j
+            · have hij1 : i.val < j + 1 := by omega
+              have hnlt2 : ¬ i.val + 2 < j + 2 := by omega
               simp only [hij, hij1, ↓reduceDIte, idx, hnlt2, Matrix.cons_val_zero]
               exact congrArg xs (Fin.ext heq.symm)
-            · have hij1 : ¬ i.1 < j + 1 := by omega
+            · have hij1 : ¬ i.val < j + 1 := by omega
               simp only [hij, hij1, ↓reduceDIte]
         simp only [Function.comp_apply, h0', h1', hfun]
   exact (fixPrefix 0 (Nat.zero_le n)).congr fun zs ↦ by
-    have hfun : (fun i : Fin n ↦ if h : i.1 < 0 then zs ⟨i.1 + 2, by omega⟩ else xs i) = xs :=
-      funext fun i ↦ dite_eq_right (fun h ↦ (Nat.not_lt_zero i.1 h).elim)
+    have hfun : (fun i : Fin n ↦ if h : i.val < 0 then zs ⟨i.val + 2, by omega⟩ else xs i) = xs :=
+      funext fun i ↦ dite_eq_right (fun h ↦ (Nat.not_lt_zero i.val h).elim)
     rw [hfun]
 
 /-- The Forcing Truth Lemma for arbitrary `Language.set.BoundedFormula α n` over any transitive
@@ -487,11 +488,13 @@ theorem forces_truth_iff {α : Type v} {n : ℕ} {pSet leSet one : ZFSet.{u}}
     (hpM : pSet ∈ M) (hleM : leSet ∈ M) (hG : M.IsGenericFilter pSet leSet one G)
     (v : α → M) (φ : Language.set.BoundedFormula α n) (xs : Fin n → M) :
     φ.Realize
-      (fun a ↦ (⟨ZFSet.nameVal G (v a).1, ⟨(v a).1, (v a).2, rfl⟩⟩ : M.genericExtension G))
-      (fun i ↦ (⟨ZFSet.nameVal G (xs i).1, ⟨(xs i).1, (xs i).2, rfl⟩⟩ : M.genericExtension G)) ↔
+      (fun a ↦ (⟨ZFSet.nameVal G (v a).val, ⟨(v a).val,
+          (v a).property, rfl⟩⟩ : M.genericExtension G))
+      (fun i ↦ (⟨ZFSet.nameVal G (xs i).val, ⟨(xs i).val,
+          (xs i).property, rfl⟩⟩ : M.genericExtension G)) ↔
       ∃ p ∈ G, M.StFrcs pSet leSet v φ p xs := by
   let htr := hZF.isTransitiveClass
-  let valM : M → M.genericExtension G := fun τ ↦ ⟨ZFSet.nameVal G τ.1, ⟨τ.1, τ.2, rfl⟩⟩
+  let valM : M → M.genericExtension G := fun τ ↦ ⟨ZFSet.nameVal G τ.val, ⟨τ.val, τ.property, rfl⟩⟩
   induction φ with
   | falsum =>
     simp only [BoundedFormula.Realize]
@@ -499,13 +502,14 @@ theorem forces_truth_iff {α : Type v} {n : ℕ} {pSet leSet one : ZFSet.{u}}
   | equal t₁ t₂ =>
     simp only [BoundedFormula.Realize]
     rw [Subtype.ext_iff, realize_term_nameVal t₁ v xs, realize_term_nameVal t₂ v xs]
-    exact forcesEq_truth_iff hZF hP hpM hleM hG (evalNameM t₁ v xs).2 (evalNameM t₂ v xs).2
+    exact forcesEq_truth_iff hZF hP hpM hleM hG (evalNameM t₁ v xs).property
+        (evalNameM t₂ v xs).property
   | rel r ts =>
     cases r
     simp only [BoundedFormula.Realize, relMap_memSymb]
     rw [realize_term_nameVal (ts 0) v xs, realize_term_nameVal (ts 1) v xs]
-    exact forcesMem_truth_iff hZF hP hpM hleM hG (evalNameM (ts 0) v xs).2
-      (evalNameM (ts 1) v xs).2
+    exact forcesMem_truth_iff hZF hP hpM hleM hG (evalNameM (ts 0) v xs).property
+      (evalNameM (ts 1) v xs).property
   | @imp m φ ψ ihφ ihψ =>
     simp only [BoundedFormula.Realize]
     constructor
@@ -514,7 +518,7 @@ theorem forces_truth_iff {α : Type v} {n : ℕ} {pSet leSet one : ZFSet.{u}}
       let Q : ZFSet.{u} → Prop := fun p ↦
         M.StFrcs pSet leSet v (φ.imp ψ) p xs ∨
           (M.StFrcs pSet leSet v φ p xs ∧ M.StFrcs pSet leSet v (∼ψ) p xs)
-      have hQDef : M.StDef 1 (fun ys ↦ Q (ys 0).1) :=
+      have hQDef : M.StDef 1 (fun ys ↦ Q (ys 0).val) :=
         (stDef_forces_fixed hZF hpM hleM v (φ.imp ψ) xs).or
           ((stDef_forces_fixed hZF hpM hleM v φ xs).and
             (stDef_forces_fixed hZF hpM hleM v (∼ψ) xs))
@@ -553,7 +557,7 @@ theorem forces_truth_iff {α : Type v} {n : ℕ} {pSet leSet one : ZFSet.{u}}
       let Q : ZFSet.{u} → Prop := fun p ↦
         M.StFrcs pSet leSet v φ.all p xs ∨
           ∃ τ : M, M.StFrcs pSet leSet v (∼φ) p (Fin.snoc xs τ)
-      have hQDef : M.StDef 1 (fun zs ↦ Q (zs 0).1) :=
+      have hQDef : M.StDef 1 (fun zs ↦ Q (zs 0).val) :=
         (stDef_forces_fixed hZF hpM hleM v φ.all xs).or
           (StDef.ex (isDef_forces_fixed_snoc hZF hpM hleM v (∼φ) xs))
       have hDM : pSet.sep Q ∈ M := hQDef.sep_mem htr hZF.satisfiesComprehension hpM
@@ -584,7 +588,7 @@ theorem forces_truth_iff {α : Type v} {n : ℕ} {pSet leSet one : ZFSet.{u}}
         exact (stFrcs_not_iff.mp hnotφp).2 r (hG.1 r hrG) hrp
           (hφq.mono hP (hG.1 r hrG) hrq)
     · rintro ⟨p, hpG, hf⟩ y
-      obtain ⟨τ, hτM, hτy⟩ := y.2
+      obtain ⟨τ, hτM, hτy⟩ := y.property
       have hyEq : valM ⟨τ, hτM⟩ = y := Subtype.ext hτy
       have hsnoc : Fin.snoc (fun i ↦ valM (xs i)) y =
           fun i ↦ valM ((Fin.snoc xs (⟨τ, hτM⟩ : M) : Fin (m + 1) → M) i) := by
@@ -603,13 +607,13 @@ theorem forces_truth_iff_of_val {α : Type v} {n : ℕ} {pSet leSet one : ZFSet.
     (hpM : pSet ∈ M) (hleM : leSet ∈ M) (hG : M.IsGenericFilter pSet leSet one G)
     (φ : Language.set.BoundedFormula α n)
     {v : α → M} {vG : α → M.genericExtension G}
-    (hv : ∀ a, ZFSet.nameVal G (v a).1 = (vG a).1)
+    (hv : ∀ a, ZFSet.nameVal G (v a).val = (vG a).val)
     {xs : Fin n → M} {xsG : Fin n → M.genericExtension G}
-    (hxs : ∀ i, ZFSet.nameVal G (xs i).1 = (xsG i).1) :
+    (hxs : ∀ i, ZFSet.nameVal G (xs i).val = (xsG i).val) :
     φ.Realize vG xsG ↔ ∃ p ∈ G, M.StFrcs pSet leSet v φ p xs := by
-  have hvEq : (fun a ↦ (⟨ZFSet.nameVal G (v a).1, ⟨(v a).1, (v a).2, rfl⟩⟩ :
+  have hvEq : (fun a ↦ (⟨ZFSet.nameVal G (v a).val, ⟨(v a).val, (v a).property, rfl⟩⟩ :
       M.genericExtension G)) = vG := funext fun a ↦ Subtype.ext (hv a)
-  have hxsEq : (fun i ↦ (⟨ZFSet.nameVal G (xs i).1, ⟨(xs i).1, (xs i).2, rfl⟩⟩ :
+  have hxsEq : (fun i ↦ (⟨ZFSet.nameVal G (xs i).val, ⟨(xs i).val, (xs i).property, rfl⟩⟩ :
       M.genericExtension G)) = xsG := funext fun i ↦ Subtype.ext (hxs i)
   rw [← hvEq, ← hxsEq]
   exact forces_truth_iff hZF hP hpM hleM hG v φ xs

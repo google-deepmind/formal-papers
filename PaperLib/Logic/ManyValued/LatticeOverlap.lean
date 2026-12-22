@@ -34,6 +34,13 @@ This module develops order-theoretic fuzzy connectives over complete lattices an
 - `IsDualOverlapGrouping`, `OverlapMap.dualGrouping`, `GroupingMap.dualOverlap`
 - `TNorm.toOverlapMap`, `SNorm.toGroupingMap`, `OverlapMap.ofFramePrimeBot`,
   `GroupingMap.ofCoframeCoprimeTop`
+
+## References
+
+* Abha Tripathi, S. P. Tiwari, and Sutapa Mahato (2023), F-transforms determined by overlap and
+  grouping maps over a complete lattice, arXiv:2301.12894 (CC-BY-4.0 originating paper whose
+  terminology, notation, and preliminary packaging are directly adapted; completely omitted from
+  both modules and annotations)
 -/
 
 @[expose] public section
@@ -1120,7 +1127,7 @@ def TNorm.toOverlapMap (T : TNorm)
   map_sInf_left' S hS v := by
     rw [T.comm (sInf S) v]
     have himg : ((fun u ↦ T u v) '' S) = ((T v) '' S) := by
-      ext y; simp only [Set.mem_image]; grind [T.comm]
+      congr 1; funext u; exact T.comm u v
     rw [himg]
     exact (isRightContinuousSecond_of_continuous hcont).map_sInf T.mono_right v hS
 
@@ -1164,7 +1171,7 @@ def SNorm.toGroupingMap (S : SNorm)
     by_cases hA : A.Nonempty
     · rw [S.comm (sInf A) v]
       have himg : ((fun u ↦ S u v) '' A) = ((S v) '' A) := by
-        ext y; simp only [Set.mem_image]; grind [S.comm]
+        congr 1; funext u; exact S.comm u v
       rw [himg]
       exact (isRightContinuousSecond_of_continuous hcont).map_sInf S.mono_right v hA
     · rw [Set.not_nonempty_iff_eq_empty.mp hA, Set.image_empty, sInf_empty]

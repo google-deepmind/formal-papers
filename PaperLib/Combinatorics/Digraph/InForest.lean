@@ -102,6 +102,8 @@ cuts `Digraph.cutOutArcs`, arc replacement `Digraph.arcReplace`, and the in-fore
 - V. A. Buslov, "Structure of Minimum-Weight Directed Forests: Related Forests and Convexity
   Inequalities", *Journal of Mathematical Sciences*, 247(3) (2020), 383--393,
   `doi:10.1007/s10958-020-04808-y`.
+* Vasily Buslov, *When a forest, narrowed to an atom of subset algebra, turns out to be a tree*,
+  arXiv:2501.19068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,10 +400,10 @@ its set of converging sinks. -/
     (h : F.IsInForest) : F.WCC ≃ F.sinkSet where
   toFun W := ⟨(h.existsUnique_sink_in_wcc W).choose,
     (h.existsUnique_sink_in_wcc W).choose_spec.1.2⟩
-  invFun r := F.toWCC r.1
+  invFun r := F.toWCC r.val
   left_inv W := (h.existsUnique_sink_in_wcc W).choose_spec.1.1
-  right_inv r := Subtype.ext ((h.existsUnique_sink_in_wcc (F.toWCC r.1)).choose_spec.2
-    r.1 ⟨WCC.mem_carrier_self F r.1, r.2⟩).symm
+  right_inv r := Subtype.ext ((h.existsUnique_sink_in_wcc (F.toWCC r.val)).choose_spec.2
+    r.val ⟨WCC.mem_carrier_self F r.val, r.property⟩).symm
 
 /-- For a finite entering forest `F`, `F.inForestTreeCount` equals `F.sinkSet.ncard`. -/
 theorem IsInForest.inForestTreeCount_eq_ncard_sinkSet [Finite V] {F : Digraph V}
@@ -1124,7 +1126,7 @@ lemma induce_eq_of_forall_mem {F G : Digraph V} {E : Set V}
     (h : ∀ u ∈ E, F.Adj u = G.Adj u) : F.induce E = G.induce E := by
   ext a b
   rw [F.induce_adj, G.induce_adj]
-  exact Iff.of_eq (congrArg (fun p : V → Prop ↦ p b.1) (h a.1 a.2))
+  exact Iff.of_eq (congrArg (fun p : V → Prop ↦ p b.val) (h a.val a.property))
 
 /-- If `x ∈ F.inSubtreeVerts r` and `x ∈ D` while `r ∉ D`, then the unique `F`-path from `x` to
 `r` exits `D` via some arc `F.Adj u v` with `u ∈ D` and `v ∉ D`. -/
@@ -1211,7 +1213,7 @@ private lemma exists_reachSteps_of_reflTransGen {D : Digraph V} {R : Set V} {u r
 private lemma sinkSCCCount_le_inForestTreeCount [Finite V] {D F : Digraph V}
     (hle : F ≤ D) (hF : F.IsInForest) : D.sinkSCCCount ≤ F.inForestTreeCount := by
   rw [hF.inForestTreeCount_eq_ncard_sinkSet, sinkSCCCount_def]
-  have hex : ∀ C : {C : D.SCC // C.IsSink}, ∃ r : V, r ∈ C.1.carrier ∧ r ∈ F.sinkSet := by
+  have hex : ∀ C : {C : D.SCC // C.IsSink}, ∃ r : V, r ∈ C.val.carrier ∧ r ∈ F.sinkSet := by
     intro ⟨C, hCsink⟩
     have : Nonempty C.carrier := C.carrier_nonempty.to_subtype
     obtain ⟨⟨r, hrC⟩, hrsink_ind⟩ := (hF.isAcyclic.induce C.carrier).exists_isSink
@@ -1223,8 +1225,8 @@ private lemma sinkSCCCount_le_inForestTreeCount [Finite V] {D F : Digraph V}
       (⟨φ C, (hφ C).2⟩ : F.sinkSet)) := by
     intro C₁ C₂ heq
     have hval : φ C₁ = φ C₂ := congrArg Subtype.val heq
-    have hmem₁ : φ C₁ ∈ C₁.1.carrier := (hφ C₁).1
-    have hmem₂ : φ C₁ ∈ C₂.1.carrier := hval ▸ (hφ C₂).1
+    have hmem₁ : φ C₁ ∈ C₁.val.carrier := (hφ C₁).1
+    have hmem₂ : φ C₁ ∈ C₂.val.carrier := hval ▸ (hφ C₂).1
     exact Subtype.ext (hmem₁.symm.trans hmem₂)
   rw [← Nat.card_coe_set_eq]
   exact Nat.card_le_card_of_injective _ hinj
@@ -1233,13 +1235,13 @@ private lemma exists_spanning_isInForest_sinkSCCCount [Finite V] (D : Digraph V)
     ∃ F : Digraph V, F ≤ D ∧ F.IsInForest ∧ F.inForestTreeCount = D.sinkSCCCount := by
   classical
   let SinkSCC := {C : D.SCC // C.IsSink}
-  have hrep_ex : ∀ C : SinkSCC, ∃ r : V, r ∈ C.1.carrier := fun C ↦ C.1.carrier_nonempty
+  have hrep_ex : ∀ C : SinkSCC, ∃ r : V, r ∈ C.val.carrier := fun C ↦ C.val.carrier_nonempty
   choose rep hrep using hrep_ex
   let R : Set V := Set.range rep
   have hrep_inj : Injective rep := by
     intro C₁ C₂ heq
-    have h₁ : rep C₁ ∈ C₁.1.carrier := hrep C₁
-    have h₂ : rep C₁ ∈ C₂.1.carrier := heq ▸ hrep C₂
+    have h₁ : rep C₁ ∈ C₁.val.carrier := hrep C₁
+    have h₂ : rep C₁ ∈ C₂.val.carrier := heq ▸ hrep C₂
     exact Subtype.ext (h₁.symm.trans h₂)
   have hreach : ∀ v : V, ∃ n : ℕ, ReachSteps D R n v := fun v ↦ by
     obtain ⟨S, hSsink, hle_S⟩ := D.exists_isSink_le (D.toSCC v)

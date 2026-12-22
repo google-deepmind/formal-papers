@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Basic
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Euclidean Unit-Sphere Extremization, Planar Harmonics, and Two-by-Two Eigenvalues
@@ -9,7 +9,7 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 Foundational real Euclidean unit-sphere extremization over `I → ℝ` with the standard dot product
 `x ⬝ᵥ y`, planar `n`-th harmonic maxima on the unit circle, and closed-form extremal eigenvalues
 for real symmetric `2 × 2` matrices. Reuses `Matrix.dotProduct_self_nonneg` from
-`TauCeti.LinearAlgebra.Matrix.DotProduct` and `Matrix.IsSymm.maxEigenvalue` /
+`TauCeti.Data.Matrix.DotProduct` and `Matrix.IsSymm.maxEigenvalue` /
 `Matrix.IsSymm.minEigenvalue` from
 `PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Basic`.
 

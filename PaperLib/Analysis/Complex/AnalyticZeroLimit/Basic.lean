@@ -39,6 +39,11 @@ to `analyticZeroLimsup D f` so that statements remain unconditional.
   `Complex.closure_analyticZeroLimsup_inter_subset`: relative closedness in `D`.
 - `Complex.mem_analyticZeroLiminf_iff_exists_tendsto`,
   `Complex.mem_analyticZeroLimsup_iff_exists_tendsto`: sequential characterizations.
+
+## References
+
+* Innocent Ndikubwayo, *Around a Conjecture of K. Tran*, arXiv:1910.00278 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 open scoped Topology

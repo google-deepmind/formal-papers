@@ -60,6 +60,11 @@ All results are proved under standard Lean axioms.
   `HilbertMeasurement.IsProjective.isNonEigenstateMeasurement_iff_bornProbOp_lt_one`
 - `QuantumInformation.exists_isProjective_hilbertMeasurement`,
   `QuantumInformation.exists_not_isProjective_hilbertMeasurement`
+
+## References
+
+* Liam P. McGuinness, *Genuine certifiable randomness from a black-box*, arXiv:2603.00401 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -264,21 +269,37 @@ theorem bornProbOp_other_eq_zero_of_unit_eigenstate (M : HilbertMeasurement ι H
     (bornProbOp_eq_one_of_unit_eigenstate M hψ x hc heig) hy
 
 /-- An orthogonal projection on a complex inner product space is a symmetric idempotent bounded
-linear operator. -/
+linear operator (`LinearMap.IsSymmetricProjection`). On a complete complex Hilbert space, this
+coincides with Mathlib's `IsStarProjection`. -/
 def IsOrthogonalProjection (P : H →L[ℂ] H) : Prop :=
-  (∀ u v : H, ⟪P u, v⟫_ℂ = ⟪u, P v⟫_ℂ) ∧ ∀ u : H, P (P u) = P u
+  (P : H →ₗ[ℂ] H).IsSymmetricProjection
 
-/-- Definitional equality for `IsOrthogonalProjection`. -/
-theorem isOrthogonalProjection_def (P : H →L[ℂ] H) :
-    IsOrthogonalProjection P =
-      ((∀ u v : H, ⟪P u, v⟫_ℂ = ⟪u, P v⟫_ℂ) ∧ ∀ u : H, P (P u) = P u) := by
-  rfl
+/-- Definitional characterization of `IsOrthogonalProjection` as Mathlib's
+`LinearMap.IsSymmetricProjection`. -/
+theorem isOrthogonalProjection_iff_isSymmetricProjection (P : H →L[ℂ] H) :
+    IsOrthogonalProjection P ↔ (P : H →ₗ[ℂ] H).IsSymmetricProjection :=
+  Iff.rfl
+
+/-- On a complete complex Hilbert space, `IsOrthogonalProjection` coincides with Mathlib's
+`IsStarProjection`. -/
+theorem isOrthogonalProjection_iff_isStarProjection [CompleteSpace H] (P : H →L[ℂ] H) :
+    IsOrthogonalProjection P ↔ IsStarProjection P :=
+  ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.symm
 
 /-- Unfolding characterization of `IsOrthogonalProjection`. -/
 theorem isOrthogonalProjection_iff (P : H →L[ℂ] H) :
     IsOrthogonalProjection P ↔
       (∀ u v : H, ⟪P u, v⟫_ℂ = ⟪u, P v⟫_ℂ) ∧ ∀ u : H, P (P u) = P u := by
-  rfl
+  rw [isOrthogonalProjection_iff_isSymmetricProjection, LinearMap.isSymmetricProjection_iff]
+  simp only [LinearMap.IsSymmetric, IsIdempotentElem, LinearMap.ext_iff,
+    mul_apply_eq_comp, ContinuousLinearMap.coe_coe]
+  exact ⟨fun h ↦ ⟨h.2, h.1⟩, fun h ↦ ⟨h.2, h.1⟩⟩
+
+/-- Definitional equality for `IsOrthogonalProjection`. -/
+theorem isOrthogonalProjection_def (P : H →L[ℂ] H) :
+    IsOrthogonalProjection P =
+      ((∀ u v : H, ⟪P u, v⟫_ℂ = ⟪u, P v⟫_ℂ) ∧ ∀ u : H, P (P u) = P u) :=
+  propext (isOrthogonalProjection_iff P)
 
 /-- A `HilbertMeasurement` is projective if every measurement operator is an orthogonal
 projection. -/
@@ -297,14 +318,15 @@ theorem HilbertMeasurement.isProjective_iff (M : HilbertMeasurement ι H) :
 
 /-- Every projective `HilbertMeasurement` is Hermitian. -/
 theorem HilbertMeasurement.IsProjective.isHermitian {M : HilbertMeasurement ι H}
-    (hM : M.IsProjective) : M.IsHermitian := by
-  exact fun x ↦ (hM x).1
+    (hM : M.IsProjective) : M.IsHermitian :=
+  fun x ↦ (hM x).isSymmetric
 
 /-- For an orthogonal projection `P`, `P ψ` is orthogonal to `ψ - P ψ`. -/
 theorem IsOrthogonalProjection.inner_sub_eq_zero {P : H →L[ℂ] H}
     (hP : IsOrthogonalProjection P) (ψ : H) :
     ⟪P ψ, ψ - P ψ⟫_ℂ = 0 := by
-  rw [inner_sub_right, ← hP.1 (P ψ) ψ, hP.2 ψ, sub_self]
+  have hP' := (isOrthogonalProjection_iff P).mp hP
+  rw [inner_sub_right, ← hP'.1 (P ψ) ψ, hP'.2 ψ, sub_self]
 
 /-- Pythagorean norm decomposition `‖ψ‖² = ‖P ψ‖² + ‖ψ - P ψ‖²` for an orthogonal projection
 `P`. -/
@@ -348,7 +370,7 @@ theorem IsOrthogonalProjection.exists_ne_zero_smul_iff {P : H →L[ℂ] H}
       have h1 : ‖ψ‖ = 1 := (isNormalizedState_iff ψ).mp hψ
       rw [h0, norm_zero] at h1
       exact zero_ne_one h1
-    have hidem : P (P ψ) = P ψ := hP.2 ψ
+    have hidem : P (P ψ) = P ψ := ((isOrthogonalProjection_iff P).mp hP).2 ψ
     rw [heig, map_smul, heig, smul_smul] at hidem
     have hsub : (c * c - c) • ψ = 0 := by rw [sub_smul, hidem, sub_self]
     have hc_eq : c * c - c = 0 := (smul_eq_zero.mp hsub).resolve_right hψ_ne
@@ -401,6 +423,7 @@ private theorem norm_coordProjOp_sq (i : Fin 2) (ψ : EuclideanSpace ℂ (Fin 2)
 
 private theorem isOrthogonalProjection_coordProjOp (i : Fin 2) :
     IsOrthogonalProjection (coordProjOp i) := by
+  rw [isOrthogonalProjection_iff]
   refine ⟨?_, ?_⟩
   · intro u v
     rw [coordProjOp_apply, coordProjOp_apply, inner_smul_left, inner_smul_right,
@@ -448,7 +471,8 @@ theorem exists_not_isProjective_hilbertMeasurement :
       ContinuousLinearMap.id_apply, inner_smul_left, inner_smul_right,
       Complex.conj_ofReal]
   · intro hproj
-    have hidem := (hproj 0).2 (EuclideanSpace.single (0 : Fin 2) (1 : ℂ))
+    have hidem :=
+      ((isOrthogonalProjection_iff _).mp (hproj 0)).2 (EuclideanSpace.single (0 : Fin 2) (1 : ℂ))
     simp only [HilbertMeasurement.ofFintype_op, op, smul_apply,
       ContinuousLinearMap.id_apply, smul_smul] at hidem
     have hnorm := congrArg norm hidem

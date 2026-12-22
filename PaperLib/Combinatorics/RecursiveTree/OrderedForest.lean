@@ -31,6 +31,11 @@ deletion, sorted edge contraction, and finiteness, and defines `OrderedForest α
   `OrderedForest.edgeCount`, `OrderedForest.partition`, `OrderedForest.rootOf`,
   `OrderedForest.ofTree`, `OrderedForest.discrete`, `OrderedForest.deleteLeaf`,
   `OrderedForest.contractSorted`, `OrderedForest.exists_rightmost_leaf_edge_and_contract_ne`.
+
+## References
+
+* Guoce Xin, Chen Zhang, Yue Zhou, Yueming Zhong, *The constant term algebra of type $A$: the
+  Structure*, arXiv:2209.15495 (2022) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 namespace OrderedTree
@@ -310,7 +315,7 @@ instance instDecidableIsAugmentedNearlyIncreasing [LT α] [DecidableRel (· < ·
 end OrderPredicates
 
 private theorem countP_eq_sum_fin {α : Type*} (p : OrderedTree α → Bool) :
-    ∀ cs : List (OrderedTree α), cs.countP p = ∑ j : Fin cs.length, if p cs[j.1] then 1 else 0
+    ∀ cs : List (OrderedTree α), cs.countP p = ∑ j : Fin cs.length, if p cs[j.val] then 1 else 0
   | [] => by simp
   | c :: cs => by
     dsimp only [List.length_cons]; rw [List.countP_cons, countP_eq_sum_fin p cs, Fin.sum_univ_succ]
@@ -349,7 +354,7 @@ def rootInvCount (t : OrderedTree α) : ℕ := invCount t.children
 theorem rootInvCount_def (t : OrderedTree α) : t.rootInvCount = invCount t.children := rfl
 private theorem invCount_eq_card_fin (cs : List (OrderedTree α)) :
     invCount cs = (Finset.univ.filter fun p : Fin cs.length × Fin cs.length ↦
-      p.1 < p.2 ∧ (cs[p.2.1]).label < (cs[p.1.1]).label).card := by
+      p.1 < p.2 ∧ (cs[p.2.val]).label < (cs[p.1.val]).label).card := by
   rw [Finset.card_filter, Fintype.sum_prod_type]; induction cs with
   | nil => simp
   | cons c cs ih =>
@@ -359,7 +364,7 @@ private theorem invCount_eq_card_fin (cs : List (OrderedTree α)) :
 /-- Explicit index-pair cardinality characterization of `OrderedTree.rootInvCount`. -/
 theorem rootInvCount_eq_card_fin (t : OrderedTree α) :
     t.rootInvCount = (Finset.univ.filter fun p : Fin t.children.length × Fin t.children.length ↦
-      p.1 < p.2 ∧ (t.children[p.2.1]).label < (t.children[p.1.1]).label).card :=
+      p.1 < p.2 ∧ (t.children[p.2.val]).label < (t.children[p.1.val]).label).card :=
   invCount_eq_card_fin t.children
 /-- For distinct labels, `t.rootInvCount = 0` iff the root's children are strictly label-sorted. -/
 theorem rootInvCount_eq_zero_iff {t : OrderedTree α} (hd : t.IsDistinctLabels) :
@@ -1017,7 +1022,8 @@ instance instInhabited : Inhabited (OrderedForest α) := ⟨⟨∅, by simp, by 
 instance instNontrivial [Nonempty α] : Nontrivial (OrderedForest α) := by
   obtain ⟨a⟩ := ‹Nonempty α›
   refine ⟨⟨⟨∅, by simp, by simp⟩, ⟨{.node a []}, by simp, by simp⟩, fun h ↦ ?_⟩⟩
-  simpa using congrArg OrderedForest.trees h
+  exact (Finset.singleton_nonempty (OrderedTree.node a [])).ne_empty
+    (congrArg OrderedForest.trees h).symm
 
 /-- Finite set of all vertex labels occurring across the component trees of `D`. -/
 def vertexFinset (D : OrderedForest α) : Finset α := D.trees.biUnion OrderedTree.vertexFinset

@@ -70,6 +70,11 @@ adjacent upper bounds, upper cluster algebras, and Laurent phenomenon criteria o
   `TauCeti.ClusterSeed.satisfiesLaurentPhenomenon_iff_clusterAlgebra_le`,
   `TauCeti.ClusterSeed.satisfiesStrongLaurentPhenomenon_iff_clusterAlgebra_le`,
   `TauCeti.ClusterSeed.satisfiesStrongLaurentPhenomenon_iff_forall_word`.
+
+## References
+
+* Grace Zhang, *Stable Cluster Variables*, arXiv:1810.03699 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

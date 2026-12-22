@@ -343,12 +343,13 @@ theorem exists_eLpNorm_lineDerivOp_four_le_eLpNorm_laplacian_laplacian [Nontrivi
     ((contDiffOn_biharmonicDerivativeSymbol v₁ v₂ v₃ v₄).of_le (by exact_mod_cast le_top))
     (fun t ht ξ ↦ biharmonicDerivativeSymbol_smul_right ht v₁ v₂ v₃ v₄ ξ)
   refine ⟨C * A, fun u ↦ ?_⟩
-  have h := hC (contDiffOn_biharmonicDerivativeSymbol v₁ v₂ v₃ v₄) hA
-    (biharmonicDerivativeSymbolLp v₁ v₂ v₃ v₄) (coeFn_biharmonicDerivativeSymbolLp v₁ v₂ v₃ v₄)
+  have h := hC
+    ((contDiffOn_biharmonicDerivativeSymbol v₁ v₂ v₃ v₄).of_le (by exact_mod_cast le_top))
+    hA (biharmonicDerivativeSymbolLp v₁ v₂ v₃ v₄) (coeFn_biharmonicDerivativeSymbolLp v₁ v₂ v₃ v₄)
     ((Δ (Δ u)).toLp 2)
   rw [← toLp_lineDerivOp_four_eq_fourierMultiplierCLM,
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume),
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume)] at h
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume),
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume)] at h
   simpa [ENNReal.coe_mul] using h
 
 /-- **Fourth-order Calderón–Zygmund estimate on Schwartz functions.** For `1 < p < ∞` and any
@@ -1002,10 +1003,10 @@ private lemma exists_eLpNorm_lineDerivOp_biharmonic_resolvent_le [Nontrivial V]
     SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul _ hm_lp.coeFn_toLp fun ξ ↦ by
       rw [show g = (w : ℂ) • ∂^{v} u from rfl, FourierTransform.fourier_smul, smul_apply]
       exact fourier_smul_iteratedLineDerivOp_eq_biharmonicResolventSymbol v hre hlam u ξ
-  have hstep := hC₀ hm_cd.contDiffOn (hA hre hlam) (hm_lp.toLp m) hm_lp.coeFn_toLp
-    ((Δ (Δ u) + lam • u).toLp 2)
-  rw [← hmul, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume),
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume),
+  have hstep := hC₀ (hm_cd.contDiffOn.of_le (by exact_mod_cast le_top)) (hA hre hlam)
+    (hm_lp.toLp m) hm_lp.coeFn_toLp ((Δ (Δ u) + lam • u).toLp 2)
+  rw [← hmul, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume),
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume),
     show eLpNorm (⇑g) p volume = ENNReal.ofReal w * eLpNorm (⇑(∂^{v} u : 𝓢(V, F))) p volume by
       change eLpNorm ((w : ℂ) • ⇑(∂^{v} u : 𝓢(V, F))) p volume = _
       rw [eLpNorm_const_smul, ← ofReal_norm, Complex.norm_real,
@@ -1401,10 +1402,10 @@ private lemma exists_eLpNorm_lineDerivOp_four_le_agmon
       rcases eq_or_ne ζ 0 with rfl | hζ
       · simp [m, agmonDerivativeSymbol_def, agmonPrincipalSymbol_def]
       · exact (div_mul_cancel₀ _ (agmonPrincipalSymbol_ne_zero hθ hζ)).symm
-  have hstep := hC₀ (contDiffOn_agmonDerivativeSymbol hθ v) (hA hθ) (hm_lp.toLp m) hm_lp.coeFn_toLp
-    ((agmonSpaceTimeOperator θ u).toLp 2)
-  rw [← hmul, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume),
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume)] at hstep
+  have hstep := hC₀ ((contDiffOn_agmonDerivativeSymbol hθ v).of_le (by exact_mod_cast le_top))
+    (hA hθ) (hm_lp.toLp m) hm_lp.coeFn_toLp ((agmonSpaceTimeOperator θ u).toLp 2)
+  rw [← hmul, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume),
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume)] at hstep
   simpa [ENNReal.coe_mul] using hstep
 
 /-- **Uniform constant-coefficient Agmon `(d + 1)`-dimensional `Lᵖ` estimate.**

@@ -2,7 +2,8 @@ module
 
 public import Mathlib.Data.Nat.Prime.Defs
 
-import PaperLib.NumberTheory.ExponentialEquation.GaussianPowerSum
+import PaperLib.NumberTheory.Diophantine.PellPowerPrime
+import PaperLib.NumberTheory.Diophantine.QuarticDescent
 import PaperLib.NumberTheory.Zsqrtd.EisensteinPrimes
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.GCDMonoid.Basic
@@ -10,24 +11,25 @@ import Mathlib.Data.Int.ModEq
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Zify
 
 /-!
 # Two-Adic Obstructions to Prime Powers in Quadratic Forms
 
-This module proves four classical Diophantine results on prime-power values of binary
-quadratic polynomials using two-adic valuation obstructions in the Gaussian and Eisenstein
-integers:
+This module proves Nagell's two classical Diophantine theorems on prime-power values of
+$x^2 + x + 1$ using two-adic valuation obstructions in the Eisenstein integers, together with
+prime-exponent specializations of Størmer's and Lebesgue's equations bridged from
+`PaperLib.NumberTheory.Diophantine.PellPowerPrime` and
+`PaperLib.NumberTheory.Diophantine.QuarticDescent`:
 
 1. **Størmer (1897)** (`Nat.sq_add_one_eq_two_mul_pow_prime_of_three_le`): for every odd prime
    $p \ge 3$, the equation $x^2 + 1 = 2 y^p$ in natural numbers has only the solution
-   $x = 1, y = 1$.
+   $x = 1, y = 1$ (bridged from `Nat.sq_add_one_eq_two_mul_pow_odd_prime`).
 2. **Lebesgue (1850)** (`Nat.sq_add_one_ne_pow_odd_prime`): for every odd prime $p \ge 3$,
-   the equation $x^2 + 1 = y^p$ has no solution in natural numbers with $x \ge 1$.
+   the equation $x^2 + 1 = y^p$ has no solution in natural numbers with $x \ge 1$ (bridged from
+   `Int.sq_add_one_eq_pow_iff`).
 3. **Nagell (1921)** (`Nat.sq_add_self_add_one_ne_pow_prime_of_five_le`): for every prime
    $p \ge 5$, the equation $x^2 + x + 1 = y^p$ has no solution in natural numbers with
    $x \ge 1$.
@@ -35,11 +37,9 @@ integers:
    prime $p \ge 5$, the equation $x^2 + x + 1 = 3 y^p$ has no solution in natural numbers with
    $x \ge 2$.
 
-We also include four sharpness witnesses showing that the prime and lower-bound hypotheses are
-necessary: `Nat.two_mul_pow_four_eq_sq_add_one_witness` ($239^2 + 1 = 2 \cdot 13^4$),
-`Nat.sq_add_one_eq_pow_zero_witness` ($0^2 + 1 = 1^p$),
-`Nat.sq_add_self_add_one_eq_cube_witness` ($18^2 + 18 + 1 = 7^3$), and
-`Nat.sq_add_self_add_one_eq_three_mul_pow_one_witness` ($1^2 + 1 + 1 = 3 \cdot 1^p$).
+We also include unnamed sharpness examples showing that the prime and lower-bound hypotheses are
+necessary ($239^2 + 1 = 2 \cdot 13^4$, $0^2 + 1 = 1^p$, $18^2 + 18 + 1 = 7^3$, and
+$1^2 + 1 + 1 = 3 \cdot 1^p$).
 
 All results are proved strictly under the standard Lean axioms.
 -/
@@ -313,402 +313,7 @@ private theorem two_adic_j2_contra {p a₀ : ℕ} {z c₀ : ℤ} {c : ℕ → �
   exact not_sum_eq_zero_of_unique_min_two_dvd
     (Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩) hmin hge hsum2
 
-/-! ### Part 1: Størmer's Theorem (`x ^ 2 + 1 = 2 * y ^ p`) -/
-
-private theorem gaussianInt_sum_re {ι : Type*} (s : Finset ι) (f : ι → GaussianInt) :
-    (∑ i ∈ s, f i).re = ∑ i ∈ s, (f i).re := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Zsqrtd.re_add, ih]
-
-private theorem gaussianInt_sum_im {ι : Type*} (s : Finset ι) (f : ι → GaussianInt) :
-    (∑ i ∈ s, f i).im = ∑ i ∈ s, (f i).im := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Zsqrtd.im_add, ih]
-
-private theorem gaussianInt_intCast_mul_re (c : ℤ) (w : GaussianInt) :
-    ((c : GaussianInt) * w).re = c * w.re := by simp
-
-private theorem gaussianInt_intCast_mul_im (c : ℤ) (w : GaussianInt) :
-    ((c : GaussianInt) * w).im = c * w.im := by simp
-
-private theorem gaussianInt_one_one_pow_four_mul (s : ℕ) :
-    (⟨1, 1⟩ : GaussianInt) ^ (4 * s) = ⟨(-1) ^ s * 2 ^ (2 * s), 0⟩ := by
-  induction s with
-  | zero => ext <;> simp
-  | succ s ih =>
-    have h4 : (⟨1, 1⟩ : GaussianInt) ^ 4 = ⟨-4, 0⟩ := by decide
-    rw [show 4 * (s + 1) = 4 * s + 4 by omega, pow_add, ih, h4]
-    ext <;> simp [pow_succ]; ring
-
-private theorem gaussianInt_one_one_pow_four_mul_add_two (s : ℕ) :
-    (⟨1, 1⟩ : GaussianInt) ^ (4 * s + 2) = ⟨0, (-1) ^ s * 2 ^ (2 * s + 1)⟩ := by
-  have h2 : (⟨1, 1⟩ : GaussianInt) ^ 2 = ⟨0, 2⟩ := by decide
-  rw [pow_add, gaussianInt_one_one_pow_four_mul, h2]; ext <;> simp [pow_succ]; ring
-
-private theorem gaussianInt_one_one_pow_two_dvd (m : ℕ) (w : GaussianInt) :
-    (2 : ℤ) ^ (m / 2) ∣ ((⟨1, 1⟩ : GaussianInt) ^ m * w).re ∧
-      (2 : ℤ) ^ (m / 2) ∣ ((⟨1, 1⟩ : GaussianInt) ^ m * w).im := by
-  have hsq : (⟨1, 1⟩ : GaussianInt) ^ 2 = ((2 : ℤ) : GaussianInt) * ⟨0, 1⟩ := by decide
-  have heven : ∀ k : ℕ, (⟨1, 1⟩ : GaussianInt) ^ (2 * k) =
-      (((2 : ℤ) ^ k : ℤ) : GaussianInt) * ⟨0, 1⟩ ^ k := fun k => by
-    rw [pow_mul, hsq, mul_pow, ← Int.cast_pow]
-  set k := m / 2
-  rcases (show m = 2 * k ∨ m = 2 * k + 1 by omega) with h | h
-  · rw [h, heven k, mul_assoc, gaussianInt_intCast_mul_re, gaussianInt_intCast_mul_im]
-    exact ⟨dvd_mul_right _ _, dvd_mul_right _ _⟩
-  · rw [h, pow_succ, heven k, mul_assoc, mul_assoc,
-      gaussianInt_intCast_mul_re, gaussianInt_intCast_mul_im]
-    exact ⟨dvd_mul_right _ _, dvd_mul_right _ _⟩
-
-private theorem gaussianInt_pow_im_dvd (v u : ℤ) (p : ℕ) :
-    u ∣ ((⟨v, u⟩ : GaussianInt) ^ p).im := by
-  obtain ⟨q, hq⟩ := sub_dvd_pow_sub_pow (⟨v, u⟩ : GaussianInt) (v : GaussianInt) p
-  rw [show (⟨v, u⟩ : GaussianInt) - (v : GaussianInt) = (u : GaussianInt) * ⟨0, 1⟩ by
-    ext <;> simp, mul_assoc] at hq
-  have him := congrArg Zsqrtd.im hq
-  rw [Zsqrtd.im_sub, ← Int.cast_pow, show ((v ^ p : ℤ) : GaussianInt).im = 0 from rfl, sub_zero,
-    gaussianInt_intCast_mul_im] at him
-  exact ⟨(⟨0, 1⟩ * q).im, him⟩
-
-private theorem gaussianInt_pow_re_dvd (v u : ℤ) {p : ℕ} (hp : Odd p) :
-    v ∣ ((⟨v, u⟩ : GaussianInt) ^ p).re := by
-  obtain ⟨q, hq⟩ := sub_dvd_pow_sub_pow (⟨v, u⟩ : GaussianInt) (⟨0, u⟩ : GaussianInt) p
-  rw [show (⟨v, u⟩ : GaussianInt) - ⟨0, u⟩ = (v : GaussianInt) by ext <;> simp] at hq
-  have hre := congrArg Zsqrtd.re hq
-  have hou : ((⟨0, u⟩ : GaussianInt) ^ p).re = 0 := by
-    rcases hp with ⟨k, rfl⟩
-    have hi2 : (⟨0, 1⟩ : GaussianInt) ^ 2 = ((-1 : ℤ) : GaussianInt) := by decide
-    have hpow : (⟨0, u⟩ : GaussianInt) ^ (2 * k + 1) =
-        ((u ^ (2 * k + 1) * (-1) ^ k : ℤ) : GaussianInt) * ⟨0, 1⟩ := by
-      rw [show (⟨0, u⟩ : GaussianInt) = (u : GaussianInt) * ⟨0, 1⟩ by ext <;> simp, mul_pow,
-        pow_succ (⟨0, 1⟩ : GaussianInt), pow_mul, hi2, ← Int.cast_pow, ← Int.cast_pow,
-        ← mul_assoc, ← Int.cast_mul]
-    rw [hpow, gaussianInt_intCast_mul_re]; simp
-  rw [Zsqrtd.re_sub, hou, sub_zero, gaussianInt_intCast_mul_re] at hre
-  exact ⟨q.re, hre⟩
-
-private theorem int_unit_pm_of_dvd_neg_one_pow {u : ℤ} {s : ℕ} (h : u ∣ (-1 : ℤ) ^ s) :
-    u = 1 ∨ u = -1 := by
-  have hnat : u.natAbs ∣ 1 := by
-    have h1 := Int.natAbs_dvd_natAbs.mpr h
-    rwa [Int.natAbs_pow, Int.natAbs_neg, Int.natAbs_one, one_pow] at h1
-  rcases Int.natAbs_eq u with h' | h' <;> rw [Nat.dvd_one.mp hnat] at h' <;> omega
-
-private theorem stormer_case_mod_four_eq_one {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 1)
-    {v u : ℤ} (hv_odd : Odd v) (hu_odd : Odd u)
-    (hpow : ((⟨v, u⟩ : GaussianInt) ^ p).im = (-1) ^ (p / 4) * 2 ^ (2 * (p / 4))) :
-    v ^ 2 + u ^ 2 = 2 := by
-  set s := p / 4
-  have hs_pos : 1 ≤ s := by have := hp.two_le; omega
-  have hodd_p : Odd p := hp.odd_of_ne_two (by omega)
-  have hu_pm : u = 1 ∨ u = -1 := by
-    have hu_cop : IsCoprime u ((2 : ℤ) ^ (2 * s)) :=
-      (Int.prime_two.coprime_iff_not_dvd.mpr (by
-        rw [← even_iff_two_dvd, Int.not_even_iff_odd]; exact hu_odd)).symm.pow_right
-    exact int_unit_pm_of_dvd_neg_one_pow
-      (hu_cop.dvd_of_dvd_mul_right (hpow ▸ gaussianInt_pow_im_dvd v u p))
-  set v₁ := u * v
-  have hv₁_sq : v₁ ^ 2 + 1 = v ^ 2 + u ^ 2 := by rcases hu_pm with rfl | rfl <;> ring
-  have hpow₁ : ((⟨v₁, 1⟩ : GaussianInt) ^ p).im = u * ((-1) ^ s * 2 ^ (2 * s)) := by
-    have hvu : (⟨v₁, 1⟩ : GaussianInt) = (u : GaussianInt) * ⟨v, u⟩ := by
-      rcases hu_pm with rfl | rfl <;> ext <;> simp [v₁]
-    have hup : u ^ p = u := by
-      rcases hu_pm with rfl | rfl
-      · exact one_pow p
-      · exact hodd_p.neg_one_pow
-    rw [hvu, mul_pow, ← Int.cast_pow, hup, gaussianInt_intCast_mul_im, hpow]
-  have hone_im : ((⟨1, 1⟩ : GaussianInt) ^ p).im = (-1) ^ s * 2 ^ (2 * s) := by
-    rw [show p = 4 * s + 1 by omega, pow_succ, gaussianInt_one_one_pow_four_mul]; simp
-  have hmod : ∀ x : ℤ, ((⟨x, 1⟩ : GaussianInt) ^ p).im ≡ 1 [ZMOD p] := fun x => by
-    obtain ⟨q, hq⟩ := add_pow_eq_add_pow_add_prime_mul hp (x : GaussianInt) ⟨0, 1⟩
-    have hi4 : (⟨0, 1⟩ : GaussianInt) ^ 4 = 1 := by decide
-    have hip : (⟨0, 1⟩ : GaussianInt) ^ p = ⟨0, 1⟩ := by
-      rw [show p = 4 * s + 1 by omega, pow_succ, pow_mul, hi4, one_pow, one_mul]
-    rw [show (x : GaussianInt) + ⟨0, 1⟩ = ⟨x, 1⟩ by ext <;> simp, ← Int.cast_pow, hip] at hq
-    have him := congrArg Zsqrtd.im hq
-    rw [Zsqrtd.im_add, Zsqrtd.im_add, show ((x ^ p : ℤ) : GaussianInt).im = 0 from rfl, zero_add,
-      show (p : GaussianInt) = ((p : ℤ) : GaussianInt) by simp, gaussianInt_intCast_mul_im] at him
-    rw [Int.modEq_iff_dvd]; exact ⟨-q.im, by change _ = 1 + (p : ℤ) * q.im at him; linarith⟩
-  have hu_eq_one : u = 1 := by
-    have h1 := (hmod v₁).trans (hmod 1).symm
-    rw [hpow₁, hone_im, Int.modEq_iff_dvd] at h1
-    have hdiff : (p : ℤ) ∣ (u - 1) * (2 : ℤ) ^ (2 * s) :=
-      (isCoprime_one_right.neg_right.pow_right).dvd_of_dvd_mul_left (by
-        have : (-1) ^ s * ((u - 1) * (2 : ℤ) ^ (2 * s)) =
-            -((-1) ^ s * 2 ^ (2 * s) - u * ((-1) ^ s * 2 ^ (2 * s))) := by ring
-        exact this ▸ dvd_neg.mpr h1)
-    exact sign_eq_of_prime_dvd_mul_two_pow hp (by omega) hu_pm (Or.inl rfl) hdiff
-  have him_eq : ((⟨v₁, 1⟩ : GaussianInt) ^ p).im = ((⟨1, 1⟩ : GaussianInt) ^ p).im := by
-    rw [hpow₁, hu_eq_one, one_mul, hone_im]
-  obtain ⟨ε, hε_pm, h4⟩ := int_odd_choose_sign_mod_four (hu_odd.mul hv_odd : Odd v₁)
-  set w := ε * v₁
-  have hw_sq : w ^ 2 + 1 = v ^ 2 + u ^ 2 := by
-    rw [← hv₁_sq]; rcases hε_pm with rfl | rfl <;> ring
-  have hw_im : ((⟨w, 1⟩ : GaussianInt) ^ p).im = ((⟨1, 1⟩ : GaussianInt) ^ p).im := by
-    rcases hε_pm with rfl | rfl
-    · simpa [w] using him_eq
-    · have hpow_neg : (⟨-v₁, 1⟩ : GaussianInt) ^ p = -star ((⟨v₁, 1⟩ : GaussianInt) ^ p) := by
-        rw [show (⟨-v₁, 1⟩ : GaussianInt) = -star ⟨v₁, 1⟩ by ext <;> simp,
-          hodd_p.neg_pow, ← star_pow]
-      have heq_im : ((⟨-v₁, 1⟩ : GaussianInt) ^ p).im = ((⟨v₁, 1⟩ : GaussianInt) ^ p).im := by
-        rw [hpow_neg]; exact neg_neg _
-      simpa [w] using heq_im.trans him_eq
-  set z := w - 1
-  by_cases hz : z = 0
-  · rw [← hw_sq, show w = 1 by omega]; ring
-  · exfalso
-    set c : ℕ → ℤ := fun j => ((⟨1, 1⟩ : GaussianInt) ^ (p - j)).im
-    have hsum_full : ∑ j ∈ Finset.range (p + 1), (p.choose j : ℤ) * c j * z ^ j =
-        ((⟨1, 1⟩ : GaussianInt) ^ p).im := by
-      have hterm : ∀ j, (p.choose j : ℤ) * c j * z ^ j =
-          ((z : GaussianInt) ^ j * (⟨1, 1⟩ : GaussianInt) ^ (p - j) *
-            (p.choose j : GaussianInt)).im := fun j => by
-        rw [show (z : GaussianInt) ^ j * (⟨1, 1⟩ : GaussianInt) ^ (p - j) *
-          (p.choose j : GaussianInt) = (((p.choose j : ℤ) * z ^ j : ℤ) : GaussianInt) *
-            (⟨1, 1⟩ : GaussianInt) ^ (p - j) by push_cast; ring,
-          gaussianInt_intCast_mul_im]; simp only [c]; ring
-      simp_rw [hterm]
-      rw [← gaussianInt_sum_im, ← add_pow,
-        show (z : GaussianInt) + ⟨1, 1⟩ = ⟨w, 1⟩ by ext <;> simp [z], hw_im]
-    rw [sum_range_split_ends hp.two_le] at hsum_full
-    have hsum_Icc : ∑ j ∈ Finset.Icc 1 (p - 1), (p.choose j : ℤ) * c j * z ^ j = 0 := by
-      have h0 : (p.choose 0 : ℤ) * c 0 * z ^ 0 = ((⟨1, 1⟩ : GaussianInt) ^ p).im := by simp [c]
-      have hp0 : (p.choose p : ℤ) * c p * z ^ p = 0 := by simp [c]
-      rw [h0, hp0] at hsum_full; linarith
-    refine two_adic_j2_contra hp (by omega) hz h4 (a₀ := 2 * s - 1) (c₀ := (-1) ^ (s - 1))
-      (fun h2 => by have := Int.natAbs_dvd_natAbs.mpr h2; simp at this) hsum_Icc ?_ ?_ ?_
-    · simp [c, show p - 1 = 4 * s by omega, gaussianInt_one_one_pow_four_mul]
-    · dsimp only [c]
-      rw [show p - 2 = (4 * (s - 1) + 2) + 1 by omega, pow_succ,
-        gaussianInt_one_one_pow_four_mul_add_two, show 2 * (s - 1) + 1 = 2 * s - 1 by omega]
-      simp
-    · intro j hj; simp only [Finset.mem_Icc] at hj
-      exact ⟨(p - j) / 2, by simpa [c] using (gaussianInt_one_one_pow_two_dvd (p - j) 1).2,
-        by omega⟩
-
-private theorem stormer_case_mod_four_eq_three {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 3)
-    {v u : ℤ} (hv_odd : Odd v) (hu_odd : Odd u)
-    (hpow : ((⟨v, u⟩ : GaussianInt) ^ p).re = -((-1) ^ (p / 4) * 2 ^ (2 * (p / 4) + 1))) :
-    v ^ 2 + u ^ 2 = 2 := by
-  set s := p / 4
-  have hodd_p : Odd p := hp.odd_of_ne_two (by omega)
-  have hv_pm : v = 1 ∨ v = -1 := by
-    have hv_cop : IsCoprime v ((2 : ℤ) ^ (2 * s + 1)) :=
-      (Int.prime_two.coprime_iff_not_dvd.mpr (by
-        rw [← even_iff_two_dvd, Int.not_even_iff_odd]; exact hv_odd)).symm.pow_right
-    exact int_unit_pm_of_dvd_neg_one_pow
-      (hv_cop.dvd_of_dvd_mul_right (dvd_neg.mp (hpow ▸ gaussianInt_pow_re_dvd v u hodd_p)))
-  set u₁ := v * u
-  have hu₁_sq : 1 + u₁ ^ 2 = v ^ 2 + u ^ 2 := by rcases hv_pm with rfl | rfl <;> ring
-  have hpow₁ : ((⟨1, u₁⟩ : GaussianInt) ^ p).re = v * -((-1) ^ s * 2 ^ (2 * s + 1)) := by
-    have hvu : (⟨1, u₁⟩ : GaussianInt) = (v : GaussianInt) * ⟨v, u⟩ := by
-      rcases hv_pm with rfl | rfl <;> ext <;> simp [u₁]
-    have hvp : v ^ p = v := by
-      rcases hv_pm with rfl | rfl
-      · exact one_pow p
-      · exact hodd_p.neg_one_pow
-    rw [hvu, mul_pow, ← Int.cast_pow, hvp, gaussianInt_intCast_mul_re, hpow]
-  have hone_re : ((⟨1, 1⟩ : GaussianInt) ^ p).re = -((-1) ^ s * 2 ^ (2 * s + 1)) := by
-    rw [show p = (4 * s + 2) + 1 by omega, pow_succ, gaussianInt_one_one_pow_four_mul_add_two]
-    simp
-  have hmod : ∀ x : ℤ, ((⟨1, x⟩ : GaussianInt) ^ p).re ≡ 1 [ZMOD p] := fun x => by
-    obtain ⟨q, hq⟩ := add_pow_eq_add_pow_add_prime_mul hp (1 : GaussianInt) ⟨0, x⟩
-    have hi4 : (⟨0, 1⟩ : GaussianInt) ^ 4 = 1 := by decide
-    have hi3 : (⟨0, 1⟩ : GaussianInt) ^ 3 = ⟨0, -1⟩ := by decide
-    have hxp : ((⟨0, x⟩ : GaussianInt) ^ p).re = 0 := by
-      rw [show (⟨0, x⟩ : GaussianInt) = (x : GaussianInt) * ⟨0, 1⟩ by ext <;> simp, mul_pow,
-        ← Int.cast_pow, show (⟨0, 1⟩ : GaussianInt) ^ p = ⟨0, -1⟩ by
-          rw [show p = 4 * s + 3 by omega, pow_add, pow_mul, hi4, one_pow, one_mul, hi3],
-        gaussianInt_intCast_mul_re]; simp
-    rw [show (1 : GaussianInt) + ⟨0, x⟩ = ⟨1, x⟩ by ext <;> simp, one_pow] at hq
-    have hre := congrArg Zsqrtd.re hq
-    rw [Zsqrtd.re_add, Zsqrtd.re_add, hxp, add_zero,
-      show (p : GaussianInt) = ((p : ℤ) : GaussianInt) by simp, gaussianInt_intCast_mul_re] at hre
-    rw [Int.modEq_iff_dvd]; exact ⟨-q.re, by change _ = 1 + (p : ℤ) * q.re at hre; linarith⟩
-  have hv_eq_one : v = 1 := by
-    have h1 := (hmod u₁).trans (hmod 1).symm
-    rw [hpow₁, hone_re, Int.modEq_iff_dvd] at h1
-    have hdiff : (p : ℤ) ∣ (v - 1) * (2 : ℤ) ^ (2 * s + 1) :=
-      (isCoprime_one_right.neg_right.pow_right).dvd_of_dvd_mul_left (by
-        have : (-1) ^ s * ((v - 1) * (2 : ℤ) ^ (2 * s + 1)) =
-            -((-1) ^ s * 2 ^ (2 * s + 1)) - v * -((-1) ^ s * 2 ^ (2 * s + 1)) := by ring
-        exact this ▸ h1)
-    exact sign_eq_of_prime_dvd_mul_two_pow hp (by omega) hv_pm (Or.inl rfl) hdiff
-  have hre_eq : ((⟨1, u₁⟩ : GaussianInt) ^ p).re = ((⟨1, 1⟩ : GaussianInt) ^ p).re := by
-    rw [hpow₁, hv_eq_one, one_mul, hone_re]
-  obtain ⟨ε, hε_pm, h4⟩ := int_odd_choose_sign_mod_four (hv_odd.mul hu_odd : Odd u₁)
-  set w := ε * u₁
-  have hw_sq : 1 + w ^ 2 = v ^ 2 + u ^ 2 := by
-    rw [← hu₁_sq]; rcases hε_pm with rfl | rfl <;> ring
-  have hw_re : ((⟨1, w⟩ : GaussianInt) ^ p).re = ((⟨1, 1⟩ : GaussianInt) ^ p).re := by
-    rcases hε_pm with rfl | rfl
-    · simpa [w] using hre_eq
-    · have heq_re : ((⟨1, -u₁⟩ : GaussianInt) ^ p).re = ((⟨1, u₁⟩ : GaussianInt) ^ p).re := by
-        rw [show (⟨1, -u₁⟩ : GaussianInt) = star ⟨1, u₁⟩ by ext <;> simp, ← star_pow]; rfl
-      simpa [w] using heq_re.trans hre_eq
-  set z := w - 1
-  by_cases hz : z = 0
-  · rw [← hw_sq, show w = 1 by omega]; ring
-  · exfalso
-    set c : ℕ → ℤ := fun j =>
-      ((⟨1, 1⟩ : GaussianInt) ^ (p - j) * (⟨0, 1⟩ : GaussianInt) ^ j).re
-    have hsum_full : ∑ j ∈ Finset.range (p + 1), (p.choose j : ℤ) * c j * z ^ j =
-        ((⟨1, 1⟩ : GaussianInt) ^ p).re := by
-      have hterm : ∀ j, (p.choose j : ℤ) * c j * z ^ j =
-          ((⟨0, z⟩ : GaussianInt) ^ j * (⟨1, 1⟩ : GaussianInt) ^ (p - j) *
-            (p.choose j : GaussianInt)).re := fun j => by
-        rw [show (⟨0, z⟩ : GaussianInt) ^ j * (⟨1, 1⟩ : GaussianInt) ^ (p - j) *
-          (p.choose j : GaussianInt) = (((p.choose j : ℤ) * z ^ j : ℤ) : GaussianInt) *
-            ((⟨1, 1⟩ : GaussianInt) ^ (p - j) * (⟨0, 1⟩ : GaussianInt) ^ j) by
-            rw [show (⟨0, z⟩ : GaussianInt) = (z : GaussianInt) * ⟨0, 1⟩ by ext <;> simp, mul_pow]
-            push_cast; ring, gaussianInt_intCast_mul_re]; simp only [c]; ring
-      simp_rw [hterm]
-      rw [← gaussianInt_sum_re, ← add_pow,
-        show (⟨0, z⟩ : GaussianInt) + ⟨1, 1⟩ = ⟨1, w⟩ by ext <;> simp [z], hw_re]
-    rw [sum_range_split_ends hp.two_le] at hsum_full
-    have hsum_Icc : ∑ j ∈ Finset.Icc 1 (p - 1), (p.choose j : ℤ) * c j * z ^ j = 0 := by
-      have h0 : (p.choose 0 : ℤ) * c 0 * z ^ 0 = ((⟨1, 1⟩ : GaussianInt) ^ p).re := by simp [c]
-      have hi4 : (⟨0, 1⟩ : GaussianInt) ^ 4 = 1 := by decide
-      have hi3 : (⟨0, 1⟩ : GaussianInt) ^ 3 = ⟨0, -1⟩ := by decide
-      have hp0 : (p.choose p : ℤ) * c p * z ^ p = 0 := by
-        have hip : (⟨0, 1⟩ : GaussianInt) ^ p = ⟨0, -1⟩ := by
-          rw [show p = 4 * s + 3 by omega, pow_add, pow_mul, hi4, one_pow, one_mul, hi3]
-        simp [c, hip]
-      rw [h0, hp0] at hsum_full; linarith
-    refine two_adic_j1_contra hp (by omega) hz h4 (a₀ := 2 * s + 1) (c₀ := -((-1) ^ s))
-      (fun h2 => by have := Int.natAbs_dvd_natAbs.mpr h2; simp at this) hsum_Icc ?_ ?_
-    · simp only [c, show p - 1 = 4 * s + 2 by omega, pow_one,
-        gaussianInt_one_one_pow_four_mul_add_two]; simp
-    · intro j hj; simp only [Finset.mem_Icc] at hj
-      exact ⟨(p - j) / 2,
-        (gaussianInt_one_one_pow_two_dvd (p - j) ((⟨0, 1⟩ : GaussianInt) ^ j)).1, by omega⟩
-
-/-! ### Part 1b: Lebesgue's Theorem Helpers (`x ^ 2 + 1 = y ^ p`) -/
-
-private theorem gaussianInt_zero_pm_pow_im {b : ℤ} (hb : b = 1 ∨ b = -1) :
-    (∀ k : ℕ, ((⟨0, b⟩ : GaussianInt) ^ (2 * k)).im = 0) ∧
-    (∀ k : ℕ, ((⟨0, b⟩ : GaussianInt) ^ (2 * k + 1)).im = (-1) ^ k * b) := by
-  have h2 : (⟨0, b⟩ : GaussianInt) ^ 2 = ((-1 : ℤ) : GaussianInt) := by
-    rcases hb with rfl | rfl <;> decide
-  refine ⟨fun k => ?_, fun k => ?_⟩
-  · rw [pow_mul, h2, ← Int.cast_pow]; rfl
-  · rw [pow_succ, pow_mul, h2, ← Int.cast_pow, gaussianInt_intCast_mul_im]
-
-private theorem lebesgue_two_adic_contra {p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p)
-    {a b : ℤ} (ha_ne : a ≠ 0) (ha_even : (2 : ℤ) ∣ a) (hb : b = 1 ∨ b = -1)
-    (him : ((⟨a, b⟩ : GaussianInt) ^ p).im = 1) : False := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  obtain ⟨hze, hzo⟩ := gaussianInt_zero_pm_pow_im hb
-  have hp_odd : Odd p := hp.odd_of_ne_two (by omega)
-  set c : ℕ → ℤ := fun j => ((⟨0, b⟩ : GaussianInt) ^ (p - j)).im
-  have hsum_full : ∑ j ∈ Finset.range (p + 1), (p.choose j : ℤ) * c j * a ^ j = 1 := by
-    have hterm : ∀ j, (p.choose j : ℤ) * c j * a ^ j =
-        ((a : GaussianInt) ^ j * (⟨0, b⟩ : GaussianInt) ^ (p - j) *
-          (p.choose j : GaussianInt)).im := fun j => by
-      rw [show (a : GaussianInt) ^ j * (⟨0, b⟩ : GaussianInt) ^ (p - j) *
-        (p.choose j : GaussianInt) = (((p.choose j : ℤ) * a ^ j : ℤ) : GaussianInt) *
-          (⟨0, b⟩ : GaussianInt) ^ (p - j) by push_cast; ring,
-        gaussianInt_intCast_mul_im]; simp only [c]; ring
-    simp_rw [hterm]
-    rw [← gaussianInt_sum_im, ← add_pow,
-      show (a : GaussianInt) + ⟨0, b⟩ = ⟨a, b⟩ by ext <;> simp, him]
-  rw [sum_range_split_ends hp.two_le] at hsum_full
-  have hc1 : c 1 = 0 := by
-    dsimp only [c]
-    rw [show p - 1 = 2 * (p / 2) by have := Nat.odd_iff.mp hp_odd; omega]
-    exact hze (p / 2)
-  have hsum_split : c 0 + ∑ j ∈ Finset.Icc 2 (p - 1), (p.choose j : ℤ) * c j * a ^ j = 1 := by
-    have h0 : (p.choose 0 : ℤ) * c 0 * a ^ 0 = c 0 := by simp
-    have hp0 : (p.choose p : ℤ) * c p * a ^ p = 0 := by simp [c]
-    have hIcc : Finset.Icc 1 (p - 1) = insert 1 (Finset.Icc 2 (p - 1)) := by
-      ext j; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [h0, hp0, add_zero, hIcc, Finset.sum_insert (by simp), hc1, mul_zero, zero_mul,
-      zero_add] at hsum_full
-    exact hsum_full
-  have h4_sum : (4 : ℤ) ∣ ∑ j ∈ Finset.Icc 2 (p - 1), (p.choose j : ℤ) * c j * a ^ j := by
-    refine Finset.dvd_sum fun j hj => ?_
-    simp only [Finset.mem_Icc] at hj
-    have h4a : (4 : ℤ) ∣ a ^ 2 := by
-      rcases ha_even with ⟨m, rfl⟩; exact ⟨m ^ 2, by ring⟩
-    exact dvd_mul_of_dvd_right (dvd_trans h4a (pow_dvd_pow a hj.1)) _
-  have hc0_pm : c 0 = 1 ∨ c 0 = -1 := by
-    have hc0_eq : c 0 = (-1) ^ (p / 2) * b := by
-      dsimp only [c]
-      rw [Nat.sub_zero]
-      conv_lhs => rw [show p = 2 * (p / 2) + 1 by have := Nat.odd_iff.mp hp_odd; omega]
-      exact hzo (p / 2)
-    rw [hc0_eq]
-    rcases neg_one_pow_eq_or ℤ (p / 2) with h | h <;> rcases hb with rfl | rfl <;> simp [h]
-  have hc0_one : c 0 = 1 := by
-    have h4diff : (4 : ℤ) ∣ 1 - c 0 := by
-      rw [show (1 : ℤ) - c 0 = ∑ j ∈ Finset.Icc 2 (p - 1), (p.choose j : ℤ) * c j * a ^ j by
-        linarith]
-      exact h4_sum
-    rcases hc0_pm with h | h
-    · exact h
-    · rw [h] at h4diff; norm_num at h4diff
-  have hsum2 : ∑ j ∈ Finset.Icc 2 (p - 1), (p.choose j : ℤ) * c j * a ^ j = 0 := by linarith
-  set t := padicValInt 2 a
-  have ht_pos : 1 ≤ t := by
-    rcases (padicValInt_dvd_iff 1 a).mp (by simpa using ha_even : ((2 : ℕ) : ℤ) ^ 1 ∣ a) with h | h
-    · exact absurd h ha_ne
-    · exact h
-  have ha_dvd : (2 : ℤ) ^ t ∣ a := padicValInt_dvd a
-  have ha_not : ¬ (2 : ℤ) ^ (t + 1) ∣ a := fun h => by
-    have h' : ((2 : ℕ) : ℤ) ^ (t + 1) ∣ a := by simpa using h
-    rcases (padicValInt_dvd_iff (p := 2) (t + 1) a).mp h' with h0 | hle
-    · exact ha_ne h0
-    · exact Nat.not_succ_le_self _ hle
-  obtain ⟨hr_pos, hc2_dvd, hc2_not⟩ := two_pow_choose_two_exact hp hp3
-  set r := multiplicity 2 (p - 1); set M := (r - 1) + 2 * t
-  have hc2_odd : ¬ (2 : ℤ) ∣ c 2 := by
-    have hc2_eq : c 2 = (-1) ^ ((p - 2) / 2) * b := by
-      dsimp only [c]
-      conv_lhs => rw [show p - 2 = 2 * ((p - 2) / 2) + 1 by have := Nat.odd_iff.mp hp_odd; omega]
-      exact hzo ((p - 2) / 2)
-    rw [hc2_eq]
-    rcases neg_one_pow_eq_or ℤ ((p - 2) / 2) with h | h <;> rcases hb with rfl | rfl <;>
-      simp [h]
-  have hmin : ¬ (2 : ℤ) ^ (M + 1) ∣ (p.choose 2 : ℤ) * c 2 * a ^ 2 := by
-    rw [show (p.choose 2 : ℤ) * c 2 * a ^ 2 = c 2 * ((p.choose 2 : ℤ) * a ^ 2) by ring]
-    refine not_two_pow_dvd_odd_mul hc2_odd ?_
-    have hc2_not' : ¬ (2 : ℤ) ^ ((r - 1) + 1) ∣ (p.choose 2 : ℤ) := by
-      rwa [Nat.sub_add_cancel hr_pos]
-    have ha2_dvd : (2 : ℤ) ^ (2 * t) ∣ a ^ 2 := by
-      rw [two_mul, pow_add, sq]; exact mul_dvd_mul ha_dvd ha_dvd
-    have ha2_not : ¬ (2 : ℤ) ^ (2 * t + 1) ∣ a ^ 2 := by
-      rw [two_mul, sq]; exact not_two_pow_dvd_mul_of_not_dvd ha_dvd ha_not ha_dvd ha_not
-    exact not_two_pow_dvd_mul_of_not_dvd hc2_dvd hc2_not' ha2_dvd ha2_not
-  have hge : ∀ j ∈ Finset.Icc 2 (p - 1), j ≠ 2 →
-      (2 : ℤ) ^ (M + 1) ∣ (p.choose j : ℤ) * c j * a ^ j := by
-    intro j hj hj2; simp only [Finset.mem_Icc] at hj
-    have h1 : (2 : ℤ) ^ r ∣ (2 : ℤ) ^ (j - 2) * (p.choose j : ℤ) :=
-      two_pow_dvd_choose_mul_shift (by omega) (by omega) (pow_multiplicity_dvd 2 (p - 1))
-    have h3 : (2 : ℤ) ^ (j * t) ∣ a ^ j := by
-      rw [mul_comm, pow_mul]; exact pow_dvd_pow_of_dvd ha_dvd j
-    have hprod : (2 : ℤ) ^ (r + j * t) ∣
-        (2 : ℤ) ^ (j - 2) * ((p.choose j : ℤ) * c j * a ^ j) := by
-      rw [show (2 : ℤ) ^ (j - 2) * ((p.choose j : ℤ) * c j * a ^ j) =
-        c j * (((2 : ℤ) ^ (j - 2) * (p.choose j : ℤ)) * a ^ j) by ring, pow_add]
-      exact dvd_mul_of_dvd_right (mul_dvd_mul h1 h3) _
-    have hjt : 2 * t + (j - 2) ≤ j * t := by
-      have h1' : j - 2 ≤ (j - 2) * t := by nlinarith
-      have h2' : j * t = 2 * t + (j - 2) * t := by
-        calc j * t = (2 + (j - 2)) * t := by rw [show 2 + (j - 2) = j by omega]
-          _ = 2 * t + (j - 2) * t := by ring
-      omega
-    have hle : (2 : ℤ) ^ (j - 2) * (2 : ℤ) ^ (M + 1) ∣
-        (2 : ℤ) ^ (j - 2) * ((p.choose j : ℤ) * c j * a ^ j) := by
-      rw [← pow_add]; exact dvd_trans (pow_dvd_pow (2 : ℤ) (by omega)) hprod
-    exact (mul_dvd_mul_iff_left (by positivity)).mp hle
-  exact not_sum_eq_zero_of_unique_min_two_dvd
-    (Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩) hmin hge hsum2
-
-/-! ### Part 2: Eisenstein Integer Helpers for Nagell's Theorems -/
+/-! ### Eisenstein Integer Helpers for Nagell's Theorems -/
 
 private abbrev eOmega : EisensteinInt := ⟨0, 1⟩
 
@@ -967,112 +572,22 @@ public section
 open PaperLib.NumberTheory.Diophantine.DyadicPowerObstructions
 
 /-- **Størmer's Theorem (1897)**: for any odd prime $p \ge 3$, the only natural-number solution
-to $x^2 + 1 = 2 y^p$ is $x = 1, y = 1$. -/
+to $x^2 + 1 = 2 y^p$ is $x = 1, y = 1$. Derived from
+`PaperLib.NumberTheory.Diophantine.PellPowerPrime`. -/
 theorem sq_add_one_eq_two_mul_pow_prime_of_three_le {p x y : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p)
-    (h : x ^ 2 + 1 = 2 * y ^ p) : x = 1 ∧ y = 1 := by
-  have hy_pos : 0 < y := by
-    by_contra hy0; rw [show y = 0 by omega, zero_pow (by omega)] at h; omega
-  have hx_odd : Odd x := by
-    rw [← Nat.not_even_iff_odd]; intro ⟨m, hm⟩
-    have : 2 ∣ 1 := (Nat.dvd_add_right ⟨2 * m ^ 2, by ring⟩).mp ⟨y ^ p, hm ▸ h⟩
-    omega
-  obtain ⟨k, rfl⟩ := hx_odd
-  have hy_pow_eq : y ^ p = 2 * k ^ 2 + 2 * k + 1 := by linarith
-  have hy_odd : Odd y := by
-    rw [← Nat.not_even_iff_odd]; intro hy_even
-    obtain ⟨m, hm⟩ := hy_even.pow_of_ne_zero (by omega : p ≠ 0)
-    omega
-  set X : ℤ := (k : ℤ) + 1; set Y : ℤ := (k : ℤ)
-  have hXY_sq : X ^ 2 + Y ^ 2 = (y : ℤ) ^ p := by
-    have : (y : ℤ) ^ p = 2 * (k : ℤ) ^ 2 + 2 * (k : ℤ) + 1 := by exact_mod_cast hy_pow_eq
-    linarith [show X ^ 2 + Y ^ 2 = 2 * (k : ℤ) ^ 2 + 2 * (k : ℤ) + 1 by simp [X, Y]; ring]
-  have hy_int_odd : Odd (y : ℤ) := by exact_mod_cast hy_odd
-  have hp_odd : Odd p := hp.odd_of_ne_two (by omega)
-  obtain ⟨a, b, hy_ab, _, hXY_pow⟩ := GaussianInt.exists_odd_pow_of_sq_add_sq_eq_pow
-    (by exact_mod_cast hy_pos) hy_int_odd hp_odd ⟨1, -1, by simp [X, Y]⟩ hXY_sq
-  set c : ℤ := a; set d : ℤ := -b; set v : ℤ := c - d; set u : ℤ := c + d
-  have hcd_pow : (⟨X, -Y⟩ : GaussianInt) = (⟨c, d⟩ : GaussianInt) ^ p := by
-    have h1 : (⟨X, -Y⟩ : GaussianInt) = star (⟨X, Y⟩ : GaussianInt) := by ext <;> simp
-    have h2 : (⟨c, d⟩ : GaussianInt) = star (⟨a, b⟩ : GaussianInt) := by ext <;> simp [c, d]
-    rw [h1, h2, hXY_pow, star_pow]
-  have hx1_eq : (⟨(2 * k + 1 : ℤ), 1⟩ : GaussianInt) = ⟨1, 1⟩ * (⟨c, d⟩ : GaussianInt) ^ p := by
-    rw [← hcd_pow]; ext <;> simp [X, Y]; ring
-  have hvu_sq : v ^ 2 + u ^ 2 = 2 * (y : ℤ) := by
-    have : v ^ 2 + u ^ 2 = 2 * (a ^ 2 + b ^ 2) := by simp [v, u, c, d]; ring
-    linarith
-  have hv_odd : Odd v := by
-    rw [← Int.not_even_iff_odd]; intro ⟨m, hm⟩
-    have h4 : (4 : ℤ) ∣ v ^ 2 + u ^ 2 := ⟨m ^ 2 + (m + d) ^ 2, by
-      have hu_eq : u = 2 * (m + d) := by linarith [show v = c - d from rfl, show u = c + d from rfl]
-      rw [hm, hu_eq]; ring⟩
-    rw [hvu_sq] at h4; obtain ⟨q, hq⟩ := h4; rcases hy_int_odd with ⟨r, hr⟩; omega
-  have hu_odd : Odd u := by
-    rcases hv_odd with ⟨m, hm⟩
-    exact ⟨m + d, by linarith [show v = c - d from rfl, show u = c + d from rfl]⟩
-  have hvu_pow : (⟨v, u⟩ : GaussianInt) ^ p =
-      (⟨1, 1⟩ : GaussianInt) ^ (p - 1) * ⟨(2 * k + 1 : ℤ), 1⟩ := by
-    have h1 : (⟨v, u⟩ : GaussianInt) = ⟨1, 1⟩ * ⟨c, d⟩ := by ext <;> simp [v, u] <;> ring
-    rw [h1, mul_pow, hx1_eq, ← mul_assoc, ← pow_succ, show (p - 1) + 1 = p by omega]
-  have hvu_eq_two : v ^ 2 + u ^ 2 = 2 := by
-    rcases (show p % 4 = 1 ∨ p % 4 = 3 by have := Nat.odd_iff.mp hp_odd; omega) with h4 | h4
-    · refine stormer_case_mod_four_eq_one hp h4 hv_odd hu_odd ?_
-      rw [hvu_pow, show p - 1 = 4 * (p / 4) by omega, gaussianInt_one_one_pow_four_mul]; simp
-    · refine stormer_case_mod_four_eq_three hp h4 hv_odd hu_odd ?_
-      rw [hvu_pow, show p - 1 = 4 * (p / 4) + 2 by omega,
-        gaussianInt_one_one_pow_four_mul_add_two]; simp
-  have hy1 : y = 1 := by omega
-  rw [hy1, one_pow] at h
-  exact ⟨by nlinarith, hy1⟩
+    (h : x ^ 2 + 1 = 2 * y ^ p) : x = 1 ∧ y = 1 :=
+  sq_add_one_eq_two_mul_pow_odd_prime hp (hp.odd_of_ne_two (by omega)) h
 
 /-- **Lebesgue's Theorem (1850)**: for any odd prime $p \ge 3$, the equation $x^2 + 1 = y^p$ has
-no natural-number solution with $x \ge 1$. -/
+no natural-number solution with $x \ge 1$. Derived from
+`PaperLib.NumberTheory.Diophantine.QuarticDescent`. -/
 theorem sq_add_one_ne_pow_odd_prime {p x y : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) (hx : 1 ≤ x) :
     x ^ 2 + 1 ≠ y ^ p := by
   intro h
-  have hp_odd : Odd p := hp.odd_of_ne_two (by omega)
-  have hx_even : Even x := by
-    rw [← Nat.not_odd_iff_even]; intro ⟨k, hk⟩
-    have h2_yp : 2 ∣ y ^ p := ⟨2 * k ^ 2 + 2 * k + 1, by rw [← h, hk]; ring⟩
-    have h2_y : 2 ∣ y := Nat.Prime.dvd_of_dvd_pow Nat.prime_two h2_yp
-    have h4_yp : 4 ∣ y ^ p :=
-      dvd_trans (show 4 ∣ 2 ^ p by simpa using Nat.pow_dvd_pow 2 (show 2 ≤ p by omega))
-        (pow_dvd_pow_of_dvd h2_y p)
-    rw [← h, hk] at h4_yp
-    obtain ⟨m, hm⟩ := h4_yp
-    have : 4 * (k ^ 2 + k) + 2 = 4 * m := by linarith
-    omega
-  have hy_odd : Odd y := by
-    rw [← Nat.not_even_iff_odd]; intro hy_even
-    obtain ⟨k, hk⟩ := hx_even
-    obtain ⟨m, hm⟩ := hy_even.pow_of_ne_zero (by omega : p ≠ 0)
-    have : 4 * k ^ 2 + 1 = 2 * m := by rw [← h, hk] at hm; linarith
-    omega
-  have hy_pos : 0 < y := by
-    rcases hy_odd with ⟨m, rfl⟩; omega
-  have hxy : (x : ℤ) ^ 2 + (1 : ℤ) ^ 2 = (y : ℤ) ^ p := by
-    have := congrArg (Nat.cast : ℕ → ℤ) h; push_cast at this; linarith
-  have hy_int_odd : Odd (y : ℤ) := by exact_mod_cast hy_odd
-  obtain ⟨a, b, hy_ab, _, hpow⟩ := GaussianInt.exists_odd_pow_of_sq_add_sq_eq_pow
-    (by exact_mod_cast hy_pos) hy_int_odd hp_odd isCoprime_one_right hxy
-  have him : ((⟨a, b⟩ : GaussianInt) ^ p).im = 1 := by rw [← hpow]
-  have hb_pm : b = 1 ∨ b = -1 :=
-    int_unit_pm_of_dvd_neg_one_pow (s := 0) (by simpa [him] using gaussianInt_pow_im_dvd a b p)
-  have ha_even : (2 : ℤ) ∣ a := by
-    rw [← even_iff_two_dvd, ← Int.not_odd_iff_even]; intro ⟨k, hk⟩
-    have hb2 : b ^ 2 = 1 := by rcases hb_pm with rfl | rfl <;> norm_num
-    rcases hy_int_odd with ⟨m, hm⟩
-    rw [hk, hb2, hm] at hy_ab
-    have : 2 * (2 * k ^ 2 + 2 * k + 1) = 2 * m + 1 := by linarith
-    omega
-  have ha_ne : a ≠ 0 := by
-    intro ha0
-    have hre : ((⟨a, b⟩ : GaussianInt) ^ p).re = (x : ℤ) := by rw [← hpow]
-    have h0_dvd : (0 : ℤ) ∣ (x : ℤ) := by
-      have hd := gaussianInt_pow_re_dvd a b hp_odd
-      rwa [hre, ha0] at hd
-    have hx0 : (x : ℤ) = 0 := zero_dvd_iff.mp h0_dvd
-    omega
-  exact lebesgue_two_adic_contra hp hp3 ha_ne ha_even hb_pm him
+  have _ := hp.odd_of_ne_two (by linarith [hp3])
+  have hZ : (x : ℤ) ^ 2 + 1 = (y : ℤ) ^ p := by exact_mod_cast h
+  have hx0 : (x : ℤ) = 0 := (_root_.Int.sq_add_one_eq_pow_iff (by omega : 2 ≤ p)).mp hZ |>.1
+  omega
 
 /-- **Nagell's First Theorem (1921)**: for any prime $p \ge 5$, the equation
 $x^2 + x + 1 = y^p$ has no natural-number solution with $x \ge 1$. -/
@@ -1364,26 +879,25 @@ theorem sq_add_self_add_one_ne_three_mul_pow_prime_of_five_le {p x y : ℕ} (hp 
   · rw [show w = 1 + z by omega] at hw_re
     exact nagell_two_two_adic_contradiction hp hp5 hz h4 hw_re
 
-/-- Sharpness witness for `Nat.sq_add_one_eq_two_mul_pow_prime_of_three_le`: the prime-exponent
-hypothesis cannot be dropped to $4$, since $239^2 + 1 = 2 \cdot 13^4$. -/
-theorem two_mul_pow_four_eq_sq_add_one_witness : 239 ^ 2 + 1 = 2 * 13 ^ 4 := by
+-- Sharpness check for `Nat.sq_add_one_eq_two_mul_pow_prime_of_three_le`: the prime-exponent
+-- hypothesis cannot be dropped to $4$, since $239^2 + 1 = 2 \cdot 13^4$.
+example : 239 ^ 2 + 1 = 2 * 13 ^ 4 := by
   decide
 
-/-- Sharpness witness for `Nat.sq_add_one_ne_pow_odd_prime`: the lower bound $x \ge 1$ cannot be
-omitted, since $0^2 + 1 = 1^p$ for every exponent $p$. -/
-theorem sq_add_one_eq_pow_zero_witness (p : ℕ) : 0 ^ 2 + 1 = 1 ^ p := by
+-- Sharpness check for `Nat.sq_add_one_ne_pow_odd_prime`: the lower bound $x \ge 1$ cannot be
+-- omitted, since $0^2 + 1 = 1^p$ for every exponent $p$.
+example (p : ℕ) : 0 ^ 2 + 1 = 1 ^ p := by
   simp
 
-/-- Sharpness witness for `Nat.sq_add_self_add_one_ne_pow_prime_of_five_le`: the lower bound
-$p \ge 5$ cannot be weakened to $p = 3$, since $18^2 + 18 + 1 = 7^3$. -/
-theorem sq_add_self_add_one_eq_cube_witness : 18 ^ 2 + 18 + 1 = 7 ^ 3 := by
+-- Sharpness check for `Nat.sq_add_self_add_one_ne_pow_prime_of_five_le`: the lower bound
+-- $p \ge 5$ cannot be weakened to $p = 3$, since $18^2 + 18 + 1 = 7^3$.
+example : 18 ^ 2 + 18 + 1 = 7 ^ 3 := by
   decide
 
-/-- Sharpness witness for `Nat.sq_add_self_add_one_ne_three_mul_pow_prime_of_five_le`: the
-hypothesis $x \ge 2$ cannot be weakened to $x = 1$, since $1^2 + 1 + 1 = 3 \cdot 1^p$ for every
-exponent $p$. -/
-theorem sq_add_self_add_one_eq_three_mul_pow_one_witness (p : ℕ) :
-    1 ^ 2 + 1 + 1 = 3 * 1 ^ p := by
+-- Sharpness check for `Nat.sq_add_self_add_one_ne_three_mul_pow_prime_of_five_le`: the
+-- hypothesis $x \ge 2$ cannot be weakened to $x = 1$, since $1^2 + 1 + 1 = 3 \cdot 1^p$ for every
+-- exponent $p$.
+example (p : ℕ) : 1 ^ 2 + 1 + 1 = 3 * 1 ^ p := by
   simp
 
 end

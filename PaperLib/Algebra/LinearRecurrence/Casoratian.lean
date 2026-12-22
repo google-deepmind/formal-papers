@@ -76,6 +76,8 @@ All results are proved under standard Lean axioms.
   J. Difference Equ. Appl. 8 (2002), 201–216, doi:10.1080/10236190211954.
 * Mark van Hoeij, *Finite singularities and hypergeometric solutions of linear recurrence
   equations*, J. Pure Appl. Algebra 139 (1999), 109–131, doi:10.1016/s0022-4049(99)00008-0.
+* S. R. Mane, *Solutions of inhomogeneous linear difference equations using Green's functions*,
+  arXiv:2503.19231 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

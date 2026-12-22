@@ -6,7 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.SpecialFunctions.UpperIncompleteGamma
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Cdf
 
 import TauCeti.Probability.Distributions.NoncentralChiSquared.PDF
@@ -41,6 +41,12 @@ asymptotic equivalences for `TauCeti.lowerIncompleteGamma`, `TauCeti.regularized
 * `Real.integral_rpow_mul_exp_neg_sq`: quadratic substitution evaluation
   $\int_0^y r^{2m - 1} e^{-A r^2}\,dr = \frac{1}{2} A^{-m} \gamma(m, A y^2)$.
 * `Real.marcumQReal_one_zero_sqrt_two`, `Real.marcumQReal_zero_neg_one`: concrete special values.
+
+## References
+
+* José David Vega-Sánchez, Arianna Estefanía López-Ramírez, Luis Urquiza-Aguiar, Diana Pamela
+  Moya Osorio, *Novel Expressions for the Outage Probability and Diversity Gains in Fluid
+  Antenna System*, arXiv:2309.08441 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -54,6 +54,11 @@ non-unital rings and trusses with a two-sided absorber (`PaperLib.RingTruss`,
   `PaperLib.Truss.not_exists_isRightAbsorber_leftZeroInt`,
   `PaperLib.Truss.not_exists_isLeftOrRightAbsorber_shiftedInt`: realizations and counterexamples for
   absorber behavior.
+
+## References
+
+* T. Chtioui, M. Elhamdadi, S. Mabrouk, A. Makhlouf, *Rota-Baxter type operators on trusses and
+  derived structures*, arXiv:2504.19293 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,12 +335,12 @@ theorem apply_pair_mem_graph (f : TrussHom T₁ T₂) (x : T₁) : (f x, x) ∈ 
 /-- Canonical truss isomorphism between the graph subtruss `f.graph` $\le T_2 \times T_1$ and
 the domain truss $T_1$. -/
 @[expose] def graphEquiv (f : TrussHom T₁ T₂) : TrussEquiv f.graph T₁ where
-  toFun p := p.1.2; invFun x := ⟨(f x, x), rfl⟩
-  left_inv p := Subtype.ext (_root_.Prod.ext p.2.symm rfl); right_inv _ := rfl
+  toFun p := p.val.2; invFun x := ⟨(f x, x), rfl⟩
+  left_inv p := Subtype.ext (_root_.Prod.ext p.property.symm rfl); right_inv _ := rfl
   map_heapOp' _ _ _ := rfl; map_mul' _ _ := rfl
 
 @[simp, grind =] theorem graphEquiv_apply (f : TrussHom T₁ T₂) (p : f.graph) :
-    f.graphEquiv p = p.1.2 := rfl
+    f.graphEquiv p = p.val.2 := rfl
 
 @[simp, grind =] theorem graphEquiv_symm_apply (f : TrussHom T₁ T₂) (x : T₁) :
     f.graphEquiv.symm x = ⟨(f x, x), rfl⟩ := rfl

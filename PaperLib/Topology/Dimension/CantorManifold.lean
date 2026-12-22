@@ -2,11 +2,12 @@ module
 
 public import PaperLib.Topology.Dimension.NowhereDense
 
-import PaperLib.Topology.BorsukUlam.PuncturedManifold
 import PaperLib.Topology.Dimension.EuclideanDimension
 import PaperLib.Topology.Dimension.SphereExtension
 import PaperLib.Topology.Dimension.TotallyNormal
 import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
+import TauCeti.Geometry.Euclidean.Inversion
+import TauCeti.Geometry.Manifold.Connected
 
 /-!
 # Cantor-Manifold Non-Separation and Frontier Multiplicity
@@ -17,7 +18,7 @@ multiplicity, codimension-one manifold slices, and codimension sharpness witness
 
 ## Main declarations
 
-- `puncturedEuclideanInversion`, `not_hasCoveringDimLT_frontier_of_isBounded_isOpen`,
+- `not_hasCoveringDimLT_frontier_of_isBounded_isOpen`,
   `isPathConnected_compl_of_isClosed_hasCoveringDimLT`,
   `isPathConnected_ball_diff_of_countable_isClosed`.
 - `ChartedSpace.isPathConnected_open_diff_of_countable_isCompact`,
@@ -36,10 +37,10 @@ open Function Set Filter Metric Topology TopologicalSpace
 section PrivateHelpers
 private def preimageHomeomorph {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₜ Y) (S : Set Y) : ↥(e ⁻¹' S) ≃ₜ S where
-  toFun x := ⟨e x.1, x.2⟩; invFun y := ⟨e.symm y.1, by simp [y.2]⟩
-  left_inv x := Subtype.ext (e.left_inv x.1); right_inv y := Subtype.ext (e.right_inv y.1)
-  continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  toFun x := ⟨e x.val, x.property⟩; invFun y := ⟨e.symm y.val, by simp [y.property]⟩
+  left_inv x := Subtype.ext (e.left_inv x.val); right_inv y := Subtype.ext (e.right_inv y.val)
+  continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 private lemma hasCoveringDimLT_of_isClosed_subset_countable_isClosed {X : Type*}
     [TopologicalSpace X] [NormalSpace X] {S : Set X} (hS : IsClosed S) {ι : Type*} [Countable ι]
@@ -47,27 +48,29 @@ private lemma hasCoveringDimLT_of_isClosed_subset_countable_isClosed {X : Type*}
     (hF_dim : ∀ i, HasCoveringDimLT (F i) m) (hsub : S ⊆ ⋃ i, F i) : HasCoveringDimLT S m :=
   let _ : NormalSpace S := hS.isClosedEmbedding_subtypeVal.normalSpace
   hasCoveringDimLT_of_countable_isClosed_cover (F := fun i ↦ (Subtype.val : S → X) ⁻¹' F i)
-    (fun i ↦ (hF_closed i).preimage continuous_subtype_val)
-    (eq_univ_of_forall fun x ↦ let ⟨i, hxi⟩ := mem_iUnion.mp (hsub x.2); mem_iUnion.mpr ⟨i, hxi⟩)
+    (fun i ↦ (hF_closed i).preimage continuous_subtypeVal)
+    (eq_univ_of_forall fun x ↦ by
+      obtain ⟨i, hxi⟩ := mem_iUnion.mp (hsub x.property)
+      exact mem_iUnion.mpr ⟨i, hxi⟩)
     fun i ↦ ((Set.subtypeInterHomeomorph S (F i)).hasCoveringDimLT m).mpr
       ((hS.inter (hF_closed i)).hasCoveringDimLT_of_subset inter_subset_right (hF_dim i))
 
 private noncomputable def homeomorphBall {n : ℕ} (x₀ : EuclideanSpace ℝ (Fin n)) {r : ℝ}
     (hr : 0 < r) : EuclideanSpace ℝ (Fin n) ≃ₜ ball x₀ r :=
   Homeomorph.unitBall.trans
-    { toFun := fun u ↦ ⟨x₀ + r • u.1, by
+    { toFun := fun u ↦ ⟨x₀ + r • u.val, by
         rw [mem_ball, dist_self_add_left, norm_smul, Real.norm_of_nonneg hr.le]
-        exact mul_lt_of_lt_one_right hr (mem_ball_zero_iff.mp u.2)⟩
-      invFun := fun y ↦ ⟨r⁻¹ • (y.1 - x₀), by
+        exact mul_lt_of_lt_one_right hr (mem_ball_zero_iff.mp u.property)⟩
+      invFun := fun y ↦ ⟨r⁻¹ • (y.val - x₀), by
         rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le),
-          ← dist_eq_norm]; exact (inv_mul_lt_iff₀ hr).mpr (by linarith [mem_ball.mp y.2])⟩
+          ← dist_eq_norm]; exact (inv_mul_lt_iff₀ hr).mpr (by linarith [mem_ball.mp y.property])⟩
       left_inv := fun u ↦ Subtype.ext <| by
         dsimp only; rw [add_sub_cancel_left, smul_smul, inv_mul_cancel₀ hr.ne', one_smul]
       right_inv := fun y ↦ Subtype.ext <| by
         dsimp only; rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul, add_sub_cancel]
-      continuous_toFun := (continuous_const.add (continuous_subtype_val.const_smul r)).subtype_mk _
+      continuous_toFun := (continuous_const.add (continuous_subtypeVal.const_smul r)).subtype_mk _
       continuous_invFun :=
-        ((continuous_subtype_val.sub continuous_const).const_smul r⁻¹).subtype_mk _ }
+        ((continuous_subtypeVal.sub continuous_const).const_smul r⁻¹).subtype_mk _ }
 
 private lemma inter_frontier_nonempty_of_isPreconnected {X : Type*} [TopologicalSpace X]
     {t s : Set X} (ht : IsPreconnected t) (h₁ : (t ∩ s).Nonempty) (h₂ : (t ∩ sᶜ).Nonempty) :
@@ -87,67 +90,6 @@ private lemma inter_frontier_nonempty_of_isPreconnected {X : Type*} [Topological
     isClosed_closure.isOpen_compl hcov ⟨x, hxt, hx_int⟩ ⟨y, hyt, hy_ncl⟩
   exact hz_ncl (subset_closure (interior_subset hz_int))
 end PrivateHelpers
-section SphericalInversion
-/-- The spherical inversion self-homeomorphism $\iota_n(x) = \|x\|_2^{-2} x$ on punctured Euclidean
-space $\mathbb{R}^n \setminus \{0\}$. -/
-@[expose] noncomputable def puncturedEuclideanInversion (n : ℕ) :
-    ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n))) ≃ₜ ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n))) where
-  toFun x := ⟨(‖(x : EuclideanSpace ℝ (Fin n))‖ ^ 2)⁻¹ • (x : EuclideanSpace ℝ (Fin n)),
-    mem_compl_singleton_iff.mpr (smul_ne_zero (inv_ne_zero (pow_ne_zero 2
-      (norm_ne_zero_iff.mpr (mem_compl_singleton_iff.mp x.2)))) (mem_compl_singleton_iff.mp x.2))⟩
-  invFun x := ⟨(‖(x : EuclideanSpace ℝ (Fin n))‖ ^ 2)⁻¹ • (x : EuclideanSpace ℝ (Fin n)),
-    mem_compl_singleton_iff.mpr (smul_ne_zero (inv_ne_zero (pow_ne_zero 2
-      (norm_ne_zero_iff.mpr (mem_compl_singleton_iff.mp x.2)))) (mem_compl_singleton_iff.mp x.2))⟩
-  left_inv x := Subtype.ext <| by
-    have hn := norm_ne_zero_iff.mpr (mem_compl_singleton_iff.mp x.2)
-    dsimp only; rw [norm_smul, norm_inv, norm_pow, norm_norm, sq ‖(x : EuclideanSpace ℝ (Fin n))‖,
-      mul_inv_rev, mul_assoc, inv_mul_cancel₀ hn, mul_one, ← sq, inv_pow, inv_inv, smul_smul,
-      mul_inv_cancel₀ (pow_ne_zero 2 hn), one_smul]
-  right_inv x := Subtype.ext <| by
-    have hn := norm_ne_zero_iff.mpr (mem_compl_singleton_iff.mp x.2)
-    dsimp only; rw [norm_smul, norm_inv, norm_pow, norm_norm, sq ‖(x : EuclideanSpace ℝ (Fin n))‖,
-      mul_inv_rev, mul_assoc, inv_mul_cancel₀ hn, mul_one, ← sq, inv_pow, inv_inv, smul_smul,
-      mul_inv_cancel₀ (pow_ne_zero 2 hn), one_smul]
-  continuous_toFun := (((continuous_subtype_val.norm.pow 2).inv₀ fun x ↦ pow_ne_zero 2
-    (norm_ne_zero_iff.mpr (mem_compl_singleton_iff.mp x.2))).smul continuous_subtype_val).subtype_mk
-      _
-  continuous_invFun := (((continuous_subtype_val.norm.pow 2).inv₀ fun x ↦ pow_ne_zero 2
-    (norm_ne_zero_iff.mpr (mem_compl_singleton_iff.mp x.2))).smul continuous_subtype_val).subtype_mk
-      _
-
-/-- Definitional formula for `puncturedEuclideanInversion` on $\mathbb{R}^n \setminus \{0\}$. -/
-theorem puncturedEuclideanInversion_def (n : ℕ) (x : ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n)))) :
-    puncturedEuclideanInversion n x =
-      ⟨(‖(x : EuclideanSpace ℝ (Fin n))‖ ^ 2)⁻¹ • (x : EuclideanSpace ℝ (Fin n)),
-        mem_compl_singleton_iff.mpr (smul_ne_zero (inv_ne_zero (pow_ne_zero 2
-          (norm_ne_zero_iff.mpr (mem_compl_singleton_iff.mp x.2))))
-          (mem_compl_singleton_iff.mp x.2))⟩ := rfl
-
-/-- Coercion of `puncturedEuclideanInversion n x` to $\mathbb{R}^n$. -/
-@[simp, grind =] theorem coe_puncturedEuclideanInversion_apply (n : ℕ)
-    (x : ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n)))) :
-    (puncturedEuclideanInversion n x : EuclideanSpace ℝ (Fin n)) =
-      (‖(x : EuclideanSpace ℝ (Fin n))‖ ^ 2)⁻¹ • (x : EuclideanSpace ℝ (Fin n)) := rfl
-
-/-- `puncturedEuclideanInversion n` is its own inverse. -/
-@[simp, grind =] theorem puncturedEuclideanInversion_symm (n : ℕ) :
-    (puncturedEuclideanInversion n).symm = puncturedEuclideanInversion n := rfl
-
-/-- `puncturedEuclideanInversion n` is involutive. -/
-@[simp, grind =] theorem puncturedEuclideanInversion_apply_apply (n : ℕ)
-    (x : ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n)))) :
-    puncturedEuclideanInversion n (puncturedEuclideanInversion n x) = x :=
-  (puncturedEuclideanInversion n).left_inv x
-
-/-- Norm identity $\|\iota_n(x)\|_2 = \|x\|_2^{-1}$ for `puncturedEuclideanInversion`. -/
-@[grind =] theorem norm_puncturedEuclideanInversion (n : ℕ)
-    (x : ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n)))) :
-    ‖(puncturedEuclideanInversion n x : EuclideanSpace ℝ (Fin n))‖ =
-      ‖(x : EuclideanSpace ℝ (Fin n))‖⁻¹ := by
-  have hn := norm_ne_zero_iff.mpr (mem_compl_singleton_iff.mp x.2)
-  rw [coe_puncturedEuclideanInversion_apply, norm_smul, norm_inv, norm_pow, norm_norm, sq,
-    mul_inv_rev, mul_assoc, inv_mul_cancel₀ hn, mul_one]
-end SphericalInversion
 section BoundedOpenFrontierObstruction
 private lemma unitNormalize_mem_sphere {n : ℕ} {v : EuclideanSpace ℝ (Fin n)} (hv : v ≠ 0) :
     ‖v‖⁻¹ • v ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) 1 := by
@@ -169,10 +111,10 @@ theorem not_hasCoveringDimLT_frontier_of_isBounded_isOpen {n : ℕ} (hn : 1 ≤ 
   have hfr_comp := Metric.isCompact_of_isClosed_isBounded isClosed_frontier
     (hV_bdd.closure.subset frontier_subset_closure)
   let f : frontier V → sphere (0 : EuclideanSpace ℝ (Fin n)) 1 := fun x ↦
-    ⟨‖x.1 - p‖⁻¹ • (x.1 - p), unitNormalize_mem_sphere (hne_p (hfr_notV x.2))⟩
-  have hf_cont : Continuous f := ((((continuous_subtype_val.sub continuous_const).norm.inv₀ fun x ↦
-    norm_ne_zero_iff.mpr (hne_p (hfr_notV x.2))).smul
-    (continuous_subtype_val.sub continuous_const)).subtype_mk _)
+    ⟨‖x.val - p‖⁻¹ • (x.val - p), unitNormalize_mem_sphere (hne_p (hfr_notV x.property))⟩
+  have hf_cont : Continuous f := ((((continuous_subtypeVal.sub continuous_const).norm.inv₀ fun x ↦
+    norm_ne_zero_iff.mpr (hne_p (hfr_notV x.property))).smul
+    (continuous_subtypeVal.sub continuous_const)).subtype_mk _)
   obtain ⟨g, hg_cont, hg_eq⟩ := hdim.exists_continuous_sphere_extension_of_isCompact
     isClosed_frontier hfr_comp (Nat.sub_lt hn zero_lt_one) hf_cont
   let G : EuclideanSpace ℝ (Fin n) → sphere (0 : EuclideanSpace ℝ (Fin n)) 1 := fun x ↦
@@ -181,14 +123,15 @@ theorem not_hasCoveringDimLT_frontier_of_isBounded_isOpen {n : ℕ} (hn : 1 ≤ 
     if hxV : x ∈ V then dite_eq_left hxV else
       (dite_eq_right hxV).trans (hg_eq ⟨x, hV_open.frontier_eq.symm ▸ ⟨hx, hxV⟩⟩).symm
   have hρ_sub : Continuous fun x : (Vᶜ : Set (EuclideanSpace ℝ (Fin n))) ↦
-      (⟨‖x.1 - p‖⁻¹ • (x.1 - p), unitNormalize_mem_sphere (hne_p x.2)⟩ :
+      (⟨‖x.val - p‖⁻¹ • (x.val - p), unitNormalize_mem_sphere (hne_p x.property)⟩ :
         sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :=
-    ((((continuous_subtype_val.sub continuous_const).norm.inv₀ fun x ↦
-      norm_ne_zero_iff.mpr (hne_p x.2)).smul
-      (continuous_subtype_val.sub continuous_const)).subtype_mk _)
+    ((((continuous_subtypeVal.sub continuous_const).norm.inv₀ fun x ↦
+      norm_ne_zero_iff.mpr (hne_p x.property)).smul
+      (continuous_subtypeVal.sub continuous_const)).subtype_mk _)
   have hG_compl : ContinuousOn G Vᶜ := continuousOn_iff_continuous_domRestrict.mpr <|
-    hρ_sub.congr fun x ↦ (dite_eq_right (t := fun _ : x.1 ∈ V ↦ g x.1)
-      (e := fun h ↦ ⟨‖x.1 - p‖⁻¹ • (x.1 - p), unitNormalize_mem_sphere (hne_p h)⟩) x.2).symm
+    hρ_sub.congr fun x ↦ (dite_eq_right (t := fun _ : x.val ∈ V ↦ g x.val)
+      (e := fun h ↦ ⟨‖x.val - p‖⁻¹ • (x.val -
+          p), unitNormalize_mem_sphere (hne_p h)⟩) x.property).symm
   have huniv_eq : (univ : Set (EuclideanSpace ℝ (Fin n))) = closure V ∪ Vᶜ :=
     (eq_univ_of_forall fun x ↦ (em (x ∈ V)).imp (fun h ↦ subset_closure h) id).symm
   have hG_cont : Continuous G := continuousOn_univ.mp <|
@@ -198,8 +141,8 @@ theorem not_hasCoveringDimLT_frontier_of_isBounded_isOpen {n : ℕ} (hn : 1 ≤ 
   refine not_exists_continuous_retraction_closedBall_sphere n
     ⟨fun u ↦ G (p + R • u), (hG_cont.comp (continuous_const.add
       (continuous_id.const_smul R))).continuousOn, fun u ↦ ?_⟩
-  have hu_norm : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
-  have hnotV : p + R • u.1 ∉ V := fun hmem ↦ by
+  have hu_norm : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
+  have hnotV : p + R • u.val ∉ V := fun hmem ↦ by
     have hlt := (mem_ball.mp (hR₀ (subset_closure hmem))).trans_le (le_max_left R₀ 1)
     rw [dist_self_add_left, norm_smul, Real.norm_of_nonneg hR_pos.le, hu_norm, mul_one] at hlt
     exact lt_irrefl R hlt
@@ -217,16 +160,18 @@ section EuclideanNonSeparation
 private def invPull {n : ℕ} (S : Set (EuclideanSpace ℝ (Fin n))) :
     Set (EuclideanSpace ℝ (Fin n)) :=
   {z | ∃ hz : z ∈ ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n))),
-    (puncturedEuclideanInversion n ⟨z, hz⟩ : EuclideanSpace ℝ (Fin n)) ∈ S}
+    (TauCeti.inversionHomeomorph (0 : EuclideanSpace ℝ (Fin n)) one_ne_zero ⟨z, hz⟩ :
+      EuclideanSpace ℝ (Fin n)) ∈ S}
 
 private lemma isOpen_invPull {n : ℕ} {S : Set (EuclideanSpace ℝ (Fin n))} (hS : IsOpen S) :
     IsOpen (invPull S) := by
+  let ι := TauCeti.inversionHomeomorph (0 : EuclideanSpace ℝ (Fin n)) one_ne_zero
   have heq : invPull S = (Subtype.val : ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n))) → _) ''
-      ((puncturedEuclideanInversion n) ⁻¹' (Subtype.val ⁻¹' S)) :=
+      (ι ⁻¹' (Subtype.val ⁻¹' S)) :=
     Set.ext fun z ↦ ⟨fun ⟨hz, hmem⟩ ↦ ⟨⟨z, hz⟩, hmem, rfl⟩,
       fun ⟨⟨_, hy⟩, hmem, hyz⟩ ↦ hyz ▸ ⟨hy, hmem⟩⟩
-  exact heq ▸ isClosed_singleton.isOpen_compl.isOpenMap_subtype_val _
-    ((hS.preimage continuous_subtype_val).preimage (puncturedEuclideanInversion n).continuous)
+  exact heq ▸ isClosed_singleton.isOpen_compl.isOpenMap_subtypeVal _
+    ((hS.preimage continuous_subtypeVal).preimage ι.continuous)
 
 /-- **Mazurkiewicz–Hurewicz–Wallman non-separation on $\mathbb{R}^n$** (path-connectedness): for
 every $n \in \mathbb{N}$ and closed $C \subseteq \mathbb{R}^n$ with `HasCoveringDimLT C (n - 1)`
@@ -265,20 +210,29 @@ theorem isPathConnected_compl_of_isClosed_hasCoveringDimLT {n : ℕ}
         dsimp [a] at hmul ⊢; linarith
       have h0_W₂' : (0 : EuclideanSpace ℝ (Fin n)) ∈ W₂' :=
         hball_W₂' (mem_closedBall_self (by norm_num))
+      let ι := TauCeti.inversionHomeomorph (0 : EuclideanSpace ℝ (Fin n)) one_ne_zero
+      have hι_inv (x : ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n)))) : ι (ι x) = x := by
+        apply Subtype.ext
+        rw [TauCeti.coe_inversionHomeomorph_apply, TauCeti.coe_inversionHomeomorph_apply]
+        exact EuclideanGeometry.inversion_inversion 0 one_ne_zero x.val
+      have hι_norm (x : ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n)))) :
+          ‖(ι x : EuclideanSpace ℝ (Fin n))‖ = ‖(x : EuclideanSpace ℝ (Fin n))‖⁻¹ := by
+        rw [TauCeti.coe_inversionHomeomorph_apply, ← dist_zero_right,
+          EuclideanGeometry.dist_inversion_center, dist_zero_right, one_pow, one_div]
       let V : Set (EuclideanSpace ℝ (Fin n)) := invPull W₁'
       have hV_open : IsOpen V := isOpen_invPull (hW₁_open.preimage τ.continuous)
       obtain ⟨x₁, hx₁⟩ := hne₁
       have hx₁_W₁' : τ.symm x₁ ∈ W₁' := by change τ (τ.symm x₁) ∈ W₁; rwa [τ.apply_symm_apply]
       have hx₁_ne0 : τ.symm x₁ ∈ ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n))) :=
         mem_compl_singleton_iff.mpr fun h0 ↦ Set.disjoint_left.mp hW'disj hx₁_W₁' (h0 ▸ h0_W₂')
-      have hV_ne : V.Nonempty :=
-        let q := puncturedEuclideanInversion n ⟨τ.symm x₁, hx₁_ne0⟩
-        ⟨q.1, q.2, by rw [Subtype.coe_eta, puncturedEuclideanInversion_apply_apply]; exact hx₁_W₁'⟩
+      have hV_ne : V.Nonempty := by
+        let q := ι ⟨τ.symm x₁, hx₁_ne0⟩
+        exact ⟨q.val, q.property, by rw [Subtype.coe_eta, hι_inv]; exact hx₁_W₁'⟩
       have hV_bdd : Bornology.IsBounded V := isBounded_ball.subset fun z ⟨hz0, hz₁⟩ ↦ by
-        have hgt : 2 < ‖(puncturedEuclideanInversion n ⟨z, hz0⟩ : EuclideanSpace ℝ (Fin n))‖ :=
+        have hgt : 2 < ‖(ι ⟨z, hz0⟩ : EuclideanSpace ℝ (Fin n))‖ :=
           not_le.mp <| mem_closedBall_zero_iff.not.mp fun hmem ↦
             Set.disjoint_left.mp hW'disj hz₁ (hball_W₂' hmem)
-        rw [norm_puncturedEuclideanInversion] at hgt
+        rw [hι_norm] at hgt
         exact mem_ball_zero_iff.mpr
           ((lt_inv_comm₀ (norm_pos_iff.mpr (mem_compl_singleton_iff.mp hz0)) zero_lt_two).mpr hgt)
       have hfr_sub : frontier V ⊆ {0} ∪ invPull C' := fun x hx ↦
@@ -296,21 +250,20 @@ theorem isPathConnected_compl_of_isClosed_hasCoveringDimLT {n : ℕ}
         have hAN_closed : IsClosed (A N) := hC'.inter isClosed_closedBall
         have : CompactSpace (A N) :=
           isCompact_iff_compactSpace.mp ((isCompact_closedBall _ _).inter_left hC')
-        have hAN_ne0 (y : A N) : y.1 ∈ ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n))) :=
-          mem_compl_singleton_iff.mpr fun h0 ↦ h0_W₂'.1 (h0 ▸ y.2.1)
+        have hAN_ne0 (y : A N) : y.val ∈ ({0}ᶜ : Set (EuclideanSpace ℝ (Fin n))) :=
+          mem_compl_singleton_iff.mpr fun h0 ↦ h0_W₂'.1 (h0 ▸ y.property.1)
         let φ : A N → EuclideanSpace ℝ (Fin n) := fun y ↦
-          (puncturedEuclideanInversion n ⟨y.1, hAN_ne0 y⟩ : EuclideanSpace ℝ (Fin n))
+          (ι ⟨y.val, hAN_ne0 y⟩ : EuclideanSpace ℝ (Fin n))
         have hφ_emb : IsClosedEmbedding φ :=
-          (continuous_subtype_val.comp ((puncturedEuclideanInversion n).continuous.comp
-            (continuous_subtype_val.subtype_mk hAN_ne0))).isClosedEmbedding fun _ _ heq ↦
-              Subtype.ext (Subtype.mk.inj
-                ((puncturedEuclideanInversion n).injective (Subtype.ext heq)))
+          (continuous_subtypeVal.comp (ι.continuous.comp
+            (continuous_subtypeVal.subtype_mk hAN_ne0))).isClosedEmbedding fun _ _ heq ↦
+              Subtype.ext (Subtype.mk.inj (ι.injective (Subtype.ext heq)))
         have hrange : range φ = B N := Set.ext fun z ↦
-          ⟨fun ⟨y, hyz⟩ ↦ hyz ▸ ⟨(puncturedEuclideanInversion n ⟨y.1, hAN_ne0 y⟩).2, by
-              rw [Subtype.coe_eta, puncturedEuclideanInversion_apply_apply]; exact y.2⟩,
-            fun ⟨hz0, hzA⟩ ↦ ⟨⟨(puncturedEuclideanInversion n ⟨z, hz0⟩).1, hzA⟩, by
+          ⟨fun ⟨y, hyz⟩ ↦ hyz ▸ ⟨(ι ⟨y.val, hAN_ne0 y⟩).property, by
+              rw [Subtype.coe_eta, hι_inv]; exact y.property⟩,
+            fun ⟨hz0, hzA⟩ ↦ ⟨⟨(ι ⟨z, hz0⟩).val, hzA⟩, by
               dsimp only [φ]; rw [Subtype.coe_eta]
-              exact congr_arg Subtype.val (puncturedEuclideanInversion_apply_apply n ⟨z, hz0⟩)⟩⟩
+              exact congr_arg Subtype.val (hι_inv ⟨z, hz0⟩)⟩⟩
         exact hrange ▸ ⟨hφ_emb.isClosed_range,
           (hφ_emb.isEmbedding.toHomeomorph.hasCoveringDimLT (n - 1)).mp
             (hAN_closed.hasCoveringDimLT_of_subset inter_subset_left hC'_dim)⟩
@@ -323,8 +276,7 @@ theorem isPathConnected_compl_of_isClosed_hasCoveringDimLT {n : ℕ}
           (Option.forall.mpr ⟨h0_dim, fun N ↦ (hB_prop N).2⟩) fun x hx ↦ by
             rcases hfr_sub hx with rfl | ⟨hx0, hxC'⟩
             · exact mem_iUnion.mpr ⟨none, rfl⟩
-            · obtain ⟨N, hN⟩ := exists_nat_gt ‖(puncturedEuclideanInversion n ⟨x, hx0⟩ :
-                EuclideanSpace ℝ (Fin n))‖
+            · obtain ⟨N, hN⟩ := exists_nat_gt ‖(ι ⟨x, hx0⟩ : EuclideanSpace ℝ (Fin n))‖
               exact mem_iUnion.mpr ⟨some N, hx0, hxC', mem_closedBall_zero_iff.mpr
                 (hN.le.trans (by linarith))⟩
 
@@ -367,7 +319,7 @@ theorem isPathConnected_ball_diff_of_countable_isClosed {n : ℕ} {ι : Type*} [
     (isClosed_closedBall.inter hF_closed).inter (hK_closed q.2)
   let P (q : ℕ × ι) := e ⁻¹' ((Subtype.val : ball x₀ r → EuclideanSpace ℝ (Fin n)) ⁻¹' M q)
   have hP_closed (q : ℕ × ι) : IsClosed (P q) :=
-    ((hM_closed q).preimage continuous_subtype_val).preimage e.continuous
+    ((hM_closed q).preimage continuous_subtypeVal).preimage e.continuous
   have hP_dim (q : ℕ × ι) : HasCoveringDimLT (P q) (n - 1) := by
     have heq : ball x₀ r ∩ M q = M q := inter_eq_self_of_subset_right
       fun _ hy ↦ closedBall_subset_ball (hrN_lt q.1) hy.1.1
@@ -377,26 +329,26 @@ theorem isPathConnected_ball_diff_of_countable_isClosed {n : ℕ} {ι : Type*} [
       ((hM_closed q).hasCoveringDimLT_of_subset inter_subset_right (hK_dim q.2))
   have hC'_dim : HasCoveringDimLT C' (n - 1) :=
     hasCoveringDimLT_of_isClosed_subset_countable_isClosed hC'_closed hP_closed hP_dim fun u hu ↦ by
-      have huF : (e u).1 ∈ F := (Set.ext_iff.mp hFC (e u)).mpr hu
-      obtain ⟨i, hui⟩ := mem_iUnion.mp (hcov ⟨(e u).2, hu⟩)
-      have hpos : 0 < 1 - dist (e u).1 x₀ / r :=
-        sub_pos.mpr ((div_lt_one hr).mpr (mem_ball.mp (e u).2))
-      obtain ⟨N, hN⟩ := exists_nat_gt (1 / (1 - dist (e u).1 x₀ / r))
-      have hgt : (1 - dist (e u).1 x₀ / r)⁻¹ < (N : ℝ) + 2 := by rw [← one_div]; linarith
+      have huF : (e u).val ∈ F := (Set.ext_iff.mp hFC (e u)).mpr hu
+      obtain ⟨i, hui⟩ := mem_iUnion.mp (hcov ⟨(e u).property, hu⟩)
+      have hpos : 0 < 1 - dist (e u).val x₀ / r :=
+        sub_pos.mpr ((div_lt_one hr).mpr (mem_ball.mp (e u).property))
+      obtain ⟨N, hN⟩ := exists_nat_gt (1 / (1 - dist (e u).val x₀ / r))
+      have hgt : (1 - dist (e u).val x₀ / r)⁻¹ < (N : ℝ) + 2 := by rw [← one_div]; linarith
       have hN2 := ((inv_lt_comm₀ hpos (by positivity)).mp hgt).le
-      have hdist : dist (e u).1 x₀ ≤ rN N := by
+      have hdist : dist (e u).val x₀ ≤ rN N := by
         have := mul_le_mul_of_nonneg_right hN2 hr.le
-        have hdiv : (1 - dist (e u).1 x₀ / r) * r = r - dist (e u).1 x₀ := by
+        have hdiv : (1 - dist (e u).val x₀ / r) * r = r - dist (e u).val x₀ := by
           rw [sub_mul, one_mul, div_mul_cancel₀ _ hr.ne']
         dsimp [rN]; linarith
       exact mem_iUnion.mpr ⟨(N, i), ⟨mem_closedBall.mpr hdist, huF⟩, hui⟩
   have himg : ball x₀ r \ C = (fun u ↦ (e u : EuclideanSpace ℝ (Fin n))) '' C'ᶜ := Set.ext fun y ↦
     ⟨fun ⟨hy_b, hyC⟩ ↦ ⟨e.symm ⟨y, hy_b⟩,
-      by change (e (e.symm ⟨y, hy_b⟩)).1 ∉ C; rwa [e.apply_symm_apply],
-      by change (e (e.symm ⟨y, hy_b⟩)).1 = y; rw [e.apply_symm_apply]⟩,
-    fun ⟨u, huC', huy⟩ ↦ huy ▸ ⟨(e u).2, huC'⟩⟩
+      by change (e (e.symm ⟨y, hy_b⟩)).val ∉ C; rwa [e.apply_symm_apply],
+      by change (e (e.symm ⟨y, hy_b⟩)).val = y; rw [e.apply_symm_apply]⟩,
+    fun ⟨u, huC', huy⟩ ↦ huy ▸ ⟨(e u).property, huC'⟩⟩
   exact himg ▸ (isPathConnected_compl_of_isClosed_hasCoveringDimLT hC'_closed hC'_dim).image
-    (continuous_subtype_val.comp e.continuous)
+    (continuous_subtypeVal.comp e.continuous)
 
 /-- **Euclidean ball Cantor-manifold non-separation** (connectedness). -/
 theorem isConnected_ball_diff_of_countable_isClosed {n : ℕ} {ι : Type*} [Countable ι]
@@ -445,10 +397,10 @@ theorem isPathConnected_open_diff_of_countable_isCompact {ι : Type*} [Countable
       have hrel_chart : IsClosed
           ((Subtype.val : ball (e x) r → EuclideanSpace ℝ (Fin n)) ⁻¹' (e.symm ⁻¹' C)) := by
         have heq : (Subtype.val : ball (e x) r → EuclideanSpace ℝ (Fin n)) ⁻¹' (e.symm ⁻¹' C) =
-            (fun z : ball (e x) r ↦ e.symm z.1) ⁻¹' F := Set.ext fun z ↦
-          (Set.ext_iff.mp hFC ⟨e.symm z.1, hWU (hBcl (ball_subset_closedBall z.2)).2⟩).symm
-        exact heq ▸ hF_closed.preimage (e.continuousOn_symm.comp_continuous continuous_subtype_val
-          fun z ↦ hBcl_tgt (ball_subset_closedBall z.2))
+            (fun z : ball (e x) r ↦ e.symm z.val) ⁻¹' F := Set.ext fun z ↦
+          (Set.ext_iff.mp hFC ⟨e.symm z.val, hWU (hBcl (ball_subset_closedBall z.property)).2⟩).symm
+        exact heq ▸ hF_closed.preimage (e.continuousOn_symm.comp_continuous continuous_subtypeVal
+          fun z ↦ hBcl_tgt (ball_subset_closedBall z.property))
       let L (i : ι) : Set (EuclideanSpace ℝ (Fin n)) := closedBall (e x) r ∩ e.symm ⁻¹' K i
       have hL_closed (i : ι) : IsClosed (L i) :=
         (e.isCompact_inter_symm_preimage (isCompact_closedBall _ _) hBcl_tgt
@@ -473,7 +425,7 @@ theorem isPathConnected_open_diff_of_countable_isCompact {ι : Type*} [Countable
           (e.continuousOn_symm.mono (sdiff_subset.trans (ball_subset_closedBall.trans hBcl_tgt)))⟩
       have := (hBcl (ball_subset_closedBall hy_b)).2
       change e.symm (e y) ∈ W at this; rwa [e.left_inv hy_src] at this
-  choose B hB_open hxB hBU hB_pc using fun (x : U) ↦ hloc hU_open Subset.rfl x.1 x.2
+  choose B hB_open hxB hBU hB_pc using fun (x : U) ↦ hloc hU_open Subset.rfl x.val x.property
   obtain ⟨x₀, hx₀⟩ := hU_conn.nonempty; obtain ⟨p₀, hp₀⟩ := (hB_pc ⟨x₀, hx₀⟩).nonempty
   have hp₀_UC : p₀ ∈ U \ C := ⟨hBU ⟨x₀, hx₀⟩ hp₀.1, hp₀.2⟩
   let P (x : U) : Prop := ∃ q ∈ B x \ C, JoinedIn (U \ C) p₀ q
@@ -488,7 +440,7 @@ theorem isPathConnected_open_diff_of_countable_isCompact {ι : Type*} [Countable
     obtain ⟨z, -, hz₁, hz₂⟩ := hU_conn.isPreconnected U₁ U₂
       (isOpen_iUnion fun x ↦ isOpen_iUnion fun _ ↦ hB_open x)
       (isOpen_iUnion fun x ↦ isOpen_iUnion fun _ ↦ hB_open x) hU_cov
-      ⟨x₀, hx₀, hx₀_U₁⟩ ⟨x.1, x.2, mem_iUnion₂.mpr ⟨x, hnp, hxB x⟩⟩
+      ⟨x₀, hx₀, hx₀_U₁⟩ ⟨x.val, x.property, mem_iUnion₂.mpr ⟨x, hnp, hxB x⟩⟩
     obtain ⟨x₁, ⟨q₁, hq₁, hj₁⟩, hz_Bx₁⟩ := mem_iUnion₂.mp hz₁
     obtain ⟨x₂, hnp₂, hz_Bx₂⟩ := mem_iUnion₂.mp hz₂
     obtain ⟨B', -, -, hB'_sub, hB'_pc⟩ :=
@@ -529,7 +481,7 @@ theorem eq_empty_or_diff_closure_eq_empty_of_frontier_subset {ι : Type*} [Count
     (hcov : U ∩ frontier S ⊆ ⋃ i, K i) : U ∩ interior S = ∅ ∨ U \ closure S = ∅ := by
   by_contra! hboth; obtain ⟨x, hxU, hx_int⟩ := hboth.1; obtain ⟨y, hyU, hy_ncl⟩ := hboth.2
   have hconn := isConnected_open_diff_of_countable_isCompact hU_open hU_conn
-    (isClosed_frontier.preimage continuous_subtype_val) hK_comp hK_dim hcov
+    (isClosed_frontier.preimage continuous_subtypeVal) hK_comp hK_dim hcov
   obtain ⟨_, ⟨-, hz_nfr⟩, hz_fr⟩ :=
     inter_frontier_nonempty_of_isPreconnected hconn.isPreconnected
       ⟨x, ⟨hxU, fun hfr ↦ hfr.2 hx_int⟩, interior_subset hx_int⟩
@@ -550,7 +502,7 @@ theorem isPathConnected_open_diff_of_isClosed_hasCoveringDimLT {U C : Set M}
   let K (r : ℕ) : Set M := C ∩ compactCovering M r
   have hK_comp (r : ℕ) : IsCompact (K r) := (isCompact_compactCovering M r).inter_left hC
   exact isPathConnected_open_diff_of_countable_isCompact hU_open hU_conn
-    (hC.preimage continuous_subtype_val) hK_comp
+    (hC.preimage continuous_subtypeVal) hK_comp
     (fun r ↦ (hK_comp r).isClosed.hasCoveringDimLT_of_subset inter_subset_left hdim)
     fun x ⟨_, hxC⟩ ↦ let ⟨r, hxr⟩ := mem_iUnion.mp (iUnion_compactCovering M ▸ mem_univ x)
       mem_iUnion.mpr ⟨r, hxC, hxr⟩
@@ -583,12 +535,17 @@ theorem infinite_preimage_frontier {m : ℕ} {W : Type*} [TopologicalSpace W] [C
     (hw₁ : g w₁ ∈ S \ frontier S) (hw₂ : g w₂ ∉ S ∪ frontier S) :
     {w : W | g w ∈ frontier S}.Infinite := fun hfin ↦ by
   let F : Set W := {w : W | g w ∈ frontier S}
-  have himg : IsPreconnected (g '' (univ \ F)) :=
-    (isPathConnected_univ_diff_finite hm hfin).isConnected.isPreconnected.image g hg.continuousOn
-  obtain ⟨_, ⟨w, ⟨-, hwF⟩, rfl⟩, hw_fr⟩ :=
+  have hrank : 1 < Module.rank ℝ (EuclideanSpace ℝ (Fin m)) := by
+    rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
+    exact_mod_cast (by omega : 1 < m)
+  have hpc : IsPathConnected Fᶜ :=
+    TauCeti.isPathConnected_compl_of_finite_of_one_lt_rank hrank hfin
+  have himg : IsPreconnected (g '' Fᶜ) :=
+    hpc.isConnected.isPreconnected.image g hg.continuousOn
+  obtain ⟨_, ⟨w, hwF, rfl⟩, hw_fr⟩ :=
     inter_frontier_nonempty_of_isPreconnected himg
-      ⟨g w₁, ⟨w₁, ⟨mem_univ w₁, hw₁.2⟩, rfl⟩, hw₁.1⟩
-      ⟨g w₂, ⟨w₂, ⟨mem_univ w₂, fun h ↦ hw₂ (Or.inr h)⟩, rfl⟩, fun hS ↦ hw₂ (Or.inl hS)⟩
+      ⟨g w₁, ⟨w₁, hw₁.2, rfl⟩, hw₁.1⟩
+      ⟨g w₂, ⟨w₂, fun h ↦ hw₂ (Or.inr h), rfl⟩, fun hS ↦ hw₂ (Or.inl hS)⟩
   exact hwF hw_fr
 end InfiniteFrontierPreimage
 section CodimensionOneSlices
@@ -621,7 +578,7 @@ theorem exists_seq_isCompact_hasCoveringDimLT_of_codim_slices {d : ℕ} {M : Typ
         ChartedSpace.hasCoveringDimLT_of_isCompact_of_interior_eq_empty (hE_comp r)
           (eq_empty_of_subset (interior_mono inter_subset_left) hD_int)
       exact ⟨fun r ↦ (Subtype.val : F i → M) '' E r,
-        fun r ↦ (hE_comp r).image continuous_subtype_val,
+        fun r ↦ (hE_comp r).image continuous_subtypeVal,
         fun r ↦ ((Set.subtypeImageHomeomorph (E r)).hasCoveringDimLT d).mp (hE_dim r),
         fun x ⟨hxF, hxA⟩ ↦
           let ⟨r, hxr⟩ := mem_iUnion.mp (iUnion_compactCovering (F i) ▸ mem_univ (⟨x, hxF⟩ : F i))
@@ -713,7 +670,7 @@ theorem coordLineTwo_def : coordLineTwo = {x : EuclideanSpace ℝ (Fin 2) | x 0 
 /-- `coordLineTwo` is a nontrivial subspace of $\mathbb{R}^2$. -/
 theorem nontrivial_coordLineTwo : Nontrivial coordLineTwo :=
   ⟨⟨⟨0, rfl⟩, ⟨PiLp.single 2 (1 : Fin 2) 1, by simp⟩, fun h ↦ by
-    have h1 := congr_arg (fun z : coordLineTwo ↦ z.1 1) h; simp at h1⟩⟩
+    have h1 := congr_arg (fun z : coordLineTwo ↦ z.val 1) h; simp at h1⟩⟩
 
 /-- `coordLineTwo` is closed in $\mathbb{R}^2$. -/
 theorem isClosed_coordLineTwo : IsClosed coordLineTwo :=
@@ -768,7 +725,7 @@ theorem coordLineThree_def :
 /-- `coordLineThree` is a nontrivial subspace of $\mathbb{R}^3$. -/
 theorem nontrivial_coordLineThree : Nontrivial coordLineThree :=
   ⟨⟨⟨0, rfl, rfl⟩, ⟨PiLp.single 2 (2 : Fin 3) 1, by simp⟩, fun h ↦ by
-    have h2 := congr_arg (fun z : coordLineThree ↦ z.1 2) h; simp at h2⟩⟩
+    have h2 := congr_arg (fun z : coordLineThree ↦ z.val 2) h; simp at h2⟩⟩
 
 /-- `coordLineThree` is closed in $\mathbb{R}^3$. -/
 theorem isClosed_coordLineThree : IsClosed coordLineThree :=
@@ -779,14 +736,14 @@ private lemma toLp_ite_two_mem_coordLineThree (t : ℝ) :
     (WithLp.toLp 2 fun i : Fin 3 ↦ if i = 2 then t else 0) ∈ coordLineThree := by simp
 
 private noncomputable def coordLineThreeHomeomorphReal : coordLineThree ≃ₜ ℝ where
-  toFun x := x.1 2
+  toFun x := x.val 2
   invFun t := ⟨WithLp.toLp 2 (fun i : Fin 3 ↦ if i = 2 then t else 0),
     toLp_ite_two_mem_coordLineThree t⟩
   left_inv x := Subtype.ext <| PiLp.ext fun i ↦ by
-    change (if i = 2 then x.1 2 else 0) = x.1 i
-    fin_cases i <;> [exact x.2.1.symm; exact x.2.2.symm; rfl]
+    change (if i = 2 then x.val 2 else 0) = x.val i
+    fin_cases i <;> [exact x.property.1.symm; exact x.property.2.symm; rfl]
   right_inv _ := rfl
-  continuous_toFun := (PiLp.continuous_apply 2 _ 2).comp continuous_subtype_val
+  continuous_toFun := (PiLp.continuous_apply 2 _ 2).comp continuous_subtypeVal
   continuous_invFun := ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ by
     split_ifs <;> [exact continuous_id; exact continuous_const])).subtype_mk
     toLp_ite_two_mem_coordLineThree

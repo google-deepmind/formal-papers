@@ -43,6 +43,11 @@ normed and inner-product spaces:
   `PaperLib.ProbabilityTheory.lt_card_of_lt_norm_sub_mem_empiricalFrechetMedianSet`.
 - `PaperLib.ProbabilityTheory.measureReal_lt_norm_mem_empiricalFrechetMedianSet_sub_corrupted_le`,
   `PaperLib.ProbabilityTheory.measureReal_lt_norm_mem_empiricalFrechetMedianSet_sub_le`.
+
+## References
+
+* Vinay Kanakeri, Aritra Mitra, *Outlier-Robust Linear System Identification Under Heavy-tailed
+  Noise*, arXiv:2501.00421 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -43,6 +43,11 @@ and unitality of standard channels (`Matrix.unitaryChannel`, `Matrix.kroneckerRi
 - `Matrix.PosDef.cpow` with `cpow_def`, `cpow_zero`, `cpow_one`, `cpow_add`,
   `cpow_ofReal_eq_rpow`, `posDef_cpow_ofReal`, `conjTranspose_cpow`, `conj_cpow_ofReal`,
   `mem_unitaryGroup_cpow_pure_imag`, `differentiable_cpow`, and `norm_cpow_le_on_strip`.
+
+## References
+
+* Alain Joye, Marco Merkli, *The contact temperature of arbitrary quantum states*,
+  arXiv:2606.31969 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -404,7 +409,7 @@ private lemma l2_opNorm_unitary_map_le_one {m n : Type*} [Fintype m] [DecidableE
       simp only [star_mul, star_star, ← Matrix.mul_assoc]
       rw [Matrix.mul_assoc _ U, hUU, Matrix.mul_one,
         Matrix.mul_assoc (star U) (W : Matrix n n ℂ) (star (W : Matrix n n ℂ)),
-        Unitary.mul_star_self_of_mem W.2, Matrix.mul_one, Unitary.star_mul_self_of_mem hU]
+        Unitary.mul_star_self_of_mem W.property, Matrix.mul_one, Unitary.star_mul_self_of_mem hU]
     have h1 : (star (diagonal d) * diagonal d) k k = (1 : Matrix n n ℂ) k k := by
       rw [Unitary.star_mul_self_of_mem hdiag_u]
     simp only [star_eq_conjTranspose, diagonal_conjTranspose, diagonal_mul_diagonal,
@@ -548,11 +553,11 @@ theorem l2_opNorm_map_le_of_isPositiveMap_isUnitalMap {m n : Type*} [Fintype m] 
             (star (U₀ : Matrix _ _ ℂ) * (U₀ : Matrix _ _ ℂ)) * diagonal (fun i ↦ (s i : ℂ)) *
             ((V₀ : Matrix _ _ ℂ) * star (V₀ : Matrix _ _ ℂ)) := by
           simp only [Matrix.mul_assoc]
-        rw [hZ₀', hassoc, Unitary.coe_star_mul_self, Unitary.mul_star_self_of_mem V₀.2,
+        rw [hZ₀', hassoc, Unitary.coe_star_mul_self, Unitary.mul_star_self_of_mem V₀.property,
           Matrix.one_mul, Matrix.mul_one]
       have hdiag_norm : ‖diagonal (fun i ↦ (s i : ℂ))‖ ≤ 1 := by
-        rw [hdiag_eq, CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem V₀.2),
-          CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem U₀.2)]
+        rw [hdiag_eq, CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem V₀.property),
+          CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem U₀.property)]
         exact hZ₀_norm
       rw [Matrix.l2_opNorm_diagonal] at hdiag_norm
       simpa only [Complex.norm_real, Real.norm_eq_abs] using
@@ -592,9 +597,9 @@ theorem l2_opNorm_map_le_of_isPositiveMap_isUnitalMap {m n : Type*} [Fintype m] 
     let Wpos0 : unitaryGroup (Fin (Fintype.card n)) ℂ := U₀ * Dpos * V₀
     let Wneg0 : unitaryGroup (Fin (Fintype.card n)) ℂ := U₀ * Dneg * V₀
     let Wpos : unitaryGroup n ℂ :=
-      ⟨(Wpos0 : Matrix _ _ ℂ).submatrix e e, submatrix_equiv_mem_unitary.mpr Wpos0.2⟩
+      ⟨(Wpos0 : Matrix _ _ ℂ).submatrix e e, submatrix_equiv_mem_unitary.mpr Wpos0.property⟩
     let Wneg : unitaryGroup n ℂ :=
-      ⟨(Wneg0 : Matrix _ _ ℂ).submatrix e e, submatrix_equiv_mem_unitary.mpr Wneg0.2⟩
+      ⟨(Wneg0 : Matrix _ _ ℂ).submatrix e e, submatrix_equiv_mem_unitary.mpr Wneg0.property⟩
     have hdiag_mid : diagonal (fun i ↦ (s i : ℂ)) =
         (2⁻¹ : ℂ) • (Dpos : Matrix _ _ ℂ) + (2⁻¹ : ℂ) • (Dneg : Matrix _ _ ℂ) := by
       ext i j
@@ -644,7 +649,7 @@ private lemma norm_trace_mul_posSemidef_le {m : Type*} [Fintype m] [DecidableEq 
     (Z : Matrix m m ℂ) {P : Matrix m m ℂ} (hP : P.PosSemidef) :
     ‖(Z * P).trace‖ ≤ ‖Z‖ * RCLike.re P.trace := by
   let U : Matrix m m ℂ := hP.isHermitian.eigenvectorUnitary
-  have hU : U ∈ unitary (Matrix m m ℂ) := hP.isHermitian.eigenvectorUnitary.2
+  have hU : U ∈ unitary (Matrix m m ℂ) := hP.isHermitian.eigenvectorUnitary.property
   have hP_eq : P = U * diagonal (RCLike.ofReal ∘ hP.isHermitian.eigenvalues) * Uᴴ := by
     simpa only [U, Unitary.conjStarAlgAut_apply, star_eq_conjTranspose] using
       hP.isHermitian.spectral_theorem
@@ -855,7 +860,7 @@ theorem PosDef.norm_cpow_le_on_strip {m : Type*} [Fintype m] [DecidableEq m]
     ‖hM.cpow z‖ ≤ max ‖hM.cpow (a : ℂ)‖ ‖hM.cpow (b : ℂ)‖ := by
   open scoped Matrix.Norms.L2Operator in
   let U : Matrix m m ℂ := hM.isHermitian.eigenvectorUnitary
-  have hU : U ∈ unitary (Matrix m m ℂ) := hM.isHermitian.eigenvectorUnitary.2
+  have hU : U ∈ unitary (Matrix m m ℂ) := hM.isHermitian.eigenvectorUnitary.property
   have hnorm (w : ℂ) : ‖hM.cpow w‖ = ‖fun i : m ↦ (hM.isHermitian.eigenvalues i : ℂ) ^ w‖ := by
     rw [PosDef.cpow_def]
     change ‖U * diagonal (fun i ↦ (hM.isHermitian.eigenvalues i : ℂ) ^ w) * star U‖ = _

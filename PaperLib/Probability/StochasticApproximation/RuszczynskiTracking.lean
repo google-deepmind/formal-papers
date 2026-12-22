@@ -66,6 +66,12 @@ Ruszczyński (1980, *Mathematical Programming* 19, 220–229, Lemma 1):
 * `ProbabilityTheory.ae_tendsto_weightedAvg_tracking_zero`,
   `ProbabilityTheory.ae_tendsto_weightedAvg_on_convergent_event`: normalized cumulative
   weighted-average tracking corollaries.
+
+## References
+
+* Zih-Syuan Huang, Ching-pei Lee, *Regularized Adaptive Momentum Dual Averaging with an
+  Efficient Inexact Subproblem Solver for Training Structured Neural Network*, arXiv:2403.14398
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

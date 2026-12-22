@@ -51,6 +51,11 @@ uniqueness of the $C^1$ separatrix germ (and automatic analyticity when $F, G$ a
   `ODE.eventuallyEq_nonlinearSaddle_witness`, `ODE.isPlanarC1SingularSol_nonC2_saddle_witness`,
   `ODE.not_unique_isPlanarC1SingularSol_starNode_witness`,
   `ODE.not_unique_isPlanarC1SingularSol_nodeTwo_witness`.
+
+## References
+
+* V. Vasyunin, *Some extremal problems for martingale transforms. II*, arXiv:2507.09332 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -372,7 +377,7 @@ private lemma exists_local_diag_manifold {W : ℝ × ℝ → ℝ × ℝ} {β : �
   have hN' : HasFDerivAt N (0 : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ)) 0 := by
     simpa only [N, Pi.sub_def, sub_self] using hdW.sub (diagLinear β).hasFDerivAt
   let α : ℝ≥0 := min 1 ⟨-β, by linarith⟩
-  have hα : 0 < α := lt_min zero_lt_one (Subtype.mk_lt_mk.mpr (by linarith))
+  have hα : 0 < α := lt_min zero_lt_one (by exact_mod_cast neg_pos.mpr hβ)
   have hα1 : (α : ℝ) ≤ 1 := by exact_mod_cast min_le_left (1 : ℝ≥0) ⟨-β, by linarith⟩
   have hαβ : (α : ℝ) ≤ -β := by exact_mod_cast min_le_right (1 : ℝ≥0) ⟨-β, by linarith⟩
   obtain ⟨r, hr, ρ₁, hρ₁, hsmall, hN_lip, hNd, hN'_uc, hC₀_val, hρ₁_lt⟩ :=
@@ -449,11 +454,11 @@ private noncomputable def saddleConjEquiv (a b d m Δ : ℝ) (hΔ : Δ = a + 2 *
     ((k / Δ) • ContinuousLinearMap.fst ℝ ℝ ℝ + (b / Δ) • ContinuousLinearMap.snd ℝ ℝ ℝ).prod
       (((-m) / Δ) • ContinuousLinearMap.fst ℝ ℝ ℝ +
         (1 / Δ) • ContinuousLinearMap.snd ℝ ℝ ℝ)
-  ContinuousLinearEquiv.equivOfInverse Tlin Tinv
-    (fun ⟨u, v⟩ ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap Tlin Tinv
+    (by
       have hk : k + b * m = Δ := by dsimp [k]; linarith [hΔ]
       ext <;> simp [Tlin, Tinv] <;> field_simp [hΔne] <;> rw [← hk] <;> ring)
-    (fun ⟨x, y⟩ ↦ by
+    (by
       have hk : k + b * m = Δ := by dsimp [k]; linarith [hΔ]
       ext <;> simp [Tlin, Tinv] <;> field_simp [hΔne] <;> rw [← hk] <;> ring)
 
@@ -668,13 +673,13 @@ private lemma flow_invariance_of_diag_traj {V : ℝ × ℝ → ℝ × ℝ} {p₀
   · intro hlam_pos
     have hs_neg : s < 0 := neg_lt_zero.mpr (inv_pos.mpr hlam_pos)
     refine ⟨fun t ↦ γ₀ (t * s⁻¹), ?_, by simp [hγ₀_0],
-      hγ₀_lim.comp (tendsto_id.atBot_mul_const_of_neg (inv_neg''.mpr hs_neg)),
-      fun t ht ↦ hγ₀_graph _ (mul_nonneg_of_nonpos_of_nonpos ht (inv_neg''.mpr hs_neg).le)⟩
+      hγ₀_lim.comp (tendsto_id.atBot_mul_const_of_neg (inv_neg_iff.mpr hs_neg)),
+      fun t ht ↦ hγ₀_graph _ (mul_nonneg_of_nonpos_of_nonpos ht (inv_neg_iff.mpr hs_neg).le)⟩
     have hsc := hγ₀_ic.comp_mul s⁻¹
     have hset_eq : {t : ℝ | t * s⁻¹ ∈ Ici (0 : ℝ)} = Iic 0 := by
       ext t
       simp only [mem_ofPred_eq, mem_Ici, mem_Iic]
-      have hinv_neg : s⁻¹ < 0 := inv_neg''.mpr hs_neg
+      have hinv_neg : s⁻¹ < 0 := inv_neg_iff.mpr hs_neg
       exact ⟨fun h ↦ by
           by_contra hpos; push Not at hpos; linarith [mul_neg_of_pos_of_neg hpos hinv_neg],
         fun h ↦ mul_nonneg_of_nonpos_of_nonpos h hinv_neg.le⟩

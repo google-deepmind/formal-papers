@@ -55,6 +55,12 @@ degree `MultiHypergraph.maxPairDegree`, and hypergraph linearity `MultiHypergrap
   `MultiHypergraph.nonempty_parallelTriangleWitness_lineGraph_iso_top`,
   `MultiHypergraph.regularCycleWitnessLineGraphIsoTop`: concrete `[Nontrivial]` witnesses on
   `Fin 3` separating linearity from line-graph structure.
+
+## References
+
+* Amitava Bhattacharya, Aloysius Godinho, Pritam Majumder, Navin Singhi, *Reconstruction of
+  hypergraphs from line graphs and degree sequences*, arXiv:2104.14863 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 namespace MultiHypergraph
@@ -102,7 +108,7 @@ theorem isClique_incEdges_coe (H : MultiHypergraph V E) (v : V) :
 /-- The line graph of `MultiHypergraph.empty` is the empty graph `⊥`. -/
 @[simp] theorem lineGraph_empty : (empty : MultiHypergraph V E).lineGraph = ⊥ := by
   ext e₁ e₂
-  exact False.elim (Finset.notMem_empty _ e₁.2)
+  exact False.elim (Finset.notMem_empty _ e₁.property)
 
 /-- Relabelling a multi-hypergraph `H : MultiHypergraph V E` along ambient equivalences
 `eV : V ≃ V'` and `eE : E ≃ E'`. -/
@@ -193,10 +199,10 @@ def lineGraphIsoOfEquiv {H₁ : MultiHypergraph V E} {H₂ : MultiHypergraph V' 
 def lineGraphMapEquivIso (H : MultiHypergraph V E) (eV : V ≃ V') (eE : E ≃ E') :
     H.lineGraph ≃g (H.mapEquiv eV eE).lineGraph :=
   lineGraphIsoOfEquiv eV
-    { toFun := fun e ↦ ⟨eE e.1, by simp [e.2]⟩
-      invFun := fun e' ↦ ⟨eE.symm e'.1, mem_mapEquiv_edges_iff.mp e'.2⟩
-      left_inv := fun e ↦ Subtype.ext (eE.symm_apply_apply e.1)
-      right_inv := fun e' ↦ Subtype.ext (eE.apply_symm_apply e'.1) }
+    { toFun := fun e ↦ ⟨eE e.val, by simp [e.property]⟩
+      invFun := fun e' ↦ ⟨eE.symm e'.val, mem_mapEquiv_edges_iff.mp e'.property⟩
+      left_inv := fun e ↦ Subtype.ext (eE.symm_apply_apply e.val)
+      right_inv := fun e' ↦ Subtype.ext (eE.apply_symm_apply e'.val) }
     fun e v ↦ by
       change v ∈ H.inc (e : E) ↔ eV v ∈ (H.mapEquiv eV eE).inc (eE (e : E))
       simp
@@ -210,10 +216,10 @@ def lineGraphMapEquivIso (H : MultiHypergraph V E) (eV : V ≃ V') (eE : E ≃ E
 `H'.lineGraph ↪g H.lineGraph`. -/
 def IsSubhypergraph.lineGraphEmbedding {H' H : MultiHypergraph V E} (h : H'.IsSubhypergraph H) :
     H'.lineGraph ↪g H.lineGraph where
-  toFun e := ⟨e.1, h.2.1 e.2⟩
+  toFun e := ⟨e.val, h.2.1 e.property⟩
   inj' _ _ he := by rw [Subtype.ext_iff] at he ⊢; exact he
   map_rel_iff' {e₁ e₂} := by
-    simp only [lineGraph_adj_iff_exists, h.2.2 e₁.2, h.2.2 e₂.2]
+    simp only [lineGraph_adj_iff_exists, h.2.2 e₁.property, h.2.2 e₂.property]
     exact and_congr (not_congr ⟨fun h1 ↦ by rw [Subtype.ext_iff] at h1 ⊢; exact h1,
       fun h1 ↦ by rw [Subtype.ext_iff] at h1 ⊢; exact h1⟩) Iff.rfl
 
@@ -707,7 +713,7 @@ def parallelTriangleWitnessLineGraphIsoTop :
       fin_cases i <;> decide
     have hmem : ∀ e : parallelTriangleWitness.edges,
         (e : Fin 3) ∈ parallelTriangleWitness.incEdges 1 := fun e ↦
-      mem_incEdges_iff.mpr ⟨e.2, h1 e.1⟩
+      mem_incEdges_iff.mpr ⟨e.property, h1 e.val⟩
     constructor
     · intro hadj
       have hne : e₁ ≠ e₂ := fun h ↦ hadj (congrArg Subtype.val h)
@@ -746,7 +752,7 @@ def regularCycleWitnessLineGraphIsoTop :
     constructor
     · intro hadj
       have hne : e₁ ≠ e₂ := fun h ↦ hadj (congrArg Subtype.val h)
-      exact lineGraph_adj_iff_exists.mpr ⟨hne, hex e₁.1 e₂.1 (Subtype.coe_ne_coe.mpr hne)⟩
+      exact lineGraph_adj_iff_exists.mpr ⟨hne, hex e₁.val e₂.val (Subtype.coe_ne_coe.mpr hne)⟩
     · intro hadj
       exact Subtype.coe_ne_coe.mpr hadj.ne
 

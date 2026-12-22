@@ -91,6 +91,11 @@ identities, and weighted double-sum laws:
 ## Formalization notes
 
 None.
+
+## References
+
+* Tomasz Maciążek, Uzy Smilansky, *Can one hear a matrix? Recovering a real symmetric matrix
+  from its spectral data*, arXiv:2106.01819 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -283,19 +288,19 @@ variable {K : Type*} [Field K]
 whose `(i, j)`-entry is `((-1)^(n - 1 - i) * e_{n - 1 - i}(t \ {j})) / ∏ l ≠ j, (t j - t l)`. -/
 noncomputable def vandermondeInvFormula {n : ℕ} (t : Fin n → K) : Matrix (Fin n) (Fin n) K :=
   Matrix.of fun i j ↦
-    ((-1 : K) ^ (n - 1 - i.1) * ((Finset.univ.erase j).val.map t).esymm (n - 1 - i.1)) /
+    ((-1 : K) ^ (n - 1 - i.val) * ((Finset.univ.erase j).val.map t).esymm (n - 1 - i.val)) /
       nodalEraseProd t j (t j)
 
 /-- Definitional unfolding of `Matrix.vandermondeInvFormula`. -/
 theorem vandermondeInvFormula_def {n : ℕ} (t : Fin n → K) :
     vandermondeInvFormula t = Matrix.of fun i j ↦
-      ((-1 : K) ^ (n - 1 - i.1) * ((Finset.univ.erase j).val.map t).esymm (n - 1 - i.1)) /
+      ((-1 : K) ^ (n - 1 - i.val) * ((Finset.univ.erase j).val.map t).esymm (n - 1 - i.val)) /
         nodalEraseProd t j (t j) := rfl
 
 @[simp, grind =]
 theorem vandermondeInvFormula_apply {n : ℕ} (t : Fin n → K) (i j : Fin n) :
     vandermondeInvFormula t i j =
-      ((-1 : K) ^ (n - 1 - i.1) * ((Finset.univ.erase j).val.map t).esymm (n - 1 - i.1)) /
+      ((-1 : K) ^ (n - 1 - i.val) * ((Finset.univ.erase j).val.map t).esymm (n - 1 - i.val)) /
         nodalEraseProd t j (t j) := rfl
 
 /-- Right-inverse identity: when `t : Fin n → K` is injective,
@@ -306,16 +311,16 @@ theorem vandermonde_mul_vandermondeInvFormula {n : ℕ} {t : Fin n → K}
   ext k j
   let s : Multiset K := (Finset.univ.erase j).val.map t
   have hsum_eq :
-      ∑ i : Fin n, (-1 : K) ^ (n - 1 - i.1) * s.esymm (n - 1 - i.1) * t k ^ i.1 =
+      ∑ i : Fin n, (-1 : K) ^ (n - 1 - i.val) * s.esymm (n - 1 - i.val) * t k ^ i.val =
         nodalEraseProd t j (t k) := by
     rw [nodalEraseProd_eq_sum_esymm t j (t k), ← Fin.sum_univ_eq_sum_range,
       ← Equiv.sum_comp Fin.revPerm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hrev : (Fin.revPerm i).1 = n - 1 - i.1 := by
-      change (Fin.rev i).1 = n - 1 - i.1
+    have hrev : (Fin.revPerm i).val = n - 1 - i.val := by
+      change (Fin.rev i).val = n - 1 - i.val
       rw [Fin.val_rev]
       omega
-    have hexp : n - 1 - (n - 1 - i.1) = i.1 := by omega
+    have hexp : n - 1 - (n - 1 - i.val) = i.val := by omega
     rw [hrev, hexp]
   rw [Matrix.mul_apply]
   have hmul :
@@ -354,7 +359,7 @@ theorem vandermonde_inv_eq {n : ℕ} {t : Fin n → K} (ht : Function.Injective 
 /-- Entrywise explicit formula for `(Matrix.vandermonde t)⁻¹` when `t` is injective. -/
 theorem vandermonde_inv_apply {n : ℕ} {t : Fin n → K} (ht : Function.Injective t) (i j : Fin n) :
     (Matrix.vandermonde t)⁻¹ i j =
-      ((-1 : K) ^ (n - 1 - i.1) * ((Finset.univ.erase j).val.map t).esymm (n - 1 - i.1)) /
+      ((-1 : K) ^ (n - 1 - i.val) * ((Finset.univ.erase j).val.map t).esymm (n - 1 - i.val)) /
         nodalEraseProd t j (t j) := by
   rw [vandermonde_inv_eq ht, vandermondeInvFormula_apply]
 
@@ -362,7 +367,7 @@ theorem vandermonde_inv_apply {n : ℕ} {t : Fin n → K} (ht : Function.Injecti
 theorem vandermonde_transpose_inv_apply {n : ℕ} {t : Fin n → K} (ht : Function.Injective t)
     (i j : Fin n) :
     ((Matrix.vandermonde t)ᵀ)⁻¹ i j =
-      ((-1 : K) ^ (n - 1 - j.1) * ((Finset.univ.erase i).val.map t).esymm (n - 1 - j.1)) /
+      ((-1 : K) ^ (n - 1 - j.val) * ((Finset.univ.erase i).val.map t).esymm (n - 1 - j.val)) /
         nodalEraseProd t i (t i) := by
   rw [← Matrix.transpose_nonsing_inv, Matrix.transpose_apply, vandermonde_inv_apply ht]
 
@@ -379,7 +384,7 @@ theorem vandermonde_transpose_inv_apply_penultimate {m : ℕ} {t : Fin (m + 2) �
     ((Matrix.vandermonde t)ᵀ)⁻¹ i ⟨m, Nat.lt_add_of_pos_right Nat.two_pos⟩ =
       -(∑ k ∈ Finset.univ.erase i, t k) / nodalEraseProd t i (t i) := by
   rw [vandermonde_transpose_inv_apply ht]
-  have hsub : m + 2 - 1 - (⟨m, Nat.lt_add_of_pos_right Nat.two_pos⟩ : Fin (m + 2)).1 = 1 := by
+  have hsub : m + 2 - 1 - (⟨m, Nat.lt_add_of_pos_right Nat.two_pos⟩ : Fin (m + 2)).val = 1 := by
     simp
   have hes : ((Finset.univ.erase i).val.map t).esymm 1 = ∑ k ∈ Finset.univ.erase i, t k := by
     rw [Finset.esymm_map_val, Finset.powersetCard_one, Finset.sum_map]
@@ -406,9 +411,9 @@ theorem vandermonde_transpose_mul_cauchySubMatrix_eq {n : ℕ} {x y : Fin n → 
       (Matrix.vandermonde y)ᵀ := by
   ext i j
   rw [Matrix.mul_apply]
-  have hinterp : (Polynomial.X ^ i.1 : Polynomial K) =
+  have hinterp : (Polynomial.X ^ i.val : Polynomial K) =
       Lagrange.interpolate Finset.univ x
-        (fun k ↦ (Polynomial.X ^ i.1 : Polynomial K).eval (x k)) := by
+        (fun k ↦ (Polynomial.X ^ i.val : Polynomial K).eval (x k)) := by
     refine Lagrange.eq_interpolate (s := Finset.univ) hx.injOn ?_
     rw [Polynomial.degree_X_pow, Finset.card_univ, Fintype.card_fin]
     exact WithBot.coe_lt_coe.mpr i.isLt
@@ -419,7 +424,7 @@ theorem vandermonde_transpose_mul_cauchySubMatrix_eq {n : ℕ} {x y : Fin n → 
       (Matrix.vandermonde x)ᵀ i k *
           (-(Matrix.diagonal (fun k ↦ (nodalEraseProd x k (x k))⁻¹) * cauchySubMatrix x y *
             Matrix.diagonal (fun j ↦ nodalProd x (y j)))) k j =
-        x k ^ i.1 * (Lagrange.basis Finset.univ x k).eval (y j) := by
+        x k ^ i.val * (Lagrange.basis Finset.univ x k).eval (y j) := by
     intro k
     have hyx : y j ≠ x k := fun h ↦ hxy k j (sub_eq_zero.mpr h.symm)
     have hbasis : (Lagrange.basis Finset.univ x k).eval (y j) =

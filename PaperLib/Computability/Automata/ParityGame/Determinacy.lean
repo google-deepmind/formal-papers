@@ -39,6 +39,11 @@ decidability of `ParityGame.EveWinsFrom` and `ParityGame.AdamWinsFrom`, and an e
   winning regions.
 * `ParityGame.zielonkaSteps_le`, `ParityGame.zielonkaSteps_le_of_priority_lt`:
   parameterized `(S.card + 1) ^ (k + 2)` operation bound on `k` distinct priorities.
+
+## References
+
+* Michaël Cadilhac, Guillermo A. Pérez, *Acacia-Bonsai: A Modern Implementation of Downset-Based
+  LTL Realizability*, arXiv:2204.06079 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

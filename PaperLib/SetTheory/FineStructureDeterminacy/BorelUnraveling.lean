@@ -33,7 +33,7 @@ variable {X : Type 0}
 
 /-- Transfinite ordinal iterate of a set operator `F : Set X → Set X`. -/
 noncomputable def lfpStage (F : Set X → Set X) (α : Ordinal.{0}) : Set X :=
-  Ordinal.limitRecOn α ∅ (fun _ S ↦ S ∪ F S) (fun o _ f ↦ ⋃ β : Iio o, f β.1 β.2)
+  Ordinal.limitRecOn α ∅ (fun _ S ↦ S ∪ F S) (fun o _ f ↦ ⋃ β : Iio o, f β.val β.property)
 
 private lemma lfpStage_zero (F : Set X → Set X) : lfpStage F 0 = ∅ :=
   Ordinal.limitRecOn_zero _ _ _
@@ -88,9 +88,9 @@ private lemma exists_lfpStage_stabilize (F : Set X → Set X) :
   classical
   let Ω : Ordinal.{0} := (Order.succ (#X)).ord
   by_contra hno
-  let val : Ω.ToType → Ordinal.{0} := fun x ↦ (Ordinal.ToType.mk.symm x).1
+  let val : Ω.ToType → Ordinal.{0} := fun x ↦ (Ordinal.ToType.mk.symm x).val
   have hstep (x : Ω.ToType) : (lfpStage F (val x + 1) \ lfpStage F (val x)).Nonempty := by
-    rw [nonempty_iff_ne_empty]; intro hemp
+    rw [← ne_empty_iff_nonempty]; intro hemp
     have heq : lfpStage F (val x + 1) = lfpStage F (val x) :=
       Subset.antisymm (sdiff_eq_empty.mp hemp)
         (by rw [lfpStage_add_one]; exact subset_union_left)
@@ -509,7 +509,7 @@ index `2k + 1` and `.base` elsewhere. -/
 def liftWord {T : PrunedTree} (k : ℕ) (c1 c2 : UnravelAlpha T) (w : List T.Alpha) :
     List (UnravelAlpha T) :=
   List.ofFn fun i : Fin w.length ↦
-    if i.1 = 2 * k then c1 else if i.1 = 2 * k + 1 then c2 else .base w[i.1]
+    if i.val = 2 * k then c1 else if i.val = 2 * k + 1 then c2 else .base w[i.val]
 
 @[simp] lemma length_liftWord {T : PrunedTree} (k : ℕ) (c1 c2 : UnravelAlpha T)
     (w : List T.Alpha) : (liftWord k c1 c2 w).length = w.length := by
@@ -630,9 +630,13 @@ lemma liftWord_B_mem {T : PrunedTree} {S : Descriptive.tree T.Alpha} {k : ℕ}
 
 /-- The pullback of `Tree.body S` to `unravelTree T S k` is clopen (`IsClopenIn`). -/
 lemma isClopenIn_unravelTree (T : PrunedTree) (S : Descriptive.tree T.Alpha) (k : ℕ) :
-    IsClopenIn (unravelTree T S k) ((fun x ↦ unravelProj ∘ x) ⁻¹' Tree.body S) := by
-  have hdec (x : ℕ → UnravelAlpha T) (hx : x ∈ Tree.body (unravelTree T S k).tree) :
-      unravelProj ∘ x ∈ Tree.body S ↔ ∃ a Q', x (2 * k + 1) = .move2B a Q' := by
+    IsClopenIn
+      (unravelTree T S k) ((fun x ↦ unravelProj ∘ x) ⁻¹' PaperLib.SetTheory.Descriptive.body S) :=
+      by
+  have hdec (x : ℕ → UnravelAlpha T) (hx : x ∈ PaperLib.SetTheory.Descriptive.body
+    (unravelTree T S k).tree) :
+      unravelProj ∘ x ∈ PaperLib.SetTheory.Descriptive.body S ↔ ∃ a Q',
+        x (2 * k + 1) = .move2B a Q' := by
     have hnode := hx (2 * k + 2)
     obtain ⟨Q, _, _, h2k1⟩ := hnode.2.2 (by simp)
     rcases h2k1 (by simp) with ⟨u, hm2, _, _, huS, _, _⟩ | ⟨Q', hm2, _, hQ'S, _⟩

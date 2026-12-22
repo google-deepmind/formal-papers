@@ -68,6 +68,11 @@ equipped with `hG : G.IsTree` and a chosen root `o : V`:
   `SimpleGraph.not_hasNoTerminalVertices_pathGraph_two`,
   `SimpleGraph.not_hasNoTerminalVertices_hasse_nat`,
   `SimpleGraph.hasNoTerminalVertices_pathGraph_one`
+
+## References
+
+* Mingmei Huang, Xiaoyan Zhang, Xianfeng Zhao, *Toeplitz operators on $\mathcal L^p$-spaces of a
+  tree*, arXiv:2301.08370 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -523,15 +528,15 @@ theorem IsTree.sector_eq_insert_biUnion_children (hG : G.IsTree) (o u : V) :
 /-- Canonical bijection decomposing the strict descendants of `u` into the disjoint union of the
 sectors of its children. -/
 noncomputable def IsTree.sigmaChildrenSectorEquiv (hG : G.IsTree) (o u : V) :
-    (Σ c : hG.children o u, hG.sector o c.1) ≃ {v : V // v ∈ hG.sector o u ∧ v ≠ u} where
+    (Σ c : hG.children o u, hG.sector o c.val) ≃ {v : V // v ∈ hG.sector o u ∧ v ≠ u} where
   toFun p :=
-    ⟨p.2.1,
-      hG.isAncestor_trans p.1.2.isAncestor p.2.2,
-      fun h ↦ hG.notMem_sector_of_isChild p.1.2 (by simpa [h] using p.2.2)⟩
+    ⟨p.2.val,
+      hG.isAncestor_trans p.1.property.isAncestor p.2.property,
+      fun h ↦ hG.notMem_sector_of_isChild p.1.property (by simpa [h] using p.2.property)⟩
   invFun v :=
-    let h := (hG.mem_sector_ne_iff_existsUnique_child (o := o) (u := u) (v := v.1)).mp v.2
+    let h := (hG.mem_sector_ne_iff_existsUnique_child (o := o) (u := u) (v := v.val)).mp v.property
     ⟨⟨Classical.choose h, (Classical.choose_spec h).1.1⟩,
-      ⟨v.1, (Classical.choose_spec h).1.2⟩⟩
+      ⟨v.val, (Classical.choose_spec h).1.2⟩⟩
   left_inv p := by
     rcases p with ⟨⟨c, hc⟩, ⟨x, hx⟩⟩
     have hx_mem : x ∈ hG.sector o u ∧ x ≠ u :=
@@ -545,19 +550,19 @@ noncomputable def IsTree.sigmaChildrenSectorEquiv (hG : G.IsTree) (o u : V) :
 
 @[simp]
 theorem IsTree.sigmaChildrenSectorEquiv_apply_val (hG : G.IsTree) (o u : V)
-    (p : Σ c : hG.children o u, hG.sector o c.1) :
-    (hG.sigmaChildrenSectorEquiv o u p).1 = p.2.1 := rfl
+    (p : Σ c : hG.children o u, hG.sector o c.val) :
+    (hG.sigmaChildrenSectorEquiv o u p).val = p.2.val := rfl
 
 @[simp]
 theorem IsTree.sigmaChildrenSectorEquiv_symm_snd_val (hG : G.IsTree) (o u : V)
     (v : {v : V // v ∈ hG.sector o u ∧ v ≠ u}) :
-    ((hG.sigmaChildrenSectorEquiv o u).symm v).2.1 = v.1 := rfl
+    ((hG.sigmaChildrenSectorEquiv o u).symm v).2.val = v.val := rfl
 
 theorem IsTree.sigmaChildrenSectorEquiv_symm_fst_val_eq (hG : G.IsTree) (o u : V)
     (v : {v : V // v ∈ hG.sector o u ∧ v ≠ u}) {c : V}
-    (hc : hG.IsChild o u c) (hvc : v.1 ∈ hG.sector o c) :
-    ((hG.sigmaChildrenSectorEquiv o u).symm v).1.1 = c := by
-  have hv := (hG.mem_sector_ne_iff_existsUnique_child (o := o) (u := u) (v := v.1)).mp v.2
+    (hc : hG.IsChild o u c) (hvc : v.val ∈ hG.sector o c) :
+    ((hG.sigmaChildrenSectorEquiv o u).symm v).1.val = c := by
+  have hv := (hG.mem_sector_ne_iff_existsUnique_child (o := o) (u := u) (v := v.val)).mp v.property
   exact ((Classical.choose_spec hv).2 c ⟨hc, hvc⟩).symm
 
 end ParentChildren
@@ -593,20 +598,20 @@ theorem IsTree.ancestorFinset_root (hG : G.IsTree) [DecidableEq V] (o : V) :
 `(u, v)` with `v` an ancestor of `u`. -/
 def IsTree.sigmaSectorEquivSigmaAncestor (hG : G.IsTree) (o : V) :
     (Σ v : V, hG.sector o v) ≃ (Σ u : V, {v : V // hG.IsAncestor o v u}) where
-  toFun p := ⟨p.2.1, ⟨p.1, p.2.2⟩⟩
-  invFun q := ⟨q.2.1, ⟨q.1, q.2.2⟩⟩
+  toFun p := ⟨p.2.val, ⟨p.1, p.2.property⟩⟩
+  invFun q := ⟨q.2.val, ⟨q.1, q.2.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp]
 theorem IsTree.sigmaSectorEquivSigmaAncestor_apply (hG : G.IsTree) (o : V)
     (p : Σ v : V, hG.sector o v) :
-    hG.sigmaSectorEquivSigmaAncestor o p = ⟨p.2.1, ⟨p.1, p.2.2⟩⟩ := rfl
+    hG.sigmaSectorEquivSigmaAncestor o p = ⟨p.2.val, ⟨p.1, p.2.property⟩⟩ := rfl
 
 @[simp]
 theorem IsTree.sigmaSectorEquivSigmaAncestor_symm_apply (hG : G.IsTree) (o : V)
     (q : Σ u : V, {v : V // hG.IsAncestor o v u}) :
-    (hG.sigmaSectorEquivSigmaAncestor o).symm q = ⟨q.2.1, ⟨q.1, q.2.2⟩⟩ := rfl
+    (hG.sigmaSectorEquivSigmaAncestor o).symm q = ⟨q.2.val, ⟨q.1, q.2.property⟩⟩ := rfl
 
 /-- Closed root balls in a locally finite tree are finite. -/
 theorem IsTree.finite_vertexLength_le (hG : G.IsTree) [G.LocallyFinite] (o : V) (n : ℕ) :

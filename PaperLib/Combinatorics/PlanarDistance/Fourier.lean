@@ -54,6 +54,11 @@ circles, and derives the Iosevich–Rudnev / Shparlinski bipartite planar distan
     `PlanarDistance.lt_norm_planarFourier_planarCircleIndicator_zero_zmod_thirteen`: concrete
     `ZMod 3` evaluations and a `ZMod 13` sharpness witness showing `j ≠ 0` cannot be omitted from
     the circle Fourier oscillation bound.
+
+## References
+
+* Thang Pham, *Parallelograms and the VC-dimension of the distance sets*, arXiv:2304.09375
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

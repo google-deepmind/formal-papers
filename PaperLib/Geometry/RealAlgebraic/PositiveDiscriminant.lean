@@ -59,6 +59,11 @@ chamber-component and wall-crossing corollaries:
 - `Signomial.positiveZeroLocus_eq_empty_iff_of_isPreconnected`
 - `Signomial.exists_mem_positiveADiscriminantUnion_of_continuousOn_preconnected`
 - `Signomial.exists_mem_positiveADiscriminantUnion_of_continuousOn`
+
+## References
+
+* Elisenda Feliu, Joan Ferrer, Máté L. Telek, *Copositivity, discriminants and nonseparable
+  signed supports*, arXiv:2512.07373 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ open scoped BigOperators NNReal RealInnerProductSpace
 /-! ### 1. Toric boundary decomposition and openness of the discriminant complement -/
 
 private def posToricCone {n : ℕ} (A : Finset (Fin n → ℝ)) : Set (A → ℝ) :=
-  {y | ∃ u > 0, ∃ x ∈ posOrthant n, ∀ a : A, y a = u * monomialRpow a.1 x}
+  {y | ∃ u > 0, ∃ x ∈ posOrthant n, ∀ a : A, y a = u * monomialRpow a.val x}
 
 private def probSimplex {n : ℕ} (A : Finset (Fin n → ℝ)) : Set (A → ℝ) :=
   {y | (∀ a : A, 0 ≤ y a) ∧ ∑ a : A, y a = 1}
@@ -112,15 +117,15 @@ private lemma nonneg_of_mem_closure_posToricCone {n : ℕ} {A : Finset (Fin n �
   obtain ⟨u, hu, x, hx, hzeq⟩ := hz
   change 0 ≤ z a
   rw [hzeq a]
-  exact mul_nonneg hu.le (monomialRpow_pos a.1 hx).le
+  exact mul_nonneg hu.le (monomialRpow_pos a.val hx).le
 
 private lemma exists_isExposed_of_mem_closure_posToricCone {n : ℕ} {A : Finset (Fin n → ℝ)}
     {y : A → ℝ} (hy : y ∈ closure (posToricCone A)) (hy0 : y ≠ 0) :
     ∃ Γ : Set (Fin n → ℝ),
       IsExposed ℝ (convexHull ℝ (A : Set (Fin n → ℝ))) Γ ∧ Γ.Nonempty ∧
         ∃ u > 0, ∃ x ∈ posOrthant n,
-          (∀ a : A, a.1 ∈ Γ → y a = u * monomialRpow a.1 x) ∧
-            ∀ a : A, a.1 ∉ Γ → y a = 0 := by
+          (∀ a : A, a.val ∈ Γ → y a = u * monomialRpow a.val x) ∧
+            ∀ a : A, a.val ∉ Γ → y a = 0 := by
   classical
   obtain ⟨yseq, hyseq_mem, hyseq_tend⟩ := mem_closure_iff_seq_limit.mp hy
   choose useq huseq xseq hxseq hyseq_eq using fun k ↦ hyseq_mem k
@@ -132,21 +137,22 @@ private lemma exists_isExposed_of_mem_closure_posToricCone {n : ℕ} {A : Finset
   have hy_zero {b : A} (hb : b ∉ B) : y b = 0 := le_antisymm (not_lt.mp hb) (hy_nn b)
   let e : (Fin n → ℝ) ≃L[ℝ] EuclideanSpace ℝ (Fin n) := (EuclideanSpace.equiv (Fin n) ℝ).symm
   let wseq : ℕ → EuclideanSpace ℝ (Fin n) := fun k ↦ e (fun i ↦ Real.log (xseq k i))
-  have hyk_ratio (k : ℕ) (d : A) : yseq k d / yseq k a₀ = Real.exp ⟪e (d.1 - a₀.1), wseq k⟫ := by
+  have hyk_ratio (k : ℕ) (d : A) : yseq k d / yseq k a₀ =
+      Real.exp ⟪e (d.val - a₀.val), wseq k⟫ := by
     rw [hyseq_eq k d, hyseq_eq k a₀, mul_div_mul_left _ _ (huseq k).ne',
-      monomialRpow_eq_exp_sum_log d.1 (hxseq k), monomialRpow_eq_exp_sum_log a₀.1 (hxseq k),
+      monomialRpow_eq_exp_sum_log d.val (hxseq k), monomialRpow_eq_exp_sum_log a₀.val (hxseq k),
       ← Real.exp_sub]
     congr 1; dsimp [wseq, e]; rw [inner_symm_euclideanSpace, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [sub_mul]
   have hinner_B {a : A} (ha : a ∈ B) :
-      Tendsto (fun k ↦ ⟪e (a.1 - a₀.1), wseq k⟫) atTop (𝓝 (Real.log (y a / y a₀))) := by
+      Tendsto (fun k ↦ ⟪e (a.val - a₀.val), wseq k⟫) atTop (𝓝 (Real.log (y a / y a₀))) := by
     have hrat : Tendsto (fun k ↦ yseq k a / yseq k a₀) atTop (𝓝 (y a / y a₀)) :=
       ((tendsto_pi_nhds.mp hyseq_tend a).div (tendsto_pi_nhds.mp hyseq_tend a₀)
         ha₀_pos.ne').congr fun _ ↦ rfl
     refine ((Real.continuousAt_log (div_pos ha ha₀_pos).ne').tendsto.comp hrat).congr fun k ↦ ?_
     rw [Function.comp_apply, hyk_ratio k a, Real.log_exp]
   let V : Submodule ℝ (EuclideanSpace ℝ (Fin n)) :=
-    Submodule.span ℝ {z | ∃ a ∈ B, z = e (a.1 - a₀.1)}
+    Submodule.span ℝ {z | ∃ a ∈ B, z = e (a.val - a₀.val)}
   let convSub : Submodule ℝ (EuclideanSpace ℝ (Fin n)) :=
     { carrier := {z | ∃ r : ℝ, Tendsto (fun k ↦ ⟪z, wseq k⟫) atTop (𝓝 r)}
       zero_mem' := ⟨0, by simp⟩
@@ -158,7 +164,7 @@ private lemma exists_isExposed_of_mem_closure_posToricCone {n : ℕ} {A : Finset
   have hV_le : V ≤ convSub := Submodule.span_le.mpr fun _ ⟨a, ha, hz⟩ ↦
     hz ▸ ⟨Real.log (y a / y a₀), hinner_B ha⟩
   let bV := stdOrthonormalBasis ℝ V
-  choose c_lim hc_lim using fun i : Fin (Module.finrank ℝ V) ↦ hV_le (bV i).2
+  choose c_lim hc_lim using fun i : Fin (Module.finrank ℝ V) ↦ hV_le (bV i).property
   let w₀ : EuclideanSpace ℝ (Fin n) := ∑ i, c_lim i • (bV i : EuclideanSpace ℝ (Fin n))
   have hw_par_tend : Tendsto (fun k ↦ V.starProjection (wseq k)) atTop (𝓝 w₀) := by
     have hproj (k : ℕ) : V.starProjection (wseq k) =
@@ -168,11 +174,11 @@ private lemma exists_isExposed_of_mem_closure_posToricCone {n : ℕ} {A : Finset
       exact Finset.sum_congr rfl fun _ _ ↦ rfl
     simp_rw [hproj]
     exact tendsto_finsetSum _ fun i _ ↦ (hc_lim i).smul_const _
-  have hinner_w₀ {a : A} (ha : a ∈ B) : ⟪e (a.1 - a₀.1), w₀⟫ = Real.log (y a / y a₀) := by
-    have haV : e (a.1 - a₀.1) ∈ V := Submodule.subset_span ⟨a, ha, rfl⟩
+  have hinner_w₀ {a : A} (ha : a ∈ B) : ⟪e (a.val - a₀.val), w₀⟫ = Real.log (y a / y a₀) := by
+    have haV : e (a.val - a₀.val) ∈ V := Submodule.subset_span ⟨a, ha, rfl⟩
     have heq_k (k : ℕ) :
-        ⟪e (a.1 - a₀.1), V.starProjection (wseq k)⟫ = ⟪e (a.1 - a₀.1), wseq k⟫ := by
-      have horth : ⟪e (a.1 - a₀.1), Vᗮ.starProjection (wseq k)⟫ = 0 := by
+        ⟪e (a.val - a₀.val), V.starProjection (wseq k)⟫ = ⟪e (a.val - a₀.val), wseq k⟫ := by
+      have horth : ⟪e (a.val - a₀.val), Vᗮ.starProjection (wseq k)⟫ = 0 := by
         rw [real_inner_comm]
         exact (Submodule.mem_orthogonal' V _).mp (Vᗮ.starProjection_apply_mem (wseq k)) _ haV
       conv_rhs => rw [← V.starProjection_add_starProjection_orthogonal (wseq k)]
@@ -182,16 +188,16 @@ private lemma exists_isExposed_of_mem_closure_posToricCone {n : ℕ} {A : Finset
       (hinner_B ha)
   let Bcompl : Finset A := Finset.univ.filter fun b : A ↦ b ∉ B
   have hev_neg : ∀ b ∈ Bcompl,
-      ∀ᶠ k in atTop, ⟪e (b.1 - a₀.1), Vᗮ.starProjection (wseq k)⟫ < 0 := fun b hb_mem ↦ by
+      ∀ᶠ k in atTop, ⟪e (b.val - a₀.val), Vᗮ.starProjection (wseq k)⟫ < 0 := fun b hb_mem ↦ by
     have hb : b ∉ B := (Finset.mem_filter.mp hb_mem).2
-    let M : ℝ := ⟪e (b.1 - a₀.1), w₀⟫ - 1
+    let M : ℝ := ⟪e (b.val - a₀.val), w₀⟫ - 1
     have hrat0 : Tendsto (fun k ↦ yseq k b / yseq k a₀) atTop (𝓝 0) := by
       have hd := (tendsto_pi_nhds.mp hyseq_tend b).div (tendsto_pi_nhds.mp hyseq_tend a₀)
         ha₀_pos.ne'
       rw [hy_zero hb, zero_div] at hd; exact hd.congr fun _ ↦ rfl
     filter_upwards [hrat0.eventually (gt_mem_nhds (Real.exp_pos M)),
       ((continuous_const.inner continuous_id).continuousAt.tendsto.comp hw_par_tend).eventually
-        (lt_mem_nhds (show M < ⟪e (b.1 - a₀.1), w₀⟫ by dsimp [M]; linarith))] with k hk1 hk2
+        (lt_mem_nhds (show M < ⟪e (b.val - a₀.val), w₀⟫ by dsimp [M]; linarith))] with k hk1 hk2
     dsimp only [Function.comp_apply, id_eq] at hk2
     rw [hyk_ratio k b, Real.exp_lt_exp,
       ← V.starProjection_add_starProjection_orthogonal (wseq k), inner_add_right] at hk1
@@ -207,45 +213,45 @@ private lemma exists_isExposed_of_mem_closure_posToricCone {n : ℕ} {A : Finset
     simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
       ContinuousLinearMap.proj_apply, smul_eq_mul]
     exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
-  have hl_on_B {a : A} (ha : a ∈ B) : l a.1 = l a₀.1 := by
-    have h0 : ⟪e (a.1 - a₀.1), v⟫ = 0 := by
+  have hl_on_B {a : A} (ha : a ∈ B) : l a.val = l a₀.val := by
+    have h0 : ⟪e (a.val - a₀.val), v⟫ = 0 := by
       rw [real_inner_comm]
       exact (Submodule.mem_orthogonal' V v).mp (Vᗮ.starProjection_apply_mem (wseq K)) _
         (Submodule.subset_span ⟨a, ha, rfl⟩)
     rw [map_sub, inner_sub_left] at h0; rw [hl_eq, hl_eq]; linarith
-  have hl_off_B {b : A} (hb : b ∉ B) : l b.1 < l a₀.1 := by
-    have hlt : ⟪e (b.1 - a₀.1), v⟫ < 0 := hK b (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb⟩)
+  have hl_off_B {b : A} (hb : b ∉ B) : l b.val < l a₀.val := by
+    have hlt : ⟪e (b.val - a₀.val), v⟫ < 0 := hK b (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb⟩)
     rw [map_sub, inner_sub_left] at hlt; rw [hl_eq, hl_eq]; linarith
-  have hl_le_hull : ∀ z ∈ convexHull ℝ (A : Set (Fin n → ℝ)), l z ≤ l a₀.1 := by
-    refine convexHull_min (fun d hd ↦ ?_) ((convex_Iic (l a₀.1)).linear_preimage l.toLinearMap)
+  have hl_le_hull : ∀ z ∈ convexHull ℝ (A : Set (Fin n → ℝ)), l z ≤ l a₀.val := by
+    refine convexHull_min (fun d hd ↦ ?_) ((convex_Iic (l a₀.val)).linear_preimage l.toLinearMap)
     by_cases hdB : (⟨d, hd⟩ : A) ∈ B
     · exact (hl_on_B hdB).le
     · exact (hl_off_B hdB).le
   let Γ : Set (Fin n → ℝ) := l.toExposed (convexHull ℝ (A : Set (Fin n → ℝ)))
-  have hmem_Γ_iff (a : A) : a.1 ∈ Γ ↔ a ∈ B :=
+  have hmem_Γ_iff (a : A) : a.val ∈ Γ ↔ a ∈ B :=
     ⟨fun haΓ ↦ by
       by_contra ha_notB
       exact not_le_of_gt (hl_off_B ha_notB)
-        (haΓ.2 a₀.1 (subset_convexHull ℝ (A : Set (Fin n → ℝ)) a₀.2)),
-     fun haB ↦ ⟨subset_convexHull ℝ (A : Set (Fin n → ℝ)) a.2,
+        (haΓ.2 a₀.val (subset_convexHull ℝ (A : Set (Fin n → ℝ)) a₀.property)),
+     fun haB ↦ ⟨subset_convexHull ℝ (A : Set (Fin n → ℝ)) a.property,
        fun z hz ↦ (hl_on_B haB).symm ▸ hl_le_hull z hz⟩⟩
   let w₀Coord : Fin n → ℝ := EuclideanSpace.equiv (Fin n) ℝ w₀
-  let u : ℝ := y a₀ * Real.exp (-⟪e a₀.1, w₀⟫)
+  let u : ℝ := y a₀ * Real.exp (-⟪e a₀.val, w₀⟫)
   let x : Fin n → ℝ := fun i ↦ Real.exp (w₀Coord i)
   refine ⟨Γ, fun _ ↦ ⟨l, rfl⟩,
-    ⟨a₀.1, subset_convexHull ℝ (A : Set (Fin n → ℝ)) a₀.2, hl_le_hull⟩,
+    ⟨a₀.val, subset_convexHull ℝ (A : Set (Fin n → ℝ)) a₀.property, hl_le_hull⟩,
     u, mul_pos ha₀_pos (Real.exp_pos _), x, exp_mem_posOrthant w₀Coord, ?_, ?_⟩
   · intro a haΓ
     have haB : a ∈ B := (hmem_Γ_iff a).mp haΓ
-    have hmon : monomialRpow a.1 x = Real.exp ⟪e a.1, w₀⟫ := by
+    have hmon : monomialRpow a.val x = Real.exp ⟪e a.val, w₀⟫ := by
       rw [monomialRpow_exp]; congr 1
       rw [← (EuclideanSpace.equiv (Fin n) ℝ).symm_apply_apply w₀]
-      exact (inner_symm_euclideanSpace a.1 w₀Coord).symm
+      exact (inner_symm_euclideanSpace a.val w₀Coord).symm
     rw [hmon]; dsimp [u]
     calc y a = y a₀ * (y a / y a₀) := (mul_div_cancel₀ (y a) ha₀_pos.ne').symm
       _ = y a₀ * Real.exp (Real.log (y a / y a₀)) := by rw [Real.exp_log (div_pos haB ha₀_pos)]
-      _ = y a₀ * Real.exp ⟪e (a.1 - a₀.1), w₀⟫ := by rw [← hinner_w₀ haB]
-      _ = y a₀ * Real.exp (-⟪e a₀.1, w₀⟫) * Real.exp ⟪e a.1, w₀⟫ := by
+      _ = y a₀ * Real.exp ⟪e (a.val - a₀.val), w₀⟫ := by rw [← hinner_w₀ haB]
+      _ = y a₀ * Real.exp (-⟪e a₀.val, w₀⟫) * Real.exp ⟪e a.val, w₀⟫ := by
           rw [mul_assoc, ← Real.exp_add, map_sub, inner_sub_left]; ring_nf
   · intro a haΓ
     exact hy_zero (mt (hmem_Γ_iff a).mpr haΓ)
@@ -254,7 +260,7 @@ private lemma exposed_trunc_mem_closure_posToricCone {n : ℕ} {A : Finset (Fin 
     {Γ : Set (Fin n → ℝ)} [DecidablePred (· ∈ Γ)]
     (hΓ : IsExposed ℝ (convexHull ℝ (A : Set (Fin n → ℝ))) Γ) (hΓne : Γ.Nonempty)
     {u : ℝ} (hu : 0 < u) {x : Fin n → ℝ} (hx : x ∈ posOrthant n) :
-    (fun a : A ↦ if a.1 ∈ Γ then u * monomialRpow a.1 x else 0) ∈ closure (posToricCone A) := by
+    (fun a : A ↦ if a.val ∈ Γ then u * monomialRpow a.val x else 0) ∈ closure (posToricCone A) := by
   obtain ⟨a₀, ha₀A, ha₀Γ⟩ := exists_mem_of_isExposed_convexHull hΓ hΓne
   obtain ⟨l, hΓeq⟩ := hΓ hΓne
   have ha₀_exp : a₀ ∈ l.toExposed (convexHull ℝ (A : Set (Fin n → ℝ))) := by
@@ -270,34 +276,36 @@ private lemma exposed_trunc_mem_closure_posToricCone {n : ℕ} {A : Finset (Fin 
     simp only [map_sum, map_smul, smul_eq_mul, v]
   let xseq : ℕ → Fin n → ℝ := fun k i ↦ Real.exp ((k : ℝ) * v i) * x i
   let useq : ℕ → ℝ := fun k ↦ u * Real.exp (-((k : ℝ) * M))
-  let yseq : ℕ → A → ℝ := fun k a ↦ useq k * monomialRpow a.1 (xseq k)
+  let yseq : ℕ → A → ℝ := fun k a ↦ useq k * monomialRpow a.val (xseq k)
   refine mem_closure_iff_seq_limit.mpr ⟨yseq, fun k ↦ ?_, tendsto_pi_nhds.mpr fun a ↦ ?_⟩
   · refine ⟨useq k, mul_pos hu (Real.exp_pos _), xseq k,
       mem_posOrthant_iff.mpr fun i ↦ mul_pos (Real.exp_pos _) (mem_posOrthant_iff.mp hx i),
       fun _ ↦ rfl⟩
   · have hyk (k : ℕ) :
-        yseq k a = u * Real.exp ((k : ℝ) * (l a.1 - M)) * monomialRpow a.1 x := by
+        yseq k a = u * Real.exp ((k : ℝ) * (l a.val - M)) * monomialRpow a.val x := by
       have hxmul : xseq k = (fun i ↦ Real.exp ((k : ℝ) * v i)) * x := rfl
       dsimp only [yseq, useq]
-      rw [hxmul, monomialRpow_mul_right a.1 (exp_mem_posOrthant _) hx, monomialRpow_exp]
-      have hsum : ∑ i : Fin n, a.1 i * ((k : ℝ) * v i) = (k : ℝ) * l a.1 := by
-        rw [hl_eq a.1, Finset.mul_sum]
+      rw [hxmul, monomialRpow_mul_right a.val (exp_mem_posOrthant _) hx, monomialRpow_exp]
+      have hsum : ∑ i : Fin n, a.val i * ((k : ℝ) * v i) = (k : ℝ) * l a.val := by
+        rw [hl_eq a.val, Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by ring
       rw [hsum, ← mul_assoc, mul_assoc u, ← Real.exp_add]
       congr 2; ring_nf
     simp_rw [hyk]
-    by_cases haΓ : a.1 ∈ Γ
-    · have hla : l a.1 = M := le_antisymm
-        (ha₀_exp.2 a.1 (subset_convexHull ℝ (A : Set (Fin n → ℝ)) a.2))
+    by_cases haΓ : a.val ∈ Γ
+    · have hla : l a.val = M := le_antisymm
+        (ha₀_exp.2 a.val (subset_convexHull ℝ (A : Set (Fin n → ℝ)) a.property))
         ((hΓeq ▸ haΓ).2 a₀ (subset_convexHull ℝ (A : Set (Fin n → ℝ)) ha₀A))
       simp [haΓ, hla]
-    · have hla_lt : l a.1 < M := by
-        refine lt_of_le_of_ne (ha₀_exp.2 a.1 (subset_convexHull ℝ (A : Set (Fin n → ℝ)) a.2)) ?_
+    · have hla_lt : l a.val < M := by
+        refine lt_of_le_of_ne (ha₀_exp.2 a.val (subset_convexHull ℝ (A : Set (Fin n →
+            ℝ)) a.property)) ?_
         intro heq
         apply haΓ; rw [hΓeq]
-        exact ⟨subset_convexHull ℝ (A : Set (Fin n → ℝ)) a.2, fun z hz ↦ heq.symm ▸ ha₀_exp.2 z hz⟩
-      have hneg : l a.1 - M < 0 := sub_neg.mpr hla_lt
-      have hexp0 : Tendsto (fun k : ℕ ↦ Real.exp ((k : ℝ) * (l a.1 - M))) atTop (𝓝 0) :=
+        exact ⟨subset_convexHull ℝ (A : Set (Fin n →
+            ℝ)) a.property, fun z hz ↦ heq.symm ▸ ha₀_exp.2 z hz⟩
+      have hneg : l a.val - M < 0 := sub_neg.mpr hla_lt
+      have hexp0 : Tendsto (fun k : ℕ ↦ Real.exp ((k : ℝ) * (l a.val - M))) atTop (𝓝 0) :=
         Real.tendsto_exp_atBot.comp
           (Tendsto.atTop_mul_const_of_neg hneg tendsto_natCast_atTop_atTop)
       simpa [haΓ] using (tendsto_const_nhds.mul hexp0).mul tendsto_const_nhds
@@ -305,7 +313,7 @@ private lemma exposed_trunc_mem_closure_posToricCone {n : ℕ} {A : Finset (Fin 
 private lemma mem_positiveADiscriminantUnion_of_toric_orth {n : ℕ} {A : Finset (Fin n → ℝ)}
     {c : A → ℝ} (hc : c ∈ nonzeroCoeffSpace A) {y : A → ℝ}
     (hy : y ∈ closure (posToricCone A) ∩ probSimplex A)
-    (h0 : ∑ a : A, c a * y a = 0) (h1 : ∀ i : Fin n, ∑ a : A, c a * a.1 i * y a = 0) :
+    (h0 : ∑ a : A, c a * y a = 0) (h1 : ∀ i : Fin n, ∑ a : A, c a * a.val i * y a = 0) :
     c ∈ positiveADiscriminantUnion A := by
   classical
   obtain ⟨Γ, hΓ, hΓne, u, hu, x, hx, hy_on, hy_off⟩ :=
@@ -314,22 +322,23 @@ private lemma mem_positiveADiscriminantUnion_of_toric_orth {n : ℕ} {A : Finset
     ⟨Γ, hΓ, hΓne, mem_truncatedSingularDiscriminant_iff.mpr ⟨hc, x, ?_⟩⟩
   rw [isPositiveSingularZero_signomialTruncCoeff_iff]
   refine ⟨hx, ?_, fun i ↦ ?_⟩
-  · have hmul : u * (∑ a : A, (if a.1 ∈ Γ then c a else 0) * monomialRpow a.1 x) = 0 := by
-      calc u * (∑ a : A, (if a.1 ∈ Γ then c a else 0) * monomialRpow a.1 x)
+  · have hmul : u * (∑ a : A, (if a.val ∈ Γ then c a else 0) * monomialRpow a.val x) = 0 := by
+      calc u * (∑ a : A, (if a.val ∈ Γ then c a else 0) * monomialRpow a.val x)
           = ∑ a : A, c a * y a := by
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun a _ ↦ ?_
-            by_cases ha : a.1 ∈ Γ
+            by_cases ha : a.val ∈ Γ
             · simp only [ha, ↓reduceIte, hy_on a ha]; ring
             · simp only [ha, ↓reduceIte, hy_off a ha]; ring
         _ = 0 := h0
     exact (mul_eq_zero.mp hmul).resolve_left hu.ne'
-  · have hmul : u * (∑ a : A, (if a.1 ∈ Γ then c a else 0) * a.1 i * monomialRpow a.1 x) = 0 := by
-      calc u * (∑ a : A, (if a.1 ∈ Γ then c a else 0) * a.1 i * monomialRpow a.1 x)
-          = ∑ a : A, c a * a.1 i * y a := by
+  · have hmul : u * (∑ a : A, (if a.val ∈ Γ then c a else 0) * a.val i * monomialRpow a.val x) =
+      0 := by
+      calc u * (∑ a : A, (if a.val ∈ Γ then c a else 0) * a.val i * monomialRpow a.val x)
+          = ∑ a : A, c a * a.val i * y a := by
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun a _ ↦ ?_
-            by_cases ha : a.1 ∈ Γ
+            by_cases ha : a.val ∈ Γ
             · simp only [ha, ↓reduceIte, hy_on a ha]; ring
             · simp only [ha, ↓reduceIte, hy_off a ha]; ring
         _ = 0 := h1 i
@@ -365,22 +374,22 @@ theorem isOpen_positiveDiscriminantComplement {n : ℕ} (A : Finset (Fin n → �
   choose Γseq hΓseq hΓne_seq hcz_seq xseq hsing_seq using hdisc_ex
   have hxpos_seq (k : ℕ) : xseq k ∈ posOrthant n :=
     (isPositiveSingularZero_signomialTruncCoeff_iff.mp (hsing_seq k)).1
-  let sseq : ℕ → ℝ := fun k ↦ ∑ a : A, if a.1 ∈ Γseq k then monomialRpow a.1 (xseq k) else 0
+  let sseq : ℕ → ℝ := fun k ↦ ∑ a : A, if a.val ∈ Γseq k then monomialRpow a.val (xseq k) else 0
   have hspos (k : ℕ) : 0 < sseq k := by
     obtain ⟨a₀, ha₀A, ha₀Γ⟩ := exists_mem_of_isExposed_convexHull (hΓseq k) (hΓne_seq k)
     refine Finset.sum_pos' (fun a _ ↦ ?_) ⟨⟨a₀, ha₀A⟩, Finset.mem_univ _, ?_⟩
     · split_ifs
-      · exact (monomialRpow_pos a.1 (hxpos_seq k)).le
+      · exact (monomialRpow_pos a.val (hxpos_seq k)).le
       · exact le_rfl
     · simp only [ha₀Γ, ↓reduceIte]
       exact monomialRpow_pos a₀ (hxpos_seq k)
   let yseq : ℕ → A → ℝ :=
-    fun k a ↦ if a.1 ∈ Γseq k then (sseq k)⁻¹ * monomialRpow a.1 (xseq k) else 0
+    fun k a ↦ if a.val ∈ Γseq k then (sseq k)⁻¹ * monomialRpow a.val (xseq k) else 0
   have hyseq_mem (k : ℕ) : yseq k ∈ closure (posToricCone A) ∩ probSimplex A := by
     refine ⟨exposed_trunc_mem_closure_posToricCone (hΓseq k) (hΓne_seq k)
       (inv_pos.mpr (hspos k)) (hxpos_seq k), fun a ↦ ?_, ?_⟩
     · dsimp only [yseq]; split_ifs
-      · exact mul_nonneg (inv_nonneg.mpr (hspos k).le) (monomialRpow_pos a.1 (hxpos_seq k)).le
+      · exact mul_nonneg (inv_nonneg.mpr (hspos k).le) (monomialRpow_pos a.val (hxpos_seq k)).le
       · exact le_rfl
     · have hsum : ∑ a : A, yseq k a = (sseq k)⁻¹ * sseq k := by
         rw [Finset.mul_sum]
@@ -395,16 +404,17 @@ theorem isOpen_positiveDiscriminantComplement {n : ℕ} (A : Finset (Fin n → �
     have h0 := (isPositiveSingularZero_signomialTruncCoeff_iff.mp (hsing_seq k)).2.1
     calc ∑ a : A, cseq (k + K) a * yseq k a
         = (sseq k)⁻¹ * ∑ a : A,
-            (if a.1 ∈ Γseq k then cseq (k + K) a else 0) * monomialRpow a.1 (xseq k) := by
+            (if a.val ∈ Γseq k then cseq (k + K) a else 0) * monomialRpow a.val (xseq k) := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun a _ ↦ ?_
           dsimp only [yseq]; split_ifs <;> ring
       _ = 0 := by rw [h0, mul_zero]
-  have hsum1_k (k : ℕ) (i : Fin n) : ∑ a : A, cseq (k + K) a * a.1 i * yseq k a = 0 := by
+  have hsum1_k (k : ℕ) (i : Fin n) : ∑ a : A, cseq (k + K) a * a.val i * yseq k a = 0 := by
     have h1 := (isPositiveSingularZero_signomialTruncCoeff_iff.mp (hsing_seq k)).2.2 i
-    calc ∑ a : A, cseq (k + K) a * a.1 i * yseq k a
+    calc ∑ a : A, cseq (k + K) a * a.val i * yseq k a
         = (sseq k)⁻¹ * ∑ a : A,
-            (if a.1 ∈ Γseq k then cseq (k + K) a else 0) * a.1 i * monomialRpow a.1 (xseq k) := by
+            (if a.val ∈ Γseq k then cseq (k +
+                K) a else 0) * a.val i * monomialRpow a.val (xseq k) := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun a _ ↦ ?_
           dsimp only [yseq]; split_ifs <;> ring
@@ -414,7 +424,7 @@ theorem isOpen_positiveDiscriminantComplement {n : ℕ} (A : Finset (Fin n → �
       (tendsto_finsetSum _ fun a _ ↦
         (tendsto_pi_nhds.mp hc_sub a).mul (tendsto_pi_nhds.mp hy_tend a))
       (by simpa only [Function.comp_apply, hsum0_k] using tendsto_const_nhds (x := (0 : ℝ)))
-  have hsum1 (i : Fin n) : ∑ a : A, c a * a.1 i * y a = 0 :=
+  have hsum1 (i : Fin n) : ∑ a : A, c a * a.val i * y a = 0 :=
     tendsto_nhds_unique
       (tendsto_finsetSum _ fun a _ ↦
         ((tendsto_pi_nhds.mp hc_sub a).mul tendsto_const_nhds).mul (tendsto_pi_nhds.mp hy_tend a))
@@ -424,7 +434,7 @@ theorem isOpen_positiveDiscriminantComplement {n : ℕ} (A : Finset (Fin n → �
 /-! ### 2. Normalized log-signomial calculus and compactness lower bound -/
 
 private noncomputable def softmaxDenom {n : ℕ} (A : Finset (Fin n → ℝ)) (u : Fin n → ℝ) : ℝ :=
-  ∑ b : A, Real.exp (∑ i : Fin n, b.1 i * u i)
+  ∑ b : A, Real.exp (∑ i : Fin n, b.val i * u i)
 
 private lemma softmaxDenom_pos {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : A.Nonempty)
     (u : Fin n → ℝ) : 0 < softmaxDenom A u := by
@@ -433,7 +443,7 @@ private lemma softmaxDenom_pos {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : A.No
 
 private noncomputable def softmaxWt {n : ℕ} (A : Finset (Fin n → ℝ)) (u : Fin n → ℝ)
     (a : A) : ℝ :=
-  Real.exp (∑ i : Fin n, a.1 i * u i) / softmaxDenom A u
+  Real.exp (∑ i : Fin n, a.val i * u i) / softmaxDenom A u
 
 private lemma softmaxWt_pos {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : A.Nonempty)
     (u : Fin n → ℝ) (a : A) : 0 < softmaxWt A u a :=
@@ -470,11 +480,11 @@ private noncomputable def dtNormLogSig {n : ℕ} {A : Finset (Fin n → ℝ)} (c
 
 private noncomputable def softmaxMean {n : ℕ} (A : Finset (Fin n → ℝ)) (u : Fin n → ℝ)
     (i : Fin n) : ℝ :=
-  ∑ a : A, softmaxWt A u a * a.1 i
+  ∑ a : A, softmaxWt A u a * a.val i
 
 private noncomputable def gradNormLogSig {n : ℕ} {A : Finset (Fin n → ℝ)} (c₀ c₁ : A → ℝ)
     (t : ℝ) (u : Fin n → ℝ) (i : Fin n) : ℝ :=
-  ∑ a : A, coeffSeg c₀ c₁ t a * softmaxWt A u a * a.1 i -
+  ∑ a : A, coeffSeg c₀ c₁ t a * softmaxWt A u a * a.val i -
     normLogSig c₀ c₁ t u * softmaxMean A u i
 
 private noncomputable def normSqGrad {n : ℕ} {A : Finset (Fin n → ℝ)} (c₀ c₁ : A → ℝ)
@@ -502,33 +512,33 @@ private lemma hasFDerivAt_exp_dot {n : ℕ} (a u : Fin n → ℝ) :
 private lemma hasFDerivAt_softmaxWt {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : A.Nonempty)
     (a : A) (u : Fin n → ℝ) :
     HasFDerivAt (fun w ↦ softmaxWt A w a)
-      (softmaxWt A u a • ∑ i : Fin n, (a.1 i - softmaxMean A u i) •
+      (softmaxWt A u a • ∑ i : Fin n, (a.val i - softmaxMean A u i) •
         (ContinuousLinearMap.proj i : (Fin n → ℝ) →L[ℝ] ℝ)) u := by
   have hZ : softmaxDenom A u ≠ 0 := (softmaxDenom_pos hA u).ne'
-  have hnum := hasFDerivAt_exp_dot a.1 u
+  have hnum := hasFDerivAt_exp_dot a.val u
   have hden : HasFDerivAt (softmaxDenom A)
-      (∑ b : A, Real.exp (∑ i : Fin n, b.1 i * u i) •
-        ∑ i : Fin n, b.1 i • (ContinuousLinearMap.proj i : (Fin n → ℝ) →L[ℝ] ℝ)) u :=
-    HasFDerivAt.fun_sum fun (b : A) (_ : b ∈ Finset.univ) ↦ hasFDerivAt_exp_dot b.1 u
+      (∑ b : A, Real.exp (∑ i : Fin n, b.val i * u i) •
+        ∑ i : Fin n, b.val i • (ContinuousLinearMap.proj i : (Fin n → ℝ) →L[ℝ] ℝ)) u :=
+    HasFDerivAt.fun_sum fun (b : A) (_ : b ∈ Finset.univ) ↦ hasFDerivAt_exp_dot b.val u
   have hinv := (hasDerivAt_inv hZ).comp_hasFDerivAt u hden
   have hprod := hnum.mul hinv
   have hfun : (fun w ↦ softmaxWt A w a) =
-      fun w ↦ Real.exp (∑ i : Fin n, a.1 i * w i) * (softmaxDenom A w)⁻¹ := by
+      fun w ↦ Real.exp (∑ i : Fin n, a.val i * w i) * (softmaxDenom A w)⁻¹ := by
     ext w; exact div_eq_mul_inv _ _
   have hder :
-      softmaxWt A u a • ∑ i : Fin n, (a.1 i - softmaxMean A u i) •
+      softmaxWt A u a • ∑ i : Fin n, (a.val i - softmaxMean A u i) •
         (ContinuousLinearMap.proj i : (Fin n → ℝ) →L[ℝ] ℝ) =
-      Real.exp (∑ i : Fin n, a.1 i * u i) •
+      Real.exp (∑ i : Fin n, a.val i * u i) •
         (-(softmaxDenom A u ^ 2)⁻¹ •
-          ∑ b : A, Real.exp (∑ i : Fin n, b.1 i * u i) •
-            ∑ i : Fin n, b.1 i • (ContinuousLinearMap.proj i : (Fin n → ℝ) →L[ℝ] ℝ)) +
+          ∑ b : A, Real.exp (∑ i : Fin n, b.val i * u i) •
+            ∑ i : Fin n, b.val i • (ContinuousLinearMap.proj i : (Fin n → ℝ) →L[ℝ] ℝ)) +
       (softmaxDenom A u)⁻¹ •
-        (Real.exp (∑ i : Fin n, a.1 i * u i) •
-          ∑ i : Fin n, a.1 i • (ContinuousLinearMap.proj i : (Fin n → ℝ) →L[ℝ] ℝ)) := by
+        (Real.exp (∑ i : Fin n, a.val i * u i) •
+          ∑ i : Fin n, a.val i • (ContinuousLinearMap.proj i : (Fin n → ℝ) →L[ℝ] ℝ)) := by
     ext v
     simp only [add_apply, FunLike.coe_smul, FunLike.coe_sum, Pi.smul_apply,
       Finset.sum_apply, ContinuousLinearMap.proj_apply, smul_eq_mul]
-    have hmean : ∑ b : A, Real.exp (∑ i : Fin n, b.1 i * u i) * ∑ i : Fin n, b.1 i * v i =
+    have hmean : ∑ b : A, Real.exp (∑ i : Fin n, b.val i * u i) * ∑ i : Fin n, b.val i * v i =
         softmaxDenom A u * ∑ i : Fin n, softmaxMean A u i * v i := by
       simp only [softmaxMean, softmaxWt, Finset.sum_mul, Finset.mul_sum]
       rw [Finset.sum_comm]
@@ -552,7 +562,7 @@ private lemma hasDerivWithinAt_normLogSig_comp {n : ℕ} {A : Finset (Fin n → 
       HasDerivWithinAt (fun τ ↦ coeffSeg c₀ c₁ (φ τ) a * softmaxWt A (α τ) a)
         (φ' * (c₁ a - c₀ a) * softmaxWt A (α t) a +
           coeffSeg c₀ c₁ (φ t) a * (softmaxWt A (α t) a *
-            ∑ i : Fin n, (a.1 i - softmaxMean A (α t) i) * v i)) s t := by
+            ∑ i : Fin n, (a.val i - softmaxMean A (α t) i) * v i)) s t := by
     have hseg : HasDerivWithinAt (fun τ ↦ coeffSeg c₀ c₁ (φ τ) a) (φ' * (c₁ a - c₀ a)) s t := by
       have h1 : HasDerivWithinAt (fun τ ↦ (1 - φ τ) * c₀ a + φ τ * c₁ a)
           ((0 - φ') * c₀ a + φ' * c₁ a) s t :=
@@ -564,12 +574,12 @@ private lemma hasDerivWithinAt_normLogSig_comp {n : ℕ} {A : Finset (Fin n → 
       rw [heq, hder]
       exact h1
     have hw : HasDerivWithinAt (fun τ ↦ softmaxWt A (α τ) a)
-        (softmaxWt A (α t) a * ∑ i : Fin n, (a.1 i - softmaxMean A (α t) i) * v i) s t := by
+        (softmaxWt A (α t) a * ∑ i : Fin n, (a.val i - softmaxMean A (α t) i) * v i) s t := by
       have hcomp := (hasFDerivAt_softmaxWt hA a (α t)).comp_hasDerivWithinAt t hα
       have hder :
-          (softmaxWt A (α t) a • ∑ i : Fin n, (a.1 i - softmaxMean A (α t) i) •
+          (softmaxWt A (α t) a • ∑ i : Fin n, (a.val i - softmaxMean A (α t) i) •
             (ContinuousLinearMap.proj i : (Fin n → ℝ) →L[ℝ] ℝ)) v =
-          softmaxWt A (α t) a * ∑ i : Fin n, (a.1 i - softmaxMean A (α t) i) * v i := by
+          softmaxWt A (α t) a * ∑ i : Fin n, (a.val i - softmaxMean A (α t) i) * v i := by
         simp only [FunLike.coe_smul, FunLike.coe_sum, Pi.smul_apply, Finset.sum_apply,
           ContinuousLinearMap.proj_apply, smul_eq_mul]
       rw [hder] at hcomp
@@ -580,7 +590,7 @@ private lemma hasDerivWithinAt_normLogSig_comp {n : ℕ} {A : Finset (Fin n → 
       φ' * dtNormLogSig c₀ c₁ (α t) + ∑ i : Fin n, gradNormLogSig c₀ c₁ (φ t) (α t) i * v i =
       ∑ a : A, (φ' * (c₁ a - c₀ a) * softmaxWt A (α t) a +
         coeffSeg c₀ c₁ (φ t) a * (softmaxWt A (α t) a *
-          ∑ i : Fin n, (a.1 i - softmaxMean A (α t) i) * v i)) := by
+          ∑ i : Fin n, (a.val i - softmaxMean A (α t) i) * v i)) := by
     rw [Finset.sum_add_distrib]
     congr 1
     · dsimp only [dtNormLogSig]
@@ -588,20 +598,20 @@ private lemma hasDerivWithinAt_normLogSig_comp {n : ℕ} {A : Finset (Fin n → 
       exact Finset.sum_congr rfl fun a _ ↦ by ring
     · have hpart1 :
           ∑ i : Fin n,
-            (∑ a : A, coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * a.1 i) * v i =
+            (∑ a : A, coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * a.val i) * v i =
           ∑ a : A, coeffSeg c₀ c₁ (φ t) a * (softmaxWt A (α t) a *
-            ∑ i : Fin n, a.1 i * v i) := by
+            ∑ i : Fin n, a.val i * v i) := by
         calc ∑ i : Fin n,
-              (∑ a : A, coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * a.1 i) * v i
+              (∑ a : A, coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * a.val i) * v i
             = ∑ i : Fin n, ∑ a : A,
-                coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * (a.1 i * v i) := by
+                coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * (a.val i * v i) := by
               refine Finset.sum_congr rfl fun i _ ↦ ?_
               rw [Finset.sum_mul]
               exact Finset.sum_congr rfl fun a _ ↦ by ring
           _ = ∑ a : A, ∑ i : Fin n,
-                coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * (a.1 i * v i) := Finset.sum_comm
+                coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * (a.val i * v i) := Finset.sum_comm
           _ = ∑ a : A, coeffSeg c₀ c₁ (φ t) a * (softmaxWt A (α t) a *
-                ∑ i : Fin n, a.1 i * v i) := by
+                ∑ i : Fin n, a.val i * v i) := by
               refine Finset.sum_congr rfl fun a _ ↦ ?_
               rw [Finset.mul_sum, Finset.mul_sum]
               exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -628,21 +638,21 @@ private lemma hasDerivWithinAt_normLogSig_comp {n : ℕ} {A : Finset (Fin n → 
               exact Finset.sum_congr rfl fun i _ ↦ by ring
       calc ∑ i : Fin n, gradNormLogSig c₀ c₁ (φ t) (α t) i * v i
           = ∑ i : Fin n,
-              ((∑ a : A, coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * a.1 i) * v i -
+              ((∑ a : A, coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * a.val i) * v i -
                 (normLogSig c₀ c₁ (φ t) (α t) * softmaxMean A (α t) i) * v i) := by
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             dsimp only [gradNormLogSig]; ring
         _ = (∑ i : Fin n,
-              (∑ a : A, coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * a.1 i) * v i) -
+              (∑ a : A, coeffSeg c₀ c₁ (φ t) a * softmaxWt A (α t) a * a.val i) * v i) -
             (∑ i : Fin n,
               (normLogSig c₀ c₁ (φ t) (α t) * softmaxMean A (α t) i) * v i) :=
             Finset.sum_sub_distrib _ _
         _ = (∑ a : A, coeffSeg c₀ c₁ (φ t) a * (softmaxWt A (α t) a *
-              ∑ i : Fin n, a.1 i * v i)) -
+              ∑ i : Fin n, a.val i * v i)) -
             (∑ a : A, coeffSeg c₀ c₁ (φ t) a * (softmaxWt A (α t) a *
               ∑ i : Fin n, softmaxMean A (α t) i * v i)) := by rw [hpart1, hpart2]
         _ = ∑ a : A, coeffSeg c₀ c₁ (φ t) a * (softmaxWt A (α t) a *
-              ∑ i : Fin n, (a.1 i - softmaxMean A (α t) i) * v i) := by
+              ∑ i : Fin n, (a.val i - softmaxMean A (α t) i) * v i) := by
             rw [← Finset.sum_sub_distrib]
             refine Finset.sum_congr rfl fun a _ ↦ ?_
             rw [← mul_sub, ← mul_sub, ← Finset.sum_sub_distrib]
@@ -687,7 +697,7 @@ private lemma exists_grad_lower_bound_on_segment {n : ℕ} {A : Finset (Fin n �
       (𝓝 (∑ a : A, coeffSeg c₀ c₁ tstar a * y a)) :=
     tendsto_finsetSum _ fun a _ ↦ (hseg_tend a).mul (tendsto_pi_nhds.mp hy_tend a)
   have h0 : ∑ a : A, coeffSeg c₀ c₁ tstar a * y a = 0 := tendsto_nhds_unique hG_lim hG_tend
-  have h1 (i : Fin n) : ∑ a : A, coeffSeg c₀ c₁ tstar a * a.1 i * y a = 0 := by
+  have h1 (i : Fin n) : ∑ a : A, coeffSeg c₀ c₁ tstar a * a.val i * y a = 0 := by
     have hgi_le (k : ℕ) :
         |gradNormLogSig c₀ c₁ (tseq (φ k)) (useq (φ k)) i| ≤ ((φ k : ℝ) + 1)⁻¹ := by
       have hsq : (gradNormLogSig c₀ c₁ (tseq (φ k)) (useq (φ k)) i) ^ 2 ≤
@@ -701,8 +711,8 @@ private lemma exists_grad_lower_bound_on_segment {n : ℕ} {A : Finset (Fin n �
     have hgi_zero : Tendsto (fun k ↦ gradNormLogSig c₀ c₁ (tseq (φ k)) (useq (φ k)) i)
         atTop (𝓝 0) := squeeze_zero_norm hgi_le hinv_tend
     have hgi_lim : Tendsto (fun k ↦ gradNormLogSig c₀ c₁ (tseq (φ k)) (useq (φ k)) i)
-        atTop (𝓝 (∑ a : A, coeffSeg c₀ c₁ tstar a * y a * a.1 i -
-          (∑ a : A, coeffSeg c₀ c₁ tstar a * y a) * ∑ a : A, y a * a.1 i)) :=
+        atTop (𝓝 (∑ a : A, coeffSeg c₀ c₁ tstar a * y a * a.val i -
+          (∑ a : A, coeffSeg c₀ c₁ tstar a * y a) * ∑ a : A, y a * a.val i)) :=
       (tendsto_finsetSum _ fun a _ ↦
         ((hseg_tend a).mul (tendsto_pi_nhds.mp hy_tend a)).mul tendsto_const_nhds).sub
         (hG_lim.mul (tendsto_finsetSum _ fun a _ ↦
@@ -799,37 +809,37 @@ private noncomputable def flowField {n : ℕ} {A : Finset (Fin n → ℝ)} (c₀
 
 private lemma lipschitzWith_softmaxWt {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : A.Nonempty) :
     ∃ Kw : ℝ≥0, ∀ a : A, LipschitzWith Kw (fun u ↦ softmaxWt A u a) := by
-  let Ma : ℝ := ∑ b : A, ∑ i : Fin n, |b.1 i|
-  let Cw : ℝ≥0 := ⟨∑ b : A, ∑ i : Fin n, (|b.1 i| + Ma),
+  let Ma : ℝ := ∑ b : A, ∑ i : Fin n, |b.val i|
+  let Cw : ℝ≥0 := ⟨∑ b : A, ∑ i : Fin n, (|b.val i| + Ma),
     Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity⟩
   refine ⟨Cw, fun a ↦ lipschitzWith_of_nnNorm_fderiv_le
     (fun u ↦ (hasFDerivAt_softmaxWt hA a u).differentiableAt) fun u ↦ ?_⟩
   rw [← NNReal.coe_le_coe, coe_nnNorm, (hasFDerivAt_softmaxWt hA a u).fderiv]
-  refine ContinuousLinearMap.opNorm_le_bound _ Cw.2 fun v ↦ ?_
+  refine ContinuousLinearMap.opNorm_le_bound _ Cw.val_nonneg fun v ↦ ?_
   simp only [FunLike.coe_smul, FunLike.coe_sum, Pi.smul_apply,
     Finset.sum_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, Real.norm_eq_abs, abs_mul]
   have hmean_le (i : Fin n) : |softmaxMean A u i| ≤ Ma := by
-    calc |∑ b : A, softmaxWt A u b * b.1 i|
-        ≤ ∑ b : A, |softmaxWt A u b * b.1 i| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ b : A, |b.1 i| := Finset.sum_le_sum fun b _ ↦ by
+    calc |∑ b : A, softmaxWt A u b * b.val i|
+        ≤ ∑ b : A, |softmaxWt A u b * b.val i| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ b : A, |b.val i| := Finset.sum_le_sum fun b _ ↦ by
           rw [abs_mul, abs_of_pos (softmaxWt_pos hA u b)]
           exact mul_le_of_le_one_left (abs_nonneg _) (softmaxWt_le_one hA u b)
       _ ≤ Ma := Finset.sum_le_sum fun b _ ↦
-          Finset.single_le_sum (f := fun j : Fin n ↦ |b.1 j|) (fun j _ ↦ abs_nonneg _)
+          Finset.single_le_sum (f := fun j : Fin n ↦ |b.val j|) (fun j _ ↦ abs_nonneg _)
             (Finset.mem_univ i)
-  have hsum_le : |∑ i : Fin n, (a.1 i - softmaxMean A u i) * v i| ≤
-      (∑ i : Fin n, (|a.1 i| + Ma)) * ‖v‖ := by
+  have hsum_le : |∑ i : Fin n, (a.val i - softmaxMean A u i) * v i| ≤
+      (∑ i : Fin n, (|a.val i| + Ma)) * ‖v‖ := by
     rw [Finset.sum_mul]
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
     rw [abs_mul]
     exact mul_le_mul ((abs_sub _ _).trans (add_le_add le_rfl (hmean_le i)))
       (norm_le_pi_norm v i) (abs_nonneg _) (by positivity)
-  have hCw_ge : ∑ i : Fin n, (|a.1 i| + Ma) ≤ Cw := by
-    change ∑ i : Fin n, (|a.1 i| + Ma) ≤ ∑ b : A, ∑ i : Fin n, (|b.1 i| + Ma)
-    exact Finset.single_le_sum (f := fun b : A ↦ ∑ i : Fin n, (|b.1 i| + Ma))
+  have hCw_ge : ∑ i : Fin n, (|a.val i| + Ma) ≤ Cw := by
+    change ∑ i : Fin n, (|a.val i| + Ma) ≤ ∑ b : A, ∑ i : Fin n, (|b.val i| + Ma)
+    exact Finset.single_le_sum (f := fun b : A ↦ ∑ i : Fin n, (|b.val i| + Ma))
       (fun b _ ↦ Finset.sum_nonneg fun j _ ↦ by positivity) (Finset.mem_univ a)
-  calc |softmaxWt A u a| * |∑ i : Fin n, (a.1 i - softmaxMean A u i) * v i|
-      ≤ 1 * ((∑ i : Fin n, (|a.1 i| + Ma)) * ‖v‖) := by
+  calc |softmaxWt A u a| * |∑ i : Fin n, (a.val i - softmaxMean A u i) * v i|
+      ≤ 1 * ((∑ i : Fin n, (|a.val i| + Ma)) * ‖v‖) := by
         rw [abs_of_pos (softmaxWt_pos hA u a)]
         exact mul_le_mul (softmaxWt_le_one hA u a) hsum_le (abs_nonneg _) zero_le_one
     _ ≤ Cw * ‖v‖ := by
@@ -843,7 +853,7 @@ private lemma flowField_regularity {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : 
       (∃ K : ℝ≥0, ∀ t : ℝ, LipschitzWith K (flowField c₀ c₁ ε t)) := by
   obtain ⟨Kw, hKw⟩ := lipschitzWith_softmaxWt hA
   let Mc : ℝ≥0 := ⟨∑ a : A, (|c₀ a| + |c₁ a|), Finset.sum_nonneg fun _ _ ↦ by positivity⟩
-  let Ma : ℝ≥0 := ⟨∑ a : A, ∑ i : Fin n, |a.1 i|,
+  let Ma : ℝ≥0 := ⟨∑ a : A, ∑ i : Fin n, |a.val i|,
     Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _⟩
   have hseg_le (t : ℝ) (a : A) : |coeffSeg c₀ c₁ (clamp01 t) a| ≤ |c₀ a| + |c₁ a| := by
     have ht := clamp01_mem_Icc t
@@ -875,39 +885,39 @@ private lemma flowField_regularity {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : 
           exact (mul_le_of_le_one_right (abs_nonneg _) (softmaxWt_le_one hA u a)).trans
             (hseg_le t a)
   have hμ_le (u : Fin n → ℝ) (i : Fin n) : |softmaxMean A u i| ≤ Ma := by
-    calc |∑ a : A, softmaxWt A u a * a.1 i|
-        ≤ ∑ a : A, |softmaxWt A u a * a.1 i| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ a : A, |a.1 i| := Finset.sum_le_sum fun a _ ↦ by
+    calc |∑ a : A, softmaxWt A u a * a.val i|
+        ≤ ∑ a : A, |softmaxWt A u a * a.val i| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ a : A, |a.val i| := Finset.sum_le_sum fun a _ ↦ by
           rw [abs_mul, abs_of_pos (softmaxWt_pos hA u a)]
           exact mul_le_of_le_one_left (abs_nonneg _) (softmaxWt_le_one hA u a)
       _ ≤ Ma := Finset.sum_le_sum fun a _ ↦
-          Finset.single_le_sum (f := fun j : Fin n ↦ |a.1 j|) (fun j _ ↦ abs_nonneg _)
+          Finset.single_le_sum (f := fun j : Fin n ↦ |a.val j|) (fun j _ ↦ abs_nonneg _)
             (Finset.mem_univ i)
   let Mg : ℝ≥0 := 2 * (Mc * Ma)
   have hgrad_le (t : ℝ) (u : Fin n → ℝ) (i : Fin n) :
       |gradNormLogSig c₀ c₁ (clamp01 t) u i| ≤ Mg := by
-    have h1 : |∑ a : A, coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.1 i| ≤
+    have h1 : |∑ a : A, coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.val i| ≤
         (Mc : ℝ) * Ma := by
-      calc |∑ a : A, coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.1 i|
-          ≤ ∑ a : A, |coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.1 i| :=
+      calc |∑ a : A, coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.val i|
+          ≤ ∑ a : A, |coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.val i| :=
             Finset.abs_sum_le_sum_abs _ _
         _ ≤ ∑ a : A, (|c₀ a| + |c₁ a|) * Ma := Finset.sum_le_sum fun a _ ↦ by
             rw [abs_mul, abs_mul, abs_of_pos (softmaxWt_pos hA u a)]
-            have hai : |a.1 i| ≤ Ma := by
-              change |a.1 i| ≤ ∑ b : A, ∑ j : Fin n, |b.1 j|
-              exact (Finset.single_le_sum (f := fun j : Fin n ↦ |a.1 j|)
+            have hai : |a.val i| ≤ Ma := by
+              change |a.val i| ≤ ∑ b : A, ∑ j : Fin n, |b.val j|
+              exact (Finset.single_le_sum (f := fun j : Fin n ↦ |a.val j|)
                 (fun j _ ↦ abs_nonneg _) (Finset.mem_univ i)).trans
-                (Finset.single_le_sum (f := fun b : A ↦ ∑ j : Fin n, |b.1 j|)
+                (Finset.single_le_sum (f := fun b : A ↦ ∑ j : Fin n, |b.val j|)
                   (fun b _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ a))
             exact mul_le_mul ((mul_le_of_le_one_right (abs_nonneg _)
               (softmaxWt_le_one hA u a)).trans (hseg_le t a)) hai (abs_nonneg _) (by positivity)
         _ = (Mc : ℝ) * Ma := by rw [← Finset.sum_mul]; rfl
     calc |gradNormLogSig c₀ c₁ (clamp01 t) u i|
-        ≤ |∑ a : A, coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.1 i| +
+        ≤ |∑ a : A, coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.val i| +
             |normLogSig c₀ c₁ (clamp01 t) u * softmaxMean A u i| := abs_sub _ _
       _ ≤ (Mc : ℝ) * Ma + (Mc : ℝ) * Ma := by
           rw [abs_mul]
-          exact add_le_add h1 (mul_le_mul (hG_le t u) (hμ_le u i) (abs_nonneg _) Mc.2)
+          exact add_le_add h1 (mul_le_mul (hG_le t u) (hμ_le u i) (abs_nonneg _) Mc.val_nonneg)
       _ = Mg := by push_cast [Mg]; ring
   let mε : ℝ≥0 := ⟨ε ^ 2, sq_nonneg ε⟩
   have hmε : 0 < mε := by exact_mod_cast sq_pos_of_pos hε
@@ -921,7 +931,8 @@ private lemma flowField_regularity {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : 
     calc |dtNormLogSig c₀ c₁ u| / max (normSqGrad c₀ c₁ (clamp01 t) u) (ε ^ 2) *
           |gradNormLogSig c₀ c₁ (clamp01 t) u i|
         ≤ (Mc : ℝ) / mε * Mg := mul_le_mul
-          (div_le_div₀ Mc.2 (hdt_le u) hmε hden_ge) (hgrad_le t u i) (abs_nonneg _) (by positivity)
+          (div_le_div₀ Mc.val_nonneg (hdt_le u) hmε hden_ge) (hgrad_le t u i) (abs_nonneg _)
+              (by positivity)
       _ = ((Mc / mε * Mg : ℝ≥0) : ℝ) := by push_cast; rfl
   · have hcl : Continuous clamp01 := continuous_const.max (continuous_const.min continuous_id)
     have hseg_c (a : A) : Continuous (fun t : ℝ ↦ coeffSeg c₀ c₁ (clamp01 t) a) := by
@@ -938,7 +949,7 @@ private lemma flowField_regularity {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : 
     exact (continuous_const.div (hnsq_c.max continuous_const) fun t ↦
       (lt_of_lt_of_le (sq_pos_of_pos hε) (le_max_right _ _)).ne').neg.mul (hgrad_c i)
   · have hMc_coe : (Mc : ℝ) = ∑ a : A, (|c₀ a| + |c₁ a|) := rfl
-    have hMa_coe : (Ma : ℝ) = ∑ a : A, ∑ i : Fin n, |a.1 i| := rfl
+    have hMa_coe : (Ma : ℝ) = ∑ a : A, ∑ i : Fin n, |a.val i| := rfl
     have hmε_real : (0 : ℝ) < (mε : ℝ) := NNReal.coe_pos.mpr hmε
     let Kdt : ℝ≥0 := Mc * Kw
     have hdt_lip : LipschitzWith Kdt (dtNormLogSig c₀ c₁) := by
@@ -948,7 +959,7 @@ private lemma flowField_regularity {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : 
       rw [← NNReal.coe_le_coe]
       simp only [Kdt, NNReal.coe_sum, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs, hMc_coe,
         Finset.sum_mul]
-      exact Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_right (hcoeff_le a) Kw.2
+      exact Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_right (hcoeff_le a) Kw.val_nonneg
     let KG : ℝ≥0 := Mc * Kw
     have hG_lip (t : ℝ) : LipschitzWith KG (normLogSig c₀ c₁ (clamp01 t)) := by
       have h1 := lipschitzWith_finset_sum Finset.univ
@@ -958,12 +969,12 @@ private lemma flowField_regularity {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : 
       rw [← NNReal.coe_le_coe]
       simp only [KG, NNReal.coe_sum, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs, hMc_coe,
         Finset.sum_mul]
-      exact Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_right (hseg_le t a) Kw.2
+      exact Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_right (hseg_le t a) Kw.val_nonneg
     let Kμ : ℝ≥0 := Ma * Kw
     have hμ_lip (i : Fin n) : LipschitzWith Kμ (fun u ↦ softmaxMean A u i) := by
       have h1 := lipschitzWith_finset_sum Finset.univ
-        fun a (_ : a ∈ Finset.univ) ↦ lipschitzWith_const_mul (a.1 i) (hKw a)
-      have heq : (fun u ↦ softmaxMean A u i) = fun u ↦ ∑ a : A, a.1 i * softmaxWt A u a := by
+        fun a (_ : a ∈ Finset.univ) ↦ lipschitzWith_const_mul (a.val i) (hKw a)
+      have heq : (fun u ↦ softmaxMean A u i) = fun u ↦ ∑ a : A, a.val i * softmaxWt A u a := by
         ext u; exact Finset.sum_congr rfl fun a _ ↦ mul_comm _ _
       rw [heq]
       refine h1.weaken ?_
@@ -971,31 +982,31 @@ private lemma flowField_regularity {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : 
       simp only [Kμ, NNReal.coe_sum, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs, hMa_coe]
       rw [Finset.sum_mul]
       exact Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_right
-        (Finset.single_le_sum (f := fun j : Fin n ↦ |a.1 j|) (fun j _ ↦ abs_nonneg _)
-          (Finset.mem_univ i)) Kw.2
+        (Finset.single_le_sum (f := fun j : Fin n ↦ |a.val j|) (fun j _ ↦ abs_nonneg _)
+          (Finset.mem_univ i)) Kw.val_nonneg
     let Kgrad : ℝ≥0 := Mc * Ma * Kw + (KG * Ma + Mc * Kμ)
     have hgrad_lip (t : ℝ) (i : Fin n) :
         LipschitzWith Kgrad (fun u ↦ gradNormLogSig c₀ c₁ (clamp01 t) u i) := by
       have hterm1 : LipschitzWith (Mc * Ma * Kw)
-          (fun u ↦ ∑ a : A, coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.1 i) := by
+          (fun u ↦ ∑ a : A, coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.val i) := by
         have h1 := lipschitzWith_finset_sum Finset.univ
           fun a (_ : a ∈ Finset.univ) ↦
-            lipschitzWith_const_mul (coeffSeg c₀ c₁ (clamp01 t) a * a.1 i) (hKw a)
-        have heq : (fun u ↦ ∑ a : A, coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.1 i) =
-            fun u ↦ ∑ a : A, (coeffSeg c₀ c₁ (clamp01 t) a * a.1 i) * softmaxWt A u a := by
+            lipschitzWith_const_mul (coeffSeg c₀ c₁ (clamp01 t) a * a.val i) (hKw a)
+        have heq : (fun u ↦ ∑ a : A, coeffSeg c₀ c₁ (clamp01 t) a * softmaxWt A u a * a.val i) =
+            fun u ↦ ∑ a : A, (coeffSeg c₀ c₁ (clamp01 t) a * a.val i) * softmaxWt A u a := by
           ext u; exact Finset.sum_congr rfl fun a _ ↦ by ring
         rw [heq]
         refine h1.weaken ?_
         rw [← NNReal.coe_le_coe]
         simp only [NNReal.coe_sum, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs, hMc_coe,
           Finset.sum_mul]
-        refine Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_right ?_ Kw.2
+        refine Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_right ?_ Kw.val_nonneg
         rw [abs_mul]
-        have hai : |a.1 i| ≤ Ma := by
-          change |a.1 i| ≤ ∑ b : A, ∑ j : Fin n, |b.1 j|
-          exact (Finset.single_le_sum (f := fun j : Fin n ↦ |a.1 j|)
+        have hai : |a.val i| ≤ Ma := by
+          change |a.val i| ≤ ∑ b : A, ∑ j : Fin n, |b.val j|
+          exact (Finset.single_le_sum (f := fun j : Fin n ↦ |a.val j|)
             (fun j _ ↦ abs_nonneg _) (Finset.mem_univ i)).trans
-            (Finset.single_le_sum (f := fun b : A ↦ ∑ j : Fin n, |b.1 j|)
+            (Finset.single_le_sum (f := fun b : A ↦ ∑ j : Fin n, |b.val j|)
               (fun b _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ a))
         exact mul_le_mul (hseg_le t a) hai (abs_nonneg _) (by positivity)
       have hterm2 : LipschitzWith (KG * Ma + Mc * Kμ)
@@ -1043,7 +1054,7 @@ private lemma flowField_regularity {n : ℕ} {A : Finset (Fin n → ℝ)} (hA : 
       rw [abs_neg, abs_div, abs_of_pos (lt_of_lt_of_le hmε_real hge)]
       simpa only [div_eq_mul_inv, NNReal.coe_mul, NNReal.coe_inv] using
         mul_le_mul (hdt_le u) (inv_anti₀ hmε_real hge)
-          (inv_nonneg.mpr (lt_of_lt_of_le hmε_real hge).le) Mc.2
+          (inv_nonneg.mpr (lt_of_lt_of_le hmε_real hge).le) Mc.val_nonneg
     refine ⟨Kq * Mg + Mc * mε⁻¹ * Kgrad, fun t ↦ lipschitzWith_pi_fin fun i ↦ ?_⟩
     exact lipschitzWith_mul_of_bdd (hq_lip t) (hgrad_lip t i) (hq_le t) (fun u ↦ hgrad_le t u i)
 
@@ -1294,36 +1305,36 @@ private lemma positiveZeroLocus_homeomorph_of_segment {n : ℕ} {A : Finset (Fin
       funext fun i ↦ Real.exp_log (mem_posOrthant_iff.mp hy.1 i)
     rw [hyexp]; exact hy.2
   refine ⟨{
-    toFun := fun x ↦ ⟨fun i ↦ Real.exp (fwd (fun j ↦ Real.log (x.1 j)) i), hmem1 x.2⟩
-    invFun := fun y ↦ ⟨fun i ↦ Real.exp (bwd (fun j ↦ Real.log (y.1 j)) i), hmem0 y.2⟩
+    toFun := fun x ↦ ⟨fun i ↦ Real.exp (fwd (fun j ↦ Real.log (x.val j)) i), hmem1 x.property⟩
+    invFun := fun y ↦ ⟨fun i ↦ Real.exp (bwd (fun j ↦ Real.log (y.val j)) i), hmem0 y.property⟩
     left_inv := fun x ↦ Subtype.ext <| funext fun i ↦ by
       dsimp only
-      have hlog : (fun j ↦ Real.log (Real.exp (fwd (fun k ↦ Real.log (x.1 k)) j))) =
-          fwd (fun k ↦ Real.log (x.1 k)) := funext fun j ↦ Real.log_exp _
+      have hlog : (fun j ↦ Real.log (Real.exp (fwd (fun k ↦ Real.log (x.val k)) j))) =
+          fwd (fun k ↦ Real.log (x.val k)) := funext fun j ↦ Real.log_exp _
       rw [hlog, hbwd_fwd,
-        Real.exp_log (mem_posOrthant_iff.mp (mem_positiveZeroLocus_iff.mp x.2).1 i)]
+        Real.exp_log (mem_posOrthant_iff.mp (mem_positiveZeroLocus_iff.mp x.property).1 i)]
     right_inv := fun y ↦ Subtype.ext <| funext fun i ↦ by
       dsimp only
-      have hlog : (fun j ↦ Real.log (Real.exp (bwd (fun k ↦ Real.log (y.1 k)) j))) =
-          bwd (fun k ↦ Real.log (y.1 k)) := funext fun j ↦ Real.log_exp _
+      have hlog : (fun j ↦ Real.log (Real.exp (bwd (fun k ↦ Real.log (y.val k)) j))) =
+          bwd (fun k ↦ Real.log (y.val k)) := funext fun j ↦ Real.log_exp _
       rw [hlog, hfwd_bwd,
-        Real.exp_log (mem_posOrthant_iff.mp (mem_positiveZeroLocus_iff.mp y.2).1 i)]
+        Real.exp_log (mem_posOrthant_iff.mp (mem_positiveZeroLocus_iff.mp y.property).1 i)]
     continuous_toFun := by
       refine Continuous.subtype_mk (continuous_pi fun i ↦ Real.continuous_exp.comp ?_) _
       refine (continuous_apply i).comp (hfwd_cont.comp (continuous_pi fun j ↦ ?_))
       exact continuous_iff_continuousAt.mpr fun x ↦
         (Real.continuousAt_log
-          (mem_posOrthant_iff.mp (mem_positiveZeroLocus_iff.mp x.2).1 j).ne').comp
-          (f := fun p : positiveZeroLocus A c₀ ↦ p.1 j)
-          (((continuous_apply j).comp continuous_subtype_val).continuousAt)
+          (mem_posOrthant_iff.mp (mem_positiveZeroLocus_iff.mp x.property).1 j).ne').comp
+          (f := fun p : positiveZeroLocus A c₀ ↦ p.val j)
+          (((continuous_apply j).comp continuous_subtypeVal).continuousAt)
     continuous_invFun := by
       refine Continuous.subtype_mk (continuous_pi fun i ↦ Real.continuous_exp.comp ?_) _
       refine (continuous_apply i).comp (hbwd_cont.comp (continuous_pi fun j ↦ ?_))
       exact continuous_iff_continuousAt.mpr fun y ↦
         (Real.continuousAt_log
-          (mem_posOrthant_iff.mp (mem_positiveZeroLocus_iff.mp y.2).1 j).ne').comp
-          (f := fun p : positiveZeroLocus A c₁ ↦ p.1 j)
-          (((continuous_apply j).comp continuous_subtype_val).continuousAt)
+          (mem_posOrthant_iff.mp (mem_positiveZeroLocus_iff.mp y.property).1 j).ne').comp
+          (f := fun p : positiveZeroLocus A c₁ ↦ p.val j)
+          (((continuous_apply j).comp continuous_subtypeVal).continuousAt)
   }⟩
 
 /-! ### 5. Chamber isotopy theorem and wall-crossing corollaries -/
@@ -1395,8 +1406,8 @@ theorem positiveZeroLocus_nonempty_iff_of_isPreconnected
     {c c' : A → ℝ} (hc : c ∈ U) (hc' : c' ∈ U) :
     (positiveZeroLocus A c).Nonempty ↔ (positiveZeroLocus A c').Nonempty := by
   obtain ⟨e⟩ := positiveZeroLocus_homeomorph_of_isPreconnected hU hconn hc hc'
-  exact ⟨fun ⟨x, hx⟩ ↦ ⟨(e ⟨x, hx⟩).1, (e ⟨x, hx⟩).2⟩,
-    fun ⟨x', hx'⟩ ↦ ⟨(e.symm ⟨x', hx'⟩).1, (e.symm ⟨x', hx'⟩).2⟩⟩
+  exact ⟨fun ⟨x, hx⟩ ↦ ⟨(e ⟨x, hx⟩).val, (e ⟨x, hx⟩).property⟩,
+    fun ⟨x', hx'⟩ ↦ ⟨(e.symm ⟨x', hx'⟩).val, (e.symm ⟨x', hx'⟩).property⟩⟩
 
 /-- Invariance of emptiness of `positiveZeroLocus` along any preconnected subset `U` of
 `positiveDiscriminantComplement A`. -/

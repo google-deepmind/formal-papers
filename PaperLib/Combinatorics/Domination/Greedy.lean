@@ -43,6 +43,11 @@ asymptotics.
   `SimpleGraph.greedyDominationNumber_top_fin_two`,
   `SimpleGraph.greedyDominationNumber_cycleGraph_five`,
   `SimpleGraph.domination_chain_and_bounds_cycleGraph_five`.
+
+## References
+
+* Glenn G. Chappell, John Gimbel, Chris Hartman, *Approximations of the domination number of a
+  graph*, arXiv:1701.05961 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -525,22 +530,22 @@ lemma greedyFootprint_def (G : SimpleGraph V) (k : Fin G.greedyDominationSeq.len
   rfl
 
 lemma greedyFootprint_eq_sdiff (G : SimpleGraph V) (k : Fin G.greedyDominationSeq.length) :
-    G.greedyFootprint k = G.greedyDomBefore (k.1 + 1) \ G.greedyDomBefore k.1 := by
-  rw [greedyFootprint_def, G.greedyDomBefore_succ k.2]
+    G.greedyFootprint k = G.greedyDomBefore (k.val + 1) \ G.greedyDomBefore k.val := by
+  rw [greedyFootprint_def, G.greedyDomBefore_succ k.isLt]
   ext x; simp only [Finset.mem_sdiff, Finset.mem_union, Fin.getElem_fin]; tauto
 
 /-- Every step of the greedy algorithm covers at least one new vertex. -/
 theorem one_le_card_greedyFootprint (G : SimpleGraph V) (k : Fin G.greedyDominationSeq.length) :
     1 ≤ (G.greedyFootprint k).card := by
-  rw [greedyFootprint_def, Fin.getElem_fin, G.greedyDominationSeq_getElem_eq_greedyStep k.2]
-  exact G.one_le_card_sdiff_greedyStep (G.greedyDomBefore k.1) (G.greedyDomBefore_ne_univ k.2)
+  rw [greedyFootprint_def, Fin.getElem_fin, G.greedyDominationSeq_getElem_eq_greedyStep k.isLt]
+  exact G.one_le_card_sdiff_greedyStep (G.greedyDomBefore k.val) (G.greedyDomBefore_ne_univ k.isLt)
 
 /-- Distinct greedy steps have pairwise disjoint footprints. -/
 theorem disjoint_greedyFootprint (G : SimpleGraph V) :
     Pairwise fun k₁ k₂ : Fin G.greedyDominationSeq.length ↦
       Disjoint (G.greedyFootprint k₁) (G.greedyFootprint k₂) := by
   intro k₁ k₂ hne
-  wlog hlt : k₁.1 < k₂.1 generalizing k₁ k₂
+  wlog hlt : k₁.val < k₂.val generalizing k₁ k₂
   · exact (this hne.symm (Nat.lt_of_le_of_ne (not_lt.mp hlt)
       (fun h ↦ hne (Fin.ext h.symm)))).symm
   rw [greedyFootprint_eq_sdiff, greedyFootprint_eq_sdiff]
@@ -569,7 +574,7 @@ theorem biUnion_greedyFootprint_eq_univ (G : SimpleGraph V) :
           (fun i ↦ G.greedyDomBefore (i + 1) \ G.greedyDomBefore i) := by
     ext x; simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_range,
       greedyFootprint_eq_sdiff]
-    exact ⟨fun ⟨k, hk⟩ ↦ ⟨k.1, k.2, hk⟩, fun ⟨i, hi, hx⟩ ↦ ⟨⟨i, hi⟩, hx⟩⟩
+    exact ⟨fun ⟨k, hk⟩ ↦ ⟨k.val, k.isLt, hk⟩, fun ⟨i, hi, hx⟩ ↦ ⟨⟨i, hi⟩, hx⟩⟩
   rw [hrange, biUnion_Ico_greedyDomBefore_eq G _ le_rfl, greedyDomBefore_length]
 
 /-- The cardinalities of the greedy footprints sum to `Fintype.card V`. -/
@@ -582,9 +587,9 @@ theorem sum_card_greedyFootprint_eq_card (G : SimpleGraph V) :
 `#(N_G[w] \ greedyDomBefore k) ≤ #(greedyFootprint k)`. -/
 theorem card_sdiff_greedyDomBefore_le_card_greedyFootprint (G : SimpleGraph V)
     (k : Fin G.greedyDominationSeq.length) (w : V) :
-    (G.closedNeighborFinset w \ G.greedyDomBefore k.1).card ≤ (G.greedyFootprint k).card := by
-  rw [greedyFootprint_def, Fin.getElem_fin, G.greedyDominationSeq_getElem_eq_greedyStep k.2]
-  exact G.greedyStep_max_gain (G.greedyDomBefore k.1) (G.greedyDomBefore_ne_univ k.2) w
+    (G.closedNeighborFinset w \ G.greedyDomBefore k.val).card ≤ (G.greedyFootprint k).card := by
+  rw [greedyFootprint_def, Fin.getElem_fin, G.greedyDominationSeq_getElem_eq_greedyStep k.isLt]
+  exact G.greedyStep_max_gain (G.greedyDomBefore k.val) (G.greedyDomBefore_ne_univ k.isLt) w
 
 /-- The cardinalities of greedy footprints are non-increasing along the greedy sequence. -/
 theorem card_greedyFootprint_antitone (G : SimpleGraph V) :
@@ -592,7 +597,7 @@ theorem card_greedyFootprint_antitone (G : SimpleGraph V) :
       k₁ ≤ k₂ → (G.greedyFootprint k₂).card ≤ (G.greedyFootprint k₁).card := by
   intro k₁ k₂ hk
   have hsub : G.greedyFootprint k₂ ⊆
-      G.closedNeighborFinset G.greedyDominationSeq[k₂] \ G.greedyDomBefore k₁.1 :=
+      G.closedNeighborFinset G.greedyDominationSeq[k₂] \ G.greedyDomBefore k₁.val :=
     Finset.sdiff_subset_sdiff Finset.Subset.rfl (G.greedyDomBefore_mono hk)
   exact (Finset.card_le_card hsub).trans
     (G.card_sdiff_greedyDomBefore_le_card_greedyFootprint k₁ G.greedyDominationSeq[k₂])
@@ -627,7 +632,7 @@ private lemma firstDomIdx_eq_iff (G : SimpleGraph V) {v : V}
 
 private lemma le_firstDomIdx_iff (G : SimpleGraph V) {v : V}
     {k : Fin G.greedyDominationSeq.length} :
-    k ≤ G.firstDomIdx v ↔ v ∉ G.greedyDomBefore k.1 := by
+    k ≤ G.firstDomIdx v ↔ v ∉ G.greedyDomBefore k.val := by
   have hv := G.mem_greedyFootprint_firstDomIdx v
   rw [G.greedyFootprint_eq_sdiff] at hv
   obtain ⟨hv_in, hv_out⟩ := Finset.mem_sdiff.mp hv
@@ -671,10 +676,10 @@ private lemma exists_list_closedNeighborFinset_sorted (G : SimpleGraph V) (v : V
     · exact heq.le
 
 private lemma sum_fin_inv_sub_eq_harmonic (p : ℕ) :
-    ∑ i : Fin p, ((p - i.1 : ℕ) : ℝ)⁻¹ = (harmonic p : ℝ) := by
-  have hbij : ∑ i : Fin p, ((p - i.1 : ℕ) : ℝ)⁻¹ = ∑ j ∈ Finset.Icc 1 p, (j : ℝ)⁻¹ := by
-    refine Finset.sum_bij (fun (i : Fin p) _ ↦ p - i.1)
-      (fun i _ ↦ Finset.mem_Icc.mpr ⟨by omega, Nat.sub_le p i.1⟩)
+    ∑ i : Fin p, ((p - i.val : ℕ) : ℝ)⁻¹ = (harmonic p : ℝ) := by
+  have hbij : ∑ i : Fin p, ((p - i.val : ℕ) : ℝ)⁻¹ = ∑ j ∈ Finset.Icc 1 p, (j : ℝ)⁻¹ := by
+    refine Finset.sum_bij (fun (i : Fin p) _ ↦ p - i.val)
+      (fun i _ ↦ Finset.mem_Icc.mpr ⟨by omega, Nat.sub_le p i.val⟩)
       (fun i₁ _ i₂ _ h ↦ Fin.ext (by omega))
       (fun j hj ↦ ?_) (fun _ _ ↦ rfl)
     obtain ⟨hj1, hjp⟩ := Finset.mem_Icc.mp hj
@@ -717,32 +722,32 @@ theorem greedyDominationNumber_le_one_add_log_mul_fracDominationNumber
       have hnc : (G.closedNeighborFinset v).card = (G.closedNeighborSet v).ncard := by
         rw [← Set.ncard_coe_finset, coe_closedNeighborFinset]
       rw [hl_len, hnc, G.ncard_closedNeighborSet_eq_degree_add_one, add_comm]
-    have hl_sum : G.closedNeighborSum w v = ∑ i : Fin l.length, w l[i.1] := by
+    have hl_sum : G.closedNeighborSum w v = ∑ i : Fin l.length, w l[i.val] := by
       rw [closedNeighborSum_eq_sum_closedNeighborFinset, ← hl_finset]
-      refine Finset.sum_bij (fun (i : Fin l.length) _ ↦ l[i.1])
-        (fun i _ ↦ List.mem_toFinset.mpr (List.getElem_mem i.2))
+      refine Finset.sum_bij (fun (i : Fin l.length) _ ↦ l[i.val])
+        (fun i _ ↦ List.mem_toFinset.mpr (List.getElem_mem i.isLt))
         (fun i₁ _ i₂ _ h ↦ Fin.ext (hl_nodup.getElem_inj_iff.mp h))
         (fun u hu ↦ let ⟨i, hi, heq⟩ := List.mem_iff_getElem.mp (List.mem_toFinset.mp hu)
           ⟨⟨i, hi⟩, Finset.mem_univ _, heq⟩) (fun _ _ ↦ rfl) |>.symm
-    have hterm_le : ∀ i : Fin l.length, w l[i.1] ≤ ((l.length - i.1 : ℕ) : ℝ)⁻¹ := by
-      intro i; let k := G.firstDomIdx l[i.1]
-      have hf_mem : ∀ j ∈ Finset.univ.filter (fun j : Fin l.length ↦ i.1 ≤ j.1),
-          l[j.1] ∈ G.closedNeighborFinset v \ G.greedyDomBefore k.1 := fun j hj ↦
-        Finset.mem_sdiff.mpr ⟨by rw [← hl_finset, List.mem_toFinset]; exact List.getElem_mem j.2,
-          by rw [← G.le_firstDomIdx_iff]; exact hl_mono i.2 j.2 (Finset.mem_filter.mp hj).2⟩
-      have hcard_dom : (Finset.univ.filter fun j : Fin l.length ↦ i.1 ≤ j.1).card =
-          l.length - i.1 := by
-        have heq : (Finset.univ.filter fun j : Fin l.length ↦ i.1 ≤ j.1) =
-            (Finset.Ico i.1 l.length).attachFin (fun m hm ↦ (Finset.mem_Ico.mp hm).2) := by
+    have hterm_le : ∀ i : Fin l.length, w l[i.val] ≤ ((l.length - i.val : ℕ) : ℝ)⁻¹ := by
+      intro i; let k := G.firstDomIdx l[i.val]
+      have hf_mem : ∀ j ∈ Finset.univ.filter (fun j : Fin l.length ↦ i.val ≤ j.val),
+          l[j.val] ∈ G.closedNeighborFinset v \ G.greedyDomBefore k.val := fun j hj ↦
+        Finset.mem_sdiff.mpr ⟨by rw [← hl_finset, List.mem_toFinset]; exact List.getElem_mem j.isLt,
+          by rw [← G.le_firstDomIdx_iff]; exact hl_mono i.isLt j.isLt (Finset.mem_filter.mp hj).2⟩
+      have hcard_dom : (Finset.univ.filter fun j : Fin l.length ↦ i.val ≤ j.val).card =
+          l.length - i.val := by
+        have heq : (Finset.univ.filter fun j : Fin l.length ↦ i.val ≤ j.val) =
+            (Finset.Ico i.val l.length).attachFin (fun m hm ↦ (Finset.mem_Ico.mp hm).2) := by
           ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_attachFin,
-            Finset.mem_Ico]; exact ⟨fun h ↦ ⟨h, j.2⟩, fun h ↦ h.1⟩
+            Finset.mem_Ico]; exact ⟨fun h ↦ ⟨h, j.isLt⟩, fun h ↦ h.1⟩
         rw [heq, Finset.card_attachFin, Nat.card_Ico]
-      have hfoot_le : l.length - i.1 ≤ (G.greedyFootprint k).card :=
-        hcard_dom ▸ (Finset.card_le_card_of_injOn (fun j : Fin l.length ↦ l[j.1])
+      have hfoot_le : l.length - i.val ≤ (G.greedyFootprint k).card :=
+        hcard_dom ▸ (Finset.card_le_card_of_injOn (fun j : Fin l.length ↦ l[j.val])
           hf_mem (fun j₁ _ j₂ _ heq ↦ Fin.ext (hl_nodup.getElem_inj_iff.mp heq))).trans
           (G.card_sdiff_greedyDomBefore_le_card_greedyFootprint k v)
       dsimp only [w]; rw [one_div]
-      exact inv_anti₀ (Nat.cast_pos.mpr (Nat.sub_pos_of_lt i.2)) (Nat.cast_le.mpr hfoot_le)
+      exact inv_anti₀ (Nat.cast_pos.mpr (Nat.sub_pos_of_lt i.isLt)) (Nat.cast_le.mpr hfoot_le)
     have hhar : G.closedNeighborSum w v ≤ (harmonic l.length : ℝ) := by
       rw [hl_sum, ← sum_fin_inv_sub_eq_harmonic l.length]
       exact Finset.sum_le_sum fun i _ ↦ hterm_le i
@@ -1044,26 +1049,26 @@ private lemma cssf_rhs_eq {δ : ℕ} (hδ : 1 ≤ δ) :
 
 private lemma fin_downward_closed_mem_iff {L : ℕ} (A : Finset (Fin L))
     (hdown : ∀ ⦃k₁ k₂ : Fin L⦄, k₂ ∈ A → k₁ ≤ k₂ → k₁ ∈ A) (k : Fin L) :
-    k ∈ A ↔ k.1 < A.card := by
+    k ∈ A ↔ k.val < A.card := by
   constructor
   · intro hk
     have hsub : (Finset.univ.filter fun j : Fin L ↦ j ≤ k) ⊆ A :=
       fun j hj ↦ hdown hk (Finset.mem_filter.mp hj).2
-    have hcard : (Finset.univ.filter fun j : Fin L ↦ j ≤ k).card = k.1 + 1 := by
+    have hcard : (Finset.univ.filter fun j : Fin L ↦ j ≤ k).card = k.val + 1 := by
       have heq : (Finset.univ.filter fun j : Fin L ↦ j ≤ k) =
-          (Finset.range (k.1 + 1)).attachFin (fun m hm ↦
-            lt_of_lt_of_le (Finset.mem_range.mp hm) k.2) := by
+          (Finset.range (k.val + 1)).attachFin (fun m hm ↦
+            lt_of_lt_of_le (Finset.mem_range.mp hm) k.isLt) := by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_attachFin,
           Finset.mem_range, Fin.le_def, Nat.lt_succ_iff]
       rw [heq, Finset.card_attachFin, Finset.card_range]
     have hle := hcard ▸ Finset.card_le_card hsub; omega
   · intro hklt; by_contra hnot
-    have hsub : A ⊆ Finset.univ.filter fun j : Fin L ↦ j.1 < k.1 := fun j hj ↦
+    have hsub : A ⊆ Finset.univ.filter fun j : Fin L ↦ j.val < k.val := fun j hj ↦
       Finset.mem_filter.mpr
         ⟨Finset.mem_univ j, by by_contra hle; exact hnot (hdown hj (not_lt.mp hle))⟩
-    have hcard : (Finset.univ.filter fun j : Fin L ↦ j.1 < k.1).card = k.1 := by
-      have heq : (Finset.univ.filter fun j : Fin L ↦ j.1 < k.1) =
-          (Finset.range k.1).attachFin (fun m hm ↦ (Finset.mem_range.mp hm).trans k.2) := by
+    have hcard : (Finset.univ.filter fun j : Fin L ↦ j.val < k.val).card = k.val := by
+      have heq : (Finset.univ.filter fun j : Fin L ↦ j.val < k.val) =
+          (Finset.range k.val).attachFin (fun m hm ↦ (Finset.mem_range.mp hm).trans k.isLt) := by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_attachFin,
           Finset.mem_range]
       rw [heq, Finset.card_attachFin, Finset.card_range]
@@ -1087,7 +1092,7 @@ private lemma cssf_step_inequality {V : Type*} [Fintype V] [LinearOrder V]
     obtain ⟨kv, _, hkv⟩ := Finset.mem_biUnion.mp (by
       rw [G.biUnion_greedyFootprint_eq_univ]; exact Finset.mem_univ v)
     obtain ⟨hkv_in, hkv_not⟩ := Finset.mem_sdiff.mp ((G.greedyFootprint_eq_sdiff kv) ▸ hkv)
-    have hnot_bef : v ∉ G.greedyDomBefore A.card ↔ A.card ≤ kv.1 :=
+    have hnot_bef : v ∉ G.greedyDomBefore A.card ↔ A.card ≤ kv.val :=
       ⟨fun hnot ↦ by by_contra hlt; exact hnot (G.greedyDomBefore_mono (not_le.mp hlt) hkv_in),
        fun hle hmem ↦ hkv_not (G.greedyDomBefore_mono hle hmem)⟩
     simp only [W, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -1108,7 +1113,7 @@ private lemma cssf_step_inequality {V : Type*} [Fintype V] [LinearOrder V]
       rw [← G.sum_card_greedyFootprint_eq_card]
       calc (t + 1) * A.card = ∑ _ : Fin L, (t + 1) := by simp [hk₀_eq, Finset.sum_const, mul_comm]
         _ ≤ ∑ k : Fin L, (G.greedyFootprint k).card := Finset.sum_le_sum fun k _ ↦
-            (Finset.mem_filter.mp ((hA_iff k).mpr (by rw [hk₀_eq]; exact k.2))).2
+            (Finset.mem_filter.mp ((hA_iff k).mpr (by rw [hk₀_eq]; exact k.isLt))).2
     rw [hW_empty, Finset.card_empty, mul_zero, zero_add]
     exact (Nat.mul_le_mul_right A.card (Nat.le_succ t)).trans
       (hcard_ge.trans (Nat.le_mul_of_pos_left _ ht1))
@@ -1122,22 +1127,22 @@ private lemma cssf_step_inequality {V : Type*} [Fintype V] [LinearOrder V]
         G.closedNeighborFinset w \ G.greedyDomBefore A.card from by ext x; simp]
       exact (G.card_sdiff_greedyDomBefore_le_card_greedyFootprint k0 w).trans hk0_le_t
     let S₀ : Finset V := (Finset.univ : Finset (Fin A.card)).image
-      fun i ↦ G.greedyDominationSeq[i.1]'(i.2.trans hk₀_lt)
+      fun i ↦ G.greedyDominationSeq[i.val]'(i.isLt.trans hk₀_lt)
     have hS₀_card : S₀.card = A.card := by
       dsimp only [S₀]; rw [Finset.card_image_of_injective _ fun _ _ heq ↦ Fin.ext
         (G.greedyDominationSeq_nodup.getElem_inj_iff.mp heq), Finset.card_univ, Fintype.card_fin]
     have hS₀_sub : S₀ ⊆ Finset.univ \ W := fun s hs ↦ by
       obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hs
-      have h1 : G.greedyDominationSeq[i.1] ∈ G.greedyDomBefore (i.1 + 1) := by
-        rw [G.greedyDomBefore_succ (i.2.trans hk₀_lt)]
+      have h1 : G.greedyDominationSeq[i.val] ∈ G.greedyDomBefore (i.val + 1) := by
+        rw [G.greedyDomBefore_succ (i.isLt.trans hk₀_lt)]
         exact Finset.mem_union_right _ (G.self_mem_closedNeighborFinset _)
-      rw [hW_eq]; simp [G.greedyDomBefore_mono i.2 h1]
+      rw [hW_eq]; simp [G.greedyDomBefore_mono i.isLt h1]
     have hS₀_no_adj : ∀ s ∈ S₀, ∀ u ∈ W, ¬ G.Adj s u := fun s hs u hu hadj ↦ by
       obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hs
-      have h1 : u ∈ G.greedyDomBefore (i.1 + 1) := by
-        rw [G.greedyDomBefore_succ (i.2.trans hk₀_lt)]
+      have h1 : u ∈ G.greedyDomBefore (i.val + 1) := by
+        rw [G.greedyDomBefore_succ (i.isLt.trans hk₀_lt)]
         exact Finset.mem_union_right _ ((G.mem_closedNeighborFinset _ _).mpr (Or.inr hadj))
-      rw [hW_eq] at hu; exact (Finset.mem_sdiff.mp hu).2 (G.greedyDomBefore_mono i.2 h1)
+      rw [hW_eq] at hu; exact (Finset.mem_sdiff.mp hu).2 (G.greedyDomBefore_mono i.isLt h1)
     let T := (Finset.univ \ W) \ S₀
     have hT_card : T.card = Fintype.card V - W.card - A.card := by
       dsimp only [T]; rw [Finset.card_sdiff_of_subset hS₀_sub, hS₀_card,

@@ -48,6 +48,11 @@ and two-parallel-line bipartite drawings, and base-case and sharpness witnesses.
   - `SimpleGraph.not_edgesCross_and_not_edgesDisconnected_three_of_completeBipartiteGraph_fin2`:
     straight-line drawings of `K_{2, m}` (`2 * (n - 2)` edges) avoiding both three pairwise
     crossing edges and three pairwise disconnected edges.
+
+## References
+
+* Alberto Espuny Díaz, António Girão, Bertille Granet, Gal Kronenberg, *On $2$-factors of
+  Hamiltonian graphs*, arXiv:2605.11288 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -127,9 +127,9 @@ theorem det_re_rpow_add_ge [Nonempty ι] {A B : Matrix ι ι ℂ}
     exact Real.rpow_nonneg (det_re_nonneg_of_posSemidef (hA.add hB)) _
   let U : Matrix ι ι ℂ := hA'.isHermitian.eigenvectorUnitary
   have hU_mul : star U * U = 1 :=
-    Matrix.mem_unitaryGroup_iff'.mp hA'.isHermitian.eigenvectorUnitary.2
+    Matrix.mem_unitaryGroup_iff'.mp hA'.isHermitian.eigenvectorUnitary.property
   have hU_mul' : U * star U = 1 :=
-    Matrix.mem_unitaryGroup_iff.mp hA'.isHermitian.eigenvectorUnitary.2
+    Matrix.mem_unitaryGroup_iff.mp hA'.isHermitian.eigenvectorUnitary.property
   let d : ι → ℝ := fun i ↦ Real.sqrt (hA'.isHermitian.eigenvalues i)
   have hd_pos : ∀ i : ι, 0 < d i := fun i ↦ Real.sqrt_pos.mpr (hA'.eigenvalues_pos i)
   let C : Matrix ι ι ℂ := U * Matrix.diagonal (fun i ↦ (d i : ℂ)) * star U

@@ -42,6 +42,11 @@ squares (GLS) under standard Lean axioms:
   `Matrix.val_moorePenroseInverse_gramRangeOp`, `Matrix.eq_moorePenroseInverse_gramRangeOp_iff`.
 - `Matrix.exists_not_isGLSSol_pinv_fin_two`,
   `Matrix.exists_gramRangeOp_moorePenroseInverse_ne_zero_fin_two`.
+
+## References
+
+* Haibo Li, *Krylov iterative methods for linear least squares problems with linear equality
+  constraints*, arXiv:2501.01655 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -427,7 +432,7 @@ def equivRange (K : Matrix m n ℝ) (L : Matrix p n ℝ) :
   toFun u := ⟨u.val, u.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun w := ⟨w.1, w.2⟩
+  invFun w := ⟨w.val, w.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 

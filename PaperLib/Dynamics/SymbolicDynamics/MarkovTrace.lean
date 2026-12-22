@@ -32,6 +32,11 @@ characterizations of topological transitivity and mixing of Markov shifts, with 
   `isTopologicallyTransitive_twoSidedMarkovShift_iff_pos_preimage`,
   `isTopologicallyMixing_twoSidedMarkovShift_iff`, `goldenMeanMarkovMatrix`, `swapMarkovMatrix`,
   `not_isIrreducibleNat_one_bool`, `one_bool_markovShifts_not_transitive`.
+
+## References
+
+* Vicente Saavedra-Araya, *Distribution of integers with digit restrictions via Markov chains*,
+  arXiv:2411.07418 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,18 +242,18 @@ theorem admissibleWordsBetween_def (M : Matrix A A ℕ) (n : ℕ) (a b : A) :
 
 /-- The set `C_p(M)` of **closed `M`-walks** of length `p` (`0 < p`). -/
 def closedWalks (M : Matrix A A ℕ) {p : ℕ} (hp : 0 < p) : Set (Fin p → A) :=
-  {w | ∀ k : Fin p, M (w k) (w ⟨(k.1 + 1) % p, Nat.mod_lt _ hp⟩) = 1}
+  {w | ∀ k : Fin p, M (w k) (w ⟨(k.val + 1) % p, Nat.mod_lt _ hp⟩) = 1}
 
 /-- Definitional expansion of `closedWalks`. -/
 theorem closedWalks_def (M : Matrix A A ℕ) {p : ℕ} (hp : 0 < p) :
     closedWalks M hp =
-      {w | ∀ k : Fin p, M (w k) (w ⟨(k.1 + 1) % p, Nat.mod_lt _ hp⟩) = 1} := rfl
+      {w | ∀ k : Fin p, M (w k) (w ⟨(k.val + 1) % p, Nat.mod_lt _ hp⟩) = 1} := rfl
 
 /-- Membership characterization for `closedWalks M hp`. -/
 @[simp, grind =] theorem mem_closedWalks_iff {M : Matrix A A ℕ} {p : ℕ} {hp : 0 < p}
     {w : Fin p → A} :
     w ∈ closedWalks M hp ↔
-      ∀ k : Fin p, M (w k) (w ⟨(k.1 + 1) % p, Nat.mod_lt _ hp⟩) = 1 := Iff.rfl
+      ∀ k : Fin p, M (w k) (w ⟨(k.val + 1) % p, Nat.mod_lt _ hp⟩) = 1 := Iff.rfl
 end AdmissibleWordsDefs
 section WordCounts
 variable {A : Type*}
@@ -256,22 +261,25 @@ private def admissibleWordsStepEquiv (M : Matrix A A ℕ) (n : ℕ) (a b : A) :
     admissibleWordsBetween M (n + 1) a b ≃
       Σ c : A, admissibleWordsBetween M n a c × PLift (M c b = 1) where
   toFun w :=
-    ⟨w.1 (Fin.castSucc (Fin.last n)),
-      ⟨⟨fun i ↦ w.1 i.castSucc,
-        ⟨fun k ↦ by simpa [← Fin.castSucc_succ] using w.2.1 k.castSucc, w.2.2.1, rfl⟩⟩,
-       PLift.up (by have hk := w.2.1 (Fin.last n); rwa [Fin.succ_last, w.2.2.2] at hk)⟩⟩
+    ⟨w.val (Fin.castSucc (Fin.last n)),
+      ⟨⟨fun i ↦ w.val i.castSucc,
+        ⟨fun k ↦ by simpa [← Fin.castSucc_succ] using w.property.1 k.castSucc, w.property.2.1,
+            rfl⟩⟩,
+       PLift.up (by have hk :=
+           w.property.1 (Fin.last n); rwa [Fin.succ_last, w.property.2.2] at hk)⟩⟩
   invFun s :=
-    ⟨@Fin.snoc (n + 1) (fun _ ↦ A) s.2.1.1 b,
+    ⟨@Fin.snoc (n + 1) (fun _ ↦ A) s.2.1.val b,
       ⟨fun k ↦ by
-        by_cases hk : k.1 < n
-        · rw [show k = (⟨k.1, hk⟩ : Fin n).castSucc from rfl, ← Fin.castSucc_succ,
+        by_cases hk : k.val < n
+        · rw [show k = (⟨k.val, hk⟩ : Fin n).castSucc from rfl, ← Fin.castSucc_succ,
             Fin.snoc_castSucc, Fin.snoc_castSucc]
-          exact s.2.1.2.1 ⟨k.1, hk⟩
+          exact s.2.1.property.1 ⟨k.val, hk⟩
         · obtain rfl : k = Fin.last n := Fin.ext (by simp; omega)
-          rw [Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last, s.2.1.2.2.2]; exact s.2.2.down,
-       by rw [← Fin.castSucc_zero, Fin.snoc_castSucc, s.2.1.2.2.1], Fin.snoc_last _ _⟩⟩
+          rw [Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last, s.2.1.property.2.2]; exact
+              s.2.2.down,
+       by rw [← Fin.castSucc_zero, Fin.snoc_castSucc, s.2.1.property.2.1], Fin.snoc_last _ _⟩⟩
   left_inv w := by
-    ext i; exact Fin.lastCases (by simp [w.2.2.2]) (fun _ ↦ by simp) i
+    ext i; exact Fin.lastCases (by simp [w.property.2.2]) (fun _ ↦ by simp) i
   right_inv s := by
     rcases s with ⟨c, ⟨⟨u, hu, hu0, hun⟩, ⟨hcb⟩⟩⟩
     have hc : @Fin.snoc (n + 1) (fun _ ↦ A) u b (Fin.castSucc (Fin.last n)) = c := by
@@ -282,27 +290,27 @@ private def admissibleWordsStepEquiv (M : Matrix A A ℕ) (n : ℕ) (a b : A) :
 private def closedWalksEquivDiagWords (M : Matrix A A ℕ) {p : ℕ} (hp : 0 < p) :
     closedWalks M hp ≃ Σ a : A, admissibleWordsBetween M p a a where
   toFun w :=
-    ⟨w.1 ⟨0, hp⟩, ⟨@Fin.snoc p (fun _ ↦ A) w.1 (w.1 ⟨0, hp⟩),
+    ⟨w.val ⟨0, hp⟩, ⟨@Fin.snoc p (fun _ ↦ A) w.val (w.val ⟨0, hp⟩),
       ⟨fun k ↦ by
         rw [Fin.snoc_castSucc]
-        by_cases hk : k.1 + 1 < p
-        · rw [show k.succ = (⟨k.1 + 1, hk⟩ : Fin p).castSucc from rfl, Fin.snoc_castSucc]
-          simpa [Nat.mod_eq_of_lt hk] using w.2 k
-        · have hkeq : k.1 + 1 = p := by omega
+        by_cases hk : k.val + 1 < p
+        · rw [show k.succ = (⟨k.val + 1, hk⟩ : Fin p).castSucc from rfl, Fin.snoc_castSucc]
+          simpa [Nat.mod_eq_of_lt hk] using w.property k
+        · have hkeq : k.val + 1 = p := by omega
           rw [show k.succ = Fin.last p from Fin.ext (by simp [hkeq]), Fin.snoc_last]
-          simpa [hkeq] using w.2 k,
+          simpa [hkeq] using w.property k,
        by rw [show (0 : Fin (p + 1)) = (⟨0, hp⟩ : Fin p).castSucc from rfl, Fin.snoc_castSucc],
        Fin.snoc_last _ _⟩⟩⟩
   invFun s :=
-    ⟨fun k ↦ s.2.1 k.castSucc, fun k ↦ by
-      dsimp only; have hk_adm := s.2.2.1 k
-      by_cases hlt : k.1 + 1 < p
-      · rwa [show (⟨(k.1 + 1) % p, Nat.mod_lt _ hp⟩ : Fin p).castSucc = k.succ from
+    ⟨fun k ↦ s.2.val k.castSucc, fun k ↦ by
+      dsimp only; have hk_adm := s.2.property.1 k
+      by_cases hlt : k.val + 1 < p
+      · rwa [show (⟨(k.val + 1) % p, Nat.mod_lt _ hp⟩ : Fin p).castSucc = k.succ from
           Fin.ext (by simp [Nat.mod_eq_of_lt hlt])]
-      · have hkeq : k.1 + 1 = p := by omega
-        rw [show (⟨(k.1 + 1) % p, Nat.mod_lt _ hp⟩ : Fin p).castSucc = 0 from
-          Fin.ext (by simp [hkeq]), s.2.2.2.1]
-        rwa [show k.succ = Fin.last p from Fin.ext (by simp [hkeq]), s.2.2.2.2] at hk_adm⟩
+      · have hkeq : k.val + 1 = p := by omega
+        rw [show (⟨(k.val + 1) % p, Nat.mod_lt _ hp⟩ : Fin p).castSucc = 0 from
+          Fin.ext (by simp [hkeq]), s.2.property.2.1]
+        rwa [show k.succ = Fin.last p from Fin.ext (by simp [hkeq]), s.2.property.2.2] at hk_adm⟩
   left_inv w := by ext k; simp
   right_inv s := by
     rcases s with ⟨a, ⟨u, hu, hu0, hup⟩⟩
@@ -323,10 +331,10 @@ theorem natCard_admissibleWordsBetween {M : Matrix A A ℕ} (hM : M.IsZeroOne) (
       · subst hab
         have : Unique (admissibleWordsBetween M 0 a a) :=
           { default := ⟨fun _ ↦ a, ⟨fun k ↦ Fin.elim0 k, rfl, rfl⟩⟩
-            uniq := fun w ↦ by ext i; obtain rfl := Fin.eq_zero i; exact w.2.2.1 }
+            uniq := fun w ↦ by ext i; obtain rfl := Fin.eq_zero i; exact w.property.2.1 }
         simp
       · have : IsEmpty (admissibleWordsBetween M 0 a b) :=
-          ⟨fun w ↦ hab (w.2.2.1.symm.trans w.2.2.2)⟩
+          ⟨fun w ↦ hab (w.property.2.1.symm.trans w.property.2.2)⟩
         simp [hab]
     simpa [Matrix.one_apply] using heq
   | succ n ih =>
@@ -347,8 +355,8 @@ theorem natCard_admissibleWords {M : Matrix A A ℕ} (hM : M.IsZeroOne) (n : ℕ
     Nat.card (admissibleWords M n) = ∑ a : A, ∑ b : A, (M.natPow n) a b := by
   classical
   have e : admissibleWords M n ≃ Σ p : A × A, admissibleWordsBetween M n p.1 p.2 :=
-    { toFun := fun w ↦ ⟨(w.1 0, w.1 (Fin.last n)), ⟨w.1, w.2, rfl, rfl⟩⟩
-      invFun := fun s ↦ ⟨s.2.1, s.2.2.1⟩
+    { toFun := fun w ↦ ⟨(w.val 0, w.val (Fin.last n)), ⟨w.val, w.property, rfl, rfl⟩⟩
+      invFun := fun s ↦ ⟨s.2.val, s.2.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, ⟨_, _, ha, hb⟩⟩ ↦ by dsimp only at ha hb; subst ha hb; rfl }
   rw [Nat.card_congr e, Nat.card_sigma, Fintype.sum_prod_type]
@@ -370,21 +378,21 @@ section LanguageAgreement
 variable {A : Type*} [TopologicalSpace A] [DiscreteTopology A]
 /-- Restricting `oneSidedMarkovShift M` to `{0, …, n}` produces locally `M`-admissible words. -/
 theorem image_prefix_oneSidedMarkovShift_subset_admissibleWords (M : Matrix A A ℕ) (n : ℕ) :
-    (fun x : ℕ → A ↦ fun i : Fin (n + 1) ↦ x i.1) ''
+    (fun x : ℕ → A ↦ fun i : Fin (n + 1) ↦ x i.val) ''
         (oneSidedMarkovShift M : Set (ℕ → A)) ⊆ admissibleWords M n := by
-  rintro _ ⟨x, hx, rfl⟩ k; exact hx k.1
+  rintro _ ⟨x, hx, rfl⟩ k; exact hx k.val
 
 /-- Under **row-essentiality** (`∀ a, ∃ b, M a b = 1`), the length-`(n + 1)` prefixes of
 `oneSidedMarkovShift M` coincide with `admissibleWords M n`. -/
 theorem image_prefix_oneSidedMarkovShift_eq_admissibleWords {M : Matrix A A ℕ}
     (hrow : ∀ a : A, ∃ b : A, M a b = 1) (n : ℕ) :
-    (fun x : ℕ → A ↦ fun i : Fin (n + 1) ↦ x i.1) ''
+    (fun x : ℕ → A ↦ fun i : Fin (n + 1) ↦ x i.val) ''
         (oneSidedMarkovShift M : Set (ℕ → A)) = admissibleWords M n := by
   refine Subset.antisymm (image_prefix_oneSidedMarkovShift_subset_admissibleWords M n) fun w hw ↦ ?_
   choose next hnext using hrow
   let tail : ℕ → A := fun m ↦ next^[m] (w (Fin.last n))
   let x : ℕ → A := fun k ↦ if hk : k ≤ n then w ⟨k, Nat.lt_succ_of_le hk⟩ else tail (k - n)
-  refine ⟨x, fun k ↦ ?_, funext fun i ↦ dite_eq_left (Nat.le_of_lt_succ i.2)⟩; dsimp only [x]
+  refine ⟨x, fun k ↦ ?_, funext fun i ↦ dite_eq_left (Nat.le_of_lt_succ i.isLt)⟩; dsimp only [x]
   by_cases hk : k < n
   · simp only [hk.le, show k + 1 ≤ n from hk, ↓reduceDIte]; exact hw ⟨k, hk⟩
   · by_cases hkn : k = n
@@ -398,29 +406,29 @@ theorem image_prefix_oneSidedMarkovShift_eq_admissibleWords {M : Matrix A A ℕ}
 
 /-- Restricting `twoSidedMarkovShift M` to `{0, …, n}` produces locally `M`-admissible words. -/
 theorem image_prefix_twoSidedMarkovShift_subset_admissibleWords (M : Matrix A A ℕ) (n : ℕ) :
-    (fun x : ℤ → A ↦ fun i : Fin (n + 1) ↦ x (i.1 : ℤ)) ''
+    (fun x : ℤ → A ↦ fun i : Fin (n + 1) ↦ x (i.val : ℤ)) ''
         (twoSidedMarkovShift M : Set (ℤ → A)) ⊆ admissibleWords M n := by
-  rintro _ ⟨x, hx, rfl⟩ k; simpa using hx (k.1 : ℤ)
+  rintro _ ⟨x, hx, rfl⟩ k; simpa using hx (k.val : ℤ)
 
 /-- Continuous shift-commuting projection from `twoSidedMarkovShift M` to `oneSidedMarkovShift M`.
 -/
 def twoToOneMarkovProj (M : Matrix A A ℕ) (x : twoSidedMarkovShift M) : oneSidedMarkovShift M :=
-  ⟨fun n ↦ x.1 (n : ℤ), fun n ↦ by simpa using x.2 (n : ℤ)⟩
+  ⟨fun n ↦ x.val (n : ℤ), fun n ↦ by simpa using x.property (n : ℤ)⟩
 
 /-- Definitional expansion of `twoToOneMarkovProj`. -/
 theorem twoToOneMarkovProj_def (M : Matrix A A ℕ) (x : twoSidedMarkovShift M) :
-    (twoToOneMarkovProj M x).1 = fun n : ℕ ↦ x.1 (n : ℤ) := rfl
+    (twoToOneMarkovProj M x).val = fun n : ℕ ↦ x.val (n : ℤ) := rfl
 
 /-- Pointwise evaluation of `twoToOneMarkovProj M x` at coordinate `n : ℕ`. -/
 @[simp, grind =] theorem coe_twoToOneMarkovProj_apply (M : Matrix A A ℕ)
-    (x : twoSidedMarkovShift M) (n : ℕ) : (twoToOneMarkovProj M x).1 n = x.1 (n : ℤ) := rfl
+    (x : twoSidedMarkovShift M) (n : ℕ) : (twoToOneMarkovProj M x).val n = x.val (n : ℤ) := rfl
 
 /-- `twoToOneMarkovProj M` is continuous. -/
 @[fun_prop] theorem continuous_twoToOneMarkovProj (M : Matrix A A ℕ) :
     Continuous (twoToOneMarkovProj M) :=
   Continuous.subtype_mk (continuous_pi fun n : ℕ ↦
-    (continuous_apply (n : ℤ)).comp (continuous_subtype_val (p := (· ∈ twoSidedMarkovShift M))))
-    (fun x n ↦ by simpa using x.2 (n : ℤ))
+    (continuous_apply (n : ℤ)).comp (continuous_subtypeVal (p := (· ∈ twoSidedMarkovShift M))))
+    (fun x n ↦ by simpa using x.property (n : ℤ))
 
 /-- `twoToOneMarkovProj M` intertwines the unit shifts. -/
 theorem twoToOneMarkovProj_restrictShift_one (M : Matrix A A ℕ) :
@@ -432,7 +440,7 @@ theorem twoToOneMarkovProj_restrictShift_one (M : Matrix A A ℕ) :
 theorem surjective_twoToOneMarkovProj {M : Matrix A A ℕ}
     (hcol : ∀ a : A, ∃ c : A, M c a = 1) : Function.Surjective (twoToOneMarkovProj M) := by
   intro y; choose prev hprev using hcol
-  let z : ℤ → A := fun m ↦ if 0 ≤ m then y.1 m.toNat else prev^[(-m).toNat] (y.1 0)
+  let z : ℤ → A := fun m ↦ if 0 ≤ m then y.val m.toNat else prev^[(-m).toNat] (y.val 0)
   refine ⟨⟨z, fun m ↦ ?_⟩, Subtype.ext (funext fun n ↦ by simp [coe_twoToOneMarkovProj_apply, z])⟩
   dsimp only [z]
   by_cases hm : m < -1
@@ -443,22 +451,22 @@ theorem surjective_twoToOneMarkovProj {M : Matrix A A ℕ}
     · subst hmeq
       simp only [show ¬ (0 : ℤ) ≤ -1 by omega, ↓reduceIte, neg_neg, Int.toNat_one,
         Function.iterate_one, neg_add_cancel, le_refl, Int.toNat_zero]
-      exact hprev (y.1 0)
+      exact hprev (y.val 0)
     · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ m)
       simp only [Int.natCast_nonneg, show (0 : ℤ) ≤ (k : ℤ) + 1 by omega, ↓reduceIte,
         Int.toNat_natCast, show ((k : ℤ) + 1).toNat = k + 1 by omega]
-      exact y.2 k
+      exact y.property k
 
 /-- Under **row-and-column essentiality**, the `{0, …, n}`-restrictions of `twoSidedMarkovShift M`
 coincide with `admissibleWords M n`. -/
 theorem image_prefix_twoSidedMarkovShift_eq_admissibleWords {M : Matrix A A ℕ}
     (hess : (∀ a : A, ∃ b : A, M a b = 1) ∧ (∀ a : A, ∃ c : A, M c a = 1)) (n : ℕ) :
-    (fun x : ℤ → A ↦ fun i : Fin (n + 1) ↦ x (i.1 : ℤ)) ''
+    (fun x : ℤ → A ↦ fun i : Fin (n + 1) ↦ x (i.val : ℤ)) ''
         (twoSidedMarkovShift M : Set (ℤ → A)) = admissibleWords M n := by
   refine Subset.antisymm (image_prefix_twoSidedMarkovShift_subset_admissibleWords M n) fun w hw ↦ ?_
   rw [← image_prefix_oneSidedMarkovShift_eq_admissibleWords hess.1 n] at hw
   rcases hw with ⟨y, hy, rfl⟩; obtain ⟨x, hx⟩ := surjective_twoToOneMarkovProj hess.2 ⟨y, hy⟩
-  exact ⟨x.1, x.2, funext fun i ↦ by simpa using congrFun (congrArg Subtype.val hx) i.1⟩
+  exact ⟨x.val, x.property, funext fun i ↦ by simpa using congrFun (congrArg Subtype.val hx) i.val⟩
 end LanguageAgreement
 section SinkCounterexample
 /-- The `2 × 2` **sink-state `{0, 1}`-matrix** on `Bool` (`false ↦ true`, `true` is a sink). -/
@@ -489,12 +497,12 @@ theorem isZeroOne_sinkMarkovMatrix : sinkMarkovMatrix.IsZeroOne :=
 /-- Without row-essentiality, prefix restrictions of `oneSidedMarkovShift M` can be strictly
 contained in `admissibleWords M n`: `(false, true) ∈ W_2(sinkMarkovMatrix)` while `Σ_M^+ = ∅`. -/
 theorem image_prefix_oneSidedMarkovShift_sinkMarkovMatrix_ssubset :
-    (fun x : ℕ → Bool ↦ fun i : Fin 2 ↦ x i.1) ''
+    (fun x : ℕ → Bool ↦ fun i : Fin 2 ↦ x i.val) ''
         (oneSidedMarkovShift sinkMarkovMatrix : Set (ℕ → Bool)) ⊂
       admissibleWords sinkMarkovMatrix 1 := by
   rw [ssubset_iff_subset_not_subset]
   refine ⟨image_prefix_oneSidedMarkovShift_subset_admissibleWords sinkMarkovMatrix 1, fun hsub ↦ ?_⟩
-  have hw : (fun i : Fin 2 ↦ decide (i.1 = 1)) ∈ admissibleWords sinkMarkovMatrix 1 :=
+  have hw : (fun i : Fin 2 ↦ decide (i.val = 1)) ∈ admissibleWords sinkMarkovMatrix 1 :=
     fun k ↦ by fin_cases k; simp
   have hmem := hsub hw
   rw [oneSidedMarkovShift_sinkMarkovMatrix_eq_bot, Subshift.coe_bot, image_empty] at hmem
@@ -526,7 +534,7 @@ end Helpers
 section ShiftIter
 variable {A : Type*} [TopologicalSpace A] {M : Type*} [AddMonoid M]
 private theorem coe_iterate_restrictShift (X : Subshift A M) (g : M) (m : ℕ) (x : X) :
-    ((X.restrictShift g)^[m] x).1 = shift (m • g) x.1 := by
+    ((X.restrictShift g)^[m] x).val = shift (m • g) x.val := by
   induction m with
   | zero => ext n; simp
   | succ m ih =>
@@ -541,40 +549,41 @@ def oneSidedPeriodicPtsEquivClosedWalks (M : Matrix A A ℕ) {p : ℕ} (hp : 0 <
     {x : oneSidedMarkovShift M // ((oneSidedMarkovShift M).restrictShift 1)^[p] x = x} ≃
       closedWalks M hp where
   toFun x :=
-    ⟨fun k ↦ x.1.1 k.1, fun k ↦ by
-      have hper0 : x.1.1 p = x.1.1 0 := by
-        have h := congrFun (congrArg Subtype.val x.2) 0
+    ⟨fun k ↦ x.val.val k.val, fun k ↦ by
+      have hper0 : x.val.val p = x.val.val 0 := by
+        have h := congrFun (congrArg Subtype.val x.property) 0
         rwa [coe_iterate_restrictShift, smul_eq_mul, mul_one, shift_apply, add_zero] at h
-      by_cases hlt : k.1 + 1 < p
-      · simp only [Nat.mod_eq_of_lt hlt]; exact x.1.2 k.1
-      · have hk : k.1 + 1 = p := by omega
-        have hstep := x.1.2 k.1; rw [hk, hper0] at hstep; simpa [hk] using hstep⟩
+      by_cases hlt : k.val + 1 < p
+      · simp only [Nat.mod_eq_of_lt hlt]; exact x.val.property k.val
+      · have hk : k.val + 1 = p := by omega
+        have hstep := x.val.property k.val; rw [hk, hper0] at hstep; simpa [hk] using hstep⟩
   invFun w :=
-    ⟨⟨fun n ↦ w.1 ⟨n % p, Nat.mod_lt _ hp⟩, fun n ↦ by
+    ⟨⟨fun n ↦ w.val ⟨n % p, Nat.mod_lt _ hp⟩, fun n ↦ by
         dsimp only
         rw [show (⟨(n + 1) % p, Nat.mod_lt _ hp⟩ : Fin p) =
           ⟨(n % p + 1) % p, Nat.mod_lt _ hp⟩ by ext; simp [Nat.add_mod]]
-        exact w.2 ⟨n % p, Nat.mod_lt _ hp⟩⟩,
+        exact w.property ⟨n % p, Nat.mod_lt _ hp⟩⟩,
      by
        apply Subtype.ext; rw [coe_iterate_restrictShift, smul_eq_mul, mul_one]
        ext n; simp [shift_apply, add_comm p n, Nat.add_mod_right]⟩
   left_inv x := by
     ext n; refine Function.Periodic.map_mod_nat (fun m ↦ ?_) n
-    have h := congrFun (congrArg Subtype.val x.2) m
+    have h := congrFun (congrArg Subtype.val x.property) m
     rwa [coe_iterate_restrictShift, smul_eq_mul, mul_one, shift_apply, add_comm] at h
-  right_inv w := Subtype.ext (funext fun k ↦ congrArg w.1 (Fin.ext (Nat.mod_eq_of_lt k.2)))
+  right_inv w := Subtype.ext (funext fun k ↦ congrArg w.val (Fin.ext (Nat.mod_eq_of_lt k.isLt)))
 
 /-- Forward coordinate evaluation of `oneSidedPeriodicPtsEquivClosedWalks`. -/
 @[simp, grind =] theorem coe_oneSidedPeriodicPtsEquivClosedWalks_apply (M : Matrix A A ℕ)
     {p : ℕ} (hp : 0 < p)
     (x : {x : oneSidedMarkovShift M // ((oneSidedMarkovShift M).restrictShift 1)^[p] x = x})
-    (k : Fin p) : (oneSidedPeriodicPtsEquivClosedWalks M hp x : Fin p → A) k = x.1.1 k.1 := rfl
+    (k : Fin p) : (oneSidedPeriodicPtsEquivClosedWalks M hp x : Fin p →
+        A) k = x.val.val k.val := rfl
 
 /-- Inverse coordinate evaluation of `oneSidedPeriodicPtsEquivClosedWalks`. -/
 @[simp, grind =] theorem coe_oneSidedPeriodicPtsEquivClosedWalks_symm_apply (M : Matrix A A ℕ)
     {p : ℕ} (hp : 0 < p) (w : closedWalks M hp) (n : ℕ) :
-    (((oneSidedPeriodicPtsEquivClosedWalks M hp).symm w).1 : ℕ → A) n =
-      w.1 ⟨n % p, Nat.mod_lt _ hp⟩ := rfl
+    (((oneSidedPeriodicPtsEquivClosedWalks M hp).symm w).val : ℕ → A) n =
+      w.val ⟨n % p, Nat.mod_lt _ hp⟩ := rfl
 
 /-- Canonical bijection between period-`p` fixed points of `twoSidedMarkovShift M` and closed
 `M`-walks of length `p` (`0 < p`). -/
@@ -582,17 +591,18 @@ def twoSidedPeriodicPtsEquivClosedWalks (M : Matrix A A ℕ) {p : ℕ} (hp : 0 <
     {x : twoSidedMarkovShift M // ((twoSidedMarkovShift M).restrictShift 1)^[p] x = x} ≃
       closedWalks M hp where
   toFun x :=
-    ⟨fun k ↦ x.1.1 (k.1 : ℤ), fun k ↦ by
-      have hper0 : x.1.1 (p : ℤ) = x.1.1 0 := by
-        have h := congrFun (congrArg Subtype.val x.2) 0
+    ⟨fun k ↦ x.val.val (k.val : ℤ), fun k ↦ by
+      have hper0 : x.val.val (p : ℤ) = x.val.val 0 := by
+        have h := congrFun (congrArg Subtype.val x.property) 0
         rwa [coe_iterate_restrictShift, nsmul_one, shift_apply, add_zero] at h
-      by_cases hlt : k.1 + 1 < p
-      · simp only [Nat.mod_eq_of_lt hlt, Nat.cast_add, Nat.cast_one]; exact x.1.2 (k.1 : ℤ)
-      · have heq : k.1 + 1 = p := by omega
-        have hk : (k.1 : ℤ) + 1 = (p : ℤ) := by exact_mod_cast heq
-        have hstep := x.1.2 (k.1 : ℤ); rw [hk, hper0] at hstep; simpa [heq] using hstep⟩
+      by_cases hlt : k.val + 1 < p
+      · simp only [Nat.mod_eq_of_lt hlt, Nat.cast_add, Nat.cast_one]; exact x.val.property
+          (k.val : ℤ)
+      · have heq : k.val + 1 = p := by omega
+        have hk : (k.val : ℤ) + 1 = (p : ℤ) := by exact_mod_cast heq
+        have hstep := x.val.property (k.val : ℤ); rw [hk, hper0] at hstep; simpa [heq] using hstep⟩
   invFun w :=
-    ⟨⟨intPeriodicOfWalk hp w.1, fun z ↦ by
+    ⟨⟨intPeriodicOfWalk hp w.val, fun z ↦ by
         simp only [intPeriodicOfWalk_apply]
         have hpz : (0 : ℤ) < (p : ℤ) := Int.natCast_pos.mpr hp
         have h0 : 0 ≤ z % (p : ℤ) := Int.emod_nonneg z hpz.ne'
@@ -606,31 +616,32 @@ def twoSidedPeriodicPtsEquivClosedWalks (M : Matrix A A ℕ) {p : ℕ} (hp : 0 <
           have := Int.emod_lt_of_pos z hpz; omega
         rw [show (⟨((z + 1) % (p : ℤ)).toNat, _⟩ : Fin p) =
             ⟨(r + 1) % p, Nat.mod_lt _ hp⟩ from Fin.ext hnext]
-        exact w.2 ⟨r, hltz⟩⟩,
+        exact w.property ⟨r, hltz⟩⟩,
      by
        apply Subtype.ext; rw [coe_iterate_restrictShift, nsmul_one]
        ext z; simp only [shift_apply, intPeriodicOfWalk_apply]
-       exact congrArg w.1 (Fin.ext (by dsimp only; rw [Int.add_emod_left]))⟩
+       exact congrArg w.val (Fin.ext (by dsimp only; rw [Int.add_emod_left]))⟩
   left_inv x := by
     ext z; refine int_periodic_eq_emod hp (fun m ↦ ?_) z
-    have h := congrFun (congrArg Subtype.val x.2) m
+    have h := congrFun (congrArg Subtype.val x.property) m
     rwa [coe_iterate_restrictShift, nsmul_one, shift_apply, add_comm] at h
-  right_inv w := Subtype.ext (funext fun k ↦ congrArg w.1 (Fin.ext (by
+  right_inv w := Subtype.ext (funext fun k ↦ congrArg w.val (Fin.ext (by
     dsimp only
-    rw [Int.emod_eq_of_lt (Int.natCast_nonneg k.1) (Int.ofNat_lt.mpr k.2), Int.toNat_natCast])))
+    rw [Int.emod_eq_of_lt (Int.natCast_nonneg k.val)
+        (Int.ofNat_lt.mpr k.isLt), Int.toNat_natCast])))
 
 /-- Forward coordinate evaluation of `twoSidedPeriodicPtsEquivClosedWalks`. -/
 @[simp, grind =] theorem coe_twoSidedPeriodicPtsEquivClosedWalks_apply (M : Matrix A A ℕ)
     {p : ℕ} (hp : 0 < p)
     (x : {x : twoSidedMarkovShift M // ((twoSidedMarkovShift M).restrictShift 1)^[p] x = x})
     (k : Fin p) :
-    (twoSidedPeriodicPtsEquivClosedWalks M hp x : Fin p → A) k = x.1.1 (k.1 : ℤ) := rfl
+    (twoSidedPeriodicPtsEquivClosedWalks M hp x : Fin p → A) k = x.val.val (k.val : ℤ) := rfl
 
 /-- Inverse coordinate evaluation of `twoSidedPeriodicPtsEquivClosedWalks`. -/
 @[simp, grind =] theorem coe_twoSidedPeriodicPtsEquivClosedWalks_symm_apply (M : Matrix A A ℕ)
     {p : ℕ} (hp : 0 < p) (w : closedWalks M hp) (z : ℤ) :
-    (((twoSidedPeriodicPtsEquivClosedWalks M hp).symm w).1 : ℤ → A) z =
-      intPeriodicOfWalk hp w.1 z := rfl
+    (((twoSidedPeriodicPtsEquivClosedWalks M hp).symm w).val : ℤ → A) z =
+      intPeriodicOfWalk hp w.val z := rfl
 end EquivsAndCards
 section TraceCards
 variable {A : Type*} [Fintype A]
@@ -740,18 +751,18 @@ section OpenNeighborhoodHelpers
 variable {A : Type*} [TopologicalSpace A]
 private theorem exists_prefix_subset_of_isOpen {X : Subshift A ℕ} {U : Set X} (hU : IsOpen U)
     {x : X} (hx : x ∈ U) :
-    ∃ n : ℕ, 1 ≤ n ∧ ∀ y : X, (∀ j < n, y.1 j = x.1 j) → y ∈ U := by
+    ∃ n : ℕ, 1 ≤ n ∧ ∀ y : X, (∀ j < n, y.val j = x.val j) → y ∈ U := by
   obtain ⟨W, hW_open, rfl⟩ := isOpen_induced_iff.mp hU
-  obtain ⟨I, u, hu, hpi⟩ := isOpen_pi_iff.mp hW_open x.1 hx
+  obtain ⟨I, u, hu, hpi⟩ := isOpen_pi_iff.mp hW_open x.val hx
   refine ⟨I.sup id + 1, Nat.succ_pos _, fun y hy ↦ hpi fun j hj ↦ ?_⟩
   rw [hy j (Nat.lt_succ_of_le (Finset.le_sup (f := id) hj))]; exact (hu j hj).2
 
 private theorem exists_symm_window_subset_of_isOpen {X : Subshift A ℤ} {U : Set X} (hU : IsOpen U)
     {x : X} (hx : x ∈ U) :
     ∃ L : ℕ, 1 ≤ L ∧
-      ∀ y : X, (∀ m : ℤ, -(L : ℤ) ≤ m → m ≤ (L : ℤ) → y.1 m = x.1 m) → y ∈ U := by
+      ∀ y : X, (∀ m : ℤ, -(L : ℤ) ≤ m → m ≤ (L : ℤ) → y.val m = x.val m) → y ∈ U := by
   obtain ⟨W, hW_open, rfl⟩ := isOpen_induced_iff.mp hU
-  obtain ⟨I, u, hu, hpi⟩ := isOpen_pi_iff.mp hW_open x.1 hx
+  obtain ⟨I, u, hu, hpi⟩ := isOpen_pi_iff.mp hW_open x.val hx
   refine ⟨I.sup Int.natAbs + 1, Nat.succ_pos _, fun y hy ↦ hpi fun m hm ↦ ?_⟩
   have habs : m.natAbs ≤ I.sup Int.natAbs := Finset.le_sup (f := Int.natAbs) hm
   rw [hy m (by omega) (by omega)]; exact (hu m hm).2
@@ -777,35 +788,35 @@ theorem isTopologicallyTransitive_twoSidedMarkovShift_iff_pos_preimage (M : Matr
     ((twoSidedMarkovShift M).continuous_restrictShift 1)
 
 private theorem oneSidedTimeZeroCylinder_isOpen (M : Matrix A A ℕ) (a : A) :
-    IsOpen {x : oneSidedMarkovShift M | x.1 0 = a} := by
-  change IsOpen ((fun x : oneSidedMarkovShift M ↦ x.1 0) ⁻¹' ({a} : Set A))
+    IsOpen {x : oneSidedMarkovShift M | x.val 0 = a} := by
+  change IsOpen ((fun x : oneSidedMarkovShift M ↦ x.val 0) ⁻¹' ({a} : Set A))
   exact (isOpen_discrete ({a} : Set A)).preimage
-    ((continuous_apply (0 : ℕ)).comp continuous_subtype_val)
+    ((continuous_apply (0 : ℕ)).comp continuous_subtypeVal)
 
 private theorem oneSidedTimeZeroCylinder_nonempty {M : Matrix A A ℕ}
     (hrow : ∀ a : A, ∃ b : A, M a b = 1) (a : A) :
-    ({x : oneSidedMarkovShift M | x.1 0 = a}).Nonempty := by
+    ({x : oneSidedMarkovShift M | x.val 0 = a}).Nonempty := by
   have hw : (fun _ : Fin 1 ↦ a) ∈ admissibleWords M 0 := fun k ↦ Fin.elim0 k
   rw [← image_prefix_oneSidedMarkovShift_eq_admissibleWords hrow 0] at hw
   rcases hw with ⟨x, hx, hxa⟩; exact ⟨⟨x, hx⟩, congrFun hxa 0⟩
 
 private theorem oneSided_splice_mem_of_word {M : Matrix A A ℕ}
     (x y : oneSidedMarkovShift M) {n : ℕ} (hn : 1 ≤ n) {r : ℕ} (hr : 1 ≤ r)
-    {w : Fin (r + 1) → A} (hw : w ∈ admissibleWordsBetween M r (x.1 (n - 1)) (y.1 0)) :
+    {w : Fin (r + 1) → A} (hw : w ∈ admissibleWordsBetween M r (x.val (n - 1)) (y.val 0)) :
     ∃ z : oneSidedMarkovShift M,
-      (∀ j < n, z.1 j = x.1 j) ∧
+      (∀ j < n, z.val j = x.val j) ∧
         ((oneSidedMarkovShift M).restrictShift 1)^[n - 1 + r] z = y := by
-  let u : ℤ → A := fun m ↦ x.1 m.toNat; let v : ℤ → A := fun m ↦ y.1 m.toNat
+  let u : ℤ → A := fun m ↦ x.val m.toNat; let v : ℤ → A := fun m ↦ y.val m.toNat
   let s : ℤ := ((n - 1 : ℕ) : ℤ)
   have hw' : w ∈ admissibleWordsBetween M r (u s) (v 0) := by simpa [u, v, s] using hw
   refine ⟨⟨fun j ↦ spliceSeq (s := s) u w v (j : ℤ), fun j ↦ ?_⟩, fun j hj ↦ ?_, ?_⟩
   · simpa [Nat.cast_add, Nat.cast_one] using spliceSeq_step (b := 0) hr
       (fun m hm0 _ ↦ by
         obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hm0
-        simpa [u, show ((k : ℤ) + 1).toNat = k + 1 by omega] using x.2 k)
+        simpa [u, show ((k : ℤ) + 1).toNat = k + 1 by omega] using x.property k)
       (fun m hm0 ↦ by
         obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hm0
-        simpa [v, show ((k : ℤ) + 1).toNat = k + 1 by omega] using y.2 k)
+        simpa [v, show ((k : ℤ) + 1).toNat = k + 1 by omega] using y.property k)
       hw' (Int.natCast_nonneg j)
   · simpa [u] using spliceSeq_left (v := v) hw'.2.1 (by omega : (j : ℤ) ≤ s)
   · apply Subtype.ext; rw [coe_iterate_restrictShift, smul_eq_mul, mul_one]
@@ -815,39 +826,39 @@ private theorem oneSided_splice_mem_of_word {M : Matrix A A ℕ}
 
 private theorem twoSided_splice_mem_of_word {M : Matrix A A ℕ}
     (x y : twoSidedMarkovShift M) {L r : ℕ} (hr : 1 ≤ r)
-    {w : Fin (r + 1) → A} (hw : w ∈ admissibleWordsBetween M r (x.1 (L : ℤ)) (y.1 (-(L : ℤ)))) :
+    {w : Fin (r + 1) → A} (hw : w ∈ admissibleWordsBetween M r (x.val (L : ℤ)) (y.val (-(L : ℤ)))) :
     ∃ z : twoSidedMarkovShift M,
-      (∀ m : ℤ, -(L : ℤ) ≤ m → m ≤ (L : ℤ) → z.1 m = x.1 m) ∧
+      (∀ m : ℤ, -(L : ℤ) ≤ m → m ≤ (L : ℤ) → z.val m = x.val m) ∧
       ∀ m : ℤ, -(L : ℤ) ≤ m → m ≤ (L : ℤ) →
-        (((twoSidedMarkovShift M).restrictShift 1)^[2 * L + r] z).1 m = y.1 m := by
-  let v : ℤ → A := fun d ↦ y.1 (d - (L : ℤ))
-  have hw' : w ∈ admissibleWordsBetween M r (x.1 (L : ℤ)) (v 0) := by simpa [v] using hw
-  refine ⟨⟨spliceSeq (s := (L : ℤ)) x.1 w v, fun m ↦ spliceSeq_step (b := m) hr
-    (fun k _ _ ↦ x.2 k)
-    (fun d _ ↦ by simpa [v, show d + 1 - (L : ℤ) = (d - (L : ℤ)) + 1 by omega] using y.2 _)
+        (((twoSidedMarkovShift M).restrictShift 1)^[2 * L + r] z).val m = y.val m := by
+  let v : ℤ → A := fun d ↦ y.val (d - (L : ℤ))
+  have hw' : w ∈ admissibleWordsBetween M r (x.val (L : ℤ)) (v 0) := by simpa [v] using hw
+  refine ⟨⟨spliceSeq (s := (L : ℤ)) x.val w v, fun m ↦ spliceSeq_step (b := m) hr
+    (fun k _ _ ↦ x.property k)
+    (fun d _ ↦ by simpa [v, show d + 1 - (L : ℤ) = (d - (L : ℤ)) + 1 by omega] using y.property _)
     hw' le_rfl⟩, fun m _ hhi ↦ spliceSeq_left hw'.2.1 hhi, fun m hlo _ ↦ ?_⟩
   rw [coe_iterate_restrictShift, nsmul_one, shift_apply]
   have heq : ((2 * L + r : ℕ) : ℤ) + m = (L : ℤ) + (r : ℤ) + (m + (L : ℤ)) := by omega
   dsimp only; rw [heq, spliceSeq_right hw'.2.2 (by omega : 0 ≤ m + (L : ℤ))]
-  exact congrArg y.1 (by omega)
+  exact congrArg y.val (by omega)
 end PosPreimageMarkov
 section FiniteAlphabetMixing
 variable {A : Type*} [Fintype A] [TopologicalSpace A] [DiscreteTopology A]
 private theorem word_nonempty_of_cylinder_hit {M : Matrix A A ℕ} (hM : M.IsZeroOne)
-    {k : ℕ} {a b : A} {z : oneSidedMarkovShift M} (hz0 : z.1 0 = a)
-    (hzk : (((oneSidedMarkovShift M).restrictShift 1)^[k] z).1 0 = b) :
+    {k : ℕ} {a b : A} {z : oneSidedMarkovShift M} (hz0 : z.val 0 = a)
+    (hzk : (((oneSidedMarkovShift M).restrictShift 1)^[k] z).val 0 = b) :
     0 < (M.natPow k) a b := by
   rw [coe_iterate_restrictShift, smul_eq_mul, mul_one, shift_apply, add_zero] at hzk
   exact (natPow_pos_iff_admissibleWordsBetween_nonempty hM k a b).mpr
-    ⟨fun i ↦ z.1 i.1, ⟨fun j ↦ z.2 j.1, hz0, hzk⟩⟩
+    ⟨fun i ↦ z.val i.val, ⟨fun j ↦ z.property j.val, hz0, hzk⟩⟩
 
 private theorem splice_into_twoSided_windows {M : Matrix A A ℕ} (hM : M.IsZeroOne)
     {U V : Set (twoSidedMarkovShift M)} {x y : twoSidedMarkovShift M} {L : ℕ}
     (hU : ∀ z : twoSidedMarkovShift M,
-      (∀ m : ℤ, -(L : ℤ) ≤ m → m ≤ (L : ℤ) → z.1 m = x.1 m) → z ∈ U)
+      (∀ m : ℤ, -(L : ℤ) ≤ m → m ≤ (L : ℤ) → z.val m = x.val m) → z ∈ U)
     (hV : ∀ z : twoSidedMarkovShift M,
-      (∀ m : ℤ, -(L : ℤ) ≤ m → m ≤ (L : ℤ) → z.1 m = y.1 m) → z ∈ V)
-    {r : ℕ} (hr : 1 ≤ r) (hpos : 0 < (M.natPow r) (x.1 (L : ℤ)) (y.1 (-(L : ℤ)))) :
+      (∀ m : ℤ, -(L : ℤ) ≤ m → m ≤ (L : ℤ) → z.val m = y.val m) → z ∈ V)
+    {r : ℕ} (hr : 1 ≤ r) (hpos : 0 < (M.natPow r) (x.val (L : ℤ)) (y.val (-(L : ℤ)))) :
     (U ∩ ((twoSidedMarkovShift M).restrictShift 1)^[2 * L + r] ⁻¹' V).Nonempty := by
   obtain ⟨w, hw⟩ := (natPow_pos_iff_admissibleWordsBetween_nonempty hM r _ _).mp hpos
   obtain ⟨z, hz_U, hz_V⟩ := twoSided_splice_mem_of_word x y hr hw
@@ -867,7 +878,7 @@ theorem isTopologicallyTransitive_oneSidedMarkovShift_iff {M : Matrix A A ℕ} (
       (oneSidedTimeZeroCylinder_isOpen M b) (oneSidedTimeZeroCylinder_nonempty hrow b)
     exact ⟨k, hk, word_nonempty_of_cylinder_hit hM hz0 hzk⟩
   · obtain ⟨n, hn, hU_sub⟩ := exists_prefix_subset_of_isOpen hU hxU
-    obtain ⟨r, hr, hpos⟩ := hirr (x.1 (n - 1)) (y.1 0)
+    obtain ⟨r, hr, hpos⟩ := hirr (x.val (n - 1)) (y.val 0)
     obtain ⟨w, hw⟩ := (natPow_pos_iff_admissibleWordsBetween_nonempty hM r _ _).mp hpos
     obtain ⟨z, hz_pre, hz_iter⟩ := oneSided_splice_mem_of_word x y hn hr hw
     exact ⟨n - 1 + r, by omega, z, hU_sub z hz_pre, by simpa [hz_iter] using hyV⟩
@@ -892,7 +903,7 @@ theorem isTopologicallyMixing_oneSidedMarkovShift_iff {M : Matrix A A ℕ} (hM :
     have hrow_pos : ∀ a : A, ∃ c : A, 0 < M a c := fun a ↦ let ⟨c, hc⟩ := hrow a; ⟨c, by omega⟩
     refine ⟨n - 1 + K, fun k hk ↦ ?_⟩; let r : ℕ := k - (n - 1)
     have hpos :=
-      Matrix.natPow_pos_of_le_of_row_pos hposK hrow_pos (by omega : K ≤ r) (x.1 (n - 1)) (y.1 0)
+      Matrix.natPow_pos_of_le_of_row_pos hposK hrow_pos (by omega : K ≤ r) (x.val (n - 1)) (y.val 0)
     obtain ⟨w, hw⟩ := (natPow_pos_iff_admissibleWordsBetween_nonempty hM r _ _).mp hpos
     obtain ⟨z, hz_pre, hz_iter⟩ := oneSided_splice_mem_of_word x y hn (by omega) hw
     rw [show n - 1 + r = k by omega] at hz_iter
@@ -913,7 +924,7 @@ theorem isTopologicallyTransitive_twoSidedMarkovShift_iff {M : Matrix A A ℕ} (
   obtain ⟨L₁, hL₁, hU_sub⟩ := exists_symm_window_subset_of_isOpen hU hxU
   obtain ⟨L₂, _, hV_sub⟩ := exists_symm_window_subset_of_isOpen hV hyV
   let L : ℕ := max L₁ L₂; have hL : 1 ≤ L := le_trans hL₁ (le_max_left _ _)
-  obtain ⟨r, hr, hpos⟩ := hirr (x.1 (L : ℤ)) (y.1 (-(L : ℤ)))
+  obtain ⟨r, hr, hpos⟩ := hirr (x.val (L : ℤ)) (y.val (-(L : ℤ)))
   exact ⟨2 * L + r, by omega, splice_into_twoSided_windows hM
     (fun z hz ↦ hU_sub z fun m h1 h2 ↦ hz m (by omega) (by omega))
     (fun z hz ↦ hV_sub z fun m h1 h2 ↦ hz m (by omega) (by omega)) hr hpos⟩
@@ -939,7 +950,7 @@ theorem isTopologicallyMixing_twoSidedMarkovShift_iff {M : Matrix A A ℕ} (hM :
     (fun z hz ↦ hU_sub z fun m h1 h2 ↦ hz m (by omega) (by omega))
     (fun z hz ↦ hV_sub z fun m h1 h2 ↦ hz m (by omega) (by omega)) (by omega : 1 ≤ r)
     (Matrix.natPow_pos_of_le_of_row_pos hposK hrow_pos (by omega : K ≤ r)
-      (x.1 (L : ℤ)) (y.1 (-(L : ℤ))))
+      (x.val (L : ℤ)) (y.val (-(L : ℤ))))
   rwa [show 2 * L + r = k by omega] at hhit
 end FiniteAlphabetMixing
 section BoolSeparationWitnesses

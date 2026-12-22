@@ -59,6 +59,12 @@ All declarations below reside in `namespace PaperLib.Optimization.TravelingSales
   `PaperLib.Optimization.TravelingSalesman.isAssignmentILPFeasible_fin4TwoCycleMatrix`,
   `PaperLib.Optimization.TravelingSalesman.not_satisfiesOutCutset_fin4TwoCycleMatrix`,
   `PaperLib.Optimization.TravelingSalesman.tourCost_fin4TwoCycleMatrix_lt_of_isTourILPFeasible`.
+
+## References
+
+* Xiaotong Guo, Baichuan Mo, Qingyi Wang, *Amazon Last-Mile Delivery Trajectory Prediction Using
+  Hierarchical TSP with Customized Cost Matrix*, arXiv:2302.02102 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

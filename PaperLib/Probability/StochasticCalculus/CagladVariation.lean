@@ -31,6 +31,11 @@ variation with $f(0) = 0$, proved under standard Lean axioms.
 - `ProbabilityTheory.cagladContPos`, `ProbabilityTheory.cagladContNeg`,
   `ProbabilityTheory.cagladContPosStieltjes`, `ProbabilityTheory.cagladContNegStieltjes`:
   continuous monotone parts bundled as atomless `StieltjesFunction ℝ≥0` integrators.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

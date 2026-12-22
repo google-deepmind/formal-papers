@@ -48,18 +48,18 @@ countable nonempty upward-directed preorders, and the Tukey structure of the cou
 
 ## Source correspondence
 
-- `\label{def:countably_directed_and_countable_subsets}`: `PaperLib.Order.IsCountablyDirected`,
+- `PaperLib.Order.IsCountablyDirected`,
   `PaperLib.Order.isCountablyDirected_iff`, `PaperLib.Order.isCountablyDirected_iff_bddAbove`,
   `PaperLib.Order.IsCountablyDirected.bddAbove`, `PaperLib.Order.CountableSubsetPoset`,
   `PaperLib.Order.CountableSubsetPoset.ofCountable`.
-- `\label{prop:countably_directed_closure}`: `PaperLib.Order.IsCountablyDirected.nonempty`,
+- `PaperLib.Order.IsCountablyDirected.nonempty`,
   `PaperLib.Order.IsCountablyDirected.instIsDirectedOrder`,
   `PaperLib.Order.instIsCountablyDirectedOfOrderTop`,
   `PaperLib.Order.instIsCountablyDirectedProd`,
   `PaperLib.Order.IsTukeyQuotient.isCountablyDirected`,
   `PaperLib.Order.TukeyGe.isCountablyDirected`,
   `PaperLib.Order.TukeyEquiv.isCountablyDirected_iff`.
-- `\label{thm:countably_directed_iff_not_tukey_nat}`:
+-
   `PaperLib.Order.not_isCountablyDirected_nat`,
   `PaperLib.Order.exists_not_isCountablyDirected_nontrivial`,
   `PaperLib.Order.isCountablyDirected_iff_not_tukeyGe_nat`,
@@ -67,7 +67,7 @@ countable nonempty upward-directed preorders, and the Tukey structure of the cou
   `PaperLib.Order.tukeyGe_nat_of_countable_isDirectedOrder`,
   `PaperLib.Order.tukeyEquiv_nat_of_countable_noTopOrder` (with finite-subset upper bounds
   supplied by Mathlib's `Set.Finite.bddAbove`).
-- `\label{thm:countable_subset_poset_and_finset_nat}`:
+-
   `PaperLib.Order.instSetLikeCountableSubsetPoset`,
   `PaperLib.Order.CountableSubsetPoset.ofCountable`,
   `PaperLib.Order.instPartialOrderCountableSubsetPoset`,
@@ -164,7 +164,7 @@ theorem IsTukeyQuotient.isCountablyDirected {P Q : Type*} [Preorder P] [Preorder
     [IsCountablyDirected P] {φ : P → Q} (hφ : IsTukeyQuotient φ) : IsCountablyDirected Q where
   bddAbove_of_countable B hB := by
     rw [isTukeyQuotient_iff_forall_exists_le] at hφ
-    choose f hf using fun b : B ↦ hφ b.1
+    choose f hf using fun b : B ↦ hφ b.val
     have : Countable B := hB.to_subtype
     rcases IsCountablyDirected.bddAbove (Set.countable_range f) with ⟨u, hu⟩
     exact ⟨φ u, fun b hb ↦ hf ⟨b, hb⟩ u (hu (Set.mem_range_self (f := f) ⟨b, hb⟩))⟩
@@ -314,12 +314,12 @@ theorem CountableSubsetPoset.ext {X : Type*} {C₁ C₂ : CountableSubsetPoset X
 @[simp]
 theorem CountableSubsetPoset.countable_coe {X : Type*} (C : CountableSubsetPoset X) :
     (C : Set X).Countable :=
-  C.2
+  C.property
 
 /-- Join-semilattice structure on `CountableSubsetPoset X` given by binary union. -/
 instance instSemilatticeSupCountableSubsetPoset (X : Type*) :
     SemilatticeSup (CountableSubsetPoset X) where
-  sup C₁ C₂ := ⟨(C₁ : Set X) ∪ (C₂ : Set X), C₁.2.union C₂.2⟩
+  sup C₁ C₂ := ⟨(C₁ : Set X) ∪ (C₂ : Set X), C₁.property.union C₂.property⟩
   le_sup_left _ _ := Set.subset_union_left
   le_sup_right _ _ := Set.subset_union_right
   sup_le _ _ _ := Set.union_subset
@@ -367,12 +367,12 @@ theorem CountableSubsetPoset.default_eq_bot (X : Type*) :
 element of `CountableSubsetPoset X`. -/
 @[expose] def CountableSubsetPoset.biUnion {X : Type*} (A : Set (CountableSubsetPoset X))
     (hA : A.Countable) : CountableSubsetPoset X :=
-  ⟨⋃ C ∈ A, (C : Set X), hA.biUnion fun C _ ↦ C.2⟩
+  ⟨⋃ C ∈ A, (C : Set X), hA.biUnion fun C _ ↦ C.property⟩
 
 /-- Definitional unfolding of `CountableSubsetPoset.biUnion`. -/
 lemma CountableSubsetPoset.biUnion_def {X : Type*} (A : Set (CountableSubsetPoset X))
     (hA : A.Countable) :
-    CountableSubsetPoset.biUnion A hA = ⟨⋃ C ∈ A, (C : Set X), hA.biUnion fun C _ ↦ C.2⟩ :=
+    CountableSubsetPoset.biUnion A hA = ⟨⋃ C ∈ A, (C : Set X), hA.biUnion fun C _ ↦ C.property⟩ :=
   rfl
 
 /-- The underlying set of `CountableSubsetPoset.biUnion A hA` is the union of the sets in `A`. -/
@@ -437,11 +437,11 @@ theorem not_tukeyGe_countableSubsetPoset_nat (X : Type*) :
 `CountableSubsetPoset Y` induced by any function $f : X \to Y$. -/
 @[expose] def CountableSubsetPoset.map {X Y : Type*} (f : X → Y) (C : CountableSubsetPoset X) :
     CountableSubsetPoset Y :=
-  ⟨f '' (C : Set X), C.2.image f⟩
+  ⟨f '' (C : Set X), C.property.image f⟩
 
 /-- Definitional unfolding of `CountableSubsetPoset.map`. -/
 lemma CountableSubsetPoset.map_def {X Y : Type*} (f : X → Y) (C : CountableSubsetPoset X) :
-    CountableSubsetPoset.map f C = ⟨f '' (C : Set X), C.2.image f⟩ :=
+    CountableSubsetPoset.map f C = ⟨f '' (C : Set X), C.property.image f⟩ :=
   rfl
 
 /-- The underlying set of `CountableSubsetPoset.map f C` is the image `f '' C`. -/

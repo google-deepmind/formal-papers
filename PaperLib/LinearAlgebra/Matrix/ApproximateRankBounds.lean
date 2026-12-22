@@ -615,7 +615,7 @@ $M \in M_{m \times n}(K)$ (with `n` finite) and every $t \in \mathbb{N}$,
 $$
   \mathrm{rank}(M^{\circ t}) \le \binom{\mathrm{rank}(M) + t - 1}{t}.
 $$ -/
-theorem rank_entrywisePow_le_choose {K m n : Type*} [Field K] [Fintype n]
+theorem rank_entrywisePow_le_choose {K m n : Type*} [Field K] [Finite n]
     (M : Matrix m n K) (t : ℕ) :
     (M.entrywisePow t).rank ≤ (M.rank + t - 1).choose t := by
   classical
@@ -626,9 +626,9 @@ theorem rank_entrywisePow_le_choose {K m n : Type*} [Field K] [Fintype n]
   let fiberCard (s : Sym (Fin r) t) : K :=
     ((Finset.univ.filter fun g : Fin t → Fin r ↦ toSym g = s).card : K)
   let L' : Matrix m (Sym (Fin r) t) K := Matrix.of fun i s ↦
-    fiberCard s * (s.1.map fun l ↦ L i l).prod
+    fiberCard s * (s.val.map fun l ↦ L i l).prod
   let R' : Matrix (Sym (Fin r) t) n K := Matrix.of fun s j ↦
-    (s.1.map fun l ↦ R l j).prod
+    (s.val.map fun l ↦ R l j).prod
   have hfac : M.entrywisePow t = L' * R' := by
     ext i j
     rw [entrywisePow_apply, hM, Matrix.mul_apply, Matrix.mul_apply]
@@ -639,7 +639,7 @@ theorem rank_entrywisePow_le_choose {K m n : Type*} [Field K] [Fintype n]
     rw [hpow]
     have hsplit : ∀ g : Fin t → Fin r,
         ∏ a : Fin t, (L i (g a) * R (g a) j) =
-          ((toSym g).1.map fun l ↦ L i l).prod * ((toSym g).1.map fun l ↦ R l j).prod := by
+          ((toSym g).val.map fun l ↦ L i l).prod * ((toSym g).val.map fun l ↦ R l j).prod := by
       intro g
       rw [Finset.prod_mul_distrib]
       congr 1
@@ -652,8 +652,8 @@ theorem rank_entrywisePow_le_choose {K m n : Type*} [Field K] [Fintype n]
       (g := toSym) (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     have hconst : ∀ g ∈ Finset.univ.filter (fun g : Fin t → Fin r ↦ toSym g = s),
-        ((toSym g).1.map fun l ↦ L i l).prod * ((toSym g).1.map fun l ↦ R l j).prod =
-          (s.1.map fun l ↦ L i l).prod * (s.1.map fun l ↦ R l j).prod := by
+        ((toSym g).val.map fun l ↦ L i l).prod * ((toSym g).val.map fun l ↦ R l j).prod =
+          (s.val.map fun l ↦ L i l).prod * (s.val.map fun l ↦ R l j).prod := by
       intro g hg
       rw [(Finset.mem_filter.mp hg).2]
     rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul]
@@ -808,7 +808,7 @@ private lemma choose_le_exp_mul_div_pow (N k : ℕ) (hk : 0 < k) :
   have h1 : (N.choose k : ℝ) ≤ (N : ℝ) ^ k / (k.factorial : ℝ) :=
     Nat.choose_le_pow_div k N
   have h2 : (k : ℝ) ^ k / (k.factorial : ℝ) ≤ (Real.exp 1) ^ k := by
-    rw [← Real.exp_nat_mul, mul_one]
+    rw [← Real.exp_natCast_mul, mul_one]
     exact Real.pow_div_factorial_le_exp (x := (k : ℝ)) (Nat.cast_nonneg k) k
   have hrew : (N : ℝ) ^ k / (k.factorial : ℝ) =
       ((N : ℝ) / (k : ℝ)) ^ k * ((k : ℝ) ^ k / (k.factorial : ℝ)) := by
@@ -885,7 +885,7 @@ theorem alon_perturbed_identity_rank_gt_card
       have := (div_le_iff₀ (show (0 : ℝ) < 2 * lam by positivity)).mp ht_ge
       linarith
     have hexp_eq : (ε ^ t) ^ 2 = Real.exp (-(2 * (t : ℝ) * lam)) := by
-      rw [← pow_mul, ← Real.exp_log hε₀, ← Real.exp_nat_mul, hlogε]
+      rw [← pow_mul, ← Real.exp_log hε₀, ← Real.exp_natCast_mul, hlogε]
       congr 1
       push_cast
       ring
@@ -1020,7 +1020,7 @@ theorem exists_entrywisePow_rank_increase_witness :
     ∃ M : Matrix (Fin 3) (Fin 3) ℝ,
       M.rank = 2 ∧ (M.entrywisePow 2).rank = 3 ∧
         (M.entrywisePow 2).rank = (M.rank + 2 - 1).choose 2 := by
-  let x : Fin 3 → ℝ := fun i ↦ (i.1 : ℝ)
+  let x : Fin 3 → ℝ := fun i ↦ (i.val : ℝ)
   let M : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j ↦ x i + x j
   have hM_le2 : M.rank ≤ 2 := by
     have hdecomp : M = Matrix.vecMulVec x (fun _ ↦ 1) + Matrix.vecMulVec (fun _ ↦ 1) x := by

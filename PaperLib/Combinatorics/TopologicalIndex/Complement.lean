@@ -61,6 +61,11 @@ finite simple graphs `G : SimpleGraph V`:
   `SimpleGraph.firstZagrebIndex_cycleFour_sup_edge_fin_four`,
   `SimpleGraph.secondZagrebIndex_cycleFour_sup_edge_fin_four`,
   `SimpleGraph.four_mul_card_edgeFinset_sq_lt_card_mul_firstZagrebIndex_pathGraph_three`.
+
+## References
+
+* Batmend Horoldagva, Kinkar Chandra Das, *On Zagreb indices of graphs*, arXiv:2305.05878 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

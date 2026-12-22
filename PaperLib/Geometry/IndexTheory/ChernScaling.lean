@@ -142,7 +142,8 @@ private theorem normal_grad_hasFDerivAt
     have h1 : fderiv ℝ (fun y : E ↦ G y i) 0 v =
         mfderiv (𝓡 (2 * r)) 𝓘(ℝ) (g_i ∘ q) 0 v := by
       rw [← mvfderiv_eq_fderiv_apply (fun y : E ↦ G y i) 0 v]
-      exact mvfderiv_apply_eq_mfderiv_apply (g_i ∘ q) 0 v
+      exact (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (g_i ∘ q) 0 v).trans
+        (NormedSpace.fromTangentSpace_apply _ _)
     have h2 : mfderiv (𝓡 (2 * r)) 𝓘(ℝ) (g_i ∘ q) 0 v =
         mfderiv (𝓡 (2 * r)) 𝓘(ℝ) g_i (q 0) (mfderiv (𝓡 (2 * r)) (𝓡 (2 * r)) q 0 v) :=
       ContinuousLinearMap.ext_iff.mp
@@ -155,7 +156,8 @@ private theorem normal_grad_hasFDerivAt
           mvfderiv (𝓡 (2 * r)) g_i p (b.repr.symm v) := by
       intro x hx
       subst hx
-      exact (mvfderiv_apply_eq_mfderiv_apply g_i x (b.repr.symm v)).symm
+      exact ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply g_i x (b.repr.symm v)).trans
+        (NormedSpace.fromTangentSpace_apply _ _)).symm
     exact h1.trans (h2.trans (h3a.trans (h3b (q 0) hq0)))
   rw [hchain]
   have hgrad_diff : MDiffAt (T% (Manifold.mgradient (𝓡 (2 * r)) f)) p :=
@@ -171,7 +173,8 @@ private theorem normal_grad_hasFDerivAt
   rw [hei] at hmet
   change mvfderiv (𝓡 (2 * r)) g_i p (b.repr.symm v) = (H v) i
   rw [hmet, ← criticalHessian_apply_eq_inner_covariantDerivative
-    ((hf p).of_le (by simp)) hcrit (isMetricCompatible_leviCivitaConnection (𝓡 (2 * r)))]
+    ((hf p).of_le (by simp)) BoundarylessManifold.isInteriorPoint hcrit
+    (isMetricCompatible_leviCivitaConnection (𝓡 (2 * r)))]
   have hbi : b i = b.repr.symm (bE i) := by
     apply b.repr.injective
     rw [LinearIsometryEquiv.apply_symm_apply]
@@ -522,66 +525,66 @@ private theorem abs_chernPhi_le
       |⟪(leviCivitaConnection (𝓡 (2 * r)) M).curvatureTensor y (v j₁) (v j₂) (e c y),
         e a y⟫| ≤ C_curv) :
     |chernPhi o hr s k y v| ≤
-      (1 / 2 ^ k.1) *
-        ((Nat.factorial (2 * (r - 1 - k.1) + 1 + 2 * k.1) : ℝ) *
+      (1 / 2 ^ k.val) *
+        ((Nat.factorial (2 * (r - 1 - k.val) + 1 + 2 * k.val) : ℝ) *
           ((Nat.factorial (2 * r) : ℝ) *
-            (B_θ ^ (2 * (r - 1 - k.1) + 1) * C_curv ^ k.1))) := by
+            (B_θ ^ (2 * (r - 1 - k.val) + 1) * C_curv ^ k.val))) := by
   rw [chernPhi_eq_chernPhiFrame_at o hr s e k y b_y hb_or he_eq, chernPhiFrame_apply]
-  rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 / 2 ^ k.1)]
+  rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 / 2 ^ k.val)]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   have hsign_abs {n : ℕ} (τ₀ : Equiv.Perm (Fin n)) : |(Equiv.Perm.sign τ₀ : ℝ)| = 1 := by
     rcases Int.units_eq_one_or (Equiv.Perm.sign τ₀) with h | h <;> simp [h]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  calc ∑ τ : Equiv.Perm (Fin (2 * (r - 1 - k.1) + 1 + 2 * k.1)), |_ * _|
-      ≤ ∑ _τ : Equiv.Perm (Fin (2 * (r - 1 - k.1) + 1 + 2 * k.1)),
+  calc ∑ τ : Equiv.Perm (Fin (2 * (r - 1 - k.val) + 1 + 2 * k.val)), |_ * _|
+      ≤ ∑ _τ : Equiv.Perm (Fin (2 * (r - 1 - k.val) + 1 + 2 * k.val)),
           ((Nat.factorial (2 * r) : ℝ) *
-            (B_θ ^ (2 * (r - 1 - k.1) + 1) * C_curv ^ k.1)) := by
+            (B_θ ^ (2 * (r - 1 - k.val) + 1) * C_curv ^ k.val)) := by
         refine Finset.sum_le_sum fun τ _ ↦ ?_
         rw [abs_mul, hsign_abs τ, one_mul]
         refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
         calc ∑ σ : Equiv.Perm (Fin (2 * r)), |_ * _|
             ≤ ∑ _σ : Equiv.Perm (Fin (2 * r)),
-                (B_θ ^ (2 * (r - 1 - k.1) + 1) * C_curv ^ k.1) := by
+                (B_θ ^ (2 * (r - 1 - k.val) + 1) * C_curv ^ k.val) := by
               refine Finset.sum_le_sum fun σ _ ↦ ?_
               rw [abs_mul, hsign_abs σ, one_mul, abs_mul, abs_mul, Finset.abs_prod,
                 Finset.abs_prod]
               have hprod1 :
-                  (∏ j : Fin (2 * (r - 1 - k.1) + 1),
+                  (∏ j : Fin (2 * (r - 1 - k.val) + 1),
                     |⟪(leviCivitaConnection (𝓡 (2 * r)) M) s y
-                      ((v ∘ Fin.cast (by have := k.isLt; omega)) (τ (Fin.castAdd (2 * k.1) j))),
-                      e (σ ⟨j.1 + 1, by have := j.isLt; omega⟩) y⟫|) ≤
-                  B_θ ^ (2 * (r - 1 - k.1) + 1) := by
-                calc _ ≤ ∏ _j : Fin (2 * (r - 1 - k.1) + 1), B_θ :=
+                      ((v ∘ Fin.cast (by have := k.isLt; omega)) (τ (Fin.castAdd (2 * k.val) j))),
+                      e (σ ⟨j.val + 1, by have := j.isLt; omega⟩) y⟫|) ≤
+                  B_θ ^ (2 * (r - 1 - k.val) + 1) := by
+                calc _ ≤ ∏ _j : Fin (2 * (r - 1 - k.val) + 1), B_θ :=
                       Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j _ ↦ hθ _ _
-                  _ = B_θ ^ (2 * (r - 1 - k.1) + 1) := by simp
+                  _ = B_θ ^ (2 * (r - 1 - k.val) + 1) := by simp
               have hprod2 :
-                  (∏ c : Fin k.1,
+                  (∏ c : Fin k.val,
                     |⟪(leviCivitaConnection (𝓡 (2 * r)) M).curvatureTensor y
                       ((v ∘ Fin.cast (by have := k.isLt; omega))
-                        (τ (Fin.natAdd (2 * (r - 1 - k.1) + 1)
-                          ⟨2 * c.1, by have := c.isLt; omega⟩)))
+                        (τ (Fin.natAdd (2 * (r - 1 - k.val) + 1)
+                          ⟨2 * c.val, by have := c.isLt; omega⟩)))
                       ((v ∘ Fin.cast (by have := k.isLt; omega))
-                        (τ (Fin.natAdd (2 * (r - 1 - k.1) + 1)
-                          ⟨2 * c.1 + 1, by have := c.isLt; omega⟩)))
-                      (e (σ ⟨2 * (r - 1 - k.1) + 1 + 1 + 2 * c.1 + 1,
+                        (τ (Fin.natAdd (2 * (r - 1 - k.val) + 1)
+                          ⟨2 * c.val + 1, by have := c.isLt; omega⟩)))
+                      (e (σ ⟨2 * (r - 1 - k.val) + 1 + 1 + 2 * c.val + 1,
                         by have := c.isLt; omega⟩) y),
-                      e (σ ⟨2 * (r - 1 - k.1) + 1 + 1 + 2 * c.1,
-                        by have := c.isLt; omega⟩) y⟫|) ≤ C_curv ^ k.1 := by
-                calc _ ≤ ∏ _c : Fin k.1, C_curv :=
+                      e (σ ⟨2 * (r - 1 - k.val) + 1 + 1 + 2 * c.val,
+                        by have := c.isLt; omega⟩) y⟫|) ≤ C_curv ^ k.val := by
+                calc _ ≤ ∏ _c : Fin k.val, C_curv :=
                       Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun c _ ↦ hΩ _ _ _ _
-                  _ = C_curv ^ k.1 := by simp
+                  _ = C_curv ^ k.val := by simp
               have hmul1 : |⟪s y, e (σ ⟨0, by omega⟩) y⟫| *
-                  (∏ j : Fin (2 * (r - 1 - k.1) + 1), _) ≤ B_θ ^ (2 * (r - 1 - k.1) + 1) :=
+                  (∏ j : Fin (2 * (r - 1 - k.val) + 1), _) ≤ B_θ ^ (2 * (r - 1 - k.val) + 1) :=
                 (mul_le_mul (hu _) hprod1 (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _)
                   zero_le_one).trans (by rw [one_mul])
               exact mul_le_mul hmul1 hprod2 (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _)
                 (pow_nonneg hB_θ _)
           _ = (Nat.factorial (2 * r) : ℝ) *
-              (B_θ ^ (2 * (r - 1 - k.1) + 1) * C_curv ^ k.1) := by
+              (B_θ ^ (2 * (r - 1 - k.val) + 1) * C_curv ^ k.val) := by
               simp [Fintype.card_perm, Fintype.card_fin]
-    _ = (Nat.factorial (2 * (r - 1 - k.1) + 1 + 2 * k.1) : ℝ) *
+    _ = (Nat.factorial (2 * (r - 1 - k.val) + 1 + 2 * k.val) : ℝ) *
         ((Nat.factorial (2 * r) : ℝ) *
-          (B_θ ^ (2 * (r - 1 - k.1) + 1) * C_curv ^ k.1)) := by
+          (B_θ ^ (2 * (r - 1 - k.val) + 1) * C_curv ^ k.val)) := by
         simp [Fintype.card_perm, Fintype.card_fin]
 
 /-- Pull back `localAnnulusForm` along `z ↦ q (ε • z)` onto `E`: records vanishing outside
@@ -837,8 +840,7 @@ private theorem chernTheta_scaling_props
     have hde := chernTheta_eq_du_add_sum hU_grad b hN hs_sm i hmem_VU
     have hval := DFunLike.congr_fun hde
       ![mfderiv (𝓡 (2 * r)) (𝓡 (2 * r)) (fun ζ : E ↦ q (ε • ζ)) z (bE j)]
-    simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.sum_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hval
+    simp only [add_apply, sum_apply, smul_apply, smul_eq_mul] at hval
     rw [hval]
     congr 1
     · have hqε_d : MDiffAt (fun ζ : E ↦ q (ε • ζ)) z :=
@@ -1047,10 +1049,10 @@ private theorem chernPhi_scaling_props
       ∀ (k : Fin r) (idx : Fin (2 * r - 1) → Fin (2 * r)),
       |chernPhi o hr s k (q (ε • z))
         (fun j ↦ mfderiv (𝓡 (2 * r)) (𝓡 (2 * r)) (fun ζ : E ↦ q (ε • ζ)) z (bE (idx j)))| ≤
-        (1 / 2 ^ k.1) *
-          ((Nat.factorial (2 * (r - 1 - k.1) + 1 + 2 * k.1) : ℝ) *
+        (1 / 2 ^ k.val) *
+          ((Nat.factorial (2 * (r - 1 - k.val) + 1 + 2 * k.val) : ℝ) *
             ((Nat.factorial (2 * r) : ℝ) *
-              (B_θ ^ (2 * (r - 1 - k.1) + 1) * (ε ^ 2 * Mcurv) ^ k.1)))) ∧
+              (B_θ ^ (2 * (r - 1 - k.val) + 1) * (ε ^ 2 * Mcurv) ^ k.val)))) ∧
     (∀ z : E, 1 ≤ ‖z‖ → ‖z‖ ≤ 2 → ∀ (k : Fin r) (idx : Fin (2 * r - 1) → Fin (2 * r)),
       Tendsto (fun ε : ℝ ↦
         chernPhi o hr s k (q (ε • z))
@@ -1079,10 +1081,10 @@ private theorem chernPhi_scaling_props
       (k : Fin r) (idx : Fin (2 * r - 1) → Fin (2 * r)) :
       |chernPhi o hr s k (q (ε • z))
         (fun j ↦ mfderiv (𝓡 (2 * r)) (𝓡 (2 * r)) (fun ζ : E ↦ q (ε • ζ)) z (bE (idx j)))| ≤
-        (1 / 2 ^ k.1) *
-          ((Nat.factorial (2 * (r - 1 - k.1) + 1 + 2 * k.1) : ℝ) *
+        (1 / 2 ^ k.val) *
+          ((Nat.factorial (2 * (r - 1 - k.val) + 1 + 2 * k.val) : ℝ) *
             ((Nat.factorial (2 * r) : ℝ) *
-              (B_θ ^ (2 * (r - 1 - k.1) + 1) * (ε ^ 2 * Mcurv) ^ k.1))) := by
+              (B_θ ^ (2 * (r - 1 - k.val) + 1) * (ε ^ 2 * Mcurv) ^ k.val))) := by
     have hz3 : z ∈ Metric.ball (0 : E) 3 := by rw [mem_ball_zero_iff]; linarith
     have hεz_cl : ε • z ∈ Metric.closedBall (0 : E) (2 * ρ) := by
       rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hε.le]; nlinarith
@@ -1110,24 +1112,24 @@ private theorem chernPhi_scaling_props
           _ ≤ ε ^ 2 * Mcurv := mul_le_mul_of_nonneg_left
             (hMcurv a c (idx j₁) (idx j₂) (ε • z) hεz_cl) (by positivity))
   refine ⟨hphi_eps_bd, fun z hz1 hz2 k idx ↦ ?_⟩
-  by_cases hk : 0 < k.1
+  by_cases hk : 0 < k.val
   · have hzero : chernPhi (stdOrientation r) hr (linearUnitField H) k z
         (fun j ↦ (bE (idx j) : TangentSpace (𝓡 (2 * r)) z)) = 0 := by
       rw [flat_chernPhi_eq_zero_of_pos hr (linearUnitField H) hk z]; rfl
     rw [hzero]
     refine squeeze_zero_norm'
-      (a := fun ε : ℝ ↦ (1 / 2 ^ k.1) *
-        ((Nat.factorial (2 * (r - 1 - k.1) + 1 + 2 * k.1) : ℝ) *
+      (a := fun ε : ℝ ↦ (1 / 2 ^ k.val) *
+        ((Nat.factorial (2 * (r - 1 - k.val) + 1 + 2 * k.val) : ℝ) *
           ((Nat.factorial (2 * r) : ℝ) *
-            (B_θ ^ (2 * (r - 1 - k.1) + 1) * (ε ^ 2 * Mcurv) ^ k.1)))) ?_ ?_
+            (B_θ ^ (2 * (r - 1 - k.val) + 1) * (ε ^ 2 * Mcurv) ^ k.val)))) ?_ ?_
     · filter_upwards [Ioc_mem_nhdsGT hρ_pos] with ε ⟨hε, hερ⟩
       rw [Real.norm_eq_abs]; exact hphi_eps_bd ε hε hερ z hz1 hz2 k idx
-    · have h0 : Tendsto (fun ε : ℝ ↦ (ε ^ 2 * Mcurv) ^ k.1) (𝓝[>] 0) (𝓝 0) := by
+    · have h0 : Tendsto (fun ε : ℝ ↦ (ε ^ 2 * Mcurv) ^ k.val) (𝓝[>] 0) (𝓝 0) := by
         simpa only [id_eq, zero_pow two_ne_zero, zero_mul, zero_pow hk.ne'] using
           (((tendsto_nhdsWithin_of_tendsto_nhds (s := Ioi (0 : ℝ))
-            (tendsto_id (x := 𝓝 (0 : ℝ)))).pow 2).mul_const Mcurv).pow k.1
+            (tendsto_id (x := 𝓝 (0 : ℝ)))).pow 2).mul_const Mcurv).pow k.val
       simpa only [mul_zero] using
-        (((h0.const_mul _).const_mul _).const_mul _).const_mul (1 / 2 ^ k.1)
+        (((h0.const_mul _).const_mul _).const_mul _).const_mul (1 / 2 ^ k.val)
   · have hk0 : k = ⟨0, hr⟩ := Fin.ext (Nat.eq_zero_of_not_pos hk)
     subst hk0
     let constFrame : Fin (2 * r) → Π ζ : E, TangentSpace (𝓡 (2 * r)) ζ := fun i _ ↦ bE i
@@ -1163,7 +1165,7 @@ private theorem chernPhi_scaling_props
                   (Equiv.Perm.sign σ : ℝ) *
                     ((chernU s e (σ ⟨0, by omega⟩) (q (ε • z)) *
                       ∏ j : Fin (2 * (r - 1 - 0) + 1),
-                        chernTheta s e (σ ⟨j.1 + 1, by have := j.isLt; omega⟩) (q (ε • z))
+                        chernTheta s e (σ ⟨j.val + 1, by have := j.isLt; omega⟩) (q (ε • z))
                           ![mfderiv (𝓡 (2 * r)) (𝓡 (2 * r)) (fun ζ : E ↦ q (ε • ζ)) z
                             (bE (idx (Fin.cast (by omega) (τ (Fin.castAdd (2 * 0) j)))))]) *
                       1)) := by
@@ -1189,18 +1191,18 @@ private theorem chernPhi_scaling_props
     · have hθ_eq :
           ⟪(leviCivitaConnection (𝓡 (2 * r)) E) (linearUnitField H) z
             ((v_z ∘ Fin.cast (by omega)) (τ (Fin.castAdd (2 * 0) j))),
-            constFrame (σ ⟨j.1 + 1, by have := j.isLt; omega⟩) z⟫ =
+            constFrame (σ ⟨j.val + 1, by have := j.isLt; omega⟩) z⟫ =
           (fderiv ℝ (fun ζ : E ↦ ‖H ζ‖⁻¹ • H ζ) z
             (bE (idx (Fin.cast (by omega) (τ (Fin.castAdd (2 * 0) j))))))
-            (σ ⟨j.1 + 1, by have := j.isLt; omega⟩) := by
+            (σ ⟨j.val + 1, by have := j.isLt; omega⟩) := by
         rw [hlin_fun]
         have hlc := TauCeti.Manifold.leviCivitaConnection_eq_fderiv_model_space
           (V := s_lin') (x := z) hlin_diff
           (bE (idx (Fin.cast (by omega) (τ (Fin.castAdd (2 * 0) j)))))
-        exact (congrArg (⟪·, bE (σ ⟨j.1 + 1, by have := j.isLt; omega⟩)⟫) hlc).trans
+        exact (congrArg (⟪·, bE (σ ⟨j.val + 1, by have := j.isLt; omega⟩)⟫) hlc).trans
           ((real_inner_comm _ _).trans (EuclideanSpace.basisFun_inner (Fin (2 * r)) ℝ _ _))
       rw [hθ_eq]
-      exact hθ_tendsto z hz1 hz2 (σ ⟨j.1 + 1, by have := j.isLt; omega⟩)
+      exact hθ_tendsto z hz1 hz2 (σ ⟨j.val + 1, by have := j.isLt; omega⟩)
         (idx (Fin.cast (by omega) (τ (Fin.castAdd (2 * 0) j))))
 
 /-- **Local annulus scaling theorem**: around a nondegenerate critical point `p` of a smooth
@@ -1339,10 +1341,10 @@ theorem tendsto_integralTopForm_localAnnulusForm
     exact congrArg (· v_j) hmf
   -- Dominated convergence on `E` with integrable indicator bound on `closedBall 0 2`.
   let B_phi (k : Fin r) : ℝ :=
-    (1 / 2 ^ k.1) *
-      ((Nat.factorial (2 * (r - 1 - k.1) + 1 + 2 * k.1) : ℝ) *
+    (1 / 2 ^ k.val) *
+      ((Nat.factorial (2 * (r - 1 - k.val) + 1 + 2 * k.val) : ℝ) *
         ((Nat.factorial (2 * r) : ℝ) *
-          (B_θ ^ (2 * (r - 1 - k.1) + 1) * (ρ ^ 2 * Mcurv) ^ k.1)))
+          (B_θ ^ (2 * (r - 1 - k.val) + 1) * (ρ ^ 2 * Mcurv) ^ k.val)))
   let B_trans : ℝ := ∑ k : Fin r, |chernCoeff r k| * B_phi k
   let B_all : ℝ :=
     ((Nat.factorial (0 + 1) : ℝ) * (Nat.factorial (2 * r - 1) : ℝ))⁻¹ *
@@ -1401,8 +1403,8 @@ theorem tendsto_integralTopForm_localAnnulusForm
               refine (hphi_eps_bd ε hε hερ z hz1 (mem_closedBall_zero_iff.mp hz2) k idx).trans ?_
               have hε2 : ε ^ 2 * Mcurv ≤ ρ ^ 2 * Mcurv :=
                 mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hε.le hερ 2) hMcurv_nn
-              have hpow : (ε ^ 2 * Mcurv) ^ k.1 ≤ (ρ ^ 2 * Mcurv) ^ k.1 :=
-                pow_le_pow_left₀ (by positivity) hε2 k.1
+              have hpow : (ε ^ 2 * Mcurv) ^ k.val ≤ (ρ ^ 2 * Mcurv) ^ k.val :=
+                pow_le_pow_left₀ (by positivity) hε2 k.val
               dsimp [B_phi]; gcongr
           _ = (Nat.factorial (0 + 1 + (2 * r - 1)) : ℝ) * (Mχ * B_trans) := by
               simp [Fintype.card_perm, Fintype.card_fin]

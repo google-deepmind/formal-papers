@@ -51,7 +51,7 @@ private lemma le_four_mul_card_rpow (ν : SpreadingNorm 𝕜) {p : ℝ}
   have hdecomp : v = (ofRealVec 𝕜 vpR - ofRealVec 𝕜 vnR) +
       (RCLike.I : 𝕜) • (ofRealVec 𝕜 vpI - ofRealVec 𝕜 vnI) := by
     ext k
-    simp only [Finsupp.add_apply, Finsupp.sub_apply, Finsupp.smul_apply, ofRealVec_apply,
+    simp only [add_apply, sub_apply, smul_apply, ofRealVec_apply,
       Finsupp.mapRange_apply, smul_eq_mul, vpR, vnR, vpI, vnI]
     have hre : max (RCLike.re (v k)) 0 - max (-RCLike.re (v k)) 0 = RCLike.re (v k) := by
       rcases le_total 0 (RCLike.re (v k)) with h | h
@@ -66,10 +66,10 @@ private lemma le_four_mul_card_rpow (ν : SpreadingNorm 𝕜) {p : ℝ}
       ν (ofRealVec 𝕜 u) ≤ B * (S.card : ℝ) ^ (1 / p) := by
     intro u hu0 huB
     have hle := ν.mono_ofRealVec (g := B • indicatorVec ℝ S) hu0 (fun k ↦ by
-      simpa [Finsupp.smul_apply] using huB k)
+      simpa [smul_apply] using huB k)
     have hof : ofRealVec 𝕜 (B • indicatorVec ℝ S) = (B : 𝕜) • indicatorVec 𝕜 S := by
       ext k
-      simp only [ofRealVec_apply, Finsupp.smul_apply, smul_eq_mul, indicatorVec_apply]
+      simp only [ofRealVec_apply, smul_apply, smul_eq_mul, indicatorVec_apply]
       split_ifs <;> simp
     rw [hof, ν.smul, RCLike.norm_ofReal, abs_of_nonneg hB, hpow S] at hle
     exact hle
@@ -122,16 +122,16 @@ private def symBlock {M m : ℕ} (ω : Fin M → Fin m) (a : Fin m → 𝕜) : �
 
 private lemma symBlock_apply {M m : ℕ} (ω : Fin M → Fin m) (a : Fin m → 𝕜) (k : ℕ) :
     symBlock ω a k = if hk : k < M then a (ω ⟨k, hk⟩) else 0 := by
-  simp only [symBlock, Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+  simp only [symBlock, sum_apply, smul_apply, Finsupp.single_apply, smul_eq_mul]
   split_ifs with hk
   · rw [Finset.sum_eq_single ⟨k, hk⟩]
     · simp
     · intro r _ hr
-      have hne : (r : ℕ) ≠ k := fun h ↦ hr (Fin.ext h)
+      have hne : k ≠ (r : ℕ) := fun h ↦ hr (Fin.ext h.symm)
       simp [hne]
     · intro h; exact absurd (mem_univ _) h
   · refine Finset.sum_eq_zero fun r _ ↦ ?_
-    have hne : (r : ℕ) ≠ k := by omega
+    have hne : k ≠ (r : ℕ) := by omega
     simp [hne]
 
 private lemma symBlock_zero {M m : ℕ} (ω : Fin M → Fin m) : symBlock ω (0 : Fin m → 𝕜) = 0 := by
@@ -139,15 +139,15 @@ private lemma symBlock_zero {M m : ℕ} (ω : Fin M → Fin m) : symBlock ω (0 
 
 private lemma symBlock_add {M m : ℕ} (ω : Fin M → Fin m) (a b : Fin m → 𝕜) :
     symBlock ω (a + b) = symBlock ω a + symBlock ω b := by
-  ext k; simp only [symBlock_apply, Finsupp.add_apply, Pi.add_apply]; split_ifs <;> simp
+  ext k; simp only [symBlock_apply, add_apply, Pi.add_apply]; split_ifs <;> simp
 
 private lemma symBlock_sub {M m : ℕ} (ω : Fin M → Fin m) (a b : Fin m → 𝕜) :
     symBlock ω (a - b) = symBlock ω a - symBlock ω b := by
-  ext k; simp only [symBlock_apply, Finsupp.sub_apply, Pi.sub_apply]; split_ifs <;> simp
+  ext k; simp only [symBlock_apply, sub_apply, Pi.sub_apply]; split_ifs <;> simp
 
 private lemma symBlock_smul {M m : ℕ} (ω : Fin M → Fin m) (c : 𝕜) (a : Fin m → 𝕜) :
     symBlock ω (c • a) = c • symBlock ω a := by
-  ext k; simp only [symBlock_apply, Finsupp.smul_apply, Pi.smul_apply, smul_eq_mul]
+  ext k; simp only [symBlock_apply, smul_apply, Pi.smul_apply, smul_eq_mul]
   split_ifs <;> simp
 
 private lemma symBlock_comp {M m : ℕ} (ω : Fin M → Fin m) (a : Fin m → 𝕜) (τ : Equiv.Perm (Fin m)) :
@@ -173,7 +173,7 @@ private lemma symNorm_sub_ω_le (ν : SpreadingNorm 𝕜) {p : ℝ} (_hp : 1 ≤
     rw [card_image_of_injective _ Fin.val_injective]; rfl
   have hsupp : (symBlock ω a - symBlock ω' a).support ⊆ S := by
     intro k hk
-    rw [Finsupp.mem_support_iff, Finsupp.sub_apply, symBlock_apply, symBlock_apply] at hk
+    rw [Finsupp.mem_support_iff, sub_apply, symBlock_apply, symBlock_apply] at hk
     by_cases hkM : k < M
     · simp only [hkM, ↓reduceDIte] at hk
       have hne : ω ⟨k, hkM⟩ ≠ ω' ⟨k, hkM⟩ := fun h ↦ hk (by simp [h])
@@ -181,7 +181,7 @@ private lemma symNorm_sub_ω_le (ν : SpreadingNorm 𝕜) {p : ℝ} (_hp : 1 ≤
     · simp only [hkM, ↓reduceDIte, sub_self, ne_eq, not_true_eq_false] at hk
   have hbound : ∀ k, ‖(symBlock ω a - symBlock ω' a) k‖ ≤ 2 * ‖a‖ := by
     intro k
-    rw [Finsupp.sub_apply, symBlock_apply, symBlock_apply]
+    rw [sub_apply, symBlock_apply, symBlock_apply]
     split_ifs with hkM
     · calc ‖a (ω ⟨k, hkM⟩) - a (ω' ⟨k, hkM⟩)‖
           ≤ ‖a (ω ⟨k, hkM⟩)‖ + ‖a (ω' ⟨k, hkM⟩)‖ := norm_sub_le _ _
@@ -583,12 +583,12 @@ private lemma exists_perm_fin_mapDomain_eq {m : ℕ} (a : ℕ →₀ 𝕜) {f : 
     (hf : Function.Injective f)
     (ha : a.support ⊆ range m) (hfa : a.support.image f ⊆ range m) :
     ∃ τ : Equiv.Perm (Fin m),
-      (fun j : Fin m ↦ (a.mapDomain f) j.1) = (fun i : Fin m ↦ a i.1) ∘ τ.symm := by
+      (fun j : Fin m ↦ (a.mapDomain f) j.val) = (fun i : Fin m ↦ a i.val) ∘ τ.symm := by
   classical
-  let A : Finset (Fin m) := univ.filter fun i : Fin m ↦ i.1 ∈ a.support
+  let A : Finset (Fin m) := univ.filter fun i : Fin m ↦ i.val ∈ a.support
   let g : Fin m → Fin m := fun i ↦
     if h : i ∈ A then
-      ⟨f i.1, mem_range.1 (hfa (mem_image_of_mem f (mem_filter.1 h).2))⟩
+      ⟨f i.val, mem_range.1 (hfa (mem_image_of_mem f (mem_filter.1 h).2))⟩
     else i
   let B : Finset (Fin m) := A.image g
   have hg_inj : Set.InjOn g A := by
@@ -600,10 +600,10 @@ private lemma exists_perm_fin_mapDomain_eq {m : ℕ} (a : ℕ →₀ 𝕜) {f : 
     exact Fin.ext (hf heq)
   have hcardAB : A.card = B.card := (card_image_of_injOn hg_inj).symm
   let eAB : {x : Fin m // x ∈ A} ≃ {y : Fin m // y ∈ B} :=
-    Equiv.ofBijective (fun x ↦ ⟨g x.1, mem_image_of_mem g x.2⟩)
-      ⟨fun x₁ x₂ h ↦ Subtype.ext (hg_inj x₁.2 x₂.2 (congrArg Subtype.val h)),
+    Equiv.ofBijective (fun x ↦ ⟨g x.val, mem_image_of_mem g x.property⟩)
+      ⟨fun x₁ x₂ h ↦ Subtype.ext (hg_inj x₁.property x₂.property (congrArg Subtype.val h)),
        fun y ↦ by
-         obtain ⟨x, hx, hgx⟩ := mem_image.1 y.2
+         obtain ⟨x, hx, hgx⟩ := mem_image.1 y.property
          exact ⟨⟨x, hx⟩, Subtype.ext hgx⟩⟩
   let eCompl : {x : Fin m // x ∉ A} ≃ {y : Fin m // y ∉ B} :=
     Fintype.equivOfCardEq (by
@@ -611,46 +611,46 @@ private lemma exists_perm_fin_mapDomain_eq {m : ℕ} (a : ℕ →₀ 𝕜) {f : 
         Fintype.card_coe, Fintype.card_coe, hcardAB])
   let τ : Equiv.Perm (Fin m) :=
     (Equiv.sumCompl (· ∈ A)).symm.trans ((Equiv.sumCongr eAB eCompl).trans (Equiv.sumCompl (· ∈ B)))
-  have hτ_on_A : ∀ i ∈ A, (τ i).1 = f i.1 := by
+  have hτ_on_A : ∀ i ∈ A, (τ i).val = f i.val := by
     intro i hi
-    have hval : τ i = (eAB ⟨i, hi⟩).1 := by
+    have hval : τ i = (eAB ⟨i, hi⟩).val := by
       change (Equiv.sumCompl (· ∈ B))
         ((Equiv.sumCongr eAB eCompl) ((Equiv.sumCompl (· ∈ A)).symm i)) = _
       simp [Equiv.sumCompl_symm_apply_of_pos hi]
     rw [hval]
-    change (g i).1 = f i.1
+    change (g i).val = f i.val
     simp only [g, hi, ↓reduceDIte]
   have hτ_mem_B : ∀ j : Fin m, τ.symm j ∈ A ↔ j ∈ B := by
     intro j
     constructor
     · intro hA
-      have hval : τ (τ.symm j) = (eAB ⟨τ.symm j, hA⟩).1 := by
+      have hval : τ (τ.symm j) = (eAB ⟨τ.symm j, hA⟩).val := by
         change (Equiv.sumCompl (· ∈ B))
           ((Equiv.sumCongr eAB eCompl) ((Equiv.sumCompl (· ∈ A)).symm (τ.symm j))) = _
         simp [Equiv.sumCompl_symm_apply_of_pos hA]
       rw [Equiv.apply_symm_apply] at hval
-      rw [hval]; exact (eAB ⟨τ.symm j, hA⟩).2
+      rw [hval]; exact (eAB ⟨τ.symm j, hA⟩).property
     · intro hB
-      have hval : τ.symm j = (eAB.symm ⟨j, hB⟩).1 := by
+      have hval : τ.symm j = (eAB.symm ⟨j, hB⟩).val := by
         change (Equiv.sumCompl (· ∈ A))
           ((Equiv.sumCongr eAB.symm eCompl.symm) ((Equiv.sumCompl (· ∈ B)).symm j)) = _
         simp [Equiv.sumCompl_symm_apply_of_pos hB]
-      rw [hval]; exact (eAB.symm ⟨j, hB⟩).2
+      rw [hval]; exact (eAB.symm ⟨j, hB⟩).property
   refine ⟨τ, funext fun j ↦ ?_⟩
   dsimp only [Function.comp_apply]
   by_cases hjB : j ∈ B
   · have hiA : τ.symm j ∈ A := (hτ_mem_B j).2 hjB
-    have hfj : f (τ.symm j).1 = j.1 := by
+    have hfj : f (τ.symm j).val = j.val := by
       have h := hτ_on_A (τ.symm j) hiA
       simpa using h.symm
     rw [← hfj, Finsupp.mapDomain_apply_of_injective hf]
   · have hi_notA : τ.symm j ∉ A := fun h ↦ hjB ((hτ_mem_B j).1 h)
-    have ha0 : a (τ.symm j).1 = 0 := by
+    have ha0 : a (τ.symm j).val = 0 := by
       by_contra hne
       exact hi_notA (mem_filter.2 ⟨mem_univ _, Finsupp.mem_support_iff.2 hne⟩)
-    have hmap0 : (a.mapDomain f) j.1 = 0 := by
+    have hmap0 : (a.mapDomain f) j.val = 0 := by
       by_contra hne
-      have hmem : j.1 ∈ (a.mapDomain f).support := Finsupp.mem_support_iff.2 hne
+      have hmem : j.val ∈ (a.mapDomain f).support := Finsupp.mem_support_iff.2 hne
       have hsub := Finsupp.mapDomain_support hmem
       obtain ⟨k, hk, hfk⟩ := mem_image.1 hsub
       have hkm : k < m := mem_range.1 (ha hk)
@@ -662,7 +662,7 @@ private lemma exists_perm_fin_mapDomain_eq {m : ℕ} (a : ℕ →₀ 𝕜) {f : 
       exact hjB (hgk ▸ mem_image_of_mem g hkA)
     rw [hmap0, ha0]
 
-private def restrFin (m : ℕ) (a : ℕ →₀ 𝕜) : Fin (m + 1) → 𝕜 := fun i ↦ a i.1
+private def restrFin (m : ℕ) (a : ℕ →₀ 𝕜) : Fin (m + 1) → 𝕜 := fun i ↦ a i.val
 
 private lemma symNorm_restrFin_le (ν : SpreadingNorm 𝕜) {p : ℝ} (hp : 1 ≤ p)
     (hpow : ∀ S : Finset ℕ, ν (indicatorVec 𝕜 S) = (S.card : ℝ) ^ (1 / p))
@@ -681,11 +681,11 @@ private lemma symNorm_restrFin_le (ν : SpreadingNorm 𝕜) {p : ℝ} (hp : 1 �
   have hden_pos : 0 < ((M : ℝ) / ((m + 1 : ℕ) : ℝ)) ^ (1 / p) :=
     Real.rpow_pos_of_pos hrat_pos _
   have hdecomp : symBlock ω (restrFin m a) =
-      ∑ i : Fin (m + 1), a i.1 • indicatorVec 𝕜
+      ∑ i : Fin (m + 1), a i.val • indicatorVec 𝕜
         ((univ.filter fun r : Fin M ↦ ω r = i).image Fin.val) := by
     ext k
-    rw [symBlock_apply, Finset.sum_apply']
-    simp only [Finsupp.smul_apply, indicatorVec_apply, smul_eq_mul]
+    rw [symBlock_apply, sum_apply]
+    simp only [smul_apply, indicatorVec_apply, smul_eq_mul]
     split_ifs with hk
     · rw [Finset.sum_eq_single (ω ⟨k, hk⟩)]
       · have hmem : k ∈ (univ.filter fun r : Fin M ↦ ω r = ω ⟨k, hk⟩).image Fin.val :=
@@ -705,7 +705,7 @@ private lemma symNorm_restrFin_le (ν : SpreadingNorm 𝕜) {p : ℝ} (hp : 1 �
         intro hmem; obtain ⟨r, _, hrk⟩ := mem_image.1 hmem; omega
       simp [hnot]
   have htri : ν (symBlock ω (restrFin m a)) ≤
-      ∑ i : Fin (m + 1), ‖a i.1‖ * (coordFreq i ω) ^ (1 / p) := by
+      ∑ i : Fin (m + 1), ‖a i.val‖ * (coordFreq i ω) ^ (1 / p) := by
     rw [hdecomp]
     refine (ν.sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
     rw [ν.smul, hpow, card_image_of_injective _ Fin.val_injective]
@@ -730,8 +730,8 @@ private lemma symNorm_restrFin_le (ν : SpreadingNorm 𝕜) {p : ℝ} (hp : 1 �
           Real.mul_rpow (by norm_num) hrat_pos.le
       _ ≤ 2 * ((M : ℝ) / ((m + 1 : ℕ) : ℝ)) ^ (1 / p) :=
           mul_le_mul_of_nonneg_right h2p hden_pos.le
-  have hsum_fin : ∑ i : Fin (m + 1), ‖a i.1‖ ≤ ∑ k ∈ a.support, ‖a k‖ := by
-    calc ∑ i : Fin (m + 1), ‖a i.1‖
+  have hsum_fin : ∑ i : Fin (m + 1), ‖a i.val‖ ≤ ∑ k ∈ a.support, ‖a k‖ := by
+    calc ∑ i : Fin (m + 1), ‖a i.val‖
         = ∑ k ∈ range (m + 1), ‖a k‖ := Fin.sum_univ_eq_sum_range (fun k ↦ ‖a k‖) (m + 1)
       _ = ∑ k ∈ range (m + 1) ∩ a.support, ‖a k‖ := by
           symm
@@ -743,9 +743,9 @@ private lemma symNorm_restrFin_le (ν : SpreadingNorm 𝕜) {p : ℝ} (hp : 1 �
   dsimp only [symNorm]
   rw [div_le_iff₀ hden_pos]
   calc ν (symBlock ω (restrFin m a))
-      ≤ ∑ i : Fin (m + 1), ‖a i.1‖ * (2 * ((M : ℝ) / ((m + 1 : ℕ) : ℝ)) ^ (1 / p)) :=
+      ≤ ∑ i : Fin (m + 1), ‖a i.val‖ * (2 * ((M : ℝ) / ((m + 1 : ℕ) : ℝ)) ^ (1 / p)) :=
         htri.trans (sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hfreq_le i) (norm_nonneg _))
-    _ = (∑ i : Fin (m + 1), ‖a i.1‖) * (2 * ((M : ℝ) / ((m + 1 : ℕ) : ℝ)) ^ (1 / p)) := by
+    _ = (∑ i : Fin (m + 1), ‖a i.val‖) * (2 * ((M : ℝ) / ((m + 1 : ℕ) : ℝ)) ^ (1 / p)) := by
         rw [← Finset.sum_mul]
     _ ≤ (∑ k ∈ a.support, ‖a k‖) * (2 * ((M : ℝ) / ((m + 1 : ℕ) : ℝ)) ^ (1 / p)) :=
         mul_le_mul_of_nonneg_right hsum_fin (by positivity)
@@ -778,7 +778,7 @@ private lemma sym_limit_ind (ν : SpreadingNorm 𝕜) {p : ℝ} (hp : 1 ≤ p)
     rw [hF0]; exact tendsto_const_nhds
   · let m₀ : ℕ := S.sup id + 1
     have hratio_tend : Tendsto
-        (fun m ↦ ((univ.filter fun r : Fin (Ms m) ↦ (ωs m r).1 ∈ S).card : ℝ) /
+        (fun m ↦ ((univ.filter fun r : Fin (Ms m) ↦ (ωs m r).val ∈ S).card : ℝ) /
           ((Ms m : ℝ) / ((m + 1 : ℕ) : ℝ))) (𝒰 : Filter ℕ) (𝓝 (S.card : ℝ)) := by
       refine Tendsto.mono_left ?_ h𝒰_le
       rw [Metric.tendsto_atTop]
@@ -790,13 +790,13 @@ private lemma sym_limit_ind (ν : SpreadingNorm 𝕜) {p : ℝ} (hp : 1 ≤ p)
       have hS_lt : ∀ k ∈ S, k < m + 1 := fun k hk ↦ by
         have hle : k ≤ S.sup id := Finset.le_sup (f := id) hk
         dsimp only [m₀] at hm_m0; omega
-      let S_fin : Finset (Fin (m + 1)) := univ.filter fun i : Fin (m + 1) ↦ i.1 ∈ S
+      let S_fin : Finset (Fin (m + 1)) := univ.filter fun i : Fin (m + 1) ↦ i.val ∈ S
       have hSfin_card : S_fin.card = S.card := by
-        refine Finset.card_bij (fun i _ ↦ i.1) ?_ ?_ ?_
+        refine Finset.card_bij (fun i _ ↦ i.val) ?_ ?_ ?_
         · intro i hi; exact (mem_filter.1 hi).2
         · intro i₁ _ i₂ _ h; exact Fin.ext h
         · intro k hk; exact ⟨⟨k, hS_lt k hk⟩, mem_filter.2 ⟨mem_univ _, hk⟩, rfl⟩
-      have hpart : (univ.filter fun r : Fin (Ms m) ↦ (ωs m r).1 ∈ S) =
+      have hpart : (univ.filter fun r : Fin (Ms m) ↦ (ωs m r).val ∈ S) =
           S_fin.biUnion fun i ↦ univ.filter fun r : Fin (Ms m) ↦ ωs m r = i := by
         ext r; simp [S_fin]
       have hdisj : Set.PairwiseDisjoint (S_fin : Set (Fin (m + 1)))
@@ -807,7 +807,7 @@ private lemma sym_limit_ind (ν : SpreadingNorm 𝕜) {p : ℝ} (hp : 1 ≤ p)
         intro r hr₁ hr₂
         simp only [mem_filter] at hr₁ hr₂
         exact hne (hr₁.2.symm.trans hr₂.2)
-      have hcard_sum : ((univ.filter fun r : Fin (Ms m) ↦ (ωs m r).1 ∈ S).card : ℝ) =
+      have hcard_sum : ((univ.filter fun r : Fin (Ms m) ↦ (ωs m r).val ∈ S).card : ℝ) =
           ∑ i ∈ S_fin, coordFreq i (ωs m) := by
         rw [hpart, card_biUnion hdisj, Nat.cast_sum]; rfl
       have hrat_pos : 0 < (Ms m : ℝ) / ((m + 1 : ℕ) : ℝ) :=
@@ -840,11 +840,11 @@ private lemma sym_limit_ind (ν : SpreadingNorm 𝕜) {p : ℝ} (hp : 1 ≤ p)
             have := (div_lt_iff₀ (by positivity : (0 : ℝ) < 4 * ε)).1 h1
             linarith
     have hF_ind : ∀ m, symNorm ν p (ωs m) (restrFin m (indicatorVec 𝕜 S)) =
-        (((univ.filter fun r : Fin (Ms m) ↦ (ωs m r).1 ∈ S).card : ℝ) /
+        (((univ.filter fun r : Fin (Ms m) ↦ (ωs m r).val ∈ S).card : ℝ) /
           ((Ms m : ℝ) / ((m + 1 : ℕ) : ℝ))) ^ (1 / p) := by
       intro m
       have hvec : symBlock (ωs m) (restrFin m (indicatorVec 𝕜 S)) =
-          indicatorVec 𝕜 ((univ.filter fun r : Fin (Ms m) ↦ (ωs m r).1 ∈ S).image Fin.val) := by
+          indicatorVec 𝕜 ((univ.filter fun r : Fin (Ms m) ↦ (ωs m r).val ∈ S).image Fin.val) := by
         ext k
         rw [symBlock_apply, indicatorVec_apply]
         split_ifs with hk hmem hmem
@@ -853,7 +853,7 @@ private lemma sym_limit_ind (ν : SpreadingNorm 𝕜) {p : ℝ} (hp : 1 ≤ p)
           have hreq : r = ⟨k, hk⟩ := Fin.ext hrk
           simp [hreq ▸ (mem_filter.1 hr).2]
         · simp only [restrFin, indicatorVec_apply]
-          have hnot : (ωs m ⟨k, hk⟩).1 ∉ S := fun hin ↦
+          have hnot : (ωs m ⟨k, hk⟩).val ∉ S := fun hin ↦
             hmem (mem_image.2 ⟨⟨k, hk⟩, mem_filter.2 ⟨mem_univ _, hin⟩, rfl⟩)
           simp [hnot]
         · exfalso; obtain ⟨r, _, hrk⟩ := mem_image.1 hmem; omega
@@ -907,7 +907,7 @@ private lemma sym_limit_inj (ν : SpreadingNorm 𝕜) {p : ℝ}
       rw [pi_norm_le_iff_of_nonneg hB_nn]
       intro i
       dsimp only [restrFin, B]
-      by_cases hi : i.1 ∈ a.support
+      by_cases hi : i.val ∈ a.support
       · exact single_le_sum (fun _ _ ↦ norm_nonneg _) hi
       · rw [Finsupp.notMem_support_iff.1 hi, norm_zero]; exact hB_nn
     rw [Real.dist_eq, sub_zero]
@@ -1037,7 +1037,7 @@ private lemma sym_limit_finRepIn {X : Type*} [NormedAddCommGroup X] [NormedSpace
           by_contra hlt; push Not at hlt
           have hle : ‖u‖ < 1 := by rw [pi_norm_lt_iff one_pos]; exact hlt
           linarith
-        have hle := ν_sym.norm_apply_le (finToFinsupp u) i.1
+        have hle := ν_sym.norm_apply_le (finToFinsupp u) i.val
         simp only [finToFinsupp_apply, i.isLt, ↓reduceDIte] at hle
         exact hi.trans hle
       have h3nη : 3 * (n : ℝ) * η = ε' / 12 := by
@@ -1077,43 +1077,43 @@ private lemma sym_limit_finRepIn {X : Type*} [NormedAddCommGroup X] [NormedSpace
       (div_pos (Nat.cast_pos.2 (hMs_pos m)) (Nat.cast_pos.2 (Nat.succ_pos m))) _
   obtain ⟨x, hx⟩ := hFR (Ms m) (show 0 < ε' / 4 by positivity)
   let y : Fin n → X := fun i ↦
-    ((scale⁻¹ : ℝ) : 𝕜) • ∑ r ∈ univ.filter (fun r : Fin (Ms m) ↦ (ωs m r).1 = i.1), x r
+    ((scale⁻¹ : ℝ) : 𝕜) • ∑ r ∈ univ.filter (fun r : Fin (Ms m) ↦ (ωs m r).val = i.val), x r
   refine ⟨y, fun a ↦ ?_⟩
-  let c : Fin (Ms m) → 𝕜 := fun r ↦ ((scale⁻¹ : ℝ) : 𝕜) * (finToFinsupp a) (ωs m r).1
+  let c : Fin (Ms m) → 𝕜 := fun r ↦ ((scale⁻¹ : ℝ) : 𝕜) * (finToFinsupp a) (ωs m r).val
   have hsum_eq : ∑ i : Fin n, a i • y i = ∑ r : Fin (Ms m), c r • x r := by
     have hpart : ∀ r : Fin (Ms m),
-        c r • x r = ∑ i : Fin n, if (ωs m r).1 = i.1 then
+        c r • x r = ∑ i : Fin n, if (ωs m r).val = i.val then
           (a i * ((scale⁻¹ : ℝ) : 𝕜)) • x r else 0 := by
       intro r
-      by_cases hlt : (ωs m r).1 < n
-      · rw [Finset.sum_eq_single ⟨(ωs m r).1, hlt⟩]
+      by_cases hlt : (ωs m r).val < n
+      · rw [Finset.sum_eq_single ⟨(ωs m r).val, hlt⟩]
         · simp [c, finToFinsupp_apply, hlt, mul_comm]
         · intro i _ hi
-          have hne : (ωs m r).1 ≠ i.1 := fun h ↦ hi (Fin.ext h.symm)
+          have hne : (ωs m r).val ≠ i.val := fun h ↦ hi (Fin.ext h.symm)
           simp [hne]
         · intro h; exact absurd (mem_univ _) h
       · have h0 : c r = 0 := by simp [c, finToFinsupp_apply, hlt]
         rw [h0, zero_smul]
         symm
         refine Finset.sum_eq_zero fun i _ ↦ ?_
-        have hne : (ωs m r).1 ≠ i.1 := by omega
+        have hne : (ωs m r).val ≠ i.val := by omega
         simp [hne]
     calc ∑ i : Fin n, a i • y i
-        = ∑ i : Fin n, ∑ r ∈ univ.filter (fun r : Fin (Ms m) ↦ (ωs m r).1 = i.1),
+        = ∑ i : Fin n, ∑ r ∈ univ.filter (fun r : Fin (Ms m) ↦ (ωs m r).val = i.val),
             (a i * ((scale⁻¹ : ℝ) : 𝕜)) • x r := by
           refine sum_congr rfl fun i _ ↦ ?_
           simp only [y, smul_smul, smul_sum]
       _ = ∑ i : Fin n, ∑ r : Fin (Ms m),
-            if (ωs m r).1 = i.1 then (a i * ((scale⁻¹ : ℝ) : 𝕜)) • x r else 0 := by
+            if (ωs m r).val = i.val then (a i * ((scale⁻¹ : ℝ) : 𝕜)) • x r else 0 := by
           refine sum_congr rfl fun i _ ↦ by rw [Finset.sum_filter]
       _ = ∑ r : Fin (Ms m), ∑ i : Fin n,
-            if (ωs m r).1 = i.1 then (a i * ((scale⁻¹ : ℝ) : 𝕜)) • x r else 0 :=
+            if (ωs m r).val = i.val then (a i * ((scale⁻¹ : ℝ) : 𝕜)) • x r else 0 :=
           Finset.sum_comm
       _ = ∑ r : Fin (Ms m), c r • x r := sum_congr rfl fun r _ ↦ (hpart r).symm
   have hvec_c : finToFinsupp c =
       ((scale⁻¹ : ℝ) : 𝕜) • symBlock (ωs m) (restrFin m (finToFinsupp a)) := by
     ext k
-    rw [finToFinsupp_apply, Finsupp.smul_apply, symBlock_apply, smul_eq_mul]
+    rw [finToFinsupp_apply, smul_apply, symBlock_apply, smul_eq_mul]
     split_ifs with hk
     · simp [c, restrFin]
     · simp
@@ -1205,13 +1205,13 @@ theorem exists_symmetric_power_spreadingNorm {X : Type*} [NormedAddCommGroup X] 
           exact (hL_tendsto a).const_mul ‖c‖)
       single_one' := by
         have h1 : Finsupp.single 0 (1 : 𝕜) = indicatorVec 𝕜 {0} := by
-          ext k; simp [indicatorVec_apply, Finsupp.single_apply, eq_comm]
+          ext k; simp [indicatorVec_apply, Finsupp.single_apply]
         rw [h1, hL_ind {0}]; simp
       spreading' := fun φ hφ a ↦ hL_inj hφ.injective a
       suppression' := fun S a ↦
         le_of_tendsto_of_tendsto' (hL_tendsto (a.filter (· ∈ S))) (hL_tendsto a) fun m ↦ by
           dsimp only [F, symNorm]
-          let T : Finset ℕ := (univ.filter fun r : Fin (Ms m) ↦ (ωs m r).1 ∈ S).image Fin.val
+          let T : Finset ℕ := (univ.filter fun r : Fin (Ms m) ↦ (ωs m r).val ∈ S).image Fin.val
           have hfilt : symBlock (ωs m) (restrFin m (a.filter (· ∈ S))) =
               (symBlock (ωs m) (restrFin m a)).filter (· ∈ T) := by
             ext k
@@ -1222,7 +1222,7 @@ theorem exists_symmetric_power_spreadingNorm {X : Type*} [NormedAddCommGroup X] 
               have hreq : r = ⟨k, hk⟩ := Fin.ext hrk
               simp [hreq ▸ (mem_filter.1 hr).2]
             · simp only [restrFin, Finsupp.filter_apply]
-              have hnot : (ωs m ⟨k, hk⟩).1 ∉ S := fun hin ↦
+              have hnot : (ωs m ⟨k, hk⟩).val ∉ S := fun hin ↦
                 hT (mem_image.2 ⟨⟨k, hk⟩, mem_filter.2 ⟨mem_univ _, hin⟩, rfl⟩)
               simp [hnot]
             · rfl
@@ -1234,7 +1234,7 @@ theorem exists_symmetric_power_spreadingNorm {X : Type*} [NormedAddCommGroup X] 
     refine tendsto_nhds_unique (hL_tendsto (mulPhase ζ s a)) ?_
     have hEq : (fun m ↦ F m (mulPhase ζ s a)) = (fun m ↦ F m a) := funext fun m ↦ by
       dsimp only [F, symNorm]
-      let s' : ℕ → ℕ := fun k ↦ if hk : k < Ms m then s (ωs m ⟨k, hk⟩).1 else 0
+      let s' : ℕ → ℕ := fun k ↦ if hk : k < Ms m then s (ωs m ⟨k, hk⟩).val else 0
       have hph : symBlock (ωs m) (restrFin m (mulPhase ζ s a)) =
           mulPhase ζ s' (symBlock (ωs m) (restrFin m a)) := by
         ext k

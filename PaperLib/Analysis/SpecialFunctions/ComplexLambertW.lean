@@ -52,6 +52,11 @@ complex witnesses.
 * `Complex.mem_lambertWBranchDomain_zero_one_sub_I`, `Complex.lambertW_zero_one_sub_I`,
   `Complex.lambertW_one_exp_one_im_pos`, `Complex.lambertW_one_exp_one_ne_one`: concrete witnesses
   at $w = 1 - i$ and $u = e$.
+
+## References
+
+* Douglas R. Anderson, *Equilibrium stability for a continuous time scale with discrete uniform
+  gaps*, arXiv:2606.02635 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -708,8 +708,8 @@ theorem integral_stoppedValue_min_eq_of_dominated [IsFiniteMeasure P]
   have hσn_st : ∀ n, IsStoppingTime ℱ (σn n) := fun n ↦
     (hτ.dyadicCeilTime n).min (isStoppingTime_const ℱ T)
   have hσn_cnt : ∀ n, (range (σn n)).Countable := fun n ↦
-    (countable_range_dyadicCeilTime τ n).range_min
-      ((countable_singleton _).mono range_const_subset)
+    (countable_range_dyadicCeilTime τ n).range_comp₂
+      ((countable_singleton _).mono range_const_subset) min
   have hσn_le : ∀ n ω, σn n ω ≤ T := fun _ _ ↦ min_le_right _ _
   have hint_n : ∀ n, Integrable (stoppedValue M (σn n)) P := fun n ↦
     hM.integrable_stoppedValue_of_countable_range (hσn_st n) (hσn_cnt n) (hσn_le n)
@@ -813,11 +813,11 @@ theorem setIntegral_stoppedValue_min_eq_of_le_of_dominated [IsFiniteMeasure P]
     (hσ.dyadicCeilTime n).min (isStoppingTime_const ℱ T)
   have hσn_cnt : ∀ n, (range (σn n)).Countable := fun n ↦ countable_range_dyadicCeilTime σ n
   have hτn_cnt : ∀ n, (range (τn n)).Countable := fun n ↦
-    (countable_range_dyadicCeilTime τ n).range_min
-      ((countable_singleton _).mono range_const_subset)
+    (countable_range_dyadicCeilTime τ n).range_comp₂
+      ((countable_singleton _).mono range_const_subset) min
   have hσnT_cnt : ∀ n, (range (σnT n)).Countable := fun n ↦
-    (countable_range_dyadicCeilTime σ n).range_min
-      ((countable_singleton _).mono range_const_subset)
+    (countable_range_dyadicCeilTime σ n).range_comp₂
+      ((countable_singleton _).mono range_const_subset) min
   have hmin_eq : ∀ n, (fun ω ↦ min (σn n ω) (τn n ω)) = σnT n := fun n ↦ by
     ext ω
     dsimp only [σn, τn, σnT]

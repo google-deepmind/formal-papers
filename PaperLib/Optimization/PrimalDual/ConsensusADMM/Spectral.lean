@@ -109,6 +109,12 @@ and reduced-subspace Schur stability theory for the relaxed directed-edge consen
   `PaperLib.Optimization.consensusAdmmReducedProxy_eq_avg_of_connected`,
   `PaperLib.Optimization.norm_toLp_two_consensusAdmmReducedEq_sub_le`,
   `PaperLib.Optimization.completeFinTwo_consensusAdmmReducedMatrix_isSchurStable`.
+
+## References
+
+* Mohamed Abdelmouamin Messilem, Guido Carnevale, Ruggero Carli, *Distributed Constraint-Coupled
+  Optimization: Harnessing ADMM-consensus for robustness*, arXiv:2502.06763 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,8 +155,8 @@ private lemma submoduleBasisMatrix_transpose_mul_orthogonal {ι : Type*} [Fintyp
   ext i j
   rw [Matrix.mul_apply, Matrix.zero_apply]
   simp only [Matrix.transpose_apply, submoduleBasisMatrix, Matrix.of_apply]
-  have hmem := (K.mem_orthogonal _).1 (stdOrthonormalBasis ℝ Kᗮ i).2 _
-    (stdOrthonormalBasis ℝ K j).2
+  have hmem := (K.mem_orthogonal _).1 (stdOrthonormalBasis ℝ Kᗮ i).property _
+    (stdOrthonormalBasis ℝ K j).property
   rw [PiLp.inner_apply] at hmem
   refine Eq.trans (Finset.sum_congr rfl fun p _ ↦ ?_) hmem
   rw [RCLike.inner_apply, conj_trivial]
@@ -213,7 +219,7 @@ private lemma toLp_submoduleBasisMatrix_mulVec_mem {ι : Type*} [Fintype ι]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp [submoduleBasisMatrix, mul_comm]
   rw [heq]
-  exact K.sum_mem fun j _ ↦ K.smul_mem (x j) (stdOrthonormalBasis ℝ K j).2
+  exact K.sum_mem fun j _ ↦ K.smul_mem (x j) (stdOrthonormalBasis ℝ K j).property
 
 /-- The fixed-point submodule `LinearMap.ker (1 - T.toEuclideanLin)` of the relaxed consensus ADMM
 transition operator `T = consensusAdmmMatrix G F ρ β` in `EuclideanSpace ℝ (G.Dart × F)`. -/
@@ -908,7 +914,7 @@ private lemma consensusAdmmMatrix_mulVec_basisB_col {V : Type*} (G : SimpleGraph
       fun p ↦ consensusAdmmBasisB G F ρ β p j := by
   have hmem : (stdOrthonormalBasis ℝ (consensusAdmmFixedSubmodule G F ρ β) j :
       EuclideanSpace ℝ (G.Dart × F)) ∈ consensusAdmmFixedSubmodule G F ρ β :=
-    (stdOrthonormalBasis ℝ (consensusAdmmFixedSubmodule G F ρ β) j).2
+    (stdOrthonormalBasis ℝ (consensusAdmmFixedSubmodule G F ρ β) j).property
   rw [mem_consensusAdmmFixedSubmodule_iff] at hmem
   exact hmem
 

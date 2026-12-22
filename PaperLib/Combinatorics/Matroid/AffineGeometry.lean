@@ -52,6 +52,11 @@ with the hyperplane intersection dichotomy.
   `affGeomMatroid_hyperplane_inter_dichotomy`.
 - **Witnesses**: `affGeomMatroid_zmod_two_fin_two_eq_unifOn`, `affGeomMatroidZModTwoFinTwoIsoUnif`,
   `affGeomMatroid_zmod_two_fin_two_isIso_unif`, `affGeomMatroid_zmod_three_fin_two_witness`.
+
+## References
+
+* Matthew Mizell, James Oxley, *Matroids Arising From Nested Sequences of Flats In Projective
+  And Affine Geometries*, arXiv:2307.02423 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,7 +102,7 @@ variable {K P}
 @[simp, grind =]
 theorem affGeomMatroid_indep_iff {I : Set P} :
     (affGeomMatroid K P).Indep I ↔
-      LinearIndependent K (fun x : I ↦ Homogenization.ofPoint (R := K) x.1) := by
+      LinearIndependent K (fun x : I ↦ Homogenization.ofPoint (R := K) x.val) := by
   rw [affGeomMatroid_def, vectorMatroid_indep_iff, and_iff_right (subset_univ I)]
 
 private lemma linearIndependent_ofPoint_iff_affineIndependent {ι : Type*} (f : ι → P) :
@@ -141,12 +146,12 @@ theorem affGeomMatroid_mapEquiv (e : P₁ ≃ᵃ[K] P₂) :
   refine ext_indep (by simp) fun I _ ↦ ?_
   rw [mapEquiv_indep_iff, affGeomMatroid_indep_iff, affGeomMatroid_indep_iff]
   let g : I ≃ ↑(e.toEquiv.symm '' I) := Equiv.Set.image e.toEquiv.symm I e.toEquiv.symm.injective
-  have hcomp : ((fun x : ↑(e.toEquiv.symm '' I) ↦ Homogenization.ofPoint (R := K) x.1) ∘ g) =
+  have hcomp : ((fun x : ↑(e.toEquiv.symm '' I) ↦ Homogenization.ofPoint (R := K) x.val) ∘ g) =
       (Homogenization.congr e.symm).toLinearMap ∘
-        fun x : I ↦ Homogenization.ofPoint (R := K) x.1 := by
+        fun x : I ↦ Homogenization.ofPoint (R := K) x.val := by
     ext x
-    change Homogenization.ofPoint (R := K) (e.toEquiv.symm x.1) =
-      (Homogenization.congr e.symm) (Homogenization.ofPoint (R := K) x.1)
+    change Homogenization.ofPoint (R := K) (e.toEquiv.symm x.val) =
+      (Homogenization.congr e.symm) (Homogenization.ofPoint (R := K) x.val)
     rw [Homogenization.coe_congr, Homogenization.map_apply_ofPoint]; rfl
   rw [← linearIndependent_equiv g, hcomp, LinearMap.linearIndependent_iff
     (Homogenization.congr e.symm).toLinearMap
@@ -159,7 +164,7 @@ noncomputable def affGeomMatroidIsoOfAffineEquiv (e : P₁ ≃ᵃ[K] P₂) :
 
 /-- Action of `affGeomMatroidIsoOfAffineEquiv e` on ground-set elements. -/
 theorem affGeomMatroidIsoOfAffineEquiv_apply_coe (e : P₁ ≃ᵃ[K] P₂) (x : (affGeomMatroid K P₁).E) :
-    ((affGeomMatroidIsoOfAffineEquiv e).toEquiv x : P₂) = e x.1 := rfl
+    ((affGeomMatroidIsoOfAffineEquiv e).toEquiv x : P₂) = e x.val := rfl
 
 /-- Subset image under `affGeomMatroidIsoOfAffineEquiv e` equals `e '' X`. -/
 @[simp]
@@ -234,7 +239,7 @@ theorem mem_affGeomMatroid_closure_iff {X : Set P} {p : P} :
     rw [s.map_affineCombination ((↑) : X → P) w hw (Homogenization.ofPoint (R := K)),
       Finset.affineCombination_eq_linear_combination _ _ _ hw]
     exact Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i.1, i.2, rfl⟩)
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i.val, i.property, rfl⟩)
 
 /-- Explicit affine-span formula for the closure operator of `affGeomMatroid K P`. -/
 theorem affGeomMatroid_closure_eq (X : Set P) :
@@ -285,19 +290,19 @@ noncomputable def affGeomMatroidRestrictAffineSubspaceIso (S : AffineSubspace K 
     ((affGeomMatroid K P) ↾ (S : Set P)).Iso (affGeomMatroid K S) := by
   have hSE : ((affGeomMatroid K P) ↾ (S : Set P)).E = (S : Set P) := restrict_ground_eq
   let e : ((affGeomMatroid K P) ↾ (S : Set P)).E ≃ (affGeomMatroid K S).E :=
-    { toFun := fun x ↦ ⟨⟨x.1, hSE.subset x.2⟩, mem_univ _⟩
-      invFun := fun y ↦ ⟨y.1.1, hSE.symm.subset y.1.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val, hSE.subset x.property⟩, mem_univ _⟩
+      invFun := fun y ↦ ⟨y.val.val, hSE.symm.subset y.val.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   refine Iso.ofForallIndep e fun I ↦ ?_
-  have hIS : ((↑) '' I : Set P) ⊆ S := by rintro _ ⟨x, _, rfl⟩; exact hSE.subset x.2
+  have hIS : ((↑) '' I : Set P) ⊆ S := by rintro _ ⟨x, _, rfl⟩; exact hSE.subset x.property
   rw [restrict_indep_iff, and_iff_left hIS, affGeomMatroid_indep_iff, affGeomMatroid_indep_iff]
   let g : I ≃ ↑((↑) '' I : Set P) := Equiv.Set.image Subtype.val I Subtype.val_injective
   let g' : I ≃ ↑((↑) '' (e '' I) : Set S) := (Equiv.Set.image e I e.injective).trans
     (Equiv.Set.image Subtype.val (e '' I) Subtype.val_injective)
-  have hcomp : ((fun x : ↑((↑) '' I : Set P) ↦ Homogenization.ofPoint (R := K) x.1) ∘ g) =
+  have hcomp : ((fun x : ↑((↑) '' I : Set P) ↦ Homogenization.ofPoint (R := K) x.val) ∘ g) =
       (Homogenization.map (R := K) S.subtype) ∘
-        ((fun y : ↑((↑) '' (e '' I) : Set S) ↦ Homogenization.ofPoint (R := K) y.1) ∘ g') :=
+        ((fun y : ↑((↑) '' (e '' I) : Set S) ↦ Homogenization.ofPoint (R := K) y.val) ∘ g') :=
     funext fun x ↦ (Homogenization.map_apply_ofPoint S.subtype _).symm
   rw [← linearIndependent_equiv g, ← linearIndependent_equiv g', hcomp,
     LinearMap.linearIndependent_iff (Homogenization.map (R := K) S.subtype)
@@ -401,9 +406,9 @@ lemma projGeomMatroid_span_rep_setOf_mem (U : Submodule K W) :
   by_cases hu0 : u = 0
   · subst hu0; exact zero_mem _
   · obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep K u hu0
-    have hxU : (Projectivization.mk K u hu0).rep ∈ U := hc ▸ U.smul_mem c.1 hu
+    have hxU : (Projectivization.mk K u hu0).rep ∈ U := hc ▸ U.smul_mem c.val hu
     rw [show u = (c⁻¹ : Kˣ) • (Projectivization.mk K u hu0).rep by rw [← hc, inv_smul_smul]]
-    exact Submodule.smul_mem _ (c⁻¹ : Kˣ).1 (Submodule.subset_span ⟨_, hxU, rfl⟩)
+    exact Submodule.smul_mem _ (c⁻¹ : Kˣ).val (Submodule.subset_span ⟨_, hxU, rfl⟩)
 
 /-- Flats of `projGeomMatroid K W` are `{x : ℙ K W | x.rep ∈ U}` for `U : Submodule K W`. -/
 theorem projGeomMatroid_isFlat_iff {F : Set (ℙ K W)} :
@@ -476,26 +481,27 @@ noncomputable def projGeomDeleteHyperplaneIsoAffGeom {U : Submodule K W} (hU : I
     change ((Homogenization.toProd z).1 : W) + (Homogenization.toProd z).2 • w₀ = 0 at hz
     have hc0 : (Homogenization.toProd z).2 = 0 := by_contra fun hc ↦ hw₀ <|
       (inv_smul_smul₀ hc w₀) ▸ U.smul_mem _
-        ((eq_neg_of_add_eq_zero_right hz) ▸ U.neg_mem (Homogenization.toProd z).1.2)
+        ((eq_neg_of_add_eq_zero_right hz) ▸ U.neg_mem (Homogenization.toProd z).1.property)
     exact Homogenization.toProd.injective
       ((Prod.ext (Subtype.ext (by simpa [hc0] using hz)) hc0).trans
         (map_zero Homogenization.toProd).symm)
-  have hadd_notMem (u : U) : (u : W) + w₀ ∉ U := fun hm ↦ hw₀ (by simpa using U.sub_mem hm u.2)
+  have hadd_notMem (u : U) : (u : W) + w₀ ∉ U :=
+      fun hm ↦ hw₀ (by simpa using U.sub_mem hm u.property)
   have hadd_ne (u : U) : (u : W) + w₀ ≠ 0 := fun h0 ↦ hadd_notMem u (h0 ▸ U.zero_mem)
   let Mdel := (projGeomMatroid K W) ＼ {x : ℙ K W | x.rep ∈ U}
   let fwd : U → Mdel.E := fun u ↦
     ⟨Projectivization.mk K ((u : W) + w₀) (hadd_ne u), mem_univ _, fun hxH ↦ by
       obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep K ((u : W) + w₀) (hadd_ne u)
       exact hadd_notMem u ((inv_smul_smul c ((u : W) + w₀)) ▸
-        U.smul_mem (c⁻¹ : Kˣ).1 (hc.symm ▸ hxH))⟩
+        U.smul_mem (c⁻¹ : Kˣ).val (hc.symm ▸ hxH))⟩
   have hexists_u (x : Mdel.E) : ∃ u : U, fwd u = x := by
-    have hxU : x.1.rep ∉ U := x.2.2
-    obtain ⟨u, hu, z, hz, huz⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top : x.1.rep ∈ _)
+    have hxU : x.val.rep ∉ U := x.property.2
+    obtain ⟨u, hu, z, hz, huz⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top : x.val.rep ∈ _)
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hz
     have hc : c ≠ 0 := fun hc0 ↦ hxU (by rw [← huz, hc0, zero_smul, add_zero]; exact hu)
     refine ⟨⟨c⁻¹ • u, U.smul_mem c⁻¹ hu⟩, Subtype.ext <|
-      ((Projectivization.mk_eq_mk_iff' K _ _ _ x.1.rep_ne_zero).mpr ⟨c⁻¹, ?_⟩).trans
-        (Projectivization.mk_rep x.1)⟩
+      ((Projectivization.mk_eq_mk_iff' K _ _ _ x.val.rep_ne_zero).mpr ⟨c⁻¹, ?_⟩).trans
+        (Projectivization.mk_rep x.val)⟩
     rw [← huz, smul_add, inv_smul_smul₀ hc]
   have hfwd_inj : Injective fwd := fun u₁ u₂ h12 ↦ by
     obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp (congr_arg Subtype.val h12)
@@ -505,28 +511,28 @@ noncomputable def projGeomDeleteHyperplaneIsoAffGeom {U : Submodule K W} (hU : I
         rw [smul_add] at hc
         exact sub_eq_sub_iff_add_eq_add.mpr (by rw [add_comm w₀, ← hc, add_comm])
       exact hw₀ ((inv_smul_smul₀ (sub_ne_zero.mpr (Ne.symm hne1)) w₀) ▸
-        U.smul_mem _ (hsub ▸ U.sub_mem (U.smul_mem c u₂.2) u₁.2))
+        U.smul_mem _ (hsub ▸ U.sub_mem (U.smul_mem c u₂.property) u₁.property))
     rw [hc1, one_smul] at hc
     exact Subtype.ext (add_right_cancel hc.symm)
   let e : (affGeomMatroid K U).E ≃ Mdel.E :=
-    { toFun := fun u ↦ fwd u.1
+    { toFun := fun u ↦ fwd u.val
       invFun := fun x ↦ ⟨(hexists_u x).choose, mem_univ _⟩
-      left_inv := fun u ↦ Subtype.ext (hfwd_inj (hexists_u (fwd u.1)).choose_spec)
+      left_inv := fun u ↦ Subtype.ext (hfwd_inj (hexists_u (fwd u.val)).choose_spec)
       right_inv := fun x ↦ (hexists_u x).choose_spec }
   refine (Iso.ofForallIndep e fun I ↦ ?_).symm
   have hdisj : Disjoint ((↑) '' (e '' I) : Set (ℙ K W)) {x : ℙ K W | x.rep ∈ U} :=
-    Set.disjoint_left.mpr fun _ ⟨z, _, hzx⟩ hmem ↦ (hzx ▸ z.2.2) hmem
+    Set.disjoint_left.mpr fun _ ⟨z, _, hzx⟩ hmem ↦ (hzx ▸ z.property.2) hmem
   rw [affGeomMatroid_indep_iff, delete_indep_iff, and_iff_left hdisj, projGeomMatroid_indep_iff]
   let g₁ : I ≃ ↑((↑) '' I : Set U) := Equiv.Set.image Subtype.val I Subtype.val_injective
   let g₂ : I ≃ ↑((↑) '' (e '' I) : Set (ℙ K W)) := (Equiv.Set.image e I e.injective).trans
     (Equiv.Set.image Subtype.val (e '' I) Subtype.val_injective)
-  choose c hc using fun x : I ↦ Projectivization.exists_smul_eq_mk_rep K _ (hadd_ne x.1.1)
-  have h1 : ((fun z : ↑((↑) '' I : Set U) ↦ Homogenization.ofPoint (R := K) z.1) ∘ g₁) =
-      fun x : I ↦ Homogenization.ofPoint (R := K) x.1.1 := rfl
-  have h2 : ((fun q : ↑((↑) '' (e '' I) : Set (ℙ K W)) ↦ q.1.rep) ∘ g₂) =
-      fun x : I ↦ c x • Φ (Homogenization.ofPoint (R := K) x.1.1) :=
+  choose c hc using fun x : I ↦ Projectivization.exists_smul_eq_mk_rep K _ (hadd_ne x.val.val)
+  have h1 : ((fun z : ↑((↑) '' I : Set U) ↦ Homogenization.ofPoint (R := K) z.val) ∘ g₁) =
+      fun x : I ↦ Homogenization.ofPoint (R := K) x.val.val := rfl
+  have h2 : ((fun q : ↑((↑) '' (e '' I) : Set (ℙ K W)) ↦ q.val.rep) ∘ g₂) =
+      fun x : I ↦ c x • Φ (Homogenization.ofPoint (R := K) x.val.val) :=
     funext fun x ↦ by
-      change (Projectivization.mk K ((x.1.1 : W) + w₀) (hadd_ne x.1.1)).rep = _
+      change (Projectivization.mk K ((x.val.val : W) + w₀) (hadd_ne x.val.val)).rep = _
       rw [← hc x]; simp [Φ]
   rw [← linearIndependent_equiv g₁, ← linearIndependent_equiv g₂, h1, h2,
     (LinearMap.linearIndependent_iff Φ (LinearMap.ker_eq_bot.mpr hΦ_inj)).symm]
@@ -665,7 +671,7 @@ lemma affGeom_isCoatom_ker_weight :
   have hp₀ : Homogenization.ofPoint (R := K) (Classical.arbitrary P) ∉ U := by
     rw [LinearMap.mem_ker, Homogenization.weight_ofPoint]; exact one_ne_zero
   refine ⟨fun htop ↦ hp₀ (by simp [U, htop]), fun W hUW ↦ eq_top_iff.mpr fun z _ ↦ ?_⟩
-  obtain ⟨w, hwW, hwU⟩ := IsConcreteLE.exists_of_lt hUW
+  obtain ⟨w, hwW, hwU⟩ := exists_mem_notMem_of_lt hUW
   let a := Homogenization.weight (R := K) z * (Homogenization.weight (R := K) w)⁻¹
   have huU : z - a • w ∈ U := by
     rw [LinearMap.mem_ker, map_sub, map_smul, smul_eq_mul, mul_assoc, inv_mul_cancel₀ hwU,
@@ -711,7 +717,7 @@ noncomputable def affGeomMatroidIsoProjDeleteInfty :
   have hf_inj : Injective f := fun v₁ v₂ h ↦
     Homogenization.ofVector_injective (congr_arg Subtype.val h)
   have hf_surj : Surjective f := fun u ↦ by
-    obtain ⟨v, hv⟩ := Homogenization.weight_eq_zero_iff.mp u.2
+    obtain ⟨v, hv⟩ := Homogenization.weight_eq_zero_iff.mp u.property
     exact ⟨v, Subtype.ext hv.symm⟩
   let ePU : P ≃ᵃ[K] U := (AffineEquiv.vaddConst K (Classical.arbitrary P)).symm.trans
     (LinearEquiv.ofBijective f ⟨hf_inj, hf_surj⟩).toAffineEquiv
@@ -822,7 +828,7 @@ theorem exists_parallel_hyperplane_partition_of_one_le_finrank [FiniteDimensiona
     rw [affGeomMatroid_rk_affineSubspace hSne, AffineSubspace.direction_mk', hker_dim]
   obtain ⟨Hc, -, hHc, hdisj, hunion⟩ := exists_parallel_hyperplane_partition
     (affGeomMatroid_isHyperplane_iff.mpr ⟨⟨S, rfl⟩, hSrk⟩) hSne
-  refine ⟨Hc, fun c ↦ ⟨hHc c, nonempty_iff_ne_empty.mpr fun hemp ↦ ?_⟩, hdisj, hunion⟩
+  refine ⟨Hc, fun c ↦ ⟨hHc c, ne_empty_iff_nonempty.mp fun hemp ↦ ?_⟩, hdisj, hunion⟩
   have hrk := (affGeomMatroid_isHyperplane_iff.mp (hHc c)).2
   rw [hemp, rk_empty] at hrk; omega
 
@@ -842,7 +848,7 @@ theorem affGeomMatroid_isHyperplane_iff_eq_empty_of_finrank_eq_zero [FiniteDimen
   rw [affGeomMatroid_isHyperplane_iff, h0]
   refine ⟨fun ⟨_, hrk⟩ ↦ ?_, fun hEq ↦ ⟨⟨⊥, by simp [hEq]⟩, by simp [hEq]⟩⟩
   by_contra hne
-  obtain ⟨p, hp⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨p, hp⟩ := ne_empty_iff_nonempty.mp hne
   have hind : (affGeomMatroid K P).Indep {p} :=
     (affGeomMatroid K P).indep_of_encard_le_two (subset_univ _) (by simp)
   have h1 : 1 ≤ (affGeomMatroid K P).rk H := by

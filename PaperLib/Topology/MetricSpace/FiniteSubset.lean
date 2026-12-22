@@ -45,6 +45,11 @@ infimum of Lipschitz constants of such retractions.
   `Metric.lipschitzClusteringConst_real_two_one`,
   `Metric.not_isFiniteSubsetRetraction_const_real`, `Metric.not_isAbsoluteLipschitzRetract_int`:
   positive and negative nontrivial witnesses on $\mathbb{R}$ and $\mathbb{Z}$.
+
+## References
+
+* Earnest Akofor, *On Quasiconvexity of Precompact-Subset Spaces*, arXiv:2308.07725 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -629,13 +634,13 @@ theorem isometry_kuratowskiLpInftyEmbedding (X : Type u) [PseudoMetricSpace X] (
   refine Isometry.of_dist_eq fun a b ↦ le_antisymm ?_ ?_
   · rw [dist_eq_norm]
     refine lp.norm_le_of_forall_le dist_nonneg fun z ↦ ?_
-    simp only [lp.coeFn_sub, Pi.sub_apply, kuratowskiLpInftyEmbedding_apply,
+    simp only [FunLike.coe_sub, Pi.sub_apply, kuratowskiLpInftyEmbedding_apply,
       sub_sub_sub_cancel_right, Real.norm_eq_abs]
     exact abs_dist_sub_le a b z
   · rw [dist_eq_norm]
     have hle := lp.norm_apply_le_norm ENNReal.top_ne_zero
       (kuratowskiLpInftyEmbedding X x₀ a - kuratowskiLpInftyEmbedding X x₀ b) b
-    simpa only [lp.coeFn_sub, Pi.sub_apply, kuratowskiLpInftyEmbedding_apply,
+    simpa only [FunLike.coe_sub, Pi.sub_apply, kuratowskiLpInftyEmbedding_apply,
       sub_sub_sub_cancel_right, dist_self, sub_zero, Real.norm_eq_abs,
       abs_of_nonneg dist_nonneg] using hle
 
@@ -679,44 +684,44 @@ theorem exists_common_image_of_hausdorffDist_le [DecidableEq X] {A B : Finset X}
     (hA : A.Nonempty) (hB : B.Nonempty) {m : ℕ} (hm : A.card + B.card ≤ m) :
     ∃ f g : Fin m → X, Finset.image f Finset.univ = A ∧ Finset.image g Finset.univ = B ∧
       ∀ i : Fin m, dist (f i) (g i) ≤ Metric.hausdorffDist (A : Set X) (B : Set X) := by
-  have hAB : ∀ a : A, ∃ b ∈ B, dist a.1 b ≤ Metric.hausdorffDist (A : Set X) (B : Set X) :=
-    fun a ↦ exists_mem_dist_le_hausdorffDist_finset hA hB a.2
-  have hBA : ∀ b : B, ∃ a ∈ A, dist a b.1 ≤ Metric.hausdorffDist (A : Set X) (B : Set X) :=
+  have hAB : ∀ a : A, ∃ b ∈ B, dist a.val b ≤ Metric.hausdorffDist (A : Set X) (B : Set X) :=
+    fun a ↦ exists_mem_dist_le_hausdorffDist_finset hA hB a.property
+  have hBA : ∀ b : B, ∃ a ∈ A, dist a b.val ≤ Metric.hausdorffDist (A : Set X) (B : Set X) :=
     fun b ↦ by
-      obtain ⟨a, ha, hab⟩ := exists_mem_dist_le_hausdorffDist_finset hB hA b.2
+      obtain ⟨a, ha, hab⟩ := exists_mem_dist_le_hausdorffDist_finset hB hA b.property
       exact ⟨a, ha, by rwa [dist_comm, Metric.hausdorffDist_comm] at hab⟩
   let eA : Fin A.card ≃ A := (Fintype.equivFinOfCardEq (Fintype.card_coe A)).symm
   let eB : Fin B.card ≃ B := (Fintype.equivFinOfCardEq (Fintype.card_coe B)).symm
   let a₀ : A := ⟨hA.choose, hA.choose_spec⟩
   let f : Fin m → X := fun i ↦
-    if h1 : i.1 < A.card then (eA ⟨i.1, h1⟩).1
-    else if h2 : i.1 - A.card < B.card then (hBA (eB ⟨i.1 - A.card, h2⟩)).choose else a₀.1
+    if h1 : i.val < A.card then (eA ⟨i.val, h1⟩).val
+    else if h2 : i.val - A.card < B.card then (hBA (eB ⟨i.val - A.card, h2⟩)).choose else a₀.val
   let g : Fin m → X := fun i ↦
-    if h1 : i.1 < A.card then (hAB (eA ⟨i.1, h1⟩)).choose
-    else if h2 : i.1 - A.card < B.card then (eB ⟨i.1 - A.card, h2⟩).1 else (hAB a₀).choose
+    if h1 : i.val < A.card then (hAB (eA ⟨i.val, h1⟩)).choose
+    else if h2 : i.val - A.card < B.card then (eB ⟨i.val - A.card, h2⟩).val else (hAB a₀).choose
   refine ⟨f, g, ?_, ?_, fun i ↦ ?_⟩
   · ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and]
     refine ⟨?_, fun hx ↦ ?_⟩
     · rintro ⟨i, rfl⟩; dsimp only [f]; split_ifs with h1 h2
-      · exact (eA ⟨i.1, h1⟩).2
-      · exact (hBA (eB ⟨i.1 - A.card, h2⟩)).choose_spec.1
-      · exact a₀.2
+      · exact (eA ⟨i.val, h1⟩).property
+      · exact (hBA (eB ⟨i.val - A.card, h2⟩)).choose_spec.1
+      · exact a₀.property
     · let j : Fin A.card := eA.symm ⟨x, hx⟩
-      refine ⟨⟨j.1, lt_of_lt_of_le j.2 (Nat.le_trans (Nat.le_add_right _ _) hm)⟩, ?_⟩
-      simp [f, j, j.2]
+      refine ⟨⟨j.val, lt_of_lt_of_le j.isLt (Nat.le_trans (Nat.le_add_right _ _) hm)⟩, ?_⟩
+      simp [f, j, j.isLt]
   · ext y; simp only [Finset.mem_image, Finset.mem_univ, true_and]
     refine ⟨?_, fun hy ↦ ?_⟩
     · rintro ⟨i, rfl⟩; dsimp only [g]; split_ifs with h1 h2
-      · exact (hAB (eA ⟨i.1, h1⟩)).choose_spec.1
-      · exact (eB ⟨i.1 - A.card, h2⟩).2
+      · exact (hAB (eA ⟨i.val, h1⟩)).choose_spec.1
+      · exact (eB ⟨i.val - A.card, h2⟩).property
       · exact (hAB a₀).choose_spec.1
     · let j : Fin B.card := eB.symm ⟨y, hy⟩
-      have hnot : ¬ A.card + j.1 < A.card := by omega
-      exact ⟨⟨A.card + j.1, lt_of_lt_of_le (Nat.add_lt_add_left j.2 _) hm⟩,
-        by simp [g, hnot, j, j.2]⟩
+      have hnot : ¬ A.card + j.val < A.card := by omega
+      exact ⟨⟨A.card + j.val, lt_of_lt_of_le (Nat.add_lt_add_left j.isLt _) hm⟩,
+        by simp [g, hnot, j, j.isLt]⟩
   · dsimp only [f, g]; split_ifs with h1 h2
-    · exact (hAB (eA ⟨i.1, h1⟩)).choose_spec.2
-    · exact (hBA (eB ⟨i.1 - A.card, h2⟩)).choose_spec.2
+    · exact (hAB (eA ⟨i.val, h1⟩)).choose_spec.2
+    · exact (hBA (eB ⟨i.val - A.card, h2⟩)).choose_spec.2
     · exact (hAB a₀).choose_spec.2
 
 /-- `FiniteSubset` wrapper for `exists_common_image_of_hausdorffDist_le`. -/

@@ -353,7 +353,7 @@ theorem apply_mul_sq_le (L : C(X, ℝ) →ₚ[ℝ] C(Y, ℝ)) (u v : C(X, ℝ)) 
     have hLy : 0 ≤ L ((u + α • v) ^ 2) y := L.map_nonneg hnn y
     rw [show (u + α • v) ^ 2 = α ^ 2 • v ^ 2 + (2 * α) • (u * v) + u ^ 2 by
       ext t; simp [smul_eq_mul]; ring, map_add, map_add, map_smul, map_smul] at hLy
-    simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul] at hLy; linarith
+    simp only [add_apply, smul_apply, smul_eq_mul] at hLy; linarith
   have hd := discrim_le_zero hquad; rw [discrim] at hd; nlinarith
 
 private lemma abs_apply_sub_le_of_global_bound (L : C(X, ℝ) →ₚ[ℝ] C(X, ℝ)) (f w : C(X, ℝ)) (x : X)
@@ -399,7 +399,7 @@ theorem centralMoment_two {S : Set ℝ} (L : C(S, ℝ) →ₚ[ℝ] C(S, ℝ)) (x
   rw [centralMoment_def, show (τ - .const S (x : ℝ)) ^ 2 =
     τ ^ 2 - (2 * (x : ℝ)) • τ + ((x : ℝ) ^ 2) • (1 : C(S, ℝ)) by
       ext t; simp [τ, smul_eq_mul]; ring, map_add, map_sub, map_smul, map_smul]
-  simp only [τ, ContinuousMap.add_apply, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
+  simp only [τ, add_apply, sub_apply, smul_apply,
     smul_eq_mul]
 
 /-- Every even central moment of a positive linear operator is nonnegative. -/
@@ -423,11 +423,11 @@ theorem continuous_centralMoment {S : Set ℝ} (L : C(S, ℝ) →ₚ[ℝ] C(S, �
       ∑ j ∈ Finset.range (k + 1), (k.choose j : ℝ) * (-(x : ℝ)) ^ (k - j) * L (τ ^ j) x := by
     ext x; rw [centralMoment_def, show (τ - .const S (x : ℝ)) ^ k =
       ∑ j ∈ Finset.range (k + 1), ((k.choose j : ℝ) * (-(x : ℝ)) ^ (k - j)) • (τ ^ j) by
-        ext t; simp only [ContinuousMap.coe_pow, ContinuousMap.coe_sub, ContinuousMap.coe_sum,
-          ContinuousMap.coe_smul, ContinuousMap.const_apply, Pi.pow_apply, Pi.sub_apply,
+        ext t; simp only [FunLike.coe_pow, FunLike.coe_sub, FunLike.coe_sum,
+          FunLike.coe_smul, ContinuousMap.const_apply, Pi.pow_apply, Pi.sub_apply,
           Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
         rw [sub_eq_add_neg, add_pow]; exact Finset.sum_congr rfl fun _ _ ↦ by ring, map_sum]
-    simp only [ContinuousMap.sum_apply, map_smul, ContinuousMap.smul_apply, smul_eq_mul]
+    simp only [sum_apply, map_smul, smul_apply, smul_eq_mul]
   rw [hbin]; fun_prop
 
 /-- First absolute central moment bound `L |τ - x| x ≤ √(L 1 x * L.centralMoment 2 x)`. -/
@@ -452,7 +452,7 @@ private lemma extend_Icc_modulus_eq {a b : ℝ} (f : C(Set.Icc a b, ℝ)) (hab :
     Metric.modulusOfContinuity f δ =
       Metric.modulusOfContinuityOn (fun u ↦ f (Set.projIcc a b hab u)) (Set.Icc a b) δ := by
   rw [← Metric.modulusOfContinuity_comp_subtype (Set.Icc a b) δ]
-  congr 1; ext y; simp [Set.projIcc_of_mem hab y.2]
+  congr 1; ext y; simp [Set.projIcc_of_mem hab y.property]
 
 private lemma isBounded_extend_Icc {a b : ℝ} (f : C(Set.Icc a b, ℝ)) (hab : a ≤ b) :
     Bornology.IsBounded ((fun u ↦ f (Set.projIcc a b hab u)) '' Set.Icc a b) :=
@@ -464,15 +464,16 @@ theorem abs_apply_sub_le_shishaMond_sq {a b : ℝ} (L : C(Set.Icc a b, ℝ) →�
     (f : C(Set.Icc a b, ℝ)) (x : Set.Icc a b) {δ : ℝ} (hδ : 0 < δ) :
     |L f x - f x| ≤ |f x| * |L 1 x - 1| +
       (L 1 x + L.centralMoment 2 x / δ ^ 2) * Metric.modulusOfContinuity f δ := by
-  have hab : a ≤ b := x.2.1.trans x.2.2
+  have hab : a ≤ b := x.property.1.trans x.property.2
   let ω : ℝ := Metric.modulusOfContinuity f δ
   let d : C(Set.Icc a b, ℝ) := ContinuousMap.restrict (Set.Icc a b) (.id ℝ) - .const _ (x : ℝ)
   refine (L.abs_apply_sub_le_of_global_bound f (d ^ 2) x (a := ω) (b := ω / δ ^ 2)
     fun t ↦ ?_).trans_eq (by dsimp [d]; rw [← centralMoment_def]; ring)
   have hb := Metric.norm_sub_le_one_add_sq_div_sq_mul_modulusOfContinuityOn
-    (convex_Icc a b) (isBounded_extend_Icc f hab) t.2 x.2 hδ
+    (convex_Icc a b) (isBounded_extend_Icc f hab) t.property x.property hδ
   have hb' : |f t - f x| ≤ (1 + ((t : ℝ) - x) ^ 2 / δ ^ 2) * ω := by
-    simpa [ω, Real.norm_eq_abs, Set.projIcc_of_mem hab t.2, Set.projIcc_of_mem hab x.2,
+    simpa [ω, Real.norm_eq_abs, Set.projIcc_of_mem hab t.property,
+      Set.projIcc_of_mem hab x.property,
       ← extend_Icc_modulus_eq f hab δ] using hb
   exact hb'.trans_eq (by simp [d]; ring)
 
@@ -481,14 +482,15 @@ theorem abs_apply_sub_le_shishaMond_sqrt {a b : ℝ} (L : C(Set.Icc a b, ℝ) �
     (f : C(Set.Icc a b, ℝ)) (x : Set.Icc a b) {δ : ℝ} (hδ : 0 < δ) :
     |L f x - f x| ≤ |f x| * |L 1 x - 1| +
       (L 1 x + Real.sqrt (L 1 x * L.centralMoment 2 x) / δ) * Metric.modulusOfContinuity f δ := by
-  have hab : a ≤ b := x.2.1.trans x.2.2
+  have hab : a ≤ b := x.property.1.trans x.property.2
   let ω : ℝ := Metric.modulusOfContinuity f δ
   let d : C(Set.Icc a b, ℝ) := ContinuousMap.restrict (Set.Icc a b) (.id ℝ) - .const _ (x : ℝ)
   have h1 := L.abs_apply_sub_le_of_global_bound f |d| x (a := ω) (b := ω / δ) fun t ↦ by
     have hb := Metric.norm_sub_le_one_add_div_mul_modulusOfContinuityOn
-      (convex_Icc a b) (isBounded_extend_Icc f hab) t.2 x.2 hδ
+      (convex_Icc a b) (isBounded_extend_Icc f hab) t.property x.property hδ
     have hb' : |f t - f x| ≤ (1 + |(t : ℝ) - x| / δ) * ω := by
-      simpa [ω, Real.norm_eq_abs, Set.projIcc_of_mem hab t.2, Set.projIcc_of_mem hab x.2,
+      simpa [ω, Real.norm_eq_abs, Set.projIcc_of_mem hab t.property,
+        Set.projIcc_of_mem hab x.property,
         ← extend_Icc_modulus_eq f hab δ] using hb
     exact hb'.trans_eq (by simp [d]; ring)
   exact (h1.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left
@@ -507,9 +509,9 @@ theorem norm_apply_sub_le_two_mul_modulusOfContinuity {a b : ℝ}
   have hdiv : L.centralMoment 2 x / M ≤ 1 := (div_le_one hμ).mpr
     (le_csSup (isCompact_range (L.continuous_centralMoment 2)).bddAbove ⟨x, rfl⟩)
   have hpt := L.abs_apply_sub_le_shishaMond_sq f x (Real.sqrt_pos.mpr hμ)
-  rw [h1, ContinuousMap.one_apply, sub_self, abs_zero, mul_zero, zero_add,
+  rw [h1, one_apply, sub_self, abs_zero, mul_zero, zero_add,
     Real.sq_sqrt hμ.le] at hpt
-  rw [ContinuousMap.sub_apply, Real.norm_eq_abs]
+  rw [sub_apply, Real.norm_eq_abs]
   exact hpt.trans (mul_le_mul_of_nonneg_right (by linarith) (Metric.modulusOfContinuity_nonneg f _))
 
 /-- Metric Bohman–Korovkin theorem on a compact metric space `X`. -/
@@ -574,7 +576,7 @@ theorem tendsto_of_tendsto_one_and_dist_sq {X : Type*} [MetricSpace X] [CompactS
         positivity)).mpr fun x ↦ ?_
       have hLn1 : L n 1 x ≤ 1 + ‖L n 1 - 1‖ := by
         linarith [(L n 1 - 1).apply_le_norm x, show (L n 1 - 1) x = L n 1 x - 1 from rfl]
-      rw [ContinuousMap.sub_apply, Real.norm_eq_abs]
+      rw [sub_apply, Real.norm_eq_abs]
       exact (((L n).abs_apply_sub_le_of_global_bound f ⟨fun t ↦ dist t x ^ 2, by fun_prop⟩ x
         (hglobal x)).trans (add_le_add (add_le_add
           (mul_le_mul (f.norm_coe_le_norm x) ((L n 1 - 1).norm_coe_le_norm x) (abs_nonneg _) hM0)
@@ -601,8 +603,8 @@ theorem forall_tendsto_iff_korovkin_Icc {a b : ℝ}
   · let R : ℝ := max |a| |b|
     have hR0 : 0 ≤ R := (abs_nonneg a).trans (le_max_left _ _)
     have hxR : ∀ x : Set.Icc a b, |(x : ℝ)| ≤ R := fun x ↦
-      abs_le.mpr ⟨(by linarith [le_max_left |a| |b|, neg_abs_le a] : -R ≤ a).trans x.2.1,
-        x.2.2.trans ((le_abs_self b).trans (le_max_right |a| |b|))⟩
+      abs_le.mpr ⟨(by linarith [le_max_left |a| |b|, neg_abs_le a] : -R ≤ a).trans x.property.1,
+        x.property.2.trans ((le_abs_self b).trans (le_max_right |a| |b|))⟩
     have hsup_nonneg : ∀ n : ℕ,
         0 ≤ sSup (Set.range fun x : Set.Icc a b ↦ L n ⟨fun t ↦ dist t x ^ 2, by fun_prop⟩ x) :=
       fun n ↦ Real.sSup_nonneg (by
@@ -617,7 +619,7 @@ theorem forall_tendsto_iff_korovkin_Icc {a b : ℝ}
         show L n (τ ^ 2) x - 2 * (x : ℝ) * L n τ x + (x : ℝ) ^ 2 * L n 1 x =
           (L n (τ ^ 2) x - (τ ^ 2) x) - 2 * (x : ℝ) * (L n τ x - τ x) +
             (x : ℝ) ^ 2 * (L n 1 x - 1) by
-          simp only [τ, ContinuousMap.pow_apply, ContinuousMap.restrict_apply,
+          simp only [τ, pow_apply, ContinuousMap.restrict_apply,
             ContinuousMap.id_apply]; ring]
       have hterm2 : |2 * (x : ℝ) * (L n τ x - τ x)| ≤ 2 * R * ‖L n τ - τ‖ := by
         rw [abs_mul, abs_mul, abs_of_nonneg zero_le_two]
@@ -631,7 +633,7 @@ theorem forall_tendsto_iff_korovkin_Icc {a b : ℝ}
         (add_le_add (add_le_add ((L n (τ ^ 2) - τ ^ 2).norm_coe_le_norm x) hterm2) hterm3))
     exact squeeze_zero hsup_nonneg hsup_le
       (by simpa using (hτ2.add (hτ.const_mul (2 * R))).add (h1.const_mul (R ^ 2)))
-  · have hemp : IsEmpty (Set.Icc a b) := ⟨fun x ↦ hab (x.2.1.trans x.2.2)⟩
+  · have hemp : IsEmpty (Set.Icc a b) := ⟨fun x ↦ hab (x.property.1.trans x.property.2)⟩
     have hzero : ∀ n : ℕ,
         sSup (Set.range fun x : Set.Icc a b ↦ L n ⟨fun t ↦ dist t x ^ 2, by fun_prop⟩ x) = 0 :=
       fun _ ↦ by rw [Set.range_eq_empty_iff.mpr hemp, Real.sSup_empty]
@@ -660,8 +662,8 @@ theorem tendsto_voronovskaya {a b : ℝ}
   have hhr : ∀ t : Set.Icc a b, h t = r t * ((t : ℝ) - x) ^ 2 := fun t ↦ by
     by_cases htx : (t : ℝ) = x
     · simp [h, r, d, Subtype.ext htx]
-    · simp only [h, r, d, htx, ↓reduceIte, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-        ContinuousMap.one_apply, ContinuousMap.pow_apply, ContinuousMap.restrict_apply,
+    · simp only [h, r, d, htx, ↓reduceIte, sub_apply, smul_apply,
+        one_apply, pow_apply, ContinuousMap.restrict_apply,
         ContinuousMap.id_apply, ContinuousMap.const_apply, smul_eq_mul, mul_one]
       exact (div_mul_cancel₀ _ (pow_ne_zero 2 (sub_ne_zero.mpr htx))).symm
   obtain ⟨η, hη_pos, hη⟩ := (Metric.tendsto_nhds_nhds.mp hf) 1 one_pos
@@ -720,7 +722,7 @@ theorem tendsto_voronovskaya {a b : ℝ}
           ((L n).abs_apply_le_apply_abs h x).trans ((L n).monotone hpt x)
         _ = ε' * (L n).centralMoment 2 x + (R / δ ^ 2) * (L n).centralMoment 4 x := by
           rw [map_add, map_smul, map_smul]
-          simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul]
+          simp only [add_apply, smul_apply, smul_eq_mul]
           dsimp [d]; rw [← centralMoment_def, ← centralMoment_def]
     have hLh : |α n * L n h x| ≤
         ε' * (α n * (L n).centralMoment 2 x) + (R / δ ^ 2) * (α n * (L n).centralMoment 4 x) := by
@@ -736,7 +738,7 @@ theorem tendsto_voronovskaya {a b : ℝ}
         d₂ / 2 * (L n).centralMoment 2 x + L n h x := by
       conv_lhs => rw [show f = f x • 1 + d₁ • d + (d₂ / 2) • (d ^ 2) + h by ext t; simp [h]]
       rw [map_add, map_add, map_add, map_smul, map_smul, map_smul]
-      simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul]
+      simp only [add_apply, smul_apply, smul_eq_mul]
       rw [show L n d x = (L n).centralMoment 1 x by rw [centralMoment_def, pow_one],
         show L n (d ^ 2) x = (L n).centralMoment 2 x from rfl]
     rw [hLn]; ring
@@ -792,7 +794,7 @@ theorem not_monotone_korovkinCounterexampleCLM : ¬ Monotone korovkinCounterexam
     let g : C(Set.Icc (0 : ℝ) 1, ℝ) := restrict (Set.Icc (0 : ℝ) 1) (.id ℝ) ^ 3
     have hLg : (korovkinCounterexampleCLM 0) ⟨0, by norm_num⟩ ≤
         (korovkinCounterexampleCLM g) ⟨0, by norm_num⟩ :=
-      hmono (le_def.mpr fun x ↦ pow_nonneg x.2.1 3) ⟨0, by norm_num⟩
+      hmono (le_def.mpr fun x ↦ pow_nonneg x.property.1 3) ⟨0, by norm_num⟩
     simp only [map_zero, zero_apply, korovkinCounterexampleCLM_apply, g, pow_apply, restrict_apply,
       id_apply] at hLg
     norm_num at hLg
@@ -1030,7 +1032,7 @@ theorem exists_nontrivial_bernstein_voronovskaya_witness :
     (tendsto_const_nhds.congr fun t ↦ by
       by_cases htx : (t : ℝ) = x
       · simp [htx]
-      · simp only [htx, ↓reduceIte, f, x, ContinuousMap.pow_apply, ContinuousMap.restrict_apply,
+      · simp only [htx, ↓reduceIte, f, x, pow_apply, ContinuousMap.restrict_apply,
           ContinuousMap.id_apply]
         rw [show (t : ℝ) ^ 2 - (1 / 2 : ℝ) ^ 2 - 1 * ((t : ℝ) - 1 / 2) -
           2 / 2 * ((t : ℝ) - 1 / 2) ^ 2 = 0 by ring, zero_div])

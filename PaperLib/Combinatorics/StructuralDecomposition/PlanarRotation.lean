@@ -247,18 +247,18 @@ theorem PlanarRotation.face_bound_of_min_len {V : Type*} [Finite V] {G : SimpleG
     refine Finset.sum_le_sum fun q _ ↦ ?_
     obtain ⟨d, rfl⟩ := Quotient.exists_rep q
     set m := Function.minimalPeriod P.facePerm d
-    have hinj : Function.Injective (fun i : Fin m ↦ (P.facePerm ^ i.1) d) := by
+    have hinj : Function.Injective (fun i : Fin m ↦ (P.facePerm ^ i.val) d) := by
       intro i j hij
       apply Fin.ext
-      exact Function.iterate_injOn_Iio_minimalPeriod i.2 j.2
+      exact Function.iterate_injOn_Iio_minimalPeriod i.isLt j.isLt
         (by simpa only [Perm.coe_pow] using hij)
-    let img : Finset G.Dart := Finset.univ.image (fun i : Fin m ↦ (P.facePerm ^ i.1) d)
+    let img : Finset G.Dart := Finset.univ.image (fun i : Fin m ↦ (P.facePerm ^ i.val) d)
     have hsub : img ⊆ Finset.univ.filter (fun x : G.Dart ↦
         Quotient.mk (SameCycle.setoid P.facePerm) x = ⟦d⟧) := by
       intro x hx
       rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, Quotient.sound ?_⟩
-      exact Perm.SameCycle.symm ⟨i.1, by rw [zpow_natCast]⟩
+      exact Perm.SameCycle.symm ⟨i.val, by rw [zpow_natCast]⟩
     have hcard_img : img.card = m := by
       rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
     exact (hlen d).trans (by change m ≤ _; rw [← hcard_img]; exact Finset.card_le_card hsub)
@@ -438,18 +438,18 @@ theorem PlanarRotation.fst_ne_of_sameCycle_facePerm {V : Type*} [Finite V]
     intro x y hx hy
     obtain ⟨w⟩ := hpre ⟨x.fst, hx⟩ ⟨y.fst, hy⟩
     have hwalk : ∀ {a b : ({u}ᶜ : Set V)}, (G.induce ({u}ᶜ : Set V)).Walk a b →
-        ∀ dx dy : G.Dart, dx.fst = a.1 → dy.fst = b.1 → ∃ g : K', g • dx = dy := by
+        ∀ dx dy : G.Dart, dx.fst = a.val → dy.fst = b.val → ∃ g : K', g • dx = dy := by
       intro a b p
       induction p with
       | @nil a =>
         intro dx dy h1 h2
-        exact hsame_vtx dx dy (by rw [h1]; exact Set.mem_compl_singleton_iff.mp a.2)
+        exact hsame_vtx dx dy (by rw [h1]; exact Set.mem_compl_singleton_iff.mp a.property)
           (h1.trans h2.symm)
       | @cons a b c hab _ ih =>
         intro dx dz h1 h3
-        let dab : G.Dart := ⟨(a.1, b.1), hab⟩
+        let dab : G.Dart := ⟨(a.val, b.val), hab⟩
         obtain ⟨g₁, hg₁⟩ := hsame_vtx dx dab
-          (by rw [h1]; exact Set.mem_compl_singleton_iff.mp a.2) h1
+          (by rw [h1]; exact Set.mem_compl_singleton_iff.mp a.property) h1
         obtain ⟨g₂, hg₂⟩ := ih dab.symm dz rfl h3
         let r : K' := ⟨dartRev G, Subgroup.subset_closure (by simp)⟩
         refine ⟨g₂ * r * g₁, ?_⟩
@@ -482,14 +482,14 @@ vertices. -/
 theorem PlanarRotation.facePerm_pow_fst_injective {V : Type*} [Finite V]
     {G : SimpleGraph V} (P : PlanarRotation G) (h2 : G.IsVertexConnected 2) (d : G.Dart) :
     Function.Injective (fun i : Fin (Function.minimalPeriod P.facePerm d) ↦
-      ((P.facePerm ^ i.1) d).fst) := by
+      ((P.facePerm ^ i.val) d).fst) := by
   intro i j hij
   by_contra hne
-  have hd_ne : (P.facePerm ^ i.1) d ≠ (P.facePerm ^ j.1) d := fun h ↦
-    hne (Fin.ext (Function.iterate_injOn_Iio_minimalPeriod i.2 j.2
+  have hd_ne : (P.facePerm ^ i.val) d ≠ (P.facePerm ^ j.val) d := fun h ↦
+    hne (Fin.ext (Function.iterate_injOn_Iio_minimalPeriod i.isLt j.isLt
       (by simpa only [Perm.coe_pow] using h)))
-  have hcyc : P.facePerm.SameCycle ((P.facePerm ^ i.1) d) ((P.facePerm ^ j.1) d) :=
-    (Perm.SameCycle.symm ⟨i.1, by rw [zpow_natCast]⟩).trans ⟨j.1, by rw [zpow_natCast]⟩
+  have hcyc : P.facePerm.SameCycle ((P.facePerm ^ i.val) d) ((P.facePerm ^ j.val) d) :=
+    (Perm.SameCycle.symm ⟨i.val, by rw [zpow_natCast]⟩).trans ⟨j.val, by rw [zpow_natCast]⟩
   exact P.fst_ne_of_sameCycle_facePerm h2 hd_ne hcyc hij
 
 end SimpleGraph

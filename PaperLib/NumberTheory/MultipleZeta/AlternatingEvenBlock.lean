@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumberTheory.MultipleZeta.EvenTwoProduct
+public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 
 import PaperLib.NumberTheory.MultipleZeta.HarmonicRegularization
@@ -34,8 +35,6 @@ power-sum recursion, and evaluate concrete base cases $(s, d) = (1, 1)$ and $(2,
 
 ## Main declarations
 
-- `MultipleZeta.compFinset`, `MultipleZeta.mem_compFinset`: finite composition set
-  $\{n : \mathrm{Fin}\,s \to \mathbb{N} \mid \sum_j n_j = m\}$
 - `MultipleZeta.shenHeCoeff`, `MultipleZeta.shenHeCoeff_def`: explicit complex Shen--He coefficient
   $c(s, d)$
 - `MultipleZeta.sum_multipleHarmonic_replicate_neg_even`: finite generating polynomial
@@ -46,6 +45,11 @@ power-sum recursion, and evaluate concrete base cases $(s, d) = (1, 1)$ and $(2,
   $s \ge 1, d \ge 1$
 - `MultipleZeta.shenHeCoeff_one_one`, `MultipleZeta.shenHeCoeff_two_one`: concrete evaluations
   $c(1, 1) = -1/2$ and $c(2, 1) = -7/8$
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *On Some Unramified Families of Motivic Euler Sums*, arXiv:2309.06925
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,43 +61,30 @@ open scoped Nat Topology
 
 section ShenHeDefinition
 
-/-- The $s$-tuple composition finset $\{n : \mathrm{Fin}\,s \to \mathbb{N} \mid \sum_j n_j = m\}$,
-realized as a filter inside `Fintype.piFinset (fun _ : Fin s ↦ Finset.range (m + 1))`. -/
-def compFinset (s m : ℕ) : Finset (Fin s → ℕ) :=
-  (Fintype.piFinset fun _ : Fin s ↦ Finset.range (m + 1)).filter fun n ↦ ∑ j : Fin s, n j = m
-
-theorem mem_compFinset {s m : ℕ} {n : Fin s → ℕ} :
-    n ∈ compFinset s m ↔ ∑ j : Fin s, n j = m := by
-  simp only [compFinset, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range]
-  refine ⟨fun h ↦ h.2, fun h ↦ ⟨fun j ↦ ?_, h⟩⟩
-  have hle : n j ≤ ∑ i : Fin s, n i :=
-    Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
-  omega
-
 /-- The explicit Shen--He coefficient $c(s, d) \in \mathbb{C}$ (proved rational in
 `MultipleZeta.exists_rat_eq_shenHeCoeff`) satisfying
 $\zeta(\{\overline{2s}\}_d) = c(s, d)\,\zeta(2sd)$ for $s \ge 1, d \ge 1$. -/
 noncomputable def shenHeCoeff (s d : ℕ) : ℂ :=
   let α : ℂ := Complex.exp (Real.pi * Complex.I / (2 * (s : ℂ)))
   (-2 * ((2 * s * d)! : ℂ)) / ((16 : ℂ) ^ (s * d) * (bernoulli (2 * s * d) : ℂ)) *
-    ∑ n ∈ compFinset s (s * d),
+    ∑ n ∈ Finset.finAntidiagonal s (s * d),
       (∏ j : Fin s,
         ((1 + α) ^ (2 * n j + 1) + (1 - α) ^ (2 * n j + 1)) /
           (2 * ((2 * n j + 1)! : ℂ))) *
       Complex.exp ((Real.pi * Complex.I / (s : ℂ)) *
-        ∑ j : Fin s, ((2 * j.1 + 1 : ℕ) : ℂ) * n j)
+        ∑ j : Fin s, ((2 * j.val + 1 : ℕ) : ℂ) * n j)
 
 /-- Explicit formula for `MultipleZeta.shenHeCoeff`. -/
 theorem shenHeCoeff_def (s d : ℕ) :
     shenHeCoeff s d =
       let α : ℂ := Complex.exp (Real.pi * Complex.I / (2 * (s : ℂ)))
       (-2 * ((2 * s * d)! : ℂ)) / ((16 : ℂ) ^ (s * d) * (bernoulli (2 * s * d) : ℂ)) *
-        ∑ n ∈ compFinset s (s * d),
+        ∑ n ∈ Finset.finAntidiagonal s (s * d),
           (∏ j : Fin s,
             ((1 + α) ^ (2 * n j + 1) + (1 - α) ^ (2 * n j + 1)) /
               (2 * ((2 * n j + 1)! : ℂ))) *
           Complex.exp ((Real.pi * Complex.I / (s : ℂ)) *
-            ∑ j : Fin s, ((2 * j.1 + 1 : ℕ) : ℂ) * n j) := rfl
+            ∑ j : Fin s, ((2 * j.val + 1 : ℕ) : ℂ) * n j) := rfl
 
 end ShenHeDefinition
 
@@ -136,30 +127,31 @@ private lemma multipleHarmonic_replicate_neg_succ (s : ℕ) (hs : 1 ≤ s) (n d 
   have hlen0 : (List.replicate d x).length = d := List.length_replicate
   let S := {k : Fin (List.replicate (d + 1) x).length → Fin (n + 1) // StrictAnti k}
   let idx0 : Fin (List.replicate (d + 1) x).length := ⟨0, by rw [hlen1]; omega⟩
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : S ↦ k.1 idx0 ≠ Fin.last n)]
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : S ↦ k.val idx0 ≠ Fin.last n)]
   congr 1
   · let emb : {k : Fin (List.replicate (d + 1) x).length → Fin n // StrictAnti k} ↪ S :=
-      ⟨fun k ↦ ⟨fun i ↦ (k.1 i).castSucc,
-          fun _ _ hij ↦ Fin.castSucc_lt_castSucc_iff.mpr (k.2 hij)⟩,
+      ⟨fun k ↦ ⟨fun i ↦ (k.val i).castSucc,
+          fun _ _ hij ↦ Fin.castSucc_lt_castSucc_iff.mpr (k.property hij)⟩,
         fun k₁ k₂ h ↦ Subtype.ext (funext fun i ↦ Fin.castSucc_injective n
           (congrFun (Subtype.mk.inj h) i))⟩
-    have hmap : Finset.univ.filter (fun k : S ↦ k.1 idx0 ≠ Fin.last n) = Finset.univ.map emb := by
+    have hmap :
+        Finset.univ.filter (fun k : S ↦ k.val idx0 ≠ Fin.last n) = Finset.univ.map emb := by
       ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, emb]
       constructor
       · intro hne
-        have hlt : ∀ i : Fin (List.replicate (d + 1) x).length, (k.1 i : ℕ) < n := by
+        have hlt : ∀ i : Fin (List.replicate (d + 1) x).length, (k.val i : ℕ) < n := by
           intro i
-          have hle : k.1 i ≤ k.1 idx0 := by
-            rcases eq_or_lt_of_le (Nat.zero_le i.1) with h0 | hpos
+          have hle : k.val i ≤ k.val idx0 := by
+            rcases eq_or_lt_of_le (Nat.zero_le i.val) with h0 | hpos
             · have hi : i = idx0 := Fin.ext h0.symm; rw [hi]
-            · exact (k.2 hpos).le
-          have hlt0 : (k.1 idx0 : ℕ) < n := by
-            have := (k.1 idx0).isLt
-            have hne' : (k.1 idx0 : ℕ) ≠ n := fun h ↦ hne (Fin.ext h)
+            · exact (k.property hpos).le
+          have hlt0 : (k.val idx0 : ℕ) < n := by
+            have := (k.val idx0).isLt
+            have hne' : (k.val idx0 : ℕ) ≠ n := fun h ↦ hne (Fin.ext h)
             omega
           exact lt_of_le_of_lt hle hlt0
-        refine ⟨⟨fun i ↦ ⟨(k.1 i).1, hlt i⟩, fun _ _ hij ↦ k.2 hij⟩, ?_⟩
+        refine ⟨⟨fun i ↦ ⟨(k.val i).val, hlt i⟩, fun _ _ hij ↦ k.property hij⟩, ?_⟩
         ext i; rfl
       · rintro ⟨k', rfl⟩
         exact Fin.castSucc_ne_last _
@@ -168,97 +160,99 @@ private lemma multipleHarmonic_replicate_neg_succ (s : ℕ) (hs : 1 ≤ s) (n d 
     rfl
   · let emb : {k : Fin (List.replicate d x).length → Fin n // StrictAnti k} ↪ S :=
       ⟨fun k ↦
-        ⟨fun i ↦ if h : i.1 = 0 then Fin.last n
-          else (k.1 ⟨i.1 - 1, by
-            have hi : i.1 < d + 1 := by simpa [hlen1] using i.isLt
+        ⟨fun i ↦ if h : i.val = 0 then Fin.last n
+          else (k.val ⟨i.val - 1, by
+            have hi : i.val < d + 1 := by simpa [hlen1] using i.isLt
             rw [hlen0]; omega⟩).castSucc,
         fun i j hij ↦ by
-          by_cases hi : i.1 = 0
-          · have hj : j.1 ≠ 0 := by omega
+          by_cases hi : i.val = 0
+          · have hj : j.val ≠ 0 := by omega
             simp only [hi, ↓reduceDIte, hj]
             exact Fin.castSucc_lt_last _
-          · have hj : j.1 ≠ 0 := by omega
+          · have hj : j.val ≠ 0 := by omega
             simp only [hi, ↓reduceDIte, hj]
-            exact Fin.castSucc_lt_castSucc_iff.mpr (k.2 (by change i.1 - 1 < j.1 - 1; omega))⟩,
+            exact Fin.castSucc_lt_castSucc_iff.mpr
+              (k.property (by change i.val - 1 < j.val - 1; omega))⟩,
         fun k₁ k₂ h ↦ Subtype.ext (funext fun i ↦ by
           have hi := congrFun (Subtype.mk.inj h)
-            ⟨i.1 + 1, by
-              have hii : i.1 < d := by simpa [hlen0] using i.isLt
+            ⟨i.val + 1, by
+              have hii : i.val < d := by simpa [hlen0] using i.isLt
               rw [hlen1]; omega⟩
           simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceDIte,
             Nat.add_sub_cancel] at hi
           exact Fin.castSucc_injective n hi)⟩
-    have hmap : Finset.univ.filter (fun k : S ↦ ¬ k.1 idx0 ≠ Fin.last n) = Finset.univ.map emb := by
+    have hmap :
+        Finset.univ.filter (fun k : S ↦ ¬ k.val idx0 ≠ Fin.last n) = Finset.univ.map emb := by
       ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not, Finset.mem_map, emb]
       constructor
       · intro hlast
         have hlt : ∀ i : Fin (List.replicate d x).length,
-            (k.1 ⟨i.1 + 1, by
-              have hii : i.1 < d := by simpa [hlen0] using i.isLt
+            (k.val ⟨i.val + 1, by
+              have hii : i.val < d := by simpa [hlen0] using i.isLt
               rw [hlen1]; omega⟩ : ℕ) < n := by
           intro i
-          have hi1 : i.1 + 1 < (List.replicate (d + 1) x).length := by
-            have hii : i.1 < d := by simpa [hlen0] using i.isLt
+          have hi1 : i.val + 1 < (List.replicate (d + 1) x).length := by
+            have hii : i.val < d := by simpa [hlen0] using i.isLt
             rw [hlen1]; omega
-          have h := k.2 (show idx0 < ⟨i.1 + 1, hi1⟩ from Nat.succ_pos i.1)
+          have h := k.property (show idx0 < ⟨i.val + 1, hi1⟩ from Nat.succ_pos i.val)
           rw [hlast] at h
           exact h
-        refine ⟨⟨fun i ↦ ⟨(k.1 ⟨i.1 + 1, by
-            have hii : i.1 < d := by simpa [hlen0] using i.isLt
-            rw [hlen1]; omega⟩).1, hlt i⟩,
-            fun i j hij ↦ k.2 (Nat.succ_lt_succ hij)⟩, ?_⟩
+        refine ⟨⟨fun i ↦ ⟨(k.val ⟨i.val + 1, by
+            have hii : i.val < d := by simpa [hlen0] using i.isLt
+            rw [hlen1]; omega⟩).val, hlt i⟩,
+            fun i j hij ↦ k.property (Nat.succ_lt_succ hij)⟩, ?_⟩
         ext i
-        rcases eq_or_ne i.1 0 with hi | hi
-        · have hv : (emb ⟨fun i ↦ ⟨(k.1 ⟨i.1 + 1, by
-                have hii : i.1 < d := by simpa [hlen0] using i.isLt
-                rw [hlen1]; omega⟩).1, hlt i⟩,
-              fun i j hij ↦ k.2 (Nat.succ_lt_succ hij)⟩).1 i = Fin.last n := by
-            change (if h : i.1 = 0 then Fin.last n else _) = Fin.last n
+        rcases eq_or_ne i.val 0 with hi | hi
+        · have hv : (emb ⟨fun i ↦ ⟨(k.val ⟨i.val + 1, by
+                have hii : i.val < d := by simpa [hlen0] using i.isLt
+                rw [hlen1]; omega⟩).val, hlt i⟩,
+              fun i j hij ↦ k.property (Nat.succ_lt_succ hij)⟩).val i = Fin.last n := by
+            change (if h : i.val = 0 then Fin.last n else _) = Fin.last n
             split_ifs
             rfl
           rw [hv, show i = idx0 from Fin.ext hi, hlast]
-        · have hv : (emb ⟨fun i ↦ ⟨(k.1 ⟨i.1 + 1, by
-                have hii : i.1 < d := by simpa [hlen0] using i.isLt
-                rw [hlen1]; omega⟩).1, hlt i⟩,
-              fun i j hij ↦ k.2 (Nat.succ_lt_succ hij)⟩).1 i =
-              (⟨(k.1 ⟨i.1 - 1 + 1, by
+        · have hv : (emb ⟨fun i ↦ ⟨(k.val ⟨i.val + 1, by
+                have hii : i.val < d := by simpa [hlen0] using i.isLt
+                rw [hlen1]; omega⟩).val, hlt i⟩,
+              fun i j hij ↦ k.property (Nat.succ_lt_succ hij)⟩).val i =
+              (⟨(k.val ⟨i.val - 1 + 1, by
                 have hi_len := i.isLt
-                omega⟩).1, hlt ⟨i.1 - 1, by
-                have : i.1 < d + 1 := by simpa [hlen1] using i.isLt
+                omega⟩).val, hlt ⟨i.val - 1, by
+                have : i.val < d + 1 := by simpa [hlen1] using i.isLt
                 rw [hlen0]; omega⟩⟩ : Fin n).castSucc := by
-            change (if h : i.1 = 0 then Fin.last n else _) = _
+            change (if h : i.val = 0 then Fin.last n else _) = _
             split_ifs with hzero
             · exact (hi hzero).elim
             · rfl
           rw [hv, Fin.val_castSucc]
-          exact congrArg (fun j ↦ (k.1 j).1) (Fin.ext (by dsimp; omega))
+          exact congrArg (fun j ↦ (k.val j).val) (Fin.ext (by dsimp; omega))
       · rintro ⟨k', rfl⟩; rfl
     rw [hmap, Finset.sum_map, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hterm_eq1 :
         (∏ i : Fin (List.replicate (d + 1) x).length,
-          (List.replicate (d + 1) x)[i].sgn ^ (((emb k).1 i : ℕ) + 1) /
-            ((((emb k).1 i : ℕ) + 1 : ℝ) ^ (List.replicate (d + 1) x)[i].abs)) =
+          (List.replicate (d + 1) x)[i].sgn ^ (((emb k).val i : ℕ) + 1) /
+            ((((emb k).val i : ℕ) + 1 : ℝ) ^ (List.replicate (d + 1) x)[i].abs)) =
         ∏ i : Fin (d + 1),
-          x.sgn ^ (((emb k).1 (i.cast hlen1.symm) : ℕ) + 1) /
-            ((((emb k).1 (i.cast hlen1.symm) : ℕ) + 1 : ℝ) ^ x.abs) := by
+          x.sgn ^ (((emb k).val (i.cast hlen1.symm) : ℕ) + 1) /
+            ((((emb k).val (i.cast hlen1.symm) : ℕ) + 1 : ℝ) ^ x.abs) := by
       rw [← (finCongr hlen1.symm).prod_comp]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       simp [finCongr]
     have hterm_eq0 :
         (∏ i : Fin (List.replicate d x).length,
-          (List.replicate d x)[i].sgn ^ ((k.1 i : ℕ) + 1) /
-            (((k.1 i : ℕ) + 1 : ℝ) ^ (List.replicate d x)[i].abs)) =
+          (List.replicate d x)[i].sgn ^ ((k.val i : ℕ) + 1) /
+            (((k.val i : ℕ) + 1 : ℝ) ^ (List.replicate d x)[i].abs)) =
         ∏ i : Fin d,
-          x.sgn ^ ((k.1 (i.cast hlen0.symm) : ℕ) + 1) /
-            (((k.1 (i.cast hlen0.symm) : ℕ) + 1 : ℝ) ^ x.abs) := by
+          x.sgn ^ ((k.val (i.cast hlen0.symm) : ℕ) + 1) /
+            (((k.val (i.cast hlen0.symm) : ℕ) + 1 : ℝ) ^ x.abs) := by
       rw [← (finCongr hlen0.symm).prod_comp]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       simp [finCongr]
     rw [hterm_eq1, hterm_eq0, Fin.prod_univ_succ]
     congr 1
-    have h0 : ((emb k).1 ((0 : Fin (d + 1)).cast hlen1.symm) : ℕ) = n := rfl
+    have h0 : ((emb k).val ((0 : Fin (d + 1)).cast hlen1.symm) : ℕ) = n := rfl
     have hsgn : x.sgn = -1 := rfl
     have habs : x.abs = 2 * s := rfl
     rw [h0, hsgn, habs]; push_cast; rfl
@@ -326,16 +320,17 @@ theorem sum_multipleHarmonic_replicate_neg_even (s : ℕ) (hs : 1 ≤ s) (n : �
 
 private lemma prod_X_sub_primitive_pow (s : ℕ) (hs : 1 ≤ s) :
     (∏ j : Fin s,
-      (Polynomial.X - Polynomial.C (Complex.exp (2 * Real.pi * Complex.I / (s : ℂ)) ^ j.1))) =
+      (Polynomial.X - Polynomial.C (Complex.exp (2 * Real.pi * Complex.I / (s : ℂ)) ^ j.val))) =
       Polynomial.X ^ s - 1 := by
   have hs0 : s ≠ 0 := by omega
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / (s : ℂ))
   have hζ : IsPrimitiveRoot ζ s := Complex.isPrimitiveRoot_exp s hs0
-  have hinj : Function.Injective (fun j : Fin s ↦ ζ ^ j.1) := fun i j h ↦ by
+  have hinj : Function.Injective (fun j : Fin s ↦ ζ ^ j.val) := fun i j h ↦ by
     apply Fin.ext
     exact hζ.injOn_pow (Finset.mem_range.mpr i.isLt) (Finset.mem_range.mpr j.isLt) h
   have hset :
-      Finset.image (fun j : Fin s ↦ ζ ^ j.1) Finset.univ = Polynomial.nthRootsFinset s (1 : ℂ) := by
+      Finset.image (fun j : Fin s ↦ ζ ^ j.val) Finset.univ =
+        Polynomial.nthRootsFinset s (1 : ℂ) := by
     apply Finset.eq_of_subset_of_card_le
     · intro x hx
       rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩
@@ -344,33 +339,34 @@ private lemma prod_X_sub_primitive_pow (s : ℕ) (hs : 1 ≤ s) :
     · rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
       exact le_trans (Multiset.toFinset_card_le _) (Polynomial.card_nthRoots s (1 : ℂ))
   have hprod_img :
-      (∏ x ∈ Finset.image (fun j : Fin s ↦ ζ ^ j.1) Finset.univ, (Polynomial.X - Polynomial.C x)) =
-        ∏ j : Fin s, (Polynomial.X - Polynomial.C (ζ ^ j.1)) :=
+      (∏ x ∈ Finset.image (fun j : Fin s ↦ ζ ^ j.val) Finset.univ,
+          (Polynomial.X - Polynomial.C x)) =
+        ∏ j : Fin s, (Polynomial.X - Polynomial.C (ζ ^ j.val)) :=
     Finset.prod_image (fun i _ j _ h ↦ hinj h)
-  change (∏ j : Fin s, (Polynomial.X - Polynomial.C (ζ ^ j.1))) = Polynomial.X ^ s - 1
+  change (∏ j : Fin s, (Polynomial.X - Polynomial.C (ζ ^ j.val))) = Polynomial.X ^ s - 1
   rw [← hprod_img, hset]
   exact (Polynomial.X_pow_sub_one_eq_prod (by omega : 0 < s) hζ).symm
 
 private lemma prod_one_sub_exp_odd_eq_one_add_pow (s : ℕ) (hs : 1 ≤ s) (a : ℂ) :
     (∏ j : Fin s,
-      (1 - a * Complex.exp (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (s : ℂ)))) =
+      (1 - a * Complex.exp (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (s : ℂ)))) =
       1 + a ^ s := by
   have hs0 : s ≠ 0 := by omega
   have hpoly := prod_X_sub_primitive_pow s hs
   let b : ℂ := a * Complex.exp (Real.pi * Complex.I / (s : ℂ))
   have hbs : b ^ s = -(a ^ s) := by
-    rw [mul_pow, ← Complex.exp_nat_mul]
+    rw [mul_pow, ← Complex.exp_natCast_mul]
     have hsc : (s : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hs0
     have hexp : (s : ℂ) * (Real.pi * Complex.I / (s : ℂ)) = Real.pi * Complex.I := by
       field_simp [hsc]
     rw [hexp, Complex.exp_pi_mul_I]
     ring
   have hterm : ∀ j : Fin s,
-      a * Complex.exp (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (s : ℂ)) =
-        b * Complex.exp (2 * Real.pi * Complex.I / (s : ℂ)) ^ j.1 := by
+      a * Complex.exp (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (s : ℂ)) =
+        b * Complex.exp (2 * Real.pi * Complex.I / (s : ℂ)) ^ j.val := by
     intro j
     dsimp only [b]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     rw [mul_assoc a (Complex.exp (Real.pi * Complex.I / (s : ℂ))) _, ← Complex.exp_add]
     congr 2
     push_cast
@@ -386,8 +382,8 @@ private lemma prod_one_sub_exp_odd_eq_one_add_pow (s : ℕ) (hs : 1 ≤ s) (a : 
       Polynomial.eval_pow, Polynomial.eval_one] at hev
     have hmul := congrArg (b ^ s * ·) hev
     have hprod_eq :
-        b ^ s * (∏ j : Fin s, (b⁻¹ - Complex.exp (2 * Real.pi * Complex.I / (s : ℂ)) ^ j.1)) =
-        ∏ j : Fin s, (1 - b * Complex.exp (2 * Real.pi * Complex.I / (s : ℂ)) ^ j.1) := by
+        b ^ s * (∏ j : Fin s, (b⁻¹ - Complex.exp (2 * Real.pi * Complex.I / (s : ℂ)) ^ j.val)) =
+        ∏ j : Fin s, (1 - b * Complex.exp (2 * Real.pi * Complex.I / (s : ℂ)) ^ j.val) := by
       have hbs_prod : b ^ s = ∏ _j : Fin s, b := by simp
       rw [hbs_prod, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
@@ -398,7 +394,7 @@ private lemma prod_one_sub_exp_odd_eq_one_add_pow (s : ℕ) (hs : 1 ≤ s) (a : 
 
 private lemma prod_one_sub_exp_even_eq_one_sub_pow (s : ℕ) (hs : 1 ≤ s) (a : ℂ) :
     (∏ j : Fin s,
-      (1 - a * Complex.exp (2 * Real.pi * Complex.I * ((j.1 + 1 : ℕ) : ℂ) / (s : ℂ)))) =
+      (1 - a * Complex.exp (2 * Real.pi * Complex.I * ((j.val + 1 : ℕ) : ℂ) / (s : ℂ)))) =
       1 - a ^ s := by
   have hs0 : s ≠ 0 := by omega
   have hζ : IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / (s : ℂ))) s :=
@@ -406,10 +402,10 @@ private lemma prod_one_sub_exp_even_eq_one_sub_pow (s : ℕ) (hs : 1 ≤ s) (a :
   have hpoly := prod_X_sub_primitive_pow s hs
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / (s : ℂ))
   have hterm : ∀ j : Fin s,
-      Complex.exp (2 * Real.pi * Complex.I * ((j.1 + 1 : ℕ) : ℂ) / (s : ℂ)) =
-        ζ * ζ ^ j.1 := by
+      Complex.exp (2 * Real.pi * Complex.I * ((j.val + 1 : ℕ) : ℂ) / (s : ℂ)) =
+        ζ * ζ ^ j.val := by
     intro j
-    rw [← pow_succ', ← Complex.exp_nat_mul]
+    rw [← pow_succ', ← Complex.exp_natCast_mul]
     congr 1; push_cast; ring
   simp_rw [hterm, ← mul_assoc]
   let b : ℂ := a * ζ
@@ -422,8 +418,8 @@ private lemma prod_one_sub_exp_even_eq_one_sub_pow (s : ℕ) (hs : 1 ≤ s) (a :
     simp only [Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C,
       Polynomial.eval_pow, Polynomial.eval_one] at hev
     have hmul := congrArg (b ^ s * ·) hev
-    have hprod_eq : b ^ s * (∏ j : Fin s, (b⁻¹ - ζ ^ j.1)) =
-        ∏ j : Fin s, (1 - b * ζ ^ j.1) := by
+    have hprod_eq : b ^ s * (∏ j : Fin s, (b⁻¹ - ζ ^ j.val)) =
+        ∏ j : Fin s, (1 - b * ζ ^ j.val) := by
       have hbs_prod : b ^ s = ∏ _j : Fin s, b := by simp
       rw [hbs_prod, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
@@ -507,23 +503,24 @@ private lemma eq_of_hasSum_mul_pow_two_complex {a b : ℕ → ℂ} {g : ℝ → 
       simp [← Complex.ofReal_pow])
   intro m; exact Complex.ext (hre m) (him m)
 
-private lemma compFinset_succ_sum {s m : ℕ} (g : (Fin (s + 1) → ℕ) → ℂ) :
-    (∑ n ∈ compFinset (s + 1) m, g n) =
-      ∑ p ∈ Finset.antidiagonal m, ∑ t ∈ compFinset s p.2, g (Fin.cons p.1 t) := by
+private lemma finAntidiagonal_succ_sum {s m : ℕ} (g : (Fin (s + 1) → ℕ) → ℂ) :
+    (∑ n ∈ Finset.finAntidiagonal (s + 1) m, g n) =
+      ∑ p ∈ Finset.antidiagonal m, ∑ t ∈ Finset.finAntidiagonal s p.2, g (Fin.cons p.1 t) := by
   classical
   rw [Finset.sum_sigma']
   refine Finset.sum_bij (fun n _ ↦ ⟨(n 0, ∑ j : Fin s, n j.succ), fun j ↦ n j.succ⟩)
     (fun n hn ↦ ?_) (fun n₁ _ n₂ _ h ↦ ?_) (fun b hb ↦ ?_) (fun n _ ↦ ?_)
-  · simp only [Finset.mem_sigma, Finset.mem_antidiagonal, mem_compFinset]
-    have hn' := mem_compFinset.mp hn
+  · simp only [Finset.mem_sigma, Finset.mem_antidiagonal, Finset.mem_finAntidiagonal]
+    have hn' := Finset.mem_finAntidiagonal.mp hn
     rw [Fin.sum_univ_succ] at hn'; exact ⟨hn', trivial⟩
   · have h0 : n₁ 0 = n₂ 0 := congrArg (fun x ↦ x.1.1) h
     have htail : (fun j : Fin s ↦ n₁ j.succ) = (fun j : Fin s ↦ n₂ j.succ) :=
       eq_of_heq (Sigma.mk.inj_iff.mp h).2
     funext i; exact Fin.cases h0 (fun j ↦ congrFun htail j) i
-  · simp only [Finset.mem_sigma, Finset.mem_antidiagonal, mem_compFinset] at hb
+  · simp only [Finset.mem_sigma, Finset.mem_antidiagonal, Finset.mem_finAntidiagonal] at hb
     refine ⟨Fin.cons b.1.1 b.2, ?_, ?_⟩
-    · rw [mem_compFinset, Fin.sum_univ_succ, Fin.cons_zero]; simp only [Fin.cons_succ]; omega
+    · rw [Finset.mem_finAntidiagonal, Fin.sum_univ_succ, Fin.cons_zero]
+      simp only [Fin.cons_succ]; omega
     · refine Sigma.ext ?_ (heq_of_eq (funext fun j ↦ by simp))
       ext <;> [simp; simpa using hb.2]
   · congr 1; funext i; exact Fin.cases rfl (fun _ ↦ rfl) i
@@ -533,29 +530,34 @@ absolutely convergent complex power series in $q^2$. -/
 private lemma hasSum_and_summable_norm_prod_fin_pow_two (s : ℕ) (f : Fin s → ℕ → ℂ) (q : ℝ)
     (hf : ∀ j : Fin s, Summable fun n : ℕ ↦ ‖f j n * (q : ℂ) ^ (2 * n)‖) :
     HasSum
-        (fun m : ℕ ↦ (∑ n ∈ compFinset s m, ∏ j : Fin s, f j (n j)) * (q : ℂ) ^ (2 * m))
+        (fun m : ℕ ↦
+          (∑ n ∈ Finset.finAntidiagonal s m, ∏ j : Fin s, f j (n j)) * (q : ℂ) ^ (2 * m))
         (∏ j : Fin s, ∑' n : ℕ, f j n * (q : ℂ) ^ (2 * n)) ∧
       Summable
-        (fun m : ℕ ↦ ‖(∑ n ∈ compFinset s m, ∏ j : Fin s, f j (n j)) * (q : ℂ) ^ (2 * m)‖) := by
+        (fun m : ℕ ↦
+          ‖(∑ n ∈ Finset.finAntidiagonal s m, ∏ j : Fin s, f j (n j)) * (q : ℂ) ^ (2 * m)‖) := by
   induction s with
   | zero =>
     simp only [Finset.univ_eq_empty, Finset.prod_empty]
-    have h0 : (fun m : ℕ ↦ (∑ n ∈ compFinset 0 m, (1 : ℂ)) * (q : ℂ) ^ (2 * m)) =
+    have h0 :
+        (fun m : ℕ ↦ (∑ n ∈ Finset.finAntidiagonal 0 m, (1 : ℂ)) * (q : ℂ) ^ (2 * m)) =
         fun m ↦ if m = 0 then 1 else 0 := by
       ext m
       cases m with
       | zero =>
-        have hcard : (compFinset 0 0).card = 1 := by
-          have : compFinset 0 0 = {Fin.elim0} := by
-            ext n; rw [mem_compFinset, Finset.mem_singleton]
+        have hcard : (Finset.finAntidiagonal 0 0).card = 1 := by
+          have : Finset.finAntidiagonal 0 0 = {Fin.elim0} := by
+            ext n; rw [Finset.mem_finAntidiagonal, Finset.mem_singleton]
             simp only [Finset.univ_eq_empty, Finset.sum_empty, true_iff]
             exact Subsingleton.elim _ _
           rw [this]; simp
         simp [hcard]
       | succ m =>
-        have hempty : compFinset 0 (m + 1) = ∅ := by ext n; simp [mem_compFinset]
+        have hempty : Finset.finAntidiagonal 0 (m + 1) = ∅ := by
+          ext n; simp [Finset.mem_finAntidiagonal]
         simp [hempty]
-    have hnorm : (fun m : ℕ ↦ ‖(∑ n ∈ compFinset 0 m, (1 : ℂ)) * (q : ℂ) ^ (2 * m)‖) =
+    have hnorm :
+        (fun m : ℕ ↦ ‖(∑ n ∈ Finset.finAntidiagonal 0 m, (1 : ℂ)) * (q : ℂ) ^ (2 * m)‖) =
         fun m ↦ if m = 0 then 1 else 0 := by
       ext m; rw [congrFun h0 m]; split_ifs <;> simp
     rw [h0, hnorm]
@@ -567,10 +569,12 @@ private lemma hasSum_and_summable_norm_prod_fin_pow_two (s : ℕ) (f : Fin s →
     have hterm_eq : ∀ m : ℕ,
         (∑ p ∈ Finset.antidiagonal m,
           (f 0 p.1 * (q : ℂ) ^ (2 * p.1)) *
-            ((∑ t ∈ compFinset s p.2, ∏ j : Fin s, f j.succ (t j)) * (q : ℂ) ^ (2 * p.2))) =
-        (∑ n ∈ compFinset (s + 1) m, ∏ j : Fin (s + 1), f j (n j)) * (q : ℂ) ^ (2 * m) := by
+            ((∑ t ∈ Finset.finAntidiagonal s p.2, ∏ j : Fin s, f j.succ (t j)) *
+              (q : ℂ) ^ (2 * p.2))) =
+        (∑ n ∈ Finset.finAntidiagonal (s + 1) m, ∏ j : Fin (s + 1), f j (n j)) *
+          (q : ℂ) ^ (2 * m) := by
       intro m
-      rw [compFinset_succ_sum, Finset.sum_mul]
+      rw [finAntidiagonal_succ_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun p hp ↦ ?_
       have hpm : p.1 + p.2 = m := Finset.mem_antidiagonal.mp hp
       rw [Finset.sum_mul, Finset.sum_mul, Finset.mul_sum]
@@ -585,14 +589,18 @@ private lemma hasSum_and_summable_norm_prod_fin_pow_two (s : ℕ) (f : Fin s →
         _ = f 0 p.1 * (∏ j : Fin s, f j.succ (t j)) * (q : ℂ) ^ (2 * m) := by rw [hpow]
     have hsum_norm : Summable
         (fun m : ℕ ↦
-          ‖(∑ n ∈ compFinset (s + 1) m, ∏ j : Fin (s + 1), f j (n j)) * (q : ℂ) ^ (2 * m)‖) :=
+          ‖(∑ n ∈ Finset.finAntidiagonal (s + 1) m, ∏ j : Fin (s + 1), f j (n j)) *
+            (q : ℂ) ^ (2 * m)‖) :=
       hsum_anti_norm.congr fun m ↦ congrArg norm (hterm_eq m)
     refine ⟨?_, hsum_norm⟩
     rw [Fin.prod_univ_succ, ← htail_sum.tsum_eq, htsum_eq]
     have heq_t : (∑' m : ℕ, ∑ p ∈ Finset.antidiagonal m,
           (f 0 p.1 * (q : ℂ) ^ (2 * p.1)) *
-            ((∑ t ∈ compFinset s p.2, ∏ j : Fin s, f j.succ (t j)) * (q : ℂ) ^ (2 * p.2))) =
-        ∑' m : ℕ, (∑ n ∈ compFinset (s + 1) m, ∏ j : Fin (s + 1), f j (n j)) * (q : ℂ) ^ (2 * m) :=
+            ((∑ t ∈ Finset.finAntidiagonal s p.2, ∏ j : Fin s, f j.succ (t j)) *
+              (q : ℂ) ^ (2 * p.2))) =
+        ∑' m : ℕ,
+          (∑ n ∈ Finset.finAntidiagonal (s + 1) m, ∏ j : Fin (s + 1), f j (n j)) *
+            (q : ℂ) ^ (2 * m) :=
       tsum_congr hterm_eq
     rw [heq_t]
     exact hsum_norm.of_norm.hasSum
@@ -628,12 +636,12 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
   let x : SignedIndex := SignedIndex.neg ⟨2 * s, by omega⟩
   let α : ℂ := Complex.exp (Real.pi * Complex.I / (2 * (s : ℂ)))
   let ω : Fin s → ℂ := fun j ↦
-    Complex.exp (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (2 * (s : ℂ)))
+    Complex.exp (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (2 * (s : ℂ)))
   let f : Fin s → ℕ → ℂ := fun j n ↦
     (-1 : ℂ) ^ n *
       (((1 + α) ^ (2 * n + 1) + (1 - α) ^ (2 * n + 1)) / (2 * ((2 * n + 1)! : ℂ))) *
       ((Real.pi : ℂ) / 2) ^ (2 * n) *
-      Complex.exp (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (s : ℂ)) ^ n
+      Complex.exp (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (s : ℂ)) ^ n
   let G : ℝ → ℂ := fun q ↦
     ∏ j : Fin s,
       Complex.sin (Real.pi * ((q : ℂ) / 2) * ω j) / (Real.pi * ((q : ℂ) / 2) * ω j) *
@@ -651,45 +659,47 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
       rw [multipleHarmonic_def]
       calc |∑ u : {u : Fin (List.replicate k x).length → Fin n // StrictAnti u},
               ∏ i : Fin (List.replicate k x).length,
-                (List.replicate k x)[i].sgn ^ ((u.1 i : ℕ) + 1) /
-                  (((u.1 i : ℕ) + 1 : ℝ) ^ (List.replicate k x)[i].abs)|
+                (List.replicate k x)[i].sgn ^ ((u.val i : ℕ) + 1) /
+                  (((u.val i : ℕ) + 1 : ℝ) ^ (List.replicate k x)[i].abs)|
           ≤ ∑ u : {u : Fin (List.replicate k x).length → Fin n // StrictAnti u},
               |∏ i : Fin (List.replicate k x).length,
-                (List.replicate k x)[i].sgn ^ ((u.1 i : ℕ) + 1) /
-                  (((u.1 i : ℕ) + 1 : ℝ) ^ (List.replicate k x)[i].abs)| :=
+                (List.replicate k x)[i].sgn ^ ((u.val i : ℕ) + 1) /
+                  (((u.val i : ℕ) + 1 : ℝ) ^ (List.replicate k x)[i].abs)| :=
             Finset.abs_sum_le_sum_abs _ _
         _ ≤ unsignedHarmonicStar n (List.replicate k 2) := by
             rw [unsignedHarmonicStar_def]
             have hlen : (List.replicate k x).length = (List.replicate k 2).length := by simp
             let emb : {u : Fin (List.replicate k x).length → Fin n // StrictAnti u} ↪
                 {u : Fin (List.replicate k 2).length → Fin n // Antitone u} :=
-              ⟨fun u ↦ ⟨fun i ↦ u.1 (i.cast hlen.symm), fun _ _ hij ↦ u.2.antitone hij⟩,
+              ⟨fun u ↦ ⟨fun i ↦ u.val (i.cast hlen.symm), fun _ _ hij ↦ u.property.antitone hij⟩,
                 fun u₁ u₂ h ↦ Subtype.ext (funext fun i ↦ by
                   simpa using congrFun (Subtype.mk.inj h) (i.cast hlen))⟩
             calc (∑ u : {u : Fin (List.replicate k x).length → Fin n // StrictAnti u}, _)
                 ≤ ∑ u : {u : Fin (List.replicate k x).length → Fin n // StrictAnti u},
                     ∏ i : Fin (List.replicate k 2).length,
-                      1 / (((u.1 (i.cast hlen.symm) : ℕ) + 1 : ℝ) ^ (List.replicate k 2)[i]) := by
+                      1 / (((u.val (i.cast hlen.symm) : ℕ) + 1 : ℝ) ^
+                        (List.replicate k 2)[i]) := by
                   refine Finset.sum_le_sum fun u _ ↦ ?_
                   rw [Finset.abs_prod, ← (finCongr hlen).prod_comp]
                   refine Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ ?_
                   have hle2 : 2 ≤ 2 * s := by omega
-                  have hpos1 : (0 : ℝ) < ((u.1 i : ℕ) : ℝ) + 1 := Nat.cast_add_one_pos _
-                  have hge1 : (1 : ℝ) ≤ ((u.1 i : ℕ) + 1 : ℝ) := by
-                    linarith [Nat.cast_nonneg (α := ℝ) (u.1 i : ℕ)]
-                  have hpow : (((u.1 i : ℕ) + 1 : ℝ) ^ 2) ≤ (((u.1 i : ℕ) + 1 : ℝ) ^ (2 * s)) :=
+                  have hpos1 : (0 : ℝ) < ((u.val i : ℕ) : ℝ) + 1 := Nat.cast_add_one_pos _
+                  have hge1 : (1 : ℝ) ≤ ((u.val i : ℕ) + 1 : ℝ) := by
+                    linarith [Nat.cast_nonneg (α := ℝ) (u.val i : ℕ)]
+                  have hpow :
+                      (((u.val i : ℕ) + 1 : ℝ) ^ 2) ≤ (((u.val i : ℕ) + 1 : ℝ) ^ (2 * s)) :=
                     pow_le_pow_right₀ hge1 hle2
                   simp only [Fin.getElem_fin, List.getElem_replicate, abs_div, abs_pow]
                   have hsgn_abs : |x.sgn| = (1 : ℝ) := by
                     have : x.sgn = -1 := rfl; rw [this]; norm_num
                   have habs_x : x.abs = 2 * s := rfl
-                  have hu_cast : ((u.1 (Fin.cast hlen.symm ((finCongr hlen) i)) : ℕ) : ℝ) =
-                      ((u.1 i : ℕ) : ℝ) := by rfl
+                  have hu_cast : ((u.val (Fin.cast hlen.symm ((finCongr hlen) i)) : ℕ) : ℝ) =
+                      ((u.val i : ℕ) : ℝ) := by rfl
                   rw [hsgn_abs, one_pow, habs_x, hu_cast, abs_of_pos hpos1]
                   exact one_div_le_one_div_of_le (pow_pos hpos1 2) hpow
               _ = ∑ u ∈ Finset.univ.map emb,
                     ∏ i : Fin (List.replicate k 2).length,
-                      1 / (((u.1 i : ℕ) + 1 : ℝ) ^ (List.replicate k 2)[i]) := by
+                      1 / (((u.val i : ℕ) + 1 : ℝ) ^ (List.replicate k 2)[i]) := by
                   rw [Finset.sum_map]; rfl
               _ ≤ _ := Finset.sum_le_univ_sum_of_nonneg fun _ ↦
                   Finset.prod_nonneg fun _ _ ↦ by positivity
@@ -758,12 +768,13 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
         have harg : ∀ j : Fin s,
             (((q : ℂ) / 2) * ω j) ^ 2 / ((m : ℂ) + 1) ^ 2 =
               (((q : ℂ) / 2) ^ 2 / ((m : ℂ) + 1) ^ 2) *
-                Complex.exp (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (s : ℂ)) := by
+                Complex.exp (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (s : ℂ)) := by
           intro j
-          rw [mul_pow, div_mul_eq_mul_div, ← Complex.exp_nat_mul]
+          rw [mul_pow, div_mul_eq_mul_div, ← Complex.exp_natCast_mul]
           congr 2
-          have h2 : (2 : ℂ) * (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (2 * (s : ℂ))) =
-              Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (s : ℂ) := by
+          have h2 :
+              (2 : ℂ) * (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (2 * (s : ℂ))) =
+              Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (s : ℂ) := by
             have hs_ne : (s : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
             field_simp [hs_ne]
           simpa [ω] using congrArg Complex.exp h2
@@ -781,16 +792,16 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
         have harg : ∀ j : Fin s,
             (((q : ℂ) / 2) * (ω j * α)) ^ 2 / (((m : ℂ) + 1 / 2) ^ 2) =
               (((q : ℂ) / 2) ^ 2 / (((m : ℂ) + 1 / 2) ^ 2)) *
-                Complex.exp (2 * Real.pi * Complex.I * ((j.1 + 1 : ℕ) : ℂ) / (s : ℂ)) := by
+                Complex.exp (2 * Real.pi * Complex.I * ((j.val + 1 : ℕ) : ℂ) / (s : ℂ)) := by
           intro j
           rw [mul_pow, div_mul_eq_mul_div]
           congr 2
           have hωα : ω j * α =
-              Complex.exp (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (2 * (s : ℂ)) +
+              Complex.exp (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (2 * (s : ℂ)) +
                 Real.pi * Complex.I / (2 * (s : ℂ))) := by
             dsimp only [ω, α]
             rw [Complex.exp_add]
-          rw [hωα, ← Complex.exp_nat_mul]
+          rw [hωα, ← Complex.exp_natCast_mul]
           congr 1
           have hs_ne : (s : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
           push_cast
@@ -850,8 +861,8 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
           congrArg norm hk.symm
         have hnorm_ω : ‖ω j‖ = 1 := by
           dsimp only [ω]
-          have : Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (2 * (s : ℂ)) =
-              (((Real.pi * (2 * j.1 + 1 : ℕ) / (2 * s) : ℝ) : ℂ)) * Complex.I := by
+          have : Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (2 * (s : ℂ)) =
+              (((Real.pi * (2 * j.val + 1 : ℕ) / (2 * s) : ℝ) : ℂ)) * Complex.I := by
             push_cast; ring
           rw [this, Complex.norm_exp_ofReal_mul_I]
         have hnorm_α : ‖α‖ = 1 := by
@@ -921,7 +932,9 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
       simp [hndvd]
   -- Step 2: On `0 < q < 1`, the Cauchy product of the `s` trigonometric series equals `G q`.
   have hb : ∀ {q : ℝ}, 0 < q → q < 1 →
-      HasSum (fun m : ℕ ↦ (∑ n ∈ compFinset s m, ∏ j : Fin s, f j (n j)) * (q : ℂ) ^ (2 * m))
+      HasSum
+        (fun m : ℕ ↦
+          (∑ n ∈ Finset.finAntidiagonal s m, ∏ j : Fin s, f j (n j)) * (q : ℂ) ^ (2 * m))
         (G q) := by
     intro q hq0 hq1
     have hfactor : ∀ j : Fin s,
@@ -934,11 +947,11 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
           (div_ne_zero (Complex.ofReal_ne_zero.mpr hq0.ne') (by norm_num))) (Complex.exp_ne_zero _)
       refine (sin_mul_cos_div_series (Real.pi * ((q : ℂ) / 2) * ω j) α hA).congr_fun fun n ↦ ?_
       have hω2 : (ω j) ^ (2 * n) =
-          Complex.exp (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (s : ℂ)) ^ n := by
-        rw [pow_mul, ← Complex.exp_nat_mul]
+          Complex.exp (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (s : ℂ)) ^ n := by
+        rw [pow_mul, ← Complex.exp_natCast_mul]
         congr 1
         show Complex.exp
-          ((2 : ℕ) * (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (2 * (s : ℂ)))) = _
+          ((2 : ℕ) * (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (2 * (s : ℂ)))) = _
         congr 1; have hs_ne : (s : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
         push_cast; field_simp [hs_ne]
       have hA2 : (Real.pi * ((q : ℂ) / 2) * ω j) ^ (2 * n) =
@@ -956,9 +969,9 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
             (((Real.pi / (2 * s) : ℝ) : ℂ)) * Complex.I := by push_cast; ring
         rw [this, Complex.norm_exp_ofReal_mul_I]
       have hnorm_e :
-          ‖Complex.exp (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (s : ℂ))‖ = 1 := by
-        have : Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (s : ℂ) =
-            (((Real.pi * (2 * j.1 + 1 : ℕ) / s : ℝ) : ℂ)) * Complex.I := by push_cast; ring
+          ‖Complex.exp (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (s : ℂ))‖ = 1 := by
+        have : Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (s : ℂ) =
+            (((Real.pi * (2 * j.val + 1 : ℕ) / s : ℝ) : ℂ)) * Complex.I := by push_cast; ring
         rw [this, Complex.norm_exp_ofReal_mul_I]
       have hodd_sum : Summable fun n : ℕ ↦ (2 * Real.pi) ^ (2 * n + 1) / ((2 * n + 1)! : ℝ) :=
         hexp_sum.comp_injective (fun a b h ↦ by omega)
@@ -1006,16 +1019,16 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
   simp only [dvd_mul_right, ↓reduceIte, hdiv] at hcoeff
   rw [hcoeff]
   -- Step 4: Simplify the product `∏ j, f j (n j)` and compare with `riemannZeta_two_mul_nat`.
-  have hprod_f : ∀ n ∈ compFinset s (s * d),
+  have hprod_f : ∀ n ∈ Finset.finAntidiagonal s (s * d),
       (∏ j : Fin s, f j (n j)) =
         (-1 : ℂ) ^ (s * d) * ((Real.pi : ℂ) / 2) ^ (2 * (s * d)) *
           ((∏ j : Fin s,
               ((1 + α) ^ (2 * n j + 1) + (1 - α) ^ (2 * n j + 1)) /
                 (2 * ((2 * n j + 1)! : ℂ))) *
             Complex.exp ((Real.pi * Complex.I / (s : ℂ)) *
-              ∑ j : Fin s, ((2 * j.1 + 1 : ℕ) : ℂ) * n j)) := by
+              ∑ j : Fin s, ((2 * j.val + 1 : ℕ) : ℂ) * n j)) := by
     intro n hn
-    have hsum_n : ∑ j : Fin s, n j = s * d := mem_compFinset.mp hn
+    have hsum_n : ∑ j : Fin s, n j = s * d := Finset.mem_finAntidiagonal.mp hn
     dsimp only [f]
     rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_mul_distrib]
     have hneg1 : (∏ j : Fin s, (-1 : ℂ) ^ n j) = (-1 : ℂ) ^ (s * d) := by
@@ -1025,10 +1038,10 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
       rw [Finset.prod_pow_eq_pow_sum, ← Finset.mul_sum, hsum_n]
     have hexp :
         (∏ j : Fin s,
-          Complex.exp (Real.pi * Complex.I * ((2 * j.1 + 1 : ℕ) : ℂ) / (s : ℂ)) ^ n j) =
+          Complex.exp (Real.pi * Complex.I * ((2 * j.val + 1 : ℕ) : ℂ) / (s : ℂ)) ^ n j) =
         Complex.exp ((Real.pi * Complex.I / (s : ℂ)) *
-          ∑ j : Fin s, ((2 * j.1 + 1 : ℕ) : ℂ) * n j) := by
-      simp_rw [← Complex.exp_nat_mul]
+          ∑ j : Fin s, ((2 * j.val + 1 : ℕ) : ℂ) * n j) := by
+      simp_rw [← Complex.exp_natCast_mul]
       rw [← Complex.exp_sum, Finset.mul_sum]
       congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_; ring
     rw [hneg1, hpi2, hexp]; ring
@@ -1090,21 +1103,21 @@ theorem eulerSum_replicate_neg_even {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
             field_simp [hB_ne, hfac_ne, h2pow_ne]
   have hrhs_rew :
       (-2 * ((2 * (s * d))! : ℂ)) / ((16 : ℂ) ^ (s * d) * (bernoulli (2 * (s * d)) : ℂ)) *
-        (∑ x_1 ∈ compFinset s (s * d),
+        (∑ x_1 ∈ Finset.finAntidiagonal s (s * d),
           (∏ j : Fin s, ((1 + α) ^ (2 * x_1 j + 1) + (1 - α) ^ (2 * x_1 j + 1)) /
             (2 * ((2 * x_1 j + 1)! : ℂ))) *
           Complex.exp (Real.pi * Complex.I / (s : ℂ) *
-            ∑ j : Fin s, ((2 * j.1 + 1 : ℕ) : ℂ) * (x_1 j : ℂ))) *
+            ∑ j : Fin s, ((2 * j.val + 1 : ℕ) : ℂ) * (x_1 j : ℂ))) *
         ((-1 : ℂ) ^ (s * d + 1) * 2 ^ (2 * (s * d) - 1) * (Real.pi : ℂ) ^ (2 * (s * d)) *
           (bernoulli (2 * (s * d)) : ℂ) / ((2 * (s * d))! : ℂ)) =
       ((-2 * ((2 * (s * d))! : ℂ)) / ((16 : ℂ) ^ (s * d) * (bernoulli (2 * (s * d)) : ℂ)) *
         ((-1 : ℂ) ^ (s * d + 1) * 2 ^ (2 * (s * d) - 1) * (Real.pi : ℂ) ^ (2 * (s * d)) *
           (bernoulli (2 * (s * d)) : ℂ) / ((2 * (s * d))! : ℂ))) *
-        ∑ x_1 ∈ compFinset s (s * d),
+        ∑ x_1 ∈ Finset.finAntidiagonal s (s * d),
           (∏ j : Fin s, ((1 + α) ^ (2 * x_1 j + 1) + (1 - α) ^ (2 * x_1 j + 1)) /
             (2 * ((2 * x_1 j + 1)! : ℂ))) *
           Complex.exp (Real.pi * Complex.I / (s : ℂ) *
-            ∑ j : Fin s, ((2 * j.1 + 1 : ℕ) : ℂ) * (x_1 j : ℂ)) := by ring
+            ∑ j : Fin s, ((2 * j.val + 1 : ℕ) : ℂ) * (x_1 j : ℂ)) := by ring
   rw [hrhs_rew, hpref]
 
 end GeneratingFunction
@@ -1391,18 +1404,18 @@ theorem exists_rat_eq_shenHeCoeff {s d : ℕ} (hs : 1 ≤ s) (hd : 1 ≤ d) :
             _ = ((-1 : ℝ) ^ k * (r_k : ℝ) * (q_k : ℝ)) * Real.pi ^ (2 * s * (d' + 1)) := by
                   rw [← pow_add, hexp]
         choose c_k hc_k using hterm_rat
-        refine ⟨(∑ k ∈ (Finset.range (d' + 1)).attach, c_k k.1 k.2) / (d' + 1 : ℚ), ?_⟩
+        refine ⟨(∑ k ∈ (Finset.range (d' + 1)).attach, c_k k.val k.property) / (d' + 1 : ℚ), ?_⟩
         have hsum_eq : (∑ k ∈ Finset.range (d' + 1),
             (-1 : ℝ) ^ k * P k * eulerSum (List.replicate (d' - k) x)) =
-            ((∑ k ∈ (Finset.range (d' + 1)).attach, c_k k.1 k.2 : ℚ) : ℝ) *
+            ((∑ k ∈ (Finset.range (d' + 1)).attach, c_k k.val k.property : ℚ) : ℝ) *
               Real.pi ^ (2 * s * (d' + 1)) := by
           rw [← Finset.sum_attach (Finset.range (d' + 1)), Rat.cast_sum, Finset.sum_mul]
-          exact Finset.sum_congr rfl fun k _ ↦ hc_k k.1 k.2
+          exact Finset.sum_congr rfl fun k _ ↦ hc_k k.val k.property
         rw [hsum_eq] at heq_lim
         have hd1_ne : ((d' + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero d')
         rw [Rat.cast_div]; push_cast
         have hmul : (((d' : ℝ) + 1) * eulerSum (List.replicate (d' + 1) x)) =
-            (∑ x_1 ∈ (Finset.range (d' + 1)).attach, (c_k x_1.1 x_1.2 : ℝ)) *
+            (∑ x_1 ∈ (Finset.range (d' + 1)).attach, (c_k x_1.val x_1.property : ℝ)) *
               Real.pi ^ (2 * s * (d' + 1)) := by simpa using heq_lim
         field_simp [hd1_ne]; linarith
   obtain ⟨q, hq⟩ := hpi_rat d

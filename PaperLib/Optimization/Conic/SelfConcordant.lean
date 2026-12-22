@@ -56,6 +56,11 @@ Nesterov's auxiliary functions `Conic.nesterovOmega` and `Conic.nesterovOmegaSta
   `Conic.IsSelfConcordant1DOn.Icc_subset_and_dampedNewton_decrease_of_boundary_atTop`.
 - `Conic.isSelfConcordant1DOn_neg_log_one_sub`,
   `Conic.not_isSelfConcordant1DOn_half_neg_log_one_sub`.
+
+## References
+
+* Yurii Nesterov, *Local and Global Convergence of Greedy Parabolic Target-Following Methods for
+  Linear Programming*, arXiv:2412.14934 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

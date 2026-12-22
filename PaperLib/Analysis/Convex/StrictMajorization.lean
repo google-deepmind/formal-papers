@@ -60,6 +60,11 @@ its equality characterization and specialization to `ℓ^p` norms for `1 < p`:
 * `TauCeti.exists_strict_piLp_norm_lt_three_halves`,
   `TauCeti.exists_piLp_norm_eq_ne_one`,
   `TauCeti.exists_weaklySubmajorizedBy_sq_strict_reversal`
+
+## References
+
+* Hitesh Kumar, Shivaramakrishna Pragada, *Bollob\'as-Nikiforov Conjecture for graphs with not
+  so many triangles*, arXiv:2407.19341 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -42,6 +42,8 @@ for every real sleep parameter `lam : ℝ`, the infinite-volume critical density
   Poincaré Probab. Stat. 54 (2018), 938–951, Proposition 3.
 * L. T. Rolla, V. Sidoravicius, and O. Zindy, *Universality and sharpness in activated random
   walks*, Ann. Henri Poincaré 20 (2019), 1823–1835, Theorem 1.
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,9 +92,9 @@ private lemma wiredConfigCount_terminalBoolConfig_eq {V : Type*} [DecidableEq V]
   rw [wiredConfigCount_def, Finset.card_filter, totalSleepingCount_def, ← Finset.sum_attach Λ]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [terminalBoolConfig_apply, terminalStateConfig_initConfig,
-    terminalConfig_eq_of_isStabilizingSeq hβ, sleepField_eq_of_isStabilizingSeq hβ x.1]
-  have hna := hβ.2 x.1 x.2
-  cases hs : toppleOn Λ ω (initConfig η) β x.1 with
+    terminalConfig_eq_of_isStabilizingSeq hβ, sleepField_eq_of_isStabilizingSeq hβ x.val]
+  have hna := hβ.2 x.val x.property
+  cases hs : toppleOn Λ ω (initConfig η) β x.val with
   | zero => rfl
   | sleepy => rfl
   | active n => exact (hna (hs ▸ ARWState.isActive_active_prop n)).elim
@@ -131,7 +133,7 @@ private lemma empirical_terminalBoolConfig_avg {d L : ℕ} [NeZero d] (hL : 1 �
         ⟨trivial, fun x hx ↦ by simp [toppleOn_nil, restrictConfig_apply, hx]⟩
       ext x
       rw [terminalBoolConfig_apply, terminalStateConfig_eq_of_isStabilizingSeq hβ]
-      simp [toppleOn_nil, restrictConfig_apply, x.2]
+      simp [toppleOn_nil, restrictConfig_apply, x.property]
     let u₀ : Fin 0 → ↥Q_L := Fin.elim0
     have huniv0 : (Finset.univ : Finset (Fin 0 → ↥Q_L)) = {u₀} := by
       ext u; rw [Finset.mem_singleton]
@@ -162,16 +164,16 @@ private lemma empirical_terminalBoolConfig_avg {d L : ℕ} [NeZero d] (hL : 1 �
       Fintype.sum_prod_type]
     have hstep_cfg : ∀ (v : ↥Q_L) (u : Fin n → ↥Q_L),
         initConfig (extendPosBoxCfg (countTuple ((finSuccEquiv ↥Q_L n).symm (v, u)))) =
-          Function.update (initConfig (extendPosBoxCfg (countTuple u))) v.1
-            ((initConfig (extendPosBoxCfg (countTuple u)) v.1).addActive) := fun v u ↦ by
+          Function.update (initConfig (extendPosBoxCfg (countTuple u))) v.val
+            ((initConfig (extendPosBoxCfg (countTuple u)) v.val).addActive) := fun v u ↦ by
       have hcnt : ∀ i : ↥Q_L, countTuple ((finSuccEquiv ↥Q_L n).symm (v, u)) i =
           (if v = i then 1 else 0) + countTuple u i := fun i ↦ by
         simp only [countTuple, Finset.card_filter]
         rw [Fin.sum_univ_succ]; rfl
       ext z; by_cases hz : z ∈ Q_L
-      · by_cases hzv : z = v.1
+      · by_cases hzv : z = v.val
         · subst hzv
-          have hveq : (⟨v.1, hz⟩ : ↥Q_L) = v := rfl
+          have hveq : (⟨v.val, hz⟩ : ↥Q_L) = v := rfl
           rw [Function.update_self, initConfig_apply, initConfig_apply, extendPosBoxCfg,
             dite_eq_left hz, extendPosBoxCfg, dite_eq_left hz, hveq, hcnt v, ite_eq_left rfl,
             Nat.add_comm 1]
@@ -179,7 +181,7 @@ private lemma empirical_terminalBoolConfig_avg {d L : ℕ} [NeZero d] (hL : 1 �
         · rw [Function.update_of_ne hzv, initConfig_apply, initConfig_apply, extendPosBoxCfg,
             dite_eq_left hz, extendPosBoxCfg, dite_eq_left hz, hcnt ⟨z, hz⟩,
             ite_eq_right (fun hv ↦ hzv (congrArg Subtype.val hv.symm)), zero_add]
-      · have hzv : z ≠ v.1 := fun h ↦ hz (h ▸ v.2)
+      · have hzv : z ≠ v.val := fun h ↦ hz (h ▸ v.property)
         rw [Function.update_of_ne hzv, initConfig_apply, initConfig_apply,
           extendPosBoxCfg, dite_eq_right hz, extendPosBoxCfg, dite_eq_right hz]
     have hinner : ∀ (v : ↥Q_L) (u : Fin n → ↥Q_L),
@@ -187,8 +189,9 @@ private lemma empirical_terminalBoolConfig_avg {d L : ℕ} [NeZero d] (hL : 1 �
           (initConfig (extendPosBoxCfg (countTuple ((finSuccEquiv ↥Q_L n).symm (v, u))))) ω = w'} =
         ∑ w : ↥Q_L → Bool,
           μ.real {ω | terminalBoolConfig Q_L (initConfig (extendPosBoxCfg (countTuple u))) ω = w} *
-            wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v.1 w w' := fun v u ↦ by
-      rw [hstep_cfg v u, measureReal_terminalBoolConfig_update_addActive hadj hEsc lam _ v.2 w']
+            wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v.val w w' := fun v u ↦ by
+      rw [hstep_cfg v u, measureReal_terminalBoolConfig_update_addActive hadj hEsc lam _
+          v.property w']
       rfl
     simp_rw [hinner, Finset.mul_sum]
     rw [Finset.sum_comm]
@@ -196,7 +199,7 @@ private lemma empirical_terminalBoolConfig_avg {d L : ℕ} [NeZero d] (hL : 1 �
         ((L ^ d : ℝ)⁻¹) ^ (n + 1) *
           (μ.real {ω | terminalBoolConfig Q_L
               (initConfig (extendPosBoxCfg (countTuple u))) ω = w} *
-            wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v.1 w w') =
+            wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v.val w w') =
         ∑ w : ↥Q_L → Bool,
           (∑ u : Fin n → ↥Q_L, ((L ^ d : ℝ)⁻¹) ^ n *
             μ.real {ω | terminalBoolConfig Q_L
@@ -207,12 +210,12 @@ private lemma empirical_terminalBoolConfig_avg {d L : ℕ} [NeZero d] (hL : 1 �
               ((L ^ d : ℝ)⁻¹) ^ (n + 1) *
                 (μ.real {ω | terminalBoolConfig Q_L
                     (initConfig (extendPosBoxCfg (countTuple u))) ω = w} *
-                  wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v.1 w w')
+                  wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v.val w w')
           = ∑ u : Fin n → ↥Q_L, ∑ w : ↥Q_L → Bool, ∑ v : ↥Q_L,
               (((L ^ d : ℝ)⁻¹) ^ n *
                 μ.real {ω | terminalBoolConfig Q_L
                   (initConfig (extendPosBoxCfg (countTuple u))) ω = w}) *
-              ((L ^ d : ℝ)⁻¹ * wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v.1 w w') :=
+              ((L ^ d : ℝ)⁻¹ * wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v.val w w') :=
             Finset.sum_congr rfl fun u _ ↦ by
               rw [Finset.sum_comm]
               exact Finset.sum_congr rfl fun w _ ↦ Finset.sum_congr rfl fun v _ ↦ by
@@ -226,7 +229,7 @@ private lemma empirical_terminalBoolConfig_avg {d L : ℕ} [NeZero d] (hL : 1 �
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun w _ ↦ ?_
             have hsum_v : ∑ v ∈ Q_L, wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v w w' =
-                ∑ v : ↥Q_L, wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v.1 w w' := by
+                ∑ v : ↥Q_L, wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v.val w w' := by
               rw [← Finset.sum_attach Q_L (fun v ↦
                 wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v w w'), Finset.attach_eq_univ]
             rw [hsum_v, Finset.mul_sum, Finset.sum_mul]
@@ -298,16 +301,16 @@ private lemma map_restrict_poissonLatticeLaw (d L : ℕ) (r : ℝ≥0) :
     (poissonLatticeLaw d r).map (posLatticeBox d L).restrict =
       Measure.pi (fun _ : ↥(posLatticeBox d L) ↦ poissonMeasure r) := by
   let Q_L := posLatticeBox d L
-  have hind : iIndepFun (fun (i : ↥Q_L) (η : (Fin d → ℤ) → ℕ) ↦ η i.1)
+  have hind : iIndepFun (fun (i : ↥Q_L) (η : (Fin d → ℤ) → ℕ) ↦ η i.val)
       (poissonLatticeLaw d r) := by
     rw [poissonLatticeLaw_def]
     exact (iIndepFun_infinitePi (P := fun _ : Fin d → ℤ ↦ poissonMeasure r)
       (X := fun _ ↦ id) fun _ ↦ measurable_id).precomp Subtype.val_injective
-  have hmeas : ∀ i : ↥Q_L, AEMeasurable (fun η : (Fin d → ℤ) → ℕ ↦ η i.1)
-      (poissonLatticeLaw d r) := fun i ↦ (measurable_pi_apply i.1).aemeasurable
-  have hmarg : ∀ i : ↥Q_L, (poissonLatticeLaw d r).map (fun η ↦ η i.1) = poissonMeasure r :=
-    fun i ↦ by rw [poissonLatticeLaw_def]; exact Measure.infinitePi_map_eval _ i.1
-  change (poissonLatticeLaw d r).map (fun η (i : ↥Q_L) ↦ η i.1) = _
+  have hmeas : ∀ i : ↥Q_L, AEMeasurable (fun η : (Fin d → ℤ) → ℕ ↦ η i.val)
+      (poissonLatticeLaw d r) := fun i ↦ (measurable_pi_apply i.val).aemeasurable
+  have hmarg : ∀ i : ↥Q_L, (poissonLatticeLaw d r).map (fun η ↦ η i.val) = poissonMeasure r :=
+    fun i ↦ by rw [poissonLatticeLaw_def]; exact Measure.infinitePi_map_eval _ i.val
+  change (poissonLatticeLaw d r).map (fun η (i : ↥Q_L) ↦ η i.val) = _
   rw [(iIndepFun_iff_map_fun_eq_pi_map hmeas).mp hind]
   congr 1; funext i; exact hmarg i
 
@@ -417,7 +420,7 @@ private lemma wiredUniformMatrix_eq_zero_of_count_gt {d L : ℕ} [NeZero d] (hL 
       ∑ z ∈ Q_L, (boolToARWConfig Q_L u z).particleCount = wiredConfigCount u := fun u ↦ by
     rw [wiredConfigCount_def, Finset.card_filter, ← Finset.sum_attach Q_L]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
-    simp only [boolToARWConfig_apply, x.2, ↓reduceDIte]; cases u x <;> rfl
+    simp only [boolToARWConfig_apply, x.property, ↓reduceDIte]; cases u x <;> rfl
   rw [wiredUniformMatrix_apply_of_nonempty (posLatticeBox_nonempty d hL)]
   suffices ∀ v ∈ Q_L, wiredSingleSiteMatrix Q_L (latticeNeighbors d) lam v w w' = 0 by
     rw [Finset.sum_eq_zero this, mul_zero]
@@ -915,7 +918,7 @@ theorem arwCriticalDensity_le_of_limsup_wiredDensityRatio_lt_all_dim (d : ℕ) [
   let r : ℝ≥0 := ⟨t + ε, by positivity⟩
   have hr_val : (r : ℝ) = t + ε := rfl
   have hcrit_le_r : arwCriticalDensity d lam ≤ (r : ℝ) := by
-    refine arwCriticalDensity_le_of_forall_staysActive d lam r.2 fun ν ζ hν hζ ↦ ?_
+    refine arwCriticalDensity_le_of_forall_staysActive d lam r.val_nonneg fun ν ζ hν hζ ↦ ?_
     by_contra hnot_act
     have hfix_ν : ∀ᵐ q ∂ν.prod (arwStackMeasure (latticeNeighbors d) lam),
         FixatesLocally d q.1 q.2 :=
@@ -1016,10 +1019,10 @@ theorem arwCriticalDensity_le_of_limsup_wiredDensityRatio_lt_all_dim (d : ℕ) [
             wiredExpectedSleepingCount_le_volume d lam L n⟩)
       have hn_int : Integrable (fun n : ℕ ↦ (n : ℝ)) (poissonMeasure R) := by
         simpa only [Real.rpow_one] using
-          TauCeti.Probability.integrable_natCast_rpow_poissonMeasure R zero_le_one
+          TauCeti.Probability.integrable_natCast_rpow_poissonMeasure R 1
       have hn2_int : Integrable (fun n : ℕ ↦ (n : ℝ) ^ 2) (poissonMeasure R) := by
         simpa only [Real.rpow_two] using
-          TauCeti.Probability.integrable_natCast_rpow_poissonMeasure R zero_le_two
+          TauCeti.Probability.integrable_natCast_rpow_poissonMeasure R 2
       have hsq_int : Integrable (fun n : ℕ ↦ ((n : ℝ) - (R : ℝ)) ^ 2) (poissonMeasure R) := by
         have hexp_sq : (fun n : ℕ ↦ ((n : ℝ) - (R : ℝ)) ^ 2) =
             fun n : ℕ ↦ (n : ℝ) ^ 2 - 2 * (R : ℝ) * (n : ℝ) + (R : ℝ) ^ 2 := by

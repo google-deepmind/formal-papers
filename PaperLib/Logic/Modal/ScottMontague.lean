@@ -20,9 +20,22 @@ propositional variable type $K$.
 - `ModalFormula.IsNbhdBoundedMorphism`, `ModalFormula.isNbhdBoundedMorphism_toNbhd`,
   `ModalFormula.IsNbhdBoundedMorphism.preimage_smTruthSet`,
   `ModalFormula.IsNbhdBoundedMorphism.smSatisfies_iff`.
+
+## References
+
+* Chellas, B. F. (1980), Modal Logic: An Introduction, Cambridge University Press — classical
+  modal logic E, congruence rules, neighborhood semantics, and canonical completeness.
+* Pacuit, E. (2017), Neighborhood Semantics for Modal Logic, Springer — Scott-Montague
+  neighborhood semantics, bounded morphisms, and canonical neighborhood completeness.
+* Scott, D. (1970), Advice on Modal Logic & Montague, R. (1970), Universal Grammar —
+  foundational papers for Scott-Montague neighborhood semantics.
+* Chagrov, A. & Zakharyaschev, M. (1997), Modal Logic, Oxford University Press — lattices of
+  modal logic extensions and Lindenbaum/coatom properties.
+* Adrian Soncodi, *Automorphisms of the Lattice of Classical Modal Logics*, arXiv:2103.12709
+  (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section SyntacticOperations
 universe u u₁ u₂ u₃ w
@@ -31,7 +44,7 @@ variable {K : Type u} {K₁ : Type u₁} {K₂ : Type u₂} {K₃ : Type u₃} {
 
 /-- Material bi-implication $\varphi \leftrightarrow \psi := (\varphi \to \psi) \land
 (\psi \to \varphi)$. -/
-def biff (φ ψ : ModalFormula K) : ModalFormula K := (φ.imp ψ).and (ψ.imp φ)
+@[expose] def biff (φ ψ : ModalFormula K) : ModalFormula K := (φ.imp ψ).and (ψ.imp φ)
 
 lemma biff_def (φ ψ : ModalFormula K) : φ.biff ψ = (φ.imp ψ).and (ψ.imp φ) := rfl
 
@@ -50,7 +63,7 @@ $\max(\mathrm{md}(\varphi), \mathrm{md}(\psi))$. -/
 
 /-- Ordered list of propositional variable occurrences in a modal formula (without equality
 assumptions on $K$). -/
-def varList : ModalFormula K → List K
+@[expose] def varList : ModalFormula K → List K
   | .var k => [k] | .top => [] | .bot => []
   | .and φ ψ => φ.varList ++ ψ.varList | .or φ ψ => φ.varList ++ ψ.varList
   | .neg φ => φ.varList | .box φ => φ.varList | .dia φ => φ.varList
@@ -96,7 +109,7 @@ lemma varList_def (φ : ModalFormula K) :
   induction l with | nil => simp | cons _ _ ih => simp [ih]
 
 /-- Functorial renaming of propositional variables along $f : K_1 \to K_2$. -/
-def mapVar (f : K₁ → K₂) : ModalFormula K₁ → ModalFormula K₂
+@[expose] def mapVar (f : K₁ → K₂) : ModalFormula K₁ → ModalFormula K₂
   | .var k => .var (f k) | .top => .top | .bot => .bot
   | .and φ ψ => .and (φ.mapVar f) (ψ.mapVar f) | .or φ ψ => .or (φ.mapVar f) (ψ.mapVar f)
   | .neg φ => .neg (φ.mapVar f) | .box φ => .box (φ.mapVar f) | .dia φ => .dia (φ.mapVar f)
@@ -153,7 +166,7 @@ lemma mapVar_def (f : K₁ → K₂) (φ : ModalFormula K₁) :
     (φ.mapVar f).varList = φ.varList.map f := by induction φ <;> simp_all
 
 /-- Simultaneous substitution $\varphi[p_k \mapsto \sigma(k)]$ of modal formulas for variables. -/
-def bindVar (σ : K₁ → ModalFormula K₂) : ModalFormula K₁ → ModalFormula K₂
+@[expose] def bindVar (σ : K₁ → ModalFormula K₂) : ModalFormula K₁ → ModalFormula K₂
   | .var k => σ k | .top => .top | .bot => .bot
   | .and φ ψ => .and (φ.bindVar σ) (ψ.bindVar σ) | .or φ ψ => .or (φ.bindVar σ) (ψ.bindVar σ)
   | .neg φ => .neg (φ.bindVar σ) | .box φ => .box (φ.bindVar σ) | .dia φ => .dia (φ.bindVar σ)
@@ -261,7 +274,7 @@ theorem modalDepth_bindVar_le {σ : K₁ → ModalFormula K₂} {φ : ModalFormu
 
 /-- Truth-table propositional evaluation treating propositional variables $p_k$ and modalized
 formulas $\Box\psi, \Diamond\psi$ as truth-functional Boolean atoms. -/
-def evalProp (vVar : K → Bool) (vBox vDia : ModalFormula K → Bool) :
+@[expose] def evalProp (vVar : K → Bool) (vBox vDia : ModalFormula K → Bool) :
     ModalFormula K → Bool
   | .var k => vVar k | .top => true | .bot => false
   | .and φ ψ => φ.evalProp vVar vBox vDia && ψ.evalProp vVar vBox vDia
@@ -324,7 +337,7 @@ lemma evalProp_def (vVar : K → Bool) (vBox vDia : ModalFormula K → Bool) (φ
 
 /-- A modal formula $\varphi$ is a *propositional tautology* if it evaluates to `true` under every
 Boolean assignment to propositional variables and modalized subformulas. -/
-def IsPropTautology (φ : ModalFormula K) : Prop :=
+@[expose] def IsPropTautology (φ : ModalFormula K) : Prop :=
   ∀ (vVar : K → Bool) (vBox vDia : ModalFormula K → Bool), φ.evalProp vVar vBox vDia = true
 
 lemma isPropTautology_def (φ : ModalFormula K) :
@@ -359,7 +372,7 @@ variable {W : Type w} {W₁ : Type w₁} {W₂ : Type w₂} {W₃ : Type w₃}
 /-- Scott–Montague neighborhood truth set $\llbracket \varphi \rrbracket^{\mathrm{sm}}_{N, V}$ of a
 modal formula $\varphi$ under neighborhood system `N : W → Set (Set W)` and valuation
 `V : K → Set W`. -/
-def smTruthSet (N : W → Set (Set W)) (V : K → Set W) : ModalFormula K → Set W
+@[expose] def smTruthSet (N : W → Set (Set W)) (V : K → Set W) : ModalFormula K → Set W
   | .var k => V k | .top => Set.univ | .bot => ∅
   | .and φ ψ => smTruthSet N V φ ∩ smTruthSet N V ψ
   | .or φ ψ => smTruthSet N V φ ∪ smTruthSet N V ψ
@@ -427,7 +440,8 @@ lemma smTruthSet_def (N : W → Set (Set W)) (V : K → Set W) (φ : ModalFormul
       φ.smTruthSet N (fun k ↦ (σ k).smTruthSet N V) := by induction φ <;> simp_all
 
 /-- Scott–Montague neighborhood satisfaction $(N, V), w \models_{\mathrm{sm}} \varphi$. -/
-def SmSatisfies (N : W → Set (Set W)) (V : K → Set W) (w : W) (φ : ModalFormula K) : Prop :=
+@[expose] def SmSatisfies (N : W → Set (Set W)) (V : K → Set W) (w : W) (φ : ModalFormula K) :
+    Prop :=
   w ∈ φ.smTruthSet N V
 
 lemma smSatisfies_def (N : W → Set (Set W)) (V : K → Set W) (w : W) (φ : ModalFormula K) :
@@ -524,7 +538,7 @@ theorem smSatisfies_box_iff_neg_dia_neg {N : W → Set (Set W)} {V : K → Set W
     not_not]
 
 /-- Validity of $\varphi$ throughout a Scott–Montague neighborhood model $(N, V)$. -/
-def SmValidInModel (N : W → Set (Set W)) (V : K → Set W) (φ : ModalFormula K) : Prop :=
+@[expose] def SmValidInModel (N : W → Set (Set W)) (V : K → Set W) (φ : ModalFormula K) : Prop :=
   ∀ w : W, φ.SmSatisfies N V w
 
 lemma smValidInModel_def (N : W → Set (Set W)) (V : K → Set W) (φ : ModalFormula K) :
@@ -534,7 +548,7 @@ lemma smValidInModel_def (N : W → Set (Set W)) (V : K → Set W) (φ : ModalFo
     {φ : ModalFormula K} : φ.SmValidInModel N V ↔ ∀ w : W, φ.SmSatisfies N V w := Iff.rfl
 
 /-- Validity of $\varphi$ on a neighborhood frame $(W, N)$ across all valuations $V$. -/
-def SmValidOnFrame (N : W → Set (Set W)) (φ : ModalFormula K) : Prop :=
+@[expose] def SmValidOnFrame (N : W → Set (Set W)) (φ : ModalFormula K) : Prop :=
   ∀ V : K → Set W, φ.SmValidInModel N V
 
 lemma smValidOnFrame_def (N : W → Set (Set W)) (φ : ModalFormula K) :
@@ -545,7 +559,7 @@ lemma smValidOnFrame_def (N : W → Set (Set W)) (φ : ModalFormula K) :
 
 /-- Global Scott–Montague neighborhood validity $\models_{\mathrm{sm}} \varphi$ across all
 neighborhood frames in the universe of $K$. -/
-def SmValid (φ : ModalFormula K) : Prop :=
+@[expose] def SmValid (φ : ModalFormula K) : Prop :=
   ∀ (W : Type u) (N : W → Set (Set W)), φ.SmValidOnFrame N
 
 lemma smValid_def (φ : ModalFormula K) :
@@ -563,7 +577,7 @@ variable {W : Type w}
 
 /-- Augmented neighborhood system $N_R(w) = \{X \subseteq W \mid \mathrm{succ}_R(w) \subseteq X\}$
 associated to an accessibility relation `R : SetRel W W`. -/
-def toNbhd (R : SetRel W W) (w : W) : Set (Set W) := {X : Set W | R.succ w ⊆ X}
+@[expose] def toNbhd (R : SetRel W W) (w : W) : Set (Set W) := {X : Set W | R.succ w ⊆ X}
 
 lemma toNbhd_def (R : SetRel W W) (w : W) : R.toNbhd w = {X : Set W | R.succ w ⊆ X} := rfl
 
@@ -609,7 +623,7 @@ variable {K : Type u} {W : Type w} {W₁ : Type w₁} {W₂ : Type w₂} {W₃ :
 /-- A map $f : W_1 \to W_2$ is a *neighborhood bounded morphism* from $(W_1, N_1, V_1)$ to
 $(W_2, N_2, V_2)$ if it preserves and reflects atomic valuations and satisfies
 $X \in N_2(f(w)) \iff f^{-1}(X) \in N_1(w)$ for all $w \in W_1$ and $X \subseteq W_2$. -/
-def IsNbhdBoundedMorphism (N₁ : W₁ → Set (Set W₁)) (V₁ : K → Set W₁)
+@[expose] def IsNbhdBoundedMorphism (N₁ : W₁ → Set (Set W₁)) (V₁ : K → Set W₁)
     (N₂ : W₂ → Set (Set W₂)) (V₂ : K → Set W₂) (f : W₁ → W₂) : Prop :=
   (∀ (k : K) (w : W₁), w ∈ V₁ k ↔ f w ∈ V₂ k) ∧
     (∀ (w : W₁) (X : Set W₂), X ∈ N₂ (f w) ↔ f ⁻¹' X ∈ N₁ w)

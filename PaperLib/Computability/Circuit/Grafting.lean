@@ -34,6 +34,11 @@ constant/variable input restriction, and multi-wire circuit binding for `Boolean
   `BooleanCircuit.GateArray.appendCircuit`: DAG gate arrays and shared-wire subcircuit grafting.
 - `BooleanCircuit.Circuit.fixInputs`, `BooleanCircuit.Circuit.bindInputs`: zero-cost input
   restriction and additive-size multi-wire circuit composition.
+
+## References
+
+* Jan Krajíček, *A limitation on the KPT interpolation*, arXiv:2004.02448 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

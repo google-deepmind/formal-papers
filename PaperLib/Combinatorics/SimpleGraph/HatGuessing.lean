@@ -46,6 +46,11 @@ normalization, and the ordinary (`SimpleGraph.hatGuessingNumber`) and proper
   `SimpleGraph.properHatGuessingNumber_completeGraph_fin_two`,
   `SimpleGraph.five_le_properHatGuessingNumber_completeGraph_fin_three`,
   `SimpleGraph.properHatGuessingNumber_completeGraph_fin_three`.
+
+## References
+
+* Ioannis Kakatelis, *An upper bound on the proper hat guessing number of graphs*,
+  arXiv:2610.04124 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,27 +74,27 @@ structure HatStrategy (G : SimpleGraph V) (α : Type*) where
 
 /-- Evaluate strategy `S` at vertex `u` on a hat assignment `c : V → α`. -/
 def HatStrategy.eval {G : SimpleGraph V} (S : G.HatStrategy α) (c : V → α) (u : V) : α :=
-  S.guess u (fun w : G.neighborSet u ↦ c w.1)
+  S.guess u (fun w : G.neighborSet u ↦ c w.val)
 
 /-- Definitional expansion of `SimpleGraph.HatStrategy.eval`. -/
 theorem HatStrategy.eval_def {G : SimpleGraph V} (S : G.HatStrategy α) (c : V → α) (u : V) :
-    S.eval c u = S.guess u (fun w : G.neighborSet u ↦ c w.1) := rfl
+    S.eval c u = S.guess u (fun w : G.neighborSet u ↦ c w.val) := rfl
 
 @[simp, grind =]
 theorem HatStrategy.eval_mk {G : SimpleGraph V}
     (g : ∀ u : V, (G.neighborSet u → α) → α) (c : V → α) (u : V) :
-    (HatStrategy.mk (G := G) g).eval c u = g u (fun w : G.neighborSet u ↦ c w.1) := rfl
+    (HatStrategy.mk (G := G) g).eval c u = g u (fun w : G.neighborSet u ↦ c w.val) := rfl
 
 /-- Evaluation at `u` depends only on the values of the coloring on `G.neighborSet u`. -/
 theorem HatStrategy.eval_eq_of_eqOn_neighborSet {G : SimpleGraph V} (S : G.HatStrategy α)
     {c₁ c₂ : V → α} {u : V} (h : ∀ w : V, G.Adj u w → c₁ w = c₂ w) :
     S.eval c₁ u = S.eval c₂ u := by
   simp only [HatStrategy.eval_def]
-  congr 1; funext w; exact h w.1 w.2
+  congr 1; funext w; exact h w.val w.property
 
 /-- Lift a strategy on `G` to a supergraph `H` (`G ≤ H`) by ignoring extra neighbor edges. -/
 def HatStrategy.ofLE {G H : SimpleGraph V} (h : G ≤ H) (S : G.HatStrategy α) : H.HatStrategy α where
-  guess u σ := S.guess u (fun w : G.neighborSet u ↦ σ ⟨w.1, h w.2⟩)
+  guess u σ := S.guess u (fun w : G.neighborSet u ↦ σ ⟨w.val, h w.property⟩)
 
 @[simp, grind =]
 theorem HatStrategy.eval_ofLE {G H : SimpleGraph V} (h : G ≤ H) (S : G.HatStrategy α)
@@ -111,20 +116,20 @@ def HatStrategy.congr {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (g 
     G.HatStrategy α ≃ H.HatStrategy β where
   toFun S :=
     { guess := fun w σ ↦
-        g (S.guess (e.symm w) (fun v ↦ g.symm (σ ⟨e v.1, by
-          have hadj : H.Adj (e (e.symm w)) (e v.1) := e.map_adj_iff.mpr v.2
+        g (S.guess (e.symm w) (fun v ↦ g.symm (σ ⟨e v.val, by
+          have hadj : H.Adj (e (e.symm w)) (e v.val) := e.map_adj_iff.mpr v.property
           rwa [e.apply_symm_apply] at hadj⟩))) }
   invFun S :=
     { guess := fun u σ ↦
-        g.symm (S.guess (e u) (fun w ↦ g (σ ⟨e.symm w.1, by
-          have hadj : G.Adj (e.symm (e u)) (e.symm w.1) := e.symm.map_adj_iff.mpr w.2
+        g.symm (S.guess (e u) (fun w ↦ g (σ ⟨e.symm w.val, by
+          have hadj : G.Adj (e.symm (e u)) (e.symm w.val) := e.symm.map_adj_iff.mpr w.property
           rwa [e.symm_apply_apply] at hadj⟩))) }
   left_inv S := by
     ext u σ
     dsimp only
     rw [g.symm_apply_apply]
     have hguess : ∀ (x y : V) (hxy : x = y) (f : G.neighborSet x → α) (σ' : G.neighborSet y → α),
-        (∀ v : G.neighborSet y, f ⟨v.1, hxy.symm ▸ v.2⟩ = σ' v) →
+        (∀ v : G.neighborSet y, f ⟨v.val, hxy.symm ▸ v.property⟩ = σ' v) →
         S.guess x f = S.guess y σ' := by
       intro x y hxy f σ' hf
       subst hxy
@@ -138,7 +143,7 @@ def HatStrategy.congr {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (g 
     dsimp only
     rw [g.apply_symm_apply]
     have hguess : ∀ (x y : W) (hxy : x = y) (f : H.neighborSet x → β) (σ' : H.neighborSet y → β),
-        (∀ v : H.neighborSet y, f ⟨v.1, hxy.symm ▸ v.2⟩ = σ' v) →
+        (∀ v : H.neighborSet y, f ⟨v.val, hxy.symm ▸ v.property⟩ = σ' v) →
         S.guess x f = S.guess y σ' := by
       intro x y hxy f σ' hf
       subst hxy
@@ -286,24 +291,24 @@ theorem HatStrategy.isProperWinning_congr_iff {G : SimpleGraph V} {H : SimpleGra
 /-- A strategy `S` is *neighbor-avoiding* on proper colorings if for every proper coloring `c`,
 vertex `u`, and neighbor `w` of `u`, `S.eval c u ≠ c w`. -/
 def HatStrategy.AvoidsNeighbors {G : SimpleGraph V} (S : G.HatStrategy α) : Prop :=
-  ∀ (c : G.Coloring α) (u : V) (w : G.neighborSet u), S.eval c u ≠ c w.1
+  ∀ (c : G.Coloring α) (u : V) (w : G.neighborSet u), S.eval c u ≠ c w.val
 
 /-- Definitional expansion of `SimpleGraph.HatStrategy.AvoidsNeighbors`. -/
 theorem HatStrategy.avoidsNeighbors_def {G : SimpleGraph V} (S : G.HatStrategy α) :
     S.AvoidsNeighbors =
-      ∀ (c : G.Coloring α) (u : V) (w : G.neighborSet u), S.eval c u ≠ c w.1 := rfl
+      ∀ (c : G.Coloring α) (u : V) (w : G.neighborSet u), S.eval c u ≠ c w.val := rfl
 
 @[simp, grind =]
 theorem HatStrategy.avoidsNeighbors_iff {G : SimpleGraph V} {S : G.HatStrategy α} :
     S.AvoidsNeighbors ↔
-      ∀ (c : G.Coloring α) (u : V) (w : G.neighborSet u), S.eval c u ≠ c w.1 := Iff.rfl
+      ∀ (c : G.Coloring α) (u : V) (w : G.neighborSet u), S.eval c u ≠ c w.val := Iff.rfl
 
 /-- Graph isomorphisms and color bijections preserve neighbor-avoiding strategies. -/
 theorem HatStrategy.avoidsNeighbors_congr_iff {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (g : α ≃ β) {S : G.HatStrategy α} :
     (HatStrategy.congr e g S).AvoidsNeighbors ↔ S.AvoidsNeighbors := by
   refine ⟨fun h c u w ↦ ?_, fun h c u w ↦ ?_⟩
-  · have hne := h (coloringCongr e g c) (e u) ⟨e w.1, e.map_adj_iff.mpr w.2⟩
+  · have hne := h (coloringCongr e g c) (e u) ⟨e w.val, e.map_adj_iff.mpr w.property⟩
     have heval : (HatStrategy.congr e g S).eval (coloringCongr e g c) (e u) =
         g (S.eval c u) := by
       simp only [HatStrategy.eval_congr_apply, RelIso.symm_apply_apply]
@@ -311,17 +316,17 @@ theorem HatStrategy.avoidsNeighbors_congr_iff {G : SimpleGraph V} {H : SimpleGra
       refine S.eval_eq_of_eqOn_neighborSet fun v _ ↦ ?_
       change g.symm (g (c (e.symm (e v)))) = c v
       simp
-    have hcol : (coloringCongr e g c) (e w.1) = g (c w.1) := by
-      change g (c (e.symm (e w.1))) = g (c w.1)
+    have hcol : (coloringCongr e g c) (e w.val) = g (c w.val) := by
+      change g (c (e.symm (e w.val))) = g (c w.val)
       simp
     intro heq
     apply hne
     rw [heval, hcol, heq]
-  · have hadj : G.Adj (e.symm u) (e.symm w.1) := e.symm.map_adj_iff.mpr w.2
-    have hne := h (coloringCongr e.symm g.symm c) (e.symm u) ⟨e.symm w.1, hadj⟩
+  · have hadj : G.Adj (e.symm u) (e.symm w.val) := e.symm.map_adj_iff.mpr w.property
+    have hne := h (coloringCongr e.symm g.symm c) (e.symm u) ⟨e.symm w.val, hadj⟩
     have hfun : (coloringCongr e.symm g.symm c : V → α) = fun v ↦ g.symm (c (e v)) := rfl
-    have hcw : (coloringCongr e.symm g.symm c) (e.symm w.1) = g.symm (c w.1) := by
-      change g.symm (c (e (e.symm w.1))) = g.symm (c w.1)
+    have hcw : (coloringCongr e.symm g.symm c) (e.symm w.val) = g.symm (c w.val) := by
+      change g.symm (c (e (e.symm w.val))) = g.symm (c w.val)
       simp
     simp only [HatStrategy.eval_congr_apply]
     intro heq
@@ -342,18 +347,18 @@ theorem HatStrategy.IsProperWinning.exists_avoidsNeighbors {G : SimpleGraph V}
   let S' : G.HatStrategy α := ⟨guess'⟩
   refine ⟨S', fun c ↦ ?_, fun c u w ↦ ?_⟩
   · obtain ⟨u, hu⟩ := hS c
-    have havoid : ∀ x : G.neighborSet u, S.guess u (fun y ↦ c y.1) ≠ c x.1 := fun x ↦ by
-      change S.eval c u ≠ c x.1
-      rw [hu]; exact c.valid x.2
+    have havoid : ∀ x : G.neighborSet u, S.guess u (fun y ↦ c y.val) ≠ c x.val := fun x ↦ by
+      change S.eval c u ≠ c x.val
+      rw [hu]; exact c.valid x.property
     refine ⟨u, ?_⟩
-    change guess' u (fun w : G.neighborSet u ↦ c w.1) = c u
+    change guess' u (fun w : G.neighborSet u ↦ c w.val) = c u
     dsimp only [guess']
     rw [ite_eq_left_of_eq_true _ _ (eq_true havoid)]
     exact hu
-  · set σ : G.neighborSet u → α := fun x ↦ c x.1
+  · set σ : G.neighborSet u → α := fun x ↦ c x.val
     have hfresh : ∃ a : α, ∀ x : G.neighborSet u, a ≠ σ x :=
-      ⟨c u, fun x ↦ c.valid x.2⟩
-    change guess' u σ ≠ c w.1
+      ⟨c u, fun x ↦ c.valid x.property⟩
+    change guess' u σ ≠ c w.val
     dsimp only [guess']
     by_cases h1 : ∀ x : G.neighborSet u, S.guess u σ ≠ σ x
     · rw [ite_eq_left_of_eq_true _ _ (eq_true h1)]
@@ -421,7 +426,7 @@ theorem HasWinningStrategy.mono_le_colors {G : SimpleGraph V} {q₁ q₂ : ℕ}
     (hq₁ : 0 < q₁) (hle : q₁ ≤ q₂) (h : G.HasWinningStrategy q₂) : G.HasWinningStrategy q₁ := by
   obtain ⟨_, S, hS⟩ := h
   let ι : Fin q₁ → Fin q₂ := Fin.castLE hle
-  let r : Fin q₂ → Fin q₁ := fun x ↦ if hx : x.1 < q₁ then ⟨x.1, hx⟩ else ⟨0, hq₁⟩
+  let r : Fin q₂ → Fin q₁ := fun x ↦ if hx : x.val < q₁ then ⟨x.val, hx⟩ else ⟨0, hq₁⟩
   have hr : Function.LeftInverse r ι := fun y ↦ by simp [r, ι, y.isLt]
   exact ⟨hq₁, S.comapColors ι r, hS.comapColors hr⟩
 
@@ -431,7 +436,7 @@ theorem HasProperWinningStrategy.mono_le_colors {G : SimpleGraph V} {q₁ q₂ :
     G.HasProperWinningStrategy q₁ := by
   obtain ⟨_, S, hS⟩ := h
   let ι : Fin q₁ ↪ Fin q₂ := Fin.castLEEmb hle
-  let r : Fin q₂ → Fin q₁ := fun x ↦ if hx : x.1 < q₁ then ⟨x.1, hx⟩ else ⟨0, hq₁⟩
+  let r : Fin q₂ → Fin q₁ := fun x ↦ if hx : x.val < q₁ then ⟨x.val, hx⟩ else ⟨0, hq₁⟩
   have hr : Function.LeftInverse r ι := fun y ↦ by simp [r, ι, y.isLt]
   exact ⟨hq₁, S.comapColors ι r, hS.comapColors ι hr⟩
 
@@ -577,7 +582,7 @@ theorem card_filter_eval_eq_le_card_coloring [Fintype V] (G : SimpleGraph V)
   have hF_nonempty_lb : ∀ g : G'.Coloring (Fin q),
       (F g).Nonempty → q - G.degree u ≤ #(F g) := fun g _ ↦ by
     let used : Finset (Fin q) := (G.neighborFinset u).attach.image fun w ↦
-      g ⟨w.1, (G.ne_of_adj ((G.mem_neighborFinset u w.1).mp w.2)).symm⟩
+      g ⟨w.val, (G.ne_of_adj ((G.mem_neighborFinset u w.val).mp w.property)).symm⟩
     have hused_le : #used ≤ G.degree u := by
       calc #used ≤ #(G.neighborFinset u).attach := Finset.card_image_le
         _ = #(G.neighborFinset u) := Finset.card_attach
@@ -592,7 +597,7 @@ theorem card_filter_eval_eq_le_card_coloring [Fintype V] (G : SimpleGraph V)
         _ ≤ #avail + G.degree u := Nat.add_le_add_left hused_le #avail
     have hcard_le : #avail ≤ #(F g) := by
       rw [← Finset.card_attach]
-      let extFn (a : ↥avail) : V → Fin q := fun v ↦ if hv : v = u then a.1 else g ⟨v, hv⟩
+      let extFn (a : ↥avail) : V → Fin q := fun v ↦ if hv : v = u then a.val else g ⟨v, hv⟩
       refine Finset.card_le_card_of_injOn
         (fun a ↦ Coloring.mk (extFn a) ?_)
         (fun a _ ↦ ?_) (fun a₁ _ a₂ _ heq ↦ Subtype.ext ?_)
@@ -604,22 +609,22 @@ theorem card_filter_eval_eq_le_card_coloring [Fintype V] (G : SimpleGraph V)
           intro hcol
           have hmem : g ⟨y, hy⟩ ∈ used := Finset.mem_image.mpr
             ⟨⟨y, (G.mem_neighborFinset u y).mpr hyadj⟩, Finset.mem_attach _ _, rfl⟩
-          exact (Finset.mem_sdiff.mp a.2).2 (hcol ▸ hmem)
+          exact (Finset.mem_sdiff.mp a.property).2 (hcol ▸ hmem)
         · have hxadj : G.Adj u x := hy ▸ hadj.symm
           simp only [extFn, hx, hy, ↓reduceDIte]
           intro hcol
           have hmem : g ⟨x, hx⟩ ∈ used := Finset.mem_image.mpr
             ⟨⟨x, (G.mem_neighborFinset u x).mpr hxadj⟩, Finset.mem_attach _ _, rfl⟩
-          exact (Finset.mem_sdiff.mp a.2).2 (hcol.symm ▸ hmem)
+          exact (Finset.mem_sdiff.mp a.property).2 (hcol.symm ▸ hmem)
         · simp only [extFn, hx, hy, ↓reduceDIte]
           exact g.valid hadj
       · simp only [F, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
         refine DFunLike.ext _ _ fun ⟨w, hw⟩ ↦ ?_
-        change (if hv : w = u then a.1 else g ⟨w, hv⟩) = g ⟨w, hw⟩
+        change (if hv : w = u then a.val else g ⟨w, hv⟩) = g ⟨w, hw⟩
         have hwu : w ≠ u := hw
         simp [hwu]
-      · have hval : (if hv : u = u then a₁.1 else g ⟨u, hv⟩) =
-            (if hv : u = u then a₂.1 else g ⟨u, hv⟩) := DFunLike.congr_fun heq u
+      · have hval : (if hv : u = u then a₁.val else g ⟨u, hv⟩) =
+            (if hv : u = u then a₂.val else g ⟨u, hv⟩) := DFunLike.congr_fun heq u
         simp only [↓reduceDIte] at hval
         exact hval
     exact havail_ge.trans hcard_le
@@ -682,11 +687,11 @@ theorem HasWinningStrategy.le_card [Fintype V] {G : SimpleGraph V} {q : ℕ}
     intro u
     let V' := {w : V // w ≠ u}
     let e : {c : V → Fin q // S.eval c u = c u} ≃ (V' → Fin q) :=
-      { toFun := fun c w ↦ c.1 w.1
+      { toFun := fun c w ↦ c.val w.val
         invFun := fun g ↦
-          ⟨fun v ↦ if hv : v = u then S.guess u (fun x ↦ g ⟨x.1, (G.ne_of_adj x.2).symm⟩)
+          ⟨fun v ↦ if hv : v = u then S.guess u (fun x ↦ g ⟨x.val, (G.ne_of_adj x.property).symm⟩)
             else g ⟨v, hv⟩, by
-            have hne : ∀ x : G.neighborSet u, x.1 ≠ u := fun x ↦ (G.ne_of_adj x.2).symm
+            have hne : ∀ x : G.neighborSet u, x.val ≠ u := fun x ↦ (G.ne_of_adj x.property).symm
             simp [HatStrategy.eval_def, hne]⟩
         left_inv := fun ⟨c, hc⟩ ↦ by
           ext1
@@ -900,7 +905,7 @@ theorem properHatGuessingNumber_bot {V : Type*} [Finite V] [Nonempty V] :
   refine le_antisymm (csSup_le' fun q hq ↦ ?_) (properHatGuessingNumber_pos (⊥ : SimpleGraph V))
   by_contra! hgt
   obtain ⟨_, S, hS⟩ := hq
-  let a : V → Fin q := fun u ↦ S.guess u fun w ↦ False.elim w.2
+  let a : V → Fin q := fun u ↦ S.guess u fun w ↦ False.elim w.property
   have hex : ∀ u : V, ∃ b : Fin q, b ≠ a u := fun u ↦ by
     by_cases h0 : (⟨0, by omega⟩ : Fin q) = a u
     · refine ⟨⟨1, hgt⟩, fun heq ↦ ?_⟩
@@ -913,7 +918,7 @@ theorem properHatGuessingNumber_bot {V : Type*} [Finite V] [Nonempty V] :
   obtain ⟨u, hu⟩ := hS c
   have heval : S.eval c u = a u := by
     simp only [HatStrategy.eval_def, a]
-    congr 1; funext w; exact False.elim w.2
+    congr 1; funext w; exact False.elim w.property
   have hc_u : c u = (hex u).choose := rfl
   exact (hex u).choose_spec (hc_u.symm.trans (hu.symm.trans heval))
 

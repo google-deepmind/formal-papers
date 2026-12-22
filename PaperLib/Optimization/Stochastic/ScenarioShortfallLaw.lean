@@ -45,6 +45,12 @@ Shortfall) optimization:
 - `PaperLib.ChanceConstrained.ramponi_campi_prob_shortfallProb_le_eq_cdf`,
 - `PaperLib.ChanceConstrained.ramponi_campi_prob_shortfallProb_le_eq_integral`,
 - `PaperLib.ChanceConstrained.ramponi_campi_prob_shortfallProb_le_eq_binomial_tail`.
+
+## References
+
+* Sribalaji C. Anand, André M. H. Teixeira, *Risk-averse controller design against data
+  injection attacks on actuators for uncertain control systems*, arXiv:2203.00055 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,14 +71,14 @@ section SubsetConsistency
 private lemma card_filter_ge_decSort_ge {M : ℕ} (v : Fin M → ℝ) (r : Fin M) :
     (r : ℕ) + 1 ≤ (Finset.univ.filter fun i : Fin M ↦ TauCeti.decSort v r ≤ v i).card := by
   obtain ⟨σ, hσ⟩ := TauCeti.exists_perm_decSort v
-  let F : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ k.1 < r.1 + 1
-  have hF_card : F.card = r.1 + 1 := by
-    have hbij : F = (Finset.univ : Finset (Fin (r.1 + 1))).map
-        (Fin.castLEOrderEmb (Nat.succ_le_of_lt r.2)).toEmbedding := by
+  let F : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ k.val < r.val + 1
+  have hF_card : F.card = r.val + 1 := by
+    have hbij : F = (Finset.univ : Finset (Fin (r.val + 1))).map
+        (Fin.castLEOrderEmb (Nat.succ_le_of_lt r.isLt)).toEmbedding := by
       ext k
       simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         RelEmbedding.coe_toEmbedding, Fin.castLEOrderEmb_apply]
-      exact ⟨fun hk ↦ ⟨⟨k.1, hk⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+      exact ⟨fun hk ↦ ⟨⟨k.val, hk⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [hbij, Finset.card_map, Finset.card_univ, Fintype.card_fin]
   have hsub : F.image σ ⊆ Finset.univ.filter fun i : Fin M ↦ TauCeti.decSort v r ≤ v i := by
     intro i hi
@@ -93,14 +99,14 @@ private lemma le_decSort_of_card_filter_ge {M : ℕ} (v : Fin M → ℝ) (r : Fi
   by_contra hlt
   push Not at hlt
   obtain ⟨σ, hσ⟩ := TauCeti.exists_perm_decSort v
-  let F : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ k.1 < r.1
-  have hF_card : F.card = r.1 := by
-    have hbij : F = (Finset.univ : Finset (Fin r.1)).map
-        (Fin.castLEOrderEmb r.2.le).toEmbedding := by
+  let F : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ k.val < r.val
+  have hF_card : F.card = r.val := by
+    have hbij : F = (Finset.univ : Finset (Fin r.val)).map
+        (Fin.castLEOrderEmb r.isLt.le).toEmbedding := by
       ext k
       simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         RelEmbedding.coe_toEmbedding, Fin.castLEOrderEmb_apply]
-      exact ⟨fun hk ↦ ⟨⟨k.1, hk⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+      exact ⟨fun hk ↦ ⟨⟨k.val, hk⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [hbij, Finset.card_map, Finset.card_univ, Fintype.card_fin]
   have hsub : (Finset.univ.filter fun i : Fin M ↦ c ≤ v i) ⊆ F.image σ := by
     intro i hi
@@ -122,14 +128,14 @@ private lemma card_filter_ge_decSort_eq_of_lt {M : ℕ} (v : Fin M → ℝ) {h :
     (hlt : TauCeti.decSort v ⟨h, hhM⟩ < TauCeti.decSort v ⟨h - 1, by omega⟩) :
     (Finset.univ.filter fun i : Fin M ↦ TauCeti.decSort v ⟨h - 1, by omega⟩ ≤ v i).card = h := by
   obtain ⟨σ, hσ⟩ := TauCeti.exists_perm_decSort v
-  let F : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ k.1 < h
+  let F : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ k.val < h
   have hF_card : F.card = h := by
     have hbij : F = (Finset.univ : Finset (Fin h)).map
         (Fin.castLEOrderEmb hhM.le).toEmbedding := by
       ext k
       simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         RelEmbedding.coe_toEmbedding, Fin.castLEOrderEmb_apply]
-      exact ⟨fun hk ↦ ⟨⟨k.1, hk⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+      exact ⟨fun hk ↦ ⟨⟨k.val, hk⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [hbij, Finset.card_map, Finset.card_univ, Fintype.card_fin]
   have heq : (Finset.univ.filter fun i : Fin M ↦ TauCeti.decSort v ⟨h - 1, by omega⟩ ≤ v i) =
       F.image σ := by
@@ -428,20 +434,20 @@ private lemma measurePreserving_comp_injective {Ξ : Type*} [MeasurableSpace Ξ]
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ I), Finset.card_univ,
       Fintype.card_fin, hI]
   let σFun : Fin M → Fin M := fun m ↦
-    if hm : m.1 < k then f ⟨m.1, hm⟩ else Ic.orderEmbOfFin hIc ⟨m.1 - k, by omega⟩
+    if hm : m.val < k then f ⟨m.val, hm⟩ else Ic.orderEmbOfFin hIc ⟨m.val - k, by omega⟩
   have hσInj : Function.Injective σFun := fun a b hab ↦ by
     dsimp only [σFun] at hab; split_ifs at hab with ha hb hb
     · ext; simpa using congrArg Fin.val (hf hab)
-    · exfalso; have h1 : f ⟨a.1, ha⟩ ∈ I := Finset.mem_image_of_mem f (Finset.mem_univ _)
+    · exfalso; have h1 : f ⟨a.val, ha⟩ ∈ I := Finset.mem_image_of_mem f (Finset.mem_univ _)
       rw [hab] at h1; exact (Finset.mem_sdiff.mp (Finset.orderEmbOfFin_mem Ic hIc _)).2 h1
-    · exfalso; have h2 : f ⟨b.1, hb⟩ ∈ I := Finset.mem_image_of_mem f (Finset.mem_univ _)
+    · exfalso; have h2 : f ⟨b.val, hb⟩ ∈ I := Finset.mem_image_of_mem f (Finset.mem_univ _)
       rw [← hab] at h2; exact (Finset.mem_sdiff.mp (Finset.orderEmbOfFin_mem Ic hIc _)).2 h2
-    · have hval : a.1 - k = b.1 - k := congrArg Fin.val ((Ic.orderEmbOfFin hIc).injective hab)
+    · have hval : a.val - k = b.val - k := congrArg Fin.val ((Ic.orderEmbOfFin hIc).injective hab)
       have _ha' := Nat.le_of_not_lt ha; have _hb' := Nat.le_of_not_lt hb; ext; omega
   let σ := Equiv.ofBijective σFun ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hσInj, rfl⟩)
   rw [show (fun ω : Fin M → Ξ ↦ ω ∘ f) =
       (fun η : Fin M → Ξ ↦ fun j : Fin k ↦ η (Fin.castLE hk j)) ∘ (fun ω ↦ ω ∘ σ) by
-    funext ω j; dsimp [σ, σFun]; simp [j.2]]
+    funext ω j; dsimp [σ, σFun]; simp [j.isLt]]
   exact (measurePreserving_castLE hk).comp (measurePreserving_perm σ)
 
 private lemma measurePreserving_subSample {Ξ : Type*} [MeasurableSpace Ξ] {P : Measure Ξ}
@@ -621,7 +627,7 @@ private lemma ae_lt_shortfallThreshold_succ {X Ξ : Type*} [NormedAddCommGroup X
     exact TauCeti.decSort_antitone (fun i ↦ f xStar (D i)) (Fin.le_def.mpr (by dsimp; omega))
   obtain ⟨σ, hσ⟩ := TauCeti.exists_perm_decSort (fun i : Fin M ↦ f xStar (D i))
   rcases eq_or_lt_of_le hanti2 with heq_m | hlt_m
-  · let idx : Fin (d + 2) → Fin M := fun r ↦ ⟨m - 1 + r.1, by omega⟩
+  · let idx : Fin (d + 2) → Fin M := fun r ↦ ⟨m - 1 + r.val, by omega⟩
     have hidx_inj : Function.Injective (fun r : Fin (d + 2) ↦ σ (idx r)) := fun a b hab ↦ by
       have := congrArg Fin.val (σ.injective hab)
       dsimp [idx] at this; ext; omega
@@ -767,12 +773,12 @@ private lemma prob_topIndices_subset_prefix {X Ξ : Type*} [NormedAddCommGroup X
       let σ : Equiv.Perm (Fin M) := Equiv.extendSubtype eJ
       have hσ_mem : ∀ i : Fin M, σ i ∈ J₁ ↔ i ∈ J₂ := fun i ↦ by
         refine ⟨fun hσi ↦ ?_, fun hi ↦ ?_⟩
-        · have hi₀ := (eJ.symm ⟨σ i, hσi⟩).2
-          have hσ_eq : σ (eJ.symm ⟨σ i, hσi⟩).1 = σ i := by
+        · have hi₀ := (eJ.symm ⟨σ i, hσi⟩).property
+          have hσ_eq : σ (eJ.symm ⟨σ i, hσi⟩).val = σ i := by
             rw [Equiv.extendSubtype_apply_of_mem eJ _ hi₀]
             exact congrArg Subtype.val (eJ.apply_symm_apply ⟨σ i, hσi⟩)
           exact σ.injective hσ_eq ▸ hi₀
-        · rw [Equiv.extendSubtype_apply_of_mem eJ i hi]; exact (eJ ⟨i, hi⟩).2
+        · rw [Equiv.extendSubtype_apply_of_mem eJ i hi]; exact (eJ ⟨i, hi⟩).property
       have hpre : {ω : Fin M → Ξ | topMap ω = J₁} =
           (fun ω ↦ ω ∘ σ) ⁻¹' {ω : Fin M → Ξ | topMap ω = J₂} := by
         ext ω

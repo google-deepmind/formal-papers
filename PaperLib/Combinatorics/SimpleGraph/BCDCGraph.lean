@@ -36,6 +36,11 @@ $\kappa_1(B_n) = 3n - 4$ ($n \ge 4$) under standard Lean axioms.
   `SimpleGraph.extraVertexConnectivity_bcdcGraph_one`.
 * Non-vacuity witnesses: `SimpleGraph.card_bcdcVertex_three_witness`,
   `SimpleGraph.extraVertexConnectivity_bcdcGraph_four_one_witness`.
+
+## References
+
+* Lina Ba, Heping Zhang, *The structure connectivity of Data Center Networks*, arXiv:2212.13003
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,7 +64,7 @@ private def isBCDCCross {k : ℕ} (e : BCDCVertex (k + 3)) : Prop :=
 
 private def bcdcProj {k : ℕ} {b : Bool} (e : BCDCVertex (k + 3)) (h : isBCDCSub b e) :
     BCDCVertex (k + 2) :=
-  ⟨e.1.map (· ∘ Fin.castSucc), by
+  ⟨e.val.map (· ∘ Fin.castSucc), by
     rcases e with ⟨e, he⟩; induction e using Sym2.ind with | _ u v =>
     change (crossedCubeGraph (k + 2)).Adj (u ∘ Fin.castSucc) (v ∘ Fin.castSucc)
     rw [mem_edgeSet, crossedCubeGraph_succ_succ_adj] at he
@@ -576,7 +581,7 @@ theorem vertexConnectivity_bcdcGraph {n : ℕ} (hn : 2 ≤ n) :
       obtain ⟨p⟩ := hpre ⟨e, by simp⟩ ⟨w, hwN⟩
       cases p with
       | nil => exact hwe rfl
-      | @cons _ y _ hadj _ => exact y.2 hadj
+      | @cons _ y _ hadj _ => exact y.property hadj
     have henc : ((bcdcGraph n).neighborSet e).encard = (2 * n - 2 : ℕ) := by
       rw [← coe_neighborFinset, Set.encard_coe_eq_coe_finsetCard,
         card_neighborFinset_eq_degree, degree_bcdcGraph hn]
@@ -604,7 +609,7 @@ theorem extraVertexConnectivity_bcdcGraph_one {n : ℕ} (hn : 4 ≤ n) :
       have hval := congrArg Fin.val (crossedCubeNbr_dim_injective n v h); simp at hval
     let A : Finset (Fin n → Bool) := {u, v, w}
     have hA_card : A.card = 3 := Finset.card_eq_three.2 ⟨u, v, w, huv.ne, huw_ne, hvw.ne, rfl⟩
-    let S : Set (BCDCVertex n) := {e | e.1 ∈ (crossedCubeGraph n).cutEdgeFinset A}
+    let S : Set (BCDCVertex n) := {e | e.val ∈ (crossedCubeGraph n).cutEdgeFinset A}
     have hS_card : S.encard = (3 * n - 4 : ℕ) := by
       have himg :
           Subtype.val '' S = (((crossedCubeGraph n).cutEdgeFinset A : Finset _) : Set _) := by
@@ -666,7 +671,8 @@ theorem extraVertexConnectivity_bcdcGraph_one {n : ℕ} (hn : 4 ≤ n) :
         (∀ x ∈ (e : Sym2 _), x ∈ A) ∨ (∀ x ∈ (e : Sym2 _), x ∉ A) := by
       intro e he; by_contra h; push Not at h
       obtain ⟨⟨x, hxe, hxA⟩, ⟨y, hye, hyA⟩⟩ := h
-      exact he ((mem_edgeBoundaryFinset _).2 ⟨mem_edgeFinset.2 e.2, ⟨y, hyA, hye⟩, ⟨x, hxA, hxe⟩⟩)
+      exact he ((mem_edgeBoundaryFinset _).2 ⟨mem_edgeFinset.2 e.property, ⟨y, hyA, hye⟩, ⟨x, hxA,
+          hxe⟩⟩)
     have hcut : (bcdcGraph n).IsExtraVertexCut 1 S := by
       rw [isExtraVertexCut_def]
       constructor
@@ -689,14 +695,14 @@ theorem extraVertexConnectivity_bcdcGraph_one {n : ℕ} (hn : 4 ≤ n) :
           rcases Sym2.mem_iff.1 hze with rfl | rfl <;> first | exact hxA hzA | exact hyA hzA
         have hpres : ∀ {a b : ↑(Sᶜ : Set (BCDCVertex n))},
             ((bcdcGraph n).induce Sᶜ).Reachable a b →
-            (∀ z ∈ (a.1 : Sym2 _), z ∈ A) → (∀ z ∈ (b.1 : Sym2 _), z ∈ A) := by
+            (∀ z ∈ (a.val : Sym2 _), z ∈ A) → (∀ z ∈ (b.val : Sym2 _), z ∈ A) := by
           rintro a b ⟨p⟩
           induction p with
           | nil => exact id
           | @cons c d _ hadj _ ih =>
             intro hc
             obtain ⟨_, z, hzc, hzd⟩ := bcdcGraph_adj_iff.1 hadj
-            exact ih ((hsplit_e d.1 d.2).elim id fun hNone ↦ (hNone z hzd (hc z hzc)).elim)
+            exact ih ((hsplit_e d.val d.property).elim id fun hNone ↦ (hNone z hzd (hc z hzc)).elim)
         exact hxA (hpres (hpre ⟨e₁, he1_notS⟩ ⟨e₃, he3_notS⟩)
           (fun z hz ↦ (Sym2.mem_iff.1 hz).elim (fun h ↦ by simp [A, h]) (fun h ↦ by simp [A, h]))
           x (Sym2.mem_mk_left _ _))

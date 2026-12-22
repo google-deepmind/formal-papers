@@ -59,6 +59,12 @@ indistinguishability theorems for scalar and Euclidean vector Gaussian mechanism
   `InformationTheory.not_isApproxIndistinguishable_gaussianReal_of_large_eps`,
   `InformationTheory.not_isApproxIndistinguishable_gaussianReal_zero_var`: positive witnesses,
   large-$\varepsilon$ sharpness witness, and zero-variance sharpness witness.
+
+## References
+
+* Andrea P. Hernandez, Michael Ibrahim, Nagi Gebraeel, *Private and Distributionally Robust
+  Federated Multiclass Classification*, arXiv:2610.13631 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -124,7 +130,7 @@ theorem gaussianQ_calibrated_le {ε δ : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (
       linarith
     have hexp_half : Real.exp (1 / 2 : ℝ) < 5 / 2 := by
       have hsq : Real.exp (1 / 2 : ℝ) ^ 2 < (5 / 2 : ℝ) ^ 2 := by
-        rw [← Real.exp_nat_mul, show (2 : ℕ) * (1 / 2 : ℝ) = 1 by norm_num]
+        rw [← Real.exp_natCast_mul, show (2 : ℕ) * (1 / 2 : ℝ) = 1 by norm_num]
         linarith [Real.exp_one_lt_d9]
       nlinarith [Real.exp_pos (1 / 2 : ℝ)]
     rw [Real.exp_add, hexp_c] at hexp_le
@@ -179,7 +185,7 @@ theorem gaussianQ_calibrated_le {ε δ : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (
         linarith
       have hexp_lt : Real.exp (((4 : ℕ) : ℝ) * Real.log (1.25 / δ)) < Real.exp 1 :=
         Real.exp_lt_exp.mpr hlog_lt
-      rw [Real.exp_nat_mul, Real.exp_log hdiv_pos,
+      rw [Real.exp_natCast_mul, Real.exp_log hdiv_pos,
         show (1.25 / δ : ℝ) = 5 / (4 * δ) by ring] at hexp_lt
       linarith [Real.exp_one_lt_d9]
     have hδ_gt : 7 / 8 < δ := by
@@ -471,7 +477,7 @@ theorem isApproxIndistinguishable_isotropicMultivariateGaussian {ι : Type*} [Fi
       U.toEuclideanLin y = b'.repr.symm y := by
     intro y
     ext j
-    rw [Matrix.ofLp_toLpLin, ← b'.sum_repr_symm y, Matrix.toLin'_apply]
+    rw [Matrix.ofLp_toLpLin, ← b'.sum_repr_symm y]
     simp [U, Matrix.mulVec, dotProduct, mul_comm]
   have hUT_apply : ∀ x : EuclideanSpace ℝ ι,
       U.transpose.toEuclideanLin x = b'.repr x := by
@@ -504,7 +510,7 @@ theorem isApproxIndistinguishable_isotropicMultivariateGaussian {ι : Type*} [Fi
           field_simp [hr_pos.ne']
         rw [hvm]
         field_simp [hσ_pos.ne']
-      · have hne_j : e (some j) ≠ i₀ := j.2
+      · have hne_j : e (some j) ≠ i₀ := j.property
         have horth : ⟪b (e (some j)), b i₀⟫ = 0 := b.orthonormal.2 hne_j
         have hvm_zero : ⟪b' (some j), m₁ - m₂⟫ = 0 := by
           have hm_eq : m₁ - m₂ = r • v := by

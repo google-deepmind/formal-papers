@@ -379,7 +379,9 @@ theorem scalarWronskian_eq_of_hasDerivAt {q φ φ' ψ ψ' : ℝ → ℝ}
     (hψ : ∀ t, HasDerivAt ψ (ψ' t) t) (hψ' : ∀ t, HasDerivAt ψ' (q t * ψ t) t) (t a : ℝ) :
     scalarWronskian ψ ψ' φ φ' t = scalarWronskian ψ ψ' φ φ' a := by
   simp only [scalarWronskian_apply]
-  have h := wronskian_eq_of_hasDerivAt hφ hφ' hψ hψ' t a
+  have h := wronskian_eq_of_hasDerivAt isOpen_univ isPreconnected_univ
+    (fun r _ ↦ hφ r) (fun r _ ↦ hφ' r) (fun r _ ↦ hψ r) (fun r _ ↦ hψ' r)
+    (mem_univ t) (mem_univ a)
   linarith
 
 /-- **Pointwise Abel derivative identity in quasi-derivative form.** If `p t ≠ 0` and `(u, u₁)`,

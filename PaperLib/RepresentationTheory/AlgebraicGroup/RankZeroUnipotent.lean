@@ -21,8 +21,9 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.Extension
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Commutative
-import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Coinvariants
+import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
@@ -39,10 +40,9 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Scheme
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
@@ -283,13 +283,32 @@ private lemma eq_algebraMap_counit_of_mem_coinvariants_of_isClosed_projectiveOrb
     intro A g h
     refine P.coset_eq_iff_exists_units_matrixCoefficient m hm A (fun a ↦ ?_) g h
     rw [TauCeti.CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-    have hker : (∀ y ∈ P, a.ofConv y = 0) ↔ P.toIdeal ≤ RingHom.ker a.ofConv :=
+    have hker :
+        (∀ y ∈ P, a.ofConv y = 0) ↔ P.toIdeal ≤ RingHom.ker (RingHomClass.toRingHom a.ofConv) :=
       ⟨fun h _ hy ↦ h _ hy, fun h _ hy ↦ h hy⟩
     rw [hker]
     exact Submodule.stabilizerHopfIdeal_le_ker_iff (k ∙ m) a
   let iso := TauCeti.Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints
     (H := H.obj) P m hm hcoset
-  let αSheaf := iso.inv ≫ P.fppfHomogeneousQuotientToCoinvariantsPoints
+  let toCoinv : TauCeti.HopfAlgebra.pointsPresheaf H.obj ⋙ uliftFunctor.{u + 1, u} ⟶
+      ((TauCeti.CommAlgCat.fppfTopology k).uliftYoneda.{u + 1}.obj
+        (op (CommAlgCat.of k P.coinvariants))).obj :=
+    { app := fun _ ↦
+        ↾fun g ↦ ULift.up (CommAlgCat.ofHom (g.down.ofConv.comp P.coinvariants.val)).op
+      naturality := fun _ _ χ ↦ by
+        ext ⟨g⟩
+        exact congrArg ULift.up (Quiver.Hom.unop_inj (CommAlgCat.hom_ext (AlgHom.ext fun y ↦
+          TauCeti.HopfAlgebra.pointsFunctor_map_apply_apply (H := H.obj) χ.unop.unop g y))) }
+  let toCoinvInv :
+      ∀ (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
+        (g : TauCeti.HopfAlgebra.points (R := k) (H := H.obj) A.unop.unop)
+        (n : TauCeti.CommHopfAlgCat.quotientPointsSubgroup H.obj P A.unop.unop),
+        toCoinv.app A (ULift.up (g * n.val)) = toCoinv.app A (ULift.up g) := fun _ g n ↦ by
+    refine congrArg (fun f ↦ ULift.up (CommAlgCat.ofHom f).op) (AlgHom.ext fun y ↦ ?_)
+    exact TauCeti.HopfIdeal.ofConv_mul_apply_of_mem_coinvariants y.property g n.property
+  let qToCoinv :=
+    (CommHopfAlgCat.fppfHomogeneousQuotientHomEquiv H.obj P _).symm ⟨toCoinv, toCoinvInv⟩
+  let αSheaf := iso.inv ≫ qToCoinv
   rcases exists_hom_spec_of_pointsSheaf_eq
       (TauCeti.Comodule.projectiveOrbitPointsSheaf_obj (H := H.obj) m hm) αSheaf.hom with ⟨g, hg⟩
   let Y := TauCeti.Comodule.projectiveOrbitScheme (H := H.obj) m hm
@@ -317,24 +336,24 @@ private lemma eq_algebraMap_counit_of_mem_coinvariants_of_isClosed_projectiveOrb
           Spec.map_id, Category.id_comp]
       rw [hu]; rfl
     have hcomp_hom : TauCeti.Comodule.toProjectiveOrbitPoints (H := H.obj) m hm ≫ αSheaf.hom =
-        P.toCoinvariantsPoints := by
+        toCoinv := by
       rw [← TauCeti.Comodule.fppfHomogeneousQuotientProjection_comp_toProjectiveOrbitPoints
           (H := H.obj) P m hm hcoset, Category.assoc,
         ← TauCeti.Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom
           (H := H.obj) P m hm hcoset]
-      have hinv : iso.hom.hom ≫ αSheaf.hom = P.fppfHomogeneousQuotientToCoinvariantsPoints.hom :=
-        congrArg (fun t ↦ t.hom)
-          (iso.hom_inv_id_assoc P.fppfHomogeneousQuotientToCoinvariantsPoints)
+      have hinv : iso.hom.hom ≫ αSheaf.hom = qToCoinv.hom :=
+        congrArg (fun t ↦ t.hom) (iso.hom_inv_id_assoc qToCoinv)
       rw [hinv]
-      exact P.fppfHomogeneousQuotientProjection_comp_toCoinvariantsPoints
+      exact CommHopfAlgCat.fppfHomogeneousQuotientHomEquiv_symm_apply H.obj P _ _ _
     have hαu : αSheaf.hom.app (op (op (CommAlgCat.of k H.obj)))
         ((TauCeti.Comodule.projectiveOrbitPointsSheaf_obj (H := H.obj) m hm).symm ▸ ULift.up uH) =
         ULift.up (CommAlgCat.ofHom P.coinvariants.val).op := by
       rw [huH_eq]
       have h := congrArg (fun t ↦ t.app (op (op (CommAlgCat.of k H.obj)))
         (ULift.up (toConv (AlgHom.id k H.obj)))) hcomp_hom
-      rw [TauCeti.HopfIdeal.toCoinvariantsPoints_app_apply] at h
-      simpa using h
+      refine h.trans ?_
+      change ULift.up (CommAlgCat.ofHom ((AlgHom.id k H.obj).comp P.coinvariants.val)).op = _
+      rw [AlgHom.id_comp]
     rw [hαu] at hgu
     exact hgu
   have _ : IrreducibleSpace (Spec (.of H.obj)) :=
@@ -639,7 +658,7 @@ private lemma isSolvable_of_forall_torus_eq_augmentation_aux :
     let HPr := TauCeti.FiniteTypeCommHopfAlgCat.quotient H P_r
     let _ : _root_.IsReduced HPr := TauCeti.HopfIdeal.isReduced_quotient_vanishingIdeal S_P
     let _ : Algebra.Smooth k HPr := (TauCeti.smoothCommHopfAlgProperty_iff _).mp
-      (TauCeti.smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k HPr.obj)
+      (TauCeti.smoothCommHopfAlgProperty_of_perfectField_of_isReduced k HPr.obj)
     let P_0 : TauCeti.HopfIdeal k H.obj := P_r.identityComponent
     have hP_le_P0 : P ≤ P_0 := hP_le_Pr.trans P_r.le_identityComponent
     have hP0_ne : P_0 ≠ ⊥ := fun h ↦ hP_ne (le_bot_iff.mp (h ▸ hP_le_P0))
@@ -896,6 +915,7 @@ private lemma comapOfSurjective_map_mkQuotient_eq
   · intro hx
     exact Ideal.mem_map_of_mem _ hx
 
+omit [IsAlgClosed k] in
 /-- A torus `T` cut out by `π : H ↠ k[X]` becomes a central torus inside the identity component
 `C = Z_G(T)°` of its centralizer. -/
 private lemma central_torus_in_centralizer_identityComponent
@@ -1170,8 +1190,20 @@ private lemma torus_of_faithfullyFlat_torus_extension
     let _ : Coalgebra.IsCocomm k T_obj.obj := hT_torus.isCocomm k T_obj
     exact ObjectProperty.prop_of_iso (TauCeti.geometricallySolvablePointsCommHopfAlgProperty k)
       eKer.symm (TauCeti.geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k T_obj.obj)
-  have hCS_solv := TauCeti.geometricallySolvablePointsCommHopfAlgProperty_of_kernel k r
-    hQ_solv hker_solv
+  have hCS_solv : TauCeti.geometricallySolvablePointsCommHopfAlgProperty k C_S.obj := by
+    rw [TauCeti.geometricallySolvablePointsCommHopfAlgProperty_iff] at hQ_solv hker_solv ⊢
+    refine @Group.isSolvable_of_ker_le_range
+      (WithConv (C_S.obj →ₐ[k] AlgebraicClosure k)) _
+      (WithConv (CommHopfAlgCat.quotient C_S.obj (TauCeti.CommHopfAlgCat.kernelHopfIdeal r)
+        →ₐ[k] AlgebraicClosure k))
+      (WithConv (Q_S.obj →ₐ[k] AlgebraicClosure k)) _ _
+      (TauCeti.CommHopfAlgCat.quotientPointsHom C_S.obj
+        (TauCeti.CommHopfAlgCat.kernelHopfIdeal r) (CommAlgCat.of k (AlgebraicClosure k))).hom
+      (BialgHom.mapDomain (A := AlgebraicClosure k) r.hom) ?_ hker_solv hQ_solv
+    intro g hg
+    exact (TauCeti.CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff r
+      (CommAlgCat.of k (AlgebraicClosure k)) g).mp
+      (by simpa [BialgHom.mapDomain_apply] using MonoidHom.mem_ker.mp hg)
   have hCS_red : TauCeti.reductiveCommHopfAlgProperty k C_S := by
     rw [TauCeti.reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation]
     refine ⟨inferInstance, hCS_gconn, ?_⟩
@@ -1312,7 +1344,7 @@ theorem isSolvable_centralizer_identityComponent_of_isMaximalTorus
   let _ : Algebra.FiniteType k Q.obj := hTC_norm.finiteType_coinvariants
   let _ : _root_.IsReduced Q := isReduced_of_injective ι.hom.toAlgHom.toRingHom
     (TauCeti.CommHopfAlgCat.hopfSubalgebraι_injective hTC_norm.isHopfSubalgebra_coinvariants)
-  have hQ_smooth := TauCeti.smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k Q.obj
+  have hQ_smooth := TauCeti.smoothCommHopfAlgProperty_of_perfectField_of_isReduced k Q.obj
   have hflat_ι := TauCeti.CommHopfAlgCat.faithfullyFlat_coinvariantsι hTC_norm
   have hker_ι := TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hTC_norm
   have hQ_conn : ConnectedSpace (PrimeSpectrum Q) :=

@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.RingTheory.Spectrum.Maximal.Topology
 public import Mathlib.Topology.Spectral.ConstructibleTopology
+public import TauCeti.RingTheory.Spectrum.Maximal.Topology
 
 import Mathlib.RingTheory.Ideal.Int
 import Mathlib.RingTheory.KrullDimension.Zero
@@ -17,8 +18,8 @@ import TauCeti.Topology.Spectral.ConstructibleTopology
 /-!
 # Maximal Spectrum Topology, Jacobson Frame Isomorphism, and Zero-Dimensional Stone Duality
 
-This module develops the intrinsic Zariski topology, Jacobson radical Galois correspondence, basic
-open basis, unconditional quasi-compactness, and contravariant functoriality of `MaximalSpectrum R`
+This module develops the intrinsic Zariski topology, Jacobson radical Galois correspondence,
+unconditional quasi-compactness, and contravariant functoriality of `MaximalSpectrum R`
 over a commutative ring `R`; establishes the open/closed lattice isomorphisms characterizing
 Jacobson rings; proves the six-way `List.TFAE` characterizing `Ring.KrullDimLE 0 R`; constructs the
 Stone representation order and ring isomorphisms for `BooleanRing R` onto
@@ -27,9 +28,8 @@ Stone representation order and ring isomorphisms for `BooleanRing R` onto
 
 ## Main declarations
 
-* `MaximalSpectrum.zeroLocus`, `MaximalSpectrum.vanishingIdeal`, `MaximalSpectrum.basicOpen`,
-  `MaximalSpectrum.gc`, `MaximalSpectrum.gc_ideal`, `MaximalSpectrum.isEmbedding_toPrimeSpectrum`,
-  `MaximalSpectrum.isTopologicalBasis_basic_opens`, `MaximalSpectrum.instCompactSpace`.
+* `MaximalSpectrum.zeroLocus`, `MaximalSpectrum.vanishingIdeal`,
+  `MaximalSpectrum.gc`, `MaximalSpectrum.gc_ideal`, `MaximalSpectrum.instCompactSpace`.
 * `RingHom.IsMaximalContracting`, `MaximalSpectrum.comap`, `MaximalSpectrum.homeomorphOfRingEquiv`,
   `MaximalSpectrum.isClosedMap_comap_of_isIntegral`,
   `MaximalSpectrum.isClosedEmbedding_comap_of_surjective`,
@@ -57,10 +57,6 @@ variable {R : Type*} [CommRing R]
 /-- The underlying prime ideal of `MaximalSpectrum.toPrimeSpectrum m` is `m.asIdeal`. -/
 @[simp, grind =] theorem toPrimeSpectrum_asIdeal (m : MaximalSpectrum R) :
     (toPrimeSpectrum m).asIdeal = m.asIdeal := rfl
-
-/-- The canonical inclusion `MaximalSpectrum.toPrimeSpectrum` is a topological embedding. -/
-theorem isEmbedding_toPrimeSpectrum : Topology.IsEmbedding (toPrimeSpectrum (R := R)) :=
-  ⟨⟨rfl⟩, toPrimeSpectrum_injective⟩
 
 /-- The *maximal zero locus* $V_{\mathrm{max}}(s) = \iota_R^{-1}(V(s)) \subseteq \mathrm{Max}(R)$
 of a subset $s \subseteq R$. -/
@@ -210,49 +206,16 @@ theorem zeroLocus_vanishingIdeal_eq_closure (t : Set (MaximalSpectrum R)) :
   rw [hI]
   exact (gc_ideal R).monotone_l (subset_zeroLocus_iff_le_vanishingIdeal.mp hsub)
 
-/-- The *maximal basic open* $D_{\mathrm{max}}(r) \subseteq \mathrm{Max}(R)$ of an element
-$r \in R$, defined as the open preimage of `PrimeSpectrum.basicOpen r` along
-`MaximalSpectrum.toPrimeSpectrum`. -/
-def basicOpen (r : R) : TopologicalSpace.Opens (MaximalSpectrum R) :=
-  (PrimeSpectrum.basicOpen r).comap ⟨toPrimeSpectrum, toPrimeSpectrum_continuous⟩
-
 /-- Definitional unfolding of `MaximalSpectrum.basicOpen`. -/
 theorem basicOpen_def (r : R) :
     basicOpen r =
       (PrimeSpectrum.basicOpen r).comap ⟨toPrimeSpectrum, toPrimeSpectrum_continuous⟩ :=
-  rfl
-
-/-- A maximal ideal `m` belongs to `MaximalSpectrum.basicOpen r` if and only if `r ∉ m.asIdeal`. -/
-@[simp, grind =] theorem mem_basicOpen {r : R} {m : MaximalSpectrum R} :
-    m ∈ basicOpen r ↔ r ∉ m.asIdeal := Iff.rfl
+  TopologicalSpace.Opens.ext (preimage_toPrimeSpectrum_basicOpen r).symm
 
 /-- The underlying set of `MaximalSpectrum.basicOpen r` is the complement of `zeroLocus {r}`. -/
 theorem coe_basicOpen_eq_compl_zeroLocus (r : R) :
     (basicOpen r : Set (MaximalSpectrum R)) = (zeroLocus {r})ᶜ := by
   ext m; simp [mem_basicOpen, mem_zeroLocus]
-
-/-- `MaximalSpectrum.basicOpen 1` is the entire maximal spectrum `⊤`. -/
-@[simp] theorem basicOpen_one : MaximalSpectrum.basicOpen (1 : R) = ⊤ :=
-  TopologicalSpace.Opens.ext <| Set.eq_univ_of_forall fun m ↦
-    m.asIdeal.ne_top_iff_one.mp m.isMaximal.ne_top
-
-/-- `MaximalSpectrum.basicOpen 0` is the empty open `⊥`. -/
-@[simp] theorem basicOpen_zero : MaximalSpectrum.basicOpen (0 : R) = ⊥ :=
-  TopologicalSpace.Opens.ext <| Set.eq_empty_of_forall_notMem fun m hm ↦ hm m.asIdeal.zero_mem
-
-/-- The basic open of a product `f * g` is the intersection `basicOpen f ⊓ basicOpen g`. -/
-@[simp] theorem basicOpen_mul (f g : R) : basicOpen (f * g) = basicOpen f ⊓ basicOpen g :=
-  TopologicalSpace.Opens.ext <| Set.ext fun m ↦ by
-    change f * g ∉ m.asIdeal ↔ f ∉ m.asIdeal ∧ g ∉ m.asIdeal
-    rw [m.isMaximal.isPrime.mul_mem_iff_mem_or_mem, not_or]
-
-/-- The basic opens `{basicOpen r | r : R}` form a topological basis of `MaximalSpectrum R`. -/
-theorem isTopologicalBasis_basic_opens :
-    TopologicalSpace.IsTopologicalBasis
-      (Set.range fun r : R ↦ (basicOpen r : Set (MaximalSpectrum R))) := by
-  convert isEmbedding_toPrimeSpectrum.isInducing.isTopologicalBasis
-    (PrimeSpectrum.isTopologicalBasis_basic_opens (R := R))
-  ext U; simp only [Set.mem_range, Set.mem_image, exists_exists_eq_and]; rfl
 
 /-- For every commutative ring `R`, `MaximalSpectrum R` is quasi-compact (`CompactSpace`). -/
 instance instCompactSpace : CompactSpace (MaximalSpectrum R) := by
@@ -382,8 +345,8 @@ theorem comap_comp (g : S →+* T) (f : R →+* S) [g.IsMaximalContracting] [f.I
 /-- Pullback of `MaximalSpectrum.basicOpen r` along `MaximalSpectrum.comap f` is `basicOpen (f r)`.
 -/
 @[simp] theorem comap_basicOpen (f : R →+* S) [f.IsMaximalContracting] (r : R) :
-    (basicOpen r).comap (comap f) = basicOpen (f r) :=
-  TopologicalSpace.Opens.ext rfl
+    (basicOpen r).comap (comap f) = basicOpen (f r) := by
+  ext m; simp [mem_basicOpen]
 
 /-- Homeomorphism `MaximalSpectrum R ≃ₜ MaximalSpectrum S` induced by a ring isomorphism
 `e : R ≃+* S`, sending `m` to `comap e.symm.toRingHom m`. -/
@@ -865,9 +828,9 @@ Boolean algebra of idempotent elements `{e : R // IsIdempotentElem e}`. -/
 def asBoolAlgOrderIsoIdempotents :
     AsBoolAlg R ≃o {e : R // IsIdempotentElem e} where
   toFun x := ⟨ofBoolAlg x, BooleanRing.isIdempotentElem (ofBoolAlg x)⟩
-  invFun e := toBoolAlg e.1
+  invFun e := toBoolAlg e.val
   left_inv _ := toBoolAlg_ofBoolAlg _
-  right_inv e := Subtype.ext (ofBoolAlg_toBoolAlg e.1)
+  right_inv e := Subtype.ext (ofBoolAlg_toBoolAlg e.val)
   map_rel_iff' := ofBoolAlg_mul_ofBoolAlg_eq_left_iff
 
 variable (R) in
@@ -970,7 +933,7 @@ namespace Int
 to `Opens (MaximalSpectrum ℤ)`. -/
 instance instIsJacobsonRing : IsJacobsonRing ℤ := by
   refine TauCeti.isJacobsonRing_of_quotient_span_singleton ?_ fun x hx ↦ ?_
-  · rw [Ideal.jacobson_bot, eq_bot_iff]
+  · rw [eq_bot_iff]
     intro a ha; rw [Ideal.mem_bot]; by_contra ha0
     have hu := Ring.mem_jacobson_iff.mp ha 1
     have hu' := Ring.mem_jacobson_iff.mp ha (-1)

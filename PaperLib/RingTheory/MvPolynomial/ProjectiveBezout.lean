@@ -49,6 +49,8 @@ All results are proved under standard Lean axioms.
   doi:10.1016/0001-8708(91)90031-2.
 * F. S. Macaulay, *The Algebraic Theory of Modular Systems*, Cambridge University Press, 1916,
   doi:10.3792/chmm/1263317740.
+* Francesco Colangelo, *Configurations in the Euclidean plane associated to a system of
+  equations*, arXiv:2506.14773 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +110,7 @@ theorem exists_separating_linearForms_of_finite {n : ℕ} {K : Type*} [Field K] 
       (∀ p ∈ S, ∑ j : Fin n, u j * p j ≠ 0) ∧
       (∀ p ∈ S, ∑ j : Fin n, v j * p j ≠ 0) ∧
       Function.Injective
-        (fun p : S ↦ (∑ j : Fin n, u j * p.1 j) / (∑ j : Fin n, v j * p.1 j)) := by
+        (fun p : S ↦ (∑ j : Fin n, u j * p.val j) / (∑ j : Fin n, v j * p.val j)) := by
   classical
   obtain ⟨u, hu⟩ := exists_sum_mul_ne_zero_of_finite S hS_ne
   let w : (Fin n → K) → (Fin n → K) → (Fin n → K) := fun p q j ↦
@@ -136,20 +138,20 @@ theorem exists_separating_linearForms_of_finite {n : ℕ} {K : Type*} [Field K] 
     fun p hp ↦ hv p (Finset.mem_union_left _ hp)
   refine ⟨u, v, hu, hvS, fun p₁ p₂ heq ↦ ?_⟩
   by_contra hpne
-  have hpne' : p₁.1 ≠ p₂.1 := fun h ↦ hpne (Subtype.ext h)
-  have hwT : w p₁.1 p₂.1 ∈ T := by
-    refine Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(p₁.1, p₂.1), ?_, rfl⟩)
-    exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨p₁.2, p₂.2⟩, hpne'⟩
+  have hpne' : p₁.val ≠ p₂.val := fun h ↦ hpne (Subtype.ext h)
+  have hwT : w p₁.val p₂.val ∈ T := by
+    refine Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(p₁.val, p₂.val), ?_, rfl⟩)
+    exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨p₁.property, p₂.property⟩, hpne'⟩
   apply hv _ hwT
-  have hlin : (∑ j : Fin n, v j * w p₁.1 p₂.1 j) =
-      (∑ m : Fin n, u m * p₁.1 m) * (∑ j : Fin n, v j * p₂.1 j) -
-        (∑ m : Fin n, u m * p₂.1 m) * (∑ j : Fin n, v j * p₁.1 j) := by
+  have hlin : (∑ j : Fin n, v j * w p₁.val p₂.val j) =
+      (∑ m : Fin n, u m * p₁.val m) * (∑ j : Fin n, v j * p₂.val j) -
+        (∑ m : Fin n, u m * p₂.val m) * (∑ j : Fin n, v j * p₁.val j) := by
     simp only [w, mul_sub, Finset.sum_sub_distrib]
     refine congrArg₂ (· - ·) ?_ ?_ <;>
       · rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun j _ ↦ mul_left_comm _ _ _
   rw [hlin, sub_eq_zero]
-  exact (div_eq_div_iff (hvS p₁.1 p₁.2) (hvS p₂.1 p₂.2)).mp heq
+  exact (div_eq_div_iff (hvS p₁.val p₁.property) (hvS p₂.val p₂.property)).mp heq
 
 end LinearFormAvoidance
 
@@ -262,7 +264,7 @@ private lemma uResultant_natDegree_le {n : ℕ} (hn : 1 ≤ n) {d' : Fin n → �
     (hd' : ∀ i, 1 ≤ d' i) {K : Type*} [Field K]
     (Fpoly : Fin n → MvPolynomial (Fin n) (Polynomial K))
     (iLast : Fin n) (hcoeff : ∀ v : ResultantVar n d',
-      ((Fpoly v.1).coeff v.2.1).natDegree ≤ resultantRowWeight iLast v) :
+      ((Fpoly v.1).coeff v.2.val).natDegree ≤ resultantRowWeight iLast v) :
     (multivariateResultant hn hd' Fpoly).natDegree ≤ ∏ j ∈ Finset.univ.erase iLast, d' j := by
   classical
   rw [multivariateResultant_def]
@@ -286,7 +288,7 @@ private lemma uResultant_natDegree_le {n : ℕ} (hn : 1 ≤ n) {d' : Fin n → �
   rw [hU_deg, zero_add]
   refine (Polynomial.natDegree_prod_le _ _).trans ?_
   have hw := isWeightedHomogeneous_row_univResultant hn hd' iLast (mem_support_iff.mp hs_Z)
-  calc ∑ v ∈ s.support, (((Fpoly v.1).coeff v.2.1) ^ s v).natDegree
+  calc ∑ v ∈ s.support, (((Fpoly v.1).coeff v.2.val) ^ s v).natDegree
       ≤ ∑ v ∈ s.support, s v * resultantRowWeight iLast v :=
         Finset.sum_le_sum fun v _ ↦
           Polynomial.natDegree_pow_le.trans (Nat.mul_le_mul_left _ (hcoeff v))
@@ -311,17 +313,17 @@ theorem card_projectiveCommonZeros_le {n : ℕ} (hn : 1 ≤ n) {d : Fin (n - 1) 
   -- Step 1: Choose separating linear forms `u, v` on `S` and build `P`.
   obtain ⟨u, v, hu, hv, huv_inj⟩ := exists_separating_linearForms_of_finite S hS_ne hS_nonprop
   let iLast : Fin n := ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩
-  let d' : Fin n → ℕ := fun i ↦ if h : i.1 < n - 1 then d ⟨i.1, h⟩ else 1
+  let d' : Fin n → ℕ := fun i ↦ if h : i.val < n - 1 then d ⟨i.val, h⟩ else 1
   have hd' : ∀ i : Fin n, 1 ≤ d' i := fun i ↦ by
     dsimp only [d']
     split_ifs with h
-    · exact hd ⟨i.1, h⟩
+    · exact hd ⟨i.val, h⟩
     · exact le_rfl
   let linForm : MvPolynomial (Fin n) (Polynomial K) :=
     ∑ j : Fin n,
       MvPolynomial.C (Polynomial.C (u j) - Polynomial.C (v j) * Polynomial.X) * MvPolynomial.X j
   let Fpoly : Fin n → MvPolynomial (Fin n) (Polynomial K) := fun i ↦
-    if h : i.1 < n - 1 then MvPolynomial.map Polynomial.C (F ⟨i.1, h⟩) else linForm
+    if h : i.val < n - 1 then MvPolynomial.map Polynomial.C (F ⟨i.val, h⟩) else linForm
   let P : Polynomial K := multivariateResultant hn hd' Fpoly
   -- Step 2: Characterize roots of `P` via base-change and the projective zero-locus theorem.
   have hP_eval : ∀ c : K, P.eval c = 0 ↔
@@ -347,7 +349,7 @@ theorem card_projectiveCommonZeros_le {n : ℕ} (hn : 1 ≤ n) {d : Fin (n - 1) 
       dsimp only [Fc, Fpoly, d']
       split_ifs with h
       · rw [hmap_C]
-        exact hF ⟨i.1, h⟩
+        exact hF ⟨i.val, h⟩
       · simp only [linForm, map_sum]
         exact IsHomogeneous.sum _ _ _ fun j _ ↦ by
           rw [map_mul, map_C, map_X]
@@ -356,20 +358,20 @@ theorem card_projectiveCommonZeros_le {n : ℕ} (hn : 1 ≤ n) {d : Fin (n - 1) 
       map_multivariateResultant hn hd' (Polynomial.evalRingHom c) Fpoly
     rw [hPc, multivariateResultant_eq_zero_iff hn hd' hFc_hom]
     refine exists_congr fun x ↦ and_congr_right fun _ ↦ ⟨fun hx ↦ ⟨fun i ↦ ?_, ?_⟩, ?_⟩
-    · have hxi := hx ⟨i.1, by omega⟩
+    · have hxi := hx ⟨i.val, by omega⟩
       dsimp only [Fc, Fpoly] at hxi
-      rw [dite_eq_left i.2, hmap_C] at hxi
+      rw [dite_eq_left i.isLt, hmap_C] at hxi
       exact hxi
     · have hxi := hx iLast
-      have hnot : ¬ (iLast.1 < n - 1) := by dsimp [iLast]; omega
+      have hnot : ¬ (iLast.val < n - 1) := by dsimp [iLast]; omega
       dsimp only [Fc, Fpoly] at hxi
       rw [dite_eq_right hnot, heval_lin] at hxi
       exact hxi
     · rintro ⟨hxF, hxlin⟩ i
-      by_cases hi : i.1 < n - 1
+      by_cases hi : i.val < n - 1
       · dsimp only [Fc, Fpoly]
         rw [dite_eq_left hi, hmap_C]
-        exact hxF ⟨i.1, hi⟩
+        exact hxF ⟨i.val, hi⟩
       · dsimp only [Fc, Fpoly]
         rw [dite_eq_right hi, heval_lin]
         exact hxlin
@@ -386,18 +388,18 @@ theorem card_projectiveCommonZeros_le {n : ℕ} (hn : 1 ≤ n) {d : Fin (n - 1) 
       exact Finset.sum_congr rfl fun j _ ↦ by simp [smul_eq_mul]; ring
     rw [hux] at hxlin
     exact hu p hpS ((mul_eq_zero.mp hxlin).resolve_left ha)
-  let t : S → K := fun p ↦ (∑ j : Fin n, u j * p.1 j) / (∑ j : Fin n, v j * p.1 j)
+  let t : S → K := fun p ↦ (∑ j : Fin n, u j * p.val j) / (∑ j : Fin n, v j * p.val j)
   have ht_root : ∀ p : S, t p ∈ P.roots.toFinset := by
     intro p
     rw [Multiset.mem_toFinset, Polynomial.mem_roots hP_ne, Polynomial.IsRoot.def, hP_eval]
-    refine ⟨p.1, hS_ne p.1 p.2, hS_root p.1 p.2, ?_⟩
-    rw [div_mul_cancel₀ _ (hv p.1 p.2), sub_self]
+    refine ⟨p.val, hS_ne p.val p.property, hS_root p.val p.property, ?_⟩
+    rw [div_mul_cancel₀ _ (hv p.val p.property), sub_self]
   -- Step 4: Bound `P.natDegree` by `∏ i, d i` via row-wise weighted homogeneity.
   have hdeg_le : P.natDegree ≤ ∏ i : Fin (n - 1), d i := by
     have hcoeff : ∀ w : ResultantVar n d',
-        ((Fpoly w.1).coeff w.2.1).natDegree ≤ resultantRowWeight iLast w := by
+        ((Fpoly w.1).coeff w.2.val).natDegree ≤ resultantRowWeight iLast w := by
       rintro ⟨k, β⟩
-      by_cases hk : k.1 < n - 1
+      by_cases hk : k.val < n - 1
       · have hkne : k ≠ iLast := Fin.ne_of_val_ne (by dsimp [iLast]; omega)
         rw [resultantRowWeight_of_ne hkne]
         dsimp only [Fpoly]
@@ -420,20 +422,20 @@ theorem card_projectiveCommonZeros_le {n : ℕ} (hn : 1 ≤ n) {d : Fin (n - 1) 
     have hprod_eq : (∏ j ∈ Finset.univ.erase iLast, d' j) = ∏ i : Fin (n - 1), d i := by
       rw [← Finset.prod_coe_sort (Finset.univ.erase iLast)]
       refine Fintype.prod_equiv
-        { toFun := fun j ↦ ⟨j.1.1, by
-            have h1 : j.1 ≠ iLast := (Finset.mem_erase.mp j.2).1
-            have h2 := j.1.2
-            have h3 : j.1.1 ≠ n - 1 := fun h ↦ h1 (Fin.ext h)
+        { toFun := fun j ↦ ⟨j.val.val, by
+            have h1 : j.val ≠ iLast := (Finset.mem_erase.mp j.property).1
+            have h2 := j.val.isLt
+            have h3 : j.val.val ≠ n - 1 := fun h ↦ h1 (Fin.ext h)
             omega⟩
-          invFun := fun i ↦ ⟨⟨i.1, by omega⟩, Finset.mem_erase.mpr
+          invFun := fun i ↦ ⟨⟨i.val, by omega⟩, Finset.mem_erase.mpr
             ⟨Fin.ne_of_val_ne (by dsimp [iLast]; omega), Finset.mem_univ _⟩⟩
           left_inv := fun _ ↦ Subtype.ext (Fin.ext rfl)
           right_inv := fun _ ↦ Fin.ext rfl } _ _ fun j ↦ ?_
       dsimp only [d']
-      have hj_lt : j.1.1 < n - 1 := by
-        have h1 : j.1 ≠ iLast := (Finset.mem_erase.mp j.2).1
-        have h2 := j.1.2
-        have h3 : j.1.1 ≠ n - 1 := fun h ↦ h1 (Fin.ext h)
+      have hj_lt : j.val.val < n - 1 := by
+        have h1 : j.val ≠ iLast := (Finset.mem_erase.mp j.property).1
+        have h2 := j.val.isLt
+        have h3 : j.val.val ≠ n - 1 := fun h ↦ h1 (Fin.ext h)
         omega
       rw [dite_eq_left hj_lt]
       rfl

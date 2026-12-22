@@ -72,6 +72,11 @@ theory of Dushnik–Miller order dimension for partially ordered sets:
   `Order.posetDim_withTop_of_subsingleton`, `Order.posetDim_withBot_of_subsingleton`,
   `Order.posetDim_punit_lt_withTop`, `Order.posetDim_punit_lt_withBot`: top/bottom invariance on
   nontrivial finite posets and singleton sharpness.
+
+## References
+
+* George M. Bergman, *Further thoughts on dimensions of posets*, arXiv:2607.13385 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -491,7 +496,7 @@ theorem exists_orderIso_sigma_connected (P : Type u) [PartialOrder P] [Finite P]
   have hne : ∀ i : Fin n, Nonempty (C i) := fun i ↦
     let ⟨x, hx⟩ := Quotient.exists_rep (e i); ⟨⟨x, hx⟩⟩
   let iso : (Σ i, C i) ≃o P :=
-    { toFun := fun p ↦ p.2.1
+    { toFun := fun p ↦ p.2.val
       invFun := fun x ↦ ⟨e.symm (Quotient.mk s x), ⟨x, (e.apply_symm_apply _).symm⟩⟩
       left_inv := fun ⟨i, ⟨x, hx⟩⟩ ↦ by
         have hi : e.symm (Quotient.mk s x) = i := by rw [hx, e.symm_apply_apply]
@@ -508,13 +513,13 @@ theorem exists_orderIso_sigma_connected (P : Type u) [PartialOrder P] [Finite P]
           dsimp only at heq hle; subst heq; exact hle }
   have hconn : ∀ i : Fin n, IsConnectedPoset (C i) := fun i ↦ by
     refine isConnectedPoset_iff_reflTransGen.mpr fun a b ↦ ?_
-    suffices ∀ z : P, s.r a.1 z → ∀ hz : Quotient.mk s z = e i,
+    suffices ∀ z : P, s.r a.val z → ∀ hz : Quotient.mk s z = e i,
         Relation.ReflTransGen (fun u v : C i ↦ u ≤ v ∨ v ≤ u) a ⟨z, hz⟩ from
-      this b.1 (Quotient.exact (a.2.trans b.2.symm)) b.2
+      this b.val (Quotient.exact (a.property.trans b.property.symm)) b.property
     intro z hwalk
     induction hwalk with
-    | refl => intro hz; have heq : (⟨a.1, hz⟩ : C i) = a := Subtype.ext rfl; rw [heq]
-    | tail hw huv ih => exact fun _ ↦ .tail (ih ((Quotient.sound hw).symm.trans a.2)) huv
+    | refl => intro hz; have heq : (⟨a.val, hz⟩ : C i) = a := Subtype.ext rfl; rw [heq]
+    | tail hw huv ih => exact fun _ ↦ .tail (ih ((Quotient.sound hw).symm.trans a.property)) huv
   exact ⟨n, hn, C, fun _ ↦ inferInstance, fun _ ↦ inferInstance, hne, hconn, ⟨iso.symm⟩⟩
 
 end Connectedness
@@ -717,7 +722,7 @@ whenever $n \ge 2$. -/
 theorem posetDim_sigma_punit {n : ℕ} (hn : 2 ≤ n) :
     posetDim (Σ _ : Fin n, PUnit) = 2 := by
   refine le_antisymm (posetDim_le_iff_nonempty_orderEmbedding_nat.mpr ⟨?_⟩) ?_
-  · refine OrderEmbedding.ofMapLEIff (fun p ↦ ![p.1.1, n - 1 - p.1.1]) fun ⟨i, ⟨⟩⟩ ⟨j, ⟨⟩⟩ ↦ ?_
+  · refine OrderEmbedding.ofMapLEIff (fun p ↦ ![p.1.val, n - 1 - p.1.val]) fun ⟨i, ⟨⟩⟩ ⟨j, ⟨⟩⟩ ↦ ?_
     rw [Pi.le_def, Fin.forall_fin_two]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
     refine ⟨fun ⟨_, _⟩ ↦ ?_, fun h ↦ ?_⟩

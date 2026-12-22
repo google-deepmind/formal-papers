@@ -53,6 +53,11 @@ permutation-invariant conditional expectation and empirical-transition invarianc
   `PaperLib.ProbabilityTheory.map_empiricalPMF_step_eq_of_perm`,
   `PaperLib.ProbabilityTheory.sum_fiber_next_empiricalPMF_eq`: fiber-pointwise invariance, uniform
   fiber averaging of conditional expectations, and single-step next-empirical-measure invariance.
+
+## References
+
+* Jalal Arabneydi, Aditya Mahajan, *Team Optimal Control of Coupled Major-Minor Subsystems with
+  Mean-Field Sharing*, arXiv:2012.02401 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,16 +203,16 @@ lemma exists_perm_of_empiricalPMF_eq {α : Type*} [Fintype α] [DecidableEq α] 
     fun a ↦ Fintype.equivOfCardEq (hcard a)
   let eY : Fin n ≃ Σ a : α, {i : Fin n // y i = a} :=
     { toFun := fun i ↦ ⟨y i, ⟨i, rfl⟩⟩
-      invFun := fun p ↦ p.2.1
+      invFun := fun p ↦ p.2.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨a, ⟨i, hi⟩⟩ ↦ by subst hi; rfl }
   let eX : Fin n ≃ Σ a : α, {i : Fin n // x i = a} :=
     { toFun := fun i ↦ ⟨x i, ⟨i, rfl⟩⟩
-      invFun := fun p ↦ p.2.1
+      invFun := fun p ↦ p.2.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨a, ⟨i, hi⟩⟩ ↦ by subst hi; rfl }
   refine ⟨eY.trans ((Equiv.sigmaCongrRight eFib).trans eX.symm), funext fun i ↦ ?_⟩
-  exact (eFib (y i) ⟨i, rfl⟩).2.symm
+  exact (eFib (y i) ⟨i, rfl⟩).property.symm
 
 end EmpiricalCountsAndPMF
 
@@ -235,7 +240,7 @@ lemma toEmpiricalPMF_def {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [N
 @[simp, grind =]
 lemma coe_toEmpiricalPMF {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [NeZero n]
     (x : Fin n → α) :
-    (toEmpiricalPMF x).1 = empiricalPMF x := by
+    (toEmpiricalPMF x).val = empiricalPMF x := by
   rfl
 
 /-- Two profiles map to the same element of `PaperLib.ProbabilityTheory.EmpiricalPMF α n` if and
@@ -257,7 +262,7 @@ noncomputable instance instFintypeEmpiricalPMF (α : Type*) [Fintype α] [Decida
     (n : ℕ) [NeZero n] : Fintype (EmpiricalPMF α n) :=
   let _ : DecidableEq (EmpiricalPMF α n) := Classical.typeDecidableEq _
   Fintype.ofSurjective (toEmpiricalPMF (α := α) (n := n)) fun z ↦ by
-    obtain ⟨x, hx⟩ := z.2
+    obtain ⟨x, hx⟩ := z.property
     exact ⟨x, Subtype.ext hx⟩
 
 /-- When $\alpha$ is nonempty, `PaperLib.ProbabilityTheory.EmpiricalPMF α n` is nonempty. -/
@@ -269,39 +274,39 @@ instance instNonemptyEmpiricalPMF (α : Type*) [Fintype α] [DecidableEq α]
 $z \in \mathrm{EmpiricalPMF}\,\alpha\,n$. -/
 noncomputable def EmpiricalPMF.eval {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [NeZero n]
     (z : EmpiricalPMF α n) (a : α) : ℝ :=
-  (z.1 a).toReal
+  (z.val a).toReal
 
 /-- Unfolding formula for `PaperLib.ProbabilityTheory.EmpiricalPMF.eval`. -/
 lemma EmpiricalPMF.eval_def {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [NeZero n]
     (z : EmpiricalPMF α n) (a : α) :
-    z.eval a = (z.1 a).toReal := by
+    z.eval a = (z.val a).toReal := by
   rfl
 
 /-- Pointwise evaluation of `PaperLib.ProbabilityTheory.EmpiricalPMF.eval`. -/
 @[grind =]
 lemma EmpiricalPMF.eval_apply {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [NeZero n]
     (z : EmpiricalPMF α n) (a : α) :
-    z.eval a = (z.1 a).toReal := by
+    z.eval a = (z.val a).toReal := by
   rfl
 
 /-- A chosen representative profile $x : \mathrm{Fin}\,n \to \alpha$ realizing
 $z \in \mathrm{EmpiricalPMF}\,\alpha\,n$. -/
 noncomputable def EmpiricalPMF.rep {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [NeZero n]
     (z : EmpiricalPMF α n) : Fin n → α :=
-  z.2.choose
+  z.property.choose
 
 /-- Unfolding formula for `PaperLib.ProbabilityTheory.EmpiricalPMF.rep`. -/
 lemma EmpiricalPMF.rep_def {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [NeZero n]
     (z : EmpiricalPMF α n) :
-    z.rep = z.2.choose := by
+    z.rep = z.property.choose := by
   rfl
 
 /-- The chosen representative `z.rep` realizes `z.1`. -/
 @[simp, grind =]
 lemma empiricalPMF_rep {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [NeZero n]
     (z : EmpiricalPMF α n) :
-    empiricalPMF z.rep = z.1 :=
-  z.2.choose_spec
+    empiricalPMF z.rep = z.val :=
+  z.property.choose_spec
 
 /-- Embedding `z.rep` back into `PaperLib.ProbabilityTheory.EmpiricalPMF α n` recovers `z`. -/
 @[simp, grind =]
@@ -325,7 +330,7 @@ lemma EmpiricalPMF.count_def {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ
 /-- For any profile $x : \mathrm{Fin}\,n \to \alpha$ realizing $z$, `z.count a` agrees with
 `empiricalCount x a`. -/
 lemma EmpiricalPMF.count_eq_empiricalCount {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
-    [NeZero n] {z : EmpiricalPMF α n} {x : Fin n → α} (hx : empiricalPMF x = z.1) (a : α) :
+    [NeZero n] {z : EmpiricalPMF α n} {x : Fin n → α} (hx : empiricalPMF x = z.val) (a : α) :
     z.count a = empiricalCount x a :=
   empiricalPMF_eq_iff.mp ((empiricalPMF_rep z).trans hx.symm) a
 
@@ -347,14 +352,14 @@ lemma EmpiricalPMF.eval_eq_count_div {α : Type*} [Fintype α] [DecidableEq α] 
 z.1\}$ of all profiles realizing $z \in \mathrm{EmpiricalPMF}\,\alpha\,n$. -/
 noncomputable def EmpiricalPMF.fiber {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [NeZero n]
     (z : EmpiricalPMF α n) : Finset (Fin n → α) :=
-  let _ : DecidablePred (fun x : Fin n → α ↦ empiricalPMF x = z.1) := Classical.decPred _
-  Finset.univ.filter (fun x ↦ empiricalPMF x = z.1)
+  let _ : DecidablePred (fun x : Fin n → α ↦ empiricalPMF x = z.val) := Classical.decPred _
+  Finset.univ.filter (fun x ↦ empiricalPMF x = z.val)
 
 /-- Unfolding formula for `PaperLib.ProbabilityTheory.EmpiricalPMF.fiber`. -/
 lemma EmpiricalPMF.fiber_def {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [NeZero n]
     (z : EmpiricalPMF α n) :
     z.fiber =
-      @Finset.filter (Fin n → α) (fun x ↦ empiricalPMF x = z.1) (Classical.decPred _)
+      @Finset.filter (Fin n → α) (fun x ↦ empiricalPMF x = z.val) (Classical.decPred _)
         Finset.univ := by
   rfl
 
@@ -362,7 +367,7 @@ lemma EmpiricalPMF.fiber_def {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ
 @[simp, grind =]
 lemma mem_fiber_iff {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ} [NeZero n]
     (z : EmpiricalPMF α n) (x : Fin n → α) :
-    x ∈ z.fiber ↔ empiricalPMF x = z.1 := by
+    x ∈ z.fiber ↔ empiricalPMF x = z.val := by
   simp [EmpiricalPMF.fiber_def]
 
 /-- Every empirical `PMF` has a nonempty fiber in $\mathrm{Fin}\,n \to \alpha$. -/
@@ -474,7 +479,7 @@ theorem sum_fiber_cost_eq_uniform_avg {Ω S α : Type*} [Fintype Ω] [DecidableE
     (hperm : ∀ x y, admissible x → admissible y → empiricalPMF x = empiricalPMF y →
       ∃ σ, Pperm σ ∧ y = x ∘ σ)
     (s : S) (z : EmpiricalPMF α n)
-    (hobs : ∀ ω, obs ω = s → empiricalPMF (state ω) = z.1)
+    (hobs : ∀ ω, obs ω = s → empiricalPMF (state ω) = z.val)
     (hfib : (z.fiber.filter admissible).Nonempty) (ℓ : (Fin n → α) → ℝ) :
     (∑ ω : Ω, if obs ω = s then (μ ω).toReal * ℓ (state ω) else 0) =
       (∑ ω : Ω, if obs ω = s then (μ ω).toReal else 0) *
@@ -570,7 +575,7 @@ theorem sum_fiber_next_empiricalPMF_eq {Ω S α W β : Type*} [Fintype Ω] [Deci
       ∃ σ, Pperm σ ∧ y = x ∘ σ)
     (P_W : PMF (Fin n → W)) (hPW : ∀ σ, Pperm σ → P_W.map (· ∘ σ) = P_W)
     (step : α → W → β) (s : S) (z : EmpiricalPMF α n) (z' : PMF β)
-    (hobs : ∀ ω, obs ω = s → empiricalPMF (state ω) = z.1)
+    (hobs : ∀ ω, obs ω = s → empiricalPMF (state ω) = z.val)
     {x₀ : Fin n → α} (hx₀ : x₀ ∈ z.fiber.filter admissible) :
     (∑ ω : Ω, if obs ω = s then (μ ω).toReal *
         (P_W.map (fun w ↦ empiricalPMF (fun i ↦ step (state ω i) (w i))) z').toReal else 0) =
@@ -634,7 +639,7 @@ lemma exists_sum_fiber_cost_eq_uniform_avg_fin_two :
     ∃ (μ : PMF (Fin 2 → Fin 2)) (obs : (Fin 2 → Fin 2) → ℕ)
       (state : (Fin 2 → Fin 2) → Fin 2 → Fin 2) (z : EmpiricalPMF (Fin 2) 2)
       (ℓ : (Fin 2 → Fin 2) → ℝ),
-      (∀ ω, obs ω = 1 → empiricalPMF (state ω) = z.1) ∧
+      (∀ ω, obs ω = 1 → empiricalPMF (state ω) = z.val) ∧
       (∑ ω : Fin 2 → Fin 2, if obs ω = 1 then (μ ω).toReal * ℓ (state ω) else 0) =
         (∑ ω : Fin 2 → Fin 2, if obs ω = 1 then (μ ω).toReal else 0) *
           ((∑ x ∈ z.fiber, ℓ x) / (z.fiber.card : ℝ)) ∧
@@ -647,7 +652,7 @@ lemma exists_sum_fiber_cost_eq_uniform_avg_fin_two :
   let x₀ : Fin 2 → Fin 2 := id
   let z : EmpiricalPMF (Fin 2) 2 := toEmpiricalPMF x₀
   let ℓ : (Fin 2 → Fin 2) → ℝ := fun x ↦ if x 0 = 0 then 1 else 3
-  have hobs : ∀ ω, obs ω = 1 → empiricalPMF (id ω) = z.1 := by
+  have hobs : ∀ ω, obs ω = 1 → empiricalPMF (id ω) = z.val := by
     intro ω h1
     refine empiricalPMF_eq_iff.mpr fun a ↦ ?_
     have hsumω : empiricalCount ω 0 + empiricalCount ω 1 = 2 := by

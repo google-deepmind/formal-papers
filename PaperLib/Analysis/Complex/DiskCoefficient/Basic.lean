@@ -44,6 +44,11 @@ disc `Metric.ball (0 : ℂ) 1` and its Hardy spaces `Complex.DiskHardySpace p` (
    `Real.sum_rpow_neg_le_div` and `Complex.norm_sum_rpow_mul_exp_le` establish the uniform partial
    sum bound `‖∑ k ∈ Finset.Icc 1 n, (k : ℝ) ^ (-α) * exp (k * θ * I)‖ ≤
    (1 / (1 - α) + 2 * π) * |θ| ^ (α - 1)` for `0 < α < 1` and `0 < |θ| ≤ π`.
+
+## References
+
+* Mostafa Hassanlou, Hamid Vaezi, *Weighted composition operators on weak vector-valued weighted
+  Bergman spaces and Hardy spaces*, arXiv:1211.6399 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -855,7 +860,7 @@ private lemma norm_sum_exp_Icc_le (a b : ℕ) {θ : ℝ} (hθ0 : θ ≠ 0) (hθp
       ∑ k ∈ Finset.Icc a b, ζ ^ k := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     dsimp only [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1; ring
   rw [hsum_eq]
   have hnum_le : ‖ζ ^ a - ζ ^ (b + 1)‖ ≤ 2 := by

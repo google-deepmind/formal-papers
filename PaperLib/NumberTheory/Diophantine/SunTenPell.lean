@@ -36,6 +36,8 @@ combiner, and congruence bridges for `targetS` and `targetT` used in `SunTenUnkn
 - Z.-W. Sun (2021), *Further results on Hilbert's tenth problem*, Science China Mathematics **64**,
   no. 2, 281–306, DOI: `10.1007/s11425-020-1813-5`.
 - Yu. V. Matiyasevich (1993), *Hilbert's Tenth Problem*, MIT Press.
+* Yuchen Ding, Junfeng Li, *An AI Proof of 18-Variable Undecidability for Diophantine Equations
+  over $\mathbb Z[i]$*, arXiv:2606.12776 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -962,13 +964,13 @@ theorem sparseSum_lt_pow {m B E : ℕ} (hB : 2 ≤ B) (e : Fin m → ℕ) (he : 
     change ∑ i : Fin k, x i.castSucc * B ^ e i.castSucc + x last * B ^ e last < B ^ E
     omega
 
-/-- Evaluation identity for `MvPolynomial.bind₁`. -/
+/-- Evaluation identity for `MvPolynomial.aeval` polynomial substitution. -/
 theorem eval_bind₁_eq {σ τ : Type*} (f : σ → MvPolynomial τ ℤ)
     (p : MvPolynomial σ ℤ) (v : τ → ℤ) :
-    MvPolynomial.eval v (MvPolynomial.bind₁ f p) =
+    MvPolynomial.eval v (MvPolynomial.aeval f p) =
       MvPolynomial.eval (fun i ↦ MvPolynomial.eval v (f i)) p := by
-  change MvPolynomial.aeval v (MvPolynomial.bind₁ f p) = _
-  rw [MvPolynomial.aeval_bind₁]
+  change MvPolynomial.aeval v (MvPolynomial.aeval f p) = _
+  rw [MvPolynomial.comp_aeval_apply]
   rfl
 
 end PaperLib.SunTenPell

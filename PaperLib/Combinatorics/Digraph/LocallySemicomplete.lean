@@ -46,6 +46,11 @@ This module develops reusable combinatorics for neighborhood-hereditary digraph 
   `Digraph.IsInRoundWith.isLocallyOutTournament_and_inAcyclic`,
   `Digraph.IsInRoundWith.exists_isAcyclicColoring_two`,
   `Digraph.IsInRound.acyclicColorable_two`, `Digraph.IsInRound.chromaticNumber_le_two`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -207,14 +212,15 @@ lemma isLocallyTransitive_def (D : Digraph V) :
 theorem IsLocallyOutSemicomplete.induce {D : Digraph V} (hD : D.IsLocallyOutSemicomplete)
     (S : Set V) : (D.induce S).IsLocallyOutSemicomplete := by
   intro x
-  let f : (D.induce S).outNeighborSet x → D.outNeighborSet x.1 := fun u ↦ ⟨u.1.1, induce_adj.mp u.2⟩
+  let f : (D.induce S).outNeighborSet x → D.outNeighborSet x.val :=
+      fun u ↦ ⟨u.val.val, induce_adj.mp u.property⟩
   have hf_inj : Injective f := by
     intro u v h
-    have hval : (f u).1 = (f v).1 := congrArg Subtype.val h
+    have hval : (f u).val = (f v).val := congrArg Subtype.val h
     exact Subtype.ext (Subtype.ext hval)
-  refine ⟨fun u hu ↦ (hD x.1).1 (f u) (by simp only [f, induce_adj] at hu ⊢; exact hu),
+  refine ⟨fun u hu ↦ (hD x.val).1 (f u) (by simp only [f, induce_adj] at hu ⊢; exact hu),
     fun u v hne ↦ ?_⟩
-  rcases (hD x.1).2 (hf_inj.ne hne) with h1 | h2
+  rcases (hD x.val).2 (hf_inj.ne hne) with h1 | h2
   · exact .inl (by simp only [f, induce_adj] at h1 ⊢; exact h1)
   · exact .inr (by simp only [f, induce_adj] at h2 ⊢; exact h2)
 
@@ -222,19 +228,20 @@ theorem IsLocallyOutSemicomplete.induce {D : Digraph V} (hD : D.IsLocallyOutSemi
 theorem IsLocallyOutTransitive.induce {D : Digraph V} (hD : D.IsLocallyOutTransitive)
     (S : Set V) : (D.induce S).IsLocallyOutTransitive := by
   intro x
-  let f : (D.induce S).outNeighborSet x → D.outNeighborSet x.1 := fun u ↦ ⟨u.1.1, induce_adj.mp u.2⟩
+  let f : (D.induce S).outNeighborSet x → D.outNeighborSet x.val :=
+      fun u ↦ ⟨u.val.val, induce_adj.mp u.property⟩
   let hom : ((D.induce S).induce ((D.induce S).outNeighborSet x)).Hom
-      (D.induce (D.outNeighborSet x.1)) :=
+      (D.induce (D.outNeighborSet x.val)) :=
     ⟨f, fun {a b} hadj ↦ by simp only [f, induce_adj] at hadj ⊢; exact hadj⟩
   have hsemi : IsLocallyOutSemicomplete D := fun y ↦ (hD y).1.isSemicomplete
   refine ⟨isTournament_iff_isSemicomplete_and_isOriented.mpr ⟨hsemi.induce S x, ?_⟩,
-    Hom.isAcyclic_of_codomain hom (hD x.1).2⟩
+    Hom.isAcyclic_of_codomain hom (hD x.val).2⟩
   intro u v huv hvu
-  have huv' : (D.induce (D.outNeighborSet x.1)).Adj (f u) (f v) :=
+  have huv' : (D.induce (D.outNeighborSet x.val)).Adj (f u) (f v) :=
     induce_adj.mpr (by simp only [induce_adj] at huv; exact huv)
-  have hvu' : (D.induce (D.outNeighborSet x.1)).Adj (f v) (f u) :=
+  have hvu' : (D.induce (D.outNeighborSet x.val)).Adj (f v) (f u) :=
     induce_adj.mpr (by simp only [induce_adj] at hvu; exact hvu)
-  exact (hD x.1).1.isOriented huv' hvu'
+  exact (hD x.val).1.isOriented huv' hvu'
 
 /-- **Bang-Jensen's strong-component domination lemma**: if `D` is locally out-semicomplete, `H` is
 a vertex subset inducing a strongly connected subdigraph of `D`, and `z ∉ H` sends no arc into `H`
@@ -245,19 +252,19 @@ theorem IsLocallyOutSemicomplete.inDominates_of_strong {D : Digraph V}
     {z : V} (hzH : z ∉ H) (hno_out : ∀ h ∈ H, ¬ D.Adj z h) (hin : ∃ h₀ ∈ H, D.Adj h₀ z) :
     D.InDominates z H := by
   obtain ⟨h₀, hh₀H, hh₀z⟩ := hin
-  have hstep : ∀ {a b : H}, ReflTransGen (D.induce H).Adj a b → D.Adj a.1 z → D.Adj b.1 z := by
+  have hstep : ∀ {a b : H}, ReflTransGen (D.induce H).Adj a b → D.Adj a.val z → D.Adj b.val z := by
     intro a b hr haz
     induction hr with
     | refl => exact haz
     | @tail x y _ hxy ih =>
-      have hxz : D.Adj x.1 z := ih
-      have hxyD : D.Adj x.1 y.1 := induce_adj.mp hxy
-      have hyz_ne : y.1 ≠ z := fun h ↦ hzH (h ▸ y.2)
-      have hne : (⟨y.1, hxyD⟩ : D.outNeighborSet x.1) ≠ ⟨z, hxz⟩ :=
+      have hxz : D.Adj x.val z := ih
+      have hxyD : D.Adj x.val y.val := induce_adj.mp hxy
+      have hyz_ne : y.val ≠ z := fun h ↦ hzH (h ▸ y.property)
+      have hne : (⟨y.val, hxyD⟩ : D.outNeighborSet x.val) ≠ ⟨z, hxz⟩ :=
         fun h ↦ hyz_ne (congrArg Subtype.val h)
-      rcases (hD x.1).2 hne with hyz | hzy
+      rcases (hD x.val).2 hne with hyz | hzy
       · exact induce_adj.mp hyz
-      · exact False.elim (hno_out y.1 y.2 (induce_adj.mp hzy))
+      · exact False.elim (hno_out y.val y.property (induce_adj.mp hzy))
   intro h hhH
   exact hstep (hH ⟨h₀, hh₀H⟩ ⟨h, hhH⟩) hh₀z
 
@@ -304,23 +311,23 @@ private lemma mem_openCyclicInterval_dichotomy {n : ℕ} {i j k : Fin n}
     (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
     k ∈ openCyclicInterval i j ∨ j ∈ openCyclicInterval i k := by
   simp only [openCyclicInterval]
-  have hij_v : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
-  have hik_v : i.1 ≠ k.1 := Fin.val_ne_of_ne hik
-  have hjk_v : j.1 ≠ k.1 := Fin.val_ne_of_ne hjk
+  have hij_v : i.val ≠ j.val := Fin.val_ne_of_ne hij
+  have hik_v : i.val ≠ k.val := Fin.val_ne_of_ne hik
+  have hjk_v : j.val ≠ k.val := Fin.val_ne_of_ne hjk
   split_ifs <;> simp only [Set.mem_ofPred, Set.mem_empty_iff_false, Fin.lt_def] at * <;> omega
 
 /-- Cyclic distance from `a` to `b` in `Fin n` (`0` when `a = b`, in `1 .. n - 1` when `a ≠ b`). -/
 private def cyclicDist {n : ℕ} (a b : Fin n) : ℕ :=
-  if a ≤ b then b.1 - a.1 else b.1 + n - a.1
+  if a ≤ b then b.val - a.val else b.val + n - a.val
 
 private lemma cyclicDist_eq_zero_iff {n : ℕ} (a b : Fin n) :
     cyclicDist a b = 0 ↔ a = b := by
   dsimp only [cyclicDist]
   split_ifs with h
-  · have hle : a.1 ≤ b.1 := h
+  · have hle : a.val ≤ b.val := h
     exact ⟨fun h0 ↦ Fin.ext (by omega), fun heq ↦ by subst heq; omega⟩
-  · have hgt : b.1 < a.1 := not_le.mp h
-    have ha := a.2
+  · have hgt : b.val < a.val := not_le.mp h
+    have ha := a.isLt
     exact ⟨fun h0 ↦ by omega, fun heq ↦ by subst heq; omega⟩
 
 private lemma mem_openCyclicInterval_of_cyclicDist_lt {n : ℕ} {x u v : Fin n}
@@ -331,7 +338,7 @@ private lemma mem_openCyclicInterval_of_cyclicDist_lt {n : ℕ} {x u v : Fin n}
   have huv : u ≠ v := fun h ↦ by rw [h] at hvu; exact Nat.lt_irrefl _ hvu
   dsimp only [cyclicDist] at hx_pos hvu
   simp only [openCyclicInterval]
-  have hx_lt := x.2; have hu_lt := u.2; have hv_lt := v.2
+  have hx_lt := x.isLt; have hu_lt := u.isLt; have hv_lt := v.isLt
   by_cases h1 : x ≤ v <;> by_cases h2 : x ≤ u
   · simp only [h1, h2, ↓reduceIte] at hvu
     have hvu_fin : v < u := Fin.lt_def.mpr (by omega)
@@ -363,7 +370,7 @@ private lemma mem_openCyclicInterval_of_cyclicDist_between {n : ℕ} {x y u : Fi
     exfalso
     dsimp only [cyclicDist] at h0u huy
     simp only [openCyclicInterval] at hyu_mem
-    have hx_lt := x.2; have hu_lt := u.2; have hy_lt := y.2
+    have hx_lt := x.isLt; have hu_lt := u.isLt; have hy_lt := y.isLt
     by_cases h1 : x < u
     · simp only [h1, ↓reduceIte, Set.mem_ofPred] at hyu_mem
       have hle_xu : x ≤ u := le_of_lt h1
@@ -439,33 +446,33 @@ theorem IsInRoundWith.isLocallyOutTournament_and_inAcyclic {n : ℕ} {D : Digrap
   refine ⟨fun x ↦ ?_, fun x ↦ ?_⟩
   · rw [isTournament_iff_isLoopless_and_forall_ne]
     refine ⟨(hD.1.induce _).isLoopless, fun y z hne ↦ ?_⟩
-    have hyx : σ x ≠ σ y.1 := σ.injective.ne (hD.1.isLoopless.ne_of_adj y.2)
-    have hzx : σ x ≠ σ z.1 := σ.injective.ne (hD.1.isLoopless.ne_of_adj z.2)
-    have hyz : σ y.1 ≠ σ z.1 := σ.injective.ne fun h ↦ hne (Subtype.ext h)
+    have hyx : σ x ≠ σ y.val := σ.injective.ne (hD.1.isLoopless.ne_of_adj y.property)
+    have hzx : σ x ≠ σ z.val := σ.injective.ne (hD.1.isLoopless.ne_of_adj z.property)
+    have hyz : σ y.val ≠ σ z.val := σ.injective.ne fun h ↦ hne (Subtype.ext h)
     refine ⟨fun h ↦ (hD.1.induce _).not_adj_symm h, fun hnot ↦ ?_⟩
     rcases mem_openCyclicInterval_dichotomy hyx hzx hyz with hzy | hyz'
-    · exact absurd (induce_adj.mpr (hD.2 y.2 hzy)) hnot
-    · exact induce_adj.mpr (hD.2 z.2 hyz')
-  · refine isAcyclic_of_rank_lt (fun u : D.inNeighborSet x ↦ cyclicDist (σ x) (σ u.1)) ?_
+    · exact absurd (induce_adj.mpr (hD.2 y.property hzy)) hnot
+    · exact induce_adj.mpr (hD.2 z.property hyz')
+  · refine isAcyclic_of_rank_lt (fun u : D.inNeighborSet x ↦ cyclicDist (σ x) (σ u.val)) ?_
     intro u v huv
-    have huvD : D.Adj u.1 v.1 := induce_adj.mp huv
-    have hux : D.Adj u.1 x := u.2
-    have hvx : D.Adj v.1 x := v.2
-    have hne_vx : σ x ≠ σ v.1 := σ.injective.ne (hD.1.isLoopless.ne_of_adj hvx).symm
-    have hpos_v : 0 < cyclicDist (σ x) (σ v.1) :=
+    have huvD : D.Adj u.val v.val := induce_adj.mp huv
+    have hux : D.Adj u.val x := u.property
+    have hvx : D.Adj v.val x := v.property
+    have hne_vx : σ x ≠ σ v.val := σ.injective.ne (hD.1.isLoopless.ne_of_adj hvx).symm
+    have hpos_v : 0 < cyclicDist (σ x) (σ v.val) :=
       Nat.pos_of_ne_zero fun h0 ↦ hne_vx ((cyclicDist_eq_zero_iff _ _).mp h0)
-    have hne_uv : cyclicDist (σ x) (σ u.1) ≠ cyclicDist (σ x) (σ v.1) := by
+    have hne_uv : cyclicDist (σ x) (σ u.val) ≠ cyclicDist (σ x) (σ v.val) := by
       intro heq
-      have hne_s : σ u.1 ≠ σ v.1 := σ.injective.ne (hD.1.isLoopless.ne_of_adj huvD)
+      have hne_s : σ u.val ≠ σ v.val := σ.injective.ne (hD.1.isLoopless.ne_of_adj huvD)
       dsimp only [cyclicDist] at heq
-      have := (σ x).2; have := (σ u.1).2; have := (σ v.1).2
+      have := (σ x).isLt; have := (σ u.val).isLt; have := (σ v.val).isLt
       split_ifs at heq with h1 h2 h2
       · exact hne_s (Fin.ext (by omega))
-      · have : (σ u.1).1 < (σ x).1 ∨ (σ v.1).1 < (σ x).1 := .inr (not_le.mp h2); omega
-      · have : (σ u.1).1 < (σ x).1 := not_le.mp h1; omega
+      · have : (σ u.val).val < (σ x).val ∨ (σ v.val).val < (σ x).val := .inr (not_le.mp h2); omega
+      · have : (σ u.val).val < (σ x).val := not_le.mp h1; omega
       · exact hne_s (Fin.ext (by omega))
     by_contra hge
-    have hlt_vu : cyclicDist (σ x) (σ v.1) < cyclicDist (σ x) (σ u.1) :=
+    have hlt_vu : cyclicDist (σ x) (σ v.val) < cyclicDist (σ x) (σ u.val) :=
       lt_of_le_of_ne (not_lt.mp hge) hne_uv.symm
     have hx_mem := mem_openCyclicInterval_of_cyclicDist_lt hpos_v hlt_vu
     exact hD.1 (hD.2 huvD hx_mem) hvx
@@ -489,29 +496,29 @@ theorem IsInRoundWith.exists_isAcyclicColoring_two {n : ℕ} {D : Digraph V} {σ
     refine ⟨c, fun i ↦ ?_, fun z hz ↦ ?_⟩
     · fin_cases i
       · -- Color `0`: every vertex `z` with `c z = 0` and `z ≠ y` belongs to `D.inNeighborSet y`!
-        have hsub : ∀ z : c ⁻¹' {(0 : Fin 2)}, z.1 = y ∨ D.Adj z.1 y := by
+        have hsub : ∀ z : c ⁻¹' {(0 : Fin 2)}, z.val = y ∨ D.Adj z.val y := by
           intro z
-          have hle : cyclicDist (σ x) (σ z.1) ≤ cyclicDist (σ x) (σ y) := by
-            have hcz : c z.1 = 0 := z.2
+          have hle : cyclicDist (σ x) (σ z.val) ≤ cyclicDist (σ x) (σ y) := by
+            have hcz : c z.val = 0 := z.property
             by_contra hgt; simp [c, hgt] at hcz
-          by_cases hzx : z.1 = x
+          by_cases hzx : z.val = x
           · exact .inr (hzx ▸ hxy)
-          · by_cases hzy : z.1 = y
+          · by_cases hzy : z.val = y
             · exact .inl hzy
-            · have hpos : 0 < cyclicDist (σ x) (σ z.1) :=
+            · have hpos : 0 < cyclicDist (σ x) (σ z.val) :=
                 Nat.pos_of_ne_zero fun h0 ↦
                   hzx (σ.injective ((cyclicDist_eq_zero_iff _ _).mp h0).symm)
-              have hlt : cyclicDist (σ x) (σ z.1) < cyclicDist (σ x) (σ y) := by
+              have hlt : cyclicDist (σ x) (σ z.val) < cyclicDist (σ x) (σ y) := by
                 refine lt_of_le_of_ne hle fun heq ↦ hzy (σ.injective ?_)
                 dsimp only [cyclicDist] at heq
-                have := (σ x).2; have := (σ z.1).2; have := (σ y).2
+                have := (σ x).isLt; have := (σ z.val).isLt; have := (σ y).isLt
                 split_ifs at heq <;> exact Fin.ext (by omega)
               exact .inr (hD.2 hxy (mem_openCyclicInterval_of_cyclicDist_between hpos hlt))
         refine isAcyclic_of_rank_lt
           (fun z : c ⁻¹' {(0 : Fin 2)} ↦
-            if z.1 = y then n + 1 else cyclicDist (σ y) (σ z.1)) ?_
+            if z.val = y then n + 1 else cyclicDist (σ y) (σ z.val)) ?_
         intro u v huv
-        have huvD : D.Adj u.1 v.1 := induce_adj.mp huv
+        have huvD : D.Adj u.val v.val := induce_adj.mp huv
         rcases hsub u with huy_eq | huy
         · rcases hsub v with hvy_eq | hvy
           · rw [huy_eq, hvy_eq] at huvD
@@ -519,45 +526,45 @@ theorem IsInRoundWith.exists_isAcyclicColoring_two {n : ℕ} {D : Digraph V} {σ
           · rw [huy_eq] at huvD
             exact False.elim (hD.1 huvD hvy)
         · rcases hsub v with hvy_eq | hvy
-          · have hu_ne : u.1 ≠ y := hD.1.isLoopless.ne_of_adj huy
+          · have hu_ne : u.val ≠ y := hD.1.isLoopless.ne_of_adj huy
             simp only [hu_ne, hvy_eq, ↓reduceIte]
             dsimp only [cyclicDist]
-            have := (σ y).2; have := (σ u.1).2
+            have := (σ y).isLt; have := (σ u.val).isLt
             split_ifs <;> omega
-          · have hu_ne : u.1 ≠ y := hD.1.isLoopless.ne_of_adj huy
-            have hv_ne : v.1 ≠ y := hD.1.isLoopless.ne_of_adj hvy
+          · have hu_ne : u.val ≠ y := hD.1.isLoopless.ne_of_adj huy
+            have hv_ne : v.val ≠ y := hD.1.isLoopless.ne_of_adj hvy
             simp only [hu_ne, hv_ne, ↓reduceIte]
-            have hne_yv : σ y ≠ σ v.1 := σ.injective.ne hv_ne.symm
-            have hpos_v : 0 < cyclicDist (σ y) (σ v.1) :=
+            have hne_yv : σ y ≠ σ v.val := σ.injective.ne hv_ne.symm
+            have hpos_v : 0 < cyclicDist (σ y) (σ v.val) :=
               Nat.pos_of_ne_zero fun h0 ↦ hne_yv ((cyclicDist_eq_zero_iff _ _).mp h0)
-            have hne_d : cyclicDist (σ y) (σ u.1) ≠ cyclicDist (σ y) (σ v.1) := by
+            have hne_d : cyclicDist (σ y) (σ u.val) ≠ cyclicDist (σ y) (σ v.val) := by
               intro heq
-              have hne_s : σ u.1 ≠ σ v.1 := σ.injective.ne (hD.1.isLoopless.ne_of_adj huvD)
+              have hne_s : σ u.val ≠ σ v.val := σ.injective.ne (hD.1.isLoopless.ne_of_adj huvD)
               dsimp only [cyclicDist] at heq
-              have := (σ y).2; have := (σ u.1).2; have := (σ v.1).2
+              have := (σ y).isLt; have := (σ u.val).isLt; have := (σ v.val).isLt
               split_ifs at heq <;> exact hne_s (Fin.ext (by omega))
             by_contra hge
             have hlt_vu := lt_of_le_of_ne (not_lt.mp hge) hne_d.symm
             exact hD.1 (hD.2 huvD (mem_openCyclicInterval_of_cyclicDist_lt hpos_v hlt_vu)) hvy
       · -- Color `1`: vertices `z` with `cyclicDist (σ x) (σ z) > cyclicDist (σ x) (σ y)`.
-        refine isAcyclic_of_rank_lt (fun z : c ⁻¹' {(1 : Fin 2)} ↦ cyclicDist (σ x) (σ z.1)) ?_
+        refine isAcyclic_of_rank_lt (fun z : c ⁻¹' {(1 : Fin 2)} ↦ cyclicDist (σ x) (σ z.val)) ?_
         intro u v huv
-        have huvD : D.Adj u.1 v.1 := induce_adj.mp huv
-        have hv_gt : cyclicDist (σ x) (σ y) < cyclicDist (σ x) (σ v.1) := by
-          have hcv : c v.1 = 1 := v.2
+        have huvD : D.Adj u.val v.val := induce_adj.mp huv
+        have hv_gt : cyclicDist (σ x) (σ y) < cyclicDist (σ x) (σ v.val) := by
+          have hcv : c v.val = 1 := v.property
           by_contra hle; have hle' := not_lt.mp hle; simp [c, hle'] at hcv
-        have hpos_v : 0 < cyclicDist (σ x) (σ v.1) := lt_of_le_of_lt (Nat.zero_le _) hv_gt
-        have hne_d : cyclicDist (σ x) (σ u.1) ≠ cyclicDist (σ x) (σ v.1) := by
+        have hpos_v : 0 < cyclicDist (σ x) (σ v.val) := lt_of_le_of_lt (Nat.zero_le _) hv_gt
+        have hne_d : cyclicDist (σ x) (σ u.val) ≠ cyclicDist (σ x) (σ v.val) := by
           intro heq
-          have hne_s : σ u.1 ≠ σ v.1 := σ.injective.ne (hD.1.isLoopless.ne_of_adj huvD)
+          have hne_s : σ u.val ≠ σ v.val := σ.injective.ne (hD.1.isLoopless.ne_of_adj huvD)
           dsimp only [cyclicDist] at heq
-          have := (σ x).2; have := (σ u.1).2; have := (σ v.1).2
+          have := (σ x).isLt; have := (σ u.val).isLt; have := (σ v.val).isLt
           split_ifs at heq <;> exact hne_s (Fin.ext (by omega))
         by_contra hge
         have hlt_vu := lt_of_le_of_ne (not_lt.mp hge) hne_d.symm
-        have hxv : D.Adj x v.1 :=
+        have hxv : D.Adj x v.val :=
           hD.2 huvD (mem_openCyclicInterval_of_cyclicDist_lt hpos_v hlt_vu)
-        have hle_max := hymax v.1 (Finset.mem_filter.mpr ⟨Finset.mem_univ v.1, hxv⟩)
+        have hle_max := hymax v.val (Finset.mem_filter.mpr ⟨Finset.mem_univ v.val, hxv⟩)
         exact not_lt_of_ge hle_max hv_gt
     · rcases hz with rfl | hxz
       · have h0 : cyclicDist (σ z) (σ z) = 0 := (cyclicDist_eq_zero_iff _ _).mpr rfl
@@ -576,7 +583,7 @@ theorem IsInRoundWith.exists_isAcyclicColoring_two {n : ℕ} {D : Digraph V} {σ
       · by_cases hvx : v = x
         · simp only [hux, hvx, ↓reduceIte]
           dsimp only [cyclicDist]
-          have := (σ x).2; have := (σ u).2
+          have := (σ x).isLt; have := (σ u).isLt
           split_ifs <;> omega
         · simp only [hux, hvx, ↓reduceIte]
           have hne_xv : σ x ≠ σ v := σ.injective.ne fun h ↦ hvx h.symm
@@ -586,7 +593,7 @@ theorem IsInRoundWith.exists_isAcyclicColoring_two {n : ℕ} {D : Digraph V} {σ
             intro heq
             have hne_s : σ u ≠ σ v := σ.injective.ne (hD.1.isLoopless.ne_of_adj huv)
             dsimp only [cyclicDist] at heq
-            have := (σ x).2; have := (σ u).2; have := (σ v).2
+            have := (σ x).isLt; have := (σ u).isLt; have := (σ v).isLt
             split_ifs at heq <;> exact hne_s (Fin.ext (by omega))
           by_contra hge
           have hlt_vu := lt_of_le_of_ne (not_lt.mp hge) hne_d.symm

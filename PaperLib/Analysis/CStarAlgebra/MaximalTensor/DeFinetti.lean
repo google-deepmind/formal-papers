@@ -9,6 +9,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Regular
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
@@ -52,6 +53,12 @@ uniqueness among all Borel probability measures whenever $D$ is norm-separable).
   `CStarAlgebra.exists_state_not_mem_symmetricStateSpace_finTwo`: Dirac characterization of product
   states, exact equality $\mathrm{ext}\, K_{\mathrm{sym}}(D^{\otimes_{\max} \infty}) =
   \{\Pi_\sigma^\infty : \sigma \in K(D)\}$, and non-symmetric sharpness witnesses.
+
+## References
+
+* Laurens T. Ligthart, David Gross, *The inflation hierarchy and the polarization hierarchy are
+  complete for the quantum bilocal scenario*, arXiv:2212.11299 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -488,7 +495,7 @@ theorem nonneg_of_isSymmetricState_of_forall_productState {ρ : WeakDual ℂ (Ma
     0 ≤ (ρ x).re := by
   let S : Set (WeakDual ℂ (MaxTensorInf D)) := {φ | 0 ≤ (φ x).re}
   have hS_closed : IsClosed S :=
-    isClosed_Ici.preimage (Complex.continuous_re.comp (eval_continuous x))
+    isClosed_Ici.preimage (Complex.continuous_re.comp (continuous_eval continuous_id x))
   have hS_conv : Convex ℝ S := fun φ₁ h₁ φ₂ h₂ a b ha hb _ ↦ by
     change 0 ≤ (a • φ₁ x + b • φ₂ x).re
     simp only [Complex.add_re, Complex.real_smul, Complex.mul_re, Complex.ofReal_re,
@@ -593,7 +600,7 @@ private lemma cauchySeq_apply_of_tendsto_eval {ρ : WeakDual ℂ (MaxTensorInf D
   refine ⟨N, fun m hm n hn ↦ ?_⟩
   have hsub : productStateEvalContinuousMap (ι := ℕ) (D := D) (y m - y n) =
       productStateEvalContinuousMap (y m) - productStateEvalContinuousMap (y n) := by
-    ext σ; exact (toStrongDual (productState ℕ σ.1 σ.2)).map_sub (y m) (y n)
+    ext σ; exact (toStrongDual (productState ℕ σ.val σ.property)).map_sub (y m) (y n)
   rw [dist_eq_norm, show ρ (y m) - ρ (y n) = ρ (y m - y n) from
     ((toStrongDual ρ).map_sub (y m) (y n)).symm]
   refine (norm_apply_le_norm_productStateEvalContinuousMap hρ _).trans_lt ?_
@@ -615,7 +622,7 @@ private lemma tendsto_apply_extLimVal {ρ : WeakDual ℂ (MaxTensorInf D)}
         (z n - (exists_seq_tendsto_eval f).choose n) =
         productStateEvalContinuousMap (z n) -
           productStateEvalContinuousMap ((exists_seq_tendsto_eval f).choose n) := by
-      ext σ; exact (toStrongDual (productState ℕ σ.1 σ.2)).map_sub _ _
+      ext σ; exact (toStrongDual (productState ℕ σ.val σ.property)).map_sub _ _
     rw [show ρ (z n) - ρ ((exists_seq_tendsto_eval f).choose n) =
       ρ (z n - (exists_seq_tendsto_eval f).choose n) from ((toStrongDual ρ).map_sub _ _).symm,
       ← hsub]
@@ -632,7 +639,7 @@ private def symmetricStateExtensionCLM (ρ : WeakDual ℂ (MaxTensorInf D))
         have hfg : Tendsto (fun n ↦ productStateEvalContinuousMap (ι := ℕ) (D := D)
             ((exists_seq_tendsto_eval f).choose n + (exists_seq_tendsto_eval g).choose n))
             atTop (𝓝 (f + g)) := (hyf.add hyg).congr fun n ↦ by
-          ext σ; exact ((toStrongDual (productState ℕ σ.1 σ.2)).map_add _ _).symm
+          ext σ; exact ((toStrongDual (productState ℕ σ.val σ.property)).map_add _ _).symm
         exact tendsto_nhds_unique
           ((tendsto_apply_extLimVal hρ hfg).congr fun n ↦ (toStrongDual ρ).map_add _ _)
           ((tendsto_apply_extLimVal hρ hyf).add (tendsto_apply_extLimVal hρ hyg))
@@ -641,7 +648,7 @@ private def symmetricStateExtensionCLM (ρ : WeakDual ℂ (MaxTensorInf D))
         have hcf : Tendsto (fun n ↦ productStateEvalContinuousMap (ι := ℕ) (D := D)
             (c • (exists_seq_tendsto_eval f).choose n)) atTop (𝓝 (c • f)) :=
           (hyf.const_smul c).congr fun n ↦ by
-            ext σ; exact ((toStrongDual (productState ℕ σ.1 σ.2)).map_smul _ _).symm
+            ext σ; exact ((toStrongDual (productState ℕ σ.val σ.property)).map_smul _ _).symm
         exact tendsto_nhds_unique
           ((tendsto_apply_extLimVal hρ hcf).congr fun n ↦ (toStrongDual ρ).map_smul _ _)
           ((tendsto_apply_extLimVal hρ hyf).const_smul c) }
@@ -660,7 +667,7 @@ private lemma symmetricStateExtensionCLM_eval (ρ : WeakDual ℂ (MaxTensorInf D
 private lemma symmetricStateExtensionCLM_one (ρ : WeakDual ℂ (MaxTensorInf D))
     (hρ : ρ ∈ symmetricStateSpace D) : symmetricStateExtensionCLM ρ hρ 1 = 1 := by
   have h1 : productStateEvalContinuousMap (ι := ℕ) (D := D) 1 = 1 := by
-    ext σ; exact TauCeti.map_one_of_mem_stateSpace (productState_mem_stateSpace σ.1 σ.2)
+    ext σ; exact TauCeti.map_one_of_mem_stateSpace (productState_mem_stateSpace σ.val σ.property)
   rw [← h1, symmetricStateExtensionCLM_eval ρ hρ 1]; exact TauCeti.map_one_of_mem_stateSpace hρ.1
 
 private lemma symmetricStateExtensionCLM_nonneg (ρ : WeakDual ℂ (MaxTensorInf D))
@@ -769,7 +776,7 @@ states $\Pi_\sigma^\infty(x)$ against `deFinettiMeasure ρ hρ` recovers `ρ x` 
 `x : MaxTensorInf D`. -/
 @[simp] theorem integral_deFinettiMeasure (ρ : WeakDual ℂ (MaxTensorInf D))
     (hρ : ρ ∈ symmetricStateSpace D) (x : MaxTensorInf D) :
-    ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 x ∂deFinettiMeasure ρ hρ = ρ x :=
+    ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property x ∂deFinettiMeasure ρ hρ = ρ x :=
   (integral_continuousMap_deFinettiMeasure ρ hρ
     (productStateEvalContinuousMap (ι := ℕ) (D := D) x)).trans
     (symmetricStateExtensionCLM_eval ρ hρ x)
@@ -778,8 +785,8 @@ private lemma eq_of_regular_of_forall_integral_productState_eq
     {μ₁ μ₂ : Measure (TauCeti.stateSpace D)} [μ₁.Regular] [μ₂.Regular]
     [IsFiniteMeasure μ₁] [IsFiniteMeasure μ₂]
     (h : ∀ x : MaxTensorInf D,
-      ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 x ∂μ₁ =
-        ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 x ∂μ₂) : μ₁ = μ₂ := by
+      ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property x ∂μ₁ =
+        ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property x ∂μ₂) : μ₁ = μ₂ := by
   have hcont_eq : ∀ f : C(TauCeti.stateSpace D, ℂ), ∫ σ, f σ ∂μ₁ = ∫ σ, f σ ∂μ₂ := fun f ↦ by
     refine closure_minimal (by rintro _ ⟨x, rfl⟩; exact h x)
       (isClosed_eq (TauCeti.continuous_integral_continuousMap (μ := μ₁))
@@ -798,7 +805,8 @@ private lemma eq_of_regular_of_forall_integral_productState_eq
 theorem eq_deFinettiMeasure_of_regular {ρ : WeakDual ℂ (MaxTensorInf D)}
     (hρ : ρ ∈ symmetricStateSpace D) {μ : Measure (TauCeti.stateSpace D)} [μ.Regular]
     [IsProbabilityMeasure μ]
-    (hμ : ∀ x : MaxTensorInf D, ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 x ∂μ) :
+    (hμ : ∀ x : MaxTensorInf D,
+      ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property x ∂μ) :
     μ = deFinettiMeasure ρ hρ :=
   eq_of_regular_of_forall_integral_productState_eq fun x ↦
     (hμ x).symm.trans (integral_deFinettiMeasure ρ hρ x).symm
@@ -806,11 +814,12 @@ theorem eq_deFinettiMeasure_of_regular {ρ : WeakDual ℂ (MaxTensorInf D)}
 /-- **Maximal-Tensor Quantum de Finetti Theorem (General Unital $C^*$-Algebras)**: for any unital
 complex $C^*$-algebra `D` and any permutation-symmetric state `ρ ∈ symmetricStateSpace D`, there
 exists a unique regular Borel probability measure `μ` on `TauCeti.stateSpace D` such that
-`ρ x = ∫ σ, productState ℕ σ.1 σ.2 x ∂μ` for all `x : MaxTensorInf D`. -/
+`ρ x = ∫ σ, productState ℕ σ.val σ.property x ∂μ` for all `x : MaxTensorInf D`. -/
 theorem exists_unique_regular_deFinetti_measure {ρ : WeakDual ℂ (MaxTensorInf D)}
     (hρ : ρ ∈ symmetricStateSpace D) :
     ∃! μ : Measure (TauCeti.stateSpace D), μ.Regular ∧ IsProbabilityMeasure μ ∧
-      ∀ x : MaxTensorInf D, ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 x ∂μ :=
+      ∀ x : MaxTensorInf D,
+        ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property x ∂μ :=
   ⟨deFinettiMeasure ρ hρ,
     ⟨inferInstance, inferInstance, fun x ↦ (integral_deFinettiMeasure ρ hρ x).symm⟩,
     fun _ ⟨_, _, hμ⟩ ↦ eq_deFinettiMeasure_of_regular hρ hμ⟩
@@ -821,12 +830,12 @@ private lemma exists_closedEmbedding_stateSpace_nat_pi (D : Type u) [CStarAlgebr
     [PartialOrder D] [StarOrderedRing D] [SeparableSpace D] :
     ∃ f : TauCeti.stateSpace D → (ℕ → ℂ), Topology.IsClosedEmbedding f := by
   obtain ⟨d, hd⟩ := TopologicalSpace.exists_dense_seq D
-  let f : TauCeti.stateSpace D → (ℕ → ℂ) := fun σ k ↦ σ.1 (d k)
+  let f : TauCeti.stateSpace D → (ℕ → ℂ) := fun σ k ↦ σ.val (d k)
   have hf_cont : Continuous f :=
-    continuous_pi fun k ↦ (eval_continuous (d k)).comp continuous_subtype_val
+    continuous_pi fun k ↦ continuous_eval continuous_subtypeVal (d k)
   have hf_inj : Function.Injective f := fun σ₁ σ₂ h12 ↦ Subtype.ext <| DFunLike.ext _ _ fun a ↦ by
-    have hcl : IsClosed {y : D | toStrongDual σ₁.1 y = toStrongDual σ₂.1 y} :=
-      isClosed_eq (toStrongDual σ₁.1).continuous (toStrongDual σ₂.1).continuous
+    have hcl : IsClosed {y : D | toStrongDual σ₁.val y = toStrongDual σ₂.val y} :=
+      isClosed_eq (toStrongDual σ₁.val).continuous (toStrongDual σ₂.val).continuous
     exact closure_minimal (by rintro _ ⟨k, rfl⟩; exact congrFun h12 k) hcl (hd a)
   exact ⟨f, hf_cont.isClosedEmbedding hf_inj⟩
 
@@ -856,7 +865,8 @@ theorem eq_deFinettiMeasure {D : Type u} [CStarAlgebra D] [PartialOrder D] [Star
     [BorelSpace (TauCeti.stateSpace D)] {ρ : WeakDual ℂ (MaxTensorInf D)}
     (hρ : ρ ∈ symmetricStateSpace D) {μ : Measure (TauCeti.stateSpace D)}
     [IsProbabilityMeasure μ]
-    (hμ : ∀ x : MaxTensorInf D, ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 x ∂μ) :
+    (hμ : ∀ x : MaxTensorInf D,
+      ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property x ∂μ) :
     μ = deFinettiMeasure ρ hρ := by
   have _ : μ.Regular := regular_of_isFiniteMeasure_stateSpace μ
   exact eq_deFinettiMeasure_of_regular hρ hμ
@@ -864,45 +874,50 @@ theorem eq_deFinettiMeasure {D : Type u} [CStarAlgebra D] [PartialOrder D] [Star
 /-- **Maximal-Tensor Quantum de Finetti Theorem (Separable Unital $C^*$-Algebras)**: when `D` is
 norm-separable, for every symmetric state `ρ ∈ symmetricStateSpace D` there exists an
 unconditionally unique Borel probability measure `μ` on `TauCeti.stateSpace D` such that
-`ρ x = ∫ σ, productState ℕ σ.1 σ.2 x ∂μ` for all `x : MaxTensorInf D`. -/
+`ρ x = ∫ σ, productState ℕ σ.val σ.property x ∂μ` for all `x : MaxTensorInf D`. -/
 theorem exists_unique_deFinetti_measure {D : Type u} [CStarAlgebra D] [PartialOrder D]
     [StarOrderedRing D] [SeparableSpace D] [MeasurableSpace (TauCeti.stateSpace D)]
     [BorelSpace (TauCeti.stateSpace D)] {ρ : WeakDual ℂ (MaxTensorInf D)}
     (hρ : ρ ∈ symmetricStateSpace D) :
     ∃! μ : Measure (TauCeti.stateSpace D), IsProbabilityMeasure μ ∧
-      ∀ x : MaxTensorInf D, ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 x ∂μ :=
+      ∀ x : MaxTensorInf D,
+        ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property x ∂μ :=
   ⟨deFinettiMeasure ρ hρ, ⟨inferInstance, fun x ↦ (integral_deFinettiMeasure ρ hρ x).symm⟩,
     fun _ ⟨_, hμ⟩ ↦ eq_deFinettiMeasure hρ hμ⟩
 
 /-- **Finite-level de Finetti specialization**: restricting a de Finetti integral representation
 along `includeFinitePow n` represents `ρ ∘ includeFinitePow n` as the integral of the $n$-fold
-product states `productStatePow n σ.1 σ.2`. -/
+product states `productStatePow n σ.val σ.property`. -/
 theorem deFinetti_includeFinitePow {D : Type u} [CStarAlgebra D] [PartialOrder D]
     [StarOrderedRing D] [MeasurableSpace (TauCeti.stateSpace D)]
     {ρ : WeakDual ℂ (MaxTensorInf D)} {μ : Measure (TauCeti.stateSpace D)}
-    (hμ : ∀ x : MaxTensorInf D, ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 x ∂μ)
+    (hμ : ∀ x : MaxTensorInf D,
+      ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property x ∂μ)
     (n : ℕ) (x : MaxTensorPow D n) :
-    ρ (includeFinitePow n x) = ∫ σ : TauCeti.stateSpace D, productStatePow n σ.1 σ.2 x ∂μ := by
+    ρ (includeFinitePow n x) =
+      ∫ σ : TauCeti.stateSpace D, productStatePow n σ.val σ.property x ∂μ := by
   rw [hμ (includeFinitePow n x)]
-  exact integral_congr_ae (Eventually.of_forall fun σ ↦ productState_includeFinitePow σ.1 σ.2 n x)
+  exact integral_congr_ae (Eventually.of_forall fun σ ↦
+    productState_includeFinitePow σ.val σ.property n x)
 
 /-- **Almost-everywhere vanishing for de Finetti representations**: if `ρ x = 0` under a finite
-Borel measure representation `ρ = ∫ Π_σ^∞ dμ(σ)` and `productState ℕ σ.1 σ.2 x` is real and
-nonnegative for every `σ ∈ TauCeti.stateSpace D`, then `productState ℕ σ.1 σ.2 x = 0` for
+Borel measure representation `ρ = ∫ Π_σ^∞ dμ(σ)` and `productState ℕ σ.val σ.property x` is real and
+nonnegative for every `σ ∈ TauCeti.stateSpace D`, then `productState ℕ σ.val σ.property x = 0` for
 `μ`-almost every `σ`. -/
 theorem ae_productState_eq_zero_of_deFinetti {D : Type u} [CStarAlgebra D] [PartialOrder D]
     [StarOrderedRing D] [MeasurableSpace (TauCeti.stateSpace D)]
     [OpensMeasurableSpace (TauCeti.stateSpace D)] {ρ : WeakDual ℂ (MaxTensorInf D)}
     {μ : Measure (TauCeti.stateSpace D)} [IsFiniteMeasure μ]
-    (hμ : ∀ y : MaxTensorInf D, ρ y = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 y ∂μ)
+    (hμ : ∀ y : MaxTensorInf D,
+      ρ y = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property y ∂μ)
     {x : MaxTensorInf D} (hρx : ρ x = 0)
     (hx : ∀ σ : TauCeti.stateSpace D,
-      0 ≤ (productState ℕ σ.1 σ.2 x).re ∧ (productState ℕ σ.1 σ.2 x).im = 0) :
-    ∀ᵐ σ ∂μ, productState ℕ σ.1 σ.2 x = 0 := by
-  let f : TauCeti.stateSpace D → ℝ := fun σ ↦ (productState ℕ σ.1 σ.2 x).re
+      0 ≤ (productState ℕ σ.val σ.property x).re ∧ (productState ℕ σ.val σ.property x).im = 0) :
+    ∀ᵐ σ ∂μ, productState ℕ σ.val σ.property x = 0 := by
+  let f : TauCeti.stateSpace D → ℝ := fun σ ↦ (productState ℕ σ.val σ.property x).re
   have hf_int : Integrable f μ :=
     (Complex.continuous_re.comp (continuous_productState_eval x)).integrable_of_compactSpace
-  have hf_eq_c : (fun σ : TauCeti.stateSpace D ↦ productState ℕ σ.1 σ.2 x) =
+  have hf_eq_c : (fun σ : TauCeti.stateSpace D ↦ productState ℕ σ.val σ.property x) =
       fun σ ↦ (f σ : ℂ) := by ext σ; apply Complex.ext <;> simp [f, (hx σ).2]
   have hint_zero : ∫ σ, f σ ∂μ = 0 := Complex.ofReal_eq_zero.mp
     (by rw [← integral_complex_ofReal, ← hf_eq_c, ← hμ x, hρx])
@@ -915,20 +930,6 @@ end QuantumDeFinetti
 /-! ### 4. Dirac Base Case, Full Extreme-Point Equality, and Non-Symmetric Sharpness -/
 
 section BaseCaseAndSharpness
-private lemma regular_dirac {X : Type*} [TopologicalSpace X] [T1Space X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] (x₀ : X) : (Measure.dirac x₀).Regular := by
-  have _ : (Measure.dirac x₀).OuterRegular := ⟨fun A hA r hr ↦ by
-    rw [Measure.dirac_apply' x₀ hA] at hr
-    by_cases hx : x₀ ∈ A
-    · exact ⟨univ, subset_univ A, isOpen_univ, by simpa [hx] using hr⟩
-    · refine ⟨{x₀}ᶜ, fun y hy hyeq ↦ hx (hyeq ▸ hy), isClosed_singleton.isOpen_compl, ?_⟩
-      rw [Measure.dirac_apply' x₀ isClosed_singleton.isOpen_compl.measurableSet]
-      simpa [hx] using hr⟩
-  refine ⟨fun U hU r hr ↦ ?_⟩; rw [Measure.dirac_apply' x₀ hU.measurableSet] at hr
-  by_cases hx : x₀ ∈ U
-  · exact ⟨{x₀}, singleton_subset_iff.mpr hx, isCompact_singleton, by simpa [hx] using hr⟩
-  · simp [hx] at hr
-
 /-- **Dirac base case (`deFinettiMeasure`)**: the regular de Finetti measure of an infinite
 symmetric product state `productState ℕ σ₀ hσ₀` (whether `σ₀` is pure or mixed) is the Dirac point
 mass `Measure.dirac ⟨σ₀, hσ₀⟩`. -/
@@ -938,7 +939,7 @@ mass `Measure.dirac ⟨σ₀, hσ₀⟩`. -/
     deFinettiMeasure (productState ℕ σ₀ hσ₀) (productState_mem_symmetricStateSpace σ₀ hσ₀) =
       Measure.dirac ⟨σ₀, hσ₀⟩ := by
   let s₀ : TauCeti.stateSpace D := ⟨σ₀, hσ₀⟩
-  have _ : (Measure.dirac s₀).Regular := regular_dirac (X := TauCeti.stateSpace D) s₀
+  have _ : (Measure.dirac s₀).Regular := Measure.dirac.regular s₀
   exact (eq_deFinettiMeasure_of_regular (productState_mem_symmetricStateSpace σ₀ hσ₀) fun x ↦ by
     rw [integral_dirac]).symm
 
@@ -949,7 +950,8 @@ theorem deFinetti_productState {D : Type u} [CStarAlgebra D] [PartialOrder D] [S
     (σ₀ : WeakDual ℂ D) (hσ₀ : σ₀ ∈ TauCeti.stateSpace D)
     {μ : Measure (TauCeti.stateSpace D)} [μ.Regular] [IsProbabilityMeasure μ] :
     (∀ x : MaxTensorInf D,
-      productState ℕ σ₀ hσ₀ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 x ∂μ) ↔
+      productState ℕ σ₀ hσ₀ x =
+        ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property x ∂μ) ↔
       μ = Measure.dirac ⟨σ₀, hσ₀⟩ :=
   ⟨fun hμ ↦ (eq_deFinettiMeasure_of_regular
     (productState_mem_symmetricStateSpace σ₀ hσ₀) hμ).trans (deFinettiMeasure_productState σ₀ hσ₀),
@@ -972,15 +974,17 @@ theorem productState_mem_extremePoints_symmetricStateSpace {D : Type u} [CStarAl
   have _ : IsProbabilityMeasure ν := ⟨by
     change (a' : ℝ≥0∞) * μ₁ univ + (b' : ℝ≥0∞) * μ₂ univ = 1
     rw [measure_univ, measure_univ, mul_one, mul_one, ← ENNReal.coe_add]
-    exact congrArg ENNReal.ofNNReal (Subtype.ext hab)⟩
+    exact congrArg ENNReal.ofNNReal (NNReal.eq hab)⟩
   have hν_eq : ν = Measure.dirac s₀ := by
     refine (deFinetti_productState σ₀ hσ₀ (μ := ν)).mp fun x ↦ ?_
-    have hf₁ : Integrable (fun σ : TauCeti.stateSpace D ↦ productState ℕ σ.1 σ.2 x) (a' • μ₁) :=
+    have hf₁ : Integrable
+        (fun σ : TauCeti.stateSpace D ↦ productState ℕ σ.val σ.property x) (a' • μ₁) :=
       (continuous_productState_eval x).integrable_of_compactSpace
-    have hf₂ : Integrable (fun σ : TauCeti.stateSpace D ↦ productState ℕ σ.1 σ.2 x) (b' • μ₂) :=
+    have hf₂ : Integrable
+        (fun σ : TauCeti.stateSpace D ↦ productState ℕ σ.val σ.property x) (b' • μ₂) :=
       (continuous_productState_eval x).integrable_of_compactSpace
     rw [show productState ℕ σ₀ hσ₀ x = (a • ω₁ + b • ω₂) x from congrArg (· x) hcomb.symm]
-    change a • ω₁ x + b • ω₂ x = ∫ σ, productState ℕ σ.1 σ.2 x ∂(a' • μ₁ + b' • μ₂)
+    change a • ω₁ x + b • ω₂ x = ∫ σ, productState ℕ σ.val σ.property x ∂(a' • μ₁ + b' • μ₂)
     rw [integral_add_measure hf₁ hf₂, integral_smul_nnreal_measure, integral_smul_nnreal_measure,
       integral_deFinettiMeasure, integral_deFinettiMeasure]; rfl
   have hcompl_zero : μ₁ ({s₀}ᶜ) = 0 := by
@@ -1006,7 +1010,7 @@ theorem productState_mem_extremePoints_symmetricStateSpace {D : Type u} [CStarAl
       rw [hinter]; simp [hs₀]
   exact DFunLike.ext _ _ fun x ↦ by
     rw [← integral_deFinettiMeasure ω₁ hω₁ x]
-    change ∫ σ, productState ℕ σ.1 σ.2 x ∂μ₁ = _; rw [hμ₁_dirac, integral_dirac]
+    change ∫ σ, productState ℕ σ.val σ.property x ∂μ₁ = _; rw [hμ₁_dirac, integral_dirac]
 
 /-- **Størmer's Theorem (Full Extreme-Point Characterization)**: the extreme points of the
 symmetric state space `symmetricStateSpace D` are precisely the infinite symmetric product states
@@ -1023,10 +1027,12 @@ theorem extremePoints_symmetricStateSpace_eq {D : Type u} [CStarAlgebra D] [Part
 theorem isSymmetricState_of_forall_eq_integral_productState {D : Type u} [CStarAlgebra D]
     [PartialOrder D] [StarOrderedRing D] [MeasurableSpace (TauCeti.stateSpace D)]
     {ρ : WeakDual ℂ (MaxTensorInf D)} {μ : Measure (TauCeti.stateSpace D)}
-    (hμ : ∀ x : MaxTensorInf D, ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.1 σ.2 x ∂μ) :
+    (hμ : ∀ x : MaxTensorInf D,
+      ρ x = ∫ σ : TauCeti.stateSpace D, productState ℕ σ.val σ.property x ∂μ) :
     IsSymmetricState ρ :=
   isSymmetricState_iff.mpr fun π x ↦ by
-    rw [hμ (reindexEquiv π x), hμ x]; congr 1; ext σ; exact productState_reindexEquiv σ.1 σ.2 π x
+    rw [hμ (reindexEquiv π x), hμ x]; congr 1; ext σ
+    exact productState_reindexEquiv σ.val σ.property π x
 
 /-- **Sharpness of permutation symmetry (`IsSymmetricState`)**: for any nontrivial finite index type
 `α` (for instance `α = Fin 2`, giving $D = \mathbb{C}^2$), there exists a genuine state
@@ -1037,7 +1043,7 @@ theorem exists_state_not_in_deFinetti {α : Type u} [Fintype α] [Nontrivial α]
     ∃ ω ∈ TauCeti.stateSpace (MaxTensorInf (α → ℂ)),
       ¬ IsSymmetricState ω ∧ ∀ μ : Measure (TauCeti.stateSpace (α → ℂ)),
         ¬ ∀ x : MaxTensorInf (α → ℂ),
-          ω x = ∫ σ : TauCeti.stateSpace (α → ℂ), productState ℕ σ.1 σ.2 x ∂μ := by
+          ω x = ∫ σ : TauCeti.stateSpace (α → ℂ), productState ℕ σ.val σ.property x ∂μ := by
   classical
   obtain ⟨i₀, i₁, hne⟩ := exists_pair_ne α
   let g : ℕ → ((α → ℂ) →⋆ₐ[ℂ] ℂ) := fun k ↦ match k with

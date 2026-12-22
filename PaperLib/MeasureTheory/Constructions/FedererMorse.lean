@@ -71,6 +71,9 @@ This module develops two foundational Borel-measurability constructions:
 - H. Federer and A. P. Morse, *Some properties of measurable functions*, Bull. Amer. Math. Soc.
   **49** (1943), 270–277.
 - V. I. Bogachev, *Measure Theory*, Vol. II, Springer, 2007, Theorem 6.9.7.
+* Hoang Phuc Hau Luu, Hanlin Yu, Bernardo Williams, Petrus Mikkola, Marcelo Hartmann, et al.,
+  *Non-geodesically-convex optimization in the Wasserstein space*, arXiv:2406.00502 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -285,12 +288,12 @@ private lemma exists_selector_of_sigmaCompact_borel
     [MeasurableSpace Z] [BorelSpace Z]
     {Y : Type*} [TopologicalSpace Y] [T2Space Y] [MeasurableSpace Y] [BorelSpace Y]
     {f : Z → Y} (hf : Continuous f) :
-    ∃ g : range f → Z, Measurable g ∧ (∀ y : range f, f (g y) = y.1) ∧
+    ∃ g : range f → Z, Measurable g ∧ (∀ y : range f, f (g y) = y.val) ∧
       MeasurableSet (range g) := by
-  let M : range f → Set Z := fun y ↦ f ⁻¹' {y.1}
+  let M : range f → Set Z := fun y ↦ f ⁻¹' {y.val}
   have hclosed : ∀ y : range f, IsClosed (M y) :=
     fun y ↦ isClosed_singleton.preimage hf
-  have hne : ∀ y : range f, (M y).Nonempty := fun y ↦ y.2
+  have hne : ∀ y : range f, (M y).Nonempty := fun y ↦ y.property
   have hM : ∀ U : Set Z, IsOpen U → MeasurableSet {y : range f | (M y ∩ U).Nonempty} := by
     intro U hU
     let _ : PseudoMetricSpace Z := TopologicalSpace.pseudoMetrizableSpacePseudoMetric Z
@@ -315,9 +318,9 @@ private lemma exists_selector_of_sigmaCompact_borel
         mem_image]
       exact ⟨fun ⟨z, hfz, hzU⟩ ↦ ⟨z, hzU, hfz⟩, fun ⟨z, hzU, hfz⟩ ↦ ⟨z, hfz, hzU⟩⟩
     rw [hpre]
-    exact measurable_subtype_coe hfU
+    exact measurable_subtypeVal hfU
   obtain ⟨g, hg_meas, hg_mem⟩ := TauCeti.exists_measurable_forall_mem hclosed hne hM
-  have hfg : ∀ y : range f, f (g y) = y.1 := fun y ↦ hg_mem y
+  have hfg : ∀ y : range f, f (g y) = y.val := fun y ↦ hg_mem y
   have hrange_eq : range g = {z : Z | g (rangeFactorization f z) = z} := by
     ext z
     simp only [mem_range, mem_ofPred_eq]
@@ -335,7 +338,7 @@ selector $g : \mathrm{range}(f) \to Z$ with measurable range. -/
 private lemma package_borelSection_of_selector
     {Z : Type*} [MeasurableSpace Z] {Y : Type*} [MeasurableSpace Y]
     {f : Z → Y} {g : range f → Z}
-    (hg_meas : Measurable g) (hfg : ∀ y : range f, f (g y) = y.1)
+    (hg_meas : Measurable g) (hfg : ∀ y : range f, f (g y) = y.val)
     (hrange_meas : MeasurableSet (range g)) :
     IsBorelSection f (range g) ∧
       Measurable ((range g).codRestrict g fun y ↦ ⟨y, rfl⟩) ∧
@@ -383,7 +386,7 @@ theorem exists_isBorelSection_of_sigmaCompact
       IsBorelSection f B ∧
       Measurable g ∧
       range g = B ∧
-      (∀ y : range f, f (g y) = y.1) ∧
+      (∀ y : range f, f (g y) = y.val) ∧
       Measurable (B.codRestrict g hgB) ∧
       Function.LeftInverse (B.codRestrict g hgB) (rangeFactorization f ∘ Subtype.val) ∧
       Function.RightInverse (B.codRestrict g hgB) (rangeFactorization f ∘ Subtype.val) := by
@@ -412,7 +415,7 @@ theorem exists_isBorelSection_of_continuous
       IsBorelSection f B ∧
       Measurable g ∧
       range g = B ∧
-      (∀ y : range f, f (g y) = y.1) ∧
+      (∀ y : range f, f (g y) = y.val) ∧
       Measurable (B.codRestrict g hgB) ∧
       Function.LeftInverse (B.codRestrict g hgB) (rangeFactorization f ∘ Subtype.val) ∧
       Function.RightInverse (B.codRestrict g hgB) (rangeFactorization f ∘ Subtype.val) := by
@@ -487,7 +490,7 @@ lemma federerMorseSelector_mem [MeasurableSpace Y] [OpensMeasurableSpace Y]
 /-- Evaluating $f$ at `MeasureTheory.federerMorseSelector hf y` recovers $y$. -/
 lemma apply_federerMorseSelector [MeasurableSpace Y] [OpensMeasurableSpace Y]
     {f : Z → Y} (hf : Continuous f) (y : range f) :
-    f (federerMorseSelector hf y) = y.1 :=
+    f (federerMorseSelector hf y) = y.val :=
   (exists_isBorelSection_of_continuous hf).choose_spec.choose_spec.choose_spec.2.2.2.1 y
 
 /-- When $Y$ carries its Borel $\sigma$-algebra, restricting $f$ to
@@ -503,7 +506,7 @@ noncomputable def federerMorseMeasurableEquiv [MeasurableSpace Y] [BorelSpace Y]
     (exists_isBorelSection_of_continuous hf).choose_spec.choose_spec.choose_spec.2.2.2.2.2.1
   right_inv :=
     (exists_isBorelSection_of_continuous hf).choose_spec.choose_spec.choose_spec.2.2.2.2.2.2
-  measurable_toFun := hf.measurable.rangeFactorization.comp measurable_subtype_coe
+  measurable_toFun := hf.measurable.rangeFactorization.comp measurable_subtypeVal
   measurable_invFun :=
     (exists_isBorelSection_of_continuous hf).choose_spec.choose_spec.choose_spec.2.2.2.2.1
 
@@ -511,7 +514,7 @@ noncomputable def federerMorseMeasurableEquiv [MeasurableSpace Y] [BorelSpace Y]
 @[simp, grind =]
 lemma federerMorseMeasurableEquiv_apply [MeasurableSpace Y] [BorelSpace Y]
     {f : Z → Y} (hf : Continuous f) (z : federerMorseSection hf) :
-    (federerMorseMeasurableEquiv hf z : Y) = f z.1 :=
+    (federerMorseMeasurableEquiv hf z : Y) = f z.val :=
   rfl
 
 /-- Inverse evaluation of `MeasureTheory.federerMorseMeasurableEquiv` applies
@@ -569,8 +572,8 @@ section ExamplesAndSharpness
 /-- For the continuous non-injective squaring map $z \mapsto z^2$ on the compact interval
 $[-1, 1]$, the nonnegative half $\{z \in [-1, 1] \mid 0 \le z\}$ is an explicit Borel section. -/
 theorem isBorelSection_sq_Icc_nonneg :
-    IsBorelSection (fun z : Icc (-1 : ℝ) 1 ↦ z.1 ^ 2) {z : Icc (-1 : ℝ) 1 | 0 ≤ z.1} := by
-  refine ⟨(isClosed_Ici.preimage continuous_subtype_val).measurableSet, ?_, ?_⟩
+    IsBorelSection (fun z : Icc (-1 : ℝ) 1 ↦ z.val ^ 2) {z : Icc (-1 : ℝ) 1 | 0 ≤ z.val} := by
+  refine ⟨(isClosed_Ici.preimage continuous_subtypeVal).measurableSet, ?_, ?_⟩
   · refine Subset.antisymm (image_subset_range _ _) ?_
     rintro _ ⟨⟨x, hx₁, hx₂⟩, rfl⟩
     have habs : |x| ∈ Icc (-1 : ℝ) 1 := by
@@ -578,14 +581,14 @@ theorem isBorelSection_sq_Icc_nonneg :
     exact ⟨⟨|x|, habs⟩, abs_nonneg x, sq_abs x⟩
   · intro z₁ hz₁ z₂ hz₂ hsq
     apply Subtype.ext
-    have hz₁' : 0 ≤ z₁.1 := hz₁
-    have hz₂' : 0 ≤ z₂.1 := hz₂
+    have hz₁' : 0 ≤ z₁.val := hz₁
+    have hz₂' : 0 ≤ z₂.val := hz₂
     exact (sq_eq_sq₀ hz₁' hz₂').mp hsq
 
 /-- For the continuous squaring map $z \mapsto z^2$ on $[-1, 1]$, the full interval `Set.univ` is
 not a Borel section because $-1$ and $1$ lie in the same fiber. -/
 theorem not_isBorelSection_sq_Icc_univ :
-    ¬ IsBorelSection (fun z : Icc (-1 : ℝ) 1 ↦ z.1 ^ 2) univ := by
+    ¬ IsBorelSection (fun z : Icc (-1 : ℝ) 1 ↦ z.val ^ 2) univ := by
   rw [isBorelSection_univ_iff]
   intro hinj
   have h_eq : (⟨-1, by norm_num⟩ : Icc (-1 : ℝ) 1) = ⟨1, by norm_num⟩ :=
@@ -613,7 +616,7 @@ private lemma exists_not_measurableSet_subset_Ioo :
     exact hsel_mem c
   · intro hV_meas
     let S := {q : ℚ // |(q : ℝ)| < 1 / 2}
-    let T : S → Set ℝ := fun q ↦ (fun x : ℝ ↦ x - (q.1 : ℝ)) ⁻¹' range sel
+    let T : S → Set ℝ := fun q ↦ (fun x : ℝ ↦ x - (q.val : ℝ)) ⁻¹' range sel
     have hT_meas : ∀ q : S, MeasurableSet (T q) :=
       fun q ↦ (measurable_id.sub measurable_const) hV_meas
     have hT_vol : ∀ q : S, volume (T q) = volume (range sel) := by
@@ -627,13 +630,13 @@ private lemma exists_not_measurableSet_subset_Ioo :
       apply Subtype.ext
       have hquot : (c₁ : ℝ ⧸ Q) = c₂ := by
         rw [← hsel_eq c₁, ← hsel_eq c₂, hc₁, hc₂, QuotientAddGroup.eq]
-        have hdiff : -(y - (q₁.1 : ℝ)) + (y - (q₂.1 : ℝ)) = ((q₁.1 - q₂.1 : ℚ) : ℝ) := by
+        have hdiff : -(y - (q₁.val : ℝ)) + (y - (q₂.val : ℝ)) = ((q₁.val - q₂.val : ℚ) : ℝ) := by
           push_cast
           ring
         rw [hdiff]
-        exact ⟨q₁.1 - q₂.1, rfl⟩
+        exact ⟨q₁.val - q₂.val, rfl⟩
       subst hquot
-      have hsub : y - (q₁.1 : ℝ) = y - (q₂.1 : ℝ) := hc₁.symm.trans hc₂
+      have hsub : y - (q₁.val : ℝ) = y - (q₂.val : ℝ) := hc₁.symm.trans hc₂
       exact Rat.cast_injective (α := ℝ) (by linarith)
     have hcov : Icc (0 : ℝ) (1 / 2) ⊆ ⋃ q : S, T q := by
       intro x ⟨hx₀, hx₁⟩
@@ -656,7 +659,7 @@ private lemma exists_not_measurableSet_subset_Ioo :
       rintro y hy
       obtain ⟨q, c, hc⟩ := mem_iUnion.mp hy
       have hsel_bounds := hsel_mem c
-      have hq_bounds := abs_lt.mp q.2
+      have hq_bounds := abs_lt.mp q.property
       exact ⟨by linarith [hsel_bounds.1, hq_bounds.1], by linarith [hsel_bounds.2, hq_bounds.2]⟩
     have hvol_ne_zero : volume (range sel) ≠ 0 := by
       intro hzero
@@ -728,8 +731,8 @@ theorem exists_bijective_not_exists_measurable_rightInverse :
         exact ⟨by linarith [hb.1], by linarith [hb.2]⟩
       · simp only [φ, hxV, hxsub, ↓reduceIte]
         exact hx
-  let f : Icc (0 : ℝ) 1 → Icc (0 : ℝ) 1 := fun z ↦ ⟨φ z.1, hφ_mem z.2⟩
-  have hf_invol : Function.Involutive f := fun z ↦ Subtype.ext (hφ_invol z.1)
+  let f : Icc (0 : ℝ) 1 → Icc (0 : ℝ) 1 := fun z ↦ ⟨φ z.val, hφ_mem z.property⟩
+  have hf_invol : Function.Involutive f := fun z ↦ Subtype.ext (hφ_invol z.val)
   refine ⟨f, hf_invol.bijective, ?_⟩
   rintro ⟨s, hs_meas, hs_rinv⟩
   have hs_eq : s = f := funext fun y ↦ by
@@ -737,11 +740,11 @@ theorem exists_bijective_not_exists_measurable_rightInverse :
       s y = f (f (s y)) := (hf_invol (s y)).symm
       _ = f y := congrArg f (hs_rinv y)
   rw [hs_eq] at hs_meas
-  let A : Set (Icc (0 : ℝ) 1) := {z : Icc (0 : ℝ) 1 | 1 / 2 ≤ z.1}
+  let A : Set (Icc (0 : ℝ) 1) := {z : Icc (0 : ℝ) 1 | 1 / 2 ≤ z.val}
   have hA_meas : MeasurableSet A :=
-    (isClosed_Ici.preimage continuous_subtype_val).measurableSet
+    (isClosed_Ici.preimage continuous_subtypeVal).measurableSet
   have himg_meas : MeasurableSet ((Subtype.val '' (f ⁻¹' A)) ∩ Ioo (0 : ℝ) (1 / 2)) :=
-    ((MeasurableEmbedding.subtype_coe measurableSet_Icc).measurableSet_image.mpr
+    ((MeasurableEmbedding.subtypeVal measurableSet_Icc).measurableSet_image.mpr
       (hs_meas hA_meas)).inter measurableSet_Ioo
   have himg_eq : (Subtype.val '' (f ⁻¹' A)) ∩ Ioo (0 : ℝ) (1 / 2) = V := by
     ext x

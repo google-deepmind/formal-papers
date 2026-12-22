@@ -61,6 +61,12 @@ plane `EuclideanSpace ℝ (Fin 2)`, built on `Convex.IsCenteredSymmetricConvexBo
   `Convex.busemannSigmaTop_closedBall_fin_two`, `Convex.busemannSigmaLine_closedBall_fin_two`,
   `Convex.busemannSineVec_closedBall_fin_two_basis`, `Convex.busemannSigmaTop_ellipticDiskTwo`,
   `Convex.busemannSigmaLine_ellipticDiskTwo_e0`, `Convex.busemannSigmaLine_ellipticDiskTwo_e1`.
+
+## References
+
+* Joseph Kalarickal, David Rotunno, Salil Singh, Tomasz Tkocz, *Convexity properties of sections
+  of 1-symmetric bodies and Rademacher sums*, arXiv:2312.13922 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

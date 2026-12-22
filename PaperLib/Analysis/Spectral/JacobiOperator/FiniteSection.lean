@@ -44,6 +44,8 @@ under quadratic potential growth $b_n \ge c_0 n^2 + c_1$.
 
 * G. Teschl, *Jacobi Operators and Completely Integrable Nonlinear Lattices*, AMS (2000), Ch. 2, 4.
 * P. Deift and T. Kriecherbauer, *Jacobi Matrices and Asymptotics*, Courant Inst. Lecture Notes.
+* Mitchell Rimerman, Nate Strawn, *Numerical Approximation of Andrews Plots with Optimal
+  Spatial-Spectral Smoothing*, arXiv:2304.13239 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,12 +62,12 @@ namespace JacobiOperator
 /-- Zero-padded embedding of a real finite vector `v : Fin N → ℝ` into
 $\ell^2(\mathbb{N}; \mathbb{C})$. -/
 noncomputable def padFinVecToLp {N : ℕ} (v : Fin N → ℝ) : lp (fun _ : ℕ ↦ ℂ) 2 :=
-  ∑ i : Fin N, (v i : ℂ) • lp.single (E := fun _ : ℕ ↦ ℂ) 2 i.1 (1 : ℂ)
+  ∑ i : Fin N, (v i : ℂ) • lp.single (E := fun _ : ℕ ↦ ℂ) 2 i.val (1 : ℂ)
 
 /-- Definitional equality for `padFinVecToLp`. -/
 theorem padFinVecToLp_def {N : ℕ} (v : Fin N → ℝ) :
     padFinVecToLp v =
-      ∑ i : Fin N, (v i : ℂ) • lp.single (E := fun _ : ℕ ↦ ℂ) 2 i.1 (1 : ℂ) := by
+      ∑ i : Fin N, (v i : ℂ) • lp.single (E := fun _ : ℕ ↦ ℂ) 2 i.val (1 : ℂ) := by
   unfold padFinVecToLp
   rfl
 
@@ -74,12 +76,12 @@ theorem padFinVecToLp_def {N : ℕ} (v : Fin N → ℝ) :
 theorem padFinVecToLp_apply_lt {N : ℕ} (v : Fin N → ℝ) {n : ℕ} (hn : n < N) :
     padFinVecToLp v n = (v ⟨n, hn⟩ : ℂ) := by
   rw [padFinVecToLp_def]
-  simp only [lp.coeFn_sum, lp.coeFn_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   rw [Finset.sum_eq_single (⟨n, hn⟩ : Fin N)]
   · simp
   · intro i _ hin
-    have hne : n ≠ i.1 := fun h ↦ hin (Fin.ext h.symm)
-    rw [lp.single_apply_ne (E := fun _ : ℕ ↦ ℂ) 2 i.1 1 hne, mul_zero]
+    have hne : n ≠ i.val := fun h ↦ hin (Fin.ext h.symm)
+    rw [lp.single_apply_ne (E := fun _ : ℕ ↦ ℂ) 2 i.val 1 hne, mul_zero]
   · intro hmem
     exact absurd (Finset.mem_univ (⟨n, hn⟩ : Fin N)) hmem
 
@@ -88,10 +90,10 @@ theorem padFinVecToLp_apply_lt {N : ℕ} (v : Fin N → ℝ) {n : ℕ} (hn : n <
 theorem padFinVecToLp_apply_ge {N : ℕ} (v : Fin N → ℝ) {n : ℕ} (hn : N ≤ n) :
     padFinVecToLp v n = 0 := by
   rw [padFinVecToLp_def]
-  simp only [lp.coeFn_sum, lp.coeFn_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  have hne : n ≠ i.1 := by omega
-  rw [lp.single_apply_ne (E := fun _ : ℕ ↦ ℂ) 2 i.1 1 hne, mul_zero]
+  have hne : n ≠ i.val := by omega
+  rw [lp.single_apply_ne (E := fun _ : ℕ ↦ ℂ) 2 i.val 1 hne, mul_zero]
 
 /-- Additivity of `padFinVecToLp`. -/
 @[simp]
@@ -108,7 +110,7 @@ theorem padFinVecToLp_add {N : ℕ} (u v : Fin N → ℝ) :
 theorem padFinVecToLp_smul {N : ℕ} (c : ℝ) (v : Fin N → ℝ) :
     padFinVecToLp (c • v) = (c : ℂ) • padFinVecToLp v := by
   ext n
-  rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+  rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   by_cases hn : n < N
   · simp [hn]
   · have hge : N ≤ n := Nat.le_of_not_lt hn
@@ -161,7 +163,7 @@ theorem padFinVecToLp_mem_finiteSupportSubmodule {N : ℕ} (v : Fin N → ℝ) :
     padFinVecToLp v ∈ finiteSupportSubmodule := by
   rw [padFinVecToLp_def]
   exact Submodule.sum_mem _ fun i _ ↦
-    Submodule.smul_mem _ _ (single_mem_finiteSupportSubmodule i.1)
+    Submodule.smul_mem _ _ (single_mem_finiteSupportSubmodule i.val)
 
 /-- Every zero-padded vector `padFinVecToLp v` lies in `(maximalHalfLineJacobi a b).domain`. -/
 theorem padFinVecToLp_mem_maximalHalfLineJacobi_domain (a b : ℕ → ℝ) {N : ℕ} (v : Fin N → ℝ) :
@@ -176,7 +178,7 @@ private theorem maximalHalfLineJacobi_padFinVecToLp_eq (a b : ℕ → ℝ) {N : 
         (a (N - 1) * v ⟨N - 1, Nat.sub_lt hN Nat.one_pos⟩ : ℂ) •
           lp.single (E := fun _ : ℕ ↦ ℂ) 2 N (1 : ℂ) := by
   ext n
-  rw [maximalHalfLineJacobi_apply, lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply,
+  rw [maximalHalfLineJacobi_apply, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul]
   rcases lt_trichotomy n N with hn_lt | rfl | hn_gt
   · rw [padFinVecToLp_apply_lt _ hn_lt,
@@ -270,13 +272,13 @@ theorem finiteJacobiMatrix_mulVec_snoc_zero_of_eigenvector (a b : ℕ → ℝ) {
         (⟨N - 1, Nat.sub_lt hN Nat.one_pos⟩ : Fin N).castSucc := by
       ext; rfl
     rw [hcast, Fin.snoc_castSucc]
-  · have hcast_lt : (j.castSucc : ℕ) + 1 < N + 1 := Nat.succ_lt_succ j.2
+  · have hcast_lt : (j.castSucc : ℕ) + 1 < N + 1 := Nat.succ_lt_succ j.isLt
     rw [dite_eq_left hcast_lt, Fin.snoc_castSucc,
       Pi.single_eq_of_ne (Fin.castSucc_ne_last j), mul_zero, add_zero]
     have hrow := congrFun hv_eig j
     rw [finiteJacobiMatrix_mulVec, Pi.smul_apply, smul_eq_mul] at hrow
     rw [← hrow]
-    have hj_lt : (j : ℕ) < N := j.2
+    have hj_lt : (j : ℕ) < N := j.isLt
     have hprev :
         (if h₀ : 0 < (j.castSucc : ℕ) then
           a ((j.castSucc : ℕ) - 1) *
@@ -324,7 +326,7 @@ theorem sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue {a b : 
   have hsort : J.sortedEigenvalue = lam := he.sortedEigenvalue_eq hsa
   obtain ⟨v, _, hv_eig⟩ := exists_orthonormal_eigenbasis_finiteJacobiMatrix a b N
   let φ : Fin (k + 1) → lp (fun _ : ℕ ↦ ℂ) 2 := fun j ↦
-    padFinVecToLp (v ⟨j.1, Nat.lt_of_le_of_lt (Nat.lt_succ_iff.mp j.2) hk⟩).ofLp
+    padFinVecToLp (v ⟨j.val, Nat.lt_of_le_of_lt (Nat.lt_succ_iff.mp j.isLt) hk⟩).ofLp
   have hφ_inner : ∀ i j : Fin (k + 1), ⟪φ i, φ j⟫_ℂ = if i = j then 1 else 0 := fun i j ↦ by
     dsimp only [φ]
     have hdot : ∀ u w : Fin N, (v u).ofLp ⬝ᵥ (v w).ofLp = ⟪v u, v w⟫_ℝ := fun u w ↦ by
@@ -332,7 +334,7 @@ theorem sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue {a b : 
     rw [inner_padFinVecToLp, hdot]
     by_cases hij : i = j
     · subst hij; simp [v.orthonormal.1 _]
-    · have hne : (⟨i.1, by omega⟩ : Fin N) ≠ ⟨j.1, by omega⟩ := fun h ↦
+    · have hne : (⟨i.val, by omega⟩ : Fin N) ≠ ⟨j.val, by omega⟩ := fun h ↦
         hij (Fin.ext (congrArg (Fin.val : Fin N → ℕ) h))
       simp [hij, v.orthonormal.2 hne]
   have hφ_ortho : Orthonormal ℂ φ := orthonormal_iff_ite.mpr hφ_inner
@@ -341,7 +343,7 @@ theorem sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue {a b : 
   have hS_dim : Module.finrank ℂ S = k + 1 := by
     rw [finrank_span_eq_card hφ_ortho.linearIndependent, Fintype.card_fin]
   let T : S →ₗ[ℂ] (Fin k → ℂ) :=
-    { toFun := fun y m ↦ e.repr y.1 m.1
+    { toFun := fun y m ↦ e.repr y.val m.val
       map_add' := fun y₁ y₂ ↦ by ext m; simp
       map_smul' := fun c y ↦ by ext m; simp }
   have hker_ne : LinearMap.ker T ≠ ⊥ := by
@@ -359,10 +361,10 @@ theorem sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue {a b : 
   have hy_norm : ‖y‖ = 1 := by
     rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hnorm_pos),
       inv_mul_cancel₀ hnorm_pos.ne']
-  have hy_mem_S : y ∈ S := Submodule.smul_mem S _ y₀.2
-  have hy_orth : ∀ m : Fin k, ⟪e m.1, y⟫_ℂ = 0 := fun m ↦ by
+  have hy_mem_S : y ∈ S := Submodule.smul_mem S _ y₀.property
+  have hy_orth : ∀ m : Fin k, ⟪e m.val, y⟫_ℂ = 0 := fun m ↦ by
     have hm : T y₀ = 0 := LinearMap.mem_ker.mp hy₀_ker
-    have hm' : e.repr (y₀ : lp (fun _ : ℕ ↦ ℂ) 2) m.1 = 0 := congrFun hm m
+    have hm' : e.repr (y₀ : lp (fun _ : ℕ ↦ ℂ) 2) m.val = 0 := congrFun hm m
     rw [HilbertBasis.repr_apply_apply] at hm'
     simp only [y, inner_smul_right, hm', mul_zero]
   obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).mp hy_mem_S
@@ -383,7 +385,7 @@ theorem sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue {a b : 
     rw [← hc]
     exact Submodule.sum_mem _ fun j _ ↦
       Submodule.smul_mem _ _ (padFinVecToLp_mem_maximalHalfLineJacobi_domain a b _)
-  let ψ : Fin (k + 1) → lp (fun _ : ℕ ↦ ℂ) 2 := Fin.snoc (fun m : Fin k ↦ e m.1) y
+  let ψ : Fin (k + 1) → lp (fun _ : ℕ ↦ ℂ) 2 := Fin.snoc (fun m : Fin k ↦ e m.val) y
   have hψ_ortho : Orthonormal ℂ ψ := by
     rw [orthonormal_iff_ite]
     intro i j
@@ -404,7 +406,7 @@ theorem sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue {a b : 
   have hψ_dom : ∀ i : Fin (k + 1), ψ i ∈ J.domain := fun i ↦ by
     refine Fin.lastCases ?_ (fun m ↦ ?_) i
     · simpa only [ψ, Fin.snoc_last] using hy_dom
-    · simpa only [ψ, Fin.snoc_castSucc] using he.mem_domain m.1
+    · simpa only [ψ, Fin.snoc_castSucc] using he.mem_domain m.val
   have hky := LinearPMap.sum_sortedEigenvalue_le_sum_re_inner hsa he hψ_ortho hψ_dom
   have hsum_lhs : ∑ m ∈ Finset.range (k + 1), J.sortedEigenvalue m =
       (∑ m ∈ Finset.range k, J.sortedEigenvalue m) + J.sortedEigenvalue k :=
@@ -416,9 +418,9 @@ theorem sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue {a b : 
     congr 1
     · refine Finset.sum_congr rfl fun m _ ↦ ?_
       have hsub : (⟨ψ m.castSucc, hψ_dom m.castSucc⟩ : J.domain) =
-          ⟨e m.1, he.mem_domain m.1⟩ := by
+          ⟨e m.val, he.mem_domain m.val⟩ := by
         ext n; simp [ψ]
-      rw [hsub, he.apply_eq m.1]
+      rw [hsub, he.apply_eq m.val]
       dsimp only [ψ]
       rw [Fin.snoc_castSucc, inner_smul_right, inner_self_eq_norm_sq_to_K, e.orthonormal.1 _, hsort]
       simp
@@ -432,14 +434,14 @@ theorem sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue {a b : 
     padFinVecToLp_mem_maximalHalfLineJacobi_domain a b _
   have hij_J : ∀ i j : Fin (k + 1),
       ⟪φ i, (J ⟨φ j, hφ_dom j⟩)⟫_ℂ =
-        if i = j then (finiteJacobiEigenvalue a b N j.1 : ℂ) else 0 := fun i j ↦ by
+        if i = j then (finiteJacobiEigenvalue a b N j.val : ℂ) else 0 := fun i j ↦ by
     have heig_j :
         J ⟨φ j, hφ_dom j⟩ =
-          (finiteJacobiEigenvalue a b N j.1 : ℂ) • φ j +
+          (finiteJacobiEigenvalue a b N j.val : ℂ) • φ j +
             (a (N - 1) *
-                (v ⟨j.1, by omega⟩).ofLp ⟨N - 1, Nat.sub_lt hN1 Nat.one_pos⟩ : ℂ) •
+                (v ⟨j.val, by omega⟩).ofLp ⟨N - 1, Nat.sub_lt hN1 Nat.one_pos⟩ : ℂ) •
               lp.single (E := fun _ : ℕ ↦ ℂ) 2 N (1 : ℂ) :=
-      maximalHalfLineJacobi_padFinVecToLp_eigenvector a b hN1 (hv_eig ⟨j.1, by omega⟩) (hφ_dom j)
+      maximalHalfLineJacobi_padFinVecToLp_eigenvector a b hN1 (hv_eig ⟨j.val, by omega⟩) (hφ_dom j)
     have horth_single : ⟪φ i, lp.single (E := fun _ : ℕ ↦ ℂ) 2 N (1 : ℂ)⟫_ℂ = 0 := by
       rw [← inner_conj_symm, lp.inner_single_left, padFinVecToLp_apply_ge _ le_rfl]
       simp
@@ -454,9 +456,9 @@ theorem sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue {a b : 
     rw [hy_sub, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ J.toFun.map_smul (c j) ⟨φ j, hφ_dom j⟩
   have hre_y : RCLike.re ⟪y, (J ⟨y, hy_dom⟩)⟫_ℂ =
-      ∑ j : Fin (k + 1), ‖c j‖ ^ 2 * finiteJacobiEigenvalue a b N j.1 := by
+      ∑ j : Fin (k + 1), ‖c j‖ ^ 2 * finiteJacobiEigenvalue a b N j.val := by
     have hinner_Jy : ⟪y, (J ⟨y, hy_dom⟩)⟫_ℂ =
-        ((∑ j : Fin (k + 1), ‖c j‖ ^ 2 * finiteJacobiEigenvalue a b N j.1 : ℝ) : ℂ) := by
+        ((∑ j : Fin (k + 1), ‖c j‖ ^ 2 * finiteJacobiEigenvalue a b N j.val : ℝ) : ℂ) := by
       have hrewrite : ⟪y, (J ⟨y, hy_dom⟩)⟫_ℂ =
           ⟪∑ j : Fin (k + 1), c j • φ j, ∑ j : Fin (k + 1), c j • J ⟨φ j, hφ_dom j⟩⟫_ℂ := by
         rw [← hJ_y]
@@ -471,10 +473,10 @@ theorem sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue {a b : 
     rw [hinner_Jy, RCLike.re_to_complex, Complex.ofReal_re]
   have hre_le : RCLike.re ⟪y, (J ⟨y, hy_dom⟩)⟫_ℂ ≤ finiteJacobiEigenvalue a b N k := by
     rw [hre_y]
-    calc ∑ j : Fin (k + 1), ‖c j‖ ^ 2 * finiteJacobiEigenvalue a b N j.1
+    calc ∑ j : Fin (k + 1), ‖c j‖ ^ 2 * finiteJacobiEigenvalue a b N j.val
         ≤ ∑ j : Fin (k + 1), ‖c j‖ ^ 2 * finiteJacobiEigenvalue a b N k := by
           refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
-          exact finiteJacobiEigenvalue_mono_idx a b (Nat.lt_succ_iff.mp j.2) hk
+          exact finiteJacobiEigenvalue_mono_idx a b (Nat.lt_succ_iff.mp j.isLt) hk
       _ = (∑ j : Fin (k + 1), ‖c j‖ ^ 2) * finiteJacobiEigenvalue a b N k :=
           (Finset.sum_mul _ _ _).symm
       _ = finiteJacobiEigenvalue a b N k := by rw [hc_sum_sq, one_mul]
@@ -484,8 +486,8 @@ private lemma finiteJacobiMatrix_mulVec_trunc (a b : ℕ → ℝ) {f : ℕ → �
     (hf_im : ∀ n, (f n).im = 0)
     (hf_eq : ∀ n, halfLineFormalDiff a b f n = (μ : ℂ) * f n)
     {N : ℕ} (hN : 1 ≤ N) (i : Fin N) :
-    (finiteJacobiMatrix a b N *ᵥ (fun j : Fin N ↦ (f j.1).re)) i =
-      μ * (f i.1).re - if (i : ℕ) + 1 = N then a (N - 1) * (f N).re else 0 := by
+    (finiteJacobiMatrix a b N *ᵥ (fun j : Fin N ↦ (f j.val).re)) i =
+      μ * (f i.val).re - if (i : ℕ) + 1 = N then a (N - 1) * (f N).re else 0 := by
   have hre_eq : ∀ n : ℕ, (halfLineFormalDiff a b f n).re = μ * (f n).re := fun n ↦ by
     have h := congrArg Complex.re (hf_eq n)
     simpa [Complex.mul_re, hf_im n] using h
@@ -566,7 +568,7 @@ theorem tendsto_finiteJacobiEigenvalue {a b : ℕ → ℝ} (ha : ∀ n, a n ≠ 
   have hsa := (isSelfAdjoint_maximalHalfLineJacobi_of_bounded b hC).isFormalAdjoint
   have hsort : J.sortedEigenvalue = lam := he.sortedEigenvalue_eq hsa
   rw [hsort]
-  let trunc : ℕ → ∀ N : ℕ, Fin N → ℝ := fun m N i ↦ (e m i.1).re
+  let trunc : ℕ → ∀ N : ℕ, Fin N → ℝ := fun m N i ↦ (e m i.val).re
   have hdot_tend : ∀ m l : ℕ,
       Tendsto (fun N ↦ trunc m N ⬝ᵥ trunc l N) atTop (𝓝 (if m = l then (1 : ℝ) else 0)) := by
     intro m l
@@ -593,7 +595,7 @@ theorem tendsto_finiteJacobiEigenvalue {a b : ℕ → ℝ} (ha : ∀ n, a n ≠ 
     have he_eq : ∀ n : ℕ, halfLineFormalDiff a b (e l : ℕ → ℂ) n = (lam l : ℂ) * e l n := by
       intro n
       have h := congrArg (fun g : lp (fun _ : ℕ ↦ ℂ) 2 ↦ g n) (he.apply_eq l)
-      rw [maximalHalfLineJacobi_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at h
+      rw [maximalHalfLineJacobi_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at h
       exact h
     have hform : ∀ N ≥ 1,
         trunc m N ⬝ᵥ finiteJacobiMatrix a b N *ᵥ trunc l N =
@@ -637,36 +639,36 @@ theorem tendsto_finiteJacobiEigenvalue {a b : ℕ → ℝ} (ha : ∀ n, a n ≠ 
   intro ε hε
   have hle_ev : ∀ᶠ N in atTop, finiteJacobiEigenvalue a b N k ≤ lam k + ε / 2 := by
     have hgram_ev : ∀ (m l : Fin (k + 1)), ∀ᶠ N in atTop,
-        |(trunc m.1 N ⬝ᵥ trunc l.1 N) - (if m = l then (1 : ℝ) else 0)| ≤
+        |(trunc m.val N ⬝ᵥ trunc l.val N) - (if m = l then (1 : ℝ) else 0)| ≤
           1 / (2 * ((k : ℝ) + 1)) := fun m l ↦ by
-      have hml : (if m = l then (1 : ℝ) else 0) = if m.1 = l.1 then 1 else 0 := by
+      have hml : (if m = l then (1 : ℝ) else 0) = if m.val = l.val then 1 else 0 := by
         simp [Fin.ext_iff]
       rw [hml]
-      obtain ⟨N₁, hN₁⟩ := Metric.tendsto_atTop.mp (hdot_tend m.1 l.1) (1 / (2 * ((k : ℝ) + 1)))
+      obtain ⟨N₁, hN₁⟩ := Metric.tendsto_atTop.mp (hdot_tend m.val l.val) (1 / (2 * ((k : ℝ) + 1)))
         (by positivity)
       exact eventually_atTop.mpr ⟨N₁, fun N hN ↦ (Real.dist_eq _ _ ▸ hN₁ N hN).le⟩
     have hnum_ev : ∀ (m l : Fin (k + 1)), ∀ᶠ N in atTop,
-        |(trunc m.1 N ⬝ᵥ finiteJacobiMatrix a b N *ᵥ trunc l.1 N -
-            lam k * (trunc m.1 N ⬝ᵥ trunc l.1 N)) -
-          (lam l.1 - lam k) * (if m = l then (1 : ℝ) else 0)| ≤
+        |(trunc m.val N ⬝ᵥ finiteJacobiMatrix a b N *ᵥ trunc l.val N -
+            lam k * (trunc m.val N ⬝ᵥ trunc l.val N)) -
+          (lam l.val - lam k) * (if m = l then (1 : ℝ) else 0)| ≤
           ε / (4 * ((k : ℝ) + 1)) := fun m l ↦ by
-      have hml : (if m = l then (1 : ℝ) else 0) = if m.1 = l.1 then 1 else 0 := by
+      have hml : (if m = l then (1 : ℝ) else 0) = if m.val = l.val then 1 else 0 := by
         simp [Fin.ext_iff]
       rw [hml]
-      have ht : Tendsto (fun N ↦ trunc m.1 N ⬝ᵥ finiteJacobiMatrix a b N *ᵥ trunc l.1 N -
-            lam k * (trunc m.1 N ⬝ᵥ trunc l.1 N)) atTop
-          (𝓝 ((lam l.1 - lam k) * (if m.1 = l.1 then (1 : ℝ) else 0))) := by
-        have hlim : lam l.1 * (if m.1 = l.1 then (1 : ℝ) else 0) -
-            lam k * (if m.1 = l.1 then (1 : ℝ) else 0) =
-            (lam l.1 - lam k) * (if m.1 = l.1 then (1 : ℝ) else 0) := by ring
+      have ht : Tendsto (fun N ↦ trunc m.val N ⬝ᵥ finiteJacobiMatrix a b N *ᵥ trunc l.val N -
+            lam k * (trunc m.val N ⬝ᵥ trunc l.val N)) atTop
+          (𝓝 ((lam l.val - lam k) * (if m.val = l.val then (1 : ℝ) else 0))) := by
+        have hlim : lam l.val * (if m.val = l.val then (1 : ℝ) else 0) -
+            lam k * (if m.val = l.val then (1 : ℝ) else 0) =
+            (lam l.val - lam k) * (if m.val = l.val then (1 : ℝ) else 0) := by ring
         rw [← hlim]
-        exact (hquad_tend m.1 l.1).sub (tendsto_const_nhds.mul (hdot_tend m.1 l.1))
+        exact (hquad_tend m.val l.val).sub (tendsto_const_nhds.mul (hdot_tend m.val l.val))
       obtain ⟨N₁, hN₁⟩ := Metric.tendsto_atTop.mp ht (ε / (4 * ((k : ℝ) + 1))) (by positivity)
       exact eventually_atTop.mpr ⟨N₁, fun N hN ↦ (Real.dist_eq _ _ ▸ hN₁ N hN).le⟩
     have hall_gram := eventually_all.mpr fun m ↦ eventually_all.mpr fun l ↦ hgram_ev m l
     have hall_num := eventually_all.mpr fun m ↦ eventually_all.mpr fun l ↦ hnum_ev m l
     filter_upwards [eventually_gt_atTop k, hall_gram, hall_num] with N hkN hgram hnum
-    let T : Fin (k + 1) → Fin N → ℝ := fun m ↦ trunc m.1 N
+    let T : Fin (k + 1) → Fin N → ℝ := fun m ↦ trunc m.val N
     let Q := finiteJacobiMatrix a b N
     have hQ := isHermitian_finiteJacobiMatrix a b N
     have hquad_bounds : ∀ c : Fin (k + 1) → ℝ,
@@ -713,13 +715,13 @@ theorem tendsto_finiteJacobiEigenvalue {a b : ℕ → ℝ} (ha : ∀ n, a n ≠ 
       have hy_low : (1 / 2) * (c ⬝ᵥ c) ≤ y ⬝ᵥ y := by
         linarith [(abs_le.mp herr1).1]
       have hy_num : y ⬝ᵥ Q *ᵥ y - lam k * (y ⬝ᵥ y) =
-          ∑ m : Fin (k + 1), (c m) ^ 2 * (lam m.1 - lam k) +
+          ∑ m : Fin (k + 1), (c m) ^ 2 * (lam m.val - lam k) +
           ∑ m : Fin (k + 1), ∑ l : Fin (k + 1),
             c m * c l * ((T m ⬝ᵥ Q *ᵥ T l - lam k * (T m ⬝ᵥ T l)) -
-              (lam l.1 - lam k) * (if m = l then (1 : ℝ) else 0)) := by
-        have hdiag : ∑ m : Fin (k + 1), (c m) ^ 2 * (lam m.1 - lam k) =
+              (lam l.val - lam k) * (if m = l then (1 : ℝ) else 0)) := by
+        have hdiag : ∑ m : Fin (k + 1), (c m) ^ 2 * (lam m.val - lam k) =
             ∑ m : Fin (k + 1), ∑ l : Fin (k + 1),
-              c m * c l * ((lam l.1 - lam k) * (if m = l then (1 : ℝ) else 0)) := by
+              c m * c l * ((lam l.val - lam k) * (if m = l then (1 : ℝ) else 0)) := by
           refine Finset.sum_congr rfl fun m _ ↦ ?_
           simp [sq]
         rw [hdiag, ← Finset.sum_add_distrib]
@@ -729,18 +731,18 @@ theorem tendsto_finiteJacobiEigenvalue {a b : ℕ → ℝ} (ha : ∀ n, a n ≠ 
           ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
         ring
-      have hdiag_nonpos : ∑ m : Fin (k + 1), (c m) ^ 2 * (lam m.1 - lam k) ≤ 0 :=
+      have hdiag_nonpos : ∑ m : Fin (k + 1), (c m) ^ 2 * (lam m.val - lam k) ≤ 0 :=
         Finset.sum_nonpos fun m _ ↦ mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _)
-          (sub_nonpos.mpr (he.monotone (Nat.lt_succ_iff.mp m.2)))
+          (sub_nonpos.mpr (he.monotone (Nat.lt_succ_iff.mp m.isLt)))
       have herr2 : ∑ m : Fin (k + 1), ∑ l : Fin (k + 1),
           c m * c l * ((T m ⬝ᵥ Q *ᵥ T l - lam k * (T m ⬝ᵥ T l)) -
-            (lam l.1 - lam k) * (if m = l then (1 : ℝ) else 0)) ≤ (ε / 4) * (c ⬝ᵥ c) := by
+            (lam l.val - lam k) * (if m = l then (1 : ℝ) else 0)) ≤ (ε / 4) * (c ⬝ᵥ c) := by
         calc ∑ m : Fin (k + 1), ∑ l : Fin (k + 1),
               c m * c l * ((T m ⬝ᵥ Q *ᵥ T l - lam k * (T m ⬝ᵥ T l)) -
-                (lam l.1 - lam k) * (if m = l then (1 : ℝ) else 0))
+                (lam l.val - lam k) * (if m = l then (1 : ℝ) else 0))
             ≤ ∑ m : Fin (k + 1), ∑ l : Fin (k + 1),
               |c m * c l * ((T m ⬝ᵥ Q *ᵥ T l - lam k * (T m ⬝ᵥ T l)) -
-                (lam l.1 - lam k) * (if m = l then (1 : ℝ) else 0))| :=
+                (lam l.val - lam k) * (if m = l then (1 : ℝ) else 0))| :=
               Finset.sum_le_sum fun m _ ↦ Finset.sum_le_sum fun l _ ↦ le_abs_self _
           _ ≤ ∑ m : Fin (k + 1), ∑ l : Fin (k + 1),
               |c m * c l| * (ε / (4 * ((k : ℝ) + 1))) := by
@@ -937,7 +939,7 @@ private lemma abs_last_eigenvector_le_nat {a b : ℕ → ℝ} {N : ℕ} (hN : 2 
 
 private lemma one_sub_snoc_dot_sq_le {a b : ℕ → ℝ} (ha : ∀ n, a n ≠ 0) {C : ℝ}
     (hC : ∀ n, |a n| ≤ C) {N k : ℕ} (hN : 1 ≤ N) (hk : k < N) {δ μ₀ B : ℝ} (hδ : 0 < δ)
-    (hgap : ∀ j : Fin (N + 1), j.1 ≠ k → δ ≤ |finiteJacobiEigenvalue a b (N + 1) j.1 - μ₀|)
+    (hgap : ∀ j : Fin (N + 1), j.val ≠ k → δ ≤ |finiteJacobiEigenvalue a b (N + 1) j.val - μ₀|)
     {v₀ : Fin N → ℝ} {v₁ : Fin (N + 1) → ℝ}
     (hv₀_norm : ‖WithLp.toLp 2 v₀‖ = 1) (hv₁_norm : ‖WithLp.toLp 2 v₁‖ = 1)
     (hv₀_eig : finiteJacobiMatrix a b N *ᵥ v₀ = μ₀ • v₀)
@@ -984,7 +986,7 @@ private lemma one_sub_snoc_dot_sq_le {a b : ℕ → ℝ} (ha : ∀ n, a n ≠ 0)
   have hj_bound : ∀ j ∈ Finset.univ.erase kidx, |⟪bN j, uLp⟫_ℝ| ≤ C * B / δ := by
     intro j hj
     have hjne : j ≠ kidx := Finset.ne_of_mem_erase hj
-    have hjne_val : j.1 ≠ k := fun h ↦ hjne (Fin.ext h)
+    have hjne_val : j.val ≠ k := fun h ↦ hjne (Fin.ext h)
     let w : Fin (N + 1) → ℝ := (bN j).ofLp
     have hw_norm : ‖WithLp.toLp 2 w‖ ≤ 1 := by
       have hlp : WithLp.toLp 2 w = bN j := WithLp.toLp_ofLp 2 (bN j)
@@ -1000,19 +1002,19 @@ private lemma one_sub_snoc_dot_sq_le {a b : ℕ → ℝ} (ha : ∀ n, a n ≠ 0)
         μ₀ • u + (a (N - 1) * v₀ ⟨N - 1, Nat.sub_lt hN Nat.one_pos⟩) •
           Pi.single (Fin.last N) 1 :=
       finiteJacobiMatrix_mulVec_snoc_zero_of_eigenvector a b hN hv₀_eig
-    have hQ_w : Q *ᵥ w = finiteJacobiEigenvalue a b (N + 1) j.1 • w := hbN_eig j
-    have hlhs : (Q *ᵥ w) ⬝ᵥ u = finiteJacobiEigenvalue a b (N + 1) j.1 * (w ⬝ᵥ u) := by
+    have hQ_w : Q *ᵥ w = finiteJacobiEigenvalue a b (N + 1) j.val • w := hbN_eig j
+    have hlhs : (Q *ᵥ w) ⬝ᵥ u = finiteJacobiEigenvalue a b (N + 1) j.val * (w ⬝ᵥ u) := by
       rw [hQ_w, smul_dotProduct, smul_eq_mul]
     have hrhs : w ⬝ᵥ (Q *ᵥ u) =
         μ₀ * (w ⬝ᵥ u) + (a (N - 1) * v₀ ⟨N - 1, Nat.sub_lt hN Nat.one_pos⟩) * w (Fin.last N) := by
       rw [hQ_u, dotProduct_add, dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul,
         dotProduct_single, mul_one]
-    have hdiff : (finiteJacobiEigenvalue a b (N + 1) j.1 - μ₀) * (w ⬝ᵥ u) =
+    have hdiff : (finiteJacobiEigenvalue a b (N + 1) j.val - μ₀) * (w ⬝ᵥ u) =
         a (N - 1) * v₀ ⟨N - 1, Nat.sub_lt hN Nat.one_pos⟩ * w (Fin.last N) := by
       linarith
     have hmul_abs : δ * |w ⬝ᵥ u| ≤ C * B := by
       calc δ * |w ⬝ᵥ u|
-          ≤ |finiteJacobiEigenvalue a b (N + 1) j.1 - μ₀| * |w ⬝ᵥ u| :=
+          ≤ |finiteJacobiEigenvalue a b (N + 1) j.val - μ₀| * |w ⬝ᵥ u| :=
             mul_le_mul_of_nonneg_right (hgap j hjne_val) (abs_nonneg _)
         _ = |a (N - 1)| * |v₀ ⟨N - 1, Nat.sub_lt hN Nat.one_pos⟩| * |w (Fin.last N)| := by
             rw [← abs_mul, hdiff, abs_mul, abs_mul]
@@ -1144,8 +1146,8 @@ theorem exists_sign_aligned_tendsto_finiteJacobiEigenvector {a b : ℕ → ℝ} 
       have hd := hM₁ N hNM₁
       rw [Real.dist_eq, abs_lt] at hd
       linarith
-    have hgap : ∀ j : Fin (N + 1), j.1 ≠ k →
-        δ ≤ |finiteJacobiEigenvalue a b (N + 1) j.1 - finiteJacobiEigenvalue a b N k| := by
+    have hgap : ∀ j : Fin (N + 1), j.val ≠ k →
+        δ ≤ |finiteJacobiEigenvalue a b (N + 1) j.val - finiteJacobiEigenvalue a b N k| := by
       intro j hjne
       rcases lt_or_gt_of_ne hjne with hj_lt | hj_gt
       · have hk_ne : k ≠ 0 := by omega
@@ -1153,7 +1155,7 @@ theorem exists_sign_aligned_tendsto_finiteJacobiEigenvector {a b : ℕ → ℝ} 
           dsimp only [δ]
           rw [dite_eq_right hk_ne]
           exact min_le_right _ _
-        have hj_le : finiteJacobiEigenvalue a b (N + 1) j.1 ≤
+        have hj_le : finiteJacobiEigenvalue a b (N + 1) j.val ≤
             finiteJacobiEigenvalue a b (N + 1) (k - 1) :=
           finiteJacobiEigenvalue_mono_idx a b (Nat.le_pred_of_lt hj_lt) (by omega)
         have hpred_lt : finiteJacobiEigenvalue a b (N + 1) (k - 1) < lam (k - 1) + δ := by
@@ -1163,15 +1165,15 @@ theorem exists_sign_aligned_tendsto_finiteJacobiEigenvector {a b : ℕ → ℝ} 
         have hk_ge : lam k ≤ finiteJacobiEigenvalue a b N k :=
           sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue hC hb hkN
         have hsub : δ ≤ finiteJacobiEigenvalue a b N k -
-            finiteJacobiEigenvalue a b (N + 1) j.1 := by
+            finiteJacobiEigenvalue a b (N + 1) j.val := by
           linarith
         exact hsub.trans (by rw [← neg_sub]; exact neg_le_abs _)
       · have hj_ge : finiteJacobiEigenvalue a b (N + 1) (k + 1) ≤
-            finiteJacobiEigenvalue a b (N + 1) j.1 :=
-          finiteJacobiEigenvalue_mono_idx a b (Nat.succ_le_of_lt hj_gt) j.2
+            finiteJacobiEigenvalue a b (N + 1) j.val :=
+          finiteJacobiEigenvalue_mono_idx a b (Nat.succ_le_of_lt hj_gt) j.isLt
         have hsucc_ge : lam (k + 1) ≤ finiteJacobiEigenvalue a b (N + 1) (k + 1) :=
           sortedEigenvalue_maximalHalfLineJacobi_le_finiteJacobiEigenvalue hC hb (by omega)
-        have hsub : δ ≤ finiteJacobiEigenvalue a b (N + 1) j.1 -
+        have hsub : δ ≤ finiteJacobiEigenvalue a b (N + 1) j.val -
             finiteJacobiEigenvalue a b N k := by
           linarith
         exact hsub.trans (le_abs_self _)
@@ -1324,7 +1326,7 @@ theorem exists_sign_aligned_tendsto_finiteJacobiEigenvector {a b : ℕ → ℝ} 
   have hcoord : ∀ n : ℕ, Tendsto (fun N ↦ seq N n) atTop (𝓝 (v n)) := fun n ↦
     tendsto_iff_norm_sub_tendsto_zero.mpr <|
       squeeze_zero (fun _ ↦ norm_nonneg _)
-        (fun N ↦ by simpa [lp.coeFn_sub] using lp.norm_apply_le_norm (by norm_num) (seq N - v) n)
+        (fun N ↦ by simpa [FunLike.coe_sub] using lp.norm_apply_le_norm (by norm_num) (seq N - v) n)
         (tendsto_iff_norm_sub_tendsto_zero.mp hv_tend)
   have heig_coord : ∀ n : ℕ, halfLineFormalDiff a b (v : ℕ → ℂ) n = (lam k : ℂ) * v n := by
     intro n
@@ -1338,13 +1340,13 @@ theorem exists_sign_aligned_tendsto_finiteJacobiEigenvector {a b : ℕ → ℝ} 
       have hdomN := padFinVecToLp_mem_maximalHalfLineJacobi_domain a b (vSeq N)
       have hact := congrArg (fun g : lp (fun _ : ℕ ↦ ℂ) 2 ↦ g n)
         (maximalHalfLineJacobi_padFinVecToLp_eigenvector a b hN1 (hv_eig N hkN) hdomN)
-      rw [maximalHalfLineJacobi_apply, lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, lp.coeFn_smul,
-        Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
+      rw [maximalHalfLineJacobi_apply, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul,
+        FunLike.coe_smul, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
         lp.single_apply_ne (E := fun _ : ℕ ↦ ℂ) 2 N 1 hnN.ne, mul_zero, add_zero] at hact
       have hseq_fn :
           (seq N : ℕ → ℂ) = Complex.ofReal (ξ N) • (padFinVecToLp (vSeq N) : ℕ → ℂ) := by
         dsimp only [seq]
-        rw [lp.coeFn_smul]
+        rw [FunLike.coe_smul]
       rw [hseq_fn, halfLineFormalDiff_smul, hact, Pi.smul_apply, smul_eq_mul]
       ring
     have hlhs_tend : Tendsto (fun N ↦ halfLineFormalDiff a b (seq N : ℕ → ℂ) n) atTop
@@ -1368,12 +1370,12 @@ theorem exists_sign_aligned_tendsto_finiteJacobiEigenvector {a b : ℕ → ℝ} 
     have hmem := lp.memℓp ((lam k : ℂ) • v)
     have heq_fun : halfLineFormalDiff a b (v : ℕ → ℂ) = (((lam k : ℂ) • v : lp _ 2) : ℕ → ℂ) := by
       ext n
-      rw [heig_coord n, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [heig_coord n, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     rw [heq_fun]
     exact hmem
   refine ⟨ξ, v, hv_dom, hξ_pm, hv_norm, hv_tend, ?_⟩
   ext n
-  rw [maximalHalfLineJacobi_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, heig_coord n]
+  rw [maximalHalfLineJacobi_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, heig_coord n]
 
 /-- Concrete witness for finite-section eigenvalue and sign-aligned eigenvector convergence on
 the quadratic confining model `a ≡ -1`, `b_n = (n + 1)^2 + 2` (`k = 0`). -/

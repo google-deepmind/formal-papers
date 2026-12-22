@@ -141,7 +141,7 @@ private lemma coeff_matrix_pow_affine {d : ℕ} (M_A M_C : Matrix (Fin d) (Fin d
       constructor
       · intro m hm
         have hm0 : m ≠ 0 := by omega
-        have hm1 : (1 : ℕ) ≠ m := by omega
+        have hm1 : m ≠ 1 := by omega
         simp [P, Matrix.add_apply, Matrix.smul_apply, Polynomial.coeff_C, hm0,
           Polynomial.coeff_X, hm1]
       · simp [P, Matrix.add_apply, Matrix.smul_apply, Polynomial.coeff_C]
@@ -231,11 +231,11 @@ theorem exists_cyclic_nonresonant_add_smul
         (∀ k : ℕ, 1 ≤ k → k ≤ N →
           Function.Bijective ((A + t • C) ^ k - ContinuousLinearMap.id ℝ E)) ∧
         Function.Injective (fun v : E ↦ fun j : Fin (Module.finrank ℝ E) ↦
-          α (((A + t • C) ^ j.1) v)))}.Finite := by
+          α (((A + t • C) ^ j.val) v)))}.Finite := by
   classical
   set d : ℕ := Module.finrank ℝ E
   let b : Module.Basis (Fin d) ℝ E := Module.finBasis ℝ E
-  let lam : Fin d → ℝ := fun i ↦ (i.1 : ℝ) + 2
+  let lam : Fin d → ℝ := fun i ↦ (i.val : ℝ) + 2
   let M_A : Matrix (Fin d) (Fin d) ℝ := LinearMap.toMatrix b b A.toLinearMap
   let M_C : Matrix (Fin d) (Fin d) ℝ := Matrix.diagonal lam
   let C : E →L[ℝ] E := ((LinearMap.toMatrix b b).symm M_C).toContinuousLinearMap
@@ -312,30 +312,30 @@ theorem exists_cyclic_nonresonant_add_smul
     rw [hzero, Polynomial.coeff_zero] at hcoeff
     exact pow_ne_zero k hMC_det hcoeff.symm
   -- 3. Cyclicity: Krylov determinant
-  let K : Matrix (Fin d) (Fin d) ℝ[X] := fun j i ↦ ∑ r : Fin d, (P ^ j.1) r i
+  let K : Matrix (Fin d) (Fin d) ℝ[X] := fun j i ↦ ∑ r : Fin d, (P ^ j.val) r i
   let p_cyc : ℝ[X] := K.det
   have hp_cyc_ne : p_cyc ≠ 0 := by
     intro hzero
     have hK_entry : ∀ j i : Fin d,
-        (∀ m, j.1 < m → (K j i).coeff m = 0) ∧
-        (K j i).coeff j.1 = lam i ^ j.1 := by
+        (∀ m, j.val < m → (K j i).coeff m = 0) ∧
+        (K j i).coeff j.val = lam i ^ j.val := by
       intro j i
       constructor
       · intro m hm
         simp only [K, Polynomial.finsetSum_coeff]
-        exact Finset.sum_eq_zero fun r _ ↦ (coeff_matrix_pow_affine M_A M_C j.1 r i).1 m hm
+        exact Finset.sum_eq_zero fun r _ ↦ (coeff_matrix_pow_affine M_A M_C j.val r i).1 m hm
       · simp only [K, Polynomial.finsetSum_coeff]
-        trans ∑ r : Fin d, (M_C ^ j.1) r i
-        · exact Finset.sum_congr rfl fun r _ ↦ (coeff_matrix_pow_affine M_A M_C j.1 r i).2
+        trans ∑ r : Fin d, (M_C ^ j.val) r i
+        · exact Finset.sum_congr rfl fun r _ ↦ (coeff_matrix_pow_affine M_A M_C j.val r i).2
         · simp [M_C, Matrix.diagonal_pow, Matrix.diagonal_apply]
-    set S : ℕ := ∑ i : Fin d, i.1
+    set S : ℕ := ∑ i : Fin d, i.val
     have hcoeff : p_cyc.coeff S = (Matrix.vandermonde lam)ᵀ.det := by
       simp only [p_cyc, Matrix.det_apply, Polynomial.finsetSum_coeff, Units.smul_def, hcoeff_zsmul]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
       congr 1
       have htop := coeff_prod_top (Finset.univ : Finset (Fin d))
-        (fun i ↦ K (σ i) i) (fun i ↦ (σ i).1) (fun i _ m hm ↦ (hK_entry (σ i) i).1 m hm)
-      have hsum : ∑ i : Fin d, (σ i).1 = S := Equiv.sum_comp σ (fun i : Fin d ↦ i.1)
+        (fun i ↦ K (σ i) i) (fun i ↦ (σ i).val) (fun i _ m hm ↦ (hK_entry (σ i) i).1 m hm)
+      have hsum : ∑ i : Fin d, (σ i).val = S := Equiv.sum_comp σ (fun i : Fin d ↦ i.val)
       have htop2 := htop.2
       rw [hsum] at htop2
       rw [htop2]
@@ -347,7 +347,7 @@ theorem exists_cyclic_nonresonant_add_smul
       rw [Matrix.det_vandermonde_ne_zero_iff]
       intro i j hij
       apply Fin.ext
-      have : (i.1 : ℝ) = (j.1 : ℝ) := by linarith
+      have : (i.val : ℝ) = (j.val : ℝ) := by linarith
       exact Nat.cast_injective this
     rw [hzero, Polynomial.coeff_zero] at hcoeff
     exact hvand hcoeff.symm
@@ -388,17 +388,17 @@ theorem exists_cyclic_nonresonant_add_smul
     rw [← RingHom.map_det (Polynomial.evalRingHom t) (P ^ k - 1)]
     exact ht_res k ⟨hk1, hkN⟩
   · have hK_eval : ∀ j i : Fin d,
-        α (((A + t • C) ^ j.1) (b i)) = (K.map (Polynomial.evalRingHom t)) j i := by
+        α (((A + t • C) ^ j.val) (b i)) = (K.map (Polynomial.evalRingHom t)) j i := by
       intro j i
-      have hpow : LinearMap.toMatrix b b ((A + t • C) ^ j.1).toLinearMap =
-          (P ^ j.1).map (Polynomial.evalRingHom t) := by
+      have hpow : LinearMap.toMatrix b b ((A + t • C) ^ j.val).toLinearMap =
+          (P ^ j.val).map (Polynomial.evalRingHom t) := by
         rw [clm_pow_toLinearMap, ← LinearMap.toMatrix_pow, ← hP_eval t]
-        change ((Polynomial.evalRingHom t).mapMatrix P) ^ j.1 =
-          (Polynomial.evalRingHom t).mapMatrix (P ^ j.1)
+        change ((Polynomial.evalRingHom t).mapMatrix P) ^ j.val =
+          (Polynomial.evalRingHom t).mapMatrix (P ^ j.val)
         rw [map_pow]
-      have hbi : ((A + t • C) ^ j.1) (b i) =
-          ∑ r : Fin d, ((P ^ j.1).map (Polynomial.evalRingHom t)) r i • b r := by
-        conv_lhs => rw [← b.sum_repr (((A + t • C) ^ j.1) (b i))]
+      have hbi : ((A + t • C) ^ j.val) (b i) =
+          ∑ r : Fin d, ((P ^ j.val).map (Polynomial.evalRingHom t)) r i • b r := by
+        conv_lhs => rw [← b.sum_repr (((A + t • C) ^ j.val) (b i))]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         rw [← hpow, LinearMap.toMatrix_apply]
         rfl
@@ -417,14 +417,14 @@ theorem exists_cyclic_nonresonant_add_smul
       exact ht_cyc
     have hu : IsUnit Ke.det := isUnit_iff_ne_zero.mpr hKe_det
     intro v₁ v₂ hv
-    have hdiff : ∀ j : Fin d, α (((A + t • C) ^ j.1) (v₁ - v₂)) = 0 := by
+    have hdiff : ∀ j : Fin d, α (((A + t • C) ^ j.val) (v₁ - v₂)) = 0 := by
       intro j
-      have hhv : α (((A + t • C) ^ j.1) v₁) = α (((A + t • C) ^ j.1) v₂) := congr_fun hv j
+      have hhv : α (((A + t • C) ^ j.val) v₁) = α (((A + t • C) ^ j.val) v₂) := congr_fun hv j
       rw [map_sub, map_sub, hhv, sub_self]
     have hmul : Ke *ᵥ ⇑(b.repr (v₁ - v₂)) = 0 := by
       ext j
       rw [Matrix.mulVec, dotProduct, Pi.zero_apply]
-      have hsum : α (((A + t • C) ^ j.1) (v₁ - v₂)) =
+      have hsum : α (((A + t • C) ^ j.val) (v₁ - v₂)) =
           ∑ i : Fin d, Ke j i * b.repr (v₁ - v₂) i := by
         conv_lhs => rw [← b.sum_repr (v₁ - v₂)]
         rw [map_sum, map_sum]
@@ -451,7 +451,7 @@ theorem exists_cyclic_nonresonant_add_smul_Ioo
         (∀ k : ℕ, 1 ≤ k → k ≤ N →
           Function.Bijective ((A + t • C) ^ k - ContinuousLinearMap.id ℝ E)) ∧
         Function.Injective (fun v : E ↦ fun j : Fin (Module.finrank ℝ E) ↦
-          α (((A + t • C) ^ j.1) v)) := by
+          α (((A + t • C) ^ j.val) v)) := by
   obtain ⟨C, α, hfin⟩ := exists_cyclic_nonresonant_add_smul A N
   refine ⟨C, α, fun ε hε ↦ ?_⟩
   have hinf : (Set.Ioo (0 : ℝ) ε).Infinite := Set.Ioo_infinite hε
@@ -470,7 +470,7 @@ theorem exists_cyclic_nonresonant_add_smul_iterate
         (∀ k : ℕ, 1 ≤ k → k ≤ N →
           Function.Bijective (fun v : E ↦ (A + t • C)^[k] v - v)) ∧
         Function.Injective (fun v : E ↦ fun j : Fin (Module.finrank ℝ E) ↦
-          α ((A + t • C)^[j.1] v)))}.Finite := by
+          α ((A + t • C)^[j.val] v)))}.Finite := by
   obtain ⟨C, α, hfin⟩ := exists_cyclic_nonresonant_add_smul A N
   refine ⟨C, α, hfin.subset fun t ht hgood ↦ ht ?_⟩
   refine ⟨hgood.1, fun k hk1 hkN ↦ ?_, ?_⟩
@@ -488,7 +488,7 @@ private noncomputable def orbitEval
     (A : E →L[ℝ] E) {p : ℕ} (hp : 1 ≤ p)
     (β : Fin p → (E →L[ℝ] ℝ)) (j : Fin p) :
     E →ₗ[ℝ] (Fin (2 * Module.finrank ℝ E + 1) → ℝ) where
-  toFun v k := β ⟨(j.1 + k.1) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.1 + k.1) / p)) v)
+  toFun v k := β ⟨(j.val + k.val) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.val + k.val) / p)) v)
   map_add' v w := by ext k; simp
   map_smul' c v := by ext k; simp
 
@@ -497,7 +497,7 @@ private lemma exists_single_injective_orbit_covectors
     (A : E →L[ℝ] E) (hA : Function.Bijective A) {p : ℕ} (hp : 1 ≤ p)
     (hcyc : p < Module.finrank ℝ E →
       ∃ α : E →L[ℝ] ℝ, Function.Injective (fun v : E ↦ fun m : Fin (Module.finrank ℝ E) ↦
-        α ((A ^ m.1) v)))
+        α ((A ^ m.val) v)))
     (j : Fin p) :
     ∃ β' : Fin p → (E →L[ℝ] ℝ), Function.Injective (orbitEval A hp β' j) := by
   classical
@@ -508,9 +508,9 @@ private lemma exists_single_injective_orbit_covectors
   by_cases hdp : d ≤ p
   · let b : Module.Basis (Fin d) ℝ E := Module.finBasis ℝ E
     let β' : Fin p → (E →L[ℝ] ℝ) := fun r ↦
-      let t := (r.1 + p - j.1) % p
+      let t := (r.val + p - j.val) % p
       if ht : t < d then
-        if j.1 + t < p then (b.coord ⟨t, ht⟩).toContinuousLinearMap
+        if j.val + t < p then (b.coord ⟨t, ht⟩).toContinuousLinearMap
         else (b.coord ⟨t, ht⟩).toContinuousLinearMap.comp eA.symm.toContinuousLinearMap
       else 0
     refine ⟨β', ?_⟩
@@ -518,30 +518,30 @@ private lemma exists_single_injective_orbit_covectors
     intro v hv
     apply b.repr.injective
     ext i
-    simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply]
-    have hi_lt : i.1 < 2 * d + 1 := by omega
-    have hk0 := congr_fun hv ⟨i.1, hi_lt⟩
+    simp only [map_zero, FunLike.coe_zero, Pi.zero_apply]
+    have hi_lt : i.val < 2 * d + 1 := by omega
+    have hk0 := congr_fun hv ⟨i.val, hi_lt⟩
     simp only [orbitEval, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply] at hk0
-    have hr_t : ((j.1 + i.1) % p + p - j.1) % p = i.1 := by
-      by_cases hlt : j.1 + i.1 < p
-      · have hmod : (j.1 + i.1) % p = j.1 + i.1 := Nat.mod_eq_of_lt hlt
+    have hr_t : ((j.val + i.val) % p + p - j.val) % p = i.val := by
+      by_cases hlt : j.val + i.val < p
+      · have hmod : (j.val + i.val) % p = j.val + i.val := Nat.mod_eq_of_lt hlt
         rw [hmod]
-        have : j.1 + i.1 + p - j.1 = i.1 + p := by omega
+        have : j.val + i.val + p - j.val = i.val + p := by omega
         rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-      · have hge : p ≤ j.1 + i.1 := by omega
-        have hmod : (j.1 + i.1) % p = j.1 + i.1 - p := by
+      · have hge : p ≤ j.val + i.val := by omega
+        have hmod : (j.val + i.val) % p = j.val + i.val - p := by
           rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)]
         rw [hmod]
-        have : j.1 + i.1 - p + p - j.1 = i.1 := by omega
+        have : j.val + i.val - p + p - j.val = i.val := by omega
         rw [this, Nat.mod_eq_of_lt (by omega)]
-    have hβ_eval : β' ⟨(j.1 + i.1) % p, Nat.mod_lt _ (by omega)⟩
-        ((A ^ ((j.1 + i.1) / p)) v) = b.repr v i := by
-      simp only [β', hr_t, i.2, ↓reduceDIte]
+    have hβ_eval : β' ⟨(j.val + i.val) % p, Nat.mod_lt _ (by omega)⟩
+        ((A ^ ((j.val + i.val) / p)) v) = b.repr v i := by
+      simp only [β', hr_t, i.isLt, ↓reduceDIte]
       split_ifs with hlt
-      · have hdiv : (j.1 + i.1) / p = 0 := Nat.div_eq_of_lt hlt
+      · have hdiv : (j.val + i.val) / p = 0 := Nat.div_eq_of_lt hlt
         simp [hdiv, Module.Basis.coord_apply]
-      · have hge : p ≤ j.1 + i.1 := by omega
-        have hdiv : (j.1 + i.1) / p = 1 := by
+      · have hge : p ≤ j.val + i.val := by omega
+        have hdiv : (j.val + i.val) / p = 1 := by
           rw [Nat.div_eq_sub_div (by omega) hge, Nat.div_eq_of_lt (by omega)]
         simp [hdiv, heA_inv, Module.Basis.coord_apply]
     rw [← hβ_eval, hk0]
@@ -557,8 +557,8 @@ private lemma exists_single_injective_orbit_covectors
       rw [mul_comm]
       exact Nat.div_mul_le_self (d + p - 1) p
     let β' : Fin p → (E →L[ℝ] ℝ) := fun r ↦
-      let t := (r.1 + p - j.1) % p
-      if j.1 + t < p then α.comp (A ^ (t * s))
+      let t := (r.val + p - j.val) % p
+      if j.val + t < p then α.comp (A ^ (t * s))
       else α.comp ((A ^ (t * s)).comp eA.symm.toContinuousLinearMap)
     refine ⟨β', ?_⟩
     rw [injective_iff_map_eq_zero]
@@ -566,13 +566,13 @@ private lemma exists_single_injective_orbit_covectors
     apply hα
     ext m
     simp only [map_zero]
-    have hm_lt : m.1 < p * s := lt_of_lt_of_le m.2 hps_ge
-    set t : ℕ := m.1 / s
-    set q : ℕ := m.1 % s
+    have hm_lt : m.val < p * s := lt_of_lt_of_le m.isLt hps_ge
+    set t : ℕ := m.val / s
+    set q : ℕ := m.val % s
     have ht_lt : t < p := (Nat.div_lt_iff_lt_mul hs_pos).mpr (by linarith)
     have hq_lt : q < s := Nat.mod_lt _ hs_pos
-    have hmq : t * s + q = m.1 := by
-      simpa [t, q, mul_comm] using Nat.div_add_mod m.1 s
+    have hmq : t * s + q = m.val := by
+      simpa [t, q, mul_comm] using Nat.div_add_mod m.val s
     set k : ℕ := q * p + t
     have hk_lt : k < 2 * d + 1 := by
       have h1 : q * p + t < s * p := by nlinarith
@@ -580,35 +580,35 @@ private lemma exists_single_injective_orbit_covectors
       omega
     have hk0 := congr_fun hv ⟨k, hk_lt⟩
     simp only [orbitEval, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply] at hk0
-    have hmod_eq : (j.1 + k) % p = (j.1 + t) % p := by
-      have : j.1 + k = j.1 + t + q * p := by omega
+    have hmod_eq : (j.val + k) % p = (j.val + t) % p := by
+      have : j.val + k = j.val + t + q * p := by omega
       rw [this, Nat.add_mul_mod_self_right]
-    have hr_t : ((j.1 + k) % p + p - j.1) % p = t := by
+    have hr_t : ((j.val + k) % p + p - j.val) % p = t := by
       rw [hmod_eq]
-      by_cases hlt : j.1 + t < p
-      · have hmod : (j.1 + t) % p = j.1 + t := Nat.mod_eq_of_lt hlt
+      by_cases hlt : j.val + t < p
+      · have hmod : (j.val + t) % p = j.val + t := Nat.mod_eq_of_lt hlt
         rw [hmod]
-        have : j.1 + t + p - j.1 = t + p := by omega
+        have : j.val + t + p - j.val = t + p := by omega
         rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt ht_lt]
-      · have hge : p ≤ j.1 + t := by omega
-        have hmod : (j.1 + t) % p = j.1 + t - p := by
+      · have hge : p ≤ j.val + t := by omega
+        have hmod : (j.val + t) % p = j.val + t - p := by
           rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)]
         rw [hmod]
-        have : j.1 + t - p + p - j.1 = t := by omega
+        have : j.val + t - p + p - j.val = t := by omega
         rw [this, Nat.mod_eq_of_lt ht_lt]
-    have hβ_eval : β' ⟨(j.1 + k) % p, Nat.mod_lt _ (by omega)⟩
-        ((A ^ ((j.1 + k) / p)) v) = α ((A ^ m.1) v) := by
+    have hβ_eval : β' ⟨(j.val + k) % p, Nat.mod_lt _ (by omega)⟩
+        ((A ^ ((j.val + k) / p)) v) = α ((A ^ m.val) v) := by
       simp only [β', hr_t]
       split_ifs with hlt
-      · have hdiv : (j.1 + k) / p = q := by
-          have : j.1 + k = (j.1 + t) + p * q := by ring
+      · have hdiv : (j.val + k) / p = q := by
+          have : j.val + k = (j.val + t) + p * q := by ring
           rw [this, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hlt, zero_add]
         rw [hdiv, ContinuousLinearMap.comp_apply, ← mul_apply_eq_comp, ← pow_add, hmq]
-      · have hdiv : (j.1 + k) / p = q + 1 := by
+      · have hdiv : (j.val + k) / p = q + 1 := by
           have hqp : q * p = p * q := mul_comm q p
           have hpq : p * (q + 1) = p * q + p := by ring
-          have h1 : j.1 + k = (j.1 + t - p) + p * (q + 1) := by omega
-          have h2 : j.1 + t - p < p := by omega
+          have h1 : j.val + k = (j.val + t - p) + p * (q + 1) := by omega
+          have h2 : j.val + t - p < p := by omega
           rw [h1, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt h2, zero_add]
         rw [hdiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
           ContinuousLinearEquiv.coe_coe, pow_succ', mul_apply_eq_comp, heA_inv,
@@ -673,7 +673,7 @@ private lemma exists_row_selection_det_ne_zero
     rw [Module.finrank_fin_fun ℝ] at h1
     exact h1.symm
   let e : Fin d ≃ s := (Fintype.equivFinOfCardEq hcard).symm
-  have hex : ∀ r : Fin d, ∃ k : Fin m, M k = (e r).1 := fun r ↦ hs_sub (e r).2
+  have hex : ∀ r : Fin d, ∃ k : Fin m, M k = (e r).val := fun r ↦ hs_sub (e r).property
   choose S hS using hex
   refine ⟨S, ?_⟩
   let A : Matrix (Fin d) (Fin d) ℝ := Matrix.of (fun r c ↦ M (S r) c)
@@ -705,12 +705,12 @@ theorem exists_close_injective_orbit_covectors
     {p : ℕ} (hp : 1 ≤ p)
     (hcyc : p < Module.finrank ℝ E →
       ∃ α : E →L[ℝ] ℝ, Function.Injective (fun v : E ↦ fun m : Fin (Module.finrank ℝ E) ↦
-        α ((A ^ m.1) v)))
+        α ((A ^ m.val) v)))
     (β₀ : Fin p → (E →L[ℝ] ℝ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ β : Fin p → (E →L[ℝ] ℝ),
       (∀ r : Fin p, ‖β r - β₀ r‖ < ε) ∧
       ∀ j : Fin p, Function.Injective (fun v : E ↦ fun k : Fin (2 * Module.finrank ℝ E + 1) ↦
-        β ⟨(j.1 + k.1) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.1 + k.1) / p)) v)) := by
+        β ⟨(j.val + k.val) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.val + k.val) / p)) v)) := by
   classical
   set d : ℕ := Module.finrank ℝ E
   let b : Module.Basis (Fin d) ℝ E := Module.finBasis ℝ E
@@ -743,10 +743,10 @@ theorem exists_close_injective_orbit_covectors
     intro j
     have hentry : ∀ r c : Fin d, Continuous (fun β : Fin p → (E →L[ℝ] ℝ) ↦ mat j β r c) := by
       intro r c
-      have hidx : (j.1 + (S j r).1) % p < p := Nat.mod_lt _ (by omega)
+      have hidx : (j.val + (S j r).val) % p < p := Nat.mod_lt _ (by omega)
       exact (ContinuousLinearMap.apply ℝ ℝ
-        ((A ^ ((j.1 + (S j r).1) / p)) (b c))).continuous.comp
-        (continuous_apply (⟨(j.1 + (S j r).1) % p, hidx⟩ : Fin p))
+        ((A ^ ((j.val + (S j r).val) / p)) (b c))).continuous.comp
+        (continuous_apply (⟨(j.val + (S j r).val) % p, hidx⟩ : Fin p))
     simp only [P, Matrix.det_apply]
     have hsum_cont : ∀ (t : Finset (Equiv.Perm (Fin d))),
         Continuous (fun β : Fin p → (E →L[ℝ] ℝ) ↦
@@ -790,7 +790,7 @@ theorem exists_close_injective_orbit_covectors
   have hind : ∀ m : ℕ, m ≤ p → ∀ (γ₀ : Fin p → (E →L[ℝ] ℝ)) (δ : ℝ), 0 < δ →
       ∃ γ : Fin p → (E →L[ℝ] ℝ),
         (∀ r : Fin p, ‖γ r - γ₀ r‖ < δ) ∧
-        (∀ j : Fin p, j.1 < m → P j γ ≠ 0) := by
+        (∀ j : Fin p, j.val < m → P j γ ≠ 0) := by
     intro m
     induction m with
     | zero =>
@@ -806,7 +806,7 @@ theorem exists_close_injective_orbit_covectors
       have hline_zero : line 0 = γ₁ := by simp [line]
       have hline_one : line 1 = β' j₀ := by simp [line]
       -- Find a neighborhood of 0 where all previous P j stay nonzero and norm stays < δ/2.
-      have hopen_prev : ∀ j : Fin p, j.1 < m →
+      have hopen_prev : ∀ j : Fin p, j.val < m →
           ∃ η : ℝ, 0 < η ∧ ∀ t : ℝ, |t| < η → P j (line t) ≠ 0 := by
         intro j hj
         have hcont : Continuous (fun t ↦ P j (line t)) := (hP_cont j).comp hline_cont
@@ -823,12 +823,13 @@ theorem exists_close_injective_orbit_covectors
         linarith
       have hopen_all : ∃ η : ℝ, 0 < η ∧
           (∀ t : ℝ, |t| < η → ∀ r : Fin p, ‖line t r - γ₁ r‖ < δ / 2) ∧
-          (∀ t : ℝ, |t| < η → ∀ j : Fin p, j.1 < m → P j (line t) ≠ 0) := by
-        let Sprev : Finset (Fin p) := Finset.univ.filter (fun j : Fin p ↦ j.1 < m)
+          (∀ t : ℝ, |t| < η → ∀ j : Fin p, j.val < m → P j (line t) ≠ 0) := by
+        let Sprev : Finset (Fin p) := Finset.univ.filter (fun j : Fin p ↦ j.val < m)
         have hex_η : ∀ j ∈ Sprev, ∃ η : ℝ, 0 < η ∧ ∀ t : ℝ, |t| < η → P j (line t) ≠ 0 :=
           fun j hj ↦ hopen_prev j (Finset.mem_filter.mp hj).2
         choose ηf hηf_pos hηf_ne using hex_η
-        let η_vals : Finset ℝ := insert (δ / (2 * Mnorm)) (Sprev.attach.image fun j ↦ ηf j.1 j.2)
+        let η_vals : Finset ℝ :=
+          insert (δ / (2 * Mnorm)) (Sprev.attach.image fun j ↦ ηf j.val j.property)
         have hη_ne : η_vals.Nonempty := Finset.insert_nonempty _ _
         set η := η_vals.min' hη_ne
         have hη_pos : 0 < η := by
@@ -881,14 +882,14 @@ theorem exists_close_injective_orbit_covectors
           _ < δ / 2 + δ / 2 := add_lt_add (hη_norm t ht_abs r) (hγ₁_dist r)
           _ = δ := add_halves δ
       · intro j hj
-        by_cases hjm : j.1 < m
+        by_cases hjm : j.val < m
         · exact hη_prev t ht_abs j hjm
-        · have hj_eq : j = j₀ := Fin.ext (by change j.1 = m; omega)
+        · have hj_eq : j = j₀ := Fin.ext (by change j.val = m; omega)
           rw [hj_eq, ← hpoly t]
           exact ht_nroot
   obtain ⟨β, hβ_dist, hβ_ne⟩ := hind p le_rfl β₀ ε hε
   refine ⟨β, hβ_dist, fun j ↦ ?_⟩
-  have hdet : (mat j β).det ≠ 0 := hβ_ne j j.2
+  have hdet : (mat j β).det ≠ 0 := hβ_ne j j.isLt
   have hu : IsUnit (mat j β).det := isUnit_iff_ne_zero.mpr hdet
   intro v₁ v₂ hv
   have hdiff : ∀ k : Fin (2 * d + 1), orbitEval A hp β j (v₁ - v₂) k = 0 := by
@@ -965,7 +966,7 @@ theorem addHaar_badParam_eq_zero_of_surjective
     have hLs_apply : ∀ y : Y, L z₀ (s y) = y := fun y ↦ DFunLike.congr_fun hLs y
     let Q := LinearMap.ker (L z₀).toLinearMap
     let eLin : (Y × Q) →ₗ[ℝ] P :=
-      { toFun := fun p ↦ s p.1 + p.2.1
+      { toFun := fun p ↦ s p.1 + p.2.val
         map_add' := fun p q ↦ by simp; abel
         map_smul' := fun c p ↦ by simp }
     let eInv : P →ₗ[ℝ] (Y × Q) :=
@@ -1022,7 +1023,7 @@ theorem addHaar_badParam_eq_zero_of_surjective
       simpa using h1
     -- Define the submersion parametrization Θ : Z × Q → P.
     let Θ : Z × Q → P := fun p ↦
-      e (-(Ring.inverse (L₁ p.1) (g p.1 + L p.1 p.2.1)), p.2)
+      e (-(Ring.inverse (L₁ p.1) (g p.1 + L p.1 p.2.val)), p.2)
     have hΘ_diff : DifferentiableOn ℝ Θ (W ×ˢ Set.univ) := by
       intro p hp
       have hpW : p.1 ∈ W := hp.1
@@ -1047,7 +1048,7 @@ theorem addHaar_badParam_eq_zero_of_surjective
         have hinvL₁_at : DifferentiableAt ℝ (fun x : Z × Q ↦ Ring.inverse (L₁ x.1)) p :=
           DifferentiableAt.comp (g := Ring.inverse) p hinv_at hL₁_at
         have hfirst_at : DifferentiableAt ℝ
-            (fun x : Z × Q ↦ -(Ring.inverse (L₁ x.1) (g x.1 + L x.1 x.2.1))) p :=
+            (fun x : Z × Q ↦ -(Ring.inverse (L₁ x.1) (g x.1 + L x.1 x.2.val))) p :=
           (hinvL₁_at.clm_apply hsum_at).neg
         exact e.differentiableAt.comp p (hfirst_at.prodMk differentiableAt_snd)
       exact hdiffAt.differentiableWithinAt
@@ -1056,24 +1057,24 @@ theorem addHaar_badParam_eq_zero_of_surjective
       rcases ha_pair : e.symm a with ⟨y, q⟩
       have ha_eq : a = e (y, q) := by
         rw [← ha_pair, e.apply_symm_apply]
-      have hLz_a : L z a = L₁ z y + L z q.1 := by
+      have hLz_a : L z a = L₁ z y + L z q.val := by
         rw [ha_eq]
-        change L z (s y + q.1) = (L z) (s y) + L z q.1
+        change L z (s y + q.val) = (L z) (s y) + L z q.val
         rw [map_add]
-      have hL₁y : L₁ z y = -(g z + L z q.1) := by
+      have hL₁y : L₁ z y = -(g z + L z q.val) := by
         rw [hLz_a] at hzero
         exact eq_neg_of_add_eq_zero_left (by rw [← hzero]; abel)
       obtain ⟨u, hu⟩ := hW_unit z hzW
-      have hy_eq : y = -(Ring.inverse (L₁ z) (g z + L z q.1)) := by
+      have hy_eq : y = -(Ring.inverse (L₁ z) (g z + L z q.val)) := by
         have hinv_mul : Ring.inverse (L₁ z) * L₁ z = 1 := by
           rw [← hu, Ring.inverse_unit, Units.inv_mul]
         calc y = (1 : Y →L[ℝ] Y) y := rfl
           _ = (Ring.inverse (L₁ z) * L₁ z) y := by rw [hinv_mul]
           _ = Ring.inverse (L₁ z) (L₁ z y) := rfl
-          _ = Ring.inverse (L₁ z) (-(g z + L z q.1)) := by rw [hL₁y]
-          _ = -(Ring.inverse (L₁ z) (g z + L z q.1)) := map_neg _ _
+          _ = Ring.inverse (L₁ z) (-(g z + L z q.val)) := by rw [hL₁y]
+          _ = -(Ring.inverse (L₁ z) (g z + L z q.val)) := map_neg _ _
       refine ⟨(z, q), ⟨hzW, Set.mem_univ _⟩, ?_⟩
-      change e (-(Ring.inverse (L₁ z) (g z + L z q.1)), q) = a
+      change e (-(Ring.inverse (L₁ z) (g z + L z q.val)), q) = a
       rw [← hy_eq, ← ha_eq]
     have hfinrank_lt : Module.finrank ℝ (Z × Q) < Module.finrank ℝ P := by
       have hP_eq : Module.finrank ℝ P = Module.finrank ℝ (Y × Q) :=
@@ -1084,9 +1085,9 @@ theorem addHaar_badParam_eq_zero_of_surjective
       DifferentiableOn.addHaar_image_eq_zero_of_finrank_lt_finrank μ hΘ_diff hfinrank_lt
     exact ⟨W, hW_open, hz₀_W, hW_sub, MeasureTheory.measure_mono_null hsub_img himg0⟩
   -- Compactness of K gives a finite cover by null-preimage open sets.
-  have hlocal' : ∀ z : K, ∃ W : Set Z, IsOpen W ∧ z.1 ∈ W ∧
+  have hlocal' : ∀ z : K, ∃ W : Set Z, IsOpen W ∧ z.val ∈ W ∧
       μ {a : P | ∃ w ∈ W, g w + L w a = 0} = 0 := fun z ↦ by
-    obtain ⟨W, hWo, hWz, _, hWn⟩ := hlocal z.1 z.2
+    obtain ⟨W, hWo, hWz, _, hWn⟩ := hlocal z.val z.property
     exact ⟨W, hWo, hWz, hWn⟩
   choose W hW_open hW_mem hW_null using hlocal'
   obtain ⟨s, hs⟩ := hK.elim_finite_subcover W hW_open
@@ -1177,11 +1178,11 @@ theorem dense_goodParam_of_surjective_finset
   have hdense := dense_goodParam_of_surjective_countable
     (ι := {i : ι // i ∈ I}) (P := P) (Z := fun _ ↦ Z) (Y := fun _ ↦ Y)
     (fun _ ↦ hdim)
-    (U := fun i ↦ U i.1) (K := fun i ↦ K i.1)
-    (fun i ↦ hU i.1 i.2) (fun i ↦ hK i.1 i.2) (fun i ↦ hKU i.1 i.2)
-    (g := fun i ↦ g i.1) (fun i ↦ hg i.1 i.2)
-    (L := fun i ↦ L i.1) (fun i ↦ hL i.1 i.2)
-    (fun i ↦ hsurj i.1 i.2)
+    (U := fun i ↦ U i.val) (K := fun i ↦ K i.val)
+    (fun i ↦ hU i.val i.property) (fun i ↦ hK i.val i.property) (fun i ↦ hKU i.val i.property)
+    (g := fun i ↦ g i.val) (fun i ↦ hg i.val i.property)
+    (L := fun i ↦ L i.val) (fun i ↦ hL i.val i.property)
+    (fun i ↦ hsurj i.val i.property)
   convert hdense using 1
   ext a
   simp

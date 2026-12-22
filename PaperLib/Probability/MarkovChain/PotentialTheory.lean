@@ -25,6 +25,11 @@ discrete Riesz decomposition, hitting-probability Dirichlet problems, and Doob $
   `ProbabilityTheory.Kernel.isHarmonic_doobTransform_iff`,
   `ProbabilityTheory.Kernel.isSuperharmonic_doobTransform_iff`,
   `ProbabilityTheory.Kernel.markovChainLaw_doobTransform_map_prefix_apply_singleton`.
+
+## References
+
+* Luis Fredes, Jean-François Marckert, *Markov chains on trees: Almost lower and upper directed
+  cases*, arXiv:2411.07158 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -456,12 +461,12 @@ variable {S : Type*} [MeasurableSpace S]
 
 /-- The **entrance hitting probability** `p_A(x) = ℙ_x(H_A < ∞)` of `A : Set S` from `x : S`. -/
 noncomputable def entranceProb (κ : Kernel S S) [IsMarkovKernel κ] (A : Set S) (x : S) : ℝ≥0∞ :=
-  markovChainLaw (Measure.dirac x) κ {ω | hittingAfter (fun n ω ↦ ω n) A 0 ω ≠ ⊤}
+  markovChainLaw (Measure.dirac x) κ {ω | Function.hittingAfter ω A 0 ≠ ⊤}
 
 /-- Definitional unfolding of `ProbabilityTheory.Kernel.entranceProb`. -/
 theorem entranceProb_def (κ : Kernel S S) [IsMarkovKernel κ] (A : Set S) (x : S) :
     κ.entranceProb A x =
-      markovChainLaw (Measure.dirac x) κ {ω | hittingAfter (fun n ω ↦ ω n) A 0 ω ≠ ⊤} := rfl
+      markovChainLaw (Measure.dirac x) κ {ω | Function.hittingAfter ω A 0 ≠ ⊤} := rfl
 
 /-- Every entrance hitting probability is bounded above by `1`. -/
 theorem entranceProb_le_one (κ : Kernel S S) [IsMarkovKernel κ] (A : Set S) (x : S) :
@@ -560,7 +565,7 @@ private lemma markovChainLaw_shift_one_apply (κ : Kernel S S) [IsMarkovKernel �
 theorem measurable_entranceProb (κ : Kernel S S) [IsMarkovKernel κ] {A : Set S}
     (hA : MeasurableSet A) : Measurable (κ.entranceProb A) := by
   have heq : κ.entranceProb A = fun x ↦
-      κ.markovChainKernel x {ω | hittingAfter (fun n ω ↦ ω n) A 0 ω ≠ ⊤} :=
+      κ.markovChainKernel x {ω | Function.hittingAfter ω A 0 ≠ ⊤} :=
     funext fun x ↦ by rw [entranceProb_def, markovChainKernel_apply]
   exact heq ▸ κ.markovChainKernel.measurable_coe (measurableSet_hittingAfter_coord_ne_top hA 0)
 
@@ -570,7 +575,7 @@ theorem entranceProb_eq_one_of_mem (κ : Kernel S S) [IsMarkovKernel κ] {A : Se
   refine (prob_compl_eq_zero_iff (measurableSet_hittingAfter_coord_ne_top hA 0)).mp
     (measure_eq_zero_iff_ae_notMem.mpr ?_)
   filter_upwards [κ.ae_eval_zero_mem hA hx] with ω hω hnot
-  exact hnot (ne_top_of_le_ne_top WithTop.coe_ne_top (hittingAfter_le_of_mem le_rfl hω))
+  exact hnot (ne_top_of_le_ne_top WithTop.coe_ne_top (Function.hittingAfter_le_of_mem le_rfl hω))
 
 /-- **Exterior harmonicity**: for `x ∉ A` (`MeasurableSet A`),
 `κ.entranceProb A x = κ.transitionOp (κ.entranceProb A) x`. -/
@@ -578,17 +583,16 @@ theorem entranceProb_eq_transitionOp_of_notMem (κ : Kernel S S) [IsMarkovKernel
     (hA : MeasurableSet A) {x : S} (hx : x ∉ A) :
     κ.entranceProb A x = κ.transitionOp (κ.entranceProb A) x := by
   have hcongr : markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun n ω ↦ ω n) A 0 ω ≠ ⊤} =
+      {ω | Function.hittingAfter ω A 0 ≠ ⊤} =
       markovChainLaw (Measure.dirac x) κ
-        ((shift S)^[1] ⁻¹' {ω | hittingAfter (fun n ω ↦ ω n) A 0 ω ≠ ⊤}) := by
+        ((shift S)^[1] ⁻¹' {ω | Function.hittingAfter ω A 0 ≠ ⊤}) := by
     refine measure_congr ?_
     filter_upwards [κ.ae_eval_zero_mem hA.compl hx] with ω hω
-    simp only [mem_ofPred_eq, mem_preimage, iterate_one, ne_eq,
-      hittingAfter_eq_top_iff, not_forall, not_not, zero_le]
-    exact ⟨fun ⟨j, _, hjA⟩ ↦ if hj0 : j = 0 then absurd (hj0 ▸ hjA) hω
-      else ⟨j - 1, trivial,
-        by simpa [shift_apply, Nat.sub_add_cancel (Nat.pos_of_ne_zero hj0)] using hjA⟩,
-      fun ⟨j, _, hjA⟩ ↦ ⟨j + 1, trivial, by simpa [shift_apply] using hjA⟩⟩
+    simp only [mem_ofPred_eq, mem_preimage, iterate_one, ne_eq, Function.hittingAfter_eq_top_iff,
+      not_forall, zero_le, true_implies, not_not]
+    exact ⟨fun ⟨j, hjA⟩ ↦ if hj0 : j = 0 then absurd (hj0 ▸ hjA) hω
+      else ⟨j - 1, by simpa [shift_apply, Nat.sub_add_cancel (Nat.pos_of_ne_zero hj0)] using hjA⟩,
+      fun ⟨j, hjA⟩ ↦ ⟨j + 1, by simpa [shift_apply] using hjA⟩⟩
   rw [entranceProb_def, hcongr,
     κ.markovChainLaw_shift_one_apply (measurableSet_hittingAfter_coord_ne_top hA 0) x]; rfl
 
@@ -607,11 +611,11 @@ theorem entranceProb_le_of_exterior_dirichlet (κ : Kernel S S) [IsMarkovKernel 
     (hA : MeasurableSet A) {v : S → ℝ≥0∞}
     (hA_le : ∀ x ∈ A, 1 ≤ v x) (hsub : ∀ x ∉ A, κ.transitionOp v x ≤ v x) (x : S) :
     κ.entranceProb A x ≤ v x := by
-  let E : ℕ → Set (ℕ → S) := fun N ↦ {ω | hittingAfter (fun n ω ↦ ω n) A 0 ω ≤ (N : WithTop ℕ)}
+  let E : ℕ → Set (ℕ → S) := fun N ↦ {ω | Function.hittingAfter ω A 0 ≤ (N : WithTop ℕ)}
   have hE_meas : ∀ N, MeasurableSet (E N) := fun N ↦
     Filtration.le _ N _ ((Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hA) N)
   have hE_mono : Monotone E := fun m n hmn ω hω ↦ hω.trans (WithTop.coe_le_coe.mpr hmn)
-  have hE_iUnion : (⋃ N : ℕ, E N) = {ω | hittingAfter (fun n ω ↦ ω n) A 0 ω ≠ ⊤} := by
+  have hE_iUnion : (⋃ N : ℕ, E N) = {ω | Function.hittingAfter ω A 0 ≠ ⊤} := by
     ext ω; simp only [mem_iUnion, E, mem_ofPred_eq, ne_eq]
     exact ⟨fun ⟨N, hN⟩ ↦ ne_top_of_le_ne_top WithTop.coe_ne_top hN,
       fun hne ↦ let ⟨N, hN⟩ := WithTop.ne_top_iff_exists.mp hne; ⟨N, hN.symm.le⟩⟩
@@ -624,7 +628,7 @@ theorem entranceProb_le_of_exterior_dirichlet (κ : Kernel S S) [IsMarkovKernel 
       · refine (le_of_eq (a := p 0 y) (b := 0) ?_).trans bot_le
         rw [measure_eq_zero_iff_ae_notMem]
         filter_upwards [κ.ae_eval_zero_mem hA.compl hy] with ω hω hmem
-        obtain ⟨j, hj0, hjA⟩ := (hittingAfter_bot_le_iff (i := 0) (ω := ω)).mp hmem
+        obtain ⟨j, hj0, hjA⟩ := (Function.hittingAfter_bot_le_iff (t := 0)).mp hmem
         exact hω (Nat.eq_zero_of_le_zero hj0 ▸ hjA)
     | succ N ih =>
       intro y; by_cases hy : y ∈ A
@@ -634,9 +638,9 @@ theorem entranceProb_le_of_exterior_dirichlet (κ : Kernel S S) [IsMarkovKernel 
           refine measure_congr ?_
           filter_upwards [κ.ae_eval_zero_mem hA.compl hy] with ω hω
           simp only [E, mem_ofPred_eq, mem_preimage, iterate_one]
-          change (hittingAfter (fun n ω ↦ ω n) A ⊥ ω ≤ WithTop.some (N + 1)) ↔
-            (hittingAfter (fun n ω ↦ ω n) A ⊥ (shift S ω) ≤ WithTop.some N)
-          rw [hittingAfter_bot_le_iff, hittingAfter_bot_le_iff]
+          change (Function.hittingAfter ω A ⊥ ≤ WithTop.some (N + 1)) ↔
+            (Function.hittingAfter (shift S ω) A ⊥ ≤ WithTop.some N)
+          rw [Function.hittingAfter_bot_le_iff, Function.hittingAfter_bot_le_iff]
           exact ⟨fun ⟨j, _, hjA⟩ ↦ if hj0 : j = 0 then absurd (hj0 ▸ hjA) hω
             else ⟨j - 1, by omega,
               by simpa [shift_apply, Nat.sub_add_cancel (Nat.pos_of_ne_zero hj0)] using hjA⟩,
@@ -737,9 +741,9 @@ theorem markovChainLaw_doobTransform_map_prefix_apply_singleton
     (κ : Kernel S S) [IsMarkovKernel κ] [MeasurableSingletonClass S]
     {h : S → ℝ≥0∞} (hh : κ.IsHarmonic h) (hpos : ∀ x, 0 < h x) (hfin : ∀ x, h x < ∞)
     (N : ℕ) (x₀ : S) (w : Fin (N + 1) → S) :
-    ((markovChainLaw (Measure.dirac x₀) (κ.doobTransform h)).map fun ω (i : Fin (N + 1)) ↦ ω i.1)
+    ((markovChainLaw (Measure.dirac x₀) (κ.doobTransform h)).map fun ω (i : Fin (N + 1)) ↦ ω i.val)
         {w} = (h (w (Fin.last N)) / h x₀) *
-      ((markovChainLaw (Measure.dirac x₀) κ).map fun ω (i : Fin (N + 1)) ↦ ω i.1) {w} := by
+      ((markovChainLaw (Measure.dirac x₀) κ).map fun ω (i : Fin (N + 1)) ↦ ω i.val) {w} := by
   rw [markovChainLaw_map_prefix_apply_singleton, markovChainLaw_map_prefix_apply_singleton]
   have hd_sing : ∀ a b : S, (κ.doobTransform h) a {b} = (h b / h a) * κ a {b} := fun a b ↦ by
     rw [κ.doobTransform_apply_of_mem hh.1 ⟨hpos a, hfin a, hh.2 a⟩ (measurableSet_singleton b),

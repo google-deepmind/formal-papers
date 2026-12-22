@@ -57,6 +57,12 @@ residually finite groups via $\mathbb{Q}_{\mathrm{mult}} \times F_2$.
   `Group.exists_isSofic_not_amenable_not_residuallyFinite`:
   strict class separation witnessing a discrete group that is sofic yet neither amenable nor
   residually finite.
+
+## References
+
+* Michael Chapman, Alexander Lubotzky, *Stability of Homomorphisms, Coverings and Cocycles II:
+  Examples, Applications and Open problems*, arXiv:2311.06706 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +108,7 @@ theorem isSofic_of_forall_fg_subgroup {G : Type*} [Group G]
   have hKfg : K.FG := Subgroup.isMulFG_iff.mpr ⟨F, rfl⟩
   have hFK : ∀ g ∈ F, g ∈ K := fun g hg ↦ Subgroup.subset_closure hg
   let emb : {x // x ∈ F} ↪ K :=
-    ⟨fun x ↦ ⟨x.1, hFK x.1 x.2⟩,
+    ⟨fun x ↦ ⟨x.val, hFK x.val x.property⟩,
       fun x y hxy ↦ Subtype.ext (congrArg (Subtype.val : K → G) hxy)⟩
   let F_K : Finset K := F.attach.map emb
   obtain ⟨n, σ₀, hσ₀⟩ := (Group.isSofic_iff K).mp (h K hKfg) F_K hε
@@ -243,9 +249,9 @@ theorem IsSofic.pi {ι : Type*} [Finite ι] {G : ι → Type*} [∀ i, Group (G 
     (hG : ∀ i, Group.IsSofic (G i)) : Group.IsSofic (∀ i, G i) := by
   classical
   cases nonempty_fintype ι
-  suffices ∀ s : Finset ι, Group.IsSofic (∀ i : s, G i.1) by
-    let e : (∀ i, G i) ≃* (∀ i : (Finset.univ : Finset ι), G i.1) :=
-      { toFun := fun f i ↦ f i.1
+  suffices ∀ s : Finset ι, Group.IsSofic (∀ i : s, G i.val) by
+    let e : (∀ i, G i) ≃* (∀ i : (Finset.univ : Finset ι), G i.val) :=
+      { toFun := fun f i ↦ f i.val
         invFun := fun f i ↦ f ⟨i, Finset.mem_univ i⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
@@ -255,11 +261,11 @@ theorem IsSofic.pi {ι : Type*} [Finite ι] {G : ι → Type*} [∀ i, Group (G 
   induction s using Finset.induction_on with
   | empty => exact isSofic_of_finite _
   | @insert a s ha ih =>
-    let e : (∀ i : (insert a s : Finset ι), G i.1) ≃* G a × (∀ i : s, G i.1) :=
+    let e : (∀ i : (insert a s : Finset ι), G i.val) ≃* G a × (∀ i : s, G i.val) :=
       { toFun := fun f ↦ (f ⟨a, Finset.mem_insert_self a s⟩,
-          fun i ↦ f ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
-        invFun := fun p i ↦ if h : i.1 = a then h.symm ▸ p.1 else p.2 ⟨i.1,
-          (Finset.mem_insert.mp i.2).resolve_left h⟩
+          fun i ↦ f ⟨i.val, Finset.mem_insert_of_mem i.property⟩)
+        invFun := fun p i ↦ if h : i.val = a then h.symm ▸ p.1 else p.2 ⟨i.val,
+          (Finset.mem_insert.mp i.property).resolve_left h⟩
         left_inv := fun f ↦ by
           ext ⟨i, hi⟩
           by_cases h : i = a
@@ -292,7 +298,7 @@ theorem isSofic_of_forall_ne_one_exists_monoidHom {G : Type u} [Group G]
   rw [Group.isSofic_iff]
   intro F ε hε
   let S : Finset G := F.erase 1
-  choose Q hQ1 using fun x : S ↦ h x.1 (Finset.ne_of_mem_erase x.2)
+  choose Q hQ1 using fun x : S ↦ h x.val (Finset.ne_of_mem_erase x.property)
   choose instQ hQ2 using hQ1
   let instQx : ∀ x : S, Group (Q x) := instQ
   have hQsofic : ∀ x : S, Group.IsSofic (Q x) := fun x ↦ (hQ2 x).1
@@ -503,14 +509,14 @@ section FoelnerQuotientExtension
 
 private noncomputable def elekSzaboExitEquiv {G : Type*} [Group G] {N : Subgroup G}
     [DecidableEq (G ⧸ N)] (A : Finset (G ⧸ N)) (g : G) :
-    {q : ↥A // g • q.1 ∉ A} ≃ {r : ↥A // g⁻¹ • r.1 ∉ A} := by
-  let eIn : {q : ↥A // g • q.1 ∈ A} ≃ {r : ↥A // g⁻¹ • r.1 ∈ A} :=
-    { toFun := fun ⟨q, hq⟩ ↦ ⟨⟨g • q.1, hq⟩, by simp⟩
-      invFun := fun ⟨r, hr⟩ ↦ ⟨⟨g⁻¹ • r.1, hr⟩, by simp⟩
+    {q : ↥A // g • q.val ∉ A} ≃ {r : ↥A // g⁻¹ • r.val ∉ A} := by
+  let eIn : {q : ↥A // g • q.val ∈ A} ≃ {r : ↥A // g⁻¹ • r.val ∈ A} :=
+    { toFun := fun ⟨q, hq⟩ ↦ ⟨⟨g • q.val, hq⟩, by simp⟩
+      invFun := fun ⟨r, hr⟩ ↦ ⟨⟨g⁻¹ • r.val, hr⟩, by simp⟩
       left_inv := fun ⟨q, _⟩ ↦ by ext; simp
       right_inv := fun ⟨r, _⟩ ↦ by ext; simp }
   have hcard :
-      Fintype.card {q : ↥A // g • q.1 ∉ A} = Fintype.card {r : ↥A // g⁻¹ • r.1 ∉ A} := by
+      Fintype.card {q : ↥A // g • q.val ∉ A} = Fintype.card {r : ↥A // g⁻¹ • r.val ∉ A} := by
     rw [Fintype.card_subtype_compl, Fintype.card_subtype_compl, Fintype.card_congr eIn]
   exact Fintype.equivOfCardEq hcard
 
@@ -519,35 +525,35 @@ private noncomputable def elekSzaboTruncPerm {G : Type*} [Group G] {N : Subgroup
     [DecidableEq (G ⧸ N)] (A : Finset (G ⧸ N)) {X : Type*} (σ₀ : N → Equiv.Perm X) (g : G) :
     Equiv.Perm (↥A × X) where
   toFun p :=
-    if hq : g • p.1.1 ∈ A then
-      (⟨g • p.1.1, hq⟩, σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g p.1.1) p.2)
+    if hq : g • p.1.val ∈ A then
+      (⟨g • p.1.val, hq⟩, σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g p.1.val) p.2)
     else
-      ((elekSzaboExitEquiv A g ⟨p.1, hq⟩).1, p.2)
+      ((elekSzaboExitEquiv A g ⟨p.1, hq⟩).val, p.2)
   invFun p :=
-    if hr : g⁻¹ • p.1.1 ∈ A then
-      (⟨g⁻¹ • p.1.1, hr⟩,
-        (σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g (g⁻¹ • p.1.1)))⁻¹ p.2)
+    if hr : g⁻¹ • p.1.val ∈ A then
+      (⟨g⁻¹ • p.1.val, hr⟩,
+        (σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g (g⁻¹ • p.1.val)))⁻¹ p.2)
     else
-      (((elekSzaboExitEquiv A g).symm ⟨p.1, hr⟩).1, p.2)
+      (((elekSzaboExitEquiv A g).symm ⟨p.1, hr⟩).val, p.2)
   left_inv := fun ⟨q, x⟩ ↦ by
-    by_cases hq : g • q.1 ∈ A
+    by_cases hq : g • q.val ∈ A
     · simp [hq]
-    · have hr : g⁻¹ • (elekSzaboExitEquiv A g ⟨q, hq⟩).1.1 ∉ A :=
-        (elekSzaboExitEquiv A g ⟨q, hq⟩).2
+    · have hr : g⁻¹ • (elekSzaboExitEquiv A g ⟨q, hq⟩).val.val ∉ A :=
+        (elekSzaboExitEquiv A g ⟨q, hq⟩).property
       simp only [hq, hr, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
   right_inv := fun ⟨r, y⟩ ↦ by
-    by_cases hr : g⁻¹ • r.1 ∈ A
+    by_cases hr : g⁻¹ • r.val ∈ A
     · simp [hr]
-    · have hq : g • ((elekSzaboExitEquiv A g).symm ⟨r, hr⟩).1.1 ∉ A :=
-        ((elekSzaboExitEquiv A g).symm ⟨r, hr⟩).2
+    · have hq : g • ((elekSzaboExitEquiv A g).symm ⟨r, hr⟩).val.val ∉ A :=
+        ((elekSzaboExitEquiv A g).symm ⟨r, hr⟩).property
       simp only [hr, hq, ↓reduceDIte, Subtype.coe_eta, Equiv.apply_symm_apply]
 
 private lemma elekSzaboTruncPerm_apply_of_mem {G : Type*} [Group G] {N : Subgroup G}
     {t : G ⧸ N → G} (ht : PaperLib.Subgroup.IsNormalizedCosetTransversal N t)
     [DecidableEq (G ⧸ N)] (A : Finset (G ⧸ N)) {X : Type*} (σ₀ : N → Equiv.Perm X) (g : G)
-    {q : ↥A} (hq : g • q.1 ∈ A) (x : X) :
+    {q : ↥A} (hq : g • q.val ∈ A) (x : X) :
     elekSzaboTruncPerm ht A σ₀ g (q, x) =
-      (⟨g • q.1, hq⟩, σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g q.1) x) := by
+      (⟨g • q.val, hq⟩, σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g q.val) x) := by
   simp only [elekSzaboTruncPerm, hq, ↓reduceDIte, Equiv.coe_fn_mk]
 
 private lemma elekSzaboTruncPerm_one {G : Type*} [Group G] {N : Subgroup G}
@@ -556,17 +562,17 @@ private lemma elekSzaboTruncPerm_one {G : Type*} [Group G] {N : Subgroup G}
     (h1 : σ₀ 1 = 1) :
     elekSzaboTruncPerm ht A σ₀ 1 = 1 := by
   ext ⟨q, x⟩
-  · have hq : (1 : G) • q.1 ∈ A := by simp
+  · have hq : (1 : G) • q.val ∈ A := by simp
     rw [elekSzaboTruncPerm_apply_of_mem ht A σ₀ 1 hq x]; simp
-  · have hq : (1 : G) • q.1 ∈ A := by simp
+  · have hq : (1 : G) • q.val ∈ A := by simp
     rw [elekSzaboTruncPerm_apply_of_mem ht A σ₀ 1 hq x]; simp [h1]
 
 private lemma card_subtype_exit_eq {G : Type*} [Group G] {N : Subgroup G}
     [DecidableEq (G ⧸ N)] (A : Finset (G ⧸ N)) (g : G) :
-    (Finset.univ.filter fun q : ↥A ↦ g • q.1 ∉ A).card =
+    (Finset.univ.filter fun q : ↥A ↦ g • q.val ∉ A).card =
       (A.filter fun q ↦ g • q ∉ A).card := by
-  refine Finset.card_bij (fun q _ ↦ q.1)
-    (fun q hq ↦ Finset.mem_filter.mpr ⟨q.2, (Finset.mem_filter.mp hq).2⟩)
+  refine Finset.card_bij (fun q _ ↦ q.val)
+    (fun q hq ↦ Finset.mem_filter.mpr ⟨q.property, (Finset.mem_filter.mp hq).2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun q hq ↦ ⟨⟨q, (Finset.mem_filter.mp hq).1⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hq).2⟩, rfl⟩)
@@ -594,37 +600,37 @@ private lemma elekSzaboTruncPerm_mul_filter_div_lt {G : Type*} [Group G] {N : Su
   rw [div_lt_iff₀ hΩ_pos, card_filter_prod_eq_sum, Nat.cast_sum]
   let d : ↥A → ℝ := fun q ↦
     ((Finset.univ.filter fun x : Fin k ↦ (f g * f h) (q, x) ≠ f (g * h) (q, x)).card : ℝ)
-  let G_gh : ↥A → Prop := fun q ↦ h • q.1 ∈ A ∧ (g * h) • q.1 ∈ A
+  let G_gh : ↥A → Prop := fun q ↦ h • q.val ∈ A ∧ (g * h) • q.val ∈ A
   rw [← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset ↥A) G_gh d]
   have hgood : ∑ q ∈ Finset.univ.filter G_gh, d q ≤ (ε / 2) * ((A.card : ℝ) * (k : ℝ)) := by
     have hterm (q : ↥A) (hq : q ∈ Finset.univ.filter G_gh) : d q ≤ (ε / 2) * (k : ℝ) := by
       rcases (Finset.mem_filter.mp hq).2 with ⟨hhq, hghq⟩
-      have hg_hq : g • (⟨h • q.1, hhq⟩ : ↥A).1 ∈ A := by simpa [mul_smul] using hghq
-      have hdist := hσ₀.normHammingDist_lt (hc₁ (h • q.1) hhq) (hc₂ q.1 q.2)
+      have hg_hq : g • (⟨h • q.val, hhq⟩ : ↥A).val ∈ A := by simpa [mul_smul] using hghq
+      have hdist := hσ₀.normHammingDist_lt (hc₁ (h • q.val) hhq) (hc₂ q.val q.property)
       rw [Equiv.Perm.normHammingDist_eq_filter_card_div, Fintype.card_fin, div_lt_iff₀ hk_pos]
         at hdist
       have hfilt :
           (Finset.univ.filter fun x : Fin k ↦ (f g * f h) (q, x) ≠ f (g * h) (q, x)) =
             Finset.univ.filter fun x : Fin k ↦
-              (σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g (h • q.1)) *
-                σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq h q.1)) x ≠
-                σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g (h • q.1) *
-                  PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq h q.1) x :=
+              (σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g (h • q.val)) *
+                σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq h q.val)) x ≠
+                σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g (h • q.val) *
+                  PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq h q.val) x :=
         Finset.filter_congr fun x _ ↦ by
           have hlhs : (f g * f h) (q, x) =
-              (⟨g • (h • q.1), hg_hq⟩,
-                (σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g (h • q.1)) *
-                  σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq h q.1)) x) := by
+              (⟨g • (h • q.val), hg_hq⟩,
+                (σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g (h • q.val)) *
+                  σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq h q.val)) x) := by
             simp only [f, Equiv.Perm.mul_apply,
               elekSzaboTruncPerm_apply_of_mem ht A σ₀ h hhq x,
               elekSzaboTruncPerm_apply_of_mem ht A σ₀ g hg_hq]
           have hrhs : f (g * h) (q, x) =
-              (⟨(g * h) • q.1, hghq⟩,
-                σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq (g * h) q.1) x) :=
+              (⟨(g * h) • q.val, hghq⟩,
+                σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq (g * h) q.val) x) :=
             elekSzaboTruncPerm_apply_of_mem ht A σ₀ (g * h) hghq x
-          have hfst : (⟨g • (h • q.1), hg_hq⟩ : ↥A) = ⟨(g * h) • q.1, hghq⟩ :=
-            Subtype.ext (mul_smul g h q.1).symm
-          rw [hlhs, hrhs, hfst, PaperLib.Subgroup.cosetTransversalCocycle_mul ht.coe_eq g h q.1]
+          have hfst : (⟨g • (h • q.val), hg_hq⟩ : ↥A) = ⟨(g * h) • q.val, hghq⟩ :=
+            Subtype.ext (mul_smul g h q.val).symm
+          rw [hlhs, hrhs, hfst, PaperLib.Subgroup.cosetTransversalCocycle_mul ht.coe_eq g h q.val]
           simp
       exact (hfilt ▸ hdist).le
     have hcard_le : ((Finset.univ.filter G_gh).card : ℝ) ≤ (A.card : ℝ) :=
@@ -637,10 +643,10 @@ private lemma elekSzaboTruncPerm_mul_filter_div_lt {G : Type*} [Group G] {N : Su
       Nat.cast_le.mpr ((Finset.card_filter_le _ _).trans (by simp))
     have hbad_sub :
         Finset.univ.filter (fun q : ↥A ↦ ¬ G_gh q) ⊆
-          (Finset.univ.filter fun q : ↥A ↦ h • q.1 ∉ A) ∪
-            (Finset.univ.filter fun q : ↥A ↦ (g * h) • q.1 ∉ A) := fun q hq ↦ by
+          (Finset.univ.filter fun q : ↥A ↦ h • q.val ∉ A) ∪
+            (Finset.univ.filter fun q : ↥A ↦ (g * h) • q.val ∉ A) := fun q hq ↦ by
       have hnot := (Finset.mem_filter.mp hq).2
-      by_cases hh_mem : h • q.1 ∈ A
+      by_cases hh_mem : h • q.val ∈ A
       · exact Finset.mem_union_right _
           (Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun hgh_mem ↦ hnot ⟨hh_mem, hgh_mem⟩⟩)
       · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hh_mem⟩)
@@ -650,11 +656,11 @@ private lemma elekSzaboTruncPerm_mul_filter_div_lt {G : Type*} [Group G] {N : Su
             (A.filter fun q ↦ (g * h) • q ∉ A).card := by
       calc
         (Finset.univ.filter (fun q : ↥A ↦ ¬ G_gh q)).card ≤
-            ((Finset.univ.filter fun q : ↥A ↦ h • q.1 ∉ A) ∪
-              (Finset.univ.filter fun q : ↥A ↦ (g * h) • q.1 ∉ A)).card :=
+            ((Finset.univ.filter fun q : ↥A ↦ h • q.val ∉ A) ∪
+              (Finset.univ.filter fun q : ↥A ↦ (g * h) • q.val ∉ A)).card :=
           Finset.card_le_card hbad_sub
-        _ ≤ (Finset.univ.filter fun q : ↥A ↦ h • q.1 ∉ A).card +
-              (Finset.univ.filter fun q : ↥A ↦ (g * h) • q.1 ∉ A).card :=
+        _ ≤ (Finset.univ.filter fun q : ↥A ↦ h • q.val ∉ A).card +
+              (Finset.univ.filter fun q : ↥A ↦ (g * h) • q.val ∉ A).card :=
           Finset.card_union_le _ _
         _ = (A.filter fun q ↦ h • q ∉ A).card +
               (A.filter fun q ↦ (g * h) • q ∉ A).card := by
@@ -682,7 +688,7 @@ theorem isSofic_of_normal_hasFoelnerSets_quotient.{u} {G : Type u} [Group G] (N 
   have ht : PaperLib.Subgroup.IsNormalizedCosetTransversal N t :=
     PaperLib.Subgroup.isNormalizedCosetTransversal_normalizedCosetTransversal N
   let π : G →* G ⧸ N := QuotientGroup.mk' N
-  have hsmul_eq (g : G) (q : G ⧸ N) : g • q = π g * q := Quotient.inductionOn' q fun _ ↦ rfl
+  have hsmul_eq (g : G) (q : G ⧸ N) : g • q = π g * q := Quotient.inductionOn q fun _ ↦ rfl
   rw [Group.isSofic_iff_forall_exists_fintype_card_lt.{u, u}]
   intro F ε hε
   let F₂ : Finset G := insert 1 (F ∪ F.biUnion fun g ↦ F.image (g * ·))
@@ -724,26 +730,26 @@ theorem isSofic_of_normal_hasFoelnerSets_quotient.{u} {G : Type u} [Group G] (N 
     have hgF₂ : g ∈ F₂ := Finset.mem_insert_of_mem (Finset.mem_union_left _ hg)
     let c : ↥A → ℝ := fun q ↦
       ((Finset.univ.filter fun x : Fin k ↦ f g (q, x) = (q, x)).card : ℝ)
-    let P_g : ↥A → Prop := fun q ↦ g • q.1 ∈ A
+    let P_g : ↥A → Prop := fun q ↦ g • q.val ∈ A
     rw [← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset ↥A) P_g c]
     have hgood : ∑ q ∈ Finset.univ.filter P_g, c q ≤ (ε / 2) * ((A.card : ℝ) * (k : ℝ)) := by
       have hterm (q : ↥A) (hq : q ∈ Finset.univ.filter P_g) : c q ≤ (ε / 2) * (k : ℝ) := by
-        have hgq : g • q.1 ∈ A := (Finset.mem_filter.mp hq).2
-        by_cases hfix : g • q.1 = q.1
+        have hgq : g • q.val ∈ A := (Finset.mem_filter.mp hq).2
+        by_cases hfix : g • q.val = q.val
         · have hc_mem :
-              PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g q.1 ∈ F_N :=
+              PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g q.val ∈ F_N :=
             Finset.mem_insert_of_mem
-              (Finset.mem_biUnion.mpr ⟨g, hgF₂, Finset.mem_image_of_mem _ q.2⟩)
+              (Finset.mem_biUnion.mpr ⟨g, hgF₂, Finset.mem_image_of_mem _ q.property⟩)
           have htr_lt :=
-            hfree (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g q.1) hc_mem
+            hfree (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g q.val) hc_mem
               (cosetTransversalCocycle_ne_one_of_smul_eq_self ht hne hfix)
           rw [Equiv.Perm.permTrace_fin_eq_card_fixed_div hk, div_lt_iff₀ hk_pos] at htr_lt
           have hfilt :
               (Finset.univ.filter fun x : Fin k ↦ f g (q, x) = (q, x)) =
                 Finset.univ.filter fun x : Fin k ↦
-                  σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g q.1) x = x :=
+                  σ₀ (PaperLib.Subgroup.cosetTransversalCocycle ht.coe_eq g q.val) x = x :=
             Finset.filter_congr fun x _ ↦ by
-              have hfst : (⟨g • q.1, hgq⟩ : ↥A) = q := Subtype.ext hfix
+              have hfst : (⟨g • q.val, hgq⟩ : ↥A) = q := Subtype.ext hfix
               simp only [f, elekSzaboTruncPerm_apply_of_mem ht A σ₀ g hgq x, hfst, Prod.mk.injEq,
                 true_and]
           exact (hfilt ▸ htr_lt).le

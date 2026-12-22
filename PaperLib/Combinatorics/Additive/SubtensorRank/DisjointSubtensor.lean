@@ -8,6 +8,7 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # High-Rank Disjoint Subtensors of High-Essential-Partition-Rank Tensors
@@ -39,13 +40,13 @@ private lemma partitionRank_le_of_vanish_off_finset {d : ℕ} (hd : 2 ≤ d) {K 
   have hcard_d : 2 ≤ Fintype.card (Fin d) := by simpa using hd
   let piece : Fin d → α → (Fin d → α) → K := fun i z x ↦
     (if x i = z then (1 : K) else 0) *
-      (if ∀ j : {j : Fin d // j ≠ i}, j.1 < i → x j.1 ∉ Z then
-        E (Function.insertCoord i z (fun j ↦ x j.1))
+      (if ∀ j : {j : Fin d // j ≠ i}, j.val < i → x j.val ∉ Z then
+        E (Function.insertCoord i z (fun j ↦ x j.val))
       else 0)
   have hpiece_pr : ∀ (i : Fin d) (z : α), Function.partitionRank (piece i z) ≤ 1 := fun i z ↦ by
     have hms : Function.IsModeSlice i (piece i z) :=
       ⟨fun xi ↦ if xi = z then 1 else 0,
-        fun xrest ↦ if ∀ j : {j : Fin d // j ≠ i}, j.1 < i → xrest j ∉ Z then
+        fun xrest ↦ if ∀ j : {j : Fin d // j ≠ i}, j.val < i → xrest j ∉ Z then
           E (Function.insertCoord i z xrest) else 0,
         fun _ ↦ rfl⟩
     exact (hms.isPartitionRankOne hcard_d).hasPartitionRankLe_one.partitionRank_le
@@ -69,9 +70,9 @@ private lemma partitionRank_le_of_vanish_off_finset {d : ℕ} (hd : 2 ≤ d) {K 
         not_le_of_gt hj (Finset.min'_le Sx j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hjZ⟩))
       rw [Finset.sum_eq_single imin]
       · rw [Finset.sum_eq_single (x imin)]
-        · have hcond : ∀ j : {j : Fin d // j ≠ imin}, j.1 < imin → x j.1 ∉ Z :=
-            fun j hj ↦ hlt_not_Z j.1 hj
-          have hupd : Function.insertCoord imin (x imin) (fun j ↦ x j.1) = x := by
+        · have hcond : ∀ j : {j : Fin d // j ≠ imin}, j.val < imin → x j.val ∉ Z :=
+            fun j hj ↦ hlt_not_Z j.val hj
+          have hupd : Function.insertCoord imin (x imin) (fun j ↦ x j.val) = x := by
             rw [← Function.update_eq_insertCoord, Function.update_eq_self]
           dsimp only [piece]
           rw [ite_eq_left rfl, ite_eq_left hcond, one_mul, hupd]
@@ -86,7 +87,7 @@ private lemma partitionRank_le_of_vanish_off_finset {d : ℕ} (hd : 2 ≤ d) {K 
           have hne : x i ≠ z := fun heq ↦ hxi (heq ▸ hz)
           simp [piece, hne]
         · refine Finset.sum_eq_zero fun z _ ↦ ?_
-          have hnot_cond : ¬ ∀ j : {j : Fin d // j ≠ i}, j.1 < i → x j.1 ∉ Z := fun hc ↦
+          have hnot_cond : ¬ ∀ j : {j : Fin d // j ≠ i}, j.val < i → x j.val ∉ Z := fun hc ↦
             hc ⟨imin, ne_of_lt hgt⟩ hgt himin_Z
           dsimp only [piece]
           rw [ite_eq_right hnot_cond, mul_zero]
@@ -108,11 +109,11 @@ private lemma partitionRank_le_of_vanish_off_finset {d : ℕ} (hd : 2 ≤ d) {K 
 theorem essentialPartitionRank_le_delete_finset {d : ℕ} (hd : 2 ≤ d) {K : Type u} [Field K]
     {α : Type v} [Finite α] (Z : Finset α) (T : (Fin d → α) → K) :
     essentialPartitionRank T ≤
-      essentialPartitionRank (fun y : Fin d → {a : α // a ∉ Z} ↦ T (fun i ↦ (y i).1)) +
+      essentialPartitionRank (fun y : Fin d → {a : α // a ∉ Z} ↦ T (fun i ↦ (y i).val)) +
         d * Z.card := by
   classical
   have instFinA : Fintype α := Fintype.ofFinite α
-  let T_sub : (Fin d → {a : α // a ∉ Z}) → K := fun y ↦ T (fun i ↦ (y i).1)
+  let T_sub : (Fin d → {a : α // a ∉ Z}) → K := fun y ↦ T (fun i ↦ (y i).val)
   by_cases hex : ∃ a₀ : α, a₀ ∉ Z
   · obtain ⟨a₀, ha₀⟩ := hex
     obtain ⟨V_sub, hV_sub, hpr_sub⟩ :=
@@ -123,8 +124,8 @@ theorem essentialPartitionRank_le_delete_finset {d : ℕ} (hd : 2 ≤ d) {K : Ty
       change (if ∀ i, x i ∉ Z then V_sub (fun i ↦ ρ (x i)) else 0) = 0
       split_ifs with hall
       · refine isDiagSupported_iff.mp hV_sub (fun i ↦ ρ (x i)) fun i₁ i₂ heq ↦ hx ?_
-        have h1 : (ρ (x i₁)).1 = x i₁ := by simp [ρ, hall i₁]
-        have h2 : (ρ (x i₂)).1 = x i₂ := by simp [ρ, hall i₂]
+        have h1 : (ρ (x i₁)).val = x i₁ := by simp [ρ, hall i₁]
+        have h2 : (ρ (x i₂)).val = x i₂ := by simp [ρ, hall i₂]
         exact h1.symm.trans ((congrArg Subtype.val heq).trans h2)
       · rfl
     let U₀ : (Fin d → α) → K := fun x ↦ (T_sub + V_sub) (fun i ↦ ρ (x i))
@@ -132,7 +133,7 @@ theorem essentialPartitionRank_le_delete_finset {d : ℕ} (hd : 2 ≤ d) {K : Ty
       (Function.partitionRank_comp_le (T_sub + V_sub) (fun _ ↦ ρ)).trans hpr_sub
     let E : (Fin d → α) → K := T + V - U₀
     have hE_off : ∀ x : Fin d → α, (∀ i, x i ∉ Z) → E x = 0 := fun x hall ↦ by
-      have hρ : (fun i ↦ (ρ (x i)).1) = x := funext fun i ↦ by simp [ρ, hall i]
+      have hρ : (fun i ↦ (ρ (x i)).val) = x := funext fun i ↦ by simp [ρ, hall i]
       simp [E, V, U₀, T_sub, hall, hρ]
     have hE_pr : Function.partitionRank E ≤ d * Z.card :=
       partitionRank_le_of_vanish_off_finset hd Z E hE_off
@@ -203,61 +204,22 @@ private lemma essentialPartitionRank_delete_set_le {d : ℕ} (hd : 2 ≤ d) {K :
     {α : Type v} [Finite α] (S : Set α) {B : ℕ}
     (hcard : ∀ [DecidableEq α] [Fintype S], S.toFinset.card ≤ B) (T : (Fin d → α) → K) :
     essentialPartitionRank T ≤
-      essentialPartitionRank (fun y : Fin d → {a : α // a ∉ S} ↦ T (fun i ↦ (y i).1)) + d * B := by
+      essentialPartitionRank (fun y : Fin d → {a : α // a ∉ S} ↦ T (fun i ↦ (y i).val)) +
+        d * B := by
   classical
   have instFinA : Fintype α := Fintype.ofFinite α
   let Z : Finset α := S.toFinset
   have hZcard : Z.card ≤ B := hcard
   have hdel := essentialPartitionRank_le_delete_finset hd Z T
   let φ : {a : α // a ∉ Z} → {a : α // a ∉ S} :=
-    fun a ↦ ⟨a.1, fun haS ↦ a.2 (S.mem_toFinset.mpr haS)⟩
+    fun a ↦ ⟨a.val, fun haS ↦ a.property (S.mem_toFinset.mpr haS)⟩
   have hφ_inj : Function.Injective φ := fun a₁ a₂ heq ↦
     Subtype.ext (congrArg (Subtype.val : {a : α // a ∉ S} → α) heq)
   have hcomp := essentialPartitionRank_comp_injective φ hφ_inj
-    (fun y : Fin d → {a : α // a ∉ S} ↦ T (fun i ↦ (y i).1))
+    (fun y : Fin d → {a : α // a ∉ S} ↦ T (fun i ↦ (y i).val))
   exact hdel.trans (Nat.add_le_add hcomp (Nat.mul_le_mul_left d hZcard))
 
 /-! ### 2. Schur-complement disjoint flattening bound -/
-
-private lemma exists_linIndep_fin_disj {K : Type u} [Field K] {ι : Type v} [Finite ι]
-    {V : Type*} [AddCommGroup V] [Module K V] (v : ι → V) :
-    ∃ g : Fin (Module.finrank K (Submodule.span K (Set.range v))) → ι,
-      Function.Injective g ∧ LinearIndependent K (v ∘ g) := by
-  classical
-  have instFinI : Fintype ι := Fintype.ofFinite ι
-  obtain ⟨κ, g0, hg0_inj, hg0_span, hg0_li⟩ := exists_linearIndependent' K v
-  have instFinK : Fintype κ := Fintype.ofInjective g0 hg0_inj
-  let e := (Fintype.equivFinOfCardEq (by rw [← finrank_span_eq_card hg0_li, hg0_span])).symm
-  exact ⟨g0 ∘ e, hg0_inj.comp e.injective, hg0_li.comp e e.injective⟩
-
-private lemma exists_submatrix_det_ne_zero_disj {K : Type u} [Field K]
-    {m n : Type v} [Finite m] [Fintype n] (A : Matrix m n K) :
-    ∃ (f : Fin A.rank → m) (g : Fin A.rank → n),
-      Function.Injective f ∧ Function.Injective g ∧ (A.submatrix f g).det ≠ 0 := by
-  classical
-  have instFinM : Fintype m := Fintype.ofFinite m
-  obtain ⟨g0, hg0_inj, hg0_li⟩ := exists_linIndep_fin_disj (K := K) A.col
-  let eg := finCongr (Matrix.rank_eq_finrank_span_cols A)
-  let g : Fin A.rank → n := g0 ∘ eg
-  let A1 : Matrix m (Fin A.rank) K := A.submatrix id g
-  have hA1_li : LinearIndependent K A1.col :=
-    (show A1.col = (A.col ∘ g0) ∘ eg from rfl) ▸ hg0_li.comp eg eg.injective
-  have hA1_rk : A1.rank = A.rank := by
-    rw [← Matrix.rank_transpose]
-    have hrow : LinearIndependent K A1ᵀ.row := by simpa [Matrix.row_transpose] using hA1_li
-    simpa using hrow.rank_matrix
-  obtain ⟨f0, hf0_inj, hf0_li⟩ := exists_linIndep_fin_disj (K := K) A1.row
-  let ef := finCongr (hA1_rk.symm.trans (Matrix.rank_eq_finrank_span_row A1))
-  let f : Fin A.rank → m := f0 ∘ ef
-  let M : Matrix (Fin A.rank) (Fin A.rank) K := A.submatrix f g
-  refine ⟨f, g, hf0_inj.comp ef.injective, hg0_inj.comp eg.injective, ?_⟩
-  have hM_li : LinearIndependent K M.row :=
-    (show M.row = (A1.row ∘ f0) ∘ ef from rfl) ▸ hf0_li.comp ef ef.injective
-  have hdetT := (Matrix.isUnit_iff_isUnit_det Mᵀ).mp <|
-    (Matrix.mulVec_injective_iff_isUnit (A := Mᵀ)).mp fun v w hvw ↦
-      Matrix.vecMul_injective_iff.mpr hM_li (by simpa [Matrix.mulVec_transpose] using hvw)
-  rw [Matrix.det_transpose] at hdetT
-  exact hdetT.ne_zero
 
 /-- **Schur-complement disjoint flattening bound**: if an order-`d` tensor `T` (`d ≥ 2`) over a
 field `K` satisfies `modeFlatteningRank 0 (T|_X) ≤ R` for every pairwise disjoint family
@@ -266,7 +228,7 @@ theorem essentialPartitionRank_le_of_disjoint_flattening {d : ℕ} (hd : 2 ≤ d
     {K : Type u} [Field K] {α : Type v} [Finite α] (R : ℕ) (T : (Fin d → α) → K)
     (hflat : ∀ X : Fin d → Finset α, Pairwise (Disjoint on X) →
       Function.modeFlatteningRank (⟨0, by omega⟩ : Fin d)
-        (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).1)) ≤ R) :
+        (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).val)) ≤ R) :
     essentialPartitionRank T ≤ (d ^ 2 + 1) * R := by
   classical
   have instFinA : Fintype α := Fintype.ofFinite α
@@ -277,19 +239,20 @@ theorem essentialPartitionRank_le_of_disjoint_flattening {d : ℕ} (hd : 2 ≤ d
   have hS_ne : S.Nonempty := ⟨fun _ ↦ ∅, Finset.mem_filter.mpr
     ⟨Finset.mem_univ _, fun _ _ _ ↦ Finset.disjoint_empty_left _⟩⟩
   obtain ⟨X0, hX0_mem, hmax⟩ := Finset.exists_max_image S
-    (fun X ↦ Function.modeFlatteningRank i0 (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).1))) hS_ne
+    (fun X ↦ Function.modeFlatteningRank i0 (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).val))) hS_ne
   have hdisj0 : Pairwise (Disjoint on X0) := (Finset.mem_filter.mp hX0_mem).2
-  let TX0 : (∀ i, X0 i) → K := fun x ↦ T (fun i ↦ (x i).1)
-  let instFinRest0 : Fintype ((j : {j : Fin d // j ≠ i0}) → X0 j.1) := Fintype.ofFinite _
-  let A0 : Matrix (X0 i0) ((j : {j : Fin d // j ≠ i0}) → X0 j.1) K :=
+  let TX0 : (∀ i, X0 i) → K := fun x ↦ T (fun i ↦ (x i).val)
+  let instFinRest0 : Fintype ((j : {j : Fin d // j ≠ i0}) → X0 j.val) := Fintype.ofFinite _
+  let A0 : Matrix (X0 i0) ((j : {j : Fin d // j ≠ i0}) → X0 j.val) K :=
     Function.flatteningMatrix i0 TX0
   set r0 := A0.rank with hr0_def
   have hr0_eq : Function.modeFlatteningRank i0 TX0 = r0 :=
     Function.modeFlatteningRank_def i0 TX0
   have hr0_le : r0 ≤ R := hr0_eq ▸ hflat X0 hdisj0
-  obtain ⟨f0, g0, _, _, hdet⟩ := exists_submatrix_det_ne_zero_disj A0
-  let f : Fin r0 → α := fun u ↦ (f0 u).1
-  let g : Fin r0 → (j : {j : Fin d // j ≠ i0}) → α := fun u j ↦ (g0 u j).1
+  obtain ⟨f0, g0, hdet⟩ :=
+    Matrix.le_rank_iff_exists_det_submatrix_ne_zero (A := A0) (p := r0).mp le_rfl
+  let f : Fin r0 → α := fun u ↦ (f0 u).val
+  let g : Fin r0 → (j : {j : Fin d // j ≠ i0}) → α := fun u j ↦ (g0 u j).val
   let instFinRest : Fintype ((j : {j : Fin d // j ≠ i0}) → α) := Fintype.ofFinite _
   let A : Matrix α ((j : {j : Fin d // j ≠ i0}) → α) K := Function.flatteningMatrix i0 T
   let M : Matrix (Fin r0) (Fin r0) K := A.submatrix f g
@@ -311,9 +274,9 @@ theorem essentialPartitionRank_le_of_disjoint_flattening {d : ℕ} (hd : 2 ≤ d
     split_ifs at ha with h
     · subst h
       obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp ha
-      exact (f0 u).2
+      exact (f0 u).property
     · obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp ha
-      exact (g0 u ⟨i, h⟩).2
+      exact (g0 u ⟨i, h⟩).property
   have hdisj' : Pairwise (Disjoint on X') := fun i₁ i₂ hne ↦
     (hdisj0 hne).mono (hX'_sub i₁) (hX'_sub i₂)
   let Z : Finset α := Finset.univ.biUnion X'
@@ -326,7 +289,7 @@ theorem essentialPartitionRank_le_of_disjoint_flattening {d : ℕ} (hd : 2 ≤ d
           · exact Finset.card_image_le.trans (by simpa using hr0_le)
       _ = d * R := by simp
   let B_ten : (Fin d → α) → K := fun x ↦
-    ∑ u : Fin r0, (A.submatrix id g * M⁻¹) (x i0) u * A (f u) (fun j ↦ x j.1)
+    ∑ u : Fin r0, (A.submatrix id g * M⁻¹) (x i0) u * A (f u) (fun j ↦ x j.val)
   have hB_pr : Function.partitionRank B_ten ≤ R := by
     have hB_flat : Function.modeFlatteningRank i0 B_ten ≤ R := by
       rw [Function.modeFlatteningRank_le_iff_exists_sum_mul]
@@ -336,7 +299,7 @@ theorem essentialPartitionRank_le_of_disjoint_flattening {d : ℕ} (hd : 2 ≤ d
   have hB_off : ∀ x : Fin d → α, Function.Injective x → (∀ i, x i ∉ Z) → B_ten x = T x := by
     intro x hx_inj hx_notZ
     let a : α := x i0
-    let xrest : (j : {j : Fin d // j ≠ i0}) → α := fun j ↦ x j.1
+    let xrest : (j : {j : Fin d // j ≠ i0}) → α := fun j ↦ x j.val
     let X1 : Fin d → Finset α := fun i ↦ insert (x i) (X' i)
     have hdisj1 : Pairwise (Disjoint on X1) := fun i₁ i₂ hne ↦ by
       refine Finset.disjoint_left.mpr fun b hb₁ hb₂ ↦ ?_
@@ -347,26 +310,26 @@ theorem essentialPartitionRank_le_of_disjoint_flattening {d : ℕ} (hd : 2 ≤ d
       · rcases Finset.mem_insert.mp hb₂ with rfl | hb₂'
         · exact hx_notZ i₂ (Finset.mem_biUnion.mpr ⟨i₁, Finset.mem_univ i₁, hb₁'⟩)
         · exact Finset.disjoint_left.mp (hdisj' hne) hb₁' hb₂'
-    let TX1 : (∀ i, X1 i) → K := fun y ↦ T (fun i ↦ (y i).1)
-    let instFinRest1 : Fintype ((j : {j : Fin d // j ≠ i0}) → X1 j.1) := Fintype.ofFinite _
+    let TX1 : (∀ i, X1 i) → K := fun y ↦ T (fun i ↦ (y i).val)
+    let instFinRest1 : Fintype ((j : {j : Fin d // j ≠ i0}) → X1 j.val) := Fintype.ofFinite _
     let r_emb : Fin r0 ⊕ Unit → X1 i0 :=
       Sum.elim (fun u ↦ ⟨f u, Finset.mem_insert_of_mem (by
         dsimp only [X']
         rw [dite_eq_left rfl]
         exact Finset.mem_image_of_mem f (Finset.mem_univ u))⟩)
       (fun _ ↦ ⟨a, Finset.mem_insert_self a (X' i0)⟩)
-    let c_emb : Fin r0 ⊕ Unit → (j : {j : Fin d // j ≠ i0}) → X1 j.1 :=
+    let c_emb : Fin r0 ⊕ Unit → (j : {j : Fin d // j ≠ i0}) → X1 j.val :=
       Sum.elim (fun u j ↦ ⟨g u j, Finset.mem_insert_of_mem (by
         dsimp only [X']
-        rw [dite_eq_right j.2]
+        rw [dite_eq_right j.property]
         exact Finset.mem_image_of_mem _ (Finset.mem_univ u))⟩)
-      (fun _ j ↦ ⟨xrest j, Finset.mem_insert_self (x j.1) (X' j.1)⟩)
+      (fun _ j ↦ ⟨xrest j, Finset.mem_insert_self (x j.val) (X' j.val)⟩)
     let N_mat : Matrix (Fin r0 ⊕ Unit) (Fin r0 ⊕ Unit) K :=
       Matrix.fromBlocks M (A.submatrix f (fun _ : Unit ↦ xrest))
         (A.submatrix (fun _ : Unit ↦ a) g) (A.submatrix (fun _ : Unit ↦ a) (fun _ : Unit ↦ xrest))
     have hN_eq : N_mat = (Function.flatteningMatrix i0 TX1).submatrix r_emb c_emb := by
-      have hcoord : ∀ (r1 : X1 i0) (c1 : (j : {j : Fin d // j ≠ i0}) → X1 j.1),
-          TX1 (Function.insertCoord i0 r1 c1) = A r1.1 (fun j ↦ (c1 j).1) := fun r1 c1 ↦ by
+      have hcoord : ∀ (r1 : X1 i0) (c1 : (j : {j : Fin d // j ≠ i0}) → X1 j.val),
+          TX1 (Function.insertCoord i0 r1 c1) = A r1.val (fun j ↦ (c1 j).val) := fun r1 c1 ↦ by
         simp only [TX1, A, Function.flatteningMatrix_apply]
         refine congrArg T (funext fun k ↦ ?_)
         by_cases hk : k = i0
@@ -438,26 +401,26 @@ theorem essentialPartitionRank_le_of_disjoint_flattening {d : ℕ} (hd : 2 ≤ d
 
 private lemma subTensorSlice_comp_dep {d : ℕ} {K : Type u}
     {X₁ X₂ : Fin d → Type v} (g : ∀ i, X₁ i → X₂ i) (W : (∀ i, X₂ i) → K)
-    (J : Finset (Fin d)) (y : ∀ j : ↥Jᶜ, X₁ j.1)
-    (z : ∀ k : Fin J.card, X₁ (J.orderIsoOfFin rfl k).1) :
+    (J : Finset (Fin d)) (y : ∀ j : ↥Jᶜ, X₁ j.val)
+    (z : ∀ k : Fin J.card, X₁ (J.orderIsoOfFin rfl k).val) :
     subTensorSlice (fun x : ∀ i, X₁ i ↦ W (fun i ↦ g i (x i))) J y z =
-      subTensorSlice W J (fun j ↦ g j.1 (y j))
-        (fun k ↦ g (J.orderIsoOfFin rfl k).1 (z k)) := by
+      subTensorSlice W J (fun j ↦ g j.val (y j))
+        (fun k ↦ g (J.orderIsoOfFin rfl k).val (z k)) := by
   simp only [subTensorSlice_apply]
   refine congrArg W (funext fun i ↦ ?_)
   by_cases hi : i ∈ J
   · let k := (J.orderIsoOfFin rfl).symm ⟨i, hi⟩
-    have hk : (J.orderIsoOfFin rfl k).1 = i :=
+    have hk : (J.orderIsoOfFin rfl k).val = i :=
       congrArg Subtype.val ((J.orderIsoOfFin rfl).apply_symm_apply ⟨i, hi⟩)
     rw [← hk]
     have h1 := subTensorMerge_orderIso (X := X₁) J y z k
-    have h2 := subTensorMerge_orderIso (X := X₂) J (fun j ↦ g j.1 (y j))
-      (fun k0 ↦ g (J.orderIsoOfFin rfl k0).1 (z k0)) k
+    have h2 := subTensorMerge_orderIso (X := X₂) J (fun j ↦ g j.val (y j))
+      (fun k0 ↦ g (J.orderIsoOfFin rfl k0).val (z k0)) k
     rw [h1, h2]
   · have hic : i ∈ Jᶜ := Finset.mem_compl.mpr hi
     have h1 := subTensorMerge_compl (X := X₁) J y z ⟨i, hic⟩
-    have h2 := subTensorMerge_compl (X := X₂) J (fun j ↦ g j.1 (y j))
-      (fun k0 ↦ g (J.orderIsoOfFin rfl k0).1 (z k0)) ⟨i, hic⟩
+    have h2 := subTensorMerge_compl (X := X₂) J (fun j ↦ g j.val (y j))
+      (fun k0 ↦ g (J.orderIsoOfFin rfl k0).val (z k0)) ⟨i, hic⟩
     exact (congrArg (g i) h1).trans h2.symm
 
 private lemma subTensorSlice_comp_map {d : ℕ} {K : Type u} {α β : Type v}
@@ -470,68 +433,69 @@ private lemma subTensorSlice_comp_map {d : ℕ} {K : Type u} {α β : Type v}
 private lemma partitionRank_subBox_mono_disj {k : ℕ} {K : Type u} [CommSemiring K]
     {β : Type v} {Y₁ Y₂ : Fin k → Finset β} (hsub : ∀ i, Y₁ i ⊆ Y₂ i)
     (U : (Fin k → β) → K) :
-    Function.partitionRank (fun y : ∀ i, Y₁ i ↦ U (fun i ↦ (y i).1)) ≤
-      Function.partitionRank (fun y : ∀ i, Y₂ i ↦ U (fun i ↦ (y i).1)) :=
+    Function.partitionRank (fun y : ∀ i, Y₁ i ↦ U (fun i ↦ (y i).val)) ≤
+      Function.partitionRank (fun y : ∀ i, Y₂ i ↦ U (fun i ↦ (y i).val)) :=
   Function.partitionRank_comp_le
-    (fun y : ∀ i, Y₂ i ↦ U (fun i ↦ (y i).1))
-    (fun i (y : Y₁ i) ↦ ⟨y.1, hsub i y.2⟩)
+    (fun y : ∀ i, Y₂ i ↦ U (fun i ↦ (y i).val))
+    (fun i (y : Y₁ i) ↦ ⟨y.val, hsub i y.property⟩)
 
 private lemma partitionRank_subTensorSlice_disjoint_le {d : ℕ} {K : Type u} [CommSemiring K]
     {α : Type v} [Finite α] (W : (Fin d → α) → K)
     {Y : Fin d → Finset α} (hY_disj : Pairwise (Disjoint on Y))
-    (J : Finset (Fin d)) (y : ∀ j : ↥Jᶜ, Y j.1) :
-    Function.Injective (fun j : ↥Jᶜ ↦ (y j).1) ∧
+    (J : Finset (Fin d)) (y : ∀ j : ↥Jᶜ, Y j.val) :
+    Function.Injective (fun j : ↥Jᶜ ↦ (y j).val) ∧
       Function.partitionRank
-        (subTensorSlice (fun x : ∀ i, Y i ↦ W (fun i ↦ (x i).1)) J y) ≤
+        (subTensorSlice (fun x : ∀ i, Y i ↦ W (fun i ↦ (x i).val)) J y) ≤
       essentialPartitionRank
-        (fun z : Fin J.card → {a : α // a ∉ Set.range (fun j : ↥Jᶜ ↦ (y j).1)} ↦
-          subTensorSlice W J (fun j ↦ (y j).1) (fun k ↦ (z k).1)) := by
+        (fun z : Fin J.card → {a : α // a ∉ Set.range (fun j : ↥Jᶜ ↦ (y j).val)} ↦
+          subTensorSlice W J (fun j ↦ (y j).val) (fun k ↦ (z k).val)) := by
   classical
   have instFinA : Fintype α := Fintype.ofFinite α
-  let y_val : ↥Jᶜ → α := fun j ↦ (y j).1
+  let y_val : ↥Jᶜ → α := fun j ↦ (y j).val
   have hy_inj : Function.Injective y_val := fun j₁ j₂ heq ↦ by
     by_contra hne
-    have hne_val : j₁.1 ≠ j₂.1 := fun hv ↦ hne (Subtype.ext hv)
-    have h1 : (y j₁).1 ∈ Y j₁.1 := (y j₁).2
-    have h2 : (y j₁).1 ∈ Y j₂.1 := by
-      change y_val j₁ ∈ Y j₂.1
+    have hne_val : j₁.val ≠ j₂.val := fun hv ↦ hne (Subtype.ext hv)
+    have h1 : (y j₁).val ∈ Y j₁.val := (y j₁).property
+    have h2 : (y j₁).val ∈ Y j₂.val := by
+      change y_val j₁ ∈ Y j₂.val
       rw [heq]
-      exact (y j₂).2
+      exact (y j₂).property
     exact Finset.disjoint_left.mp (hY_disj hne_val) h1 h2
   refine ⟨hy_inj, ?_⟩
   let α_rem := {a : α // a ∉ Set.range y_val}
   have instFinRem : Fintype α_rem := Fintype.ofFinite _
   have hnot_range : ∀ (k : Fin J.card) (a : α),
-      a ∈ Y (J.orderIsoOfFin rfl k).1 → a ∉ Set.range y_val := by
+      a ∈ Y (J.orderIsoOfFin rfl k).val → a ∉ Set.range y_val := by
     rintro k a ha ⟨j, rfl⟩
-    have hne_idx : (J.orderIsoOfFin rfl k).1 ≠ j.1 := fun heq ↦
-      Finset.mem_compl.mp j.2 (heq ▸ (J.orderIsoOfFin rfl k).2)
-    exact Finset.disjoint_left.mp (hY_disj hne_idx) ha (y j).2
+    have hne_idx : (J.orderIsoOfFin rfl k).val ≠ j.val := fun heq ↦
+      Finset.mem_compl.mp j.property (heq ▸ (J.orderIsoOfFin rfl k).property)
+    exact Finset.disjoint_left.mp (hY_disj hne_idx) ha (y j).property
   let Z_J : Fin J.card → Finset α_rem := fun k ↦
-    (Y (J.orderIsoOfFin rfl k).1).attach.image fun u ↦ ⟨u.1, hnot_range k u.1 u.2⟩
+    (Y (J.orderIsoOfFin rfl k).val).attach.image fun u ↦ ⟨u.val, hnot_range k u.val u.property⟩
   have hZJ_disj : Pairwise (Disjoint on Z_J) := fun k₁ k₂ hkne ↦ by
     refine Finset.disjoint_left.mpr fun b hb₁ hb₂ ↦ ?_
     obtain ⟨u₁, _, hu₁⟩ := Finset.mem_image.mp hb₁
     obtain ⟨u₂, _, hu₂⟩ := Finset.mem_image.mp hb₂
-    have hval_eq : u₁.1 = u₂.1 := (congrArg Subtype.val hu₁).trans (congrArg Subtype.val hu₂).symm
-    have hidx_ne : (J.orderIsoOfFin rfl k₁).1 ≠ (J.orderIsoOfFin rfl k₂).1 := fun heq ↦
+    have hval_eq : u₁.val = u₂.val :=
+      (congrArg Subtype.val hu₁).trans (congrArg Subtype.val hu₂).symm
+    have hidx_ne : (J.orderIsoOfFin rfl k₁).val ≠ (J.orderIsoOfFin rfl k₂).val := fun heq ↦
       hkne ((J.orderIsoOfFin rfl).injective (Subtype.ext heq))
-    exact Finset.disjoint_left.mp (hY_disj hidx_ne) u₁.2 (hval_eq ▸ u₂.2)
+    exact Finset.disjoint_left.mp (hY_disj hidx_ne) u₁.property (hval_eq ▸ u₂.property)
   let U_rem : (Fin J.card → α_rem) → K :=
-    fun z ↦ subTensorSlice W J y_val (fun k ↦ (z k).1)
-  have hpull : subTensorSlice (fun x : ∀ i, Y i ↦ W (fun i ↦ (x i).1)) J y =
-      fun z : ∀ k : Fin J.card, Y (J.orderIsoOfFin rfl k).1 ↦
-        (fun w : ∀ k : Fin J.card, Z_J k ↦ U_rem (fun k ↦ (w k).1))
-          (fun k ↦ ⟨⟨(z k).1, hnot_range k (z k).1 (z k).2⟩,
+    fun z ↦ subTensorSlice W J y_val (fun k ↦ (z k).val)
+  have hpull : subTensorSlice (fun x : ∀ i, Y i ↦ W (fun i ↦ (x i).val)) J y =
+      fun z : ∀ k : Fin J.card, Y (J.orderIsoOfFin rfl k).val ↦
+        (fun w : ∀ k : Fin J.card, Z_J k ↦ U_rem (fun k ↦ (w k).val))
+          (fun k ↦ ⟨⟨(z k).val, hnot_range k (z k).val (z k).property⟩,
             Finset.mem_image_of_mem _ (Finset.mem_attach _ (z k))⟩) :=
-    funext fun z ↦ subTensorSlice_comp_dep (fun (i : Fin d) (u : Y i) ↦ u.1) W J y z
+    funext fun z ↦ subTensorSlice_comp_dep (fun (i : Fin d) (u : Y i) ↦ u.val) W J y z
   rw [hpull]
   have h1 := Function.partitionRank_comp_le
-    (fun w : ∀ k : Fin J.card, Z_J k ↦ U_rem (fun k ↦ (w k).1))
-    (fun k (z : Y (J.orderIsoOfFin rfl k).1) ↦
-      ⟨⟨z.1, hnot_range k z.1 z.2⟩, Finset.mem_image_of_mem _ (Finset.mem_attach _ z)⟩)
+    (fun w : ∀ k : Fin J.card, Z_J k ↦ U_rem (fun k ↦ (w k).val))
+    (fun k (z : Y (J.orderIsoOfFin rfl k).val) ↦
+      ⟨⟨z.val, hnot_range k z.val z.property⟩, Finset.mem_image_of_mem _ (Finset.mem_attach _ z)⟩)
   have h2 : Function.partitionRank
-      (fun w : ∀ k : Fin J.card, Z_J k ↦ U_rem (fun k ↦ (w k).1)) ≤
+      (fun w : ∀ k : Fin J.card, Z_J k ↦ U_rem (fun k ↦ (w k).val)) ≤
       disjointPartitionRank U_rem :=
     le_disjointPartitionRank_iff.mpr ⟨Z_J, hZJ_disj, le_rfl⟩
   exact h1.trans (h2.trans (disjointPartitionRank_le_essentialPartitionRank U_rem))
@@ -546,7 +510,7 @@ private lemma exists_simultaneous_disjoint_subbox {k : ℕ} (hk : 2 ≤ k) (Λk 
       ∃ Y : Fin k → Finset β, Pairwise (Disjoint on Y) ∧ (∀ i, (Y i).card ≤ B) ∧
         ∀ c : Fin m → K, c ≠ 0 →
           q ≤ Function.partitionRank
-            (fun y : ∀ i, Y i ↦ (∑ u : Fin m, c u • A u) (fun i ↦ (y i).1)) := by
+            (fun y : ∀ i, Y i ↦ (∑ u : Fin m, c u • A u) (fun i ↦ (y i).val)) := by
   induction t with
   | zero =>
     refine ⟨0, 0, fun {K} _ {β} _ {m} hm _ _ ↦
@@ -586,20 +550,20 @@ private lemma exists_simultaneous_disjoint_subbox {k : ℕ} (hk : 2 ≤ k) (Λk 
         exact ((le_max_right G₁ _).trans (le_max_right 1 _)).trans h2
       obtain ⟨X₁, hX₁_disj, hX₁_rk⟩ := le_disjointPartitionRank_iff.mp (hIHk F_bd (A 0) hA0_epr)
       obtain ⟨Y₁', hY₁'_card, hY₁'_rk⟩ :=
-        hBounded (fun x : ∀ i, X₁ i ↦ A 0 (fun i ↦ (x i).1)) hX₁_rk
+        hBounded (fun x : ∀ i, X₁ i ↦ A 0 (fun i ↦ (x i).val)) hX₁_rk
       let Y₁ : Fin k → Finset β := fun i ↦ (Y₁' i).image Subtype.val
       have hY₁_sub : ∀ i : Fin k, Y₁ i ⊆ X₁ i := fun i b hb ↦ by
         obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hb
-        exact u.2
+        exact u.property
       have hY₁_disj : Pairwise (Disjoint on Y₁) := fun i₁ i₂ hne ↦
         (hX₁_disj hne).mono (hY₁_sub i₁) (hY₁_sub i₂)
       have hY₁_card : ∀ i : Fin k, (Y₁ i).card ≤ S_bd :=
         fun i ↦ Finset.card_image_le.trans (hY₁'_card i)
       have hY₁_rk : (t + 1) * q ≤
-          Function.partitionRank (fun y : ∀ i, Y₁ i ↦ A 0 (fun i ↦ (y i).1)) :=
+          Function.partitionRank (fun y : ∀ i, Y₁ i ↦ A 0 (fun i ↦ (y i).val)) :=
         hY₁'_rk.trans (Function.partitionRank_comp_le
-          (fun y : ∀ i, Y₁ i ↦ A 0 (fun i ↦ (y i).1))
-          (fun i (u : Y₁' i) ↦ ⟨u.1.1, Finset.mem_image_of_mem Subtype.val u.2⟩))
+          (fun y : ∀ i, Y₁ i ↦ A 0 (fun i ↦ (y i).val))
+          (fun i (u : Y₁' i) ↦ ⟨u.val.val, Finset.mem_image_of_mem Subtype.val u.property⟩))
       let s := Fintype.card (Fin k → β)
       let eZ : Fin s ≃ (Fin k → β) := (Fintype.equivFin (Fin k → β)).symm
       let eLin : ((Fin k → β) → K) ≃ₗ[K] (Fin s → K) :=
@@ -612,16 +576,16 @@ private lemma exists_simultaneous_disjoint_subbox {k : ℕ} (hk : 2 ≤ k) (Λk 
       let v : Fin (t + 1) → Fin s → K := fun u ↦ eLin (A u)
       have hv_li : LinearIndependent K v := hA_li.map' eLin.toLinearMap eLin.ker
       let rk : (Fin s → K) → ℕ := fun x ↦
-        Function.partitionRank (fun y : ∀ i, Y₁ i ↦ (eLin.symm x) (fun i ↦ (y i).1))
+        Function.partitionRank (fun y : ∀ i, Y₁ i ↦ (eLin.symm x) (fun i ↦ (y i).val))
       have hrk0 : rk 0 = 0 := Function.partitionRank_zero
       have hrk_add : ∀ x y, rk (x + y) ≤ rk x + rk y := fun x y ↦ by
         change Function.partitionRank
-          ((fun z : ∀ i, Y₁ i ↦ (eLin.symm x) (fun i ↦ (z i).1)) +
-            (fun z : ∀ i, Y₁ i ↦ (eLin.symm y) (fun i ↦ (z i).1))) ≤ rk x + rk y
+          ((fun z : ∀ i, Y₁ i ↦ (eLin.symm x) (fun i ↦ (z i).val)) +
+            (fun z : ∀ i, Y₁ i ↦ (eLin.symm y) (fun i ↦ (z i).val))) ≤ rk x + rk y
         exact Function.partitionRank_add_le _ _
       have hrk_smul : ∀ (a : K) x, rk (a • x) ≤ rk x := fun a x ↦ by
         change Function.partitionRank
-          (a • fun z : ∀ i, Y₁ i ↦ (eLin.symm x) (fun i ↦ (z i).1)) ≤ rk x
+          (a • fun z : ∀ i, Y₁ i ↦ (eLin.symm x) (fun i ↦ (z i).val)) ≤ rk x
         exact partitionRank_smul_le hk a _
       have hhigh : (t + 1) * q ≤ rk (v 0) := by
         have hv0 : eLin.symm (v 0) = A 0 := eLin.symm_apply_apply (A 0)
@@ -649,7 +613,7 @@ private lemma exists_simultaneous_disjoint_subbox {k : ℕ} (hk : 2 ≤ k) (Λk 
           _ ≤ ∑ _i : Fin k, S_bd := Finset.sum_le_sum fun i _ ↦ hY₁_card i
           _ = k * S_bd := by simp
       let β' := {b : β // b ∉ Z₁}
-      let A'_sub : Fin r → (Fin k → β') → K := fun j y ↦ A' j (fun i ↦ (y i).1)
+      let A'_sub : Fin r → (Fin k → β') → K := fun j y ↦ A' j (fun i ↦ (y i).val)
       have hA'_sub_high : ∀ γ : Fin r → K, γ ≠ 0 →
           G₀ ≤ essentialPartitionRank (∑ j : Fin r, γ j • A'_sub j) := fun γ hγ ↦ by
         have hsum_mem : (∑ j : Fin r, γ j • w j) ∈ Submodule.span K (Set.range v) :=
@@ -667,7 +631,7 @@ private lemma exists_simultaneous_disjoint_subbox {k : ℕ} (hk : 2 ≤ k) (Λk 
           rw [hc_eq]
           exact ((le_max_left G₁ _).trans (le_max_right 1 _)).trans (hA c hc_ne)
         have hdel := essentialPartitionRank_le_delete_finset hk Z₁ (∑ j : Fin r, γ j • A' j)
-        have hres_eq : (fun y : Fin k → β' ↦ (∑ j : Fin r, γ j • A' j) (fun i ↦ (y i).1)) =
+        have hres_eq : (fun y : Fin k → β' ↦ (∑ j : Fin r, γ j • A' j) (fun i ↦ (y i).val)) =
             ∑ j : Fin r, γ j • A'_sub j := by
           funext y
           simp [A'_sub, Finset.sum_apply]
@@ -683,10 +647,10 @@ private lemma exists_simultaneous_disjoint_subbox {k : ℕ} (hk : 2 ≤ k) (Λk 
         · rcases Finset.mem_union.mp hb₂ with hb₂_1 | hb₂_2
           · exact Finset.disjoint_left.mp (hY₁_disj hne) hb₁_1 hb₂_1
           · obtain ⟨u₂, _, rfl⟩ := Finset.mem_image.mp hb₂_2
-            exact u₂.2 (Finset.mem_biUnion.mpr ⟨i₁, Finset.mem_univ i₁, hb₁_1⟩)
+            exact u₂.property (Finset.mem_biUnion.mpr ⟨i₁, Finset.mem_univ i₁, hb₁_1⟩)
         · obtain ⟨u₁, hu₁_mem, rfl⟩ := Finset.mem_image.mp hb₁_2
           rcases Finset.mem_union.mp hb₂ with hb₂_1 | hb₂_2
-          · exact u₁.2 (Finset.mem_biUnion.mpr ⟨i₂, Finset.mem_univ i₂, hb₂_1⟩)
+          · exact u₁.property (Finset.mem_biUnion.mpr ⟨i₂, Finset.mem_univ i₂, hb₂_1⟩)
           · obtain ⟨u₂, hu₂_mem, hu_eq⟩ := Finset.mem_image.mp hb₂_2
             have hu12 : u₁ = u₂ := Subtype.ext hu_eq.symm
             exact Finset.disjoint_left.mp (hY₂'_disj hne) hu₁_mem (hu12 ▸ hu₂_mem)
@@ -711,19 +675,19 @@ private lemma exists_simultaneous_disjoint_subbox {k : ℕ} (hk : 2 ≤ k) (Λk 
           rw [map_smul]
         have hγ_ne : γ ≠ 0 := fun hγ0 ↦ hUc_ne (by simp [hUc_eq, hγ0])
         have h1 := hY₂'_rk γ hγ_ne
-        have hpull₂ : (fun y : ∀ i, Y₂' i ↦ (∑ j : Fin r, γ j • A'_sub j) (fun i ↦ (y i).1)) =
+        have hpull₂ : (fun y : ∀ i, Y₂' i ↦ (∑ j : Fin r, γ j • A'_sub j) (fun i ↦ (y i).val)) =
             fun y : ∀ i, Y₂' i ↦
-              (fun z : ∀ i, Y₂ i ↦ Uc (fun i ↦ (z i).1))
-                (fun i ↦ ⟨(y i).1.1, Finset.mem_image_of_mem Subtype.val (y i).2⟩) := by
+              (fun z : ∀ i, Y₂ i ↦ Uc (fun i ↦ (z i).val))
+                (fun i ↦ ⟨(y i).val.val, Finset.mem_image_of_mem Subtype.val (y i).property⟩) := by
           funext y
           simp [hUc_eq, A'_sub, Finset.sum_apply]
         rw [hpull₂] at h1
         have h2 := h1.trans (Function.partitionRank_comp_le
-          (fun z : ∀ i, Y₂ i ↦ Uc (fun i ↦ (z i).1))
-          (fun i (y : Y₂' i) ↦ ⟨y.1.1, Finset.mem_image_of_mem Subtype.val y.2⟩))
+          (fun z : ∀ i, Y₂ i ↦ Uc (fun i ↦ (z i).val))
+          (fun i (y : Y₂' i) ↦ ⟨y.val.val, Finset.mem_image_of_mem Subtype.val y.property⟩))
         exact h2.trans (partitionRank_subBox_mono_disj (fun i ↦ Finset.subset_union_right) Uc)
       · have hge : q ≤ rk (∑ u : Fin (t + 1), c u • v u) := by omega
-        have hge_q : q ≤ Function.partitionRank (fun y : ∀ i, Y₁ i ↦ Uc (fun i ↦ (y i).1)) := by
+        have hge_q : q ≤ Function.partitionRank (fun y : ∀ i, Y₁ i ↦ Uc (fun i ↦ (y i).val)) := by
           simpa [rk, hv_sum] using hge
         exact hge_q.trans (partitionRank_subBox_mono_disj (fun i ↦ Finset.subset_union_left) Uc)
 
@@ -737,11 +701,11 @@ private def HasDisjointSliceInv {d : ℕ} (hd : 3 ≤ d) {K : Type u} [CommSemir
     ∀ y : ↥Jᶜ → α, Function.Injective y →
       essentialPartitionRank
         (fun z : Fin J.card → {a : α // a ∉ Set.range y} ↦
-          subTensorSlice W J y (fun k0 ↦ (z k0).1)) ≤ L) ∧
+          subTensorSlice W J y (fun k0 ↦ (z k0).val)) ≤ L) ∧
   (∀ J ∈ doneSet, ∀ y : ↥Jᶜ → α, Function.Injective y →
     essentialPartitionRank
       (fun z : Fin J.card → {a : α // a ∉ Set.range y} ↦
-        subTensorSlice W J y (fun k0 ↦ (z k0).1)) ≤ L)
+        subTensorSlice W J y (fun k0 ↦ (z k0).val)) ≤ L)
 
 private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
     {I : Finset (Fin d)} (hiI : (⟨0, by omega⟩ : Fin d) ∈ I)
@@ -780,18 +744,18 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
       ∀ c : Fin (N + 1) → K, c ≠ 0 →
         G_at (N + 1) ≤ essentialPartitionRank
           (fun z : Fin I.card → {a : α // a ∉ ⋃ t : Fin (N + 1), Set.range (w t)} ↦
-            (∑ t : Fin (N + 1), c t • subTensorSlice W I (w t)) (fun k ↦ (z k).1)) := by
+            (∑ t : Fin (N + 1), c t • subTensorSlice W I (w t)) (fun k ↦ (z k).val)) := by
     rintro ⟨w, hw_inj, hw_disj, hw_high⟩
     let α_rem := {a : α // a ∉ ⋃ t : Fin (N + 1), Set.range (w t)}
     have instFinRem : Fintype α_rem := Fintype.ofFinite _
     let A_sl : Fin (N + 1) → (Fin I.card → α_rem) → K :=
-      fun t z ↦ subTensorSlice W I (w t) (fun k ↦ (z k).1)
+      fun t z ↦ subTensorSlice W I (w t) (fun k ↦ (z k).val)
     have hA_high : ∀ c : Fin (N + 1) → K, c ≠ 0 →
         G_base ≤ essentialPartitionRank (∑ t : Fin (N + 1), c t • A_sl t) := fun c hc ↦ by
       have hG_eq : G_at (N + 1) = G_base := by simp [G_at]
       have hfun_eq : (∑ t : Fin (N + 1), c t • A_sl t) =
           fun z : Fin I.card → α_rem ↦
-            (∑ t : Fin (N + 1), c t • subTensorSlice W I (w t)) (fun k ↦ (z k).1) := by
+            (∑ t : Fin (N + 1), c t • subTensorSlice W I (w t)) (fun k ↦ (z k).val) := by
         funext z
         simp [A_sl, Finset.sum_apply]
       rw [hfun_eq, ← hG_eq]
@@ -818,13 +782,14 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
           exact Finset.disjoint_left.mp (hYI_disj hkne) hu₁_mem (hu12 ▸ hu₂_mem)
         · rw [dite_eq_right hi₂] at ha₂
           obtain ⟨t, _, ht⟩ := Finset.mem_image.mp ha₂
-          exact u₁.2 (Set.mem_iUnion.mpr ⟨t, ⟨i₂, Finset.mem_compl.mpr hi₂⟩, ht⟩)
+          exact u₁.property (Set.mem_iUnion.mpr ⟨t, ⟨i₂, Finset.mem_compl.mpr hi₂⟩, ht⟩)
       · rw [dite_eq_right hi₁] at ha₁
         obtain ⟨t₁, _, ht₁⟩ := Finset.mem_image.mp ha₁
         by_cases hi₂ : i₂ ∈ I
         · rw [dite_eq_left hi₂] at ha₂
           obtain ⟨u₂, _, hu₂⟩ := Finset.mem_image.mp ha₂
-          exact u₂.2 (Set.mem_iUnion.mpr ⟨t₁, ⟨i₁, Finset.mem_compl.mpr hi₁⟩, ht₁.trans hu₂.symm⟩)
+          exact u₂.property
+            (Set.mem_iUnion.mpr ⟨t₁, ⟨i₁, Finset.mem_compl.mpr hi₁⟩, ht₁.trans hu₂.symm⟩)
         · rw [dite_eq_right hi₂] at ha₂
           obtain ⟨t₂, _, ht₂⟩ := Finset.mem_image.mp ha₂
           by_cases ht12 : t₁ = t₂
@@ -833,20 +798,20 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
           · exact Set.disjoint_left.mp (hw_disj ht12)
               ⟨⟨i₁, Finset.mem_compl.mpr hi₁⟩, rfl⟩
               ⟨⟨i₂, Finset.mem_compl.mpr hi₂⟩, ht₂.trans ht₁.symm⟩
-    let WY : (∀ i, Y i) → K := fun y ↦ W (fun i ↦ (y i).1)
+    let WY : (∀ i, Y i) → K := fun y ↦ W (fun i ↦ (y i).val)
     have hWY_pr : Function.partitionRank WY ≤ M_cur := by
       have h1 : Function.partitionRank WY ≤ disjointPartitionRank W :=
         le_disjointPartitionRank_iff.mpr ⟨Y, hY_disj, le_rfl⟩
       exact h1.trans hW_dpr
     have hWY_slice : ∀ J : Finset (Fin d), (⟨0, by omega⟩ : Fin d) ∈ J →
         I.card < J.card → J.card ≤ d - 1 →
-        ∀ y : ∀ j : ↥Jᶜ, Y j.1, Function.partitionRank (subTensorSlice WY J y) ≤ L_cur := by
+        ∀ y : ∀ j : ↥Jᶜ, Y j.val, Function.partitionRank (subTensorSlice WY J y) ≤ L_cur := by
       intro J hiJ hIJ hJd y
       obtain ⟨hy_inj, hle⟩ := partitionRank_subTensorSlice_disjoint_le W hY_disj J y
       exact hle.trans (hW_gt J hiJ hIJ hJd _ hy_inj)
-    let wY : Fin (N + 1) → ∀ j : ↥Iᶜ, Y j.1 := fun t j ↦
+    let wY : Fin (N + 1) → ∀ j : ↥Iᶜ, Y j.val := fun t j ↦
       ⟨w t j, by
-        have hnj : j.1 ∉ I := Finset.mem_compl.mp j.2
+        have hnj : j.val ∉ I := Finset.mem_compl.mp j.property
         dsimp only [Y]
         rw [dite_eq_right hnj]
         exact Finset.mem_image_of_mem _ (Finset.mem_univ t)⟩
@@ -854,32 +819,33 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
       BlockElimination.contraction_linear_combination_partitionRank hd hiI hI2 hId
         WY hWY_pr hWY_slice wY
     have hYI_sub : ∀ k : Fin I.card,
-        (Y_I k).image Subtype.val ⊆ Y (I.orderIsoOfFin rfl k).1 := fun k a ha ↦ by
-      have hp : (I.orderIsoOfFin rfl k).1 ∈ I := (I.orderIsoOfFin rfl k).2
+        (Y_I k).image Subtype.val ⊆ Y (I.orderIsoOfFin rfl k).val := fun k a ha ↦ by
+      have hp : (I.orderIsoOfFin rfl k).val ∈ I := (I.orderIsoOfFin rfl k).property
       dsimp only [Y]
       rw [dite_eq_left hp]
-      have hk_eq : (I.orderIsoOfFin rfl).symm ⟨(I.orderIsoOfFin rfl k).1, hp⟩ = k :=
+      have hk_eq : (I.orderIsoOfFin rfl).symm ⟨(I.orderIsoOfFin rfl k).val, hp⟩ = k :=
         (I.orderIsoOfFin rfl).symm_apply_apply k
       rwa [hk_eq]
     have hpull_eq : (fun z : ∀ k : Fin I.card, Y_I k ↦
-          (∑ t : Fin (N + 1), c t • A_sl t) (fun k ↦ (z k).1)) =
+          (∑ t : Fin (N + 1), c t • A_sl t) (fun k ↦ (z k).val)) =
         fun z : ∀ k : Fin I.card, Y_I k ↦
           (∑ t : Fin (N + 1), c t • subTensorSlice WY I (wY t))
-            (fun k ↦ ⟨(z k).1.1, hYI_sub k (Finset.mem_image_of_mem Subtype.val (z k).2)⟩) := by
+            (fun k ↦ ⟨(z k).val.val,
+              hYI_sub k (Finset.mem_image_of_mem Subtype.val (z k).property)⟩) := by
       funext z
       simp only [A_sl, Finset.sum_apply, Pi.smul_apply]
       refine Finset.sum_congr rfl fun t _ ↦ congrArg (c t • ·) ?_
-      exact (subTensorSlice_comp_dep (fun (i : Fin d) (u : Y i) ↦ u.1) W I (wY t)
+      exact (subTensorSlice_comp_dep (fun (i : Fin d) (u : Y i) ↦ u.val) W I (wY t)
         (fun k0 : Fin I.card ↦
-          (⟨(z k0).1.1, hYI_sub k0 (Finset.mem_image_of_mem Subtype.val (z k0).2)⟩ :
-            Y (I.orderIsoOfFin rfl k0).1))).symm
+          (⟨(z k0).val.val, hYI_sub k0 (Finset.mem_image_of_mem Subtype.val (z k0).property)⟩ :
+            Y (I.orderIsoOfFin rfl k0).val))).symm
     have hlow : Function.partitionRank
         (fun z : ∀ k : Fin I.card, Y_I k ↦
-          (∑ t : Fin (N + 1), c t • A_sl t) (fun k ↦ (z k).1)) ≤ N * (N + 1) := by
+          (∑ t : Fin (N + 1), c t • A_sl t) (fun k ↦ (z k).val)) ≤ N * (N + 1) := by
       rw [hpull_eq]
       exact (Function.partitionRank_comp_le _
         (fun k (z : Y_I k) ↦
-          ⟨z.1.1, hYI_sub k (Finset.mem_image_of_mem Subtype.val z.2)⟩)).trans hc_le
+          ⟨z.val.val, hYI_sub k (Finset.mem_image_of_mem Subtype.val z.property)⟩)).trans hc_le
     have hhigh_c := hYI_rk c hc_ne
     omega
   have hgreedy : ∀ (rem r : ℕ), rem + r = N + 1 →
@@ -889,7 +855,7 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
         (∀ c : Fin r → K, c ≠ 0 →
           G_at r ≤ essentialPartitionRank
             (fun z : Fin I.card → {a : α // a ∉ ⋃ u : Fin r, Set.range (w u)} ↦
-              (∑ u : Fin r, c u • subTensorSlice W I (w u)) (fun k ↦ (z k).1))) →
+              (∑ u : Fin r, c u • subTensorSlice W I (w u)) (fun k ↦ (z k).val))) →
         ∃ (r' : ℕ) (_ : r' ≤ N) (w' : Fin r' → ↥Iᶜ → α),
           (∀ y' : ↥Iᶜ → {a : α // a ∉ ⋃ u : Fin r', Set.range (w' u)},
             Function.Injective y' →
@@ -897,9 +863,9 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
               essentialPartitionRank
                 (fun z : Fin I.card →
                     {b : {a : α // a ∉ ⋃ u : Fin r', Set.range (w' u)} // b ∉ Set.range y'} ↦
-                  (subTensorSlice W I (fun j ↦ (y' j).1) -
+                  (subTensorSlice W I (fun j ↦ (y' j).val) -
                     ∑ u : Fin r', f_y u • subTensorSlice W I (w' u))
-                    (fun k ↦ (z k).1.1)) ≤ G_at 0) := by
+                    (fun k ↦ (z k).val.val)) ≤ G_at 0) := by
     intro rem
     induction rem with
     | zero =>
@@ -916,7 +882,7 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
               (fun z : Fin I.card →
                   {a : α // a ∉ ⋃ u : Fin (r + 1), Set.range (Fin.lastCases y w u)} ↦
                 (∑ u : Fin (r + 1),
-                  c u • subTensorSlice W I (Fin.lastCases y w u)) (fun k ↦ (z k).1))
+                  c u • subTensorSlice W I (Fin.lastCases y w u)) (fun k ↦ (z k).val))
       · obtain ⟨y, hy_inj, hy_disj, hy_high⟩ := hex
         have hlast_w : Fin.lastCases (motive := fun _ ↦ ↥Iᶜ → α) y w (Fin.last r) = y :=
           Fin.lastCases_last
@@ -945,7 +911,7 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
               exact hw_disj fun heq ↦ hne' (congrArg Fin.castSucc heq)
         exact ih (r + 1) (by omega) (Fin.lastCases y w) hw'_inj hw'_disj hy_high
       · refine ⟨r, hr_le, w, fun y' hy'_inj ↦ ?_⟩
-        let y : ↥Iᶜ → α := fun j ↦ (y' j).1
+        let y : ↥Iᶜ → α := fun j ↦ (y' j).val
         have hlast_w : Fin.lastCases (motive := fun _ ↦ ↥Iᶜ → α) y w (Fin.last r) = y :=
           Fin.lastCases_last
         have hcast_w : ∀ u0 : Fin r, Fin.lastCases (motive := fun _ ↦ ↥Iᶜ → α)
@@ -953,22 +919,22 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
         have hy_inj : Function.Injective y := fun _ _ heq ↦ hy'_inj (Subtype.ext heq)
         have hy_disj : Disjoint (Set.range y) (⋃ u : Fin r, Set.range (w u)) := by
           refine Set.disjoint_left.mpr fun a ⟨j, hj⟩ hmem ↦ ?_
-          have hj' : (y' j).1 = a := hj
+          have hj' : (y' j).val = a := hj
           rw [← hj'] at hmem
-          exact (y' j).2 hmem
+          exact (y' j).property hmem
         push Not at hex
         obtain ⟨c, hc_ne, hc_lt⟩ := hex y hy_inj hy_disj
         let α_r := {a : α // a ∉ ⋃ u : Fin r, Set.range (w u)}
         have instFinAr : Fintype α_r := Fintype.ofFinite _
         let φ_sub : {b : α_r // b ∉ Set.range y'} →
             {a : α // a ∉ ⋃ u : Fin (r + 1), Set.range (Fin.lastCases y w u)} :=
-          fun b ↦ ⟨b.1.1, fun hmem ↦ by
+          fun b ↦ ⟨b.val.val, fun hmem ↦ by
             obtain ⟨u, hu⟩ := Set.mem_iUnion.mp hmem
             refine Fin.lastCases ?_ (fun u0 ↦ ?_) u hu
             · rw [hlast_w]
-              exact fun ⟨j, hj⟩ ↦ b.2 ⟨j, Subtype.ext hj⟩
+              exact fun ⟨j, hj⟩ ↦ b.property ⟨j, Subtype.ext hj⟩
             · rw [hcast_w u0]
-              exact fun hc0 ↦ b.1.2 (Set.mem_iUnion.mpr ⟨u0, hc0⟩)⟩
+              exact fun hc0 ↦ b.val.property (Set.mem_iUnion.mpr ⟨u0, hc0⟩)⟩
         have hφ_sub_inj : Function.Injective φ_sub := fun _ _ heq ↦
           Subtype.ext (Subtype.ext (congrArg
             (Subtype.val : {a : α // a ∉ ⋃ u : Fin (r + 1),
@@ -984,11 +950,11 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
             simp only [hlast_w, hcast_w, c', hlast0, zero_smul, add_zero]
           have hcomp_lt : essentialPartitionRank
               (fun z : Fin I.card → {b : α_r // b ∉ Set.range y'} ↦
-                (∑ u : Fin r, c' u • subTensorSlice W I (w u)) (fun k ↦ (z k).1.1)) <
+                (∑ u : Fin r, c' u • subTensorSlice W I (w u)) (fun k ↦ (z k).val.val)) <
               G_at (r + 1) := by
             have h1 := essentialPartitionRank_comp_injective φ_sub hφ_sub_inj
               (fun z ↦ (∑ u : Fin (r + 1),
-                c u • subTensorSlice W I (Fin.lastCases y w u)) (fun k ↦ (z k).1))
+                c u • subTensorSlice W I (Fin.lastCases y w u)) (fun k ↦ (z k).val))
             rw [hsum_eq] at h1 hc_lt
             exact h1.trans_lt hc_lt
           have hdel_ar := essentialPartitionRank_delete_set_le hI2 (Set.range y') (B := d)
@@ -1000,7 +966,7 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
                 (Fintype.card_le_of_injective Subtype.val Subtype.val_injective)).trans_eq
                 (Fintype.card_fin d)))
             (fun z : Fin I.card → α_r ↦
-              (∑ u : Fin r, c' u • subTensorSlice W I (w u)) (fun k ↦ (z k).1))
+              (∑ u : Fin r, c' u • subTensorSlice W I (w u)) (fun k ↦ (z k).val))
           have hmul_dd : I.card * d ≤ d * d := Nat.mul_le_mul_right d (by omega)
           have hG_step : G_at r = G_at (r + 1) + d * d := by
             simp only [G_at]
@@ -1008,7 +974,7 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
             rw [hsub_step, add_mul, one_mul, add_assoc]
           have hge_ar : G_at r ≤ essentialPartitionRank
               (fun z : Fin I.card → α_r ↦
-                (∑ u : Fin r, c' u • subTensorSlice W I (w u)) (fun k ↦ (z k).1)) :=
+                (∑ u : Fin r, c' u • subTensorSlice W I (w u)) (fun k ↦ (z k).val)) :=
             hw_high c' hc'_ne
           exact lt_irrefl (G_at r) <|
             (hge_ar.trans (hdel_ar.trans (Nat.add_le_add_left hmul_dd _))).trans_lt
@@ -1028,16 +994,16 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
             simp only [f_y, neg_smul, neg_neg, mul_smul]
         have heval_eq : (fun z : Fin I.card → {b : α_r // b ∉ Set.range y'} ↦
               (subTensorSlice W I y - ∑ u : Fin r, f_y u • subTensorSlice W I (w u))
-                (fun k ↦ (z k).1.1)) =
+                (fun k ↦ (z k).val.val)) =
             a0 • fun z : Fin I.card → {b : α_r // b ∉ Set.range y'} ↦
               (∑ u : Fin (r + 1), c u • subTensorSlice W I (Fin.lastCases y w u))
-                (fun k ↦ (φ_sub (z k)).1) :=
-          funext fun z ↦ congrFun hcomb_eq (fun k ↦ (z k).1.1)
+                (fun k ↦ (φ_sub (z k)).val) :=
+          funext fun z ↦ congrFun hcomb_eq (fun k ↦ (z k).val.val)
         have instFinSub : Fintype {b : α_r // b ∉ Set.range y'} := Fintype.ofFinite _
         rw [heval_eq]
         have h2 := essentialPartitionRank_comp_injective φ_sub hφ_sub_inj
           (fun z ↦ (∑ u : Fin (r + 1),
-            c u • subTensorSlice W I (Fin.lastCases y w u)) (fun k ↦ (z k).1))
+            c u • subTensorSlice W I (Fin.lastCases y w u)) (fun k ↦ (z k).val))
         have hG_le : G_at (r + 1) ≤ G_at 0 := by
           simp only [G_at]
           exact Nat.add_le_add_left (Nat.mul_le_mul_right (d * d) (by omega)) G_base
@@ -1052,10 +1018,10 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
   let f_coef : Fin r → (↥Iᶜ → β) → K := fun u y' ↦
     if hy' : Function.Injective y' then (Classical.choose (hw_stop y' hy')) u else 0
   let termP : Fin r → (Fin d → β) → K := fun u x ↦
-    f_coef u (fun j ↦ x j.1) *
-      subTensorSlice W I (w u) (fun k ↦ (x (I.orderIsoOfFin rfl k).1).1)
+    f_coef u (fun j ↦ x j.val) *
+      subTensorSlice W I (w u) (fun k ↦ (x (I.orderIsoOfFin rfl k).val).val)
   let P' : (Fin d → β) → K := ∑ u : Fin r, termP u
-  let W_res : (Fin d → β) → K := fun x ↦ W (fun i ↦ (x i).1)
+  let W_res : (Fin d → β) → K := fun x ↦ W (fun i ↦ (x i).val)
   let W' : (Fin d → β) → K := W_res - P'
   have htermP_one : ∀ u : Fin r, Function.IsPartitionRankOne (termP u) := fun u ↦ by
     rw [isPartitionRankOne_fin_iff]
@@ -1063,7 +1029,7 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
       have hc : I.card = d := by rw [huniv, Finset.card_univ, Fintype.card_fin]
       omega
     exact ⟨I, ⟨⟨0, by omega⟩, hiI⟩, hIprop,
-      fun z ↦ subTensorSlice W I (w u) (fun k ↦ (z (I.orderIsoOfFin rfl k)).1),
+      fun z ↦ subTensorSlice W I (w u) (fun k ↦ (z (I.orderIsoOfFin rfl k)).val),
       f_coef u, fun _ ↦ mul_comm _ _⟩
   have hP'_pr : Function.partitionRank P' ≤ N :=
     Function.HasPartitionRankLe.partitionRank_le ⟨r, termP, hr_le, htermP_one, rfl⟩
@@ -1082,7 +1048,7 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
       _ ≤ ∑ _u : Fin r, 1 := Finset.sum_le_sum fun u _ ↦
           (BlockElimination.split_slice_partitionRank_le_one (X := fun _ ↦ β) (by omega)
             hiI hiJ hId (by omega) hIJ hne (f_coef u)
-            (fun z ↦ subTensorSlice W I (w u) (fun k ↦ (z k).1))).2 y
+            (fun z ↦ subTensorSlice W I (w u) (fun k ↦ (z k).val))).2 y
       _ = r := by simp
       _ ≤ N := hr_le
   have hother_inv : ∀ (J : Finset (Fin d)), (⟨0, by omega⟩ : Fin d) ∈ J →
@@ -1090,41 +1056,41 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
       (∀ y : ↥Jᶜ → α, Function.Injective y →
         essentialPartitionRank
           (fun z : Fin J.card → {a : α // a ∉ Set.range y} ↦
-            subTensorSlice W J y (fun k0 ↦ (z k0).1)) ≤ L_cur) →
+            subTensorSlice W J y (fun k0 ↦ (z k0).val)) ≤ L_cur) →
       ∀ y' : ↥Jᶜ → β, Function.Injective y' →
         essentialPartitionRank
           (fun z : Fin J.card → {b : β // b ∉ Set.range y'} ↦
-            subTensorSlice W' J y' (fun k0 ↦ (z k0).1)) ≤ L_next := by
+            subTensorSlice W' J y' (fun k0 ↦ (z k0).val)) ≤ L_next := by
     intro J hiJ hIJ hJd hne hJ_cur y' hy'_inj
-    let y_val : ↥Jᶜ → α := fun j ↦ (y' j).1
+    let y_val : ↥Jᶜ → α := fun j ↦ (y' j).val
     have hy_val_inj : Function.Injective y_val := fun j₁ j₂ heq ↦ hy'_inj (Subtype.ext heq)
     let ψ : {b : β // b ∉ Set.range y'} → {a : α // a ∉ Set.range y_val} :=
-      fun b ↦ ⟨b.1.1, fun ⟨j, hj⟩ ↦ b.2 ⟨j, Subtype.ext hj⟩⟩
+      fun b ↦ ⟨b.val.val, fun ⟨j, hj⟩ ↦ b.property ⟨j, Subtype.ext hj⟩⟩
     have hψ_inj : Function.Injective ψ := fun b₁ b₂ heq ↦
       Subtype.ext (Subtype.ext (congrArg
         (Subtype.val : {a : α // a ∉ Set.range y_val} → α) heq))
     have instFinSubB : Fintype {b : β // b ∉ Set.range y'} := Fintype.ofFinite _
     have hW_sl_eq : (fun z : Fin J.card → {b : β // b ∉ Set.range y'} ↦
-          subTensorSlice W_res J y' (fun k ↦ (z k).1)) =
+          subTensorSlice W_res J y' (fun k ↦ (z k).val)) =
         fun z : Fin J.card → {b : β // b ∉ Set.range y'} ↦
-          subTensorSlice W J y_val (fun k ↦ (ψ (z k)).1) :=
-      funext fun z ↦ subTensorSlice_comp_map Subtype.val W J y' (fun k ↦ (z k).1)
+          subTensorSlice W J y_val (fun k ↦ (ψ (z k)).val) :=
+      funext fun z ↦ subTensorSlice_comp_map Subtype.val W J y' (fun k ↦ (z k).val)
     have hW_epr : essentialPartitionRank
         (fun z : Fin J.card → {b : β // b ∉ Set.range y'} ↦
-          subTensorSlice W_res J y' (fun k ↦ (z k).1)) ≤ L_cur := by
+          subTensorSlice W_res J y' (fun k ↦ (z k).val)) ≤ L_cur := by
       rw [hW_sl_eq]
       exact (essentialPartitionRank_comp_injective ψ hψ_inj _).trans (hJ_cur y_val hy_val_inj)
     have hP_epr : essentialPartitionRank
         (fun z : Fin J.card → {b : β // b ∉ Set.range y'} ↦
-          subTensorSlice P' J y' (fun k ↦ (z k).1)) ≤ N :=
+          subTensorSlice P' J y' (fun k ↦ (z k).val)) ≤ N :=
       (essentialPartitionRank_le_partitionRank _).trans <|
         (Function.partitionRank_comp_le (subTensorSlice P' J y')
-          (fun (_ : Fin J.card) (u : {b : β // b ∉ Set.range y'}) ↦ u.1)).trans
+          (fun (_ : Fin J.card) (u : {b : β // b ∉ Set.range y'}) ↦ u.val)).trans
           (hslice_P'_other J hiJ hIJ hJd hne y')
     have hsub_sl : (fun z : Fin J.card → {b : β // b ∉ Set.range y'} ↦
-          subTensorSlice W' J y' (fun k ↦ (z k).1)) =
-        (fun z ↦ subTensorSlice W_res J y' (fun k ↦ (z k).1)) -
-          (fun z ↦ subTensorSlice P' J y' (fun k ↦ (z k).1)) :=
+          subTensorSlice W' J y' (fun k ↦ (z k).val)) =
+        (fun z ↦ subTensorSlice W_res J y' (fun k ↦ (z k).val)) -
+          (fun z ↦ subTensorSlice P' J y' (fun k ↦ (z k).val)) :=
       funext fun z ↦ by
         rw [Pi.sub_apply]
         simp only [W', subTensorSlice_apply, Pi.sub_apply]
@@ -1143,21 +1109,21 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
         obtain ⟨u₂, hu₂_mem, hu_eq⟩ := Finset.mem_image.mp ha₂
         have hu12 : u₁ = u₂ := Subtype.ext hu_eq.symm
         exact Finset.disjoint_left.mp (hY'_disj hne) hu₁_mem (hu12 ▸ hu₂_mem)
-      have hWY'_le : Function.partitionRank (fun y : ∀ i, Y' i ↦ W_res (fun i ↦ (y i).1)) ≤
+      have hWY'_le : Function.partitionRank (fun y : ∀ i, Y' i ↦ W_res (fun i ↦ (y i).val)) ≤
           M_cur := by
-        have hp : Function.partitionRank (fun y : ∀ i, Y' i ↦ W_res (fun i ↦ (y i).1)) ≤
-            Function.partitionRank (fun y : ∀ i, Y i ↦ W (fun i ↦ (y i).1)) :=
-          Function.partitionRank_comp_le (fun y : ∀ i, Y i ↦ W (fun i ↦ (y i).1))
-            (fun i (u : Y' i) ↦ ⟨u.1.1, Finset.mem_image_of_mem Subtype.val u.2⟩)
-        have hdpr : Function.partitionRank (fun y : ∀ i, Y i ↦ W (fun i ↦ (y i).1)) ≤
+        have hp : Function.partitionRank (fun y : ∀ i, Y' i ↦ W_res (fun i ↦ (y i).val)) ≤
+            Function.partitionRank (fun y : ∀ i, Y i ↦ W (fun i ↦ (y i).val)) :=
+          Function.partitionRank_comp_le (fun y : ∀ i, Y i ↦ W (fun i ↦ (y i).val))
+            (fun i (u : Y' i) ↦ ⟨u.val.val, Finset.mem_image_of_mem Subtype.val u.property⟩)
+        have hdpr : Function.partitionRank (fun y : ∀ i, Y i ↦ W (fun i ↦ (y i).val)) ≤
             disjointPartitionRank W :=
           le_disjointPartitionRank_iff.mpr ⟨Y, hY_disj, le_rfl⟩
         exact hp.trans (hdpr.trans hW_dpr)
-      have hPY'_le : Function.partitionRank (fun y : ∀ i, Y' i ↦ P' (fun i ↦ (y i).1)) ≤ N :=
-        (Function.partitionRank_comp_le P' (fun i (u : Y' i) ↦ u.1)).trans hP'_pr
-      have hsub_eq : (fun y : ∀ i, Y' i ↦ W' (fun i ↦ (y i).1)) =
-          (fun y : ∀ i, Y' i ↦ W_res (fun i ↦ (y i).1)) -
-            (fun y : ∀ i, Y' i ↦ P' (fun i ↦ (y i).1)) := rfl
+      have hPY'_le : Function.partitionRank (fun y : ∀ i, Y' i ↦ P' (fun i ↦ (y i).val)) ≤ N :=
+        (Function.partitionRank_comp_le P' (fun i (u : Y' i) ↦ u.val)).trans hP'_pr
+      have hsub_eq : (fun y : ∀ i, Y' i ↦ W' (fun i ↦ (y i).val)) =
+          (fun y : ∀ i, Y' i ↦ W_res (fun i ↦ (y i).val)) -
+            (fun y : ∀ i, Y' i ↦ P' (fun i ↦ (y i).val)) := rfl
       rw [hsub_eq]
       exact (partitionRank_sub_le _ _).trans (Nat.add_le_add hWY'_le hPY'_le)
     · intro J hiJ hIJ hJd y' hy'_inj
@@ -1170,27 +1136,27 @@ private lemma eliminate_single_slice_disjoint {d : ℕ} (hd : 3 ≤ d)
         have instFinSubB : Fintype {b : β // b ∉ Set.range y'} := Fintype.ofFinite _
         have hspec := Classical.choose_spec (hw_stop y' hy'_inj)
         have hsl_eq : (fun z : Fin I.card → {b : β // b ∉ Set.range y'} ↦
-              subTensorSlice W' I y' (fun k ↦ (z k).1)) =
+              subTensorSlice W' I y' (fun k ↦ (z k).val)) =
             fun z : Fin I.card → {b : β // b ∉ Set.range y'} ↦
-              (subTensorSlice W I (fun j ↦ (y' j).1) -
+              (subTensorSlice W I (fun j ↦ (y' j).val) -
                 ∑ u : Fin r, (Classical.choose (hw_stop y' hy'_inj)) u •
                   subTensorSlice W I (w u))
-                (fun k ↦ (z k).1.1) := by
+                (fun k ↦ (z k).val.val) := by
           funext z
-          have h1 := subTensorSlice_comp_map Subtype.val W I y' (fun k ↦ (z k).1)
+          have h1 := subTensorSlice_comp_map Subtype.val W I y' (fun k ↦ (z k).val)
           rw [subTensorSlice_apply] at h1
           rw [subTensorSlice_apply]
           simp only [W', P', termP, Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
           refine congrArg₂ (· - ·) h1 ?_
           refine Finset.sum_congr rfl fun u _ ↦ congrArg₂ (· * ·) ?_ ?_
           · have hy'_eq : (fun j : ↥Iᶜ ↦
-                subTensorMerge (X := fun _ ↦ β) I y' (fun k ↦ (z k).1) j.1) = y' :=
-              funext fun j ↦ subTensorMerge_compl (X := fun _ ↦ β) I y' (fun k ↦ (z k).1) j
+                subTensorMerge (X := fun _ ↦ β) I y' (fun k ↦ (z k).val) j.val) = y' :=
+              funext fun j ↦ subTensorMerge_compl (X := fun _ ↦ β) I y' (fun k ↦ (z k).val) j
             rw [hy'_eq]
             simp [f_coef, hy'_inj]
           · refine congrArg (subTensorSlice W I (w u)) (funext fun k ↦ ?_)
             exact congrArg Subtype.val
-              (subTensorMerge_orderIso (X := fun _ ↦ β) I y' (fun k0 ↦ (z k0).1) k)
+              (subTensorMerge_orderIso (X := fun _ ↦ β) I y' (fun k0 ↦ (z k0).val) k)
         rw [hsl_eq]
         exact hspec.trans (le_max_left (G_at 0) _)
       · intro y' hy'_inj
@@ -1314,7 +1280,7 @@ private lemma eliminate_all_layers_disjoint {d : ℕ} (hd : 3 ≤ d)
             ∀ y : ↥Jᶜ → β, Function.Injective y →
               essentialPartitionRank
                 (fun z : Fin J.card → {a : β // a ∉ Set.range y} ↦
-                  subTensorSlice W' J y (fun k0 ↦ (z k0).1)) ≤ L_out) →
+                  subTensorSlice W' J y (fun k0 ↦ (z k0).val)) ≤ L_out) →
           essentialPartitionRank W' ≤ E_next) →
         ∀ {K : Type u} [Field K] {α : Type v} [Fintype α] (T : (Fin d → α) → K),
           disjointPartitionRank T ≤ M_init →
@@ -1348,7 +1314,7 @@ private lemma eliminate_all_layers_disjoint {d : ℕ} (hd : 3 ≤ d)
           ∀ y : ↥Jᶜ → β₁, Function.Injective y →
             essentialPartitionRank
               (fun z : Fin J.card → {a : β₁ // a ∉ Set.range y} ↦
-                subTensorSlice W₁ J y (fun k0 ↦ (z k0).1)) ≤ L₁) →
+                subTensorSlice W₁ J y (fun k0 ↦ (z k0).val)) ≤ L₁) →
         essentialPartitionRank W₁ ≤ E_next + Eadd₂ := fun W₁ hW₁_dpr hW₁_gt ↦ by
       refine hLayer (fun W₂ hInv₂ ↦ hNext W₂ hInv₂.1 fun J hiJ hJge hJle y hy ↦ ?_) W₁
         ⟨hW₁_dpr, fun J hiJ hIJ hJd y hy ↦ hW₁_gt J hiJ (by omega) hJd y hy,
@@ -1406,27 +1372,27 @@ theorem exists_essentialPartitionRank_bound_of_disjointPartitionRank {d : ℕ} (
               ∀ y : ↥Jᶜ → β₁, Function.Injective y →
                 essentialPartitionRank
                   (fun z : Fin J.card → {a : β₁ // a ∉ Set.range y} ↦
-                    subTensorSlice W' J y (fun k0 ↦ (z k0).1)) ≤ L_out) →
+                    subTensorSlice W' J y (fun k0 ↦ (z k0).val)) ≤ L_out) →
             essentialPartitionRank W' ≤ E_base := by
           intro K₁ _ β₁ _ W' hW'_dpr hW'_sl
           refine essentialPartitionRank_le_of_disjoint_flattening (by omega) R W' fun X hX ↦ ?_
-          have hWX_pr : Function.partitionRank (fun x : ∀ i, X i ↦ W' (fun i ↦ (x i).1)) ≤
+          have hWX_pr : Function.partitionRank (fun x : ∀ i, X i ↦ W' (fun i ↦ (x i).val)) ≤
               L_star := by
-            have h1 : Function.partitionRank (fun x : ∀ i, X i ↦ W' (fun i ↦ (x i).1)) ≤
+            have h1 : Function.partitionRank (fun x : ∀ i, X i ↦ W' (fun i ↦ (x i).val)) ≤
                 disjointPartitionRank W' :=
               le_disjointPartitionRank_iff.mpr ⟨X, hX, le_rfl⟩
             exact (h1.trans hW'_dpr).trans ((le_max_left M_out L_out).trans (le_max_right 1 _))
           have hWX_sl : ∀ (J : Finset (Fin d)), (⟨0, by omega⟩ : Fin d) ∈ J →
               2 ≤ J.card → J.card ≤ d - 1 →
-              ∀ y : ∀ j : ↥Jᶜ, X j.1,
+              ∀ y : ∀ j : ↥Jᶜ, X j.val,
                 Function.partitionRank
-                  (subTensorSlice (fun x : ∀ i, X i ↦ W' (fun i ↦ (x i).1)) J y) ≤ L_star := by
+                  (subTensorSlice (fun x : ∀ i, X i ↦ W' (fun i ↦ (x i).val)) J y) ≤ L_star := by
             intro J hiJ hJ2 hJd y
             obtain ⟨hy_inj, hle⟩ := partitionRank_subTensorSlice_disjoint_le W' hX J y
             have h2 := hW'_sl J hiJ (by omega) hJd _ hy_inj
             exact (hle.trans h2).trans ((le_max_right M_out L_out).trans (le_max_right 1 _))
           exact BlockElimination.zero_anchored_flattening_bound (by omega)
-            (fun x : ∀ i, X i ↦ W' (fun i ↦ (x i).1)) (le_max_left 1 _) hWX_pr hWX_sl
+            (fun x : ∀ i, X i ↦ W' (fun i ↦ (x i).val)) (le_max_left 1 _) hWX_pr hWX_sl
         have hT_epr : essentialPartitionRank T ≤ E_base + E_add := hElim hEnd T hdpr_le
         omega
       choose rawE hrawE using hraw

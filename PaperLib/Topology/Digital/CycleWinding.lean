@@ -10,6 +10,12 @@ This module establishes the discrete winding-degree and covering-lift obstructio
 `SimpleGraph.cycleGraph l` for Boxer digital homotopy: pointed Boxer contractibility of `C_4`,
 discrete winding sums and homotopy lifting to `intLineGraph` proving non-contractibility of `C_l`
 for all `l ≥ 5`, the `C_4` diagonal-evasion witness, and separation / thinning witnesses.
+
+## References
+
+* Sang-Eon Han, *Digital $k$-continuity, digital $k$-isomorphism, local $k$-isomorphism, radius
+  $2$-local $k$-isomorphism, and digital $k$-homotopy*, arXiv:2309.02960 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section
@@ -41,10 +47,10 @@ private lemma digitalContinuous_c4ContractStep :
 
 private lemma isPointedDigitalContractible_cycleGraph_four_zero :
     (cycleGraph 4).IsPointedBoxerContractible 0 := by
-  let H : Fin 4 → Set.Icc (0 : ℤ) 2 → Fin 4 := fun x t ↦ c4ContractHom x t.1
-  have hicc : ∀ z : Set.Icc (0 : ℤ) 2, z.1 = 0 ∨ z.1 = 1 ∨ z.1 = 2 := fun z ↦ by
-    have hz0 := z.2.1
-    have hz2 : z.1 ≤ 2 := by simpa using z.2.2
+  let H : Fin 4 → Set.Icc (0 : ℤ) 2 → Fin 4 := fun x t ↦ c4ContractHom x t.val
+  have hicc : ∀ z : Set.Icc (0 : ℤ) 2, z.val = 0 ∨ z.val = 1 ∨ z.val = 2 := fun z ↦ by
+    have hz0 := z.property.1
+    have hz2 : z.val ≤ 2 := by simpa using z.property.2
     omega
   refine ⟨2, by decide, H, fun x ↦ rfl, fun x ↦ rfl, fun t ↦ ?_,
     fun x s t hst ↦ ?_, fun t x hx ↦ ?_⟩
@@ -271,12 +277,12 @@ def cycleHomotopyLiftAt {l m : ℕ} [NeZero l] (H : Fin l → Set.Icc (0 : ℤ) 
 `H : Fin l → [0, m]_ℤ → Fin l` and initial lift `a₀ : ℤ`. -/
 def cycleHomotopyLift {l m : ℕ} [NeZero l] (H : Fin l → Set.Icc (0 : ℤ) m → Fin l)
     (a₀ : ℤ) (i : Fin (l + 1)) (t : Set.Icc (0 : ℤ) m) : ℤ :=
-  cycleHomotopyLiftAt H a₀ t.1.natAbs i
+  cycleHomotopyLiftAt H a₀ t.val.natAbs i
 
 /-- Definitional expansion of `SimpleGraph.cycleHomotopyLift`. -/
 lemma cycleHomotopyLift_def {l m : ℕ} [NeZero l] (H : Fin l → Set.Icc (0 : ℤ) m → Fin l)
     (a₀ : ℤ) (i : Fin (l + 1)) (t : Set.Icc (0 : ℤ) m) :
-    cycleHomotopyLift H a₀ i t = cycleHomotopyLiftAt H a₀ t.1.natAbs i :=
+    cycleHomotopyLift H a₀ i t = cycleHomotopyLiftAt H a₀ t.val.natAbs i :=
   rfl
 
 private lemma cycleHomotopyLiftAt_mod_and_step {l m : ℕ} [NeZero l] (hl : 5 ≤ l)
@@ -408,7 +414,7 @@ theorem cycleHomotopyLift_endpoint_invariant {l m : ℕ} [NeZero l]
         linarith
       · simp only [hk, ↓reduceDIte]
         exact ih
-  simpa [cycleHomotopyLift, cycleHomotopyLiftAt] using hnat t.1.natAbs
+  simpa [cycleHomotopyLift, cycleHomotopyLiftAt] using hnat t.val.natAbs
 
 /-- Spatial step bound `|Htilde i.succ t - Htilde i.castSucc t| ≤ 1` for the lifted homotopy
 when `5 ≤ l`. -/
@@ -418,11 +424,11 @@ theorem cycleHomotopyLift_abs_spatial_step_le_one {l m : ℕ} [NeZero l] (hl : 5
     (htm : ∀ x, (digitalIntervalGraph 0 m).DigitalContinuous (cycleGraph l) (H x))
     (a₀ : ℤ) (i : Fin l) (t : Set.Icc (0 : ℤ) m) :
     |cycleHomotopyLift H a₀ i.succ t - cycleHomotopyLift H a₀ i.castSucc t| ≤ 1 := by
-  have ht_le : t.1.natAbs ≤ m := by have h0 := t.2.1; have hm := t.2.2; omega
-  have hstep := (cycleHomotopyLiftAt_mod_and_step hl hsp htm a₀ t.1.natAbs
+  have ht_le : t.val.natAbs ≤ m := by have h0 := t.property.1; have hm := t.property.2; omega
+  have hstep := (cycleHomotopyLiftAt_mod_and_step hl hsp htm a₀ t.val.natAbs
     (by exact_mod_cast ht_le)).2 i
-  change |cycleHomotopyLiftAt H a₀ t.1.natAbs i.succ -
-      cycleHomotopyLiftAt H a₀ t.1.natAbs i.castSucc| ≤ 1
+  change |cycleHomotopyLiftAt H a₀ t.val.natAbs i.succ -
+      cycleHomotopyLiftAt H a₀ t.val.natAbs i.castSucc| ≤ 1
   rw [hstep]
   exact abs_cycleStepDelta_le_one _ _
 
@@ -435,10 +441,10 @@ theorem cycleHomotopyLift_dvd {l m : ℕ} [NeZero l] (hl : 5 ≤ l)
     {a₀ : ℤ} (ha₀ : (l : ℤ) ∣ a₀ - (H 0 ⟨0, by simp⟩).val)
     (i : Fin (l + 1)) (t : Set.Icc (0 : ℤ) m) :
     (l : ℤ) ∣ (cycleHomotopyLift H a₀ i t - (H (Fin.ofNat l i.val) t).val) := by
-  have ht_le : t.1.natAbs ≤ m := by have h0 := t.2.1; have hm := t.2.2; omega
-  have hpt : (⟨(t.1.natAbs : ℤ), Int.natCast_nonneg _, by exact_mod_cast ht_le⟩ :
-      Set.Icc (0 : ℤ) m) = t := Subtype.ext (Int.natAbs_of_nonneg t.2.1)
-  have hmod := (cycleHomotopyLiftAt_mod_and_step hl hsp htm a₀ t.1.natAbs
+  have ht_le : t.val.natAbs ≤ m := by have h0 := t.property.1; have hm := t.property.2; omega
+  have hpt : (⟨(t.val.natAbs : ℤ), Int.natCast_nonneg _, by exact_mod_cast ht_le⟩ :
+      Set.Icc (0 : ℤ) m) = t := Subtype.ext (Int.natAbs_of_nonneg t.property.1)
+  have hmod := (cycleHomotopyLiftAt_mod_and_step hl hsp htm a₀ t.val.natAbs
     (by exact_mod_cast ht_le)).1 i
   have hadd := dvd_add hmod ha₀
   rw [hpt] at hadd
@@ -491,18 +497,19 @@ theorem cycleHomotopyLift_temporal_digitalContinuous {l m : ℕ} [NeZero l]
   rw [digitalContinuous_iff]
   intro s t hst
   rw [digitalIntervalGraph_adj] at hst
-  have hs0 := s.2.1; have hsm := s.2.2; have ht0 := t.2.1; have htm := t.2.2
-  have hstep : ∀ u v : Set.Icc (0 : ℤ) m, v.1 = u.1 + 1 →
+  have hs0 := s.property.1; have hsm := s.property.2; have ht0 := t.property.1; have htm :=
+      t.property.2
+  have hstep : ∀ u v : Set.Icc (0 : ℤ) m, v.val = u.val + 1 →
       cycleHomotopyLift H a₀ i u = cycleHomotopyLift H a₀ i v ∨
         intLineGraph.Adj (cycleHomotopyLift H a₀ i u) (cycleHomotopyLift H a₀ i v) := by
     intro u v huv
-    have hu0 := u.2.1; have hv0 := v.2.1; have hvm := v.2.2
-    have hnat : v.1.natAbs = u.1.natAbs + 1 := by omega
-    have hk_le : (u.1.natAbs + 1 : ℤ) ≤ m := by omega
+    have hu0 := u.property.1; have hv0 := v.property.1; have hvm := v.property.2
+    have hnat : v.val.natAbs = u.val.natAbs + 1 := by omega
+    have hk_le : (u.val.natAbs + 1 : ℤ) ≤ m := by omega
     have hdiff : cycleHomotopyLift H a₀ i v - cycleHomotopyLift H a₀ i u =
         cycleStepDelta
-          (H (Fin.ofNat l i.val) ⟨u.1.natAbs, Int.natCast_nonneg _, by omega⟩)
-          (H (Fin.ofNat l i.val) ⟨u.1.natAbs + 1, by omega, hk_le⟩) := by
+          (H (Fin.ofNat l i.val) ⟨u.val.natAbs, Int.natCast_nonneg _, by omega⟩)
+          (H (Fin.ofNat l i.val) ⟨u.val.natAbs + 1, by omega, hk_le⟩) := by
       simp only [cycleHomotopyLift_def, hnat, cycleHomotopyLiftAt, hk_le, ↓reduceDIte]; ring
     exact intLineGraph_adj_or_eq_of_abs_le_one (by
       rw [abs_sub_comm, hdiff]; exact abs_cycleStepDelta_le_one _ _)
@@ -527,13 +534,13 @@ theorem cycleMapDeg_eq_of_isBoxerHomotopic {l : ℕ} [NeZero l] (hl : 5 ≤ l)
     simp [cycleMapWindingSum_def, h0]
   have hsum_m : cycleHomotopyLift H 0 (Fin.last l) ⟨m, by simp⟩ -
       cycleHomotopyLift H 0 0 ⟨m, by simp⟩ = cycleMapWindingSum g := by
-    have hm_nat : ((⟨m, by simp⟩ : Set.Icc (0 : ℤ) m).1).natAbs = m := Int.natAbs_natCast m
+    have hm_nat : ((⟨m, by simp⟩ : Set.Icc (0 : ℤ) m).val).natAbs = m := Int.natAbs_natCast m
     have hstep := (cycleHomotopyLiftAt_mod_and_step hl hsp htm 0 m le_rfl).2
     rw [← sum_fin_succ_sub_castSucc (fun i ↦ cycleHomotopyLift H 0 i ⟨m, by simp⟩),
       cycleMapWindingSum_def]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    change cycleHomotopyLiftAt H 0 ((⟨m, by simp⟩ : Set.Icc (0 : ℤ) m).1).natAbs i.succ -
-        cycleHomotopyLiftAt H 0 ((⟨m, by simp⟩ : Set.Icc (0 : ℤ) m).1).natAbs i.castSucc = _
+    change cycleHomotopyLiftAt H 0 ((⟨m, by simp⟩ : Set.Icc (0 : ℤ) m).val).natAbs i.succ -
+        cycleHomotopyLiftAt H 0 ((⟨m, by simp⟩ : Set.Icc (0 : ℤ) m).val).natAbs i.castSucc = _
     rw [hm_nat, hstep i, fin_ofNat_add_one (by omega), fin_ofNat_val_self, hm', hm']
   have hinv := cycleHomotopyLift_endpoint_invariant H 0 ⟨m, by simp⟩
   have hws : cycleMapWindingSum f = cycleMapWindingSum g := by linarith
@@ -623,10 +630,10 @@ theorem exists_isBoxerHomotopic_not_isPointedBoxerHomotopic :
         ¬ (⊤ : SimpleGraph (Fin 2)).IsPointedBoxerHomotopic
           (⊤ : SimpleGraph (Fin 2)) x₀ y₀ f g := by
   refine ⟨0, 0, fun _ ↦ 0, fun _ ↦ 1, ?_, ?_⟩
-  · refine ⟨1, Nat.one_pos, fun _ t ↦ if t.1 = 0 then 0 else 1,
+  · refine ⟨1, Nat.one_pos, fun _ t ↦ if t.val = 0 then 0 else 1,
       fun _ ↦ by simp, fun _ ↦ by simp, fun t ↦ ?_, fun _ s t hst ↦ ?_⟩
-    · by_cases ht : t.1 = 0 <;> simp [ht]
-    · by_cases hs : s.1 = 0 <;> by_cases ht : t.1 = 0
+    · by_cases ht : t.val = 0 <;> simp [ht]
+    · by_cases hs : s.val = 0 <;> by_cases ht : t.val = 0
       · simp [hs, ht]
       · right; simp [hs, ht]
       · right; simp [hs, ht]
@@ -643,10 +650,10 @@ theorem exists_isPointedBoxerHomotopic_not_isDigitalHomotopicRel :
       (⊤ : SimpleGraph (Fin 2)).IsPointedBoxerHomotopic (⊤ : SimpleGraph (Fin 2)) x₀ y₀ f g ∧
         ¬ (⊤ : SimpleGraph (Fin 2)).IsDigitalHomotopicRel (⊤ : SimpleGraph (Fin 2)) A f g := by
   refine ⟨0, 0, {0, 1}, id, fun _ ↦ 0, ?_, ?_⟩
-  · refine ⟨1, Nat.one_pos, fun x t ↦ if t.1 = 0 then x else 0,
+  · refine ⟨1, Nat.one_pos, fun x t ↦ if t.val = 0 then x else 0,
       fun _ ↦ by simp, fun _ ↦ by simp, fun t ↦ ?_, fun x s t _ ↦ ?_, fun t ↦ by simp⟩
-    · by_cases ht : t.1 = 0 <;> simp [ht]
-    · fin_cases x <;> by_cases hs : s.1 = 0 <;> by_cases ht : t.1 = 0 <;> simp [hs, ht]
+    · by_cases ht : t.val = 0 <;> simp [ht]
+    · fin_cases x <;> by_cases hs : s.val = 0 <;> by_cases ht : t.val = 0 <;> simp [hs, ht]
   · rintro ⟨m, _, H, _, _, _, _, hrel⟩
     have h10 : (1 : Fin 2) = 0 := (hrel ⟨0, by simp⟩ 1 (by simp)).2
     exact absurd h10 (by decide)
@@ -678,22 +685,22 @@ theorem isStrongDigitalDeformationRetractablePoint_pathGraph_last (n : ℕ) :
         have ha_lt : a.val < n + 2 := a.isLt; omega
       have hap : a = p_prev := Fin.ext (by simpa [p_prev] using hav)
       left; ext; simp [r, hb, hap, hp_ne]
-    · right; change (pathGraph (n + 2)).Adj (r a).1 (r b).1
+    · right; change (pathGraph (n + 2)).Adj (r a).val (r b).val
       simp only [r, ha, hb, ↓reduceDIte]; exact pathGraph_adj.mpr hab
-  have hr_ret : ∀ a : ({p_last}ᶜ : Set (Fin (n + 2))), r a.1 = a := fun a ↦ by
-    have ha : a.1 ≠ p_last := a.2; simp [r, ha]
-  refine ⟨r, hr_cont, hr_ret, 1, Nat.one_pos, fun i t ↦ if t.1 = 0 then (r i).1 else i,
+  have hr_ret : ∀ a : ({p_last}ᶜ : Set (Fin (n + 2))), r a.val = a := fun a ↦ by
+    have ha : a.val ≠ p_last := a.property; simp [r, ha]
+  refine ⟨r, hr_cont, hr_ret, 1, Nat.one_pos, fun i t ↦ if t.val = 0 then (r i).val else i,
     fun _ ↦ by simp, fun _ ↦ by simp, fun t ↦ ?_, fun i s t _ ↦ ?_, fun t a ha ↦ ?_⟩
-  · by_cases ht : t.1 = 0
+  · by_cases ht : t.val = 0
     · simpa [ht] using ((Embedding.induce {p_last}ᶜ).toHom.digitalContinuous).comp hr_cont
     · simpa [ht] using digitalContinuous_id (pathGraph (n + 2))
   · by_cases hi : i = p_last
     · have hadj : (pathGraph (n + 2)).Adj p_prev p_last := by
         rw [pathGraph_adj]; left; simp [p_prev, p_last]
-      by_cases hs : s.1 = 0 <;> by_cases ht : t.1 = 0 <;> simp [r, hi, hs, ht, hadj, hadj.symm]
+      by_cases hs : s.val = 0 <;> by_cases ht : t.val = 0 <;> simp [r, hi, hs, ht, hadj, hadj.symm]
     · simp [r, hi]
   · have hne : a ≠ p_last := ha
     refine ⟨?_, by simp [r, hne]⟩
-    by_cases ht : t.1 = 0 <;> simp [r, hne, ht]
+    by_cases ht : t.val = 0 <;> simp [r, hne, ht]
 
 end SimpleGraph

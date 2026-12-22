@@ -431,7 +431,7 @@ lemma restrictStalkAddEquiv_germ_top (U : X.Opens) (u : U.toScheme) (N : X.Modul
     {V : X.Opens} (hUV : U ≤ V) (t : Γ(N, V)) :
     restrictStalkAddEquiv U.ι u N ((N.restrict U.ι).presheaf.germ ⊤ u (Opens.mem_top u)
         (N.presheaf.map (homOfLE (U.ι_image_top.trans_le hUV)).op t)) =
-      N.presheaf.germ V (U.ι u) (hUV u.2) t :=
+      N.presheaf.germ V (U.ι u) (hUV u.property) t :=
   (ConcreteCategory.congr_hom (germ_restrictStalkNatIso_hom_app U.ι u N
     (U := ⊤) (Opens.mem_top u)) _).trans
     (N.presheaf.germ_res_apply (homOfLE (U.ι_image_top.trans_le hUV))

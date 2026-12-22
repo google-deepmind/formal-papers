@@ -110,8 +110,8 @@ $\lfloor D + E \rfloor = \lfloor D \rfloor + E$. -/
 theorem floor_add_toRealWeilDivisor (D : RealWeilDivisor P) (E : WeilDivisor P) :
     (D + WeilDivisor.toRealWeilDivisor E).floor = D.floor + E :=
   Finsupp.ext fun x ↦ by
-    rw [floor_apply, Finsupp.coe_add, Pi.add_apply, WeilDivisor.toRealWeilDivisor_apply,
-      Int.floor_add_intCast, Finsupp.coe_add, Pi.add_apply, floor_apply]
+    rw [floor_apply, FunLike.coe_add, Pi.add_apply, WeilDivisor.toRealWeilDivisor_apply,
+      Int.floor_add_intCast, FunLike.coe_add, Pi.add_apply, floor_apply]
 
 /-- Monotonicity of `RealWeilDivisor.floor`. -/
 theorem floor_mono : Monotone (floor : RealWeilDivisor P → WeilDivisor P) := fun _ _ h x ↦ by
@@ -141,11 +141,11 @@ lemma roundUp_single (x : P) (r : ℝ) : roundUp (Finsupp.single x r) = Finsupp.
 
 /-- Negation duality $\lceil -D \rceil = -\lfloor D \rfloor$ for $\mathbb{R}$-Weil divisors. -/
 theorem roundUp_neg (D : RealWeilDivisor P) : (-D).roundUp = -D.floor :=
-  Finsupp.ext fun x ↦ by rw [roundUp_apply, Finsupp.coe_neg, Pi.neg_apply, Int.ceil_neg]; rfl
+  Finsupp.ext fun x ↦ by rw [roundUp_apply, FunLike.coe_neg, Pi.neg_apply, Int.ceil_neg]; rfl
 
 /-- Negation duality $\lfloor -D \rfloor = -\lceil D \rceil$ for $\mathbb{R}$-Weil divisors. -/
 theorem floor_neg (D : RealWeilDivisor P) : (-D).floor = -D.roundUp :=
-  Finsupp.ext fun x ↦ by rw [floor_apply, Finsupp.coe_neg, Pi.neg_apply, Int.floor_neg]; rfl
+  Finsupp.ext fun x ↦ by rw [floor_apply, FunLike.coe_neg, Pi.neg_apply, Int.floor_neg]; rfl
 
 /-- Compatibility of `RealWeilDivisor.roundUp` with `RatWeilDivisor.roundUp`. -/
 @[simp, grind =]
@@ -178,7 +178,7 @@ $\mathbb{R}$-Weil divisors. -/
 theorem toRealWeilDivisor_floor_add_fract (D : RealWeilDivisor P) :
     WeilDivisor.toRealWeilDivisor D.floor + D.fract = D :=
   Finsupp.ext fun x ↦ by
-    rw [Finsupp.coe_add, Pi.add_apply, WeilDivisor.toRealWeilDivisor_apply, floor_apply,
+    rw [FunLike.coe_add, Pi.add_apply, WeilDivisor.toRealWeilDivisor_apply, floor_apply,
       fract_apply, Int.floor_add_fract]
 
 /-- The fractional part $\{D\}$ of any $\mathbb{R}$-Weil divisor is a boundary. -/
@@ -235,7 +235,7 @@ lemma excessPart_def (D : RealWeilDivisor P) : excessPart D = D - D.minOnePart :
 /-- Coefficientwise evaluation of `RealWeilDivisor.excessPart`. -/
 @[simp, grind =]
 lemma excessPart_apply (D : RealWeilDivisor P) (x : P) : D.excessPart x = D x - min (D x) 1 := by
-  rw [excessPart_def, Finsupp.coe_sub, Pi.sub_apply, minOnePart_apply]
+  rw [excessPart_def, FunLike.coe_sub, Pi.sub_apply, minOnePart_apply]
 
 /-- Canonical decomposition $D^{\le 1} + (D - D^{\le 1}) = D$. -/
 @[simp, grind =]
@@ -244,7 +244,7 @@ theorem minOnePart_add_excessPart (D : RealWeilDivisor P) : D.minOnePart + D.exc
 
 /-- The excess part $D - D^{\le 1}$ of any $\mathbb{R}$-Weil divisor is effective. -/
 theorem excessPart_nonneg (D : RealWeilDivisor P) : 0 ≤ D.excessPart := fun x ↦ by
-  rw [Finsupp.coe_zero, Pi.zero_apply, excessPart_apply, sub_nonneg]
+  rw [FunLike.coe_zero, Pi.zero_apply, excessPart_apply, sub_nonneg]
   exact min_le_left _ _
 
 /-- The excess part vanishes if and only if $D$ is a subboundary. -/
@@ -319,7 +319,7 @@ theorem isBoundary_sub_of_isReducedDivisor_le {S D : RealWeilDivisor P}
   rw [isBoundary_iff] at hD ⊢
   rw [isReducedDivisor_iff] at hS
   intro x
-  rw [Finsupp.coe_sub, Pi.sub_apply]
+  rw [FunLike.coe_sub, Pi.sub_apply]
   refine ⟨sub_nonneg.mpr (hSD x), ?_⟩
   rcases hS x with hx0 | hx1
   · rw [hx0, sub_zero]; exact (hD x).2
@@ -335,7 +335,7 @@ theorem disjoint_support_sub_of_isReducedDivisor_le {S D : RealWeilDivisor P}
   rw [isReducedDivisor_iff] at hS
   intro x hxS hxDS
   rw [Finsupp.mem_support_iff] at hxS hxDS
-  rw [Finsupp.coe_sub, Pi.sub_apply] at hxDS
+  rw [FunLike.coe_sub, Pi.sub_apply] at hxDS
   rcases hS x with hx0 | hx1
   · exact hxS hx0
   · have hDx : D x = 1 := le_antisymm (hD x).2 (hx1 ▸ hSD x)
@@ -763,15 +763,15 @@ theorem exists_rat_plt_tie_breaking {E J : Type*}
   have hΘ_real : RatWeilDivisor.toRealWeilDivisor ΘQ =
       RatWeilDivisor.toRealWeilDivisor Δ₀ - (t : ℝ) • RatWeilDivisor.toRealWeilDivisor P := by
     apply Finsupp.ext; intro j
-    rw [Finsupp.coe_sub, Pi.sub_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       RatWeilDivisor.toRealWeilDivisor_apply, RatWeilDivisor.toRealWeilDivisor_apply,
       RatWeilDivisor.toRealWeilDivisor_apply]
-    simp only [ΘQ, Finsupp.coe_sub, Pi.sub_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [ΘQ, FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       Rat.cast_sub, Rat.cast_mul]
   have hΘ_bdy : ΘQ.IsBoundary := by
     rw [RatWeilDivisor.isBoundary_iff] at hΔ₀ ⊢
     intro j
-    simp only [ΘQ, Finsupp.coe_sub, Pi.sub_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+    simp only [ΘQ, FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     by_cases hj : j ∈ P.support
     · exact ht_bdy j hj
     · rw [Finsupp.notMem_support_iff.mp hj, mul_zero, sub_zero]
@@ -925,11 +925,12 @@ scoped instance instNontrivialRealWeilDivisorFinTwo : Nontrivial (RealWeilDiviso
 /-- Coordinate multiplicity functional evaluating a divisor in `RealWeilDivisor (Fin 2)` at
 component `e : Fin 2`. -/
 @[expose]
-def finTwoCoordMult (e : Fin 2) : RealWeilDivisor (Fin 2) →ₗ[ℝ] ℝ :=
-  Finsupp.lapply e
+noncomputable def finTwoCoordMult (e : Fin 2) : RealWeilDivisor (Fin 2) →ₗ[ℝ] ℝ :=
+  FunLike.evalLinearMap ℝ (RealWeilDivisor (Fin 2)) e
 
 /-- Definitional unfolding of `finTwoCoordMult`. -/
-lemma finTwoCoordMult_def (e : Fin 2) : finTwoCoordMult e = Finsupp.lapply e := rfl
+lemma finTwoCoordMult_def (e : Fin 2) :
+    finTwoCoordMult e = FunLike.evalLinearMap ℝ (RealWeilDivisor (Fin 2)) e := rfl
 
 /-- Evaluation of `finTwoCoordMult` on a divisor in `RealWeilDivisor (Fin 2)`. -/
 @[simp, grind =]

@@ -6,13 +6,17 @@ module
 
 public import PaperLib.Analysis.AnalyticOMinimality.FractionalUnnesting
 public import PaperLib.ModelTheory.OMinimality.Basic
-public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
 
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Linear
+import Mathlib.Analysis.Analytic.Polynomial
 import TauCeti.Analysis.Analytic.Complexification.Weierstrass
 import TauCeti.Analysis.Polynomial.Order
 import TauCeti.Geometry.RealAlgebraic.CAD.Existence
@@ -159,9 +163,9 @@ private lemma rootMultiplicity_bounds_of_depressed {d : ℕ} (hd : 2 ≤ d) {e :
     exact (mul_eq_zero.mp hmul).resolve_left (by positivity)
   have hP_Xd : P = Polynomial.X ^ d := by rw [hP_eq, hu0, map_zero, sub_zero]
   have hj0_zero : e j₀ = 0 := by
-    have h1 : P.coeff j₀.1 = e j₀ := TauCeti.Polynomial.coeff_monicOfCoeff e j₀
+    have h1 : P.coeff j₀.val = e j₀ := TauCeti.Polynomial.coeff_monicOfCoeff e j₀
     rw [← h1, hP_Xd, Polynomial.coeff_X_pow]
-    simp [j₀.2.ne]
+    simp [j₀.isLt.ne]
   exact hj₀ hj0_zero
 
 /-- Explicit Tschirnhaus-shifted coefficients `tschirnhausCoeff d hd a` such that
@@ -169,8 +173,9 @@ private lemma rootMultiplicity_bounds_of_depressed {d : ℕ} (hd : 2 ≤ d) {e :
 the `(d - 1)`-th coefficient vanishes identically. -/
 private noncomputable def tschirnhausCoeff (d : ℕ) (hd : 2 ≤ d) (a : Fin d → ℝ) (k : Fin d) : ℝ :=
   let μ := -a ⟨d - 1, by omega⟩ / (d : ℝ)
-  (d.choose k.1 : ℝ) * μ ^ (d - k.1) +
-    ∑ j : Fin d, if k.1 ≤ j.1 then a j * (j.1.choose k.1 : ℝ) * μ ^ (j.1 - k.1) else 0
+  (d.choose k.val : ℝ) * μ ^ (d - k.val) +
+    ∑ j : Fin d,
+      if k.val ≤ j.val then a j * (j.val.choose k.val : ℝ) * μ ^ (j.val - k.val) else 0
 
 private lemma isTermFun_tschirnhausCoeff (d : ℕ) (hd : 2 ≤ d) (k : Fin d) :
     IsTermFun anStarFamily (fun a : Fin d → ℝ ↦ tschirnhausCoeff d hd a k) := by
@@ -179,12 +184,12 @@ private lemma isTermFun_tschirnhausCoeff (d : ℕ) (hd : 2 ≤ d) (k : Fin d) :
         fun a ↦ ((d : ℝ)⁻¹) * (-a ⟨d - 1, by omega⟩) := by ext a; ring
     rw [heq]
     exact (IsTermFun.const ((d : ℝ)⁻¹)).mul (IsTermFun.proj ⟨d - 1, by omega⟩).neg
-  refine ((IsTermFun.const (d.choose k.1 : ℝ)).mul (hμ.pow (d - k.1))).add
+  refine ((IsTermFun.const (d.choose k.val : ℝ)).mul (hμ.pow (d - k.val))).add
     (IsTermFun.finset_sum Finset.univ _ fun j _ ↦ ?_)
-  by_cases hkj : k.1 ≤ j.1
+  by_cases hkj : k.val ≤ j.val
   · simp only [hkj, ↓reduceIte]
-    exact (((IsTermFun.proj j).mul (IsTermFun.const (j.1.choose k.1 : ℝ))).mul
-      (hμ.pow (j.1 - k.1)))
+    exact (((IsTermFun.proj j).mul (IsTermFun.const (j.val.choose k.val : ℝ))).mul
+      (hμ.pow (j.val - k.val)))
   · simp only [hkj, ↓reduceIte]
     exact IsTermFun.zero
 
@@ -192,12 +197,13 @@ private lemma tschirnhausCoeff_pred_eq_zero (d : ℕ) (hd : 2 ≤ d) (a : Fin d 
     tschirnhausCoeff d hd a ⟨d - 1, by omega⟩ = 0 := by
   dsimp only [tschirnhausCoeff]
   have hsum : (∑ j : Fin d,
-      if d - 1 ≤ j.1 then a j * (j.1.choose (d - 1) : ℝ) *
-        (-a ⟨d - 1, by omega⟩ / (d : ℝ)) ^ (j.1 - (d - 1)) else 0) = a ⟨d - 1, by omega⟩ := by
+      if d - 1 ≤ j.val then a j * (j.val.choose (d - 1) : ℝ) *
+        (-a ⟨d - 1, by omega⟩ / (d : ℝ)) ^ (j.val - (d - 1)) else 0) = a ⟨d - 1, by omega⟩ := by
     rw [Finset.sum_eq_single ⟨d - 1, by omega⟩]
     · simp [Nat.choose_self]
     · intro j _ hne
-      have hjlt : ¬ (d - 1 ≤ j.1) := fun hle ↦ hne (Fin.ext (by have := j.2; dsimp only; omega))
+      have hjlt : ¬ (d - 1 ≤ j.val) :=
+        fun hle ↦ hne (Fin.ext (by have := j.isLt; dsimp only; omega))
       simp [hjlt]
     · intro hnotmem; exact False.elim (hnotmem (Finset.mem_univ _))
   rw [hsum]
@@ -215,29 +221,31 @@ private lemma eval_monicOfCoeff_tschirnhaus (d : ℕ) (hd : 2 ≤ d) (a : Fin d 
   set μ : ℝ := -a ⟨d - 1, by omega⟩ / (d : ℝ)
   rw [TauCeti.Polynomial.eval_monicOfCoeff, TauCeti.Polynomial.eval_monicOfCoeff]
   have hpow_d : (s + μ) ^ d =
-      s ^ d + ∑ k : Fin d, (d.choose k.1 : ℝ) * μ ^ (d - k.1) * s ^ k.1 := by
+      s ^ d + ∑ k : Fin d, (d.choose k.val : ℝ) * μ ^ (d - k.val) * s ^ k.val := by
     rw [add_pow, Finset.sum_range_succ, Nat.choose_self, Nat.sub_self, pow_zero, mul_one,
       Nat.cast_one, mul_one, add_comm, ← Fin.sum_univ_eq_sum_range]
     congr 1
     exact Finset.sum_congr rfl fun k _ ↦ by ring
   have hpow_j : ∀ j : Fin d,
-      a j * (s + μ) ^ j.1 =
+      a j * (s + μ) ^ j.val =
         ∑ k : Fin d,
-          (if k.1 ≤ j.1 then a j * (j.1.choose k.1 : ℝ) * μ ^ (j.1 - k.1) else 0) * s ^ k.1 := by
+          (if k.val ≤ j.val then
+            a j * (j.val.choose k.val : ℝ) * μ ^ (j.val - k.val) else 0) * s ^ k.val := by
     intro j
     rw [add_pow, Finset.mul_sum]
-    rw [Finset.sum_subset (s₁ := Finset.range (j.1 + 1)) (s₂ := Finset.range d)
-      (fun x hx ↦ Finset.mem_range.mpr (by have h := Finset.mem_range.mp hx; have := j.2; omega))
+    rw [Finset.sum_subset (s₁ := Finset.range (j.val + 1)) (s₂ := Finset.range d)
+      (fun x hx ↦ Finset.mem_range.mpr
+        (by have h := Finset.mem_range.mp hx; have := j.isLt; omega))
       (fun x _ hnot ↦ by
-        have hlt : ¬ (x ≤ j.1) := fun h ↦ hnot (Finset.mem_range.mpr (by omega))
-        have hch0 : j.1.choose x = 0 := Nat.choose_eq_zero_of_lt (by omega)
+        have hlt : ¬ (x ≤ j.val) := fun h ↦ hnot (Finset.mem_range.mpr (by omega))
+        have hch0 : j.val.choose x = 0 := Nat.choose_eq_zero_of_lt (by omega)
         simp [hch0])]
     rw [← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hkj : k.1 ≤ j.1
+    by_cases hkj : k.val ≤ j.val
     · simp only [hkj, ↓reduceIte]; ring
     · simp only [hkj, ↓reduceIte, zero_mul]
-      have hch0 : j.1.choose k.1 = 0 := Nat.choose_eq_zero_of_lt (by omega)
+      have hch0 : j.val.choose k.val = 0 := Nat.choose_eq_zero_of_lt (by omega)
       simp [hch0]
   rw [hpow_d]
   simp_rw [hpow_j, tschirnhausCoeff, add_mul, Finset.sum_add_distrib, Finset.sum_mul]
@@ -374,17 +382,17 @@ theorem exists_isTermFun_roots_monic (d : ℕ) (hd : 1 ≤ d) :
             exact (mul_eq_zero.mp hprod0).resolve_right hfacp.2
           obtain ⟨r, hr⟩ := hρ₀_cov (fun i ↦ T i p.1) (p.2 - p₀.2) hzero
           exact ⟨r, by dsimp only [ψ₀]; rw [hr]; ring⟩
-        choose δ M₀ ψ₀ hδ_pos hψ₀_term hψ₀_cov using fun p : Z ↦ hLocal p.1 p.2
+        choose δ M₀ ψ₀ hδ_pos hψ₀_term hψ₀_cov using fun p : Z ↦ hLocal p.val p.property
         obtain ⟨s, hs⟩ := hZ_compact.elim_finite_subcover
-          (fun p : Z ↦ Metric.ball p.1.1 (δ p) ×ˢ Metric.ball p.1.2 (δ p))
+          (fun p : Z ↦ Metric.ball p.val.1 (δ p) ×ˢ Metric.ball p.val.2 (δ p))
           (fun p ↦ Metric.isOpen_ball.prod Metric.isOpen_ball)
           (fun p hp ↦ Set.mem_iUnion.mpr
             ⟨⟨p, hp⟩, Metric.mem_ball_self (hδ_pos ⟨p, hp⟩), Metric.mem_ball_self (hδ_pos ⟨p, hp⟩)⟩)
-        let ι := Σ p : s, Fin (M₀ p.1)
+        let ι := Σ p : s, Fin (M₀ p.val)
         have hfin : Fintype ι := inferInstance
         let eqv : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
-        refine ⟨Fintype.card ι, fun idx ↦ ψ₀ (eqv idx).1.1 (eqv idx).2,
-          fun idx ↦ hψ₀_term (eqv idx).1.1 (eqv idx).2, fun e u he hdep hj0 hroot ↦ ?_⟩
+        refine ⟨Fintype.card ι, fun idx ↦ ψ₀ (eqv idx).1.val (eqv idx).2,
+          fun idx ↦ hψ₀_term (eqv idx).1.val (eqv idx).2, fun e u he hdep hj0 hroot ↦ ?_⟩
         have hu_Icc : u ∈ Set.Icc (-2 : ℝ) 2 :=
           abs_le.mp (abs_le_two_of_eval_monicOfCoeff_eq_zero he hroot)
         have hpZ : (e, u) ∈ Z := ⟨he, hu_Icc, hdep, hj0, hroot⟩
@@ -400,13 +408,13 @@ theorem exists_isTermFun_roots_monic (d : ℕ) (hd : 1 ≤ d) :
         have heq : μFun = fun a ↦ ((d : ℝ)⁻¹) * (-a ⟨d - 1, by omega⟩) := by ext a; ring
         rw [heq]; exact (IsTermFun.const ((d : ℝ)⁻¹)).mul (IsTermFun.proj ⟨d - 1, by omega⟩).neg
       let scaleM : Fin d → Bool → (Fin d → ℝ) → ℝ := fun j₀ σ c ↦
-        rootUnaryFun (d - j₀.1 - 1) (fun _ ↦ (if σ then (1 : ℝ) else -1) * c j₀)
+        rootUnaryFun (d - j₀.val - 1) (fun _ ↦ (if σ then (1 : ℝ) else -1) * c j₀)
       let scaleVec : Fin d → Bool → Fin d → (Fin d → ℝ) → ℝ := fun j₀ σ j c ↦
-        c j * (scaleM j₀ σ c)⁻¹ ^ (d - j.1)
+        c j * (scaleM j₀ σ c)⁻¹ ^ (d - j.val)
       have hscaleM_term : ∀ j₀ σ, IsTermFun anStarFamily (scaleM j₀ σ) := fun j₀ σ ↦
         ((IsTermFun.const (if σ then (1 : ℝ) else -1)).mul (IsTermFun.proj j₀)).root_anStar _
       have hscaleVec_term : ∀ j₀ σ j, IsTermFun anStarFamily (scaleVec j₀ σ j) := fun j₀ σ j ↦
-        (IsTermFun.proj j).mul ((hscaleM_term j₀ σ).inv_anStar.pow (d - j.1))
+        (IsTermFun.proj j).mul ((hscaleM_term j₀ σ).inv_anStar.pow (d - j.val))
       let ι := Option (Σ (j₀ : Fin d) (σ : Bool), Fin (M j₀ σ))
       have hfin : Fintype ι := inferInstance
       let eqv : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
@@ -442,7 +450,7 @@ theorem exists_isTermFun_roots_monic (d : ℕ) (hd : 1 ≤ d) :
           linarith
         · push Not at hzero
           rcases hzero with ⟨j₁, hj₁⟩
-          let g : Fin d → ℝ := fun j ↦ |c j| ^ (((d - j.1 : ℕ) : ℝ)⁻¹)
+          let g : Fin d → ℝ := fun j ↦ |c j| ^ (((d - j.val : ℕ) : ℝ)⁻¹)
           have hne_d : (Finset.univ : Finset (Fin d)).Nonempty :=
             ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
           obtain ⟨j₀, _, hj₀_max⟩ := Finset.exists_max_image Finset.univ g hne_d
@@ -450,8 +458,8 @@ theorem exists_isTermFun_roots_monic (d : ℕ) (hd : 1 ≤ d) :
           have hM_pos : 0 < g j₀ := hg1_pos.trans_le (hj₀_max j₁ (Finset.mem_univ j₁))
           have hcj0_ne : c j₀ ≠ 0 := by
             intro h0
-            have hpos_exp : (0 : ℝ) < ((d - j₀.1 : ℕ) : ℝ)⁻¹ := by
-              have hsub : 0 < d - j₀.1 := by omega
+            have hpos_exp : (0 : ℝ) < ((d - j₀.val : ℕ) : ℝ)⁻¹ := by
+              have hsub : 0 < d - j₀.val := by omega
               positivity
             have hg0 : g j₀ = 0 := by
               dsimp only [g]; rw [h0, abs_zero, Real.zero_rpow hpos_exp.ne']
@@ -463,7 +471,7 @@ theorem exists_isTermFun_roots_monic (d : ℕ) (hd : 1 ≤ d) :
             · simp [sgn, σ, hpos, abs_of_pos hpos]
             · have hneg : c j₀ < 0 := lt_of_le_of_ne (not_lt.mp hpos) hcj0_ne
               simp [sgn, σ, hpos, abs_of_neg hneg]
-          have hd_sub_eq : d - j₀.1 - 1 + 1 = d - j₀.1 := by omega
+          have hd_sub_eq : d - j₀.val - 1 + 1 = d - j₀.val := by omega
           have hscaleM_eq : scaleM j₀ σ c = g j₀ := by
             dsimp only [scaleM, g]
             rw [rootUnaryFun_of_pos _ (by rw [hsgn_abs]; exact abs_pos.mpr hcj0_ne),
@@ -476,19 +484,19 @@ theorem exists_isTermFun_roots_monic (d : ℕ) (hd : 1 ≤ d) :
             dsimp only [e, scaleVec]
             rw [hscaleM_eq, abs_mul, abs_pow, abs_inv, abs_of_pos hM_pos]
             have hle_g : g j ≤ g j₀ := hj₀_max j (Finset.mem_univ j)
-            have hpow_le : |c j| ≤ g j₀ ^ (d - j.1) := by
-              have hpow_g : g j ^ (d - j.1) = |c j| := by
+            have hpow_le : |c j| ≤ g j₀ ^ (d - j.val) := by
+              have hpow_g : g j ^ (d - j.val) = |c j| := by
                 dsimp only [g]
                 rw [← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _)]
-                have hne_exp : ((d - j.1 : ℕ) : ℝ) ≠ 0 := by
-                  have hsub : 0 < d - j.1 := by omega
+                have hne_exp : ((d - j.val : ℕ) : ℝ) ≠ 0 := by
+                  have hsub : 0 < d - j.val := by omega
                   positivity
                 rw [inv_mul_cancel₀ hne_exp, Real.rpow_one]
               rw [← hpow_g]
-              exact pow_le_pow_left₀ (Real.rpow_nonneg (abs_nonneg _) _) hle_g (d - j.1)
-            have hMpow_pos : 0 < g j₀ ^ (d - j.1) := pow_pos hM_pos (d - j.1)
+              exact pow_le_pow_left₀ (Real.rpow_nonneg (abs_nonneg _) _) hle_g (d - j.val)
+            have hMpow_pos : 0 < g j₀ ^ (d - j.val) := pow_pos hM_pos (d - j.val)
             rw [inv_pow]
-            calc |c j| * (g j₀ ^ (d - j.1))⁻¹ ≤ g j₀ ^ (d - j.1) * (g j₀ ^ (d - j.1))⁻¹ :=
+            calc |c j| * (g j₀ ^ (d - j.val))⁻¹ ≤ g j₀ ^ (d - j.val) * (g j₀ ^ (d - j.val))⁻¹ :=
                   mul_le_mul_of_nonneg_right hpow_le (inv_nonneg.mpr hMpow_pos.le)
               _ = 1 := mul_inv_cancel₀ hMpow_pos.ne'
           have he_dep : e ⟨d - 1, by omega⟩ = 0 := by
@@ -496,11 +504,11 @@ theorem exists_isTermFun_roots_monic (d : ℕ) (hd : 1 ≤ d) :
           have he_j0 : e j₀ = sgn := by
             dsimp only [e, scaleVec]
             rw [hscaleM_eq]
-            have hMpow : g j₀ ^ (d - j₀.1) = |c j₀| := by
+            have hMpow : g j₀ ^ (d - j₀.val) = |c j₀| := by
               dsimp only [g]
               rw [← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _)]
-              have hne_exp : ((d - j₀.1 : ℕ) : ℝ) ≠ 0 := by
-                have hsub : 0 < d - j₀.1 := by omega
+              have hne_exp : ((d - j₀.val : ℕ) : ℝ) ≠ 0 := by
+                have hsub : 0 < d - j₀.val := by omega
                 positivity
               rw [inv_mul_cancel₀ hne_exp, Real.rpow_one]
             rw [inv_pow, hMpow, ← hsgn_abs]
@@ -517,10 +525,10 @@ theorem exists_isTermFun_roots_monic (d : ℕ) (hd : 1 ≤ d) :
               intro j
               dsimp only [e, scaleVec]
               rw [hscaleM_eq, div_eq_mul_inv, mul_pow]
-              have hexp : d - j.1 + j.1 = d := Nat.sub_add_cancel j.2.le
-              calc c j * (g j₀)⁻¹ ^ (d - j.1) * (s ^ j.1 * (g j₀)⁻¹ ^ j.1)
-                  = c j * s ^ j.1 * ((g j₀)⁻¹ ^ (d - j.1) * (g j₀)⁻¹ ^ j.1) := by ring
-                _ = c j * s ^ j.1 * (g j₀)⁻¹ ^ d := by rw [← pow_add, hexp]
+              have hexp : d - j.val + j.val = d := Nat.sub_add_cancel j.isLt.le
+              calc c j * (g j₀)⁻¹ ^ (d - j.val) * (s ^ j.val * (g j₀)⁻¹ ^ j.val)
+                  = c j * s ^ j.val * ((g j₀)⁻¹ ^ (d - j.val) * (g j₀)⁻¹ ^ j.val) := by ring
+                _ = c j * s ^ j.val * (g j₀)⁻¹ ^ d := by rw [← pow_add, hexp]
             simp_rw [hterm, ← Finset.sum_mul]
             rw [div_eq_mul_inv, mul_pow, ← add_mul, hs_root, zero_mul]
           obtain ⟨i, hi⟩ := hψ_cov j₀ σ e (s / g j₀) he_cube he_dep he_j0 he_root
@@ -864,24 +872,6 @@ theorem hasIntervalComplexityLe_of_hasUniformConnectedCover_one {m : ℕ}
 
 /-! ### 3. Semialgebraic-Analytic Preimages and Finite-Fiber CAD Graphs -/
 
-private lemma analyticOnNhd_mvPolynomial_eval {p : ℕ} (q : MvPolynomial (Fin p) ℝ) :
-    AnalyticOnNhd ℝ (fun w : Fin p → ℝ ↦ MvPolynomial.eval w q) Set.univ := by
-  induction q using MvPolynomial.induction_on with
-  | C r =>
-    have heq : (fun w : Fin p → ℝ ↦ MvPolynomial.eval w (MvPolynomial.C r)) = fun _ ↦ r := by
-      ext w; simp
-    rw [heq]; exact analyticOnNhd_const
-  | add f g ihf ihg =>
-    have heq : (fun w : Fin p → ℝ ↦ MvPolynomial.eval w (f + g)) =
-        fun w ↦ MvPolynomial.eval w f + MvPolynomial.eval w g := by ext w; simp
-    rw [heq]; exact ihf.add ihg
-  | mul_X f i ihf =>
-    have heq : (fun w : Fin p → ℝ ↦ MvPolynomial.eval w (f * MvPolynomial.X i)) =
-        fun w ↦ MvPolynomial.eval w f * w i := by ext w; simp
-    rw [heq]
-    exact ihf.mul fun w _ ↦
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin p ↦ ℝ) i).analyticAt w
-
 /-- Pulling back a semialgebraic subset `S ⊆ ℝ^p` along a function `φ : (Fin n → ℝ) → (Fin p → ℝ)`
 real-analytic on `Real.unitCube n` yields a finite union of `Real.IsBasicAnalyticUnit`s. -/
 theorem isSemialgebraic_preimage_analytic_eq_finite_union_basic {n p : ℕ}
@@ -893,7 +883,7 @@ theorem isSemialgebraic_preimage_analytic_eq_finite_union_basic {n p : ℕ}
   classical
   obtain ⟨l, q, Φ, hSeq⟩ := hS.exists_eq_setOf_sign_eval
   have hq_an : ∀ j : Fin l, AnalyticOnNhd ℝ (fun z ↦ MvPolynomial.eval (φ z) (q j)) (unitCube n) :=
-    fun j ↦ (analyticOnNhd_mvPolynomial_eval (q j)).comp hφ (Set.mapsTo_univ _ _)
+    fun j ↦ (AnalyticOnNhd.eval_mvPolynomial (q j)).comp hφ (Set.mapsTo_univ _ _)
   let signs : Finset (Fin l → SignType) := Finset.univ.filter Φ
   let eqv : Fin signs.card ≃ signs := (Fintype.equivFinOfCardEq (Fintype.card_coe signs)).symm
   let cell : (Fin l → SignType) → Set (Fin n → ℝ) := fun σ ↦
@@ -940,7 +930,7 @@ theorem isSemialgebraic_preimage_analytic_eq_finite_union_basic {n p : ℕ}
           · simp [h]
           · simp [sign_pos h, not_lt.mpr h.le]
     exact hrec l (fun j z ↦ MvPolynomial.eval (φ z) (q j)) σ hq_an
-  refine ⟨signs.card, fun i ↦ cell (eqv i).1, fun i ↦ hcell_basic (eqv i).1, ?_⟩
+  refine ⟨signs.card, fun i ↦ cell (eqv i).val, fun i ↦ hcell_basic (eqv i).val, ?_⟩
   ext z
   simp only [Set.mem_ofPred_eq, Set.mem_iUnion, hSeq]
   constructor
@@ -951,8 +941,8 @@ theorem isSemialgebraic_preimage_analytic_eq_finite_union_basic {n p : ℕ}
     rw [Equiv.apply_symm_apply]
     exact ⟨hz, fun _ ↦ rfl⟩
   · rintro ⟨i, hz, hsig⟩
-    have hΦ_true : Φ (eqv i).1 := (Finset.mem_filter.mp (eqv i).2).2
-    have hfun : (fun j ↦ SignType.sign (MvPolynomial.eval (φ z) (q j))) = (eqv i).1 :=
+    have hΦ_true : Φ (eqv i).val := (Finset.mem_filter.mp (eqv i).property).2
+    have hfun : (fun j ↦ SignType.sign (MvPolynomial.eval (φ z) (q j))) = (eqv i).val :=
       funext hsig
     exact ⟨hz, hfun.symm ▸ hΦ_true⟩
 
@@ -1015,8 +1005,8 @@ theorem exists_finite_cad_graph_of_finite_fibers {p : ℕ} {S : Set (Fin (p + 1)
       exact heq_z ▸ hconsE
   have hfin_ft : Fintype 𝒞S := h𝒞S_fin.fintype
   let eqv : Fin (Fintype.card 𝒞S) ≃ 𝒞S := (Fintype.equivFin 𝒞S).symm
-  choose θ hC_semi hθ_cont hE_eq using fun E : 𝒞S ↦ hCellGraph E.1 E.2
-  refine ⟨Fintype.card 𝒞S, fun i ↦ Fin.tail '' (eqv i).1, fun i ↦ θ (eqv i),
+  choose θ hC_semi hθ_cont hE_eq using fun E : 𝒞S ↦ hCellGraph E.val E.property
+  refine ⟨Fintype.card 𝒞S, fun i ↦ Fin.tail '' (eqv i).val, fun i ↦ θ (eqv i),
     fun i ↦ hC_semi (eqv i), fun i ↦ hθ_cont (eqv i), ?_⟩
   rw [hS_eq]
   ext z
@@ -1027,6 +1017,6 @@ theorem exists_finite_cad_graph_of_finite_fibers {p : ℕ} {S : Set (Fin (p + 1)
     rw [Equiv.apply_symm_apply]
     exact (Set.ext_iff.mp (hE_eq ⟨E, hE⟩) z).mp hzE
   · rintro ⟨i, hz⟩
-    exact ⟨(eqv i).1, (eqv i).2, (Set.ext_iff.mp (hE_eq (eqv i)) z).mpr hz⟩
+    exact ⟨(eqv i).val, (eqv i).property, (Set.ext_iff.mp (hE_eq (eqv i)) z).mpr hz⟩
 
 end Real

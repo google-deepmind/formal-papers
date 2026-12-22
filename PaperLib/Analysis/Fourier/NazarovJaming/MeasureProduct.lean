@@ -27,8 +27,8 @@ Jaming 2007) under standard Lean axioms, together with its one-dimensional speci
 * `PaperLib.nazarov_jaming_measure_product`: two-sided measure-product Nazarov–Jaming bound on
   `EuclideanSpace ℝ (Fin d)` (`d ≥ 1`).
 
-* `\label{thm:nazarov-jaming-one-sided-euclidean}`: `PaperLib.nazarov_jaming_one_sided_euclidean`.
-* `\label{thm:nazarov-jaming-measure-product}`: `PaperLib.nazarov_jaming_measure_product`.
+* `PaperLib.nazarov_jaming_one_sided_euclidean`.
+* `PaperLib.nazarov_jaming_measure_product`.
 
 ## References
 
@@ -204,34 +204,34 @@ private lemma nazarov_jaming_core_pi {d : ℕ} (hd : 0 < d)
   have hdet_bds := det_bounds_of_mem_shearBox hd (M := Mmat) hM_box
   have hdet_pos : 0 < Matrix.det Mmat := by linarith [hdet_bds.1]
   have hdet_ne : Matrix.det Mmat ≠ 0 := hdet_pos.ne'
-  -- Build invertible linear equivalences eA = toLin' Mᵀ and eAT = toLin' M
+  -- Build invertible linear equivalences eA = mulVecLin Mᵀ and eAT = mulVecLin M
   have hdetT_ne : Matrix.det Mmatᵀ ≠ 0 := by
     rwa [Matrix.det_transpose]
   let eAT : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) :=
-    LinearEquiv.ofLinearMap (Matrix.toLin' Mmat) (Matrix.toLin' Mmat⁻¹)
-      (by rw [← Matrix.toLin'_mul, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hdet_ne),
-            Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hdet_ne),
-            Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap (Matrix.mulVecLin Mmat) (Matrix.mulVecLin Mmat⁻¹)
+      (by rw [← Matrix.mulVecLin_mul, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hdet_ne),
+            Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hdet_ne),
+            Matrix.mulVecLin_one])
   let eA : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) :=
-    LinearEquiv.ofLinearMap (Matrix.toLin' Mmatᵀ) (Matrix.toLin' Mmatᵀ⁻¹)
-      (by rw [← Matrix.toLin'_mul, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hdetT_ne),
-            Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hdetT_ne),
-            Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap (Matrix.mulVecLin Mmatᵀ) (Matrix.mulVecLin Mmatᵀ⁻¹)
+      (by rw [← Matrix.mulVecLin_mul, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hdetT_ne),
+            Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hdetT_ne),
+            Matrix.mulVecLin_one])
   have heA_apply : ∀ ξ : Fin d → ℝ, eA ξ = ∑ j : Fin d, (ξ j) • M j := by
     intro ξ
     ext i
-    change ((Matrix.toLin' Mmatᵀ) ξ) i = _
-    simp only [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
+    change ((Matrix.mulVecLin Mmatᵀ) ξ) i = _
+    simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Mmat, Matrix.of_apply]
     refine Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
   have heA_det : LinearMap.det (eA : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)) = Matrix.det Mmat := by
-    change LinearMap.det (Matrix.toLin' Mmatᵀ) = _
-    rw [LinearMap.det_toLin', Matrix.det_transpose]
+    change LinearMap.det (Matrix.mulVecLin Mmatᵀ) = _
+    rw [Matrix.det_mulVecLin, Matrix.det_transpose]
   have heAT_det : LinearMap.det (eAT : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)) = Matrix.det Mmat := by
-    change LinearMap.det (Matrix.toLin' Mmat) = _
-    rw [LinearMap.det_toLin']
+    change LinearMap.det (Matrix.mulVecLin Mmat) = _
+    rw [Matrix.det_mulVecLin]
   have heAT_symm_det : LinearMap.det (eAT.symm : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)) =
       (Matrix.det Mmat)⁻¹ := by
     have hmul : LinearMap.det (eAT.symm : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)) *
@@ -246,9 +246,9 @@ private lemma nazarov_jaming_core_pi {d : ℕ} (hd : 0 < d)
       ∑ i : Fin d, (x i : ℂ) * ((eA ξ) i : ℂ) = ∑ j : Fin d, ((eAT x) j : ℂ) * (ξ j : ℂ) := by
     intro x ξ
     have hreal : ∑ i : Fin d, x i * (eA ξ) i = ∑ j : Fin d, (eAT x) j * ξ j := by
-      change ∑ i : Fin d, x i * ((Matrix.toLin' Mmatᵀ) ξ) i =
-        ∑ j : Fin d, ((Matrix.toLin' Mmat) x) j * ξ j
-      simp only [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
+      change ∑ i : Fin d, x i * ((Matrix.mulVecLin Mmatᵀ) ξ) i =
+        ∑ j : Fin d, ((Matrix.mulVecLin Mmat) x) j * ξ j
+      simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
         Finset.mul_sum, Finset.sum_mul]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
@@ -302,8 +302,9 @@ private lemma nazarov_jaming_core_pi {d : ℕ} (hd : 0 < d)
     rw [h1]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hh₁.2
   have hht_memLp : MemLp ht 2 := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-      hht_meas.aestronglyMeasurable, ENNReal.toReal_ofNat]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+        hht_meas.aestronglyMeasurable, ENNReal.toReal_ofNat]
     have h1 := lintegral_comp_linearEquiv_volume eA (g := fun ζ ↦ ‖h ζ‖ₑ ^ (2 : ℝ))
       (hh_meas.eNorm.pow_const 2)
     rw [h1]
@@ -1054,8 +1055,9 @@ private lemma nazarov_jaming_bounded_pi {d : ℕ} (hd : 0 < d)
     rw [HasFiniteIntegral, lintegral_comp_linearEquiv_volume es hh_meas.eNorm]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hh₁.2
   have hh'_memLp : MemLp h' 2 := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-      hh'_meas.aestronglyMeasurable, ENNReal.toReal_ofNat]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+        hh'_meas.aestronglyMeasurable, ENNReal.toReal_ofNat]
     have h1 := lintegral_comp_linearEquiv_volume es (g := fun ζ ↦ ‖h ζ‖ₑ ^ (2 : ℝ))
       (hh_meas.eNorm.pow_const 2)
     rw [h1]

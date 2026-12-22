@@ -68,6 +68,11 @@ classification theory of `p`-additive functions `f : (Fin p → ℝ) → ℝ` an
 * `Real.isMultiadditive_and_continuous_three_mul_finTwo`,
   `Real.exists_isMultiadditive_not_continuous_unbounded_finTwo`: continuous and discontinuous
   unbounded `2`-additive examples.
+
+## References
+
+* Zoltán Boros, Eszter Gselmann, *Hyers--Ulam stability of derivations and linear functions*,
+  arXiv:1307.0638 (2013) (source licensed under CC BY 3.0).
 -/
 
 namespace GroupPolynomial
@@ -199,15 +204,15 @@ public theorem IsMultiadditive.fwdDiffList_diag {p : ℕ} {V B : Type*}
     (hsym : ∀ (σ : Equiv.Perm (Fin p)) (v : Fin p → V), f (v ∘ σ) = f v)
     {hs : List V} (hlen : hs.length = p) (x : V) :
     TauCeti.fwdDiffList hs (fun t ↦ f (fun _ ↦ t)) x =
-      p.factorial • f (fun i ↦ hs[i.1]'(hlen ▸ i.isLt)) := by
+      p.factorial • f (fun i ↦ hs[i.val]'(hlen ▸ i.isLt)) := by
   subst p
-  have hlist : List.ofFn (fun i : Fin hs.length ↦ hs[i.1]'i.isLt) = hs := List.ofFn_getElem
+  have hlist : List.ofFn (fun i : Fin hs.length ↦ hs[i.val]'i.isLt) = hs := List.ofFn_getElem
   have heq : TauCeti.fwdDiffList hs (fun t ↦ f (fun _ ↦ t)) x =
-      TauCeti.fwdDiffList (List.ofFn (fun i : Fin hs.length ↦ hs[i.1]'i.isLt))
+      TauCeti.fwdDiffList (List.ofFn (fun i : Fin hs.length ↦ hs[i.val]'i.isLt))
         (fun t ↦ f (fun _ ↦ t)) x :=
     congrArg (fun l ↦ TauCeti.fwdDiffList l (fun t ↦ f (fun _ ↦ t)) x) hlist.symm
   rw [heq]
-  exact hf.fwdDiffList_ofFn_diag hsym (fun i : Fin hs.length ↦ hs[i.1]'i.isLt) x
+  exact hf.fwdDiffList_ofFn_diag hsym (fun i : Fin hs.length ↦ hs[i.val]'i.isLt) x
 
 /-- Any mixed forward difference along an increment list `hs : List V` of length `p < hs.length`
 annihilates the diagonal of a `p`-additive map `f : V^p → B`. -/
@@ -216,7 +221,7 @@ public theorem IsMultiadditive.fwdDiffList_diag_eq_zero_of_lt {p : ℕ} {V B : T
     {hs : List V} (hpn : p < hs.length) (x : V) :
     TauCeti.fwdDiffList hs (fun t ↦ f (fun _ ↦ t)) x = 0 := by
   rw [← List.ofFn_getElem (xs := hs)]
-  exact hf.fwdDiffList_ofFn_diag_eq_zero_of_lt hpn (fun i : Fin hs.length ↦ hs[i.1]'i.isLt) x
+  exact hf.fwdDiffList_ofFn_diag_eq_zero_of_lt hpn (fun i : Fin hs.length ↦ hs[i.val]'i.isLt) x
 
 /-- The diagonal `t ↦ f (fun _ ↦ t)` of a `p`-additive map `f : V^p → B` is a group polynomial
 of degree at most `p`. -/
@@ -330,10 +335,10 @@ private lemma exists_Icc_pos_or_neg_volume_pos {k : ℕ} {T₀ : Set (Fin (k + 1
   rcases hnone with ⟨hpos0, hneg0⟩
   have hpos_null : ∀ n : ℕ,
       volume (T₀ ∩ {x : Fin (k + 1) → ℝ | x 0 ∈ Icc ((n + 1 : ℝ)⁻¹) (n + 1 : ℝ)}) = 0 :=
-    fun n ↦ le_zero_iff.mp (hpos0 n)
+    fun n ↦ nonpos_iff_eq_zero.mp (hpos0 n)
   have hneg_null : ∀ n : ℕ,
       volume (T₀ ∩ {x : Fin (k + 1) → ℝ | x 0 ∈ Icc (-(n + 1 : ℝ)) (-((n + 1 : ℝ)⁻¹))}) = 0 :=
-    fun n ↦ le_zero_iff.mp (hneg0 n)
+    fun n ↦ nonpos_iff_eq_zero.mp (hneg0 n)
   have hzero_null : volume {x : Fin (k + 1) → ℝ | x 0 = 0} = 0 :=
     Measure.pi_hyperplane (fun _ ↦ volume) 0 0
   have hcov : T₀ ⊆ {x : Fin (k + 1) → ℝ | x 0 = 0} ∪
@@ -389,7 +394,7 @@ private lemma volume_finCons_slice_pos_set_pos {k : ℕ} {T₁ : Set (Fin (k + 1
   refine ⟨hmeas_fn measurableSet_Ioi, ?_⟩
   by_contra hS0
   have hS_null : volume {y : Fin k → ℝ | 0 < volume {t : ℝ | Fin.cons t y ∈ T₁}} = 0 :=
-    le_zero_iff.mp (not_lt.mp hS0)
+    nonpos_iff_eq_zero.mp (not_lt.mp hS0)
   have hae : (fun y : Fin k → ℝ ↦ volume ((fun t : ℝ ↦ (t, y)) ⁻¹' T₁')) =ᵐ[volume] 0 := by
     rw [Filter.EventuallyEq, ae_iff]
     convert hS_null using 2

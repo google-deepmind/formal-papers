@@ -33,6 +33,11 @@ arbitrary and finitary matroids:
   finitary circuit-equivalence characterization (`Matroid.connected_iff_forall_circuitRel`),
   uniform-matroid classification (`Matroid.unif_connected_iff`, `Matroid.unif_two_four_connected`),
   and `[Nontrivial α]` non-vacuity and non-tautology witnesses.
+
+## References
+
+* Dillon Mayhew, Andrew Probert, *Supersolvable saturated matroids and chordal graphs*,
+  arXiv:2301.03776 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -625,12 +630,12 @@ private lemma exists_isCircuit_pair_of_inter_nonempty [Finitary M] :
 /-- On any finitary matroid `M`, `Matroid.CircuitRel` restricts to an equivalence relation on the
 ground-set subtype `M.E`. -/
 theorem equivalence_circuitRel_subtype (M : Matroid α) [Finitary M] :
-    Equivalence (fun x y : M.E ↦ M.CircuitRel x.1 y.1) :=
-  ⟨fun x ↦ circuitRel_refl x.2, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+    Equivalence (fun x y : M.E ↦ M.CircuitRel x.val y.val) :=
+  ⟨fun x ↦ circuitRel_refl x.property, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- Bundled `Setoid` on `M.E` induced by circuit equivalence on a finitary matroid `M`. -/
 def circuitRelSetoid (M : Matroid α) [Finitary M] : Setoid M.E :=
-  ⟨fun x y ↦ M.CircuitRel x.1 y.1, M.equivalence_circuitRel_subtype⟩
+  ⟨fun x y ↦ M.CircuitRel x.val y.val, M.equivalence_circuitRel_subtype⟩
 
 /-- Unconditional circuit-equivalence closure characterization of separators: for any matroid `M`
 (without finitary hypotheses), `X` is a separator of `M` if and only if `X ⊆ M.E` and `X` is closed
@@ -719,7 +724,7 @@ theorem connected_iff_forall_tutteConn_pos [RankFinite M] :
     · exact Or.inl hemp
     · by_cases hgr : X = M.E
       · exact Or.inr hgr
-      · have hpos := h hX.subset_ground (nonempty_iff_ne_empty.mpr hemp)
+      · have hpos := h hX.subset_ground (ne_empty_iff_nonempty.mp hemp)
           (sdiff_nonempty.mpr fun hsub ↦ hgr (Subset.antisymm hX.subset_ground hsub))
         have hzero := hX.tutteConn_eq_zero
         omega
@@ -730,7 +735,7 @@ lemma connected_of_forall_circuitRel (h : ∀ e ∈ M.E, ∀ f ∈ M.E, M.Circui
   M.connected_iff.mpr fun X hX ↦ by
     by_cases hemp : X = ∅
     · exact Or.inl hemp
-    · obtain ⟨e, heX⟩ := nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨e, heX⟩ := ne_empty_iff_nonempty.mp hemp
       exact Or.inr (Subset.antisymm hX.subset_ground fun f hfE ↦
         hX.mem_of_circuitRel heX (h e (hX.subset_ground heX) f hfE))
 
@@ -765,11 +770,13 @@ lemma loopyOn_singleton_connected (e : α) : (loopyOn {e}).Connected :=
 
 /-- If a connected matroid `M` contains a loop `e`, then `M.E = {e}`. -/
 lemma IsLoop.eq_singleton_of_connected [M.Connected] (he : M.IsLoop e) : M.E = {e} :=
-  (he.isSeparator_singleton.eq_empty_or_eq_ground.resolve_left (singleton_ne_empty e)).symm
+  (he.isSeparator_singleton.eq_empty_or_eq_ground.resolve_left
+    (singleton_nonempty e).ne_empty).symm
 
 /-- If a connected matroid `M` contains a coloop `e`, then `M.E = {e}`. -/
 lemma IsColoop.eq_singleton_of_connected [M.Connected] (he : M.IsColoop e) : M.E = {e} :=
-  (he.isSeparator_singleton.eq_empty_or_eq_ground.resolve_left (singleton_ne_empty e)).symm
+  (he.isSeparator_singleton.eq_empty_or_eq_ground.resolve_left
+    (singleton_nonempty e).ne_empty).symm
 
 /-- The disjoint sum of two nonempty matroids is never connected. -/
 lemma not_connected_disjointSum (M N : Matroid α) [M.Nonempty] [N.Nonempty]
@@ -895,7 +902,7 @@ theorem exists_subset_ground_not_isSeparator (α : Type*) [Nontrivial α] :
     unifOn_connected_of_pos (le_refl 1) (by rw [encard_pair hab]; rfl)
   refine ⟨unifOn {a, b} 1, {a}, singleton_subset_iff.mpr (mem_insert a {b}), fun hsep ↦ ?_⟩
   rcases hsep.eq_empty_or_eq_ground with hemp | hgr
-  · exact singleton_ne_empty a hemp
+  · exact (singleton_nonempty a).ne_empty hemp
   · rw [unifOn_ground] at hgr
     exact hab (mem_singleton_iff.mp (hgr ▸ mem_insert_of_mem a (mem_singleton b))).symm
 

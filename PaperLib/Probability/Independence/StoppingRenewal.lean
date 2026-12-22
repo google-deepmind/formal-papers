@@ -60,13 +60,13 @@ variable {Ω W : Type*} [mΩ : MeasurableSpace Ω] [MeasurableSpace W]
 first `k` coordinates `(w 0, ..., w (k - 1))` of a measurable sequence `w : ℕ → Ω → W`. -/
 def strictPrefixFiltration (w : ℕ → Ω → W) (hw : ∀ n : ℕ, Measurable (w n)) : Filtration ℕ mΩ where
   seq k := ⨆ i : Fin k, MeasurableSpace.comap (w i) inferInstance
-  mono' _ _ hjk := iSup_le fun i ↦ le_iSup_of_le ⟨i.1, i.2.trans_le hjk⟩ le_rfl
+  mono' _ _ hjk := iSup_le fun i ↦ le_iSup_of_le ⟨i.val, i.isLt.trans_le hjk⟩ le_rfl
   le' _ := iSup_le fun i ↦ (hw i).comap_le
 
 lemma strictPrefixFiltration_def (w : ℕ → Ω → W) (hw : ∀ n : ℕ, Measurable (w n)) :
     strictPrefixFiltration w hw =
       { seq := fun k ↦ ⨆ i : Fin k, MeasurableSpace.comap (w i) inferInstance
-        mono' := fun _ _ hjk ↦ iSup_le fun i ↦ le_iSup_of_le ⟨i.1, i.2.trans_le hjk⟩ le_rfl
+        mono' := fun _ _ hjk ↦ iSup_le fun i ↦ le_iSup_of_le ⟨i.val, i.isLt.trans_le hjk⟩ le_rfl
         le' := fun _ ↦ iSup_le fun i ↦ (hw i).comap_le } := by rfl
 
 @[simp, grind =]
@@ -169,8 +169,9 @@ theorem IsIIDSample.indepFun_prefix_shift (hw : IsIIDSample w ν μ) (k : ℕ) :
   have hdisj : Disjoint (Finset.range k) (J.map emb) := by
     simp only [Finset.disjoint_left, Finset.mem_range, Finset.mem_map]
     rintro _ hlt ⟨m, _, rfl⟩; simp only [emb, Function.Embedding.coeFn_mk] at hlt; omega
-  let pL : (Finset.range k → W) → (Fin k → W) := fun f i ↦ f ⟨i.1, Finset.mem_range.mpr i.2⟩
-  let pR : (J.map emb → W) → (J → W) := fun g y ↦ g ⟨k + y.1, Finset.mem_map.mpr ⟨y.1, y.2, rfl⟩⟩
+  let pL : (Finset.range k → W) → (Fin k → W) := fun f i ↦ f ⟨i.val, Finset.mem_range.mpr i.isLt⟩
+  let pR : (J.map emb → W) → (J → W) :=
+      fun g y ↦ g ⟨k + y.val, Finset.mem_map.mpr ⟨y.val, y.property, rfl⟩⟩
   exact (hw.iIndepFun.indepFun_finset (Finset.range k) (J.map emb) hdisj hw.measurable).comp
     (φ := pL) (ψ := pR) (Measurable.of_eval fun _ ↦ measurable_pi_apply _)
     (Measurable.of_eval fun _ ↦ measurable_pi_apply _)

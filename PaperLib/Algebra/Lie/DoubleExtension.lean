@@ -373,8 +373,8 @@ $H^* \oplus L \oplus H$ equipped with the double-extension Lie bracket and hyper
 invariant symmetric bilinear form. -/
 @[ext] structure DoubleExtension {R L H : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
     [LieRing H] [LieAlgebra R H] (Φ : TauCeti.LieModule.invariantForms R L L)
-    (_δ : H →ₗ⁅R⁆ LieDerivation.altBilinSkewSubalgebra Φ.1
-      (TauCeti.LieModule.mem_invariantForms_iff.mp Φ.2).2) where
+    (_δ : H →ₗ⁅R⁆ LieDerivation.altBilinSkewSubalgebra Φ.val
+      (TauCeti.LieModule.mem_invariantForms_iff.mp Φ.property).2) where
   /-- The coadjoint dual coordinate in $H^* = \mathrm{Hom}_R(H, R)$. -/
   dual : Module.Dual R H
   /-- The middle coordinate in the quadratic Lie algebra $L$. -/
@@ -389,19 +389,21 @@ section General
 variable {R L H : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing H] [LieAlgebra R H]
 variable (Φ : TauCeti.LieModule.invariantForms R L L)
 variable (δ : H →ₗ⁅R⁆
-  LieDerivation.altBilinSkewSubalgebra Φ.1 (TauCeti.LieModule.mem_invariantForms_iff.mp Φ.2).2)
+  LieDerivation.altBilinSkewSubalgebra Φ.val
+    (TauCeti.LieModule.mem_invariantForms_iff.mp Φ.property).2)
 
-private lemma hΦ_inv : Φ.1.lieInvariant L := (TauCeti.LieModule.mem_invariantForms_iff.mp Φ.2).1
+private lemma hΦ_inv : Φ.val.lieInvariant L :=
+    (TauCeti.LieModule.mem_invariantForms_iff.mp Φ.property).1
 
-private lemma hΦ_symm : Φ.1.IsSymm := (TauCeti.LieModule.mem_invariantForms_iff.mp Φ.2).2
+private lemma hΦ_symm : Φ.val.IsSymm := (TauCeti.LieModule.mem_invariantForms_iff.mp Φ.property).2
 
 /-- Alternating $H^*$-valued bilinear pairing $\omega_\delta(x, y)(h) = \Phi(\delta(h)(x), y)$. -/
 def derivCocycle (x y : L) : Module.Dual R H :=
-  { toFun := fun h ↦ Φ.1 ((δ h).1 x) y, map_add' := fun _ _ ↦ by simp,
+  { toFun := fun h ↦ Φ.val ((δ h).val x) y, map_add' := fun _ _ ↦ by simp,
     map_smul' := fun _ _ ↦ by simp }
 
 @[simp, grind =] theorem derivCocycle_apply (x y : L) (h : H) :
-    derivCocycle Φ δ x y h = Φ.1 ((δ h).1 x) y := by rfl
+    derivCocycle Φ δ x y h = Φ.val ((δ h).val x) y := by rfl
 
 /-- Equivalence of `DoubleExtension Φ δ` with `Module.Dual R H × L × H`. -/
 @[expose] def toProdEquiv : DoubleExtension Φ δ ≃ Module.Dual R H × L × H :=
@@ -428,7 +430,7 @@ instance instModule : Module R (DoubleExtension Φ δ) :=
 /-- The Medina–Revoy Lie bracket on $H^* \oplus L \oplus H$. -/
 instance instBracket : Bracket (DoubleExtension Φ δ) (DoubleExtension Φ δ) :=
   ⟨fun u v ↦ ⟨⁅u.act, v.dual⁆ - ⁅v.act, u.dual⁆ + derivCocycle Φ δ u.mid v.mid,
-    ⁅u.mid, v.mid⁆ + (δ u.act).1 v.mid - (δ v.act).1 u.mid, ⁅u.act, v.act⁆⟩⟩
+    ⁅u.mid, v.mid⁆ + (δ u.act).val v.mid - (δ v.act).val u.mid, ⁅u.act, v.act⁆⟩⟩
 
 @[simp] theorem zero_dual : (0 : DoubleExtension Φ δ).dual = 0 := rfl
 
@@ -464,7 +466,7 @@ instance instBracket : Bracket (DoubleExtension Φ δ) (DoubleExtension Φ δ) :
     ⁅u, v⁆.dual = ⁅u.act, v.dual⁆ - ⁅v.act, u.dual⁆ + derivCocycle Φ δ u.mid v.mid := by rfl
 
 @[simp, grind =] theorem lie_mid (u v : DoubleExtension Φ δ) :
-    ⁅u, v⁆.mid = ⁅u.mid, v.mid⁆ + (δ u.act).1 v.mid - (δ v.act).1 u.mid := by rfl
+    ⁅u, v⁆.mid = ⁅u.mid, v.mid⁆ + (δ u.act).val v.mid - (δ v.act).val u.mid := by rfl
 
 @[simp, grind =] theorem lie_act (u v : DoubleExtension Φ δ) : ⁅u, v⁆.act = ⁅u.act, v.act⁆ := by rfl
 
@@ -485,45 +487,48 @@ private lemma derivCocycle_neg_right (x y : L) :
 
 /-- Alternation $\omega_\delta(x, x) = 0$. -/
 @[simp] theorem derivCocycle_self (x : L) : derivCocycle Φ δ x x = 0 := by
-  ext h; exact (LieDerivation.mem_altBilinSkewSubalgebra.mp (δ h).2) x
+  ext h; exact (LieDerivation.mem_altBilinSkewSubalgebra.mp (δ h).property) x
 
 /-- Skew-symmetry $\omega_\delta(y, x) = -\omega_\delta(x, y)$. -/
 theorem derivCocycle_swap (x y : L) : derivCocycle Φ δ y x = -derivCocycle Φ δ x y := by
   ext h; simp only [derivCocycle_apply, LinearMap.neg_apply]
-  have hs := ((LieDerivation.mem_altBilinSkewSubalgebra.mp (δ h).2).isBilinSkew (hΦ_symm Φ)) x y
-  rw [(hΦ_symm Φ).eq x ((δ h).1 y)] at hs; exact eq_neg_of_add_eq_zero_right hs
+  have hs :=
+    ((LieDerivation.mem_altBilinSkewSubalgebra.mp (δ h).property).isBilinSkew (hΦ_symm Φ)) x y
+  rw [(hΦ_symm Φ).eq x ((δ h).val y)] at hs; exact eq_neg_of_add_eq_zero_right hs
 
 private lemma derivCocycle_jacobi (x y z : L) :
     derivCocycle Φ δ ⁅x, y⁆ z + derivCocycle Φ δ ⁅y, z⁆ x + derivCocycle Φ δ ⁅z, x⁆ y = 0 := by
   ext h; simp only [LinearMap.add_apply, LinearMap.zero_apply, derivCocycle_apply]
   have hinv := hΦ_inv Φ; have hsym := hΦ_symm Φ
-  have hskew := (LieDerivation.mem_altBilinSkewSubalgebra.mp (δ h).2).isBilinSkew hsym
-  have c1 : Φ.1 ⁅x, (δ h).1 y⁆ z = Φ.1 ((δ h).1 y) ⁅z, x⁆ := by
-    rw [hinv.apply_lie_cyclic hsym z x ((δ h).1 y), hsym.eq ⁅z, x⁆ ((δ h).1 y)]
-  have c2 : Φ.1 ⁅(δ h).1 x, y⁆ z = Φ.1 ((δ h).1 x) ⁅y, z⁆ := by
-    rw [← hinv.apply_lie_cyclic hsym ((δ h).1 x) y z, hsym.eq ⁅y, z⁆ ((δ h).1 x)]
+  have hskew := (LieDerivation.mem_altBilinSkewSubalgebra.mp (δ h).property).isBilinSkew hsym
+  have c1 : Φ.val ⁅x, (δ h).val y⁆ z = Φ.val ((δ h).val y) ⁅z, x⁆ := by
+    rw [hinv.apply_lie_cyclic hsym z x ((δ h).val y), hsym.eq ⁅z, x⁆ ((δ h).val y)]
+  have c2 : Φ.val ⁅(δ h).val x, y⁆ z = Φ.val ((δ h).val x) ⁅y, z⁆ := by
+    rw [← hinv.apply_lie_cyclic hsym ((δ h).val x) y z, hsym.eq ⁅y, z⁆ ((δ h).val x)]
   rw [LieDerivation.apply_lie_eq_add, map_add, LinearMap.add_apply, c1, c2,
     hskew.apply_left ⁅y, z⁆ x, hskew.apply_left ⁅z, x⁆ y,
-    hsym.eq ⁅y, z⁆ ((δ h).1 x), hsym.eq ⁅z, x⁆ ((δ h).1 y)]; abel
+    hsym.eq ⁅y, z⁆ ((δ h).val x), hsym.eq ⁅z, x⁆ ((δ h).val y)]; abel
 
 private lemma derivCocycle_equivariant (h : H) (x y : L) :
-    derivCocycle Φ δ ((δ h).1 x) y + derivCocycle Φ δ x ((δ h).1 y) =
+    derivCocycle Φ δ ((δ h).val x) y + derivCocycle Φ δ x ((δ h).val y) =
       ⁅h, derivCocycle Φ δ x y⁆ := by
   ext k; simp only [LinearMap.add_apply, derivCocycle_apply, Module.Dual.lie_apply]
   have hsym := hΦ_symm Φ
-  have hskew := (LieDerivation.mem_altBilinSkewSubalgebra.mp (δ h).2).isBilinSkew hsym
-  have hcomm : (δ ⁅h, k⁆).1 x = (δ h).1 ((δ k).1 x) - (δ k).1 ((δ h).1 x) :=
-    congrArg (fun D : LieDerivation.altBilinSkewSubalgebra Φ.1 hsym ↦ D.1 x) (δ.map_lie h k)
-  rw [hskew.apply_right ((δ k).1 x) y, hcomm, map_sub, LinearMap.sub_apply]; abel
+  have hskew := (LieDerivation.mem_altBilinSkewSubalgebra.mp (δ h).property).isBilinSkew hsym
+  have hcomm : (δ ⁅h, k⁆).val x = (δ h).val ((δ k).val x) - (δ k).val ((δ h).val x) :=
+    congrArg (fun D : LieDerivation.altBilinSkewSubalgebra Φ.val hsym ↦ D.val x) (δ.map_lie h k)
+  rw [hskew.apply_right ((δ k).val x) y, hcomm, map_sub, LinearMap.sub_apply]; abel
 
 private lemma mid_leibniz (u v w : DoubleExtension Φ δ) :
     ⁅u, ⁅v, w⁆⁆.mid = ⁅⁅u, v⁆, w⁆.mid + ⁅v, ⁅u, w⁆⁆.mid := by
-  have hcomm (a b : H) (x : L) : (δ ⁅a, b⁆).1 x = (δ a).1 ((δ b).1 x) - (δ b).1 ((δ a).1 x) :=
-    congrArg (fun D : LieDerivation.altBilinSkewSubalgebra Φ.1 (hΦ_symm Φ) ↦ D.1 x) (δ.map_lie a b)
+  have hcomm (a b : H) (x : L) : (δ ⁅a, b⁆).val x =
+    (δ a).val ((δ b).val x) - (δ b).val ((δ a).val x) :=
+    congrArg (fun D : LieDerivation.altBilinSkewSubalgebra Φ.val (hΦ_symm Φ) ↦ D.val x)
+      (δ.map_lie a b)
   simp only [lie_mid, lie_act, map_add, map_sub, hcomm, LieDerivation.apply_lie_eq_add,
     add_lie, sub_lie, lie_add, lie_sub]
   rw [leibniz_lie u.mid v.mid w.mid,
-    ← lie_skew v.mid ((δ w.act).1 u.mid), ← lie_skew ((δ v.act).1 u.mid) w.mid]; abel
+    ← lie_skew v.mid ((δ w.act).val u.mid), ← lie_skew ((δ v.act).val u.mid) w.mid]; abel
 
 private lemma dual_leibniz (u v w : DoubleExtension Φ δ) :
     ⁅u, ⁅v, w⁆⁆.dual = ⁅⁅u, v⁆, w⁆.dual + ⁅v, ⁅u, w⁆⁆.dual := by
@@ -544,7 +549,7 @@ private lemma dual_leibniz (u v w : DoubleExtension Φ δ) :
     leibniz_lie v.act w.act u.dual, ← derivCocycle_equivariant Φ δ u.act v.mid w.mid,
     ← derivCocycle_equivariant Φ δ v.act u.mid w.mid,
     ← derivCocycle_equivariant Φ δ w.act u.mid v.mid, c_jac,
-    derivCocycle_swap Φ δ v.mid ((δ w.act).1 u.mid)]; abel
+    derivCocycle_swap Φ δ v.mid ((δ w.act).val u.mid)]; abel
 
 /-- The Medina–Revoy double extension `DoubleExtension Φ δ` is a Lie ring. -/
 instance instLieRing : LieRing (DoubleExtension Φ δ) where
@@ -581,7 +586,7 @@ instance instLieAlgebra : LieAlgebra R (DoubleExtension Φ δ) where
 $\widetilde{B}((\alpha, x, h), (\beta, y, k)) = \alpha(k) + \beta(h) + \Phi(x, y)$. -/
 def bilinForm : LinearMap.BilinForm R (DoubleExtension Φ δ) where
   toFun u :=
-    { toFun v := u.dual v.act + v.dual u.act + Φ.1 u.mid v.mid
+    { toFun v := u.dual v.act + v.dual u.act + Φ.val u.mid v.mid
       map_add' _ _ := by simp; ring
       map_smul' _ _ := by simp; ring }
   map_add' _ _ := LinearMap.ext fun _ ↦ by
@@ -592,7 +597,7 @@ def bilinForm : LinearMap.BilinForm R (DoubleExtension Φ δ) where
       RingHom.id_apply, LinearMap.coe_mk, AddHom.coe_mk]; ring
 
 @[simp, grind =] theorem bilinForm_apply (u v : DoubleExtension Φ δ) :
-    bilinForm Φ δ u v = u.dual v.act + v.dual u.act + Φ.1 u.mid v.mid := by rfl
+    bilinForm Φ δ u v = u.dual v.act + v.dual u.act + Φ.val u.mid v.mid := by rfl
 
 /-- Symmetry of $\widetilde{B}$ on `DoubleExtension Φ δ`. -/
 theorem isSymm_bilinForm : (bilinForm Φ δ).IsSymm where
@@ -604,12 +609,12 @@ theorem lieInvariant_bilinForm : (bilinForm Φ δ).lieInvariant (DoubleExtension
   simp only [bilinForm_apply, lie_dual, lie_mid, lie_act, LinearMap.add_apply, LinearMap.sub_apply,
     Module.Dual.lie_apply, derivCocycle_apply, map_add, map_sub]
   have hinv := (hΦ_inv Φ) u.mid v.mid w.mid; have hsym := hΦ_symm Φ
-  have su : LieDerivation.IsBilinSkew Φ.1 (δ u.act).1 :=
-    (LieDerivation.mem_altBilinSkewSubalgebra.mp (δ u.act).2).isBilinSkew hsym
-  have sv : LieDerivation.IsBilinSkew Φ.1 (δ v.act).1 :=
-    (LieDerivation.mem_altBilinSkewSubalgebra.mp (δ v.act).2).isBilinSkew hsym
+  have su : LieDerivation.IsBilinSkew Φ.val (δ u.act).val :=
+    (LieDerivation.mem_altBilinSkewSubalgebra.mp (δ u.act).property).isBilinSkew hsym
+  have sv : LieDerivation.IsBilinSkew Φ.val (δ v.act).val :=
+    (LieDerivation.mem_altBilinSkewSubalgebra.mp (δ v.act).property).isBilinSkew hsym
   rw [hinv, su.apply_left v.mid w.mid, sv.apply_left u.mid w.mid,
-    hsym.eq ((δ w.act).1 u.mid) v.mid, ← lie_skew v.act w.act, map_neg]; abel
+    hsym.eq ((δ w.act).val u.mid) v.mid, ← lie_skew v.act w.act, map_neg]; abel
 
 /-- Bundled invariant symmetric form on `DoubleExtension Φ δ`. -/
 def invariantForm :
@@ -617,7 +622,7 @@ def invariantForm :
   ⟨bilinForm Φ δ, TauCeti.LieModule.mem_invariantForms_iff.mpr
     ⟨lieInvariant_bilinForm Φ δ, isSymm_bilinForm Φ δ⟩⟩
 
-@[simp] theorem coe_invariantForm : (invariantForm Φ δ).1 = bilinForm Φ δ := by rfl
+@[simp] theorem coe_invariantForm : (invariantForm Φ δ).val = bilinForm Φ δ := by rfl
 
 /-- The Lie ideal $H^* \oplus \{0\} \oplus \{0\}$ of `DoubleExtension Φ δ`. -/
 def dualIdeal : LieIdeal R (DoubleExtension Φ δ) where
@@ -633,7 +638,7 @@ def dualIdeal : LieIdeal R (DoubleExtension Φ δ) where
 /-- The Lie ideal `dualIdeal Φ δ` ($H^* \oplus \{0\} \oplus \{0\}$) is abelian. -/
 instance instIsLieAbelianDualIdeal : IsLieAbelian (dualIdeal Φ δ) where
   trivial u v := by
-    ext : 1; have hu := u.2; have hv := v.2; ext : 1 <;> simp [hu.1, hu.2, hv.1, hv.2]
+    ext : 1; have hu := u.property; have hv := v.property; ext : 1 <;> simp [hu.1, hu.2, hv.1, hv.2]
 
 /-- Total isotropy of `dualIdeal Φ δ` with respect to $\widetilde{B}$. -/
 theorem bilinForm_eq_zero_of_mem_dualIdeal {u v : DoubleExtension Φ δ}
@@ -666,8 +671,8 @@ theorem dualMidIdeal_le_orthogonal_dualIdeal :
 /-- Canonical projection $(\alpha, x, h) \mapsto (x, h)$ onto $L \rtimes_\delta H$. -/
 def projSemiDirect :
     DoubleExtension Φ δ →ₗ⁅R⁆
-      L ⋊⁅(LieDerivation.altBilinSkewSubalgebra Φ.1
-        (TauCeti.LieModule.mem_invariantForms_iff.mp Φ.2).2).incl.comp δ⁆ H :=
+      L ⋊⁅(LieDerivation.altBilinSkewSubalgebra Φ.val
+        (TauCeti.LieModule.mem_invariantForms_iff.mp Φ.property).2).incl.comp δ⁆ H :=
   { toFun := fun u ↦ ⟨u.mid, u.act⟩, map_add' := fun _ _ ↦ by ext <;> simp,
     map_smul' := fun _ _ ↦ by ext <;> simp, map_lie' := fun {_ _} ↦ by ext <;> simp }
 
@@ -687,7 +692,7 @@ theorem projSemiDirect_surjective : Function.Surjective (projSemiDirect Φ δ) :
 
 /-- If $\Phi$ is left-separating on $L$ and $\mathrm{eval} \colon H \to (H^*)^*$ is injective, then
 $\widetilde{B}$ is left-separating on `DoubleExtension Φ δ`. -/
-theorem separatingLeft_bilinForm (hL : Φ.1.SeparatingLeft)
+theorem separatingLeft_bilinForm (hL : Φ.val.SeparatingLeft)
     (hH : Function.Injective (Module.Dual.eval R H)) : (bilinForm Φ δ).SeparatingLeft := by
   intro u hu; ext : 1
   · ext k; simpa using hu ⟨0, 0, k⟩
@@ -696,32 +701,32 @@ theorem separatingLeft_bilinForm (hL : Φ.1.SeparatingLeft)
 
 /-- Right-separability of $\widetilde{B}$ when $\Phi$ is left-separating and
 $\mathrm{eval} \colon H \to (H^*)^*$ is injective. -/
-theorem separatingRight_bilinForm (hL : Φ.1.SeparatingLeft)
+theorem separatingRight_bilinForm (hL : Φ.val.SeparatingLeft)
     (hH : Function.Injective (Module.Dual.eval R H)) : (bilinForm Φ δ).SeparatingRight :=
   fun v hv ↦ separatingLeft_bilinForm Φ δ hL hH v fun u ↦
     ((isSymm_bilinForm Φ δ).eq v u).trans (hv u)
 
 /-- Nondegeneracy of $\widetilde{B}$ when $\Phi$ is left-separating and
 $\mathrm{eval} \colon H \to (H^*)^*$ is injective. -/
-theorem nondegenerate_bilinForm_of_eval_injective (hL : Φ.1.SeparatingLeft)
+theorem nondegenerate_bilinForm_of_eval_injective (hL : Φ.val.SeparatingLeft)
     (hH : Function.Injective (Module.Dual.eval R H)) : (bilinForm Φ δ).Nondegenerate :=
   ⟨separatingLeft_bilinForm Φ δ hL hH, separatingRight_bilinForm Φ δ hL hH⟩
 
 /-- Left-separability of $\widetilde{B}$ when $H$ is projective over $R$ and $\Phi$ is
 left-separating. -/
 theorem separatingLeft_bilinForm_of_projective [Module.Projective R H]
-    (hL : Φ.1.SeparatingLeft) : (bilinForm Φ δ).SeparatingLeft :=
+    (hL : Φ.val.SeparatingLeft) : (bilinForm Φ δ).SeparatingLeft :=
   separatingLeft_bilinForm Φ δ hL (Module.eval_apply_injective R)
 
 /-- Right-separability of $\widetilde{B}$ when $H$ is projective over $R$ and $\Phi$ is
 left-separating. -/
 theorem separatingRight_bilinForm_of_projective [Module.Projective R H]
-    (hL : Φ.1.SeparatingLeft) : (bilinForm Φ δ).SeparatingRight :=
+    (hL : Φ.val.SeparatingLeft) : (bilinForm Φ δ).SeparatingRight :=
   separatingRight_bilinForm Φ δ hL (Module.eval_apply_injective R)
 
 /-- Nondegeneracy of $\widetilde{B}$ when $H$ is projective over $R$ (in particular over any field)
 and $\Phi$ is left-separating on $L$. -/
-theorem nondegenerate_bilinForm [Module.Projective R H] (hL : Φ.1.SeparatingLeft) :
+theorem nondegenerate_bilinForm [Module.Projective R H] (hL : Φ.val.SeparatingLeft) :
     (bilinForm Φ δ).Nondegenerate :=
   nondegenerate_bilinForm_of_eval_injective Φ δ hL (Module.eval_apply_injective R)
 
@@ -767,9 +772,9 @@ realized as the Medina–Revoy double extension at `PUnit.{1}` with zero invaria
 abbrev Cotangent (R H : Type*) [CommRing R] [LieRing H] [LieAlgebra R H] : Type _ :=
   DoubleExtension (0 : TauCeti.LieModule.invariantForms R PUnit.{1} PUnit.{1})
     (0 : H →ₗ⁅R⁆ LieDerivation.altBilinSkewSubalgebra
-      (0 : TauCeti.LieModule.invariantForms R PUnit.{1} PUnit.{1}).1
+      (0 : TauCeti.LieModule.invariantForms R PUnit.{1} PUnit.{1}).val
       (TauCeti.LieModule.mem_invariantForms_iff.mp
-        (0 : TauCeti.LieModule.invariantForms R PUnit.{1} PUnit.{1}).2).2)
+        (0 : TauCeti.LieModule.invariantForms R PUnit.{1} PUnit.{1}).property).2)
 
 /-- The coadjoint representation of $H$ on the abelian Lie algebra
 `TrivialLieModule R PUnit.{1} (Module.Dual R H)`, viewed as a Lie homomorphism into derivations. -/
@@ -874,13 +879,13 @@ def planeDotInvariantForm (R : Type*) [CommRing R] :
     ⟨LieDerivation.lieInvariant_planeDotForm R, LieDerivation.isSymm_planeDotForm R⟩⟩
 
 @[simp] theorem coe_planeDotInvariantForm (R : Type*) [CommRing R] :
-    (planeDotInvariantForm R).1 = LieDerivation.planeDotForm R := by rfl
+    (planeDotInvariantForm R).val = LieDerivation.planeDotForm R := by rfl
 
 /-- Lie homomorphism $\delta \colon R \to \mathrm{Der}_R^{\mathrm{alt}}(R^2, B)$ sending $r \in R$
 to $r$ times the rotation derivation $(x_1, x_2) \mapsto (-x_2, x_1)$. -/
 def diamondAction (R : Type*) [CommRing R] :
-    R →ₗ⁅R⁆ LieDerivation.altBilinSkewSubalgebra (planeDotInvariantForm R).1
-      (TauCeti.LieModule.mem_invariantForms_iff.mp (planeDotInvariantForm R).2).2 where
+    R →ₗ⁅R⁆ LieDerivation.altBilinSkewSubalgebra (planeDotInvariantForm R).val
+      (TauCeti.LieModule.mem_invariantForms_iff.mp (planeDotInvariantForm R).property).2 where
   toLinearMap := LinearMap.toSpanSingleton R _
     ⟨LieDerivation.planeRotation R, LieDerivation.isAltBilinSkew_planeRotation R⟩
   map_lie' {r s} := by
@@ -888,7 +893,7 @@ def diamondAction (R : Type*) [CommRing R] :
     ext x <;> simp [hrs]
 
 @[simp] theorem diamondAction_apply {R : Type*} [CommRing R] (r : R) (x : R × R) :
-    ((diamondAction R r).1 : R × R → R × R) x = (-r * x.2, r * x.1) := by
+    ((diamondAction R r).val : R × R → R × R) x = (-r * x.2, r * x.1) := by
   change (r • LieDerivation.planeRotation R) x = (-r * x.2, r * x.1)
   ext <;> simp [LieDerivation.smul_apply]
 

@@ -3,16 +3,19 @@ module
 public import PaperLib.InformationTheory.FisherInformation.DataProcessing.CramerRao
 public import PaperLib.InformationTheory.FisherInformation.ExponentialFamily
 public import Mathlib.Probability.Distributions.Exponential
+public import TauCeti.Analysis.Convex.FiniteMean
 
 import TauCeti.Probability.Distributions.Exponential.Basic
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Score Function, Fisher Information, and Cramér–Rao Efficiency for Exponential Laws
 
 Parametric score and Fisher information for the rate-parametrized exponential distribution family
 $\theta \mapsto \mathrm{expMeasure}(\theta)$ ($\theta > 0$) on $\mathbb{R}$, together with i.i.d.
-product Fisher information $I_n(\theta) = n\,\theta^{-2}$ and exact Cramér–Rao efficiency of the
-sample mean for estimating the scale parameter $\psi(\theta) = \theta^{-1}$.
+product Fisher information $I_n(\theta) = n\,\theta^{-2}$ and exact Cramér–Rao efficiency of
+the sample mean (`TauCeti.finiteMean ℝ`) for estimating the scale parameter
+$\psi(\theta) = \theta^{-1}$.
 
 ## Main declarations
 
@@ -25,11 +28,16 @@ sample mean for estimating the scale parameter $\psi(\theta) = \theta^{-1}$.
   single-observation Fisher information $I(\theta) = \theta^{-2}$ for $\theta > 0$.
 - `InformationTheory.fisherInfo_pi_expMeasure`, `InformationTheory.toReal_fisherInfo_pi_expMeasure`:
   i.i.d. sample Fisher information $I_{\iota}(\theta) = |\iota|\,\theta^{-2}$ for $\theta > 0$.
-- `InformationTheory.expSampleMean`, `InformationTheory.integral_expSampleMean_pi_expMeasure`,
-  `InformationTheory.variance_expSampleMean_pi_expMeasure`,
-  `InformationTheory.cramerRao_eq_expSampleMean_pi_expMeasure`: unbiasedness of the sample mean for
+- `InformationTheory.integral_finiteMean_pi_expMeasure`,
+  `InformationTheory.variance_finiteMean_pi_expMeasure`,
+  `InformationTheory.cramerRao_eq_finiteMean_pi_expMeasure`: unbiasedness of the sample mean for
   the scale parameter $\theta^{-1}$, variance $(|\iota|\,\theta^2)^{-1}$, and exact Cramér–Rao
   equality.
+
+## References
+
+* Eddy Kwessi, *Information Theory in a Darwinian Evolution Population Dynamics Model*,
+  arXiv:2403.05044 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,117 +224,49 @@ theorem toReal_fisherInfo_pi_expMeasure (ι : Type*) [Fintype ι] {θ : ℝ} (h�
   rw [fisherInfo_pi_expMeasure ι hθ, ENNReal.toReal_mul, ENNReal.toReal_natCast,
     ENNReal.toReal_ofReal (by positivity)]
 
-/-- Sample mean $T_\iota(x) = |\iota|^{-1} \sum_{i \in \iota} x_i$ on $\iota \to \mathbb{R}$. -/
-@[expose] noncomputable def expSampleMean (ι : Type*) [Fintype ι] (x : ι → ℝ) : ℝ :=
-  (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, x i
-
-/-- Definitional unfolding of `expSampleMean`. -/
-lemma expSampleMean_def (ι : Type*) [Fintype ι] (x : ι → ℝ) :
-    expSampleMean ι x = (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, x i := rfl
-
-/-- Evaluation lemma for `expSampleMean`. -/
-@[simp] lemma expSampleMean_apply (ι : Type*) [Fintype ι] (x : ι → ℝ) :
-    expSampleMean ι x = (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, x i := rfl
-
-/-- Measurability of `expSampleMean ι`. -/
-theorem measurable_expSampleMean (ι : Type*) [Fintype ι] :
-    Measurable (expSampleMean ι) := by
-  unfold expSampleMean
-  fun_prop
-
-/-- Square-integrability of `expSampleMean ι` under the i.i.d. exponential product measure. -/
-theorem memLp_expSampleMean_pi_expMeasure (ι : Type*) [Fintype ι] {θ : ℝ} (hθ : 0 < θ) :
-    MemLp (expSampleMean ι) 2 (Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) := by
-  classical
+/-- Square-integrability of `TauCeti.finiteMean ℝ` under the i.i.d. exponential product measure. -/
+theorem memLp_finiteMean_pi_expMeasure (ι : Type*) [Fintype ι] {θ : ℝ} (hθ : 0 < θ) :
+    MemLp (TauCeti.finiteMean ℝ : (ι → ℝ) → ℝ) 2
+      (Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) := by
   have : IsProbabilityMeasure (ProbabilityTheory.expMeasure θ) :=
     ProbabilityTheory.isProbabilityMeasure_expMeasure hθ
-  have hsum : MemLp (fun x : ι → ℝ ↦ ∑ i : ι, x i) 2
-      (Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) := by
-    suffices ∀ s : Finset ι, MemLp (fun x : ι → ℝ ↦ ∑ i ∈ s, x i) 2
-        (Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) from this Finset.univ
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert i s hi ih =>
-        have hi_mem : MemLp (fun x : ι → ℝ ↦ x i) 2
-            (Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) :=
-          (TauCeti.Probability.memLp_id_expMeasure hθ).comp_measurePreserving
-            (measurePreserving_eval (fun _ : ι ↦ ProbabilityTheory.expMeasure θ) i)
-        exact (hi_mem.add ih).ae_eq (ae_of_all _ fun _ ↦ by simp [Finset.sum_insert hi])
-  exact hsum.const_mul (Fintype.card ι : ℝ)⁻¹
+  exact (TauCeti.Probability.memLp_id_expMeasure hθ).finiteMean_pi
 
 /-- Under the rate-parametrized i.i.d. exponential law $\mathrm{expMeasure}(\theta)^{\otimes \iota}$
 with $\iota$ nonempty and $\theta > 0$, the sample mean has expectation $\theta^{-1}$. -/
-theorem integral_expSampleMean_pi_expMeasure (ι : Type*) [Fintype ι] [Nonempty ι]
+theorem integral_finiteMean_pi_expMeasure (ι : Type*) [Fintype ι] [Nonempty ι]
     {θ : ℝ} (hθ : 0 < θ) :
-    ∫ x, expSampleMean ι x ∂(Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) = θ⁻¹ := by
-  classical
+    ∫ x, TauCeti.finiteMean ℝ x ∂(Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) =
+      θ⁻¹ := by
   have : IsProbabilityMeasure (ProbabilityTheory.expMeasure θ) :=
     ProbabilityTheory.isProbabilityMeasure_expMeasure hθ
-  let P := Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ
-  have hint_i : ∀ i : ι, Integrable (fun x : ι → ℝ ↦ x i) P := fun i ↦
-    ((TauCeti.Probability.memLp_id_expMeasure hθ).comp_measurePreserving
-      (measurePreserving_eval (fun _ : ι ↦ ProbabilityTheory.expMeasure θ) i)).integrable
-        one_le_two
-  have hcoord : ∀ i : ι, ∫ x, x i ∂P = θ⁻¹ := by
-    intro i
-    have hmp := measurePreserving_eval (fun _ : ι ↦ ProbabilityTheory.expMeasure θ) i
-    have h1 : ∫ x : ℝ, x ∂(P.map (Function.eval i)) = ∫ x : ι → ℝ, Function.eval i x ∂P :=
-      integral_map (measurable_pi_apply i).aemeasurable measurable_id.aestronglyMeasurable
-    rw [hmp.map_eq, TauCeti.Probability.integral_id_expMeasure hθ] at h1
-    exact h1.symm
-  have hsum_int : ∀ s : Finset ι,
-      Integrable (fun x : ι → ℝ ↦ ∑ i ∈ s, x i) P ∧
-      ∫ x, ∑ i ∈ s, x i ∂P = ∑ i ∈ s, ∫ x, x i ∂P := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert i s hi ih =>
-        have h_eq : (fun x : ι → ℝ ↦ ∑ j ∈ insert i s, x j) =
-            fun x : ι → ℝ ↦ x i + ∑ j ∈ s, x j := by
-          ext x; exact Finset.sum_insert hi
-        refine ⟨?_, ?_⟩
-        · rw [h_eq]; exact (hint_i i).add ih.1
-        · rw [h_eq, integral_add (hint_i i) ih.1, ih.2, Finset.sum_insert hi]
-  have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  simp only [expSampleMean_def]
-  rw [integral_const_mul, (hsum_int Finset.univ).2]
-  simp only [hcoord, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  field_simp [hcard]
+  exact (TauCeti.integral_finiteMean_pi (f := fun x ↦ x)
+    ((TauCeti.Probability.memLp_id_expMeasure hθ).integrable one_le_two)).trans
+    (TauCeti.Probability.integral_id_expMeasure hθ)
 
-/-- Under $\mathrm{expMeasure}(\theta)^{\otimes \iota}$ with $\iota$ nonempty and $\theta > 0$,
+/-- Under $\mathrm{expMeasure}(\theta)^{\otimes \iota}$ with $\theta > 0$,
 the sample mean has variance $(|\iota|\,\theta^2)^{-1}$. -/
-theorem variance_expSampleMean_pi_expMeasure (ι : Type*) [Fintype ι] [Nonempty ι]
-    {θ : ℝ} (hθ : 0 < θ) :
-    variance (expSampleMean ι) (Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) =
+theorem variance_finiteMean_pi_expMeasure (ι : Type*) [Fintype ι] {θ : ℝ} (hθ : 0 < θ) :
+    variance (TauCeti.finiteMean ℝ : (ι → ℝ) → ℝ)
+        (Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) =
       ((Fintype.card ι : ℝ) * θ ^ 2)⁻¹ := by
   have : IsProbabilityMeasure (ProbabilityTheory.expMeasure θ) :=
     ProbabilityTheory.isProbabilityMeasure_expMeasure hθ
-  have hsum_var : variance (∑ i : ι, fun x : ι → ℝ ↦ id (x i))
-      (Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) =
-      ∑ _i : ι, variance id (ProbabilityTheory.expMeasure θ) :=
-    variance_sum_pi (fun _ : ι ↦ TauCeti.Probability.memLp_id_expMeasure hθ)
-  have hsum_eq : (∑ i : ι, fun x : ι → ℝ ↦ id (x i)) = fun x : ι → ℝ ↦ ∑ i : ι, x i := by
-    ext x
-    rw [Finset.sum_apply]
-    rfl
-  rw [hsum_eq, TauCeti.Probability.variance_id_expMeasure hθ, Finset.sum_const,
-    Finset.card_univ, nsmul_eq_mul] at hsum_var
-  have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  have hfn : expSampleMean ι = fun x : ι → ℝ ↦ (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, x i := rfl
-  rw [hfn, variance_const_mul, hsum_var, mul_inv]
-  field_simp [hcard]
+  exact (TauCeti.variance_finiteMean_pi (f := id)
+    (TauCeti.Probability.memLp_id_expMeasure hθ)).trans
+    (by rw [TauCeti.Probability.variance_id_expMeasure hθ, mul_inv])
 
 /-- Derivative of the expected sample mean $\theta \mapsto \theta^{-1}$ at $\theta > 0$. -/
-theorem hasDerivAt_integral_expSampleMean_pi_expMeasure (ι : Type*) [Fintype ι] [Nonempty ι]
+theorem hasDerivAt_integral_finiteMean_pi_expMeasure (ι : Type*) [Fintype ι] [Nonempty ι]
     {θ : ℝ} (hθ : 0 < θ) :
     HasDerivAt
-      (fun t ↦ ∫ x, expSampleMean ι x ∂(Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure t))
+      (fun t ↦ ∫ x, TauCeti.finiteMean ℝ x ∂(Measure.pi fun _ : ι ↦
+        ProbabilityTheory.expMeasure t))
       (-(θ ^ 2)⁻¹) θ := by
-  have h_eq : (fun t ↦ ∫ x, expSampleMean ι x ∂(Measure.pi fun _ : ι ↦
+  have h_eq : (fun t ↦ ∫ x, TauCeti.finiteMean ℝ x ∂(Measure.pi fun _ : ι ↦
       ProbabilityTheory.expMeasure t)) =ᶠ[𝓝 θ] fun t : ℝ ↦ t⁻¹ := by
     filter_upwards [eventually_gt_nhds hθ] with t ht
-    exact integral_expSampleMean_pi_expMeasure ι ht
+    exact integral_finiteMean_pi_expMeasure ι ht
   refine HasDerivAt.congr_of_eventuallyEq ?_ h_eq
   simpa using (hasDerivAt_inv hθ.ne')
 
@@ -334,12 +274,13 @@ theorem hasDerivAt_integral_expSampleMean_pi_expMeasure (ι : Type*) [Fintype ι
 $\mathrm{expMeasure}(\theta)^{\otimes \iota}$:
 $(\psi'(\theta))^2 = \mathrm{Var}_\theta(T_\iota)\, I_\iota(\theta)$ where
 $\psi(\theta) = \theta^{-1}$. -/
-theorem cramerRao_eq_expSampleMean_pi_expMeasure (ι : Type*) [Fintype ι] [Nonempty ι]
+theorem cramerRao_eq_finiteMean_pi_expMeasure (ι : Type*) [Fintype ι] [Nonempty ι]
     {θ : ℝ} (hθ : 0 < θ) :
     (-(θ ^ 2)⁻¹) ^ 2 =
-      variance (expSampleMean ι) (Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) *
+      variance (TauCeti.finiteMean ℝ : (ι → ℝ) → ℝ)
+          (Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure θ) *
         (fisherInfo (fun t ↦ Measure.pi fun _ : ι ↦ ProbabilityTheory.expMeasure t) θ).toReal := by
-  rw [variance_expSampleMean_pi_expMeasure ι hθ, toReal_fisherInfo_pi_expMeasure ι hθ]
+  rw [variance_finiteMean_pi_expMeasure ι hθ, toReal_fisherInfo_pi_expMeasure ι hθ]
   have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   have hθ0 : θ ≠ 0 := hθ.ne'
   field_simp [hcard, hθ0]

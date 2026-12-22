@@ -2,7 +2,14 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.UpperIncompleteGamma
 
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Complex Incomplete Gamma Functions and Incomplete Pochhammer Symbols
@@ -67,6 +74,11 @@ symbols `(c; x)_ν` (lower) and `[c; x]_ν` (upper):
   `Complex.upperIncompletePochhammer_one_one_two`,
   `Complex.lowerIncompletePochhammer_one_one_two`,
   `Complex.lowerIncompletePochhammer_add_upperIncompletePochhammer_witness`: concrete witnesses.
+
+## References
+
+* Dharmendra Kumar Singh, *On Generalized Free Electron Laser Equation*, arXiv:2411.00014 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

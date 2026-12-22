@@ -40,6 +40,11 @@ This module develops the combinatorial turn-crossing calculus for Whitehead cut 
   `FreeGroup.exists_turnCutCap_strict_submodular_fin_two`,
   `FreeGroup.hoare_cut_witness_fin_two`:
   nontrivial positive, negative, strict-submodularity, and Hoare evaluation witnesses in genus `2`.
+
+## References
+
+* Dongxiao Zhao, Qiang Zhang, *A note on test elements for monomorphisms of free groups*,
+  arXiv:2408.13449 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

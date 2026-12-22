@@ -28,6 +28,11 @@ second theorem on successive minima (`TauCeti`), and Babai/Mahler lattice basis 
   V)$
   such that $\mathrm{Image}(P) \subseteq V \cap \Lambda \subseteq \mathrm{Image}(P^t) \subseteq
   t \cdot V$.
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -294,9 +299,9 @@ theorem exists_john_symmGAP_lattice_containment (r : ℕ) {V : Set (EuclideanSpa
         W.subtypeₗᵢ.comp ι.symm.toLinearIsometry
       let ΛW : Submodule ℤ (EuclideanSpace ℝ (Fin l)) :=
         Λ.comap (f.toLinearMap.restrictScalars ℤ)
-      let fΛ : ΛW → Λ := fun y ↦ ⟨f y.1, y.2⟩
+      let fΛ : ΛW → Λ := fun y ↦ ⟨f y.val, y.property⟩
       have hfΛ_cont : Continuous fΛ :=
-        (f.continuous.comp continuous_subtype_val).subtype_mk fun y ↦ y.2
+        (f.continuous.comp continuous_subtypeVal).subtype_mk fun y ↦ y.property
       have hfΛ_inj : Function.Injective fΛ := fun y₁ y₂ heq ↦
         Subtype.ext (f.injective (congrArg (fun z : Λ ↦ (z : EuclideanSpace ℝ (Fin r))) heq))
       have hΛW_disc : DiscreteTopology ΛW :=
@@ -304,7 +309,7 @@ theorem exists_john_symmGAP_lattice_containment (r : ℕ) {V : Set (EuclideanSpa
       have hΛW_span : Submodule.span ℝ (ΛW : Set (EuclideanSpace ℝ (Fin l))) = ⊤ := by
         rw [Submodule.eq_top_iff']
         intro y
-        have hyW : f y ∈ W := (ι.symm y).2
+        have hyW : f y ∈ W := (ι.symm y).property
         obtain ⟨c, hc_supp, hc_sum⟩ := Submodule.mem_span_set.mp hyW
         let u : EuclideanSpace ℝ (Fin r) → EuclideanSpace ℝ (Fin l) := fun x ↦
           if hx : x ∈ V ∩ (Λ : Set _) then ι ⟨x, Submodule.subset_span hx⟩ else 0
@@ -343,8 +348,8 @@ theorem exists_john_symmGAP_lattice_containment (r : ℕ) {V : Set (EuclideanSpa
           fun hz ↦ ⟨T.symm z, hz, T.apply_symm_apply z⟩⟩
       have hL_disc : DiscreteTopology L :=
         DiscreteTopology.of_continuous_injective
-          ((T.symm.continuous.comp continuous_subtype_val).subtype_mk
-            fun z ↦ (hmem_L_iff z.1).mp z.2)
+          ((T.symm.continuous.comp continuous_subtypeVal).subtype_mk
+            fun z ↦ (hmem_L_iff z.val).mp z.property)
           fun z₁ z₂ heq ↦ Subtype.ext (T.symm.injective
             (congrArg (fun w : ΛW ↦ (w : EuclideanSpace ℝ (Fin l))) heq))
       have hL_span : Submodule.span ℝ (L : Set (EuclideanSpace ℝ (Fin l))) = ⊤ := by
@@ -364,7 +369,7 @@ theorem exists_john_symmGAP_lattice_containment (r : ℕ) {V : Set (EuclideanSpa
       have hSset_span : Submodule.span ℝ Sset = ⊤ := by
         rw [Submodule.eq_top_iff']
         intro z
-        have hfz : f (T.symm z) ∈ W := (ι.symm (T.symm z)).2
+        have hfz : f (T.symm z) ∈ W := (ι.symm (T.symm z)).property
         obtain ⟨c, hc_supp, hc_sum⟩ := Submodule.mem_span_set.mp hfz
         let u : EuclideanSpace ℝ (Fin r) → EuclideanSpace ℝ (Fin l) := fun x ↦
           if hx : x ∈ V ∩ (Λ : Set _) then T (ι ⟨x, Submodule.subset_span hx⟩) else 0
@@ -413,7 +418,7 @@ theorem exists_john_symmGAP_lattice_containment (r : ℕ) {V : Set (EuclideanSpa
       have hvFam_li : LinearIndependent ℝ vFam := hbSet_li.comp eB eB.injective
       have hvFam_mem : ∀ j : Fin l, vFam j ∈ L ∧ vFam j ∈ (Real.sqrt l) •
           (ConvexBody.euclideanUnitBall l : Set (EuclideanSpace ℝ (Fin l))) := fun j ↦ by
-        have hjS : vFam j ∈ Sset := hbSet_sub (eB j).2
+        have hjS : vFam j ∈ Sset := hbSet_sub (eB j).property
         refine ⟨hjS.2, ?_⟩
         have hnorm_le : ‖vFam j‖ ≤ Real.sqrt l := by
           simpa [Metric.mem_closedBall, dist_zero_right] using hT_out hjS.1
@@ -423,9 +428,9 @@ theorem exists_john_symmGAP_lattice_containment (r : ℕ) {V : Set (EuclideanSpa
           Real.norm_of_nonneg (inv_nonneg.mpr hsqrt_pos.le)]
         exact (inv_mul_le_one₀ hsqrt_pos).mpr hnorm_le
       have hsucc_le : ∀ i : Fin l,
-          ZLattice.successiveMin L (ConvexBody.euclideanUnitBall l) ⟨i.1, by simp⟩ ≤
+          ZLattice.successiveMin L (ConvexBody.euclideanUnitBall l) ⟨i.val, by simp⟩ ≤
             Real.sqrt l := fun i ↦ by
-        let idx : Fin (i.1 + 1) → Fin l := fun j ↦ ⟨j.1, lt_of_lt_of_le j.isLt i.isLt⟩
+        let idx : Fin (i.val + 1) → Fin l := fun j ↦ ⟨j.val, lt_of_lt_of_le j.isLt i.isLt⟩
         have hidx_inj : Function.Injective idx := fun j₁ j₂ h ↦ Fin.ext (Fin.mk.inj h)
         exact ZLattice.successiveMin_le (Real.sqrt_nonneg l) (hvFam_li.comp idx hidx_inj)
           (fun j ↦ (hvFam_mem (idx j)).1) (fun j ↦ (hvFam_mem (idx j)).2)
@@ -433,7 +438,7 @@ theorem exists_john_symmGAP_lattice_containment (r : ℕ) {V : Set (EuclideanSpa
       have hb_norm_le_l : ∀ i : Fin l, ‖(b i : EuclideanSpace ℝ (Fin l))‖ ≤ (l : ℝ) := fun i ↦ by
         calc ‖(b i : EuclideanSpace ℝ (Fin l))‖
             ≤ Real.sqrt l *
-                ZLattice.successiveMin L (ConvexBody.euclideanUnitBall l) ⟨i.1, by simp⟩ :=
+                ZLattice.successiveMin L (ConvexBody.euclideanUnitBall l) ⟨i.val, by simp⟩ :=
               hb_len i
           _ ≤ Real.sqrt l * Real.sqrt l :=
               mul_le_mul_of_nonneg_left (hsucc_le i) (Real.sqrt_nonneg l)
@@ -472,7 +477,7 @@ theorem exists_john_symmGAP_lattice_containment (r : ℕ) {V : Set (EuclideanSpa
       refine ⟨l, P, hlr, hb_li.map' liftMap (LinearMap.ker_eq_bot.mpr hlift_inj), fun i ↦ ?_,
         ?_, ?_, ?_⟩
       · constructor
-        · exact (hmem_L_iff (b i : EuclideanSpace ℝ (Fin l))).mp (b i).2
+        · exact (hmem_L_iff (b i : EuclideanSpace ℝ (Fin l))).mp (b i).property
         · have hr_posR : (0 : ℝ) < (r : ℝ) := Nat.cast_pos.mpr hr_pos
           have hle_r : ‖(b i : EuclideanSpace ℝ (Fin l))‖ ≤ (r : ℝ) :=
             (hb_norm_le_l i).trans (by exact_mod_cast hlr)

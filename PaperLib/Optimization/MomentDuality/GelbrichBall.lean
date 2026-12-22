@@ -45,6 +45,12 @@ Building directly on the canonical covariance Gelbrich ball `MeasureTheory.gelbr
 ## Formalization notes
 
 None.
+
+## References
+
+* Robert D. McAllister, Peyman Mohajerin Esfahani, *Distributionally Robust Model Predictive
+  Control: Closed-loop Guarantees and Scalable Algorithms*, arXiv:2309.12758 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +76,7 @@ local instance instNonnegSpectrumMatrixReal :
   classical
   infer_instance
 
-private lemma posSemidef_self_mul_transpose {m n : Type*} [Finite m] [Fintype n]
+private lemma posSemidef_self_mul_transpose {m n : Type*} [Fintype n]
     (L : Matrix m n ℝ) : (L * Lᵀ).PosSemidef := by
   simpa only [conjTranspose_eq_transpose_of_trivial] using posSemidef_self_mul_conjTranspose L
 

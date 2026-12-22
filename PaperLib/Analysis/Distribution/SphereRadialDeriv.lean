@@ -30,6 +30,11 @@ continuous linear radial Taylor jet extensions `SphereTestFunction.jetExtendWith
   `SphereTestFunction.jetExtendWithCLM`, `SphereTestFunction.jetExtendCLM`,
   `TemperedDistribution.radialJetRemainder`: continuous linear radial jet restrictions, radial
   Taylor jet extensions, and integral Taylor remainder.
+
+## References
+
+* David Lee, *A generalized Liouville theorem via division*, arXiv:2607.00863 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -569,10 +574,10 @@ def radialDerivSphereRestrictCLM (k : ℕ) : 𝓢(E, ℂ) →L[ℂ] SphereTestFu
 
 @[simp, grind =]
 theorem radialDerivSphereRestrictCLM_apply (k : ℕ) (φ : 𝓢(E, ℂ)) (u : Metric.sphere (0 : E) 1) :
-    radialDerivSphereRestrictCLM k φ u = (radialDeriv^[k] (φ : E → ℂ)) u.1 := by
+    radialDerivSphereRestrictCLM k φ u = (radialDeriv^[k] (φ : E → ℂ)) u.val := by
   rw [radialDerivSphereRestrictCLM, ContinuousLinearMap.comp_apply, restrictToSphereCLM_apply,
     iterate_radialDerivCutoffCLM_eq_of_lt_norm E k φ
-      (by have hu : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2; linarith)]
+      (by have hu : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property; linarith)]
 
 /-- Continuous `ℂ`-linear restriction of `(radialDerivAdjoint E)^[k] φ` to `Metric.sphere 0 1`. -/
 def radialDerivAdjointSphereRestrictCLM (k : ℕ) : 𝓢(E, ℂ) →L[ℂ] SphereTestFunction E :=
@@ -581,10 +586,10 @@ def radialDerivAdjointSphereRestrictCLM (k : ℕ) : 𝓢(E, ℂ) →L[ℂ] Spher
 @[simp, grind =]
 theorem radialDerivAdjointSphereRestrictCLM_apply (k : ℕ) (φ : 𝓢(E, ℂ))
     (u : Metric.sphere (0 : E) 1) :
-    radialDerivAdjointSphereRestrictCLM k φ u = ((radialDerivAdjoint E)^[k] (φ : E → ℂ)) u.1 := by
+    radialDerivAdjointSphereRestrictCLM k φ u = ((radialDerivAdjoint E)^[k] (φ : E → ℂ)) u.val := by
   rw [radialDerivAdjointSphereRestrictCLM, ContinuousLinearMap.comp_apply,
     restrictToSphereCLM_apply, iterate_radialDerivAdjointSchwartzCLM_eq_of_lt_norm E k φ
-      (by have hu : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2; linarith)]
+      (by have hu : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property; linarith)]
 
 end RadialCutoffOperators
 end SchwartzMap
@@ -636,7 +641,7 @@ theorem dsupport_sphereRadialDerivCLM_subset (T : 𝓢'(E, ℂ)) :
     Distribution.dsupport (sphereRadialDerivCLM E T) ⊆ Distribution.dsupport T := by
   have hvan : Distribution.IsVanishingOn (sphereRadialDerivCLM E T) (Distribution.dsupport T)ᶜ := by
     intro φ hφ; rw [sphereRadialDerivCLM_apply_eq_adjoint]
-    refine isVanishingOn_compl_dsupport T _ ?_
+    refine Distribution.TemperedDistribution.isVanishingOn_compl_dsupport T _ ?_
     refine (closure_minimal (fun ξ hξ ↦ ?_) isClosed_closure).trans hφ
     by_contra hnot
     have hev : (φ : E → ℂ) =ᶠ[𝓝 ξ] 0 :=
@@ -657,7 +662,7 @@ theorem dsupport_sphereRadialDerivCLM_subset (T : 𝓢'(E, ℂ)) :
       rw [SchwartzMap.smulLeftCLM_apply_apply
         (hasTemperateGrowth_originAvoid_inner_div_norm _), hη0, smul_zero]
     rw [hev_i.fderiv_eq]; simp
-  simpa using ((isVanishingOn_iff_disjoint_dsupport _
+  simpa using ((Distribution.TemperedDistribution.isVanishingOn_iff_disjoint_dsupport _
     Distribution.isClosed_dsupport.isOpen_compl).mp hvan).symm.subset_compl_left
 
 /-- Iterates of `sphereRadialDerivCLM E` do not enlarge distributional support. -/
@@ -729,7 +734,8 @@ private theorem apply_eq_sphereCutoff_mul_of_dsupport_subset_annulus {T : 𝓢'(
       (fun t ↦ closure_minimal (hsupp_mul t _) isClosed_closedBall)
       ((hΛ_smooth.of_le (mod_cast le_top)).mul
         (Complex.imCLM.contDiff.comp ((ψ.smooth ⊤).comp contDiff_snd)))
-  let F : ℝ → ℂ := fun t ↦ toDistributionLM T (φRe t) + Complex.I * toDistributionLM T (φIm t)
+  let F : ℝ → ℂ := fun t ↦
+    toDistribution (⊤ : Opens E) T (φRe t) + Complex.I * toDistribution (⊤ : Opens E) T (φIm t)
   let ψΛ : ℝ → 𝓢(E, ℂ) := fun t ↦
     (HasCompactSupport.of_support_subset_isCompact hK fun ξ hξ ↦ mem_closedBall_zero_iff.mpr <| by
       by_contra hlt; exact hξ (by
@@ -739,10 +745,11 @@ private theorem apply_eq_sphereCutoff_mul_of_dsupport_subset_annulus {T : 𝓢'(
         (hΛ_smooth.comp (contDiff_const.prodMk contDiff_id))).of_le (mod_cast le_top)).mul
         (ψ.smooth ⊤))
   have hF_eq_schwartz : ∀ t : ℝ, F t = T (ψΛ t) := fun t ↦ by
-    change T (TestFunction.toSchwartzCLM (φRe t)) +
-      Complex.I * T (TestFunction.toSchwartzCLM (φIm t)) = T (ψΛ t)
-    rw [← smul_eq_mul, ← map_smul, ← map_add]; congr 1; ext ξ
-    simp only [add_apply, smul_apply, TestFunction.toSchwartzCLM_apply,
+    dsimp only [F]
+    rw [toDistribution_apply, toDistribution_apply, ← smul_eq_mul, ← map_smul, ← map_add]
+    congr 1; ext ξ
+    simp only [add_apply, smul_apply, TestFunction.toSchwartzMapCLM_apply,
+      TestFunction.postcompCLM_apply, Function.comp_apply, Complex.ofRealCLM_apply,
       ψΛ, HasCompactSupport.toSchwartzMap_toFun, φRe, φIm, smul_eq_mul]
     change ((Λ t ξ * (ψ ξ).re : ℝ) : ℂ) + Complex.I * ((Λ t ξ * (ψ ξ).im : ℝ) : ℂ) =
       (Λ t ξ : ℂ) * ψ ξ
@@ -779,8 +786,8 @@ private theorem apply_eq_sphereCutoff_mul_of_dsupport_subset_annulus {T : 𝓢'(
       smul_eq_mul]
     simp [Λ, α, sphereCutoff_def]
   have hF_cont : Continuous F :=
-    ((toDistributionLM T).continuous.comp hRe_cont).add
-      (continuous_const.mul ((toDistributionLM T).continuous.comp hIm_cont))
+    ((toDistribution (⊤ : Opens E) T).continuous.comp hRe_cont).add
+      (continuous_const.mul ((toDistribution (⊤ : Opens E) T).continuous.comp hIm_cont))
   have htend1 : Tendsto F (𝓝[>] 0) (𝓝 (F 0)) :=
     hF_cont.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
   have htend2 : Tendsto F (𝓝[>] 0) (𝓝 (T ψ)) :=
@@ -1031,7 +1038,7 @@ private theorem cutoffRadialMonomial_eq_on_tsupport {Λ : E → ℝ} (hΛ : IsSp
 def jetExtendWithCLM {Λ : E → ℝ} (hΛ : IsSphereCutoff Λ) (N : ℕ) :
     (Fin (N + 1) → SphereTestFunction E) →L[ℂ] 𝓢(E, ℂ) :=
   ∑ k : Fin (N + 1),
-    (SchwartzMap.smulLeftCLM ℂ (cutoffRadialMonomial hΛ k.1)).comp
+    (SchwartzMap.smulLeftCLM ℂ (cutoffRadialMonomial hΛ k.val)).comp
       ((extendWithCLM hΛ).comp
         (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin (N + 1) ↦ SphereTestFunction E) k))
 
@@ -1039,16 +1046,16 @@ def jetExtendWithCLM {Λ : E → ℝ} (hΛ : IsSphereCutoff Λ) (N : ℕ) :
 theorem jetExtendWithCLM_apply {Λ : E → ℝ} (hΛ : IsSphereCutoff Λ) (N : ℕ)
     (τ : Fin (N + 1) → SphereTestFunction E) (ξ : E) :
     jetExtendWithCLM hΛ N τ ξ =
-      ∑ k : Fin (N + 1), (((‖ξ‖ - 1) ^ k.1 / k.1.factorial : ℝ) : ℂ) *
+      ∑ k : Fin (N + 1), (((‖ξ‖ - 1) ^ k.val / k.val.factorial : ℝ) : ℂ) *
         extendWithCLM hΛ (τ k) ξ := by
   rw [jetExtendWithCLM, sum_apply, sum_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.proj_apply,
-    SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_cutoffRadialMonomial hΛ k.1),
+    SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_cutoffRadialMonomial hΛ k.val),
     smul_eq_mul]
   by_cases hξ : ξ ∈ tsupport Λ
-  · rw [cutoffRadialMonomial_eq_on_tsupport hΛ k.1 hξ]
+  · rw [cutoffRadialMonomial_eq_on_tsupport hΛ k.val hξ]
   · have hzero : extendWithCLM hΛ (τ k) ξ = 0 := by
       rw [extendWithCLM_apply]
       exact image_eq_zero_of_notMem_tsupport
@@ -1067,7 +1074,7 @@ theorem jetExtendCLM_def (N : ℕ) :
 @[simp, grind =]
 theorem jetExtendCLM_apply (N : ℕ) (τ : Fin (N + 1) → SphereTestFunction E) (ξ : E) :
     jetExtendCLM N τ ξ =
-      ∑ k : Fin (N + 1), (((‖ξ‖ - 1) ^ k.1 / k.1.factorial : ℝ) : ℂ) * extendCLM (τ k) ξ :=
+      ∑ k : Fin (N + 1), (((‖ξ‖ - 1) ^ k.val / k.val.factorial : ℝ) : ℂ) * extendCLM (τ k) ξ :=
   jetExtendWithCLM_apply isSphereCutoff_sphereCutoff N τ ξ
 
 /-- **Spherical jet reproduction**: if an admissible sphere cutoff `Λ` equals `1` on a
@@ -1090,7 +1097,7 @@ theorem iterate_radialDeriv_jetExtendWithCLM_of_mem_sphere {Λ : E → ℝ} (hΛ
       (Filter.Eventually.of_forall fun _ ↦ rfl)
   have hev_ray : (fun s : ℝ ↦ jetExtendWithCLM hΛ N τ (s • u)) =ᶠ[𝓝 (1 : ℝ)]
       fun s : ℝ ↦ ∑ k : Fin (N + 1),
-        (((s - 1) ^ k.1 / k.1.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩ := by
+        (((s - 1) ^ k.val / k.val.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩ := by
     have hsmul1 : (fun s : ℝ ↦ s • u) 1 = u := one_smul ℝ u
     filter_upwards [isOpen_Ioi.mem_nhds one_pos, hsmul_cont.eventually (hsmul1 ▸ hnhds_u)] with
       s (hs : 0 < s) hΛs
@@ -1105,37 +1112,37 @@ theorem iterate_radialDeriv_jetExtendWithCLM_of_mem_sphere {Λ : E → ℝ} (hΛ
   rw [hev_ray.iteratedDeriv_eq j]
   have hsum_deriv : ∀ (s : Finset (Fin (N + 1))),
       iteratedDeriv j (fun r : ℝ ↦ ∑ k ∈ s,
-        (((r - 1) ^ k.1 / k.1.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) 1 =
+        (((r - 1) ^ k.val / k.val.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) 1 =
       ∑ k ∈ s, iteratedDeriv j
-        (fun r : ℝ ↦ (((r - 1) ^ k.1 / k.1.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) 1 := by
+        (fun r : ℝ ↦ (((r - 1) ^ k.val / k.val.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) 1 := by
     intro s
     induction s using Finset.induction_on with
     | empty => simp
     | insert a s ha ih =>
       simp_rw [Finset.sum_insert ha]
       have hf : ContDiff ℝ ∞ (fun r : ℝ ↦
-          (((r - 1) ^ a.1 / a.1.factorial : ℝ) : ℂ) * τ a ⟨u, hu⟩) :=
+          (((r - 1) ^ a.val / a.val.factorial : ℝ) : ℂ) * τ a ⟨u, hu⟩) :=
         (Complex.ofRealCLM.contDiff.comp
-          (((contDiff_id.sub contDiff_const).pow a.1).div_const _)).mul contDiff_const
+          (((contDiff_id.sub contDiff_const).pow a.val).div_const _)).mul contDiff_const
       have hg : ContDiff ℝ ∞ (fun r : ℝ ↦
-          ∑ k ∈ s, (((r - 1) ^ k.1 / k.1.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) :=
+          ∑ k ∈ s, (((r - 1) ^ k.val / k.val.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) :=
         ContDiff.sum fun k _ ↦ (Complex.ofRealCLM.contDiff.comp
-          (((contDiff_id.sub contDiff_const).pow k.1).div_const _)).mul contDiff_const
+          (((contDiff_id.sub contDiff_const).pow k.val).div_const _)).mul contDiff_const
       have hadd := iteratedDeriv_add (x := 1) (n := j)
         (hf.contDiffAt.of_le (mod_cast le_top)) (hg.contDiffAt.of_le (mod_cast le_top))
-      have hsum_fun : (fun r : ℝ ↦ (((r - 1) ^ a.1 / a.1.factorial : ℝ) : ℂ) * τ a ⟨u, hu⟩ +
-          ∑ k ∈ s, (((r - 1) ^ k.1 / k.1.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) =
-          (fun r : ℝ ↦ (((r - 1) ^ a.1 / a.1.factorial : ℝ) : ℂ) * τ a ⟨u, hu⟩) +
-          (fun r : ℝ ↦ ∑ k ∈ s, (((r - 1) ^ k.1 / k.1.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) := rfl
+      have hsum_fun : (fun r : ℝ ↦ (((r - 1) ^ a.val / a.val.factorial : ℝ) : ℂ) * τ a ⟨u, hu⟩ +
+          ∑ k ∈ s, (((r - 1) ^ k.val / k.val.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) =
+          (fun r : ℝ ↦ (((r - 1) ^ a.val / a.val.factorial : ℝ) : ℂ) * τ a ⟨u, hu⟩) +
+          (fun r : ℝ ↦ ∑ k ∈ s, (((r - 1) ^ k.val / k.val.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) := rfl
       rw [hsum_fun, hadd, ih]
   rw [hsum_deriv Finset.univ]
   have hterm : ∀ k : Fin (N + 1),
-      iteratedDeriv j (fun r : ℝ ↦ (((r - 1) ^ k.1 / k.1.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) 1 =
+      iteratedDeriv j (fun r : ℝ ↦ (((r - 1) ^ k.val / k.val.factorial : ℝ) : ℂ) * τ k ⟨u, hu⟩) 1 =
         if k = ⟨j, hj⟩ then τ k ⟨u, hu⟩ else 0 := by
     intro k; rw [iteratedDeriv_mul_const_field, iteratedDeriv_sub_one_pow_div_factorial_one]
     by_cases hk : k = ⟨j, hj⟩
     · subst hk; simp
-    · have hne : j ≠ k.1 := fun heq ↦ hk (Fin.ext heq.symm)
+    · have hne : j ≠ k.val := fun heq ↦ hk (Fin.ext heq.symm)
       simp [hk, hne]
   simp_rw [hterm]; simp
 
@@ -1155,9 +1162,9 @@ theorem iterate_radialDeriv_jetExtendCLM_of_mem_sphere (N : ℕ)
 @[simp]
 theorem radialDerivSphereRestrictCLM_jetExtendCLM (N : ℕ)
     (τ : Fin (N + 1) → SphereTestFunction E) (k : Fin (N + 1)) :
-    SchwartzMap.radialDerivSphereRestrictCLM k.1 (jetExtendCLM N τ) = τ k := by
+    SchwartzMap.radialDerivSphereRestrictCLM k.val (jetExtendCLM N τ) = τ k := by
   ext ⟨u, hu⟩; rw [SchwartzMap.radialDerivSphereRestrictCLM_apply]
-  exact iterate_radialDeriv_jetExtendCLM_of_mem_sphere N τ k.2 hu
+  exact iterate_radialDeriv_jetExtendCLM_of_mem_sphere N τ k.isLt hu
 
 end JetExtend
 end SphereTestFunction
@@ -1253,7 +1260,7 @@ admissible sphere cutoff `Λ` (`IsSphereCutoff Λ`), `N : ℕ`, `φ : 𝓢(E, �
 theorem sub_jetExtendWithCLM_eq_norm_sub_one_pow_mul [FiniteDimensional ℝ E] {Λ : E → ℝ}
     (hΛ : IsSphereCutoff Λ) (N : ℕ) (φ : 𝓢(E, ℂ)) {ξ : E} (hξ : ξ ≠ 0) (hΛξ : Λ ξ = 1) :
     φ ξ - SphereTestFunction.jetExtendWithCLM hΛ N
-        (fun k ↦ SchwartzMap.radialDerivSphereRestrictCLM k.1 φ) ξ =
+        (fun k ↦ SchwartzMap.radialDerivSphereRestrictCLM k.val φ) ξ =
       ((‖ξ‖ - 1 : ℝ) : ℂ) ^ (N + 1) * radialJetRemainder N φ ξ := by
   let r : ℝ := ‖ξ‖; let u : E := radialProj ξ
   have hr : 0 < r := norm_pos_iff.mpr hξ
@@ -1292,19 +1299,19 @@ theorem sub_jetExtendWithCLM_eq_norm_sub_one_pow_mul [FiniteDimensional ℝ E] {
   have hh1 : h 1 = φ ξ := by dsimp [h, g]; rw [mul_one, add_sub_cancel, hru]
   have hsum_eq : (∑ k ∈ Finset.range (N + 1), ((k.factorial : ℝ)⁻¹ : ℂ) * iteratedDeriv k h 0) =
       SphereTestFunction.jetExtendWithCLM hΛ N
-        (fun k ↦ SchwartzMap.radialDerivSphereRestrictCLM k.1 φ) ξ := by
+        (fun k ↦ SchwartzMap.radialDerivSphereRestrictCLM k.val φ) ξ := by
     rw [SphereTestFunction.jetExtendWithCLM_apply, ← Fin.sum_univ_eq_sum_range
       (fun k ↦ ((k.factorial : ℝ)⁻¹ : ℂ) * iteratedDeriv k h 0) (N + 1)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hh_deriv k.1 0, mul_zero, add_zero,
-      iteratedDeriv_comp_smul_eq_iterate_radialDeriv (φ.smooth ⊤).contDiffOn hu k.1 one_pos,
+    rw [hh_deriv k.val 0, mul_zero, add_zero,
+      iteratedDeriv_comp_smul_eq_iterate_radialDeriv (φ.smooth ⊤).contDiffOn hu k.val one_pos,
       one_smul, SphereTestFunction.extendWithCLM_apply, sphereRadialExtend_of_ne Λ _ hξ, hΛξ,
       Complex.ofReal_one, one_mul, SchwartzMap.radialDerivSphereRestrictCLM_apply]
     dsimp [r, u]
     have hproj_eq : (⟨‖ξ‖⁻¹ • ξ, radialProj_mem_sphere hξ⟩ : Metric.sphere (0 : E) 1) =
         ⟨radialProj ξ, hu⟩ := by ext; rfl
-    change _ = _ * (radialDeriv^[k.1] (⇑φ)) (⟨‖ξ‖⁻¹ • ξ, radialProj_mem_sphere hξ⟩ :
-      Metric.sphere (0 : E) 1).1
+    change _ = _ * (radialDeriv^[k.val] (⇑φ)) (⟨‖ξ‖⁻¹ • ξ, radialProj_mem_sphere hξ⟩ :
+      Metric.sphere (0 : E) 1).val
     rw [hproj_eq]; push_cast; ring
   have hint_eq : (1 / N.factorial : ℂ) *
       (∫ t in (0 : ℝ)..1, ((1 - t) ^ N : ℝ) • iteratedDeriv (N + 1) h t) =
@@ -1334,7 +1341,7 @@ theorem sub_jetExtendWithCLM_eq_norm_sub_one_pow_mul [FiniteDimensional ℝ E] {
 theorem sub_jetExtendCLM_eq_norm_sub_one_pow_mul [FiniteDimensional ℝ E] (N : ℕ) (φ : 𝓢(E, ℂ))
     {ξ : E} (h₁ : 3 / 4 ≤ ‖ξ‖) (h₂ : ‖ξ‖ ≤ 5 / 4) :
     φ ξ - SphereTestFunction.jetExtendCLM N
-        (fun k ↦ SchwartzMap.radialDerivSphereRestrictCLM k.1 φ) ξ =
+        (fun k ↦ SchwartzMap.radialDerivSphereRestrictCLM k.val φ) ξ =
       ((‖ξ‖ - 1 : ℝ) : ℂ) ^ (N + 1) * radialJetRemainder N φ ξ :=
   sub_jetExtendWithCLM_eq_norm_sub_one_pow_mul isSphereCutoff_sphereCutoff N φ
     (fun h0 ↦ by subst h0; norm_num at h₁) (sphereCutoff_eq_one_of_norm_mem_Icc h₁ h₂)

@@ -34,20 +34,22 @@ section BoundaryHoms
 variable {Γ : SerreGraph.{u, v}} (𝔸 : GraphOfGroups.{u, v, w, x} Γ)
 
 /-- The target boundary monomorphism `A_e →* A_b` attached to a quiver arrow `e : a ⟶ b` of `Γ`. -/
-def ωHom {a b : Γ.V} (e : a ⟶ b) : 𝔸.edgeGroup (Γ.toGeomEdge e.1) →* 𝔸.vertexGroup b :=
-  (MulEquiv.cast (M := 𝔸.vertexGroup) e.2.2).toMonoidHom.comp (𝔸.ω e.1)
+def ωHom {a b : Γ.V} (e : a ⟶ b) : 𝔸.edgeGroup (Γ.toGeomEdge e.val) →* 𝔸.vertexGroup b :=
+  (MulEquiv.cast (M := 𝔸.vertexGroup) e.property.2).toMonoidHom.comp (𝔸.ω e.val)
 
 /-- Definitional unfolding of `𝔸.ωHom e` via `MulEquiv.cast` and `𝔸.ω e.1`. -/
 theorem ωHom_def {a b : Γ.V} (e : a ⟶ b) :
-    𝔸.ωHom e = (MulEquiv.cast (M := 𝔸.vertexGroup) e.2.2).toMonoidHom.comp (𝔸.ω e.1) := (rfl)
+    𝔸.ωHom e = (MulEquiv.cast (M := 𝔸.vertexGroup) e.property.2).toMonoidHom.comp (𝔸.ω e.val) :=
+        (rfl)
 
 /-- The source boundary monomorphism `A_e →* A_a` attached to a quiver arrow `e : a ⟶ b` of `Γ`. -/
-def αHom {a b : Γ.V} (e : a ⟶ b) : 𝔸.edgeGroup (Γ.toGeomEdge e.1) →* 𝔸.vertexGroup a :=
-  (MulEquiv.cast (M := 𝔸.vertexGroup) e.2.1).toMonoidHom.comp (𝔸.α e.1)
+def αHom {a b : Γ.V} (e : a ⟶ b) : 𝔸.edgeGroup (Γ.toGeomEdge e.val) →* 𝔸.vertexGroup a :=
+  (MulEquiv.cast (M := 𝔸.vertexGroup) e.property.1).toMonoidHom.comp (𝔸.α e.val)
 
 /-- Definitional unfolding of `𝔸.αHom e` via `MulEquiv.cast` and `𝔸.α e.1`. -/
 theorem αHom_def {a b : Γ.V} (e : a ⟶ b) :
-    𝔸.αHom e = (MulEquiv.cast (M := 𝔸.vertexGroup) e.2.1).toMonoidHom.comp (𝔸.α e.1) := (rfl)
+    𝔸.αHom e = (MulEquiv.cast (M := 𝔸.vertexGroup) e.property.1).toMonoidHom.comp (𝔸.α e.val) :=
+        (rfl)
 
 /-- The target boundary monomorphism `𝔸.ωHom e` of a quiver arrow is injective. -/
 theorem ωHom_injective {a b : Γ.V} (e : a ⟶ b) : Function.Injective (𝔸.ωHom e) := by
@@ -57,53 +59,55 @@ theorem ωHom_injective {a b : Γ.V} (e : a ⟶ b) : Function.Injective (𝔸.ω
 theorem αHom_injective {a b : Γ.V} (e : a ⟶ b) : Function.Injective (𝔸.αHom e) := by
   rcases e with ⟨d, rfl, _⟩; exact 𝔸.α_injective d
 
-private theorem ωHom_eq_of_val_eq {a b : Γ.V} (e : a ⟶ b) {d : Γ.E} (he : e.1 = d)
-    (ht : Γ.tgt d = b) (c : 𝔸.edgeGroup (Γ.toGeomEdge e.1)) :
+private theorem ωHom_eq_of_val_eq {a b : Γ.V} (e : a ⟶ b) {d : Γ.E} (he : e.val = d)
+    (ht : Γ.tgt d = b) (c : 𝔸.edgeGroup (Γ.toGeomEdge e.val)) :
     𝔸.ωHom e c = MulEquiv.cast (M := 𝔸.vertexGroup) ht
       (𝔸.ω d (MulEquiv.cast (M := 𝔸.edgeGroup) (congrArg Γ.toGeomEdge he) c)) := by
   rcases e with ⟨_, _, hb⟩; dsimp at he; subst he; subst ht
   obtain rfl : hb = rfl := Subsingleton.elim _ _; rfl
 
-private theorem αHom_eq_of_val_eq {a b : Γ.V} (e : a ⟶ b) {d : Γ.E} (he : e.1 = d)
-    (hs : Γ.src d = a) (c : 𝔸.edgeGroup (Γ.toGeomEdge e.1)) :
+private theorem αHom_eq_of_val_eq {a b : Γ.V} (e : a ⟶ b) {d : Γ.E} (he : e.val = d)
+    (hs : Γ.src d = a) (c : 𝔸.edgeGroup (Γ.toGeomEdge e.val)) :
     𝔸.αHom e c = MulEquiv.cast (M := 𝔸.vertexGroup) hs
       (𝔸.α d (MulEquiv.cast (M := 𝔸.edgeGroup) (congrArg Γ.toGeomEdge he) c)) := by
   rcases e with ⟨_, ha, _⟩; dsimp at he; subst he; subst hs
   obtain rfl : ha = rfl := Subsingleton.elim _ _; rfl
 
 /-- Evaluating `𝔸.ωHom` on the canonical quiver dart `Γ.dart d` recovers `𝔸.ω d`. -/
-@[simp] theorem ωHom_dart (d : Γ.E) (c : 𝔸.edgeGroup (Γ.toGeomEdge (Γ.dart d).1)) :
+@[simp] theorem ωHom_dart (d : Γ.E) (c : 𝔸.edgeGroup (Γ.toGeomEdge (Γ.dart d).val)) :
     𝔸.ωHom (Γ.dart d) c =
       𝔸.ω d (MulEquiv.cast (M := 𝔸.edgeGroup) (congrArg Γ.toGeomEdge (Γ.dart_val d)) c) :=
   ωHom_eq_of_val_eq 𝔸 (Γ.dart d) (Γ.dart_val d) rfl c
 
 /-- Evaluating `𝔸.αHom` on the canonical quiver dart `Γ.dart d` recovers `𝔸.α d`. -/
-@[simp] theorem αHom_dart (d : Γ.E) (c : 𝔸.edgeGroup (Γ.toGeomEdge (Γ.dart d).1)) :
+@[simp] theorem αHom_dart (d : Γ.E) (c : 𝔸.edgeGroup (Γ.toGeomEdge (Γ.dart d).val)) :
     𝔸.αHom (Γ.dart d) c =
       𝔸.α d (MulEquiv.cast (M := 𝔸.edgeGroup) (congrArg Γ.toGeomEdge (Γ.dart_val d)) c) :=
   αHom_eq_of_val_eq 𝔸 (Γ.dart d) (Γ.dart_val d) rfl c
 
 /-- The terminal boundary map of a reversed quiver dart agrees with the initial map `αHom`. -/
 @[simp] theorem ωHom_reverse {a b : Γ.V} (e : a ⟶ b)
-    (c : 𝔸.edgeGroup (Γ.toGeomEdge (Quiver.reverse e).1)) :
+    (c : 𝔸.edgeGroup (Γ.toGeomEdge (Quiver.reverse e).val)) :
     𝔸.ωHom (Quiver.reverse e) c = 𝔸.αHom e (MulEquiv.cast (M := 𝔸.edgeGroup)
-      ((congrArg Γ.toGeomEdge (Γ.reverse_val e)).trans (Γ.toGeomEdge_rev e.1)) c) := by
-  rw [ωHom_eq_of_val_eq 𝔸 (Quiver.reverse e) (Γ.reverse_val e) ((Γ.tgt_rev e.1).trans e.2.1) c,
-    𝔸.ω_rev_apply, αHom_eq_of_val_eq 𝔸 e rfl e.2.1]; simp only [MulEquiv.cast_apply, cast_cast]
+      ((congrArg Γ.toGeomEdge (Γ.reverse_val e)).trans (Γ.toGeomEdge_rev e.val)) c) := by
+  rw [ωHom_eq_of_val_eq 𝔸 (Quiver.reverse e) (Γ.reverse_val e)
+      ((Γ.tgt_rev e.val).trans e.property.1) c,
+    𝔸.ω_rev_apply, αHom_eq_of_val_eq 𝔸 e rfl e.property.1]; simp only [MulEquiv.cast_apply,
+        cast_cast]
 
 /-- The initial boundary map of a reversed quiver dart agrees with the terminal map `ωHom`. -/
 @[simp] theorem αHom_reverse {a b : Γ.V} (e : a ⟶ b)
-    (c : 𝔸.edgeGroup (Γ.toGeomEdge (Quiver.reverse e).1)) :
+    (c : 𝔸.edgeGroup (Γ.toGeomEdge (Quiver.reverse e).val)) :
     𝔸.αHom (Quiver.reverse e) c = 𝔸.ωHom e (MulEquiv.cast (M := 𝔸.edgeGroup)
-      ((congrArg Γ.toGeomEdge (Γ.reverse_val e)).trans (Γ.toGeomEdge_rev e.1)) c) := by
-  have aux : ∀ (f : a ⟶ b) (hf : f = e) (d : 𝔸.edgeGroup (Γ.toGeomEdge f.1)),
+      ((congrArg Γ.toGeomEdge (Γ.reverse_val e)).trans (Γ.toGeomEdge_rev e.val)) c) := by
+  have aux : ∀ (f : a ⟶ b) (hf : f = e) (d : 𝔸.edgeGroup (Γ.toGeomEdge f.val)),
       𝔸.ωHom f d = 𝔸.ωHom e
         (MulEquiv.cast (M := 𝔸.edgeGroup) (congrArg Γ.toGeomEdge (congrArg Subtype.val hf)) d) := by
     rintro _ rfl _; rfl
   let c₀ := MulEquiv.cast (M := 𝔸.edgeGroup)
     (congrArg Γ.toGeomEdge (congrArg Subtype.val (Quiver.reverse_reverse e))).symm
     (MulEquiv.cast (M := 𝔸.edgeGroup)
-      ((congrArg Γ.toGeomEdge (Γ.reverse_val e)).trans (Γ.toGeomEdge_rev e.1)) c)
+      ((congrArg Γ.toGeomEdge (Γ.reverse_val e)).trans (Γ.toGeomEdge_rev e.val)) c)
   have key := 𝔸.ωHom_reverse (Quiver.reverse e) c₀
   rw [aux _ (Quiver.reverse_reverse e)] at key
   refine (congrArg (𝔸.αHom (Quiver.reverse e)) ?_).trans (key.symm.trans (congrArg (𝔸.ωHom e) ?_))
@@ -113,7 +117,7 @@ variable {𝔸} in
 /-- Moving an edge-group element across a quiver arrow `e : a ⟶ b` gives homotopic `𝔸`-paths:
 `p · e · ωHom e c ~ p · αHom e c · e`. -/
 theorem Path.Homotopic.dart_omegaHom {x : 𝔸.LetterVertex} {a b : Γ.V}
-    (e : a ⟶ b) (c : 𝔸.edgeGroup (Γ.toGeomEdge e.1)) (p : 𝔸.Path x ⟨a⟩) :
+    (e : a ⟶ b) (c : 𝔸.edgeGroup (Γ.toGeomEdge e.val)) (p : 𝔸.Path x ⟨a⟩) :
     Path.Homotopic ((p.cons (.dart e)).cons (.vertex (𝔸.ωHom e c)))
       ((p.cons (.vertex (𝔸.αHom e c))).cons (.dart e)) := by
   rcases e with ⟨d, rfl, rfl⟩
@@ -175,14 +179,15 @@ theorem existsUnique_ω_mul_mem (hS : 𝔸.IsRightTransversal S) (d : Γ.E)
   obtain ⟨⟨⟨_, c, rfl⟩, ⟨s, hs⟩⟩, hmul, hunique⟩ := (hS d).1.existsUnique g
   refine ⟨(c, s), ⟨hs, hmul⟩, fun ⟨c', s'⟩ ⟨hs', hmul'⟩ ↦ ?_⟩
   have heq := hunique (⟨𝔸.ω d c', c', rfl⟩, ⟨s', hs'⟩) hmul'
-  exact Prod.ext (𝔸.ω_injective d (congrArg (fun p ↦ p.1.1) heq)) (congrArg (fun p ↦ p.2.1) heq)
+  exact Prod.ext (𝔸.ω_injective d (congrArg (fun p ↦ p.1.val) heq)) (congrArg (fun p ↦ p.2.val) heq)
 
 /-- Unique right-coset factorization along a quiver arrow `e : a ⟶ b`: every `g ∈ A_b` factors
 uniquely as `g = ωHom e c * s` with `c ∈ A_{e.1}` and the cast of `s` in `S e.1`. -/
 theorem existsUnique_ωHom_mul_mem (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (e : a ⟶ b)
     (g : 𝔸.vertexGroup b) :
-    ∃! cs : 𝔸.edgeGroup (Γ.toGeomEdge e.1) × 𝔸.vertexGroup b,
-      MulEquiv.cast (M := 𝔸.vertexGroup) e.2.2.symm cs.2 ∈ S e.1 ∧ 𝔸.ωHom e cs.1 * cs.2 = g := by
+    ∃! cs : 𝔸.edgeGroup (Γ.toGeomEdge e.val) × 𝔸.vertexGroup b,
+      MulEquiv.cast (M :=
+          𝔸.vertexGroup) e.property.2.symm cs.2 ∈ S e.val ∧ 𝔸.ωHom e cs.1 * cs.2 = g := by
   rcases e with ⟨d, _, rfl⟩; exact hS.existsUnique_ω_mul_mem d g
 
 /-- Right-coset representative `ρ_e(g) ∈ A_b` with respect to `S e.1`. -/
@@ -195,7 +200,7 @@ theorem cosetRep_def (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (e : a ⟶ b)
 
 /-- Edge-group coordinate `c_e(g) ∈ A_{e.1}` satisfying `ωHom e c_e(g) * ρ_e(g) = g`. -/
 noncomputable def cosetCoord (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (e : a ⟶ b)
-    (g : 𝔸.vertexGroup b) : 𝔸.edgeGroup (Γ.toGeomEdge e.1) :=
+    (g : 𝔸.vertexGroup b) : 𝔸.edgeGroup (Γ.toGeomEdge e.val) :=
   (hS.existsUnique_ωHom_mul_mem e g).exists.choose.1
 
 /-- Definitional unfolding of `hS.cosetCoord e g` as the chosen edge-group coordinate. -/
@@ -205,14 +210,15 @@ theorem cosetCoord_def (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (e : a ⟶ 
 
 /-- The cast of `hS.cosetRep e g` along `e.2.2.symm` belongs to the transversal `S e.1`. -/
 theorem cosetRep_mem (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (e : a ⟶ b) (g : 𝔸.vertexGroup b) :
-    MulEquiv.cast (M := 𝔸.vertexGroup) e.2.2.symm (hS.cosetRep e g) ∈ S e.1 :=
+    MulEquiv.cast (M := 𝔸.vertexGroup) e.property.2.symm (hS.cosetRep e g) ∈ S e.val :=
   (hS.existsUnique_ωHom_mul_mem e g).exists.choose_spec.1
 
 /-- Along `Γ.dart d`, the right-coset representative `hS.cosetRep (Γ.dart d) g` lies in `S d`. -/
 theorem cosetRep_dart_mem (hS : 𝔸.IsRightTransversal S) (d : Γ.E) (g : 𝔸.vertexGroup (Γ.tgt d)) :
     hS.cosetRep (Γ.dart d) g ∈ S d := by
-  have aux : ∀ {b : Γ.V} (f : Γ.src d ⟶ b) (hd : f.1 = d) (hb : Γ.tgt d = b) (s : 𝔸.vertexGroup b),
-      MulEquiv.cast (M := 𝔸.vertexGroup) f.2.2.symm s ∈ S f.1 →
+  have aux : ∀ {b : Γ.V} (f : Γ.src d ⟶ b) (hd : f.val = d) (hb : Γ.tgt d =
+      b) (s : 𝔸.vertexGroup b),
+      MulEquiv.cast (M := 𝔸.vertexGroup) f.property.2.symm s ∈ S f.val →
         MulEquiv.cast (M := 𝔸.vertexGroup) hb.symm s ∈ S d := by
     rintro _ ⟨_, _, ht⟩ hd hb s hs; dsimp at hd hs; subst hd; subst hb
     obtain rfl : ht = rfl := Subsingleton.elim _ _; exact hs
@@ -225,8 +231,9 @@ theorem ωHom_cosetCoord_mul_cosetRep (hS : 𝔸.IsRightTransversal S) {a b : Γ
 
 /-- Uniqueness of coordinates in `ωHom e c * s = g` with `s` in `S e.1`. -/
 theorem eq_cosetCoord_and_cosetRep_of_mem (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} {e : a ⟶ b}
-    {c : 𝔸.edgeGroup (Γ.toGeomEdge e.1)} {s g : 𝔸.vertexGroup b}
-    (hs : MulEquiv.cast (M := 𝔸.vertexGroup) e.2.2.symm s ∈ S e.1) (hmul : 𝔸.ωHom e c * s = g) :
+    {c : 𝔸.edgeGroup (Γ.toGeomEdge e.val)} {s g : 𝔸.vertexGroup b}
+    (hs : MulEquiv.cast (M :=
+        𝔸.vertexGroup) e.property.2.symm s ∈ S e.val) (hmul : 𝔸.ωHom e c * s = g) :
     c = hS.cosetCoord e g ∧ s = hS.cosetRep e g :=
   Prod.ext_iff.mp ((hS.existsUnique_ωHom_mul_mem e g).unique (y₁ := (c, s)) ⟨hs, hmul⟩
     ⟨hS.cosetRep_mem e g, hS.ωHom_cosetCoord_mul_cosetRep e g⟩)
@@ -235,7 +242,7 @@ theorem eq_cosetCoord_and_cosetRep_of_mem (hS : 𝔸.IsRightTransversal S) {a b 
 `S e.1`. -/
 @[simp] theorem cosetRep_eq_self_iff (hS : 𝔸.IsRightTransversal S) {a b : Γ.V}
     (e : a ⟶ b) (s : 𝔸.vertexGroup b) :
-    hS.cosetRep e s = s ↔ MulEquiv.cast (M := 𝔸.vertexGroup) e.2.2.symm s ∈ S e.1 :=
+    hS.cosetRep e s = s ↔ MulEquiv.cast (M := 𝔸.vertexGroup) e.property.2.symm s ∈ S e.val :=
   ⟨fun h ↦ h ▸ hS.cosetRep_mem e s, fun hs ↦
     (hS.eq_cosetCoord_and_cosetRep_of_mem hs (by rw [map_one, one_mul])).2.symm⟩
 
@@ -245,18 +252,18 @@ theorem eq_cosetCoord_and_cosetRep_of_mem (hS : 𝔸.IsRightTransversal S) {a b 
   refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
   · rw [← hS.ωHom_cosetCoord_mul_cosetRep e g, h, mul_one]; exact ⟨hS.cosetCoord e g, rfl⟩
   · subst hc; refine (hS.eq_cosetCoord_and_cosetRep_of_mem ?_ (mul_one _)).2.symm
-    simpa only [map_one] using hS.one_mem e.1
+    simpa only [map_one] using hS.one_mem e.val
 
 /-- Left multiplication by an element of `(𝔸.ωHom e).range` preserves `hS.cosetRep e`. -/
 @[simp] theorem cosetRep_ωHom_mul (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (e : a ⟶ b)
-    (c : 𝔸.edgeGroup (Γ.toGeomEdge e.1)) (g : 𝔸.vertexGroup b) :
+    (c : 𝔸.edgeGroup (Γ.toGeomEdge e.val)) (g : 𝔸.vertexGroup b) :
     hS.cosetRep e (𝔸.ωHom e c * g) = hS.cosetRep e g :=
   (hS.eq_cosetCoord_and_cosetRep_of_mem (c := c * hS.cosetCoord e g) (hS.cosetRep_mem e g)
     (by rw [map_mul, mul_assoc, hS.ωHom_cosetCoord_mul_cosetRep])).2.symm
 
 /-- Left multiplication by `𝔸.ωHom e c` left-multiplies `hS.cosetCoord e` by `c`. -/
 @[simp] theorem cosetCoord_ωHom_mul (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (e : a ⟶ b)
-    (c : 𝔸.edgeGroup (Γ.toGeomEdge e.1)) (g : 𝔸.vertexGroup b) :
+    (c : 𝔸.edgeGroup (Γ.toGeomEdge e.val)) (g : 𝔸.vertexGroup b) :
     hS.cosetCoord e (𝔸.ωHom e c * g) = c * hS.cosetCoord e g :=
   (hS.eq_cosetCoord_and_cosetRep_of_mem (s := hS.cosetRep e g) (hS.cosetRep_mem e g)
     (by rw [map_mul, mul_assoc, hS.ωHom_cosetCoord_mul_cosetRep])).1.symm
@@ -315,7 +322,7 @@ def IsNormal (hS : 𝔸.IsRightTransversal S) : ∀ {a : Γ.V}, RawTail 𝔸 z a
   | _, .nil => True
   | _, .cons (b := b) e s t => hS.cosetRep e s = s ∧
       (∀ {c : Γ.V} (e' : b ⟶ c) (s' : 𝔸.vertexGroup c) (t' : RawTail 𝔸 z c),
-        t = .cons e' s' t' → ¬(e'.1 = Γ.rev e.1 ∧ s = 1)) ∧ IsNormal hS t
+        t = .cons e' s' t' → ¬(e'.val = Γ.rev e.val ∧ s = 1)) ∧ IsNormal hS t
 
 /-- The empty raw tail is normalized. -/
 @[simp] theorem isNormal_nil (hS : 𝔸.IsRightTransversal S) :
@@ -327,14 +334,15 @@ def IsNormal (hS : 𝔸.IsRightTransversal S) : ∀ {a : Γ.V}, RawTail 𝔸 z a
     (s : 𝔸.vertexGroup b) (t : RawTail 𝔸 z b) :
     (RawTail.cons e s t).IsNormal hS ↔ hS.cosetRep e s = s ∧
       (∀ {c : Γ.V} (e' : b ⟶ c) (s' : 𝔸.vertexGroup c) (t' : RawTail 𝔸 z c),
-        t = .cons e' s' t' → ¬(e'.1 = Γ.rev e.1 ∧ s = 1)) ∧ t.IsNormal hS := Iff.rfl
+        t = .cons e' s' t' → ¬(e'.val = Γ.rev e.val ∧ s = 1)) ∧ t.IsNormal hS := Iff.rfl
 
 /-- Characterization of `RawTail.IsNormal` on `cons` directly via membership in `S e.1`. -/
 theorem isNormal_cons_iff_mem (hS : 𝔸.IsRightTransversal S) {a b : Γ.V} (e : a ⟶ b)
     (s : 𝔸.vertexGroup b) (t : RawTail 𝔸 z b) :
-    (RawTail.cons e s t).IsNormal hS ↔ MulEquiv.cast (M := 𝔸.vertexGroup) e.2.2.symm s ∈ S e.1 ∧
+    (RawTail.cons e s t).IsNormal hS ↔ MulEquiv.cast (M :=
+        𝔸.vertexGroup) e.property.2.symm s ∈ S e.val ∧
       (∀ {c : Γ.V} (e' : b ⟶ c) (s' : 𝔸.vertexGroup c) (t' : RawTail 𝔸 z c),
-        t = .cons e' s' t' → ¬(e'.1 = Γ.rev e.1 ∧ s = 1)) ∧ t.IsNormal hS := by
+        t = .cons e' s' t' → ¬(e'.val = Γ.rev e.val ∧ s = 1)) ∧ t.IsNormal hS := by
   rw [isNormal_cons, hS.cosetRep_eq_self_iff]
 
 /-- A single-step `RawTail` whose vertex entry equals its `hS`-coset representative is normal. -/
@@ -345,7 +353,7 @@ theorem isNormal_cons_nil (hS : 𝔸.IsRightTransversal S) {a : Γ.V} (e : a ⟶
 /-- Prepending `(e, hS.cosetRep e g)` preserves normality when no head pinch occurs. -/
 theorem isNormal_cons_cons_of_not (hS : 𝔸.IsRightTransversal S) {a b c : Γ.V} (e : a ⟶ b)
     (g : 𝔸.vertexGroup b) (e' : b ⟶ c) (s' : 𝔸.vertexGroup c) (t' : RawTail 𝔸 z c)
-    (ht : (RawTail.cons e' s' t').IsNormal hS) (h : ¬(e'.1 = Γ.rev e.1 ∧ hS.cosetRep e g = 1)) :
+    (ht : (RawTail.cons e' s' t').IsNormal hS) (h : ¬(e'.val = Γ.rev e.val ∧ hS.cosetRep e g = 1)) :
     (RawTail.cons e (hS.cosetRep e g) (.cons e' s' t')).IsNormal hS :=
   ⟨hS.cosetRep_cosetRep e g, fun {_} _ _ _ heq ↦ by
     injection heq with _ hc₁ he₁ _ _; subst hc₁; rw [← eq_of_heq he₁]; exact h, ht⟩
@@ -353,14 +361,14 @@ theorem isNormal_cons_cons_of_not (hS : 𝔸.IsRightTransversal S) {a b c : Γ.V
 /-- Ordered list of darts in a `RawTail`. -/
 def darts : ∀ {a : Γ.V}, RawTail 𝔸 z a → List Γ.E
   | _, .nil => []
-  | _, .cons e _ t => e.1 :: t.darts
+  | _, .cons e _ t => e.val :: t.darts
 
 /-- The empty raw tail traverses the empty dart list. -/
 @[simp, grind =] theorem darts_nil : (RawTail.nil : RawTail 𝔸 z z).darts = [] := (rfl)
 
 /-- Prepending `(e, s)` to a raw tail prepends `e.1` to its dart list. -/
 @[simp, grind =] theorem darts_cons {a b : Γ.V} (e : a ⟶ b) (s : 𝔸.vertexGroup b)
-    (t : RawTail 𝔸 z b) : (RawTail.cons e s t).darts = e.1 :: t.darts := (rfl)
+    (t : RawTail 𝔸 z b) : (RawTail.cons e s t).darts = e.val :: t.darts := (rfl)
 
 /-- Number of darts in a `RawTail`. -/
 def dartLength : ∀ {a : Γ.V}, RawTail 𝔸 z a → ℕ
@@ -407,41 +415,41 @@ variable {𝔸 : GraphOfGroups.{u, v, w, x} Γ}
   {S : ∀ e : Γ.E, Set (𝔸.vertexGroup (Γ.tgt e))} {hS : 𝔸.IsRightTransversal S} {z : Γ.V}
 
 /-- Ordered list of darts traversed by a `CosetNormalWord`. -/
-def darts {a : Γ.V} (w : CosetNormalWord hS z a) : List Γ.E := w.2.1.darts
+def darts {a : Γ.V} (w : CosetNormalWord hS z a) : List Γ.E := w.2.val.darts
 
 /-- Definitional unfolding of `CosetNormalWord.darts` as the dart list of its normalized tail. -/
-theorem darts_def {a : Γ.V} (w : CosetNormalWord hS z a) : w.darts = w.2.1.darts := (rfl)
+theorem darts_def {a : Γ.V} (w : CosetNormalWord hS z a) : w.darts = w.2.val.darts := (rfl)
 
 /-- The dart list of a normalized word `(g, t)` is `t.1.darts`. -/
 @[simp, grind =] theorem darts_mk {a : Γ.V} (g : 𝔸.vertexGroup a) (t : NormalTail hS z a) :
-    CosetNormalWord.darts (g, t) = t.1.darts := (rfl)
+    CosetNormalWord.darts (g, t) = t.val.darts := (rfl)
 
 /-- Number of darts in a `CosetNormalWord`. -/
-def dartLength {a : Γ.V} (w : CosetNormalWord hS z a) : ℕ := w.2.1.dartLength
+def dartLength {a : Γ.V} (w : CosetNormalWord hS z a) : ℕ := w.2.val.dartLength
 
 /-- Definitional unfolding of `CosetNormalWord.dartLength` as the dart length of its tail. -/
 theorem dartLength_def {a : Γ.V} (w : CosetNormalWord hS z a) :
-    w.dartLength = w.2.1.dartLength := (rfl)
+    w.dartLength = w.2.val.dartLength := (rfl)
 
 /-- The dart length of a normalized word `(g, t)` is `t.1.dartLength`. -/
 @[simp, grind =] theorem dartLength_mk {a : Γ.V} (g : 𝔸.vertexGroup a) (t : NormalTail hS z a) :
-    CosetNormalWord.dartLength (g, t) = t.1.dartLength := (rfl)
+    CosetNormalWord.dartLength (g, t) = t.val.dartLength := (rfl)
 
 /-- The length of a normalized word's dart list `w.darts` equals `w.dartLength`. -/
 @[simp] theorem darts_length_eq_dartLength {a : Γ.V} (w : CosetNormalWord hS z a) :
-    w.darts.length = w.dartLength := w.2.1.darts_length_eq_dartLength
+    w.darts.length = w.dartLength := w.2.val.darts_length_eq_dartLength
 
 /-- The `𝔸`-path represented by a `CosetNormalWord`. -/
 def toPath {a : Γ.V} (w : CosetNormalWord hS z a) : 𝔸.Path ⟨a⟩ ⟨z⟩ :=
-  (Path.ofVertex w.1).comp w.2.1.toPath
+  (Path.ofVertex w.1).comp w.2.val.toPath
 
 /-- Definitional unfolding of `CosetNormalWord.toPath` from head element and tail path. -/
 theorem toPath_def {a : Γ.V} (w : CosetNormalWord hS z a) :
-    w.toPath = (Path.ofVertex w.1).comp w.2.1.toPath := (rfl)
+    w.toPath = (Path.ofVertex w.1).comp w.2.val.toPath := (rfl)
 
 /-- The `𝔸`-path of `(g, t)` concatenates `Path.ofVertex g` with `t.1.toPath`. -/
 @[simp, grind =] theorem toPath_mk {a : Γ.V} (g : 𝔸.vertexGroup a) (t : NormalTail hS z a) :
-    CosetNormalWord.toPath (g, t) = (Path.ofVertex g).comp t.1.toPath := (rfl)
+    CosetNormalWord.toPath (g, t) = (Path.ofVertex g).comp t.val.toPath := (rfl)
 end CosetNormalWord
 
 namespace IsRightTransversal
@@ -467,8 +475,8 @@ noncomputable def actDart (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a
   | nil => exact (𝔸.αHom e (hS.cosetCoord e g),
       ⟨.cons e (hS.cosetRep e g) .nil, RawTail.isNormal_cons_nil hS e _ (hS.cosetRep_cosetRep e g)⟩)
   | @cons _ c e' s' t' =>
-    exact if h : e'.1 = Γ.rev e.1 ∧ hS.cosetRep e g = 1 then
-      have hc : c = a := by rw [← e'.2.2, h.1, Γ.tgt_rev, e.2.1]
+    exact if h : e'.val = Γ.rev e.val ∧ hS.cosetRep e g = 1 then
+      have hc : c = a := by rw [← e'.property.2, h.1, Γ.tgt_rev, e.property.1]
       (𝔸.αHom e (hS.cosetCoord e g) * MulEquiv.cast (M := 𝔸.vertexGroup) hc s',
         ⟨hc ▸ t', by subst hc; exact ht.2.2⟩)
     else (𝔸.αHom e (hS.cosetCoord e g), ⟨.cons e (hS.cosetRep e g) (.cons e' s' t'),
@@ -485,7 +493,7 @@ noncomputable def actDart (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a
 /-- Pinch branch of `hS.actDart` when `e'` reverses `e` and `hS.cosetRep e g = 1`. -/
 theorem actDart_cons_pos (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a ⟶ b)
     (g : 𝔸.vertexGroup b) (e' : b ⟶ a) (s' : 𝔸.vertexGroup a) (t' : RawTail 𝔸 z a)
-    (ht : (RawTail.cons e' s' t').IsNormal hS) (h : e'.1 = Γ.rev e.1 ∧ hS.cosetRep e g = 1) :
+    (ht : (RawTail.cons e' s' t').IsNormal hS) (h : e'.val = Γ.rev e.val ∧ hS.cosetRep e g = 1) :
     hS.actDart e (g, ⟨.cons e' s' t', ht⟩) =
       (𝔸.αHom e (hS.cosetCoord e g) * s', ⟨t', ht.2.2⟩) := by
   dsimp [actDart]; exact dite_eq_left_of_eq_true (eq_true h)
@@ -493,7 +501,7 @@ theorem actDart_cons_pos (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a 
 /-- Prepend branch of `hS.actDart` when no pinch occurs at the head of the tail. -/
 theorem actDart_cons_neg (hS : 𝔸.IsRightTransversal S) {z a b c : Γ.V} (e : a ⟶ b)
     (g : 𝔸.vertexGroup b) (e' : b ⟶ c) (s' : 𝔸.vertexGroup c) (t' : RawTail 𝔸 z c)
-    (ht : (RawTail.cons e' s' t').IsNormal hS) (h : ¬(e'.1 = Γ.rev e.1 ∧ hS.cosetRep e g = 1)) :
+    (ht : (RawTail.cons e' s' t').IsNormal hS) (h : ¬(e'.val = Γ.rev e.val ∧ hS.cosetRep e g = 1)) :
     hS.actDart e (g, ⟨.cons e' s' t', ht⟩) =
       (𝔸.αHom e (hS.cosetCoord e g), ⟨.cons e (hS.cosetRep e g) (.cons e' s' t'),
         RawTail.isNormal_cons_cons_of_not hS e g e' s' t' ht h⟩) := by
@@ -510,7 +518,7 @@ theorem actDart_cons_neg (hS : 𝔸.IsRightTransversal S) {z a b c : Γ.V} (e : 
 
 /-- The dart action intertwines `𝔸.ωHom e c` with `𝔸.αHom e c`. -/
 @[simp] theorem actDart_actVertex_ωHom (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V} (e : a ⟶ b)
-    (c : 𝔸.edgeGroup (Γ.toGeomEdge e.1)) (w : CosetNormalWord hS z b) :
+    (c : 𝔸.edgeGroup (Γ.toGeomEdge e.val)) (w : CosetNormalWord hS z b) :
     hS.actDart e (hS.actVertex (𝔸.ωHom e c) w) =
       hS.actVertex (𝔸.αHom e c) (hS.actDart e w) := by
   classical
@@ -531,7 +539,7 @@ private theorem cancel_reverse_coord (hS : 𝔸.IsRightTransversal S) {a b : Γ.
       hS.cosetRep (Quiver.reverse e) g = g := by
   set c := hS.cosetCoord (Quiver.reverse e) g
   let c' := MulEquiv.cast (M := 𝔸.edgeGroup)
-    ((congrArg Γ.toGeomEdge (Γ.reverse_val e)).trans (Γ.toGeomEdge_rev e.1)) c
+    ((congrArg Γ.toGeomEdge (Γ.reverse_val e)).trans (Γ.toGeomEdge_rev e.val)) c
   have hc' : hS.cosetCoord e (𝔸.αHom (Quiver.reverse e) c) = c' := by
     rw [show 𝔸.αHom (Quiver.reverse e) c = 𝔸.ωHom e c' * 1 by simp [c'],
       hS.cosetCoord_ωHom_mul, hS.cosetCoord_one, mul_one]
@@ -543,7 +551,7 @@ private theorem cancel_reverse_coord (hS : 𝔸.IsRightTransversal S) {a b : Γ.
     (w : CosetNormalWord hS z a) : hS.actDart e (hS.actDart (Quiver.reverse e) w) = w := by
   classical
   rcases w with ⟨g, ⟨t, ht⟩⟩
-  have hcond : (Quiver.reverse e).1 = Γ.rev e.1 ∧
+  have hcond : (Quiver.reverse e).val = Γ.rev e.val ∧
       hS.cosetRep e (𝔸.αHom (Quiver.reverse e) (hS.cosetCoord (Quiver.reverse e) g)) = 1 :=
     ⟨Γ.reverse_val e, (hS.cosetRep_eq_one_iff e _).mpr (by rw [αHom_reverse]; exact ⟨_, rfl⟩)⟩
   cases t with
@@ -551,14 +559,15 @@ private theorem cancel_reverse_coord (hS : 𝔸.IsRightTransversal S) {a b : Γ.
     rw [actDart_nil, hS.actDart_cons_pos e _ (Quiver.reverse e) _ .nil _ hcond]
     exact Prod.ext (hS.cancel_reverse_coord e g) rfl
   | @cons _ c e' s' t' =>
-    by_cases h : e'.1 = Γ.rev (Quiver.reverse e).1 ∧ hS.cosetRep (Quiver.reverse e) g = 1
-    · have hc : b = c := by have h₂ := e'.2.2; rwa [h.1, Γ.reverse_val, Γ.rev_rev, e.2.2] at h₂
+    by_cases h : e'.val = Γ.rev (Quiver.reverse e).val ∧ hS.cosetRep (Quiver.reverse e) g = 1
+    · have hc : b = c := by
+        have h₂ := e'.property.2; rwa [h.1, Γ.reverse_val, Γ.rev_rev, e.property.2] at h₂
       subst hc; obtain rfl : e = e' := Subtype.ext (by simpa using h.1.symm)
       rw [hS.actDart_cons_pos (Quiver.reverse e) g e s' t' ht h]
       have hg_eq : g = 𝔸.ωHom (Quiver.reverse e) (hS.cosetCoord (Quiver.reverse e) g) := by
         simpa [h.2] using (hS.ωHom_cosetCoord_mul_cosetRep (Quiver.reverse e) g).symm
-      let c₁ : 𝔸.edgeGroup (Γ.toGeomEdge e.1) := MulEquiv.cast (M := 𝔸.edgeGroup)
-        ((congrArg Γ.toGeomEdge (Γ.reverse_val e)).trans (Γ.toGeomEdge_rev e.1))
+      let c₁ : 𝔸.edgeGroup (Γ.toGeomEdge e.val) := MulEquiv.cast (M := 𝔸.edgeGroup)
+        ((congrArg Γ.toGeomEdge (Γ.reverse_val e)).trans (Γ.toGeomEdge_rev e.val))
         (hS.cosetCoord (Quiver.reverse e) g)
       have hα_eq :
           𝔸.αHom (Quiver.reverse e) (hS.cosetCoord (Quiver.reverse e) g) = 𝔸.ωHom e c₁ := by
@@ -573,7 +582,7 @@ private theorem cancel_reverse_coord (hS : 𝔸.IsRightTransversal S) {a b : Γ.
         rw [actDart_nil]
         exact Prod.ext (by dsimp; rw [hcrd, hαc₁]) (Subtype.ext (by dsimp; rw [hrep]))
       | @cons _ _ e'' s'' t'' =>
-        have hnot : ¬(e''.1 = Γ.rev e.1 ∧ hS.cosetRep e
+        have hnot : ¬(e''.val = Γ.rev e.val ∧ hS.cosetRep e
             (𝔸.αHom (Quiver.reverse e) (hS.cosetCoord (Quiver.reverse e) g) * s') = 1) := by
           rw [hrep]; exact ht.2.1 e'' s'' t'' rfl
         rw [hS.actDart_cons_neg e _ e'' s'' t'' ht.2.2 hnot]
@@ -693,8 +702,8 @@ private theorem toPath_actDart_homotopic (hS : 𝔸.IsRightTransversal S) {z a b
       RawTail.toPath_nil, Quiver.Path.comp_nil, Quiver.Path.comp_nil, ← Quiver.Path.comp_assoc]
     exact (hS.ofDart_comp_ofVertex_homotopic e g).symm
   | @cons _ c e' s' t' =>
-    by_cases h : e'.1 = Γ.rev e.1 ∧ hS.cosetRep e g = 1
-    · have hc : a = c := by rw [← e'.2.2, h.1, Γ.tgt_rev, e.2.1]
+    by_cases h : e'.val = Γ.rev e.val ∧ hS.cosetRep e g = 1
+    · have hc : a = c := by rw [← e'.property.2, h.1, Γ.tgt_rev, e.property.1]
       subst hc; obtain rfl : e' = Quiver.reverse e := Subtype.ext (h.1.trans (Γ.reverse_val e).symm)
       rw [hS.actDart_cons_pos e g (Quiver.reverse e) s' t' ht h, CosetNormalWord.toPath_mk,
         CosetNormalWord.toPath_mk, RawTail.toPath_cons]
@@ -730,7 +739,7 @@ theorem toPath_evalPath_homotopic (hS : 𝔸.IsRightTransversal S) {z a b : Γ.V
         rcases w with ⟨g', t⟩
         rw [actVertex_mk, CosetNormalWord.toPath_mk, CosetNormalWord.toPath_mk,
           ← Path.comp_ofVertex (p : 𝔸.Path ⟨a⟩ ⟨_⟩) g, Quiver.Path.comp_assoc]
-        exact (((ofVertex_comp_ofVertex_homotopic g g').symm.comp_right t.1.toPath).trans
+        exact (((ofVertex_comp_ofVertex_homotopic g g').symm.comp_right t.val.toPath).trans
           (by rw [Quiver.Path.comp_assoc]; exact .refl _)).comp_left _
       · rw [evalPath_cons_dart]; refine (ih (hS.actDart e w)).trans ?_
         rw [← Path.comp_ofDart (p : 𝔸.Path ⟨a⟩ ⟨_⟩) e, Quiver.Path.comp_assoc]
@@ -751,7 +760,8 @@ private theorem actDart_normalCons (hS : 𝔸.IsRightTransversal S) {z a b : Γ.
   cases t with
   | nil => rw [actDart_nil]; ext <;> simp [hs_coord, hn.1]
   | @cons _ _ e' s' t' =>
-    have hnot : ¬(e'.1 = Γ.rev e.1 ∧ hS.cosetRep e s = 1) := by rw [hn.1]; exact hn.2.1 e' s' t' rfl
+    have hnot : ¬(e'.val = Γ.rev e.val ∧ hS.cosetRep e s = 1) := by
+        rw [hn.1]; exact hn.2.1 e' s' t' rfl
     rw [hS.actDart_cons_neg e s e' s' t' hn.2.2 hnot]; ext <;> simp [hs_coord, hn.1]
 
 /-- Evaluating the path of a normal word yields the normal word itself. -/

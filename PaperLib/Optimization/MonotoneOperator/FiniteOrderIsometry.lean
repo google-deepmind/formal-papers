@@ -52,6 +52,12 @@ decomposition `(I - R)⁻¹ = (1/2 I + T) + N_{fix(R)ᗮ}`, and the canonical ci
   `exists_finiteOrder_isometry_monotone_witness_finThree`,
   `exists_nonisometric_scaling_counterexample_real`,
   `exists_nonisometric_involution_counterexample_finTwo`.
+
+## References
+
+* Salihah Alwadani, Heinz H. Bauschke, Julian P. Revalski, Xianfu Wang, *The difference vectors
+  for convex sets and a resolution of the geometry conjecture*, arXiv:2012.04784 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -66,6 +66,11 @@ Hamilton's unit quaternions, real projective `3`-space, and orthonormal `2`-fram
   `Matrix.specialOrthogonalGroup.contMDiff_mulVec_euclideanSpace`,
   `Matrix.specialOrthogonalGroup.contMDiff_smul_sphereTwo`,
   `Matrix.specialOrthogonalGroup.stiefelTwoDiffeomorphSO3`
+
+## References
+
+* Andrea Bianchi, *On two quotients of $S^2\times S^2$*, arXiv:2401.05953 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,39 +137,39 @@ theorem imK_finFourLinearIsometryEquiv (v : EuclideanSpace ℝ (Fin 4)) :
 def sphereFourEquivUnitary :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ≃ₜ unitary ℍ[ℝ] where
   toFun x := unitaryHomeomorphSphere.symm
-    ⟨finFourLinearIsometryEquiv x.1, by simp⟩
-  invFun q := ⟨finFourLinearIsometryEquiv.symm q.1, by
+    ⟨finFourLinearIsometryEquiv x.val, by simp⟩
+  invFun q := ⟨finFourLinearIsometryEquiv.symm q.val, by
     rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map,
       ← coe_unitaryHomeomorphSphere_apply q]
-    exact mem_sphere_zero_iff_norm.mp (unitaryHomeomorphSphere q).2⟩
+    exact mem_sphere_zero_iff_norm.mp (unitaryHomeomorphSphere q).property⟩
   left_inv x := Subtype.ext (by simp)
   right_inv q := by
     apply Subtype.ext
     change (unitaryHomeomorphSphere.symm
-      ⟨finFourLinearIsometryEquiv (finFourLinearIsometryEquiv.symm q.1), _⟩ : ℍ[ℝ]) = q.1
+      ⟨finFourLinearIsometryEquiv (finFourLinearIsometryEquiv.symm q.val), _⟩ : ℍ[ℝ]) = q.val
     rw [coe_unitaryHomeomorphSphere_symm_apply]
     exact LinearIsometryEquiv.apply_symm_apply _ _
   continuous_toFun :=
     unitaryHomeomorphSphere.symm.continuous.comp
-      ((finFourLinearIsometryEquiv.continuous.comp continuous_subtype_val).subtype_mk
+      ((finFourLinearIsometryEquiv.continuous.comp continuous_subtypeVal).subtype_mk
         fun x ↦ by simp)
   continuous_invFun :=
-    (finFourLinearIsometryEquiv.symm.continuous.comp continuous_subtype_val).subtype_mk
+    (finFourLinearIsometryEquiv.symm.continuous.comp continuous_subtypeVal).subtype_mk
       fun q ↦ by
         rw [Function.comp_apply, mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map,
           ← coe_unitaryHomeomorphSphere_apply q]
-        exact mem_sphere_zero_iff_norm.mp (unitaryHomeomorphSphere q).2
+        exact mem_sphere_zero_iff_norm.mp (unitaryHomeomorphSphere q).property
 
 @[simp, grind =]
 theorem coe_sphereFourEquivUnitary_apply (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
-    (sphereFourEquivUnitary x : ℍ[ℝ]) = finFourLinearIsometryEquiv x.1 := by
+    (sphereFourEquivUnitary x : ℍ[ℝ]) = finFourLinearIsometryEquiv x.val := by
   rw [sphereFourEquivUnitary]
   exact coe_unitaryHomeomorphSphere_symm_apply _
 
 @[simp, grind =]
 theorem coe_sphereFourEquivUnitary_symm_apply (q : unitary ℍ[ℝ]) :
     (sphereFourEquivUnitary.symm q : EuclideanSpace ℝ (Fin 4)) =
-      finFourLinearIsometryEquiv.symm q.1 := by
+      finFourLinearIsometryEquiv.symm q.val := by
   rw [sphereFourEquivUnitary]
   rfl
 
@@ -200,40 +205,40 @@ private lemma neg_I_mul_toComplexMatrix_pureOfVec (x : Fin 3 → ℝ) :
 
 private lemma pauliSwapFrame_conj_mem_specialOrthogonalGroup
     (R : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
-    pauliSwapFrame * R.1 * pauliSwapFrame ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ := by
+    pauliSwapFrame * R.val * pauliSwapFrame ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ := by
   rw [_root_.Matrix.mem_specialOrthogonalGroup_iff]
   refine ⟨(_root_.Matrix.mem_orthogonalGroup_iff' (Fin 3) ℝ).mpr ?_, ?_⟩
-  · have hR := (_root_.Matrix.mem_orthogonalGroup_iff' (Fin 3) ℝ).mp R.2.1
+  · have hR := (_root_.Matrix.mem_orthogonalGroup_iff' (Fin 3) ℝ).mp R.property.1
     calc
-      (pauliSwapFrame * R.1 * pauliSwapFrame)ᵀ * (pauliSwapFrame * R.1 * pauliSwapFrame)
-        = pauliSwapFrame * (R.1ᵀ * (pauliSwapFrame * pauliSwapFrame) * R.1) *
+      (pauliSwapFrame * R.val * pauliSwapFrame)ᵀ * (pauliSwapFrame * R.val * pauliSwapFrame)
+        = pauliSwapFrame * (R.valᵀ * (pauliSwapFrame * pauliSwapFrame) * R.val) *
             pauliSwapFrame := by
           simp [Matrix.transpose_mul, pauliSwapFrame_transpose, Matrix.mul_assoc]
-      _ = pauliSwapFrame * (R.1ᵀ * R.1) * pauliSwapFrame := by
+      _ = pauliSwapFrame * (R.valᵀ * R.val) * pauliSwapFrame := by
           rw [pauliSwapFrame_mul_self, Matrix.mul_one]
       _ = pauliSwapFrame * pauliSwapFrame := by rw [hR, Matrix.mul_one]
       _ = 1 := pauliSwapFrame_mul_self
-  · have hdet : (pauliSwapFrame * R.1 * pauliSwapFrame).det =
-        (pauliSwapFrame * pauliSwapFrame).det * R.1.det := by
+  · have hdet : (pauliSwapFrame * R.val * pauliSwapFrame).det =
+        (pauliSwapFrame * pauliSwapFrame).det * R.val.det := by
       simp only [Matrix.det_mul]
       ring
     rw [hdet, pauliSwapFrame_mul_self, Matrix.det_one, one_mul]
-    simpa using R.2.2
+    simpa using R.property.2
 
 /-- **Surjectivity of the quaternionic double cover** `Quaternion.toSO3Hom : unitary ℍ[ℝ] →* SO(3)`.
 -/
 theorem toSO3Hom_surjective : Function.Surjective toSO3Hom := by
   intro R
   let R' : Matrix.specialOrthogonalGroup (Fin 3) ℝ :=
-    ⟨pauliSwapFrame * R.1 * pauliSwapFrame, pauliSwapFrame_conj_mem_specialOrthogonalGroup R⟩
+    ⟨pauliSwapFrame * R.val * pauliSwapFrame, pauliSwapFrame_conj_mem_specialOrthogonalGroup R⟩
   obtain ⟨U, hU⟩ := TauCeti.SU2.toSO3_surjective R'
   let q : unitary ℍ[ℝ] := unitaryEquivSpecialUnitaryGroup.symm U
   refine ⟨q, Subtype.ext ?_⟩
-  have hUq : (U : Matrix (Fin 2) (Fin 2) ℂ) = toComplexMatrix q.1 := by
+  have hUq : (U : Matrix (Fin 2) (Fin 2) ℂ) = toComplexMatrix q.val := by
     have hq := congrArg Subtype.val (unitaryEquivSpecialUnitaryGroup.apply_symm_apply U)
     rw [coe_unitaryEquivSpecialUnitaryGroup_apply] at hq
     exact hq.symm
-  have hmat : rotMatrix q.1 = pauliSwapFrame * R'.1 * pauliSwapFrame := by
+  have hmat : rotMatrix q.val = pauliSwapFrame * R'.val * pauliSwapFrame := by
     refine Matrix.ext_of_mulVec_single fun k ↦ ?_
     refine Matrix.mulVec_injective_of_isUnit (A := pauliSwapFrame) (by
       rw [Matrix.isUnit_iff_isUnit_det]
@@ -242,14 +247,14 @@ theorem toSO3Hom_surjective : Function.Surjective toSO3Hom := by
       exact IsUnit.of_mul_eq_one _ hd) ?_
     refine TauCeti.pauli_injective ?_
     have hq_rot := congrArg (fun z ↦ (-Complex.I) • toComplexMatrix z)
-      (pureOfVec_rotMatrix_mulVec q.1 (Pi.single k 1))
+      (pureOfVec_rotMatrix_mulVec q.val (Pi.single k 1))
     rw [neg_I_mul_toComplexMatrix_pureOfVec] at hq_rot
-    have hconj : toComplexMatrix (q.1 * pureOfVec (Pi.single k 1) * star q.1) =
+    have hconj : toComplexMatrix (q.val * pureOfVec (Pi.single k 1) * star q.val) =
         (U : Matrix (Fin 2) (Fin 2) ℂ) * toComplexMatrix (pureOfVec (Pi.single k 1)) *
           star (U : Matrix (Fin 2) (Fin 2) ℂ) := by
       rw [hUq, map_mul, map_mul, map_star]
     have hmove :
-        (-Complex.I) • toComplexMatrix (q.1 * pureOfVec (Pi.single k 1) * star q.1) =
+        (-Complex.I) • toComplexMatrix (q.val * pureOfVec (Pi.single k 1) * star q.val) =
         (U : Matrix (Fin 2) (Fin 2) ℂ) *
           ((-Complex.I) • toComplexMatrix (pureOfVec (Pi.single k 1))) *
           star (U : Matrix (Fin 2) (Fin 2) ℂ) := by
@@ -260,35 +265,35 @@ theorem toSO3Hom_surjective : Function.Surjective toSO3Hom := by
       (pauliSwapFrame *ᵥ Pi.single k 1)
     rw [← TauCeti.SU2.coe_toSO3 U, hU] at hpauli
     simp only [Submonoid.coe_inclusion] at hpauli
-    have hrhs : pauliSwapFrame *ᵥ ((pauliSwapFrame * R'.1 * pauliSwapFrame) *ᵥ Pi.single k 1) =
-        R'.1 *ᵥ (pauliSwapFrame *ᵥ Pi.single k 1) := by
-      rw [Matrix.mulVec_mulVec, ← Matrix.mul_assoc pauliSwapFrame (pauliSwapFrame * R'.1),
-        ← Matrix.mul_assoc pauliSwapFrame pauliSwapFrame R'.1, pauliSwapFrame_mul_self,
+    have hrhs : pauliSwapFrame *ᵥ ((pauliSwapFrame * R'.val * pauliSwapFrame) *ᵥ Pi.single k 1) =
+        R'.val *ᵥ (pauliSwapFrame *ᵥ Pi.single k 1) := by
+      rw [Matrix.mulVec_mulVec, ← Matrix.mul_assoc pauliSwapFrame (pauliSwapFrame * R'.val),
+        ← Matrix.mul_assoc pauliSwapFrame pauliSwapFrame R'.val, pauliSwapFrame_mul_self,
         Matrix.one_mul, Matrix.mulVec_mulVec]
     rw [hrhs, hpauli]
     exact hq_rot
   rw [toSO3Hom_val, hmat]
-  have hR' : R'.1 = pauliSwapFrame * R.1 * pauliSwapFrame := rfl
+  have hR' : R'.val = pauliSwapFrame * R.val * pauliSwapFrame := rfl
   rw [hR']
   calc
-    pauliSwapFrame * (pauliSwapFrame * R.1 * pauliSwapFrame) * pauliSwapFrame
-      = (pauliSwapFrame * pauliSwapFrame) * R.1 * (pauliSwapFrame * pauliSwapFrame) := by
+    pauliSwapFrame * (pauliSwapFrame * R.val * pauliSwapFrame) * pauliSwapFrame
+      = (pauliSwapFrame * pauliSwapFrame) * R.val * (pauliSwapFrame * pauliSwapFrame) := by
         simp only [Matrix.mul_assoc]
-    _ = R.1 := by simp [pauliSwapFrame_mul_self]
+    _ = R.val := by simp [pauliSwapFrame_mul_self]
 
 /-- Continuity of the quaternionic double cover `Quaternion.toSO3Hom : unitary ℍ[ℝ] → SO(3)`. -/
 @[fun_prop]
 theorem continuous_toSO3Hom : Continuous toSO3Hom := by
   refine continuous_induced_rng.mpr (continuous_pi fun i ↦ continuous_pi fun j ↦ ?_)
-  have hsub : Continuous (Subtype.val : unitary ℍ[ℝ] → ℍ[ℝ]) := continuous_subtype_val
+  have hsub : Continuous (Subtype.val : unitary ℍ[ℝ] → ℍ[ℝ]) := continuous_subtypeVal
   have hc : ∀ k : Fin 4, Continuous fun q : unitary ℍ[ℝ] ↦
-      finFourLinearIsometryEquiv.symm q.1 k := fun k ↦
+      finFourLinearIsometryEquiv.symm q.val k := fun k ↦
     ((continuous_apply k).comp (PiLp.continuous_ofLp 2 _)).comp
       (finFourLinearIsometryEquiv.symm.continuous.comp hsub)
-  have hre : Continuous fun q : unitary ℍ[ℝ] ↦ q.1.re := by simpa using hc 0
-  have himI : Continuous fun q : unitary ℍ[ℝ] ↦ q.1.imI := by simpa using hc 1
-  have himJ : Continuous fun q : unitary ℍ[ℝ] ↦ q.1.imJ := by simpa using hc 2
-  have himK : Continuous fun q : unitary ℍ[ℝ] ↦ q.1.imK := by simpa using hc 3
+  have hre : Continuous fun q : unitary ℍ[ℝ] ↦ q.val.re := by simpa using hc 0
+  have himI : Continuous fun q : unitary ℍ[ℝ] ↦ q.val.imI := by simpa using hc 1
+  have himJ : Continuous fun q : unitary ℍ[ℝ] ↦ q.val.imJ := by simpa using hc 2
+  have himK : Continuous fun q : unitary ℍ[ℝ] ↦ q.val.imK := by simpa using hc 3
   rcases (by fin_cases i <;> simp : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl <;>
     rcases (by fin_cases j <;> simp : j = 0 ∨ j = 1 ∨ j = 2) with rfl | rfl | rfl
   · simp_rw [Function.comp_def, toSO3Hom_val, rotMatrix_zero_zero]; fun_prop
@@ -486,9 +491,9 @@ instance instLieGroupFinThreeReal :
     have hqmul_sphere : ContMDiff ((𝓡 3).prod (𝓡 3)) (𝓡 3) ω
         (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ×
             Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ↦
-          (⟨qmul (p.1.1, p.2.1), by
+          (⟨qmul (p.1.val, p.2.val), by
             rw [mem_sphere_zero_iff_norm, ← Quaternion.finFourLinearIsometryEquiv.norm_map]
-            change ‖Quaternion.finFourLinearIsometryEquiv (qmul (p.1.1, p.2.1))‖ = 1
+            change ‖Quaternion.finFourLinearIsometryEquiv (qmul (p.1.val, p.2.val))‖ = 1
             simp only [qmul, LinearIsometryEquiv.apply_symm_apply, norm_mul,
               LinearIsometryEquiv.norm_map, norm_eq_of_mem_sphere, mul_one]⟩ :
             Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)) := by
@@ -497,7 +502,7 @@ instance instLieGroupFinThreeReal :
           (contMDiff_coe_sphere.comp contMDiff_snd))).codRestrict_sphere _
     refine (hpi.contMDiff.comp hqmul_sphere).congr fun p ↦ ?_
     apply Subtype.ext
-    change (toSO3Sphere p.1 * toSO3Sphere p.2).1 = (toSO3Sphere ⟨qmul (p.1.1, p.2.1), _⟩).1
+    change (toSO3Sphere p.1 * toSO3Sphere p.2).val = (toSO3Sphere ⟨qmul (p.1.val, p.2.val), _⟩).val
     rw [Submonoid.coe_mul, toSO3Sphere_def, toSO3Sphere_def, toSO3Sphere_def,
       Quaternion.toSO3Hom_val, Quaternion.toSO3Hom_val, Quaternion.toSO3Hom_val,
       Quaternion.coe_sphereFourEquivUnitary_apply, Quaternion.coe_sphereFourEquivUnitary_apply,
@@ -523,22 +528,22 @@ instance instLieGroupFinThreeReal :
           · exact (EuclideanSpace.proj (𝕜 := ℝ) 3).continuous.neg }
     let qstarSphere : Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 →
         Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 :=
-      fun x ↦ ⟨qstar x.1, by
+      fun x ↦ ⟨qstar x.val, by
         rw [mem_sphere_zero_iff_norm]
-        have hsq : ‖qstar x.1‖ ^ 2 = ‖x.1‖ ^ 2 := by
+        have hsq : ‖qstar x.val‖ ^ 2 = ‖x.val‖ ^ 2 := by
           rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, Fin.sum_univ_four,
             Fin.sum_univ_four]
           simp only [qstar, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
             Real.norm_eq_abs, sq_abs]
-          change (x.1 0) ^ 2 + (-x.1 1) ^ 2 + (-x.1 2) ^ 2 + (-x.1 3) ^ 2 = _
+          change (x.val 0) ^ 2 + (-x.val 1) ^ 2 + (-x.val 2) ^ 2 + (-x.val 3) ^ 2 = _
           ring
         rw [norm_eq_of_mem_sphere, one_pow] at hsq
-        nlinarith [norm_nonneg (qstar x.1)]⟩
+        nlinarith [norm_nonneg (qstar x.val)]⟩
     have hqstar_sphere : ContMDiff (𝓡 3) (𝓡 3) ω qstarSphere :=
       (qstar.contDiff.comp_contMDiff contMDiff_coe_sphere).codRestrict_sphere _
     refine (hpi.contMDiff.comp hqstar_sphere).congr fun x ↦ ?_
-    have hxnorm : (x.1 0) ^ 2 + (x.1 1) ^ 2 + (x.1 2) ^ 2 + (x.1 3) ^ 2 = 1 := by
-      have hsq : ‖x.1‖ ^ 2 = 1 := by rw [norm_eq_of_mem_sphere, one_pow]
+    have hxnorm : (x.val 0) ^ 2 + (x.val 1) ^ 2 + (x.val 2) ^ 2 + (x.val 3) ^ 2 = 1 := by
+      have hsq : ‖x.val‖ ^ 2 = 1 := by rw [norm_eq_of_mem_sphere, one_pow]
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_four] at hsq
       simpa only [Real.norm_eq_abs, sq_abs] using hsq
     have hqinv : (Quaternion.sphereFourEquivUnitary x)⁻¹ =
@@ -563,14 +568,14 @@ instance instLieGroupFinThreeReal :
 /-- Entrywise matrix coercion `SO(3) → (Fin 3 → Fin 3 → ℝ)` into the ambient `9`-dimensional
 Euclidean matrix space. -/
 def coeEntries (A : Matrix.specialOrthogonalGroup (Fin 3) ℝ) : Fin 3 → Fin 3 → ℝ :=
-  fun i j ↦ A.1 i j
+  fun i j ↦ A.val i j
 
 theorem coeEntries_def (A : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
-    coeEntries A = fun i j ↦ A.1 i j := rfl
+    coeEntries A = fun i j ↦ A.val i j := rfl
 
 @[simp, grind =]
 theorem coeEntries_apply (A : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (i j : Fin 3) :
-    coeEntries A i j = A.1 i j := rfl
+    coeEntries A i j = A.val i j := rfl
 
 private noncomputable def rotMatrixVec (v : EuclideanSpace ℝ (Fin 4)) : Fin 3 → Fin 3 → ℝ :=
   fun i j ↦ Quaternion.rotMatrix (Quaternion.finFourLinearIsometryEquiv v) i j
@@ -604,7 +609,7 @@ private lemma contDiff_rotMatrixVec : ContDiff ℝ ω rotMatrixVec := by
   · simp_rw [rotMatrixVec, Quaternion.rotMatrix_two_two]; fun_prop
 
 private lemma coeEntries_toSO3Sphere_eq (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
-    coeEntries (toSO3Sphere x) = rotMatrixVec x.1 := by
+    coeEntries (toSO3Sphere x) = rotMatrixVec x.val := by
   ext i j
   simp [coeEntries_apply, toSO3Sphere_def, rotMatrixVec]
 
@@ -695,7 +700,7 @@ theorem injective_mfderiv_coe (A : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
   let x₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 := ⟨e₀, by simp [e₀]⟩
   have hx₀ : toSO3Sphere x₀ = 1 := by
     apply Subtype.ext
-    have hq : Quaternion.finFourLinearIsometryEquiv x₀.1 = 1 := by
+    have hq : Quaternion.finFourLinearIsometryEquiv x₀.val = 1 := by
       ext <;> simp [x₀, e₀, Quaternion.finFourLinearIsometryEquiv_apply]
     rw [toSO3Sphere_def, Quaternion.toSO3Hom_val, Quaternion.coe_sphereFourEquivUnitary_apply,
       hq, Quaternion.rotMatrix_one, OneMemClass.coe_one]
@@ -704,7 +709,7 @@ theorem injective_mfderiv_coe (A : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
     have hcomp_deriv :
         (mfderiv (𝓡 3) 𝓘(ℝ, Fin 3 → Fin 3 → ℝ) coeEntries (toSO3Sphere x₀)).comp
           (mfderiv (𝓡 3) (𝓡 3) toSO3Sphere x₀) =
-        (fderiv ℝ rotMatrixVec x₀.1).comp
+        (fderiv ℝ rotMatrixVec x₀.val).comp
           (mvfderiv (𝓡 3)
             ((↑) : Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 →
               EuclideanSpace ℝ (Fin 4)) x₀) := by
@@ -719,7 +724,7 @@ theorem injective_mfderiv_coe (A : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
         contMDiff_coe_sphere
       rw [← mfderiv_comp x₀ (contMDiff_coe.mdifferentiable (by simp) (toSO3Sphere x₀))
         ((isLocalDiffeomorph_toSO3Sphere x₀).mdifferentiableAt (by simp)), h1,
-        mfderiv_comp x₀ (hcd_rot.mdifferentiable (by simp) x₀.1)
+        mfderiv_comp x₀ (hcd_rot.mdifferentiable (by simp) x₀.val)
           (hcd_sph.mdifferentiable (by simp) x₀)]
       congr 1
       exact mfderiv_eq_fderiv
@@ -731,7 +736,7 @@ theorem injective_mfderiv_coe (A : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
     have hdiff : (mfderiv (𝓡 3) 𝓘(ℝ, Fin 3 → Fin 3 → ℝ) coeEntries (toSO3Sphere x₀))
         (mfderiv (𝓡 3) (𝓡 3) toSO3Sphere x₀ (w₁ - w₂)) = 0 := by
       rw [map_sub, map_sub, hv, sub_self]
-    have hcomp_sub : (fderiv ℝ rotMatrixVec x₀.1)
+    have hcomp_sub : (fderiv ℝ rotMatrixVec x₀.val)
         (mvfderiv (𝓡 3)
           ((↑) : Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 → EuclideanSpace ℝ (Fin 4)) x₀
           (w₁ - w₂)) = 0 := by
@@ -753,21 +758,21 @@ theorem injective_mfderiv_coe (A : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
     rwa [← hx₀]
   -- Translate from `1` to `A` via left multiplication by `A`.
   let LA : (Fin 3 → Fin 3 → ℝ) ≃L[ℝ] (Fin 3 → Fin 3 → ℝ) :=
-    { toFun := fun M ↦ Matrix.of.symm (A.1 * Matrix.of M)
-      invFun := fun M ↦ Matrix.of.symm (A.1ᵀ * Matrix.of M)
+    { toFun := fun M ↦ Matrix.of.symm (A.val * Matrix.of M)
+      invFun := fun M ↦ Matrix.of.symm (A.valᵀ * Matrix.of M)
       left_inv := fun M ↦ by
-        change (A.1ᵀ * (A.1 * Matrix.of M)) = Matrix.of M
-        rw [← Matrix.mul_assoc, (_root_.Matrix.mem_orthogonalGroup_iff' (Fin 3) ℝ).mp A.2.1,
+        change (A.valᵀ * (A.val * Matrix.of M)) = Matrix.of M
+        rw [← Matrix.mul_assoc, (_root_.Matrix.mem_orthogonalGroup_iff' (Fin 3) ℝ).mp A.property.1,
           Matrix.one_mul]
       right_inv := fun M ↦ by
-        change (A.1 * (A.1ᵀ * Matrix.of M)) = Matrix.of M
-        rw [← Matrix.mul_assoc, (_root_.Matrix.mem_orthogonalGroup_iff (Fin 3) ℝ).mp A.2.1,
+        change (A.val * (A.valᵀ * Matrix.of M)) = Matrix.of M
+        rw [← Matrix.mul_assoc, (_root_.Matrix.mem_orthogonalGroup_iff (Fin 3) ℝ).mp A.property.1,
           Matrix.one_mul]
       map_add' := fun M₁ M₂ ↦ by
-        change A.1 * (Matrix.of M₁ + Matrix.of M₂) = A.1 * Matrix.of M₁ + A.1 * Matrix.of M₂
+        change A.val * (Matrix.of M₁ + Matrix.of M₂) = A.val * Matrix.of M₁ + A.val * Matrix.of M₂
         exact Matrix.mul_add _ _ _
       map_smul' := fun r M ↦ by
-        change A.1 * (r • Matrix.of M) = r • (A.1 * Matrix.of M)
+        change A.val * (r • Matrix.of M) = r • (A.val * Matrix.of M)
         exact Matrix.mul_smul _ _ _
       continuous_toFun := continuous_const.matrix_mul continuous_id
       continuous_invFun := continuous_const.matrix_mul continuous_id }
@@ -856,22 +861,22 @@ namespace Matrix.specialOrthogonalGroup
 theorem contMDiff_mulVec_euclideanSpace :
     ContMDiff ((𝓡 3).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 3))) 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) ω
       (fun p : Matrix.specialOrthogonalGroup (Fin 3) ℝ × EuclideanSpace ℝ (Fin 3) ↦
-        WithLp.toLp 2 (p.1.1 *ᵥ WithLp.ofLp p.2)) := by
+        WithLp.toLp 2 (p.1.val *ᵥ WithLp.ofLp p.2)) := by
   let e := (WithLp.linearEquiv 2 ℝ (Fin 3 → ℝ)).symm.toContinuousLinearEquiv
   have hpi : ContMDiff ((𝓡 3).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 3))) 𝓘(ℝ, Fin 3 → ℝ) ω
       (fun p : Matrix.specialOrthogonalGroup (Fin 3) ℝ × EuclideanSpace ℝ (Fin 3) ↦
-        p.1.1 *ᵥ WithLp.ofLp p.2) := by
+        p.1.val *ᵥ WithLp.ofLp p.2) := by
     refine contMDiff_pi_module_iff.2 fun i ↦ ?_
     have hterm (j : Fin 3) :
         ContMDiff ((𝓡 3).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 3))) 𝓘(ℝ, ℝ) ω
           (fun p : Matrix.specialOrthogonalGroup (Fin 3) ℝ × EuclideanSpace ℝ (Fin 3) ↦
-            p.1.1 i j * p.2 j) :=
+            p.1.val i j * p.2 j) :=
       ((contMDiff_entry_coe i j).comp contMDiff_fst).mul
         (((EuclideanSpace.proj (𝕜 := ℝ) j).contDiff.contMDiff).comp contMDiff_snd)
     have hsum :
         (fun p : Matrix.specialOrthogonalGroup (Fin 3) ℝ × EuclideanSpace ℝ (Fin 3) ↦
-          (p.1.1 *ᵥ WithLp.ofLp p.2) i) =
-        fun p ↦ p.1.1 i 0 * p.2 0 + p.1.1 i 1 * p.2 1 + p.1.1 i 2 * p.2 2 := by
+          (p.1.val *ᵥ WithLp.ofLp p.2) i) =
+        fun p ↦ p.1.val i 0 * p.2 0 + p.1.val i 1 * p.2 1 + p.1.val i 2 * p.2 2 := by
       funext p
       simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, add_assoc]
     rw [hsum]
@@ -880,16 +885,16 @@ theorem contMDiff_mulVec_euclideanSpace :
 
 private lemma norm_toLp_mulVec_eq (A : Matrix.specialOrthogonalGroup (Fin 3) ℝ)
     (u : EuclideanSpace ℝ (Fin 3)) :
-    ‖WithLp.toLp 2 (A.1 *ᵥ WithLp.ofLp u)‖ = ‖u‖ := by
-  have hsq : ‖WithLp.toLp 2 (A.1 *ᵥ WithLp.ofLp u)‖ ^ 2 = ‖u‖ ^ 2 := by
+    ‖WithLp.toLp 2 (A.val *ᵥ WithLp.ofLp u)‖ = ‖u‖ := by
+  have hsq : ‖WithLp.toLp 2 (A.val *ᵥ WithLp.ofLp u)‖ ^ 2 = ‖u‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-    have hdot : (A.1 *ᵥ WithLp.ofLp u) ⬝ᵥ (A.1 *ᵥ WithLp.ofLp u) =
+    have hdot : (A.val *ᵥ WithLp.ofLp u) ⬝ᵥ (A.val *ᵥ WithLp.ofLp u) =
         WithLp.ofLp u ⬝ᵥ WithLp.ofLp u := by
       rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, Matrix.mulVec_mulVec,
-        (_root_.Matrix.mem_orthogonalGroup_iff' (Fin 3) ℝ).mp A.2.1, Matrix.one_mulVec]
+        (_root_.Matrix.mem_orthogonalGroup_iff' (Fin 3) ℝ).mp A.property.1, Matrix.one_mulVec]
     simp only [Real.norm_eq_abs, sq_abs]
     simpa [dotProduct, sq] using hdot
-  nlinarith [norm_nonneg (WithLp.toLp 2 (A.1 *ᵥ WithLp.ofLp u)), norm_nonneg u]
+  nlinarith [norm_nonneg (WithLp.toLp 2 (A.val *ᵥ WithLp.ofLp u)), norm_nonneg u]
 
 /-- The rotation action of `SO(3)` on `S²` (`Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1`) is
 analytic (`C^ω`). -/
@@ -897,7 +902,7 @@ theorem contMDiff_smul_sphereTwo :
     ContMDiff ((𝓡 3).prod (𝓡 2)) (𝓡 2) ω
       (fun p : Matrix.specialOrthogonalGroup (Fin 3) ℝ ×
           Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
-        (⟨WithLp.toLp 2 (p.1.1 *ᵥ WithLp.ofLp p.2.1), by
+        (⟨WithLp.toLp 2 (p.1.val *ᵥ WithLp.ofLp p.2.val), by
           rw [mem_sphere_zero_iff_norm, norm_toLp_mulVec_eq, norm_eq_of_mem_sphere]⟩ :
           Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)) := by
   have _ : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) :=
@@ -914,7 +919,7 @@ def stiefelTwoDiffeomorphSO3 :
   toEquiv := TauCeti.stiefelTwoHomeomorphSpecialOrthogonalGroup.toEquiv
   contMDiff_toFun := by
     refine ContMDiff.codRestrict_specialOrthogonalGroup_of_entries (fun i j ↦ ?_) fun v ↦
-      (TauCeti.stiefelTwoHomeomorphSpecialOrthogonalGroup v).2
+      (TauCeti.stiefelTwoHomeomorphSpecialOrthogonalGroup v).property
     have hcomp : ContMDiff 𝓘(ℝ, Fin 2 → EuclideanSpace ℝ (Fin 3)) 𝓘(ℝ, ℝ) ω
         (fun w : Fin 2 → EuclideanSpace ℝ (Fin 3) ↦
           TauCeti.Matrix.SpecialOrthogonalGroup.ofFrame
@@ -959,7 +964,7 @@ def stiefelTwoDiffeomorphSO3 :
       ext A i j
       rw [TauCeti.coe_stiefelTwoHomeomorphSpecialOrthogonalGroup_symm_apply]
     refine ContMDiff.codRestrict_stiefel ?_ fun A ↦
-      (TauCeti.stiefelTwoHomeomorphSpecialOrthogonalGroup.symm A).2
+      (TauCeti.stiefelTwoHomeomorphSpecialOrthogonalGroup.symm A).property
     have hcol (k : Fin 3) : ContMDiff (𝓡 3) 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) ω
         (fun A : Matrix.specialOrthogonalGroup (Fin 3) ℝ ↦
           WithLp.toLp 2 ((A : Matrix (Fin 3) (Fin 3) ℝ).col k)) := by

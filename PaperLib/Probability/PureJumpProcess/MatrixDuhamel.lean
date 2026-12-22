@@ -60,6 +60,12 @@ Banach algebras and finite-state continuous-time Markov jump generators under st
 * `ProbabilityTheory.jumpOpMatrix`, `ProbabilityTheory.hasDerivAt_exp_smul_jumpOp`,
   `ProbabilityTheory.hasDerivAt_deriv_exp_smul_jumpOp`.
 * `Matrix.noncommFlipGen_noncomm_witness`, `ProbabilityTheory.noncommFlipGen_bpa_witness`.
+
+## References
+
+* Quentin Badolle, Ankit Gupta, Mustafa Khammash, *Unbiased Estimation of Second-Order Parameter
+  Sensitivities for Stochastic Reaction Networks*, arXiv:2410.11471 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

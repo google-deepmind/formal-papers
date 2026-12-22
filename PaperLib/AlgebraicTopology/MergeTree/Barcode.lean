@@ -46,6 +46,11 @@ theorem for finite partial equivalences and barcodes, and concrete benchmark wit
   `AlgebraicTopology.ExtendedPersistence.exists_partialMatching_of_two_injections`:
   finite Mendelsohn–Dulmage covering theorem for `PEquiv` and its barcode partial-matching
   corollary.
+
+## References
+
+* David Beers, Gillian Grindstaff, *Intrinsic Bottleneck Distance for Merge Trees*,
+  arXiv:2509.02755 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -544,7 +549,7 @@ theorem le_bottleneckDist_iff (B B' : Barcode) (r : ℝ≥0∞) :
     r ≤ bottleneckDist B B' ↔ ∀ M : PartialMatching B B', r ≤ M.cost := le_iInf_iff
 
 @[simp, grind =] theorem bottleneckDist_self (B : Barcode) : bottleneckDist B B = 0 :=
-  le_zero_iff.mp ((bottleneckDist_le_cost (PartialMatching.refl B)).trans_eq
+  nonpos_iff_eq_zero.mp ((bottleneckDist_le_cost (PartialMatching.refl B)).trans_eq
     (PartialMatching.cost_refl B))
 
 /-- Symmetry of `bottleneckDist`: `bottleneckDist B B' = bottleneckDist B' B`. -/
@@ -823,14 +828,14 @@ partial equivalence $m : \iota_1 \simeq. \iota_2$ whose graph lies in $R$ and wh
 codomain cover $S_1$ and $S_2$. -/
 theorem exists_pequiv_covering_of_two_injections {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]
     (S₁ : Finset ι₁) (S₂ : Finset ι₂) (R : ι₁ → ι₂ → Prop)
-    (f : S₁ → ι₂) (hf : Function.Injective f) (hfR : ∀ x : S₁, R x.1 (f x))
-    (g : S₂ → ι₁) (hg : Function.Injective g) (hgR : ∀ y : S₂, R (g y) y.1) :
+    (f : S₁ → ι₂) (hf : Function.Injective f) (hfR : ∀ x : S₁, R x.val (f x))
+    (g : S₂ → ι₁) (hg : Function.Injective g) (hgR : ∀ y : S₂, R (g y) y.val) :
     ∃ m : ι₁ ≃. ι₂, (∀ i j, m i = some j → R i j) ∧
       (∀ i ∈ S₁, (m i).isSome) ∧ (∀ j ∈ S₂, (m.symm j).isSome) := by
   classical
   have : Fintype ι₁ := Fintype.ofFinite _; have : Fintype ι₂ := Fintype.ofFinite _
-  let fImg (A : Finset ι₁) := Finset.univ.filter fun j ↦ ∃ x : S₁, x.1 ∈ A ∧ f x = j
-  let gImg (B : Finset ι₂) := Finset.univ.filter fun i ↦ ∃ y : S₂, y.1 ∈ B ∧ g y = i
+  let fImg (A : Finset ι₁) := Finset.univ.filter fun j ↦ ∃ x : S₁, x.val ∈ A ∧ f x = j
+  let gImg (B : Finset ι₂) := Finset.univ.filter fun i ↦ ∃ y : S₂, y.val ∈ B ∧ g y = i
   let F (A : Finset ι₁) : Finset ι₁ := S₁ \ gImg (S₂ \ fImg A)
   have hF_mono : Monotone F := fun A₁ A₂ hA₁₂ ↦
     Finset.sdiff_subset_sdiff Finset.Subset.rfl fun i hi ↦ by
@@ -844,9 +849,9 @@ theorem exists_pequiv_covering_of_two_injections {ι₁ ι₂ : Type*} [Finite �
   have hA_sub : A ⊆ S₁ := hA_eq ▸ Finset.sdiff_subset
   have hB_sub : B ⊆ S₂ := Finset.sdiff_subset
   let toFun : ι₁ → Option ι₂ := fun i ↦ if hi : i ∈ A then some (f ⟨i, hA_sub hi⟩)
-    else if hiB : ∃ y : S₂, y.1 ∈ B ∧ g y = i then some (Classical.choose hiB).1 else none
+    else if hiB : ∃ y : S₂, y.val ∈ B ∧ g y = i then some (Classical.choose hiB).val else none
   let invFun : ι₂ → Option ι₁ := fun j ↦
-    if hjA : ∃ x : S₁, x.1 ∈ A ∧ f x = j then some (Classical.choose hjA).1
+    if hjA : ∃ x : S₁, x.val ∈ A ∧ f x = j then some (Classical.choose hjA).val
     else if hjB : j ∈ B then some (g ⟨j, hB_sub hjB⟩) else none
   have hinv : ∀ i j, invFun j = some i ↔ toFun i = some j := by
     intro i j; constructor <;> intro h
@@ -854,17 +859,17 @@ theorem exists_pequiv_covering_of_two_injections {ι₁ ι₂ : Type*} [Finite �
       · have hiA : i ∈ A := h ▸ (Classical.choose_spec hjA).1
         dsimp only [toFun]; rw [dite_eq_left hiA, show (⟨i, hA_sub hiA⟩ : S₁) =
           Classical.choose hjA from Subtype.ext h.symm, (Classical.choose_spec hjA).2]
-      · have hiB : ∃ y : S₂, y.1 ∈ B ∧ g y = i := ⟨⟨j, hB_sub hjB⟩, hjB, h⟩
+      · have hiB : ∃ y : S₂, y.val ∈ B ∧ g y = i := ⟨⟨j, hB_sub hjB⟩, hjB, h⟩
         have hiA : i ∉ A := fun hiA' ↦ (Finset.mem_sdiff.mp (hA_eq ▸ hiA')).2
           (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hiB⟩)
         dsimp only [toFun]; rw [dite_eq_right hiA, dite_eq_left hiB]
-        exact congrArg (fun y : S₂ ↦ some y.1) (hg ((Classical.choose_spec hiB).2.trans h.symm))
+        exact congrArg (fun y : S₂ ↦ some y.val) (hg ((Classical.choose_spec hiB).2.trans h.symm))
     · dsimp only [toFun] at h; split_ifs at h with hiA hiB <;> simp only [Option.some.injEq] at h
-      · have hjA : ∃ x : S₁, x.1 ∈ A ∧ f x = j := ⟨⟨i, hA_sub hiA⟩, hiA, h⟩
+      · have hjA : ∃ x : S₁, x.val ∈ A ∧ f x = j := ⟨⟨i, hA_sub hiA⟩, hiA, h⟩
         dsimp only [invFun]; rw [dite_eq_left hjA]
-        exact congrArg (fun x : S₁ ↦ some x.1) (hf ((Classical.choose_spec hjA).2.trans h.symm))
+        exact congrArg (fun x : S₁ ↦ some x.val) (hf ((Classical.choose_spec hjA).2.trans h.symm))
       · have hjB : j ∈ B := h ▸ (Classical.choose_spec hiB).1
-        have hnotA : ¬ ∃ x : S₁, x.1 ∈ A ∧ f x = j := fun hx ↦ (Finset.mem_sdiff.mp hjB).2
+        have hnotA : ¬ ∃ x : S₁, x.val ∈ A ∧ f x = j := fun hx ↦ (Finset.mem_sdiff.mp hjB).2
           (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hx⟩)
         dsimp only [invFun]
         rw [dite_eq_right hnotA, dite_eq_left hjB, show (⟨j, hB_sub hjB⟩ : S₂) =
@@ -879,7 +884,7 @@ theorem exists_pequiv_covering_of_two_injections {ι₁ ι₂ : Type*} [Finite �
         by_contra hn; exact hiA (hA_eq ▸ Finset.mem_sdiff.mpr ⟨hiS₁, hn⟩)
       rw [dite_eq_right hiA, dite_eq_left (Finset.mem_filter.mp hig).2]; rfl
   · change (invFun j).isSome; dsimp only [invFun]
-    by_cases hjA : ∃ x : S₁, x.1 ∈ A ∧ f x = j
+    by_cases hjA : ∃ x : S₁, x.val ∈ A ∧ f x = j
     · rw [dite_eq_left hjA]; rfl
     · have hjB : j ∈ B := Finset.mem_sdiff.mpr ⟨hjS₂, fun hjf ↦ hjA (Finset.mem_filter.mp hjf).2⟩
       rw [dite_eq_right hjA, dite_eq_left hjB]; rfl
@@ -992,9 +997,9 @@ theorem exists_partialMatching_of_two_injections {B₁ B₂ : Barcode}
     (S₂ : Finset (@Multiset.ToType BarcodeInterval (Classical.decEq _) B₂))
     (R : BarcodeInterval → BarcodeInterval → Prop)
     (f : S₁ → @Multiset.ToType BarcodeInterval (Classical.decEq _) B₂)
-    (hf : Function.Injective f) (hfR : ∀ x : S₁, R x.1.1 (f x).1)
+    (hf : Function.Injective f) (hfR : ∀ x : S₁, R x.val.1 (f x).1)
     (g : S₂ → @Multiset.ToType BarcodeInterval (Classical.decEq _) B₁)
-    (hg : Function.Injective g) (hgR : ∀ y : S₂, R (g y).1 y.1.1) :
+    (hg : Function.Injective g) (hgR : ∀ y : S₂, R (g y).1 y.val.1) :
     ∃ M : PartialMatching B₁ B₂, (∀ p ∈ M.pairs, R p.1 p.2) ∧
       S₁.val.map Sigma.fst ≤ M.pairs.map Prod.fst ∧
       S₂.val.map Sigma.fst ≤ M.pairs.map Prod.snd ∧
@@ -1044,9 +1049,9 @@ theorem bottleneckDist_le_of_two_injections {B₁ B₂ : Barcode}
     (S₂ : Finset (@Multiset.ToType BarcodeInterval (Classical.decEq _) B₂))
     (r : ℝ≥0∞)
     (f : S₁ → @Multiset.ToType BarcodeInterval (Classical.decEq _) B₂)
-    (hf : Function.Injective f) (hfR : ∀ x : S₁, intervalDist x.1.1 (f x).1 ≤ r)
+    (hf : Function.Injective f) (hfR : ∀ x : S₁, intervalDist x.val.1 (f x).1 ≤ r)
     (g : S₂ → @Multiset.ToType BarcodeInterval (Classical.decEq _) B₁)
-    (hg : Function.Injective g) (hgR : ∀ y : S₂, intervalDist (g y).1 y.1.1 ≤ r)
+    (hg : Function.Injective g) (hgR : ∀ y : S₂, intervalDist (g y).1 y.val.1 ≤ r)
     (hL : ∀ x : @Multiset.ToType BarcodeInterval (Classical.decEq _) B₁,
       x ∉ S₁ → x.1.diagCost ≤ r)
     (hR : ∀ y : @Multiset.ToType BarcodeInterval (Classical.decEq _) B₂,

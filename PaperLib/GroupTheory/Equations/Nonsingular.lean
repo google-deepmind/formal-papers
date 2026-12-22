@@ -66,6 +66,11 @@ equations inside a group, in arbitrary overgroups, and within classes and quasiv
 * `TauCeti.GroupAlgGeom.isSolvableIn_multiplicative_rat_mikheenkoWords`,
   `TauCeti.GroupAlgGeom.nonsingular_not_unimodular_sq_eq_int_witness`,
   `TauCeti.GroupAlgGeom.singular_not_isSolvableInOvergroup_conjEquationWord_zmod_four`.
+
+## References
+
+* Anton A. Klyachko, Mikhail A. Mikheenko, Vitaly A. Roman'kov, *Equations over solvable
+  groups*, arXiv:2303.13240 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,9 +194,10 @@ private theorem exists_finset_vars_gx_mul {G I : Type*} [Group G] {x y : GX G I}
       Monoid.Coprod.map (.id G) (FreeGroup.map Subtype.val) u = x * y := by
   classical
   obtain ⟨s₁, u₁, hu₁⟩ := hx; obtain ⟨s₂, u₂, hu₂⟩ := hy
-  refine ⟨s₁ ∪ s₂, Monoid.Coprod.map (.id G) (FreeGroup.map fun a ↦ ⟨a.1,
-      Finset.mem_union_left _ a.2⟩) u₁ *
-    Monoid.Coprod.map (.id G) (FreeGroup.map fun a ↦ ⟨a.1, Finset.mem_union_right _ a.2⟩) u₂, ?_⟩
+  refine ⟨s₁ ∪ s₂, Monoid.Coprod.map (.id G) (FreeGroup.map fun a ↦ ⟨a.val,
+      Finset.mem_union_left _ a.property⟩) u₁ *
+    Monoid.Coprod.map (.id G)
+        (FreeGroup.map fun a ↦ ⟨a.val, Finset.mem_union_right _ a.property⟩) u₂, ?_⟩
   rw [map_mul, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply, coprodMap_free_comp,
     coprodMap_free_comp]
   exact congrArg₂ (· * ·) hu₁ hu₂
@@ -217,7 +223,7 @@ theorem exists_fin_system_equiv_of_finite {G I : Type u} [Group G] {S₀ : Set (
     ∃ (n : ℕ) (e : ULift.{u} (Fin n) ↪ I) (T : Set (GX G (ULift.{u} (Fin n)))),
       T.Finite ∧ S₀ = (Monoid.Coprod.map (.id G) (FreeGroup.map e)) '' T := by
   classical
-  let s_fun : S₀ → Finset I := fun w ↦ (exists_finset_vars_gx_range w.1).choose
+  let s_fun : S₀ → Finset I := fun w ↦ (exists_finset_vars_gx_range w.val).choose
   let _ : Fintype S₀ := hS₀.fintype
   let V₀ : Finset I := Finset.univ.biUnion s_fun
   let eqV : V₀ ≃ ULift.{u} (Fin (Fintype.card V₀)) :=
@@ -230,7 +236,7 @@ theorem exists_fin_system_equiv_of_finite {G I : Type u} [Group G] {S₀ : Set (
   ext w; refine ⟨fun hw ↦ ?_, fun ⟨t, ht, htw⟩ ↦ htw ▸ ht⟩
   obtain ⟨u₀, hu₀⟩ := (exists_finset_vars_gx_range w).choose_spec
   let inc : s_fun ⟨w, hw⟩ → V₀ := fun x ↦
-    ⟨x.1, Finset.mem_biUnion.mpr ⟨⟨w, hw⟩, Finset.mem_univ _, x.2⟩⟩
+    ⟨x.val, Finset.mem_biUnion.mpr ⟨⟨w, hw⟩, Finset.mem_univ _, x.property⟩⟩
   let t := Monoid.Coprod.map (.id G) (FreeGroup.map (eqV ∘ inc)) u₀
   have hmt : m t = w := by
     rw [← MonoidHom.comp_apply, coprodMap_free_comp]
@@ -690,7 +696,7 @@ theorem IsNonsingularSystem.isSolvableIn_of_isDivisible {H I : Type*} [CommGroup
     rw [injective_iff_map_eq_zero]; intro h hh
     have hmem : (h, (0 : I →₀ ℤ)) ∈ K := (QuotientAddGroup.eq_zero_iff (h, 0)).mp hh
     let spanS : AddSubgroup M :=
-      { carrier := {x : M | ∃ l : S →₀ ℤ, Finsupp.linearCombination ℤ (fun s : S ↦ ab s.1) l = x}
+      { carrier := {x : M | ∃ l : S →₀ ℤ, Finsupp.linearCombination ℤ (fun s : S ↦ ab s.val) l = x}
         zero_mem' := ⟨0, map_zero _⟩
         add_mem' := fun ⟨l₁, hl₁⟩ ⟨l₂, hl₂⟩ ↦ ⟨l₁ + l₂, by rw [map_add, hl₁, hl₂]⟩
         neg_mem' := fun ⟨l, hl⟩ ↦ ⟨-l, by rw [map_neg, hl]⟩ }
@@ -700,13 +706,13 @@ theorem IsNonsingularSystem.isSolvableIn_of_isDivisible {H I : Type*} [CommGroup
     obtain ⟨l, hl⟩ := hle hmem
     let projQ : M →+ (I →₀ ℚ) :=
       (Finsupp.mapRange.addMonoidHom (Int.castAddHom ℚ)).comp (AddMonoidHom.snd _ _)
-    have h2 : projQ (Finsupp.linearCombination ℤ (fun s : S ↦ ab s.1) l) = 0 := by
+    have h2 : projQ (Finsupp.linearCombination ℤ (fun s : S ↦ ab s.val) l) = 0 := by
       rw [hl]; exact map_zero projQ
-    have hterm : ∀ s : S, projQ (l s • ab s.1) = (l s : ℚ) • expSumRow ℚ s.1 := fun s ↦ by
-      have hsnd : (AddMonoidHom.snd (Additive H) (I →₀ ℤ)) (ab s.1) = exponentSum s.1 :=
-        abelianProjHom_snd s.1
+    have hterm : ∀ s : S, projQ (l s • ab s.val) = (l s : ℚ) • expSumRow ℚ s.val := fun s ↦ by
+      have hsnd : (AddMonoidHom.snd (Additive H) (I →₀ ℤ)) (ab s.val) = exponentSum s.val :=
+        abelianProjHom_snd s.val
       rw [map_zsmul, AddMonoidHom.comp_apply, hsnd]; ext i; simp [expSumRow_def, zsmul_eq_mul]
-    have hl_rat : Finsupp.linearCombination ℚ (fun s : S ↦ expSumRow ℚ s.1)
+    have hl_rat : Finsupp.linearCombination ℚ (fun s : S ↦ expSumRow ℚ s.val)
         (l.mapRange Int.cast Int.cast_zero) = 0 := by
       rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by intro; simp),
         Finsupp.sum]

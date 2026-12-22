@@ -84,6 +84,11 @@ vector fields and rest points, and positive definiteness of constant-plus-diagon
   `GameTheory.isEvolutionarilyStableOn_antiCoordination_iff`,
   `GameTheory.isMultiplayerESSAtLevelOn_one_antiCoordination_uniform`,
   `GameTheory.not_isReplicatorEquilibrium_antiCoordination_quarter`: concrete `Fin 2` witnesses.
+
+## References
+
+* Hana Krakovská, Rudolf Hanel, Mark Broom, *Fairness in Multi-Proposer-Multi-Responder
+  Ultimatum Game*, arXiv:2408.02410 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -308,16 +313,16 @@ variable {α : Type*}
 /-- Canonical $(n - j, j)$ mutant opponent profile on `Fin n` for an $(n + 1)$-player game: the
 first $n - j$ opponent slots play incumbent $A$ and the remaining slots play mutant $Y$. -/
 def mutantOpponentProfile (n j : ℕ) (A Y : α) : Fin n → α :=
-  fun k ↦ if k.1 < n - j then A else Y
+  fun k ↦ if k.val < n - j then A else Y
 
 /-- Definitional equality for `mutantOpponentProfile`. -/
 theorem mutantOpponentProfile_def (n j : ℕ) (A Y : α) :
-    mutantOpponentProfile n j A Y = fun k ↦ if k.1 < n - j then A else Y := rfl
+    mutantOpponentProfile n j A Y = fun k ↦ if k.val < n - j then A else Y := rfl
 
 /-- Coordinatewise evaluation of `mutantOpponentProfile`. -/
 @[simp, grind =]
 theorem mutantOpponentProfile_apply (n j : ℕ) (A Y : α) (k : Fin n) :
-    mutantOpponentProfile n j A Y k = if k.1 < n - j then A else Y := rfl
+    mutantOpponentProfile n j A Y k = if k.val < n - j then A else Y := rfl
 
 /-- At $j = 0$ mutants, all $n$ opponents in `mutantOpponentProfile` play the incumbent $A$. -/
 @[simp]
@@ -348,22 +353,22 @@ theorem mutantOpponentProfile_one_one (A Y : α) :
 /-- For any $n, j \in \mathbb{N}$, the number of indices $k \in \mathrm{Fin}\,n$ satisfying
 $k < n - j$ equals $n - j$. -/
 theorem card_filter_lt_sub_fin (n j : ℕ) :
-    (Finset.univ.filter fun k : Fin n ↦ k.1 < n - j).card = n - j := by
+    (Finset.univ.filter fun k : Fin n ↦ k.val < n - j).card = n - j := by
   let f : Fin (n - j) ↪ Fin n :=
-    ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le n j)⟩,
+    ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le n j)⟩,
       fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
-  have hset : (Finset.univ.filter fun k : Fin n ↦ k.1 < n - j) = Finset.univ.map f := by
+  have hset : (Finset.univ.filter fun k : Fin n ↦ k.val < n - j) = Finset.univ.map f := by
     ext k
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, f]
-    exact ⟨fun hk ↦ ⟨⟨k.1, hk⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.2⟩
+    exact ⟨fun hk ↦ ⟨⟨k.val, hk⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.isLt⟩
   rw [hset, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 /-- For $j \le n$, the number of indices $k \in \mathrm{Fin}\,n$ satisfying $\neg (k < n - j)$
 equals $j$. -/
 theorem card_filter_not_lt_sub_fin {n j : ℕ} (hj : j ≤ n) :
-    (Finset.univ.filter fun k : Fin n ↦ ¬ k.1 < n - j).card = j := by
-  have hcompl : (Finset.univ.filter fun k : Fin n ↦ ¬ k.1 < n - j) =
-      (Finset.univ.filter fun k : Fin n ↦ k.1 < n - j)ᶜ := by ext k; simp
+    (Finset.univ.filter fun k : Fin n ↦ ¬ k.val < n - j).card = j := by
+  have hcompl : (Finset.univ.filter fun k : Fin n ↦ ¬ k.val < n - j) =
+      (Finset.univ.filter fun k : Fin n ↦ k.val < n - j)ᶜ := by ext k; simp
   rw [hcompl, Finset.card_compl, Fintype.card_fin, card_filter_lt_sub_fin n j]
   omega
 
@@ -372,10 +377,10 @@ theorem card_filter_mutantOpponentProfile_eq_left [DecidableEq α] {n j : ℕ}
     {A Y : α} (hne : Y ≠ A) :
     (Finset.univ.filter fun k : Fin n ↦ mutantOpponentProfile n j A Y k = A).card = n - j := by
   have hfilt : (Finset.univ.filter fun k : Fin n ↦ mutantOpponentProfile n j A Y k = A) =
-      Finset.univ.filter fun k : Fin n ↦ k.1 < n - j := by
+      Finset.univ.filter fun k : Fin n ↦ k.val < n - j := by
     ext k
     rw [Finset.mem_filter, Finset.mem_filter, mutantOpponentProfile_apply]
-    by_cases hk : k.1 < n - j
+    by_cases hk : k.val < n - j
     · simp only [Finset.mem_univ, true_and, hk, ↓reduceIte]
     · simp only [Finset.mem_univ, true_and, hk, ↓reduceIte, hne]
   rw [hfilt]
@@ -387,10 +392,10 @@ theorem card_filter_mutantOpponentProfile_eq_right [DecidableEq α] {n j : ℕ} 
     {A Y : α} (hne : Y ≠ A) :
     (Finset.univ.filter fun k : Fin n ↦ mutantOpponentProfile n j A Y k = Y).card = j := by
   have hfilt : (Finset.univ.filter fun k : Fin n ↦ mutantOpponentProfile n j A Y k = Y) =
-      Finset.univ.filter fun k : Fin n ↦ ¬ k.1 < n - j := by
+      Finset.univ.filter fun k : Fin n ↦ ¬ k.val < n - j := by
     ext k
     rw [Finset.mem_filter, Finset.mem_filter, mutantOpponentProfile_apply]
-    by_cases hk : k.1 < n - j
+    by_cases hk : k.val < n - j
     · simp only [Finset.mem_univ, true_and, hk, ↓reduceIte, hne.symm, not_true_eq_false]
     · simp only [Finset.mem_univ, true_and, hk, ↓reduceIte, not_false_eq_true]
   rw [hfilt]
@@ -425,7 +430,7 @@ theorem IsOpponentPermInvariant.payoff_ite_mem_eq_mutantOpponentProfile {n : ℕ
     {j : ℕ} (hcard : I.card = j) (x A Y : α) :
     u x (fun k ↦ if k ∈ I then Y else A) = u x (mutantOpponentProfile n j A Y) := by
   have hj : j ≤ n := hcard ▸ (by simpa only [Fintype.card_fin] using I.card_le_univ)
-  let J₀ : Finset (Fin n) := Finset.univ.filter fun k : Fin n ↦ ¬ k.1 < n - j
+  let J₀ : Finset (Fin n) := Finset.univ.filter fun k : Fin n ↦ ¬ k.val < n - j
   have hJ₀_card : J₀.card = j := card_filter_not_lt_sub_fin hj
   have h_eq1 : Fintype.card {k : Fin n // k ∈ J₀} = Fintype.card {k : Fin n // k ∈ I} := by
     simp only [Fintype.card_coe, hJ₀_card, hcard]
@@ -439,15 +444,15 @@ theorem IsOpponentPermInvariant.payoff_ite_mem_eq_mutantOpponentProfile {n : ℕ
   have hcomp : ((fun k : Fin n ↦ if k ∈ I then Y else A) ∘ σ) = mutantOpponentProfile n j A Y := by
     funext k
     simp only [Function.comp_apply, mutantOpponentProfile_apply]
-    by_cases hk : k.1 < n - j
+    by_cases hk : k.val < n - j
     · have hkJ : ¬ k ∈ J₀ := by
         simp only [J₀, Finset.mem_filter, Finset.mem_univ, true_and, not_not]; exact hk
-      have hσk : σ k = (e0 ⟨k, hkJ⟩).1 := by simp [σ, Equiv.sumCompl_symm_apply_of_neg hkJ]
-      simp only [hk, ↓reduceIte, hσk ▸ (e0 ⟨k, hkJ⟩).2]
+      have hσk : σ k = (e0 ⟨k, hkJ⟩).val := by simp [σ, Equiv.sumCompl_symm_apply_of_neg hkJ]
+      simp only [hk, ↓reduceIte, hσk ▸ (e0 ⟨k, hkJ⟩).property]
     · have hkJ : k ∈ J₀ := by
         simp only [J₀, Finset.mem_filter, Finset.mem_univ, true_and]; exact hk
-      have hσk : σ k = (e1 ⟨k, hkJ⟩).1 := by simp [σ, Equiv.sumCompl_symm_apply_of_pos hkJ]
-      simp only [hk, ↓reduceIte, hσk ▸ (e1 ⟨k, hkJ⟩).2]
+      have hσk : σ k = (e1 ⟨k, hkJ⟩).val := by simp [σ, Equiv.sumCompl_symm_apply_of_pos hkJ]
+      simp only [hk, ↓reduceIte, hσk ▸ (e1 ⟨k, hkJ⟩).property]
   rw [← hcomp, hu.apply]
 
 /-- Two-value opponent-profile invariance: if $u$ is opponent-permutation invariant and every

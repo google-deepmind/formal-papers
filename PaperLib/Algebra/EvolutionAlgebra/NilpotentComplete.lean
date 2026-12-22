@@ -389,7 +389,7 @@ private lemma span_image_subset_not_set {ι K E : Type*} [Field K] [NonUnitalNon
     [Module K E] (b : Module.Basis ι K E) (S : Finset ι) {z : E}
     (hz : z ∈ Submodule.span K ((fun i : ι ↦ b i * b i) '' {i : ι | i ∉ S})) :
     ∃ (s : Finset {i : ι // b i * b i ≠ 0}) (coeff : {i : ι // b i * b i ≠ 0} → K),
-      (∀ j ∈ s, j.1 ∉ S) ∧ z = ∑ j ∈ s, coeff j • (b j.1 * b j.1) := by
+      (∀ j ∈ s, j.val ∉ S) ∧ z = ∑ j ∈ s, coeff j • (b j.val * b j.val) := by
   classical
   induction hz using Submodule.span_induction with
   | mem w hw =>
@@ -468,13 +468,13 @@ private theorem not_sum_mul_self_mem_annihilator {ι K E : Type*} [Field K] [IsA
   let W : Submodule K E := Submodule.span K ({v} : Set E) ⊔
     Submodule.span K ((fun i : ι ↦ b i * b i) '' {i : ι | i ∉ S})
   have hli := hcomp.linearIndependent_mul_self_of_ne_zero b hb
-  let fS : {i : ι // i ∈ S} → {i : ι // b i * b i ≠ 0} := fun i ↦ ⟨i.1, hsq i.1 i.2⟩
+  let fS : {i : ι // i ∈ S} → {i : ι // b i * b i ≠ 0} := fun i ↦ ⟨i.val, hsq i.val i.property⟩
   have hfS : Function.Injective fS := fun a b h ↦ Subtype.ext (Subtype.mk.inj h)
   let S' : Finset {i : ι // b i * b i ≠ 0} := S.attach.map ⟨fS, hfS⟩
   have hu_repr : ∀ i : ι, b.repr u i = if i ∈ S then d i else 0 := fun i ↦ by
-    change Finsupp.applyAddHom i (b.repr (∑ k ∈ S, d k • b k)) = _
+    change FunLike.evalAddMonoidHom (ι →₀ K) i (b.repr (∑ k ∈ S, d k • b k)) = _
     rw [map_sum, map_sum]
-    simp only [Finsupp.applyAddHom_apply, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    simp only [FunLike.evalAddMonoidHom_apply, map_smul, smul_apply, smul_eq_mul,
       b.repr_self]
     split_ifs with hi
     · rw [Finset.sum_eq_single i]
@@ -491,7 +491,7 @@ private theorem not_sum_mul_self_mem_annihilator {ι K E : Type*} [Field K] [IsA
     by_cases ht : ∃ x : U, f x = t
     · obtain ⟨x, rfl⟩ := ht
       rw [← hcompat x]
-      exact Submodule.mem_sup_left (hmul_span _ _ (bS x).2 (bS x).2)
+      exact Submodule.mem_sup_left (hmul_span _ _ (bS x).property (bS x).property)
     · push Not at ht
       let uS : SubAlg := ⟨u, Submodule.subset_span (Set.mem_insert u {v})⟩
       have hu_sum : u = ∑ x ∈ support bS uS, bS.repr uS x • c (f x) := by
@@ -502,7 +502,7 @@ private theorem not_sum_mul_self_mem_annihilator {ι K E : Type*} [Field K] [IsA
         refine Finset.sum_eq_zero fun x _ ↦ ?_
         rw [smul_mul_assoc, hc (f x) t (ht x), smul_zero]
       have huct_b : u * c t =
-          ∑ j ∈ S', (d j.1 * b.repr (c t) j.1) • (b j.1 * b j.1) := by
+          ∑ j ∈ S', (d j.val * b.repr (c t) j.val) • (b j.val * b j.val) := by
         rw [hb.mul_eq_sum_repr]
         have hsub : (b.repr u).support ⊆ S := by
           intro i hi
@@ -518,13 +518,13 @@ private theorem not_sum_mul_self_mem_annihilator {ι K E : Type*} [Field K] [IsA
             rw [Finsupp.notMem_support_iff.mp hni, zero_mul, zero_smul]
         rw [hsumS, Finset.sum_map, ← Finset.sum_attach S]
         rfl
-      have hS_sum : ∑ j ∈ S', (d j.1 * b.repr (c t) j.1) • (b j.1 * b j.1) = 0 :=
+      have hS_sum : ∑ j ∈ S', (d j.val * b.repr (c t) j.val) • (b j.val * b j.val) = 0 :=
         huct_b.symm.trans huct
       have hct_zero : ∀ i ∈ S, b.repr (c t) i = 0 := by
         intro i hi
         have hi' : (⟨i, hsq i hi⟩ : {k : ι // b k * b k ≠ 0}) ∈ S' :=
           Finset.mem_map.mpr ⟨⟨i, hi⟩, Finset.mem_attach S ⟨i, hi⟩, rfl⟩
-        have hmul0 := linearIndependent_iff'.mp hli S' (fun j ↦ d j.1 * b.repr (c t) j.1)
+        have hmul0 := linearIndependent_iff'.mp hli S' (fun j ↦ d j.val * b.repr (c t) j.val)
           hS_sum ⟨i, hsq i hi⟩ hi'
         have hd0 : d i ≠ 0 := fun h ↦ hcoeff i hi (by simpa [h] using (hd i).symm)
         exact (mul_eq_zero.mp hmul0).resolve_left hd0
@@ -548,43 +548,44 @@ private theorem not_sum_mul_self_mem_annihilator {ι K E : Type*} [Field K] [IsA
   have hj₁₂ : j₁ ≠ j₂ := Subtype.coe_ne_coe.mp hne
   let sAll : Finset {i : ι // b i * b i ≠ 0} := s ∪ S'
   let cAll : {i : ι // b i * b i ≠ 0} → K := fun j ↦
-    (if j = j₁ then 1 else 0) - lam * (if j.1 ∈ S then coeff j.1 else 0) -
+    (if j = j₁ then 1 else 0) - lam * (if j.val ∈ S then coeff j.val else 0) -
       (if j ∈ s then coeff' j else 0)
   have hj₁_mem : j₁ ∈ sAll :=
     Finset.mem_union_right s (Finset.mem_map.mpr ⟨⟨i₁, hi₁⟩, Finset.mem_attach S _, rfl⟩)
   have hj₂_mem : j₂ ∈ sAll :=
     Finset.mem_union_right s (Finset.mem_map.mpr ⟨⟨i₂, hi₂⟩, Finset.mem_attach S _, rfl⟩)
-  have hzero_comb : ∑ j ∈ sAll, cAll j • (b j.1 * b j.1) = 0 := by
-    have hsplit : ∑ j ∈ sAll, cAll j • (b j.1 * b j.1) =
-        (∑ j ∈ sAll, (if j = j₁ then (1 : K) else 0) • (b j.1 * b j.1)) -
-        (∑ j ∈ sAll, (lam * (if j.1 ∈ S then coeff j.1 else 0)) • (b j.1 * b j.1)) -
-        (∑ j ∈ sAll, (if j ∈ s then coeff' j else 0) • (b j.1 * b j.1)) := by
+  have hzero_comb : ∑ j ∈ sAll, cAll j • (b j.val * b j.val) = 0 := by
+    have hsplit : ∑ j ∈ sAll, cAll j • (b j.val * b j.val) =
+        (∑ j ∈ sAll, (if j = j₁ then (1 : K) else 0) • (b j.val * b j.val)) -
+        (∑ j ∈ sAll, (lam * (if j.val ∈ S then coeff j.val else 0)) • (b j.val * b j.val)) -
+        (∑ j ∈ sAll, (if j ∈ s then coeff' j else 0) • (b j.val * b j.val)) := by
       simp_rw [cAll, sub_smul, Finset.sum_sub_distrib]
-    have hterm1 : (∑ j ∈ sAll, (if j = j₁ then (1 : K) else 0) • (b j.1 * b j.1)) =
+    have hterm1 : (∑ j ∈ sAll, (if j = j₁ then (1 : K) else 0) • (b j.val * b j.val)) =
         b i₁ * b i₁ := by
       rw [Finset.sum_eq_single j₁]
       · simp [j₁]
       · intro j _ hjj₁; simp [hjj₁]
       · intro hnj₁; exact (hnj₁ hj₁_mem).elim
-    have hterm2 : (∑ j ∈ sAll, (lam * (if j.1 ∈ S then coeff j.1 else 0)) • (b j.1 * b j.1)) =
+    have hterm2 : (∑ j ∈ sAll, (lam * (if j.val ∈ S then coeff j.val else 0)) •
+        (b j.val * b j.val)) =
         lam • v := by
       have hsub2 :
-          (∑ j ∈ sAll, (lam * (if j.1 ∈ S then coeff j.1 else 0)) • (b j.1 * b j.1)) =
-          ∑ j ∈ S', (lam * (if j.1 ∈ S then coeff j.1 else 0)) • (b j.1 * b j.1) := by
+          (∑ j ∈ sAll, (lam * (if j.val ∈ S then coeff j.val else 0)) • (b j.val * b j.val)) =
+          ∑ j ∈ S', (lam * (if j.val ∈ S then coeff j.val else 0)) • (b j.val * b j.val) := by
         refine (Finset.sum_subset Finset.subset_union_right fun j _ hnj ↦ ?_).symm
-        have hns : j.1 ∉ S := fun hjS ↦
-          hnj (Finset.mem_map.mpr ⟨⟨j.1, hjS⟩, Finset.mem_attach S _, Subtype.ext rfl⟩)
+        have hns : j.val ∉ S := fun hjS ↦
+          hnj (Finset.mem_map.mpr ⟨⟨j.val, hjS⟩, Finset.mem_attach S _, Subtype.ext rfl⟩)
         simp [hns]
       rw [hsub2]
-      have hv_eq : v = ∑ j ∈ S', coeff j.1 • (b j.1 * b j.1) := by
+      have hv_eq : v = ∑ j ∈ S', coeff j.val • (b j.val * b j.val) := by
         rw [Finset.sum_map]
         simpa [fS] using (Finset.sum_attach S fun i ↦ coeff i • (b i * b i)).symm
       rw [hv_eq, Finset.smul_sum]
       refine Finset.sum_congr rfl fun j hj ↦ ?_
       obtain ⟨⟨i, hiS⟩, _, rfl⟩ := Finset.mem_map.mp hj
       simp [fS, hiS, smul_smul]
-    have hterm3 : (∑ j ∈ sAll, (if j ∈ s then coeff' j else 0) • (b j.1 * b j.1)) =
-        ∑ j ∈ s, coeff' j • (b j.1 * b j.1) := by
+    have hterm3 : (∑ j ∈ sAll, (if j ∈ s then coeff' j else 0) • (b j.val * b j.val)) =
+        ∑ j ∈ s, coeff' j • (b j.val * b j.val) := by
       rw [← Finset.sum_subset Finset.subset_union_left fun j _ hnj ↦ by simp [hnj]]
       exact Finset.sum_congr rfl fun j hj ↦ by simp [hj]
     rw [hsplit, hterm1, hterm2, hterm3, ← hsum_eq, sub_sub, add_comm (lam • v), sub_self]
@@ -631,13 +632,13 @@ private theorem mul_mem_rankTailSubmodule_of_mem_left {ι K A : Type*} [Field K]
   have hne : ∃ i : ι, b.repr x i ≠ 0 ∧ structureMatrix b i j ≠ 0 := by
     by_contra hall
     push Not at hall
-    have hj' : Finsupp.applyAddHom j (∑ i ∈ (b.repr x).support,
+    have hj' : FunLike.evalAddMonoidHom (ι →₀ K) j (∑ i ∈ (b.repr x).support,
         b.repr ((b.repr x i * b.repr y i) • (b i * b i))) ≠ 0 := by
       simpa [map_sum] using hj
     rw [map_sum] at hj'
     apply hj'
     refine Finset.sum_eq_zero fun i hi ↦ ?_
-    simp only [Finsupp.applyAddHom_apply, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    simp only [FunLike.evalAddMonoidHom_apply, map_smul, smul_apply, smul_eq_mul,
       show b.repr (b i * b i) j = 0 from hall i (Finsupp.mem_support_iff.mp hi), mul_zero]
   obtain ⟨i, hi, hadj⟩ := hne
   have hri : r ≤ f i := hx i hi
@@ -683,7 +684,7 @@ private theorem lowerPower_eq_bot_of_rankMap {ι K A : Type*} [Field K]
   rw [rankTailSubmodule, mem_span_image_iff_nat] at hx
   apply b.repr.injective
   ext i
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   by_contra hxi
   have hle : m - 1 + 1 ≤ f i := hx i hxi
   have hlt := hflt i
@@ -890,12 +891,12 @@ theorem finrank_squareSubmodule_eq_of_isNilpotentOfIndex {K : Type u} {E' : Type
         induction k using Nat.strong_induction_on with
         | ind k ih =>
           intro hk
-          have hcoord : Finsupp.applyAddHom (⟨k + 1, by omega⟩ : Fin s)
+          have hcoord : FunLike.evalAddMonoidHom (Fin s →₀ K) (⟨k + 1, by omega⟩ : Fin s)
               (b.repr (∑ r : Fin (s - 1), (g r • v r : E'))) = 0 := by
             have h0 := congrArg (fun x : NonAssocAlgebra.squareSubmodule K E' ↦
-              b.repr x.1 ⟨k + 1, by omega⟩) hg
+              b.repr x.val ⟨k + 1, by omega⟩) hg
             simpa [Submodule.coe_sum] using h0
-          simp only [map_sum, Finsupp.applyAddHom_apply, map_smul, Finsupp.smul_apply,
+          simp only [map_sum, FunLike.evalAddMonoidHom_apply, map_smul, smul_apply,
             smul_eq_mul] at hcoord
           rw [Finset.sum_eq_single ⟨k, hk⟩] at hcoord
           · exact (mul_eq_zero.mp hcoord).resolve_right (hsuper ⟨k, hk⟩)
@@ -919,7 +920,7 @@ theorem finrank_squareSubmodule_eq_of_isNilpotentOfIndex {K : Type u} {E' : Type
       have hlast0 : b ⟨s - 1, by omega⟩ * b ⟨s - 1, by omega⟩ = 0 := by
         apply b.repr.injective
         ext j
-        rw [map_zero, Finsupp.zero_apply]
+        rw [map_zero, zero_apply]
         by_contra hne0
         have hlt : (s - 1 : ℕ) < j.val := Fin.lt_def.mp (hupper ⟨s - 1, by omega⟩ j hne0)
         omega

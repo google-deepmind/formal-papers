@@ -10,7 +10,11 @@ import PaperLib.Probability.Martingale.Transform.Isometry
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.MinkowskiDeterminant
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Inertia
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
@@ -40,6 +44,11 @@ concentration inequality for predictable covariates in `EuclideanSpace ℝ ι`:
   `ProbabilityTheory.supermartingale_selfNormExpMixture`,
   `ProbabilityTheory.measureReal_exists_selfNormDesignNormSq_gt_le`,
   `ProbabilityTheory.measureReal_exists_selfNormDesignNormSq_ge_le`.
+
+## References
+
+* Jiaxuan Zou, Yaozhong Xiong, Yong Liu, *Capabilities and Fundamental Limits of Latent
+  Chain-of-Thought*, arXiv:2602.01148 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

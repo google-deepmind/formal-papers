@@ -9,7 +9,8 @@ public import TauCeti.Probability.Process.MarkovChain
 
 import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Probability.StrongLaw
-import TauCeti.Probability.Ergodic.BernoulliShift
+import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.MarkovChain.Stationary
 

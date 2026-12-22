@@ -531,7 +531,7 @@ theorem exp_step_bounds {h : ℝ} (hh0 : 0 < h) (hh1 : h ≤ 1) :
   have hβ_le : β ≤ Real.sqrt h := Real.sqrt_le_sqrt (by linarith [Real.add_one_le_exp (-h)])
   have hε_sq : ε ^ 2 = Real.exp h - 1 := by
     dsimp only [ε, β, α]
-    rw [div_pow, Real.sq_sqrt h1me_nn, ← Real.exp_nat_mul, show (2 : ℕ) * (-h / 2) = -h by ring,
+    rw [div_pow, Real.sq_sqrt h1me_nn, ← Real.exp_natCast_mul, show (2 : ℕ) * (-h / 2) = -h by ring,
       sub_div, div_self (Real.exp_pos _).ne', one_div, ← Real.exp_neg, neg_neg]
   have heh_le : Real.exp h - 1 ≤ 2 * h := by
     have h1 := Real.exp_bound (x := h) (n := 1) (by rw [abs_of_pos hh0]; exact hh1) (by norm_num)

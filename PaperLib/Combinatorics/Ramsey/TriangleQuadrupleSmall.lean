@@ -20,6 +20,11 @@ extraction of `PaperLib.Combinatorics.Ramsey.CliqueUnion` with Brooks' theorem
 - `SimpleGraph.cliqueUnion_four_compl_or_top_three_of_card_ge`,
   `SimpleGraph.edgeRamseyNumber₂_top_three_cliqueUnion_four_le`:
   induced-subgraph extraction and the linear upper bound $R(K_3, n K_4) \le 4n + 3$ ($n \ge 2$).
+
+## References
+
+* Krit Kanopthamakun, Panupong Vichitkunakorn, *Ramsey numbers of connected 4-clique matchings*,
+  arXiv:2306.08412 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,13 +53,14 @@ private lemma not_isNClique_of_cliqueFree_induce {V : Type*} {G : SimpleGraph V}
     {r : ℕ} (hW : (G.induce (W : Set V)).CliqueFree r) (hUW : U ⊆ W) : ¬ G.IsNClique r U := by
   intro hU
   let emb : U ↪ (W : Set V) :=
-    ⟨fun z ↦ ⟨z.1, hUW z.2⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun z : (W : Set V) ↦ z.1) h)⟩
+    ⟨fun z ↦ ⟨z.val, hUW z.property⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun z :
+        (W : Set V) ↦ z.val) h)⟩
   refine hW (U.attach.map emb) ⟨?_, by simp [hU.card_eq]⟩
   rintro ⟨a, _⟩ ham ⟨b, _⟩ hbm hne
   obtain ⟨⟨a', ha'⟩, -, ha_eq⟩ := Finset.mem_map.mp ham
   obtain ⟨⟨b', hb'⟩, -, hb_eq⟩ := Finset.mem_map.mp hbm
-  have ha_eq' : a = a' := (congrArg (fun z : (W : Set V) ↦ z.1) ha_eq).symm
-  have hb_eq' : b = b' := (congrArg (fun z : (W : Set V) ↦ z.1) hb_eq).symm
+  have ha_eq' : a = a' := (congrArg (fun z : (W : Set V) ↦ z.val) ha_eq).symm
+  have hb_eq' : b = b' := (congrArg (fun z : (W : Set V) ↦ z.val) hb_eq).symm
   exact hU.isClique (ha_eq' ▸ ha') (hb_eq' ▸ hb') (fun h ↦ hne (Subtype.ext h))
 
 private lemma card_sdiff_neighborFinset {V : Type*} [Fintype V] [DecidableEq V]
@@ -367,9 +373,9 @@ private lemma two_four_compl_of_deg_eq_five {V : Type*} [Fintype V]
   · obtain ⟨w, hw_inj, hw_mem, hw_cyc, hw_edge⟩ :=
       exists_cycleFive_compl_of_card_five hG hW_card hW_free
     let eN : Fin 5 ≃ N := (Fintype.equivFinOfCardEq (by simp [hN_card])).symm
-    let u : Fin 5 → V := fun j ↦ (eN j).1
+    let u : Fin 5 → V := fun j ↦ (eN j).val
     have hu_inj : Function.Injective u := fun i j h ↦ eN.injective (Subtype.ext h)
-    have hu_mem : ∀ j, u j ∈ N := fun j ↦ (eN j).2
+    have hu_mem : ∀ j, u j ∈ N := fun j ↦ (eN j).property
     have hu_adj : ∀ {i j : Fin 5}, i ≠ j → Gᶜ.Adj (u i) (u j) := fun {i j} hij ↦
       hN_cl (hu_mem i) (hu_mem j) (hu_inj.ne hij)
     have hNW_disj : ∀ j k, u j ≠ w k := fun j k heq ↦
@@ -513,7 +519,7 @@ private lemma two_four_compl_of_deg_eq_five {V : Type*} [Fintype V]
       obtain ⟨S0, hS0B, hS0c⟩ := Finset.exists_subset_card_eq
         (hi₀ : 3 ≤ (Finset.univ.filter (fun j : Fin 5 ↦ f j = i₀)).card)
       let eS0 : Fin 3 ≃ S0 := (Fintype.equivFinOfCardEq (by simp [hS0c])).symm
-      let p0 := (eS0 0).1; let p1 := (eS0 1).1; let p2 := (eS0 2).1
+      let p0 := (eS0 0).val; let p1 := (eS0 1).val; let p2 := (eS0 2).val
       have hp01 : p0 ≠ p1 := fun h ↦ absurd (eS0.injective (Subtype.ext h)) (by decide)
       have hp02 : p0 ≠ p2 := fun h ↦ absurd (eS0.injective (Subtype.ext h)) (by decide)
       have hp12 : p1 ≠ p2 := fun h ↦ absurd (eS0.injective (Subtype.ext h)) (by decide)
@@ -524,15 +530,16 @@ private lemma two_four_compl_of_deg_eq_five {V : Type*} [Fintype V]
       have hq1_not : q1 ∉ S0 := (Finset.mem_sdiff.mp (hrem_eq ▸ Finset.mem_insert_self _ _)).2
       have hq2_not : q2 ∉ S0 := (Finset.mem_sdiff.mp
         (hrem_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))).2
-      have hp0q1 : p0 ≠ q1 := fun h ↦ hq1_not (h ▸ (eS0 0).2)
-      have hp0q2 : p0 ≠ q2 := fun h ↦ hq2_not (h ▸ (eS0 0).2)
-      have hp1q1 : p1 ≠ q1 := fun h ↦ hq1_not (h ▸ (eS0 1).2)
-      have hp1q2 : p1 ≠ q2 := fun h ↦ hq2_not (h ▸ (eS0 1).2)
-      have hp2q1 : p2 ≠ q1 := fun h ↦ hq1_not (h ▸ (eS0 2).2)
-      have hp2q2 : p2 ≠ q2 := fun h ↦ hq2_not (h ▸ (eS0 2).2)
+      have hp0q1 : p0 ≠ q1 := fun h ↦ hq1_not (h ▸ (eS0 0).property)
+      have hp0q2 : p0 ≠ q2 := fun h ↦ hq2_not (h ▸ (eS0 0).property)
+      have hp1q1 : p1 ≠ q1 := fun h ↦ hq1_not (h ▸ (eS0 1).property)
+      have hp1q2 : p1 ≠ q2 := fun h ↦ hq2_not (h ▸ (eS0 1).property)
+      have hp2q1 : p2 ≠ q1 := fun h ↦ hq1_not (h ▸ (eS0 2).property)
+      have hp2q2 : p2 ≠ q2 := fun h ↦ hq2_not (h ▸ (eS0 2).property)
       have hf0 : f p0 = i₀ ∧ f p1 = i₀ ∧ f p2 = i₀ :=
-        ⟨(Finset.mem_filter.mp (hS0B (eS0 0).2)).2, (Finset.mem_filter.mp (hS0B (eS0 1).2)).2,
-         (Finset.mem_filter.mp (hS0B (eS0 2).2)).2⟩
+        ⟨(Finset.mem_filter.mp (hS0B (eS0 0).property)).2, (Finset.mem_filter.mp (hS0B
+            (eS0 1).property)).2,
+         (Finset.mem_filter.mp (hS0B (eS0 2).property)).2⟩
       let b := f q1 - i₀
       let c' := f q2 - i₀
       have hfq1 : f q1 = i₀ + b := (add_sub_cancel i₀ (f q1)).symm
@@ -717,8 +724,8 @@ private lemma two_four_compl_of_forall_deg_le_three {V : Type*} [Fintype V]
             ((G.compl_adj x y).mp (hBcl hxB hyB hxy)).2 h2
         · push Not at hinter
           have eB : Fin 3 ≃ B := (Fintype.equivFinOfCardEq (by simp [hB3])).symm
-          let b : Fin 3 → V := fun i ↦ (eB i).1
-          have hb_mem : ∀ i, b i ∈ B := fun i ↦ (eB i).2
+          let b : Fin 3 → V := fun i ↦ (eB i).val
+          have hb_mem : ∀ i, b i ∈ B := fun i ↦ (eB i).property
           have hb_inj : Function.Injective b := fun i j h ↦ eB.injective (Subtype.ext h)
           have hpair_le : ∀ {i j : Fin 3}, i ≠ j → (F (b i) ∩ F (b j)).card ≤ 1 := by
             intro i j hij

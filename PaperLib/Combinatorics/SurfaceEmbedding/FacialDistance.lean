@@ -185,9 +185,9 @@ theorem exists_isFaceChain {x y : V} (hxy : x ≠ y) : ∃ L : List Φ.Face, Φ.
     | nil => intro hne; exact (hne rfl).elim
     | @cons m n q' d ih =>
       intro hne
-      have h1 : d.1.toProd.1 = m := d.2.1
-      have h2 : d.1.toProd.2 = n := d.2.2
-      have hadj : G.Adj m n := by have h := d.1.adj; rwa [h1, h2] at h
+      have h1 : d.val.toProd.1 = m := d.property.1
+      have h2 : d.val.toProd.2 = n := d.property.2
+      have hadj : G.Adj m n := by have h := d.val.adj; rwa [h1, h2] at h
       obtain ⟨f, _, hm, hn⟩ := Φ.exists_face_of_adj hadj
       by_cases ham : a = m
       · subst ham; exact ⟨[f], Φ.isFaceChain_singleton hm hn⟩
@@ -401,7 +401,7 @@ theorem exists_unique_two_faces_of_mem_edgeSet_of_isStrong
         rw [← Φ.edges_faceWalk f]; exact hcyc.edges_nodup
       intro i j hij
       exact (List.nodup_ofFn.mp hnd) hij
-    have hfne : x₁.1.1 ≠ x₂.1.1 := by
+    have hfne : x₁.val.1 ≠ x₂.val.1 := by
       intro heq
       apply hxne; apply Subtype.ext
       rcases x₁ with ⟨⟨f₁, i₁⟩, h₁⟩
@@ -413,19 +413,19 @@ theorem exists_unique_two_faces_of_mem_edgeSet_of_isStrong
         (congrArg Dart.edge (S.outgoing_def _)).symm.trans h₂
       have hi : i₁ = i₂ := hnodup f₁ (he1.trans he2.symm)
       subst hi; rfl
-    refine ⟨x₁.1.1, x₂.1.1, hfne, ?_, ?_, ?_⟩
+    refine ⟨x₁.val.1, x₂.val.1, hfne, ?_, ?_, ?_⟩
     · exact Φ.mem_faceEdges_iff.mpr
-        ⟨x₁.1.2, (congrArg Dart.edge (S.outgoing_def x₁.1)).symm.trans x₁.2⟩
+        ⟨x₁.val.2, (congrArg Dart.edge (S.outgoing_def x₁.val)).symm.trans x₁.property⟩
     · exact Φ.mem_faceEdges_iff.mpr
-        ⟨x₂.1.2, (congrArg Dart.edge (S.outgoing_def x₂.1)).symm.trans x₂.2⟩
+        ⟨x₂.val.2, (congrArg Dart.edge (S.outgoing_def x₂.val)).symm.trans x₂.property⟩
     · intro f hf
       obtain ⟨k, hk⟩ := Φ.mem_faceEdges_iff.mp hf
       let x : {c : S.Corner // (S.outgoing c : G.Dart).edge = s(u, v)} :=
         ⟨⟨f, k⟩, (congrArg Dart.edge (S.outgoing_def ⟨f, k⟩)).trans hk⟩
       have hx_mem : x ∈ ({x₁, x₂} : Set _) := hxall.symm ▸ trivial
       rcases hx_mem with h | h
-      · exact .inl (congrArg (fun z ↦ z.1.1) h)
-      · exact .inr (congrArg (fun z ↦ z.1.1) h)
+      · exact .inl (congrArg (fun z ↦ z.val.1) h)
+      · exact .inr (congrArg (fun z ↦ z.val.1) h)
 
 /-- Helper: in a connected surface embedding `Φ`, every vertex has an incident neighbor whenever
 there exist two distinct vertices. -/
@@ -443,9 +443,9 @@ private lemma exists_adj_of_ne {Φ : G.SurfaceEmbedding.{u, w}} {a b : V} (hab :
       intro h0
       by_cases hsm : s = m
       · subst hsm
-        have h1 : e'.1.toProd.1 = s := e'.2.1
-        have h2 : e'.1.toProd.2 = n := e'.2.2
-        exact ⟨n, by have h := e'.1.adj; rwa [h1, h2] at h⟩
+        have h1 : e'.val.toProd.1 = s := e'.property.1
+        have h2 : e'.val.toProd.2 = n := e'.property.2
+        exact ⟨n, by have h := e'.val.adj; rwa [h1, h2] at h⟩
       · exact ih hsm
   exact aux p hvu
 
@@ -530,13 +530,13 @@ private lemma exists_walk_in_deleteEdge_of_mem_faceEdges
     exact fun i j hij ↦ (List.nodup_ofFn.mp hnd) hij
   have hpos : 0 < Ψ.sides F := Ψ.sides_pos F
   have hrot_pow : ∀ (m : ℕ) (i : Fin (Ψ.sides F)),
-      (((finRotate (Ψ.sides F)) ^ m) i : ℕ) = (i.1 + m) % Ψ.sides F := by
+      (((finRotate (Ψ.sides F)) ^ m) i : ℕ) = (i.val + m) % Ψ.sides F := by
     intro m; induction m with
-    | zero => intro i; simp [Nat.mod_eq_of_lt i.2]
+    | zero => intro i; simp [Nat.mod_eq_of_lt i.isLt]
     | succ m ih =>
       intro i; rw [pow_succ', Equiv.Perm.mul_apply]
       have _ : NeZero (Ψ.sides F) := ⟨hpos.ne'⟩
-      have hf : ∀ z : Fin (Ψ.sides F), (finRotate (Ψ.sides F) z : ℕ) = (z.1 + 1) % Ψ.sides F :=
+      have hf : ∀ z : Fin (Ψ.sides F), (finRotate (Ψ.sides F) z : ℕ) = (z.val + 1) % Ψ.sides F :=
         fun z ↦ by rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
       rw [hf, ih i, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
   have hwalk_arc : ∀ (m : ℕ), m < Ψ.sides F →
@@ -555,11 +555,11 @@ private lemma exists_walk_in_deleteEdge_of_mem_faceEdges
         intro heq
         have hval := congrArg Fin.val heq
         rw [hrot_pow] at hval
-        have hmod : (k₀.1 + (m + 1)) % Ψ.sides F ≠ k₀.1 := by
-          by_cases hlt : k₀.1 + (m + 1) < Ψ.sides F
+        have hmod : (k₀.val + (m + 1)) % Ψ.sides F ≠ k₀.val := by
+          by_cases hlt : k₀.val + (m + 1) < Ψ.sides F
           · rw [Nat.mod_eq_of_lt hlt]; omega
-          · have hsub : (k₀.1 + (m + 1)) % Ψ.sides F = k₀.1 + (m + 1) - Ψ.sides F := by
-              have h1 := Nat.mod_eq_sub_mod (by omega : Ψ.sides F ≤ k₀.1 + (m + 1))
+          · have hsub : (k₀.val + (m + 1)) % Ψ.sides F = k₀.val + (m + 1) - Ψ.sides F := by
+              have h1 := Nat.mod_eq_sub_mod (by omega : Ψ.sides F ≤ k₀.val + (m + 1))
               rw [h1, Nat.mod_eq_of_lt (by omega)]
             omega
         exact hmod hval
@@ -594,7 +594,7 @@ private lemma exists_walk_in_deleteEdge_of_mem_faceEdges
   have hend : Ψ.faceVertex F (((finRotate (Ψ.sides F)) ^ (Ψ.sides F - 1 + 1)) k₀) =
       (Ψ.side F k₀).fst := by
     have hidx : ((finRotate (Ψ.sides F)) ^ (Ψ.sides F - 1 + 1)) k₀ = k₀ := by
-      ext; rw [hrot_pow, Nat.sub_add_cancel hpos, Nat.add_mod_right, Nat.mod_eq_of_lt k₀.2]
+      ext; rw [hrot_pow, Nat.sub_add_cancel hpos, Nat.add_mod_right, Nat.mod_eq_of_lt k₀.isLt]
     rw [hidx, Ψ.faceVertex_def]
   have hpair : s((Ψ.side F k₀).fst, (Ψ.side F k₀).snd) = s(x, y) := hk₀
   rcases Sym2.eq_iff.mp hpair with ⟨h1, h2⟩ | ⟨h1, h2⟩

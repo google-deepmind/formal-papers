@@ -42,6 +42,11 @@ order `2 * m * n + 1`.
 - Dinitz--Mattern compatible ordering theorem for rectangular arrays (Dinitz--Mattern 2017).
 - Buratti's rank-one globally simple Heffter array construction over finite fields (Buratti
   2023).
+
+## References
+
+* Simone Costa, Lorenzo Mella, *A class of highly symmetric Archdeacon embeddings*,
+  arXiv:2212.08491 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -408,8 +413,8 @@ noncomputable def matrixRowPerm {m n : ℕ} {α : Type*} [DecidableEq α]
 lemma coe_matrixRowPerm_apply_of_mem {m n : ℕ} {α : Type*} [DecidableEq α]
     (M : Fin m → Fin n → α) (hinj : Function.Injective (Function.uncurry M))
     (ωR : ∀ i : Fin m, SetOrdering (rowEntrySet (ofMatrix M) i))
-    {x : entrySet (ofMatrix M)} {i : Fin m} (hx : x.1 ∈ rowEntrySet (ofMatrix M) i) :
-    (matrixRowPerm M hinj ωR x).1 = (cyclePerm (ωR i) ⟨x.1, hx⟩).1 :=
+    {x : entrySet (ofMatrix M)} {i : Fin m} (hx : x.val ∈ rowEntrySet (ofMatrix M) i) :
+    (matrixRowPerm M hinj ωR x).val = (cyclePerm (ωR i) ⟨x.val, hx⟩).val :=
   coe_partitionPerm_apply_of_mem (rowEntrySet (ofMatrix M)) (biUnion_rowEntrySet_ofMatrix M)
     (disjoint_rowEntrySet_ofMatrix M hinj) (fun j ↦ cyclePerm (ωR j)) hx
 
@@ -426,8 +431,8 @@ noncomputable def matrixColPerm {m n : ℕ} {α : Type*} [DecidableEq α]
 lemma coe_matrixColPerm_apply_of_mem {m n : ℕ} {α : Type*} [DecidableEq α]
     (M : Fin m → Fin n → α) (hinj : Function.Injective (Function.uncurry M))
     (ωC : ∀ j : Fin n, SetOrdering (colEntrySet (ofMatrix M) j))
-    {x : entrySet (ofMatrix M)} {j : Fin n} (hx : x.1 ∈ colEntrySet (ofMatrix M) j) :
-    (matrixColPerm M hinj ωC x).1 = (cyclePerm (ωC j) ⟨x.1, hx⟩).1 :=
+    {x : entrySet (ofMatrix M)} {j : Fin n} (hx : x.val ∈ colEntrySet (ofMatrix M) j) :
+    (matrixColPerm M hinj ωC x).val = (cyclePerm (ωC j) ⟨x.val, hx⟩).val :=
   coe_partitionPerm_apply_of_mem (colEntrySet (ofMatrix M)) (biUnion_colEntrySet_ofMatrix M)
     (disjoint_colEntrySet_ofMatrix M hinj) (fun i ↦ cyclePerm (ωC i)) hx
 
@@ -439,7 +444,8 @@ lemma matrixRowPerm_eq_rowPerm {m n h k : ℕ} {G : Type*} [AddCommGroup G] [Fin
     matrixRowPerm M hinj ωR = rowPerm hM ωR := by
   ext x
   obtain ⟨i, _, hx⟩ :=
-    Finset.mem_biUnion.mp (Eq.mp (congrArg (_ ∈ ·) (biUnion_rowEntrySet_ofMatrix M).symm) x.2)
+    Finset.mem_biUnion.mp (Eq.mp (congrArg (_ ∈ ·)
+        (biUnion_rowEntrySet_ofMatrix M).symm) x.property)
   exact (coe_matrixRowPerm_apply_of_mem M hinj ωR hx).trans
     (coe_rowPerm_apply_of_mem hM ωR hx).symm
 
@@ -451,7 +457,8 @@ lemma matrixColPerm_eq_colPerm {m n h k : ℕ} {G : Type*} [AddCommGroup G] [Fin
     matrixColPerm M hinj ωC = colPerm hM ωC := by
   ext x
   obtain ⟨j, _, hx⟩ :=
-    Finset.mem_biUnion.mp (Eq.mp (congrArg (_ ∈ ·) (biUnion_colEntrySet_ofMatrix M).symm) x.2)
+    Finset.mem_biUnion.mp (Eq.mp (congrArg (_ ∈ ·)
+        (biUnion_colEntrySet_ofMatrix M).symm) x.property)
   exact (coe_matrixColPerm_apply_of_mem M hinj ωC hx).trans
     (coe_colPerm_apply_of_mem hM ωC hx).symm
 
@@ -479,11 +486,11 @@ theorem dinitzMattern_isCompatibleOrdering {m n : ℕ} {α : Type*} [DecidableEq
   let e : Fin m × Fin n ≃ entrySet (ofMatrix M) :=
     equivOfInjectiveImage (Function.uncurry M) hinj (entrySet (ofMatrix M))
       fun x ↦ by simp [mem_entrySet_iff]
-  have he_val : ∀ (i : Fin m) (j : Fin n), (e (i, j)).1 = M i j := fun _ _ ↦ rfl
+  have he_val : ∀ (i : Fin m) (j : Fin n), (e (i, j)).val = M i j := fun _ _ ↦ rfl
   have hrow_step : ∀ p : Fin m × Fin n,
       matrixRowPerm M hinj ωR (e p) = e (dmRowStep m n ℓ p) := by
     rintro ⟨i, j⟩
-    have hij : (e (i, j)).1 ∈ rowEntrySet (ofMatrix M) i := by
+    have hij : (e (i, j)).val ∈ rowEntrySet (ofMatrix M) i := by
       rw [he_val, mem_rowEntrySet_iff]
       exact ⟨j, ofMatrix_apply M i j⟩
     ext
@@ -491,7 +498,7 @@ theorem dinitzMattern_isCompatibleOrdering {m n : ℕ} {α : Type*} [DecidableEq
     dsimp only [ωR]
     have hRi := row_injective_of_uncurry_injective M hinj i
     have hij' : M i j ∈ rowEntrySet (ofMatrix M) i := hij
-    have hsub : (⟨(e (i, j)).1, hij⟩ : rowEntrySet (ofMatrix M) i) = ⟨M i j, hij'⟩ :=
+    have hsub : (⟨(e (i, j)).val, hij⟩ : rowEntrySet (ofMatrix M) i) = ⟨M i j, hij'⟩ :=
       Subtype.ext (he_val i j)
     by_cases hlt : i.val < m - ℓ
     · rw [dinitzMatternRowOrderings_of_lt M hinj ℓ hlt, hsub,
@@ -508,14 +515,14 @@ theorem dinitzMattern_isCompatibleOrdering {m n : ℕ} {α : Type*} [DecidableEq
   have hcol_step : ∀ p : Fin m × Fin n,
       matrixColPerm M hinj ωC (e p) = e (dmColStep m n p) := by
     rintro ⟨i, j⟩
-    have hij : (e (i, j)).1 ∈ colEntrySet (ofMatrix M) j := by
+    have hij : (e (i, j)).val ∈ colEntrySet (ofMatrix M) j := by
       rw [he_val, mem_colEntrySet_iff]
       exact ⟨i, ofMatrix_apply M i j⟩
     ext
     rw [coe_matrixColPerm_apply_of_mem M hinj ωC hij, cyclePerm_apply]
     have hCj := col_injective_of_uncurry_injective M hinj j
     have hij' : M i j ∈ colEntrySet (ofMatrix M) j := hij
-    have hsub : (⟨(e (i, j)).1, hij⟩ : colEntrySet (ofMatrix M) j) = ⟨M i j, hij'⟩ :=
+    have hsub : (⟨(e (i, j)).val, hij⟩ : colEntrySet (ofMatrix M) j) = ⟨M i j, hij'⟩ :=
       Subtype.ext (he_val i j)
     dsimp only [ωC]
     rw [hsub, naturalColOrdering_symm_apply M j hCj i hij', coe_naturalColOrdering_apply M j hCj,

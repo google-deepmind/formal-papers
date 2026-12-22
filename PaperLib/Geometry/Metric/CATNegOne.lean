@@ -400,7 +400,8 @@ theorem hypComparisonAngle_le_exp_of_dist_le_of_one_le {p x y : X} {C : ℝ}
         (div_le_div₀ (sq_nonneg _) (pow_le_pow_left₀ (Real.sinh_nonneg_iff.2 (by positivity))
             (Real.sinh_le_sinh.2 (div_le_div_of_nonneg_right hxy zero_le_two)) 2) (by positivity)
           (exp_add_div_sixteen_le_sinh_mul hx hy)).trans_eq <| by
-            rw [mul_pow, mul_pow, ← Real.exp_nat_mul, show (2 : ℕ) * (-(dist p x + dist p y) / 2) =
+            rw [mul_pow, mul_pow, ← Real.exp_natCast_mul, show (2 : ℕ) * (-(dist p x +
+                dist p y) / 2) =
               -(dist p x + dist p y) by push_cast; ring, Real.exp_neg]; field_simp; ring
   have h1 := angle_le_of_sin_sq_le (hypComparisonAngle_nonneg p x y)
     (hypComparisonAngle_le_pi p x y) (by positivity) hsin_sq

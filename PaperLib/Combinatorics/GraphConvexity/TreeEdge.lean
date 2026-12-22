@@ -14,6 +14,11 @@ This module develops the edge convexity of a graph `T : SimpleGraph V` on `↥T.
 connecting trees to `Set.IsAccessibleConvexGeometry`, `Set.IsConvexGeometryFamily`,
 `Set.HasAntiExchange`, and `Set.hullExt` from
 `PaperLib.Combinatorics.GraphConvexity.Accessibility`.
+
+## References
+
+* Seomgeun Shim, *Impartial Avoidance Games on Convex Geometries*, arXiv:2512.06267 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -27,16 +32,16 @@ section TreeEdgeConvexity
 variable {V : Type*}
 
 /-- The set of vertices incident to at least one edge in `K : Set ↥T.edgeSet`. -/
-def edgeIncVerts {T : SimpleGraph V} (K : Set ↥T.edgeSet) : Set V := {v : V | ∃ e ∈ K, v ∈ e.1}
+def edgeIncVerts {T : SimpleGraph V} (K : Set ↥T.edgeSet) : Set V := {v : V | ∃ e ∈ K, v ∈ e.val}
 
 /-- Definitional equality for `SimpleGraph.edgeIncVerts`. -/
 theorem edgeIncVerts_def {T : SimpleGraph V} (K : Set ↥T.edgeSet) :
-    edgeIncVerts K = {v : V | ∃ e ∈ K, v ∈ e.1} := by rfl
+    edgeIncVerts K = {v : V | ∃ e ∈ K, v ∈ e.val} := by rfl
 
 /-- Membership characterization for `SimpleGraph.edgeIncVerts`. -/
 @[simp, grind =]
 theorem mem_edgeIncVerts_iff {T : SimpleGraph V} {K : Set ↥T.edgeSet} {v : V} :
-    v ∈ edgeIncVerts K ↔ ∃ e ∈ K, v ∈ e.1 := by rfl
+    v ∈ edgeIncVerts K ↔ ∃ e ∈ K, v ∈ e.val := by rfl
 
 /-- No vertices are incident to the empty edge set. -/
 @[simp]
@@ -60,21 +65,21 @@ theorem edgeInducedGraph_def (T : SimpleGraph V) (K : Set ↥T.edgeSet) :
 /-- Adjacency characterization for `SimpleGraph.edgeInducedGraph`. -/
 @[simp, grind =]
 theorem edgeInducedGraph_adj {T : SimpleGraph V} {K : Set ↥T.edgeSet} {u v : edgeIncVerts K} :
-    (T.edgeInducedGraph K).Adj u v ↔ s(u.1, v.1) ∈ Subtype.val '' K := by
+    (T.edgeInducedGraph K).Adj u v ↔ s(u.val, v.val) ∈ Subtype.val '' K := by
   refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun huv ↦ ?_⟩⟩
   obtain ⟨e, _, he⟩ := h
-  exact T.not_isDiag_of_mem_edgeSet e.2 (he ▸ Sym2.mk_isDiag_iff.mpr (huv : u.1 = v.1))
+  exact T.not_isDiag_of_mem_edgeSet e.property (he ▸ Sym2.mk_isDiag_iff.mpr (huv : u.val = v.val))
 
 private def edgeInducedGraphToGraph (T : SimpleGraph V) (K : Set ↥T.edgeSet) :
     T.edgeInducedGraph K →g T where
-  toFun u := u.1
+  toFun u := u.val
   map_rel' h := by
     obtain ⟨e, _, he⟩ := edgeInducedGraph_adj.mp h
-    exact T.mem_edgeSet.mp (he ▸ e.2)
+    exact T.mem_edgeSet.mp (he ▸ e.property)
 
 private def edgeInducedGraphHomOfSubset {T : SimpleGraph V} {K L : Set ↥T.edgeSet}
     (hKL : K ⊆ L) : T.edgeInducedGraph K →g T.edgeInducedGraph L where
-  toFun u := ⟨u.1, edgeIncVerts_mono hKL u.2⟩
+  toFun u := ⟨u.val, edgeIncVerts_mono hKL u.property⟩
   map_rel' h := edgeInducedGraph_adj.mpr (Set.image_mono hKL (edgeInducedGraph_adj.mp h))
 
 private lemma reachable_edgeInducedGraph_of_edges_subset {T : SimpleGraph V}
@@ -104,14 +109,14 @@ theorem mem_treeEdgeConvexity_iff {T : SimpleGraph V} {K : Set ↥T.edgeSet} :
 
 /-- The empty edge set belongs to `T.treeEdgeConvexity`. -/
 theorem empty_mem_treeEdgeConvexity (T : SimpleGraph V) :
-    (∅ : Set ↥T.edgeSet) ∈ T.treeEdgeConvexity := fun u _ ↦ by exfalso; simpa using u.2
+    (∅ : Set ↥T.edgeSet) ∈ T.treeEdgeConvexity := fun u _ ↦ by exfalso; simpa using u.property
 
 /-- Every singleton edge set `{e}` belongs to `T.treeEdgeConvexity`. -/
 theorem singleton_mem_treeEdgeConvexity (T : SimpleGraph V) (e : ↥T.edgeSet) :
     ({e} : Set ↥T.edgeSet) ∈ T.treeEdgeConvexity := fun u v ↦ by
-  by_cases huv : u.1 = v.1
+  by_cases huv : u.val = v.val
   · exact (Subtype.ext huv) ▸ Reachable.rfl
-  · obtain ⟨_, he₁, hu⟩ := u.2; obtain ⟨_, he₂, hv⟩ := v.2
+  · obtain ⟨_, he₁, hu⟩ := u.property; obtain ⟨_, he₂, hv⟩ := v.property
     rw [Set.mem_singleton_iff.mp he₁] at hu; rw [Set.mem_singleton_iff.mp he₂] at hv
     exact (edgeInducedGraph_adj.mpr
       ⟨e, Set.mem_singleton e, (Sym2.mem_and_mem_iff huv).mp ⟨hu, hv⟩⟩).reachable
@@ -119,9 +124,9 @@ theorem singleton_mem_treeEdgeConvexity (T : SimpleGraph V) (e : ↥T.edgeSet) :
 /-- If `T` is connected, then `Set.univ ∈ T.treeEdgeConvexity`. -/
 theorem Connected.univ_mem_treeEdgeConvexity {T : SimpleGraph V} (hT : T.Connected) :
     Set.univ ∈ T.treeEdgeConvexity := fun u v ↦ by
-  obtain ⟨p⟩ := hT.preconnected u.1 v.1
+  obtain ⟨p⟩ := hT.preconnected u.val v.val
   exact reachable_edgeInducedGraph_of_edges_subset p
-    (fun e he ↦ ⟨⟨e, p.edges_subset_edgeSet he⟩, Set.mem_univ _, rfl⟩) u.2 v.2
+    (fun e he ↦ ⟨⟨e, p.edges_subset_edgeSet he⟩, Set.mem_univ _, rfl⟩) u.property v.property
 
 end TreeEdgeConvexity
 
@@ -153,14 +158,14 @@ theorem IsTree.edges_subset_of_mem_treeEdgeConvexity {T : SimpleGraph V} (hT : T
 theorem IsTree.inter_mem_treeEdgeConvexity {T : SimpleGraph V} (hT : T.IsTree)
     {K L : Set ↥T.edgeSet} (hK : K ∈ T.treeEdgeConvexity) (hL : L ∈ T.treeEdgeConvexity) :
     K ∩ L ∈ T.treeEdgeConvexity := fun u v ↦ by
-  obtain ⟨p, hp⟩ := hT.connected.exists_isPath u.1 v.1
-  refine reachable_edgeInducedGraph_of_edges_subset p (fun e he ↦ ?_) u.2 v.2
+  obtain ⟨p, hp⟩ := hT.connected.exists_isPath u.val v.val
+  refine reachable_edgeInducedGraph_of_edges_subset p (fun e he ↦ ?_) u.property v.property
   obtain ⟨e₁, he₁K, rfl⟩ := hT.edges_subset_of_mem_treeEdgeConvexity hK
-    (edgeIncVerts_mono Set.inter_subset_left u.2)
-    (edgeIncVerts_mono Set.inter_subset_left v.2) hp e he
+    (edgeIncVerts_mono Set.inter_subset_left u.property)
+    (edgeIncVerts_mono Set.inter_subset_left v.property) hp e he
   obtain ⟨e₂, he₂L, hEq⟩ := hT.edges_subset_of_mem_treeEdgeConvexity hL
-    (edgeIncVerts_mono Set.inter_subset_right u.2)
-    (edgeIncVerts_mono Set.inter_subset_right v.2) hp e₁.1 he
+    (edgeIncVerts_mono Set.inter_subset_right u.property)
+    (edgeIncVerts_mono Set.inter_subset_right v.property) hp e₁.val he
   exact ⟨e₁, ⟨he₁K, Subtype.ext hEq.symm ▸ he₂L⟩, rfl⟩
 
 /-- Arbitrary intersection closure of `T.treeEdgeConvexity` when `T` is a tree. -/
@@ -168,24 +173,24 @@ theorem IsTree.sInter_mem_treeEdgeConvexity {T : SimpleGraph V} (hT : T.IsTree)
     {D : Set (Set ↥T.edgeSet)} (hD : D ⊆ T.treeEdgeConvexity) : ⋂₀ D ∈ T.treeEdgeConvexity := by
   rcases D.eq_empty_or_nonempty with rfl | _
   · rw [Set.sInter_empty]; exact hT.connected.univ_mem_treeEdgeConvexity
-  · intro u v; obtain ⟨p, hp⟩ := hT.connected.exists_isPath u.1 v.1
-    refine reachable_edgeInducedGraph_of_edges_subset p (fun e he ↦ ?_) u.2 v.2
+  · intro u v; obtain ⟨p, hp⟩ := hT.connected.exists_isPath u.val v.val
+    refine reachable_edgeInducedGraph_of_edges_subset p (fun e he ↦ ?_) u.property v.property
     refine ⟨⟨e, p.edges_subset_edgeSet he⟩, fun K hKD ↦ Subtype.val_injective.mem_set_image.mp
       (hT.edges_subset_of_mem_treeEdgeConvexity (hD hKD)
-        (edgeIncVerts_mono (Set.sInter_subset_of_mem hKD) u.2)
-        (edgeIncVerts_mono (Set.sInter_subset_of_mem hKD) v.2) hp e he), rfl⟩
+        (edgeIncVerts_mono (Set.sInter_subset_of_mem hKD) u.property)
+        (edgeIncVerts_mono (Set.sInter_subset_of_mem hKD) v.property) hp e he), rfl⟩
 
 /-- Closure of `T.treeEdgeConvexity` under unions of inclusion chains. -/
 theorem sUnion_chain_mem_treeEdgeConvexity {T : SimpleGraph V} {D : Set (Set ↥T.edgeSet)}
     (hD : D ⊆ T.treeEdgeConvexity) (hch : IsChain (· ⊆ ·) D) : ⋃₀ D ∈ T.treeEdgeConvexity := by
   intro u v
-  obtain ⟨e₁, ⟨K₁, hK₁D, he₁K₁⟩, hu⟩ := u.2; obtain ⟨e₂, ⟨K₂, hK₂D, he₂K₂⟩, hv⟩ := v.2
+  obtain ⟨e₁, ⟨K₁, hK₁D, he₁K₁⟩, hu⟩ := u.property; obtain ⟨e₂, ⟨K₂, hK₂D, he₂K₂⟩, hv⟩ := v.property
   rcases hch.total hK₁D hK₂D with hsub | hsub
-  · exact (mem_treeEdgeConvexity_iff.mp (hD hK₂D) ⟨u.1, ⟨e₁, hsub he₁K₁, hu⟩⟩
-      ⟨v.1, ⟨e₂, he₂K₂, hv⟩⟩).map
+  · exact (mem_treeEdgeConvexity_iff.mp (hD hK₂D) ⟨u.val, ⟨e₁, hsub he₁K₁, hu⟩⟩
+      ⟨v.val, ⟨e₂, he₂K₂, hv⟩⟩).map
         (edgeInducedGraphHomOfSubset (Set.subset_sUnion_of_mem hK₂D))
-  · exact (mem_treeEdgeConvexity_iff.mp (hD hK₁D) ⟨u.1, ⟨e₁, he₁K₁, hu⟩⟩
-      ⟨v.1, ⟨e₂, hsub he₂K₂, hv⟩⟩).map
+  · exact (mem_treeEdgeConvexity_iff.mp (hD hK₁D) ⟨u.val, ⟨e₁, he₁K₁, hu⟩⟩
+      ⟨v.val, ⟨e₂, hsub he₂K₂, hv⟩⟩).map
         (edgeInducedGraphHomOfSubset (Set.subset_sUnion_of_mem hK₁D))
 
 /-- **Single-edge accessibility**: every proper `K ∈ T.treeEdgeConvexity` admits `e ∉ K` with
@@ -197,7 +202,7 @@ theorem IsTree.exists_insert_mem_treeEdgeConvexity {T : SimpleGraph V} (hT : T.I
     by_contra! h; exact hKuniv (Set.eq_univ_iff_forall.mpr h)
   rcases K.eq_empty_or_nonempty with rfl | ⟨e₀, he₀K⟩
   · exact ⟨e₁, he₁K, by simpa using singleton_mem_treeEdgeConvexity T e₁⟩
-  · obtain ⟨u₀, hu₀e₀⟩ : ∃ u : V, u ∈ e₀.1 := by
+  · obtain ⟨u₀, hu₀e₀⟩ : ∃ u : V, u ∈ e₀.val := by
       rcases e₀ with ⟨e₀', _⟩; induction e₀' using Sym2.ind with | _ a _ => exact ⟨a, by simp⟩
     obtain ⟨u₁, hu₁⟩ : ∃ u : V, u ∉ edgeIncVerts K := by
       rcases e₁ with ⟨e₁', he₁'⟩; induction e₁' using Sym2.ind with | _ a b =>
@@ -210,17 +215,17 @@ theorem IsTree.exists_insert_mem_treeEdgeConvexity {T : SimpleGraph V} (hT : T.I
     obtain ⟨p, _⟩ := hT.connected.exists_isPath u₀ u₁
     obtain ⟨d, _, hdfst, hdsnd⟩ := p.exists_boundary_dart (edgeIncVerts K) ⟨e₀, he₀K, hu₀e₀⟩ hu₁
     let e : ↥T.edgeSet := ⟨d.edge, d.edge_mem⟩
-    have hde : e.1 = s(d.fst, d.snd) := d.sym2Mk_fst_snd.symm
+    have hde : e.val = s(d.fst, d.snd) := d.sym2Mk_fst_snd.symm
     refine ⟨e, fun he ↦ hdsnd ⟨e, he, hde ▸ Sym2.mem_mk_right _ _⟩, fun x y ↦ ?_⟩
     let r : edgeIncVerts (insert e K) := ⟨d.fst, edgeIncVerts_mono (Set.subset_insert e K) hdfst⟩
     have hreachRoot : ∀ z : edgeIncVerts (insert e K),
         (T.edgeInducedGraph (insert e K)).Reachable r z := fun z ↦ by
-      obtain ⟨ez, hez, hzx⟩ := z.2
+      obtain ⟨ez, hez, hzx⟩ := z.property
       rcases Set.mem_insert_iff.mp hez with rfl | hezK
       · rcases Sym2.mem_iff.mp (hde ▸ hzx) with hzf | hzs
         · exact (Subtype.ext hzf.symm : r = z) ▸ Reachable.rfl
         · exact (edgeInducedGraph_adj.mpr ⟨e, Set.mem_insert e K, by rw [hzs, hde]⟩).reachable
-      · exact (mem_treeEdgeConvexity_iff.mp hK ⟨d.fst, hdfst⟩ ⟨z.1, ⟨ez, hezK, hzx⟩⟩).map
+      · exact (mem_treeEdgeConvexity_iff.mp hK ⟨d.fst, hdfst⟩ ⟨z.val, ⟨ez, hezK, hzx⟩⟩).map
           (edgeInducedGraphHomOfSubset (Set.subset_insert e K))
     exact (hreachRoot x).symm.trans (hreachRoot y)
 
@@ -259,24 +264,24 @@ variable {V : Type*}
 
 /-- The edge set of component `c : (T.deleteEdges {w.1}).ConnectedComponent`. -/
 def treeEdgeComponent (T : SimpleGraph V) (w : ↥T.edgeSet)
-    (c : (T.deleteEdges {w.1}).ConnectedComponent) : Set ↥T.edgeSet :=
-  {e | e ≠ w ∧ ∀ v ∈ e.1, (T.deleteEdges {w.1}).connectedComponentMk v = c}
+    (c : (T.deleteEdges {w.val}).ConnectedComponent) : Set ↥T.edgeSet :=
+  {e | e ≠ w ∧ ∀ v ∈ e.val, (T.deleteEdges {w.val}).connectedComponentMk v = c}
 
 /-- Definitional equality for `SimpleGraph.treeEdgeComponent`. -/
 theorem treeEdgeComponent_def (T : SimpleGraph V) (w : ↥T.edgeSet)
-    (c : (T.deleteEdges {w.1}).ConnectedComponent) : T.treeEdgeComponent w c =
-      {e | e ≠ w ∧ ∀ v ∈ e.1, (T.deleteEdges {w.1}).connectedComponentMk v = c} := by rfl
+    (c : (T.deleteEdges {w.val}).ConnectedComponent) : T.treeEdgeComponent w c =
+      {e | e ≠ w ∧ ∀ v ∈ e.val, (T.deleteEdges {w.val}).connectedComponentMk v = c} := by rfl
 
 /-- Membership characterization for `SimpleGraph.treeEdgeComponent`. -/
 @[simp, grind =]
 theorem mem_treeEdgeComponent_iff {T : SimpleGraph V} {w : ↥T.edgeSet}
-    {c : (T.deleteEdges {w.1}).ConnectedComponent} {e : ↥T.edgeSet} :
+    {c : (T.deleteEdges {w.val}).ConnectedComponent} {e : ↥T.edgeSet} :
     e ∈ T.treeEdgeComponent w c ↔
-      e ≠ w ∧ ∀ v ∈ e.1, (T.deleteEdges {w.1}).connectedComponentMk v = c := by rfl
+      e ≠ w ∧ ∀ v ∈ e.val, (T.deleteEdges {w.val}).connectedComponentMk v = c := by rfl
 
 /-- The deleted edge `w` never belongs to `T.treeEdgeComponent w c`. -/
 theorem notMem_treeEdgeComponent_self (T : SimpleGraph V) (w : ↥T.edgeSet)
-    (c : (T.deleteEdges {w.1}).ConnectedComponent) : w ∉ T.treeEdgeComponent w c :=
+    (c : (T.deleteEdges {w.val}).ConnectedComponent) : w ∉ T.treeEdgeComponent w c :=
   fun h ↦ (mem_treeEdgeComponent_iff.mp h).1 rfl
 
 /-- The family of nonempty edge sets of connected components of
@@ -284,45 +289,45 @@ theorem notMem_treeEdgeComponent_self (T : SimpleGraph V) (w : ↥T.edgeSet)
 def treeDeletedEdgesComponents (T : SimpleGraph V) (W : Set ↥T.edgeSet) : Set (Set ↥T.edgeSet) :=
   {E : Set ↥T.edgeSet | E.Nonempty ∧
     ∃ c : (T.deleteEdges (Subtype.val '' W)).ConnectedComponent,
-      E = {e | e ∉ W ∧ ∀ v ∈ e.1, (T.deleteEdges (Subtype.val '' W)).connectedComponentMk v = c}}
+      E = {e | e ∉ W ∧ ∀ v ∈ e.val, (T.deleteEdges (Subtype.val '' W)).connectedComponentMk v = c}}
 
 /-- Definitional equality for `SimpleGraph.treeDeletedEdgesComponents`. -/
 theorem treeDeletedEdgesComponents_def (T : SimpleGraph V) (W : Set ↥T.edgeSet) :
     T.treeDeletedEdgesComponents W = {E : Set ↥T.edgeSet | E.Nonempty ∧
       ∃ c : (T.deleteEdges (Subtype.val '' W)).ConnectedComponent, E = {e | e ∉ W ∧
-        ∀ v ∈ e.1, (T.deleteEdges (Subtype.val '' W)).connectedComponentMk v = c}} := by rfl
+        ∀ v ∈ e.val, (T.deleteEdges (Subtype.val '' W)).connectedComponentMk v = c}} := by rfl
 
 /-- Membership characterization for `SimpleGraph.treeDeletedEdgesComponents`. -/
 @[simp, grind =]
 theorem mem_treeDeletedEdgesComponents_iff {T : SimpleGraph V} {W : Set ↥T.edgeSet}
     {E : Set ↥T.edgeSet} : E ∈ T.treeDeletedEdgesComponents W ↔ E.Nonempty ∧
       ∃ c : (T.deleteEdges (Subtype.val '' W)).ConnectedComponent, E = {e | e ∉ W ∧
-        ∀ v ∈ e.1, (T.deleteEdges (Subtype.val '' W)).connectedComponentMk v = c} := by rfl
+        ∀ v ∈ e.val, (T.deleteEdges (Subtype.val '' W)).connectedComponentMk v = c} := by rfl
 
 private lemma reachable_deleteEdges_of_walk_edgeInducedGraph {T : SimpleGraph V}
     {K W : Set ↥T.edgeSet} (hKW : Disjoint K W) {u v : edgeIncVerts K}
     (q : (T.edgeInducedGraph K).Walk u v) :
-    (T.deleteEdges (Subtype.val '' W)).Reachable u.1 v.1 := by
+    (T.deleteEdges (Subtype.val '' W)).Reachable u.val v.val := by
   induction q with
   | nil => exact Reachable.rfl
   | @cons a b _ hadj _ ih =>
     obtain ⟨e, heK, he⟩ := edgeInducedGraph_adj.mp hadj
-    have hadjDel : (T.deleteEdges (Subtype.val '' W)).Adj a.1 b.1 :=
-      deleteEdges_adj.mpr ⟨T.mem_edgeSet.mp (he ▸ e.2), fun ⟨e', he'W, he'⟩ ↦
+    have hadjDel : (T.deleteEdges (Subtype.val '' W)).Adj a.val b.val :=
+      deleteEdges_adj.mpr ⟨T.mem_edgeSet.mp (he ▸ e.property), fun ⟨e', he'W, he'⟩ ↦
         hKW.notMem_of_mem_left heK (Subtype.ext (he'.trans he.symm) ▸ he'W)⟩
     exact hadjDel.reachable.trans ih
 
 private lemma deletedEdgeComponent_mem_treeEdgeConvexity {T : SimpleGraph V}
     (W : Set ↥T.edgeSet) (c : (T.deleteEdges (Subtype.val '' W)).ConnectedComponent) :
     {e : ↥T.edgeSet | e ∉ W ∧
-      ∀ v ∈ e.1, (T.deleteEdges (Subtype.val '' W)).connectedComponentMk v = c} ∈
+      ∀ v ∈ e.val, (T.deleteEdges (Subtype.val '' W)).connectedComponentMk v = c} ∈
         T.treeEdgeConvexity := fun u v ↦ by
-  by_cases huv : u.1 = v.1
+  by_cases huv : u.val = v.val
   · exact (Subtype.ext huv) ▸ Reachable.rfl
-  · obtain ⟨_, ⟨_, he₁c⟩, hu⟩ := u.2; obtain ⟨_, ⟨_, he₂c⟩, hv⟩ := v.2
-    obtain ⟨p⟩ := ConnectedComponent.exact ((he₁c u.1 hu).trans (he₂c v.1 hv).symm)
+  · obtain ⟨_, ⟨_, he₁c⟩, hu⟩ := u.property; obtain ⟨_, ⟨_, he₂c⟩, hv⟩ := v.property
+    obtain ⟨p⟩ := ConnectedComponent.exact ((he₁c u.val hu).trans (he₂c v.val hv).symm)
     refine reachable_edgeInducedGraph_of_edges_subset (p.mapLe (T.deleteEdges_le _))
-      (fun e he ↦ ?_) u.2 v.2
+      (fun e he ↦ ?_) u.property v.property
     rw [Walk.edges_mapLe_eq_edges] at he
     have heDel := p.edges_subset_edgeSet he; rw [edgeSet_deleteEdges] at heDel
     refine ⟨⟨e, heDel.1⟩, ⟨fun hw ↦ heDel.2 ⟨⟨e, heDel.1⟩, hw, rfl⟩, fun w hw ↦ ?_⟩, rfl⟩
@@ -330,7 +335,7 @@ private lemma deletedEdgeComponent_mem_treeEdgeConvexity {T : SimpleGraph V}
       have hwx : w ∈ p.support := (Sym2.mem_iff.mp hw).elim
         (· ▸ p.fst_mem_support_of_mem_edges he) (· ▸ p.snd_mem_support_of_mem_edges he)
       exact (ConnectedComponent.sound
-        (p.reachable_of_mem_support p.start_mem_support hwx)).symm.trans (he₁c u.1 hu)
+        (p.reachable_of_mem_support p.start_mem_support hwx)).symm.trans (he₁c u.val hu)
 
 /-- Every component `E ∈ T.treeDeletedEdgesComponents W` is disjoint from `W`. -/
 theorem disjoint_of_mem_treeDeletedEdgesComponents {T : SimpleGraph V} {W : Set ↥T.edgeSet}
@@ -342,7 +347,7 @@ theorem pairwise_disjoint_treeDeletedEdgesComponents (T : SimpleGraph V) (W : Se
     (T.treeDeletedEdgesComponents W).Pairwise Disjoint := by
   rintro E₁ ⟨_, c₁, rfl⟩ E₂ ⟨_, c₂, rfl⟩ hne
   refine Set.disjoint_left.mpr fun e he₁' he₂' ↦ hne ?_
-  obtain ⟨u, hu⟩ : ∃ u : V, u ∈ e.1 := by
+  obtain ⟨u, hu⟩ : ∃ u : V, u ∈ e.val := by
     rcases e with ⟨e', _⟩; induction e' using Sym2.ind with | _ a _ => exact ⟨a, by simp⟩
   have hc : c₁ = c₂ := (he₁'.2 u hu).symm.trans (he₂'.2 u hu)
   subst hc; rfl
@@ -358,7 +363,7 @@ theorem sUnion_treeDeletedEdgesComponents (T : SimpleGraph V) (W : Set ↥T.edge
     have hab : G'.Adj a b := deleteEdges_adj.mpr ⟨he', fun ⟨e'', he''W, he''eq⟩ ↦
       heW ((Subtype.ext he''eq : e'' = ⟨s(a, b), he'⟩) ▸ he''W)⟩
     have hmkb := (ConnectedComponent.connectedComponentMk_eq_of_adj hab).symm
-    let E : Set ↥T.edgeSet := {e | e ∉ W ∧ ∀ v ∈ e.1, G'.connectedComponentMk v = c}
+    let E : Set ↥T.edgeSet := {e | e ∉ W ∧ ∀ v ∈ e.val, G'.connectedComponentMk v = c}
     have heE : (⟨s(a, b), he'⟩ : ↥T.edgeSet) ∈ E :=
       ⟨heW, fun v hv ↦ (Sym2.mem_iff.mp hv).elim (· ▸ rfl) (· ▸ hmkb)⟩
     exact ⟨E, ⟨⟨_, heE⟩, c, rfl⟩, heE⟩
@@ -386,10 +391,10 @@ theorem subset_mem_treeDeletedEdgesComponents_of_mem_treeEdgeConvexity {T : Simp
     K = ∅ ∨ ∃ E ∈ T.treeDeletedEdgesComponents W, K ⊆ E := by
   rcases K.eq_empty_or_nonempty with rfl | ⟨e₀, he₀K⟩
   · exact Or.inl rfl
-  · obtain ⟨u₀, hu₀e₀⟩ : ∃ u : V, u ∈ e₀.1 := by
+  · obtain ⟨u₀, hu₀e₀⟩ : ∃ u : V, u ∈ e₀.val := by
       rcases e₀ with ⟨e₀', _⟩; induction e₀' using Sym2.ind with | _ a _ => exact ⟨a, by simp⟩
     let G' := T.deleteEdges (Subtype.val '' W); let c := G'.connectedComponentMk u₀
-    let E : Set ↥T.edgeSet := {e | e ∉ W ∧ ∀ v ∈ e.1, G'.connectedComponentMk v = c}
+    let E : Set ↥T.edgeSet := {e | e ∉ W ∧ ∀ v ∈ e.val, G'.connectedComponentMk v = c}
     have hKE : K ⊆ E := fun e heK ↦ ⟨hKW.notMem_of_mem_left heK, fun v hv ↦ by
       obtain ⟨q⟩ := mem_treeEdgeConvexity_iff.mp hK ⟨u₀, ⟨e₀, he₀K, hu₀e₀⟩⟩ ⟨v, ⟨e, heK, hv⟩⟩
       exact (ConnectedComponent.sound
@@ -400,7 +405,7 @@ theorem subset_mem_treeDeletedEdgesComponents_of_mem_treeEdgeConvexity {T : Simp
 `T.treeEdgeComponent w c`. -/
 theorem mem_treeDeletedEdgesComponents_singleton_iff (T : SimpleGraph V) (w : ↥T.edgeSet)
     (E : Set ↥T.edgeSet) : E ∈ T.treeDeletedEdgesComponents {w} ↔
-      E.Nonempty ∧ ∃ c : (T.deleteEdges {w.1}).ConnectedComponent,
+      E.Nonempty ∧ ∃ c : (T.deleteEdges {w.val}).ConnectedComponent,
         E = T.treeEdgeComponent w c := by
   rw [mem_treeDeletedEdgesComponents_iff, Set.image_singleton]
   simp only [Set.mem_singleton_iff, treeEdgeComponent_def]
@@ -408,7 +413,7 @@ theorem mem_treeDeletedEdgesComponents_singleton_iff (T : SimpleGraph V) (w : �
 /-- Every edge `e ≠ w` belongs to a unique `T.treeEdgeComponent w c`. -/
 theorem existsUnique_treeEdgeComponent_of_ne (T : SimpleGraph V) {w e : ↥T.edgeSet}
     (hew : e ≠ w) :
-    ∃! c : (T.deleteEdges {w.1}).ConnectedComponent, e ∈ T.treeEdgeComponent w c := by
+    ∃! c : (T.deleteEdges {w.val}).ConnectedComponent, e ∈ T.treeEdgeComponent w c := by
   obtain ⟨E, ⟨hE, heE⟩, huniq⟩ :=
     existsUnique_mem_treeDeletedEdgesComponents_of_notMem T (W := {w}) hew
   obtain ⟨_, c, hc⟩ := (mem_treeDeletedEdgesComponents_singleton_iff T w E).mp hE
@@ -416,14 +421,14 @@ theorem existsUnique_treeEdgeComponent_of_ne (T : SimpleGraph V) {w e : ↥T.edg
   refine ⟨c, heE, fun c' (hec' : e ∈ T.treeEdgeComponent w c') ↦ ?_⟩
   have hEq : T.treeEdgeComponent w c' = T.treeEdgeComponent w c := huniq _
     ⟨(mem_treeDeletedEdgesComponents_singleton_iff T w _).mpr ⟨⟨e, hec'⟩, c', rfl⟩, hec'⟩
-  obtain ⟨u, hu⟩ : ∃ u : V, u ∈ e.1 := by
+  obtain ⟨u, hu⟩ : ∃ u : V, u ∈ e.val := by
     rcases e with ⟨e', _⟩; induction e' using Sym2.ind with | _ a _ => exact ⟨a, by simp⟩
   exact ((mem_treeEdgeComponent_iff.mp (hEq ▸ hec')).2 u hu).symm.trans
     ((mem_treeEdgeComponent_iff.mp heE).2 u hu)
 
 /-- Every `T.treeEdgeComponent w c` belongs to `T.treeEdgeConvexity`. -/
 theorem treeEdgeComponent_mem_treeEdgeConvexity (T : SimpleGraph V) (w : ↥T.edgeSet)
-    (c : (T.deleteEdges {w.1}).ConnectedComponent) :
+    (c : (T.deleteEdges {w.val}).ConnectedComponent) :
     T.treeEdgeComponent w c ∈ T.treeEdgeConvexity := by
   have h := deletedEdgeComponent_mem_treeEdgeConvexity (T := T) {w}
   rw [Set.image_singleton] at h
@@ -432,7 +437,7 @@ theorem treeEdgeComponent_mem_treeEdgeConvexity (T : SimpleGraph V) (w : ↥T.ed
 /-- Every convex edge set avoiding `w` is empty or contained in some `T.treeEdgeComponent w c`. -/
 theorem subset_treeEdgeComponent_of_mem_treeEdgeConvexity {T : SimpleGraph V}
     {K : Set ↥T.edgeSet} {w : ↥T.edgeSet} (hK : K ∈ T.treeEdgeConvexity) (hw : w ∉ K) :
-    K = ∅ ∨ ∃ c : (T.deleteEdges {w.1}).ConnectedComponent, K ⊆ T.treeEdgeComponent w c := by
+    K = ∅ ∨ ∃ c : (T.deleteEdges {w.val}).ConnectedComponent, K ⊆ T.treeEdgeComponent w c := by
   rcases subset_mem_treeDeletedEdgesComponents_of_mem_treeEdgeConvexity hK
       (Set.disjoint_singleton_right.mpr hw) with rfl | ⟨E, hE, hKE⟩
   · exact Or.inl rfl
@@ -471,7 +476,7 @@ theorem IsTree.eq_connectedComponentMk_or_of_adj {T : SimpleGraph V} (hT : T.IsT
 /-- Deleting any edge from a tree yields a graph with exactly two connected components. -/
 theorem IsTree.ncard_connectedComponent_deleteEdges_singleton {T : SimpleGraph V}
     (hT : T.IsTree) (w : ↥T.edgeSet) :
-    Nat.card (T.deleteEdges {w.1}).ConnectedComponent = 2 := by
+    Nat.card (T.deleteEdges {w.val}).ConnectedComponent = 2 := by
   classical
   rcases w with ⟨e, he⟩
   induction e using Sym2.ind with | _ a b =>
@@ -499,7 +504,7 @@ variable {V : Type*}
 theorem IsTree.mem_hullExt_treeEdgeConvexity_iff {T : SimpleGraph V}
     (_hT : T.IsTree) (W : Set ↥T.edgeSet) {w : ↥T.edgeSet} :
     w ∈ Set.hullExt T.treeEdgeConvexity W ↔ w ∈ W ∧ (W \ {w} = ∅ ∨
-      ∃ c : (T.deleteEdges {w.1}).ConnectedComponent, W \ {w} ⊆ T.treeEdgeComponent w c) := by
+      ∃ c : (T.deleteEdges {w.val}).ConnectedComponent, W \ {w} ⊆ T.treeEdgeComponent w c) := by
   rw [Set.mem_hullExt_iff, Set.mem_convexityHull_iff]; push Not
   refine and_congr_right fun _ ↦ ⟨fun ⟨K, hKC, hsub, hwK⟩ ↦ ?_, ?_⟩
   · rcases subset_treeEdgeComponent_of_mem_treeEdgeConvexity hKC hwK with rfl | ⟨c, hKc⟩
@@ -578,9 +583,9 @@ theorem hasAntiExchange_treeEdgeConvexity_pathGraph4 :
   isTree_pathGraph4.hasAntiExchange_treeEdgeConvexity
 
 private lemma pathGraph4_deleteEdges_adj (w : ↥(pathGraph 4).edgeSet) (a b : Fin 4)
-    (hab : (pathGraph 4).Adj a b) (hne : s(a, b) ≠ w.1) :
-    ((pathGraph 4).deleteEdges {w.1}).connectedComponentMk a =
-      ((pathGraph 4).deleteEdges {w.1}).connectedComponentMk b :=
+    (hab : (pathGraph 4).Adj a b) (hne : s(a, b) ≠ w.val) :
+    ((pathGraph 4).deleteEdges {w.val}).connectedComponentMk a =
+      ((pathGraph 4).deleteEdges {w.val}).connectedComponentMk b :=
   ConnectedComponent.connectedComponentMk_eq_of_adj (deleteEdges_adj.mpr ⟨hab, hne⟩)
 
 /-- The hull extreme edges of `Set.univ` in `pathGraph 4` are `{e₀₁, e₂₃}`. -/
@@ -592,7 +597,7 @@ theorem hullExt_treeEdgeConvexity_pathGraph4_univ :
   rcases forall_edge_pathGraph4 e with rfl | rfl | rfl
   · simp only [Set.mem_univ, true_and, Set.mem_insert_iff, Set.mem_singleton_iff,
       true_or, iff_true]
-    refine Or.inr ⟨((pathGraph 4).deleteEdges {pathGraph4Edge01.1}).connectedComponentMk 1,
+    refine Or.inr ⟨((pathGraph 4).deleteEdges {pathGraph4Edge01.val}).connectedComponentMk 1,
       fun x hx ↦ ?_⟩
     have hm2 := (pathGraph4_deleteEdges_adj pathGraph4Edge01 1 2
       (by simp [pathGraph_adj]) (by simp [pathGraph4Edge01])).symm
@@ -614,7 +619,7 @@ theorem hullExt_treeEdgeConvexity_pathGraph4_univ :
         (by simp [pathGraph_adj] : (pathGraph 4).Adj 1 2) (hc1.trans hc2.symm)
   · simp only [Set.mem_univ, true_and, Set.mem_insert_iff, Set.mem_singleton_iff,
       or_true, iff_true]
-    refine Or.inr ⟨((pathGraph 4).deleteEdges {pathGraph4Edge23.1}).connectedComponentMk 1,
+    refine Or.inr ⟨((pathGraph 4).deleteEdges {pathGraph4Edge23.val}).connectedComponentMk 1,
       fun x hx ↦ ?_⟩
     have hm0 := pathGraph4_deleteEdges_adj pathGraph4Edge23 0 1
       (by simp [pathGraph_adj]) (by simp [pathGraph4Edge23])

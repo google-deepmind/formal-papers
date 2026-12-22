@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Algebra.Field.IsField
+public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.RingTheory.Artinian.Defs
@@ -546,7 +547,7 @@ theorem isPrincipalIdealRing_of_maximalIdeal_eq_span {π : R}
     have hnot : ¬ I ≤ _root_.Ideal.span {π ^ (k + 1)} := by
       rw [← maximalIdeal_pow_eq_span_pow hπ (k + 1)]
       exact Nat.find_spec hex
-    rw [IsConcreteLE.not_le_iff_exists] at hnot
+    rw [not_le_iff_exists_mem_notMem] at hnot
     obtain ⟨x, hxI, hxk1⟩ := hnot
     obtain ⟨u, hux⟩ := isUnit_of_mem_span_pow_notMem_succ hπ (hIk hxI) hxk1
     refine ⟨π ^ k, le_antisymm hIk ((_root_.Ideal.span_singleton_le_iff_mem I).mpr ?_)⟩
@@ -1023,11 +1024,11 @@ theorem finite_pir_not_isLocalRing_prod_two_two :
   have hsum : ((1, 0) : _root_.ZMod 2 × _root_.ZMod 2) + (0, 1) = 1 := by ext <;> simp
   rcases hloc.isUnit_or_isUnit_of_add_one hsum with ⟨u, hu⟩ | ⟨u, hu⟩
   · have h := congrArg Prod.snd u.mul_inv
-    have hsnd : (u : _root_.ZMod 2 × _root_.ZMod 2).2 = 0 := congrArg Prod.snd hu
-    simp [hsnd] at h
+    rw [Prod.snd_mul, congrArg Prod.snd hu, zero_mul] at h
+    exact zero_ne_one h
   · have h := congrArg Prod.fst u.mul_inv
-    have hfst : (u : _root_.ZMod 2 × _root_.ZMod 2).1 = 0 := congrArg Prod.fst hu
-    simp [hfst] at h
+    rw [Prod.fst_mul, congrArg Prod.fst hu, zero_mul] at h
+    exact zero_ne_one h
 
 end ZMod
 

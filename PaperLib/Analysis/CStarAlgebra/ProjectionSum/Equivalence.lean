@@ -29,6 +29,12 @@ Kruglyak–Rabanovich–Samoilenko (KRS) reflection functors:
   stability of projection-sum families under $R_0 \mapsto R_0 \otimes 1_K$ and unitary equivalence
   $(\mathcal{H}_0 \otimes K)' \simeq_{\mathbb{C}} \mathcal{H}_0' \otimes K$ intertwining the upward
   reflected projections.
+
+## References
+
+* Laura Mančinska, Jitendra Prakash, Christopher Schafhauser, *Constant-sized robust self-tests
+  for states and measurements of unbounded dimension*, arXiv:2103.01729 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -84,7 +90,7 @@ theorem krsReflectUp_krsReflectDown_equiv {H' : Type u} [NormedAddCommGroup H']
       dsimp only [ηAmbCLM, g]
       rw [smul_apply, sub_apply, smul_apply, ContinuousLinearMap.comp_apply, sum_apply]
       rfl
-    rw [happ, lp.coeFn_smul, lp.coeFn_sub, lp.coeFn_smul, Pi.smul_apply, Pi.sub_apply,
+    rw [happ, FunLike.coe_smul, FunLike.coe_sub, FunLike.coe_smul, Pi.smul_apply, Pi.sub_apply,
       Pi.smul_apply, Submodule.coe_smul, Submodule.coe_sub, Submodule.coe_smul,
       sum_lp_single_apply g w, lp.singleContinuousLinearMap_apply]
     congr 2
@@ -572,7 +578,7 @@ theorem krsReflectUp_tensor_equiv {H₀ : Type u} {K : Type v}
             (if w = v then (1 - R₀ v) x else 0) -
               ((1 / ((n : ℝ) - y) : ℝ) : ℂ) • (1 - R₀ w) ((1 - R₀ v) x) := by
         intro w
-        rw [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, Submodule.coe_sub,
+        rw [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, Submodule.coe_sub,
           Submodule.coe_smul, sum_lp_single_apply g₀ w, lp.singleContinuousLinearMap_apply]
         congr 1
         by_cases hwv : w = v
@@ -593,7 +599,7 @@ theorem krsReflectUp_tensor_equiv {H₀ : Type u} {K : Type v}
         ⟨(1 - R₀ v) x, Submodule.le_topologicalClosure _ ⟨x, rfl⟩⟩ -
       ((1 / ((n : ℝ) - y) : ℝ) : ℂ) • ∑ w : Fin n,
         lp.singleContinuousLinearMap ℂ F₀ 2 w (g₀ w)) u : F₀ u) : H₀) = _
-    rw [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, Submodule.coe_sub,
+    rw [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, Submodule.coe_sub,
       Submodule.coe_smul, sum_lp_single_apply g₀ u, lp.singleContinuousLinearMap_apply]
     congr 1
     by_cases huv : u = v

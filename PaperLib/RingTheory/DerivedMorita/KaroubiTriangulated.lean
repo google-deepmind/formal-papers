@@ -31,6 +31,11 @@ We prove two general results on triangulated categories and idempotent completio
   idempotent-complete pretriangulated category with binary biproducts is triangulated.
 * `TauCeti.karoubiSpanEquivalence`: the `R`-linear triangulated equivalence `𝒟₁ ≌ 𝒟₂` induced by
   a span of fully faithful `R`-linear triangulated functors hitting classical generators.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

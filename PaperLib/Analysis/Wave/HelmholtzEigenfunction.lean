@@ -51,6 +51,11 @@ Yordanov–Zhang bounds `(1 + ‖x‖)^(-(N-1)/2) exp ‖x‖`, and yields scale
   `TauCeti.sphericalHelmholtz_dim_three_zero_witness`,
   `TauCeti.not_sphericalHelmholtz_eq_unnormalized_polarSlice`,
   `TauCeti.not_laplacian_sphericalHelmholtzScaled_eq_sq_mul_sphericalHelmholtz`
+
+## References
+
+* Yi Zhou, Wei Han, *Blow up for some semilinear wave equations in multi-space dimensions*,
+  arXiv:1207.5306 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -303,7 +308,8 @@ theorem analyticOnNhd_sphericalHelmholtz (N : ℕ) :
     refine analyticAt_integral_smul
       (f := fun p : (Fin N → ℂ) × (Fin N → ℂ) ↦ Complex.exp (∑ i, p.1 i * p.2 i))
       ((isCompact_sphere (0 : EuclideanSpace ℝ (Fin N)) 1).image (complexify N).continuous)
-      ((complexify N).continuous.comp continuous_subtype_val) (fun ω ↦ mem_image_of_mem _ ω.2) ?_
+      ((complexify N).continuous.comp continuous_subtypeVal)
+        (fun ω ↦ mem_image_of_mem _ ω.property) ?_
       (integrable_const (μ := (volume : Measure (EuclideanSpace ℝ (Fin N))).toSphere) (1 : ℂ))
     rintro y _
     exact (Finset.analyticAt_fun_sum _ fun i _ ↦
@@ -391,9 +397,9 @@ theorem laplacian_sphericalHelmholtz (N : ℕ) (x : EuclideanSpace ℝ (Fin N)) 
       (contDiff_inner.comp (contDiff_snd.prodMk contDiff_fst)))).contDiffOn
   have hψ_c : ContDiff ℝ 2 ψ := contDiff_iff_contDiffAt.2 fun _ ↦
     (contDiffOn_integral_smul_of_contDiffOn (n := 2) (integrable_const (1 : ℝ))
-      continuous_subtype_val isOpen_univ hF (fun _ _ _ ↦ trivial)).contDiffAt univ_mem
+      continuous_subtypeVal isOpen_univ hF (fun _ _ _ ↦ trivial)).contDiffAt univ_mem
   have hΔψ : Δ ψ x = ψ x := by
-    rw [laplacian_integral_smul_of_contDiffOn (integrable_const (1 : ℝ)) continuous_subtype_val
+    rw [laplacian_integral_smul_of_contDiffOn (integrable_const (1 : ℝ)) continuous_subtypeVal
       isOpen_univ hF (fun _ ↦ trivial)]
     refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
     dsimp only; rw [laplacian_exp_inner, norm_eq_of_mem_sphere ω]; ring

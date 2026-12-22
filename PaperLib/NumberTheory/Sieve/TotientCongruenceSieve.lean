@@ -39,6 +39,11 @@ This module develops unconditional upper bounds for `# {1 ≤ n ≤ N : ¬ p ∣
   bounds for `p ∤ φ(n)` and `M# ∤ φ(n)`.
 - `Nat.three_dvd_totient_twentyOne`, `Nat.not_three_dvd_totient_three`,
   `Nat.exists_card_filter_not_dvd_totient_pos`: concrete congruence and non-vacuity witnesses.
+
+## References
+
+* Pei Gao, Qiyu Yang, *An improved upper bound for the distribution of iterated Euler totient
+  functions*, arXiv:2506.23882 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -665,10 +670,10 @@ theorem exists_card_filter_not_primorial_dvd_totient_le (M : ℕ) :
     exists_card_filter_not_dvd_totient_le
       (Nat.prime_of_mem_primesLE (Finset.mem_filter.mp hp).1)
       (Finset.mem_filter.mp hp).2
-  let C_tot : ℝ := 2 + ∑ p ∈ P_odd.attach, C_fn p.1 p.2
+  let C_tot : ℝ := 2 + ∑ p ∈ P_odd.attach, C_fn p.val p.property
   have hCtot_pos : 0 < C_tot := by
-    have hsum_nn : 0 ≤ ∑ p ∈ P_odd.attach, C_fn p.1 p.2 :=
-      Finset.sum_nonneg fun p _ ↦ (hC_pos p.1 p.2).le
+    have hsum_nn : 0 ≤ ∑ p ∈ P_odd.attach, C_fn p.val p.property :=
+      Finset.sum_nonneg fun p _ ↦ (hC_pos p.val p.property).le
     linarith
   refine ⟨C_tot, hCtot_pos, fun N hN3 ↦ ?_⟩
   have hN_pos : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
@@ -690,7 +695,7 @@ theorem exists_card_filter_not_primorial_dvd_totient_le (M : ℕ) :
     exact Finset.prod_primes_dvd m (fun q hq ↦ (Nat.prime_of_mem_primesLE hq).prime) hdvd
   have hsub : (Finset.Icc 1 N).filter (fun n ↦ ¬ primorial M ∣ n.totient) ⊆
       (Finset.Icc 1 N).filter (fun n ↦ ¬ 2 ∣ n.totient) ∪
-        P_odd.attach.biUnion (fun p ↦ (Finset.Icc 1 N).filter (fun n ↦ ¬ p.1 ∣ n.totient)) := by
+        P_odd.attach.biUnion (fun p ↦ (Finset.Icc 1 N).filter (fun n ↦ ¬ p.val ∣ n.totient)) := by
     intro n hn
     rcases Finset.mem_filter.mp hn with ⟨hnI, hnd⟩
     rcases hnot_prim n.totient hnd with ⟨p, hpS, hpnd⟩
@@ -703,10 +708,10 @@ theorem exists_card_filter_not_primorial_dvd_totient_le (M : ℕ) :
         Finset.mem_filter.mpr ⟨hnI, hpnd⟩⟩
   have hcard_le : (((Finset.Icc 1 N).filter (fun n ↦ ¬ primorial M ∣ n.totient)).card : ℝ) ≤
       2 + ∑ p ∈ P_odd.attach,
-        (((Finset.Icc 1 N).filter (fun n ↦ ¬ p.1 ∣ n.totient)).card : ℝ) := by
+        (((Finset.Icc 1 N).filter (fun n ↦ ¬ p.val ∣ n.totient)).card : ℝ) := by
     have hcard_nat : ((Finset.Icc 1 N).filter (fun n ↦ ¬ primorial M ∣ n.totient)).card ≤
         2 + ∑ p ∈ P_odd.attach,
-          ((Finset.Icc 1 N).filter (fun n ↦ ¬ p.1 ∣ n.totient)).card :=
+          ((Finset.Icc 1 N).filter (fun n ↦ ¬ p.val ∣ n.totient)).card :=
       (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
         (Nat.add_le_add (card_filter_not_two_dvd_totient_le N) Finset.card_biUnion_le))
     exact_mod_cast hcard_nat
@@ -714,28 +719,28 @@ theorem exists_card_filter_not_primorial_dvd_totient_le (M : ℕ) :
     rw [le_div_iff₀ (Real.rpow_pos_of_pos hlogN_pos _)]
     exact mul_le_mul_of_nonneg_left hrpow_le_N (by norm_num)
   have hodd_term : ∑ p ∈ P_odd.attach,
-        (((Finset.Icc 1 N).filter (fun n ↦ ¬ p.1 ∣ n.totient)).card : ℝ) ≤
-      (∑ p ∈ P_odd.attach, C_fn p.1 p.2) * (N : ℝ) /
+        (((Finset.Icc 1 N).filter (fun n ↦ ¬ p.val ∣ n.totient)).card : ℝ) ≤
+      (∑ p ∈ P_odd.attach, C_fn p.val p.property) * (N : ℝ) /
         (Real.log (N : ℝ)) ^ (1 / max (M : ℝ) 2) := by
     rw [Finset.sum_mul, Finset.sum_div]
     refine Finset.sum_le_sum fun p _ ↦ ?_
-    have hpM : p.1 ≤ M := Nat.le_of_mem_primesLE (Finset.mem_filter.mp p.2).1
-    have hp3 : 3 ≤ p.1 := (Finset.mem_filter.mp p.2).2
-    have hp1_pos : (0 : ℝ) < (p.1 : ℝ) - 1 :=
-      sub_pos.mpr (by exact_mod_cast (by omega : 1 < p.1))
-    have hexp_le : 1 / max (M : ℝ) 2 ≤ 1 / ((p.1 : ℝ) - 1) :=
+    have hpM : p.val ≤ M := Nat.le_of_mem_primesLE (Finset.mem_filter.mp p.property).1
+    have hp3 : 3 ≤ p.val := (Finset.mem_filter.mp p.property).2
+    have hp1_pos : (0 : ℝ) < (p.val : ℝ) - 1 :=
+      sub_pos.mpr (by exact_mod_cast (by omega : 1 < p.val))
+    have hexp_le : 1 / max (M : ℝ) 2 ≤ 1 / ((p.val : ℝ) - 1) :=
       one_div_le_one_div_of_le hp1_pos
-        ((sub_le_self (p.1 : ℝ) zero_le_one).trans
+        ((sub_le_self (p.val : ℝ) zero_le_one).trans
           ((Nat.cast_le.mpr hpM).trans (le_max_left (M : ℝ) 2)))
     have hrpow_mono : (Real.log (N : ℝ)) ^ (1 / max (M : ℝ) 2) ≤
-        (Real.log (N : ℝ)) ^ (1 / ((p.1 : ℝ) - 1)) :=
+        (Real.log (N : ℝ)) ^ (1 / ((p.val : ℝ) - 1)) :=
       Real.rpow_le_rpow_of_exponent_le hlogN_ge1 hexp_le
-    refine (hC_bd p.1 p.2 N (by omega)).trans ?_
-    exact div_le_div_of_nonneg_left (mul_nonneg (hC_pos p.1 p.2).le hN_pos.le)
+    refine (hC_bd p.val p.property N (by omega)).trans ?_
+    exact div_le_div_of_nonneg_left (mul_nonneg (hC_pos p.val p.property).le hN_pos.le)
       (Real.rpow_pos_of_pos hlogN_pos _) hrpow_mono
   linarith [show C_tot * (N : ℝ) / (Real.log (N : ℝ)) ^ (1 / max (M : ℝ) 2) =
     2 * (N : ℝ) / (Real.log (N : ℝ)) ^ (1 / max (M : ℝ) 2) +
-      (∑ p ∈ P_odd.attach, C_fn p.1 p.2) * (N : ℝ) /
+      (∑ p ∈ P_odd.attach, C_fn p.val p.property) * (N : ℝ) /
         (Real.log (N : ℝ)) ^ (1 / max (M : ℝ) 2) by dsimp [C_tot]; ring]
 
 end NonDivisibilityBounds

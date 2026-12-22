@@ -37,6 +37,12 @@ tree minimization on finite simple trees:
   `SimpleGraph.internalNodes_map_degree`, `SimpleGraph.exists_degree_eq_getLast`,
   `SimpleGraph.internal_erase_map_degree`, `SimpleGraph.star_edgeWeightSum_decomp`,
   `SimpleGraph.star_leafNeighborDeg_count`, `SimpleGraph.leafNeighborDeg_treeSwitch`.
+
+## References
+
+* Ivan Damnjanović, Marko Milošević, Dragan Stevanović, *A note on extremal Sombor indices of
+  trees with a given degree sequence*, arXiv:2211.11920 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -276,8 +282,8 @@ theorem leafNeighborDeg_eq_of_adj {V : Type*} [Fintype V] {T : SimpleGraph V}
 
 private def leafSortRel {V : Type*} [Fintype V] (T : SimpleGraph V) [DecidableRel T.Adj]
     (L : Finset V) (e : L ≃ Fin L.card) (p q : L) : Prop :=
-  leafNeighborDeg T q.1 < leafNeighborDeg T p.1 ∨
-    (leafNeighborDeg T p.1 = leafNeighborDeg T q.1 ∧ e p ≤ e q)
+  leafNeighborDeg T q.val < leafNeighborDeg T p.val ∨
+    (leafNeighborDeg T p.val = leafNeighborDeg T q.val ∧ e p ≤ e q)
 
 /-- On any leaf subset `L ⊆ T.leaves` of cardinality `lw.card`, there exists a vertex weighting `w`
 agreeing with `T.degree` at all internal vertices, equal to `fallback` outside `L` on degree `< 2`
@@ -295,8 +301,8 @@ theorem exists_canonicalLeafWeights {V : Type*} [Fintype V]
   let eFin : L ≃ Fin L.card := Fintype.equivFinOfCardEq (Fintype.card_coe L)
   let R := leafSortRel T L eFin
   let _ : DecidableRel R := fun p q ↦
-    inferInstanceAs (Decidable (leafNeighborDeg T q.1 < leafNeighborDeg T p.1 ∨
-      (leafNeighborDeg T p.1 = leafNeighborDeg T q.1 ∧ eFin p ≤ eFin q)))
+    inferInstanceAs (Decidable (leafNeighborDeg T q.val < leafNeighborDeg T p.val ∨
+      (leafNeighborDeg T p.val = leafNeighborDeg T q.val ∧ eFin p ≤ eFin q)))
   have htr : IsTrans L R := ⟨fun p q r hpq hqr ↦ by
     rcases hpq with h1 | ⟨h1, h2⟩ <;> rcases hqr with h3 | ⟨h3, h4⟩
     · exact Or.inl (lt_trans h3 h1)
@@ -310,7 +316,7 @@ theorem exists_canonicalLeafWeights {V : Type*} [Fintype V]
     · rw [h1] at h3; exact (lt_irrefl _ h3).elim
     · exact eFin.injective (le_antisymm h2 h4)⟩
   have hto : Std.Total R := ⟨fun p q ↦ by
-    rcases Nat.lt_trichotomy (leafNeighborDeg T p.1) (leafNeighborDeg T q.1) with h1 | h1 | h1
+    rcases Nat.lt_trichotomy (leafNeighborDeg T p.val) (leafNeighborDeg T q.val) with h1 | h1 | h1
     · exact Or.inr (Or.inl h1)
     · rcases le_total (eFin p) (eFin q) with h2 | h2
       · exact Or.inl (Or.inr ⟨h1, h2⟩)
@@ -337,7 +343,7 @@ theorem exists_canonicalLeafWeights {V : Type*} [Fintype V]
   let eOrd := Equiv.ofBijective g hg_bij
   let w : V → ℕ := fun v ↦
     if hv : v ∈ L then
-      lws[(eOrd.symm ⟨v, hv⟩).1]'(by have := (eOrd.symm ⟨v, hv⟩).2; omega)
+      lws[(eOrd.symm ⟨v, hv⟩).val]'(by have := (eOrd.symm ⟨v, hv⟩).isLt; omega)
     else if 2 ≤ T.degree v then T.degree v else fallback v
   refine ⟨w, fun v hv2 ↦ ?_, fun v hvL hvlt ↦ ?_, ?_, fun l₁ hl₁ l₂ hl₂ hlt ↦ ?_⟩
   · have hvL : v ∉ L := fun hv ↦ by
@@ -352,19 +358,19 @@ theorem exists_canonicalLeafWeights {V : Type*} [Fintype V]
       refine List.ext_getElem (by simp [hordLen, hlwsLen]) fun i hi1 hi2 ↦ ?_
       have hi' : i < ordL.length := by simpa using hi1
       let x : L := ordL[i]
-      have hsymm : (eOrd.symm x).1 = i := by
+      have hsymm : (eOrd.symm x).val = i := by
         have hx_eq : eOrd ⟨i, hi'⟩ = x := rfl
         rw [← hx_eq, eOrd.symm_apply_apply]
-      have hwx : w x.1 = lws[i] := by
-        simp only [w, x.2, ↓reduceDIte]
+      have hwx : w x.val = lws[i] := by
+        simp only [w, x.property, ↓reduceDIte]
         congr 1
       simpa [x] using hwx
     rw [hL_val, ← Multiset.map_coe Subtype.val ordL, Multiset.map_map,
       Multiset.map_coe (w ∘ Subtype.val) ordL, heq_list, hlwsS]
-  · let i₁ := (eOrd.symm ⟨l₁, hl₁⟩).1
-    let i₂ := (eOrd.symm ⟨l₂, hl₂⟩).1
-    have hi₁ : i₁ < ordL.length := (eOrd.symm ⟨l₁, hl₁⟩).2
-    have hi₂ : i₂ < ordL.length := (eOrd.symm ⟨l₂, hl₂⟩).2
+  · let i₁ := (eOrd.symm ⟨l₁, hl₁⟩).val
+    let i₂ := (eOrd.symm ⟨l₂, hl₂⟩).val
+    have hi₁ : i₁ < ordL.length := (eOrd.symm ⟨l₁, hl₁⟩).isLt
+    have hi₂ : i₂ < ordL.length := (eOrd.symm ⟨l₂, hl₂⟩).isLt
     have h1 : ordL[i₁] = ⟨l₁, hl₁⟩ := eOrd.apply_symm_apply ⟨l₁, hl₁⟩
     have h2 : ordL[i₂] = ⟨l₂, hl₂⟩ := eOrd.apply_symm_apply ⟨l₂, hl₂⟩
     have hi₂_lt_i₁ : i₂ < i₁ := by
@@ -664,7 +670,7 @@ theorem star_leafNeighborDeg_count {V : Type*} [Fintype V] [DecidableEq V]
           rcases Finset.mem_filter.mp hx with ⟨hx_er, hxk⟩
           rw [hfiber_x x hx_er, hxk]
       _ = ((T.internalNodes.erase r).filter fun x ↦ T.degree x = k).card * (k - 1) := by
-          simp [Finset.sum_const, smul_eq_mul]
+          simp [Finset.sum_const]
   by_cases hrk : T.degree r = k
   · have hrmem : r ∈ T.internalNodes.filter (fun u ↦ T.degree u = k) :=
       Finset.mem_filter.mpr ⟨hr, hrk⟩

@@ -28,6 +28,11 @@ cochain complexes:
   `PreLie.sign_blockSwapPerm`.
 - `PreLie.sum_unshuffle3_eq_left`, `PreLie.sum_unshuffle3_eq_right`,
   `PreLie.sum_unshuffle2_swap_blocks`.
+
+## References
+
+* Shanshan Liu, Liangyun Chen, *Deformations and abelian extensions of compatible pre-Lie
+  algebras*, arXiv:2302.07178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ theorem sign_cycleRange_fin : ∀ {n : ℕ} [NeZero n] (i : Fin n),
       · by_cases hxb : x = b
         · rw [hxb, Equiv.swap_apply_right, Fin.cycleRange_self, Fin.cycleRange_self]
         · rw [Equiv.swap_apply_of_ne_of_ne hxa hxb]
-          by_cases hxlt : x.1 < k
+          by_cases hxlt : x.val < k
           · have hx_a : x < a := by simp only [a, Fin.lt_def]; exact hxlt
             have hx_b : x < b := lt_trans hx_a hlt_ab
             rw [fin_cycleRange_of_lt hx_b, fin_cycleRange_of_lt hx_a]
@@ -123,7 +128,7 @@ theorem cycleRange_inv_succ {p : ℕ} (i : Fin (p + 1)) (k : Fin p) :
     (Fin.cycleRange i)⁻¹ k.succ = i.succAbove k := by
   apply (Fin.cycleRange i).symm_apply_eq.mpr
   rw [Fin.cycleRange_apply]
-  by_cases hk : k.1 < i.1
+  by_cases hk : k.val < i.val
   · have h1 : i.succAbove k = k.castSucc :=
       Fin.succAbove_of_castSucc_lt i k (by simp only [Fin.lt_def, Fin.val_castSucc]; exact hk)
     rw [h1]
@@ -186,8 +191,8 @@ theorem sign_blockSwapPerm : ∀ (a b : ℕ),
       (Fin.castAddEmb 1).trans (finCongr (by omega : a + b + 1 = a + 1 + b)).toEmbedding
     have hdecomp : blockSwapPerm (a + 1) b = embedPerm ιL (blockSwapPerm a b) * cyc := by
       refine Equiv.ext fun x ↦ ?_
-      by_cases hx_lt : x.1 < a
-      · let i' : Fin a := ⟨x.1, hx_lt⟩
+      by_cases hx_lt : x.val < a
+      · let i' : Fin a := ⟨x.val, hx_lt⟩
         have hx_eq : x = Fin.castAdd b i'.castSucc := Fin.ext rfl
         rw [hx_eq]
         have h1 : cyc (Fin.castAdd b i'.castSucc) = ιL (Fin.castAdd b i') := by
@@ -197,7 +202,7 @@ theorem sign_blockSwapPerm : ∀ (a b : ℕ),
         simp only [Equiv.Perm.coe_mul, Function.comp_apply, h1, embedPerm_apply_image,
           blockSwapPerm_castAdd]
         ext; simp [ιL]
-      · by_cases hx_eq_a : x.1 = a
+      · by_cases hx_eq_a : x.val = a
         · have hx_eq : x = Fin.castAdd b (Fin.last a) := Fin.ext hx_eq_a
           rw [hx_eq]
           have h1 : cyc (Fin.castAdd b (Fin.last a)) =
@@ -210,7 +215,7 @@ theorem sign_blockSwapPerm : ∀ (a b : ℕ),
           simp only [Equiv.Perm.coe_mul, Function.comp_apply, h1, blockSwapPerm_castAdd]
           rw [embedPerm_apply_not_mem]
           rintro ⟨y, hy⟩; have := congrArg Fin.val hy; simp [ιL] at this; omega
-        · let j : Fin b := ⟨x.1 - (a + 1), by omega⟩
+        · let j : Fin b := ⟨x.val - (a + 1), by omega⟩
           have hx_eq : x = Fin.natAdd (a + 1) j := Fin.ext (by simp [j]; omega)
           rw [hx_eq]
           have h1 : cyc (Fin.natAdd (a + 1) j) = ιL (Fin.natAdd a j) := by
@@ -256,17 +261,17 @@ private noncomputable def factorUnshuffleLeft {a b : ℕ} (ρ : Equiv.Perm (Fin 
     Fin.addCases (fun m ↦ e₀ m) (fun k ↦ ρ (Fin.natAdd a k))
   have hf₁ : Function.Injective f₁ := by
     intro x y hxy
-    by_cases hx : x.1 < a <;> by_cases hy : y.1 < a
-    · let m₁ : Fin a := ⟨x.1, hx⟩
-      let m₂ : Fin a := ⟨y.1, hy⟩
+    by_cases hx : x.val < a <;> by_cases hy : y.val < a
+    · let m₁ : Fin a := ⟨x.val, hx⟩
+      let m₂ : Fin a := ⟨y.val, hy⟩
       have hx_eq : x = Fin.castAdd b m₁ := Fin.ext rfl
       have hy_eq : y = Fin.castAdd b m₂ := Fin.ext rfl
       rw [hx_eq, hy_eq] at hxy
       simp only [f₁, Fin.addCases_left] at hxy
       exact hx_eq.trans ((congrArg (Fin.castAdd b) (e₀.injective hxy)).trans hy_eq.symm)
     · exfalso
-      let m₁ : Fin a := ⟨x.1, hx⟩
-      let k₂ : Fin b := ⟨y.1 - a, by omega⟩
+      let m₁ : Fin a := ⟨x.val, hx⟩
+      let k₂ : Fin b := ⟨y.val - a, by omega⟩
       have hx_eq : x = Fin.castAdd b m₁ := Fin.ext rfl
       have hy_eq : y = Fin.natAdd a k₂ := Fin.ext (by simp [k₂]; omega)
       rw [hx_eq, hy_eq] at hxy
@@ -275,8 +280,8 @@ private noncomputable def factorUnshuffleLeft {a b : ℕ} (ρ : Equiv.Perm (Fin 
       have := congrArg Fin.val (ρ.injective (hm'.trans hxy))
       simp at this; omega
     · exfalso
-      let k₁ : Fin b := ⟨x.1 - a, by omega⟩
-      let m₂ : Fin a := ⟨y.1, hy⟩
+      let k₁ : Fin b := ⟨x.val - a, by omega⟩
+      let m₂ : Fin a := ⟨y.val, hy⟩
       have hx_eq : x = Fin.natAdd a k₁ := Fin.ext (by simp [k₁]; omega)
       have hy_eq : y = Fin.castAdd b m₂ := Fin.ext rfl
       rw [hx_eq, hy_eq] at hxy
@@ -284,8 +289,8 @@ private noncomputable def factorUnshuffleLeft {a b : ℕ} (ρ : Equiv.Perm (Fin 
       rcases Finset.mem_image.mp (Finset.orderEmbOfFin_mem S₀ hS₀ m₂) with ⟨m', _, hm'⟩
       have := congrArg Fin.val (ρ.injective (hm'.trans hxy.symm))
       simp at this; omega
-    · let k₁ : Fin b := ⟨x.1 - a, by omega⟩
-      let k₂ : Fin b := ⟨y.1 - a, by omega⟩
+    · let k₁ : Fin b := ⟨x.val - a, by omega⟩
+      let k₂ : Fin b := ⟨y.val - a, by omega⟩
       have hx_eq : x = Fin.natAdd a k₁ := Fin.ext (by simp [k₁]; omega)
       have hy_eq : y = Fin.natAdd a k₂ := Fin.ext (by simp [k₂]; omega)
       rw [hx_eq, hy_eq] at hxy
@@ -302,17 +307,17 @@ private noncomputable def factorUnshuffleLeft {a b : ℕ} (ρ : Equiv.Perm (Fin 
   have hτ_nat (k : Fin b) : τ (Fin.natAdd a k) = Fin.natAdd a k := by
     rw [Equiv.Perm.mul_apply, Equiv.Perm.inv_eq_iff_eq]
     simp [σ₁, f₁]
-  have hτ_lt (m : Fin a) : (τ (Fin.castAdd b m)).1 < a := by
+  have hτ_lt (m : Fin a) : (τ (Fin.castAdd b m)).val < a := by
     by_contra hge
-    let k : Fin b := ⟨(τ (Fin.castAdd b m)).1 - a, by omega⟩
+    let k : Fin b := ⟨(τ (Fin.castAdd b m)).val - a, by omega⟩
     have hEq : τ (Fin.castAdd b m) = τ (Fin.natAdd a k) := by
       rw [hτ_nat]; ext; simp [k]; omega
     have := congrArg Fin.val (τ.injective hEq); simp at this; omega
-  let g₂ : Fin a → Fin a := fun m ↦ ⟨(τ (Fin.castAdd b m)).1, hτ_lt m⟩
+  let g₂ : Fin a → Fin a := fun m ↦ ⟨(τ (Fin.castAdd b m)).val, hτ_lt m⟩
   have hg₂ : Function.Injective g₂ := fun m₁ m₂ hm ↦ by
     have h1 : τ (Fin.castAdd b m₁) = τ (Fin.castAdd b m₂) := by
       apply Fin.ext
-      change (g₂ m₁).1 = (g₂ m₂).1
+      change (g₂ m₁).val = (g₂ m₂).val
       exact congrArg Fin.val hm
     exact Fin.ext (by simpa using congrArg Fin.val (τ.injective h1))
   let σ₂ : Equiv.Perm (Fin a) :=
@@ -320,13 +325,13 @@ private noncomputable def factorUnshuffleLeft {a b : ℕ} (ρ : Equiv.Perm (Fin 
   have hρ : ρ = σ₁ * embedPerm (Fin.castAddEmb b) σ₂ := by
     have hτ_eq : embedPerm (Fin.castAddEmb b) σ₂ = τ := by
       refine Equiv.ext fun x ↦ ?_
-      by_cases hx : x.1 < a
-      · let m : Fin a := ⟨x.1, hx⟩
+      by_cases hx : x.val < a
+      · let m : Fin a := ⟨x.val, hx⟩
         have hx_eq : x = Fin.castAdd b m := Fin.ext rfl
         rw [hx_eq]
         change embedPerm (Fin.castAddEmb b) σ₂ (Fin.castAddEmb b m) = τ (Fin.castAdd b m)
         rw [embedPerm_apply_image]; ext; simp [σ₂, g₂]
-      · let k : Fin b := ⟨x.1 - a, by omega⟩
+      · let k : Fin b := ⟨x.val - a, by omega⟩
         have hx_eq : x = Fin.natAdd a k := Fin.ext (by simp [k]; omega)
         rw [hx_eq, embedPerm_apply_not_mem, hτ_nat]
         rintro ⟨y, hy⟩; have := congrArg Fin.val hy; simp at this; omega
@@ -387,24 +392,24 @@ theorem sum_unshuffle3_eq_left {M : Type*} [AddCommGroup M] (a b c : ℕ)
       ext w; simp only [Set.mem_range]
       refine ⟨fun ⟨m, hm⟩ ↦ ?_, fun ⟨m, hm⟩ ↦ ?_⟩
       · obtain ⟨z₀, hz₀⟩ := y.1.surjective w
-        by_cases hz : z₀.1 < a + b
-        · let m' : Fin (a + b) := ⟨z₀.1, hz⟩
+        by_cases hz : z₀.val < a + b
+        · let m' : Fin (a + b) := ⟨z₀.val, hz⟩
           have hz_eq : z₀ = Fin.castAdd c m' := Fin.ext rfl
           rw [hz_eq] at hz₀
           exact ⟨m', hz₀⟩
         · exfalso
-          let k : Fin c := ⟨z₀.1 - (a + b), by omega⟩
+          let k : Fin c := ⟨z₀.val - (a + b), by omega⟩
           have hz_eq : z₀ = Fin.natAdd (a + b) k := Fin.ext (by simp [k]; omega)
           rw [hz_eq, ← hnat k, ← hm] at hz₀
           have := congrArg Fin.val (x.1.injective hz₀); simp at this; omega
       · obtain ⟨z₀, hz₀⟩ := x.1.surjective w
-        by_cases hz : z₀.1 < a + b
-        · let m' : Fin (a + b) := ⟨z₀.1, hz⟩
+        by_cases hz : z₀.val < a + b
+        · let m' : Fin (a + b) := ⟨z₀.val, hz⟩
           have hz_eq : z₀ = Fin.castAdd c m' := Fin.ext rfl
           rw [hz_eq] at hz₀
           exact ⟨m', hz₀⟩
         · exfalso
-          let k : Fin c := ⟨z₀.1 - (a + b), by omega⟩
+          let k : Fin c := ⟨z₀.val - (a + b), by omega⟩
           have hz_eq : z₀ = Fin.natAdd (a + b) k := Fin.ext (by simp [k]; omega)
           rw [hz_eq, hnat k, ← hm] at hz₀
           have := congrArg Fin.val (y.1.injective hz₀); simp at this; omega

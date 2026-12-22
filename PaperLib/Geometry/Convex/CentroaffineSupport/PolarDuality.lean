@@ -44,6 +44,11 @@ and the polar Gauss curvature identity on finite-dimensional real inner product 
   `ConvexBody.polarBody_innerSupportFun_polarGaussDir`,
   `ConvexBody.polarBody_gradient_polarGaussDir`, `ConvexBody.polarBody_polarGaussDir_involutive`,
   `ConvexBody.polarBody_gaussCurvature_finrank_eq_one`, `ConvexBody.polarBody_gaussCurvature_eq_one`
+
+## References
+
+* Yingxiang Hu, Mohammad N. Ivaki, *On the uniqueness of solutions to the isotropic $L_{p}$ dual
+  Minkowski problem*, arXiv:2309.15598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,7 +305,7 @@ theorem zero_mem_interior_iff_forall_sphere_pos (K : ConvexBody E) :
         rw [Real.dist_eq, dist_eq_norm]; exact K.abs_supportFun_sub_le f g
       exact hlip.continuous.comp (InnerProductSpace.toDual ℝ E).continuous
     obtain ⟨u₀, hu₀_sph, hu₀_min⟩ := (isCompact_sphere (0 : E) 1).exists_isMinOn
-      ⟨unitDir hv₀, (unitDir hv₀).2⟩ hcont.continuousOn
+      ⟨unitDir hv₀, (unitDir hv₀).property⟩ hcont.continuousOn
     set m : ℝ := K.innerSupportFun u₀
     have hm_pos : 0 < m := hpos ⟨u₀, hu₀_sph⟩
     have hsub_K : Metric.closedBall (0 : E) m ⊆ (K : Set E) := fun y hy ↦ by
@@ -314,7 +319,7 @@ theorem zero_mem_interior_iff_forall_sphere_pos (K : ConvexBody E) :
             exact mem_closedBall_zero_iff.mp hy)
         rw [← norm_smul_unitDir hv, K.innerSupportFun_smul_of_nonneg _ hv_pos.le,
           real_inner_smul_right]
-        exact mul_le_mul_of_nonneg_left (hyu.trans (hu₀_min (unitDir hv).2)) hv_pos.le
+        exact mul_le_mul_of_nonneg_left (hyu.trans (hu₀_min (unitDir hv).property)) hv_pos.le
     exact interior_mono hsub_K (mem_interior_iff_mem_nhds.mpr (Metric.closedBall_mem_nhds 0 hm_pos))
 
 /-- For a $C^2_+$ convex body containing $0$ in its interior, the gradient of its inner support
@@ -411,7 +416,8 @@ private lemma width_pos_of_isC2Plus {K : ConvexBody E} (hK : K.IsC2Plus)
   have : Nontrivial (ℝ ∙ (u : E))ᗮ := Module.nontrivial_of_finrank_pos hrank
   obtain ⟨w, hw⟩ := exists_ne (0 : (ℝ ∙ (u : E))ᗮ)
   have hw_ne : (w : E) ≠ 0 := Subtype.coe_ne_coe.mpr hw
-  have huw : ⟪(u : E), (w : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2
+  have huw : ⟪(u : E), (w : E)⟫ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property
   have hray_ne (t : ℝ) : (w : E) + t • (u : E) ≠ 0 := fun hzero ↦ by
     have hin := congrArg (fun z : E ↦ ⟪z, (w : E)⟫) hzero
     simp only [inner_add_left, real_inner_smul_left, huw, mul_zero, add_zero,
@@ -651,7 +657,7 @@ theorem frontier_eq_sphere_iff_eq_closedBall (K : ConvexBody E) :
           exact hpu.symm.trans_le
             ((real_inner_le_norm p u).trans_eq (by rw [hp_norm, hu_norm, mul_one]))
         · have hu_mem : u ∈ (K : Set E) :=
-            K.isClosed.closure_eq ▸ frontier_subset_closure (hfr.symm ▸ (unitDir hv).2)
+            K.isClosed.closure_eq ▸ frontier_subset_closure (hfr.symm ▸ (unitDir hv).property)
           have huu : (1 : ℝ) = ⟪u, u⟫ := by rw [real_inner_self_eq_norm_sq, hu_norm, one_pow]
           exact huu.trans_le (K.inner_le_innerSupportFun u hu_mem)
       conv_lhs => rw [← norm_smul_unitDir hv]
@@ -683,7 +689,7 @@ private lemma det_smulRight_add_eq_inner_mul_det_tangentialHessian {u : E} (hu :
   have hrest : L.restrict hW_inv =
       (((W.orthogonalProjectionOnto.comp T).comp W.subtypeL).toLinearMap) := by
     ext w; change ⟪u, (w : E)⟫ • g + T (w : E) = W.starProjection (T (w : E))
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, zero_smul, zero_add,
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, zero_smul, zero_add,
       W.starProjection_eq_self_iff.mpr (hTw_mem w)]
   have hquot : W.mapQ W L hW_inv = ⟪u, g⟫ • LinearMap.id := by
     refine Submodule.linearMap_qext W ?_; ext x; change W.mkQ (L x) = ⟪u, g⟫ • W.mkQ x

@@ -85,6 +85,8 @@ lexicographic sum characterizations of tails and heads:
 - W. Sierpiński, *Cardinal and Ordinal Numbers*, Państwowe Wydawnictwo Naukowe, 1958.
 - T. Jech, *Set Theory*, 3rd millennium ed., Springer Monographs in Mathematics, Springer-Verlag,
   Berlin, 2003, DOI: 10.1007/3-540-44761-x, ISBN 978-3-540-44085-7.
+* Jennifer Brown, Ricardo Suárez, *The countable condensation on linear orders*,
+  arXiv:2509.14614 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -345,19 +347,19 @@ theorem quotientOrderHom_apply (c : Condensation L) (x : L) : c.quotientOrderHom
 the equivalence class `↥(c.classOf x)`. -/
 @[expose] def fiberOrderIsoClassOf (c : Condensation L) (x : L) :
     c.quotientOrderHom.fiber (c.mk x) ≃o ↥(c.classOf x) where
-  toFun y := ⟨y.1, c.symm (c.mk_eq_mk_iff.mp y.2)⟩
-  invFun y := ⟨y.1, c.mk_eq_mk_iff.mpr (c.symm y.2)⟩
+  toFun y := ⟨y.val, c.symm (c.mk_eq_mk_iff.mp y.property)⟩
+  invFun y := ⟨y.val, c.mk_eq_mk_iff.mpr (c.symm y.property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
 
 @[simp, grind =]
 theorem fiberOrderIsoClassOf_apply (c : Condensation L) (x : L)
-    (y : c.quotientOrderHom.fiber (c.mk x)) : (c.fiberOrderIsoClassOf x y).1 = y.1 := rfl
+    (y : c.quotientOrderHom.fiber (c.mk x)) : (c.fiberOrderIsoClassOf x y).val = y.val := rfl
 
 @[simp, grind =]
 theorem fiberOrderIsoClassOf_symm_apply (c : Condensation L) (x : L) (y : ↥(c.classOf x)) :
-    ((c.fiberOrderIsoClassOf x).symm y).1 = y.1 := rfl
+    ((c.fiberOrderIsoClassOf x).symm y).val = y.val := rfl
 
 /-- Canonical lexicographic fiber decomposition `L ≃o Σₗ q : c.Quotient, c.quotientOrderHom.fiber q`
 of a linear order over its condensation quotient. -/
@@ -372,7 +374,7 @@ theorem fiberSigmaOrderIso_apply (c : Condensation L) (x : L) :
 @[simp, grind =]
 theorem fiberSigmaOrderIso_symm_apply (c : Condensation L)
     (p : Σₗ q : c.Quotient, c.quotientOrderHom.fiber q) :
-    c.fiberSigmaOrderIso.symm p = (ofLex p).2.1 := rfl
+    c.fiberSigmaOrderIso.symm p = (ofLex p).2.val := rfl
 
 /-- Universal order-isomorphism descent: if `φ : L →o M` is a surjective monotone map into a
 partial order `M` whose kernel coincides with `c.r`, then `φ` descends to `c.Quotient ≃o M`. -/
@@ -917,12 +919,12 @@ with `PaperLib.Order.CountableIntervalRel` in the ambient linear order `L`. -/
 @[simp, grind =]
 theorem countableIntervalRel_subtype_iff {L : Type*} [LinearOrder L] {S : Set L}
     [Set.OrdConnected S] {x y : ↥S} :
-    CountableIntervalRel x y ↔ CountableIntervalRel x.1 y.1 := by
+    CountableIntervalRel x y ↔ CountableIntervalRel x.val y.val := by
   rw [countableIntervalRel_iff, countableIntervalRel_iff]
-  have himg : Subtype.val '' Set.uIcc x y = Set.uIcc x.1 y.1 := by
+  have himg : Subtype.val '' Set.uIcc x y = Set.uIcc x.val y.val := by
     rcases le_total x y with hxy | hyx
-    · rw [Set.uIcc_of_le hxy, Set.uIcc_of_le (Subtype.mk_le_mk.mp hxy), Set.image_subtype_val_Icc]
-    · rw [Set.uIcc_of_ge hyx, Set.uIcc_of_ge (Subtype.mk_le_mk.mp hyx), Set.image_subtype_val_Icc]
+    · rw [Set.uIcc_of_le hxy, Set.uIcc_of_le (Subtype.mk_le_mk.mp hxy), Set.image_subtypeVal_Icc]
+    · rw [Set.uIcc_of_ge hyx, Set.uIcc_of_ge (Subtype.mk_le_mk.mp hyx), Set.image_subtypeVal_Icc]
   rw [← himg]
   exact ⟨fun h ↦ h.image Subtype.val,
     Set.countable_of_injective_of_countable_image Subtype.val_injective.injOn⟩
@@ -932,15 +934,15 @@ theorem countableIntervalRel_subtype_iff {L : Type*} [LinearOrder L] {S : Set L}
 @[expose] def ordConnectedCountableCondensationEmb {L : Type*} [LinearOrder L] (S : Set L)
     [Set.OrdConnected S] :
     CountableCondensation ↥S ↪o CountableCondensation L where
-  toFun q := _root_.Quotient.liftOn q (fun x : ↥S ↦ countableCondensationMk x.1) fun _ _ h ↦
+  toFun q := _root_.Quotient.liftOn q (fun x : ↥S ↦ countableCondensationMk x.val) fun _ _ h ↦
     countableCondensationMk_eq_iff.mpr (countableIntervalRel_subtype_iff.mp h)
   inj' := CountableCondensation.ind₂ fun x y h ↦ by
-    change countableCondensationMk x.1 = countableCondensationMk y.1 at h
+    change countableCondensationMk x.val = countableCondensationMk y.val at h
     exact countableCondensationMk_eq_iff.mpr
       (countableIntervalRel_subtype_iff.mpr (countableCondensationMk_eq_iff.mp h))
   map_rel_iff' {q₁ q₂} :=
     CountableCondensation.ind₂ (fun x y ↦ by
-      change countableCondensationMk x.1 ≤ countableCondensationMk y.1 ↔
+      change countableCondensationMk x.val ≤ countableCondensationMk y.val ↔
         countableCondensationMk x ≤ countableCondensationMk y
       simp only [countableCondensationMk_le_iff, countableIntervalRel_subtype_iff]
       rfl) q₁ q₂
@@ -949,7 +951,7 @@ theorem countableIntervalRel_subtype_iff {L : Type*} [LinearOrder L] {S : Set L}
 theorem ordConnectedCountableCondensationEmb_apply {L : Type*} [LinearOrder L] (S : Set L)
     [Set.OrdConnected S] (x : ↥S) :
     ordConnectedCountableCondensationEmb S (countableCondensationMk x) =
-      countableCondensationMk x.1 := rfl
+      countableCondensationMk x.val := rfl
 
 /-- Order reversal preserves `PaperLib.Order.CountableIntervalRel`. -/
 @[simp, grind =]
@@ -1056,11 +1058,11 @@ theorem exists_strictMono_isCofinal_range (L : Type u) [LinearOrder L] :
     { toFun := Subtype.val
       inj' := Subtype.val_injective
       map_rel_iff' := fun {x y} ↦ by
-        refine ⟨fun hxy ↦ y.2 x.1 hxy, fun hxy ↦ ?_⟩
-        rcases trichotomous_of r x.1 y.1 with h | heq | h
+        refine ⟨fun hxy ↦ y.property x.val hxy, fun hxy ↦ ?_⟩
+        rcases trichotomous_of r x.val y.val with h | heq | h
         · exact h
         · exact (lt_irrefl _ (Subtype.ext heq ▸ hxy)).elim
-        · exact (lt_asymm hxy (x.2 y.1 h)).elim }
+        · exact (lt_asymm hxy (x.property y.val h)).elim }
   have wfR : WellFoundedLT ↥R := emb.wellFounded hr_wo.wf
   have hle₁ : typeLT ↥R ≤ (_root_.Order.cof L).ord := by
     rw [← hs_card, hr_type]
@@ -1080,10 +1082,10 @@ theorem exists_strictMono_isCofinal_range (L : Type u) [LinearOrder L] :
     ext x
     constructor
     · rintro ⟨i, rfl⟩
-      exact ⟨(e i).1, (e i).2, rfl⟩
+      exact ⟨(e i).val, (e i).property, rfl⟩
     · rintro ⟨y, hyR, rfl⟩
       refine ⟨e.symm ⟨y, hyR⟩, ?_⟩
-      change ((e (e.symm ⟨y, hyR⟩)).1 : L) = y.1
+      change ((e (e.symm ⟨y, hyR⟩)).val : L) = y.val
       rw [e.apply_symm_apply]
   rwa [hrange]
 
@@ -1199,8 +1201,8 @@ namespace PaperLib.IsUpperSet
   toFun x := @dite (↥(Tᶜ) ⊕ₗ ↥T) (x ∈ T) (Classical.propDecidable (x ∈ T))
     (fun hx ↦ toLex (Sum.inr ⟨x, hx⟩)) (fun hx ↦ toLex (Sum.inl ⟨x, hx⟩))
   invFun p := match ofLex p with
-    | Sum.inl x => x.1
-    | Sum.inr x => x.1
+    | Sum.inl x => x.val
+    | Sum.inr x => x.val
   left_inv x := by
     dsimp only
     by_cases hx : x ∈ T
@@ -1244,12 +1246,12 @@ theorem complSumLexOrderIso_apply_of_not_mem {L : Type*} [LinearOrder L]
 @[simp, grind =]
 theorem complSumLexOrderIso_symm_inl {L : Type*} [LinearOrder L] {T : Set L}
     (hT : IsUpperSet T) (x : ↥(Tᶜ)) :
-    (complSumLexOrderIso hT).symm (toLex (Sum.inl x)) = x.1 := rfl
+    (complSumLexOrderIso hT).symm (toLex (Sum.inl x)) = x.val := rfl
 
 @[simp, grind =]
 theorem complSumLexOrderIso_symm_inr {L : Type*} [LinearOrder L] {T : Set L}
     (hT : IsUpperSet T) (x : ↥T) :
-    (complSumLexOrderIso hT).symm (toLex (Sum.inr x)) = x.1 := rfl
+    (complSumLexOrderIso hT).symm (toLex (Sum.inr x)) = x.val := rfl
 
 end PaperLib.IsUpperSet
 
@@ -1263,8 +1265,8 @@ namespace PaperLib.IsLowerSet
   toFun x := @dite (↥H ⊕ₗ ↥(Hᶜ)) (x ∈ H) (Classical.propDecidable (x ∈ H))
     (fun hx ↦ toLex (Sum.inl ⟨x, hx⟩)) (fun hx ↦ toLex (Sum.inr ⟨x, hx⟩))
   invFun p := match ofLex p with
-    | Sum.inl x => x.1
-    | Sum.inr x => x.1
+    | Sum.inl x => x.val
+    | Sum.inr x => x.val
   left_inv x := by
     dsimp only
     by_cases hx : x ∈ H
@@ -1308,12 +1310,12 @@ theorem sumLexComplOrderIso_apply_of_not_mem {L : Type*} [LinearOrder L]
 @[simp, grind =]
 theorem sumLexComplOrderIso_symm_inl {L : Type*} [LinearOrder L] {H : Set L}
     (hH : IsLowerSet H) (x : ↥H) :
-    (sumLexComplOrderIso hH).symm (toLex (Sum.inl x)) = x.1 := rfl
+    (sumLexComplOrderIso hH).symm (toLex (Sum.inl x)) = x.val := rfl
 
 @[simp, grind =]
 theorem sumLexComplOrderIso_symm_inr {L : Type*} [LinearOrder L] {H : Set L}
     (hH : IsLowerSet H) (x : ↥(Hᶜ)) :
-    (sumLexComplOrderIso hH).symm (toLex (Sum.inr x)) = x.1 := rfl
+    (sumLexComplOrderIso hH).symm (toLex (Sum.inr x)) = x.val := rfl
 
 end PaperLib.IsLowerSet
 
@@ -1329,9 +1331,9 @@ only if `T` is nonempty and `L` decomposes as `L ≃o L' ⊕ₗ ↥T` via an ord
 theorem isTail_iff_exists_sumLex {L : Type u} [LinearOrder L] {T : Set L} :
     IsTail T ↔
       T.Nonempty ∧ ∃ (L' : Type u) (_ : LinearOrder L') (e : L ≃o L' ⊕ₗ ↥T),
-        ∀ t : ↥T, e t.1 = toLex (Sum.inr t) := by
+        ∀ t : ↥T, e t.val = toLex (Sum.inr t) := by
   refine ⟨fun ⟨hne, hup⟩ ↦ ⟨hne, ↥(Tᶜ), inferInstance, PaperLib.IsUpperSet.complSumLexOrderIso hup,
-    fun t ↦ PaperLib.IsUpperSet.complSumLexOrderIso_apply_of_mem hup t.2⟩, ?_⟩
+    fun t ↦ PaperLib.IsUpperSet.complSumLexOrderIso_apply_of_mem hup t.property⟩, ?_⟩
   rintro ⟨hne, L', _, e, he⟩
   refine ⟨hne, fun x y hxy hx ↦ ?_⟩
   have hle : toLex (Sum.inr ⟨x, hx⟩) ≤ e y := he ⟨x, hx⟩ ▸ e.monotone hxy
@@ -1341,7 +1343,7 @@ theorem isTail_iff_exists_sumLex {L : Type u} [LinearOrder L] {T : Set L} :
     rcases p with a | t
     · exact (Sum.Lex.not_inr_le_inl hle).elim
     · exact ⟨t, rfl⟩
-  exact e.injective (ht.trans (he t).symm) ▸ t.2
+  exact e.injective (ht.trans (he t).symm) ▸ t.property
 
 /-- Anchored sum characterization of heads: `H : Set L` is a head of a linear order `L` if and
 only if `H` is nonempty and `L` decomposes as `L ≃o ↥H ⊕ₗ L'` via an order isomorphism sending each
@@ -1349,10 +1351,10 @@ only if `H` is nonempty and `L` decomposes as `L ≃o ↥H ⊕ₗ L'` via an ord
 theorem isHead_iff_exists_sumLex {L : Type u} [LinearOrder L] {H : Set L} :
     IsHead H ↔
       H.Nonempty ∧ ∃ (L' : Type u) (_ : LinearOrder L') (e : L ≃o ↥H ⊕ₗ L'),
-        ∀ h : ↥H, e h.1 = toLex (Sum.inl h) := by
+        ∀ h : ↥H, e h.val = toLex (Sum.inl h) := by
   refine ⟨fun ⟨hne, hlow⟩ ↦ ⟨hne, ↥(Hᶜ), inferInstance,
     PaperLib.IsLowerSet.sumLexComplOrderIso hlow,
-    fun h ↦ PaperLib.IsLowerSet.sumLexComplOrderIso_apply_of_mem hlow h.2⟩, ?_⟩
+    fun h ↦ PaperLib.IsLowerSet.sumLexComplOrderIso_apply_of_mem hlow h.property⟩, ?_⟩
   rintro ⟨hne, L', _, e, he⟩
   refine ⟨hne, fun x y hyx hx ↦ ?_⟩
   have hle : e y ≤ toLex (Sum.inl ⟨x, hx⟩) := he ⟨x, hx⟩ ▸ e.monotone hyx
@@ -1362,7 +1364,7 @@ theorem isHead_iff_exists_sumLex {L : Type u} [LinearOrder L] {H : Set L} :
     rcases p with h | b
     · exact ⟨h, rfl⟩
     · exact (Sum.Lex.not_inr_le_inl hle).elim
-  exact e.injective (hh.trans (he h).symm) ▸ h.2
+  exact e.injective (hh.trans (he h).symm) ▸ h.property
 
 /-- Isomorphism-type sum characterization of tails: a linear order `T₀` is order-isomorphic to a
 tail of `L` if and only if `T₀` is nonempty and `L ≃o L' ⊕ₗ T₀` for some linear order `L'`. -/
@@ -1426,7 +1428,7 @@ theorem exists_set_int_sumLex_not_isTail_not_isHead :
   let S : Set ℤ := {z : ℤ | ∃ k : ℤ, z = 2 * k}
   have heIso : ℤ ≃o ↥S :=
     { toFun := fun n ↦ ⟨2 * n, n, rfl⟩
-      invFun := fun z ↦ z.1 / 2
+      invFun := fun z ↦ z.val / 2
       left_inv := fun n ↦ Int.mul_ediv_cancel_left n (by decide)
       right_inv := fun ⟨z, k, hk⟩ ↦ Subtype.ext (by
         change 2 * (z / 2) = z

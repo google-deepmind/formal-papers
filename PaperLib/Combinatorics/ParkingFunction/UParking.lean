@@ -63,6 +63,11 @@ staircase parking functions.
   `Combinatorics.card_nondecUParkingFunctions_staircase`:
   truncated staircases, Pitman–Stanley specialization, Bailey's Catalan-triangle recurrence and
   closed form, and specialization to `catalan n`.
+
+## References
+
+* Douglas M. Chen, *On the Structure of Permutation Invariant Parking*, arXiv:2311.15699 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,7 +178,7 @@ theorem mem_nondecUParkingFunctions {n : ℕ} {u x : Fin n → ℕ} :
 
 /-- Positive witness on `Fin 2`: `![1, 2]` is a generalized `(1, 2)`-parking function. -/
 theorem isUParkingFunction_witness_fin2 :
-    IsUParkingFunction (fun i : Fin 2 ↦ i.1 + 1) ![1, 2] := by
+    IsUParkingFunction (fun i : Fin 2 ↦ i.val + 1) ![1, 2] := by
   have hmono : Monotone (![1, 2] : Fin 2 → ℕ) := fun i j hij ↦ by
     fin_cases i <;> fin_cases j <;> simp_all
   rw [isUParkingFunction_of_monotone_iff hmono]
@@ -181,7 +186,7 @@ theorem isUParkingFunction_witness_fin2 :
 
 /-- Negative witness on `Fin 2`: `![2, 2]` is not a generalized `(1, 2)`-parking function. -/
 theorem not_isUParkingFunction_witness_fin2 :
-    ¬ IsUParkingFunction (fun i : Fin 2 ↦ i.1 + 1) ![2, 2] := by
+    ¬ IsUParkingFunction (fun i : Fin 2 ↦ i.val + 1) ![2, 2] := by
   have hmono : Monotone (![2, 2] : Fin 2 → ℕ) := fun i j _ ↦ by
     fin_cases i <;> fin_cases j <;> simp
   rw [isUParkingFunction_of_monotone_iff hmono]
@@ -192,49 +197,49 @@ theorem not_isUParkingFunction_witness_fin2 :
 /-! ### Classical staircase equivalence -/
 
 private lemma staircase_sub_one_lt {n : ℕ} {x : Fin n → ℕ}
-    (hx : IsUParkingFunction (fun i : Fin n ↦ i.1 + 1) x) (i : Fin n) :
+    (hx : IsUParkingFunction (fun i : Fin n ↦ i.val + 1) x) (i : Fin n) :
     x i - 1 < n := by
   let j := (Tuple.sort x).symm i
   have hxj : x i = (x ∘ Tuple.sort x) j := by simp [j]
-  have hle : x i ≤ j.1 + 1 := hxj ▸ hx.2 j
+  have hle : x i ≤ j.val + 1 := hxj ▸ hx.2 j
   have hpos : 1 ≤ x i := hx.1 i
   omega
 
 /-- The affine-shift equivalence between `1`-indexed `(1, 2, …, n)`-parking functions and
 classical `0`-indexed `parkingFunctions n`, sending `x` to `i ↦ x i - 1`. -/
 def uParkingStaircaseEquiv (n : ℕ) :
-    uParkingFunctions (fun i : Fin n ↦ i.1 + 1) ≃ parkingFunctions n where
+    uParkingFunctions (fun i : Fin n ↦ i.val + 1) ≃ parkingFunctions n where
   toFun x :=
-    ⟨fun i ↦ ⟨x.1 i - 1, staircase_sub_one_lt (mem_uParkingFunctions.mp x.2) i⟩, by
-      have hx := mem_uParkingFunctions.mp x.2
-      let y : Fin n → Fin n := fun i ↦ ⟨x.1 i - 1, staircase_sub_one_lt hx i⟩
+    ⟨fun i ↦ ⟨x.val i - 1, staircase_sub_one_lt (mem_uParkingFunctions.mp x.property) i⟩, by
+      have hx := mem_uParkingFunctions.mp x.property
+      let y : Fin n → Fin n := fun i ↦ ⟨x.val i - 1, staircase_sub_one_lt hx i⟩
       rw [mem_parkingFunctions, isParkingFunction_iff_comp_sort_le]
-      have hx_eq : ∀ k : Fin n, x.1 k = (y k).1 + 1 := fun k ↦ by
+      have hx_eq : ∀ k : Fin n, x.val k = (y k).val + 1 := fun k ↦ by
         have := hx.1 k; dsimp only [y]; omega
-      have hmono : Monotone (x.1 ∘ Tuple.sort y) := fun a b hab ↦ by
+      have hmono : Monotone (x.val ∘ Tuple.sort y) := fun a b hab ↦ by
         simp only [Function.comp_apply, hx_eq]
         exact Nat.add_le_add_right (Fin.le_def.mp (Tuple.monotone_sort y hab)) 1
       intro i
-      have hi : (x.1 ∘ Tuple.sort y) i ≤ i.1 + 1 :=
-        (Tuple.unique_monotone hmono (Tuple.monotone_sort x.1)).symm ▸ hx.2 i
+      have hi : (x.val ∘ Tuple.sort y) i ≤ i.val + 1 :=
+        (Tuple.unique_monotone hmono (Tuple.monotone_sort x.val)).symm ▸ hx.2 i
       simp only [Function.comp_apply, hx_eq] at hi
       exact Fin.le_def.mpr (Nat.le_of_add_le_add_right hi)⟩
   invFun y :=
-    ⟨fun i ↦ (y.1 i).1 + 1, by
-      have hy := (isParkingFunction_iff_comp_sort_le y.1).mp (mem_parkingFunctions.mp y.2)
-      let x : Fin n → ℕ := fun i ↦ (y.1 i).1 + 1
+    ⟨fun i ↦ (y.val i).val + 1, by
+      have hy := (isParkingFunction_iff_comp_sort_le y.val).mp (mem_parkingFunctions.mp y.property)
+      let x : Fin n → ℕ := fun i ↦ (y.val i).val + 1
       rw [mem_uParkingFunctions, isUParkingFunction_iff]
       refine ⟨fun _ ↦ Nat.le_add_left 1 _, fun i ↦ ?_⟩
-      have hmono : Monotone (x ∘ Tuple.sort y.1) := fun a b hab ↦
-        Nat.add_le_add_right (Fin.le_def.mp (Tuple.monotone_sort y.1 hab)) 1
+      have hmono : Monotone (x ∘ Tuple.sort y.val) := fun a b hab ↦
+        Nat.add_le_add_right (Fin.le_def.mp (Tuple.monotone_sort y.val hab)) 1
       rw [Tuple.unique_monotone (Tuple.monotone_sort x) hmono]
       exact Nat.add_le_add_right (Fin.le_def.mp (hy i)) 1⟩
-  left_inv x := by ext i; have := (mem_uParkingFunctions.mp x.2).1 i; dsimp only; omega
+  left_inv x := by ext i; have := (mem_uParkingFunctions.mp x.property).1 i; dsimp only; omega
   right_inv y := by ext i; dsimp only; omega
 
 @[simp, grind =]
 theorem uParkingStaircaseEquiv_apply {n : ℕ}
-    (x : uParkingFunctions (fun i : Fin n ↦ i.1 + 1)) (i : Fin n) :
+    (x : uParkingFunctions (fun i : Fin n ↦ i.val + 1)) (i : Fin n) :
     ((uParkingStaircaseEquiv n x : Fin n → Fin n) i : ℕ) = (x : Fin n → ℕ) i - 1 := by
   rfl
 
@@ -246,7 +251,7 @@ theorem uParkingStaircaseEquiv_symm_apply {n : ℕ}
 
 /-- The number of generalized `(1, 2, …, n)`-parking functions equals `(n + 1) ^ (n - 1)`. -/
 theorem card_uParkingFunctions_staircase (n : ℕ) :
-    (uParkingFunctions (fun i : Fin n ↦ i.1 + 1)).card = (n + 1) ^ (n - 1) := by
+    (uParkingFunctions (fun i : Fin n ↦ i.val + 1)).card = (n + 1) ^ (n - 1) := by
   have hcard := Fintype.card_congr (uParkingStaircaseEquiv n)
   simp only [Fintype.card_coe] at hcard
   rw [hcard, card_parkingFunctions]
@@ -257,14 +262,14 @@ theorem card_uParkingFunctions_staircase (n : ℕ) :
 with `Δ(u)_0 = u_0` and `Δ(u)_i = u_i - u_{i - 1}` for `i.1 > 0`. -/
 def uParkingDiff {n : ℕ} (u : Fin n → ℕ) : Fin n → ℕ :=
   fun i ↦
-    if h : i.1 = 0 then u i
-    else u i - u ⟨i.1 - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.one_pos).trans i.2⟩
+    if h : i.val = 0 then u i
+    else u i - u ⟨i.val - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.one_pos).trans i.isLt⟩
 
 /-- Definitional unfolding of `Combinatorics.uParkingDiff`. -/
 theorem uParkingDiff_def {n : ℕ} (u : Fin n → ℕ) :
     uParkingDiff u = fun i ↦
-      if h : i.1 = 0 then u i
-      else u i - u ⟨i.1 - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.one_pos).trans i.2⟩ := by
+      if h : i.val = 0 then u i
+      else u i - u ⟨i.val - 1, (Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.one_pos).trans i.isLt⟩ := by
   rfl
 
 @[simp, grind =]
@@ -283,7 +288,7 @@ theorem sum_uParkingDiff_filter_le {n : ℕ} {u : Fin n → ℕ} (hu : Monotone 
     ∑ j ∈ Finset.univ.filter (· ≤ i), uParkingDiff u j = u i := by
   suffices ∀ (m : ℕ) (hm : m < n),
       ∑ j ∈ Finset.univ.filter (· ≤ (⟨m, hm⟩ : Fin n)), uParkingDiff u j = u ⟨m, hm⟩ from
-    this i.1 i.2
+    this i.val i.isLt
   intro m
   induction m with
   | zero =>
@@ -313,16 +318,16 @@ theorem sum_uParkingDiff_filter_le {n : ℕ} {u : Fin n → ℕ} (hu : Monotone 
 /-! ### Arithmetic-progression `u`-parking enumeration -/
 
 private lemma card_filter_lt_fin_upf {n : ℕ} (i : Fin n) :
-    (Finset.univ.filter fun k : Fin n ↦ k < i).card = i.1 := by
-  rw [← Finset.card_range i.1]
-  refine Finset.card_bij (fun k _ ↦ k.1)
+    (Finset.univ.filter fun k : Fin n ↦ k < i).card = i.val := by
+  rw [← Finset.card_range i.val]
+  refine Finset.card_bij (fun k _ ↦ k.val)
     (fun k hk ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hk).2) (fun _ _ _ _ h ↦ Fin.ext h)
-    (fun m hm ↦ ⟨⟨m, (Finset.mem_range.mp hm).trans i.2⟩,
+    (fun m hm ↦ ⟨⟨m, (Finset.mem_range.mp hm).trans i.isLt⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hm⟩, rfl⟩)
 
 private lemma isUParkingFunction_arithProg_iff_prefix {n a b : ℕ}
     (hn : 0 < n) (hb : 1 ≤ b) {x : Fin n → ℕ} (hx_pos : ∀ i : Fin n, 1 ≤ x i) :
-    IsUParkingFunction (fun i : Fin n ↦ a + i.1 * b) x ↔
+    IsUParkingFunction (fun i : Fin n ↦ a + i.val * b) x ↔
       ∀ t < a + n * b, t < a + b * (Finset.univ.filter fun i : Fin n ↦ x i - 1 < t).card := by
   let z : Fin n → ℕ := fun i ↦ x i - 1
   have hxz : ∀ i : Fin n, x i = z i + 1 := fun i ↦ by have := hx_pos i; dsimp only [z]; omega
@@ -337,7 +342,7 @@ private lemma isUParkingFunction_arithProg_iff_prefix {n a b : ℕ}
       (fun _ _ _ _ h ↦ (Tuple.sort z).symm.injective h)
       (fun i hi ↦ ⟨Tuple.sort z i, by simpa using hi, by simp⟩)
   rw [isUParkingFunction_iff, and_iff_right hx_pos, hsort_eq]
-  change (∀ i : Fin n, x (Tuple.sort z i) ≤ a + i.1 * b) ↔
+  change (∀ i : Fin n, x (Tuple.sort z i) ≤ a + i.val * b) ↔
     ∀ t < a + n * b, t < a + b * (Finset.univ.filter fun i : Fin n ↦ z i < t).card
   simp only [hxz]
   constructor
@@ -382,14 +387,14 @@ private lemma isUParkingFunction_arithProg_iff_prefix {n a b : ℕ}
     rw [hcard_sort] at hpi
     have hcard_le :
         (Finset.univ.filter fun k : Fin n ↦ (z ∘ Tuple.sort z) k < z (Tuple.sort z i)).card ≤
-          i.1 := by
+          i.val := by
       rw [← card_filter_lt_fin_upf i]
       refine Finset.card_le_card fun k hk ↦ ?_
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply] at hk ⊢
       by_contra hkge; push Not at hkge; exact not_lt_of_ge (Tuple.monotone_sort z hkge) hk
     have hmul :
         b * (Finset.univ.filter fun k : Fin n ↦ (z ∘ Tuple.sort z) k < z (Tuple.sort z i)).card ≤
-          i.1 * b := by rw [Nat.mul_comm i.1 b]; exact Nat.mul_le_mul_left b hcard_le
+          i.val * b := by rw [Nat.mul_comm i.val b]; exact Nat.mul_le_mul_left b hcard_le
     omega
 
 private lemma mod_inj_on_Ico_upf {t d m : ℕ} (hd : d ≤ m) {r₁ r₂ : ℕ}
@@ -662,22 +667,22 @@ private lemma card_good_shifts_arithProg {n a b L : ℕ} [NeZero L] (hL : L = a 
     rw [hperiod s, hperiod t, hs_val, hv_val] at hu_gt; omega
 
 private lemma arithProg_entry_sub_one_lt {n a b : ℕ} (hb : 1 ≤ b) {x : Fin n → ℕ}
-    (hx : IsUParkingFunction (fun i : Fin n ↦ a + i.1 * b) x) (i : Fin n) :
+    (hx : IsUParkingFunction (fun i : Fin n ↦ a + i.val * b) x) (i : Fin n) :
     x i - 1 < a + n * b := by
   let j := (Tuple.sort x).symm i
   have hxj : x i = (x ∘ Tuple.sort x) j := by simp [j]
-  have hj : (x ∘ Tuple.sort x) j ≤ a + j.1 * b := hx.2 j
+  have hj : (x ∘ Tuple.sort x) j ≤ a + j.val * b := hx.2 j
   have hpos := hx.1 i
-  have hjb : j.1 * b < n * b := Nat.mul_lt_mul_of_pos_right j.2 hb
+  have hjb : j.val * b < n * b := Nat.mul_lt_mul_of_pos_right j.isLt hb
   omega
 
 /-- **Arithmetic-progression `u`-parking enumeration**: for `n ≥ 1`, `a ≥ 1`, and
 `u i = a + i.1 * b`, the number of `u`-parking functions of length `n` is
 `a * (a + n * b) ^ (n - 1)`. -/
 theorem card_uParkingFunctions_arithProg {n a b : ℕ} (hn : 0 < n) (ha : 1 ≤ a) :
-    (uParkingFunctions (fun i : Fin n ↦ a + i.1 * b)).card = a * (a + n * b) ^ (n - 1) := by
+    (uParkingFunctions (fun i : Fin n ↦ a + i.val * b)).card = a * (a + n * b) ^ (n - 1) := by
   rcases Nat.eq_zero_or_pos b with rfl | hb
-  · have hu_eq : (fun i : Fin n ↦ a + i.1 * 0) = fun _ : Fin n ↦ a := by funext i; simp
+  · have hu_eq : (fun i : Fin n ↦ a + i.val * 0) = fun _ : Fin n ↦ a := by funext i; simp
     rw [hu_eq]
     have hset : uParkingFunctions (fun _ : Fin n ↦ a) =
         Fintype.piFinset fun _ : Fin n ↦ Finset.Icc 1 a := by
@@ -699,7 +704,7 @@ theorem card_uParkingFunctions_arithProg {n a b : ℕ} (hn : 0 < n) (ha : 1 ≤ 
     have hL_pos : 0 < L := by omega
     have hL_ne : NeZero L := ⟨by omega⟩
     let G := Finset.univ.filter fun w : Fin n → ZMod L ↦ IsGoodArithZMod a b w
-    have hcard_upf : (uParkingFunctions (fun i : Fin n ↦ a + i.1 * b)).card = G.card := by
+    have hcard_upf : (uParkingFunctions (fun i : Fin n ↦ a + i.val * b)).card = G.card := by
       refine Finset.card_bij (fun x _ i ↦ ((x i - 1 : ℕ) : ZMod L))
         (fun x hx ↦ ?_) (fun x₁ hx₁ x₂ hx₂ heq ↦ ?_) (fun w hw ↦ ?_)
       · have hx' := mem_uParkingFunctions.mp hx
@@ -720,7 +725,7 @@ theorem card_uParkingFunctions_arithProg {n a b : ℕ} (hn : 0 < n) (ha : 1 ≤ 
         have hx_sub : ∀ i : Fin n, x i - 1 = (w i).val := fun _ ↦ Nat.add_sub_cancel _ _
         have hw_good := (Finset.mem_filter.mp hw).2
         rw [IsGoodArithZMod] at hw_good
-        have hx_upf : IsUParkingFunction (fun i : Fin n ↦ a + i.1 * b) x := by
+        have hx_upf : IsUParkingFunction (fun i : Fin n ↦ a + i.val * b) x := by
           rw [isUParkingFunction_arithProg_iff_prefix hn hb hx_pos]
           simpa only [hx_sub] using hw_good
         refine ⟨x, mem_uParkingFunctions.mpr hx_upf, funext fun i ↦ ?_⟩
@@ -775,17 +780,17 @@ theorem card_uParkingFunctions_arithProg {n a b : ℕ} (hn : 0 < n) (ha : 1 ≤ 
 /-! ### Pitman–Stanley plateau enumeration -/
 
 private def plateauVec (m r a b c : ℕ) : Fin m → ℕ :=
-  fun i ↦ if i.1 < m - r then a + i.1 * b else a + (m - r - 1) * b + c
+  fun i ↦ if i.val < m - r then a + i.val * b else a + (m - r - 1) * b + c
 
 private lemma eq_plateauVec_of_uParkingDiff {n k a b c : ℕ} {u : Fin n → ℕ}
     (hu_mono : Monotone u) (hk_pos : 1 ≤ k) (hk_le : k ≤ n - 1)
     (h0 : uParkingDiff u ⟨0, by omega⟩ = a)
-    (hmid : ∀ i : Fin n, 1 ≤ i.1 → i.1 < n - k → uParkingDiff u i = b)
+    (hmid : ∀ i : Fin n, 1 ≤ i.val → i.val < n - k → uParkingDiff u i = b)
     (hc : uParkingDiff u ⟨n - k, by omega⟩ = c)
-    (htail : ∀ i : Fin n, n - k < i.1 → uParkingDiff u i = 0) :
+    (htail : ∀ i : Fin n, n - k < i.val → uParkingDiff u i = 0) :
     u = plateauVec n k a b c := by
   suffices ∀ (m : ℕ) (hm : m < n), u ⟨m, hm⟩ = plateauVec n k a b c ⟨m, hm⟩ from
-    funext fun i ↦ this i.1 i.2
+    funext fun i ↦ this i.val i.isLt
   intro m
   induction m with
   | zero =>
@@ -825,38 +830,38 @@ private lemma plateauVec_self_eq {m r : ℕ} (hr_pos : 1 ≤ r) (hr_le : r ≤ m
     calc (m - r - 1) * b + b = (m - r - 1 + 1) * b := by ring
       _ = (m - r) * b := by rw [Nat.sub_add_cancel hm_r]
   rw [show m - (r - 1) = m - r + 1 by omega]
-  rcases lt_trichotomy i.1 (m - r) with hlt | heq | hgt
-  · have hlt2 : i.1 < m - r + 1 := by omega
+  rcases lt_trichotomy i.val (m - r) with hlt | heq | hgt
+  · have hlt2 : i.val < m - r + 1 := by omega
     simp [hlt, hlt2]
   · have hlt2 : m - r < m - r + 1 := by omega
     simp only [heq, lt_irrefl, hlt2, ↓reduceIte]
     rw [add_assoc, hmul]
-  · have h1 : ¬ i.1 < m - r := by omega
-    have h2 : ¬ i.1 < m - r + 1 := by omega
+  · have h1 : ¬ i.val < m - r := by omega
+    have h2 : ¬ i.val < m - r + 1 := by omega
     simp only [h1, h2, ↓reduceIte, add_zero]
     rw [add_assoc, hmul, Nat.add_sub_cancel]
 
 private lemma sort_split_partition {m s M : ℕ} (hs_le : s ≤ m) {S : Finset (Fin m)}
     (eC : Fin (m - s) ≃ {i : Fin m // i ∈ Sᶜ}) (eS : Fin s ≃ {i : Fin m // i ∈ S})
-    (x : Fin m → ℕ) (hC : ∀ l : Fin (m - s), x (eC l).1 ≤ M)
-    (hS : ∀ q : Fin s, M < x (eS q).1) :
-    let y : Fin (m - s) → ℕ := fun l ↦ x (eC l).1
-    let z : Fin s → ℕ := fun q ↦ x (eS q).1
+    (x : Fin m → ℕ) (hC : ∀ l : Fin (m - s), x (eC l).val ≤ M)
+    (hS : ∀ q : Fin s, M < x (eS q).val) :
+    let y : Fin (m - s) → ℕ := fun l ↦ x (eC l).val
+    let z : Fin s → ℕ := fun q ↦ x (eS q).val
     (∀ l : Fin (m - s), (y ∘ Tuple.sort y) l =
-      (x ∘ Tuple.sort x) ⟨l.1, lt_of_lt_of_le l.2 (Nat.sub_le m s)⟩) ∧
-    (∀ q : Fin s, (z ∘ Tuple.sort z) q = (x ∘ Tuple.sort x) ⟨m - s + q.1, by omega⟩) := by
+      (x ∘ Tuple.sort x) ⟨l.val, lt_of_lt_of_le l.isLt (Nat.sub_le m s)⟩) ∧
+    (∀ q : Fin s, (z ∘ Tuple.sort z) q = (x ∘ Tuple.sort x) ⟨m - s + q.val, by omega⟩) := by
   classical
-  let y : Fin (m - s) → ℕ := fun l ↦ x (eC l).1
-  let z : Fin s → ℕ := fun q ↦ x (eS q).1
+  let y : Fin (m - s) → ℕ := fun l ↦ x (eC l).val
+  let z : Fin s → ℕ := fun q ↦ x (eS q).val
   let splitIdx : Fin m ≃ Fin (m - s) ⊕ Fin s :=
     { toFun := fun k ↦
-        if hk : k.1 < m - s then Sum.inl ⟨k.1, hk⟩ else Sum.inr ⟨k.1 - (m - s), by omega⟩
-      invFun := Sum.elim (fun l ↦ ⟨l.1, by omega⟩) (fun q ↦ ⟨m - s + q.1, by omega⟩)
-      left_inv := fun k ↦ by by_cases hk : k.1 < m - s <;> simp [hk, Fin.ext_iff]; omega
+        if hk : k.val < m - s then Sum.inl ⟨k.val, hk⟩ else Sum.inr ⟨k.val - (m - s), by omega⟩
+      invFun := Sum.elim (fun l ↦ ⟨l.val, by omega⟩) (fun q ↦ ⟨m - s + q.val, by omega⟩)
+      left_inv := fun k ↦ by by_cases hk : k.val < m - s <;> simp [hk, Fin.ext_iff]; omega
       right_inv := by
         rintro (l | q)
-        · simp [l.2]
-        · have hnot : ¬ m - s + q.1 < m - s := by omega
+        · simp [l.isLt]
+        · have hnot : ¬ m - s + q.val < m - s := by omega
           simp [hnot] }
   let joinSet : {i : Fin m // i ∈ Sᶜ} ⊕ {i : Fin m // i ∈ S} ≃ Fin m :=
     { toFun := Sum.elim Subtype.val Subtype.val
@@ -866,18 +871,18 @@ private lemma sort_split_partition {m s M : ℕ} (hs_le : s ≤ m) {S : Finset (
   let σ : Equiv.Perm (Fin m) :=
     splitIdx.trans ((Equiv.sumCongr (Tuple.sort y) (Tuple.sort z)).trans
       ((Equiv.sumCongr eC eS).trans joinSet))
-  have hσ_left : ∀ (k : Fin m) (hk : k.1 < m - s),
-      x (σ k) = (y ∘ Tuple.sort y) ⟨k.1, hk⟩ := fun k hk ↦ by simp [σ, splitIdx, joinSet, hk, y]
-  have hσ_right : ∀ (k : Fin m) (hk : m - s ≤ k.1),
-      x (σ k) = (z ∘ Tuple.sort z) ⟨k.1 - (m - s), by omega⟩ := fun k hk ↦ by
-    have hnot : ¬ k.1 < m - s := by omega
+  have hσ_left : ∀ (k : Fin m) (hk : k.val < m - s),
+      x (σ k) = (y ∘ Tuple.sort y) ⟨k.val, hk⟩ := fun k hk ↦ by simp [σ, splitIdx, joinSet, hk, y]
+  have hσ_right : ∀ (k : Fin m) (hk : m - s ≤ k.val),
+      x (σ k) = (z ∘ Tuple.sort z) ⟨k.val - (m - s), by omega⟩ := fun k hk ↦ by
+    have hnot : ¬ k.val < m - s := by omega
     simp [σ, splitIdx, joinSet, hnot, z]
   have hmono_σ : Monotone (x ∘ σ) := fun k₁ k₂ hk₁₂ ↦ by
-    have hk₁₂' : k₁.1 ≤ k₂.1 := Fin.le_def.mp hk₁₂
+    have hk₁₂' : k₁.val ≤ k₂.val := Fin.le_def.mp hk₁₂
     simp only [Function.comp_apply]
-    rcases lt_or_ge k₁.1 (m - s) with hk₁ | hk₁
+    rcases lt_or_ge k₁.val (m - s) with hk₁ | hk₁
     · rw [hσ_left k₁ hk₁]
-      rcases lt_or_ge k₂.1 (m - s) with hk₂ | hk₂
+      rcases lt_or_ge k₂.val (m - s) with hk₂ | hk₂
       · rw [hσ_left k₂ hk₂]; exact Tuple.monotone_sort y (Fin.mk_le_mk.mpr hk₁₂')
       · rw [hσ_right k₂ hk₂]; exact (hC _).trans (hS _).le
     · rw [hσ_right k₁ hk₁, hσ_right k₂ (hk₁.trans hk₁₂')]
@@ -885,11 +890,11 @@ private lemma sort_split_partition {m s M : ℕ} (hs_le : s ≤ m) {S : Finset (
   have hsort_eq : x ∘ Tuple.sort x = x ∘ σ :=
     Tuple.unique_monotone (Tuple.monotone_sort x) hmono_σ
   refine ⟨fun l ↦ ?_, fun q ↦ ?_⟩
-  · have h := congrFun hsort_eq ⟨l.1, lt_of_lt_of_le l.2 (Nat.sub_le m s)⟩
-    exact (hσ_left ⟨l.1, lt_of_lt_of_le l.2 (Nat.sub_le m s)⟩ l.2).symm.trans h.symm
-  · have h : (x ∘ Tuple.sort x) ⟨m - s + q.1, by omega⟩ = x (σ ⟨m - s + q.1, by omega⟩) :=
-      congrFun hsort_eq ⟨m - s + q.1, by omega⟩
-    have hr := hσ_right ⟨m - s + q.1, by omega⟩ (Nat.le_add_right _ _)
+  · have h := congrFun hsort_eq ⟨l.val, lt_of_lt_of_le l.isLt (Nat.sub_le m s)⟩
+    exact (hσ_left ⟨l.val, lt_of_lt_of_le l.isLt (Nat.sub_le m s)⟩ l.isLt).symm.trans h.symm
+  · have h : (x ∘ Tuple.sort x) ⟨m - s + q.val, by omega⟩ = x (σ ⟨m - s + q.val, by omega⟩) :=
+      congrFun hsort_eq ⟨m - s + q.val, by omega⟩
+    have hr := hσ_right ⟨m - s + q.val, by omega⟩ (Nat.le_add_right _ _)
     refine Eq.trans ?_ (h.trans hr).symm
     congr 1; ext; dsimp only; omega
 
@@ -913,39 +918,39 @@ private lemma card_plateauVec_fiber {m r s a b c : ℕ} (ha : 1 ≤ a) (hr_le : 
     simp
   rw [← hbox_card, ← Finset.card_product]
   refine Finset.card_bij
-    (fun x _ ↦ (fun q : Fin s ↦ x (eS q).1, fun l : Fin (m - s) ↦ x (eC l).1))
+    (fun x _ ↦ (fun q : Fin s ↦ x (eS q).val, fun l : Fin (m - s) ↦ x (eC l).val))
     (fun x hx ↦ ?_) (fun x₁ _ x₂ _ heq ↦ ?_) (fun zy hzy ↦ ?_)
   · obtain ⟨hx_upf, hx_S⟩ := Finset.mem_filter.mp hx
     replace hx_upf := mem_uParkingFunctions.mp hx_upf
-    have hC_le : ∀ l : Fin (m - s), x (eC l).1 ≤ M := fun l ↦ by
-      have hnot : (eC l).1 ∉ Finset.univ.filter (fun i ↦ M < x i) := by
-        rw [hx_S]; exact Finset.mem_compl.mp (eC l).2
+    have hC_le : ∀ l : Fin (m - s), x (eC l).val ≤ M := fun l ↦ by
+      have hnot : (eC l).val ∉ Finset.univ.filter (fun i ↦ M < x i) := by
+        rw [hx_S]; exact Finset.mem_compl.mp (eC l).property
       simpa using hnot
-    have hS_gt : ∀ q : Fin s, M < x (eS q).1 := fun q ↦ by
-      have hmem : (eS q).1 ∈ Finset.univ.filter (fun i ↦ M < x i) := by
-        rw [hx_S]; exact (eS q).2
+    have hS_gt : ∀ q : Fin s, M < x (eS q).val := fun q ↦ by
+      have hmem : (eS q).val ∈ Finset.univ.filter (fun i ↦ M < x i) := by
+        rw [hx_S]; exact (eS q).property
       simpa using hmem
     obtain ⟨hsort_y, _⟩ := sort_split_partition hs_le_m eC eS x hC_le hS_gt
     rw [Finset.mem_product]
     refine ⟨Fintype.mem_piFinset.mpr fun q ↦ Finset.mem_Ioc.mpr ⟨hS_gt q, ?_⟩, ?_⟩
     · dsimp only
-      let idx := (Tuple.sort x).symm (eS q).1
-      have hxi : x (eS q).1 = (x ∘ Tuple.sort x) idx := by simp [idx]
+      let idx := (Tuple.sort x).symm (eS q).val
+      have hxi : x (eS q).val = (x ∘ Tuple.sort x) idx := by simp [idx]
       rw [hxi]; refine (hx_upf.2 idx).trans ?_
       dsimp only [plateauVec]
       split_ifs with hlt
-      · have : idx.1 * b ≤ (m - r - 1) * b := Nat.mul_le_mul_right b (by omega)
+      · have : idx.val * b ≤ (m - r - 1) * b := Nat.mul_le_mul_right b (by omega)
         dsimp only [M]; omega
       · exact le_rfl
     · rw [mem_uParkingFunctions, isUParkingFunction_iff]
-      refine ⟨fun l ↦ hx_upf.1 (eC l).1, fun l ↦ ?_⟩
+      refine ⟨fun l ↦ hx_upf.1 (eC l).val, fun l ↦ ?_⟩
       dsimp only; rw [hsort_y l]
-      have hbound := hx_upf.2 ⟨l.1, lt_of_lt_of_le l.2 (Nat.sub_le m s)⟩
+      have hbound := hx_upf.2 ⟨l.val, lt_of_lt_of_le l.isLt (Nat.sub_le m s)⟩
       dsimp only [plateauVec] at hbound ⊢
       rw [show m - s - (r - s) = m - r by omega]
       split_ifs at hbound ⊢ with hlt
       · exact hbound
-      · rw [← hsort_y l]; simpa [M] using hC_le (Tuple.sort (fun l' ↦ x (eC l').1) l)
+      · rw [← hsort_y l]; simpa [M] using hC_le (Tuple.sort (fun l' ↦ x (eC l').val) l)
   · funext i
     by_cases hi : i ∈ S
     · simpa using congrFun (congrArg Prod.fst heq) (eS.symm ⟨i, hi⟩)
@@ -955,22 +960,22 @@ private lemma card_plateauVec_fiber {m r s a b c : ℕ} (ha : 1 ≤ a) (hr_le : 
     let x : Fin m → ℕ := fun i ↦
       if hi : i ∈ S then zy.1 (eS.symm ⟨i, hi⟩)
       else zy.2 (eC.symm ⟨i, Finset.mem_compl.mpr hi⟩)
-    have hx_eS : ∀ q : Fin s, x (eS q).1 = zy.1 q := fun q ↦ by simp [x, (eS q).2]
-    have hx_eC : ∀ l : Fin (m - s), x (eC l).1 = zy.2 l := fun l ↦ by
-      simp [x, Finset.mem_compl.mp (eC l).2]
-    have hC_le : ∀ l : Fin (m - s), x (eC l).1 ≤ M := fun l ↦ by
+    have hx_eS : ∀ q : Fin s, x (eS q).val = zy.1 q := fun q ↦ by simp [x, (eS q).property]
+    have hx_eC : ∀ l : Fin (m - s), x (eC l).val = zy.2 l := fun l ↦ by
+      simp [x, Finset.mem_compl.mp (eC l).property]
+    have hC_le : ∀ l : Fin (m - s), x (eC l).val ≤ M := fun l ↦ by
       rw [hx_eC l]
       let idx := (Tuple.sort zy.2).symm l
       have hyl : zy.2 l = (zy.2 ∘ Tuple.sort zy.2) idx := by simp [idx]
       rw [hyl]; refine (hy_upf.2 idx).trans ?_
       dsimp only [plateauVec, M]; rw [show m - s - (r - s) = m - r by omega]
       split_ifs with hlt
-      · have : idx.1 * b ≤ (m - r - 1) * b := Nat.mul_le_mul_right b (by omega)
+      · have : idx.val * b ≤ (m - r - 1) * b := Nat.mul_le_mul_right b (by omega)
         omega
       · omega
-    have hS_gt : ∀ q : Fin s, M < x (eS q).1 := fun q ↦ by
+    have hS_gt : ∀ q : Fin s, M < x (eS q).val := fun q ↦ by
       rw [hx_eS q]; exact (Finset.mem_Ioc.mp (Fintype.mem_piFinset.mp hz_mem q)).1
-    have hS_le : ∀ q : Fin s, x (eS q).1 ≤ M + c := fun q ↦ by
+    have hS_le : ∀ q : Fin s, x (eS q).val ≤ M + c := fun q ↦ by
       rw [hx_eS q]; exact (Finset.mem_Ioc.mp (Fintype.mem_piFinset.mp hz_mem q)).2
     obtain ⟨hsort_y, hsort_z⟩ := sort_split_partition hs_le_m eC eS x hC_le hS_gt
     refine ⟨x, Finset.mem_filter.mpr ⟨mem_uParkingFunctions.mpr ⟨?_, ?_⟩, ?_⟩,
@@ -981,26 +986,26 @@ private lemma card_plateauVec_fiber {m r s a b c : ℕ} (ha : 1 ≤ a) (hr_le : 
         simp only [x, hi, ↓reduceDIte]; dsimp only [M] at hgt; omega
       · simp only [x, hi, ↓reduceDIte]; exact hy_upf.1 _
     · intro k
-      rcases lt_or_ge k.1 (m - s) with hk_lt | hk_ge
-      · have hk_eq : k = ⟨k.1, lt_of_lt_of_le hk_lt (Nat.sub_le m s)⟩ := rfl
-        have h1 := (hsort_y ⟨k.1, hk_lt⟩).symm
-        have hx_eC_eq : (fun l ↦ x (eC l).1) = zy.2 := funext hx_eC
+      rcases lt_or_ge k.val (m - s) with hk_lt | hk_ge
+      · have hk_eq : k = ⟨k.val, lt_of_lt_of_le hk_lt (Nat.sub_le m s)⟩ := rfl
+        have h1 := (hsort_y ⟨k.val, hk_lt⟩).symm
+        have hx_eC_eq : (fun l ↦ x (eC l).val) = zy.2 := funext hx_eC
         rw [hx_eC_eq] at h1
         rw [hk_eq, h1]
-        have h2 := hy_upf.2 ⟨k.1, hk_lt⟩
+        have h2 := hy_upf.2 ⟨k.val, hk_lt⟩
         dsimp only [plateauVec] at h2 ⊢
         rw [show m - s - (r - s) = m - r by omega] at h2
         split_ifs at h2 ⊢ with hkr
         · exact h2
         · omega
-      · let q : Fin s := ⟨k.1 - (m - s), by omega⟩
-        have hk_eq : k = ⟨m - s + q.1, by omega⟩ := by ext; dsimp only [q]; omega
+      · let q : Fin s := ⟨k.val - (m - s), by omega⟩
+        have hk_eq : k = ⟨m - s + q.val, by omega⟩ := by ext; dsimp only [q]; omega
         have h1 := (hsort_z q).symm
         simp only [hx_eS] at h1; rw [hk_eq, h1]
         let q' := Tuple.sort zy.1 q
-        have hzq : (zy.1 ∘ Tuple.sort zy.1) q = x (eS q').1 := by simp [q', hx_eS]
+        have hzq : (zy.1 ∘ Tuple.sort zy.1) q = x (eS q').val := by simp [q', hx_eS]
         rw [hzq]
-        have hnot_lt : ¬ m - s + q.1 < m - r := by omega
+        have hnot_lt : ¬ m - s + q.val < m - r := by omega
         simp only [plateauVec, hnot_lt, ↓reduceIte]; exact hS_le q'
     · ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -1030,7 +1035,8 @@ private lemma card_uParkingFunctions_plateauVec_rec {m r : ℕ} (a b c : ℕ)
       rw [card_filter_comp_perm_le, hcompl, Finset.card_compl, Fintype.card_fin]
     let idx : Fin m := ⟨m - (upperSet x).card, by omega⟩
     have hnot_le : ¬ (x ∘ Tuple.sort x) idx ≤ M := fun hle ↦ by
-      have hlt_card : idx.1 < (Finset.univ.filter fun i : Fin m ↦ (x ∘ Tuple.sort x) i ≤ M).card :=
+      have hlt_card : idx.val < (Finset.univ.filter fun i : Fin m ↦ (x ∘ Tuple.sort x) i ≤
+          M).card :=
         (Tuple.lt_card_le_iff_apply_le_of_monotone (Tuple.monotone_sort x)).mpr hle
       rw [hle_count] at hlt_card; exact lt_irrefl _ hlt_card
     have hval_bound : (x ∘ Tuple.sort x) idx ≤ plateauVec m r a b c idx := hx_upf.2 idx
@@ -1161,8 +1167,8 @@ private lemma card_uParkingFunctions_plateauVec_zero_c {a b : ℕ} (ha : 1 ≤ a
   | ind r ih =>
     intro m hm hr_le
     rcases Nat.eq_zero_or_pos r with rfl | hr_pos
-    · have hvec : plateauVec m 0 a b 0 = fun i : Fin m ↦ a + i.1 * b := by
-        funext i; simp [plateauVec, i.2]
+    · have hvec : plateauVec m 0 a b 0 = fun i : Fin m ↦ a + i.val * b := by
+        funext i; simp [plateauVec, i.isLt]
       rw [hvec, card_uParkingFunctions_arithProg hm ha]; simp [pitmanStanleySum]
     · have hrec := card_uParkingFunctions_plateauVec_rec a b b ha hr_pos hr_le
       rw [plateauVec_self_eq hr_pos hr_le] at hrec
@@ -1199,9 +1205,9 @@ theorem card_uParkingFunctions_pitmanStanley {n k a b c : ℕ} {u : Fin n → �
     (hu_pos : ∀ i : Fin n, 1 ≤ u i) (hu_mono : Monotone u)
     (hk_pos : 1 ≤ k) (hk_le : k ≤ n - 1)
     (h0 : uParkingDiff u ⟨0, by omega⟩ = a)
-    (hmid : ∀ i : Fin n, 1 ≤ i.1 → i.1 < n - k → uParkingDiff u i = b)
+    (hmid : ∀ i : Fin n, 1 ≤ i.val → i.val < n - k → uParkingDiff u i = b)
     (hc : uParkingDiff u ⟨n - k, by omega⟩ = c)
-    (htail : ∀ i : Fin n, n - k < i.1 → uParkingDiff u i = 0) :
+    (htail : ∀ i : Fin n, n - k < i.val → uParkingDiff u i = 0) :
     ((uParkingFunctions u).card : ℤ) =
       (a : ℤ) *
         ∑ j ∈ Finset.range (k + 1),
@@ -1232,16 +1238,16 @@ theorem card_uParkingFunctions_pitmanStanley {n k a b c : ℕ} {u : Fin n → �
 
 /-- The truncated staircase threshold vector `u_i = min (i.1 + 1) (k + 1)` on `Fin n`. -/
 def truncatedStaircase (n k : ℕ) : Fin n → ℕ :=
-  fun i ↦ min (i.1 + 1) (k + 1)
+  fun i ↦ min (i.val + 1) (k + 1)
 
 /-- Definitional unfolding of `Combinatorics.truncatedStaircase`. -/
 theorem truncatedStaircase_def (n k : ℕ) :
-    truncatedStaircase n k = fun i ↦ min (i.1 + 1) (k + 1) := by
+    truncatedStaircase n k = fun i ↦ min (i.val + 1) (k + 1) := by
   rfl
 
 @[simp, grind =]
 theorem truncatedStaircase_apply (n k : ℕ) (i : Fin n) :
-    truncatedStaircase n k i = min (i.1 + 1) (k + 1) := by
+    truncatedStaircase n k i = min (i.val + 1) (k + 1) := by
   rfl
 
 /-- `Combinatorics.truncatedStaircase n k` is monotone. -/
@@ -1268,13 +1274,13 @@ theorem card_uParkingFunctions_truncatedStaircase {n q : ℕ} (hq : q + 1 < n) :
     (one_le_truncatedStaircase n q) (monotone_truncatedStaircase n q) (by omega) (by omega)
     (by simp)
     (fun i hi1 hlt ↦ by
-      have hi_eq : i = ⟨(i.1 - 1) + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
+      have hi_eq : i = ⟨(i.val - 1) + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
       rw [hi_eq, uParkingDiff_succ]; simp only [truncatedStaircase_apply]; omega)
     (by
       have hidx : (⟨n - k, by omega⟩ : Fin n) = ⟨q + 1, hq⟩ := Fin.ext (by dsimp only [k]; omega)
       rw [hidx, uParkingDiff_succ]; simp only [truncatedStaircase_apply]; omega)
     (fun i hgt ↦ by
-      have hi_eq : i = ⟨(i.1 - 1) + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
+      have hi_eq : i = ⟨(i.val - 1) + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
       rw [hi_eq, uParkingDiff_succ]; simp only [truncatedStaircase_apply]; omega)
   rw [hps, show k + 1 = n - q by omega]
   simp only [Nat.cast_one, one_mul, Nat.cast_zero, zero_sub, mul_one]
@@ -1468,8 +1474,8 @@ theorem card_nondecUParkingFunctions_truncatedStaircase {n k : ℕ} (hk : k ≤ 
 /-- The number of nondecreasing `(1, 2, …, n)`-parking functions equals the `n`th Catalan number
 `catalan n`. -/
 theorem card_nondecUParkingFunctions_staircase (n : ℕ) :
-    (nondecUParkingFunctions (fun i : Fin n ↦ i.1 + 1)).card = catalan n := by
-  have hst : (fun i : Fin n ↦ i.1 + 1) = truncatedStaircase n n := by
+    (nondecUParkingFunctions (fun i : Fin n ↦ i.val + 1)).card = catalan n := by
+  have hst : (fun i : Fin n ↦ i.val + 1) = truncatedStaircase n n := by
     funext i; simp only [truncatedStaircase_apply]; omega
   rw [hst]
   apply Nat.eq_of_mul_eq_mul_left (Nat.succ_pos n)

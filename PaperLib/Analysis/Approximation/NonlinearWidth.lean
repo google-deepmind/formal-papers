@@ -31,6 +31,12 @@ separation witness.
   `Metric.stableManifoldWidth_parabolicArc_one_three`, `Metric.manifoldWidth_parabolicArc_one`,
   `Metric.kolmogorovWidth_parabolicArc_one`, `Metric.kolmogorovWidth_parabolicArc_one_pos`: strict
   separation between nonlinear $1$-widths and linear Kolmogorov $1$-width in `ℝ²`.
+
+## References
+
+* Zhanhong Ye, Xiang Huang, Hongsheng Liu, Bin Dong, *Meta-Auto-Decoder: A Meta-Learning Based
+  Reduced Order Model for Solving Parametric Partial Differential Equations*, arXiv:2302.08263
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -970,7 +976,7 @@ theorem kolmogorovWidth_parabolicArc_one : kolmogorovWidth ℝ parabolicArc 1 = 
     let wE : EuclideanSpace ℝ (Fin 2) := w
     have hwnorm : ‖wE‖ ≠ 0 := norm_ne_zero_iff.mpr (Submodule.coe_eq_zero.not.mpr hw0)
     let u : EuclideanSpace ℝ (Fin 2) := ‖wE‖⁻¹ • wE
-    have hu_mem : u ∈ Vᗮ := Vᗮ.smul_mem _ w.2
+    have hu_mem : u ∈ Vᗮ := Vᗮ.smul_mem _ w.property
     have hu_norm : ‖u‖ = 1 := by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hwnorm]
     have hu_sq : u 0 ^ 2 + u 1 ^ 2 = 1 := by
       have h := PiLp.norm_sq_eq_of_L2 (β := fun _ : Fin 2 ↦ ℝ) u

@@ -136,15 +136,15 @@ instance : CompleteSpace (ManifoldHolder 𝒜 α) :=
   (isClosed_manifoldHolderSubmodule 𝒜 α).completeSpace_coe
 
 instance : CoeFun (ManifoldHolder 𝒜 α) (fun _ ↦ M → ℝ) :=
-  ⟨fun f x ↦ 𝒜.reconstruct (fun j ↦ f.1 j) x⟩
+  ⟨fun f x ↦ 𝒜.reconstruct (fun j ↦ f.val j) x⟩
 
 /-- The `k`-th localized component `ρ_k • f` in `HolderSpace α (RealModel m) ℝ`. -/
 @[expose] def comp (f : ManifoldHolder 𝒜 α) (k : Fin 𝒜.N) : HolderSpace α (RealModel m) ℝ :=
-  f.1.ofLp k
+  f.val.ofLp k
 
 theorem comp_apply (f : ManifoldHolder 𝒜 α) (k : Fin 𝒜.N) (ξ : RealModel m) :
     f.comp k ξ = 𝒜.loc k f ξ :=
-  f.2 k ξ
+  f.property k ξ
 
 theorem tsupport_comp_subset (f : ManifoldHolder 𝒜 α) (k : Fin 𝒜.N) :
     tsupport (f.comp k : RealModel m → ℝ) ⊆ closedBall (𝒜.center k) (𝒜.rad k / 2) := by
@@ -153,7 +153,7 @@ theorem tsupport_comp_subset (f : ManifoldHolder 𝒜 α) (k : Fin 𝒜.N) :
   exact 𝒜.tsupport_loc_subset k f
 
 theorem norm_eq (f : ManifoldHolder 𝒜 α) : ‖f‖ = ∑ k : Fin 𝒜.N, ‖f.comp k‖ := by
-  change ‖f.1‖ = _
+  change ‖f.val‖ = _
   rw [PiLp.norm_eq_of_L1]
   rfl
 
@@ -170,16 +170,16 @@ theorem ext {f g : ManifoldHolder 𝒜 α} (h : ∀ x, f x = g x) : f = g := by
   𝒜.reconstruct_zero x
 
 @[simp] theorem add_apply (f g : ManifoldHolder 𝒜 α) (x : M) : (f + g) x = f x + g x :=
-  𝒜.reconstruct_add (fun j ↦ f.1 j) (fun j ↦ g.1 j) x
+  𝒜.reconstruct_add (fun j ↦ f.val j) (fun j ↦ g.val j) x
 
 @[simp] theorem sub_apply (f g : ManifoldHolder 𝒜 α) (x : M) : (f - g) x = f x - g x :=
-  𝒜.reconstruct_sub (fun j ↦ f.1 j) (fun j ↦ g.1 j) x
+  𝒜.reconstruct_sub (fun j ↦ f.val j) (fun j ↦ g.val j) x
 
 @[simp] theorem neg_apply (f : ManifoldHolder 𝒜 α) (x : M) : (-f) x = -(f x) :=
-  𝒜.reconstruct_neg (fun j ↦ f.1 j) x
+  𝒜.reconstruct_neg (fun j ↦ f.val j) x
 
 @[simp] theorem smul_apply (c : ℝ) (f : ManifoldHolder 𝒜 α) (x : M) : (c • f) x = c * f x :=
-  𝒜.reconstruct_smul c (fun j ↦ f.1 j) x
+  𝒜.reconstruct_smul c (fun j ↦ f.val j) x
 
 @[simp] theorem comp_add (f g : ManifoldHolder 𝒜 α) (k : Fin 𝒜.N) :
     (f + g).comp k = f.comp k + g.comp k := rfl
@@ -417,15 +417,15 @@ instance : CompleteSpace (ManifoldC2Holder 𝒜 α) :=
   (isClosed_manifoldC2HolderSubmodule 𝒜 α).completeSpace_coe
 
 instance : CoeFun (ManifoldC2Holder 𝒜 α) (fun _ ↦ M → ℝ) :=
-  ⟨fun u x ↦ 𝒜.reconstruct (fun j ↦ u.1 j) x⟩
+  ⟨fun u x ↦ 𝒜.reconstruct (fun j ↦ u.val j) x⟩
 
 /-- The `k`-th localized component `ρ_k • u` in `CkHolderSpace 2 α (RealModel m) ℝ`. -/
 @[expose] def comp (u : ManifoldC2Holder 𝒜 α) (k : Fin 𝒜.N) : CkHolderSpace 2 α (RealModel m) ℝ :=
-  u.1.ofLp k
+  u.val.ofLp k
 
 theorem comp_apply (u : ManifoldC2Holder 𝒜 α) (k : Fin 𝒜.N) (ξ : RealModel m) :
     u.comp k ξ = 𝒜.loc k u ξ :=
-  u.2 k ξ
+  u.property k ξ
 
 theorem tsupport_comp_subset (u : ManifoldC2Holder 𝒜 α) (k : Fin 𝒜.N) :
     tsupport (u.comp k : RealModel m → ℝ) ⊆ closedBall (𝒜.center k) (𝒜.rad k / 2) := by
@@ -434,7 +434,7 @@ theorem tsupport_comp_subset (u : ManifoldC2Holder 𝒜 α) (k : Fin 𝒜.N) :
   exact 𝒜.tsupport_loc_subset k u
 
 theorem norm_eq (u : ManifoldC2Holder 𝒜 α) : ‖u‖ = ∑ k : Fin 𝒜.N, ‖u.comp k‖ := by
-  change ‖u.1‖ = _
+  change ‖u.val‖ = _
   rw [PiLp.norm_eq_of_L1]
   rfl
 

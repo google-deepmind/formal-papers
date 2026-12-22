@@ -49,6 +49,8 @@ positivity bridges extending `TauCeti.LinearAlgebra.Matrix.Vec` and
   Econometrics*, 3rd ed., Wiley, 2019, ISBN 978-1-119-54120-2, doi:10.1002/9781119541219.
 - R. A. Horn and C. R. Johnson, *Topics in Matrix Analysis*, Cambridge University Press, 1991,
   ISBN 978-0-521-46713-1, doi:10.1017/cbo9780511840371.
+* Shaohan Wu, *Impedance Variation Detection at MISO Receivers*, arXiv:2211.03677 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

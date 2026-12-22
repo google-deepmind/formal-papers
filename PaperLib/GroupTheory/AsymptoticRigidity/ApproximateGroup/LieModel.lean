@@ -104,20 +104,20 @@ theorem liftSubgroup_def : M.liftSubgroup = M.G₀.toSubgroup.comap seq.proj := 
 
 /-- Composite surjective homomorphism `projL : M.liftSubgroup →* M.L`. -/
 def projL : M.liftSubgroup →* M.L :=
-  M.q.comp ((seq.proj.comp M.liftSubgroup.subtype).codRestrict M.G₀.toSubgroup (fun g ↦ g.2))
+  M.q.comp ((seq.proj.comp M.liftSubgroup.subtype).codRestrict M.G₀.toSubgroup (fun g ↦ g.property))
 
 /-- Evaluation of `Group.LieQuotient.projL` via `M.q` and `seq.proj`. -/
 theorem projL_apply (g : M.liftSubgroup) :
-    M.projL g = M.q ⟨seq.proj g.1, g.2⟩ := rfl
+    M.projL g = M.q ⟨seq.proj g.val, g.property⟩ := rfl
 
 /-- Surjectivity of `Group.LieQuotient.projL`. -/
 theorem projL_surjective : Function.Surjective M.projL := fun y ↦ by
   obtain ⟨x, rfl⟩ := M.surjective_q y
-  obtain ⟨g, hg⟩ := seq.proj_surjective x.1
+  obtain ⟨g, hg⟩ := seq.proj_surjective x.val
   have hg_mem : g ∈ M.liftSubgroup := by
     change seq.proj g ∈ M.G₀
     rw [hg]
-    exact x.2
+    exact x.property
   refine ⟨⟨g, hg_mem⟩, ?_⟩
   rw [projL_apply]
   congr 1
@@ -160,7 +160,7 @@ theorem isCompact_preimage_q {K : Set M.L} (hK : IsCompact K) :
     refine ⟨s, V, hVo, h1V rfl, x, rfl, ?_⟩
     rintro _ ⟨_, ⟨v, hv, k, hk, rfl⟩, rfl⟩
     exact @hVW (v, k) ⟨hv, hKW hk⟩
-  choose s V hVo h1V x hxq hsub using fun y : K ↦ hfiber y.1 y.2
+  choose s V hVo h1V x hxq hsub using fun y : K ↦ hfiber y.val y.property
   have hqopen : ∀ y : K, IsOpen (M.q '' (x y • V y)) := fun y ↦
     M.isOpenMap_q _ ((Homeomorph.mulLeft (x y)).isOpenMap (V y) (hVo y))
   have hKcov' : K ⊆ ⋃ y : K, M.q '' (x y • V y) := fun z hz ↦ by
@@ -183,12 +183,12 @@ theorem isCompact_preimage_q {K : Set M.L} (hK : IsCompact K) :
 /-- Image of `M.q ⁻¹' S` in `seq.Model` is open whenever `S` is open in `M.L`. -/
 theorem isOpen_coe_preimage_q {S : Set M.L} (hS : IsOpen S) :
     IsOpen ((Subtype.val : M.G₀ → seq.Model) '' (M.q ⁻¹' S)) :=
-  M.G₀.isOpen.isOpenMap_subtype_val _ (hS.preimage M.continuous_q)
+  M.G₀.isOpen.isOpenMap_subtypeVal _ (hS.preimage M.continuous_q)
 
 /-- Image of `M.q ⁻¹' K` in `seq.Model` is compact whenever `K` is compact in `M.L`. -/
 theorem isCompact_coe_preimage_q {K : Set M.L} (hK : IsCompact K) :
     IsCompact ((Subtype.val : M.G₀ → seq.Model) '' (M.q ⁻¹' K)) :=
-  (M.isCompact_preimage_q hK).image continuous_subtype_val
+  (M.isCompact_preimage_q hK).image continuous_subtypeVal
 
 /-- Any open set `W ⊆ seq.Model` containing `M.kerModel` contains `M.q ⁻¹' U` for an open identity
 neighborhood `U` in `M.L`. -/
@@ -197,7 +197,7 @@ theorem exists_open_nhds_one_preimage_subset {W : Set seq.Model} (hWo : IsOpen W
     ∃ U : Set M.L, IsOpen U ∧ (1 : M.L) ∈ U ∧
       (Subtype.val : M.G₀ → seq.Model) '' (M.q ⁻¹' U) ⊆ W := by
   let V_W : Set M.G₀ := Subtype.val ⁻¹' W
-  have hV_Wo : IsOpen V_W := hWo.preimage continuous_subtype_val
+  have hV_Wo : IsOpen V_W := hWo.preimage continuous_subtypeVal
   obtain ⟨K_L, hK_Lc, hK_Lnhds, -, -⟩ :=
     exists_compact_symm_nhds_one_subset (Filter.univ_mem : (Set.univ : Set M.L) ∈ 𝓝 (1 : M.L))
   let E : Set M.G₀ := (M.q ⁻¹' K_L) \ V_W
@@ -245,7 +245,7 @@ theorem ApproxSeq.exists_lieModel_of_yamabe (seq : ApproxSeq) :
   have hNSS_C : TopologicalGroup.HasNoSmallSubgroups C := by
     obtain ⟨U, hU_nhds, hUnss⟩ := hNSS
     refine ⟨(Subtype.val : C → G' ⧸ N') ⁻¹' U,
-      continuous_subtype_val.continuousAt.preimage_mem_nhds (by simpa using hU_nhds),
+      continuous_subtypeVal.continuousAt.preimage_mem_nhds (by simpa using hU_nhds),
       fun H hHU ↦ ?_⟩
     have hmap : (H.map C.subtype : Set (G' ⧸ N')) ⊆ U := by
       rintro _ ⟨x, hxH, rfl⟩
@@ -261,14 +261,14 @@ theorem ApproxSeq.exists_lieModel_of_yamabe (seq : ApproxSeq) :
     hCo.preimage QuotientGroup.continuous_mk
   let G₀_sub : Subgroup seq.Model := G₀_in_G'.map G'.toSubgroup.subtype
   have hG₀_open : IsOpen (G₀_sub : Set seq.Model) :=
-    G'.isOpen.isOpenMap_subtype_val _ hG₀_in_G'_open
+    G'.isOpen.isOpenMap_subtypeVal _ hG₀_in_G'_open
   let G₀ : OpenSubgroup seq.Model := ⟨G₀_sub, hG₀_open⟩
   have hG₀_le_G' : G₀.toSubgroup ≤ G'.toSubgroup := by
     rintro x ⟨y, -, rfl⟩
-    exact y.2
-  have hG₀_mem_C : ∀ x : G₀, QuotientGroup.mk' N' ⟨x.1, hG₀_le_G' x.2⟩ ∈ C := fun x ↦ by
-    rcases x.2 with ⟨y, hy, hyx⟩
-    have heq : (⟨x.1, hG₀_le_G' x.2⟩ : G') = y := Subtype.ext hyx.symm
+    exact y.property
+  have hG₀_mem_C : ∀ x : G₀, QuotientGroup.mk' N' ⟨x.val, hG₀_le_G' x.property⟩ ∈ C := fun x ↦ by
+    rcases x.property with ⟨y, hy, hyx⟩
+    have heq : (⟨x.val, hG₀_le_G' x.property⟩ : G') = y := Subtype.ext hyx.symm
     rw [heq]
     exact hy
   let incl : G₀ →* G' := Subgroup.inclusion hG₀_le_G'
@@ -276,18 +276,18 @@ theorem ApproxSeq.exists_lieModel_of_yamabe (seq : ApproxSeq) :
   have hq_cont : Continuous q := by
     refine Continuous.subtype_mk ?_ hG₀_mem_C
     exact QuotientGroup.continuous_mk.comp
-      (continuous_subtype_val.subtype_mk fun x ↦ hG₀_le_G' x.2)
+      (continuous_subtypeVal.subtype_mk fun x ↦ hG₀_le_G' x.property)
   have hq_surj : Function.Surjective q := fun y ↦ by
-    obtain ⟨x, hx⟩ := QuotientGroup.mk'_surjective N' y.1
+    obtain ⟨x, hx⟩ := QuotientGroup.mk'_surjective N' y.val
     have hxG₀ : (x : seq.Model) ∈ G₀ :=
-      ⟨x, by change QuotientGroup.mk' N' x ∈ C; rw [hx]; exact y.2, rfl⟩
-    refine ⟨⟨x.1, hxG₀⟩, Subtype.ext ?_⟩
-    change QuotientGroup.mk' N' x = y.1
+      ⟨x, by change QuotientGroup.mk' N' x ∈ C; rw [hx]; exact y.property, rfl⟩
+    refine ⟨⟨x.val, hxG₀⟩, Subtype.ext ?_⟩
+    change QuotientGroup.mk' N' x = y.val
     exact hx
   have hq_open : IsOpenMap q := by
     intro U hUo
     have hU_model : IsOpen ((Subtype.val : G₀ → seq.Model) '' U) :=
-      G₀.isOpen.isOpenMap_subtype_val U hUo
+      G₀.isOpen.isOpenMap_subtypeVal U hUo
     have hU_G' : IsOpen ((incl : G₀ → G') '' U) := by
       have heq : (incl : G₀ → G') '' U =
           (Subtype.val : G' → seq.Model) ⁻¹' ((Subtype.val : G₀ → seq.Model) '' U) := by
@@ -297,7 +297,7 @@ theorem ApproxSeq.exists_lieModel_of_yamabe (seq : ApproxSeq) :
         · rintro ⟨x, hxU, rfl⟩; exact ⟨x, hxU, rfl⟩
         · rintro ⟨x, hxU, hxy⟩; exact ⟨x, hxU, Subtype.ext hxy⟩
       rw [heq]
-      exact hU_model.preimage continuous_subtype_val
+      exact hU_model.preimage continuous_subtypeVal
     have hmk_open : IsOpen ((QuotientGroup.mk' N') '' ((incl : G₀ → G') '' U)) :=
       QuotientGroup.isOpenMap_coe _ hU_G'
     have hq_eq : q '' U =
@@ -308,7 +308,7 @@ theorem ApproxSeq.exists_lieModel_of_yamabe (seq : ApproxSeq) :
       · rintro ⟨x, hxU, rfl⟩; exact ⟨incl x, ⟨x, hxU, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨x, hxU, rfl⟩, hxy⟩; exact ⟨x, hxU, Subtype.ext hxy⟩
     rw [hq_eq]
-    exact hmk_open.preimage continuous_subtype_val
+    exact hmk_open.preimage continuous_subtypeVal
   have hker_eq : (q.ker.map G₀.toSubgroup.subtype : Set seq.Model) =
       (N'.map G'.toSubgroup.subtype : Set seq.Model) := by
     ext x
@@ -321,7 +321,7 @@ theorem ApproxSeq.exists_lieModel_of_yamabe (seq : ApproxSeq) :
       have hyG₀ : (y : seq.Model) ∈ G₀ :=
         ⟨y, by change (y : G' ⧸ N') ∈ C
                rw [(QuotientGroup.eq_one_iff y).mpr hyN']; exact C.one_mem, rfl⟩
-      refine ⟨⟨y.1, hyG₀⟩, Subtype.ext ?_, rfl⟩
+      refine ⟨⟨y.val, hyG₀⟩, Subtype.ext ?_, rfl⟩
       change (y : G' ⧸ N') = 1
       exact (QuotientGroup.eq_one_iff y).mpr hyN'
   have hker_comp : IsCompact (q.ker : Set G₀) := by
@@ -335,7 +335,7 @@ theorem ApproxSeq.exists_lieModel_of_yamabe (seq : ApproxSeq) :
         (Subtype.val : G' → seq.Model) '' (N' : Set G') := by
       ext x; simp
     rw [himg']
-    exact hN'_comp.image continuous_subtype_val
+    exact hN'_comp.image continuous_subtypeVal
   refine ⟨⟨G₀, C, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, q, hq_cont, hq_open, hq_surj, hker_comp, D_C⟩, ?_⟩
   change (q.ker.map G₀.toSubgroup.subtype : Set seq.Model) ⊆ interior (seq.nbhd 2)
@@ -357,7 +357,7 @@ theorem LieQuotient.exists_internal_nhd_sandwich {C V : Set M.L} (hC : IsCompact
     (hCV : C ⊆ V) :
     ∃ E : ∀ n, Set (seq.G n),
       (∃ m : ℕ, ∀ᶠ n in (ultraFilter : Filter ℕ), E n ⊆ seq.A n ^ m) ∧
-      (∀ g : M.liftSubgroup, M.projL g ∈ C → g.1.1 ∈ ultraSet E) ∧
+      (∀ g : M.liftSubgroup, M.projL g ∈ C → g.val.val ∈ ultraSet E) ∧
       (∀ g : UltraGroup seq.G, g ∈ ultraSet E →
         ∃ (hg_bd : g ∈ seq.boundedSubgroup) (hg_G₀ : seq.proj ⟨g, hg_bd⟩ ∈ M.G₀),
           M.projL ⟨⟨g, hg_bd⟩, hg_G₀⟩ ∈ V) := by
@@ -381,12 +381,12 @@ theorem LieQuotient.exists_internal_nhd_sandwich {C V : Set M.L} (hC : IsCompact
     rw [pow_add]
     exact Set.mul_subset_mul hn (seq.hSprops i n).2.2.2
   · intro g hgC
-    have hprojC : seq.proj g.1 ∈ C_M := ⟨⟨seq.proj g.1, g.2⟩, hgC, rfl⟩
+    have hprojC : seq.proj g.val ∈ C_M := ⟨⟨seq.proj g.val, g.property⟩, hgC, rfl⟩
     rcases hC_B₀ hprojC with ⟨b, hb, hbp⟩
-    have hker : b⁻¹ * g.1 ∈ seq.kernelSubgroup := by
+    have hker : b⁻¹ * g.val ∈ seq.kernelSubgroup := by
       rw [← seq.proj_eq_one_iff, map_mul, map_inv, hbp, inv_mul_cancel]
-    have hgEq : g.1.1 = b.1 * (b⁻¹ * g.1).1 := by
-      change g.1.1 = b.1 * (b.1⁻¹ * g.1.1); group
+    have hgEq : g.val.val = b.val * (b⁻¹ * g.val).val := by
+      change g.val.val = b.val * (b.val⁻¹ * g.val.val); group
     rw [hgEq, ultraSet_mul]
     exact Set.mul_mem_mul hb (hker i)
   · intro g hg
@@ -404,7 +404,7 @@ theorem LieQuotient.exists_internal_nhd_sandwich {C V : Set M.L} (hC : IsCompact
       exact @hWO (seq.proj ⟨b, hb_bd⟩, seq.proj ⟨s, hs_bd⟩)
         ⟨hB₀_W hb, hiO ⟨⟨s, hs_bd⟩, hs, rfl⟩⟩
     rcases hproj_V with ⟨x, hxV, hxeq⟩
-    have hG₀ : seq.proj ⟨b * s, hbs_bd⟩ ∈ M.G₀ := hxeq ▸ x.2
+    have hG₀ : seq.proj ⟨b * s, hbs_bd⟩ ∈ M.G₀ := hxeq ▸ x.property
     refine ⟨hbs_bd, hG₀, ?_⟩
     rw [M.projL_apply]
     have hxEq : (⟨seq.proj ⟨b * s, hbs_bd⟩, hG₀⟩ : M.G₀) = x := Subtype.ext hxeq.symm
@@ -443,7 +443,7 @@ structure LieSandwich (M : LieQuotient seq) where
   B_props : ∀ᶠ n in (ultraFilter : Filter ℕ),
     (B n).Finite ∧ (1 : seq.G n) ∈ B n ∧ (B n)⁻¹ = B n
   /-- Lower sandwich: `M.projL g ∈ Uin → g ∈ B*`. -/
-  mem_ultraSet_B_of_mem_Uin : ∀ g : M.liftSubgroup, M.projL g ∈ Uin → g.1.1 ∈ ultraSet B
+  mem_ultraSet_B_of_mem_Uin : ∀ g : M.liftSubgroup, M.projL g ∈ Uin → g.val.val ∈ ultraSet B
   /-- Upper sandwich: `g ∈ B* → g ∈ M.liftSubgroup ∧ M.projL g ∈ Uout`. -/
   mem_Uout_of_mem_ultraSet_B : ∀ g : UltraGroup seq.G, g ∈ ultraSet B →
     ∃ (hg_bd : g ∈ seq.boundedSubgroup) (hg_G₀ : seq.proj ⟨g, hg_bd⟩ ∈ M.G₀),
@@ -461,14 +461,14 @@ theorem LieQuotient.exists_ncard_le_of_finset_cover {E B : ∀ n, Set (seq.G n)}
     {F : Finset seq.boundedSubgroup}
     (hEfin : ∀ᶠ n in (ultraFilter : Filter ℕ), (E n).Finite)
     (hBfin : ∀ᶠ n in (ultraFilter : Filter ℕ), (B n).Finite)
-    (hcov : ultraSet E ⊆ ⋃ x ∈ F, x.1 • ultraSet B) :
+    (hcov : ultraSet E ⊆ ⋃ x ∈ F, x.val • ultraSet B) :
     ∀ᶠ n in (ultraFilter : Filter ℕ),
       ((E n).ncard : ℝ) ≤ ((F.card : ℝ) + 1) * ((B n).ncard : ℝ) := by
   classical
   let rep : seq.boundedSubgroup → ∀ n, seq.G n :=
-    fun x ↦ Classical.choose (UltraGroup.mk_surjective x.1)
-  have hrep : ∀ x, UltraGroup.mk (rep x) = x.1 :=
-    fun x ↦ Classical.choose_spec (UltraGroup.mk_surjective x.1)
+    fun x ↦ Classical.choose (UltraGroup.mk_surjective x.val)
+  have hrep : ∀ x, UltraGroup.mk (rep x) = x.val :=
+    fun x ↦ Classical.choose_spec (UltraGroup.mk_surjective x.val)
   have hcov_u : ultraSet E ⊆ ultraSet (fun n ↦ ⋃ x ∈ F, rep x n • B n) := by
     rw [ultraSet_iUnion_finset]
     refine hcov.trans ?_
@@ -547,7 +547,7 @@ theorem LieQuotient.exists_lieSandwich {W : Set seq.Model} (hWo : IsOpen W)
     refine ⟨hfin.subset hsub, h1n, ?_⟩
     ext x
     simp only [B, Set.mem_inv, Set.mem_union, inv_inv, or_comm]
-  have hB_in : ∀ g : M.liftSubgroup, M.projL g ∈ U_in → g.1.1 ∈ ultraSet B := fun g hg ↦ by
+  have hB_in : ∀ g : M.liftSubgroup, M.projL g ∈ U_in → g.val.val ∈ ultraSet B := fun g hg ↦ by
     rw [hB_u]
     exact Or.inl (hE₀_in g hg)
   have hB_out : ∀ g : UltraGroup seq.G, g ∈ ultraSet B →
@@ -586,7 +586,7 @@ theorem LieQuotient.exists_lieSandwich {W : Set seq.Model} (hWo : IsOpen W)
     have hmem : seq.proj ⟨g, hbd⟩ ∈ (Subtype.val : M.G₀ → seq.Model) '' (M.q ⁻¹' interior U_in) :=
       hi_in ⟨⟨g, hbd⟩, hg, rfl⟩
     rcases hmem with ⟨x, hx, hxeq⟩
-    have hG₀ : seq.proj ⟨g, hbd⟩ ∈ M.G₀ := hxeq ▸ x.2
+    have hG₀ : seq.proj ⟨g, hbd⟩ ∈ M.G₀ := hxeq ▸ x.property
     refine hB_in ⟨⟨g, hbd⟩, hG₀⟩ ?_
     rw [M.projL_apply]
     have hxEq : (⟨seq.proj ⟨g, hbd⟩, hG₀⟩ : M.G₀) = x := Subtype.ext hxeq.symm
@@ -598,7 +598,7 @@ theorem LieQuotient.exists_lieSandwich {W : Set seq.Model} (hWo : IsOpen W)
     refine ⟨(Fk.card : ℝ) + 1, by positivity, ?_⟩
     have hEfin : ∀ᶠ n in (ultraFilter : Filter ℕ), (B n ^ k).Finite :=
       hB_props.mono fun n hn ↦ by rw [← cayleyBall_def]; exact finite_cayleyBall hn.1 k
-    have hcov_u : ultraSet (fun n ↦ B n ^ k) ⊆ ⋃ x ∈ Fk, x.1 • ultraSet B := by
+    have hcov_u : ultraSet (fun n ↦ B n ^ k) ⊆ ⋃ x ∈ Fk, x.val • ultraSet B := by
       rw [ultraSet_pow]
       have hpow_A : (ultraSet B) ^ k ⊆ (ultraSet seq.A) ^ (k * m₀) := by
         rw [mul_comm, pow_mul]
@@ -615,9 +615,9 @@ theorem LieQuotient.exists_lieSandwich {W : Set seq.Model} (hWo : IsOpen W)
     classical
     obtain ⟨FX, hFXA, hFXcov⟩ := seq.exists_finset_cover_ultraSet_A hV_in_nhds
     let rep : seq.boundedSubgroup → ∀ n, seq.G n :=
-      fun x ↦ Classical.choose (UltraGroup.mk_surjective x.1)
-    have hrep : ∀ x, UltraGroup.mk (rep x) = x.1 :=
-      fun x ↦ Classical.choose_spec (UltraGroup.mk_surjective x.1)
+      fun x ↦ Classical.choose (UltraGroup.mk_surjective x.val)
+    have hrep : ∀ x, UltraGroup.mk (rep x) = x.val :=
+      fun x ↦ Classical.choose_spec (UltraGroup.mk_surjective x.val)
     have hrepA : ∀ x ∈ FX, ∀ᶠ n in (ultraFilter : Filter ℕ), rep x n ∈ seq.A n := fun x hx ↦ by
       have h := hFXA x hx
       rwa [← hrep x, mem_ultraSet_mk] at h
@@ -632,8 +632,8 @@ theorem LieQuotient.exists_lieSandwich {W : Set seq.Model} (hWo : IsOpen W)
         rw [map_mul, map_inv]
         have hEq' : seq.proj x * (y : seq.Model) = seq.proj ⟨a, ha_bd⟩ := hEq
         rw [← hEq', inv_mul_cancel_left]
-      have hdiff_G₀ : seq.proj (x⁻¹ * ⟨a, ha_bd⟩) ∈ M.G₀ := hdiff_proj ▸ y.2
-      have hdiff_B : (x⁻¹ * ⟨a, ha_bd⟩).1 ∈ ultraSet B := by
+      have hdiff_G₀ : seq.proj (x⁻¹ * ⟨a, ha_bd⟩) ∈ M.G₀ := hdiff_proj ▸ y.property
+      have hdiff_B : (x⁻¹ * ⟨a, ha_bd⟩).val ∈ ultraSet B := by
         refine hB_in ⟨x⁻¹ * ⟨a, ha_bd⟩, hdiff_G₀⟩ ?_
         rw [M.projL_apply]
         have hyEq : (⟨seq.proj (x⁻¹ * ⟨a, ha_bd⟩), hdiff_G₀⟩ : M.G₀) = y :=
@@ -642,8 +642,8 @@ theorem LieQuotient.exists_lieSandwich {W : Set seq.Model} (hWo : IsOpen W)
         exact interior_subset hy
       refine Set.mem_iUnion₂.mpr ⟨x, hxFX, ?_⟩
       rw [ultraSet_smul, hrep x]
-      refine ⟨(x⁻¹ * ⟨a, ha_bd⟩).1, hdiff_B, ?_⟩
-      change x.1 * (x.1⁻¹ * a) = a
+      refine ⟨(x⁻¹ * ⟨a, ha_bd⟩).val, hdiff_B, ?_⟩
+      change x.val * (x.val⁻¹ * a) = a
       group
     have hAcov_ae : ∀ᶠ n in (ultraFilter : Filter ℕ), seq.A n ⊆ ⋃ x ∈ FX, rep x n • B n :=
       ultraSet_subset_iff.mp hAcov_u
@@ -679,8 +679,8 @@ theorem LieQuotient.exists_lieSandwich_subset_pow_four
   rcases interior_subset hnb2 with ⟨s, hs, hseq⟩
   have hker_g : s⁻¹ * ⟨g, hbd⟩ ∈ seq.kernelSubgroup := by
     rw [← seq.proj_eq_one_iff, map_mul, map_inv, hseq, inv_mul_cancel]
-  have hgEq : g = s.1 * (s⁻¹ * ⟨g, hbd⟩).1 := by
-    change g = s.1 * (s.1⁻¹ * g); group
+  have hgEq : g = s.val * (s⁻¹ * ⟨g, hbd⟩).val := by
+    change g = s.val * (s.val⁻¹ * g); group
   have hS1 : g ∈ ultraSet (seq.S 1) := by
     rw [hgEq]
     exact seq.ultraSet_S_sq_subset 1 (by rw [sq]; exact Set.mul_mem_mul hs (hker_g 2))
@@ -705,30 +705,30 @@ private theorem exists_level_step_approx {K_h : Set M.L} (hKc : IsCompact K_h) {
     ∃ (E : Fin N → ∀ n, Set (seq.G n)) (m_E : ℕ),
       (∀ j : Fin N, ∀ᶠ n in (ultraFilter : Filter ℕ), E j n ⊆ seq.A n ^ m_E) ∧
       (∀ (j : Fin N) (g : M.liftSubgroup),
-        (((j.1 : ℝ) + 1) / (N : ℝ) ≤ h_L (M.projL g) → g.1.1 ∈ ultraSet (E j))) ∧
+        (((j.val : ℝ) + 1) / (N : ℝ) ≤ h_L (M.projL g) → g.val.val ∈ ultraSet (E j))) ∧
       (∀ (j : Fin N) (g : UltraGroup seq.G), g ∈ ultraSet (E j) →
         ∃ (hg_bd : g ∈ seq.boundedSubgroup) (hg_G₀ : seq.proj ⟨g, hg_bd⟩ ∈ M.G₀),
-          (j.1 : ℝ) / (N : ℝ) < h_L (M.projL ⟨⟨g, hg_bd⟩, hg_G₀⟩)) := by
+          (j.val : ℝ) / (N : ℝ) < h_L (M.projL ⟨⟨g, hg_bd⟩, hg_G₀⟩)) := by
   have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
   have hstep : ∀ j : Fin N, ∃ (Ej : ∀ n, Set (seq.G n)) (mj : ℕ),
       (∀ᶠ n in (ultraFilter : Filter ℕ), Ej n ⊆ seq.A n ^ mj) ∧
       (∀ g : M.liftSubgroup,
-        ((j.1 : ℝ) + 1) / (N : ℝ) ≤ h_L (M.projL g) → g.1.1 ∈ ultraSet Ej) ∧
+        ((j.val : ℝ) + 1) / (N : ℝ) ≤ h_L (M.projL g) → g.val.val ∈ ultraSet Ej) ∧
       (∀ g : UltraGroup seq.G, g ∈ ultraSet Ej →
         ∃ (hg_bd : g ∈ seq.boundedSubgroup) (hg_G₀ : seq.proj ⟨g, hg_bd⟩ ∈ M.G₀),
-          (j.1 : ℝ) / (N : ℝ) < h_L (M.projL ⟨⟨g, hg_bd⟩, hg_G₀⟩)) := fun j ↦ by
-    let Cj : Set M.L := {y : M.L | ((j.1 : ℝ) + 1) / (N : ℝ) ≤ h_L y}
-    let Vj : Set M.L := {y : M.L | (j.1 : ℝ) / (N : ℝ) < h_L y}
+          (j.val : ℝ) / (N : ℝ) < h_L (M.projL ⟨⟨g, hg_bd⟩, hg_G₀⟩)) := fun j ↦ by
+    let Cj : Set M.L := {y : M.L | ((j.val : ℝ) + 1) / (N : ℝ) ≤ h_L y}
+    let Vj : Set M.L := {y : M.L | (j.val : ℝ) / (N : ℝ) < h_L y}
     have hCj_sub_K : Cj ⊆ K_h := fun y hy ↦ by
       by_contra hnot
       have h0 : h_L y = 0 := hh_supp y hnot
-      have hpos : (0 : ℝ) < ((j.1 : ℝ) + 1) / (N : ℝ) := by positivity
-      linarith [show ((j.1 : ℝ) + 1) / (N : ℝ) ≤ 0 from h0 ▸ hy]
+      have hpos : (0 : ℝ) < ((j.val : ℝ) + 1) / (N : ℝ) := by positivity
+      linarith [show ((j.val : ℝ) + 1) / (N : ℝ) ≤ 0 from h0 ▸ hy]
     have hCj_closed : IsClosed Cj := isClosed_Ici.preimage hhc
     have hCj_comp : IsCompact Cj := hKc.of_isClosed_subset hCj_closed hCj_sub_K
     have hVj_open : IsOpen Vj := isOpen_Ioi.preimage hhc
     have hCV : Cj ⊆ Vj := fun y hy ↦ by
-      have hlt : (j.1 : ℝ) / (N : ℝ) < ((j.1 : ℝ) + 1) / (N : ℝ) :=
+      have hlt : (j.val : ℝ) / (N : ℝ) < ((j.val : ℝ) + 1) / (N : ℝ) :=
         div_lt_div_of_pos_right (by linarith) hNpos
       exact lt_of_lt_of_le hlt hy
     obtain ⟨Ej, ⟨mj, hmj⟩, hCin, hVout⟩ := M.exists_internal_nhd_sandwich hCj_comp hVj_open hCV
@@ -755,12 +755,12 @@ theorem LieQuotient.exists_internal_transfer {K_h V_h : Set M.L} (hKc : IsCompac
           M.projL ⟨⟨g, hg_bd⟩, hg_G₀⟩ ∈ V_h) ∧
       (∀ n x, 0 ≤ h n x ∧ h n x ≤ 1) ∧
       (∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x, x ∉ E_base n → h n x = 0) ∧
-      (∀ g : M.liftSubgroup, ∀ x_g : ∀ n, seq.G n, UltraGroup.mk x_g = g.1.1 →
+      (∀ g : M.liftSubgroup, ∀ x_g : ∀ n, seq.G n, UltraGroup.mk x_g = g.val.val →
         Tendsto (fun n ↦ h n (x_g n)) (ultraFilter : Filter ℕ) (𝓝 (h_L (M.projL g)))) ∧
       (∀ ε : ℝ, 0 < ε → ∃ (W : Set M.L) (Z : ∀ n, Set (seq.G n)) (mZ : ℕ),
         W ∈ 𝓝 (1 : M.L) ∧
         (∀ᶠ n in (ultraFilter : Filter ℕ), Z n ⊆ seq.A n ^ mZ) ∧
-        (∀ g : M.liftSubgroup, M.projL g ∈ W → g.1.1 ∈ ultraSet Z) ∧
+        (∀ g : M.liftSubgroup, M.projL g ∈ W → g.val.val ∈ ultraSet Z) ∧
         (∀ᶠ n in (ultraFilter : Filter ℕ), ∀ x : seq.G n, ∀ z ∈ Z n,
           |h n (x * z) - h n x| ≤ ε)) := by
   classical
@@ -771,10 +771,10 @@ theorem LieQuotient.exists_internal_transfer {K_h V_h : Set M.L} (hKc : IsCompac
   have hlevel : ∀ k : ℕ, ∃ (E : Fin (k + 1) → ∀ n, Set (seq.G n)) (m_E : ℕ),
       (∀ j : Fin (k + 1), ∀ᶠ n in (ultraFilter : Filter ℕ), E j n ⊆ seq.A n ^ m_E) ∧
       (∀ (j : Fin (k + 1)) (g : M.liftSubgroup),
-        (((j.1 : ℝ) + 1) / ((k + 1 : ℕ) : ℝ) ≤ h_L (M.projL g) → g.1.1 ∈ ultraSet (E j))) ∧
+        (((j.val : ℝ) + 1) / ((k + 1 : ℕ) : ℝ) ≤ h_L (M.projL g) → g.val.val ∈ ultraSet (E j))) ∧
       (∀ (j : Fin (k + 1)) (g : UltraGroup seq.G), g ∈ ultraSet (E j) →
         ∃ (hg_bd : g ∈ seq.boundedSubgroup) (hg_G₀ : seq.proj ⟨g, hg_bd⟩ ∈ M.G₀),
-          (j.1 : ℝ) / ((k + 1 : ℕ) : ℝ) < h_L (M.projL ⟨⟨g, hg_bd⟩, hg_G₀⟩)) := fun k ↦
+          (j.val : ℝ) / ((k + 1 : ℕ) : ℝ) < h_L (M.projL ⟨⟨g, hg_bd⟩, hg_G₀⟩)) := fun k ↦
     exists_level_step_approx M hKc hhc hh_supp (k + 1) (Nat.succ_pos k)
   choose E_lvl m_lvl hE_lvl_pow hE_lvl_in hE_lvl_out using hlevel
   let hStep : ℕ → ∀ n, seq.G n → ℝ := fun k n x ↦
@@ -803,12 +803,12 @@ theorem LieQuotient.exists_internal_transfer {K_h V_h : Set M.L} (hKc : IsCompac
     have hyK : M.projL ⟨⟨g, hbd⟩, hG₀⟩ ∈ K_h := by
       by_contra hnot
       have h0 : h_L (M.projL ⟨⟨g, hbd⟩, hG₀⟩) = 0 := hh_supp _ hnot
-      have hnn : (0 : ℝ) ≤ (j.1 : ℝ) / ((k + 1 : ℕ) : ℝ) := by positivity
+      have hnn : (0 : ℝ) ≤ (j.val : ℝ) / ((k + 1 : ℕ) : ℝ) := by positivity
       linarith
     exact hE_base_in ⟨⟨g, hbd⟩, hG₀⟩ hyK
   -- Pointwise accuracy of hStep k on M.liftSubgroup: |hStep k n (x n) - h_L y| ≤ 1 / (k + 1) a.e.
   have hStep_acc : ∀ (k : ℕ) (g : M.liftSubgroup) (xg : ∀ n, seq.G n),
-      UltraGroup.mk xg = g.1.1 →
+      UltraGroup.mk xg = g.val.val →
       ∀ᶠ n in (ultraFilter : Filter ℕ),
         |hStep k n (xg n) - h_L (M.projL g)| ≤ 1 / ((k + 1 : ℕ) : ℝ) := fun k g xg hxg ↦ by
     set N : ℕ := k + 1
@@ -816,22 +816,22 @@ theorem LieQuotient.exists_internal_transfer {K_h V_h : Set M.L} (hKc : IsCompac
     set t : ℝ := h_L (M.projL g)
     have ht01 : 0 ≤ t ∧ t ≤ 1 := hh01 (M.projL g)
     have hlow_ev : ∀ᶠ n in (ultraFilter : Filter ℕ),
-        ∀ j : Fin N, ((j.1 : ℝ) + 1) / (N : ℝ) ≤ t → xg n ∈ E_lvl k j n := by
+        ∀ j : Fin N, ((j.val : ℝ) + 1) / (N : ℝ) ≤ t → xg n ∈ E_lvl k j n := by
       rw [Filter.eventually_all]
       intro j
-      by_cases hle : ((j.1 : ℝ) + 1) / (N : ℝ) ≤ t
+      by_cases hle : ((j.val : ℝ) + 1) / (N : ℝ) ≤ t
       · have hmem : UltraGroup.mk xg ∈ ultraSet (E_lvl k j) :=
           hxg.symm ▸ hE_lvl_in k j g hle
         exact hmem.mono fun n hn _ ↦ hn
       · exact Filter.Eventually.of_forall fun _ h ↦ (hle h).elim
     have hhigh_ev : ∀ᶠ n in (ultraFilter : Filter ℕ),
-        ∀ j : Fin N, t ≤ (j.1 : ℝ) / (N : ℝ) → xg n ∉ E_lvl k j n := by
+        ∀ j : Fin N, t ≤ (j.val : ℝ) / (N : ℝ) → xg n ∉ E_lvl k j n := by
       rw [Filter.eventually_all]
       intro j
-      by_cases hle : t ≤ (j.1 : ℝ) / (N : ℝ)
+      by_cases hle : t ≤ (j.val : ℝ) / (N : ℝ)
       · have hnot : UltraGroup.mk xg ∉ ultraSet (E_lvl k j) := fun hmem ↦ by
-          obtain ⟨hbd, hG₀, hlt⟩ := hE_lvl_out k j g.1.1 (hxg ▸ hmem)
-          have heq : (⟨⟨g.1.1, hbd⟩, hG₀⟩ : M.liftSubgroup) = g := Subtype.ext (Subtype.ext rfl)
+          obtain ⟨hbd, hG₀, hlt⟩ := hE_lvl_out k j g.val.val (hxg ▸ hmem)
+          have heq : (⟨⟨g.val.val, hbd⟩, hG₀⟩ : M.liftSubgroup) = g := Subtype.ext (Subtype.ext rfl)
           rw [heq] at hlt
           linarith
         have hev : ∀ᶠ n in (ultraFilter : Filter ℕ), xg n ∉ E_lvl k j n :=
@@ -849,37 +849,37 @@ theorem LieQuotient.exists_internal_transfer {K_h V_h : Set M.L} (hKc : IsCompac
     have hm_le_N : m ≤ N := by
       have hNt_le : (N : ℝ) * t ≤ (N : ℝ) := by nlinarith [ht01.2]
       exact_mod_cast hm_le.trans hNt_le
-    have hlow_sub : (Finset.univ.filter fun j : Fin N ↦ j.1 < m) ⊆ S_on := fun j hj ↦ by
-      have hjm : j.1 < m := (Finset.mem_filter.mp hj).2
-      have hle : ((j.1 : ℝ) + 1) / (N : ℝ) ≤ t := by
+    have hlow_sub : (Finset.univ.filter fun j : Fin N ↦ j.val < m) ⊆ S_on := fun j hj ↦ by
+      have hjm : j.val < m := (Finset.mem_filter.mp hj).2
+      have hle : ((j.val : ℝ) + 1) / (N : ℝ) ≤ t := by
         rw [div_le_iff₀ hNpos]
-        have h1 : (j.1 + 1 : ℕ) ≤ m := hjm
-        have h2 : ((j.1 : ℝ) + 1) ≤ (m : ℝ) := by exact_mod_cast h1
+        have h1 : (j.val + 1 : ℕ) ≤ m := hjm
+        have h2 : ((j.val : ℝ) + 1) ≤ (m : ℝ) := by exact_mod_cast h1
         linarith
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ j, hlow j hle⟩
     have hcard_low : m ≤ S_on.card := by
-      have h1 : (Finset.univ.filter fun j : Fin N ↦ j.1 < m).card = m := by
-        have hbij : (Finset.univ.filter fun j : Fin N ↦ j.1 < m).card = (Finset.range m).card :=
-          Finset.card_bij (fun j _ ↦ j.1)
+      have h1 : (Finset.univ.filter fun j : Fin N ↦ j.val < m).card = m := by
+        have hbij : (Finset.univ.filter fun j : Fin N ↦ j.val < m).card = (Finset.range m).card :=
+          Finset.card_bij (fun j _ ↦ j.val)
             (fun j hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
             (fun _ _ _ _ h ↦ Fin.ext h)
             (fun a ha ↦ ⟨⟨a, lt_of_lt_of_le (Finset.mem_range.mp ha) hm_le_N⟩,
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp ha⟩, rfl⟩)
         rw [hbij, Finset.card_range]
       exact h1 ▸ Finset.card_le_card hlow_sub
-    have hhigh_sub : S_on ⊆ Finset.univ.filter fun j : Fin N ↦ j.1 < m + 1 := fun j hj ↦ by
+    have hhigh_sub : S_on ⊆ Finset.univ.filter fun j : Fin N ↦ j.val < m + 1 := fun j hj ↦ by
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ j, ?_⟩
       by_contra hge
       have hlt : (N : ℝ) * t < (m : ℝ) + 1 := Nat.lt_floor_add_one ((N : ℝ) * t)
-      have hjm : (m : ℝ) + 1 ≤ (j.1 : ℝ) := by exact_mod_cast Nat.le_of_not_lt hge
-      have hle : t ≤ (j.1 : ℝ) / (N : ℝ) := by
+      have hjm : (m : ℝ) + 1 ≤ (j.val : ℝ) := by exact_mod_cast Nat.le_of_not_lt hge
+      have hle : t ≤ (j.val : ℝ) / (N : ℝ) := by
         rw [le_div_iff₀ hNpos]; linarith
       exact hhigh j hle (Finset.mem_filter.mp hj).2
     have hcard_high : S_on.card ≤ m + 1 := by
-      calc S_on.card ≤ (Finset.univ.filter fun j : Fin N ↦ j.1 < m + 1).card :=
+      calc S_on.card ≤ (Finset.univ.filter fun j : Fin N ↦ j.val < m + 1).card :=
             Finset.card_le_card hhigh_sub
         _ ≤ (Finset.range (m + 1)).card := by
-            refine Finset.card_le_card_of_injOn (fun j : Fin N ↦ j.1)
+            refine Finset.card_le_card_of_injOn (fun j : Fin N ↦ j.val)
               (fun j hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
               (fun _ _ _ _ h ↦ Fin.ext h)
         _ = m + 1 := Finset.card_range (m + 1)
@@ -900,7 +900,7 @@ theorem LieQuotient.exists_internal_transfer {K_h V_h : Set M.L} (hKc : IsCompac
   have hequi_data : ∀ k : ℕ, ∃ (W : Set M.L) (Z : ∀ n, Set (seq.G n)) (mZ : ℕ),
       W ∈ 𝓝 (1 : M.L) ∧
       (∀ᶠ n in (ultraFilter : Filter ℕ), Z n ⊆ seq.A n ^ mZ) ∧
-      (∀ g : M.liftSubgroup, M.projL g ∈ W → g.1.1 ∈ ultraSet Z) ∧
+      (∀ g : M.liftSubgroup, M.projL g ∈ W → g.val.val ∈ ultraSet Z) ∧
       (∀ g : UltraGroup seq.G, g ∈ ultraSet Z →
         ∃ (hg_bd : g ∈ seq.boundedSubgroup) (hg_G₀ : seq.proj ⟨g, hg_bd⟩ ∈ M.G₀),
           ∀ y : M.L, |h_L (y * M.projL ⟨⟨g, hg_bd⟩, hg_G₀⟩) - h_L y| <
@@ -954,7 +954,7 @@ theorem LieQuotient.exists_internal_transfer {K_h V_h : Set M.L} (hKc : IsCompac
       rw [h0 (xn n) hboth.1, h0 (xn n * zn n) hboth.2, sub_self, abs_zero] at hgt_n
       have hpos : (0 : ℝ) < 3 / ((j + 1 : ℕ) : ℝ) := by positivity
       linarith
-    have hx_lift : ∃ gx : M.liftSubgroup, UltraGroup.mk xn = gx.1.1 := by
+    have hx_lift : ∃ gx : M.liftSubgroup, UltraGroup.mk xn = gx.val.val := by
       rcases Ultrafilter.eventually_or.mp hx_or with hxE | hxzE
       · obtain ⟨hbd, hG₀, -⟩ := hE_base_out (UltraGroup.mk xn) hxE
         exact ⟨⟨⟨UltraGroup.mk xn, hbd⟩, hG₀⟩, rfl⟩
@@ -971,7 +971,7 @@ theorem LieQuotient.exists_internal_transfer {K_h V_h : Set M.L} (hKc : IsCompac
     let gz : M.liftSubgroup := ⟨⟨UltraGroup.mk zn, hz_bd⟩, hz_G₀⟩
     have hacc1 := hStep_acc k gx xn hgx
     have hacc2 := hStep_acc k (gx * gz) (fun n ↦ xn n * zn n)
-      (by change UltraGroup.mk xn * UltraGroup.mk zn = gx.1.1 * gz.1.1; rw [hgx])
+      (by change UltraGroup.mk xn * UltraGroup.mk zn = gx.val.val * gz.val.val; rw [hgx])
     have hbot : ∀ᶠ n in (ultraFilter : Filter ℕ), False :=
       (hgt.and (hacc1.and hacc2)).mono fun n ⟨hgt_n, h1, h2⟩ ↦ by
         have hLip := hz_Lip (M.projL gx)

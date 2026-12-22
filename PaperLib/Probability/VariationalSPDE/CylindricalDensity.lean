@@ -4,10 +4,11 @@ public import PaperLib.Probability.VariationalSPDE.CylindricalGrid
 
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
 import TauCeti.Data.Finset.Sort
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
-import TauCeti.Probability.Martingale.MaximalInequality.L2
+import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.MaximalInequality.Lp
 import TauCeti.Probability.Process.TimeAverage
-import TauCeti.Topology.Instances.Real.DyadicGrid
 
 /-!
 # Density of Elementary Cylindrical Integrands and Hilbert-Space Doob Maximal Bound
@@ -67,11 +68,12 @@ theorem hsStepApprox_isStronglyProgressiveOn (e : HilbertBasis κ ℝ U) (T : �
   · have hset : MeasurableSet[m]
         {p : Set.Iic t × Ω | (p.1 : ℝ) ∈ Set.Ioc (τ l : ℝ) (τ (l + 1) : ℝ)} :=
       measurableSet_Ioc.preimage (NNReal.continuous_coe.measurable.comp
-        (measurable_subtype_coe.comp measurable_fst))
+        (measurable_subtypeVal.comp measurable_fst))
     have hval : StronglyMeasurable[m]
         (fun p : Set.Iic t × Ω ↦ ∑ k ∈ F, (innerSL ℝ (e k)).smulRight (Ψ l p.2 (e k))) :=
       Finset.stronglyMeasurable_fun_sum F fun k hk ↦
-        ((ContinuousLinearMap.smulRightL ℝ U H (innerSL ℝ (e k))).continuous.comp_stronglyMeasurable
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ U H
+            (innerSL ℝ (e k))).continuous.comp_stronglyMeasurable
           ((hΨm l hl' k hk).mono (ℱ.mono hle))).comp_measurable measurable_snd
     have heq : (fun p : Set.Iic t × Ω ↦ (Set.Ioc (τ l : ℝ) (τ (l + 1) : ℝ)).indicator
           (fun _ ↦ ∑ k ∈ F, (innerSL ℝ (e k)).smulRight (Ψ l p.2 (e k))) (p.1 : ℝ)) =
@@ -88,7 +90,7 @@ theorem hsStepApprox_isStronglyProgressiveOn (e : HilbertBasis κ ℝ U) (T : �
       ext p
       rw [Pi.zero_apply, Set.indicator_of_notMem
         (fun (hp : (p.1 : ℝ) ∈ Set.Ioc (τ l : ℝ) (τ (l + 1) : ℝ)) ↦
-          hle ((NNReal.coe_le_coe.mp hp.1.le).trans p.1.2))]
+          hle ((NNReal.coe_le_coe.mp hp.1.le).trans p.1.property))]
     rw [hzero]
     exact stronglyMeasurable_zero
 
@@ -102,26 +104,26 @@ private lemma isStronglyProgressive_cutoff_inner {T : ℝ≥0} {Φ : ℝ≥0 →
   let m : MeasurableSpace (Set.Iic t × Ω) := Subtype.instMeasurableSpace.prod (ℱ t)
   have hmap : @Measurable (Set.Iic t × Ω) (Set.Iic (min t T) × Ω) m
       (Subtype.instMeasurableSpace.prod (ℱ (min t T)))
-      (fun p ↦ (⟨min p.1.1 T, min_le_min_right T p.1.2⟩, p.2)) := by
+      (fun p ↦ (⟨min p.1.val T, min_le_min_right T p.1.property⟩, p.2)) := by
     refine Measurable.prodMk ?_ ?_
-    · exact ((measurable_subtype_coe.comp measurable_fst).min measurable_const).subtype_mk
+    · exact ((measurable_subtypeVal.comp measurable_fst).min measurable_const).subtype_mk
     · exact measurable_snd.mono (MeasurableSpace.prod_mono le_rfl (ℱ.mono (min_le_left t T))) le_rfl
   have hbase : StronglyMeasurable[m]
-      (fun p : Set.Iic t × Ω ↦ ⟪Φ (min p.1.1 T) p.2 u, v⟫_ℝ) := by
-    have hcomm : (fun p : Set.Iic t × Ω ↦ ⟪Φ (min p.1.1 T) p.2 u, v⟫_ℝ) =
-        fun p : Set.Iic t × Ω ↦ innerSL ℝ v (Φ (min p.1.1 T) p.2 u) := by
+      (fun p : Set.Iic t × Ω ↦ ⟪Φ (min p.1.val T) p.2 u, v⟫_ℝ) := by
+    have hcomm : (fun p : Set.Iic t × Ω ↦ ⟪Φ (min p.1.val T) p.2 u, v⟫_ℝ) =
+        fun p : Set.Iic t × Ω ↦ innerSL ℝ v (Φ (min p.1.val T) p.2 u) := by
       ext p; simp only [innerSL_apply_apply]; exact real_inner_comm _ _
     rw [hcomm]
     exact ((innerSL ℝ v).continuous.comp
       (ContinuousLinearMap.apply ℝ H u).continuous).comp_stronglyMeasurable
       ((hΦ (min t T) (min_le_right t T)).comp_measurable hmap)
-  have hset : MeasurableSet[m] {p : Set.Iic t × Ω | p.1.1 ≤ T} :=
-    measurableSet_le (measurable_subtype_coe.comp measurable_fst) measurable_const
-  have heq : (fun p : Set.Iic t × Ω ↦ if p.1.1 ≤ T then ⟪Φ p.1.1 p.2 u, v⟫_ℝ else 0) =
-      Set.indicator {p : Set.Iic t × Ω | p.1.1 ≤ T}
-        (fun p : Set.Iic t × Ω ↦ ⟪Φ (min p.1.1 T) p.2 u, v⟫_ℝ) := by
+  have hset : MeasurableSet[m] {p : Set.Iic t × Ω | p.1.val ≤ T} :=
+    measurableSet_le (measurable_subtypeVal.comp measurable_fst) measurable_const
+  have heq : (fun p : Set.Iic t × Ω ↦ if p.1.val ≤ T then ⟪Φ p.1.val p.2 u, v⟫_ℝ else 0) =
+      Set.indicator {p : Set.Iic t × Ω | p.1.val ≤ T}
+        (fun p : Set.Iic t × Ω ↦ ⟪Φ (min p.1.val T) p.2 u, v⟫_ℝ) := by
     ext p
-    by_cases hp : p.1.1 ≤ T
+    by_cases hp : p.1.val ≤ T
     · simp only [Set.indicator, Set.mem_ofPred_eq, hp, ↓reduceIte, min_eq_left hp]
     · simp only [Set.indicator, Set.mem_ofPred_eq, hp, ↓reduceIte]
   rw [heq]
@@ -169,14 +171,6 @@ private lemma hilbertSchmidtNorm_sq_sub_truncOp {ιH : Type*}
     exact Finset.sum_congr rfl fun k hk ↦ by simp [hk]
   rw [Summable.tsum_sub (hL.summable_norm_sq_apply e) hsum_fin, htsum_F]
 
-omit [CompleteSpace H] [TopologicalSpace.SeparableSpace H] in
-private lemma hasSum_inner_sq_hilbertBasis {ιH : Type*} (b : HilbertBasis ιH ℝ H) (x : H) :
-    HasSum (fun j : ιH ↦ ⟪x, b j⟫_ℝ ^ 2) (‖x‖ ^ 2) := by
-  have h := (b.hasSum_repr x).mapL (innerSL ℝ x)
-  rw [innerSL_apply_apply, real_inner_self_eq_norm_sq] at h
-  refine h.congr_fun fun j ↦ ?_
-  rw [innerSL_apply_apply, inner_smul_right, b.repr_apply_apply, real_inner_comm, sq]
-
 private lemma exists_hsStepApprox_lt [IsFiniteMeasure P]
     (e : HilbertBasis κ ℝ U) (T : ℝ≥0) {Φ : ℝ≥0 → Ω → (U →L[ℝ] H)}
     (hΦ_prog : IsStronglyProgressiveOn ℱ T Φ)
@@ -214,7 +208,9 @@ private lemma exists_hsStepApprox_lt [IsFiniteMeasure P]
       linarith [h1.1]
     have hG_ex (k : κ) : ∃ Gk : Finset ιH,
         ‖L (e k)‖ ^ 2 - δ / (2 * ((F₀.card : ℝ) + 1)) < ∑ j ∈ Gk, ⟪L (e k), b j⟫_ℝ ^ 2 := by
-      have hsumH := hasSum_inner_sq_hilbertBasis b (L (e k))
+      have hsumH : HasSum (fun j : ιH ↦ ⟪L (e k), b j⟫_ℝ ^ 2) (‖L (e k)‖ ^ 2) :=
+        (b.hasSum_norm_inner_sq (L (e k))).congr_fun fun j ↦ by
+          rw [Real.norm_eq_abs, sq_abs, real_inner_comm]
       rw [HasSum, SummationFilter.unconditional_filter, Metric.tendsto_atTop] at hsumH
       have hpos : 0 < δ / (2 * ((F₀.card : ℝ) + 1)) := by positivity
       obtain ⟨Gk, hGk⟩ := hsumH _ hpos
@@ -270,7 +266,7 @@ private lemma exists_hsStepApprox_lt [IsFiniteMeasure P]
           (Φ p.1 p.2 - truncOp F G (Φ p.1 p.2)).hilbertSchmidtNorm ^ 2) =
         fun p : Set.Iic t × Ω ↦ (Φ p.1 p.2).hilbertSchmidtNorm ^ 2 -
           ∑ k ∈ F, ∑ j ∈ G, ⟪Φ p.1 p.2 (e k), b j⟫_ℝ ^ 2 := by
-      ext p; exact hilbertSchmidtNorm_sq_sub_truncOp e b F G (hΦ_hs p.1 (p.1.2.trans ht) p.2)
+      ext p; exact hilbertSchmidtNorm_sq_sub_truncOp e b F G (hΦ_hs p.1 (p.1.property.trans ht) p.2)
     rw [heq]
     exact (h1 t ht).sub (h2 t ht)
   have htrunc_le (F : Finset κ) (G : Finset ιH) (t : ℝ≥0) (ht : t ≤ T) (ω : Ω) :
@@ -431,7 +427,8 @@ private lemma exists_hsStepApprox_lt [IsFiniteMeasure P]
         ← h_real_comp]
       exact herr
     have h_int_sq : Integrable (fun q : ℝ × Ω ↦ h_real q ^ 2) (μT.prod P) := by
-      have hmem : MemLp h_real 2 (μT.prod P) := heq_eLp.trans ENNReal.ofReal_lt_top
+      have hmem : MemLp h_real 2 (μT.prod P) :=
+        (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (heq_eLp.trans ENNReal.ofReal_lt_top)
       simpa only [Real.norm_eq_abs, sq_abs] using
         (memLp_two_iff_integrable_sq_norm h_sm_real).mp hmem
     have h_int_lt : ∫ q, h_real q ^ 2 ∂(μT.prod P) < δ ^ 2 := by
@@ -973,101 +970,22 @@ end StepApproxDensity
 
 section HilbertDoobMaximal
 
-private def dyadicGridTime (T : ℝ≥0) (k j : ℕ) : ℝ≥0 :=
-  ((min j (2 ^ k) : ℕ) : ℝ≥0) * T / (2 : ℝ≥0) ^ k
-
-private lemma dyadicGridTime_mono (T : ℝ≥0) (k : ℕ) : Monotone (dyadicGridTime T k) :=
-  fun _ _ hij ↦ by dsimp [dyadicGridTime]; gcongr
-
-private lemma dyadicGridTime_le (T : ℝ≥0) (k j : ℕ) : dyadicGridTime T k j ≤ T := by
-  dsimp [dyadicGridTime]; rw [div_le_iff₀ (by positivity)]
-  simpa [mul_comm] using mul_le_mul_right
-    (by exact_mod_cast min_le_right j (2 ^ k) : ((min j (2 ^ k) : ℕ) : ℝ≥0) ≤ (2 : ℝ≥0) ^ k) T
-
-private lemma dyadicGridTime_last (T : ℝ≥0) (k : ℕ) : dyadicGridTime T k (2 ^ k) = T := by
-  dsimp [dyadicGridTime]
-  rw [min_self, Nat.cast_pow, Nat.cast_ofNat, mul_div_cancel_left₀ _ (by positivity)]
-
-private lemma dyadicGridTime_step (T : ℝ≥0) (k j : ℕ) :
-    dyadicGridTime T k j = dyadicGridTime T (k + 1) (2 * j) := by
-  dsimp [dyadicGridTime]
-  rw [pow_succ', Nat.mul_min_mul_left, Nat.cast_mul, Nat.cast_ofNat, pow_succ']
-  field_simp
-
-private lemma sSup_image_Iic_eq_iSup_partialSups {f : ℝ≥0 → ℝ} (hf : Continuous f) (T : ℝ≥0) :
-    sSup (f '' Set.Iic T) = ⨆ k : ℕ, partialSups (fun j ↦ f (dyadicGridTime T k j)) (2 ^ k) := by
-  have hIic : Set.Icc (0 : ℝ≥0) T = Set.Iic T := Set.Icc_bot
-  rw [← hIic]
-  have hbdd : BddAbove (f '' Icc 0 T) := (isCompact_Icc.image hf).bddAbove
-  have hle (k j : ℕ) : f (dyadicGridTime T k j) ≤ sSup (f '' Icc 0 T) :=
-    le_csSup hbdd ⟨dyadicGridTime T k j, ⟨zero_le, dyadicGridTime_le T k j⟩, rfl⟩
-  have hbdd_k : BddAbove
-      (range fun k : ℕ ↦ partialSups (fun j ↦ f (dyadicGridTime T k j)) (2 ^ k)) := by
-    refine ⟨sSup (f '' Icc 0 T), ?_⟩
-    rintro _ ⟨k, rfl⟩
-    dsimp only; rw [partialSups_apply]
-    exact sup'_le _ _ fun j _ ↦ hle k j
-  apply le_antisymm
-  · refine csSup_le ⟨f 0, 0, ⟨le_rfl, zero_le⟩, rfl⟩ ?_
-    rintro _ ⟨t, ht, rfl⟩
-    refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-    let t_real : Set.Icc (0 : ℝ) T := ⟨(t : ℝ), ⟨t.coe_nonneg, NNReal.coe_le_coe.mpr ht.2⟩⟩
-    have hcont : Continuous (fun x : Set.Icc (0 : ℝ) T ↦ f ⟨x.1, x.2.1⟩) :=
-      hf.comp (Continuous.subtype_mk continuous_subtype_val _)
-    obtain ⟨δ, hδ, hclose⟩ := Metric.continuousAt_iff.mp hcont.continuousAt ε hε
-    obtain ⟨x, hdist, hx_mem⟩ :=
-      Metric.dense_iff.mp (dense_iUnion_range_dyadicPoint T.coe_nonneg) t_real δ hδ
-    obtain ⟨k, j, rfl⟩ := Set.mem_iUnion.mp hx_mem
-    have hx_eq :
-        (⟨(dyadicPoint T.coe_nonneg k j).1, (dyadicPoint T.coe_nonneg k j).2.1⟩ : ℝ≥0) =
-        dyadicGridTime T k j := by
-      ext; dsimp [dyadicGridTime]; rw [min_eq_left (Nat.le_of_lt_succ j.isLt)]; push_cast
-      simp [coe_dyadicPoint, mul_div_assoc]
-    have hlt : |f (dyadicGridTime T k j) - f t| < ε := by
-      simpa only [Real.dist_eq, hx_eq, show (⟨t_real.1, t_real.2.1⟩ : ℝ≥0) = t by ext; rfl]
-        using hclose (Metric.mem_ball.mp hdist)
-    have hfj : f (dyadicGridTime T k j) ≤
-        ⨆ m : ℕ, partialSups (fun i ↦ f (dyadicGridTime T m i)) (2 ^ m) := by
-      refine le_trans ?_ (le_ciSup hbdd_k k)
-      rw [partialSups_apply]
-      exact Finset.le_sup' (f := fun i ↦ f (dyadicGridTime T k i))
-        (Finset.mem_Iic.mpr (Nat.le_of_lt_succ j.isLt))
-    linarith [(abs_lt.mp hlt).1]
-  · refine ciSup_le fun k ↦ ?_
-    rw [partialSups_apply]; exact sup'_le _ _ fun j _ ↦ hle k j
-
 /-- Stopping a martingale at a deterministic horizon `T` via `t ↦ min t T` preserves the
 martingale property. -/
 theorem martingale_comp_min_const {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [IsFiniteMeasure P]
     {ℱ : Filtration ℝ≥0 mΩ} {M : ℝ≥0 → Ω → E} (hM : Martingale M ℱ P) (T : ℝ≥0) :
     Martingale (fun t ω ↦ M (min t T) ω) ℱ P := by
-  refine ⟨fun t ↦ (hM.stronglyAdapted (min t T)).mono (ℱ.mono (min_le_left t T)),
-    fun s t hst ↦ ?_⟩
-  dsimp only
-  rcases le_total s T with hsT | hTs
-  · rw [min_eq_left hsT]
-    exact hM.condExp_ae_eq (le_min hst hsT)
-  · rw [min_eq_right hTs, min_eq_right (hTs.trans hst)]
-    exact EventuallyEq.of_eq (condExp_of_stronglyMeasurable (ℱ.le s)
-      ((hM.stronglyAdapted T).mono (ℱ.mono hTs)) (hM.integrable T))
+  have heq : (fun t ω ↦ M (min t T) ω) = fun t ↦ M (min T t) := by
+    ext t ω; rw [min_comm]
+  rw [heq]
+  exact hM.const_min T
 
 /-- Exact identity between `∫ ‖f‖ ^ 2 ∂P` and `(eLpNorm f 2 P).toReal ^ 2` for `f ∈ L²(P)`. -/
 theorem integral_norm_sq_eq_toReal_eLpNorm_sq {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [NormedAddCommGroup E] {f : Ω → E} (hf : MemLp f 2 P) :
-    ∫ ω, ‖f ω‖ ^ 2 ∂P = (eLpNorm f 2 P).toReal ^ 2 := by
-  have hint : Integrable (fun ω ↦ ‖f ω‖ ^ 2) P := hf.norm.integrable_sq
-  have hof : ENNReal.ofReal (∫ ω, ‖f ω‖ ^ 2 ∂P) = (eLpNorm f 2 P) ^ (2 : ℝ) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ ↦ sq_nonneg _),
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hf.aestronglyMeasurable]
-    simp only [ENNReal.toReal_ofNat, one_div]
-    rw [← ENNReal.rpow_mul, inv_mul_cancel₀ (by norm_num), ENNReal.rpow_one]
-    refine lintegral_congr fun ω ↦ ?_
-    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, ENNReal.rpow_two]
-  have hto := congrArg ENNReal.toReal hof
-  rw [ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ sq_nonneg _),
-    ENNReal.rpow_two, ENNReal.toReal_pow] at hto
-  exact hto
+    ∫ ω, ‖f ω‖ ^ 2 ∂P = (eLpNorm f 2 P).toReal ^ 2 :=
+  MeasureTheory.integral_norm_sq_eq_toReal_eLpNorm_sq hf.aestronglyMeasurable
 
 /-- Elementary Young-style bound for the difference of squares of two nonnegative reals. -/
 theorem abs_sq_sub_sq_le_young {a b d δ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hd : |a - b| ≤ d)
@@ -1093,73 +1011,37 @@ theorem memLp_and_integral_sq_sSup_norm_Iic_le {Ω E : Type*} {mΩ : MeasurableS
     (T : ℝ≥0) (hMT : MemLp (M T) 2 P) :
     MemLp (fun ω ↦ sSup ((fun t : ℝ≥0 ↦ ‖M t ω‖) '' Set.Iic T)) 2 P ∧
       ∫ ω, (sSup ((fun t : ℝ≥0 ↦ ‖M t ω‖) '' Set.Iic T)) ^ 2 ∂P ≤ 4 * ∫ ω, ‖M T ω‖ ^ 2 ∂P := by
-  let mGrid (k : ℕ) : ℕ := 2 ^ k
-  let g (k j : ℕ) (ω : Ω) : ℝ := ‖M (dyadicGridTime T k j) ω‖
-  let S (k : ℕ) : Ω → ℝ := partialSups (g k) (mGrid k)
-  let 𝒢 (k : ℕ) : Filtration ℕ mΩ :=
-    ⟨fun j ↦ ℱ (dyadicGridTime T k j), fun _ _ hij ↦ ℱ.mono (dyadicGridTime_mono T k hij),
-      fun _ ↦ ℱ.le _⟩
-  have hMk (k : ℕ) : Martingale (fun j ↦ M (dyadicGridTime T k j)) (𝒢 k) P :=
-    ⟨fun _ ↦ hM.stronglyAdapted _, fun _ _ hij ↦ hM.condExp_ae_eq (dyadicGridTime_mono T k hij)⟩
-  have hSk_eval (k : ℕ) (ω : Ω) : S k ω = partialSups (fun j ↦ g k j ω) (mGrid k) :=
-    Pi.partialSups_apply (g k) (mGrid k) ω
-  have hSk_nn (k : ℕ) (ω : Ω) : 0 ≤ S k ω := by
-    rw [hSk_eval]; exact (norm_nonneg _).trans (le_partialSups (fun j ↦ g k j ω) (mGrid k))
-  have hSk_props (k : ℕ) : StronglyMeasurable (S k) ∧ MemLp (S k) 2 P := by
-    dsimp only [S]; rw [partialSups_apply]
-    refine ⟨sup'_induction _ _ (fun _ hf _ hg ↦ hf.sup hg) fun j _ ↦
-        ((hM.stronglyAdapted (dyadicGridTime T k j)).mono (ℱ.le _)).norm,
-      sup'_induction _ _ (p := fun h ↦ MemLp h 2 P) (fun _ hf _ hg ↦ hf.sup hg) fun j hj ↦
-        (hMk k).norm.memLp_of_le (Finset.mem_Iic.mp hj) (.of_forall fun _ ↦ norm_nonneg _)
-          one_le_two (by simpa only [g, mGrid, dyadicGridTime_last] using hMT.norm)⟩
-  have hSk_bound (k : ℕ) : ∫ ω, S k ω ^ 2 ∂P ≤ 4 * ∫ ω, ‖M T ω‖ ^ 2 ∂P := by
-    simpa only [S, g, mGrid, dyadicGridTime_last] using
-      (hMk k).integral_sq_partialSups_norm_le (mGrid k)
-        (by simpa only [mGrid, dyadicGridTime_last] using hMT)
-  have hSk_mono (ω : Ω) : Monotone (fun k ↦ S k ω) := monotone_nat_of_le_succ fun k ↦ by
-    rw [hSk_eval k ω, hSk_eval (k + 1) ω, partialSups_apply, partialSups_apply]
-    refine sup'_le _ _ fun j hj ↦ ?_
-    dsimp only [g]; rw [dyadicGridTime_step T k j]
-    exact le_sup' (f := fun i ↦ ‖M (dyadicGridTime T (k + 1) i) ω‖)
-      (by simp only [Finset.mem_Iic, mGrid, pow_succ'] at hj ⊢; exact Nat.mul_le_mul_left 2 hj)
-  let S_lim (ω : Ω) : ℝ := sSup ((fun t : ℝ≥0 ↦ ‖M t ω‖) '' Set.Iic T)
-  have hae_tendsto : ∀ᵐ ω ∂P, Tendsto (fun k ↦ S k ω) atTop (𝓝 (S_lim ω)) := by
+  have hrc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ M u ω) (Set.Ioi t) t :=
+    hc.mono fun ω hω t _ ↦ hω.continuousAt.continuousWithinAt
+  have hae_eq : (fun ω ↦ (⨆ t ≤ T, ‖M t ω‖ₑ).toReal) =ᵐ[P]
+      fun ω ↦ sSup ((fun t : ℝ≥0 ↦ ‖M t ω‖) '' Set.Iic T) := by
     filter_upwards [hc] with ω hω
-    have heq (k : ℕ) : S k ω = partialSups (fun j ↦ ‖M (dyadicGridTime T k j) ω‖) (2 ^ k) :=
-      hSk_eval k ω
-    have hbdd_k : BddAbove (range fun k ↦ S k ω) := by
-      refine ⟨S_lim ω, ?_⟩; rintro _ ⟨k, rfl⟩; dsimp only; rw [heq k, partialSups_apply]
-      have hIic : IsCompact (Set.Iic T) := by rw [← Set.Icc_bot]; exact isCompact_Icc
-      exact sup'_le _ _ fun j _ ↦ le_csSup (hIic.image hω.norm).bddAbove
-        ⟨dyadicGridTime T k j, dyadicGridTime_le T k j, rfl⟩
-    rw [show S_lim ω = ⨆ k : ℕ, S k ω by
-      simp_rw [heq]; exact sSup_image_Iic_eq_iSup_partialSups hω.norm T]
-    exact tendsto_atTop_ciSup (hSk_mono ω) hbdd_k
-  have hS_aem : AEStronglyMeasurable S_lim P :=
-    aestronglyMeasurable_of_tendsto_ae atTop (fun k ↦ (hSk_props k).1.aestronglyMeasurable)
-      hae_tendsto
-  have hlint_le : ∫⁻ ω, ENNReal.ofReal (S_lim ω ^ 2) ∂P ≤
-      ENNReal.ofReal (4 * ∫ ω, ‖M T ω‖ ^ 2 ∂P) := by
-    have hae_sq : (fun ω ↦ ENNReal.ofReal (S_lim ω ^ 2)) =ᵐ[P]
-        fun ω ↦ ⨆ k : ℕ, ENNReal.ofReal (S k ω ^ 2) :=
-      hae_tendsto.mono fun ω hω ↦ tendsto_nhds_unique
-        (ENNReal.continuous_ofReal.continuousAt.tendsto.comp (hω.pow 2))
-        (tendsto_atTop_iSup fun i j hij ↦ ENNReal.ofReal_le_ofReal
-          (pow_le_pow_left₀ (hSk_nn i ω) (hSk_mono ω hij) 2))
-    rw [lintegral_congr_ae hae_sq, lintegral_iSup
-      (fun k ↦ ((hSk_props k).1.measurable.pow_const 2).ennreal_ofReal)
-      (fun i j hij ω ↦ ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (hSk_nn i ω) (hSk_mono ω hij) 2))]
-    exact iSup_le fun k ↦ by
-      rw [← ofReal_integral_eq_lintegral_ofReal (hSk_props k).2.integrable_sq
-        (.of_forall fun _ ↦ sq_nonneg _)]
-      exact ENNReal.ofReal_le_ofReal (hSk_bound k)
-  have hint_sq : Integrable (fun ω ↦ S_lim ω ^ 2) P :=
-    ⟨hS_aem.pow 2, (hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ sq_nonneg _)).mpr
-      (hlint_le.trans_lt ENNReal.ofReal_lt_top)⟩
-  refine ⟨(memLp_two_iff_integrable_sq hS_aem).mpr hint_sq, ?_⟩
-  rwa [← ENNReal.ofReal_le_ofReal_iff
-    (mul_nonneg (by norm_num) (integral_nonneg fun _ ↦ sq_nonneg _)),
-    ofReal_integral_eq_lintegral_ofReal hint_sq (.of_forall fun _ ↦ sq_nonneg _)]
+    have hIic : IsCompact (Set.Iic T) := by rw [← Set.Icc_bot]; exact isCompact_Icc
+    have hbdd : BddAbove ((fun t : ℝ≥0 ↦ ‖M t ω‖) '' Set.Iic T) := (hIic.image hω.norm).bddAbove
+    set S : ℝ := sSup ((fun t : ℝ≥0 ↦ ‖M t ω‖) '' Set.Iic T)
+    have hS_nn : 0 ≤ S :=
+      (norm_nonneg (M T ω)).trans (le_csSup hbdd ⟨T, le_rfl, rfl⟩)
+    have hle_ofReal : (⨆ t ≤ T, ‖M t ω‖ₑ) ≤ ENNReal.ofReal S :=
+      iSup₂_le fun t ht ↦ by
+        rw [← ofReal_norm]
+        exact ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨t, ht, rfl⟩)
+    have hne_top : (⨆ t ≤ T, ‖M t ω‖ₑ) ≠ ⊤ := (hle_ofReal.trans_lt ENNReal.ofReal_lt_top).ne
+    apply le_antisymm
+    · exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hle_ofReal).trans_eq
+        (ENNReal.toReal_ofReal hS_nn)
+    · refine csSup_le ⟨‖M T ω‖, T, le_rfl, rfl⟩ ?_
+      rintro _ ⟨t, ht, rfl⟩
+      dsimp only
+      rw [← ENNReal.toReal_ofReal (norm_nonneg (M t ω)), ofReal_norm]
+      exact ENNReal.toReal_mono hne_top (le_iSup₂_of_le t ht le_rfl)
+  refine ⟨(hM.memLp_toReal_iSup_eNorm hrc (by norm_num) ENNReal.ofNat_ne_top hMT).ae_eq hae_eq, ?_⟩
+  have hdoob := hM.integral_toReal_iSup_eNorm_rpow_le hrc (p := (2 : ℝ)) (by norm_num)
+    (by simpa only [ENNReal.ofReal_ofNat] using hMT)
+  have hcongr : (fun ω ↦ (⨆ t ≤ T, ‖M t ω‖ₑ).toReal ^ (2 : ℝ)) =ᵐ[P]
+      fun ω ↦ (sSup ((fun t : ℝ≥0 ↦ ‖M t ω‖) '' Set.Iic T)) ^ 2 :=
+    hae_eq.mono fun ω hω ↦ by dsimp only at hω ⊢; rw [Real.rpow_two, hω]
+  rw [integral_congr_ae hcongr] at hdoob
+  simpa only [show ((2 : ℝ) / (2 - 1)) ^ (2 : ℝ) = 4 by norm_num, Real.rpow_two] using hdoob
 
 end HilbertDoobMaximal
 end ProbabilityTheory

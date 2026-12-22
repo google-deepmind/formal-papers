@@ -68,6 +68,11 @@ strict chain `(12) < ((12) : (2)) = (6) < ((12) : (2)^∞) = (3) < ⊤`.
 * `Ideal.colon_span_twelve_span_two_int`, `Ideal.idealSaturation_span_twelve_span_two_int`,
   `Ideal.elemSaturation_span_twelve_two_int`, `Ideal.idealSaturation_span_three_span_two_int`,
   `Ideal.strict_chain_colon_idealSaturation_int`: concrete arithmetic witnesses on `ℤ`.
+
+## References
+
+* Violeta Leoreanu-Fotea, Ece Yetkin Celikel, Tarik Arabaci, Unsal Tekir, *Quasi sdf-absorbing
+  ideals in commutative rings*, arXiv:2605.05279 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Ideal
@@ -525,9 +530,9 @@ theorem idealSaturation_colon_of_fg (I : Ideal R) {J : Ideal R} (hJ : J.FG) :
   intro r hr
   classical
   obtain ⟨s, hs⟩ := hJ
-  have hgen (g : s) : ∃ n : ℕ, r * g.1 ∈ I.colon ((J ^ n : Ideal R) : Set R) := by
-    have hg : g.1 ∈ J := hs ▸ subset_span g.2
-    exact mem_idealSaturation_iff.mp (mem_colon_set_iff.mp hr g.1 hg)
+  have hgen (g : s) : ∃ n : ℕ, r * g.val ∈ I.colon ((J ^ n : Ideal R) : Set R) := by
+    have hg : g.val ∈ J := hs ▸ subset_span g.property
+    exact mem_idealSaturation_iff.mp (mem_colon_set_iff.mp hr g.val hg)
   choose n hn using hgen
   let N : ℕ := s.attach.sup n
   have hrN : r ∈ (I.colon ((J ^ N : Ideal R) : Set R)).colon (J : Set R) := by
@@ -596,14 +601,14 @@ theorem map_algebraMap_colon_of_fg (M : Submonoid R) (S : Type*) [CommSemiring S
   · classical
     obtain ⟨a, u, rfl⟩ := IsLocalization.exists_mk'_eq M x
     obtain ⟨s, hs⟩ := hJ
-    have hgen (g : s) : ∃ t ∈ M, t * (g.1 * a) ∈ I := by
-      have hgJ : algebraMap R S g.1 ∈ J.map (algebraMap R S) :=
-        mem_map_of_mem (algebraMap R S) (hs ▸ subset_span g.2)
-      have hmul : algebraMap R S g.1 * IsLocalization.mk' S a u ∈ I.map (algebraMap R S) := by
+    have hgen (g : s) : ∃ t ∈ M, t * (g.val * a) ∈ I := by
+      have hgJ : algebraMap R S g.val ∈ J.map (algebraMap R S) :=
+        mem_map_of_mem (algebraMap R S) (hs ▸ subset_span g.property)
+      have hmul : algebraMap R S g.val * IsLocalization.mk' S a u ∈ I.map (algebraMap R S) := by
         rw [mul_comm]
         exact mem_colon_set_iff.mp hx _ hgJ
       rw [IsLocalization.mul_mk'_eq_mk'_of_mul] at hmul
-      exact (IsLocalization.mk'_mem_map_algebraMap_iff M S I (g.1 * a) u).mp hmul
+      exact (IsLocalization.mk'_mem_map_algebraMap_iff M S I (g.val * a) u).mp hmul
     choose t htM htg using hgen
     let v : R := ∏ g ∈ s.attach, t g
     have hvM : v ∈ M := M.prod_mem fun g _ ↦ htM g
@@ -612,8 +617,8 @@ theorem map_algebraMap_colon_of_fg (M : Submonoid R) (S : Type*) [CommSemiring S
       intro b hb
       let g : s := ⟨b, hb⟩
       obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem t (Finset.mem_attach s g)
-      have heq : (v * a) • b = c * (t g * (g.1 * a)) := by
-        change ((∏ i ∈ s.attach, t i) * a) * g.1 = c * (t g * (g.1 * a))
+      have heq : (v * a) • b = c * (t g * (g.val * a)) := by
+        change ((∏ i ∈ s.attach, t i) * a) * g.val = c * (t g * (g.val * a))
         rw [hc]
         ring
       rw [heq]

@@ -59,6 +59,11 @@ establish four main consequences for infinite matroids:
   `Matroid.exists_finitary_not_cofinitary_cofinitary_not_finitary_common_isBase`: one-sided wave
   sharpness witness on `[Nontrivial α]` and mixed non-cofinitary / non-finitary infinite common-base
   witness on `ℕ ⊕ ℕ`.
+
+## References
+
+* Attila Joó, *Proof of Nash-Williams' Intersection Conjecture for countable matroids*,
+  arXiv:1912.13253 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

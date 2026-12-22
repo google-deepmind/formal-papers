@@ -35,6 +35,11 @@ spaces `EuclideanSpace ℝ ι` via the Gaussian Cramér–Wold device in
   `ProbabilityTheory.tendstoInDistribution_inv_sqrt_smul_sum_Icc_of_isMDependentProcess`.
 * `ProbabilityTheory.exists_nontrivial_multivariateMDependentCLT_witness`,
   `ProbabilityTheory.exists_nontrivial_multivariate_nonGaussian_without_mDependence`.
+
+## References
+
+* Colin Gallagher, Rebecca Killick, Robert Lund, Xueheng Shi, *Autocovariance Estimation in the
+  Presence of Changepoints*, arXiv:2102.10669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

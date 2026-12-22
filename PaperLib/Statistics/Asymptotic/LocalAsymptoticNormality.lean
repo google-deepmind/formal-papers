@@ -203,12 +203,10 @@ theorem of_tendstoInDistribution {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measu
     (hrem : ∀ h : EuclideanSpace ℝ I₀, ∀ ε > 0,
       Tendsto (fun i ↦ (P i θ₀).real
         {ω | ε ≤ |Λ i h ω - (⟪h, Δ i ω⟫ - (1 / 2) * ⟪h, I₀_mat.toEuclideanLin h⟫)|}) l (𝓝 0)) :
-    HasLAN l P θ₀ r Δ Λ I₀_mat := by
-  have hpm : (⟨P'.map Z, inferInstance⟩ : ProbabilityMeasure (EuclideanSpace ℝ I₀)) =
-      ⟨(multivariateGaussian 0 I₀_mat).map id, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hZ_law.map_eq.trans Measure.map_id.symm)
-  exact ⟨hI₀, hr_pos, hr_top,
-    ⟨hΔ_dist.forall_aemeasurable, aemeasurable_id, hpm ▸ hΔ_dist.tendsto⟩,
+    HasLAN l P θ₀ r Δ Λ I₀_mat :=
+  ⟨hI₀, hr_pos, hr_top,
+    hΔ_dist.congr_map hΔ_dist.forall_aemeasurable aemeasurable_id
+      (Eventually.of_forall fun _ ↦ rfl) (hZ_law.map_eq.trans Measure.map_id.symm),
     hΔ_meas, hΛ_meas, hac, hrn, hrem⟩
 
 /-- Transfer central score convergence in `HasLAN` to any target `Z` with law
@@ -217,12 +215,9 @@ theorem tendstoInDistribution_score {Ω' : Type*} [MeasurableSpace Ω'] {P' : Me
     [IsProbabilityMeasure P'] {Z : Ω' → EuclideanSpace ℝ I₀}
     (hLAN : HasLAN l P θ₀ r Δ Λ I₀_mat)
     (hZ_law : HasLaw Z (multivariateGaussian 0 I₀_mat) P') :
-    TendstoInDistribution Δ l Z (fun i ↦ P i θ₀) P' := by
-  have hpm : (⟨(multivariateGaussian 0 I₀_mat).map id, inferInstance⟩ :
-      ProbabilityMeasure (EuclideanSpace ℝ I₀)) = ⟨P'.map Z, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (Measure.map_id.trans hZ_law.map_eq.symm)
-  exact ⟨hLAN.aemeasurable_score_base, hZ_law.aemeasurable,
-    hpm ▸ hLAN.tendstoInDistribution_id.tendsto⟩
+    TendstoInDistribution Δ l Z (fun i ↦ P i θ₀) P' :=
+  hLAN.tendstoInDistribution_id.congr_map hLAN.aemeasurable_score_base hZ_law.aemeasurable
+    (Eventually.of_forall fun _ ↦ rfl) (Measure.map_id.trans hZ_law.map_eq.symm)
 
 end HasLAN
 
@@ -295,12 +290,9 @@ theorem IsLocallyRegularEstimator.of_tendstoInDistribution {l : Filter ι}
     (hT : ∀ h : EuclideanSpace ℝ I₀,
       TendstoInDistribution (fun i ω ↦ r i • (T i ω - ψ (θ₀ + (r i)⁻¹ • h))) l Y
         (fun i ↦ P i (θ₀ + (r i)⁻¹ • h)) P') :
-    IsLocallyRegularEstimator l P θ₀ r ψ T M := by
-  intro h
-  have hpm : (⟨P'.map Y, inferInstance⟩ : ProbabilityMeasure (EuclideanSpace ℝ K₀)) =
-      ⟨M.map id, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hY.map_eq.trans Measure.map_id.symm)
-  exact ⟨(hT h).forall_aemeasurable, aemeasurable_id, hpm ▸ (hT h).tendsto⟩
+    IsLocallyRegularEstimator l P θ₀ r ψ T M := fun h ↦
+  (hT h).congr_map (hT h).forall_aemeasurable aemeasurable_id
+    (Eventually.of_forall fun _ ↦ rfl) (hY.map_eq.trans Measure.map_id.symm)
 
 end RegularEstimatorDefs
 
@@ -361,12 +353,9 @@ theorem tendstoInDistribution_llr [l.IsCountablyGenerated]
       ext z; dsimp [lin_h]; rw [real_inner_comm]; ring
     rwa [hfun] at hshift
   have hlin_id : TendstoInDistribution (fun i ω ↦ lin_h (Δ i ω)) l (id : ℝ → ℝ) (fun i ↦ P i θ₀)
-      (gaussianReal (-(1 / 2) * (σ_sq : ℝ)) σ_sq) := by
-    have hpm : (⟨(multivariateGaussian 0 I₀_mat).map lin_h, inferInstance⟩ :
-        ProbabilityMeasure ℝ) =
-        ⟨(gaussianReal (-(1 / 2) * (σ_sq : ℝ)) σ_sq).map id, inferInstance⟩ :=
-      ProbabilityMeasure.toMeasure_injective (hlin_law.map_eq.trans Measure.map_id.symm)
-    exact ⟨hlin_dist.forall_aemeasurable, aemeasurable_id, hpm ▸ hlin_dist.tendsto⟩
+      (gaussianReal (-(1 / 2) * (σ_sq : ℝ)) σ_sq) :=
+    hlin_dist.congr_map hlin_dist.forall_aemeasurable aemeasurable_id
+      (Eventually.of_forall fun _ ↦ rfl) (hlin_law.map_eq.trans Measure.map_id.symm)
   refine tendstoInDistribution_of_tendsto_measure_dist_ge hlin_id (hLAN.aemeasurable_llr h)
     fun ε hε ↦ ?_
   have hrem := hLAN.tendsto_remainder h hε
@@ -383,10 +372,8 @@ theorem tendstoInDistribution_llr_of_hasLaw [l.IsCountablyGenerated]
   let σ_sq : ℝ≥0 := ⟨⟪h, I₀_mat.toEuclideanLin h⟫, hLAN.inner_toEuclideanLin_nonneg h⟩
   have hid : TendstoInDistribution (fun i ω ↦ Λ i h ω) l (id : ℝ → ℝ) (fun i ↦ P i θ₀)
       (gaussianReal (-(1 / 2) * (σ_sq : ℝ)) σ_sq) := hLAN.tendstoInDistribution_llr h
-  have hpm : (⟨(gaussianReal (-(1 / 2) * (σ_sq : ℝ)) σ_sq).map id, inferInstance⟩ :
-      ProbabilityMeasure ℝ) = ⟨P'.map Z, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (Measure.map_id.trans hZ.map_eq.symm)
-  exact ⟨hid.forall_aemeasurable, hZ.aemeasurable, hpm ▸ hid.tendsto⟩
+  exact hid.congr_map hid.forall_aemeasurable hZ.aemeasurable
+    (Eventually.of_forall fun _ ↦ rfl) (Measure.map_id.trans hZ.map_eq.symm)
 
 /-- **LAN Mutual Contiguity with Base Law (Part 2a)**: under `HasLAN` along a countably generated
 filter `l`, the base measure sequence `P · θ₀` and local perturbation sequence
@@ -437,12 +424,10 @@ theorem tendstoInDistribution_score_shift_of_hasLaw [l.IsCountablyGenerated]
     {W : Ω' → EuclideanSpace ℝ I₀}
     (hLAN : HasLAN l P θ₀ r Δ Λ I₀_mat) (h : EuclideanSpace ℝ I₀)
     (hW : HasLaw W (multivariateGaussian (I₀_mat.toEuclideanLin h) I₀_mat) P') :
-    TendstoInDistribution Δ l W (fun i ↦ P i (θ₀ + (r i)⁻¹ • h)) P' := by
-  have hid := hLAN.tendstoInDistribution_score_shift h
-  have hpm : (⟨(multivariateGaussian (I₀_mat.toEuclideanLin h) I₀_mat).map id, inferInstance⟩ :
-      ProbabilityMeasure (EuclideanSpace ℝ I₀)) = ⟨P'.map W, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (Measure.map_id.trans hW.map_eq.symm)
-  exact ⟨hid.forall_aemeasurable, hW.aemeasurable, hpm ▸ hid.tendsto⟩
+    TendstoInDistribution Δ l W (fun i ↦ P i (θ₀ + (r i)⁻¹ • h)) P' :=
+  (hLAN.tendstoInDistribution_score_shift h).congr_map
+    (hLAN.tendstoInDistribution_score_shift h).forall_aemeasurable hW.aemeasurable
+    (Eventually.of_forall fun _ ↦ rfl) (Measure.map_id.trans hW.map_eq.symm)
 
 /-- **LAN Pairwise Log-Likelihood Algebraic Identity (Part 3b)**: under symmetry of `I₀_mat`, the
 pairwise log-likelihood difference remainder around `h` equals `R_k - R_h` identically. -/
@@ -628,15 +613,10 @@ theorem exists_gaussian_shift_lan_and_regular_estimator_witness :
   have hconst_zero_dist : TendstoInDistribution
       (fun (_ : ℕ) (_ : EuclideanSpace ℝ (Fin 2)) ↦ (0 : EuclideanSpace ℝ (Fin 2))) atTop
       (id : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
-      (fun n ↦ P n θ₀) (Measure.dirac 0) := by
-    refine ⟨fun _ ↦ aemeasurable_const, aemeasurable_id, ?_⟩
-    have heq (n : ℕ) :
-        (⟨(P n θ₀).map (fun _ ↦ (0 : EuclideanSpace ℝ (Fin 2))), inferInstance⟩ :
-          ProbabilityMeasure (EuclideanSpace ℝ (Fin 2))) =
-          ⟨(Measure.dirac 0).map id, inferInstance⟩ :=
-      ProbabilityMeasure.toMeasure_injective (by simp)
-    simp_rw [heq]
-    exact tendsto_const_nhds
+      (fun n ↦ P n θ₀) (Measure.dirac 0) :=
+    (TendstoInDistribution.const_const (μ' := Measure.dirac 0)).congr_map
+      (fun _ ↦ aemeasurable_const) aemeasurable_id
+      (Eventually.of_forall fun _ ↦ rfl) (by simp)
   have hnotLAN : ¬ HasLAN atTop P θ₀ r (fun _ _ ↦ 0) Λ I₀_mat := by
     intro h0
     have huniq := tendstoInDistribution_unique (fun _ _ ↦ (0 : EuclideanSpace ℝ (Fin 2)))
@@ -674,12 +654,9 @@ theorem exists_gaussian_shift_lan_and_regular_estimator_witness :
       have hsub : θ₀ + (r n)⁻¹ • ω - (θ₀ + (r n)⁻¹ • h) = (r n)⁻¹ • (ω - h) := by
         rw [add_sub_add_left_eq_sub, ← smul_sub]
       rw [hsub, smul_inv_smul₀ (hr_pos n).ne']
-    have hpm : (⟨(multivariateGaussian (I₀_mat.toEuclideanLin h) I₀_mat).map
-        ((fun x ↦ x - h) ∘ id), inferInstance⟩ :
-        ProbabilityMeasure (EuclideanSpace ℝ (Fin 2))) = ⟨P₀.map id, inferInstance⟩ :=
-      ProbabilityMeasure.toMeasure_injective (by simpa [Function.comp_id] using hmap)
     rw [hseq]
-    exact ⟨hshift.forall_aemeasurable, aemeasurable_id, hpm ▸ hshift.tendsto⟩
+    exact hshift.congr_map hshift.forall_aemeasurable aemeasurable_id
+      (Eventually.of_forall fun _ ↦ rfl) (by simpa [Function.comp_id] using hmap)
   have hnotReg : ¬ IsLocallyRegularEstimator atTop P θ₀ r id (fun _ _ ↦ θ₀) P₀ := by
     intro hreg0
     have h0 := hreg0 0

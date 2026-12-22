@@ -476,7 +476,7 @@ theorem fourier_poisson2D {t : ℝ} (ht : 0 < t) (ξ' : Euclid2) :
   have hF_meas : AEStronglyMeasurable F ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
     have hc1 : Continuous
         (fun p : ℝ × Euclid2 ↦ (Real.fourierChar (-(⟪p.2, ξ'⟫_ℝ : ℝ)) : ℂ)) :=
-      (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+      (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
         (continuous_inner.comp (continuous_snd.prodMk continuous_const)).neg
     have hm2 : Measurable (fun p : ℝ × Euclid2 ↦
         ((subWeight t p.1 * TauCeti.heatKernel p.1 p.2 : ℝ) : ℂ)) := by
@@ -505,7 +505,7 @@ theorem fourier_poisson2D {t : ℝ} (ht : 0 < t) (ξ' : Euclid2) :
       have hc_y : Continuous (fun y' : Euclid2 ↦ F (s, y')) := by
         have hc1 : Continuous
             (fun y' : Euclid2 ↦ (Real.fourierChar (-(⟪y', ξ'⟫_ℝ : ℝ)) : ℂ)) :=
-          (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+          (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
             (continuous_inner.comp (continuous_id.prodMk continuous_const)).neg
         have hc2 : Continuous
             (fun y' : Euclid2 ↦ ((subWeight t s * TauCeti.heatKernel s y' : ℝ) : ℂ)) :=
@@ -768,7 +768,7 @@ private lemma fourier_poissonDerivKernel_tangential (j : Fin 2) {t : ℝ} (ht : 
     refine Filter.Eventually.of_forall fun h ↦ ?_
     have hc1 : Continuous
         (fun y' : Euclid2 ↦ (Real.fourierChar (-(⟪y', ξ'⟫_ℝ : ℝ)) : ℂ)) :=
-      (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+      (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
         (continuous_inner.comp (continuous_id.prodMk continuous_const)).neg
     have hc2 : Continuous (fun y' : Euclid2 ↦ (poisson2D t (y' + h • ej) : ℂ)) :=
       Complex.continuous_ofReal.comp
@@ -789,7 +789,7 @@ private lemma fourier_poissonDerivKernel_tangential (j : Fin 2) {t : ℝ} (ht : 
   have hF'_meas : AEStronglyMeasurable (F' 0) volume := by
     have hc1 : Continuous
         (fun y' : Euclid2 ↦ (Real.fourierChar (-(⟪y', ξ'⟫_ℝ : ℝ)) : ℂ)) :=
-      (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+      (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
         (continuous_inner.comp (continuous_id.prodMk continuous_const)).neg
     have hc2 : Continuous (fun y' : Euclid2 ↦ (poissonDerivKernel j.succ t y' : ℂ)) :=
       Complex.continuous_ofReal.comp (continuous_poissonDerivKernel j.succ ht)
@@ -931,7 +931,7 @@ theorem fourier_poissonDerivKernel (a : Fin 3) {t : ℝ} (ht : 0 < t) (ξ' : Euc
       have hr0 : 0 < r := hr
       have hc1 : Continuous
           (fun y' : Euclid2 ↦ (Real.fourierChar (-(⟪y', ξ'⟫_ℝ : ℝ)) : ℂ)) :=
-        (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+        (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
           (continuous_inner.comp (continuous_id.prodMk continuous_const)).neg
       have hc2 : Continuous (fun y' : Euclid2 ↦ (poisson2D r y' : ℂ)) :=
         Complex.continuous_ofReal.comp
@@ -950,7 +950,7 @@ theorem fourier_poissonDerivKernel (a : Fin 3) {t : ℝ} (ht : 0 < t) (ξ' : Euc
     have hF'_meas : AEStronglyMeasurable (F' t) volume := by
       have hc1 : Continuous
           (fun y' : Euclid2 ↦ (Real.fourierChar (-(⟪y', ξ'⟫_ℝ : ℝ)) : ℂ)) :=
-        (continuous_subtype_val.comp Real.continuous_fourierChar).comp
+        (continuous_subtypeVal.comp Real.continuous_fourierChar).comp
           (continuous_inner.comp (continuous_id.prodMk continuous_const)).neg
       have hc2 : Continuous (fun y' : Euclid2 ↦ (poissonDerivKernel 0 t y' : ℂ)) :=
         Complex.continuous_ofReal.comp (continuous_poissonDerivKernel 0 ht)

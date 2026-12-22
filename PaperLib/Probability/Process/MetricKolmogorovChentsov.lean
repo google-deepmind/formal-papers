@@ -4,8 +4,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
-import PaperLib.Analysis.Approximation.SoftplusNetwork.Covering
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Measure.Tight.ContinuousMap
 
 /-!
@@ -42,6 +42,11 @@ critical exponent `q = d`.
 * `ProbabilityTheory.exists_metricKolmogorovChentsov_witness`,
   `ProbabilityTheory.exists_kolmogorov_critical_holder_gt`,
   `ProbabilityTheory.exists_kolmogorov_critical_not_isTightMeasureSet`.
+
+## References
+
+* Boris Hanin, *Random Neural Networks in the Infinite Width Limit as Gaussian Processes*,
+  arXiv:2107.01562 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,19 +102,21 @@ private lemma packingNumber_le_of_subset_closedBall_center {E : Type*}
     {ε : ℝ≥0} (hε : 0 < ε) :
     Metric.packingNumber ε A ≤
       (Nat.floor ((2 * R / (ε : ℝ) + 1) ^ Module.finrank ℝ E) : ℕ∞) := by
-  let f : E → E := fun x ↦ x - u
-  have hf_iso : Isometry f := Isometry.of_dist_eq fun x y ↦ dist_sub_right x y u
-  have hA' : f '' A ⊆ Metric.closedBall (0 : E) R := by
-    rintro _ ⟨x, hx, rfl⟩; simpa [f, Metric.mem_closedBall, dist_eq_norm] using hA hx
-  have hpack_le : Metric.packingNumber ε A ≤ Metric.packingNumber ε (f '' A) := by
-    simp only [Metric.packingNumber, iSup_le_iff]
-    intro C hCA hCsep
-    have hCsep' : Metric.IsSeparated ε (f '' C) := by
-      rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
-      rw [hf_iso.edist_eq]; exact hCsep hx hy (fun h ↦ hxy (congrArg f h))
-    rw [← hf_iso.injective.encard_image C]
-    exact hCsep'.encard_le_packingNumber (Set.image_mono hCA)
-  exact hpack_le.trans (SoftplusNetwork.packingNumber_le_of_subset_closedBall hR hA' hε)
+  have hεR : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.mpr hε
+  have hbound : (Metric.packingNumber ε A : ℝ≥0∞) ≤
+      ENNReal.ofReal ((2 * R / (ε : ℝ) + 1) ^ Module.finrank ℝ E) := by
+    refine (TauCeti.packingNumber_le_of_subset_closedBall (r := ⟨R, hR⟩) hA).trans_eq ?_
+    rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_add (by positivity) zero_le_one,
+      ENNReal.ofReal_one, add_comm, ENNReal.ofReal_div_of_pos hεR,
+      ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_coe_nnreal,
+      ENNReal.ofReal_eq_coe_nnreal hR]
+    rfl
+  cases hp : Metric.packingNumber ε A with
+  | top => simp [hp] at hbound
+  | coe n =>
+    rw [hp, ENat.toENNReal_coe, ← ENNReal.ofReal_natCast,
+      ENNReal.ofReal_le_ofReal_iff (by positivity)] at hbound
+    exact Nat.cast_le.mpr (Nat.le_floor hbound)
 
 private lemma lintegral_tsum_rpow_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {p : ℝ} (hp : 1 ≤ p) {f : ℕ → Ω → ℝ≥0∞} (hf : ∀ n, Measurable (f n)) :
@@ -176,18 +183,18 @@ private lemma edist_le_tsum_of_tendsto_chain {F : Type*} [PseudoMetricSpace F]
 private lemma iSup_edist_eq_countable_dense {E F : Type*}
     [PseudoMetricSpace E] [PseudoMetricSpace F]
     {T : Set E} {Q : Set T} (hQ_dense : Dense Q) (f : C(T, F)) (t₀ : T) :
-    (⨆ t : T, edist (f t) (f t₀)) = ⨆ q : Q, edist (f q.1) (f t₀) := by
+    (⨆ t : T, edist (f t) (f t₀)) = ⨆ q : Q, edist (f q.val) (f t₀) := by
   refine le_antisymm (iSup_le fun t ↦ ?_)
-    (iSup_le fun q ↦ le_iSup (fun t : T ↦ edist (f t) (f t₀)) q.1)
+    (iSup_le fun q ↦ le_iSup (fun t : T ↦ edist (f t) (f t₀)) q.val)
   obtain ⟨u, huQ, hulim⟩ := mem_closure_iff_seq_limit.mp (hQ_dense t)
   exact le_of_tendsto ((f.continuous.edist continuous_const).continuousAt.tendsto.comp hulim)
-    (Eventually.of_forall fun n ↦ le_iSup (fun q : Q ↦ edist (f q.1) (f t₀)) ⟨u n, huQ n⟩)
+    (Eventually.of_forall fun n ↦ le_iSup (fun q : Q ↦ edist (f q.val) (f t₀)) ⟨u n, huQ n⟩)
 
 private lemma iSup_holder_edist_eq_countable_dense {E F : Type*}
     [MetricSpace E] [PseudoMetricSpace F]
     {T : Set E} {Q : Set T} (hQ_dense : Dense Q) (f : C(T, F)) {γ : ℝ} (hγ : 0 < γ) :
     (⨆ (s : T) (t : T) (_ : s ≠ t), edist (f s) (f t) / edist s t ^ γ) =
-      ⨆ (s : Q) (t : Q) (_ : s ≠ t), edist (f s.1) (f t.1) / edist s.1 t.1 ^ γ := by
+      ⨆ (s : Q) (t : Q) (_ : s ≠ t), edist (f s.val) (f t.val) / edist s.val t.val ^ γ := by
   refine le_antisymm ?_ ?_
   · refine iSup_le fun s ↦ iSup_le fun t ↦ iSup_le fun hst ↦ ?_
     obtain ⟨u, huQ, hulim⟩ := mem_closure_iff_seq_limit.mp (hQ_dense s)
@@ -207,7 +214,7 @@ private lemma iSup_holder_edist_eq_countable_dense {E F : Type*}
     have hneQ : (⟨u n, huQ n⟩ : Q) ≠ ⟨v n, hvQ n⟩ := fun h ↦ hne (congrArg Subtype.val h)
     exact le_iSup_of_le ⟨u n, huQ n⟩ (le_iSup_of_le ⟨v n, hvQ n⟩ (le_iSup_of_le hneQ le_rfl))
   · refine iSup_le fun s ↦ iSup_le fun t ↦ iSup_le fun hst ↦
-      le_iSup_of_le s.1 (le_iSup_of_le t.1 (le_iSup_of_le (fun h ↦ hst (Subtype.ext h)) le_rfl))
+      le_iSup_of_le s.val (le_iSup_of_le t.val (le_iSup_of_le (fun h ↦ hst (Subtype.ext h)) le_rfl))
 
 private lemma measurable_iSup_edist_of_continuous {E F Ω : Type*}
     [PseudoMetricSpace E] [SecondCountableTopology E] [PseudoMetricSpace F] [MeasurableSpace Ω]
@@ -216,9 +223,9 @@ private lemma measurable_iSup_edist_of_continuous {E F Ω : Type*}
     Measurable fun ω ↦ ⨆ t : T, edist (X ω t) (X ω t₀) := by
   obtain ⟨Q, hQ_count, hQ_dense⟩ := TopologicalSpace.exists_countable_dense T
   have _ : Countable Q := hQ_count.to_subtype
-  rw [show (fun ω ↦ ⨆ t : T, edist (X ω t) (X ω t₀)) = fun ω ↦ ⨆ q : Q, edist (X ω q.1) (X ω t₀)
+  rw [show (fun ω ↦ ⨆ t : T, edist (X ω t) (X ω t₀)) = fun ω ↦ ⨆ q : Q, edist (X ω q.val) (X ω t₀)
     from funext fun ω ↦ iSup_edist_eq_countable_dense hQ_dense (X ω) t₀]
-  exact Measurable.iSup fun q ↦ hmeas q.1 t₀
+  exact Measurable.iSup fun q ↦ hmeas q.val t₀
 
 private lemma measurable_iSup_holder_edist_of_continuous {E F Ω : Type*}
     [MetricSpace E] [SecondCountableTopology E] [PseudoMetricSpace F] [MeasurableSpace Ω]
@@ -228,10 +235,10 @@ private lemma measurable_iSup_holder_edist_of_continuous {E F Ω : Type*}
   obtain ⟨Q, hQ_count, hQ_dense⟩ := TopologicalSpace.exists_countable_dense T
   have _ : Countable Q := hQ_count.to_subtype
   rw [show (fun ω ↦ ⨆ (s : T) (t : T) (_ : s ≠ t), edist (X ω s) (X ω t) / edist s t ^ γ) =
-    fun ω ↦ ⨆ (s : Q) (t : Q) (_ : s ≠ t), edist (X ω s.1) (X ω t.1) / edist s.1 t.1 ^ γ
+    fun ω ↦ ⨆ (s : Q) (t : Q) (_ : s ≠ t), edist (X ω s.val) (X ω t.val) / edist s.val t.val ^ γ
     from funext fun ω ↦ iSup_holder_edist_eq_countable_dense hQ_dense (X ω) hγ]
   exact Measurable.iSup fun s ↦ Measurable.iSup fun t ↦ Measurable.iSup fun _ ↦
-    (hmeas s.1 t.1).div_const _
+    (hmeas s.val t.val).div_const _
 
 private lemma sSup_range_dist_eq_toReal_and_ofReal {E F : Type*}
     [PseudoMetricSpace E] [PseudoMetricSpace F] {T : Set E} (hT : IsCompact T)
@@ -335,11 +342,12 @@ private lemma exists_dyadic_net_edges {E : Type*}
       Metric.encard_maximalSeparatedSet (hpack_ntop m)]
     exact hpack_le m
   let π : ℕ → T → T := fun m t ↦
-    ⟨(hS_cov m t.2).choose, Metric.maximalSeparatedSet_subset (hS_cov m t.2).choose_spec.1⟩
+    ⟨(hS_cov m t.property).choose, Metric.maximalSeparatedSet_subset
+        (hS_cov m t.property).choose_spec.1⟩
   have hπ_mem : ∀ m (t : T), (π m t : E) ∈ Sf m := fun m t ↦
-    (hS_fin m).mem_toFinset.mpr (hS_cov m t.2).choose_spec.1
+    (hS_fin m).mem_toFinset.mpr (hS_cov m t.property).choose_spec.1
   have hπ_dist : ∀ m (t : T), dist t (π m t) ≤ D / (2 : ℝ) ^ m := fun m t ↦ by
-    have hed : edist t.1 (π m t).1 ≤ (r m : ℝ≥0∞) := (hS_cov m t.2).choose_spec.2
+    have hed : edist t.val (π m t).val ≤ (r m : ℝ≥0∞) := (hS_cov m t.property).choose_spec.2
     rw [edist_dist, ← ENNReal.ofReal_coe_nnreal] at hed
     exact (ENNReal.ofReal_le_ofReal_iff (r m).coe_nonneg).mp hed
   let E_edge : ℕ → Finset (E × E) := fun m ↦
@@ -422,11 +430,13 @@ private lemma holder_iSup_le_of_dyadic_net {E F : Type*} [MetricSpace E] [Pseudo
     (⨆ (s : T) (t : T) (_ : s ≠ t), edist (f s) (f t) / edist s t ^ γ) ≤
       ENNReal.ofReal (3 * (2 : ℝ) ^ γ / Metric.diam T ^ γ) *
         ∑' m : ℕ, ENNReal.ofReal ((2 : ℝ) ^ (γ * (m : ℝ))) *
-          ⨆ e : G m, edist (f ⟨e.1.1, (hG_T m e.1 e.2).1⟩) (f ⟨e.1.2, (hG_T m e.1 e.2).2⟩) := by
+          ⨆ e : G m, edist (f ⟨e.val.1, (hG_T m e.val e.property).1⟩) (f ⟨e.val.2,
+              (hG_T m e.val e.property).2⟩) := by
   set D : ℝ := Metric.diam T
   have hDpos' : 0 < D := hDpos
   let M_s (m : ℕ) : ℝ≥0∞ :=
-    ⨆ e : G m, edist (f ⟨e.1.1, (hG_T m e.1 e.2).1⟩) (f ⟨e.1.2, (hG_T m e.1 e.2).2⟩)
+    ⨆ e : G m, edist (f ⟨e.val.1, (hG_T m e.val e.property).1⟩) (f ⟨e.val.2,
+        (hG_T m e.val e.property).2⟩)
   let w (m : ℕ) : ℝ≥0∞ := ENNReal.ofReal ((2 : ℝ) ^ (γ * (m : ℝ)))
   let S_γ : ℝ≥0∞ := ∑' m : ℕ, w m * M_s m
   have htail : ∀ (k : ℕ) (x : T),
@@ -442,21 +452,23 @@ private lemma holder_iSup_le_of_dyadic_net {E F : Type*} [MetricSpace E] [Pseudo
         push_cast; nlinarith [Nat.cast_nonneg (α := ℝ) j]
       rw [← mul_assoc]
       exact (one_mul _).symm.trans_le (mul_le_mul' h1_le (le_iSup (fun e : G (k + j) ↦
-        edist (f ⟨e.1.1, (hG_T (k + j) e.1 e.2).1⟩) (f ⟨e.1.2, (hG_T (k + j) e.1 e.2).2⟩))
+        edist (f ⟨e.val.1, (hG_T (k + j) e.val e.property).1⟩) (f ⟨e.val.2, (hG_T (k +
+            j) e.val e.property).2⟩))
         ⟨_, hstep (k + j) x⟩))
     exact ((tsum_le_tsum hterm).trans_eq ENNReal.tsum_mul_left).trans (by
       gcongr; exact tsum_comp_le_tsum_of_injective (add_right_injective k) (fun m ↦ w m * M_s m))
   refine iSup_le fun s ↦ iSup_le fun t ↦ iSup_le fun hst ↦ ?_
   have hdist_pos : 0 < dist s t := dist_pos.mpr hst
   obtain ⟨k, hk_lo, hk_hi⟩ := exists_nat_two_pow_bracket_diam hDpos' hdist_pos
-    (Metric.dist_le_diam_of_mem hT.isBounded s.2 t.2)
+    (Metric.dist_le_diam_of_mem hT.isBounded s.property t.property)
   have hmid : edist (f (π k s)) (f (π k t)) ≤
       ENNReal.ofReal ((2 : ℝ) ^ (-(γ * (k : ℝ)))) * S_γ := by
     have hcancel : ENNReal.ofReal ((2 : ℝ) ^ (-(γ * (k : ℝ)))) * w k = 1 := by
       rw [← ENNReal.ofReal_mul (Real.rpow_nonneg zero_le_two _), ← Real.rpow_add zero_lt_two,
         neg_add_cancel, Real.rpow_zero, ENNReal.ofReal_one]
     calc edist (f (π k s)) (f (π k t)) ≤ M_s k := le_iSup (fun e : G k ↦
-          edist (f ⟨e.1.1, (hG_T k e.1 e.2).1⟩) (f ⟨e.1.2, (hG_T k e.1 e.2).2⟩))
+          edist (f ⟨e.val.1, (hG_T k e.val e.property).1⟩) (f ⟨e.val.2,
+              (hG_T k e.val e.property).2⟩))
           ⟨_, hcross k s t hk_hi⟩
       _ = ENNReal.ofReal ((2 : ℝ) ^ (-(γ * (k : ℝ)))) * (w k * M_s k) := by
           rw [← mul_assoc, hcancel, one_mul]
@@ -540,7 +552,7 @@ theorem lintegral_iSup_holder_edist_rpow_le_of_kolmogorov
         edist (X ω s) (X ω t) / edist s t ^ γ) ^ p = 0 := fun ω ↦ by
       have hi : (⨆ (s : T) (t : T) (_ : s ≠ t), edist (X ω s) (X ω t) / edist s t ^ γ) = 0 :=
         le_antisymm (iSup_le fun s ↦ iSup_le fun t ↦ iSup_le fun hst ↦
-          (hst (Subtype.ext (hsub s.2 t.2))).elim) bot_le
+          (hst (Subtype.ext (hsub s.property t.property))).elim) bot_le
       rw [hi, ENNReal.zero_rpow_of_pos hp_pos]
     simp_rw [hzero, lintegral_zero]; exact bot_le
   · have hDpos' : 0 < D := hDpos
@@ -548,14 +560,16 @@ theorem lintegral_iSup_holder_edist_rpow_le_of_kolmogorov
     have hG_T : ∀ m, ∀ e ∈ G m, e.1 ∈ T ∧ e.2 ∈ T := fun m e he ↦
       ⟨(hG_prop m e he).1, (hG_prop m e he).2.1⟩
     let edgeVal (m : ℕ) (e : G m) (ω : Ω) : ℝ≥0∞ :=
-      edist (X ω ⟨e.1.1, (hG_T m e.1 e.2).1⟩) (X ω ⟨e.1.2, (hG_T m e.1 e.2).2⟩)
+      edist (X ω ⟨e.val.1, (hG_T m e.val e.property).1⟩) (X ω ⟨e.val.2,
+          (hG_T m e.val e.property).2⟩)
     let M_scale (m : ℕ) (ω : Ω) : ℝ≥0∞ := ⨆ e : G m, edgeVal m e ω
     let w (m : ℕ) : ℝ≥0∞ := ENNReal.ofReal ((2 : ℝ) ^ (γ * (m : ℝ)))
     let S_γ (ω : Ω) : ℝ≥0∞ := ∑' m : ℕ, w m * M_scale m ω
     let C₀ : ℝ := 2 * (21 : ℝ) ^ d * (3 : ℝ) ^ q * D ^ q
     have hC₀_pos : 0 < C₀ := by positivity
     have hM_meas : ∀ m, Measurable (M_scale m) := fun m ↦
-      Measurable.iSup fun e ↦ hmeas ⟨e.1.1, (hG_T m e.1 e.2).1⟩ ⟨e.1.2, (hG_T m e.1 e.2).2⟩
+      Measurable.iSup fun e ↦ hmeas ⟨e.val.1, (hG_T m e.val e.property).1⟩ ⟨e.val.2,
+          (hG_T m e.val e.property).2⟩
     have hM_lp : ∀ m : ℕ, ∫⁻ ω, M_scale m ω ^ p ∂P ≤
         (M : ℝ≥0∞) * ENNReal.ofReal (C₀ * (2 : ℝ) ^ (-((q - (d : ℝ)) * (m : ℝ)))) := fun m ↦ by
       calc ∫⁻ ω, M_scale m ω ^ p ∂P
@@ -564,11 +578,13 @@ theorem lintegral_iSup_holder_edist_rpow_le_of_kolmogorov
             exact iSup_le fun e ↦ Finset.single_le_sum (f := fun e : G m ↦ edgeVal m e ω ^ p)
               (fun _ _ ↦ bot_le) (Finset.mem_univ e)
         _ = ∑ e : G m, ∫⁻ ω, edgeVal m e ω ^ p ∂P := lintegral_finsetSum Finset.univ fun e _ ↦
-            (hmeas ⟨e.1.1, (hG_T m e.1 e.2).1⟩ ⟨e.1.2, (hG_T m e.1 e.2).2⟩).pow_const p
+            (hmeas ⟨e.val.1, (hG_T m e.val e.property).1⟩ ⟨e.val.2,
+                (hG_T m e.val e.property).2⟩).pow_const p
         _ ≤ ∑ _e : G m, (M : ℝ≥0∞) * ENNReal.ofReal (3 * D / (2 : ℝ) ^ m) ^ q :=
-            Finset.sum_le_sum fun e _ ↦ (hkol ⟨e.1.1, (hG_T m e.1 e.2).1⟩
-              ⟨e.1.2, (hG_T m e.1 e.2).2⟩).trans (by
-                gcongr; rw [edist_dist]; exact ENNReal.ofReal_le_ofReal (hG_prop m e.1 e.2).2.2)
+            Finset.sum_le_sum fun e _ ↦ (hkol ⟨e.val.1, (hG_T m e.val e.property).1⟩
+              ⟨e.val.2, (hG_T m e.val e.property).2⟩).trans (by
+                gcongr; rw [edist_dist]; exact ENNReal.ofReal_le_ofReal
+                    (hG_prop m e.val e.property).2.2)
         _ = ((G m).card : ℝ≥0∞) * ((M : ℝ≥0∞) * ENNReal.ofReal (3 * D / (2 : ℝ) ^ m) ^ q) := by
             rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]
         _ ≤ ((2 * 21 ^ d * 2 ^ (d * m) : ℕ) : ℝ≥0∞) *
@@ -689,7 +705,7 @@ theorem lintegral_iSup_edist_rpow_le_of_kolmogorov
       have hi : (⨆ t : T, edist (X ω t) (X ω t₀)) = 0 :=
         le_antisymm (iSup_le fun t ↦ by
           have ht : t = t₀ := Subtype.ext (dist_le_zero.mp
-            (hD0 ▸ Metric.dist_le_diam_of_mem hT.isBounded t.2 t₀.2))
+            (hD0 ▸ Metric.dist_le_diam_of_mem hT.isBounded t.property t₀.property))
           rw [ht, edist_self]) bot_le
       rw [hi, ENNReal.zero_rpow_of_pos hp_pos]
     simp_rw [hzero, lintegral_zero]; exact bot_le
@@ -710,7 +726,7 @@ theorem lintegral_iSup_edist_rpow_le_of_kolmogorov
           · have hed_le : edist t t₀ ^ γ₀ ≤ ENNReal.ofReal (D ^ γ₀) := by
               rw [edist_dist, ENNReal.ofReal_rpow_of_pos (dist_pos.mpr ht)]
               exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow dist_nonneg
-                (Metric.dist_le_diam_of_mem hT.isBounded t.2 t₀.2) hγ₀_pos.le)
+                (Metric.dist_le_diam_of_mem hT.isBounded t.property t₀.property) hγ₀_pos.le)
             rw [show edist (X ω t) (X ω t₀) =
                 edist t t₀ ^ γ₀ * (edist (X ω t) (X ω t₀) / edist t t₀ ^ γ₀) by
               rw [mul_comm, ENNReal.div_mul_cancel
@@ -1088,10 +1104,10 @@ theorem exists_metricKolmogorovChentsov_witness :
   let E₂ := EuclideanSpace ℝ (Fin 2); let T : Set E₂ := Metric.closedBall (0 : E₂) 1
   let P : Measure E₂ := stdGaussian E₂
   let X : E₂ → C(T, ℝ) := fun ω ↦
-    ⟨fun t : T ↦ ⟪ω, t.1⟫_ℝ, continuous_const.inner continuous_subtype_val⟩
+    ⟨fun t : T ↦ ⟪ω, t.val⟫_ℝ, continuous_const.inner continuous_subtypeVal⟩
   have hlt_top : ∫⁻ ω, ‖ω‖ₑ ^ (4 : ℝ) ∂P < ⊤ := by
     simpa [ENNReal.toReal_ofNat] using lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (by norm_num)
-      ENNReal.ofNat_ne_top (IsGaussian.memLp_id P 4 ENNReal.ofNat_ne_top)
+      ENNReal.ofNat_ne_top (IsGaussian.memLp_id P 4 ENNReal.ofNat_ne_top).eLpNorm_lt_top
   let M : ℝ≥0 := (∫⁻ ω, ‖ω‖ₑ ^ (4 : ℝ) ∂P).toNNReal
   have hM_eq : (M : ℝ≥0∞) = ∫⁻ ω, ‖ω‖ₑ ^ (4 : ℝ) ∂P := ENNReal.coe_toNNReal hlt_top.ne
   have hX_ne : X ≠ 0 := fun h0 ↦ by
@@ -1115,16 +1131,17 @@ theorem exists_metricKolmogorovChentsov_witness :
       refine ENNReal.rpow_le_rpow ?_ (by norm_num)
       rw [edist_dist, edist_dist, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
       refine ENNReal.ofReal_le_ofReal ?_
-      change |⟪ω, s.1⟫_ℝ - ⟪ω, t.1⟫_ℝ| ≤ ‖ω‖ * dist s.1 t.1
-      rw [← inner_sub_right, dist_eq_norm]; exact abs_real_inner_le_norm ω (s.1 - t.1)
+      change |⟪ω, s.val⟫_ℝ - ⟪ω, t.val⟫_ℝ| ≤ ‖ω‖ * dist s.val t.val
+      rw [← inner_sub_right, dist_eq_norm]; exact abs_real_inner_le_norm ω (s.val - t.val)
     exact (lintegral_mono hpt).trans_eq ((lintegral_mul_const' _ _
       (ENNReal.rpow_ne_top_of_nonneg (by norm_num) (edist_ne_top s t))).trans (by rw [hM_eq]))
   have hnorm : ∀ t : T, ∫⁻ ω, ‖X ω t‖ₑ ^ (4 : ℝ) ∂P ≤ (M : ℝ≥0∞) := fun t ↦ by
-    have ht1 : ‖t.1‖ ≤ 1 := by simpa only [T, Metric.mem_closedBall, dist_zero_right] using t.2
+    have ht1 : ‖t.val‖ ≤ 1 := by
+        simpa only [T, Metric.mem_closedBall, dist_zero_right] using t.property
     refine (lintegral_mono fun ω ↦ ENNReal.rpow_le_rpow ?_ (by norm_num)).trans_eq hM_eq.symm
     rw [← ofReal_norm, ← ofReal_norm]; refine ENNReal.ofReal_le_ofReal ?_
-    change |⟪ω, t.1⟫_ℝ| ≤ ‖ω‖
-    exact (abs_real_inner_le_norm ω t.1).trans (mul_le_of_le_one_right (norm_nonneg _) ht1)
+    change |⟪ω, t.val⟫_ℝ| ≤ ‖ω‖
+    exact (abs_real_inner_le_norm ω t.val).trans (mul_le_of_le_one_right (norm_nonneg _) ht1)
   have hfin : Module.finrank ℝ E₂ = 2 := finrank_euclideanSpace_fin
   have hq : (Module.finrank ℝ E₂ : ℝ) < 4 := by rw [hfin]; norm_num
   have hhold := lintegral_iSup_holder_edist_rpow_le_of_kolmogorov (isCompact_closedBall 0 1)
@@ -1152,9 +1169,9 @@ theorem exists_metricKolmogorovChentsov_witness :
   exact ⟨X, M, fun _ _ ↦ rfl, hX_ne, hX_meas, hmeas_ed, hmeas_en, hkol, hnorm, hhold, htight⟩
 
 private noncomputable def rampMap (δ : ℝ) (ω : ℝ) : C(Set.Icc (0 : ℝ) 1, ℝ) :=
-  ⟨fun t ↦ max 0 (min 1 ((t.1 - ω) / δ)),
+  ⟨fun t ↦ max 0 (min 1 ((t.val - ω) / δ)),
     continuous_const.max (continuous_const.min
-      ((continuous_subtype_val.sub continuous_const).div_const δ))⟩
+      ((continuous_subtypeVal.sub continuous_const).div_const δ))⟩
 
 private lemma measurable_rampMap (δ : ℝ) : Measurable (rampMap δ) :=
   ContinuousMap.measurable_iff_eval.mpr fun _ ↦
@@ -1166,19 +1183,19 @@ private lemma rampMap_bounds (δ ω : ℝ) (t : Set.Icc (0 : ℝ) 1) :
   ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
 
 private lemma rampMap_eq_zero_of_le {δ ω : ℝ} (hδ : 0 < δ) {t : Set.Icc (0 : ℝ) 1}
-    (ht : t.1 ≤ ω) : rampMap δ ω t = 0 := by
-  have h1 : (t.1 - ω) / δ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr ht) hδ.le
-  change max 0 (min 1 ((t.1 - ω) / δ)) = 0
+    (ht : t.val ≤ ω) : rampMap δ ω t = 0 := by
+  have h1 : (t.val - ω) / δ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr ht) hδ.le
+  change max 0 (min 1 ((t.val - ω) / δ)) = 0
   rw [min_eq_right (h1.trans zero_le_one), max_eq_left h1]
 
 private lemma rampMap_eq_one_of_le {δ ω : ℝ} (hδ : 0 < δ) {t : Set.Icc (0 : ℝ) 1}
-    (ht : ω + δ ≤ t.1) : rampMap δ ω t = 1 := by
-  have h1 : 1 ≤ (t.1 - ω) / δ := (one_le_div hδ).mpr (by linarith)
-  change max 0 (min 1 ((t.1 - ω) / δ)) = 1
+    (ht : ω + δ ≤ t.val) : rampMap δ ω t = 1 := by
+  have h1 : 1 ≤ (t.val - ω) / δ := (one_le_div hδ).mpr (by linarith)
+  change max 0 (min 1 ((t.val - ω) / δ)) = 1
   rw [min_eq_left h1, max_eq_right zero_le_one]
 
 private lemma abs_rampMap_sub_le {δ : ℝ} (hδ : 0 < δ) (ω : ℝ) (s t : Set.Icc (0 : ℝ) 1) :
-    |rampMap δ ω s - rampMap δ ω t| ≤ |s.1 - t.1| / δ := by
+    |rampMap δ ω s - rampMap δ ω t| ≤ |s.val - t.val| / δ := by
   have hclip : ∀ a b : ℝ, |max (0 : ℝ) (min 1 a) - max (0 : ℝ) (min 1 b)| ≤ |a - b| := fun a b ↦ by
     have h1 : |min (1 : ℝ) a - min (1 : ℝ) b| ≤ |a - b| := by
       rcases le_total 1 a with ha | ha <;> rcases le_total 1 b with hb | hb <;>
@@ -1189,8 +1206,8 @@ private lemma abs_rampMap_sub_le {δ : ℝ} (hδ : 0 < δ) (ω : ℝ) (s t : Set
         simp only [max_eq_left, max_eq_right, ha, hb] <;> rw [abs_le] <;>
         constructor <;> linarith [le_abs_self (min 1 a - min 1 b), neg_le_abs (min 1 a - min 1 b)]
     exact h2.trans h1
-  calc |rampMap δ ω s - rampMap δ ω t| ≤ |(s.1 - ω) / δ - (t.1 - ω) / δ| := hclip _ _
-    _ = |s.1 - t.1| / δ := by rw [← sub_div, sub_sub_sub_cancel_right, abs_div, abs_of_pos hδ]
+  calc |rampMap δ ω s - rampMap δ ω t| ≤ |(s.val - ω) / δ - (t.val - ω) / δ| := hclip _ _
+    _ = |s.val - t.val| / δ := by rw [← sub_div, sub_sub_sub_cancel_right, abs_div, abs_of_pos hδ]
 
 private lemma rampMap_kolmogorov_critical {δ p : ℝ} (hδ : 0 < δ) (hp : 1 ≤ p)
     (s t : Set.Icc (0 : ℝ) 1) :
@@ -1198,28 +1215,29 @@ private lemma rampMap_kolmogorov_critical {δ p : ℝ} (hδ : 0 < δ) (hp : 1 �
       (2 : ℝ≥0∞) * edist s t ^ (1 : ℝ) := by
   let P₁ : Measure ℝ := volume.restrict (Set.Icc (0 : ℝ) 1)
   have hp_pos : 0 < p := zero_lt_one.trans_le hp
-  have hord : ∀ {a b : Set.Icc (0 : ℝ) 1}, a.1 ≤ b.1 →
+  have hord : ∀ {a b : Set.Icc (0 : ℝ) 1}, a.val ≤ b.val →
       ∫⁻ ω, edist (rampMap δ ω a) (rampMap δ ω b) ^ p ∂P₁ ≤ (2 : ℝ≥0∞) * edist a b ^ (1 : ℝ) :=
     fun {a b} hab ↦ by
-      have hsupp : ∀ ω, ω ∉ Set.Ioo (a.1 - δ) b.1 → rampMap δ ω a = rampMap δ ω b := fun ω hω ↦ by
+      have hsupp : ∀ ω, ω ∉ Set.Ioo (a.val - δ) b.val → rampMap δ ω a = rampMap δ ω b :=
+          fun ω hω ↦ by
         simp only [Set.mem_Ioo, not_and_or, not_lt] at hω
         rcases hω with hlo | hhi
         · rw [rampMap_eq_one_of_le hδ (by linarith), rampMap_eq_one_of_le hδ (by linarith)]
         · rw [rampMap_eq_zero_of_le hδ (hab.trans hhi), rampMap_eq_zero_of_le hδ hhi]
-      have hvol : P₁ (Set.Ioo (a.1 - δ) b.1) ≤ ENNReal.ofReal (b.1 - a.1 + δ) :=
+      have hvol : P₁ (Set.Ioo (a.val - δ) b.val) ≤ ENNReal.ofReal (b.val - a.val + δ) :=
         (Measure.restrict_apply_le _ _).trans_eq (by rw [Real.volume_Ioo]; congr 1; ring)
-      have hed_ab : edist a b ^ (1 : ℝ) = ENNReal.ofReal (b.1 - a.1) := by
+      have hed_ab : edist a b ^ (1 : ℝ) = ENNReal.ofReal (b.val - a.val) := by
         rw [ENNReal.rpow_one, edist_dist]; congr 1
-        change |a.1 - b.1| = b.1 - a.1; rw [abs_of_nonpos (sub_nonpos.mpr hab), neg_sub]
-      rcases le_or_gt δ (b.1 - a.1) with hlarge | hsmall
-      · have h2le : P₁ (Set.Ioo (a.1 - δ) b.1) ≤ (2 : ℝ≥0∞) * edist a b ^ (1 : ℝ) := by
-          calc P₁ (Set.Ioo (a.1 - δ) b.1) ≤ ENNReal.ofReal (b.1 - a.1 + δ) := hvol
-            _ ≤ ENNReal.ofReal (2 * (b.1 - a.1)) := ENNReal.ofReal_le_ofReal (by linarith)
+        change |a.val - b.val| = b.val - a.val; rw [abs_of_nonpos (sub_nonpos.mpr hab), neg_sub]
+      rcases le_or_gt δ (b.val - a.val) with hlarge | hsmall
+      · have h2le : P₁ (Set.Ioo (a.val - δ) b.val) ≤ (2 : ℝ≥0∞) * edist a b ^ (1 : ℝ) := by
+          calc P₁ (Set.Ioo (a.val - δ) b.val) ≤ ENNReal.ofReal (b.val - a.val + δ) := hvol
+            _ ≤ ENNReal.ofReal (2 * (b.val - a.val)) := ENNReal.ofReal_le_ofReal (by linarith)
             _ = (2 : ℝ≥0∞) * edist a b ^ (1 : ℝ) := by
                 rw [hed_ab, ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
         refine (lintegral_mono fun ω ↦ ?_).trans
           ((lintegral_indicator_one measurableSet_Ioo).trans_le h2le)
-        by_cases hmem : ω ∈ Set.Ioo (a.1 - δ) b.1
+        by_cases hmem : ω ∈ Set.Ioo (a.val - δ) b.val
         · rw [Set.indicator_of_mem hmem, Pi.one_apply, edist_dist]
           have h1 : dist (rampMap δ ω a) (rampMap δ ω b) ≤ 1 := by
             rw [Real.dist_eq, abs_le]
@@ -1228,16 +1246,17 @@ private lemma rampMap_kolmogorov_critical {δ p : ℝ} (hδ : 0 < δ) (hp : 1 �
           exact (ENNReal.rpow_le_rpow ((ENNReal.ofReal_le_ofReal h1).trans_eq ENNReal.ofReal_one)
             hp_pos.le).trans_eq (ENNReal.one_rpow p)
         · rw [hsupp ω hmem, edist_self, ENNReal.zero_rpow_of_pos hp_pos]; exact bot_le
-      · have hnn : 0 ≤ (b.1 - a.1) / δ := div_nonneg (sub_nonneg.mpr hab) hδ.le
+      · have hnn : 0 ≤ (b.val - a.val) / δ := div_nonneg (sub_nonneg.mpr hab) hδ.le
         have hpt : ∀ ω, edist (rampMap δ ω a) (rampMap δ ω b) ^ p ≤
-            (Set.Ioo (a.1 - δ) b.1).indicator (fun _ ↦ ENNReal.ofReal ((b.1 - a.1) / δ)) ω :=
+            (Set.Ioo (a.val - δ) b.val).indicator (fun _ ↦ ENNReal.ofReal ((b.val -
+                a.val) / δ)) ω :=
           fun ω ↦ by
-            by_cases hmem : ω ∈ Set.Ioo (a.1 - δ) b.1
+            by_cases hmem : ω ∈ Set.Ioo (a.val - δ) b.val
             · rw [Set.indicator_of_mem hmem, edist_dist]
-              have hlip : dist (rampMap δ ω a) (rampMap δ ω b) ≤ (b.1 - a.1) / δ :=
+              have hlip : dist (rampMap δ ω a) (rampMap δ ω b) ≤ (b.val - a.val) / δ :=
                 (abs_rampMap_sub_le hδ ω a b).trans_eq
                   (by rw [abs_of_nonpos (sub_nonpos.mpr hab), neg_sub])
-              have hrpow : ((b.1 - a.1) / δ) ^ p ≤ (b.1 - a.1) / δ := by
+              have hrpow : ((b.val - a.val) / δ) ^ p ≤ (b.val - a.val) / δ := by
                 rcases eq_or_lt_of_le hnn with h0 | hpos
                 · rw [← h0, Real.zero_rpow hp_pos.ne']
                 · exact (Real.rpow_le_rpow_of_exponent_ge hpos ((div_le_one hδ).mpr hsmall.le)
@@ -1247,17 +1266,17 @@ private lemma rampMap_kolmogorov_critical {δ p : ℝ} (hδ : 0 < δ) (hp : 1 �
                   (ENNReal.ofReal_le_ofReal hrpow)
             · rw [hsupp ω hmem, edist_self, ENNReal.zero_rpow_of_pos hp_pos]; exact bot_le
         calc ∫⁻ ω, edist (rampMap δ ω a) (rampMap δ ω b) ^ p ∂P₁
-            ≤ ∫⁻ ω, (Set.Ioo (a.1 - δ) b.1).indicator
-                (fun _ ↦ ENNReal.ofReal ((b.1 - a.1) / δ)) ω ∂P₁ := lintegral_mono hpt
-          _ = ENNReal.ofReal ((b.1 - a.1) / δ) * P₁ (Set.Ioo (a.1 - δ) b.1) := by
+            ≤ ∫⁻ ω, (Set.Ioo (a.val - δ) b.val).indicator
+                (fun _ ↦ ENNReal.ofReal ((b.val - a.val) / δ)) ω ∂P₁ := lintegral_mono hpt
+          _ = ENNReal.ofReal ((b.val - a.val) / δ) * P₁ (Set.Ioo (a.val - δ) b.val) := by
               rw [lintegral_indicator measurableSet_Ioo, setLIntegral_const]
-          _ ≤ ENNReal.ofReal ((b.1 - a.1) / δ) * ENNReal.ofReal (2 * δ) := by
+          _ ≤ ENNReal.ofReal ((b.val - a.val) / δ) * ENNReal.ofReal (2 * δ) := by
               gcongr; exact hvol.trans (ENNReal.ofReal_le_ofReal (by linarith))
           _ = (2 : ℝ≥0∞) * edist a b ^ (1 : ℝ) := by
               rw [← ENNReal.ofReal_mul hnn, hed_ab, ← ENNReal.ofReal_ofNat 2,
                 ← ENNReal.ofReal_mul (by norm_num)]
               congr 1; field_simp [hδ.ne']
-  rcases le_total s.1 t.1 with hst | hts
+  rcases le_total s.val t.val with hst | hts
   · exact hord hst
   · simp_rw [edist_comm (rampMap δ _ s) (rampMap δ _ t), edist_comm s t]; exact hord hts
 

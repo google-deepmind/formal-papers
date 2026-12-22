@@ -30,6 +30,11 @@ equivalences, and the canonical subquotient isomorphism
   identifications between the structural subquotients of `L.relInv` and `L`.
 - `Submodule.relSubquotientEquiv_symm`, `Submodule.relSubquotientEquiv_relInv`: converse symmetry
   of `Submodule.relSubquotientEquiv`.
+
+## References
+
+* Seppo Hassi, Henk de Snoo, *Lebesgue type decompositions and Radon-Nikodym derivatives for
+  pairs of bounded linear operators*, arXiv:2103.15699 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,13 +328,13 @@ private lemma bijective_fst_subtype_of_relDom_of_relIndet {L : Submodule R (M ×
     (hdom : L.relDom = ⊤) (hind : L.relIndet = ⊥) :
     Function.Bijective (Prod.fst ∘ L.subtype) := by
   refine ⟨fun x y hxy ↦ ?_, fun m ↦ ?_⟩
-  · change x.1.1 = y.1.1 at hxy
+  · change x.val.1 = y.val.1 at hxy
     apply Subtype.ext
     refine Prod.ext hxy ?_
-    have hmem : ((0 : M), x.1.2 - y.1.2) ∈ L := by
-      have hsub : x.1 - y.1 ∈ L := L.sub_mem x.2 y.2
+    have hmem : ((0 : M), x.val.2 - y.val.2) ∈ L := by
+      have hsub : x.val - y.val ∈ L := L.sub_mem x.property y.property
       rwa [Prod.mk_sub_mk, hxy, sub_self] at hsub
-    have hz : x.1.2 - y.1.2 ∈ (⊥ : Submodule R N) := hind ▸ mem_relIndet.mpr hmem
+    have hz : x.val.2 - y.val.2 ∈ (⊥ : Submodule R N) := hind ▸ mem_relIndet.mpr hmem
     exact sub_eq_zero.mp ((mem_bot R).mp hz)
   · have hm : m ∈ L.relDom := hdom.symm ▸ mem_top
     obtain ⟨n, hmn⟩ := mem_relDom.mp hm
@@ -363,10 +368,10 @@ theorem exists_equiv_eq_graph_iff {L : Submodule R (M × N)} :
       have hinv := bijective_fst_subtype_of_relDom_of_relIndet (L := L.relInv)
         (by rw [relDom_relInv, hran]) (by rw [relIndet_relInv, hker])
       refine ⟨fun x y hxy ↦ ?_, fun n ↦ ?_⟩
-      · have hswap : (⟨(x.1.2, x.1.1), mem_relInv.mpr x.2⟩ : L.relInv) =
-            ⟨(y.1.2, y.1.1), mem_relInv.mpr y.2⟩ :=
+      · have hswap : (⟨(x.val.2, x.val.1), mem_relInv.mpr x.property⟩ : L.relInv) =
+            ⟨(y.val.2, y.val.1), mem_relInv.mpr y.property⟩ :=
           hinv.1 hxy
-        exact Subtype.ext (Prod.ext (congrArg (fun z : L.relInv ↦ z.1.2) hswap) hxy)
+        exact Subtype.ext (Prod.ext (congrArg (fun z : L.relInv ↦ z.val.2) hswap) hxy)
       · obtain ⟨⟨⟨n', m⟩, hmn⟩, rfl⟩ := hinv.2 n
         exact ⟨⟨(m, n'), mem_relInv.mp hmn⟩, rfl⟩
     exact L.exists_equiv_eq_graph h₁ h₂
@@ -374,13 +379,14 @@ theorem exists_equiv_eq_graph_iff {L : Submodule R (M × N)} :
 private def relDomQuotProj (L : Submodule R (M × N)) :
     L →ₗ[R] L.relDom ⧸ L.relKer.submoduleOf L.relDom :=
   (L.relKer.submoduleOf L.relDom).mkQ ∘ₗ
-    (LinearMap.fst R M N ∘ₗ L.subtype).codRestrict L.relDom fun x ↦ mem_relDom.mpr ⟨x.1.2, x.2⟩
+    (LinearMap.fst R M N ∘ₗ L.subtype).codRestrict L.relDom fun x ↦ mem_relDom.mpr ⟨x.val.2,
+      x.property⟩
 
 private def relRangeQuotProj (L : Submodule R (M × N)) :
     L →ₗ[R] L.relRange ⧸ L.relIndet.submoduleOf L.relRange :=
   (L.relIndet.submoduleOf L.relRange).mkQ ∘ₗ
     (LinearMap.snd R M N ∘ₗ L.subtype).codRestrict L.relRange fun x ↦
-      mem_relRange.mpr ⟨x.1.1, x.2⟩
+      mem_relRange.mpr ⟨x.val.1, x.property⟩
 
 private lemma relDomQuotProj_surjective (L : Submodule R (M × N)) :
     Function.Surjective (relDomQuotProj L) := by
@@ -399,9 +405,9 @@ private lemma relRangeQuotProj_surjective (L : Submodule R (M × N)) :
 private lemma ker_relDomQuotProj_eq_ker_relRangeQuotProj (L : Submodule R (M × N)) :
     LinearMap.ker (relDomQuotProj L) = LinearMap.ker (relRangeQuotProj L) := by
   ext x
-  have h₁ : x ∈ LinearMap.ker (relDomQuotProj L) ↔ (x.1.1, (0 : N)) ∈ L :=
+  have h₁ : x ∈ LinearMap.ker (relDomQuotProj L) ↔ (x.val.1, (0 : N)) ∈ L :=
     LinearMap.mem_ker.trans (Submodule.Quotient.mk_eq_zero _)
-  have h₂ : x ∈ LinearMap.ker (relRangeQuotProj L) ↔ ((0 : M), x.1.2) ∈ L :=
+  have h₂ : x ∈ LinearMap.ker (relRangeQuotProj L) ↔ ((0 : M), x.val.2) ∈ L :=
     LinearMap.mem_ker.trans (Submodule.Quotient.mk_eq_zero _)
   rw [h₁, h₂]
   rcases x with ⟨⟨m, n⟩, hmn⟩
@@ -491,7 +497,7 @@ quotient class of the same underlying element in `L.relRange ⧸ L.relIndet`. -/
 @[simp, grind =]
 theorem relInvDomQuotEquiv_mk (L : Submodule R (M × N)) (x : L.relInv.relDom) :
     L.relInvDomQuotEquiv (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨x.1, (relDom_relInv L) ▸ x.2⟩ := by
+      Submodule.Quotient.mk ⟨x.val, (relDom_relInv L) ▸ x.property⟩ := by
   rfl
 
 /-- The inverse of `Submodule.relInvDomQuotEquiv` sends the quotient class of `x : L.relRange` to
@@ -499,7 +505,7 @@ the quotient class of the same underlying element in `L.relInv.relDom ⧸ L.relI
 @[simp, grind =]
 theorem relInvDomQuotEquiv_symm_mk (L : Submodule R (M × N)) (x : L.relRange) :
     L.relInvDomQuotEquiv.symm (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨x.1, (relDom_relInv L).symm ▸ x.2⟩ := by
+      Submodule.Quotient.mk ⟨x.val, (relDom_relInv L).symm ▸ x.property⟩ := by
   apply L.relInvDomQuotEquiv.injective
   simp
 
@@ -531,7 +537,7 @@ quotient class of the same underlying element in `L.relDom ⧸ L.relKer`. -/
 @[simp, grind =]
 theorem relInvRangeQuotEquiv_mk (L : Submodule R (M × N)) (x : L.relInv.relRange) :
     L.relInvRangeQuotEquiv (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨x.1, (relRange_relInv L) ▸ x.2⟩ := by
+      Submodule.Quotient.mk ⟨x.val, (relRange_relInv L) ▸ x.property⟩ := by
   rfl
 
 /-- The inverse of `Submodule.relInvRangeQuotEquiv` sends the quotient class of `x : L.relDom` to
@@ -539,7 +545,7 @@ the quotient class of the same underlying element in `L.relInv.relRange ⧸ L.re
 @[simp, grind =]
 theorem relInvRangeQuotEquiv_symm_mk (L : Submodule R (M × N)) (x : L.relDom) :
     L.relInvRangeQuotEquiv.symm (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨x.1, (relRange_relInv L).symm ▸ x.2⟩ := by
+      Submodule.Quotient.mk ⟨x.val, (relRange_relInv L).symm ▸ x.property⟩ := by
   apply L.relInvRangeQuotEquiv.injective
   simp
 

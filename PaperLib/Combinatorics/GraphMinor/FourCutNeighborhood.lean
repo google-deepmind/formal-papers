@@ -6,8 +6,10 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Combinatorics.GraphMinor.VertexSplit
-public import PaperLib.Combinatorics.SimpleGraph.CyclePowerGraph
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import PaperLib.Probability.Independence.DependencyGraph
 
+import PaperLib.Combinatorics.SimpleGraph.CyclePowerGraph
 import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
@@ -30,7 +32,7 @@ classification for finite 4-vertex-connected simple graphs under standard Lean a
    degree-3 stars, and isolated-plus-edge configurations (`not_isolated_and_edge_in_neighborSet`),
    classification into `IsC4At` or `IsP4At` (`c4_or_p4_of_deg_two_in_neighbor`), `P₄`-step
    propagation (`p4_step_neighbor`, `forall_isP4At_of_isP4At`), and the 6-vertex isomorphism
-   `G ≃g PaperLib.SimpleGraph.cyclePowerGraph 6 2` from any `C₄`-neighborhood
+   `G ≃g (SimpleGraph.cycleGraph 6).graphPower 2` from any `C₄`-neighborhood
    (`iso_cyclePowerSix_of_isC4At`).
 
 ## Main definitions
@@ -50,6 +52,8 @@ classification for finite 4-vertex-connected simple graphs under standard Lean a
 
 * N. Martinov, *Uncontractable 4-connected graphs*, Journal of Graph Theory 6 (1982), no. 3,
   343–344, DOI `10.1002/jgt.3190060310`.
+* Linsong Wei, Yuqi Xu, Weihua Yang, Yunxia Zhang, *A characterization of 4-connected graphs
+  with no $K_{3,3}+v$-minor*, arXiv:2310.12283 (2023) (CC BY 4.0).
 -/
 
 public section
@@ -72,11 +76,11 @@ theorem not_sep_of_isVertexConnected_four {G : SimpleGraph V}
     rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hS
   obtain ⟨p⟩ := (SimpleGraph.isVertexConnected_iff.mp h4).2 hs_lt
     ⟨x₀, Finset.disjoint_left.mp hXS hx₀⟩ ⟨y₀, fun h ↦ hy₀ (Finset.mem_union_right _ h)⟩
-  have hwalk : ∀ {a b : Sc} (_ : (G.induce Sc).Walk a b), a.1 ∈ X → b.1 ∈ X := by
+  have hwalk : ∀ {a b : Sc} (_ : (G.induce Sc).Walk a b), a.val ∈ X → b.val ∈ X := by
     intro a b q hstart; induction q with
     | nil => exact hstart
     | @cons u w _ hadj _ ih =>
-      exact ih ((Finset.mem_union.mp (hclosed u.1 hstart w.1 hadj)).resolve_right w.2)
+      exact ih ((Finset.mem_union.mp (hclosed u.val hstart w.val hadj)).resolve_right w.property)
   exact hy₀ (Finset.mem_union_left _ (hwalk p hx₀))
 
 private lemma subset_union_of_closed_card_lt_four {G : SimpleGraph V}
@@ -335,16 +339,16 @@ theorem exists_fourCut_of_not_isVertexConnected_contractEdge {G : SimpleGraph V}
   have hu₂T : u₂ ∈ Tc := by simp [Tc, T, show π u₂ ∉ S from hc₂]
   have hlift : ¬ (G.induce Tc).Reachable ⟨u₁, hu₁T⟩ ⟨u₂, hu₂T⟩ := by
     rintro ⟨p⟩; apply hnot_reach
+    let f : Tc → Sc := fun a ↦ ⟨π a.val, fun h ↦ a.property (by simp [T, h])⟩
     have hstep : ∀ {a b : Tc} (_ : (G.induce Tc).Walk a b),
-        ((G.contractEdge s(x, y)).induce Sc).Reachable
-          ⟨π a.1, fun h ↦ a.2 (by simp [T, h])⟩ ⟨π b.1, fun h ↦ b.2 (by simp [T, h])⟩ := by
+        ((G.contractEdge s(x, y)).induce Sc).Reachable (f a) (f b) := by
       intro a b q; induction q with
       | nil => exact .refl _
       | @cons v₁ v₂ _ hadj _ ih =>
-        by_cases heq : π v₁.1 = π v₂.1
-        · exact (Subtype.ext heq : (⟨π v₁.1, _⟩ : Sc) = ⟨π v₂.1, _⟩) ▸ ih
+        by_cases heq : π v₁.val = π v₂.val
+        · exact (Subtype.ext heq : f v₁ = f v₂) ▸ ih
         · exact (SimpleGraph.Adj.reachable (G := (G.contractEdge s(x, y)).induce Sc)
-            (SimpleGraph.contractEdge_adj_iff.mpr ⟨heq, v₁.1, v₂.1, hadj, rfl, rfl⟩)).trans ih
+            (SimpleGraph.contractEdge_adj_iff.mpr ⟨heq, v₁.val, v₂.val, hadj, rfl, rfl⟩)).trans ih
     exact hstep p
   have hT_ge4 : 4 ≤ T.card := by
     by_contra! hlt
@@ -396,16 +400,16 @@ theorem FourCut.connected_induce_A_of_min {G : SimpleGraph V} (C : FourCut G)
   by_contra hnot
   let A' : Finset V := C.A.filter fun x ↦
     ∃ hx : x ∈ C.A, (G.induce (C.A : Set V)).Reachable u ⟨x, hx⟩
-  have huA' : u.1 ∈ A' := Finset.mem_filter.mpr ⟨u.2, u.2, .refl _⟩
-  have hw_not : w.1 ∉ A' := fun hw ↦ let ⟨_, _, hr⟩ := Finset.mem_filter.mp hw; hnot hr
+  have huA' : u.val ∈ A' := Finset.mem_filter.mpr ⟨u.property, u.property, .refl _⟩
+  have hw_not : w.val ∉ A' := fun hw ↦ let ⟨_, _, hr⟩ := Finset.mem_filter.mp hw; hnot hr
   have hsub : A' ⊆ C.A := Finset.filter_subset _ _
-  have hlt : A'.card < C.A.card := Finset.card_lt_card ⟨hsub, fun h ↦ hw_not (h w.2)⟩
+  have hlt : A'.card < C.A.card := Finset.card_lt_card ⟨hsub, fun h ↦ hw_not (h w.property)⟩
   obtain ⟨b₀, hb₀⟩ := C.nonempty_B
   have hb₀B' : b₀ ∈ Finset.univ \ (A' ∪ C.T) := Finset.mem_sdiff.mpr ⟨Finset.mem_univ b₀, fun h ↦
     (Finset.mem_union.mp h).elim (fun hA' ↦ Finset.disjoint_left.mp C.disj_AB (hsub hA') hb₀)
       fun hT ↦ Finset.disjoint_left.mp C.disj_TB hT hb₀⟩
   let C' : FourCut G := fourCutMkSdiff (C.disj_AT.mono_left hsub) C.card_T
-    ⟨u.1, huA'⟩ ⟨b₀, hb₀B'⟩ fun x hx y hy hxy ↦ by
+    ⟨u.val, huA'⟩ ⟨b₀, hb₀B'⟩ fun x hx y hy hxy ↦ by
       rcases Finset.mem_union.mp (C.adj_mem_union_T (hsub hx) hxy) with hyA | hyT
       · obtain ⟨_, hxA, hrx⟩ := Finset.mem_filter.mp hx
         exact (Finset.mem_sdiff.mp hy).2 (Finset.mem_union_left _ (Finset.mem_filter.mpr
@@ -472,28 +476,16 @@ private lemma corner_disj_linkAC {G : SimpleGraph V} (C₁ C₂ : FourCut G) :
 
 private lemma corner_adj_mem_linkAC {G : SimpleGraph V} (C₁ C₂ : FourCut G) {x z : V}
     (hx : x ∈ C₁.A ∩ C₂.A) (hadj : G.Adj x z) : z ∈ (C₁.A ∩ C₂.A) ∪ linkAC C₁ C₂ := by
-  rcases Finset.mem_union.mp (C₁.adj_mem_union_T (Finset.mem_inter.mp hx).1 hadj) with hzA1 | hzT1
-  · rcases Finset.mem_union.mp (C₂.adj_mem_union_T (Finset.mem_inter.mp hx).2 hadj) with hzA2 | hzT2
-    · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hzA1, hzA2⟩)
-    · exact Finset.mem_union_right _
-        (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hzA1, hzT2⟩)))
-  · rcases Finset.mem_union.mp (C₂.adj_mem_union_T (Finset.mem_inter.mp hx).2 hadj) with hzA2 | hzT2
-    · exact Finset.mem_union_right _
-        (Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hzT1, hzA2⟩))
-    · exact Finset.mem_union_right _
-        (Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hzT1, hzT2⟩)))
+  have h1 := C₁.adj_mem_union_T (Finset.mem_inter.mp hx).1 hadj
+  have h2 := C₂.adj_mem_union_T (Finset.mem_inter.mp hx).2 hadj
+  simp only [linkAC, Finset.mem_union, Finset.mem_inter] at h1 h2 ⊢; tauto
 
 private lemma exists_notMem_corner_union_linkAC {G : SimpleGraph V} (C₁ C₂ : FourCut G) :
     ∃ b₀ : V, b₀ ∉ (C₁.A ∩ C₂.A) ∪ linkAC C₁ C₂ := by
   obtain ⟨b₀, hb₀⟩ := C₁.nonempty_B
-  refine ⟨b₀, fun hmem ↦ ?_⟩
-  rcases Finset.mem_union.mp hmem with hAA | hL
-  · exact Finset.disjoint_left.mp C₁.disj_AB (Finset.mem_inter.mp hAA).1 hb₀
-  · rcases Finset.mem_union.mp hL with (hAT_TT | hTA)
-    · rcases Finset.mem_union.mp hAT_TT with hAT | hTT
-      · exact Finset.disjoint_left.mp C₁.disj_AB (Finset.mem_inter.mp hAT).1 hb₀
-      · exact Finset.disjoint_left.mp C₁.disj_TB (Finset.mem_inter.mp hTT).1 hb₀
-    · exact Finset.disjoint_left.mp C₁.disj_TB (Finset.mem_inter.mp hTA).1 hb₀
+  have hbA := Finset.disjoint_right.mp C₁.disj_AB hb₀
+  have hbT := Finset.disjoint_right.mp C₁.disj_TB hb₀
+  exact ⟨b₀, by simp only [linkAC, Finset.mem_union, Finset.mem_inter]; tauto⟩
 
 private lemma four_le_card_linkAC {G : SimpleGraph V} (h4 : G.IsVertexConnected 4)
     (C₁ C₂ : FourCut G) (hne : (C₁.A ∩ C₂.A).Nonempty) : 4 ≤ (linkAC C₁ C₂).card := by
@@ -721,7 +713,7 @@ theorem exists_mem_degFourFinset_notMem {G : SimpleGraph V} [DecidableRel G.Adj]
   have hV5 : 5 ≤ Fintype.card V := by
     simpa only [Nat.card_eq_fintype_card] using h4.add_one_le_natCard (n := 4)
   have hex_v : (Finset.univ \ U₀).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty, ne_eq, Finset.sdiff_eq_empty_iff_subset]
+    rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finset.sdiff_eq_empty_iff_subset]
     intro hsub; have hle := Finset.card_le_card hsub; rw [Finset.card_univ] at hle; omega
   obtain ⟨v₀, hv₀⟩ := hex_v
   have hv₀_deg : 4 ≤ (G.neighborFinset v₀).card := by
@@ -771,11 +763,7 @@ private lemma fourCut_of_p3_on_other_three {G : SimpleGraph V} [DecidableRel G.A
     intro w hwT hzw
     have hwN : w ∈ ({d, a, b, c} : Finset V) := hN ▸ (G.mem_neighborFinset z w).mpr hzw
     simp only [Finset.mem_insert, Finset.mem_singleton] at hwN
-    rcases hwN with rfl | rfl | rfl | rfl
-    · exact (hwT hd).elim
-    · exact Or.inl rfl
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr rfl)
+    exact hwN.resolve_left fun h ↦ hwT (h ▸ hd)
   obtain ⟨x, hxA, hzx⟩ := C₀.exists_adj_A h4 hz; obtain ⟨y, hyB, hzy⟩ := C₀.exists_adj_B h4 hz
   have hx_notT : x ∉ C₀.T := Finset.disjoint_left.mp C₀.disj_AT hxA
   have hy_notT : y ∉ C₀.T := Finset.disjoint_right.mp C₀.disj_TB hyB
@@ -1184,7 +1172,7 @@ private lemma iso_cyclePowerSix_aux {G : SimpleGraph V} [DecidableRel G.Adj]
     (hp2A1 : p₂ ∈ C₁.A) (hp4B1 : p₄ ∈ C₁.B)
     (hT2 : C₂.T = {z, p₂, p₄, w'}) (hA2_1 : C₂.A.card = 1)
     (hp1A2 : p₁ ∈ C₂.A) (hp3B2 : p₃ ∈ C₂.B) (hnzw : ¬ G.Adj z w) :
-    Fintype.card V = 6 ∧ Nonempty (G ≃g PaperLib.SimpleGraph.cyclePowerGraph 6 2) := by
+    Fintype.card V = 6 ∧ Nonempty (G ≃g (SimpleGraph.cycleGraph 6).graphPower 2) := by
   obtain ⟨hN, h12, h23, h34, h41, hnot13, hnot24, h13_ne, h24_ne⟩ := hc4
   obtain ⟨_, _, hzw, _, hp1w, hp3w⟩ := quad_pairwise_ne_of_card_four (hT1 ▸ C₁.card_T)
   have hzr : ∀ v ∈ ({p₁, p₂, p₃, p₄} : Finset V), G.Adj z v := fun v hv ↦
@@ -1224,11 +1212,8 @@ private lemma iso_cyclePowerSix_aux {G : SimpleGraph V} [DecidableRel G.Adj]
       have hv2 := Finset.disjoint_left.mp hd2 (Finset.mem_inter.mp hv).2
       have hm : v ∈ ({p₁, p₂, p₃, p₄} : Finset V) := hN ▸ (G.mem_neighborFinset z v).mpr hzv
       simp only [Finset.mem_insert, Finset.mem_singleton] at hm
-      rcases hm with rfl | rfl | rfl | rfl
-      · exact hv1 (hT1 ▸ by simp)
-      · exact hv2 (hT2 ▸ by simp)
-      · exact hv1 (hT1 ▸ by simp)
-      · exact hv2 (hT2 ▸ by simp)
+      rcases hm with rfl | rfl | rfl | rfl <;>
+        first | exact hv1 hp1T1 | exact hv2 hp2T2 | exact hv1 hp3T1 | exact hv2 hp4T2
     have h5_BB (hp : 0 < (C₁.B ∩ C₂.B).card) := five_le_card_linkAC_of_no_adj h4 C₁.symm C₂.symm
       hzT1 hzT2 (Finset.card_pos.mp hp) (hzero C₁.disj_TB.symm C₂.disj_TB.symm)
     have h5_BA (hp : 0 < (C₁.B ∩ C₂.A).card) := five_le_card_linkAC_of_no_adj h4 C₁.symm C₂ hzT1
@@ -1257,21 +1242,12 @@ private lemma iso_cyclePowerSix_aux {G : SimpleGraph V} [DecidableRel G.Adj]
       toEquiv := (Equiv.ofBijective f hf_bij).symm
       map_rel_iff' := fun {x y} ↦ ?_ }⟩⟩
     obtain ⟨i, rfl⟩ := hf_bij.2 x; obtain ⟨j, rfl⟩ := hf_bij.2 y
-    change (PaperLib.SimpleGraph.cyclePowerGraph 6 2).Adj
+    change ((SimpleGraph.cycleGraph 6).graphPower 2).Adj
       ((Equiv.ofBijective f hf_bij).symm (f i)) ((Equiv.ofBijective f hf_bij).symm (f j)) ↔
       G.Adj (f i) (f j)
     rw [heqv i, heqv j]
-    have hc6 : ∀ a b : Fin 6, (PaperLib.SimpleGraph.cyclePowerGraph 6 2).Adj a b ↔
-        a ≠ b ∧ a.val % 3 ≠ b.val % 3 := fun a b ↦ by
-      rw [PaperLib.SimpleGraph.cyclePowerGraph_adj]
-      refine and_congr Iff.rfl ⟨fun ⟨s, hs, hm⟩ ↦ ?_, fun hmod ↦ ?_⟩
-      · rw [Finset.mem_Icc] at hs; change _ % 6 = _ % 6 ∨ _ % 6 = _ % 6 at hm
-        have := a.2; have := b.2; omega
-      · refine if h1 : b.1 = (a.1 + 1) % 6 ∨ a.1 = (b.1 + 1) % 6 then
-          ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, by decide⟩, ?_⟩
-        else ⟨2, Finset.mem_Icc.mpr ⟨by decide, le_rfl⟩, ?_⟩
-        · change b.1 % 6 = (a.1 + 1) % 6 ∨ a.1 % 6 = (b.1 + 1) % 6; have := a.2; have := b.2; omega
-        · change b.1 % 6 = (a.1 + 2) % 6 ∨ a.1 % 6 = (b.1 + 2) % 6; have := a.2; have := b.2; omega
+    have hc6 : ∀ a b : Fin 6, ((SimpleGraph.cycleGraph 6).graphPower 2).Adj a b ↔
+        a ≠ b ∧ a.val % 3 ≠ b.val % 3 := by decide
     rw [hc6]
     have hrow : ∀ a b : Fin 6, a ≠ 3 →
         (G.Adj (f a) (f b) ↔ a ≠ b ∧ a.val % 3 ≠ b.val % 3) := by
@@ -1280,8 +1256,9 @@ private lemma iso_cyclePowerSix_aux {G : SimpleGraph V} [DecidableRel G.Adj]
       have hf3 : f 3 = w := rfl; have hf4 : f 4 = p₃ := rfl; have hf5 : f 5 = p₄ := rfl
       have step (k u₁ u₂ u₃ u₄ : Fin 6) (hk : a = k)
           (hNk : G.neighborFinset (f k) = {f u₁, f u₂, f u₃, f u₄})
-          (hiff : ∀ b : Fin 6, (b = u₁ ∨ b = u₂ ∨ b = u₃ ∨ b = u₄) ↔ k ≠ b ∧ k.1 % 3 ≠ b.1 % 3) :
-          f b ∈ G.neighborFinset (f a) ↔ a ≠ b ∧ a.1 % 3 ≠ b.1 % 3 := by
+          (hiff : ∀ b : Fin 6, (b = u₁ ∨ b = u₂ ∨ b = u₃ ∨ b = u₄) ↔
+              k ≠ b ∧ k.val % 3 ≠ b.val % 3) :
+          f b ∈ G.neighborFinset (f a) ↔ a ≠ b ∧ a.val % 3 ≠ b.val % 3 := by
         subst hk; rw [hNk]; simp only [Finset.mem_insert, Finset.mem_singleton, hf_inj.eq_iff]
         exact hiff b
       fin_cases a
@@ -1345,13 +1322,13 @@ private lemma iso_cyclePowerSix_aux {G : SimpleGraph V} [DecidableRel G.Adj]
     exact hab_ne ((huniq ha hq1a).trans (huniq hb hq1b).symm)
 
 /-- Any `C₄`-neighborhood at `z ∈ degFourFinset G` forces `|V| = 6` and
-`G ≃g PaperLib.SimpleGraph.cyclePowerGraph 6 2`, provided every edge incident to a degree-4
+`G ≃g (SimpleGraph.cycleGraph 6).graphPower 2`, provided every edge incident to a degree-4
 vertex lies in the separator of a `FourCut`. -/
 theorem iso_cyclePowerSix_of_isC4At {G : SimpleGraph V} [DecidableRel G.Adj]
     (h4 : G.IsVertexConnected 4)
     (hcut : ∀ z ∈ degFourFinset G, ∀ p : V, G.Adj z p → ∃ C : FourCut G, z ∈ C.T ∧ p ∈ C.T)
     {z p₁ p₂ p₃ p₄ : V} (hz : z ∈ degFourFinset G) (hc4 : IsC4At G z p₁ p₂ p₃ p₄) :
-    Fintype.card V = 6 ∧ Nonempty (G ≃g PaperLib.SimpleGraph.cyclePowerGraph 6 2) := by
+    Fintype.card V = 6 ∧ Nonempty (G ≃g (SimpleGraph.cycleGraph 6).graphPower 2) := by
   obtain ⟨hN, h12, h23, h34, h41, hnot13, hnot24, h13_ne, h24_ne⟩ := id hc4
   have hzr : ∀ v ∈ ({p₁, p₂, p₃, p₄} : Finset V), G.Adj z v := fun v hv ↦
     (G.mem_neighborFinset z v).mp (hN ▸ hv)
@@ -1369,8 +1346,7 @@ theorem iso_cyclePowerSix_of_isC4At {G : SimpleGraph V} [DecidableRel G.Adj]
   obtain ⟨w', _, _, _, _, hT2⟩ := exists_fourth_of_three_mem_card_four C₂.card_T
     hzT2 hp2T hp4T2 hz2.ne (hzr p₄ (by simp)).ne h24_ne
   have hnzw : ¬ G.Adj z w := fun h ↦ by
-    have hm : w ∈ ({p₁, p₂, p₃, p₄} : Finset V) := by
-      rw [← hN]; exact (G.mem_neighborFinset z w).mpr h
+    have hm : w ∈ ({p₁, p₂, p₃, p₄} : Finset V) := hN ▸ (G.mem_neighborFinset z w).mpr h
     simp only [Finset.mem_insert, Finset.mem_singleton] at hm
     rcases hm with rfl | rfl | rfl | rfl <;>
       first | exact hp1w rfl | exact Finset.disjoint_left.mp C₁.disj_AT hp2A1 hwT1 |
@@ -1379,8 +1355,7 @@ theorem iso_cyclePowerSix_of_isC4At {G : SimpleGraph V} [DecidableRel G.Adj]
       ∀ v ∈ S₁ ∩ S₂, ¬ G.Adj z v := fun hd1 hd2 v hv hzv ↦ by
     have hv1 := Finset.disjoint_left.mp hd1 (Finset.mem_inter.mp hv).1
     have hv2 := Finset.disjoint_left.mp hd2 (Finset.mem_inter.mp hv).2
-    have hm : v ∈ ({p₁, p₂, p₃, p₄} : Finset V) := by
-      rw [← hN]; exact (G.mem_neighborFinset z v).mpr hzv
+    have hm : v ∈ ({p₁, p₂, p₃, p₄} : Finset V) := hN ▸ (G.mem_neighborFinset z v).mpr hzv
     simp only [Finset.mem_insert, Finset.mem_singleton] at hm
     rcases hm with rfl | rfl | rfl | rfl <;> first
       | exact hv1 hp1T | exact hv2 hp2T | exact hv1 hp3T1 | exact hv2 hp4T2
@@ -1399,13 +1374,13 @@ theorem iso_cyclePowerSix_of_isC4At {G : SimpleGraph V} [DecidableRel G.Adj]
 
 end Core
 
-open PaperLib.SimpleGraph in
-example : degFourFinset (cyclePowerGraph 6 2) = Finset.univ ∧
-    IsP4At (cyclePowerGraph 7 2) 0 5 6 1 2 ∧ IsC4At (cyclePowerGraph 6 2) 0 1 2 4 5 ∧
-    Nonempty (FourCut (cyclePowerGraph 6 2)) ∧ (cyclePowerGraph 6 2).IsVertexConnected 4 ∧
-    (cyclePowerGraph 7 2).IsVertexConnected 4 ∧ (degFourFinset (cyclePowerGraph 6 2)).Nonempty ∧
-    (Fintype.card (Fin 6) = 6 ∧ Nonempty (cyclePowerGraph 6 2 ≃g cyclePowerGraph 6 2)) := by
-  let G6 := cyclePowerGraph 6 2; let G7 := cyclePowerGraph 7 2
+example :
+    let G6 := (SimpleGraph.cycleGraph 6).graphPower 2
+    let G7 := (SimpleGraph.cycleGraph 7).graphPower 2
+    degFourFinset G6 = Finset.univ ∧ IsP4At G7 0 5 6 1 2 ∧ IsC4At G6 0 1 2 4 5 ∧
+    Nonempty (FourCut G6) ∧ G6.IsVertexConnected 4 ∧ G7.IsVertexConnected 4 ∧
+    (degFourFinset G6).Nonempty ∧ (Fintype.card (Fin 6) = 6 ∧ Nonempty (G6 ≃g G6)) := by
+  intro G6 G7
   have mkConn : ∀ {N : ℕ} (G : SimpleGraph (Fin N)) [DecidableRel G.Adj], 5 ≤ N →
       (∀ x y : Fin N, x ≠ y → ¬ G.Adj x y →
         4 ≤ (G.neighborFinset x ∩ G.neighborFinset y).card ∨
@@ -1439,8 +1414,7 @@ example : degFourFinset (cyclePowerGraph 6 2) = Finset.univ ∧
         have haS : a ∈ Sᶜ := fun hm ↦ haN (heq ▸ Set.mem_toFinset.mpr hm)
         have hbS : b ∈ Sᶜ := fun hm ↦ hbN (heq ▸ Set.mem_toFinset.mpr hm)
         exact ((reach hx haS hxa).trans (reach haS hbS hab)).trans (reach hbS hy hby)
-  have h4_6 : G6.IsVertexConnected 4 := mkConn G6 (by decide) (by decide)
-  have h4_7 : G7.IsVertexConnected 4 := mkConn G7 (by decide) (by decide)
+  have h4_6 := mkConn G6 (by decide) (by decide); have h4_7 := mkConn G7 (by decide) (by decide)
   let mkCut {N : ℕ} (G : SimpleGraph (Fin N)) [DecidableRel G.Adj]
       (hcov : ∀ u v : Fin N, G.Adj u v → ∃ a : Fin N, u ∈ G.neighborFinset a ∧
         v ∈ G.neighborFinset a ∧ a ∉ G.neighborFinset a ∧ (G.neighborFinset a).card = 4 ∧
@@ -1450,8 +1424,7 @@ example : degFourFinset (cyclePowerGraph 6 2) = Finset.univ ∧
     let ⟨a, hu, hv, ha, hc, hB, hno⟩ := hcov u v huv
     ⟨fourCutMkSdiff (Finset.disjoint_singleton_left.mpr ha) hc (Finset.singleton_nonempty a)
       hB fun _ hx _ hy ↦ (Finset.mem_singleton.mp hx) ▸ hno _ hy, hu, hv⟩
-  have hcut6 : ∀ x y : Fin 6, G6.Adj x y → ∃ C : FourCut G6, x ∈ C.T ∧ y ∈ C.T :=
-    fun _ _ ↦ mkCut G6 (by decide)
+  have hcut6 : ∀ x y : Fin 6, G6.Adj x y → _ := fun _ _ ↦ mkCut G6 (by decide)
   have hcut7 : ∀ z ∈ degFourFinset G7, ∀ p : Fin 7, G7.Adj z p →
       ∃ C : FourCut G7, z ∈ C.T ∧ p ∈ C.T := fun z _ p ↦ mkCut G7 (by decide)
   have hnot_con6 : ¬ (G6.contractEdge s((0 : Fin 6), 1)).IsVertexConnected 4 := fun hc ↦ by
@@ -1489,8 +1462,7 @@ example : degFourFinset (cyclePowerGraph 6 2) = Finset.univ ∧
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   have _w4 := p4_step_neighbor h4_7 hcut7 (v := 0) (by decide) hp4_7
   have _w5 := forall_isP4At_of_isP4At h4_7 hcut7 (z₀ := 0) (by decide) hp4_7 3
-  have _w6 := subset_degFour_of_forall_adj_exists_common hH_max1 hH_com
-    (by decide : H.Adj (0, 0) (0, 1))
+  have _w6 := subset_degFour_of_forall_adj_exists_common hH_max1 hH_com (w := (0, 1)) (by decide)
   exact ⟨by decide, hp4_7, hc4_6, ⟨C₀⟩, h4_6, h4_7, nonempty_degFourFinset h4_6 hcut6,
     iso_cyclePowerSix_of_isC4At h4_6 (fun _ _ _ h ↦ hcut6 _ _ h) (z := 0) (by decide) hc4_6⟩
 

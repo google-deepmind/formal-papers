@@ -210,7 +210,7 @@ theorem cauchyRepIci_def : cauchyRepIci = cauchyRepReal.subtype (· ∈ Set.Ici 
 
 /-- Membership characterization for `cauchyRepIci`. -/
 @[simp, grind =] theorem mem_cauchyRepIci_iff {p : ℕ → ℕ} {x : Set.Ici (0 : ℝ)} :
-    x ∈ cauchyRepIci p ↔ x.1 ∈ cauchyRepReal p := by
+    x ∈ cauchyRepIci p ↔ x.val ∈ cauchyRepReal p := by
   rw [cauchyRepIci_def, Representation.mem_subtype_iff]
 
 /-- A sequence $\mathrm{seq} : \mathbb{N} \to \mathbb{R}$ is
@@ -262,7 +262,7 @@ private lemma isComputableMap_cauchyRepReal_of_req_val {X : Type*} {δX : Repres
 private lemma isComputableMap_subtype_lift_iff {X Y : Type*} {δX : Representation X}
     {δY : Representation Y} {P : Y → Prop} {f : X → {y : Y // P y}} :
     IsComputableMap δX (δY.subtype P) (f : X →. {y : Y // P y}) ↔
-      IsComputableMap δX δY ((fun x ↦ (f x).1) : X →. Y) := by
+      IsComputableMap δX δY ((fun x ↦ (f x).val) : X →. Y) := by
   refine ⟨fun hf ↦ (isComputableMap_subtypeVal δY P).comp_total hf, fun hf ↦ ?_⟩
   obtain ⟨F, hF, hreal⟩ := isComputableMap_iff.mp hf
   refine isComputableMap_iff.mpr ⟨F, hF, isRealizer_lift_iff.mpr fun p x hxp ↦ ?_⟩
@@ -671,7 +671,7 @@ theorem isComputableMap_constMul {c : ℝ} (hc : cauchyRepReal.IsComputablePoint
 theorem isComputableMap_constMul_cauchyRepIci {c : ℝ} (hc0 : 0 ≤ c)
     (hc : cauchyRepReal.IsComputablePoint c) :
     IsComputableMap cauchyRepIci cauchyRepIci
-      (((fun x : Set.Ici (0 : ℝ) ↦ ⟨c * x.1, mul_nonneg hc0 x.2⟩) :
+      (((fun x : Set.Ici (0 : ℝ) ↦ ⟨c * x.val, mul_nonneg hc0 x.property⟩) :
           Set.Ici (0 : ℝ) → Set.Ici (0 : ℝ)) :
         Set.Ici (0 : ℝ) →. Set.Ici (0 : ℝ)) := by
   rw [cauchyRepIci_def, isComputableMap_subtype_lift_iff]
@@ -679,15 +679,16 @@ theorem isComputableMap_constMul_cauchyRepIci {c : ℝ} (hc0 : 0 ≤ c)
     (isComputableMap_subtypeVal cauchyRepReal (· ∈ Set.Ici (0 : ℝ)))
 
 /-- Scalar multiplication $x \mapsto 3x$ on $[0, \infty)$. -/
-def mulThreeIci (x : Set.Ici (0 : ℝ)) : Set.Ici (0 : ℝ) := ⟨3 * x.1, mul_nonneg (by norm_num) x.2⟩
+def mulThreeIci (x : Set.Ici (0 : ℝ)) : Set.Ici (0 : ℝ) :=
+    ⟨3 * x.val, mul_nonneg (by norm_num) x.property⟩
 
 /-- Definitional equality for `mulThreeIci`. -/
 theorem mulThreeIci_def (x : Set.Ici (0 : ℝ)) :
-    mulThreeIci x = ⟨3 * x.1, mul_nonneg (by norm_num) x.2⟩ := by rfl
+    mulThreeIci x = ⟨3 * x.val, mul_nonneg (by norm_num) x.property⟩ := by rfl
 
 /-- Coercing `mulThreeIci x` to `ℝ` evaluates to `3 * x.1`. -/
 @[simp, grind =] theorem coe_mulThreeIci (x : Set.Ici (0 : ℝ)) :
-    (mulThreeIci x : ℝ) = 3 * x.1 := by rfl
+    (mulThreeIci x : ℝ) = 3 * x.val := by rfl
 
 /-- Scalar multiplication by $3$ (`mulThreeIci`) is `(cauchyRepIci, cauchyRepIci)`-computable on
 $[0, \infty)$. -/
@@ -826,7 +827,7 @@ theorem exists_isDecimalStream_decimalStreamEval_eq {x : ℝ} (hx : 0 ≤ x) :
 noncomputable def decimalRepIci : Representation (Set.Ici (0 : ℝ)) where
   toPFun p := ⟨IsDecimalStream p, fun hp ↦ ⟨decimalStreamEval p, hp.decimalStreamEval_nonneg⟩⟩
   surjective x := by
-    obtain ⟨p, hp, hpeq⟩ := exists_isDecimalStream_decimalStreamEval_eq x.2
+    obtain ⟨p, hp, hpeq⟩ := exists_isDecimalStream_decimalStreamEval_eq x.property
     exact ⟨p, hp, Subtype.ext hpeq⟩
 
 /-- Definitional evaluation formula for `decimalRepIci`. -/
@@ -840,7 +841,7 @@ theorem decimalRepIci_apply_def (p : ℕ → ℕ) :
 
 /-- Membership characterization for `decimalRepIci`. -/
 @[simp, grind =] theorem mem_decimalRepIci_iff {p : ℕ → ℕ} {x : Set.Ici (0 : ℝ)} :
-    x ∈ decimalRepIci p ↔ IsDecimalStream p ∧ decimalStreamEval p = x.1 := by
+    x ∈ decimalRepIci p ↔ IsDecimalStream p ∧ decimalStreamEval p = x.val := by
   rw [decimalRepIci_apply_def, Part.mem_mk_iff]
   exact ⟨fun ⟨hp, hx⟩ ↦ ⟨hp, congrArg Subtype.val hx⟩, fun ⟨hp, hx⟩ ↦ ⟨hp, Subtype.ext hx⟩⟩
 
@@ -930,7 +931,7 @@ theorem isComputableMap_id_decimalRepIci_cauchyRepIci :
         rw [Finset.mem_range] at hk; rw [getD_prefixWord p (by omega) 0])⟩)
     fun p x hxp m ↦ ?_
   obtain ⟨hp, heval⟩ := mem_decimalRepIci_iff.mp hxp
-  change |x.1 - _| ≤ _; rw [← heval, decimalStreamEval_def]
+  change |x.val - _| ≤ _; rw [← heval, decimalStreamEval_def]
   have hsplit := hp.summable_decimalDigits.sum_add_tsum_nat_add (m + 1)
   have hdiff : (p 0 : ℝ) + (∑' k : ℕ, (p (k + 1) : ℝ) / (10 : ℝ) ^ (k + 1)) -
       (((p 0 : ℚ) + ∑ k ∈ Finset.range (m + 1), (p (k + 1) : ℚ) / (10 : ℚ) ^ (k + 1) : ℚ) : ℝ) =
@@ -1036,7 +1037,7 @@ $\rho_{10}(G(p)) = 3 \rho_{10}(p)$ for all $p \in \mathrm{dom}(\rho_{10})$. -/
 theorem not_exists_continuous_subspace_decimal_mulThree :
     ¬ ∃ G : {p : ℕ → ℕ // IsDecimalStream p} → {p : ℕ → ℕ // IsDecimalStream p},
       Continuous G ∧ ∀ p : {p : ℕ → ℕ // IsDecimalStream p},
-        decimalStreamEval (G p).1 = 3 * decimalStreamEval p.1 := by
+        decimalStreamEval (G p).val = 3 * decimalStreamEval p.val := by
   rintro ⟨G, hGcont, hGeval⟩
   let pStar : {p : ℕ → ℕ // IsDecimalStream p} :=
     ⟨fun i ↦ if i = 0 then 0 else 3, fun _ ↦ by simp⟩
@@ -1044,14 +1045,14 @@ theorem not_exists_continuous_subspace_decimal_mulThree :
     ⟨qLowStream N, fun _ ↦ by dsimp only [qLowStream]; split_ifs <;> omega⟩
   let qHigh : ℕ → {p : ℕ → ℕ // IsDecimalStream p} := fun N ↦
     ⟨qHighStream N, fun _ ↦ by dsimp only [qHighStream]; split_ifs <;> omega⟩
-  have hpStar_eval : decimalStreamEval pStar.1 = 1 / 3 := by
+  have hpStar_eval : decimalStreamEval pStar.val = 1 / 3 := by
     rw [decimalStreamEval_def]
-    have heq : (fun k : ℕ ↦ (pStar.1 (k + 1) : ℝ) / (10 : ℝ) ^ (k + 1)) =
+    have heq : (fun k : ℕ ↦ (pStar.val (k + 1) : ℝ) / (10 : ℝ) ^ (k + 1)) =
         fun k : ℕ ↦ (3 : ℝ) / (10 : ℝ) ^ (k + 1) := by funext k; simp [pStar]
     simp only [pStar, ↓reduceIte, Nat.cast_zero, zero_add, heq,
       (hasSum_const_div_ten_pow_succ 3).tsum_eq]
     norm_num
-  have hGpStar_eval : decimalStreamEval (G pStar).1 = 1 := by
+  have hGpStar_eval : decimalStreamEval (G pStar).val = 1 := by
     rw [hGeval pStar, hpStar_eval]; norm_num
   have htend_low : Filter.Tendsto qLow Filter.atTop (𝓝 pStar) := by
     rw [tendsto_subtype_rng, tendsto_pi_nhds]; intro i; refine tendsto_const_nhds.congr' ?_
@@ -1061,18 +1062,19 @@ theorem not_exists_continuous_subspace_decimal_mulThree :
     rw [tendsto_subtype_rng, tendsto_pi_nhds]; intro i; refine tendsto_const_nhds.congr' ?_
     filter_upwards [Filter.eventually_ge_atTop i] with N hNi
     dsimp only [qHigh, qHighStream, pStar]; split_ifs <;> omega
-  have hhead_cont : Continuous fun p : {p : ℕ → ℕ // IsDecimalStream p} ↦ (G p).1 0 :=
-    (continuous_apply 0).comp (continuous_subtype_val.comp hGcont)
-  have hev_low : ∀ᶠ N in Filter.atTop, (G (qLow N)).1 0 = (G pStar).1 0 := by
+  have hhead_cont : Continuous fun p : {p : ℕ → ℕ // IsDecimalStream p} ↦ (G p).val 0 :=
+    (continuous_apply 0).comp (continuous_subtypeVal.comp hGcont)
+  have hev_low : ∀ᶠ N in Filter.atTop, (G (qLow N)).val 0 = (G pStar).val 0 := by
     simpa [nhds_discrete] using (hhead_cont.tendsto pStar).comp htend_low
-  have hev_high : ∀ᶠ N in Filter.atTop, (G (qHigh N)).1 0 = (G pStar).1 0 := by
+  have hev_high : ∀ᶠ N in Filter.atTop, (G (qHigh N)).val 0 = (G pStar).val 0 := by
     simpa [nhds_discrete] using (hhead_cont.tendsto pStar).comp htend_high
   obtain ⟨N, hN_low, hN_high⟩ := (hev_low.and hev_high).exists
-  rcases (G pStar).2.decimalStreamEval_eq_one_iff.mp hGpStar_eval with ⟨hhead1, -⟩ | ⟨hhead0, -⟩
-  · have hGlow_ge := (G (qLow N)).2.le_decimalStreamEval
+  rcases (G pStar).property.decimalStreamEval_eq_one_iff.mp hGpStar_eval with ⟨hhead1, -⟩ |
+      ⟨hhead0, -⟩
+  · have hGlow_ge := (G (qLow N)).property.le_decimalStreamEval
     rw [hN_low, hhead1, Nat.cast_one] at hGlow_ge
     linarith [hGeval (qLow N), three_mul_decimalStreamEval_qLow N]
-  · have hGhigh_le := (G (qHigh N)).2.decimalStreamEval_le_add_one
+  · have hGhigh_le := (G (qHigh N)).property.decimalStreamEval_le_add_one
     rw [hN_high, hhead0, Nat.cast_zero, zero_add] at hGhigh_le
     linarith [hGeval (qHigh N), one_lt_three_mul_decimalStreamEval_qHigh N]
 
@@ -1084,19 +1086,21 @@ theorem not_isContinuousMap_mulThree_decimalRepIci :
   intro hcont
   obtain ⟨F, hF, hreal⟩ := isContinuousMap_iff.mp hcont
   have hspec : ∀ p : {p : ℕ → ℕ // IsDecimalStream p},
-      ∃ q ∈ F p.1, IsDecimalStream q ∧ decimalStreamEval q = 3 * decimalStreamEval p.1 := fun p ↦ by
-    let x : Set.Ici (0 : ℝ) := ⟨decimalStreamEval p.1, p.2.decimalStreamEval_nonneg⟩
-    have hxp : x ∈ decimalRepIci p.1 := mem_decimalRepIci_iff.mpr ⟨p.2, rfl⟩
+      ∃ q ∈ F p.val, IsDecimalStream q ∧ decimalStreamEval q = 3 * decimalStreamEval p.val :=
+          fun p ↦ by
+    let x : Set.Ici (0 : ℝ) := ⟨decimalStreamEval p.val, p.property.decimalStreamEval_nonneg⟩
+    have hxp : x ∈ decimalRepIci p.val := mem_decimalRepIci_iff.mpr ⟨p.property, rfl⟩
     obtain ⟨q, hqp, hmq⟩ := isRealizer_lift_iff.mp hreal hxp
     obtain ⟨hqdec, hqeval⟩ := mem_decimalRepIci_iff.mp hmq
     exact ⟨q, hqp, hqdec, hqeval⟩
-  have hdom : ∀ p : {p : ℕ → ℕ // IsDecimalStream p}, (F p.1).Dom := fun p ↦ by
+  have hdom : ∀ p : {p : ℕ → ℕ // IsDecimalStream p}, (F p.val).Dom := fun p ↦ by
     obtain ⟨q, hqp, -⟩ := hspec p; exact Part.dom_iff_mem.mpr ⟨q, hqp⟩
-  let toDom : {p : ℕ → ℕ // IsDecimalStream p} → {r : ℕ → ℕ // (F r).Dom} := fun p ↦ ⟨p.1, hdom p⟩
-  let g : {p : ℕ → ℕ // IsDecimalStream p} → (ℕ → ℕ) := fun p ↦ (F (toDom p).1).get (toDom p).2
-  have hg_cont : Continuous g := hF.continuous_dom.comp (continuous_subtype_val.subtype_mk hdom)
+  let toDom : {p : ℕ → ℕ // IsDecimalStream p} → {r : ℕ → ℕ // (F r).Dom} := fun p ↦ ⟨p.val, hdom p⟩
+  let g : {p : ℕ → ℕ // IsDecimalStream p} → (ℕ → ℕ) :=
+      fun p ↦ (F (toDom p).val).get (toDom p).property
+  have hg_cont : Continuous g := hF.continuous_dom.comp (continuous_subtypeVal.subtype_mk hdom)
   have hg_spec : ∀ p : {p : ℕ → ℕ // IsDecimalStream p},
-      IsDecimalStream (g p) ∧ decimalStreamEval (g p) = 3 * decimalStreamEval p.1 := fun p ↦ by
+      IsDecimalStream (g p) ∧ decimalStreamEval (g p) = 3 * decimalStreamEval p.val := fun p ↦ by
     obtain ⟨q, hqp, hqdec, hqeval⟩ := hspec p
     have hgeq : g p = q := Part.mem_unique (Part.get_mem (hdom p)) hqp
     exact ⟨hgeq ▸ hqdec, hgeq ▸ hqeval⟩

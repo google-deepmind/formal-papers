@@ -54,6 +54,11 @@ calculus:
   `CStarModule.not_surjective_of_twoSided_norm_bounds_witness`,
   `CStarModule.not_boundedBelow_of_surjective_witness`,
   `CStarModule.range_subset_range_witness`
+
+## References
+
+* Hatim Labrigui, Mohamed Rossafi, Abdeslam Touri, Nadia Assila, *Integral Operator Frames on
+  Hilbert C*-modules*, arXiv:2301.07217 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -664,7 +669,7 @@ noncomputable instance instCStarModule : CStarModule A (RangeSpace S) where
     change ⟪x.val, x.val⟫_A = 0 ↔ x = 0
     rw [inner_self, RangeSpace.ext_iff]
     rfl
-  inner_op_smul_right {a x y} := inner_op_smul_right (a := a) (x := x.val) (y := y.val)
+  inner_smul_right {a x y} := inner_smul_right (a := a) (x := x.val) (y := y.val)
   inner_smul_right_complex {z x y} :=
     inner_smul_right_complex (z := z) (x := x.val) (y := y.val)
   star_inner x y := star_inner x.val y.val
@@ -926,6 +931,8 @@ end AdjointableMap
 /-! ### Non-Vacuity and Sharpness Witnesses -/
 
 section Witnesses
+
+open scoped WithCStarModule
 
 /-- Isometric embedding `z ↦ (z, 0)` from `ℂ` into `EuclideanSpace ℂ (Fin 2)` as an adjointable
 map. -/

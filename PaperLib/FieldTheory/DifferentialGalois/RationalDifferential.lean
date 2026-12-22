@@ -35,6 +35,11 @@ fields:
 * `Derivation.ratFunc_eq_quadratic_of_aeval_eq_quadratic`
 * `Derivation.riccati_crossRatio_deriv_eq_zero`
 * `Derivation.mem_adjoin_of_riccati_crossRatio`
+
+## References
+
+* Partha Kumbhakar, Varadharaj Ravi Srinivasan, *A note on internality of certain differential
+  systems*, arXiv:2509.02439 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -100,6 +100,8 @@ All results are proved unconditionally under standard Lean axioms.
   vol. 301, ISBN 978-0-8218-4342-0.
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields*, Graduate Studies in Mathematics,
   vol. 67, American Mathematical Society, 2005.
+* Surbhi, Geetha Venkataraman, *Infinite groups with isomorphic power graph and commuting
+  graph*, arXiv:2410.10401 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -557,7 +559,7 @@ theorem not_isComplement'_rotSubgroup (hz : orderOf z = 2)
     intro hle
     have heq : rotSubgroup A z = ⊤ := by rwa [sup_eq_left.mpr hle] at htop
     exact xa_notMem_rotSubgroup (z := z) 1 (heq ▸ Subgroup.mem_top _)
-  obtain ⟨g, hgK, hgnotR⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+  obtain ⟨g, hgK, hgnotR⟩ := not_le_iff_exists_mem_notMem.mp hnotle
   rcases g with a | a
   · exact hgnotR (rot_mem_rotSubgroup a)
   · have hrotK : (rot z : GeneralizedDicyclic A z) ∈ K := by

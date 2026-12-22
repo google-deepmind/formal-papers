@@ -49,6 +49,12 @@ distribution matching (CCDM) over finite alphabets under standard Lean axioms:
   `InformationTheory.ccdmMatchRangeEquiv_apply`,
   `InformationTheory.ccdmMatchRangeEquiv_symm_apply`.
 * `InformationTheory.ccdmMatch_three_two_witness`, `InformationTheory.ccdmMatch_overflow_witness`.
+
+## References
+
+* Yunus Can Gültekin, Frans M. J. Willems, Alex Alvarado, *Log-CCDM: Distribution Matching via
+  Multiplication-free Arithmetic Coding*, arXiv:2207.04040 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -85,7 +91,7 @@ symbol `0`. -/
 lemma ccdmProb_of_remSum_eq_zero {A : ℕ} (comp : Fin A → ℕ) (ha : 0 < A) {t : ℕ}
     (u : Fin t → Fin A) (a : Fin A)
     (hzero : ∑ b : Fin A, (comp b - (Finset.univ.filter fun j : Fin t ↦ u j = b).card) = 0) :
-    ccdmProb comp ha t u a = if a.1 = 0 then 1 else 0 := by
+    ccdmProb comp ha t u a = if a.val = 0 then 1 else 0 := by
   rw [ccdmProb_def, hzero]
   simp only [↓reduceIte, Fin.ext_iff]
 
@@ -135,17 +141,17 @@ private lemma sum_fiber_card_eq {A M : ℕ} (f : Fin M → Fin A) :
   exact (Finset.card_biUnion hdisj).symm
 
 private lemma card_filter_prefix_eq {A N : ℕ} (x : Fin N → Fin A) (t : Fin N) (b : Fin A) :
-    (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card =
+    (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ = b).card =
       ((Finset.univ.filter fun i : Fin N ↦ x i = b).filter (· < t)).card := by
-  refine Finset.card_bij (fun j _ ↦ ⟨j.1, Nat.lt_trans j.2 t.2⟩) ?_ ?_ ?_
+  refine Finset.card_bij (fun j _ ↦ ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩) ?_ ?_ ?_
   · intro j hj
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def] at hj ⊢
-    exact ⟨hj, j.2⟩
+    exact ⟨hj, j.isLt⟩
   · intro j₁ _ j₂ _ h
     exact Fin.ext (congrArg (Fin.val (n := N)) h)
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def] at hi
-    exact ⟨⟨i.1, hi.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi.1⟩, Fin.ext rfl⟩
+    exact ⟨⟨i.val, hi.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi.1⟩, Fin.ext rfl⟩
 
 private lemma prod_filter_ge_card_eq_factorial {α : Type*} [LinearOrder α] (S : Finset α) :
     ∏ t ∈ S, (S.filter (t ≤ ·)).card = Nat.factorial S.card := by
@@ -197,7 +203,7 @@ private lemma prod_filter_ge_card_eq_factorial {α : Type*} [LinearOrder α] (S 
             rw [← Nat.mul_factorial_pred hn_pos.ne']
 
 private lemma prod_sub_fin_eq_factorial (N : ℕ) :
-    ∏ t : Fin N, (N - t.1) = Nat.factorial N := by
+    ∏ t : Fin N, (N - t.val) = Nat.factorial N := by
   induction N with
   | zero => simp only [Fin.prod_univ_zero, Nat.factorial_zero]
   | succ N ih =>
@@ -228,29 +234,34 @@ theorem acWidth_ccdmProb_eq_factorial_div {A N : ℕ} (comp : Fin A → ℕ) (ha
     conv_rhs => rw [hpart]
     exact (Finset.card_union_of_disjoint hdisj).symm
   have hstep : ∀ t : Fin N,
-      ccdmProb comp ha t.1 (fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩) (x t) =
-        (((fiber (x t)).filter (t ≤ ·)).card : ℝ) / ((N - t.1 : ℕ) : ℝ) := by
+      ccdmProb comp ha t.val (fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩) (x t) =
+        (((fiber (x t)).filter (t ≤ ·)).card : ℝ) / ((N - t.val : ℕ) : ℝ) := by
     intro t
     have hrem_b : ∀ b : Fin A,
-        comp b - (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card =
+        comp b - (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ =
+            b).card =
           ((fiber b).filter (t ≤ ·)).card := fun b ↦ by
       rw [card_filter_prefix_eq]
       exact Nat.sub_eq_of_eq_add ((hsplit t b).symm.trans (add_comm _ _))
     have hrem_sum :
         (∑ b : Fin A,
           (comp b -
-            (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card)) =
-          N - t.1 := by
+            (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ =
+                b).card)) =
+          N - t.val := by
       have h1 :
           (∑ b : Fin A,
             (comp b -
-              (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card)) +
+              (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ =
+                  b).card)) +
             (∑ b : Fin A,
-              (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card) =
+              (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ =
+                  b).card) =
             ∑ b : Fin A, comp b := by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun b _ ↦ ?_
-        have hle : (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card ≤
+        have hle : (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ =
+            b).card ≤
             comp b := by
           rw [card_filter_prefix_eq]
           exact Nat.le.intro (hsplit t b)
@@ -258,9 +269,10 @@ theorem acWidth_ccdmProb_eq_factorial_div {A N : ℕ} (comp : Fin A → ℕ) (ha
       rw [sum_fiber_card_eq, hsum] at h1
       omega
     have hpos : 0 < ∑ b : Fin A, (comp b -
-        (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card) := by
+        (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ =
+            b).card) := by
       rw [hrem_sum]
-      exact Nat.sub_pos_of_lt t.2
+      exact Nat.sub_pos_of_lt t.isLt
     rw [ccdmProb_of_remSum_pos comp ha _ (x t) hpos, hrem_b (x t), hrem_sum]
   simp_rw [hstep, Finset.prod_div_distrib]
   congr 1
@@ -318,10 +330,11 @@ theorem acWidth_ccdmProb_eq_zero_of_not_mem {A N : ℕ} (comp : Fin A → ℕ) (
   obtain ⟨a₀, ha₀⟩ := hex_lt
   let e : Fin (fiber a₀).card ≃o fiber a₀ := (fiber a₀).orderIsoOfFin rfl
   let k : Fin (fiber a₀).card := ⟨comp a₀, ha₀⟩
-  let t : Fin N := (e k).1
-  have hxt : x t = a₀ := (Finset.mem_filter.mp (e k).2).2
+  let t : Fin N := (e k).val
+  have hxt : x t = a₀ := (Finset.mem_filter.mp (e k).property).2
   have hpref_a₀ :
-      (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = a₀).card = comp a₀ := by
+      (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ = a₀).card =
+          comp a₀ := by
     rw [card_filter_prefix_eq]
     have hbij : ((fiber a₀).filter (· < t)).card =
         (Finset.univ.filter fun j : Fin (fiber a₀).card ↦ j < k).card := by
@@ -331,42 +344,45 @@ theorem acWidth_ccdmProb_eq_zero_of_not_mem {A N : ℕ} (comp : Fin A → ℕ) (
         have hlt_sub : (⟨i, hi.1⟩ : fiber a₀) < e k := hi.2
         exact (e.symm_apply_lt).mpr hlt_sub
       · intro i₁ hi₁ i₂ hi₂ h
-        have h' := congrArg (fun j ↦ (e j).1) h
+        have h' := congrArg (fun j ↦ (e j).val) h
         simpa only [OrderIso.apply_symm_apply] using h'
       · intro j hj
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-        refine ⟨(e j).1, Finset.mem_filter.mpr ⟨(e j).2, ?_⟩, ?_⟩
+        refine ⟨(e j).val, Finset.mem_filter.mpr ⟨(e j).property, ?_⟩, ?_⟩
         · exact e.lt_iff_lt.mpr hj
         · exact e.symm_apply_apply j
     have hcard_k : (Finset.univ.filter fun j : Fin (fiber a₀).card ↦ j < k).card = comp a₀ := by
       have hbij2 : (Finset.univ.filter fun j : Fin (fiber a₀).card ↦ j < k).card =
           (Finset.univ : Finset (Fin (comp a₀))).card := by
-        refine Finset.card_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2⟩) ?_ ?_ ?_
+        refine Finset.card_bij (fun j hj ↦ ⟨j.val, (Finset.mem_filter.mp hj).2⟩) ?_ ?_ ?_
         · intro _ _
           exact Finset.mem_univ _
         · intro j₁ _ j₂ _ h
           exact Fin.ext (congrArg (Fin.val (n := comp a₀)) h)
         · intro m _
-          exact ⟨⟨m.1, Nat.lt_trans m.2 ha₀⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, m.2⟩, Fin.ext rfl⟩
+          exact ⟨⟨m.val, Nat.lt_trans m.isLt ha₀⟩,
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, m.isLt⟩, Fin.ext rfl⟩
       rw [hbij2, Finset.card_fin]
     exact hbij.trans hcard_k
   have hrem_pos : 0 < ∑ b : Fin A,
-      (comp b - (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card) := by
+      (comp b - (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ =
+          b).card) := by
     by_contra hnot_pos
     have hzero : ∑ b : Fin A,
-        (comp b - (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card) =
+        (comp b - (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ =
+            b).card) =
         0 := Nat.eq_zero_of_not_pos hnot_pos
     rw [Finset.sum_eq_zero_iff] at hzero
     have hle : ∀ b : Fin A,
-        comp b ≤ (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card :=
+        comp b ≤ (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ =
+            b).card :=
       fun b ↦ Nat.sub_eq_zero_iff_le.mp (hzero b (Finset.mem_univ b))
     have hsum_le : ∑ b : Fin A, comp b ≤
         ∑ b : Fin A,
-          (Finset.univ.filter fun j : Fin t.1 ↦ x ⟨j.1, Nat.lt_trans j.2 t.2⟩ = b).card :=
+          (Finset.univ.filter fun j : Fin t.val ↦ x ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ = b).card :=
       Finset.sum_le_sum fun b _ ↦ hle b
     rw [hsum, sum_fiber_card_eq] at hsum_le
-    exact absurd t.2 (not_lt_of_ge hsum_le)
+    exact absurd t.isLt (not_lt_of_ge hsum_le)
   rw [acWidth_eq_prod]
   refine Finset.prod_eq_zero (Finset.mem_univ t) ?_
   rw [ccdmProb_of_remSum_pos comp ha _ (x t) hrem_pos, hxt, hpref_a₀, Nat.sub_self,
@@ -574,9 +590,9 @@ noncomputable def ccdmMatchRangeEquiv {A N k : ℕ} (comp : Fin A → ℕ) (ha :
     (hsum : ∑ a : Fin A, comp a = N) (hk : 2 ^ k ≤ (constCompWords N comp).card) :
     (Fin k → Fin 2) ≃ Set.range (ccdmMatch N comp ha (k := k)) where
   toFun v := ⟨ccdmMatch N comp ha v, ⟨v, rfl⟩⟩
-  invFun x := ccdmDematch N comp ha k x.1
+  invFun x := ccdmDematch N comp ha k x.val
   left_inv v := ccdmDematch_ccdmMatch comp ha hsum hk v
-  right_inv x := Subtype.ext (ccdmMatch_ccdmDematch_of_mem_range comp ha x.2)
+  right_inv x := Subtype.ext (ccdmMatch_ccdmDematch_of_mem_range comp ha x.property)
 
 /-- Forward evaluation of `ccdmMatchRangeEquiv`. -/
 @[simp] lemma ccdmMatchRangeEquiv_apply {A N k : ℕ} (comp : Fin A → ℕ) (ha : 0 < A)
@@ -589,7 +605,7 @@ noncomputable def ccdmMatchRangeEquiv {A N k : ℕ} (comp : Fin A → ℕ) (ha :
 @[simp] lemma ccdmMatchRangeEquiv_symm_apply {A N k : ℕ} (comp : Fin A → ℕ) (ha : 0 < A)
     (hsum : ∑ a : Fin A, comp a = N) (hk : 2 ^ k ≤ (constCompWords N comp).card)
     (x : Set.range (ccdmMatch N comp ha (k := k))) :
-    (ccdmMatchRangeEquiv comp ha hsum hk).symm x = ccdmDematch N comp ha k x.1 := by
+    (ccdmMatchRangeEquiv comp ha hsum hk).symm x = ccdmDematch N comp ha k x.val := by
   rfl
 
 end CCDMMatching
@@ -621,24 +637,25 @@ private lemma ccdmBase_three_two_zero_word :
     have hfilt : Finset.univ.filter (· < x ⟨3, by decide⟩) = ({0} : Finset (Fin 2)) := by
       decide
     rw [hfilt, Finset.sum_singleton]
-    have hp0 : prob 3 (fun j : Fin 3 ↦ x ⟨j.1, Nat.lt_trans j.2 (by decide)⟩) 0 = 0 := by
+    have hp0 : prob 3 (fun j : Fin 3 ↦ x ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩) 0 = 0 := by
       dsimp only [prob]
       rw [ccdmProb_of_remSum_pos _ _ _ _ (by decide)]
       rw [show ((![3, 2] : Fin 2 → ℕ) 0 -
           (Finset.univ.filter
-            fun j : Fin 3 ↦ x ⟨j.1, Nat.lt_trans j.2 (by decide)⟩ = 0).card) = 0 from by decide,
+            fun j : Fin 3 ↦ x ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩ = 0).card) =
+                0 from by decide,
         CharP.cast_eq_zero, zero_div]
     rw [hp0, mul_zero, add_zero]
   rw [acBase_succ prob x (by decide), h4]
   have hfilt : Finset.univ.filter (· < x ⟨4, by decide⟩) = ({0} : Finset (Fin 2)) := by
     decide
   rw [hfilt, Finset.sum_singleton]
-  have hp0 : prob 4 (fun j : Fin 4 ↦ x ⟨j.1, Nat.lt_trans j.2 (by decide)⟩) 0 = 0 := by
+  have hp0 : prob 4 (fun j : Fin 4 ↦ x ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩) 0 = 0 := by
     dsimp only [prob]
     rw [ccdmProb_of_remSum_pos _ _ _ _ (by decide)]
     rw [show ((![3, 2] : Fin 2 → ℕ) 0 -
         (Finset.univ.filter
-          fun j : Fin 4 ↦ x ⟨j.1, Nat.lt_trans j.2 (by decide)⟩ = 0).card) = 0 from by decide,
+          fun j : Fin 4 ↦ x ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩ = 0).card) = 0 from by decide,
       CharP.cast_eq_zero, zero_div]
   rw [hp0, mul_zero, add_zero]
 

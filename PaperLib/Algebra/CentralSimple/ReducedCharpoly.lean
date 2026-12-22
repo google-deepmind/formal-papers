@@ -36,6 +36,12 @@ every splitting over every field extension `F / K`.
   `TauCeti.Algebra.charpoly_mulLeft_eq_reducedCharpoly_pow_deg`,
   `TauCeti.Algebra.finrank_dvd_deg_of_algHom`, `TauCeti.Algebra.reducedCharpoly_algHom_subfield`:
   Cayley–Hamilton, invertibility, regular representation, and subfield restriction.
+
+## References
+
+* Mohammadreza Doostmohammadian, Muhammad I. Qureshi, Mohammad Hossein Khalesi, Hamid R. Rabiee,
+  Usman A. Khan, *Log-Scale Quantization in Distributed First-Order Methods: Gradient-based
+  Learning from Distributed Data*, arXiv:2406.00621 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,11 +52,11 @@ open scoped TensorProduct Kronecker _root_.Quaternion IsMulCommutative
 namespace Matrix
 
 section AutomorphismInvariance
-variable {E ι : Type*} [Field E] [Fintype ι] [DecidableEq ι]
+variable {E ι : Type*} [Field E] [Fintype ι]
 
 /-- Every `E`-algebra automorphism of `Matrix ι ι E` over a field `E` preserves `charpoly`. -/
-@[simp] theorem charpoly_algEquiv (ψ : Matrix ι ι E ≃ₐ[E] Matrix ι ι E) (M : Matrix ι ι E) :
-    (ψ M).charpoly = M.charpoly := by
+@[simp] theorem charpoly_algEquiv [DecidableEq ι] (ψ : Matrix ι ι E ≃ₐ[E] Matrix ι ι E)
+    (M : Matrix ι ι E) : (ψ M).charpoly = M.charpoly := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp
   · let r := Matrix.reindexAlgEquiv E E (Fintype.equivFin ι)
@@ -65,18 +71,19 @@ variable {E ι : Type*} [Field E] [Fintype ι] [DecidableEq ι]
 /-- Every `E`-algebra automorphism of `Matrix ι ι E` over a field `E` preserves `trace`. -/
 theorem trace_algEquiv (ψ : Matrix ι ι E ≃ₐ[E] Matrix ι ι E) (M : Matrix ι ι E) :
     (ψ M).trace = M.trace := by
+  classical
   rw [Matrix.trace_eq_neg_charpoly_nextCoeff, Matrix.trace_eq_neg_charpoly_nextCoeff,
     Matrix.charpoly_algEquiv]
 
 /-- Every `E`-algebra automorphism of `Matrix ι ι E` over a field `E` preserves `det`. -/
-theorem det_algEquiv (ψ : Matrix ι ι E ≃ₐ[E] Matrix ι ι E) (M : Matrix ι ι E) :
+theorem det_algEquiv [DecidableEq ι] (ψ : Matrix ι ι E ≃ₐ[E] Matrix ι ι E) (M : Matrix ι ι E) :
     (ψ M).det = M.det := by
   rw [Matrix.det_eq_sign_charpoly_coeff, Matrix.det_eq_sign_charpoly_coeff,
     Matrix.charpoly_algEquiv]
 
 /-- Any two `E`-algebra isomorphisms `B ≃ₐ[E] Matrix ι ι E` induce the same `charpoly`. -/
-theorem charpoly_algEquiv_eq {B : Type*} [Ring B] [Algebra E B] (Φ₁ Φ₂ : B ≃ₐ[E] Matrix ι ι E)
-    (z : B) : (Φ₁ z).charpoly = (Φ₂ z).charpoly := by
+theorem charpoly_algEquiv_eq [DecidableEq ι] {B : Type*} [Ring B] [Algebra E B]
+    (Φ₁ Φ₂ : B ≃ₐ[E] Matrix ι ι E) (z : B) : (Φ₁ z).charpoly = (Φ₂ z).charpoly := by
   simpa using Matrix.charpoly_algEquiv (Φ₂.symm.trans Φ₁) (Φ₂ z)
 
 /-- Any two `E`-algebra isomorphisms `B ≃ₐ[E] Matrix ι ι E` induce the same `trace`. -/
@@ -85,8 +92,8 @@ theorem trace_algEquiv_eq {B : Type*} [Ring B] [Algebra E B] (Φ₁ Φ₂ : B �
   simpa using Matrix.trace_algEquiv (Φ₂.symm.trans Φ₁) (Φ₂ z)
 
 /-- Any two `E`-algebra isomorphisms `B ≃ₐ[E] Matrix ι ι E` induce the same `det`. -/
-theorem det_algEquiv_eq {B : Type*} [Ring B] [Algebra E B] (Φ₁ Φ₂ : B ≃ₐ[E] Matrix ι ι E)
-    (z : B) : (Φ₁ z).det = (Φ₂ z).det := by
+theorem det_algEquiv_eq [DecidableEq ι] {B : Type*} [Ring B] [Algebra E B]
+    (Φ₁ Φ₂ : B ≃ₐ[E] Matrix ι ι E) (z : B) : (Φ₁ z).det = (Φ₂ z).det := by
   simpa using Matrix.det_algEquiv (Φ₂.symm.trans Φ₁) (Φ₂ z)
 
 end AutomorphismInvariance
@@ -169,8 +176,8 @@ private theorem exists_charpoly_of_isGalois {K E A : Type*} [Field K] [Field E] 
   let σM := σ.toRingEquiv.mapMatrix (m := Fin n)
   let σT := Algebra.TensorProduct.congr σ.symm (AlgEquiv.refl (R := K) (A₁ := A))
   let ψ : Matrix (Fin n) (Fin n) E ≃ₐ[E] Matrix (Fin n) (Fin n) E :=
-    AlgEquiv.ofRingEquiv
-      (f := Φ.symm.toRingEquiv.trans (σT.toRingEquiv.trans (Φ.toRingEquiv.trans σM))) fun e ↦ by
+    AlgEquiv.ofCommutes
+      (e := Φ.symm.toRingEquiv.trans (σT.toRingEquiv.trans (Φ.toRingEquiv.trans σM))) fun e ↦ by
       have h1 : Φ.symm (algebraMap E (Matrix (Fin n) (Fin n) E) e) = e ⊗ₜ[K] 1 := by
         rw [Φ.symm.commutes, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
       have h3 : Φ ((σ.symm e) ⊗ₜ[K] 1) = algebraMap E (Matrix (Fin n) (Fin n) E) (σ.symm e) := by
@@ -439,8 +446,8 @@ theorem reducedTrace_mul_comm (a b : A) :
 /-- Conjugation by a unit `u : Aˣ` preserves `reducedCharpoly`. -/
 @[simp] theorem reducedCharpoly_conj (u : Aˣ) (a : A) :
     reducedCharpoly K ((u : A) * a * (↑u⁻¹ : A)) = reducedCharpoly K a :=
-  reducedCharpoly_algEquiv K (AlgEquiv.ofRingEquiv
-    (f := { toFun := fun x ↦ (u : A) * x * (↑u⁻¹ : A), invFun := fun x ↦ (↑u⁻¹ : A) * x * (u : A)
+  reducedCharpoly_algEquiv K (AlgEquiv.ofCommutes
+    (e := { toFun := fun x ↦ (u : A) * x * (↑u⁻¹ : A), invFun := fun x ↦ (↑u⁻¹ : A) * x * (u : A)
             left_inv := fun x ↦ by simp [mul_assoc], right_inv := fun x ↦ by simp [mul_assoc]
             map_mul' := fun x y ↦ by simp [mul_assoc]
             map_add' := fun x y ↦ by simp [mul_add, add_mul] })
@@ -465,7 +472,7 @@ theorem reducedTrace_mul_comm (a b : A) :
   let transOp :
       (Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K))ᵐᵒᵖ ≃ₐ[SeparableClosure K]
         Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K) :=
-    AlgEquiv.ofRingEquiv (f :=
+    AlgEquiv.ofCommutes (e :=
       { toFun := fun M ↦ (MulOpposite.unop M)ᵀ, invFun := fun M ↦ MulOpposite.op Mᵀ
         left_inv := fun M ↦ by simp, right_inv := fun M ↦ by simp
         map_mul' := fun M N ↦ by simp [Matrix.transpose_mul]
@@ -553,8 +560,8 @@ theorem reducedTrace_mul_comm (a b : A) :
   subst hn
   let Ψ := eBase.trans eMat
   refine reducedCharpoly_eq_of_map_eq_charpoly K Ψ ?_
-  rw [show Ψ (1 ⊗ₜ x) = eMat (TauCeti.QuaternionAlgebra.map c₁ c₂ c₃ (algebraMap K Ω) x) by
-    simp [Ψ, eBase], QuaternionAlgebra.charpoly_algEquiv_matrix,
+  rw [show Ψ (1 ⊗ₜ x) = eMat (TauCeti.QuaternionAlgebra.map c₁ c₂ c₃ (algebraMap K Ω)
+      rfl rfl rfl x) by simp [Ψ, eBase], QuaternionAlgebra.charpoly_algEquiv_matrix,
     QuaternionAlgebra.reducedCharpoly_def, QuaternionAlgebra.reducedCharpoly_def,
     QuaternionAlgebra.reducedTrace_map, QuaternionAlgebra.normForm_map]; simp
 
@@ -898,7 +905,8 @@ theorem exists_nontrivial_reducedInvariants_quaternion_real :
     ∃ q : ℍ[ℝ], reducedCharpoly ℝ q = X ^ 2 - C 2 * X + C 2 ∧
       reducedTrace ℝ ℍ[ℝ] q = 2 ∧ reducedNorm ℝ ℍ[ℝ] q = 2 ∧ IsUnit q ∧
       _root_.Algebra.norm ℝ q = 4 ∧ _root_.Algebra.norm ℝ q ≠ reducedNorm ℝ ℍ[ℝ] q := by
-  have htr : QuaternionAlgebra.reducedTrace (-1 : ℝ) 0 (-1 : ℝ) ⟨1, 1, 0, 0⟩ = 2 := by norm_num
+  have htr : QuaternionAlgebra.reducedTrace (-1 : ℝ) 0 (-1 : ℝ) ⟨1, 1, 0, 0⟩ = 2 := by
+    norm_num [QuaternionAlgebra.reducedTrace_apply]
   have hnm : QuaternionAlgebra.normForm (-1 : ℝ) 0 (-1 : ℝ) ⟨1, 1, 0, 0⟩ = 2 := by
     norm_num [QuaternionAlgebra.normForm_apply_coordinates]
   refine ⟨⟨1, 1, 0, 0⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩

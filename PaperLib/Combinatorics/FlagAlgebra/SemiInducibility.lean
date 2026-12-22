@@ -65,6 +65,11 @@ along with concrete witnesses on `Fin 4`.
 - Concrete witnesses on `Fin 4`: `SimpleGraph.semiInducedCount_star21_top_fin_four`,
   `SimpleGraph.semiInducedCount_star21_bot_fin_four`, and
   `SimpleGraph.semiInducedCount_star21_pathGraph_four`.
+
+## References
+
+* Jinghua Deng, Jianfeng Hou, *Fixed-density profiles for the semi-induced 4-vertex star*,
+  arXiv:2606.23351 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -718,49 +723,50 @@ private def embeddingSplitEquiv {U : Type*} [Fintype U] [DecidableEq U]
     {φ : U ↪ Fin n // (Finset.univ.filter fun u : U ↦ φ u ∈ A) = S} ≃
       (↥S ↪ ↥A) × (↥Sᶜ ↪ ↥Aᶜ) where
   toFun φ :=
-    (⟨fun u ↦ ⟨φ.1 u.1, by
-        have hu : u.1 ∈ Finset.univ.filter (fun x : U ↦ φ.1 x ∈ A) := by rw [φ.2]; exact u.2
+    (⟨fun u ↦ ⟨φ.val u.val, by
+        have hu : u.val ∈ Finset.univ.filter (fun x : U ↦ φ.val x ∈ A) := by
+          rw [φ.property]; exact u.property
         exact (Finset.mem_filter.mp hu).2⟩,
-      fun _ _ h ↦ Subtype.ext (φ.1.injective (Subtype.mk.inj h))⟩,
-     ⟨fun u ↦ ⟨φ.1 u.1, by
-        have hu : u.1 ∉ Finset.univ.filter (fun x : U ↦ φ.1 x ∈ A) := by
-          rw [φ.2]; exact Finset.mem_compl.mp u.2
+      fun _ _ h ↦ Subtype.ext (φ.val.injective (Subtype.mk.inj h))⟩,
+     ⟨fun u ↦ ⟨φ.val u.val, by
+        have hu : u.val ∉ Finset.univ.filter (fun x : U ↦ φ.val x ∈ A) := by
+          rw [φ.property]; exact Finset.mem_compl.mp u.property
         rw [Finset.mem_filter, not_and] at hu
-        exact Finset.mem_compl.mpr (hu (Finset.mem_univ u.1))⟩,
-      fun _ _ h ↦ Subtype.ext (φ.1.injective (Subtype.mk.inj h))⟩)
+        exact Finset.mem_compl.mpr (hu (Finset.mem_univ u.val))⟩,
+      fun _ _ h ↦ Subtype.ext (φ.val.injective (Subtype.mk.inj h))⟩)
   invFun fg :=
-    ⟨⟨fun u ↦ if hu : u ∈ S then (fg.1 ⟨u, hu⟩).1 else (fg.2 ⟨u, Finset.mem_compl.mpr hu⟩).1,
+    ⟨⟨fun u ↦ if hu : u ∈ S then (fg.1 ⟨u, hu⟩).val else (fg.2 ⟨u, Finset.mem_compl.mpr hu⟩).val,
       by
         intro u₁ u₂ h
         dsimp only at h
         split_ifs at h with h₁ h₂ h₂
         · exact Subtype.mk.inj (fg.1.injective (Subtype.ext h))
-        · exact False.elim ((Finset.mem_compl.mp (fg.2 ⟨u₂, Finset.mem_compl.mpr h₂⟩).2)
-            (h ▸ (fg.1 ⟨u₁, h₁⟩).2))
-        · exact False.elim ((Finset.mem_compl.mp (fg.2 ⟨u₁, Finset.mem_compl.mpr h₁⟩).2)
-            (h.symm ▸ (fg.1 ⟨u₂, h₂⟩).2))
+        · exact False.elim ((Finset.mem_compl.mp (fg.2 ⟨u₂, Finset.mem_compl.mpr h₂⟩).property)
+            (h ▸ (fg.1 ⟨u₁, h₁⟩).property))
+        · exact False.elim ((Finset.mem_compl.mp (fg.2 ⟨u₁, Finset.mem_compl.mpr h₁⟩).property)
+            (h.symm ▸ (fg.1 ⟨u₂, h₂⟩).property))
         · exact Subtype.mk.inj (fg.2.injective (Subtype.ext h))⟩,
       by
         ext u
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        change (if hu : u ∈ S then (fg.1 ⟨u, hu⟩).1 else
-          (fg.2 ⟨u, Finset.mem_compl.mpr hu⟩).1) ∈ A ↔ u ∈ S
+        change (if hu : u ∈ S then (fg.1 ⟨u, hu⟩).val else
+          (fg.2 ⟨u, Finset.mem_compl.mpr hu⟩).val) ∈ A ↔ u ∈ S
         split_ifs with hu
-        · exact iff_of_true (fg.1 ⟨u, hu⟩).2 hu
+        · exact iff_of_true (fg.1 ⟨u, hu⟩).property hu
         · exact iff_of_false
-            (Finset.mem_compl.mp (fg.2 ⟨u, Finset.mem_compl.mpr hu⟩).2) hu⟩
+            (Finset.mem_compl.mp (fg.2 ⟨u, Finset.mem_compl.mpr hu⟩).property) hu⟩
   left_inv φ := Subtype.ext (Function.Embedding.ext fun u ↦ by
-    change (if hu : u ∈ S then _ else _) = φ.1 u; split_ifs <;> rfl)
+    change (if hu : u ∈ S then _ else _) = φ.val u; split_ifs <;> rfl)
   right_inv fg := Prod.ext
     (Function.Embedding.ext fun u ↦ Subtype.ext (by
-      change (if hu : u.1 ∈ S then _ else _) = (fg.1 u).1
+      change (if hu : u.val ∈ S then _ else _) = (fg.1 u).val
       split_ifs with h
       · rfl
-      · exact False.elim (h u.2)))
+      · exact False.elim (h u.property)))
     (Function.Embedding.ext fun u ↦ Subtype.ext (by
-      change (if hu : u.1 ∈ S then _ else _) = (fg.2 u).1
+      change (if hu : u.val ∈ S then _ else _) = (fg.2 u).val
       split_ifs with h
-      · exact False.elim ((Finset.mem_compl.mp u.2) h)
+      · exact False.elim ((Finset.mem_compl.mp u.property) h)
       · rfl))
 
 private lemma card_filter_partition {U : Type*} [Fintype U] [DecidableEq U]
@@ -1087,7 +1093,7 @@ private lemma star21_isSemiInducedCopy_iff {V : Type*} (G : SimpleGraph V)
 private def star21TupleToEmb {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (t : (v : V) × (u₀ : G.neighborFinset v) ×
-      ↥((G.neighborFinset v).erase u₀.1) × ↥((insert v (G.neighborFinset v))ᶜ : Finset V)) :
+      ↥((G.neighborFinset v).erase u₀.val) × ↥((insert v (G.neighborFinset v))ᶜ : Finset V)) :
     Unit ⊕ Fin 2 ⊕ Fin 1 ↪ V :=
   let ⟨v, ⟨u₀, hu₀⟩, ⟨u₁, hu₁⟩, ⟨w, hw⟩⟩ := t
   have hadj0 : G.Adj v u₀ := (G.mem_neighborFinset v u₀).mp hu₀
@@ -1140,7 +1146,7 @@ theorem semiInducedCount_star21_eq_sum {V : Type*} [Fintype V]
   classical
   rw [semiInducedCount_def]
   let T := (v : V) × (u₀ : G.neighborFinset v) ×
-    ↥((G.neighborFinset v).erase u₀.1) × ↥((insert v (G.neighborFinset v))ᶜ : Finset V)
+    ↥((G.neighborFinset v).erase u₀.val) × ↥((insert v (G.neighborFinset v))ᶜ : Finset V)
   have hcardT : Fintype.card T =
       ∑ v : V, G.degree v * (G.degree v - 1) * (Fintype.card V - 1 - G.degree v) := by
     simp only [T, Fintype.card_sigma, Fintype.card_prod, Fintype.card_coe]
@@ -1148,9 +1154,9 @@ theorem semiInducedCount_star21_eq_sum {V : Type*} [Fintype V]
     have hcompl : ((insert v (G.neighborFinset v))ᶜ).card = Fintype.card V - 1 - G.degree v := by
       rw [Finset.card_compl, Finset.card_insert_of_notMem (G.notMem_neighborFinset_self v)]
       simp only [SimpleGraph.degree]; omega
-    have herase : ∑ u₀ : G.neighborFinset v, ((G.neighborFinset v).erase u₀.1).card =
+    have herase : ∑ u₀ : G.neighborFinset v, ((G.neighborFinset v).erase u₀.val).card =
         G.degree v * (G.degree v - 1) := by
-      rw [Finset.sum_congr rfl fun u₀ _ ↦ Finset.card_erase_of_mem u₀.2, Finset.sum_const,
+      rw [Finset.sum_congr rfl fun u₀ _ ↦ Finset.card_erase_of_mem u₀.property, Finset.sum_const,
         Finset.card_univ, Fintype.card_coe, SimpleGraph.degree, smul_eq_mul]
     simp only [hcompl, ← Finset.sum_mul, herase]
   rw [← hcardT, ← Finset.card_univ]

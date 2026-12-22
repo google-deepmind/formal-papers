@@ -33,6 +33,11 @@ from `PaperLib.Combinatorics.Hypergraph.LinearNibbleStep`, proved under standard
 ## Formalization notes
 
 None.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,11 +64,11 @@ private lemma image_val_subtype_eq {S : Finset V} (e' : Finset ↥S) :
   ext x
   simp only [Finset.mem_subtype, Finset.mem_image, Subtype.exists]
   exact ⟨fun ⟨y, hyS, hy, hyx⟩ ↦ (show (⟨y, hyS⟩ : ↥S) = x from Subtype.ext hyx) ▸ hy,
-    fun hx ↦ ⟨x.1, x.2, hx, rfl⟩⟩
+    fun hx ↦ ⟨x.val, x.property, hx, rfl⟩⟩
 
 private lemma image_val_subset {S : Finset V} (e' : Finset ↥S) :
     e'.image Subtype.val ⊆ S :=
-  Finset.image_subset_iff.mpr fun x _ ↦ x.2
+  Finset.image_subset_iff.mpr fun x _ ↦ x.property
 
 /-- Restricting a `k`-uniform hypergraph `H` on `V` to the subtype `↥S` of a vertex subset
 `S : Finset V`, keeping all hyperedges of `H` contained in `S`. -/
@@ -123,7 +128,7 @@ theorem restrictFinset_isLinear {H : UniformHypergraph k V} (hlin : H.IsLinear) 
 /-- For every `v : ↥S`, the degree of `v` in `H.restrictFinset S` equals the degree of `v.1` in
 `H.induce S`. -/
 theorem degree_restrictFinset_eq (H : UniformHypergraph k V) (S : Finset V) (v : ↥S) :
-    (H.restrictFinset S).degree v = (H.induce S).degree v.1 := by
+    (H.restrictFinset S).degree v = (H.induce S).degree v.val := by
   rw [degree_def, degree_def]
   refine Finset.card_bij (fun e' _ ↦ e'.image Subtype.val) ?_
     (fun _ _ _ _ h ↦ Finset.image_injective Subtype.val_injective h) ?_
@@ -144,13 +149,13 @@ theorem degree_restrictFinset_eq (H : UniformHypergraph k V) (S : Finset V) (v :
 `H.restrictFinset Finset.univ` equals `H.degree v.1`. -/
 theorem degree_restrictFinset_univ [Fintype V] (H : UniformHypergraph k V)
     (v : ↥(Finset.univ : Finset V)) :
-    (H.restrictFinset Finset.univ).degree v = H.degree v.1 := by
+    (H.restrictFinset Finset.univ).degree v = H.degree v.val := by
   rw [degree_restrictFinset_eq, induce_univ]
 
 /-- Relates vertex degrees in `H.restrictFinset (V'.image Subtype.val)` to vertex degrees in
 `(H.restrictFinset S).induce V'`. -/
 theorem degree_restrictFinset_image_eq (H : UniformHypergraph k V) {S : Finset V}
-    (V' : Finset ↥S) {u : ↥(V'.image Subtype.val)} {v : ↥S} (hvu : v.1 = u.1) :
+    (V' : Finset ↥S) {u : ↥(V'.image Subtype.val)} {v : ↥S} (hvu : v.val = u.val) :
     (H.restrictFinset (V'.image Subtype.val)).degree u =
       ((H.restrictFinset S).induce V').degree v := by
   rw [degree_restrictFinset_eq, degree_def, degree_def]
@@ -419,17 +424,17 @@ theorem nibbleSchedule_threshold {k D : ℕ} (hk3 : 3 ≤ k)
   have hpow2 : (2 : ℝ) ^ (2 * k + 36) ≤ Real.exp (L / 2) := by
     have h1 := pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (1 : ℝ)] :
       (2 : ℝ) ≤ Real.exp 1) (2 * k + 36)
-    rw [← Real.exp_nat_mul, mul_one, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at h1
+    rw [← Real.exp_natCast_mul, mul_one, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at h1
     exact h1.trans (Real.exp_le_exp.mpr (by nlinarith only [hkR, hL]))
   have hk_pow12 : (k : ℝ) ^ 12 ≤ Real.exp (L / 4) := by
     have h1 := pow_le_pow_left₀ (by positivity)
       (by linarith [Real.add_one_le_exp (k : ℝ)] : (k : ℝ) ≤ Real.exp (k : ℝ)) 12
-    rw [← Real.exp_nat_mul, Nat.cast_ofNat] at h1
+    rw [← Real.exp_natCast_mul, Nat.cast_ofNat] at h1
     exact h1.trans (Real.exp_le_exp.mpr (by nlinarith only [hkR, hL]))
   have hL_sq : L ^ 2 ≤ Real.exp (L / 4) := by
     have h4 := pow_le_pow_left₀ (by linarith only [hL900] : 0 ≤ L / 16)
       (by linarith [Real.add_one_le_exp (L / 16)] : L / 16 ≤ Real.exp (L / 16)) 4
-    rw [← Real.exp_nat_mul, Nat.cast_ofNat,
+    rw [← Real.exp_natCast_mul, Nat.cast_ofNat,
       show (4 : ℝ) * (L / 16) = L / 4 by ring] at h4
     have hL2 : L ^ 2 ≤ (L / 16) ^ 4 := by
       have : (256 : ℝ) ^ 2 ≤ L ^ 2 := by nlinarith only [hL900]
@@ -960,7 +965,7 @@ theorem nibbleSchedule_exists_stop {k : ℕ} {D_init L : ℝ} (hk3 : 3 ≤ k)
         have h1 : 1 - 1 / (64 * (k : ℝ)) ≤ Real.exp (- (1 / (64 * (k : ℝ)))) := by
           linarith only [Real.add_one_le_exp (- (1 / (64 * (k : ℝ))))]
         have h2 := pow_le_pow_left₀ hsub_nn h1 t_max
-        rw [← Real.exp_nat_mul] at h2; exact h2.trans_eq (by congr 1; ring)
+        rw [← Real.exp_natCast_mul] at h2; exact h2.trans_eq (by congr 1; ring)
       have harg_le : - (t_max : ℝ) / (64 * (k : ℝ)) ≤ - L := by
         rw [div_le_iff₀ (by positivity)]; linarith only [ht_max_ge]
       calc nibbleScheduleD k D_init L t_max
@@ -1039,7 +1044,7 @@ private lemma nibble_lift_step_rem.{u} {k : ℕ} {V : Type u} [DecidableEq V]
     have hS'_deg : ∀ u : ↥S',
         |((H₀.restrictFinset S').degree u : ℝ) - D_s (t + 1)| ≤ ε_s (t + 1) * D_s (t + 1) :=
       fun u ↦ by
-        rcases Finset.mem_image.mp u.2 with ⟨v, hvV', hvu⟩
+        rcases Finset.mem_image.mp u.property with ⟨v, hvV', hvu⟩
         rw [degree_restrictFinset_image_eq H₀ V' hvu]
         exact hdeg_next v hvV'
     obtain ⟨M, hM_sub, hM_disj, hM_bound⟩ :=
@@ -1248,7 +1253,7 @@ theorem nibble_matching_lift_iterate.{u} {k : ℕ} {V : Type u} [Fintype V] [Dec
     exact ⟨by positivity, by positivity⟩
   have h0_deg : ∀ v : ↥(Finset.univ : Finset V),
       |((H₀.restrictFinset Finset.univ).degree v : ℝ) - D_s 0| ≤ ε_s 0 * D_s 0 := fun v ↦ by
-    rw [degree_restrictFinset_univ, hreg₀ v.1]; simp [D_s, ε_s]
+    rw [degree_restrictFinset_univ, hreg₀ v.val]; simp [D_s, ε_s]
   obtain ⟨M, hM_sub, hM_disj, hM_raw⟩ :=
     nibble_lift_step_rem (by omega : 1 ≤ k) hlin₀ hsched_nonneg hstep
       T 0 Finset.univ ∅ (by omega) (Finset.empty_subset _) (by simp) (by simp) h0_deg

@@ -2,10 +2,11 @@ module
 
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.RingTheory.Cyclotomic.Basic
+public import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
 import Mathlib.FieldTheory.KummerExtension
 import TauCeti.RingTheory.Cyclotomic.Conjugation
-import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 import TauCeti.RingTheory.RootsOfUnity.PartialFractions
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 import Mathlib.Algebra.Polynomial.Basic
@@ -26,11 +27,10 @@ Eisenstein--cotangent sums over arbitrary fields.
 ## Main declarations
 
 * `IsPrimitiveRoot.prod_one_sub_primitiveRoots_prime_pow`,
-  `IsPrimitiveRoot.associated_sub_one_pow_totient_prime_pow`,
   `IsPrimitiveRoot.associated_sub_one_pow_prime_pow`,
   `IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow_totient_prime_pow`,
   `IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow_prime_pow`: prime-power primitive-root
-  product, association `(ζ - 1) ^ φ(p ^ (k + 1)) ~ p`, and bounded-valuation identity.
+  product, association `(ζ - 1) ^ (p ^ k * (p - 1)) ~ p`, and bounded-valuation identity.
 * `IsPrimitiveRoot.prod_one_sub_primitiveRoots_of_not_prime_pow`,
   `IsPrimitiveRoot.isUnit_one_sub_pow_adjoin_of_not_prime_pow`,
   `IsPrimitiveRoot.isUnit_pow_sub_one_adjoin_of_not_prime_pow`,
@@ -61,6 +61,11 @@ Eisenstein--cotangent sums over arbitrary fields.
   `IsPrimitiveRoot.twelve_mul_sum_Ico_inv_pow_sub_one_sq`,
   `IsPrimitiveRoot.twelve_mul_sum_Ico_pow_div_pow_sub_one_sq`: difference-inverse formula,
   punctured linear sum, and characteristic-free Eisenstein--cotangent square sums.
+
+## References
+
+* Stephan Pfannerer, *A Refinement of the Murnaghan-Nakayama Rule by Descents for Border Strip
+  Tableaux*, arXiv:2105.13750 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,17 +88,6 @@ theorem prod_one_sub_primitiveRoots_prime_pow {p k : ℕ} [Fact p.Prime] {ζ : A
   have hev := eval_one_cyclotomic_prime_pow (R := A) (p := p) k
   rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod] at hev
   simpa only [eval_sub, eval_X, eval_C] using hev
-
-/-- Over an integral domain `A`, if `ζ` is a primitive `p ^ (k + 1)`-th root of unity for a prime
-`p`, then `(ζ - 1) ^ (p ^ (k + 1)).totient` is associated to `(p : A)`. -/
-theorem associated_sub_one_pow_totient_prime_pow {p k : ℕ} [hp : Fact p.Prime] {ζ : A}
-    (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) :
-    Associated ((ζ - 1) ^ (p ^ (k + 1)).totient) (p : A) := by
-  rw [← hζ.prod_one_sub_primitiveRoots_prime_pow, ← hζ.card_primitiveRoots, ← prod_const]
-  refine Associated.prod _ _ _ fun η hη ↦ ?_
-  have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero _ hp.out.ne_zero⟩
-  obtain ⟨i, -, hi, rfl⟩ := hζ.isPrimitiveRoot_iff.mp (isPrimitiveRoot_of_mem_primitiveRoots hη)
-  simpa using (hζ.associated_sub_one_pow_sub_one_of_coprime hi).neg_right
 
 /-- Over an integral domain `A`, if `ζ` is a primitive `p ^ (k + 1)`-th root of unity for a prime
 `p`, then `(ζ - 1) ^ (p ^ k * (p - 1))` is associated to `(p : A)`. -/
@@ -135,7 +129,11 @@ prime power, the product of `1 - η` over `primitiveRoots n A` equals `1`. -/
 theorem prod_one_sub_primitiveRoots_of_not_prime_pow {n : ℕ} {ζ : A}
     (hζ : IsPrimitiveRoot ζ n) (hnp : ∀ ⦃p : ℕ⦄, p.Prime → ∀ k : ℕ, p ^ k ≠ n) :
     ∏ η ∈ primitiveRoots n A, (1 - η) = 1 := by
-  have hev := eval_one_cyclotomic_not_prime_pow (R := A) (n := n) (fun hp k ↦ hnp hp k)
+  have hn1 : n ≠ 1 := fun h ↦ hnp Nat.prime_two 0 (by simpa using h.symm)
+  have hnpp : ¬ IsPrimePow n := fun h ↦ by
+    rcases (isPrimePow_nat_iff n).mp h with ⟨p, k, hp, -, rfl⟩
+    exact hnp hp k rfl
+  have hev := eval_one_cyclotomic_of_not_isPrimePow (R := A) hn1 hnpp
   rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod] at hev
   simpa only [eval_sub, eval_X, eval_C] using hev
 
@@ -261,8 +259,12 @@ theorem norm'_pow_sub_one_eq_one_of_not_prime_pow {K : Type*} [NormedField K]
     [IsUltrametricDist K] {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
     (hnp : ∀ ⦃p : ℕ⦄, p.Prime → ∀ k : ℕ, p ^ k ≠ n) {j : ℕ} (hj : j.Coprime n) :
     ‖ζ ^ j - 1‖ = 1 := by
+  have hn1 : n ≠ 1 := fun h ↦ hnp Nat.prime_two 0 (by simpa using h.symm)
+  have hnpp : ¬ IsPrimePow n := fun h ↦ by
+    rcases (isPrimePow_nat_iff n).mp h with ⟨p, k, hp, -, rfl⟩
+    exact hnp hp k rfl
   have hpow := (hζ.pow_of_coprime j hj).norm'_sub_one_pow_totient (NeZero.ne n)
-  rw [eval_one_cyclotomic_not_prime_pow (fun hp k ↦ hnp hp k), norm_one] at hpow
+  rw [eval_one_cyclotomic_of_not_isPrimePow hn1 hnpp, norm_one] at hpow
   have htot : n.totient ≠ 0 := (Nat.totient_pos.mpr (NeZero.pos n)).ne'
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) htot).mp hpow
 

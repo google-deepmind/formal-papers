@@ -24,6 +24,11 @@ nontrivial bivariate polynomial composition, inversion, and logarithmic differen
 * `Complex.isDiffAlgOn_inv_iff`, `Complex.isDiffTransOn_inv_iff`, `Complex.IsDiffTransOn.inv`.
 * `Complex.isDiffAlgOn_logDeriv_iff`, `Complex.isDiffTransOn_logDeriv_iff`,
   `Complex.IsDiffTransOn.logDeriv`.
+
+## References
+
+* Sebastian Eterović, Adele Padgett, *Some equations involving the gamma function*,
+  arXiv:2310.01658 (2023) (source licensed under CC BY 4.0).
 -/
 public section
 open Filter Set Topology
@@ -58,7 +63,7 @@ private theorem exists_mul_C_eq_map {n : ℕ} (Q : MvPolynomial (Fin (n + 1)) (R
   by_cases hd : d ∈ Q.support
   · have hc : P.coeff d = (Q.coeff d).num * q d := by
       simp only [P, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-      rw [Finset.sum_eq_single d (fun _ _ h ↦ ite_eq_right h) (fun h ↦ False.elim (h hd)),
+      rw [Finset.sum_eq_single d (fun _ _ h ↦ ite_eq_right h.symm) (fun h ↦ False.elim (h hd)),
         ite_eq_left rfl]
     have hne := ratFunc_algebraMap_ne_zero (RatFunc.denom_ne_zero (Q.coeff d))
     rw [hc, map_mul, hq d hd, map_mul]
@@ -73,27 +78,31 @@ private theorem exists_mul_C_eq_map {n : ℕ} (Q : MvPolynomial (Fin (n + 1)) (R
             rw [RatFunc.num_div_denom]; ring
   · have hc : P.coeff d = 0 := by
       simp only [P, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-      exact Finset.sum_eq_zero fun b hb ↦ ite_eq_right fun h : b = d ↦ hd (h ▸ hb)
+      exact Finset.sum_eq_zero fun b hb ↦ ite_eq_right fun h : d = b ↦ hd (h.symm ▸ hb)
     rw [hc, MvPolynomial.notMem_support_iff.mp hd, map_zero, mul_zero]
 
 private noncomputable def fracDeriv (x : FK) : FK :=
   Localization.liftOn x
-    (fun a b ↦ algebraMap PS FK (PowerSeries.derivative a * b.1 - a * PowerSeries.derivative b.1) /
-      (algebraMap PS FK b.1) ^ 2)
+    (fun a b ↦
+      algebraMap PS FK (PowerSeries.derivative a * b.val - a * PowerSeries.derivative b.val) /
+        (algebraMap PS FK b.val) ^ 2)
     (by
       intro a₁ a₂ b₁ b₂ h; rw [Localization.r_iff_exists] at h; obtain ⟨c, hc⟩ := h
-      have heq : a₁ * b₂.1 = a₂ * b₁.1 :=
-        mul_left_cancel₀ (nonZeroDivisors.ne_zero c.2) (by linear_combination hc)
-      have hd : PowerSeries.derivative a₁ * b₂.1 + a₁ * PowerSeries.derivative b₂.1 =
-          PowerSeries.derivative a₂ * b₁.1 + a₂ * PowerSeries.derivative b₁.1 := by
+      have heq : a₁ * b₂.val = a₂ * b₁.val :=
+        mul_left_cancel₀ (nonZeroDivisors.ne_zero c.property) (by linear_combination hc)
+      have hd : PowerSeries.derivative a₁ * b₂.val + a₁ * PowerSeries.derivative b₂.val =
+          PowerSeries.derivative a₂ * b₁.val + a₂ * PowerSeries.derivative b₁.val := by
         have h1 := congrArg PowerSeries.derivative heq
         simp only [Derivation.leibniz, smul_eq_mul] at h1; linear_combination h1
-      have hnum : (PowerSeries.derivative a₁ * b₁.1 - a₁ * PowerSeries.derivative b₁.1) * b₂.1 ^ 2 =
-          (PowerSeries.derivative a₂ * b₂.1 - a₂ * PowerSeries.derivative b₂.1) * b₁.1 ^ 2 := by
-        linear_combination b₁.1 * b₂.1 * hd - PowerSeries.derivative b₁.1 * b₂.1 * heq -
-          PowerSeries.derivative b₂.1 * b₁.1 * heq
-      rw [div_eq_div_iff (pow_ne_zero 2 (ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₁.2)))
-        (pow_ne_zero 2 (ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₂.2)))]
+      have hnum :
+          (PowerSeries.derivative a₁ * b₁.val - a₁ * PowerSeries.derivative b₁.val) * b₂.val ^ 2 =
+          (PowerSeries.derivative a₂ * b₂.val - a₂ * PowerSeries.derivative b₂.val) *
+            b₁.val ^ 2 := by
+        linear_combination b₁.val * b₂.val * hd - PowerSeries.derivative b₁.val * b₂.val * heq -
+          PowerSeries.derivative b₂.val * b₁.val * heq
+      rw [div_eq_div_iff
+        (pow_ne_zero 2 (ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₁.property)))
+        (pow_ne_zero 2 (ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₂.property)))]
       simpa only [map_mul, map_pow] using congrArg (algebraMap PS FK) hnum)
 
 private theorem fracDeriv_algebraMap (a : PS) :
@@ -108,8 +117,8 @@ private theorem fracDeriv_one : fracDeriv 1 = 0 := by
 private theorem fracDeriv_add (x y : FK) : fracDeriv (x + y) = fracDeriv x + fracDeriv y := by
   induction x, y using Localization.induction_on₂ with | H p q =>
   rcases p with ⟨a₁, b₁⟩; rcases q with ⟨a₂, b₂⟩; rw [Localization.add_mk]
-  have hb₁ := ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₁.2)
-  have hb₂ := ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₂.2)
+  have hb₁ := ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₁.property)
+  have hb₂ := ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₂.property)
   simp only [fracDeriv, Localization.liftOn_mk, Submonoid.coe_mul, map_add, map_sub, map_mul,
     Derivation.leibniz, smul_eq_mul]; field_simp [hb₁, hb₂]; ring
 
@@ -117,11 +126,11 @@ private theorem fracDeriv_mul (x y : FK) :
     fracDeriv (x * y) = x * fracDeriv y + y * fracDeriv x := by
   induction x, y using Localization.induction_on₂ with | H p q =>
   rcases p with ⟨a₁, b₁⟩; rcases q with ⟨a₂, b₂⟩; rw [Localization.mk_mul]
-  have hb₁ := ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₁.2)
-  have hb₂ := ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₂.2)
-  have h1 : Localization.mk a₁ b₁ = algebraMap PS FK a₁ / algebraMap PS FK b₁.1 := by
+  have hb₁ := ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₁.property)
+  have hb₂ := ps_algebraMap_ne_zero (nonZeroDivisors.ne_zero b₂.property)
+  have h1 : Localization.mk a₁ b₁ = algebraMap PS FK a₁ / algebraMap PS FK b₁.val := by
     rw [Localization.mk_eq_mk', IsFractionRing.mk'_eq_div]
-  have h2 : Localization.mk a₂ b₂ = algebraMap PS FK a₂ / algebraMap PS FK b₂.1 := by
+  have h2 : Localization.mk a₂ b₂ = algebraMap PS FK a₂ / algebraMap PS FK b₂.val := by
     rw [Localization.mk_eq_mk', IsFractionRing.mk'_eq_div]
   simp only [fracDeriv, Localization.liftOn_mk]; rw [h1, h2]
   simp only [Submonoid.coe_mul, map_add, map_sub, map_mul, Derivation.leibniz, smul_eq_mul]
@@ -193,11 +202,11 @@ private theorem fracDeriv_mem_of_isAlgebraic {M₁ M₂ : IntermediateField ℂ 
     exact Finset.sum_congr rfl fun i _ ↦ by rw [fracDeriv_mul, fracDeriv_pow]; ring
   rw [haeval_zero, fracDeriv_zero] at hdiff
   have hsum_mem : (∑ i ∈ μ.support, fracDeriv (μ.coeff i : FK) * u ^ i) ∈ M₂ :=
-    M₂.sum_mem fun i _ ↦ M₂.mul_mem (hM (μ.coeff i) (μ.coeff i).2).2 (M₂.pow_mem hu₂ i)
+    M₂.sum_mem fun i _ ↦ M₂.mul_mem (hM (μ.coeff i) (μ.coeff i).property).2 (M₂.pow_mem hu₂ i)
   have hderiv_mem : Polynomial.aeval u (μ.derivative.map (algebraMap M₁ FK)) ∈ M₂ := by
     rw [Polynomial.aeval_def, Polynomial.eval₂_map, Polynomial.eval₂_eq_sum, Polynomial.sum_def]
     exact M₂.sum_mem fun i _ ↦
-      M₂.mul_mem (hM (μ.derivative.coeff i) (μ.derivative.coeff i).2).1 (M₂.pow_mem hu₂ i)
+      M₂.mul_mem (hM (μ.derivative.coeff i) (μ.derivative.coeff i).property).1 (M₂.pow_mem hu₂ i)
   rw [show fracDeriv u = -(∑ i ∈ μ.support, fracDeriv (μ.coeff i : FK) * u ^ i) /
       Polynomial.aeval u (μ.derivative.map (algebraMap M₁ FK)) by
     rw [eq_div_iff hderiv_ne]; linear_combination hdiff.symm]
@@ -275,10 +284,10 @@ private theorem analyticAt_mvPolynomial_eval {ι : Type*} {z₀ : ℂ} {v : ι �
 private theorem analyticAt_eval_option {z₀ : ℂ} {f : ℂ → ℂ} (hf : AnalyticAt ℂ f z₀) {n : ℕ}
     (P : MvPolynomial (Option (Fin (n + 1))) ℂ) :
     AnalyticAt ℂ (fun z ↦ MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦
-      iteratedDeriv k.1 f z) P) z₀ :=
-  (analyticAt_mvPolynomial_eval (v := Option.elim' id fun k : Fin (n + 1) ↦ iteratedDeriv k.1 f)
+      iteratedDeriv k.val f z) P) z₀ :=
+  (analyticAt_mvPolynomial_eval (v := Option.elim' id fun k : Fin (n + 1) ↦ iteratedDeriv k.val f)
     (fun i ↦ by cases i with | none => exact analyticAt_id
-                             | some k => exact analyticAt_iteratedDeriv hf k.1) P).congr
+                             | some k => exact analyticAt_iteratedDeriv hf k.val) P).congr
     (Eventually.of_forall fun z ↦ congrArg (MvPolynomial.eval · P) (by ext (_ | _) <;> rfl))
 
 private theorem taylorK_mvPolynomial_eval {ι : Type*} {z₀ : ℂ} {v : ι → ℂ → ℂ}
@@ -355,22 +364,23 @@ private theorem baseField_le_closedSubfield {z₀ : ℂ} {M : IntermediateField 
     PowerSeries.derivative_X, zero_add, map_one]; exact M.one_mem
 
 private def subfieldIncl {A B : IntermediateField ℂ FK} (h : A ≤ B) : A →+* B where
-  toFun a := ⟨a.1, h a.2⟩
+  toFun a := ⟨a.val, h a.property⟩
   map_one' := rfl; map_mul' _ _ := rfl; map_zero' := rfl; map_add' _ _ := rfl
 
 private theorem eval_ratPoly_eq_taylorK {z₀ : ℂ} {f : ℂ → ℂ} (hf : AnalyticAt ℂ f z₀)
     {n : ℕ} (P : MvPolynomial (Fin (n + 1)) (Polynomial ℂ)) :
-    MvPolynomial.eval₂ (ratEmbed z₀) (fun k : Fin (n + 1) ↦ fracDeriv^[k.1] (taylorK z₀ f))
+    MvPolynomial.eval₂ (ratEmbed z₀) (fun k : Fin (n + 1) ↦ fracDeriv^[k.val] (taylorK z₀ f))
         (MvPolynomial.map (algebraMap (Polynomial ℂ) (RatFunc ℂ)) P) =
       taylorK z₀ (fun z ↦ MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦
-        iteratedDeriv k.1 f z) ((MvPolynomial.optionEquivRight ℂ (Fin (n + 1))).symm P)) := by
-  let v : Option (Fin (n + 1)) → ℂ → ℂ := Option.elim' id fun k : Fin (n + 1) ↦ iteratedDeriv k.1 f
+        iteratedDeriv k.val f z) ((MvPolynomial.optionEquivRight ℂ (Fin (n + 1))).symm P)) := by
+  let v : Option (Fin (n + 1)) → ℂ → ℂ :=
+    Option.elim' id fun k : Fin (n + 1) ↦ iteratedDeriv k.val f
   have hv : ∀ i, AnalyticAt ℂ (v i) z₀ := fun i ↦ by
-    cases i with | none => exact analyticAt_id | some k => exact analyticAt_iteratedDeriv hf k.1
+    cases i with | none => exact analyticAt_id | some k => exact analyticAt_iteratedDeriv hf k.val
   have hfun : ∀ R : MvPolynomial (Option (Fin (n + 1))) ℂ,
       (fun z ↦ MvPolynomial.eval (Option.elim' z fun k : Fin (n + 1) ↦
-        iteratedDeriv k.1 f z) R) = fun z ↦ MvPolynomial.eval (fun i ↦ v i z) R := fun R ↦ by
-    funext z; rw [show (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.1 f z) =
+        iteratedDeriv k.val f z) R) = fun z ↦ MvPolynomial.eval (fun i ↦ v i z) R := fun R ↦ by
+    funext z; rw [show (Option.elim' z fun k : Fin (n + 1) ↦ iteratedDeriv k.val f z) =
       fun i ↦ v i z by ext i; cases i <;> rfl]
   rw [hfun, taylorK_mvPolynomial_eval hv]
   induction P using MvPolynomial.induction_on with
@@ -394,7 +404,7 @@ private theorem exists_finTrdeg_closed_of_isDiffAlgOn {U : Set ℂ} (hU_open : I
   classical
   let x₀ := taylorK z₀ id; let G := taylorK z₀ g; let E₀ := baseField z₀
   have hdep_exists : ∃ m : ℕ,
-      ¬ AlgebraicIndependent E₀ (fun k : Fin (m + 1) ↦ fracDeriv^[k.1] G) := by
+      ¬ AlgebraicIndependent E₀ (fun k : Fin (m + 1) ↦ fracDeriv^[k.val] G) := by
     obtain ⟨n, P₀, hP₀, hvan⟩ := (isDiffAlgOn_def U g).mp halg
     let P := MvPolynomial.optionEquivRight ℂ (Fin (n + 1)) P₀
     have hP : P ≠ 0 := fun h0 ↦
@@ -404,9 +414,9 @@ private theorem exists_finTrdeg_closed_of_isDiffAlgOn {U : Set ℂ} (hU_open : I
     have hφ_inj : Function.Injective φ := eRat.injective.comp (RatFunc.algebraMap_injective ℂ)
     let Q : MvPolynomial (Fin (n + 1)) E₀ := MvPolynomial.map φ P
     have hQ : Q ≠ 0 := fun h0 ↦ hP (MvPolynomial.map_injective φ hφ_inj (by simpa [Q] using h0))
-    have hP0 : MvPolynomial.aeval (fun k : Fin (n + 1) ↦ fracDeriv^[k.1] G) Q = 0 := by
-      rw [show MvPolynomial.aeval (fun k : Fin (n + 1) ↦ fracDeriv^[k.1] G) Q =
-          MvPolynomial.eval₂ (ratEmbed z₀) (fun k : Fin (n + 1) ↦ fracDeriv^[k.1] G)
+    have hP0 : MvPolynomial.aeval (fun k : Fin (n + 1) ↦ fracDeriv^[k.val] G) Q = 0 := by
+      rw [show MvPolynomial.aeval (fun k : Fin (n + 1) ↦ fracDeriv^[k.val] G) Q =
+          MvPolynomial.eval₂ (ratEmbed z₀) (fun k : Fin (n + 1) ↦ fracDeriv^[k.val] G)
             (MvPolynomial.map (algebraMap (Polynomial ℂ) (RatFunc ℂ)) P) by
         simp only [Q, MvPolynomial.aeval_def, MvPolynomial.eval₂_map]; rfl,
         eval_ratPoly_eq_taylorK (hg z₀ hz₀), AlgEquiv.symm_apply_apply]
@@ -414,7 +424,7 @@ private theorem exists_finTrdeg_closed_of_isDiffAlgOn {U : Set ℂ} (hU_open : I
         (fun z hz ↦ analyticAt_eval_option (hg z hz) P₀)).mpr hvan
     exact ⟨n, fun hind ↦ hQ (hind.eq_zero_of_aeval_eq_zero _ hP0)⟩
   let m := Nat.find hdep_exists; have hm_dep := Nat.find_spec hdep_exists
-  have hm_ind : AlgebraicIndependent E₀ (fun k : Fin m ↦ fracDeriv^[k.1] G) := by
+  have hm_ind : AlgebraicIndependent E₀ (fun k : Fin m ↦ fracDeriv^[k.val] G) := by
     cases hm : m with
     | zero =>
       rw [algebraicIndependent_iff]; intro p hp
@@ -424,38 +434,39 @@ private theorem exists_finTrdeg_closed_of_isDiffAlgOn {U : Set ℂ} (hU_open : I
     | succ k =>
       have hnot := Nat.find_min hdep_exists (by omega : k < m)
       push Not at hnot; simpa [hm] using hnot
-  let M₁ := IntermediateField.adjoin ℂ ({x₀} ∪ Set.range fun k : Fin m ↦ fracDeriv^[k.1] G)
-  let M₂ := IntermediateField.adjoin ℂ ({x₀} ∪ Set.range fun k : Fin (m + 1) ↦ fracDeriv^[k.1] G)
+  let M₁ := IntermediateField.adjoin ℂ ({x₀} ∪ Set.range fun k : Fin m ↦ fracDeriv^[k.val] G)
+  let M₂ := IntermediateField.adjoin ℂ ({x₀} ∪ Set.range fun k : Fin (m + 1) ↦ fracDeriv^[k.val] G)
   have hE₀_M₁ : E₀ ≤ M₁ := IntermediateField.adjoin_le_iff.mpr fun _ h ↦
     IntermediateField.subset_adjoin _ _ (Or.inl h)
   have hE₀_M₂ : E₀ ≤ M₂ := IntermediateField.adjoin_le_iff.mpr fun _ h ↦
     IntermediateField.subset_adjoin _ _ (Or.inl h)
-  have hG_M₂ : ∀ k : Fin (m + 1), fracDeriv^[k.1] G ∈ M₂ := fun k ↦
+  have hG_M₂ : ∀ k : Fin (m + 1), fracDeriv^[k.val] G ∈ M₂ := fun k ↦
     IntermediateField.subset_adjoin _ _ (Or.inr ⟨k, rfl⟩)
   have hM₁_closed : M₁ ≤ closedSubfield M₂ := by
     rw [IntermediateField.adjoin_le_iff]; rintro y (hy | ⟨k, rfl⟩)
     · exact baseField_le_closedSubfield (IntermediateField.subset_adjoin _ _ (Or.inl rfl))
         (IntermediateField.subset_adjoin _ _ hy)
     · exact ⟨hG_M₂ k.castSucc, by
-        rw [show fracDeriv (fracDeriv^[k.1] G) = fracDeriv^[k.succ.1] G by
+        rw [show fracDeriv (fracDeriv^[k.val] G) = fracDeriv^[k.succ.val] G by
           rw [Fin.val_succ, Function.iterate_succ_apply']]; exact hG_M₂ k.succ⟩
   have halg_top : IsAlgebraic M₁ (fracDeriv^[m] G) := by
     rw [algebraicIndependent_iff] at hm_dep; push Not at hm_dep; obtain ⟨P, hP0, hPne⟩ := hm_dep
     let e : Fin (m + 1) ≃ Option (Fin m) :=
-      { toFun := fun i ↦ if h : i.1 < m then some ⟨i.1, h⟩ else none
+      { toFun := fun i ↦ if h : i.val < m then some ⟨i.val, h⟩ else none
         invFun := Option.elim' (Fin.last m) Fin.castSucc
         left_inv := fun i ↦ by
-          by_cases h : i.1 < m
+          by_cases h : i.val < m
           · simp [h]
-          · simp [Fin.ext_iff, show i.1 = m by omega]
-        right_inv := fun o ↦ by cases o with | none => simp | some j => simp [j.2] }
+          · simp [Fin.ext_iff, show i.val = m by omega]
+        right_inv := fun o ↦ by cases o with | none => simp | some j => simp [j.isLt] }
     let Q := MvPolynomial.optionEquivLeft E₀ (Fin m) (MvPolynomial.rename e P)
     have hQne : Q ≠ 0 := fun h0 ↦ hPne ((MvPolynomial.rename_injective e e.injective)
       ((MvPolynomial.optionEquivLeft E₀ (Fin m)).injective (by simpa [Q] using h0)))
     let ev : MvPolynomial (Fin m) E₀ →+* M₁ := MvPolynomial.eval₂Hom (subfieldIncl hE₀_M₁)
-      (fun j : Fin m ↦ ⟨fracDeriv^[j.1] G, IntermediateField.subset_adjoin _ _ (Or.inr ⟨j, rfl⟩)⟩)
+      (fun j : Fin m ↦
+        ⟨fracDeriv^[j.val] G, IntermediateField.subset_adjoin _ _ (Or.inr ⟨j, rfl⟩)⟩)
     have hev_inj : Function.Injective ev := fun a b hab ↦ by
-      have hsub : MvPolynomial.aeval (fun j : Fin m ↦ fracDeriv^[j.1] G) (a - b) = 0 := by
+      have hsub : MvPolynomial.aeval (fun j : Fin m ↦ fracDeriv^[j.val] G) (a - b) = 0 := by
         rw [← show (ev (a - b) : FK) = 0 by simp [hab]]
         induction (a - b) using MvPolynomial.induction_on with
         | C c => simp [ev, subfieldIncl]
@@ -466,15 +477,15 @@ private theorem exists_finTrdeg_closed_of_isDiffAlgOn {U : Set ℂ} (hU_open : I
     have heq_eval : ∀ R : MvPolynomial (Fin (m + 1)) E₀,
         Polynomial.aeval (fracDeriv^[m] G)
           ((MvPolynomial.optionEquivLeft E₀ (Fin m) (MvPolynomial.rename e R)).map ev) =
-          MvPolynomial.aeval (fun i : Fin (m + 1) ↦ fracDeriv^[i.1] G) R := fun R ↦ by
+          MvPolynomial.aeval (fun i : Fin (m + 1) ↦ fracDeriv^[i.val] G) R := fun R ↦ by
       induction R using MvPolynomial.induction_on with
       | C c => simp [ev, subfieldIncl, Polynomial.aeval_def]
       | add a b ha hb => rw [map_add, map_add, Polynomial.map_add, map_add, map_add, ha, hb]
       | mul_X R i hR =>
         rw [map_mul, map_mul, Polynomial.map_mul, map_mul, map_mul, MvPolynomial.rename_X,
-          MvPolynomial.aeval_X, hR]; congr 1; by_cases h : i.1 < m
+          MvPolynomial.aeval_X, hR]; congr 1; by_cases h : i.val < m
         · simp [e, h, ev, Polynomial.aeval_def]
-        · simp [e, show i.1 = m by omega]
+        · simp [e, show i.val = m by omega]
     rw [heq_eval, hP0]
   have hderiv_top :=
     fracDeriv_mem_of_isAlgebraic (fun a ha ↦ hM₁_closed ha) (hG_M₂ (Fin.last m)) halg_top
@@ -482,11 +493,11 @@ private theorem exists_finTrdeg_closed_of_isDiffAlgOn {U : Set ℂ} (hU_open : I
     rw [IntermediateField.adjoin_le_iff]; rintro y (hy | ⟨k, rfl⟩)
     · exact baseField_le_closedSubfield (IntermediateField.subset_adjoin _ _ (Or.inl rfl))
         (IntermediateField.subset_adjoin _ _ hy)
-    · refine ⟨hG_M₂ k, ?_⟩; by_cases hk : k.1 < m
-      · simpa only [← Function.iterate_succ_apply'] using hG_M₂ ⟨k.1 + 1, by omega⟩
-      · simpa [show k.1 = m by omega] using hderiv_top
+    · refine ⟨hG_M₂ k, ?_⟩; by_cases hk : k.val < m
+      · simpa only [← Function.iterate_succ_apply'] using hG_M₂ ⟨k.val + 1, by omega⟩
+      · simpa [show k.val = m by omega] using hderiv_top
   exact ⟨M₂, hE₀_M₂, hG_M₂ 0, fun a ha ↦ (hM₂_closed ha).2,
-    Set.range fun k : Fin (m + 1) ↦ fracDeriv^[k.1] G, Set.finite_range _, rfl⟩
+    Set.range fun k : Fin (m + 1) ↦ fracDeriv^[k.val] G, Set.finite_range _, rfl⟩
 
 private theorem isDiffAlgOn_of_mem_finTrdeg_closed {U : Set ℂ} (hU_open : IsOpen U)
     (hU_conn : IsConnected U) {z₀ : ℂ} (hz₀ : z₀ ∈ U) {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f U)
@@ -501,7 +512,7 @@ private theorem isDiffAlgOn_of_mem_finTrdeg_closed {U : Set ℂ} (hU_open : IsOp
     | zero => simpa using hfM
     | succ k ih => simpa only [Function.iterate_succ_apply'] using hclosed _ ih
   obtain ⟨s, hs_fin, hs_sub, hM_le⟩ := hfin
-  let M₀ : IntermediateField E₀ M := IntermediateField.adjoin E₀ {y : M | y.1 ∈ s}
+  let M₀ : IntermediateField E₀ M := IntermediateField.adjoin E₀ {y : M | y.val ∈ s}
   have hM₀_top : M₀ = ⊤ := by
     rw [eq_top_iff]; intro y _
     let N : IntermediateField ℂ FK :=
@@ -518,7 +529,7 @@ private theorem isDiffAlgOn_of_mem_finTrdeg_closed {U : Set ℂ} (hU_open : IsOp
         exact ⟨hE₀ (IntermediateField.mem_adjoin_simple_self ℂ x₀),
           M₀.algebraMap_mem ⟨x₀, IntermediateField.mem_adjoin_simple_self ℂ x₀⟩⟩
       · exact ⟨hs_sub ha, IntermediateField.subset_adjoin _ _ ha⟩
-    exact (hAN (hM_le y.2)).2
+    exact (hAN (hM_le y.property)).2
   have : FinTrdeg E₀ M :=
     ⟨⟨M₀, IntermediateField.fg_adjoin_of_finite (hs_fin.preimage Subtype.val_injective.injOn),
       ⟨fun y ↦ isAlgebraic_algebraMap (⟨y, hM₀_top.symm ▸ trivial⟩ : M₀)⟩⟩⟩
@@ -536,7 +547,7 @@ private theorem isDiffAlgOn_of_mem_finTrdeg_closed {U : Set ℂ} (hU_open : IsOp
     have hlt : k < n + 1 := Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)
     simp only [Function.comp_apply, id_eq, φ, dite_eq_left hlt]
   have hQ₁_ne : Q₁ ≠ 0 := fun h0 ↦ hPne (by rw [← hren, h0, map_zero])
-  have hQ₁_zero : MvPolynomial.aeval (fun k : Fin (n + 1) ↦ fracDeriv^[k.1] F) Q₁ = 0 := by
+  have hQ₁_zero : MvPolynomial.aeval (fun k : Fin (n + 1) ↦ fracDeriv^[k.val] F) Q₁ = 0 := by
     rw [← show (MvPolynomial.aeval (fun k : ℕ ↦ (⟨fracDeriv^[k] F, hiter_mem k⟩ : M)) P : FK) = 0
       from congrArg Subtype.val hP0, ← hren]
     induction Q₁ using MvPolynomial.induction_on with
@@ -555,8 +566,8 @@ private theorem isDiffAlgOn_of_mem_finTrdeg_closed {U : Set ℂ} (hU_open : IsOp
   let Popt := (MvPolynomial.optionEquivRight ℂ (Fin (n + 1))).symm Ppoly
   have hPopt_ne : Popt ≠ 0 := fun h0 ↦ hPpoly_ne
     ((MvPolynomial.optionEquivRight ℂ (Fin (n + 1))).symm.injective (by simp [Popt, h0]))
-  have h2 : MvPolynomial.eval₂ (ratEmbed z₀) (fun k : Fin (n + 1) ↦ fracDeriv^[k.1] F) Q₂ =
-      MvPolynomial.aeval (fun k : Fin (n + 1) ↦ fracDeriv^[k.1] F) Q₁ := by
+  have h2 : MvPolynomial.eval₂ (ratEmbed z₀) (fun k : Fin (n + 1) ↦ fracDeriv^[k.val] F) Q₂ =
+      MvPolynomial.aeval (fun k : Fin (n + 1) ↦ fracDeriv^[k.val] F) Q₁ := by
     simp only [Q₂, MvPolynomial.eval₂_map, MvPolynomial.aeval_def]
     rw [show (ratEmbed z₀).comp eRat.toRingHom = algebraMap E₀ FK by
       ext c; exact congrArg Subtype.val (eRat.symm_apply_apply c)]

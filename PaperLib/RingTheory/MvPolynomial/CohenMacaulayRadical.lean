@@ -72,6 +72,11 @@ extension along variable squaring:
   grade inequality and Cohen–Macaulay preservation.
 - `MvPolynomial.isCohenMacaulay_quotient_radical_witness_fin_two`,
   `MvPolynomial.strict_depth_lt_radical_witness_fin_three`: concrete `ℚ`-witnesses.
+
+## References
+
+* Yuriko Pitones, Enrique Reyes, Jonathan Toledo, *Monomial ideals of weighted oriented graphs*,
+  arXiv:1710.03785 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,8 +135,8 @@ theorem sqVarAlgHom_monomial (v : V) (m : V →₀ ℕ) (c : R) :
       ext w
       have hsum : (∑ u ∈ m.support, Finsupp.single u (if u = v then 2 * m v else m u)) w =
           ∑ u ∈ m.support, (Finsupp.single u (if u = v then 2 * m v else m u)) w :=
-        map_sum (Finsupp.lapply w : (V →₀ ℕ) →ₗ[ℕ] ℕ) _ _
-      rw [hsum, Finsupp.add_apply]
+        sum_apply _ _ _
+      rw [hsum, add_apply]
       by_cases hw : w ∈ m.support
       · rw [Finset.sum_eq_single w (fun u _ huw ↦ Finsupp.single_eq_of_ne huw.symm)
           (fun hnot ↦ False.elim (hnot hw)), Finsupp.single_eq_same]
@@ -200,10 +205,10 @@ theorem sqVar_decomp (v : V) (f : MvPolynomial V R) :
     have hev : Even (m v) := (Finset.mem_filter.mp hm).2
     by_cases huv : u = v
     · subst huv
-      simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
+      simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
       obtain ⟨k, hk⟩ := hev
       omega
-    · simp [Finsupp.add_apply, Finsupp.tsub_apply, Ne.symm huv]
+    · simp [add_apply, Finsupp.tsub_apply, Ne.symm huv]
   have h2 : X v * sqVarAlgHom v (oddPart v f) =
       ∑ m ∈ f.support with ¬ Even (m v), monomial m (f.coeff m) := by
     rw [oddPart_def, map_sum, Finset.mul_sum]
@@ -218,10 +223,10 @@ theorem sqVar_decomp (v : V) (f : MvPolynomial V R) :
     have hodd : Odd (m v) := (Finset.mem_filter.mp hm).2
     by_cases huv : u = v
     · subst huv
-      simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
+      simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
       obtain ⟨k, hk⟩ := hodd
       omega
-    · simp [Finsupp.add_apply, Finsupp.tsub_apply, Ne.symm huv]
+    · simp [add_apply, Finsupp.tsub_apply, Ne.symm huv]
   rw [h1, h2]
 
 private lemma sqVarAlgHom_injective (v : V) :
@@ -234,7 +239,7 @@ private lemma sqVarAlgHom_injective (v : V) :
   obtain ⟨m, hm⟩ := support_nonempty.mpr hne0
   let target : V →₀ ℕ := m + Finsupp.single v (m v)
   have hcoeff := congrArg (fun p : MvPolynomial V R ↦ p.coeff target) hsub
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoeff
+  simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hcoeff
   rw [(f - g).as_sum, map_sum, coeff_sum] at hcoeff
   have hsum_single : (∑ n ∈ (f - g).support,
       (sqVarAlgHom (R := R) v (monomial n ((f - g).coeff n))).coeff target) =
@@ -248,9 +253,9 @@ private lemma sqVarAlgHom_injective (v : V) :
       have hu := congrArg (· u) heq
       by_cases huv : u = v
       · subst huv
-        simp only [target, Finsupp.add_apply, Finsupp.single_eq_same] at hu
+        simp only [target, add_apply, Finsupp.single_eq_same] at hu
         omega
-      · simpa [target, Finsupp.add_apply, Finsupp.single_eq_of_ne huv] using hu
+      · simpa [target, add_apply, Finsupp.single_eq_of_ne huv] using hu.symm
   rw [hsum_single] at hcoeff
   exact mem_support_iff.mp hm hcoeff
 
@@ -267,8 +272,8 @@ private lemma eq_zero_of_sqVar_sum_eq_zero (v : V) {g₁ g₂ : MvPolynomial V R
       rw [sqVarAlgHom_monomial, coeff_monomial, ite_eq_right]
       intro heq
       apply hnot
-      rw [← heq]
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same]
+      rw [heq]
+      simp only [add_apply, Finsupp.single_eq_same]
       exact ⟨n v, by ring⟩
     exact mem_support_iff.mp hm hcoeff0
   have hodd_supp : ∀ m ∈ (X v * sqVarAlgHom (R := R) v g₂).support, Odd (m v) := by
@@ -280,20 +285,20 @@ private lemma eq_zero_of_sqVar_sum_eq_zero (v : V) {g₁ g₂ : MvPolynomial V R
       rw [sqVarAlgHom_monomial, X, monomial_mul_monomial, one_mul, coeff_monomial, ite_eq_right]
       intro heq
       apply hnot
-      rw [← heq]
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same]
+      rw [heq]
+      simp only [add_apply, Finsupp.single_eq_same]
       exact ⟨n v, by ring⟩
     exact mem_support_iff.mp hm hcoeff0
   have h1 : sqVarAlgHom (R := R) v g₁ = 0 := by
     ext m
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases hm : m ∈ (sqVarAlgHom (R := R) v g₁).support
     · have hm_even := heven_supp m hm
       have h2_zero : (X v * sqVarAlgHom (R := R) v g₂).coeff m = 0 :=
         notMem_support_iff.mp fun h2 ↦ Nat.not_even_iff_odd.mpr (hodd_supp m h2) hm_even
       have hc := congrArg (fun p : MvPolynomial V R ↦ p.coeff m) h
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_zero,
-        Finsupp.coe_zero, Pi.zero_apply, h2_zero, add_zero] at hc
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_zero,
+        FunLike.coe_zero, Pi.zero_apply, h2_zero, add_zero] at hc
       exact hc
     · exact notMem_support_iff.mp hm
   have h2 : X v * sqVarAlgHom (R := R) v g₂ = 0 := by
@@ -302,7 +307,7 @@ private lemma eq_zero_of_sqVar_sum_eq_zero (v : V) {g₁ g₂ : MvPolynomial V R
   have h2' : sqVarAlgHom (R := R) v g₂ = 0 := by
     ext m
     have hc := congrArg (fun p : MvPolynomial V R ↦ p.coeff (Finsupp.single v 1 + m)) h2
-    simp only [X, coeff_monomial_mul, one_mul, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+    simp only [X, coeff_monomial_mul, one_mul, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
       Pi.zero_apply] at hc ⊢
     exact hc
   exact ⟨sqVarAlgHom_injective v (h1.trans (map_zero _).symm),
@@ -400,20 +405,20 @@ private lemma halfCeil_le_iff (v : V) (α β : V →₀ ℕ) :
     by_cases huv : u = v
     · subst huv
       rw [ite_eq_left rfl] at hu
-      rw [Finsupp.add_apply, Finsupp.single_eq_same]
+      rw [add_apply, Finsupp.single_eq_same]
       omega
     · rw [ite_eq_right huv] at hu
-      rwa [Finsupp.add_apply, Finsupp.single_eq_of_ne huv, add_zero]
+      rwa [add_apply, Finsupp.single_eq_of_ne huv, add_zero]
   · intro h u
     have hu := h u
     rw [halfCeil_apply]
     by_cases huv : u = v
     · subst huv
       rw [ite_eq_left rfl]
-      rw [Finsupp.add_apply, Finsupp.single_eq_same] at hu
+      rw [add_apply, Finsupp.single_eq_same] at hu
       omega
     · rw [ite_eq_right huv]
-      rwa [Finsupp.add_apply, Finsupp.single_eq_of_ne huv, add_zero] at hu
+      rwa [add_apply, Finsupp.single_eq_of_ne huv, add_zero] at hu
 
 /-- The contraction `I.comap (sqVarAlgHom v).toRingHom` of any monomial ideal `I` is again a
 monomial ideal. -/
@@ -436,9 +441,9 @@ theorem IsMonomialIdeal.isMonomialIdeal_comap_sqVarAlgHom {I : Ideal (MvPolynomi
         have hu := congrArg (· u) heq
         by_cases huv : u = v
         · subst huv
-          simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hu
+          simp only [add_apply, Finsupp.single_eq_same] at hu
           omega
-        · simpa [Finsupp.add_apply, Finsupp.single_eq_of_ne huv] using hu
+        · simpa [add_apply, Finsupp.single_eq_of_ne huv] using hu.symm
     rw [hsum_eq]
     exact mem_support_iff.mp hm
   have hmem := hI.mem_iff.mp hf (m + Finsupp.single v (m v)) hm_supp
@@ -495,15 +500,15 @@ theorem IsMonomialIdeal.radical_comap_sqVarAlgHom [IsReduced R]
       have hu := hα_le u
       by_cases huv : u = v
       · subst huv
-        rw [Finsupp.add_apply, Finsupp.single_eq_same] at hu
+        rw [add_apply, Finsupp.single_eq_same] at hu
         omega
-      · rw [Finsupp.add_apply, Finsupp.single_eq_of_ne huv, add_zero] at hu
+      · rw [add_apply, Finsupp.single_eq_of_ne huv, add_zero] at hu
         exact min_le_min_right 1 hu
     exact monomial_one_mem_of_le hrad_le (Ideal.subset_span ⟨α, hα_min.prop, rfl⟩)
   · rintro _ ⟨β, hβ, rfl⟩
     have hβ2 : β + Finsupp.single v (β v) ∈ monomialUpperSet I :=
       (monomialUpperSet I).upper (fun u ↦ by
-        rw [Finsupp.add_apply]; exact Nat.le_add_right _ _) hβ
+        rw [add_apply]; exact Nat.le_add_right _ _) hβ
     have hβ_I0 : β ∈ monomialUpperSet I0 := by
       rw [mem_monomialUpperSet_iff, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
         sqVarAlgHom_monomial, ← mem_monomialUpperSet_iff]
@@ -544,10 +549,10 @@ noncomputable def IsMonomialIdeal.sqVarQuotientLinearEquiv {I : Ideal (MvPolynom
           ext u
           by_cases huv : u = v
           · subst huv
-            simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
+            simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
             obtain ⟨k, hk⟩ := heven
             omega
-          · simp [Finsupp.add_apply, Finsupp.tsub_apply, Ne.symm huv]
+          · simp [add_apply, Finsupp.tsub_apply, Ne.symm huv]
         rw [hmon_eq, ← mul_one (f.coeff m), ← C_mul_monomial]
         exact I.mul_mem_left _ hmon_m
       have hodd_I : X v * sqVarAlgHom v (oddPart v f) ∈ I := by
@@ -1290,7 +1295,7 @@ theorem strict_depth_lt_radical_witness_fin_three :
     simp
   have hdepth_rad_pos : 0 < 𝔪.depth (ModuleCat.of S (S ⧸ I.radical)) := by
     by_contra h0
-    have hz : 𝔪.depth (ModuleCat.of S (S ⧸ I.radical)) = 0 := le_zero_iff.mp (not_lt.mp h0)
+    have hz : 𝔪.depth (ModuleCat.of S (S ⧸ I.radical)) = 0 := nonpos_iff_eq_zero.mp (not_lt.mp h0)
     obtain ⟨p, hp_ass, hm_p⟩ := (𝔪.depth_eq_zero_iff_exists_associatedPrimes _).mp hz
     have hm_eq : p = 𝔪 :=
       ((isMaximal_idealOfVars (Fin 3) ℚ).eq_of_le hp_ass.isPrime.ne_top hm_p).symm

@@ -106,18 +106,18 @@ private lemma dense_unitSquareDyadic : Dense unitSquareDyadic := by
 private noncomputable def dyadicEdgeMax (f : (Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) → ℝ) (n : ℕ) : ℝ :=
   max
     ((Finset.univ : Finset (Fin (2 ^ n) × Fin (2 ^ n + 1))).sup' Finset.univ_nonempty fun p ↦
-      |f (unitDyadic n (p.1.1 + 1) p.1.2, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) -
-        f (unitDyadic n p.1.1 p.1.2.le, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2))|)
+      |f (unitDyadic n (p.1.val + 1) p.1.isLt, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) -
+        f (unitDyadic n p.1.val p.1.isLt.le, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt))|)
     ((Finset.univ : Finset (Fin (2 ^ n + 1) × Fin (2 ^ n))).sup' Finset.univ_nonempty fun p ↦
-      |f (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n (p.2.1 + 1) p.2.2) -
-        f (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n p.2.1 p.2.2.le)|)
+      |f (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt), unitDyadic n (p.2.val + 1) p.2.isLt) -
+        f (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt), unitDyadic n p.2.val p.2.isLt.le)|)
 
 private lemma dyadicEdgeMax_nonneg (f : (Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) → ℝ) (n : ℕ) :
     0 ≤ dyadicEdgeMax f n := by
   refine le_trans ?_ (le_max_left _ _)
   exact le_trans (abs_nonneg _) (Finset.le_sup' (f := fun p : Fin (2 ^ n) × Fin (2 ^ n + 1) ↦
-    |f (unitDyadic n (p.1.1 + 1) p.1.2, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) -
-      f (unitDyadic n p.1.1 p.1.2.le, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2))|)
+    |f (unitDyadic n (p.1.val + 1) p.1.isLt, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) -
+      f (unitDyadic n p.1.val p.1.isLt.le, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt))|)
     (Finset.mem_univ (⟨0, Nat.two_pow_pos n⟩, ⟨0, Nat.succ_pos _⟩)))
 
 private lemma abs_sub_le_dyadicEdgeMax_horiz (f : (Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) → ℝ)
@@ -129,13 +129,13 @@ private lemma abs_sub_le_dyadicEdgeMax_horiz (f : (Icc (0 : ℝ) 1 × Icc (0 : �
   · rw [abs_sub_comm]
     refine le_trans ?_ (le_max_left _ _)
     exact Finset.le_sup' (f := fun p : Fin (2 ^ n) × Fin (2 ^ n + 1) ↦
-      |f (unitDyadic n (p.1.1 + 1) p.1.2, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) -
-        f (unitDyadic n p.1.1 p.1.2.le, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2))|)
+      |f (unitDyadic n (p.1.val + 1) p.1.isLt, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) -
+        f (unitDyadic n p.1.val p.1.isLt.le, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt))|)
       (Finset.mem_univ (⟨i₁, hi₂⟩, ⟨j, Nat.lt_succ_of_le hj⟩))
   · refine le_trans ?_ (le_max_left _ _)
     exact Finset.le_sup' (f := fun p : Fin (2 ^ n) × Fin (2 ^ n + 1) ↦
-      |f (unitDyadic n (p.1.1 + 1) p.1.2, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) -
-        f (unitDyadic n p.1.1 p.1.2.le, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2))|)
+      |f (unitDyadic n (p.1.val + 1) p.1.isLt, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) -
+        f (unitDyadic n p.1.val p.1.isLt.le, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt))|)
       (Finset.mem_univ (⟨i₂, hi₁⟩, ⟨j, Nat.lt_succ_of_le hj⟩))
 
 private lemma abs_sub_le_dyadicEdgeMax_vert (f : (Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) → ℝ)
@@ -147,13 +147,13 @@ private lemma abs_sub_le_dyadicEdgeMax_vert (f : (Icc (0 : ℝ) 1 × Icc (0 : �
   · rw [abs_sub_comm]
     refine le_trans ?_ (le_max_right _ _)
     exact Finset.le_sup' (f := fun p : Fin (2 ^ n + 1) × Fin (2 ^ n) ↦
-      |f (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n (p.2.1 + 1) p.2.2) -
-        f (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n p.2.1 p.2.2.le)|)
+      |f (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt), unitDyadic n (p.2.val + 1) p.2.isLt) -
+        f (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt), unitDyadic n p.2.val p.2.isLt.le)|)
       (Finset.mem_univ (⟨i, Nat.lt_succ_of_le hi⟩, ⟨j₁, hj₂⟩))
   · refine le_trans ?_ (le_max_right _ _)
     exact Finset.le_sup' (f := fun p : Fin (2 ^ n + 1) × Fin (2 ^ n) ↦
-      |f (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n (p.2.1 + 1) p.2.2) -
-        f (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n p.2.1 p.2.2.le)|)
+      |f (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt), unitDyadic n (p.2.val + 1) p.2.isLt) -
+        f (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt), unitDyadic n p.2.val p.2.isLt.le)|)
       (Finset.mem_univ (⟨i, Nat.lt_succ_of_le hi⟩, ⟨j₂, hj₁⟩))
 
 private lemma abs_sub_le_two_mul_dyadicEdgeMax (f : (Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) → ℝ)
@@ -242,7 +242,8 @@ $2^{-N}$: $|f(p) - f(q)| \le 4 \sum_{k \ge N} M_k$. -/
 private lemma dyadic_chain_close (f : (Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) → ℝ)
     (hsum : Summable (dyadicEdgeMax f)) (N : ℕ)
     {p q : Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1} (hp : p ∈ unitSquareDyadic) (hq : q ∈ unitSquareDyadic)
-    (hdist1 : |p.1.1 - q.1.1| < 1 / (2 : ℝ) ^ N) (hdist2 : |p.2.1 - q.2.1| < 1 / (2 : ℝ) ^ N) :
+    (hdist1 : |p.1.val - q.1.val| < 1 / (2 : ℝ) ^ N) (hdist2 : |p.2.val -
+      q.2.val| < 1 / (2 : ℝ) ^ N) :
     |f p - f q| ≤ 4 * ∑' k : ℕ, dyadicEdgeMax f (N + k) := by
   rcases hp with ⟨n₁, i₁, j₁, hi₁, hj₁, rfl⟩
   rcases hq with ⟨n₂, i₂, j₂, hi₂, hj₂, rfl⟩
@@ -411,7 +412,7 @@ theorem exists_continuous_modification_unitSquare_integrable {Ω : Type*} [Measu
     (hX_meas : ∀ p, Measurable (X p))
     (hX_lp : ∀ p, MemLp (X p) (2 * m : ℕ) μ)
     (hX_inc : ∀ p₁ p₂, ∫ om, (X p₁ om - X p₂ om) ^ (2 * m) ∂μ ≤
-      A * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ q) :
+      A * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ q) :
     ∃ Y : Ω → C(Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1, ℝ),
       Measurable Y ∧
       (∀ p, (fun om ↦ Y om p) =ᵐ[μ] X p) ∧
@@ -440,30 +441,30 @@ theorem exists_continuous_modification_unitSquare_integrable {Ω : Type*} [Measu
     refine Measurable.max ?_ ?_
     · have heq : (fun om ↦ (Finset.univ : Finset (Fin (2 ^ n) × Fin (2 ^ n + 1))).sup'
           Finset.univ_nonempty fun p ↦
-            |X (unitDyadic n (p.1.1 + 1) p.1.2,
-              unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om -
-              X (unitDyadic n p.1.1 p.1.2.le,
-                unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om|) =
+            |X (unitDyadic n (p.1.val + 1) p.1.isLt,
+              unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om -
+              X (unitDyadic n p.1.val p.1.isLt.le,
+                unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om|) =
           (Finset.univ : Finset (Fin (2 ^ n) × Fin (2 ^ n + 1))).sup' Finset.univ_nonempty
-            fun p om ↦ |X (unitDyadic n (p.1.1 + 1) p.1.2,
-              unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om -
-              X (unitDyadic n p.1.1 p.1.2.le,
-                unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om| := by
+            fun p om ↦ |X (unitDyadic n (p.1.val + 1) p.1.isLt,
+              unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om -
+              X (unitDyadic n p.1.val p.1.isLt.le,
+                unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om| := by
         ext om; rw [Finset.sup'_apply]
       rw [heq]
       exact Finset.measurable_sup' _ fun p _ ↦ continuous_abs.measurable.comp
         ((hX_meas _).sub (hX_meas _))
     · have heq : (fun om ↦ (Finset.univ : Finset (Fin (2 ^ n + 1) × Fin (2 ^ n))).sup'
           Finset.univ_nonempty fun p ↦
-            |X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-              unitDyadic n (p.2.1 + 1) p.2.2) om -
-              X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-                unitDyadic n p.2.1 p.2.2.le) om|) =
+            |X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+              unitDyadic n (p.2.val + 1) p.2.isLt) om -
+              X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+                unitDyadic n p.2.val p.2.isLt.le) om|) =
           (Finset.univ : Finset (Fin (2 ^ n + 1) × Fin (2 ^ n))).sup' Finset.univ_nonempty
-            fun p om ↦ |X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-              unitDyadic n (p.2.1 + 1) p.2.2) om -
-              X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-                unitDyadic n p.2.1 p.2.2.le) om| := by
+            fun p om ↦ |X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+              unitDyadic n (p.2.val + 1) p.2.isLt) om -
+              X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+                unitDyadic n p.2.val p.2.isLt.le) om| := by
         ext om; rw [Finset.sup'_apply]
       rw [heq]
       exact Finset.measurable_sup' _ fun p _ ↦ continuous_abs.measurable.comp
@@ -471,15 +472,15 @@ theorem exists_continuous_modification_unitSquare_integrable {Ω : Type*} [Measu
   -- Pointwise bound: (M n om)^(2m) ≤ sum of all edges^(2m)
   have hM_pow_le : ∀ n om, M n om ^ p_nat ≤
       (∑ p : Fin (2 ^ n) × Fin (2 ^ n + 1),
-        (X (unitDyadic n (p.1.1 + 1) p.1.2,
-          unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om -
-          X (unitDyadic n p.1.1 p.1.2.le,
-            unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om) ^ p_nat) +
+        (X (unitDyadic n (p.1.val + 1) p.1.isLt,
+          unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om -
+          X (unitDyadic n p.1.val p.1.isLt.le,
+            unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om) ^ p_nat) +
       (∑ p : Fin (2 ^ n + 1) × Fin (2 ^ n),
-        (X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-          unitDyadic n (p.2.1 + 1) p.2.2) om -
-          X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-            unitDyadic n p.2.1 p.2.2.le) om) ^ p_nat) := by
+        (X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+          unitDyadic n (p.2.val + 1) p.2.isLt) om -
+          X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+            unitDyadic n p.2.val p.2.isLt.le) om) ^ p_nat) := by
     intro n om
     have hsup_le : ∀ {ι : Type} [Fintype ι] [Nonempty ι] (g : ι → ℝ), (∀ i, 0 ≤ g i) →
         (Finset.univ.sup' Finset.univ_nonempty g) ^ p_nat ≤ ∑ i : ι, g i ^ p_nat := fun g hg ↦ by
@@ -487,52 +488,57 @@ theorem exists_continuous_modification_unitSquare_integrable {Ω : Type*} [Measu
       rw [hi₀]
       exact Finset.single_le_sum (fun i _ ↦ pow_nonneg (hg i) p_nat) (Finset.mem_univ i₀)
     have h1 := hsup_le (fun p : Fin (2 ^ n) × Fin (2 ^ n + 1) ↦
-      |X (unitDyadic n (p.1.1 + 1) p.1.2, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om -
-        X (unitDyadic n p.1.1 p.1.2.le, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om|)
+      |X (unitDyadic n (p.1.val +
+        1) p.1.isLt, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om -
+        X (unitDyadic n p.1.val p.1.isLt.le, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om|)
       (fun _ ↦ abs_nonneg _)
     have h2 := hsup_le (fun p : Fin (2 ^ n + 1) × Fin (2 ^ n) ↦
-      |X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n (p.2.1 + 1) p.2.2) om -
-        X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n p.2.1 p.2.2.le) om|)
+      |X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt), unitDyadic n (p.2.val +
+        1) p.2.isLt) om -
+        X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt), unitDyadic n p.2.val p.2.isLt.le) om|)
       (fun _ ↦ abs_nonneg _)
     simp_rw [h2m_even.pow_abs] at h1 h2
     dsimp only [M, dyadicEdgeMax]
     rcases le_total
       ((Finset.univ : Finset (Fin (2 ^ n) × Fin (2 ^ n + 1))).sup' Finset.univ_nonempty fun p ↦
-        |X (unitDyadic n (p.1.1 + 1) p.1.2, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om -
-          X (unitDyadic n p.1.1 p.1.2.le, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om|)
+        |X (unitDyadic n (p.1.val +
+          1) p.1.isLt, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om -
+          X (unitDyadic n p.1.val p.1.isLt.le,
+            unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om|)
       ((Finset.univ : Finset (Fin (2 ^ n + 1) × Fin (2 ^ n))).sup' Finset.univ_nonempty fun p ↦
-        |X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n (p.2.1 + 1) p.2.2) om -
-          X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-            unitDyadic n p.2.1 p.2.2.le) om|) with hle | hle
+        |X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt), unitDyadic n (p.2.val +
+          1) p.2.isLt) om -
+          X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+            unitDyadic n p.2.val p.2.isLt.le) om|) with hle | hle
     · rw [max_eq_right hle]
       have hnn1 : 0 ≤ ∑ p : Fin (2 ^ n) × Fin (2 ^ n + 1),
-          (X (unitDyadic n (p.1.1 + 1) p.1.2,
-            unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om -
-            X (unitDyadic n p.1.1 p.1.2.le,
-              unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om) ^ p_nat :=
+          (X (unitDyadic n (p.1.val + 1) p.1.isLt,
+            unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om -
+            X (unitDyadic n p.1.val p.1.isLt.le,
+              unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om) ^ p_nat :=
         Finset.sum_nonneg fun _ _ ↦ h2m_even.pow_nonneg _
       linarith
     · rw [max_eq_left hle]
       have hnn2 : 0 ≤ ∑ p : Fin (2 ^ n + 1) × Fin (2 ^ n),
-          (X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-            unitDyadic n (p.2.1 + 1) p.2.2) om -
-            X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-              unitDyadic n p.2.1 p.2.2.le) om) ^ p_nat :=
+          (X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+            unitDyadic n (p.2.val + 1) p.2.isLt) om -
+            X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+              unitDyadic n p.2.val p.2.isLt.le) om) ^ p_nat :=
         Finset.sum_nonneg fun _ _ ↦ h2m_even.pow_nonneg _
       linarith
   -- Integrability and moment bound for (M n)^(2m)
   have hM_lp : ∀ n, MemLp (M n) (p_nat : ℝ≥0∞) μ := fun n ↦ by
     have hsum_int : Integrable (fun om ↦
         (∑ p : Fin (2 ^ n) × Fin (2 ^ n + 1),
-          (X (unitDyadic n (p.1.1 + 1) p.1.2,
-            unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om -
-            X (unitDyadic n p.1.1 p.1.2.le,
-              unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om) ^ p_nat) +
+          (X (unitDyadic n (p.1.val + 1) p.1.isLt,
+            unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om -
+            X (unitDyadic n p.1.val p.1.isLt.le,
+              unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om) ^ p_nat) +
         (∑ p : Fin (2 ^ n + 1) × Fin (2 ^ n),
-          (X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-            unitDyadic n (p.2.1 + 1) p.2.2) om -
-            X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-              unitDyadic n p.2.1 p.2.2.le) om) ^ p_nat))
+          (X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+            unitDyadic n (p.2.val + 1) p.2.isLt) om -
+            X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+              unitDyadic n p.2.val p.2.isLt.le) om) ^ p_nat))
         μ := by
       refine (integrable_finsetSum _ fun p _ ↦ ?_).add (integrable_finsetSum _ fun p _ ↦ ?_)
       · exact ((hX_lp' _).sub (hX_lp' _)).integrable_norm_pow (by omega) |>.congr
@@ -547,7 +553,7 @@ theorem exists_continuous_modification_unitSquare_integrable {Ω : Type*} [Measu
           rw [Real.norm_of_nonneg (pow_nonneg (norm_nonneg _) _), Real.norm_eq_abs,
             abs_of_nonneg (hM_nn n om)]
           exact hM_pow_le n om)
-    rw [memLp_iff,
+    rw [memLp_iff_eLpNorm_of_ne_zero hp_ne_zero,
       eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne_zero hp_ne_top (hM_meas n).aestronglyMeasurable,
       ENNReal.toReal_natCast]
     refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
@@ -561,13 +567,17 @@ theorem exists_continuous_modification_unitSquare_integrable {Ω : Type*} [Measu
   -- Explicit moment bound: E[M_n^(2m)] ≤ 4 * A * 2^(-(q-2) * n)
   have hM_mom : ∀ n, ∫ om, M n om ^ p_nat ∂μ ≤ 4 * A * ((2 : ℝ) ^ (-(q - 2))) ^ n := fun n ↦ by
     have hi1 : ∀ p : Fin (2 ^ n) × Fin (2 ^ n + 1), Integrable (fun om ↦
-        (X (unitDyadic n (p.1.1 + 1) p.1.2, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om -
-          X (unitDyadic n p.1.1 p.1.2.le, unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om) ^ p_nat)
+        (X (unitDyadic n (p.1.val +
+          1) p.1.isLt, unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om -
+          X (unitDyadic n p.1.val p.1.isLt.le,
+            unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om) ^ p_nat)
         μ := fun p ↦ ((hX_lp' _).sub (hX_lp' _)).integrable_norm_pow (by omega) |>.congr
       (.of_forall fun om ↦ by dsimp only [Pi.sub_apply]; rw [Real.norm_eq_abs, h2m_even.pow_abs])
     have hi2 : ∀ p : Fin (2 ^ n + 1) × Fin (2 ^ n), Integrable (fun om ↦
-        (X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n (p.2.1 + 1) p.2.2) om -
-          X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2), unitDyadic n p.2.1 p.2.2.le) om) ^ p_nat)
+        (X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt), unitDyadic n (p.2.val +
+          1) p.2.isLt) om -
+          X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+            unitDyadic n p.2.val p.2.isLt.le) om) ^ p_nat)
         μ := fun p ↦ ((hX_lp' _).sub (hX_lp' _)).integrable_norm_pow (by omega) |>.congr
       (.of_forall fun om ↦ by dsimp only [Pi.sub_apply]; rw [Real.norm_eq_abs, h2m_even.pow_abs])
     have hint_Mpow : Integrable (fun om ↦ M n om ^ p_nat) μ :=
@@ -581,20 +591,20 @@ theorem exists_continuous_modification_unitSquare_integrable {Ω : Type*} [Measu
       (integrable_finsetSum _ fun p _ ↦ hi2 p),
       integral_finsetSum _ fun p _ ↦ hi1 p, integral_finsetSum _ fun p _ ↦ hi2 p] at hle
     have hstep1 : ∀ p : Fin (2 ^ n) × Fin (2 ^ n + 1),
-        ∫ om, (X (unitDyadic n (p.1.1 + 1) p.1.2,
-          unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om -
-          X (unitDyadic n p.1.1 p.1.2.le,
-            unitDyadic n p.2.1 (Nat.le_of_lt_succ p.2.2)) om) ^ p_nat ∂μ ≤
+        ∫ om, (X (unitDyadic n (p.1.val + 1) p.1.isLt,
+          unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om -
+          X (unitDyadic n p.1.val p.1.isLt.le,
+            unitDyadic n p.2.val (Nat.le_of_lt_succ p.2.isLt)) om) ^ p_nat ∂μ ≤
         A * ((2 : ℝ) ^ n)⁻¹ ^ q := fun p ↦ by
       refine (hX_inc _ _).trans_eq ?_
       congr 1; simp only [coe_unitDyadic, sub_self, abs_zero, add_zero, Nat.cast_add, Nat.cast_one]
       rw [add_div, add_sub_cancel_left, abs_of_pos (by positivity : (0 : ℝ) < 1 / (2 : ℝ) ^ n),
         one_div]
     have hstep2 : ∀ p : Fin (2 ^ n + 1) × Fin (2 ^ n),
-        ∫ om, (X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-          unitDyadic n (p.2.1 + 1) p.2.2) om -
-          X (unitDyadic n p.1.1 (Nat.le_of_lt_succ p.1.2),
-            unitDyadic n p.2.1 p.2.2.le) om) ^ p_nat ∂μ ≤
+        ∫ om, (X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+          unitDyadic n (p.2.val + 1) p.2.isLt) om -
+          X (unitDyadic n p.1.val (Nat.le_of_lt_succ p.1.isLt),
+            unitDyadic n p.2.val p.2.isLt.le) om) ^ p_nat ∂μ ≤
         A * ((2 : ℝ) ^ n)⁻¹ ^ q := fun p ↦ by
       refine (hX_inc _ _).trans_eq ?_
       congr 1; simp only [coe_unitDyadic, sub_self, abs_zero, zero_add, Nat.cast_add, Nat.cast_one]
@@ -774,26 +784,26 @@ theorem exists_continuous_modification_unitSquare_integrable {Ω : Type*} [Measu
       exact h
     refine ⟨1 / (2 : ℝ) ^ N, by positivity, fun p hp q hq hdist ↦ ?_⟩
     rw [Prod.dist_eq, max_lt_iff] at hdist
-    have h1 : |p.1.1 - q.1.1| < 1 / (2 : ℝ) ^ N := by
+    have h1 : |p.1.val - q.1.val| < 1 / (2 : ℝ) ^ N := by
       simpa [Subtype.dist_eq, Real.dist_eq] using hdist.1
-    have h2 : |p.2.1 - q.2.1| < 1 / (2 : ℝ) ^ N := by
+    have h2 : |p.2.val - q.2.val| < 1 / (2 : ℝ) ^ N := by
       simpa [Subtype.dist_eq, Real.dist_eq] using hdist.2
     rw [Real.dist_eq]
     exact (dyadic_chain_close (fun r ↦ X r om) hsum N hp hq h1 h2).trans_lt htail_lt
   -- Construct continuous extension Y om ∈ C([0, 1]^2, ℝ)
   let Yfun : Ω → (Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) → ℝ := fun om ↦
-    if om ∈ G then dense_unitSquareDyadic.extend (fun d : unitSquareDyadic ↦ X d.1 om) else 0
+    if om ∈ G then dense_unitSquareDyadic.extend (fun d : unitSquareDyadic ↦ X d.val om) else 0
   have hY_cont : ∀ om, Continuous (Yfun om) := fun om ↦ by
     dsimp only [Yfun]; split_ifs with hom
-    · have huc : UniformContinuous (fun d : unitSquareDyadic ↦ X d.1 om) :=
+    · have huc : UniformContinuous (fun d : unitSquareDyadic ↦ X d.val om) :=
         uniformContinuousOn_iff_restrict.mp (huc_G om hom)
       exact (dense_unitSquareDyadic.uniformContinuous_extend huc).continuous
     · exact continuous_const
   let Y : Ω → C(Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1, ℝ) := fun om ↦ ⟨Yfun om, hY_cont om⟩
-  have hY_dyadic : ∀ om ∈ G, ∀ d : unitSquareDyadic, Y om d.1 = X d.1 om := fun om hom d ↦ by
-    change Yfun om d.1 = X d.1 om
+  have hY_dyadic : ∀ om ∈ G, ∀ d : unitSquareDyadic, Y om d.val = X d.val om := fun om hom d ↦ by
+    change Yfun om d.val = X d.val om
     dsimp only [Yfun]; simp only [hom, ↓reduceIte]
-    have huc : UniformContinuous (fun q : unitSquareDyadic ↦ X q.1 om) :=
+    have huc : UniformContinuous (fun q : unitSquareDyadic ↦ X q.val om) :=
       uniformContinuousOn_iff_restrict.mp (huc_G om hom)
     exact dense_unitSquareDyadic.extend_of_ind huc d
   -- Measurability of Y: for each p, pick a dyadic sequence d_k → p
@@ -821,12 +831,12 @@ theorem exists_continuous_modification_unitSquare_integrable {Ω : Type*} [Measu
     have hL2 : Tendsto (fun k ↦ ∫ om, (X (seq k) om - X p om) ^ p_nat ∂μ) atTop (𝓝 0) := by
       refine squeeze_zero (fun k ↦ integral_nonneg fun om ↦ h2m_even.pow_nonneg _)
         (fun k ↦ hX_inc (seq k) p) ?_
-      have hd0 : Tendsto (fun k ↦ |((seq k).1 : ℝ) - p.1.1| + |((seq k).2 : ℝ) - p.2.1|)
+      have hd0 : Tendsto (fun k ↦ |((seq k).1 : ℝ) - p.1.val| + |((seq k).2 : ℝ) - p.2.val|)
           atTop (𝓝 0) := by
         have h1 : Tendsto (fun k ↦ ((seq k).1 : ℝ)) atTop (𝓝 (p.1 : ℝ)) :=
-          (continuous_subtype_val.comp continuous_fst).continuousAt.tendsto.comp hseq_lim
+          (continuous_subtypeVal.comp continuous_fst).continuousAt.tendsto.comp hseq_lim
         have h2 : Tendsto (fun k ↦ ((seq k).2 : ℝ)) atTop (𝓝 (p.2 : ℝ)) :=
-          (continuous_subtype_val.comp continuous_snd).continuousAt.tendsto.comp hseq_lim
+          (continuous_subtypeVal.comp continuous_snd).continuousAt.tendsto.comp hseq_lim
         simpa using (continuous_abs.continuousAt.tendsto.comp
             (h1.sub (tendsto_const_nhds (x := (p.1 : ℝ))))).add
           (continuous_abs.continuousAt.tendsto.comp
@@ -967,7 +977,7 @@ theorem exists_continuous_modification_unitSquare {Ω : Type*} [MeasurableSpace 
     (hX_meas : ∀ p, Measurable (X p))
     (hX_lp : ∀ p, MemLp (X p) (2 * m : ℕ) μ)
     (hX_inc : ∀ p₁ p₂, ∫ om, (X p₁ om - X p₂ om) ^ (2 * m) ∂μ ≤
-      A * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ q) :
+      A * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ q) :
     ∃ Y : Ω → C(Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1, ℝ),
       Measurable Y ∧
       (∀ p, (fun om ↦ Y om p) =ᵐ[μ] X p) ∧

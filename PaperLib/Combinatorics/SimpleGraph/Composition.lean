@@ -53,6 +53,11 @@ vertex subset `s : Finset V` in a simple graph `G : SimpleGraph V`: finite set p
   `SimpleGraph.card_compositions_pathGraph_three`, `SimpleGraph.compositions_bot_fin_three`,
   `SimpleGraph.card_compositions_top_fin_three`,
   `SimpleGraph.not_connected_induce_sdiff_of_non_clique`.
+
+## References
+
+* Tomislav Došlić, Luka Podrug, *Sweet division problems: from chocolate bars to honeycomb
+  strips and back*, arXiv:2304.12121 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ theorem isComposition_bot (G : SimpleGraph V) (s : Finset V) :
   rcases Finpartition.mem_bot_iff.mp hB with ⟨v, _, rfl⟩
   have : Nonempty ↑(({v} : Finset V) : Set V) := ⟨⟨v, Finset.mem_singleton_self v⟩⟩
   have : Subsingleton ↑(({v} : Finset V) : Set V) := ⟨fun a b ↦ Subtype.ext
-    ((Finset.mem_singleton.mp a.2).trans (Finset.mem_singleton.mp b.2).symm)⟩
+    ((Finset.mem_singleton.mp a.property).trans (Finset.mem_singleton.mp b.property).symm)⟩
   exact Connected.of_subsingleton
 
 /-- For a nonempty finset `s`, the indiscrete one-block partition `⊤ : Finpartition s` is a
@@ -260,16 +265,16 @@ variable {V : Type*}
 /-- Along any walk in `G.induce B` starting in `S` and ending outside `S`, there is a step exiting
 `S` into `B \ S` followed by a strictly shorter suffix walk to the destination. -/
 private lemma exists_exit_step_of_walk_induce {G : SimpleGraph V} {B S : Set V}
-    {a b : ↑B} (p : (G.induce B).Walk a b) (ha : a.1 ∈ S) (hb : b.1 ∉ S) :
-    ∃ (x : ↑B) (y : ↑(B \ S)) (p' : (G.induce B).Walk ⟨y.1, y.2.1⟩ b),
-      x.1 ∈ S ∧ G.Adj x.1 y.1 ∧ p'.length < p.length := by
+    {a b : ↑B} (p : (G.induce B).Walk a b) (ha : a.val ∈ S) (hb : b.val ∉ S) :
+    ∃ (x : ↑B) (y : ↑(B \ S)) (p' : (G.induce B).Walk ⟨y.val, y.property.1⟩ b),
+      x.val ∈ S ∧ G.Adj x.val y.val ∧ p'.length < p.length := by
   induction p with
   | nil => exact (hb ha).elim
   | @cons u z _ hadj q ih =>
-    by_cases hz : z.1 ∈ S
+    by_cases hz : z.val ∈ S
     · obtain ⟨x, y, p', hxS, hxy, hlen⟩ := ih hz hb
       exact ⟨x, y, p', hxS, hxy, Nat.lt_succ_of_lt hlen⟩
-    · exact ⟨u, ⟨z.1, z.2, hz⟩, q, ha, hadj, Nat.lt_succ_self q.length⟩
+    · exact ⟨u, ⟨z.val, z.property, hz⟩, q, ha, hadj, Nat.lt_succ_self q.length⟩
 
 /-- **Local clique-boundary deletion lemma**: if `G.induce B` is connected, every edge inside `B`
 between `B \ S` and `B ∩ S` lands in `N` on the `B \ S` side, `(B \ S) ∩ N` is a clique in `G`,
@@ -279,8 +284,9 @@ theorem Connected.induce_sdiff_of_isClique_inter_boundary {G : SimpleGraph V} {B
     (hbdy : ∀ ⦃x s⦄, x ∈ B \ S → s ∈ B ∩ S → G.Adj x s → x ∈ N)
     (hN : G.IsClique ((B \ S) ∩ N)) (hne : (B \ S).Nonempty) :
     (G.induce (B \ S)).Connected := by
-  have hreach : ∀ (n : ℕ) (a b : ↑B) (w : (G.induce B).Walk a b) (ha : a.1 ∉ S) (hb : b.1 ∉ S),
-      w.length ≤ n → (G.induce (B \ S)).Reachable ⟨a.1, a.2, ha⟩ ⟨b.1, b.2, hb⟩ := by
+  have hreach : ∀ (n : ℕ) (a b : ↑B) (w : (G.induce B).Walk a b) (ha : a.val ∉ S) (hb : b.val ∉ S),
+      w.length ≤ n →
+          (G.induce (B \ S)).Reachable ⟨a.val, a.property, ha⟩ ⟨b.val, b.property, hb⟩ := by
     intro n; induction n with
     | zero =>
       intro a b w ha hb hw; cases w with
@@ -291,23 +297,25 @@ theorem Connected.induce_sdiff_of_isClique_inter_boundary {G : SimpleGraph V} {B
       | nil => exact Reachable.rfl
       | @cons _ mid _ hadj rest =>
         simp only [Walk.length_cons, Nat.add_le_add_iff_right] at hw
-        let u : ↑(B \ S) := ⟨a.1, a.2, ha⟩; let v : ↑(B \ S) := ⟨b.1, b.2, hb⟩
+        let u : ↑(B \ S) := ⟨a.val, a.property, ha⟩; let v : ↑(B \ S) := ⟨b.val, b.property, hb⟩
         change (G.induce (B \ S)).Reachable u v
-        by_cases hmid : mid.1 ∈ S
+        by_cases hmid : mid.val ∈ S
         · obtain ⟨x, y, p', hxS, hxy, hplen⟩ := exists_exit_step_of_walk_induce rest hmid hb
-          have huN : u.1 ∈ (B \ S) ∩ N := ⟨u.2, hbdy u.2 ⟨mid.2, hmid⟩ hadj⟩
-          have hyN : y.1 ∈ (B \ S) ∩ N := ⟨y.2, hbdy y.2 ⟨x.2, hxS⟩ hxy.symm⟩
+          have huN : u.val ∈ (B \ S) ∩ N := ⟨u.property, hbdy u.property ⟨mid.property, hmid⟩ hadj⟩
+          have hyN : y.val ∈ (B \ S) ∩ N := ⟨y.property, hbdy y.property ⟨x.property, hxS⟩ hxy.symm⟩
           have hy_v : (G.induce (B \ S)).Reachable y v :=
-            ih ⟨y.1, y.2.1⟩ b p' y.2.2 hb (Nat.le_of_lt (lt_of_lt_of_le hplen hw))
+            ih ⟨y.val, y.property.1⟩ b p' y.property.2 hb (Nat.le_of_lt (lt_of_lt_of_le hplen hw))
           rcases eq_or_ne u y with h_eq | huy
           · rw [h_eq]; exact hy_v
           · exact (show (G.induce (B \ S)).Adj u y from
               hN huN hyN (Subtype.coe_ne_coe.mpr huy)).reachable.trans hy_v
-        · exact (show (G.induce (B \ S)).Adj u ⟨mid.1, mid.2, hmid⟩ from hadj).reachable.trans
+        · exact (show (G.induce
+            (B \ S)).Adj u ⟨mid.val, mid.property, hmid⟩ from hadj).reachable.trans
             (ih mid b rest hmid hb hw)
   refine (connected_iff _).mpr ⟨fun u v ↦ ?_, hne.to_subtype⟩
-  obtain ⟨w⟩ := hB ⟨u.1, u.2.1⟩ ⟨v.1, v.2.1⟩
-  exact hreach w.length ⟨u.1, u.2.1⟩ ⟨v.1, v.2.1⟩ w u.2.2 v.2.2 le_rfl
+  obtain ⟨w⟩ := hB ⟨u.val, u.property.1⟩ ⟨v.val, v.property.1⟩
+  exact hreach w.length ⟨u.val, u.property.1⟩ ⟨v.val, v.property.1⟩ w u.property.2 v.property.2
+      le_rfl
 
 /-- **Clique-boundary deletion lemma**: if `G.induce B` is connected, every edge from `V \ S` to
 `S` has its exterior endpoint in a clique `N` of `G`, and `B \ S` is nonempty, then
@@ -361,7 +369,7 @@ theorem IsComposition.restrict_sdiff_of_isClique_inter {G : SimpleGraph V} {s S 
     exact ⟨fun hx ↦ ⟨hx.1, hx.2.2⟩, fun hx ↦ ⟨hx.1, hBs hx.1, hx.2⟩⟩
   rw [hBS, Finset.coe_sdiff]
   have hne : ((B : Set V) \ (S : Set V)).Nonempty := by
-    rw [← Finset.coe_sdiff, Finset.coe_nonempty, Finset.nonempty_iff_ne_empty]; rwa [hBS] at hCne
+    rw [← Finset.coe_sdiff, Finset.coe_nonempty, ← Finset.ne_empty_iff_nonempty]; rwa [hBS] at hCne
   exact (hP B hB).induce_sdiff_of_isClique_inter_boundary (hbdy B hB)
     (IsClique.subset (s := (B : Set V) ∩ N) (t := ((B : Set V) \ (S : Set V)) ∩ N)
       (fun _ hx ↦ ⟨hx.1.1, hx.2⟩) (hClique B hB)) hne
@@ -411,12 +419,13 @@ variable {V W : Type*} [DecidableEq V] [DecidableEq W]
 and `H.induce (B.map f.toEmbedding : Set W)` for any finite subset `B : Finset V`. -/
 private noncomputable def Embedding.induceMapIso (f : G ↪g H) (B : Finset V) :
     G.induce (B : Set V) ≃g H.induce (B.map f.toEmbedding : Set W) where
-  toFun x := ⟨f x.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem f.toEmbedding x.2)⟩
+  toFun x := ⟨f x.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem f.toEmbedding x.property)⟩
   invFun y :=
-    let hmem : ∃ a ∈ B, f a = y.1 := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
+    let hmem : ∃ a ∈ B, f a = y.val := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
     ⟨hmem.choose, hmem.choose_spec.1⟩
-  left_inv x := Subtype.ext <| f.injective (⟨x.1, x.2, rfl⟩ : ∃ a ∈ B, f a = f x.1).choose_spec.2
-  right_inv y := Subtype.ext (Finset.mem_map.mp (Finset.mem_coe.mp y.2)).choose_spec.2
+  left_inv x := Subtype.ext <| f.injective (⟨x.val, x.property, rfl⟩ : ∃ a ∈ B, f a =
+      f x.val).choose_spec.2
+  right_inv y := Subtype.ext (Finset.mem_map.mp (Finset.mem_coe.mp y.property)).choose_spec.2
   map_rel_iff' := by simp [f.map_adj_iff]
 
 /-- Push forward a finite partition `P : Finpartition s` along a graph embedding `f : G ↪g H` to a
@@ -496,12 +505,12 @@ variable [Fintype V] [Fintype W]
 `Finset.univ` induced by a graph isomorphism `e : G ≃g H`. -/
 noncomputable def Iso.compositionsEquiv (e : G ≃g H) :
     G.compositions Finset.univ ≃ H.compositions Finset.univ where
-  toFun P := ⟨(e.toEmbedding.mapFinpartition P.1).copy (by ext w; simp), by
+  toFun P := ⟨(e.toEmbedding.mapFinpartition P.val).copy (by ext w; simp), by
     rw [mem_compositions, isComposition_iff, Finpartition.copy_parts, ← isComposition_iff,
-      Embedding.isComposition_mapFinpartition_iff]; exact mem_compositions.mp P.2⟩
-  invFun Q := ⟨(e.symm.toEmbedding.mapFinpartition Q.1).copy (by ext v; simp), by
+      Embedding.isComposition_mapFinpartition_iff]; exact mem_compositions.mp P.property⟩
+  invFun Q := ⟨(e.symm.toEmbedding.mapFinpartition Q.val).copy (by ext v; simp), by
     rw [mem_compositions, isComposition_iff, Finpartition.copy_parts, ← isComposition_iff,
-      Embedding.isComposition_mapFinpartition_iff]; exact mem_compositions.mp Q.2⟩
+      Embedding.isComposition_mapFinpartition_iff]; exact mem_compositions.mp Q.property⟩
   left_inv P := Subtype.ext <| Finpartition.ext <| Finset.ext fun B ↦ by
     simp only [Finpartition.copy_parts, Embedding.parts_mapFinpartition, Finset.mem_map,
       RelEmbedding.coe_toEmbedding, Finset.mapEmbedding_apply]
@@ -522,33 +531,33 @@ noncomputable def Iso.compositionsEquiv (e : G ≃g H) :
 @[simp]
 theorem Iso.compositionsEquiv_apply (e : G ≃g H) (P : G.compositions Finset.univ) :
     (e.compositionsEquiv P : Finpartition (Finset.univ : Finset W)).parts =
-      P.1.parts.map (Finset.mapEmbedding e.toEmbedding.toEmbedding).toEmbedding := rfl
+      P.val.parts.map (Finset.mapEmbedding e.toEmbedding.toEmbedding).toEmbedding := rfl
 
 @[simp]
 theorem Iso.compositionsEquiv_symm_apply (e : G ≃g H) (Q : H.compositions Finset.univ) :
     (e.compositionsEquiv.symm Q : Finpartition (Finset.univ : Finset V)).parts =
-      Q.1.parts.map (Finset.mapEmbedding e.symm.toEmbedding.toEmbedding).toEmbedding := rfl
+      Q.val.parts.map (Finset.mapEmbedding e.symm.toEmbedding.toEmbedding).toEmbedding := rfl
 
 /-- `SimpleGraph.Iso.compositionsEquiv` preserves the number of blocks of every composition. -/
 theorem Iso.card_parts_compositionsEquiv (e : G ≃g H) (P : G.compositions Finset.univ) :
-    #(e.compositionsEquiv P).1.parts = #P.1.parts := by
+    #(e.compositionsEquiv P).val.parts = #P.val.parts := by
   rw [compositionsEquiv_apply, Finset.card_map]
 
 /-- Isomorphic finite graphs have the same number of `k`-block compositions for every `k : ℕ`. -/
 theorem Iso.card_compositionsExact_eq (e : G ≃g H) (k : ℕ) :
     #(G.compositionsExact Finset.univ k) = #(H.compositionsExact Finset.univ k) := by
   refine Finset.card_bij
-    (fun P hP ↦ (e.compositionsEquiv ⟨P, compositionsExact_subset_compositions _ _ _ hP⟩).1)
+    (fun P hP ↦ (e.compositionsEquiv ⟨P, compositionsExact_subset_compositions _ _ _ hP⟩).val)
     (fun P hP ↦ ?_) (fun P₁ hP₁ P₂ hP₂ heq ↦ ?_) (fun Q hQ ↦ ?_)
   · rcases mem_compositionsExact.mp hP with ⟨hcomp, hcard⟩
     exact mem_compositionsExact.mpr
-      ⟨mem_compositions.mp (e.compositionsEquiv ⟨P, mem_compositions.mpr hcomp⟩).2,
+      ⟨mem_compositions.mp (e.compositionsEquiv ⟨P, mem_compositions.mpr hcomp⟩).property,
         (e.card_parts_compositionsEquiv ⟨P, mem_compositions.mpr hcomp⟩).trans hcard⟩
   · exact congrArg Subtype.val (e.compositionsEquiv.injective (Subtype.ext heq))
   · rcases mem_compositionsExact.mp hQ with ⟨hcomp, hcard⟩
     let Q' : H.compositions Finset.univ := ⟨Q, mem_compositions.mpr hcomp⟩
-    refine ⟨(e.compositionsEquiv.symm Q').1,
-      mem_compositionsExact.mpr ⟨mem_compositions.mp (e.compositionsEquiv.symm Q').2, ?_⟩,
+    refine ⟨(e.compositionsEquiv.symm Q').val,
+      mem_compositionsExact.mpr ⟨mem_compositions.mp (e.compositionsEquiv.symm Q').property, ?_⟩,
       congrArg Subtype.val (e.compositionsEquiv.apply_symm_apply Q')⟩
     have hsymm := e.card_parts_compositionsEquiv (e.compositionsEquiv.symm Q')
     rw [Equiv.apply_symm_apply] at hsymm; exact hsymm.symm.trans hcard
@@ -568,14 +577,14 @@ end Functorial
 
 section PathGraphCompositions
 
-private lemma inj_fin_succ (n : ℕ) : Function.Injective (fun i : Fin n ↦ i.1 + 1) :=
+private lemma inj_fin_succ (n : ℕ) : Function.Injective (fun i : Fin n ↦ i.val + 1) :=
   fun _ _ h ↦ Fin.ext (Nat.succ.inj h)
 
 /-- A subset `B : Finset (Fin n)` induces a connected subgraph of `pathGraph n` if and only if its
 shifted image `B.image (fun i ↦ i.1 + 1)` is a contiguous positive-integer interval. -/
 theorem connected_induce_pathGraph_iff {n : ℕ} {B : Finset (Fin n)} :
     ((pathGraph n).induce (B : Set (Fin n))).Connected ↔
-      Finpartition.IsContiguousInterval (B.image fun i : Fin n ↦ i.1 + 1) := by
+      Finpartition.IsContiguousInterval (B.image fun i : Fin n ↦ i.val + 1) := by
   refine ⟨fun hConn ↦ ?_, fun hInt ↦ ?_⟩
   · obtain ⟨⟨u₀, hu₀⟩⟩ := hConn.nonempty
     have hBne : B.Nonempty := ⟨u₀, hu₀⟩
@@ -586,38 +595,42 @@ theorem connected_induce_pathGraph_iff {n : ℕ} {B : Finset (Fin n)} :
       refine ⟨fun hx ↦ ⟨B.min'_le x hx, B.le_max' x hx⟩, fun ⟨hux, hxv⟩ ↦ ?_⟩
       have hxsupp : x ∈ (Walk.support (G := pathGraph n)
           (w₀.map (SimpleGraph.Embedding.induce (B : Set (Fin n))).toHom)) :=
-        Walk.mem_support_hasse_of_ge_of_le (Fin n)
+        Walk.mem_support_hasse_of_ge_of_le
           (w₀.map (SimpleGraph.Embedding.induce (B : Set (Fin n))).toHom) hux hxv
       rw [Walk.support_map, List.mem_map] at hxsupp
-      rcases hxsupp with ⟨z, _, rfl⟩; exact z.2
+      rcases hxsupp with ⟨z, _, rfl⟩; exact z.property
     refine Finpartition.isContiguousInterval_iff.mpr
-      ⟨u.1 + 1, v.1 + 1, Nat.succ_pos u.1, Nat.add_le_add_right (B.min'_le v (B.max'_mem hBne)) 1,
+      ⟨u.val + 1, v.val +
+          1, Nat.succ_pos u.val, Nat.add_le_add_right (B.min'_le v (B.max'_mem hBne)) 1,
         ?_⟩
     rw [hBIcc]; ext m
     simp only [Finset.mem_image, Finset.mem_Icc, Fin.le_iff_val_le_val]
     exact ⟨fun ⟨i, ⟨hiu, hiv⟩, hm⟩ ↦ ⟨by omega, by omega⟩,
       fun ⟨hm1, hm2⟩ ↦ ⟨⟨m - 1, by omega⟩, ⟨by dsimp; omega, by dsimp; omega⟩, by dsimp; omega⟩⟩
   · rcases Finpartition.isContiguousInterval_iff.mp hInt with ⟨a, b, ha, hab, hBeq⟩
-    have hmem_iff (i : Fin n) : i ∈ B ↔ a ≤ i.1 + 1 ∧ i.1 + 1 ≤ b := by
+    have hmem_iff (i : Fin n) : i ∈ B ↔ a ≤ i.val + 1 ∧ i.val + 1 ≤ b := by
       rw [← Finset.mem_Icc, ← hBeq, Finset.mem_image]
       exact ⟨fun hi ↦ ⟨i, hi, rfl⟩, fun ⟨j, hj, hji⟩ ↦ inj_fin_succ n hji ▸ hj⟩
-    obtain ⟨u₀, hu₀, _⟩ : ∃ i ∈ B, i.1 + 1 = a :=
+    obtain ⟨u₀, hu₀, _⟩ : ∃ i ∈ B, i.val + 1 = a :=
       Finset.mem_image.mp (hBeq ▸ Finset.mem_Icc.mpr ⟨le_rfl, hab⟩)
-    have hstep : ∀ (d : ℕ) (x y : ↑(B : Set (Fin n))), x.1.1 ≤ y.1.1 → y.1.1 - x.1.1 = d →
+    have hstep : ∀ (d : ℕ) (x y : ↑(B : Set (Fin n))), x.val.val ≤ y.val.val →
+        y.val.val - x.val.val = d →
         ((pathGraph n).induce (B : Set (Fin n))).Reachable x y := by
       intro d; induction d with
       | zero => intro x y _ _; obtain rfl : x = y := Subtype.ext (Fin.ext (by omega)); rfl
       | succ m ih =>
-        intro x y _ _; have hxB := (hmem_iff x.1).mp x.2; have hyB := (hmem_iff y.1).mp y.2
-        let z₀ : Fin n := ⟨x.1.1 + 1, by omega⟩
+        intro x y _ _; have hxB := (hmem_iff x.val).mp x.property; have hyB :=
+            (hmem_iff y.val).mp y.property
+        let z₀ : Fin n := ⟨x.val.val + 1, by omega⟩
         let z : ↑(B : Set (Fin n)) := ⟨z₀, (hmem_iff z₀).mpr ⟨by dsimp [z₀]; omega,
           by dsimp [z₀]; omega⟩⟩
         exact (show ((pathGraph n).induce (B : Set (Fin n))).Adj x z from
           pathGraph_adj.mpr (Or.inl rfl)).reachable.trans
           (ih z y (by dsimp [z, z₀]; omega) (by dsimp [z, z₀]; omega))
     refine (connected_iff _).mpr ⟨fun x y ↦ ?_, ⟨⟨u₀, hu₀⟩⟩⟩
-    rcases le_total x.1.1 y.1.1 with hxy | hyx
-    exacts [hstep (y.1.1 - x.1.1) x y hxy rfl, (hstep (x.1.1 - y.1.1) y x hyx rfl).symm]
+    rcases le_total x.val.val y.val.val with hxy | hyx
+    exacts [hstep (y.val.val - x.val.val) x y hxy rfl, (hstep (x.val.val -
+        y.val.val) y x hyx rfl).symm]
 
 /-- Canonical equivalence between the `(pathGraph n)`-compositions of `Finset.univ` and the
 unrestricted interval board tilings `Finpartition.boardTilings Set.univ n` of `Finset.Icc 1 n`,
@@ -625,14 +638,14 @@ induced by shifting `i : Fin n` to `i.1 + 1`. -/
 noncomputable def pathGraphCompositionsEquivBoardTilings (n : ℕ) :
     (pathGraph n).compositions Finset.univ ≃ Finpartition.boardTilings Set.univ n where
   toFun P :=
-    ⟨(P.1.pushforward (fun i : Fin n ↦ i.1 + 1) (fun B hB ↦ by
+    ⟨(P.val.pushforward (fun i : Fin n ↦ i.val + 1) (fun B hB ↦ by
         rw [Finpartition.parts_comap, Finset.mem_image] at hB; rcases hB with ⟨C, hC, rfl⟩
         rcases Finpartition.mem_bot_iff.mp hC with ⟨_, hm, rfl⟩
         rcases Finset.mem_image.mp hm with ⟨i, _, rfl⟩
-        refine ⟨P.1.part i, P.1.part_mem.mpr (Finset.mem_univ i), fun j hj ↦ ?_⟩
+        refine ⟨P.val.part i, P.val.part_mem.mpr (Finset.mem_univ i), fun j hj ↦ ?_⟩
         rw [Finset.mem_filter, Finset.mem_singleton] at hj
         obtain rfl : j = i := Fin.ext (Nat.succ.inj hj.2)
-        exact P.1.mem_part_self.mpr (Finset.mem_univ j))).copy
+        exact P.val.mem_part_self.mpr (Finset.mem_univ j))).copy
         (Finset.ext fun m ↦ by
           simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_Icc]
           exact ⟨fun ⟨_, _⟩ ↦ ⟨by omega, by omega⟩,
@@ -640,13 +653,15 @@ noncomputable def pathGraphCompositionsEquivBoardTilings (n : ℕ) :
       rw [Finpartition.mem_boardTilings, Finpartition.isBoardTiling_iff]; intro I hI
       rw [Finpartition.copy_parts, Finpartition.parts_pushforward, Finset.mem_image] at hI
       rcases hI with ⟨B, hB, rfl⟩
-      exact ⟨connected_induce_pathGraph_iff.mp ((mem_compositions.mp P.2) B hB), Set.mem_univ _⟩⟩
+      exact ⟨connected_induce_pathGraph_iff.mp
+          ((mem_compositions.mp P.property) B hB), Set.mem_univ _⟩⟩
   invFun T :=
-    ⟨(T.1.copy (Finset.ext fun m ↦ by
+    ⟨(T.val.copy (Finset.ext fun m ↦ by
           simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_univ, true_and]
           exact ⟨fun ⟨_, _⟩ ↦ ⟨⟨m - 1, by omega⟩, by dsimp; omega⟩,
-            fun ⟨_, _⟩ ↦ ⟨by omega, by omega⟩⟩)).comap (fun i : Fin n ↦ i.1 + 1), by
-      let hIcc : Finset.Icc 1 n = (Finset.univ : Finset (Fin n)).image (fun i : Fin n ↦ i.1 + 1) :=
+            fun ⟨_, _⟩ ↦ ⟨by omega, by omega⟩⟩)).comap (fun i : Fin n ↦ i.val + 1), by
+      let hIcc : Finset.Icc 1 n =
+          (Finset.univ : Finset (Fin n)).image (fun i : Fin n ↦ i.val + 1) :=
         Finset.ext fun m ↦ by
           simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_univ, true_and]
           exact ⟨fun ⟨_, _⟩ ↦ ⟨⟨m - 1, by omega⟩, by dsimp; omega⟩,
@@ -655,30 +670,31 @@ noncomputable def pathGraphCompositionsEquivBoardTilings (n : ℕ) :
       rw [Finpartition.parts_comap, Finpartition.copy_parts, Finset.mem_image] at hB
       rcases hB with ⟨I, hI, rfl⟩
       rw [connected_induce_pathGraph_iff,
-        Finpartition.image_filter_mem_of_mem_parts (f := fun i : Fin n ↦ i.1 + 1)
-          (P := T.1.copy hIcc) hI]
-      exact ((Finpartition.isBoardTiling_iff.mp (Finpartition.mem_boardTilings.mp T.2)) I hI).1⟩
+        Finpartition.image_filter_mem_of_mem_parts (f := fun i : Fin n ↦ i.val + 1)
+          (P := T.val.copy hIcc) hI]
+      exact ((Finpartition.isBoardTiling_iff.mp
+          (Finpartition.mem_boardTilings.mp T.property)) I hI).1⟩
   left_inv P := Subtype.ext <| Finpartition.ext <| by
     have h := congrArg Finpartition.parts
-      (Finpartition.comap_pushforward (f := fun i : Fin n ↦ i.1 + 1) (Q := P.1) (fun B hB ↦ by
+      (Finpartition.comap_pushforward (f := fun i : Fin n ↦ i.val + 1) (Q := P.val) (fun B hB ↦ by
         rw [Finpartition.parts_comap, Finset.mem_image] at hB; rcases hB with ⟨C, hC, rfl⟩
         rcases Finpartition.mem_bot_iff.mp hC with ⟨_, hm, rfl⟩
         rcases Finset.mem_image.mp hm with ⟨i, _, rfl⟩
-        refine ⟨P.1.part i, P.1.part_mem.mpr (Finset.mem_univ i), fun j hj ↦ ?_⟩
+        refine ⟨P.val.part i, P.val.part_mem.mpr (Finset.mem_univ i), fun j hj ↦ ?_⟩
         rw [Finset.mem_filter, Finset.mem_singleton] at hj
         obtain rfl : j = i := Fin.ext (Nat.succ.inj hj.2)
-        exact P.1.mem_part_self.mpr (Finset.mem_univ j)))
+        exact P.val.mem_part_self.mpr (Finset.mem_univ j)))
     simpa only [Finpartition.parts_comap, Finpartition.copy_parts,
       Finpartition.parts_pushforward] using h
   right_inv T := Subtype.ext <| Finpartition.ext <| by
-    let hIcc : Finset.Icc 1 n = (Finset.univ : Finset (Fin n)).image (fun i : Fin n ↦ i.1 + 1) :=
+    let hIcc : Finset.Icc 1 n = (Finset.univ : Finset (Fin n)).image (fun i : Fin n ↦ i.val + 1) :=
       Finset.ext fun m ↦ by
         simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_univ, true_and]
         exact ⟨fun ⟨_, _⟩ ↦ ⟨⟨m - 1, by omega⟩, by dsimp; omega⟩,
           fun ⟨_, _⟩ ↦ ⟨by omega, by omega⟩⟩
-    let T' := T.1.copy hIcc
+    let T' := T.val.copy hIcc
     have h := congrArg Finpartition.parts
-      (Finpartition.pushforward_comap (f := fun i : Fin n ↦ i.1 + 1) T' (fun B hB ↦ by
+      (Finpartition.pushforward_comap (f := fun i : Fin n ↦ i.val + 1) T' (fun B hB ↦ by
         rw [Finpartition.parts_comap, Finset.mem_image] at hB; rcases hB with ⟨C, hC, rfl⟩
         rcases Finpartition.mem_bot_iff.mp hC with ⟨_, hm, rfl⟩
         rcases Finset.mem_image.mp hm with ⟨i, _, rfl⟩
@@ -693,9 +709,9 @@ noncomputable def pathGraphCompositionsEquivBoardTilings (n : ℕ) :
 @[simp]
 theorem card_parts_pathGraphCompositionsEquivBoardTilings (n : ℕ)
     (P : (pathGraph n).compositions Finset.univ) :
-    #(pathGraphCompositionsEquivBoardTilings n P).1.parts = #P.1.parts := by
-  have hparts : (pathGraphCompositionsEquivBoardTilings n P).1.parts =
-      P.1.parts.image (Finset.image fun i : Fin n ↦ i.1 + 1) := by
+    #(pathGraphCompositionsEquivBoardTilings n P).val.parts = #P.val.parts := by
+  have hparts : (pathGraphCompositionsEquivBoardTilings n P).val.parts =
+      P.val.parts.image (Finset.image fun i : Fin n ↦ i.val + 1) := by
     dsimp [pathGraphCompositionsEquivBoardTilings]
     rw [Finpartition.copy_parts, Finpartition.parts_pushforward]
   rw [hparts]; exact Finset.card_image_of_injective _ (Finset.image_injective (inj_fin_succ n))
@@ -703,7 +719,7 @@ theorem card_parts_pathGraphCompositionsEquivBoardTilings (n : ℕ)
 @[simp]
 theorem card_parts_pathGraphCompositionsEquivBoardTilings_symm (n : ℕ)
     (T : Finpartition.boardTilings Set.univ n) :
-    #((pathGraphCompositionsEquivBoardTilings n).symm T).1.parts = #T.1.parts := by
+    #((pathGraphCompositionsEquivBoardTilings n).symm T).val.parts = #T.val.parts := by
   have h := card_parts_pathGraphCompositionsEquivBoardTilings n
     ((pathGraphCompositionsEquivBoardTilings n).symm T)
   rw [Equiv.apply_symm_apply] at h; exact h.symm
@@ -717,9 +733,9 @@ private lemma card_parts_boardTilingOfComposition {n : ℕ} (c : Composition n) 
   rw [hparts, Finset.card_image_of_injective, Finset.card_fin]
   intro i j hij; dsimp only at hij
   have hi_mem : c.sizeUpTo i + 1 ∈ Finset.Icc (c.sizeUpTo j + 1) (c.sizeUpTo (j + 1)) := by
-    rw [← hij]; exact Finset.mem_Icc.mpr ⟨le_rfl, c.sizeUpTo_strict_mono i.2⟩
+    rw [← hij]; exact Finset.mem_Icc.mpr ⟨le_rfl, c.sizeUpTo_strict_mono i.isLt⟩
   have hj_mem : c.sizeUpTo j + 1 ∈ Finset.Icc (c.sizeUpTo i + 1) (c.sizeUpTo (i + 1)) := by
-    rw [hij]; exact Finset.mem_Icc.mpr ⟨le_rfl, c.sizeUpTo_strict_mono j.2⟩
+    rw [hij]; exact Finset.mem_Icc.mpr ⟨le_rfl, c.sizeUpTo_strict_mono j.isLt⟩
   rcases lt_trichotomy i j with hlt | rfl | hgt
   · have := c.monotone_sizeUpTo (show (i : ℕ) + 1 ≤ j from Fin.lt_def.mp hlt)
     have := (Finset.mem_Icc.mp hj_mem).2; omega
@@ -728,12 +744,12 @@ private lemma card_parts_boardTilingOfComposition {n : ℕ} (c : Composition n) 
     have := (Finset.mem_Icc.mp hi_mem).2; omega
 
 private def interiorBoundaryEmb (n : ℕ) : Fin (n - 1) ↪ Fin (n + 1) :=
-  ⟨fun j ↦ ⟨j.1 + 1, by omega⟩, fun _ _ h ↦ Fin.ext (by
+  ⟨fun j ↦ ⟨j.val + 1, by omega⟩, fun _ _ h ↦ Fin.ext (by
     have hv := congrArg Fin.val h; dsimp at hv; omega)⟩
 
 @[simp]
 private lemma val_interiorBoundaryEmb (n : ℕ) (j : Fin (n - 1)) :
-    (interiorBoundaryEmb n j : ℕ) = j.1 + 1 := rfl
+    (interiorBoundaryEmb n j : ℕ) = j.val + 1 := rfl
 
 private def compositionAsSetEquivFinsetOfOneLe {n : ℕ} (hn : 1 ≤ n) :
     CompositionAsSet n ≃ Finset (Fin (n - 1)) where
@@ -751,10 +767,10 @@ private def compositionAsSetEquivFinsetOfOneLe {n : ℕ} (hn : 1 ≤ n) :
       · exact Or.inl hx0
       · by_cases hxn : x = Fin.last n
         · exact Or.inr (Or.inl hxn)
-        · have hxpos : 1 ≤ x.1 := Nat.pos_of_ne_zero fun h ↦ hx0 (Fin.ext h)
-          have hxlt : x.1 < n := lt_of_le_of_ne (Nat.le_of_lt_succ x.2) fun h ↦ hxn (Fin.ext h)
-          have hjx : interiorBoundaryEmb n ⟨x.1 - 1, by omega⟩ = x := Fin.ext (by simp; omega)
-          exact Or.inr (Or.inr ⟨⟨x.1 - 1, by omega⟩, hjx.symm ▸ hx, hjx⟩)
+        · have hxpos : 1 ≤ x.val := Nat.pos_of_ne_zero fun h ↦ hx0 (Fin.ext h)
+          have hxlt : x.val < n := lt_of_le_of_ne (Nat.le_of_lt_succ x.isLt) fun h ↦ hxn (Fin.ext h)
+          have hjx : interiorBoundaryEmb n ⟨x.val - 1, by omega⟩ = x := Fin.ext (by simp; omega)
+          exact Or.inr (Or.inr ⟨⟨x.val - 1, by omega⟩, hjx.symm ▸ hx, hjx⟩)
   right_inv s := Finset.ext fun j ↦ by
     have h0 : interiorBoundaryEmb n j ≠ 0 := fun h ↦ by have hv := congrArg Fin.val h; simp at hv
     have hlast : interiorBoundaryEmb n j ≠ Fin.last n := fun h ↦ by
@@ -787,43 +803,44 @@ theorem card_compositionsExact_pathGraph {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤
   have hbij : #((pathGraph n).compositionsExact Finset.univ k) =
       #((Finset.univ : Finset (Fin (n - 1))).powersetCard (k - 1)) := by
     refine Finset.card_bij
-      (fun P hP ↦ e₄ (e₃ (e₂ ⟨(e₁ ⟨P, compositionsExact_subset_compositions _ _ _ hP⟩).1,
+      (fun P hP ↦ e₄ (e₃ (e₂ ⟨(e₁ ⟨P, compositionsExact_subset_compositions _ _ _ hP⟩).val,
         Finpartition.mem_boardTilings.mp
-          (e₁ ⟨P, compositionsExact_subset_compositions _ _ _ hP⟩).2⟩).1))
+          (e₁ ⟨P, compositionsExact_subset_compositions _ _ _ hP⟩).property⟩).val))
       (fun P hP ↦ ?_) (fun P₁ hP₁ P₂ hP₂ heq ↦ ?_) (fun s hs ↦ ?_)
     · rcases mem_compositionsExact.mp hP with ⟨hcomp, hcard⟩
       let P' : (pathGraph n).compositions Finset.univ := ⟨P, mem_compositions.mpr hcomp⟩
       let T : {T : Finpartition (Finset.Icc 1 n) // T.IsBoardTiling Set.univ} :=
-        ⟨(e₁ P').1, Finpartition.mem_boardTilings.mp (e₁ P').2⟩
-      have hlenT : #T.1.parts = (e₂ T).1.length := by
-        have hrec := Finpartition.boardTilingOfComposition_compositionOfBoardTiling T.2
-        have hcoe : (e₂ T).1 = Finpartition.compositionOfBoardTiling T.1 :=
+        ⟨(e₁ P').val, Finpartition.mem_boardTilings.mp (e₁ P').property⟩
+      have hlenT : #T.val.parts = (e₂ T).val.length := by
+        have hrec := Finpartition.boardTilingOfComposition_compositionOfBoardTiling T.property
+        have hcoe : (e₂ T).val = Finpartition.compositionOfBoardTiling T.val :=
           Finpartition.coe_boardTilingsEquivComposition_apply T
-        rw [← hcoe] at hrec; have hc := card_parts_boardTilingOfComposition (e₂ T).1
+        rw [← hcoe] at hrec; have hc := card_parts_boardTilingOfComposition (e₂ T).val
         rwa [hrec] at hc
-      have hlen4 : (e₃ (e₂ T).1).length = #(e₄ (e₃ (e₂ T).1)) + 1 := by
-        have h := length_compositionAsSetEquivFinsetOfOneLe_symm hn (e₄ (e₃ (e₂ T).1))
+      have hlen4 : (e₃ (e₂ T).val).length = #(e₄ (e₃ (e₂ T).val)) + 1 := by
+        have h := length_compositionAsSetEquivFinsetOfOneLe_symm hn (e₄ (e₃ (e₂ T).val))
         rwa [Equiv.symm_apply_apply] at h
-      have hlen3 : (e₃ (e₂ T).1).length = (e₂ T).1.length := Composition.toCompositionAsSet_length _
-      have hpcard : #T.1.parts = k :=
+      have hlen3 : (e₃ (e₂ T).val).length = (e₂ T).val.length :=
+          Composition.toCompositionAsSet_length _
+      have hpcard : #T.val.parts = k :=
         (card_parts_pathGraphCompositionsEquivBoardTilings n P').trans hcard
       rw [Finset.mem_powersetCard]; refine ⟨Finset.subset_univ _, ?_⟩
-      change #(e₄ (e₃ (e₂ T).1)) = k - 1; omega
+      change #(e₄ (e₃ (e₂ T).val)) = k - 1; omega
     · have h₂ := e₂.injective (Subtype.ext (e₃.injective (e₄.injective heq)))
-      have hval : (e₁ ⟨P₁, compositionsExact_subset_compositions _ _ _ hP₁⟩).1 =
-          (e₁ ⟨P₂, compositionsExact_subset_compositions _ _ _ hP₂⟩).1 :=
+      have hval : (e₁ ⟨P₁, compositionsExact_subset_compositions _ _ _ hP₁⟩).val =
+          (e₁ ⟨P₂, compositionsExact_subset_compositions _ _ _ hP₂⟩).val :=
         @congrArg {T : Finpartition (Finset.Icc 1 n) // T.IsBoardTiling Set.univ} _ _ _
           Subtype.val h₂
       exact congrArg Subtype.val (e₁.injective (Subtype.ext hval))
     · rw [Finset.mem_powersetCard] at hs
       let d := e₄.symm s; let c := e₃.symm d
       let T := e₂.symm ⟨c, fun _ _ ↦ Set.mem_univ _⟩
-      let P' := e₁.symm ⟨T.1, Finpartition.mem_boardTilings.mpr T.2⟩
-      refine ⟨P'.1, mem_compositionsExact.mpr ⟨mem_compositions.mp P'.2, ?_⟩, ?_⟩
+      let P' := e₁.symm ⟨T.val, Finpartition.mem_boardTilings.mpr T.property⟩
+      refine ⟨P'.val, mem_compositionsExact.mpr ⟨mem_compositions.mp P'.property, ?_⟩, ?_⟩
       · rw [card_parts_pathGraphCompositionsEquivBoardTilings_symm]
-        have hTcoe : T.1 = Finpartition.boardTilingOfComposition c :=
+        have hTcoe : T.val = Finpartition.boardTilingOfComposition c :=
           Finpartition.coe_boardTilingsEquivComposition_symm_apply ⟨c, fun _ _ ↦ Set.mem_univ _⟩
-        change #T.1.parts = k; rw [hTcoe, card_parts_boardTilingOfComposition]
+        change #T.val.parts = k; rw [hTcoe, card_parts_boardTilingOfComposition]
         have hcd : c.length = d.length := CompositionAsSet.toComposition_length d
         have hds : d.length = #s + 1 := length_compositionAsSetEquivFinsetOfOneLe_symm hn s
         have hscard : #s = k - 1 := hs.2; omega
@@ -881,7 +898,7 @@ theorem card_compositions_top_fin_three :
       (connected_induce_pathGraph_iff.mp (hP _ h02)) with ⟨a, b, _, _, heq⟩
     have h1 : 1 ∈ Finset.Icc a b := heq ▸ Finset.mem_image.mpr ⟨0, by simp, rfl⟩
     have h3 : 3 ∈ Finset.Icc a b := heq ▸ Finset.mem_image.mpr ⟨2, by simp, rfl⟩
-    have h2 : 2 ∈ (({0, 2} : Finset (Fin 3)).image fun i : Fin 3 ↦ i.1 + 1) := by
+    have h2 : 2 ∈ (({0, 2} : Finset (Fin 3)).image fun i : Fin 3 ↦ i.val + 1) := by
       rw [heq]; rw [Finset.mem_Icc] at h1 h3 ⊢; omega
     revert h2; decide
   have heq : (⊤ : SimpleGraph (Fin 3)).compositions Finset.univ =
@@ -894,7 +911,7 @@ theorem card_compositions_top_fin_three :
       rcases hcomp with ⟨B, hB, hnotConn⟩; rw [connected_induce_pathGraph_iff] at hnotConn
       have hB02 : B = {0, 2} := by
         have hcheck : ∀ C : Finset (Fin 3), C.Nonempty → C ≠ {0, 2} →
-            Finpartition.IsContiguousInterval (C.image fun i : Fin 3 ↦ i.1 + 1) := by decide
+            Finpartition.IsContiguousInterval (C.image fun i : Fin 3 ↦ i.val + 1) := by decide
         by_contra hne; exact hnotConn (hcheck B (P.nonempty_of_mem_parts hB) hne)
       subst hB02; ext C; rw [Finpartition.mem_parts_pairPartition]
       refine ⟨fun hC ↦ ?_, fun hC ↦ ?_⟩
@@ -947,12 +964,12 @@ theorem not_connected_induce_sdiff_of_non_clique :
     obtain ⟨w₀⟩ := hConn ⟨0, by simp⟩ ⟨2, by simp⟩
     have h1 : (1 : Fin 3) ∈ (Walk.support (G := pathGraph 3)
         (w₀.map (SimpleGraph.Embedding.induce ((Set.univ : Set (Fin 3)) \ {(1 : Fin 3)})).toHom)) :=
-      Walk.mem_support_hasse_of_ge_of_le (Fin 3)
+      Walk.mem_support_hasse_of_ge_of_le
         (w₀.map (SimpleGraph.Embedding.induce ((Set.univ : Set (Fin 3)) \ {(1 : Fin 3)})).toHom)
         (x := (1 : Fin 3)) (by decide) (by decide)
     rw [Walk.support_map, List.mem_map] at h1
     rcases h1 with ⟨z, _, hz⟩
-    have hz' : z.1 = 1 := hz; have hz2 := z.2; rw [hz'] at hz2; simp at hz2
+    have hz' : z.val = 1 := hz; have hz2 := z.property; rw [hz'] at hz2; simp at hz2
 
 end Witnesses
 

@@ -77,6 +77,12 @@ driven by random parameter laws:
   `Dynamics.tendsto_iterate_iifsMarkovOp_ajsHutchinsonMeasure`,
   `Dynamics.eq_ajsHutchinsonMeasure_of_iifsMarkovOp_eq`,
   `Dynamics.support_ajsHutchinsonMeasure`
+
+## References
+
+* Elismar R. Oliveira, *The Hutchinson-Barnsley theory for generalized iterated function systems
+  by means of infinite iterated function systems*, arXiv:2204.00373 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,10 +252,10 @@ theorem continuous_equivWassersteinOneOfCompact : Continuous (equivWassersteinOn
     simp only [coe_equivWassersteinOneOfCompact, ENNReal.toReal_one, ENNReal.rpow_one]
     refine ⟨tendsto_id, ?_⟩
     have hcont : Continuous (fun ν : ProbabilityMeasure X ↦
-        ∫⁻ y, (nndist x₀ y : ℝ≥0∞) ∂(ν : Measure X)) :=
+        ∫⁻ y, (nnDist x₀ y : ℝ≥0∞) ∂(ν : Measure X)) :=
       ProbabilityMeasure.continuous_lintegral_continuousMap
-        (⟨fun y ↦ nndist x₀ y, continuous_const.nndist continuous_id⟩ : C(X, ℝ≥0))
-    simpa only [edist_nndist] using hcont.tendsto μ
+        (⟨fun y ↦ nnDist x₀ y, continuous_const.nnDist continuous_id⟩ : C(X, ℝ≥0))
+    simpa only [eDist_nnDist] using hcont.tendsto μ
 
 /-- Continuity of `(Dynamics.equivWassersteinOneOfCompact X).symm`. -/
 theorem continuous_symm_equivWassersteinOneOfCompact :
@@ -438,7 +444,7 @@ theorem continuous_iifsMarkovOp {Θ X : Type*} [TopologicalSpace Θ]
     Continuous (iifsMarkovOp ψ hcont.measurable p) := by
   rw [ProbabilityMeasure.continuous_iff_forall_continuousMap_continuous_integral]; intro f
   simp_rw [integral_iifsMarkovOp_continuousMap ψ hcont.measurable p _ f]
-  exact ProbabilityMeasure.continuous_integral_continuousMap
+  exact ProbabilityMeasure.continuous_integral_of_compactSpace
     (⟨iifsTransferOp ψ p f, continuous_iifsTransferOp hcont p f.continuous⟩ : C(X, ℝ))
 
 end TransferAndMarkov
@@ -1078,23 +1084,23 @@ theorem eq_ajsAttractor_of_closedHutchinsonOp_eq {ψ : Θ → X → X}
   apply TopologicalSpace.NonemptyCompacts.ext
   apply Set.Subset.antisymm
   · intro y hy
-    have hex : ∀ z : (K : Set X), ∃ q : Θ × (K : Set X), z.1 = ψ q.1 q.2.1 := fun z ↦ by
-      have hz : z.1 ∈ ⋃ θ : Θ, ψ θ '' (K : Set X) := hcov.symm ▸ z.2
+    have hex : ∀ z : (K : Set X), ∃ q : Θ × (K : Set X), z.val = ψ q.1 q.2.val := fun z ↦ by
+      have hz : z.val ∈ ⋃ θ : Θ, ψ θ '' (K : Set X) := hcov.symm ▸ z.property
       obtain ⟨θ, x, hxK, hzx⟩ := Set.mem_iUnion.1 hz |>.imp fun θ hθ ↦ hθ
       exact ⟨(θ, ⟨x, hxK⟩), hzx.symm⟩
     choose step hstep using hex
     let z : ℕ → (K : Set X) := fun n ↦ (fun w ↦ (step w).2)^[n] ⟨y, hy⟩
     let ω : ℕ → Θ := fun n ↦ (step (z n)).1
-    have hstep_n : ∀ n : ℕ, (z n).1 = ψ (ω n) (z (n + 1)).1 := fun n ↦ by
+    have hstep_n : ∀ n : ℕ, (z n).val = ψ (ω n) (z (n + 1)).val := fun n ↦ by
       simpa [z, ω, Function.iterate_succ_apply'] using hstep (z n)
     have hmem : ∀ k : ℕ, y ∈ Set.range (iifsCylinderPrefix ψ ω k) := by
       have hgen : ∀ k n : ℕ,
-          (z n).1 = iifsCylinderPrefix ψ (fun m ↦ ω (n + m)) k (z (n + k + 1)).1 := by
+          (z n).val = iifsCylinderPrefix ψ (fun m ↦ ω (n + m)) k (z (n + k + 1)).val := by
         intro k; induction k with
         | zero => intro n; simpa using hstep_n n
         | succ k ih => intro n; rw [iifsCylinderPrefix_succ, ← add_assoc, ← hstep_n _]; exact ih n
       intro k; have h0 := hgen k 0; simp only [zero_add] at h0
-      exact ⟨(z (k + 1)).1, h0.symm⟩
+      exact ⟨(z (k + 1)).val, h0.symm⟩
     rw [coe_ajsAttractor, eq_ajsCodingMap_of_forall_mem_range hcont hdim hmem]
     exact Set.mem_range_self ω
   · rintro _ ⟨ω, rfl⟩
@@ -1131,7 +1137,8 @@ theorem infinitePi_const_prod_map_seqCons {Θ : Type*} [MeasurableSpace Θ] (μ 
       Measure.infinitePi (fun _ : ℕ ↦ μ) := by
   classical
   refine Measure.eq_infinitePi (fun _ : ℕ ↦ μ) fun s t ht ↦ ?_
-  rw [Measure.map_apply measurable_seqCons (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i)]
+  rw [Measure.map_apply measurable_seqCons
+    (MeasurableSet.pi s.countable_toSet fun i hi ↦ ht i hi)]
   let s' : Finset ℕ := s.preimage Nat.succ Nat.succ_injective.injOn
   let A : Set Θ := if 0 ∈ s then t 0 else Set.univ
   let B : Set (ℕ → Θ) := Set.pi s' (fun n ↦ t (n + 1))
@@ -1152,7 +1159,8 @@ theorem infinitePi_const_prod_map_seqCons {Θ : Type*} [MeasurableSpace Θ] (μ 
         · simpa [A, h0] using hA
         · exact (h0 hk).elim
       | succ n => exact hB n hk
-  rw [hpre, Measure.prod_prod, Measure.infinitePi_pi _ (fun n _ ↦ ht (n + 1))]
+  rw [hpre, Measure.prod_prod,
+    Measure.infinitePi_pi _ (fun n hn ↦ ht (n + 1) (by simpa [s'] using hn))]
   have hmap : s.erase 0 = s'.map ⟨Nat.succ, Nat.succ_injective⟩ := by
     ext k; cases k <;> simp [s']
   by_cases h0 : 0 ∈ s

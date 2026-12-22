@@ -32,6 +32,11 @@ Builds on `PaperLib.Analysis.Complex.AngularDerivative` and
 4. Absorbing domains, fundamental sets, (under standard Lean axioms) Cowen type uniqueness & iterate
    invariance, and
    explicit rational witnesses for all four dynamical types.
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

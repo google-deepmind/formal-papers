@@ -58,6 +58,11 @@ bisection identities for Horadam sequences `LinearRecurrence.horadam`.
 * `LinearRecurrence.horadam_zero_one_two_mul_add_one`,
   `LinearRecurrence.horadam_zero_one_two_mul`, `LinearRecurrence.horadam_two_mul_add_one`,
   `LinearRecurrence.horadam_two_mul`: alternative Horadam bisection identities.
+
+## References
+
+* Gary Detlefs, Wolfdieter Lang, *Improved Formula for the Multi-Section of the Linear
+  Three-Term Recurrence Sequence*, arXiv:2304.12937 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,7 +312,7 @@ theorem lucasTrianglePoly_one (R : Type*) [Semiring R] : lucasTrianglePoly R 1 =
 private theorem coeff_lucasTrianglePoly (R : Type*) [Semiring R] (n k : ℕ) :
     (lucasTrianglePoly R n).coeff k = (lucasTriangle n k : R) := by
   rw [lucasTrianglePoly_def, finsetSum_coeff]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hk
   · rfl
   · rw [lucasTriangle_eq_zero_of_half_lt (by omega), Nat.cast_zero]

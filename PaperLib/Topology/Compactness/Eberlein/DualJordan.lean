@@ -60,6 +60,12 @@ witnesses on the unit interval:
     994–1024.
   - A. Grothendieck, *Critères de compacité dans les espaces fonctionnels généraux*, Amer. J.
     Math. 74 (1952), 168–186.
+
+## References
+
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,7 +408,7 @@ theorem exists_dualPosPart_pos_unitInterval :
         φ f = dualPosPart φ f - dualNegPart φ f := by
   let φ : StrongDual ℝ C(unitInterval, ℝ) :=
     (ContinuousMap.evalCLM ℝ (1 : unitInterval)) - (ContinuousMap.evalCLM ℝ (0 : unitInterval))
-  let g : C(unitInterval, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+  let g : C(unitInterval, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hg0 : 0 ≤ g := fun x ↦ unitInterval.nonneg x
   have hg1 : g ≤ 1 := fun x ↦ unitInterval.le_one x
   have hφg : φ g = 1 := by

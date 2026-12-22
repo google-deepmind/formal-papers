@@ -73,6 +73,8 @@ isomorphisms between them, and classification up to gauge equivalence.
   doi:10.1007/978-4-431-54177-6.
 * R. Diestel, *Graph Theory*, Springer, Berlin, 2017,
   doi:10.1007/978-3-662-53622-3.
+* Daiyuan Li, Shreya Arya, Robert Ghrist, *Learning from Frustration: Torsor CNNs on Graphs*,
+  arXiv:2510.23288 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,10 +279,12 @@ theorem isSyncSolution_gaugeTransform_iff (ψ : EdgePotential X G) (γ g : V →
 @[expose] def syncSolutionGaugeEquiv (ψ : EdgePotential X G) (γ : V → G) :
     {g : V → G // ψ.IsSyncSolution g} ≃
       {g : V → G // (ψ.gaugeTransform γ).IsSyncSolution g} where
-  toFun g := ⟨fun v ↦ (γ v)⁻¹ * g.1 v, (ψ.isSyncSolution_gaugeTransform_iff γ g.1).mpr g.2⟩
-  invFun g := ⟨fun v ↦ γ v * g.1 v, (ψ.isSyncSolution_gaugeTransform_mul_iff γ g.1).mp g.2⟩
-  left_inv g := Subtype.ext (funext fun v ↦ mul_inv_cancel_left (γ v) (g.1 v))
-  right_inv g := Subtype.ext (funext fun v ↦ inv_mul_cancel_left (γ v) (g.1 v))
+  toFun g := ⟨fun v ↦ (γ v)⁻¹ * g.val v,
+    (ψ.isSyncSolution_gaugeTransform_iff γ g.val).mpr g.property⟩
+  invFun g := ⟨fun v ↦ γ v * g.val v,
+    (ψ.isSyncSolution_gaugeTransform_mul_iff γ g.val).mp g.property⟩
+  left_inv g := Subtype.ext (funext fun v ↦ mul_inv_cancel_left (γ v) (g.val v))
+  right_inv g := Subtype.ext (funext fun v ↦ inv_mul_cancel_left (γ v) (g.val v))
 
 theorem gaugeTransform_eq_one_iff (ψ : EdgePotential X G) (γ : V → G) :
     ψ.gaugeTransform γ = 1 ↔ ψ.IsSyncSolution γ := by
@@ -342,30 +346,31 @@ section CanonicalTorsor
 supported on `e` with initial vertex `v`. -/
 @[expose] noncomputable def dartOfMem {V : Type u} {X : _root_.SimpleGraph V}
     (v : V) (e : X.edgeSet) (hv : v ∈ (e : Sym2 V)) :
-    {d : X.Dart // d.edge = e.1} :=
-  ⟨⟨(v, Sym2.Mem.other hv), by rw [← mem_edgeSet, Sym2.other_spec hv]; exact e.2⟩,
+    {d : X.Dart // d.edge = e.val} :=
+  ⟨⟨(v, Sym2.Mem.other hv), by rw [← mem_edgeSet, Sym2.other_spec hv]; exact e.property⟩,
     Sym2.other_spec hv⟩
 
 @[simp]
 theorem dartOfMem_fst {V : Type u} {X : _root_.SimpleGraph V}
     (v : V) (e : X.edgeSet) (hv : v ∈ (e : Sym2 V)) :
-    (dartOfMem v e hv).1.fst = v :=
+    (dartOfMem v e hv).val.fst = v :=
   rfl
 
 theorem eq_dartOfMem_of_edge_eq {V : Type u} {X : _root_.SimpleGraph V}
     {v : V} {e : X.edgeSet} (hv : v ∈ (e : Sym2 V))
-    (d : X.Dart) (hedge : d.edge = e.1) (hfst : d.fst = v) :
-    d = (dartOfMem v e hv).1 := by
-  have h := (dart_edge_eq_iff d (dartOfMem v e hv).1).mp (hedge.trans (dartOfMem v e hv).2.symm)
+    (d : X.Dart) (hedge : d.edge = e.val) (hfst : d.fst = v) :
+    d = (dartOfMem v e hv).val := by
+  have h :=
+    (dart_edge_eq_iff d (dartOfMem v e hv).val).mp (hedge.trans (dartOfMem v e hv).property.symm)
   rcases h with rfl | hsymm
   · rfl
   · exfalso
-    apply (dartOfMem v e hv).1.fst_ne_snd
+    apply (dartOfMem v e hv).val.fst_ne_snd
     calc
-      (dartOfMem v e hv).1.fst = v := rfl
+      (dartOfMem v e hv).val.fst = v := rfl
       _ = d.fst := hfst.symm
-      _ = (dartOfMem v e hv).1.symm.fst := by rw [hsymm]
-      _ = (dartOfMem v e hv).1.snd := rfl
+      _ = (dartOfMem v e hv).val.symm.fst := by rw [hsymm]
+      _ = (dartOfMem v e hv).val.snd := rfl
 
 namespace EdgePotential
 
@@ -374,8 +379,8 @@ variable {V : Type u} {X : _root_.SimpleGraph V} {G : Type x} [Group G]
 /-- Equivalence relation on `{d : X.Dart // d.edge = e.1} × G` identifying `(d, p)` with
 `(d.symm, ψ d.symm * p)`. -/
 @[expose] def edgeSetoid (ψ : EdgePotential X G) (e : X.edgeSet) :
-    Setoid ({d : X.Dart // d.edge = e.1} × G) where
-  r x y := (x.1 = y.1 ∧ x.2 = y.2) ∨ (x.1.1 = y.1.1.symm ∧ x.2 = ψ x.1.1 * y.2)
+    Setoid ({d : X.Dart // d.edge = e.val} × G) where
+  r x y := (x.1 = y.1 ∧ x.2 = y.2) ∨ (x.1.val = y.1.val.symm ∧ x.2 = ψ x.1.val * y.2)
   iseqv :=
     { refl := fun _ ↦ Or.inl ⟨rfl, rfl⟩
       symm := by
@@ -413,53 +418,55 @@ private lemma dartDiff_of_ne (ψ : EdgePotential X G) {d₁ d₂ : X.Dart} (h : 
   simp [h]
 
 private lemma edgeSetoid_iff_dartDiff (ψ : EdgePotential X G) (e : X.edgeSet)
-    (x y : {d : X.Dart // d.edge = e.1} × G) :
-    (edgeSetoid ψ e).r x y ↔ x.2 = dartDiff ψ x.1.1 y.1.1 * y.2 := by
+    (x y : {d : X.Dart // d.edge = e.val} × G) :
+    (edgeSetoid ψ e).r x y ↔ x.2 = dartDiff ψ x.1.val y.1.val * y.2 := by
   rcases x with ⟨d₁, p₁⟩
   rcases y with ⟨d₂, p₂⟩
-  change ((d₁ = d₂ ∧ p₁ = p₂) ∨ (d₁.1 = d₂.1.symm ∧ p₁ = ψ d₁.1 * p₂)) ↔
-    p₁ = dartDiff ψ d₁.1 d₂.1 * p₂
+  change ((d₁ = d₂ ∧ p₁ = p₂) ∨ (d₁.val = d₂.val.symm ∧ p₁ = ψ d₁.val * p₂)) ↔
+    p₁ = dartDiff ψ d₁.val d₂.val * p₂
   by_cases h : d₁ = d₂
   · subst h
-    simp [dartDiff_self, (Dart.symm_ne d₁.1).symm]
-  · have hne : d₁.1 ≠ d₂.1 := fun hd ↦ h (Subtype.ext hd)
-    have hsymm : d₁.1 = d₂.1.symm := by
-      rcases (dart_edge_eq_iff d₁.1 d₂.1).mp (d₁.2.trans d₂.2.symm) with hd | hd
+    simp [dartDiff_self, (Dart.symm_ne d₁.val).symm]
+  · have hne : d₁.val ≠ d₂.val := fun hd ↦ h (Subtype.ext hd)
+    have hsymm : d₁.val = d₂.val.symm := by
+      rcases (dart_edge_eq_iff d₁.val d₂.val).mp (d₁.property.trans d₂.property.symm) with hd | hd
       · exact False.elim (hne hd)
       · exact hd
     rw [dartDiff_of_ne ψ hne]
     simp [h, hsymm]
 
 private lemma dartDiff_symm (ψ : EdgePotential X G) {e : X.edgeSet}
-    (d₁ d₂ : {d : X.Dart // d.edge = e.1}) :
-    (dartDiff ψ d₁.1 d₂.1)⁻¹ = dartDiff ψ d₂.1 d₁.1 := by
+    (d₁ d₂ : {d : X.Dart // d.edge = e.val}) :
+    (dartDiff ψ d₁.val d₂.val)⁻¹ = dartDiff ψ d₂.val d₁.val := by
   by_cases h : d₁ = d₂
   · subst h
     simp [dartDiff_self]
-  · have hne₁ : d₁.1 ≠ d₂.1 := fun hd ↦ h (Subtype.ext hd)
-    have hne₂ : d₂.1 ≠ d₁.1 := hne₁.symm
-    have hsymm : d₁.1 = d₂.1.symm := by
-      rcases (dart_edge_eq_iff d₁.1 d₂.1).mp (d₁.2.trans d₂.2.symm) with hd | hd
+  · have hne₁ : d₁.val ≠ d₂.val := fun hd ↦ h (Subtype.ext hd)
+    have hne₂ : d₂.val ≠ d₁.val := hne₁.symm
+    have hsymm : d₁.val = d₂.val.symm := by
+      rcases (dart_edge_eq_iff d₁.val d₂.val).mp (d₁.property.trans d₂.property.symm) with hd | hd
       · exact False.elim (hne₁ hd)
       · exact hd
     rw [dartDiff_of_ne ψ hne₁, dartDiff_of_ne ψ hne₂, hsymm, symm_eq_inv, inv_inv]
 
 private lemma dartDiff_trans (ψ : EdgePotential X G) {e : X.edgeSet}
-    (d₁ d₂ d₃ : {d : X.Dart // d.edge = e.1}) :
-    dartDiff ψ d₁.1 d₂.1 * dartDiff ψ d₂.1 d₃.1 = dartDiff ψ d₁.1 d₃.1 := by
+    (d₁ d₂ d₃ : {d : X.Dart // d.edge = e.val}) :
+    dartDiff ψ d₁.val d₂.val * dartDiff ψ d₂.val d₃.val = dartDiff ψ d₁.val d₃.val := by
   by_cases h₁₂ : d₁ = d₂
   · subst h₁₂
     simp [dartDiff_self]
   · by_cases h₂₃ : d₂ = d₃
     · subst h₂₃
       simp [dartDiff_self]
-    · have hne₁₂ : d₁.1 ≠ d₂.1 := fun hd ↦ h₁₂ (Subtype.ext hd)
-      have hne₂₃ : d₂.1 ≠ d₃.1 := fun hd ↦ h₂₃ (Subtype.ext hd)
-      have h₁ : d₁.1 = d₂.1.symm :=
-        (dart_edge_eq_iff d₁.1 d₂.1).mp (d₁.2.trans d₂.2.symm) |>.resolve_left hne₁₂
-      have h₃ : d₃.1 = d₂.1.symm :=
-        (dart_edge_eq_iff d₃.1 d₂.1).mp (d₃.2.trans d₂.2.symm) |>.resolve_left hne₂₃.symm
-      have h₁₃ : d₁.1 = d₃.1 := h₁.trans h₃.symm
+    · have hne₁₂ : d₁.val ≠ d₂.val := fun hd ↦ h₁₂ (Subtype.ext hd)
+      have hne₂₃ : d₂.val ≠ d₃.val := fun hd ↦ h₂₃ (Subtype.ext hd)
+      have h₁ : d₁.val = d₂.val.symm :=
+        (dart_edge_eq_iff d₁.val d₂.val).mp
+          (d₁.property.trans d₂.property.symm) |>.resolve_left hne₁₂
+      have h₃ : d₃.val = d₂.val.symm :=
+        (dart_edge_eq_iff d₃.val d₂.val).mp
+          (d₃.property.trans d₂.property.symm) |>.resolve_left hne₂₃.symm
+      have h₁₃ : d₁.val = d₃.val := h₁.trans h₃.symm
       rw [dartDiff_of_ne ψ hne₁₂, dartDiff_of_ne ψ hne₂₃, h₁₃, dartDiff_self, ← h₁₃, h₁,
         symm_eq_inv, inv_mul_cancel]
 
@@ -483,7 +490,7 @@ instance instMulActionEdgeStalk (ψ : EdgePotential X G) (e : X.edgeSet) :
 
 @[simp]
 theorem edgeStalk_op_smul (ψ : EdgePotential X G) (e : X.edgeSet)
-    (d : {d : X.Dart // d.edge = e.1}) (p g : G) :
+    (d : {d : X.Dart // d.edge = e.val}) (p g : G) :
     Quotient.mk (edgeSetoid ψ e) (d, p) <• g =
       Quotient.mk (edgeSetoid ψ e) (d, p * g) :=
   rfl
@@ -491,7 +498,7 @@ theorem edgeStalk_op_smul (ψ : EdgePotential X G) (e : X.edgeSet)
 noncomputable instance instSDivEdgeStalk (ψ : EdgePotential X G) (e : X.edgeSet) :
     SDiv Gᵐᵒᵖ (Quotient (edgeSetoid ψ e)) where
   sdiv := Quotient.lift₂
-    (fun x₁ x₂ ↦ _root_.MulOpposite.op (x₂.2⁻¹ * dartDiff ψ x₂.1.1 x₁.1.1 * x₁.2))
+    (fun x₁ x₂ ↦ _root_.MulOpposite.op (x₂.2⁻¹ * dartDiff ψ x₂.1.val x₁.1.val * x₁.2))
     (by
       intro x₁ x₂ y₁ y₂ hx hy
       change (edgeSetoid ψ e).r x₁ y₁ at hx
@@ -501,20 +508,20 @@ noncomputable instance instSDivEdgeStalk (ψ : EdgePotential X G) (e : X.edgeSet
       rw [hx, hy]
       have hsymm := dartDiff_symm ψ x₂.1 y₂.1
       calc
-        (dartDiff ψ x₂.1.1 y₂.1.1 * y₂.2)⁻¹ * dartDiff ψ x₂.1.1 x₁.1.1 *
-            (dartDiff ψ x₁.1.1 y₁.1.1 * y₁.2)
-          = y₂.2⁻¹ * (dartDiff ψ x₂.1.1 y₂.1.1)⁻¹ * dartDiff ψ x₂.1.1 x₁.1.1 *
-              dartDiff ψ x₁.1.1 y₁.1.1 * y₁.2 := by group
-        _ = y₂.2⁻¹ * (dartDiff ψ y₂.1.1 x₂.1.1 * dartDiff ψ x₂.1.1 x₁.1.1) *
-              dartDiff ψ x₁.1.1 y₁.1.1 * y₁.2 := by rw [hsymm]; group
-        _ = y₂.2⁻¹ * (dartDiff ψ y₂.1.1 x₁.1.1 * dartDiff ψ x₁.1.1 y₁.1.1) * y₁.2 := by
+        (dartDiff ψ x₂.1.val y₂.1.val * y₂.2)⁻¹ * dartDiff ψ x₂.1.val x₁.1.val *
+            (dartDiff ψ x₁.1.val y₁.1.val * y₁.2)
+          = y₂.2⁻¹ * (dartDiff ψ x₂.1.val y₂.1.val)⁻¹ * dartDiff ψ x₂.1.val x₁.1.val *
+              dartDiff ψ x₁.1.val y₁.1.val * y₁.2 := by group
+        _ = y₂.2⁻¹ * (dartDiff ψ y₂.1.val x₂.1.val * dartDiff ψ x₂.1.val x₁.1.val) *
+              dartDiff ψ x₁.1.val y₁.1.val * y₁.2 := by rw [hsymm]; group
+        _ = y₂.2⁻¹ * (dartDiff ψ y₂.1.val x₁.1.val * dartDiff ψ x₁.1.val y₁.1.val) * y₁.2 := by
               rw [dartDiff_trans]; group
-        _ = y₂.2⁻¹ * dartDiff ψ y₂.1.1 y₁.1.1 * y₁.2 := by rw [dartDiff_trans])
+        _ = y₂.2⁻¹ * dartDiff ψ y₂.1.val y₁.1.val * y₁.2 := by rw [dartDiff_trans])
 
 noncomputable instance instTorsorEdgeStalk (ψ : EdgePotential X G) (e : X.edgeSet) :
     _root_.Torsor Gᵐᵒᵖ (Quotient (edgeSetoid ψ e)) where
   nonempty :=
-    ⟨Quotient.mk (edgeSetoid ψ e) (dartOfMem e.1.out.1 e (Sym2.out_fst_mem e.1), 1)⟩
+    ⟨Quotient.mk (edgeSetoid ψ e) (dartOfMem e.val.out.1 e (Sym2.out_fst_mem e.val), 1)⟩
   sdiv_smul' q₁ q₂ := by
     induction q₁ using Quotient.ind with
     | _ x₁ =>
@@ -522,7 +529,7 @@ noncomputable instance instTorsorEdgeStalk (ψ : EdgePotential X G) (e : X.edgeS
       | _ x₂ =>
         apply Quotient.sound
         change (edgeSetoid ψ e).r
-          (x₂.1, x₂.2 * (x₂.2⁻¹ * dartDiff ψ x₂.1.1 x₁.1.1 * x₁.2)) x₁
+          (x₂.1, x₂.2 * (x₂.2⁻¹ * dartDiff ψ x₂.1.val x₁.1.val * x₁.2)) x₁
         rw [edgeSetoid_iff_dartDiff]
         simp [mul_assoc]
   smul_sdiv' g q := by
@@ -530,7 +537,7 @@ noncomputable instance instTorsorEdgeStalk (ψ : EdgePotential X G) (e : X.edgeS
     | h g =>
       induction q using Quotient.ind with
       | _ x =>
-        change _root_.MulOpposite.op (x.2⁻¹ * dartDiff ψ x.1.1 x.1.1 * (x.2 * g)) =
+        change _root_.MulOpposite.op (x.2⁻¹ * dartDiff ψ x.1.val x.1.val * (x.2 * g)) =
           _root_.MulOpposite.op g
         simp [dartDiff_self]
 
@@ -559,7 +566,7 @@ theorem networkTorsor_res (ψ : EdgePotential X G) (v : V) (e : X.edgeSet)
 theorem networkTorsor_res_eq_of_adj (ψ : EdgePotential X G) {u v : V} (h : X.Adj u v)
     (e : X.edgeSet) (hu : u ∈ (e : Sym2 V)) (hv : v ∈ (e : Sym2 V)) (p : G) :
     ψ.networkTorsor.res u e hu (ψ ⟨(u, v), h⟩ * p) = ψ.networkTorsor.res v e hv p := by
-  have he : e.1 = s(u, v) := (Sym2.mem_and_mem_iff h.ne).mp ⟨hu, hv⟩
+  have he : e.val = s(u, v) := (Sym2.mem_and_mem_iff h.ne).mp ⟨hu, hv⟩
   let d : X.Dart := ⟨(u, v), h⟩
   have hdu : dartOfMem u e hu = ⟨d, he.symm⟩ :=
     Subtype.ext (eq_dartOfMem_of_edge_eq hu d he.symm rfl).symm
@@ -580,20 +587,20 @@ theorem networkTorsor_res_injective (ψ : EdgePotential X G) (v : V) (e : X.edge
   have hrel := Quotient.exact hp
   rcases hrel with ⟨_, h⟩ | ⟨hsymm, _⟩
   · exact h
-  · exact False.elim ((dartOfMem v e hv).1.symm_ne hsymm.symm)
+  · exact False.elim ((dartOfMem v e hv).val.symm_ne hsymm.symm)
 
 theorem networkTorsor_edgeStalk_rightTorsorDiff (ψ : EdgePotential X G) (e : X.edgeSet)
-    (d₁ d₂ : {d : X.Dart // d.edge = e.1}) (p₁ p₂ : G) :
+    (d₁ d₂ : {d : X.Dart // d.edge = e.val}) (p₁ p₂ : G) :
     rightTorsorDiff (P := ψ.networkTorsor.edgeStalk e)
       (Quotient.mk (edgeSetoid ψ e) (d₁, p₁))
       (Quotient.mk (edgeSetoid ψ e) (d₂, p₂)) =
-      p₁⁻¹ * dartDiff ψ d₁.1 d₂.1 * p₂ := by
+      p₁⁻¹ * dartDiff ψ d₁.val d₂.val * p₂ := by
   rw [← rightTorsorDiff_rightAction
     (P := ψ.networkTorsor.edgeStalk e)
-    (Quotient.mk (edgeSetoid ψ e) (d₁, p₁)) (p₁⁻¹ * dartDiff ψ d₁.1 d₂.1 * p₂)]
+    (Quotient.mk (edgeSetoid ψ e) (d₁, p₁)) (p₁⁻¹ * dartDiff ψ d₁.val d₂.val * p₂)]
   congr 1
   apply Quotient.sound
-  change (edgeSetoid ψ e).r (d₂, p₂) (d₁, p₁ * (p₁⁻¹ * dartDiff ψ d₁.1 d₂.1 * p₂))
+  change (edgeSetoid ψ e).r (d₂, p₂) (d₁, p₁ * (p₁⁻¹ * dartDiff ψ d₁.val d₂.val * p₂))
   rw [edgeSetoid_iff_dartDiff]
   dsimp only
   rw [mul_assoc p₁⁻¹ _ p₂, mul_inv_cancel_left, ← mul_assoc, dartDiff_trans, dartDiff_self,
@@ -604,7 +611,7 @@ theorem networkTorsor_res_rightTorsorDiff_of_adj (ψ : EdgePotential X G) {u v :
     (p₁ p₂ : G) :
     rightTorsorDiff (ψ.networkTorsor.res u e hu p₁) (ψ.networkTorsor.res v e hv p₂) =
       p₁⁻¹ * ψ ⟨(u, v), h⟩ * p₂ := by
-  have he : e.1 = s(u, v) := (Sym2.mem_and_mem_iff h.ne).mp ⟨hu, hv⟩
+  have he : e.val = s(u, v) := (Sym2.mem_and_mem_iff h.ne).mp ⟨hu, hv⟩
   let d : X.Dart := ⟨(u, v), h⟩
   have hdu : dartOfMem u e hu = ⟨d, he.symm⟩ :=
     Subtype.ext (eq_dartOfMem_of_edge_eq hu d he.symm rfl).symm
@@ -627,13 +634,13 @@ synchronization solutions for `ψ`. -/
         exact networkTorsor_res_injective ψ d.fst ⟨d.edge, d.edge_mem⟩
           (Sym2.mem_mk_left d.fst d.snd) (hcomp.trans hres.symm) }
   invFun g :=
-    NetworkSheaf.Section.ofDart g.1 fun d ↦ by
+    NetworkSheaf.Section.ofDart g.val fun d ↦ by
       change ψ.networkTorsor.res d.fst ⟨d.edge, d.edge_mem⟩ (Sym2.mem_mk_left d.fst d.snd)
-        (g.1 d.fst) = ψ.networkTorsor.res d.snd ⟨d.edge, d.edge_mem⟩
-          (Sym2.mem_mk_right d.fst d.snd) (g.1 d.snd)
-      rw [g.2 d]
+        (g.val d.fst) = ψ.networkTorsor.res d.snd ⟨d.edge, d.edge_mem⟩
+          (Sym2.mem_mk_right d.fst d.snd) (g.val d.snd)
+      rw [g.property d]
       exact networkTorsor_res_eq_of_adj ψ d.adj ⟨d.edge, d.edge_mem⟩
-        (Sym2.mem_mk_left d.fst d.snd) (Sym2.mem_mk_right d.fst d.snd) (g.1 d.snd)
+        (Sym2.mem_mk_left d.fst d.snd) (Sym2.mem_mk_right d.fst d.snd) (g.val d.snd)
   left_inv s := by
     ext v
     rfl
@@ -642,18 +649,18 @@ synchronization solutions for `ψ`. -/
 @[simp]
 theorem networkTorsorSectionEquivSync_apply (ψ : EdgePotential X G)
     (s : ψ.networkTorsor.Section) (v : V) :
-    (ψ.networkTorsorSectionEquivSync s).1 v = s.val v :=
+    (ψ.networkTorsorSectionEquivSync s).val v = s.val v :=
   rfl
 
 @[simp]
 theorem networkTorsorSectionEquivSync_symm_apply (ψ : EdgePotential X G)
     (g : {g : V → G // ψ.IsSyncSolution g}) (v : V) :
-    (ψ.networkTorsorSectionEquivSync.symm g).val v = g.1 v :=
+    (ψ.networkTorsorSectionEquivSync.symm g).val v = g.val v :=
   rfl
 
 theorem nonempty_section_networkTorsor_iff (ψ : EdgePotential X G) :
     Nonempty ψ.networkTorsor.Section ↔ ψ.IsConsistent :=
-  ⟨fun ⟨s⟩ ↦ ⟨_, (ψ.networkTorsorSectionEquivSync s).2⟩,
+  ⟨fun ⟨s⟩ ↦ ⟨_, (ψ.networkTorsorSectionEquivSync s).property⟩,
     fun ⟨g, hg⟩ ↦ ⟨ψ.networkTorsorSectionEquivSync.symm ⟨g, hg⟩⟩⟩
 
 /-- Gauge transformation by `γ : V → G` induces an isomorphism of network `G`-torsors
@@ -662,29 +669,29 @@ theorem nonempty_section_networkTorsor_iff (ψ : EdgePotential X G) :
     ψ.networkTorsor.Iso (ψ.gaugeTransform γ).networkTorsor where
   equivV v := (Equiv.mulLeft (γ v)⁻¹ : G ≃ G)
   equivE e :=
-    { toFun := Quotient.map (fun x ↦ (x.1, (γ x.1.1.fst)⁻¹ * x.2)) (by
+    { toFun := Quotient.map (fun x ↦ (x.1, (γ x.1.val.fst)⁻¹ * x.2)) (by
         rintro ⟨d₁, p₁⟩ ⟨d₂, p₂⟩ (⟨rfl, rfl⟩ | ⟨hd, hp⟩)
         · exact Or.inl ⟨rfl, rfl⟩
         · dsimp only at hd hp ⊢
           refine Or.inr ⟨hd, ?_⟩
-          have hsnd : d₁.1.snd = d₂.1.fst := by
+          have hsnd : d₁.val.snd = d₂.val.fst := by
             rw [hd]
             rfl
           simp only [gaugeTransform_apply, hp, hsnd]
           group)
-      invFun := Quotient.map (fun x ↦ (x.1, γ x.1.1.fst * x.2)) (by
+      invFun := Quotient.map (fun x ↦ (x.1, γ x.1.val.fst * x.2)) (by
         rintro ⟨d₁, p₁⟩ ⟨d₂, p₂⟩ (⟨rfl, rfl⟩ | ⟨hd, hp⟩)
         · exact Or.inl ⟨rfl, rfl⟩
         · dsimp only at hd hp ⊢
           refine Or.inr ⟨hd, ?_⟩
-          have hsnd : d₁.1.snd = d₂.1.fst := by
+          have hsnd : d₁.val.snd = d₂.val.fst := by
             rw [hd]
             rfl
           simp only [gaugeTransform_apply] at hp
           calc
-            γ d₁.1.fst * p₁
-              = γ d₁.1.fst * ((γ d₁.1.fst)⁻¹ * ψ d₁.1 * γ d₁.1.snd * p₂) := by rw [hp]
-            _ = ψ d₁.1 * (γ d₂.1.fst * p₂) := by rw [hsnd]; group)
+            γ d₁.val.fst * p₁
+              = γ d₁.val.fst * ((γ d₁.val.fst)⁻¹ * ψ d₁.val * γ d₁.val.snd * p₂) := by rw [hp]
+            _ = ψ d₁.val * (γ d₂.val.fst * p₂) := by rw [hsnd]; group)
       left_inv q := by
         induction q using Quotient.ind with
         | _ x =>
@@ -711,9 +718,9 @@ theorem gaugeEquivNetworkTorsorIso_equivV (ψ : EdgePotential X G) (γ : V → G
 
 @[simp]
 theorem gaugeEquivNetworkTorsorIso_equivE (ψ : EdgePotential X G) (γ : V → G)
-    (e : X.edgeSet) (d : {d : X.Dart // d.edge = e.1}) (p : G) :
+    (e : X.edgeSet) (d : {d : X.Dart // d.edge = e.val}) (p : G) :
     (ψ.gaugeEquivNetworkTorsorIso γ).equivE e (Quotient.mk (edgeSetoid ψ e) (d, p)) =
-      Quotient.mk (edgeSetoid (ψ.gaugeTransform γ) e) (d, (γ d.1.fst)⁻¹ * p) :=
+      Quotient.mk (edgeSetoid (ψ.gaugeTransform γ) e) (d, (γ d.val.fst)⁻¹ * p) :=
   rfl
 
 /-- Two edge potentials induce isomorphic network `G`-torsors if and only if they are
@@ -759,26 +766,26 @@ section OrientedTorsor
 /-- An orientation of a simple graph `X` chooses a representative dart for every edge
 `e : X.edgeSet`. -/
 abbrev DartOrientation {V : Type u} (X : _root_.SimpleGraph V) : Type u :=
-  ∀ e : X.edgeSet, {d : X.Dart // d.edge = e.1}
+  ∀ e : X.edgeSet, {d : X.Dart // d.edge = e.val}
 
 namespace DartOrientation
 
 variable {V : Type u} {X : _root_.SimpleGraph V}
 
 theorem fst_mem (o : DartOrientation X) (e : X.edgeSet) :
-    (o e).1.fst ∈ (e : Sym2 V) := by
-  have h : (o e).1.fst ∈ (o e).1.edge := Sym2.mem_mk_left _ _
-  rwa [(o e).2] at h
+    (o e).val.fst ∈ (e : Sym2 V) := by
+  have h : (o e).val.fst ∈ (o e).val.edge := Sym2.mem_mk_left _ _
+  rwa [(o e).property] at h
 
 theorem snd_mem (o : DartOrientation X) (e : X.edgeSet) :
-    (o e).1.snd ∈ (e : Sym2 V) := by
-  have h : (o e).1.snd ∈ (o e).1.edge := Sym2.mem_mk_right _ _
-  rwa [(o e).2] at h
+    (o e).val.snd ∈ (e : Sym2 V) := by
+  have h : (o e).val.snd ∈ (o e).val.edge := Sym2.mem_mk_right _ _
+  rwa [(o e).property] at h
 
 theorem mem_iff (o : DartOrientation X) {v : V} {e : X.edgeSet} :
-    v ∈ (e : Sym2 V) ↔ v = (o e).1.fst ∨ v = (o e).1.snd := by
-  have h : v ∈ (o e).1.edge ↔ v = (o e).1.fst ∨ v = (o e).1.snd := Sym2.mem_iff
-  rwa [(o e).2] at h
+    v ∈ (e : Sym2 V) ↔ v = (o e).val.fst ∨ v = (o e).val.snd := by
+  have h : v ∈ (o e).val.edge ↔ v = (o e).val.fst ∨ v = (o e).val.snd := Sym2.mem_iff
+  rwa [(o e).property] at h
 
 end DartOrientation
 
@@ -796,13 +803,13 @@ restriction `res v e _ p := if v = (o e).1.fst then p else ψ (o e).1 * p`. -/
   edgeStalk _ := G
   res v e _ p := by
     classical
-    exact if v = (o e).1.fst then p else ψ (o e).1 * p
+    exact if v = (o e).val.fst then p else ψ (o e).val * p
   vertexTorsor _ := PaperLib.MulOpposite.instTorsorGroup G
   edgeTorsor _ := PaperLib.MulOpposite.instTorsorGroup G
   res_rightAction' v e _ p g := by
     classical
-    change (if v = (o e).1.fst then p * g else ψ (o e).1 * (p * g)) =
-      (if v = (o e).1.fst then p else ψ (o e).1 * p) * g
+    change (if v = (o e).val.fst then p * g else ψ (o e).val * (p * g)) =
+      (if v = (o e).val.fst then p else ψ (o e).val * p) * g
     split_ifs <;> simp [mul_assoc]
 
 theorem orientedNetworkTorsor_vertexStalk (ψ : EdgePotential X G) (o : DartOrientation X)
@@ -817,19 +824,19 @@ theorem orientedNetworkTorsor_edgeStalk (ψ : EdgePotential X G) (o : DartOrient
 
 @[simp]
 theorem orientedNetworkTorsor_res_fst (ψ : EdgePotential X G) (o : DartOrientation X)
-    (e : X.edgeSet) (h : (o e).1.fst ∈ (e : Sym2 V)) (p : G) :
-    (ψ.orientedNetworkTorsor o).res (o e).1.fst e h p = p := by
+    (e : X.edgeSet) (h : (o e).val.fst ∈ (e : Sym2 V)) (p : G) :
+    (ψ.orientedNetworkTorsor o).res (o e).val.fst e h p = p := by
   classical
-  change (if (o e).1.fst = (o e).1.fst then p else ψ (o e).1 * p) = p
+  change (if (o e).val.fst = (o e).val.fst then p else ψ (o e).val * p) = p
   simp
 
 @[simp]
 theorem orientedNetworkTorsor_res_snd (ψ : EdgePotential X G) (o : DartOrientation X)
-    (e : X.edgeSet) (h : (o e).1.snd ∈ (e : Sym2 V)) (p : G) :
-    (ψ.orientedNetworkTorsor o).res (o e).1.snd e h p = ψ (o e).1 * p := by
+    (e : X.edgeSet) (h : (o e).val.snd ∈ (e : Sym2 V)) (p : G) :
+    (ψ.orientedNetworkTorsor o).res (o e).val.snd e h p = ψ (o e).val * p := by
   classical
-  change (if (o e).1.snd = (o e).1.fst then p else ψ (o e).1 * p) = ψ (o e).1 * p
-  simp [(o e).1.snd_ne_fst]
+  change (if (o e).val.snd = (o e).val.fst then p else ψ (o e).val * p) = ψ (o e).val * p
+  simp [(o e).val.snd_ne_fst]
 
 /-- Canonical isomorphism between the explicit oriented network `G`-torsor
 `ψ.orientedNetworkTorsor o` and the orientation-independent network `G`-torsor
@@ -840,7 +847,7 @@ theorem orientedNetworkTorsor_res_snd (ψ : EdgePotential X G) (o : DartOrientat
   equivV _ := Equiv.refl G
   equivE e :=
     ({ toFun := fun p ↦ Quotient.mk (edgeSetoid ψ e) (o e, p)
-       invFun := Quotient.lift (fun x ↦ dartDiff ψ (o e).1 x.1.1 * x.2) (by
+       invFun := Quotient.lift (fun x ↦ dartDiff ψ (o e).val x.1.val * x.2) (by
          intro x₁ x₂ hx
          change (edgeSetoid ψ e).r x₁ x₂ at hx
          rw [edgeSetoid_iff_dartDiff] at hx
@@ -851,23 +858,23 @@ theorem orientedNetworkTorsor_res_snd (ψ : EdgePotential X G) (o : DartOrientat
          induction q using Quotient.ind with
          | _ x =>
            exact Quotient.sound
-             ((edgeSetoid_iff_dartDiff ψ e (o e, dartDiff ψ (o e).1 x.1.1 * x.2) x).mpr rfl) } :
+             ((edgeSetoid_iff_dartDiff ψ e (o e, dartDiff ψ (o e).val x.1.val * x.2) x).mpr rfl) } :
       G ≃ Quotient (edgeSetoid ψ e))
   comm' v e hv (p : G) := by
     rcases o.mem_iff.mp hv with rfl | rfl
-    · have hdart : dartOfMem (o e).1.fst e hv = o e :=
-        Subtype.ext (eq_dartOfMem_of_edge_eq hv (o e).1 (o e).2 rfl).symm
+    · have hdart : dartOfMem (o e).val.fst e hv = o e :=
+        Subtype.ext (eq_dartOfMem_of_edge_eq hv (o e).val (o e).property rfl).symm
       rw [orientedNetworkTorsor_res_fst]
       change Quotient.mk (edgeSetoid ψ e) (o e, p) =
-        Quotient.mk (edgeSetoid ψ e) (dartOfMem (o e).1.fst e hv, p)
+        Quotient.mk (edgeSetoid ψ e) (dartOfMem (o e).val.fst e hv, p)
       rw [hdart]
-    · have hdart : dartOfMem (o e).1.snd e hv =
-          ⟨(o e).1.symm, (o e).1.edge_symm.trans (o e).2⟩ :=
-        Subtype.ext (eq_dartOfMem_of_edge_eq hv (o e).1.symm
-          ((o e).1.edge_symm.trans (o e).2) rfl).symm
+    · have hdart : dartOfMem (o e).val.snd e hv =
+          ⟨(o e).val.symm, (o e).val.edge_symm.trans (o e).property⟩ :=
+        Subtype.ext (eq_dartOfMem_of_edge_eq hv (o e).val.symm
+          ((o e).val.edge_symm.trans (o e).property) rfl).symm
       rw [orientedNetworkTorsor_res_snd]
-      change Quotient.mk (edgeSetoid ψ e) (o e, ψ (o e).1 * p) =
-        Quotient.mk (edgeSetoid ψ e) (dartOfMem (o e).1.snd e hv, p)
+      change Quotient.mk (edgeSetoid ψ e) (o e, ψ (o e).val * p) =
+        Quotient.mk (edgeSetoid ψ e) (dartOfMem (o e).val.snd e hv, p)
       rw [hdart]
       exact Quotient.sound (Or.inr ⟨by simp, rfl⟩)
   equivV_rightAction' _ _ _ := rfl
@@ -892,28 +899,28 @@ vertex stalks by `p ↦ (γ v)⁻¹ * p` and on edge stalks by `p ↦ (γ (o e).
     (o : DartOrientation X) (γ : V → G) :
     (ψ.orientedNetworkTorsor o).Iso ((ψ.gaugeTransform γ).orientedNetworkTorsor o) where
   equivV v := (Equiv.mulLeft (γ v)⁻¹ : G ≃ G)
-  equivE e := (Equiv.mulLeft (γ (o e).1.fst)⁻¹ : G ≃ G)
+  equivE e := (Equiv.mulLeft (γ (o e).val.fst)⁻¹ : G ≃ G)
   comm' v e hv (p : G) := by
     rcases o.mem_iff.mp hv with rfl | rfl
-    · have hl : (ψ.orientedNetworkTorsor o).res (o e).1.fst e hv p = p :=
+    · have hl : (ψ.orientedNetworkTorsor o).res (o e).val.fst e hv p = p :=
         orientedNetworkTorsor_res_fst ψ o e hv p
-      have hr : ((ψ.gaugeTransform γ).orientedNetworkTorsor o).res (o e).1.fst e hv
-          ((Equiv.mulLeft (γ (o e).1.fst)⁻¹) p) = (Equiv.mulLeft (γ (o e).1.fst)⁻¹) p :=
+      have hr : ((ψ.gaugeTransform γ).orientedNetworkTorsor o).res (o e).val.fst e hv
+          ((Equiv.mulLeft (γ (o e).val.fst)⁻¹) p) = (Equiv.mulLeft (γ (o e).val.fst)⁻¹) p :=
         orientedNetworkTorsor_res_fst (ψ.gaugeTransform γ) o e hv _
-      exact (congrArg (Equiv.mulLeft (γ (o e).1.fst)⁻¹) hl).trans hr.symm
-    · have hl : (ψ.orientedNetworkTorsor o).res (o e).1.snd e hv p = ψ (o e).1 * p :=
+      exact (congrArg (Equiv.mulLeft (γ (o e).val.fst)⁻¹) hl).trans hr.symm
+    · have hl : (ψ.orientedNetworkTorsor o).res (o e).val.snd e hv p = ψ (o e).val * p :=
         orientedNetworkTorsor_res_snd ψ o e hv p
-      have hr : ((ψ.gaugeTransform γ).orientedNetworkTorsor o).res (o e).1.snd e hv
-          ((Equiv.mulLeft (γ (o e).1.snd)⁻¹) p) =
-          (ψ.gaugeTransform γ) (o e).1 * ((Equiv.mulLeft (γ (o e).1.snd)⁻¹) p) :=
+      have hr : ((ψ.gaugeTransform γ).orientedNetworkTorsor o).res (o e).val.snd e hv
+          ((Equiv.mulLeft (γ (o e).val.snd)⁻¹) p) =
+          (ψ.gaugeTransform γ) (o e).val * ((Equiv.mulLeft (γ (o e).val.snd)⁻¹) p) :=
         orientedNetworkTorsor_res_snd (ψ.gaugeTransform γ) o e hv _
-      have hmid : (Equiv.mulLeft (γ (o e).1.fst)⁻¹) (ψ (o e).1 * p) =
-          (ψ.gaugeTransform γ) (o e).1 * ((Equiv.mulLeft (γ (o e).1.snd)⁻¹) p) := by
+      have hmid : (Equiv.mulLeft (γ (o e).val.fst)⁻¹) (ψ (o e).val * p) =
+          (ψ.gaugeTransform γ) (o e).val * ((Equiv.mulLeft (γ (o e).val.snd)⁻¹) p) := by
         simp only [Equiv.coe_mulLeft, gaugeTransform_apply]
         group
-      exact (congrArg (Equiv.mulLeft (γ (o e).1.fst)⁻¹) hl).trans (hmid.trans hr.symm)
+      exact (congrArg (Equiv.mulLeft (γ (o e).val.fst)⁻¹) hl).trans (hmid.trans hr.symm)
   equivV_rightAction' v (p : G) g := (mul_assoc (γ v)⁻¹ p g).symm
-  equivE_rightAction' e (p : G) g := (mul_assoc (γ (o e).1.fst)⁻¹ p g).symm
+  equivE_rightAction' e (p : G) g := (mul_assoc (γ (o e).val.fst)⁻¹ p g).symm
 
 @[simp]
 theorem orientedGaugeEquivNetworkTorsorIso_equivV (ψ : EdgePotential X G)
@@ -924,7 +931,7 @@ theorem orientedGaugeEquivNetworkTorsorIso_equivV (ψ : EdgePotential X G)
 @[simp]
 theorem orientedGaugeEquivNetworkTorsorIso_equivE (ψ : EdgePotential X G)
     (o : DartOrientation X) (γ : V → G) (e : X.edgeSet) (p : G) :
-    (ψ.orientedGaugeEquivNetworkTorsorIso o γ).equivE e p = (γ (o e).1.fst)⁻¹ * p :=
+    (ψ.orientedGaugeEquivNetworkTorsorIso o γ).equivE e p = (γ (o e).val.fst)⁻¹ * p :=
   rfl
 
 /-- Canonical bijection between global sections of `ψ.orientedNetworkTorsor o` and group
@@ -937,13 +944,13 @@ synchronization solutions for `ψ`. -/
 @[simp]
 theorem orientedNetworkTorsorSectionEquivSync_apply (ψ : EdgePotential X G)
     (o : DartOrientation X) (s : (ψ.orientedNetworkTorsor o).Section) (v : V) :
-    (ψ.orientedNetworkTorsorSectionEquivSync o s).1 v = s.val v :=
+    (ψ.orientedNetworkTorsorSectionEquivSync o s).val v = s.val v :=
   rfl
 
 @[simp]
 theorem orientedNetworkTorsorSectionEquivSync_symm_apply (ψ : EdgePotential X G)
     (o : DartOrientation X) (g : {g : V → G // ψ.IsSyncSolution g}) (v : V) :
-    (ψ.orientedNetworkTorsorSectionEquivSync o |>.symm g).val v = g.1 v :=
+    (ψ.orientedNetworkTorsorSectionEquivSync o |>.symm g).val v = g.val v :=
   rfl
 
 end EdgePotential

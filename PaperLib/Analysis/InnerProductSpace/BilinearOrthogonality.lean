@@ -73,6 +73,8 @@ characterizes `(toSesqForm A).bilinNormAttainmentSet` in terms of `A.normAttainm
 * M. Jiménez Sevilla and R. Payá, *Norm attaining multilinear forms and polynomials on preduals of
   Lorentz sequence spaces*, Studia Math. **127** (1998), no. 2, 99–112,
   `doi:10.4064/sm-127-2-99-112`.
+* Saikat Roy, Tanusri Senapati, Debmalya Sain, *Orthogonality of bilinear forms and application
+  to matrices*, arXiv:2407.13713 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -101,21 +103,21 @@ variable {𝕜 X Y Z : Type*} [NontriviallyNormedField 𝕜]
 spheres `Metric.sphere (0 : X) 1 × Metric.sphere (0 : Y) 1` as a continuous map. -/
 @[expose] def restrictSphereProd (Φ : X →L[𝕜] Y →L[𝕜] Z) :
     C(Metric.sphere (0 : X) 1 × Metric.sphere (0 : Y) 1, Z) :=
-  ⟨fun p ↦ Φ p.1.1 p.2.1,
-    Φ.continuous₂.comp (continuous_subtype_val.prodMap continuous_subtype_val)⟩
+  ⟨fun p ↦ Φ p.1.val p.2.val,
+    Φ.continuous₂.comp (continuous_subtypeVal.prodMap continuous_subtypeVal)⟩
 
 /-- Definitional equality for `ContinuousLinearMap.restrictSphereProd`. -/
 theorem restrictSphereProd_def (Φ : X →L[𝕜] Y →L[𝕜] Z) :
     Φ.restrictSphereProd =
-      ⟨fun p ↦ Φ p.1.1 p.2.1,
-        Φ.continuous₂.comp (continuous_subtype_val.prodMap continuous_subtype_val)⟩ :=
+      ⟨fun p ↦ Φ p.1.val p.2.val,
+        Φ.continuous₂.comp (continuous_subtypeVal.prodMap continuous_subtypeVal)⟩ :=
   rfl
 
 /-- Evaluation of `ContinuousLinearMap.restrictSphereProd` on a pair of unit vectors. -/
 @[simp, grind =]
 theorem restrictSphereProd_apply (Φ : X →L[𝕜] Y →L[𝕜] Z)
     (p : Metric.sphere (0 : X) 1 × Metric.sphere (0 : Y) 1) :
-    Φ.restrictSphereProd p = Φ p.1.1 p.2.1 :=
+    Φ.restrictSphereProd p = Φ p.1.val p.2.val :=
   rfl
 
 /-- Restriction to the unit-sphere product distributes over addition. -/
@@ -213,9 +215,9 @@ product preserves its norm. -/
 theorem norm_restrictSphereProd (Φ : X →L[𝕜] Y →L[𝕜] Z) : ‖Φ.restrictSphereProd‖ = ‖Φ‖ := by
   refine le_antisymm ?_ ?_
   · refine (ContinuousMap.norm_le Φ.restrictSphereProd (norm_nonneg Φ)).mpr fun p ↦ ?_
-    have hp1 : ‖p.1.1‖ = 1 := mem_sphere_zero_iff_norm.mp p.1.2
-    have hp2 : ‖p.2.1‖ = 1 := mem_sphere_zero_iff_norm.mp p.2.2
-    simpa [hp1, hp2] using Φ.le_opNorm₂ p.1.1 p.2.1
+    have hp1 : ‖p.1.val‖ = 1 := mem_sphere_zero_iff_norm.mp p.1.property
+    have hp2 : ‖p.2.val‖ = 1 := mem_sphere_zero_iff_norm.mp p.2.property
+    simpa [hp1, hp2] using Φ.le_opNorm₂ p.1.val p.2.val
   · refine Φ.opNorm_le_bound₂ (norm_nonneg Φ.restrictSphereProd) fun x y ↦ ?_
     by_cases hx : x = 0
     · simp [hx]
@@ -225,14 +227,14 @@ theorem norm_restrictSphereProd (Φ : X →L[𝕜] Y →L[𝕜] Z) : ‖Φ.restr
         have hyp : 0 < ‖y‖ := norm_pos_iff.mpr hy
         let ux : Metric.sphere (0 : X) 1 := ⟨((‖x‖⁻¹ : ℝ) : 𝕜) • x, inv_norm_smul_mem_sphere hx⟩
         let uy : Metric.sphere (0 : Y) 1 := ⟨((‖y‖⁻¹ : ℝ) : 𝕜) • y, inv_norm_smul_mem_sphere hy⟩
-        have hbound : ‖Φ ux.1 uy.1‖ ≤ ‖Φ.restrictSphereProd‖ :=
+        have hbound : ‖Φ ux.val uy.val‖ ≤ ‖Φ.restrictSphereProd‖ :=
           Φ.restrictSphereProd.norm_coe_le_norm (ux, uy)
-        have hnorm_uv : ‖Φ ux.1 uy.1‖ = ‖x‖⁻¹ * (‖y‖⁻¹ * ‖Φ x y‖) := by
+        have hnorm_uv : ‖Φ ux.val uy.val‖ = ‖x‖⁻¹ * (‖y‖⁻¹ * ‖Φ x y‖) := by
           simp only [ux, uy, map_smul, smul_apply, norm_smul, RCLike.norm_ofReal,
             abs_of_pos (inv_pos.mpr hxp), abs_of_pos (inv_pos.mpr hyp)]
           ring
         calc
-          ‖Φ x y‖ = ‖Φ ux.1 uy.1‖ * ‖x‖ * ‖y‖ := by
+          ‖Φ x y‖ = ‖Φ ux.val uy.val‖ * ‖x‖ * ‖y‖ := by
             rw [hnorm_uv]
             field_simp [hxp.ne', hyp.ne']
           _ ≤ ‖Φ.restrictSphereProd‖ * ‖x‖ * ‖y‖ := by gcongr
@@ -241,10 +243,12 @@ theorem norm_restrictSphereProd (Φ : X →L[𝕜] Y →L[𝕜] Z) : ‖Φ.restr
 the underlying vectors belong to `Φ.bilinNormAttainmentSet`. -/
 theorem mem_normAttainmentSet_restrictSphereProd_iff (Φ : X →L[𝕜] Y →L[𝕜] Z)
     {p : Metric.sphere (0 : X) 1 × Metric.sphere (0 : Y) 1} :
-    p ∈ Φ.restrictSphereProd.normAttainmentSet ↔ (p.1.1, p.2.1) ∈ Φ.bilinNormAttainmentSet := by
+    p ∈ Φ.restrictSphereProd.normAttainmentSet ↔
+      (p.1.val, p.2.val) ∈ Φ.bilinNormAttainmentSet := by
   rw [ContinuousMap.mem_normAttainmentSet_iff, norm_restrictSphereProd,
     mem_bilinNormAttainmentSet_iff, restrictSphereProd_apply]
-  exact ⟨fun h ↦ ⟨mem_sphere_zero_iff_norm.mp p.1.2, mem_sphere_zero_iff_norm.mp p.2.2, h⟩,
+  exact ⟨fun h ↦ ⟨mem_sphere_zero_iff_norm.mp p.1.property,
+      mem_sphere_zero_iff_norm.mp p.2.property, h⟩,
     fun h ↦ h.2.2⟩
 
 /-- On proper nontrivial normed spaces `X` and `Y`, every continuous bilinear map
@@ -256,7 +260,7 @@ theorem bilinNormAttainmentSet_nonempty [Nontrivial X] [Nontrivial Y] (Φ : X �
   have : Nonempty (Metric.sphere (0 : X) 1) := ⟨⟨_, inv_norm_smul_mem_sphere (𝕜 := 𝕜) hx₀⟩⟩
   have : Nonempty (Metric.sphere (0 : Y) 1) := ⟨⟨_, inv_norm_smul_mem_sphere (𝕜 := 𝕜) hy₀⟩⟩
   obtain ⟨p, hp⟩ := ContinuousMap.normAttainmentSet_nonempty Φ.restrictSphereProd
-  exact ⟨(p.1.1, p.2.1), (mem_normAttainmentSet_restrictSphereProd_iff Φ).mp hp⟩
+  exact ⟨(p.1.val, p.2.val), (mem_normAttainmentSet_restrictSphereProd_iff Φ).mp hp⟩
 
 end ProperNormBridge
 

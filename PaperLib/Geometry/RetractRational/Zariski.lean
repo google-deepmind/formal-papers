@@ -36,6 +36,11 @@ subsets of affine coordinate spaces `σ → K` under standard Lean axioms:
   `MvPolynomial.isZariskiIrreducible_iff_vanishingIdeal_isPrime`,
   `MvPolynomial.IsZariskiIrreducible.isZariskiDenseIn_of_isZariskiOpenIn`,
   `MvPolynomial.isZariskiIrreducible_univ`
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,37 +100,39 @@ theorem IsAlgebraicSet.zariskiProd {k K σ τ : Type*} [Field k] [Field K] [Alge
 def zariskiProdHomeomorph {K σ τ : Type*} [TopologicalSpace K]
     (Y : Set (σ → K)) (Z : Set (τ → K)) : zariskiProd Y Z ≃ₜ Y × Z where
   toFun z :=
-    (⟨z.1 ∘ Sum.inl, (mem_zariskiProd_iff.mp z.2).1⟩,
-      ⟨z.1 ∘ Sum.inr, (mem_zariskiProd_iff.mp z.2).2⟩)
-  invFun p := ⟨Sum.elim p.1.1 p.2.1, sumElim_mem_zariskiProd_iff.mpr ⟨p.1.2, p.2.2⟩⟩
+    (⟨z.val ∘ Sum.inl, (mem_zariskiProd_iff.mp z.property).1⟩,
+      ⟨z.val ∘ Sum.inr, (mem_zariskiProd_iff.mp z.property).2⟩)
+  invFun p := ⟨Sum.elim p.1.val p.2.val, sumElim_mem_zariskiProd_iff.mpr ⟨p.1.property,
+      p.2.property⟩⟩
   left_inv _ := Subtype.ext (funext fun i ↦ by cases i <;> rfl)
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
   continuous_toFun := by
     refine Continuous.prodMk ?_ ?_
     · refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
-      exact (continuous_apply (Sum.inl i : σ ⊕ τ)).comp continuous_subtype_val
+      exact (continuous_apply (Sum.inl i : σ ⊕ τ)).comp continuous_subtypeVal
     · refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
-      exact (continuous_apply (Sum.inr i : σ ⊕ τ)).comp continuous_subtype_val
+      exact (continuous_apply (Sum.inr i : σ ⊕ τ)).comp continuous_subtypeVal
   continuous_invFun := by
     refine (continuous_pi fun i ↦ ?_).subtype_mk _
     cases i with
-    | inl a => exact (continuous_apply a).comp (continuous_subtype_val.comp continuous_fst)
-    | inr b => exact (continuous_apply b).comp (continuous_subtype_val.comp continuous_snd)
+    | inl a => exact (continuous_apply a).comp (continuous_subtypeVal.comp continuous_fst)
+    | inr b => exact (continuous_apply b).comp (continuous_subtypeVal.comp continuous_snd)
 
 /-- Forward evaluation of `MvPolynomial.zariskiProdHomeomorph`. -/
 @[simp]
 theorem zariskiProdHomeomorph_apply {K σ τ : Type*} [TopologicalSpace K]
     (Y : Set (σ → K)) (Z : Set (τ → K)) (z : zariskiProd Y Z) :
     zariskiProdHomeomorph Y Z z =
-      (⟨z.1 ∘ Sum.inl, (mem_zariskiProd_iff.mp z.2).1⟩,
-        ⟨z.1 ∘ Sum.inr, (mem_zariskiProd_iff.mp z.2).2⟩) := rfl
+      (⟨z.val ∘ Sum.inl, (mem_zariskiProd_iff.mp z.property).1⟩,
+        ⟨z.val ∘ Sum.inr, (mem_zariskiProd_iff.mp z.property).2⟩) := rfl
 
 /-- Inverse evaluation of `MvPolynomial.zariskiProdHomeomorph`. -/
 @[simp]
 theorem zariskiProdHomeomorph_symm_apply {K σ τ : Type*} [TopologicalSpace K]
     (Y : Set (σ → K)) (Z : Set (τ → K)) (p : Y × Z) :
     (zariskiProdHomeomorph Y Z).symm p =
-      ⟨Sum.elim p.1.1 p.2.1, sumElim_mem_zariskiProd_iff.mpr ⟨p.1.2, p.2.2⟩⟩ := rfl
+      ⟨Sum.elim p.1.val p.2.val, sumElim_mem_zariskiProd_iff.mpr ⟨p.1.property, p.2.property⟩⟩ :=
+          rfl
 
 end Product
 
@@ -183,7 +190,7 @@ theorem IsZariskiOpenIn.iUnion {ι : Sort*} {U : ι → Set (σ → K)} {Y : Set
 /-- A set-indexed union of sets Zariski-open in `Y` is Zariski-open in `Y`. -/
 theorem IsZariskiOpenIn.biUnion {ι : Type*} {A : Set ι} {U : ι → Set (σ → K)} {Y : Set (σ → K)}
     (hU : ∀ i ∈ A, IsZariskiOpenIn (U i) Y) : IsZariskiOpenIn (⋃ i ∈ A, U i) Y := by
-  rw [biUnion_eq_iUnion]; exact IsZariskiOpenIn.iUnion fun i ↦ hU i.1 i.2
+  rw [biUnion_eq_iUnion]; exact IsZariskiOpenIn.iUnion fun i ↦ hU i.val i.property
 
 /-- Transitivity of relative Zariski openness. -/
 theorem IsZariskiOpenIn.trans {V U Y : Set (σ → K)}
@@ -247,7 +254,7 @@ theorem IsZariskiOpenIn.isOpen_preimage_val [TopologicalSpace K] [IsTopologicalR
   obtain ⟨Ω, hΩ, rfl⟩ := hU.exists_isOpen_inter
   have hpre : (Subtype.val : Y → (σ → K)) ⁻¹' (Y ∩ Ω) = Subtype.val ⁻¹' Ω := by
     ext ⟨y, _⟩; simp
-  rw [hpre]; exact hΩ.preimage continuous_subtype_val
+  rw [hpre]; exact hΩ.preimage continuous_subtypeVal
 
 /-- A subset `Z ⊆ σ → K` is *Zariski-closed in `Y`* if `Z ⊆ Y` and `Y \ Z` is Zariski-open in
 `Y`. -/
@@ -422,9 +429,9 @@ theorem isZariskiIrreducible_iff_vanishingIdeal_isPrime {Y : Set (σ → K)} :
   · intro W₁ W₂ ⟨I₁, hI₁⟩ ⟨I₂, hI₂⟩ hsub
     by_contra hnot
     rw [not_or] at hnot
-    obtain ⟨p, hpI₁, hpV⟩ := IsConcreteLE.not_le_iff_exists.mp
+    obtain ⟨p, hpI₁, hpV⟩ := not_le_iff_exists_mem_notMem.mp
       (fun hle ↦ hnot.1 (hI₁ ▸ le_zeroLocus_iff_le_vanishingIdeal.mpr hle))
-    obtain ⟨q, hqI₂, hqV⟩ := IsConcreteLE.not_le_iff_exists.mp
+    obtain ⟨q, hqI₂, hqV⟩ := not_le_iff_exists_mem_notMem.mp
       (fun hle ↦ hnot.2 (hI₂ ▸ le_zeroLocus_iff_le_vanishingIdeal.mpr hle))
     obtain ⟨y, hyY, hy0⟩ := by
       simpa [mem_vanishingIdeal_iff] using

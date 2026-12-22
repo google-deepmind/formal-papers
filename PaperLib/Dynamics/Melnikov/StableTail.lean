@@ -41,6 +41,9 @@ and quadratic Taylor remainders from `TailKernel`, we establish:
 * N. Malhotra and S. Wiggins, *Geometric structures, lobe dynamics, and Lagrangian transport in
   flows with aperiodic time-dependence, with applications to Rossby wave flow*, J. Nonlinear Sci.
   8 (1998), 401–456.
+* Stephen Wiggins, *Lobe Dynamics, Phase-Space Transport, and Non-Adiabatic Leakage Thresholds
+  in the Nonautonomous Kerr-Cat Qubit*, arXiv:2604.24042 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -616,7 +619,7 @@ theorem exists_anchorCentered_stable_tail
       have hd := hz_dec34 ε_val a hval θ ξ₁ σ
       refine ⟨hd, ?_⟩
       have hexp1 : Real.exp (-(3 * α₀ / 4) * (σ : ℝ)) ≤ 1 :=
-        Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.2)
+        Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.val_nonneg)
       calc ‖z_cur σ‖ ≤ 2 * |ξ₁| * 1 :=
             hd.trans (mul_le_mul_of_nonneg_left hexp1 (by positivity))
         _ ≤ 2 * (r_loc / 4) * 1 :=
@@ -707,9 +710,9 @@ theorem exists_anchorCentered_stable_tail
         intro τ
         have hd := hz_dec34 0 (fun _ ↦ p₀) hval_zero 0 ξ₁_0 τ
         have hexp_le : Real.exp (-(3 * α₀ / 4) * (τ : ℝ)) ≤ Real.exp (-(α₀ / 2) * (τ : ℝ)) :=
-          Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (by linarith) τ.2)
+          Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (by linarith) τ.val_nonneg)
         have hexp1 : Real.exp (-(3 * α₀ / 4) * (τ : ℝ)) ≤ 1 :=
-          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) τ.2)
+          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) τ.val_nonneg)
         refine ⟨hd.trans (mul_le_mul (mul_le_mul_of_nonneg_left hξ₀_abs (by norm_num))
           hexp_le (Real.exp_pos _).le (by positivity)), ?_⟩
         calc ‖z₀ τ‖ ≤ 2 * |ξ₁_0| * 1 :=
@@ -901,9 +904,9 @@ theorem exists_anchorCentered_stable_tail
         intro σ
         have hd := hz_dec34 ε' a' hval' θ' ξ' σ
         have hexp_le : Real.exp (-(3 * α₀ / 4) * (σ : ℝ)) ≤ Real.exp (-(α₀ / 2) * (σ : ℝ)) :=
-          Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (by linarith) σ.2)
+          Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (by linarith) σ.val_nonneg)
         have hexp1 : Real.exp (-(3 * α₀ / 4) * (σ : ℝ)) ≤ 1 :=
-          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.2)
+          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.val_nonneg)
         refine ⟨hd.trans (mul_le_mul (mul_le_mul_of_nonneg_left hξ'_abs (by norm_num))
           hexp_le (Real.exp_pos _).le (by positivity)), ?_⟩
         calc ‖z' σ‖ ≤ 2 * |ξ'| * 1 :=
@@ -987,7 +990,7 @@ theorem exists_anchorCentered_stable_tail
         (2 * K_θ * r_ξ * ε')
         (fun σ ↦ by
           have hexp1 : Real.exp (-(α₀ / 2) * (σ : ℝ)) ≤ 1 :=
-            Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.2)
+            Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.val_nonneg)
           have hK_nn : 0 ≤ 2 * K_θ * r_ξ * ε' :=
             mul_nonneg (mul_nonneg (mul_nonneg zero_le_two hKθ_base_nn) hr_ξ_pos.le) hε'_nn
           exact ((hvθ_pt σ).trans (mul_le_mul_of_nonneg_left hexp1 hK_nn)).trans_eq (mul_one _))
@@ -1216,7 +1219,7 @@ theorem exists_anchorCentered_stable_tail
       have hz_diff_σ : ‖z₁_σ - z₀_σ‖ ≤ C_diff * (|ξ₁ - ξ₁_0| + ε_val) := by
         have hd := hpart_diff_raw ξ₁_0 hξ₁_0 σ
         have hexp1 : Real.exp (-(α₀ / 2) * (σ : ℝ)) ≤ 1 :=
-          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.2)
+          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.val_nonneg)
         have hC_nn : 0 ≤ C_diff * (|ξ₁ - ξ₁_0| + ε_val) :=
           mul_nonneg hCdiff_base_nn (add_nonneg (abs_nonneg _) hε.1)
         exact (hd.trans (mul_le_mul_of_nonneg_left hexp1 hC_nn)).trans_eq (mul_one _)
@@ -1232,7 +1235,7 @@ theorem exists_anchorCentered_stable_tail
       have hz₀_n : ‖z₀_σ‖ ≤ r_loc := by
         have hd := hz_dec34 0 (fun _ ↦ p₀) hval_zero 0 ξ₁_0 σ
         have hexp1 : Real.exp (-(3 * α₀ / 4) * (σ : ℝ)) ≤ 1 :=
-          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.2)
+          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.val_nonneg)
         have hξ₀_abs : |ξ₁_0| ≤ r_ξ := abs_le.2 hξ₁_0
         calc ‖z₀_σ‖ ≤ 2 * |ξ₁_0| * 1 :=
               hd.trans (mul_le_mul_of_nonneg_left hexp1 (by positivity))
@@ -1275,7 +1278,7 @@ theorem exists_anchorCentered_stable_tail
       have hd := hDz₀'_dec 0 1 σ
       rw [abs_one, zero_mul, add_zero, mul_one] at hd
       have hexp1 : Real.exp (-(α₀ / 2) * (σ : ℝ)) ≤ 1 :=
-        Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.2)
+        Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.val_nonneg)
       exact (hd.trans (mul_le_mul_of_nonneg_left hexp1 hCvar_base_nn)).trans_eq (mul_one _)
     have hφx_pt : ∀ σ : ℝ≥0, ‖φ_x σ‖ ≤ α₀ / 32 := fun σ ↦ by
       rw [hφx_eq σ]

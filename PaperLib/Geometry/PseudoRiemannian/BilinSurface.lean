@@ -48,6 +48,11 @@ space `V` equipped with a continuous symmetric bilinear form `B : V →L[ℝ] V 
   `PseudoEuclidean.weingarten_curvature_relations`.
 - **Non-vacuity witnesses**: `PseudoEuclidean.exists_bilinSurface_regular_weingarten_witness`,
   `PseudoEuclidean.exists_bilinSurface_degenerate_witness`.
+
+## References
+
+* Metin Gürses, Asli Pekcan, *Moving null curves and integrability*, arXiv:2401.12841 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

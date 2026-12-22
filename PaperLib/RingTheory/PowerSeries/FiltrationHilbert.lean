@@ -10,10 +10,12 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.LinearAlgebra.TensorProduct.Filtration.Basic
+public import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 
 /-!
 # Hilbert Series of Filtered Tensor Products with Polynomial Algebras
@@ -44,10 +46,9 @@ axioms.
 
 * `PowerSeries.constantCoeff_one_sub_X_pow`,
   `PowerSeries.constantCoeff_one_sub_X_pow_ne_zero`,
-  `PowerSeries.isUnit_one_sub_X_pow`,
   `PowerSeries.coeff_invOneSubPow_eq_multichoose`,
-  `PowerSeries.coe_invOneSubPow_eq_inv_one_sub_X_pow`: unit invertibility and
-  multichoose expansion of $(1 - X)^{-n}$ in `PowerSeries R`.
+  `PowerSeries.coe_invOneSubPow_eq_inv_one_sub_X_pow`: constant-coefficient and
+  multichoose expansion lemmas for $(1 - X)^{-n}$ in `PowerSeries R`.
 * `Submodule.filtrationHilbertSeries_congr`,
   `Submodule.map_filtrationHilbertSeries`: invariance of `filtrationHilbertSeries`
   under degreewise linear equivalence and pushforward along semiring homomorphisms.
@@ -78,6 +79,8 @@ axioms.
   ISBN 978-0-387-94268-1.
 * R. Fröberg, *An inequality for Hilbert series of graded algebras*, Mathematica Scandinavica 56
   (1985), 117–144, doi:10.7146/math.scand.a-12092.
+* Maritza Sirvent, Tatyana Sorokina, Nelly Villamizar, Beihui Yuan, *Multivariate polynomial
+  splines on generalized oranges*, arXiv:2307.09627 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -101,21 +104,11 @@ coefficient. -/
 theorem constantCoeff_one_sub_X_pow_ne_zero (R : Type*) [Ring R] [Nontrivial R] (n : ℕ) :
     constantCoeff ((1 - X : PowerSeries R) ^ n) ≠ 0 := by simp
 
-/-- Over any commutative ring $R$, $(1 - X)^n$ is a unit in $R\llbracket X \rrbracket$. -/
-theorem isUnit_one_sub_X_pow (R : Type*) [CommRing R] (n : ℕ) :
-    IsUnit ((1 - X : PowerSeries R) ^ n) := by
-  rw [← invOneSubPow_inv_eq_one_sub_pow]
-  exact (invOneSubPow R n)⁻¹.isUnit
-
 /-- The degree-$d$ coefficient of $(1 - X)^{-n} \in R\llbracket X \rrbracket$ is the multichoose
 number $\bigl(\!\binom{n}{d}\!\bigr)$. -/
 theorem coeff_invOneSubPow_eq_multichoose (R : Type*) [CommRing R] (n d : ℕ) :
     coeff d (invOneSubPow R n : PowerSeries R) = (n.multichoose d : R) := by
-  cases n with
-  | zero => cases d <;> simp [invOneSubPow_zero]
-  | succ r =>
-    rw [invOneSubPow_val_succ_eq_mk_add_choose, coeff_mk, Nat.multichoose_eq,
-      Nat.succ_add_sub_one, Nat.choose_symm_add]
+  rw [← mk_multichoose_eq_invOneSubPow, coeff_mk]
 
 /-- Over a field $R$, the unit $(1 - X)^{-n}$ coincides with the formal power series inverse
 $((1 - X)^n)^{-1}$. -/
@@ -224,7 +217,7 @@ theorem tensorMvPolynomialRepr_symm_single (α : σ →₀ ℕ) (m : M) :
   ext β
   by_cases h : α = β
   · subst h; simp [MvPolynomial.coeff_monomial]
-  · simp [h]
+  · simp [Ne.symm h]
 
 private def monomialSliceSubmodule (F : ℕ → Submodule K M) (d : ℕ) :
     Submodule K (M ⊗[K] MvPolynomial σ K) where
@@ -319,10 +312,10 @@ private lemma mem_boundedExpFinset_iff {n d : ℕ} {α : Fin n →₀ ℕ} :
   · rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
 
 private noncomputable def packBoundedMonomialSlices {F : ℕ → Submodule K M} (n d : ℕ)
-    (g : ∀ α : {α : Fin n →₀ ℕ // α.sum (fun _ k ↦ k) ≤ d}, F (d - α.1.sum (fun _ k ↦ k))) :
+    (g : ∀ α : {α : Fin n →₀ ℕ // α.sum (fun _ k ↦ k) ≤ d}, F (d - α.val.sum (fun _ k ↦ k))) :
     (Fin n →₀ ℕ) →₀ M :=
   Finsupp.onFinset (boundedExpFinset n d)
-    (fun α ↦ if hα : α.sum (fun _ k ↦ k) ≤ d then (g ⟨α, hα⟩).1 else 0)
+    (fun α ↦ if hα : α.sum (fun _ k ↦ k) ≤ d then (g ⟨α, hα⟩).val else 0)
     fun α hne ↦ mem_boundedExpFinset_iff.mpr <| by
       by_contra hgt
       simp [hgt] at hne
@@ -333,16 +326,16 @@ $K$-linearly isomorphic to $\prod_{|\alpha| \le d} F_{d - |\alpha|}$. -/
 noncomputable def tensorFiltrationRestrictTotalDegreeEquiv {F : ℕ → Submodule K M}
     (hF : Monotone F) (n d : ℕ) :
     TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin n) K) d ≃ₗ[K]
-      ∀ α : {α : Fin n →₀ ℕ // α.sum (fun _ k ↦ k) ≤ d}, F (d - α.1.sum (fun _ k ↦ k)) where
-  toFun z α := ⟨tensorMvPolynomialRepr (Fin n) K M z.1 α.1,
-    ((mem_tensorFiltration_restrictTotalDegree_iff_forall hF).mp z.2).2 α.1 α.2⟩
+      ∀ α : {α : Fin n →₀ ℕ // α.sum (fun _ k ↦ k) ≤ d}, F (d - α.val.sum (fun _ k ↦ k)) where
+  toFun z α := ⟨tensorMvPolynomialRepr (Fin n) K M z.val α.val,
+    ((mem_tensorFiltration_restrictTotalDegree_iff_forall hF).mp z.property).2 α.val α.property⟩
   map_add' z₁ z₂ := by ext α; simp
   map_smul' c z := by ext α; simp
   invFun g := ⟨(tensorMvPolynomialRepr (Fin n) K M).symm (packBoundedMonomialSlices n d g), by
     rw [mem_tensorFiltration_restrictTotalDegree_iff_forall hF, LinearEquiv.apply_symm_apply]
     refine ⟨fun α hgt ↦ ?_, fun α hle ↦ ?_⟩
     · simp [packBoundedMonomialSlices, not_le_of_gt hgt]
-    · simp [packBoundedMonomialSlices, hle, (g ⟨α, hle⟩).2]⟩
+    · simp [packBoundedMonomialSlices, hle, (g ⟨α, hle⟩).property]⟩
   left_inv z := by
     apply Subtype.ext
     apply (tensorMvPolynomialRepr (Fin n) K M).injective
@@ -350,11 +343,11 @@ noncomputable def tensorFiltrationRestrictTotalDegreeEquiv {F : ℕ → Submodul
     simp only [LinearEquiv.apply_symm_apply, packBoundedMonomialSlices, Finsupp.onFinset_apply]
     split_ifs with hα
     · rfl
-    · exact (((mem_tensorFiltration_restrictTotalDegree_iff_forall hF).mp z.2).1 α
+    · exact (((mem_tensorFiltration_restrictTotalDegree_iff_forall hF).mp z.property).1 α
         (not_le.mp hα)).symm
   right_inv g := by
     ext α
-    simp [packBoundedMonomialSlices, α.2]
+    simp [packBoundedMonomialSlices, α.property]
 
 /-- Coercion of `tensorFiltrationRestrictTotalDegreeEquiv` at exponent $\alpha$. -/
 theorem tensorFiltrationRestrictTotalDegreeEquiv_def {F : ℕ → Submodule K M}
@@ -362,7 +355,7 @@ theorem tensorFiltrationRestrictTotalDegreeEquiv_def {F : ℕ → Submodule K M}
     (z : TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin n) K) d)
     (α : {α : Fin n →₀ ℕ // α.sum (fun _ k ↦ k) ≤ d}) :
     (tensorFiltrationRestrictTotalDegreeEquiv hF n d z α : M) =
-      tensorMvPolynomialRepr (Fin n) K M z.1 α.1 := by
+      tensorMvPolynomialRepr (Fin n) K M z.val α.val := by
   simp [tensorFiltrationRestrictTotalDegreeEquiv]
 
 /-- Coercion of `tensorFiltrationRestrictTotalDegreeEquiv` at exponent $\alpha$. -/
@@ -372,7 +365,7 @@ theorem coe_tensorFiltrationRestrictTotalDegreeEquiv_apply {F : ℕ → Submodul
     (z : TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin n) K) d)
     (α : {α : Fin n →₀ ℕ // α.sum (fun _ k ↦ k) ≤ d}) :
     (tensorFiltrationRestrictTotalDegreeEquiv hF n d z α : M) =
-      tensorMvPolynomialRepr (Fin n) K M z.1 α.1 := by
+      tensorMvPolynomialRepr (Fin n) K M z.val α.val := by
   simp [tensorFiltrationRestrictTotalDegreeEquiv]
 
 end MonomialSlice
@@ -388,8 +381,9 @@ variable {K M : Type*} [CommSemiring K] [AddCommMonoid M] [Module K M]
 noncomputable def tensorFiltrationEvalZeroLM {F : ℕ → Submodule K M}
     (hF : Monotone F) (d : ℕ) :
     TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin 1) K) d →ₗ[K] F d where
-  toFun z := ⟨tensorMvPolynomialRepr (Fin 1) K M z.1 0, by
-    simpa using ((mem_tensorFiltration_restrictTotalDegree_iff_forall hF).mp z.2).2 0 (by simp)⟩
+  toFun z := ⟨tensorMvPolynomialRepr (Fin 1) K M z.val 0, by
+    simpa using
+      ((mem_tensorFiltration_restrictTotalDegree_iff_forall hF).mp z.property).2 0 (by simp)⟩
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
@@ -397,14 +391,14 @@ noncomputable def tensorFiltrationEvalZeroLM {F : ℕ → Submodule K M}
 theorem tensorFiltrationEvalZeroLM_def {F : ℕ → Submodule K M} (hF : Monotone F) (d : ℕ)
     (z : TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin 1) K) d) :
     (tensorFiltrationEvalZeroLM hF d z : M) =
-      tensorMvPolynomialRepr (Fin 1) K M z.1 0 := by rfl
+      tensorMvPolynomialRepr (Fin 1) K M z.val 0 := by rfl
 
 /-- Coercion of `tensorFiltrationEvalZeroLM` to $M$ equals the degree-zero monomial coordinate. -/
 @[simp, grind =]
 theorem coe_tensorFiltrationEvalZeroLM_apply {F : ℕ → Submodule K M} (hF : Monotone F)
     (d : ℕ) (z : TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin 1) K) d) :
     (tensorFiltrationEvalZeroLM hF d z : M) =
-      tensorMvPolynomialRepr (Fin 1) K M z.1 0 := by rfl
+      tensorMvPolynomialRepr (Fin 1) K M z.val 0 := by rfl
 
 /-- On a pure tensor $m \otimes p$ in the degree-$d$ filtered tensor product,
 `tensorFiltrationEvalZeroLM` evaluates $p$ at $0$ and scales $m$. -/
@@ -424,7 +418,7 @@ private lemma one_mem_restrictTotalDegree_zero :
 theorem tensorFiltrationEvalZeroLM_surjective {F : ℕ → Submodule K M} (hF : Monotone F)
     (d : ℕ) :
     Function.Surjective (tensorFiltrationEvalZeroLM hF d) := fun x ↦ by
-  refine ⟨⟨x.1 ⊗ₜ[K] 1, TauCeti.tmul_mem_tensorFiltration (Nat.add_zero d).le x.2
+  refine ⟨⟨x.val ⊗ₜ[K] 1, TauCeti.tmul_mem_tensorFiltration (Nat.add_zero d).le x.property
     one_mem_restrictTotalDegree_zero⟩, ?_⟩
   ext; simp
 
@@ -434,7 +428,7 @@ noncomputable def tensorFiltrationEvalZeroEquivZero {F : ℕ → Submodule K M}
     (hF : Monotone F) :
     TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin 1) K) 0 ≃ₗ[K] F 0 where
   toLinearMap := tensorFiltrationEvalZeroLM hF 0
-  invFun x := ⟨x.1 ⊗ₜ[K] 1, TauCeti.tmul_mem_tensorFiltration le_rfl x.2
+  invFun x := ⟨x.val ⊗ₜ[K] 1, TauCeti.tmul_mem_tensorFiltration le_rfl x.property
     one_mem_restrictTotalDegree_zero⟩
   left_inv z := by
     apply Subtype.ext; apply (tensorMvPolynomialRepr (Fin 1) K M).injective; ext α
@@ -443,9 +437,9 @@ noncomputable def tensorFiltrationEvalZeroEquivZero {F : ℕ → Submodule K M}
     · have hpos : 0 < α.sum (fun _ k ↦ k) := by
         have hne : α 0 ≠ 0 := fun h0 ↦ hα (Finsupp.ext fun i ↦ by fin_cases i; exact h0)
         rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_one]; omega
-      have hz0 := ((mem_tensorFiltration_restrictTotalDegree_iff_forall hF).mp z.2).1 α hpos
+      have hz0 := ((mem_tensorFiltration_restrictTotalDegree_iff_forall hF).mp z.property).1 α hpos
       have h10 : ((1 : MvPolynomial (Fin 1) K).coeff α) = 0 := by
-        simp [MvPolynomial.coeff_one, Ne.symm hα]
+        simp [MvPolynomial.coeff_one, hα]
       simp [hz0, h10]
   right_inv x := by ext; simp
 
@@ -468,7 +462,7 @@ private lemma add_single_zero_one_injective :
   Finsupp.ext fun i ↦ by
     rw [Subsingleton.elim i 0]
     have h0 := congrFun (congrArg DFunLike.coe h) 0
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same] at h0
+    simp only [add_apply, Finsupp.single_eq_same] at h0
     omega
 
 private lemma repr_mulRight_X_zero_zero (u : M ⊗[K] MvPolynomial (Fin 1) K) :
@@ -476,7 +470,7 @@ private lemma repr_mulRight_X_zero_zero (u : M ⊗[K] MvPolynomial (Fin 1) K) :
       (LinearMap.lTensor M (LinearMap.mulRight K (MvPolynomial.X (0 : Fin 1))) u) 0 = 0 := by
   induction u using TensorProduct.inductionOn with
   | tmul m p => simp [MvPolynomial.coeff_mul_X']
-  | add x y hx hy => rw [map_add, map_add, Finsupp.add_apply, hx, hy, add_zero]
+  | add x y hx hy => rw [map_add, map_add, add_apply, hx, hy, add_zero]
 
 private lemma repr_mulRight_X_zero_add_single (u : M ⊗[K] MvPolynomial (Fin 1) K)
     (α : Fin 1 →₀ ℕ) :
@@ -487,8 +481,8 @@ private lemma repr_mulRight_X_zero_add_single (u : M ⊗[K] MvPolynomial (Fin 1)
   induction u using TensorProduct.inductionOn with
   | tmul m p => simp [MvPolynomial.coeff_mul_X]
   | add x y hx hy =>
-    rw [LinearMap.map_add, LinearEquiv.map_add, Finsupp.add_apply, hx, hy,
-      LinearEquiv.map_add, Finsupp.add_apply]
+    rw [LinearMap.map_add, LinearEquiv.map_add, add_apply, hx, hy,
+      LinearEquiv.map_add, add_apply]
 
 /-- For $d + 1$, the kernel of `tensorFiltrationEvalZeroLM hF (d + 1)` is canonically $K$-linearly
 isomorphic to `TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin 1) K) d`, with
@@ -500,9 +494,9 @@ noncomputable def tensorFiltrationEvalZeroKerEquiv {F : ℕ → Submodule K M}
   -- Step 1: Forward map shifts monomial coordinates downward by one degree.
   toFun z := ⟨(tensorMvPolynomialRepr (Fin 1) K M).symm
       (Finsupp.lcomapDomain (R := K) (M := M) (· + Finsupp.single 0 1)
-        add_single_zero_one_injective (tensorMvPolynomialRepr (Fin 1) K M z.1.1)), by
+        add_single_zero_one_injective (tensorMvPolynomialRepr (Fin 1) K M z.val.val)), by
     rw [mem_tensorFiltration_restrictTotalDegree_iff_forall hF, LinearEquiv.apply_symm_apply]
-    have hz := (mem_tensorFiltration_restrictTotalDegree_iff_forall hF).mp z.1.2
+    have hz := (mem_tensorFiltration_restrictTotalDegree_iff_forall hF).mp z.val.property
     refine ⟨fun α hgt ↦ ?_, fun α hle ↦ ?_⟩
     · simp only [Finsupp.lcomapDomain_apply, Finsupp.comapDomain_apply]
       refine hz.1 _ ?_
@@ -517,7 +511,7 @@ noncomputable def tensorFiltrationEvalZeroKerEquiv {F : ℕ → Submodule K M}
   map_add' _ _ := by ext; simp only [Submodule.coe_add, map_add]
   map_smul' _ _ := by ext; simp only [SetLike.val_smul, map_smul, RingHom.id_apply]
   -- Step 2: Inverse map multiplies the polynomial factor on the right by X₀.
-  invFun w := ⟨⟨LinearMap.lTensor M (LinearMap.mulRight K (MvPolynomial.X (0 : Fin 1))) w.1, by
+  invFun w := ⟨⟨LinearMap.lTensor M (LinearMap.mulRight K (MvPolynomial.X (0 : Fin 1))) w.val, by
       have hmap : Submodule.map (LinearMap.lTensor M
           (LinearMap.mulRight K (MvPolynomial.X (0 : Fin 1))))
           (TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin 1) K) d) ≤
@@ -533,8 +527,8 @@ noncomputable def tensorFiltrationEvalZeroKerEquiv {F : ℕ → Submodule K M}
           rw [MvPolynomial.mem_restrictTotalDegree] at hp ⊢
           exact (MvPolynomial.totalDegree_mul _ _).trans (Nat.add_le_add hp hX1)
         exact TauCeti.tmul_mem_tensorFiltration (by omega) hx hpX
-      exact hmap (Submodule.mem_map_of_mem w.2)⟩, by
-    rw [LinearMap.mem_ker]; ext; exact repr_mulRight_X_zero_zero w.1⟩
+      exact hmap (Submodule.mem_map_of_mem w.property)⟩, by
+    rw [LinearMap.mem_ker]; ext; exact repr_mulRight_X_zero_zero w.val⟩
   -- Step 3: Verify both inverse identities in monomial coordinates.
   left_inv z := by
     apply Subtype.ext; apply Subtype.ext
@@ -544,8 +538,8 @@ noncomputable def tensorFiltrationEvalZeroKerEquiv {F : ℕ → Submodule K M}
     | zero =>
       have hαeq : α = 0 := (finOne_finsupp_eq_single α).trans (by simp [hα0])
       subst hαeq
-      have hz0 : tensorMvPolynomialRepr (Fin 1) K M z.1.1 0 = 0 :=
-        congrArg Subtype.val (LinearMap.mem_ker.mp z.2)
+      have hz0 : tensorMvPolynomialRepr (Fin 1) K M z.val.val 0 = 0 :=
+        congrArg Subtype.val (LinearMap.mem_ker.mp z.property)
       exact (repr_mulRight_X_zero_zero _).trans hz0.symm
     | succ k =>
       have hαeq : α = Finsupp.single 0 k + Finsupp.single 0 1 :=
@@ -564,8 +558,8 @@ $X_0$. -/
 theorem coe_tensorFiltrationEvalZeroKerEquiv_symm_apply {F : ℕ → Submodule K M}
     (hF : Monotone F) (d : ℕ)
     (w : TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin 1) K) d) :
-    (((tensorFiltrationEvalZeroKerEquiv hF d).symm w).1 : M ⊗[K] MvPolynomial (Fin 1) K) =
-      LinearMap.lTensor M (LinearMap.mulRight K (MvPolynomial.X (0 : Fin 1))) w.1 := by
+    (((tensorFiltrationEvalZeroKerEquiv hF d).symm w).val : M ⊗[K] MvPolynomial (Fin 1) K) =
+      LinearMap.lTensor M (LinearMap.mulRight K (MvPolynomial.X (0 : Fin 1))) w.val := by
   simp [tensorFiltrationEvalZeroKerEquiv]
 
 end EvalZeroStep
@@ -581,8 +575,8 @@ one degree. -/
 theorem coe_tensorFiltrationEvalZeroKerEquiv_apply {K M : Type*} [CommSemiring K]
     [AddCommMonoid M] [Module K M] {F : ℕ → Submodule K M} (hF : Monotone F) (d : ℕ)
     (z : LinearMap.ker (tensorFiltrationEvalZeroLM hF (d + 1))) (α : Fin 1 →₀ ℕ) :
-    tensorMvPolynomialRepr (Fin 1) K M (tensorFiltrationEvalZeroKerEquiv hF d z).1 α =
-      tensorMvPolynomialRepr (Fin 1) K M z.1.1 (α + Finsupp.single 0 1) := by
+    tensorMvPolynomialRepr (Fin 1) K M (tensorFiltrationEvalZeroKerEquiv hF d z).val α =
+      tensorMvPolynomialRepr (Fin 1) K M z.val.val (α + Finsupp.single 0 1) := by
   simp [tensorFiltrationEvalZeroKerEquiv]
 
 end PaperLib.Submodule
@@ -602,7 +596,7 @@ theorem moduleFinite_tensorFiltration_restrictTotalDegree {K M : Type*} [CommSem
     Module.Finite K
       (TauCeti.tensorFiltration F (MvPolynomial.restrictTotalDegree (Fin n) K) d) := by
   have : ∀ α : {α : Fin n →₀ ℕ // α.sum (fun _ k ↦ k) ≤ d},
-      Module.Finite K (F (d - α.1.sum (fun _ k ↦ k))) := fun _ ↦ hfin _
+      Module.Finite K (F (d - α.val.sum (fun _ k ↦ k))) := fun _ ↦ hfin _
   have : Finite {α : Fin n →₀ ℕ // α.sum (fun _ k ↦ k) ≤ d} :=
     Finite.of_equiv {α : Fin n →₀ ℕ // α.degree ≤ d}
       (Equiv.subtypeEquivRight fun α ↦ by rw [Finsupp.degree_apply, Finsupp.sum])
@@ -647,10 +641,10 @@ theorem finrank_tensorFiltration_restrictTotalDegree {F : ℕ → Submodule K M}
   let eIdx : {α : Fin n →₀ ℕ // α.sum (fun _ k ↦ k) ≤ d} ≃ boundedExpFinset n d :=
     Equiv.subtypeEquivRight fun _ ↦ mem_boundedExpFinset_iff.symm
   let ePi : (∀ α : {α : Fin n →₀ ℕ // α.sum (fun _ k ↦ k) ≤ d},
-      F (d - α.1.sum (fun _ k ↦ k))) ≃ₗ[K]
-      ∀ β : boundedExpFinset n d, F (d - β.1.sum (fun _ k ↦ k)) :=
+      F (d - α.val.sum (fun _ k ↦ k))) ≃ₗ[K]
+      ∀ β : boundedExpFinset n d, F (d - β.val.sum (fun _ k ↦ k)) :=
     LinearEquiv.piCongrLeft K
-      (fun β : boundedExpFinset n d ↦ F (d - β.1.sum (fun _ k ↦ k))) eIdx
+      (fun β : boundedExpFinset n d ↦ F (d - β.val.sum (fun _ k ↦ k))) eIdx
   rw [((tensorFiltrationRestrictTotalDegreeEquiv hF n d).trans ePi).finrank_eq,
     Module.finrank_pi_fintype, Finset.univ_eq_attach,
     Finset.sum_attach (boundedExpFinset n d)

@@ -60,6 +60,11 @@ witnesses on $\mathbb{N}$.
   `Topology.aliceWinsCardGame_zero_and_not_one_singleton_univ_nat`,
   `Topology.exists_aliceWinsSingleGame_and_bobWinsCardGame_two_nat`: duality and witnesses on
   $\mathbb{N}$.
+
+## References
+
+* Leandro F. Aurichi, Maddalena Bonanzinga, Davide Giacopello, *On some topological games
+  involving networks*, arXiv:2312.12052 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -735,21 +740,21 @@ private lemma padSubset_spec {s A : Set α} (hst : s ⊆ A) (hs : s.Finite) (hsk
   simp only [padSubset, hex, ↓reduceDIte]; exact hex.choose_spec
 
 private lemma blockIndex_lt_length {n k : ℕ} (j : Fin (n / k)) (r : Fin k) :
-    j.1 * k + r.1 < n := by
+    j.val * k + r.val < n := by
   have hk : 0 < k := Nat.zero_lt_of_lt r.isLt
-  have hj : (j.1 + 1) * k ≤ n := (Nat.le_div_iff_mul_le hk).mp (Nat.add_one_le_iff.mpr j.isLt)
+  have hj : (j.val + 1) * k ≤ n := (Nat.le_div_iff_mul_le hk).mp (Nat.add_one_le_iff.mpr j.isLt)
   calc
-    j.1 * k + r.1 < j.1 * k + k := Nat.add_lt_add_left r.isLt (j.1 * k)
-    _ = (j.1 + 1) * k := (Nat.succ_mul j.1 k).symm
+    j.val * k + r.val < j.val * k + k := Nat.add_lt_add_left r.isLt (j.val * k)
+    _ = (j.val + 1) * k := (Nat.succ_mul j.val k).symm
     _ ≤ n := hj
 
 private def rawBlocks (k : ℕ) (l : List α) : List (Set α) :=
   List.ofFn (fun j : Fin (l.length / k) ↦
-    Set.range (fun r : Fin k ↦ l[j.1 * k + r.1]'(blockIndex_lt_length j r)))
+    Set.range (fun r : Fin k ↦ l[j.val * k + r.val]'(blockIndex_lt_length j r)))
 
 private lemma rawBlocks_ofFn (k : ℕ) (b : ℕ → α) (m : ℕ) :
     rawBlocks k (List.ofFn (fun i : Fin m ↦ b i)) =
-      List.ofFn (fun j : Fin (m / k) ↦ Set.range (fun r : Fin k ↦ b (j.1 * k + r.1))) := by
+      List.ofFn (fun j : Fin (m / k) ↦ Set.range (fun r : Fin k ↦ b (j.val * k + r.val))) := by
   refine List.ext_getElem (by simp [rawBlocks]) fun idx h₁ h₂ ↦ ?_
   simp only [rawBlocks, List.getElem_ofFn]
 
@@ -768,7 +773,7 @@ private lemma scanPaddedMoves_ofFn (k : ℕ) (σ : CardGameAliceStrategy 𝒜) (
     scanPaddedMoves k σ (List.ofFn (fun j : Fin q ↦ S j)) =
       List.ofFn (fun j : Fin q ↦
         padSubset k (S j)
-          (σ.move (scanPaddedMoves k σ (List.ofFn (fun i : Fin j.1 ↦ S i))))) := by
+          (σ.move (scanPaddedMoves k σ (List.ofFn (fun i : Fin j.val ↦ S i))))) := by
   induction q with
   | zero => simp [scanPaddedMoves]
   | succ q ih =>
@@ -814,20 +819,20 @@ theorem AliceWinsCardGame.aliceWinsSingleGame (h : AliceWinsCardGame 𝒜 ℬ k)
   let σ' : SingleGameAliceStrategy 𝒜 :=
     ⟨fun l ↦ σ.move (scanPaddedMoves k σ (rawBlocks k l)), fun _ ↦ σ.move_mem _⟩
   refine ⟨σ', fun b hb hrng ↦ ?_⟩
-  let S : ℕ → Set α := fun q ↦ Set.range (fun r : Fin k ↦ b (q * k + r.1))
+  let S : ℕ → Set α := fun q ↦ Set.range (fun r : Fin k ↦ b (q * k + r.val))
   let B : ℕ → Set α := fun q ↦
     padSubset k (S q) (σ.move (scanPaddedMoves k σ (List.ofFn (fun j : Fin q ↦ S j))))
   have hscan : ∀ q, scanPaddedMoves k σ (List.ofFn (fun j : Fin q ↦ S j)) =
       List.ofFn (fun j : Fin q ↦ B j) := fun q ↦ scanPaddedMoves_ofFn k σ S q
   have hS_sub : ∀ q, S q ⊆ σ.move (List.ofFn (fun j : Fin q ↦ B j)) := by
     rintro q _ ⟨r, rfl⟩
-    have hdiv : (q * k + r.1) / k = q := by
+    have hdiv : (q * k + r.val) / k = q := by
       rw [add_comm, Nat.add_mul_div_right _ _ hk, Nat.div_eq_of_lt r.isLt, zero_add]
-    have hbm := hb (q * k + r.1)
+    have hbm := hb (q * k + r.val)
     dsimp only [σ'] at hbm
     rw [rawBlocks_ofFn] at hbm
-    have hlen : List.ofFn (fun j : Fin ((q * k + r.1) / k) ↦ S j.1) =
-        List.ofFn (fun j : Fin q ↦ S j.1) := by rw [hdiv]
+    have hlen : List.ofFn (fun j : Fin ((q * k + r.val) / k) ↦ S j.val) =
+        List.ofFn (fun j : Fin q ↦ S j.val) := by rw [hdiv]
     rwa [hlen, hscan q] at hbm
   have hB_spec : ∀ q, S q ⊆ B q ∧ B q ⊆ σ.move (List.ofFn (fun j : Fin q ↦ B j)) ∧
       (B q).Finite ∧ (B q).ncard = k := fun q ↦ by
@@ -841,7 +846,7 @@ theorem AliceWinsCardGame.aliceWinsSingleGame (h : AliceWinsCardGame 𝒜 ℬ k)
     rintro _ ⟨m, rfl⟩
     let q := m / k
     let r : Fin k := ⟨m % k, Nat.mod_lt m hk⟩
-    have hm : q * k + r.1 = m := by dsimp only [q, r]; rw [mul_comm]; exact Nat.div_add_mod m k
+    have hm : q * k + r.val = m := by dsimp only [q, r]; rw [mul_comm]; exact Nat.div_add_mod m k
     exact mem_iUnion.mpr ⟨q, (hB_spec q).1 ⟨r, congrArg b hm⟩⟩
   exact hσ B (fun q ↦ ⟨(hB_spec q).2.1, (hB_spec q).2.2.1, (hB_spec q).2.2.2⟩)
     (hup hrange_sub hrng)

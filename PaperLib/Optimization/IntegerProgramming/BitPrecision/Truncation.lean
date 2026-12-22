@@ -56,6 +56,9 @@ vector liftings, and worst-case extremal witnesses.
 - M. Grötschel, L. Lovász, and A. Schrijver, *Geometric Algorithms and Combinatorial Optimization*,
   Springer, 1993, doi:10.1007/978-3-642-78240-4.
 - A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*, Springer, 2003.
+* Dominik Kuzinowicz, Paweł Lichocki, Gioni Mexi, Marc E. Pfetsch, Sebastian Pokutta, et al.,
+  *Objective Coefficient Rounding and Almost Symmetries in Binary Programs*, arXiv:2512.10507
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

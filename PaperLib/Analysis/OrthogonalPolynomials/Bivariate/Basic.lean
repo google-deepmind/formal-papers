@@ -59,9 +59,14 @@ systems on measurable planar domains `Ω ⊆ ℝ × ℝ` with respect to nonnega
 
 Standard bivariate orthogonal polynomial framework (Dunkl–Xu, Ch. 3; Branquinho–Foulquié
 Moreno–Pérez, Section 2).
+
+## References
+
+* Amílcar Branquinho, Ana Foulquié Moreno, Teresa E. Pérez, *Quadratic decomposition of
+  bivariate orthogonal polynomials*, arXiv:2202.09575 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open Finset MeasureTheory MvPolynomial
@@ -82,20 +87,21 @@ private lemma restrictTotalDegree_mono_biv {R : Type*} [CommSemiring R] {m n : �
 section BivariateMonomialBasis
 
 /-- Canonical degree-`n` bivariate monomial vector `[X₀^n, X₀^(n-1) X₁, ..., X₁^n]`. -/
-def bivariateXVec (R : Type*) [CommSemiring R] (n : ℕ) : Fin (n + 1) → MvPolynomial (Fin 2) R :=
-  fun j ↦ X 0 ^ (n - j.1) * X 1 ^ j.1
+@[expose] def bivariateXVec (R : Type*) [CommSemiring R] (n : ℕ) :
+    Fin (n + 1) → MvPolynomial (Fin 2) R :=
+  fun j ↦ X 0 ^ (n - j.val) * X 1 ^ j.val
 
 theorem bivariateXVec_def (R : Type*) [CommSemiring R] (n : ℕ) :
-    bivariateXVec R n = fun j ↦ X 0 ^ (n - j.1) * X 1 ^ j.1 := rfl
+    bivariateXVec R n = fun j ↦ X 0 ^ (n - j.val) * X 1 ^ j.val := rfl
 
 @[simp, grind =] theorem bivariateXVec_apply {R : Type*} [CommSemiring R] (n : ℕ)
-    (j : Fin (n + 1)) : bivariateXVec R n j = X 0 ^ (n - j.1) * X 1 ^ j.1 := rfl
+    (j : Fin (n + 1)) : bivariateXVec R n j = X 0 ^ (n - j.val) * X 1 ^ j.val := rfl
 
 /-- At degree `0`, `bivariateXVec R 0 0 = 1`. -/
 theorem bivariateXVec_zero {R : Type*} [CommSemiring R] : bivariateXVec R 0 0 = 1 := by simp
 
 private def bivarExp (n : ℕ) (j : Fin (n + 1)) : Fin 2 →₀ ℕ :=
-  Finsupp.single 0 (n - j.1) + Finsupp.single 1 j.1
+  Finsupp.single 0 (n - j.val) + Finsupp.single 1 j.val
 
 private lemma bivarExp_sum (n : ℕ) (j : Fin (n + 1)) : (bivarExp n j).sum (fun _ e ↦ e) = n := by
   rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]; simp [bivarExp]; omega
@@ -103,8 +109,8 @@ private lemma bivarExp_sum (n : ℕ) (j : Fin (n + 1)) : (bivarExp n j).sum (fun
 private lemma bivarExp_injective :
     Function.Injective (fun p : (m : ℕ) × Fin (m + 1) ↦ bivarExp p.1 p.2) := by
   rintro ⟨m₁, j₁⟩ ⟨m₂, j₂⟩ h
-  have h0 : m₁ - j₁.1 = m₂ - j₂.1 := by simpa [bivarExp] using congrArg (fun f ↦ f 0) h
-  have h1 : j₁.1 = j₂.1 := by simpa [bivarExp] using congrArg (fun f ↦ f 1) h
+  have h0 : m₁ - j₁.val = m₂ - j₂.val := by simpa [bivarExp] using congrArg (fun f ↦ f 0) h
+  have h1 : j₁.val = j₂.val := by simpa [bivarExp] using congrArg (fun f ↦ f 1) h
   have hm : m₁ = m₂ := by omega
   subst hm; congr 1; exact Fin.ext h1
 
@@ -118,13 +124,14 @@ private lemma coeff_bivariateXVec_bivarExp {R : Type*} [CommSemiring R] (n : ℕ
     (bivariateXVec R n j).coeff (bivarExp n k) = if j = k then 1 else 0 := by
   classical
   rw [bivariateXVec_eq_bivarExp, coeff_monomial]
-  have heq : bivarExp n j = bivarExp n k ↔ j = k :=
-    ⟨fun h ↦ by simpa using bivarExp_injective (a₁ := ⟨n, j⟩) (a₂ := ⟨n, k⟩) h, fun h ↦ by rw [h]⟩
+  have heq : bivarExp n k = bivarExp n j ↔ j = k :=
+    ⟨fun h ↦ by simpa using bivarExp_injective (a₁ := ⟨n, j⟩) (a₂ := ⟨n, k⟩) h.symm,
+      fun h ↦ by rw [h]⟩
   simp [heq]
 
 /-- Each `bivariateXVec R n j` equals `monomial (single 0 (n - j.1) + single 1 j.1) 1`. -/
 theorem bivariateXVec_eq_monomial {R : Type*} [CommSemiring R] (n : ℕ) (j : Fin (n + 1)) :
-    bivariateXVec R n j = monomial (Finsupp.single 0 (n - j.1) + Finsupp.single 1 j.1) 1 :=
+    bivariateXVec R n j = monomial (Finsupp.single 0 (n - j.val) + Finsupp.single 1 j.val) 1 :=
   bivariateXVec_eq_bivarExp n j
 
 /-- Over any commutative semiring, `(bivariateXVec R n j).totalDegree ≤ n`. -/
@@ -164,29 +171,29 @@ end BivariateMonomialBasis
 
 section BivariateShiftMatrices
 /-- Shift matrix `L_{n,1}` of size `(n + 1) × (n + 2)` with `1` at `i.1 = j.1`. -/
-def bivariateShiftMat₁ (R : Type*) [Semiring R] (n : ℕ) :
-    Matrix (Fin (n + 1)) (Fin (n + 2)) R := Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+@[expose] def bivariateShiftMat₁ (R : Type*) [Semiring R] (n : ℕ) :
+    Matrix (Fin (n + 1)) (Fin (n + 2)) R := Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
 
 theorem bivariateShiftMat₁_def (R : Type*) [Semiring R] (n : ℕ) :
-    bivariateShiftMat₁ R n = Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0 := rfl
+    bivariateShiftMat₁ R n = Matrix.of fun i j ↦ if i.val = j.val then 1 else 0 := rfl
 
 @[simp, grind =] theorem bivariateShiftMat₁_apply {R : Type*} [Semiring R] (n : ℕ)
     (i : Fin (n + 1)) (j : Fin (n + 2)) :
-    bivariateShiftMat₁ R n i j = if i.1 = j.1 then 1 else 0 := rfl
+    bivariateShiftMat₁ R n i j = if i.val = j.val then 1 else 0 := rfl
 
 /-- Shift matrix `L_{n,2}` of size `(n + 1) × (n + 2)` with `1` at `i.1 + 1 = j.1`. -/
-def bivariateShiftMat₂ (R : Type*) [Semiring R] (n : ℕ) :
-    Matrix (Fin (n + 1)) (Fin (n + 2)) R := Matrix.of fun i j ↦ if i.1 + 1 = j.1 then 1 else 0
+@[expose] def bivariateShiftMat₂ (R : Type*) [Semiring R] (n : ℕ) :
+    Matrix (Fin (n + 1)) (Fin (n + 2)) R := Matrix.of fun i j ↦ if i.val + 1 = j.val then 1 else 0
 
 theorem bivariateShiftMat₂_def (R : Type*) [Semiring R] (n : ℕ) :
-    bivariateShiftMat₂ R n = Matrix.of fun i j ↦ if i.1 + 1 = j.1 then 1 else 0 := rfl
+    bivariateShiftMat₂ R n = Matrix.of fun i j ↦ if i.val + 1 = j.val then 1 else 0 := rfl
 
 @[simp, grind =] theorem bivariateShiftMat₂_apply {R : Type*} [Semiring R] (n : ℕ)
     (i : Fin (n + 1)) (j : Fin (n + 2)) :
-    bivariateShiftMat₂ R n i j = if i.1 + 1 = j.1 then 1 else 0 := rfl
+    bivariateShiftMat₂ R n i j = if i.val + 1 = j.val then 1 else 0 := rfl
 
 /-- Unified coordinate shift matrix `L_{n,k}` (`k = 0` gives `L_{n,1}`, `k = 1` gives `L_{n,2}`). -/
-def bivariateShiftMat (R : Type*) [Semiring R] (k : Fin 2) (n : ℕ) :
+@[expose] def bivariateShiftMat (R : Type*) [Semiring R] (k : Fin 2) (n : ℕ) :
     Matrix (Fin (n + 1)) (Fin (n + 2)) R :=
   if k = 0 then bivariateShiftMat₁ R n else bivariateShiftMat₂ R n
 
@@ -202,7 +209,7 @@ theorem bivariateShiftMat_def (R : Type*) [Semiring R] (k : Fin 2) (n : ℕ) :
 
 theorem bivariateShiftMat_apply {R : Type*} [Semiring R] (k : Fin 2) (n : ℕ)
     (i : Fin (n + 1)) (j : Fin (n + 2)) : bivariateShiftMat R k n i j =
-      if k = 0 then (if i.1 = j.1 then 1 else 0) else (if i.1 + 1 = j.1 then 1 else 0) := by
+      if k = 0 then (if i.val = j.val then 1 else 0) else (if i.val + 1 = j.val then 1 else 0) := by
   fin_cases k <;> simp
 
 /-- Right-pseudoinverse identity `L_{n,1} * L_{n,1}ᵀ = 1`. -/
@@ -211,7 +218,7 @@ theorem bivariateShiftMat_apply {R : Type*} [Semiring R] (k : Fin 2) (n : ℕ)
   classical
   ext i k; rw [Matrix.mul_apply, Finset.sum_eq_single i.castSucc]
   · simp [Matrix.one_apply, Fin.ext_iff, eq_comm]
-  · intro j _ hj; simp [show i.1 ≠ j.1 from fun h ↦ hj (Fin.ext h.symm)]
+  · intro j _ hj; simp [show i.val ≠ j.val from fun h ↦ hj (Fin.ext h.symm)]
   · simp
 
 /-- Right-pseudoinverse identity `L_{n,2} * L_{n,2}ᵀ = 1`. -/
@@ -220,7 +227,7 @@ theorem bivariateShiftMat_apply {R : Type*} [Semiring R] (k : Fin 2) (n : ℕ)
   classical
   ext i k; rw [Matrix.mul_apply, Finset.sum_eq_single i.succ]
   · simp [Matrix.one_apply, Fin.ext_iff, eq_comm]
-  · intro j _ hj; simp [show i.1 + 1 ≠ j.1 from fun h ↦ hj (Fin.ext h.symm)]
+  · intro j _ hj; simp [show i.val + 1 ≠ j.val from fun h ↦ hj (Fin.ext h.symm)]
   · simp
 
 /-- Right-pseudoinverse identity `L_{n,k} * L_{n,k}ᵀ = 1` for `k : Fin 2`. -/
@@ -244,8 +251,8 @@ theorem bivariateShiftMat₁_mulVec_bivariateXVec (R : Type*) [CommSemiring R] (
   ext i; rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single i.castSucc]
   · simp only [Matrix.map_apply, bivariateShiftMat₁_apply, Fin.val_castSucc, ↓reduceIte,
       map_one, one_mul, bivariateXVec_apply]
-    rw [show n + 1 - i.1 = (n - i.1) + 1 by omega, pow_succ', mul_assoc]
-  · intro j _ hj; simp [show i.1 ≠ j.1 from fun h ↦ hj (Fin.ext h.symm)]
+    rw [show n + 1 - i.val = (n - i.val) + 1 by omega, pow_succ', mul_assoc]
+  · intro j _ hj; simp [show i.val ≠ j.val from fun h ↦ hj (Fin.ext h.symm)]
   · simp
 
 /-- Multiplication by the second variable: `L_{n,2} *ᵥ 𝕏_{n+1} = X₁ * 𝕏_n`. -/
@@ -255,8 +262,8 @@ theorem bivariateShiftMat₂_mulVec_bivariateXVec (R : Type*) [CommSemiring R] (
   ext i; rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single i.succ]
   · simp only [Matrix.map_apply, bivariateShiftMat₂_apply, Fin.val_succ, ↓reduceIte,
       map_one, one_mul, bivariateXVec_apply]
-    rw [show n + 1 - (i.1 + 1) = n - i.1 by omega, pow_succ', mul_left_comm]
-  · intro j _ hj; simp [show i.1 + 1 ≠ j.1 from fun h ↦ hj (Fin.ext h.symm)]
+    rw [show n + 1 - (i.val + 1) = n - i.val by omega, pow_succ', mul_left_comm]
+  · intro j _ hj; simp [show i.val + 1 ≠ j.val from fun h ↦ hj (Fin.ext h.symm)]
   · simp
 
 /-- Unified coordinate multiplication: `L_{n,k} *ᵥ 𝕏_{n+1} = X_k * 𝕏_n` for `k : Fin 2`. -/
@@ -272,7 +279,7 @@ section BivariateMonicPS
 /-- A family `P : ∀ n : ℕ, Fin (n + 1) → MvPolynomial (Fin 2) R` is a **bivariate monic
 polynomial system** if `P 0 0 = 1` and `P (n + 1) k - bivariateXVec R (n + 1) k` has total
 degree at most `n`. -/
-def IsBivariateMonicPS {R : Type*} [CommRing R]
+@[expose] def IsBivariateMonicPS {R : Type*} [CommRing R]
     (P : ∀ n : ℕ, Fin (n + 1) → MvPolynomial (Fin 2) R) : Prop :=
   P 0 0 = 1 ∧ ∀ n : ℕ, ∀ k : Fin (n + 2),
     P (n + 1) k - bivariateXVec R (n + 1) k ∈ restrictTotalDegree (Fin 2) R n
@@ -356,7 +363,6 @@ private lemma sub_sum_bivariateXVec_mem_restrictTotalDegree {d : ℕ} {p : MvPol
     p - ∑ k : Fin (d + 2), C (p.coeff (bivarExp (d + 1) k)) * bivariateXVec R (d + 1) k ∈
       restrictTotalDegree (Fin 2) R d := by
   classical
-  let a : Fin (d + 2) → R := fun k ↦ p.coeff (bivarExp (d + 1) k)
   rw [mem_restrictTotalDegree_biv, totalDegree, Finset.sup_le_iff]; intro s hs; by_contra! hgt
   have hsum_le : s.sum (fun _ e ↦ e) ≤ d + 1 := by
     rcases Finset.mem_union.mp (MvPolynomial.support_sub (Fin 2) p _ hs) with hsp | hsx
@@ -376,9 +382,12 @@ private lemma sub_sum_bivariateXVec_mem_restrictTotalDegree {d : ℕ} {p : MvPol
       simp [bivarExp, k₀]; omega
     · simp [bivarExp, k₀]
   have hcoeff :
-      (∑ k : Fin (d + 2), C (a k) * bivariateXVec R (d + 1) k).coeff s = p.coeff s := by
+      (∑ k : Fin (d + 2), C (p.coeff (bivarExp (d + 1) k)) * bivariateXVec R (d + 1) k).coeff s =
+        p.coeff s := by
     rw [hs_eq, coeff_sum_bivariateXVec]
-  rw [mem_support_iff, coeff_sub, hcoeff, sub_self] at hs; exact hs rfl
+  rw [mem_support_iff, DFunLike.congr_fun (AddMonoidAlgebra.coeff_sub _ _) s, sub_apply,
+    hcoeff, sub_self] at hs
+  exact hs rfl
 
 /-- Every polynomial of total degree at most `d` is an `R`-linear combination of `P m k` for
 `m ≤ d` and `k : Fin (m + 1)`. -/
@@ -404,11 +413,11 @@ theorem IsBivariateMonicPS.exists_sum_repr
           rw [← smul_eq_C_mul]
           exact Submodule.smul_mem _ (a k) (hP.sub_mem_restrictTotalDegree d k))
     obtain ⟨c', hc'⟩ := ih hq_mem
-    refine ⟨fun m k ↦ if h : m = d + 1 then a ⟨k.1, by omega⟩ else c' m k, ?_⟩
+    refine ⟨fun m k ↦ if h : m = d + 1 then a ⟨k.val, by omega⟩ else c' m k, ?_⟩
     rw [Finset.sum_range_succ, show ∑ m ∈ Finset.range (d + 1), ∑ k : Fin (m + 1),
-        C (if h : m = d + 1 then a ⟨k.1, by omega⟩ else c' m k) * P m k = q by
+        C (if h : m = d + 1 then a ⟨k.val, by omega⟩ else c' m k) * P m k = q by
       rw [hc']; exact Finset.sum_congr rfl fun m hm ↦ by simp [(Finset.mem_range.mp hm).ne],
-      show ∑ k : Fin (d + 2), C (if h : d + 1 = d + 1 then a ⟨k.1, by omega⟩ else c' (d + 1) k) *
+      show ∑ k : Fin (d + 2), C (if h : d + 1 = d + 1 then a ⟨k.val, by omega⟩ else c' (d + 1) k) *
         P (d + 1) k = ∑ k : Fin (d + 2), C (a k) * P (d + 1) k from
       Finset.sum_congr rfl fun k _ ↦ by simp only [↓reduceDIte]]
     simp [q]
@@ -442,7 +451,7 @@ theorem IsBivariateMonicPS.leading_linearComb_ne_zero
     {n : ℕ} {c : Fin (n + 1) → R} (hc : c ≠ 0) : ∑ k : Fin (n + 1), C (c k) * P n k ≠ 0 := by
   obtain ⟨k₀, hk₀⟩ := Function.ne_iff.mp hc; intro hz
   have hcoeff := coeff_bivarExp_linearComb hP c k₀
-  rw [hz] at hcoeff; simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+  rw [hz] at hcoeff; simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
   exact hk₀ hcoeff.symm
 
 /-- Any nonzero linear combination of `P n` has total degree `n`. -/
@@ -515,6 +524,43 @@ theorem IsBivariateMonicPS.linearIndependent_level
     {P : ∀ m : ℕ, Fin (m + 1) → MvPolynomial (Fin 2) R} (hP : IsBivariateMonicPS P) (n : ℕ) :
     LinearIndependent R (P n) :=
   hP.linearIndependent.comp (fun k ↦ ⟨n, k⟩) fun _ _ h ↦ by simpa using h
+
+/-- Top-degree cancellation under coordinate shifts for a bivariate monic PS: for any `k : Fin 2`,
+`n : ℕ`, and `i : Fin (n + 1)`, `X k * P n i - ((bivariateShiftMat R k n).map C *ᵥ P (n + 1)) i`
+lies in `restrictTotalDegree (Fin 2) R n`. -/
+theorem IsBivariateMonicPS.X_mul_sub_bivariateShiftMat_mulVec_mem
+    {P : ∀ m : ℕ, Fin (m + 1) → MvPolynomial (Fin 2) R} (hP : IsBivariateMonicPS P)
+    (k : Fin 2) (n : ℕ) (i : Fin (n + 1)) :
+    X k * P n i - (((bivariateShiftMat R k n).map C) *ᵥ P (n + 1)) i ∈
+      restrictTotalDegree (Fin 2) R n := by
+  have hshift :
+      (((bivariateShiftMat R k n).map C) *ᵥ bivariateXVec R (n + 1)) i =
+        X k * bivariateXVec R n i :=
+    congrFun (bivariateShiftMat_mulVec_bivariateXVec R k n) i
+  have hsplit :
+      X k * P n i - (((bivariateShiftMat R k n).map C) *ᵥ P (n + 1)) i =
+        X k * (P n i - bivariateXVec R n i) -
+          (((bivariateShiftMat R k n).map C) *ᵥ
+            fun j ↦ P (n + 1) j - bivariateXVec R (n + 1) j) i := by
+    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, mul_sub, Finset.sum_sub_distrib]
+    rw [← hshift]
+    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply]
+    ring
+  rw [hsplit]
+  refine Submodule.sub_mem _ ?_ ?_
+  · cases n with
+    | zero =>
+      rw [Fin.eq_zero i, isBivariateMonicPS_zero hP, bivariateXVec_zero, sub_self, mul_zero]
+      exact Submodule.zero_mem _
+    | succ m =>
+      rw [mem_restrictTotalDegree_biv]
+      have hdeg := mem_restrictTotalDegree_biv.1 (hP.sub_mem_restrictTotalDegree m i)
+      exact (totalDegree_mul _ _).trans (by
+        have hX : (X k : MvPolynomial (Fin 2) R).totalDegree ≤ 1 := by
+          rw [X]; exact (totalDegree_monomial_le _ _).trans (by simp)
+        omega)
+  · simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, ← smul_eq_C_mul]
+    exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hP.sub_mem_restrictTotalDegree n j)
 end BivariateMonicPS
 
 /-! ### 3. Evaluation, Weighted Inner Products, Weights, and Bivariate MOPS -/
@@ -522,7 +568,8 @@ end BivariateMonicPS
 section EvalAndInner
 
 /-- Evaluate a real bivariate polynomial `p : MvPolynomial (Fin 2) ℝ` at `z : ℝ × ℝ`. -/
-def eval2Prod (p : MvPolynomial (Fin 2) ℝ) (z : ℝ × ℝ) : ℝ := MvPolynomial.eval ![z.1, z.2] p
+@[expose] def eval2Prod (p : MvPolynomial (Fin 2) ℝ) (z : ℝ × ℝ) : ℝ :=
+  MvPolynomial.eval ![z.1, z.2] p
 
 theorem eval2Prod_def (p : MvPolynomial (Fin 2) ℝ) (z : ℝ × ℝ) :
     eval2Prod p z = MvPolynomial.eval ![z.1, z.2] p := rfl
@@ -572,7 +619,7 @@ theorem measurable_eval2Prod (p : MvPolynomial (Fin 2) ℝ) : Measurable (eval2P
   (continuous_eval2Prod p).measurable
 
 /-- Weighted `L²(Ω, W)` inner product of two real bivariate polynomials. -/
-def bivariateInner (Ω : Set (ℝ × ℝ)) (W : ℝ × ℝ → ℝ) (p q : MvPolynomial (Fin 2) ℝ) : ℝ :=
+@[expose] def bivariateInner (Ω : Set (ℝ × ℝ)) (W : ℝ × ℝ → ℝ) (p q : MvPolynomial (Fin 2) ℝ) : ℝ :=
   ∫ z in Ω, eval2Prod p z * eval2Prod q z * W z
 
 theorem bivariateInner_def (Ω : Set (ℝ × ℝ)) (W : ℝ × ℝ → ℝ) (p q : MvPolynomial (Fin 2) ℝ) :
@@ -624,7 +671,7 @@ private lemma bivariateInner_sum_left_of_integrableOn {Ω : Set (ℝ × ℝ)} {W
     integral_finsetSum s hf]
 
 /-- Gram matrix of bivariate inner products between finite polynomial vectors `v` and `w`. -/
-def bivariateGram (Ω : Set (ℝ × ℝ)) (W : ℝ × ℝ → ℝ) {r s : ℕ}
+@[expose] def bivariateGram (Ω : Set (ℝ × ℝ)) (W : ℝ × ℝ → ℝ) {r s : ℕ}
     (v : Fin r → MvPolynomial (Fin 2) ℝ) (w : Fin s → MvPolynomial (Fin 2) ℝ) :
     Matrix (Fin r) (Fin s) ℝ := Matrix.of fun i j ↦ bivariateInner Ω W (v i) (w j)
 
@@ -1059,7 +1106,7 @@ theorem exists_isBivariateMonicOPS {Ω : Set (ℝ × ℝ)} {W : ℝ × ℝ → �
     refine exists_ortho_lift hW m _ (fun a ↦ (b a : MvPolynomial (Fin 2) ℝ))
       (b.linearIndependent.map' (restrictTotalDegree (Fin 2) ℝ m).subtype
         (Submodule.ker_subtype _))
-      (fun a ↦ (b a).2) (fun q hq ↦ ⟨fun a ↦ b.repr ⟨q, hq⟩ a, ?_⟩) k
+      (fun a ↦ (b a).property) (fun q hq ↦ ⟨fun a ↦ b.repr ⟨q, hq⟩ a, ?_⟩) k
     have hrep := congrArg Subtype.val (b.sum_repr ⟨q, hq⟩)
     rw [Submodule.coe_sum] at hrep
     simp only [SetLike.val_smul] at hrep

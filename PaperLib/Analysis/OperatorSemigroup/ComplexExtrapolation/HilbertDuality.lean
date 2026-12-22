@@ -47,6 +47,11 @@ dual-pairing witnesses on $\ell^2(\mathbb{N}, \mathbb{C})$.
   `OperatorSemigroup.ofLpComplexMultiplication_complexAdjointGenerator_single`,
   `OperatorSemigroup.exists_lp_two_parabolic_complex_extrapolation_witness`,
   `OperatorSemigroup.exists_lp_two_oscillatory_complex_extrapolation_witness`.
+
+## References
+
+* B. Shklyar, *On Zero Controllability of Evolution Equations*, arXiv:0906.3303 (2009) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -207,7 +212,7 @@ theorem isClosed_complexAdjointGenerator (S : StronglyContinuousSemigroup X)
 `(R(μ, A_ℂ))†` inverts `star μ • I - A*`. -/
 theorem isResolventAt_complexAdjointGenerator_adjoint_resolvent
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear) {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
     LinearPMap.IsResolventAt (S.complexAdjointGenerator hS) (star μ)
       (LinearPMap.resolvent (S.complexGenerator hS) μ).adjoint := by
   set R : X →L[ℂ] X := LinearPMap.resolvent (S.complexGenerator hS) μ
@@ -231,14 +236,14 @@ theorem isResolventAt_complexAdjointGenerator_adjoint_resolvent
 /-- Every `μ ∈ ρ(A_ℂ)` has `star μ ∈ ρ(A*)`. -/
 theorem mem_resolventSet_complexAdjointGenerator_of_mem (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
-    star μ ∈ LinearPMap.resolventSet (S.complexAdjointGenerator hS) :=
-  (S.isResolventAt_complexAdjointGenerator_adjoint_resolvent hS hμ).mem_resolventSet
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
+    star μ ∈ LinearPMap.continuousResolventSet (S.complexAdjointGenerator hS) :=
+  (S.isResolventAt_complexAdjointGenerator_adjoint_resolvent hS hμ).mem_continuousResolventSet
 
 /-- For every `μ ∈ ρ(A_ℂ)`, `R(star μ, A*) = R(μ, A_ℂ)†`. -/
 theorem resolvent_complexAdjointGenerator_eq_adjoint (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
     LinearPMap.resolvent (S.complexAdjointGenerator hS) (star μ) =
       (LinearPMap.resolvent (S.complexGenerator hS) μ).adjoint :=
   LinearPMap.resolvent_eq_of_isResolventAt
@@ -272,7 +277,7 @@ theorem inner_apply_eq_exp_mul_of_adjoint_eigenvector (S : StronglyContinuousSem
     intro y
     let y0 : X := (y : X)
     have hyR : y0 ∈ S.domain :=
-      (S.mem_complexDomain_iff hS _).mp ((S.complexGenerator_domain hS) ▸ y.2)
+      (S.mem_complexDomain_iff hS _).mp ((S.complexGenerator_domain hS) ▸ y.property)
     let g : ℝ → ℂ := fun s ↦ ⟪(ψ : X), S.realOperator s y0⟫_ℂ
     let e : ℝ → ℂ := fun s ↦ Complex.exp (-(lam * (s : ℂ)))
     let h : ℝ → ℂ := fun s ↦ e s * g s
@@ -602,7 +607,7 @@ private def lpComplexMulPMap (lam : ι → ℂ) :
     lp (fun _ : ι ↦ ℂ) p →ₗ.[ℂ] lp (fun _ : ι ↦ ℂ) p where
   domain := lpComplexMulDomain lam
   toFun :=
-    { toFun := fun x ↦ ⟨fun i ↦ lam i * (x : lp (fun _ : ι ↦ ℂ) p) i, x.2⟩
+    { toFun := fun x ↦ ⟨fun i ↦ lam i * (x : lp (fun _ : ι ↦ ℂ) p) i, x.property⟩
       map_add' := fun x y ↦ by
         ext i
         change lam i * ((x + y : _) : lp (fun _ : ι ↦ ℂ) p) i =
@@ -629,7 +634,7 @@ theorem ofLpComplexMultiplication_complexGenerator_apply_apply (hp : p ≠ ∞) 
   let hS := isComplexLinear_ofLpComplexMultiplication hp lam hbdd
   let x0 : lp (fun _ : ι ↦ ℂ) p := (x : lp (fun _ : ι ↦ ℂ) p)
   have hxR : x0 ∈ S.domain :=
-    (S.mem_complexDomain_iff hS _).mp ((S.complexGenerator_domain hS) ▸ x.2)
+    (S.mem_complexDomain_iff hS _).mp ((S.complexGenerator_domain hS) ▸ x.property)
   have htend_vec := S.generator_tendsto ⟨x0, hxR⟩
   have heval := ((lp.evalCLM ℂ (fun _ : ι ↦ ℂ) p i).continuous.tendsto _).comp htend_vec
   have hderiv : HasDerivAt (fun t : ℝ ↦ Complex.exp (lam i * (t : ℂ)) * x0 i)
@@ -672,8 +677,8 @@ private theorem complexGenerator_ofLpComplexMultiplication_eq_pmap (hp : p ≠ �
     · ext i
       rw [ofLpComplexMultiplication_complexGenerator_apply_apply hp lam hbdd x i, hxy]; rfl
   let μ₀ : ℝ := max S.canonicalGrowthOmega hbdd.choose + 1
-  have hμ₀_S : (μ₀ : ℂ) ∈ LinearPMap.resolventSet (S.complexGenerator hS) :=
-    S.mem_resolventSet_complexGenerator hS S.canonicalGrowthBound
+  have hμ₀_S : (μ₀ : ℂ) ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS) :=
+    S.mem_continuousResolventSet_complexGenerator hS S.canonicalGrowthBound
       (by simp only [Complex.ofReal_re, μ₀]
           linarith [le_max_left S.canonicalGrowthOmega hbdd.choose])
   have hsub_ge : ∀ i, 1 ≤ ‖(μ₀ : ℂ) - lam i‖ := fun i ↦ by
@@ -693,7 +698,8 @@ private theorem complexGenerator_ofLpComplexMultiplication_eq_pmap (hp : p ≠ �
   have hmem_R₀ : ∀ y : lp (fun _ : ι ↦ ℂ) p, R₀ y ∈ (lpComplexMulPMap lam).domain := fun y ↦ by
     have hfn : (fun i ↦ lam i * R₀ y i) = ⇑((μ₀ : ℂ) • R₀ y - y) := by
       ext i
-      simp only [hR₀_apply, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      simp only [hR₀_apply, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
+        smul_eq_mul]
       field_simp [hne i]; ring
     change Memℓp (fun i ↦ lam i * R₀ y i) p
     rw [hfn]; exact lp.memℓp _
@@ -710,7 +716,8 @@ private theorem complexGenerator_ofLpComplexMultiplication_eq_pmap (hp : p ≠ �
             ((μ₀ : ℂ) * (x : lp (fun _ : ι ↦ ℂ) p) i - lam i * (x : lp (fun _ : ι ↦ ℂ) p) i) =
           (x : lp (fun _ : ι ↦ ℂ) p) i
         rw [← sub_mul, inv_mul_cancel_left₀ (hne i)] }
-  exact LinearPMap.eq_of_le_of_mem_resolventSet hle hμ₀_S hres_pmap.mem_resolventSet
+  exact LinearPMap.eq_of_le_of_mem_continuousResolventSet hle hμ₀_S
+    hres_pmap.mem_continuousResolventSet
 
 /-- **Natural domain of `ofLpComplexMultiplication`:** `x` belongs to the complex generator domain
 if and only if `Memℓp (fun i ↦ lam i * x i) p`. -/
@@ -790,7 +797,7 @@ theorem ofLpComplexMultiplication_mem_complexAdjointGenerator_domain_iff (lam : 
     rw [lp.inner_eq_tsum, lp.inner_eq_tsum]
     refine tsum_congr fun i ↦ ?_
     rw [ofLpComplexMultiplication_complexGenerator_apply_apply]
-    simp only [η, RCLike.inner_apply, map_mul, Complex.star_def]; ring
+    simp only [η, lp.coe_mk, RCLike.inner_apply, map_mul, Complex.star_def]; ring
 
 /-- Coordinatewise action `(A* ψ)_i = star (lam i) * ψ i` of the Hilbert adjoint generator on
 `ℓ^2(ι, ℂ)`. -/
@@ -808,15 +815,16 @@ theorem ofLpComplexMultiplication_complexAdjointGenerator_apply_apply (lam : ι 
   let hS := isComplexLinear_ofLpComplexMultiplication (p := 2) ENNReal.ofNat_ne_top lam hbdd
   have hmem : Memℓp (fun j ↦ star (lam j) * (ψ : lp (fun _ : ι ↦ ℂ) 2) j) 2 :=
     (ofLpComplexMultiplication_mem_complexAdjointGenerator_domain_iff lam hbdd
-      (ψ : lp (fun _ : ι ↦ ℂ) 2)).mp ψ.2
+      (ψ : lp (fun _ : ι ↦ ℂ) 2)).mp ψ.property
   let η : lp (fun _ : ι ↦ ℂ) 2 := ⟨fun j ↦ star (lam j) * (ψ : lp (fun _ : ι ↦ ℂ) 2) j, hmem⟩
   have heq : S.complexAdjointGenerator hS ψ = η := by
     refine S.complexAdjointGenerator_apply_eq hS ψ fun x ↦ ?_
     rw [lp.inner_eq_tsum, lp.inner_eq_tsum]
     refine tsum_congr fun j ↦ ?_
     rw [ofLpComplexMultiplication_complexGenerator_apply_apply]
-    simp only [η, RCLike.inner_apply, map_mul, Complex.star_def]; ring
+    simp only [η, lp.coe_mk, RCLike.inner_apply, map_mul, Complex.star_def]; ring
   rw [heq]
+  rfl
 
 /-- Every standard basis vector `lp.single 2 k a` belongs to `dom(A*)` on `ℓ^2(ι, ℂ)`. -/
 theorem single_mem_complexAdjointGenerator_ofLpComplexMultiplication [DecidableEq ι]

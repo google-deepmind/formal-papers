@@ -63,6 +63,11 @@ classical `L`-smoothness (`ν = 1`):
   `Optimization.exists_not_hasHolderCurvatureOn_of_lt`,
   `Optimization.hasHolderGradOn_max_inner_rpow`,
   `Optimization.exists_not_inexact_quadratic_bound_of_lt`.
+
+## References
+
+* Yuyuan Ouyang, Trevor Squires, *Universal Conditional Gradient Sliding for Convex
+  Optimization*, arXiv:2103.11026 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

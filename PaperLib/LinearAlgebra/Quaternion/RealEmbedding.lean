@@ -62,6 +62,11 @@ $\mathrm{rank}_{\mathbb{R}}(\Phi_{\mathbb{R}}(Q)) = 4\,\mathrm{rank}_{\mathbb{H}
   rank preservation $\mathrm{rank}_{\mathbb{R}}(\Phi_{\mathbb{R}}(Q)) =
   4 \cdot \mathrm{finrank}_{\mathbb{H}^{\mathrm{op}}}(\mathrm{span}_{\mathbb{H}^{\mathrm{op}}}
   (\mathrm{range}\,Q.\mathrm{col}))$.
+
+## References
+
+* Salman Ahmadi-Asl, Yang Zhang, *Efficient Low-Rank Approximation of Quaternion Matrices via
+  Adaptive Cross Approximation*, arXiv:2610.39901 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -924,63 +929,62 @@ end Frobenius
 
 section Rank
 
-variable {m n : Type*} [Fintype n]
+variable {m n : Type*}
 
 private theorem finrank_real_quaternion_op : Module.finrank ℝ ℍ[ℝ]ᵐᵒᵖ = 4 := by
   rw [← (MulOpposite.opLinearEquiv ℝ : ℍ[ℝ] ≃ₗ[ℝ] ℍ[ℝ]ᵐᵒᵖ).finrank_eq]
   exact QuaternionAlgebra.finrank_eq_four (-1 : ℝ) 0 (-1)
 
-/-- Rank preservation under the real embedding: for any $Q \in M_{m \times n}(\mathbb{H})$
-(`Fintype n`), the real matrix rank of $\Phi_{\mathbb{R}}(Q)$ equals four times the right
-quaternionic column-space dimension
+/-- Rank preservation under the real embedding: for any $Q \in M_{m \times n}(\mathbb{H})$, the
+real matrix rank of $\Phi_{\mathbb{R}}(Q)$ equals four times the right quaternionic column-space
+dimension
 $\mathrm{finrank}_{\mathbb{H}^{\mathrm{op}}}(\mathrm{span}_{\mathbb{H}^{\mathrm{op}}}
 (\mathrm{range}\,Q.\mathrm{col}))$. -/
 theorem rank_quatToReal (Q : Matrix m n ℍ[ℝ]) :
     Q.quatToReal.rank =
       4 * Module.finrank ℍ[ℝ]ᵐᵒᵖ (Submodule.span ℍ[ℝ]ᵐᵒᵖ (Set.range Q.col)) := by
-  let f : (n → ℍ[ℝ]) →ₗ[ℍ[ℝ]ᵐᵒᵖ] (m → ℍ[ℝ]) :=
-    { toFun := Q.mulVec
-      map_add' := Q.mulVec_add
-      map_smul' := fun r x ↦ by
-        funext i
-        simp [Matrix.mulVec, dotProduct, MulOpposite.smul_eq_mul_unop, Finset.sum_mul,
-          mul_assoc] }
-  have hrange_f : LinearMap.range f = Submodule.span ℍ[ℝ]ᵐᵒᵖ (Set.range Q.col) := by
-    apply le_antisymm
-    · rintro _ ⟨x, rfl⟩
-      have hdecomp : Q *ᵥ x = ∑ j : n, MulOpposite.op (x j) • Q.col j := by
-        funext i
-        simp [Matrix.mulVec, dotProduct, Matrix.col_apply, MulOpposite.smul_eq_mul_unop]
-      change Q *ᵥ x ∈ _
-      rw [hdecomp]
-      exact Submodule.sum_mem _ fun j _ ↦
-        Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-    · rw [Submodule.span_le]
-      rintro _ ⟨j, rfl⟩
-      classical
-      refine ⟨Pi.single j 1, ?_⟩
-      funext i
-      simp [f, Matrix.mulVec_single, Matrix.col_apply]
+  let S : Submodule ℍ[ℝ]ᵐᵒᵖ (m → ℍ[ℝ]) := Submodule.span ℍ[ℝ]ᵐᵒᵖ (Set.range Q.col)
   let e := Quaternion.vecToRealLinearEquiv ℝ m
-  let eₙ := Quaternion.vecToRealLinearEquiv ℝ n
+  have hcol_smul (j : n) (q : ℍ[ℝ]) :
+      e (MulOpposite.op q • Q.col j) =
+        q.re • Q.quatToReal.col (0, j) + q.imI • Q.quatToReal.col (1, j) +
+        q.imJ • Q.quatToReal.col (2, j) + q.imK • Q.quatToReal.col (3, j) := by
+    ext ⟨p, i⟩
+    fin_cases p <;> simp [e, Matrix.col_apply, MulOpposite.smul_eq_mul_unop] <;> ring
   have hmap :
-      Submodule.map e.toLinearMap ((LinearMap.range f).restrictScalars ℝ) =
-        LinearMap.range Q.quatToReal.mulVecLin := by
-    ext v
-    simp only [Submodule.mem_map, Submodule.restrictScalars_mem, LinearMap.mem_range,
-      LinearEquiv.coe_coe, Matrix.mulVecLin_apply]
-    constructor
-    · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-      exact ⟨eₙ x, by simpa [f, e, eₙ] using (vecToReal_mulVec Q x).symm⟩
-    · rintro ⟨u, rfl⟩
-      refine ⟨Q *ᵥ eₙ.symm u, ⟨eₙ.symm u, rfl⟩, ?_⟩
-      simp [e, eₙ, vecToReal_mulVec]
+      Submodule.map e.toLinearMap (S.restrictScalars ℝ) =
+        Submodule.span ℝ (Set.range Q.quatToReal.col) := by
+    apply le_antisymm
+    · rintro _ ⟨x, hx, rfl⟩
+      change x ∈ Submodule.span ℍ[ℝ]ᵐᵒᵖ (Set.range Q.col) at hx
+      rw [Finsupp.mem_span_range_iff_exists_finsupp] at hx
+      obtain ⟨c, rfl⟩ := hx
+      rw [Finsupp.sum, map_sum]
+      refine Submodule.sum_mem _ fun j _ ↦ ?_
+      rw [← MulOpposite.op_unop (c j)]
+      change e (MulOpposite.op (c j).unop • Q.col j) ∈ _
+      rw [hcol_smul]
+      exact Submodule.add_mem _ (Submodule.add_mem _ (Submodule.add_mem _
+        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨(0, j), rfl⟩))
+        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨(1, j), rfl⟩)))
+        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨(2, j), rfl⟩)))
+        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨(3, j), rfl⟩))
+    · rw [Submodule.span_le]
+      rintro _ ⟨⟨k, j⟩, rfl⟩
+      have hmem (q : ℍ[ℝ]) (hq : e (MulOpposite.op q • Q.col j) = Q.quatToReal.col (k, j)) :
+          Q.quatToReal.col (k, j) ∈ Submodule.map e.toLinearMap (S.restrictScalars ℝ) :=
+        ⟨MulOpposite.op q • Q.col j,
+          Submodule.smul_mem S (MulOpposite.op q) (Submodule.subset_span ⟨j, rfl⟩), hq⟩
+      fin_cases k
+      · exact hmem ⟨1, 0, 0, 0⟩ (by rw [hcol_smul]; simp)
+      · exact hmem ⟨0, 1, 0, 0⟩ (by rw [hcol_smul]; simp)
+      · exact hmem ⟨0, 0, 1, 0⟩ (by rw [hcol_smul]; simp)
+      · exact hmem ⟨0, 0, 0, 1⟩ (by rw [hcol_smul]; simp)
   have htower :
-      Module.finrank ℝ ℍ[ℝ]ᵐᵒᵖ * Module.finrank ℍ[ℝ]ᵐᵒᵖ (LinearMap.range f) =
-        Module.finrank ℝ (LinearMap.range f) :=
-    Module.finrank_mul_finrank ℝ ℍ[ℝ]ᵐᵒᵖ (LinearMap.range f)
-  rw [Matrix.rank, ← hmap, e.finrank_map_eq, ← hrange_f]
-  change Module.finrank ℝ (LinearMap.range f) = 4 * Module.finrank ℍ[ℝ]ᵐᵒᵖ (LinearMap.range f)
+      Module.finrank ℝ ℍ[ℝ]ᵐᵒᵖ * Module.finrank ℍ[ℝ]ᵐᵒᵖ S = Module.finrank ℝ S :=
+    Module.finrank_mul_finrank ℝ ℍ[ℝ]ᵐᵒᵖ S
+  rw [← Matrix.finrank_span_range_col, ← hmap, e.finrank_map_eq]
+  change Module.finrank ℝ S = 4 * Module.finrank ℍ[ℝ]ᵐᵒᵖ S
   rw [← htower, finrank_real_quaternion_op]
 
 /-- The real matrix rank of every embedded quaternionic matrix is divisible by `4`. -/

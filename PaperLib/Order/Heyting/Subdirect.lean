@@ -42,6 +42,11 @@ the Birkhoff–Zorn subdirect representation theorem.
   `HeytingAlgebra.subdirectEmbedding`, `HeytingAlgebra.exists_subdirectEmbedding`,
   `Heyting.IsRegularlyGenerated.exists_subdirectEmbedding`: Birkhoff–Zorn separation and subdirect
   representation.
+
+## References
+
+* Dali Zangurashvili, *Ideals in BIT speciale varieties*, arXiv:2103.01561 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -555,17 +560,17 @@ def heytingLiftEquiv (F : Order.PFilter A) :
   toFun g := ⟨g.comp F.heytingMk, fun a ha ↦ by
     change g (F.heytingMk a) = ⊤
     rw [(F.heytingMk_eq_top).mpr ha, map_top]⟩
-  invFun f := F.heytingLift f.1 f.2
+  invFun f := F.heytingLift f.val f.property
   left_inv g := (F.heytingLift_unique rfl).symm
-  right_inv f := Subtype.ext (F.heytingLift_comp_mk f.1 f.2)
+  right_inv f := Subtype.ext (F.heytingLift_comp_mk f.val f.property)
 
 @[simp, grind =] theorem heytingLiftEquiv_apply (F : Order.PFilter A)
     (g : HeytingHom F.HeytingQuotient B) :
-    (F.heytingLiftEquiv g).1 = g.comp F.heytingMk := rfl
+    (F.heytingLiftEquiv g).val = g.comp F.heytingMk := rfl
 
 @[simp, grind =] theorem heytingLiftEquiv_symm_apply (F : Order.PFilter A)
     (f : {f : HeytingHom A B // F ≤ f.ker}) :
-    F.heytingLiftEquiv.symm f = F.heytingLift f.1 f.2 := rfl
+    F.heytingLiftEquiv.symm f = F.heytingLift f.val f.property := rfl
 
 end QuotientConstruction
 
@@ -869,22 +874,22 @@ theorem subdirectIndex_def :
 variable (A) in
 /-- Canonical Birkhoff subdirect representation `HeytingHom` sending `a : A` to the tuple of its
 quotient classes `(F.1.heytingMk a)_{F : SubdirectIndex A}`. -/
-def subdirectEmbedding : HeytingHom A (∀ F : SubdirectIndex A, F.1.HeytingQuotient) :=
-  HeytingHom.pi (fun F ↦ F.1.heytingMk)
+def subdirectEmbedding : HeytingHom A (∀ F : SubdirectIndex A, F.val.HeytingQuotient) :=
+  HeytingHom.pi (fun F ↦ F.val.heytingMk)
 
 variable (A) in
 /-- Unfolding equation for `HeytingAlgebra.subdirectEmbedding`. -/
 theorem subdirectEmbedding_def :
-    subdirectEmbedding A = HeytingHom.pi (fun F : SubdirectIndex A ↦ F.1.heytingMk) := rfl
+    subdirectEmbedding A = HeytingHom.pi (fun F : SubdirectIndex A ↦ F.val.heytingMk) := rfl
 
 @[simp, grind =] lemma subdirectEmbedding_apply (a : A) (F : SubdirectIndex A) :
-    subdirectEmbedding A a F = F.1.heytingMk a := rfl
+    subdirectEmbedding A a F = F.val.heytingMk a := rfl
 
 /-- Every canonical Birkhoff factor `F.1.HeytingQuotient` (`F : SubdirectIndex A`) is subdirectly
 irreducible. -/
 theorem isSubdirectlyIrreducible_subdirectFactor (F : SubdirectIndex A) :
-    IsSubdirectlyIrreducible F.1.HeytingQuotient :=
-  Order.PFilter.isSubdirectlyIrreducible_heytingQuotient_iff.mpr F.2
+    IsSubdirectlyIrreducible F.val.HeytingQuotient :=
+  Order.PFilter.isSubdirectlyIrreducible_heytingQuotient_iff.mpr F.property
 
 variable (A) in
 /-- Birkhoff subdirect representation (injectivity): the canonical `HeytingHom`
@@ -907,7 +912,7 @@ variable (A) in
 irreducible quotient Heyting algebras. -/
 theorem isSubdirectEmbedding_subdirectEmbedding : IsSubdirectEmbedding (subdirectEmbedding A) :=
   isSubdirectEmbedding_iff.mpr ⟨subdirectEmbedding_injective A, fun F ↦ by
-    rw [subdirectEmbedding_def, HeytingHom.eval_comp_pi]; exact F.1.heytingMk_surjective⟩
+    rw [subdirectEmbedding_def, HeytingHom.eval_comp_pi]; exact F.val.heytingMk_surjective⟩
 
 end HeytingAlgebra
 
@@ -918,7 +923,7 @@ theorem HeytingAlgebra.exists_subdirectEmbedding.{u} (A : Type u) [HeytingAlgebr
     ∃ (ι : Type u) (Q : ι → Type u) (_ : ∀ i, HeytingAlgebra (Q i))
       (e : HeytingHom A (∀ i, Q i)),
       HeytingAlgebra.IsSubdirectEmbedding e ∧ ∀ i, HeytingAlgebra.IsSubdirectlyIrreducible (Q i) :=
-  ⟨HeytingAlgebra.SubdirectIndex A, fun F ↦ F.1.HeytingQuotient, fun _ ↦ inferInstance,
+  ⟨HeytingAlgebra.SubdirectIndex A, fun F ↦ F.val.HeytingQuotient, fun _ ↦ inferInstance,
     HeytingAlgebra.subdirectEmbedding A, HeytingAlgebra.isSubdirectEmbedding_subdirectEmbedding A,
     HeytingAlgebra.isSubdirectlyIrreducible_subdirectFactor⟩
 
@@ -927,8 +932,8 @@ theorem HeytingAlgebra.exists_subdirectEmbedding.{u} (A : Type u) [HeytingAlgebr
 theorem Heyting.IsRegularlyGenerated.isRegularlyGenerated_subdirectFactor {A : Type*}
     [HeytingAlgebra A] (hA : Heyting.IsRegularlyGenerated A)
     (F : HeytingAlgebra.SubdirectIndex A) :
-    Heyting.IsRegularlyGenerated F.1.HeytingQuotient :=
-  hA.of_surjective F.1.heytingMk_surjective
+    Heyting.IsRegularlyGenerated F.val.HeytingQuotient :=
+  hA.of_surjective F.val.heytingMk_surjective
 
 /-- Subdirect representation of regularly generated Heyting algebras: every regularly generated
 Heyting algebra `A` embeds via a subdirect product embedding into an indexed product of Heyting
@@ -941,7 +946,7 @@ theorem Heyting.IsRegularlyGenerated.exists_subdirectEmbedding.{u} {A : Type u} 
       HeytingAlgebra.IsSubdirectEmbedding e ∧
       ∀ i, Heyting.IsRegularlyGenerated (Q i) ∧
         HeytingAlgebra.IsSubdirectlyIrreducible (Q i) :=
-  ⟨HeytingAlgebra.SubdirectIndex A, fun F ↦ F.1.HeytingQuotient, fun _ ↦ inferInstance,
+  ⟨HeytingAlgebra.SubdirectIndex A, fun F ↦ F.val.HeytingQuotient, fun _ ↦ inferInstance,
     HeytingAlgebra.subdirectEmbedding A, HeytingAlgebra.isSubdirectEmbedding_subdirectEmbedding A,
     fun F ↦ ⟨hA.isRegularlyGenerated_subdirectFactor F,
       HeytingAlgebra.isSubdirectlyIrreducible_subdirectFactor F⟩⟩

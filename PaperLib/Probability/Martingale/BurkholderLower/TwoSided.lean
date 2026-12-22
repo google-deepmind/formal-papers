@@ -36,6 +36,11 @@ independent mean-zero random vectors and fair-coin non-vacuity and sharpness wit
   `MeasureTheory.exists_nonzero_initial_not_two_sided_bdg`,
   `MeasureTheory.exists_oscillating_nonmartingale_not_lower_bdg`: non-vacuity and sharpness
   witnesses under standard Lean axioms.
+
+## References
+
+* Yue Wu, *A randomised trapezoidal quadrature*, arXiv:2011.15086 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -84,10 +89,9 @@ private lemma martingale_stopped_sub_zero_ts {Ω E : Type*} {m0 : MeasurableSpac
     {M : ℕ → Ω → E} (hM : Martingale M ℱ μ) (N : ℕ) :
     Martingale (fun n ω ↦ M (min n N) ω - M 0 ω) ℱ μ := by
   refine Martingale.sub ⟨fun n ↦ (hM.stronglyMeasurable (min n N)).mono (ℱ.mono (min_le_left n N)),
-    fun s t hst ↦ ?_⟩ ⟨fun n ↦ (hM.stronglyMeasurable 0).mono (ℱ.mono (Nat.zero_le n)),
-      fun s _ _ ↦ (condExp_of_stronglyMeasurable (ℱ.le s)
+    fun {s t} hst ↦ ?_⟩ ⟨fun n ↦ (hM.stronglyMeasurable 0).mono (ℱ.mono (Nat.zero_le n)),
+      fun {s _} _ ↦ (condExp_of_stronglyMeasurable (ℱ.le s)
         ((hM.stronglyMeasurable 0).mono (ℱ.mono (Nat.zero_le s))) (hM.integrable 0)).eventuallyEq⟩
-  dsimp only
   by_cases hs : s ≤ N
   · rw [min_eq_left hs]; exact hM.condExp_ae_eq (le_min hst hs)
   · have hN : N < s := not_le.mp hs
@@ -142,7 +146,7 @@ private lemma stronglyMeasurable_comap_self {Ω E : Type*} {m0 : MeasurableSpace
   let f₀ : Ω → ↥(Set.range f ∪ ({0} : Set E)) := fun ω ↦ ⟨f ω, Or.inl ⟨ω, rfl⟩⟩
   have hf₀_meas : Measurable[MeasurableSpace.comap f inferInstance] f₀ :=
     (comap_measurable f).subtype_mk
-  exact continuous_subtype_val.comp_stronglyMeasurable hf₀_meas.stronglyMeasurable
+  exact continuous_subtypeVal.comp_stronglyMeasurable hf₀_meas.stronglyMeasurable
 
 end Helpers
 
@@ -351,7 +355,7 @@ theorem two_sided_bdg_indep_partialSum [MeasurableSpace E] [BorelSpace E] {N : �
       (stronglyMeasurable_comap_self (hX'_sm k)) hindep).trans (.of_forall fun _ ↦ ?_)
     exact hX'_mean k
   have hS'_mg : Martingale S' ℱ_nat μ := by
-    refine ⟨hS'_adp, fun s t hst ↦ ?_⟩
+    refine ⟨hS'_adp, fun {s t} hst ↦ ?_⟩
     induction t, hst using Nat.le_induction with
     | base =>
       exact (condExp_of_stronglyMeasurable (ℱ_nat.le s) (hS'_adp s) (hS'_int s)).eventuallyEq

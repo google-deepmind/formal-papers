@@ -69,6 +69,12 @@ exact degree separation for the `2`-nd Veronese subalgebra.
   `FreePoissonAlgebra.of_zero_sq_mem_veroneseSubalgebra_two_rat`,
   `FreePoissonAlgebra.bracket_of_zero_one_mem_veroneseSubalgebra_two_rat`: concrete separation
   witnesses over `ℚ` and `Fin 2`.
+
+## References
+
+* Bakhyt Aitzhanova, Leonid Makar-Limanov, Ualbai Umirbaev, *Automorphisms of Veronese
+  subalgebras of polynomial algebras and free Poisson algebras*, arXiv:2307.07823 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,9 +383,10 @@ end ImplicitGradingLemmas
 private noncomputable def gradedLiftPiece (n : ℕ) :
     TauCeti.FreeLieAlgebra.homogeneousSubmodule R σ n →ₗ[R]
       homogeneousSubmodule R σ n where
-  toFun x := ⟨SymmetricAlgebra.ι R (FreeLieAlgebra R σ) x.1, ι_mem_homogeneousSubmodule x.2⟩
-  map_add' x y := Subtype.ext ((SymmetricAlgebra.ι R (FreeLieAlgebra R σ)).map_add x.1 y.1)
-  map_smul' r x := Subtype.ext ((SymmetricAlgebra.ι R (FreeLieAlgebra R σ)).map_smul r x.1)
+  toFun x := ⟨SymmetricAlgebra.ι R
+      (FreeLieAlgebra R σ) x.val, ι_mem_homogeneousSubmodule x.property⟩
+  map_add' x y := Subtype.ext ((SymmetricAlgebra.ι R (FreeLieAlgebra R σ)).map_add x.val y.val)
+  map_smul' r x := Subtype.ext ((SymmetricAlgebra.ι R (FreeLieAlgebra R σ)).map_smul r x.val)
 
 private noncomputable def gradedLiftLinear :
     FreeLieAlgebra R σ →ₗ[R] ⨁ n : ℕ, homogeneousSubmodule R σ n :=
@@ -393,7 +400,7 @@ private lemma gradedLiftLinear_of_mem {n : ℕ} {x : FreeLieAlgebra R σ}
     gradedLiftLinear R σ x =
       DirectSum.of (fun k ↦ homogeneousSubmodule R σ k) n
         ⟨SymmetricAlgebra.ι R (FreeLieAlgebra R σ) x, ι_mem_homogeneousSubmodule hx⟩ := by
-  rw [gradedLiftLinear, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [gradedLiftLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem _ hx,
     ← DirectSum.lof_eq_of R, DirectSum.toModule_lof]
   rfl
@@ -466,9 +473,9 @@ theorem isInternal_homogeneousSubmodule :
       | zero => simp
       | @homogeneous n y =>
         change DirectSum.coeAlgHom (homogeneousSubmodule R σ)
-            (gradedDecomposeAlgHom R σ (SymmetricAlgebra.ι R (FreeLieAlgebra R σ) y.1)) =
-          SymmetricAlgebra.ι R (FreeLieAlgebra R σ) y.1
-        rw [gradedDecomposeAlgHom_ι_of_mem R σ y.2, DirectSum.coeAlgHom_of]
+            (gradedDecomposeAlgHom R σ (SymmetricAlgebra.ι R (FreeLieAlgebra R σ) y.val)) =
+          SymmetricAlgebra.ι R (FreeLieAlgebra R σ) y.val
+        rw [gradedDecomposeAlgHom_ι_of_mem R σ y.property, DirectSum.coeAlgHom_of]
       | add x₁ x₂ hx₁ hx₂ =>
         simp only [LinearMap.coe_comp, Function.comp_apply, map_add]
         exact congrArg₂ (· + ·) hx₁ hx₂
@@ -480,7 +487,7 @@ theorem isInternal_homogeneousSubmodule :
     | zero => simp
     | of n y =>
       rw [DirectSum.coeLinearMap_of]
-      exact gradedDecomposeAlgHom_of_mem R σ y.2
+      exact gradedDecomposeAlgHom_of_mem R σ y.property
     | add x₁ x₂ hx₁ hx₂ => simp [hx₁, hx₂]
   exact ⟨hright.injective, hleft.surjective⟩
 
@@ -625,8 +632,8 @@ theorem isPoissonSubalgebra_veroneseSubalgebra (d : ℕ) :
   · by_cases hdj : d ∣ j
     · exact GradedAlgebra.mem_veroneseSubalgebra_of_mem (dvd_add hdi hdj)
         (bracket_mem_homogeneousSubmodule
-          (DirectSum.decompose (homogeneousSubmodule R σ) a i).2
-          (DirectSum.decompose (homogeneousSubmodule R σ) b j).2)
+          (DirectSum.decompose (homogeneousSubmodule R σ) a i).property
+          (DirectSum.decompose (homogeneousSubmodule R σ) b j).property)
     · have hj0 :
           (DirectSum.decompose (homogeneousSubmodule R σ) b j : FreePoissonAlgebra R σ) = 0 :=
         (GradedAlgebra.mem_veroneseSubalgebra_iff (homogeneousSubmodule R σ)).mp hb j hdj
@@ -690,14 +697,14 @@ generators `i : σ` with vector-space basis indices for each homogeneous piece o
 -/
 abbrev HomogeneousBasisIndex : Type _ :=
   σ ⊕ Σ (m : {k : ℕ // 2 ≤ k}),
-    Module.Basis.ofVectorSpaceIndex K (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1)
+    Module.Basis.ofVectorSpaceIndex K (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val)
 
 /-- Weight function on `FreeLieAlgebra.HomogeneousBasisIndex K σ`, assigning weight `1` to
 degree-`1` generators `Sum.inl i` and weight `m.1` to basis indices `Sum.inr ⟨m, j⟩` of degree
 `m ≥ 2`. -/
 def homogeneousBasisWeight : HomogeneousBasisIndex K σ → ℕ
   | Sum.inl _ => 1
-  | Sum.inr ⟨m, _⟩ => m.1
+  | Sum.inr ⟨m, _⟩ => m.val
 
 /-- Weight of a degree-`1` generator index `Sum.inl i` is `1`. -/
 @[simp, grind =]
@@ -709,8 +716,8 @@ theorem homogeneousBasisWeight_inl (i : σ) :
 @[simp, grind =]
 theorem homogeneousBasisWeight_inr (m : {k : ℕ // 2 ≤ k})
     (j : Module.Basis.ofVectorSpaceIndex K
-      (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1)) :
-    homogeneousBasisWeight K σ (Sum.inr ⟨m, j⟩) = m.1 := by
+      (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val)) :
+    homogeneousBasisWeight K σ (Sum.inr ⟨m, j⟩) = m.val := by
   rfl
 
 /-- Every homogeneous basis index has weight at least `1`. -/
@@ -799,7 +806,7 @@ private noncomputable def homogeneousBasisVec :
   | Sum.inl i => FreeLieAlgebra.of K i
   | Sum.inr ⟨m, j⟩ =>
     (Module.Basis.ofVectorSpace K
-      (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1) j : FreeLieAlgebra K σ)
+      (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val) j : FreeLieAlgebra K σ)
 
 private lemma homogeneousBasisVec_mem (idx : HomogeneousBasisIndex K σ) :
     homogeneousBasisVec K σ idx ∈
@@ -808,7 +815,7 @@ private lemma homogeneousBasisVec_mem (idx : HomogeneousBasisIndex K σ) :
   · rw [homogeneousBasisWeight_inl, TauCeti.FreeLieAlgebra.homogeneousSubmodule_one]
     exact Submodule.subset_span ⟨i, rfl⟩
   · exact (Module.Basis.ofVectorSpace K
-      (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1) j).2
+      (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val) j).property
 
 private lemma linearIndependent_homogeneousBasisVec :
     LinearIndependent K (homogeneousBasisVec K σ) := by
@@ -853,10 +860,10 @@ private lemma linearIndependent_homogeneousBasisVec :
         · simp only [homogeneousBasisWeight_inr] at hkw; omega
     exact (linearIndependent_iff'.mp (linearIndependent_of K σ)) s₁ (fun a ↦ g (Sum.inl a))
       hsum₁ i (Finset.mem_preimage.mpr hidx)
-  · have hm := hdecomp m.1
-    let b := Module.Basis.ofVectorSpace K (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1)
+  · have hm := hdecomp m.val
+    let b := Module.Basis.ofVectorSpace K (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val)
     let emb : Module.Basis.ofVectorSpaceIndex K
-        (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1) → HomogeneousBasisIndex K σ :=
+        (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val) → HomogeneousBasisIndex K σ :=
       fun a ↦ Sum.inr ⟨m, a⟩
     have hemb : Function.Injective emb := fun _ _ h ↦ by cases h; rfl
     let sm := s.preimage emb (Set.injOn_of_injective hemb)
@@ -868,7 +875,7 @@ private lemma linearIndependent_homogeneousBasisVec :
       · exact Finset.mem_filter.mpr ⟨Finset.mem_preimage.mp ha, rfl⟩
       · rcases Finset.mem_filter.mp hk with ⟨hks, hkw⟩
         rcases k with a | ⟨m', j'⟩
-        · have hm2 := m.2; simp only [homogeneousBasisWeight_inl] at hkw; omega
+        · have hm2 := m.property; simp only [homogeneousBasisWeight_inl] at hkw; omega
         · have hmm' : m' = m := Subtype.ext hkw
           subst hmm'
           exact ⟨j', Finset.mem_preimage.mpr hks, rfl⟩
@@ -889,13 +896,13 @@ private lemma span_range_homogeneousBasisVec :
     exact Submodule.subset_span ⟨Sum.inl i, rfl⟩
   | k + 2 =>
     let m : {r : ℕ // 2 ≤ r} := ⟨k + 2, Nat.le_add_left 2 k⟩
-    let b := Module.Basis.ofVectorSpace K (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1)
+    let b := Module.Basis.ofVectorSpace K (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val)
     intro x hx
-    have hspan : (⟨x, hx⟩ : TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1) ∈
+    have hspan : (⟨x, hx⟩ : TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val) ∈
         Submodule.span K (Set.range b) := by
       rw [b.span_eq]; exact Submodule.mem_top
     have hmap : x ∈ (Submodule.span K (Set.range b)).map
-        (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1).subtype :=
+        (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val).subtype :=
       ⟨⟨x, hx⟩, hspan, rfl⟩
     rw [Submodule.map_span] at hmap
     refine Submodule.span_mono ?_ hmap
@@ -923,10 +930,10 @@ returns the `j`-th basis vector of `TauCeti.FreeLieAlgebra.homogeneousSubmodule 
 @[simp, grind =]
 theorem homogeneousBasis_inr (m : {k : ℕ // 2 ≤ k})
     (j : Module.Basis.ofVectorSpaceIndex K
-      (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1)) :
+      (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val)) :
     homogeneousBasis K σ (Sum.inr ⟨m, j⟩) =
       (Module.Basis.ofVectorSpace K
-        (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.1) j : FreeLieAlgebra K σ) := by
+        (TauCeti.FreeLieAlgebra.homogeneousSubmodule K σ m.val) j : FreeLieAlgebra K σ) := by
   rw [homogeneousBasis, Module.Basis.mk_apply]
   rfl
 
@@ -1090,16 +1097,16 @@ noncomputable def veroneseEquivMvPolynomial (d : ℕ) :
       GradedAlgebra.veroneseSubalgebra
         (MvPolynomial.weightedHomogeneousSubmodule K
           (FreeLieAlgebra.homogeneousBasisWeight K σ)) d where
-  toFun x := ⟨equivMvPolynomial K σ x.1,
-    (equivMvPolynomial_mem_veroneseSubalgebra_iff K σ d x.1).mpr x.2⟩
-  invFun y := ⟨(equivMvPolynomial K σ).symm y.1,
-    (equivMvPolynomial_mem_veroneseSubalgebra_iff K σ d ((equivMvPolynomial K σ).symm y.1)).mp
-      (by simpa only [AlgEquiv.apply_symm_apply] using y.2)⟩
-  left_inv x := Subtype.ext ((equivMvPolynomial K σ).symm_apply_apply x.1)
-  right_inv y := Subtype.ext ((equivMvPolynomial K σ).apply_symm_apply y.1)
-  map_mul' x y := Subtype.ext (map_mul (equivMvPolynomial K σ) x.1 y.1)
-  map_add' x y := Subtype.ext (map_add (equivMvPolynomial K σ) x.1 y.1)
-  commutes' c := Subtype.ext ((equivMvPolynomial K σ).commutes c)
+  toFun x := ⟨equivMvPolynomial K σ x.val,
+    (equivMvPolynomial_mem_veroneseSubalgebra_iff K σ d x.val).mpr x.property⟩
+  invFun y := ⟨(equivMvPolynomial K σ).symm y.val,
+    (equivMvPolynomial_mem_veroneseSubalgebra_iff K σ d ((equivMvPolynomial K σ).symm y.val)).mp
+      (by simpa only [AlgEquiv.apply_symm_apply] using y.property)⟩
+  left_inv x := Subtype.ext ((equivMvPolynomial K σ).symm_apply_apply x.val)
+  right_inv y := Subtype.ext ((equivMvPolynomial K σ).apply_symm_apply y.val)
+  map_mul' x y := Subtype.ext (map_mul (equivMvPolynomial K σ) x.val y.val)
+  map_add' x y := Subtype.ext (map_add (equivMvPolynomial K σ) x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul (equivMvPolynomial K σ) c x.val)
 
 attribute [local instance] MvPolynomial.weightedGradedAlgebra in
 /-- Coercion of `veroneseEquivMvPolynomial K σ d x` agrees with `equivMvPolynomial K σ x`. -/

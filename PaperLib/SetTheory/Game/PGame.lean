@@ -54,6 +54,11 @@ and Conway's recursive comparison theory without quotienting by game equivalence
   `SetTheory.PGame.insertLeft_equiv_of_le_moveLeft`, `SetTheory.PGame.insertRight_equiv_iff`,
   `SetTheory.PGame.insertRight_equiv_of_lf`, `SetTheory.PGame.insertRight_equiv_of_moveRight_le`:
   Conway's gift-horse theorem and dominated-option elimination.
+
+## References
+
+* Alexander Clow, Neil McKay, *Ordinal Sums of Numbers*, arXiv:2305.16516 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

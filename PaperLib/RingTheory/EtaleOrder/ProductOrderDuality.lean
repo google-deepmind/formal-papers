@@ -71,6 +71,11 @@ M_1 / M_2$ and unique $q$-power / module-length formulas for full $\mathcal{O}_K
   `EtaleOrder.natCard_quotient_dualSubmodule_eq`,
   `EtaleOrder.existsUnique_natCard_quotient_eq_pow_length`,
   `EtaleOrder.natCard_quotient_prodIntegerOrder_self_padic_three`.
+
+## References
+
+* Malors Espinosa, *Zeta Functions of Certain Quadratic Orders*, arXiv:2402.08007 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,42 +107,42 @@ theorem mem_finiteIndexIdeals_iff {I : Ideal O} :
 
 /-- The ideal-counting zeta function $\zeta_O(s) = \sum_{[O : I] < \infty} [O : I]^{-s}$. -/
 noncomputable def idealZeta (s : ℂ) : ℂ :=
-  ∑' I : finiteIndexIdeals O, ((Nat.card (O ⧸ I.1) : ℂ) ^ s)⁻¹
+  ∑' I : finiteIndexIdeals O, ((Nat.card (O ⧸ I.val) : ℂ) ^ s)⁻¹
 
 /-- Explicit `tsum` formula for `Ideal.idealZeta`. -/
 theorem idealZeta_def (s : ℂ) :
-    idealZeta O s = ∑' I : finiteIndexIdeals O, ((Nat.card (O ⧸ I.1) : ℂ) ^ s)⁻¹ := rfl
+    idealZeta O s = ∑' I : finiteIndexIdeals O, ((Nat.card (O ⧸ I.val) : ℂ) ^ s)⁻¹ := rfl
 
 variable {O}
 
 private def mapIdealEquiv {O₁ O₂ : Type*} [CommRing O₁] [CommRing O₂] (e : O₁ ≃+* O₂) :
     finiteIndexIdeals O₁ ≃ finiteIndexIdeals O₂ where
-  toFun I := ⟨I.1.map e.toRingHom,
-    @Finite.of_equiv _ _ ((mem_finiteIndexIdeals_iff O₁).mp I.2)
-      (Ideal.quotientEquiv I.1 _ e rfl).toEquiv⟩
-  invFun J := ⟨J.1.map e.symm.toRingHom,
-    @Finite.of_equiv _ _ ((mem_finiteIndexIdeals_iff O₂).mp J.2)
-      (Ideal.quotientEquiv J.1 _ e.symm rfl).toEquiv⟩
+  toFun I := ⟨I.val.map e.toRingHom,
+    @Finite.of_equiv _ _ ((mem_finiteIndexIdeals_iff O₁).mp I.property)
+      (Ideal.quotientEquiv I.val _ e rfl).toEquiv⟩
+  invFun J := ⟨J.val.map e.symm.toRingHom,
+    @Finite.of_equiv _ _ ((mem_finiteIndexIdeals_iff O₂).mp J.property)
+      (Ideal.quotientEquiv J.val _ e.symm rfl).toEquiv⟩
   left_inv I := Subtype.ext <| by
     dsimp only
     rw [Ideal.map_map]
-    change I.1.map (RingHom.comp (e.symm : O₂ →+* O₁) (e : O₁ →+* O₂)) = I.1
+    change I.val.map (RingHom.comp (e.symm : O₂ →+* O₁) (e : O₁ →+* O₂)) = I.val
     rw [RingEquiv.symm_comp, Ideal.map_id]
   right_inv J := Subtype.ext <| by
     dsimp only
     rw [Ideal.map_map]
-    change J.1.map (RingHom.comp (e : O₁ →+* O₂) (e.symm : O₂ →+* O₁)) = J.1
+    change J.val.map (RingHom.comp (e : O₁ →+* O₂) (e.symm : O₂ →+* O₁)) = J.val
     rw [RingEquiv.comp_symm, Ideal.map_id]
 
 /-- A ring isomorphism $O_1 \simeq+* O_2$ preserves summability of `Ideal.idealZeta`. -/
 theorem summable_idealZeta_congr {O₁ O₂ : Type*} [CommRing O₁] [CommRing O₂]
     (e : O₁ ≃+* O₂) (s : ℂ) :
-    Summable (fun I : finiteIndexIdeals O₁ ↦ ((Nat.card (O₁ ⧸ I.1) : ℂ) ^ s)⁻¹) ↔
-      Summable (fun J : finiteIndexIdeals O₂ ↦ ((Nat.card (O₂ ⧸ J.1) : ℂ) ^ s)⁻¹) := by
+    Summable (fun I : finiteIndexIdeals O₁ ↦ ((Nat.card (O₁ ⧸ I.val) : ℂ) ^ s)⁻¹) ↔
+      Summable (fun J : finiteIndexIdeals O₂ ↦ ((Nat.card (O₂ ⧸ J.val) : ℂ) ^ s)⁻¹) := by
   rw [← (mapIdealEquiv e).summable_iff]
   refine summable_congr fun I ↦ ?_
   dsimp only [Function.comp_apply, mapIdealEquiv]
-  rw [Nat.card_congr (Ideal.quotientEquiv I.1 _ e rfl).toEquiv]
+  rw [Nat.card_congr (Ideal.quotientEquiv I.val _ e rfl).toEquiv]
   rfl
 
 /-- Isomorphic commutative rings have equal ideal-counting zeta functions. -/
@@ -146,7 +151,7 @@ theorem idealZeta_congr {O₁ O₂ : Type*} [CommRing O₁] [CommRing O₂] (e :
   rw [idealZeta_def, idealZeta_def, ← (mapIdealEquiv e).tsum_eq]
   refine tsum_congr fun I ↦ ?_
   dsimp only [mapIdealEquiv]
-  rw [Nat.card_congr (Ideal.quotientEquiv I.1 _ e rfl).toEquiv]
+  rw [Nat.card_congr (Ideal.quotientEquiv I.val _ e rfl).toEquiv]
   rfl
 
 end IdealZeta
@@ -172,36 +177,36 @@ theorem mem_finiteIndexSubmodules_iff {J : Submodule R M} :
 
 /-- The submodule-counting zeta function $\zeta_{R, M}(s)$ summing $[M : J]^{-s}$. -/
 noncomputable def submoduleZeta (s : ℂ) : ℂ :=
-  ∑' J : finiteIndexSubmodules R M, ((Nat.card (M ⧸ J.1) : ℂ) ^ s)⁻¹
+  ∑' J : finiteIndexSubmodules R M, ((Nat.card (M ⧸ J.val) : ℂ) ^ s)⁻¹
 
 /-- Explicit `tsum` formula for `Submodule.submoduleZeta`. -/
 theorem submoduleZeta_def (s : ℂ) :
     submoduleZeta R M s =
-      ∑' J : finiteIndexSubmodules R M, ((Nat.card (M ⧸ J.1) : ℂ) ^ s)⁻¹ := rfl
+      ∑' J : finiteIndexSubmodules R M, ((Nat.card (M ⧸ J.val) : ℂ) ^ s)⁻¹ := rfl
 
 variable {R M}
 
 private def mapSubmoduleEquiv {M₁ M₂ : Type*} [AddCommGroup M₁] [AddCommGroup M₂]
     [Module R M₁] [Module R M₂] (e : M₁ ≃ₗ[R] M₂) :
     finiteIndexSubmodules R M₁ ≃ finiteIndexSubmodules R M₂ where
-  toFun J := ⟨J.1.map e.toLinearMap,
-    @Finite.of_equiv _ _ ((mem_finiteIndexSubmodules_iff R M₁).mp J.2)
-      (Submodule.Quotient.equiv J.1 _ e rfl).toEquiv⟩
-  invFun K := ⟨K.1.map e.symm.toLinearMap,
-    @Finite.of_equiv _ _ ((mem_finiteIndexSubmodules_iff R M₂).mp K.2)
-      (Submodule.Quotient.equiv K.1 _ e.symm rfl).toEquiv⟩
+  toFun J := ⟨J.val.map e.toLinearMap,
+    @Finite.of_equiv _ _ ((mem_finiteIndexSubmodules_iff R M₁).mp J.property)
+      (Submodule.Quotient.equiv J.val _ e rfl).toEquiv⟩
+  invFun K := ⟨K.val.map e.symm.toLinearMap,
+    @Finite.of_equiv _ _ ((mem_finiteIndexSubmodules_iff R M₂).mp K.property)
+      (Submodule.Quotient.equiv K.val _ e.symm rfl).toEquiv⟩
   left_inv J := Subtype.ext <| by ext x; simp
   right_inv K := Subtype.ext <| by ext x; simp
 
 /-- An $R$-linear equivalence $M_1 \simeq_R M_2$ preserves summability of `submoduleZeta`. -/
 theorem summable_submoduleZeta_congr {M₁ M₂ : Type*} [AddCommGroup M₁] [AddCommGroup M₂]
     [Module R M₁] [Module R M₂] (e : M₁ ≃ₗ[R] M₂) (s : ℂ) :
-    Summable (fun J : finiteIndexSubmodules R M₁ ↦ ((Nat.card (M₁ ⧸ J.1) : ℂ) ^ s)⁻¹) ↔
-      Summable (fun K : finiteIndexSubmodules R M₂ ↦ ((Nat.card (M₂ ⧸ K.1) : ℂ) ^ s)⁻¹) := by
+    Summable (fun J : finiteIndexSubmodules R M₁ ↦ ((Nat.card (M₁ ⧸ J.val) : ℂ) ^ s)⁻¹) ↔
+      Summable (fun K : finiteIndexSubmodules R M₂ ↦ ((Nat.card (M₂ ⧸ K.val) : ℂ) ^ s)⁻¹) := by
   rw [← (mapSubmoduleEquiv e).summable_iff]
   refine summable_congr fun J ↦ ?_
   dsimp only [Function.comp_apply, mapSubmoduleEquiv]
-  rw [Nat.card_congr (Submodule.Quotient.equiv J.1 _ e rfl).toEquiv]
+  rw [Nat.card_congr (Submodule.Quotient.equiv J.val _ e rfl).toEquiv]
   rfl
 
 /-- Isomorphic $R$-modules have equal submodule-counting zeta functions. -/
@@ -211,7 +216,7 @@ theorem submoduleZeta_congr {M₁ M₂ : Type*} [AddCommGroup M₁] [AddCommGrou
   rw [submoduleZeta_def, submoduleZeta_def, ← (mapSubmoduleEquiv e).tsum_eq]
   refine tsum_congr fun J ↦ ?_
   dsimp only [mapSubmoduleEquiv]
-  rw [Nat.card_congr (Submodule.Quotient.equiv J.1 _ e rfl).toEquiv]
+  rw [Nat.card_congr (Submodule.Quotient.equiv J.val _ e rfl).toEquiv]
   rfl
 
 variable (O : Type*) [CommRing O]
@@ -223,8 +228,8 @@ theorem submoduleZeta_self_eq_idealZeta (s : ℂ) :
 
 /-- Summability equivalence corresponding to `Submodule.submoduleZeta_self_eq_idealZeta`. -/
 theorem summable_submoduleZeta_self_iff (s : ℂ) :
-    Summable (fun J : finiteIndexSubmodules O O ↦ ((Nat.card (O ⧸ J.1) : ℂ) ^ s)⁻¹) ↔
-      Summable (fun I : Ideal.finiteIndexIdeals O ↦ ((Nat.card (O ⧸ I.1) : ℂ) ^ s)⁻¹) :=
+    Summable (fun J : finiteIndexSubmodules O O ↦ ((Nat.card (O ⧸ J.val) : ℂ) ^ s)⁻¹) ↔
+      Summable (fun I : Ideal.finiteIndexIdeals O ↦ ((Nat.card (O ⧸ I.val) : ℂ) ^ s)⁻¹) :=
   Iff.rfl
 
 end SubmoduleZeta
@@ -252,7 +257,7 @@ def prodIntegerOrder : Subalgebra 𝒪[K] (∀ i, L i) where
   algebraMap_mem' r i := by
     change algebraMap 𝒪[K] (L i) r ∈ 𝒪[L i]
     rw [IsScalarTower.algebraMap_apply 𝒪[K] 𝒪[L i] (L i)]
-    exact (algebraMap 𝒪[K] 𝒪[L i] r).2
+    exact (algebraMap 𝒪[K] 𝒪[L i] r).property
 
 /-- Carrier formula for `EtaleOrder.prodIntegerOrder`. -/
 theorem prodIntegerOrder_def :
@@ -265,21 +270,22 @@ theorem mem_prodIntegerOrder_iff {x : ∀ i, L i} :
 /-- Canonical $\mathcal{O}_K$-algebra isomorphism $\prod_i \mathcal{O}_{L_i} \simeq_{\mathcal{O}_K}
 \mathcal{O}_L$. -/
 def prodIntegerOrderEquiv : (∀ i, 𝒪[L i]) ≃ₐ[𝒪[K]] prodIntegerOrder K L where
-  toFun x := ⟨fun i ↦ (x i : L i), fun i ↦ (x i).2⟩
-  invFun y i := ⟨y.1 i, y.2 i⟩
+  toFun x := ⟨fun i ↦ (x i : L i), fun i ↦ (x i).property⟩
+  invFun y i := ⟨y.val i, y.property i⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' r := by
+  map_smul' r x := by
     ext i
-    change ((algebraMap 𝒪[K] 𝒪[L i] r : 𝒪[L i]) : L i) = algebraMap 𝒪[K] (L i) r
-    rw [IsScalarTower.algebraMap_apply 𝒪[K] 𝒪[L i] (L i)]
+    change ((r • x i : 𝒪[L i]) : L i) = r • (x i : L i)
+    rw [Algebra.smul_def, Algebra.smul_def, Subring.coe_mul,
+      IsScalarTower.algebraMap_apply 𝒪[K] 𝒪[L i] (L i)]
     rfl
 
 /-- Explicit definition of `EtaleOrder.prodIntegerOrderEquiv`. -/
 theorem prodIntegerOrderEquiv_def (x : ∀ i, 𝒪[L i]) :
-    prodIntegerOrderEquiv K L x = ⟨fun i ↦ (x i : L i), fun i ↦ (x i).2⟩ := rfl
+    prodIntegerOrderEquiv K L x = ⟨fun i ↦ (x i : L i), fun i ↦ (x i).property⟩ := rfl
 
 @[simp, grind =]
 theorem coe_prodIntegerOrderEquiv_apply (x : ∀ i, 𝒪[L i]) (i : ι) :
@@ -297,7 +303,7 @@ noncomputable def integerSubmodule (F : Type*) [Field F] [ValuativeRel F] [Algeb
   add_mem' ha hb := (𝒪[F]).add_mem ha hb
   smul_mem' r x hx := by
     rw [Algebra.smul_def, IsScalarTower.algebraMap_apply 𝒪[K] 𝒪[F] F]
-    exact (𝒪[F]).mul_mem (algebraMap 𝒪[K] 𝒪[F] r).2 hx
+    exact (𝒪[F]).mul_mem (algebraMap 𝒪[K] 𝒪[F] r).property hx
 
 @[simp, grind =]
 theorem mem_integerSubmodule_iff {F : Type*} [Field F]
@@ -355,7 +361,7 @@ noncomputable scoped instance instIsLatticeProdIntegerOrder :
             Submodule.map (IsScalarTower.toAlgHom 𝒪[K] 𝒪[L i] (L i)).toLinearMap ⊤ := by
           ext y; simp only [mem_integerSubmodule_iff, Submodule.mem_map, Submodule.mem_top,
             true_and]
-          exact ⟨fun hy ↦ ⟨⟨y, hy⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.2⟩
+          exact ⟨fun hy ↦ ⟨⟨y, hy⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.property⟩
         exact hmap ▸ Module.Finite.fg_top.map _
       span_eq_top := eq_top_iff.mpr fun y _ ↦ by
         obtain ⟨a, ha0, hay⟩ := TauCeti.exists_algebraMap_mul_mem_integerRing K (L i) y
@@ -410,7 +416,7 @@ theorem exists_unit_smul_prodIntegerOrder_of_isLattice
       add_mem' {a b} ha hb := by simpa [Pi.single_add] using M'.add_mem ha hb
       smul_mem' c a ha := by
         have hc : Pi.single i (c : L i) ∈ prodIntegerOrder K L := fun j ↦ by
-          by_cases hji : j = i; · subst hji; rw [Pi.single_eq_same]; exact c.2
+          by_cases hji : j = i; · subst hji; rw [Pi.single_eq_same]; exact c.property
           · simp [hji]
         have hmul : Pi.single i (c : L i) * Pi.single i (a : L i) =
             Pi.single i ((c * a : 𝒪[L i]) : L i) := by
@@ -466,7 +472,7 @@ theorem exists_unit_smul_prodIntegerOrder_of_isLattice
   constructor
   · intro hz
     choose b hb using (hM'_char (r • z)).mp ⟨z, hz, rfl⟩
-    refine ⟨fun i ↦ (b i : L i), fun i ↦ (b i).2, funext fun i ↦ ?_⟩
+    refine ⟨fun i ↦ (b i : L i), fun i ↦ (b i).property, funext fun i ↦ ?_⟩
     have hbi : (r : K) • z i = (c i : L i) * (b i : L i) := hb i
     change ((r : K)⁻¹ • (c i : L i)) * (b i : L i) = z i
     rw [smul_mul_assoc, ← hbi, inv_smul_smul₀ hrK]
@@ -558,8 +564,9 @@ noncomputable def dualOrderSubmodule (ℓ : A →ₗ[K] K) (Λ : Subalgebra 𝒪
     have hx' : ∀ y ∈ Λ, ℓ (x * y) ∈ (1 : Submodule 𝒪[K] K) :=
       LinearMap.BilinForm.mem_ringDualSubmodule_iff.mp hx
     change ℓ (a • x * z) ∈ (1 : Submodule 𝒪[K] K)
-    rw [Algebra.smul_def, Subalgebra.algebraMap_apply, show a.1 * x * z = x * (a.1 * z) by ring]
-    exact hx' (a.1 * z) (Λ.mul_mem a.2 hz)
+    rw [Algebra.smul_def, Subalgebra.algebraMap_apply,
+      show a.val * x * z = x * (a.val * z) by ring]
+    exact hx' (a.val * z) (Λ.mul_mem a.property hz)
 
 /-- Carrier formula for `Subalgebra.dualOrderSubmodule`. -/
 theorem dualOrderSubmodule_def (ℓ : A →ₗ[K] K) (Λ : Subalgebra 𝒪[K] A) :
@@ -630,8 +637,8 @@ noncomputable def dualSubmoduleQuotientEquiv {V : Type*} [AddCommGroup V] [Modul
   have hfree : Module.Free 𝒪[K] M₁ := Submodule.IsLattice.free K M₁
   classical
   let eSub : M₂.submoduleOf M₁ ≃ₗ[𝒪[K]] M₂ :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, hle y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, hle y.property⟩, y.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -690,7 +697,7 @@ noncomputable def dualSubmoduleQuotientEquiv {V : Type*} [AddCommGroup V] [Modul
       ((B.dualSubmodule M₁).submoduleOf (B.dualSubmodule M₂)) = P_pi := by
     ext c
     simp only [P_pi, Submodule.mem_map, Submodule.mem_pi, Set.mem_univ, Ideal.mem_span_singleton,
-      forall_const, LinearEquiv.coe_coe, Module.Basis.equivFun_apply]
+      forall_const, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_apply]
     refine ⟨?_, fun hc ↦ ?_⟩
     · rintro ⟨x, hxD₁, hxc⟩ i
       subst hxc
@@ -734,8 +741,8 @@ theorem existsUnique_natCard_quotient_eq_pow_length {V : Type*} [AddCommGroup V]
   have hfree : Module.Free 𝒪[K] M₁ := Submodule.IsLattice.free K M₁
   classical
   let eSub : M₂.submoduleOf M₁ ≃ₗ[𝒪[K]] M₂ :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, hle y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, hle y.property⟩, y.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -777,7 +784,7 @@ theorem natCard_quotient_prodIntegerOrder_self_padic_three :
           (prodIntegerOrder ℚ_[3] (fun _ : Fin 1 ↦ ℚ_[3])).toSubmodule) = 1 := by
   have htop : (prodIntegerOrder ℚ_[3] (fun _ : Fin 1 ↦ ℚ_[3])).toSubmodule.submoduleOf
       (prodIntegerOrder ℚ_[3] (fun _ : Fin 1 ↦ ℚ_[3])).toSubmodule = ⊤ :=
-    eq_top_iff.mpr fun x _ ↦ x.2
+    eq_top_iff.mpr fun x _ ↦ x.property
   rw [htop]
   exact Nat.card_unique
 

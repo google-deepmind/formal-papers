@@ -226,7 +226,7 @@ theorem ennrealMetricLocalSlope_add_le (f g : X → ℝ) (x : X) :
   localLipschitzConstant_add_le f g x
 theorem ennrealUpperLocalSlope_add_le (f g : X → ℝ) (x : X) :
     ennrealUpperLocalSlope (f + g) x ≤ ennrealUpperLocalSlope f x + ennrealUpperLocalSlope g x := by
-  refine (limsup_le_limsup (Eventually.of_forall fun y ↦ ?_)).trans (ENNReal.limsup_add_le' _ _)
+  refine (limsup_le_limsup (Eventually.of_forall fun y ↦ ?_)).trans (ENNReal.limsup_add_le _ _)
   simp only [Pi.add_apply, ← ENNReal.add_div]; refine ENNReal.div_le_div_right ?_ _
   rw [show f y + g y - (f x + g x) = (f y - f x) + (g y - g x) by ring]; exact ENNReal.ofReal_add_le
 theorem ennrealLowerLocalSlope_add_le (f g : X → ℝ) (x : X) :
@@ -1163,7 +1163,7 @@ private theorem lowerLocalSlope_le_add_of_isLocalMin_sub {f g h : X → ℝ} {x 
   have henn : ennrealLowerLocalSlope f x ≤
       ennrealMetricLocalSlope g x + ennrealMetricLocalSlope h x := by
     rw [ennrealLowerLocalSlope_def, ennrealMetricLocalSlope_def, ennrealMetricLocalSlope_def]
-    refine (limsup_le_limsup ?_).trans (ENNReal.limsup_add_le' _ _)
+    refine (limsup_le_limsup ?_).trans (ENNReal.limsup_add_le _ _)
     filter_upwards [nhdsWithin_le_nhds hmin] with y (hy : f x - (g x + h x) ≤ f y - (g y + h y))
     have hdiff : f x - f y ≤ |g y - g x| + |h y - h x| := by
       linarith [abs_sub_comm (g y) (g x) ▸ le_abs_self (g x - g y),
@@ -1418,12 +1418,12 @@ theorem exists_max_sub_mul_dist_on_prod_compact_of_upperSemicontinuousOn
       exact ⟨U, V, hUopen, hVopen, hmU, hkV, fun m' hm' k' hk' ↦
         hWsub ⟨hUV ⟨hm', hk'.1⟩, ⟨mem_univ m', hk'.2⟩⟩⟩
     choose U V hUopen hVopen hmU hkV hlt using hcover
-    obtain ⟨t, ht⟩ := hs_cpt.elim_finite_subcover (fun k : {k // k ∈ s} ↦ V k.1 k.2)
-      (fun k ↦ hVopen k.1 k.2) fun k hk ↦ mem_iUnion.2 ⟨⟨k, hk⟩, hkV k hk⟩
+    obtain ⟨t, ht⟩ := hs_cpt.elim_finite_subcover (fun k : {k // k ∈ s} ↦ V k.val k.property)
+      (fun k ↦ hVopen k.val k.property) fun k hk ↦ mem_iUnion.2 ⟨⟨k, hk⟩, hkV k hk⟩
     filter_upwards [(Filter.biInter_finset_mem t).2 fun k _ ↦
-      (hUopen k.1 k.2).mem_nhds (hmU k.1 k.2)] with m' hm'
+      (hUopen k.val k.property).mem_nhds (hmU k.val k.property)] with m' hm'
     obtain ⟨k', hk's, hk'eq, _⟩ := hψ_att m'; obtain ⟨k₀, hk₀t, hk'V⟩ := mem_iUnion₂.1 (ht hk's)
-    exact hk'eq ▸ hlt k₀.1 k₀.2 m' (mem_iInter₂.1 hm' k₀ hk₀t) k' ⟨hk'V, hk's⟩
+    exact hk'eq ▸ hlt k₀.val k₀.property m' (mem_iInter₂.1 hm' k₀ hk₀t) k' ⟨hk'V, hk's⟩
   have hφ_bdd : BddBelow (range fun m : M ↦ -ψ m) := by
     obtain ⟨B, hB⟩ := hΦ_bdd; refine ⟨-B, ?_⟩
     rintro _ ⟨m, rfl⟩; obtain ⟨k, hk, hkeq, _⟩ := hψ_att m

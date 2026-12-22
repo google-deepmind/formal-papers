@@ -48,6 +48,11 @@ nonnegative order-$m$ hypermatrices (`m ≥ 2`), extending
   `Hypermatrix.primitiveDegree_eq_sup_indexPrimitiveDegree`,
   `Hypermatrix.isPrimitive_iff_forall_contract_iterate_pos`,
   `Hypermatrix.isPrimitive_of_isPrimitive_majorizationMatrix`
+
+## References
+
+* Zilong He, Pingzhi Yuan, Lihua You, *On the exponent set of nonnegative primitive tensors*,
+  arXiv:1404.1567 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -188,12 +193,12 @@ private lemma cons_const_cast_eq {m : ℕ} {V : Type*} (hm : 1 ≤ m) (u j : V) 
     (Fin.cons u (fun _ : Fin (m - 1) ↦ j) ∘ Fin.cast (by omega : m = m - 1 + 1)) =
       majorizationIdx m u j := by
   ext q
-  by_cases hq : q.1 = 0
+  by_cases hq : q.val = 0
   · have hq0 : q = ⟨0, hm⟩ := Fin.ext hq
     subst hq0
     simp [majorizationIdx_apply]
-  · have hq_pos : 0 < q.1 := Nat.pos_of_ne_zero hq
-    let p : Fin (m - 1) := ⟨q.1 - 1, by omega⟩
+  · have hq_pos : 0 < q.val := Nat.pos_of_ne_zero hq
+    let p : Fin (m - 1) := ⟨q.val - 1, by omega⟩
     have hcast : Fin.cast (by omega : m = m - 1 + 1) q = p.succ := by
       ext
       simp [p]
@@ -208,21 +213,21 @@ in `S`. -/
 noncomputable def supportStep (A : Hypermatrix m V ℝ) (S : Finset V) : Finset V := by
   classical
   exact Finset.univ.filter fun u ↦
-    ∃ idx : Fin m → V, (∀ h : 0 < m, idx ⟨0, h⟩ = u) ∧ (∀ p : Fin m, p.1 ≠ 0 → idx p ∈ S) ∧
+    ∃ idx : Fin m → V, (∀ h : 0 < m, idx ⟨0, h⟩ = u) ∧ (∀ p : Fin m, p.val ≠ 0 → idx p ∈ S) ∧
       0 < A idx
 
 theorem supportStep_def (A : Hypermatrix m V ℝ) (S : Finset V) :
     supportStep A S = by
       classical
       exact Finset.univ.filter fun u ↦
-        ∃ idx : Fin m → V, (∀ h : 0 < m, idx ⟨0, h⟩ = u) ∧ (∀ p : Fin m, p.1 ≠ 0 → idx p ∈ S) ∧
+        ∃ idx : Fin m → V, (∀ h : 0 < m, idx ⟨0, h⟩ = u) ∧ (∀ p : Fin m, p.val ≠ 0 → idx p ∈ S) ∧
           0 < A idx :=
   rfl
 
 @[simp, grind =]
 theorem mem_supportStep_iff (A : Hypermatrix m V ℝ) (S : Finset V) (u : V) :
     u ∈ supportStep A S ↔
-      ∃ idx : Fin m → V, (∀ h : 0 < m, idx ⟨0, h⟩ = u) ∧ (∀ p : Fin m, p.1 ≠ 0 → idx p ∈ S) ∧
+      ∃ idx : Fin m → V, (∀ h : 0 < m, idx ⟨0, h⟩ = u) ∧ (∀ p : Fin m, p.val ≠ 0 → idx p ∈ S) ∧
         0 < A idx := by
   classical simp only [supportStep, Finset.mem_filter, Finset.mem_univ, true_and]
 
@@ -239,14 +244,14 @@ theorem mem_supportStep_iff_cons (hm : 1 ≤ m) (A : Hypermatrix m V ℝ) (S : F
     · have heq : Fin.cons u (fun p : Fin (m - 1) ↦ idx (Fin.cast (by omega) p.succ)) ∘
           Fin.cast (by omega) = idx := by
         ext q
-        by_cases hq : q.1 = 0
+        by_cases hq : q.val = 0
         · have hq0 : q = ⟨0, hm⟩ := Fin.ext hq
           subst hq0
           have hcz : Fin.cast (by omega : m = m - 1 + 1) ⟨0, hm⟩ = 0 := by ext; rfl
           simp only [Function.comp_apply, hcz, Fin.cons_zero]
           exact (h0 hm).symm
-        · have hq_pos : 0 < q.1 := Nat.pos_of_ne_zero hq
-          let p : Fin (m - 1) := ⟨q.1 - 1, by omega⟩
+        · have hq_pos : 0 < q.val := Nat.pos_of_ne_zero hq
+          let p : Fin (m - 1) := ⟨q.val - 1, by omega⟩
           have hcast : Fin.cast (by omega : m = m - 1 + 1) q = p.succ := by
             ext; simp [p]; omega
           have hcast' : Fin.cast (by omega : m - 1 + 1 = m) p.succ = q := by
@@ -257,8 +262,8 @@ theorem mem_supportStep_iff_cons (hm : 1 ≤ m) (A : Hypermatrix m V ℝ) (S : F
       exact hpos
   · rintro ⟨t, ht, hpos⟩
     refine ⟨Fin.cons u t ∘ Fin.cast (by omega), fun _ ↦ rfl, fun p hp ↦ ?_, hpos⟩
-    have hp_pos : 0 < p.1 := Nat.pos_of_ne_zero hp
-    let q : Fin (m - 1) := ⟨p.1 - 1, by omega⟩
+    have hp_pos : 0 < p.val := Nat.pos_of_ne_zero hp
+    let q : Fin (m - 1) := ⟨p.val - 1, by omega⟩
     have hq : Fin.cast (by omega : m = m - 1 + 1) p = q.succ := by
       ext; simp [q]; omega
     simp only [Function.comp_apply, hq, Fin.cons_succ]

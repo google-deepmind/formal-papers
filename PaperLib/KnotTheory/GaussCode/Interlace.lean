@@ -186,7 +186,8 @@ private lemma alt_orders_iff_card_one {a b u v : ℕ} (hab : a < b) (huv : u < v
     (hua : u ≠ a) (hub : u ≠ b) (hva : v ≠ a) (hvb : v ≠ b) :
     ((a < u ∧ u < b ∧ b < v) ∨ (u < a ∧ a < v ∧ v < b)) ↔
       ((if a < u ∧ u < b then 1 else 0) + (if a < v ∧ v < b then 1 else 0) = 1) := by
-  split_ifs <;> omega
+  by_cases h1 : a < u <;> by_cases h2 : u < b <;> by_cases h3 : a < v <;> by_cases h4 : v < b <;>
+    simp [h1, h2, h3, h4] <;> omega
 
 /-- **Interval Cardinality Criterion**: for any visit `i : Fin (2 * n)` and crossing `d : Fin n`,
 `D.visit i` and `d` interlace iff exactly one visit of `d` lies strictly between `min i
@@ -822,15 +823,16 @@ explicit bijection with quadruples `(σ, lam, η, ε)` consisting of the partner
 even-visit crossing permutation, even-visit over/under indicator, and crossing-sign map. -/
 noncomputable def evenGaussCodeEquiv (n : ℕ) : {D : BasedOrientedGaussCode n // D.IsEven} ≃
       Equiv.Perm (Fin n) × Equiv.Perm (Fin n) × (Fin n → Bool) × (Fin n → ℤˣ) where
-  toFun D := (D.2.dowkerPerm, D.2.evenVisitPerm, D.1.evenOver, D.1.sign)
+  toFun D := (D.property.dowkerPerm, D.property.evenVisitPerm, D.val.evenOver, D.val.sign)
   invFun x := ⟨ofDowkerData x.1 x.2.1 x.2.2.1 x.2.2.2,
     isEven_ofDowkerData x.1 x.2.1 x.2.2.1 x.2.2.2⟩
-  left_inv D := Subtype.ext (ofDowkerData_dowkerPerm D.2)
+  left_inv D := Subtype.ext (ofDowkerData_dowkerPerm D.property)
   right_inv x := by rcases x with ⟨σ, lam, η, ε⟩; simp
 
 /-- Forward evaluation of `evenGaussCodeEquiv n` extracts the Dowker–Thistlethwaite tuple. -/
 @[simp, grind =] theorem evenGaussCodeEquiv_apply (D : {D : BasedOrientedGaussCode n // D.IsEven}) :
-    evenGaussCodeEquiv n D = (D.2.dowkerPerm, D.2.evenVisitPerm, D.1.evenOver, D.1.sign) := by rfl
+    evenGaussCodeEquiv n D =
+      (D.property.dowkerPerm, D.property.evenVisitPerm, D.val.evenOver, D.val.sign) := by rfl
 
 /-- Inverse evaluation of `evenGaussCodeEquiv n` recovers `ofDowkerData`. -/
 @[simp, grind =] theorem evenGaussCodeEquiv_symm_apply_coe

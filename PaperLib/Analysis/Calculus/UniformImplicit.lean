@@ -47,6 +47,12 @@ bounds, a Hahn--Banach nontrivial Banach witness, and boundary/sign sharpness ex
   `ContDiffOn.exists_uniform_implicit_boundary_attainment`,
   `ContDiffOn.exists_uniform_implicit_minus_sign_witness`: active Banach witness and sharpness
   examples.
+
+## References
+
+* Emilien Flayac, Iman Shames, *Nonuniform Observability for Moving Horizon Estimation and
+  Stability with Respect to Additive Perturbation*, arXiv:2104.12328 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -70,8 +76,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 automatically a right inverse on $\mathrm{im}(A)$: $A(B y) = y$ for every $y \in \mathrm{im}(A)$. -/
 theorem apply_range_leftInverse (A : X →L[𝕜] Y) (B : LinearMap.range (A : X →ₗ[𝕜] Y) →L[𝕜] X)
     (hBA : ∀ x : X, B ⟨A x, LinearMap.mem_range_self (A : X →ₗ[𝕜] Y) x⟩ = x)
-    (y : LinearMap.range (A : X →ₗ[𝕜] Y)) : A (B y) = y.1 := by
-  obtain ⟨x, hx⟩ := y.2
+    (y : LinearMap.range (A : X →ₗ[𝕜] Y)) : A (B y) = y.val := by
+  obtain ⟨x, hx⟩ := y.property
   have hy : y = ⟨A x, LinearMap.mem_range_self (A : X →ₗ[𝕜] Y) x⟩ := Subtype.ext hx.symm
   rw [hy, hBA x]
 
@@ -109,7 +115,7 @@ $B(A x) = x$ and $A(B y) = y$ alongside $\|B\| \le c^{-1}$. -/
 theorem exists_range_inverse_norm_le_iff (A : X →L[𝕜] Y) {c : ℝ} (hc : 0 < c) :
     (∃ B : LinearMap.range (A : X →ₗ[𝕜] Y) →L[𝕜] X,
       (∀ x : X, B ⟨A x, LinearMap.mem_range_self (A : X →ₗ[𝕜] Y) x⟩ = x) ∧
-      (∀ y : LinearMap.range (A : X →ₗ[𝕜] Y), A (B y) = y.1) ∧ ‖B‖ ≤ c⁻¹) ↔
+      (∀ y : LinearMap.range (A : X →ₗ[𝕜] Y), A (B y) = y.val) ∧ ‖B‖ ≤ c⁻¹) ↔
       ∀ x : X, c * ‖x‖ ≤ ‖A x‖ := by
   rw [← exists_range_leftInverse_norm_le_iff A hc]
   exact ⟨fun ⟨B, hBA, _, hB⟩ ↦ ⟨B, hBA, hB⟩,

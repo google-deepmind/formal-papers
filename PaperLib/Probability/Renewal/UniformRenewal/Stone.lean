@@ -46,6 +46,11 @@ spread-out.
 - `MeasureTheory.Measure.exists_stone_renewalMeasure_decomposition`: Stone's decomposition
   $U = W_1 + \mathrm{nnvolume.withDensity}(\mathrm{ofReal} \circ p)$ with `IsFiniteMeasure W₁` and
   `Tendsto p atTop (𝓝 (((∫⁻ u, (u : ℝ≥0∞) ∂μ)⁻¹).toReal))`.
+
+## References
+
+* Volker Betz, Steffen Polzer, *A functional central limit theorem for Polaron path measures*,
+  arXiv:2106.06447 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,14 +244,14 @@ private lemma renewalMeasure_eq_sum_range_conv_renewalMeasure_convolutionPower
     exact tsum_congr fun q ↦ by rw [hpow_mul, Measure.conv_comm, ← convolutionPower_add]
   simp_rw [hterm]
   let e : (Fin k × ℕ) ≃ ℕ :=
-    { toFun := fun p ↦ k * p.2 + p.1.1
+    { toFun := fun p ↦ k * p.2 + p.1.val
       invFun := fun n ↦ (⟨n % k, Nat.mod_lt n hk0⟩, n / k)
       left_inv := fun ⟨⟨j, hj⟩, q⟩ ↦ by
         ext <;> dsimp only
         · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
         · rw [Nat.mul_add_div hk0, Nat.div_eq_of_lt hj, add_zero]
       right_inv := fun n ↦ Nat.div_add_mod n k }
-  let f₀ : Fin k → ℕ → ℝ≥0∞ := fun i q ↦ μ.convolutionPower (k * q + i.1) s
+  let f₀ : Fin k → ℕ → ℝ≥0∞ := fun i q ↦ μ.convolutionPower (k * q + i.val) s
   calc
     (∑' n : ℕ, μ.convolutionPower n s)
       = ∑' p : Fin k × ℕ, f₀ p.1 p.2 := (Equiv.tsum_eq e (fun n ↦ μ.convolutionPower n s)).symm

@@ -7,7 +7,11 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Topology.MetricSpace.Holder
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 
 import PaperLib.Analysis.Matrix.Loewner.Basic
@@ -898,7 +902,7 @@ theorem leviMatrix_add {φ₁ φ₂ : EuclideanSpace ℂ (Fin n) → ℝ} {z : E
 theorem leviMatrix_const (c : ℝ) (z : EuclideanSpace ℂ (Fin n)) :
     leviMatrix (fun _ ↦ c) z = 0 := by
   ext i j; apply Complex.ext <;>
-    simp [leviMatrix_apply, TauCeti.re_leviForm_apply, TauCeti.im_leviForm_apply]
+    simp [leviMatrix_apply]
 
 /-- The complex Hessian of the zero function vanishes identically. -/
 @[simp, grind =]

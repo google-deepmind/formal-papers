@@ -40,6 +40,9 @@ $K$ with at most one complex place (`NumberField.InfinitePlace.nrComplexPlaces K
   Pure Appl. Math. **42** (1989), no. 7, 939–962.
 * A. Shlapentokh, *Hilbert's Tenth Problem: Diophantine Classes and Extensions to Global Fields*,
   New Mathematical Monographs **7**, Cambridge University Press, 2007, Ch. 7, §7.2.
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -812,7 +815,7 @@ theorem exists_mul_approx_at_realPlaces {w₀ : InfinitePlace K}
       InfinitePlace.pos_iff.mpr (by exact_mod_cast u.ne_zero)
     exact (Real.log_neg_iff hpos).mp hlog
   have hex_k : ∀ w : {w : InfinitePlace K // w ≠ w₀},
-      ∃ k : ℕ, w.1 (D : K) * w.1 ((u : 𝓞 K) : K) ^ k * A < ε := by
+      ∃ k : ℕ, w.val (D : K) * w.val ((u : 𝓞 K) : K) ^ k * A < ε := by
     intro ⟨w, hw⟩
     have h1 := hu_lt w hw
     have h0 : 0 ≤ w ((u : 𝓞 K) : K) := apply_nonneg _ _
@@ -839,9 +842,9 @@ theorem exists_mul_approx_at_realPlaces {w₀ : InfinitePlace K}
           mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow hD_nn) hA_pos.le
       _ < ε := hkf ⟨w, hw⟩
   let z : mixedEmbedding.mixedSpace K :=
-    (fun w => if hw : w.1 = w₀ then 0 else
-        t ⟨w.1, hw⟩ / (InfinitePlace.embedding_of_isReal w.2 (D : K) *
-          InfinitePlace.embedding_of_isReal w.2 ((u : 𝓞 K) : K) ^ k),
+    (fun w => if hw : w.val = w₀ then 0 else
+        t ⟨w.val, hw⟩ / (InfinitePlace.embedding_of_isReal w.property (D : K) *
+          InfinitePlace.embedding_of_isReal w.property ((u : 𝓞 K) : K) ^ k),
       fun _ => 0)
   have hfloor : ((ZSpan.floor b z : Submodule.span ℤ (Set.range b)) :
       mixedEmbedding.mixedSpace K) ∈ mixedEmbedding.integerLattice K := by
@@ -910,18 +913,18 @@ theorem exists_pos_nat_cos_gt_half {ι : Type*} [Finite ι] (φ : ι → ℝ) :
   have hcard : Fintype.card (ι → Fin M) < Fintype.card (Fin (M ^ Fintype.card ι + 1)) := by
     simp [Fintype.card_pi]
   obtain ⟨j₁, j₂, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt box hcard
-  have horder : ∃ a b : Fin (M ^ Fintype.card ι + 1), a.1 < b.1 ∧ box a = box b := by
+  have horder : ∃ a b : Fin (M ^ Fintype.card ι + 1), a.val < b.val ∧ box a = box b := by
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
     · exact ⟨j₁, j₂, hlt, heq⟩
     · exact ⟨j₂, j₁, hgt, heq.symm⟩
   obtain ⟨a, b, hab, hbox⟩ := horder
-  let s : ℕ := b.1 - a.1
+  let s : ℕ := b.val - a.val
   have hs_pos : 0 < s := Nat.sub_pos_of_lt hab
   refine ⟨s, hs_pos, fun i => ?_⟩
-  have hbi := congrArg (fun f => (f i).1) hbox
+  have hbi := congrArg (fun f => (f i).val) hbox
   dsimp only [box] at hbi
-  let fa := Int.fract ((a.1 : ℝ) * φ i / (2 * Real.pi))
-  let fb := Int.fract ((b.1 : ℝ) * φ i / (2 * Real.pi))
+  let fa := Int.fract ((a.val : ℝ) * φ i / (2 * Real.pi))
+  let fb := Int.fract ((b.val : ℝ) * φ i / (2 * Real.pi))
   have hfa_ge : ((Nat.floor ((7 : ℝ) * fa) : ℕ) : ℝ) ≤ (7 : ℝ) * fa :=
     Nat.floor_le (by positivity)
   have hfa_lt : (7 : ℝ) * fa < ((Nat.floor ((7 : ℝ) * fa) : ℕ) : ℝ) + 1 :=
@@ -937,8 +940,8 @@ theorem exists_pos_nat_cos_gt_half {ι : Type*} [Finite ι] (φ : ι → ℝ) :
   have hdiff_abs : |fb - fa| < 1 / 7 := by
     rw [abs_lt]
     constructor <;> linarith
-  let k : ℤ := ⌊(b.1 : ℝ) * φ i / (2 * Real.pi)⌋ - ⌊(a.1 : ℝ) * φ i / (2 * Real.pi)⌋
-  have hs_real : (s : ℝ) = (b.1 : ℝ) - (a.1 : ℝ) := Nat.cast_sub hab.le
+  let k : ℤ := ⌊(b.val : ℝ) * φ i / (2 * Real.pi)⌋ - ⌊(a.val : ℝ) * φ i / (2 * Real.pi)⌋
+  have hs_real : (s : ℝ) = (b.val : ℝ) - (a.val : ℝ) := Nat.cast_sub hab.le
   have hangle : (s : ℝ) * φ i - (k : ℝ) * (2 * Real.pi) = (fb - fa) * (2 * Real.pi) := by
     have h2pi : (2 * Real.pi : ℝ) ≠ 0 := by positivity
     simp only [fb, fa, Int.fract, k, Int.cast_sub, hs_real]

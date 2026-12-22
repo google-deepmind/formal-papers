@@ -30,6 +30,11 @@ product.
   `TauCeti.CircleSobolev.inner_fracLaplacian_self_eq_norm_sq`,
   `TauCeti.CircleSobolev.re_inner_fracLaplacian_self`: `H^s` self-adjointness and square-root
   positivity.
+
+## References
+
+* Yong Zhang, Fei Xu, Fengquan Li, *The singularities for a periodic transport equation*,
+  arXiv:2108.11741 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

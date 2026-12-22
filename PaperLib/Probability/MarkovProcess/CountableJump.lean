@@ -23,6 +23,11 @@ axioms.
 * `ProbabilityTheory.MarkJumpProcess`: mark-driven jump specification with positive rates,
   `totalRate`, `generator`, `embeddedKernel`, `scaledClock`, `stepHold`, and `stepMark`, together
   with exact competing-clock joint and marginal laws.
+
+## References
+
+* Felipe Penafiel, Kádmo Laxa, *Metastability and phase transition in a social network model
+  with multiple opinions*, arXiv:2607.19651 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,9 +207,9 @@ theorem IsPrefixMeasurableSet.mono_le {ι : Type v} {k m : ℕ} (hkm : k ≤ m)
     {F : Set (JumpClockSpace ι)} (hF : IsPrefixMeasurableSet k F) :
     IsPrefixMeasurableSet m F := by
   rcases hF with ⟨A, hA, rfl⟩
-  exact ⟨(fun (p : Fin m → ι → ℝ) (j : Fin k) ↦ p ⟨j.1, j.2.trans_le hkm⟩) ⁻¹' A,
+  exact ⟨(fun (p : Fin m → ι → ℝ) (j : Fin k) ↦ p ⟨j.val, j.isLt.trans_le hkm⟩) ⁻¹' A,
     hA.preimage (Measurable.of_eval fun j : Fin k ↦
-      measurable_pi_apply (⟨j.1, j.2.trans_le hkm⟩ : Fin m)), rfl⟩
+      measurable_pi_apply (⟨j.val, j.isLt.trans_le hkm⟩ : Fin m)), rfl⟩
 
 theorem IsPrefixMeasurableSet.inter {ι : Type v} {k : ℕ} {F₁ F₂ : Set (JumpClockSpace ι)}
     (h₁ : IsPrefixMeasurableSet k F₁) (h₂ : IsPrefixMeasurableSet k F₂) :
@@ -616,21 +621,21 @@ theorem jumpClockStepMeasure_gt_and_stepMark_eq (s : S) (i : ι) {t : ℝ} (ht :
       · exact ((M.lt_scaledClock_iff_of_nonneg s w i ht).mpr hwi).trans (hsc_lt j hj)
   rw [measure_congr hae]
   let J := {j : ι // j ≠ i}
-  let φ : (ι → ℝ) → ℝ × (J → ℝ) := fun w ↦ (w i, fun j : J ↦ w j.1)
+  let φ : (ι → ℝ) → ℝ × (J → ℝ) := fun w ↦ (w i, fun j : J ↦ w j.val)
   have hφ_meas : Measurable φ :=
-    (measurable_pi_apply i).prodMk (Measurable.of_eval fun j : J ↦ measurable_pi_apply j.1)
+    (measurable_pi_apply i).prodMk (Measurable.of_eval fun j : J ↦ measurable_pi_apply j.val)
   have hmap_φ : (jumpClockStepMeasure ι).map φ =
       (expMeasure 1).prod (Measure.infinitePi fun _ : J ↦ expMeasure 1) := by
     have hdisj : Disjoint (Set.range fun _ : Unit ↦ i) (Set.range (Subtype.val : J → ι)) := by
-      rw [Set.disjoint_left]; rintro _ ⟨⟨⟩, rfl⟩ ⟨j, hj⟩; exact j.2 hj
+      rw [Set.disjoint_left]; rintro _ ⟨⟨⟩, rfl⟩ ⟨j, hj⟩; exact j.property hj
     have hcomp := TauCeti.Probability.infinitePi_map_pair_comp (fun _ : ι ↦ expMeasure 1)
       (e := fun _ : Unit ↦ i) (g := (Subtype.val : J → ι)) Subtype.val_injective hdisj
     let ψ : (Unit → ℝ) × (J → ℝ) → ℝ × (J → ℝ) := Prod.map (fun u : Unit → ℝ ↦ u ()) id
     have hψ : Measurable ψ := (measurable_pi_apply ()).prodMap measurable_id
     rw [jumpClockStepMeasure_def,
-      show φ = ψ ∘ (fun w : ι → ℝ ↦ (fun _ : Unit ↦ w i, fun j : J ↦ w j.1)) from rfl,
+      show φ = ψ ∘ (fun w : ι → ℝ ↦ (fun _ : Unit ↦ w i, fun j : J ↦ w j.val)) from rfl,
       ← Measure.map_map hψ ((Measurable.of_eval fun _ ↦ measurable_pi_apply i).prodMk
-        (Measurable.of_eval fun j : J ↦ measurable_pi_apply j.1)), hcomp]
+        (Measurable.of_eval fun j : J ↦ measurable_pi_apply j.val)), hcomp]
     have hfst : ((Measure.infinitePi fun _ : ι ↦ expMeasure 1).map
         (fun (w : ι → ℝ) (_ : Unit) ↦ w i)).map (fun u : Unit → ℝ ↦ u ()) = expMeasure 1 := by
       rw [Measure.map_map (by fun_prop) (by fun_prop)]
@@ -639,7 +644,7 @@ theorem jumpClockStepMeasure_gt_and_stepMark_eq (s : S) (i : ι) {t : ℝ} (ht :
       ((Measure.infinitePi fun _ : ι ↦ expMeasure 1).map fun (w : ι → ℝ) (_ : Unit) ↦ w i)
       (Measure.infinitePi fun _ : J ↦ expMeasure 1) (measurable_pi_apply ()) measurable_id).symm
   let H : Set (ℝ × (J → ℝ)) :=
-    {p | M.rate s i * t < p.1} ∩ ⋂ j : J, {p | M.rate s j.1 * (p.1 / M.rate s i) < p.2 j}
+    {p | M.rate s i * t < p.1} ∩ ⋂ j : J, {p | M.rate s j.val * (p.1 / M.rate s i) < p.2 j}
   have hH_meas : MeasurableSet H := (measurableSet_lt measurable_const measurable_fst).inter
     (MeasurableSet.iInter fun j : J ↦ measurableSet_lt
       (measurable_const.mul (measurable_fst.div_const _))
@@ -647,9 +652,9 @@ theorem jumpClockStepMeasure_gt_and_stepMark_eq (s : S) (i : ι) {t : ℝ} (ht :
   rw [show G = φ ⁻¹' H by ext w; simp [G, φ, H, J],
     ← Measure.map_apply hφ_meas hH_meas, hmap_φ, Measure.prod_apply hH_meas]
   let c : ℝ := (M.totalRate s - M.rate s i) / M.rate s i
-  have hsum_J : ∑ j : J, M.rate s j.1 = M.totalRate s - M.rate s i := by
+  have hsum_J : ∑ j : J, M.rate s j.val = M.totalRate s - M.rate s i := by
     have hsub := Finset.add_sum_erase Finset.univ (M.rate s) (Finset.mem_univ i)
-    have her : ∑ j ∈ Finset.univ.erase i, M.rate s j = ∑ j : J, M.rate s j.1 :=
+    have her : ∑ j ∈ Finset.univ.erase i, M.rate s j = ∑ j : J, M.rate s j.val :=
       Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_erase.mp hj).1⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
         (fun ⟨j, hj⟩ _ ↦ ⟨j, Finset.mem_erase.mpr ⟨hj, Finset.mem_univ j⟩, rfl⟩) (fun _ _ ↦ rfl)
@@ -658,15 +663,15 @@ theorem jumpClockStepMeasure_gt_and_stepMark_eq (s : S) (i : ι) {t : ℝ} (ht :
       (Ioi (M.rate s i * t)).indicator (fun y ↦ ENNReal.ofReal (Real.exp (-(c * y)))) x := by
     intro x; by_cases hx : M.rate s i * t < x
     · rw [Set.indicator_of_mem hx,
-        show Prod.mk x ⁻¹' H = Set.univ.pi fun j : J ↦ Ioi (M.rate s j.1 * (x / M.rate s i))
+        show Prod.mk x ⁻¹' H = Set.univ.pi fun j : J ↦ Ioi (M.rate s j.val * (x / M.rate s i))
           by ext u; simp [H, hx],
         Measure.infinitePi_eq_pi, Measure.pi_pi]
       have hx0 : 0 ≤ x := (mul_nonneg (M.rate_pos s i).le ht).trans hx.le
-      have hp : (∏ j : J, expMeasure 1 (Ioi (M.rate s j.1 * (x / M.rate s i)))) =
-          ∏ j : J, ENNReal.ofReal (Real.exp (-(M.rate s j.1 * (x / M.rate s i)))) :=
+      have hp : (∏ j : J, expMeasure 1 (Ioi (M.rate s j.val * (x / M.rate s i)))) =
+          ∏ j : J, ENNReal.ofReal (Real.exp (-(M.rate s j.val * (x / M.rate s i)))) :=
         Finset.prod_congr rfl fun j _ ↦ by
-          have hn : 0 ≤ M.rate s j.1 * (x / M.rate s i) :=
-            mul_nonneg (M.rate_pos s j.1).le (div_nonneg hx0 (M.rate_pos s i).le)
+          have hn : 0 ≤ M.rate s j.val * (x / M.rate s i) :=
+            mul_nonneg (M.rate_pos s j.val).le (div_nonneg hx0 (M.rate_pos s i).le)
           rw [TauCeti.Probability.measure_Ioi_expMeasure zero_lt_one,
             ite_eq_left_iff.mpr fun h ↦ absurd hn h, one_mul]
       rw [hp, ← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ Real.exp_nonneg _, ← Real.exp_sum]

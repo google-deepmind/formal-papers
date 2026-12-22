@@ -360,7 +360,7 @@ private lemma exists_monochromatic_level_subtree {L : ℕ} (col : TreeNode → F
   have hfull_ex : ∃ (A : Set ℕ) (c : Fin L) (u : TreeNode), A.Infinite ∧ FullOn A c u := by
     by_contra hnone; push Not at hnone
     have hclaim : ∀ k ≤ L, ∃ (A : Set ℕ) (u : TreeNode),
-        A.Infinite ∧ ∀ j : Fin L, j.1 < k → ∀ m ∈ A, ¬ HasAt j u m := fun k ↦ by
+        A.Infinite ∧ ∀ j : Fin L, j.val < k → ∀ m ∈ A, ¬ HasAt j u m := fun k ↦ by
       induction k with
       | zero => intro _; exact ⟨Set.univ, ⟨0, Fin.elim0⟩, Set.infinite_univ, fun j hj ↦ by omega⟩
       | succ k ih =>
@@ -374,7 +374,7 @@ private lemma exists_monochromatic_level_subtree {L : ℕ} (col : TreeNode → F
         · obtain rfl : j = c := Fin.ext heq; exact hm.2
     obtain ⟨A, u, hAinf, havoid⟩ := hclaim L le_rfl
     obtain ⟨m, hmA, hm_not⟩ := (hAinf.sdiff (Set.finite_Iio u.1)).nonempty
-    let s : Fin m → Bool := fun i ↦ if h : i.1 < u.1 then u.2 ⟨i.1, h⟩ else false
+    let s : Fin m → Bool := fun i ↦ if h : i.val < u.1 then u.2 ⟨i.val, h⟩ else false
     exact havoid (col ⟨m, s⟩) (col ⟨m, s⟩).isLt m hmA
       ⟨s, ⟨Nat.le_of_not_lt hm_not, fun i ↦ by simp [s, i.isLt]⟩, rfl⟩
   obtain ⟨A, c, u, hAinf, hfull⟩ := hfull_ex
@@ -385,21 +385,22 @@ private lemma exists_monochromatic_level_subtree {L : ℕ} (col : TreeNode → F
     obtain ⟨s, hus, hcs⟩ : HasAt c u m := by by_contra hnot; exact hmhas ⟨hmA, hnot⟩
     exact ⟨⟨m, fun _ ↦ s, fun _ ↦ hcs, fun _ ↦ hus⟩⟩
   have hstep (k : ℕ) (M : ML k) : ∃ M' : ML (k + 1),
-      ∀ p b, Extends ⟨M.1 + 1, Fin.snoc (M.2.1 p) b⟩ ⟨M'.1, M'.2.1 (Fin.snoc p b)⟩ := by
+      ∀ p b, Extends ⟨M.1 + 1, Fin.snoc (M.2.val p) b⟩ ⟨M'.1, M'.2.val (Fin.snoc p b)⟩ := by
     obtain ⟨m, hmA, hm_not⟩ := (hAinf.sdiff (Set.finite_iUnion fun pb : (Fin k → Bool) × Bool ↦
-      hfull _ ((M.2.2.2 pb.1).trans (extends_snoc M.1 (M.2.1 pb.1) pb.2)))).nonempty
-    have hhas (p : Fin k → Bool) (b : Bool) : HasAt c ⟨M.1 + 1, Fin.snoc (M.2.1 p) b⟩ m := by
+      hfull _ ((M.2.property.2 pb.1).trans (extends_snoc M.1 (M.2.val pb.1) pb.2)))).nonempty
+    have hhas (p : Fin k → Bool) (b : Bool) : HasAt c ⟨M.1 + 1, Fin.snoc (M.2.val p) b⟩ m := by
       by_contra hnot; exact hm_not (Set.mem_iUnion.2 ⟨(p, b), ⟨hmA, hnot⟩⟩)
     let pick (q : Fin (k + 1) → Bool) : Fin m → Bool := (hhas (Fin.init q) (q (Fin.last k))).choose
     refine ⟨⟨m, pick, fun q ↦ (hhas _ _).choose_spec.2, fun q ↦
-        ((M.2.2.2 (Fin.init q)).trans (extends_snoc M.1 _ _)).trans (hhas _ _).choose_spec.1⟩,
+        ((M.2.property.2 (Fin.init q)).trans (extends_snoc M.1 _ _)).trans
+          (hhas _ _).choose_spec.1⟩,
       fun p b ↦ by
         let q : Fin (k + 1) → Bool := Fin.snoc p b
         have hq := (hhas (Fin.init q) (q (Fin.last k))).choose_spec.1
         simpa only [pick, q, Fin.init_snoc, Fin.snoc_last] using hq⟩
   let build : (k : ℕ) → ML k := Nat.rec (Classical.choice hbase) (fun k M ↦ (hstep k M).choose)
-  exact ⟨c, fun k ↦ (build k).1, fun k ↦ (build k).2.1,
-    fun k p ↦ (build k).2.2.1 p, fun k p b ↦ (hstep k (build k)).choose_spec p b⟩
+  exact ⟨c, fun k ↦ (build k).1, fun k ↦ (build k).2.val,
+    fun k p ↦ (build k).2.property.1 p, fun k p b ↦ (hstep k (build k)).choose_spec p b⟩
 
 /-! ### Section 4: Bounded Unit-Ball Case via Bourgain–Haydon Dyadic Tree -/
 
@@ -632,20 +633,20 @@ private lemma exists_osc_eq_zero (hf : ∀ m, ‖f m‖ ≤ 1) (hno : ∀ y : �
   by_contra hnone; push Not at hnone
   obtain ⟨γ, M, hM, hstab⟩ := exists_stabilized hf hnone
   let stepOf {n : ℕ} (T : {u : (Fin n → Bool) → BlockSeq // ∀ s, Refines (u s) γ}) :=
-    Classical.choice (exists_treeStep hf hM hstab T.1 T.2)
+    Classical.choice (exists_treeStep hf hM hstab T.val T.property)
   let tree : (n : ℕ) → {u : (Fin n → Bool) → BlockSeq // ∀ s, Refines (u s) γ} :=
     Nat.rec ⟨fun _ ↦ γ, fun _ ↦ Refines.refl γ⟩ (fun _ T ↦ ⟨(stepOf T).next, (stepOf T).hRefγ⟩)
   have hTree_ref : ∀ {u v : TreeNode}, Extends u v →
-      Refines ((tree v.1).1 v.2) ((tree u.1).1 u.2) := fun {u v} ⟨hmn, heq⟩ ↦ by
+      Refines ((tree v.1).val v.2) ((tree u.1).val u.2) := fun {u v} ⟨hmn, heq⟩ ↦ by
     obtain ⟨m, s⟩ := u; obtain ⟨n, t⟩ := v; obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmn
     have haux : ∀ d (t : Fin (m + d) → Bool),
         (∀ i : Fin m, t (Fin.castLE (Nat.le_add_right m d) i) = s i) →
-        Refines ((tree (m + d)).1 t) ((tree m).1 s) := fun d ↦ by
+        Refines ((tree (m + d)).val t) ((tree m).val s) := fun d ↦ by
       induction d with
       | zero => intro t h; obtain rfl : t = s := funext h; exact Refines.refl _
       | succ d ih =>
         intro t h
-        have h1 : Refines ((tree (m + d + 1)).1 t) ((tree (m + d)).1 (Fin.init t)) := by
+        have h1 : Refines ((tree (m + d + 1)).val t) ((tree (m + d)).val (Fin.init t)) := by
           simpa only [Fin.snoc_init_self] using
             (stepOf (tree (m + d))).hRefStep (Fin.init t) (t (Fin.last (m + d)))
         exact h1.trans (ih (Fin.init t) fun i ↦ h i)
@@ -695,16 +696,17 @@ private lemma exists_osc_eq_zero (hf : ∀ m, ‖f m‖ ≤ 1) (hno : ∀ y : �
         exact (stepOf (tree (lvl k))).hx⟩)
   · -- Step 2: Construct finite-prefix separating convex dual blocks in `B_{E*}`
     have hfin_sep (r : ℕ) : ∃ ψ : StrongDual 𝕜 E, ‖ψ‖ ≤ 1 ∧
-        ∀ k : Fin r, b ≤ RCLike.re (ψ (y (σ (2 * k.1)))) ∧
-          RCLike.re (ψ (y (σ (2 * k.1 + 1)))) ≤ a := by
-      let D := σ (2 * r) + 1; let p : Fin D → Bool := fun i ↦ decide (∃ k < r, σ (2 * k) = i.1)
-      let B := ((tree (lvl D)).1 (node D p)).seq 0
+        ∀ k : Fin r, b ≤ RCLike.re (ψ (y (σ (2 * k.val)))) ∧
+          RCLike.re (ψ (y (σ (2 * k.val + 1)))) ≤ a := by
+      let D := σ (2 * r) + 1
+      let p : Fin D → Bool := fun i ↦ decide (∃ k < r, σ (2 * k) = i.val)
+      let B := ((tree (lvl D)).val (node D p)).seq 0
       let ψ : StrongDual 𝕜 E := B.dualSum f
       have hψ_norm : ‖ψ‖ ≤ 1 := B.norm_dualSum_le_one hf
       have hψ_re (z : E) : RCLike.re (ψ z) = B.eval (reVec f z) := B.re_dualSum_apply f z
       let pref (m : ℕ) (hm : m ≤ D) : Fin m → Bool := fun t ↦ p (Fin.castLE hm t)
       have hext_pref (j : Fin D) :
-          Extends ⟨lvl j.1 + 1, Fin.snoc (node j.1 (pref j.1 j.isLt.le)) (p j)⟩
+          Extends ⟨lvl j.val + 1, Fin.snoc (node j.val (pref j.val j.isLt.le)) (p j)⟩
             ⟨lvl D, node D p⟩ := by
         obtain ⟨jv, hj⟩ := j
         have hstep : ∀ (m : ℕ) (hm : m ≤ D), jv + 1 ≤ m →
@@ -725,42 +727,47 @@ private lemma exists_osc_eq_zero (hf : ∀ m, ‖f m‖ ≤ 1) (hno : ∀ y : �
               exact hnode_step jv _ (p ⟨jv, hj⟩)
         simpa [pref] using hstep D le_rfl hj
       have hsep_j (j : Fin D) :
-          (p j = true → b ≤ RCLike.re (ψ (y j.1))) ∧ (p j = false → RCLike.re (ψ (y j.1)) ≤ a) := by
-        have hcl := abs_lt.1 (hr_close j.1 (pref j.1 j.isLt.le))
+          (p j = true → b ≤ RCLike.re (ψ (y j.val))) ∧
+          (p j = false → RCLike.re (ψ (y j.val)) ≤ a) := by
+        have hcl := abs_lt.1 (hr_close j.val (pref j.val j.isLt.le))
         exact ⟨fun hpj ↦ by
-            have hge := (hTree_ref (hpj ▸ hext_pref j)).eval_le (u := -reVec f (y j.1))
-              (C := -((stepOf (tree (lvl j.1))).r (node j.1 (pref j.1 j.isLt.le)) + M / 3))
+            have hge := (hTree_ref (hpj ▸ hext_pref j)).eval_le (u := -reVec f (y j.val))
+              (C := -((stepOf (tree (lvl j.val))).r
+                (node j.val (pref j.val j.isLt.le)) + M / 3))
               (fun i ↦ by rw [ProbBlock.eval_neg]; exact neg_le_neg ((stepOf _).hTrue _ i)) 0
             rw [ProbBlock.eval_neg, ← hψ_re] at hge; dsimp only [b]; linarith,
           fun hpj ↦ by
             have hle := (hTree_ref (hpj ▸ hext_pref j)).eval_le
-              (fun i ↦ (stepOf (tree (lvl j.1))).hFalse (node j.1 (pref j.1 j.isLt.le)) i) 0
+              (fun i ↦ (stepOf (tree (lvl j.val))).hFalse (node j.val (pref j.val j.isLt.le)) i) 0
             rw [← hψ_re] at hle; dsimp only [a]; linarith⟩
-      refine ⟨ψ, hψ_norm, fun k ↦ ⟨(hsep_j ⟨σ (2 * k.1),
-          (hσ_mono (by omega : 2 * k.1 < 2 * r)).trans (Nat.lt_succ_self _)⟩).1
-            (by simp only [p, decide_eq_true_eq]; exact ⟨k.1, k.isLt, rfl⟩),
-        (hsep_j ⟨σ (2 * k.1 + 1),
-          (hσ_mono (by omega : 2 * k.1 + 1 < 2 * r)).trans (Nat.lt_succ_self _)⟩).2
+      refine ⟨ψ, hψ_norm, fun k ↦ ⟨(hsep_j ⟨σ (2 * k.val),
+          (hσ_mono (by omega : 2 * k.val < 2 * r)).trans (Nat.lt_succ_self _)⟩).1
+            (by simp only [p, decide_eq_true_eq]; exact ⟨k.val, k.isLt, rfl⟩),
+        (hsep_j ⟨σ (2 * k.val + 1),
+          (hσ_mono (by omega : 2 * k.val + 1 < 2 * r)).trans (Nat.lt_succ_self _)⟩).2
             (by simp only [p, decide_eq_false_iff_not, not_exists, not_and]
                 intro k' _ heq; have := hσ_mono.injective heq; omega)⟩⟩
     -- Step 3: Extract a weak-$*$ cluster functional via Banach–Alaoglu and refute weak Cauchyness
     let Bball : Set (WeakDual 𝕜 E) :=
       WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual 𝕜 E) 1
     let K (r : ℕ) : Set (WeakDual 𝕜 E) := Bball ∩
-      ⋂ k : Fin r, ((fun φ : WeakDual 𝕜 E ↦ RCLike.re (φ (y (σ (2 * k.1))))) ⁻¹' Set.Ici b ∩
-        (fun φ : WeakDual 𝕜 E ↦ RCLike.re (φ (y (σ (2 * k.1 + 1))))) ⁻¹' Set.Iic a)
+      ⋂ k : Fin r,
+        ((fun φ : WeakDual 𝕜 E ↦ RCLike.re (φ (y (σ (2 * k.val))))) ⁻¹' Set.Ici b ∩
+         (fun φ : WeakDual 𝕜 E ↦ RCLike.re (φ (y (σ (2 * k.val + 1))))) ⁻¹' Set.Iic a)
     have hBcomp : IsCompact Bball := WeakDual.isCompact_closedBall (0 : StrongDual 𝕜 E) 1
     obtain ⟨φ₀, hφ₀⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed K
       (fun r φ ⟨hB, hsep⟩ ↦ ⟨hB, Set.mem_iInter.2 fun k ↦
-        Set.mem_iInter.1 hsep ⟨k.1, Nat.lt_succ_of_lt k.isLt⟩⟩)
+        Set.mem_iInter.1 hsep ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩⟩)
       (fun r ↦ (hfin_sep r).elim fun ψ ⟨hψ_norm, hψ_sep⟩ ↦ ⟨StrongDual.toWeakDual ψ,
         by change ψ ∈ Metric.closedBall (0 : StrongDual 𝕜 E) 1
            rw [Metric.mem_closedBall, dist_zero_right]; exact hψ_norm,
         Set.mem_iInter.2 fun k ↦ hψ_sep k⟩)
       (by convert hBcomp using 1; ext φ; simp [K])
       (fun r ↦ hBcomp.isClosed.inter <| isClosed_iInter fun k ↦
-        (isClosed_Ici.preimage (RCLike.continuous_re.comp (WeakDual.eval_continuous _))).inter
-        (isClosed_Iic.preimage (RCLike.continuous_re.comp (WeakDual.eval_continuous _))))
+        (isClosed_Ici.preimage
+          (RCLike.continuous_re.comp (WeakDual.continuous_eval continuous_id _))).inter
+        (isClosed_Iic.preimage
+          (RCLike.continuous_re.comp (WeakDual.continuous_eval continuous_id _))))
     let φ : StrongDual 𝕜 E := WeakDual.toStrongDual φ₀
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 (hwc φ) (b - a) (by dsimp [a, b]; linarith)
     have hsepN := Set.mem_iInter.1 (Set.mem_iInter.1 hφ₀ (N + 1)).2 ⟨N, Nat.lt_succ_self N⟩
@@ -853,8 +860,7 @@ theorem exists_convexBlock_tendsto_toWeakDual_of_not_isEllOneSeq.{u, v}
       ((gk k).le_opNorm x).trans (mul_le_mul_of_nonneg_right (hgk_norm k) (norm_nonneg x)))
   have htend : Tendsto (fun k ↦ StrongDual.toWeakDual (gk k)) atTop
       (𝓝 (StrongDual.toWeakDual g')) :=
-    (WeakBilin.tendsto_iff_forall_eval_tendsto (topDualPairing 𝕜 E)
-      (fun f₁ f₂ h ↦ DFunLike.ext f₁ f₂ fun x ↦ LinearMap.congr_fun h x)).2 hlim
+    WeakDual.tendsto_iff_forall_eval_tendsto.2 hlim
   refine ⟨I, w, (C : 𝕜) • g', fun k ↦ (μ.seq k).nonempty, fun k m hm ↦ (μ.seq k).pos m hm,
     fun k ↦ (μ.seq k).sum_eq_one, fun k ↦ μ.strict k, ?_⟩
   have hscale (k : ℕ) : StrongDual.toWeakDual (∑ m ∈ I k, (w k m : 𝕜) • f m) =

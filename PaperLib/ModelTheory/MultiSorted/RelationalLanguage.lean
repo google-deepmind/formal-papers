@@ -571,9 +571,10 @@ modeling `L.functionGraphTheory`. -/
   toFun instM :=
     ⟨@relationalizeStructure S L M instM,
       @models_functionGraphTheory_relationalizeStructure S L M instM⟩
-  invFun p := @unrelationalizeStructure S L M p.1 p.2
+  invFun p := @unrelationalizeStructure S L M p.val p.property
   left_inv instM := @unrelationalizeStructure_relationalizeStructure S L M instM
-  right_inv p := Subtype.ext (@relationalizeStructure_unrelationalizeStructure S L M p.1 p.2)
+  right_inv p := Subtype.ext
+      (@relationalizeStructure_unrelationalizeStructure S L M p.val p.property)
 
 /-- Definitional unfolding of `relationalizeModelEquiv`. -/
 lemma relationalizeModelEquiv_def (L : MSLanguage.{u, v, w} S) (M : S → Type w₁) :
@@ -581,10 +582,11 @@ lemma relationalizeModelEquiv_def (L : MSLanguage.{u, v, w} S) (M : S → Type w
       { toFun := fun instM ↦
           ⟨@relationalizeStructure S L M instM,
             @models_functionGraphTheory_relationalizeStructure S L M instM⟩
-        invFun := fun p ↦ @unrelationalizeStructure S L M p.1 p.2
+        invFun := fun p ↦ @unrelationalizeStructure S L M p.val p.property
         left_inv := fun instM ↦ @unrelationalizeStructure_relationalizeStructure S L M instM
         right_inv := fun p ↦
-          Subtype.ext (@relationalizeStructure_unrelationalizeStructure S L M p.1 p.2) } := rfl
+          Subtype.ext
+            (@relationalizeStructure_unrelationalizeStructure S L M p.val p.property) } := rfl
 
 end FirstOrder.MSLanguage
 

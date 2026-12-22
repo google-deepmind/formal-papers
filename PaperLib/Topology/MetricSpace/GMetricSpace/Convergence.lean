@@ -69,6 +69,8 @@ Choi–Kim–Yang order-$l$ $g$-metric spaces $(X, g)$, building on
   doi:10.1007/978-3-319-10927-5.
 - R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, Berlin (1989),
   ISBN 3-88538-006-4.
+* Rasoul Abazari, *Statistical convergence in g-metric spaces*, arXiv:2103.05527 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -497,9 +499,9 @@ theorem not_isComplete_supDist_posReal {l : ℕ} (hl : 1 ≤ l) :
   have ha_tendsto : Tendsto xseq atTop (𝓝 a) :=
     (convergesTo_supDist_iff_tendsto hl).mp ha
   have ha_val : Tendsto (fun n ↦ (xseq n : ℝ)) atTop (𝓝 (a : ℝ)) :=
-    continuous_subtype_val.continuousAt.tendsto.comp ha_tendsto
+    continuous_subtypeVal.continuousAt.tendsto.comp ha_tendsto
   have ha0 : (a : ℝ) = 0 := tendsto_nhds_unique ha_val hval_tendsto
-  exact a.2.ne' ha0
+  exact a.property.ne' ha0
 
 end SupDist
 

@@ -168,14 +168,15 @@ private lemma exists_coordUltraAdd_idempotent {ι α : Type*} [AddSemigroup α]
     ∃ u ∈ S, (fun i ↦ ultraAdd (u i) (u i)) = u := by
   let M := {f : ι → Ultrafilter α // f ∈ S}
   let : AddSemigroup M :=
-    { add := fun f g ↦ ⟨fun i ↦ ultraAdd (f.1 i) (g.1 i), hS_add f.1 f.2 g.1 g.2⟩
+    { add := fun f g ↦ ⟨fun i ↦ ultraAdd (f.val i)
+        (g.val i), hS_add f.val f.property g.val g.property⟩
       add_assoc := fun f g h ↦
-        Subtype.ext (funext fun i ↦ ultraAdd_assoc (f.1 i) (g.1 i) (h.1 i)) }
+        Subtype.ext (funext fun i ↦ ultraAdd_assoc (f.val i) (g.val i) (h.val i)) }
   have : CompactSpace M := isCompact_iff_compactSpace.mp hS_closed.isCompact
   have : Nonempty M := nonempty_subtype.mpr hS_ne
   obtain ⟨⟨u, huS⟩, hu_idem⟩ := exists_idempotent_of_compact_t2_of_continuous_add_left (M := M)
-    fun r ↦ ((continuous_pi fun i ↦ (continuous_ultraAdd_left (r.1 i)).comp
-      (continuous_apply i)).comp continuous_subtype_val).subtype_mk _
+    fun r ↦ ((continuous_pi fun i ↦ (continuous_ultraAdd_left (r.val i)).comp
+      (continuous_apply i)).comp continuous_subtypeVal).subtype_mk _
   exact ⟨u, huS, Subtype.ext_iff.mp hu_idem⟩
 
 /-- Every nonempty closed `Ultrafilter.ultraAdd`-subsemigroup `K ⊆ Ultrafilter α` contains a
@@ -300,7 +301,7 @@ lemma rationalBlockEval_eq_factorialDigitsEval_add {Cneg Vneg Cpos Vpos : Finset
 
 private lemma finset_sum_single_apply (s : Finset ℤ) (k : ℕ) (t : ℤ) :
     (∑ u ∈ s, Finsupp.single u k) t = if t ∈ s then k else 0 := by
-  classical rw [Finsupp.finsetSum_apply]; simp [Finsupp.single_apply]
+  classical rw [sum_apply]; simp [Finsupp.single_apply]
 
 private lemma support_finset_sum_single (s : Finset ℤ) (k : ℕ) :
     (∑ u ∈ s, Finsupp.single u k).support = if k = 0 then ∅ else s := by
@@ -326,7 +327,7 @@ theorem factorialDigits_rationalBlockEval :
   have hV_disj : Disjoint Vneg Vpos := Finset.disjoint_left.mpr fun t h1 h2 ↦ by
     have := hVneg t h1; have := hVpos t h2; omega
   refine Rat.factorialDigits_of_isFactorialDigits (Rat.isFactorialDigits_iff.mpr fun t ↦ ?_) ?_
-  · simp only [Finsupp.coe_add, Pi.add_apply, finset_sum_single_apply]
+  · simp only [FunLike.coe_add, Pi.add_apply, finset_sum_single_apply]
     by_cases h1 : t ∈ Vneg
     · have h2 : t ∉ Vpos := Finset.disjoint_left.mp hV_disj h1
       have hd0 : d t = 0 := Finsupp.notMem_support_iff.mp fun h ↦ by
@@ -484,7 +485,7 @@ private lemma exists_above (M : ℕ) : ∃ B : BlockData, B.Above M := by
     ⟨fun t ht ↦ by simp only [Finset.mem_union, Finset.mem_singleton] at ht; omega,
      fun t ht ↦ by simp only [Finset.mem_union, Finset.mem_singleton] at ht; omega⟩,
     ⟨by simp [a, b], by simp [a, b]⟩,
-    ⟨by ext t; simp only [d, Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply,
+    ⟨by ext t; simp only [d, Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply,
           Finsupp.single_apply, Finset.mem_union, Finset.mem_singleton]
         by_cases h1 : -(a : ℤ) = t <;> by_cases h2 : (a : ℤ) = t <;> simp_all; omega,
      Rat.isFactorialDigits_add_of_disjoint
@@ -645,7 +646,7 @@ private lemma exists_block_in_minimal_idempotent {L : Set (Ultrafilter ℚ)}
   let emb : (J → ℚ) → (J → Ultrafilter ℚ) := fun f j ↦ pure (f j)
   let E : ℕ → Set (J → ℚ) := fun m ↦ {f | ∃ q ∈ tailRat m, f = fun _ ↦ q}
   let G : ℕ → Set (J → ℚ) := fun m ↦
-    {f | ∃ B : BlockData, B.Above m ∧ f = fun j : J ↦ B.eval j.1.1 j.2.1}
+    {f | ∃ B : BlockData, B.Above m ∧ f = fun j : J ↦ B.eval j.1.val j.2.val}
   let Y : Set (J → Ultrafilter ℚ) := ⋂ m : ℕ, closure (emb '' (E m ∪ G m))
   let I : Set (J → Ultrafilter ℚ) := ⋂ m : ℕ, closure (emb '' G m)
   have hI_ne : I.Nonempty := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
@@ -665,17 +666,17 @@ private lemma exists_block_in_minimal_idempotent {L : Set (Ultrafilter ℚ)}
     mem_preimage.mp (closure_minimal (by
       rintro _ ⟨h, ⟨q, hq, rfl⟩ | ⟨B, hB, rfl⟩, rfl⟩
       · exact tailRat_antitone (le_max_left m n) hq
-      · exact B.eval_mem_tailRat hB (Nat.lt_succ_iff.mp j.1.2) (Nat.lt_succ_iff.mp j.2.2))
+      · exact B.eval_mem_tailRat hB (Nat.lt_succ_iff.mp j.1.isLt) (Nat.lt_succ_iff.mp j.2.isLt))
       ((ultrafilter_isClosed_basic (tailRat m)).preimage (continuous_apply j))
       (mem_iInter.mp hf (max m n)))
   have hadd_xB : ∀ {m : ℕ} {x : ℚ} (_ : x ∈ tailRat m) {B : BlockData}
       (_ : B.Above (max m (Rat.factorialSupportBound x.factorialDigits))),
-      (fun j : J ↦ x + B.eval j.1.1 j.2.1) ∈ G m := fun {m x} hx {B} hB ↦ by
+      (fun j : J ↦ x + B.eval j.1.val j.2.val) ∈ G m := fun {m x} hx {B} hB ↦ by
     obtain ⟨B', hB', heq⟩ := BlockData.add_disjoint_rat hx (B.above_of_le (le_max_left _ _) hB)
       (Finset.disjoint_left.mpr fun t htx htB ↦ by
         have := Rat.natAbs_le_factorialSupportBound (Rat.factorialDom_def _ ▸ htx)
         have := hB t htB; omega)
-    exact ⟨B', hB', funext fun j ↦ (heq j.1.1 j.2.1).symm⟩
+    exact ⟨B', hB', funext fun j ↦ (heq j.1.val j.2.val).symm⟩
   have hstep_GE : ∀ m, ∀ h ∈ G m, ∃ N, ∀ k ∈ E N ∪ G N, (fun j ↦ h j + k j) ∈ G m := by
     rintro m _ ⟨B₁, hB₁, rfl⟩; refine ⟨max m B₁.suppBound, fun k hk ↦ ?_⟩
     rcases hk with ⟨y, hy, rfl⟩ | ⟨B₂, hB₂, rfl⟩
@@ -684,7 +685,7 @@ private lemma exists_block_in_minimal_idempotent {L : Set (Ultrafilter ℚ)}
           have : t.natAbs ≤ B₁.suppBound := Finset.le_sup htB; have := hy.2.2 t hty; omega)
       exact ⟨B', hB', funext fun j ↦ by rw [heq, add_comm]⟩
     · obtain ⟨B', hB', heq⟩ := BlockData.add_block hB₁ hB₂
-      exact ⟨B', hB', funext fun j ↦ (heq j.1.1 j.2.1).symm⟩
+      exact ⟨B', hB', funext fun j ↦ (heq j.1.val j.2.val).symm⟩
   have he_in_I : (fun _ : J ↦ e) ∈ I :=
     Ultrafilter.diag_mem_ideal_of_minimal_idempotent isClosed_tailUltrafilters
       tailUltrafilters_add hL heL he_idem (isClosed_iInter fun _ ↦ isClosed_closure) hY_coord

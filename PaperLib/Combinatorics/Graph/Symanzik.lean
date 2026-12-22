@@ -34,6 +34,11 @@ evaluated and multivariate first and second Symanzik graph polynomials on multig
   coefficient/support, and cut-flow properties of the Symanzik polynomials.
 - `Graph.exists_mem_twoForestSets_banana`: concrete non-vacuity witness on the 2-edge
   banana multigraph.
+
+## References
+
+* Michael Borinsky, Mathijs Fraaije, *Tropical sampling from Feynman measures*, arXiv:2504.09613
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +122,7 @@ private lemma twoForest_card_connectedComponent (hF : F ∈ G.twoForestSets)
 
 private lemma twoForest_components_partition (hF : F ∈ G.twoForestSets)
     {K₁ K₂ : (G.restrict F).ConnectedComponent} (hKne : K₁ ≠ K₂) :
-    V(K₁.1) ∪ V(K₂.1) = V(G) ∧ Disjoint V(K₁.1) V(K₂.1) := by
+    V(K₁.val) ∪ V(K₂.val) = V(G) ∧ Disjoint V(K₁.val) V(K₂.val) := by
   classical
   let _ : Finite (G.restrict F).ConnectedComponent := twoForest_finite_connectedComponent hF
   let _ : Fintype (G.restrict F).ConnectedComponent := Fintype.ofFinite _
@@ -150,11 +155,11 @@ theorem exists_two_components_of_mem_twoForestSets (hF : F ∈ G.twoForestSets) 
   obtain ⟨K₁, K₂, hKne⟩ := Fintype.one_lt_card_iff.mp
     (by rw [twoForest_card_connectedComponent hF]; omega : 1 < Fintype.card H.ConnectedComponent)
   obtain ⟨hunion, hdisj⟩ := twoForest_components_partition hF hKne
-  have hcomp : ∀ K : H.ConnectedComponent, ∀ x ∈ V(K.1), ∀ y ∈ V(K.1), H.Reachable x y :=
+  have hcomp : ∀ K : H.ConnectedComponent, ∀ x ∈ V(K.val), ∀ y ∈ V(K.val), H.Reachable x y :=
     fun K x hx y hy ↦ by
       rwa [← H.mem_vertexSet_connectedComponentOf_iff (K.property.le.vertexSet_mono hx),
         ← ConnectedComponent.eq_connectedComponentOf hx]
-  refine ⟨V(K₁.1), V(K₂.1), hunion, hdisj, K₁.property.nonempty, K₂.property.nonempty,
+  refine ⟨V(K₁.val), V(K₂.val), hunion, hdisj, K₁.property.nonempty, K₂.property.nonempty,
     hcomp K₁, hcomp K₂, fun x hx y hy hr ↦ hKne (ConnectedComponent.eq_of_mem_of_mem ?_ hy)⟩
   rwa [ConnectedComponent.eq_connectedComponentOf hx,
     H.mem_vertexSet_connectedComponentOf_iff (K₁.property.le.vertexSet_mono hx)]
@@ -162,51 +167,51 @@ theorem exists_two_components_of_mem_twoForestSets (hF : F ∈ G.twoForestSets) 
 /-- The vertex subset of `V(G)` lying in the connected component of `G.restrict F` that does not
 contain `v₀`. -/
 def twoForestOtherVerts (G : Graph α β) (F : Set β) (v₀ : V(G)) : Set α :=
-  {v ∈ V(G) | ¬ (G.restrict F).Reachable v₀.1 v}
+  {v ∈ V(G) | ¬ (G.restrict F).Reachable v₀.val v}
 
 /-- Unfolding characterization of `Graph.twoForestOtherVerts`. -/
 theorem twoForestOtherVerts_def (G : Graph α β) (F : Set β) (v₀ : V(G)) :
-    G.twoForestOtherVerts F v₀ = {v ∈ V(G) | ¬ (G.restrict F).Reachable v₀.1 v} := by
+    G.twoForestOtherVerts F v₀ = {v ∈ V(G) | ¬ (G.restrict F).Reachable v₀.val v} := by
   rw [twoForestOtherVerts]
 
 /-- Membership characterization for `Graph.twoForestOtherVerts`. -/
 @[simp, grind =]
 theorem mem_twoForestOtherVerts_iff {v₀ : V(G)} {v : α} :
-    v ∈ G.twoForestOtherVerts F v₀ ↔ v ∈ V(G) ∧ ¬ (G.restrict F).Reachable v₀.1 v := by
+    v ∈ G.twoForestOtherVerts F v₀ ↔ v ∈ V(G) ∧ ¬ (G.restrict F).Reachable v₀.val v := by
   rw [twoForestOtherVerts_def]; rfl
 
 private lemma twoForest_reachable_iff_iff (hF : F ∈ G.twoForestSets) (v₀ : V(G))
     {x y : α} (hx : x ∈ V(G)) (hy : y ∈ V(G)) :
     (G.restrict F).Reachable x y ↔
-      ((G.restrict F).Reachable v₀.1 x ↔ (G.restrict F).Reachable v₀.1 y) := by
+      ((G.restrict F).Reachable v₀.val x ↔ (G.restrict F).Reachable v₀.val y) := by
   refine ⟨fun hr ↦ ⟨fun h ↦ h.trans hr, fun h ↦ h.trans hr.symm⟩, fun hiff ↦ ?_⟩
-  by_cases hrx : (G.restrict F).Reachable v₀.1 x
+  by_cases hrx : (G.restrict F).Reachable v₀.val x
   · exact hrx.symm.trans (hiff.mp hrx)
-  · have hry : ¬ (G.restrict F).Reachable v₀.1 y := fun h ↦ hrx (hiff.mpr h)
+  · have hry : ¬ (G.restrict F).Reachable v₀.val y := fun h ↦ hrx (hiff.mpr h)
     obtain ⟨C₁, C₂, hunion, _, _, _, hr₁, hr₂, _⟩ :=
       exists_two_components_of_mem_twoForestSets hF
-    have hv₀ : v₀.1 ∈ C₁ ∪ C₂ := by rw [hunion]; exact v₀.2
+    have hv₀ : v₀.val ∈ C₁ ∪ C₂ := by rw [hunion]; exact v₀.property
     have hx' : x ∈ C₁ ∪ C₂ := by rw [hunion]; exact hx
     have hy' : y ∈ C₁ ∪ C₂ := by rw [hunion]; exact hy
     rcases hv₀ with hv₁ | hv₂
-    · exact hr₂ x (hx'.resolve_left fun h ↦ hrx (hr₁ v₀.1 hv₁ x h))
-        y (hy'.resolve_left fun h ↦ hry (hr₁ v₀.1 hv₁ y h))
-    · exact hr₁ x (hx'.resolve_right fun h ↦ hrx (hr₂ v₀.1 hv₂ x h))
-        y (hy'.resolve_right fun h ↦ hry (hr₂ v₀.1 hv₂ y h))
+    · exact hr₂ x (hx'.resolve_left fun h ↦ hrx (hr₁ v₀.val hv₁ x h))
+        y (hy'.resolve_left fun h ↦ hry (hr₁ v₀.val hv₁ y h))
+    · exact hr₁ x (hx'.resolve_right fun h ↦ hrx (hr₂ v₀.val hv₂ x h))
+        y (hy'.resolve_right fun h ↦ hry (hr₂ v₀.val hv₂ y h))
 
 /-- The sum of a vertex-valued quantity `P : α → M` over one connected component of `G.restrict F`
 (chosen canonically via `Nonempty (G.restrict F).ConnectedComponent`, or `0` if empty). -/
 noncomputable def twoForestCutFlow {M : Type*} [AddCommMonoid M] (G : Graph α β) (F : Set β)
     (P : α → M) : M :=
   @dite M (Nonempty (G.restrict F).ConnectedComponent) (Classical.propDecidable _)
-    (fun h ↦ ∑ᶠ v ∈ V(h.some.1), P v) (fun _ ↦ 0)
+    (fun h ↦ ∑ᶠ v ∈ V(h.some.val), P v) (fun _ ↦ 0)
 
 /-- Unfolding characterization of `Graph.twoForestCutFlow`. -/
 theorem twoForestCutFlow_def {M : Type*} [AddCommMonoid M] (G : Graph α β) (F : Set β)
     (P : α → M) :
     G.twoForestCutFlow F P =
       @dite M (Nonempty (G.restrict F).ConnectedComponent) (Classical.propDecidable _)
-        (fun h ↦ ∑ᶠ v ∈ V(h.some.1), P v) (fun _ ↦ 0) := by
+        (fun h ↦ ∑ᶠ v ∈ V(h.some.val), P v) (fun _ ↦ 0) := by
   rw [twoForestCutFlow]
 
 /-- When `F` is a spanning 2-forest and `∑ᶠ v ∈ V(G), P v = 0`, the norm of
@@ -215,17 +220,17 @@ theorem twoForestCutFlow_def {M : Type*} [AddCommMonoid M] (G : Graph α β) (F 
 theorem norm_twoForestCutFlow_eq_of_mem_component [Finite V(G)] {M : Type*}
     [NormedAddCommGroup M] (hF : F ∈ G.twoForestSets) {P : α → M}
     (hP : ∑ᶠ v ∈ V(G), P v = 0) (C : (G.restrict F).ConnectedComponent) :
-    ‖G.twoForestCutFlow F P‖ = ‖∑ᶠ v ∈ V(C.1), P v‖ := by
+    ‖G.twoForestCutFlow F P‖ = ‖∑ᶠ v ∈ V(C.val), P v‖ := by
   rw [twoForestCutFlow_def]; split_ifs with hne
   · set K := hne.some
     by_cases hCK : K = C
     · rw [hCK]
     · obtain ⟨hunion, hdisj⟩ := twoForest_components_partition hF hCK
-      have hfinK : V(K.1).Finite := (Set.toFinite V(G)).subset fun _ h ↦
+      have hfinK : V(K.val).Finite := (Set.toFinite V(G)).subset fun _ h ↦
         K.property.le.vertexSet_mono h
-      have hfinC : V(C.1).Finite := (Set.toFinite V(G)).subset fun _ h ↦
+      have hfinC : V(C.val).Finite := (Set.toFinite V(G)).subset fun _ h ↦
         C.property.le.vertexSet_mono h
-      have hsum : (∑ᶠ v ∈ V(K.1), P v) + ∑ᶠ v ∈ V(C.1), P v = 0 := by
+      have hsum : (∑ᶠ v ∈ V(K.val), P v) + ∑ᶠ v ∈ V(C.val), P v = 0 := by
         rw [← finsum_mem_union hdisj hfinK hfinC, hunion, hP]
       rw [eq_neg_of_add_eq_zero_left hsum, norm_neg]
   · exact False.elim (hne ⟨C⟩)
@@ -241,15 +246,15 @@ theorem norm_twoForestCutFlow_sq_eq_twoForestOtherVerts [Finite V(G)] {M : Type*
   let _ : Fintype H.ConnectedComponent := Fintype.ofFinite _
   have _ : Nontrivial H.ConnectedComponent := Fintype.one_lt_card_iff_nontrivial.mp
     (by rw [twoForest_card_connectedComponent hF]; omega)
-  have hv₀H : v₀.1 ∈ V(H) := by simp [H]
-  let C₀ := H.connectedComponentOf v₀.1 hv₀H
+  have hv₀H : v₀.val ∈ V(H) := by simp [H]
+  let C₀ := H.connectedComponentOf v₀.val hv₀H
   obtain ⟨C₁, hne⟩ := exists_ne C₀
   obtain ⟨hunion, hdisj⟩ := twoForest_components_partition hF hne.symm
-  have hV_eq : V(C₁.1) = G.twoForestOtherVerts F v₀ := by
+  have hV_eq : V(C₁.val) = G.twoForestOtherVerts F v₀ := by
     ext v; rw [mem_twoForestOtherVerts_iff]
     refine ⟨fun hv ↦ ⟨C₁.property.le.vertexSet_mono hv, fun hr ↦ (Set.disjoint_left.mp hdisj)
       ((H.mem_vertexSet_connectedComponentOf_iff hv₀H).mpr hr) hv⟩, fun ⟨hvG, hnr⟩ ↦
-      (hunion ▸ hvG : v ∈ V(C₀.1) ∪ V(C₁.1)).resolve_left fun hvC₀ ↦
+      (hunion ▸ hvG : v ∈ V(C₀.val) ∪ V(C₁.val)).resolve_left fun hvC₀ ↦
         hnr ((H.mem_vertexSet_connectedComponentOf_iff hv₀H).mp hvC₀)⟩
   rw [norm_twoForestCutFlow_eq_of_mem_component hF hP C₁, hV_eq]
 
@@ -362,10 +367,10 @@ private lemma sum_finsupp_single_one_injOn (E : Set β) (hE : E.Finite) :
   have hset : E \ T₁ = E \ T₂ := by
     ext e; have h₁ := DFunLike.congr_fun heq e; dsimp only at h₁
     rw [finsum_mem_eq_finite_toFinset_sum _ hS₁, finsum_mem_eq_finite_toFinset_sum _ hS₂,
-      Finset.sum_apply', Finset.sum_apply'] at h₁
+      sum_apply, sum_apply] at h₁
     have hsum : ∀ S : Finset β,
         ∑ x ∈ S, (Finsupp.single x (1 : ℕ)) e = if e ∈ S then 1 else 0 :=
-      fun S ↦ by simp [Finsupp.single_apply, Finset.sum_ite_eq']
+      fun S ↦ by simp [Finsupp.single_apply]
     rw [hsum, hsum] at h₁
     by_cases he₁ : e ∈ E \ T₁ <;> by_cases he₂ : e ∈ E \ T₂ <;> simp_all
   ext e; exact ⟨fun he ↦ by_contra fun h ↦ (hset ▸ ⟨hT₁ he, h⟩ : e ∈ E \ T₁).2 he,
@@ -386,7 +391,7 @@ theorem coeff_firstSymanzikMvPoly [CommSemiring R] (G : Graph α β) [Finite E(G
         if m = ∑ᶠ e ∈ E(G) \ T, Finsupp.single e 1 then 1 else 0 := fun T _ ↦ by
     have hsfin := (Set.toFinite E(G)).sdiff (t := T)
     rw [finprod_mem_eq_finite_toFinset_prod _ hsfin, finset_prod_X_eq_monomial,
-      MvPolynomial.coeff_monomial, finsum_mem_eq_finite_toFinset_sum _ hsfin]; simp only [eq_comm]
+      MvPolynomial.coeff_monomial, finsum_mem_eq_finite_toFinset_sum _ hsfin]
   rw [Finset.sum_congr rfl hterm]; split_ifs with h
   · obtain ⟨T, hT, rfl⟩ := h
     refine (Finset.sum_eq_single T (fun T' hT' hne ↦ ite_eq_right_iff.mpr fun heq ↦

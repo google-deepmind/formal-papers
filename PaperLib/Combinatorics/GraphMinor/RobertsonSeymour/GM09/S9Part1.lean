@@ -131,28 +131,28 @@ theorem closure_edge_diff_V_eq {S : Type w} [TopologicalSpace S]
         have : u' ∈ closure e ∩ G.V := by rw [hcap']; exact mem_singleton u'
         exact this.1
       let v₀ : Circle := f.symm ⟨u', hu'_cl⟩
-      have hfv₀ : (f v₀).1 = u' := congrArg Subtype.val (f.apply_symm_apply ⟨u', hu'_cl⟩)
+      have hfv₀ : (f v₀).val = u' := congrArg Subtype.val (f.apply_symm_apply ⟨u', hu'_cl⟩)
       obtain ⟨g⟩ := nonempty_homeomorph_Ioo_nextSegment (finite_singleton v₀) (mem_singleton v₀)
       have hconv : Convex ℝ (Ioo (0 : ℝ) 1) := convex_Ioo 0 1
       have hpc_ioo : IsPathConnected (Ioo (0 : ℝ) 1) :=
         hconv.isPathConnected ⟨1 / 2, by constructor <;> linarith⟩
-      let psi : Ioo (0 : ℝ) 1 → S := fun t => (f (g t).1).1
+      let psi : Ioo (0 : ℝ) 1 → S := fun t => (f (g t).val).val
       have hpsi_cont : Continuous psi :=
-        continuous_subtype_val.comp (f.continuous.comp (continuous_subtype_val.comp g.continuous))
+        continuous_subtypeVal.comp (f.continuous.comp (continuous_subtypeVal.comp g.continuous))
       have himg_eq : range psi = closure e \ G.V := by
         ext z
         simp only [mem_range, mem_sdiff, psi]
         constructor
         · rintro ⟨t, rfl⟩
-          refine ⟨(f (g t).1).2, fun hzV => ?_⟩
-          have hz_in : (f (g t).1).1 ∈ closure e ∩ G.V := ⟨(f (g t).1).2, hzV⟩
+          refine ⟨(f (g t).val).property, fun hzV => ?_⟩
+          have hz_in : (f (g t).val).val ∈ closure e ∩ G.V := ⟨(f (g t).val).property, hzV⟩
           rw [hcap', mem_singleton_iff] at hz_in
-          have heq : (g t).1 = v₀ :=
+          have heq : (g t).val = v₀ :=
             f.injective (Subtype.ext (hz_in.trans hfv₀.symm))
-          exact (g t).2.1 heq
+          exact (g t).property.1 heq
         · rintro ⟨hz_cl, hz_nV⟩
           let w : Circle := f.symm ⟨z, hz_cl⟩
-          have hfw : (f w).1 = z := congrArg Subtype.val (f.apply_symm_apply ⟨z, hz_cl⟩)
+          have hfw : (f w).val = z := congrArg Subtype.val (f.apply_symm_apply ⟨z, hz_cl⟩)
           have hw_seg : w ∈ nextSegment {v₀} v₀ := by
             refine ⟨fun hwv₀ => ?_, fun y hy => by simp at hy⟩
             have hzu' : z = u' := by rw [← hfw, hwv₀, hfv₀]
@@ -161,7 +161,7 @@ theorem closure_edge_diff_V_eq {S : Type w} [TopologicalSpace S]
               exact this.2
             exact hz_nV (hzu' ▸ hu'V)
           refine ⟨g.symm ⟨w, hw_seg⟩, ?_⟩
-          have hg : (g (g.symm ⟨w, hw_seg⟩)).1 = w :=
+          have hg : (g (g.symm ⟨w, hw_seg⟩)).val = w :=
             congrArg Subtype.val (g.apply_symm_apply ⟨w, hw_seg⟩)
           rw [hg, hfw]
       have hpc_diff : IsPathConnected (closure e \ G.V) := by
@@ -190,7 +190,7 @@ theorem mem_vertexSet_or_of_closure_edge_inter_subgraphU_nonempty {S : Type w}
   have hwG : w ∈ V(G) := hl.right_mem
   have hlink_to := (Γ.iso.isLink_iff ⟨e, heG⟩ ⟨u, huG⟩ ⟨w, hwG⟩).mp hl
   by_cases hxV : x ∈ Γ.drawing.V
-  · have hx_inter : x ∈ closure (Γ.iso.edgeEquiv ⟨e, heG⟩).1 ∩ Γ.drawing.V := by
+  · have hx_inter : x ∈ closure (Γ.iso.edgeEquiv ⟨e, heG⟩).val ∩ Γ.drawing.V := by
       rw [← graphDrawingEdgeSet_eq Γ heG]
       exact ⟨hx_cl, hxV⟩
     rw [hlink_to.2.2.2] at hx_inter
@@ -204,26 +204,26 @@ theorem mem_vertexSet_or_of_closure_edge_inter_subgraphU_nonempty {S : Type w}
       refine mem_vertexSet_of_graphDrawingVertexSet_subset_subgraphU Γ hHG hwG ?_
       rw [graphDrawingVertexSet_eq_singleton Γ hwG, ← hxw, singleton_subset_iff]
       exact hx_H
-  · have hxe : x ∈ (Γ.iso.edgeEquiv ⟨e, heG⟩).1 := by
+  · have hxe : x ∈ (Γ.iso.edgeEquiv ⟨e, heG⟩).val := by
       rw [graphDrawingEdgeSet_eq Γ heG] at hx_cl
-      rw [← closure_edge_diff_V_eq Γ.drawing (Γ.iso.edgeEquiv ⟨e, heG⟩).2]
+      rw [← closure_edge_diff_V_eq Γ.drawing (Γ.iso.edgeEquiv ⟨e, heG⟩).property]
       exact ⟨hx_cl, hxV⟩
     rcases hx_H with hx_vert | hx_edge
     · obtain ⟨v, hvH, hxv⟩ := mem_iUnion₂.mp hx_vert
       have hvG : v ∈ V(G) := hHG.vertexSet_mono hvH
       rw [graphDrawingVertexSet_eq_singleton Γ hvG, mem_singleton_iff] at hxv
-      exact (hxV (hxv ▸ (Γ.iso.vertexEquiv ⟨v, hvG⟩).2)).elim
+      exact (hxV (hxv ▸ (Γ.iso.vertexEquiv ⟨v, hvG⟩).property)).elim
     · obtain ⟨f, hfH, hxf⟩ := mem_iUnion₂.mp hx_edge
       have hfG : f ∈ E(G) := hHG.edgeSet_mono hfH
-      have hxf' : x ∈ (Γ.iso.edgeEquiv ⟨f, hfG⟩).1 := by
+      have hxf' : x ∈ (Γ.iso.edgeEquiv ⟨f, hfG⟩).val := by
         rw [graphDrawingEdgeSet_eq Γ hfG] at hxf
-        rw [← closure_edge_diff_V_eq Γ.drawing (Γ.iso.edgeEquiv ⟨f, hfG⟩).2]
+        rw [← closure_edge_diff_V_eq Γ.drawing (Γ.iso.edgeEquiv ⟨f, hfG⟩).property]
         exact ⟨hxf, hxV⟩
-      have heq_set : (Γ.iso.edgeEquiv ⟨e, heG⟩).1 = (Γ.iso.edgeEquiv ⟨f, hfG⟩).1 := by
+      have heq_set : (Γ.iso.edgeEquiv ⟨e, heG⟩).val = (Γ.iso.edgeEquiv ⟨f, hfG⟩).val := by
         by_contra hne_set
         exact disjoint_left.mp
-          (disjoint_edges_of_ne Γ.drawing (Γ.iso.edgeEquiv ⟨e, heG⟩).2
-            (Γ.iso.edgeEquiv ⟨f, hfG⟩).2 hne_set) hxe hxf'
+          (disjoint_edges_of_ne Γ.drawing (Γ.iso.edgeEquiv ⟨e, heG⟩).property
+            (Γ.iso.edgeEquiv ⟨f, hfG⟩).property hne_set) hxe hxf'
       have hef : e = f :=
         congrArg Subtype.val (Γ.iso.edgeEquiv.injective (Subtype.ext heq_set))
       have heH : e ∈ E(H) := hef ▸ hfH
@@ -248,7 +248,7 @@ theorem exists_mem_support_of_subBd_eq_subgraphU {S : Type w} [TopologicalSpace 
     · have heG : e ∈ E(G) := hl.edge_mem
       have hK_conn : IsConnected (closure (graphDrawingEdgeSet Γ e)) := by
         rw [graphDrawingEdgeSet_eq Γ heG]
-        exact isConnected_closure_edge Γ.drawing (Γ.iso.edgeEquiv ⟨e, heG⟩).2
+        exact isConnected_closure_edge Γ.drawing (Γ.iso.edgeEquiv ⟨e, heG⟩).property
       obtain ⟨pz, hpz⟩ := graphDrawingVertexSet_nonempty Γ hl.right_mem
       obtain ⟨pu, hpu⟩ := graphDrawingVertexSet_nonempty Γ hl.left_mem
       have hKD : (closure (graphDrawingEdgeSet Γ e) ∩ D).Nonempty :=
@@ -282,7 +282,8 @@ def SetAgreesWithOArcHomeo {S : Type w} [TopologicalSpace S] (ν : α → Set S)
   (∀ v ∈ Ω.bar, ν v ⊆ C) ∧
     ∀ v₁ v₂ v₃ : α, Ω.IsClockwise3 v₁ v₂ v₃ →
       ∃ (t₁ t₂ t₃ : ℝ), t₁ < t₂ ∧ t₂ < t₃ ∧ t₃ < t₁ + 2 * Real.pi ∧
-        (φ (Circle.exp t₁)).1 ∈ ν v₁ ∧ (φ (Circle.exp t₂)).1 ∈ ν v₂ ∧ (φ (Circle.exp t₃)).1 ∈ ν v₃
+        (φ (Circle.exp t₁)).val ∈ ν v₁ ∧ (φ (Circle.exp t₂)).val ∈ ν v₂ ∧
+            (φ (Circle.exp t₃)).val ∈ ν v₃
 
 /-- Under `SetAgreesWithOArcHomeo`, clockwise order `Ω.IsClockwise3 v₁ v₂ v₃` yields
 `z₁.angleDiff z₂ < z₁.angleDiff z₃` on `Circle`. -/
@@ -291,9 +292,9 @@ theorem angleDiff_lt_of_isClockwise3_set {S : Type w} [TopologicalSpace S]
     {φ : Circle ≃ₜ C} (hagree : SetAgreesWithOArcHomeo ν Ω C φ)
     {v₁ v₂ v₃ : α} (hclw : Ω.IsClockwise3 v₁ v₂ v₃)
     {z₁ z₂ z₃ : Circle}
-    (hz₁ : (φ z₁).1 ∈ ν v₁)
-    (hz₂ : (φ z₂).1 ∈ ν v₂)
-    (hz₃ : (φ z₃).1 ∈ ν v₃) :
+    (hz₁ : (φ z₁).val ∈ ν v₁)
+    (hz₂ : (φ z₂).val ∈ ν v₂)
+    (hz₃ : (φ z₃).val ∈ ν v₃) :
     z₁.angleDiff z₂ < z₁.angleDiff z₃ := by
   obtain ⟨t₁, t₂, t₃, ht12, ht23, ht31, hφ₁, hφ₂, hφ₃⟩ := hagree.2 v₁ v₂ v₃ hclw
   have heq₁ : z₁ = Circle.exp t₁ :=
@@ -345,19 +346,19 @@ theorem pairsCrossOn_of_crosses_set {S : Type w} [TopologicalSpace S]
   let z₃ : Circle := φ.symm ⟨p₃, hp₃C⟩
   let z₂ : Circle := φ.symm ⟨p₂, hp₂C⟩
   let z₄ : Circle := φ.symm ⟨p₄, hp₄C⟩
-  have hz₁_val : (φ z₁).1 = p₁ := by simp [z₁]
-  have hz₃_val : (φ z₃).1 = p₃ := by simp [z₃]
-  have hz₂_val : (φ z₂).1 = p₂ := by simp [z₂]
-  have hz₄_val : (φ z₄).1 = p₄ := by simp [z₄]
-  have hz₁ : (φ z₁).1 ∈ ν v₁ := by rw [hz₁_val]; exact hp₁
-  have hz₃ : (φ z₃).1 ∈ ν v₃ := by rw [hz₃_val]; exact hp₃
-  have hz₂ : (φ z₂).1 ∈ ν v₂ := by rw [hz₂_val]; exact hp₂
-  have hz₄ : (φ z₄).1 ∈ ν v₄ := by rw [hz₄_val]; exact hp₄
+  have hz₁_val : (φ z₁).val = p₁ := by simp [z₁]
+  have hz₃_val : (φ z₃).val = p₃ := by simp [z₃]
+  have hz₂_val : (φ z₂).val = p₂ := by simp [z₂]
+  have hz₄_val : (φ z₄).val = p₄ := by simp [z₄]
+  have hz₁ : (φ z₁).val ∈ ν v₁ := by rw [hz₁_val]; exact hp₁
+  have hz₃ : (φ z₃).val ∈ ν v₃ := by rw [hz₃_val]; exact hp₃
+  have hz₂ : (φ z₂).val ∈ ν v₂ := by rw [hz₂_val]; exact hp₂
+  have hz₄ : (φ z₄).val ∈ ν v₄ := by rw [hz₄_val]; exact hp₄
   have hcr_circle : CrossesOn (Set.univ : Set Circle) z₁ z₃ z₂ z₄ := by
     rw [crossesOn_univ_iff_angleDiff]
     have hz_ne : ∀ {u w : α} {zu zw : Circle} {pu pw : S},
         u ≠ w → pu ∈ ν u → pw ∈ ν w →
-        (φ zu).1 = pu → (φ zw).1 = pw → zu ≠ zw := by
+        (φ zu).val = pu → (φ zw).val = pw → zu ≠ zw := by
       intro u w zu zw pu pw huw hpu hpw hzu hzw h
       have hp : pu = pw := hzu.symm.trans ((congrArg Subtype.val (congrArg φ h)).trans hzw)
       exact huw (hinj hpu (hp ▸ hpw))
@@ -419,9 +420,9 @@ theorem angleDiff_lt_of_isClockwise3 {S : Type w} [TopologicalSpace S]
     {φ : Circle ≃ₜ C} (hagree : DrawingAgreesWithOArcHomeo Γ Ω C φ)
     {v₁ v₂ v₃ : α} (hclw : Ω.IsClockwise3 v₁ v₂ v₃)
     {z₁ z₂ z₃ : Circle}
-    (hz₁ : (φ z₁).1 ∈ graphDrawingVertexSet Γ v₁)
-    (hz₂ : (φ z₂).1 ∈ graphDrawingVertexSet Γ v₂)
-    (hz₃ : (φ z₃).1 ∈ graphDrawingVertexSet Γ v₃) :
+    (hz₁ : (φ z₁).val ∈ graphDrawingVertexSet Γ v₁)
+    (hz₂ : (φ z₂).val ∈ graphDrawingVertexSet Γ v₂)
+    (hz₃ : (φ z₃).val ∈ graphDrawingVertexSet Γ v₃) :
     z₁.angleDiff z₂ < z₁.angleDiff z₃ :=
   angleDiff_lt_of_isClockwise3_set (ν := graphDrawingVertexSet Γ)
     (fun h h' => h.2.symm.trans h'.2) hagree hclw hz₁ hz₂ hz₃
@@ -473,7 +474,7 @@ theorem isConnected_walkDrawingU {S : Type w} [TopologicalSpace S]
   | @nil x hx =>
     have heq : (⋃ w ∈ (GraphWalk.nil hx).support, graphDrawingVertexSet Γ w) ∪
         (⋃ e ∈ (GraphWalk.nil hx).edges, closure (graphDrawingEdgeSet Γ e)) =
-        {(Γ.iso.vertexEquiv ⟨x, hx⟩).1} := by
+        {(Γ.iso.vertexEquiv ⟨x, hx⟩).val} := by
       simp [GraphWalk.support, GraphWalk.edges, graphDrawingVertexSet_eq_singleton Γ hx]
     rw [heq]
     exact isConnected_singleton
@@ -501,7 +502,7 @@ theorem isConnected_walkDrawingU {S : Type w} [TopologicalSpace S]
     have hE_conn : IsConnected E_cl := by
       dsimp [E_cl]
       rw [graphDrawingEdgeSet_eq Γ hl.edge_mem]
-      exact isConnected_closure_edge Γ.drawing (Γ.iso.edgeEquiv ⟨e, hl.edge_mem⟩).2
+      exact isConnected_closure_edge Γ.drawing (Γ.iso.edgeEquiv ⟨e, hl.edge_mem⟩).property
     obtain ⟨pz, hpz⟩ := graphDrawingVertexSet_nonempty Γ hl.right_mem
     have hpz_E : pz ∈ E_cl := graphDrawingVertexSet_subset_closure_edge Γ hl.symm hpz
     have hpz_R : pz ∈ R_U :=
@@ -576,11 +577,11 @@ theorem graphDrawingSubgraphU_subset_U' {S : Type w} [TopologicalSpace S]
     graphDrawingSubgraphU Γ P ⊆ Γ.drawing.U := by
   refine union_subset (iUnion₂_subset fun v _ x hx => ?_) (iUnion₂_subset fun e _ => ?_)
   · rcases hx with ⟨hvG, rfl⟩
-    exact Γ.drawing.V_subset_U (Γ.iso.vertexEquiv ⟨v, hvG⟩).2
+    exact Γ.drawing.V_subset_U (Γ.iso.vertexEquiv ⟨v, hvG⟩).property
   · by_cases heG : e ∈ E(G)
     · rw [graphDrawingEdgeSet_eq Γ heG]
       exact Γ.drawing.isClosed_U.closure_subset_iff.mpr
-        (((Γ.iso.edgeEquiv ⟨e, heG⟩).2.2.1).trans sdiff_subset)
+        (((Γ.iso.edgeEquiv ⟨e, heG⟩).property.2.1).trans sdiff_subset)
     · have hemp : graphDrawingEdgeSet Γ e = ∅ := by
         ext x; simp [graphDrawingEdgeSet, heG]
       rw [hemp, closure_empty]

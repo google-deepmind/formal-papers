@@ -33,11 +33,17 @@ witnesses over $\mathbb{Z}$.
 
 ## Source correspondence
 
-- `\label{lem:schur_bialternant_and_kostka}`: reused from `TauCeti`
+- reused from `TauCeti`
   (`TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant`).
-- `\label{thm:macdonald_op_eigenfunctions_at_specializations}`: `TauCeti.macdonaldClearedOp_esymm`,
+- `TauCeti.macdonaldClearedOp_esymm`,
   `TauCeti.macdonaldClearedOp_one_right_msymm`, `TauCeti.macdonaldClearedOp_self_eq`,
   `TauCeti.macdonaldClearedOp_self_diagramSchurPoly`, `TauCeti.macdonaldClearedOp_self_schurPoly`.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,17 +180,17 @@ theorem macdonaldClearedOp_one_right_msymm {N n : ℕ} {R : Type*} [CommRing R]
     rw [Finset.sum_comm]
     refine sum_congr rfl fun s _ ↦ ?_
     rw [prod_map_X_eq_monomial]
-    set d : Fin N →₀ ℕ := s.1.1.toFinsupp
+    set d : Fin N →₀ ℕ := s.val.val.toFinsupp
     simp_rw [qShift_monomial, one_mul]
     rw [← map_sum (monomial d), C_mul_monomial, mul_one]
     congr 1
     have hd_parts : Multiset.map d d.support.val = μ.parts := by
-      have hsup : d.support.val = s.1.1.dedup :=
-        congrArg Finset.val (Multiset.toFinsupp_support s.1.1)
-      have hofSym : (Nat.Partition.ofSym s.1).parts =
-          s.1.1.dedup.map (fun a ↦ Multiset.count a s.1.1) := rfl
-      rw [← s.2, hofSym, hsup]
-      exact Multiset.map_congr rfl fun a _ ↦ Multiset.toFinsupp_apply s.1.1 a
+      have hsup : d.support.val = s.val.val.dedup :=
+        congrArg Finset.val (Multiset.toFinsupp_support s.val.val)
+      have hofSym : (Nat.Partition.ofSym s.val).parts =
+          s.val.val.dedup.map (fun a ↦ Multiset.count a s.val.val) := rfl
+      rw [← s.property, hofSym, hsup]
+      exact Multiset.map_congr rfl fun a _ ↦ Multiset.toFinsupp_apply s.val.val a
     have hd_card : d.support.card = μ.parts.card := by
       rw [← hd_parts, Multiset.card_map, Finset.card_def]
     have hd_mset : Multiset.map d (univ : Finset (Fin N)).val =

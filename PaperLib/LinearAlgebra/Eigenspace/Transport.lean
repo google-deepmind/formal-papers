@@ -7,6 +7,7 @@ public import TauCeti.LinearAlgebra.End.Split
 
 import PaperLib.LinearAlgebra.Eigenspace.Fitting
 import Mathlib.RingTheory.Artinian.Module
+public import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # Transport of Generalized Eigenspaces, Products, Direct Sums, Split Extensions, and Quotients
@@ -77,7 +78,7 @@ theorem genEigenspace_eq_comap_of_intertwine {e : U ≃ₗ[R] W} {f : End R U} {
     (h : ∀ x, e (f x) = g (e x)) (μ : R) (k : ℕ∞) :
     f.genEigenspace μ k = (g.genEigenspace μ k).comap e.toLinearMap := by
   ext x
-  simp only [Submodule.mem_comap, LinearEquiv.coe_coe, mem_genEigenspace, LinearMap.mem_ker]
+  simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mem_genEigenspace, LinearMap.mem_ker]
   refine ⟨fun ⟨l, hlk, hxl⟩ ↦ ⟨l, hlk, ?_⟩, fun ⟨l, hlk, hxl⟩ ↦ ⟨l, hlk, ?_⟩⟩
   · rw [← apply_sub_smul_pow_of_intertwine h μ l x, hxl, map_zero]
   · refine e.injective ?_
@@ -98,7 +99,8 @@ theorem genEigenrange_eq_comap_of_intertwine {e : U ≃ₗ[R] W} {f : End R U} {
     (h : ∀ x, e (f x) = g (e x)) (μ : R) (k : ℕ∞) :
     f.genEigenrange μ k = (g.genEigenrange μ k).comap e.toLinearMap := by
   ext x
-  simp only [Submodule.mem_comap, LinearEquiv.coe_coe, mem_genEigenrange, LinearMap.mem_range]
+  simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mem_genEigenrange,
+      LinearMap.mem_range]
   refine ⟨fun hx l hlk ↦ ?_, fun hx l hlk ↦ ?_⟩
   · obtain ⟨u, rfl⟩ := hx l hlk
     exact ⟨e u, (apply_sub_smul_pow_of_intertwine h μ l u).symm⟩
@@ -271,7 +273,7 @@ private lemma prodMap_sub_smul_pow (f : End R M) (g : End R N) (μ : R) (m : ℕ
       ((f - μ • (1 : End R M)) ^ m).prodMap ((g - μ • (1 : End R N)) ^ m) := by
   induction m with
   | zero => ext <;> simp
-  | succ m ih => ext <;> simp [pow_succ', mul_apply_eq_comp, ih]
+  | succ m ih => ext <;> simp [pow_succ', ih]
 
 /-- For endomorphisms $f \in \mathrm{End}_R(M)$ and $g \in \mathrm{End}_R(N)$, the generalized
 $\mu$-eigenspace of $f \times g$ at index $k \in \mathbb{N} \cup \{\infty\}$ is
@@ -287,11 +289,6 @@ theorem genEigenspace_prodMap (f : End R M) (g : End R N) (μ : R) (k : ℕ∞) 
   refine ⟨max l₁ l₂, by rcases max_choice l₁ l₂ with h | h <;> rw [h] <;> assumption,
     (f - μ • 1).iterateKer.monotone (le_max_left l₁ l₂) hx,
     (g - μ • 1).iterateKer.monotone (le_max_right l₁ l₂) hy⟩
-
-/-- The $\mu$-eigenspace of $f \times g$ is $E_\mu^1(f) \times E_\mu^1(g)$. -/
-theorem eigenspace_prodMap (f : End R M) (g : End R N) (μ : R) :
-    eigenspace (f.prodMap g) μ = (f.eigenspace μ).prod (g.eigenspace μ) :=
-  genEigenspace_prodMap f g μ 1
 
 /-- The maximal generalized $\mu$-eigenspace of $f \times g$ is
 $E_\mu^\infty(f) \times E_\mu^\infty(g)$. -/
@@ -320,9 +317,11 @@ theorem genEigenrange_prodMap (f : End R M) (g : End R N) (μ : R) (k : ℕ∞) 
 /-- Bundled $R$-linear equivalence $E_\mu^k(f \times g) \simeq_R E_\mu^k(f) \times E_\mu^k(g)$. -/
 def genEigenspaceProdEquiv (f : End R M) (g : End R N) (μ : R) (k : ℕ∞) :
     genEigenspace (f.prodMap g) μ k ≃ₗ[R] f.genEigenspace μ k × g.genEigenspace μ k where
-  toFun z := (⟨z.1.1, ((SetLike.ext_iff.mp (genEigenspace_prodMap f g μ k) z.1).mp z.2).1⟩,
-    ⟨z.1.2, ((SetLike.ext_iff.mp (genEigenspace_prodMap f g μ k) z.1).mp z.2).2⟩)
-  invFun p := ⟨(p.1.1, p.2.1), (genEigenspace_prodMap f g μ k).symm ▸ ⟨p.1.2, p.2.2⟩⟩
+  toFun z := (⟨z.val.1, ((SetLike.ext_iff.mp
+      (genEigenspace_prodMap f g μ k) z.val).mp z.property).1⟩,
+    ⟨z.val.2, ((SetLike.ext_iff.mp (genEigenspace_prodMap f g μ k) z.val).mp z.property).2⟩)
+  invFun p := ⟨(p.1.val, p.2.val),
+      (genEigenspace_prodMap f g μ k).symm ▸ ⟨p.1.property, p.2.property⟩⟩
   left_inv _ := by ext <;> rfl
   right_inv _ := by ext <;> rfl
   map_add' _ _ := rfl
@@ -332,22 +331,25 @@ def genEigenspaceProdEquiv (f : End R M) (g : End R N) (μ : R) (k : ℕ∞) :
 theorem genEigenspaceProdEquiv_def (f : End R M) (g : End R N) (μ : R) (k : ℕ∞) :
     (genEigenspaceProdEquiv f g μ k :
         genEigenspace (f.prodMap g) μ k → f.genEigenspace μ k × g.genEigenspace μ k) =
-      fun z ↦ (⟨z.1.1, ((SetLike.ext_iff.mp (genEigenspace_prodMap f g μ k) z.1).mp z.2).1⟩,
-        ⟨z.1.2, ((SetLike.ext_iff.mp (genEigenspace_prodMap f g μ k) z.1).mp z.2).2⟩) := by rfl
+      fun z ↦ (⟨z.val.1, ((SetLike.ext_iff.mp
+          (genEigenspace_prodMap f g μ k) z.val).mp z.property).1⟩,
+        ⟨z.val.2, ((SetLike.ext_iff.mp
+            (genEigenspace_prodMap f g μ k) z.val).mp z.property).2⟩) := by rfl
 
 /-- Componentwise evaluation of `genEigenspaceProdEquiv`. -/
 @[simp, grind =]
 theorem genEigenspaceProdEquiv_apply (f : End R M) (g : End R N) (μ : R) (k : ℕ∞)
     (z : genEigenspace (f.prodMap g) μ k) :
     genEigenspaceProdEquiv f g μ k z =
-      (⟨z.1.1, ((SetLike.ext_iff.mp (genEigenspace_prodMap f g μ k) z.1).mp z.2).1⟩,
-        ⟨z.1.2, ((SetLike.ext_iff.mp (genEigenspace_prodMap f g μ k) z.1).mp z.2).2⟩) := by rfl
+      (⟨z.val.1, ((SetLike.ext_iff.mp (genEigenspace_prodMap f g μ k) z.val).mp z.property).1⟩,
+        ⟨z.val.2, ((SetLike.ext_iff.mp
+            (genEigenspace_prodMap f g μ k) z.val).mp z.property).2⟩) := by rfl
 
 /-- Inverse evaluation of `genEigenspaceProdEquiv` in `M × N`. -/
 @[simp, grind =]
 theorem coe_genEigenspaceProdEquiv_symm_apply (f : End R M) (g : End R N) (μ : R) (k : ℕ∞)
     (p : f.genEigenspace μ k × g.genEigenspace μ k) :
-    ((genEigenspaceProdEquiv f g μ k).symm p : M × N) = (p.1.1, p.2.1) := by rfl
+    ((genEigenspaceProdEquiv f g μ k).symm p : M × N) = (p.1.val, p.2.val) := by rfl
 
 /-- A scalar $\mu \in R$ is a uniform generalized eigenvalue of $f \times g$ at index $k \in
 \mathbb{N} \cup \{\infty\}$ if and only if $\mu$ is one of $f$ or of $g$. -/
@@ -423,7 +425,7 @@ private def directSumGenEigenspaceIncl (f : ∀ i : ι, End R (M i)) (μ : R) (k
     (genEigenspace (DirectSum.lmap f) μ k) fun y ↦ by
       rw [genEigenspace_directSum_lmap]
       intro i _
-      exact (y i).2
+      exact (y i).property
 
 private lemma bijective_directSumGenEigenspaceIncl (f : ∀ i : ι, End R (M i)) (μ : R) (k : ℕ∞) :
     Function.Bijective (directSumGenEigenspaceIncl f μ k) := by
@@ -435,7 +437,7 @@ private lemma bijective_directSumGenEigenspaceIncl (f : ∀ i : ι, End R (M i))
     intro i _
     dsimp only
     rw [Submodule.range_subtype]
-    exact ((SetLike.ext_iff.mp (genEigenspace_directSum_lmap f μ k) (z : ⨁ j, M j)).mp z.2)
+    exact ((SetLike.ext_iff.mp (genEigenspace_directSum_lmap f μ k) (z : ⨁ j, M j)).mp z.property)
       i trivial
   obtain ⟨y, hy⟩ := hz
   exact ⟨y, Subtype.ext hy⟩
@@ -454,7 +456,7 @@ theorem genEigenspaceDirectSumEquiv_def (f : ∀ i : ι, End R (M i)) (μ : R) (
         (⨁ i, (f i).genEigenspace μ k) → genEigenspace (DirectSum.lmap f) μ k) =
       (DirectSum.lmap fun i ↦ ((f i).genEigenspace μ k).subtype).codRestrict
         (genEigenspace (DirectSum.lmap f) μ k) fun y ↦ by
-          rw [genEigenspace_directSum_lmap]; exact fun i _ ↦ (y i).2 := by rfl
+          rw [genEigenspace_directSum_lmap]; exact fun i _ ↦ (y i).property := by rfl
 
 /-- Coerced evaluation of `(genEigenspaceDirectSumEquiv f μ k).symm`. -/
 @[simp, grind =]
@@ -606,15 +608,15 @@ def genEigenspaceSplitEndEquiv (π : F →ₗ[R] M) (σ : M →ₗ[R] F) (h : π
     (π.restrict fun _ hz ↦ pi_mem_genEigenspace_of_splitEnd π σ h f μ k hz)
     (by
       ext z
-      have hzw : z.1 - σ (π z.1) ∈ (LinearMap.splitEnd π σ h f).genEigenspace μ k :=
-        Submodule.sub_mem _ z.2
+      have hzw : z.val - σ (π z.val) ∈ (LinearMap.splitEnd π σ h f).genEigenspace μ k :=
+        Submodule.sub_mem _ z.property
           (sigma_mem_genEigenspace_splitEnd π σ h f μ k
-            (pi_mem_genEigenspace_of_splitEnd π σ h f μ k z.2))
+            (pi_mem_genEigenspace_of_splitEnd π σ h f μ k z.property))
       obtain ⟨m, -, hm⟩ := mem_genEigenspace.mp hzw
       rw [LinearMap.mem_ker,
-        splitEnd_sub_smul_pow_of_mem_ker π σ h f μ m (sub_sigma_pi_mem_ker π σ h z.1)] at hm
+        splitEnd_sub_smul_pow_of_mem_ker π σ h f μ m (sub_sigma_pi_mem_ker π σ h z.val)] at hm
       obtain ⟨u, hu⟩ := hμ.pow m
-      have hzero : z.1 - σ (π z.1) = 0 := by
+      have hzero : z.val - σ (π z.val) = 0 := by
         rw [← hu] at hm
         have hinv := congrArg ((↑u⁻¹ : R) • ·) hm
         simpa [smul_smul] using hinv
@@ -651,18 +653,18 @@ def genEigenspaceSplitEndOneEquiv (π : F →ₗ[R] M) (σ : M →ₗ[R] F) (h :
     (LinearMap.splitEnd π σ h f).genEigenspace 1 k ≃ₗ[R]
       f.genEigenspace 1 k × LinearMap.ker π where
   toFun z :=
-    (⟨π z.1, pi_mem_genEigenspace_of_splitEnd π σ h f 1 k z.2⟩,
-      ⟨z.1 - σ (π z.1), sub_sigma_pi_mem_ker π σ h z.1⟩)
+    (⟨π z.val, pi_mem_genEigenspace_of_splitEnd π σ h f 1 k z.property⟩,
+      ⟨z.val - σ (π z.val), sub_sigma_pi_mem_ker π σ h z.val⟩)
   invFun p :=
-    ⟨σ p.1.1 + p.2.1, Submodule.add_mem _
-      (sigma_mem_genEigenspace_splitEnd π σ h f 1 k p.1.2)
+    ⟨σ p.1.val + p.2.val, Submodule.add_mem _
+      (sigma_mem_genEigenspace_splitEnd π σ h f 1 k p.1.property)
       (((LinearMap.splitEnd π σ h f).genEigenspace 1).monotone hk <| by
         rw [mem_genEigenspace_one, one_smul]
-        exact splitEnd_apply_of_mem_ker π σ h f p.2.2)⟩
-  left_inv z := Subtype.ext (add_sub_cancel (σ (π z.1)) z.1)
+        exact splitEnd_apply_of_mem_ker π σ h f p.2.property)⟩
+  left_inv z := Subtype.ext (add_sub_cancel (σ (π z.val)) z.val)
   right_inv p := by
-    have hπx : π (σ p.1.1) = p.1.1 := congr($h p.1.1)
-    have hπw : π p.2.1 = 0 := LinearMap.mem_ker.mp p.2.2
+    have hπx : π (σ p.1.val) = p.1.val := congr($h p.1.val)
+    have hπw : π p.2.val = 0 := LinearMap.mem_ker.mp p.2.property
     ext <;> simp [hπx, hπw]
   map_add' _ _ := by ext <;> simp only [Submodule.coe_add, map_add, Prod.mk_add_mk]; abel
   map_smul' _ _ := by ext <;> simp [smul_sub]
@@ -674,9 +676,9 @@ theorem genEigenspaceSplitEndOneEquiv_def (π : F →ₗ[R] M) (σ : M →ₗ[R]
         (LinearMap.splitEnd π σ h f).genEigenspace 1 k →
           f.genEigenspace 1 k × LinearMap.ker π) =
       fun z ↦
-        (⟨π z.1, pi_mem_genEigenspace_of_splitEnd π σ h f 1 k z.2⟩,
-          ⟨z.1 - σ (π z.1), LinearMap.mem_ker.mpr <|
-            (map_sub π z.1 _).trans (sub_eq_zero.mpr (congr($h (π z.1))).symm)⟩) := by rfl
+        (⟨π z.val, pi_mem_genEigenspace_of_splitEnd π σ h f 1 k z.property⟩,
+          ⟨z.val - σ (π z.val), LinearMap.mem_ker.mpr <|
+            (map_sub π z.val _).trans (sub_eq_zero.mpr (congr($h (π z.val))).symm)⟩) := by rfl
 
 /-- Forward evaluation of `genEigenspaceSplitEndOneEquiv`. -/
 @[simp, grind =]
@@ -684,9 +686,9 @@ theorem genEigenspaceSplitEndOneEquiv_apply (π : F →ₗ[R] M) (σ : M →ₗ[
     (h : π ∘ₗ σ = LinearMap.id) (f : End R M) {k : ℕ∞} (hk : 1 ≤ k)
     (z : (LinearMap.splitEnd π σ h f).genEigenspace 1 k) :
     genEigenspaceSplitEndOneEquiv π σ h f hk z =
-      (⟨π z.1, pi_mem_genEigenspace_of_splitEnd π σ h f 1 k z.2⟩,
-        ⟨z.1 - σ (π z.1), LinearMap.mem_ker.mpr <|
-          (map_sub π z.1 _).trans (sub_eq_zero.mpr (congr($h (π z.1))).symm)⟩) := by rfl
+      (⟨π z.val, pi_mem_genEigenspace_of_splitEnd π σ h f 1 k z.property⟩,
+        ⟨z.val - σ (π z.val), LinearMap.mem_ker.mpr <|
+          (map_sub π z.val _).trans (sub_eq_zero.mpr (congr($h (π z.val))).symm)⟩) := by rfl
 
 /-- Inverse evaluation of `genEigenspaceSplitEndOneEquiv` in `F`. -/
 @[simp, grind =]
@@ -775,27 +777,28 @@ theorem map_mkQ_maxGenEigenspace_eq (f : End R M) {P : Submodule R M} (hP : P �
     (bijective_restrict_sub_smul_genEigenrange_of_stable hk hr).injective
   have hgQ_inj : Function.Injective (g.restrict hQ) := by
     intro x y hxy
-    have hval : g x.1 = g y.1 := congrArg Subtype.val hxy
-    have hR : gR ⟨x.1, (Submodule.mem_inf.mp x.2).2⟩ = gR ⟨y.1, (Submodule.mem_inf.mp y.2).2⟩ :=
+    have hval : g x.val = g y.val := congrArg Subtype.val hxy
+    have hR : gR ⟨x.val, (Submodule.mem_inf.mp x.property).2⟩ =
+        gR ⟨y.val, (Submodule.mem_inf.mp y.property).2⟩ :=
       Subtype.ext hval
     exact Subtype.ext (by simpa using congrArg Subtype.val (hgR_inj hR))
   have hgQm_surj : Function.Surjective ((g.restrict hQ) ^ m) :=
     IsArtinian.surjective_of_injective_endomorphism _ (Module.End.iterate_injective hgQ_inj m)
   have hv₁_range_m : (g ^ m) v₁ ∈ f.genEigenrange μ n := by
     have hpow : (g ^ m) v₁ = ((gR ^ m) ⟨v₁, hv₁⟩ : M) := by rw [Module.End.pow_restrict]; rfl
-    exact hpow ▸ ((gR ^ m) ⟨v₁, hv₁⟩).2
+    exact hpow ▸ ((gR ^ m) ⟨v₁, hv₁⟩).property
   obtain ⟨u, hu⟩ := hgQm_surj ⟨(g ^ m) v₁, hgm_v₁_P, hv₁_range_m⟩
-  have huP : u.1 ∈ P := (Submodule.mem_inf.mp u.2).1
-  have huR : u.1 ∈ f.genEigenrange μ n := (Submodule.mem_inf.mp u.2).2
-  have hu_val : (g ^ m) u.1 = (g ^ m) v₁ := by
-    have hpowQ : (((g.restrict hQ) ^ m) u : M) = (g ^ m) u.1 := by
+  have huP : u.val ∈ P := (Submodule.mem_inf.mp u.property).1
+  have huR : u.val ∈ f.genEigenrange μ n := (Submodule.mem_inf.mp u.property).2
+  have hu_val : (g ^ m) u.val = (g ^ m) v₁ := by
+    have hpowQ : (((g.restrict hQ) ^ m) u : M) = (g ^ m) u.val := by
       rw [Module.End.pow_restrict]; rfl
     exact hpowQ.symm.trans (congrArg Subtype.val hu)
-  have hu_eq : (gR ^ m) ⟨u.1, huR⟩ = (gR ^ m) ⟨v₁, hv₁⟩ := by
+  have hu_eq : (gR ^ m) ⟨u.val, huR⟩ = (gR ^ m) ⟨v₁, hv₁⟩ := by
     apply Subtype.ext
     rw [Module.End.pow_restrict]
     exact hu_val
-  have hv₁_eq : u.1 = v₁ := by
+  have hv₁_eq : u.val = v₁ := by
     simpa using congrArg Subtype.val (Module.End.iterate_injective hgR_inj m hu_eq)
   have hv₁_P : v₁ ∈ P := hv₁_eq ▸ huP
   have hmkQ_v₁ : P.mkQ v₁ = 0 := by rwa [← LinearMap.mem_ker, P.ker_mkQ]
@@ -809,16 +812,17 @@ private def liftQMaxGenEigenspace (f : End R M) {P : Submodule R M}
   (P.submoduleOf (f.maxGenEigenspace μ)).liftQ
     ((P.mkQ.comp (f.maxGenEigenspace μ).subtype).codRestrict
       (maxGenEigenspace (P.mapQ P f hP) μ) fun x ↦
-        f.map_mkQ_genEigenspace_le hP μ ⊤ ⟨x.1, x.2, rfl⟩)
+        f.map_mkQ_genEigenspace_le hP μ ⊤ ⟨x.val, x.property, rfl⟩)
     (fun _ hx ↦ LinearMap.mem_ker.mpr (Subtype.ext ((Submodule.Quotient.mk_eq_zero P).mpr hx)))
 
 private lemma bijective_liftQMaxGenEigenspace (f : End R M) {P : Submodule R M}
     (hP : P ≤ P.comap f) (μ : R) :
     Function.Bijective (liftQMaxGenEigenspace f hP μ) := by
   refine ⟨LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ fun x hx ↦ ?_), fun y ↦ ?_⟩
-  · have hx0 : P.mkQ x.1 = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp hx)
+  · have hx0 : P.mkQ x.val = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp hx)
     rwa [← LinearMap.mem_ker, P.ker_mkQ] at hx0
-  · obtain ⟨x, hx, hxy⟩ := (SetLike.ext_iff.mp (f.map_mkQ_maxGenEigenspace_eq hP μ) y.1).mpr y.2
+  · obtain ⟨x, hx, hxy⟩ :=
+      (SetLike.ext_iff.mp (f.map_mkQ_maxGenEigenspace_eq hP μ) y.val).mpr y.property
     exact ⟨Submodule.Quotient.mk ⟨x, hx⟩, Subtype.ext hxy⟩
 
 /-- On a Noetherian and Artinian $R$-module $M$, the quotient projection $P.\mathrm{mkQ}$ descends
@@ -839,7 +843,7 @@ theorem quotientMaxGenEigenspaceEquiv_def (f : End R M) {P : Submodule R M}
       (P.submoduleOf (f.maxGenEigenspace μ)).liftQ
         ((P.mkQ.comp (f.maxGenEigenspace μ).subtype).codRestrict
           (maxGenEigenspace (P.mapQ P f hP) μ) fun x ↦
-            f.map_mkQ_genEigenspace_le hP μ ⊤ ⟨x.1, x.2, rfl⟩)
+            f.map_mkQ_genEigenspace_le hP μ ⊤ ⟨x.val, x.property, rfl⟩)
         (fun _ hx ↦ LinearMap.mem_ker.mpr
           (Subtype.ext ((Submodule.Quotient.mk_eq_zero P).mpr hx))) := by rfl
 

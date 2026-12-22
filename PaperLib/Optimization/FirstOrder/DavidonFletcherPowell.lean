@@ -43,6 +43,8 @@ standard Lean axioms.
   Chapter 6.
 * S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   Section 9.5, ISBN 978-0-521-83378-3.
+* Ola Shorinwa, Mac Schwager, *Distributed Quasi-Newton Method for Multi-Agent Optimization*,
+  arXiv:2402.06778 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

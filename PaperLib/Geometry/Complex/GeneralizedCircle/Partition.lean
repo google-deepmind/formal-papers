@@ -40,6 +40,11 @@ with concrete positive and negative benchmark witnesses.
 - `Complex.isGeneralizedCircle_realAxis`
 - `Complex.not_isGeneralizedCircle_empty`
 - `Complex.not_isGeneralizedCircle_unitSquare_boundary`
+
+## References
+
+* Charlene Kalle, Fanni M. Sélley, Jörg M. Thuswaldner, *A finiteness condition for complex
+  continued fraction algorithms*, arXiv:2406.18689 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -739,12 +744,12 @@ theorem finite_connectedComponentIn_diff_union_of_frontier_subset {U : Set ℂ}
     let γ₀ := connectedComponentIn (G \ I) x₀
     have hγ₀_sub : γ₀ ⊆ G \ I := connectedComponentIn_subset _ _
     have hγ₀_pre : IsPreconnected γ₀ := isPreconnected_connectedComponentIn
-    have hopen_fiber : ∀ v : Set ℂ, IsOpen {q : ↥γ₀ | sideComp G q.1 side = v} := fun v ↦ by
+    have hopen_fiber : ∀ v : Set ℂ, IsOpen {q : ↥γ₀ | sideComp G q.val side = v} := fun v ↦ by
       rw [isOpen_iff_forall_mem_open]
       rintro ⟨p, hp⟩ hp_eq
       have hpGI : p ∈ G \ I := hγ₀_sub hp
       refine ⟨(Subtype.val ⁻¹' Metric.ball p (rad G p)), ?_,
-        Metric.isOpen_ball.preimage continuous_subtype_val, ?_⟩
+        Metric.isOpen_ball.preimage continuous_subtypeVal, ?_⟩
       · rintro ⟨q, hq⟩ hq_ball
         have hqGI : q ∈ G \ I := hγ₀_sub hq
         have hp_rad := (hrad_spec G hG p hpGI).1
@@ -789,12 +794,12 @@ theorem finite_connectedComponentIn_diff_union_of_frontier_subset {U : Set ℂ}
         exact heq_pq.trans hp_eq
       · exact Metric.mem_ball_self (hrad_spec G hG p hpGI).1
     have hpre_sub : PreconnectedSpace ↥γ₀ := Subtype.preconnectedSpace hγ₀_pre
-    let U₁ : Set ↥γ₀ := {q : ↥γ₀ | sideComp G q.1 side = sideComp G q₁ side}
-    let U₂ : Set ↥γ₀ := {q : ↥γ₀ | sideComp G q.1 side ≠ sideComp G q₁ side}
+    let U₁ : Set ↥γ₀ := {q : ↥γ₀ | sideComp G q.val side = sideComp G q₁ side}
+    let U₂ : Set ↥γ₀ := {q : ↥γ₀ | sideComp G q.val side ≠ sideComp G q₁ side}
     have hU₂_open : IsOpen U₂ := by
       rw [isOpen_iff_forall_mem_open]
       rintro ⟨p, hp⟩ hp_ne
-      exact ⟨{q : ↥γ₀ | sideComp G q.1 side = sideComp G p side},
+      exact ⟨{q : ↥γ₀ | sideComp G q.val side = sideComp G p side},
         fun q hq heq ↦ hp_ne (hq.symm.trans heq), hopen_fiber _, rfl⟩
     have hU₁_closed : IsClosed U₁ := by
       rw [show U₁ = U₂ᶜ from by ext q; simp [U₁, U₂]]
@@ -950,14 +955,14 @@ theorem finite_connectedComponents_subtype_of_frontier_subset {U V : Set ℂ}
   have hpick : ∀ c : ConnectedComponents ↥V, ConnectedComponents.mk (pick c) = c :=
     fun c ↦ Classical.choose_spec (ConnectedComponents.surjective_coe c)
   let f : ConnectedComponents ↥V → {K : Set ℂ // ∃ z ∈ V, K = connectedComponentIn V z} :=
-    fun c ↦ ⟨connectedComponentIn V (pick c).1, (pick c).1, (pick c).2, rfl⟩
+    fun c ↦ ⟨connectedComponentIn V (pick c).val, (pick c).val, (pick c).property, rfl⟩
   have hf_inj : Function.Injective f := fun c₁ c₂ h ↦ by
-    have h_eq : connectedComponentIn V (pick c₁).1 =
-        connectedComponentIn V (pick c₂).1 := congrArg Subtype.val h
-    have hx₁ : (pick c₁).1 ∈ connectedComponentIn V (pick c₂).1 := by
+    have h_eq : connectedComponentIn V (pick c₁).val =
+        connectedComponentIn V (pick c₂).val := congrArg Subtype.val h
+    have hx₁ : (pick c₁).val ∈ connectedComponentIn V (pick c₂).val := by
       rw [← h_eq]
-      exact mem_connectedComponentIn (pick c₁).2
-    rw [connectedComponentIn_eq_image (pick c₂).2] at hx₁
+      exact mem_connectedComponentIn (pick c₁).property
+    rw [connectedComponentIn_eq_image (pick c₂).property] at hx₁
     rcases hx₁ with ⟨y, hy, hy_eq⟩
     have hy_sub : y = pick c₁ := Subtype.ext hy_eq
     subst hy_sub

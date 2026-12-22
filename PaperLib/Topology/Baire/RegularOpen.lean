@@ -54,6 +54,11 @@ $[s] \mapsto \mathrm{int}(\mathrm{meagreSupport}(s))$, equipping
   `TopologicalSpace.RegularOpen.bot_ne_top_rat`,
   `TopologicalSpace.RegularOpen.coe_bot_residualEq_coe_top_rat`,
   `TopologicalSpace.RegularOpen.not_injective_toBaireMeasurableQuotient_rat`.
+
+## References
+
+* Marek Balcerzak, Paolo Leonetti, *Linear relations modulo meager sets*, arXiv:2607.23113
+  (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -165,7 +170,7 @@ instance instCompleteBooleanAlgebra : CompleteBooleanAlgebra (RegularOpen X) whe
         W.interior_closure_coe.subset⟩
   sInf S := ⟨interior (⋂ U ∈ S, (U : Set X)), by
     rw [Set.biInter_eq_iInter]
-    exact isRegularOpen_interior_iInter fun U ↦ U.1.isRegularOpen⟩
+    exact isRegularOpen_interior_iInter fun U ↦ U.val.isRegularOpen⟩
   isGLB_sInf S :=
     ⟨fun _ hU ↦ interior_subset.trans (Set.biInter_subset_of_mem hU),
       fun W hW ↦ interior_maximal (Set.subset_iInter₂ hW) W.isOpen⟩
@@ -520,7 +525,7 @@ variable {X : Type*} [TopologicalSpace X]
 
 /-- Coercion from `BaireMeasurableSubtype X` to `Set X`. -/
 instance instSetLike : SetLike (BaireMeasurableSubtype X) X where
-  coe s := s.1
+  coe s := s.val
   coe_injective := Subtype.coe_injective
 
 /-- Extensionality for `BaireMeasurableSubtype X` via equality of underlying sets. -/
@@ -563,7 +568,7 @@ lemma mk_def (s : Set X) (hs : BaireMeasurableSet s) :
 @[elab_as_elim]
 protected theorem ind {motive : BaireMeasurableQuotient X → Prop}
     (h : ∀ (s : Set X) (hs : BaireMeasurableSet s), motive (mk s hs))
-    (q : BaireMeasurableQuotient X) : motive q := Quotient.ind (fun s ↦ h s.1 s.2) q
+    (q : BaireMeasurableQuotient X) : motive q := Quotient.ind (fun s ↦ h s.val s.property) q
 
 @[simp, grind =]
 theorem mk_eq_mk_iff {s t : Set X} {hs : BaireMeasurableSet s} {ht : BaireMeasurableSet t} :
@@ -583,13 +588,13 @@ instance instBooleanAlgebra : BooleanAlgebra (BaireMeasurableQuotient X) where
   bot_le := Quotient.ind fun _ ↦ Eventually.of_forall (Set.empty_subset _)
   top := mk Set.univ BaireMeasurableSet.univ
   le_top := Quotient.ind fun _ ↦ Eventually.of_forall (Set.subset_univ _)
-  sup := Quotient.lift₂ (fun s t ↦ mk ((s : Set X) ∪ t) (s.2.union t.2))
+  sup := Quotient.lift₂ (fun s t ↦ mk ((s : Set X) ∪ t) (s.property.union t.property))
     fun _ _ _ _ hs ht ↦ Quotient.sound (hs.union ht)
   le_sup_left := Quotient.ind₂ fun _ _ ↦ Eventually.of_forall Set.subset_union_left
   le_sup_right := Quotient.ind₂ fun _ _ ↦ Eventually.of_forall Set.subset_union_right
   sup_le := Quotient.ind₂ fun _ _ ↦ Quotient.ind fun _ h₁ h₂ ↦
     h₁.mp (h₂.mono fun _ h₂x h₁x ha ↦ ha.elim h₁x h₂x)
-  inf := Quotient.lift₂ (fun s t ↦ mk ((s : Set X) ∩ t) (s.2.inter t.2))
+  inf := Quotient.lift₂ (fun s t ↦ mk ((s : Set X) ∩ t) (s.property.inter t.property))
     fun _ _ _ _ hs ht ↦ Quotient.sound (hs.inter ht)
   inf_le_left := Quotient.ind₂ fun _ _ ↦ Eventually.of_forall Set.inter_subset_left
   inf_le_right := Quotient.ind₂ fun _ _ ↦ Eventually.of_forall Set.inter_subset_right
@@ -597,10 +602,12 @@ instance instBooleanAlgebra : BooleanAlgebra (BaireMeasurableQuotient X) where
     h₁.mp (h₂.mono fun _ h₂x h₁x ha ↦ ⟨h₁x ha, h₂x ha⟩)
   le_sup_inf := Quotient.ind₂ fun a b ↦ Quotient.ind fun c ↦
     Eventually.of_forall (le_sup_inf (x := (a : Set X)) (y := b) (z := c))
-  compl := Quotient.lift (fun s ↦ mk (s : Set X)ᶜ s.2.compl) fun _ _ hs ↦ Quotient.sound hs.compl
-  sdiff := Quotient.lift₂ (fun s t ↦ mk ((s : Set X) \ t) (s.2.diff t.2))
+  compl := Quotient.lift (fun s ↦ mk
+      (s : Set X)ᶜ s.property.compl) fun _ _ hs ↦ Quotient.sound hs.compl
+  sdiff := Quotient.lift₂ (fun s t ↦ mk ((s : Set X) \ t) (s.property.diff t.property))
     fun _ _ _ _ hs ht ↦ Quotient.sound (hs.diff ht)
-  himp := Quotient.lift₂ (fun s t ↦ mk ((t : Set X) ∪ (s : Set X)ᶜ) (t.2.union s.2.compl))
+  himp := Quotient.lift₂ (fun s t ↦ mk ((t : Set X) ∪ (s : Set X)ᶜ)
+      (t.property.union s.property.compl))
     fun _ _ _ _ hs ht ↦ Quotient.sound (ht.union hs.compl)
   inf_compl_le_bot := Quotient.ind fun a ↦
     Eventually.of_forall (Set.inter_compl_self (a : Set X)).subset
@@ -759,11 +766,11 @@ algebra `BaireMeasurableQuotient X` of Baire-measurable subsets modulo meagre se
 noncomputable def regularOpenOrderIsoBaireMeasurableQuotient :
     RegularOpen X ≃o BaireMeasurableQuotient X where
   toFun := RegularOpen.toBaireMeasurableQuotient
-  invFun := Quotient.lift (fun s ↦ s.2.regularOpenRep)
+  invFun := Quotient.lift (fun s ↦ s.property.regularOpenRep)
     fun _ _ h ↦ BaireMeasurableSet.regularOpenRep_congr _ _ h
   left_inv U := BaireMeasurableSet.regularOpenRep_coe U
   right_inv := Quotient.ind fun s ↦
-    BaireMeasurableQuotient.mk_eq_mk_iff.mpr s.2.residualEq_regularOpenRep.symm
+    BaireMeasurableQuotient.mk_eq_mk_iff.mpr s.property.residualEq_regularOpenRep.symm
   map_rel_iff' {U V} := by
     change BaireMeasurableQuotient.mk (U : Set X) U.baireMeasurableSet ≤
       BaireMeasurableQuotient.mk (V : Set X) V.baireMeasurableSet ↔ U ≤ V

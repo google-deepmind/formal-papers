@@ -31,6 +31,11 @@ Helly's selection theorem in $WBV_{p(\cdot)}[a, b]$.
   `x ∈ (a, b)`.
 - `VariableWiener.helly_selection_varWBV`: Helly's selection theorem for uniformly bounded
   infinite families of bounded variable-exponent Wiener variation on `[a, b]`.
+
+## References
+
+* Ani Ozbetelashvili, Shalva Zviadadze, *On the generalized Wiener bounded variation spaces with
+  p-variable*, arXiv:2201.11537 (2022) (source licensed under CC0 1.0).
 -/
 
 namespace VariableWiener
@@ -51,10 +56,10 @@ private lemma nonempty_subInterval {a b : ℝ} (hab : a < b) : Nonempty (SubInte
 
 private lemma bddBelow_harmonicMeanExp_subInterval {a b : ℝ} {p : ℝ → ℝ} (hp : Measurable p)
     (hp1 : ∀ᵐ x ∂(volume.restrict (Icc a b)), 1 ≤ p x) :
-    BddBelow (Set.range fun q : SubInterval a b ↦ harmonicMeanExp p q.1.1 q.1.2) := by
+    BddBelow (Set.range fun q : SubInterval a b ↦ harmonicMeanExp p q.val.1 q.val.2) := by
   refine ⟨1, ?_⟩
   rintro _ ⟨q, rfl⟩
-  exact one_le_harmonicMeanExp q.2.1 q.2.2.1 q.2.2.2 hp hp1
+  exact one_le_harmonicMeanExp q.property.1 q.property.2.1 q.property.2.2 hp hp1
 
 private lemma one_le_of_ae_one_le_and_le {a b M : ℝ} (hab : a < b) {p : ℝ → ℝ}
     (hpM : ∀ᵐ x ∂(volume.restrict (Icc a b)), 1 ≤ p x ∧ p x ≤ M) : 1 ≤ M := by
@@ -71,20 +76,21 @@ having both `1 < ⨅ q, harmonicMeanExp p q.1.1 q.1.2` and `BddAbove` of the ran
 `harmonicMeanExp p` over all nondegenerate closed subintervals `[q.1, q.2] ⊆ [a, b]`. -/
 theorem iInf_harmonicMeanExp_gt_one_and_bddAbove_iff {a b : ℝ} (hab : a < b)
     {p : ℝ → ℝ} (hp : Measurable p) (hp1 : ∀ᵐ x ∂(volume.restrict (Icc a b)), 1 ≤ p x) :
-    (1 < ⨅ q : SubInterval a b, harmonicMeanExp p q.1.1 q.1.2 ∧
-      BddAbove (Set.range fun q : SubInterval a b ↦ harmonicMeanExp p q.1.1 q.1.2)) ↔
+    (1 < ⨅ q : SubInterval a b, harmonicMeanExp p q.val.1 q.val.2 ∧
+      BddAbove (Set.range fun q : SubInterval a b ↦ harmonicMeanExp p q.val.1 q.val.2)) ↔
     ∃ m M : ℝ, 1 < m ∧ ∀ᵐ x ∂(volume.restrict (Icc a b)), m ≤ p x ∧ p x ≤ M := by
   have : Nonempty (SubInterval a b) := nonempty_subInterval hab
-  have h_bddBelow : BddBelow (Set.range fun q : SubInterval a b ↦ harmonicMeanExp p q.1.1 q.1.2) :=
+  have h_bddBelow : BddBelow
+      (Set.range fun q : SubInterval a b ↦ harmonicMeanExp p q.val.1 q.val.2) :=
     bddBelow_harmonicMeanExp_subInterval hp hp1
   constructor
   · rintro ⟨h_inf, h_bdd⟩
-    set m : ℝ := ⨅ q : SubInterval a b, harmonicMeanExp p q.1.1 q.1.2
-    set M : ℝ := ⨆ q : SubInterval a b, harmonicMeanExp p q.1.1 q.1.2
+    set m : ℝ := ⨅ q : SubInterval a b, harmonicMeanExp p q.val.1 q.val.2
+    set M : ℝ := ⨆ q : SubInterval a b, harmonicMeanExp p q.val.1 q.val.2
     have hm_pos : 0 < m := zero_lt_one.trans h_inf
-    have hm_le : ∀ q : SubInterval a b, m ≤ harmonicMeanExp p q.1.1 q.1.2 :=
+    have hm_le : ∀ q : SubInterval a b, m ≤ harmonicMeanExp p q.val.1 q.val.2 :=
       fun q ↦ ciInf_le h_bddBelow q
-    have h_leM : ∀ q : SubInterval a b, harmonicMeanExp p q.1.1 q.1.2 ≤ M :=
+    have h_leM : ∀ q : SubInterval a b, harmonicMeanExp p q.val.1 q.val.2 ≤ M :=
       fun q ↦ le_ciSup h_bdd q
     have hM_pos : 0 < M :=
       hm_pos.trans_le ((hm_le ⟨(a, b), le_rfl, hab, le_rfl⟩).trans
@@ -151,9 +157,9 @@ theorem iInf_harmonicMeanExp_gt_one_and_bddAbove_iff {a b : ℝ} (hab : a < b)
     have hmp : ∀ᵐ x ∂(volume.restrict (Icc a b)), m ≤ p x := hmM.mono fun _ h ↦ h.1
     have hpM : ∀ᵐ x ∂(volume.restrict (Icc a b)), p x ≤ M := hmM.mono fun _ h ↦ h.2
     refine ⟨hm1.trans_le (le_ciInf fun q ↦ ?_), ⟨M, ?_⟩⟩
-    · exact le_harmonicMeanExp_of_ae_le q.2.1 q.2.2.1 q.2.2.2 hp hp1 hmp
+    · exact le_harmonicMeanExp_of_ae_le q.property.1 q.property.2.1 q.property.2.2 hp hp1 hmp
     · rintro _ ⟨q, rfl⟩
-      exact harmonicMeanExp_le_of_ae_le_const q.2.1 q.2.2.1 q.2.2.2 hp hp1 hpM
+      exact harmonicMeanExp_le_of_ae_le_const q.property.1 q.property.2.1 q.property.2.2 hp hp1 hpM
 
 /-! ### One-sided limits and countable discontinuity locus -/
 
@@ -168,7 +174,7 @@ private lemma exists_tendsto_left_of_hasFinitePVariationOn {M : ℝ} (hM : 0 < M
   have hne : (Filter.map f (𝓝[<] x)).NeBot := (nhdsWithin_Iio_neBot (le_rfl : x ≤ x)).map f
   obtain ⟨ε, hε, hosc⟩ := hncauchy hne
   have hstep : ∀ u : {u : ℝ // a ≤ u ∧ u < x},
-      ∃ p : ℝ × ℝ, u.1 < p.1 ∧ p.1 < p.2 ∧ p.2 < x ∧ ε ≤ dist (f p.2) (f p.1) := by
+      ∃ p : ℝ × ℝ, u.val < p.1 ∧ p.1 < p.2 ∧ p.2 < x ∧ ε ≤ dist (f p.2) (f p.1) := by
     rintro ⟨u, _, hux⟩
     obtain ⟨_, ⟨y₁, hy₁, rfl⟩, _, ⟨y₂, hy₂, rfl⟩, hyd⟩ :=
       hosc (f '' Ioo u x) (Filter.image_mem_map (Ioo_mem_nhdsLT hux))
@@ -183,34 +189,35 @@ private lemma exists_tendsto_left_of_hasFinitePVariationOn {M : ℝ} (hM : 0 < M
        ⟨q, le_rfl.trans ((hstep₁ ⟨a, le_rfl, hax⟩).trans (hstep₂ ⟨a, le_rfl, hax⟩)).le,
          hstep₃ ⟨a, le_rfl, hax⟩⟩)
       fun _ prev ↦
-        let u : {u : ℝ // a ≤ u ∧ u < x} := ⟨prev.1.2, prev.2⟩
-        ⟨step u, prev.2.1.trans ((hstep₁ u).trans (hstep₂ u)).le, hstep₃ u⟩
-  have hpair_lt : ∀ k : ℕ, (pair k).1.1 < (pair k).1.2 := fun k ↦ by
-    rcases k with _ | k <;> [exact hstep₂ ⟨a, le_rfl, hax⟩; exact hstep₂ ⟨(pair k).1.2, (pair k).2⟩]
-  have hpair_ge : ∀ k : ℕ, a ≤ (pair k).1.1 := fun k ↦ by
+        let u : {u : ℝ // a ≤ u ∧ u < x} := ⟨prev.val.2, prev.property⟩
+        ⟨step u, prev.property.1.trans ((hstep₁ u).trans (hstep₂ u)).le, hstep₃ u⟩
+  have hpair_lt : ∀ k : ℕ, (pair k).val.1 < (pair k).val.2 := fun k ↦ by
+    rcases k with _ | k <;> [exact hstep₂ ⟨a, le_rfl, hax⟩; exact hstep₂ ⟨(pair k).val.2,
+        (pair k).property⟩]
+  have hpair_ge : ∀ k : ℕ, a ≤ (pair k).val.1 := fun k ↦ by
     rcases k with _ | k
     · exact (hstep₁ ⟨a, le_rfl, hax⟩).le
-    · exact (pair k).2.1.trans (hstep₁ ⟨(pair k).1.2, (pair k).2⟩).le
-  have hpair_dist : ∀ k : ℕ, ε ≤ dist (f (pair k).1.2) (f (pair k).1.1) := fun k ↦ by
+    · exact (pair k).property.1.trans (hstep₁ ⟨(pair k).val.2, (pair k).property⟩).le
+  have hpair_dist : ∀ k : ℕ, ε ≤ dist (f (pair k).val.2) (f (pair k).val.1) := fun k ↦ by
     rcases k with _ | k
     · exact hstep_dist ⟨a, le_rfl, hax⟩
-    · exact hstep_dist ⟨(pair k).1.2, (pair k).2⟩
-  let u : ℕ → ℝ := fun n ↦ if n % 2 = 0 then (pair (n / 2)).1.1 else (pair (n / 2)).1.2
-  have hu_even : ∀ k : ℕ, u (2 * k) = (pair k).1.1 := fun k ↦ by simp [u]
-  have hu_odd : ∀ k : ℕ, u (2 * k + 1) = (pair k).1.2 := fun k ↦ by
+    · exact hstep_dist ⟨(pair k).val.2, (pair k).property⟩
+  let u : ℕ → ℝ := fun n ↦ if n % 2 = 0 then (pair (n / 2)).val.1 else (pair (n / 2)).val.2
+  have hu_even : ∀ k : ℕ, u (2 * k) = (pair k).val.1 := fun k ↦ by simp [u]
+  have hu_odd : ∀ k : ℕ, u (2 * k + 1) = (pair k).val.2 := fun k ↦ by
     simp [u, Nat.mul_add_div zero_lt_two]
   have hu_lt_succ : ∀ n : ℕ, u n < u (n + 1) := fun n ↦ by
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
     · rw [hu_even, hu_odd]; exact hpair_lt k
     · rw [hu_odd, show 2 * k + 1 + 1 = 2 * (k + 1) by omega, hu_even]
-      exact hstep₁ ⟨(pair k).1.2, (pair k).2⟩
+      exact hstep₁ ⟨(pair k).val.2, (pair k).property⟩
   have hu_strict : StrictMono u := strictMono_nat_of_lt_succ hu_lt_succ
   have hu_mem : ∀ n : ℕ, u n ∈ Icc a x := fun n ↦ by
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
     · rw [hu_even]
-      exact ⟨hpair_ge k, ((hpair_lt k).trans (pair k).2.2).le⟩
+      exact ⟨hpair_ge k, ((hpair_lt k).trans (pair k).property.2).le⟩
     · rw [hu_odd]
-      exact ⟨(pair k).2.1, (pair k).2.2.le⟩
+      exact ⟨(pair k).property.1, (pair k).property.2.le⟩
   obtain ⟨N, hN⟩ := exists_nat_gt (pVariationSeminorm M f (Icc a x) ^ M / ε ^ M)
   have hεM : 0 < ε ^ M := Real.rpow_pos_of_pos hε M
   have hN_mul : pVariationSeminorm M f (Icc a x) ^ M < (N : ℝ) * ε ^ M :=
@@ -514,7 +521,7 @@ private lemma varWBV_step_right_props {a x b δ c d' : ℝ} (hax : a < x) (hxb :
     have hother : ∀ k : Fin P.n, k ≠ k₀ →
         ENNReal.ofReal (|f (P.right k) - f (P.left k)| ^
           harmonicMeanExp p (P.left k) (P.right k)) = 0 := fun k hk ↦ by
-      have hk0 : 0 < k.1 := Nat.pos_of_ne_zero fun h ↦ hk (Fin.ext h)
+      have hk0 : 0 < k.val := Nat.pos_of_ne_zero fun h ↦ hk (Fin.ext h)
       have hxL : x < P.left k := P.left_eq.symm.trans_lt (P.strictMono (Fin.mk_lt_mk.mpr hk0))
       have hq := one_le_harmonicMeanExp (hax.le.trans (P.mem_Icc_left k).1) (P.left_lt_right k)
         (P.mem_Icc_right k).2 hp hp1
@@ -568,8 +575,8 @@ private lemma varWBV_step_left_props {a x b δ c' d : ℝ} (hax : a < x) (hxb : 
     have hother : ∀ k : Fin P.n, k ≠ k₁ →
         ENNReal.ofReal (|f (P.right k) - f (P.left k)| ^
           harmonicMeanExp p (P.left k) (P.right k)) = 0 := fun k hk ↦ by
-      have hk_lt : k.1 < P.n - 1 :=
-        Nat.lt_of_le_of_ne (Nat.le_sub_one_of_lt k.2) (fun h ↦ hk (Fin.ext h))
+      have hk_lt : k.val < P.n - 1 :=
+        Nat.lt_of_le_of_ne (Nat.le_sub_one_of_lt k.isLt) (fun h ↦ hk (Fin.ext h))
       have hRx : P.right k < x :=
         (P.strictMono (Fin.mk_lt_mk.mpr (Nat.add_lt_of_lt_sub hk_lt))).trans_eq P.right_eq
       have hq := one_le_harmonicMeanExp (P.mem_Icc_left k).1 (P.left_lt_right k)
@@ -684,7 +691,7 @@ private lemma exists_subseq_tendsto_on_countable {D : Set ℝ} (hD : D.Countable
   have : Countable D := hD.to_subtype
   obtain ⟨l₀, -, ψ, hψ_mono, hψ_tendsto⟩ :=
     (isCompact_univ_pi fun _ : D ↦ isCompact_Icc (a := -B) (b := B)).isSeqCompact
-      (fun n d _ ↦ abs_le.mp (hB n d.1 d.2))
+      (fun n d _ ↦ abs_le.mp (hB n d.val d.property))
   refine ⟨ψ, fun x ↦ if hx : x ∈ D then l₀ ⟨x, hx⟩ else 0, hψ_mono, fun x hx ↦ ?_⟩
   dsimp only; rw [dite_eq_left hx]
   exact (tendsto_pi_nhds.mp hψ_tendsto) ⟨x, hx⟩
@@ -815,8 +822,8 @@ theorem helly_selection_varWBV {a b M : ℝ} (hab : a < b)
       ∀ t ∈ Icc a b, Tendsto (fun n ↦ u n t) atTop (𝓝 (g t)) := by
   classical
   have : Infinite S := hS_inf.to_subtype
-  let f₀ : ℕ → ℝ → ℝ := fun n ↦ (Infinite.natEmbedding S n).1
-  have hf₀_mem : ∀ n, f₀ n ∈ S := fun n ↦ (Infinite.natEmbedding S n).2
+  let f₀ : ℕ → ℝ → ℝ := fun n ↦ (Infinite.natEmbedding S n).val
+  have hf₀_mem : ∀ n, f₀ n ∈ S := fun n ↦ (Infinite.natEmbedding S n).property
   have hf₀_inj : Function.Injective f₀ :=
     Subtype.val_injective.comp (Infinite.natEmbedding S).injective
   have hp1 : ∀ᵐ x ∂(volume.restrict (Icc a b)), 1 ≤ p x := hpM.mono fun _ h ↦ h.1

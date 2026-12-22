@@ -55,6 +55,11 @@ the Artin–Schreier Bombieri–Weil curve bound
 - `ExponentialSum.norm_sum_traceAddChar_ratFunc_le`, `ExponentialSum.norm_sum_addChar_ratFunc_le`
 - Non-vacuity, sharpness, and character-twist necessity examples over `GaloisField 2 2` and
   `GaloisField 2 3`.
+
+## References
+
+* Mehdi Makhul, Arne Winterhof, *Normality of the Thue-Morse function for finite fields along
+  polynomial values*, arXiv:2106.12218 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -901,52 +906,54 @@ private lemma place_deg_and_root_bounds {Fq : Type*} [Field Fq] [Finite Fq]
   have hq_dvd_red : ∀ P (hP : P ∈ S_red), qOf P hP ∣ x_red.denom := fun P hP ↦ by
     have hneg : P.ord x_red < 0 := (hmem_S P).mp hP
     rwa [hqOf_eq P hP, TauCeti.Place.ord_adicOfIrreducible_neg_iff] at hneg
-  have hprod_dvd : (∏ P ∈ S_red.attach, qOf P.1 P.2 ^ m P.1) ∣ x_red.denom := by
+  have hprod_dvd : (∏ P ∈ S_red.attach, qOf P.val P.property ^ m P.val) ∣ x_red.denom := by
     refine Finset.prod_dvd_of_isRelPrime ?_ ?_
     · intro P₁ _ P₂ _ hne
-      have hq_ne : qOf P₁.1 P₁.2 ≠ qOf P₂.1 P₂.2 := fun h ↦ (fun hP ↦ hne (Subtype.ext hP)) <| by
-        rw [hqOf_eq P₁.1 P₁.2, hqOf_eq P₂.1 P₂.2]
+      have hq_ne : qOf P₁.val P₁.property ≠ qOf P₂.val P₂.property :=
+          fun h ↦ (fun hP ↦ hne (Subtype.ext hP)) <| by
+        rw [hqOf_eq P₁.val P₁.property, hqOf_eq P₂.val P₂.property]
         exact (TauCeti.Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ _).mpr (by rw [h])
-      have hcop : IsCoprime (qOf P₁.1 P₁.2) (qOf P₂.1 P₂.2) :=
-        (hqOf_irred P₁.1 P₁.2).isCoprime_or_dvd _ |>.resolve_right fun hd ↦
-          hq_ne (Polynomial.eq_of_monic_of_associated (hqOf_monic P₁.1 P₁.2)
-            (hqOf_monic P₂.1 P₂.2) ((hqOf_irred P₁.1 P₁.2).associated_of_dvd
-              (hqOf_irred P₂.1 P₂.2) hd))
+      have hcop : IsCoprime (qOf P₁.val P₁.property) (qOf P₂.val P₂.property) :=
+        (hqOf_irred P₁.val P₁.property).isCoprime_or_dvd _ |>.resolve_right fun hd ↦
+          hq_ne (Polynomial.eq_of_monic_of_associated (hqOf_monic P₁.val P₁.property)
+            (hqOf_monic P₂.val P₂.property) ((hqOf_irred P₁.val P₁.property).associated_of_dvd
+              (hqOf_irred P₂.val P₂.property) hd))
       exact hcop.pow.isRelPrime
     · intro P _
-      have hqm : (TauCeti.Place.adicOfIrreducible (hqOf_irred P.1 P.2)).ord x_red =
-          -(multiplicity (qOf P.1 P.2) x_red.denom : ℤ) := by
+      have hqm : (TauCeti.Place.adicOfIrreducible (hqOf_irred P.val P.property)).ord x_red =
+          -(multiplicity (qOf P.val P.property) x_red.denom : ℤ) := by
         rw [TauCeti.Place.ord_adicOfIrreducible]
-        have hnot : ¬ qOf P.1 P.2 ∣ x_red.num := fun hqn ↦ (hqOf_irred P.1 P.2).not_isUnit
-          (x_red.isCoprime_num_denom.isUnit_of_dvd' hqn (hq_dvd_red P.1 P.2))
+        have hnot : ¬ qOf P.val P.property ∣ x_red.num :=
+            fun hqn ↦ (hqOf_irred P.val P.property).not_isUnit
+          (x_red.isCoprime_num_denom.isUnit_of_dvd' hqn (hq_dvd_red P.val P.property))
         rw [multiplicity_eq_zero_of_not_dvd hnot]
         simp
-      have hm_eq : m P.1 = multiplicity (qOf P.1 P.2) x_red.denom := by
+      have hm_eq : m P.val = multiplicity (qOf P.val P.property) x_red.denom := by
         dsimp only [m]
-        rw [← hqOf_eq P.1 P.2] at hqm
+        rw [← hqOf_eq P.val P.property] at hqm
         rw [hqm, neg_neg, Int.toNat_natCast]
       rw [hm_eq]
       exact pow_multiplicity_dvd _ _
   have hsum_m_deg : ∑ P ∈ S_red, m P * P.degree ≤ g.natDegree := by
     have hdeg_prod := Polynomial.natDegree_le_of_dvd hprod_dvd x_red.denom_ne_zero
     rw [Polynomial.natDegree_prod _ _ fun P _ ↦
-      pow_ne_zero _ (hqOf_irred P.1 P.2).ne_zero] at hdeg_prod
-    have hterm : ∑ P ∈ S_red.attach, (qOf P.1 P.2 ^ m P.1).natDegree =
+      pow_ne_zero _ (hqOf_irred P.val P.property).ne_zero] at hdeg_prod
+    have hterm : ∑ P ∈ S_red.attach, (qOf P.val P.property ^ m P.val).natDegree =
         ∑ P ∈ S_red, m P * P.degree := by
       rw [← Finset.sum_coe_sort S_red]
       refine Finset.sum_congr rfl fun P _ ↦ ?_
-      have hdeg_P : (qOf P.1 P.2).natDegree = P.1.degree := by
-        have h := congrArg TauCeti.Place.degree (hqOf_eq P.1 P.2)
+      have hdeg_P : (qOf P.val P.property).natDegree = P.val.degree := by
+        have h := congrArg TauCeti.Place.degree (hqOf_eq P.val P.property)
         rw [TauCeti.Place.degree_adicOfIrreducible] at h
         exact h.symm
       rw [Polynomial.natDegree_pow' (pow_ne_zero _
-        (Polynomial.leadingCoeff_ne_zero.mpr (hqOf_irred P.1 P.2).ne_zero)), hdeg_P]
+        (Polynomial.leadingCoeff_ne_zero.mpr (hqOf_irred P.val P.property).ne_zero)), hdeg_P]
     rw [hterm] at hdeg_prod
     exact hdeg_prod.trans (Polynomial.natDegree_le_of_dvd hred_dvd_g hg)
   refine ⟨hsum_m_deg, ?_⟩
   let _ : DecidableEq Fq := Classical.decEq Fq
   let T_lin : Finset Fq[X] := U_0.image (fun ξ ↦ Polynomial.X - Polynomial.C ξ)
-  let T_red : Finset Fq[X] := S_red.attach.image (fun P ↦ qOf P.1 P.2)
+  let T_red : Finset Fq[X] := S_red.attach.image (fun P ↦ qOf P.val P.property)
   have hdisj_T : Disjoint T_red T_lin := by
     rw [Finset.disjoint_left]
     intro q hq1 hq2
@@ -970,11 +977,11 @@ private lemma place_deg_and_root_bounds {Fq : Type*} [Field Fq] [Finite Fq]
   rw [Finset.sum_union hdisj_T] at hsub
   have hT_red_sum : ∑ q ∈ T_red, q.natDegree = ∑ P ∈ S_red, P.degree := by
     dsimp only [T_red]
-    rw [Finset.sum_image (g := fun P : S_red ↦ qOf P.1 P.2)]
-    · have hattach : ∑ P ∈ S_red.attach, (qOf P.1 P.2).natDegree =
-          ∑ P ∈ S_red.attach, P.1.degree := by
+    rw [Finset.sum_image (g := fun P : S_red ↦ qOf P.val P.property)]
+    · have hattach : ∑ P ∈ S_red.attach, (qOf P.val P.property).natDegree =
+          ∑ P ∈ S_red.attach, P.val.degree := by
         refine Finset.sum_congr rfl fun P _ ↦ ?_
-        have h := congrArg TauCeti.Place.degree (hqOf_eq P.1 P.2)
+        have h := congrArg TauCeti.Place.degree (hqOf_eq P.val P.property)
         rw [TauCeti.Place.degree_adicOfIrreducible] at h
         exact h.symm
       rw [hattach]
@@ -982,7 +989,7 @@ private lemma place_deg_and_root_bounds {Fq : Type*} [Field Fq] [Finite Fq]
     · intro P₁ _ P₂ _ heq
       dsimp only at heq
       apply Subtype.ext
-      rw [hqOf_eq P₁.1 P₁.2, hqOf_eq P₂.1 P₂.2]
+      rw [hqOf_eq P₁.val P₁.property, hqOf_eq P₂.val P₂.property]
       exact (TauCeti.Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ _).mpr (by rw [heq])
   have hT_lin_sum : ∑ q ∈ T_lin, q.natDegree = U_0.card := by
     dsimp only [T_lin]

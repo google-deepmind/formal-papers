@@ -43,6 +43,10 @@ extraction, quotient unit intervals modulo $\ell$-ideals, and bounded-product un
   canonical isomorphism
   $\Gamma(\prod^{\mathrm{bdd}}_i G_i, (u_i)_i) \simeq \prod_i \Gamma(G_i, u_i)$
   and unital $\ell$-group reconstruction of direct products.
+
+## References
+
+* Jean B. Nganou, *MV-frames*, arXiv:2405.03604 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,8 +334,9 @@ theorem isRepresentableLatticeGroup_iff (hu : Order.IsStrongOrderUnit u) :
     apply IsRepresentableLatticeGroup.primeSubdirectPi_injective
     rw [map_inf, map_sup, map_sup, map_zero]
     ext P
-    have htot : Std.Total (α := G ⧸ P.1) (· ≤ ·) :=
-      (QuotientAddGroup.isTotal_iff P.1).mpr fun _ _ hab ↦ P.2.mem_or_mem_of_inf_eq_zero hab
+    have htot : Std.Total (α := G ⧸ P.val) (· ≤ ·) :=
+      (QuotientAddGroup.isTotal_iff P.val).mpr fun _ _ hab ↦ P.property.mem_or_mem_of_inf_eq_zero
+          hab
     simp only [Pi.inf_apply, Pi.sup_apply, Pi.zero_apply]
     set f := LatticeAddMonoidHom.primeSubdirectPi G
     have hsub1 : f (x.val - y.val) P = f x.val P - f y.val P := by simp [map_sub]
@@ -731,7 +736,7 @@ def boundedPiEquiv :
       (UnitIntervalPseudoMV (AddSubgroup.boundedPi u)
         (AddSubgroup.boundedPiUnit (fun i : ι ↦ (Fact.out : 0 ≤ u i))))
       (∀ i, UnitIntervalPseudoMV (G i) (u i)) where
-  toFun x i := ⟨x.val.1 i, x.val_nonneg i, x.val_le_unit i⟩
+  toFun x i := ⟨x.val.val i, x.val_nonneg i, x.val_le_unit i⟩
   invFun y :=
     ⟨⟨fun i ↦ (y i).val, 1, fun i ↦ by
         rw [one_nsmul, abs_of_nonneg (y i).val_nonneg]
@@ -750,7 +755,7 @@ lemma val_boundedPiEquiv_apply
     (x : UnitIntervalPseudoMV (AddSubgroup.boundedPi u)
       (AddSubgroup.boundedPiUnit (fun i : ι ↦ (Fact.out : 0 ≤ u i))))
     (i : ι) :
-    (boundedPiEquiv x i).val = x.val.1 i := rfl
+    (boundedPiEquiv x i).val = x.val.val i := rfl
 
 /-- Underlying `i`-th coordinate value of `boundedPiEquiv.symm y`. -/
 @[simp, grind =]
@@ -762,7 +767,7 @@ lemma boundedPiEquiv_def
     (x : UnitIntervalPseudoMV (AddSubgroup.boundedPi u)
       (AddSubgroup.boundedPiUnit (fun i : ι ↦ (Fact.out : 0 ≤ u i))))
     (i : ι) :
-    boundedPiEquiv x i = ⟨x.val.1 i, x.val_nonneg i, x.val_le_unit i⟩ := rfl
+    boundedPiEquiv x i = ⟨x.val.val i, x.val_nonneg i, x.val_le_unit i⟩ := rfl
 
 /-- Unital $\ell$-group reconstruction for direct products: if `(K, v)` is a unital $\ell$-group
 (`hv : Order.IsStrongOrderUnit v`) whose unit interval `UnitIntervalPseudoMV K v` is isomorphic to

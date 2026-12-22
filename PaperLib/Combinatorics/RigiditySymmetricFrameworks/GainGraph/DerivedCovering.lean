@@ -30,6 +30,11 @@ cover isomorphisms, and non-vacuity/separation witnesses for `G`-gain graphs on 
 * `TauCeti.SerreGraph.liftPath`, `TauCeti.SerreGraph.existsUnique_liftPath`,
   `TauCeti.SerreGraph.exists_closed_liftPath_iff`, `TauCeti.SerreGraph.derivedSwitchIso`.
 * `TauCeti.SerreGraph.segmentSignGain`, `TauCeti.SerreGraph.roseSignGain`.
+
+## References
+
+* Jack Esson, Eleftherios Kastis, Bernd Schulze, *Orientation-Reversing Crystallographic
+  Rigidity*, arXiv:2502.14392 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -254,9 +259,9 @@ def liftPath {ψ : Γ.E → G} (hψ : Γ.IsGainAssignment ψ) (g : G) {a : Γ.V}
   | _, @Quiver.Path.cons _ _ _ c d p e =>
       let ge : @Quiver.Hom (Γ.derivedGraph ψ hψ).V (Γ.derivedGraph ψ hψ).toQuiver
           (g * Γ.pathGain ψ p, c) (g * Γ.pathGain ψ (p.cons e), d) :=
-        ⟨(g * Γ.pathGain ψ p, e.1),
-          Prod.ext rfl e.2.1,
-          Prod.ext (by simp [mul_assoc]) e.2.2⟩
+        ⟨(g * Γ.pathGain ψ p, e.val),
+          Prod.ext rfl e.property.1,
+          Prod.ext (by simp [mul_assoc]) e.property.2⟩
       (liftPath hψ g p).cons ge
 
 /-- Lifting a path `p` to `Γ.derivedGraph ψ hψ` preserves its length. -/
@@ -331,7 +336,7 @@ theorem eq_liftPath_of_derivedProj_mapPath {ψ : Γ.E → G} (hψ : Γ.IsGainAss
       rcases f with ⟨⟨gf, ef⟩, hsrc, htgt⟩
       have hgf : gf = g * Γ.pathGain ψ p₀ := congrArg Prod.fst hsrc
       subst hgf
-      have hef : ef = e.1 := congrArg Subtype.val he
+      have hef : ef = e.val := congrArg Subtype.val he
       subst hef
       have hg₂ : g₂ = g * Γ.pathGain ψ (p₀.cons e) := by
         simpa [mul_assoc] using (congrArg Prod.fst htgt).symm

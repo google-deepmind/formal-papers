@@ -37,6 +37,12 @@ partial likelihood uniqueness follow from softmax risk-set covariance structure.
   positive-definiteness equivalence, strict concavity, and uniqueness of score-zero maximizers.
 - `ProbabilityTheory.coxPosWitnessCovariates`, `ProbabilityTheory.coxNegWitnessCovariates`:
   explicit positive and negative witnesses on `EuclideanSpace ℝ (Fin 2)` with three observations.
+
+## References
+
+* Narayanaswamy Balakrishnan, María Jaenada, Leandro Pardo, *Robust inference for an
+  interval-monitored step-stress experiment under proportional hazards*, arXiv:2402.06358 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

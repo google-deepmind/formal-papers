@@ -373,7 +373,7 @@ lemma norm_expCharLp [IsFiniteMeasure μ] (ξ : EuclideanSpace ℝ (Fin d)) :
 /-- An exponential family indexed by `Λ` is orthonormal in `L^2(μ)` (for a probability measure `μ`)
 if and only if `fourierMeasure μ (l₂ - l₁) = 0` for all distinct `l₁, l₂ ∈ Λ`. -/
 lemma orthonormal_expCharLp_iff [IsProbabilityMeasure μ] (Λ : Set (EuclideanSpace ℝ (Fin d))) :
-    Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1) ↔
+    Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val) ↔
       ∀ l₁ ∈ Λ, ∀ l₂ ∈ Λ, l₁ ≠ l₂ → fourierMeasure μ (l₂ - l₁) = 0 := by
   rw [orthonormal_iff_ite]
   refine ⟨fun h l₁ hl₁ l₂ hl₂ hne ↦ ?_, fun h l₁ l₂ ↦ ?_⟩
@@ -382,13 +382,13 @@ lemma orthonormal_expCharLp_iff [IsProbabilityMeasure μ] (Λ : Set (EuclideanSp
   · by_cases heq : l₁ = l₂
     · subst heq; simp
     · simp only [heq, ↓reduceIte, inner_expCharLp]
-      exact h l₁.1 l₁.2 l₂.1 l₂.2 (fun hv ↦ heq (Subtype.ext hv))
+      exact h l₁.val l₁.property l₂.val l₂.property (fun hv ↦ heq (Subtype.ext hv))
 
 /-- Any orthonormal family of exponential characters in `L^2(μ)` for a Borel probability measure
 `μ` on `EuclideanSpace ℝ (Fin d)` is uniformly discrete and therefore countable. -/
 theorem countable_of_orthonormal_expCharLp [IsProbabilityMeasure μ]
     {Λ : Set (EuclideanSpace ℝ (Fin d))}
-    (h : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1)) : Λ.Countable := by
+    (h : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val)) : Λ.Countable := by
   obtain ⟨δ, hδ, hball⟩ :=
     Metric.continuousAt_iff.mp (continuous_fourierMeasure μ).continuousAt (1 / 2) (by norm_num)
   have hsep : ∀ l₁ ∈ Λ, ∀ l₂ ∈ Λ, l₁ ≠ l₂ → δ ≤ dist l₁ l₂ := fun l₁ hl₁ l₂ hl₂ hne ↦ by
@@ -402,7 +402,7 @@ theorem countable_of_orthonormal_expCharLp [IsProbabilityMeasure μ]
     have heq : ({l} : Set Λ) = Metric.ball l δ := by
       ext x; refine ⟨by rintro rfl; simpa using hδ, fun hx ↦ ?_⟩
       by_contra hne
-      exact not_lt_of_ge (hsep x.1 x.2 l.1 l.2 (fun hv ↦ hne (Subtype.ext hv))) hx
+      exact not_lt_of_ge (hsep x.val x.property l.val l.property (fun hv ↦ hne (Subtype.ext hv))) hx
     rw [heq]; exact Metric.isOpen_ball
   exact (TopologicalSpace.separableSpace_iff_countable (α := Λ)).mp inferInstance
 
@@ -411,34 +411,34 @@ theorem countable_of_orthonormal_expCharLp [IsProbabilityMeasure μ]
 @[expose] def IsSpectralPair (Λ : Set (EuclideanSpace ℝ (Fin d))) : Prop :=
   ∃ hμ : IsProbabilityMeasure μ,
     have : IsFiniteMeasure μ := ⟨by rw [hμ.measure_univ]; exact ENNReal.one_lt_top⟩
-    Λ.Countable ∧ Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1) ∧
-      (Submodule.span ℂ (Set.range fun l : Λ ↦ expCharLp μ l.1)).topologicalClosure = ⊤
+    Λ.Countable ∧ Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val) ∧
+      (Submodule.span ℂ (Set.range fun l : Λ ↦ expCharLp μ l.val)).topologicalClosure = ⊤
 
 lemma isSpectralPair_iff_exists (Λ : Set (EuclideanSpace ℝ (Fin d))) :
     IsSpectralPair μ Λ ↔
       ∃ hμ : IsProbabilityMeasure μ,
         have : IsFiniteMeasure μ := ⟨by rw [hμ.measure_univ]; exact ENNReal.one_lt_top⟩
-        Λ.Countable ∧ Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1) ∧
-          (Submodule.span ℂ (Set.range fun l : Λ ↦ expCharLp μ l.1)).topologicalClosure = ⊤ :=
+        Λ.Countable ∧ Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val) ∧
+          (Submodule.span ℂ (Set.range fun l : Λ ↦ expCharLp μ l.val)).topologicalClosure = ⊤ :=
   Iff.rfl
 
 lemma isSpectralPair_iff [hμ : IsProbabilityMeasure μ] (Λ : Set (EuclideanSpace ℝ (Fin d))) :
     IsSpectralPair μ Λ ↔
-      Λ.Countable ∧ Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1) ∧
-        (Submodule.span ℂ (Set.range fun l : Λ ↦ expCharLp μ l.1)).topologicalClosure = ⊤ :=
+      Λ.Countable ∧ Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val) ∧
+        (Submodule.span ℂ (Set.range fun l : Λ ↦ expCharLp μ l.val)).topologicalClosure = ⊤ :=
   ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨hμ, h⟩⟩
 
 /-- A probability measure `μ` and subset `Λ` form a spectral pair if and only if the exponential
 characters `{expCharLp μ l : l ∈ Λ}` are the basis vectors of a `HilbertBasis` of `Lp ℂ 2 μ`. -/
 theorem isSpectralPair_iff_exists_hilbertBasis [IsProbabilityMeasure μ]
     (Λ : Set (EuclideanSpace ℝ (Fin d))) :
-    IsSpectralPair μ Λ ↔ ∃ b : HilbertBasis Λ ℂ (Lp ℂ 2 μ), ∀ l : Λ, b l = expCharLp μ l.1 := by
+    IsSpectralPair μ Λ ↔ ∃ b : HilbertBasis Λ ℂ (Lp ℂ 2 μ), ∀ l : Λ, b l = expCharLp μ l.val := by
   rw [isSpectralPair_iff]
   refine ⟨fun ⟨_, horth, hdense⟩ ↦
     ⟨HilbertBasis.mk horth hdense.ge, fun l ↦ congrFun (HilbertBasis.coe_mk horth hdense.ge) l⟩,
     fun ⟨b, hb⟩ ↦ ?_⟩
-  have hfun : (fun l : Λ ↦ expCharLp μ l.1) = (b : Λ → Lp ℂ 2 μ) := funext fun l ↦ (hb l).symm
-  have horth : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1) := hfun ▸ b.orthonormal
+  have hfun : (fun l : Λ ↦ expCharLp μ l.val) = (b : Λ → Lp ℂ 2 μ) := funext fun l ↦ (hb l).symm
+  have horth : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val) := hfun ▸ b.orthonormal
   exact ⟨countable_of_orthonormal_expCharLp μ horth, horth, hfun ▸ b.dense_span⟩
 
 /-- A Borel measure `μ` on `EuclideanSpace ℝ (Fin d)` is a spectral measure if it admits at least
@@ -454,10 +454,10 @@ lemma IsSpectralPair.isProbabilityMeasure (h : IsSpectralPair μ Λ) : IsProbabi
 lemma IsSpectralPair.countable (h : IsSpectralPair μ Λ) : Λ.Countable := h.2.1
 
 lemma IsSpectralPair.orthonormal [IsProbabilityMeasure μ] (h : IsSpectralPair μ Λ) :
-    Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1) := ((isSpectralPair_iff μ Λ).mp h).2.1
+    Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val) := ((isSpectralPair_iff μ Λ).mp h).2.1
 
 lemma IsSpectralPair.dense_span [IsProbabilityMeasure μ] (h : IsSpectralPair μ Λ) :
-    (Submodule.span ℂ (Set.range fun l : Λ ↦ expCharLp μ l.1)).topologicalClosure = ⊤ :=
+    (Submodule.span ℂ (Set.range fun l : Λ ↦ expCharLp μ l.val)).topologicalClosure = ⊤ :=
   ((isSpectralPair_iff μ Λ).mp h).2.2
 
 lemma IsSpectralMeasure.isProbabilityMeasure (h : IsSpectralMeasure μ) :
@@ -476,10 +476,10 @@ section SumAPI
 variable (μ : Measure (EuclideanSpace ℝ (Fin d)))
 /-- The spectral (Parseval) sum `Q_{μ,Λ}(ξ) = ∑' l : Λ, ‖fourierMeasure μ (ξ + l)‖ ^ 2`. -/
 @[expose] def spectralSum (Λ : Set (EuclideanSpace ℝ (Fin d)))
-    (ξ : EuclideanSpace ℝ (Fin d)) : ℝ := ∑' l : Λ, ‖fourierMeasure μ (ξ + l.1)‖ ^ 2
+    (ξ : EuclideanSpace ℝ (Fin d)) : ℝ := ∑' l : Λ, ‖fourierMeasure μ (ξ + l.val)‖ ^ 2
 
 lemma spectralSum_def (Λ : Set (EuclideanSpace ℝ (Fin d))) (ξ : EuclideanSpace ℝ (Fin d)) :
-    spectralSum μ Λ ξ = ∑' l : Λ, ‖fourierMeasure μ (ξ + l.1)‖ ^ 2 := rfl
+    spectralSum μ Λ ξ = ∑' l : Λ, ‖fourierMeasure μ (ξ + l.val)‖ ^ 2 := rfl
 
 @[simp] lemma spectralSum_empty (ξ : EuclideanSpace ℝ (Fin d)) :
     spectralSum μ ∅ ξ = 0 := by simp [spectralSum_def]
@@ -510,8 +510,8 @@ lemma spectralSum_image_add_right (Λ : Set (EuclideanSpace ℝ (Fin d)))
   rw [spectralSum_def, spectralSum_def]
   let e : Λ ≃ (· + l₀) '' Λ := Equiv.Set.image (· + l₀) Λ (add_left_injective l₀)
   rw [← e.tsum_eq]; congr 1; ext l
-  change ‖fourierMeasure μ (ξ + (l.1 + l₀))‖ ^ 2 = ‖fourierMeasure μ (ξ + l₀ + l.1)‖ ^ 2
-  rw [show ξ + (l.1 + l₀) = ξ + l₀ + l.1 by abel]
+  change ‖fourierMeasure μ (ξ + (l.val + l₀))‖ ^ 2 = ‖fourierMeasure μ (ξ + l₀ + l.val)‖ ^ 2
+  rw [show ξ + (l.val + l₀) = ξ + l₀ + l.val by abel]
 
 lemma spectralSum_image_add_left (Λ : Set (EuclideanSpace ℝ (Fin d)))
     (l₀ ξ : EuclideanSpace ℝ (Fin d)) :
@@ -529,15 +529,15 @@ private lemma norm_inner_expCharLp_neg (μ : Measure (EuclideanSpace ℝ (Fin d)
 lemma summable_norm_fourierMeasure_sq_of_orthonormal
     {μ : Measure (EuclideanSpace ℝ (Fin d))} [IsFiniteMeasure μ]
     {Λ : Set (EuclideanSpace ℝ (Fin d))}
-    (h : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1)) (ξ : EuclideanSpace ℝ (Fin d)) :
-    Summable fun l : Λ ↦ ‖fourierMeasure μ (ξ + l.1)‖ ^ 2 := by
+    (h : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val)) (ξ : EuclideanSpace ℝ (Fin d)) :
+    Summable fun l : Λ ↦ ‖fourierMeasure μ (ξ + l.val)‖ ^ 2 := by
   simpa only [norm_inner_expCharLp_neg] using h.inner_products_summable (expCharLp μ (-ξ))
 
 /-- Bessel's inequality for an orthonormal exponential family in `L^2(μ)` for a finite measure. -/
 lemma spectralSum_le_measureReal_of_orthonormal
     {μ : Measure (EuclideanSpace ℝ (Fin d))} [IsFiniteMeasure μ]
     {Λ : Set (EuclideanSpace ℝ (Fin d))}
-    (h : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1)) (ξ : EuclideanSpace ℝ (Fin d)) :
+    (h : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val)) (ξ : EuclideanSpace ℝ (Fin d)) :
     spectralSum μ Λ ξ ≤ μ.real Set.univ := by
   rw [spectralSum_def]
   simpa only [norm_inner_expCharLp_neg, norm_expCharLp_sq] using
@@ -548,30 +548,30 @@ measure. -/
 lemma spectralSum_le_one_of_orthonormal
     {μ : Measure (EuclideanSpace ℝ (Fin d))} [IsProbabilityMeasure μ]
     {Λ : Set (EuclideanSpace ℝ (Fin d))}
-    (h : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1)) (ξ : EuclideanSpace ℝ (Fin d)) :
+    (h : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val)) (ξ : EuclideanSpace ℝ (Fin d)) :
     spectralSum μ Λ ξ ≤ 1 := by simpa using spectralSum_le_measureReal_of_orthonormal h ξ
 
 /-- Whenever `spectralSum μ Λ ξ = 1`, the underlying series is necessarily summable (preventing
 totalized `tsum` vanishing). -/
 lemma summable_of_spectralSum_eq_one {μ : Measure (EuclideanSpace ℝ (Fin d))}
     {Λ : Set (EuclideanSpace ℝ (Fin d))} {ξ : EuclideanSpace ℝ (Fin d)}
-    (h : spectralSum μ Λ ξ = 1) : Summable fun l : Λ ↦ ‖fourierMeasure μ (ξ + l.1)‖ ^ 2 := by
+    (h : spectralSum μ Λ ξ = 1) : Summable fun l : Λ ↦ ‖fourierMeasure μ (ξ + l.val)‖ ^ 2 := by
   by_contra hns; rw [spectralSum_def, tsum_eq_zero_of_not_summable hns] at h; norm_num at h
 
 /-- If `spectralSum μ Λ ξ = 1` for every `ξ`, then `{expCharLp μ l : l ∈ Λ}` is orthonormal in
 `L^2(μ)`. -/
 lemma orthonormal_of_spectralSum_eq_one {μ : Measure (EuclideanSpace ℝ (Fin d))}
     [IsProbabilityMeasure μ] {Λ : Set (EuclideanSpace ℝ (Fin d))}
-    (h : ∀ ξ, spectralSum μ Λ ξ = 1) : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.1) := by
+    (h : ∀ ξ, spectralSum μ Λ ξ = 1) : Orthonormal ℂ (fun l : Λ ↦ expCharLp μ l.val) := by
   classical
   rw [orthonormal_expCharLp_iff]; intro l₁ hl₁ l₂ hl₂ hne
   let a : Λ := ⟨l₁, hl₁⟩; let b : Λ := ⟨l₂, hl₂⟩
   have hab : a ≠ b := fun heq ↦ hne (congrArg Subtype.val heq)
-  have hle : ∑ l ∈ ({a, b} : Finset Λ), ‖fourierMeasure μ (-l₁ + l.1)‖ ^ 2 ≤
+  have hle : ∑ l ∈ ({a, b} : Finset Λ), ‖fourierMeasure μ (-l₁ + l.val)‖ ^ 2 ≤
       spectralSum μ Λ (-l₁) :=
     (summable_of_spectralSum_eq_one (h (-l₁))).sum_le_tsum {a, b} fun _ _ ↦ sq_nonneg _
   rw [Finset.sum_pair hab, h (-l₁)] at hle
-  have ha1 : ‖fourierMeasure μ (-l₁ + a.1)‖ ^ 2 = 1 := by simp [a]
+  have ha1 : ‖fourierMeasure μ (-l₁ + a.val)‖ ^ 2 = 1 := by simp [a]
   have hsq : ‖fourierMeasure μ (-l₁ + l₂)‖ ^ 2 = 0 := le_antisymm (by linarith) (sq_nonneg _)
   rw [neg_add_eq_sub] at hsq; exact norm_eq_zero.mp (sq_eq_zero_iff.mp hsq)
 
@@ -674,8 +674,8 @@ theorem isSpectralPair_iff_spectralSum_eq_one (μ : Measure (EuclideanSpace ℝ 
     have hre := Complex.reCLM.hasSum
       (b.hasSum_inner_mul_inner (expCharLp μ (-ξ)) (expCharLp μ (-ξ)))
     have hterm : ∀ l : Λ, (⟪expCharLp μ (-ξ), b l⟫_ℂ * ⟪b l, expCharLp μ (-ξ)⟫_ℂ).re =
-        ‖fourierMeasure μ (ξ + l.1)‖ ^ 2 := fun l ↦ by
-      rw [hb l, ← inner_conj_symm (expCharLp μ (-ξ)) (expCharLp μ l.1), mul_comm,
+        ‖fourierMeasure μ (ξ + l.val)‖ ^ 2 := fun l ↦ by
+      rw [hb l, ← inner_conj_symm (expCharLp μ (-ξ)) (expCharLp μ l.val), mul_comm,
         Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq, norm_inner_expCharLp_neg]
     have h1 : (⟪expCharLp μ (-ξ), expCharLp μ (-ξ)⟫_ℂ).re = 1 := by
       rw [inner_expCharLp, sub_self, fourierMeasure_zero_eq_one]; simp
@@ -685,27 +685,27 @@ theorem isSpectralPair_iff_spectralSum_eq_one (μ : Measure (EuclideanSpace ℝ 
     have horth := orthonormal_of_spectralSum_eq_one hQ
     rw [isSpectralPair_iff]
     refine ⟨countable_of_orthonormal_expCharLp μ horth, horth, ?_⟩
-    set S := Submodule.span ℂ (Set.range fun l : Λ ↦ expCharLp μ l.1)
+    set S := Submodule.span ℂ (Set.range fun l : Λ ↦ expCharLp μ l.val)
     have hmem : ∀ ξ, expCharLp μ ξ ∈ S.topologicalClosure := fun ξ ↦ by
-      have hhas : HasSum (fun l : Λ ↦ ‖⟪expCharLp μ l.1, expCharLp μ ξ⟫_ℂ‖ ^ 2) 1 := by
-        have h' : HasSum (fun l : Λ ↦ ‖fourierMeasure μ (-ξ + l.1)‖ ^ 2) 1 := by
+      have hhas : HasSum (fun l : Λ ↦ ‖⟪expCharLp μ l.val, expCharLp μ ξ⟫_ℂ‖ ^ 2) 1 := by
+        have h' : HasSum (fun l : Λ ↦ ‖fourierMeasure μ (-ξ + l.val)‖ ^ 2) 1 := by
           rw [← hQ (-ξ), spectralSum_def]
           exact (summable_of_spectralSum_eq_one (hQ (-ξ))).hasSum
         exact h'.congr_fun fun l ↦ by
-          have hn := norm_inner_expCharLp_neg μ l.1 (-ξ); rw [neg_neg] at hn; rw [hn]
+          have hn := norm_inner_expCharLp_neg μ l.val (-ξ); rw [neg_neg] at hn; rw [hn]
       change expCharLp μ ξ ∈ closure (S : Set (Lp ℂ 2 μ))
       rw [Metric.mem_closure_iff]; intro ε hε
       obtain ⟨s, hs⟩ := Metric.tendsto_atTop.mp hhas (ε ^ 2) (sq_pos_of_pos hε)
-      refine ⟨∑ l ∈ s, ⟪expCharLp μ l.1, expCharLp μ ξ⟫_ℂ • expCharLp μ l.1,
+      refine ⟨∑ l ∈ s, ⟪expCharLp μ l.val, expCharLp μ ξ⟫_ℂ • expCharLp μ l.val,
         Submodule.sum_mem S fun l _ ↦ Submodule.smul_mem S _ (Submodule.subset_span ⟨l, rfl⟩), ?_⟩
       have hpyth := pythagorean_finset_sum_sub horth s (expCharLp μ ξ)
       rw [norm_expCharLp_eq_one, one_pow] at hpyth
       have hs' := hs s le_rfl; rw [Real.dist_eq, abs_sub_comm] at hs'
       have hdist : dist (expCharLp μ ξ)
-          (∑ l ∈ s, ⟪expCharLp μ l.1, expCharLp μ ξ⟫_ℂ • expCharLp μ l.1) ^ 2 < ε ^ 2 := by
+          (∑ l ∈ s, ⟪expCharLp μ l.val, expCharLp μ ξ⟫_ℂ • expCharLp μ l.val) ^ 2 < ε ^ 2 := by
         rw [dist_eq_norm, hpyth]; exact lt_of_le_of_lt (le_abs_self _) hs'
       nlinarith [dist_nonneg (x := expCharLp μ ξ)
-        (y := ∑ l ∈ s, ⟪expCharLp μ l.1, expCharLp μ ξ⟫_ℂ • expCharLp μ l.1)]
+        (y := ∑ l ∈ s, ⟪expCharLp μ l.val, expCharLp μ ξ⟫_ℂ • expCharLp μ l.val)]
     rw [Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]; intro f hf
     have hf' : f ∈ S.topologicalClosureᗮ := by rwa [Submodule.orthogonal_closure]
     have hzero : ∀ ξ, ∫ x, star ((f : EuclideanSpace ℝ (Fin d) → ℂ) x) * expChar ξ x ∂μ = 0 :=
@@ -758,8 +758,8 @@ theorem IsSpectralPair.map_add_const (h : IsSpectralPair μ Λ) (a : EuclideanSp
     (Measure.isProbabilityMeasure_map_iff (measurable_add_const a).aemeasurable).mpr hμ
   rw [isSpectralPair_iff_spectralSum_eq_one] at h ⊢
   intro ξ; rw [spectralSum_def]
-  have heq : (fun l : Λ ↦ ‖fourierMeasure (μ.map (· + a)) (ξ + l.1)‖ ^ 2) =
-      fun l : Λ ↦ ‖fourierMeasure μ (ξ + l.1)‖ ^ 2 := by
+  have heq : (fun l : Λ ↦ ‖fourierMeasure (μ.map (· + a)) (ξ + l.val)‖ ^ 2) =
+      fun l : Λ ↦ ‖fourierMeasure μ (ξ + l.val)‖ ^ 2 := by
     ext l; rw [fourierMeasure_map_add_const, norm_mul, norm_expChar, one_mul]
   rw [heq]; exact h ξ
 

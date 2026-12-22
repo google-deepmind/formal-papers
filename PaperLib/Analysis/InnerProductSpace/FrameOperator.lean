@@ -29,6 +29,11 @@ frames under surjective bounded linear operators, and sharpness examples on
 - Sharpness examples on `EuclideanSpace ℂ (Fin 2)` (`InnerProductSpace`):
   `exists_dualFamily_inner_sharpness_euclideanFinTwo`,
   `exists_frame_clm_surjective_sharpness_euclideanFinTwo`.
+
+## References
+
+* Ole Christensen, Marzieh Hasannasab, Friedrich Philipp, Diana Stoeva, *The mystery of Carleson
+  frames*, arXiv:2312.11978 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

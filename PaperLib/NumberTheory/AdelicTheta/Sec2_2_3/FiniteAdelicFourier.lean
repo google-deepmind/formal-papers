@@ -19,6 +19,7 @@ import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!
 # Finite-Adelic Fractional Ideal Subgroups, Haar Measure, and Fourier Transform
@@ -30,7 +31,7 @@ transform for a number field `K`:
 * the canonical additive Haar measure `finiteAdelicHaar K` normalized by
   `μ_f(𝒪̂_K) = |d_K| ^ (-1/2)`, with exact measure of `Î` and finite-idele scaling law;
 * the canonical locally constant unitary additive character `finiteAddChar K : AddChar 𝔸ᶠ[K] ℂ`
-  trivial on `finiteIdealHat K (inverseDifferent K)` and agreeing with `𝐞(Tr_{K/ℚ}(α))` on `K`;
+  trivial on `finiteIdealHat K (traceDualIdeal K 1)` and agreeing with `𝐞(Tr_{K/ℚ}(α))` on `K`;
 * the finite-adelic Fourier transform `finiteAdelicFourier K` on `TauCeti.localSchwartz 𝔸ᶠ[K]`,
   with closed-form coset formula, idelic scaling law, and Fourier inversion.
 
@@ -40,8 +41,8 @@ transform for a number field `K`:
   fractional ideal `I` of `K`.
 * `NumberField.AdelicTheta.finiteAdelicHaar`: the canonical additive Haar measure `μ_f` on `𝔸ᶠ[K]`
   normalized by `μ_f(𝒪̂_K) = |d_K| ^ (-1/2)`.
-* `NumberField.AdelicTheta.inverseDifferent`, `NumberField.AdelicTheta.traceDualIdeal`:
-  the inverse different `𝔡⁻¹` and trace dual `I^∨ = 𝔡⁻¹ I⁻¹` as invertible fractional ideals.
+* `NumberField.AdelicTheta.traceDualIdeal`: the trace dual `I^∨ = 𝔡⁻¹ I⁻¹` as an invertible
+  fractional ideal.
 * `NumberField.AdelicTheta.finiteAddChar`: the canonical locally constant unitary additive
   character `ψ_f : AddChar 𝔸ᶠ[K] ℂ`.
 * `NumberField.AdelicTheta.finiteAdelicFourier`: the finite-adelic Fourier transform on
@@ -301,7 +302,7 @@ theorem exists_finiteIdealHat_subset_of_mem_nhds_zero {U : Set 𝔸ᶠ[K]} (hU :
   have hI_le : (I : FractionalIdeal (𝓞 K)⁰ K) ≤ 1 := by
     refine prod_units_le_one S (fun v ↦ (v.unitOfPrime K) ^ (n v)) fun v _ ↦ ?_
     rw [Units.val_pow_eq_pow_val, HeightOneSpectrum.coe_unitOfPrime]
-    exact pow_le_one' FractionalIdeal.coeIdeal_le_one _
+    exact pow_le_one FractionalIdeal.coeIdeal_le_one _
   refine ⟨I, hI_le, fun a ha ↦ ?_⟩
   have ha_int : a ∈ integralAdeles (𝓞 K) K := by
     rw [← SetLike.mem_coe, ← finiteIdealHat_one]
@@ -326,7 +327,8 @@ theorem relIndex_finiteIdealHat {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
   let H₂ : AddSubgroup (finiteIdealHat K I) :=
     (finiteIdealHat K J).addSubgroupOf (finiteIdealHat K I)
   let φ : (I : Submodule (𝓞 K) K).toAddSubgroup →+ finiteIdealHat K I :=
-    { toFun := fun x ↦ ⟨algebraMap K 𝔸ᶠ[K] x.1, (algebraMap_mem_finiteIdealHat_iff I x.1).mpr x.2⟩
+    { toFun := fun x ↦ ⟨algebraMap K 𝔸ᶠ[K] x.val,
+        (algebraMap_mem_finiteIdealHat_iff I x.val).mpr x.property⟩
       map_zero' := Subtype.ext (map_zero _)
       map_add' := fun x y ↦ Subtype.ext (map_add _ _ _) }
   let ψ : (I : Submodule (𝓞 K) K).toAddSubgroup →+ (finiteIdealHat K I) ⧸ H₂ :=
@@ -336,19 +338,19 @@ theorem relIndex_finiteIdealHat {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
     simp only [AddMonoidHom.mem_ker, ψ, AddMonoidHom.comp_apply, QuotientAddGroup.mk'_apply,
       QuotientAddGroup.eq_zero_iff, H₁, H₂, AddSubgroup.mem_addSubgroupOf, φ, AddMonoidHom.coe_mk,
       ZeroHom.coe_mk]
-    exact algebraMap_mem_finiteIdealHat_iff J x.1
+    exact algebraMap_mem_finiteIdealHat_iff J x.val
   have hsurj : Function.Surjective ψ := by
     intro q
     obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective q
-    obtain ⟨α, hα⟩ := exists_algebraMap_sub_mem_finiteIdealHat J a.1
+    obtain ⟨α, hα⟩ := exists_algebraMap_sub_mem_finiteIdealHat J a.val
     have hαI : α ∈ (I : FractionalIdeal (𝓞 K)⁰ K) := by
       rw [← algebraMap_mem_finiteIdealHat_iff I α]
-      have hsub := sub_mem a.2 (finiteIdealHat_mono hJI hα)
+      have hsub := sub_mem a.property (finiteIdealHat_mono hJI hα)
       simpa using hsub
     refine ⟨⟨α, hαI⟩, ?_⟩
     change QuotientAddGroup.mk (φ ⟨α, hαI⟩) = QuotientAddGroup.mk a
     rw [QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf]
-    change -(algebraMap K 𝔸ᶠ[K] α) + a.1 ∈ finiteIdealHat K J
+    change -(algebraMap K 𝔸ᶠ[K] α) + a.val ∈ finiteIdealHat K J
     simpa [sub_eq_add_neg, add_comm] using hα
   have heqv : ((I : Submodule (𝓞 K) K).toAddSubgroup ⧸ H₁) ≃+ ((finiteIdealHat K I) ⧸ H₂) :=
     (QuotientAddGroup.quotientAddEquivOfEq hker.symm).trans
@@ -570,7 +572,7 @@ private lemma addHaar_eq_relIndex_mul_of_le
       refine ⟨-(r q₀) + a, hdiff, by abel_nf⟩
     · intro ha
       obtain ⟨q, u, hu, rfl⟩ := Set.mem_iUnion.mp ha
-      exact add_mem (rep q).2 (finiteIdealHat_mono hJI hu)
+      exact add_mem (rep q).property (finiteIdealHat_mono hJI hu)
   have hdisj : Pairwise fun q₁ q₂ : (finiteIdealHat K I) ⧸ H ↦
       Disjoint ((r q₁ + ·) '' (finiteIdealHat K J : Set 𝔸ᶠ[K]))
         ((r q₂ + ·) '' (finiteIdealHat K J : Set 𝔸ᶠ[K])) := by
@@ -653,11 +655,11 @@ theorem finiteAdelicHaar_finiteIdealHat (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) 
   have hJpos : (0 : ℝ) < FractionalIdeal.absNorm (J : FractionalIdeal (𝓞 K)⁰ K) := by
     have hne : FractionalIdeal.absNorm (J : FractionalIdeal (𝓞 K)⁰ K) ≠ 0 :=
       FractionalIdeal.absNorm_eq_zero_iff.not.mpr J.ne_zero
-    exact_mod_cast lt_of_le_of_ne (FractionalIdeal.absNorm_nonneg J.1) (Ne.symm hne)
+    exact_mod_cast lt_of_le_of_ne (FractionalIdeal.absNorm_nonneg J.val) (Ne.symm hne)
   have hIpos : (0 : ℝ) < FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) := by
     have hne : FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) ≠ 0 :=
       FractionalIdeal.absNorm_eq_zero_iff.not.mpr I.ne_zero
-    exact_mod_cast lt_of_le_of_ne (FractionalIdeal.absNorm_nonneg I.1) (Ne.symm hne)
+    exact_mod_cast lt_of_le_of_ne (FractionalIdeal.absNorm_nonneg I.val) (Ne.symm hne)
   have hidx1_eq : ((finiteIdealHat K J).relIndex (finiteIdealHat K 1) : ℝ≥0∞) =
       ENNReal.ofReal (FractionalIdeal.absNorm (J : FractionalIdeal (𝓞 K)⁰ K) : ℝ) := by
     rw [← hidx1, ENNReal.ofReal_natCast]
@@ -814,42 +816,29 @@ theorem integral_comp_mul_left_finiteAdelicHaar_eq_inv_norm {E : Type*}
 
 /-! ### Part 3: Standard global additive character and finite-adelic Fourier transform -/
 
-/-- The inverse different `𝔡⁻¹ = FractionalIdeal.dual ℤ ℚ 1` as an invertible fractional ideal. -/
-def inverseDifferent : (FractionalIdeal (𝓞 K)⁰ K)ˣ :=
-  Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K))
-    (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
-
-@[simp]
-theorem coe_inverseDifferent :
-    (inverseDifferent K : FractionalIdeal (𝓞 K)⁰ K) =
-      FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
-  simp [inverseDifferent]
-
 /-- The trace dual `I^∨ = FractionalIdeal.dual ℤ ℚ I` of an invertible fractional ideal `I`,
-as an invertible fractional ideal `inverseDifferent K * I⁻¹`. -/
+as an invertible fractional ideal. -/
 def traceDualIdeal (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : (FractionalIdeal (𝓞 K)⁰ K)ˣ :=
-  inverseDifferent K * I⁻¹
+  FractionalIdeal.dualEquiv ℤ ℚ I
 
 @[simp]
 theorem coe_traceDualIdeal (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     (traceDualIdeal K I : FractionalIdeal (𝓞 K)⁰ K) =
-      FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K) := by
-  rw [traceDualIdeal, Units.val_mul, coe_inverseDifferent, Units.val_inv_eq_inv_val,
-    FractionalIdeal.dual_eq_mul_inv (A := ℤ) (K := ℚ) (I := (I : FractionalIdeal (𝓞 K)⁰ K))]
+      FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K) :=
+  FractionalIdeal.coe_dualEquiv ℤ ℚ I
 
 /-- Biduality of `traceDualIdeal`: `(I^∨)^∨ = I`. -/
 @[simp]
 theorem traceDualIdeal_traceDualIdeal (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-    traceDualIdeal K (traceDualIdeal K I) = I := by
-  simp [traceDualIdeal, mul_left_comm]
+    traceDualIdeal K (traceDualIdeal K I) = I :=
+  FractionalIdeal.dualEquiv_dualEquiv ℤ ℚ I
 
-/-- For every `α ∈ inverseDifferent K`, `Tr_{K/ℚ}(α) ∈ ℤ`, hence `𝐞 (Tr_{K/ℚ}(α)) = 1`. -/
+/-- For every `α ∈ FractionalIdeal.dual ℤ ℚ 1`, `Tr_{K/ℚ}(α) ∈ ℤ`, hence
+`𝐞 (Tr_{K/ℚ}(α)) = 1`. -/
 theorem fourierChar_trace_eq_one_of_mem_inverseDifferent {α : K}
-    (hα : α ∈ (inverseDifferent K : FractionalIdeal (𝓞 K)⁰ K)) :
+    (hα : α ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)) :
     (𝐞 ((Algebra.trace ℚ K α : ℚ) : ℝ) : ℂ) = 1 := by
-  rw [coe_inverseDifferent, FractionalIdeal.mem_dual one_ne_zero] at hα
-  obtain ⟨n, hn⟩ := hα 1 (FractionalIdeal.one_mem_one (𝓞 K)⁰)
-  rw [Algebra.traceForm_apply, mul_one] at hn
+  obtain ⟨n, hn⟩ := FractionalIdeal.trace_mem_range_of_mem_dual_one hα
   have htr : ((Algebra.trace ℚ K α : ℚ) : ℝ) = (n : ℝ) := by
     have : Algebra.trace ℚ K α = (n : ℚ) := by simpa using hn.symm
     rw [this]; push_cast; rfl
@@ -860,44 +849,46 @@ theorem fourierChar_trace_eq_one_of_mem_inverseDifferent {α : K}
 
 /-- Underlying function of `finiteAddChar K`. -/
 private def finiteAddCharFun (a : 𝔸ᶠ[K]) : ℂ :=
-  let α := (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) a).choose
-  (𝐞 ((Algebra.trace ℚ K α : ℚ) : ℝ) : ℂ)
+  (𝐞 ((Algebra.trace ℚ K
+    (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) a).choose : ℚ) : ℝ) : ℂ)
 
 /-- The canonical locally constant unitary additive character `ψ_f : AddChar 𝔸ᶠ[K] ℂ`, defined by
-choosing any `α ∈ K` with `a - algebraMap K 𝔸ᶠ[K] α ∈ finiteIdealHat K (inverseDifferent K)` and
+choosing any `α ∈ K` with `a - algebraMap K 𝔸ᶠ[K] α ∈ finiteIdealHat K (traceDualIdeal K 1)` and
 setting `ψ_f(a) = 𝐞(Tr_{K/ℚ}(α))`. -/
 def finiteAddChar : AddChar 𝔸ᶠ[K] ℂ :=
   AddChar.mk (finiteAddCharFun K)
     (by
       dsimp only [finiteAddCharFun]
       have hα :=
-        (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) (0 : 𝔸ᶠ[K])).choose_spec
+        (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) (0 : 𝔸ᶠ[K])).choose_spec
       have hmem :
-          (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) (0 : 𝔸ᶠ[K])).choose ∈
-          (inverseDifferent K : FractionalIdeal (𝓞 K)⁰ K) := by
-        rw [← algebraMap_mem_finiteIdealHat_iff]
+          (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) (0 : 𝔸ᶠ[K])).choose ∈
+          FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
+        rw [← Units.val_one, ← coe_traceDualIdeal, ← algebraMap_mem_finiteIdealHat_iff]
         simpa using neg_mem hα
       exact fourierChar_trace_eq_one_of_mem_inverseDifferent K hmem)
     (by
       intro a b
       dsimp only [finiteAddCharFun]
-      set α := (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) a).choose
-      set β := (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) b).choose
-      set γ := (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) (a + b)).choose
-      have hα : a - algebraMap K 𝔸ᶠ[K] α ∈ finiteIdealHat K (inverseDifferent K) :=
-        (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) a).choose_spec
-      have hβ : b - algebraMap K 𝔸ᶠ[K] β ∈ finiteIdealHat K (inverseDifferent K) :=
-        (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) b).choose_spec
-      have hγ : a + b - algebraMap K 𝔸ᶠ[K] γ ∈ finiteIdealHat K (inverseDifferent K) :=
-        (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) (a + b)).choose_spec
+      set α := (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) a).choose
+      set β := (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) b).choose
+      set γ := (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) (a + b)).choose
+      have hα : a - algebraMap K 𝔸ᶠ[K] α ∈ finiteIdealHat K (traceDualIdeal K 1) :=
+        (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) a).choose_spec
+      have hβ : b - algebraMap K 𝔸ᶠ[K] β ∈ finiteIdealHat K (traceDualIdeal K 1) :=
+        (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) b).choose_spec
+      have hγ : a + b - algebraMap K 𝔸ᶠ[K] γ ∈ finiteIdealHat K (traceDualIdeal K 1) :=
+        (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) (a + b)).choose_spec
       have hdiff_hat : algebraMap K 𝔸ᶠ[K] (γ - (α + β)) ∈
-          finiteIdealHat K (inverseDifferent K) := by
+          finiteIdealHat K (traceDualIdeal K 1) := by
         have h1 := sub_mem (add_mem hα hβ) hγ
         have h2 : (a - algebraMap K 𝔸ᶠ[K] α) + (b - algebraMap K 𝔸ᶠ[K] β) -
             (a + b - algebraMap K 𝔸ᶠ[K] γ) = algebraMap K 𝔸ᶠ[K] (γ - (α + β)) := by
           rw [map_sub, map_add]; abel
         rwa [h2] at h1
-      have hdiff := (algebraMap_mem_finiteIdealHat_iff (inverseDifferent K) _).mp hdiff_hat
+      have hdiff : γ - (α + β) ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
+        rw [← Units.val_one, ← coe_traceDualIdeal]
+        exact (algebraMap_mem_finiteIdealHat_iff (traceDualIdeal K 1) _).mp hdiff_hat
       have h1 := fourierChar_trace_eq_one_of_mem_inverseDifferent K hdiff
       have htr : ((Algebra.trace ℚ K γ : ℚ) : ℝ) =
           ((Algebra.trace ℚ K (γ - (α + β)) : ℚ) : ℝ) +
@@ -913,15 +904,16 @@ private lemma finiteAddChar_apply_eq (a : 𝔸ᶠ[K]) :
 @[simp]
 theorem finiteAddChar_algebraMap (α : K) :
     finiteAddChar K (algebraMap K 𝔸ᶠ[K] α) = (𝐞 ((Algebra.trace ℚ K α : ℚ) : ℝ) : ℂ) := by
-  rw [finiteAddChar_apply_eq, finiteAddCharFun]
-  set β := (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K)
+  rw [finiteAddChar_apply_eq]
+  dsimp only [finiteAddCharFun]
+  set β := (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1)
     (algebraMap K 𝔸ᶠ[K] α)).choose
   have hβ : algebraMap K 𝔸ᶠ[K] α - algebraMap K 𝔸ᶠ[K] β ∈
-      finiteIdealHat K (inverseDifferent K) :=
-    (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K)
+      finiteIdealHat K (traceDualIdeal K 1) :=
+    (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1)
       (algebraMap K 𝔸ᶠ[K] α)).choose_spec
-  have hdiff : β - α ∈ (inverseDifferent K : FractionalIdeal (𝓞 K)⁰ K) := by
-    rw [← algebraMap_mem_finiteIdealHat_iff, map_sub]
+  have hdiff : β - α ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
+    rw [← Units.val_one, ← coe_traceDualIdeal, ← algebraMap_mem_finiteIdealHat_iff, map_sub]
     simpa using neg_mem hβ
   have h1 := fourierChar_trace_eq_one_of_mem_inverseDifferent K hdiff
   have htr : ((Algebra.trace ℚ K β : ℚ) : ℝ) =
@@ -929,23 +921,25 @@ theorem finiteAddChar_algebraMap (α : K) :
     rw [map_sub]; push_cast; ring
   rw [htr, AddChar.map_add_eq_mul, Circle.coe_mul, h1, one_mul]
 
-/-- `finiteAddChar K` is trivial on `finiteIdealHat K (inverseDifferent K)`. -/
+/-- `finiteAddChar K` is trivial on `finiteIdealHat K (traceDualIdeal K 1)`. -/
 theorem finiteAddChar_eq_one_of_mem_inverseDifferent {a : 𝔸ᶠ[K]}
-    (ha : a ∈ finiteIdealHat K (inverseDifferent K)) :
+    (ha : a ∈ finiteIdealHat K (traceDualIdeal K 1)) :
     finiteAddChar K a = 1 := by
-  rw [finiteAddChar_apply_eq, finiteAddCharFun]
-  set β := (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) a).choose
-  have hβ : a - algebraMap K 𝔸ᶠ[K] β ∈ finiteIdealHat K (inverseDifferent K) :=
-    (exists_algebraMap_sub_mem_finiteIdealHat (inverseDifferent K) a).choose_spec
-  have hmem : β ∈ (inverseDifferent K : FractionalIdeal (𝓞 K)⁰ K) := by
-    rw [← algebraMap_mem_finiteIdealHat_iff]
+  rw [finiteAddChar_apply_eq]
+  dsimp only [finiteAddCharFun]
+  set β := (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) a).choose
+  have hβ : a - algebraMap K 𝔸ᶠ[K] β ∈ finiteIdealHat K (traceDualIdeal K 1) :=
+    (exists_algebraMap_sub_mem_finiteIdealHat (traceDualIdeal K 1) a).choose_spec
+  have hmem : β ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
+    rw [← Units.val_one, ← coe_traceDualIdeal, ← algebraMap_mem_finiteIdealHat_iff]
     simpa using sub_mem ha hβ
   exact fourierChar_trace_eq_one_of_mem_inverseDifferent K hmem
 
 /-- `finiteAddChar K` is unitary: `‖finiteAddChar K a‖ = 1` for all `a : 𝔸ᶠ[K]`. -/
 @[simp]
 theorem norm_finiteAddChar (a : 𝔸ᶠ[K]) : ‖finiteAddChar K a‖ = 1 := by
-  rw [finiteAddChar_apply_eq, finiteAddCharFun]
+  rw [finiteAddChar_apply_eq]
+  dsimp only [finiteAddCharFun]
   exact Circle.norm_coe _
 
 /-- `finiteAddChar K` is locally constant (hence continuous). -/
@@ -953,9 +947,9 @@ theorem isLocallyConstant_finiteAddChar : IsLocallyConstant (finiteAddChar K) :=
   rw [IsLocallyConstant.iff_eventually_eq]
   intro a
   have hnhds : (fun b : 𝔸ᶠ[K] ↦ b - a) ⁻¹'
-      (finiteIdealHat K (inverseDifferent K) : Set 𝔸ᶠ[K]) ∈ 𝓝 a :=
+      (finiteIdealHat K (traceDualIdeal K 1) : Set 𝔸ᶠ[K]) ∈ 𝓝 a :=
     (continuous_id.sub continuous_const).continuousAt.preimage_mem_nhds
-      (by simpa using (isOpen_finiteIdealHat (inverseDifferent K)).mem_nhds (zero_mem _))
+      (by simpa using (isOpen_finiteIdealHat (traceDualIdeal K 1)).mem_nhds (zero_mem _))
   filter_upwards [hnhds] with b hb
   have heq : b = a + (b - a) := by abel
   rw [heq, AddChar.map_add_eq_mul, finiteAddChar_eq_one_of_mem_inverseDifferent K hb, mul_one]
@@ -982,16 +976,16 @@ theorem forall_finiteAddChar_mul_eq_one_iff (I : (FractionalIdeal (𝓞 K)⁰ K)
       (algebraMap_mem_finiteIdealHat_iff I a).mpr ha
     have hxy_one : finiteAddChar K (algebraMap K 𝔸ᶠ[K] a * y) = 1 := h _ ha_hat
     have hprod_inv : algebraMap K 𝔸ᶠ[K] a * (y - algebraMap K 𝔸ᶠ[K] β) ∈
-        finiteIdealHat K (inverseDifferent K) := by
+        finiteIdealHat K (traceDualIdeal K 1) := by
       intro v
       rw [FiniteAdeleRing.mul_apply, map_mul]
       have h3 := mul_le_mul' (ha_hat v) (hβ v)
       rw [← WithZero.exp_add] at h3
       refine h3.trans_eq ?_
       congr 1
-      rw [traceDualIdeal, Units.val_mul, FractionalIdeal.count_mul K v
-        (inverseDifferent K).ne_zero I⁻¹.ne_zero, Units.val_inv_eq_inv_val,
-        FractionalIdeal.count_inv]
+      rw [traceDualIdeal, FractionalIdeal.dualEquiv_eq_mul_inv, Units.val_mul,
+        FractionalIdeal.count_mul K v (FractionalIdeal.dualEquiv ℤ ℚ 1).ne_zero I⁻¹.ne_zero,
+        Units.val_inv_eq_inv_val, FractionalIdeal.count_inv, traceDualIdeal]
       ring
     have hsplit : algebraMap K 𝔸ᶠ[K] a * y =
         algebraMap K 𝔸ᶠ[K] (a * β) + algebraMap K 𝔸ᶠ[K] a * (y - algebraMap K 𝔸ᶠ[K] β) := by
@@ -1020,9 +1014,9 @@ theorem forall_finiteAddChar_mul_eq_one_iff (I : (FractionalIdeal (𝓞 K)⁰ K)
     rw [← WithZero.exp_add] at h3
     refine h3.trans_eq ?_
     congr 1
-    rw [traceDualIdeal, Units.val_mul, FractionalIdeal.count_mul K v
-      (inverseDifferent K).ne_zero I⁻¹.ne_zero, Units.val_inv_eq_inv_val,
-      FractionalIdeal.count_inv]
+    rw [traceDualIdeal, FractionalIdeal.dualEquiv_eq_mul_inv, Units.val_mul,
+      FractionalIdeal.count_mul K v (FractionalIdeal.dualEquiv ℤ ℚ 1).ne_zero I⁻¹.ne_zero,
+      Units.val_inv_eq_inv_val, FractionalIdeal.count_inv, traceDualIdeal]
     ring
 
 /-- The finite-adelic Fourier transform on `𝔸ᶠ[K] → ℂ`:
@@ -1085,7 +1079,7 @@ theorem finiteAdelicFourier_indicator_coset (I : (FractionalIdeal (𝓞 K)⁰ K)
       setIntegral_const, Complex.real_smul, mul_one, Measure.real_def,
       finiteAdelicHaar_finiteIdealHat K I, ENNReal.toReal_ofReal (by
         have hI : (0 : ℝ) ≤ FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) := by
-          exact_mod_cast FractionalIdeal.absNorm_nonneg I.1
+          exact_mod_cast FractionalIdeal.absNorm_nonneg I.val
         positivity)]
     ring
   · rw [Set.indicator_of_notMem hy, mul_zero]
@@ -1268,21 +1262,25 @@ theorem finiteAdelicFourier_finiteAdelicFourier {f : 𝔸ᶠ[K] → ℂ}
         (FractionalIdeal.absNorm (traceDualIdeal K I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) =
           (((discr K).natAbs : ℝ)⁻¹) *
             (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ)⁻¹ := by
-      have hdiff : FractionalIdeal.absNorm (inverseDifferent K : FractionalIdeal (𝓞 K)⁰ K) =
+      have hdiff : FractionalIdeal.absNorm
+          (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)) =
           ((discr K).natAbs : ℚ)⁻¹ := by
         have h1 : (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) =
             (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K))⁻¹ :=
           coeIdeal_differentIdeal (A := ℤ) (K := ℚ) (B := 𝓞 K) (L := K)
         have h2 : FractionalIdeal.absNorm (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) =
-            (FractionalIdeal.absNorm (inverseDifferent K : FractionalIdeal (𝓞 K)⁰ K))⁻¹ := by
-          rw [h1, coe_inverseDifferent, map_inv₀]
+            (FractionalIdeal.absNorm
+              (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)))⁻¹ := by
+          rw [h1, map_inv₀]
         rw [FractionalIdeal.coeIdeal_absNorm, NumberField.absNorm_differentIdeal K] at h2
         rw [← inv_inv (FractionalIdeal.absNorm _), ← h2]
-      rw [traceDualIdeal, Units.val_mul, map_mul, hdiff, Units.val_inv_eq_inv_val, map_inv₀]
+      rw [coe_traceDualIdeal,
+        FractionalIdeal.dual_eq_mul_inv (A := ℤ) (K := ℚ) (I := (I : FractionalIdeal (𝓞 K)⁰ K)),
+        map_mul, hdiff, map_inv₀]
       push_cast; rfl
     have hIpos : (0 : ℝ) < FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) := by
       have hne := FractionalIdeal.absNorm_eq_zero_iff.not.mpr I.ne_zero
-      exact_mod_cast lt_of_le_of_ne (FractionalIdeal.absNorm_nonneg I.1) (Ne.symm hne)
+      exact_mod_cast lt_of_le_of_ne (FractionalIdeal.absNorm_nonneg I.val) (Ne.symm hne)
     have hDpos : (0 : ℝ) < ((discr K).natAbs : ℝ) :=
       Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero K))
     have hcoeff : (((FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ)⁻¹ *

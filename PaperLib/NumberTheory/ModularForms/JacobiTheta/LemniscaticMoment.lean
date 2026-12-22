@@ -117,7 +117,7 @@ theorem ofReal_jacobiTheta₄ (x : ℝ) :
     push_cast
     linear_combination ((Real.pi : ℂ) * Complex.I) * hm' +
       (Real.pi : ℂ) * (n : ℂ) ^ 2 * (x : ℂ) * Complex.I_sq
-  rw [hexp, Complex.exp_add, Complex.exp_add, Complex.exp_int_mul, Complex.exp_pi_mul_I,
+  rw [hexp, Complex.exp_add, Complex.exp_add, Complex.exp_intCast_mul, Complex.exp_pi_mul_I,
     Complex.exp_int_mul_two_pi_mul_I, mul_one, ← Complex.ofReal_exp]
   push_cast
   rfl
@@ -177,7 +177,7 @@ theorem jacobiTheta₃_add_jacobiTheta₄ {x : ℝ} (hx : 0 < x) :
   have h3 := summable_exp_neg_pi_mul_sq_int hx
   have h4 := summable_neg_one_zpow_mul_exp_neg_pi_mul_sq_int hx
   rw [jacobiTheta₃_def, jacobiTheta₄_def, ← h3.tsum_add h4,
-    TauCeti.tsum_int_eq_sum_fin_tsum (h3.add h4) 2, Fin.sum_univ_two]
+    (h3.add h4).tsum_int_eq_sum_fin_tsum 2, Fin.sum_univ_two]
   simp only [Fin.val_zero, Nat.cast_zero, add_zero, Fin.val_one, Nat.cast_one, Nat.cast_ofNat]
   have heven :
       (∑' q : ℤ,

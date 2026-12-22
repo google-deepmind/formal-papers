@@ -3,43 +3,41 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Algebra.MvPolynomial.Degrees
 
+import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.LinearAlgebra.Lagrange
 
 /-!
-# Combinatorial Nullstellensatz (Karasev–Petrov and Alon)
+# Combinatorial Nullstellensatz (Karasev–Petrov)
 
-This module proves the quantitative Karasev–Petrov Combinatorial Nullstellensatz and Alon's
-Combinatorial Nullstellensatz over arbitrary integral domains, together with Lagrange nodal
-moment identities and concrete positive and hypothesis-sharpness witnesses:
+This module proves the quantitative Karasev–Petrov Combinatorial Nullstellensatz over arbitrary
+fields, together with Lagrange nodal moment identities and concrete positive and
+hypothesis-sharpness witnesses (combining with Alon's Combinatorial Nullstellensatz from
+`Mathlib.Combinatorics.Nullstellensatz`):
 
-1. **Lagrange nodal denominators and monomial moments
-   (`\label{lem:mvpoly-lagrange-monomial-moments}`)**: over an integral domain `R`, nodal
+1. **Lagrange nodal denominators and monomial moments**: over an integral domain `R`, nodal
    denominators `∏ c ∈ U.erase α, (α - c)` are nonzero; over a field `K`, for `U.card = d + 1`
    and `k ≤ d`, the monomial moment `∑ α ∈ U, α ^ k / ∏ c ∈ U.erase α, (α - c)` equals `1`
    when `k = d` and `0` when `k < d`.
-2. **Karasev–Petrov quantitative Combinatorial Nullstellensatz
-   (`\label{thm:mvpoly-karasev-petrov}`)**: over a field `K` and finite variable type `σ`, if
-   `P.totalDegree ≤ ∑ i, d i` and `(U i).card = d i + 1` for all `i : σ`, then the coefficient of
-   `∏ i, X i ^ d i` in `P` equals the Lagrange-weighted sum of `P.eval α` over the Cartesian grid
-   `Fintype.piFinset U`.
-3. **Alon's Combinatorial Nullstellensatz (`\label{thm:mvpoly-combinatorial-nullstellensatz}`)**:
-   both in the field case with `(U i).card = d i + 1` and over an arbitrary integral domain `R`
-   with `d i < (U i).card` (via grid subselection and embedding into `FractionRing R`), a nonzero
-   coefficient at `d` with `P.totalDegree ≤ ∑ i, d i` yields a nonvanishing point in the grid.
-4. **Ternary witness and hypothesis sharpness
-   (`\label{rem:mvpoly-combinatorial-nullstellensatz-witnesses}`)**: a `ZMod 3` witness realizing
-   both the Karasev–Petrov sum and Alon nonvanishing on `{0, 1} × {0, 1}`, and `ℤ`-witnesses
-   showing sharpness of both `P.totalDegree ≤ ∑ i, d i` and `d i < (U i).card`.
+2. **Karasev–Petrov quantitative Combinatorial Nullstellensatz**: over a field `K` and finite
+   variable type `σ`, if `P.totalDegree ≤ ∑ i, d i` and `(U i).card = d i + 1` for all `i : σ`,
+   then the coefficient of `∏ i, X i ^ d i` in `P` equals the Lagrange-weighted sum of `P.eval α`
+   over the Cartesian grid `Fintype.piFinset U`.
+3. **Ternary witness and hypothesis sharpness**: a `ZMod 3` witness realizing both the
+   Karasev–Petrov sum and Alon nonvanishing on `{0, 1} × {0, 1}`, and `ℤ`-witnesses showing
+   sharpness of both `P.totalDegree ≤ ∑ i, d i` and `d i < (U i).card`.
 
 ## Main declarations
 
 * `Lagrange.prod_erase_sub_ne_zero`, `Lagrange.sum_pow_div_prod_sub_eq`.
-* `MvPolynomial.coeff_eq_sum_eval_div_prod`,
-  `MvPolynomial.exists_eval_ne_zero_of_coeff_ne_zero_card_eq`,
-  `MvPolynomial.exists_eval_ne_zero_of_coeff_ne_zero`.
+* `MvPolynomial.coeff_eq_sum_eval_div_prod`.
 * `MvPolynomial.karasevPetrov_zmod_three_witness`,
   `MvPolynomial.totalDegree_le_sum_sharpness_witness`,
   `MvPolynomial.lt_card_sharpness_witness`.
+
+## References
+
+* Cosmin Pohoata, Dmitriy Zakharov, *On the trifference problem for linear codes*,
+  arXiv:2105.00122 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +72,7 @@ end Lagrange
 
 namespace MvPolynomial
 
-/-! ### Karasev–Petrov and Alon Combinatorial Nullstellensatz -/
+/-! ### Karasev–Petrov Combinatorial Nullstellensatz -/
 
 /-- **Karasev–Petrov Quantitative Combinatorial Nullstellensatz**: over a field `K` and a finite
 index type `σ`, if `P.totalDegree ≤ ∑ i : σ, d i` and `(U i).card = d i + 1` for every `i : σ`,
@@ -138,53 +136,6 @@ theorem coeff_eq_sum_eval_div_prod {K σ : Type*} [Field K] [DecidableEq K] [Fin
   · rfl
   · exact notMem_support_iff.mp hmem
 
-/-- **Combinatorial Nullstellensatz over a field**: if `P.totalDegree ≤ ∑ i : σ, d i`, the
-coefficient of `∏ i, X i ^ d i` in `P` is nonzero, and `(U i).card = d i + 1` for all `i : σ`,
-then `P` does not vanish identically on the Cartesian grid `∏ i, U i`. -/
-theorem exists_eval_ne_zero_of_coeff_ne_zero_card_eq {K σ : Type*} [Field K] [Fintype σ]
-    {P : MvPolynomial σ K} {d : σ → ℕ} (hdeg : P.totalDegree ≤ ∑ i : σ, d i)
-    (hcoeff : P.coeff (Finsupp.equivFunOnFinite.symm d) ≠ 0) {U : σ → Finset K}
-    (hU : ∀ i : σ, (U i).card = d i + 1) :
-    ∃ α : σ → K, (∀ i, α i ∈ U i) ∧ P.eval α ≠ 0 := by
-  classical
-  have hsum : (∑ α ∈ Fintype.piFinset U,
-      P.eval α / ∏ i : σ, ∏ c ∈ (U i).erase (α i), (α i - c)) ≠ 0 := by
-    rw [← coeff_eq_sum_eval_div_prod hdeg hU]
-    exact hcoeff
-  obtain ⟨α, hα_mem, hα_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hsum
-  exact ⟨α, Fintype.mem_piFinset.mp hα_mem, fun h ↦ hα_ne (by simp [h])⟩
-
-/-- **Alon's Combinatorial Nullstellensatz** over an arbitrary integral domain `R`: if
-`P.totalDegree ≤ ∑ i : σ, d i`, the coefficient of `∏ i, X i ^ d i` in `P` is nonzero, and
-`d i < (U i).card` for every `i : σ`, then there exists `α : σ → R` with `α i ∈ U i` for all `i`
-and `P.eval α ≠ 0`. -/
-theorem exists_eval_ne_zero_of_coeff_ne_zero {R σ : Type*} [CommRing R] [IsDomain R] [Fintype σ]
-    {P : MvPolynomial σ R} {d : σ → ℕ} (hdeg : P.totalDegree ≤ ∑ i : σ, d i)
-    (hcoeff : P.coeff (Finsupp.equivFunOnFinite.symm d) ≠ 0) {U : σ → Finset R}
-    (hU : ∀ i : σ, d i < (U i).card) :
-    ∃ α : σ → R, (∀ i, α i ∈ U i) ∧ P.eval α ≠ 0 := by
-  classical
-  choose U' hU'_sub hU'_card using
-    fun i : σ ↦ Finset.exists_subset_card_eq (Nat.succ_le_of_lt (hU i))
-  let ι : R →+* FractionRing R := algebraMap R (FractionRing R)
-  have hinj : Function.Injective ι := IsFractionRing.injective R (FractionRing R)
-  let PK : MvPolynomial σ (FractionRing R) := MvPolynomial.map ι P
-  have hdegK : PK.totalDegree ≤ ∑ i : σ, d i :=
-    (Finset.sup_le fun s hs ↦ le_totalDegree (support_map_subset ι P hs)).trans hdeg
-  have hcoeffK : PK.coeff (Finsupp.equivFunOnFinite.symm d) ≠ 0 := by
-    rw [coeff_map]
-    exact fun h ↦ hcoeff (hinj (h.trans ι.map_zero.symm))
-  let UK : σ → Finset (FractionRing R) := fun i ↦ (U' i).image ι
-  have hUK_card : ∀ i : σ, (UK i).card = d i + 1 := fun i ↦
-    (Finset.card_image_of_injective (U' i) hinj).trans (hU'_card i)
-  obtain ⟨β, hβ_mem, hβ_ne⟩ := exists_eval_ne_zero_of_coeff_ne_zero_card_eq hdegK hcoeffK hUK_card
-  have hpre : ∀ i : σ, ∃ r ∈ U' i, ι r = β i := fun i ↦ Finset.mem_image.mp (hβ_mem i)
-  choose α hα_mem hα_eq using hpre
-  refine ⟨α, fun i ↦ hU'_sub i (hα_mem i), fun h0 ↦ hβ_ne ?_⟩
-  have hev : ι (P.eval α) = PK.eval β := by
-    rw [map_eval, show ι ∘ α = β from funext hα_eq]
-  rw [← hev, h0, map_zero]
-
 /-! ### Concrete positive and hypothesis-sharpness witnesses -/
 
 /-- **Positive `ZMod 3` witness**: for `P = 2 * X 0 * X 1 + X 0 + X 1` in
@@ -227,17 +178,9 @@ theorem karasevPetrov_zmod_three_witness :
         monomial (Finsupp.single 0 1 + Finsupp.single 1 1) (2 : ZMod 3) := by
       rw [← map_ofNat (C : ZMod 3 →+* MvPolynomial (Fin 2) (ZMod 3)) 2, X, X, mul_assoc,
         monomial_mul_monomial, one_mul, C_mul_monomial, mul_one]
-    have hX0 : (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1) ≠ Finsupp.single 0 1 := by
-      intro h
-      have h1 := DFunLike.congr_fun h 1
-      simp at h1
-    have hX1 : (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1) ≠ Finsupp.single 1 1 := by
-      intro h
-      have h0 := DFunLike.congr_fun h 0
-      simp at h0
     rw [hD]
     dsimp [P]
-    simp [hm, coeff_X, hX0.symm, hX1.symm]
+    simp [hm, coeff_X]
   have hden : ∀ α ∈ Fintype.piFinset U,
       (∏ i : Fin 2, ∏ c ∈ (U i).erase (α i), (α i - c)) ≠ 0 := fun _ _ ↦
     Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Lagrange.prod_erase_sub_ne_zero
@@ -245,11 +188,19 @@ theorem karasevPetrov_zmod_three_witness :
       P.eval α / ∏ i : Fin 2, ∏ c ∈ (U i).erase (α i), (α i - c)) = 2 := by
     rw [← coeff_eq_sum_eval_div_prod hdeg hU, hcoeff]
   have halon : ∃ α : Fin 2 → ZMod 3, (∀ i, α i ∈ U i) ∧ P.eval α ≠ 0 := by
-    refine exists_eval_ne_zero_of_coeff_ne_zero hdeg ?_ fun i ↦ ?_
-    · rw [hcoeff]
+    have hcoeff_ne : P.coeff (Finsupp.equivFunOnFinite.symm d) ≠ 0 := by
+      rw [hcoeff]
       decide
-    · rw [hU i]
-      exact Nat.lt_succ_self (d i)
+    have hdeg_eq : P.totalDegree = (Finsupp.equivFunOnFinite.symm d).degree :=
+      le_antisymm
+        (by
+          rw [show (Finsupp.equivFunOnFinite.symm d).degree = ∑ i : Fin 2, d i from
+            Finsupp.sum_fintype _ (fun _ k ↦ k) (fun _ ↦ rfl)]
+          exact hdeg)
+        (le_totalDegree (mem_support_iff.mpr hcoeff_ne))
+    refine combinatorial_nullstellensatz_exists_eval_ne_zero P
+      (Finsupp.equivFunOnFinite.symm d) hcoeff_ne hdeg_eq U fun i ↦ ?_
+    simp [hU i]
   exact ⟨hdeg, hU, hcoeff, hden, hkp, halon⟩
 
 /-- **Degree-bound sharpness witness over `ℤ`**: for `P = X 0 * (X 0 - 1)` in
@@ -278,13 +229,14 @@ theorem totalDegree_le_sum_sharpness_witness :
     have h0 := DFunLike.congr_fun h 0
     simp at h0
   have hcoeff : P.coeff (Finsupp.equivFunOnFinite.symm d) ≠ 0 := by
-    rw [hD, hP_eq, coeff_sub, coeff_monomial, coeff_monomial,
-      ite_eq_right_iff.mpr (fun h ↦ absurd h h12.symm), ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)]
+    rw [hD, hP_eq, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial, coeff_monomial,
+      ite_eq_right_iff.mpr (fun h ↦ absurd h h12), ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)]
     norm_num
   have hdeg : ∑ i : Fin 1, d i < P.totalDegree := by
     have h2 : Finsupp.single (0 : Fin 1) 2 ∈ P.support := by
-      rw [mem_support_iff, hP_eq, coeff_sub, coeff_monomial, coeff_monomial,
-        ite_eq_left_iff.mpr (fun h ↦ absurd rfl h), ite_eq_right_iff.mpr (fun h ↦ absurd h h12)]
+      rw [mem_support_iff, hP_eq, AddMonoidAlgebra.coeff_sub, sub_apply,
+        coeff_monomial, coeff_monomial, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h),
+        ite_eq_right_iff.mpr (fun h ↦ absurd h h12.symm)]
       norm_num
     have hle := le_totalDegree h2
     simp only [Finsupp.sum_single_index] at hle

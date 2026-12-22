@@ -95,6 +95,8 @@ proved under standard Lean axioms:
   doi:10.1007/bf01753431.
 - Peter Walley (1991), *Statistical Reasoning with Imprecise Probabilities*, Springer,
   doi:10.1007/978-1-4899-3472-7.
+* Larry G Epstein, Kaushil Patel, *Identifying Heterogeneous Decision Rules From Choices When
+  Menus Are Unobserved*, arXiv:2405.09500 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -482,8 +484,8 @@ theorem isBeliefFunction_ofProbDist {X : Type*} [Fintype X] [DecidableEq X]
   rw [Finset.inclusion_exclusion_sum_biUnion (Finset.univ : Finset (Fin n)) K p,
     ← Finset.sum_attach (Finset.univ.powerset.filter Finset.Nonempty)]
   refine le_of_eq (Finset.sum_congr rfl fun J _ ↦ ?_)
-  have hne : J.1.Nonempty := (Finset.mem_filter.mp J.2).2
-  have hfold : J.1.inf' hne K = J.1.fold (· ∩ ·) Finset.univ K := Finset.inf'_eq_inf hne K
+  have hne : J.val.Nonempty := (Finset.mem_filter.mp J.property).2
+  have hfold : J.val.inf' hne K = J.val.fold (· ∩ ·) Finset.univ K := Finset.inf'_eq_inf hne K
   rw [← hfold, zsmul_eq_mul]
   push_cast
   rfl
@@ -606,16 +608,17 @@ theorem isBeliefFunction_unanimity {X : Type*} [Fintype X] [DecidableEq X]
         (∑ J ∈ S.powerset.filter Finset.Nonempty, (-1 : ℝ) ^ (J.card + 1)) = 1 := by
       calc
         (∑ J ∈ S.powerset.filter Finset.Nonempty, (-1 : ℝ) ^ (J.card + 1))
-          = ∑ J : S.powerset.filter Finset.Nonempty, (-1 : ℝ) ^ (J.1.card + 1) :=
+          = ∑ J : S.powerset.filter Finset.Nonempty, (-1 : ℝ) ^ (J.val.card + 1) :=
               (Finset.sum_attach (S.powerset.filter Finset.Nonempty)
                 (fun J ↦ (-1 : ℝ) ^ (J.card + 1))).symm
         _ = ∑ J : S.powerset.filter Finset.Nonempty,
-              (-1 : ℤ) ^ (J.1.card + 1) •
-                ∑ _ ∈ J.1.inf' (Finset.mem_filter.mp J.2).2
+              (-1 : ℤ) ^ (J.val.card + 1) •
+                ∑ _ ∈ J.val.inf' (Finset.mem_filter.mp J.property).2
                   (fun _ ↦ (Finset.univ : Finset Unit)), (1 : ℝ) := by
               refine Finset.sum_congr rfl fun J _ ↦ ?_
               have hinf :
-                  J.1.inf' (Finset.mem_filter.mp J.2).2 (fun _ ↦ (Finset.univ : Finset Unit)) =
+                  J.val.inf' (Finset.mem_filter.mp J.property).2 (fun _ ↦
+                      (Finset.univ : Finset Unit)) =
                     Finset.univ := by
                 ext u
                 simp

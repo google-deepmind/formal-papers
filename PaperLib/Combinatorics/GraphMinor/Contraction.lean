@@ -62,6 +62,11 @@ finite minor antisymmetry on `SimpleGraph`:
   `SimpleGraph.isStepMinor_completeGraph_fin3_cycleGraph_four`,
   `SimpleGraph.not_isStepMinor_completeGraph_fin3_pathGraph_three`, and
   `SimpleGraph.exists_isStepMinor_and_not_fin4`.
+
+## References
+
+* Sariel Har-Peled, Kent Quanrud, *Notes on Approximation Algorithms for Polynomial-Expansion
+  and Low-Density Graphs*, arXiv:1603.03098 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -288,16 +293,19 @@ theorem isMinor_iff_exists_induce_quotientGraph {H : SimpleGraph W} {G : SimpleG
     let S : Set V := minorModelSupp B
     have huniq : ∀ {u₁ u₂ : W} {x : V}, x ∈ B u₁ → x ∈ B u₂ → u₁ = u₂ := fun hx₁ hx₂ ↦ by
       by_contra hne; exact Set.disjoint_left.mp (hB.disjoint hne) hx₁ hx₂
-    let ρ : S → W := fun x ↦ (mem_minorModelSupp_iff.mp x.2).choose
-    have hρ_mem : ∀ x : S, x.1 ∈ B (ρ x) := fun x ↦ (mem_minorModelSupp_iff.mp x.2).choose_spec
-    have hρ_eq : ∀ {x : S} {u : W}, x.1 ∈ B u → ρ x = u := fun hx ↦ huniq (hρ_mem _) hx
+    let ρ : S → W := fun x ↦ (mem_minorModelSupp_iff.mp x.property).choose
+    have hρ_mem : ∀ x : S, x.val ∈ B (ρ x) :=
+        fun x ↦ (mem_minorModelSupp_iff.mp x.property).choose_spec
+    have hρ_eq : ∀ {x : S} {u : W}, x.val ∈ B u → ρ x = u := fun hx ↦ huniq (hρ_mem _) hx
     let s : Setoid S := Setoid.ker ρ
     refine ⟨S, s, isConnectedSetoid_iff _ _ |>.mpr fun v ↦ ?_, ?_⟩
     · let u := ρ v
       let e : {x : S | s.r x v} ≃ B u :=
-        { toFun := fun z ↦ ⟨z.1.1, by have hz : ρ z.1 = u := z.2; exact hz ▸ hρ_mem z.1⟩
-          invFun := fun y ↦ ⟨⟨y.1, mem_minorModelSupp_iff.mpr ⟨u, y.2⟩⟩,
-            hρ_eq (x := ⟨y.1, mem_minorModelSupp_iff.mpr ⟨u, y.2⟩⟩) y.2⟩
+        { toFun := fun z ↦ ⟨z.val.val, by
+            have hz : ρ z.val = u := z.property
+            exact hz ▸ hρ_mem z.val⟩
+          invFun := fun y ↦ ⟨⟨y.val, mem_minorModelSupp_iff.mpr ⟨u, y.property⟩⟩,
+            hρ_eq (x := ⟨y.val, mem_minorModelSupp_iff.mpr ⟨u, y.property⟩⟩) y.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       let φ : ((G.induce S).induce {x : S | s.r x v}) ≃g G.induce (B u) :=
@@ -342,7 +350,7 @@ theorem Adj.isConnectedSetoid_edgeSetoid {G : SimpleGraph V} {u v : V} (hadj : G
 $G$-connected. -/
 theorem isConnectedSetoid_edgeSetoid_of_mem_edgeSet {G : SimpleGraph V} {e : Sym2 V}
     (he : e ∈ G.edgeSet) : G.IsConnectedSetoid (edgeSetoid e) := by
-  induction e with | h u v => exact (G.mem_edgeSet.mp he).isConnectedSetoid_edgeSetoid
+  induction e with | mk u v => exact (G.mem_edgeSet.mp he).isConnectedSetoid_edgeSetoid
 
 /-- Contracting an edge between adjacent vertices `u` and `v` yields a minor of `G`. -/
 theorem Adj.isMinor_contractEdge {G : SimpleGraph V} {u v : V} (hadj : G.Adj u v) :
@@ -398,7 +406,7 @@ variable {V : Type*}
 
 private noncomputable def complSingletonEquivQuotientEdgeSetoid {u v : V} (hne : u ≠ v) :
     ({v}ᶜ : Set V) ≃ Quotient (edgeSetoid s(u, v)) := by
-  refine Equiv.ofBijective (fun x ↦ contractProj s(u, v) x.1) ⟨?_, fun c ↦ ?_⟩
+  refine Equiv.ofBijective (fun x ↦ contractProj s(u, v) x.val) ⟨?_, fun c ↦ ?_⟩
   · rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
     apply Subtype.ext
     rcases contractProj_eq_iff.mp hxy with h | h
@@ -456,12 +464,12 @@ theorem Adj.ncard_edgeSet_eq_ncard_contractEdge_add [Finite V] {G : SimpleGraph 
   have hbij : Set.BijOn (Sym2.map π) B (G.contractEdge s(u, v)).edgeSet := by
     refine ⟨fun f hf ↦ ?_, ?_, fun g hg ↦ ?_⟩
     · rcases hf with ⟨⟨hfG, hfe⟩, _⟩
-      induction f with | h x y =>
+      induction f with | mk x y =>
         have hxy : G.Adj x y := G.mem_edgeSet.mp hfG
         rw [Sym2.map_mk, SimpleGraph.mem_edgeSet, contractEdge_adj_iff]
         exact ⟨fun hp ↦ hfe ((contractProj_eq_iff.mp hp).resolve_left hxy.ne), x, y, hxy, rfl, rfl⟩
     · intro f₁ ⟨⟨hf₁G, hf₁e⟩, hf₁A⟩ f₂ ⟨⟨hf₂G, hf₂e⟩, hf₂A⟩ heq
-      induction f₁ with | h x₁ y₁ => induction f₂ with | h x₂ y₂ =>
+      induction f₁ with | mk x₁ y₁ => induction f₂ with | mk x₂ y₂ =>
         have hxy₁ : G.Adj x₁ y₁ := G.mem_edgeSet.mp hf₁G
         have hxy₂ : G.Adj x₂ y₂ := G.mem_edgeSet.mp hf₂G
         rw [Sym2.map_mk, Sym2.map_mk, Sym2.eq_iff] at heq
@@ -494,7 +502,7 @@ theorem Adj.ncard_edgeSet_eq_ncard_contractEdge_add [Finite V] {G : SimpleGraph 
         · exact hpair hxy₁ hf₁e hf₁A hxy₂ hf₂e hf₂A hx hy
         · exact (hpair hxy₁ hf₁e hf₁A hxy₂.symm (Sym2.eq_swap.trans_ne hf₂e)
             (fun h ↦ hf₂A (Sym2.eq_swap ▸ h)) hx hy).trans Sym2.eq_swap
-    · induction g with | h c₁ c₂ =>
+    · induction g with | mk c₁ c₂ =>
         obtain ⟨hcne, x, y, hxy, rfl, rfl⟩ :=
           contractEdge_adj_iff.mp ((G.contractEdge s(u, v)).mem_edgeSet.mp hg)
         have hxye : s(x, y) ≠ s(u, v) := fun h ↦ hcne (contractProj_eq_iff.mpr (Or.inr h))
@@ -607,22 +615,23 @@ private lemma isMinorModel_image_contractProj {W V : Type*} {H : SimpleGraph W} 
     obtain ⟨p⟩ := (hB.connected w).preconnected ⟨x, hx⟩ ⟨y, hy⟩
     have hreach : ∀ {a b : B w} (_ : (G.induce (B w)).Walk a b),
         ((G.contractEdge s(u, v)).induce (contractProj s(u, v) '' B w)).Reachable
-          ⟨contractProj s(u, v) a.1, ⟨a.1, a.2, rfl⟩⟩
-          ⟨contractProj s(u, v) b.1, ⟨b.1, b.2, rfl⟩⟩ := by
+          ⟨contractProj s(u, v) a.val, ⟨a.val, a.property, rfl⟩⟩
+          ⟨contractProj s(u, v) b.val, ⟨b.val, b.property, rfl⟩⟩ := by
       intro a b q
       induction q with
       | nil => exact .refl _
       | @cons a₁ a₂ _ ha _ ih =>
         classical
-        by_cases heq : contractProj s(u, v) a₁.1 = contractProj s(u, v) a₂.1
+        by_cases heq : contractProj s(u, v) a₁.val = contractProj s(u, v) a₂.val
         · exact (Subtype.ext heq :
-            (⟨contractProj s(u, v) a₁.1, ⟨a₁.1, a₁.2, rfl⟩⟩ : ↥(contractProj s(u, v) '' B w)) =
-              ⟨contractProj s(u, v) a₂.1, ⟨a₂.1, a₂.2, rfl⟩⟩) ▸ ih
+            (⟨contractProj s(u, v) a₁.val, ⟨a₁.val, a₁.property, rfl⟩⟩ : ↥(contractProj s(u, v) ''
+                B w)) =
+              ⟨contractProj s(u, v) a₂.val, ⟨a₂.val, a₂.property, rfl⟩⟩) ▸ ih
         · have hadj_ind :
               ((G.contractEdge s(u, v)).induce (contractProj s(u, v) '' B w)).Adj
-                ⟨contractProj s(u, v) a₁.1, ⟨a₁.1, a₁.2, rfl⟩⟩
-                ⟨contractProj s(u, v) a₂.1, ⟨a₂.1, a₂.2, rfl⟩⟩ :=
-            contractEdge_adj_iff.mpr ⟨heq, a₁.1, a₂.1, ha, rfl, rfl⟩
+                ⟨contractProj s(u, v) a₁.val, ⟨a₁.val, a₁.property, rfl⟩⟩
+                ⟨contractProj s(u, v) a₂.val, ⟨a₂.val, a₂.property, rfl⟩⟩ :=
+            contractEdge_adj_iff.mpr ⟨heq, a₁.val, a₂.val, ha, rfl, rfl⟩
           exact hadj_ind.reachable.trans ih
     exact hreach p
   · intro w₁ w₂ hne

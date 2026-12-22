@@ -80,6 +80,11 @@ matrix theory of Williamson's symplectic normal form and symplectic eigenvalues:
   `Matrix.PosDef.two_mul_sum_symplecticEigenvalues_le_trace`,
   `Matrix.PosDef.two_mul_sum_symplecticEigenvalues_le_trace_transpose_mul_mul`,
   `Matrix.exists_nondiag_not_commute_symplecticJ_fin_two`.
+
+## References
+
+* Tanvi Jain, *Sums and products of symplectic eigenvalues*, arXiv:2108.10741 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +186,7 @@ private lemma inv_mem_symplecticGroup {M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ F
     (hM : M ∈ Matrix.symplecticGroup (Fin n) ℝ) :
     M⁻¹ ∈ Matrix.symplecticGroup (Fin n) ℝ := by
   rw [← SymplecticGroup.coe_inv' ⟨M, hM⟩]
-  exact (⟨M, hM⟩⁻¹ : Matrix.symplecticGroup (Fin n) ℝ).2
+  exact (⟨M, hM⟩⁻¹ : Matrix.symplecticGroup (Fin n) ℝ).property
 
 private lemma isUnit_det_of_mem_symplecticGroup {M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ}
     (hM : M ∈ Matrix.symplecticGroup (Fin n) ℝ) : IsUnit M.det :=
@@ -387,7 +392,7 @@ private lemma exists_williamsonDiag_of_compatible
       (TauCeti.stdSymplecticForm (V := EuclideanSpace ℝ (Fin n))).IsDarbouxBasis b ∧
       (∀ k, b (k, 1) = J (b (k, 0))) ∧
       (∀ i, 0 < d i) ∧ Monotone d ∧
-      (let c := b.reindex (TauCeti.SymplecticForm.darbouxIndexEquiv n)
+      (let c := b.reindex (TauCeti.SymplecticForm.darbouxIndexEquiv (Fin n))
        let M := (TauCeti.stdSymplecticBasis (Fin n)).toMatrix c
        M ∈ Matrix.symplecticGroup (Fin n) ℝ ∧ Mᵀ * A * M = williamsonDiag d) := by
   set V := EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)
@@ -451,7 +456,7 @@ private lemma exists_williamsonDiag_of_compatible
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     ext x
     simp [d, σ, TauCeti.incSort_def, b, eσ, TauCeti.SymplecticForm.elliptic_apply]
-  set c : Basis (Fin n ⊕ Fin n) ℝ V := b.reindex (TauCeti.SymplecticForm.darbouxIndexEquiv n)
+  set c : Basis (Fin n ⊕ Fin n) ℝ V := b.reindex (TauCeti.SymplecticForm.darbouxIndexEquiv (Fin n))
   set M : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ := s.toMatrix c
   have hB_change : ∀ (F : LinearMap.BilinForm ℝ V),
       LinearMap.BilinForm.toMatrix c F = Mᵀ * LinearMap.BilinForm.toMatrix s F * M := fun F ↦ by
@@ -475,16 +480,18 @@ private lemma exists_williamsonDiag_of_compatible
           b.repr u (k, 1) * b.repr w (k, 1)) := fun u w ↦ by
       rw [hQ_b, QuadraticMap.polar]
       simp only [sum_apply, smul_apply, TauCeti.SymplecticForm.elliptic_apply, map_add,
-        Fin.isValue, Finsupp.coe_add, Pi.add_apply, smul_eq_mul]
+        Fin.isValue, FunLike.coe_add, Pi.add_apply, smul_eq_mul]
       rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
       exact Finset.sum_congr rfl fun k _ ↦ by ring
     have hBA := hB_change B
     rw [LinearMap.BilinForm.toMatrix_toBilin] at hBA
     rw [← hBA]
     ext (i | i) (j | j) <;>
-      by_cases hij : i = j <;>
-      simp [LinearMap.BilinForm.toMatrix_apply, ← hpolar_Q, hpolar_sum, c,
-        williamsonDiag_def, Finsupp.single_apply, hij]
+      (rcases eq_or_ne i j with rfl | hij
+       · simp [LinearMap.BilinForm.toMatrix_apply, ← hpolar_Q, hpolar_sum, c,
+           williamsonDiag_def, Finsupp.single_apply]
+       · simp [LinearMap.BilinForm.toMatrix_apply, ← hpolar_Q, hpolar_sum, c,
+           williamsonDiag_def, Finsupp.single_apply, hij, hij.symm])
   exact ⟨b, d, hb, hbJ, hd_pos, hd_mono, hM_symp, hM_A⟩
 
 /-- **Williamson's Theorem (Existence)**: every `2n × 2n` real positive definite matrix `A` is
@@ -745,7 +752,7 @@ theorem PosDef.symplecticEigenvalues_mul_mul_transpose
 private lemma permBlock_mem_symplecticGroup (σ : Equiv.Perm (Fin n)) :
     Matrix.fromBlocks ((1 : Matrix (Fin n) (Fin n) ℝ).submatrix σ.symm id) 0 0
       ((1 : Matrix (Fin n) (Fin n) ℝ).submatrix σ.symm id) ∈ Matrix.symplecticGroup (Fin n) ℝ := by
-  refine SymplecticGroup.fromBlocks_diagonal_mem ?_
+  refine SymplecticGroup.fromBlocks_diagonal_mem_iff.mpr ?_
   ext i j
   simp only [Matrix.mul_apply, transpose_apply, submatrix_apply, id_eq, Matrix.one_apply]
   rw [Finset.sum_eq_single (σ i)]
@@ -1199,7 +1206,8 @@ theorem PosDef.commute_symplecticJ_iff_exists_orthosymplectic
         ← hω_J₀]
     obtain ⟨b, d, hb, hbJ, hd_pos, hd_mono, hK_symp, hK_A⟩ :=
       exists_williamsonDiag_of_compatible hA J₀ TauCeti.stdSymplecticForm_compatible_product hAJ₀
-    set c : Basis (Fin n ⊕ Fin n) ℝ V := b.reindex (TauCeti.SymplecticForm.darbouxIndexEquiv n)
+    set c : Basis (Fin n ⊕ Fin n) ℝ V :=
+      b.reindex (TauCeti.SymplecticForm.darbouxIndexEquiv (Fin n))
     set K : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ := s.toMatrix c
     have hd_eq : hA.symplecticEigenvalues = d :=
       hA.symplecticEigenvalues_eq_of_williamson hK_symp hd_pos hd_mono hK_A
@@ -1363,7 +1371,7 @@ theorem exists_nondiag_not_commute_symplecticJ_fin_two :
   let A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℝ :=
     Matrix.fromBlocks D D D ((2 : ℝ) • D)
   have hM₀ : M₀ ∈ Matrix.symplecticGroup (Fin 2) ℝ :=
-    SymplecticGroup.fromBlocks_upper_mem transpose_one
+    SymplecticGroup.fromBlocks_upper_mem_iff.mpr transpose_one
   have hd₀_pos : ∀ i : Fin 2, 0 < d₀ i := by
     intro i; fin_cases i <;> simp [d₀]
   have hd₀_mono : Monotone d₀ := by
@@ -1397,7 +1405,7 @@ theorem exists_nondiag_not_commute_symplecticJ_fin_two :
   · rw [hA_eigs]; rfl
   · rw [hA_eigs]
     have htr : A.trace = 9 := by
-      simp [A, D, d₀, trace_fromBlocks_eq, Fin.sum_univ_two]
+      simp [A, D, d₀, Fin.sum_univ_two]
       norm_num
     rw [htr, Fin.sum_univ_two]
     simp [d₀]

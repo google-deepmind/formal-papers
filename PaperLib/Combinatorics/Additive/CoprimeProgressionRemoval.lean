@@ -43,6 +43,11 @@ hypothesis-sharpness refutations.
   `AddCommGroup.not_exists_card_nontrivial_arithProg_ge_without_large_card`,
   `AddCommGroup.no_inj_arithProg_zmod_two`: hypothesis-sharpness refutations for `0 < η`, `N₀`,
   and injective tuples in characteristic `2`.
+
+## References
+
+* Jop Briët, Davi Castro-Silva, *On the threshold for Szemer\'edi's theorem with random
+  differences*, arXiv:2304.03234 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

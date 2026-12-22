@@ -38,6 +38,12 @@ explicit-stage evaluation properties under standard Lean axioms.
 ## Formalization notes
 
 None.
+
+## References
+
+* Akhilesh Gogikar, *Adaptive Runge-Kutta Step Control Buys Training Loss, Not Generalization:
+  An Honest Compute-Matched Study of RK-Adam Optimizers*, arXiv:2607.14516 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,7 +57,7 @@ with nodes `c = (0, 1/2, 3/4, 1)`, third-order primary weights `b = (2/9, 1/3, 4
 and second-order embedded weights `b̂ = (7/24, 1/4, 1/3, 1/8)`. -/
 noncomputable def bogackiShampineTableau : EmbeddedButcherTableau 4 where
   matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 1, 0 => 1 / 2
     | 2, 1 => 3 / 4
     | 3, 0 => 2 / 9
@@ -59,19 +65,19 @@ noncomputable def bogackiShampineTableau : EmbeddedButcherTableau 4 where
     | 3, 2 => 4 / 9
     | _, _ => 0
   weights := fun i ↦
-    match i.1 with
+    match i.val with
     | 0 => 2 / 9
     | 1 => 1 / 3
     | 2 => 4 / 9
     | _ => 0
   nodes := fun i ↦
-    match i.1 with
+    match i.val with
     | 0 => 0
     | 1 => 1 / 2
     | 2 => 3 / 4
     | _ => 1
   embeddedWeights := fun i ↦
-    match i.1 with
+    match i.val with
     | 0 => 7 / 24
     | 1 => 1 / 4
     | 2 => 1 / 3
@@ -260,10 +266,10 @@ theorem bogackiShampineTableau_errorEstimate_apply (f : E → E) (h : ℝ) (y₀
 theorem bogackiShampineTableau_explicitStages_one (f : E → E) (h : ℝ) (y₀ : E) :
     bogackiShampineTableau.explicitStages f h y₀ 1 = y₀ + (1 / 2 * h) • f y₀ := by
   rw [ButcherTableau.explicitStages_apply, Fin.sum_univ_four]
-  simp only [Fin.isValue, show (0 : Fin 4).1 < (1 : Fin 4).1 by decide, ite_true,
-    show ¬ ((1 : Fin 4).1 < (1 : Fin 4).1) by decide,
-    show ¬ ((2 : Fin 4).1 < (1 : Fin 4).1) by decide,
-    show ¬ ((3 : Fin 4).1 < (1 : Fin 4).1) by decide, ite_false,
+  simp only [Fin.isValue, show (0 : Fin 4).val < (1 : Fin 4).val by decide, ite_true,
+    show ¬ ((1 : Fin 4).val < (1 : Fin 4).val) by decide,
+    show ¬ ((2 : Fin 4).val < (1 : Fin 4).val) by decide,
+    show ¬ ((3 : Fin 4).val < (1 : Fin 4).val) by decide, ite_false,
     bogackiShampineTableau_matrix_one_zero, ButcherTableau.explicitStages_zero]
   module
 
@@ -272,10 +278,10 @@ theorem bogackiShampineTableau_explicitStages_two (f : E → E) (h : ℝ) (y₀ 
     bogackiShampineTableau.explicitStages f h y₀ 2 =
       y₀ + (3 / 4 * h) • f (y₀ + (1 / 2 * h) • f y₀) := by
   rw [ButcherTableau.explicitStages_apply, Fin.sum_univ_four]
-  simp only [Fin.isValue, show (0 : Fin 4).1 < (2 : Fin 4).1 by decide,
-    show (1 : Fin 4).1 < (2 : Fin 4).1 by decide, ite_true,
-    show ¬ ((2 : Fin 4).1 < (2 : Fin 4).1) by decide,
-    show ¬ ((3 : Fin 4).1 < (2 : Fin 4).1) by decide, ite_false,
+  simp only [Fin.isValue, show (0 : Fin 4).val < (2 : Fin 4).val by decide,
+    show (1 : Fin 4).val < (2 : Fin 4).val by decide, ite_true,
+    show ¬ ((2 : Fin 4).val < (2 : Fin 4).val) by decide,
+    show ¬ ((3 : Fin 4).val < (2 : Fin 4).val) by decide, ite_false,
     bogackiShampineTableau_matrix_two_zero, bogackiShampineTableau_matrix_two_one,
     bogackiShampineTableau_explicitStages_one, zero_smul]
   module

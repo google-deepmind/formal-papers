@@ -34,6 +34,11 @@ order, and unique multiperplex-valued norm:
   `Multicomplex.mplexNorm_add_le`, `Multicomplex.mplexNorm_mul`,
   `Multicomplex.mplexNorm_eq_zero_iff`.
 - `Multicomplex.bicomplex_perplex_witness`: concrete non-degenerate witness in `Multicomplex ℝ 2`.
+
+## References
+
+* Derek Courchesne, Sébastien Tremblay, *Multicomplex Ideals, Modules and Hilbert Spaces*,
+  arXiv:2405.04683 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,19 +155,19 @@ variable (R)
 `Fin (2 ^ n) → R`. -/
 noncomputable def multiperplexEquivPi (n : ℕ) :
     multiperplex R (n + 1) ≃ₐ[R] (Fin (2 ^ n) → R) where
-  toFun η k := equivZero R (projOne R n k η.1).reSucc
+  toFun η k := equivZero R (projOne R n k η.val).reSucc
   invFun f :=
     ⟨∑ k : Fin (2 ^ n), f k • canonIdem R n k,
       sum_mem fun k _ ↦ Subalgebra.smul_mem _ (canonIdem_mem_multiperplex n k) (f k)⟩
   left_inv η := by
     apply Subtype.ext
     dsimp only
-    conv_rhs => rw [canonIdem_embed_repr n η.1]
+    conv_rhs => rw [canonIdem_embed_repr n η.val]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have him : (projOne R n k η.1).imSucc = 0 :=
-      (mem_multiperplex_iff_forall_projOne_imSucc n η.1).mp η.2 k
-    have hz : projOne R n k η.1 =
-        algebraMap R (Multicomplex R 1) (equivZero R (projOne R n k η.1).reSucc) :=
+    have him : (projOne R n k η.val).imSucc = 0 :=
+      (mem_multiperplex_iff_forall_projOne_imSucc n η.val).mp η.property k
+    have hz : projOne R n k η.val =
+        algebraMap R (Multicomplex R 1) (equivZero R (projOne R n k η.val).reSucc) :=
       projOne_eq_algebraMap_of_imSucc_eq_zero him
     conv_rhs => rw [hz, AlgHom.commutes, ← Algebra.smul_def]
   right_inv f := by
@@ -174,16 +179,14 @@ noncomputable def multiperplexEquivPi (n : ℕ) :
       Finset.mem_univ, ↓reduceIte, reSucc_one, map_one, smul_eq_mul, mul_one]
   map_mul' η ζ := by
     funext k
-    have hη := (mem_multiperplex_iff_forall_projOne_imSucc n η.1).mp η.2 k
+    have hη := (mem_multiperplex_iff_forall_projOne_imSucc n η.val).mp η.property k
     simp only [Pi.mul_apply, Subalgebra.coe_mul, map_mul, reSucc_mul, hη, zero_mul, sub_zero]
   map_add' η ζ := by
     funext k
     simp only [Pi.add_apply, Subalgebra.coe_add, map_add]
-  commutes' r := by
+  map_smul' r η := by
     funext k
-    rw [Subalgebra.coe_algebraMap, (projOne R n k).commutes, reSucc_algebraMap,
-      AlgEquiv.commutes]
-    rfl
+    simp [Pi.smul_apply]
 
 /-- The `k`-th canonical `R`-algebra projection on `multiperplex R (n + 1)`. -/
 noncomputable def projPerplex (n : ℕ) (k : Fin (2 ^ n)) :
@@ -278,7 +281,7 @@ theorem mem_multiperplex_real_iff (n : ℕ) (η : Multicomplex ℝ (n + 1)) :
 /-- Compatibility between `projPerplex ℝ n k` and `projℂ n k`. -/
 @[simp]
 theorem projPerplex_real_coe (n : ℕ) (k : Fin (2 ^ n)) (η : multiperplex ℝ (n + 1)) :
-    ((projPerplex ℝ n k η : ℝ) : ℂ) = projℂ n k η.1 := by
+    ((projPerplex ℝ n k η : ℝ) : ℂ) = projℂ n k η.val := by
   have h := congrArg (projℂ n k) (multiperplex_repr n η)
   rw [map_sum] at h
   have hsum : (∑ i : Fin (2 ^ n), projℂ n k (projPerplex ℝ n i η • canonIdem ℝ n i)) =
@@ -371,8 +374,8 @@ theorem totalConj_rePerplex_add_I_smul_imPerplex (n : ℕ) (d₁ d₂ : multiper
     totalConj ℝ (n + 1) ((d₁ : Multicomplex ℝ (n + 1)) +
         Complex.I • (d₂ : Multicomplex ℝ (n + 1))) =
       (d₁ : Multicomplex ℝ (n + 1)) - Complex.I • (d₂ : Multicomplex ℝ (n + 1)) := by
-  rw [map_add, totalConj_of_mem_multiperplex d₁.2, totalConj_complex_smul,
-    totalConj_of_mem_multiperplex d₂.2, Complex.star_def, Complex.conj_I, neg_smul,
+  rw [map_add, totalConj_of_mem_multiperplex d₁.property, totalConj_complex_smul,
+    totalConj_of_mem_multiperplex d₂.property, Complex.star_def, Complex.conj_I, neg_smul,
     ← sub_eq_add_neg]
 
 /-- Uniqueness of the real/imaginary multiperplex decomposition. -/

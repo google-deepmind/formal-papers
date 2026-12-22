@@ -63,6 +63,11 @@ $\bigoplus_{\alpha < \mathrm{ord}(\aleph_\omega)} \mathrm{ZMod}\,2$, and `OnePoi
   `TopologicalSpace.spaceCharacter_onePoint_nat_eq_aleph0`,
   `TopologicalSpace.cardinalMk_onePoint_nat_lt_continuum`: `Circle`, Cantor-group,
   $\aleph_\omega$-group, and `OnePoint ℕ` sharpness witnesses.
+
+## References
+
+* István Juhász, Jan van Mill, Lajos Soukup, *Condensations with extra properties*,
+  arXiv:2511.13850 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -131,7 +136,7 @@ theorem aleph0_le_pointPseudocharacter_of_t1_not_isOpen_singleton {X : Type u}
     Cardinal.aleph0 ≤ pointPseudocharacter x := by
   by_contra! hlt
   obtain ⟨𝒰, ⟨hsub, hinter⟩, hcard⟩ := csInf_mem (nonempty_pointPseudocharacter_set x)
-  have hfin : 𝒰.Finite := Cardinal.lt_aleph0_iff_set_finite.mp (hcard.trans_lt hlt)
+  have hfin : 𝒰.Finite := mk_set_lt_aleph0_iff.mp (hcard.trans_lt hlt)
   have h𝒰_eq : ⋂₀ 𝒰 = {x} := by
     rw [Set.sInter_eq_biInter, hinter, biInter_openNhds_eq_singleton x]
   exact hx (h𝒰_eq ▸ hfin.isOpen_sInter fun U hU ↦ (hsub hU).1)
@@ -189,9 +194,9 @@ theorem pointCharacter_le_max_aleph0_of_biInter_eq_singleton {K : Type u} [Topol
     (hinter : (⋂ U ∈ 𝒰, U) = {x}) :
     pointCharacter x ≤ max Cardinal.aleph0 #𝒰 := by
   classical
-  have hreg : ∀ U : ↥𝒰, ∃ V : Set K, IsOpen V ∧ x ∈ V ∧ closure V ⊆ U.1 := fun U ↦ by
+  have hreg : ∀ U : ↥𝒰, ∃ V : Set K, IsOpen V ∧ x ∈ V ∧ closure V ⊆ U.val := fun U ↦ by
     obtain ⟨C, hCnhds, hCcl, hCU⟩ :=
-      exists_mem_nhds_isClosed_subset ((hsub U.2).1.mem_nhds (hsub U.2).2)
+      exists_mem_nhds_isClosed_subset ((hsub U.property).1.mem_nhds (hsub U.property).2)
     exact ⟨interior C, isOpen_interior, mem_interior_iff_mem_nhds.mpr hCnhds,
       (closure_mono interior_subset).trans (hCcl.closure_eq.trans_subset hCU)⟩
   choose V hVo hxV hVcl using hreg
@@ -277,39 +282,41 @@ private lemma cech_pospisil_aleph0 {K : Type u} [TopologicalSpace K] [CompactSpa
   classical
   let OpenNE := {U : Set K // IsOpen U ∧ U.Nonempty}
   have hsplit : ∀ U : OpenNE, ∃ p : OpenNE × OpenNE,
-      closure p.1.1 ⊆ U.1 ∧ closure p.2.1 ⊆ U.1 ∧ Disjoint (closure p.1.1) (closure p.2.1) := by
+      closure p.1.val ⊆ U.val ∧ closure p.2.val ⊆ U.val ∧
+          Disjoint (closure p.1.val) (closure p.2.val) := by
     intro U
-    obtain ⟨x₀, hx₀U, x₁, hx₁U, hne⟩ := exists_pair_mem_of_isOpen_nonempty hχ U.2.1 U.2.2
+    obtain ⟨x₀, hx₀U, x₁, hx₁U, hne⟩ :=
+        exists_pair_mem_of_isOpen_nonempty hχ U.property.1 U.property.2
     obtain ⟨O₀, O₁, hO₀o, hO₁o, hx₀O, hx₁O, hdisj⟩ := t2_separation hne
     obtain ⟨C₀, hC₀nhds, hC₀cl, hC₀sub⟩ :=
-      exists_mem_nhds_isClosed_subset ((U.2.1.inter hO₀o).mem_nhds ⟨hx₀U, hx₀O⟩)
+      exists_mem_nhds_isClosed_subset ((U.property.1.inter hO₀o).mem_nhds ⟨hx₀U, hx₀O⟩)
     obtain ⟨C₁, hC₁nhds, hC₁cl, hC₁sub⟩ :=
-      exists_mem_nhds_isClosed_subset ((U.2.1.inter hO₁o).mem_nhds ⟨hx₁U, hx₁O⟩)
+      exists_mem_nhds_isClosed_subset ((U.property.1.inter hO₁o).mem_nhds ⟨hx₁U, hx₁O⟩)
     let W₀ : OpenNE := ⟨interior C₀, isOpen_interior, ⟨x₀, mem_interior_iff_mem_nhds.mpr hC₀nhds⟩⟩
     let W₁ : OpenNE := ⟨interior C₁, isOpen_interior, ⟨x₁, mem_interior_iff_mem_nhds.mpr hC₁nhds⟩⟩
-    have hcl₀ : closure W₀.1 ⊆ U.1 ∩ O₀ :=
+    have hcl₀ : closure W₀.val ⊆ U.val ∩ O₀ :=
       (closure_mono interior_subset).trans (hC₀cl.closure_eq.trans_subset hC₀sub)
-    have hcl₁ : closure W₁.1 ⊆ U.1 ∩ O₁ :=
+    have hcl₁ : closure W₁.val ⊆ U.val ∩ O₁ :=
       (closure_mono interior_subset).trans (hC₁cl.closure_eq.trans_subset hC₁sub)
     exact ⟨(W₀, W₁), hcl₀.trans Set.inter_subset_left, hcl₁.trans Set.inter_subset_left,
       hdisj.mono (hcl₀.trans Set.inter_subset_right) (hcl₁.trans Set.inter_subset_right)⟩
   choose child hcl_left hcl_right hcl_disj using hsplit
   let stepChild : OpenNE → Bool → OpenNE := fun U b ↦ if b then (child U).2 else (child U).1
-  have hstep_sub : ∀ (U : OpenNE) (b : Bool), closure (stepChild U b).1 ⊆ U.1 := fun U b ↦ by
+  have hstep_sub : ∀ (U : OpenNE) (b : Bool), closure (stepChild U b).val ⊆ U.val := fun U b ↦ by
     cases b
     · exact hcl_left U
     · exact hcl_right U
   let treeNode : ∀ n : ℕ, (Fin n → Bool) → OpenNE :=
     Nat.rec (fun _ ↦ ⟨Set.univ, isOpen_univ, Set.univ_nonempty⟩)
       (fun n rec f ↦ stepChild (rec (Fin.init f)) (f (Fin.last n)))
-  let res : (ℕ → Bool) → ∀ n : ℕ, (Fin n → Bool) := fun g n i ↦ g i.1
+  let res : (ℕ → Bool) → ∀ n : ℕ, (Fin n → Bool) := fun g n i ↦ g i.val
   have hinit : ∀ (g : ℕ → Bool) (n : ℕ), Fin.init (res g (n + 1)) = res g n := fun _ _ ↦ by
     ext i; simp [res, Fin.init]
   have hbranch_ne : ∀ g : ℕ → Bool,
-      (⋂ n : ℕ, closure (treeNode n (res g n)).1).Nonempty := fun g ↦ by
+      (⋂ n : ℕ, closure (treeNode n (res g n)).val).Nonempty := fun g ↦ by
     refine IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
-      (fun n ↦ closure (treeNode n (res g n)).1) (fun n ↦ ?_)
-      (fun n ↦ (treeNode n (res g n)).2.2.mono subset_closure)
+      (fun n ↦ closure (treeNode n (res g n)).val) (fun n ↦ ?_)
+      (fun n ↦ (treeNode n (res g n)).property.2.mono subset_closure)
       isClosed_closure.isCompact (fun _ ↦ isClosed_closure)
     have hstep : treeNode (n + 1) (res g (n + 1)) = stepChild (treeNode n (res g n)) (g n) := by
       change stepChild (treeNode n (Fin.init (res g (n + 1)))) (res g (n + 1) (Fin.last n)) = _
@@ -323,15 +330,16 @@ private lemma cech_pospisil_aleph0 {K : Type u} [TopologicalSpace K] [CompactSpa
     let m : ℕ := Nat.find hex
     have hres_eq : res g₁ m = res g₂ m := by
       ext ⟨i, hi⟩; exact not_ne_iff.mp (Nat.find_min hex hi)
-    have h1 : ψ g₁ ∈ closure (stepChild (treeNode m (res g₁ m)) (g₁ m)).1 := by
+    have h1 : ψ g₁ ∈ closure (stepChild (treeNode m (res g₁ m)) (g₁ m)).val := by
       have hm1 := Set.mem_iInter.mp (hψ g₁) (m + 1)
-      change ψ g₁ ∈ closure (stepChild (treeNode m (Fin.init (res g₁ (m + 1)))) (g₁ m)).1 at hm1
+      change ψ g₁ ∈ closure (stepChild (treeNode m (Fin.init (res g₁ (m + 1)))) (g₁ m)).val at hm1
       rwa [hinit] at hm1
-    have h2 : ψ g₁ ∈ closure (stepChild (treeNode m (res g₁ m)) (g₂ m)).1 := by
+    have h2 : ψ g₁ ∈ closure (stepChild (treeNode m (res g₁ m)) (g₂ m)).val := by
       have hm2 := hEq ▸ Set.mem_iInter.mp (hψ g₂) (m + 1)
-      change ψ g₁ ∈ closure (stepChild (treeNode m (Fin.init (res g₂ (m + 1)))) (g₂ m)).1 at hm2
+      change ψ g₁ ∈ closure (stepChild (treeNode m (Fin.init (res g₂ (m + 1)))) (g₂ m)).val at hm2
       rwa [hinit, ← hres_eq] at hm2
-    exact false_of_mem_disjoint_bool (F := fun b ↦ closure (stepChild (treeNode m (res g₁ m)) b).1)
+    exact false_of_mem_disjoint_bool (F :=
+        fun b ↦ closure (stepChild (treeNode m (res g₁ m)) b).val)
       (hcl_disj (treeNode m (res g₁ m))) (Nat.find_spec hex) h1 h2
   have hlift : Cardinal.lift.{u, 0} #(ℕ → Bool) ≤ Cardinal.lift.{0, u} #K :=
     Cardinal.lift_mk_le'.mpr ⟨⟨ψ, hψ_inj⟩⟩
@@ -354,21 +362,22 @@ private lemma exists_closedGDelta_subset_of_isOpen {K : Type u} [TopologicalSpac
     ∃ G : ClosedGDelta K, x ∈ G.carrier ∧ G.carrier ⊆ W := by
   classical
   have hshr : ∀ V : {U : Set K // IsOpen U ∧ x ∈ U},
-      ∃ V' : {U : Set K // IsOpen U ∧ x ∈ U}, closure V'.1 ⊆ V.1 := fun V ↦ by
-    obtain ⟨C, hCnhds, hCcl, hCV⟩ := exists_mem_nhds_isClosed_subset (V.2.1.mem_nhds V.2.2)
+      ∃ V' : {U : Set K // IsOpen U ∧ x ∈ U}, closure V'.val ⊆ V.val := fun V ↦ by
+    obtain ⟨C, hCnhds, hCcl, hCV⟩ :=
+        exists_mem_nhds_isClosed_subset (V.property.1.mem_nhds V.property.2)
     exact ⟨⟨interior C, isOpen_interior, mem_interior_iff_mem_nhds.mpr hCnhds⟩,
       (closure_mono interior_subset).trans (hCcl.closure_eq.trans_subset hCV)⟩
   choose shrink hshrink using hshr
   let seq : ℕ → {U : Set K // IsOpen U ∧ x ∈ U} := Nat.rec ⟨W, hWo, hxW⟩ (fun _ V ↦ shrink V)
-  let Z : Set K := ⋂ n : ℕ, closure (seq (n + 1)).1
-  have hZeq : Z = ⋂ n : ℕ, (seq n).1 :=
+  let Z : Set K := ⋂ n : ℕ, closure (seq (n + 1)).val
+  have hZeq : Z = ⋂ n : ℕ, (seq n).val :=
     Set.Subset.antisymm (fun y hy ↦ Set.mem_iInter.mpr fun n ↦ hshrink _ (Set.mem_iInter.mp hy n))
       (fun y hy ↦ Set.mem_iInter.mpr fun n ↦ subset_closure (Set.mem_iInter.mp hy (n + 1)))
-  refine ⟨⟨Z, isClosed_iInter fun _ ↦ isClosed_closure, fun n ↦ (seq n).1,
-    fun n ↦ (seq n).2.1, hZeq⟩,
-    Set.mem_iInter.mpr fun n ↦ subset_closure (seq (n + 1)).2.2, ?_⟩
+  refine ⟨⟨Z, isClosed_iInter fun _ ↦ isClosed_closure, fun n ↦ (seq n).val,
+    fun n ↦ (seq n).property.1, hZeq⟩,
+    Set.mem_iInter.mpr fun n ↦ subset_closure (seq (n + 1)).property.2, ?_⟩
   change Z ⊆ W
-  exact hZeq ▸ Set.iInter_subset (fun n ↦ (seq n).1) 0
+  exact hZeq ▸ Set.iInter_subset (fun n ↦ (seq n).val) 0
 
 private lemma exists_disjoint_closedGDelta_pair {K : Type u} [TopologicalSpace K]
     [CompactSpace K] [T2Space K] {x₀ x₁ : K} (hne : x₀ ≠ x₁) :
@@ -441,7 +450,7 @@ private lemma mk_Iio_ord_toType_lt {κ : Cardinal.{u}} (α : κ.ord.ToType) :
 
 private def restrictIio {α : Type u} [Preorder α] {b c : α} (hbc : b ≤ c)
     (s : Set.Iio c → Bool) : Set.Iio b → Bool :=
-  fun x ↦ s ⟨x.1, Set.mem_Iio.mpr (lt_of_lt_of_le (Set.mem_Iio.mp x.2) hbc)⟩
+  fun x ↦ s ⟨x.val, Set.mem_Iio.mpr (lt_of_lt_of_le (Set.mem_Iio.mp x.property) hbc)⟩
 
 private lemma cech_pospisil_uncountable {K : Type u} [TopologicalSpace K] [CompactSpace K]
     [T2Space K] [Nonempty K] {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 < κ)
@@ -453,21 +462,22 @@ private lemma cech_pospisil_uncountable {K : Type u} [TopologicalSpace K] [Compa
       (Set.Iio α → Bool) → Bool → ClosedGDelta K :=
     fun α ih s ↦ splitClosedGDelta
       (⋂ β : Set.Iio α,
-        (ih β.1 (Set.mem_Iio.mp β.2) (restrictIio (Set.mem_Iio.mp β.2).le s) (s β)).carrier)
+        (ih β.val (Set.mem_Iio.mp β.property) (restrictIio (Set.mem_Iio.mp β.property).le s)
+            (s β)).carrier)
   let step : ∀ α : κ.ord.ToType, (Set.Iio α → Bool) → Bool → ClosedGDelta K :=
     WellFounded.fix wellFounded_lt stepFn
   let branchSet : ∀ α : κ.ord.ToType, (Set.Iio α → Bool) → Set K :=
     fun α s ↦ ⋂ β : Set.Iio α,
-      (step β.1 (restrictIio (Set.mem_Iio.mp β.2).le s) (s β)).carrier
+      (step β.val (restrictIio (Set.mem_Iio.mp β.property).le s) (s β)).carrier
   have hstep_eq : ∀ (α : κ.ord.ToType) (s : Set.Iio α → Bool),
       step α s = splitClosedGDelta (branchSet α s) := fun α s ↦
     congrFun (WellFounded.fix_eq wellFounded_lt stepFn α) s
   have hbranch_closed : ∀ (α : κ.ord.ToType) (s : Set.Iio α → Bool), IsClosed (branchSet α s) :=
-    fun α s ↦ isClosed_iInter fun β ↦ (step β.1 _ (s β)).isClosed
+    fun α s ↦ isClosed_iInter fun β ↦ (step β.val _ (s β)).isClosed
   have hbranch_anti : ∀ {β α : κ.ord.ToType} (hβα : β ≤ α) (s : Set.Iio α → Bool),
       branchSet α s ⊆ branchSet β (restrictIio hβα s) :=
     fun hβα s x hx ↦ Set.mem_iInter.mpr fun γ ↦
-      Set.mem_iInter.mp hx ⟨γ.1, Set.mem_Iio.mpr (lt_of_lt_of_le (Set.mem_Iio.mp γ.2) hβα)⟩
+      Set.mem_iInter.mp hx ⟨γ.val, Set.mem_Iio.mpr (lt_of_lt_of_le (Set.mem_Iio.mp γ.property) hβα)⟩
   have hbranch_ne : ∀ (α : κ.ord.ToType) (s : Set.Iio α → Bool), (branchSet α s).Nonempty := by
     intro α
     refine wellFounded_lt.induction
@@ -479,35 +489,37 @@ private lemma cech_pospisil_uncountable {K : Type u} [TopologicalSpace K] [Compa
     · rw [not_isEmpty_iff] at hemp
       by_cases hmax : ∃ β₀ : Set.Iio α, ∀ β : Set.Iio α, β ≤ β₀
       · obtain ⟨β₀, hβ₀max⟩ := hmax
-        have hβ₀lt : β₀.1 < α := Set.mem_Iio.mp β₀.2
-        let t₀ : Set.Iio β₀.1 → Bool := restrictIio hβ₀lt.le s
-        have hdecomp : branchSet α s = branchSet β₀.1 t₀ ∩ (step β₀.1 t₀ (s β₀)).carrier := by
+        have hβ₀lt : β₀.val < α := Set.mem_Iio.mp β₀.property
+        let t₀ : Set.Iio β₀.val → Bool := restrictIio hβ₀lt.le s
+        have hdecomp : branchSet α s = branchSet β₀.val t₀ ∩ (step β₀.val t₀ (s β₀)).carrier := by
           refine Set.Subset.antisymm
             (fun x hx ↦ ⟨hbranch_anti hβ₀lt.le s hx, Set.mem_iInter.mp hx β₀⟩)
             (fun x ⟨hx₁, hx₂⟩ ↦ Set.mem_iInter.mpr fun β ↦ ?_)
           rcases eq_or_lt_of_le (hβ₀max β) with hEq | hlt
           · exact hEq ▸ hx₂
-          · exact Set.mem_iInter.mp hx₁ ⟨β.1, Set.mem_Iio.mpr hlt⟩
-        have ht₀_pair : ∃ x₀ ∈ branchSet β₀.1 t₀, ∃ x₁ ∈ branchSet β₀.1 t₀, x₀ ≠ x₁ :=
-          exists_pair_mem_iInter_closedGDelta hκ hχ (mk_Iio_ord_toType_lt β₀.1)
-            (fun γ : Set.Iio β₀.1 ↦
-              step γ.1 (restrictIio (Set.mem_Iio.mp γ.2).le t₀) (t₀ γ)) (ih β₀.1 hβ₀lt t₀)
+          · exact Set.mem_iInter.mp hx₁ ⟨β.val, Set.mem_Iio.mpr hlt⟩
+        have ht₀_pair : ∃ x₀ ∈ branchSet β₀.val t₀, ∃ x₁ ∈ branchSet β₀.val t₀, x₀ ≠ x₁ :=
+          exists_pair_mem_iInter_closedGDelta hκ hχ (mk_Iio_ord_toType_lt β₀.val)
+            (fun γ : Set.Iio β₀.val ↦
+              step γ.val (restrictIio (Set.mem_Iio.mp γ.property).le t₀) (t₀ γ))
+                  (ih β₀.val hβ₀lt t₀)
         rw [hdecomp, hstep_eq]
         exact (splitClosedGDelta_spec ht₀_pair).1 (s β₀)
       · push Not at hmax
         let fam : Set.Iio α → Set K :=
-          fun β ↦ branchSet β.1 (restrictIio (Set.mem_Iio.mp β.2).le s)
+          fun β ↦ branchSet β.val (restrictIio (Set.mem_Iio.mp β.property).le s)
         have hfam_eq : (⋂ β : Set.Iio α, fam β) = branchSet α s := by
           refine Set.Subset.antisymm (fun x hx ↦ Set.mem_iInter.mpr fun β ↦ ?_)
-            (fun x hx ↦ Set.mem_iInter.mpr fun β ↦ hbranch_anti (Set.mem_Iio.mp β.2).le s hx)
+            (fun x hx ↦ Set.mem_iInter.mpr fun β ↦ hbranch_anti (Set.mem_Iio.mp β.property).le s hx)
           obtain ⟨β', hββ'⟩ := hmax β
-          exact Set.mem_iInter.mp (Set.mem_iInter.mp hx β') ⟨β.1, Set.mem_Iio.mpr hββ'⟩
+          exact Set.mem_iInter.mp (Set.mem_iInter.mp hx β') ⟨β.val, Set.mem_Iio.mpr hββ'⟩
         have hdir : Directed (· ⊇ ·) fam := fun β₁ β₂ ↦
-          ⟨max β₁ β₂, hbranch_anti (le_max_left β₁.1 β₂.1) _,
-            hbranch_anti (le_max_right β₁.1 β₂.1) _⟩
+          ⟨max β₁ β₂, hbranch_anti (le_max_left β₁.val β₂.val) _,
+            hbranch_anti (le_max_right β₁.val β₂.val) _⟩
         exact hfam_eq ▸ IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed fam hdir
-          (fun β ↦ ih β.1 (Set.mem_Iio.mp β.2) _) (fun β ↦ (hbranch_closed β.1 _).isCompact)
-          (fun β ↦ hbranch_closed β.1 _)
+          (fun β ↦ ih β.val (Set.mem_Iio.mp β.property) _) (fun β ↦
+              (hbranch_closed β.val _).isCompact)
+          (fun β ↦ hbranch_closed β.val _)
   have hIdx_ne : Nonempty κ.ord.ToType :=
     Cardinal.mk_ne_zero_iff.mp
       ((Cardinal.mk_ord_toType κ).symm ▸ (Cardinal.aleph0_pos.trans hκ).ne')
@@ -524,14 +536,14 @@ private lemma cech_pospisil_uncountable {K : Type u} [TopologicalSpace K] [Compa
         (Cardinal.add_lt_of_lt hκ.le (mk_Iio_ord_toType_lt α) (Cardinal.one_lt_aleph0.trans hκ))
     exact not_lt_of_ge hle hlt
   have htotal_ne : ∀ g : κ.ord.ToType → Bool,
-      (⋂ α : κ.ord.ToType, (step α (fun γ : Set.Iio α ↦ g γ.1) (g α)).carrier).Nonempty :=
+      (⋂ α : κ.ord.ToType, (step α (fun γ : Set.Iio α ↦ g γ.val) (g α)).carrier).Nonempty :=
     fun g ↦ by
-      let fam : κ.ord.ToType → Set K := fun α ↦ branchSet α (fun γ : Set.Iio α ↦ g γ.1)
+      let fam : κ.ord.ToType → Set K := fun α ↦ branchSet α (fun γ : Set.Iio α ↦ g γ.val)
       have hfam_eq : (⋂ α : κ.ord.ToType, fam α) =
-          ⋂ α : κ.ord.ToType, (step α (fun γ : Set.Iio α ↦ g γ.1) (g α)).carrier := by
+          ⋂ α : κ.ord.ToType, (step α (fun γ : Set.Iio α ↦ g γ.val) (g α)).carrier := by
         refine Set.Subset.antisymm (fun x hx ↦ Set.mem_iInter.mpr fun α ↦ ?_)
           (fun x hx ↦ Set.mem_iInter.mpr fun α ↦
-            Set.mem_iInter.mpr fun β ↦ Set.mem_iInter.mp hx β.1)
+            Set.mem_iInter.mpr fun β ↦ Set.mem_iInter.mp hx β.val)
         obtain ⟨α', hαα'⟩ := hIdx_nomax α
         exact Set.mem_iInter.mp (Set.mem_iInter.mp hx α') ⟨α, Set.mem_Iio.mpr hαα'⟩
       have hdir : Directed (· ⊇ ·) fam := fun α₁ α₂ ↦
@@ -546,14 +558,14 @@ private lemma cech_pospisil_uncountable {K : Type u} [TopologicalSpace K] [Compa
     let D : Set κ.ord.ToType := {α : κ.ord.ToType | g₁ α ≠ g₂ α}
     have hDne : D.Nonempty := Function.ne_iff.mp hne
     let α₀ : κ.ord.ToType := WellFounded.min wellFounded_lt D hDne
-    let t₀ : Set.Iio α₀ → Bool := fun γ ↦ g₁ γ.1
-    have ht₀_eq : (fun γ : Set.Iio α₀ ↦ g₂ γ.1) = t₀ := by
+    let t₀ : Set.Iio α₀ → Bool := fun γ ↦ g₁ γ.val
+    have ht₀_eq : (fun γ : Set.Iio α₀ ↦ g₂ γ.val) = t₀ := by
       ext ⟨γ, hγ⟩
       by_contra hne_γ
       exact WellFounded.not_lt_min wellFounded_lt D (Ne.symm hne_γ : γ ∈ D) (Set.mem_Iio.mp hγ)
     have hpair : ∃ x₀ ∈ branchSet α₀ t₀, ∃ x₁ ∈ branchSet α₀ t₀, x₀ ≠ x₁ :=
       exists_pair_mem_iInter_closedGDelta hκ hχ (mk_Iio_ord_toType_lt α₀)
-        (fun γ : Set.Iio α₀ ↦ step γ.1 (restrictIio (Set.mem_Iio.mp γ.2).le t₀) (t₀ γ))
+        (fun γ : Set.Iio α₀ ↦ step γ.val (restrictIio (Set.mem_Iio.mp γ.property).le t₀) (t₀ γ))
         (hbranch_ne α₀ t₀)
     have h1 : ψ g₁ ∈ (splitClosedGDelta (branchSet α₀ t₀) (g₁ α₀)).carrier :=
       hstep_eq α₀ t₀ ▸ Set.mem_iInter.mp (hψ g₁) α₀
@@ -619,9 +631,9 @@ theorem topologicalWeight_le_max_aleph0_pointCharacter_one_of_compact_group (G :
   obtain ⟨𝒰, ⟨h𝒰_sub, h𝒰_base⟩, h𝒰_card⟩ := exists_eq_pointCharacter (1 : G)
   have hsymm : ∀ U : ↥𝒰, ∃ V : Set G,
       IsOpen V ∧ (1 : G) ∈ V ∧ (∀ x ∈ V, x⁻¹ ∈ V) ∧
-        ∀ x ∈ V, ∀ y ∈ V, x * y ∈ U.1 := fun U ↦ by
+        ∀ x ∈ V, ∀ y ∈ V, x * y ∈ U.val := fun U ↦ by
     obtain ⟨W, hWo, h1W, hWU⟩ :=
-      exists_open_nhds_one_mul_subset ((h𝒰_sub U.2).1.mem_nhds (h𝒰_sub U.2).2)
+      exists_open_nhds_one_mul_subset ((h𝒰_sub U.property).1.mem_nhds (h𝒰_sub U.property).2)
     exact ⟨W ∩ W⁻¹, hWo.inter hWo.inv, ⟨h1W, by simpa using h1W⟩,
       fun x ⟨hx1, hx2⟩ ↦ ⟨by simpa using hx2, Set.inv_mem_inv.mpr hx1⟩,
       fun x hx y hy ↦ hWU (Set.mul_mem_mul hx.1 hy.1)⟩
@@ -637,11 +649,11 @@ theorem topologicalWeight_le_max_aleph0_pointCharacter_one_of_compact_group (G :
     exact ⟨g, hgS, hyV⟩
   choose S hScov using hcov
   let Idx := Σ U : ↥𝒰, ↥(S U)
-  let ℬ : Set (Set G) := Set.range fun p : Idx ↦ (p.2.1 * ·) '' V p.1
+  let ℬ : Set (Set G) := Set.range fun p : Idx ↦ (p.2.val * ·) '' V p.1
   have hℬ_basis : IsTopologicalBasis ℬ := by
     refine isTopologicalBasis_of_isOpen_of_nhds ?_ fun y W hyW hWo ↦ ?_
     · rintro _ ⟨p, rfl⟩
-      exact isOpenMap_mul_left p.2.1 (V p.1) (hVo p.1)
+      exact isOpenMap_mul_left p.2.val (V p.1) (hVo p.1)
     · have hW' : (y * ·) ⁻¹' W ∈ openNhds (1 : G) :=
         ⟨hWo.preimage (Homeomorph.mulLeft y).continuous, by simpa using hyW⟩
       obtain ⟨U, hU𝒰, hUW'⟩ := h𝒰_base _ hW'
@@ -652,7 +664,7 @@ theorem topologicalWeight_le_max_aleph0_pointCharacter_one_of_compact_group (G :
       simpa [mul_assoc] using hUW' (hVmul u v₁⁻¹ (hVsymm u v₁ hv₁V) v₂ hv₂V)
   have hIdx_le : #Idx ≤ max Cardinal.aleph0 #↥𝒰 := by
     let emb : ∀ U : ↥𝒰, ↥(S U) → ULift.{u} ℕ :=
-      fun U s ↦ ULift.up (Fintype.equivFin ↥(S U) s).1
+      fun U s ↦ ULift.up (Fintype.equivFin ↥(S U) s).val
     have hemb_inj : Function.Injective (fun p : Idx ↦ (p.1, emb p.1 p.2)) := by
       rintro ⟨U₁, s₁⟩ ⟨U₂, s₂⟩ hEq
       have hU : U₁ = U₂ := congrArg Prod.fst hEq
@@ -770,7 +782,7 @@ theorem cardinalMk_ne_aleph_omega_of_compact_group (G : Type u)
       Ordinal.cof_omega0] at hcof
     exact lt_irrefl _ hcof
   · have : Finite G := not_infinite_iff_finite.mp hinf
-    exact (Cardinal.mk_lt_aleph0.trans (Cardinal.aleph0_lt_aleph_one.trans
+    exact ((Cardinal.mk_lt_aleph0 G).trans (Cardinal.aleph0_lt_aleph_one.trans
       (Cardinal.aleph_lt_aleph.mpr Ordinal.one_lt_omega0))).ne hG
 
 /-- No type $X$ of cardinality $\aleph_\omega$ admits a bijection onto a compact Hausdorff

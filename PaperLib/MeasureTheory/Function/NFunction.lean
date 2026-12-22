@@ -29,6 +29,12 @@ real Legendre–Fenchel complements `nComplement Φ`, density-generated $N$-func
 * `luxemburgNorm`, `integral_norm_mul_le_two_mul_luxemburgNorm`,
   `integral_div_luxemburgNorm_eq_one`, `simonenkoLower_luxemburgNorm_le_integral`,
   `integral_le_simonenkoUpper_luxemburgNorm`, plus positive and negative witnesses.
+
+## References
+
+* Lucas da Silva, Marco Souto, *A Generalized Choquard equation with weighted anisotropic
+  Stein-Weiss potential on nonreflexive Orlicz-Sobolev Spaces*, arXiv:2301.08899 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public noncomputable section

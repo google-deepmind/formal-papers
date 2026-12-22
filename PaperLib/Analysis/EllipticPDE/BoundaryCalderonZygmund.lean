@@ -342,13 +342,10 @@ private lemma norm_value_le_mul_norm_gradient_of_mem_w1p0_ball {m : ℕ}
     (hv : v ∈ w1p0Submodule mu ⟨ball (0 : EuclideanSpace ℝ (Fin (m + 1))) R, isOpen_ball⟩ p) :
     ‖W1p.value v‖ ≤ 2 * R * ‖W1p.gradient v‖ := by
   let Omega : Opens (EuclideanSpace ℝ (Fin (m + 1))) := ⟨ball 0 R, isOpen_ball⟩
-  have hclosedL : IsClosed {w : W1p mu Omega p |
-      ‖W1p.valueL w‖ ≤ 2 * R * ‖W1p.gradientL w‖} :=
-    isClosed_le (W1p.valueL (mu := mu) (Omega := Omega) (p := p)).continuous.norm
-      ((W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).continuous.norm.const_mul _)
   have hclosed : IsClosed {w : W1p mu Omega p |
-      ‖W1p.value w‖ ≤ 2 * R * ‖W1p.gradient w‖} := by
-    simpa only [W1p.valueL_apply, W1p.gradientL_apply] using hclosedL
+      ‖W1p.value w‖ ≤ 2 * R * ‖W1p.gradient w‖} :=
+    isClosed_le (W1p.value (mu := mu) (Omega := Omega) (p := p)).continuous.norm
+      ((W1p.gradient (mu := mu) (Omega := Omega) (p := p)).continuous.norm.const_mul _)
   refine w1p0Submodule_subset_of_isClosed hclosed (fun phi ↦ ?_) hv
   let c : ℝ≥0 := Measure.addHaarScalarFactor mu volume
   have hc_ne : (c : ℝ≥0∞) ≠ 0 := by

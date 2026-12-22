@@ -10,7 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Finite-State Metropolis–Hastings, Bistochastic Quadratic Forms, and Graph Metropolis Walks
@@ -24,7 +24,7 @@ uniformizing Metropolis transition matrices of a finite simple graph:
    `π`-reversibility, `π`-stationarity, row-stochasticity, constant-weight reduction to `π = 1`,
    and the Billera–Diaconis geometric `ℓ¹` optimality theorem over `π`-reversible matrices.
 2. **Doubly stochastic Gram matrices and symmetric quadratic forms**: closure of
-   `doublyStochastic ℝ V` under `Q * Qᵀ`, symmetry, positive semidefiniteness, left `ℓ²`
+   `doublyStochastic ℝ V` under `Q * Qᵀ`, quadratic form identity, left `ℓ²`
    contraction `(v ᵥ* Q) ⬝ᵥ (v ᵥ* Q) ≤ v ⬝ᵥ v`, and paired quadratic identities enclosing the
    numerical range and spectrum of symmetric doubly stochastic matrices in `[-1, 1]`.
 3. **Graph random-walk transition matrix (`SimpleGraph.walkMatrix`)**: degree-normalized adjacency
@@ -46,7 +46,7 @@ uniformizing Metropolis transition matrices of a finite simple graph:
   `Matrix.sum_offDiag_abs_metropolisHastings_sub`, `Matrix.sum_offDiag_abs_metropolisHastings_le`,
   `Matrix.sum_offDiag_abs_metropolisHastings_one_le`.
 - **Doubly stochastic Gram & quadratic forms (`Matrix`)**:
-  `Matrix.mul_transpose_mem_doublyStochastic`, `Matrix.posSemidef_mul_transpose`,
+  `Matrix.mul_transpose_mem_doublyStochastic`, `Matrix.dotProduct_mul_transpose_mulVec`,
   `Matrix.vecMul_dotProduct_self_le_of_mem_doublyStochastic`,
   `Matrix.dotProduct_self_sub_mulVec_of_symm_doublyStochastic`,
   `Matrix.dotProduct_self_add_mulVec_of_symm_doublyStochastic`,
@@ -61,6 +61,11 @@ uniformizing Metropolis transition matrices of a finite simple graph:
   `SimpleGraph.metropolisMatrix_eq_metropolisHastings_walkMatrix_one`,
   `SimpleGraph.sum_offDiag_abs_metropolisMatrix_sub_walkMatrix_le`,
   `SimpleGraph.IsRegularOfDegree.metropolisMatrix_eq_walkMatrix`.
+
+## References
+
+* Moon Duchin, James M. Murphy, Thomas Weighill, *Measuring Segregation via Analysis on Graphs*,
+  arXiv:2112.10708 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -272,14 +277,6 @@ end MetropolisHastings
 section GramBasic
 
 variable {V : Type*} [Fintype V]
-
-/-- For any real square matrix `Q`, the Gram product `Q * Qᵀ` is symmetric. -/
-theorem isSymm_mul_transpose (Q : Matrix V V ℝ) : (Q * Qᵀ).IsSymm :=
-  isSymm_mul_transpose_self Q
-
-/-- For any real square matrix `Q`, the Gram product `Q * Qᵀ` is positive semidefinite. -/
-theorem posSemidef_mul_transpose (Q : Matrix V V ℝ) : (Q * Qᵀ).PosSemidef := by
-  simpa [conjTranspose_eq_transpose_of_trivial] using posSemidef_self_mul_conjTranspose Q
 
 /-- The quadratic form of `Q * Qᵀ` at `v` equals `(v ᵥ* Q) ⬝ᵥ (v ᵥ* Q)`. -/
 theorem dotProduct_mul_transpose_mulVec (Q : Matrix V V ℝ) (v : V → ℝ) :
@@ -540,12 +537,12 @@ theorem exists_walkMatrix_mulVec_eq_neg_smul_iff (hdeg : ∀ i, 0 < G.degree i) 
       | nil => exact hxM
       | @cons a b z hadj _ ih => exact ih (by rw [hstep hadj hxM, abs_neg, hxM])
     refine ⟨G.connectedComponentMk u,
-      ⟨Coloring.mk (fun x ↦ if 0 < v x.1 then (0 : Fin 2) else 1) fun {x y} hadj ↦ ?_⟩⟩
-    have hxM : |v x.1| = M := hreach (ConnectedComponent.eq.mp x.2.symm) rfl
-    have hvy : v y.1 = -v x.1 := hstep hadj hxM
+      ⟨Coloring.mk (fun x ↦ if 0 < v x.val then (0 : Fin 2) else 1) fun {x y} hadj ↦ ?_⟩⟩
+    have hxM : |v x.val| = M := hreach (ConnectedComponent.eq.mp x.property.symm) rfl
+    have hvy : v y.val = -v x.val := hstep hadj hxM
     rcases lt_or_gt_of_ne (abs_ne_zero.mp (hxM.symm ▸ hM_pos.ne')) with hvx_neg | hvx_pos
-    · simp [not_lt.mpr hvx_neg.le, show 0 < v y.1 by linarith]
-    · simp [hvx_pos, not_lt.mpr (show v y.1 < 0 by linarith).le]
+    · simp [not_lt.mpr hvx_neg.le, show 0 < v y.val by linarith]
+    · simp [hvx_pos, not_lt.mpr (show v y.val < 0 by linarith).le]
   · rintro ⟨c, ⟨col⟩⟩
     classical
     let v : V → ℝ := fun x ↦ if hx : x ∈ c.supp then (if col ⟨x, hx⟩ = 0 then 1 else -1) else 0

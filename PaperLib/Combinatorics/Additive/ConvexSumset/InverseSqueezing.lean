@@ -33,6 +33,11 @@ when positive-step shift-difference inverses have bounded derivative-zero counts
   inverse-shift sum-difference bound under bounded inverse derivative zeroes (`≤ M`).
 * `Finset.exists_const_card_eight_sub_seven_pow_mul_five_sub_four_exp_pow_ge`: `M = 0`
   specialization to `f = Real.exp` on `ℝ`.
+
+## References
+
+* Michalis Kokkinos, Oliver Roche-Newton, *Growth beyond exponent $3/2$ for convexity and
+  iterated sum sets*, arXiv:2609.15265 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -353,7 +358,7 @@ end InverseShiftTransfers
 section GapAndLargeShell
 
 private noncomputable def gapFun (A : Finset ℝ) (i : Fin (#A - 1)) : ℝ :=
-  A.orderEmbOfFin rfl ⟨i.1 + 1, by omega⟩ - A.orderEmbOfFin rfl ⟨i.1, by omega⟩
+  A.orderEmbOfFin rfl ⟨i.val + 1, by omega⟩ - A.orderEmbOfFin rfl ⟨i.val, by omega⟩
 
 private noncomputable def distinctGaps (A : Finset ℝ) : Finset ℝ :=
   (Finset.univ : Finset (Fin (#A - 1))).image (gapFun A)
@@ -369,8 +374,8 @@ private noncomputable def gapElemIdx (A : Finset ℝ) (r : Fin #(distinctGaps A)
     (u : Fin (gapMult A r)) : Fin (#A - 1) := (gapIndices A r).orderEmbOfFin rfl u
 
 private noncomputable def firstHalfSet (A : Finset ℝ) (r : Fin #(distinctGaps A)) : Finset ℝ :=
-  (Finset.univ.filter fun u : Fin (gapMult A r) ↦ u.1 < gapMult A r / 2).image
-    fun u ↦ A.orderEmbOfFin rfl ⟨(gapElemIdx A r u).1, by omega⟩
+  (Finset.univ.filter fun u : Fin (gapMult A r) ↦ u.val < gapMult A r / 2).image
+    fun u ↦ A.orderEmbOfFin rfl ⟨(gapElemIdx A r u).val, by omega⟩
 
 private lemma distinctGap_pos (A : Finset ℝ) (r : Fin #(distinctGaps A)) :
     0 < (distinctGaps A).orderEmbOfFin rfl r := by
@@ -382,8 +387,8 @@ private lemma gapElemIdx_gap (A : Finset ℝ) (r : Fin #(distinctGaps A)) (u : F
   (mem_filter.mp (orderEmbOfFin_mem (gapIndices A r) rfl u)).2
 
 private lemma gapElemIdx_step_eq (A : Finset ℝ) (r : Fin #(distinctGaps A))
-    (u : Fin (gapMult A r)) : A.orderEmbOfFin rfl ⟨(gapElemIdx A r u).1 + 1, by omega⟩ =
-      A.orderEmbOfFin rfl ⟨(gapElemIdx A r u).1, by omega⟩ +
+    (u : Fin (gapMult A r)) : A.orderEmbOfFin rfl ⟨(gapElemIdx A r u).val + 1, by omega⟩ =
+      A.orderEmbOfFin rfl ⟨(gapElemIdx A r u).val, by omega⟩ +
         (distinctGaps A).orderEmbOfFin rfl r := by
   have h := gapElemIdx_gap A r u; dsimp [gapFun] at h; linarith
 
@@ -392,8 +397,8 @@ private lemma firstHalfSet_subset (A : Finset ℝ) (r : Fin #(distinctGaps A)) :
   rcases mem_image.mp hx with ⟨_, _, rfl⟩; exact orderEmbOfFin_mem A rfl _
 
 private lemma card_filter_val_lt {K k : ℕ} (hk : k ≤ K) :
-    #(Finset.univ.filter fun u : Fin K ↦ u.1 < k) = k :=
-  (card_bij (fun u _ ↦ u.1) (fun _ hu ↦ mem_range.mpr (mem_filter.mp hu).2)
+    #(Finset.univ.filter fun u : Fin K ↦ u.val < k) = k :=
+  (card_bij (fun u _ ↦ u.val) (fun _ hu ↦ mem_range.mpr (mem_filter.mp hu).2)
     (fun _ _ _ _ h ↦ Fin.ext h) fun m hm ↦ ⟨⟨m, (mem_range.mp hm).trans_le hk⟩,
       mem_filter.mpr ⟨mem_univ _, mem_range.mp hm⟩, rfl⟩).trans (card_range k)
 
@@ -424,38 +429,39 @@ private lemma sum_gapMult_eq (A : Finset ℝ) :
       (((mem_filter.mp hi₁).2).symm.trans (mem_filter.mp hi₂).2))
 
 private lemma sum_gapMult_mul_rank_le_card_two_sub_one (A : Finset ℝ) :
-    ∑ r : Fin #(distinctGaps A), gapMult A r * (r.1 + 1) ≤ #((2 : ℕ) • A - A) := by
+    ∑ r : Fin #(distinctGaps A), gapMult A r * (r.val + 1) ≤ #((2 : ℕ) • A - A) := by
   let a := A.orderEmbOfFin rfl; let d := (distinctGaps A).orderEmbOfFin rfl
   let Dom : Finset ((_ : Fin #(distinctGaps A)) × (Fin (#A - 1) × Fin #(distinctGaps A))) :=
     Finset.univ.sigma fun r ↦ gapIndices A r ×ˢ (Finset.univ.filter fun s ↦ s ≤ r)
-  have hflt : ∀ {K : ℕ} (r : Fin K), #(Finset.univ.filter fun s : Fin K ↦ s ≤ r) = r.1 + 1 := by
+  have hflt : ∀ {K : ℕ} (r : Fin K), #(Finset.univ.filter fun s : Fin K ↦ s ≤ r) = r.val + 1 := by
     intro K r
     rw [show (Finset.univ.filter fun s : Fin K ↦ s ≤ r) =
-      Finset.univ.filter fun s : Fin K ↦ s.1 < r.1 + 1 by
+      Finset.univ.filter fun s : Fin K ↦ s.val < r.val + 1 by
         ext s; simp only [mem_filter, mem_univ, true_and, Fin.le_def]; omega]
-    exact card_filter_val_lt r.2
-  rw [show ∑ r : Fin #(distinctGaps A), gapMult A r * (r.1 + 1) = #Dom by
+    exact card_filter_val_lt r.isLt
+  rw [show ∑ r : Fin #(distinctGaps A), gapMult A r * (r.val + 1) = #Dom by
     simp [Dom, card_sigma, card_product, hflt, gapMult]]
-  refine card_le_card_of_injOn (fun x ↦ a ⟨x.2.1.1, by omega⟩ + d x.2.2) (fun x _ ↦ ?_)
+  refine card_le_card_of_injOn (fun x ↦ a ⟨x.2.1.val, by omega⟩ + d x.2.2) (fun x _ ↦ ?_)
     fun x₁ hx₁ x₂ hx₂ heq ↦ ?_
   · dsimp only
     rcases mem_image.mp (orderEmbOfFin_mem (distinctGaps A) rfl x.2.2) with ⟨j, _, hj⟩
-    rw [mem_coe, show a ⟨x.2.1.1, by omega⟩ + d x.2.2 =
-      (a ⟨x.2.1.1, by omega⟩ + a ⟨j.1 + 1, by omega⟩) - a ⟨j.1, by omega⟩ by
+    rw [mem_coe, show a ⟨x.2.1.val, by omega⟩ + d x.2.2 =
+      (a ⟨x.2.1.val, by omega⟩ + a ⟨j.val + 1, by omega⟩) - a ⟨j.val, by omega⟩ by
         dsimp [d]; rw [← hj]; dsimp [gapFun, a]; ring, two_nsmul]
     exact sub_mem_sub (add_mem_add (orderEmbOfFin_mem A rfl _) (orderEmbOfFin_mem A rfl _))
       (orderEmbOfFin_mem A rfl _)
   · rw [mem_coe] at hx₁ hx₂
     have hnot_lt : ∀ {p q}, p ∈ Dom → q ∈ Dom →
-        a ⟨p.2.1.1, by omega⟩ + d p.2.2 = a ⟨q.2.1.1, by omega⟩ + d q.2.2 → ¬ p.2.1 < q.2.1 := by
+        a ⟨p.2.1.val, by omega⟩ + d p.2.2 = a ⟨q.2.1.val, by omega⟩ + d q.2.2 →
+          ¬ p.2.1 < q.2.1 := by
       intro p q hp hq heqp hlt
       simp only [Dom, mem_sigma, mem_univ, true_and, mem_product, mem_filter] at hp hq
       have hgap : gapFun A p.2.1 = d p.1 := (mem_filter.mp hp.1).2
       have hm := d.monotone hp.2
-      have hle : d p.2.2 ≤ a ⟨p.2.1.1 + 1, by omega⟩ - a ⟨p.2.1.1, by omega⟩ := by
+      have hle : d p.2.2 ≤ a ⟨p.2.1.val + 1, by omega⟩ - a ⟨p.2.1.val, by omega⟩ := by
         dsimp [gapFun, a, d] at hgap hm ⊢; linarith
-      have hidx : p.2.1.1 + 1 ≤ q.2.1.1 := by have := Fin.lt_def.mp hlt; omega
-      have hstep : a ⟨p.2.1.1 + 1, by omega⟩ ≤ a ⟨q.2.1.1, by omega⟩ :=
+      have hidx : p.2.1.val + 1 ≤ q.2.1.val := by have := Fin.lt_def.mp hlt; omega
+      have hstep : a ⟨p.2.1.val + 1, by omega⟩ ≤ a ⟨q.2.1.val, by omega⟩ :=
         a.monotone (Fin.mk_le_mk.mpr hidx)
       linarith [distinctGap_pos A q.2.2]
     have hi_eq : x₁.2.1 = x₂.2.1 :=
@@ -464,7 +470,7 @@ private lemma sum_gapMult_mul_rank_le_card_two_sub_one (A : Finset ℝ) :
     have hr_eq : x₁.1 = x₂.1 := d.injective (((mem_filter.mp hx₁.1).2).symm.trans
       ((congrArg (gapFun A) hi_eq).trans (mem_filter.mp hx₂.1).2))
     dsimp only at heq
-    have ha_eq : a ⟨x₁.2.1.1, by omega⟩ = a ⟨x₂.2.1.1, by omega⟩ := by simp [hi_eq]
+    have ha_eq : a ⟨x₁.2.1.val, by omega⟩ = a ⟨x₂.2.1.val, by omega⟩ := by simp [hi_eq]
     have hs_eq : x₁.2.2 = x₂.2.2 := d.injective (by linarith)
     rcases x₁ with ⟨r₁, i₁, s₁⟩; rcases x₂ with ⟨r₂, i₂, s₂⟩
     dsimp at hr_eq hi_eq hs_eq; subst hr_eq hi_eq hs_eq; rfl
@@ -474,12 +480,12 @@ private lemma mul_sq_le_two_mul_card_two_sub_one (A : Finset ℝ)
     (hge : ∀ r ∈ S, μ ≤ (gapMult A r : ℝ)) :
     μ * (#S : ℝ) ^ 2 ≤ 2 * (#((2 : ℕ) • A - A) : ℝ) := by
   let eS := S.orderEmbOfFin rfl
-  have hsq : (#S : ℝ) ^ 2 ≤ 2 * ∑ r ∈ S, (r.1 + 1 : ℝ) := by
-    have hsum_eq : ∑ r ∈ S, (r.1 + 1 : ℝ) = ∑ j : Fin #S, ((eS j).1 + 1 : ℝ) := by
+  have hsq : (#S : ℝ) ^ 2 ≤ 2 * ∑ r ∈ S, (r.val + 1 : ℝ) := by
+    have hsum_eq : ∑ r ∈ S, (r.val + 1 : ℝ) = ∑ j : Fin #S, ((eS j).val + 1 : ℝ) := by
       conv_lhs => rw [← map_orderEmbOfFin_univ S rfl, sum_map]
       rfl
     rw [hsum_eq]
-    have hid_nat : ∀ (m : ℕ) (hm : m < #S), m ≤ (eS ⟨m, hm⟩).1 := fun m ↦ by
+    have hid_nat : ∀ (m : ℕ) (hm : m < #S), m ≤ (eS ⟨m, hm⟩).val := fun m ↦ by
       induction m with
       | zero => exact fun _ ↦ Nat.zero_le _
       | succ m ih =>
@@ -487,31 +493,31 @@ private lemma mul_sq_le_two_mul_card_two_sub_one (A : Finset ℝ)
         have hlt_fin : (⟨m, Nat.lt_of_succ_lt hm⟩ : Fin #S) < ⟨m + 1, hm⟩ :=
           Fin.mk_lt_mk.mpr (Nat.lt_succ_self m)
         have h2 := Fin.lt_def.mp (eS.strictMono hlt_fin); omega
-    have hstep1 : ∑ j : Fin #S, (j.1 + 1 : ℝ) ≤ ∑ j : Fin #S, ((eS j).1 + 1 : ℝ) :=
-      sum_le_sum fun j _ ↦ by exact_mod_cast Nat.add_le_add_right (hid_nat j.1 j.2) 1
-    have hstep2 : (#S : ℝ) ^ 2 ≤ 2 * ∑ j : Fin #S, (j.1 + 1 : ℝ) := by
+    have hstep1 : ∑ j : Fin #S, (j.val + 1 : ℝ) ≤ ∑ j : Fin #S, ((eS j).val + 1 : ℝ) :=
+      sum_le_sum fun j _ ↦ by exact_mod_cast Nat.add_le_add_right (hid_nat j.val j.isLt) 1
+    have hstep2 : (#S : ℝ) ^ 2 ≤ 2 * ∑ j : Fin #S, (j.val + 1 : ℝ) := by
       rw [Fin.sum_univ_eq_sum_range fun m ↦ (m + 1 : ℝ)]
       generalize #S = L; induction L with
       | zero => simp
       | succ L ih => rw [sum_range_succ]; push_cast; nlinarith
     linarith
-  have h1 : μ * ∑ r ∈ S, (r.1 + 1 : ℝ) ≤ ∑ r ∈ S, (gapMult A r : ℝ) * (r.1 + 1 : ℝ) := by
+  have h1 : μ * ∑ r ∈ S, (r.val + 1 : ℝ) ≤ ∑ r ∈ S, (gapMult A r : ℝ) * (r.val + 1 : ℝ) := by
     rw [mul_sum]; exact sum_le_sum fun r hr ↦ mul_le_mul_of_nonneg_right (hge r hr) (by positivity)
-  have h2 : ∑ r ∈ S, (gapMult A r : ℝ) * (r.1 + 1 : ℝ) ≤
-      ∑ r : Fin #(distinctGaps A), (gapMult A r : ℝ) * (r.1 + 1 : ℝ) :=
+  have h2 : ∑ r ∈ S, (gapMult A r : ℝ) * (r.val + 1 : ℝ) ≤
+      ∑ r : Fin #(distinctGaps A), (gapMult A r : ℝ) * (r.val + 1 : ℝ) :=
     sum_le_univ_sum_of_nonneg fun _ ↦ by positivity
-  have h3 : (∑ r : Fin #(distinctGaps A), (gapMult A r : ℝ) * (r.1 + 1 : ℝ)) ≤
+  have h3 : (∑ r : Fin #(distinctGaps A), (gapMult A r : ℝ) * (r.val + 1 : ℝ)) ≤
       (#((2 : ℕ) • A - A) : ℝ) := by exact_mod_cast sum_gapMult_mul_rank_le_card_two_sub_one A
   linarith [mul_le_mul_of_nonneg_left hsq hμ]
 
 private lemma open_consecutive_intervals_disjoint {T : ℕ} {y : Fin T → ℝ} (hy : StrictMono y)
     {i₁ i₂ : Fin (T - 1)} {z : ℝ}
-    (hz₁ : y ⟨i₁.1, by omega⟩ < z ∧ z < y ⟨i₁.1 + 1, by omega⟩)
-    (hz₂ : y ⟨i₂.1, by omega⟩ < z ∧ z < y ⟨i₂.1 + 1, by omega⟩) : i₁ = i₂ := by
-  have hnot_lt : ∀ {a b : Fin (T - 1)}, z < y ⟨a.1 + 1, by omega⟩ → y ⟨b.1, by omega⟩ < z →
+    (hz₁ : y ⟨i₁.val, by omega⟩ < z ∧ z < y ⟨i₁.val + 1, by omega⟩)
+    (hz₂ : y ⟨i₂.val, by omega⟩ < z ∧ z < y ⟨i₂.val + 1, by omega⟩) : i₁ = i₂ := by
+  have hnot_lt : ∀ {a b : Fin (T - 1)}, z < y ⟨a.val + 1, by omega⟩ → y ⟨b.val, by omega⟩ < z →
       ¬ a < b := fun {a b} ha hb hlt ↦ by
-    have hidx : a.1 + 1 ≤ b.1 := by have := Fin.lt_def.mp hlt; omega
-    have hle : y ⟨a.1 + 1, by omega⟩ ≤ y ⟨b.1, by omega⟩ := hy.monotone (Fin.mk_le_mk.mpr hidx)
+    have hidx : a.val + 1 ≤ b.val := by have := Fin.lt_def.mp hlt; omega
+    have hle : y ⟨a.val + 1, by omega⟩ ≤ y ⟨b.val, by omega⟩ := hy.monotone (Fin.mk_le_mk.mpr hidx)
     linarith
   exact le_antisymm (not_lt.mp (hnot_lt hz₂.2 hz₁.1)) (not_lt.mp (hnot_lt hz₁.2 hz₂.1))
 
@@ -526,9 +532,9 @@ private def StageThreeBound (C₃ : ℝ) (D₃ : ℕ) : Prop :=
 private def IsSqueezedGapSet (A : Finset ℝ) (f : ℝ → ℝ)
     (r : Fin #(distinctGaps A)) (W : Finset ℝ) : Prop :=
   W ⊆ (4 : ℕ) • A.image f - (4 : ℕ) • A.image f ∧
-  ∀ z ∈ W, ∀ q : Fin (gapMult A r), gapMult A r / 2 ≤ q.1 →
-    0 < z ∧ z < f (A.orderEmbOfFin rfl ⟨(gapElemIdx A r q).1 + 1, by omega⟩) -
-      f (A.orderEmbOfFin rfl ⟨(gapElemIdx A r q).1, by omega⟩)
+  ∀ z ∈ W, ∀ q : Fin (gapMult A r), gapMult A r / 2 ≤ q.val →
+    0 < z ∧ z < f (A.orderEmbOfFin rfl ⟨(gapElemIdx A r q).val + 1, by omega⟩) -
+      f (A.orderEmbOfFin rfl ⟨(gapElemIdx A r q).val, by omega⟩)
 
 private lemma exists_squeezed_four_sub_four_of_large_gap
     {M D₃ : ℕ} {C₃ : ℝ} (hC₃ : 0 < C₃) (hstage3 : StageThreeBound C₃ D₃)
@@ -575,7 +581,7 @@ private lemma exists_squeezed_four_sub_four_of_large_gap
   · obtain ⟨hz_pos, hz_le⟩ := hW_bounds z hz
     rcases mem_image.mp (hY'Y (Y'.max'_mem hY'_ne)) with ⟨x_m, hxm₁, hy_max_eq⟩
     rcases mem_image.mp hxm₁ with ⟨u_m, hum_flt, rfl⟩
-    have hum_lt_q : (gapElemIdx A r u_m).1 < (gapElemIdx A r q).1 :=
+    have hum_lt_q : (gapElemIdx A r u_m).val < (gapElemIdx A r q).val :=
       Fin.lt_def.mp (((gapIndices A r).orderEmbOfFin rfl).strictMono
         (Fin.mk_lt_mk.mpr (lt_of_lt_of_le (mem_filter.mp hum_flt).2 hq)))
     refine ⟨hz_pos, hz_le.trans_lt ?_⟩
@@ -629,13 +635,13 @@ private lemma card_five_sub_four_ge_of_squeezed_family
   have hy_mono : StrictMono (fun j : Fin #A ↦ f (a j)) := fun j₁ j₂ h ↦
     hf_mono (hAI (orderEmbOfFin_mem A rfl j₁)) (hAI (orderEmbOfFin_mem A rfl j₂)) (a.strictMono h)
   let Q_set := fun r : Fin #(distinctGaps A) ↦ Finset.univ.filter fun q : Fin (gapMult A r) ↦
-    gapMult A r / 2 ≤ q.1
+    gapMult A r / 2 ≤ q.val
   let DomS : Finset ((r : Fin #(distinctGaps A)) × (Fin (gapMult A r) × ℝ)) :=
     S.sigma fun r ↦ Q_set r ×ˢ W r
   let Φ : ((r : Fin #(distinctGaps A)) × (Fin (gapMult A r) × ℝ)) → ℝ :=
-    fun ⟨r, qz⟩ ↦ f (a ⟨(gapElemIdx A r qz.1).1, by omega⟩) + qz.2
-  have hΦ_open : ∀ p ∈ DomS, f (a ⟨(gapElemIdx A p.1 p.2.1).1, by omega⟩) < Φ p ∧
-      Φ p < f (a ⟨(gapElemIdx A p.1 p.2.1).1 + 1, by omega⟩) := by
+    fun ⟨r, qz⟩ ↦ f (a ⟨(gapElemIdx A r qz.1).val, by omega⟩) + qz.2
+  have hΦ_open : ∀ p ∈ DomS, f (a ⟨(gapElemIdx A p.1 p.2.1).val, by omega⟩) < Φ p ∧
+      Φ p < f (a ⟨(gapElemIdx A p.1 p.2.1).val + 1, by omega⟩) := by
     rintro ⟨r, q, z⟩ hp
     simp only [DomS, mem_sigma, mem_product, Q_set, mem_filter, mem_univ, true_and] at hp
     obtain ⟨hz_pos, hz_lt⟩ := (hW r hp.1).2 z hp.2.2 q hp.2.1
@@ -660,9 +666,9 @@ private lemma card_five_sub_four_ge_of_squeezed_family
       card_le_card (image_subset_iff.mpr hΦ_mem))
   have hQ_ge : ∀ r ∈ S, τ ≤ 4 * (#(Q_set r) : ℝ) := fun r hr ↦ by
     have hpart := card_filter_add_card_filter_not
-      (p := fun q : Fin (gapMult A r) ↦ gapMult A r / 2 ≤ q.1) (s := Finset.univ)
+      (p := fun q : Fin (gapMult A r) ↦ gapMult A r / 2 ≤ q.val) (s := Finset.univ)
     rw [card_fin] at hpart
-    have hlt_c : #(Finset.univ.filter fun q : Fin (gapMult A r) ↦ ¬ gapMult A r / 2 ≤ q.1) =
+    have hlt_c : #(Finset.univ.filter fun q : Fin (gapMult A r) ↦ ¬ gapMult A r / 2 ≤ q.val) =
         gapMult A r / 2 := by simp only [not_le]; exact card_filter_val_lt (Nat.div_le_self _ 2)
     have hm_ge4 : 4 ≤ gapMult A r := by exact_mod_cast hτ4.trans (hS_lo r hr)
     exact (hS_lo r hr).trans (by exact_mod_cast (show gapMult A r ≤ 4 * #(Q_set r) by

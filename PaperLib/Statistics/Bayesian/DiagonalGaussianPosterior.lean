@@ -51,6 +51,11 @@ both unconditionally and conditionally given an auxiliary context variable $C$.
   `ProbabilityTheory.exists_bool_context_diagonalGaussianPosterior_witness`,
   `ProbabilityTheory.exists_zero_variance_diagonalGaussian_sharpness_witness`: non-vacuity and
   variance-positivity sharpness witnesses.
+
+## References
+
+* Brieuc Le roux Tardif, *Price Information Is Not Enough: Ordering and Decision Rules in
+  Storage Bidding*, arXiv:2608.08377 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,8 +129,10 @@ theorem diagonalGaussianPosteriorMean_eq_div (μ₀ : ι → ℝ) {v₀ vN : ι 
       (μ₀ i * (vN i : ℝ) + z i * (v₀ i : ℝ)) / ((v₀ i : ℝ) + (vN i : ℝ)) := by
   have hden : (v₀ i : ℝ) + (vN i : ℝ) ≠ 0 := by
     rcases hsum with h | h
-    · exact (add_pos_of_pos_of_nonneg (NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr h)) (vN i).2).ne'
-    · exact (add_pos_of_nonneg_of_pos (v₀ i).2 (NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr h))).ne'
+    · exact (add_pos_of_pos_of_nonneg (NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr h))
+      (vN i).val_nonneg).ne'
+    · exact (add_pos_of_nonneg_of_pos (v₀ i).val_nonneg (NNReal.coe_pos.mpr
+        (pos_iff_ne_zero.mpr h))).ne'
   rw [diagonalGaussianPosteriorMean_apply]
   field_simp [hden]
   ring
@@ -154,7 +161,7 @@ theorem measurable_diagonalGaussianPosteriorMean {γ : Type*} [MeasurableSpace �
   have hμi : Measurable (fun p : γ × (ι → ℝ) ↦ μ₀ p.1 i) :=
     (measurable_pi_apply i).comp (hμ₀.comp measurable_fst)
   have hvᵢ : Measurable (fun p : γ × (ι → ℝ) ↦ (v₀ p.1 i : ℝ)) :=
-    measurable_subtype_coe.comp ((measurable_pi_apply i).comp (hv₀.comp measurable_fst))
+    ((measurable_pi_apply i).comp (hv₀.comp measurable_fst)).coe_nnreal_real
   exact hμi.add ((hvᵢ.div (hvᵢ.add measurable_const)).mul
     (((measurable_pi_apply i).comp measurable_snd).sub hμi))
 

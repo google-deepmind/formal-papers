@@ -914,18 +914,19 @@ private lemma exists_subseq_tendstoUniformlyOn_Icc_of_lipschitz {a b : ℝ} {M :
       TendstoUniformlyOn (fun k ↦ γn (φ k)) γ atTop (Set.Icc a b) := by
   classical
   let f : ℕ → (Set.Icc a b) →ᵇ E := fun n ↦ BoundedContinuousFunction.mkOfCompact
-    ⟨fun t ↦ γn n t.1, (hlip n).continuousOn.comp_continuous continuous_subtype_val fun t ↦ t.2⟩
-  have heq : Equicontinuous (fun (p : Set.range f) (t : Set.Icc a b) ↦ p.1 t) := by
+    ⟨fun t ↦ γn n t.val,
+        (hlip n).continuousOn.comp_continuous continuous_subtypeVal fun t ↦ t.property⟩
+  have heq : Equicontinuous (fun (p : Set.range f) (t : Set.Icc a b) ↦ p.val t) := by
     intro t; rw [Metric.equicontinuousAt_iff]; intro ε hε
     refine ⟨ε / ((M : ℝ) + 1), by positivity, fun s hst ⟨_, n, rfl⟩ ↦ ?_⟩
-    have h1 := (lipschitzOnWith_iff_dist_le_mul.mp (hlip n)) t.1 t.2 s.1 s.2
+    have h1 := (lipschitzOnWith_iff_dist_le_mul.mp (hlip n)) t.val t.property s.val s.property
     have hpos : 0 < (M : ℝ) + 1 := by positivity
     rw [dist_comm] at hst
     exact h1.trans_lt <| (mul_le_mul_of_nonneg_right (by linarith) dist_nonneg).trans_lt <|
       (mul_lt_mul_of_pos_left hst hpos).trans_eq (by field_simp [hpos.ne'])
   have hcomp : IsCompact (closure (Set.range f)) :=
     BoundedContinuousFunction.arzela_ascoli K hK (Set.range f)
-      (by rintro _ t ⟨n, rfl⟩; exact hmem n t.1 t.2) heq
+      (by rintro _ t ⟨n, rfl⟩; exact hmem n t.val t.property) heq
   obtain ⟨f_lim, _, φ, hφ, hlim⟩ := hcomp.tendsto_subseq fun n ↦ subset_closure ⟨n, rfl⟩
   let γ : ℝ → E := fun t ↦ if ht : t ∈ Set.Icc a b then f_lim ⟨t, ht⟩ else 0
   have hunif : TendstoUniformlyOn (fun k ↦ γn (φ k)) γ atTop (Set.Icc a b) := by
@@ -1006,7 +1007,7 @@ private lemma euler_grid_norm_bound (A : E →L[ℝ] E) {sel : E → E} {R Mg a 
     calc (1 + L * hstep) ^ k
         ≤ (Real.exp (L * hstep)) ^ k :=
           pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (L * hstep)]) k
-      _ = Real.exp ((k : ℝ) * (L * hstep)) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((k : ℝ) * (L * hstep)) := by rw [← Real.exp_natCast_mul]
       _ ≤ Real.exp (L * (b - a)) := Real.exp_le_exp.mpr <| by
           calc (k : ℝ) * (L * ((b - a) / ((n : ℝ) + 1)))
               ≤ ((n : ℝ) + 1) * (L * ((b - a) / ((n : ℝ) + 1))) :=

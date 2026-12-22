@@ -4,22 +4,23 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Analysis.Normed.SubmultiplicativeRay
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # Real Vector Spaces Equipped with Definite Seminorms
 
-Defines `NormedSpace.IsDefiniteSeminorm` for point-separating seminorms and the type synonym
-`NormedSpace.WithNorm E ν` equipping a real vector space `E` with a prescribed seminorm `ν`.
-When `[IsDefiniteSeminorm ν]` holds, `WithNorm E ν` carries canonical `NormedAddCommGroup`,
-`NormedSpace ℝ`, `FiniteDimensional ℝ`, `MeasurableSpace`, `BorelSpace`, `MeasureSpace`, and
-`Measure.IsAddHaarMeasure` instances together with the continuous linear equivalence
-`WithNorm.equivCLE : WithNorm E ν ≃L[ℝ] E`.
+Defines `NormedSpace.IsDefiniteSeminorm` for point-separating seminorms (via `Seminorm.IsDefinite`)
+and the type synonym `NormedSpace.WithNorm E ν` equipping a real vector space `E` with a prescribed
+seminorm `ν`. When `[IsDefiniteSeminorm ν]` holds, `WithNorm E ν` carries canonical
+`NormedAddCommGroup`, `NormedSpace ℝ`, `FiniteDimensional ℝ`, `MeasurableSpace`, `BorelSpace`,
+`MeasureSpace`, and `Measure.IsAddHaarMeasure` instances together with the continuous linear
+equivalence `WithNorm.equivCLE : WithNorm E ν ≃L[ℝ] E`.
 
 ## Main declarations
 
-* `NormedSpace.IsDefiniteSeminorm`: typeclass asserting `ν x = 0 → x = 0`.
+* `NormedSpace.IsDefiniteSeminorm`: typeclass wrapping `Seminorm.IsDefinite ν` (`ν x = 0 → x = 0`).
 * `NormedSpace.WithNorm`: type synonym equipping `E` with the norm induced by `ν : Seminorm ℝ E`.
 * `NormedSpace.WithNorm.linearEquiv`, `NormedSpace.WithNorm.norm_eq`,
   `NormedSpace.WithNorm.dist_eq`, `NormedSpace.WithNorm.equivCLE`.
@@ -28,19 +29,24 @@ When `[IsDefiniteSeminorm ν]` holds, `WithNorm E ν` carries canonical `NormedA
   `NormedSpace.instIsDefiniteSeminormWeightedSumFinTwo`,
   `NormedSpace.weightedSumFinTwoSeminorm_diag_one`: explicit definite seminorm
   `ν(v) = |v 0 - v 1| + (1 / 10) * |v 0 + v 1|` on `Fin 2 → ℝ` with `ν ![1, 1] = 1 / 5`.
+
+## References
+
+* Emiliano Dall'Anese, *Local Safety Filters for Networked Systems via Two-Time-Scale Design*,
+  arXiv:2603.03632 (2026) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory
 
-@[expose] public section
+public section
 
 namespace NormedSpace
 
-/-- Typeclass asserting that a seminorm `ν` separates points (`ν x = 0 → x = 0`). -/
+/-- Typeclass asserting that a seminorm `ν` separates points (`Seminorm.IsDefinite ν`). -/
 class IsDefiniteSeminorm {𝕜 E : Type*} [SeminormedRing 𝕜] [AddCommGroup E] [SMul 𝕜 E]
     (ν : Seminorm 𝕜 E) : Prop where
-  /-- Point separation: `ν x = 0` implies `x = 0`. -/
-  eq_zero_of_map_zero : ∀ x : E, ν x = 0 → x = 0
+  /-- Point separation: `ν.IsDefinite` (`ν x = 0 → x = 0`). -/
+  eq_zero_of_map_zero : ν.IsDefinite
 
 /-- Type synonym equipping a real vector space `E` with a prescribed seminorm `ν : Seminorm ℝ E`.
 When `[IsDefiniteSeminorm ν]` holds, `WithNorm E ν` carries canonical `NormedAddCommGroup`,
@@ -98,7 +104,7 @@ instance : Module ℝ (WithNorm E ν) where
 end Algebraic
 
 /-- Linear equivalence between `WithNorm E ν` and `E`. -/
-def linearEquiv (E : Type*) [AddCommGroup E] [Module ℝ E] (ν : Seminorm ℝ E) :
+@[expose] def linearEquiv (E : Type*) [AddCommGroup E] [Module ℝ E] (ν : Seminorm ℝ E) :
     WithNorm E ν ≃ₗ[ℝ] E where
   toFun := WithNorm.val
   invFun := WithNorm.mk
@@ -165,7 +171,7 @@ end Normed
 
 /-- Continuous linear equivalence between `WithNorm E ν` and `E` when both carry finite-dimensional
 normed structures. -/
-noncomputable def equivCLE (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+@[expose] noncomputable def equivCLE (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] (ν : Seminorm ℝ E) [IsDefiniteSeminorm ν] :
     WithNorm E ν ≃L[ℝ] E where
   toLinearEquiv := linearEquiv E ν
@@ -183,7 +189,7 @@ noncomputable def equivCLE (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E
 end WithNorm
 
 /-- Explicit non-diagonal seminorm `ν(v) = |v 0 - v 1| + (1 / 10) * |v 0 + v 1|` on `Fin 2 → ℝ`. -/
-noncomputable def weightedSumFinTwoSeminorm : Seminorm ℝ (Fin 2 → ℝ) where
+@[expose] noncomputable def weightedSumFinTwoSeminorm : Seminorm ℝ (Fin 2 → ℝ) where
   toFun v := |v 0 - v 1| + (1 / 10 : ℝ) * |v 0 + v 1|
   map_zero' := by simp
   add_le' u v := by

@@ -34,7 +34,6 @@ from pathlib import Path
 import re
 import sys
 from typing import Any
-import unicodedata
 import urllib.parse
 
 SCHEMA_VERSION = "v0.4"
@@ -147,20 +146,16 @@ CANONICAL_AUTOMATION_METHODS: tuple[str, ...] = (
 CANONICAL_REVIEW_STATUSES: tuple[str, ...] = (
     "unchecked", "agent-reviewed", "self-assessed", "peer-reviewed", "author-verified", "other",
 )
+CANONICAL_FIDELITY_NOTE_KINDS: tuple[str, ...] = (
+    "clarification", "convention", "discrepancy", "repair",
+    "counterexample", "scope", "other",
+)
 CANONICAL_REPOSITORY_ROLES: tuple[str, ...] = ("substantive-development", "thin-wrapper")
 
-DEFAULT_PROJECT_AUTHORS: tuple[str, ...] = ("Google DeepMind",)
 DEFAULT_PROJECT_LICENSE = "Apache-2.0"
-DEFAULT_AUTOMATION_MODELS: tuple[str, ...] = ("Gemini 4",)
-DEFAULT_RELATED_FORMALIZATIONS: tuple[dict[str, str], ...] = (
-    {"id": "https://github.com/google-deepmind/formal-papers", "relationship": "builds-on"},
-    {"id": "https://github.com/leanprover-community/mathlib4", "relationship": "builds-on"},
-    {"id": "https://github.com/TauCetiProject/TauCeti", "relationship": "builds-on"},
-)
 MIN_SOURCE_YEAR = -4000  # Negative integers denote BCE years (0 is disallowed).
 MIN_ISO_DATE_YEAR = 1500
 MAX_SOURCE_YEAR = 2100
-ASSUMED_PRE_2004_CUTOFF = "2004-02-01"
 
 FORBIDDEN_INTERNAL_KEYS: frozenset[str] = frozenset({
     "main_tex", "apache2_release_eligible", "license_notes", "canonical_year_note",
@@ -210,7 +205,10 @@ _PATH_KEY_ORDERS: dict[tuple[str, ...], tuple[str, ...]] = {
         "declaration", "file", "sorry_count", "comparator_config", "literature_dependencies",
     ),
     ("status", "main_results", "[]", "literature_dependencies", "[]"): ("statement", "source"),
-    ("fidelity",): ("divergences",),
+    ("fidelity",): ("divergences", "notes"),
+    ("fidelity", "notes", "[]"): (
+        "title", "kind", "summary", "source_location", "latex_labels", "lean_decls",
+    ),
     ("review",): ("status", "reviewers", "notes"),
 }
 
@@ -310,45 +308,6 @@ def _find_mojibake(text: str) -> str | None:
 # License normalization & policy helpers
 # ---------------------------------------------------------------------------
 
-_LICENSE_CANONICAL_LOWER: dict[str, str] = {
-    lic.lower(): lic for lic in sorted(CANONICAL_KNOWN_LICENSES)
-}
-_LICENSE_ALIAS_MAP: dict[str, str] = {
-    **_LICENSE_CANONICAL_LOWER,
-    **{
-        alias: f"CC-{kind}-{ver}"
-        for kind, vers in _CC_KIND_VERSIONS
-        for ver in vers
-        for alias in (
-            f"cc {kind.lower()} {ver}",
-            f"cc {kind.lower().replace('-', ' ')} {ver}",
-            f"cc-{kind.lower()} {ver}",
-        )
-    },
-    "cc0": "CC0-1.0", "cc0 1.0": "CC0-1.0", "cc-0": "CC0-1.0", "cc-0-1.0": "CC0-1.0",
-    "cc-pd": "CC-PDDC", "cc pd": "CC-PDDC", "cc pddc": "CC-PDDC",
-    "cc public domain": "CC-PDDC", "publicdomain": "CC-PDDC",
-    "cc-pdm": "CC-PDM-1.0", "cc pdm 1.0": "CC-PDM-1.0", "pdm-1.0": "CC-PDM-1.0",
-    "apache 2.0": "Apache-2.0", "apache-2": "Apache-2.0", "apache license 2.0": "Apache-2.0",
-    "mit license": "MIT",
-    "pd": "LicenseRef-PublicDomain", "public-domain": "LicenseRef-PublicDomain",
-    "public domain": "LicenseRef-PublicDomain",
-    "arxiv-1.0": "LicenseRef-arXiv-nonexclusive-distrib-1.0",
-    "arxiv 1.0": "LicenseRef-arXiv-nonexclusive-distrib-1.0",
-    "arxiv-nonexclusive-distrib-1.0": "LicenseRef-arXiv-nonexclusive-distrib-1.0",
-    "nonexclusive-distrib-1.0": "LicenseRef-arXiv-nonexclusive-distrib-1.0",
-    "arxiv nonexclusive-distrib 1.0": "LicenseRef-arXiv-nonexclusive-distrib-1.0",
-    "arxiv-assumed-1991-2003": "LicenseRef-arXiv-assumed-1991-2003",
-    "assumed-1991-2003": "LicenseRef-arXiv-assumed-1991-2003",
-    "arxiv assumed 1991-2003": "LicenseRef-arXiv-assumed-1991-2003",
-    "arr": "LicenseRef-AllRightsReserved",
-    "all-rights-reserved": "LicenseRef-AllRightsReserved",
-    "all rights reserved": "LicenseRef-AllRightsReserved",
-    "proprietary": "LicenseRef-AllRightsReserved",
-    "unknown-unverified": "LicenseRef-AllRightsReserved",
-}
-
-
 def _normalize_url_host_path(raw: str) -> str:
   if not (cleaned := raw.strip()):
     return ""
@@ -367,6 +326,7 @@ def _normalize_url_host_path(raw: str) -> str:
   return f"{host}/{norm_path}" if norm_path else host
 
 
+_LICENSE_CANONICAL_LOWER: dict[str, str] = {spdx.lower(): spdx for spdx in CANONICAL_KNOWN_LICENSES}
 _LICENSE_URL_PATH_MAP: dict[str, str] = {
     **{_normalize_url_host_path(url): spdx for spdx, url in CANONICAL_LICENSE_URLS.items()},
     "opensource.org/license/bsd-2-clause": "BSD-2-Clause",
@@ -381,58 +341,43 @@ _LICENSE_URL_PATH_MAP: dict[str, str] = {
     "opensource.org/license/mit": "MIT",
     "mit-license.org": "MIT",
 }
+_ARXIV_SOURCE_URL_OR_ID_RE = re.compile(
+    r"(?i)^(?:arxiv:|https?://(?:(?:www|export)\.)?arxiv\.org/(?:abs|pdf|e-print|html|src)/)"
+    r"([0-9]{4}\.[0-9]{4,5}|[a-z-]+(?:\.[a-z]{2})?/[0-9]{7})(v[0-9]+)?(?:\.pdf)?/?$"
+)
+_ARXIV_VER_ONLY_RE = re.compile(r"^[vV]([1-9][0-9]*)$")
 
 
-def _match_single_license_token(raw: str) -> str | None:
-  if not (cleaned := _collapse_ws(raw)):
-    return None
-  if hit := _LICENSE_ALIAS_MAP.get(cleaned.lower()):
-    return hit
-  hp = _normalize_url_host_path(cleaned)
+def _extract_source_arxiv(src: Mapping[str, Any]) -> tuple[str, str, bool]:
+  """Returns `(arxiv_id, arxiv_version, is_arxiv)` from a `formalization.yaml` source mapping."""
+  aid = ""
+  ver = ""
+  raw_ver = str(src.get("arxiv_version") or "").strip()
+  if m_v := _ARXIV_VER_ONLY_RE.fullmatch(raw_ver):
+    ver = f"v{m_v.group(1)}"
+  raw_ax = re.sub(r"(?i)^arxiv:", "", str(src.get("arxiv") or "").strip())
+  if raw_ax:
+    if m_av := re.search(r"([vV][1-9][0-9]*)$", raw_ax):
+      ver = ver or m_av.group(1).lower()
+      raw_ax = raw_ax[: m_av.start()]
+    aid = raw_ax
+  for field in ("url", "id"):
+    val = str(src.get(field) or "").strip()
+    if m_u := _ARXIV_SOURCE_URL_OR_ID_RE.fullmatch(val):
+      aid = aid or m_u.group(1)
+      if m_u.group(2) and _ARXIV_VERSION_RE.match(m_u.group(2).lower()) and not ver:
+        ver = m_u.group(2).lower()
+  cat = str(src.get("source_category") or "").strip().lower()
+  return aid, ver, bool(aid or ver or cat == "arxiv")
+
+
+def _match_license_url(raw: str) -> str | None:
+  hp = _normalize_url_host_path(raw)
   if hit := _LICENSE_URL_PATH_MAP.get(hp):
     return hit
   if hp.startswith("spdx.org/licenses/"):
     return _LICENSE_CANONICAL_LOWER.get(hp.removeprefix("spdx.org/licenses/"))
   return None
-
-
-def normalize_license_to_v04(
-    raw_license: str = "",
-    license_url: str = "",
-    submitted_date: str = "",
-    year: int | None = None,
-) -> str:
-  """Maps a license URL, SPDX ID, or legacy label to a canonical `v0.4` value."""
-  lic_raw, url_raw = (raw_license or "").strip(), (license_url or "").strip()
-  from_lic = _match_single_license_token(lic_raw) if lic_raw else None
-  from_url = _match_single_license_token(url_raw) if url_raw else None
-  if from_lic and from_url and from_lic != from_url:
-    raise FormalizationYamlError(
-        f"Conflicting license {lic_raw!r} ({from_lic}) and license_url {url_raw!r} ({from_url})."
-    )
-  if resolved := (from_lic or from_url):
-    return resolved
-  if not lic_raw and not url_raw:
-    sd = (submitted_date or "").strip()
-    if (_ISO_DATE_RE.match(sd) and "1991-01-01" <= sd < ASSUMED_PRE_2004_CUTOFF) or (
-        _is_strict_int(year) and year is not None and 1991 <= year <= 2003
-    ):
-      return "LicenseRef-arXiv-assumed-1991-2003"
-    raise FormalizationYamlError(
-        "Missing source license (provide a canonical v0.4 license or license_url)."
-    )
-  raise FormalizationYamlError(
-      f"Unrecognized or non-canonical source license: raw_license={lic_raw!r}, "
-      f"license_url={url_raw!r}. Allowed values: {', '.join(CANONICAL_SOURCE_LICENSES)}."
-  )
-
-
-def canonical_license_url_for_v04(spdx: str, raw_license_url: str = "") -> str:
-  """Returns canonical `https://` license URL for `spdx` (or `''` when none exists)."""
-  if url := CANONICAL_LICENSE_URLS.get(spdx):
-    return url
-  cleaned = (raw_license_url or "").strip()
-  return cleaned if _HTTP_URL_RE.match(cleaned) else ""
 
 
 def is_allowed_source_license(spdx: str) -> bool:
@@ -496,187 +441,6 @@ def validate_public_domain_source_entry(
 
 
 # ---------------------------------------------------------------------------
-# TeX accent decoding & author array parser
-# ---------------------------------------------------------------------------
-
-_TEX_COMBINING_ACCENTS: dict[str, str] = {
-    "'": "\u0301", "`": "\u0300", "^": "\u0302", '"': "\u0308", "~": "\u0303",
-    "=": "\u0304", ".": "\u0307", "u": "\u0306", "v": "\u030c", "H": "\u030b",
-    "c": "\u0327", "k": "\u0328", "r": "\u030a", "d": "\u0323", "b": "\u0331",
-}
-_TEX_NAMED_SYMBOLS: dict[str, str] = {
-    "l": "ł", "L": "Ł", "o": "ø", "O": "Ø", "aa": "å", "AA": "Å",
-    "ae": "æ", "AE": "Æ", "oe": "œ", "OE": "Œ", "ss": "ß", "SS": "ẞ",
-    "dj": "đ", "DJ": "Đ", "dh": "ð", "DH": "Ð", "ng": "ŋ", "NG": "Ŋ",
-    "th": "þ", "TH": "Þ", "i": "ı", "j": "ȷ",
-}
-_TEX_ACCENT_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
-    re.compile(p)
-    for p in (
-        r"\{\\(['`^\"~=.]|[uvHckrdb])\s*\{\s*\\?([A-Za-z])\s*\}\}",
-        r"\{\\(['`^\"~=.])\\?([A-Za-z])\}",
-        r"\{\\([uvHckrdb])\s+\\?([A-Za-z])\}",
-        r"\\(['`^\"~=.]|[uvHckrdb])\s*\{\s*\\?([A-Za-z])\s*\}",
-        r"\\(['`^\"~=.])\\?([A-Za-z])",
-        r"\\([uvHckrdb])\s+\\?([A-Za-z])",
-    )
-)
-_TEX_SYM_ALT = "aa|AA|ae|AE|oe|OE|ss|SS|dj|DJ|dh|DH|ng|NG|th|TH|[lLoOij]"
-_TEX_BRACED_SYM_RE = re.compile(rf"\{{\\({_TEX_SYM_ALT})\s*\}}")
-_TEX_EMPTY_ARG_SYM_RE = re.compile(rf"\\({_TEX_SYM_ALT})(?:\{{\}}|(?=\s|[^A-Za-z]))")
-
-
-def _replace_tex_accent(m: re.Match[str]) -> str:
-  raw, cmd, ch = m.group(0), m.group(1), m.group(2)
-  if f"\\{ch}" in raw and ch not in ("i", "j"):
-    return raw
-  return unicodedata.normalize("NFC", ch + _TEX_COMBINING_ACCENTS[cmd])
-
-
-def decode_tex_accents(text: str, *, strip_protective_braces: bool = True) -> str:
-  """Decodes LaTeX diacritic/letter macros into clean NFC UTF-8."""
-  if not text:
-    return ""
-  s = text
-  for pat in _TEX_ACCENT_PATTERNS:
-    s = pat.sub(_replace_tex_accent, s)
-  s = _TEX_BRACED_SYM_RE.sub(lambda m: _TEX_NAMED_SYMBOLS[m.group(1)], s)
-  if "$" not in s:
-    s = _TEX_EMPTY_ARG_SYM_RE.sub(lambda m: _TEX_NAMED_SYMBOLS[m.group(1)], s)
-    s = s.replace("\\&", "&")
-    if strip_protective_braces:
-      s = re.sub(r"\{([^{}\\]+)\}", r"\1", s)
-    if "http" not in s:
-      s = s.replace("~", " ")
-  return unicodedata.normalize("NFC", _collapse_ws(s))
-
-
-_ATOM_AUTHOR_NAME_RE = re.compile(
-    r"<(?:[a-zA-Z0-9_]+:)?author\b[^>]*>[\s\S]*?"
-    r"<(?:[a-zA-Z0-9_]+:)?name\b[^>]*>([\s\S]*?)</(?:[a-zA-Z0-9_]+:)?name>"
-    r"[\s\S]*?</(?:[a-zA-Z0-9_]+:)?author>",
-    re.IGNORECASE,
-)
-_NAME_SUFFIX_RE = re.compile(
-    r"^(?:Jr\.?|Sr\.?|II|III|IV|V|Ph\.?D\.?|M\.?D\.?|FRS)$", re.IGNORECASE
-)
-_COLLAB_COLON_RE = re.compile(
-    r"^[^:]{2,80}\b(?:collaboration|consortium|group|team)\s*:\s*(.+)$", re.IGNORECASE
-)
-
-
-def _split_top_level(text: str, sep: str) -> list[str]:
-  """Splits `text` on `sep` only outside balanced `(...)` and `{...}`."""
-  out: list[str] = []
-  paren = brace = start = i = 0
-  n, m = len(text), len(sep)
-  while i < n:
-    ch = text[i]
-    if ch == "(":
-      paren += 1
-    elif ch == ")" and paren:
-      paren -= 1
-    elif ch == "{":
-      brace += 1
-    elif ch == "}" and brace:
-      brace -= 1
-    elif not paren and not brace and text.startswith(sep, i):
-      out.append(text[start:i])
-      i += m
-      start = i
-      continue
-    i += 1
-  out.append(text[start:])
-  return out
-
-
-def _normalize_double_comma_suffix(name: str) -> str:
-  if name.count(",") == 2:
-    p0, p1, p2 = (p.strip() for p in name.split(","))
-    if p0 and p1 and p2 and _NAME_SUFFIX_RE.match(p1):
-      return f"{p2} {p0}, {p1}"
-  return name
-
-
-def _clean_single_author_name(raw: str) -> str:
-  s = re.sub(r"\\thanks\{[^{}]*\}|\\footnotemark(?:\[[^\]]*\])?|\$\s*\^\{?[^{}$]*\}?\s*\$", "", raw.strip())
-  while (m := re.search(r"\s*\([^()]*\)\s*$", s)) and (prefix := s[: m.start()].strip()):
-    s = prefix
-  s = _normalize_double_comma_suffix(decode_tex_accents(s, strip_protective_braces=True))
-  if s.count(",") == 1:
-    left, right = (p.strip() for p in s.split(",", 1))
-    if left and right and not _NAME_SUFFIX_RE.match(right):
-      s = f"{right} {left}"
-  s = re.sub(r"^(?:and|&)\s+|\s+(?:and|&)$", "", s, flags=re.IGNORECASE)
-  return _collapse_ws(s).strip(";, ")
-
-
-def split_authors_to_list(raw_authors: str | Sequence[str]) -> list[str]:
-  """Parses sequence, Atom XML, BibTeX, LaTeX `\\and`, or comma author lists."""
-  if isinstance(raw_authors, (list, tuple)):
-    out: list[str] = []
-    for item in raw_authors:
-      if not isinstance(item, str):
-        raise FormalizationYamlError(f"Author entry must be a string, got {type(item).__name__}.")
-      if c := _normalize_double_comma_suffix(decode_tex_accents(item, strip_protective_braces=True)):
-        out.append(c)
-    return out
-  if not isinstance(raw_authors, str):
-    raise FormalizationYamlError(f"Unsupported authors input type: {type(raw_authors).__name__}.")
-  if not (text := raw_authors.strip()):
-    return []
-
-  if atom_hits := _ATOM_AUTHOR_NAME_RE.findall(text):
-    return [
-        nm
-        for h in atom_hits
-        if (nm := _clean_single_author_name(html.unescape(re.sub(r"<[^>]+>", "", h))))
-    ]
-
-  if (m_col := _COLLAB_COLON_RE.match(text)) and m_col.group(1).strip():
-    text = m_col.group(1).strip()
-  text = _collapse_ws(re.sub(r"\\and\b", " and ", text))
-
-  if len(semi := [p.strip() for p in _split_top_level(text, ";") if p.strip()]) >= 2:
-    return [c for p in semi if (c := _clean_single_author_name(p))]
-
-  and_parts = [p.strip() for p in _split_top_level(text, " and ") if p.strip()]
-  if len(and_parts) >= 2 and not any(p.endswith(",") for p in and_parts[:-1]):
-    splits = [_split_top_level(p, ",") for p in and_parts]
-    looks_bibtex = all(
-        len(cs) <= 2 or (len(cs) == 3 and bool(_NAME_SUFFIX_RE.match(cs[1].strip())))
-        for cs in splits
-    )
-    if (
-        looks_bibtex
-        and len(splits[0]) == 2
-        and "," not in and_parts[-1]
-        and len(splits[0][0].split()) >= 2
-        and len(splits[0][1].split()) >= 2
-        and not _NAME_SUFFIX_RE.match(splits[0][1].strip())
-    ):
-      looks_bibtex = False
-    if looks_bibtex:
-      return [c for p in and_parts if (c := _clean_single_author_name(p))]
-
-  chunks: list[str] = []
-  for raw_seg in _split_top_level(text, ","):
-    if not (seg := raw_seg.strip()):
-      continue
-    for idx, sa in enumerate(s.strip() for s in _split_top_level(seg, " and ") if s.strip()):
-      if idx == 0 and chunks and _NAME_SUFFIX_RE.match(sa):
-        chunks[-1] = f"{chunks[-1]}, {sa}"
-      else:
-        chunks.append(sa)
-  return [
-      c
-      for chunk in chunks
-      if (c := _clean_single_author_name(chunk))
-      and not re.match(r"^et\.?\s+al\.?$", c, re.IGNORECASE)
-  ]
-
-
-# ---------------------------------------------------------------------------
 # Stdlib YAML 1.2 subset parser & canonical deterministic YAML emitter
 # ---------------------------------------------------------------------------
 
@@ -690,12 +454,6 @@ _YAML_INT_RE = re.compile(r"^-?(?:0|[1-9][0-9]*)$")
 _YAML_FLOAT_RE = re.compile(
     r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+(?:[eE][+-]?[0-9]+)?|[eE][+-]?[0-9]+)$"
 )
-_YAML_SAFE_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
-_YAML_RESERVED_KEYS: frozenset[str] = frozenset({"true", "false", "null", "yes", "no", "on", "off"})
-_YAML_OUT_ESCAPES: dict[str, str] = {
-    "\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t",
-}
-
 
 def _fold_flow_newlines(s: str, i: int, out: list[str]) -> int:
   while out and out[-1] in (" ", "\t"):
@@ -1189,115 +947,6 @@ def load_formalization_yaml_file(path: Path) -> dict[str, Any]:
   return load_formalization_yaml(path.read_bytes())
 
 
-def _quote_yaml_str(value: str) -> str:
-  parts = ['"']
-  for ch in value:
-    if esc := _YAML_OUT_ESCAPES.get(ch):
-      parts.append(esc)
-    elif (c := ord(ch)) < 0x20 or 0x7F <= c <= 0x9F or c in (0x2028, 0x2029, 0xFEFF):
-      parts.append(f"\\x{c:02x}" if c <= 0xFF else f"\\u{c:04x}")
-    else:
-      parts.append(ch)
-  parts.append('"')
-  return "".join(parts)
-
-
-def _format_yaml_key(key: str) -> str:
-  if _YAML_SAFE_KEY_RE.match(key) and key.lower() not in _YAML_RESERVED_KEYS:
-    return key
-  return _quote_yaml_str(key)
-
-
-def _ordered_keys(mapping: Mapping[str, Any], preferred: Sequence[str]) -> list[str]:
-  pref_set = set(preferred)
-  return [k for k in preferred if k in mapping] + sorted(k for k in mapping if k not in pref_set)
-
-
-def _format_yaml_scalar(value: Any) -> str:
-  if value is None:
-    return "null"
-  if isinstance(value, bool):
-    return "true" if value else "false"
-  if isinstance(value, int):
-    return str(value)
-  if isinstance(value, float):
-    if value != value or value in (float("inf"), float("-inf")):
-      raise FormalizationYamlError(f"Non-finite float {value!r} not supported.")
-    return repr(value)
-  if isinstance(value, str):
-    return _quote_yaml_str(value)
-  raise FormalizationYamlError(f"Unsupported YAML value type {type(value).__name__}.")
-
-
-def _emit_kv(
-    prefix: str, key: Any, val: Any, child_indent: int, path: tuple[str, ...], out: list[str]
-) -> None:
-  if not isinstance(key, str):
-    raise FormalizationYamlError(f"YAML mapping keys must be strings, got {type(key).__name__}.")
-  fk = _format_yaml_key(key)
-  if isinstance(val, Mapping):
-    out.append(f"{prefix}{fk}:" + ("" if val else " {}"))
-    if val:
-      _emit_yaml(val, child_indent, path, out)
-  elif isinstance(val, (list, tuple)):
-    out.append(f"{prefix}{fk}:" + ("" if val else " []"))
-    if val:
-      _emit_yaml(list(val), child_indent, path, out)
-  else:
-    out.append(f"{prefix}{fk}: {_format_yaml_scalar(val)}")
-
-
-def _emit_yaml(node: Any, indent: int, path: tuple[str, ...], out: list[str]) -> None:
-  pad = " " * indent
-  if isinstance(node, Mapping):
-    if not (keys := _ordered_keys(node, _PATH_KEY_ORDERS.get(path, ()))) :
-      out.append(f"{pad}{{}}")
-      return
-    for idx, k in enumerate(keys):
-      if not path and idx:
-        out.append("")
-      _emit_kv(pad, k, node[k], indent + 2, (*path, k), out)
-  elif isinstance(node, (list, tuple)):
-    if not node:
-      out.append(f"{pad}[]")
-      return
-    item_path = (*path, "[]")
-    for item in node:
-      if isinstance(item, Mapping):
-        if not (keys := _ordered_keys(item, _PATH_KEY_ORDERS.get(item_path, ()))) :
-          out.append(f"{pad}- {{}}")
-        for idx, k in enumerate(keys):
-          _emit_kv(f"{pad}{'- ' if idx == 0 else '  '}", k, item[k], indent + 4, (*item_path, k), out)
-      elif isinstance(item, (list, tuple)):
-        out.append(f"{pad}-" + ("" if item else " []"))
-        if item:
-          _emit_yaml(list(item), indent + 2, item_path, out)
-      else:
-        out.append(f"{pad}- {_format_yaml_scalar(item)}")
-  else:
-    out.append(f"{pad}{_format_yaml_scalar(node)}")
-
-
-def dump_formalization_yaml(
-    data: Mapping[str, Any],
-    *,
-    validate: bool = True,
-    require_landed_clean: bool = False,
-) -> str:
-  """Serializes `data` into canonical deterministic UTF-8 `formalization.yaml`."""
-  if not isinstance(data, Mapping):
-    raise FormalizationYamlError("formalization.yaml root must be a mapping.")
-  if validate and (
-      errs := validate_formalization_yaml(data, require_landed_clean=require_landed_clean)
-  ):
-    raise FormalizationYamlError(
-        "Refusing to emit invalid formalization.yaml:\n  - " + "\n  - ".join(errs)
-    )
-  lines = [f"# yaml-language-server: $schema={UPSTREAM_DISPATCHER_SCHEMA_URL}", ""]
-  _emit_yaml(data, 0, (), lines)
-  return "\n".join(lines) + "\n"
-
-
 # ---------------------------------------------------------------------------
 # Official `v0.4.schema.json` Draft-07 validator
 # ---------------------------------------------------------------------------
@@ -1771,7 +1420,7 @@ def validate_formalization_yaml(
 
     opt_url(src, "url", sp)
     if opt_url(src, "license_url", sp) and valid_lic:
-      if (mapped := _match_single_license_token(src["license_url"])) and mapped != lic:
+      if (mapped := _match_license_url(src["license_url"])) and mapped != lic:
         errs.append(
             f"{sp}.license_url: URL {src['license_url']!r} maps to `{mapped}`, "
             f"conflicting with license `{lic}`."
@@ -1791,11 +1440,7 @@ def validate_formalization_yaml(
     src_rel_norm = str(src.get("relationship") or "").strip().lower()
     src_id_str = src["id"].strip() if isinstance(src.get("id"), str) else ""
     src_url_str = src["url"].strip() if isinstance(src.get("url"), str) else ""
-    id_ax_m = (
-        _ARXIV_SOURCE_URL_OR_ID_RE.fullmatch(src_id_str)
-        if src_id_str.lower().startswith("arxiv:")
-        else None
-    )
+    id_ax_m = _ARXIV_SOURCE_URL_OR_ID_RE.fullmatch(src_id_str) if src_id_str else None
     url_ax_m = (
         _ARXIV_SOURCE_URL_OR_ID_RE.fullmatch(src_url_str)
         if src_url_str.lower().startswith(("http://", "https://"))
@@ -1807,19 +1452,16 @@ def validate_formalization_yaml(
         or id_ax_m is not None
         or url_ax_m is not None
     )
-    if is_arxiv_entry and src_rel_norm != "background":
-      if "arxiv_version" not in src:
+    if is_arxiv_entry:
+      if src_rel_norm != "background" and "arxiv_version" not in src:
         errs.append(
             f"{sp}.arxiv_version: required for arXiv sources (matching `v<N>`, e.g. 'v1')."
         )
-      elif isinstance(src["arxiv_version"], str) and _ARXIV_VERSION_RE.match(src["arxiv_version"]):
-        pinned_av = src["arxiv_version"]
-        for field_k, ax_m in (("id", id_ax_m), ("url", url_ax_m)):
-          if ax_m is not None and ax_m.group(2) and ax_m.group(2).lower() != pinned_av:
-            errs.append(
-                f"{sp}.{field_k}: explicit arXiv version {ax_m.group(2).lower()!r} "
-                f"conflicts with {sp}.arxiv_version {pinned_av!r}."
-            )
+      errs.extend(
+          _check_source_arxiv_version_consistency(
+              src, sp, check_arxiv_version_format=False
+          )
+      )
 
     for df in ("submitted_date", "updated_date"):
       if df in src and (not isinstance(src[df], str) or not _is_valid_iso_date(src[df])):
@@ -1936,6 +1578,42 @@ def validate_formalization_yaml(
   if isinstance(fid := data.get("fidelity"), Mapping):
     closed(fid, ("fidelity",), "$.fidelity")
     opt_str(fid, "divergences", "$.fidelity")
+    if "notes" in fid:
+      fnotes = fid["notes"]
+      if not isinstance(fnotes, list):
+        errs.append("$.fidelity.notes: TYPE_ERROR: expected a list of structured note objects.")
+      else:
+        for n_idx, note in enumerate(fnotes):
+          np = f"$.fidelity.notes[{n_idx}]"
+          if not isinstance(note, Mapping):
+            errs.append(f"{np}: TYPE_ERROR: expected a mapping.")
+            continue
+          closed(note, ("fidelity", "notes", "[]"), np)
+          req_str(note, "title", np)
+          req_str(note, "summary", np)
+          if "kind" in note:
+            check_enum(note, "kind", CANONICAL_FIDELITY_NOTE_KINDS, np, required=True)
+          opt_str(note, "source_location", np)
+          if "latex_labels" in note:
+            labels = _check_str_list(note["latex_labels"], f"{np}.latex_labels", errs)
+            seen_labels: set[str] = set()
+            for l_idx, lbl in enumerate(labels):
+              if lbl in seen_labels:
+                errs.append(f"{np}.latex_labels[{l_idx}]: duplicate label {lbl!r}.")
+              else:
+                seen_labels.add(lbl)
+          if "lean_decls" in note:
+            decls = _check_str_list(note["lean_decls"], f"{np}.lean_decls", errs)
+            seen_decls: set[str] = set()
+            for d_idx, decl in enumerate(decls):
+              if any(ch.isspace() for ch in decl):
+                errs.append(
+                    f"{np}.lean_decls[{d_idx}]: Lean declaration name must not contain whitespace ({decl!r})."
+                )
+              elif decl in seen_decls:
+                errs.append(f"{np}.lean_decls[{d_idx}]: duplicate declaration {decl!r}.")
+              else:
+                seen_decls.add(decl)
 
   if isinstance(rev := data.get("review"), Mapping):
     closed(rev, ("review",), "$.review")
@@ -1992,16 +1670,26 @@ def check_paper_manifest_lean_sync(
   import lean_source  # noqa: PLC0415
 
   sorry_count = 0
+  hits: list[str] = []
   for fpath in lean_files:
     try:
       text = fpath.read_text(encoding="utf-8", errors="replace")
     except OSError:
       continue
-    sorry_count += len(_SORRY_TOKEN_RE.findall(lean_source.strip_comments_and_strings(text)))
+    stripped = lean_source.strip_comments_and_strings(text)
+    rel_lean = fpath.relative_to(repo_root).as_posix()
+    for lineno, line in enumerate(stripped.splitlines(), start=1):
+      n_hits = len(_SORRY_TOKEN_RE.findall(line))
+      if n_hits:
+        sorry_count += n_hits
+        hits.append(f"{rel_lean}:{lineno}")
   if sorry_count > 0:
+    shown = ", ".join(hits[:10])
+    more = f" (+{len(hits) - 10} more line(s))" if len(hits) > 10 else ""
     return [
         f"{fyaml_rel}: SORRY_COUNT_MISMATCH: claims `sorry_count: 0`, "
-        f"but Lean source scan found {sorry_count} `sorry`/`admit` token(s)."
+        f"but Lean source scan found {sorry_count} `sorry`/`admit` token(s) "
+        f"at {shown}{more}."
     ]
   return []
 
@@ -2030,6 +1718,7 @@ def validate_formalization_yaml_file(
     require_intake_license: bool = False,
     repo_root: Path | None = None,
     is_root: bool | None = None,
+    check_version_parity: bool = True,
 ) -> tuple[dict[str, Any] | None, list[str]]:
   """Reads, parses, and validates a `formalization.yaml` file on disk."""
   try:
@@ -2071,551 +1760,528 @@ def validate_formalization_yaml_file(
         ):
           if pe not in errs:
             errs.append(pe)
+  has_pkg_context = (
+      in_papers
+      or in_standalone_pkg
+      or (
+          not eff_root
+          and not (resolved.parent / "PaperLib").is_dir()
+          and not (resolved.parent / "PaperLib.lean").is_file()
+          and (resolved.parent / "README.md").is_file()
+      )
+  )
+  if has_pkg_context:
+    pkg_dir = resolved.parent
+    yaml_lbl = f"Papers/{pkg_slug}/{FORMALIZATION_YAML_FILENAME}" if in_papers else FORMALIZATION_YAML_FILENAME
+    readme_lbl = f"Papers/{pkg_slug}/README.md" if in_papers else "README.md"
+    if check_version_parity:
+      lean_pfx = f"Papers/{pkg_slug}/" if in_papers else ""
+      errs.extend(
+          check_package_arxiv_version_parity(
+              pkg_dir,
+              data=data,
+              yaml_label=yaml_lbl,
+              readme_label=readme_lbl,
+              lean_label_prefix=lean_pfx,
+              check_yaml_internal=False,
+          )
+      )
+    errs.extend(
+        _check_fidelity_readme_anchors(pkg_dir, data, yaml_label=yaml_lbl, readme_label=readme_lbl)
+    )
   if not errs and repo_root is not None and (in_papers or in_standalone_pkg):
     errs.extend(check_paper_manifest_lean_sync(repo_root.resolve(), pkg_slug, data=data))
   return data, errs
 
 
-def _author_surnames(authors: Sequence[str]) -> list[str]:
-  out: list[str] = []
-  for au in authors:
-    cleaned = re.sub(r",?\s*(?:Jr\.?|Sr\.?|II|III|IV|V)$", "", au.strip(), flags=re.IGNORECASE)
-    parts = [t for p in cleaned.split() if (t := p.strip(".,;:()[]{}"))]
-    if parts and len(parts[-1]) >= 2:
-      out.append(parts[-1].lower())
-  return out
+_README_HEADING_RE = re.compile(r"^[ ]{0,3}#{1,6}[ \t]+(.+?)[ \t]*$")
+_README_ANCHOR_REF_RE = re.compile(r"\bREADME\.md#([A-Za-z0-9][A-Za-z0-9_-]*)")
 
 
-def check_readme_cc_attribution_from_yaml(
-    readme_text: str, yaml_data: Mapping[str, Any], *, slug: str = "<slug>"
+def _github_heading_anchors(readme_text: str) -> set[str]:
+  """Returns GitHub-style heading anchor slugs for ATX headings outside fenced blocks."""
+  anchors: set[str] = set()
+  seen: dict[str, int] = {}
+  in_fence = False
+  fence_char = ""
+  for line in readme_text.splitlines():
+    stripped = line.lstrip(" ")
+    if stripped.startswith(("```", "~~~")) and len(line) - len(stripped) <= 3:
+      ch = stripped[0]
+      if not in_fence:
+        in_fence, fence_char = True, ch
+      elif ch == fence_char:
+        in_fence = False
+      continue
+    if in_fence:
+      continue
+    m = _README_HEADING_RE.match(line)
+    if not m:
+      continue
+    heading = re.sub(r"[ \t]+#+[ \t]*$", "", m.group(1))
+    heading = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", heading)
+    heading = heading.replace("`", "").strip().lower()
+    slug = "".join(
+        "-" if c == " " else c
+        for c in heading
+        if c.isalnum() or c in (" ", "-", "_")
+    )
+    if not slug:
+      continue
+    count = seen.get(slug, 0)
+    seen[slug] = count + 1
+    anchors.add(slug if count == 0 else f"{slug}-{count}")
+  return anchors
+
+
+def _check_fidelity_readme_anchors(
+    pkg_dir: Path, data: Mapping[str, Any], *, yaml_label: str, readme_label: str
 ) -> list[str]:
-  """Cross-checks `Papers/<slug>/README.md` attribution against `CC-BY(-SA)` `sources[]`."""
-  if not isinstance(sources := yaml_data.get("sources"), list):
+  fid = data.get("fidelity")
+  if not isinstance(fid, Mapping):
     return []
-  lower = readme_text.lower()
+  checks: list[tuple[str, str]] = []
+  divs = fid.get("divergences")
+  if isinstance(divs, str):
+    checks.append(("$.fidelity.divergences", divs))
+  fnotes = fid.get("notes")
+  if isinstance(fnotes, list):
+    for n_idx, note in enumerate(fnotes):
+      if isinstance(note, Mapping):
+        for nk in ("title", "summary", "source_location"):
+          if isinstance(note.get(nk), str):
+            checks.append((f"$.fidelity.notes[{n_idx}].{nk}", note[nk]))
+  if not any(_README_ANCHOR_REF_RE.search(txt) for _, txt in checks):
+    return []
+  readme_path = pkg_dir / "README.md"
+  if not readme_path.is_file():
+    return []
+  anchors = _github_heading_anchors(readme_path.read_text(encoding="utf-8", errors="replace"))
   errs: list[str] = []
-  for src in sources:
-    if not isinstance(src, Mapping):
-      continue
-    lic = src.get("license")
-    if (
-        not isinstance(lic, str)
-        or not requires_cc_attribution(lic)
-        or is_non_commercial_license(lic)
-        or "-ND-" in lic
-    ):
-      continue
-    canon_url = CANONICAL_LICENSE_URLS[lic]
-    missing: list[str] = []
-    if _normalize_url_host_path(canon_url) not in lower:
-      missing.append(f"license URL `{canon_url}`")
-
-    arxiv_id = str(src.get("arxiv") or "").strip()
-    doi = str(src.get("doi") or "").strip()
-    src_url = str(src.get("url") or "").strip()
-    if arxiv_id:
-      if f"arxiv.org/abs/{arxiv_id.lower()}" not in lower:
-        missing.append(f"source URL `https://arxiv.org/abs/{arxiv_id}`")
-    elif doi:
-      if doi.lower() not in lower and (not src_url or src_url.lower() not in lower):
-        missing.append(f"source DOI/URL `https://doi.org/{doi}`")
-    elif src_url:
-      url_hp = _normalize_url_host_path(src_url)
-      if src_url.lower() not in lower and (not url_hp or url_hp not in lower):
-        missing.append(f"source URL `{src_url}`")
-
-    if isinstance(authors := src.get("authors"), list):
-      str_authors = [a for a in authors if _is_nonempty_str(a)]
-      if (
-          str_authors
-          and not any(a.lower() in lower for a in str_authors)
-          and not any(sn in lower for sn in _author_surnames(str_authors))
-      ):
-        missing.append(f"author attribution (`{str_authors[0]}`)")
-
-    for pat, msg in (
-        (r"copyright|©|\(c\)", "copyright notice (`Copyright (c) <year> ...`)"),
-        (
-            r"without\s+warrant|disclaimer\s+of\s+warrant",
-            "disclaimer-of-warranties reference (`provided without warranties`)",
-        ),
-        (
-            r"\badapt(?:ed|ation)\b|\bmodif(?:ied|ications?)\b",
-            "modification/adaptation notice (`adapted` / `Modifications:`)",
-        ),
-        (r"endorsement", "non-endorsement notice (`no endorsement ... is implied`)"),
-    ):
-      if not re.search(pat, lower):
-        missing.append(msg)
-    if requires_cc_share_alike(lic) and not re.search(r"share[\s-]?alike", lower):
-      missing.append("ShareAlike notice (`ShareAlike`)")
-
-    if missing:
-      label = re.sub(r"^CC-(BY(?:-SA)?)-", r"CC \1 ", lic)
-      errs.append(
-          f"source paper is licensed under {label} (requires attribution per "
-          f"`Papers/{slug}/formalization.yaml`), missing: {', '.join(missing)}. "
-          f"Fix: run `python3 scripts/prepare_source.py --slug {slug} --offline "
-          "--print-attribution` and paste the block."
-      )
+  for field_path, txt in checks:
+    for frag in dict.fromkeys(_README_ANCHOR_REF_RE.findall(txt)):
+      if frag.lower() not in anchors:
+        errs.append(
+            f"{yaml_label}: {field_path}: BROKEN_README_ANCHOR: "
+            f"`README.md#{frag}` does not match any heading in `{readme_label}`."
+        )
   return errs
 
 
 # ---------------------------------------------------------------------------
-# Canonical `v0.4` record builder & re-run merger
+# arXiv `v<N>` revision parity checks (`formalization.yaml` / `README.md` / `.lean`)
 # ---------------------------------------------------------------------------
 
-
-def _infer_year(
-    *,
-    year: int | None = None,
-    submitted_date: str = "",
-    updated_date: str = "",
-    arxiv_id: str = "",
-) -> int | None:
-  if _is_strict_int(year) and year is not None and year != 0 and MIN_SOURCE_YEAR <= year <= MAX_SOURCE_YEAR:
-    return year
-  for dt_str in (submitted_date, updated_date):
-    if (m := re.match(r"^(\d{4})\b", (dt_str or "").strip())) and (
-        MIN_ISO_DATE_YEAR <= (yr := int(m.group(1))) <= MAX_SOURCE_YEAR
-    ):
-      return yr
-  aid = re.sub(r"v\d+$", "", (arxiv_id or "").strip(), flags=re.IGNORECASE)
-  if (m := re.match(r"^(\d{2})(\d{2})\.\d{4,5}$", aid)) and 1 <= int(m.group(2)) <= 12:
-    yy = int(m.group(1))
-    return 2000 + yy if yy < 90 else 1900 + yy
-  if (m := re.match(r"^[a-z-]+(?:\.[A-Za-z]{2})?/(\d{2})(\d{2})\d{3}$", aid)) and (
-      1 <= int(m.group(2)) <= 12
-  ):
-    yy = int(m.group(1))
-    return 1900 + yy if yy >= 91 else 2000 + yy
-  return None
-
-
-def _default_project_description(title: str, source_id: str) -> str:
-  return f'Lean 4 formalization of "{_collapse_ws(title)}" ({source_id}).'
-
-
-def build_formalization_record(
-    *,
-    slug: str, title: str, authors: str | Sequence[str],
-    raw_license: str = "", license_url: str = "",
-    source_category: str = "", source_type: str = "", source_id: str = "", url: str = "",
-    year: int | None = None, arxiv_id: str = "", arxiv_version: str = "",
-    submitted_date: str = "", updated_date: str = "",
-    doi: str = "", venue: str = "", language: str = "",
-    arxiv_categories: Sequence[str] = (), msc2020_codes: Sequence[str] = (),
-    project_name: str = "",
-    related_formalizations: Sequence[Mapping[str, Any]] | None = None,
-) -> dict[str, Any]:
-  """Constructs and validates a canonical `formalization.yaml` (`v0.4`) dict."""
-  clean_arxiv = re.sub(r"^arXiv:", "", (arxiv_id or "").strip(), flags=re.IGNORECASE)
-  ver_from_id = ""
-  if m_ver := re.search(r"(v[1-9]\d*)$", clean_arxiv, flags=re.IGNORECASE):
-    ver_from_id, clean_arxiv = m_ver.group(1).lower(), clean_arxiv[: m_ver.start()]
-  eff_ver = (arxiv_version or ver_from_id).strip().lower()
-  clean_doi = re.sub(
-      r"^(?:https?://(?:dx\.)?doi\.org/|doi:)", "", (doi or "").strip(), flags=re.IGNORECASE
-  ).strip()
-
-  eff_category = (source_category or "").strip().lower() or (
-      "arxiv" if clean_arxiv else "journals" if clean_doi else "other"
-  )
-  eff_type = (source_type or "").strip().lower() or (
-      "book" if eff_category == "books"
-      else "article" if eff_category in (
-          "arxiv",
-          "journals",
-      )
-      else "other"
-  )
-  eff_id = (source_id or "").strip() or (
-      f"arxiv:{clean_arxiv}" if clean_arxiv
-      else f"doi:{clean_doi}" if clean_doi
-      else slug.strip()
-  )
-  doi_head = re.split(r"[\s,;]+", clean_doi)[0]
-  eff_url = (url or "").strip() or (
-      f"https://arxiv.org/abs/{clean_arxiv}" if clean_arxiv
-      else f"https://doi.org/{doi_head}" if clean_doi
-      else ""
-  )
-
-  sd_clean = s if (s := (submitted_date or "").strip()) and _is_valid_iso_date(s) else ""
-  ud_clean = s if (s := (updated_date or "").strip()) and _is_valid_iso_date(s) else ""
-  eff_year = _infer_year(
-      year=year, submitted_date=sd_clean, updated_date=ud_clean, arxiv_id=clean_arxiv
-  )
-  if eff_year is None:
-    raise FormalizationYamlError(
-        f"Cannot determine valid publication/submission year ({MIN_SOURCE_YEAR}.."
-        f"{MAX_SOURCE_YEAR}) for slug {slug!r}; supply --year or submitted_date."
-    )
-
-  spdx = normalize_license_to_v04(
-      raw_license,
-      license_url=license_url,
-      submitted_date=sd_clean if clean_arxiv else "",
-      year=eff_year if clean_arxiv else None,
-  )
-  if not (clean_title := decode_tex_accents(_collapse_ws(title), strip_protective_braces=False)):
-    raise FormalizationYamlError(f"Missing non-empty source title for {slug!r}.")
-  if not (authors_list := split_authors_to_list(authors)):
-    raise FormalizationYamlError(f"Missing non-empty source authors list for {slug!r}.")
-
-  src_entry: dict[str, Any] = {
-      "title": clean_title,
-      "authors": authors_list,
-      "id": eff_id,
-      "type": eff_type,
-      "source_category": eff_category,
-      "relationship": "formalizes",
-      "author_endorsement": "not-contacted",
-      "license": spdx,
-      "year": eff_year,
-      **{
-          k: v
-          for k, v in (
-              ("license_url", canonical_license_url_for_v04(spdx, raw_license_url=license_url)),
-              ("url", eff_url),
-              ("arxiv", clean_arxiv),
-              ("arxiv_version", eff_ver if _ARXIV_VERSION_RE.match(eff_ver) else ""),
-              ("submitted_date", sd_clean),
-              ("updated_date", ud_clean),
-              ("doi", clean_doi),
-              ("venue", decode_tex_accents(_collapse_ws(venue), strip_protective_braces=True)),
-              ("language", (language or "").strip()),
-          )
-          if v
-      },
-  }
-
-  raw_rels = DEFAULT_RELATED_FORMALIZATIONS if related_formalizations is None else related_formalizations
-  rel_list: list[dict[str, Any]] = []
-  for r in raw_rels:
-    rd = dict(r)
-    if "id" not in rd:
-      fb = next((str(rd[k]).strip() for k in ("url", "name") if _is_nonempty_str(rd.get(k))), "")
-      if fb:
-        rd["id"] = fb
-    rel_list.append(rd)
-
-  models = [s for m in DEFAULT_AUTOMATION_MODELS if (s := str(m).strip())]
-  cls_dict = {
-      k: vals
-      for k, seq in (("arxiv", arxiv_categories), ("msc2020", msc2020_codes))
-      if (vals := [c.strip() for c in seq if c.strip()])
-  }
-  record: dict[str, Any] = {
-      "version": SCHEMA_VERSION,
-      "project": {
-          "name": (project_name or f"Papers.{slug.strip()}").strip(),
-          "description": _default_project_description(clean_title, eff_id),
-          "authors": list(DEFAULT_PROJECT_AUTHORS),
-          "license": DEFAULT_PROJECT_LICENSE,
-      },
-      "sources": [src_entry],
-      **({"classification": cls_dict} if cls_dict else {}),
-      "related_formalizations": rel_list,
-      "automation": {"methods": [{"method": "autonomous", **({"models": models} if models else {})}]},
-      "status": {"sorry_count": 0, "sorry_in_definitions": 0},
-      "review": {"status": "agent-reviewed"},
-  }
-  if errs := validate_formalization_yaml(record, require_landed_clean=True):
-    raise FormalizationYamlError(
-        "Constructed formalization.yaml failed v0.4 validation:\n  - " + "\n  - ".join(errs)
-    )
-  return record
-
-
-_README_VERSION_NOTICE_LINE_RE = re.compile(
-    r"(?m)^>[ \t]*This formalization is of [^\n]*\[`?formalization\.yaml`?\]\(formalization\.yaml\)"
-    r"[^\n]*Any remarks here refer only to our attempt to formalize th(?:is|ese) specific versions?\.[ \t]*$"
+_MD_FENCE_LINE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
+_MD_ATX_HEADING_LINE_RE = re.compile(r"^[ \t]{0,3}(#{1,6})[ \t]+(.+?)[ \t]*$")
+_README_ATTR_HEADING_TITLE_RE = re.compile(
+    r"(?i)^(?:\d+(?:\.\d+)*[.)]?[ \t]+)?(?:"
+    r"source[ \t]*(?:&|and)[ \t]*(?:attribution|license|citation|metadata)"
+    r"|source(?:[ \t]+(?:paper|preprint|work|manuscript|reference|attribution|license))?"
+    r"|attribution(?:[ \t]*(?:&|and)[ \t]*license)?"
+    r"|license[ \t]*(?:&|and)[ \t]*attribution"
+    r")$"
 )
-_ARXIV_SOURCE_URL_OR_ID_RE = re.compile(
-    r"(?i)^(?:arxiv:|https?://(?:export\.)?arxiv\.org/(?:abs|pdf|e-print)/)"
-    r"([0-9]{4}\.[0-9]{4,5}|[a-z-]+/[0-9]{7})(v[1-9][0-9]*)?(?:\.pdf)?/?$"
+_README_ARXIV_NOTICE_VER_RE = re.compile(
+    r"(?i)\bThis formalization is of (v[0-9]+) of the paper on arXiv\b"
 )
-_ARXIV_VER_ONLY_RE = re.compile(r"^[vV]([1-9][0-9]*)$")
-_HTML_COMMENT_BLOCK_RE = re.compile(r"^\s*<!--.*?-->[ \t]*\r?\n?", re.DOTALL)
+_LEAN_PREAMBLE_IMPORT_RE = re.compile(
+    r"(?:(?:public|private|meta)[ \t]+)*import[ \t]+[^\n]*"
+)
+_ARXIV_FIELD_WITH_VER_RE = re.compile(
+    r"(?i)^(?:arxiv:)?([0-9]{4}\.[0-9]{4,5}|[a-z-]+(?:\.[a-z]{2})?/[0-9]{7})(v[0-9]+)$"
+)
+_LEAN_SPECIAL_RE = re.compile(r'--|/-|"')
+_LEAN_BLOCK_TOKEN_RE = re.compile(r"/-|-/")
+_LEAN_ATTRIBUTION_CUE_RE = re.compile(
+    r"(?i)(?:source[ \t]+paper[ \t]+attribution|adapted[ \t]+(?:\([^)]*\)[ \t]+)?from\b"
+    r"|creativecommons\.org/licenses/by|cc[ -]by\b|cc0\b|public[ \t]+domain[ \t]+dedication)"
+)
 
 
-def _extract_source_arxiv(src: Mapping[str, Any]) -> tuple[str, str, bool]:
-  """Returns `(arxiv_id, arxiv_version, is_arxiv)` from a `formalization.yaml` source mapping."""
-  aid = ""
-  ver = ""
-  raw_ver = str(src.get("arxiv_version") or "").strip()
-  if m_v := _ARXIV_VER_ONLY_RE.fullmatch(raw_ver):
-    ver = f"v{m_v.group(1)}"
-  raw_ax = re.sub(r"(?i)^arxiv:", "", str(src.get("arxiv") or "").strip())
-  if raw_ax:
-    if m_av := re.search(r"([vV][1-9][0-9]*)$", raw_ax):
-      ver = ver or m_av.group(1).lower()
-      raw_ax = raw_ax[: m_av.start()]
-    aid = raw_ax
-  for field in ("url", "id"):
-    val = str(src.get(field) or "").strip()
-    if m_u := _ARXIV_SOURCE_URL_OR_ID_RE.fullmatch(val):
-      aid = aid or m_u.group(1)
-      if m_u.group(2) and not ver:
-        ver = m_u.group(2).lower()
-  cat = str(src.get("source_category") or "").strip().lower()
-  is_arxiv = bool(aid or ver or cat == "arxiv")
-  return aid, ver, is_arxiv
-
-
-def format_readme_version_notice(
-    sources: Sequence[Mapping[str, Any]] | None,
-) -> str:
-  """Renders the canonical `> This formalization is of ...` blockquote for a work `README.md`."""
-  link = "[`formalization.yaml`](formalization.yaml)"
-  tail_one = "Any remarks here refer only to our attempt to formalize this specific version."
-  tail_many = "Any remarks here refer only to our attempt to formalize these specific versions."
-  valid = [s for s in (sources or ()) if isinstance(s, Mapping)]
-  primary = [
-      s for s in valid
-      if str(s.get("relationship") or "").strip().lower() != "background"
-  ] or valid
-
-  if len(primary) > 1:
-    ax_infos = [_extract_source_arxiv(s) for s in primary]
-    if all(is_ax for _, _, is_ax in ax_infos):
-      if all(aid and ver for aid, ver, _ in ax_infos):
-        tags = [f"`arXiv:{aid}{ver}`" for aid, ver, _ in ax_infos]
-        joined = (
-            f"{tags[0]} and {tags[1]}"
-            if len(tags) == 2
-            else ", ".join(tags[:-1]) + f", and {tags[-1]}"
-        )
-        return (
-            f"> This formalization is of {joined} on arXiv — see {link} for details. "
-            "The author(s) may have revised or updated the works since then on arXiv or "
-            f"elsewhere, e.g. a journal publication. {tail_many}"
-        )
-      return (
-          f"> This formalization is of the specific arXiv versions recorded in {link}. "
-          "The author(s) may have revised or updated the works since then on arXiv or "
-          f"elsewhere, e.g. a journal publication. {tail_many}"
+def _check_source_arxiv_version_consistency(
+    src: Mapping[str, Any],
+    field_prefix: str,
+    *,
+    check_arxiv_version_format: bool = True,
+) -> list[str]:
+  """Checks internal `v<N>` parity across `arxiv_version`, `arxiv`, `id`, and `url` of one source."""
+  errs: list[str] = []
+  pinned_av = ""
+  if "arxiv_version" in src:
+    raw_av = src["arxiv_version"]
+    if isinstance(raw_av, str) and _ARXIV_VERSION_RE.match(raw_av):
+      pinned_av = raw_av
+    elif check_arxiv_version_format:
+      errs.append(
+          f"{field_prefix}.arxiv_version: ARXIV_VERSION_MISMATCH: invalid `arxiv_version` "
+          f"{raw_av!r} (expected `v<N>`, N >= 1)."
       )
-    return (
-        f"> This formalization is of the specific source versions recorded in {link}. "
-        "The author(s) may have revised or updated the works since then or published "
-        f"newer versions elsewhere. {tail_many}"
-    )
-
-  if not primary:
-    return (
-        f"> This formalization is of the specific version of the work recorded in {link}. "
-        "The author(s) may have revised or updated the work since then or published a "
-        f"newer version elsewhere. {tail_one}"
-    )
-
-  src = primary[0]
-  _, arxiv_ver, is_arxiv = _extract_source_arxiv(src)
-  if is_arxiv:
-    lead = (
-        f"This formalization is of {arxiv_ver} of the paper on arXiv — see {link} for details."
-        if arxiv_ver
-        else f"This formalization is of a specific arXiv version of the paper — see {link} for details."
-    )
-    return (
-        f"> {lead} The author(s) may have revised or updated the work since then on arXiv "
-        f"or elsewhere, e.g. a journal publication. {tail_one}"
-    )
-
-  stype = str(src.get("type") or "").strip().lower()
-  scat = str(src.get("source_category") or "").strip().lower()
-  raw_doi = re.sub(
-      r"(?i)^(?:https?://(?:dx\.)?doi\.org/|doi:)",
-      "",
-      str(src.get("doi") or "").strip(),
-  ).strip()
-  raw_isbn = re.sub(r"(?i)^isbn:\s*", "", str(src.get("isbn") or "").strip()).strip()
-  venue = str(src.get("venue") or "").strip()
-
-  if stype == "book" or scat == "books" or raw_isbn:
-    lead = (
-        f"This formalization is of the specific edition of the work (ISBN `{raw_isbn}`) — see {link} for details."
-        if raw_isbn
-        else f"This formalization is of the specific edition of the work recorded in {link}."
-    )
-    return (
-        f"> {lead} Other editions, translations, or subsequent revisions may differ. "
-        f"{tail_one}"
-    )
-
-  if (
-      scat == "journals"
-      or raw_doi
-      or (stype in ("article", "literature", "inproceedings", "proceedings") and venue)
-  ):
-    lead = (
-        f"This formalization is of the published version of the paper (DOI `{raw_doi}`) — see {link} for details."
-        if raw_doi
-        else f"This formalization is of the published version of the paper — see {link} for details."
-    )
-    return (
-        f"> {lead} The author(s) may have revised or updated the work since then, e.g. in a "
-        f"subsequent revision or extended publication. {tail_one}"
-    )
-
-  return (
-      f"> This formalization is of the specific version of the work recorded in {link}. "
-      "The author(s) may have revised or updated the work since then or published a "
-      f"newer version elsewhere. {tail_one}"
+  src_id_str = src["id"].strip() if isinstance(src.get("id"), str) else ""
+  src_url_str = src["url"].strip() if isinstance(src.get("url"), str) else ""
+  src_ax_str = src["arxiv"].strip() if isinstance(src.get("arxiv"), str) else ""
+  id_ax_m = _ARXIV_SOURCE_URL_OR_ID_RE.fullmatch(src_id_str) if src_id_str else None
+  url_ax_m = (
+      _ARXIV_SOURCE_URL_OR_ID_RE.fullmatch(src_url_str)
+      if src_url_str.lower().startswith(("http://", "https://"))
+      else None
   )
-
-
-def upsert_readme_version_notice(
-    readme_text: str,
-    sources: Sequence[Mapping[str, Any]] | None,
-) -> str:
-  """Idempotently inserts or updates the canonical source-version notice in `readme_text`."""
-  notice = format_readme_version_notice(sources)
-  had_trailing_nl = readme_text.endswith("\n") or not readme_text
-  norm = readme_text.replace("\r\n", "\n")
-
-  if _README_VERSION_NOTICE_LINE_RE.search(norm):
-    matches = list(_README_VERSION_NOTICE_LINE_RE.finditer(norm))
-    first = matches[0]
-    updated = norm[: first.start()] + notice + norm[first.end() :]
-    for extra in reversed(matches[1:]):
-      off = len(notice) - (first.end() - first.start())
-      s, e = extra.start() + off, extra.end() + off
-      if e < len(updated) and updated[e] == "\n":
-        e += 1
-      if s > 0 and e < len(updated) and updated[s - 1] == "\n" and updated[e] == "\n":
-        e += 1
-      updated = updated[:s] + updated[e:]
-    if had_trailing_nl and not updated.endswith("\n"):
-      updated += "\n"
-    return updated
-
-  # Find insertion point: immediately after the top `# ...` H1 line if present
-  # (skipping any leading blank lines or leading HTML comment block), otherwise at top.
-  pos = 0
-  while True:
-    m_ws = re.match(r"[ \t]*\n", norm[pos:])
-    if m_ws:
-      pos += m_ws.end()
+  ax_field_m = _ARXIV_FIELD_WITH_VER_RE.fullmatch(src_ax_str) if src_ax_str else None
+  explicit_vers: dict[str, str] = {}
+  for field_k, ax_m in (("id", id_ax_m), ("url", url_ax_m), ("arxiv", ax_field_m)):
+    if ax_m is None or not ax_m.group(2):
       continue
-    m_cm = _HTML_COMMENT_BLOCK_RE.match(norm[pos:])
-    if m_cm:
-      pos += m_cm.end()
+    ev = ax_m.group(2).lower()
+    if not _ARXIV_VERSION_RE.match(ev):
+      if field_k != "arxiv" or check_arxiv_version_format:
+        errs.append(
+            f"{field_prefix}.{field_k}: ARXIV_VERSION_MISMATCH: invalid explicit arXiv "
+            f"version {ev!r} (expected `v<N>`, N >= 1)."
+        )
+      continue
+    explicit_vers[field_k] = ev
+    if pinned_av and ev != pinned_av:
+      errs.append(
+          f"{field_prefix}.{field_k}: ARXIV_VERSION_MISMATCH: explicit arXiv version "
+          f"{ev!r} conflicts with {field_prefix}.arxiv_version {pinned_av!r}."
+      )
+  if not pinned_av and len(explicit_vers) >= 2:
+    items = list(explicit_vers.items())
+    ref_k, ref_v = items[0]
+    for field_k, ev in items[1:]:
+      if ev != ref_v:
+        errs.append(
+            f"{field_prefix}.{field_k}: ARXIV_VERSION_MISMATCH: explicit arXiv version "
+            f"{ev!r} conflicts with {field_prefix}.{ref_k} version {ref_v!r}."
+        )
+  return errs
+
+
+def check_formalization_yaml_arxiv_version_consistency(
+    yaml_data: Mapping[str, Any],
+    *,
+    yaml_label: str = FORMALIZATION_YAML_FILENAME,
+) -> list[str]:
+  """Checks intra-manifest arXiv `v<N>` parity across all `sources[*]` entries."""
+  if not isinstance(sources := yaml_data.get("sources"), list):
+    return []
+  prefix = f"{yaml_label}: " if yaml_label else ""
+  errs: list[str] = []
+  for idx, src in enumerate(sources):
+    if not isinstance(src, Mapping):
+      continue
+    for e in _check_source_arxiv_version_consistency(src, f"$.sources[{idx}]"):
+      errs.append(f"{prefix}{e}")
+  return errs
+
+
+def _pinned_arxiv_sources(
+    yaml_data: Mapping[str, Any],
+) -> tuple[list[tuple[int, str, str, bool]], int]:
+  """Returns `(pinned_arxiv_entries, primary_source_count)`.
+
+  Each entry is `(source_index, arxiv_id, pinned_ver, is_primary)`.
+  """
+  if not isinstance(sources := yaml_data.get("sources"), list):
+    return [], 0
+  valid = [s for s in sources if isinstance(s, Mapping)]
+  primary_count = sum(
+      1
+      for s in valid
+      if str(s.get("relationship") or "").strip().lower() != "background"
+  ) or len(valid)
+  pinned: list[tuple[int, str, str, bool]] = []
+  for idx, src in enumerate(sources):
+    if not isinstance(src, Mapping):
+      continue
+    aid, ver, is_ax = _extract_source_arxiv(src)
+    if is_ax and aid and ver and _ARXIV_VERSION_RE.match(ver):
+      is_prim = str(src.get("relationship") or "").strip().lower() != "background"
+      pinned.append((idx, aid, ver, is_prim))
+  return pinned, primary_count
+
+
+def _arxiv_version_ref_pattern(arxiv_id: str) -> re.Pattern[str]:
+  return re.compile(
+      r"(?i)(?:arxiv[ \t]*[: ]?|arxiv\.org/(?:abs|pdf|e-print|html|src)/|(?<![A-Za-z0-9_./-]))"
+      + re.escape(arxiv_id)
+      + r"(?:(v[0-9]+)|[ \t]*(?:\r?\n[ \t]*)?\((v[0-9]+)\))(?![A-Za-z0-9_])"
+  )
+
+
+def _normalize_md_heading_title(raw_title: str) -> str:
+  title = re.sub(r"[ \t]*\{#[^}]+\}[ \t]*$", "", raw_title.strip())
+  title = re.sub(r"[ \t]+#+[ \t]*$", "", title).strip()
+  title = re.sub(r"[`*_]", "", title)
+  return re.sub(r"\s+", " ", title).strip()
+
+
+def _extract_readme_version_check_regions(readme_text: str) -> tuple[str, str]:
+  """Returns `(opening_header, attribution_sections)` from `README.md` outside code fences."""
+  opening_lines: list[str] = []
+  attr_lines: list[str] = []
+  in_fence = False
+  fence_char = ""
+  fence_len = 0
+  seen_h2 = False
+  in_attr = False
+  attr_level = 99
+
+  for line in readme_text.splitlines():
+    if m_f := _MD_FENCE_LINE_RE.match(line):
+      marker = m_f.group(1)
+      rest = line[m_f.end():]
+      if not in_fence:
+        if marker[0] != "`" or "`" not in rest:
+          in_fence, fence_char, fence_len = True, marker[0], len(marker)
+          continue
+      else:
+        if marker[0] == fence_char and len(marker) >= fence_len and not rest.strip():
+          in_fence, fence_char, fence_len = False, "", 0
+        continue
+    if in_fence:
+      continue
+
+    if m_h := _MD_ATX_HEADING_LINE_RE.match(line):
+      lvl = len(m_h.group(1))
+      title = _normalize_md_heading_title(m_h.group(2))
+      if lvl >= 2:
+        seen_h2 = True
+      if in_attr and lvl <= attr_level:
+        in_attr = False
+      if _README_ATTR_HEADING_TITLE_RE.match(title):
+        in_attr = True
+        attr_level = lvl
+        attr_lines.append(line)
+        continue
+
+    if not seen_h2:
+      opening_lines.append(line)
+    elif in_attr:
+      attr_lines.append(line)
+
+  return "\n".join(opening_lines), "\n".join(attr_lines)
+
+
+def _scan_lean_block_comment_end(text: str, start: int) -> int:
+  """Returns end offset past a nested Lean `/- ... -/` comment starting at `start`."""
+  depth = 1
+  j = start + 2
+  while depth > 0:
+    m = _LEAN_BLOCK_TOKEN_RE.search(text, j)
+    if m is None:
+      return len(text)
+    depth += 1 if m.group(0) == "/-" else -1
+    j = m.end()
+  return j
+
+
+def _extract_lean_attribution_headers(lean_text: str) -> str:
+  """Extracts file-preamble header comments and explicit attribution comment blocks."""
+  n = len(lean_text)
+  blocks: list[str] = []
+  i = 0
+
+  # Phase 1: walk the Lean preamble (whitespace, `--`, `/- ... -/`, `module`, `prelude`, `import`).
+  while i < n:
+    ch = lean_text[i]
+    if ch.isspace():
+      i += 1
+      continue
+    if lean_text.startswith("--", i):
+      nl = lean_text.find("\n", i)
+      i = n if nl == -1 else nl + 1
+      continue
+    if lean_text.startswith("/-", i):
+      end = _scan_lean_block_comment_end(lean_text, i)
+      blk = lean_text[i:end]
+      is_doc = blk.startswith("/-!") or (
+          blk.startswith("/--") and not blk.startswith("/--/")
+      )
+      if not is_doc or _LEAN_ATTRIBUTION_CUE_RE.search(blk):
+        blocks.append(blk)
+      i = end
+      continue
+    if lean_text.startswith("module", i) and (i + 6 == n or lean_text[i + 6].isspace()):
+      i += 6
+      continue
+    if lean_text.startswith("prelude", i) and (i + 7 == n or lean_text[i + 7].isspace()):
+      i += 7
+      continue
+    if m_imp := _LEAN_PREAMBLE_IMPORT_RE.match(lean_text, i):
+      i = m_imp.end()
       continue
     break
 
-  m_h1 = re.match(r"#[ \t]+[^\n]*(?:\n|$)", norm[pos:])
-  if m_h1:
-    after = pos + m_h1.end()
-    head = norm[:after].rstrip("\n")
-    rest = norm[after:].lstrip("\n")
-    out = f"{head}\n\n{notice}\n\n{rest}" if rest else f"{head}\n\n{notice}\n"
-  elif pos > 0:
-    head = norm[:pos].rstrip("\n")
-    rest = norm[pos:].lstrip("\n")
-    out = f"{head}\n\n{notice}\n\n{rest}" if rest else f"{head}\n\n{notice}\n"
-  else:
-    rest = norm.lstrip("\n")
-    out = f"{notice}\n\n{rest}" if rest else f"{notice}\n"
-
-  return out if had_trailing_nl else out.rstrip("\n")
-
-
-def _strip_legacy_status_axioms(doc: dict[str, Any]) -> None:
-  if not isinstance(st := doc.get("status"), dict):
-    return
-  st.pop("axioms", None)
-  if isinstance(mrs := st.get("main_results"), list):
-    kept = []
-    for mr in mrs:
-      if isinstance(mr, dict) and "axioms" in mr:
-        mr.pop("axioms", None)
-        if not mr:
+  # Phase 2: only scan past preamble if an explicit attribution cue appears later in the file.
+  if _LEAN_ATTRIBUTION_CUE_RE.search(lean_text, i):
+    while m_sp := _LEAN_SPECIAL_RE.search(lean_text, i):
+      s, tok = m_sp.start(), m_sp.group(0)
+      if tok == "--":
+        nl = lean_text.find("\n", s)
+        i = n if nl == -1 else nl + 1
+      elif tok == "/-":
+        end = _scan_lean_block_comment_end(lean_text, s)
+        blk = lean_text[s:end]
+        if _LEAN_ATTRIBUTION_CUE_RE.search(blk):
+          blocks.append(blk)
+        i = end
+      else:
+        if lean_text[s + 1 : s + 2] == "'" and (
+            (s > 0 and lean_text[s - 1] == "'")
+            or (s > 1 and lean_text[s - 2 : s] == "'\\")
+        ):
+          i = s + 2
           continue
-      kept.append(mr)
-    if kept or not mrs:
-      st["main_results"] = kept
-    else:
-      st.pop("main_results", None)
-  if not st:
-    doc.pop("status", None)
+        j = s + 1
+        while j < n and lean_text[j] != '"':
+          j += 2 if lean_text[j] == "\\" else 1
+        i = min(j + 1, n)
+
+  return "\n".join(blocks)
 
 
-def merge_curated_formalization_fields(
-    fresh: Mapping[str, Any], existing: Mapping[str, Any]
-) -> dict[str, Any]:
-  """Preserves curated description, optional metadata, and review/status fields on re-run."""
-  merged = json.loads(json.dumps(fresh))
-  ex_srcs = existing.get("sources")
-  es0 = ex_srcs[0] if isinstance(ex_srcs, list) and ex_srcs and isinstance(ex_srcs[0], Mapping) else None
+def check_readme_arxiv_version_parity(
+    readme_text: str,
+    yaml_data: Mapping[str, Any],
+    *,
+    readme_label: str = "README.md",
+    yaml_label: str = FORMALIZATION_YAML_FILENAME,
+) -> list[str]:
+  """Flags explicit `v<M> != v<N>` arXiv version mismatches in `README.md` header/attribution."""
+  pinned, primary_count = _pinned_arxiv_sources(yaml_data)
+  if not pinned or not readme_text:
+    return []
+  opening, attr_sec = _extract_readme_version_check_regions(readme_text)
+  scoped = "\n".join(part for part in (opening, attr_sec) if part)
+  if not scoped:
+    return []
 
-  if isinstance(ex_proj := existing.get("project"), Mapping) and isinstance(
-      fr_proj := merged.get("project"), dict
-  ):
-    old_default = (
-        _default_project_description(str(es0["title"]), str(es0["id"]))
-        if es0 and _is_nonempty_str(es0.get("title")) and _is_nonempty_str(es0.get("id"))
-        else ""
+  errs: list[str] = []
+  primary_pinned = [item for item in pinned if item[3]]
+  for _, arxiv_id, pinned_ver, is_primary in pinned:
+    pat = _arxiv_version_ref_pattern(arxiv_id)
+    found = {(m.group(1) or m.group(2)).lower() for m in pat.finditer(scoped)}
+    if is_primary and primary_count == 1 and len(primary_pinned) == 1:
+      found.update(m.group(1).lower() for m in _README_ARXIV_NOTICE_VER_RE.finditer(scoped))
+    if mismatched := sorted(v for v in found if v != pinned_ver):
+      errs.append(
+          f"{readme_label}: ARXIV_VERSION_MISMATCH: `{yaml_label}` pins "
+          f"`arXiv:{arxiv_id}{pinned_ver}`, but `{readme_label}` opening header / "
+          f"`## Source & Attribution` cites conflicting version(s) {mismatched!r}."
+      )
+  return errs
+
+
+def check_lean_arxiv_version_parity(
+    lean_text: str,
+    yaml_data: Mapping[str, Any],
+    *,
+    lean_label: str = "<file>.lean",
+    yaml_label: str = FORMALIZATION_YAML_FILENAME,
+) -> list[str]:
+  """Flags explicit `v<M> != v<N>` arXiv version mismatches in a `.lean` attribution header."""
+  pinned, _ = _pinned_arxiv_sources(yaml_data)
+  if not pinned or not lean_text:
+    return []
+  headers = _extract_lean_attribution_headers(lean_text)
+  if not headers:
+    return []
+
+  errs: list[str] = []
+  for _, arxiv_id, pinned_ver, _ in pinned:
+    pat = _arxiv_version_ref_pattern(arxiv_id)
+    found = {(m.group(1) or m.group(2)).lower() for m in pat.finditer(headers)}
+    if mismatched := sorted(v for v in found if v != pinned_ver):
+      errs.append(
+          f"{lean_label}: ARXIV_VERSION_MISMATCH: `{yaml_label}` pins "
+          f"`arXiv:{arxiv_id}{pinned_ver}`, but `{lean_label}` attribution header "
+          f"cites conflicting version(s) {mismatched!r}."
+      )
+  return errs
+
+
+def check_package_arxiv_version_parity(
+    package_dir: Path,
+    data: Mapping[str, Any] | None = None,
+    *,
+    yaml_label: str = FORMALIZATION_YAML_FILENAME,
+    readme_label: str = "README.md",
+    lean_dir: Path | None = None,
+    lean_label_prefix: str = "",
+    check_yaml_internal: bool = True,
+) -> list[str]:
+  """Verifies arXiv `v<N>` revision parity across `formalization.yaml`, `README.md`, and `.lean`."""
+  fyaml_path = package_dir / FORMALIZATION_YAML_FILENAME
+  doc = data
+  if doc is None:
+    if not fyaml_path.is_file():
+      return []
+    try:
+      doc = load_formalization_yaml_file(fyaml_path)
+    except (OSError, FormalizationYamlError) as exc:
+      prefix = f"{yaml_label}: " if yaml_label else ""
+      return [f"{prefix}ARXIV_VERSION_MISMATCH: could not load manifest ({exc})."]
+  if fyaml_path.is_file() and _is_paperlib_root_manifest(fyaml_path.resolve(), doc):
+    return []
+
+  errs: list[str] = []
+  if check_yaml_internal:
+    errs.extend(
+        check_formalization_yaml_arxiv_version_consistency(doc, yaml_label=yaml_label)
     )
-    ex_desc = ex_proj.get("description")
-    if _is_nonempty_str(ex_desc) and ex_desc != old_default and _find_mojibake(ex_desc) is None:
-      fr_proj["description"] = ex_desc
-    ex_name = ex_proj.get("name")
-    if _is_nonempty_str(ex_name):
-      fr_proj["name"] = ex_name
-    ex_authors = ex_proj.get("authors")
-    if isinstance(ex_authors, list) and ex_authors and all(_is_nonempty_str(a) for a in ex_authors):
-      fr_proj["authors"] = list(ex_authors)
-    for k in ("responsible_maintainers", "url", "lean_toolchain"):
-      if k in ex_proj and k not in fr_proj:
-        fr_proj[k] = ex_proj[k]
+  pinned, _ = _pinned_arxiv_sources(doc)
+  if not pinned:
+    return errs
 
-  fr_srcs = merged.get("sources")
-  if es0 and isinstance(fr_srcs, list) and fr_srcs and isinstance(fs0 := fr_srcs[0], dict):
-    for k in (
-        "arxiv_version", "doi", "isbn", "venue", "language", "location", "note", "contributors",
-    ):
-      if k in es0 and k not in fs0:
-        fs0[k] = es0[k]
-    if (
-        es0.get("author_endorsement") in CANONICAL_AUTHOR_ENDORSEMENTS
-        and es0.get("author_endorsement") != "not-contacted"
-        and fs0.get("author_endorsement") == "not-contacted"
-    ):
-      fs0["author_endorsement"] = es0["author_endorsement"]
-    if isinstance(ex_srcs, list) and len(ex_srcs) > 1:
-      fr_srcs.extend(ex_srcs[1:])
+  readme_path = package_dir / "README.md"
+  if readme_path.is_file() and not readme_path.is_symlink():
+    try:
+      rm_txt = readme_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+      rm_txt = ""
+    if rm_txt:
+      errs.extend(
+          check_readme_arxiv_version_parity(
+              rm_txt, doc, readme_label=readme_label, yaml_label=yaml_label
+          )
+      )
 
-  if isinstance(ex_cls := existing.get("classification"), Mapping) and "msc2020" in ex_cls:
-    merged.setdefault("classification", {}).setdefault("msc2020", ex_cls["msc2020"])
+  search_root: Path | None = None
+  if lean_dir is not None:
+    search_root = lean_dir if lean_dir.is_dir() else None
+  elif (package_dir / "Papers").is_dir():
+    search_root = package_dir / "Papers"
+  elif package_dir.resolve().parent.name == "Papers":
+    search_root = package_dir
 
-  for k in ("related_formalizations", "automation", "status", "review", "fidelity", "alignment", "acknowledgements", "repository"):
-    if k in existing:
-      merged[k] = json.loads(json.dumps(existing[k]))
-  _strip_legacy_status_axioms(merged)
-  if isinstance(ex_auto := existing.get("automation"), Mapping):
-    merged["automation"] = ex_auto
-  if isinstance(ex_rel := existing.get("related_formalizations"), list) and ex_rel:
-    merged["related_formalizations"] = ex_rel
-
-  if validate_formalization_yaml(merged, require_landed_clean=False):
-    return json.loads(json.dumps(fresh))
-  return merged
-
-
-def infer_arxiv_id_from_slug(slug: str) -> str:
-  """Recovers canonical arXiv ID (no `arXiv:`/`vN`) from an `arxiv-...` slug."""
-  if not (s := slug.strip()).startswith("arxiv-"):
-    return ""
-  rem = re.sub(r"v\d+$", "", s.removeprefix("arxiv-"), flags=re.IGNORECASE)
-  if re.match(r"^\d{4}\.\d{4,5}$", rem):
-    return rem
-  if m := re.match(r"^([a-z-]+(?:\.[A-Za-z]{2})?)[-_](\d{7})$", rem):
-    base, sep, sub = m.group(1).partition(".")
-    archive = f"{base.lower()}.{sub.upper()}" if sep else base.lower()
-    return f"{archive}/{m.group(2)}"
-  return ""
+  if search_root is not None:
+    pkg_resolved = package_dir.resolve()
+    search_resolved = search_root.resolve()
+    for lf in sorted(search_root.rglob("*.lean")):
+      if not lf.is_file() or lf.is_symlink():
+        continue
+      lf_resolved = lf.resolve()
+      try:
+        rel_parts = lf_resolved.relative_to(pkg_resolved).parts
+      except ValueError:
+        try:
+          rel_parts = lf_resolved.relative_to(search_resolved).parts
+        except ValueError:
+          rel_parts = lf.relative_to(search_root).parts
+      if any(pt.startswith(".") for pt in rel_parts):
+        continue
+      try:
+        ltxt = lf.read_text(encoding="utf-8", errors="replace")
+      except OSError:
+        continue
+      rel_lean = f"{lean_label_prefix}{'/'.join(rel_parts)}"
+      errs.extend(
+          check_lean_arxiv_version_parity(
+              ltxt, doc, lean_label=rel_lean, yaml_label=yaml_label
+          )
+      )
+  return errs
 
 
 def _cli_main(argv: Sequence[str] | None = None) -> int:
@@ -2624,12 +2290,21 @@ def _cli_main(argv: Sequence[str] | None = None) -> int:
   p_val = sub.add_parser("validate", help="Validate `formalization.yaml` (`v0.4`) file(s).")
   p_val.add_argument("paths", nargs="+", type=Path, help="`formalization.yaml` file(s).")
   p_val.add_argument("--repo-root", type=Path, default=None, help="Optional repository root.")
+  p_val.add_argument(
+      "--no-version-parity",
+      action="store_true",
+      help="Skip cross-file README/Lean arXiv version parity checks.",
+  )
   args = parser.parse_args(argv)
 
   repo_root = args.repo_root.resolve() if args.repo_root is not None else None
   failed = 0
   for path in args.paths:
-    _, errs = validate_formalization_yaml_file(path, repo_root=repo_root)
+    _, errs = validate_formalization_yaml_file(
+        path,
+        repo_root=repo_root,
+        check_version_parity=not args.no_version_parity,
+    )
     if errs:
       failed += 1
       print(f"FAIL {path} ({len(errs)} error(s)):", file=sys.stderr)

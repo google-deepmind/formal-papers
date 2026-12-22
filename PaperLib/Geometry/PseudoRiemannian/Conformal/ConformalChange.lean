@@ -10,7 +10,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.AddO
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondCovariantDerivative
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -33,18 +36,29 @@ Smooth conformal differential geometry for pseudo-Riemannian manifolds `(M, g)` 
 
 ## Main declarations
 
-- `TauCeti.Manifold.ContMDiffNondegenerateMetric.conformalTransitionTensor`, `weylConnection`,
+- `TauCeti.Manifold.ContMDiffNondegenerateMetric.conformalTransitionTensor`,
+  `conformalTransitionTensor_zero`, `conformalTransitionTensor_add`,
+  `conformalTransitionTensor_smul`, `conformalTransitionTensor_rescale`,
+  `conformalTransitionTensor_conformalScale`, `weylConnection`,
   `torsion_weylConnection_eq_zero`, `contMDiffCovariantDerivative_weylConnection`,
   `derivBilinearTensor_weylConnection`, `hom_trivial_weylConnection`,
   `leviCivitaConnection_hom_trivial_self`, `curvatureTensor_weylConnection_leviCivita`,
   `curvatureTensor_weylConnection`, `ricciTensor_weylConnection`,
   `ricciTensor_weylConnection_sub_swap`, `scalarCurvature_weylConnection`,
   `schoutenTensor_weylConnection`.
-- `TauCeti.Manifold.ContMDiffNondegenerateMetric.conformalScale`, `sharp_conformalScale`,
+- `TauCeti.Manifold.ContMDiffNondegenerateMetric.rescale`, `rescale_def`, `rescale_apply`,
+  `rescale_one`, `rescale_symm`, `rescale_symm_left`, `rescale_rescale`, `rescale_comm`,
+  `rescale_inj`, `rescale_flat`, `rescale_sharp`,
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.conformalScale`, `sharp_conformalScale`,
   `AreConformallyRelated`, `conformalSetoid`, `logDerivForm`, `hom_trivial_logDerivForm_comm`,
   `isLeviCivitaConnection_weylConnection_logDerivForm`, `leviCivitaConnection_of_conformalScale`,
   `schoutenTensor_conformalScale`, `weylTensor_conformalScale`, `weylEndo_conformalScale`,
   `weylScalar_conformalScale`, `cottonTensor_conformalScale`.
+
+## References
+
+* Alfonso García-Parrado, *The $\mathcal{C}$-connection and the 4-dimensional Einstein spaces*,
+  arXiv:2409.17949 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,19 +130,61 @@ theorem apply_conformalTransitionTensor_right (η : (x : M) → TangentSpace I x
       η x v * g x y z + η x y * g x v z - g x y v * η x z := by
   rw [g.apply_comm x z, g.apply_conformalTransitionTensor]
 
+/-- Evaluating `g.conformalTransitionTensor (fun _ ↦ 0)` gives `0`. -/
+@[simp]
+theorem conformalTransitionTensor_zero (x : M) :
+    g.conformalTransitionTensor (fun _ ↦ 0) x = 0 := by ext y v; simp
+
+/-- Additivity of `g.conformalTransitionTensor` in the 1-form `η`. -/
+theorem conformalTransitionTensor_add (η₁ η₂ : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) :
+    g.conformalTransitionTensor (η₁ + η₂) x =
+      g.conformalTransitionTensor η₁ x + g.conformalTransitionTensor η₂ x := by
+  ext y v
+  have hsharp : g.sharp x ((η₁ x + η₂ x : TangentSpace I x →L[ℝ] ℝ)) =
+      g.sharp x (η₁ x) + g.sharp x (η₂ x) :=
+    map_add (g.sharp x) (η₁ x).toLinearMap (η₂ x).toLinearMap
+  simp only [conformalTransitionTensor_apply, Pi.add_apply, _root_.add_apply, add_smul]
+  rw [hsharp, smul_add]; abel
+
+/-- Scalar homogeneity of `g.conformalTransitionTensor` in the 1-form `η`. -/
+theorem conformalTransitionTensor_smul (s : M → ℝ) (η : (x : M) → TangentSpace I x →L[ℝ] ℝ)
+    (x : M) :
+    g.conformalTransitionTensor (s • η) x = s x • g.conformalTransitionTensor η x := by
+  ext y v
+  have hsharp : g.sharp x ((s x • η x : TangentSpace I x →L[ℝ] ℝ)) = s x • g.sharp x (η x) :=
+    map_smul (g.sharp x) (s x) (η x).toLinearMap
+  have hsη : (s • η) x = s x • η x := rfl
+  rw [conformalTransitionTensor_apply, hsη, hsharp]
+  simp only [_root_.smul_apply, conformalTransitionTensor_apply, smul_eq_mul, smul_sub, smul_add,
+    smul_smul]
+  ring_nf
+
+/-- Evaluating `g.conformalTransitionTensor η` on `C^n` vector fields yields a `C^n` vector field
+whenever `η` is a `C^n` 1-form (`n ≤ ∞`). -/
+theorem contMDiff_conformalTransitionTensor_apply_of_le {n : ℕ∞ω} (hn : n ≤ ∞)
+    {η : (x : M) → TangentSpace I x →L[ℝ] ℝ}
+    (hη : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun z ↦ TangentSpace I z →L[ℝ] ℝ) x (η x)))
+    {Y Z : Π x : M, TangentSpace I x} (hY : CMDiff n (T% Y)) (hZ : CMDiff n (T% Z)) :
+    CMDiff n (T% (fun x ↦ g.conformalTransitionTensor η x (Y x) (Z x))) := by
+  have hηf {U : Π x : M, TangentSpace I x} (hU : CMDiff n (T% U)) :
+      ContMDiff I 𝓘(ℝ) n (fun x ↦ η x (U x)) := fun x ↦ by
+    have h := (contMDiffAt_totalSpace_iff.mp ((hη.clm_bundle_apply hU) x)).2
+    simpa [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply] using h
+  have hgYZ : ContMDiff I 𝓘(ℝ) n (fun x ↦ g x (Y x) (Z x)) := fun x ↦ by
+    have h := (contMDiffAt_totalSpace_iff.mp
+      (((g.contMDiff.of_le hn).clm_bundle_apply₂ hY hZ) x)).2
+    simpa [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply] using h
+  exact ((((hηf hZ).smul_section hY).add_section ((hηf hY).smul_section hZ)).sub_section
+    (hgYZ.smul_section (g.contMDiff_sharp hn hη))).congr fun x ↦ by simp
+
 /-- Evaluating `g.conformalTransitionTensor η` on smooth vector fields produces a smooth vector
 field whenever `η` is smooth. -/
 theorem contMDiff_conformalTransitionTensor_apply {η : (x : M) → TangentSpace I x →L[ℝ] ℝ}
     (hη : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) x (η x)))
     {Y Z : Π x : M, TangentSpace I x} (hY : CMDiff ∞ (T% Y)) (hZ : CMDiff ∞ (T% Z)) :
-    CMDiff ∞ (T% (fun x ↦ g.conformalTransitionTensor η x (Y x) (Z x))) := by
-  have hηf {U : Π x : M, TangentSpace I x} (hU : CMDiff ∞ (T% U)) :
-      ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ η x (U x)) := fun x ↦ by
-    simpa using (contMDiffAt_totalSpace_iff.mp ((hη x).clm_bundle_apply (hU x))).2
-  have hgYZ : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ g x (Y x) (Z x)) := fun x ↦ by
-    simpa using (contMDiffAt_totalSpace_iff.mp ((g.contMDiff x).clm_bundle_apply₂ (hY x) (hZ x))).2
-  exact ((((hηf hZ).smul_section hY).add_section ((hηf hY).smul_section hZ)).sub_section
-    (hgYZ.smul_section (g.contMDiff_sharp le_rfl hη))).congr fun x ↦ by simp
+    CMDiff ∞ (T% (fun x ↦ g.conformalTransitionTensor η x (Y x) (Z x))) :=
+  g.contMDiff_conformalTransitionTensor_apply_of_le le_rfl hη hY hZ
 
 /-- The **torsion-free Weyl connection** `∇^W_v Y = ∇^g_v Y - Γ_g(η)(Y_x, v)` associated to `g`
 and a 1-form field `η`. -/
@@ -160,7 +216,7 @@ theorem derivBilinearTensor_weylConnection (η : (x : M) → TangentSpace I x �
     (u w v : TangentSpace I x) :
     (g.weylConnection η).derivBilinearTensor g x u w v = 2 * η x v * g x u w := by
   rw [(g.weylConnection η).derivBilinearTensor_apply_eq_extend
-      (fun _ _ ↦ g.mdifferentiableAt_apply),
+      (fun _ _ ↦ g.mdifferentiableAt_apply (by simp)),
     g.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible.mvfderiv_eq
       (mdifferentiableAt_extend I E u) (mdifferentiableAt_extend I E w) v,
     weylConnection_apply, weylConnection_apply]
@@ -218,7 +274,7 @@ theorem leviCivitaConnection_sharp_apply {η : (x : M) → TangentSpace I x →L
       g.sharp x (g.leviCivitaConnection.hom (CovariantDerivative.trivial ℝ) η x u) := by
   have hS : MDiffAt (T% (fun y ↦ g.sharp y (η y))) x := by
     simpa only [g.inverse_apply] using
-      ((g.contMDiff_inverse x).mdifferentiableAt (by simp)).clm_bundle_apply hη
+      ((g.isStrong.contMDiff_inverse x).mdifferentiableAt (by simp)).clm_bundle_apply hη
   refine (g.eq_sharp_iff x _ _).2 fun q ↦ ?_
   have hm := g.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible.mvfderiv_eq
     hS (mdifferentiableAt_extend I E q) u
@@ -250,8 +306,8 @@ private theorem leviCivitaConnection_conformalTransitionTensor
     ((g.contMDiff_sharp le_rfl hη) x).mdifferentiableAt (by simp)
   have hηf {U : Π y : M, TangentSpace I y} (hU : MDiffAt (T% U) x) :
       MDiffAt (fun y ↦ η y (U y)) x := by
-    simpa [mdifferentiableAt_section] using hηx.clm_bundle_apply hU
-  have hgZY := g.mdifferentiableAt_apply hZx hYx
+    simpa [mdifferentiableAt_section_iff] using hηx.clm_bundle_apply hU
+  have hgZY := g.mdifferentiableAt_apply (by simp) hZx hYx
   have hfield : (fun y ↦ g.conformalTransitionTensor η y (Z y) (Y y)) =
       (fun y ↦ η y (Y y)) • Z + (fun y ↦ η y (Z y)) • Y -
         (fun y ↦ g y (Z y) (Y y)) • fun y ↦ g.sharp y (η y) := by
@@ -259,9 +315,10 @@ private theorem leviCivitaConnection_conformalTransitionTensor
   have hs1 := (hηf hYx).smul_section hZx; have hs2 := (hηf hZx).smul_section hYx
   rw [hfield, lc.isCovariantDerivativeOnUniv.sub (mdifferentiableAt_add_section hs1 hs2)
       (hgZY.smul_section hSx), lc.isCovariantDerivativeOnUniv.add hs1 hs2,
-    _root_.sub_apply, _root_.add_apply, lc.covariantDerivative_smul_section_apply (hηf hYx) hZx u,
-    lc.covariantDerivative_smul_section_apply (hηf hZx) hYx u,
-    lc.covariantDerivative_smul_section_apply hgZY hSx u]
+    _root_.sub_apply, _root_.add_apply,
+    lc.isCovariantDerivativeOnUniv.leibniz_apply hZx (hηf hYx) u,
+    lc.isCovariantDerivativeOnUniv.leibniz_apply hYx (hηf hZx) u,
+    lc.isCovariantDerivativeOnUniv.leibniz_apply hSx hgZY u]
   have hdY := lc.hom_apply (CovariantDerivative.trivial ℝ) hηx hYx u
   have hdZ := lc.hom_apply (CovariantDerivative.trivial ℝ) hηx hZx u
   rw [CovariantDerivative.trivial_apply] at hdY hdZ
@@ -719,18 +776,85 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
+/-- The conformally rescaled nondegenerate metric `(x, v, w) ↦ f x * g x v w` for a smooth
+nowhere-vanishing conformal factor `f : M → ℝ` of arbitrary sign. -/
+@[expose] def rescale (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) :
+    ContMDiffNondegenerateMetric (I := I) (M := M) where
+  toContMDiffSection := ⟨fun x ↦ f x • g x, hf.smul_section g.contMDiff⟩
+  symm x := (g.symm x).smul (f x)
+  nondegenerate x :=
+    ⟨fun v hv ↦ (g.nondegenerate x).1 v fun w ↦
+      (mul_eq_zero.mp (by simpa using hv w)).resolve_left (hf₀ x),
+     fun v hv ↦ (g.nondegenerate x).2 v fun w ↦
+      (mul_eq_zero.mp (by simpa using hv w)).resolve_left (hf₀ x)⟩
+
+/-- Pointwise unfolding identity for `rescale` as a continuous bilinear form on `T_x M`. -/
+theorem rescale_def (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) (x : M) :
+    (g.rescale f hf hf₀) x = f x • g x := by rfl
+
+@[simp, grind =]
+theorem rescale_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) (x : M) (v w : TangentSpace I x) :
+    (g.rescale f hf hf₀) x v w = f x * g x v w := by rfl
+
+@[simp]
+theorem rescale_one (g : ContMDiffNondegenerateMetric (I := I) (M := M)) :
+    g.rescale (fun _ ↦ 1) contMDiff_const (fun _ ↦ one_ne_zero) = g := by
+  ext x v w; simp
+
+@[simp]
+theorem rescale_symm (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) :
+    (g.rescale f hf hf₀).rescale (fun y ↦ (f y)⁻¹) (hf.inv₀ hf₀)
+      (fun y ↦ inv_ne_zero (hf₀ y)) = g := by
+  ext x v w; simp [inv_mul_cancel_left₀ (hf₀ x)]
+
+@[simp]
+theorem rescale_symm_left (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) :
+    (g.rescale (fun y ↦ (f y)⁻¹) (hf.inv₀ hf₀) (fun y ↦ inv_ne_zero (hf₀ y))).rescale f hf hf₀ =
+      g := by
+  ext x v w; simp [mul_inv_cancel_left₀ (hf₀ x)]
+
+/-- Iterated conformal rescaling multiplies the conformal factors. -/
+theorem rescale_rescale (g : ContMDiffNondegenerateMetric (I := I) (M := M))
+    (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0)
+    (h : M → ℝ) (hh : ContMDiff I 𝓘(ℝ) ∞ h) (hh₀ : ∀ x, h x ≠ 0) :
+    (g.rescale f hf hf₀).rescale h hh hh₀ =
+      g.rescale (fun y ↦ h y * f y) (hh.mul hf) (fun y ↦ mul_ne_zero (hh₀ y) (hf₀ y)) := by
+  ext x v w; simp [mul_assoc]
+
+/-- Conformal rescalings by two smooth nowhere-vanishing factors commute. -/
+theorem rescale_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M))
+    (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0)
+    (h : M → ℝ) (hh : ContMDiff I 𝓘(ℝ) ∞ h) (hh₀ : ∀ x, h x ≠ 0) :
+    (g.rescale f hf hf₀).rescale h hh hh₀ = (g.rescale h hh hh₀).rescale f hf hf₀ := by
+  ext x v w; simp; ring
+
+/-- On a nontrivial model space, the conformal factor of a rescaled metric is uniquely
+determined. -/
+theorem rescale_inj [Nontrivial E] (g : ContMDiffNondegenerateMetric (I := I) (M := M))
+    {f h : M → ℝ} {hf : ContMDiff I 𝓘(ℝ) ∞ f} {hf₀ : ∀ x, f x ≠ 0}
+    {hh : ContMDiff I 𝓘(ℝ) ∞ h} {hh₀ : ∀ x, h x ≠ 0} :
+    g.rescale f hf hf₀ = g.rescale h hh hh₀ ↔ f = h := by
+  refine ⟨fun heq ↦ funext fun x ↦ ?_, fun heq ↦ by subst heq; rfl⟩
+  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E)
+  let v : TangentSpace I x := (tangentSpaceCastModel I x).symm v₀
+  have hv : v ≠ 0 := (tangentSpaceCastModel I x).symm.map_ne_zero_iff.mpr hv₀
+  have hne : ∃ w : TangentSpace I x, g x v w ≠ 0 := by
+    by_contra hall; push Not at hall; exact hv ((g.nondegenerate x).1 v hall)
+  obtain ⟨w, hw⟩ := hne
+  have hvw := congrArg (fun g' : ContMDiffNondegenerateMetric (I := I) (M := M) ↦ g' x v w) heq
+  exact mul_right_cancel₀ hw (by simpa only [rescale_apply] using hvw)
+
 /-- The **conformally rescaled nondegenerate metric** `g = Θ^2 g₀` associated to `g₀` and a smooth
 positive conformal factor `Θ : M → (0, ∞)`. -/
 def conformalScale (g₀ : ContMDiffNondegenerateMetric (I := I) (M := M))
     (Θ : M → ℝ) (hΘ : ContMDiff I 𝓘(ℝ) ∞ Θ) (hΘ_pos : ∀ x, 0 < Θ x) :
-    ContMDiffNondegenerateMetric (I := I) (M := M) where
-  toContMDiffSection := ⟨fun x ↦ (Θ x ^ 2) • g₀ x, (hΘ.pow 2).smul_section g₀.contMDiff⟩
-  symm x := (g₀.symm x).smul (Θ x ^ 2)
-  nondegenerate x :=
-    ⟨fun u hu ↦ (g₀.nondegenerate x).1 u fun v ↦
-      (mul_eq_zero.mp (hu v)).resolve_left (pow_ne_zero 2 (hΘ_pos x).ne'),
-     fun v hv ↦ (g₀.nondegenerate x).2 v fun u ↦
-      (mul_eq_zero.mp (hv u)).resolve_left (pow_ne_zero 2 (hΘ_pos x).ne')⟩
+    ContMDiffNondegenerateMetric (I := I) (M := M) :=
+  g₀.rescale (fun x ↦ Θ x ^ 2) (hΘ.pow 2) (fun x ↦ pow_ne_zero 2 (hΘ_pos x).ne')
 
 theorem conformalScale_def (g₀ : ContMDiffNondegenerateMetric (I := I) (M := M))
     (Θ : M → ℝ) (hΘ : ContMDiff I 𝓘(ℝ) ∞ Θ) (hΘ_pos : ∀ x, 0 < Θ x)
@@ -819,19 +943,51 @@ theorem equivalence_areConformallyRelated :
   ⟨areConformallyRelated_refl, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- The **conformal equivalence setoid** on `ContMDiffNondegenerateMetric`. -/
-def conformalSetoid : Setoid (ContMDiffNondegenerateMetric (I := I) (M := M)) :=
+@[expose] def conformalSetoid : Setoid (ContMDiffNondegenerateMetric (I := I) (M := M)) :=
   ⟨AreConformallyRelated, equivalence_areConformallyRelated⟩
 
 section FiniteDimConformal
-variable [FiniteDimensional ℝ E] (g₀ : ContMDiffNondegenerateMetric (I := I) (M := M))
+variable [FiniteDimensional ℝ E]
+
+/-- Musical flat under conformal rescaling: `(f g)♭ = f • g♭`. -/
+@[simp]
+theorem rescale_flat (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) (x : M) (v : TangentSpace I x) :
+    (g.rescale f hf hf₀).flat x v = f x • g.flat x v := by ext w; simp
+
+/-- Musical sharp under conformal rescaling: `(f g)♯ = f⁻¹ • g♯`. -/
+@[simp]
+theorem rescale_sharp (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0)
+    (x : M) (α : Module.Dual ℝ (TangentSpace I x)) :
+    (g.rescale f hf hf₀).sharp x α = (f x)⁻¹ • g.sharp x α := by
+  rw [eq_comm, eq_sharp_iff]; intro w; simp [← mul_assoc, inv_mul_cancel₀ (hf₀ x)]
+
+variable (g₀ : ContMDiffNondegenerateMetric (I := I) (M := M))
+
+/-- Conformal invariance of `conformalTransitionTensor` under arbitrary-sign rescaling `f g₀`. -/
+@[simp]
+theorem conformalTransitionTensor_rescale (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hf₀ : ∀ x, f x ≠ 0) (η : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) :
+    (g₀.rescale f hf hf₀).conformalTransitionTensor η x = g₀.conformalTransitionTensor η x := by
+  ext y v
+  simp only [conformalTransitionTensor_apply, rescale_apply, rescale_sharp, smul_smul]
+  rw [mul_right_comm (f x), mul_inv_cancel₀ (hf₀ x), one_mul]
 
 /-- Musical sharp under conformal rescaling: `(Θ^2 g₀)♯ = (Θ^2)⁻¹ • g₀♯`. -/
 @[simp, grind =] theorem sharp_conformalScale (Θ : M → ℝ) (hΘ : ContMDiff I 𝓘(ℝ) ∞ Θ)
     (hΘ_pos : ∀ x, 0 < Θ x) (x : M) (φ : Module.Dual ℝ (TangentSpace I x)) :
     (g₀.conformalScale Θ hΘ hΘ_pos).sharp x φ = (Θ x ^ 2)⁻¹ • g₀.sharp x φ :=
-  (((g₀.conformalScale Θ hΘ hΘ_pos).eq_sharp_iff x _ φ).2 fun w ↦ by
-    rw [conformalScale_apply, map_smul, _root_.smul_apply, smul_eq_mul,
-      g₀.apply_sharp_apply, mul_inv_cancel_left₀ (pow_ne_zero 2 (hΘ_pos x).ne')]).symm
+  g₀.rescale_sharp (fun y ↦ Θ y ^ 2) (hΘ.pow 2) (fun y ↦ pow_ne_zero 2 (hΘ_pos y).ne') x φ
+
+/-- Conformal invariance of `conformalTransitionTensor` under `conformalScale`. -/
+@[simp]
+theorem conformalTransitionTensor_conformalScale (Θ : M → ℝ) (hΘ : ContMDiff I 𝓘(ℝ) ∞ Θ)
+    (hΘ_pos : ∀ x, 0 < Θ x) (η : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) :
+    (g₀.conformalScale Θ hΘ hΘ_pos).conformalTransitionTensor η x =
+      g₀.conformalTransitionTensor η x :=
+  g₀.conformalTransitionTensor_rescale (fun y ↦ Θ y ^ 2) (hΘ.pow 2)
+    (fun y ↦ pow_ne_zero 2 (hΘ_pos y).ne') η x
 
 /-- **Fundamental bridge between conformal rescaling and Weyl connections**: for
 `g = g₀.conformalScale Θ hΘ hΘ_pos` and `Υ = logDerivForm Θ`, `g.weylConnection Υ` is a Levi-Civita
@@ -860,9 +1016,9 @@ theorem isLeviCivitaConnection_weylConnection_logDerivForm (Θ : M → ℝ)
       (fun y ↦ (Θ y ^ 2)⁻¹) * fun y ↦ g y (Y y) (Z y) := by
     funext y; simp [g, inv_mul_cancel_left₀ (pow_ne_zero 2 (hΘ_pos y).ne')]
   have hweyl := g.derivBilinearTensor_weylConnection Υ x (Y x) (Z x) v
-  rw [(g.weylConnection Υ).derivBilinearTensor_apply (fun _ _ ↦ g.mdifferentiableAt_apply) hY hZ v]
-    at hweyl
-  rw [hg_eq, mvfderiv_mul hinv_diff (g.mdifferentiableAt_apply hY hZ)]
+  rw [(g.weylConnection Υ).derivBilinearTensor_apply
+      (fun _ _ ↦ g.mdifferentiableAt_apply (by simp)) hY hZ v] at hweyl
+  rw [hg_eq, mvfderiv_mul hinv_diff (g.mdifferentiableAt_apply (by simp) hY hZ)]
   simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, hd_inv]
   have hscale (a b : TangentSpace I x) : g₀ x a b = (Θ x ^ 2)⁻¹ * g x a b := by
     simp [g, inv_mul_cancel_left₀ hΘ2ne]
@@ -1160,14 +1316,16 @@ theorem cottonTensor_conformalScale (Θ : M → ℝ) (hΘ : ContMDiff I 𝓘(ℝ
     have hH_sym_fun : (fun y ↦ g y (lc S y (X y)) (W y)) = fun y ↦ g y (lc S y (W y)) (X y) :=
       funext fun y ↦ hH_comm y (X y) (W y)
     have hH_diff : MDiffAt (fun y ↦ g y (lc S y (X y)) (W y)) x :=
-      hH_sym_fun ▸ g.mdifferentiableAt_apply hlcSW hXx
+      hH_sym_fun ▸ g.mdifferentiableAt_apply (by simp) hlcSW hXx
     have hΥ_eq {U : Π y : M, TangentSpace I y} : (fun y ↦ Υ y (U y)) = fun y ↦ g y (S y) (U y) :=
       funext fun y ↦ by simpa only [ContinuousLinearMap.coe_coe] using
         (g.apply_sharp_apply y (Υ y) (U y)).symm
-    have hΥX_diff : MDiffAt (fun y ↦ Υ y (X y)) x := hΥ_eq ▸ g.mdifferentiableAt_apply hSx hXx
-    have hΥW_diff : MDiffAt (fun y ↦ Υ y (W y)) x := hΥ_eq ▸ g.mdifferentiableAt_apply hSx hWx
-    have hSS_diff := g.mdifferentiableAt_apply hSx hSx
-    have hgXW_diff := g.mdifferentiableAt_apply hXx hWx
+    have hΥX_diff : MDiffAt (fun y ↦ Υ y (X y)) x :=
+      hΥ_eq ▸ g.mdifferentiableAt_apply (by simp) hSx hXx
+    have hΥW_diff : MDiffAt (fun y ↦ Υ y (W y)) x :=
+      hΥ_eq ▸ g.mdifferentiableAt_apply (by simp) hSx hWx
+    have hSS_diff := g.mdifferentiableAt_apply (by simp) hSx hSx
+    have hgXW_diff := g.mdifferentiableAt_apply (by simp) hXx hWx
     have hfun : (fun y ↦ g₀.schoutenTensor lct y (X y) (W y)) =
         ((fun y ↦ g.schoutenTensor lc y (X y) (W y)) + fun y ↦ g y (lc S y (X y)) (W y)) +
           (fun y ↦ Υ y (X y)) * (fun y ↦ Υ y (W y)) -

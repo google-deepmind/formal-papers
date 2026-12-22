@@ -79,9 +79,15 @@ Tian–Jones–Villasenor–Wesel cycle-in-stopping-set and girth lower bound:
 * `InformationTheory.witnessMatrix4x8`, `InformationTheory.witnessMatrix4x8_minStoppingSetWeight`,
   `InformationTheory.witnessMatrix4x8_peelFix_pair_non_stop`,
   `InformationTheory.witnessMatrix4x8_girth_eq_four`.
+
+## References
+
+* Debarnab Mitra, Lev Tauz, Lara Dolecek, *Overcoming Data Availability Attacks in Blockchain
+  Systems: Short Code-Length LDPC Code Design for Coded Merkle Tree*, arXiv:2108.13332 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Matrix SimpleGraph
 
@@ -154,6 +160,7 @@ theorem tannerGraph_isBipartite (H : Matrix ρ ι F) : (tannerGraph H).IsBiparti
 
 /-- Reindexing the columns of `H` along `e : ι' ≃ ι` induces a canonical graph isomorphism between
 `tannerGraph (H.submatrix id e)` and `tannerGraph H`. -/
+@[expose]
 def tannerGraphSubmatrixIso (H : Matrix ρ ι F) (e : ι' ≃ ι) :
     tannerGraph (H.submatrix id e) ≃g tannerGraph H where
   toEquiv := Equiv.sumCongr e (Equiv.refl ρ)
@@ -328,24 +335,28 @@ section Neighborhoods
 variable {ρ ι ι' F : Type*} [Zero F] [DecidableEq F]
 
 /-- The finset of check nodes adjacent to at least one variable node in `S : Finset ι`. -/
+@[expose]
 def cnNeighbors [Fintype ρ] (H : Matrix ρ ι F) (S : Finset ι) : Finset ρ :=
-  Finset.univ.filter (fun c ↦ ∃ v : S, H c v.1 ≠ 0)
+  Finset.univ.filter (fun c ↦ ∃ v : S, H c v.val ≠ 0)
 
 /-- The finset of variable nodes adjacent to check node `c : ρ`. -/
+@[expose]
 def vnNeighbors [Fintype ι] (H : Matrix ρ ι F) (c : ρ) : Finset ι :=
   Finset.univ.filter (fun v ↦ H c v ≠ 0)
 
 /-- The number of variable nodes in `S : Finset ι` adjacent to check node `c : ρ`. -/
+@[expose]
 def vnDegreeIn (H : Matrix ρ ι F) (c : ρ) (S : Finset ι) : ℕ :=
   (S.filter (fun v ↦ H c v ≠ 0)).card
 
 /-- The extrinsic message degree (EMD) of `S : Finset ι`: the number of check nodes `c : ρ`
 adjacent to a unique variable node in `S`. -/
+@[expose]
 def extrinsicMessageDegree [Fintype ρ] (H : Matrix ρ ι F) (S : Finset ι) : ℕ :=
   (Finset.univ.filter (fun c : ρ ↦ vnDegreeIn H c S = 1)).card
 
 theorem cnNeighbors_def [Fintype ρ] (H : Matrix ρ ι F) (S : Finset ι) :
-    cnNeighbors H S = Finset.univ.filter (fun c ↦ ∃ v : S, H c v.1 ≠ 0) :=
+    cnNeighbors H S = Finset.univ.filter (fun c ↦ ∃ v : S, H c v.val ≠ 0) :=
   rfl
 
 theorem vnNeighbors_def [Fintype ι] (H : Matrix ρ ι F) (c : ρ) :
@@ -360,7 +371,7 @@ theorem extrinsicMessageDegree_def [Fintype ρ] (H : Matrix ρ ι F) (S : Finset
     extrinsicMessageDegree H S = (Finset.univ.filter (fun c : ρ ↦ vnDegreeIn H c S = 1)).card :=
   rfl
 
-@[simp, grind =]
+@[grind =]
 theorem mem_cnNeighbors_iff [Fintype ρ] (H : Matrix ρ ι F) (S : Finset ι) (c : ρ) :
     c ∈ cnNeighbors H S ↔ ∃ v ∈ S, H c v ≠ 0 := by
   simp [cnNeighbors]
@@ -372,7 +383,7 @@ theorem mem_vnNeighbors_iff [Fintype ι] (H : Matrix ρ ι F) (c : ρ) (v : ι) 
 
 @[simp]
 theorem cnNeighbors_empty [Fintype ρ] (H : Matrix ρ ι F) : cnNeighbors H ∅ = ∅ := by
-  ext c; simp
+  ext c; simp [mem_cnNeighbors_iff]
 
 theorem cnNeighbors_mono [Fintype ρ] (H : Matrix ρ ι F) {S T : Finset ι} (hST : S ⊆ T) :
     cnNeighbors H S ⊆ cnNeighbors H T := by
@@ -395,7 +406,7 @@ theorem cnNeighbors_union [Fintype ρ] [DecidableEq ρ] [DecidableEq ι] (H : Ma
 
 theorem mem_cnNeighbors_singleton [Fintype ρ] (H : Matrix ρ ι F) (v : ι) (c : ρ) :
     c ∈ cnNeighbors H {v} ↔ H c v ≠ 0 := by
-  simp
+  simp [mem_cnNeighbors_iff]
 
 theorem mem_vnNeighbors_iff_adj [Fintype ι] (H : Matrix ρ ι F) (c : ρ) (v : ι) :
     v ∈ vnNeighbors H c ↔ (tannerGraph H).Adj (.inr c) (.inl v) := by
@@ -504,7 +515,7 @@ theorem tannerGraph_neighborFinset_inl [Fintype ρ] (H : Matrix ρ ι F) (v : ι
     [Fintype ((tannerGraph H).neighborSet (.inl v))] :
     (tannerGraph H).neighborFinset (.inl v) = (cnNeighbors H {v}).map .inr := by
   ext x
-  rcases x with u | c <;> simp
+  rcases x with u | c <;> simp [mem_cnNeighbors_iff]
 
 /-- Degree of variable node `.inl v` in `tannerGraph H` equals `(cnNeighbors H {v}).card`. -/
 theorem tannerGraph_degree_inl_eq_card_cnNeighbors [Fintype ρ] (H : Matrix ρ ι F) (v : ι)
@@ -540,6 +551,7 @@ variable [Zero F] [DecidableEq F]
 
 /-- A nonempty finite subset `S : Finset ι` of variable nodes is a **stopping set** of `H` if
 every check node adjacent to `S` has at least two neighbors in `S`. -/
+@[expose]
 def IsStoppingSet (H : Matrix ρ ι F) (S : Finset ι) : Prop :=
   S.Nonempty ∧ ∀ c : ρ, (∃ v ∈ S, H c v ≠ 0) → 2 ≤ vnDegreeIn H c S
 
@@ -548,7 +560,7 @@ theorem isStoppingSet_def (H : Matrix ρ ι F) (S : Finset ι) :
       (S.Nonempty ∧ ∀ c : ρ, (∃ v ∈ S, H c v ≠ 0) → 2 ≤ vnDegreeIn H c S) :=
   rfl
 
-@[simp, grind =]
+@[grind =]
 theorem isStoppingSet_iff (H : Matrix ρ ι F) (S : Finset ι) :
     IsStoppingSet H S ↔ S.Nonempty ∧ ∀ c : ρ, (∃ v ∈ S, H c v ≠ 0) → 2 ≤ vnDegreeIn H c S :=
   Iff.rfl
@@ -690,6 +702,7 @@ section MinStoppingWeight
 variable [Zero F] [DecidableEq F]
 
 /-- The minimum cardinality of a stopping set of `H` (or `0` when `H` has no stopping sets). -/
+@[expose]
 noncomputable def minStoppingSetWeight (H : Matrix ρ ι F) : ℕ :=
   sInf {k : ℕ | ∃ S : Finset ι, IsStoppingSet H S ∧ S.card = k}
 
@@ -751,6 +764,7 @@ variable {ρ ι ι' F : Type*} [Zero F] [DecidableEq F]
 
 /-- One step of the peeling decoder on an erasure set `E : Finset ι`: retain precisely the
 variable nodes `v ∈ E` not incident to any degree-`1` check node in `E`. -/
+@[expose]
 noncomputable def peelStep (H : Matrix ρ ι F) (E : Finset ι) : Finset ι := by
   classical
   exact E.filter (fun v ↦ ¬ ∃ c : ρ, vnDegreeIn H c E = 1 ∧ H c v ≠ 0)
@@ -761,7 +775,7 @@ theorem peelStep_def (H : Matrix ρ ι F) (E : Finset ι) :
       exact E.filter (fun v ↦ ¬ ∃ c : ρ, vnDegreeIn H c E = 1 ∧ H c v ≠ 0) :=
   rfl
 
-@[simp, grind =]
+@[grind =]
 theorem mem_peelStep_iff (H : Matrix ρ ι F) (E : Finset ι) (v : ι) :
     v ∈ peelStep H E ↔ v ∈ E ∧ ¬ ∃ c : ρ, vnDegreeIn H c E = 1 ∧ H c v ≠ 0 := by
   classical
@@ -769,7 +783,7 @@ theorem mem_peelStep_iff (H : Matrix ρ ι F) (E : Finset ι) (v : ι) :
 
 @[simp]
 theorem peelStep_empty (H : Matrix ρ ι F) : peelStep H ∅ = ∅ := by
-  ext v; simp
+  ext v; simp [mem_peelStep_iff]
 
 theorem peelStep_subset (H : Matrix ρ ι F) (E : Finset ι) : peelStep H E ⊆ E := by
   intro v hv
@@ -803,6 +817,7 @@ theorem IsStoppingSet.subset_peelStep {H : Matrix ρ ι F} {S E : Finset ι}
   exact peelStep_mono H hSE
 
 /-- Iterated peeling decoder on `E : Finset ι`, applying `peelStep H` `E.card` times. -/
+@[expose]
 noncomputable def peelFix (H : Matrix ρ ι F) (E : Finset ι) : Finset ι :=
   (peelStep H)^[E.card] E
 
@@ -922,7 +937,7 @@ theorem peelFix_eq_empty_iff (H : Matrix ρ ι F) (E : Finset ι) :
   · intro hno
     by_contra hne
     have hne' : peelFix H E ≠ ∅ := hne
-    rw [← Finset.nonempty_iff_ne_empty] at hne'
+    rw [Finset.ne_empty_iff_nonempty] at hne'
     exact hno ⟨peelFix H E, peelFix_subset H E, peelFix_isStoppingSet_of_nonempty H E hne'⟩
 
 /-- Exact erasure recovery below the minimum stopping set weight: any erasure pattern `E` with
@@ -1136,6 +1151,7 @@ section Witnesses
 /-- Concrete `4 × 8` binary parity-check matrix whose column `j : Fin 8` has `0` in row
 `j.val / 2` and `1` in all other rows. Every variable node has degree `3`, the matrix has full
 rank `4`, rate `4 / 8`, minimum stopping set weight `2`, and girth `4`. -/
+@[expose]
 def witnessMatrix4x8 : Matrix (Fin 4) (Fin 8) (ZMod 2) :=
   Matrix.of fun i j ↦ if i.val = j.val / 2 then 0 else 1
 
@@ -1149,7 +1165,7 @@ theorem witnessMatrix4x8_degree_inl (v : Fin 8) :
     (tannerGraph witnessMatrix4x8).degree (.inl v) = 3 := by
   rw [tannerGraph_degree_inl_eq_card_cnNeighbors, cnNeighbors_def]
   have hsub : (Finset.univ.filter fun c : Fin 4 ↦
-      ∃ w : ({v} : Finset (Fin 8)), witnessMatrix4x8 c w.1 ≠ 0) =
+      ∃ w : ({v} : Finset (Fin 8)), witnessMatrix4x8 c w.val ≠ 0) =
       Finset.univ.filter fun c : Fin 4 ↦ witnessMatrix4x8 c v ≠ 0 := by
     ext c; simp
   rw [hsub]

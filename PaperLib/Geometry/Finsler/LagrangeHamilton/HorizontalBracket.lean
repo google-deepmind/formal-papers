@@ -51,6 +51,8 @@ homogeneous Bianchi--Maxwell cyclic identity on `EuclideanSpace ℝ (Fin n)`.
   (1983), 3755–3772, DOI `10.1088/0305-4470/16/16/014`.
 - C. Udrişte, *Geometric Dynamics*, Springer Netherlands, 2000,
   DOI `10.1007/978-94-011-4187-1`, ISBN `9789401058223`.
+* Ana-Maria Boldeanu, Mircea Neagu, *Lagrange-Hamilton geometry applied to a Lotka-Volterra
+  dynamical system*, arXiv:2510.09843 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

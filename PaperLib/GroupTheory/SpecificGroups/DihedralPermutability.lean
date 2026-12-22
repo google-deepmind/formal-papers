@@ -84,7 +84,7 @@ private lemma natCard_subgroups_split {n : ℕ} (hn : 0 < n)
   let R := TauCeti.dihedralRotations n
   let e1 : {H : Subgroup (DihedralGroup n) // P H} ≃
       {H : Subgroup (DihedralGroup n) // H ≤ R} ⊕
-        {H : {K : Subgroup (DihedralGroup n) // ¬ K ≤ R} // P H.1} :=
+        {H : {K : Subgroup (DihedralGroup n) // ¬ K ≤ R} // P H.val} :=
     { toFun := fun ⟨H, hP⟩ ↦
         if hR : H ≤ R then Sum.inl ⟨H, hR⟩ else Sum.inr ⟨⟨H, hR⟩, hP⟩
       invFun := fun s ↦ match s with
@@ -99,11 +99,11 @@ private lemma natCard_subgroups_split {n : ℕ} (hn : 0 < n)
         · simp [hR]
         · simp [hR] }
   let eNR := nonRotationSubgroupEquiv hn
-  let e2 : {H : {K : Subgroup (DihedralGroup n) // ¬ K ≤ R} // P H.1} ≃
-      Σ d : n.divisors, {j₀ : ZMod (n / d.1) // P (dihedralSubgroup n d.1 (j₀.val : ZMod n))} :=
+  let e2 : {H : {K : Subgroup (DihedralGroup n) // ¬ K ≤ R} // P H.val} ≃
+      Σ d : n.divisors, {j₀ : ZMod (n / d.val) // P (dihedralSubgroup n d.val (j₀.val : ZMod n))} :=
     { toFun := fun ⟨H, hP⟩ ↦
         ⟨(eNR H).1, ⟨(eNR H).2, by
-          have heq : (eNR.symm (eNR H) : Subgroup (DihedralGroup n)) = H.1 :=
+          have heq : (eNR.symm (eNR H) : Subgroup (DihedralGroup n)) = H.val :=
             congrArg Subtype.val (eNR.left_inv H)
           rw [nonRotationSubgroupEquiv_symm_apply] at heq
           rwa [heq]⟩⟩
@@ -112,22 +112,22 @@ private lemma natCard_subgroups_split {n : ℕ} (hn : 0 < n)
       right_inv := fun ⟨d, ⟨j₀, hP⟩⟩ ↦ by
         dsimp only
         have h : eNR (eNR.symm ⟨d, j₀⟩) = ⟨d, j₀⟩ := eNR.right_inv ⟨d, j₀⟩
-        have hsub : ∀ {p₁ p₂ : (d : n.divisors) × ZMod (n / d.1)}
-            {q₁ : P (dihedralSubgroup n p₁.1.1 (p₁.2.val : ZMod n))}
-            {q₂ : P (dihedralSubgroup n p₂.1.1 (p₂.2.val : ZMod n))},
+        have hsub : ∀ {p₁ p₂ : (d : n.divisors) × ZMod (n / d.val)}
+            {q₁ : P (dihedralSubgroup n p₁.1.val (p₁.2.val : ZMod n))}
+            {q₂ : P (dihedralSubgroup n p₂.1.val (p₂.2.val : ZMod n))},
             p₁ = p₂ →
             (⟨p₁.1, ⟨p₁.2, q₁⟩⟩ :
                 Σ d : n.divisors,
-                  {x : ZMod (n / d.1) // P (dihedralSubgroup n d.1 (x.val : ZMod n))}) =
+                  {x : ZMod (n / d.val) // P (dihedralSubgroup n d.val (x.val : ZMod n))}) =
               ⟨p₂.1, ⟨p₂.2, q₂⟩⟩ := by
           rintro ⟨d₁, a₁⟩ _ _ _ rfl
           rfl
         exact hsub h }
   have hfinFib : ∀ d : n.divisors,
-      Finite {j₀ : ZMod (n / d.1) // P (dihedralSubgroup n d.1 (j₀.val : ZMod n))} := fun d ↦ by
-    have hd : d.1 ∣ n := (Nat.mem_divisors.mp d.2).1
-    have hpos : 0 < n / d.1 := Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_dvd_of_pos hd hn)
-    have : NeZero (n / d.1) := ⟨hpos.ne'⟩
+      Finite {j₀ : ZMod (n / d.val) // P (dihedralSubgroup n d.val (j₀.val : ZMod n))} := fun d ↦ by
+    have hd : d.val ∣ n := (Nat.mem_divisors.mp d.property).1
+    have hpos : 0 < n / d.val := Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_dvd_of_pos hd hn)
+    have : NeZero (n / d.val) := ⟨hpos.ne'⟩
     infer_instance
   rw [Nat.card_congr e1, Nat.card_sum, Nat.card_congr e2, Nat.card_sigma,
     Finset.sum_coe_sort n.divisors
@@ -274,7 +274,7 @@ private lemma natCard_zmod_two_mul_eq_zero {g : ℕ} (hg : 0 < g) :
       { toFun := fun b ↦
           if b then ⟨(m : ZMod (2 * m)), (hiff _).mpr (Or.inr rfl)⟩
           else ⟨0, (hiff _).mpr (Or.inl rfl)⟩
-        invFun := fun y ↦ decide (y.1 ≠ 0)
+        invFun := fun y ↦ decide (y.val ≠ 0)
         left_inv := fun b ↦ by
           cases b with
           | false => simp
@@ -311,20 +311,20 @@ private lemma natCard_zmod_castHom_fiber {b g : ℕ} (hb : 0 < b) (hgb : g ∣ b
   have : NeZero g := ⟨hg.ne'⟩
   let e : Fin (b / g) ≃ {x : ZMod b // ZMod.castHom hgb (ZMod g) x = y} :=
     { toFun := fun k ↦
-        ⟨((y.val + g * k.1 : ℕ) : ZMod b), by
+        ⟨((y.val + g * k.val : ℕ) : ZMod b), by
           rw [map_natCast, Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, zero_mul, add_zero,
             ZMod.natCast_zmod_val]⟩
       invFun := fun ⟨x, _⟩ ↦
         ⟨x.val / g, Nat.div_lt_of_lt_mul (by rw [Nat.mul_div_cancel' hgb]; exact x.val_lt)⟩
       left_inv := fun k ↦ by
         apply Fin.ext
-        have hlt : y.val + g * k.1 < b := by
-          have hk : k.1 + 1 ≤ b / g := k.2
-          have h1 : g * (k.1 + 1) ≤ g * (b / g) := Nat.mul_le_mul_left g hk
+        have hlt : y.val + g * k.val < b := by
+          have hk : k.val + 1 ≤ b / g := k.isLt
+          have h1 : g * (k.val + 1) ≤ g * (b / g) := Nat.mul_le_mul_left g hk
           rw [Nat.mul_div_cancel' hgb] at h1
           have hy : y.val < g := y.val_lt
           linarith
-        change (((y.val + g * k.1 : ℕ) : ZMod b).val) / g = k.1
+        change (((y.val + g * k.val : ℕ) : ZMod b).val) / g = k.val
         rw [ZMod.val_natCast_of_lt hlt, Nat.add_mul_div_left _ _ hg, Nat.div_eq_of_lt y.val_lt,
           zero_add]
       right_inv := fun ⟨x, hx⟩ ↦ by
@@ -347,7 +347,7 @@ private lemma natCard_zmod_two_mul_sub_castHom_eq_zero {b g : ℕ} (hb : 0 < b) 
   have : NeZero g := ⟨hg.ne'⟩
   let π := ZMod.castHom hgb (ZMod g)
   let e : {x : ZMod b // 2 * (a - π x) = 0} ≃
-      Σ y : {y : ZMod g // 2 * y = 0}, {x : ZMod b // π x = a - y.1} :=
+      Σ y : {y : ZMod g // 2 * y = 0}, {x : ZMod b // π x = a - y.val} :=
     { toFun := fun ⟨x, hx⟩ ↦ ⟨⟨a - π x, hx⟩, ⟨x, (sub_sub_cancel a (π x)).symm⟩⟩
       invFun := fun ⟨⟨y, hy⟩, ⟨x, hx⟩⟩ ↦ ⟨x, by rw [hx, sub_sub_cancel]; exact hy⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
@@ -356,17 +356,17 @@ private lemma natCard_zmod_two_mul_sub_castHom_eq_zero {b g : ℕ} (hb : 0 < b) 
         have hfst : (⟨a - π x, by rw [hx, sub_sub_cancel]; exact hy⟩ : {y : ZMod g // 2 * y = 0}) =
             ⟨y, hy⟩ := Subtype.ext (by change a - π x = y; rw [hx, sub_sub_cancel])
         have hsub : ∀ {y₁ y₂ : {y : ZMod g // 2 * y = 0}}
-            {p₁ : π x = a - y₁.1} {p₂ : π x = a - y₂.1},
-            y₁ = y₂ → HEq (⟨x, p₁⟩ : {x : ZMod b // π x = a - y₁.1})
-              (⟨x, p₂⟩ : {x : ZMod b // π x = a - y₂.1}) := by
+            {p₁ : π x = a - y₁.val} {p₂ : π x = a - y₂.val},
+            y₁ = y₂ → HEq (⟨x, p₁⟩ : {x : ZMod b // π x = a - y₁.val})
+              (⟨x, p₂⟩ : {x : ZMod b // π x = a - y₂.val}) := by
           rintro y₁ _ _ _ rfl
           exact HEq.rfl
         exact Sigma.ext hfst (hsub hfst) }
   let _ : Fintype {y : ZMod g // 2 * y = 0} := Fintype.ofFinite _
   rw [Nat.card_congr e, Nat.card_sigma]
   have hfib : ∀ y : {y : ZMod g // 2 * y = 0},
-      Nat.card {x : ZMod b // π x = a - y.1} = b / g :=
-    fun y ↦ natCard_zmod_castHom_fiber hb hgb (a - y.1)
+      Nat.card {x : ZMod b // π x = a - y.val} = b / g :=
+    fun y ↦ natCard_zmod_castHom_fiber hb hgb (a - y.val)
   rw [Finset.sum_congr rfl fun y _ ↦ hfib y, Finset.sum_const, Finset.card_univ, smul_eq_mul,
     ← Nat.card_eq_fintype_card, natCard_zmod_two_mul_eq_zero hg, mul_comm]
 
@@ -631,8 +631,8 @@ theorem normal_dihedralSubgroup_iff {n d : ℕ} (hn : 0 < n) (hd : d ∣ n) (j :
 private def normalSublatticeEquivSubtype (n : ℕ) :
     Subgroup.normalSublattice (DihedralGroup n) ≃
       {H : Subgroup (DihedralGroup n) // H.Normal} where
-  toFun N := ⟨N.1, Subgroup.mem_normalSublattice_iff.mp N.2⟩
-  invFun N := ⟨N.1, Subgroup.mem_normalSublattice_iff.mpr N.2⟩
+  toFun N := ⟨N.val, Subgroup.mem_normalSublattice_iff.mp N.property⟩
+  invFun N := ⟨N.val, Subgroup.mem_normalSublattice_iff.mpr N.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -675,7 +675,7 @@ theorem card_normalSublattice_of_odd {n : ℕ} (hn : Odd n) :
         have hmul := Nat.mul_div_cancel' hd_dvd
         rw [h1, mul_one] at hmul
         exact hdn hmul
-      have : IsEmpty {j₀ : ZMod (n / d) // (n / d) ∣ 2} := ⟨fun x ↦ hndvd x.2⟩
+      have : IsEmpty {j₀ : ZMod (n / d) // (n / d) ∣ 2} := ⟨fun x ↦ hndvd x.property⟩
       exact Nat.card_of_isEmpty
   rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
   simp only [Nat.mem_divisors_self n hpos.ne', ↓reduceIte]
@@ -734,7 +734,7 @@ theorem card_normalSublattice_of_even {n : ℕ} (hn : 0 < n) (heven : Even n) :
             rw [hq2] at hmul
             exact h2 (by omega)
         have : IsEmpty {j₀ : ZMod ((m + m) / d) // ((m + m) / d) ∣ 2} :=
-          ⟨fun x ↦ hndvd x.2⟩
+          ⟨fun x ↦ hndvd x.property⟩
         exact Nat.card_of_isEmpty
   rw [Finset.sum_congr rfl hterm, ← Finset.add_sum_erase _ _ hmem1]
   have hmem2' : m ∈ (m + m).divisors.erase (m + m) := Finset.mem_erase.mpr ⟨hne.symm, hmem2⟩
@@ -1237,35 +1237,36 @@ theorem natCard_permutablePairs {n : ℕ} (hn : 0 < n) :
   · have hrot : ∀ H : {H : Subgroup (DihedralGroup n) // H ≤ R},
         Nat.card (Group.permutableSubgroupSet (DihedralGroup n) (eSplit (Sum.inl H))) =
           ArithmeticFunction.sigma 1 n + ArithmeticFunction.sigma 0 n :=
-      fun H ↦ natCard_permutableSubgroupSet_of_le_rotations hn H.2
+      fun H ↦ natCard_permutableSubgroupSet_of_le_rotations hn H.property
     rw [Finset.sum_congr rfl fun H _ ↦ hrot H, Finset.sum_const, Finset.card_univ, smul_eq_mul,
       ← Nat.card_eq_fintype_card]
     congr 1
     exact natCard_rotationSubgroups hn
   · let eNR := nonRotationSubgroupEquiv hn
-    have hfinZ : ∀ d : n.divisors, Fintype (ZMod (n / d.1)) := fun d ↦ by
-      have hd : d.1 ∣ n := (Nat.mem_divisors.mp d.2).1
-      have hpos : 0 < n / d.1 := Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_dvd_of_pos hd hn)
-      have : NeZero (n / d.1) := ⟨hpos.ne'⟩
+    have hfinZ : ∀ d : n.divisors, Fintype (ZMod (n / d.val)) := fun d ↦ by
+      have hd : d.val ∣ n := (Nat.mem_divisors.mp d.property).1
+      have hpos : 0 < n / d.val := Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_dvd_of_pos hd hn)
+      have : NeZero (n / d.val) := ⟨hpos.ne'⟩
       infer_instance
     rw [← Equiv.sum_comp eNR.symm, Fintype.sum_sigma]
     have hfib : ∀ d : n.divisors,
-        ∑ i₀ : ZMod (n / d.1),
+        ∑ i₀ : ZMod (n / d.val),
             Nat.card (Group.permutableSubgroupSet (DihedralGroup n)
               (eSplit (Sum.inr (eNR.symm ⟨d, i₀⟩)))) =
-          (n / d.1) * (ArithmeticFunction.sigma 0 n +
-            ∑ s ∈ n.divisors, (Nat.lcm d.1 s / s) * Nat.gcd 2 (n / Nat.lcm d.1 s)) := by
+          (n / d.val) * (ArithmeticFunction.sigma 0 n +
+            ∑ s ∈ n.divisors, (Nat.lcm d.val s / s) * Nat.gcd 2 (n / Nat.lcm d.val s)) := by
       intro d
-      have hd : d.1 ∣ n := (Nat.mem_divisors.mp d.2).1
-      have hpos : 0 < n / d.1 := Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_dvd_of_pos hd hn)
-      have : NeZero (n / d.1) := ⟨hpos.ne'⟩
-      have hconst : ∀ i₀ : ZMod (n / d.1),
+      have hd : d.val ∣ n := (Nat.mem_divisors.mp d.property).1
+      have hpos : 0 < n / d.val := Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_dvd_of_pos hd hn)
+      have : NeZero (n / d.val) := ⟨hpos.ne'⟩
+      have hconst : ∀ i₀ : ZMod (n / d.val),
           Nat.card (Group.permutableSubgroupSet (DihedralGroup n)
               (eSplit (Sum.inr (eNR.symm ⟨d, i₀⟩)))) =
             ArithmeticFunction.sigma 0 n +
-              ∑ s ∈ n.divisors, (Nat.lcm d.1 s / s) * Nat.gcd 2 (n / Nat.lcm d.1 s) := fun i₀ ↦ by
+              ∑ s ∈ n.divisors, (Nat.lcm d.val s / s) * Nat.gcd 2 (n / Nat.lcm d.val s) :=
+                  fun i₀ ↦ by
         change Nat.card (Group.permutableSubgroupSet (DihedralGroup n)
-            (dihedralSubgroup n d.1 (i₀.val : ZMod n))) = _
+            (dihedralSubgroup n d.val (i₀.val : ZMod n))) = _
         exact natCard_permutableSubgroupSet_dihedralSubgroup hn hd _
       rw [Finset.sum_congr rfl fun i₀ _ ↦ hconst i₀, Finset.sum_const, Finset.card_univ,
         smul_eq_mul, ZMod.card]

@@ -7,7 +7,13 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Nullstellensatz
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.CoordinateRealification
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Funext
@@ -16,6 +22,10 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
+import TauCeti.Analysis.MvPolynomial.Jacobian
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Polynomiality, Polarization, Linear Shears, and Segre Variety for Noell Bumping
@@ -24,13 +34,11 @@ Under standard Lean axioms, polynomial, linear-change-of-variables, and Segre-po
 foundations supporting
 `Complex.noell_homogeneousBumping`:
 1. **Polynomiality & polarization**: Every `C^∞` positively real-homogeneous function of integer
-   degree `d` on `ℂ^n` is a homogeneous real polynomial in `2n` real coordinates, extends to a
-   Hermitian-symmetric complex polynomial `polarizeRealPoly` on `ℂ^n × ℂ^n`, and has polynomial
-   Levi-form matrix `leviRealMatrixPoly`.
-2. **Linear pullbacks & one-step monic shear**: Any invertible `ℂ`-linear transformation induces
-   a degree- and homogeneity-preserving automorphism `linearPullback` of `ℂ[X_0, ..., X_{n-1}]`,
-   and any polynomial of positive degree can be linearly sheared to be monic of the same degree in
-   `X 0`.
+   degree `d` on `ℂ^n` is a homogeneous real polynomial in `2n` real coordinates
+   (`TauCeti.complexPiEquivRealPi`), extends to a Hermitian-symmetric complex polynomial
+   `polarizeRealPoly` on `ℂ^n × ℂ^n`, and has polynomial Levi-form matrix `leviRealMatrixPoly`.
+2. **One-step monic shear**: Any polynomial of positive degree can be linearly sheared via
+   `MvPolynomial.linearSubstAlgEquiv` to be monic of the same degree in `X 0`.
 3. **Segre polarization**: Along a holomorphic curve where `P ∘ f = Re h`, `P` agrees with the real
    part of a holomorphic polynomial of total degree `≤ 2 * k` on the Zariski closure of the curve.
 -/
@@ -46,90 +54,27 @@ namespace Complex
 
 section Polynomiality
 
-/-- Continuous `ℝ`-linear equivalence sending `z ∈ ℂ^n` to its `2n` real coordinates
-`(Re z_0, Im z_0, Re z_1, Im z_1, ...)`. -/
-noncomputable def realCoordsCLE (n : ℕ) :
-    EuclideanSpace ℂ (Fin n) ≃L[ℝ] (Fin (2 * n) → ℝ) where
-  toFun z i :=
-    if i.1 % 2 = 0 then (z.ofLp ⟨i.1 / 2, by omega⟩).re
-    else (z.ofLp ⟨i.1 / 2, by omega⟩).im
-  map_add' x y := by
-    ext i; by_cases h : i.1 % 2 = 0 <;> simp [h]
-  map_smul' c x := by
-    ext i; by_cases h : i.1 % 2 = 0 <;> simp [h]
-  invFun x := WithLp.toLp 2 fun j : Fin n ↦
-    Complex.equivRealProdCLM.symm (x ⟨2 * j.1, by omega⟩, x ⟨2 * j.1 + 1, by omega⟩)
-  left_inv z := by
-    ext j
-    apply Complex.ext
-    · simp [show 2 * j.1 % 2 = 0 by omega, show 2 * j.1 / 2 = j.1 by omega]
-    · simp [show (2 * j.1 + 1) / 2 = j.1 by omega]
-  right_inv x := by
-    ext i
-    by_cases h : i.1 % 2 = 0
-    · simp only [h, ↓reduceIte]
-      exact congrArg x (Fin.ext (by dsimp; omega))
-    · simp only [h, ↓reduceIte]
-      exact congrArg x (Fin.ext (by dsimp; omega))
-  continuous_toFun := continuous_pi fun i ↦ by
-    by_cases h : i.1 % 2 = 0
-    · simp only [h, ↓reduceIte]
-      exact Complex.continuous_re.comp
-        ((EuclideanSpace.proj (𝕜 := ℂ) (⟨i.1 / 2, by omega⟩ : Fin n)).continuous)
-    · simp only [h, ↓reduceIte]
-      exact Complex.continuous_im.comp
-        ((EuclideanSpace.proj (𝕜 := ℂ) (⟨i.1 / 2, by omega⟩ : Fin n)).continuous)
-  continuous_invFun := (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦
-    Complex.equivRealProdCLM.symm.continuous.comp
-      ((continuous_apply (⟨2 * j.1, by omega⟩ : Fin (2 * n))).prodMk
-        (continuous_apply (⟨2 * j.1 + 1, by omega⟩ : Fin (2 * n)))))
-
-/-- Real coordinate `2 * j` of `realCoordsCLE n z` is `(z.ofLp j).re`. -/
-@[simp] theorem realCoordsCLE_even (n : ℕ) (z : EuclideanSpace ℂ (Fin n)) (j : Fin n) :
-    realCoordsCLE n z ⟨2 * j.1, by omega⟩ = (z.ofLp j).re := by
-  simp [realCoordsCLE, show 2 * j.1 % 2 = 0 by omega, show 2 * j.1 / 2 = j.1 by omega]
-
-/-- Real coordinate `2 * j + 1` of `realCoordsCLE n z` is `(z.ofLp j).im`. -/
-@[simp] theorem realCoordsCLE_odd (n : ℕ) (z : EuclideanSpace ℂ (Fin n)) (j : Fin n) :
-    realCoordsCLE n z ⟨2 * j.1 + 1, by omega⟩ = (z.ofLp j).im := by
-  simp [realCoordsCLE, show (2 * j.1 + 1) / 2 = j.1 by omega]
-
 /-- Standard `ℝ`-basis vector of `ℂ^n` corresponding to real coordinate `i : Fin (2 * n)`. -/
 noncomputable def realBasisVec (n : ℕ) (i : Fin (2 * n)) : EuclideanSpace ℂ (Fin n) :=
-  (realCoordsCLE n).symm (Pi.single i (1 : ℝ))
+  WithLp.toLp 2 ((TauCeti.complexPiEquivRealPi n).symm (Pi.single i (1 : ℝ)))
 
 /-- Expansion of `z ∈ ℂ^n` in the real basis `realBasisVec n`. -/
 theorem eq_sum_realCoords_smul_realBasisVec {n : ℕ} (z : EuclideanSpace ℂ (Fin n)) :
-    z = ∑ i : Fin (2 * n), realCoordsCLE n z i • realBasisVec n i := by
-  apply (realCoordsCLE n).injective
-  rw [map_sum]
+    z = ∑ i : Fin (2 * n), (TauCeti.complexPiEquivRealPi n z.ofLp i) • realBasisVec n i := by
+  apply WithLp.ofLp_injective 2
+  apply (TauCeti.complexPiEquivRealPi n).injective
+  rw [WithLp.ofLp_sum, map_sum]
   ext j
-  simp only [Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul, realBasisVec,
-    ContinuousLinearEquiv.apply_symm_apply, Pi.single_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+  simp only [Finset.sum_apply, WithLp.ofLp_smul, realBasisVec, map_smul,
+    Pi.smul_apply, smul_eq_mul, ContinuousLinearEquiv.apply_symm_apply, Pi.single_apply,
+    mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
-/-- Squared Euclidean norm expressed in terms of `realCoordsCLE n`. -/
+/-- Squared Euclidean norm expressed in terms of `TauCeti.complexPiEquivRealPi n`. -/
 theorem norm_sq_eq_sum_realCoords_sq {n : ℕ} (z : EuclideanSpace ℂ (Fin n)) :
-    ‖z‖ ^ 2 = ∑ i : Fin (2 * n), (realCoordsCLE n z i) ^ 2 := by
-  rw [EuclideanSpace.norm_sq_eq]
-  have hsplit : ∑ i : Fin (2 * n), (realCoordsCLE n z i) ^ 2 =
-      ∑ j : Fin n, ((realCoordsCLE n z ⟨2 * j.1, by omega⟩) ^ 2 +
-        (realCoordsCLE n z ⟨2 * j.1 + 1, by omega⟩) ^ 2) := by
-    let e : Fin n × Fin 2 ≃ Fin (2 * n) :=
-      { toFun := fun p ↦ ⟨2 * p.1.1 + p.2.1, by omega⟩
-        invFun := fun i ↦ (⟨i.1 / 2, by omega⟩, ⟨i.1 % 2, Nat.mod_lt _ two_pos⟩)
-        left_inv := fun ⟨j, r⟩ ↦ by
-          ext
-          · dsimp; omega
-          · dsimp; omega
-        right_inv := fun i ↦ by ext; dsimp; omega }
-    rw [← Equiv.sum_comp e, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [Fin.sum_univ_two]; rfl
-  rw [hsplit]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [realCoordsCLE_even, realCoordsCLE_odd, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-  ring
+    ‖z‖ ^ 2 = ∑ i : Fin (2 * n), (TauCeti.complexPiEquivRealPi n z.ofLp i) ^ 2 := by
+  rw [← (TauCeti.complexEuclideanRealLinearIsometryEquiv n).norm_map z,
+    EuclideanSpace.norm_sq_eq]
+  simp only [Real.norm_eq_abs, sq_abs, TauCeti.ofLp_complexEuclideanRealLinearIsometryEquiv]
 
 private lemma iteratedDeriv_comp_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : E → ℝ} (hf : ContDiff ℝ ∞ f) (z : E) (d : ℕ) :
@@ -157,12 +102,13 @@ private lemma iteratedDeriv_pow_self_zero (d : ℕ) :
 
 /-- Every `C^∞` positively real-homogeneous function of integer degree `d` on `ℂ^n` is the
 evaluation of a homogeneous real multivariate polynomial of degree `d` in the `2n` real
-coordinates `realCoordsCLE n`. -/
+coordinates `TauCeti.complexPiEquivRealPi n`. -/
 theorem exists_mvPoly_of_contDiff_isRealHomogeneous {n d : ℕ}
     {P : EuclideanSpace ℂ (Fin n) → ℝ} (hP_sm : ContDiff ℝ ∞ P)
     (hP_hom : IsRealHomogeneous n (d : ℝ) P) :
     ∃ Q : MvPolynomial (Fin (2 * n)) ℝ, Q.IsHomogeneous d ∧
-      ∀ z : EuclideanSpace ℂ (Fin n), P z = MvPolynomial.eval (realCoordsCLE n z) Q := by
+      ∀ z : EuclideanSpace ℂ (Fin n),
+        P z = MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp) Q := by
   let M : ContinuousMultilinearMap ℝ (fun _ : Fin d ↦ EuclideanSpace ℂ (Fin n)) ℝ :=
     iteratedFDeriv ℝ d P 0
   let Q : MvPolynomial (Fin (2 * n)) ℝ :=
@@ -216,15 +162,17 @@ theorem exists_mvPoly_of_contDiff_isRealHomogeneous {n d : ℕ}
       rw [← iteratedDeriv_comp_smul hP_sm z d, hderiv_eq, hpow]
     have hM_expand : M (fun _ ↦ z) =
         ∑ α : Fin d → Fin (2 * n),
-          (∏ r : Fin d, realCoordsCLE n z (α r)) * M (fun r ↦ realBasisVec n (α r)) := by
+          (∏ r : Fin d, TauCeti.complexPiEquivRealPi n z.ofLp (α r)) *
+            M (fun r ↦ realBasisVec n (α r)) := by
       have harg : (fun _ : Fin d ↦ z) =
-          fun _ ↦ ∑ i : Fin (2 * n), realCoordsCLE n z i • realBasisVec n i :=
+          fun _ ↦ ∑ i : Fin (2 * n),
+            (TauCeti.complexPiEquivRealPi n z.ofLp i) • realBasisVec n i :=
         funext fun _ ↦ eq_sum_realCoords_smul_realBasisVec z
       rw [harg, ContinuousMultilinearMap.map_sum_finset]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
       rw [ContinuousMultilinearMap.map_smul_univ]; rfl
     have hfac_ne : (Nat.factorial d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero d)
-    have hevalQ : MvPolynomial.eval (realCoordsCLE n z) Q =
+    have hevalQ : MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp) Q =
         (Nat.factorial d : ℝ)⁻¹ * M (fun _ ↦ z) := by
       simp only [Q, map_mul, eval_C, map_sum, map_prod, eval_X, hM_expand]
       congr 1; refine Finset.sum_congr rfl fun α _ ↦ mul_comm _ _
@@ -236,44 +184,47 @@ complex polynomial in `(z, w) ∈ ℂ^n × ℂ^n` via `x_j = (z_j + w_j) / 2`,
 noncomputable def polarizeRealPoly (n : ℕ) (Q : MvPolynomial (Fin (2 * n)) ℝ) :
     MvPolynomial (Fin n ⊕ Fin n) ℂ :=
   MvPolynomial.aeval (fun i : Fin (2 * n) ↦
-    let j : Fin n := ⟨i.1 / 2, by omega⟩
-    if i.1 % 2 = 0 then
+    let j : Fin n := ⟨i.val / 2, by omega⟩
+    if i.val % 2 = 0 then
       MvPolynomial.C ((2 : ℂ)⁻¹) * (MvPolynomial.X (Sum.inl j) + MvPolynomial.X (Sum.inr j))
     else
       MvPolynomial.C ((2 * I : ℂ)⁻¹) * (MvPolynomial.X (Sum.inl j) - MvPolynomial.X (Sum.inr j))) Q
 
 /-- Evaluating `polarizeRealPoly n Q` on `(z, conj z)` recovers
-`((eval (realCoordsCLE n z) Q) : ℂ)`. -/
+`((eval (TauCeti.complexPiEquivRealPi n z.ofLp) Q) : ℂ)`. -/
 theorem eval_polarizeRealPoly_self {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ)
     (z : EuclideanSpace ℂ (Fin n)) :
     MvPolynomial.eval (Sum.elim (fun j ↦ z.ofLp j) (fun j ↦ conj (z.ofLp j)))
         (polarizeRealPoly n Q) =
-      ((MvPolynomial.eval (realCoordsCLE n z) Q : ℝ) : ℂ) := by
+      ((MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp) Q : ℝ) : ℂ) := by
   rw [polarizeRealPoly]
   have hcomp :
       (MvPolynomial.eval (Sum.elim (fun j ↦ z.ofLp j) (fun j ↦ conj (z.ofLp j)))).comp
         (MvPolynomial.aeval (fun i : Fin (2 * n) ↦
-          let j : Fin n := ⟨i.1 / 2, by omega⟩
-          if i.1 % 2 = 0 then
+          let j : Fin n := ⟨i.val / 2, by omega⟩
+          if i.val % 2 = 0 then
             MvPolynomial.C ((2 : ℂ)⁻¹) * (MvPolynomial.X (Sum.inl j) + MvPolynomial.X (Sum.inr j))
           else
             MvPolynomial.C ((2 * I : ℂ)⁻¹) *
               (MvPolynomial.X (Sum.inl j) - MvPolynomial.X (Sum.inr j)))).toRingHom =
-      (algebraMap ℝ ℂ).comp (MvPolynomial.eval (realCoordsCLE n z)) := by
+      (algebraMap ℝ ℂ).comp (MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp)) := by
     apply MvPolynomial.ringHom_ext
     · intro r; simp
     · intro i
       simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X, eval_X,
         Complex.coe_algebraMap]
-      by_cases h : i.1 % 2 = 0
+      let j : Fin n := ⟨i.val / 2, by omega⟩
+      by_cases h : i.val % 2 = 0
       · simp only [h, ↓reduceIte, map_mul, eval_C, map_add, eval_X, Sum.elim_inl, Sum.elim_inr]
-        have hcoord : realCoordsCLE n z i = (z.ofLp ⟨i.1 / 2, by omega⟩).re := by
-          simp [realCoordsCLE, h]
+        have hi : i = ⟨2 * j.val, by omega⟩ := Fin.ext (by dsimp [j]; omega)
+        have hcoord : TauCeti.complexPiEquivRealPi n z.ofLp i = (z.ofLp j).re := by
+          rw [hi, TauCeti.complexPiEquivRealPi_apply_two_mul]
         rw [hcoord, Complex.add_conj, Complex.ofReal_mul, Complex.ofReal_ofNat]
         ring
       · simp only [h, ↓reduceIte, map_mul, eval_C, map_sub, eval_X, Sum.elim_inl, Sum.elim_inr]
-        have hcoord : realCoordsCLE n z i = (z.ofLp ⟨i.1 / 2, by omega⟩).im := by
-          simp [realCoordsCLE, h]
+        have hi : i = ⟨2 * j.val + 1, by omega⟩ := Fin.ext (by dsimp [j]; omega)
+        have hcoord : TauCeti.complexPiEquivRealPi n z.ofLp i = (z.ofLp j).im := by
+          rw [hi, TauCeti.complexPiEquivRealPi_apply_two_mul_add_one]
         rw [hcoord, Complex.sub_conj]
         have h2I : (2 * I : ℂ) ≠ 0 := mul_ne_zero two_ne_zero I_ne_zero
         field_simp [h2I]
@@ -293,8 +244,8 @@ theorem conj_eval_polarizeRealPoly {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ
     (starRingEnd ℂ).comp
       ((MvPolynomial.eval (Sum.elim z w)).comp
         (MvPolynomial.aeval (fun i : Fin (2 * n) ↦
-          let j : Fin n := ⟨i.1 / 2, by omega⟩
-          if i.1 % 2 = 0 then
+          let j : Fin n := ⟨i.val / 2, by omega⟩
+          if i.val % 2 = 0 then
             MvPolynomial.C ((2 : ℂ)⁻¹) * (MvPolynomial.X (Sum.inl j) + MvPolynomial.X (Sum.inr j))
           else
             MvPolynomial.C ((2 * I : ℂ)⁻¹) *
@@ -302,8 +253,8 @@ theorem conj_eval_polarizeRealPoly {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ
   let f2 : MvPolynomial (Fin (2 * n)) ℝ →+* ℂ :=
     (MvPolynomial.eval (Sum.elim (fun j ↦ conj (w j)) (fun j ↦ conj (z j)))).comp
       (MvPolynomial.aeval (fun i : Fin (2 * n) ↦
-        let j : Fin n := ⟨i.1 / 2, by omega⟩
-        if i.1 % 2 = 0 then
+        let j : Fin n := ⟨i.val / 2, by omega⟩
+        if i.val % 2 = 0 then
           MvPolynomial.C ((2 : ℂ)⁻¹) * (MvPolynomial.X (Sum.inl j) + MvPolynomial.X (Sum.inr j))
         else
           MvPolynomial.C ((2 * I : ℂ)⁻¹) *
@@ -313,7 +264,7 @@ theorem conj_eval_polarizeRealPoly {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) ℝ
     · intro r; simp [f1, f2]
     · intro i
       simp only [f1, f2, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X]
-      by_cases h : i.1 % 2 = 0
+      by_cases h : i.val % 2 = 0
       · simp only [h, ↓reduceIte, map_mul, eval_C, map_add, eval_X, Sum.elim_inl, Sum.elim_inr,
           map_inv₀, map_ofNat]
         ring
@@ -329,14 +280,14 @@ theorem totalDegree_polarizeRealPoly_le {n d : ℕ} {Q : MvPolynomial (Fin (2 * 
     (hQ : Q.IsHomogeneous d) : (polarizeRealPoly n Q).totalDegree ≤ d := by
   rw [polarizeRealPoly]
   let g : Fin (2 * n) → MvPolynomial (Fin n ⊕ Fin n) ℂ := fun i ↦
-    let j : Fin n := ⟨i.1 / 2, by omega⟩
-    if i.1 % 2 = 0 then
+    let j : Fin n := ⟨i.val / 2, by omega⟩
+    if i.val % 2 = 0 then
       MvPolynomial.C ((2 : ℂ)⁻¹) * (MvPolynomial.X (Sum.inl j) + MvPolynomial.X (Sum.inr j))
     else
       MvPolynomial.C ((2 * I : ℂ)⁻¹) * (MvPolynomial.X (Sum.inl j) - MvPolynomial.X (Sum.inr j))
   have hg_deg : ∀ i, (g i).totalDegree ≤ 1 := fun i ↦ by
     dsimp only [g]
-    by_cases h : i.1 % 2 = 0
+    by_cases h : i.val % 2 = 0
     · simp only [h, ↓reduceIte]
       refine (totalDegree_mul _ _).trans ?_
       rw [totalDegree_C, zero_add]
@@ -377,56 +328,6 @@ theorem contDiff_eval_mvPoly {N : ℕ} (Q : MvPolynomial (Fin N) ℝ) :
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) j).contDiff
     simpa [map_mul, eval_X] using hp.mul hproj
 
-/-- Partial derivative of `MvPolynomial.eval · Q` equals evaluation of `MvPolynomial.pderiv i Q`. -/
-theorem hasFDerivAt_eval_mvPoly {N : ℕ} (Q : MvPolynomial (Fin N) ℝ) (x : Fin N → ℝ) :
-    HasFDerivAt (fun y : Fin N → ℝ ↦ MvPolynomial.eval y Q)
-      (∑ i : Fin N, MvPolynomial.eval x (MvPolynomial.pderiv i Q) •
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) i) x := by
-  induction Q using MvPolynomial.induction_on with
-  | C a =>
-    simpa [MvPolynomial.pderiv_C] using hasFDerivAt_const a x
-  | add p q hp hq =>
-    have hfun : (fun y : Fin N → ℝ ↦ MvPolynomial.eval y (p + q)) =
-        (fun y ↦ MvPolynomial.eval y p) + (fun y ↦ MvPolynomial.eval y q) :=
-      funext fun y ↦ map_add _ _ _
-    have hsum : (∑ i : Fin N, MvPolynomial.eval x (MvPolynomial.pderiv i (p + q)) •
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) i) =
-      (∑ i : Fin N, MvPolynomial.eval x (MvPolynomial.pderiv i p) •
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) i) +
-      (∑ i : Fin N, MvPolynomial.eval x (MvPolynomial.pderiv i q) •
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) i) := by
-      simp [map_add, add_smul, Finset.sum_add_distrib]
-    rw [hfun, hsum]
-    exact hp.add hq
-  | mul_X p j hp =>
-    have hmul : (fun y : Fin N → ℝ ↦ MvPolynomial.eval y (p * MvPolynomial.X j)) =
-        fun y ↦ MvPolynomial.eval y p * y j := by
-      ext y; simp
-    rw [hmul]
-    have hprod := hp.mul
-      ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) j).hasFDerivAt (x := x))
-    have hder :
-        (∑ i : Fin N, MvPolynomial.eval x (MvPolynomial.pderiv i (p * MvPolynomial.X j)) •
-          ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) i) =
-        MvPolynomial.eval x p • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) j +
-          x j • (∑ i : Fin N, MvPolynomial.eval x (MvPolynomial.pderiv i p) •
-            ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) i) := by
-      ext v
-      simp only [sum_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, add_apply,
-        map_mul, MvPolynomial.pderiv_mul, eval_add, eval_X]
-      have hkr : ∀ i : Fin N, MvPolynomial.eval x (MvPolynomial.pderiv i (MvPolynomial.X j)) =
-          if i = j then (1 : ℝ) else 0 := fun i ↦ by
-        by_cases hij : i = j
-        · subst hij; simp
-        · simp [MvPolynomial.pderiv_X_of_ne (Ne.symm hij), hij]
-      simp only [hkr, mul_ite, mul_one, mul_zero, add_mul, Finset.sum_add_distrib,
-        ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-      rw [Finset.mul_sum, add_comm]
-      congr 1
-      refine Finset.sum_congr rfl fun i _ ↦ by ring
-    rw [hder]
-    exact hprod
-
 /-- Second-order partial derivatives of `MvPolynomial.eval · Q` are given by
 `pderiv j (pderiv i Q)`. -/
 theorem fderiv_fderiv_eval_mvPoly {N : ℕ} (Q : MvPolynomial (Fin N) ℝ) (x v w : Fin N → ℝ) :
@@ -436,7 +337,7 @@ theorem fderiv_fderiv_eval_mvPoly {N : ℕ} (Q : MvPolynomial (Fin N) ℝ) (x v 
   have h1 : fderiv ℝ (fun y : Fin N → ℝ ↦ MvPolynomial.eval y Q) =
       fun y ↦ ∑ i : Fin N, MvPolynomial.eval y (MvPolynomial.pderiv i Q) •
         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) i := by
-    ext y u; exact congrArg (fun L ↦ L u) (hasFDerivAt_eval_mvPoly Q y).fderiv
+    ext y u; exact congrArg (fun L ↦ L u) (MvPolynomial.hasFDerivAt_eval Q y).fderiv
   rw [h1]
   have hterm : ∀ i : Fin N, HasFDerivAt
       (fun y : Fin N → ℝ ↦ MvPolynomial.eval y (MvPolynomial.pderiv i Q) •
@@ -444,7 +345,7 @@ theorem fderiv_fderiv_eval_mvPoly {N : ℕ} (Q : MvPolynomial (Fin N) ℝ) (x v 
       ((∑ j : Fin N, MvPolynomial.eval x (MvPolynomial.pderiv j (MvPolynomial.pderiv i Q)) •
         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) j).smulRight
           (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) i)) x :=
-    fun i ↦ (hasFDerivAt_eval_mvPoly (MvPolynomial.pderiv i Q) x).smul_const _
+    fun i ↦ (MvPolynomial.hasFDerivAt_eval (MvPolynomial.pderiv i Q) x).smul_const _
   have hsum : HasFDerivAt
       (fun y : Fin N → ℝ ↦ ∑ i : Fin N, MvPolynomial.eval y (MvPolynomial.pderiv i Q) •
         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) i)
@@ -458,59 +359,63 @@ theorem fderiv_fderiv_eval_mvPoly {N : ℕ} (Q : MvPolynomial (Fin N) ℝ) (x v 
     smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, Finset.sum_mul]
 
 /-- The standard almost-complex structure matrix `J` on `ℝ^{2n}` representing multiplication by `I`
-in the coordinates `realCoordsCLE n`. -/
+in the coordinates `TauCeti.complexPiEquivRealPi n`. -/
 noncomputable def realJ (n : ℕ) : Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ :=
   Matrix.of fun a b ↦
-    if a.1 / 2 = b.1 / 2 then
-      if a.1 % 2 = 0 ∧ b.1 % 2 = 1 then -1
-      else if a.1 % 2 = 1 ∧ b.1 % 2 = 0 then 1
+    if a.val / 2 = b.val / 2 then
+      if a.val % 2 = 0 ∧ b.val % 2 = 1 then -1
+      else if a.val % 2 = 1 ∧ b.val % 2 = 0 then 1
       else 0
     else 0
 
 /-- Entry formula for `realJ n`. -/
 @[simp] theorem realJ_apply (n : ℕ) (a b : Fin (2 * n)) :
     realJ n a b =
-      if a.1 / 2 = b.1 / 2 then
-        if a.1 % 2 = 0 ∧ b.1 % 2 = 1 then -1
-        else if a.1 % 2 = 1 ∧ b.1 % 2 = 0 then 1
+      if a.val / 2 = b.val / 2 then
+        if a.val % 2 = 0 ∧ b.val % 2 = 1 then -1
+        else if a.val % 2 = 1 ∧ b.val % 2 = 0 then 1
         else 0
       else 0 := by
   rfl
 
-/-- Matrix action of `realJ n` matches multiplication by `I` under `realCoordsCLE n`. -/
+/-- Matrix action of `realJ n` matches multiplication by `I` under
+`TauCeti.complexPiEquivRealPi n`. -/
 theorem realJ_mulVec {n : ℕ} (v : EuclideanSpace ℂ (Fin n)) :
-    realJ n *ᵥ realCoordsCLE n v = realCoordsCLE n (I • v) := by
+    realJ n *ᵥ TauCeti.complexPiEquivRealPi n v.ofLp =
+      TauCeti.complexPiEquivRealPi n (I • v).ofLp := by
   ext a
   simp only [Matrix.mulVec, dotProduct, realJ, Matrix.of_apply]
   have hI : ∀ j : Fin n, ((I • v).ofLp j) = I * v.ofLp j := fun j ↦ rfl
-  let j : Fin n := ⟨a.1 / 2, by omega⟩
-  by_cases ha : a.1 % 2 = 0
-  · have ha_eq : a = ⟨2 * j.1, by omega⟩ := Fin.ext (by dsimp [j]; omega)
-    rw [ha_eq, realCoordsCLE_even, hI, Complex.I_mul]
+  let j : Fin n := ⟨a.val / 2, by omega⟩
+  by_cases ha : a.val % 2 = 0
+  · have ha_eq : a = ⟨2 * j.val, by omega⟩ := Fin.ext (by dsimp [j]; omega)
+    rw [ha_eq, TauCeti.complexPiEquivRealPi_apply_two_mul, hI, Complex.I_mul]
     change ∑ x, _ = -(v.ofLp j).im
-    rw [Finset.sum_eq_single ⟨2 * j.1 + 1, by omega⟩]
-    · simp [show (2 * j.1) / 2 = j.1 by omega, show (2 * j.1 + 1) / 2 = j.1 by omega,
-        show (2 * j.1) % 2 = 0 by omega, show (2 * j.1 + 1) % 2 = 1 by omega]
+    rw [Finset.sum_eq_single ⟨2 * j.val + 1, by omega⟩]
+    · simp [TauCeti.complexPiEquivRealPi_apply_two_mul_add_one,
+        show (2 * j.val) / 2 = j.val by omega, show (2 * j.val + 1) / 2 = j.val by omega,
+        show (2 * j.val) % 2 = 0 by omega, show (2 * j.val + 1) % 2 = 1 by omega]
     · intro b _ hb
-      by_cases h1 : j.1 = b.1 / 2
-      · by_cases h2 : b.1 % 2 = 1
+      by_cases h1 : j.val = b.val / 2
+      · by_cases h2 : b.val % 2 = 1
         · exact absurd (Fin.ext (by dsimp; omega)) hb
         · simp [h1, h2]
-      · simp [show (2 * j.1) / 2 = j.1 by omega, h1]
+      · simp [show (2 * j.val) / 2 = j.val by omega, h1]
     · intro h; exact absurd (Finset.mem_univ _) h
-  · have ha1 : a.1 % 2 = 1 := by omega
-    have ha_eq : a = ⟨2 * j.1 + 1, by omega⟩ := Fin.ext (by dsimp [j]; omega)
-    rw [ha_eq, realCoordsCLE_odd, hI, Complex.I_mul]
+  · have ha1 : a.val % 2 = 1 := by omega
+    have ha_eq : a = ⟨2 * j.val + 1, by omega⟩ := Fin.ext (by dsimp [j]; omega)
+    rw [ha_eq, TauCeti.complexPiEquivRealPi_apply_two_mul_add_one, hI, Complex.I_mul]
     change ∑ x, _ = (v.ofLp j).re
-    rw [Finset.sum_eq_single ⟨2 * j.1, by omega⟩]
-    · simp [show (2 * j.1) / 2 = j.1 by omega, show (2 * j.1 + 1) / 2 = j.1 by omega,
-        show (2 * j.1) % 2 = 0 by omega, show (2 * j.1 + 1) % 2 = 1 by omega]
+    rw [Finset.sum_eq_single ⟨2 * j.val, by omega⟩]
+    · simp [TauCeti.complexPiEquivRealPi_apply_two_mul,
+        show (2 * j.val) / 2 = j.val by omega, show (2 * j.val + 1) / 2 = j.val by omega,
+        show (2 * j.val) % 2 = 0 by omega, show (2 * j.val + 1) % 2 = 1 by omega]
     · intro b _ hb
-      by_cases h1 : j.1 = b.1 / 2
-      · by_cases h2 : b.1 % 2 = 0
+      by_cases h1 : j.val = b.val / 2
+      · by_cases h2 : b.val % 2 = 0
         · exact absurd (Fin.ext (by dsimp; omega)) hb
         · simp [h1, h2]
-      · simp [show (2 * j.1 + 1) / 2 = j.1 by omega, h1]
+      · simp [show (2 * j.val + 1) / 2 = j.val by omega, h1]
     · intro h; exact absurd (Finset.mem_univ _) h
 
 /-- Polynomial `2n × 2n` real matrix representing `4 * Re(L_P)` on `ℝ^{2n}`:
@@ -533,49 +438,52 @@ noncomputable def leviRealMatrixPoly {n : ℕ} (Q : MvPolynomial (Fin (2 * n)) �
             MvPolynomial.pderiv c (MvPolynomial.pderiv d Q) := by
   rfl
 
-/-- Evaluating `leviRealMatrixPoly Q` at `realCoordsCLE n z` reproduces
+/-- Evaluating `leviRealMatrixPoly Q` at `TauCeti.complexPiEquivRealPi n z.ofLp` reproduces
 `4 * (TauCeti.leviForm P z v w).re`. -/
 theorem eval_leviRealMatrixPoly_bilinear {n : ℕ} {P : EuclideanSpace ℂ (Fin n) → ℝ}
     {Q : MvPolynomial (Fin (2 * n)) ℝ}
-    (hPQ : ∀ z, P z = MvPolynomial.eval (realCoordsCLE n z) Q)
+    (hPQ : ∀ z, P z = MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp) Q)
     (z v w : EuclideanSpace ℂ (Fin n)) :
     4 * (TauCeti.leviForm P z v w).re =
-      dotProduct (realCoordsCLE n v)
-        ((leviRealMatrixPoly Q).map (MvPolynomial.eval (realCoordsCLE n z)) *ᵥ
-          realCoordsCLE n w) := by
-  have hP_eq : P = (fun y : Fin (2 * n) → ℝ ↦ MvPolynomial.eval y Q) ∘ realCoordsCLE n :=
-    funext hPQ
+      dotProduct (TauCeti.complexPiEquivRealPi n v.ofLp)
+        ((leviRealMatrixPoly Q).map
+            (MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp)) *ᵥ
+          TauCeti.complexPiEquivRealPi n w.ofLp) := by
+  let φ : EuclideanSpace ℂ (Fin n) ≃L[ℝ] (Fin (2 * n) → ℝ) :=
+    (TauCeti.complexEuclideanRealLinearIsometryEquiv n).toContinuousLinearEquiv.trans
+      (EuclideanSpace.equiv (Fin (2 * n)) ℝ)
+  have hφ (x : EuclideanSpace ℂ (Fin n)) : φ x = TauCeti.complexPiEquivRealPi n x.ofLp :=
+    TauCeti.ofLp_complexEuclideanRealLinearIsometryEquiv x
+  have hP_eq : P = (fun y : Fin (2 * n) → ℝ ↦ MvPolynomial.eval y Q) ∘ φ :=
+    funext fun x ↦ by simp only [Function.comp_apply, hφ, hPQ]
   have hf2 (u₁ u₂ : EuclideanSpace ℂ (Fin n)) :
       fderiv ℝ (fderiv ℝ P) z u₁ u₂ =
         fderiv ℝ (fderiv ℝ (fun y : Fin (2 * n) → ℝ ↦ MvPolynomial.eval y Q))
-          (realCoordsCLE n z) (realCoordsCLE n u₁) (realCoordsCLE n u₂) := by
+          (φ z) (φ u₁) (φ u₂) := by
     have hcont : ContDiff ℝ ∞ (fun y : Fin (2 * n) → ℝ ↦ MvPolynomial.eval y Q) :=
       contDiff_eval_mvPoly Q
     have h1 : fderiv ℝ P = fun x ↦
-        (fderiv ℝ (fun y ↦ MvPolynomial.eval y Q) (realCoordsCLE n x)).comp
-          (realCoordsCLE n).toContinuousLinearMap := by
+        (fderiv ℝ (fun y ↦ MvPolynomial.eval y Q) (φ x)).comp φ.toContinuousLinearMap := by
       ext x u
       rw [hP_eq, fderiv_comp x ((hcont.differentiable (by simp)) _)
-        (realCoordsCLE n).differentiableAt, ContinuousLinearEquiv.fderiv]
+        φ.differentiableAt, ContinuousLinearEquiv.fderiv]
     have hcomp_clm :
         HasFDerivAt
-          (fun x ↦ (fderiv ℝ (fun y ↦ MvPolynomial.eval y Q) (realCoordsCLE n x)).comp
-            (realCoordsCLE n).toContinuousLinearMap)
+          (fun x ↦ (fderiv ℝ (fun y ↦ MvPolynomial.eval y Q) (φ x)).comp φ.toContinuousLinearMap)
           (((ContinuousLinearMap.compL ℝ (EuclideanSpace ℂ (Fin n)) (Fin (2 * n) → ℝ) ℝ).flip
-            (realCoordsCLE n).toContinuousLinearMap).comp
-              ((fderiv ℝ (fderiv ℝ (fun y ↦ MvPolynomial.eval y Q)) (realCoordsCLE n z)).comp
-                (realCoordsCLE n).toContinuousLinearMap)) z := by
-      have hfd_diff : DifferentiableAt ℝ (fderiv ℝ (fun y ↦ MvPolynomial.eval y Q))
-          (realCoordsCLE n z) :=
+            φ.toContinuousLinearMap).comp
+              ((fderiv ℝ (fderiv ℝ (fun y ↦ MvPolynomial.eval y Q)) (φ z)).comp
+                φ.toContinuousLinearMap)) z := by
+      have hfd_diff : DifferentiableAt ℝ (fderiv ℝ (fun y ↦ MvPolynomial.eval y Q)) (φ z) :=
         (((hcont.of_le (by norm_cast : ((2 : ℕ) : WithTop ℕ∞) ≤ ∞)).fderiv_right
           (m := (1 : ℕ)) (by norm_cast)).differentiable (by simp)) _
       exact (((ContinuousLinearMap.compL ℝ (EuclideanSpace ℂ (Fin n)) (Fin (2 * n) → ℝ) ℝ).flip
-        (realCoordsCLE n).toContinuousLinearMap).hasFDerivAt).comp z
-          (hfd_diff.hasFDerivAt.comp z (realCoordsCLE n).hasFDerivAt)
+        φ.toContinuousLinearMap).hasFDerivAt).comp z
+          (hfd_diff.hasFDerivAt.comp z φ.hasFDerivAt)
     rw [h1, hcomp_clm.fderiv]; rfl
   rw [TauCeti.re_leviForm_apply, mul_div_cancel₀ _ (by norm_num : (4 : ℝ) ≠ 0), hf2 v w,
     hf2 (I • v) (I • w), fderiv_fderiv_eval_mvPoly, fderiv_fderiv_eval_mvPoly,
-    ← realJ_mulVec v, ← realJ_mulVec w]
+    hφ z, hφ v, hφ w, hφ (I • v), hφ (I • w), ← realJ_mulVec v, ← realJ_mulVec w]
   simp only [dotProduct, Matrix.mulVec, Matrix.map_apply, leviRealMatrixPoly, Matrix.of_apply,
     map_add, map_sum, map_mul, eval_C, Finset.mul_sum, Finset.sum_mul, add_mul, mul_add,
     Finset.sum_add_distrib]
@@ -583,23 +491,28 @@ theorem eval_leviRealMatrixPoly_bilinear {n : ℕ} {P : EuclideanSpace ℂ (Fin 
   · rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ by ring
   · let H : Fin (2 * n) → Fin (2 * n) → ℝ := fun i j ↦
-      MvPolynomial.eval (realCoordsCLE n z) (MvPolynomial.pderiv j (MvPolynomial.pderiv i Q))
+      MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp)
+        (MvPolynomial.pderiv j (MvPolynomial.pderiv i Q))
     calc ∑ i : Fin (2 * n), ∑ j : Fin (2 * n), ∑ l : Fin (2 * n), ∑ k : Fin (2 * n),
-            H i j * (realJ n j k * realCoordsCLE n v k) * (realJ n i l * realCoordsCLE n w l)
+            H i j * (realJ n j k * TauCeti.complexPiEquivRealPi n v.ofLp k) *
+              (realJ n i l * TauCeti.complexPiEquivRealPi n w.ofLp l)
         = ∑ i, ∑ j, ∑ k, ∑ l,
-            H i j * (realJ n j k * realCoordsCLE n v k) * (realJ n i l * realCoordsCLE n w l) := by
+            H i j * (realJ n j k * TauCeti.complexPiEquivRealPi n v.ofLp k) *
+              (realJ n i l * TauCeti.complexPiEquivRealPi n w.ofLp l) := by
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm
       _ = ∑ k, ∑ l, ∑ j, ∑ i,
-            realCoordsCLE n v k *
-              (realJ n j k * realJ n i l * H i j * realCoordsCLE n w l) := by
+            TauCeti.complexPiEquivRealPi n v.ofLp k *
+              (realJ n j k * realJ n i l * H i j * TauCeti.complexPiEquivRealPi n w.ofLp l) := by
           rw [Finset.sum_comm]
           trans ∑ j, ∑ k, ∑ i, ∑ l,
-            H i j * (realJ n j k * realCoordsCLE n v k) * (realJ n i l * realCoordsCLE n w l)
+            H i j * (realJ n j k * TauCeti.complexPiEquivRealPi n v.ofLp k) *
+              (realJ n i l * TauCeti.complexPiEquivRealPi n w.ofLp l)
           · refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
           trans ∑ j, ∑ l, ∑ i,
-            H i j * (realJ n j k * realCoordsCLE n v k) * (realJ n i l * realCoordsCLE n w l)
+            H i j * (realJ n j k * TauCeti.complexPiEquivRealPi n v.ofLp k) *
+              (realJ n i l * TauCeti.complexPiEquivRealPi n w.ofLp l)
           · refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun j _ ↦
@@ -611,14 +524,14 @@ theorem isHomogeneous_polarizeRealPoly {n d : ℕ} {Q : MvPolynomial (Fin (2 * n
     (hQ : Q.IsHomogeneous d) : (polarizeRealPoly n Q).IsHomogeneous d := by
   rw [polarizeRealPoly]
   let g : Fin (2 * n) → MvPolynomial (Fin n ⊕ Fin n) ℂ := fun i ↦
-    let j : Fin n := ⟨i.1 / 2, by omega⟩
-    if i.1 % 2 = 0 then
+    let j : Fin n := ⟨i.val / 2, by omega⟩
+    if i.val % 2 = 0 then
       MvPolynomial.C ((2 : ℂ)⁻¹) * (MvPolynomial.X (Sum.inl j) + MvPolynomial.X (Sum.inr j))
     else
       MvPolynomial.C ((2 * I : ℂ)⁻¹) * (MvPolynomial.X (Sum.inl j) - MvPolynomial.X (Sum.inr j))
   have hg_hom : ∀ i, (g i).IsHomogeneous 1 := fun i ↦ by
     dsimp only [g]
-    by_cases h : i.1 % 2 = 0
+    by_cases h : i.val % 2 = 0
     · simp only [h, ↓reduceIte]
       simpa using (MvPolynomial.isHomogeneous_C _ ((2 : ℂ)⁻¹)).mul
         ((MvPolynomial.isHomogeneous_X ℂ _).add (MvPolynomial.isHomogeneous_X ℂ _))
@@ -640,201 +553,35 @@ theorem isHomogeneous_polarizeRealPoly {n d : ℕ} {Q : MvPolynomial (Fin (2 * n
   rw [zero_add] at hmul
   exact hmul
 
-/-- Homogeneous polynomial evaluation scales by `a ^ d`. -/
-lemma eval_smul_of_isHomogeneous {n d : ℕ} {p : MvPolynomial (Fin n) ℂ}
-    (hp : p.IsHomogeneous d) (a : ℂ) (v : Fin n → ℂ) :
-    MvPolynomial.eval (a • v) p = a ^ d * MvPolynomial.eval v p := by
-  rw [MvPolynomial.eval_eq', MvPolynomial.eval_eq', Finset.mul_sum]
-  refine Finset.sum_congr rfl fun s hs ↦ ?_
-  have hs_deg : ∑ i : Fin n, s i = d := by
-    simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hp (MvPolynomial.mem_support_iff.mp hs)
-  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.prod_mul_distrib,
-    Finset.prod_pow_eq_pow_sum, hs_deg]
-  ring
-
 end Polynomiality
 
-/-! ### Linear Pullbacks and One-Step Monic Shear -/
+/-! ### One-Step Monic Shear -/
 
 section LinearShear
 
-/-- Algebra endomorphism of `MvPolynomial (Fin n) ℂ` pulling back by a linear map `A`. -/
-noncomputable def linearPullbackHom {n : ℕ} (A : (Fin n → ℂ) →ₗ[ℂ] (Fin n → ℂ)) :
-    MvPolynomial (Fin n) ℂ →ₐ[ℂ] MvPolynomial (Fin n) ℂ :=
-  MvPolynomial.aeval fun i : Fin n ↦
-    ∑ j : Fin n, MvPolynomial.C (A (Pi.single j 1) i) * MvPolynomial.X j
-
-lemma linearPullbackHom_comp {n : ℕ} (A B : (Fin n → ℂ) →ₗ[ℂ] (Fin n → ℂ))
-    (hAB : ∀ v, A (B v) = v) :
-    (linearPullbackHom B).comp (linearPullbackHom A) =
-      AlgHom.id ℂ (MvPolynomial (Fin n) ℂ) := by
-  apply MvPolynomial.algHom_ext; intro i
-  simp only [AlgHom.comp_apply, AlgHom.id_apply, linearPullbackHom, aeval_X, map_sum, map_mul,
-    aeval_C, algebraMap_eq]
-  calc ∑ x : Fin n, MvPolynomial.C (A (Pi.single x 1) i) *
-          ∑ j : Fin n, MvPolynomial.C (B (Pi.single j 1) x) * MvPolynomial.X j
-      = ∑ j : Fin n,
-          MvPolynomial.C (∑ x : Fin n, B (Pi.single j 1) x * A (Pi.single x 1) i) *
-            MvPolynomial.X j := by
-        simp_rw [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [map_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun x _ ↦ ?_
-        rw [map_mul]; ring
-    _ = ∑ j : Fin n, MvPolynomial.C (Pi.single j (1 : ℂ) i) * MvPolynomial.X j := by
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        congr 2
-        have hdecomp : B (Pi.single j 1) =
-            ∑ x : Fin n, B (Pi.single j 1) x • Pi.single x 1 := by
-          ext k; simp [Pi.single_apply, Finset.sum_ite_eq]
-        have hA := congrArg (fun v ↦ A v i) hdecomp
-        rw [hAB, map_sum] at hA
-        simpa [Finset.sum_apply, map_smul, smul_eq_mul] using hA.symm
-    _ = MvPolynomial.X i := by
-        simp [Pi.single_apply, Finset.sum_ite_eq]
-
-/-- Pullback algebra automorphism of `MvPolynomial (Fin n) ℂ` induced by a linear equivalence
-`A : (Fin n → ℂ) ≃ₗ[ℂ] (Fin n → ℂ)`, satisfying `eval y (linearPullback A p) = eval (A y) p`. -/
-noncomputable def linearPullback {n : ℕ} (A : (Fin n → ℂ) ≃ₗ[ℂ] (Fin n → ℂ)) :
-    MvPolynomial (Fin n) ℂ ≃ₐ[ℂ] MvPolynomial (Fin n) ℂ :=
-  AlgEquiv.ofAlgHom
-    (linearPullbackHom A.toLinearMap)
-    (linearPullbackHom A.symm.toLinearMap)
-    (linearPullbackHom_comp A.symm.toLinearMap A.toLinearMap A.symm_apply_apply)
-    (linearPullbackHom_comp A.toLinearMap A.symm.toLinearMap A.apply_symm_apply)
-
-lemma eval_linearPullback {n : ℕ} (A : (Fin n → ℂ) ≃ₗ[ℂ] (Fin n → ℂ))
-    (y : Fin n → ℂ) (p : MvPolynomial (Fin n) ℂ) :
-    MvPolynomial.eval y (linearPullback A p) = MvPolynomial.eval (A y) p := by
-  have hcomp :
-      (MvPolynomial.eval y).comp (linearPullback A).toAlgHom.toRingHom =
-        MvPolynomial.eval (A y) := by
-    apply MvPolynomial.ringHom_ext
-    · intro c
-      simp [linearPullback, linearPullbackHom]
-    · intro i
-      change MvPolynomial.eval y (linearPullback A (MvPolynomial.X i)) =
-        MvPolynomial.eval (A y) (MvPolynomial.X i)
-      simp only [linearPullback, linearPullbackHom, AlgEquiv.ofAlgHom_apply, aeval_X, map_sum,
-        map_mul, eval_C, eval_X, LinearEquiv.coe_toLinearMap]
-      have hy : y = ∑ j : Fin n, y j • Pi.single j 1 := by
-        ext k; simp [Pi.single_apply, Finset.sum_ite_eq]
-      have hA := congrArg (fun v ↦ A v i) hy
-      rw [map_sum] at hA
-      rw [hA, Finset.sum_apply]
-      refine Finset.sum_congr rfl fun j _ ↦ by
-        simp [map_smul, smul_eq_mul, mul_comm]
-  exact congrArg (fun φ ↦ φ p) hcomp
-
-lemma totalDegree_linearPullback_le {n : ℕ} (A : (Fin n → ℂ) ≃ₗ[ℂ] (Fin n → ℂ))
-    (p : MvPolynomial (Fin n) ℂ) : (linearPullback A p).totalDegree ≤ p.totalDegree := by
-  let L : Fin n → MvPolynomial (Fin n) ℂ := fun i ↦
-    ∑ j : Fin n, MvPolynomial.C (A.toLinearMap (Pi.single j 1) i) * MvPolynomial.X j
-  change (MvPolynomial.aeval L p).totalDegree ≤ _
-  rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq']
-  refine (MvPolynomial.totalDegree_finsetSum _ _).trans ?_
-  rw [Finset.sup_le_iff]
-  intro s hs
-  have hs_deg : ∑ i : Fin n, s i ≤ p.totalDegree := by
-    have h1 : s.sum (fun _ m ↦ m) ≤ p.totalDegree :=
-      Finset.le_sup (f := fun t : Fin n →₀ ℕ ↦ t.sum fun _ m ↦ m) hs
-    simpa [Finsupp.sum_fintype] using h1
-  refine (MvPolynomial.totalDegree_mul _ _).trans ?_
-  rw [MvPolynomial.algebraMap_eq, MvPolynomial.totalDegree_C, zero_add]
-  refine (MvPolynomial.totalDegree_finsetProd _ _).trans ?_
-  have hlin : ∀ i : Fin n, (L i).totalDegree ≤ 1 := by
-    intro i
-    refine (MvPolynomial.totalDegree_finsetSum _ _).trans ?_
-    rw [Finset.sup_le_iff]
-    intro j _
-    refine (MvPolynomial.totalDegree_mul _ _).trans ?_
-    rw [MvPolynomial.totalDegree_C, zero_add]
-    exact (MvPolynomial.totalDegree_X _).le
-  calc ∑ i : Fin n, (L i ^ s i).totalDegree
-      ≤ ∑ i : Fin n, s i * (L i).totalDegree :=
-        Finset.sum_le_sum fun i _ ↦ MvPolynomial.totalDegree_pow _ _
-    _ ≤ ∑ i : Fin n, s i * 1 :=
-        Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_left _ (hlin i)
-    _ ≤ p.totalDegree := by simpa using hs_deg
-
-lemma isHomogeneous_linearPullback {n d : ℕ} (A : (Fin n → ℂ) ≃ₗ[ℂ] (Fin n → ℂ))
-    {p : MvPolynomial (Fin n) ℂ} (hp : p.IsHomogeneous d) :
-    (linearPullback A p).IsHomogeneous d := by
-  let L : Fin n → MvPolynomial (Fin n) ℂ := fun i ↦
-    ∑ j : Fin n, MvPolynomial.C (A.toLinearMap (Pi.single j 1) i) * MvPolynomial.X j
-  change (MvPolynomial.aeval L p).IsHomogeneous d
-  rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq']
-  refine MvPolynomial.IsHomogeneous.sum _ _ _ fun s hs ↦ ?_
-  have hs_d : ∑ i : Fin n, s i = d := by
-    simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hp (MvPolynomial.mem_support_iff.mp hs)
-  have hC : ((algebraMap ℂ (MvPolynomial (Fin n) ℂ)) (p.coeff s)).IsHomogeneous 0 := by
-    rw [MvPolynomial.algebraMap_eq]; exact MvPolynomial.isHomogeneous_C _ _
-  have hlin1 : ∀ i : Fin n, (L i).IsHomogeneous 1 := fun i ↦ by
-    refine MvPolynomial.IsHomogeneous.sum _ _ _ fun j _ ↦ ?_
-    simpa using (MvPolynomial.isHomogeneous_C _ _).mul (MvPolynomial.isHomogeneous_X ℂ j)
-  have hprod : (∏ i : Fin n, L i ^ s i).IsHomogeneous d := by
-    rw [← hs_d]
-    refine MvPolynomial.IsHomogeneous.prod Finset.univ _ _ fun i _ ↦ ?_
-    simpa using (hlin1 i).pow (s i)
-  have hmul := hC.mul hprod
-  rw [zero_add] at hmul
-  exact hmul
-
-lemma linearPullback_homogeneousComponent {n d : ℕ} (A : (Fin n → ℂ) ≃ₗ[ℂ] (Fin n → ℂ))
-    (f : MvPolynomial (Fin n) ℂ) :
-    linearPullback A (MvPolynomial.homogeneousComponent d f) =
-      MvPolynomial.homogeneousComponent d (linearPullback A f) := by
-  have hhom_lhs : (linearPullback A (MvPolynomial.homogeneousComponent d f)).IsHomogeneous d :=
-    isHomogeneous_linearPullback A (MvPolynomial.homogeneousComponent_isHomogeneous d f)
-  have hsum_g : linearPullback A f = ∑ d' ∈ Finset.range (f.totalDegree + 1),
-      linearPullback A (MvPolynomial.homogeneousComponent d' f) := by
-    rw [← map_sum, MvPolynomial.sum_homogeneousComponent]
-  conv_rhs => rw [hsum_g, map_sum]
-  by_cases hd : d < f.totalDegree + 1
-  · rw [Finset.sum_eq_single d]
-    · exact (MvPolynomial.homogeneousComponent_eq_self hhom_lhs).symm
-    · intro d' _ hne
-      have hhom' :=
-        isHomogeneous_linearPullback A (MvPolynomial.homogeneousComponent_isHomogeneous d' f)
-      rw [MvPolynomial.homogeneousComponent_of_mem hhom']
-      simp [Ne.symm hne]
-    · intro hnot; exact absurd (Finset.mem_range.mpr hd) hnot
-  · have h0 : MvPolynomial.homogeneousComponent d f = 0 :=
-      MvPolynomial.homogeneousComponent_eq_zero d f (by omega)
-    rw [h0, map_zero]
-    symm
-    refine Finset.sum_eq_zero fun d' hd' ↦ ?_
-    have hhom' :=
-      isHomogeneous_linearPullback A (MvPolynomial.homogeneousComponent_isHomogeneous d' f)
-    rw [MvPolynomial.homogeneousComponent_of_mem hhom']
-    have hne : d ≠ d' := by have := Finset.mem_range.mp hd'; omega
-    simp [hne]
+/-- Any multivariate polynomial of total degree at most `D` splits as its degree-`D` homogeneous
+component plus the sum of its homogeneous components of degrees `< D`. -/
+lemma split_homogeneousComponent_of_totalDegree_le {σ R : Type*} [CommSemiring R] {D : ℕ}
+    {p : MvPolynomial σ R} (hp : p.totalDegree ≤ D) :
+    p = MvPolynomial.homogeneousComponent D p +
+      ∑ d ∈ Finset.range D, MvPolynomial.homogeneousComponent d p := by
+  conv_lhs =>
+    rw [← MvPolynomial.sum_homogeneousComponent_of_totalDegree_le hp,
+      Finset.sum_range_succ, add_comm]
 
 /-- One-step linear shear making a nonzero polynomial `f` of positive degree `D` monic of degree
 `D` in variable `X 0` while preserving `totalDegree ≤ D`. -/
 lemma linear_shear_monic {m : ℕ} {f : MvPolynomial (Fin (m + 1)) ℂ}
     (hf_deg : 1 ≤ f.totalDegree) :
-    ∃ (A : (Fin (m + 1) → ℂ) ≃ₗ[ℂ] (Fin (m + 1) → ℂ)) (c : ℂ), c ≠ 0 ∧
-      let q := MvPolynomial.C c * linearPullback A f
+    ∃ (M : GL (Fin (m + 1)) ℂ) (c : ℂ), c ≠ 0 ∧
+      let q := MvPolynomial.C c * MvPolynomial.linearSubstAlgEquiv M f
       q.totalDegree ≤ f.totalDegree ∧
         (MvPolynomial.finSuccEquiv ℂ m q).Monic ∧
         (MvPolynomial.finSuccEquiv ℂ m q).natDegree = f.totalDegree := by
   set D := f.totalDegree
   have hf_ne : f ≠ 0 := by intro h0; subst h0; simp [D] at hf_deg
-  have htop_ne : MvPolynomial.homogeneousComponent D f ≠ 0 := by
-    obtain ⟨s, hs, hs_max⟩ := Finset.exists_max_image f.support
-      (fun t : Fin (m + 1) →₀ ℕ ↦ t.sum fun _ k ↦ k) (MvPolynomial.support_nonempty.mpr hf_ne)
-    have hs_deg : s.degree = D := by
-      have hle : s.sum (fun _ k ↦ k) ≤ D :=
-        Finset.le_sup (f := fun t : Fin (m + 1) →₀ ℕ ↦ t.sum fun _ k ↦ k) hs
-      have hge : D ≤ s.sum (fun _ k ↦ k) := Finset.sup_le fun t ht ↦ hs_max t ht
-      simpa [Finsupp.degree_eq_weight_one, Finsupp.weight_apply] using le_antisymm hle hge
-    intro h0
-    have hcoeff := congrArg (fun p : MvPolynomial (Fin (m + 1)) ℂ ↦ p.coeff s) h0
-    simp only [MvPolynomial.coeff_homogeneousComponent, hs_deg, ↓reduceIte,
-      AddMonoidAlgebra.coeff_zero] at hcoeff
-    exact MvPolynomial.mem_support_iff.mp hs hcoeff
+  have htop_ne : MvPolynomial.homogeneousComponent D f ≠ 0 :=
+    MvPolynomial.homogeneousComponent_totalDegree_ne_zero f hf_ne
   have hv_ex : ∃ v : Fin (m + 1) → ℂ,
       MvPolynomial.eval v (MvPolynomial.homogeneousComponent D f) ≠ 0 := by
     by_contra hall
@@ -871,6 +618,12 @@ lemma linear_shear_monic {m : ℕ} {f : MvPolynomial (Fin (m + 1)) ℂ}
       left_inv := fun y ↦ by ext i; by_cases h : i = 0 <;> simp [h]
       right_inv := fun y ↦ by ext i; by_cases h : i = 0 <;> simp [h] }
   let A : (Fin (m + 1) → ℂ) ≃ₗ[ℂ] (Fin (m + 1) → ℂ) := S.trans Pswap
+  let M : GL (Fin (m + 1)) ℂ :=
+    ⟨LinearMap.toMatrix' A.toLinearMap, LinearMap.toMatrix' A.symm.toLinearMap,
+      by rw [← LinearMap.toMatrix'_comp]; simp [LinearEquiv.comp_coe],
+      by rw [← LinearMap.toMatrix'_comp]; simp [LinearEquiv.comp_coe]⟩
+  have hM_mulVec (y : Fin (m + 1) → ℂ) : (M : Matrix _ _ ℂ) *ᵥ y = A y :=
+    LinearMap.toMatrix'_mulVec A.toLinearMap y
   have hAe0 : A (Pi.single 0 1) = (v i₀)⁻¹ • v := by
     ext i
     have hS0 : S (Pi.single 0 1) = w := by
@@ -881,8 +634,11 @@ lemma linear_shear_monic {m : ℕ} {f : MvPolynomial (Fin (m + 1)) ℂ}
     change Pswap (S (Pi.single 0 1)) i = _
     rw [hS0]
     simp [w, Pswap]
-  let g : MvPolynomial (Fin (m + 1)) ℂ := linearPullback A f
-  have hg_deg : g.totalDegree ≤ D := totalDegree_linearPullback_le A f
+  let g : MvPolynomial (Fin (m + 1)) ℂ := MvPolynomial.linearSubstAlgEquiv M f
+  have hg_deg : g.totalDegree ≤ D := by
+    dsimp only [g]
+    rw [MvPolynomial.linearSubstAlgEquiv_apply]
+    exact MvPolynomial.totalDegree_linearSubst_le (M : Matrix _ _ ℂ) f
   have hpoly_deg : (MvPolynomial.finSuccEquiv ℂ m g).natDegree ≤ D := by
     rw [MvPolynomial.natDegree_finSuccEquiv]
     exact (MvPolynomial.degreeOf_le_totalDegree g 0).trans hg_deg
@@ -890,15 +646,8 @@ lemma linear_shear_monic {m : ℕ} {f : MvPolynomial (Fin (m + 1)) ℂ}
       MvPolynomial.C (MvPolynomial.eval ((v i₀)⁻¹ • v)
         (MvPolynomial.homogeneousComponent D f)) := by
     have hsplit : g = MvPolynomial.homogeneousComponent D g +
-        ∑ d ∈ Finset.range D, MvPolynomial.homogeneousComponent d g := by
-      have hsum_eq : ∑ d ∈ Finset.range (D + 1), MvPolynomial.homogeneousComponent d g = g := by
-        conv_rhs => rw [← MvPolynomial.sum_homogeneousComponent g]
-        symm
-        refine Finset.sum_subset (Finset.range_mono (Nat.add_le_add_right hg_deg 1))
-          fun d hd hnot ↦ ?_
-        rw [Finset.mem_range] at hd hnot
-        exact MvPolynomial.homogeneousComponent_eq_zero d g (by omega)
-      conv_lhs => rw [← hsum_eq, Finset.sum_range_succ, add_comm]
+        ∑ d ∈ Finset.range D, MvPolynomial.homogeneousComponent d g :=
+      split_homogeneousComponent_of_totalDegree_le hg_deg
     have hlow_coeff :
         (MvPolynomial.finSuccEquiv ℂ m
           (∑ d ∈ Finset.range D, MvPolynomial.homogeneousComponent d g)).coeff D = 0 := by
@@ -964,7 +713,7 @@ lemma linear_shear_monic {m : ℕ} {f : MvPolynomial (Fin (m + 1)) ℂ}
         cases i using Fin.cases with
         | zero => simp [Finsupp.cons_zero]
         | succ j => simp [Finsupp.cons_succ]
-      · simp only [Ne.symm ht, ↓reduceIte]
+      · simp only [ht, ↓reduceIte]
         have hgt : D < (Finsupp.cons D t).degree := by
           have ht_ne : t.degree ≠ 0 := by
             intro h0
@@ -995,12 +744,14 @@ lemma linear_shear_monic {m : ℕ} {f : MvPolynomial (Fin (m + 1)) ℂ}
       _ = MvPolynomial.C (MvPolynomial.eval ((v i₀)⁻¹ • v)
             (MvPolynomial.homogeneousComponent D f)) := by
           congr 1
-          rw [← linearPullback_homogeneousComponent A f, eval_linearPullback, hAe0]
+          dsimp only [g]
+          rw [MvPolynomial.linearSubstAlgEquiv_apply, MvPolynomial.homogeneousComponent_linearSubst,
+            MvPolynomial.eval_linearSubst, hM_mulVec, hAe0]
   set val := MvPolynomial.eval ((v i₀)⁻¹ • v) (MvPolynomial.homogeneousComponent D f)
   have hval_ne : val ≠ 0 := by
     have hhom := MvPolynomial.homogeneousComponent_isHomogeneous D f
     change MvPolynomial.eval ((v i₀)⁻¹ • v) (MvPolynomial.homogeneousComponent D f) ≠ 0
-    rw [eval_smul_of_isHomogeneous hhom]
+    rw [hhom.eval_smul]
     exact mul_ne_zero (pow_ne_zero D (inv_ne_zero hi₀)) hv_ne
   have hfg_eq : MvPolynomial.finSuccEquiv ℂ m (MvPolynomial.C val⁻¹ * g) =
       Polynomial.C (MvPolynomial.C val⁻¹) * MvPolynomial.finSuccEquiv ℂ m g := by
@@ -1012,26 +763,12 @@ lemma linear_shear_monic {m : ℕ} {f : MvPolynomial (Fin (m + 1)) ℂ}
     · apply Polynomial.le_natDegree_of_ne_zero
       rw [hfg_eq, Polynomial.coeff_C_mul, hcoeffD, ← map_mul, inv_mul_cancel₀ hval_ne, map_one]
       exact one_ne_zero
-  refine ⟨A, val⁻¹, inv_ne_zero hval_ne, ?_, ?_, hnat⟩
+  refine ⟨M, val⁻¹, inv_ne_zero hval_ne, ?_, ?_, hnat⟩
   · refine (MvPolynomial.totalDegree_mul _ _).trans ?_
     rw [MvPolynomial.totalDegree_C, zero_add]
     exact hg_deg
   · rw [Polynomial.Monic, Polynomial.leadingCoeff, hnat, hfg_eq, Polynomial.coeff_C_mul, hcoeffD,
       ← map_mul, inv_mul_cancel₀ hval_ne, map_one]
-
-/-- Any multivariate polynomial of total degree at most `D` splits as its degree-`D` homogeneous
-component plus the sum of its homogeneous components of degrees `< D`. -/
-lemma split_homogeneousComponent_of_totalDegree_le {σ R : Type*} [CommSemiring R] {D : ℕ}
-    {p : MvPolynomial σ R} (hp : p.totalDegree ≤ D) :
-    p = MvPolynomial.homogeneousComponent D p +
-      ∑ d ∈ Finset.range D, MvPolynomial.homogeneousComponent d p := by
-  have hsum : ∑ d ∈ Finset.range (D + 1), MvPolynomial.homogeneousComponent d p = p := by
-    conv_rhs => rw [← MvPolynomial.sum_homogeneousComponent p]
-    refine (Finset.sum_subset
-      (Finset.range_mono (Nat.add_le_add_right hp 1)) fun d hd hnot ↦ ?_).symm
-    rw [Finset.mem_range] at hd hnot
-    exact MvPolynomial.homogeneousComponent_eq_zero d p (by omega)
-  conv_lhs => rw [← hsum, Finset.sum_range_succ, add_comm]
 
 end LinearShear
 
@@ -1107,7 +844,7 @@ private lemma frequently_eq_zero_of_real_line {r : ℝ} (hr : 0 < r) {ψ : ℂ �
 `h ζ + conj (h η) = 2 * P_polar(f ζ, conj (f η))` for all `ζ, η ∈ ball 0 (r / 4)`. -/
 private lemma segre_polarize_on_ball {n : ℕ} {P : EuclideanSpace ℂ (Fin n) → ℝ}
     {Q : MvPolynomial (Fin (2 * n)) ℝ}
-    (hPQ : ∀ z, P z = MvPolynomial.eval (realCoordsCLE n z) Q)
+    (hPQ : ∀ z, P z = MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp) Q)
     {r : ℝ} (hr : 0 < r) {f : ℂ → EuclideanSpace ℂ (Fin n)} {h : ℂ → ℂ}
     (hf : AnalyticOnNhd ℂ f (ball 0 r)) (hh : AnalyticOnNhd ℂ h (ball 0 r))
     (hPf : ∀ ζ ∈ ball 0 r, P (f ζ) = (h ζ).re) :
@@ -1232,7 +969,7 @@ private lemma segre_polarize_on_ball {n : ℕ} {P : EuclideanSpace ℂ (Fin n) �
 part of a holomorphic polynomial `w₀` of total degree at most `2 * k`. -/
 lemma segre_variety_harmonic_poly {n k : ℕ} {P : EuclideanSpace ℂ (Fin n) → ℝ}
     {Q : MvPolynomial (Fin (2 * n)) ℝ} (hQ_hom : Q.IsHomogeneous (2 * k))
-    (hPQ : ∀ z, P z = MvPolynomial.eval (realCoordsCLE n z) Q)
+    (hPQ : ∀ z, P z = MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp) Q)
     {r : ℝ} (hr : 0 < r) {f : ℂ → EuclideanSpace ℂ (Fin n)} {h : ℂ → ℂ}
     (hf : AnalyticOnNhd ℂ f (ball 0 r)) (hh : AnalyticOnNhd ℂ h (ball 0 r))
     (hPf : ∀ ζ ∈ ball 0 r, P (f ζ) = (h ζ).re) :

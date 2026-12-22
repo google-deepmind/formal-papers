@@ -52,6 +52,11 @@ identifying the quotient tensor product `(R ⧸ I) ⊗[R] (M →ₗ[R] E)` and t
 * `Ideal.quotSMulDualEquivTorsionBySetDualUniv`
 * `Ideal.quotTensorDualEquivTorsionBySetDualUniv`
 * `Ideal.quotTensorDualEquivQuotientHomDualUniv`
+
+## References
+
+* Sholastica Luambano, David Ssevviiri, *Locally prime modules*, arXiv:2602.18804 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,13 +87,13 @@ theorem smul_top_le_ker_lcomp_torsionBySet_subtype (I : Ideal R)
   simp only [LinearMap.lcomp_apply', LinearMap.comp_apply, Submodule.subtype_apply,
     LinearMap.smul_apply, ← LinearMap.map_smul, LinearMap.zero_apply]
   have hx0 : (⟨a, ha⟩ : (I : Set R)) • (x : M) = 0 :=
-    (Submodule.mem_torsionBySet_iff _ _).mp x.2 ⟨a, ha⟩
+    (Submodule.mem_torsionBySet_iff _ _).mp x.property ⟨a, ha⟩
   change g ((⟨a, ha⟩ : (I : Set R)) • (x : M)) = 0
   rw [hx0, map_zero]
 
 private def torsionPi {M : Type v} [AddCommGroup M] [Module R M]
     (s : Finset R) (e : Fin s.card ≃ s) : M →ₗ[R] (Fin s.card → M) :=
-  LinearMap.pi fun i ↦ LinearMap.lsmul R M (e i).1
+  LinearMap.pi fun i ↦ LinearMap.lsmul R M (e i).val
 
 private lemma ker_torsionPi {M : Type v} [AddCommGroup M] [Module R M] {I : Ideal R}
     {s : Finset R} (hs : Ideal.span (s : Set R) = I) (e : Fin s.card ≃ s) :
@@ -96,7 +101,7 @@ private lemma ker_torsionPi {M : Type v} [AddCommGroup M] [Module R M] {I : Idea
   ext x
   rw [LinearMap.mem_ker, Submodule.mem_torsionBySet_iff]
   refine ⟨fun hx ⟨a, ha⟩ ↦ ?_, fun hx ↦ funext fun i ↦
-    hx ⟨(e i).1, hs ▸ Submodule.subset_span (e i).2⟩⟩
+    hx ⟨(e i).val, hs ▸ Submodule.subset_span (e i).property⟩⟩
   suffices ∀ b ∈ Ideal.span (s : Set R), b • x = 0 from this a (hs.symm ▸ ha)
   intro b hb
   induction hb using Submodule.span_induction with
@@ -114,18 +119,18 @@ private lemma mem_smul_top_of_comp_torsionPi {M : Type v} [AddCommGroup M] [Modu
     {f : M →ₗ[R] E} (Φ : (Fin s.card → M) →ₗ[R] E)
     (hΦ : ∀ x : M, Φ (torsionPi s e x) = f x) :
     f ∈ I • (⊤ : Submodule R (M →ₗ[R] E)) := by
-  have hf_eq : f = ∑ i : Fin s.card, (e i).1 •
+  have hf_eq : f = ∑ i : Fin s.card, (e i).val •
       (Φ.comp (LinearMap.single R (fun _ : Fin s.card ↦ M) i)) := by
     ext x
     rw [← hΦ x, LinearMap.sum_apply]
     conv_lhs => rw [← Finset.univ_sum_single (torsionPi s e x), map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    change Φ (LinearMap.single R (fun _ : Fin s.card ↦ M) i ((e i).1 • x)) =
-      (e i).1 • Φ (LinearMap.single R (fun _ : Fin s.card ↦ M) i x)
+    change Φ (LinearMap.single R (fun _ : Fin s.card ↦ M) i ((e i).val • x)) =
+      (e i).val • Φ (LinearMap.single R (fun _ : Fin s.card ↦ M) i x)
     rw [map_smul, map_smul]
   rw [hf_eq]
   exact Submodule.sum_mem _ fun i _ ↦
-    Submodule.smul_mem_smul (hs ▸ Submodule.subset_span (e i).2) Submodule.mem_top
+    Submodule.smul_mem_smul (hs ▸ Submodule.subset_span (e i).property) Submodule.mem_top
 
 section InjectiveTarget
 
@@ -187,7 +192,7 @@ theorem quotSMulDualEquivTorsionBySetDual_def {I : Ideal R} (hI : I.FG) :
 @[simp, grind =]
 theorem quotSMulDualEquivTorsionBySetDual_mk_apply {I : Ideal R} (hI : I.FG)
     (f : M →ₗ[R] E) (x : Submodule.torsionBySet R M I) :
-    quotSMulDualEquivTorsionBySetDual M E hI (Submodule.Quotient.mk f) x = f x.1 := by
+    quotSMulDualEquivTorsionBySetDual M E hI (Submodule.Quotient.mk f) x = f x.val := by
   rfl
 
 /-- Evaluating the inverse of `Ideal.quotSMulDualEquivTorsionBySetDual` on the restriction of `f`
@@ -220,7 +225,7 @@ theorem quotTensorDualEquivTorsionBySetDual_def {I : Ideal R} (hI : I.FG) :
 theorem quotTensorDualEquivTorsionBySetDual_mk_tmul_apply {I : Ideal R} (hI : I.FG)
     (r : R) (f : M →ₗ[R] E) (x : Submodule.torsionBySet R M I) :
     quotTensorDualEquivTorsionBySetDual M E hI (Ideal.Quotient.mk I r ⊗ₜ[R] f) x =
-      r • f x.1 := by
+      r • f x.val := by
   simp [quotTensorDualEquivTorsionBySetDual]
 
 /-- Action of `(Ideal.quotTensorDualEquivTorsionBySetDual M E hI).symm` on restrictions. -/
@@ -308,7 +313,7 @@ theorem quotTensorDualEquivTorsionBySetDualUniv_def {I : Ideal R} (hI : I.FG) :
 theorem quotTensorDualEquivTorsionBySetDualUniv_mk_tmul_apply {I : Ideal R} (hI : I.FG)
     (r : R) (f : M →ₗ[R] E) (x : Submodule.torsionBySet R M I) :
     quotTensorDualEquivTorsionBySetDualUniv M E hI (Ideal.Quotient.mk I r ⊗ₜ[R] f) x =
-      r • f x.1 := by
+      r • f x.val := by
   rw [quotTensorDualEquivTorsionBySetDualUniv_def, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply, TensorProduct.quotTensorEquivQuotSMul_mk_tmul]
   rfl

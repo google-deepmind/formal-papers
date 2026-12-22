@@ -37,6 +37,12 @@ elements at almost-everywhere continuity points under standard Lean axioms:
   for `MeasureTheory.TendstoInDistribution` from sample-space almost-everywhere continuity.
 * `ProbabilityTheory.not_tendstoInDistribution_indicator_Ioi_of_dirac`: hypothesis sharpness
   witness.
+
+## References
+
+* Polina Arsenteva, Mohamed Amine Benadjaoud, Hervé Cardot, *Bootstrap inference for linear
+  regression between variables that are never jointly observed: application in in vivo
+  experiments*, arXiv:2403.00140 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

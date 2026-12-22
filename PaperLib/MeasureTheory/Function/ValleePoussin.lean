@@ -44,6 +44,11 @@ spaces:
   `MeasureTheory.uniformIntegrable_iff_exists_convexOn_superlinear`.
 * `MeasureTheory.exists_convexOn_superlinear_integrable_exp_bound`.
 * `MeasureTheory.integrable_exp_neg_rpow_norm`.
+
+## References
+
+* Mahesh Godavarti, *Convergence of Differential Entropies -- II*, arXiv:2602.13493 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

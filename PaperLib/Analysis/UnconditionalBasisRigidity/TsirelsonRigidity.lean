@@ -113,16 +113,16 @@ private lemma exists_equiv_even_eq_of_infinite_compl {ψ : ℕ → ℕ} (hψ : S
   classical
   have : Infinite ↑(Set.range ψ)ᶜ := hcompl_inf.to_subtype
   let eOdd : ℕ ≃ ↑(Set.range ψ)ᶜ := (Nat.Subtype.orderIsoOfNat (Set.range ψ)ᶜ).toEquiv
-  let toFun : ℕ → ℕ := fun m ↦ if m % 2 = 0 then ψ (m / 2) else (eOdd (m / 2)).1
+  let toFun : ℕ → ℕ := fun m ↦ if m % 2 = 0 then ψ (m / 2) else (eOdd (m / 2)).val
   have hbij : Function.Bijective toFun := by
     refine ⟨fun a b hab ↦ ?_, fun y ↦ ?_⟩
     · dsimp only [toFun] at hab
       by_cases ha : a % 2 = 0 <;> by_cases hb : b % 2 = 0
       · rw [ite_eq_left ha, ite_eq_left hb] at hab; have hdiv := hψ.injective hab; omega
       · rw [ite_eq_left ha, ite_eq_right hb] at hab
-        exact False.elim ((eOdd (b / 2)).2 ⟨a / 2, hab⟩)
+        exact False.elim ((eOdd (b / 2)).property ⟨a / 2, hab⟩)
       · rw [ite_eq_right ha, ite_eq_left hb] at hab
-        exact False.elim ((eOdd (a / 2)).2 ⟨b / 2, hab.symm⟩)
+        exact False.elim ((eOdd (a / 2)).property ⟨b / 2, hab.symm⟩)
       · rw [ite_eq_right ha, ite_eq_right hb] at hab
         have hdiv := eOdd.injective (Subtype.ext hab); omega
     · by_cases hy : y ∈ Set.range ψ

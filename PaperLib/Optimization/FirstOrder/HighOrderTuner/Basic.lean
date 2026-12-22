@@ -50,6 +50,9 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   DOI: `10.1137/1.9781611974997`.
 - H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, 2017, DOI: `10.1007/978-3-319-48311-5`.
+* Anjali Parashar, Priyank Srivastava, Anuradha M. Annaswamy, *Accelerated Algorithms for a
+  Class of Optimization Problems with Constraints*, arXiv:2205.00583 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

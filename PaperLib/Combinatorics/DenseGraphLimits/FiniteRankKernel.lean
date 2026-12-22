@@ -77,6 +77,12 @@ on arbitrary measurable and probability carriers:
 - `TauCeti.DenseGraphLimits.isFiniteRankOf_const`,
   `TauCeti.DenseGraphLimits.isFiniteRank_const`,
   `TauCeti.DenseGraphLimits.not_isFiniteRankOf_const_zero`: constant-graphon witnesses.
+
+## References
+
+* Madelyn Andersen, *Finite rank kernel varieties: A variant of Hilbert's Nullstellensatz for
+  graphons and applications to Hadamard matrices*, arXiv:2112.03885 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -377,18 +383,18 @@ most `r` also has pointwise rank at most `s`. -/
 theorem SymmKernel.IsFiniteRankOfPointwise.mono {K : SymmKernel Ω μ} {r s : ℕ} (hrs : r ≤ s)
     (hK : K.IsFiniteRankOfPointwise r) : K.IsFiniteRankOfPointwise s := by
   obtain ⟨lam, phi, hmeas, hbdd, hpt⟩ := hK
-  let lam' : Fin s → ℝ := fun k ↦ if hk : k.1 < r then lam ⟨k.1, hk⟩ else 0
-  let phi' : Fin s → Ω → ℝ := fun k ↦ if hk : k.1 < r then phi ⟨k.1, hk⟩ else fun _ ↦ 0
+  let lam' : Fin s → ℝ := fun k ↦ if hk : k.val < r then lam ⟨k.val, hk⟩ else 0
+  let phi' : Fin s → Ω → ℝ := fun k ↦ if hk : k.val < r then phi ⟨k.val, hk⟩ else fun _ ↦ 0
   refine ⟨lam', phi', ?_, ?_, ?_⟩
   · intro k
     dsimp only [phi']
     split_ifs with hk
-    · exact hmeas ⟨k.1, hk⟩
+    · exact hmeas ⟨k.val, hk⟩
     · exact measurable_const
   · intro k
     dsimp only [phi']
     split_ifs with hk
-    · exact hbdd ⟨k.1, hk⟩
+    · exact hbdd ⟨k.val, hk⟩
     · exact ⟨0, fun _ ↦ by simp⟩
   · intro x y
     rw [hpt x y]
@@ -396,13 +402,13 @@ theorem SymmKernel.IsFiniteRankOfPointwise.mono {K : SymmKernel Ω μ} {r s : �
         ∑ k : Fin s, lam' k * phi' k x * phi' k y =
           ∑ k ∈ Finset.univ.map (Fin.castLEEmb hrs), lam' k * phi' k x * phi' k y := by
       refine (Finset.sum_subset (Finset.subset_univ _) fun k _ hk ↦ ?_).symm
-      have hnot : ¬ k.1 < r := by
+      have hnot : ¬ k.val < r := by
         intro hlt
-        exact hk (Finset.mem_map.2 ⟨⟨k.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        exact hk (Finset.mem_map.2 ⟨⟨k.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       simp only [lam', dite_eq_right hnot, zero_mul]
     rw [hsum, Finset.sum_map]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [lam', phi', Fin.coe_castLEEmb, Fin.val_castLE, dite_eq_left i.2]
+    simp only [lam', phi', Fin.coe_castLEEmb, Fin.val_castLE, dite_eq_left i.isLt]
 
 /-- Monotonicity of finite-rank bounds: if `r ≤ s`, then any kernel of rank at most `r` also has
 rank at most `s`. -/
@@ -612,7 +618,7 @@ theorem SymmKernel.isFiniteRankOfPointwise_bilinear_sum {ι : Type*} [Fintype ι
     (hK : ∀ x y, K x y = ∑ i : ι, ∑ j : ι, A i j * ψ i x * ψ j y) :
     K.IsFiniteRankOfPointwise (Fintype.card ι ^ 2) := by
   classical
-  let idx : ι → ℕ := fun i ↦ (Fintype.equivFin ι i).1
+  let idx : ι → ℕ := fun i ↦ (Fintype.equivFin ι i).val
   let e : Fin (Fintype.card ι ^ 2) ≃ ι × ι :=
     (finCongr (by rw [Fintype.card_prod, sq])).symm.trans (Fintype.equivFin (ι × ι)).symm
   let lamPair : ι × ι → ℝ := fun p ↦

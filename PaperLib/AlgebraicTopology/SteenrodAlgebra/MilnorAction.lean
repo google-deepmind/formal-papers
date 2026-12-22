@@ -50,6 +50,12 @@ finitely supported sequence $R : \mathbb{N}_+ \to_0 \mathbb{N}$.
   `AlgebraicTopology.milnorOp_singleton_extGen_mul_witness`: the sign-free Cartan formula for
   $S = \emptyset$, the graded Koszul Cartan formula for arbitrary $(S, R)$, exterior and polynomial
   stability, and the explicit odd-characteristic Koszul sign witness on $x_j x_k$.
+
+## References
+
+* Nguyen Thai Hoa, Pham Thi Kim Minh, Nguyen Sum, *On the action of the Steenrod-Milnor
+  operations on the invariants of the general linear groups*, arXiv:1710.05326 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -363,12 +369,10 @@ private lemma tauBasis_singleton (s : ℕ) : tauBasis p {s} = tauGen p s := by
 private lemma tauBasis_coord_one (S : Finset ℕ) :
     (tauBasis p).coord S (1 : DualTauAlg p) = if S = ∅ then 1 else 0 := by
   rw [← tauBasis_empty, (tauBasis p).coord_apply, (tauBasis p).repr_self, Finsupp.single_apply]
-  simp only [eq_comm]
 
 private lemma tauBasis_coord_tauGen (S : Finset ℕ) (s : ℕ) :
     (tauBasis p).coord S (tauGen p s) = if S = {s} then 1 else 0 := by
   rw [← tauBasis_singleton, (tauBasis p).coord_apply, (tauBasis p).repr_self, Finsupp.single_apply]
-  simp only [eq_comm]
 
 @[simp] private lemma extCoeff_tmul (S : Finset ℕ) (a : DualTauAlg p) (b : ExtGenAlg p ι) :
     extCoeff p ι S (a ᵍ⊗ₜ[ZMod p] b) = ((tauBasis p).coord S a) • b := by
@@ -421,8 +425,8 @@ private lemma tauBasis_coord_mul (S S₁ S₂ : Finset ℕ) :
   · rw [tauBasis_mul_of_disjoint p h, Units.smul_def, map_zsmul, (tauBasis p).coord_apply,
       (tauBasis p).repr_self, Finsupp.single_apply]
     by_cases hu : S₁ ∪ S₂ = S
-    · rw [dite_eq_left (⟨h, hu⟩ : Disjoint S₁ S₂ ∧ S₁ ∪ S₂ = S), ite_eq_left hu, zsmul_one]
-    · rw [dite_eq_right (fun h' ↦ hu h'.2), ite_eq_right hu, smul_zero]
+    · rw [dite_eq_left (⟨h, hu⟩ : Disjoint S₁ S₂ ∧ S₁ ∪ S₂ = S), ite_eq_left hu.symm, zsmul_one]
+    · rw [dite_eq_right (fun h' ↦ hu h'.2), ite_eq_right (Ne.symm hu), smul_zero]
   · rw [tauBasis_mul_of_not_disjoint p h, map_zero, dite_eq_right (fun h' ↦ h h'.1)]
 
 private lemma dualExtMix_eq_sum_tauBasis (a : DualTauAlg p) (b : ExtGenAlg p ι) :
@@ -704,7 +708,7 @@ theorem milnorOp_one (S : Finset ℕ) (R : ℕ+ →₀ ℕ) :
   rw [extractSR_tmul, extCoeff_tmul, tauBasis_coord_one, MvPolynomial.coeff_one]
   by_cases hS : S = ∅ <;> by_cases hR : R = 0
   · subst hS hR; simp [Algebra.TensorProduct.one_def]
-  · simp [hS, hR, Ne.symm hR]
+  · simp [hS, hR]
   · simp [hS, hR]
   · simp [hS, hR]
 
@@ -741,7 +745,7 @@ theorem milnorOp_empty_zero_extGen (k : ι) :
   dsimp only [milnorExtLiftLinear, LinearMap.coe_mk, AddHom.coe_mk]
   rw [Finset.range_one, Finset.sum_singleton, map_add, extractSR_tmul, extractSR_tmul]
   simp only [dualExtRight, dualExtLeft, extCoeff_tmul, tauBasis_coord_one, ite_true, one_smul,
-    tauBasis_coord_tauGen, Finset.empty_ne_singleton, ite_false, zero_smul,
+    tauBasis_coord_tauGen, (Finset.singleton_nonempty 0).ne_empty.symm, ite_false, zero_smul,
     TensorProduct.zero_tmul, add_zero, MvPolynomial.coeff_one, ite_true]
 
 /-- Operation $\mathrm{St}^{\{s\}, 0}$ sends exterior generator $x_k$ to $y_k^{p^s}$. -/
@@ -753,8 +757,8 @@ theorem milnorOp_empty_zero_extGen (k : ι) :
     Algebra.TensorProduct.lift_tmul, map_one, mul_one, ExteriorAlgebra.lift_ι_apply]
   dsimp only [milnorExtLiftLinear, LinearMap.coe_mk, AddHom.coe_mk]
   rw [map_add, extractSR_tmul, dualExtRight, extCoeff_tmul, tauBasis_coord_one,
-    ite_eq_right (Finset.singleton_ne_empty s), zero_smul, TensorProduct.zero_tmul, zero_add,
-    map_sum, Finset.sum_eq_single s]
+    ite_eq_right (Finset.singleton_nonempty s).ne_empty, zero_smul, TensorProduct.zero_tmul,
+    zero_add, map_sum, Finset.sum_eq_single s]
   · rw [extractSR_tmul, dualExtLeft, extCoeff_tmul, tauBasis_coord_tauGen, ite_eq_left rfl,
       one_smul, MvPolynomial.coeff_C, ite_eq_left rfl, Finsupp.linearCombination_single, one_smul,
       ← includeRight_X_eq_polyGen, ← map_pow, Algebra.TensorProduct.includeRight_apply]
@@ -776,17 +780,17 @@ theorem milnorOp_extGen_of_ne {S : Finset ℕ} {R : ℕ+ →₀ ℕ} (h0 : ¬ (S
     MvPolynomial.coeff_one]
   have hterm1 : (if S = ∅ then (1 : ZMod p) else 0) •
         (ExteriorAlgebra.ι (ZMod p) (Finsupp.single k (1 : ZMod p)) ⊗ₜ[ZMod p]
-          (if (0 : ℕ+ →₀ ℕ) = R then (1 : MvPolynomial ι (ZMod p)) else 0)) = 0 := by
+          (if R = (0 : ℕ+ →₀ ℕ) then (1 : MvPolynomial ι (ZMod p)) else 0)) = 0 := by
     by_cases hS : S = ∅
     · have hR : R ≠ 0 := fun hR0 ↦ h0 ⟨hS, hR0⟩
-      rw [ite_eq_right hR.symm, TensorProduct.tmul_zero, smul_zero]
+      rw [ite_eq_right hR, TensorProduct.tmul_zero, smul_zero]
     · rw [ite_eq_right hS, zero_smul]
   rw [← TensorProduct.smul_tmul', hterm1, zero_add]
   refine Finset.sum_eq_zero fun s _ ↦ ?_
   rw [extractSR_tmul, dualExtLeft, extCoeff_tmul, tauBasis_coord_tauGen, MvPolynomial.coeff_C]
   by_cases hS : S = {s}
   · have hR : R ≠ 0 := fun hR0 ↦ h1 s ⟨hS, hR0⟩
-    rw [ite_eq_right hR.symm, TensorProduct.tmul_zero]
+    rw [ite_eq_right hR, TensorProduct.tmul_zero]
   · rw [ite_eq_right hS, zero_smul, TensorProduct.zero_tmul]
 
 /-- Degree-$0$ operation $\mathrm{St}^{\emptyset, 0}$ fixes polynomial generators $y_k$. -/
@@ -1007,7 +1011,7 @@ private lemma extractSR_coactExt_mul {k : ℕ} {S₁ : Finset ℕ} {b₁ : ExtGe
         · intro S₁' _ hne
           refine Finset.sum_eq_zero fun x _ ↦ ?_
           rw [extractSR_tmul, extCoeff_tmul, (tauBasis p).coord_apply, (tauBasis p).repr_self,
-            Finsupp.single_apply, ite_eq_right (Ne.symm hne), zero_smul, TensorProduct.zero_tmul,
+            Finsupp.single_apply, ite_eq_right hne, zero_smul, TensorProduct.zero_tmul,
             zero_mul, smul_zero]
         · intro hnot; exact False.elim (hnot hS₁_mem)
       · rw [dite_eq_right hgood, zero_smul]
@@ -1016,7 +1020,7 @@ private lemma extractSR_coactExt_mul {k : ℕ} {S₁ : Finset ℕ} {b₁ : ExtGe
         refine Finset.sum_eq_zero fun S₁' hS₁' ↦ Finset.sum_eq_zero fun x _ ↦ ?_
         simp only [extractSR_tmul, extCoeff_tmul, (tauBasis p).coord_apply,
           (tauBasis p).repr_self, Finsupp.single_apply]
-        by_cases h1 : S₁ = S₁' <;> by_cases h2 : S₂ = S \ S₁'
+        by_cases h1 : S₁' = S₁ <;> by_cases h2 : S \ S₁' = S₂
         · exfalso; apply hgood; subst h1 h2
           exact ⟨disjoint_sdiff_self_right,
             Finset.union_sdiff_of_subset (Finset.mem_powerset.mp hS₁')⟩
@@ -1063,7 +1067,7 @@ theorem milnorOp_mul_of_mem_exteriorPower {k : ℕ} {a : ExteriorAlgebra (ZMod p
       (∀ i ∈ x.1.support, (i : ℕ) ≤ N) ∧ (∀ i ∈ x.2.support, (i : ℕ) ≤ N) := fun x hx ↦ by
     have hxsum : x.1 + x.2 = R := Finset.mem_antidiagonal.mp hx
     constructor <;> intro i hi <;> apply Finset.le_sup <;> rw [Finsupp.mem_support_iff] at hi ⊢ <;>
-      rw [← hxsum, Finsupp.coe_add, Pi.add_apply]
+      rw [← hxsum, FunLike.coe_add, Pi.add_apply]
     · exact Nat.ne_of_gt (Nat.add_pos_left (Nat.pos_of_ne_zero hi) _)
     · exact Nat.ne_of_gt (Nat.add_pos_right _ (Nat.pos_of_ne_zero hi))
   rw [milnorOp_def_priv, map_mul]
@@ -1135,7 +1139,7 @@ theorem milnorOp_empty_mul (R : ℕ+ →₀ ℕ) (u v : PolynomialExteriorAlgebr
     change milnorOp p ∅ R (((aj : ExtGenAlg p ι) ⊗ₜ[ZMod p] f) * v) =
       ∑ x ∈ Finset.antidiagonal R,
         milnorOp p ∅ x.1 ((aj : ExtGenAlg p ι) ⊗ₜ[ZMod p] f) * milnorOp p ∅ x.2 v
-    rw [milnorOp_mul_of_mem_exteriorPower p aj.2 f v ∅ R, Finset.powerset_empty,
+    rw [milnorOp_mul_of_mem_exteriorPower p aj.property f v ∅ R, Finset.powerset_empty,
       Finset.sum_singleton]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     have hsgn : (Set.powersetCard.permOfDisjoint
@@ -1167,8 +1171,8 @@ theorem milnorOp_empty_mul (R : ℕ+ →₀ ℕ) (u v : PolynomialExteriorAlgebr
         dsimp only [milnorExtLiftLinear, LinearMap.coe_mk, AddHom.coe_mk]
         rw [Finset.range_one, Finset.sum_singleton, map_add, extractSR_tmul, extractSR_tmul]
         simp only [dualExtRight, dualExtLeft, extCoeff_tmul, tauBasis_coord_one, ite_true,
-          one_smul, tauBasis_coord_tauGen, Finset.empty_ne_singleton, ite_false, zero_smul,
-          TensorProduct.zero_tmul, add_zero, MvPolynomial.coeff_one, ite_true]
+          one_smul, tauBasis_coord_tauGen, (Finset.singleton_nonempty 0).ne_empty.symm, ite_false,
+          zero_smul, TensorProduct.zero_tmul, add_zero, MvPolynomial.coeff_one, ite_true]
       | mul x y ihx ihy =>
         have hm : (x * y) ⊗ₜ[ZMod p] (1 : MvPolynomial ι (ZMod p)) =
             (x ⊗ₜ[ZMod p] 1) * (y ⊗ₜ[ZMod p] 1) := by
@@ -1251,8 +1255,8 @@ theorem milnorOp_singleton_extGen_mul_witness [Fact p.Prime] (hp : p ≠ 2) {j k
   have hne0 : extGen p j * extGen p k ≠ 0 := by
     intro h0
     let π₂ : (ι →₀ ZMod p) →ₗ[ZMod p] (Fin 2 →₀ ZMod p) :=
-      Finsupp.lsingle (0 : Fin 2) ∘ₗ Finsupp.lapply j +
-        Finsupp.lsingle (1 : Fin 2) ∘ₗ Finsupp.lapply k
+      Finsupp.lsingle (0 : Fin 2) ∘ₗ FunLike.evalLinearMap (ZMod p) (ι →₀ ZMod p) j +
+        Finsupp.lsingle (1 : Fin 2) ∘ₗ FunLike.evalLinearMap (ZMod p) (ι →₀ ZMod p) k
     let bas₂ :=
       (Finsupp.basisSingleOne : Module.Basis (Fin 2) (ZMod p) (Fin 2 →₀ ZMod p)).ExteriorAlgebra
     let ψ₂ : PolynomialExteriorAlgebra p ι →ₗ[ZMod p] MvPolynomial ι (ZMod p) :=
@@ -1292,7 +1296,7 @@ theorem milnorOp_singleton_extGen_mul_witness [Fact p.Prime] (hp : p ≠ 2) {j k
         ⋀[ZMod p]^1 (ι →₀ ZMod p) := iota_mem_exteriorPower_one p _
     rw [milnorOp_mul_of_mem_exteriorPower p ha 1 (extGen p k) {0} 0]
     have hpow : ({0} : Finset ℕ).powerset = {∅, {0}} := by decide
-    have hne : (∅ : Finset ℕ) ≠ {0} := Finset.empty_ne_singleton 0
+    have hne : (∅ : Finset ℕ) ≠ {0} := (Finset.singleton_nonempty 0).ne_empty.symm
     rw [hpow, Finset.sum_insert (Finset.notMem_singleton.mpr hne), Finset.sum_singleton,
       Finsupp.antidiagonal_zero, Finset.sum_singleton, Finset.sum_singleton]
     have hsgn1 :
@@ -1342,7 +1346,7 @@ theorem milnorOp_singleton_extGen_mul_witness [Fact p.Prime] (hp : p ≠ 2) {j k
     rw [extGen_def, polyGen_def, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
   rw [hprod_eq] at hprod0
   let π₁ : (ι →₀ ZMod p) →ₗ[ZMod p] (Fin 1 →₀ ZMod p) :=
-    Finsupp.lsingle (0 : Fin 1) ∘ₗ Finsupp.lapply j
+    Finsupp.lsingle (0 : Fin 1) ∘ₗ FunLike.evalLinearMap (ZMod p) (ι →₀ ZMod p) j
   let bas₁ :=
     (Finsupp.basisSingleOne : Module.Basis (Fin 1) (ZMod p) (Fin 1 →₀ ZMod p)).ExteriorAlgebra
   let φ : PolynomialExteriorAlgebra p ι →ₗ[ZMod p] MvPolynomial ι (ZMod p) :=

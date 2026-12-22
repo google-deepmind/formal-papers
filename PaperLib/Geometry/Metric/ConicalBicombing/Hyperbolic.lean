@@ -35,6 +35,11 @@ directly rather than duplicating the convexity predicate.
 - `AddCircle.isEmpty_conicalBicombing`, `AddCircle.isEmpty_wHyperbolicSpace`: obstruction showing
   that flat circles `AddCircle T` ($T \ne 0$) admit neither a conical geodesic bicombing nor a
   $W$-hyperbolic structure despite being uniform Busemann NPC spaces.
+
+## References
+
+* Horaţiu Cheval, Laurenţiu Leuştean, *Linear rates of asymptotic regularity for Halpern-type
+  iterations*, arXiv:2303.05406 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -229,15 +234,16 @@ seminormed space. -/
 subset `C ⊆ X`, clamping parameters outside `[0, 1]` to the initial point `x`. -/
 @[expose] def subtype {X : Type*} [PseudoMetricSpace X] (W : WHyperbolicSpace X)
     {C : Set X} (hC : W.toConicalBicombing.IsConvex C) : WHyperbolicSpace C where
-  toFun x y t := if ht : t ∈ Icc (0 : ℝ) 1 then ⟨W x.1 y.1 t, hC x.2 y.2 ht⟩ else x
+  toFun x y t := if ht : t ∈ Icc
+      (0 : ℝ) 1 then ⟨W x.val y.val t, hC x.property y.property ht⟩ else x
   apply_zero' x y := by
     have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
     rw [dite_eq_left h0]
-    exact Subtype.ext (W.apply_zero x.1 y.1)
+    exact Subtype.ext (W.apply_zero x.val y.val)
   apply_one' x y := by
     have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
     rw [dite_eq_left h1]
-    exact Subtype.ext (W.apply_one x.1 y.1)
+    exact Subtype.ext (W.apply_one x.val y.val)
   dist_apply_eq' {x y s t} hs ht := by
     rw [dite_eq_left hs, dite_eq_left ht, Subtype.dist_eq, Subtype.dist_eq]
     exact W.dist_apply_eq hs ht
@@ -253,12 +259,12 @@ subset `C ⊆ X`, clamping parameters outside `[0, 1]` to the initial point `x`.
 theorem subtype_apply {X : Type*} [PseudoMetricSpace X] (W : WHyperbolicSpace X)
     {C : Set X} (hC : W.toConicalBicombing.IsConvex C) (x y : C) (t : ℝ) :
     W.subtype hC x y t =
-      if ht : t ∈ Icc (0 : ℝ) 1 then ⟨W x.1 y.1 t, hC x.2 y.2 ht⟩ else x := rfl
+      if ht : t ∈ Icc (0 : ℝ) 1 then ⟨W x.val y.val t, hC x.property y.property ht⟩ else x := rfl
 
 @[simp, grind =] theorem subtype_coe_apply_mem {X : Type*} [PseudoMetricSpace X]
     (W : WHyperbolicSpace X) {C : Set X} (hC : W.toConicalBicombing.IsConvex C)
     (x y : C) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    ((W.subtype hC x y t : C) : X) = W x.1 y.1 t := by
+    ((W.subtype hC x y t : C) : X) = W x.val y.val t := by
   rw [W.subtype_apply hC x y t, dite_eq_left ht]
 
 @[simp, grind =] theorem subtype_apply_of_notMem {X : Type*} [PseudoMetricSpace X]

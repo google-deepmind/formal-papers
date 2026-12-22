@@ -35,6 +35,11 @@ Fractal-measure transfer theory on `UnitAddCircle` (`𝕋 = ℝ/ℤ`) and `[0, 1
   `AddCircle.integral_periodicSchrodingerMaxCircle_rpow_le`,
   `AddCircle.integral_periodicSchrodingerMaxCircle_Icc_one_rpow_le`,
   `AddCircle.integral_periodicSchrodingerMaxCircle_four_le`.
+
+## References
+
+* Alex Barron, *An $L^4$ maximal estimate for quadratic Weyl sums*, arXiv:2011.09885 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -525,8 +530,8 @@ private lemma periodicSchrodingerCircle_fourierCoeff (a : ℤ → ℂ) (S : Fins
   have hint : ∀ n ∈ S, Integrable (c n • (fourier n : UnitAddCircle → ℂ)) haarAddCircle :=
     fun n _ ↦
       ((fourier n).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)).smul (c n)
-  rw [hfun, congr_fun (fourierCoeff.sum S _ hint) k, Finset.sum_apply]
-  simp_rw [fourierCoeff.const_smul, fourierCoeff_fourier, Pi.single_apply, smul_eq_mul]
+  rw [hfun, congr_fun (fourierCoeff_sum S _ hint) k, Finset.sum_apply]
+  simp_rw [fourierCoeff_const_smul, fourierCoeff_fourier, Pi.single_apply, smul_eq_mul]
   by_cases hk : k ∈ S
   · rw [ite_eq_left hk, Finset.sum_eq_single k (fun n _ hnk ↦ by simp [hnk.symm])
       (fun h ↦ absurd hk h)]
@@ -573,8 +578,8 @@ theorem periodicSchrodingerCircle_eq_circleConv_valleePoussin {N : ℕ} (hN : 1 
     let g₂ : C(UnitAddCircle, ℂ) :=
       ⟨circleConv (circleDirichletKernel (T := 1) N) f,
         continuous_circleConv_left (continuous_circleDirichletKernel N) hf_int⟩
-    have hcg : g₁ = g₂ := sub_eq_zero.mp (ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero
-      (g₁ - g₂) fun k ↦ by
+    have hcg : g₁ = g₂ := sub_eq_zero.mp
+      ((ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero (g₁ - g₂)).mpr fun k ↦ by
       have hg₁ : Integrable (⇑g₁) haarAddCircle :=
         g₁.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
       have hg₂ : Integrable (⇑g₂) haarAddCircle :=
@@ -585,7 +590,7 @@ theorem periodicSchrodingerCircle_eq_circleConv_valleePoussin {N : ℕ} (hN : 1 
         (continuous_circleDirichletKernel N).integrable_of_hasCompactSupport (.of_compactSpace _)
       change fourierCoeff (fun y ↦ (g₁ - g₂) y) k = 0
       rw [show (fun y : UnitAddCircle ↦ (g₁ - g₂) y) = (⇑g₁) + (-(⇑g₂)) from rfl,
-        fourierCoeff.add hg₁ hg₂.neg, Pi.add_apply, hneg_fc,
+        fourierCoeff_add hg₁ hg₂.neg, Pi.add_apply, hneg_fc,
         show fourierCoeff (⇑g₁) k = fourierCoeff f k from hcoeff k,
         show fourierCoeff (⇑g₂) k =
           fourierCoeff (circleConv (circleDirichletKernel (T := 1) N) f) k from rfl,

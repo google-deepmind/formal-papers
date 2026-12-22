@@ -12,8 +12,8 @@ import Mathlib.Data.Set.Card
 # Zero-Sum Invariants, Cross Numbers, and Narkiewicz Constants of Finite Abelian Groups
 
 This module develops the zero-sum sequence theory of finite abelian groups in the free commutative
-monoid `Multiset G`, extending `PaperLib.GroupTheory.FiniteAbelian.{Davenport, InvariantFactors,
-Olson}` with:
+monoid `Multiset G`, extending `PaperLib.GroupTheory.FiniteAbelian.{Davenport, Olson}` and
+`TauCeti.GroupTheory.FiniteAbelian.InvariantFactors` with:
 * the small Davenport constant $d(G) = D(G) - 1$, small invariant-factor bound
   $d^*(G) = D^*(G) - 1$, and Davenport excess $\delta(G) = D(G) - D^*(G) = d(G) - d^*(G)$;
 * zero-sum-free sequences (`AddCommMonoid.IsZeroSumFreeSeq`) and minimal zero-sum sequences
@@ -62,6 +62,11 @@ Olson}` with:
   `AddCommGroup.narkiewiczConstant_mono`,
   `AddCommGroup.narkiewiczConstant_le_add_mul_davenportConstant`,
   `AddCommGroup.narkiewiczConstant_congr`.
+
+## References
+
+* Guoqing Wang, *Disproving Conjectures on the Davenport and Narkiewicz Constants*,
+  arXiv:2609.29878 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +102,8 @@ theorem smallInvariantFactorBound_def :
 
 /-- Exact sum formula $d^*(G) = \sum_{d \in \mathrm{invariantFactors}(G)} (d - 1)$. -/
 theorem smallInvariantFactorBound_eq_sum_invariantFactors :
-    smallInvariantFactorBound G = ((invariantFactors G).map (fun d ↦ d - 1)).sum := by
+    smallInvariantFactorBound G =
+      ((TauCeti.AddCommGroup.invariantFactors G).map (fun d ↦ d - 1)).sum := by
   rw [smallInvariantFactorBound_def, invariantFactorDavenportBound_def]; omega
 
 /-- The *Davenport excess* $\delta(G) = D(G) - D^*(G)$ of a finite additive abelian group $G$. -/
@@ -317,7 +323,7 @@ theorem isZeroSumFree_iff_isZeroSumFreeSeq_ofFn {n : ℕ} {g : Fin n → M} :
   refine ⟨fun hg T hT hne ↦ ?_, fun hS s hs ↦ ?_⟩
   · obtain ⟨U, hU, rfl⟩ := exists_le_of_le_map hT
     let s : Finset (Fin n) := ⟨U, Multiset.nodup_of_le hU (Finset.univ : Finset (Fin n)).nodup⟩
-    have hs : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h0 ↦
+    have hs : s.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h0 ↦
       hne (by rw [show U = 0 from congrArg Finset.val h0, Multiset.map_zero])
     exact hg s hs
   · refine hS (s.val.map g) (Multiset.map_le_map (Finset.val_le_iff.mpr (Finset.subset_univ s))) ?_
@@ -1179,7 +1185,7 @@ theorem card_le_card_sub_one_mul_davenportConstant_of_labeledFactorizationCount_
   let sF : Finset (Multiset (G × ℕ)) :=
     ⟨F, nodup_of_isLabeledZeroSumFactorization (labelSeq_nodup B) hF⟩
   let rep : {T // T ∈ sF} → {g : G // g ≠ 0} :=
-    fun T ↦ ⟨(hrep_ex T.1 T.2).choose.1, (hrep_ex T.1 T.2).choose_spec.2⟩
+    fun T ↦ ⟨(hrep_ex T.val T.property).choose.1, (hrep_ex T.val T.property).choose_spec.2⟩
   have hrep_inj : Function.Injective rep := by
     rintro ⟨T₁, hT₁⟩ ⟨T₂, hT₂⟩ heq; by_contra hne
     have hT₁₂ : T₁ ≠ T₂ := fun h ↦ hne (Subtype.ext h)

@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.LinearPMap
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Topology.UrysohnsLemma
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # The Stone–Nakano Theorem, Kantorovich UCP Extension, and Gleason Cover Rigidity
@@ -51,6 +51,11 @@ standard Lean axioms:
   `ContinuousMap.gleasonCover_unitInterval_nontrivial_and_rigid`,
   `ContinuousMap.exists_nonempty_bddAbove_not_exists_isLUB_unitInterval`,
   `ContinuousMap.not_extremallyDisconnected_unitInterval`
+
+## References
+
+* Vrej Zarikian, *A Generalization of Whyburn's Theorem, and Aperiodicity for Abelian
+  C*-Inclusions*, arXiv:2011.13460 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,7 +172,7 @@ private lemma kantorovich_step {Z : Type*} [TopologicalSpace Z] [CompactSpace Z]
     (dense : ∀ y : E, ∃ x : f.domain, (x : E) + y ∈ s) (hdom : f.domain ≠ ⊤) :
     ∃ g : E →ₗ.[ℝ] C(Z, ℝ), f < g ∧ ∀ x : g.domain, (x : E) ∈ s → 0 ≤ g x := by
   obtain ⟨y, -, hy⟩ : ∃ y ∈ (⊤ : Submodule ℝ E), y ∉ f.domain :=
-    IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr hdom)
+    exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr hdom)
   obtain ⟨c, le_c, c_le⟩ :
       ∃ c : C(Z, ℝ), (∀ x : f.domain, -(x : E) - y ∈ s → f x ≤ c) ∧
         ∀ x : f.domain, (x : E) + y ∈ s → c ≤ f x := by
@@ -187,7 +192,7 @@ private lemma kantorovich_step {Z : Type*} [TopologicalSpace Z] [CompactSpace Z]
     exact ⟨c, fun x hx ↦ hcSn ⟨x, hx, rfl⟩, fun x hx ↦ hcSp ⟨x, hx, rfl⟩⟩
   have hle_sup : f ≤ f.supSpanSingleton y (-c) hy :=
     ⟨le_sup_left, fun x x' hxx' ↦ by
-      rw [LinearPMap.supSpanSingleton_apply_of_mem f (-c) hy x' (hxx' ▸ x.2)]
+      rw [LinearPMap.supSpanSingleton_apply_of_mem f (-c) hy x' (hxx' ▸ x.property)]
       exact congrArg f (Subtype.ext hxx')⟩
   refine ⟨f.supSpanSingleton y (-c) hy, lt_iff_le_not_ge.mpr ⟨hle_sup, fun H ↦ ?_⟩, ?_⟩
   · have Hdom := LinearPMap.domain_mono.monotone H
@@ -316,16 +321,16 @@ theorem exists_ucp_extension_of_extremallyDisconnected {Z : Type*} [TopologicalS
     { carrier := {a : E | 0 ≤ (a : D)}
       zero_mem' := le_rfl
       add_mem' := fun ha hb ↦ add_nonneg ha hb
-      smul_mem' := fun c _ ha ↦ smul_nonneg c.2 ha }
+      smul_mem' := fun c _ ha ↦ smul_nonneg c.val_nonneg ha }
   let W : Submodule ℝ E :=
     { carrier := {a : E | (a : D) ∈ S}
       zero_mem' := zero_mem S
       add_mem' := fun ha hb ↦ add_mem ha hb
       smul_mem' := fun r _ ha ↦ S.real_smul_mem r ha }
   let toS : W →ₗ[ℝ] S :=
-    { toFun := fun a ↦ ⟨(a.1 : D), a.2⟩
+    { toFun := fun a ↦ ⟨(a.val : D), a.property⟩
       map_add' := fun _ _ ↦ rfl
-      map_smul' := fun r a ↦ Subtype.ext (Complex.coe_smul r (a.1 : D)).symm }
+      map_smul' := fun r a ↦ Subtype.ext (Complex.coe_smul r (a.val : D)).symm }
   let ψ₀ : W →ₗ[ℝ] C(Z, ℝ) :=
     (reContinuousLinearMap Z).comp
       (((OperatorSubsystem.topEquiv C(Z, ℂ)).symm.toLinearMap.restrictScalars ℝ).comp
@@ -337,7 +342,7 @@ theorem exists_ucp_extension_of_extremallyDisconnected {Z : Type*} [TopologicalS
       rw [IsSelfAdjoint, star_smul, star_trivial, star_one]
     refine ⟨⟨⟨‖(y : D)‖ • (1 : D), hsa_one⟩, S.real_smul_mem ‖(y : D)‖ (one_mem S)⟩, ?_⟩
     change 0 ≤ ‖(y : D)‖ • (1 : D) + (y : D)
-    have h := sub_nonneg.mpr y.2.neg_algebraMap_norm_le_self
+    have h := sub_nonneg.mpr y.property.neg_algebraMap_norm_le_self
     rwa [Algebra.algebraMap_eq_smul_one, sub_neg_eq_add, add_comm] at h
   obtain ⟨Ψ, hΨ_ext, hΨ_pos⟩ :=
     exists_positive_linear_extension_of_extremallyDisconnected s W ψ₀ hψ₀_pos hdense
@@ -376,8 +381,8 @@ theorem exists_ucp_extension_of_extremallyDisconnected {Z : Type*} [TopologicalS
     simp [hφ1_val]
   · rw [completelyPositiveOfPositive_apply]
     change ι (Ψ (ℜ (x : D))) + Complex.I • ι (Ψ (ℑ (x : D))) = (φ x : C(Z, ℂ))
-    let rW : W := ⟨ℜ (x : D), S.realPart_mem x.2⟩
-    let imW : W := ⟨ℑ (x : D), S.imaginaryPart_mem x.2⟩
+    let rW : W := ⟨ℜ (x : D), S.realPart_mem x.property⟩
+    let imW : W := ⟨ℑ (x : D), S.imaginaryPart_mem x.property⟩
     rw [hΨ_ext rW, hΨ_ext imW]
     let rS : S := toS rW
     let imS : S := toS imW
@@ -385,7 +390,7 @@ theorem exists_ucp_extension_of_extremallyDisconnected {Z : Type*} [TopologicalS
       Subtype.ext (by simpa [rS, imS, toS] using (realPart_add_I_smul_imaginaryPart (x : D)).symm)
     have hsa_re (u : W) : ι (ψ₀ u) = (φ (toS u) : C(Z, ℂ)) := by
       ext z
-      have hstar : star (toS u) = toS u := Subtype.ext u.1.2.star_eq
+      have hstar : star (toS u) = toS u := Subtype.ext u.val.property.star_eq
       have hφs := congrArg (fun v : (⊤ : OperatorSubsystem C(Z, ℂ)) ↦ (v : C(Z, ℂ)) z)
         (hφ_pos.map_star (toS u))
       rw [hstar] at hφs
@@ -701,7 +706,7 @@ theorem exists_nonempty_bddAbove_not_exists_isLUB_unitInterval :
   let ramp : ℕ → C(Set.Icc (0 : ℝ) 1, ℝ) := fun n ↦
     ⟨fun x ↦ max 0 (min 1 (((n : ℝ) + 1) * ((x : ℝ) - 1 / 2))),
       continuous_const.max (continuous_const.min
-        (continuous_const.mul (continuous_subtype_val.sub continuous_const)))⟩
+        (continuous_const.mul (continuous_subtypeVal.sub continuous_const)))⟩
   refine ⟨Set.range ramp, ⟨ramp 0, 0, rfl⟩, ⟨1, ?_⟩, ?_⟩
   · rintro _ ⟨n, rfl⟩ x; exact max_le zero_le_one (min_le_left 1 _)
   · rintro ⟨g, hg⟩
@@ -711,7 +716,7 @@ theorem exists_nonempty_bddAbove_not_exists_isLUB_unitInterval :
       let h : C(Set.Icc (0 : ℝ) 1, ℝ) :=
         ⟨fun y ↦ max 0 (min 1 (δ⁻¹ * ((y : ℝ) - (x : ℝ)))),
           continuous_const.max (continuous_const.min
-            (continuous_const.mul (continuous_subtype_val.sub continuous_const)))⟩
+            (continuous_const.mul (continuous_subtypeVal.sub continuous_const)))⟩
       have hh_ub : h ∈ upperBounds (Set.range ramp) := by
         rintro _ ⟨n, rfl⟩ y
         by_cases hy : (y : ℝ) ≤ 1 / 2

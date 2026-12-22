@@ -31,6 +31,8 @@ axioms.
 
 * S. Kirila (2020), *An upper bound for discrete moments of the derivative of the Riemann
   zeta-function*, *Mathematika* 66(2), 475–497, DOI: `10.1112/mtk.12008`, Section 4.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -353,7 +355,7 @@ theorem exists_prime_sq_cutoff_bound (hRH : RiemannHypothesis) :
         have h16 : (16 : ℝ) ≤ Real.exp 4 := by
           calc (16 : ℝ) = 2 ^ 4 := by norm_num
             _ ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ (by norm_num) h1 4
-            _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+            _ = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
         exact h16.trans hT
       have hγ_pos : 0 < γ := hT_pos.trans hγ_gt
       have hγ_abs : (1 / 2 : ℝ) ≤ |γ| := by
@@ -481,7 +483,7 @@ theorem kirila_pointwise_deriv_bound (hRH : RiemannHypothesis) :
       have h1 : (2 : ℝ) ≤ Real.exp 1 := Real.exp_one_gt_two.le
       calc (4 : ℝ) = 2 ^ 2 := by norm_num
         _ ≤ (Real.exp 1) ^ 2 := pow_le_pow_left₀ (by norm_num) h1 2
-        _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 2 := by rw [← Real.exp_natCast_mul]; norm_num
         _ ≤ Real.exp 25 := Real.exp_le_exp.mpr (by norm_num)
     exact (Real.exp_le_exp.mpr h4).trans hT_25
   have hT_10 : 10 ≤ T := by
@@ -489,7 +491,7 @@ theorem kirila_pointwise_deriv_bound (hRH : RiemannHypothesis) :
       have h1 : (2 : ℝ) ≤ Real.exp 1 := Real.exp_one_gt_two.le
       calc (10 : ℝ) ≤ 2 ^ 4 := by norm_num
         _ ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ (by norm_num) h1 4
-        _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
     exact h10.trans hT_exp4
   have hT_pos : 0 < T := by linarith
   have hT_gt1 : 1 < T := by linarith
@@ -588,7 +590,7 @@ theorem kirila_pointwise_deriv_bound (hRH : RiemannHypothesis) :
               RiemannZeta.DerivativeMoments.kirilaDirichletSum (Real.log T) l j T ρ.im) := by ring
   have hsq := pow_le_pow_left₀ (norm_nonneg _) hnorm_le 2
   refine hsq.trans_eq ?_
-  rw [mul_pow, mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul]
+  rw [mul_pow, mul_pow, mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
   push_cast
   ring_nf
 

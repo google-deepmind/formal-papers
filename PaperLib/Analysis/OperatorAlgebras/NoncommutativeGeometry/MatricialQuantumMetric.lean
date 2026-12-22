@@ -58,6 +58,12 @@ unital completely positive maps retains complete order information across all ma
   `CStarAlgebra.completeQuantumGromovHausdorffDist_self`,
   `CStarAlgebra.completeQuantumGromovHausdorffDist_twoPoint_complex_mem_Icc`: UCP splitting bounds,
   Paulsen commutative splitting corollary, reflexivity, and two-point separation benchmark.
+
+## References
+
+* Tirthankar Bhattacharyya, Sushil Singla, *Sequences of operator algebras converging to odd
+  spheres in the quantum Gromov-Hausdorff distance*, arXiv:2211.04321 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -260,9 +266,9 @@ theorem ucpMongeKantorovichEDist_le_two_mul_sSup_selfAdjointUnitBall (L : Extend
   refine sSup_le ?_
   rintro _ ⟨a, ha, rfl⟩; dsimp only
   have hre_mem : (ℜ a : A) ∈ L.selfAdjointUnitBall :=
-    ⟨(ℜ a).2, (L.map_realPart_le a).trans ha⟩
+    ⟨(ℜ a).property, (L.map_realPart_le a).trans ha⟩
   have him_mem : (ℑ a : A) ∈ L.selfAdjointUnitBall :=
-    ⟨(ℑ a).2, (L.map_imaginaryPart_le a).trans ha⟩
+    ⟨(ℑ a).property, (L.map_imaginaryPart_le a).trans ha⟩
   have hdecomp : φ a - ψ a =
       (φ (ℜ a : A) - ψ (ℜ a : A)) + Complex.I • (φ (ℑ a : A) - ψ (ℑ a : A)) := by
     conv_lhs => rw [← realPart_add_I_smul_imaginaryPart a]
@@ -373,13 +379,14 @@ private def scalarMatrixStarAlgHom (k : ℕ) : ℂ →⋆ₐ[ℂ] CStarMatrix (F
 
 private def statePositiveMapUnit (φ : TauCeti.stateSpace A) : A →ₚ[ℂ] C(Unit, ℂ) :=
   PositiveLinearMap.mk₀
-    { toFun a := ContinuousMap.const Unit (φ.1 a)
+    { toFun a := ContinuousMap.const Unit (φ.val a)
       map_add' _ _ := by ext; simp
       map_smul' _ _ := by ext; simp }
-    fun _ ha ↦ ContinuousMap.nonneg_iff.mpr fun _ ↦ TauCeti.map_nonneg_of_mem_stateSpace φ.2 ha
+    fun _ ha ↦ ContinuousMap.nonneg_iff.mpr fun _ ↦ TauCeti.map_nonneg_of_mem_stateSpace
+        φ.property ha
 
 private lemma statePositiveMapUnit_apply (φ : TauCeti.stateSpace A) (a : A) :
-    statePositiveMapUnit φ a = ContinuousMap.const Unit (φ.1 a) := rfl
+    statePositiveMapUnit φ a = ContinuousMap.const Unit (φ.val a) := rfl
 
 private def stateToUCPComplex (φ : TauCeti.stateSpace A) : UCPMap A ℂ :=
   (UCPMap.ofStarAlgHom evalUnitStarAlgHom).comp
@@ -387,11 +394,11 @@ private def stateToUCPComplex (φ : TauCeti.stateSpace A) : UCPMap A ℂ :=
       (statePositiveMapUnit φ).toCompletelyPositiveMapOfContinuousMapTarget
       (by
         rw [PositiveLinearMap.toCompletelyPositiveMapOfContinuousMapTarget_apply,
-          statePositiveMapUnit_apply, TauCeti.map_one_of_mem_stateSpace φ.2]
+          statePositiveMapUnit_apply, TauCeti.map_one_of_mem_stateSpace φ.property]
         rfl))
 
 private lemma stateToUCPComplex_apply (φ : TauCeti.stateSpace A) (a : A) :
-    stateToUCPComplex φ a = φ.1 a := by
+    stateToUCPComplex φ a = φ.val a := by
   simp [stateToUCPComplex, evalUnitStarAlgHom, statePositiveMapUnit_apply]; rfl
 
 /-- Embed a scalar state `φ : TauCeti.stateSpace A` into `UCPMap A (CStarMatrix (Fin k) (Fin k) ℂ)`
@@ -402,7 +409,7 @@ def stateScalarUCP (k : ℕ) (φ : TauCeti.stateSpace A) :
 
 /-- Evaluation formula for `stateScalarUCP`. -/
 @[simp, grind =] theorem stateScalarUCP_apply (k : ℕ) (φ : TauCeti.stateSpace A) (a : A) :
-    stateScalarUCP k φ a = φ.1 a • (1 : CStarMatrix (Fin k) (Fin k) ℂ) := by
+    stateScalarUCP k φ a = φ.val a • (1 : CStarMatrix (Fin k) (Fin k) ℂ) := by
   simp [stateScalarUCP, scalarMatrixStarAlgHom, stateToUCPComplex_apply]
 
 /-- On any nontrivial unital $C^*$-algebra `A`, the matrix state space
@@ -429,7 +436,7 @@ def stateSpaceEquivUCPFinOne :
     apply Subtype.ext
     refine DFunLike.ext _ _ fun a ↦ ?_
     change (CStarMatrix.toOneByOne (Fin 1) ℂ ℂ).symm
-      (CStarMatrix.toOneByOne (Fin 1) ℂ ℂ (stateToUCPComplex φ a)) = φ.1 a
+      (CStarMatrix.toOneByOne (Fin 1) ℂ ℂ (stateToUCPComplex φ a)) = φ.val a
     rw [(CStarMatrix.toOneByOne (Fin 1) ℂ ℂ).symm_apply_apply, stateToUCPComplex_apply]
   right_inv ψ := UCPMap.ext fun a ↦ by
     change CStarMatrix.toOneByOne (Fin 1) ℂ ℂ (stateToUCPComplex _ a) = ψ a
@@ -438,13 +445,13 @@ def stateSpaceEquivUCPFinOne :
 
 /-- Forward evaluation of `stateSpaceEquivUCPFinOne`. -/
 @[simp, grind =] theorem stateSpaceEquivUCPFinOne_apply (φ : TauCeti.stateSpace A) (a : A) :
-    stateSpaceEquivUCPFinOne A φ a = CStarMatrix.toOneByOne (Fin 1) ℂ ℂ (φ.1 a) := by
+    stateSpaceEquivUCPFinOne A φ a = CStarMatrix.toOneByOne (Fin 1) ℂ ℂ (φ.val a) := by
   simp [stateSpaceEquivUCPFinOne, stateToUCPComplex_apply]; rfl
 
 /-- Entrywise evaluation of `(stateSpaceEquivUCPFinOne A).symm`. -/
 @[simp, grind =] theorem stateSpaceEquivUCPFinOne_symm_apply
     (ψ : UCPMap A (CStarMatrix (Fin 1) (Fin 1) ℂ)) (a : A) :
-    ((stateSpaceEquivUCPFinOne A).symm ψ).1 a =
+    ((stateSpaceEquivUCPFinOne A).symm ψ).val a =
       (CStarMatrix.toOneByOne (Fin 1) ℂ ℂ).symm (ψ a) := by
   rfl
 
@@ -454,24 +461,25 @@ def stateSpaceEquivUCPFinOne :
 theorem ExtendedLipSeminorm.ucpMongeKantorovichEDist_one_stateSpaceEquivUCPFinOne
     (L : ExtendedLipSeminorm A) (φ₁ φ₂ : TauCeti.stateSpace A) :
     L.ucpMongeKantorovichEDist 1 (stateSpaceEquivUCPFinOne A φ₁) (stateSpaceEquivUCPFinOne A φ₂) =
-      L.mongeKantorovichEDist φ₁.1 φ₂.1 := by
+      L.mongeKantorovichEDist φ₁.val φ₂.val := by
   set e := CStarMatrix.toOneByOne (Fin 1) ℂ ℂ
   have hfun : (fun a : A ↦ (‖stateSpaceEquivUCPFinOne A φ₁ a -
         stateSpaceEquivUCPFinOne A φ₂ a‖₊ : ℝ≥0∞)) =
-      fun a : A ↦ (‖φ₁.1 a - φ₂.1 a‖₊ : ℝ≥0∞) := by
+      fun a : A ↦ (‖φ₁.val a - φ₂.val a‖₊ : ℝ≥0∞) := by
     ext a
     simp only [stateSpaceEquivUCPFinOne_apply, ENNReal.coe_inj]
-    change ‖e.toStarAlgHom (φ₁.1 a) - e.toStarAlgHom (φ₂.1 a)‖₊ = ‖φ₁.1 a - φ₂.1 a‖₊
+    change ‖e.toStarAlgHom (φ₁.val a) - e.toStarAlgHom (φ₂.val a)‖₊ = ‖φ₁.val a - φ₂.val a‖₊
     rw [← map_sub e.toStarAlgHom]
-    exact Subtype.ext (NonUnitalStarAlgHom.norm_map e.toStarAlgHom e.injective (φ₁.1 a - φ₂.1 a))
+    exact NNReal.eq (NonUnitalStarAlgHom.norm_map e.toStarAlgHom e.injective
+      (φ₁.val a - φ₂.val a))
   rw [ExtendedLipSeminorm.ucpMongeKantorovichEDist_def,
     ExtendedLipSeminorm.mongeKantorovichEDist_def, hfun]
 
 /-- Inverse level-$1$ Monge–Kantorovich isometry for `(stateSpaceEquivUCPFinOne A).symm`. -/
 theorem ExtendedLipSeminorm.mongeKantorovichEDist_stateSpaceEquivUCPFinOne_symm
     (L : ExtendedLipSeminorm A) (ψ₁ ψ₂ : UCPMap A (CStarMatrix (Fin 1) (Fin 1) ℂ)) :
-    L.mongeKantorovichEDist ((stateSpaceEquivUCPFinOne A).symm ψ₁).1
-        ((stateSpaceEquivUCPFinOne A).symm ψ₂).1 =
+    L.mongeKantorovichEDist ((stateSpaceEquivUCPFinOne A).symm ψ₁).val
+        ((stateSpaceEquivUCPFinOne A).symm ψ₂).val =
       L.ucpMongeKantorovichEDist 1 ψ₁ ψ₂ := by
   conv_rhs =>
     rw [← (stateSpaceEquivUCPFinOne A).apply_symm_apply ψ₁,
@@ -814,15 +822,15 @@ theorem couplingUCPHausdorffEDist_one_eq_stateSpace (L : ExtendedLipSeminorm (A 
     couplingUCPHausdorffEDist L 1 =
       @Metric.hausdorffEDist (TauCeti.stateSpace (A × B)) L.stateSpacePseudoEMetric
         (Set.range fun φ : TauCeti.stateSpace A ↦
-          ⟨prodFstPullback φ.1, prodFstPullback_mem_stateSpace φ.2⟩)
+          ⟨prodFstPullback φ.val, prodFstPullback_mem_stateSpace φ.property⟩)
         (Set.range fun ψ : TauCeti.stateSpace B ↦
-          ⟨prodSndPullback ψ.1, prodSndPullback_mem_stateSpace ψ.2⟩) := by
+          ⟨prodSndPullback ψ.val, prodSndPullback_mem_stateSpace ψ.property⟩) := by
   let pmS := L.stateSpacePseudoEMetric
   let pmU := L.ucpPseudoEMetricSpace 1
   let ΦA : TauCeti.stateSpace A → TauCeti.stateSpace (A × B) :=
-    fun φ ↦ ⟨prodFstPullback φ.1, prodFstPullback_mem_stateSpace φ.2⟩
+    fun φ ↦ ⟨prodFstPullback φ.val, prodFstPullback_mem_stateSpace φ.property⟩
   let ΦB : TauCeti.stateSpace B → TauCeti.stateSpace (A × B) :=
-    fun ψ ↦ ⟨prodSndPullback ψ.1, prodSndPullback_mem_stateSpace ψ.2⟩
+    fun ψ ↦ ⟨prodSndPullback ψ.val, prodSndPullback_mem_stateSpace ψ.property⟩
   have heq_iso : @Isometry _ _ pmS pmU (stateSpaceEquivUCPFinOne (A × B)) := fun ω₁ ω₂ ↦
     L.ucpMongeKantorovichEDist_one_stateSpaceEquivUCPFinOne ω₁ ω₂
   have hSA : stateSpaceEquivUCPFinOne (A × B) '' Set.range ΦA =
@@ -925,15 +933,15 @@ theorem ghDist_stateSpace_le_matricialQuantumGromovHausdorffDist_one [Nontrivial
       obtain ⟨hLip, hqA, hqB⟩ :=
         ExtendedLipSeminorm.isCouplingLipSeminorm_iff.mp (mem_couplingLipSeminorms_iff.mp hL)
       let Φ : TauCeti.stateSpace A → TauCeti.stateSpace (A × B) :=
-        fun φ ↦ ⟨prodFstPullback φ.1, prodFstPullback_mem_stateSpace φ.2⟩
+        fun φ ↦ ⟨prodFstPullback φ.val, prodFstPullback_mem_stateSpace φ.property⟩
       let Ψ : TauCeti.stateSpace B → TauCeti.stateSpace (A × B) :=
-        fun ψ ↦ ⟨prodSndPullback ψ.1, prodSndPullback_mem_stateSpace ψ.2⟩
+        fun ψ ↦ ⟨prodSndPullback ψ.val, prodSndPullback_mem_stateSpace ψ.property⟩
       have hΦ : @Isometry _ _ hLA.stateSpaceMetricSpace.toPseudoEMetricSpace
           hLip.stateSpaceMetricSpace.toPseudoEMetricSpace Φ :=
-        fun φ₁ φ₂ ↦ ExtendedLipSeminorm.mongeKantorovichEDist_prodFstPullback hqA φ₁.1 φ₂.1
+        fun φ₁ φ₂ ↦ ExtendedLipSeminorm.mongeKantorovichEDist_prodFstPullback hqA φ₁.val φ₂.val
       have hΨ : @Isometry _ _ hLB.stateSpaceMetricSpace.toPseudoEMetricSpace
           hLip.stateSpaceMetricSpace.toPseudoEMetricSpace Ψ :=
-        fun ψ₁ ψ₂ ↦ ExtendedLipSeminorm.mongeKantorovichEDist_prodSndPullback hqB ψ₁.1 ψ₂.1
+        fun ψ₁ ψ₂ ↦ ExtendedLipSeminorm.mongeKantorovichEDist_prodSndPullback hqB ψ₁.val ψ₂.val
       have hgh := @GromovHausdorff.ghDist_le_hausdorffDist
         (TauCeti.stateSpace A) hLA.stateSpaceMetricSpace
           hLA.compactSpace_stateSpaceMetricSpace TauCeti.stateSpace_nonempty.to_subtype
@@ -1242,8 +1250,8 @@ theorem completeQuantumGromovHausdorffEDist_self {A : Type*}
     completeQuantumGromovHausdorffEDist L_A L_A = 0 := by
   rcases subsingleton_or_nontrivial A with hsub | hnt
   · have hemp_AA : IsEmpty (TauCeti.stateSpace (A × A)) := ⟨fun ω ↦
-      (zero_ne_one (α := ℝ)) (by simpa [Subsingleton.elim (toStrongDual ω.1) 0] using
-        TauCeti.norm_toStrongDual_of_mem_stateSpace ω.2)⟩
+      (zero_ne_one (α := ℝ)) (by simpa [Subsingleton.elim (toStrongDual ω.val) 0] using
+        TauCeti.norm_toStrongDual_of_mem_stateSpace ω.property)⟩
     have h0_mem : (0 : ExtendedLipSeminorm (A × A)) ∈ couplingLipSeminorms L_A L_A := by
       rw [mem_couplingLipSeminorms_iff, ExtendedLipSeminorm.isCouplingLipSeminorm_iff,
         ExtendedLipSeminorm.isLipNorm_iff]
@@ -1324,8 +1332,8 @@ theorem completeQuantumGromovHausdorffDist_twoPoint_complex_mem_Icc :
         · rintro ⟨ψ, rfl⟩
           have hsub : ((stateSpaceEquivUCPFinOne ℂ).symm ψ) = idState := by
             apply Subtype.ext
-            let μ : WeakDual ℂ ℂ := ((stateSpaceEquivUCPFinOne ℂ).symm ψ).1
-            have hmem : μ ∈ TauCeti.stateSpace ℂ := ((stateSpaceEquivUCPFinOne ℂ).symm ψ).2
+            let μ : WeakDual ℂ ℂ := ((stateSpaceEquivUCPFinOne ℂ).symm ψ).val
+            have hmem : μ ∈ TauCeti.stateSpace ℂ := ((stateSpaceEquivUCPFinOne ℂ).symm ψ).property
             rw [TauCeti.stateSpace_complex, mem_singleton_iff] at hmem
             exact hmem
           have hψ : ψ = η := by

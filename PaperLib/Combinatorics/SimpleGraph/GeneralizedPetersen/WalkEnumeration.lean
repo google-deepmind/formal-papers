@@ -14,6 +14,12 @@ Fixed-length simple-path counting and $7$-step planar-lift literal factoring for
 reversal invariance), planar-lift traces and `SimpleGraph.GPValidDirs`, pruned/unpruned path
 counting (`SimpleGraph.gpCountPathsAux`, `SimpleGraph.card_simplePathTuple_eq_gpCountPathsAux`),
 and $7$-step symbolic literal evaluation (`SimpleGraph.gpEvalLit_eq_countPathsAux_7`).
+
+## References
+
+* Yousef Bagheri, Alireza Moghadamfar, Farzaneh Ramezani, *Concerning Some Properties of Signed
+  Graphs Associated With Specific Graphs*, arXiv:1909.06819 (2019) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -39,24 +45,24 @@ noncomputable instance instFintypeSimplePathTuple {V : Type*} (G : SimpleGraph V
 private def simplePathTupleMapIso {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (φ : G ≃g H) (u v : V) (m : ℕ) :
     SimplePathTuple G u v m ≃ SimplePathTuple H (φ u) (φ v) m where
-  toFun xs := ⟨φ ∘ xs.1, congrArg φ xs.2.1, congrArg φ xs.2.2.1,
-    φ.injective.comp xs.2.2.2.1, fun i ↦ φ.map_adj_iff.mpr (xs.2.2.2.2 i)⟩
-  invFun ys := ⟨φ.symm ∘ ys.1, (congrArg φ.symm ys.2.1).trans (φ.symm_apply_apply u),
-    (congrArg φ.symm ys.2.2.1).trans (φ.symm_apply_apply v),
-    φ.symm.injective.comp ys.2.2.2.1, fun i ↦ φ.symm.map_adj_iff.mpr (ys.2.2.2.2 i)⟩
-  left_inv xs := Subtype.ext (funext fun i ↦ φ.symm_apply_apply (xs.1 i))
-  right_inv ys := Subtype.ext (funext fun i ↦ φ.apply_symm_apply (ys.1 i))
+  toFun xs := ⟨φ ∘ xs.val, congrArg φ xs.property.1, congrArg φ xs.property.2.1,
+    φ.injective.comp xs.property.2.2.1, fun i ↦ φ.map_adj_iff.mpr (xs.property.2.2.2 i)⟩
+  invFun ys := ⟨φ.symm ∘ ys.val, (congrArg φ.symm ys.property.1).trans (φ.symm_apply_apply u),
+    (congrArg φ.symm ys.property.2.1).trans (φ.symm_apply_apply v),
+    φ.symm.injective.comp ys.property.2.2.1, fun i ↦ φ.symm.map_adj_iff.mpr (ys.property.2.2.2 i)⟩
+  left_inv xs := Subtype.ext (funext fun i ↦ φ.symm_apply_apply (xs.val i))
+  right_inv ys := Subtype.ext (funext fun i ↦ φ.apply_symm_apply (ys.val i))
 
 private def simplePathTupleRev {V : Type*} (G : SimpleGraph V) (u v : V) (m : ℕ) :
     SimplePathTuple G u v m ≃ SimplePathTuple G v u m where
-  toFun xs := ⟨xs.1 ∘ Fin.rev, by simpa using xs.2.2.1, by simpa using xs.2.1,
-    xs.2.2.2.1.comp Fin.rev_injective, fun i ↦ by
-      simpa [Fin.rev_castSucc, Fin.rev_succ] using (xs.2.2.2.2 i.rev).symm⟩
-  invFun ys := ⟨ys.1 ∘ Fin.rev, by simpa using ys.2.2.1, by simpa using ys.2.1,
-    ys.2.2.2.1.comp Fin.rev_injective, fun i ↦ by
-      simpa [Fin.rev_castSucc, Fin.rev_succ] using (ys.2.2.2.2 i.rev).symm⟩
-  left_inv xs := Subtype.ext (funext fun i ↦ congrArg xs.1 (Fin.rev_rev i))
-  right_inv ys := Subtype.ext (funext fun i ↦ congrArg ys.1 (Fin.rev_rev i))
+  toFun xs := ⟨xs.val ∘ Fin.rev, by simpa using xs.property.2.1, by simpa using xs.property.1,
+    xs.property.2.2.1.comp Fin.rev_injective, fun i ↦ by
+      simpa [Fin.rev_castSucc, Fin.rev_succ] using (xs.property.2.2.2 i.rev).symm⟩
+  invFun ys := ⟨ys.val ∘ Fin.rev, by simpa using ys.property.2.1, by simpa using ys.property.1,
+    ys.property.2.2.1.comp Fin.rev_injective, fun i ↦ by
+      simpa [Fin.rev_castSucc, Fin.rev_succ] using (ys.property.2.2.2 i.rev).symm⟩
+  left_inv xs := Subtype.ext (funext fun i ↦ congrArg xs.val (Fin.rev_rev i))
+  right_inv ys := Subtype.ext (funext fun i ↦ congrArg ys.val (Fin.rev_rev i))
 
 /-- A graph isomorphism `φ : G ≃g H` preserves simple-path tuple cardinalities. -/
 theorem card_simplePathTuple_iso {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
@@ -314,14 +320,14 @@ private lemma gpTraceFrom_eval_of_adj {n k : ℕ} (hn : 3 ≤ n) (hk : 1 ≤ k) 
     {startRing : Bool} (hu : gpEvalState n k (0, 0, startRing) = u) :
     let dirs : Fin m → Fin 3 := fun i ↦
       Classical.choose ((gp_adj_iff_existsUnique_gpStep hn hk hnk
-        (xs.1 i.castSucc) (xs.1 i.succ)).mp (xs.2.2.2.2 i))
-    ∀ i : Fin (m + 1), gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs i) = xs.1 i := by
+        (xs.val i.castSucc) (xs.val i.succ)).mp (xs.property.2.2.2 i))
+    ∀ i : Fin (m + 1), gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs i) = xs.val i := by
   intro dirs i
   induction i using Fin.induction with
-  | zero => rw [gpTraceFrom_zero, hu]; exact xs.2.1.symm
+  | zero => rw [gpTraceFrom_zero, hu]; exact xs.property.1.symm
   | succ i ih =>
     have hadj := (gp_adj_iff_existsUnique_gpStep hn hk hnk
-      (xs.1 i.castSucc) (xs.1 i.succ)).mp (xs.2.2.2.2 i)
+      (xs.val i.castSucc) (xs.val i.succ)).mp (xs.property.2.2.2 i)
     rw [gpTraceFrom_succ_step, gpEvalState_gpMove, ih]
     exact (Classical.choose_spec hadj).1
 
@@ -332,12 +338,12 @@ private noncomputable def simplePathTupleEquivGPValidDirs {n k : ℕ} (hn : 3 �
       {dirs : Fin m → Fin 3 // GPValidDirs (gpRelMod n k) startRing endRing endA endB dirs} where
   toFun xs :=
     let dirs : Fin m → Fin 3 := fun i ↦ Classical.choose ((gp_adj_iff_existsUnique_gpStep hn hk
-      hnk (xs.1 i.castSucc) (xs.1 i.succ)).mp (xs.2.2.2.2 i))
+      hnk (xs.val i.castSucc) (xs.val i.succ)).mp (xs.property.2.2.2 i))
     have htrace := gpTraceFrom_eval_of_adj hn hk hnk xs rfl
     ⟨dirs, by
       have hend : gpEvalState n k (endA, endB, endRing) =
           gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs (Fin.last m)) :=
-        ((htrace (Fin.last m)).trans xs.2.2.1).symm
+        ((htrace (Fin.last m)).trans xs.property.2.1).symm
       rw [gpEvalState_eq_iff (by omega)] at hend
       refine ⟨hend.1.symm, hend.2, fun i j hij hr ↦ ?_⟩
       by_contra hfalse
@@ -345,33 +351,33 @@ private noncomputable def simplePathTupleEquivGPValidDirs {n k : ℕ} (hn : 3 �
         (gpTraceFrom (0, 0, startRing) dirs j)).mpr
         ⟨hr, Bool.eq_true_of_not_eq_false hfalse⟩
       rw [htrace i, htrace j] at heq
-      exact Fin.ne_of_lt hij (xs.2.2.2.1 heq)⟩
+      exact Fin.ne_of_lt hij (xs.property.2.2.1 heq)⟩
   invFun dirs :=
-    ⟨fun i ↦ gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs.1 i),
+    ⟨fun i ↦ gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs.val i),
       by simp [gpTraceFrom_zero],
       ((gpEvalState_eq_iff (by omega) (endA, endB, endRing) _).mpr
-        ⟨dirs.2.1.symm, dirs.2.2.1⟩).symm,
+        ⟨dirs.property.1.symm, dirs.property.2.1⟩).symm,
       fun i j hij ↦ by
         by_contra hne
         have hinj : ∀ a b : Fin (m + 1), a < b →
-            gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs.1 a) =
-              gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs.1 b) → False := by
+            gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs.val a) =
+              gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs.val b) → False := by
           intro a b hab heq
           rw [gpEvalState_eq_iff (by omega)] at heq
-          have hf := dirs.2.2.2 a b hab heq.1; rw [heq.2] at hf; exact absurd hf (by decide)
+          have hf := dirs.property.2.2 a b hab heq.1; rw [heq.2] at hf; exact absurd hf (by decide)
         rcases lt_or_gt_of_ne hne with hlt | hlt <;>
           [exact hinj i j hlt hij; exact hinj j i hlt hij.symm],
       fun i ↦ by
         dsimp only; rw [gpTraceFrom_succ_step, gpEvalState_gpMove]
-        exact gp_adj_gpStep hn hk hnk (dirs.1 i) _⟩
+        exact gp_adj_gpStep hn hk hnk (dirs.val i) _⟩
   left_inv xs := Subtype.ext (funext (gpTraceFrom_eval_of_adj hn hk hnk xs rfl))
   right_inv dirs := by
     refine Subtype.ext (funext fun i ↦ ?_)
     have hadj := (gp_adj_iff_existsUnique_gpStep hn hk hnk
-      (gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs.1 i.castSucc))
-      (gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs.1 i.succ))).mp
+      (gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs.val i.castSucc))
+      (gpEvalState n k (gpTraceFrom (0, 0, startRing) dirs.val i.succ))).mp
       (by rw [gpTraceFrom_succ_step, gpEvalState_gpMove]; exact gp_adj_gpStep hn hk hnk _ _)
-    exact ((Classical.choose_spec hadj).2 (dirs.1 i)
+    exact ((Classical.choose_spec hadj).2 (dirs.val i)
       (by rw [gpTraceFrom_succ_step, gpEvalState_gpMove])).symm
 
 end PlanarLift
@@ -542,9 +548,9 @@ private lemma gpCountPathsUnpruned_eq_card (rel : ℤ → ℤ → Bool) (endRing
             rw [hsucc i', hsucc j'] at hr ⊢; exact hinj i' j' (Fin.succ_lt_succ_iff.mp hij) hr
     have heq_sub : {dirs : Fin (rem + 1) → Fin 3 // P (dirs 0) (fun t ↦ dirs t.succ)} ≃
         Σ d : Fin 3, {tail : Fin rem → Fin 3 // Q d tail} :=
-      { toFun := fun dirs ↦ ⟨dirs.1 0, fun t ↦ dirs.1 t.succ, (hPQ _ _).mp dirs.2⟩
-        invFun := fun p ↦ ⟨Fin.cons p.1 p.2.1, (hPQ _ _).mpr p.2.2⟩
-        left_inv := fun dirs ↦ Subtype.ext ((finSuccEquivProd rem).left_inv dirs.1)
+      { toFun := fun dirs ↦ ⟨dirs.val 0, fun t ↦ dirs.val t.succ, (hPQ _ _).mp dirs.property⟩
+        invFun := fun p ↦ ⟨Fin.cons p.1 p.2.val, (hPQ _ _).mpr p.2.property⟩
+        left_inv := fun dirs ↦ Subtype.ext ((finSuccEquivProd rem).left_inv dirs.val)
         right_inv := fun p ↦ Sigma.ext rfl (heq_of_eq (Subtype.ext rfl)) }
     have hP : {dirs : Fin (rem + 1) → Fin 3 //
         GPValidFrom rel endRing endA endB curr visited dirs} ≃

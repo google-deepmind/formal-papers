@@ -82,6 +82,11 @@ representation theorem (`Chentsov 1982, Theorem 2.2`):
   `ProbabilityTheory.exists_chentsov_representation_correlatedRealLaw`,
   `ProbabilityTheory.not_exists_deterministic_fairCoinBit_prod`,
   `ProbabilityTheory.exists_fairCoin_marginal_not_deterministic_realizable`.
+
+## References
+
+* Robin J. Evans, *Dependency in DAG models with Hidden Variables*, arXiv:2106.07523 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,7 +224,7 @@ theorem measurePreserving_cantorXor_left (x : ℕ → Bool) :
       (s : Set ℕ).pi (fun i ↦ xor (x i) ⁻¹' t i) := by
     ext y; simp [cantorXor_apply]
   rw [Measure.map_apply (measurable_cantorXor_left x)
-    (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i), hpre, ← fairCoinMeasure_def,
+    (MeasurableSet.pi s.countable_toSet fun i hi ↦ ht i hi), hpre, ← fairCoinMeasure_def,
     fairCoinMeasure_pi]
   exact Finset.prod_congr rfl fun i _ ↦ fairCoinBit_preimage_xor (x i) (t i)
 
@@ -355,20 +360,20 @@ theorem map_cantorXor_eq_fairCoinMeasure_of_left {Ω : Type*} [MeasurableSpace �
     map_cantorXor_eq_fairCoinMeasure_of_right hY hX hXY.symm hXlaw
 
 private lemma cantorXorFinset_eq_attach_comp {E : Type*} (s : Finset E) (x : E → (ℕ → Bool)) :
-    cantorXorFinset s x = cantorXorFinset s.attach (fun e ↦ x e.1) := by
+    cantorXorFinset s x = cantorXorFinset s.attach (fun e ↦ x e.val) := by
   classical
   dsimp only [cantorXorFinset]
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a t ha ih =>
     let f : {u // u ∈ t} ↪ {u // u ∈ Finset.cons a t ha} :=
-      ⟨fun j ↦ ⟨j.1, Finset.mem_cons_of_mem j.2⟩,
+      ⟨fun j ↦ ⟨j.val, Finset.mem_cons_of_mem j.property⟩,
         fun j₁ j₂ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
     have hmem :
         (⟨a, Finset.mem_cons_self a t⟩ : {u // u ∈ Finset.cons a t ha}) ∉ t.attach.map f := by
       simp only [Finset.mem_map, Finset.mem_attach, true_and, not_exists]
       intro j hj
-      exact ha ((Subtype.mk.inj hj) ▸ j.2)
+      exact ha ((Subtype.mk.inj hj) ▸ j.property)
     have hattach : (Finset.cons a t ha).attach =
         Finset.cons ⟨a, Finset.mem_cons_self a t⟩ (t.attach.map f) hmem := by
       ext ⟨u, hu⟩
@@ -436,22 +441,23 @@ theorem iIndepFun_cantorXorFinset_of_pairwise_disjoint {Ω ι E : Type*} [Measur
     let φ : ((S i) → (ℕ → Bool)) → (ℕ → Bool) :=
       fun z ↦ cantorXorFinset (S i).attach (fun e ↦ z e)
     let ψ : ((s.biUnion S) → (ℕ → Bool)) → (s → (ℕ → Bool)) := fun z j ↦
-      cantorXorFinset (S j.1).attach fun e ↦ z ⟨e.1, Finset.mem_biUnion.mpr ⟨j.1, j.2, e.2⟩⟩
+      cantorXorFinset (S j.val).attach fun e ↦ z ⟨e.val, Finset.mem_biUnion.mpr ⟨j.val,
+          j.property, e.property⟩⟩
     have hφ : Measurable φ := measurable_cantorXorFinset _ fun _ _ ↦ measurable_pi_apply _
     have hψ : Measurable ψ := measurable_pi_iff.mpr fun j ↦
       measurable_cantorXorFinset _ fun _ _ ↦ measurable_pi_apply _
     have hφ_comp : (φ ∘ fun ω (e : S i) ↦ H e ω) = X i := by
       funext ω; exact (cantorXorFinset_eq_attach_comp (S i) (fun e ↦ H e ω)).symm
-    have hψ_comp : (ψ ∘ fun ω (e : s.biUnion S) ↦ H e ω) = fun ω (j : s) ↦ X j.1 ω := by
-      funext ω j; exact (cantorXorFinset_eq_attach_comp (S j.1) (fun e ↦ H e ω)).symm
-    have hind_pair : IndepFun (X i) (fun ω (j : s) ↦ X j.1 ω) P := by
+    have hψ_comp : (ψ ∘ fun ω (e : s.biUnion S) ↦ H e ω) = fun ω (j : s) ↦ X j.val ω := by
+      funext ω j; exact (cantorXorFinset_eq_attach_comp (S j.val) (fun e ↦ H e ω)).symm
+    have hind_pair : IndepFun (X i) (fun ω (j : s) ↦ X j.val ω) P := by
       rw [← hφ_comp, ← hψ_comp]; exact hind_AB.comp hφ hψ
-    let T : Set (s → (ℕ → Bool)) := Set.univ.pi (fun j ↦ sets j.1)
-    have hTm : MeasurableSet T := MeasurableSet.univ_pi fun j ↦ hsets_s j.1 j.2
-    have hpre_T : (fun ω (j : s) ↦ X j.1 ω) ⁻¹' T = ⋂ j ∈ s, X j ⁻¹' sets j := by
+    let T : Set (s → (ℕ → Bool)) := Set.univ.pi (fun j ↦ sets j.val)
+    have hTm : MeasurableSet T := MeasurableSet.univ_pi fun j ↦ hsets_s j.val j.property
+    have hpre_T : (fun ω (j : s) ↦ X j.val ω) ⁻¹' T = ⋂ j ∈ s, X j ⁻¹' sets j := by
       ext ω; simp [T]
     have hinter_eq : (⋂ j ∈ insert i s, X j ⁻¹' sets j) =
-        (X i ⁻¹' sets i) ∩ ((fun ω (j : s) ↦ X j.1 ω) ⁻¹' T) := by
+        (X i ⁻¹' sets i) ∩ ((fun ω (j : s) ↦ X j.val ω) ⁻¹' T) := by
       rw [Finset.set_biInter_insert, hpre_T]
     have hmeas_inter := hind_pair.meas_inter
       ⟨sets i, hsets i (Finset.mem_insert_self i s), rfl⟩ ⟨T, hTm, rfl⟩
@@ -610,45 +616,14 @@ theorem chentsovKernelFun_apply_of_mem_Ioo (ν : Measure (𝒳 × 𝒴)) [IsProb
 @[fun_prop]
 theorem measurable_chentsovKernelFun (ν : Measure (𝒳 × 𝒴)) [IsProbabilityMeasure ν] :
     Measurable (chentsovKernelFun ν) := by
-  classical
   let he := measurableEmbedding_embeddingReal 𝒴
   let η : Kernel 𝒳 ℝ := ν.condKernel.map (embeddingReal 𝒴)
   have hη_markov : IsMarkovKernel η := Kernel.IsMarkovKernel.map ν.condKernel he.measurable
-  have hq : Measurable fun q : 𝒳 × Ioo (0 : ℝ) 1 ↦ (η q.1).quantile q.2 :=
+  have hq : Measurable fun q : 𝒳 × ℝ ↦ (η q.1).quantile q.2 :=
     Measure.measurable_quantile_cdf_family (fun x ↦ η x) η.measurable
       (fun x ↦ hη_markov.isProbabilityMeasure x)
-  let S : Set (𝒳 × ℝ) := Set.univ ×ˢ Ioo (0 : ℝ) 1
-  have hSm : MeasurableSet S := MeasurableSet.univ.prod measurableSet_Ioo
-  let φ : S → 𝒳 × Ioo (0 : ℝ) 1 := fun p ↦ (p.1.1, ⟨p.1.2, p.2.2⟩)
-  have hφ : Measurable φ := (measurable_fst.comp measurable_subtype_coe).prodMk
-    ((measurable_snd.comp measurable_subtype_coe).subtype_mk)
-  have h_eq : chentsovKernelFun ν =
-      fun p ↦ if hp : p ∈ S then he.invFun ((η p.1).quantile (⟨p.2, hp.2⟩ : Ioo (0 : ℝ) 1).1)
-        else Classical.choice ‹Nonempty 𝒴› := by
-    funext p
-    by_cases hp : p.2 ∈ Ioo (0 : ℝ) 1
-    · have hpS : p ∈ S := ⟨trivial, hp⟩
-      simp only [chentsovKernelFun_def, hp, ↓reduceIte, hpS, ↓reduceDIte]; rfl
-    · have hpS : p ∉ S := fun h ↦ hp h.2
-      simp only [chentsovKernelFun_def, hp, ↓reduceIte, hpS, ↓reduceDIte]
-  rw [h_eq]
-  refine measurable_of_restrict_of_restrict_compl hSm ?_ ?_
-  · have hrestr : S.domRestrict (fun p ↦
-        if hp : p ∈ S then he.invFun ((η p.1).quantile (⟨p.2, hp.2⟩ : Ioo (0 : ℝ) 1).1)
-        else Classical.choice ‹Nonempty 𝒴›) =
-        fun p : S ↦ he.invFun ((η (φ p).1).quantile (φ p).2) := by
-      funext p; simp only [Set.domRestrict_apply, p.2, ↓reduceDIte, φ]
-    rw [hrestr]
-    exact he.measurable_invFun.comp (hq.comp hφ)
-  · have hcompl : Sᶜ.domRestrict (fun p ↦
-        if hp : p ∈ S then he.invFun ((η p.1).quantile (⟨p.2, hp.2⟩ : Ioo (0 : ℝ) 1).1)
-        else Classical.choice ‹Nonempty 𝒴›) =
-        fun _ : (Sᶜ : Set (𝒳 × ℝ)) ↦ Classical.choice ‹Nonempty 𝒴› := by
-      funext p
-      have hpnot : p.1 ∉ S := p.2
-      simp only [Set.domRestrict_apply, hpnot, ↓reduceDIte]
-    rw [hcompl]
-    exact measurable_const
+  exact Measurable.ite (measurableSet_Ioo.preimage measurable_snd)
+    (he.measurable_invFun.comp hq) measurable_const
 
 /-- For every `x : 𝒳`, the conditional slice `t ↦ chentsovKernelFun ν (x, t)` pushes
 `Uniform(0, 1)` forward to the conditional probability measure `ν.condKernel x`. -/

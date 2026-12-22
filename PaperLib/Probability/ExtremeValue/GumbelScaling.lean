@@ -10,7 +10,9 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Topology.UniformSpace.UniformConvergence
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Gumbel Auxiliary Scaling, Self-Neglecting Scales, and Rapid Variation
@@ -1233,8 +1235,8 @@ theorem exists_auxiliary_measure_hasDeHaanAuxiliaryTail {μ : Measure ℝ} {h : 
         (fun t ht ↦ by rw [hf_eq_0 t ht, ENNReal.ofReal_zero]),
       lintegral_zero]
   have hν_surv : ∀ u ≥ T, survivalFun ν u = ∫ t in Ioi u, g t := fun u hu ↦ by
-    rw [survivalFun_eq_measureReal_Ioi, TauCeti.Probability.measureReal_withDensity_ofReal
-      (ae_of_all _ hf_nn) measurableSet_Ioi hf_int.integrableOn.aemeasurable]
+    rw [survivalFun_eq_measureReal_Ioi, TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ hf_nn) measurableSet_Ioi.nullMeasurableSet hf_int.integrableOn.aemeasurable]
     exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ hf_eq_g t (hu.trans_lt ht)
   have hν_asymp : Tendsto (fun u ↦ survivalFun ν u / (c * (u / h u) * survivalFun μ u))
       atTop (𝓝 1) := by
@@ -1307,7 +1309,7 @@ theorem tendsto_survivalFun_chiMeasure {k : ℝ} (hk : 0 < k) :
   have hdens : chiMeasure k 1 = volume.withDensity fun t ↦ ENNReal.ofReal (chiPDFReal k 1 t) := by
     rw [chiMeasure_eq_withDensity hk]; congr 1; funext t; exact chiPDF_eq_ofReal k 1 t
   have hpdf_int : Integrable (chiPDFReal k 1) :=
-    TauCeti.Probability.integrable_of_eq_withDensity hdens
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity hdens
       (measurable_chiPDFReal k 1).aemeasurable (ae_of_all _ (chiPDFReal_nonneg k 1))
   let F : ℝ → ℝ → ℝ := fun u y ↦
     (1 + y / u ^ 2) ^ (k - 1) * exp (-y) * exp (-y ^ 2 / (2 * u ^ 2))
@@ -1370,8 +1372,9 @@ theorem tendsto_survivalFun_chiMeasure {k : ℝ} (hk : 0 < k) :
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
   have hsurv_eq : survivalFun (chiMeasure k 1) u = ∫ t in Ioi u, chiPDFReal k 1 t := by
     rw [survivalFun_eq_measureReal_Ioi, hdens]
-    exact TauCeti.Probability.measureReal_withDensity_ofReal
-      (ae_of_all _ (chiPDFReal_nonneg k 1)) measurableSet_Ioi hpdf_int.integrableOn.aemeasurable
+    exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ (chiPDFReal_nonneg k 1)) measurableSet_Ioi.nullMeasurableSet
+      hpdf_int.integrableOn.aemeasurable
   have hshift : ∫ t in Ioi u, chiPDFReal k 1 t = ∫ z in Ioi (0 : ℝ), chiPDFReal k 1 (u + z) := by
     rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi,
       ← integral_add_left_eq_self (fun t ↦ (Ioi u).indicator (chiPDFReal k 1) t) u]

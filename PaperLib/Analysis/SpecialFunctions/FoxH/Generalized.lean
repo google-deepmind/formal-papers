@@ -11,7 +11,14 @@ import PaperLib.Analysis.SpecialFunctions.UpperIncompleteGamma
 import Mathlib.Analysis.MellinInversion
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.MellinInversion
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
@@ -34,6 +41,11 @@ shifted-exponential product distribution formula.
 * `Complex.generalizedFoxHYKernel`, `Complex.generalizedFoxHY`,
   `Complex.generalizedFoxHYKernel_def`, `Complex.generalizedFoxHY_def`,
   `Complex.prob_prod_one_add_exp_lt_eq_foxHY`
+
+## References
+
+* Jiahui Feng, Zheng Shi, Guanghua Yang, Nikolaos I. Miridakis, Shaodan Ma, et al., *Outage
+  Performance of Cross-Packet HARQ*, arXiv:2209.12785 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,10 +61,6 @@ private lemma ofReal_cpow_of_pos {x : ℝ} (hx : 0 < x) (w : ℂ) :
     (x : ℂ) ^ w = exp (w * Real.log x) := by
   rw [cpow_def_of_ne_zero (ofReal_ne_zero.mpr hx.ne'), ofReal_log hx.le, mul_comm]
 
-private lemma mul_ofReal_cpow_of_pos {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (w : ℂ) :
-    ((x * y : ℝ) : ℂ) ^ w = (x : ℂ) ^ w * (y : ℂ) ^ w := by
-  rw [ofReal_mul, mul_cpow_ofReal_nonneg hx.le hy.le]
-
 private lemma inv_ofReal_cpow_of_pos {x : ℝ} (hx : 0 < x) (w : ℂ) :
     ((x⁻¹ : ℝ) : ℂ) ^ w = (x : ℂ) ^ (-w) := by
   rw [ofReal_cpow_of_pos (inv_pos.mpr hx), ofReal_cpow_of_pos hx, Real.log_inv]
@@ -60,7 +68,7 @@ private lemma inv_ofReal_cpow_of_pos {x : ℝ} (hx : 0 < x) (w : ℂ) :
 
 private lemma div_ofReal_cpow_of_pos {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (w : ℂ) :
     ((x / y : ℝ) : ℂ) ^ w = (x : ℂ) ^ w * (y : ℂ) ^ (-w) := by
-  rw [div_eq_mul_inv, mul_ofReal_cpow_of_pos hx (inv_pos.mpr hy), inv_ofReal_cpow_of_pos hy]
+  rw [div_eq_mul_inv, ofReal_mul, ofReal_mul_cpow hx.le, inv_ofReal_cpow_of_pos hy]
 
 private lemma prod_ofReal_cpow_of_pos {ι : Type*} (s : Finset ι) {f : ι → ℝ}
     (hf : ∀ i ∈ s, 0 < f i) (w : ℂ) :
@@ -70,8 +78,8 @@ private lemma prod_ofReal_cpow_of_pos {ι : Type*} (s : Finset ι) {f : ι → �
   | empty => simp
   | insert i s hi ih =>
     have hfs : ∀ j ∈ s, 0 < f j := fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
-    rw [Finset.prod_insert hi, Finset.prod_insert hi,
-      mul_ofReal_cpow_of_pos (hf i (Finset.mem_insert_self i s)) (Finset.prod_pos hfs), ih hfs]
+    rw [Finset.prod_insert hi, Finset.prod_insert hi, ofReal_mul,
+      ofReal_mul_cpow (hf i (Finset.mem_insert_self i s)).le, ih hfs]
 
 private lemma one_le_finset_prod {ι : Type*} (s : Finset ι) {f : ι → ℝ}
     (hf : ∀ i ∈ s, 1 ≤ f i) : 1 ≤ ∏ i ∈ s, f i := by
@@ -223,9 +231,9 @@ private lemma integral_Ioo_cpow_mul_exp_neg {A B lam : ℝ} (hA : 0 < A) (hAB : 
         (upperGamma (s + 1) (lam * A) - upperGamma (s + 1) (lam * B)) := by
   have h1 : ∫ z in A..B, (z : ℂ) ^ s * exp (-(lam * z)) =
       ∫ z in A..B, (lam : ℂ) ^ (-s) * (((lam * z : ℝ) : ℂ) ^ s * exp (-((lam * z : ℝ) : ℂ))) := by
-    refine intervalIntegral.integral_congr fun z hz ↦ ?_; rw [uIcc_of_le hAB] at hz
-    rw [mul_ofReal_cpow_of_pos hlam (hA.trans_le hz.1), ← mul_assoc, ← mul_assoc,
-      ← cpow_add _ _ (ofReal_ne_zero.mpr hlam.ne'), neg_add_cancel, cpow_zero, one_mul]; simp
+    refine intervalIntegral.integral_congr fun z _ ↦ ?_
+    rw [ofReal_mul, ofReal_mul_cpow hlam.le, ← mul_assoc, ← mul_assoc,
+      ← cpow_add _ _ (ofReal_ne_zero.mpr hlam.ne'), neg_add_cancel, cpow_zero, one_mul]
   rw [h1, intervalIntegral.integral_const_mul,
     intervalIntegral.integral_comp_mul_left (fun t : ℝ ↦ (t : ℂ) ^ s * exp (-t)) hlam.ne',
     real_smul, ← mul_assoc, ofReal_inv, ← cpow_neg_one (lam : ℂ),
@@ -306,9 +314,9 @@ theorem integral_one_add_cpow_neg_expMeasure {lam : ℝ} (hlam : 0 < lam) (s : �
   have hF : ∫ u in Ioi (1 : ℝ), F u =
       ∫ u in Ioi (1 : ℝ), ((lam : ℂ) * (lam : ℂ) ^ s * exp lam) *
         (((lam * u : ℝ) : ℂ) ^ (-s) * exp (-((lam * u : ℝ) : ℂ))) := by
-    refine setIntegral_congr_fun measurableSet_Ioi fun u (hu : (1 : ℝ) < u) ↦ ?_
+    refine setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ ?_
     have hcp : (lam : ℂ) ^ s * ((lam * u : ℝ) : ℂ) ^ (-s) = (u : ℂ) ^ (-s) := by
-      rw [mul_ofReal_cpow_of_pos hlam (zero_lt_one.trans hu), ← mul_assoc,
+      rw [ofReal_mul, ofReal_mul_cpow hlam.le, ← mul_assoc,
         ← cpow_add _ _ (ofReal_ne_zero.mpr hlam.ne'), add_neg_cancel, cpow_zero, one_mul]
     have hexp : exp lam * exp (-((lam * u : ℝ) : ℂ)) = exp (-(lam * (u - 1))) := by
       rw [← Complex.exp_add]; congr 1; push_cast; ring
@@ -549,8 +557,8 @@ theorem integral_Ioo_exp_neg_div_sub_mul_eq_foxH {A B lam₁ lam₂ c : ℝ}
       rw [← inv_ofReal_cpow_of_pos (div_pos hlam₁ hz_pos), inv_div,
         ← inv_ofReal_cpow_of_pos hlam12,
         show z / lam₁ = z * lam₂ * (lam₁ * lam₂)⁻¹ by field_simp [hlam₁.ne', hlam₂.ne'],
-        mul_ofReal_cpow_of_pos (mul_pos hz_pos hlam₂) (inv_pos.mpr hlam12),
-        mul_ofReal_cpow_of_pos hz_pos hlam₂]
+        ofReal_mul, ofReal_mul_cpow (mul_pos hz_pos hlam₂).le,
+        ofReal_mul, ofReal_mul_cpow hz_pos.le]
     dsimp [F, w]; rw [hpow]; ring
   have hinner : ∀ t : ℝ, (∫ z in Ioc A B, F (z, t)) =
       (lam₂ : ℂ)⁻¹ * (Gamma (c + t * I) *

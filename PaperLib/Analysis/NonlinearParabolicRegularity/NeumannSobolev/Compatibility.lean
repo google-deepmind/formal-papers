@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.Prod
 import PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomain
+import TauCeti.Analysis.PDE.IntervalDomain
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -127,11 +128,6 @@ private lemma integrable_lp_mul_continuous_of_hasCompactSupport {N : ℕ}
   simpa only [RCLike.inner_apply, conj_trivial, mul_comm] using
     integrable_inner_lp_continuous_of_hasCompactSupport v hg hg_cpt
 
-private lemma w1p_gradient_smul {N : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin N))} {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] (c : ℝ) (z : TauCeti.W1p volume Ω p) :
-    TauCeti.W1p.gradient (c • z) = c • TauCeti.W1p.gradient z := by
-  rw [← TauCeti.W1p.gradientL_apply, map_smul, TauCeti.W1p.gradientL_apply]
-
 private def lpInnerPairingCLM {N : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {Ω : Set (EuclideanSpace ℝ (Fin N))} (hΩ : Bornology.IsBounded Ω) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     {g : EuclideanSpace ℝ (Fin N) → E} (hg : Continuous g) :
@@ -180,8 +176,8 @@ theorem exists_w1pGradPairingCLM {N : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin 
     ∃ G : TauCeti.W1p volume Ω p →L[ℝ] ℝ,
       ∀ z, G z = ∫ x in ↑Ω, inner ℝ (TauCeti.W1p.gradient z x) (gradient ψ x) :=
   ⟨(lpInnerPairingCLM hΩ p ((InnerProductSpace.toDual ℝ _).symm.continuous.comp
-      (hψ.continuous_fderiv one_ne_zero))).comp TauCeti.W1p.gradientL,
-    fun z ↦ by simp only [ContinuousLinearMap.comp_apply, TauCeti.W1p.gradientL_apply]; rfl⟩
+      (hψ.continuous_fderiv one_ne_zero))).comp TauCeti.W1p.gradient,
+    fun z ↦ by simp only [ContinuousLinearMap.comp_apply]; rfl⟩
 
 private lemma exists_bounded_cutoff_contDiff {N : ℕ}
     {Ω : Opens (EuclideanSpace ℝ (Fin N))}
@@ -249,7 +245,7 @@ private lemma integral_lp_zero_mul {N : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin 
 theorem isNeumannCompatibleW2p_zero {N : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin N))) (p : ℝ≥0∞)
     [Fact (1 ≤ p)] : IsNeumannCompatibleW2p Ω p 0 := fun ψ _ _ ↦ by
   have hg : TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 (0 : TauCeti.Wkp volume Ω p 2)) = 0 := by
-    rw [← TauCeti.Wkp.firstOrderL_apply, map_zero, ← TauCeti.W1p.gradientL_apply, map_zero]
+    rw [← TauCeti.Wkp.firstOrderL_apply, map_zero, map_zero]
   rw [hg, wkpWeakLaplacian_zero, integral_lp_zero_inner, integral_lp_zero_mul, neg_zero]
 
 /-- Addition closure of `IsNeumannCompatibleW2p`. -/
@@ -266,8 +262,7 @@ theorem isNeumannCompatibleW2p_add {N : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fi
   let gv := TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 v)
   have hguv : TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 (u + v)) = gu + gv := by
     rw [← TauCeti.Wkp.firstOrderL_apply, map_add, TauCeti.Wkp.firstOrderL_apply,
-      TauCeti.Wkp.firstOrderL_apply, ← TauCeti.W1p.gradientL_apply, map_add,
-      TauCeti.W1p.gradientL_apply, TauCeti.W1p.gradientL_apply]
+      TauCeti.Wkp.firstOrderL_apply, map_add]
   have hlhs : ∫ x in ↑Ω, inner ℝ (TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 (u + v)) x)
         (gradient ψ x) =
       (∫ x in ↑Ω, inner ℝ (gu x) (gradient ψ x)) +
@@ -297,8 +292,7 @@ theorem isNeumannCompatibleW2p_smul {N : ℕ} {Ω : Opens (EuclideanSpace ℝ (F
   fun ψ hψ hψ_cpt ↦ by
     have hsm : TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 (c • u)) =
         c • TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 u) := by
-      rw [← TauCeti.Wkp.firstOrderL_apply, map_smul, TauCeti.Wkp.firstOrderL_apply,
-        w1p_gradient_smul]
+      rw [← TauCeti.Wkp.firstOrderL_apply, map_smul, TauCeti.Wkp.firstOrderL_apply, map_smul]
     have hlhs : ∫ x in ↑Ω, inner ℝ (TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 (c • u)) x)
         (gradient ψ x) = c * ∫ x in ↑Ω, inner ℝ
           (TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 u) x) (gradient ψ x) := by
@@ -653,15 +647,6 @@ namespace PaperLib.Analysis.NonlinearParabolicRegularity.NeumannSobolev
 open Filter MeasureTheory Set TopologicalSpace Topology PaperLib.PDE TauCeti.PDE
 open scoped ContDiff ENNReal InnerProductSpace Real
 
-private def realEquivFin1 : ℝ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 1) where
-  toFun t := EuclideanSpace.single (0 : Fin 1) t
-  invFun x := x 0
-  left_inv _ := by simp
-  right_inv _ := by ext i; fin_cases i; simp
-  map_add' _ _ := by ext i; fin_cases i; simp
-  map_smul' _ _ := by ext i; fin_cases i; simp
-  norm_map' _ := by simp
-
 /-- The open unit interval `(0, 1)` realized as an open subset of `EuclideanSpace ℝ (Fin 1)`. -/
 def openUnitIntervalFin1 : Opens (EuclideanSpace ℝ (Fin 1)) :=
   ⟨{x | x 0 ∈ Ioo (0 : ℝ) 1}, isOpen_Ioo.preimage (EuclideanSpace.proj (0 : Fin 1)).continuous⟩
@@ -687,7 +672,7 @@ theorem isNeumannCompatibleW2p_cosine_unitInterval (p : ℝ≥0∞) [Fact (1 ≤
       ¬ ((TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 u) : _ → _)
         =ᵐ[volume.restrict ↑openUnitIntervalFin1] 0) ∧
       ¬ ((wkpWeakLaplacian u : _ → ℝ) =ᵐ[volume.restrict ↑openUnitIntervalFin1] 0) := by
-  let Ω₁ := openUnitIntervalFin1; let e := realEquivFin1
+  let Ω₁ := openUnitIntervalFin1; let e := lineEquiv
   let proj0 : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := EuclideanSpace.proj (0 : Fin 1)
   let f : EuclideanSpace ℝ (Fin 1) → ℝ := fun x ↦ Real.cos (π * proj0 x)
   have hf_sm : ContDiff ℝ ∞ f := Real.contDiff_cos.comp (contDiff_const.mul proj0.contDiff)
@@ -701,9 +686,12 @@ theorem isNeumannCompatibleW2p_cosine_unitInterval (p : ℝ≥0∞) [Fact (1 ≤
       ((Real.hasDerivAt_cos (π * y 0)).comp (y 0)
         ((hasDerivAt_id (y 0)).const_mul π)).congr_deriv (by ring)
     exact congrArg (· v) (hd.comp_hasFDerivAt y proj0.hasFDerivAt).fderiv
-  have hgrad_f : ∀ x, gradient f x = e (-π * Real.sin (π * x 0)) := fun x ↦
-    (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin 1))).injective <| by
-      ext v; simp [gradient, hf', e, realEquivFin1, proj0, EuclideanSpace.inner_single_left]
+  have hgrad_f : ∀ x, gradient f x = e (-π * Real.sin (π * x 0)) := fun x ↦ by
+    have hd : HasDerivAt (fun s : ℝ ↦ Real.cos (π * s)) (-π * Real.sin (π * x 0)) (x 0) :=
+      ((Real.hasDerivAt_cos (π * x 0)).comp (x 0)
+        ((hasDerivAt_id (x 0)).const_mul π)).congr_deriv (by ring)
+    change gradient (fun y ↦ Real.cos (π * y 0)) x = _
+    rw [gradient_comp_apply_zero (g := fun s ↦ Real.cos (π * s)), hd.deriv]
   have hlap_f : ∀ x, Laplacian.laplacian f x = -(π ^ 2) * Real.cos (π * x 0) := fun x ↦ by
     rw [← sum_diag_hessianMatrix_eq_laplacian, Fin.sum_univ_one, hessianMatrix_apply, hf']
     have hd2 : HasDerivAt (fun s : ℝ ↦ -π * Real.sin (π * s)) (-(π ^ 2) * Real.cos (π * x 0))
@@ -723,7 +711,7 @@ theorem isNeumannCompatibleW2p_cosine_unitInterval (p : ℝ≥0∞) [Fact (1 ≤
     (wkpWeakLaplacian_ae_eq_of_contDiffOn u (hf_sm.of_le (by simp)).contDiffOn hu_val).trans
       (.of_forall hlap_f)
   have hpre : e ⁻¹' ↑Ω₁ = Ioo (0 : ℝ) 1 := by
-    ext t; simp [Ω₁, openUnitIntervalFin1, e, realEquivFin1]
+    ext t; simp [Ω₁, openUnitIntervalFin1, e]
   refine ⟨u, hu_val, fun ψ hψ _hψ_cpt ↦ ?_, fun h0 ↦ ?_, fun h0 ↦ ?_⟩
   · have hlhs : ∫ x in ↑Ω₁, inner ℝ (TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 u) x)
         (gradient ψ x) = ∫ t in Ioo (0 : ℝ) 1, (-π * Real.sin (π * t)) * deriv (ψ ∘ e) t := by
@@ -735,14 +723,14 @@ theorem isNeumannCompatibleW2p_cosine_unitInterval (p : ℝ≥0∞) [Fact (1 ≤
           (hψ.differentiable one_ne_zero (e t)).hasFDerivAt.comp_hasDerivAt t
             (by simpa using (e.toContinuousLinearMap.hasFDerivAt (x := t)).hasDerivAt)
         rw [h1.deriv, gradient, real_inner_comm]; simp [InnerProductSpace.toDual_symm_apply]
-      rw [show (e t) 0 = t by simp [e, realEquivFin1],
+      rw [show (e t) 0 = t by simp [e],
         show e (-π * Real.sin (π * t)) = (-π * Real.sin (π * t)) • e 1 by
           rw [← map_smul, smul_eq_mul, mul_one], real_inner_smul_left, hd]
     have hrhs : ∫ x in ↑Ω₁, (wkpWeakLaplacian u : _ → ℝ) x * ψ x =
         ∫ t in Ioo (0 : ℝ) 1, (-(π ^ 2) * Real.cos (π * t)) * ψ (e t) := by
       rw [integral_congr_ae (hu_lap.mono fun x hx ↦ congrArg (· * ψ x) hx),
         ← e.measurePreserving.setIntegral_preimage_emb e.toHomeomorph.measurableEmbedding, hpre]
-      exact setIntegral_congr_fun measurableSet_Ioo fun t _ ↦ by simp [e, realEquivFin1]
+      exact setIntegral_congr_fun measurableSet_Ioo fun t _ ↦ by simp [e]
     rw [hlhs, hrhs]; have hψe : ContDiff ℝ 1 (ψ ∘ e) := hψ.comp e.contDiff
     have hint1 : IntervalIntegrable
         (fun t ↦ (-π * Real.sin (π * t)) * deriv (ψ ∘ e) t) volume 0 1 :=
@@ -771,17 +759,17 @@ theorem isNeumannCompatibleW2p_cosine_unitInterval (p : ℝ≥0∞) [Fact (1 ≤
         (Measure.eqOn_open_of_ae_eq (hu_grad.symm.trans h0) Ω₁.isOpen
           (e.continuous.comp (continuous_const.mul (Real.continuous_sin.comp
             (continuous_const.mul proj0.continuous)))).continuousOn continuousOn_const
-          (by simp [Ω₁, openUnitIntervalFin1, e, realEquivFin1]; norm_num :
+          (by simp [Ω₁, openUnitIntervalFin1, e]; norm_num :
             e (1 / 2) ∈ (Ω₁ : Set (EuclideanSpace ℝ (Fin 1)))))
-      simpa [e, realEquivFin1] using h0'
+      simpa [e] using h0'
     rw [show π * (1 / 2 : ℝ) = π / 2 by ring, Real.sin_pi_div_two, mul_one, neg_eq_zero] at hcoord
     exact Real.pi_ne_zero hcoord
   · have hval : -(π ^ 2) * Real.cos (π * (1 / 4 : ℝ)) = 0 := by
       have h0' := Measure.eqOn_open_of_ae_eq (hu_lap.symm.trans h0) Ω₁.isOpen
         (continuous_const.mul hf_sm.continuous).continuousOn continuousOn_const
-        (by simp [Ω₁, openUnitIntervalFin1, e, realEquivFin1]; norm_num :
+        (by simp [Ω₁, openUnitIntervalFin1, e]; norm_num :
           e (1 / 4) ∈ (Ω₁ : Set (EuclideanSpace ℝ (Fin 1))))
-      simpa [e, realEquivFin1, f, proj0] using h0'
+      simpa [e, f, proj0] using h0'
     rw [show π * (1 / 4 : ℝ) = π / 4 by ring, Real.cos_pi_div_four] at hval
     exact (mul_neg_of_neg_of_pos (neg_lt_zero.mpr (sq_pos_of_pos Real.pi_pos)) (by positivity)).ne
       hval

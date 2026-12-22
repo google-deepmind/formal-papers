@@ -33,6 +33,12 @@ arbitrary finite families of possibly non-coprime moduli:
   `Int.existsUnique_modEq_lt_lcm_int_iff`: canonical solution in `[0, lcm)` and uniqueness
 - `Int.exists_sol_four_six_ten_three_five_nine`, `Int.not_exists_sol_four_six_zero_one`: nontrivial
   non-coprime positive and sharpness witnesses
+
+## References
+
+* Felix Christian Clemen, Peter Kaiser, *Crossing Numbers of Billiard Curves in the
+  Multidimensional Box via Translation Surfaces*, arXiv:2406.01119 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -186,9 +192,9 @@ noncomputable def chineseRemainderFinset (s : Finset ι) (m : ι → ℕ)
 theorem chineseRemainderFinset_spec (s : Finset ι) (m : ι → ℕ)
     (hm : ∀ i ∈ s, 0 < m i) (v : ι → ℤ)
     (hcompat : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → v i ≡ v j [ZMOD (Nat.gcd (m i) (m j) : ℤ)]) :
-    let x := (chineseRemainderFinset s m hm v hcompat).1
+    let x := (chineseRemainderFinset s m hm v hcompat).val
     0 ≤ x ∧ x < ((s.lcm m : ℕ) : ℤ) ∧ ∀ i ∈ s, x ≡ v i [ZMOD (m i : ℤ)] :=
-  (chineseRemainderFinset s m hm v hcompat).2
+  (chineseRemainderFinset s m hm v hcompat).property
 
 /-- Uniqueness of any solution in `[0, s.lcm m)` relative to `Int.chineseRemainderFinset`. -/
 theorem eq_chineseRemainderFinset {s : Finset ι} {m : ι → ℕ} (hm : ∀ i ∈ s, 0 < m i)
@@ -196,7 +202,7 @@ theorem eq_chineseRemainderFinset {s : Finset ι} {m : ι → ℕ} (hm : ∀ i �
     (hcompat : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → v i ≡ v j [ZMOD (Nat.gcd (m i) (m j) : ℤ)])
     {y : ℤ} (hy0 : 0 ≤ y) (hyL : y < ((s.lcm m : ℕ) : ℤ))
     (hy : ∀ i ∈ s, y ≡ v i [ZMOD (m i : ℤ)]) :
-    y = (chineseRemainderFinset s m hm v hcompat).1 := by
+    y = (chineseRemainderFinset s m hm v hcompat).val := by
   obtain ⟨x, _, huniq⟩ := (existsUnique_modEq_lt_lcm_iff s m hm v).mpr hcompat
   exact (huniq y ⟨hy0, hyL, hy⟩).trans
     (huniq _ (chineseRemainderFinset_spec s m hm v hcompat)).symm

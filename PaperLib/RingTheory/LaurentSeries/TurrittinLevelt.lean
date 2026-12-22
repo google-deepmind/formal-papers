@@ -9,6 +9,7 @@ import PaperLib.FieldTheory.DifferentialGalois.CyclicVector
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.Derivation.Wronskian.Basic
 import TauCeti.RingTheory.LaurentSeries.Derivative
 
@@ -324,7 +325,8 @@ theorem isHomogFundamentalEuler_of_ramify {N : ℕ} (q : ℕ+)
       (RingHom.map_det (HahnSeries.ramifyNilsson q).toRingHom V).symm
     rw [hdet]
     intro h0
-    exact h.1 ((HahnSeries.ramifyNilsson q).injective (by simpa using h0))
+    exact h.1 ((HahnSeries.ramifyNilsson q).injective
+      (h0.trans (map_zero (HahnSeries.ramifyNilsson q).toRingHom).symm))
   · rw [Derivation.isVecSolution_iff]
     have hj := Derivation.isVecSolution_iff.mp (h.2 j)
     funext i
@@ -1358,17 +1360,6 @@ theorem exists_homog_fundamental_euler :
 
 /-! ### 5. Basis of homogeneous solutions for monic scalar Euler operators -/
 
-private lemma single_mem_nonZeroDivisors_nilssonExp (Q : HahnSeries.IrregPoly)
-    {d : HahnSeries.NilssonRing} (hd : d ≠ 0) :
-    AddMonoidAlgebra.single Q d ∈ nonZeroDivisors HahnSeries.NilssonExpRing := by
-  rw [mem_nonZeroDivisors_iff_right]
-  intro x hx
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun q ↦ ?_)
-  have hq := congrArg (fun y : HahnSeries.NilssonExpRing ↦ y.coeff (q + Q)) hx
-  rw [AddMonoidAlgebra.coeff_mul_single_add, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
-    Pi.zero_apply] at hq
-  exact (mul_eq_zero.mp hq).resolve_right hd
-
 /-- Every monic `(n + 1)`-th order scalar Euler differential operator over `LaurentSeries ℂ`
 admits `n + 1` `ℂ`-linearly independent homogeneous solutions in `HahnSeries.NilssonExpRing`. -/
 theorem exists_homog_basis_scalarDiffOp_euler {n : ℕ}
@@ -1415,7 +1406,8 @@ theorem exists_homog_basis_scalarDiffOp_euler {n : ℕ}
       (fun j : Fin (n + 1) ↦ AddMonoidAlgebra.single (Q j) (g j)) ∈
       nonZeroDivisors HahnSeries.NilssonExpRing := by
     rw [HahnSeries.wronskian_eulerDerivExp_homog, ← hV_eq]
-    exact single_mem_nonZeroDivisors_nilssonExp _ hV.1
+    exact TauCeti.AddMonoidAlgebra.single_mem_nonZeroDivisors_iff.mpr
+      (mem_nonZeroDivisors_of_ne_zero hV.1)
   exact ⟨Q, g,
     Derivation.linearIndependent_of_wronskian_mem_nonZeroDivisors HahnSeries.eulerDerivExp hwr,
     hker⟩

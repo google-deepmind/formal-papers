@@ -89,7 +89,7 @@ def zeroEquiv : differentialOperators R A M N 0 ≃ₗ[R] (M →ₗ[A] N) where
   toFun D :=
     { toFun := (D : M →ₗ[R] N)
       map_add' := map_add (D : M →ₗ[R] N)
-      map_smul' := mem_differentialOperators_zero_iff.1 D.2 }
+      map_smul' := mem_differentialOperators_zero_iff.1 D.property }
   invFun f := ⟨f.restrictScalars R, f.restrictScalars_mem_differentialOperators_zero⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -101,7 +101,7 @@ theorem zeroEquiv_def (D : differentialOperators R A M N 0) :
     zeroEquiv R A M N D =
       { toFun := (D : M →ₗ[R] N)
         map_add' := map_add (D : M →ₗ[R] N)
-        map_smul' := mem_differentialOperators_zero_iff.1 D.2 } :=
+        map_smul' := mem_differentialOperators_zero_iff.1 D.property } :=
   (rfl)
 
 /-- Evaluating `zeroEquiv R A M N D` agrees with applying `D`. -/
@@ -216,9 +216,9 @@ equivalences `eM : M' ≃ₗ[A] M` and `eN : N ≃ₗ[A] N'`. -/
 def _root_.LinearEquiv.conjDifferentialOperators (eM : M' ≃ₗ[A] M) (eN : N ≃ₗ[A] N') (m : ℕ) :
     differentialOperators R A M N m ≃ₗ[R] differentialOperators R A M' N' m where
   toFun D := ⟨eN.toLinearMap.restrictScalars R ∘ₗ (D : M →ₗ[R] N) ∘ₗ
-    eM.toLinearMap.restrictScalars R, (conj_linearEquiv_mem_iff eM eN).2 D.2⟩
+    eM.toLinearMap.restrictScalars R, (conj_linearEquiv_mem_iff eM eN).2 D.property⟩
   invFun D := ⟨eN.symm.toLinearMap.restrictScalars R ∘ₗ (D : M' →ₗ[R] N') ∘ₗ
-    eM.symm.toLinearMap.restrictScalars R, (conj_linearEquiv_mem_iff eM.symm eN.symm).2 D.2⟩
+    eM.symm.toLinearMap.restrictScalars R, (conj_linearEquiv_mem_iff eM.symm eN.symm).2 D.property⟩
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp [← algebraMap_smul A]
   left_inv _ := by ext; simp
@@ -229,7 +229,7 @@ theorem _root_.LinearEquiv.conjDifferentialOperators_def (eM : M' ≃ₗ[A] M) (
     (m : ℕ) (D : differentialOperators R A M N m) :
     eM.conjDifferentialOperators eN m D =
       ⟨eN.toLinearMap.restrictScalars R ∘ₗ (D : M →ₗ[R] N) ∘ₗ eM.toLinearMap.restrictScalars R,
-        (conj_linearEquiv_mem_iff eM eN).2 D.2⟩ :=
+        (conj_linearEquiv_mem_iff eM eN).2 D.property⟩ :=
   (rfl)
 
 /-- Coercing `eM.conjDifferentialOperators eN m D` gives the conjugated `R`-linear map. -/
@@ -357,9 +357,9 @@ theorem exact_inclusion_commutatorSymbol (m : ℕ) :
       (commutatorSymbol R A M N (m + 1)) := by
   intro D
   rw [commutatorSymbol_eq_zero_iff]
-  refine ⟨fun hD ↦ ⟨⟨D.1, hD⟩, rfl⟩, ?_⟩
+  refine ⟨fun hD ↦ ⟨⟨D.val, hD⟩, rfl⟩, ?_⟩
   rintro ⟨E, rfl⟩
-  exact E.2
+  exact E.property
 
 end SecondDifferenceAndExact
 

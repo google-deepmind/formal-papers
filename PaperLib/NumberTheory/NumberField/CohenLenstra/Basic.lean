@@ -61,6 +61,8 @@ Cohen--Lenstra weights, and $L^s$-summability for every real exponent $s > 0$.
   126--129, DOI: 10.1007/BF01199694.
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford Univ. Press, 1995,
   DOI: 10.1093/oso/9780198534891.001.0001.
+* Alex Bartel, Adam Morgan, *On the notion of reasonable functions in Cohen--Lenstra type
+  heuristics*, arXiv:2610.29880 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

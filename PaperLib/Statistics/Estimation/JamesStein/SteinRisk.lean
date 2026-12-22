@@ -1,14 +1,17 @@
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -69,6 +72,8 @@ exact risk/mean/covariance evaluation at the origin `μ = 0`, and internal concr
   DOI `10.1007/b98854`.
 * A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998,
   DOI `10.1017/cbo9780511802256`.
+* Paul W. Vos, *Rethinking Mean Square Error: Information, Generalized Estimation, and the
+  James-Stein Paradox*, arXiv:2412.08475 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -771,7 +776,7 @@ theorem integral_jamesSteinEstimator_zero (hcard : 3 ≤ Fintype.card ι) :
     (memLp_two_jamesSteinEstimator_multivariateGaussian hcard 0).integrable (by norm_num)
   have _ : (multivariateGaussian (0 : EuclideanSpace ℝ ι) (1 : Matrix ι ι ℝ)).IsNegInvariant :=
     ⟨IsGaussian.map_neg_eq_self _ (by simp)⟩
-  exact MeasureTheory.integral_eq_zero_of_odd jamesSteinEstimator_neg
+  exact MeasureTheory.integral_eq_zero_of_odd (Filter.Eventually.of_forall jamesSteinEstimator_neg)
 
 private lemma covMatrix_map_of_linearIsometryEquiv
     (g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (hg_meas : Measurable g)

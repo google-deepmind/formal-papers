@@ -3,9 +3,12 @@ module
 public import PaperLib.Combinatorics.Analytic.Pringsheim
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.RingTheory.PowerSeries.Exp.Eval
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Eval
 
 /-!
@@ -61,6 +64,11 @@ upper bound.
   `PowerSeries.existsUnique_pos_tiltedMean_one_add_X_pow_eq`,
   `PowerSeries.cast_choose_le_div_pow_mul_div_pow`, and
   `PowerSeries.cast_choose_le_div_pow_mul_div_sub_cast_pow`.
+
+## References
+
+* O. Nabawanda, F. Rakotondrajao, A. S. Bamunoba, *Run Distribution Over Flattened Partitions*,
+  arXiv:2007.03821 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,7 +144,7 @@ on the open disc of radius `R₀`, `0 < r < R₀`, and `0 < f.evalAt r`,
 theorem coeff_le_exp_log_evalAt_sub (hf : f.OnOpenDisc R₀) (hr0 : 0 < r) (hr : r < R₀)
     (hfr : 0 < f.evalAt r) (n : ℕ) :
     coeff n f ≤ Real.exp (Real.log (f.evalAt r) - (n : ℝ) * Real.log r) := by
-  rw [Real.exp_sub, Real.exp_log hfr, Real.exp_nat_mul, Real.exp_log hr0]
+  rw [Real.exp_sub, Real.exp_log hfr, Real.exp_natCast_mul, Real.exp_log hr0]
   exact coeff_le_evalAt_div_pow hf hr0 hr n
 
 /-- **Maximum modulus on circles along the positive real ray** (`evalAt` form): for `f : ℝ⟦X⟧`
@@ -606,7 +614,7 @@ theorem evalAt_div_pow_lt_of_tiltedMean_eq (hf : f.OnOpenDisc R₀) {n : ℕ} {r
   let Φ : ℝ → ℝ := fun x ↦ Real.log (f.evalAt x) - (n : ℝ) * Real.log x
   have hΦ_exp : ∀ x ∈ Set.Ioo (0 : ℝ) R₀, Real.exp (Φ x) = f.evalAt x / x ^ n := fun x hx ↦ by
     rw [Real.exp_sub, Real.exp_log (evalAt_pos_of_hasTwoPosCoeffs hf hx.1 hx.2),
-      Real.exp_nat_mul, Real.exp_log hx.1]
+      Real.exp_natCast_mul, Real.exp_log hx.1]
   have hΦ_cont : ∀ x ∈ Set.Ioo (0 : ℝ) R₀, ContinuousAt Φ x := fun x hx ↦
     (hasDerivAt_log_evalAt_sub_mul_log hf hx.1 hx.2
       (evalAt_pos_of_hasTwoPosCoeffs hf hx.1 hx.2) n).continuousAt
@@ -668,10 +676,7 @@ theorem isEntire_exp_real : (exp ℝ).IsEntire := by
 /-- Evaluating the real formal exponential series `exp ℝ` at any `x : ℝ` yields `Real.exp x`. -/
 @[simp, grind =]
 theorem evalAt_exp_real (x : ℝ) : (exp ℝ).evalAt x = Real.exp x := by
-  rw [evalAt_def, Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum ℝ]
-  refine tsum_congr fun n ↦ ?_
-  rw [coeff_exp]
-  simp
+  rw [evalAt_exp, Real.exp_eq_exp_ℝ]
 
 /-- Hayman's tilted mean of `exp ℝ` is the identity `r` for all `r : ℝ`. -/
 @[simp, grind =]
@@ -699,7 +704,7 @@ theorem div_exp_pow_le_factorial (n : ℕ) :
     rw [coeff_exp, evalAt_exp_real] at hle
     simp only [one_div, map_inv₀, map_natCast] at hle
     have hexp_pow : Real.exp (n : ℝ) = Real.exp 1 ^ n := by
-      rw [← Real.exp_nat_mul, mul_one]
+      rw [← Real.exp_natCast_mul, mul_one]
     rw [hexp_pow, inv_le_comm₀ (Nat.cast_pos.mpr n.factorial_pos)
       (div_pos (pow_pos (Real.exp_pos 1) n) (pow_pos hn_pos n)), inv_div, ← div_pow] at hle
     exact hle

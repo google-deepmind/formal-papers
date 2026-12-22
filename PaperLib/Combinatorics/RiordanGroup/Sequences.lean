@@ -46,6 +46,11 @@ their lower-triangular matrices.
   $Z$-recurrences.
 * `RiordanArray.aSeries_pascalArray`, `RiordanArray.zSeries_pascalArray`: explicit evaluation
   $A = 1 + X$ and $Z = 1$ on `pascalArray`.
+
+## References
+
+* Tian-Xiao He, Yuanziyi Zhang, *Centralizers of the Riordan Group*, arXiv:2105.07262 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,7 +82,7 @@ theorem constantCoeff_aSeries (h : FormalCoordinate R) :
   have hc : constantCoeff (h⁻¹.divXUnit : R⟦X⟧) = ((h.linearCoeff⁻¹ : Rˣ) : R) := by
     rw [constantCoeff_divXUnit, ← val_linearCoeff, map_inv]
   rw [hc] at hmul
-  have hlin := congrArg ((h.linearCoeff : Rˣ).1 * ·) hmul
+  have hlin := congrArg ((h.linearCoeff : Rˣ).val * ·) hmul
   rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul, mul_one] at hlin
   rw [hlin, val_linearCoeff]
 
@@ -155,7 +160,7 @@ associating to `A` the unique coordinate `h` with `h.aSeries = A`. -/
 noncomputable def ofASeriesEquiv :
     {A : R⟦X⟧ // IsUnit (constantCoeff A)} ≃ FormalCoordinate R where
   toFun A :=
-    let u := (isUnit_iff_constantCoeff.mpr A.2).unit
+    let u := (isUnit_iff_constantCoeff.mpr A.property).unit
     { toPowerSeries := X * ((u⁻¹ : R⟦X⟧ˣ) : R⟦X⟧)
       constantCoeff_toPowerSeries := by simp
       isUnit_coeff_one := by
@@ -164,7 +169,7 @@ noncomputable def ofASeriesEquiv :
   invFun h := ⟨h.aSeries, isUnit_constantCoeff_aSeries h⟩
   left_inv A := Subtype.ext <| by
     dsimp only
-    let u := (isUnit_iff_constantCoeff.mpr A.2).unit
+    let u := (isUnit_iff_constantCoeff.mpr A.property).unit
     let k : FormalCoordinate R :=
       { toPowerSeries := X * ((u⁻¹ : R⟦X⟧ˣ) : R⟦X⟧)
         constantCoeff_toPowerSeries := by simp
@@ -189,7 +194,7 @@ noncomputable def ofASeriesEquiv :
 
 @[simp]
 theorem aSeries_ofASeriesEquiv (A : {A : R⟦X⟧ // IsUnit (constantCoeff A)}) :
-    (ofASeriesEquiv A).aSeries = A.1 :=
+    (ofASeriesEquiv A).aSeries = A.val :=
   congrArg Subtype.val (ofASeriesEquiv.left_inv A)
 
 @[simp]
@@ -471,7 +476,7 @@ theorem constantCoeff_d_ofAZSequences (d₀ : Rˣ)
   simp [d_ofAZSequences]
 
 theorem aSeries_ofAZSequences (d₀ : Rˣ) (A : {A : R⟦X⟧ // IsUnit (constantCoeff A)})
-    (Z : R⟦X⟧) : (ofAZSequences d₀ A Z).h.aSeries = A.1 :=
+    (Z : R⟦X⟧) : (ofAZSequences d₀ A Z).h.aSeries = A.val :=
   TauCeti.FormalCoordinate.aSeries_ofASeriesEquiv A
 
 @[simp]
@@ -504,7 +509,7 @@ theorem entry_eq_of_recurrence {m : ℕ → ℕ → R} (d₀ : Rˣ)
     (hlt : ∀ n k, n < k → m n k = 0)
     (hz : ∀ n, m (n + 1) 0 = ∑ j ∈ Finset.range (n + 1), coeff j Z * m n j)
     (ha : ∀ n k, m (n + 1) (k + 1) =
-      ∑ j ∈ Finset.range (n + 1 - k), coeff j A.1 * m n (k + j)) :
+      ∑ j ∈ Finset.range (n + 1 - k), coeff j A.val * m n (k + j)) :
     ∀ n k, m n k = (ofAZSequences d₀ A Z).entry n k := by
   set D := ofAZSequences d₀ A Z
   intro n

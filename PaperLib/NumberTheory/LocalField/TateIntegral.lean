@@ -6,11 +6,18 @@ public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 public import TauCeti.MeasureTheory.Group.LocalFieldScaling
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.Topology
-public import TauCeti.NumberTheory.LocalField.UnitsDecomposition
+public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import TauCeti.RingTheory.LaurentSeries.LocalField
 
 import Mathlib.Topology.Algebra.IsOpenUnits
-import TauCeti.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Valuation.ValuationRing.AdicComplete
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
+import TauCeti.RingTheory.Valuation.ValuationRing.CompleteOverPrime
+import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
+import TauCeti.RingTheory.Valuation.ValuationRing.Free
+import TauCeti.RingTheory.Valuation.ValuationRing.Localization
+import TauCeti.RingTheory.Valuation.ValuationRing.NoetherianQuotient
+import TauCeti.RingTheory.Valuation.ValuationRing.Overring
 
 /-!
 # Haar Measure Normalization, Modular Scaling, and Tate's Local Zeta Integral
@@ -239,8 +246,8 @@ section ModularScaling
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
 private theorem addHaar_smul_irreducible_aux [MeasurableSpace K] [BorelSpace K]
-    (μ : Measure K) [μ.IsAddHaarMeasure] {ϖ : 𝒪[K]} (hϖ : Irreducible ϖ) (E : Set K) :
-    μ ((ϖ : K) • E) = (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ * μ E := by
+    (μ : Measure K) [μ.IsAddHaarMeasure] {ϖ : 𝒪[K]} (hϖ : Irreducible ϖ) :
+    μ ((ϖ : K) • (𝒪[K] : Set K)) = (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ * μ (𝒪[K] : Set K) := by
   let _ : MeasurableSpace (Fin 1 → K) := borel (Fin 1 → K)
   have _ : BorelSpace (Fin 1 → K) := ⟨rfl⟩
   let e : K ≃L[K] (Fin 1 → K) := (ContinuousLinearEquiv.funUnique (Fin 1) K K).symm
@@ -248,11 +255,19 @@ private theorem addHaar_smul_irreducible_aux [MeasurableSpace K] [BorelSpace K]
     change μ.map e.toHomeomorph S = μ (e.toHomeomorph.symm '' S)
     rw [← e.toHomeomorph.toMeasurableEquiv_coe, MeasurableEquiv.map_apply,
       e.toHomeomorph.toMeasurableEquiv_coe, ← e.toHomeomorph.image_symm]
+  have he_box : e '' (𝒪[K] : Set K) = integerBox K (Fin 1) := by
+    ext x
+    simp only [mem_image, SetLike.mem_coe, mem_integerBox]
+    refine ⟨?_, fun hx ↦ ⟨x 0, hx 0, ?_⟩⟩
+    · rintro ⟨y, hy, rfl⟩ _; exact hy
+    · ext i; rw [Subsingleton.elim i 0]; rfl
   let A : Matrix (Fin 1) (Fin 1) 𝒪[K] := Matrix.diagonal fun _ ↦ ϖ
-  have hscale := addHaar_image_mulVec (μ.map e) hϖ (A := A) (k := 1) (by simp [A]) (e '' E)
-  rw [he_map, he_map, pow_one, one_div] at hscale
-  have himg1 : e.symm '' (e '' E) = E := by ext x; simp [e]
-  have himg2 : e.symm '' ((A.map (algebraMap 𝒪[K] K)).mulVec '' (e '' E)) = (ϖ : K) • E := by
+  have hscale := measure_image_mulVec_integerBox (μ.map e) hϖ (A := A) (k := 1) (by simp [A])
+  rw [← he_box, he_map, he_map, pow_one, one_div] at hscale
+  have himg1 : e.symm '' (e '' (𝒪[K] : Set K)) = (𝒪[K] : Set K) := by ext x; simp [e]
+  have himg2 :
+      e.symm '' ((A.map (algebraMap 𝒪[K] K)).mulVec '' (e '' (𝒪[K] : Set K))) =
+        (ϖ : K) • (𝒪[K] : Set K) := by
     have hmul (y : K) : e.symm ((A.map (algebraMap 𝒪[K] K)).mulVec (e y)) = (ϖ : K) * y := by
       change ((Matrix.diagonal fun _ : Fin 1 ↦ algebraMap 𝒪[K] K ϖ)).mulVec (fun _ ↦ y) 0 = _
       rw [Matrix.mulVec_diagonal]; rfl
@@ -606,7 +621,7 @@ theorem localAddHaar_image_eq_mul_localMulHaar [MeasurableSpace K] [BorelSpace K
   have _ : CompactSpace U := isCompact_iff_compactSpace.mp (isCompact_unitFiltration 0)
   have _ : SecondCountableTopology U := Topology.IsEmbedding.subtypeVal.secondCountableTopology
   have hU_emb : MeasurableEmbedding (U.subtype : U → Kˣ) :=
-    MeasurableEmbedding.subtype_coe (isOpen_unitFiltration 0).measurableSet
+    MeasurableEmbedding.subtypeVal (isOpen_unitFiltration 0).measurableSet
   have hj_emb : MeasurableEmbedding (fun u : U ↦ ((u : Kˣ) : K)) :=
     (IsOpenUnits.isOpenEmbedding_unitsVal (M := K)).measurableEmbedding.comp hU_emb
   let μU : Measure U := (localMulHaar K).comap U.subtype
@@ -632,7 +647,8 @@ theorem localAddHaar_image_eq_mul_localMulHaar [MeasurableSpace K] [BorelSpace K
       · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩; exact ⟨g⁻¹ * u, by simpa using hu, by simp [smul_eq_mul]⟩
     have hg1 : (normalizedAbsoluteValue K (((g⁻¹ : U) : Kˣ) : K) : ℝ≥0∞) = 1 := by
       have h1 : normalizedAbsoluteValue K (((g⁻¹ : U) : Kˣ) : K) = 1 :=
-        (normalizedAbsoluteValue_eq_one_iff _).mpr ((mem_unitFiltration_zero _).mp (g⁻¹ : U).2)
+        (normalizedAbsoluteValue_eq_one_iff _).mpr ((mem_unitFiltration_zero _).mp
+            (g⁻¹ : U).property)
       change (((normalizedAbsoluteValue K (((g⁻¹ : U) : Kˣ) : K) : ℚ≥0) : ℝ≥0) : ℝ≥0∞) = 1
       rw [h1, NNRat.cast_one, ENNReal.coe_one]
     rw [himg, addHaar_smul_units (localAddHaar K), hg1, one_mul]

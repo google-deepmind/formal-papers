@@ -31,6 +31,11 @@ forests:
 * `ProbabilityTheory.CycleTreeForest`, `ProbabilityTheory.CycleTreeForest.IsDistinctOn`,
   `ProbabilityTheory.CycleTreeForest.card_cycleTreeForest_eq_narayanaWalkWeight`,
   `ProbabilityTheory.CycleTreeForest.card_filter_isDistinctOn_cycleTreeForest`.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -44,10 +49,10 @@ open Finset SimpleGraph
 inductive PlanarTree (R C : Type*) : Bool → ℕ → Type _
   | nil (b : Bool) : PlanarTree R C b 0
   | consRow {k : ℕ} (j : Fin (k + 1)) (child : C)
-      (sub : PlanarTree R C false j.1) (rest : PlanarTree R C true (k - j.1)) :
+      (sub : PlanarTree R C false j.val) (rest : PlanarTree R C true (k - j.val)) :
       PlanarTree R C true (k + 1)
   | consCol {k : ℕ} (j : Fin (k + 1)) (child : R)
-      (sub : PlanarTree R C true j.1) (rest : PlanarTree R C false (k - j.1)) :
+      (sub : PlanarTree R C true j.val) (rest : PlanarTree R C false (k - j.val)) :
       PlanarTree R C false (k + 1)
 
 namespace PlanarTree
@@ -64,7 +69,7 @@ def zeroEquiv (R C : Type*) (b : Bool) : PlanarTree R C b 0 ≃ Unit where
 /-- First-return decomposition equivalence for row-rooted trees `PlanarTree R C true (k + 1)`. -/
 def succRowEquiv (R C : Type*) (k : ℕ) :
     PlanarTree R C true (k + 1) ≃
-      Σ j : Fin (k + 1), C × PlanarTree R C false j.1 × PlanarTree R C true (k - j.1) where
+      Σ j : Fin (k + 1), C × PlanarTree R C false j.val × PlanarTree R C true (k - j.val) where
   toFun | .consRow j child sub rest => ⟨j, child, sub, rest⟩
   invFun x := .consRow x.1 x.2.1 x.2.2.1 x.2.2.2
   left_inv t := by cases t; rfl
@@ -74,7 +79,7 @@ def succRowEquiv (R C : Type*) (k : ℕ) :
 -/
 def succColEquiv (R C : Type*) (k : ℕ) :
     PlanarTree R C false (k + 1) ≃
-      Σ j : Fin (k + 1), R × PlanarTree R C true j.1 × PlanarTree R C false (k - j.1) where
+      Σ j : Fin (k + 1), R × PlanarTree R C true j.val × PlanarTree R C false (k - j.val) where
   toFun | .consCol j child sub rest => ⟨j, child, sub, rest⟩
   invFun x := .consCol x.1 x.2.1 x.2.2.1 x.2.2.2
   left_inv t := by cases t; rfl
@@ -90,16 +95,16 @@ def fintypeLe (R C : Type*) [Fintype R] [Fintype C] :
     match b, m with
     | b, 0 => Fintype.ofEquiv Unit (zeroEquiv R C b).symm
     | true, n + 1 =>
-      let _i1 : ∀ j : Fin (n + 1), Fintype (PlanarTree R C false j.1) :=
-        fun j ↦ fintypeLe R C bound j.1 (by omega) false
-      let _i2 : ∀ j : Fin (n + 1), Fintype (PlanarTree R C true (n - j.1)) :=
-        fun j ↦ fintypeLe R C bound (n - j.1) (by omega) true
+      let _i1 : ∀ j : Fin (n + 1), Fintype (PlanarTree R C false j.val) :=
+        fun j ↦ fintypeLe R C bound j.val (by omega) false
+      let _i2 : ∀ j : Fin (n + 1), Fintype (PlanarTree R C true (n - j.val)) :=
+        fun j ↦ fintypeLe R C bound (n - j.val) (by omega) true
       Fintype.ofEquiv _ (succRowEquiv R C n).symm
     | false, n + 1 =>
-      let _i1 : ∀ j : Fin (n + 1), Fintype (PlanarTree R C true j.1) :=
-        fun j ↦ fintypeLe R C bound j.1 (by omega) true
-      let _i2 : ∀ j : Fin (n + 1), Fintype (PlanarTree R C false (n - j.1)) :=
-        fun j ↦ fintypeLe R C bound (n - j.1) (by omega) false
+      let _i1 : ∀ j : Fin (n + 1), Fintype (PlanarTree R C true j.val) :=
+        fun j ↦ fintypeLe R C bound j.val (by omega) true
+      let _i2 : ∀ j : Fin (n + 1), Fintype (PlanarTree R C false (n - j.val)) :=
+        fun j ↦ fintypeLe R C bound (n - j.val) (by omega) false
       Fintype.ofEquiv _ (succColEquiv R C n).symm
 
 instance instFintypePlanarTree [Fintype R] [Fintype C] (b : Bool) (k : ℕ) :
@@ -122,11 +127,11 @@ private lemma card_planarTree_aux [Fintype R] [Fintype C] (k : ℕ) :
       · rw [Fintype.card_congr (succRowEquiv R C m), Fintype.card_sigma, rowRootedTreeCount]
         simp_rw [Fintype.card_prod, Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hj := j.isLt; rw [(ih j.1 (by omega)).2, (ih (m - j.1) (by omega)).1]
+        have hj := j.isLt; rw [(ih j.val (by omega)).2, (ih (m - j.val) (by omega)).1]
       · rw [Fintype.card_congr (succColEquiv R C m), Fintype.card_sigma, colRootedTreeCount]
         simp_rw [Fintype.card_prod, Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hj := j.isLt; rw [(ih j.1 (by omega)).1, (ih (m - j.1) (by omega)).2]
+        have hj := j.isLt; rw [(ih j.val (by omega)).1, (ih (m - j.val) (by omega)).2]
 
 /-- `Fintype.card (PlanarTree R C true k) = rowRootedTreeCount |R| |C| k`. -/
 theorem card_planarTree_true [Fintype R] [Fintype C] (k : ℕ) :
@@ -157,19 +162,19 @@ def newCols : {b : Bool} → {k : ℕ} → PlanarTree R C b k → List C
 @[simp] lemma newCols_nil (b : Bool) : (nil b : PlanarTree R C b 0).newCols = [] := rfl
 
 @[simp] lemma newRows_consRow {k : ℕ} (j : Fin (k + 1)) (child : C)
-    (sub : PlanarTree R C false j.1) (rest : PlanarTree R C true (k - j.1)) :
+    (sub : PlanarTree R C false j.val) (rest : PlanarTree R C true (k - j.val)) :
     (consRow j child sub rest).newRows = sub.newRows ++ rest.newRows := rfl
 
 @[simp] lemma newRows_consCol {k : ℕ} (j : Fin (k + 1)) (child : R)
-    (sub : PlanarTree R C true j.1) (rest : PlanarTree R C false (k - j.1)) :
+    (sub : PlanarTree R C true j.val) (rest : PlanarTree R C false (k - j.val)) :
     (consCol j child sub rest).newRows = child :: (sub.newRows ++ rest.newRows) := rfl
 
 @[simp] lemma newCols_consRow {k : ℕ} (j : Fin (k + 1)) (child : C)
-    (sub : PlanarTree R C false j.1) (rest : PlanarTree R C true (k - j.1)) :
+    (sub : PlanarTree R C false j.val) (rest : PlanarTree R C true (k - j.val)) :
     (consRow j child sub rest).newCols = child :: (sub.newCols ++ rest.newCols) := rfl
 
 @[simp] lemma newCols_consCol {k : ℕ} (j : Fin (k + 1)) (child : R)
-    (sub : PlanarTree R C true j.1) (rest : PlanarTree R C false (k - j.1)) :
+    (sub : PlanarTree R C true j.val) (rest : PlanarTree R C false (k - j.val)) :
     (consCol j child sub rest).newCols = sub.newCols ++ rest.newCols := rfl
 
 lemma length_newRows_add_length_newCols {b : Bool} {k : ℕ} (t : PlanarTree R C b k) :
@@ -192,11 +197,11 @@ def shape : {b : Bool} → {k : ℕ} → PlanarTree R C b k → PlanarTree Unit 
 @[simp] lemma shape_nil (b : Bool) : (nil b : PlanarTree R C b 0).shape = .nil b := rfl
 
 @[simp] lemma shape_consRow {k : ℕ} (j : Fin (k + 1)) (child : C)
-    (sub : PlanarTree R C false j.1) (rest : PlanarTree R C true (k - j.1)) :
+    (sub : PlanarTree R C false j.val) (rest : PlanarTree R C true (k - j.val)) :
     (consRow j child sub rest).shape = .consRow j () sub.shape rest.shape := rfl
 
 @[simp] lemma shape_consCol {k : ℕ} (j : Fin (k + 1)) (child : R)
-    (sub : PlanarTree R C true j.1) (rest : PlanarTree R C false (k - j.1)) :
+    (sub : PlanarTree R C true j.val) (rest : PlanarTree R C false (k - j.val)) :
     (consCol j child sub rest).shape = .consCol j () sub.shape rest.shape := rfl
 
 @[simp]
@@ -342,7 +347,7 @@ end
     rowsFromRow r₀ (.nil true : PlanarTree R C true 0) = [] := by rw [rowsFromRow]
 
 @[simp] lemma rowsFromRow_consRow (r₀ : R) {k : ℕ} (j : Fin (k + 1)) (child : C)
-    (sub : PlanarTree R C false j.1) (rest : PlanarTree R C true (k - j.1)) :
+    (sub : PlanarTree R C false j.val) (rest : PlanarTree R C true (k - j.val)) :
     rowsFromRow r₀ (.consRow j child sub rest) =
       rowsFromCol child sub ++ r₀ :: rowsFromRow r₀ rest := by rw [rowsFromRow]
 
@@ -350,7 +355,7 @@ end
     rowsFromCol c₀ (.nil false : PlanarTree R C false 0) = [] := by rw [rowsFromCol]
 
 @[simp] lemma rowsFromCol_consCol (c₀ : C) {k : ℕ} (j : Fin (k + 1)) (child : R)
-    (sub : PlanarTree R C true j.1) (rest : PlanarTree R C false (k - j.1)) :
+    (sub : PlanarTree R C true j.val) (rest : PlanarTree R C false (k - j.val)) :
     rowsFromCol c₀ (.consCol j child sub rest) =
       child :: (rowsFromRow child sub ++ rowsFromCol c₀ rest) := by rw [rowsFromCol]
 
@@ -358,7 +363,7 @@ end
     colsFromRow r₀ (.nil true : PlanarTree R C true 0) = [] := by rw [colsFromRow]
 
 @[simp] lemma colsFromRow_consRow (r₀ : R) {k : ℕ} (j : Fin (k + 1)) (child : C)
-    (sub : PlanarTree R C false j.1) (rest : PlanarTree R C true (k - j.1)) :
+    (sub : PlanarTree R C false j.val) (rest : PlanarTree R C true (k - j.val)) :
     colsFromRow r₀ (.consRow j child sub rest) =
       child :: (colsFromCol child sub ++ colsFromRow r₀ rest) := by rw [colsFromRow]
 
@@ -366,7 +371,7 @@ end
     colsFromCol c₀ (.nil false : PlanarTree R C false 0) = [] := by rw [colsFromCol]
 
 @[simp] lemma colsFromCol_consCol (c₀ : C) {k : ℕ} (j : Fin (k + 1)) (child : R)
-    (sub : PlanarTree R C true j.1) (rest : PlanarTree R C false (k - j.1)) :
+    (sub : PlanarTree R C true j.val) (rest : PlanarTree R C false (k - j.val)) :
     colsFromCol c₀ (.consCol j child sub rest) =
       colsFromRow child sub ++ c₀ :: colsFromCol c₀ rest := by rw [colsFromCol]
 
@@ -374,7 +379,7 @@ end
     treeEdgesRow r₀ (.nil true : PlanarTree R C true 0) = [] := by rw [treeEdgesRow]
 
 @[simp] lemma treeEdgesRow_consRow (r₀ : R) {k : ℕ} (j : Fin (k + 1)) (child : C)
-    (sub : PlanarTree R C false j.1) (rest : PlanarTree R C true (k - j.1)) :
+    (sub : PlanarTree R C false j.val) (rest : PlanarTree R C true (k - j.val)) :
     treeEdgesRow r₀ (.consRow j child sub rest) =
       (r₀, child) :: (treeEdgesCol child sub ++ treeEdgesRow r₀ rest) := by rw [treeEdgesRow]
 
@@ -382,7 +387,7 @@ end
     treeEdgesCol c₀ (.nil false : PlanarTree R C false 0) = [] := by rw [treeEdgesCol]
 
 @[simp] lemma treeEdgesCol_consCol (c₀ : C) {k : ℕ} (j : Fin (k + 1)) (child : R)
-    (sub : PlanarTree R C true j.1) (rest : PlanarTree R C false (k - j.1)) :
+    (sub : PlanarTree R C true j.val) (rest : PlanarTree R C false (k - j.val)) :
     treeEdgesCol c₀ (.consCol j child sub rest) =
       (child, c₀) :: (treeEdgesRow child sub ++ treeEdgesCol c₀ rest) := by rw [treeEdgesCol]
 
@@ -401,12 +406,12 @@ private lemma length_visit_aux :
     | succ m =>
       refine ⟨fun r₀ t ↦ ?_, fun c₀ t ↦ ?_⟩
       · cases t with | consRow j child sub rest =>
-        have hs := (ih j.1 j.2).2 child sub; have hr := (ih (m - j.1) (by omega)).1 r₀ rest
+        have hs := (ih j.val j.isLt).2 child sub; have hr := (ih (m - j.val) (by omega)).1 r₀ rest
         have hj := j.isLt
         simp only [rowsFromRow, colsFromRow, treeEdgesRow, List.length_append, List.length_cons]
         omega
       · cases t with | consCol j child sub rest =>
-        have hs := (ih j.1 j.2).1 child sub; have hr := (ih (m - j.1) (by omega)).2 c₀ rest
+        have hs := (ih j.val j.isLt).1 child sub; have hr := (ih (m - j.val) (by omega)).2 c₀ rest
         have hj := j.isLt
         simp only [rowsFromCol, colsFromCol, treeEdgesCol, List.length_append, List.length_cons]
         omega
@@ -447,8 +452,8 @@ private lemma mem_visit_aux :
     | succ m =>
       refine ⟨fun r₀ t x y ↦ ?_, fun c₀ t x y ↦ ?_⟩
       · cases t with | consRow j child sub rest =>
-        have hs := (ih j.1 j.2).2 child sub x y
-        have hr := (ih (m - j.1) (by omega)).1 r₀ rest x y
+        have hs := (ih j.val j.isLt).2 child sub x y
+        have hr := (ih (m - j.val) (by omega)).1 r₀ rest x y
         refine ⟨?_, ?_, fun e he ↦ ?_⟩
         · simp only [rowsFromRow, newRows_consRow, List.mem_append, List.mem_cons, hs.1, hr.1]
           exact ⟨by rintro (h | rfl | h | ⟨_, rfl⟩) <;> simp [*],
@@ -461,19 +466,19 @@ private lemma mem_visit_aux :
           rcases List.mem_cons.mp he with rfl | he'
           · simp
           · rcases List.mem_append.mp he' with hes | her
-            · have h := ((ih j.1 j.2).2 child sub e.1 e.2).2.2 e hes
+            · have h := ((ih j.val j.isLt).2 child sub e.1 e.2).2.2 e hes
               simp only [newRows_consRow, newCols_consRow, List.mem_cons, List.mem_append]
               rcases List.mem_cons.mp h.2 with rfl | h2
               · exact ⟨Or.inr (Or.inl h.1), Or.inl rfl⟩
               · exact ⟨Or.inr (Or.inl h.1), Or.inr (Or.inl h2)⟩
-            · have h := ((ih (m - j.1) (by omega)).1 r₀ rest e.1 e.2).2.2 e her
+            · have h := ((ih (m - j.val) (by omega)).1 r₀ rest e.1 e.2).2.2 e her
               simp only [newRows_consRow, newCols_consRow, List.mem_cons, List.mem_append]
               rcases List.mem_cons.mp h.1 with rfl | h1
               · exact ⟨Or.inl rfl, Or.inr (Or.inr h.2)⟩
               · exact ⟨Or.inr (Or.inr h1), Or.inr (Or.inr h.2)⟩
       · cases t with | consCol j child sub rest =>
-        have hs := (ih j.1 j.2).1 child sub x y
-        have hr := (ih (m - j.1) (by omega)).2 c₀ rest x y
+        have hs := (ih j.val j.isLt).1 child sub x y
+        have hr := (ih (m - j.val) (by omega)).2 c₀ rest x y
         refine ⟨?_, ?_, fun e he ↦ ?_⟩
         · simp only [rowsFromCol, newRows_consCol, List.mem_cons, List.mem_append, hs.1, hr.1]
           exact ⟨by rintro (rfl | (h | ⟨_, rfl⟩) | h) <;> simp [*],
@@ -485,12 +490,12 @@ private lemma mem_visit_aux :
           rcases List.mem_cons.mp he with rfl | he'
           · simp
           · rcases List.mem_append.mp he' with hes | her
-            · have h := ((ih j.1 j.2).1 child sub e.1 e.2).2.2 e hes
+            · have h := ((ih j.val j.isLt).1 child sub e.1 e.2).2.2 e hes
               simp only [newRows_consCol, newCols_consCol, List.mem_cons, List.mem_append]
               rcases List.mem_cons.mp h.1 with rfl | h1
               · exact ⟨Or.inl rfl, Or.inr (Or.inl h.2)⟩
               · exact ⟨Or.inr (Or.inl h1), Or.inr (Or.inl h.2)⟩
-            · have h := ((ih (m - j.1) (by omega)).2 c₀ rest e.1 e.2).2.2 e her
+            · have h := ((ih (m - j.val) (by omega)).2 c₀ rest e.1 e.2).2.2 e her
               simp only [newRows_consCol, newCols_consCol, List.mem_cons, List.mem_append]
               rcases List.mem_cons.mp h.2 with rfl | h2
               · exact ⟨Or.inr (Or.inr h.1), Or.inl rfl⟩
@@ -539,8 +544,9 @@ private lemma nodup_treeEdges_aux :
         rw [newRows_consRow, List.nodup_append] at hR
         rw [newCols_consRow, List.nodup_cons, List.nodup_append] at hC
         rw [newRows_consRow, List.mem_append, not_or] at hroot
-        have hsub := (ih j.1 j.2).2 child sub hR.1 hC.2.1 (fun h ↦ hC.1 (List.mem_append_left _ h))
-        have hrest := (ih (m - j.1) (by omega)).1 r₀ rest hR.2.1 hC.2.2.1 hroot.2
+        have hsub := (ih j.val j.isLt).2 child sub hR.1 hC.2.1
+          (fun h ↦ hC.1 (List.mem_append_left _ h))
+        have hrest := (ih (m - j.val) (by omega)).1 r₀ rest hR.2.1 hC.2.2.1 hroot.2
         rw [treeEdgesRow, List.nodup_cons, List.nodup_append]
         refine ⟨?_, hsub, hrest, fun e₁ he₁ e₂ he₂ hab ↦ by
           subst hab
@@ -556,8 +562,9 @@ private lemma nodup_treeEdges_aux :
         rw [newRows_consCol, List.nodup_cons, List.nodup_append] at hR
         rw [newCols_consCol, List.nodup_append] at hC
         rw [newCols_consCol, List.mem_append, not_or] at hroot
-        have hsub := (ih j.1 j.2).1 child sub hR.2.1 hC.1 (fun h ↦ hR.1 (List.mem_append_left _ h))
-        have hrest := (ih (m - j.1) (by omega)).2 c₀ rest hR.2.2.1 hC.2.1 hroot.2
+        have hsub := (ih j.val j.isLt).1 child sub hR.2.1 hC.1
+          (fun h ↦ hR.1 (List.mem_append_left _ h))
+        have hrest := (ih (m - j.val) (by omega)).2 c₀ rest hR.2.2.1 hC.2.1 hroot.2
         rw [treeEdgesCol, List.nodup_cons, List.nodup_append]
         refine ⟨?_, hsub, hrest, fun e₁ he₁ e₂ he₂ hab ↦ by
           subst hab
@@ -623,7 +630,7 @@ private lemma perm_zip_aux :
     | succ m =>
       refine ⟨fun r₀ t ↦ ?_, fun c₀ t ↦ ?_⟩
       · cases t with | consRow j child sub rest =>
-        have hs := (ih j.1 j.2).2 child sub; have hr := (ih (m - j.1) (by omega)).1 r₀ rest
+        have hs := (ih j.val j.isLt).2 child sub; have hr := (ih (m - j.val) (by omega)).1 r₀ rest
         refine ⟨?_, ?_⟩
         · rw [rowsFromRow, colsFromRow, treeEdgesRow]
           have hsplit : (rowsFromCol child sub ++ r₀ :: rowsFromRow r₀ rest).zip
@@ -640,7 +647,7 @@ private lemma perm_zip_aux :
         · rw [rowsFromRow, colsFromRow, treeEdgesRow, List.zip_cons_cons, List.zip_append (by simp)]
           exact List.Perm.cons _ (hs.2.append hr.2)
       · cases t with | consCol j child sub rest =>
-        have hs := (ih j.1 j.2).1 child sub; have hr := (ih (m - j.1) (by omega)).2 c₀ rest
+        have hs := (ih j.val j.isLt).1 child sub; have hr := (ih (m - j.val) (by omega)).2 c₀ rest
         refine ⟨?_, ?_⟩
         · rw [rowsFromCol, colsFromCol, treeEdgesCol, List.zip_cons_cons, List.zip_append (by simp)]
           exact List.Perm.cons _ (hs.1.append hr.1)
@@ -684,9 +691,9 @@ def parseRow [DecidableEq R] [DecidableEq C] (k : ℕ) (r₀ : R) (rows : List R
     let j : Fin (m + 1) := ⟨jNat, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩
     let child : C := cols[0]'(by omega)
     .consRow j child
-      (parseCol j.1 child (rows.take j.1) (cols.tail.take j.1)
+      (parseCol j.val child (rows.take j.val) (cols.tail.take j.val)
         (by simp [hr, j, jNat]) (by simp [hc, j, jNat]))
-      (parseRow (m - j.1) r₀ (rows.drop (j.1 + 1)) (cols.tail.drop j.1)
+      (parseRow (m - j.val) r₀ (rows.drop (j.val + 1)) (cols.tail.drop j.val)
         (by simp [hr]) (by simp [hc]))
 termination_by k
 decreasing_by all_goals have hj := j.isLt; omega
@@ -701,9 +708,9 @@ def parseCol [DecidableEq R] [DecidableEq C] (k : ℕ) (c₀ : C) (rows : List R
     let j : Fin (m + 1) := ⟨jNat, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩
     let child : R := rows[0]'(by omega)
     .consCol j child
-      (parseRow j.1 child (rows.tail.take j.1) (cols.take j.1)
+      (parseRow j.val child (rows.tail.take j.val) (cols.take j.val)
         (by simp [hr, j, jNat]) (by simp [hc, j, jNat]))
-      (parseCol (m - j.1) c₀ (rows.tail.drop j.1) (cols.drop (j.1 + 1))
+      (parseCol (m - j.val) c₀ (rows.tail.drop j.val) (cols.drop (j.val + 1))
         (by simp [hr]) (by simp [hc]))
 termination_by k
 decreasing_by all_goals have hj := j.isLt; omega
@@ -720,9 +727,9 @@ lemma parseRow_succ [DecidableEq R] [DecidableEq C] (m : ℕ) (r₀ : R) (rows :
       let j : Fin (m + 1) := ⟨jNat, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩
       let child : C := cols[0]'(by omega)
       .consRow j child
-        (parseCol j.1 child (rows.take j.1) (cols.tail.take j.1)
+        (parseCol j.val child (rows.take j.val) (cols.tail.take j.val)
           (by simp [hr, j, jNat]) (by simp [hc, j, jNat]))
-        (parseRow (m - j.1) r₀ (rows.drop (j.1 + 1)) (cols.tail.drop j.1)
+        (parseRow (m - j.val) r₀ (rows.drop (j.val + 1)) (cols.tail.drop j.val)
           (by simp [hr]) (by simp [hc])) := by rw [parseRow]
 
 @[simp] lemma parseCol_zero [DecidableEq R] [DecidableEq C] (c₀ : C) (rows : List R)
@@ -736,9 +743,9 @@ lemma parseCol_succ [DecidableEq R] [DecidableEq C] (m : ℕ) (c₀ : C) (rows :
       let j : Fin (m + 1) := ⟨jNat, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩
       let child : R := rows[0]'(by omega)
       .consCol j child
-        (parseRow j.1 child (rows.tail.take j.1) (cols.take j.1)
+        (parseRow j.val child (rows.tail.take j.val) (cols.take j.val)
           (by simp [hr, j, jNat]) (by simp [hc, j, jNat]))
-        (parseCol (m - j.1) c₀ (rows.tail.drop j.1) (cols.drop (j.1 + 1))
+        (parseCol (m - j.val) c₀ (rows.tail.drop j.val) (cols.drop (j.val + 1))
           (by simp [hr]) (by simp [hc])) := by rw [parseCol]
 
 lemma parseRow_heq [DecidableEq R] [DecidableEq C] {k₁ k₂ : ℕ} (hk : k₁ = k₂) (r₀ : R)
@@ -762,15 +769,15 @@ private lemma idxOf_append_cons_self {α : Type*} [DecidableEq α] {a : α} {l�
     rw [List.cons_append, List.idxOf_cons_ne _ (Ne.symm ha.1), ih ha.2, List.length_cons]
 
 private lemma consRow_heq {k : ℕ} {j₁ j₂ : Fin (k + 1)} (hj : j₁ = j₂) (child : C)
-    {sub₁ : PlanarTree R C false j₁.1} {sub₂ : PlanarTree R C false j₂.1} (hsub : HEq sub₁ sub₂)
-    {rest₁ : PlanarTree R C true (k - j₁.1)} {rest₂ : PlanarTree R C true (k - j₂.1)}
+    {sub₁ : PlanarTree R C false j₁.val} {sub₂ : PlanarTree R C false j₂.val} (hsub : HEq sub₁ sub₂)
+    {rest₁ : PlanarTree R C true (k - j₁.val)} {rest₂ : PlanarTree R C true (k - j₂.val)}
     (hrest : HEq rest₁ rest₂) :
     consRow j₁ child sub₁ rest₁ = consRow j₂ child sub₂ rest₂ := by
   subst hj; cases eq_of_heq hsub; cases eq_of_heq hrest; rfl
 
 private lemma consCol_heq {k : ℕ} {j₁ j₂ : Fin (k + 1)} (hj : j₁ = j₂) (child : R)
-    {sub₁ : PlanarTree R C true j₁.1} {sub₂ : PlanarTree R C true j₂.1} (hsub : HEq sub₁ sub₂)
-    {rest₁ : PlanarTree R C false (k - j₁.1)} {rest₂ : PlanarTree R C false (k - j₂.1)}
+    {sub₁ : PlanarTree R C true j₁.val} {sub₂ : PlanarTree R C true j₂.val} (hsub : HEq sub₁ sub₂)
+    {rest₁ : PlanarTree R C false (k - j₁.val)} {rest₂ : PlanarTree R C false (k - j₂.val)}
     (hrest : HEq rest₁ rest₂) :
     consCol j₁ child sub₁ rest₁ = consCol j₂ child sub₂ rest₂ := by
   subst hj; cases eq_of_heq hsub; cases eq_of_heq hrest; rfl
@@ -796,18 +803,18 @@ private lemma parse_rowsFrom_colsFrom_aux [DecidableEq R] [DecidableEq C] :
         rw [newRows_consRow, List.nodup_append] at hR
         rw [newCols_consRow, List.nodup_cons, List.nodup_append] at hC
         rw [newRows_consRow, List.mem_append, not_or] at hroot
-        have hidx : (rowsFromCol child sub ++ r₀ :: rowsFromRow r₀ rest).idxOf r₀ = j.1 := by
+        have hidx : (rowsFromCol child sub ++ r₀ :: rowsFromRow r₀ rest).idxOf r₀ = j.val := by
           rw [idxOf_append_cons_self ((mem_rowsFromCol_iff child sub r₀).not.mpr hroot.1),
             length_rowsFromCol]
         have hmin :
-            min ((rowsFromCol child sub ++ r₀ :: rowsFromRow r₀ rest).idxOf r₀) m = j.1 := by
-          rw [hidx]; exact Nat.min_eq_left (Nat.lt_succ_iff.mp j.2)
+            min ((rowsFromCol child sub ++ r₀ :: rowsFromRow r₀ rest).idxOf r₀) m = j.val := by
+          rw [hidx]; exact Nat.min_eq_left (Nat.lt_succ_iff.mp j.isLt)
         have hj_eq : (⟨min ((rowsFromCol child sub ++ r₀ :: rowsFromRow r₀ rest).idxOf r₀) m,
             Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩ : Fin (m + 1)) = j := by
           ext; exact hmin
-        have hsub_ih := (ih j.1 j.2).2 child sub hR.1 hC.2.1
+        have hsub_ih := (ih j.val j.isLt).2 child sub hR.1 hC.2.1
           (fun h ↦ hC.1 (List.mem_append_left _ h))
-        have hrest_ih := (ih (m - j.1) (by omega)).1 r₀ rest hR.2.1 hC.2.2.1 hroot.2
+        have hrest_ih := (ih (m - j.val) (by omega)).1 r₀ rest hR.2.1 hC.2.2.1 hroot.2
         simp only [rowsFromRow, colsFromRow]; rw [parseRow]
         refine consRow_heq hj_eq child ?_ ?_
         · exact (parseCol_heq (congrArg Fin.val hj_eq) child
@@ -819,8 +826,8 @@ private lemma parse_rowsFrom_colsFrom_aux [DecidableEq R] [DecidableEq C] :
         · exact (parseRow_heq (by rw [hj_eq]) r₀
             (rs₂ := rowsFromRow r₀ rest) (cs₂ := colsFromRow r₀ rest)
             (by rw [hj_eq, show (rowsFromCol child sub ++ r₀ :: rowsFromRow r₀ rest).drop
-                  (j.1 + 1) = rowsFromRow r₀ rest by
-                rw [show j.1 + 1 = (rowsFromCol child sub).length + 1 by simp,
+                  (j.val + 1) = rowsFromRow r₀ rest by
+                rw [show j.val + 1 = (rowsFromCol child sub).length + 1 by simp,
                   ← List.drop_drop, List.drop_left, List.drop_succ_cons, List.drop_zero]])
             (by rw [hj_eq, List.tail_cons]; exact List.drop_left' (length_colsFromCol child sub))
             _ _ (length_rowsFromRow r₀ rest) (length_colsFromRow r₀ rest)).trans
@@ -829,18 +836,18 @@ private lemma parse_rowsFrom_colsFrom_aux [DecidableEq R] [DecidableEq C] :
         rw [newRows_consCol, List.nodup_cons, List.nodup_append] at hR
         rw [newCols_consCol, List.nodup_append] at hC
         rw [newCols_consCol, List.mem_append, not_or] at hroot
-        have hidx : (colsFromRow child sub ++ c₀ :: colsFromCol c₀ rest).idxOf c₀ = j.1 := by
+        have hidx : (colsFromRow child sub ++ c₀ :: colsFromCol c₀ rest).idxOf c₀ = j.val := by
           rw [idxOf_append_cons_self ((mem_colsFromRow_iff child sub c₀).not.mpr hroot.1),
             length_colsFromRow]
         have hmin :
-            min ((colsFromRow child sub ++ c₀ :: colsFromCol c₀ rest).idxOf c₀) m = j.1 := by
-          rw [hidx]; exact Nat.min_eq_left (Nat.lt_succ_iff.mp j.2)
+            min ((colsFromRow child sub ++ c₀ :: colsFromCol c₀ rest).idxOf c₀) m = j.val := by
+          rw [hidx]; exact Nat.min_eq_left (Nat.lt_succ_iff.mp j.isLt)
         have hj_eq : (⟨min ((colsFromRow child sub ++ c₀ :: colsFromCol c₀ rest).idxOf c₀) m,
             Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩ : Fin (m + 1)) = j := by
           ext; exact hmin
-        have hsub_ih := (ih j.1 j.2).1 child sub hR.2.1 hC.1
+        have hsub_ih := (ih j.val j.isLt).1 child sub hR.2.1 hC.1
           (fun h ↦ hR.1 (List.mem_append_left _ h))
-        have hrest_ih := (ih (m - j.1) (by omega)).2 c₀ rest hR.2.2.1 hC.2.1 hroot.2
+        have hrest_ih := (ih (m - j.val) (by omega)).2 c₀ rest hR.2.2.1 hC.2.1 hroot.2
         simp only [rowsFromCol, colsFromCol]; rw [parseCol]
         refine consCol_heq hj_eq child ?_ ?_
         · exact (parseRow_heq (congrArg Fin.val hj_eq) child
@@ -853,8 +860,8 @@ private lemma parse_rowsFrom_colsFrom_aux [DecidableEq R] [DecidableEq C] :
             (rs₂ := rowsFromCol c₀ rest) (cs₂ := colsFromCol c₀ rest)
             (by rw [hj_eq, List.tail_cons]; exact List.drop_left' (length_rowsFromRow child sub))
             (by rw [hj_eq, show (colsFromRow child sub ++ c₀ :: colsFromCol c₀ rest).drop
-                  (j.1 + 1) = colsFromCol c₀ rest by
-                rw [show j.1 + 1 = (colsFromRow child sub).length + 1 by simp,
+                  (j.val + 1) = colsFromCol c₀ rest by
+                rw [show j.val + 1 = (colsFromRow child sub).length + 1 by simp,
                   ← List.drop_drop, List.drop_left, List.drop_succ_cons, List.drop_zero]])
             _ _ (length_rowsFromCol c₀ rest) (length_colsFromCol c₀ rest)).trans
             (heq_of_eq hrest_ih)
@@ -920,11 +927,11 @@ structure CycleTreeForest (R C : Type*) (r m : ℕ) where
   /-- Edge count of the `i`-th column-rooted tree. -/
   colSize : Fin r → Fin (m + 1)
   /-- Total edge count across all `2 * r` trees equals `m`. -/
-  sum_eq : ∑ i : Fin r, (rowSize i).1 + ∑ i : Fin r, (colSize i).1 = m
+  sum_eq : ∑ i : Fin r, (rowSize i).val + ∑ i : Fin r, (colSize i).val = m
   /-- The `r` row-rooted planar trees. -/
-  rowTrees : ∀ i : Fin r, PlanarTree R C true (rowSize i).1
+  rowTrees : ∀ i : Fin r, PlanarTree R C true (rowSize i).val
   /-- The `r` column-rooted planar trees. -/
-  colTrees : ∀ i : Fin r, PlanarTree R C false (colSize i).1
+  colTrees : ∀ i : Fin r, PlanarTree R C false (colSize i).val
 
 namespace CycleTreeForest
 
@@ -975,10 +982,10 @@ lemma length_newRows_add_length_newCols (f : CycleTreeForest R C r m) :
   simp only [newRows, newCols, List.length_append, List.length_flatten, List.map_ofFn,
     Function.comp_def, List.sum_ofFn]
   have h1 : ∑ i : Fin r, ((f.rowTrees i).newRows.length + (f.rowTrees i).newCols.length) =
-      ∑ i : Fin r, (f.rowSize i).1 :=
+      ∑ i : Fin r, (f.rowSize i).val :=
     Finset.sum_congr rfl fun i _ ↦ (f.rowTrees i).length_newRows_add_length_newCols
   have h2 : ∑ i : Fin r, ((f.colTrees i).newRows.length + (f.colTrees i).newCols.length) =
-      ∑ i : Fin r, (f.colSize i).1 :=
+      ∑ i : Fin r, (f.colSize i).val :=
     Finset.sum_congr rfl fun i _ ↦ (f.colTrees i).length_newRows_add_length_newCols
   rw [Finset.sum_add_distrib] at h1 h2; have := f.sum_eq; omega
 
@@ -1016,22 +1023,22 @@ def fill (S : CycleTreeForest Unit Unit r m) (rs : List R) (cs : List C)
     simp [newCols, cL₁, cL₂, List.length_flatten, List.map_ofFn, Function.comp_def]
   { rowSize := S.rowSize, colSize := S.colSize, sum_eq := S.sum_eq
     rowTrees i := PlanarTree.fill (S.rowTrees i)
-      ((splitListBy rL₁ (rs.take rL₁.sum))[i.1]'((length_splitListBy _ _).symm ▸ by simp [rL₁]))
-      ((splitListBy cL₁ (cs.take cL₁.sum))[i.1]'((length_splitListBy _ _).symm ▸ by simp [cL₁]))
+      ((splitListBy rL₁ (rs.take rL₁.sum))[i.val]'((length_splitListBy _ _).symm ▸ by simp [rL₁]))
+      ((splitListBy cL₁ (cs.take cL₁.sum))[i.val]'((length_splitListBy _ _).symm ▸ by simp [cL₁]))
       (by
-        rw [length_getElem_splitListBy _ _ (by simp [hrs, hrs_eq]) i.1 (by simp [rL₁])]
+        rw [length_getElem_splitListBy _ _ (by simp [hrs, hrs_eq]) i.val (by simp [rL₁])]
         simp [rL₁])
       (by
-        rw [length_getElem_splitListBy _ _ (by simp [hcs, hcs_eq]) i.1 (by simp [cL₁])]
+        rw [length_getElem_splitListBy _ _ (by simp [hcs, hcs_eq]) i.val (by simp [cL₁])]
         simp [cL₁])
     colTrees i := PlanarTree.fill (S.colTrees i)
-      ((splitListBy rL₂ (rs.drop rL₁.sum))[i.1]'((length_splitListBy _ _).symm ▸ by simp [rL₂]))
-      ((splitListBy cL₂ (cs.drop cL₁.sum))[i.1]'((length_splitListBy _ _).symm ▸ by simp [cL₂]))
+      ((splitListBy rL₂ (rs.drop rL₁.sum))[i.val]'((length_splitListBy _ _).symm ▸ by simp [rL₂]))
+      ((splitListBy cL₂ (cs.drop cL₁.sum))[i.val]'((length_splitListBy _ _).symm ▸ by simp [cL₂]))
       (by
-        rw [length_getElem_splitListBy _ _ (by simp [hrs, hrs_eq]) i.1 (by simp [rL₂])]
+        rw [length_getElem_splitListBy _ _ (by simp [hrs, hrs_eq]) i.val (by simp [rL₂])]
         simp [rL₂])
       (by
-        rw [length_getElem_splitListBy _ _ (by simp [hcs, hcs_eq]) i.1 (by simp [cL₂])]
+        rw [length_getElem_splitListBy _ _ (by simp [hcs, hcs_eq]) i.val (by simp [cL₂])]
         simp [cL₂]) }
 
 lemma fill_congr {S₁ S₂ : CycleTreeForest Unit Unit r m} (hS : S₁ = S₂)
@@ -1050,9 +1057,10 @@ lemma shape_fill (S : CycleTreeForest Unit Unit r m) (rs : List R) (cs : List C)
 private lemma ofFn_getElem_splitListBy {α : Type*} (ns : List ℕ) (hns : ns.length = r)
     (l : List α) (hl : l.length = ns.sum) :
     (List.ofFn fun i : Fin r ↦
-      (splitListBy ns l)[i.1]'((length_splitListBy ns l).symm ▸ hns.symm ▸ i.2)).flatten = l := by
+      (splitListBy ns l)[i.val]'((length_splitListBy ns l).symm ▸ hns.symm ▸ i.isLt)).flatten =
+      l := by
   have heq : (List.ofFn fun i : Fin r ↦
-      (splitListBy ns l)[i.1]'((length_splitListBy ns l).symm ▸ hns.symm ▸ i.2)) =
+      (splitListBy ns l)[i.val]'((length_splitListBy ns l).symm ▸ hns.symm ▸ i.isLt)) =
       splitListBy ns l := by
     refine List.ext_getElem (by simp [length_splitListBy, hns]) fun i hi _ ↦ by simp
   rw [heq, flatten_splitListBy ns l hl]
@@ -1091,9 +1099,9 @@ private lemma getElem_congr_list {α : Type*} {i : ℕ} {l₁ l₂ : List α} (h
 
 private lemma splitListBy_take_ofFn {α : Type*} (g h : Fin r → List α)
     (ns : List ℕ) (hns : ns = List.ofFn fun j : Fin r ↦ (g j).length) (i : Fin r)
-    (hi : i.1 < (splitListBy ns (((List.ofFn g).flatten ++
+    (hi : i.val < (splitListBy ns (((List.ofFn g).flatten ++
       (List.ofFn h).flatten).take ns.sum)).length) :
-    (splitListBy ns (((List.ofFn g).flatten ++ (List.ofFn h).flatten).take ns.sum))[i.1]'hi =
+    (splitListBy ns (((List.ofFn g).flatten ++ (List.ofFn h).flatten).take ns.sum))[i.val]'hi =
       g i := by
   have hlen : ns.sum = (List.ofFn g).flatten.length := by
     rw [hns]; simp [List.length_flatten, List.map_ofFn, Function.comp_def]
@@ -1109,9 +1117,9 @@ private lemma splitListBy_take_ofFn {α : Type*} (g h : Fin r → List α)
 private lemma splitListBy_drop_ofFn {α : Type*} (g h : Fin r → List α)
     (ns ms : List ℕ) (hns : ns = List.ofFn fun j : Fin r ↦ (g j).length)
     (hms : ms = List.ofFn fun j : Fin r ↦ (h j).length) (i : Fin r)
-    (hi : i.1 < (splitListBy ms (((List.ofFn g).flatten ++
+    (hi : i.val < (splitListBy ms (((List.ofFn g).flatten ++
       (List.ofFn h).flatten).drop ns.sum)).length) :
-    (splitListBy ms (((List.ofFn g).flatten ++ (List.ofFn h).flatten).drop ns.sum))[i.1]'hi =
+    (splitListBy ms (((List.ofFn g).flatten ++ (List.ofFn h).flatten).drop ns.sum))[i.val]'hi =
       h i := by
   have hlen : ns.sum = (List.ofFn g).flatten.length := by
     rw [hns]; simp [List.length_flatten, List.map_ofFn, Function.comp_def]
@@ -1148,12 +1156,12 @@ lemma fill_newRows_newCols (f : CycleTreeForest R C r m) :
 def sigmaEquiv (R C : Type*) (r m : ℕ) :
     CycleTreeForest R C r m ≃
       Σ ab : { ab : (Fin r → Fin (m + 1)) × (Fin r → Fin (m + 1)) //
-          ∑ i : Fin r, (ab.1 i).1 + ∑ i : Fin r, (ab.2 i).1 = m },
-        (∀ i : Fin r, PlanarTree R C true (ab.1.1 i).1) ×
-          (∀ i : Fin r, PlanarTree R C false (ab.1.2 i).1) where
+          ∑ i : Fin r, (ab.1 i).val + ∑ i : Fin r, (ab.2 i).val = m },
+        (∀ i : Fin r, PlanarTree R C true (ab.val.1 i).val) ×
+          (∀ i : Fin r, PlanarTree R C false (ab.val.2 i).val) where
   toFun f := ⟨⟨(f.rowSize, f.colSize), f.sum_eq⟩, (f.rowTrees, f.colTrees)⟩
   invFun x :=
-    { rowSize := x.1.1.1, colSize := x.1.1.2, sum_eq := x.1.2
+    { rowSize := x.1.val.1, colSize := x.1.val.2, sum_eq := x.1.property
       rowTrees := x.2.1, colTrees := x.2.2 }
   left_inv f := by cases f; rfl
   right_inv x := by rcases x with ⟨⟨⟨a, b⟩, h⟩, ⟨t₁, t₂⟩⟩; rfl
@@ -1173,8 +1181,8 @@ theorem card_cycleTreeForest_eq_narayanaWalkWeight [Fintype R] [Fintype C] {p r 
   rw [Fintype.card_congr (sigmaEquiv R C r (p - r)), Fintype.card_sigma,
     Finset.sum_subtype (Finset.univ.filter fun ab : (Fin r → Fin (p - r + 1)) ×
         (Fin r → Fin (p - r + 1)) ↦
-        ∑ i : Fin r, (ab.1 i).1 + ∑ i : Fin r, (ab.2 i).1 = p - r)
-      (p := fun ab ↦ ∑ i : Fin r, (ab.1 i).1 + ∑ i : Fin r, (ab.2 i).1 = p - r) (by simp)]
+        ∑ i : Fin r, (ab.1 i).val + ∑ i : Fin r, (ab.2 i).val = p - r)
+      (p := fun ab ↦ ∑ i : Fin r, (ab.1 i).val + ∑ i : Fin r, (ab.2 i).val = p - r) (by simp)]
   refine Finset.sum_congr rfl fun ab _ ↦ ?_
   rw [Fintype.card_prod, Fintype.card_pi, Fintype.card_pi]
   simp_rw [PlanarTree.card_planarTree_true, PlanarTree.card_planarTree_false]
@@ -1200,33 +1208,38 @@ private noncomputable def shapeDistinctEquiv
     { f : CycleTreeForest R C r m // f.shape = S ∧ f.IsDistinctOn R_pool C_pool } ≃
       (Fin S.newRows.length ↪ ↥R_pool) × (Fin S.newCols.length ↪ ↥C_pool) where
   toFun f :=
-    let hr : f.1.newRows.length = S.newRows.length := by rw [← f.1.length_newRows_shape, f.2.1]
-    let hc : f.1.newCols.length = S.newCols.length := by rw [← f.1.length_newCols_shape, f.2.1]
-    (⟨fun i ↦ ⟨f.1.newRows[i.1]'(hr.symm ▸ i.2), f.2.2.2.1 _ (List.getElem_mem _)⟩, fun i₁ i₂ h ↦
-        Fin.ext ((List.Nodup.getElem_inj_iff f.2.2.1).mp (congrArg Subtype.val h))⟩,
-     ⟨fun j ↦ ⟨f.1.newCols[j.1]'(hc.symm ▸ j.2), f.2.2.2.2.2 _ (List.getElem_mem _)⟩, fun j₁ j₂ h ↦
-        Fin.ext ((List.Nodup.getElem_inj_iff f.2.2.2.2.1).mp (congrArg Subtype.val h))⟩)
+    let hr : f.val.newRows.length = S.newRows.length := by
+      rw [← f.val.length_newRows_shape, f.property.1]
+    let hc : f.val.newCols.length = S.newCols.length := by
+      rw [← f.val.length_newCols_shape, f.property.1]
+    (⟨fun i ↦ ⟨f.val.newRows[i.val]'(hr.symm ▸ i.isLt), f.property.2.2.1 _ (List.getElem_mem _)⟩,
+        fun i₁ i₂ h ↦
+          Fin.ext ((List.Nodup.getElem_inj_iff f.property.2.1).mp (congrArg Subtype.val h))⟩,
+     ⟨fun j ↦ ⟨f.val.newCols[j.val]'(hc.symm ▸ j.isLt),
+          f.property.2.2.2.2 _ (List.getElem_mem _)⟩,
+        fun j₁ j₂ h ↦
+          Fin.ext ((List.Nodup.getElem_inj_iff f.property.2.2.2.1).mp (congrArg Subtype.val h))⟩)
   invFun e :=
-    let rs := List.ofFn fun i : Fin S.newRows.length ↦ (e.1 i).1
-    let cs := List.ofFn fun j : Fin S.newCols.length ↦ (e.2 j).1
+    let rs := List.ofFn fun i : Fin S.newRows.length ↦ (e.1 i).val
+    let cs := List.ofFn fun j : Fin S.newCols.length ↦ (e.2 j).val
     ⟨fill S rs cs (by simp [rs]) (by simp [cs]), shape_fill S rs cs _ _, by
       refine ⟨?_, ?_, ?_, ?_⟩
       · rw [newRows_fill]
         exact (List.nodup_ofFn).mpr (fun _ _ h ↦ e.1.injective (Subtype.ext h))
       · intro x hx; rw [newRows_fill, List.mem_ofFn] at hx
-        rcases hx with ⟨i, rfl⟩; exact (e.1 i).2
+        rcases hx with ⟨i, rfl⟩; exact (e.1 i).property
       · rw [newCols_fill]
         exact (List.nodup_ofFn).mpr (fun _ _ h ↦ e.2.injective (Subtype.ext h))
       · intro y hy; rw [newCols_fill, List.mem_ofFn] at hy
-        rcases hy with ⟨j, rfl⟩; exact (e.2 j).2⟩
+        rcases hy with ⟨j, rfl⟩; exact (e.2 j).property⟩
   left_inv f := by
     apply Subtype.ext; dsimp only
-    have hr : f.1.newRows.length = S.newRows.length := by
-      rw [← f.1.length_newRows_shape, f.2.1]
-    have hc : f.1.newCols.length = S.newCols.length := by
-      rw [← f.1.length_newCols_shape, f.2.1]
-    refine Eq.trans (fill_congr f.2.1.symm ?_ ?_ _ _ _ _)
-      (fill_newRows_newCols f.1)
+    have hr : f.val.newRows.length = S.newRows.length := by
+      rw [← f.val.length_newRows_shape, f.property.1]
+    have hc : f.val.newCols.length = S.newCols.length := by
+      rw [← f.val.length_newCols_shape, f.property.1]
+    refine Eq.trans (fill_congr f.property.1.symm ?_ ?_ _ _ _ _)
+      (fill_newRows_newCols f.val)
     · refine List.ext_getElem (by simp [hr]) fun i hi _ ↦ by
         rw [List.getElem_ofFn]; rfl
     · refine List.ext_getElem (by simp [hc]) fun i hi _ ↦ by
@@ -1262,20 +1275,23 @@ private noncomputable def shapeAllEquiv (R C : Type*) (S : CycleTreeForest Unit 
     { f : CycleTreeForest R C r m // f.shape = S } ≃
       (Fin S.newRows.length → R) × (Fin S.newCols.length → C) where
   toFun f :=
-    let hr : f.1.newRows.length = S.newRows.length := by rw [← f.1.length_newRows_shape, f.2]
-    let hc : f.1.newCols.length = S.newCols.length := by rw [← f.1.length_newCols_shape, f.2]
-    (fun i ↦ f.1.newRows[i.1]'(hr.symm ▸ i.2), fun j ↦ f.1.newCols[j.1]'(hc.symm ▸ j.2))
+    let hr : f.val.newRows.length = S.newRows.length := by
+      rw [← f.val.length_newRows_shape, f.property]
+    let hc : f.val.newCols.length = S.newCols.length := by
+      rw [← f.val.length_newCols_shape, f.property]
+    (fun i ↦ f.val.newRows[i.val]'(hr.symm ▸ i.isLt),
+     fun j ↦ f.val.newCols[j.val]'(hc.symm ▸ j.isLt))
   invFun e :=
     let rs := List.ofFn e.1
     let cs := List.ofFn e.2
     ⟨fill S rs cs (by simp [rs]) (by simp [cs]), shape_fill S rs cs _ _⟩
   left_inv f := by
     apply Subtype.ext; dsimp only
-    have hr : f.1.newRows.length = S.newRows.length := by
-      rw [← f.1.length_newRows_shape, f.2]
-    have hc : f.1.newCols.length = S.newCols.length := by
-      rw [← f.1.length_newCols_shape, f.2]
-    refine Eq.trans (fill_congr f.2.symm ?_ ?_ _ _ _ _) (fill_newRows_newCols f.1)
+    have hr : f.val.newRows.length = S.newRows.length := by
+      rw [← f.val.length_newRows_shape, f.property]
+    have hc : f.val.newCols.length = S.newCols.length := by
+      rw [← f.val.length_newCols_shape, f.property]
+    refine Eq.trans (fill_congr f.property.symm ?_ ?_ _ _ _ _) (fill_newRows_newCols f.val)
     · refine List.ext_getElem (by simp [hr]) fun i hi _ ↦ by rw [List.getElem_ofFn]
     · refine List.ext_getElem (by simp [hc]) fun i hi _ ↦ by rw [List.getElem_ofFn]
   right_inv e := by ext i <;> simp [newRows_fill, newCols_fill]

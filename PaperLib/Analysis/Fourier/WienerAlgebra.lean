@@ -3,6 +3,7 @@ module
 public import TauCeti.Analysis.Sobolev.Circle.Basic
 
 import Mathlib.Analysis.CStarAlgebra.GelfandDuality
+import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Normed.Lp.Basic
@@ -40,6 +41,18 @@ explicit separating witnesses on `UnitAddCircle`.
   `AddCircle.spectrum_eq_range_fourierSynthesis`, `AddCircle.wienerSubalgebra_isUnit_iff`,
   `AddCircle.HasAbsSummableFourier.inv`, `AddCircle.unitHalfStep`: Wiener's $1/f$ Tauberian
   invertibility theorem and separating witnesses on `UnitAddCircle`.
+* `DiscreteConvolution.AddLpOneAlgebra.ofConv_unit_inv_im_eq_zero`,
+  `DiscreteConvolution.AddLpOneAlgebra.ofConv_im_eq_zero_of_mul_eq_one`: preservation of real
+  coordinates under inversion in `AddLpOneAlgebra G`.
+* `DiscreteConvolution.AddLpOneAlgebra.angleCharAlgHom`,
+  `DiscreteConvolution.AddLpOneAlgebra.spectrum_eq_range_angleChar`,
+  `DiscreteConvolution.AddLpOneAlgebra.isUnit_iff_angleChar_ne_zero`: angle-parameterized Fourier
+  evaluation on `AddLpOneAlgebra ℤ`, its Gelfand spectrum, and Wiener's $1/f$ theorem.
+
+## References
+
+* Dmitry Treschev, *$\mu$-norm and regularity*, arXiv:2112.15078 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -410,6 +423,57 @@ instance instStarModule : StarModule ℂ (AddLpOneAlgebra G) where star_smul c a
 instance instNormedStarGroup : NormedStarGroup (AddLpOneAlgebra G) where
   norm_star_le a := le_of_eq <| (hasSum_norm (star a)).unique (hasSum_norm_involution a)
 
+private theorem memℓp_conjCoeff (a : AddLpOneAlgebra G) :
+    Memℓp (fun g : G ↦ star (a.ofConv g)) 1 := by
+  refine memℓp_gen ?_
+  simpa only [ENNReal.toReal_one, Real.rpow_one, norm_star] using summable_norm_ofConv a
+
+private def conjCoeff (a : AddLpOneAlgebra G) : AddLpOneAlgebra G :=
+  toConv ⟨fun g ↦ star (a.ofConv g), by exact memℓp_conjCoeff a⟩
+
+private theorem ofConv_conjCoeff (a : AddLpOneAlgebra G) (g : G) :
+    (conjCoeff a).ofConv g = star (a.ofConv g) := (rfl)
+
+private theorem conjCoeff_one : conjCoeff (1 : AddLpOneAlgebra G) = 1 := by
+  ext g; rw [ofConv_conjCoeff]
+  by_cases hg : g = 0
+  · subst hg; simp
+  · simp [ofConv_one_of_ne hg]
+
+private theorem conjCoeff_mul (a b : AddLpOneAlgebra G) :
+    conjCoeff (a * b) = conjCoeff a * conjCoeff b := by
+  ext g
+  change starRingEnd ℂ (∑' h : G, a.ofConv h * b.ofConv (g - h)) =
+    ∑' h : G, star (a.ofConv h) * star (b.ofConv (g - h))
+  refine (Complex.conj_tsum _).trans (tsum_congr fun h ↦ ?_)
+  simp [RCLike.star_def]
+
+private theorem conjCoeff_eq_self_iff {a : AddLpOneAlgebra G} :
+    conjCoeff a = a ↔ ∀ g : G, (a.ofConv g).im = 0 := by
+  refine ⟨fun h g ↦ Complex.conj_eq_iff_im.mp ?_, fun h ↦ ?_⟩
+  · simpa [ofConv_conjCoeff, RCLike.star_def] using
+      congrArg (fun x : AddLpOneAlgebra G ↦ x.ofConv g) h
+  · ext g; rw [ofConv_conjCoeff, RCLike.star_def]; exact Complex.conj_eq_iff_im.mpr (h g)
+
+/-- If `a : AddLpOneAlgebra G` has real coordinates and is a unit, its inverse in
+`AddLpOneAlgebra G` also has real coordinates. -/
+theorem ofConv_unit_inv_im_eq_zero {a : AddLpOneAlgebra G}
+    (hre : ∀ g : G, (a.ofConv g).im = 0) (ha : IsUnit a) (g : G) :
+    ((↑ha.unit⁻¹ : AddLpOneAlgebra G).ofConv g).im = 0 := by
+  have ha' : conjCoeff a = a := conjCoeff_eq_self_iff.mpr hre
+  have hmul : a * conjCoeff (↑ha.unit⁻¹ : AddLpOneAlgebra G) = 1 := by
+    calc a * conjCoeff (↑ha.unit⁻¹ : AddLpOneAlgebra G)
+        = conjCoeff a * conjCoeff (↑ha.unit⁻¹ : AddLpOneAlgebra G) := by rw [ha']
+      _ = conjCoeff (a * ↑ha.unit⁻¹) := (conjCoeff_mul _ _).symm
+      _ = 1 := by rw [ha.mul_val_inv, conjCoeff_one]
+  have hinv : conjCoeff (↑ha.unit⁻¹ : AddLpOneAlgebra G) = ↑ha.unit⁻¹ := by
+    calc conjCoeff (↑ha.unit⁻¹ : AddLpOneAlgebra G)
+        = (↑ha.unit⁻¹ * a) * conjCoeff (↑ha.unit⁻¹ : AddLpOneAlgebra G) := by
+          rw [ha.val_inv_mul, one_mul]
+      _ = ↑ha.unit⁻¹ * (a * conjCoeff (↑ha.unit⁻¹ : AddLpOneAlgebra G)) := mul_assoc _ _ _
+      _ = ↑ha.unit⁻¹ := by rw [hmul, mul_one]
+  exact conjCoeff_eq_self_iff.mp hinv g
+
 end AddGroup
 
 section AddCommGroup
@@ -428,6 +492,19 @@ instance instNormedCommRing : NormedCommRing (AddLpOneAlgebra G) where
 @[simp] theorem single_mul_single (g₁ g₂ : G) (c₁ c₂ : ℂ) :
     single g₁ c₁ * single g₂ c₂ = single (g₁ + g₂) (c₁ * c₂) := by
   rw [single_mul_single_rev, add_comm]
+
+/-- If `a : AddLpOneAlgebra G` on an additive commutative group has real coordinates and
+`a * b = 1`, then `b` also has real coordinates. -/
+theorem ofConv_im_eq_zero_of_mul_eq_one {a b : AddLpOneAlgebra G}
+    (hre : ∀ g : G, (a.ofConv g).im = 0) (hab : a * b = 1) (g : G) :
+    (b.ofConv g).im = 0 := by
+  have ha : conjCoeff a = a := conjCoeff_eq_self_iff.mpr hre
+  have hmul : a * conjCoeff b = 1 := by rw [← ha, ← conjCoeff_mul, hab, conjCoeff_one]
+  have hb : conjCoeff b = b := by
+    calc conjCoeff b = (b * a) * conjCoeff b := by rw [mul_comm b a, hab, one_mul]
+      _ = b * (a * conjCoeff b) := mul_assoc _ _ _
+      _ = b := by rw [hmul, mul_one]
+  exact conjCoeff_eq_self_iff.mp hb g
 
 end AddCommGroup
 
@@ -620,7 +697,7 @@ theorem hasSum_fourierSynthesis (a : AddLpOneAlgebra ℤ) :
 /-- Pointwise unconditional convergence of Fourier synthesis at `x : AddCircle T`. -/
 theorem hasSum_fourierSynthesis_apply (a : AddLpOneAlgebra ℤ) (x : AddCircle T) :
     HasSum (fun n : ℤ ↦ a.ofConv n * fourier n x) (fourierSynthesis T a x) := by
-  simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+  simpa only [ContinuousMap.evalCLM_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     using (hasSum_fourierSynthesis (T := T) a).mapL (ContinuousMap.evalCLM ℂ x)
 
 /-- Pointwise evaluation formula `fourierSynthesis T a x = ∑' n : ℤ, a.ofConv n * fourier n x`. -/
@@ -636,10 +713,10 @@ theorem norm_fourierSynthesis_le (a : AddLpOneAlgebra ℤ) : ‖fourierSynthesis
 private def fourierCoeffCLM (n : ℤ) : C(AddCircle T, ℂ) →L[ℂ] ℂ :=
   LinearMap.mkContinuous
     { toFun f := fourierCoeff (f : AddCircle T → ℂ) n
-      map_add' f g := congrFun (fourierCoeff.add
+      map_add' f g := congrFun (fourierCoeff_add
         (f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
         (g.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))) n
-      map_smul' c f := fourierCoeff.const_smul (f : AddCircle T → ℂ) c n }
+      map_smul' c f := fourierCoeff_const_smul (f : AddCircle T → ℂ) c n }
     1 fun f ↦ by
       dsimp only [LinearMap.coe_mk, AddHom.coe_mk]; rw [one_mul, fourierCoeff]
       have hbound : ∀ᵐ x ∂haarAddCircle (T := T), ‖fourier (-n) x • f x‖ ≤ ‖f‖ :=
@@ -687,7 +764,7 @@ theorem hasAbsSummableFourier_fourierSynthesis (a : AddLpOneAlgebra ℤ) :
 /-- Fourier synthesis intertwines discrete convolution with pointwise multiplication. -/
 @[simp] theorem fourierSynthesis_mul (a b : AddLpOneAlgebra ℤ) :
     fourierSynthesis T (a * b) = fourierSynthesis T a * fourierSynthesis T b := by
-  ext x; rw [ContinuousMap.mul_apply, fourierSynthesis_apply, fourierSynthesis_apply,
+  ext x; rw [mul_apply, fourierSynthesis_apply, fourierSynthesis_apply,
     fourierSynthesis_apply]
   have ha : Summable fun m : ℤ ↦ ‖a.ofConv m * fourier m x‖ := by
     simpa [norm_mul, fourier_apply] using a.summable_norm_ofConv
@@ -735,7 +812,8 @@ private def fourierAnalysisAux {f : C(AddCircle T, ℂ)}
 private theorem fourierSynthesis_fourierAnalysisAux {f : C(AddCircle T, ℂ)}
     (hf : HasAbsSummableFourier (f : AddCircle T → ℂ)) :
     fourierSynthesis T (fourierAnalysisAux hf) = f := by
-  rw [← sub_eq_zero]; refine ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero _ fun n ↦ ?_
+  rw [← sub_eq_zero, ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero]
+  intro n
   have h1 : Integrable (fourierSynthesis T (fourierAnalysisAux hf)) haarAddCircle :=
     (fourierSynthesis T (fourierAnalysisAux hf)).continuous
       |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -743,9 +821,10 @@ private theorem fourierSynthesis_fourierAnalysisAux {f : C(AddCircle T, ℂ)}
     f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hsub : (⇑(fourierSynthesis T (fourierAnalysisAux hf) - f) : AddCircle T → ℂ) =
       ⇑(fourierSynthesis T (fourierAnalysisAux hf)) + -⇑f := by ext x; exact sub_eq_add_neg _ _
-  rw [hsub, congrFun (fourierCoeff.add h1 h2.neg) n, Pi.add_apply, fourierCoeff_fourierSynthesis]
+  rw [hsub, congrFun (AddCircle.fourierCoeff_add h1 h2.neg) n, Pi.add_apply,
+    fourierCoeff_fourierSynthesis]
   have hneg : fourierCoeff (-⇑f) n = -fourierCoeff (⇑f) n := by
-    simpa using fourierCoeff.const_smul (⇑f) (-1 : ℂ) n
+    simpa using AddCircle.fourierCoeff_const_smul (⇑f) (-1 : ℂ) n
   rw [hneg]; exact add_neg_cancel (fourierCoeff (⇑f) n)
 
 private theorem hasAbsSummableFourier_iff_mem_range (f : C(AddCircle T, ℂ)) :
@@ -787,9 +866,9 @@ variable (T) in
 synthesis, with inverse given by `fourierCoeff`. -/
 def fourierSynthesisStarAlgEquiv : AddLpOneAlgebra ℤ ≃⋆ₐ[ℂ] wienerSubalgebra T where
   toFun a := ⟨fourierSynthesis T a, hasAbsSummableFourier_fourierSynthesis a⟩
-  invFun f := fourierAnalysisAux f.2
+  invFun f := fourierAnalysisAux f.property
   left_inv a := by ext n; exact fourierCoeff_fourierSynthesis a n
-  right_inv f := Subtype.ext <| fourierSynthesis_fourierAnalysisAux f.2
+  right_inv f := Subtype.ext <| fourierSynthesis_fourierAnalysisAux f.property
   map_mul' a b := Subtype.ext <| fourierSynthesis_mul a b
   map_add' a b := Subtype.ext <| fourierSynthesis_add a b
   map_smul' c a := Subtype.ext <| fourierSynthesis_smul c a
@@ -1040,7 +1119,7 @@ theorem HasAbsSummableFourier.inv {f : C(AddCircle T, ℂ)}
     rw [hu] at hF; exact congrArg Subtype.val hF
   have hrec : (fun x : AddCircle T ↦ (f x)⁻¹) = (g : AddCircle T → ℂ) := by
     ext x; exact inv_eq_of_mul_eq_one_right (by simpa using DFunLike.congr_fun hmul x)
-  rw [hrec]; exact (↑u⁻¹ : wienerSubalgebra T).2
+  rw [hrec]; exact (↑u⁻¹ : wienerSubalgebra T).property
 
 end WienerTauberian
 end WienerAlgebra
@@ -1071,7 +1150,7 @@ theorem hasAbsSummableFourier_inv_two_add_fourier_one :
     HasAbsSummableFourier (fun x : UnitAddCircle ↦ ((2 : ℂ) + fourier 1 x)⁻¹) := by
   have hfun : (fun x : UnitAddCircle ↦ ((2 : ℂ) + fourier 1 x)⁻¹) =
       fun x : UnitAddCircle ↦ ((2 + fourier 1 : C(UnitAddCircle, ℂ)) x)⁻¹ := by
-    ext x; rw [ContinuousMap.add_apply]; rfl
+    ext x; rw [add_apply]; rfl
   rw [hfun]; exact HasAbsSummableFourier.inv
     ((mem_wienerSubalgebra_iff _).1 two_add_fourier_one_mem_wienerSubalgebra)
     two_add_fourier_one_apply_ne_zero
@@ -1163,3 +1242,124 @@ theorem not_hasAbsSummableFourier_unitHalfStep : ¬ HasAbsSummableFourier unitHa
 
 end UnitWitnesses
 end AddCircle
+
+/-! ### Angle-parameterized Fourier characters on `AddLpOneAlgebra ℤ` -/
+
+namespace DiscreteConvolution
+namespace AddLpOneAlgebra
+
+section AngleCharactersZ
+
+/-- Angle-parameterized Fourier evaluation character `AddLpOneAlgebra ℤ →ₐ[ℂ] ℂ` at `θ : ℝ`,
+defined canonically as `circleCharAlgHom (Circle.exp θ)`. -/
+def angleCharAlgHom (θ : ℝ) : AddLpOneAlgebra ℤ →ₐ[ℂ] ℂ :=
+  circleCharAlgHom (Circle.exp θ)
+
+/-- Definitional equation `angleCharAlgHom θ = circleCharAlgHom (Circle.exp θ)`. -/
+theorem angleCharAlgHom_def (θ : ℝ) :
+    angleCharAlgHom θ = circleCharAlgHom (Circle.exp θ) := (rfl)
+
+private theorem circle_exp_zpow (θ : ℝ) (k : ℤ) :
+    ((Circle.exp θ : ℂ)) ^ k = Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ)) := by
+  rw [Circle.coe_exp, ← Complex.exp_intCast_mul]; congr 1; ring
+
+/-- Pointwise evaluation formula for `angleCharAlgHom θ a`. -/
+@[grind =] theorem angleCharAlgHom_apply (θ : ℝ) (a : AddLpOneAlgebra ℤ) :
+    angleCharAlgHom θ a =
+      ∑' k : ℤ, a.ofConv k * Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ)) := by
+  rw [angleCharAlgHom_def, circleCharAlgHom_apply]
+  exact tsum_congr fun k ↦ by rw [circle_exp_zpow]
+
+/-- `angleCharAlgHom θ a` agrees with `AddCircle.fourierSynthesis (2 * π) a` at
+`(θ : AddCircle (2 * π))`. -/
+theorem angleCharAlgHom_eq_fourierSynthesis (θ : ℝ) (a : AddLpOneAlgebra ℤ) :
+    angleCharAlgHom θ a =
+      AddCircle.fourierSynthesis (2 * Real.pi) a (θ : AddCircle (2 * Real.pi)) := by
+  have _ : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  have hto : AddCircle.toCircle (θ : AddCircle (2 * Real.pi)) = Circle.exp θ := by
+    rw [AddCircle.toCircle_apply_mk, div_self Real.two_pi_pos.ne', one_mul]
+  rw [angleCharAlgHom_def, ← hto, AddCircle.circleCharAlgHom_toCircle]
+
+/-- Uniform contractivity `‖angleCharAlgHom θ a‖ ≤ ‖a‖` by the $\ell^1$ norm. -/
+theorem norm_angleCharAlgHom_le (θ : ℝ) (a : AddLpOneAlgebra ℤ) :
+    ‖angleCharAlgHom θ a‖ ≤ ‖a‖ :=
+  norm_algHom_le (angleCharAlgHom θ) a
+
+/-- For each fixed angle `θ : ℝ`, `angleCharAlgHom θ` is continuous on `AddLpOneAlgebra ℤ`. -/
+theorem continuous_angleCharAlgHom (θ : ℝ) : Continuous (angleCharAlgHom θ) :=
+  ((angleCharAlgHom θ).toLinearMap.mkContinuous 1 fun a ↦ by
+    simpa using norm_angleCharAlgHom_le θ a).continuous
+
+/-- For each `a : AddLpOneAlgebra ℤ`, `θ ↦ angleCharAlgHom θ a` is continuous on `ℝ`. -/
+theorem continuous_angleCharAlgHom_left (a : AddLpOneAlgebra ℤ) :
+    Continuous fun θ : ℝ ↦ angleCharAlgHom θ a := by
+  simp_rw [angleCharAlgHom_eq_fourierSynthesis]
+  exact (AddCircle.fourierSynthesis (2 * Real.pi) a).continuous.comp continuous_quot_mk
+
+/-- `angleCharAlgHom` is `2π`-periodic in the angle variable `θ`. -/
+@[simp] theorem angleCharAlgHom_add_two_pi (θ : ℝ) (a : AddLpOneAlgebra ℤ) :
+    angleCharAlgHom (θ + 2 * Real.pi) a = angleCharAlgHom θ a := by
+  rw [angleCharAlgHom_eq_fourierSynthesis, angleCharAlgHom_eq_fourierSynthesis]
+  simp only [QuotientAddGroup.mk_add, AddCircle.coe_period, add_zero]
+
+/-- Periodicity predicate `Function.Periodic (angleCharAlgHom · a) (2 * π)`. -/
+theorem periodic_angleCharAlgHom (a : AddLpOneAlgebra ℤ) :
+    Function.Periodic (fun θ : ℝ ↦ angleCharAlgHom θ a) (2 * Real.pi) :=
+  fun θ ↦ angleCharAlgHom_add_two_pi θ a
+
+/-- At `θ = 0`, `angleCharAlgHom 0 a` is the sum of all coordinates of `a`. -/
+theorem angleCharAlgHom_zero_apply (a : AddLpOneAlgebra ℤ) :
+    angleCharAlgHom 0 a = ∑' k : ℤ, a.ofConv k := by
+  simp [angleCharAlgHom_apply]
+
+/-- Evaluation of `angleCharAlgHom θ` on a point mass `single k c`. -/
+@[simp, grind =] theorem angleCharAlgHom_single (θ : ℝ) (k : ℤ) (c : ℂ) :
+    angleCharAlgHom θ (single k c) = c * Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ)) := by
+  rw [angleCharAlgHom_def, circleCharAlgHom_single, circle_exp_zpow]
+
+/-- Every angle character `angleCharAlgHom θ` preserves the group involution `star`. -/
+theorem angleCharAlgHom_star (θ : ℝ) (a : AddLpOneAlgebra ℤ) :
+    angleCharAlgHom θ (star a) = star (angleCharAlgHom θ a) :=
+  circleCharAlgHom_star (Circle.exp θ) a
+
+/-- Extensionality for `AddLpOneAlgebra ℤ` by angle-parameterized Fourier evaluation. -/
+theorem ext_angleCharAlgHom {a b : AddLpOneAlgebra ℤ}
+    (h : ∀ θ : ℝ, angleCharAlgHom θ a = angleCharAlgHom θ b) : a = b := by
+  have _ : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  have hsyn : AddCircle.fourierSynthesis (2 * Real.pi) a =
+      AddCircle.fourierSynthesis (2 * Real.pi) b := by
+    ext x
+    induction x using QuotientAddGroup.induction_on with
+    | _ θ => rw [← angleCharAlgHom_eq_fourierSynthesis, ← angleCharAlgHom_eq_fourierSynthesis, h θ]
+  ext n
+  rw [← AddCircle.fourierCoeff_fourierSynthesis (T := 2 * Real.pi) a n,
+    ← AddCircle.fourierCoeff_fourierSynthesis (T := 2 * Real.pi) b n, hsyn]
+
+/-- The Gelfand spectrum of `a : AddLpOneAlgebra ℤ` over `ℂ` equals the range of
+`θ ↦ angleCharAlgHom θ a` on `ℝ`. -/
+theorem spectrum_eq_range_angleChar (a : AddLpOneAlgebra ℤ) :
+    spectrum ℂ a = Set.range (fun θ : ℝ ↦ angleCharAlgHom θ a) := by
+  have _ : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  rw [AddCircle.spectrum_eq_range_fourierSynthesis (2 * Real.pi) a]
+  ext z
+  simp only [Set.mem_range]
+  refine ⟨?_, fun ⟨θ, hθ⟩ ↦ ⟨(θ : AddCircle (2 * Real.pi)),
+    (angleCharAlgHom_eq_fourierSynthesis θ a).symm.trans hθ⟩⟩
+  rintro ⟨x, rfl⟩
+  induction x using QuotientAddGroup.induction_on with
+  | _ θ => exact ⟨θ, angleCharAlgHom_eq_fourierSynthesis θ a⟩
+
+/-- **Wiener's $1/f$ theorem (angle form)**: `a : AddLpOneAlgebra ℤ` is a unit if and only if
+`angleCharAlgHom θ a` vanishes nowhere on `ℝ`. -/
+theorem isUnit_iff_angleChar_ne_zero (a : AddLpOneAlgebra ℤ) :
+    IsUnit a ↔ ∀ θ : ℝ, angleCharAlgHom θ a ≠ 0 := by
+  have _ : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  rw [AddCircle.isUnit_iff_forall_fourierSynthesis_ne_zero (2 * Real.pi)]
+  refine ⟨fun h θ ↦ by rw [angleCharAlgHom_eq_fourierSynthesis]; exact h _, fun h x ↦ ?_⟩
+  induction x using QuotientAddGroup.induction_on with
+  | _ θ => rw [← angleCharAlgHom_eq_fourierSynthesis]; exact h θ
+
+end AngleCharactersZ
+end AddLpOneAlgebra
+end DiscreteConvolution
+

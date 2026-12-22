@@ -155,10 +155,10 @@ private theorem sq_frobenius_sub_starProjection_eq_two_mul_sq_sinThetaFrobenius
   -- and compare `tr(P_V P_W) = ∑ i, ∑ j, ‖⟪u i, v j⟫‖^2` using orthonormal frames for `V` and `W`.
   obtain ⟨fV, hfV⟩ := frameSpan_toFullRankFrame_surjective V
   obtain ⟨fW, hfW⟩ := frameSpan_toFullRankFrame_surjective W
-  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.1 i)
-  let v : Fin r → EuclideanSpace 𝕜 (Fin N) := fun j ↦ WithLp.toLp 2 (fW.1 j)
-  have hu : Orthonormal 𝕜 u := fV.2
-  have hv : Orthonormal 𝕜 v := fW.2
+  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.val i)
+  let v : Fin r → EuclideanSpace 𝕜 (Fin N) := fun j ↦ WithLp.toLp 2 (fW.val j)
+  have hu : Orthonormal 𝕜 u := fV.property
+  have hv : Orthonormal 𝕜 v := fW.property
   have hVspan : Submodule.span 𝕜 (Set.range u) = V.toEuclidean := by
     rw [← hfV, toEuclidean_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
   have hWspan : Submodule.span 𝕜 (Set.range v) = W.toEuclidean := by
@@ -334,13 +334,13 @@ theorem conjTranspose_mul_self_mul_unitary {U : Matrix (Fin N) (Fin r) 𝕜} (hU
     (Q : Matrix.unitaryGroup (Fin r) 𝕜) :
     (U * (Q : Matrix (Fin r) (Fin r) 𝕜))ᴴ * (U * (Q : Matrix (Fin r) (Fin r) 𝕜)) = 1 := by
   rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Uᴴ U, hU, Matrix.one_mul]
-  simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.1 Q.2
+  simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.1 Q.property
 
 /-- Right multiplication by `Q ∈ U(r)` preserves the projector `U * Uᴴ`. -/
 theorem proj_mul_unitary (U : Matrix (Fin N) (Fin r) 𝕜) (Q : Matrix.unitaryGroup (Fin r) 𝕜) :
     (U * (Q : Matrix (Fin r) (Fin r) 𝕜)) * (U * (Q : Matrix (Fin r) (Fin r) 𝕜))ᴴ = U * Uᴴ := by
   have hQ : (Q : Matrix (Fin r) (Fin r) 𝕜) * (Q : Matrix (Fin r) (Fin r) 𝕜)ᴴ = 1 := by
-    simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff.1 Q.2
+    simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff.1 Q.property
   rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (Q : Matrix (Fin r) (Fin r) 𝕜),
     hQ, Matrix.one_mul]
 
@@ -489,14 +489,14 @@ theorem chordalDist_le_sqrt_rank (V W : finiteGrassmannian 𝕜 r N) :
     chordalDist V W ≤ √(r : ℝ) := by
   obtain ⟨fV, hfV⟩ := frameSpan_toFullRankFrame_surjective V
   obtain ⟨fW, hfW⟩ := frameSpan_toFullRankFrame_surjective W
-  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.1 i)
-  let v : Fin r → EuclideanSpace 𝕜 (Fin N) := fun j ↦ WithLp.toLp 2 (fW.1 j)
+  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.val i)
+  let v : Fin r → EuclideanSpace 𝕜 (Fin N) := fun j ↦ WithLp.toLp 2 (fW.val j)
   have hVspan : Submodule.span 𝕜 (Set.range u) = V.toEuclidean := by
     rw [← hfV, toEuclidean_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
   have hWspan : Submodule.span 𝕜 (Set.range v) = W.toEuclidean := by
     rw [← hfW, toEuclidean_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
   refine Real.le_sqrt_of_sq_le ?_
-  rw [sq_chordalDist_eq_rank_sub_sum_norm_inner_sq fV.2 fW.2 hVspan hWspan]
+  rw [sq_chordalDist_eq_rank_sub_sum_norm_inner_sq fV.property fW.property hVspan hWspan]
   have hnn : 0 ≤ ∑ i : Fin r, ∑ j : Fin r, ‖⟪u i, v j⟫_𝕜‖ ^ 2 :=
     Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   linarith
@@ -507,15 +507,15 @@ theorem chordalDist_eq_sqrt_rank_iff {V W : finiteGrassmannian 𝕜 r N} :
     chordalDist V W = √(r : ℝ) ↔ V.toEuclidean ≤ W.toEuclideanᗮ := by
   obtain ⟨fV, hfV⟩ := frameSpan_toFullRankFrame_surjective V
   obtain ⟨fW, hfW⟩ := frameSpan_toFullRankFrame_surjective W
-  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.1 i)
-  let v : Fin r → EuclideanSpace 𝕜 (Fin N) := fun j ↦ WithLp.toLp 2 (fW.1 j)
+  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.val i)
+  let v : Fin r → EuclideanSpace 𝕜 (Fin N) := fun j ↦ WithLp.toLp 2 (fW.val j)
   have hVspan : Submodule.span 𝕜 (Set.range u) = V.toEuclidean := by
     rw [← hfV, toEuclidean_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
   have hWspan : Submodule.span 𝕜 (Set.range v) = W.toEuclidean := by
     rw [← hfW, toEuclidean_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
   rw [← sq_eq_sq₀ (chordalDist_nonneg V W) (Real.sqrt_nonneg _),
     Real.sq_sqrt (Nat.cast_nonneg r),
-    sq_chordalDist_eq_rank_sub_sum_norm_inner_sq fV.2 fW.2 hVspan hWspan,
+    sq_chordalDist_eq_rank_sub_sum_norm_inner_sq fV.property fW.property hVspan hWspan,
     sub_eq_self,
     Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
   constructor
@@ -543,7 +543,7 @@ theorem chordalDist_eq_sqrt_rank_iff {V W : finiteGrassmannian 𝕜 r N} :
     have hvu : ⟪v j, u i⟫_𝕜 = 0 :=
       (Submodule.mem_orthogonal W.toEuclidean (u i)).1 (h hui) (v j) hvj
     have huv : ⟪u i, v j⟫_𝕜 = 0 := by rw [← inner_conj_symm, hvu, map_zero]
-    rw [show ⟪WithLp.toLp 2 (fV.1 i), WithLp.toLp 2 (fW.1 j)⟫_𝕜 = 0 from huv,
+    rw [show ⟪WithLp.toLp 2 (fV.val i), WithLp.toLp 2 (fW.val j)⟫_𝕜 = 0 from huv,
       norm_zero, zero_pow two_ne_zero]
 
 /-- Elementwise orthogonal characterization of attaining the maximum chordal distance `√r`. -/
@@ -797,10 +797,10 @@ preserves `chordalDist` on `finiteGrassmannian 𝕜 r N`. -/
     chordalDist (mapLinearIsometry L V) (mapLinearIsometry L W) = chordalDist V W := by
   obtain ⟨fV, hfV⟩ := frameSpan_toFullRankFrame_surjective V
   obtain ⟨fW, hfW⟩ := frameSpan_toFullRankFrame_surjective W
-  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.1 i)
-  let v : Fin r → EuclideanSpace 𝕜 (Fin N) := fun j ↦ WithLp.toLp 2 (fW.1 j)
-  have hu : Orthonormal 𝕜 u := fV.2
-  have hv : Orthonormal 𝕜 v := fW.2
+  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.val i)
+  let v : Fin r → EuclideanSpace 𝕜 (Fin N) := fun j ↦ WithLp.toLp 2 (fW.val j)
+  have hu : Orthonormal 𝕜 u := fV.property
+  have hv : Orthonormal 𝕜 v := fW.property
   have hLu : Orthonormal 𝕜 (L ∘ u) := by
     rw [orthonormal_iff_ite]
     intro i j
@@ -914,7 +914,7 @@ private theorem finrank_topLeftSingularSubmodule
           Set.Ici (Z.singularValues (ρ - 1) ^ 2)} = {i : Fin N | (i : ℕ) < ρ} := by
         ext i
         simp only [Set.mem_ofPred_eq, Set.mem_Ici,
-          ← Z.sq_singularValues_eq_eigenvalues_self_comp_adjoint hdimN i.2]
+          ← Z.sq_singularValues_eq_eigenvalues_self_comp_adjoint hdimN i.isLt]
         constructor
         · intro hi
           by_contra hge
@@ -994,7 +994,7 @@ theorem toEuclidean_topLeftSingularSubspace
       congr 1
       ext i
       simp only [Set.mem_ofPred_eq, Set.mem_Ici,
-        ← Z.sq_singularValues_eq_eigenvalues_self_comp_adjoint hdimN i.2]
+        ← Z.sq_singularValues_eq_eigenvalues_self_comp_adjoint hdimN i.isLt]
       have hstrict : Z.singularValues ρ < Z.singularValues (ρ - 1) := hgap.2 hρpos hρlt
       constructor
       · intro hi
@@ -1046,7 +1046,7 @@ theorem topLeftSingularSubspace_eq_of_orthonormal_eigenvectors
       rintro _ ⟨i, rfl⟩
       have hle : Z.singularValues (ρ - 1) ^ 2 ≤ Z.singularValues i ^ 2 :=
         pow_le_pow_left₀ (Z.singularValues_nonneg _)
-          (Z.singularValues_antitone (Nat.le_sub_one_of_lt i.2)) 2
+          (Z.singularValues_antitone (Nat.le_sub_one_of_lt i.isLt)) 2
       rw [LinearMap.leftSingularSubspace_eq_pointSpectralSubspace]
       exact Module.End.eigenspace_le_pointSpectralSubspace hle
         (Module.End.mem_eigenspace_iff.2 (heig i))
@@ -1057,7 +1057,7 @@ theorem hasTopLeftSingularGap_pos_smul
     (hgap : HasTopLeftSingularGap Z ρ) {c : ℝ} (hc : 0 < c) :
     HasTopLeftSingularGap (((c : 𝕜)) • Z) ρ := by
   refine ⟨hgap.1, fun h0 hN ↦ ?_⟩
-  rw [LinearMap.singularValues_smul, Finsupp.smul_apply, Finsupp.smul_apply,
+  rw [LinearMap.singularValues_smul, smul_apply, smul_apply,
     RCLike.norm_ofReal, abs_of_pos hc, smul_eq_mul, smul_eq_mul]
   exact mul_lt_mul_of_pos_left (hgap.2 h0 hN) hc
 
@@ -1089,7 +1089,7 @@ theorem topLeftSingularSubspace_pos_smul
           RCLike.ofReal_mul]
       have hsv : (((c : 𝕜)) • Z).singularValues (ρ - 1) ^ 2 =
           c ^ 2 * Z.singularValues (ρ - 1) ^ 2 := by
-        rw [LinearMap.singularValues_smul, Finsupp.smul_apply, RCLike.norm_ofReal,
+        rw [LinearMap.singularValues_smul, smul_apply, RCLike.norm_ofReal,
           abs_of_pos hc, smul_eq_mul, mul_pow]
       rw [hgram, hsv]
       have hc2 : (0 : ℝ) < c ^ 2 := pow_pos hc 2
@@ -1203,9 +1203,9 @@ theorem topLeftSingularSubspace_linearIsometry_comp
               Set.Ici (Z.singularValues (ρ - 1) ^ 2)} = Set.univ := by
             ext i
             simp only [Set.mem_ofPred_eq, Set.mem_Ici, Set.mem_univ, iff_true,
-              ← Z.sq_singularValues_eq_eigenvalues_self_comp_adjoint hdimN i.2]
+              ← Z.sq_singularValues_eq_eigenvalues_self_comp_adjoint hdimN i.isLt]
             exact pow_le_pow_left₀ (Z.singularValues_nonneg _)
-              (Z.singularValues_antitone (Nat.le_sub_one_of_lt (hEq.symm ▸ i.2))) 2
+              (Z.singularValues_antitone (Nat.le_sub_one_of_lt (hEq.symm ▸ i.isLt))) 2
           rw [hall, Set.ncard_univ, Nat.card_eq_fintype_card, Fintype.card_fin, hdimN]
         rw [htop_eq]
         exact Module.End.map_pointSpectralSubspace_le_of_comp_eq ι.toLinearMap hintertwine _

@@ -6,7 +6,7 @@ import PaperLib.Dynamics.Flow.Fenichel.CenterStableManifold
 import PaperLib.Dynamics.Flow.Fenichel.CutoffFlowBuild
 import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Topology.MetricSpace.Contracting
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 /-!
 # Proof of Fenichel's Local Critical-Manifold Persistence Theorem
@@ -361,8 +361,8 @@ private lemma exists_centerManifold_graph {F : E → E} {M₀ K₀ : Set E}
       have hshift_sub : (fun w ↦ x + w) '' Cx ⊆ U := by
         rintro _ ⟨w, hw, rfl⟩
         exact htube_sub_U (hfiber_mem x hx w hw.1 (by linarith [hw.2, hrw_pos])).1
-      have hlip := huv_lip hshift_conv hshift_sub (x + w₁.1) ⟨w₁.1, w₁.2, rfl⟩
-        (x + w₂.1) ⟨w₂.1, w₂.2, rfl⟩
+      have hlip := huv_lip hshift_conv hshift_sub (x + w₁.val) ⟨w₁.val, w₁.property, rfl⟩
+        (x + w₂.val) ⟨w₂.val, w₂.property, rfl⟩
       simpa only [Subtype.dist_eq, dist_eq_norm, add_sub_add_left_eq_sub, NNReal.coe_div,
         NNReal.coe_one, NNReal.coe_ofNat, MapsTo.val_restrict_apply] using hlip
     have h0_mem : (0 : E) ∈ Cx := ⟨map_zero _, by rw [norm_zero]; linarith [hrw_pos]⟩
@@ -883,24 +883,25 @@ theorem fenichel_criticalManifold_localPersistence_proof
   have hK'_V : K' ⊆ T.V := by
     rintro _ ⟨x, hx, rfl⟩
     exact (hf_ret x (hKMU₁ hx)).1
-  have hinv_mem : ∀ z : K', T.π z.1 ∈ K := fun z ↦ by
-    rcases z.2 with ⟨x, hx, hfx⟩
+  have hinv_mem : ∀ z : K', T.π z.val ∈ K := fun z ↦ by
+    rcases z.property with ⟨x, hx, hfx⟩
     rw [← hfx, (hf_ret x (hKMU₁ hx)).2]
     exact hx
   let e : K ≃ₜ K' :=
-    { toFun := fun x ↦ ⟨f x.1, ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun z ↦ ⟨T.π z.1, hinv_mem z⟩
-      left_inv := fun x ↦ Subtype.ext ((hf_ret x.1 (hKMU₁ x.2)).2)
+    { toFun := fun x ↦ ⟨f x.val, ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun z ↦ ⟨T.π z.val, hinv_mem z⟩
+      left_inv := fun x ↦ Subtype.ext ((hf_ret x.val (hKMU₁ x.property)).2)
       right_inv := fun z ↦ Subtype.ext (by
-        rcases z.2 with ⟨x, hx, hfx⟩
+        rcases z.property with ⟨x, hx, hfx⟩
         dsimp only
         rw [← hfx, (hf_ret x (hKMU₁ hx)).2])
       continuous_toFun :=
-        (hf_cd.continuousOn.comp_continuous continuous_subtype_val fun x ↦ hK_amb x.2).subtype_mk
-          (fun x ↦ ⟨x.1, x.2, rfl⟩)
+        (hf_cd.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ hK_amb
+            x.property).subtype_mk
+          (fun x ↦ ⟨x.val, x.property, rfl⟩)
       continuous_invFun :=
-        (T.contDiff_π.continuousOn.comp_continuous continuous_subtype_val
-          fun z ↦ hK'_V z.2).subtype_mk hinv_mem }
+        (T.contDiff_π.continuousOn.comp_continuous continuous_subtypeVal
+          fun z ↦ hK'_V z.property).subtype_mk hinv_mem }
   let Φ : _root_.Dynamics.SubspaceCkDiffeomorph r K K' :=
     _root_.Dynamics.SubspaceCkDiffeomorph.ofContDiffOn e hU_amb_open hK_amb T.isOpen_V hK'_V
       hf_cd T.contDiff_π (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)

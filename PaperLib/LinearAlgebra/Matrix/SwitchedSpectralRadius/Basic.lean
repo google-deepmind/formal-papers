@@ -57,6 +57,12 @@ and finite switching alphabets:
   `Matrix.isAbsolutelyStable_iff_switchedJointSpectralRadius_lt_one`,
   `Matrix.IsAbsolutelyStable.generalizedSpectralRadius_lt_one`,
   `Matrix.finTwoContractingPair`, `Matrix.finTwoNilpotentSwitchPair`.
+
+## References
+
+* Xiongping Dai, Yu Huang, Mingqing Xiao, *Stability Criteria via Common Non-strict Lyapunov
+  Matrix for Discrete-time Linear Switched Systems*, arXiv:1108.0239 (2011) (source licensed
+  under CC BY 3.0).
 -/
 
 public section

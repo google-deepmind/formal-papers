@@ -59,6 +59,9 @@ under standard Lean axioms:
   Applied Mathematics 60, Marcel Dekker, 1980.
 * S. Kakutani, *Topological properties of extreme points of convex sets*, Duke Math. J. 9 (1943),
   21–27.
+* Anjali Jaiswal, D. Bahuguna, *Study of fractional evolution equations involving Hilfer
+  fractional derivative of order $1<\gamma<2$ and type $0 \leq \delta \leq 1$*, arXiv:1907.11470
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

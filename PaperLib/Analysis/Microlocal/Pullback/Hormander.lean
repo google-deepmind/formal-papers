@@ -28,6 +28,11 @@ map $f : \Omega_1 \to \Omega_2$ satisfying the wavefront transversality conditio
 * `Distribution.restrictCLM_pullback`, `Distribution.dsupport_pullback_subset`,
   `Distribution.inter_dsupport_pullback_subset`, `Distribution.pullback_ofFun_contDiffOn`:
   open restriction, support bound, and compatibility with smooth functions.
+
+## References
+
+* Brian Sherson, *Wavefront sets of convolutions of distributions with (weighted) line integral
+  distributions*, arXiv:1507.06704 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +62,7 @@ private lemma integrable_mul_fourierChar_inner {U : Opens E₁} {f : E₁ → E�
   refine continuous_iff_continuousAt.mpr fun x₀ ↦ ?_
   by_cases hx₀ : x₀ ∈ Ω₁
   · exact φ.continuous.continuousAt.mul
-      ((continuous_subtype_val.comp Real.continuous_fourierChar).continuousAt.comp
+      ((continuous_subtypeVal.comp Real.continuous_fourierChar).continuousAt.comp
         ((hf.continuousOn.continuousAt (Ω₁.isOpen.mem_nhds hx₀)).inner continuousAt_const))
   · refine (continuousAt_const (y := (0 : ℂ))).congr_of_eventuallyEq ?_
     filter_upwards [(isClosed_tsupport φ).isOpen_compl.mem_nhds
@@ -79,7 +84,7 @@ lemma exists_local_pullback_data {f : E₁ → E₂} (hf : ContDiffOn ℝ ∞ f 
   have hSf_cpt : IsCompact S_f := (isCompact_sphere (0 : E₂) 1).of_isClosed_subset
     (isClosed_sphere.inter (isClosed_eq ((fderiv ℝ f x₀)†).continuous continuous_const))
     fun _ h ↦ h.1
-  have hlocal : ∀ η : S_f, ∃ U ∈ 𝓝 (f x₀), ∃ Γ : Set E₂, IsOpen Γ ∧ η.1 ∈ Γ ∧
+  have hlocal : ∀ η : S_f, ∃ U ∈ 𝓝 (f x₀), ∃ Γ : Set E₂, IsOpen Γ ∧ η.val ∈ Γ ∧
       (∀ t : ℝ, 0 < t → ∀ ζ ∈ Γ, t • ζ ∈ Γ) ∧
       ∀ ψ : 𝓓(Ω₂, ℂ), tsupport ψ ⊆ U →
         ∀ N : ℕ, ∃ C, ∀ ζ ∈ Γ, (1 + ‖ζ‖) ^ N * ‖T.localFourier ψ ζ‖ ≤ C := fun ⟨η, h1, h2⟩ ↦ by
@@ -140,10 +145,10 @@ lemma exists_local_pullback_data {f : E₁ → E₂} (hf : ContDiffOn ℝ ∞ f 
   let C₀' := max 0 C₀
   have hC₀' : 0 ≤ C₀' := le_max_left _ _
   have h_each : ∀ i : s, ∃ C : ℝ, 0 ≤ C ∧
-      ∀ η ∈ Γ_η i.1, (1 + ‖η‖) ^ P * ‖T.localFourier χ₂ η‖ ≤ C := fun i ↦ by
-    obtain ⟨C, hC⟩ := hΓ_decay i.1 χ₂ ((tsupport_comp_subset Complex.ofReal_zero χ₂_r).trans
+      ∀ η ∈ Γ_η i.val, (1 + ‖η‖) ^ P * ‖T.localFourier χ₂ η‖ ≤ C := fun i ↦ by
+    obtain ⟨C, hC⟩ := hΓ_decay i.val χ₂ ((tsupport_comp_subset Complex.ofReal_zero χ₂_r).trans
       (hχ₂_sub.trans (inter_subset_right.trans
-        ((biInter_subset_of_mem i.2).trans interior_subset)))) P
+        ((biInter_subset_of_mem i.property).trans interior_subset)))) P
     exact ⟨max 0 C, le_max_left _ _, fun η hη ↦ (hC η hη).trans (le_max_right _ _)⟩
   choose C_i hC_i0 hC_i using h_each
   let C_Γ := ∑ i : s, C_i i
@@ -243,7 +248,7 @@ lemma exists_local_pullback_data {f : E₁ → E₂} (hf : ContDiffOn ℝ ∞ f 
           (φ.continuous.integrable_of_hasCompactSupport φ.hasCompactSupport |>.norm)
           (Eventually.of_forall fun x ↦ by
             by_cases hx : x ∈ Ω₁
-            · exact continuousAt_const.mul ((continuous_subtype_val.comp
+            · exact continuousAt_const.mul ((continuous_subtypeVal.comp
                 Real.continuous_fourierChar).continuousAt.comp
                   (continuousAt_const.inner continuousAt_id))
             · simp [image_eq_zero_of_notMem_tsupport fun hm ↦ hx (hU_sub (φ.tsupport_subset hm)),
@@ -432,7 +437,7 @@ private lemma existsUnique_pullback_gluing {f : E₁ → E₂} (hf : ContDiffOn 
       Tendsto (fun n : ℕ ↦
         ∫ x : E₁, φ x * T.translatePairing (bumpTestFunction (stdBump n)) (f x))
         atTop (𝓝 (S.complexPairing φ)) := by
-  let cover := fun p : {x : E₁ // x ∈ Ω₁} ↦ exists_local_pullback_data hf hf_maps T hdisj p.2
+  let cover := fun p : {x : E₁ // x ∈ Ω₁} ↦ exists_local_pullback_data hf hf_maps T hdisj p.property
   let U : {x : E₁ // x ∈ Ω₁} → Opens E₁ := fun p ↦ (cover p).choose
   let χ₂ : {x : E₁ // x ∈ Ω₁} → 𝓓(Ω₂, ℂ) := fun p ↦ (cover p).choose_spec.choose
   let W₂ : {x : E₁ // x ∈ Ω₁} → Set E₂ := fun p ↦ (cover p).choose_spec.choose_spec.choose
@@ -557,19 +562,19 @@ theorem tendsto_complexPairing_pullback_mollifier {f : E₁ → E₂} (hf : Cont
     Tendsto (fun i ↦ ∫ x : E₁, φ x * T.translatePairing (bumpTestFunction (ρ i)) (f x)) l
       (𝓝 ((pullback hf hf_maps T hdisj).complexPairing φ)) := by
   have hcover_φ : tsupport φ ⊆ ⋃ p : {x : E₁ // x ∈ Ω₁},
-      ((exists_local_pullback_data hf hf_maps T hdisj p.2).choose : Set E₁) := fun x hx ↦
+      ((exists_local_pullback_data hf hf_maps T hdisj p.property).choose : Set E₁) := fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, φ.tsupport_subset hx⟩,
       (exists_local_pullback_data hf hf_maps T hdisj
         (φ.tsupport_subset hx)).choose_spec.choose_spec.choose_spec.1⟩
   obtain ⟨s, ψ, hψ_sub, hsum, hψ_le⟩ := φ.exists_sum_subordinate
     (fun p : {x : E₁ // x ∈ Ω₁} ↦
-      ((exists_local_pullback_data hf hf_maps T hdisj p.2).choose : Set E₁))
-    (fun p ↦ (exists_local_pullback_data hf hf_maps T hdisj p.2).choose.isOpen) hcover_φ
+      ((exists_local_pullback_data hf hf_maps T hdisj p.property).choose : Set E₁))
+    (fun p ↦ (exists_local_pullback_data hf hf_maps T hdisj p.property).choose.isOpen) hcover_φ
   have hpiece : ∀ i : s, Tendsto (fun j ↦
         ∫ x : E₁, ψ i x * T.translatePairing (bumpTestFunction (ρ j)) (f x)) l
       (𝓝 ((pullback hf hf_maps T hdisj).complexPairing (ψ i))) := by
     intro ⟨p, hp⟩
-    let d := exists_local_pullback_data hf hf_maps T hdisj p.2
+    let d := exists_local_pullback_data hf hf_maps T hdisj p.property
     let U := d.choose
     let χ₂ := d.choose_spec.choose
     let W₂ := d.choose_spec.choose_spec.choose

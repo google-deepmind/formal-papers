@@ -45,6 +45,11 @@ sphere $\widehat{\mathbb{C}} = \mathrm{OnePoint}\;\mathbb{C}$:
   `Complex.continuous_mobiusModulus`: extended modulus of a Möbius map on `OnePoint ℂ`.
 - `Complex.circle_max_log_ratPoly_le`: Jensen potential inequality for rational functions
   $Q / P$ with $\deg Q \le \deg P$ composed with a Möbius transformation.
+
+## References
+
+* Marcus Michelen, Xuan-Truong Vu, *Almost sure behavior of the zeros of iterated derivatives of
+  random polynomials*, arXiv:2307.06788 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

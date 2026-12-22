@@ -31,6 +31,11 @@ non-vacuity witnesses.
   `Dynamics.exists_nontrivial_isRegularToeplitzSubshift`,
   `Dynamics.exists_nontrivial_not_isRegularToeplitzSubshift`: non-vacuity and separation witnesses
   on `Bool`.
+
+## References
+
+* Krzysztof Frączek, Adam Kanigowski, Mariusz Lemańczyk, *Prime number theorem for regular
+  Toeplitz subshifts*, arXiv:2004.10418 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,7 +128,7 @@ theorem eq_zero_of_nsmul_eq_zero_universalOdometer {n : ℕ} (hn : 0 < n)
     {g : universalOdometer} (hg : n • g = 0) : g = 0 := by
   apply Subtype.ext
   funext k
-  change g.1 k = 0
+  change g.val k = 0
   set M : ℕ := Odometer.partialProd (fun j : ℕ ↦ j + 2) k
   have hM_pos : 0 < M := Odometer.partialProd_pos (fun j ↦ Nat.succ_pos (j + 1)) k
   set j : ℕ := n * M
@@ -135,22 +140,22 @@ theorem eq_zero_of_nsmul_eq_zero_universalOdometer {n : ℕ} (hn : 0 < n)
     omega
   have hj_dvd : n * M ∣ Odometer.partialProd (fun j : ℕ ↦ j + 2) j :=
     dvd_partialProd_universalOdometer (Nat.mul_pos hn hM_pos)
-  have hgj_zero : (n : ZMod (Odometer.partialProd (fun j : ℕ ↦ j + 2) j)) * g.1 j = 0 := by
-    have h := congrArg (fun z : universalOdometer ↦ z.1 j) hg
+  have hgj_zero : (n : ZMod (Odometer.partialProd (fun j : ℕ ↦ j + 2) j)) * g.val j = 0 := by
+    have h := congrArg (fun z : universalOdometer ↦ z.val j) hg
     simpa [AddSubgroup.coe_nsmul, nsmul_eq_mul] using h
   have hnz_j : NeZero (Odometer.partialProd (fun i : ℕ ↦ i + 2) j) :=
     ⟨(Odometer.partialProd_pos (fun i ↦ Nat.succ_pos (i + 1)) j).ne'⟩
-  have hdvd_val : Odometer.partialProd (fun i : ℕ ↦ i + 2) j ∣ n * (g.1 j).val := by
+  have hdvd_val : Odometer.partialProd (fun i : ℕ ↦ i + 2) j ∣ n * (g.val j).val := by
     rw [← ZMod.natCast_eq_zero_iff, Nat.cast_mul, ZMod.natCast_zmod_val]
     exact hgj_zero
-  have hdvd_nM : n * M ∣ n * (g.1 j).val := dvd_trans hj_dvd hdvd_val
-  have hdvd_M : M ∣ (g.1 j).val := (Nat.mul_dvd_mul_iff_left hn).mp hdvd_nM
-  have hcompat := g.2.castHom_of_le hkj
+  have hdvd_nM : n * M ∣ n * (g.val j).val := dvd_trans hj_dvd hdvd_val
+  have hdvd_M : M ∣ (g.val j).val := (Nat.mul_dvd_mul_iff_left hn).mp hdvd_nM
+  have hcompat := g.property.castHom_of_le hkj
   rw [← hcompat]
   have hcast : ZMod.castHom (Odometer.partialProd_dvd_of_le (fun i : ℕ ↦ i + 2) hkj)
-      (ZMod (Odometer.partialProd (fun j : ℕ ↦ j + 2) k)) (g.1 j) =
-      ((g.1 j).val : ZMod (Odometer.partialProd (fun j : ℕ ↦ j + 2) k)) := by
-    conv_lhs => rw [← ZMod.natCast_zmod_val (g.1 j), map_natCast]
+      (ZMod (Odometer.partialProd (fun j : ℕ ↦ j + 2) k)) (g.val j) =
+      ((g.val j).val : ZMod (Odometer.partialProd (fun j : ℕ ↦ j + 2) k)) := by
+    conv_lhs => rw [← ZMod.natCast_zmod_val (g.val j), map_natCast]
   rw [hcast, ZMod.natCast_eq_zero_iff]
   exact hdvd_M
 
@@ -537,8 +542,8 @@ private lemma exists_period_covering_range {x : ℤ → A} {p : ℕ → ℕ}
     (hp : IsPeriodStructure p) (hunion : ⋃ m : ℕ, periodicPart x (p m) = Set.univ)
     (a : ℤ) (n : ℕ) :
     ∃ m : ℕ, ∀ j < n, a + (j : ℤ) ∈ periodicPart x (p m) := by
-  have hall : ∀ j : Fin n, ∃ m : ℕ, a + (j.1 : ℤ) ∈ periodicPart x (p m) := fun j ↦ by
-    have hmem : a + (j.1 : ℤ) ∈ ⋃ m : ℕ, periodicPart x (p m) := hunion.symm ▸ mem_univ _
+  have hall : ∀ j : Fin n, ∃ m : ℕ, a + (j.val : ℤ) ∈ periodicPart x (p m) := fun j ↦ by
+    have hmem : a + (j.val : ℤ) ∈ ⋃ m : ℕ, periodicPart x (p m) := hunion.symm ▸ mem_univ _
     exact mem_iUnion.mp hmem
   choose f hf using hall
   let M : ℕ := Finset.univ.sup f

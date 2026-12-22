@@ -55,6 +55,11 @@ spaces `ι → ℝ` (verified under standard Lean axioms):
   `ODE.IsContinuousDarbouxOn.eq_exp_integral_mul`, `ODE.IsContinuousDarbouxOn.ne_zero_iff`,
   `ODE.IsContinuousDarbouxOn.first_integral`, `ODE.IsContinuousDarbouxOn.eq_mul_exp_const_sub`,
   `ODE.IsContinuousDarbouxOn.eq_mul_exp_const`
+
+## References
+
+* G. R. W. Quispel, D. I. McLaren, C. Evripidou, *Deducing properties of ODEs from their
+  discretization*, arXiv:2104.05951 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

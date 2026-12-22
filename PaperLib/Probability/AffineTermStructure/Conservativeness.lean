@@ -25,6 +25,11 @@ constructs an explicit non-conservative heavy-tailed parameter tuple
   `ProbabilityTheory.CBIParams.isConservative_deterministic`,
   `ProbabilityTheory.CBIParams.isConservative_cir`,
   `ProbabilityTheory.exists_not_isConservative_cbiParams`.
+
+## References
+
+* Michał Barski, Rafał Łochowski, *Affine term structure models driven by independent Lévy
+  processes*, arXiv:2402.07503 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

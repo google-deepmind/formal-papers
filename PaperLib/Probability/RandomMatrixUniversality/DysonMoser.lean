@@ -5,11 +5,13 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+public import TauCeti.LinearAlgebra.Matrix.OfReal
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Deterministic Analytical Pillars for Discrete-Time Dyson Brownian Motion
@@ -944,10 +946,6 @@ theorem rsThird_def {N : ℕ} (lam : Fin N → ℝ) (A : Matrix (Fin N) (Fin N) 
   rw [rsThird_def, rsThird_def, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_; rw [← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun k _ ↦ ?_; simp only [Matrix.neg_apply]; split_ifs <;> ring
-/-- Every real diagonal matrix is Hermitian. -/
-theorem isHermitian_diagonal_real {N : ℕ} (lam : Fin N → ℝ) :
-    (Matrix.diagonal lam).IsHermitian := by
-  ext i j; by_cases hij : i = j <;> simp [Matrix.conjTranspose_apply, hij, eq_comm]
 /-- Adding a real scalar multiple of a real symmetric matrix to a real diagonal matrix is
 Hermitian. -/
 theorem isHermitian_diagonal_add_smul {N : ℕ} (lam : Fin N → ℝ)
@@ -957,28 +955,10 @@ theorem isHermitian_diagonal_add_smul {N : ℕ} (lam : Fin N → ℝ)
   have hAj : A j i = A i j := by
     simpa [Matrix.conjTranspose_apply] using congrFun (congrFun hA i) j
   by_cases hij : i = j <;> simp [Matrix.conjTranspose_apply, hij, eq_comm, hAj]
-/-- Embedding a real symmetric matrix into `ℂ` via `Complex.ofReal` preserves Hermiticity. -/
-theorem tw_isHerm_map_ofReal {N : ℕ} {M : Matrix (Fin N) (Fin N) ℝ} (hM : M.IsHermitian) :
-    (M.map Complex.ofReal).IsHermitian := by
-  ext i j
-  simp only [Matrix.conjTranspose_apply, Matrix.map_apply, RCLike.star_def, Complex.conj_ofReal]
-  exact congrArg Complex.ofReal
-    (by simpa [Matrix.conjTranspose_apply] using congrFun (congrFun hM i) j)
 /-- A real symmetric matrix and `M.map Complex.ofReal` have identical sorted `eigenvalues₀`. -/
 theorem isHermitian_map_ofReal_eigenvalues₀_eq {N : ℕ} {M : Matrix (Fin N) (Fin N) ℝ}
-    (hM : M.IsHermitian) : (tw_isHerm_map_ofReal hM).eigenvalues₀ = hM.eigenvalues₀ := by
-  have hroots : (M.map Complex.ofReal).charpoly.roots = M.charpoly.roots.map Complex.ofReal := by
-    change (M.map Complex.ofRealHom).charpoly.roots = M.charpoly.roots.map Complex.ofRealHom
-    rw [Matrix.charpoly_map M Complex.ofRealHom]
-    exact hM.splits_charpoly.roots_map_of_injective Complex.ofReal_injective
-  have hre : (M.map Complex.ofReal).charpoly.roots.map Complex.re = M.charpoly.roots := by
-    rw [hroots, Multiset.map_map]; simp
-  refine List.ofFn_inj.mp ?_
-  rw [← (tw_isHerm_map_ofReal hM).sort_roots_charpoly_eq_eigenvalues₀,
-    ← hM.sort_roots_charpoly_eq_eigenvalues₀]
-  change ((M.map Complex.ofReal).charpoly.roots.map Complex.re).sort (· ≥ ·) =
-    (M.charpoly.roots.map id).sort (· ≥ ·)
-  rw [hre, Multiset.map_id]
+    (hM : M.IsHermitian) : hM.map_ofReal.eigenvalues₀ = hM.eigenvalues₀ :=
+  hM.eigenvalues₀_map_algebraMap hM.map_ofReal
 private lemma roots_charpoly_diagonal_real {N : ℕ} (lam : Fin N → ℝ) :
     (Matrix.diagonal lam).charpoly.roots = Multiset.map lam Finset.univ.val := by
   rw [Matrix.charpoly_diagonal, Finset.prod_eq_multiset_prod,
@@ -989,15 +969,15 @@ private lemma roots_charpoly_diagonal_real {N : ℕ} (lam : Fin N → ℝ) :
 /-- For antitone `lam : Fin N → ℝ`, `eigenvalues₀` of `Matrix.diagonal lam` equals `lam`. -/
 theorem eigenvalues₀_diagonal_of_antitone {N : ℕ} {lam : Fin N → ℝ} (hanti : Antitone lam)
     (i : Fin N) :
-    (isHermitian_diagonal_real lam).eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) =
+    (Matrix.isHermitian_diagonal lam).eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) =
       lam i := by
   let e : Fin (Fintype.card (Fin N)) ≃ Fin N := (Fin.castOrderIso (Fintype.card_fin N)).toEquiv
   have he_anti : Antitone (lam ∘ e) := fun a b hab ↦ hanti (by simpa [e] using hab)
   have hmap : Multiset.map (lam ∘ e) Finset.univ.val = Multiset.map lam Finset.univ.val := by
     rw [← Multiset.map_map]; congr 1; exact (Finset.map_univ_equiv e).symm ▸ rfl
   have hlist :
-      List.ofFn (isHermitian_diagonal_real lam).eigenvalues₀ = List.ofFn (lam ∘ e) := by
-    rw [← (isHermitian_diagonal_real lam).sort_roots_charpoly_eq_eigenvalues₀]
+      List.ofFn (Matrix.isHermitian_diagonal lam).eigenvalues₀ = List.ofFn (lam ∘ e) := by
+    rw [← (Matrix.isHermitian_diagonal lam).sort_roots_charpoly_eq_eigenvalues₀]
     change ((Matrix.diagonal lam).charpoly.roots.map id).sort (· ≥ ·) = List.ofFn (lam ∘ e)
     rw [Multiset.map_id, roots_charpoly_diagonal_real, ← hmap, Fin.univ_val_map,
       Multiset.coe_sort]
@@ -1016,7 +996,7 @@ theorem existsUnique_eigenvalue_of_gap {N : ℕ} {lam : Fin N → ℝ} {δ R ε 
       |μ - lam i| ≤ δ / 4 → |μ - lam i| ≤ |ε| * R) ∧
     (Antitone lam →
       |hM.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) - lam i| ≤ |ε| * R) := by
-  intro hM; let D := Matrix.diagonal lam; let hD := isHermitian_diagonal_real lam
+  intro hM; let D := Matrix.diagonal lam; let hD := Matrix.isHermitian_diagonal lam
   have hmult : Multiset.map hD.eigenvalues₀ univ.val = Multiset.map lam univ.val := by
     have h1 := hD.roots_charpoly_eq_eigenvalues₀; rw [roots_charpoly_diagonal_real] at h1
     simpa [Function.comp_def] using h1.symm
@@ -1053,11 +1033,11 @@ theorem existsUnique_eigenvalue_of_gap {N : ℕ} {lam : Fin N → ℝ} {δ R ε 
     exact if hlk : l = k₀ then by rwa [hlk] else False.elim ((hfar l hlk).not_ge hle)
 private lemma sum_subtype_eq_sum_filter {α β : Type*} [Fintype α] [AddCommMonoid β]
     (p : α → Prop) [DecidablePred p] (f : α → β) :
-    ∑ j : {x : α // p x}, f j.1 = ∑ j ∈ Finset.univ.filter p, f j :=
+    ∑ j : {x : α // p x}, f j.val = ∑ j ∈ Finset.univ.filter p, f j :=
   (sum_subtype (Finset.univ.filter p) (fun _ ↦ by simp) f).symm
 private lemma sum_subtype_ne_eq_sum_erase {α β : Type*} [Fintype α] [DecidableEq α]
     [AddCommMonoid β] (i : α) (f : α → β) :
-    ∑ j : {x : α // x ≠ i}, f j.1 = ∑ j ∈ Finset.univ.erase i, f j :=
+    ∑ j : {x : α // x ≠ i}, f j.val = ∑ j ∈ Finset.univ.erase i, f j :=
   (sum_subtype (Finset.univ.erase i) (fun _ ↦ by simp) f).symm
 private lemma sum_dite_eq_subtype {α β : Type*} [Fintype α] [AddCommMonoid β]
     (p : α → Prop) [DecidablePred p] (f : {x : α // p x} → β) :
@@ -1066,7 +1046,7 @@ private lemma sum_dite_eq_subtype {α β : Type*} [Fintype α] [AddCommMonoid β
       ∑ k ∈ Finset.univ.filter p, if hk : p k then f ⟨k, hk⟩ else 0 by
     rw [sum_filter]; exact sum_congr rfl fun k _ ↦ by split_ifs <;> simp,
     ← sum_subtype_eq_sum_filter p (fun k ↦ if hk : p k then f ⟨k, hk⟩ else 0)]
-  exact sum_congr rfl fun k _ ↦ by simp [k.2]
+  exact sum_congr rfl fun k _ ↦ by simp [k.property]
 private lemma l2_opNorm_submatrix_subtype_le {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ)
     (p : Fin N → Prop) [DecidablePred p] :
     ‖A.submatrix (Subtype.val : {j : Fin N // p j} → Fin N)
@@ -1081,9 +1061,9 @@ private lemma l2_opNorm_submatrix_subtype_le {N : ℕ} (A : Matrix (Fin N) (Fin 
     simpa only [apply_dite (· ^ 2), zero_pow two_ne_zero] using
       sum_dite_eq_subtype p (fun k ↦ x k ^ 2))
   have hmul : ∀ j : {k : Fin N // p k}, (Matrix.toEuclideanCLM (𝕜 := ℝ) B x) j =
-      (Matrix.toEuclideanCLM (𝕜 := ℝ) A xt) j.1 := fun j ↦ by
+      (Matrix.toEuclideanCLM (𝕜 := ℝ) A xt) j.val := fun j ↦ by
     simp only [Matrix.toEuclideanCLM_apply_apply, B, Matrix.submatrix_apply, xt]; symm
-    simpa only [mul_dite, mul_zero] using sum_dite_eq_subtype p (fun k ↦ A j.1 k.1 * x k)
+    simpa only [mul_dite, mul_zero] using sum_dite_eq_subtype p (fun k ↦ A j.val k.val * x k)
   have hBx_le : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) B x‖ ≤
       ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A xt‖ :=
     (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by
@@ -1094,14 +1074,14 @@ private lemma l2_opNorm_submatrix_subtype_le {N : ℕ} (A : Matrix (Fin N) (Fin 
     (by rw [Matrix.l2_opNorm_toEuclideanCLM, hxt_norm]))
 private lemma norm_offDiag_vec_le {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ} (hA : A.IsHermitian)
     (i : Fin N) :
-    ‖(WithLp.toLp 2 (fun j : {j : Fin N // j ≠ i} ↦ A i j.1) :
+    ‖(WithLp.toLp 2 (fun j : {j : Fin N // j ≠ i} ↦ A i j.val) :
       EuclideanSpace ℝ {j : Fin N // j ≠ i})‖ ≤ ‖A‖ := by
   let e : EuclideanSpace ℝ (Fin N) := EuclideanSpace.single i 1
   have hAe : ∀ j : Fin N, (Matrix.toEuclideanCLM (𝕜 := ℝ) A e) j = A i j := fun j ↦ by
     simp only [Matrix.toEuclideanCLM_apply_apply, e, EuclideanSpace.single, PiLp.single_apply,
       mul_ite, mul_one, mul_zero, sum_ite_eq', Finset.mem_univ, ↓reduceIte]
     simpa [Matrix.conjTranspose_apply] using (congrFun (congrFun hA j) i).symm
-  have hle : ‖(WithLp.toLp 2 (fun j : {j : Fin N // j ≠ i} ↦ A i j.1) :
+  have hle : ‖(WithLp.toLp 2 (fun j : {j : Fin N // j ≠ i} ↦ A i j.val) :
       EuclideanSpace ℝ {j : Fin N // j ≠ i})‖ ≤
       ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A e‖ :=
     (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by
@@ -1140,7 +1120,7 @@ private lemma abs_dotProduct_mulVec_le {ι : Type*} [Fintype ι] [DecidableEq ι
 private lemma abs_quad_offDiag_le {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ} (hA : A.IsHermitian)
     {R : ℝ} (hAR : ‖A‖ ≤ R) (i : Fin N)
     (M : Matrix {j : Fin N // j ≠ i} {j : Fin N // j ≠ i} ℝ) :
-    |dotProduct (fun j : {j // j ≠ i} ↦ A i j.1) (M *ᵥ (fun j ↦ A i j.1))| ≤
+    |dotProduct (fun j : {j // j ≠ i} ↦ A i j.val) (M *ᵥ (fun j ↦ A i j.val))| ≤
       ‖M‖ * R ^ 2 :=
   (abs_dotProduct_mulVec_le M _).trans (mul_le_mul_of_nonneg_left
     ((sq_le_sq₀ (norm_nonneg _) (le_trans (norm_nonneg A) hAR)).mpr
@@ -1154,11 +1134,11 @@ private lemma l2_opNorm_one_le_real {ι : Type*} [Fintype ι] [DecidableEq ι] :
   exact (pi_norm_le_iff_of_nonneg zero_le_one).2 fun _ ↦ by simp
 private lemma l2_opNorm_inv_gap_diagonal {N : ℕ} {lam : Fin N → ℝ} {δ : ℝ} (hδ : 0 < δ)
     (hgap : ∀ i j : Fin N, i ≠ j → δ ≤ |lam i - lam j|) (i : Fin N) :
-    ‖(Matrix.diagonal (fun j : {j : Fin N // j ≠ i} ↦ (lam j.1 - lam i)⁻¹) :
+    ‖(Matrix.diagonal (fun j : {j : Fin N // j ≠ i} ↦ (lam j.val - lam i)⁻¹) :
       Matrix {j : Fin N // j ≠ i} {j : Fin N // j ≠ i} ℝ)‖ ≤ 1 / δ := by
   rw [Matrix.l2_opNorm_diagonal]; refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun j ↦ ?_
   rw [Real.norm_eq_abs, abs_inv, one_div]
-  exact inv_anti₀ hδ (by simpa [abs_sub_comm] using hgap i j.1 j.2.symm)
+  exact inv_anti₀ hδ (by simpa [abs_sub_comm] using hgap i j.val j.property.symm)
 private lemma l2_opNorm_submatrix_shift_le {N : ℕ} {R : ℝ} {A : Matrix (Fin N) (Fin N) ℝ}
     (hAR : ‖A‖ ≤ R) (i : Fin N) (α β : ℝ) :
     ‖α • A.submatrix (Subtype.val : {j : Fin N // j ≠ i} → Fin N)
@@ -1171,12 +1151,12 @@ private lemma l2_opNorm_submatrix_shift_le {N : ℕ} {R : ℝ} {A : Matrix (Fin 
 private lemma gap_diagonal_mul_inv {N : ℕ} {lam : Fin N → ℝ} {δ : ℝ} (hδ : 0 < δ)
     (hgap : ∀ i j : Fin N, i ≠ j → δ ≤ |lam i - lam j|) (i : Fin N) :
     let ι := {j : Fin N // j ≠ i}
-    Matrix.diagonal (fun j : ι ↦ lam j.1 - lam i) *
-      Matrix.diagonal (fun j : ι ↦ (lam j.1 - lam i)⁻¹) = 1 ∧
-    Matrix.diagonal (fun j : ι ↦ (lam j.1 - lam i)⁻¹) *
-      Matrix.diagonal (fun j : ι ↦ lam j.1 - lam i) = 1 := by
-  intro ι; have hne : ∀ j : ι, lam j.1 - lam i ≠ 0 := fun j h ↦ by
-    have := hgap j.1 i j.2; rw [h, abs_zero] at this; linarith
+    Matrix.diagonal (fun j : ι ↦ lam j.val - lam i) *
+      Matrix.diagonal (fun j : ι ↦ (lam j.val - lam i)⁻¹) = 1 ∧
+    Matrix.diagonal (fun j : ι ↦ (lam j.val - lam i)⁻¹) *
+      Matrix.diagonal (fun j : ι ↦ lam j.val - lam i) = 1 := by
+  intro ι; have hne : ∀ j : ι, lam j.val - lam i ≠ 0 := fun j h ↦ by
+    have := hgap j.val i j.property; rw [h, abs_zero] at this; linarith
   constructor <;> (ext j k; simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply,
     Matrix.one_apply]; split_ifs with hjk)
   · subst hjk; exact mul_inv_cancel₀ (hne j)
@@ -1219,9 +1199,9 @@ private lemma isUnit_sub_and_inv_norm_le {ι : Type*} [Fintype ι] [DecidableEq 
 private lemma schur_split_eq {N : ℕ} (lam : Fin N → ℝ) (A : Matrix (Fin N) (Fin N) ℝ)
     (ε μ : ℝ) (i : Fin N) :
     let ι := {j : Fin N // j ≠ i}
-    Matrix.diagonal (fun j : ι ↦ lam j.1) +
+    Matrix.diagonal (fun j : ι ↦ lam j.val) +
       ε • A.submatrix Subtype.val Subtype.val - μ • 1 =
-      Matrix.diagonal (fun j : ι ↦ lam j.1 - lam i) +
+      Matrix.diagonal (fun j : ι ↦ lam j.val - lam i) +
         (ε • A.submatrix Subtype.val Subtype.val - (μ - lam i) • 1) := by
   ext j k; simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.diagonal_apply,
     Matrix.one_apply, smul_eq_mul]; split_ifs <;> ring
@@ -1230,12 +1210,12 @@ private lemma schur_block_invertible_and_norm {N : ℕ} {lam : Fin N → ℝ} {�
     {A : Matrix (Fin N) (Fin N) ℝ} (hAR : ‖A‖ ≤ R) (hεR : |ε| * R ≤ δ / 8)
     (i : Fin N) (hμ : |μ - lam i| ≤ |ε| * R) :
     let ι := {j : Fin N // j ≠ i}
-    let S : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ lam j.1) +
+    let S : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ lam j.val) +
       ε • A.submatrix Subtype.val Subtype.val - μ • 1
     IsUnit S.det ∧ ‖S⁻¹‖ ≤ 2 / δ := by
   intro ι S
-  let S₀ : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ lam j.1 - lam i)
-  let R₀ : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ (lam j.1 - lam i)⁻¹)
+  let S₀ : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ lam j.val - lam i)
+  let R₀ : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ (lam j.val - lam i)⁻¹)
   let Δ : Matrix ι ι ℝ := ε • A.submatrix Subtype.val Subtype.val - (μ - lam i) • 1
   have hSR : S₀ * R₀ = 1 := (gap_diagonal_mul_inv hδ hgap i).1
   have hR₀ := l2_opNorm_inv_gap_diagonal hδ hgap i
@@ -1277,8 +1257,8 @@ theorem schur_complement_eigenvalue_eq {N : ℕ} {lam : Fin N → ℝ} {δ R ε 
     (hμ_eig : μ ∈ Set.range (isHermitian_diagonal_add_smul lam hA ε).eigenvalues₀)
     (hμ_close : |μ - lam i| ≤ |ε| * R) :
     let ι := {j : Fin N // j ≠ i}
-    let a : ι → ℝ := fun j ↦ A i j.1
-    let S : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ lam j.1) +
+    let a : ι → ℝ := fun j ↦ A i j.val
+    let S : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ lam j.val) +
       ε • A.submatrix Subtype.val Subtype.val - μ • 1
     μ = lam i + ε * A i i - ε ^ 2 * dotProduct a (S⁻¹ *ᵥ a) := by
   intro ι a S; let hM := isHermitian_diagonal_add_smul lam hA ε; obtain ⟨k, rfl⟩ := hμ_eig
@@ -1290,19 +1270,19 @@ theorem schur_complement_eigenvalue_eq {N : ℕ} {lam : Fin N → ℝ} {δ R ε 
     norm_num at hnorm
   have hv_eig : (Matrix.diagonal lam + ε • A) *ᵥ v = hM.eigenvalues₀ k • v := by
     simpa [hM.eigenvalues_apply_equivOfCardEq, e_idx, v] using hM.mulVec_eigenvectorBasis e_idx
-  let vperp : ι → ℝ := fun j ↦ v j.1
+  let vperp : ι → ℝ := fun j ↦ v j.val
   have hAsymm : ∀ p q, A p q = A q p := fun p q ↦ by
     simpa [Matrix.conjTranspose_apply] using (congrFun (congrFun hA p) q).symm
-  have hsum_split (f : Fin N → ℝ) : (∑ l : Fin N, f l) = f i + ∑ l : ι, f l.1 := by
+  have hsum_split (f : Fin N → ℝ) : (∑ l : Fin N, f l) = f i + ∑ l : ι, f l.val := by
     rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ i), sum_subtype_ne_eq_sum_erase i f]
   have hblock_eq : S *ᵥ vperp = -(ε * v i) • a := by
-    ext j; have hrow := congrFun hv_eig j.1
+    ext j; have hrow := congrFun hv_eig j.val
     rw [mulVec_diag_add_smul_apply, hsum_split] at hrow; dsimp only [S]
     rw [Matrix.sub_mulVec, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
       Matrix.one_mulVec, Pi.sub_apply, Pi.add_apply, Matrix.mulVec_diagonal]
     simp only [Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Matrix.submatrix_apply, a,
       vperp]
-    simp only [Pi.smul_apply, smul_eq_mul] at hrow; rw [hAsymm i j.1]; linarith
+    simp only [Pi.smul_apply, smul_eq_mul] at hrow; rw [hAsymm i j.val]; linarith
   obtain ⟨hS_det, _⟩ := schur_block_invertible_and_norm hδ hgap hAR hεR i hμ_close
   have hvperp_eq : vperp = -(ε * v i) • (S⁻¹ *ᵥ a) := by
     have := congrArg (S⁻¹ *ᵥ ·) hblock_eq
@@ -1315,24 +1295,24 @@ theorem schur_complement_eigenvalue_eq {N : ℕ} {lam : Fin N → ℝ} {δ R ε 
   have hrow_i := congrFun hv_eig i
   rw [mulVec_diag_add_smul_apply, hsum_split] at hrow_i
   simp only [Pi.smul_apply, smul_eq_mul] at hrow_i
-  rw [show (∑ l : ι, A i l.1 * v l.1) = dotProduct a vperp from rfl, hvperp_eq, dotProduct_smul,
+  rw [show (∑ l : ι, A i l.val * v l.val) = dotProduct a vperp from rfl, hvperp_eq, dotProduct_smul,
     smul_eq_mul] at hrow_i
   exact mul_right_cancel₀ hvi_ne (by linarith :
     hM.eigenvalues₀ k * v i = (lam i + ε * A i i - ε ^ 2 * dotProduct a (S⁻¹ *ᵥ a)) * v i)
 private lemma rsSecond_eq_neg_dotProduct {N : ℕ} (lam : Fin N → ℝ)
     (A : Matrix (Fin N) (Fin N) ℝ) (i : Fin N) :
     let ι := {j : Fin N // j ≠ i}
-    rsSecond lam A i = -dotProduct (fun j : ι ↦ A i j.1)
-      (Matrix.diagonal (fun j : ι ↦ (lam j.1 - lam i)⁻¹) *ᵥ (fun j : ι ↦ A i j.1)) := by
+    rsSecond lam A i = -dotProduct (fun j : ι ↦ A i j.val)
+      (Matrix.diagonal (fun j : ι ↦ (lam j.val - lam i)⁻¹) *ᵥ (fun j : ι ↦ A i j.val)) := by
   intro ι
   rw [rsSecond_def, ← sum_subtype_ne_eq_sum_erase i (fun j ↦ (A i j) ^ 2 / (lam i - lam j)),
     dotProduct, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_; simp only [Matrix.mulVec_diagonal]
-  rw [show lam j.1 - lam i = -(lam i - lam j.1) by ring, inv_neg]; ring
+  rw [show lam j.val - lam i = -(lam i - lam j.val) by ring, inv_neg]; ring
 private lemma rsThird_eq_dotProduct {N : ℕ} (lam : Fin N → ℝ) {A : Matrix (Fin N) (Fin N) ℝ}
     (hA : A.IsHermitian) (i : Fin N) :
-    let ι := {j : Fin N // j ≠ i}; let a : ι → ℝ := fun j ↦ A i j.1
-    let R₀ : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ (lam j.1 - lam i)⁻¹)
+    let ι := {j : Fin N // j ≠ i}; let a : ι → ℝ := fun j ↦ A i j.val
+    let R₀ : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ (lam j.val - lam i)⁻¹)
     let M₁ : Matrix ι ι ℝ := A.submatrix Subtype.val Subtype.val - A i i • 1
     rsThird lam A i = dotProduct a ((R₀ * M₁ * R₀) *ᵥ a) := by
   intro ι a R₀ M₁
@@ -1342,21 +1322,22 @@ private lemma rsThird_eq_dotProduct {N : ℕ} (lam : Fin N → ℝ) {A : Matrix 
     A i j * (A j k - (if j = k then A i i else 0)) * A k i /
       ((lam i - lam j) * (lam i - lam k)))]
   simp only [dotProduct]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← sum_subtype_ne_eq_sum_erase i (fun k ↦ A i j.1 *
-    (A j.1 k - (if j.1 = k then A i i else 0)) * A k i / ((lam i - lam j.1) * (lam i - lam k)))]
+  rw [← sum_subtype_ne_eq_sum_erase i (fun k ↦ A i j.val *
+    (A j.val k - (if j.val =
+        k then A i i else 0)) * A k i / ((lam i - lam j.val) * (lam i - lam k)))]
   have hrow : ((R₀ * M₁ * R₀) *ᵥ a) j =
-      ∑ k : ι, (lam j.1 - lam i)⁻¹ * (A j.1 k.1 - (if j = k then A i i else 0)) *
-        (lam k.1 - lam i)⁻¹ * a k := by
+      ∑ k : ι, (lam j.val - lam i)⁻¹ * (A j.val k.val - (if j = k then A i i else 0)) *
+        (lam k.val - lam i)⁻¹ * a k := by
     simp only [Matrix.mulVec, dotProduct, Matrix.mul_apply, R₀, M₁, Matrix.diagonal_apply,
       Matrix.sub_apply, Matrix.submatrix_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
       ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, mul_ite, mul_zero,
       Finset.sum_ite_eq']
     exact Finset.sum_congr rfl fun k _ ↦ by split_ifs <;> ring
   rw [hrow, Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hite : (if j.1 = k.1 then A i i else 0) = if j = k then A i i else 0 := by
+  have hite : (if j.val = k.val then A i i else 0) = if j = k then A i i else 0 := by
     by_cases h : j = k <;> simp [h, Subtype.coe_inj]
-  rw [hAsymm k.1, hite, show (lam i - lam j.1) * (lam i - lam k.1) =
-    (lam j.1 - lam i) * (lam k.1 - lam i) by ring, div_eq_mul_inv, mul_inv]; dsimp [a]; ring
+  rw [hAsymm k.val, hite, show (lam i - lam j.val) * (lam i - lam k.val) =
+    (lam j.val - lam i) * (lam k.val - lam i) by ring, div_eq_mul_inv, mul_inv]; dsimp [a]; ring
 /-- **Dimension-free bound on `rsSecond`**: `|rsSecond lam A i| ≤ R² / δ`. -/
 theorem abs_rsSecond_le {N : ℕ} {lam : Fin N → ℝ} {δ R : ℝ} (hδ : 0 < δ)
     (hgap : ∀ i j : Fin N, i ≠ j → δ ≤ |lam i - lam j|)
@@ -1395,14 +1376,14 @@ theorem rayleigh_schrodinger_perturbation_bound {N : ℕ} {lam : Fin N → ℝ} 
     (hμ_close : |μ - lam i| ≤ |ε| * R) :
     |μ - (lam i + ε * A i i + ε ^ 2 * rsSecond lam A i + ε ^ 3 * rsThird lam A i)| ≤
       10 * ε ^ 4 * R ^ 4 / δ ^ 3 := by
-  let ι := {j : Fin N // j ≠ i}; let a : ι → ℝ := fun j ↦ A i j.1
-  let S₀ : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ lam j.1 - lam i)
-  let R₀ : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ (lam j.1 - lam i)⁻¹)
+  let ι := {j : Fin N // j ≠ i}; let a : ι → ℝ := fun j ↦ A i j.val
+  let S₀ : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ lam j.val - lam i)
+  let R₀ : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ (lam j.val - lam i)⁻¹)
   let M₁ : Matrix ι ι ℝ := A.submatrix Subtype.val Subtype.val - A i i • 1
   let Δ₁ : Matrix ι ι ℝ := ε • M₁
   let Δ₂ : Matrix ι ι ℝ := -(μ - lam i - ε * A i i) • 1
   let Δ : Matrix ι ι ℝ := ε • A.submatrix Subtype.val Subtype.val - (μ - lam i) • 1
-  let S : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ lam j.1) +
+  let S : Matrix ι ι ℝ := Matrix.diagonal (fun j : ι ↦ lam j.val) +
     ε • A.submatrix Subtype.val Subtype.val - μ • 1
   have hschur := schur_complement_eigenvalue_eq hδ hgap hA hAR hεR i hμ_eig hμ_close
   obtain ⟨hS_det, hS_inv_norm⟩ := schur_block_invertible_and_norm hδ hgap hAR hεR i hμ_close
@@ -1480,7 +1461,7 @@ theorem rayleigh_schrodinger_eigenvalues₀_bound {N : ℕ} {lam : Fin N → ℝ
     {A : Matrix (Fin N) (Fin N) ℝ} (hA : A.IsHermitian) (hAR : ‖A‖ ≤ R)
     (hεR : |ε| * R ≤ δ / 8) (i : Fin N) :
     let hM := isHermitian_diagonal_add_smul lam hA ε
-    let hMℂ := tw_isHerm_map_ofReal hM
+    let hMℂ := hM.map_ofReal
     |hMℂ.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) -
         (lam i + ε * A i i + ε ^ 2 * rsSecond lam A i + ε ^ 3 * rsThird lam A i)| ≤
       10 * ε ^ 4 * R ^ 4 / δ ^ 3 := by

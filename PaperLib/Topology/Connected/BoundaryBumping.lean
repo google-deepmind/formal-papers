@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import PaperLib.Topology.Connected.Continuum
 
+import PaperLib.Topology.Connected.SierpinskiContinuum
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Frontier
 
@@ -84,6 +85,8 @@ This module develops two general point-set and continuum-theory toolkits inside
 * S. B. Nadler, *Continuum Theory: An Introduction*, Marcel Dekker, 1992.
 * R. Engelking, *General topology*, Sigma Series in Pure Mathematics, vol. 6,
   Heldermann Verlag, Berlin, 1989, ISBN `3885380064`, `MR1039321`.
+* Mauricio Chacón-Tirado, César Piceno, *Connectivity degrees of complements of closed sets in
+  continua*, arXiv:2403.15595 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -143,10 +146,10 @@ theorem exists_pairwiseDisjoint_isClopen_of_lt_enatCard_connectedComponents {n :
       simpa only [ENat.card_eq_coe_fintype_card, Nat.cast_lt] using hn
     let e := Fintype.equivFin (ConnectedComponents X)
     let φ : Fin (Fintype.card (ConnectedComponents X)) → Fin (n + 1) :=
-      fun k ↦ ⟨min k.1 n, Nat.lt_succ_of_le (min_le_right _ _)⟩
+      fun k ↦ ⟨min k.val n, Nat.lt_succ_of_le (min_le_right _ _)⟩
     have hφ_surj : Surjective φ := fun i ↦
-      ⟨⟨i.1, (Nat.le_of_lt_succ i.2).trans_lt hcard_lt⟩,
-        Fin.ext (min_eq_left (Nat.le_of_lt_succ i.2))⟩
+      ⟨⟨i.val, (Nat.le_of_lt_succ i.isLt).trans_lt hcard_lt⟩,
+        Fin.ext (min_eq_left (Nat.le_of_lt_succ i.isLt))⟩
     let f : X → Fin (n + 1) := fun x ↦ φ (e (ConnectedComponents.mk x))
     have hf_surj : Surjective f :=
       hφ_surj.comp (e.surjective.comp ConnectedComponents.surjective_coe)
@@ -177,7 +180,7 @@ theorem exists_pairwiseDisjoint_isOpen_cover_of_lt_enatCard_connectedComponents 
         Pairwise (Disjoint on U) ∧ ⋃ i, U i = s := by
   obtain ⟨V, hV_open, hV_ne, hV_disj, hV_union⟩ :=
     exists_pairwiseDisjoint_isOpen_of_lt_enatCard_connectedComponents hn
-  refine ⟨fun i ↦ Subtype.val '' V i, fun i ↦ hs.isOpenMap_subtype_val _ (hV_open i),
+  refine ⟨fun i ↦ Subtype.val '' V i, fun i ↦ hs.isOpenMap_subtypeVal _ (hV_open i),
     fun i ↦ (hV_ne i).image _, fun i j hij ↦ disjoint_image_of_injective Subtype.val_injective
       (hV_disj hij), ?_⟩
   rw [← image_iUnion, hV_union, image_univ, Subtype.range_coe]
@@ -202,8 +205,8 @@ theorem enatCard_connectedComponents_le_of_subset_closure {s t : Set X}
     intro i
     obtain ⟨O, hO_open, hO_eq⟩ := isOpen_induced_iff.mp (hU_open i)
     obtain ⟨y, hyU⟩ := hU_ne i
-    have hyO : y.1 ∈ O := (Set.ext_iff.mp hO_eq y).mpr hyU
-    obtain ⟨z, hzO, hzs⟩ := mem_closure_iff.mp (htcl y.2) O hO_open hyO
+    have hyO : y.val ∈ O := (Set.ext_iff.mp hO_eq y).mpr hyU
+    obtain ⟨z, hzO, hzs⟩ := mem_closure_iff.mp (htcl y.property) O hO_open hyO
     refine ⟨⟨z, hzs⟩, (Set.ext_iff.mp hO_eq ⟨z, hst hzs⟩).mp hzO⟩
   have hV_disj : Pairwise (Disjoint on V) := fun i j hij ↦ (hU_disj hij).preimage ι
   have hV_union : ⋃ i, V i = univ := by
@@ -232,9 +235,9 @@ subset `s ⊆ Y`: `ENat.card (ConnectedComponents (f ⁻¹' s)) = ENat.card (Con
 theorem enatCard_connectedComponents_preimage_eq_of_isClosedMonotoneSurjection {f : X → Y}
     (hf : IsClosedMonotoneSurjection f) (s : Set Y) :
     ENat.card (ConnectedComponents (f ⁻¹' s)) = ENat.card (ConnectedComponents s) := by
-  let g : f ⁻¹' s → s := fun x ↦ ⟨f x.1, x.2⟩
+  let g : f ⁻¹' s → s := fun x ↦ ⟨f x.val, x.property⟩
   have hg_cont : Continuous g :=
-    (hf.isMonotoneSurjection.continuous.comp continuous_subtype_val).subtype_mk _
+    (hf.isMonotoneSurjection.continuous.comp continuous_subtypeVal).subtype_mk _
   have hg_surj : Surjective g := by
     rintro ⟨y, hy⟩
     obtain ⟨x, rfl⟩ := hf.isMonotoneSurjection.surjective y
@@ -245,21 +248,21 @@ theorem enatCard_connectedComponents_preimage_eq_of_isClosedMonotoneSurjection {
       obtain ⟨x₂, rfl⟩ := ConnectedComponents.surjective_coe c₂
       change ConnectedComponents.mk (g x₁) = ConnectedComponents.mk (g x₂) at h
       rw [ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq] at h
-      have hconn_C : IsConnected (connectedComponentIn s (f x₁.1)) :=
-        isConnected_connectedComponentIn_iff.mpr x₁.2
-      have hpre_conn : IsConnected (f ⁻¹' connectedComponentIn s (f x₁.1)) :=
+      have hconn_C : IsConnected (connectedComponentIn s (f x₁.val)) :=
+        isConnected_connectedComponentIn_iff.mpr x₁.property
+      have hpre_conn : IsConnected (f ⁻¹' connectedComponentIn s (f x₁.val)) :=
         isConnected_preimage_of_isMonotoneSurjection hf.isMonotoneSurjection hf.isClosedMap hconn_C
-      have hx₁_mem : x₁.1 ∈ f ⁻¹' connectedComponentIn s (f x₁.1) :=
-        mem_connectedComponentIn x₁.2
-      have hx₂_mem : x₂.1 ∈ f ⁻¹' connectedComponentIn s (f x₁.1) := by
+      have hx₁_mem : x₁.val ∈ f ⁻¹' connectedComponentIn s (f x₁.val) :=
+        mem_connectedComponentIn x₁.property
+      have hx₂_mem : x₂.val ∈ f ⁻¹' connectedComponentIn s (f x₁.val) := by
         rw [mem_preimage, h]
-        exact mem_connectedComponentIn x₂.2
-      have hsub : f ⁻¹' connectedComponentIn s (f x₁.1) ⊆ f ⁻¹' s :=
-        preimage_mono (connectedComponentIn_subset s (f x₁.1))
-      have hmem_comp : x₂.1 ∈ connectedComponentIn (f ⁻¹' s) x₁.1 :=
+        exact mem_connectedComponentIn x₂.property
+      have hsub : f ⁻¹' connectedComponentIn s (f x₁.val) ⊆ f ⁻¹' s :=
+        preimage_mono (connectedComponentIn_subset s (f x₁.val))
+      have hmem_comp : x₂.val ∈ connectedComponentIn (f ⁻¹' s) x₁.val :=
         hpre_conn.isPreconnected.subset_connectedComponentIn hx₁_mem hsub hx₂_mem
-      exact (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq x₁.2 x₂.2).mpr
-        (connectedComponentIn_eq hmem_comp)
+      exact (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq
+        x₁.property x₂.property).mpr (connectedComponentIn_eq hmem_comp)
     · obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe c
       obtain ⟨x, rfl⟩ := hg_surj y
       exact ⟨ConnectedComponents.mk x, rfl⟩
@@ -288,7 +291,7 @@ theorem enatCard_connectedComponents_sUnion_le {B : Set X} (hB : B.Finite) {n : 
     (hBn : B.ncard ≤ n) {ℱ : Set (Set X)} (hℱ : ∀ K ∈ ℱ, IsConnected K ∧ (K ∩ B).Nonempty) :
     ENat.card (ConnectedComponents (⋃₀ ℱ)) ≤ n := by
   let g : ↥(B ∩ ⋃₀ ℱ) → ConnectedComponents (⋃₀ ℱ) :=
-    fun b ↦ ConnectedComponents.mk ⟨b.1, b.2.2⟩
+    fun b ↦ ConnectedComponents.mk ⟨b.val, b.property.2⟩
   have hg_surj : Surjective g := by
     intro c
     obtain ⟨⟨x, hx⟩, rfl⟩ := ConnectedComponents.surjective_coe c
@@ -324,8 +327,8 @@ theorem enatCard_connectedComponents_biUnion_le_of_finite {ι : Type*} {I : Set 
     {D : ι → Set X} {n : ℕ} (hIn : I.ncard ≤ n) (hD : ∀ i ∈ I, IsConnected (D i)) :
     ENat.card (ConnectedComponents (⋃ i ∈ I, D i)) ≤ n := by
   classical
-  let pick : I → X := fun i ↦ (hD i.1 i.2).nonempty.some
-  have hpick_mem : ∀ i : I, pick i ∈ D i.1 := fun i ↦ (hD i.1 i.2).nonempty.some_mem
+  let pick : I → X := fun i ↦ (hD i.val i.property).nonempty.some
+  have hpick_mem : ∀ i : I, pick i ∈ D i.val := fun i ↦ (hD i.val i.property).nonempty.some_mem
   let B : Set X := range pick
   have : Finite I := hI.to_subtype
   have hB_fin : B.Finite := finite_range pick
@@ -368,7 +371,7 @@ theorem isOpen_connectedComponentIn_of_isOpen_of_finite {s : Set X}
     [Finite (ConnectedComponents s)] (hs : IsOpen s) (x : X) :
     IsOpen (connectedComponentIn s x) := by
   have hsub := (isClopen_preimage_connectedComponentIn_of_finite (s := s) x).isOpen
-  have himg := hs.isOpenMap_subtype_val _ hsub
+  have himg := hs.isOpenMap_subtypeVal _ hsub
   rwa [Subtype.image_preimage_coe, inter_eq_right.mpr (connectedComponentIn_subset s x)] at himg
 
 /-- If `s : Set X` has finitely many connected components and `x ∈ interior s`, then
@@ -407,7 +410,7 @@ theorem ncard_inter_connectedComponentIn_eq_one_of_enatCard_eq {s B : Set X} {n 
     (hBncard : B.ncard ≤ n) (hmeet : ∀ x ∈ s, (connectedComponentIn s x ∩ B).Nonempty)
     {x : X} (hx : x ∈ s) :
     (connectedComponentIn s x ∩ B).ncard = 1 := by
-  let φ : B → ConnectedComponents s := fun b ↦ ConnectedComponents.mk ⟨b.1, hBs b.2⟩
+  let φ : B → ConnectedComponents s := fun b ↦ ConnectedComponents.mk ⟨b.val, hBs b.property⟩
   have hφ_surj : Surjective φ := by
     intro c
     obtain ⟨⟨y, hy⟩, rfl⟩ := ConnectedComponents.surjective_coe c
@@ -458,45 +461,18 @@ proper closed subset and `x ∈ E`, then the connected component of `x` in `E` m
 theorem exists_mem_connectedComponentIn_inter_frontier [CompactSpace X] [ConnectedSpace X]
     [T2Space X] {E : Set X} (hE : IsClosed E) (hE_ne : E ≠ univ) {x : X} (hx : x ∈ E) :
     (connectedComponentIn E x ∩ frontier E).Nonempty := by
-  by_contra hdisj_ne
-  have hdisj : Disjoint (connectedComponentIn E x) (frontier E) :=
-    disjoint_iff_inter_eq_empty.mpr (not_nonempty_iff_eq_empty.mp hdisj_ne)
-  have : CompactSpace E := isCompact_iff_compactSpace.mp hE.isCompact
-  let A₀ : Set E := (Subtype.val : E → X) ⁻¹' connectedComponentIn E x
-  let B₀ : Set E := (Subtype.val : E → X) ⁻¹' frontier E
-  have hA₀_eq : A₀ = connectedComponent (⟨x, hx⟩ : E) := by
-    dsimp only [A₀]
-    rw [connectedComponentIn_eq_image hx, Subtype.val_injective.preimage_image]
-  have hA₀_closed : IsClosed A₀ := hA₀_eq ▸ isClosed_connectedComponent
-  have hB₀_closed : IsClosed B₀ := isClosed_frontier.preimage continuous_subtype_val
-  have hAB₀_disj : Disjoint A₀ B₀ := hdisj.preimage Subtype.val
-  have hsat : ∀ y ∈ A₀, connectedComponent y ⊆ A₀ := fun y hy ↦ by
-    rw [hA₀_eq] at hy ⊢
-    rw [← connectedComponent_eq hy]
-  obtain ⟨K_A, K_B, hK_A, _, hK_disj, _, hA₀_K, hB₀_K⟩ :=
-    exists_isClopen_bipartition_of_saturated_isClosed hA₀_closed hB₀_closed hAB₀_disj hsat
-  let M : Set X := Subtype.val '' K_A
-  have hM_closed : IsClosed M := hE.isClosedEmbedding_subtypeVal.isClosedMap _ hK_A.isClosed
-  obtain ⟨O, hO_open, hO_eq⟩ := isOpen_induced_iff.mp hK_A.isOpen
-  have hM_eq_inter : M = O ∩ interior E := by
-    refine Subset.antisymm ?_ ?_
-    · rintro z ⟨y, hyK, rfl⟩
-      have hyO : y.1 ∈ O := (Set.ext_iff.mp hO_eq y).mpr hyK
-      have hy_not_fr : y.1 ∉ frontier E := fun hy_fr ↦
-        disjoint_left.mp hK_disj hyK (hB₀_K hy_fr)
-      have hy_int : y.1 ∈ interior E := by
-        rw [hE.frontier_eq] at hy_not_fr
-        exact by_contra fun hy_not_int ↦ hy_not_fr ⟨y.2, hy_not_int⟩
-      exact ⟨hyO, hy_int⟩
-    · rintro z ⟨hzO, hz_int⟩
-      have hzE : z ∈ E := interior_subset hz_int
-      exact ⟨⟨z, hzE⟩, (Set.ext_iff.mp hO_eq ⟨z, hzE⟩).mp hzO, rfl⟩
-  have hM_clopen : IsClopen M := ⟨hM_closed, hM_eq_inter ▸ hO_open.inter isOpen_interior⟩
-  have hM_ne : M.Nonempty := ⟨x, ⟨x, hx⟩, hA₀_K (mem_connectedComponentIn hx), rfl⟩
-  have hM_univ : M = univ := hM_clopen.eq_univ hM_ne
-  exact hE_ne (eq_univ_iff_forall.mpr fun z ↦
-    let ⟨y, _, hyz⟩ := hM_univ ▸ mem_univ z
-    hyz ▸ y.2)
+  by_cases hx_int : x ∈ interior E
+  · have hU_ne : interior E ≠ univ := fun h ↦
+      hE_ne (eq_univ_of_univ_subset (h ▸ interior_subset))
+    obtain ⟨z, hz_comp, hz_fr⟩ :=
+      boundary_bumping_connectedComponentIn isOpen_interior hU_ne hx_int
+    have hcl_sub : closure (interior E) ⊆ E := hE.closure_subset_iff.mpr interior_subset
+    have hz_frE : z ∈ frontier E := by
+      rw [isOpen_interior.frontier_eq] at hz_fr
+      rw [hE.frontier_eq]
+      exact ⟨hcl_sub hz_fr.1, hz_fr.2⟩
+    exact ⟨z, connectedComponentIn_mono x hcl_sub hz_comp, hz_frE⟩
+  · exact ⟨x, mem_connectedComponentIn hx, hE.frontier_eq.symm ▸ ⟨hx, hx_int⟩⟩
 
 /-- **Boundary Bumping Enlargement**: in a compact, connected, Hausdorff space `X`, if `A ⊆ X` is
 closed, `x ∈ A`, and `V ⊂ X` is a proper open set containing `connectedComponentIn A x`, then there
@@ -604,14 +580,14 @@ theorem exists_disjoint_isOpen_of_isClosed_component [CompactSpace X] [T2Space X
   have : CompactSpace A := isCompact_iff_compactSpace.mp hA.isCompact
   let C_sub : Set A := (Subtype.val : A → X) ⁻¹' C
   let D_sub : Set A := (Subtype.val : A → X) ⁻¹' connectedComponentIn A x
-  have hC_sub : IsClosed C_sub := hC.preimage continuous_subtype_val
-  have hD_sub : IsClosed D_sub := hA.connectedComponentIn.preimage continuous_subtype_val
+  have hC_sub : IsClosed C_sub := hC.preimage continuous_subtypeVal
+  have hD_sub : IsClosed D_sub := hA.connectedComponentIn.preimage continuous_subtypeVal
   have hCD_disj : Disjoint C_sub D_sub := by
     refine disjoint_left.mpr fun z hzC hzD ↦ hx.2 ?_
-    exact hsat z.1 hzC (connectedComponentIn_eq hzD ▸ mem_connectedComponentIn hx.1)
+    exact hsat z.val hzC (connectedComponentIn_eq hzD ▸ mem_connectedComponentIn hx.1)
   have hsat_sub : ∀ y ∈ C_sub, connectedComponent y ⊆ C_sub := fun y hy z hz ↦ by
-    apply hsat y.1 hy
-    rw [connectedComponentIn_eq_image y.2]
+    apply hsat y.val hy
+    rw [connectedComponentIn_eq_image y.property]
     exact ⟨z, hz, rfl⟩
   obtain ⟨K_A, K_B, hK_A, hK_B, hK_disj, hK_union, hCK_A, hDK_B⟩ :=
     exists_isClopen_bipartition_of_saturated_isClosed hC_sub hD_sub hCD_disj hsat_sub
@@ -645,7 +621,7 @@ theorem exists_mem_connectedComponentIn_inter_frontier_unitInterval :
     IsClosed E ∧ E ≠ univ ∧ (0 : unitInterval) ∈ E ∧
       (connectedComponentIn E 0 ∩ frontier E).Nonempty := by
   intro E
-  have hE_closed : IsClosed E := isClosed_le continuous_subtype_val continuous_const
+  have hE_closed : IsClosed E := isClosed_le continuous_subtypeVal continuous_const
   have hE_ne : E ≠ univ := fun h ↦ by
     have hmem : (1 : unitInterval) ∈ E := h ▸ mem_univ 1
     change ((1 : unitInterval) : ℝ) ≤ 1 / 2 at hmem
@@ -662,8 +638,8 @@ theorem enatCard_connectedComponents_Iio_union_Ioi_real :
   let U : Fin 2 → Set s := ![Subtype.val ⁻¹' Iio 0, Subtype.val ⁻¹' Ioi 0]
   have hU_open : ∀ i, IsOpen (U i) := by
     refine Fin.forall_fin_two.mpr ⟨?_, ?_⟩
-    · exact isOpen_Iio.preimage continuous_subtype_val
-    · exact isOpen_Ioi.preimage continuous_subtype_val
+    · exact isOpen_Iio.preimage continuous_subtypeVal
+    · exact isOpen_Ioi.preimage continuous_subtypeVal
   have hU_disj : Pairwise (Disjoint on U) := by
     intro i j hij
     fin_cases i <;> fin_cases j <;> dsimp [onFun, U]
@@ -726,7 +702,7 @@ theorem exists_not_connectedSpace_boundary_bumping_real :
     ⟨⟨⟨0, Or.inl ⟨le_rfl, zero_le_one⟩⟩, ⟨2, Or.inr ⟨le_rfl, by norm_num⟩⟩,
       fun h ↦ by have := congrArg Subtype.val h; norm_num at this⟩⟩
   let E : Set K := Subtype.val ⁻¹' Icc 0 1
-  have hE_closed : IsClosed E := isClosed_Icc.preimage continuous_subtype_val
+  have hE_closed : IsClosed E := isClosed_Icc.preimage continuous_subtypeVal
   have hE_compl_closed : IsClosed Eᶜ := by
     have heq : Eᶜ = Subtype.val ⁻¹' Icc 2 3 := by
       ext ⟨y, hy⟩
@@ -735,7 +711,7 @@ theorem exists_not_connectedSpace_boundary_bumping_real :
       · refine ⟨fun h ↦ (h.elim (not_lt_of_ge h01.1) (not_lt_of_ge h01.2)).elim, fun h ↦ ?_⟩
         linarith [h01.2, h.1]
       · refine ⟨fun _ ↦ h23, fun _ ↦ Or.inr (by linarith [h23.1])⟩
-    exact heq ▸ isClosed_Icc.preimage continuous_subtype_val
+    exact heq ▸ isClosed_Icc.preimage continuous_subtypeVal
   have hE_clopen : IsClopen E := ⟨hE_closed, isClosed_compl_iff.mp hE_compl_closed⟩
   have hE_ne_empty : E ≠ ∅ := by
     intro h

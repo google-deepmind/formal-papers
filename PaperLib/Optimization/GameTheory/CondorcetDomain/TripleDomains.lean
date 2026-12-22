@@ -46,6 +46,8 @@ Lean axioms:
   DOI: 10.2307/1909947.
 - P. C. Fishburn, *Acyclic sets of linear orders*, Social Choice and Welfare 14 (1996), 113–124,
   DOI: 10.1007/s003550050055.
+* Dominic Keehan, Arkadii Slinko, *A composition of Condorcet domains*, arXiv:2412.09852 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

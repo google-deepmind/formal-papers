@@ -54,6 +54,11 @@ alternating-group base cases and hypothesis-sharpness counterexamples under stan
     `Group.exists_isDifferenceBasis_natCard_le`:
     product and difference bases of cardinality $\le (4 / \sqrt{3}) \sqrt{|G|}$ for every finite
     group $G$ (Kozma–Lev 1992, Theorem 1).
+
+## References
+
+* Chuck Akemann, *Thick Difference Sets of Haar Null Compact Sets in Locally Compact Groups*,
+  arXiv:2603.27479 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -862,10 +862,10 @@ lemma IsStrictConvexPoly.eventually_perturb_vertex [DecidableEq V] {ν : V → �
     exact ⟨δ, hδ, fun w hw ↦ hball (by simpa [Metric.mem_ball, dist_eq_norm] using hw)⟩
   choose δ hδpos hδprop using hopen
   have hPne : P.attach.Nonempty := nonadjPairs_nonempty hlen
-  let ε₀ : ℝ := P.attach.inf' hPne (fun p ↦ δ p.1 p.2)
+  let ε₀ : ℝ := P.attach.inf' hPne (fun p ↦ δ p.val p.property)
   refine ⟨ε₀, ?_, fun w hw ↦ ⟨hL.1, hL.2.1, fun i j hji hjn ↦ ?_⟩⟩
   · dsimp only [ε₀]; rw [Finset.lt_inf'_iff]
-    intro p _; exact hδpos p.1 p.2
+    intro p _; exact hδpos p.val p.property
   · have hmem : (i, j) ∈ P := by simp [P, hji, hjn]
     have hle : ε₀ ≤ δ (i, j) hmem := Finset.inf'_le _ (Finset.mem_attach _ ⟨(i, j), hmem⟩)
     exact hδprop (i, j) hmem w (lt_of_lt_of_le hw hle)
@@ -1097,9 +1097,9 @@ lemma IsStrictConvexPoly.eventually_split_head_xy [DecidableEq V]
             simpa [Metric.mem_ball, Real.dist_eq, abs_of_pos hε0] using hεδ)⟩
   choose δ hδpos hδprop using hpair
   have hPne : P.attach.Nonempty := nonadjPairs_nonempty (by omega)
-  let ε₀ : ℝ := P.attach.inf' hPne (fun p ↦ δ p.1 p.2)
+  let ε₀ : ℝ := P.attach.inf' hPne (fun p ↦ δ p.val p.property)
   refine ⟨ε₀, ?_, fun ε hε0 hε ↦ ⟨by omega, hndL', fun i j hji hjn ↦ ?_⟩⟩
-  · dsimp only [ε₀]; rw [Finset.lt_inf'_iff]; intro p _; exact hδpos p.1 p.2
+  · dsimp only [ε₀]; rw [Finset.lt_inf'_iff]; intro p _; exact hδpos p.val p.property
   · have hmem : (i, j) ∈ P := by simp [P, hji, hjn]
     have hle : ε₀ ≤ δ (i, j) hmem := Finset.inf'_le _ (Finset.mem_attach _ ⟨(i, j), hmem⟩)
     exact hδprop (i, j) hmem ε hε0 (lt_of_lt_of_le hε hle)
@@ -1265,9 +1265,9 @@ lemma IsStrictConvexPoly.eventually_split_head_yx [DecidableEq V]
             simpa [Metric.mem_ball, Real.dist_eq, abs_of_pos hε0] using hεδ)⟩
   choose δ hδpos hδprop using hpair
   have hPne : P.attach.Nonempty := nonadjPairs_nonempty (by omega)
-  let ε₀ : ℝ := P.attach.inf' hPne (fun p ↦ δ p.1 p.2)
+  let ε₀ : ℝ := P.attach.inf' hPne (fun p ↦ δ p.val p.property)
   refine ⟨ε₀, ?_, fun ε hε0 hε ↦ ⟨by omega, hndL', fun i j hji hjn ↦ ?_⟩⟩
-  · dsimp only [ε₀]; rw [Finset.lt_inf'_iff]; intro p _; exact hδpos p.1 p.2
+  · dsimp only [ε₀]; rw [Finset.lt_inf'_iff]; intro p _; exact hδpos p.val p.property
   · have hmem : (i, j) ∈ P := by simp [P, hji, hjn]
     have hle : ε₀ ≤ δ (i, j) hmem := Finset.inf'_le _ (Finset.mem_attach _ ⟨(i, j), hmem⟩)
     exact hδprop (i, j) hmem ε hε0 (lt_of_lt_of_le hε hle)

@@ -42,6 +42,8 @@ sharpness witness on $\mathrm{Fin}\,9$. All results are proved under standard Le
   Chapter 5, `doi:10.1002/047174882x`, ISBN 978-0-471-24195-9.
 * T. C. Hu and A. C. Tucker, *Optimal Computer Search Trees and Variable-Length Alphabetical
   Codes* (1971), *SIAM Journal on Applied Mathematics*, `doi:10.1137/0121057`.
+* Martin Loncaric, Niels Jeppesen, Ben Zinberg, *Pcodec: Better Compression for Numerical
+  Sequences*, arXiv:2502.06112 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,8 +78,8 @@ private lemma monotone_map_finRev_of_antitone {T : ℕ} {p : PMF (Fin T)}
     Monotone (fun x ↦ ((p.map Fin.rev) x).toReal) := fun x y hxy ↦ by
   change ((p.map Fin.rev) x).toReal ≤ ((p.map Fin.rev) y).toReal
   rw [map_rev_apply, map_rev_apply]; refine hp ?_
-  change (Fin.rev y).1 ≤ (Fin.rev x).1; rw [Fin.val_rev, Fin.val_rev]
-  have : x.1 ≤ y.1 := hxy; omega
+  change (Fin.rev y).val ≤ (Fin.rev x).val; rw [Fin.val_rev, Fin.val_rev]
+  have : x.val ≤ y.val := hxy; omega
 
 private lemma reverse_binSet_toReal {T : ℕ} (B : IntervalPartition T) (p : PMF (Fin T))
     (i : Fin B.numBins) :
@@ -103,7 +105,7 @@ private lemma wOfPMF_mono {T : ℕ} {p : PMF (Fin T)}
 private lemma sum_fin_eq_sum_range {α : Type*} [AddCommMonoid α] (n : ℕ) (f : Fin n → α) :
     ∑ i : Fin n, f i = ∑ i ∈ Finset.range n, (if hi : i < n then f ⟨i, hi⟩ else 0) := by
   rw [← Fin.sum_univ_eq_sum_range (fun i ↦ if hi : i < n then f ⟨i, hi⟩ else 0)]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [dite_eq_left i.2]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [dite_eq_left i.isLt]
 
 end Reversal
 
@@ -145,32 +147,32 @@ private lemma ContigList.pair_lt {a b : ℕ} {L : List (ℕ × ℕ)} (h : Contig
 private def ContigList.toIntervalPartition {T : ℕ} {L : List (ℕ × ℕ)}
     (h : ContigList 0 T L) : IntervalPartition T where
   numBins := L.length
-  lower i := L[i.1].1
-  upper i := L[i.1].2
-  lower_le_upper i := h.pair_le L[i.1] (List.getElem_mem i.2)
+  lower i := L[i.val].1
+  upper i := L[i.val].2
+  lower_le_upper i := h.pair_le L[i.val] (List.getElem_mem i.isLt)
   empty_iff := by rw [List.length_eq_zero_iff, h.empty_iff]; exact eq_comm
   lower_zero := h.head_eq
   upper_last := h.last_eq
   succ_lower := h.adj
 
 private lemma toIntervalPartition_length {T : ℕ} {L : List (ℕ × ℕ)} (h : ContigList 0 T L)
-    (i : Fin (h.toIntervalPartition).numBins) {a b : ℕ} (hab : L[i.1] = (a, b)) :
+    (i : Fin (h.toIntervalPartition).numBins) {a b : ℕ} (hab : L[i.val] = (a, b)) :
     (h.toIntervalPartition).length i = b - a + 1 := by
-  rw [(h.toIntervalPartition).length_def]; change L[i.1].2 - L[i.1].1 + 1 = b - a + 1; rw [hab]
+  rw [(h.toIntervalPartition).length_def]; change L[i.val].2 - L[i.val].1 + 1 = b - a + 1; rw [hab]
 
 private lemma toIntervalPartition_isTrivial_iff {T : ℕ} {L : List (ℕ × ℕ)}
     (h : ContigList 0 T L) (i : Fin (h.toIntervalPartition).numBins) {a b : ℕ}
-    (hab : L[i.1] = (a, b)) :
+    (hab : L[i.val] = (a, b)) :
     (h.toIntervalPartition).IsTrivial i ↔ a = b := by
   rw [(h.toIntervalPartition).isTrivial_iff_lower_eq_upper]
-  change L[i.1].1 = L[i.1].2 ↔ a = b; rw [hab]
+  change L[i.val].1 = L[i.val].2 ↔ a = b; rw [hab]
 
 private lemma toIntervalPartition_weight {T : ℕ} {L : List (ℕ × ℕ)} (h : ContigList 0 T L)
     (p : PMF (Fin T)) (i : Fin (h.toIntervalPartition).numBins) :
-    (h.toIntervalPartition).weight p i = ∑ x ∈ Finset.Icc L[i.1].1 L[i.1].2, wOfPMF p x := by
+    (h.toIntervalPartition).weight p i = ∑ x ∈ Finset.Icc L[i.val].1 L[i.val].2, wOfPMF p x := by
   let B := h.toIntervalPartition; rw [B.weight_def]
-  have hlt : L[i.1].2 < T := B.upper_lt i; have hT : 0 < T := lt_of_le_of_lt (Nat.zero_le _) hlt
-  refine Finset.sum_nbij' (fun x : Fin T ↦ x.1)
+  have hlt : L[i.val].2 < T := B.upper_lt i; have hT : 0 < T := lt_of_le_of_lt (Nat.zero_le _) hlt
+  refine Finset.sum_nbij' (fun x : Fin T ↦ x.val)
     (fun n ↦ if hn : n < T then ⟨n, hn⟩ else ⟨0, hT⟩)
     (fun x hx ↦ Finset.mem_Icc.mpr ((B.mem_binSet_iff i x).mp hx))
     (fun n hn ↦ by
@@ -181,21 +183,21 @@ private lemma toIntervalPartition_weight {T : ℕ} {L : List (ℕ × ℕ)} (h : 
 
 private lemma toIntervalPartition_forall_binSet {T : ℕ} {L : List (ℕ × ℕ)}
     (h : ContigList 0 T L) (p : PMF (Fin T))
-    (i : Fin (h.toIntervalPartition).numBins) {a b : ℕ} (hab : L[i.1] = (a, b))
+    (i : Fin (h.toIntervalPartition).numBins) {a b : ℕ} (hab : L[i.val] = (a, b))
     (P : ℝ → Prop) :
     (∀ x ∈ (h.toIntervalPartition).binSet i, P (p x).toReal) ↔
       ∀ y ∈ Finset.Icc a b, P (wOfPMF p y) := by
-  let B := h.toIntervalPartition; have hlt : L[i.1].2 < T := B.upper_lt i
+  let B := h.toIntervalPartition; have hlt : L[i.val].2 < T := B.upper_lt i
   constructor
   · intro hbin y hy; rw [Finset.mem_Icc] at hy
-    have hy' : y ∈ Finset.Icc L[i.1].1 L[i.1].2 := by rw [hab]; exact Finset.mem_Icc.mpr hy
+    have hy' : y ∈ Finset.Icc L[i.val].1 L[i.val].2 := by rw [hab]; exact Finset.mem_Icc.mpr hy
     have hyT : y < T := lt_of_le_of_lt (Finset.mem_Icc.mp hy').2 hlt
     rw [wOfPMF_of_lt p hyT]
     exact hbin ⟨y, hyT⟩ ((B.mem_binSet_iff i _).mpr (Finset.mem_Icc.mp hy'))
   · intro hicc x hx; rw [B.mem_binSet_iff] at hx
     rw [← wOfPMF_of_lt p (lt_of_le_of_lt hx.2 hlt)]
-    have hx' : x.1 ∈ Finset.Icc L[i.1].1 L[i.1].2 := Finset.mem_Icc.mpr hx
-    rw [hab] at hx'; exact hicc x.1 hx'
+    have hx' : x.val ∈ Finset.Icc L[i.val].1 L[i.val].2 := Finset.mem_Icc.mpr hx
+    rw [hab] at hx'; exact hicc x.val hx'
 
 private lemma ContigList.append {a b c : ℕ} {L₁ L₂ : List (ℕ × ℕ)}
     (h₁ : ContigList a b L₁) (h₂ : ContigList b c L₂) : ContigList a c (L₁ ++ L₂) where
@@ -559,7 +561,7 @@ private lemma exists_intervalPartition_weight_le_mono {T k : ℕ} (hk : 2 ≤ k)
     let B := hL.toIntervalPartition
     have hperBin : ∀ i : Fin B.numBins, B.IsTrivial i ∨ B.weight p i ≤ τ₂ := by
       intro i
-      rcases List.mem_append.mp (List.getElem_mem i.2) with hmemS | hmemA
+      rcases List.mem_append.mp (List.getElem_mem i.isLt) with hmemS | hmemA
       · exact Or.inr ((toIntervalPartition_weight hL p i).symm ▸
           greedyList_sum_le w τ₂ N hlt_N 0 _ hmemS)
       · rcases List.mem_map.mp hmemA with ⟨j, _, hj⟩
@@ -572,34 +574,34 @@ private lemma exists_intervalPartition_weight_le_mono {T k : ℕ} (hk : 2 ≤ k)
       have := hLS.empty_iff.mp (List.length_eq_zero_iff.mp (by omega))
       have := hLA.empty_iff.mp (List.length_eq_zero_iff.mp (by omega)); omega
     let wBin : (ℕ × ℕ) → ℝ := fun ab ↦ ∑ x ∈ Finset.Icc ab.1 ab.2, w x
-    have hsum_all : ∑ i : Fin m, wBin L[i.1] = 1 :=
+    have hsum_all : ∑ i : Fin m, wBin L[i.val] = 1 :=
       (Finset.sum_congr rfl fun i _ ↦ (toIntervalPartition_weight hL p i).symm).trans
         (B.sum_weight p)
     let z0 : Fin m := if hN0 : N = 0 then ⟨0, hm_pos⟩ else ⟨L_S.length - 1, by
       change L_S.length - 1 < (L_S ++ L_A).length; rw [List.length_append]
       by_contra hle; exact hN0 (hLS.empty_iff.mp (List.length_eq_zero_iff.mp (by omega))).symm⟩
-    refine numBins_le_of_erase hk (fun i : Fin m ↦ wBin L[i.1])
+    refine numBins_le_of_erase hk (fun i : Fin m ↦ wBin L[i.val])
       (fun i ↦ Finset.sum_nonneg fun x _ ↦ wOfPMF_nonneg p x) hsum_all z0 fun i hi_ne ↦ ?_
-    by_cases hiS : i.1 < L_S.length
+    by_cases hiS : i.val < L_S.length
     · have hN_ne : N ≠ 0 := fun hN0 ↦ by
         rw [hLS.empty_iff.mpr hN0.symm, List.length_nil] at hiS; omega
-      have hz0_val : z0.1 = L_S.length - 1 := by dsimp [z0]; rw [dite_eq_right hN_ne]
-      have hi_succ : i.1 + 1 < L_S.length := by
-        have : i.1 ≠ z0.1 := fun e ↦ hi_ne (Fin.ext e); omega
+      have hz0_val : z0.val = L_S.length - 1 := by dsimp [z0]; rw [dite_eq_right hN_ne]
+      have hi_succ : i.val + 1 < L_S.length := by
+        have : i.val ≠ z0.val := fun e ↦ hi_ne (Fin.ext e); omega
       dsimp [wBin, L]; rw [List.getElem_append_left hiS]
-      have hstop := greedyList_stop w τ₂ N hlt_N 0 i.1 hi_succ
-      have hb_lt : L_S[i.1].2 + 1 < N := by
+      have hstop := greedyList_stop w τ₂ N hlt_N 0 i.val hi_succ
+      have hb_lt : L_S[i.val].2 + 1 < N := by
         have := hLS.pair_lt _ (List.getElem_mem hi_succ)
-        have := hLS.adj i.1 hi_succ; have := hLS.pair_le _ (List.getElem_mem hi_succ); omega
-      have hw_next := lt_prefixCount_spec hw_mono τ₁ (L_S[i.1].2 + 1) hb_lt
+        have := hLS.adj i.val hi_succ; have := hLS.pair_le _ (List.getElem_mem hi_succ); omega
+      have hw_next := lt_prefixCount_spec hw_mono τ₁ (L_S[i.val].2 + 1) hb_lt
       have hτ_eq : τ₂ - τ₁ = τ₁ := by dsimp [τ₁, τ₂]; ring
       linarith
-    · have hiA : i.1 - L_S.length < L_A.length := by
-        have : i.1 < (L_S ++ L_A).length := i.2; rw [List.length_append] at this; omega
+    · have hiA : i.val - L_S.length < L_A.length := by
+        have : i.val < (L_S ++ L_A).length := i.isLt; rw [List.length_append] at this; omega
       dsimp [wBin, L]; rw [List.getElem_append_right (by omega)]
       simp only [L_A, List.length_map, List.length_range] at hiA ⊢
       rw [List.getElem_map, List.getElem_range, Finset.Icc_self, Finset.sum_singleton]
-      exact hge_N (N + (i.1 - L_S.length)) (by omega) (by omega)
+      exact hge_N (N + (i.val - L_S.length)) (by omega) (by omega)
 
 /-- For any integer $k \ge 2$ and any monotonic (nondecreasing or nonincreasing) probability mass
 function `p : PMF (Fin T)`, there exists a contiguous interval partition `B` of `Fin T` with
@@ -629,7 +631,7 @@ private lemma paired_list_length_le {k nS₀ nS : ℕ} (hk : 2 ≤ k) (hnS_bound
     (w : ℕ → ℝ) (hw_nn : ∀ x, 0 ≤ w x) (L_S L_MA : List (ℕ × ℕ)) (hLS : ContigList 0 nS L_S)
     (m : ℕ) (hm_eq : (L_S ++ L_MA).length = m) (hm_pos : 0 < m)
     (hsum_all : ∑ i : Fin m,
-      ∑ x ∈ Finset.Icc (L_S ++ L_MA)[i.1].1 (L_S ++ L_MA)[i.1].2, w x = 1)
+      ∑ x ∈ Finset.Icc (L_S ++ L_MA)[i.val].1 (L_S ++ L_MA)[i.val].2, w x = 1)
     (hS_half : ∀ x < nS₀, w x ≤ (3 / (2 * ((k : ℝ) - 1))) / 2)
     (hS_stop : ∀ (i : ℕ), 0 < i → ∀ (hiS : i < L_S.length),
       0 < L_S[i].1 ∧ L_S[i].2 < nS ∧
@@ -653,10 +655,10 @@ private lemma paired_list_length_le {k nS₀ nS : ℕ} (hk : 2 ≤ k) (hnS_bound
   have hm_len : m = L_S.length + L_MA.length := by rw [← hm_eq, List.length_append]
   let L := L_S ++ L_MA; let wBin : (ℕ × ℕ) → ℝ := fun ab ↦ ∑ x ∈ Finset.Icc ab.1 ab.2, w x
   have hwBin_nn : ∀ ab, 0 ≤ wBin ab := fun ab ↦ Finset.sum_nonneg fun x _ ↦ hw_nn x
-  have hMA_gt' : ∀ i : Fin m, L_S.length ≤ i.1 → τ < wBin L[i.1] := fun i hiS ↦ by
-    have hj : i.1 - L_S.length < L_MA.length := by have := i.2; omega
-    rw [show L[i.1] = L_MA[i.1 - L_S.length] from List.getElem_append_right hiS]
-    exact hMA_gt (i.1 - L_S.length) hj
+  have hMA_gt' : ∀ i : Fin m, L_S.length ≤ i.val → τ < wBin L[i.val] := fun i hiS ↦ by
+    have hj : i.val - L_S.length < L_MA.length := by have := i.isLt; omega
+    rw [show L[i.val] = L_MA[i.val - L_S.length] from List.getElem_append_right hiS]
+    exact hMA_gt (i.val - L_S.length) hj
   have hS_singleton_lt : ∀ (i : ℕ), 0 < i → ∀ (hiS : i < L_S.length),
       L_S[i].1 = L_S[i].2 → L_S[i].1 < nS₀ → False := by
     intro i hi0 hiS heq_ab ha_lt
@@ -680,7 +682,7 @@ private lemma paired_list_length_le {k nS₀ nS : ℕ} (hk : 2 ≤ k) (hnS_bound
     have hadj_prev : L_S[L_S.length - 1].1 = L_S[L_S.length - 2].2 + 1 := by
       have hadj := hLS.adj (L_S.length - 2) (by omega)
       rwa [show L_S[L_S.length - 2 + 1] = L_S[L_S.length - 1] by congr 1; omega] at hadj
-    have hpair_gt : τ < wBin L[idx1.1] + wBin L[idx2.1] := by
+    have hpair_gt : τ < wBin L[idx1.val] + wBin L[idx2.val] := by
       dsimp [L]; rw [List.getElem_append_left hprev, List.getElem_append_left hlast]
       have hmem_prev : L_S[L_S.length - 1].1 - 1 ∈
           Finset.Icc L_S[L_S.length - 2].1 L_S[L_S.length - 2].2 := by
@@ -690,24 +692,25 @@ private lemma paired_list_length_le {k nS₀ nS : ℕ} (hk : 2 ≤ k) (hnS_bound
       have hidx_i : L_S[L_S.length - 1] = L_S[i] := by congr 1; omega
       rw [hidx_i] at hle_prev_sum ⊢; dsimp [wBin] at hle_prev_sum ⊢; linarith
     let S_rem : Finset (Fin m) := Finset.univ.filter
-      (fun j : Fin m ↦ j.1 ≠ 0 ∧ j.1 ≠ L_S.length - 2 ∧ j.1 ≠ L_S.length - 1)
-    have hS_gt : ∀ j ∈ S_rem, τ₁ < wBin L[j.1] := by
+      (fun j : Fin m ↦ j.val ≠ 0 ∧ j.val ≠ L_S.length - 2 ∧ j.val ≠ L_S.length - 1)
+    have hS_gt : ∀ j ∈ S_rem, τ₁ < wBin L[j.val] := by
       intro j hj; rw [Finset.mem_filter] at hj; rcases hj.2 with ⟨hj0, hj1, hj2⟩
-      by_cases hjS : j.1 < L_S.length
-      · rw [show L[j.1] = L_S[j.1] from List.getElem_append_left hjS]
-        have hle_ab := hLS.pair_le L_S[j.1] (List.getElem_mem hjS)
-        have hlt_ab : L_S[j.1].1 < L_S[j.1].2 := by
-          by_contra hnot; have heq_j : L_S[j.1].1 = L_S[j.1].2 := by omega
-          have hj1_lt : j.1 + 1 < L_S.length := by omega
-          have hadj := hLS.adj j.1 hj1_lt
-          have hle := hLS.pair_le L_S[j.1 + 1] (List.getElem_mem hj1_lt)
-          have hmono := hLS.getElem_second_mono (L_S.length - 1 - (j.1 + 1)) (j.1 + 1) (by omega)
-          rw [show L_S[j.1 + 1 + (L_S.length - 1 - (j.1 + 1))] = L_S[L_S.length - 1] by
+      by_cases hjS : j.val < L_S.length
+      · rw [show L[j.val] = L_S[j.val] from List.getElem_append_left hjS]
+        have hle_ab := hLS.pair_le L_S[j.val] (List.getElem_mem hjS)
+        have hlt_ab : L_S[j.val].1 < L_S[j.val].2 := by
+          by_contra hnot; have heq_j : L_S[j.val].1 = L_S[j.val].2 := by omega
+          have hj1_lt : j.val + 1 < L_S.length := by omega
+          have hadj := hLS.adj j.val hj1_lt
+          have hle := hLS.pair_le L_S[j.val + 1] (List.getElem_mem hj1_lt)
+          have hmono := hLS.getElem_second_mono (L_S.length - 1 - (j.val + 1)) (j.val +
+              1) (by omega)
+          rw [show L_S[j.val + 1 + (L_S.length - 1 - (j.val + 1))] = L_S[L_S.length - 1] by
             congr 1; omega] at hmono
           have hlast_lt := hLS.pair_lt L_S[L_S.length - 1] (List.getElem_mem hlast)
-          exact hS_singleton_lt j.1 (by omega) hjS heq_j (by omega)
-        have h23 := hS_ge_two j.1 (by omega) hjS hlt_ab
-        change τ₁ < wBin L_S[j.1]; rw [← hτ_div_3]; exact h23
+          exact hS_singleton_lt j.val (by omega) hjS heq_j (by omega)
+        have h23 := hS_ge_two j.val (by omega) hjS hlt_ab
+        change τ₁ < wBin L_S[j.val]; rw [← hτ_div_3]; exact h23
       · exact lt_trans hτ₁_lt_τ (hMA_gt' j (by omega))
     have hcard_ge : (m : ℝ) - 3 ≤ (S_rem.card : ℝ) := by
       let z0 : Fin m := ⟨0, hm_pos⟩
@@ -722,13 +725,13 @@ private lemma paired_list_length_le {k nS₀ nS : ℕ} (hk : 2 ≤ k) (hnS_bound
       linarith
     have hidx1_not : idx1 ∉ S_rem := by simp [S_rem, idx1]
     have hidx2_not : idx2 ∉ S_rem := by simp [S_rem, idx2]
-    have hsum_sub : wBin L[idx1.1] + wBin L[idx2.1] + ∑ j ∈ S_rem, wBin L[j.1] ≤ 1 := by
+    have hsum_sub : wBin L[idx1.val] + wBin L[idx2.val] + ∑ j ∈ S_rem, wBin L[j.val] ≤ 1 := by
       rw [add_assoc]
-      rw [← Finset.sum_insert (f := fun j : Fin m ↦ wBin L[j.1]) hidx2_not,
-        ← Finset.sum_insert (f := fun j : Fin m ↦ wBin L[j.1]) (by simp [hidx12, hidx1_not])]
+      rw [← Finset.sum_insert (f := fun j : Fin m ↦ wBin L[j.val]) hidx2_not,
+        ← Finset.sum_insert (f := fun j : Fin m ↦ wBin L[j.val]) (by simp [hidx12, hidx1_not])]
       exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-        fun j _ _ ↦ hwBin_nn L[j.1]).trans_eq hsum_all
-    have hsum_S_ge : ((m : ℝ) - 3) * τ₁ ≤ ∑ j ∈ S_rem, wBin L[j.1] :=
+        fun j _ _ ↦ hwBin_nn L[j.val]).trans_eq hsum_all
+    have hsum_S_ge : ((m : ℝ) - 3) * τ₁ ≤ ∑ j ∈ S_rem, wBin L[j.val] :=
       (mul_le_mul_of_nonneg_right hcard_ge hτ₁_pos.le).trans
         ((by rw [Finset.sum_const, nsmul_eq_mul] :
           (S_rem.card : ℝ) * τ₁ = ∑ _j ∈ S_rem, τ₁).symm ▸
@@ -742,15 +745,15 @@ private lemma paired_list_length_le {k nS₀ nS : ℕ} (hk : 2 ≤ k) (hnS_bound
     have hm_nat : 2 * m < 2 * k + 1 := by exact_mod_cast hm_real
     omega
   · push Not at hex_triv; let z0 : Fin m := ⟨0, hm_pos⟩
-    refine numBins_le_of_erase hk (fun j : Fin m ↦ wBin L[j.1])
-      (fun j ↦ hwBin_nn L[j.1]) hsum_all z0 fun j hj ↦ ?_
-    have hj0 : 0 < j.1 := by have : j.1 ≠ 0 := fun e ↦ hj (Fin.ext e); omega
-    by_cases hjS : j.1 < L_S.length
-    · rw [show L[j.1] = L_S[j.1] from List.getElem_append_left hjS]
-      have hle_ab := hLS.pair_le L_S[j.1] (List.getElem_mem hjS)
-      have hne_ab := hex_triv j.1 hj0 hjS
-      have h23 := hS_ge_two j.1 hj0 hjS (by omega)
-      change τ₁ < wBin L_S[j.1]; rw [← hτ_div_3]; exact h23
+    refine numBins_le_of_erase hk (fun j : Fin m ↦ wBin L[j.val])
+      (fun j ↦ hwBin_nn L[j.val]) hsum_all z0 fun j hj ↦ ?_
+    have hj0 : 0 < j.val := by have : j.val ≠ 0 := fun e ↦ hj (Fin.ext e); omega
+    by_cases hjS : j.val < L_S.length
+    · rw [show L[j.val] = L_S[j.val] from List.getElem_append_left hjS]
+      have hle_ab := hLS.pair_le L_S[j.val] (List.getElem_mem hjS)
+      have hne_ab := hex_triv j.val hj0 hjS
+      have h23 := hS_ge_two j.val hj0 hjS (by omega)
+      change τ₁ < wBin L_S[j.val]; rw [← hτ_div_3]; exact h23
     · exact lt_trans hτ₁_lt_τ (hMA_gt' j (by omega))
 
 private lemma exists_intervalPartition_paired_mono {T k : ℕ} (hk : 2 ≤ k) (p : PMF (Fin T))
@@ -768,7 +771,7 @@ private lemma exists_intervalPartition_paired_mono {T k : ℕ} (hk : 2 ≤ k) (p
   have hτ_pos : 0 < τ := div_pos (by norm_num) (by positivity)
   by_cases hTk : T ≤ k
   · refine ⟨IntervalPartition.discrete T, by simpa using hTk, fun i ↦ ?_⟩
-    let xi : Fin T := ⟨i.1, by simpa using i.2⟩
+    let xi : Fin T := ⟨i.val, by simpa using i.isLt⟩
     have hwt : (IntervalPartition.discrete T).weight p i = (p xi).toReal := by
       rw [(IntervalPartition.discrete T).weight_def, IntervalPartition.discrete_binSet,
         Finset.sum_singleton]
@@ -806,12 +809,12 @@ private lemma exists_intervalPartition_paired_mono {T k : ℕ} (hk : 2 ≤ k) (p
         (B.length i = 2 ∧ ∀ x ∈ B.binSet i, τ / 2 < (p x).toReal ∧ (p x).toReal ≤ τ) ∨
         (B.IsTrivial i ∧ τ < (p ⟨B.upper i, B.upper_lt i⟩).toReal) := by
       intro i
-      rcases List.mem_append.mp (List.getElem_mem i.2) with hmemS | hmemMA
+      rcases List.mem_append.mp (List.getElem_mem i.isLt) with hmemS | hmemMA
       · refine Or.inl ⟨?_, ?_⟩
         · rw [toIntervalPartition_weight hL p i]; exact revGreedyList_sum_le w τ nS hw_nS _ hmemS
         · have hlt_nS := hLS.pair_lt _ hmemS
           rw [← wOfPMF_of_lt p (B.upper_lt i)]
-          exact lt_prefixCount_spec hw_mono τ L[i.1].2 (by omega)
+          exact lt_prefixCount_spec hw_mono τ L[i.val].2 (by omega)
       · rcases List.mem_append.mp hmemMA with hmemM | hmemA
         · rcases List.mem_map.mp hmemM with ⟨j, hj, hj_eq⟩; rw [List.mem_range] at hj
           refine Or.inr (Or.inl ⟨by rw [toIntervalPartition_length hL i hj_eq.symm]; omega, ?_⟩)
@@ -822,8 +825,8 @@ private lemma exists_intervalPartition_paired_mono {T k : ℕ} (hk : 2 ≤ k) (p
         · rcases List.mem_map.mp hmemA with ⟨j, hj, hj_eq⟩; rw [List.mem_range] at hj
           refine Or.inr (Or.inr ⟨(toIntervalPartition_isTrivial_iff hL i hj_eq.symm).mpr rfl, ?_⟩)
           rw [← wOfPMF_of_lt p (B.upper_lt i)]
-          change τ < wOfPMF p L[i.1].2
-          rw [show L[i.1].2 = nSM + j from congrArg Prod.snd hj_eq.symm]
+          change τ < wOfPMF p L[i.val].2
+          rw [show L[i.val].2 = nSM + j from congrArg Prod.snd hj_eq.symm]
           exact prefixCount_le_spec hw_mono τ (nSM + j) (by omega) (by omega)
     refine ⟨B, ?_, hperBin⟩
     change L.length ≤ k
@@ -833,7 +836,7 @@ private lemma exists_intervalPartition_paired_mono {T k : ℕ} (hk : 2 ≤ k) (p
       have := hLS.empty_iff.mp (List.length_eq_zero_iff.mp (by omega))
       have := hLM.empty_iff.mp (List.length_eq_zero_iff.mp (by omega))
       have := hLA.empty_iff.mp (List.length_eq_zero_iff.mp (by omega)); omega
-    have hsum_all : ∑ i : Fin L.length, ∑ x ∈ Finset.Icc L[i.1].1 L[i.1].2, w x = 1 :=
+    have hsum_all : ∑ i : Fin L.length, ∑ x ∈ Finset.Icc L[i.val].1 L[i.val].2, w x = 1 :=
       (Finset.sum_congr rfl fun i _ ↦ (toIntervalPartition_weight hL p i).symm).trans
         (B.sum_weight p)
     have hMA_gt : ∀ (j : ℕ) (hj : j < (L_M ++ L_A).length),

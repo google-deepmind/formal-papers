@@ -37,10 +37,14 @@ structures.
   orthogonality and bidirectional linear inversion over any `AddCommGroup`.
 - `Polynomial.descPochhammerBBasis`, `Polynomial.ascPochhammerBBasis`: `Module.Basis ℕ R R[X]`
   for the type B falling and rising Pochhammer polynomials over any ring $R$.
-- `exists_stirlingB_inversion_witness_int`: concrete non-vacuity witness on `ℤ`.
+
+## References
+
+* Alnour Altoum, Hasan Arslan, Mariam Zaarour, *Cauchy numbers in type $B$*, arXiv:2312.14652
+  (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset Polynomial
 
@@ -51,7 +55,7 @@ namespace Nat
 /-- Type B Stirling number of the second kind $S_B(n, k) \in \mathbb{N}$ (OEIS A039755),
 defined by $S_B(0, 0) = 1$, $S_B(0, k + 1) = 0$, $S_B(n + 1, 0) = 1$, and
 $S_B(n + 1, k + 1) = S_B(n, k) + (2(k + 1) + 1) S_B(n, k + 1)$. -/
-def stirlingSecondB : ℕ → ℕ → ℕ
+@[expose] def stirlingSecondB : ℕ → ℕ → ℕ
   | 0, 0 => 1
   | 0, _ + 1 => 0
   | _ + 1, 0 => 1
@@ -120,7 +124,7 @@ theorem stirlingSecondB_zero_right (n : ℕ) : stirlingSecondB n 0 = 1 := by
 /-- Signless type B Stirling number of the first kind $c_B(n, k) \in \mathbb{N}$ (OEIS A039758),
 defined by $c_B(0, 0) = 1$, $c_B(0, k + 1) = 0$, $c_B(n + 1, 0) = (2n + 1) c_B(n, 0)$, and
 $c_B(n + 1, k + 1) = c_B(n, k) + (2n + 1) c_B(n, k + 1)$. -/
-def stirlingFirstB : ℕ → ℕ → ℕ
+@[expose] def stirlingFirstB : ℕ → ℕ → ℕ
   | 0, 0 => 1
   | 0, _ + 1 => 0
   | n + 1, 0 => (2 * n + 1) * stirlingFirstB n 0
@@ -192,7 +196,7 @@ theorem stirlingFirstB_zero_right (n : ℕ) :
 /-- Signed type B Stirling number of the first kind
 $s_B(n, k) = (-1)^{n - k} c_B(n, k) \in \mathbb{Z}$, giving the coefficient of $X^k$ in the type B
 falling Pochhammer polynomial $(X)_n^B$. -/
-def signedStirlingFirstB (n k : ℕ) : ℤ :=
+@[expose] def signedStirlingFirstB (n k : ℕ) : ℤ :=
   (-1 : ℤ) ^ (n - k) * (stirlingFirstB n k : ℤ)
 
 /-- Unfolding identity for `Nat.signedStirlingFirstB`. -/
@@ -265,7 +269,7 @@ section PochhammerB
 
 /-- Type B falling Pochhammer polynomial
 $(X)_n^B = \prod_{j=0}^{n-1} (X - (2j + 1))$ in $R[X]$ over any ring $R$. -/
-noncomputable def descPochhammerB (R : Type*) [Ring R] (n : ℕ) : R[X] :=
+@[expose] noncomputable def descPochhammerB (R : Type*) [Ring R] (n : ℕ) : R[X] :=
   ((List.range n).map fun j ↦ (X : R[X]) - C ((2 * j + 1 : ℕ) : R)).prod
 
 /-- Unfolding identity for `descPochhammerB`. -/
@@ -336,7 +340,7 @@ theorem descPochhammerB_succ_eval {R : Type*} [Ring R] (n : ℕ) (x : R) :
 
 /-- Type B rising Pochhammer polynomial
 $[X]_n^B = \prod_{j=0}^{n-1} (X + (2j + 1))$ in $S[X]$ over any semiring $S$. -/
-noncomputable def ascPochhammerB (S : Type*) [Semiring S] (n : ℕ) : S[X] :=
+@[expose] noncomputable def ascPochhammerB (S : Type*) [Semiring S] (n : ℕ) : S[X] :=
   ((List.range n).map fun j ↦ (X : S[X]) + C ((2 * j + 1 : ℕ) : S)).prod
 
 /-- Unfolding identity for `ascPochhammerB`. -/
@@ -889,7 +893,7 @@ theorem span_descPochhammerB (R : Type*) [Ring R] :
 
 /-- The type B falling Pochhammer polynomials `descPochhammerB R` form an $R$-module basis of
 $R[X]$ over any ring $R$. -/
-noncomputable def descPochhammerBBasis (R : Type*) [Ring R] : Module.Basis ℕ R R[X] :=
+@[expose] noncomputable def descPochhammerBBasis (R : Type*) [Ring R] : Module.Basis ℕ R R[X] :=
   Module.Basis.mk (linearIndependent_descPochhammerB R) (span_descPochhammerB R).ge
 
 /-- Evaluation of `Polynomial.descPochhammerBBasis` at `n` is `descPochhammerB R n`. -/
@@ -908,7 +912,7 @@ theorem descPochhammerBBasis_repr_X_pow (R : Type*) [Ring R] (n k : ℕ) :
     exact X_pow_eq_sum_stirlingSecondB_descPochhammerB R n
   rw [← Module.Basis.coord_apply, hexp, map_sum]
   simp only [map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, smul_eq_mul,
-    Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_range]
+    Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hk
   · rfl
   · symm
@@ -934,7 +938,7 @@ theorem span_ascPochhammerB (R : Type*) [Ring R] :
 
 /-- The type B rising Pochhammer polynomials `ascPochhammerB R` form an $R$-module basis of
 $R[X]$ over any ring $R$. -/
-noncomputable def ascPochhammerBBasis (R : Type*) [Ring R] : Module.Basis ℕ R R[X] :=
+@[expose] noncomputable def ascPochhammerBBasis (R : Type*) [Ring R] : Module.Basis ℕ R R[X] :=
   Module.Basis.mk (linearIndependent_ascPochhammerB R) (span_ascPochhammerB R).ge
 
 /-- Evaluation of `Polynomial.ascPochhammerBBasis` at `n` is `ascPochhammerB R n`. -/
@@ -956,7 +960,7 @@ theorem ascPochhammerBBasis_repr_X_pow (R : Type*) [Ring R] (n k : ℕ) :
     exact X_pow_eq_sum_stirlingSecondB_signed_ascPochhammerB R n
   rw [← Module.Basis.coord_apply, hexp, map_sum]
   simp only [map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, smul_eq_mul,
-    Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_range]
+    Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hk
   · rfl
   · symm
@@ -969,7 +973,7 @@ end Polynomial
 /-- Non-vacuity witness on `ℤ`: exhibits negative off-diagonal signed type B Stirling numbers
 (`s_B(3, 2) = -9`), nontrivial second-kind values (`S_B(3, 2) = 9`), and distinct sequences
 `f, g : ℕ → ℤ` related by type B Stirling inversion. -/
-theorem exists_stirlingB_inversion_witness_int :
+private theorem exists_stirlingB_inversion_witness_int :
     Nontrivial ℤ ∧
       Nat.signedStirlingFirstB 3 2 = -9 ∧
       Nat.stirlingSecondB 3 2 = 9 ∧

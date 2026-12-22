@@ -2,15 +2,21 @@ module
 
 public import PaperLib.Analysis.LocallyConvex.DualSaks
 public import PaperLib.Analysis.LocallyConvex.SaksCompleteness
-public import PaperLib.Analysis.OperatorIdeal.NuclearTraceClass
 public import PaperLib.MeasureTheory.Measure.SignedRieszMarkov
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
+public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass
 
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.WeakOperatorTopology
+import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Compact
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
+import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
+import TauCeti.Topology.Order.DecreasingRearrangement
 
 /-!
 # Operator and Compact Radon-Measure Saks Spaces
@@ -48,6 +54,11 @@ All results are proved under standard Lean axioms.
   `LocallyConvex.submixedTopology_eq_mixedTopology_radonMeasureSaks`,
   `LocallyConvex.mixedTopology_radonMeasureSaks_eq_compactConvergence`,
   `LocallyConvex.isCSequential_radonMeasureSaks_mixed`.
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,7 +191,7 @@ theorem isCSequential_sotSaks_mixed [NormedSpace ℝ Y] [IsScalarTower ℝ 𝕜 
   let B₁ : Set (X →L[𝕜] Y) := Metric.closedBall (0 : X →L[𝕜] Y) 1
   obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq X
   let U : ℕ × ℕ → Set B₁ := fun nm ↦
-    {T : B₁ | ∀ k < nm.1, ‖T.1 (u k)‖ < (nm.2 + 1 : ℝ)⁻¹}
+    {T : B₁ | ∀ k < nm.1, ‖T.val (u k)‖ < (nm.2 + 1 : ℝ)⁻¹}
   have hbasis : (@nhds B₁ (TopologicalSpace.induced Subtype.val (sotSaks 𝕜 X Y).coarseTopology)
       ⟨0, Metric.mem_closedBall_self zero_le_one⟩).HasBasis (fun _ : ℕ × ℕ ↦ True) U := by
     rw [@nhds_induced (X →L[𝕜] Y) B₁ (sotSaks 𝕜 X Y).coarseTopology Subtype.val
@@ -192,8 +203,9 @@ theorem isCSequential_sotSaks_mixed [NormedSpace ℝ Y] [IsScalarTower ℝ 𝕜 
       obtain ⟨⟨S, VY⟩, ⟨_, hVY_nhds⟩, hSV⟩ :=
         PointwiseConvergenceCLM.hasBasis_nhds_zero.mem_iff.mp hW'_nhds
       obtain ⟨ε, hε_pos, hball⟩ := Metric.mem_nhds_iff.mp hVY_nhds
-      have happrox (x : S) : ∃ k : ℕ, ‖x.1 - u k‖ < ε / 2 := by
-        obtain ⟨_, ⟨k, rfl⟩, hk⟩ := Metric.mem_closure_iff.mp (hu x.1) (ε / 2) (half_pos hε_pos)
+      have happrox (x : S) : ∃ k : ℕ, ‖x.val - u k‖ < ε / 2 := by
+        obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
+          Metric.mem_closure_iff.mp (hu x.val) (ε / 2) (half_pos hε_pos)
         exact ⟨k, by simpa [dist_eq_norm] using hk⟩
       choose k_of hk_of using happrox
       let _ : Fintype S := Fintype.ofFinite S
@@ -203,18 +215,18 @@ theorem isCSequential_sotSaks_mixed [NormedSpace ℝ Y] [IsScalarTower ℝ 𝕜 
       rw [Metric.mem_ball, dist_zero_right]
       have hk_lt : k_of ⟨x, hxS⟩ < n :=
         Nat.lt_one_add_iff.mpr (Finset.le_sup (f := k_of) (Finset.mem_univ (⟨x, hxS⟩ : S)))
-      have hTu : ‖T.1 (u (k_of ⟨x, hxS⟩))‖ < (m + 1 : ℝ)⁻¹ := hTU _ hk_lt
+      have hTu : ‖T.val (u (k_of ⟨x, hxS⟩))‖ < (m + 1 : ℝ)⁻¹ := hTU _ hk_lt
       have hm_lt : (m + 1 : ℝ)⁻¹ < ε / 2 := by
         rw [inv_lt_comm₀ (by positivity) (half_pos hε_pos), inv_div]; linarith
-      have hT_norm : ‖T.1‖ ≤ 1 := by
-        have h := T.2; rwa [Metric.mem_closedBall, dist_zero_right] at h
-      have hdiff : ‖T.1 (x - u (k_of ⟨x, hxS⟩))‖ < ε / 2 :=
-        ((T.1.le_opNorm _).trans ((mul_le_mul_of_nonneg_right hT_norm (norm_nonneg _)).trans_eq
+      have hT_norm : ‖T.val‖ ≤ 1 := by
+        have h := T.property; rwa [Metric.mem_closedBall, dist_zero_right] at h
+      have hdiff : ‖T.val (x - u (k_of ⟨x, hxS⟩))‖ < ε / 2 :=
+        ((T.val.le_opNorm _).trans ((mul_le_mul_of_nonneg_right hT_norm (norm_nonneg _)).trans_eq
           (one_mul _))).trans_lt (hk_of ⟨x, hxS⟩)
-      have htri : ‖T.1 x‖ ≤ ‖T.1 (u (k_of ⟨x, hxS⟩))‖ + ‖T.1 (x - u (k_of ⟨x, hxS⟩))‖ :=
-        (show T.1 x = T.1 (u (k_of ⟨x, hxS⟩)) + T.1 (x - u (k_of ⟨x, hxS⟩)) by
+      have htri : ‖T.val x‖ ≤ ‖T.val (u (k_of ⟨x, hxS⟩))‖ + ‖T.val (x - u (k_of ⟨x, hxS⟩))‖ :=
+        (show T.val x = T.val (u (k_of ⟨x, hxS⟩)) + T.val (x - u (k_of ⟨x, hxS⟩)) by
           rw [← map_add, add_sub_cancel]) ▸ norm_add_le _ _
-      exact calc ‖T.1 x‖ ≤ ‖T.1 (u (k_of ⟨x, hxS⟩))‖ + ‖T.1 (x - u (k_of ⟨x, hxS⟩))‖ := htri
+      exact calc ‖T.val x‖ ≤ ‖T.val (u (k_of ⟨x, hxS⟩))‖ + ‖T.val (x - u (k_of ⟨x, hxS⟩))‖ := htri
         _ < (m + 1 : ℝ)⁻¹ + ε / 2 := add_lt_add hTu hdiff
         _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le hm_lt le_rfl
         _ = ε := add_halves ε
@@ -475,8 +487,8 @@ theorem isCSequential_sotStarSaks_mixed [NormedSpace ℝ H] [IsScalarTower ℝ �
   let B₁ : Set (H →L[𝕜] H) := Metric.closedBall (0 : H →L[𝕜] H) 1
   obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq H
   let U : ℕ × ℕ → Set B₁ := fun nm ↦
-    {R : B₁ | ∀ k < nm.1, ‖R.1 (u k)‖ < (nm.2 + 1 : ℝ)⁻¹ ∧
-      ‖ContinuousLinearMap.adjoint R.1 (u k)‖ < (nm.2 + 1 : ℝ)⁻¹}
+    {R : B₁ | ∀ k < nm.1, ‖R.val (u k)‖ < (nm.2 + 1 : ℝ)⁻¹ ∧
+      ‖ContinuousLinearMap.adjoint R.val (u k)‖ < (nm.2 + 1 : ℝ)⁻¹}
   have hws := withSeminorms_sotStar 𝕜 H
   have hbasis : (@nhds B₁ (TopologicalSpace.induced Subtype.val (sotStarSaks 𝕜 H).coarseTopology)
       ⟨0, Metric.mem_closedBall_self zero_le_one⟩).HasBasis (fun _ : ℕ × ℕ ↦ True) U := by
@@ -485,20 +497,22 @@ theorem isCSequential_sotStarSaks_mixed [NormedSpace ℝ H] [IsScalarTower ℝ �
     refine Filter.hasBasis_iff.mpr fun V ↦ ⟨fun hV ↦ ?_, fun ⟨⟨n, m⟩, _, hnm⟩ ↦ ?_⟩
     · obtain ⟨W, hW_nhds, hWV⟩ := Filter.mem_comap.mp hV
       obtain ⟨t, ε, hε, htW⟩ := (hws.mem_nhds_iff 0 W).mp hW_nhds
-      have happrox (p : t) : ∃ k : ℕ, ‖p.1.2 - u k‖ < ε / 2 := by
-        obtain ⟨_, ⟨k, rfl⟩, hk⟩ := Metric.mem_closure_iff.mp (hu p.1.2) (ε / 2) (half_pos hε)
+      have happrox (p : t) : ∃ k : ℕ, ‖p.val.2 - u k‖ < ε / 2 := by
+        obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
+          Metric.mem_closure_iff.mp (hu p.val.2) (ε / 2) (half_pos hε)
         exact ⟨k, by simpa [dist_eq_norm] using hk⟩
       choose k_of hk_of using happrox
       let n : ℕ := 1 + t.attach.sup k_of
       obtain ⟨m, hm⟩ := exists_nat_gt (2 / ε)
-      refine ⟨(n, m), trivial, fun R hRU ↦ hWV (htW (a := toWithLinTop 𝕜 (sotStarTop 𝕜 H) R.1) ?_)⟩
+      refine ⟨(n, m), trivial, fun R hRU ↦
+        hWV (htW (a := toWithLinTop 𝕜 (sotStarTop 𝕜 H) R.val) ?_)⟩
       rw [Seminorm.mem_ball_zero]
       refine Seminorm.finset_sup_apply_lt hε fun p hp ↦ ?_
-      change ‖sotStarMap 𝕜 H R.1 p‖ < ε
+      change ‖sotStarMap 𝕜 H R.val p‖ < ε
       have hk_lt : k_of ⟨p, hp⟩ < n :=
         Nat.lt_one_add_iff.mpr (Finset.le_sup (f := k_of) (Finset.mem_attach t ⟨p, hp⟩))
-      have hR_norm : ‖R.1‖ ≤ 1 := by
-        have h := R.2; rwa [Metric.mem_closedBall, dist_zero_right] at h
+      have hR_norm : ‖R.val‖ ≤ 1 := by
+        have h := R.property; rwa [Metric.mem_closedBall, dist_zero_right] at h
       have hm_lt : (m + 1 : ℝ)⁻¹ < ε / 2 := by
         rw [inv_lt_comm₀ (by positivity) (half_pos hε), inv_div]; linarith
       have hbound (A : H →L[𝕜] H) (hA : ‖A‖ ≤ 1) (hAu : ‖A (u (k_of ⟨p, hp⟩))‖ < (m + 1 : ℝ)⁻¹) :
@@ -511,8 +525,8 @@ theorem isCSequential_sotStarSaks_mixed [NormedSpace ℝ H] [IsScalarTower ℝ �
             rw [← map_add, add_sub_cancel]) ▸ norm_add_le _ _
         linarith
       cases hb : p.1
-      · simpa [sotStarMap, hb] using hbound R.1 hR_norm (hRU _ hk_lt).1
-      · simpa [sotStarMap, hb] using hbound (ContinuousLinearMap.adjoint R.1)
+      · simpa [sotStarMap, hb] using hbound R.val hR_norm (hRU _ hk_lt).1
+      · simpa [sotStarMap, hb] using hbound (ContinuousLinearMap.adjoint R.val)
           (by rw [LinearIsometryEquiv.norm_map]; exact hR_norm) (hRU _ hk_lt).2
     · refine Filter.mem_comap.mpr ⟨{R : H →L[𝕜] H | ∀ k < n, ‖R (u k)‖ < (m + 1 : ℝ)⁻¹ ∧
         ‖ContinuousLinearMap.adjoint R (u k)‖ < (m + 1 : ℝ)⁻¹}, ?_, hnm⟩
@@ -556,64 +570,220 @@ private lemma clm_of_bounded_sesquilinear (b : H → H → 𝕜) (C : ℝ) (hC :
       exact LinearMap.mkContinuous_norm_le _ (by positivity) _
   exact ⟨R, LinearMap.mkContinuous_norm_le _ hC _, hinner⟩
 
+private lemma traceClass_exists_svd
+    (T : ((TauCeti.OperatorIdealFamily.traceClass.{u, v, v} 𝕜).operatorGauge H H).Carrier) :
+    ∃ (ι : Type v) (e f : ι → H) (σ : ι → ℝ),
+      Orthonormal 𝕜 e ∧ Orthonormal 𝕜 f ∧ (∀ i, 0 < σ i) ∧
+      HasSum (fun i ↦ RCLike.ofReal (K := 𝕜) (σ i) • InnerProductSpace.rankOne 𝕜 (f i) (e i))
+        T.toContinuousLinearMap ∧
+      Summable σ ∧ ∑' i, σ i ≤ ‖T‖ := by
+  have hsing : Summable (ContinuousLinearMap.singularValue T.toContinuousLinearMap) :=
+    (TauCeti.OperatorIdealFamily.mem_finiteSubmodule_traceClass_iff
+      T.toContinuousLinearMap).mp T.mem_finiteSubmodule
+  have hsing_tend : Tendsto (ContinuousLinearMap.singularValue T.toContinuousLinearMap)
+      atTop (𝓝 0) :=
+    NNReal.tendsto_coe.mp (NNReal.summable_coe.mpr hsing).tendsto_atTop_zero
+  have hcompact : IsCompactOperator T.toContinuousLinearMap :=
+    ContinuousLinearMap.isCompactOperator_of_tendsto_singularValue hsing_tend
+  obtain ⟨ι, e, f, σ, _, he, hf, hσ_pos, hσ_tend, hsum, hsing_eq⟩ :=
+    hcompact.exists_orthonormal_hasSum_rankOne
+  have hfin : {i : ι | 1 ≤ σ i}.Finite := by
+    have hev := hσ_tend.eventually (Iio_mem_nhds zero_lt_one)
+    exact (Filter.mem_cofinite.mp hev).subset fun i hi ↦ not_lt.mpr hi
+  have hbdd : BddAbove (Set.range σ) := by
+    obtain ⟨M, hM⟩ := (hfin.image σ).bddAbove
+    refine ⟨max 1 M, ?_⟩
+    rintro _ ⟨i, rfl⟩
+    by_cases hi : 1 ≤ σ i
+    · exact le_max_of_le_right (hM ⟨i, hi, rfl⟩)
+    · exact le_max_of_le_left (le_of_not_ge hi)
+  have hnorm_eq : ‖T‖ =
+      ∑' n, (ContinuousLinearMap.singularValue T.toContinuousLinearMap n : ℝ) := by
+    rw [TauCeti.OperatorGauge.Carrier.norm_def, TauCeti.OperatorIdealFamily.operatorGauge_apply,
+      TauCeti.OperatorIdealFamily.gauge_traceClass, ContinuousLinearMap.nuclearENorm_def,
+      ← ENNReal.coe_tsum hsing, ENNReal.coe_toReal, NNReal.coe_tsum]
+  have hfin_le (s : Finset ι) : ∑ i ∈ s, σ i ≤ ‖T‖ := by
+    calc ∑ i ∈ s, σ i
+        ≤ ∑ k ∈ Finset.range s.card, TauCeti.decreasingRearrangement σ k :=
+          TauCeti.sum_le_sum_decreasingRearrangement hbdd s
+      _ = ∑ k ∈ Finset.range s.card,
+            (ContinuousLinearMap.singularValue T.toContinuousLinearMap k : ℝ) :=
+          Finset.sum_congr rfl fun k _ ↦ (hsing_eq k).symm
+      _ ≤ ∑' n, (ContinuousLinearMap.singularValue T.toContinuousLinearMap n : ℝ) :=
+          (NNReal.summable_coe.mpr hsing).sum_le_tsum (Finset.range s.card)
+            (fun _ _ ↦ NNReal.coe_nonneg _)
+      _ = ‖T‖ := hnorm_eq.symm
+  have hσ_summ : Summable σ := summable_of_sum_le (fun i ↦ (hσ_pos i).le) hfin_le
+  have hσ_tsum_le : ∑' i, σ i ≤ ‖T‖ :=
+    isClosed_Iic.mem_of_tendsto hσ_summ.hasSum (Eventually.of_forall hfin_le)
+  exact ⟨ι, e, f, σ, he, hf, hσ_pos, hsum, hσ_summ, hσ_tsum_le⟩
+
+private lemma traceClass_hasSum_diag_of_svd
+    {ι κ : Type*} (b : HilbertBasis κ 𝕜 H) (R T : H →L[𝕜] H)
+    {e f : ι → H} {σ : ι → ℝ} (he : Orthonormal 𝕜 e) (hf : Orthonormal 𝕜 f)
+    (hσ_pos : ∀ i, 0 < σ i) (hσ_summ : Summable σ)
+    (hsum : HasSum
+      (fun i ↦ RCLike.ofReal (K := 𝕜) (σ i) • InnerProductSpace.rankOne 𝕜 (f i) (e i)) T) :
+    HasSum (fun k ↦ ⟪b k, R (T (b k))⟫_𝕜)
+      (∑' i, RCLike.ofReal (K := 𝕜) (σ i) * ⟪e i, R (f i)⟫_𝕜) ∧
+    ‖∑' k, ⟪b k, R (T (b k))⟫_𝕜‖ ≤ ‖R‖ * ∑' i, σ i := by
+  let G : ι × κ → 𝕜 := fun p ↦
+    RCLike.ofReal (K := 𝕜) (σ p.1) * (⟪e p.1, b p.2⟫_𝕜 * ⟪b p.2, R (f p.1)⟫_𝕜)
+  have hG_norm_eq (p : ι × κ) :
+      ‖G p‖ = σ p.1 * ‖⟪e p.1, b p.2⟫_𝕜 * ⟪b p.2, R (f p.1)⟫_𝕜‖ := by
+    simp only [G, norm_mul, RCLike.norm_ofReal, abs_of_pos (hσ_pos p.1)]
+  have hG_row_norm (i : ι) : Summable (fun k ↦ ‖G (i, k)‖) := by
+    simp_rw [hG_norm_eq]
+    exact (b.summable_norm_inner_mul_inner (e i) (R (f i))).mul_left (σ i)
+  have hG_row_le (i : ι) : ∑' k, ‖G (i, k)‖ ≤ σ i * ‖R‖ := by
+    simp_rw [hG_norm_eq, tsum_mul_left]
+    refine mul_le_mul_of_nonneg_left ?_ (hσ_pos i).le
+    calc ∑' k, ‖⟪e i, b k⟫_𝕜 * ⟪b k, R (f i)⟫_𝕜‖
+        ≤ ‖e i‖ * ‖R (f i)‖ := b.tsum_norm_inner_mul_inner_le (e i) (R (f i))
+      _ = ‖R (f i)‖ := by rw [he.left i, one_mul]
+      _ ≤ ‖R‖ * ‖f i‖ := R.le_opNorm (f i)
+      _ = ‖R‖ := by rw [hf.left i, mul_one]
+  have hG_outer_norm : Summable (fun i ↦ ∑' k, ‖G (i, k)‖) :=
+    Summable.of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _) hG_row_le
+      (hσ_summ.mul_right ‖R‖)
+  have hG_norm : Summable (fun p : ι × κ ↦ ‖G p‖) :=
+    (summable_prod_of_nonneg (fun p ↦ norm_nonneg (G p))).mpr ⟨hG_row_norm, hG_outer_norm⟩
+  have hG : Summable G := hG_norm.of_norm
+  have hG_row_sum (i : ι) :
+      HasSum (fun k ↦ G (i, k)) (RCLike.ofReal (K := 𝕜) (σ i) * ⟪e i, R (f i)⟫_𝕜) :=
+    (b.hasSum_inner_mul_inner (e i) (R (f i))).mul_left (RCLike.ofReal (K := 𝕜) (σ i))
+  have hG_col_sum (k : κ) : HasSum (fun i ↦ G (i, k)) ⟪b k, R (T (b k))⟫_𝕜 := by
+    let Lk : (H →L[𝕜] H) →L[𝕜] 𝕜 :=
+      (InnerProductSpace.toDual 𝕜 H (b k)).comp (R.comp (ContinuousLinearMap.apply 𝕜 H (b k)))
+    have h := Lk.hasSum hsum
+    have hterm (i : ι) :
+        Lk (RCLike.ofReal (K := 𝕜) (σ i) • InnerProductSpace.rankOne 𝕜 (f i) (e i)) = G (i, k) := by
+      simp only [Lk, G, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+        InnerProductSpace.toDual_apply_apply, InnerProductSpace.rankOne_apply, map_smul,
+        smul_eq_mul]
+    have hval : Lk T = ⟪b k, R (T (b k))⟫_𝕜 := by
+      simp only [Lk, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+        InnerProductSpace.toDual_apply_apply]
+    simpa [hterm, hval] using h
+  have hrow_tot : HasSum (fun i ↦ RCLike.ofReal (K := 𝕜) (σ i) * ⟪e i, R (f i)⟫_𝕜) (∑' p, G p) :=
+    hG.hasSum.prod_fiberwise hG_row_sum
+  have hG_swap : HasSum (fun p : κ × ι ↦ G (p.2, p.1)) (∑' p, G p) :=
+    (Equiv.prodComm κ ι).hasSum_iff.mpr hG.hasSum
+  have hcol_tot : HasSum (fun k ↦ ⟪b k, R (T (b k))⟫_𝕜) (∑' p, G p) :=
+    hG_swap.prod_fiberwise hG_col_sum
+  refine ⟨hrow_tot.tsum_eq.symm ▸ hcol_tot, ?_⟩
+  rw [hcol_tot.tsum_eq]
+  have hnorm_split : ∑' p, ‖G p‖ = ∑' i, ∑' k, ‖G (i, k)‖ :=
+    (hG_norm.hasSum.prod_fiberwise fun i ↦ (hG_row_norm i).hasSum).tsum_eq.symm
+  calc ‖∑' p, G p‖
+      ≤ ∑' p, ‖G p‖ := norm_tsum_le_tsum_norm hG_norm
+    _ = ∑' i, ∑' k, ‖G (i, k)‖ := hnorm_split
+    _ ≤ ∑' i, σ i * ‖R‖ := hG_outer_norm.tsum_le_tsum hG_row_le (hσ_summ.mul_right ‖R‖)
+    _ = ‖R‖ * ∑' i, σ i := by rw [tsum_mul_right, mul_comm]
+
+private def tracePairing (R : H →L[𝕜] H)
+    (T : ((TauCeti.OperatorIdealFamily.traceClass.{u, v, v} 𝕜).operatorGauge H H).Carrier) : 𝕜 :=
+  let b := Classical.choose (Classical.choose_spec (exists_hilbertBasis 𝕜 H))
+  ∑' k, ⟪b k, R (T.toContinuousLinearMap (b k))⟫_𝕜
+
+private lemma tracePairing_eq_tsum {κ : Type*} (b : HilbertBasis κ 𝕜 H) (R : H →L[𝕜] H)
+    (T : ((TauCeti.OperatorIdealFamily.traceClass.{u, v, v} 𝕜).operatorGauge H H).Carrier) :
+    tracePairing 𝕜 H R T = ∑' k, ⟪b k, R (T.toContinuousLinearMap (b k))⟫_𝕜 := by
+  let b₀ := Classical.choose (Classical.choose_spec (exists_hilbertBasis 𝕜 H))
+  obtain ⟨ι, e, f, σ, he, hf, hσ_pos, hsum, hσ_summ, -⟩ := traceClass_exists_svd 𝕜 H T
+  have h₀ := (traceClass_hasSum_diag_of_svd 𝕜 H b₀ R T.toContinuousLinearMap he hf hσ_pos
+    hσ_summ hsum).1
+  have h₁ := (traceClass_hasSum_diag_of_svd 𝕜 H b R T.toContinuousLinearMap he hf hσ_pos
+    hσ_summ hsum).1
+  exact h₀.tsum_eq.trans h₁.tsum_eq.symm
+
+private lemma tracePairing_summable {κ : Type*} (b : HilbertBasis κ 𝕜 H) (R : H →L[𝕜] H)
+    (T : ((TauCeti.OperatorIdealFamily.traceClass.{u, v, v} 𝕜).operatorGauge H H).Carrier) :
+    Summable (fun k ↦ ⟪b k, R (T.toContinuousLinearMap (b k))⟫_𝕜) := by
+  obtain ⟨ι, e, f, σ, he, hf, hσ_pos, hsum, hσ_summ, -⟩ := traceClass_exists_svd 𝕜 H T
+  exact (traceClass_hasSum_diag_of_svd 𝕜 H b R T.toContinuousLinearMap he hf hσ_pos
+    hσ_summ hsum).1.summable
+
+private lemma norm_tracePairing_le (R : H →L[𝕜] H)
+    (T : ((TauCeti.OperatorIdealFamily.traceClass.{u, v, v} 𝕜).operatorGauge H H).Carrier) :
+    ‖tracePairing 𝕜 H R T‖ ≤ ‖R‖ * ‖T‖ := by
+  let b₀ := Classical.choose (Classical.choose_spec (exists_hilbertBasis 𝕜 H))
+  obtain ⟨ι, e, f, σ, he, hf, hσ_pos, hsum, hσ_summ, hσ_le⟩ := traceClass_exists_svd 𝕜 H T
+  have hbd := (traceClass_hasSum_diag_of_svd 𝕜 H b₀ R T.toContinuousLinearMap he hf hσ_pos
+    hσ_summ hsum).2
+  exact hbd.trans (mul_le_mul_of_nonneg_left hσ_le (norm_nonneg R))
+
+private lemma rankOne_mem_traceClass (x y : H) :
+    InnerProductSpace.rankOne 𝕜 x y ∈
+      ((TauCeti.OperatorIdealFamily.traceClass.{u, v, v} 𝕜).operatorGauge H H).finiteSubmodule := by
+  rw [TauCeti.OperatorIdealFamily.mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top,
+    ContinuousLinearMap.nuclearENorm_rankOne]
+  exact ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top
+
+private lemma tracePairing_rankOne (R : H →L[𝕜] H) (x y : H) :
+    tracePairing 𝕜 H R ⟨InnerProductSpace.rankOne 𝕜 x y, rankOne_mem_traceClass 𝕜 H x y⟩ =
+      ⟪y, R x⟫_𝕜 := by
+  let b₀ := Classical.choose (Classical.choose_spec (exists_hilbertBasis 𝕜 H))
+  have hterm (k : ↑(Classical.choose (exists_hilbertBasis 𝕜 H))) :
+      ⟪b₀ k, R (InnerProductSpace.rankOne 𝕜 x y (b₀ k))⟫_𝕜 = ⟪y, b₀ k⟫_𝕜 * ⟪b₀ k, R x⟫_𝕜 := by
+    simp only [InnerProductSpace.rankOne_apply, map_smul, inner_smul_right]
+  change ∑' k, ⟪b₀ k, R (InnerProductSpace.rankOne 𝕜 x y (b₀ k))⟫_𝕜 = ⟪y, R x⟫_𝕜
+  simp_rw [hterm]
+  exact (b₀.hasSum_inner_mul_inner y (R x)).tsum_eq
+
 /-- **Trace-Class Predual Isometry**: bounded endomorphisms `H →L[𝕜] H` are linearly isometrically
-isomorphic to `StrongDual 𝕜 S₁(H)` via `R ↦ (T ↦ (R ∘L T).operatorTrace)`. -/
+isomorphic to `StrongDual 𝕜 S₁(H)` via the basis-independent trace pairing
+`R ↦ (T ↦ ∑' i, ⟪b i, R (T (b i))⟫_𝕜)`. -/
 def traceClassDualEquiv :
     (H →L[𝕜] H) ≃ₗᵢ[𝕜]
       StrongDual 𝕜
         ((TauCeti.OperatorIdealFamily.traceClass.{u, v, v} 𝕜).operatorGauge H H).Carrier := by
   let S₁ := ((TauCeti.OperatorIdealFamily.traceClass.{u, v, v} 𝕜).operatorGauge H H).Carrier
-  have hT_fin (T : S₁) : T.toContinuousLinearMap.nuclearENorm < ∞ := by
-    have h := T.mem_finiteSubmodule
-    rwa [TauCeti.OperatorGauge.mem_finiteSubmodule, TauCeti.OperatorIdealFamily.operatorGauge_apply,
-      TauCeti.OperatorIdealFamily.gauge_traceClass] at h
-  have hcomp_mem (R : H →L[𝕜] H) (T : S₁) :
-      R ∘L T.toContinuousLinearMap ∈
-        ((TauCeti.OperatorIdealFamily.traceClass.{u, v, v} 𝕜).operatorGauge H H).finiteSubmodule :=
-    ContinuousLinearMap.comp_left_mem_traceClass_of_nuclearENorm_lt_top (hT_fin T) R
-  have hΦ_bd (R : H →L[𝕜] H) (T : S₁) : ‖(R ∘L T.toContinuousLinearMap).operatorTrace‖ ≤
-      ‖R‖ * ‖T‖ := by
-    refine (ContinuousLinearMap.norm_operatorTrace_le_nuclearENorm (hcomp_mem R T)).trans ?_
-    have hle : (R ∘L T.toContinuousLinearMap).nuclearENorm ≤
-        ‖R‖ₑ * T.toContinuousLinearMap.nuclearENorm := by
-      have h1 := ContinuousLinearMap.nuclearENorm_comp_comp_le R T.toContinuousLinearMap
-        (ContinuousLinearMap.id 𝕜 H)
-      have h1' : (R ∘L T.toContinuousLinearMap).nuclearENorm ≤
-          ‖R‖ₑ * T.toContinuousLinearMap.nuclearENorm * ‖ContinuousLinearMap.id 𝕜 H‖ₑ := by
-        simpa using h1
-      have hid : ‖ContinuousLinearMap.id 𝕜 H‖ₑ ≤ 1 := by
-        rw [eNorm_eq_nnNorm, ENNReal.coe_le_one_iff]
-        exact ContinuousLinearMap.norm_id_le
-      exact h1'.trans (mul_le_of_le_one_right' hid)
-    have htoReal := ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top (hT_fin T).ne) hle
-    rw [ENNReal.toReal_mul, toReal_eNorm] at htoReal
-    rwa [TauCeti.OperatorGauge.Carrier.norm_def, TauCeti.OperatorIdealFamily.operatorGauge_apply,
-      TauCeti.OperatorIdealFamily.gauge_traceClass]
+  let b₀ := Classical.choose (Classical.choose_spec (exists_hilbertBasis 𝕜 H))
   let Φ (R : H →L[𝕜] H) : StrongDual 𝕜 S₁ := LinearMap.mkContinuous
-    { toFun := fun T ↦ (R ∘L T.toContinuousLinearMap).operatorTrace
+    { toFun := tracePairing 𝕜 H R
       map_add' := fun T₁ T₂ ↦ by
-        change (R ∘L (T₁.toContinuousLinearMap + T₂.toContinuousLinearMap)).operatorTrace = _
-        rw [ContinuousLinearMap.comp_add]
-        exact ContinuousLinearMap.operatorTrace_add_of_mem_traceClass
-          (hcomp_mem R T₁) (hcomp_mem R T₂)
+        have h1 := (tracePairing_summable 𝕜 H b₀ R T₁).hasSum
+        have h2 := (tracePairing_summable 𝕜 H b₀ R T₂).hasSum
+        have hadd : HasSum (fun k ↦ ⟪b₀ k, R ((T₁ + T₂).toContinuousLinearMap (b₀ k))⟫_𝕜)
+            (tracePairing 𝕜 H R T₁ + tracePairing 𝕜 H R T₂) := by
+          refine (h1.add h2).congr_fun fun k ↦ ?_
+          rw [TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_add, add_apply, map_add,
+            inner_add_right]
+        exact hadd.tsum_eq
       map_smul' := fun c T ↦ by
-        change (R ∘L (c • T.toContinuousLinearMap)).operatorTrace = _
-        rw [ContinuousLinearMap.comp_smul, ContinuousLinearMap.operatorTrace_smul]; rfl }
-    ‖R‖ (hΦ_bd R)
+        have h := (tracePairing_summable 𝕜 H b₀ R T).hasSum
+        have hsmul : HasSum (fun k ↦ ⟪b₀ k, R ((c • T).toContinuousLinearMap (b₀ k))⟫_𝕜)
+            (c • tracePairing 𝕜 H R T) := by
+          refine (h.const_smul c).congr_fun fun k ↦ ?_
+          rw [TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_smul, smul_apply, map_smul,
+            inner_smul_right, smul_eq_mul]
+        exact hsmul.tsum_eq }
+    ‖R‖ (norm_tracePairing_le 𝕜 H R)
   let Φ_lin : (H →L[𝕜] H) →ₗ[𝕜] StrongDual 𝕜 S₁ :=
     { toFun := Φ
       map_add' := fun R₁ R₂ ↦ by
-        ext T; change ((R₁ + R₂) ∘L T.toContinuousLinearMap).operatorTrace = _
-        rw [ContinuousLinearMap.add_comp]
-        exact ContinuousLinearMap.operatorTrace_add_of_mem_traceClass
-          (hcomp_mem R₁ T) (hcomp_mem R₂ T)
+        ext T
+        have h1 := (tracePairing_summable 𝕜 H b₀ R₁ T).hasSum
+        have h2 := (tracePairing_summable 𝕜 H b₀ R₂ T).hasSum
+        have hadd : HasSum (fun k ↦ ⟪b₀ k, (R₁ + R₂) (T.toContinuousLinearMap (b₀ k))⟫_𝕜)
+            (tracePairing 𝕜 H R₁ T + tracePairing 𝕜 H R₂ T) := by
+          refine (h1.add h2).congr_fun fun k ↦ ?_
+          rw [add_apply, inner_add_right]
+        exact hadd.tsum_eq
       map_smul' := fun c R ↦ by
-        ext T; change ((c • R) ∘L T.toContinuousLinearMap).operatorTrace = _
-        rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.operatorTrace_smul]; rfl }
+        ext T
+        have h := (tracePairing_summable 𝕜 H b₀ R T).hasSum
+        have hsmul : HasSum (fun k ↦ ⟪b₀ k, (c • R) (T.toContinuousLinearMap (b₀ k))⟫_𝕜)
+            (c • tracePairing 𝕜 H R T) := by
+          refine (h.const_smul c).congr_fun fun k ↦ ?_
+          rw [smul_apply, inner_smul_right, smul_eq_mul]
+        exact hsmul.tsum_eq }
   let rk (x y : H) : S₁ :=
-    ⟨InnerProductSpace.rankOne 𝕜 x y, ContinuousLinearMap.rankOne_mem_traceClass x y⟩
+    ⟨InnerProductSpace.rankOne 𝕜 x y, rankOne_mem_traceClass 𝕜 H x y⟩
   have hnorm_eq (R : H →L[𝕜] H) : ‖Φ_lin R‖ = ‖R‖ := by
-    refine le_antisymm (LinearMap.mkContinuous_norm_le _ (norm_nonneg R) (hΦ_bd R)) ?_
+    refine le_antisymm
+      (LinearMap.mkContinuous_norm_le _ (norm_nonneg R) (norm_tracePairing_le 𝕜 H R)) ?_
     refine ContinuousLinearMap.opNorm_le_bound R (norm_nonneg (Φ_lin R)) fun x ↦ ?_
     by_cases hRx : R x = 0
     · simp [hRx, mul_nonneg (norm_nonneg (Φ_lin R)) (norm_nonneg x)]
@@ -628,15 +798,12 @@ def traceClassDualEquiv :
         change (InnerProductSpace.rankOne 𝕜 x u).nuclearENorm.toReal = ‖x‖
         rw [ContinuousLinearMap.nuclearENorm_rankOne, ENNReal.toReal_mul,
           toReal_eNorm, toReal_eNorm, hu_norm, mul_one]
-      have hcomp_eq : R ∘L InnerProductSpace.rankOne 𝕜 x u =
-          InnerProductSpace.rankOne 𝕜 (R x) u := by
-        ext v; simp [InnerProductSpace.rankOne_apply, map_smul]
       have hval : ‖Φ_lin R (rk x u)‖ = ‖R x‖ := by
-        change ‖(R ∘L InnerProductSpace.rankOne 𝕜 x u).operatorTrace‖ = ‖R x‖
-        rw [hcomp_eq, ContinuousLinearMap.operatorTrace_rankOne, inner_smul_left,
-          RCLike.conj_ofReal, inner_self_eq_norm_sq_to_K, norm_mul, RCLike.norm_ofReal,
-          abs_of_pos (inv_pos.mpr hRx_pos), norm_pow, RCLike.norm_ofReal,
-          abs_of_nonneg (norm_nonneg _), sq, ← mul_assoc, inv_mul_cancel₀ hRx_pos.ne', one_mul]
+        change ‖tracePairing 𝕜 H R (rk x u)‖ = ‖R x‖
+        rw [tracePairing_rankOne, inner_smul_left, RCLike.conj_ofReal, inner_self_eq_norm_sq_to_K,
+          norm_mul, RCLike.norm_ofReal, abs_of_pos (inv_pos.mpr hRx_pos), norm_pow,
+          RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg _), sq, ← mul_assoc,
+          inv_mul_cancel₀ hRx_pos.ne', one_mul]
       simpa [hval, hP_norm] using (Φ_lin R).le_opNorm (rk x u)
   have hsurj : Surjective Φ_lin := fun ψ ↦ by
     let b (y x : H) : 𝕜 := ψ (rk x y)
@@ -674,72 +841,88 @@ def traceClassDualEquiv :
           mul_assoc, mul_comm ‖x‖ ‖y‖] using hbd)
     refine ⟨R, ?_⟩
     ext T
-    have hT_nuc : TauCeti.nuclearGauge 𝕜 H H T.toContinuousLinearMap < ∞ := by
-      rw [TauCeti.nuclearGauge_eq_nuclearENorm]; exact hT_fin T
-    obtain ⟨f, y, hsum, hsumm, -⟩ :=
-      TauCeti.exists_hasSum_smulRight_of_nuclearGauge_lt hT_nuc
-    let term (n : ℕ) : S₁ := rk (y n) ((InnerProductSpace.toDual 𝕜 H).symm (f n))
-    have hterm_eq (n : ℕ) : (term n).toContinuousLinearMap = (f n).smulRight (y n) := by
-      ext v; simp [term, rk, InnerProductSpace.rankOne_apply, InnerProductSpace.toDual_symm_apply]
-    have hagree (n : ℕ) : Φ_lin R (term n) = ψ (term n) := by
-      have hcomp_eq : R ∘L (term n).toContinuousLinearMap =
-          InnerProductSpace.rankOne 𝕜 (R (y n)) ((InnerProductSpace.toDual 𝕜 H).symm (f n)) := by
-        ext v; simp [term, rk, InnerProductSpace.rankOne_apply, map_smul]
-      change (R ∘L (term n).toContinuousLinearMap).operatorTrace = b _ _
-      rw [hcomp_eq, ContinuousLinearMap.operatorTrace_rankOne, hR_inner]
-    have hsum_coe (N : ℕ) : (∑ n ∈ Finset.range N, term n).toContinuousLinearMap =
-        ∑ n ∈ Finset.range N, (term n).toContinuousLinearMap := by
-      induction N with
-      | zero => rfl
-      | succ k ih => rw [Finset.sum_range_succ, Finset.sum_range_succ, ← ih]; rfl
-    have hS₁_lim : Tendsto (fun N ↦ ∑ n ∈ Finset.range N, term n) atTop (𝓝 T) := by
-      rw [Metric.tendsto_nhds]; intro ε hε
-      have htail : Tendsto (fun N ↦ ∑' n : ℕ, ‖f (n + N)‖ * ‖y (n + N)‖) atTop (𝓝 0) := by
-        have h1 : Tendsto (fun N ↦ (∑' n, ‖f n‖ * ‖y n‖) - ∑ n ∈ Finset.range N, ‖f n‖ * ‖y n‖)
-            atTop (𝓝 0) := by
-          have hsub := (tendsto_const_nhds (x := ∑' n, ‖f n‖ * ‖y n‖)).sub
-            hsumm.hasSum.tendsto_sum_nat
-          rwa [sub_self] at hsub
-        refine h1.congr fun N ↦ ?_
-        rw [← hsumm.sum_add_tsum_nat_add N, add_sub_cancel_left]
-      obtain ⟨N₀, hN₀⟩ := Metric.tendsto_atTop.mp htail ε hε
-      refine Filter.eventually_atTop.mpr ⟨N₀, fun N hN ↦ ?_⟩
+    obtain ⟨ι, e, f, σ, he, hf, hσ_pos, hsum, hσ_summ, -⟩ := traceClass_exists_svd 𝕜 H T
+    let term (i : ι) : S₁ := RCLike.ofReal (K := 𝕜) (σ i) • rk (f i) (e i)
+    have hterm_coe (i : ι) : (term i).toContinuousLinearMap =
+        RCLike.ofReal (K := 𝕜) (σ i) • InnerProductSpace.rankOne 𝕜 (f i) (e i) := by
+      dsimp only [term, rk]
+      exact TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_smul _ _
+    have hagree (i : ι) : Φ_lin R (term i) = ψ (term i) := by
+      simp only [term, map_smul, smul_eq_mul]
+      congr 1
+      change tracePairing 𝕜 H R (rk (f i) (e i)) = b (e i) (f i)
+      rw [tracePairing_rankOne, hR_inner]
+    have hsum_coe (s : Finset ι) : (∑ i ∈ s, term i).toContinuousLinearMap =
+        ∑ i ∈ s, (term i).toContinuousLinearMap := by
+      classical
+      refine Finset.induction_on s ?_ fun a s ha ih ↦ ?_
+      · simp only [Finset.sum_empty]
+        exact TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_zero
+      · rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
+        exact TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_add _ _
+    have hS₁_hasSum : HasSum term T := by
+      classical
+      rw [HasSum, Metric.tendsto_nhds]
+      intro ε hε
+      have htail : Tendsto (fun s : Finset ι ↦ (∑' i, σ i) - ∑ i ∈ s, σ i) atTop (𝓝 0) := by
+        have hsub := (tendsto_const_nhds (x := ∑' i, σ i)).sub hσ_summ.hasSum
+        rwa [sub_self] at hsub
+      filter_upwards [Metric.tendsto_nhds.mp htail ε hε] with s hs
       rw [dist_eq_norm, TauCeti.OperatorGauge.Carrier.norm_def,
         TauCeti.OperatorIdealFamily.operatorGauge_apply,
         TauCeti.OperatorIdealFamily.gauge_traceClass]
-      have hsub_sum : HasSum (fun n ↦ (f (n + N)).smulRight (y (n + N)))
-          (T.toContinuousLinearMap - ∑ n ∈ Finset.range N, (term n).toContinuousLinearMap) := by
-        simp_rw [hterm_eq]; exact (hasSum_nat_add_iff' N).mpr hsum
-      have hle_e : (T.toContinuousLinearMap -
-          ∑ n ∈ Finset.range N, (term n).toContinuousLinearMap).nuclearENorm ≤
-          ∑' n : ℕ, ‖f (n + N)‖ₑ * ‖y (n + N)‖ₑ := by
-        simpa [ContinuousLinearMap.nuclearENorm_smulRight] using
-          ContinuousLinearMap.nuclearENorm_le_tsum_of_hasSum hsub_sum
-      have hneg_eq : ((∑ n ∈ Finset.range N, term n) - T).toContinuousLinearMap =
-          -(T.toContinuousLinearMap - ∑ n ∈ Finset.range N, (term n).toContinuousLinearMap) := by
-        change (∑ n ∈ Finset.range N, term n).toContinuousLinearMap - T.toContinuousLinearMap = _
-        rw [hsum_coe N, neg_sub]
+      let g : ι → (H →L[𝕜] H) := fun i ↦ (term i).toContinuousLinearMap
+      have hfin_sum : HasSum (fun i ↦ if i ∈ s then g i else 0) (∑ i ∈ s, g i) := by
+        have h : HasSum (fun i ↦ if i ∈ s then g i else 0)
+            (∑ i ∈ s, if i ∈ s then g i else 0) :=
+          hasSum_sum_of_ne_finset_zero (fun i hi ↦ by simp [hi])
+        simpa using h
+      have hrem_sum : HasSum (fun i ↦ if i ∈ s then (0 : H →L[𝕜] H) else g i)
+          (T.toContinuousLinearMap - ∑ i ∈ s, g i) := by
+        refine (hsum.sub hfin_sum).congr_fun fun i ↦ ?_
+        by_cases hi : i ∈ s <;> simp [g, hterm_coe, hi]
+      have hle_e : (T.toContinuousLinearMap - ∑ i ∈ s, g i).nuclearENorm ≤
+          ∑' i, ENNReal.ofReal (if i ∈ s then 0 else σ i) := by
+        refine (ContinuousLinearMap.nuclearENorm_le_tsum_of_hasSum hrem_sum).trans_eq ?_
+        refine tsum_congr fun i ↦ ?_
+        by_cases hi : i ∈ s
+        · simp [hi, ContinuousLinearMap.nuclearENorm_zero]
+        · simp only [hi, ↓reduceIte, g, hterm_coe, ContinuousLinearMap.nuclearENorm_smul,
+            ContinuousLinearMap.nuclearENorm_rankOne, ← ofReal_norm, RCLike.norm_ofReal,
+            abs_of_pos (hσ_pos i), hf.left i, he.left i, ENNReal.ofReal_one, mul_one]
+      have hfin_σ : HasSum (fun i ↦ if i ∈ s then σ i else 0) (∑ i ∈ s, σ i) := by
+        have h : HasSum (fun i ↦ if i ∈ s then σ i else 0)
+            (∑ i ∈ s, if i ∈ s then σ i else 0) :=
+          hasSum_sum_of_ne_finset_zero (fun i hi ↦ by simp [hi])
+        simpa using h
+      have hrem_σ : HasSum (fun i ↦ if i ∈ s then 0 else σ i) ((∑' i, σ i) - ∑ i ∈ s, σ i) := by
+        refine (hσ_summ.hasSum.sub hfin_σ).congr_fun fun i ↦ ?_
+        by_cases hi : i ∈ s <;> simp [hi]
+      have htsum_eq : ∑' i, ENNReal.ofReal (if i ∈ s then 0 else σ i) =
+          ENNReal.ofReal ((∑' i, σ i) - ∑ i ∈ s, σ i) := by
+        rw [← hrem_σ.tsum_eq]
+        exact (ENNReal.ofReal_tsum_of_nonneg
+          (fun i ↦ by by_cases hi : i ∈ s <;> simp [hi, (hσ_pos i).le]) hrem_σ.summable).symm
+      have hneg_eq : ((∑ i ∈ s, term i) - T).toContinuousLinearMap =
+          -(T.toContinuousLinearMap - ∑ i ∈ s, g i) := by
+        rw [TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_sub, hsum_coe s, neg_sub]
       rw [hneg_eq, ContinuousLinearMap.nuclearENorm_neg]
-      have hsumm_shift : Summable (fun n ↦ ‖f (n + N)‖ * ‖y (n + N)‖) :=
-        hsumm.comp_injective (add_left_injective N)
-      have htsum_eq : ∑' n : ℕ, ‖f (n + N)‖ₑ * ‖y (n + N)‖ₑ =
-          ENNReal.ofReal (∑' n : ℕ, ‖f (n + N)‖ * ‖y (n + N)‖) := by
-        rw [ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) hsumm_shift]
-        exact tsum_congr fun n ↦ by
-          rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm, ofReal_norm]
       have hle_r := ENNReal.toReal_mono (htsum_eq ▸ ENNReal.ofReal_ne_top) hle_e
-      rw [htsum_eq, ENNReal.toReal_ofReal (tsum_nonneg fun _ ↦ by positivity)] at hle_r
-      have hlt := hN₀ N hN
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg (tsum_nonneg fun _ ↦ by positivity)] at hlt
-      exact hle_r.trans_lt hlt
-    exact tendsto_nhds_unique (((Φ_lin R).continuous.tendsto T).comp hS₁_lim)
-      (((ψ.continuous.tendsto T).comp hS₁_lim).congr fun N ↦ by simp [map_sum, hagree])
+      have hnonneg : 0 ≤ (∑' i, σ i) - ∑ i ∈ s, σ i :=
+        sub_nonneg.mpr (hσ_summ.sum_le_tsum s fun i _ ↦ (hσ_pos i).le)
+      rw [htsum_eq, ENNReal.toReal_ofReal hnonneg] at hle_r
+      rw [Real.dist_eq, sub_zero, abs_of_nonneg hnonneg] at hs
+      exact hle_r.trans_lt hs
+    have hΦ_sum : HasSum (fun i ↦ Φ_lin R (term i)) (Φ_lin R T) := (Φ_lin R).hasSum hS₁_hasSum
+    have hψ_sum : HasSum (fun i ↦ ψ (term i)) (ψ T) := ψ.hasSum hS₁_hasSum
+    exact hΦ_sum.unique (hψ_sum.congr_fun hagree)
   exact LinearIsometryEquiv.ofSurjective { Φ_lin with norm_map' := hnorm_eq } hsurj
 
-@[simp, grind =]
-theorem traceClassDualEquiv_apply (R : H →L[𝕜] H)
+/-- Evaluation of `traceClassDualEquiv` in any Hilbert basis `b` of `H`. -/
+theorem traceClassDualEquiv_apply {ι : Type*} (b : HilbertBasis ι 𝕜 H) (R : H →L[𝕜] H)
     (T : ((TauCeti.OperatorIdealFamily.traceClass.{u, v, v} 𝕜).operatorGauge H H).Carrier) :
-    traceClassDualEquiv 𝕜 H R T = (R ∘L T.toContinuousLinearMap).operatorTrace := by rfl
+    traceClassDualEquiv 𝕜 H R T = ∑' i, ⟪b i, R (T.toContinuousLinearMap (b i))⟫_𝕜 :=
+  tracePairing_eq_tsum 𝕜 H b R T
 
 private lemma continuous_re_sotStar_on_wot (φ : (sotStarSaks 𝕜 H).Coarse →L[𝕜] 𝕜) :
     Continuous (fun R : H →WOT[𝕜] H ↦
@@ -752,21 +935,21 @@ private lemma continuous_re_sotStar_on_wot (φ : (sotStarSaks 𝕜 H).Coarse →
   obtain ⟨t, C, _, hC_bd⟩ := Seminorm.bound_of_continuous (withSeminorms_sotStar 𝕜 H)
     ((normSeminorm 𝕜 𝕜).comp φ.toLinearMap) φ.continuous.norm
   let ι : (H →L[𝕜] H) →ₗ[ℝ] (t → H) :=
-    { toFun := fun R p ↦ sotStarMap 𝕜 H R p.1
+    { toFun := fun R p ↦ sotStarMap 𝕜 H R p.val
       map_add' := fun R₁ R₂ ↦ funext fun p ↦ by
         simp only [Pi.add_apply, sotStarMap]
-        cases hb : p.1.1 with
+        cases hb : p.val.1 with
         | false => simp
         | true => simp [map_add]
       map_smul' := fun r R ↦ funext fun p ↦ by
         have hr : r • R = (r : 𝕜) • R :=
           ContinuousLinearMap.ext fun x ↦ RCLike.real_smul_eq_coe_smul r (R x)
         simp only [Pi.smul_apply, RingHom.id_apply, sotStarMap]
-        cases hb : p.1.1 with
+        cases hb : p.val.1 with
         | false =>
           simp only [Bool.false_eq_true, ↓reduceIte]
           rw [hr, smul_apply]
-          exact (RCLike.real_smul_eq_coe_smul r (R p.1.2)).symm
+          exact (RCLike.real_smul_eq_coe_smul r (R p.val.2)).symm
         | true =>
           simp only [↓reduceIte]
           rw [hr, map_smulₛₗ, smul_apply, RCLike.conj_ofReal]
@@ -795,27 +978,28 @@ private lemma continuous_re_sotStar_on_wot (φ : (sotStarSaks 𝕜 H).Coarse →
       ContinuousLinearMap.ext fun x ↦ RCLike.real_smul_eq_coe_smul r (R x)
     rw [hr, φ₀.map_smul, smul_eq_mul, RCLike.re_ofReal_mul]
   let ψ_range : LinearMap.range ι →ₗ[ℝ] ℝ :=
-    { toFun := fun z ↦ RCLike.re (φ₀ (Classical.choose z.2))
+    { toFun := fun z ↦ RCLike.re (φ₀ (Classical.choose z.property))
       map_add' := fun z₁ z₂ ↦ by
-        have hd : ι (Classical.choose (z₁ + z₂).2 -
-            (Classical.choose z₁.2 + Classical.choose z₂.2)) = 0 := by
-          rw [map_sub, map_add, Classical.choose_spec (z₁ + z₂).2, Classical.choose_spec z₁.2,
-            Classical.choose_spec z₂.2, Submodule.coe_add, sub_self]
+        have hd : ι (Classical.choose (z₁ + z₂).property -
+            (Classical.choose z₁.property + Classical.choose z₂.property)) = 0 := by
+          rw [map_sub, map_add, Classical.choose_spec (z₁ + z₂).property,
+            Classical.choose_spec z₁.property, Classical.choose_spec z₂.property,
+            Submodule.coe_add, sub_self]
         have h0 := hker_le _ hd
         rw [φ₀.map_sub, φ₀.map_add, map_sub, map_add] at h0
         linarith
       map_smul' := fun r z ↦ by
-        have hd : ι (Classical.choose (r • z).2 - r • Classical.choose z.2) = 0 := by
-          rw [map_sub, map_smul, Classical.choose_spec (r • z).2, Classical.choose_spec z.2,
-            Submodule.coe_smul, sub_self]
+        have hd : ι (Classical.choose (r • z).property - r • Classical.choose z.property) = 0 := by
+          rw [map_sub, map_smul, Classical.choose_spec (r • z).property,
+            Classical.choose_spec z.property, Submodule.coe_smul, sub_self]
         have h0 := hker_le _ hd
         rw [φ₀.map_sub, map_sub, hφ_real] at h0
-        change _ = r * RCLike.re (φ₀ (Classical.choose z.2))
+        change _ = r * RCLike.re (φ₀ (Classical.choose z.property))
         linarith }
   let ψ_clm : StrongDual ℝ (LinearMap.range ι) :=
     LinearMap.mkContinuous ψ_range (C : ℝ) fun z ↦ by
-      simpa [ψ_range, Real.norm_eq_abs, Classical.choose_spec z.2] using
-        hbd_re (Classical.choose z.2)
+      simpa [ψ_range, Real.norm_eq_abs, Classical.choose_spec z.property] using
+        hbd_re (Classical.choose z.property)
   obtain ⟨Λ, hΛ_eq, -⟩ := exists_extension_norm_eq (LinearMap.range ι) ψ_clm
   have hre_eq (R : H →L[𝕜] H) : RCLike.re (φ₀ R) = Λ (ι R) := by
     have h1 := hΛ_eq ⟨ι R, mem_range_self R⟩
@@ -831,33 +1015,33 @@ private lemma continuous_re_sotStar_on_wot (φ : (sotStarSaks 𝕜 H).Coarse →
     let u (p : t) : H := (InnerProductSpace.toDual ℝ H).symm
       (Λ.comp (ContinuousLinearMap.single (R := ℝ) (φ := fun _ : t ↦ H) p))
     have hdecomp (R : H →L[𝕜] H) : Λ (ι R) =
-        ∑ p : t, if p.1.1 then RCLike.re ⟪p.1.2, R (u p)⟫_𝕜
-          else RCLike.re ⟪u p, R p.1.2⟫_𝕜 := by
+        ∑ p : t, if p.val.1 then RCLike.re ⟪p.val.2, R (u p)⟫_𝕜
+          else RCLike.re ⟪u p, R p.val.2⟫_𝕜 := by
       have hsum : ι R = ∑ p : t, ContinuousLinearMap.single (R := ℝ) (φ := fun _ : t ↦ H) p
-          (sotStarMap 𝕜 H R p.1) := by
+          (sotStarMap 𝕜 H R p.val) := by
         ext q; simp [ι, Pi.single_apply]
       rw [hsum, map_sum]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       have hval : Λ (ContinuousLinearMap.single (R := ℝ) (φ := fun _ : t ↦ H) p
-          (sotStarMap 𝕜 H R p.1)) = RCLike.re ⟪u p, sotStarMap 𝕜 H R p.1⟫_𝕜 := by
-        change _ = @inner ℝ H _ (u p) (sotStarMap 𝕜 H R p.1)
+          (sotStarMap 𝕜 H R p.val)) = RCLike.re ⟪u p, sotStarMap 𝕜 H R p.val⟫_𝕜 := by
+        change _ = @inner ℝ H _ (u p) (sotStarMap 𝕜 H R p.val)
         rw [InnerProductSpace.toDual_symm_apply]; rfl
       rw [hval]
-      cases hb : p.1.1
+      cases hb : p.val.1
       · simp [sotStarMap, hb]
       · simp only [sotStarMap, hb, ↓reduceIte]
         rw [ContinuousLinearMap.adjoint_inner_right, ← inner_conj_symm, RCLike.conj_re]
     simp_rw [hdecomp]
     have hterm : ∀ p : t, Continuous (fun R : H →WOT[𝕜] H ↦
-        if p.1.1 then RCLike.re ⟪p.1.2, ContinuousLinearMapWOT.toCLM R (u p)⟫_𝕜
-        else RCLike.re ⟪u p, ContinuousLinearMapWOT.toCLM R p.1.2⟫_𝕜) := fun p ↦ by
-      cases p.1.1
+        if p.val.1 then RCLike.re ⟪p.val.2, ContinuousLinearMapWOT.toCLM R (u p)⟫_𝕜
+        else RCLike.re ⟪u p, ContinuousLinearMapWOT.toCLM R p.val.2⟫_𝕜) := fun p ↦ by
+      cases p.val.1
       · simp only [Bool.false_eq_true, ↓reduceIte]
         exact RCLike.continuous_re.comp
-          (ContinuousLinearMapWOT.continuous_iff.mp continuous_id p.1.2 (u p))
+          (ContinuousLinearMapWOT.continuous_iff.mp continuous_id p.val.2 (u p))
       · simp only [↓reduceIte]
         exact RCLike.continuous_re.comp
-          (ContinuousLinearMapWOT.continuous_iff.mp continuous_id (u p) p.1.2)
+          (ContinuousLinearMapWOT.continuous_iff.mp continuous_id (u p) p.val.2)
     induction (Finset.univ : Finset t) using Finset.cons_induction with
     | empty => simpa using continuous_const
     | cons a s ha ih =>
@@ -940,8 +1124,7 @@ private lemma radonMeasure_isHausdorffLCS :
     { toFun := fun μ ↦ StrongDual.toWeakDual (e.symm ((toWithLinTop ℝ τ).symm μ))
       map_add' := fun _ _ ↦ by simp
       map_smul' := fun _ _ ↦ by simp }
-  have hws := LinearMap.withSeminorms_induced
-    (LinearMap.weakBilin_withSeminorms (topDualPairing ℝ C(K, ℝ))) eLin
+  have hws := LinearMap.withSeminorms_induced (WeakDual.withSeminorms ℝ C(K, ℝ)) eLin
   have hind : @Topology.IsInducing (MeasureTheory.RadonSignedMeasure K) (WeakDual ℝ C(K, ℝ))
       τ inferInstance (StrongDual.toWeakDual ∘ e.symm) := ⟨rfl⟩
   have hinj : Injective (StrongDual.toWeakDual ∘ e.symm) :=
@@ -1055,7 +1238,7 @@ theorem mixedTopology_radonMeasureSaks_eq_compactConvergence :
       refine ⟨p.comp e.symm.toLinearMap, ?_, fun μ ↦ by
         change q μ ≤ p (e.symm μ) + ε * ‖μ‖
         have h1 := hp_le (e.symm μ)
-        simp only [Seminorm.comp_apply, LinearEquiv.coe_coe, e.symm.norm_map] at h1
+        simp only [Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, e.symm.norm_map] at h1
         change q (e (e.symm μ)) ≤ _ at h1
         rwa [e.apply_symm_apply] at h1⟩
       have he_cont : @Continuous (MeasureTheory.RadonSignedMeasure K) (StrongDual ℝ C(K, ℝ))
@@ -1069,20 +1252,22 @@ theorem mixedTopology_radonMeasureSaks_eq_compactConvergence :
       (TopologicalSpace.induced e.symm (weakStarSaks ℝ C(K, ℝ)).mixedTopology)).mp <|
       hws_l.continuous_of_isBounded hws_r
         (toWithLinTop ℝ (radonMeasureSaks K).mixedTopology).symm.toLinearMap fun q ↦ ?_
-    have hq' : q.1.comp e.symm.toLinearMap ∈ mixedSeminorms ℝ (radonMeasureSaks K).coarseTopology :=
-      (hmem_iff _).mpr (by convert q.2 using 1; ext φ; exact congrArg q.1 (e.symm_apply_apply φ))
-    exact ⟨{⟨q.1.comp e.symm.toLinearMap, hq'⟩}, 1, fun μ ↦ by
+    have hq' :
+        q.val.comp e.symm.toLinearMap ∈ mixedSeminorms ℝ (radonMeasureSaks K).coarseTopology :=
+      (hmem_iff _).mpr (by
+        convert q.property using 1; ext φ; exact congrArg q.val (e.symm_apply_apply φ))
+    exact ⟨{⟨q.val.comp e.symm.toLinearMap, hq'⟩}, 1, fun μ ↦ by
       simp only [Finset.sup_singleton, one_smul, SeminormFamily.comp_apply, Seminorm.comp_apply,
-        LinearMap.comp_apply, LinearEquiv.coe_coe]; exact le_rfl⟩
+        LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]; exact le_rfl⟩
   · refine (@continuous_id_iff_le (MeasureTheory.RadonSignedMeasure K)
       (TopologicalSpace.induced e.symm (weakStarSaks ℝ C(K, ℝ)).mixedTopology)
       (radonMeasureSaks K).mixedTopology).mp <|
       hws_r.continuous_of_isBounded hws_l
         (toWithLinTop ℝ (radonMeasureSaks K).mixedTopology).toLinearMap fun q ↦
-          ⟨{⟨q.1.comp e.toLinearMap, (hmem_iff q.1).mp q.2⟩}, 1, fun μ ↦ by
+          ⟨{⟨q.val.comp e.toLinearMap, (hmem_iff q.val).mp q.property⟩}, 1, fun μ ↦ by
             simp only [Finset.sup_singleton, one_smul, SeminormFamily.comp_apply,
-              Seminorm.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
-            change q.1 μ ≤ q.1 (e (e.symm μ)); rw [e.apply_symm_apply]⟩
+              Seminorm.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+            change q.val μ ≤ q.val (e (e.symm μ)); rw [e.apply_symm_apply]⟩
 
 /-- For any compact metric space `K`, `(radonMeasureSaks K).Mixed` is C-sequential. -/
 theorem isCSequential_radonMeasureSaks_mixed : IsCSequential (radonMeasureSaks K).Mixed := by
@@ -1092,10 +1277,10 @@ theorem isCSequential_radonMeasureSaks_mixed : IsCSequential (radonMeasureSaks K
   let B₁ : Set (MeasureTheory.RadonSignedMeasure K) := Metric.closedBall 0 1
   let W₁ : Set (WeakDual ℝ C(K, ℝ)) := WeakDual.toStrongDual ⁻¹' Metric.closedBall 0 1
   have hfc_W₁ : FirstCountableTopology W₁ := firstCountable_weakDual_closedBall ℝ C(K, ℝ)
-  let f : B₁ → W₁ := fun μ ↦ ⟨StrongDual.toWeakDual (e.symm μ.1), by
-    change e.symm μ.1 ∈ Metric.closedBall (0 : StrongDual ℝ C(K, ℝ)) 1
-    have hμ : ‖μ.1‖ ≤ 1 := by
-      have h := μ.2
+  let f : B₁ → W₁ := fun μ ↦ ⟨StrongDual.toWeakDual (e.symm μ.val), by
+    change e.symm μ.val ∈ Metric.closedBall (0 : StrongDual ℝ C(K, ℝ)) 1
+    have hμ : ‖μ.val‖ ≤ 1 := by
+      have h := μ.property
       rwa [Metric.mem_closedBall, dist_zero_right] at h
     rw [Metric.mem_closedBall, dist_zero_right, e.symm.norm_map]
     exact hμ⟩

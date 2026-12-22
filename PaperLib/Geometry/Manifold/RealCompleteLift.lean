@@ -50,6 +50,8 @@ under the real complete lift. All results are proved under standard Lean axioms.
   1973, Chapter I.
 - M. Abate and G. Patrizio, *Finsler Metrics — A Global Approach*, Lecture Notes in Mathematics
   1591, Springer, 1994, Chapter 2.
+* Xiyun Xu, Ming Xu, *Left invariant complex Finsler metrics on a complex Lie group*,
+  arXiv:2512.19353 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,19 +93,19 @@ theorem completeLiftReal_def (V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x)
 /-- The vertical lift $V^{\mathrm{vert}}$ of a vector field $V$ on $M$ to $TM$. -/
 def verticalLiftReal (V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x)
     (p : TangentBundle 𝓘(ℝ, E) M) : TangentSpace 𝓘(ℝ, E).tangent p :=
-  ((0 : E), V p.1)
+  ((0 : E), V p.proj)
 
 /-- Definitional formula for `Manifold.verticalLiftReal`. -/
 theorem verticalLiftReal_def (V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x)
     (p : TangentBundle 𝓘(ℝ, E) M) :
-    verticalLiftReal V p = ((0 : E), V p.1) :=
+    verticalLiftReal V p = ((0 : E), V p.proj) :=
   rfl
 
 /-- Pointwise evaluation of `Manifold.verticalLiftReal`. -/
 @[simp, grind =]
 theorem verticalLiftReal_apply (V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x)
     (p : TangentBundle 𝓘(ℝ, E) M) :
-    verticalLiftReal V p = ((0 : E), V p.1) :=
+    verticalLiftReal V p = ((0 : E), V p.proj) :=
   rfl
 
 /-- Additivity of `Manifold.verticalLiftReal`. -/
@@ -129,20 +131,20 @@ theorem contMDiff_verticalLiftReal {n : ℕ∞} {V : ∀ x : M, TangentSpace �
   rw [contMDiffAt_section_iff]
   have hV_triv : ContMDiffAt 𝓘(ℝ, E).tangent 𝓘(ℝ, E) n
       (fun q : TangentBundle 𝓘(ℝ, E) M ↦
-        (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p.1 ⟨q.1, V q.1⟩).2) p :=
+        (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p.proj ⟨q.proj, V q.proj⟩).2) p :=
     ((contMDiffAt_section_iff (IB := 𝓘(ℝ, E)) (E := TangentSpace 𝓘(ℝ, E))
-      (s := V) p.1).mp (hV p.1)).comp p (contMDiffAt_proj (TangentSpace 𝓘(ℝ, E)))
+      (s := V) p.proj).mp (hV p.proj)).comp p (contMDiffAt_proj (TangentSpace 𝓘(ℝ, E)))
   refine ((contMDiffAt_const (c := (0 : E))).prodMk_space hV_triv).congr_of_eventuallyEq ?_
-  have hsrc : ∀ᶠ q : TangentBundle 𝓘(ℝ, E) M in 𝓝 p, q.1 ∈ (chartAt E p.1).source :=
+  have hsrc : ∀ᶠ q : TangentBundle 𝓘(ℝ, E) M in 𝓝 p, q.proj ∈ (chartAt E p.proj).source :=
     (FiberBundle.continuous_proj E (TangentSpace 𝓘(ℝ, E))).continuousAt.eventually
-      ((chartAt E p.1).open_source.mem_nhds (mem_chart_source E p.1))
+      ((chartAt E p.proj).open_source.mem_nhds (mem_chart_source E p.proj))
   filter_upwards [hsrc] with q hq
   rw [TangentBundle.trivializationAt_apply]
-  change tangentCoordChange 𝓘(ℝ, E).tangent q p q ((0 : E), (V q.1 : E)) = _
+  change tangentCoordChange 𝓘(ℝ, E).tangent q p q ((0 : E), (V q.proj : E)) = _
   rw [tangentCoordChange_tangent_apply p q hq]
   simp only [map_zero]
   refine Prod.ext rfl ?_
-  have hz : (0 : TangentSpace 𝓘(ℝ, E) q.1 →L[ℝ] TangentSpace 𝓘(ℝ, E) p.1) q.2 = 0 := rfl
+  have hz : (0 : TangentSpace 𝓘(ℝ, E) q.proj →L[ℝ] TangentSpace 𝓘(ℝ, E) p.proj) q.snd = 0 := rfl
   erw [hz, zero_add, TangentBundle.trivializationAt_apply]
   simp only [ModelWithCorners.range_eq_univ, fderivWithin_univ]; rfl
 
@@ -218,13 +220,14 @@ private lemma exists_localFlow_chart_eq {V : ∀ x : M, TangentSpace 𝓘(ℝ, E
 omit [CompleteSpace E] [T2Space M] in
 private lemma extChartAt_tangent_tangentMap_eventuallyEq
     {V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x} (p : TangentBundle 𝓘(ℝ, E) M)
-    {Φ : E → ℝ → E} (hΦ0 : Φ (extChartAt 𝓘(ℝ, E) p.1 p.1) 0 = extChartAt 𝓘(ℝ, E) p.1 p.1)
-    (hΦ_cont : ContinuousAt (fun q : E × ℝ ↦ Φ q.1 q.2) (extChartAt 𝓘(ℝ, E) p.1 p.1, 0))
-    (hΦ_diff : ∀ᶠ q in 𝓝 (extChartAt 𝓘(ℝ, E) p.1 p.1, (0 : ℝ)),
+    {Φ : E → ℝ → E} (hΦ0 : Φ (extChartAt 𝓘(ℝ, E) p.proj p.proj) 0 =
+        extChartAt 𝓘(ℝ, E) p.proj p.proj)
+    (hΦ_cont : ContinuousAt (fun q : E × ℝ ↦ Φ q.1 q.2) (extChartAt 𝓘(ℝ, E) p.proj p.proj, 0))
+    (hΦ_diff : ∀ᶠ q in 𝓝 (extChartAt 𝓘(ℝ, E) p.proj p.proj, (0 : ℝ)),
       DifferentiableAt ℝ (fun z ↦ Φ z q.2) q.1)
-    (hflow : ∀ᶠ q in 𝓝 ((p.1, 0) : M × ℝ),
+    (hflow : ∀ᶠ q in 𝓝 ((p.proj, 0) : M × ℝ),
       maximalIntegralCurve V q.1 q.2 =
-        (extChartAt 𝓘(ℝ, E) p.1).symm (Φ (extChartAt 𝓘(ℝ, E) p.1 q.1) q.2)) :
+        (extChartAt 𝓘(ℝ, E) p.proj).symm (Φ (extChartAt 𝓘(ℝ, E) p.proj q.1) q.2)) :
     ∀ᶠ qt in 𝓝 ((p, 0) : TangentBundle 𝓘(ℝ, E) M × ℝ),
       extChartAt 𝓘(ℝ, E).tangent p
           (tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x ↦ maximalIntegralCurve V x qt.2) qt.1) =
@@ -234,7 +237,7 @@ private lemma extChartAt_tangent_tangentMap_eventuallyEq
            (extChartAt 𝓘(ℝ, E).tangent p qt.1).2) ∧
         tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x ↦ maximalIntegralCurve V x qt.2) qt.1 ∈
           (extChartAt 𝓘(ℝ, E).tangent p).source := by
-  set x₀ := p.1
+  set x₀ := p.proj
   set e := extChartAt 𝓘(ℝ, E) x₀
   set eT := extChartAt 𝓘(ℝ, E).tangent p
   have hfst : ContinuousAt (Prod.fst : M × ℝ → M) (x₀, 0) := continuousAt_fst
@@ -253,7 +256,7 @@ private lemma extChartAt_tangent_tangentMap_eventuallyEq
   obtain ⟨pa, hpa, pb, hpb, hab⟩ := hall
   obtain ⟨U, hU_sub, hU_open, hx₀U⟩ := mem_nhds_iff.mp hpa
   obtain ⟨It, hIt_sub, hIt_open, h0It⟩ := mem_nhds_iff.mp hpb
-  have hnhds : {qt : TangentBundle 𝓘(ℝ, E) M × ℝ | qt.1.1 ∈ U ∧ qt.2 ∈ It} ∈
+  have hnhds : {qt : TangentBundle 𝓘(ℝ, E) M × ℝ | qt.1.proj ∈ U ∧ qt.2 ∈ It} ∈
       𝓝 ((p, 0) : TangentBundle 𝓘(ℝ, E) M × ℝ) :=
     ((hU_open.preimage (FiberBundle.continuous_proj E (TangentSpace 𝓘(ℝ, E)))).prod
       hIt_open).mem_nhds ⟨hx₀U, h0It⟩
@@ -262,54 +265,55 @@ private lemma extChartAt_tangent_tangentMap_eventuallyEq
       DifferentiableAt ℝ (fun z ↦ Φ z t) (e y) ∧
       maximalIntegralCurve V y t = e.symm (Φ (e y) t) :=
     fun y hy ↦ hab (hU_sub hy) (hIt_sub htIt)
-  obtain ⟨hq_src, hΦq_tgt, hΦq_diff, hfq_eq⟩ := hP q.1 hqU
-  have hfq_src : maximalIntegralCurve V q.1 t ∈ e.source := by
+  obtain ⟨hq_src, hΦq_tgt, hΦq_diff, hfq_eq⟩ := hP q.proj hqU
+  have hfq_src : maximalIntegralCurve V q.proj t ∈ e.source := by
     rw [hfq_eq]; exact e.map_target hΦq_tgt
   have hTM_src : tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x ↦ maximalIntegralCurve V x t) q ∈ eT.source := by
     rw [extChartAt_source]
     exact (TangentBundle.mem_chart_source_iff _ p).2 (by simpa [e] using hfq_src)
   refine ⟨?_, hTM_src⟩
   apply Prod.ext
-  · change e (maximalIntegralCurve V q.1 t) = Φ (e q.1) t
+  · change e (maximalIntegralCurve V q.proj t) = Φ (e q.proj) t
     rw [hfq_eq, e.right_inv hΦq_tgt]
-  · change tangentCoordChange 𝓘(ℝ, E) (maximalIntegralCurve V q.1 t) x₀
-        (maximalIntegralCurve V q.1 t)
-        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x ↦ maximalIntegralCurve V x t) q.1 q.2) =
-      fderiv ℝ (fun z ↦ Φ z t) (e q.1) (tangentCoordChange 𝓘(ℝ, E) q.1 x₀ q.1 q.2)
+  · change tangentCoordChange 𝓘(ℝ, E) (maximalIntegralCurve V q.proj t) x₀
+        (maximalIntegralCurve V q.proj t)
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x ↦ maximalIntegralCurve V x t) q.proj q.snd) =
+      fderiv ℝ (fun z ↦ Φ z t) (e q.proj) (tangentCoordChange 𝓘(ℝ, E) q.proj x₀ q.proj q.snd)
     let f : M → M := fun x ↦ maximalIntegralCurve V x t
-    have hfg : f =ᶠ[𝓝 q.1] fun x ↦ e.symm (Φ (e x) t) :=
+    have hfg : f =ᶠ[𝓝 q.proj] fun x ↦ e.symm (Φ (e x) t) :=
       Filter.mem_of_superset (hU_open.mem_nhds hqU) fun y hy ↦ (hP y hy).2.2.2
-    have hg_diff : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x ↦ e.symm (Φ (e x) t)) q.1 := by
-      have he2 : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (Φ (e q.1) t) :=
+    have hg_diff : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x ↦ e.symm (Φ (e x) t)) q.proj := by
+      have he2 : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (Φ (e q.proj) t) :=
         ((contMDiffOn_extChartAt_symm (n := ∞) x₀).contMDiffAt
           ((isOpen_extChartAt_target x₀).mem_nhds hΦq_tgt)).mdifferentiableAt (by simp)
-      exact he2.comp q.1 (hΦq_diff.mdifferentiableAt.comp q.1
+      exact he2.comp q.proj (hΦq_diff.mdifferentiableAt.comp q.proj
         (mdifferentiableAt_extChartAt (by simpa [e] using hq_src)))
-    have he_fq_src : f q.1 ∈ (chartAt E x₀).source := by simpa [e, f] using hfq_src
-    have he_q_src : q.1 ∈ (chartAt E x₀).source := by simpa [e] using hq_src
-    have hcc_fq : tangentCoordChange 𝓘(ℝ, E) (f q.1) x₀ (f q.1) =
-        mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e (f q.1) := by
+    have he_fq_src : f q.proj ∈ (chartAt E x₀).source := by simpa [e, f] using hfq_src
+    have he_q_src : q.proj ∈ (chartAt E x₀).source := by simpa [e] using hq_src
+    have hcc_fq : tangentCoordChange 𝓘(ℝ, E) (f q.proj) x₀ (f q.proj) =
+        mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e (f q.proj) := by
       rw [← mfderiv_chartAt_eq_tangentCoordChange he_fq_src]; rfl
-    have hcc_q : tangentCoordChange 𝓘(ℝ, E) q.1 x₀ q.1 =
-        mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e q.1 := by
+    have hcc_q : tangentCoordChange 𝓘(ℝ, E) q.proj x₀ q.proj =
+        mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e q.proj := by
       rw [← mfderiv_chartAt_eq_tangentCoordChange he_q_src]; rfl
     rw [hcc_fq, hcc_q]
-    have hcomp1 : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e (f q.1) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f q.1 q.2) : E) =
-        mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (e ∘ f) q.1 q.2 := by
-      rw [mfderiv_comp q.1 (mdifferentiableAt_extChartAt he_fq_src)
+    have hcomp1 : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e (f q.proj)
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f q.proj q.snd) : E) =
+        mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (e ∘ f) q.proj q.snd := by
+      rw [mfderiv_comp q.proj (mdifferentiableAt_extChartAt he_fq_src)
         (hg_diff.congr_of_eventuallyEq hfg), ContinuousLinearMap.comp_apply]
-    have hef_eq : (e ∘ f) =ᶠ[𝓝 q.1] ((fun z ↦ Φ z t) ∘ e) := by
+    have hef_eq : (e ∘ f) =ᶠ[𝓝 q.proj] ((fun z ↦ Φ z t) ∘ e) := by
       filter_upwards [hU_open.mem_nhds hqU] with y hy
       obtain ⟨_, hΦy_tgt, _, hfy⟩ := hP y hy
       simp only [Function.comp_apply, f, hfy, e.right_inv hΦy_tgt]
-    have hcomp2 : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ((fun z ↦ Φ z t) ∘ e) q.1 q.2 : E) =
-        fderiv ℝ (fun z ↦ Φ z t) (e q.1) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e q.1 q.2) := by
-      rw [mfderiv_comp q.1 hΦq_diff.mdifferentiableAt (mdifferentiableAt_extChartAt he_q_src),
+    have hcomp2 : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ((fun z ↦ Φ z t) ∘ e) q.proj q.snd : E) =
+        fderiv ℝ (fun z ↦ Φ z t) (e q.proj) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e q.proj q.snd) := by
+      rw [mfderiv_comp q.proj hΦq_diff.mdifferentiableAt (mdifferentiableAt_extChartAt he_q_src),
         ContinuousLinearMap.comp_apply]
       erw [mfderiv_eq_fderiv]; rfl
-    change (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e (f q.1) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f q.1 q.2) : E) = _
+    change (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e (f q.proj) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f q.proj q.snd) : E) = _
     rw [hcomp1, hef_eq.mfderiv_eq, ContinuousLinearMap.comp_apply]
-    change (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ((fun z ↦ Φ z t) ∘ e) q.1 q.2 : E) = _
+    change (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ((fun z ↦ Φ z t) ∘ e) q.proj q.snd : E) = _
     rw [hcomp2]; rfl
 
 /-- Pointwise coordinate formula for `Manifold.completeLiftReal V p`: in the canonical chart at
@@ -321,12 +325,12 @@ theorem completeLiftReal_apply {V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x}
       (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) M)))
     (p : TangentBundle 𝓘(ℝ, E) M) :
     completeLiftReal V p =
-      (V p.1,
+      (V p.proj,
        fderiv ℝ (fun z : E ↦
-          (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p.1).symm V z : E))
-         (extChartAt 𝓘(ℝ, E) p.1 p.1) p.2) := by
-  set x₀ := p.1
-  set v₀ : E := p.2
+          (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p.proj).symm V z : E))
+         (extChartAt 𝓘(ℝ, E) p.proj p.proj) p.snd) := by
+  set x₀ := p.proj
+  set v₀ : E := p.snd
   set e := extChartAt 𝓘(ℝ, E) x₀
   set eT := extChartAt 𝓘(ℝ, E).tangent p
   obtain ⟨Φ, hΦ_smooth, hΦ0, hΦ_deriv, hflow⟩ := exists_localFlow_chart_eq hV x₀
@@ -344,10 +348,11 @@ theorem completeLiftReal_apply {V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x}
     Prod.ext rfl (tangentCoordChange_self (mem_extChartAt_source x₀))
   have hG_diff : DifferentiableAt ℝ G (eT p, 0) := by
     rw [heT_p]
+    have hproj : DifferentiableAt ℝ (fun a : (E × E) × ℝ ↦ (a.1.1, a.2)) ((e x₀, v₀), 0) :=
+      (differentiableAt_fst (p := ((e x₀, v₀), (0 : ℝ)))).fst.prodMk differentiableAt_snd
     have h1 : DifferentiableAt ℝ (fun a : (E × E) × ℝ ↦ Φ a.1.1 a.2) ((e x₀, v₀), 0) :=
-      DifferentiableAt.comp ((e x₀, v₀), 0) (hΦ_smooth.differentiableAt (by norm_num))
-        (differentiableAt_fst.fst.prodMk
-          (differentiableAt_snd : DifferentiableAt ℝ Prod.snd ((e x₀, v₀), (0 : ℝ))))
+      DifferentiableAt.comp (g := fun q : E × ℝ ↦ Φ q.1 q.2) ((e x₀, v₀), 0)
+        (hΦ_smooth.differentiableAt (by norm_num)) hproj
     have h2_map : ContDiffAt ℝ 1 (fun q : E × ℝ ↦ fderiv ℝ (fun z ↦ Φ z q.2) q.1) (e x₀, 0) := by
       have hswap : ContDiffAt ℝ 2 (Function.uncurry fun q : E × ℝ ↦ fun z ↦ Φ z q.2)
           ((e x₀, 0), e x₀) :=
@@ -356,10 +361,9 @@ theorem completeLiftReal_apply {V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x}
         (by norm_num)).congr_of_eventuallyEq (Filter.Eventually.of_forall fun _ ↦ rfl)
     have h2 : DifferentiableAt ℝ (fun a : (E × E) × ℝ ↦ fderiv ℝ (fun z ↦ Φ z a.2) a.1.1 a.1.2)
         ((e x₀, v₀), 0) :=
-      ((h2_map.differentiableAt one_ne_zero).comp ((e x₀, v₀), 0)
-        (differentiableAt_fst.fst.prodMk
-          (differentiableAt_snd : DifferentiableAt ℝ Prod.snd ((e x₀, v₀), (0 : ℝ))))).clm_apply
-        differentiableAt_fst.snd
+      (DifferentiableAt.comp (g := fun q : E × ℝ ↦ fderiv ℝ (fun z ↦ Φ z q.2) q.1) ((e x₀, v₀), 0)
+        (h2_map.differentiableAt one_ne_zero) hproj).clm_apply
+        (differentiableAt_fst (p := ((e x₀, v₀), (0 : ℝ)))).snd
     exact h1.prodMk h2
   have hΨT_diff : MDifferentiableAt (𝓘(ℝ, E).tangent.prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, E).tangent
       ΨT (p, 0) := by
@@ -471,17 +475,17 @@ is the chart pullback of `V` and `(z, u)` are the chart coordinates of `q`. -/
 theorem trivializationAt_completeLiftReal {V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x}
     (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 2
       (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) M)))
-    (p q : TangentBundle 𝓘(ℝ, E) M) (hq : q.1 ∈ (chartAt E p.1).source) :
+    (p q : TangentBundle 𝓘(ℝ, E) M) (hq : q.proj ∈ (chartAt E p.proj).source) :
     (trivializationAt (E × E) (TangentSpace 𝓘(ℝ, E).tangent) p
         ⟨q, completeLiftReal V q⟩).2 =
-      (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p.1).symm V
-          (extChartAt 𝓘(ℝ, E) p.1 q.1),
+      (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p.proj).symm V
+          (extChartAt 𝓘(ℝ, E) p.proj q.proj),
        fderiv ℝ (fun z : E ↦
-          (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p.1).symm V z : E))
-          (extChartAt 𝓘(ℝ, E) p.1 q.1)
-          (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p.1 q).2) := by
-  set x₀ := p.1
-  set x := q.1
+          (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p.proj).symm V z : E))
+          (extChartAt 𝓘(ℝ, E) p.proj q.proj)
+          (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p.proj q).2) := by
+  set x₀ := p.proj
+  set x := q.proj
   set e₀ := extChartAt 𝓘(ℝ, E) x₀
   set e := extChartAt 𝓘(ℝ, E) x
   let V₀ : E → E := fun z ↦ VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e₀.symm V z
@@ -490,7 +494,7 @@ theorem trivializationAt_completeLiftReal {V : ∀ x : M, TangentSpace 𝓘(ℝ,
   rw [TangentBundle.trivializationAt_apply]
   change tangentCoordChange 𝓘(ℝ, E).tangent q p q (completeLiftReal V q : E × E) = _
   rw [completeLiftReal_apply hV q]
-  change tangentCoordChange 𝓘(ℝ, E).tangent q p q ((V x : E), fderiv ℝ Vq (e x) q.2) = _
+  change tangentCoordChange 𝓘(ℝ, E).tangent q p q ((V x : E), fderiv ℝ Vq (e x) q.snd) = _
   rw [tangentCoordChange_tangent_apply p q hq]
   have hV_rel : (fun z ↦ V₀ (φ z)) =ᶠ[𝓝 (e x)] fun z ↦ fderiv ℝ φ z (Vq z) := by
     have hz1 : ∀ᶠ z in 𝓝 (e x), z ∈ e.target := extChartAt_target_mem_nhds x
@@ -563,22 +567,22 @@ theorem trivializationAt_completeLiftReal {V : ∀ x : M, TangentSpace 𝓘(ℝ,
         ((hφ_smooth.fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero).hasFDerivAt
       exact (hd1.clm_apply hVq_d.hasFDerivAt).congr_fderiv
         (ContinuousLinearMap.ext fun w ↦ by simp [add_comm])
-    have hval := congrArg (fun L : E →L[ℝ] E ↦ L q.2)
+    have hval := congrArg (fun L : E →L[ℝ] E ↦ L q.snd)
       ((hderiv_lhs.congr_of_eventuallyEq hV_rel.symm).unique hderiv_rhs)
-    change (fderiv ℝ V₀ (e₀ x)) ((fderiv ℝ φ (e x)) q.2) =
-      ((fderiv ℝ (fderiv ℝ φ) (e x)) q.2) (Vq (e x)) +
-        (fderiv ℝ φ (e x)) ((fderiv ℝ Vq (e x)) q.2) at hval
+    change (fderiv ℝ V₀ (e₀ x)) ((fderiv ℝ φ (e x)) q.snd) =
+      ((fderiv ℝ (fderiv ℝ φ) (e x)) q.snd) (Vq (e x)) +
+        (fderiv ℝ φ (e x)) ((fderiv ℝ Vq (e x)) q.snd) at hval
     have hVq_self : (Vq (e x) : E) = V x := by
       have hs := VectorField.mpullbackWithin_extChartAt_symm_self V x
       rwa [ModelWithCorners.range_eq_univ, VectorField.mpullbackWithin_univ] at hs
-    have hsymm : fderiv ℝ (fderiv ℝ φ) (e x) q.2 (V x) =
-        fderiv ℝ (fderiv ℝ φ) (e x) (V x) q.2 :=
-      (hφ_smooth.isSymmSndFDerivAt (by norm_num)).eq q.2 (V x)
+    have hsymm : fderiv ℝ (fderiv ℝ φ) (e x) q.snd (V x) =
+        fderiv ℝ (fderiv ℝ φ) (e x) (V x) q.snd :=
+      (hφ_smooth.isSymmSndFDerivAt (by norm_num)).eq q.snd (V x)
     have htriv_q : (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀ q).2 =
-        fderiv ℝ φ (e x) q.2 := by
+        fderiv ℝ φ (e x) q.snd := by
       rw [TangentBundle.trivializationAt_apply]
       simp only [ModelWithCorners.range_eq_univ, fderivWithin_univ]; rfl
-    change fderiv ℝ (fderiv ℝ φ) (e x) (V x) q.2 + fderiv ℝ φ (e x) (fderiv ℝ Vq (e x) q.2) =
+    change fderiv ℝ (fderiv ℝ φ) (e x) (V x) q.snd + fderiv ℝ φ (e x) (fderiv ℝ Vq (e x) q.snd) =
       fderiv ℝ V₀ (e₀ x) (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀ q).2
     rw [htriv_q, hval, hVq_self, hsymm]
 
@@ -586,12 +590,12 @@ theorem trivializationAt_completeLiftReal {V : ∀ x : M, TangentSpace 𝓘(ℝ,
 theorem mpullback_extChartAt_symm_completeLiftReal {V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x}
     (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 2
       (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) M)))
-    (p : TangentBundle 𝓘(ℝ, E) M) {w : E × E} (hw : w.1 ∈ (chartAt E p.1).target) :
+    (p : TangentBundle 𝓘(ℝ, E) M) {w : E × E} (hw : w.1 ∈ (chartAt E p.proj).target) :
     VectorField.mpullback 𝓘(ℝ, E × E) 𝓘(ℝ, E).tangent
         (extChartAt 𝓘(ℝ, E).tangent p).symm (completeLiftReal V) w =
-      (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p.1).symm V w.1,
+      (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p.proj).symm V w.1,
        fderiv ℝ (fun z : E ↦
-          (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p.1).symm V z : E))
+          (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p.proj).symm V z : E))
          w.1 w.2) := by
   have hw_tgt : w ∈ (extChartAt 𝓘(ℝ, E).tangent p).target := by
     rw [extChartAt_target]
@@ -599,7 +603,7 @@ theorem mpullback_extChartAt_symm_completeLiftReal {V : ∀ x : M, TangentSpace 
   let q := (extChartAt 𝓘(ℝ, E).tangent p).symm w
   have hq_src : q ∈ (extChartAt 𝓘(ℝ, E).tangent p).source :=
     (extChartAt 𝓘(ℝ, E).tangent p).map_target hw_tgt
-  have hq_chart : q.1 ∈ (chartAt E p.1).source := by
+  have hq_chart : q.proj ∈ (chartAt E p.proj).source := by
     rwa [extChartAt_source, TangentBundle.mem_chart_source_iff] at hq_src
   have hmp := VectorField.mpullbackWithin_extChartAt_symm_apply
     (I := 𝓘(ℝ, E).tangent) (completeLiftReal V) hq_src
@@ -612,8 +616,8 @@ theorem mpullback_extChartAt_symm_completeLiftReal {V : ∀ x : M, TangentSpace 
   rw [hmp, trivializationAt_completeLiftReal hV p q hq_chart]
   have hright : extChartAt 𝓘(ℝ, E).tangent p q = w :=
     (extChartAt 𝓘(ℝ, E).tangent p).right_inv hw_tgt
-  have h1 : extChartAt 𝓘(ℝ, E) p.1 q.1 = w.1 := congrArg Prod.fst hright
-  have h2 : (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p.1 q).2 = w.2 :=
+  have h1 : extChartAt 𝓘(ℝ, E) p.proj q.proj = w.1 := congrArg Prod.fst hright
+  have h2 : (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p.proj q).2 = w.2 :=
     congrArg Prod.snd hright
   rw [h1, h2]
 
@@ -631,30 +635,30 @@ theorem contMDiff_completeLiftReal_of_le {n : ℕ∞} (hn : 1 ≤ n)
     hV.of_le (add_le_add hn' (le_refl (1 : ℕ∞ω)))
   intro p
   rw [contMDiffAt_section_iff]
-  set e₀ := extChartAt 𝓘(ℝ, E) p.1
+  set e₀ := extChartAt 𝓘(ℝ, E) p.proj
   let V₀ : E → E := fun z ↦ VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e₀.symm V z
-  have hV₀_smooth : ContDiffAt ℝ ((n : ℕ∞ω) + 1) V₀ (e₀ p.1) := by
+  have hV₀_smooth : ContDiffAt ℝ ((n : ℕ∞ω) + 1) V₀ (e₀ p.proj) := by
     have hV₀_on := (hV.contMDiffOn (s := univ)).contDiffOn_mpullback_extChartAt_symm
-      (n := ∞) (x := p.1) (by simp)
+      (n := ∞) (x := p.proj) (by simp)
     rw [preimage_univ, inter_univ] at hV₀_on
     exact (hV₀_on.contDiffAt
-      (interior_mem_nhds.2 (extChartAt_target_mem_nhds p.1))).of_le (by simp)
+      (interior_mem_nhds.2 (extChartAt_target_mem_nhds p.proj))).of_le (by simp)
   have he₀_q : ContMDiffAt 𝓘(ℝ, E).tangent 𝓘(ℝ, E) n
-      (fun q : TangentBundle 𝓘(ℝ, E) M ↦ e₀ q.1) p :=
-    ((contMDiffAt_extChartAt (I := 𝓘(ℝ, E)) (x := p.1)).of_le le_top).comp p
+      (fun q : TangentBundle 𝓘(ℝ, E) M ↦ e₀ q.proj) p :=
+    ((contMDiffAt_extChartAt (I := 𝓘(ℝ, E)) (x := p.proj)).of_le le_top).comp p
       (contMDiffAt_proj (TangentSpace 𝓘(ℝ, E)))
   have h1 : ContMDiffAt 𝓘(ℝ, E).tangent 𝓘(ℝ, E) n
-      (fun q : TangentBundle 𝓘(ℝ, E) M ↦ V₀ (e₀ q.1)) p :=
+      (fun q : TangentBundle 𝓘(ℝ, E) M ↦ V₀ (e₀ q.proj)) p :=
     (hV₀_smooth.of_le le_self_add).contMDiffAt.comp p he₀_q
   have h2 : ContMDiffAt 𝓘(ℝ, E).tangent 𝓘(ℝ, E) n
       (fun q : TangentBundle 𝓘(ℝ, E) M ↦
-        fderiv ℝ V₀ (e₀ q.1) (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p.1 q).2) p :=
+        fderiv ℝ V₀ (e₀ q.proj) (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p.proj q).2) p :=
     ((hV₀_smooth.fderiv_right (m := n) le_rfl).contMDiffAt.comp p he₀_q).clm_apply
       (Bundle.TotalSpace.contMDiffAt_trivializationAt_snd (IB := 𝓘(ℝ, E)) (n := n) p)
   refine (h1.prodMk_space h2).congr_of_eventuallyEq ?_
-  have hsrc : ∀ᶠ q : TangentBundle 𝓘(ℝ, E) M in 𝓝 p, q.1 ∈ (chartAt E p.1).source :=
+  have hsrc : ∀ᶠ q : TangentBundle 𝓘(ℝ, E) M in 𝓝 p, q.proj ∈ (chartAt E p.proj).source :=
     (FiberBundle.continuous_proj E (TangentSpace 𝓘(ℝ, E))).continuousAt.eventually
-      ((chartAt E p.1).open_source.mem_nhds (mem_chart_source E p.1))
+      ((chartAt E p.proj).open_source.mem_nhds (mem_chart_source E p.proj))
   filter_upwards [hsrc] with q hq
   exact trivializationAt_completeLiftReal hV2 p q hq
 
@@ -703,7 +707,7 @@ theorem mfderiv_proj_completeLiftReal {V : ∀ x : M, TangentSpace 𝓘(ℝ, E) 
     (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 2
       (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) M)))
     (p : TangentBundle 𝓘(ℝ, E) M) :
-    mfderiv 𝓘(ℝ, E).tangent 𝓘(ℝ, E) Bundle.TotalSpace.proj p (completeLiftReal V p) = V p.1 := by
+    mfderiv 𝓘(ℝ, E).tangent 𝓘(ℝ, E) Bundle.TotalSpace.proj p (completeLiftReal V p) = V p.proj := by
   rw [mfderiv_proj_apply p (completeLiftReal V p), completeLiftReal_apply hV p]
 
 /-- Additivity of `Manifold.completeLiftReal` on $C^2$ vector fields. -/
@@ -716,13 +720,13 @@ theorem completeLiftReal_add {V W : ∀ x : M, TangentSpace 𝓘(ℝ, E) x}
     completeLiftReal (V + W) p = completeLiftReal V p + completeLiftReal W p := by
   rw [completeLiftReal_apply (hV.add_section hW) p, completeLiftReal_apply hV p,
     completeLiftReal_apply hW p]
-  set e := extChartAt 𝓘(ℝ, E) p.1
+  set e := extChartAt 𝓘(ℝ, E) p.proj
   let V₀ : E → E := fun z ↦ VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm V z
   let W₀ : E → E := fun z ↦ VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm W z
-  have hV₀ : DifferentiableAt ℝ V₀ (e p.1) :=
-    differentiableAt_mpullback_extChartAt_symm hV p.1 p.1 (mem_chart_source E p.1)
-  have hW₀ : DifferentiableAt ℝ W₀ (e p.1) :=
-    differentiableAt_mpullback_extChartAt_symm hW p.1 p.1 (mem_chart_source E p.1)
+  have hV₀ : DifferentiableAt ℝ V₀ (e p.proj) :=
+    differentiableAt_mpullback_extChartAt_symm hV p.proj p.proj (mem_chart_source E p.proj)
+  have hW₀ : DifferentiableAt ℝ W₀ (e p.proj) :=
+    differentiableAt_mpullback_extChartAt_symm hW p.proj p.proj (mem_chart_source E p.proj)
   have hsum : (fun z : E ↦ (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (V + W) z : E)) =
       V₀ + W₀ := by
     funext z
@@ -733,9 +737,9 @@ theorem completeLiftReal_add {V W : ∀ x : M, TangentSpace 𝓘(ℝ, E) x}
     exact (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm z).inverse.map_add (V (e.symm z)) (W (e.symm z))
   refine Prod.ext rfl ?_
   change fderiv ℝ (fun z : E ↦ (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (V + W) z : E))
-      (e p.1) p.2 = fderiv ℝ V₀ (e p.1) p.2 + fderiv ℝ W₀ (e p.1) p.2
+      (e p.proj) p.snd = fderiv ℝ V₀ (e p.proj) p.snd + fderiv ℝ W₀ (e p.proj) p.snd
   rw [hsum, fderiv_add hV₀ hW₀]
-  exact add_apply (fderiv ℝ V₀ (e p.1)) (fderiv ℝ W₀ (e p.1)) p.2
+  exact add_apply (fderiv ℝ V₀ (e p.proj)) (fderiv ℝ W₀ (e p.proj)) p.snd
 
 /-- Real scalar homogeneity of `Manifold.completeLiftReal` on $C^2$ vector fields. -/
 theorem completeLiftReal_smul (c : ℝ) {V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x}
@@ -747,10 +751,10 @@ theorem completeLiftReal_smul (c : ℝ) {V : ∀ x : M, TangentSpace 𝓘(ℝ, E
       (fun y ↦ (⟨y, (c • V) y⟩ : TangentBundle 𝓘(ℝ, E) M)) :=
     contMDiff_const.smul_section hV
   rw [completeLiftReal_apply hcV p, completeLiftReal_apply hV p]
-  set e := extChartAt 𝓘(ℝ, E) p.1
+  set e := extChartAt 𝓘(ℝ, E) p.proj
   let V₀ : E → E := fun z ↦ VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm V z
-  have hV₀ : DifferentiableAt ℝ V₀ (e p.1) :=
-    differentiableAt_mpullback_extChartAt_symm hV p.1 p.1 (mem_chart_source E p.1)
+  have hV₀ : DifferentiableAt ℝ V₀ (e p.proj) :=
+    differentiableAt_mpullback_extChartAt_symm hV p.proj p.proj (mem_chart_source E p.proj)
   have hsm : (fun z : E ↦ (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (c • V) z : E)) =
       c • V₀ := by
     funext z
@@ -760,9 +764,9 @@ theorem completeLiftReal_smul (c : ℝ) {V : ∀ x : M, TangentSpace 𝓘(ℝ, E
     exact (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm z).inverse.map_smul c (V (e.symm z))
   refine Prod.ext rfl ?_
   change fderiv ℝ (fun z : E ↦ (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (c • V) z : E))
-      (e p.1) p.2 = c • fderiv ℝ V₀ (e p.1) p.2
+      (e p.proj) p.snd = c • fderiv ℝ V₀ (e p.proj) p.snd
   rw [hsm]
-  exact DFunLike.congr_fun (fderiv_const_smul hV₀ c) p.2
+  exact DFunLike.congr_fun (fderiv_const_smul hV₀ c) p.snd
 
 /-- Negation of `Manifold.completeLiftReal`. -/
 theorem completeLiftReal_neg {V : ∀ x : M, TangentSpace 𝓘(ℝ, E) x}
@@ -780,19 +784,19 @@ theorem completeLiftReal_smul_fun {f : M → ℝ} (hf : ContMDiff 𝓘(ℝ, E) �
       (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) M)))
     (p : TangentBundle 𝓘(ℝ, E) M) :
     completeLiftReal (fun x ↦ f x • V x) p =
-      f p.1 • completeLiftReal V p +
-        (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.1 p.2) • verticalLiftReal V p := by
+      f p.proj • completeLiftReal V p +
+        (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.proj p.snd) • verticalLiftReal V p := by
   have hfV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 2
       (fun y ↦ (⟨y, f y • V y⟩ : TangentBundle 𝓘(ℝ, E) M)) :=
     hf.smul_section hV
   rw [completeLiftReal_apply hfV p, completeLiftReal_apply hV p, verticalLiftReal_apply]
-  set e := extChartAt 𝓘(ℝ, E) p.1
+  set e := extChartAt 𝓘(ℝ, E) p.proj
   let V₀ : E → E := fun z ↦ VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm V z
   let f₀ : E → ℝ := f ∘ e.symm
-  have hV₀_diff : DifferentiableAt ℝ V₀ (e p.1) :=
-    differentiableAt_mpullback_extChartAt_symm hV p.1 p.1 (mem_chart_source E p.1)
-  have hf₀_diff : DifferentiableAt ℝ f₀ (e p.1) :=
-    (contMDiffAt_iff_contDiffAt_comp_extChartAt_symm.mp (hf p.1)).differentiableAt (by norm_num)
+  have hV₀_diff : DifferentiableAt ℝ V₀ (e p.proj) :=
+    differentiableAt_mpullback_extChartAt_symm hV p.proj p.proj (mem_chart_source E p.proj)
+  have hf₀_diff : DifferentiableAt ℝ f₀ (e p.proj) :=
+    (contMDiffAt_iff_contDiffAt_comp_extChartAt_symm.mp (hf p.proj)).differentiableAt (by norm_num)
   have hprod_eq : (fun z : E ↦ (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm
       (fun x ↦ f x • V x) z : E)) = fun z ↦ f₀ z • V₀ z := by
     funext z
@@ -800,37 +804,38 @@ theorem completeLiftReal_smul_fun {f : M → ℝ} (hf : ContMDiff 𝓘(ℝ, E) �
       f (e.symm z) • (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm V z : E)
     rw [VectorField.mpullback_apply, VectorField.mpullback_apply]
     exact (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm z).inverse.map_smul (f (e.symm z)) (V (e.symm z))
-  let v₁ : E := V p.1
-  have h1 : f p.1 • v₁ =
-      f p.1 • v₁ + (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.1 p.2) • (0 : E) := by
+  let v₁ : E := V p.proj
+  have h1 : f p.proj • v₁ =
+      f p.proj • v₁ + (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.proj p.snd) • (0 : E) := by
     rw [smul_zero, add_zero]
-  have hsm := DFunLike.congr_fun (fderiv_smul hf₀_diff hV₀_diff) p.2
-  have hf₀_self : f₀ (e p.1) = f p.1 := by simp [f₀, e]
-  have hV₀_self : V₀ (e p.1) = v₁ := by
-    have hs := VectorField.mpullbackWithin_extChartAt_symm_self V p.1
+  have hsm := DFunLike.congr_fun (fderiv_smul hf₀_diff hV₀_diff) p.snd
+  have hf₀_self : f₀ (e p.proj) = f p.proj := by simp [f₀, e]
+  have hV₀_self : V₀ (e p.proj) = v₁ := by
+    have hs := VectorField.mpullbackWithin_extChartAt_symm_self V p.proj
     rw [ModelWithCorners.range_eq_univ, VectorField.mpullbackWithin_univ] at hs
     exact hs
-  have hdf₀ : fderiv ℝ f₀ (e p.1) p.2 =
-      (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.1 p.2) := by
+  have hdf₀ : fderiv ℝ f₀ (e p.proj) p.snd =
+      (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.proj p.snd) := by
     have h := fderivWithin_comp_extChartAt_symm (I := 𝓘(ℝ, E)) (f := f)
-      p.1 (mem_extChartAt_source p.1)
+      p.proj (mem_extChartAt_source p.proj)
     rw [ModelWithCorners.range_eq_univ, fderivWithin_univ] at h
-    refine (DFunLike.congr_fun h p.2).trans ?_
-    exact congrArg (fun u : E ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.1 u : ℝ))
-      (tangentCoordChange_self (mem_extChartAt_source p.1))
+    refine (DFunLike.congr_fun h p.snd).trans ?_
+    exact congrArg (fun u : E ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.proj u : ℝ))
+      (tangentCoordChange_self (mem_extChartAt_source p.proj))
   have h2 : fderiv ℝ (fun z : E ↦ (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm
-        (fun x ↦ f x • V x) z : E)) (e p.1) p.2 =
-      f p.1 • fderiv ℝ V₀ (e p.1) p.2 +
-        (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.1 p.2) • v₁ := by
+        (fun x ↦ f x • V x) z : E)) (e p.proj) p.snd =
+      f p.proj • fderiv ℝ V₀ (e p.proj) p.snd +
+        (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.proj p.snd) • v₁ := by
     rw [hprod_eq]
     refine hsm.trans ?_
-    change f₀ (e p.1) • fderiv ℝ V₀ (e p.1) p.2 + (fderiv ℝ f₀ (e p.1) p.2) • V₀ (e p.1) = _
+    change f₀ (e p.proj) • fderiv ℝ V₀ (e p.proj) p.snd +
+        (fderiv ℝ f₀ (e p.proj) p.snd) • V₀ (e p.proj) = _
     rw [hf₀_self, hV₀_self, hdf₀]
-  change (f p.1 • v₁, fderiv ℝ (fun z : E ↦ (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm
-        (fun x ↦ f x • V x) z : E)) (e p.1) p.2) =
-    (f p.1 • v₁ + (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.1 p.2) • (0 : E),
-     f p.1 • fderiv ℝ V₀ (e p.1) p.2 +
-       (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.1 p.2) • v₁)
+  change (f p.proj • v₁, fderiv ℝ (fun z : E ↦ (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm
+        (fun x ↦ f x • V x) z : E)) (e p.proj) p.snd) =
+    (f p.proj • v₁ + (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.proj p.snd) • (0 : E),
+     f p.proj • fderiv ℝ V₀ (e p.proj) p.snd +
+       (show ℝ from mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) f p.proj p.snd) • v₁)
   exact Prod.ext h1 h2
 
 /-- **Lie bracket preservation for real complete lifts**: for any two $C^3$ vector fields $V, W$

@@ -25,6 +25,12 @@ normal contractions (`GagliardoH.compLipschitzZero`, `GagliardoH.abs`, `Gagliard
 * `MeasureTheory.GagliardoH.compLipschitzZero`, `MeasureTheory.GagliardoH.abs`,
   `MeasureTheory.GagliardoH.posPart`, `MeasureTheory.GagliardoH.negPart`: Markovian normal
   contractions on `H^s(Ω)`.
+
+## References
+
+* Hafida Abbas, Abdelhalim Azzouz, Gauhar Rahman, Khidir Shaib Mohamed, *A fractional
+  variational problem on a continuous-discrete time scale: coercivity and weak solvability*,
+  arXiv:2603.14178 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

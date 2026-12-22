@@ -34,6 +34,11 @@ branching combinators.
   `LambdaCalculus.halfTerm`, `LambdaCalculus.addTerm`, `LambdaCalculus.mulTerm`,
   `LambdaCalculus.pairTerm`, `LambdaCalculus.fstTerm`, `LambdaCalculus.sndTerm`,
   `LambdaCalculus.predTerm`, `LambdaCalculus.subTerm`: Church numerals and arithmetic combinators.
+
+## References
+
+* Jonas Frey, *Realizability Toposes from Specifications*, arXiv:1504.06565 (2015) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

@@ -36,6 +36,11 @@ recovery, MUB families (`Matrix.IsMUBFamily`) and `Matrix.stackMUB` bridged to
 - **Quantization & witnesses**: `Matrix.gaussianInt_div_sqrt_two_pow_mem_rootOfUnity`,
   `Matrix.inner_mem_rootOfUnity_of_fourSign_two_pow`, `Matrix.mubFinTwo`,
   `Matrix.exists_mubFamily_fin_two_three`, `Matrix.exists_fourSign_mubFamily_fin_four`.
+
+## References
+
+* Madhusudan Kumar Sinha, Arun Pachai Kannu, *Generalized Sparse Regression Codes for Short
+  Block Lengths*, arXiv:2303.13860 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -507,10 +512,10 @@ theorem card_mul_sub_one_add_one_le_sq_of_isMUBFamily {𝕜 I R : Type*} [RCLike
     have hc : (Fintype.card I : 𝕜) ≠ 0 := hd_ne; field_simp [hc, hd_ne]; ring
   let I' := {j : I // j ≠ j₀}
   have hli : LinearIndependent 𝕜
-      (Sum.elim (fun _ : Unit ↦ (1 : Matrix I I 𝕜)) (fun p : R × I' ↦ Q p.1 p.2.1)) := by
+      (Sum.elim (fun _ : Unit ↦ (1 : Matrix I I 𝕜)) (fun p : R × I' ↦ Q p.1 p.2.val)) := by
     rw [Fintype.linearIndependent_iff]; intro c hc
     let c₀ : 𝕜 := c (Sum.inl ())
-    let S : R → Matrix I I 𝕜 := fun r ↦ ∑ j : I', c (Sum.inr (r, j)) • Q r j.1
+    let S : R → Matrix I I 𝕜 := fun r ↦ ∑ j : I', c (Sum.inr (r, j)) • Q r j.val
     have hc_eq : c₀ • (1 : Matrix I I 𝕜) + ∑ r : R, S r = 0 := by
       have hu : ∑ a : Unit, c (Sum.inl a) • (1 : Matrix I I 𝕜) = c₀ • 1 := by simp [c₀]
       rw [← hc, Fintype.sum_sum_type]; simp only [Sum.elim_inl, Sum.elim_inr, hu]
@@ -541,7 +546,7 @@ theorem card_mul_sub_one_add_one_le_sq_of_isMUBFamily {𝕜 I R : Type*} [RCLike
         simp [PiLp.inner_apply, mul_comm], hU.inner_frameCol_eq_ite]
       split_ifs <;> simp [mul_comm]
     have hS_mulVec (r : R) (v : I → 𝕜) : S r *ᵥ v = (∑ j₁ : I', c (Sum.inr (r, j₁)) •
-        (P r j₁.1 *ᵥ v)) - ((∑ j₁ : I', c (Sum.inr (r, j₁))) * (d : 𝕜)⁻¹) • v := by
+        (P r j₁.val *ᵥ v)) - ((∑ j₁ : I', c (Sum.inr (r, j₁))) * (d : 𝕜)⁻¹) • v := by
       simp only [S, sum_mulVec, smul_mulVec, Q, sub_mulVec, one_mulVec, smul_sub,
         Finset.sum_sub_distrib, smul_smul, ← Finset.sum_smul, ← Finset.sum_mul]
     have hc_inr (r : R) (j : I') : c (Sum.inr (r, j)) = 0 := by
@@ -550,16 +555,16 @@ theorem card_mul_sub_one_add_one_le_sq_of_isMUBFamily {𝕜 I R : Type*} [RCLike
       have hsum_c : ∑ j₁ : I', c (Sum.inr (r, j₁)) = 0 := by
         have h0 := hS_mulVec r (WithLp.ofLp (frameCol (U r) j₀))
         rw [hS_zero r, zero_mulVec, Finset.sum_eq_zero (fun j₁ _ ↦ by
-          simp [hmulVec_P r j₁.1 j₀, j₁.2]), zero_sub] at h0
+          simp [hmulVec_P r j₁.val j₀, j₁.property]), zero_sub] at h0
         exact (mul_eq_zero.mp ((smul_eq_zero.mp (neg_eq_zero.mp h0.symm)).resolve_right
           (hcol_ne j₀))).resolve_right (inv_ne_zero hd_ne)
-      have hj0 := hS_mulVec r (WithLp.ofLp (frameCol (U r) j.1))
+      have hj0 := hS_mulVec r (WithLp.ofLp (frameCol (U r) j.val))
       rw [hS_zero r, zero_mulVec, hsum_c, zero_mul, zero_smul, sub_zero, Finset.sum_eq_single j]
         at hj0
-      · rw [hmulVec_P r j.1 j.1, ite_eq_left_iff.mpr (fun h ↦ (h rfl).elim), one_smul] at hj0
-        exact (smul_eq_zero.mp hj0.symm).resolve_right (hcol_ne j.1)
+      · rw [hmulVec_P r j.val j.val, ite_eq_left_iff.mpr (fun h ↦ (h rfl).elim), one_smul] at hj0
+        exact (smul_eq_zero.mp hj0.symm).resolve_right (hcol_ne j.val)
       · exact fun j₁ _ hj₁ ↦ by
-          simp [hmulVec_P r j₁.1 j.1, show j₁.1 ≠ j.1 from fun h ↦ hj₁ (Subtype.ext h)]
+          simp [hmulVec_P r j₁.val j.val, show j₁.val ≠ j.val from fun h ↦ hj₁ (Subtype.ext h)]
       · exact fun hm ↦ (hm (Finset.mem_univ _)).elim
     rintro (_ | ⟨r, j⟩); exacts [hc₀, hc_inr r j]
   have hfin := hli.fintype_card_le_finrank
@@ -1200,7 +1205,7 @@ private lemma exp_four_eq_pow (m : ℕ) :
     Complex.exp (Complex.I * (m : ℕ) * (2 * Real.pi / 4)) = Complex.I ^ m := by
   rw [show Complex.I * (m : ℕ) * (2 * (Real.pi : ℂ) / 4) =
       (m : ℂ) * ((Real.pi / 2 : ℂ) * Complex.I) by ring,
-    Complex.exp_nat_mul, Complex.exp_pi_div_two_mul_I]
+    Complex.exp_natCast_mul, Complex.exp_pi_div_two_mul_I]
 
 private lemma exp_eight_eq_pow (m : ℕ) :
     Complex.exp (Complex.I * (m : ℕ) * (2 * Real.pi / 8)) =
@@ -1215,7 +1220,7 @@ private lemma exp_eight_eq_pow (m : ℕ) :
     rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num), Complex.ofReal_ofNat]
   rw [show Complex.I * (m : ℕ) * (2 * (Real.pi : ℂ) / 8) =
       (m : ℂ) * (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) by push_cast; ring,
-    Complex.exp_nat_mul, h1]
+    Complex.exp_natCast_mul, h1]
 
 private lemma even_mod_two_of_sq_add_sq_mod_four {u v : ℤ} (h : (u ^ 2 + v ^ 2) % 4 = 0) :
     u % 2 = 0 ∧ v % 2 = 0 := by

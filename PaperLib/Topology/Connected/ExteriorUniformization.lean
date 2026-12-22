@@ -44,6 +44,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 * W. Rudin, *Real and Complex Analysis*, 3rd ed., McGraw-Hill, 1987, Chapter 10.
 * J. R. Munkres, *Topology*, 2nd ed., Prentice Hall, 2000, Chapter 3.
+* Nicolae Mihalache, Francois Vigneron, *Factorization of the quadratic Misiurewicz-Thurston
+  polynomials*, arXiv:2506.17662 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter Metric Set

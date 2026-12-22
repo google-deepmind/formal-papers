@@ -54,6 +54,11 @@ integral circulant gcd-graphs `SimpleGraph.icgGraph n D` on `ZMod n` and unitary
   `SimpleGraph.cliqueNum_icgGraph_twelve_one_two`,
   `SimpleGraph.cliqueNum_icgGraph_twelve_one_two_gt_max`: concrete sharpness and non-vacuity
   witnesses.
+
+## References
+
+* Milan Bašić, *On uniquely colorable Cayley graphs*, arXiv:2609.03184 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

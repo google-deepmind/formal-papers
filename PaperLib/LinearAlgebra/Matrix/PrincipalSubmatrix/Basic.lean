@@ -63,6 +63,11 @@ All results are proved under standard Lean axioms.
   `Matrix.witnessThreePosDef_posDef`, `Matrix.witnessThreePosDef_principalMinor`,
   `Matrix.witnessThreePosDef_principalSubmatrix`, `Matrix.witnessThreePosDef_trace_add_compl`,
   `Matrix.witnessThreePosDef_det_schur`
+
+## References
+
+* Christopher Harshaw, Ehsan Kazemi, Moran Feldman, Amin Karbasi, *The Power of Subsampling in
+  Submodular Maximization*, arXiv:2104.02772 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,13 +103,13 @@ theorem finsetPrincipalSubmatrix_def (A : Matrix n n R) (s : Finset n) :
 /-- Entrywise evaluation of `Matrix.principalSubmatrix`. -/
 @[simp, grind =]
 theorem principalSubmatrix_apply (A : Matrix n n R) (s : Set n) (i j : s) :
-    A.principalSubmatrix s i j = A i.1 j.1 := by
+    A.principalSubmatrix s i j = A i.val j.val := by
   rfl
 
 /-- Entrywise evaluation of `Matrix.finsetPrincipalSubmatrix`. -/
 @[simp, grind =]
 theorem finsetPrincipalSubmatrix_apply (A : Matrix n n R) (s : Finset n) (i j : s) :
-    A.finsetPrincipalSubmatrix s i j = A i.1 j.1 := by
+    A.finsetPrincipalSubmatrix s i j = A i.val j.val := by
   rfl
 
 @[simp]
@@ -283,26 +288,26 @@ theorem det_principalSubmatrix_eq_principalMinor_toFinset [Fintype n] [Decidable
 
 /-- Canonical equivalence between `{i : Fin m | i.val < p}` and `Fin p` for `p ≤ m`. -/
 def finLtEquiv {m p : ℕ} (hp : p ≤ m) : ↥{i : Fin m | i.val < p} ≃ Fin p where
-  toFun i := ⟨i.1.val, i.2⟩
-  invFun i := ⟨Fin.castLE hp i, i.2⟩
+  toFun i := ⟨i.val.val, i.property⟩
+  invFun i := ⟨Fin.castLE hp i, i.isLt⟩
   left_inv i := by ext; rfl
   right_inv i := by ext; rfl
 
 @[simp]
 theorem finLtEquiv_apply {m p : ℕ} (hp : p ≤ m) (i : ↥{i : Fin m | i.val < p}) :
-    (finLtEquiv hp i).val = i.1.val := by
+    (finLtEquiv hp i).val = i.val.val := by
   rfl
 
 @[simp]
 theorem finLtEquiv_symm_apply {m p : ℕ} (hp : p ≤ m) (i : Fin p) :
-    ((finLtEquiv hp).symm i).1 = Fin.castLE hp i := by
+    ((finLtEquiv hp).symm i).val = Fin.castLE hp i := by
   rfl
 
 /-- Canonical equivalence between the image finset of `Fin.castLE hp` and `Fin p`. -/
 def finCastLEMemEquiv {m p : ℕ} (hp : p ≤ m) :
     ↥(Finset.univ.map ⟨Fin.castLE hp, Fin.castLE_injective hp⟩) ≃ Fin p where
-  toFun i := ⟨i.1.val, by
-    rcases Finset.mem_map.mp i.2 with ⟨j, _, hj⟩
+  toFun i := ⟨i.val.val, by
+    rcases Finset.mem_map.mp i.property with ⟨j, _, hj⟩
     rw [← hj]
     exact j.isLt⟩
   invFun i := ⟨Fin.castLE hp i, Finset.mem_map.mpr ⟨i, Finset.mem_univ i, rfl⟩⟩
@@ -312,12 +317,12 @@ def finCastLEMemEquiv {m p : ℕ} (hp : p ≤ m) :
 @[simp]
 theorem finCastLEMemEquiv_apply {m p : ℕ} (hp : p ≤ m)
     (i : ↥(Finset.univ.map ⟨Fin.castLE hp, Fin.castLE_injective hp⟩)) :
-    (finCastLEMemEquiv hp i).val = i.1.val := by
+    (finCastLEMemEquiv hp i).val = i.val.val := by
   rfl
 
 @[simp]
 theorem finCastLEMemEquiv_symm_apply {m p : ℕ} (hp : p ≤ m) (i : Fin p) :
-    ((finCastLEMemEquiv hp).symm i).1 = Fin.castLE hp i := by
+    ((finCastLEMemEquiv hp).symm i).val = Fin.castLE hp i := by
   rfl
 
 /-- Reindexing `A.principalSubmatrix {i : Fin m | i.val < p}` yields
@@ -516,7 +521,7 @@ theorem trace_finsetPrincipalSubmatrix [AddCommMonoid R] (A : Matrix n n R) (s :
 
 /-- The trace of a set-indexed principal submatrix is the sum of diagonal entries over `s`. -/
 theorem trace_principalSubmatrix [AddCommMonoid R] (A : Matrix n n R) (s : Set n) [Fintype s] :
-    (A.principalSubmatrix s).trace = ∑ i : s, A i.1 i.1 := by
+    (A.principalSubmatrix s).trace = ∑ i : s, A i.val i.val := by
   rfl
 
 /-- The traces of complementary principal submatrices sum to the trace of `A`. -/
@@ -672,9 +677,9 @@ private def finsetSumComplEquiv [Fintype n] [DecidableEq n] (s : Finset n) :
   invFun i := if h : i ∈ s then Sum.inl ⟨i, h⟩ else Sum.inr ⟨i, Finset.mem_compl.mpr h⟩
   left_inv x := by
     cases x with
-    | inl i => simp [i.2]
+    | inl i => simp [i.property]
     | inr i =>
-      have hi : i.1 ∉ s := Finset.mem_compl.mp i.2
+      have hi : i.val ∉ s := Finset.mem_compl.mp i.property
       simp [hi]
   right_inv i := by
     by_cases h : i ∈ s <;> simp [h]
@@ -714,12 +719,12 @@ theorem IsHermitian.principalSchurComplement [Fintype n] [DecidableEq n] [CommRi
       (A.submatrix (Subtype.val : ↥s → n) (Subtype.val : ↥sᶜ → n))ᴴ =
         A.submatrix (Subtype.val : ↥sᶜ → n) (Subtype.val : ↥s → n) := by
     ext i j
-    exact hA.apply i.1 j.1
+    exact hA.apply i.val j.val
   have hCB :
       (A.submatrix (Subtype.val : ↥sᶜ → n) (Subtype.val : ↥s → n))ᴴ =
         A.submatrix (Subtype.val : ↥s → n) (Subtype.val : ↥sᶜ → n) := by
     ext i j
-    exact hA.apply i.1 j.1
+    exact hA.apply i.val j.val
   have hinv : ((A.finsetPrincipalSubmatrix s)⁻¹)ᴴ = (A.finsetPrincipalSubmatrix s)⁻¹ := by
     rw [conjTranspose_nonsing_inv, (hA.finsetPrincipalSubmatrix s).eq]
   refine (hA.finsetPrincipalSubmatrix sᶜ).sub ?_
@@ -738,7 +743,7 @@ theorem IsHermitian.posSemidef_iff_principalSchurComplement [Fintype n] [Decidab
       (A.submatrix (Subtype.val : ↥s → n) (Subtype.val : ↥sᶜ → n))ᴴ =
         A.submatrix (Subtype.val : ↥sᶜ → n) (Subtype.val : ↥s → n) := by
     ext i j
-    exact hA.apply i.1 j.1
+    exact hA.apply i.val j.val
   let _ : Invertible (A.finsetPrincipalSubmatrix s) := hs.isUnit.invertible
   rw [← posSemidef_submatrix_equiv (finsetSumComplEquiv s),
     submatrix_finsetSumComplEquiv_eq_fromBlocks, ← hBC,

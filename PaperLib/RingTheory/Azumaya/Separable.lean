@@ -3,7 +3,8 @@ module
 public import PaperLib.RingTheory.Etale.Separable
 public import PaperLib.RingTheory.NoncommutativeGeometry.RelativeOneForms
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
-public import TauCeti.Algebra.Subalgebra.Center
+public import TauCeti.Algebra.Subalgebra.Center.Basic
+public import TauCeti.Algebra.Subalgebra.Center.DividedCommutator
 public import TauCeti.RingTheory.HochschildCohomology.Coboundary
 
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -301,11 +302,11 @@ noncomputable def IsEnvelopingSeparabilityIdempotent.relativeOneFormsRetraction 
     {e : A ⊗[R] Aᵐᵒᵖ} (he : IsEnvelopingSeparabilityIdempotent R e) :
     he.relativeOneFormsRetraction.comp (TauCeti.RelativeOneForms R A).subtype = LinearMap.id := by
   apply LinearMap.ext; intro ω; apply Subtype.ext
-  have hω : mulOpLinear R A ω.1 = 0 := by
-    rw [← symm_envelopingMul_eq_mulOpLinear, (TauCeti.mem_relativeOneForms_iff R A).mp ω.2,
+  have hω : mulOpLinear R A ω.val = 0 := by
+    rw [← symm_envelopingMul_eq_mulOpLinear, (TauCeti.mem_relativeOneForms_iff R A).mp ω.property,
       map_zero]
   rw [LinearMap.comp_apply, Submodule.coe_subtype, he.coe_relativeOneFormsRetraction_apply,
-    mul_sub, mul_one, he.mul_eq_mulOpLinear_tmul_one_mul ω.1, hω, TensorProduct.zero_tmul,
+    mul_sub, mul_one, he.mul_eq_mulOpLinear_tmul_one_mul ω.val, hω, TensorProduct.zero_tmul,
     zero_mul, sub_zero, LinearMap.id_apply]
 
 /-- Universal inner generator `e - 1 ∈ Ω¹_{A/R}` associated to an enveloping separability
@@ -417,13 +418,13 @@ theorem tfae_isAssociativeSeparable :
   tfae_have 1 → 4 := fun _ ↦
     let he := isEnvelopingSeparabilityIdempotent_envelopingSeparabilityIdempotent R A
     ⟨he.relativeOneFormsRetraction, he.relativeOneFormsRetraction_comp_subtype⟩
-  tfae_have 4 → 1 := fun ⟨ρ, hρ⟩ ↦ ⟨⟨1 - (ρ 1).1, by
+  tfae_have 4 → 1 := fun ⟨ρ, hρ⟩ ↦ ⟨⟨1 - (ρ 1).val, by
     rw [map_sub, mulOpLinear_one, ← symm_envelopingMul_eq_mulOpLinear,
-      (TauCeti.mem_relativeOneForms_iff R A).mp (ρ 1).2, map_zero, sub_zero], fun a ↦ by
+      (TauCeti.mem_relativeOneForms_iff R A).mp (ρ 1).property, map_zero, sub_zero], fun a ↦ by
     let d := TauCeti.RelativeOneForms.derivation R A a
-    have hlin : ρ d.1 = d.1 • ρ 1 := by simpa using ρ.map_smul d.1 1
+    have hlin : ρ d.val = d.val • ρ 1 := by simpa using ρ.map_smul d.val 1
     have hval : (1 : A) ⊗ₜ[R] op a - a ⊗ₜ[R] (1 : Aᵐᵒᵖ) =
-        ((1 : A) ⊗ₜ[R] op a - a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * (ρ 1).1 := by
+        ((1 : A) ⊗ₜ[R] op a - a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * (ρ 1).val := by
       simpa [d, TauCeti.RelativeOneForms.coe_derivation_apply] using
         congrArg Subtype.val ((DFunLike.congr_fun hρ d).symm.trans hlin)
     refine sub_eq_zero.mp ?_
@@ -439,20 +440,20 @@ theorem tfae_isAssociativeSeparable :
       ((TauCeti.RelativeOneForms.derivation R A).compBimoduleMap upL (fun _ _ ↦ rfl)
         (fun _ _ ↦ rfl))
     let ω : Ω := m.down
-    refine ⟨⟨1 + ω.1, by
+    refine ⟨⟨1 + ω.val, by
       rw [map_add, mulOpLinear_one, ← symm_envelopingMul_eq_mulOpLinear,
-        (TauCeti.mem_relativeOneForms_iff R A).mp ω.2, map_zero, add_zero], fun a ↦ ?_⟩⟩
+        (TauCeti.mem_relativeOneForms_iff R A).mp ω.property, map_zero, add_zero], fun a ↦ ?_⟩⟩
     have ha : ((TauCeti.RelativeOneForms.derivation R A a : Ω) : A ⊗[R] Aᵐᵒᵖ) =
         ((a • ω - op a • ω : Ω) : A ⊗[R] Aᵐᵒᵖ) :=
-      congrArg (fun x : ULift.{u} Ω ↦ x.down.1) <|
+      congrArg (fun x : ULift.{u} Ω ↦ x.down.val) <|
         (TauCeti.BimoduleDerivation.compBimoduleMap_apply upL (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
           (TauCeti.RelativeOneForms.derivation R A) a).symm.trans (hm a)
     rw [TauCeti.RelativeOneForms.coe_derivation_apply, Submodule.coe_sub,
       TauCeti.RelativeOneForms.coe_smul_left, TauCeti.RelativeOneForms.coe_smul_right] at ha
     rw [mul_add, mul_add, mul_one, mul_one]; refine sub_eq_zero.mp ?_
-    calc (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) + (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * ω.1 -
-          (((1 : A) ⊗ₜ[R] op a) + ((1 : A) ⊗ₜ[R] op a) * ω.1)
-        = ((a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * ω.1 - ((1 : A) ⊗ₜ[R] op a) * ω.1) -
+    calc (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) + (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * ω.val -
+          (((1 : A) ⊗ₜ[R] op a) + ((1 : A) ⊗ₜ[R] op a) * ω.val)
+        = ((a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * ω.val - ((1 : A) ⊗ₜ[R] op a) * ω.val) -
             ((1 : A) ⊗ₜ[R] op a - a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) := by abel
       _ = 0 := by rw [← ha, sub_self]
   tfae_finish
@@ -492,7 +493,7 @@ noncomputable def IsEnvelopingSeparabilityIdempotent.centerRetraction {e : A ⊗
     A →ₗ[Subalgebra.center R A] Subalgebra.center R A where
   toFun x := ⟨AlgHom.mulLeftRight R A e x, he.mulLeftRight_mem_center x⟩
   map_add' x y := Subtype.ext (map_add (AlgHom.mulLeftRight R A e) x y)
-  map_smul' z x := Subtype.ext (mulLeftRight_center_mul e z.2 x)
+  map_smul' z x := Subtype.ext (mulLeftRight_center_mul e z.property x)
 
 /-- Underlying element of `he.centerRetraction x` in `A` is `AlgHom.mulLeftRight R A e x`. -/
 @[simp, grind =] theorem IsEnvelopingSeparabilityIdempotent.coe_centerRetraction_apply
@@ -503,7 +504,7 @@ noncomputable def IsEnvelopingSeparabilityIdempotent.centerRetraction {e : A ⊗
 @[simp, grind =] theorem IsEnvelopingSeparabilityIdempotent.centerRetraction_coe
     {e : A ⊗[R] Aᵐᵒᵖ} (he : IsEnvelopingSeparabilityIdempotent R e) (z : Subalgebra.center R A) :
     he.centerRetraction (z : A) = z :=
-  Subtype.ext (he.mulLeftRight_eq_self_of_mem_center z.2)
+  Subtype.ext (he.mulLeftRight_eq_self_of_mem_center z.property)
 
 /-- `he.centerRetraction` splits `Algebra.linearMap (Subalgebra.center R A) A`. -/
 @[simp] theorem IsEnvelopingSeparabilityIdempotent.centerRetraction_comp_linearMap

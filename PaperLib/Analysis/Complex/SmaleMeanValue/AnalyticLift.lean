@@ -8,6 +8,7 @@ public import TauCeti.Analysis.Complex.Conformal.Continuation.Basic
 
 import Mathlib.Analysis.Analytic.Inverse
 import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.FDeriv.Prod
@@ -45,6 +46,11 @@ path lifting and monodromy on simply connected domains:
 * `Complex.exists_continuous_lift_and_continuesAlong`
 * `Polynomial.exists_analyticOnNhd_localInverse_ball`
 * `Polynomial.exists_analyticOnNhd_dubininSugawa_lift`
+
+## References
+
+* K. Mahesh Krishna, *C*-algebraic Smale Mean Value Conjecture and Dubinin-Sugawa Dual Mean
+  Value Conjecture*, arXiv:2206.08154 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,7 +180,7 @@ theorem exists_continuous_lift_and_continuesAlong {G : ℂ → ℂ → ℂ}
       {t₀ : I} (ht₀ : t₀ ∈ Icc a b) (heq : u₁ t₀ = u₂ t₀),
       ∀ t ∈ Icc a b, u₁ t = u₂ t := by
     intro a b _ u₁ u₂ hc₁ hc₂ h1 h2 t₀ ht₀ heq
-    let S : Set (Icc a b) := {t | u₁ t.1 = u₂ t.1}
+    let S : Set (Icc a b) := {t | u₁ t.val = u₂ t.val}
     have hS_ne : S.Nonempty := ⟨⟨t₀, ht₀⟩, heq⟩
     have hS_closed : IsClosed S := isClosed_eq
       (continuousOn_iff_continuous_domRestrict.mp hc₁)
@@ -183,8 +189,8 @@ theorem exists_continuous_lift_and_continuesAlong {G : ℂ → ℂ → ℂ}
       rw [isOpen_iff_mem_nhds]
       rintro ⟨t, ht⟩ (htu : u₁ t = u₂ t)
       obtain ⟨h, U, V, hU, hV, hγt, hu₁t, _, _, himp⟩ := hloc t (u₁ t) (h1 t ht)
-      have ht_U : (fun s : Icc a b ↦ γ s.1) ⁻¹' U ∈ 𝓝 (⟨t, ht⟩ : Icc a b) :=
-        (hγ.comp continuous_subtype_val).continuousAt.preimage_mem_nhds (hU.mem_nhds hγt)
+      have ht_U : (fun s : Icc a b ↦ γ s.val) ⁻¹' U ∈ 𝓝 (⟨t, ht⟩ : Icc a b) :=
+        (hγ.comp continuous_subtypeVal).continuousAt.preimage_mem_nhds (hU.mem_nhds hγt)
       have ht_V₁ : (Icc a b).domRestrict u₁ ⁻¹' V ∈ 𝓝 (⟨t, ht⟩ : Icc a b) :=
         (continuousOn_iff_continuous_domRestrict.mp hc₁).continuousAt.preimage_mem_nhds
           (hV.mem_nhds hu₁t)
@@ -208,9 +214,9 @@ theorem exists_continuous_lift_and_continuesAlong {G : ℂ → ℂ → ℂ}
     simpa [hs0] using hu₀⟩
   let Tval : ℝ := sSup ((fun t : I ↦ (t : ℝ)) '' S)
   have hS_ne : ((fun t : I ↦ (t : ℝ)) '' S).Nonempty := ⟨0, ⟨0, hS0, rfl⟩⟩
-  have hT_nonneg : 0 ≤ Tval := le_csSup ⟨(1 : ℝ), by rintro _ ⟨t, _, rfl⟩; exact t.2.2⟩
+  have hT_nonneg : 0 ≤ Tval := le_csSup ⟨(1 : ℝ), by rintro _ ⟨t, _, rfl⟩; exact t.property.2⟩
     ⟨0, hS0, rfl⟩
-  have hT_le_one : Tval ≤ 1 := csSup_le hS_ne (by rintro _ ⟨t, _, rfl⟩; exact t.2.2)
+  have hT_le_one : Tval ≤ 1 := csSup_le hS_ne (by rintro _ ⟨t, _, rfl⟩; exact t.property.2)
   let T : I := ⟨Tval, hT_nonneg, hT_le_one⟩
   have hS_compat : ∀ {t₁ t₂ : I} {u₁ u₂ : I → ℂ},
       ContinuousOn u₁ (Icc 0 t₁) → u₁ 0 = u₀ → (∀ s ∈ Icc 0 t₁, G (γ s) (u₁ s) = 0) →
@@ -243,20 +249,20 @@ theorem exists_continuous_lift_and_continuesAlong {G : ℂ → ℂ → ℂ}
       rintro ⟨s, hs⟩
       obtain ⟨t, hst, htT⟩ : ∃ t : I, s < t ∧ t < T := by
         obtain ⟨x, hx1, hx2⟩ := exists_between (show (s : ℝ) < Tval from hs.2)
-        have hx0 : 0 ≤ x := le_trans s.2.1 hx1.le
+        have hx0 : 0 ≤ x := le_trans s.property.1 hx1.le
         have hx1' : x ≤ 1 := hx2.le.trans hT_le_one
         exact ⟨⟨x, hx0, hx1'⟩, hx1, hx2⟩
       obtain ⟨u, hc, h0, hg⟩ := hlt_mem t htT
       have hev : (Ico (0 : I) T).domRestrict uLim =ᶠ[𝓝 (⟨s, hs⟩ : Ico (0 : I) T)]
           (Ico (0 : I) T).domRestrict u := by
-        have hmem : {r : Ico (0 : I) T | r.1 < t} ∈ 𝓝 (⟨s, hs⟩ : Ico (0 : I) T) :=
-          (isOpen_Iio.preimage continuous_subtype_val).mem_nhds hst
+        have hmem : {r : Ico (0 : I) T | r.val < t} ∈ 𝓝 (⟨s, hs⟩ : Ico (0 : I) T) :=
+          (isOpen_Iio.preimage continuous_subtypeVal).mem_nhds hst
         filter_upwards [hmem] with r hr
-        have hrT : r.1 < T := lt_trans hr htT
-        change uLim r.1 = u r.1
+        have hrT : r.val < T := lt_trans hr htT
+        change uLim r.val = u r.val
         simp only [uLim, hrT, ↓reduceDIte]
-        have hspec := (hlt_mem r.1 hrT).choose_spec
-        exact hS_compat hspec.1 hspec.2.1 hspec.2.2 hc h0 hg r.1 le_rfl (le_of_lt hr)
+        have hspec := (hlt_mem r.val hrT).choose_spec
+        exact hS_compat hspec.1 hspec.2.1 hspec.2.2 hc h0 hg r.val le_rfl (le_of_lt hr)
       have hcont_u : ContinuousAt ((Ico (0 : I) T).domRestrict u) ⟨s, hs⟩ := by
         have hsub : Ico 0 T ∩ Iio t ⊆ Icc 0 t := fun r hr ↦ ⟨hr.1.1, hr.2.le⟩
         have hwithin : ContinuousWithinAt u (Ico 0 T) s :=
@@ -416,16 +422,16 @@ theorem exists_continuous_lift_and_continuesAlong {G : ℂ → ℂ → ℂ}
       · exact hgT s ⟨hs.1, hsT⟩
       · have hs_mem : s ∈ Icc T b := ⟨le_of_not_ge hsT, hs.2⟩
         exact (himp (γ s) ((hb_sub hs_mem).1.1) (h (γ s)) (hU₁_sub (hb_sub hs_mem).2)).mpr rfl⟩
-    have hb_le_T : (b : ℝ) ≤ Tval := le_csSup ⟨(1 : ℝ), by rintro _ ⟨t, _, rfl⟩; exact t.2.2⟩
+    have hb_le_T : (b : ℝ) ≤ Tval := le_csSup ⟨(1 : ℝ), by rintro _ ⟨t, _, rfl⟩; exact t.property.2⟩
       ⟨b, hb_mem, rfl⟩
     linarith [hb_gt]
   rw [hT_eq_one] at hT_in_S
   obtain ⟨u, hu_cont, hu0_eq, hu_root⟩ := hT_in_S
   have hu_cont' : Continuous u := by
     rw [← continuousOn_univ, show (univ : Set I) = Icc 0 1 from by
-      ext x; simp only [mem_univ, mem_Icc, true_iff]; exact ⟨x.2.1, x.2.2⟩]
+      ext x; simp only [mem_univ, mem_Icc, true_iff]; exact ⟨x.property.1, x.property.2⟩]
     exact hu_cont
-  have hu_root' : ∀ t : I, G (γ t) (u t) = 0 := fun t ↦ hu_root t ⟨t.2.1, t.2.2⟩
+  have hu_root' : ∀ t : I, G (γ t) (u t) = 0 := fun t ↦ hu_root t ⟨t.property.1, t.property.2⟩
   choose! h_fam U_fam V_fam hU_fam hV_fam hγ_fam hu_fam han_fam hval_fam himp_fam using
     fun t : I ↦ hloc t (u t) (hu_root' t)
   refine ⟨u, h_fam 0, hu_cont', hu0_eq, hu_root', han_fam 0, (hval_fam 0).trans hu0_eq, ?_, ?_⟩
@@ -671,7 +677,8 @@ theorem exists_analyticOnNhd_dubininSugawa_lift {Q : ℂ[X]} (hQdeg : 2 ≤ Q.na
   let u₀ : ℂ := Complex.exp (Complex.log (Q.coeff n / (t : ℂ)) / (n : ℂ))
   have hu₀_pow : u₀ ^ n = Q.coeff n / (t : ℂ) := by
     dsimp [u₀]
-    rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hn_ne, Complex.exp_log (div_ne_zero han_ne ht_ne)]
+    rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ hn_ne, Complex.exp_log
+        (div_ne_zero han_ne ht_ne)]
   have hu₀_ne : u₀ ≠ 0 := Complex.exp_ne_zero _
   have hG_root0 : G 0 u₀ = 0 := by
     dsimp [G]

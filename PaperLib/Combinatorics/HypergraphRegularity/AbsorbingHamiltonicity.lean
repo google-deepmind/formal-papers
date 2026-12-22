@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Combinatorics.Digraph.Basic
 public import PaperLib.Combinatorics.Hypergraph.Uniform
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Data.ZMod.Basic
 
 import PaperLib.Combinatorics.HypergraphRegularity.RobustExpanderAbsorb

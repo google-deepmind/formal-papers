@@ -16,6 +16,7 @@ import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import Mathlib.Topology.TietzeExtension
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Analysis.Bochner.Gaussian.Basic
 
 /-!
 # Universal Kernels: Permanence Properties, Sum Dominance, Restriction, and Gaussian Kernels
@@ -39,9 +40,9 @@ building on `TauCeti.Analysis.PositiveDefinite.Kernel.Universal` and
    `TauCeti.IsUniversalKernel.posSemidef_add`), and restricting a jointly continuous
    positive-semidefinite universal kernel to any closed subset preserves universality
    (`TauCeti.IsUniversalKernel.restrict_isClosed`).
-4. **Gaussian / RBF kernels**: on every real inner-product space `E`, `exp (-c ‖x - y‖²)` is
-   positive semidefinite for `0 ≤ c` (`TauCeti.posSemidef_exp_neg_mul_sq_dist`) and universal on
-   every compact subset `K : Set E` for `0 < c` (`TauCeti.isUniversalKernel_exp_neg_mul_sq_dist`,
+4. **Gaussian / RBF kernels**: on every real inner-product space `E`, `exp (-c ‖x - y‖²)` (positive
+   semidefinite by `TauCeti.posSemidef_exp_neg_mul_sq_norm`) is universal on every compact subset
+   `K : Set E` for `0 < c` (`TauCeti.isUniversalKernel_exp_neg_mul_sq_dist`,
    `TauCeti.isUniversalKernel_exp_neg_mul_sq_dist_of_isCompact`), proved via Aronszajn membership
    and Stone–Weierstrass.
 5. **Sharpness witnesses**: failure of universality for constant kernels
@@ -59,11 +60,16 @@ building on `TauCeti.Analysis.PositiveDefinite.Kernel.Universal` and
   `TauCeti.IsUniversalKernel.pi`
 * `TauCeti.IsUniversalKernel.add_posSemidef`, `TauCeti.IsUniversalKernel.posSemidef_add`,
   `TauCeti.IsUniversalKernel.restrict_isClosed`
-* `TauCeti.posSemidef_exp_neg_mul_sq_dist`, `TauCeti.isUniversalKernel_exp_neg_mul_sq_dist`,
+* `TauCeti.isUniversalKernel_exp_neg_mul_sq_dist`,
   `TauCeti.isUniversalKernel_exp_neg_mul_sq_dist_of_isCompact`
 * `TauCeti.not_isUniversalKernel_const`, `TauCeti.not_isUniversalKernel_exp_zero_finTwo`,
   `TauCeti.not_isUniversalKernel_add_neg_self`,
   `TauCeti.not_isUniversalKernel_restrict_non_posSemidef`
+
+## References
+
+* Aryan Deshwal, Syrine Belakaria, Janardhan Rao Doppa, *Bayesian Optimization over Hybrid
+  Spaces*, arXiv:2106.04682 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +109,7 @@ private lemma span_const_mul_eq_of_isUnit (k : X → X → 𝕜) {c : 𝕜} (hc 
     have hfeq : f = ((u⁻¹ : 𝕜ˣ) : 𝕜) • (⟨fun y ↦ (u : 𝕜) * k x y, hcf⟩ : C(X, 𝕜)) := by
       ext y
       have h1 : f y = k x y := congrFun hfx y
-      simp only [coe_smul, Pi.smul_apply, smul_eq_mul, coe_mk, h1]
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, coe_mk, h1]
       rw [← mul_assoc, u.inv_mul, one_mul]
     rw [hfeq]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨x, rfl⟩)
@@ -283,27 +289,27 @@ theorem IsUniversalKernel.prod {X Y : Type*} [TopologicalSpace X] [CompactSpace 
   let h₀ : C₀(X × Y, 𝕜) := ⟨h, by simp⟩
   obtain ⟨q, hq_mem, hq_dist⟩ :=
     Metric.mem_closure_iff.mp (hdense₀.closure_eq ▸ Set.mem_univ h₀) ε hε
-  let qC : C(X × Y, 𝕜) := (q : C(X × Y, 𝕜))
+  let qC : C(X × Y, 𝕜) := q.toContinuousMap
   have hqC_mem : qC ∈ M := by
     have hlift_sub : (Submodule.span 𝕜 A : Set C₀(X × Y, 𝕜)) ⊆
-        {r : C₀(X × Y, 𝕜) | (r : C(X × Y, 𝕜)) ∈ M} := by
+        {r : C₀(X × Y, 𝕜) | r.toContinuousMap ∈ M} := by
       intro r hr
-      change (r : C(X × Y, 𝕜)) ∈ M
+      change r.toContinuousMap ∈ M
       induction hr using Submodule.span_induction with
       | mem _ hmem =>
         rcases hmem with ⟨u, -, v, -, rfl⟩
-        have heq : ((u.prodMul v : C₀(X × Y, 𝕜)) : C(X × Y, 𝕜)) = mulPair u v := by
+        have heq : (u.prodMul v).toContinuousMap = mulPair u.toContinuousMap v.toContinuousMap := by
           ext p; rfl
         rw [heq]; exact hmem_all _ _
       | zero =>
-        have h0 : ((0 : C₀(X × Y, 𝕜)) : C(X × Y, 𝕜)) = 0 := rfl
+        have h0 : (0 : C₀(X × Y, 𝕜)).toContinuousMap = 0 := rfl
         rw [h0]; exact M.zero_mem
       | add u₁ u₂ _ _ ih₁ ih₂ =>
-        have ha : ((u₁ + u₂ : C₀(X × Y, 𝕜)) : C(X × Y, 𝕜)) =
-            (u₁ : C(X × Y, 𝕜)) + (u₂ : C(X × Y, 𝕜)) := rfl
+        have ha : (u₁ + u₂ : C₀(X × Y, 𝕜)).toContinuousMap =
+            u₁.toContinuousMap + u₂.toContinuousMap := rfl
         rw [ha]; exact M.add_mem ih₁ ih₂
       | smul c u _ ih =>
-        have hs : ((c • u : C₀(X × Y, 𝕜)) : C(X × Y, 𝕜)) = c • (u : C(X × Y, 𝕜)) := rfl
+        have hs : (c • u : C₀(X × Y, 𝕜)).toContinuousMap = c • u.toContinuousMap := rfl
         rw [hs]; exact M.smul_mem c ih
     exact hlift_sub hq_mem
   have hdist : dist h qC < ε := by
@@ -609,8 +615,8 @@ theorem IsUniversalKernel.restrict_isClosed [CompactSpace X] [T2Space X] {s : Se
   let Ks : s → s → 𝕜 := fun p q ↦ K p q
   have hKs_psd : Matrix.PosSemidef Ks := hK_psd.submatrix Subtype.val
   have hKs_cont : Continuous (Function.uncurry Ks) :=
-    hK_cont.comp ((continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd))
+    hK_cont.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp continuous_snd))
   let K' : X → X → 𝕜 := fun a b ↦ conj (K a b)
   let Ks' : s → s → 𝕜 := fun a b ↦ conj (Ks a b)
   let _ : Fact (positiveDefiniteKernelOperator K').PosSemidef :=
@@ -730,33 +736,13 @@ private lemma posSemidef_prod_norm_sq_mul_inner_pow_sub (n : ℕ) (a : Fin n →
       ring
     exact heq ▸ hsum
 
-/-- On every real inner-product space `E`, the Gaussian / RBF kernel
-`(x, y) ↦ exp (-c * ‖x - y‖²)` is positive semidefinite for `0 ≤ c`. -/
-theorem posSemidef_exp_neg_mul_sq_dist {c : ℝ} (hc : 0 ≤ c) :
-    Matrix.PosSemidef (fun x y : E ↦ Real.exp (-c * ‖x - y‖ ^ 2)) := by
-  let w : E → ℝ := fun x ↦ Real.exp (-c * ‖x‖ ^ 2)
-  have hw : Matrix.PosSemidef (fun x y : E ↦ w x * w y) :=
-    posSemidef_of_inner_eq (Φ₀ := w) fun _ _ ↦ by simp [RCLike.inner_apply, mul_comm]
-  have hgram : Matrix.PosSemidef (fun x y : E ↦ (2 * c) * ⟪x, y⟫_ℝ) :=
-    (posSemidef_of_inner_eq (Φ₀ := (id : E → E)) fun _ _ ↦ rfl).smul (by positivity : 0 ≤ 2 * c)
-  have hexp : Matrix.PosSemidef (fun x y : E ↦ Real.exp ((2 * c) * ⟪x, y⟫_ℝ)) :=
-    hgram.real_exp
-  have heq : Matrix.hadamard (fun x y : E ↦ w x * w y)
-      (fun x y : E ↦ Real.exp ((2 * c) * ⟪x, y⟫_ℝ)) =
-      fun x y : E ↦ Real.exp (-c * ‖x - y‖ ^ 2) := by
-    ext x y
-    change w x * w y * Real.exp ((2 * c) * ⟪x, y⟫_ℝ) = Real.exp (-c * ‖x - y‖ ^ 2)
-    dsimp [w]
-    rw [← Real.exp_add, ← Real.exp_add, norm_sub_sq_real]
-    congr 1
-    ring
-  exact heq ▸ (hw.hadamard hexp)
-
 private lemma gaussian_poly_sub_outerKernel_posSemidef {K : Set E} {c : ℝ} (hc : 0 < c)
     (n : ℕ) (a : Fin n → E) :
     let k : K → K → ℝ := fun x y ↦ Real.exp (-c * ‖(x : E) - (y : E)‖ ^ 2)
-    have : Matrix.PosSemidef k :=
-      (posSemidef_exp_neg_mul_sq_dist hc.le).submatrix Subtype.val
+    have : Matrix.PosSemidef k := by
+      have h : Matrix.PosSemidef (fun x y : E ↦ Real.exp (-c * ‖x - y‖ ^ 2)) := by
+        simpa only [neg_mul] using posSemidef_exp_neg_mul_sq_norm (V := E) hc.le
+      exact h.submatrix Subtype.val
     let _ : Fact (positiveDefiniteKernelOperator fun a b ↦ conj (k a b)).PosSemidef :=
       ⟨posSemidef_positiveDefiniteKernelOperator this.conj⟩
     let H := RKHS.OfKernel (positiveDefiniteKernelOperator fun a b ↦ conj (k a b))
@@ -884,12 +870,14 @@ the Gaussian / RBF kernel `(x, y) ↦ exp (-c * ‖x - y‖²)` is universal on 
 theorem isUniversalKernel_exp_neg_mul_sq_dist {K : Set E} [CompactSpace K] {c : ℝ} (hc : 0 < c) :
     IsUniversalKernel (fun x y : K ↦ Real.exp (-c * ‖(x : E) - (y : E)‖ ^ 2)) := by
   let k : K → K → ℝ := fun x y ↦ Real.exp (-c * ‖(x : E) - (y : E)‖ ^ 2)
-  have hk_psd : Matrix.PosSemidef k :=
-    (posSemidef_exp_neg_mul_sq_dist hc.le).submatrix Subtype.val
+  have hk_psd : Matrix.PosSemidef k := by
+    have h : Matrix.PosSemidef (fun x y : E ↦ Real.exp (-c * ‖x - y‖ ^ 2)) := by
+      simpa only [neg_mul] using posSemidef_exp_neg_mul_sq_norm (V := E) hc.le
+    exact h.submatrix Subtype.val
   have hk_cont : Continuous (Function.uncurry k) :=
     Real.continuous_exp.comp (continuous_const.mul
-      (((continuous_subtype_val.comp continuous_fst).sub
-        (continuous_subtype_val.comp continuous_snd)).norm.pow 2))
+      (((continuous_subtypeVal.comp continuous_fst).sub
+        (continuous_subtypeVal.comp continuous_snd)).norm.pow 2))
   let _ : Fact (positiveDefiniteKernelOperator fun a b ↦ conj (k a b)).PosSemidef :=
     ⟨posSemidef_positiveDefiniteKernelOperator hk_psd.conj⟩
   let w : K → ℝ := fun x ↦ Real.exp (-c * ‖(x : E)‖ ^ 2)
@@ -897,7 +885,7 @@ theorem isUniversalKernel_exp_neg_mul_sq_dist {K : Set E} [CompactSpace K] {c : 
   have hw_le : ∀ x : K, w x ≤ 1 := fun x ↦
     Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hc.le) (sq_nonneg _))
   let wCont : C(K, ℝ) :=
-    ⟨w, Real.continuous_exp.comp (continuous_const.mul ((continuous_subtype_val.norm).pow 2))⟩
+    ⟨w, Real.continuous_exp.comp (continuous_const.mul ((continuous_subtypeVal.norm).pow 2))⟩
   let S : Set C(K, ℝ) := {f : C(K, ℝ) | ∃ x : K, ⇑f = k x}
   let M : Submodule ℝ C(K, ℝ) := (Submodule.span ℝ S).topologicalClosure
   have hprod_mem_M : ∀ (n : ℕ) (a : Fin n → E),
@@ -905,7 +893,7 @@ theorem isUniversalKernel_exp_neg_mul_sq_dist {K : Set E} [CompactSpace K] {c : 
         { toFun := fun y ↦ w y * ∏ j, ⟪a j, (y : E)⟫_ℝ
           continuous_toFun := wCont.continuous.mul
             (continuous_fin_prod (Y := K) n (fun j (y : K) ↦ ⟪a j, (y : E)⟫_ℝ)
-              fun j ↦ continuous_const.inner continuous_subtype_val) }
+              fun j ↦ continuous_const.inner continuous_subtypeVal) }
       g ∈ M := by
     intro n a g
     refine mem_topologicalClosure_span_of_rkhs hk_psd hk_cont ?_
@@ -919,7 +907,7 @@ theorem isUniversalKernel_exp_neg_mul_sq_dist {K : Set E} [CompactSpace K] {c : 
     intro x y hxy
     have hne : (x : E) ≠ (y : E) := fun h ↦ hxy (Subtype.ext h)
     let a : E := (x : E) - (y : E)
-    let f : C(K, ℝ) := ⟨fun z : K ↦ ⟪a, (z : E)⟫_ℝ, continuous_const.inner continuous_subtype_val⟩
+    let f : C(K, ℝ) := ⟨fun z : K ↦ ⟪a, (z : E)⟫_ℝ, continuous_const.inner continuous_subtypeVal⟩
     have hfA : f ∈ A := Algebra.subset_adjoin (s := gen) ⟨a, rfl⟩
     refine ⟨⇑f, ⟨f, hfA, rfl⟩, fun hfeq ↦ hne ?_⟩
     have hdiff : ⟪a, (x : E) - (y : E)⟫_ℝ = 0 := by
@@ -955,7 +943,7 @@ theorem isUniversalKernel_exp_neg_mul_sq_dist {K : Set E} [CompactSpace K] {c : 
           { toFun := fun y : K ↦ w y * ∏ j : Fin n, ⟪a j, (y : E)⟫_ℝ
             continuous_toFun := wCont.continuous.mul
               (continuous_fin_prod (Y := K) n (fun j (y : K) ↦ ⟪a j, (y : E)⟫_ℝ)
-                fun j ↦ continuous_const.inner continuous_subtype_val) } := by
+                fun j ↦ continuous_const.inner continuous_subtypeVal) } := by
         ext y
         simp [wCont, hpa]
       rw [heq]
@@ -971,7 +959,7 @@ theorem isUniversalKernel_exp_neg_mul_sq_dist {K : Set E} [CompactSpace K] {c : 
       exact M.smul_mem r ih
   let invWCont : C(K, ℝ) :=
     ⟨fun y ↦ Real.exp (c * ‖(y : E)‖ ^ 2),
-      Real.continuous_exp.comp (continuous_const.mul ((continuous_subtype_val.norm).pow 2))⟩
+      Real.continuous_exp.comp (continuous_const.mul ((continuous_subtypeVal.norm).pow 2))⟩
   rw [isUniversalKernel_def, dense_iff_closure_eq, ← Submodule.topologicalClosure_coe]
   refine Set.eq_univ_iff_forall.mpr fun g ↦ ?_
   rw [← (Submodule.isClosed_topologicalClosure (Submodule.span ℝ S)).closure_eq,

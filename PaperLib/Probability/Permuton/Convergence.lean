@@ -48,6 +48,11 @@ identity empirical permutons to `Permuton.id`.
 ## Formalization notes
 
 None.
+
+## References
+
+* Jacopo Borga, Sourav Chatterjee, Persi Diaconis, *Permuton and local limits for the Luce
+  model*, arXiv:2509.07729 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +87,7 @@ theorem continuous_integral_boundedContinuousFunction_permuton (f : (ℝ × ℝ)
       (fun π : ProbabilityMeasure (ℝ × ℝ) ↦ ∫ p, f p ∂π) ∘ Permuton.toProbMeasure := by
     ext μ; simp
   rw [heq]
-  exact (ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).comp
+  exact (ProbabilityMeasure.continuous_integral f).comp
     Permuton.isClosedEmbedding_toProbMeasure.continuous
 
 /-- The closed unit square `[0, 1] × [0, 1]` in `ℝ × ℝ`. -/
@@ -108,14 +113,16 @@ instance instCompactSpaceUnitSquare : CompactSpace unitSquare :=
 unit square via `Set.projIcc 0 1 zero_le_one`. -/
 def projUnitSquare (p : ℝ × ℝ) : unitSquare :=
   ⟨((Set.projIcc 0 1 zero_le_one p.1 : ℝ), (Set.projIcc 0 1 zero_le_one p.2 : ℝ)),
-    mem_unitSquare.mpr ⟨(Set.projIcc 0 1 zero_le_one p.1).2, (Set.projIcc 0 1 zero_le_one p.2).2⟩⟩
+    mem_unitSquare.mpr ⟨(Set.projIcc 0 1 zero_le_one p.1).property,
+        (Set.projIcc 0 1 zero_le_one p.2).property⟩⟩
 
 /-- Definitional unfolding of `projUnitSquare`. -/
 theorem projUnitSquare_def (p : ℝ × ℝ) :
     projUnitSquare p =
       ⟨((Set.projIcc 0 1 zero_le_one p.1 : ℝ), (Set.projIcc 0 1 zero_le_one p.2 : ℝ)),
         mem_unitSquare.mpr
-          ⟨(Set.projIcc 0 1 zero_le_one p.1).2, (Set.projIcc 0 1 zero_le_one p.2).2⟩⟩ := by rfl
+          ⟨(Set.projIcc 0 1 zero_le_one p.1).property,
+              (Set.projIcc 0 1 zero_le_one p.2).property⟩⟩ := by rfl
 
 /-- `projUnitSquare` fixes every point of `unitSquare`. -/
 @[simp, grind =]
@@ -129,8 +136,8 @@ theorem val_projUnitSquare_of_mem {p : ℝ × ℝ} (hp : p ∈ unitSquare) :
 /-- `projUnitSquare` is continuous. -/
 theorem continuous_projUnitSquare : Continuous projUnitSquare :=
   Continuous.subtype_mk
-    ((continuous_subtype_val.comp (continuous_projIcc.comp continuous_fst)).prodMk
-      (continuous_subtype_val.comp (continuous_projIcc.comp continuous_snd))) _
+    ((continuous_subtypeVal.comp (continuous_projIcc.comp continuous_fst)).prodMk
+      (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_snd))) _
 
 private def extendUnitSquare (g : C(unitSquare, ℝ)) : (ℝ × ℝ) →ᵇ ℝ :=
   (ContinuousMap.equivBoundedOfCompact unitSquare ℝ g).compContinuous
@@ -162,7 +169,7 @@ private lemma permuton_eq_of_forall_mem_dense_integral_eq {D : Set C(unitSquare,
     exact hle.trans_lt (Metric.mem_ball.mp hg')
   have hall := congrFun (Continuous.ext_on hD (hcont μ) (hcont ν) heq)
   have hint_eq (ρ : Permuton) (f : (ℝ × ℝ) →ᵇ ℝ) :
-      ∫ p, extendUnitSquare (f.toContinuousMap.comp ⟨Subtype.val, continuous_subtype_val⟩) p
+      ∫ p, extendUnitSquare (f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩) p
           ∂ρ.toMeasure = ∫ p, f p ∂ρ.toMeasure :=
     integral_congr_ae (ρ.ae_mem_Icc.mono fun p hp ↦ by
       change f ((projUnitSquare p : ℝ × ℝ)) = f p
@@ -226,11 +233,11 @@ theorem tendstoInProb_of_forall_integral_tendstoInMeasure {Ω : Type*} [Measurab
   intro U hU
   obtain ⟨V, hVU, hV_open, hμ₀V⟩ := mem_nhds_iff.mp hU
   let F : D × ℕ → Set Permuton := fun q ↦ {μ |
-    |∫ p, extendUnitSquare q.1.1 p ∂μ.toMeasure -
-      ∫ p, extendUnitSquare q.1.1 p ∂μ₀.toMeasure| ≤ 1 / ((q.2 : ℝ) + 1)}
+    |∫ p, extendUnitSquare q.1.val p ∂μ.toMeasure -
+      ∫ p, extendUnitSquare q.1.val p ∂μ₀.toMeasure| ≤ 1 / ((q.2 : ℝ) + 1)}
   have hF_closed (q : D × ℕ) : IsClosed (F q) :=
     isClosed_le ((continuous_integral_boundedContinuousFunction_permuton
-      (extendUnitSquare q.1.1)).sub continuous_const).abs continuous_const
+      (extendUnitSquare q.1.val)).sub continuous_const).abs continuous_const
   have hinter_sub : (⋂ q : D × ℕ, F q) ⊆ V := fun μ hμ ↦ by
     rw [mem_iInter] at hμ
     have heq (g : C(unitSquare, ℝ)) (hg : g ∈ D) :
@@ -246,14 +253,14 @@ theorem tendstoInProb_of_forall_integral_tendstoInMeasure {Ω : Type*} [Measurab
     (fun q : D × ℕ ↦ (F q)ᶜ) (fun q ↦ (hF_closed q).isOpen_compl) hcov
   have hle_sum (n : ℕ) : (P n).real {ω | μs n ω ∉ U} ≤
       ∑ q ∈ S, (P n).real {ω | 1 / ((q.2 : ℝ) + 1) ≤
-        |∫ p, extendUnitSquare q.1.1 p ∂(μs n ω).toMeasure -
-          ∫ p, extendUnitSquare q.1.1 p ∂μ₀.toMeasure|} := by
+        |∫ p, extendUnitSquare q.1.val p ∂(μs n ω).toMeasure -
+          ∫ p, extendUnitSquare q.1.val p ∂μ₀.toMeasure|} := by
     have hset : {ω : Ω | μs n ω ∉ U} ⊆ ⋃ q ∈ S, {ω : Ω | 1 / ((q.2 : ℝ) + 1) ≤
-        |∫ p, extendUnitSquare q.1.1 p ∂(μs n ω).toMeasure -
-          ∫ p, extendUnitSquare q.1.1 p ∂μ₀.toMeasure|} := fun ω hω ↦ by
+        |∫ p, extendUnitSquare q.1.val p ∂(μs n ω).toMeasure -
+          ∫ p, extendUnitSquare q.1.val p ∂μ₀.toMeasure|} := fun ω hω ↦ by
       obtain ⟨q, hqS, hnq⟩ := mem_iUnion₂.mp (hS fun hV ↦ hω (hVU hV))
-      change ¬ (|∫ p, extendUnitSquare q.1.1 p ∂(μs n ω).toMeasure -
-        ∫ p, extendUnitSquare q.1.1 p ∂μ₀.toMeasure| ≤ 1 / ((q.2 : ℝ) + 1)) at hnq
+      change ¬ (|∫ p, extendUnitSquare q.1.val p ∂(μs n ω).toMeasure -
+        ∫ p, extendUnitSquare q.1.val p ∂μ₀.toMeasure| ≤ 1 / ((q.2 : ℝ) + 1)) at hnq
       exact mem_iUnion₂.mpr ⟨q, hqS, (not_le.mp hnq).le⟩
     refine (measureReal_mono hset (measure_ne_top _ _)).trans
       (ENNReal.toReal_le_of_le_ofReal (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg) ?_)
@@ -262,7 +269,7 @@ theorem tendstoInProb_of_forall_integral_tendstoInMeasure {Ω : Type*} [Measurab
           rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ measureReal_nonneg]
           exact Finset.sum_congr rfl fun _ _ ↦ (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
   exact squeeze_zero (fun _ ↦ measureReal_nonneg) hle_sum
-    (by simpa using tendsto_finsetSum S fun q _ ↦ h (extendUnitSquare q.1.1) (by positivity))
+    (by simpa using tendsto_finsetSum S fun q _ ↦ h (extendUnitSquare q.1.val) (by positivity))
 
 end Permuton
 

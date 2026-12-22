@@ -659,11 +659,11 @@ variable {R A B : Type*} [CommSemiring R]
 
 /-- Underlying `R`-linear equivalence of any `NonUnitalAlgEquivClass` isomorphism. -/
 def linearEquivOfNonUnitalAlgEquiv {F : Type*} [EquivLike F A B]
-    [NonUnitalAlgEquivClass F R A B] (e : F) : A ≃ₗ[R] B :=
+    [AlgEquivClass F R A B] (e : F) : A ≃ₗ[R] B :=
   { EquivLike.toEquiv e with map_add' := map_add e, map_smul' := map_smul e }
 
 @[simp, grind =] theorem linearEquivOfNonUnitalAlgEquiv_apply {F : Type*} [EquivLike F A B]
-    [NonUnitalAlgEquivClass F R A B] (e : F) (x : A) :
+    [AlgEquivClass F R A B] (e : F) (x : A) :
     linearEquivOfNonUnitalAlgEquiv (R := R) e x = e x := rfl
 
 /-- Multiplicative `R`-linear equivalences commute with `mulSubmodule`. -/
@@ -700,14 +700,14 @@ theorem isNilpotentAlg_iff_of_linearEquiv (e : A ≃ₗ[R] B)
 
 /-- Every `NonUnitalAlgEquivClass` isomorphism preserves each term of the lower central series. -/
 theorem lowerCentralSubmodule_map_of_equiv {F : Type*} [EquivLike F A B]
-    [NonUnitalAlgEquivClass F R A B] (e : F) (k : ℕ) :
+    [AlgEquivClass F R A B] (e : F) (k : ℕ) :
     (lowerCentralSubmodule R A k).map (linearEquivOfNonUnitalAlgEquiv (R := R) e).toLinearMap =
       lowerCentralSubmodule R B k :=
   lowerCentralSubmodule_map (linearEquivOfNonUnitalAlgEquiv (R := R) e) (map_mul e) k
 
 /-- Nilpotency is invariant under `NonUnitalAlgEquivClass` isomorphisms. -/
 theorem isNilpotentAlg_iff_of_equiv {F : Type*} [EquivLike F A B]
-    [NonUnitalAlgEquivClass F R A B] (e : F) : IsNilpotentAlg R A ↔ IsNilpotentAlg R B :=
+    [AlgEquivClass F R A B] (e : F) : IsNilpotentAlg R A ↔ IsNilpotentAlg R B :=
   isNilpotentAlg_iff_of_linearEquiv (linearEquivOfNonUnitalAlgEquiv (R := R) e) (map_mul e)
 end ModuleEquivInvariance
 
@@ -727,7 +727,7 @@ theorem finrank_derivationLieAlgebra_congr (e : A ≃ₗ[R] B)
 /-- Any `NonUnitalAlgEquivClass` isomorphism preserves `Module.finrank` of
 `TauCeti.derivationLieAlgebra`. -/
 theorem finrank_derivationLieAlgebra_eq_of_equiv {F : Type*} [EquivLike F A B]
-    [NonUnitalAlgEquivClass F R A B] (e : F) :
+    [AlgEquivClass F R A B] (e : F) :
     Module.finrank R (TauCeti.derivationLieAlgebra R A) =
       Module.finrank R (TauCeti.derivationLieAlgebra R B) :=
   finrank_derivationLieAlgebra_congr (linearEquivOfNonUnitalAlgEquiv (R := R) e) (map_mul e)

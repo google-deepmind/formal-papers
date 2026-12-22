@@ -49,7 +49,7 @@ def IsLipschitzFunc (G : SimpleGraph V) (f : V → ℝ) : Prop :=
 theorem degree_eq_of_isPretransitive [G.LocallyFinite] {H : Subgroup (G ≃g G)}
     (hpre : MulAction.IsPretransitive H V) (x y : V) : G.degree x = G.degree y := by
   obtain ⟨h, rfl⟩ := hpre.exists_smul_eq x y
-  exact (h.1.degree_eq x).symm
+  exact (h.val.degree_eq x).symm
 
 theorem isHarmonic_const [G.LocallyFinite] (c : ℝ) : IsHarmonic G (fun _ ↦ c) := by
   intro x
@@ -152,7 +152,7 @@ theorem mem_lipschitzHarmonic [G.LocallyFinite] {f : V → ℝ} :
 `LipschitzHarmonic G`. -/
 def constHarmonicSubmodule (G : SimpleGraph V) [G.LocallyFinite] :
     Submodule ℝ (LipschitzHarmonic G) where
-  carrier := {f | ∃ c : ℝ, ∀ x : V, f.1 x = c}
+  carrier := {f | ∃ c : ℝ, ∀ x : V, f.val x = c}
   add_mem' := by
     rintro f g ⟨cf, hcf⟩ ⟨cg, hcg⟩
     exact ⟨cf + cg, fun x ↦ by simp [hcf x, hcg x]⟩
@@ -163,7 +163,7 @@ def constHarmonicSubmodule (G : SimpleGraph V) [G.LocallyFinite] :
 
 @[simp]
 theorem mem_constHarmonicSubmodule [G.LocallyFinite] {f : LipschitzHarmonic G} :
-    f ∈ constHarmonicSubmodule G ↔ ∃ c : ℝ, ∀ x : V, f.1 x = c := Iff.rfl
+    f ∈ constHarmonicSubmodule G ↔ ∃ c : ℝ, ∀ x : V, f.val x = c := Iff.rfl
 
 /-- The Lipschitz seminorm `sup_{x ~ y} |f x - f y|` on `V → ℝ`. -/
 noncomputable def lipSeminorm (G : SimpleGraph V) (f : V → ℝ) : ℝ :=

@@ -64,6 +64,11 @@ canonical solution theory of the first-order binomial power ODE
   `Real.tendsto_binomialPowerODEProfile_half_one_left`, `Real.gamma_ratio_half_pos`,
   `Real.binomialPowerODEProfile_two_half`,
   `Real.tendsto_binomialPowerODEProfile_two_half_one_left`.
+
+## References
+
+* Tristan C. Collins, Yang Li, *Complete Calabi-Yau metrics in the complement of two divisors*,
+  arXiv:2203.10656 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -191,7 +191,8 @@ are identically distributed (`IdentDistrib`) whenever the coordinates on `I` are
 lemma IsModification.identDistrib_finset_restrict (h : IsModification P X Y) (I : Finset ι)
     (hX : ∀ t ∈ I, AEMeasurable (X t) P) :
     IdentDistrib (fun ω ↦ I.restrict (X · ω)) (fun ω ↦ I.restrict (Y · ω)) P P :=
-  IdentDistrib.of_ae_eq (AEMeasurable.of_eval fun i ↦ hX i.1 i.2) (h.ae_eq_finset_restrict I)
+  IdentDistrib.of_ae_eq (AEMeasurable.of_eval fun i ↦ hX i.val i.property)
+    (h.ae_eq_finset_restrict I)
 
 /-- Two modifications with measurable coordinates induce the exact same pushforward law on the
 product path space `ι → E` for an **arbitrary** measure `P` (not necessarily finite or σ-finite):
@@ -560,7 +561,7 @@ theorem IsStoppingTime.isGalmarinoCausal {τ : (Π i, X i) → WithTop ι}
   intro t ω ω' heq
   obtain ⟨B, -, hB⟩ := hτ t
   have hres : Preorder.restrictLe t ω = Preorder.restrictLe t ω' :=
-    funext fun s ↦ heq s.1 s.2
+    funext fun s ↦ heq s.val s.property
   have hmem : ω ∈ {x | τ x ≤ t} ↔ ω' ∈ {x | τ x ≤ t} := by
     rw [← hB, Set.mem_preimage, Set.mem_preimage, hres]
   simpa only [Set.mem_ofPred_eq] using hmem

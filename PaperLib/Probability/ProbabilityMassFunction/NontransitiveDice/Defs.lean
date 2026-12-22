@@ -69,6 +69,11 @@ for pairwise dominance games ("dice") over an arbitrary linearly ordered type `�
   `PaperLib.ProbabilityTheory.not_isNontransitivePMFTuple_of_le_two`,
   `PaperLib.ProbabilityTheory.magicSquareDice`: cyclic indexing, balanced/nontransitive tuples,
   `n ≤ 2` impossibility, and concrete `5 / 9` nontransitive triple witness.
+
+## References
+
+* Joshua Rooney, *Winning Probabilities of Balanced and Nontransitive n-tuples of Dice*,
+  arXiv:2505.21950 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -652,10 +657,10 @@ def pnatEquivPosSupported : UniformDie ℕ+ ≃ {d : UniformDie ℕ // ∀ x ∈
       rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩
       exact y.pos⟩
   invFun d :=
-    ⟨d.1.faces.attach.map
-        { toFun := fun x : {x // x ∈ d.1.faces} ↦ (⟨x.1, d.2 x.1 x.2⟩ : ℕ+)
+    ⟨d.val.faces.attach.map
+        { toFun := fun x : {x // x ∈ d.val.faces} ↦ (⟨x.val, d.property x.val x.property⟩ : ℕ+)
           inj' := fun x₁ x₂ h ↦ Subtype.ext (congrArg PNat.val h) },
-      d.1.nonempty.attach.map⟩
+      d.val.nonempty.attach.map⟩
   left_inv d := by
     ext y
     simp only [Finset.mem_map, Finset.mem_attach, true_and]
@@ -673,28 +678,28 @@ def pnatEquivPosSupported : UniformDie ℕ+ ≃ {d : UniformDie ℕ // ∀ x ∈
     · rintro ⟨_, ⟨⟨m, hm⟩, hmk⟩, hval⟩
       have hmn : m = n := by
         calc
-          m = (⟨m, d.2 m hm⟩ : ℕ+).val := rfl
+          m = (⟨m, d.property m hm⟩ : ℕ+).val := rfl
           _ = _ := congrArg PNat.val hmk
           _ = n := hval
       exact hmn ▸ hm
     · intro hn
-      exact ⟨⟨n, d.2 n hn⟩, ⟨⟨n, hn⟩, rfl⟩, rfl⟩
+      exact ⟨⟨n, d.property n hn⟩, ⟨⟨n, hn⟩, rfl⟩, rfl⟩
 
 /-- Forward face-set evaluation of `UniformDie.pnatEquivPosSupported`. -/
 @[simp]
 theorem faces_pnatEquivPosSupported_apply (d : UniformDie ℕ+) :
-    (pnatEquivPosSupported d).1.faces = d.faces.map ⟨PNat.val, PNat.coe_injective⟩ := by
+    (pnatEquivPosSupported d).val.faces = d.faces.map ⟨PNat.val, PNat.coe_injective⟩ := by
   simp [pnatEquivPosSupported]
 
 /-- Winning probability is preserved by `UniformDie.pnatEquivPosSupported`. -/
 @[simp]
 theorem winProb_pnatEquivPosSupported (d₁ d₂ : UniformDie ℕ+) :
-    (pnatEquivPosSupported d₁).1.winProb (pnatEquivPosSupported d₂).1 = d₁.winProb d₂ := by
+    (pnatEquivPosSupported d₁).val.winProb (pnatEquivPosSupported d₂).val = d₁.winProb d₂ := by
   have hmap (d : UniformDie ℕ+) :
-      (pnatEquivPosSupported d).1.toPMF = d.toPMF.map PNat.val := by
+      (pnatEquivPosSupported d).val.toPMF = d.toPMF.map PNat.val := by
     ext n
     rw [PMF.map_apply]
-    by_cases hn : n ∈ (pnatEquivPosSupported d).1.faces
+    by_cases hn : n ∈ (pnatEquivPosSupported d).val.faces
     · rw [toPMF_apply_of_mem _ hn]
       rw [faces_pnatEquivPosSupported_apply] at hn ⊢
       rw [Finset.card_map]
@@ -936,43 +941,43 @@ section CyclicTuples
 assumption (`i.pos` supplies `0 < n` directly from the inhabitant `i : Fin n`). -/
 @[expose]
 def diceCyclicNext {n : ℕ} (i : Fin n) : Fin n :=
-  ⟨(i.1 + 1) % n, Nat.mod_lt _ i.pos⟩
+  ⟨(i.val + 1) % n, Nat.mod_lt _ i.pos⟩
 
 /-- Backward cyclic predecessor `i ↦ (i + n - 1) mod n` on `Fin n` without any `[NeZero n]`
 typeclass assumption. -/
 @[expose]
 def diceCyclicPrev {n : ℕ} (i : Fin n) : Fin n :=
-  ⟨(i.1 + n - 1) % n, Nat.mod_lt _ i.pos⟩
+  ⟨(i.val + n - 1) % n, Nat.mod_lt _ i.pos⟩
 
 /-- Underlying natural value of `diceCyclicNext i`. -/
 @[simp, grind =]
-theorem val_diceCyclicNext {n : ℕ} (i : Fin n) : (diceCyclicNext i).1 = (i.1 + 1) % n :=
+theorem val_diceCyclicNext {n : ℕ} (i : Fin n) : (diceCyclicNext i).val = (i.val + 1) % n :=
   rfl
 
 /-- Underlying natural value of `diceCyclicPrev i`. -/
 @[simp, grind =]
-theorem val_diceCyclicPrev {n : ℕ} (i : Fin n) : (diceCyclicPrev i).1 = (i.1 + n - 1) % n :=
+theorem val_diceCyclicPrev {n : ℕ} (i : Fin n) : (diceCyclicPrev i).val = (i.val + n - 1) % n :=
   rfl
 
 /-- When `i.1 + 1 < n`, `(diceCyclicNext i).1 = i.1 + 1`. -/
-theorem val_diceCyclicNext_of_lt {n : ℕ} {i : Fin n} (hi : i.1 + 1 < n) :
-    (diceCyclicNext i).1 = i.1 + 1 :=
+theorem val_diceCyclicNext_of_lt {n : ℕ} {i : Fin n} (hi : i.val + 1 < n) :
+    (diceCyclicNext i).val = i.val + 1 :=
   Nat.mod_eq_of_lt hi
 
 /-- At the last index `i.1 + 1 = n`, `(diceCyclicNext i).1 = 0`. -/
-theorem val_diceCyclicNext_of_eq {n : ℕ} {i : Fin n} (hi : i.1 + 1 = n) :
-    (diceCyclicNext i).1 = 0 := by
+theorem val_diceCyclicNext_of_eq {n : ℕ} {i : Fin n} (hi : i.val + 1 = n) :
+    (diceCyclicNext i).val = 0 := by
   simp [diceCyclicNext, hi]
 
 /-- When `0 < i.1`, `(diceCyclicPrev i).1 = i.1 - 1`. -/
-theorem val_diceCyclicPrev_of_pos {n : ℕ} {i : Fin n} (hi : 0 < i.1) :
-    (diceCyclicPrev i).1 = i.1 - 1 := by
-  have h1 : i.1 + n - 1 = (i.1 - 1) + n := by omega
+theorem val_diceCyclicPrev_of_pos {n : ℕ} {i : Fin n} (hi : 0 < i.val) :
+    (diceCyclicPrev i).val = i.val - 1 := by
+  have h1 : i.val + n - 1 = (i.val - 1) + n := by omega
   rw [val_diceCyclicPrev, h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
 
 /-- At `i.1 = 0`, `(diceCyclicPrev i).1 = n - 1`. -/
-theorem val_diceCyclicPrev_of_eq_zero {n : ℕ} {i : Fin n} (hi : i.1 = 0) :
-    (diceCyclicPrev i).1 = n - 1 := by
+theorem val_diceCyclicPrev_of_eq_zero {n : ℕ} {i : Fin n} (hi : i.val = 0) :
+    (diceCyclicPrev i).val = n - 1 := by
   have hn : 0 < n := i.pos
   rw [val_diceCyclicPrev, hi, zero_add, Nat.mod_eq_of_lt (by omega)]
 
@@ -981,10 +986,10 @@ theorem val_diceCyclicPrev_of_eq_zero {n : ℕ} {i : Fin n} (hi : i.1 = 0) :
 theorem diceCyclicNext_diceCyclicPrev {n : ℕ} (i : Fin n) :
     diceCyclicNext (diceCyclicPrev i) = i := by
   ext
-  by_cases hi : 0 < i.1
-  · rw [val_diceCyclicNext, val_diceCyclicPrev_of_pos hi, show i.1 - 1 + 1 = i.1 by omega,
-      Nat.mod_eq_of_lt i.2]
-  · have hi0 : i.1 = 0 := by omega
+  by_cases hi : 0 < i.val
+  · rw [val_diceCyclicNext, val_diceCyclicPrev_of_pos hi, show i.val - 1 + 1 = i.val by omega,
+      Nat.mod_eq_of_lt i.isLt]
+  · have hi0 : i.val = 0 := by omega
     have hn : 0 < n := i.pos
     rw [val_diceCyclicNext, val_diceCyclicPrev_of_eq_zero hi0, show n - 1 + 1 = n by omega,
       Nat.mod_self, hi0]
@@ -994,11 +999,11 @@ theorem diceCyclicNext_diceCyclicPrev {n : ℕ} (i : Fin n) :
 theorem diceCyclicPrev_diceCyclicNext {n : ℕ} (i : Fin n) :
     diceCyclicPrev (diceCyclicNext i) = i := by
   ext
-  by_cases hi : i.1 + 1 < n
+  by_cases hi : i.val + 1 < n
   · rw [val_diceCyclicPrev_of_pos (by rw [val_diceCyclicNext_of_lt hi]; omega),
       val_diceCyclicNext_of_lt hi]
     omega
-  · have hieq : i.1 + 1 = n := by omega
+  · have hieq : i.val + 1 = n := by omega
     rw [val_diceCyclicPrev_of_eq_zero (val_diceCyclicNext_of_eq hieq)]
     omega
 
@@ -1026,11 +1031,11 @@ theorem diceCyclicNextEquiv_symm_apply {n : ℕ} (i : Fin n) :
 theorem diceCyclicNext_ne_self_of_two_le {n : ℕ} (hn : 2 ≤ n) (i : Fin n) :
     diceCyclicNext i ≠ i := by
   intro h
-  have hval : (diceCyclicNext i).1 = i.1 := congrArg Fin.val h
-  by_cases hi : i.1 + 1 < n
+  have hval : (diceCyclicNext i).val = i.val := congrArg Fin.val h
+  by_cases hi : i.val + 1 < n
   · rw [val_diceCyclicNext_of_lt hi] at hval
     omega
-  · have hieq : i.1 + 1 = n := by omega
+  · have hieq : i.val + 1 = n := by omega
     rw [val_diceCyclicNext_of_eq hieq] at hval
     omega
 

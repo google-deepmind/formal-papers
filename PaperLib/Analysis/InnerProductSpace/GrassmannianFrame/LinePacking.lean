@@ -52,6 +52,8 @@ optimal codimension-two real tight-frame coherence via Naimark duality.
   doi:10.1016/j.laa.2007.05.043.
 * S. F. D. Waldron, *An Introduction to Finite Tight Frames*, Applied and Numerical Harmonic
   Analysis, Birkhäuser/Springer, 2018, doi:10.1007/978-0-8176-4815-2.
+* Peter G. Casazza, Ian Campbell, Tin T. Tran, *The core of a Grassmannian frame*,
+  arXiv:2202.07062 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -877,7 +879,7 @@ private lemma sum_cexp_two_pi_div {m : ℕ} (hm : 2 ≤ m) :
       Complex.exp (2 * Real.pi * Complex.I * (((k : ℕ) + 1 : ℕ) : ℂ) / m) =
         ζ * ζ ^ (k : ℕ) := fun k ↦ by
     dsimp [ζ]
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1
     push_cast
     ring
@@ -905,7 +907,7 @@ private lemma sum_cexp_two_pi_div {m : ℕ} (hm : 2 ≤ m) :
       omega
   have hpow : ζ ^ m = 1 := by
     dsimp [ζ]
-    rw [← Complex.exp_nat_mul, show (m : ℂ) * (2 * Real.pi * Complex.I / m) =
+    rw [← Complex.exp_natCast_mul, show (m : ℂ) * (2 * Real.pi * Complex.I / m) =
         2 * Real.pi * Complex.I by field_simp [hm_ne]]
     exact Complex.exp_two_pi_mul_I
   simp_rw [hterm, ← Finset.mul_sum, Fin.sum_univ_eq_sum_range, geom_sum_eq hζ_ne m, hpow,

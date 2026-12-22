@@ -11,6 +11,7 @@ public import Mathlib.Topology.UniformSpace.Completion
 
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
@@ -240,7 +241,7 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [Module
 theorem isVonNBounded_iff_forall_continuous_seminorm_isBounded {B : Set E} :
     IsVonNBounded 𝕜 B ↔ ∀ p : Seminorm 𝕜 E, Continuous p → IsBounded (p '' B) := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   rw [(PolynormableSpace.withSeminorms 𝕜 E).isVonNBounded_iff_seminorm_isBounded]
   exact Subtype.forall
 
@@ -603,10 +604,8 @@ theorem isVonNBounded_and_not_isPrecompact_closedUnitBall {𝕜 E : Type*} [RCLi
 /-- The canonical Hilbert sequence space $\ell^2(\mathbb{N}, \mathbb{K})$ over
 $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$ is infinite-dimensional. -/
 theorem not_finiteDimensional_lp_two (𝕜 : Type*) [RCLike 𝕜] :
-    ¬ FiniteDimensional 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 2) := by
-  intro hfin
-  have hli := lp.linearIndependent_single_one (ι := ℕ) (𝕜 := 𝕜) (p := 2)
-  exact (Cardinal.aleph0_le_mk ℕ).not_gt hli.lt_aleph0_of_finiteDimensional
+    ¬ FiniteDimensional 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 2) :=
+  lp.not_finite
 
 /-- Unconditional Hilbert-space counterexample: in the canonical infinite-dimensional Hilbert space
 $\ell^2(\mathbb{N}, \mathbb{K})$ over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, the closed unit
@@ -617,6 +616,6 @@ theorem closedUnitBall_lp_two_bounded_not_precompact (𝕜 : Type*) [RCLike 𝕜
       ¬ IsRelativelyCompact (Metric.closedBall (0 : lp (fun _ : ℕ ↦ 𝕜) 2) 1) ∧
       ¬ IsPrecompact (Metric.closedBall (0 : lp (fun _ : ℕ ↦ 𝕜) 2) 1) ∧
       ¬ TotallyBounded (Metric.closedBall (0 : lp (fun _ : ℕ ↦ 𝕜) 2) 1) :=
-  isVonNBounded_and_not_isPrecompact_closedUnitBall (not_finiteDimensional_lp_two 𝕜)
+  isVonNBounded_and_not_isPrecompact_closedUnitBall lp.not_finite
 
 end UnitBallCounterexample

@@ -39,6 +39,11 @@ $m^*$-bit discretization with zero-error $k$-query evaluation of bounded $k$-poi
   `QuantumQuery.abs_sub_discretizeGamma_discretizeBeta_le`,
   `QuantumQuery.minQueryError_zero_of_finite_linear_eval`,
   `QuantumQuery.multiMinQueryError_zero_of_finite_linear_eval`
+
+## References
+
+* Bernd Käßemodel, Tino Ullrich, *Quantum integration in Besov spaces with mixed smoothness*,
+  arXiv:2610.17204 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -572,7 +577,7 @@ private lemma exists_single_alg_of_multi_pos {D R G : Type*}
     subst hj; exact congrArg (Sigma.mk j₁) (Fin.ext (congrArg (fun p ↦ p.1.val) h1))
   let Q : QuantumQuery D R := {
     m := Tot, m' := m', m'' := m'', hm := hm
-    Z := Set.range (fun p : Σ j : Fin L, (Qj j).Z ↦ padIdx p.1 p.2.1)
+    Z := Set.range (fun p : Σ j : Fin L, (Qj j).Z ↦ padIdx p.1 p.2.val)
     hZ := by
       rcases (Qj ⟨0, hL⟩).hZ with ⟨i₀, hi₀⟩
       exact ⟨padIdx ⟨0, hL⟩ i₀, ⟨⟨⟨0, hL⟩, ⟨i₀, hi₀⟩⟩, rfl⟩⟩
@@ -1056,7 +1061,7 @@ theorem chernoff_bad_count_le {α : Type*} [Fintype α] (ν : ℕ) (w : α → �
   calc ((s3 / 2) ^ ν) ^ 8 = ((s3 / 2) ^ 8) ^ ν := by rw [← pow_mul, mul_comm, pow_mul]
     _ ≤ (Real.exp (-1)) ^ ν := pow_le_pow_left₀ (by positivity) h8_base ν
     _ = (Real.exp (-(ν : ℝ) / 8)) ^ 8 := by
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]; congr 1; ring
 
 /-- Independent repetition of a real-valued `MultiQuantumAlgorithm` followed by aggregation. -/
 def MultiQuantumAlgorithm.repeat {D R : Type*} (ν : ℕ)
@@ -1073,7 +1078,7 @@ theorem MultiQuantumAlgorithm.totalQueries_repeat {D R : Type*} (ν : ℕ)
     (M.repeat ν agg).totalQueries = ν * M.totalQueries := by
   change ∑ idx : Fin (ν * M.numStages), (M.stageAlg (finProdFinEquiv.symm idx).2).numQueries = _
   rw [← Equiv.sum_comp finProdFinEquiv, Fintype.sum_prod_type]
-  simp [Finset.sum_const, smul_eq_mul, MultiQuantumAlgorithm.totalQueries]
+  simp [Finset.sum_const, MultiQuantumAlgorithm.totalQueries]
 
 @[simp] theorem MultiQuantumAlgorithm.numStages_repeat {D R : Type*} (ν : ℕ)
     (M : MultiQuantumAlgorithm D R ℝ) (agg : (Fin ν → ℝ) → ℝ) :

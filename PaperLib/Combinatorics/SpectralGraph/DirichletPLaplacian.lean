@@ -63,6 +63,12 @@ simple graphs with pendant-vertex Dirichlet boundary (`SimpleGraph.IsPendant`), 
   `SimpleGraph.normDirichletEigenvalue`, `SimpleGraph.dirichletCheeger`,
   `SimpleGraph.exists_dirichletCheeger_minimizer`,
   `SimpleGraph.dirichletPEigenvalue_le_dirichletCheeger`.
+
+## References
+
+* Wankai He, Chengjie Yu, *Faber-Krahn inequalities for first Dirichlet eigenvalues of
+  combinatorial $p$-Laplacian on graphs with boundary*, arXiv:2603.20814 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

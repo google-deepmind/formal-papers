@@ -30,7 +30,11 @@ import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.Normed.Algebra.Basic
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 
 /-!
 # Unital $L^1(\mathbb{R})$ Convolution Algebra, Gelfand Spectrum, and Cayley--Fourier Logarithms
@@ -58,6 +62,11 @@ axioms.
   `MeasureTheory.UnitalL1.exists_nontrivial_l1_log_two_sub_laplace`,
   `MeasureTheory.UnitalL1.not_exists_even_cayley_and_l1_log_cayley`: rational Cayley unit,
   even-Cayley real-$L^1$-logarithm factorization, and positive/negative sharpness witnesses.
+
+## References
+
+* Alexey Khartov, *Denseness in total variation and the class of rational-infinitely divisible
+  distributions*, arXiv:2510.24219 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -779,15 +788,15 @@ theorem exists_exp_eq_of_continuous_log {u : UnitalL1} {H : ℝ → ℂ} (hH : C
         simp [γ, AlgHomClass.commutes φ]]
       simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
         zero_mul, sub_zero]
-      rcases eq_or_lt_of_le s.2.1 with hs0 | hs_pos
+      rcases eq_or_lt_of_le s.property.1 with hs0 | hs_pos
       · rw [← hs0]; norm_num
-      · nlinarith [s.2.2, hv_re φ]
+      · nlinarith [s.property.2, hv_re φ]
     rw [hφ0, Complex.zero_re] at hre_pos; exact lt_irrefl 0 hre_pos
   let γu : Icc (0 : ℝ) 1 → UnitalL1ˣ := fun s ↦ (hγ_unit s).unit
   have hγu_cont : Continuous γu := Units.isOpenEmbedding_val.isInducing.continuous_iff.mpr <|
     (hcont_alg.comp (Complex.continuous_ofReal.comp
-      (continuous_const.sub continuous_subtype_val))).add
-      ((hcont_alg.comp (Complex.continuous_ofReal.comp continuous_subtype_val)).mul
+      (continuous_const.sub continuous_subtypeVal))).add
+      ((hcont_alg.comp (Complex.continuous_ofReal.comp continuous_subtypeVal)).mul
         continuous_const)
   have hγu0 : γu ⟨0, left_mem_Icc.mpr zero_le_one⟩ = 1 := Units.ext (by simp [γu, γ])
   have hpre : IsPreconnected (univ : Set (Icc (0 : ℝ) 1)) :=
@@ -1011,7 +1020,7 @@ theorem exists_even_cayley_and_l1_log {c : ℝ} (hc : 0 < c) {g : ℝ → ℝ} (
   have hfourier_u (t : ℝ) : fourierHom t u = Complex.exp (H t) := by
     have hcay_pow : ((1 + Complex.I * (t : ℂ)) / (1 - Complex.I * (t : ℂ))) ^ (-(2 * k)) =
         Complex.exp (-(4 * (k : ℂ) * Complex.I * (Real.arctan t : ℂ))) := by
-      rw [← exp_two_I_mul_arctan t, ← Complex.exp_int_mul]; congr 1; push_cast; ring
+      rw [← exp_two_I_mul_arctan t, ← Complex.exp_intCast_mul]; congr 1; push_cast; ring
     dsimp only [u, H]; rw [map_mul, map_cayleyUnit_zpow, fourierHom_cayleyElem, hfx₀, hcay_pow,
       ← hL₀_exp, ← Complex.exp_add, sub_eq_add_neg]
   obtain ⟨z, hz⟩ := exists_exp_eq_of_continuous_log hH_cont hH_lim haug_u hfourier_u

@@ -40,6 +40,11 @@ alternately perform one of two legal moves:
 - `Hypergraph.exists_takeAway_odd_uniform_parity_witness`,
   `Hypergraph.exists_takeAway_singleton_even_witness`,
   `Hypergraph.exists_takeAway_even_edges_sharpness_witness`
+
+## References
+
+* T. H. Molena, *Take-Away Impartial Combinatorial Games on Hypergraphs and Other Related
+  Geometric and Discrete Structures*, arXiv:2203.09696 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1,6 +1,7 @@
 module
 
-public import PaperLib.InformationTheory.FDivergence.Perspective
+public import PaperLib.InformationTheory.FDivergence.Csiszar
+public import PaperLib.InformationTheory.Renyi.Hellinger
 
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
@@ -14,7 +15,7 @@ measurable spaces and develops its basic analytic, measure-theoretic, and bridge
 
 * `InformationTheory.triangularDisc`, `InformationTheory.triangularDisc_def`: defined via the
   strictly convex Csiszár generator `f_Δ(t) = (1 - t)^2 / (2 * (1 + t))` as
-  `perspectiveFDiv (fun t ↦ (1 - t)^2 / (2 * (1 + t))) μ ν` in `ℝ≥0∞`.
+  `csiszarFDiv (fun t ↦ (1 - t)^2 / (2 * (1 + t))) μ ν` in `ℝ≥0∞`.
 * `InformationTheory.triangularDisc_comm`, `InformationTheory.triangularDisc_self`,
   `InformationTheory.triangularDisc_eq_lintegral`,
   `InformationTheory.triangularDisc_eq_ofReal_integral`: symmetry, diagonal vanishing,
@@ -27,6 +28,11 @@ measurable spaces and develops its basic analytic, measure-theoretic, and bridge
 * `InformationTheory.triangularDisc_bernoulliMeasure`, `InformationTheory.triangularDisc_dirac_ne`,
   `InformationTheory.exists_bool_triangularDisc_interior_and_singular`: closed-form Bernoulli
   evaluation, orthogonal Dirac attainment (`Δ = 1`), and non-vacuity witnesses.
+
+## References
+
+* Tomohiro Nishiyama, *On Relations Between Tight Bounds for Symmetric $f$-Divergences and
+  Binary Divergences*, arXiv:2210.09571 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,14 +118,14 @@ private lemma convexOn_triangularGen :
     positivity
 
 /-- The **Vincze–Le Cam triangular discrimination** between two measures `μ, ν` in `ℝ≥0∞`,
-defined via the perspective Csiszár `f`-divergence of `t ↦ (1 - t)^2 / (2 * (1 + t))`. -/
+defined via the Csiszár `f`-divergence of `t ↦ (1 - t)^2 / (2 * (1 + t))`. -/
 noncomputable def triangularDisc (μ ν : Measure α) : ℝ≥0∞ :=
-  perspectiveFDiv (fun t : ℝ ↦ (1 - t) ^ 2 / (2 * (1 + t))) μ ν
+  csiszarFDiv (fun t : ℝ ↦ (1 - t) ^ 2 / (2 * (1 + t))) μ ν
 
 /-- Definitional unfolding of `triangularDisc`. -/
 theorem triangularDisc_def (μ ν : Measure α) :
     triangularDisc μ ν =
-      perspectiveFDiv (fun t : ℝ ↦ (1 - t) ^ 2 / (2 * (1 + t))) μ ν := by rfl
+      csiszarFDiv (fun t : ℝ ↦ (1 - t) ^ 2 / (2 * (1 + t))) μ ν := by rfl
 
 end Definition
 
@@ -133,7 +139,7 @@ variable {α : Type*} [MeasurableSpace α]
 @[simp, grind =]
 theorem triangularDisc_self (μ : Measure α) [SigmaFinite μ] :
     triangularDisc μ μ = 0 :=
-  perspectiveFDiv_self (by norm_num) μ
+  csiszarFDiv_self (by norm_num) μ
 
 /-- **Dominating-measure Lebesgue integral formula** for `triangularDisc`: for equal-mass finite
 measures `μ, ν` dominated by a `σ`-finite measure `ξ`, `triangularDisc μ ν` equals
@@ -166,7 +172,7 @@ theorem triangularDisc_eq_lintegral {μ ν ξ : Measure α} [IsFiniteMeasure μ]
         (by norm_num))
     refine (by simpa using hlim : Tendsto (fun u : ℝ ↦ (1 / 2 : ℝ) * ((1 - u⁻¹) ^ 2 / (1 + u⁻¹)))
       atTop (𝓝 (1 / 2 : ℝ))).congr' hev.symm
-  rw [triangularDisc_def, perspectiveFDiv_eq_lintegral_of_nonneg convexOn_triangularGen hf1 hf_nn
+  rw [triangularDisc_def, csiszarFDiv_eq_lintegral_of_nonneg convexOn_triangularGen hf1 hf_nn
     hcont0 hrec hmass hμξ hνξ]
   refine lintegral_congr fun x ↦ ?_
   dsimp only
@@ -433,7 +439,7 @@ theorem triangularDisc_fintype {β : Type*} [MeasurableSpace β] [Fintype β]
   have hμξ : μ ≪ ξ := Measure.AbsolutelyContinuous.mk fun s _ hξs ↦ by
     have hs_eq : s = ∅ := by
       by_contra hne
-      obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
       have h1 : (1 : ℝ≥0∞) ≤ ξ s :=
         (Measure.count_singleton x).symm.trans_le (measure_mono (Set.singleton_subset_iff.mpr hx))
       exact one_ne_zero (le_antisymm (h1.trans_eq hξs) bot_le)
@@ -441,7 +447,7 @@ theorem triangularDisc_fintype {β : Type*} [MeasurableSpace β] [Fintype β]
   have hνξ : ν ≪ ξ := Measure.AbsolutelyContinuous.mk fun s _ hξs ↦ by
     have hs_eq : s = ∅ := by
       by_contra hne
-      obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
       have h1 : (1 : ℝ≥0∞) ≤ ξ s :=
         (Measure.count_singleton x).symm.trans_le (measure_mono (Set.singleton_subset_iff.mpr hx))
       exact one_ne_zero (le_antisymm (h1.trans_eq hξs) bot_le)
@@ -477,12 +483,12 @@ theorem triangularDisc_bernoulliMeasure (p q : unitInterval) :
   have hqf : (bernoulliMeasure true false q).real ({false} : Set Bool) = 1 - (q : ℝ) := by
     rw [bernoulliMeasure_real_apply_of_notMem_of_mem _ (MeasurableSet.singleton false)
       (by decide) rfl]
-  have hp_nn : (0 : ℝ) ≤ (p : ℝ) := p.2.1
-  have hq_nn : (0 : ℝ) ≤ (q : ℝ) := q.2.1
+  have hp_nn : (0 : ℝ) ≤ (p : ℝ) := p.property.1
+  have hq_nn : (0 : ℝ) ≤ (q : ℝ) := q.property.1
   rw [hpt, hqt, hpf, hqf, ← ENNReal.ofReal_add]
   · refine div_nonneg (sq_nonneg _) (by positivity)
-  · have hp1 : (0 : ℝ) ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.2.2
-    have hq1 : (0 : ℝ) ≤ 1 - (q : ℝ) := sub_nonneg.mpr q.2.2
+  · have hp1 : (0 : ℝ) ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.property.2
+    have hq1 : (0 : ℝ) ≤ 1 - (q : ℝ) := sub_nonneg.mpr q.property.2
     exact div_nonneg (sq_nonneg _) (by positivity)
 
 /-- Distinct Dirac probability measures attain the maximum `triangularDisc = 1`. -/

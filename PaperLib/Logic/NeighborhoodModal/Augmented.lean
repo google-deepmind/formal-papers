@@ -61,6 +61,11 @@ equivalence between augmented neighborhood frames and relational Kripke frames (
 - `NeighborhoodFrame.cofiniteFrame`, `NeighborhoodFrame.not_containsCore_cofiniteFrame`,
   `NeighborhoodFrame.not_isAugmented_cofiniteFrame`,
   `NeighborhoodFrame.not_isCoreComplete_cofiniteFrame`: infinite cofinite sharpness counterexample.
+
+## References
+
+* Nino Guallart, *Modal Semantics for Reasoning with Probability and Uncertainty*,
+  arXiv:2404.15461 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -515,15 +520,15 @@ theorem IsAugmented.ofSetRel_toSetRel {F : NeighborhoodFrame W} (hF : F.IsAugmen
 accessibility relations `SetRel W W`. -/
 def equivAugmentedSetRel (W : Type w) :
     {F : NeighborhoodFrame W // F.IsAugmented} ≃ SetRel W W where
-  toFun F := F.1.toSetRel
+  toFun F := F.val.toSetRel
   invFun R := ⟨ofSetRel R, isAugmented_ofSetRel R⟩
-  left_inv F := Subtype.ext F.2.ofSetRel_toSetRel
+  left_inv F := Subtype.ext F.property.ofSetRel_toSetRel
   right_inv := toSetRel_ofSetRel
 
 /-- Forward application of `NeighborhoodFrame.equivAugmentedSetRel`. -/
 @[simp, grind =] theorem equivAugmentedSetRel_apply
     (F : {F : NeighborhoodFrame W // F.IsAugmented}) :
-    equivAugmentedSetRel W F = F.1.toSetRel := rfl
+    equivAugmentedSetRel W F = F.val.toSetRel := rfl
 
 /-- Inverse application of `NeighborhoodFrame.equivAugmentedSetRel`. -/
 @[simp, grind =] theorem equivAugmentedSetRel_symm_apply (R : SetRel W W) :

@@ -45,6 +45,11 @@ i.i.d. witness.
   `ProbabilityTheory.cramerInversion_expMeasure_one_gt`,
   `ProbabilityTheory.tendsto_inv_mul_log_prob_sum_window_gt_expMeasure_one`,
   `ProbabilityTheory.tendsto_inv_mul_log_prob_sum_window_lt_expMeasure_one`.
+
+## References
+
+* Morris Ang, Xin Sun, Pu Yu, Zijie Zhuang, *Boundary touching probability and nested-path
+  exponent for non-simple CLE*, arXiv:2401.15904 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

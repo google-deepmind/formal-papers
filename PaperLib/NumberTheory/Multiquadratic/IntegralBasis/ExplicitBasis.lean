@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumberTheory.Multiquadratic.IntegralBasis.Defs
 
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import PaperLib.NumberTheory.Multiquadratic.CompositumDiscriminant
 
 /-!
@@ -48,7 +49,7 @@ open scoped Matrix NumberField
 namespace TauCeti.Multiquadratic
 
 /-! ### Explicit $\mathbb{Z}$-basis $\{1\} \cup \{\omega_F\}$ and lattice discriminant
-(`\label{thm:mq-subfield-integer-lattice}`(b)) -/
+( (b)) -/
 
 section ExplicitBasisAndDiscriminant
 
@@ -171,7 +172,8 @@ theorem exists_canonical_quadratic_basis {F : Type*} [Field F] [NumberField F]
       push_cast [zsmul_eq_mul]; ring
   obtain ⟨α, ω₀, hαsq, hω₀_coe, hspan₀⟩ := hα_ω₀
   have hω₀_notMem : (ω₀ : F) ∉ (algebraMap ℚ F).range := fun ⟨q, hq⟩ ↦
-    (isFundamentalDiscr_discr hF).not_isSquare_rat (discr_not_one_of_finrank_eq_two hF)
+    (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩).not_isSquare_rat
+      (discr_not_one_of_finrank_eq_two hF)
       ⟨2 * q - NumberField.discr F, FaithfulSMul.algebraMap_injective ℚ F <| by
         have hαq : α = algebraMap ℚ F (2 * q - NumberField.discr F) := by
           rw [map_sub, map_mul, map_ofNat, map_intCast, hq, hω₀_coe]; ring
@@ -232,7 +234,8 @@ private lemma sqrt_discr_notMem_rat {L : Type*} [Field L] [NumberField L]
     {F : IntermediateField ℚ L} (hF : finrank ℚ F = 2)
     {α : F} (hα : α ^ 2 = (NumberField.discr F : F)) :
     (α : L) ∉ (algebraMap ℚ L).range := fun ⟨r, hr⟩ ↦
-  (isFundamentalDiscr_discr hF).not_isSquare_rat (discr_not_one_of_finrank_eq_two hF)
+  (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩).not_isSquare_rat
+    (discr_not_one_of_finrank_eq_two hF)
     ⟨r, FaithfulSMul.algebraMap_injective ℚ L
       (by rw [map_mul, hr, ← sq]; simpa using congrArg F.val hα.symm)⟩
 
@@ -245,7 +248,7 @@ private lemma ne_of_mem_of_mul_sqrt_discr {L : Type*} [Field L] [NumberField L]
     exact Int.cast_eq_zero.mp (by rw [← hα₁, hα0, zero_pow two_ne_zero])
   exact eq_of_quadratic_mem_of_sq_rat (r := (NumberField.discr F₂ : ℚ)) hF₁ hF₂
     (by simpa using congrArg F₂.val hα₂) (sqrt_discr_notMem_rat hF₂ hα₂)
-    (by rw [← mul_div_cancel_left₀ (α₂ : L) hα₁_ne]; exact div_mem hmem α₁.2) α₂.2
+    (by rw [← mul_div_cancel_left₀ (α₂ : L) hα₁_ne]; exact div_mem hmem α₁.property) α₂.property
 
 private lemma mul_sqrt_discr_notMem_rat {L : Type*} [Field L] [NumberField L]
     {F₁ F₂ : IntermediateField ℚ L} (hF₁ : finrank ℚ F₁ = 2) (hF₂ : finrank ℚ F₂ = 2)
@@ -260,45 +263,46 @@ variable {K : Type*} [Field K] [NumberField K] [IsGalois ℚ K]
 indexed by `Option {F // F ∈ quadraticSubfields ℚ K}`, mapping `none` to $1$ and `some F` to the
 embedded generator $\omega_F \in \mathcal{O}_F \hookrightarrow \mathcal{O}_K$. -/
 @[expose] noncomputable def subfieldIntegerBasisFamily
-    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1) :
+    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val) :
     Option {F // F ∈ quadraticSubfields ℚ K} → 𝓞 K
   | none => 1
-  | some F => RingOfIntegers.mapRingHom F.1.val.toRingHom (ω F)
+  | some F => RingOfIntegers.mapRingHom F.val.val.toRingHom (ω F)
 
 /-- Definitional expansion of `subfieldIntegerBasisFamily`. -/
-theorem subfieldIntegerBasisFamily_def (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
+theorem subfieldIntegerBasisFamily_def (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
     (i : Option {F // F ∈ quadraticSubfields ℚ K}) :
     subfieldIntegerBasisFamily ω i =
-      match i with | none => 1 | some F => RingOfIntegers.mapRingHom F.1.val.toRingHom (ω F) :=
+      match i with | none => 1 | some F => RingOfIntegers.mapRingHom F.val.val.toRingHom (ω F) :=
   rfl
 
 /-- Evaluation of `subfieldIntegerBasisFamily` at `none` yields `1`. -/
 @[simp]
-theorem subfieldIntegerBasisFamily_none (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1) :
+theorem subfieldIntegerBasisFamily_none (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val) :
     subfieldIntegerBasisFamily ω none = 1 := rfl
 
 /-- Evaluation of `subfieldIntegerBasisFamily` at `some F` yields the embedded generator `ω F`. -/
 @[simp]
-theorem subfieldIntegerBasisFamily_some (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
+theorem subfieldIntegerBasisFamily_some (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
     (F : {F // F ∈ quadraticSubfields ℚ K}) :
-    subfieldIntegerBasisFamily ω (some F) = RingOfIntegers.mapRingHom F.1.val.toRingHom (ω F) := rfl
+    subfieldIntegerBasisFamily ω (some F) =
+        RingOfIntegers.mapRingHom F.val.val.toRingHom (ω F) := rfl
 
 /-- Every vector of `subfieldIntegerBasisFamily ω` belongs to `subfieldIntegerSum K` whenever
 `quadraticSubfields ℚ K` is nonempty (e.g. $n \ge 1$). -/
-theorem subfieldIntegerBasisFamily_mem (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
+theorem subfieldIntegerBasisFamily_mem (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
     (hne : (quadraticSubfields ℚ K).Nonempty) (i : Option {F // F ∈ quadraticSubfields ℚ K}) :
     subfieldIntegerBasisFamily ω i ∈ subfieldIntegerSum K := by
   cases i with
   | none =>
       obtain ⟨F₀, hF₀⟩ := hne
       simpa using mapRingHom_mem_subfieldIntegerSum hF₀ 1
-  | some F => exact mapRingHom_mem_subfieldIntegerSum F.2 (ω F)
+  | some F => exact mapRingHom_mem_subfieldIntegerSum F.property (ω F)
 
 /-- If $\{1, \omega_F\}$ spans $\mathcal{O}_F$ over $\mathbb{Z}$ for each $F \in \mathcal{Q}(K)$
 and $\mathcal{Q}(K)$ is nonempty, then `subfieldIntegerBasisFamily ω` spans `subfieldIntegerSum K`
 over $\mathbb{Z}$. -/
-theorem span_subfieldIntegerBasisFamily (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
-    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.1)) = ⊤)
+theorem span_subfieldIntegerBasisFamily (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
+    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.val)) = ⊤)
     (hne : (quadraticSubfields ℚ K).Nonempty) :
     Submodule.span ℤ (Set.range (subfieldIntegerBasisFamily ω)) = subfieldIntegerSum K := by
   apply le_antisymm
@@ -312,28 +316,30 @@ theorem span_subfieldIntegerBasisFamily (ω : ∀ F : {F // F ∈ quadraticSubfi
       (Submodule.smul_mem _ _ (Submodule.subset_span ⟨some ⟨F, hF⟩, rfl⟩))
 
 /-- **Exact trace-pairing discriminant of `subfieldIntegerBasisFamily`
-(`\label{thm:mq-subfield-integer-lattice}`(b)).** For any choice of generators $\omega_F \in
+( (b)).** For any choice of generators $\omega_F \in
 \mathcal{O}_F$ ($F \in \mathcal{Q}(K)$) such that $\{1, \omega_F\}$ spans $\mathcal{O}_F$ over
 $\mathbb{Z}$, the rational trace-pairing discriminant of $\{1\} \cup \{\omega_F\}_{F \in
 \mathcal{Q}(K)}$ in $K$ equals $2^{2(n 2^{n-1} + 1 - 2^n)} \mathrm{discr}(K)$. -/
 theorem discr_subfieldIntegerBasisFamily (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     {n : ℕ} (hdeg : finrank ℚ K = 2 ^ n) (hn : 1 ≤ n)
-    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
-    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.1)) = ⊤)
+    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
+    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.val)) = ⊤)
     [DecidableEq (Option {F // F ∈ quadraticSubfields ℚ K})] :
     Algebra.discr ℚ (fun i ↦ algebraMap (𝓞 K) K (subfieldIntegerBasisFamily ω i)) =
       (2 : ℚ) ^ (2 * (n * 2 ^ (n - 1) + 1 - 2 ^ n)) * (NumberField.discr K : ℚ) := by
   let ι := {F // F ∈ quadraticSubfields ℚ K}
   let _ : DecidableEq ι := Function.Injective.decidableEq (Option.some_injective ι)
-  have hdegF : ∀ F : ι, finrank ℚ F.1 = 2 := fun F ↦ (mem_quadraticSubfields_iff F.1).mp F.2
-  have hex : ∀ F : ι, ∃ (α : F.1) (c : ℚ) (ε : ℤ), α ^ 2 = (NumberField.discr F.1 : F.1) ∧
+  have hdegF : ∀ F : ι, finrank ℚ F.val = 2 :=
+      fun F ↦ (mem_quadraticSubfields_iff F.val).mp F.property
+  have hex : ∀ F : ι, ∃ (α : F.val) (c : ℚ) (ε : ℤ), α ^ 2 = (NumberField.discr F.val : F.val) ∧
       (ε = 1 ∨ ε = -1) ∧
-      ((ω F : F.1) : K) = algebraMap ℚ K c + algebraMap ℚ K (ε : ℚ) * ((1 / 2 : ℚ) • (α : K)) := by
+      ((ω F : F.val) : K) =
+          algebraMap ℚ K c + algebraMap ℚ K (ε : ℚ) * ((1 / 2 : ℚ) • (α : K)) := by
     intro F
     obtain ⟨α, _, hαsq, _, _, hrepr⟩ := exists_canonical_quadratic_basis (hdegF F)
     obtain ⟨a, ε, hε, hω_eq⟩ := hrepr (ω F) (hω F)
-    refine ⟨α, (a : ℚ) + (ε : ℚ) * (NumberField.discr F.1 : ℚ) / 2, ε, hαsq, hε, ?_⟩
-    rw [show ((ω F : F.1) : K) = F.1.val (ω F : F.1) from rfl, hω_eq, Algebra.smul_def,
+    refine ⟨α, (a : ℚ) + (ε : ℚ) * (NumberField.discr F.val : ℚ) / 2, ε, hαsq, hε, ?_⟩
+    rw [show ((ω F : F.val) : K) = F.val.val (ω F : F.val) from rfl, hω_eq, Algebra.smul_def,
       eq_ratCast, eq_ratCast, eq_ratCast]
     simp only [map_add, map_mul, map_div₀, map_intCast, map_ofNat, IntermediateField.coe_val]
     push_cast; ring
@@ -350,7 +356,7 @@ theorem discr_subfieldIntegerBasisFamily (hexp : Monoid.exponent (K ≃ₐ[ℚ] 
     | some F =>
         rw [subfieldIntegerBasisFamily_some, ← RingOfIntegers.coe_eq_algebraMap,
           RingOfIntegers.mapRingHom_apply]
-        change ((ω F : F.1) : K) = ∑ i : Option ι, B₀ i * (P.map (algebraMap ℚ K)) i (some F)
+        change ((ω F : F.val) : K) = ∑ i : Option ι, B₀ i * (P.map (algebraMap ℚ K)) i (some F)
         rw [Fintype.sum_option, Finset.sum_eq_single F (fun E _ hEF ↦ by simp [P, ite_eq_right hEF])
           (fun h ↦ absurd (Finset.mem_univ F) h)]
         simp only [B₀, P, Matrix.map_apply, Matrix.of_apply, ite_true, one_mul]
@@ -362,10 +368,10 @@ theorem discr_subfieldIntegerBasisFamily (hexp : Monoid.exponent (K ≃ₐ[ℚ] 
     rcases hε F with h1 | h1 <;> rw [h1] <;> norm_num
   rw [hB_eq, Algebra.discr_of_matrix_vecMul, hdetP_sq, one_mul, Algebra.discr_def]
   have htrace_B₀ : Algebra.traceMatrix ℚ B₀ = Matrix.diagonal (fun i : Option ι ↦
-      Option.elim i ((2 : ℚ) ^ n) (fun F ↦ (2 : ℚ) ^ n / 4 * (NumberField.discr F.1 : ℚ))) := by
+      Option.elim i ((2 : ℚ) ^ n) (fun F ↦ (2 : ℚ) ^ n / 4 * (NumberField.discr F.val : ℚ))) := by
     have htr0 : ∀ F : ι, Algebra.trace ℚ K (B₀ (some F)) = 0 := fun F ↦ by
       dsimp only [B₀]; rw [LinearMap.map_smul, NumberField.trace_eq_zero_of_sq_ratCast
-        (r := (NumberField.discr F.1 : ℚ)) (by simpa using congrArg F.1.val (hαsq F))
+        (r := (NumberField.discr F.val : ℚ)) (by simpa using congrArg F.val.val (hαsq F))
         (sqrt_discr_notMem_rat (hdegF F) (hαsq F)), smul_zero]
     ext (_ | F) (_ | F') <;> rw [Algebra.traceMatrix_apply, Algebra.traceForm_apply]
     · rw [Matrix.diagonal_apply_eq]; dsimp only [B₀, Option.elim]
@@ -375,9 +381,10 @@ theorem discr_subfieldIntegerBasisFamily (hexp : Monoid.exponent (K ≃ₐ[ℚ] 
     · by_cases hFF' : F = F'
       · subst hFF'; rw [Matrix.diagonal_apply_eq]; dsimp only [B₀, Option.elim]
         rw [show ((1 / 2 : ℚ) • (α F : K)) * ((1 / 2 : ℚ) • (α F : K)) =
-            algebraMap ℚ K ((NumberField.discr F.1 : ℚ) / 4) by
+            algebraMap ℚ K ((NumberField.discr F.val : ℚ) / 4) by
           rw [Algebra.smul_def, mul_mul_mul_comm, ← sq, ← sq,
-            show (α F : K) ^ 2 = _ by simpa using congrArg F.1.val (hαsq F), eq_ratCast, eq_ratCast]
+            show (α F : K) ^ 2 =
+                _ by simpa using congrArg F.val.val (hαsq F), eq_ratCast, eq_ratCast]
           push_cast; ring, Algebra.trace_algebraMap, hdeg]
         push_cast [nsmul_eq_mul]; ring
       · rw [Matrix.diagonal_apply_ne _ ((Option.some_injective ι).ne_iff.mpr hFF')]; dsimp only [B₀]
@@ -385,15 +392,15 @@ theorem discr_subfieldIntegerBasisFamily (hexp : Monoid.exponent (K ≃ₐ[ℚ] 
             (1 / 4 : ℚ) • ((α F : K) * (α F' : K)) := by
           simp only [Algebra.smul_def, eq_ratCast]; push_cast; ring
         have hsq_prod : ((α F : K) * (α F' : K)) ^ 2 =
-            algebraMap ℚ K ((NumberField.discr F.1 * NumberField.discr F'.1 : ℤ) : ℚ) := by
-          rw [mul_pow, show (α F : K) ^ 2 = _ by simpa using congrArg F.1.val (hαsq F),
-            show (α F' : K) ^ 2 = _ by simpa using congrArg F'.1.val (hαsq F'), eq_ratCast]
+            algebraMap ℚ K ((NumberField.discr F.val * NumberField.discr F'.val : ℤ) : ℚ) := by
+          rw [mul_pow, show (α F : K) ^ 2 = _ by simpa using congrArg F.val.val (hαsq F),
+            show (α F' : K) ^ 2 = _ by simpa using congrArg F'.val.val (hαsq F'), eq_ratCast]
           push_cast; rfl
         rw [hmul, LinearMap.map_smul, NumberField.trace_eq_zero_of_sq_ratCast hsq_prod
           (mul_sqrt_discr_notMem_rat (hdegF F) (hdegF F') (Subtype.coe_ne_coe.mpr hFF')
             (hαsq F) (hαsq F')), smul_zero]
   rw [htrace_B₀, Matrix.det_diagonal, Fintype.prod_option]; dsimp only [Option.elim]
-  have hprod : (∏ F : ι, ((2 : ℚ) ^ n / 4 * (NumberField.discr F.1 : ℚ))) =
+  have hprod : (∏ F : ι, ((2 : ℚ) ^ n / 4 * (NumberField.discr F.val : ℚ))) =
       ((2 : ℚ) ^ n / 4) ^ (2 ^ n - 1) * (NumberField.discr K : ℚ) := by
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_coe,
       card_quadraticSubfields hexp, hdeg, discr_eq_prod_quadraticSubfields hexp, Int.cast_prod,
@@ -401,11 +408,12 @@ theorem discr_subfieldIntegerBasisFamily (hexp : Monoid.exponent (K ≃ₐ[ℚ] 
   rw [hprod, ← mul_assoc, two_pow_lattice_exp_rat hn]
 
 /-- **$\mathbb{Z}$-linear independence of `subfieldIntegerBasisFamily`
-(`\label{thm:mq-subfield-integer-lattice}`(b)).** -/
+( (b)).** -/
 theorem linearIndependent_subfieldIntegerBasisFamily (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     {n : ℕ} (hdeg : finrank ℚ K = 2 ^ n) (hn : 1 ≤ n)
-    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
-    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.1)) = ⊤) :
+    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
+    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.val)) =
+        ⊤) :
     LinearIndependent ℤ (subfieldIntegerBasisFamily ω) := by
   classical
   have hdiscr_ne : Algebra.discr ℚ
@@ -420,11 +428,12 @@ theorem linearIndependent_subfieldIntegerBasisFamily (hexp : Monoid.exponent (K 
     (hliQ.restrict_scalars' ℤ)
 
 /-- **Explicit $\mathbb{Z}$-basis $\{1\} \cup \{\omega_F\}_{F \in \mathcal{Q}(K)}$ of
-`subfieldIntegerSum K` (`\label{thm:mq-subfield-integer-lattice}`(b)).** -/
+`subfieldIntegerSum K` ( (b)).** -/
 noncomputable def subfieldIntegerBasis (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     {n : ℕ} (hdeg : finrank ℚ K = 2 ^ n) (hn : 1 ≤ n)
-    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
-    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.1)) = ⊤) :
+    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
+    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.val)) =
+        ⊤) :
     Basis (Option {F // F ∈ quadraticSubfields ℚ K}) ℤ (subfieldIntegerSum K) :=
   (Basis.span (linearIndependent_subfieldIntegerBasisFamily hexp hdeg hn ω hω)).map
     (LinearEquiv.ofEq _ _
@@ -437,18 +446,18 @@ noncomputable def subfieldIntegerBasis (hexp : Monoid.exponent (K ≃ₐ[ℚ] K)
 @[simp]
 theorem coe_subfieldIntegerBasis_apply (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     {n : ℕ} (hdeg : finrank ℚ K = 2 ^ n) (hn : 1 ≤ n)
-    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
-    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.1)) = ⊤)
+    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
+    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.val)) = ⊤)
     (i : Option {F // F ∈ quadraticSubfields ℚ K}) :
     (subfieldIntegerBasis hexp hdeg hn ω hω i : 𝓞 K) = subfieldIntegerBasisFamily ω i := by
   simp [subfieldIntegerBasis]
 
 /-- **Trace-pairing discriminant of `subfieldIntegerBasis`
-(`\label{thm:mq-subfield-integer-lattice}`(b)).** -/
+( (b)).** -/
 theorem discr_subfieldIntegerBasis (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     {n : ℕ} (hdeg : finrank ℚ K = 2 ^ n) (hn : 1 ≤ n)
-    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
-    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.1)) = ⊤)
+    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
+    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.val)) = ⊤)
     [DecidableEq (Option {F // F ∈ quadraticSubfields ℚ K})] :
     Algebra.discr ℚ (fun i ↦ algebraMap (𝓞 K) K (subfieldIntegerBasis hexp hdeg hn ω hω i : 𝓞 K)) =
       (2 : ℚ) ^ (2 * (n * 2 ^ (n - 1) + 1 - 2 ^ n)) * (NumberField.discr K : ℚ) := by
@@ -458,8 +467,8 @@ theorem discr_subfieldIntegerBasis (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣
 /-- Integer-cast formulation of `discr_subfieldIntegerBasis`. -/
 theorem discr_subfieldIntegerBasis_eq_intCast (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     {n : ℕ} (hdeg : finrank ℚ K = 2 ^ n) (hn : 1 ≤ n)
-    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
-    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.1)) = ⊤)
+    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
+    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.val)) = ⊤)
     [DecidableEq (Option {F // F ∈ quadraticSubfields ℚ K})] :
     Algebra.discr ℚ (fun i ↦ algebraMap (𝓞 K) K (subfieldIntegerBasis hexp hdeg hn ω hω i : 𝓞 K)) =
       ((2 ^ (2 * (n * 2 ^ (n - 1) + 1 - 2 ^ n)) * NumberField.discr K : ℤ) : ℚ) := by
@@ -469,8 +478,8 @@ theorem discr_subfieldIntegerBasis_eq_intCast (hexp : Monoid.exponent (K ≃ₐ[
 $(n - 2) 2^{n-1} + 1$. -/
 theorem discr_subfieldIntegerBasis_of_two_le (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     {n : ℕ} (hdeg : finrank ℚ K = 2 ^ n) (hn : 2 ≤ n)
-    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.1)
-    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.1)) = ⊤)
+    (ω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, 𝓞 F.val)
+    (hω : ∀ F : {F // F ∈ quadraticSubfields ℚ K}, Submodule.span ℤ ({1, ω F} : Set (𝓞 F.val)) = ⊤)
     [DecidableEq (Option {F // F ∈ quadraticSubfields ℚ K})] :
     Algebra.discr ℚ (fun i ↦ algebraMap (𝓞 K) K (subfieldIntegerBasis hexp hdeg
         (by omega) ω hω i : 𝓞 K)) =

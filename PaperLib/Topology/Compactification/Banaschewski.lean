@@ -46,6 +46,11 @@ $\beta_0 X$ into the one-point compactification `OnePoint D`.
   discrete codomains.
 - `TopologicalSpace.isEmpty_banaschewski_empty`, `TopologicalSpace.nonempty_banaschewski_nat`,
   `TopologicalSpace.banaschewskiBoolHomeomorph`: non-degenerate domain witnesses.
+
+## References
+
+* Sudip Kumar Acharyya, Rakesh Bharati, Atasi Deb Ray, *Intrinsic characterizations of
+  $C$-realcompact spaces*, arXiv:2007.05210 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,21 +96,21 @@ of clopen sets containing $x$. -/
 noncomputable def clopenEval (X : Type u) [TopologicalSpace X] (x : X) :
     {U : Set X // IsClopen U} → Bool := by
   classical
-  exact fun U ↦ decide (x ∈ U.1)
+  exact fun U ↦ decide (x ∈ U.val)
 
 @[simp]
 theorem clopenEval_apply {X : Type u} [TopologicalSpace X] (x : X)
     (U : {U : Set X // IsClopen U}) :
-    clopenEval X x U = true ↔ x ∈ U.1 := by
+    clopenEval X x U = true ↔ x ∈ U.val := by
   classical
   simp [clopenEval]
 
 private lemma continuous_clopenEval (X : Type u) [TopologicalSpace X] :
     Continuous (clopenEval X) := by
   refine continuous_pi fun U ↦ ?_
-  have heq : (fun x : X ↦ clopenEval X x U) = U.1.boolIndicator := by
+  have heq : (fun x : X ↦ clopenEval X x U) = U.val.boolIndicator := by
     ext x
-    by_cases hx : x ∈ U.1
+    by_cases hx : x ∈ U.val
     · have : clopenEval X x U = true := (clopenEval_apply x U).mpr hx
       simp [this, Set.boolIndicator, hx]
     · have : clopenEval X x U = false := by
@@ -114,7 +119,7 @@ private lemma continuous_clopenEval (X : Type u) [TopologicalSpace X] :
         · exact absurd ((clopenEval_apply x U).mp h) hx
       simp [this, Set.boolIndicator, hx]
   rw [heq]
-  exact (continuous_boolIndicator_iff_isClopen U.1).mpr U.2
+  exact (continuous_boolIndicator_iff_isClopen U.val).mpr U.property
 
 /-- The Banaschewski zero-dimensional compactification $\beta_0 X$ of a topological space $X$,
 constructed as the closure of the image of $X$ under `clopenEval X` in
@@ -283,13 +288,13 @@ private lemma isClosedEmbedding_clopenEval_target {Y : Type v} [TopologicalSpace
 private def pullClopenMap {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
     {f : X → Y} (hf : Continuous f) :
     ({U : Set X // IsClopen U} → Bool) → ({V : Set Y // IsClopen V} → Bool) :=
-  fun p V ↦ p ⟨f ⁻¹' V.1, V.2.preimage hf⟩
+  fun p V ↦ p ⟨f ⁻¹' V.val, V.property.preimage hf⟩
 
 private lemma continuous_pullClopenMap {X : Type u} {Y : Type v}
     [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y} (hf : Continuous f) :
     Continuous (pullClopenMap hf) :=
   continuous_pi fun V ↦
-    continuous_apply (⟨f ⁻¹' V.1, V.2.preimage hf⟩ : {U : Set X // IsClopen U})
+    continuous_apply (⟨f ⁻¹' V.val, V.property.preimage hf⟩ : {U : Set X // IsClopen U})
 
 private lemma pullClopenMap_comp_clopenEval {X : Type u} {Y : Type v}
     [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y} (hf : Continuous f) (x : X) :

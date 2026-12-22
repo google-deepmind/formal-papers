@@ -29,6 +29,12 @@ $\eta_A \gg f^* = f$ cannot be replaced by $\eta_A^* \gg f^* = f$ even when $T(A
   `ofMonad (ofTypeMonad M)`.
 - `CategoryTheory.KleisliTriple.exists_monad_obj_eq_and_lift_η_comp_lift_ne`: counterexample
   showing $\eta_A^* \gg f^* \ne f$ in general even when $T(A) = A$.
+
+## References
+
+* Daniel Romero Schellhorn, Till Mossakowski, Björn Gehrke, *NeSyCat Torch: A Differentiable
+  Tensor Implementation of Categorical Semantics for Neurosymbolic Learning*, arXiv:2606.19279
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,15 +283,15 @@ theorem exists_monad_obj_eq_and_lift_η_comp_lift_ne :
   have hx_cases : ∀ x : Equiv.Perm (Fin 2), x = 1 ∨ x = s := by
     intro x
     have hne : x 0 ≠ x 1 := x.injective.ne (by decide)
-    by_cases h0 : (x 0).1 = 0
+    by_cases h0 : (x 0).val = 0
     · left
       have hx0 : x 0 = 0 := Fin.ext h0
       have hx1 : x 1 = 1 := by
         apply Fin.ext
-        have : (x 1).1 ≠ (x 0).1 := fun h ↦ hne (Fin.ext h.symm)
+        have : (x 1).val ≠ (x 0).val := fun h ↦ hne (Fin.ext h.symm)
         omega
       ext i
-      rcases (Nat.lt_succ_iff_lt_or_eq.mp i.2) with hi | hi
+      rcases (Nat.lt_succ_iff_lt_or_eq.mp i.isLt) with hi | hi
       · have : i = 0 := Fin.ext (by omega)
         subst this; simp [hx0]
       · have : i = 1 := Fin.ext (by omega)
@@ -296,10 +302,10 @@ theorem exists_monad_obj_eq_and_lift_η_comp_lift_ne :
         omega
       have hx1 : x 1 = 0 := by
         apply Fin.ext
-        have : (x 1).1 ≠ (x 0).1 := fun h ↦ hne (Fin.ext h.symm)
+        have : (x 1).val ≠ (x 0).val := fun h ↦ hne (Fin.ext h.symm)
         omega
       ext i
-      rcases (Nat.lt_succ_iff_lt_or_eq.mp i.2) with hi | hi
+      rcases (Nat.lt_succ_iff_lt_or_eq.mp i.isLt) with hi | hi
       · have : i = 0 := Fin.ext (by omega)
         subst this; simp [s, hx0]
       · have : i = 1 := Fin.ext (by omega)

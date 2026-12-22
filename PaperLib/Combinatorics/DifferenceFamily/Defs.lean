@@ -53,6 +53,11 @@ short-orbit subgroups, computable `List ℕ` `mergeSort` verification certificat
   `Finset.not_isDifferenceFamily_zmod_thirteen`, `Finset.isRelativeDifferenceFamily_zmod_fifteen`,
   `Finset.isMulRelativeDifferenceFamily_zmod_fifteen`,
   `Finset.not_isRelativeDifferenceFamily_zmod_fifteen`.
+
+## References
+
+* Ivan Hetman, *Steiner systems S(2,6,121/126), S(2,7,169) based on difference families*,
+  arXiv:2401.08274 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -924,17 +929,17 @@ private lemma count_listFamilyDiffs_eq_sum (v d : ℕ) :
 
 private lemma sum_fin_list_getElem (f : List ℕ → ℕ) :
     ∀ blocks : List (List ℕ),
-      (∑ i : Fin blocks.length, f blocks[i.1]) = (blocks.map f).sum
+      (∑ i : Fin blocks.length, f blocks[i.val]) = (blocks.map f).sum
   | [] => by simp
   | B :: bs => by
-    change (∑ i : Fin (bs.length + 1), f (B :: bs)[i.1]) = (List.map f (B :: bs)).sum
+    change (∑ i : Fin (bs.length + 1), f (B :: bs)[i.val]) = (List.map f (B :: bs)).sum
     rw [Fin.sum_univ_succ, List.map_cons, List.sum_cons, ← sum_fin_list_getElem f bs]
     rfl
 
 private lemma sum_addDiffCount_listFamily {v : ℕ} [NeZero v] {blocks : List (List ℕ)}
     (hblocks : ∀ B ∈ blocks, B.Nodup ∧ ∀ x ∈ B, x < v) {g : ZMod v} (hg : g ≠ 0) :
     (∑ i : Fin blocks.length,
-        Finset.addDiffCount (listBlockToZMod v blocks[i.1]) (listBlockToZMod v blocks[i.1]) g) =
+        Finset.addDiffCount (listBlockToZMod v blocks[i.val]) (listBlockToZMod v blocks[i.val]) g) =
       List.count g.val (listFamilyDiffs v blocks) := by
   have hg0 : 0 < g.val := Nat.pos_of_ne_zero fun h ↦ hg ((ZMod.val_eq_zero g).mp h)
   have hgv : g.val < v := ZMod.val_lt g
@@ -955,10 +960,10 @@ theorem isDifferenceFamily_of_mergeSort_eq {v k t : ℕ} [NeZero v] {blocks : Li
     (hlen : blocks.length = t)
     (hblocks : ∀ B ∈ blocks, B.length = k ∧ B.Nodup ∧ ∀ x ∈ B, x < v)
     (hsort : (listFamilyDiffs v blocks).mergeSort (· ≤ ·) = List.range' 1 (v - 1)) :
-    Finset.IsDifferenceFamily v k 1 (fun i : Fin t ↦ listBlockToZMod v blocks[i.1]) := by
+    Finset.IsDifferenceFamily v k 1 (fun i : Fin t ↦ listBlockToZMod v blocks[i.val]) := by
   rw [Finset.isDifferenceFamily_iff, ZMod.card v]
   refine ⟨rfl, fun i ↦ ?_, fun g hg ↦ ?_⟩
-  · have hmem : blocks[i.1] ∈ blocks := List.getElem_mem _
+  · have hmem : blocks[i.val] ∈ blocks := List.getElem_mem _
     have hB := hblocks _ hmem
     rw [card_listBlockToZMod_eq_length hB.2.1 hB.2.2, hB.1]
   · subst hlen
@@ -980,13 +985,13 @@ theorem isRelativeDifferenceFamily_of_mergeSort_eq_of_dvd {v u k t : ℕ} [NeZer
     (hsort : ((listFamilyDiffs v blocks) ++
       (List.range' 1 (u - 1)).map (· * (v / u))).mergeSort (· ≤ ·) = List.range' 1 (v - 1)) :
     Finset.IsRelativeDifferenceFamily v u k 1 (zmodOrderSubgroup v u)
-      (fun i : Fin t ↦ listBlockToZMod v blocks[i.1]) := by
+      (fun i : Fin t ↦ listBlockToZMod v blocks[i.val]) := by
   have hv : 0 < v := NeZero.pos v
   have hmpos : 0 < v / u := Nat.div_pos (Nat.le_of_dvd hv hu) hu0
   have hum : u * (v / u) = v := Nat.mul_div_cancel' hu
   rw [Finset.isRelativeDifferenceFamily_iff, ZMod.card v, card_zmodOrderSubgroup hv hu0 hu]
   refine ⟨rfl, rfl, fun i ↦ ?_, fun g hg ↦ ?_⟩
-  · have hmem : blocks[i.1] ∈ blocks := List.getElem_mem _
+  · have hmem : blocks[i.val] ∈ blocks := List.getElem_mem _
     have hB := hblocks _ hmem
     rw [card_listBlockToZMod_eq_length hB.2.1 hB.2.2, hB.1]
   · subst hlen
@@ -1038,7 +1043,7 @@ theorem isRelativeDifferenceFamily_of_mergeSort_eq {v k t : ℕ} [NeZero v] {blo
     (hsort : ((listFamilyDiffs v blocks) ++
       (List.range' 1 (k - 1)).map (· * (v / k))).mergeSort (· ≤ ·) = List.range' 1 (v - 1)) :
     Finset.IsRelativeDifferenceFamily v k k 1 (zmodOrderSubgroup v k)
-      (fun i : Fin t ↦ listBlockToZMod v blocks[i.1]) :=
+      (fun i : Fin t ↦ listBlockToZMod v blocks[i.val]) :=
   isRelativeDifferenceFamily_of_mergeSort_eq_of_dvd hk0 hk hlen hblocks hsort
 
 private lemma mergeSort_le_eq_of_perm {xs ys : List ℕ} (hperm : xs.Perm ys)
@@ -1072,11 +1077,11 @@ section Witnesses
 theorem isDifferenceFamily_zmod_thirteen :
     IsDifferenceFamily 13 3 1 ![({0, 1, 4} : Finset (ZMod 13)), {0, 2, 7}] := by
   have hcert : IsDifferenceFamily 13 3 1
-      (fun i : Fin 2 ↦ ZMod.listBlockToZMod 13 [[0, 1, 4], [0, 2, 7]][i.1]) :=
+      (fun i : Fin 2 ↦ ZMod.listBlockToZMod 13 [[0, 1, 4], [0, 2, 7]][i.val]) :=
     ZMod.isDifferenceFamily_of_mergeSort_eq (v := 13) (k := 3) (t := 2)
       (blocks := [[0, 1, 4], [0, 2, 7]]) rfl (by decide)
       (ZMod.mergeSort_le_eq_of_perm (by decide) (ZMod.pairwise_range'_le 1 12))
-  have heq : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 13 [[0, 1, 4], [0, 2, 7]][i.1]) =
+  have heq : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 13 [[0, 1, 4], [0, 2, 7]][i.val]) =
       ![({0, 1, 4} : Finset (ZMod 13)), {0, 2, 7}] := by
     ext i x
     fin_cases i <;> simp [ZMod.mem_listBlockToZMod_iff, eq_comm]
@@ -1109,11 +1114,11 @@ theorem isRelativeDifferenceFamily_zmod_fifteen :
     IsRelativeDifferenceFamily 15 3 3 1 (ZMod.zmodOrderSubgroup 15 3)
       ![({0, 7, 9} : Finset (ZMod 15)), {0, 11, 12}] := by
   have hcert : IsRelativeDifferenceFamily 15 3 3 1 (ZMod.zmodOrderSubgroup 15 3)
-      (fun i : Fin 2 ↦ ZMod.listBlockToZMod 15 [[0, 7, 9], [0, 11, 12]][i.1]) :=
+      (fun i : Fin 2 ↦ ZMod.listBlockToZMod 15 [[0, 7, 9], [0, 11, 12]][i.val]) :=
     ZMod.isRelativeDifferenceFamily_of_mergeSort_eq (v := 15) (k := 3) (t := 2)
       (blocks := [[0, 7, 9], [0, 11, 12]]) (by decide) (by decide) rfl (by decide)
       (ZMod.mergeSort_le_eq_of_perm (by decide) (ZMod.pairwise_range'_le 1 14))
-  have heq : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 15 [[0, 7, 9], [0, 11, 12]][i.1]) =
+  have heq : (fun i : Fin 2 ↦ ZMod.listBlockToZMod 15 [[0, 7, 9], [0, 11, 12]][i.val]) =
       ![({0, 7, 9} : Finset (ZMod 15)), {0, 11, 12}] := by
     ext i x
     fin_cases i <;> simp [ZMod.mem_listBlockToZMod_iff, eq_comm]

@@ -48,6 +48,7 @@ concrete nontrivial witnesses on `QuaternionGroup 2`.
   `Subgroup.isCentralProduct_center_top`, `Subgroup.isCentralProduct_of_le_center_right`,
   `Subgroup.isCentralProduct_of_le_center_left`,
   `Subgroup.isCentralProduct_of_coe_mul_eq_univ_of_le_center_right`,
+  `Subgroup.isCentralProduct_subgroupOf_iff`,
   `Subgroup.isCentralProduct_subgroupOf_sup_centralizer`,
   `Subgroup.IsCentralProduct.natCard_mul_inf`,
   `Subgroup.IsCentralProduct.natCard_sup_mul_inf_of_le`.
@@ -79,9 +80,14 @@ concrete nontrivial witnesses on `QuaternionGroup 2`.
   `Group.CentralProduct.not_isProperCentralProduct_quaternionGroup_two_bot`,
   `Subgroup.isCentralProduct_top_center_quaternionGroup_two`,
   `Subgroup.not_isProperCentralProduct_top_center_quaternionGroup_two`.
+
+## References
+
+* William Cocke, Ryan McCulloch, *Central Products and the Chermak-Delgado Lattice*,
+  arXiv:2206.12758 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Pointwise
 
@@ -95,7 +101,7 @@ variable {G : Type*} [Group G]
 
 /-- Subgroups $A, B \le G$ form an *internal central product* of $G$ if their elementwise product
 covers $G$ and every element of $A$ commutes with every element of $B$. -/
-def IsCentralProduct (A B : Subgroup G) : Prop :=
+@[expose] def IsCentralProduct (A B : Subgroup G) : Prop :=
   (A : Set G) * (B : Set G) = Set.univ ∧ ∀ a ∈ A, ∀ b ∈ B, Commute a b
 
 /-- Definitional unfolding of `Subgroup.IsCentralProduct`. -/
@@ -109,6 +115,19 @@ together with elementwise commutativity between $A$ and $B$. -/
 theorem isCentralProduct_iff {A B : Subgroup G} :
     IsCentralProduct A B ↔ (A : Set G) * (B : Set G) = Set.univ ∧ ∀ a ∈ A, ∀ b ∈ B, Commute a b :=
   Iff.rfl
+
+private lemma le_normalizer_of_commute {H K : Subgroup G}
+    (hcomm : ∀ h ∈ H, ∀ k ∈ K, Commute h k) :
+    K ≤ normalizer (H : Set G) := fun k hk ↦
+  mem_normalizer_iff.mpr fun h ↦ by
+    refine ⟨fun hh ↦ ?_, fun hh ↦ ?_⟩
+    · rwa [(hcomm h hh k hk).symm.eq, mul_inv_cancel_right]
+    · have hba := (hcomm (k * h * k⁻¹) hh k hk).symm.eq
+      have h' : h = k * h * k⁻¹ := by
+        calc h = k⁻¹ * (k * h * k⁻¹ * k) := by group
+          _ = k⁻¹ * (k * (k * h * k⁻¹)) := by rw [← hba]
+          _ = k * h * k⁻¹ := by group
+      exact h'.symm ▸ hh
 
 variable {A B : Subgroup G}
 
@@ -153,18 +172,7 @@ every element of $A$ commutes with every element of $B$. -/
 theorem isCentralProduct_iff_sup_eq_top_and_commute :
     IsCentralProduct A B ↔ A ⊔ B = ⊤ ∧ ∀ a ∈ A, ∀ b ∈ B, Commute a b := by
   refine ⟨fun h ↦ ⟨h.sup_eq_top, h.2⟩, fun ⟨hsup, hcomm⟩ ↦ ⟨?_, hcomm⟩⟩
-  have hnorm : B ≤ normalizer (A : Set G) := fun b hb ↦
-    mem_normalizer_iff.mpr fun a ↦ by
-      refine ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
-      · rwa [(hcomm a ha b hb).symm.eq, mul_inv_cancel_right]
-      · have hcomm_inv : b * a * b⁻¹ ∈ A := ha
-        have hba := (hcomm (b * a * b⁻¹) hcomm_inv b hb).symm.eq
-        have ha' : a = b * a * b⁻¹ := by
-          calc a = b⁻¹ * (b * a * b⁻¹ * b) := by group
-            _ = b⁻¹ * (b * (b * a * b⁻¹)) := by rw [← hba]
-            _ = b * a * b⁻¹ := by group
-        exact ha'.symm ▸ hcomm_inv
-  rw [← coe_mul_of_right_le_normalizer_left A B hnorm, hsup, coe_top]
+  rw [← coe_mul_of_right_le_normalizer_left A B (le_normalizer_of_commute hcomm), hsup, coe_top]
 
 /-- Subgroups $A, B \le G$ form an internal central product if and only if $A \sqcup B = \top$ and
 $B \le C_G(A)$. -/
@@ -223,19 +231,9 @@ theorem IsCentralProduct.inf_le_center (hAB : A.IsCentralProduct B) : A ⊓ B �
 $K \le B$ is the underlying set of their join $H \sqcup K$. -/
 theorem IsCentralProduct.coe_mul_eq_sup_of_le (hAB : A.IsCentralProduct B) {H K : Subgroup G}
     (hHA : H ≤ A) (hKB : K ≤ B) :
-    (H : Set G) * (K : Set G) = ((H ⊔ K : Subgroup G) : Set G) := by
-  have hnorm : K ≤ normalizer (H : Set G) := fun k hk ↦
-    mem_normalizer_iff.mpr fun h ↦ by
-      have hkB : k ∈ B := hKB hk
-      refine ⟨fun hh ↦ ?_, fun hh ↦ ?_⟩
-      · rwa [(hAB.commute (hHA hh) hkB).symm.eq, mul_inv_cancel_right]
-      · have hcomm := (hAB.commute (hHA hh) hkB).symm.eq
-        have h' : h = k * h * k⁻¹ := by
-          calc h = k⁻¹ * (k * h * k⁻¹ * k) := by group
-            _ = k⁻¹ * (k * (k * h * k⁻¹)) := by rw [← hcomm]
-            _ = k * h * k⁻¹ := by group
-        exact h'.symm ▸ hh
-  exact (coe_mul_of_right_le_normalizer_left H K hnorm).symm
+    (H : Set G) * (K : Set G) = ((H ⊔ K : Subgroup G) : Set G) :=
+  (coe_mul_of_right_le_normalizer_left H K
+    (le_normalizer_of_commute fun _ hh _ hk ↦ hAB.commute (hHA hh) (hKB hk))).symm
 
 /-- In an internal central product, the elementwise product of subgroups $H \le A$ and $K \le B$
 commutes: `(H : Set G) * (K : Set G) = (K : Set G) * (H : Set G)`. -/
@@ -428,32 +426,36 @@ theorem isCentralProduct_of_coe_mul_eq_univ_of_le_center_right
     A.IsCentralProduct B :=
   ⟨hmul, fun a _ _ hb ↦ mem_center_iff.mp (hB hb) a⟩
 
+/-- Subgroups $A, B \le S$ form an internal central product inside $S$
+(`(A.subgroupOf S).IsCentralProduct (B.subgroupOf S)`) if and only if $A \sqcup B = S$ and
+every element of $A$ commutes with every element of $B$. -/
+theorem isCentralProduct_subgroupOf_iff {S A B : Subgroup G} (hA : A ≤ S) (hB : B ≤ S) :
+    (A.subgroupOf S).IsCentralProduct (B.subgroupOf S) ↔
+      A ⊔ B = S ∧ ∀ a ∈ A, ∀ b ∈ B, Commute a b := by
+  rw [isCentralProduct_iff_sup_eq_top_and_commute]
+  have hsup : A.subgroupOf S ⊔ B.subgroupOf S = ⊤ ↔ A ⊔ B = S := by
+    have htop : (⊤ : Subgroup S).map S.subtype = S := by
+      ext x
+      exact ⟨fun ⟨y, _, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, trivial, rfl⟩⟩
+    rw [← map_subtype_inj (H := S), map_sup, map_subgroupOf_eq_of_le hA,
+      map_subgroupOf_eq_of_le hB, htop]
+  have hcomm :
+      (∀ a ∈ A.subgroupOf S, ∀ b ∈ B.subgroupOf S, Commute a b) ↔
+        (∀ a ∈ A, ∀ b ∈ B, Commute a b) := by
+    constructor
+    · intro h a ha b hb
+      exact congrArg Subtype.val (h ⟨a, hA ha⟩ ha ⟨b, hB hb⟩ hb)
+    · rintro h ⟨a, _⟩ ha ⟨b, _⟩ hb
+      exact Subtype.ext (h a ha b hb)
+  exact and_congr hsup hcomm
+
 /-- For any subgroup $H \le G$, $H$ and $C_G(H)$ form an internal central product of their join
 $H \sqcup C_G(H)$. -/
 theorem isCentralProduct_subgroupOf_sup_centralizer (H : Subgroup G) :
     (H.subgroupOf (H ⊔ centralizer (H : Set G))).IsCentralProduct
-      ((centralizer (H : Set G)).subgroupOf (H ⊔ centralizer (H : Set G))) := by
-  rw [isCentralProduct_iff_sup_eq_top_and_commute]
-  refine ⟨?_, fun a ha b hb ↦ Subtype.ext (mem_centralizer_iff.mp hb a ha)⟩
-  rw [eq_top_iff']
-  intro x
-  have hnorm : H ≤ normalizer (centralizer (H : Set G) : Set G) := fun h hh ↦
-    mem_normalizer_iff.mpr fun z ↦ by
-      refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-      · rwa [mem_centralizer_iff.mp hz h hh, mul_inv_cancel_right]
-      · have hhz := mem_centralizer_iff.mp hz h hh
-        have hz' : z = h * z * h⁻¹ := by
-          calc z = h⁻¹ * (h * z * h⁻¹ * h) := by group
-            _ = h⁻¹ * (h * (h * z * h⁻¹)) := by rw [← hhz]
-            _ = h * z * h⁻¹ := by group
-        exact hz'.symm ▸ hz
-  have hx : (x : G) ∈ (H : Set G) * (centralizer (H : Set G) : Set G) := by
-    rw [← coe_mul_of_left_le_normalizer_right H (centralizer (H : Set G)) hnorm]
-    exact x.2
-  obtain ⟨h, hh, z, hz, hhz⟩ := Set.mem_mul.mp hx
-  have hx_eq : x = ⟨h, mem_sup_left hh⟩ * ⟨z, mem_sup_right hz⟩ := Subtype.ext hhz.symm
-  rw [hx_eq]
-  exact mul_mem_sup hh hz
+      ((centralizer (H : Set G)).subgroupOf (H ⊔ centralizer (H : Set G))) :=
+  (isCentralProduct_subgroupOf_iff le_sup_left le_sup_right).mpr
+    ⟨rfl, fun a ha _ hb ↦ mem_centralizer_iff.mp hb a ha⟩
 
 /-- Unconditional cardinality identity $|G| \cdot |A \sqcap B| = |A| \cdot |B|$ for an internal
 central product `A.IsCentralProduct B`. -/
@@ -477,18 +479,9 @@ theorem IsCentralProduct.natCard_sup_mul_inf_of_le (hAB : A.IsCentralProduct B)
     Nat.card ↥(H ⊔ K) * Nat.card ↥(A ⊓ B) = Nat.card H * Nat.card K := by
   have hHK_inf : H ⊓ K = A ⊓ B :=
     le_antisymm (inf_le_inf hHA hKB) (le_inf hinfH hinfK)
-  have hcp : (H.subgroupOf (H ⊔ K)).IsCentralProduct (K.subgroupOf (H ⊔ K)) := by
-    rw [isCentralProduct_iff_sup_eq_top_and_commute]
-    refine ⟨?_, fun h hh k hk ↦ Subtype.ext (hAB.commute (hHA hh) (hKB hk))⟩
-    rw [eq_top_iff']
-    intro x
-    have hx : (x : G) ∈ (H : Set G) * (K : Set G) := by
-      rw [hAB.coe_mul_eq_sup_of_le hHA hKB]
-      exact x.2
-    obtain ⟨h, hh, k, hk, hhk⟩ := Set.mem_mul.mp hx
-    have hx_eq : x = ⟨h, mem_sup_left hh⟩ * ⟨k, mem_sup_right hk⟩ := Subtype.ext hhk.symm
-    rw [hx_eq]
-    exact mul_mem_sup hh hk
+  have hcp : (H.subgroupOf (H ⊔ K)).IsCentralProduct (K.subgroupOf (H ⊔ K)) :=
+    (isCentralProduct_subgroupOf_iff le_sup_left le_sup_right).mpr
+      ⟨rfl, fun _ hh _ hk ↦ hAB.commute (hHA hh) (hKB hk)⟩
   have hcard := hcp.natCard_mul_inf
   have hcardH : Nat.card ↥(H.subgroupOf (H ⊔ K)) = Nat.card H :=
     Nat.card_congr (subgroupOfEquivOfLe (le_sup_left : H ≤ H ⊔ K)).toEquiv
@@ -559,6 +552,7 @@ variable {G : Type*} [Group G] {A B : Subgroup G}
 
 /-- An internal central product with trivial intersection $A \sqcap B = \bot$ yields a canonical
 group isomorphism $A \times B \simeq_* G$ sending $(a, b) \mapsto a b$. -/
+@[expose]
 noncomputable def IsCentralProduct.internalDirectProductMulEquiv (hAB : A.IsCentralProduct B)
     (hdisj : A ⊓ B = ⊥) : A × B ≃* G :=
   let f : A × B →* G :=
@@ -567,7 +561,7 @@ noncomputable def IsCentralProduct.internalDirectProductMulEquiv (hAB : A.IsCent
       map_mul' := fun p q ↦ by
         simp only [Prod.fst_mul, Prod.snd_mul, coe_mul]
         have hcomm : (p.2 : G) * (q.1 : G) = (q.1 : G) * (p.2 : G) :=
-          (hAB.commute q.1.2 p.2.2).symm.eq
+          (hAB.commute q.1.property p.2.property).symm.eq
         calc (p.1 : G) * (q.1 : G) * ((p.2 : G) * (q.2 : G))
             = (p.1 : G) * ((q.1 : G) * (p.2 : G)) * (q.2 : G) := by group
           _ = (p.1 : G) * ((p.2 : G) * (q.1 : G)) * (q.2 : G) := by rw [hcomm]
@@ -581,7 +575,8 @@ noncomputable def IsCentralProduct.internalDirectProductMulEquiv (hAB : A.IsCent
           _ = (q.1 : G)⁻¹ * ((q.1 : G) * (q.2 : G)) * (p.2 : G)⁻¹ := by rw [hpq']
           _ = (q.2 : G) * (p.2 : G)⁻¹ := by group
       have hmem : (q.1 : G)⁻¹ * (p.1 : G) ∈ A ⊓ B :=
-        ⟨A.mul_mem (A.inv_mem q.1.2) p.1.2, hmul ▸ B.mul_mem q.2.2 (B.inv_mem p.2.2)⟩
+        ⟨A.mul_mem (A.inv_mem q.1.property) p.1.property, hmul ▸ B.mul_mem q.2.property
+            (B.inv_mem p.2.property)⟩
       rw [hdisj, mem_bot] at hmem
       have h1 : p.1 = q.1 := Subtype.ext (eq_of_inv_mul_eq_one hmem).symm
       have h2 : p.2 = q.2 := Subtype.ext (eq_of_mul_inv_eq_one (hmul.symm.trans hmem)).symm
@@ -602,8 +597,8 @@ theorem IsCentralProduct.map_prod_internalDirectProductMulEquiv (hAB : A.IsCentr
     (hdisj : A ⊓ B = ⊥) (X : Subgroup A) (Y : Subgroup B) :
     (X.prod Y).map (hAB.internalDirectProductMulEquiv hdisj).toMonoidHom =
       X.map A.subtype ⊔ Y.map B.subtype := by
-  have hXA : X.map A.subtype ≤ A := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
-  have hYB : Y.map B.subtype ≤ B := fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.2
+  have hXA : X.map A.subtype ≤ A := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
+  have hYB : Y.map B.subtype ≤ B := fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.property
   ext g
   rw [mem_map, ← SetLike.mem_coe, ← hAB.coe_mul_eq_sup_of_le hXA hYB, Set.mem_mul]
   constructor
@@ -622,7 +617,7 @@ variable {G G' : Type*} [Group G] [Group G']
 
 /-- Subgroups $A, B \le G$ form a *proper central product* of $G$ if they form an internal central
 product and each factor strictly lies between $Z(G)$ and $\top$. -/
-def IsProperCentralProduct (A B : Subgroup G) : Prop :=
+@[expose] def IsProperCentralProduct (A B : Subgroup G) : Prop :=
   A.IsCentralProduct B ∧ center G < A ∧ A < ⊤ ∧ center G < B ∧ B < ⊤
 
 /-- Definitional unfolding of `Subgroup.IsProperCentralProduct`. -/
@@ -789,9 +784,10 @@ private lemma map_inl_eq_map_inr (hZ₁ : Z₁ ≤ Subgroup.center G₁) (hZ₂ 
   simp only [Subgroup.mem_map]
   constructor
   · rintro ⟨z₁, hz₁, rfl⟩
-    exact ⟨(θ ⟨z₁, hz₁⟩ : G₂), (θ ⟨z₁, hz₁⟩).2, (inl_coe_eq_inr_theta hZ₁ hZ₂ θ ⟨z₁, hz₁⟩).symm⟩
+    exact ⟨(θ ⟨z₁, hz₁⟩ : G₂), (θ ⟨z₁, hz₁⟩).property,
+        (inl_coe_eq_inr_theta hZ₁ hZ₂ θ ⟨z₁, hz₁⟩).symm⟩
   · rintro ⟨z₂, hz₂, rfl⟩
-    refine ⟨(θ.symm ⟨z₂, hz₂⟩ : G₁), (θ.symm ⟨z₂, hz₂⟩).2, ?_⟩
+    refine ⟨(θ.symm ⟨z₂, hz₂⟩ : G₁), (θ.symm ⟨z₂, hz₂⟩).property, ?_⟩
     simpa using inl_coe_eq_inr_theta hZ₁ hZ₂ θ (θ.symm ⟨z₂, hz₂⟩)
 
 private lemma center_eq_map_inl_sup_map_inr (hZ₁ : Z₁ ≤ Subgroup.center G₁)
@@ -831,12 +827,12 @@ theorem isProperCentralProduct_inl_inr_iff (hZ₁ : Z₁ ≤ Subgroup.center G�
       exact (inl_injective hZ₁ hZ₂ θ heq) ▸ hw
     have hnc₁ : ¬ IsMulCommutative G₁ := fun hc ↦ h.not_isMulCommutative_left <|
       ⟨⟨fun a b ↦ Subtype.ext <| by
-        obtain ⟨x, hx⟩ := a.2; obtain ⟨y, hy⟩ := b.2
+        obtain ⟨x, hx⟩ := a.property; obtain ⟨y, hy⟩ := b.property
         rw [Subgroup.coe_mul, Subgroup.coe_mul, ← hx, ← hy, ← map_mul, ← map_mul,
           @mul_comm' G₁ _ hc x y]⟩⟩
     have hnc₂ : ¬ IsMulCommutative G₂ := fun hc ↦ h.not_isMulCommutative_right <|
       ⟨⟨fun a b ↦ Subtype.ext <| by
-        obtain ⟨x, hx⟩ := a.2; obtain ⟨y, hy⟩ := b.2
+        obtain ⟨x, hx⟩ := a.property; obtain ⟨y, hy⟩ := b.property
         rw [Subgroup.coe_mul, Subgroup.coe_mul, ← hx, ← hy, ← map_mul, ← map_mul,
           @mul_comm' G₂ _ hc x y]⟩⟩
     exact ⟨le_antisymm hZ₁ hZ₁_le, le_antisymm hZ₂ hZ₂_le, hnc₁, hnc₂⟩

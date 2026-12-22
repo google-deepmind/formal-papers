@@ -59,6 +59,11 @@ step solution witness on `EuclideanSpace ℝ (Fin 1)`:
   `Viscosity.isStationaryHJSupersolutionOn_of_superoptimality`.
 * `Viscosity.stepWitnessFin1`, `Viscosity.not_continuous_stepWitness_fin1`,
   `Viscosity.isDiscontinuousBackwardHJSolutionOn_step_fin1`.
+
+## References
+
+* Mallory E. Gaspard, Alexander Vladimirsky, *Optimal Driving Under Traffic Signal Uncertainty*,
+  arXiv:2201.04521 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

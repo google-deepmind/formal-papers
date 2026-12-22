@@ -52,7 +52,7 @@ variable {α : Type*} {F : Filter α}
 
 /-- Extensionality for `Filter.RevInclusionPoset F` by underlying sets. -/
 @[ext]
-theorem ext {A B : F.RevInclusionPoset} (h : A.elem.1 = B.elem.1) : A = B := by
+theorem ext {A B : F.RevInclusionPoset} (h : A.elem.val = B.elem.val) : A = B := by
   cases A; cases B; congr; exact Subtype.ext h
 
 /-- Construct an element of `Filter.RevInclusionPoset F` from $s \subseteq \alpha$ and $s \in F$. -/
@@ -67,22 +67,22 @@ lemma elem_ofMem (s : Set α) (hs : s ∈ F) : (ofMem s hs).elem = ⟨s, hs⟩ :
 
 /-- The underlying set of `ofMem s hs` is `s`. -/
 @[simp, grind =]
-lemma elem_val_ofMem (s : Set α) (hs : s ∈ F) : (ofMem s hs).elem.1 = s := rfl
+lemma elem_val_ofMem (s : Set α) (hs : s ∈ F) : (ofMem s hs).elem.val = s := rfl
 
 /-- Reconstructing an element of `Filter.RevInclusionPoset F` from its underlying set and
 membership proof recovers the element. -/
 @[simp]
-lemma ofMem_elem (A : F.RevInclusionPoset) : ofMem A.elem.1 A.elem.2 = A := by cases A; rfl
+lemma ofMem_elem (A : F.RevInclusionPoset) : ofMem A.elem.val A.elem.property = A := by cases A; rfl
 
-grind_pattern ofMem_elem => ofMem A.elem.1 _, A.elem
+grind_pattern ofMem_elem => ofMem A.elem.val _, A.elem
 
 /-- Equality of `ofMem` constructors reduces to equality of their underlying sets. -/
 @[simp, grind =]
 lemma ofMem_inj {s t : Set α} {hs : s ∈ F} {ht : t ∈ F} : ofMem s hs = ofMem t ht ↔ s = t :=
-  ⟨fun h ↦ congrArg (fun x ↦ x.elem.1) h, fun h ↦ ext h⟩
+  ⟨fun h ↦ congrArg (fun x ↦ x.elem.val) h, fun h ↦ ext h⟩
 
 /-- The underlying set `A.elem.1` of any `A : F.RevInclusionPoset` belongs to `F`. -/
-lemma elem_mem (A : F.RevInclusionPoset) : A.elem.1 ∈ F := A.elem.2
+lemma elem_mem (A : F.RevInclusionPoset) : A.elem.val ∈ F := A.elem.property
 
 /-- Canonical bijection between `Filter.RevInclusionPoset F` and `↥F.sets`. -/
 def equivSets (F : Filter α) : F.RevInclusionPoset ≃ ↥F.sets where
@@ -114,26 +114,26 @@ lemma cardinal_mk_le {α : Type*} (F : Filter α) : #F.RevInclusionPoset ≤ #(S
 /-- Partial order on `Filter.RevInclusionPoset F` by reverse set inclusion ($B \subseteq A$). -/
 instance instPartialOrderRevInclusionPoset (F : Filter α) :
     PartialOrder F.RevInclusionPoset where
-  le A B := B.elem.1 ⊆ A.elem.1
+  le A B := B.elem.val ⊆ A.elem.val
   le_refl _ := Set.Subset.rfl
   le_trans _ _ _ hAB hBC := Set.Subset.trans hBC hAB
   le_antisymm _ _ hAB hBA := ext (Set.Subset.antisymm hBA hAB)
 
 /-- Order characterization on `Filter.RevInclusionPoset F`: $A \le B \iff B \subseteq A$. -/
 @[simp, grind =]
-lemma le_iff {A B : F.RevInclusionPoset} : A ≤ B ↔ B.elem.1 ⊆ A.elem.1 := Iff.rfl
+lemma le_iff {A B : F.RevInclusionPoset} : A ≤ B ↔ B.elem.val ⊆ A.elem.val := Iff.rfl
 
 /-- Strict order characterization on `Filter.RevInclusionPoset F`: $A < B \iff B \subset A$. -/
 @[simp, grind =]
-lemma lt_iff {A B : F.RevInclusionPoset} : A < B ↔ B.elem.1 ⊂ A.elem.1 := by
+lemma lt_iff {A B : F.RevInclusionPoset} : A < B ↔ B.elem.val ⊂ A.elem.val := by
   rw [Preorder.lt_iff_le_not_ge, Set.ssubset_def, le_iff, le_iff]
 
 /-- Canonical order isomorphism identifying `Filter.RevInclusionPoset F` with the order dual
 `{s : Set α // s ∈ F}ᵒᵈ` of `TauCeti`'s codirected subtype (`Filter.isCodirectedOrder_mem`). -/
 def orderIsoOrderDualSubtype (F : Filter α) :
     F.RevInclusionPoset ≃o {s : Set α // s ∈ F}ᵒᵈ where
-  toFun A := OrderDual.toDual ⟨A.elem.1, A.elem.2⟩
-  invFun s := ofMem (OrderDual.ofDual s).1 (OrderDual.ofDual s).2
+  toFun A := OrderDual.toDual ⟨A.elem.val, A.elem.property⟩
+  invFun s := ofMem (OrderDual.ofDual s).val (OrderDual.ofDual s).property
   left_inv A := by cases A; rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -141,41 +141,42 @@ def orderIsoOrderDualSubtype (F : Filter α) :
 /-- Definitional unfolding of `Filter.RevInclusionPoset.orderIsoOrderDualSubtype`. -/
 lemma orderIsoOrderDualSubtype_def (F : Filter α) :
     orderIsoOrderDualSubtype F =
-      ⟨⟨fun A ↦ OrderDual.toDual ⟨A.elem.1, A.elem.2⟩,
-        fun s ↦ ofMem (OrderDual.ofDual s).1 (OrderDual.ofDual s).2,
+      ⟨⟨fun A ↦ OrderDual.toDual ⟨A.elem.val, A.elem.property⟩,
+        fun s ↦ ofMem (OrderDual.ofDual s).val (OrderDual.ofDual s).property,
         fun A ↦ by cases A; rfl, fun _ ↦ rfl⟩, Iff.rfl⟩ := rfl
 
 /-- Evaluation of `Filter.RevInclusionPoset.orderIsoOrderDualSubtype`. -/
 @[simp, grind =]
 lemma orderIsoOrderDualSubtype_apply (A : F.RevInclusionPoset) :
-    orderIsoOrderDualSubtype F A = OrderDual.toDual ⟨A.elem.1, A.elem.2⟩ := rfl
+    orderIsoOrderDualSubtype F A = OrderDual.toDual ⟨A.elem.val, A.elem.property⟩ := rfl
 
 /-- Evaluation of `(Filter.RevInclusionPoset.orderIsoOrderDualSubtype F).symm`. -/
 @[simp, grind =]
 lemma orderIsoOrderDualSubtype_symm_apply (s : {s : Set α // s ∈ F}ᵒᵈ) :
-    (orderIsoOrderDualSubtype F).symm s = ofMem (OrderDual.ofDual s).1 (OrderDual.ofDual s).2 := rfl
+    (orderIsoOrderDualSubtype F).symm s =
+        ofMem (OrderDual.ofDual s).val (OrderDual.ofDual s).property := rfl
 
 /-- Join-semilattice structure on `Filter.RevInclusionPoset F` with join $A \cap B \in F$. -/
 instance instSemilatticeSupRevInclusionPoset (F : Filter α) :
     SemilatticeSup F.RevInclusionPoset where
-  sup A B := ofMem (A.elem.1 ∩ B.elem.1) (Filter.inter_mem A.elem.2 B.elem.2)
+  sup A B := ofMem (A.elem.val ∩ B.elem.val) (Filter.inter_mem A.elem.property B.elem.property)
   le_sup_left _ _ := Set.inter_subset_left
   le_sup_right _ _ := Set.inter_subset_right
   sup_le _ _ _ hAC hBC := Set.subset_inter hAC hBC
 
 /-- The underlying set of `A ⊔ B` in `Filter.RevInclusionPoset F` is `A.elem.1 ∩ B.elem.1`. -/
 @[simp, grind =]
-lemma elem_val_sup (A B : F.RevInclusionPoset) : (A ⊔ B).elem.1 = A.elem.1 ∩ B.elem.1 := rfl
+lemma elem_val_sup (A B : F.RevInclusionPoset) : (A ⊔ B).elem.val = A.elem.val ∩ B.elem.val := rfl
 
 /-- Bottom element `Set.univ` of `Filter.RevInclusionPoset F`. -/
 instance instOrderBotRevInclusionPoset (F : Filter α) :
     OrderBot F.RevInclusionPoset where
   bot := ofMem Set.univ Filter.univ_mem
-  bot_le A := Set.subset_univ A.elem.1
+  bot_le A := Set.subset_univ A.elem.val
 
 /-- The underlying set of `⊥ : F.RevInclusionPoset` is `Set.univ`. -/
 @[simp, grind =]
-lemma elem_val_bot : (⊥ : F.RevInclusionPoset).elem.1 = Set.univ := rfl
+lemma elem_val_bot : (⊥ : F.RevInclusionPoset).elem.val = Set.univ := rfl
 
 /-- `Filter.RevInclusionPoset F` is inhabited by `⊥`. -/
 instance instInhabitedRevInclusionPoset (F : Filter α) : Inhabited F.RevInclusionPoset := ⟨⊥⟩
@@ -187,8 +188,8 @@ lemma default_eq_bot : (default : F.RevInclusionPoset) = ⊥ := rfl
 /-- Non-degeneracy witness: `(Filter.cofinite : Filter ℕ).RevInclusionPoset` is nontrivial. -/
 theorem nontrivial_cofinite_nat : Nontrivial (Filter.cofinite : Filter ℕ).RevInclusionPoset := by
   refine ⟨⊥, ofMem ({0}ᶜ : Set ℕ) (by simp), fun h ↦ ?_⟩
-  have heq : (⊥ : (Filter.cofinite : Filter ℕ).RevInclusionPoset).elem.1 = ({0}ᶜ : Set ℕ) :=
-    congrArg (fun x ↦ x.elem.1) h
+  have heq : (⊥ : (Filter.cofinite : Filter ℕ).RevInclusionPoset).elem.val = ({0}ᶜ : Set ℕ) :=
+    congrArg (fun x ↦ x.elem.val) h
   have hmem : (0 : ℕ) ∈ ({0}ᶜ : Set ℕ) := heq ▸ Set.mem_univ 0
   exact hmem (Set.mem_singleton 0)
 
@@ -206,7 +207,7 @@ variable {α : Type*} {F : Filter α}
 
 /-- Extensionality for `Filter.ModFiniteInclusionPoset F` by underlying sets. -/
 @[ext]
-theorem ext {A B : F.ModFiniteInclusionPoset} (h : A.elem.1 = B.elem.1) : A = B := by
+theorem ext {A B : F.ModFiniteInclusionPoset} (h : A.elem.val = B.elem.val) : A = B := by
   cases A; cases B; congr; exact Subtype.ext h
 
 /-- Construct an element of `Filter.ModFiniteInclusionPoset F` from $s \in F$. -/
@@ -221,22 +222,23 @@ lemma elem_ofMem (s : Set α) (hs : s ∈ F) : (ofMem s hs).elem = ⟨s, hs⟩ :
 
 /-- The underlying set of `ofMem s hs` is `s`. -/
 @[simp, grind =]
-lemma elem_val_ofMem (s : Set α) (hs : s ∈ F) : (ofMem s hs).elem.1 = s := rfl
+lemma elem_val_ofMem (s : Set α) (hs : s ∈ F) : (ofMem s hs).elem.val = s := rfl
 
 /-- Reconstructing an element of `Filter.ModFiniteInclusionPoset F` from its underlying set and
 membership proof recovers the element. -/
 @[simp]
-lemma ofMem_elem (A : F.ModFiniteInclusionPoset) : ofMem A.elem.1 A.elem.2 = A := by cases A; rfl
+lemma ofMem_elem (A : F.ModFiniteInclusionPoset) : ofMem A.elem.val A.elem.property = A := by
+    cases A; rfl
 
-grind_pattern ofMem_elem => ofMem A.elem.1 _, A.elem
+grind_pattern ofMem_elem => ofMem A.elem.val _, A.elem
 
 /-- Equality of `ofMem` constructors reduces to equality of their underlying sets. -/
 @[simp, grind =]
 lemma ofMem_inj {s t : Set α} {hs : s ∈ F} {ht : t ∈ F} : ofMem s hs = ofMem t ht ↔ s = t :=
-  ⟨fun h ↦ congrArg (fun x ↦ x.elem.1) h, fun h ↦ ext h⟩
+  ⟨fun h ↦ congrArg (fun x ↦ x.elem.val) h, fun h ↦ ext h⟩
 
 /-- The underlying set `A.elem.1` of any `A : F.ModFiniteInclusionPoset` belongs to `F`. -/
-lemma elem_mem (A : F.ModFiniteInclusionPoset) : A.elem.1 ∈ F := A.elem.2
+lemma elem_mem (A : F.ModFiniteInclusionPoset) : A.elem.val ∈ F := A.elem.property
 
 /-- Canonical bijection between `Filter.ModFiniteInclusionPoset F` and `↥F.sets`. -/
 def equivSets (F : Filter α) : F.ModFiniteInclusionPoset ≃ ↥F.sets where
@@ -269,18 +271,18 @@ lemma cardinal_mk_le {α : Type*} (F : Filter α) : #F.ModFiniteInclusionPoset �
 ($A \le B \iff B \setminus A$ is finite). -/
 instance instPreorderModFiniteInclusionPoset (F : Filter α) :
     Preorder F.ModFiniteInclusionPoset where
-  le A B := (B.elem.1 \ A.elem.1).Finite
+  le A B := (B.elem.val \ A.elem.val).Finite
   le_refl _ := by simp
   le_trans A B C hAB hBC :=
     (hBC.union hAB).subset fun x hx ↦ by
-      by_cases hxB : x ∈ B.elem.1
+      by_cases hxB : x ∈ B.elem.val
       · exact Or.inr ⟨hxB, hx.2⟩
       · exact Or.inl ⟨hx.1, hxB⟩
 
 /-- Preorder characterization on `Filter.ModFiniteInclusionPoset F`:
 $A \le B \iff (B \setminus A).\mathrm{Finite}$. -/
 @[simp, grind =]
-lemma le_iff {A B : F.ModFiniteInclusionPoset} : A ≤ B ↔ (B.elem.1 \ A.elem.1).Finite := Iff.rfl
+lemma le_iff {A B : F.ModFiniteInclusionPoset} : A ≤ B ↔ (B.elem.val \ A.elem.val).Finite := Iff.rfl
 
 /-- `Filter.ModFiniteInclusionPoset F` is inhabited by `Set.univ`. -/
 instance instInhabitedModFiniteInclusionPoset (F : Filter α) :
@@ -288,7 +290,7 @@ instance instInhabitedModFiniteInclusionPoset (F : Filter α) :
 
 /-- The underlying set of `default : F.ModFiniteInclusionPoset` is `Set.univ`. -/
 @[simp, grind =]
-lemma elem_val_default : (default : F.ModFiniteInclusionPoset).elem.1 = Set.univ := rfl
+lemma elem_val_default : (default : F.ModFiniteInclusionPoset).elem.val = Set.univ := rfl
 
 /-- Upward directedness of `Filter.ModFiniteInclusionPoset F`, derived from `TauCeti`'s
 `Filter.isCodirectedOrder_mem` on `{s : Set α // s ∈ F}ᵒᵈ`. -/
@@ -296,8 +298,9 @@ instance instIsDirectedOrderModFiniteInclusionPoset (F : Filter α) :
     IsDirectedOrder F.ModFiniteInclusionPoset where
   directed A B := by
     rcases IsDirected.directed (r := (· ≥ ·))
-      (⟨A.elem.1, A.elem.2⟩ : {s : Set α // s ∈ F}) ⟨B.elem.1, B.elem.2⟩ with ⟨c, hca, hcb⟩
-    exact ⟨ofMem c.1 c.2, by simp [Set.sdiff_eq_empty.mpr hca],
+      (⟨A.elem.val, A.elem.property⟩ : {s : Set α // s ∈ F}) ⟨B.elem.val, B.elem.property⟩ with
+          ⟨c, hca, hcb⟩
+    exact ⟨ofMem c.val c.property, by simp [Set.sdiff_eq_empty.mpr hca],
       by simp [Set.sdiff_eq_empty.mpr hcb]⟩
 
 /-- Non-degeneracy witness: `(Filter.cofinite : Filter ℕ).ModFiniteInclusionPoset` is
@@ -305,7 +308,7 @@ nontrivial. -/
 theorem nontrivial_cofinite_nat :
     Nontrivial (Filter.cofinite : Filter ℕ).ModFiniteInclusionPoset := by
   refine ⟨ofMem Set.univ Filter.univ_mem, ofMem ({0}ᶜ : Set ℕ) (by simp), fun h ↦ ?_⟩
-  have heq : (Set.univ : Set ℕ) = ({0}ᶜ : Set ℕ) := congrArg (fun x ↦ x.elem.1) h
+  have heq : (Set.univ : Set ℕ) = ({0}ᶜ : Set ℕ) := congrArg (fun x ↦ x.elem.val) h
   have hmem : (0 : ℕ) ∈ ({0}ᶜ : Set ℕ) := heq ▸ Set.mem_univ 0
   exact hmem (Set.mem_singleton 0)
 
@@ -370,9 +373,11 @@ theorem Filter.tukeyGe_revInclusionPoset_of_map_eq {α β : Type*} {G : Filter �
     {π : β → α} (h : Filter.map π G = F) :
     TukeyGe G.RevInclusionPoset F.RevInclusionPoset := by
   rw [tukeyGe_iff_exists_isGaloisTukeyConnection]
-  refine ⟨fun A ↦ RevInclusionPoset.ofMem (π ⁻¹' A.elem.1) (Filter.mem_map.mp (h ▸ A.elem.2)),
-    fun B ↦ RevInclusionPoset.ofMem (π '' B.elem.1)
-      (h ▸ Filter.mem_map.mpr (Filter.mem_of_superset B.elem.2 (Set.subset_preimage_image π _))),
+  refine ⟨fun A ↦ RevInclusionPoset.ofMem (π ⁻¹' A.elem.val) (Filter.mem_map.mp
+      (h ▸ A.elem.property)),
+    fun B ↦ RevInclusionPoset.ofMem (π '' B.elem.val)
+      (h ▸ Filter.mem_map.mpr (Filter.mem_of_superset B.elem.property
+          (Set.subset_preimage_image π _))),
     ?_⟩
   rw [isGaloisTukeyConnection_iff]
   intro A B hle
@@ -385,10 +390,11 @@ theorem Filter.tukeyGe_modFiniteInclusionPoset_of_map_eq {α β : Type*} {G : Fi
     {F : Filter α} {π : β → α} (h : Filter.map π G = F) :
     TukeyGe G.ModFiniteInclusionPoset F.ModFiniteInclusionPoset := by
   rw [tukeyGe_iff_exists_isGaloisTukeyConnection]
-  refine ⟨fun A ↦ ModFiniteInclusionPoset.ofMem (π ⁻¹' A.elem.1)
-      (Filter.mem_map.mp (h ▸ A.elem.2)),
-    fun B ↦ ModFiniteInclusionPoset.ofMem (π '' B.elem.1)
-      (h ▸ Filter.mem_map.mpr (Filter.mem_of_superset B.elem.2 (Set.subset_preimage_image π _))),
+  refine ⟨fun A ↦ ModFiniteInclusionPoset.ofMem (π ⁻¹' A.elem.val)
+      (Filter.mem_map.mp (h ▸ A.elem.property)),
+    fun B ↦ ModFiniteInclusionPoset.ofMem (π '' B.elem.val)
+      (h ▸ Filter.mem_map.mpr (Filter.mem_of_superset B.elem.property
+          (Set.subset_preimage_image π _))),
     ?_⟩
   rw [isGaloisTukeyConnection_iff]
   intro A B hle
@@ -536,10 +542,10 @@ theorem exists_finite_setOf_le_tfae (P I : Type*) [Preorder P] :
   tfae_have 2 ↔ 3 := by
     refine exists_congr fun p ↦ ⟨fun h J _ hJ ↦ h J hJ, fun h S hS ⟨b, hb⟩ ↦ ?_⟩
     let e : ℕ ↪ S := hS.natEmbedding
-    let J : Set I := Set.range fun n : ℕ ↦ (e n).1
+    let J : Set I := Set.range fun n : ℕ ↦ (e n).val
     have hJ_inf : J.Infinite :=
       Set.infinite_range_of_injective fun _ _ hmn ↦ e.injective (Subtype.ext hmn)
-    exact h J (Set.countable_range _) hJ_inf ⟨b, by rintro _ ⟨n, rfl⟩; exact hb _ (e n).2⟩
+    exact h J (Set.countable_range _) hJ_inf ⟨b, by rintro _ ⟨n, rfl⟩; exact hb _ (e n).property⟩
   tfae_finish
 
 /-- Isbell's finite-fiber characterization of $P \ge_T \mathrm{Finset}\ I$ for a nonempty
@@ -593,12 +599,12 @@ theorem Filter.tukeyGe_revInclusionPoset_finset_iff {α I : Type*} {F : Filter �
     TukeyGe F.RevInclusionPoset (Finset I) ↔
       ∃ A : I → Set α, (∀ i, A i ∈ F) ∧ ∀ S : Set I, S.Infinite → (⋂ i ∈ S, A i) ∉ F := by
   rw [tukeyGe_finset_iff_exists_infinite_unbounded]
-  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.1, fun i ↦ (p i).elem.2, fun S hS hmem ↦ ?_⟩,
+  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.val, fun i ↦ (p i).elem.property, fun S hS hmem ↦ ?_⟩,
     fun ⟨A, hAF, hinf⟩ ↦ ⟨fun i ↦ RevInclusionPoset.ofMem (A i) (hAF i), fun S hS ⟨B, hB⟩ ↦ ?_⟩⟩
-  · refine hp S hS ⟨RevInclusionPoset.ofMem (⋂ i ∈ S, (p i).elem.1) hmem, fun i hi ↦ ?_⟩
+  · refine hp S hS ⟨RevInclusionPoset.ofMem (⋂ i ∈ S, (p i).elem.val) hmem, fun i hi ↦ ?_⟩
     rw [RevInclusionPoset.le_iff, RevInclusionPoset.elem_val_ofMem]
     exact Set.biInter_subset_of_mem hi
-  · exact hinf S hS (Filter.mem_of_superset B.elem.2
+  · exact hinf S hS (Filter.mem_of_superset B.elem.property
       (Set.subset_iInter₂ fun i hi ↦ by simpa using hB i hi))
 
 /-- Finite-fiber form of Isbell's criterion for $(F, \supseteq)$. -/
@@ -606,10 +612,10 @@ theorem Filter.tukeyGe_revInclusionPoset_finset_iff_finite {α I : Type*} {F : F
     TukeyGe F.RevInclusionPoset (Finset I) ↔
       ∃ A : I → Set α, (∀ i, A i ∈ F) ∧ ∀ B ∈ F, {i : I | B ⊆ A i}.Finite := by
   rw [tukeyGe_finset_iff_exists_finite_setOf_le]
-  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.1, fun i ↦ (p i).elem.2,
+  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.val, fun i ↦ (p i).elem.property,
       fun B hB ↦ by simpa using hp (RevInclusionPoset.ofMem B hB)⟩,
     fun ⟨A, hAF, hfin⟩ ↦ ⟨fun i ↦ RevInclusionPoset.ofMem (A i) (hAF i),
-      fun B ↦ by simpa using hfin B.elem.1 B.elem.2⟩⟩
+      fun B ↦ by simpa using hfin B.elem.val B.elem.property⟩⟩
 
 /-- Countably-infinite-subfamily form of Isbell's criterion for $(F, \supseteq)$. -/
 theorem Filter.tukeyGe_revInclusionPoset_finset_iff_countable {α I : Type*} {F : Filter α} :
@@ -617,13 +623,14 @@ theorem Filter.tukeyGe_revInclusionPoset_finset_iff_countable {α I : Type*} {F 
       ∃ A : I → Set α, (∀ i, A i ∈ F) ∧
         ∀ J : Set I, J.Countable → J.Infinite → (⋂ i ∈ J, A i) ∉ F := by
   rw [tukeyGe_finset_iff_exists_countable_infinite_unbounded]
-  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.1, fun i ↦ (p i).elem.2, fun J hJc hJi hmem ↦ ?_⟩,
+  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.val, fun i ↦
+      (p i).elem.property, fun J hJc hJi hmem ↦ ?_⟩,
     fun ⟨A, hAF, hinf⟩ ↦ ⟨fun i ↦ RevInclusionPoset.ofMem (A i) (hAF i),
       fun J hJc hJi ⟨B, hB⟩ ↦ ?_⟩⟩
-  · refine hp J hJc hJi ⟨RevInclusionPoset.ofMem (⋂ i ∈ J, (p i).elem.1) hmem, fun i hi ↦ ?_⟩
+  · refine hp J hJc hJi ⟨RevInclusionPoset.ofMem (⋂ i ∈ J, (p i).elem.val) hmem, fun i hi ↦ ?_⟩
     rw [RevInclusionPoset.le_iff, RevInclusionPoset.elem_val_ofMem]
     exact Set.biInter_subset_of_mem hi
-  · exact hinf J hJc hJi (Filter.mem_of_superset B.elem.2
+  · exact hinf J hJc hJi (Filter.mem_of_superset B.elem.property
       (Set.subset_iInter₂ fun i hi ↦ by simpa using hB i hi))
 
 /-- Sequentially-distinct form of Isbell's criterion for $(F, \supseteq)$ via injective sequences
@@ -637,9 +644,10 @@ theorem Filter.tukeyGe_revInclusionPoset_finset_iff_injective_nat {α I : Type*}
   · rw [← Set.biInter_range]
     exact h (Set.range g) (Set.countable_range g) (Set.infinite_range_of_injective hg)
   · let e : ℕ ↪ J := hJi.natEmbedding
-    have hg : Function.Injective fun n ↦ (e n).1 := fun _ _ hmn ↦ e.injective (Subtype.ext hmn)
+    have hg : Function.Injective fun n ↦ (e n).val := fun _ _ hmn ↦ e.injective (Subtype.ext hmn)
     exact fun hmem ↦ h _ hg
-      (Filter.mem_of_superset hmem (Set.subset_iInter fun n ↦ Set.biInter_subset_of_mem (e n).2))
+      (Filter.mem_of_superset hmem (Set.subset_iInter fun n ↦ Set.biInter_subset_of_mem
+          (e n).property))
 
 /-- Filter specialization of Isbell's criterion for $(F, \supseteq^*)$: $(F, \supseteq^*) \ge_T
 \mathrm{Finset}\ I$ iff there exists $A : I \to \mathcal{P}(\alpha)$ in $F$ such that no infinite
@@ -649,21 +657,22 @@ theorem Filter.tukeyGe_modFiniteInclusionPoset_finset_iff {α I : Type*} {F : Fi
       ∃ A : I → Set α, (∀ i, A i ∈ F) ∧
         ∀ S : Set I, S.Infinite → ¬ ∃ B ∈ F, ∀ i ∈ S, (B \ A i).Finite := by
   rw [tukeyGe_finset_iff_exists_infinite_unbounded]
-  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.1, fun i ↦ (p i).elem.2,
+  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.val, fun i ↦ (p i).elem.property,
       fun S hS ⟨B, hBF, hB⟩ ↦
         hp S hS ⟨ModFiniteInclusionPoset.ofMem B hBF, fun i hi ↦ by simpa using hB i hi⟩⟩,
     fun ⟨A, hAF, hinf⟩ ↦ ⟨fun i ↦ ModFiniteInclusionPoset.ofMem (A i) (hAF i),
-      fun S hS ⟨B, hB⟩ ↦ hinf S hS ⟨B.elem.1, B.elem.2, fun i hi ↦ by simpa using hB i hi⟩⟩⟩
+      fun S hS ⟨B, hB⟩ ↦
+        hinf S hS ⟨B.elem.val, B.elem.property, fun i hi ↦ by simpa using hB i hi⟩⟩⟩
 
 /-- Finite-fiber form of Isbell's criterion for $(F, \supseteq^*)$. -/
 theorem Filter.tukeyGe_modFiniteInclusionPoset_finset_iff_finite {α I : Type*} {F : Filter α} :
     TukeyGe F.ModFiniteInclusionPoset (Finset I) ↔
       ∃ A : I → Set α, (∀ i, A i ∈ F) ∧ ∀ B ∈ F, {i : I | (B \ A i).Finite}.Finite := by
   rw [tukeyGe_finset_iff_exists_finite_setOf_le]
-  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.1, fun i ↦ (p i).elem.2,
+  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.val, fun i ↦ (p i).elem.property,
       fun B hB ↦ by simpa using hp (ModFiniteInclusionPoset.ofMem B hB)⟩,
     fun ⟨A, hAF, hfin⟩ ↦ ⟨fun i ↦ ModFiniteInclusionPoset.ofMem (A i) (hAF i),
-      fun B ↦ by simpa using hfin B.elem.1 B.elem.2⟩⟩
+      fun B ↦ by simpa using hfin B.elem.val B.elem.property⟩⟩
 
 /-- Countably-infinite-subfamily form of Isbell's criterion for $(F, \supseteq^*)$. -/
 theorem Filter.tukeyGe_modFiniteInclusionPoset_finset_iff_countable {α I : Type*} {F : Filter α} :
@@ -671,12 +680,12 @@ theorem Filter.tukeyGe_modFiniteInclusionPoset_finset_iff_countable {α I : Type
       ∃ A : I → Set α, (∀ i, A i ∈ F) ∧
         ∀ J : Set I, J.Countable → J.Infinite → ¬ ∃ B ∈ F, ∀ i ∈ J, (B \ A i).Finite := by
   rw [tukeyGe_finset_iff_exists_countable_infinite_unbounded]
-  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.1, fun i ↦ (p i).elem.2,
+  refine ⟨fun ⟨p, hp⟩ ↦ ⟨fun i ↦ (p i).elem.val, fun i ↦ (p i).elem.property,
       fun J hJc hJi ⟨B, hBF, hB⟩ ↦
         hp J hJc hJi ⟨ModFiniteInclusionPoset.ofMem B hBF, fun i hi ↦ by simpa using hB i hi⟩⟩,
     fun ⟨A, hAF, hinf⟩ ↦ ⟨fun i ↦ ModFiniteInclusionPoset.ofMem (A i) (hAF i),
       fun J hJc hJi ⟨B, hB⟩ ↦
-        hinf J hJc hJi ⟨B.elem.1, B.elem.2, fun i hi ↦ by simpa using hB i hi⟩⟩⟩
+        hinf J hJc hJi ⟨B.elem.val, B.elem.property, fun i hi ↦ by simpa using hB i hi⟩⟩⟩
 
 /-- Sequentially-distinct form of Isbell's criterion for $(F, \supseteq^*)$ via injective sequences
 $g : \mathbb{N} \to I$. -/
@@ -692,8 +701,8 @@ theorem Filter.tukeyGe_modFiniteInclusionPoset_finset_iff_injective_nat {α I : 
       ⟨B, hBF, ?_⟩
     rintro _ ⟨n, rfl⟩; exact hB n
   · let e : ℕ ↪ J := hJi.natEmbedding
-    have hg : Function.Injective fun n ↦ (e n).1 := fun _ _ hmn ↦ e.injective (Subtype.ext hmn)
-    exact h _ hg ⟨B, hBF, fun n ↦ hB _ (e n).2⟩
+    have hg : Function.Injective fun n ↦ (e n).val := fun _ _ hmn ↦ e.injective (Subtype.ext hmn)
+    exact h _ hg ⟨B, hBF, fun n ↦ hB _ (e n).property⟩
 
 /-- Cardinal-indexed form of Isbell's criterion for $(F, \supseteq)$ against
 `Finset κ.ord.ToType`. -/
@@ -740,13 +749,13 @@ open Cardinal Order PaperLib.Order
 /-- For every filter $F$ on $\alpha$, `Finset (Set α)` Tukey dominates $(F, \supseteq)$. -/
 theorem Filter.tukeyGe_finset_set_revInclusionPoset {α : Type*} (F : Filter α) :
     TukeyGe (Finset (Set α)) F.RevInclusionPoset :=
-  tukeyGe_finset_of_injective_of_isDirected (e := fun A : F.RevInclusionPoset ↦ A.elem.1)
+  tukeyGe_finset_of_injective_of_isDirected (e := fun A : F.RevInclusionPoset ↦ A.elem.val)
     fun _ _ h ↦ RevInclusionPoset.ext h
 
 /-- For every filter $F$ on $\alpha$, `Finset (Set α)` Tukey dominates $(F, \supseteq^*)$. -/
 theorem Filter.tukeyGe_finset_set_modFiniteInclusionPoset {α : Type*} (F : Filter α) :
     TukeyGe (Finset (Set α)) F.ModFiniteInclusionPoset :=
-  tukeyGe_finset_of_injective_of_isDirected (e := fun A : F.ModFiniteInclusionPoset ↦ A.elem.1)
+  tukeyGe_finset_of_injective_of_isDirected (e := fun A : F.ModFiniteInclusionPoset ↦ A.elem.val)
     fun _ _ h ↦ ModFiniteInclusionPoset.ext h
 
 /-- A filter $F$ on $\alpha$ is *Tukey-top* if $(F, \supseteq)$ is Tukey equivalent to

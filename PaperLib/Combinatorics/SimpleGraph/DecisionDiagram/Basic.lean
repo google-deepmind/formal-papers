@@ -65,6 +65,8 @@ isomorphisms (`DecisionDiagram.Iso`).
   631–674, DOI: `10.1007/s10107-021-01662-x`.
 - G. L. Nemhauser and L. A. Wolsey, *Integer and Combinatorial Optimization*, John Wiley & Sons,
   1988, DOI: `10.1002/9781118627372`.
+* Timo Brand, Stephan Held, *Fractional Chromatic Numbers from Exact Decision Diagrams*,
+  arXiv:2411.03003 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +279,7 @@ instance instFintypeRTPath {n : ℕ} (D : DecisionDiagram n) : Fintype (D.RTPath
     { arcs : Fin n → D.Arc //
       (∀ j : Fin n, D.tail (arcs j) = pathNode D.root D.head arcs j.castSucc) ∧
         pathNode D.root D.head arcs (Fin.last n) = D.terminal }
-    { toFun := fun s ↦ ⟨s.1, s.2⟩
+    { toFun := fun s ↦ ⟨s.val, s.property⟩
       invFun := fun p ↦ ⟨p.arcs, p.isRaw⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }

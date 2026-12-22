@@ -24,6 +24,11 @@ Davenport constant `D_A(n)` over `ZMod n` together with Luca's exact formula
   `ZMod.weightedDavenport_ge_two`, `ZMod.weightedDavenport_mul_ge`.
 - **Luca's theorem (`D_{U(n)}(n) = Ω(n) + 1`)**: `ZMod.weightedDavenport_unitPowSet_one`.
 - **Concrete witness**: `ZMod.twelve_unitPowSet_one_witness`.
+
+## References
+
+* Santanu Mondal, Krishnendu Paul, Shameek Paul, *Zero-sum constants related to the Jacobi
+  symbol*, arXiv:2111.14477 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,27 +221,27 @@ theorem weightedDavenport_mul_ge {m₁ m₂ : ℕ} [NeZero m₁] [NeZero m₂]
     refine hno₂ ⟨T₂.map φ₂, by simpa using hT₂ne, hS₂_map ▸ hT₂sub.map _, ?_⟩
     refine ⟨fun j ↦ b (Fin.natAdd T₁.length j |>.cast (by simp)), fun j ↦ hb _, ?_⟩
     have hsum' : ∑ i : Fin (T₁.length + T₂.length),
-        b (i.cast (by simp)) • (T₁.map φ₂ ++ T₂.map φ₂)[i.1] = 0 := by
+        b (i.cast (by simp)) • (T₁.map φ₂ ++ T₂.map φ₂)[i.val] = 0 := by
       refine (Fintype.sum_equiv (finCongr (by simp)) _ _ fun i ↦ ?_).trans hsum
       simp [List.map_append]
     rw [Fin.sum_univ_add] at hsum'
     have hzero1 : ∑ i : Fin T₁.length,
         b ((Fin.castAdd T₂.length i).cast (by simp)) •
-          (T₁.map φ₂ ++ T₂.map φ₂)[(Fin.castAdd T₂.length i).1] = 0 := by
+          (T₁.map φ₂ ++ T₂.map φ₂)[(Fin.castAdd T₂.length i).val] = 0 := by
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hidx : (T₁.map φ₂ ++ T₂.map φ₂)[i.1]'(by simp; omega) =
-          (T₁.map φ₂)[i.1]'(by simp) := List.getElem_append_left (by simp)
-      have hmem0 : (T₁.map φ₂)[i.1]'(by simp) = 0 := by
+      have hidx : (T₁.map φ₂ ++ T₂.map φ₂)[i.val]'(by simp; omega) =
+          (T₁.map φ₂)[i.val]'(by simp) := List.getElem_append_left (by simp)
+      have hmem0 : (T₁.map φ₂)[i.val]'(by simp) = 0 := by
         simp only [List.getElem_map]
-        rcases List.mem_map.mp (hT₁sub.subset (List.getElem_mem i.2)) with ⟨w, _, hw⟩
+        rcases List.mem_map.mp (hT₁sub.subset (List.getElem_mem i.isLt)) with ⟨w, _, hw⟩
         rw [← hw]
         simp [φ₂]
       simp [hidx, hmem0]
     rw [hzero1, zero_add] at hsum'
     refine (Fintype.sum_equiv (finCongr hlen2) _ _ fun j ↦ ?_).trans hsum'
-    have hidx2 : (T₁.map φ₂ ++ T₂.map φ₂)[T₁.length + (finCongr hlen2 j).1]'(by simp; omega) =
-        (T₂.map φ₂)[j.1]'(j.2) := by
-      have hlen1 : (T₁.map φ₂).length ≤ T₁.length + (finCongr hlen2 j).1 := by simp
+    have hidx2 : (T₁.map φ₂ ++ T₂.map φ₂)[T₁.length + (finCongr hlen2 j).val]'(by simp; omega) =
+        (T₂.map φ₂)[j.val]'(j.isLt) := by
+      have hlen1 : (T₁.map φ₂).length ≤ T₁.length + (finCongr hlen2 j).val := by simp
       rw [List.getElem_append_right hlen1]
       congr 1
       simp
@@ -540,16 +545,16 @@ private lemma luca_prime_factor_zeroSum {n p e : ℕ} (hn : n ≠ 0) (hp : p ∈
     rw [Finset.card_image_of_injective _ hinj]
   have hlenLT : L.length = idxs.length := by simp [L, T]
   have hisUnit_L_iff : ∀ j : Fin idxs.length,
-      IsUnit (L[j.1]'(hlenLT.symm ▸ j.2)) ↔ idxs[j] ∈ Mp := by
+      IsUnit (L[j.val]'(hlenLT.symm ▸ j.isLt)) ↔ idxs[j] ∈ Mp := by
     intro j
     have hj_idx : idxs[j] ∈ Tidx := by
-      simpa [idxs] using (List.mem_filter.mp (List.getElem_mem j.2)).2
+      simpa [idxs] using (List.mem_filter.mp (List.getElem_mem j.isLt)).2
     have hi_pe : pe ∣ S[idxs[j]].val := he_dvd _ hj_idx
     have hcast_val : (φ S[idxs[j]]).val = S[idxs[j]].val % (p ^ r) := by
       dsimp only [φ]
       conv_lhs => rw [← ZMod.natCast_zmod_val S[idxs[j]]]
       rw [ZMod.castHom_apply, ZMod.cast_natCast (Nat.ordProj_dvd n p), ZMod.val_natCast]
-    have hL_val : L[j.1]'(hlenLT.symm ▸ j.2) =
+    have hL_val : L[j.val]'(hlenLT.symm ▸ j.isLt) =
         (((φ S[idxs[j]]).val / pe : ℕ) : ZMod pre) := by
       simp [L, T]
     have : NeZero pre := ⟨pow_ne_zero _ hp_prime.ne_zero⟩
@@ -603,18 +608,18 @@ private lemma weightedDavenport_unitPowSet_one_le {n : ℕ} (hn : n ≠ 0) :
   · refine ⟨S, List.ne_nil_of_length_eq_add_one (by simpa using hS), List.Sublist.refl S,
       fun _ ↦ 1, fun _ ↦ one_mem_unitPowSet 1 1, ?_⟩
     exact Finset.sum_eq_zero fun i _ ↦ Subsingleton.elim _ 0
-  · let I := Σ p : n.primeFactors, Fin (n.factorization p.1)
+  · let I := Σ p : n.primeFactors, Fin (n.factorization p.val)
     have hcardI : Fintype.card I = Ω n := by
       rw [Fintype.card_sigma]
       calc
-        ∑ p : n.primeFactors, Fintype.card (Fin (n.factorization p.1))
-            = ∑ p : n.primeFactors, n.factorization p.1 := by simp
+        ∑ p : n.primeFactors, Fintype.card (Fin (n.factorization p.val))
+            = ∑ p : n.primeFactors, n.factorization p.val := by simp
         _ = ∑ p ∈ n.primeFactors, n.factorization p := by
             rw [Finset.univ_eq_attach, Finset.sum_attach]
         _ = n.factorization.sum fun _ k ↦ k := by rw [Finsupp.sum, n.support_factorization]
         _ = Ω n := ArithmeticFunction.cardFactors_eq_sum_factorization.symm
     let v : Fin S.length → (I → ZMod 2) := fun i ⟨p, k⟩ ↦
-      if p.1 ^ k.1 ∣ S[i].val ∧ ¬ p.1 ^ (k.1 + 1) ∣ S[i].val then 1 else 0
+      if p.val ^ k.val ∣ S[i].val ∧ ¬ p.val ^ (k.val + 1) ∣ S[i].val then 1 else 0
     let F : Finset (Fin S.length) → (I → ZMod 2) := fun U pk ↦ ∑ i ∈ U, v i pk
     have hcardLt : Fintype.card (I → ZMod 2) < Fintype.card (Finset (Fin S.length)) := by
       rw [Fintype.card_fun, ZMod.card, hcardI, Fintype.card_finset, Fintype.card_fin, hS]
@@ -622,7 +627,7 @@ private lemma weightedDavenport_unitPowSet_one_le {n : ℕ} (hn : n ≠ 0) :
     obtain ⟨U₁, U₂, hne, hFeq⟩ := Fintype.exists_ne_map_eq_of_card_lt F hcardLt
     let Tidx : Finset (Fin S.length) := symmDiff U₁ U₂
     have hTne : Tidx.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hempty
       apply hne
       ext x
@@ -681,8 +686,8 @@ private lemma weightedDavenport_unitPowSet_one_le {n : ℕ} (hn : n ≠ 0) :
     by_cases hall : ∀ i ∈ Tidx, p ^ r ∣ S[i].val
     · refine ⟨fun _ ↦ 1, fun _ ↦ one_mem_unitPowSet _ 1, ?_⟩
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hj_len : j.1 < idxs.length := by simpa [T] using j.2
-      let i : Fin S.length := idxs[j.1]
+      have hj_len : j.val < idxs.length := by simpa [T] using j.isLt
+      let i : Fin S.length := idxs[j.val]
       have hiT : i ∈ Tidx := by
         simpa [idxs, i] using (List.mem_filter.mp (List.getElem_mem hj_len)).2
       have hj_mem : (T.map (castHom (Nat.ordProj_dvd n p) (ZMod (p ^ n.factorization p))))[j] =

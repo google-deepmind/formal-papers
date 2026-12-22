@@ -98,6 +98,8 @@ matrices and polynomials, and binary and ternary Koszul syzygy splitting lemmas.
   the multiplicity*, J. Differential Equations (2009), `doi:10.1016/j.jde.2008.07.020`.
 * F. Dumortier, J. Llibre, and J. C. Artés, *Qualitative Theory of Planar Differential Systems*,
   Universitext, Springer (2006), `doi:10.1007/978-3-540-32902-2`.
+* Supriyo Jana, *Characterization and dynamics of certain classes of polynomial vector fields on
+  the torus*, arXiv:2401.07843 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -613,17 +615,17 @@ variable {R : Type*} [CommRing R] {σ : Type*}
 along a polynomial vector field `χ`, with `(i, j)`-entry `(mkDerivation R χ)^[i.1] (v j)`. -/
 noncomputable def extacticMatrix (χ : σ → MvPolynomial σ R) {m : ℕ}
     (v : Fin m → MvPolynomial σ R) : Matrix (Fin m) (Fin m) (MvPolynomial σ R) :=
-  Matrix.of fun i j ↦ (mkDerivation R χ)^[i.1] (v j)
+  Matrix.of fun i j ↦ (mkDerivation R χ)^[i.val] (v j)
 
 theorem extacticMatrix_def (χ : σ → MvPolynomial σ R) {m : ℕ}
     (v : Fin m → MvPolynomial σ R) :
-    extacticMatrix χ v = Matrix.of fun i j ↦ (mkDerivation R χ)^[i.1] (v j) := by
+    extacticMatrix χ v = Matrix.of fun i j ↦ (mkDerivation R χ)^[i.val] (v j) := by
   rfl
 
 @[simp, grind =]
 theorem extacticMatrix_apply (χ : σ → MvPolynomial σ R) {m : ℕ}
     (v : Fin m → MvPolynomial σ R) (i j : Fin m) :
-    extacticMatrix χ v i j = (mkDerivation R χ)^[i.1] (v j) := by
+    extacticMatrix χ v i j = (mkDerivation R χ)^[i.val] (v j) := by
   rfl
 
 /-- The Christopher–Llibre–Pereira extactic polynomial (Wronskian determinant) of an $m$-tuple `v`
@@ -712,23 +714,23 @@ theorem dvd_extacticPoly_of_hasCofactor (χ : σ → MvPolynomial σ K)
   let M := extacticMatrix χ (fun j ↦ (b j : MvPolynomial σ K))
   let c : Fin m → MvPolynomial σ K := fun k ↦ C (b.repr fW k)
   have hcol_eq : (fun i : Fin m ↦ ∑ k : Fin m, c k • M i k) =
-      fun i : Fin m ↦ (mkDerivation K χ)^[i.1] f := by
+      fun i : Fin m ↦ (mkDerivation K χ)^[i.val] f := by
     funext i
     simp only [c, M, extacticMatrix_apply, smul_eq_mul]
     rw [hf_sum, iterate_mkDerivation_sum_C_mul]
   have hdet_sum :
-      (M.updateCol j₀ (fun i : Fin m ↦ (mkDerivation K χ)^[i.1] f)).det =
+      (M.updateCol j₀ (fun i : Fin m ↦ (mkDerivation K χ)^[i.val] f)).det =
         C (b.repr fW j₀) * M.det := by
     have hdet := Matrix.det_updateCol_sum M j₀ c
     rw [hcol_eq] at hdet
     simpa [c, smul_eq_mul] using hdet
-  have hdvd_i : ∀ i : Fin m, f ∣ (mkDerivation K χ)^[i.1] f := by
+  have hdvd_i : ∀ i : Fin m, f ∣ (mkDerivation K χ)^[i.val] f := by
     intro i
-    rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+    rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
     · rw [hi0, Function.iterate_zero_apply]
     · exact hcof.dvd_iterate_mkDerivation hipos
   choose q hq using hdvd_i
-  have hcol_smul : (fun i : Fin m ↦ (mkDerivation K χ)^[i.1] f) = f • q := by
+  have hcol_smul : (fun i : Fin m ↦ (mkDerivation K χ)^[i.val] f) = f • q := by
     funext i
     simp [hq i]
   rw [hcol_smul, Matrix.det_updateCol_smul] at hdet_sum
@@ -943,7 +945,7 @@ theorem exists_eq_mul_X_of_mul_X_add_mul_X_eq_zero {σ : Type*} {i j : σ} (hij 
   let A := Q₀.divMonomial (Finsupp.single j 1)
   have hmod : Q₀.modMonomial (Finsupp.single j 1) = 0 := by
     ext m
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    rw [AddMonoidAlgebra.coeff_zero, zero_apply]
     by_cases hle : Finsupp.single j 1 ≤ m
     · exact coeff_modMonomial_of_le Q₀ hle
     · rw [coeff_modMonomial_of_not_le Q₀ hle]
@@ -952,12 +954,12 @@ theorem exists_eq_mul_X_of_mul_X_add_mul_X_eq_zero {σ : Type*} {i j : σ} (hij 
         omega
       have h_eq : (Q₀ * X i + X j * Q₁).coeff (m + Finsupp.single i 1) = 0 := by
         have hcomm : Q₀ * X i + X j * Q₁ = 0 := by linear_combination hsyz
-        rw [hcomm, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        rw [hcomm, AddMonoidAlgebra.coeff_zero, zero_apply]
       have h_second : (X j * Q₁).coeff (m + Finsupp.single i 1) = 0 := by
         apply coeff_X_mul_eq_zero_of_apply_eq_zero
         classical
         simp [hmj, hij]
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_mul_X, h_second, add_zero] at h_eq
+      rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_mul_X, h_second, add_zero] at h_eq
       exact h_eq
   have hQ₀_eq : Q₀ = A * X j := by
     have hdiv := Q₀.divMonomial_add_modMonomial_single j
@@ -1007,7 +1009,7 @@ private lemma sum_homogeneousComponent_mul_X_eq {σ : Type*} {P G : MvPolynomial
     exact homogeneousComponent_eq_zero m P (by omega)
   have h0P : homogeneousComponent 0 P = 0 := by
     rw [hP, mul_comm, homogeneousComponent_zero,
-      coeff_X_mul_eq_zero_of_apply_eq_zero s G Finsupp.zero_apply, map_zero]
+      coeff_X_mul_eq_zero_of_apply_eq_zero s G (zero_apply s), map_zero]
   rw [← hsumP, Finset.sum_range_succ' _ (d + 1), h0P, add_zero, Finset.sum_mul]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [hP, homogeneousComponent_mul_of_isHomogeneous_right G (X s) (isHomogeneous_X R s)]
@@ -1070,7 +1072,7 @@ private lemma mem_support_modMonomial_mul_X_two_eq_zero (P : MvPolynomial (Fin 3
       Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hm2_ne)
     exact mem_support_iff.mp hm (coeff_modMonomial_of_le P hle)
   change ((m + Finsupp.single k 1 : Fin 3 →₀ ℕ) 2) = 0
-  rw [Finsupp.add_apply, hm2, zero_add, Finsupp.single_apply, ite_eq_right hk]
+  rw [add_apply, hm2, zero_add, Finsupp.single_apply, ite_eq_right hk.symm]
 
 /-- Three-variable Koszul syzygy theorem over an arbitrary commutative ring `R`: if
 `Q₀ * X 0 + Q₁ * X 1 + Q₂ * X 2 = 0` in `MvPolynomial (Fin 3) R`, then there exist polynomials
@@ -1185,11 +1187,9 @@ theorem isInvariantAlgHypersurface_circle_rotational [Nontrivial R] :
   · have hmem : Finsupp.single (0 : Fin 2) 2 ∈
         (X 0 ^ 2 + X 1 ^ 2 - 1 : MvPolynomial (Fin 2) R).support := by
       classical
-      have h0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 2 :=
-        fun h ↦ by simpa using Finsupp.ext_iff.mp h 0
-      rw [mem_support_iff, coeff_sub, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-        coeff_X_pow, coeff_X_pow, coeff_one]
-      simp [Finsupp.single_eq_single_iff, h0]
+      rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply,
+        AddMonoidAlgebra.coeff_add, add_apply, coeff_X_pow, coeff_X_pow, coeff_one]
+      simp [Finsupp.single_eq_single_iff]
     have hle := le_totalDegree hmem
     simp at hle
     omega
@@ -1266,7 +1266,8 @@ theorem extacticPoly_planarLotkaVolterra_ne_zero [Nontrivial R] :
         (Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 1 1) = 0 := by
     rw [coeff_mul_X, coeff_X_mul, coeff_single_X]
     simp
-  rw [coeff_sub, h1, h2, sub_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply, h1, h2, sub_zero, AddMonoidAlgebra.coeff_zero,
+    zero_apply] at hcoeff
   exact one_ne_zero hcoeff
 
 end CommRing

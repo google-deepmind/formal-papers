@@ -51,6 +51,11 @@ verifies concrete `[Nontrivial]` evaluations and connectedness-sharpness witness
   `SimpleGraph.adjMinEigenvalue_completeGraph_fin_three`,
   `SimpleGraph.adjMinEigenvalue_completeBipartiteGraph_fin_two_two`,
   `SimpleGraph.exists_disconnected_caoHong_equality_not_bipartite`.
+
+## References
+
+* Mingqing Zhai, Huiqiu Lin, Shicai Gong, *Spectral conditions for the existence of specified
+  paths and cycles in graphs*, arXiv:1309.6700 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -319,10 +324,10 @@ private lemma sum_filter_eq_sum_subtype {S : Set V} [Fintype S] [Nonempty S]
     Finset.sum_eq_zero fun x hx ↦ h0 x (Finset.mem_filter.mp hx).2
   rw [hzero, add_zero]
   refine Finset.sum_nbij'
-    (fun x ↦ if hx : x ∈ S then ⟨x, hx⟩ else Classical.arbitrary S) (fun x ↦ x.1)
-    (fun _ _ ↦ Finset.mem_univ _) (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+    (fun x ↦ if hx : x ∈ S then ⟨x, hx⟩ else Classical.arbitrary S) (fun x ↦ x.val)
+    (fun _ _ ↦ Finset.mem_univ _) (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
     (fun x hx ↦ by simp only [(Finset.mem_filter.mp hx).2, ↓reduceDIte])
-    (fun x _ ↦ by simp only [x.2, ↓reduceDIte])
+    (fun x _ ↦ by simp only [x.property, ↓reduceDIte])
     (fun x hx ↦ by
       have hxs : x ∈ S := (Finset.mem_filter.mp hx).2
       simp only [hxs, ↓reduceDIte]
@@ -332,17 +337,17 @@ private lemma adjMatrix_induce_supp_mulVec_of_mulVec_eq_smul (G : SimpleGraph V)
     [DecidableRel G.Adj] (c : G.ConnectedComponent) [Fintype c.supp]
     [DecidableRel (G.induce c.supp).Adj] {v : V → ℝ} {r : ℝ}
     (heig : G.adjMatrix ℝ *ᵥ v = r • v) :
-    (G.induce c.supp).adjMatrix ℝ *ᵥ (fun y : c.supp ↦ v y.1) =
-      r • (fun y : c.supp ↦ v y.1) := by
+    (G.induce c.supp).adjMatrix ℝ *ᵥ (fun y : c.supp ↦ v y.val) =
+      r • (fun y : c.supp ↦ v y.val) := by
   classical
   have : Nonempty c.supp := c.nonempty_supp.to_subtype
   ext y
-  have hy_eq : (G.adjMatrix ℝ *ᵥ v) y.1 =
-      ((G.induce c.supp).adjMatrix ℝ *ᵥ (fun z : c.supp ↦ v z.1)) y := by
+  have hy_eq : (G.adjMatrix ℝ *ᵥ v) y.val =
+      ((G.induce c.supp).adjMatrix ℝ *ᵥ (fun z : c.supp ↦ v z.val)) y := by
     simp only [Matrix.mulVec, dotProduct]
-    refine sum_filter_eq_sum_subtype (fun z ↦ G.adjMatrix ℝ y.1 z * v z)
-      (fun z ↦ (G.induce c.supp).adjMatrix ℝ y z * v z.1) (fun z hnz ↦ ?_) (fun z hzc ↦ ?_)
-    · have hnadj : ¬ G.Adj y.1 z := fun hadj ↦ hnz (c.mem_supp_of_adj_mem_supp y.2 hadj)
+    refine sum_filter_eq_sum_subtype (fun z ↦ G.adjMatrix ℝ y.val z * v z)
+      (fun z ↦ (G.induce c.supp).adjMatrix ℝ y z * v z.val) (fun z hnz ↦ ?_) (fun z hzc ↦ ?_)
+    · have hnadj : ¬ G.Adj y.val z := fun hadj ↦ hnz (c.mem_supp_of_adj_mem_supp y.property hadj)
       simp [adjMatrix_apply, hnadj]
     · simp [adjMatrix_apply]
   rw [← hy_eq, heig, Pi.smul_apply, smul_eq_mul, Pi.smul_apply, smul_eq_mul]
@@ -389,7 +394,7 @@ theorem exists_connectedComponent_adjSpectralRadius_eq [Nonempty V] (G : SimpleG
   obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp hv_ne
   refine ⟨G.connectedComponentMk x₀, fun [Fintype _] [DecidableRel _] ↦ ?_⟩
   let c := G.connectedComponentMk x₀
-  let w : c.supp → ℝ := fun y ↦ v y.1
+  let w : c.supp → ℝ := fun y ↦ v y.val
   have hw_ne : w ≠ 0 := Function.ne_iff.mpr ⟨⟨x₀, rfl⟩, hx₀⟩
   have hw_eig := adjMatrix_induce_supp_mulVec_of_mulVec_eq_smul G c heig
   have hge : G.adjSpectralRadius ≤ (G.induce c.supp).adjSpectralRadius := by
@@ -436,7 +441,7 @@ theorem exists_connectedComponent_adjMinEigenvalue_eq [Nonempty V] (G : SimpleGr
   obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp hv_ne
   refine ⟨G.connectedComponentMk x₀, fun [Fintype _] [DecidableRel _] ↦ ?_⟩
   let c := G.connectedComponentMk x₀
-  let w : c.supp → ℝ := fun y ↦ v y.1
+  let w : c.supp → ℝ := fun y ↦ v y.val
   have hw_ne : w ≠ 0 := Function.ne_iff.mpr ⟨⟨x₀, rfl⟩, hx₀⟩
   have hw_pos : 0 < w ⬝ᵥ w := by
     simpa only [star_trivial] using (Matrix.dotProduct_self_star_pos_iff (v := w)).mpr hw_ne

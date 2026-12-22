@@ -2,6 +2,7 @@ module
 
 public import PaperLib.RepresentationTheory.Symmetric.YoungIdempotent
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.Combinatorics.Young.Rect.Basic
 public import TauCeti.Combinatorics.Young.StandardTableau.Reading
 public import TauCeti.RepresentationTheory.Symmetric.Vanishing
 
@@ -53,6 +54,11 @@ $\Phi_\mu = ((\mathcal{E} F \mathcal{E})_\mu)^{-T}$.
   `YoungDiagram.fayersNumber_three_two_first_last`, `YoungDiagram.fayersSignedMatrix_three_two`,
   `YoungDiagram.fayersPhi_three_two`: explicit rectangular tableaux and witnesses on $(2, 2)$ and
   $(2, 2, 2)$.
+
+## References
+
+* Francis Brown, *Multivariable Vandermonde determinants, amalgams of matrices and Specht
+  modules*, arXiv:2604.20390 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -441,7 +447,7 @@ private theorem det_eq_prod_diag_of_blockTriangular_rowLexKey {μ : YoungDiagram
       exact ⟨α, Finset.mem_univ α, rfl⟩)
     fun α _ ↦ ?_).symm
   let this : Unique { x : StandardYoungTableau μ // rowLexKey x = rowLexKey α } :=
-    ⟨⟨⟨α, rfl⟩⟩, fun y ↦ Subtype.ext (rowLexKey_injective μ y.2)⟩
+    ⟨⟨⟨α, rfl⟩⟩, fun y ↦ Subtype.ext (rowLexKey_injective μ y.property)⟩
   rw [Matrix.det_unique]
   rfl
 
@@ -637,19 +643,19 @@ theorem fayersPhi_unique_right {R : Type*} [CommRing R] {μ : YoungDiagram}
 section Witnesses
 
 private def rectCellEquiv (m n : ℕ) :
-    ↥(YoungDiagram.rectangle m n).cells ≃ Fin m × Fin n where
+    ↥(YoungDiagram.rect m n).cells ≃ Fin m × Fin n where
   toFun c :=
-    let hc := YoungDiagram.mem_rectangle_iff.mp ((YoungDiagram.mem_cells _).mp c.2)
-    (⟨c.1.1, hc.1⟩, ⟨c.1.2, hc.2⟩)
+    let hc := YoungDiagram.mem_rect.mp ((YoungDiagram.mem_cells _).mp c.property)
+    (⟨c.val.1, hc.1⟩, ⟨c.val.2, hc.2⟩)
   invFun p :=
-    ⟨(p.1.1, p.2.1), (YoungDiagram.mem_cells _).mpr
-      (YoungDiagram.mem_rectangle_iff.mpr ⟨p.1.2, p.2.2⟩)⟩
+    ⟨(p.1.val, p.2.val), (YoungDiagram.mem_cells _).mpr
+      (YoungDiagram.mem_rect.mpr ⟨p.1.isLt, p.2.isLt⟩)⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Prod.ext (Fin.ext rfl) (Fin.ext rfl)
 
 private def rectTableauFun {m n : ℕ} (f : Fin m → Fin n → Fin (m * n)) :
-    ↥(YoungDiagram.rectangle m n).cells → Fin (YoungDiagram.rectangle m n).card :=
-  fun c ↦ Fin.cast (YoungDiagram.card_rectangle m n).symm
+    ↥(YoungDiagram.rect m n).cells → Fin (YoungDiagram.rect m n).card :=
+  fun c ↦ Fin.cast (YoungDiagram.card_rect m n).symm
     (f (rectCellEquiv m n c).1 (rectCellEquiv m n c).2)
 
 private theorem rectTableauFun_bijective {m n : ℕ} {f : Fin m → Fin n → Fin (m * n)}
@@ -666,13 +672,13 @@ private noncomputable def rectTableau {m n : ℕ} (f : Fin m → Fin n → Fin (
     (hinj : Function.Injective fun p : Fin m × Fin n ↦ f p.1 p.2)
     (hrow : ∀ (i : Fin m) (j₁ j₂ : Fin n), j₁ < j₂ → f i j₁ < f i j₂)
     (hcol : ∀ (i₁ i₂ : Fin m) (j : Fin n), i₁ < i₂ → f i₁ j < f i₂ j) :
-    StandardYoungTableau (YoungDiagram.rectangle m n) where
+    StandardYoungTableau (YoungDiagram.rect m n) where
   toTableau := Equiv.ofBijective (rectTableauFun f) (rectTableauFun_bijective hinj)
   row_strict' := fun {i j₁ j₂} hj hmem ↦ by
-    obtain ⟨hi, hj₂⟩ := YoungDiagram.mem_rectangle_iff.mp hmem
+    obtain ⟨hi, hj₂⟩ := YoungDiagram.mem_rect.mp hmem
     exact Fin.lt_def.mpr (hrow ⟨i, hi⟩ ⟨j₁, hj.trans hj₂⟩ ⟨j₂, hj₂⟩ hj)
   col_strict' := fun {i₁ i₂ j} hi hmem ↦ by
-    obtain ⟨hi₂, hj⟩ := YoungDiagram.mem_rectangle_iff.mp hmem
+    obtain ⟨hi₂, hj⟩ := YoungDiagram.mem_rect.mp hmem
     exact Fin.lt_def.mpr (hcol ⟨i₁, hi.trans hi₂⟩ ⟨i₂, hi₂⟩ ⟨j, hj⟩ hi)
 
 private theorem rectTableau_toTableau_apply {m n : ℕ} (f : Fin m → Fin n → Fin (m * n))
@@ -680,8 +686,8 @@ private theorem rectTableau_toTableau_apply {m n : ℕ} (f : Fin m → Fin n →
     (hrow : ∀ (i : Fin m) (j₁ j₂ : Fin n), j₁ < j₂ → f i j₁ < f i j₂)
     (hcol : ∀ (i₁ i₂ : Fin m) (j : Fin n), i₁ < i₂ → f i₁ j < f i₂ j)
     (i : Fin m) (j : Fin n)
-    (hmem : (i.1, j.1) ∈ (YoungDiagram.rectangle m n).cells) :
-    ((rectTableau f hinj hrow hcol).toTableau ⟨(i.1, j.1), hmem⟩).val = (f i j).val := by
+    (hmem : (i.val, j.val) ∈ (YoungDiagram.rect m n).cells) :
+    ((rectTableau f hinj hrow hcol).toTableau ⟨(i.val, j.val), hmem⟩).val = (f i j).val := by
   simp only [rectTableau, Equiv.coe_ofBijective, rectTableauFun, Fin.val_cast, rectCellEquiv]
   rfl
 
@@ -689,12 +695,12 @@ private theorem rowIndex_rectTableau {m n : ℕ} {f : Fin m → Fin n → Fin (m
     {hinj : Function.Injective fun p : Fin m × Fin n ↦ f p.1 p.2}
     {hrow : ∀ (i : Fin m) (j₁ j₂ : Fin n), j₁ < j₂ → f i j₁ < f i j₂}
     {hcol : ∀ (i₁ i₂ : Fin m) (j : Fin n), i₁ < i₂ → f i₁ j < f i₂ j}
-    (i : Fin m) (j : Fin n) {k : Fin (YoungDiagram.rectangle m n).card}
+    (i : Fin m) (j : Fin n) {k : Fin (YoungDiagram.rect m n).card}
     (hk : (f i j).val = k.val) :
-    rowIndex (rectTableau f hinj hrow hcol).toTableau k = i.1 := by
-  have hmem : (i.1, j.1) ∈ (YoungDiagram.rectangle m n).cells :=
-    (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_rectangle_iff.mpr ⟨i.2, j.2⟩)
-  have hc : (rectTableau f hinj hrow hcol).toTableau ⟨(i.1, j.1), hmem⟩ = k :=
+    rowIndex (rectTableau f hinj hrow hcol).toTableau k = i.val := by
+  have hmem : (i.val, j.val) ∈ (YoungDiagram.rect m n).cells :=
+    (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_rect.mpr ⟨i.isLt, j.isLt⟩)
+  have hc : (rectTableau f hinj hrow hcol).toTableau ⟨(i.val, j.val), hmem⟩ = k :=
     Fin.ext ((rectTableau_toTableau_apply f hinj hrow hcol i j hmem).trans hk)
   rw [← hc, rowIndex_apply]
 
@@ -702,12 +708,12 @@ private theorem colIndex_rectTableau {m n : ℕ} {f : Fin m → Fin n → Fin (m
     {hinj : Function.Injective fun p : Fin m × Fin n ↦ f p.1 p.2}
     {hrow : ∀ (i : Fin m) (j₁ j₂ : Fin n), j₁ < j₂ → f i j₁ < f i j₂}
     {hcol : ∀ (i₁ i₂ : Fin m) (j : Fin n), i₁ < i₂ → f i₁ j < f i₂ j}
-    (i : Fin m) (j : Fin n) {k : Fin (YoungDiagram.rectangle m n).card}
+    (i : Fin m) (j : Fin n) {k : Fin (YoungDiagram.rect m n).card}
     (hk : (f i j).val = k.val) :
-    colIndex (rectTableau f hinj hrow hcol).toTableau k = j.1 := by
-  have hmem : (i.1, j.1) ∈ (YoungDiagram.rectangle m n).cells :=
-    (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_rectangle_iff.mpr ⟨i.2, j.2⟩)
-  have hc : (rectTableau f hinj hrow hcol).toTableau ⟨(i.1, j.1), hmem⟩ = k :=
+    colIndex (rectTableau f hinj hrow hcol).toTableau k = j.val := by
+  have hmem : (i.val, j.val) ∈ (YoungDiagram.rect m n).cells :=
+    (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_rect.mpr ⟨i.isLt, j.isLt⟩)
+  have hc : (rectTableau f hinj hrow hcol).toTableau ⟨(i.val, j.val), hmem⟩ = k :=
     Fin.ext ((rectTableau_toTableau_apply f hinj hrow hcol i j hmem).trans hk)
   rw [← hc, colIndex_apply]
 
@@ -727,28 +733,28 @@ private theorem fayersNumber_eq_zero_of_labels {μ : YoungDiagram}
   exact (YoungTableau.rowMeetsColumnTwice_def _ _).mpr ⟨x, y, hxy, hrow, hcol⟩
 
 private theorem rowSuperstandard_symm_eq {m n : ℕ}
-    (k : Fin (YoungDiagram.rectangle m n).card) (a b : ℕ) (ha : a < m) (hb : b < n)
-    (hk : YoungDiagram.readingIndex (YoungDiagram.rectangle m n) (a, b) = k.val) :
-    ((rowSuperstandard (YoungDiagram.rectangle m n)).toTableau.symm k : ℕ × ℕ) = (a, b) := by
-  have hc : (rowSuperstandard (YoungDiagram.rectangle m n)).toTableau
-      ⟨(a, b), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_rectangle_iff.mpr ⟨ha, hb⟩)⟩ = k :=
+    (k : Fin (YoungDiagram.rect m n).card) (a b : ℕ) (ha : a < m) (hb : b < n)
+    (hk : YoungDiagram.readingIndex (YoungDiagram.rect m n) (a, b) = k.val) :
+    ((rowSuperstandard (YoungDiagram.rect m n)).toTableau.symm k : ℕ × ℕ) = (a, b) := by
+  have hc : (rowSuperstandard (YoungDiagram.rect m n)).toTableau
+      ⟨(a, b), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_rect.mpr ⟨ha, hb⟩)⟩ = k :=
     Fin.ext (by simpa [rowSuperstandard_apply_val] using hk)
   exact congrArg Subtype.val ((Equiv.symm_apply_eq _).mpr hc.symm)
 
 private theorem colSuperstandard_symm_eq {m n : ℕ}
-    (k : Fin (YoungDiagram.rectangle m n).card) (a b : ℕ) (ha : a < m) (hb : b < n)
-    (hk : YoungDiagram.readingIndex (YoungDiagram.rectangle m n).transpose (b, a) = k.val) :
-    ((colSuperstandard (YoungDiagram.rectangle m n)).toTableau.symm k : ℕ × ℕ) = (a, b) := by
-  have hc : (colSuperstandard (YoungDiagram.rectangle m n)).toTableau
-      ⟨(a, b), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_rectangle_iff.mpr ⟨ha, hb⟩)⟩ = k :=
+    (k : Fin (YoungDiagram.rect m n).card) (a b : ℕ) (ha : a < m) (hb : b < n)
+    (hk : YoungDiagram.readingIndex (YoungDiagram.rect m n).transpose (b, a) = k.val) :
+    ((colSuperstandard (YoungDiagram.rect m n)).toTableau.symm k : ℕ × ℕ) = (a, b) := by
+  have hc : (colSuperstandard (YoungDiagram.rect m n)).toTableau
+      ⟨(a, b), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_rect.mpr ⟨ha, hb⟩)⟩ = k :=
     Fin.ext (by simpa [colSuperstandard_apply_val] using hk)
   exact congrArg Subtype.val ((Equiv.symm_apply_eq _).mpr hc.symm)
 
-private def fin22Equiv : Fin 4 ≃ Fin (YoungDiagram.rectangle 2 2).card :=
-  finCongr (YoungDiagram.card_rectangle 2 2).symm
+private def fin22Equiv : Fin 4 ≃ Fin (YoungDiagram.rect 2 2).card :=
+  finCongr (YoungDiagram.card_rect 2 2).symm
 
-private def fin32Equiv : Fin 6 ≃ Fin (YoungDiagram.rectangle 3 2).card :=
-  finCongr (YoungDiagram.card_rectangle 3 2).symm
+private def fin32Equiv : Fin 6 ≃ Fin (YoungDiagram.rect 3 2).card :=
+  finCongr (YoungDiagram.card_rect 3 2).symm
 
 private theorem fayersPhi_eq_of_equiv {μ : YoungDiagram} {n : ℕ}
     (e : Fin n ≃ StandardYoungTableau μ) (C₀ : Matrix (Fin n) (Fin n) ℤ)
@@ -783,24 +789,23 @@ private theorem fayersPhi_eq_of_equiv {μ : YoungDiagram} {n : ℕ}
 private theorem standardCount_rectangle_of_hook {m n c H : ℕ} (hn : 0 < n)
     (hhook : ∏ i ∈ Finset.range m, ∏ j ∈ Finset.range n, (m - i + (n - j) - 1) = H)
     (hfact : H * c = (m * n).factorial) :
-    Fintype.card (StandardYoungTableau (YoungDiagram.rectangle m n)) = c := by
-  have hcol : (YoungDiagram.rectangle m n).colLen 0 = m := by
-    rw [YoungDiagram.colLen_rectangle, YoungDiagram.detColProfile_def]
+    Fintype.card (StandardYoungTableau (YoungDiagram.rect m n)) = c := by
+  have hcol : (YoungDiagram.rect m n).colLen 0 = m := by
+    rw [YoungDiagram.colLen_rect]
     simp only [hn, ↓reduceIte]
-  have hprod : ∏ cell ∈ (YoungDiagram.rectangle m n).cells,
-      (YoungDiagram.rectangle m n).hookLength cell = H := by
+  have hprod : ∏ cell ∈ (YoungDiagram.rect m n).cells,
+      (YoungDiagram.rect m n).hookLength cell = H := by
     rw [YoungDiagram.prod_cells_eq_prod_range (N := m) _ hcol.le, ← hhook]
     refine Finset.prod_congr rfl fun i hi ↦ ?_
     have hi' : i < m := Finset.mem_range.mp hi
-    rw [YoungDiagram.rowLen_rectangle]; simp only [hi', ↓reduceIte]
+    rw [YoungDiagram.rowLen_rect]; simp only [hi', ↓reduceIte]
     refine Finset.prod_congr rfl fun j hj ↦ ?_
     have hj' : j < n := Finset.mem_range.mp hj
     rw [YoungDiagram.hookLength_def, YoungDiagram.armLength_def, YoungDiagram.legLength_def,
-      YoungDiagram.rowLen_rectangle, YoungDiagram.colLen_rectangle,
-      YoungDiagram.detColProfile_def]
+      YoungDiagram.rowLen_rect, YoungDiagram.colLen_rect]
     simp only [hi', hj', ↓reduceIte]; omega
-  have h := standardCount_mul_prod_hookLength (YoungDiagram.rectangle m n)
-  rw [hprod, YoungDiagram.card_rectangle, ← hfact, standardCount_def] at h
+  have h := standardCount_mul_prod_hookLength (YoungDiagram.rect m n)
+  rw [hprod, YoungDiagram.card_rect, ← hfact, standardCount_def] at h
   have hHpos : 0 < H := Nat.pos_of_ne_zero fun h0 ↦ by
     simp only [h0, zero_mul] at hfact
     exact Nat.factorial_ne_zero _ hfact.symm
@@ -810,65 +815,64 @@ private theorem standardCount_rectangle_of_hook {m n c H : ℕ} (hn : 0 < n)
 $\alpha_0 = 1_{(2,2)}$ (columns $\{0, 1\}, \{2, 3\}$) and $\alpha_1$ (columns $\{0, 2\}, \{1, 3\}$).
 -/
 noncomputable def rectangleTwoTwoTableau (i : Fin 2) :
-    StandardYoungTableau (YoungDiagram.rectangle 2 2) :=
+    StandardYoungTableau (YoungDiagram.rect 2 2) :=
   match i with
-  | 0 => colSuperstandard (YoungDiagram.rectangle 2 2)
-  | 1 => rowSuperstandard (YoungDiagram.rectangle 2 2)
+  | 0 => colSuperstandard (YoungDiagram.rect 2 2)
+  | 1 => rowSuperstandard (YoungDiagram.rect 2 2)
 
 /-- First standard Young tableau of shape `(2, 2)` is `colSuperstandard`. -/
 theorem rectangleTwoTwoTableau_zero :
-    rectangleTwoTwoTableau 0 = colSuperstandard (YoungDiagram.rectangle 2 2) := by rfl
+    rectangleTwoTwoTableau 0 = colSuperstandard (YoungDiagram.rect 2 2) := by rfl
 
 /-- Second standard Young tableau of shape `(2, 2)` is `rowSuperstandard`. -/
 theorem rectangleTwoTwoTableau_one :
-    rectangleTwoTwoTableau 1 = rowSuperstandard (YoungDiagram.rectangle 2 2) := by rfl
+    rectangleTwoTwoTableau 1 = rowSuperstandard (YoungDiagram.rect 2 2) := by rfl
 
 private theorem swap22_spec : ∀ a b : Fin 2,
-    ((Equiv.swap (1 : Fin 4) 2) ⟨a.1 + 2 * b.1, by omega⟩ : ℕ) = 2 * a.1 + b.1 := by
+    ((Equiv.swap (1 : Fin 4) 2) ⟨a.val + 2 * b.val, by omega⟩ : ℕ) = 2 * a.val + b.val := by
   decide
 
 private theorem fayersSign_two_two (i : Fin 2) :
-    fayersSign (YoungDiagram.rectangle 2 2) (rectangleTwoTwoTableau i).toTableau =
+    fayersSign (YoungDiagram.rect 2 2) (rectangleTwoTwoTableau i).toTableau =
       if i = 0 then 1 else -1 := by
   rcases i with ⟨i, hi⟩
   interval_cases i
   · simp [rectangleTwoTwoTableau_zero]
   · refine (fayersSign_relabel_eq (fin22Equiv.permCongr (Equiv.swap 1 2)) _ ?_).trans ?_
     · ext ⟨⟨a, b⟩, hab⟩
-      obtain ⟨ha, hb⟩ := YoungDiagram.mem_rectangle_iff.mp ((YoungDiagram.mem_cells _).mp hab)
-      have hcs : ((colSuperstandard (YoungDiagram.rectangle 2 2)).toTableau ⟨(a, b), hab⟩).val =
+      obtain ⟨ha, hb⟩ := YoungDiagram.mem_rect.mp ((YoungDiagram.mem_cells _).mp hab)
+      have hcs : ((colSuperstandard (YoungDiagram.rect 2 2)).toTableau ⟨(a, b), hab⟩).val =
           a + 2 * b := by
         simp only [toTableau_apply, colSuperstandard_apply_val, Prod.swap_prod_mk,
-          YoungDiagram.readingIndex_def, YoungDiagram.rowLen_transpose,
-          YoungDiagram.colLen_rectangle, YoungDiagram.detColProfile_def]
+          YoungDiagram.readingIndex_def, YoungDiagram.rowLen_transpose, YoungDiagram.colLen_rect]
         interval_cases a <;> interval_cases b <;> decide
-      have hrs : ((rowSuperstandard (YoungDiagram.rectangle 2 2)).toTableau ⟨(a, b), hab⟩).val =
+      have hrs : ((rowSuperstandard (YoungDiagram.rect 2 2)).toTableau ⟨(a, b), hab⟩).val =
           2 * a + b := by
         simp only [toTableau_apply, rowSuperstandard_apply_val, YoungDiagram.readingIndex_def,
-          YoungDiagram.rowLen_rectangle]
+          YoungDiagram.rowLen_rect]
         interval_cases a <;> interval_cases b <;> decide
       have hfin : (fin22Equiv.symm
-          ((colSuperstandard (YoungDiagram.rectangle 2 2)).toTableau ⟨(a, b), hab⟩)) =
+          ((colSuperstandard (YoungDiagram.rect 2 2)).toTableau ⟨(a, b), hab⟩)) =
           ⟨a + 2 * b, by omega⟩ := Fin.ext (by simpa [fin22Equiv] using hcs)
       rw [relabel_apply, Equiv.permCongr_apply, fin22Equiv, finCongr_apply, Fin.val_cast]
       change ((Equiv.swap (1 : Fin 4) 2) (fin22Equiv.symm _)).val = _
       rw [hfin, swap22_spec ⟨a, ha⟩ ⟨b, hb⟩]
       exact hrs.symm
-    · simp [Equiv.Perm.sign_permCongr]
+    · simp
 
 /-- Explicit enumeration of all standard Young tableaux of shape $(2, 2)$. -/
 noncomputable def rectangleTwoTwoTableauEquiv :
-    Fin 2 ≃ StandardYoungTableau (YoungDiagram.rectangle 2 2) := by
+    Fin 2 ≃ StandardYoungTableau (YoungDiagram.rect 2 2) := by
   have hinj : Function.Injective rectangleTwoTwoTableau := fun i j hij ↦ by
-    have hne := rowSuperstandard_ne_colSuperstandard (μ := YoungDiagram.rectangle 2 2)
-      (by rw [YoungDiagram.rowLen_rectangle]; decide)
-      (by rw [YoungDiagram.colLen_rectangle, YoungDiagram.detColProfile_def]; decide)
+    have hne := rowSuperstandard_ne_colSuperstandard (μ := YoungDiagram.rect 2 2)
+      (by rw [YoungDiagram.rowLen_rect]; decide)
+      (by rw [YoungDiagram.colLen_rect]; decide)
     fin_cases i <;> fin_cases j
     · rfl
     · exact absurd hij hne.symm
     · exact absurd hij hne
     · rfl
-  have hcard : Fintype.card (StandardYoungTableau (YoungDiagram.rectangle 2 2)) = 2 :=
+  have hcard : Fintype.card (StandardYoungTableau (YoungDiagram.rect 2 2)) = 2 :=
     standardCount_rectangle_of_hook (c := 2) (H := 12) (by decide) (by decide) (by decide)
   exact Equiv.ofBijective rectangleTwoTwoTableau
     ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, by simp [hcard]⟩)
@@ -880,10 +884,10 @@ theorem rectangleTwoTwoTableauEquiv_apply (i : Fin 2) :
 
 /-- Entries of the sign-twisted Fayers matrix for shape $(2, 2)$: $\mathrm{diag}(1, -1)$. -/
 theorem fayersSignedMatrix_two_two (i j : Fin 2) :
-    fayersSignedMatrix (YoungDiagram.rectangle 2 2)
+    fayersSignedMatrix (YoungDiagram.rect 2 2)
         (rectangleTwoTwoTableau i) (rectangleTwoTwoTableau j).transpose =
       if i = j then (if i = 0 then 1 else -1) else 0 := by
-  have h01 : fayersNumber (YoungDiagram.rectangle 2 2)
+  have h01 : fayersNumber (YoungDiagram.rect 2 2)
       (rectangleTwoTwoTableau 0) (rectangleTwoTwoTableau 1).transpose = 0 := by
     refine fayersNumber_eq_zero_of_labels (x := fin22Equiv 0) (y := fin22Equiv 1)
       (by simp) ?_ ?_
@@ -896,8 +900,8 @@ theorem fayersSignedMatrix_two_two (i j : Fin 2) :
       rw [colSuperstandard_symm_eq (fin22Equiv 0) 0 0 (by decide) (by decide)
           (by simp [fin22Equiv, YoungDiagram.readingIndex_def]),
         colSuperstandard_symm_eq (fin22Equiv 1) 1 0 (by decide) (by decide)
-          (by simp [fin22Equiv, YoungDiagram.readingIndex_def, YoungDiagram.rowLen_transpose])]
-  have h10 : fayersNumber (YoungDiagram.rectangle 2 2)
+          (by simp [fin22Equiv, YoungDiagram.readingIndex_def])]
+  have h10 : fayersNumber (YoungDiagram.rect 2 2)
       (rectangleTwoTwoTableau 1) (rectangleTwoTwoTableau 0).transpose = 0 := by
     refine fayersNumber_eq_zero_of_labels (x := fin22Equiv 0) (y := fin22Equiv 2)
       (by simp) ?_ ?_
@@ -905,12 +909,12 @@ theorem fayersSignedMatrix_two_two (i j : Fin 2) :
       rw [colSuperstandard_symm_eq (fin22Equiv 0) 0 0 (by decide) (by decide)
           (by simp [fin22Equiv, YoungDiagram.readingIndex_def]),
         colSuperstandard_symm_eq (fin22Equiv 2) 0 1 (by decide) (by decide)
-          (by simp [fin22Equiv, YoungDiagram.readingIndex_def, YoungDiagram.rowLen_transpose])]
+          (by simp [fin22Equiv, YoungDiagram.readingIndex_def])]
     · simp only [colIndex_def, rectangleTwoTwoTableau_one]
       rw [rowSuperstandard_symm_eq (fin22Equiv 0) 0 0 (by decide) (by decide)
           (by simp [fin22Equiv, YoungDiagram.readingIndex_def]),
         rowSuperstandard_symm_eq (fin22Equiv 2) 1 0 (by decide) (by decide)
-          (by simp [fin22Equiv, YoungDiagram.readingIndex_def, YoungDiagram.rowLen_rectangle])]
+          (by simp [fin22Equiv, YoungDiagram.readingIndex_def, YoungDiagram.rowLen_rect])]
   fin_cases i <;> fin_cases j
   · simp [fayersSign_two_two 0]
   · simp [h01]
@@ -919,15 +923,15 @@ theorem fayersSignedMatrix_two_two (i j : Fin 2) :
 
 /-- Explicit values of $\Phi_{(2, 2)} = \mathrm{diag}(1, -1)$. -/
 theorem fayersPhi_two_two (i j : Fin 2) :
-    fayersPhi (YoungDiagram.rectangle 2 2)
+    fayersPhi (YoungDiagram.rect 2 2)
         (rectangleTwoTwoTableau i) (rectangleTwoTwoTableau j).transpose =
       if i = j then (if i = 0 then 1 else -1) else 0 := by
   let C₀ : Matrix (Fin 2) (Fin 2) ℤ :=
     Matrix.of fun a b ↦ if a = b then (if a = 0 then 1 else -1) else 0
   have h := fayersPhi_eq_of_equiv rectangleTwoTwoTableauEquiv C₀ (fun a c ↦ by
     fin_cases a <;> fin_cases c <;>
-      simp only [Fin.sum_univ_two, rectangleTwoTwoTableauEquiv_apply, fayersSignedMatrix_two_two,
-        C₀, Matrix.of_apply] <;>
+      simp only [Fin.sum_univ_two, rectangleTwoTwoTableauEquiv_apply,
+        fayersSignedMatrix_two_two, C₀, Matrix.of_apply] <;>
       decide) i j
   simpa [C₀, rectangleTwoTwoTableauEquiv_apply] using h
 
@@ -971,31 +975,31 @@ private theorem fun32_col (k : Fin 5) (i₁ i₂ : Fin 3) (j : Fin 2) (h : i₁ 
 /-- The five standard Young tableaux of shape $(2, 2, 2)$ in decreasing row-index order
 $\alpha_1, \dots, \alpha_5$. -/
 noncomputable def rectangleThreeTwoTableau (k : Fin 5) :
-    StandardYoungTableau (YoungDiagram.rectangle 3 2) :=
+    StandardYoungTableau (YoungDiagram.rect 3 2) :=
   rectTableau (fun32 k) (fun32_inj k) (fun32_row k) (fun32_col k)
 
 /-- Cellwise evaluation of `rectangleThreeTwoTableau k`. -/
 @[simp]
 theorem rectangleThreeTwoTableau_apply_val (k : Fin 5) (i : Fin 3) (j : Fin 2)
-    (hmem : (i.1, j.1) ∈ (YoungDiagram.rectangle 3 2).cells) :
-    (rectangleThreeTwoTableau k ⟨(i.1, j.1), hmem⟩).val =
+    (hmem : (i.val, j.val) ∈ (YoungDiagram.rect 3 2).cells) :
+    (rectangleThreeTwoTableau k ⟨(i.val, j.val), hmem⟩).val =
       (rectangleThreeTwoEntry k i j).val := by
   rw [← toTableau_apply]
   exact rectTableau_toTableau_apply (fun32 k) (fun32_inj k) (fun32_row k) (fun32_col k) i j hmem
 
 private theorem rectangleThreeTwoTableau_zero_eq :
-    rectangleThreeTwoTableau 0 = colSuperstandard (YoungDiagram.rectangle 3 2) := by
+    rectangleThreeTwoTableau 0 = colSuperstandard (YoungDiagram.rect 3 2) := by
   ext ⟨⟨i, j⟩, hij⟩
-  obtain ⟨hi, hj⟩ := YoungDiagram.mem_rectangle_iff.mp ((YoungDiagram.mem_cells _).mp hij)
+  obtain ⟨hi, hj⟩ := YoungDiagram.mem_rect.mp ((YoungDiagram.mem_cells _).mp hij)
   have hlhs : ((rectangleThreeTwoTableau 0).toTableau ⟨(i, j), hij⟩).val =
       (fun32 0 ⟨i, hi⟩ ⟨j, hj⟩).val :=
     rectTableau_toTableau_apply (fun32 0) (fun32_inj 0) (fun32_row 0) (fun32_col 0)
       ⟨i, hi⟩ ⟨j, hj⟩ hij
   rw [← toTableau_apply, hlhs]
   simp only [colSuperstandard_apply_val, Prod.swap_prod_mk, YoungDiagram.readingIndex_def,
-    YoungDiagram.rowLen_transpose, YoungDiagram.colLen_rectangle, YoungDiagram.detColProfile_def]
+    YoungDiagram.rowLen_transpose, YoungDiagram.colLen_rect]
   have hcheck : ∀ (a : Fin 3) (b : Fin 2), (fun32 0 a b).val =
-      (∑ x ∈ Finset.range b.1, if x < 2 then 3 else 0) + a.1 := by decide
+      (∑ x ∈ Finset.range b.val, if x < 2 then 3 else 0) + a.val := by decide
   exact hcheck ⟨i, hi⟩ ⟨j, hj⟩
 
 private theorem fun32_rel_1 : ∀ (i : Fin 3) (j : Fin 2),
@@ -1015,22 +1019,22 @@ private theorem fun32_rel_4 : ∀ (i : Fin 3) (j : Fin 2),
   decide
 
 private theorem fayersSign_three_two (k : Fin 5) :
-    fayersSign (YoungDiagram.rectangle 3 2) (rectangleThreeTwoTableau k).toTableau =
+    fayersSign (YoungDiagram.rect 3 2) (rectangleThreeTwoTableau k).toTableau =
       match k with | 0 => 1 | 1 => -1 | 2 => 1 | 3 => 1 | 4 => -1 := by
   have hrel (k₀ : Fin 5) (τ : Equiv.Perm (Fin 6))
       (h : ∀ (i : Fin 3) (j : Fin 2), τ (fun32 0 i j) = fun32 k₀ i j) :
-      relabel (fin32Equiv.permCongr τ) (colSuperstandard (YoungDiagram.rectangle 3 2)).toTableau =
+      relabel (fin32Equiv.permCongr τ) (colSuperstandard (YoungDiagram.rect 3 2)).toTableau =
         (rectangleThreeTwoTableau k₀).toTableau := by
     rw [← congrArg StandardYoungTableau.toTableau rectangleThreeTwoTableau_zero_eq]
     ext ⟨⟨a, b⟩, hab⟩
-    obtain ⟨ha, hb⟩ := YoungDiagram.mem_rectangle_iff.mp ((YoungDiagram.mem_cells _).mp hab)
+    obtain ⟨ha, hb⟩ := YoungDiagram.mem_rect.mp ((YoungDiagram.mem_cells _).mp hab)
     simp only [relabel_apply, Equiv.permCongr_apply, fin32Equiv, finCongr_symm, finCongr_apply,
       Fin.val_cast]
     have h0_val : ((rectangleThreeTwoTableau 0).toTableau ⟨(a, b), hab⟩).val =
         (fun32 0 ⟨a, ha⟩ ⟨b, hb⟩).val :=
       rectTableau_toTableau_apply (fun32 0) (fun32_inj 0) (fun32_row 0) (fun32_col 0)
         ⟨a, ha⟩ ⟨b, hb⟩ hab
-    have h0 : Fin.cast (YoungDiagram.card_rectangle 3 2)
+    have h0 : Fin.cast (YoungDiagram.card_rect 3 2)
         ((rectangleThreeTwoTableau 0).toTableau ⟨(a, b), hab⟩) = fun32 0 ⟨a, ha⟩ ⟨b, hb⟩ :=
       Fin.ext h0_val
     have hk : ((rectangleThreeTwoTableau k₀).toTableau ⟨(a, b), hab⟩).val =
@@ -1045,17 +1049,17 @@ private theorem fayersSign_three_two (k : Fin 5) :
     simp [rectangleThreeTwoTableau_zero_eq]
   · change fayersSign _ (rectangleThreeTwoTableau 1).toTableau = -1
     exact (fayersSign_relabel_eq (fin32Equiv.permCongr (Equiv.swap 2 3)) _
-      (hrel 1 _ fun32_rel_1)).trans (by simp [Equiv.Perm.sign_permCongr])
+      (hrel 1 _ fun32_rel_1)).trans (by simp)
   · change fayersSign _ (rectangleThreeTwoTableau 2).toTableau = 1
     exact (fayersSign_relabel_eq (fin32Equiv.permCongr (Equiv.swap 2 3 * Equiv.swap 2 4)) _
-      (hrel 2 _ fun32_rel_2)).trans (by simp [Equiv.Perm.sign_permCongr])
+      (hrel 2 _ fun32_rel_2)).trans (by simp)
   · change fayersSign _ (rectangleThreeTwoTableau 3).toTableau = 1
     exact (fayersSign_relabel_eq (fin32Equiv.permCongr (Equiv.swap 1 2 * Equiv.swap 2 3)) _
-      (hrel 3 _ fun32_rel_3)).trans (by simp [Equiv.Perm.sign_permCongr])
+      (hrel 3 _ fun32_rel_3)).trans (by simp)
   · change fayersSign _ (rectangleThreeTwoTableau 4).toTableau = -1
     exact (fayersSign_relabel_eq
       (fin32Equiv.permCongr (Equiv.swap 1 2 * Equiv.swap 2 4 * Equiv.swap 4 3)) _
-      (hrel 4 _ fun32_rel_4)).trans (by simp [Equiv.Perm.sign_permCongr])
+      (hrel 4 _ fun32_rel_4)).trans (by simp)
 
 private theorem fun32_key_inj : ∀ a b : Fin 5,
     (fun32 a 0 1).val = (fun32 b 0 1).val →
@@ -1065,18 +1069,18 @@ private theorem fun32_key_inj : ∀ a b : Fin 5,
 
 /-- Explicit enumeration of all five standard Young tableaux of shape $(2, 2, 2)$. -/
 noncomputable def rectangleThreeTwoTableauEquiv :
-    Fin 5 ≃ StandardYoungTableau (YoungDiagram.rectangle 3 2) := by
+    Fin 5 ≃ StandardYoungTableau (YoungDiagram.rect 3 2) := by
   have hinj : Function.Injective rectangleThreeTwoTableau := fun a b hab ↦ by
     have hcell (i : Fin 3) (j : Fin 2) : (fun32 a i j).val = (fun32 b i j).val := by
-      have hm : (i.1, j.1) ∈ (YoungDiagram.rectangle 3 2).cells :=
-        (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_rectangle_iff.mpr ⟨i.2, j.2⟩)
+      have hm : (i.val, j.val) ∈ (YoungDiagram.rect 3 2).cells :=
+        (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_rect.mpr ⟨i.isLt, j.isLt⟩)
       have ha := rectTableau_toTableau_apply (fun32 a) (fun32_inj a) (fun32_row a) (fun32_col a)
         i j hm
       have hb := rectTableau_toTableau_apply (fun32 b) (fun32_inj b) (fun32_row b) (fun32_col b)
         i j hm
-      exact ha.symm.trans ((congrArg (fun t ↦ (t ⟨(i.1, j.1), hm⟩).val) hab).trans hb)
+      exact ha.symm.trans ((congrArg (fun t ↦ (t ⟨(i.val, j.val), hm⟩).val) hab).trans hb)
     exact fun32_key_inj a b (hcell 0 1) (hcell 1 0) (hcell 2 0)
-  have hcard : Fintype.card (StandardYoungTableau (YoungDiagram.rectangle 3 2)) = 5 :=
+  have hcard : Fintype.card (StandardYoungTableau (YoungDiagram.rect 3 2)) = 5 :=
     standardCount_rectangle_of_hook (c := 5) (H := 144) (by decide) (by decide) (by decide)
   exact Equiv.ofBijective rectangleThreeTwoTableau
     ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, by simp [hcard]⟩)
@@ -1090,7 +1094,7 @@ private theorem fayersNumber_three_two_eq_zero_of {i j : Fin 5}
     (r : Fin 3) (cx cy : Fin 2) (c : Fin 2) (rx ry : Fin 3)
     (hxy : fun32 j r cx ≠ fun32 j r cy)
     (hx : fun32 j r cx = fun32 i rx c) (hy : fun32 j r cy = fun32 i ry c) :
-    fayersNumber (YoungDiagram.rectangle 3 2)
+    fayersNumber (YoungDiagram.rect 3 2)
       (rectangleThreeTwoTableau i) (rectangleThreeTwoTableau j).transpose = 0 := by
   refine fayersNumber_eq_zero_of_labels (x := fin32Equiv (fun32 j r cx))
     (y := fin32Equiv (fun32 j r cy)) (fin32Equiv.injective.ne hxy) ?_ ?_
@@ -1118,12 +1122,12 @@ private theorem wit32_spec (i j : Fin 5) (hne : i ≠ j) (h40 : ¬ (i = 4 ∧ j 
 
 /-- Off-diagonal nonvanishing Fayers number $[\alpha_5, \alpha_1^t] = -1$ for shape $(2, 2, 2)$. -/
 theorem fayersNumber_three_two_last_first :
-    fayersNumber (YoungDiagram.rectangle 3 2)
+    fayersNumber (YoungDiagram.rect 3 2)
       (rectangleThreeTwoTableau 4) (rectangleThreeTwoTableau 0).transpose = -1 := by
-  let σ : Equiv.Perm (Fin (YoungDiagram.rectangle 3 2).card) :=
+  let σ : Equiv.Perm (Fin (YoungDiagram.rect 3 2).card) :=
     fin32Equiv.permCongr (Equiv.swap 1 4)
-  let γ : YoungTableau (YoungDiagram.rectangle 3 2) :=
-    relabel σ (colSuperstandard (YoungDiagram.rectangle 3 2)).toTableau
+  let γ : YoungTableau (YoungDiagram.rect 3 2) :=
+    relabel σ (colSuperstandard (YoungDiagram.rect 3 2)).toTableau
   have hγ₀ : relabel σ (rectangleThreeTwoTableau 0).toTableau = γ := by
     rw [congrArg StandardYoungTableau.toTableau rectangleThreeTwoTableau_zero_eq]
   have hrow_k : ∀ k : Fin 6, rowIndex γ (fin32Equiv k) =
@@ -1150,7 +1154,7 @@ theorem fayersNumber_three_two_last_first :
       | (rw [colIndex_rectTableau 0 1 rfl, colIndex_rectTableau 1 1 rfl])
       | (rw [colIndex_rectTableau 1 0 rfl, colIndex_rectTableau 2 0 rfl])
       | (rw [colIndex_rectTableau 2 1 rfl, colIndex_rectTableau 2 1 rfl])
-  have hγrow : ∀ x, rowIndex γ x = rowIndex ((transposeEquiv (YoungDiagram.rectangle 3 2)).symm
+  have hγrow : ∀ x, rowIndex γ x = rowIndex ((transposeEquiv (YoungDiagram.rect 3 2)).symm
       (rectangleThreeTwoTableau 0).transpose).toTableau x := fun x ↦ by
     obtain ⟨k, rfl⟩ := fin32Equiv.surjective x
     rw [← transposeEquiv_apply, Equiv.symm_apply_apply]
@@ -1159,7 +1163,7 @@ theorem fayersNumber_three_two_last_first :
     obtain ⟨k, rfl⟩ := fin32Equiv.surjective x
     exact hcol_k k
   have hnot : ¬ RowMeetsColumnTwice
-      ((transposeEquiv (YoungDiagram.rectangle 3 2)).symm
+      ((transposeEquiv (YoungDiagram.rect 3 2)).symm
         (rectangleThreeTwoTableau 0).transpose).toTableau
       (rectangleThreeTwoTableau 4).toTableau := by
     rw [YoungTableau.rowMeetsColumnTwice_def]
@@ -1175,14 +1179,14 @@ theorem fayersNumber_three_two_last_first :
 
 /-- Opposite corner Fayers number $[\alpha_1, \alpha_5^t] = 0$ for shape $(2, 2, 2)$. -/
 theorem fayersNumber_three_two_first_last :
-    fayersNumber (YoungDiagram.rectangle 3 2)
+    fayersNumber (YoungDiagram.rect 3 2)
       (rectangleThreeTwoTableau 0) (rectangleThreeTwoTableau 4).transpose = 0 :=
   have hw := wit32_spec 0 4 (by decide) (by decide)
   fayersNumber_three_two_eq_zero_of _ _ _ _ _ _ hw.1 hw.2.1 hw.2.2
 
 /-- Explicit entries of $(\mathcal{E} F \mathcal{E})_{(2,2,2)}$ in decreasing row-index order. -/
 theorem fayersSignedMatrix_three_two (i j : Fin 5) :
-    fayersSignedMatrix (YoungDiagram.rectangle 3 2)
+    fayersSignedMatrix (YoungDiagram.rect 3 2)
         (rectangleThreeTwoTableau i) (rectangleThreeTwoTableau j).transpose =
       match i, j with
       | 0, 0 => 1
@@ -1198,8 +1202,8 @@ theorem fayersSignedMatrix_three_two (i j : Fin 5) :
     interval_cases i <;> simp [fayersSign_three_two]
   · by_cases h40 : i = 4 ∧ j = 0
     · rcases h40 with ⟨rfl, rfl⟩
-      simp [fayersSignedMatrix_apply, fayersNumber_three_two_last_first, fayersSign_three_two 4,
-        fayersSign_three_two 0]
+      simp [fayersSignedMatrix_apply, fayersSign_three_two 4, fayersSign_three_two 0,
+        fayersNumber_three_two_last_first]
     · have hw := wit32_spec i j hij h40
       have hzero := fayersNumber_three_two_eq_zero_of _ _ _ _ _ _ hw.1 hw.2.1 hw.2.2
       simp only [fayersSignedMatrix_apply, hzero, mul_zero, zero_mul]
@@ -1209,7 +1213,7 @@ theorem fayersSignedMatrix_three_two (i j : Fin 5) :
 /-- Explicit values of $\Phi_{(2, 2, 2)}$ in decreasing row-index order:
 $\mathrm{diag}(1, -1, 1, 1, -1)$ plus $(\Phi_{(2,2,2)})_{\alpha_1, \alpha_5^t} = 1$. -/
 theorem fayersPhi_three_two (i j : Fin 5) :
-    fayersPhi (YoungDiagram.rectangle 3 2)
+    fayersPhi (YoungDiagram.rect 3 2)
         (rectangleThreeTwoTableau i) (rectangleThreeTwoTableau j).transpose =
       match i, j with
       | 0, 0 => 1

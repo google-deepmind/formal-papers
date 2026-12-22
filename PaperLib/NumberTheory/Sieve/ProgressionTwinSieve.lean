@@ -30,6 +30,11 @@ Selberg upper bounds across moduli $q \ge 1$ and prime moduli $p \le \sqrt{x} / 
   `Nat.exists_twinPrimesModCount_prime_le`: unconditional Selberg $g = 2$ upper bounds for
   $\Pi_2(x; q, a)$ and uniform bounds for primes $p \le \sqrt{x} / (\log x)^B$ under standard Lean
   axioms.
+
+## References
+
+* Benoit Cloitre, *Primes in LCM recurrences*, arXiv:2510.18891 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

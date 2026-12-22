@@ -27,6 +27,11 @@ Poisson point processes on arbitrary measurable spaces `(X, 𝒳)` under standar
 - `ProbabilityTheory.covariance_poissonLaw_nonneg_of_monotone`, `isAssociated_id_poissonLaw`,
   `isAssociated_of_isPoissonRandomMeasure`, `isPosAssociated_comp_of_isPoissonRandomMeasure`,
   `exists_strict_fkg_poissonLaw_witness`, `exists_non_monotone_neg_corr_poissonLaw_witness`.
+
+## References
+
+* Chiranjib Mukherjee, Konstantin Recke, *Coarse embeddability, $L^1$-compression and
+  Percolations on General Graphs*, arXiv:2406.04222 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +207,7 @@ private lemma cov_poissonLaw_nonneg_of_isFiniteMeasure_of_bdd (μ : Measure X) [
         (measure_lt_top μ Set.univ)⟩
     let Qm : Measure (Fin m → Measure X) := Measure.pi fun _ : Fin m ↦ μm.poissonLaw
     have h_indep : iIndepFun (fun (i : (Finset.univ : Finset (Fin m)))
-        (ξ : Fin m → Measure X) ↦ ξ i.1) Qm :=
+        (ξ : Fin m → Measure X) ↦ ξ i.val) Qm :=
       (iIndepFun_pi fun _ : Fin m ↦ measurable_id.aemeasurable).precomp Subtype.val_injective
     have h_coord : ∀ i ∈ (Finset.univ : Finset (Fin m)),
         TauCeti.Probability.IsPoissonRandomMeasure Qm (fun ξ : Fin m → Measure X ↦ ξ i) μm :=
@@ -358,7 +363,7 @@ private lemma cov_poissonLaw_nonneg_of_bdd (Λ : Measure X) [SigmaFinite Λ] {M 
         change MeasurableSpace.comap (πn m) MeasurableSpace.pi ≤
           MeasurableSpace.comap (πn n) MeasurableSpace.pi
         rw [show πn m = (fun (x : Fin n → Measure X) (i : Fin m) ↦
-          x ⟨i.1, lt_of_lt_of_le i.2 hmn⟩) ∘ πn n from rfl, ← MeasurableSpace.comap_comp]
+          x ⟨i.val, lt_of_lt_of_le i.isLt hmn⟩) ∘ πn n from rfl, ← MeasurableSpace.comap_comp]
         exact MeasurableSpace.comap_mono (Measurable.of_eval fun _ ↦ measurable_pi_apply _).comap_le
       le' := fun n ↦ (Measurable.of_eval fun i : Fin n ↦ measurable_pi_apply (i : ℕ)).comap_le }
   have hsup_eq : (⨆ n, ℱ n) = MeasurableSpace.pi :=

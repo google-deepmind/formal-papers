@@ -24,6 +24,11 @@ nonempty perfect Polish space admits a non-meager subset of cardinality `Cardina
   `Cardinal.lift.{u, 0} Cardinal.nonMeager`.
 
 All results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Damian Sobota, *A small remark on small-dimensional normed barrelled spaces*, arXiv:2511.13355
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,13 +208,13 @@ private lemma exists_disjoint_closedBall_dense_cover {X : Type u} [MetricSpace X
       idx_min := fun i ↦ i.elim0
       idx_strictMono := fun i ↦ i.elim0 }
   let step : (n : ℕ) → PartialBallCover d U ε n :=
-    Nat.rec base (fun _ P ↦ (extendPartialBallCover hd hUo hε P).1)
+    Nat.rec base (fun _ P ↦ (extendPartialBallCover hd hUo hε P).val)
   have hstep_idx : ∀ (n : ℕ) (i : Fin n),
       (step (n + 1)).idx i.castSucc = (step n).idx i :=
-    fun n i ↦ (extendPartialBallCover hd hUo hε (step n)).2.1 i
+    fun n i ↦ (extendPartialBallCover hd hUo hε (step n)).property.1 i
   have hstep_rad : ∀ (n : ℕ) (i : Fin n),
       (step (n + 1)).radius i.castSucc = (step n).radius i :=
-    fun n i ↦ (extendPartialBallCover hd hUo hε (step n)).2.2 i
+    fun n i ↦ (extendPartialBallCover hd hUo hε (step n)).property.2 i
   have hstep_idx_le : ∀ {m n : ℕ} (hmn : m ≤ n) (i : Fin m),
       (step n).idx (Fin.castLE hmn i) = (step m).idx i := by
     intro m n hmn
@@ -262,7 +267,7 @@ private lemma exists_disjoint_closedBall_dense_cover {X : Type u} [MetricSpace X
         Nat.lt_of_lt_of_le (Nat.lt_succ_self m) (hidx_strictMono.id_le (m + 1))
       obtain ⟨j, -, hj⟩ := (step (m + 2)).idx_min (Fin.last (m + 1)) m hm_lt hdmU
       rw [hidx_eq j.isLt, hrad_eq j.isLt] at hj
-      exact closure_mono (subset_iUnion (fun k ↦ Metric.ball (c k) (r k)) j.1) hj
+      exact closure_mono (subset_iUnion (fun k ↦ Metric.ball (c k) (r k)) j.val) hj
     intro x hxU
     rw [mem_closure_iff]
     intro W hWo hxW
@@ -354,11 +359,11 @@ private theorem exists_dense_isGDelta_homeomorph_baire_of_completeMetric (X : Ty
         rw [h]; exact dense_univ
       diam_bound := fun _ h ↦ (Nat.lt_irrefl 0 h).elim }
   let lusin : (n : ℕ) → LusinLevel (X := X) n :=
-    Nat.rec base (fun n prev ↦ (lusinStep n prev).1)
+    Nat.rec base (fun n prev ↦ (lusinStep n prev).val)
   have hclosure_sub : ∀ (n : ℕ) (t : Fin (n + 1) → ℕ),
       closure ((lusin (n + 1)).set t) ⊆ (lusin n).set (Fin.init t) :=
-    fun n t ↦ (lusinStep n (lusin n)).2 t
-  let res : (ℕ → ℕ) → (n : ℕ) → Fin n → ℕ := fun α n i ↦ α i.1
+    fun n t ↦ (lusinStep n (lusin n)).property t
+  let res : (ℕ → ℕ) → (n : ℕ) → Fin n → ℕ := fun α n i ↦ α i.val
   have hres_init : ∀ (α : ℕ → ℕ) (n : ℕ), Fin.init (res α (n + 1)) = res α n := fun _ _ ↦ rfl
   have hmono : ∀ (α : ℕ → ℕ) {n m : ℕ}, n ≤ m →
       (lusin m).set (res α m) ⊆ (lusin n).set (res α n) := by
@@ -409,14 +414,14 @@ private theorem exists_dense_isGDelta_homeomorph_baire_of_completeMetric (X : Ty
     by_contra hne
     exact Set.disjoint_left.mp ((lusin n).pairwise_disjoint hne)
       (subset_closure hs) (subset_closure ht)
-  have hcode_ex : ∀ (x : G) (n : ℕ), ∃ s : Fin n → ℕ, x.1 ∈ (lusin n).set s :=
-    fun x n ↦ mem_iUnion.mp (mem_iInter.mp x.2 n)
+  have hcode_ex : ∀ (x : G) (n : ℕ), ∃ s : Fin n → ℕ, x.val ∈ (lusin n).set s :=
+    fun x n ↦ mem_iUnion.mp (mem_iInter.mp x.property n)
   let code : G → (n : ℕ) → Fin n → ℕ := fun x n ↦ Classical.choose (hcode_ex x n)
-  have hcode_mem : ∀ (x : G) (n : ℕ), x.1 ∈ (lusin n).set (code x n) :=
+  have hcode_mem : ∀ (x : G) (n : ℕ), x.val ∈ (lusin n).set (code x n) :=
     fun x n ↦ Classical.choose_spec (hcode_ex x n)
   have hcode_init : ∀ (x : G) (n : ℕ), Fin.init (code x (n + 1)) = code x n := by
     intro x n
-    have hx1 : x.1 ∈ (lusin n).set (Fin.init (code x (n + 1))) :=
+    have hx1 : x.val ∈ (lusin n).set (Fin.init (code x (n + 1))) :=
       hclosure_sub n (code x (n + 1)) (subset_closure (hcode_mem x (n + 1)))
     exact hunique hx1 (hcode_mem x n)
   let ψ : G → ℕ → ℕ := fun x n ↦ code x (n + 1) (Fin.last n)
@@ -428,7 +433,7 @@ private theorem exists_dense_isGDelta_homeomorph_baire_of_completeMetric (X : Ty
       rw [← Fin.snoc_init_self (code x (n + 1)), ← Fin.snoc_init_self (res (ψ x) (n + 1))]
       rw [hres_init, hcode_init, ih]
       rfl
-  have hψ_mem : ∀ (x : G) (n : ℕ), x.1 ∈ (lusin n).set (res (ψ x) n) :=
+  have hψ_mem : ∀ (x : G) (n : ℕ), x.val ∈ (lusin n).set (res (ψ x) n) :=
     fun x n ↦ hres_ψ x n ▸ hcode_mem x n
   let φG : (ℕ → ℕ) → G := fun α ↦ ⟨φ α, hφ_mem_G α⟩
   have hleft : Function.LeftInverse ψ φG := by
@@ -440,13 +445,13 @@ private theorem exists_dense_isGDelta_homeomorph_baire_of_completeMetric (X : Ty
   have hright : Function.RightInverse ψ φG := by
     intro x
     apply Subtype.ext
-    change φ (ψ x) = x.1
-    have hdist_le : ∀ n : ℕ, dist (φ (ψ x)) x.1 ≤ 2 * (1 / 2 : ℝ) ^ n := by
+    change φ (ψ x) = x.val
+    have hdist_le : ∀ n : ℕ, dist (φ (ψ x)) x.val ≤ 2 * (1 / 2 : ℝ) ^ n := by
       intro n
       have hd := (lusin (n + 1)).diam_bound (res (ψ x) (n + 1)) (Nat.succ_pos n)
         _ (hφ_mem (ψ x) (n + 1)) _ (hψ_mem x (n + 1))
       simpa using hd
-    have hdist_zero : dist (φ (ψ x)) x.1 = 0 := by
+    have hdist_zero : dist (φ (ψ x)) x.val = 0 := by
       refine le_antisymm ?_ dist_nonneg
       by_contra hpos
       push Not at hpos
@@ -460,9 +465,9 @@ private theorem exists_dense_isGDelta_homeomorph_baire_of_completeMetric (X : Ty
     rw [Metric.continuousAt_iff']
     intro ε hε
     obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (half_pos hε) (by norm_num : (1 / 2 : ℝ) < 1)
-    let W : Set (ℕ → ℕ) := ⋂ i : Fin (n + 1), (fun p : ℕ → ℕ ↦ p i.1) ⁻¹' {α i.1}
+    let W : Set (ℕ → ℕ) := ⋂ i : Fin (n + 1), (fun p : ℕ → ℕ ↦ p i.val) ⁻¹' {α i.val}
     have hWo : IsOpen W := isOpen_iInter_of_finite fun i ↦
-      (isOpen_discrete ({α i.1} : Set ℕ)).preimage (continuous_apply i.1)
+      (isOpen_discrete ({α i.val} : Set ℕ)).preimage (continuous_apply i.val)
     have hαW : α ∈ W := mem_iInter.mpr fun _ ↦ rfl
     refine Filter.mem_of_superset (hWo.mem_nhds hαW) fun β hβ ↦ ?_
     have hres_eq : res β (n + 1) = res α (n + 1) := by
@@ -480,7 +485,7 @@ private theorem exists_dense_isGDelta_homeomorph_baire_of_completeMetric (X : Ty
     intro x₀ hx₀
     let s : Fin (k + 1) → ℕ := res (ψ x₀) (k + 1)
     let U : Set G := ((↑) : G → X) ⁻¹' (lusin (k + 1)).set s
-    have hUo : IsOpen U := ((lusin (k + 1)).isOpen s).preimage continuous_subtype_val
+    have hUo : IsOpen U := ((lusin (k + 1)).isOpen s).preimage continuous_subtypeVal
     have hx₀U : x₀ ∈ U := hψ_mem x₀ (k + 1)
     refine Filter.mem_of_superset (hUo.mem_nhds hx₀U) fun x hx ↦ ?_
     have heq : res (ψ x) (k + 1) = s := hunique (hψ_mem x (k + 1)) hx
@@ -509,7 +514,7 @@ private lemma isNowhereDense_preimage_subtype_val_of_dense {X : Type u} [Topolog
   intro y hy
   obtain ⟨W, hWo, hWU⟩ :=
     isOpen_induced_iff.mp (isOpen_interior (s := closure (((↑) : Y → X) ⁻¹' F)))
-  have hyW : y.1 ∈ W := by
+  have hyW : y.val ∈ W := by
     change y ∈ ((↑) : Y → X) ⁻¹' W
     rw [hWU]
     exact hy
@@ -520,7 +525,7 @@ private lemma isNowhereDense_preimage_subtype_val_of_dense {X : Type u} [Topolog
       rw [← hWU]
       exact hxW
     have hmem : x ∈ closure (((↑) : Y → X) '' (((↑) : Y → X) ⁻¹' F)) :=
-      image_closure_subset_closure_image continuous_subtype_val ⟨⟨x, hxY⟩, hxcl, rfl⟩
+      image_closure_subset_closure_image continuous_subtypeVal ⟨⟨x, hxY⟩, hxcl, rfl⟩
     exact closure_mono (image_preimage_subset _ _) hmem
   have hWcl : W ⊆ closure F := by
     have hsub : W ⊆ closure (W ∩ Y) := by

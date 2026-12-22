@@ -37,6 +37,11 @@ uniformly bounded-below portfolio value processes `(Π_{0, n}^{V, H})_{n ≥ 0}`
   `PaperLib.ProbabilityTheory.Superhedging.bounded_below_portfolio_ae_converges`: `Ī`-a.e. pointwise
   convergence in `ℝ` of nonnegative and uniformly bounded-below non-anticipative portfolio wealth
   processes.
+
+## References
+
+* C. Bender, S. E. Ferrando, K. Gajewski, A. L. Gonzalez, *Superhedging Supermartingales*,
+  arXiv:2312.14445 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

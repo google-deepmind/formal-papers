@@ -8,16 +8,13 @@ public import PaperLib.AlgebraicGeometry.AbelianVariety.CurveDivisor
 public import PaperLib.AlgebraicGeometry.Picard.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.CohomologyAndBaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Finite
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat
 
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
-import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
-import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
-import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Evaluation Maps Along a Section, Openness of Bijectivity, and Gluing
@@ -74,7 +71,7 @@ lemma top_le_preimage_top {Y X : Scheme.{u}} (g : Y ⟶ X) :
     (⊤ : Y.Opens) ≤ g ⁻¹ᵁ (⊤ : X.Opens) := fun _ _ ↦ trivial
 
 private lemma top_le_ι_preimage {X : Scheme.{u}} (U : X.Opens) :
-    (⊤ : U.toScheme.Opens) ≤ U.ι ⁻¹ᵁ U := fun x _ ↦ x.2
+    (⊤ : U.toScheme.Opens) ≤ U.ι ⁻¹ᵁ U := fun x _ ↦ x.property
 
 /-- Evaluate a global section of `g^* T` along `σ_X : Spec R ⟶ X` using
 `τ : σ^* T ≅ 𝒪_B`. -/
@@ -219,8 +216,7 @@ theorem evalSection_notMem_iff_mem_nonvanishingLocus
       (q : Spec R) ∈ (⊤ : (Spec R).Opens) ⊓ σ_X ⁻¹ᵁ M.nonvanishingLocus s := by
     rw [top_inf_eq]
     rfl
-  rw [h1, ← Scheme.Modules.nonvanishingLocus_pullbackSectionsLE σ_X M ⊤ ⊤
-      (top_le_preimage_top σ_X) s,
+  rw [h1, ← Scheme.Hom.nonvanishingLocus_pullbackSectionsLE σ_X (top_le_preimage_top σ_X) s,
     ← Scheme.Modules.nonvanishingLocus_hom_app (evalIso τ f g σ_X hσ)]
   have hunit := Scheme.Modules.nonvanishingLocus_unit (X := Spec R) (U := ⊤) r0
   change evalSection τ f g σ_X hσ s ∉ q.asIdeal ↔
@@ -425,71 +421,7 @@ theorem evalCohomology_cohomologyBaseChange
       f g σ_X hσ f' g' σ_X' hσ' h hhg hφf hσh _
   | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
 
-/-! ### Section 2: Flatness of sections and finiteness of cohomology on curve families -/
-
-/-- On a flat `Spec R`-scheme `X`, any invertible sheaf has flat sections over every affine open. -/
-theorem flat_sections_of_flat_of_isInvertible
-    {R : Type u} [CommRing R] {X : Scheme.{u}} [Scheme.Over X (Spec (.of R))]
-    [Flat (X ↘ Spec (.of R))] (M : X.Modules)
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
-    {U : X.Opens} (hU : IsAffineOpen U) :
-    Module.Flat R (((sectionsBasePresheafFunctor R).obj M).obj (op U)) := by
-  have : M.IsQuasicoherent := by
-    have : TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf) M := inferInstance
-    let F : _root_.SheafOfModules X.ringCatSheaf := M
-    exact inferInstanceAs F.IsQuasicoherent
-  have hflat_stalk : ∀ x : U, Module.Flat R (M.presheaf.stalk x) := fun x ↦ by
-    let π := X ↘ Spec (.of R)
-    let q : PrimeSpectrum R := π x.1
-    have : q.asIdeal.IsPrime := q.isPrime
-    have hflat_π : (π.stalkMap x.1).hom.Flat := Flat.stalkMap π x.1
-    -- `𝒪_{Spec R, q} ≅ R_q` is flat over `R`.
-    let e_q : (Spec (.of R)).presheaf.stalk q ≃+* Localization.AtPrime q.asIdeal :=
-      (Spec.stalkIso (.of R) q).commRingCatIsoToRingEquiv
-    let α_q : R →+* (Spec (.of R)).presheaf.stalk q :=
-      ((Spec (.of R)).presheaf.germ ⊤ q trivial).hom.comp (Scheme.ΓSpecIso (.of R)).inv.hom
-    have hcomp_q : e_q.toRingHom.comp α_q = algebraMap R (Localization.AtPrime q.asIdeal) := by
-      ext r
-      change (Spec.stalkIso (.of R) q).hom.hom
-          ((Spec (.of R)).presheaf.germ ⊤ q trivial ((Scheme.ΓSpecIso (.of R)).inv r)) = _
-      have h2 := congrArg
-        (fun φ : Γ(Spec (.of R), ⊤) ⟶ CommRingCat.of (Localization.AtPrime q.asIdeal) ↦
-          φ.hom ((Scheme.ΓSpecIso (.of R)).inv r))
-        (Spec.germ_stalkMapIso_hom (R := .of R) q)
-      have hinv : (Scheme.ΓSpecIso (.of R)).hom ((Scheme.ΓSpecIso (.of R)).inv r) = r :=
-        congrArg (fun ψ : CommRingCat.of R ⟶ CommRingCat.of R ↦ ψ.hom r)
-          (Scheme.ΓSpecIso (.of R)).inv_hom_id
-      simpa only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom, hinv] using h2
-    let : Algebra R ((Spec (.of R)).presheaf.stalk q) := α_q.toAlgebra
-    let : Algebra ((Spec (.of R)).presheaf.stalk q) (X.presheaf.stalk x.1) :=
-      (π.stalkMap x.1).hom.toAlgebra
-    have : Module.Flat ((Spec (.of R)).presheaf.stalk q) (X.presheaf.stalk x.1) := hflat_π
-    have hflat_R_q : Module.Flat R ((Spec (.of R)).presheaf.stalk q) := by
-      have : Module.Flat R (Localization.AtPrime q.asIdeal) :=
-        IsLocalization.flat (Localization.AtPrime q.asIdeal) q.asIdeal.primeCompl
-      let eLin : (Spec (.of R)).presheaf.stalk q ≃ₗ[R] Localization.AtPrime q.asIdeal :=
-        { toFun := e_q
-          invFun := e_q.symm
-          left_inv := e_q.left_inv
-          right_inv := e_q.right_inv
-          map_add' := e_q.map_add
-          map_smul' := fun r a ↦ by
-            simp only [RingHom.id_apply, Algebra.smul_def, map_mul]
-            congr 1
-            exact RingHom.congr_fun hcomp_q r }
-      exact Module.Flat.of_linearEquiv eLin
-    have : IsScalarTower R ((Spec (.of R)).presheaf.stalk q) (X.presheaf.stalk x.1) := by
-      refine IsScalarTower.of_algebraMap_eq fun r ↦ ?_
-      change X.baseRingToStalk R x.1 r = (π.stalkMap x.1).hom (α_q r)
-      rw [Scheme.baseRingToStalk_apply, Scheme.Modules.baseRingToGlobalSections_apply]
-      exact (π.germ_stalkMap_apply ⊤ x.1 trivial ((Scheme.ΓSpecIso (.of R)).inv r)).symm
-    have hflat_R_Ox : Module.Flat R (X.presheaf.stalk x.1) :=
-      Module.Flat.trans R ((Spec (.of R)).presheaf.stalk q) (X.presheaf.stalk x.1)
-    have : Module.Free (X.presheaf.stalk x.1) (M.presheaf.stalk x.1) :=
-      Scheme.Modules.free_stalk_of_isInvertible M x.1
-    have : Module.Flat (X.presheaf.stalk x.1) (M.presheaf.stalk x.1) := Module.Flat.of_free
-    exact Module.Flat.trans R (X.presheaf.stalk x.1) (M.presheaf.stalk x.1)
-  exact Scheme.Modules.flat_sections_of_flat_stalk R M hU hflat_stalk
+/-! ### Section 2: Finiteness of cohomology on curve families -/
 
 /-- Given a finite morphism `ν : C ⟶ ℙ¹_Ω` and a base change `X = C ×_Ω Spec R`, `X` admits
 a two-affine cover `U, V` with affine intersection `U ⊓ V`, and when `R` is Noetherian every
@@ -624,7 +556,7 @@ private lemma exists_residueField_iso_localization_away
   let γ_κ : κ₁ →+* κ :=
     Ideal.Quotient.lift (IsLocalRing.maximalIdeal (Localization.AtPrime p₁.asIdeal))
       (IsLocalization.lift (M := p₁.asIdeal.primeCompl) (g := α₁κ) fun s ↦
-        isUnit_iff_ne_zero.mpr s.2)
+        isUnit_iff_ne_zero.mpr s.property)
       (fun a ha ↦ by
         obtain ⟨⟨r₁, s⟩, ha_eq⟩ := IsLocalization.surj p₁.asIdeal.primeCompl a
         have hr₁ : r₁ ∈ p₁.asIdeal := by
@@ -634,32 +566,32 @@ private lemma exists_residueField_iso_localization_away
           rw [← ha_eq] at hu'
           exact IsLocalRing.notMem_maximalIdeal.mpr (isUnit_of_mul_isUnit_left hu') ha
         have h1 := congrArg (IsLocalization.lift (M := p₁.asIdeal.primeCompl) (g := α₁κ)
-          fun t ↦ isUnit_iff_ne_zero.mpr t.2) ha_eq
+          fun t ↦ isUnit_iff_ne_zero.mpr t.property) ha_eq
         rw [map_mul, IsLocalization.lift_eq, IsLocalization.lift_eq, hα₁κ_ker r₁ hr₁] at h1
-        exact (mul_eq_zero.mp h1).resolve_right s.2)
+        exact (mul_eq_zero.mp h1).resolve_right s.property)
   have hγ_comp : ∀ r₁ : R₁, γ_κ (algebraMap R₁ κ₁ r₁) = α₁κ r₁ := fun r₁ ↦
     IsLocalization.lift_eq _ r₁
   have hγ_surj : Function.Surjective γ_κ := by
     intro y
     obtain ⟨z, rfl⟩ := IsLocalRing.residue_surjective y
     obtain ⟨⟨r, t⟩, hz⟩ := IsLocalization.surj p.asIdeal.primeCompl z
-    have ht_not : algebraMap R R₁ t.1 ∉ p₁.asIdeal := by
+    have ht_not : algebraMap R R₁ t.val ∉ p₁.asIdeal := by
       intro hmem
-      have h0 : algebraMap R κ t.1 = 0 := by
+      have h0 : algebraMap R κ t.val = 0 := by
         rw [IsScalarTower.algebraMap_apply R R₁ κ]; exact hmem
-      exact t.2 (Ideal.algebraMap_residueField_eq_zero.mp h0)
-    let t₁ : p₁.asIdeal.primeCompl := ⟨algebraMap R R₁ t.1, ht_not⟩
+      exact t.property (Ideal.algebraMap_residueField_eq_zero.mp h0)
+    let t₁ : p₁.asIdeal.primeCompl := ⟨algebraMap R R₁ t.val, ht_not⟩
     let x₁ : Localization.AtPrime p₁.asIdeal :=
       IsLocalization.mk' (Localization.AtPrime p₁.asIdeal) (algebraMap R R₁ r) t₁
     refine ⟨IsLocalRing.residue (Localization.AtPrime p₁.asIdeal) x₁, ?_⟩
     have hx₁ : γ_κ (IsLocalRing.residue (Localization.AtPrime p₁.asIdeal) x₁) *
-        algebraMap R κ t.1 = algebraMap R κ r := by
+        algebraMap R κ t.val = algebraMap R κ r := by
       have hmul := IsLocalization.mk'_spec (Localization.AtPrime p₁.asIdeal)
         (algebraMap R R₁ r) t₁
       have h1 := congrArg (fun u ↦ γ_κ (IsLocalRing.residue _ u)) hmul
       rw [map_mul, map_mul] at h1
       change γ_κ (IsLocalRing.residue _ x₁) *
-          γ_κ (algebraMap R₁ κ₁ (algebraMap R R₁ t.1)) =
+          γ_κ (algebraMap R₁ κ₁ (algebraMap R R₁ t.val)) =
         γ_κ (algebraMap R₁ κ₁ (algebraMap R R₁ r)) at h1
       have hlift : ∀ x : R, α₁κ (algebraMap R R₁ x) = algebraMap R κ x :=
         IsLocalization.Away.lift_eq f₁ hu
@@ -671,12 +603,12 @@ private lemma exists_residueField_iso_localization_away
       rw [IsScalarTower.algebraMap_apply R (Localization.AtPrime p.asIdeal) p.asIdeal.ResidueField,
         IsLocalRing.ResidueField.algebraMap_eq]
     have hz_κ : IsLocalRing.residue (Localization.AtPrime p.asIdeal) z *
-        algebraMap R κ t.1 = algebraMap R κ r := by
+        algebraMap R κ t.val = algebraMap R κ r := by
       have h1 := congrArg (IsLocalRing.residue (Localization.AtPrime p.asIdeal)) hz
       rw [map_mul, hres_alg, hres_alg] at h1
       exact h1
-    have ht_ne : algebraMap R κ t.1 ≠ 0 :=
-      mt Ideal.algebraMap_residueField_eq_zero.mp t.2
+    have ht_ne : algebraMap R κ t.val ≠ 0 :=
+      mt Ideal.algebraMap_residueField_eq_zero.mp t.property
     exact mul_right_cancel₀ ht_ne (hx₁.trans hz_κ.symm)
   exact ⟨p₁, RingEquiv.ofBijective γ_κ ⟨γ_κ.injective, hγ_surj⟩, rfl, hγ_comp⟩
 
@@ -899,9 +831,11 @@ theorem exists_open_bijective_evalSection
   have : TR.IsQuasicoherent := ((InvertibleSheaf.pullback gR).obj T).isQuasicoherent_obj
   obtain ⟨⟨UR, VR, hUR, hVR, hInterR, hUVR⟩, hfinR⟩ :=
     two_affine_opens_and_finite_cohomology_of_baseChange ν HCR
-  have := flat_sections_of_flat_of_isInvertible (R := R) TR hUR
-  have := flat_sections_of_flat_of_isInvertible (R := R) TR hVR
-  have := flat_sections_of_flat_of_isInvertible (R := R) TR hInterR
+  have hTR_flf : Scheme.Modules.isFiniteLocallyFree PR TR :=
+    ((InvertibleSheaf.toFiniteLocallyFree PR).obj ((InvertibleSheaf.pullback gR).obj T)).property
+  have := Scheme.Modules.flat_sectionsBase_of_isAffineOpen R TR hTR_flf hUR
+  have := Scheme.Modules.flat_sectionsBase_of_isAffineOpen R TR hTR_flf hVR
+  have := Scheme.Modules.flat_sectionsBase_of_isAffineOpen R TR hTR_flf hInterR
   have := hfinR inferInstance TR 1
   -- Identify the fiber of `PR` at `p` with the fiber of `P` at `b`.
   let κ : Type u := p.asIdeal.ResidueField
@@ -1033,9 +967,11 @@ theorem exists_open_bijective_evalSection
   have : Flat (PR₁ ↘ Spec (.of R₁)) := MorphismProperty.of_isPullback HCR₁ inferInstance
   obtain ⟨⟨UR₁, VR₁, hUR₁, hVR₁, hInterR₁, hUVR₁⟩, hfinR₁⟩ :=
     two_affine_opens_and_finite_cohomology_of_baseChange ν HCR₁
-  have := flat_sections_of_flat_of_isInvertible (R := R₁) TR₁ hUR₁
-  have := flat_sections_of_flat_of_isInvertible (R := R₁) TR₁ hVR₁
-  have := flat_sections_of_flat_of_isInvertible (R := R₁) TR₁ hInterR₁
+  have hTR₁_flf : Scheme.Modules.isFiniteLocallyFree PR₁ TR₁ :=
+    ((InvertibleSheaf.toFiniteLocallyFree PR₁).obj ((InvertibleSheaf.pullback gR₁).obj T)).property
+  have := Scheme.Modules.flat_sectionsBase_of_isAffineOpen R₁ TR₁ hTR₁_flf hUR₁
+  have := Scheme.Modules.flat_sectionsBase_of_isAffineOpen R₁ TR₁ hTR₁_flf hVR₁
+  have := Scheme.Modules.flat_sectionsBase_of_isAffineOpen R₁ TR₁ hTR₁_flf hInterR₁
   have : Module.Finite R₁ (Cohomology TR₁ 0) := hfinR₁ inferInstance TR₁ 0
   -- Step 3: Lift `R → κ` to `R₁ → κ`, set `p₁ = ker(R₁ → κ)`, show `ev₁` bijective at `κ₁`.
   have hf₁_unit_κ : IsUnit (algebraMap R κ f₁) :=
@@ -1120,7 +1056,7 @@ theorem exists_open_bijective_evalSection
           have hbi : Function.Bijective
               (e_Pp.hom.cohomologyPullback ((Scheme.Modules.pullback gb).obj T.obj) 0) := by
             let e_kb : k_b ≃ₐ[k_b] κ :=
-              AlgEquiv.ofRingEquiv (f := eRing.commRingCatIsoToRingEquiv) fun _ ↦ rfl
+              AlgEquiv.ofCommutes eRing.commRingCatIsoToRingEquiv fun _ ↦ rfl
             let e_ten : Cohomology ((Scheme.Modules.pullback gb).obj T.obj) 0 ≃ₗ[k_b]
                 κ ⊗[k_b] Cohomology ((Scheme.Modules.pullback gb).obj T.obj) 0 :=
               (TensorProduct.lid k_b _).symm.trans
@@ -1142,7 +1078,7 @@ theorem exists_open_bijective_evalSection
             ext x
             rw [Function.comp_apply, Function.comp_apply, Scheme.Hom.pullbackSectionsLE_apply,
               e_Pp.hom.cohomologyZeroEquiv_cohomologyPullback]
-            exact TopCat.Presheaf.map_apply_eq_self _ _ _
+            exact Functor.map_apply_eq_self _ _ _
           have hcomp : Function.Bijective
               (e_Pp.hom.pullbackSectionsLE ((Scheme.Modules.pullback gb).obj T.obj) ⊤ ⊤
                 (top_le_preimage_top e_Pp.hom) ∘
@@ -1180,7 +1116,7 @@ theorem exists_open_bijective_evalSection
   -- Transport `hbij_κ` along `e_γ : κ₁ ≃+* κ` to `p₁.asIdeal.ResidueField`.
   have hbij_κ₁ : Function.Bijective (LinearMap.liftBaseChange κ₁
       ((Algebra.linearMap R₁ κ₁).comp ev₁)) := by
-    let e_alg : κ₁ ≃ₐ[R₁] κ := AlgEquiv.ofRingEquiv (f := e_γ) fun r₁ ↦ hγ_comp r₁
+    let e_alg : κ₁ ≃ₐ[R₁] κ := AlgEquiv.ofCommutes e_γ hγ_comp
     let e_mod : κ₁ ⊗[R₁] Cohomology TR₁ 0 ≃ₗ[R₁] κ ⊗[R₁] Cohomology TR₁ 0 :=
       TensorProduct.congr e_alg.toLinearEquiv (LinearEquiv.refl R₁ _)
     have hsq : ∀ z : κ₁ ⊗[R₁] Cohomology TR₁ 0,
@@ -1379,7 +1315,7 @@ theorem exists_globalSection_nonvanishing_along_section
       rw [Scheme.Hom.pullbackSectionsLE_comp_hom, Scheme.Hom.pullbackSectionsLE_congr]
       congr 1
       exact (Scheme.Hom.pullbackSectionsLE_map OP'.ι TY OP ⊤
-        (fun x _ ↦ Set.preimage_mono h x.2) (homOfLE (Set.preimage_mono h))
+        (fun x _ ↦ Set.preimage_mono h x.property) (homOfLE (Set.preimage_mono h))
         (top_le_ι_preimage OP') s).symm
     dsimp only [evOpen]
     rw [← hsec]
@@ -1467,7 +1403,7 @@ theorem exists_globalSection_nonvanishing_along_section
   change (liftSec (O y) (hO y)) q ∈
       ((Scheme.Modules.pullback OP.ι).obj TY).nonvanishingLocus
         (OP.ι.pullbackSectionsLE TY OP ⊤ (top_le_ι_preimage OP) (t_loc y)) at hmem1
-  rw [Scheme.Modules.nonvanishingLocus_pullbackSectionsLE, Opens.mem_inf] at hmem1
+  rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, Opens.mem_inf] at hmem1
   have hmem2 : OP.ι (liftSec (O y) (hO y) q) ∈ TY.nonvanishingLocus (t_loc y) := hmem1.2
   have hpt : OP.ι (liftSec (O y) (hO y) q) = σY y := by
     rw [← Scheme.Hom.comp_apply, hliftSec_ι, Scheme.Hom.comp_apply, hfq]

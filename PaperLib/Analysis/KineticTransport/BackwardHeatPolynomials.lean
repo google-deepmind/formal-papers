@@ -28,6 +28,11 @@ splitting witness `roots_heatPolyOp_neg_X_sub_C_sq`.
 - `KineticTransport.splits_heatPolyOp_neg`
 - `KineticTransport.not_splits_heatPolyOp_pos_X_sq`
 - `KineticTransport.roots_heatPolyOp_neg_X_sub_C_sq`
+
+## References
+
+* Huang Qian, Chen Yihong, Yong Wen-An, *Discrete-velocity-direction models of BGK-type with
+  minimum entropy: I. Basic idea*, arXiv:2206.00572 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +73,7 @@ private lemma splits_of_strictMono_roots {k : ℕ} {P : ℝ[X]} (hP0 : P ≠ 0)
     _ ≤ P.roots.card := Multiset.toFinset_card_le _
 
 private lemma prod_sub_sign_pos {k : ℕ} {r : Fin k → ℝ} (hr : StrictMono r) (i : Fin k) :
-    0 < (-1 : ℝ) ^ (k - 1 - i.1) * ∏ j ∈ Finset.univ.erase i, (r i - r j) := by
+    0 < (-1 : ℝ) ^ (k - 1 - i.val) * ∏ j ∈ Finset.univ.erase i, (r i - r j) := by
   classical
   have hpart : Finset.univ.erase i =
       (Finset.univ.filter (fun j : Fin k ↦ j < i)) ∪
@@ -85,15 +90,15 @@ private lemma prod_sub_sign_pos {k : ℕ} {r : Fin k → ℝ} (hr : StrictMono r
   rw [hpart, Finset.prod_union hdisj]
   have hpos1 : 0 < ∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ j < i), (r i - r j) :=
     Finset.prod_pos fun j hj ↦ sub_pos.mpr (hr (Finset.mem_filter.mp hj).2)
-  have hcard : (Finset.univ.filter (fun j : Fin k ↦ i < j)).card = k - 1 - i.1 := by
+  have hcard : (Finset.univ.filter (fun j : Fin k ↦ i < j)).card = k - 1 - i.val := by
     have hij : Finset.univ.filter (fun j : Fin k ↦ i < j) = Finset.Ioi i := by ext j; simp
     rw [hij, Fin.card_Ioi]
-  have hpos2 : 0 < (-1 : ℝ) ^ (k - 1 - i.1) *
+  have hpos2 : 0 < (-1 : ℝ) ^ (k - 1 - i.val) *
       ∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ i < j), (r i - r j) := by
     rw [← hcard, ← Finset.prod_const, ← Finset.prod_mul_distrib]
     exact Finset.prod_pos fun j hj ↦ by linarith [hr (Finset.mem_filter.mp hj).2]
   calc 0 < (∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ j < i), (r i - r j)) *
-        ((-1 : ℝ) ^ (k - 1 - i.1) *
+        ((-1 : ℝ) ^ (k - 1 - i.val) *
           ∏ j ∈ Finset.univ.filter (fun j : Fin k ↦ i < j), (r i - r j)) :=
         mul_pos hpos1 hpos2
     _ = _ := by ring
@@ -257,7 +262,7 @@ private lemma natDegree_logDerivNumer_le {k' : ℕ} (r : Fin (k' + 1) → ℝ)
 
 private lemma logDerivNumer_sign_pos {k' : ℕ} {r : Fin (k' + 1) → ℝ} (hr : StrictMono r)
     {m : Fin (k' + 1) → ℕ} (hm : ∀ i, 1 ≤ m i) (i : Fin (k' + 1)) :
-    0 < (-1 : ℝ) ^ (k' - i.1) * (logDerivNumer r m).eval (r i) := by
+    0 < (-1 : ℝ) ^ (k' - i.val) * (logDerivNumer r m).eval (r i) := by
   classical
   have hev : (logDerivNumer r m).eval (r i) =
       (m i : ℝ) * ∏ j ∈ Finset.univ.erase i, (r i - r j) := by
@@ -274,10 +279,10 @@ private lemma logDerivNumer_sign_pos {k' : ℕ} {r : Fin (k' + 1) → ℝ} (hr :
     · intro hi
       exact absurd (Finset.mem_univ i) hi
   have hpos := prod_sub_sign_pos hr i
-  change 0 < (-1 : ℝ) ^ (k' - i.1) * ∏ j ∈ Finset.univ.erase i, (r i - r j) at hpos
-  calc 0 < (m i : ℝ) * ((-1 : ℝ) ^ (k' - i.1) * ∏ j ∈ Finset.univ.erase i, (r i - r j)) :=
+  change 0 < (-1 : ℝ) ^ (k' - i.val) * ∏ j ∈ Finset.univ.erase i, (r i - r j) at hpos
+  calc 0 < (m i : ℝ) * ((-1 : ℝ) ^ (k' - i.val) * ∏ j ∈ Finset.univ.erase i, (r i - r j)) :=
         mul_pos (Nat.cast_pos.mpr (hm i)) hpos
-    _ = (-1 : ℝ) ^ (k' - i.1) * (logDerivNumer r m).eval (r i) := by rw [hev]; ring
+    _ = (-1 : ℝ) ^ (k' - i.val) * (logDerivNumer r m).eval (r i) := by rw [hev]; ring
 
 /-- Rolle-type preservation of real-rootedness under differentiation on $\mathbb{R}[X]$. -/
 theorem splits_derivative {P : ℝ[X]} (hP : P.Splits) :
@@ -312,11 +317,11 @@ theorem splits_derivative {P : ℝ[X]} (hP : P.Splits) :
         apply exists_root_Ioo_of_mul_neg (hr j.castSucc_lt_succ)
         have s1 := logDerivNumer_sign_pos hr hm j.castSucc
         have s2 := logDerivNumer_sign_pos hr hm j.succ
-        have hj : k' - j.castSucc.1 = (k' - j.succ.1) + 1 := by
+        have hj : k' - j.castSucc.val = (k' - j.succ.val) + 1 := by
           simp only [Fin.val_castSucc, Fin.val_succ]
           omega
         rw [hj, pow_succ] at s1
-        nlinarith [mul_pos s1 s2, sq_nonneg ((-1 : ℝ) ^ (k' - j.succ.1))]
+        nlinarith [mul_pos s1 s2, sq_nonneg ((-1 : ℝ) ^ (k' - j.succ.val))]
       choose ξ hξ_mem hξ_root using hex
       have hξ_mono : StrictMono ξ := fun a b hab ↦
         ((hξ_mem a).2.trans_le
@@ -385,12 +390,12 @@ private lemma splits_sub_C_mul_derivative {γ : ℝ} (hγ : γ ≠ 0) {Q : ℝ[X
         rw [hWeval j.castSucc, hWeval j.succ]
         have s1 := logDerivNumer_sign_pos hr hm j.castSucc
         have s2 := logDerivNumer_sign_pos hr hm j.succ
-        have hj : k' - j.castSucc.1 = (k' - j.succ.1) + 1 := by
+        have hj : k' - j.castSucc.val = (k' - j.succ.val) + 1 := by
           simp only [Fin.val_castSucc, Fin.val_succ]
           omega
         rw [hj, pow_succ] at s1
         have hprod_neg : V.eval (r j.castSucc) * V.eval (r j.succ) < 0 := by
-          nlinarith [mul_pos s1 s2, sq_nonneg ((-1 : ℝ) ^ (k' - j.succ.1))]
+          nlinarith [mul_pos s1 s2, sq_nonneg ((-1 : ℝ) ^ (k' - j.succ.val))]
         have hγ2 : 0 < γ ^ 2 := sq_pos_of_ne_zero hγ
         nlinarith
       choose ξ hξ_mem hξ_root using hex_mid
@@ -588,19 +593,19 @@ theorem exists_roots_tendsto_of_tendsto_monic_splits {d : ℕ} {Q : ℕ → ℝ[
     have hlen : L.length = d := by
       have hcL : (Q n).roots.card = L.length := by rw [← hL]; rfl
       rw [← hcL, Polynomial.splits_iff_card_roots.mp (hQs n), hQd n]
-    refine ⟨fun i ↦ L[i.1]'(by omega), ?_, ?_⟩
+    refine ⟨fun i ↦ L[i.val]'(by omega), ?_, ?_⟩
     · have hprod := Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq (hQm n)
         (Polynomial.splits_iff_card_roots.mp (hQs n))
       rw [← hprod, ← hL]
       change (L.map (fun a ↦ X - C a)).prod = _
       have hofFn : L.map (fun a ↦ X - C a) =
-          List.ofFn (fun i : Fin d ↦ X - C (L[i.1]'(by omega))) := by
+          List.ofFn (fun i : Fin d ↦ X - C (L[i.val]'(by omega))) := by
         apply List.ext_getElem
         · simp [hlen]
         · intro i _ _; simp
       rw [hofFn, List.prod_ofFn]
     · intro i
-      have hmem : L[i.1]'(by omega) ∈ (Q n).roots := by rw [← hL]; exact List.getElem_mem _
+      have hmem : L[i.val]'(by omega) ∈ (Q n).roots := by rw [← hL]; exact List.getElem_mem _
       exact (Polynomial.mem_roots (hQm n).ne_zero).mp hmem
   choose z hz_prod hz_root using hrep
   let M : ℝ := 2 + ∑ k ∈ Finset.range d, |R.coeff k|

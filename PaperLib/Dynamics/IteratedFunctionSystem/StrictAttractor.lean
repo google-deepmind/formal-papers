@@ -100,6 +100,8 @@ all proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   Iaşi. Mat. (N.S.) **58** (2012), 105–120, `doi:10.2478/v10157-011-0044-x`.
 - M. Hata, *On the structure of self-similar sets*, Japan J. Appl. Math. **2** (1985), 381–414,
   `doi:10.1007/bf03167083`.
+* Krzysztof Leśniak, Magdalena Nowak, *Split square and split carpet as examples of
+  non-metrizable IFS attractors*, arXiv:2208.14253 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -705,13 +707,15 @@ theorem IsStrictAttractor.isStrictAttractorOn_basin {w : ι → X → X}
   refine ⟨isOpen_strictAttractorBasin w hw A,
     hU₀.subset.trans (subset_strictAttractorBasin hU₀), fun K hK ↦ ?_⟩
   let S := {U : Set X | IsStrictAttractorOn w hw U A}
-  have hcover : (K : Set X) ⊆ ⋃ u : S, u.1 := by rwa [← sUnion_eq_iUnion]
-  obtain ⟨t, ht⟩ := K.isCompact.elim_finite_subcover (fun u : S ↦ u.1) (fun u ↦ u.2.isOpen) hcover
+  have hcover : (K : Set X) ⊆ ⋃ u : S, u.val := by rwa [← sUnion_eq_iUnion]
+  obtain ⟨t, ht⟩ :=
+    K.isCompact.elim_finite_subcover (fun u : S ↦ u.val) (fun u ↦ u.property.isOpen) hcover
   have ht_ne : t.Nonempty := by
     by_contra h_empty; rw [Finset.not_nonempty_iff_eq_empty] at h_empty; subst h_empty
     simp only [Finset.notMem_empty, iUnion_of_empty, iUnion_empty, subset_empty_iff] at ht
     exact K.nonempty.ne_empty ht
-  exact (isStrictAttractorOn_biUnion_finset ht_ne (U := fun u : S ↦ u.1) fun u _ ↦ u.2).tendsto ht
+  exact (isStrictAttractorOn_biUnion_finset ht_ne (U :=
+    fun u : S ↦ u.val) fun u _ ↦ u.property).tendsto ht
 
 /-- On a Hausdorff space $X$, `strictAttractorBasin w hw A` is the greatest attracting open
 neighborhood of any strict attractor $A$. -/

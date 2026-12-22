@@ -33,6 +33,11 @@ $L^1(\Omega) \cap L^2(\Omega)$ in $L^2(\mu(I_{d_1 + d_2}))$:
    `MeasureTheory.parseval_zLattice_of_pairwise_aedisjoint`,
    `MeasureTheory.parseval_sublattice_of_aedisjoint`, and
    `MeasureTheory.dense_fourier_sublatticePairMeasure_one`.
+
+## References
+
+* Piyali Chakraborty, Dorin Ervin Dutkay, *Some Plancherel identities for unbounded subsets of
+  $\mathbb R$ in duality*, arXiv:2510.23754 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -979,7 +984,7 @@ private lemma fiberChar_integrableOn_and_memLp {d₁ d₂ : ℕ}
     have hem_eq : ∀ p, e_m.symm p = e.symm p := fun _ ↦ rfl
     simp_rw [hem_eq]
     rw [lintegral_congr_ae (hfib_lint 2 (by norm_num))]
-    exact (lintegral_enorm_sq_eq_ofReal_integral_sq (G_inv.memLp 2)).trans_lt
+    exact (lintegral_enorm_sq_eq_ofReal_integral_sq (G_inv.memLp 2 (by norm_num))).trans_lt
       ENNReal.ofReal_lt_top
 
 private lemma fiberFourier_fiberChar_eq_ite {d₁ d₂ : ℕ}

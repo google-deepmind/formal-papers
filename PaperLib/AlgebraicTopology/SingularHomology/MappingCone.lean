@@ -740,7 +740,7 @@ theorem MappingCone.isOpen_upperConeSet : IsOpen (MappingCone.upperConeSet f) :=
       ext ⟨t, x⟩
       exact MappingCone.mkCyl_mem_upperConeSet_iff f
     rw [hpre]
-    exact isOpen_lt (continuous_subtype_val.comp continuous_fst) continuous_const
+    exact isOpen_lt (continuous_subtypeVal.comp continuous_fst) continuous_const
   · convert isOpen_empty using 1
     ext y
     simp
@@ -751,11 +751,11 @@ private def upperConeHalfCyl (X : Type u) : Set (I × X) :=
 variable (X) in
 private lemma isOpen_upperConeHalfCyl :
     IsOpen (upperConeHalfCyl X) :=
-  isOpen_lt (continuous_subtype_val.comp continuous_fst) continuous_const
+  isOpen_lt (continuous_subtypeVal.comp continuous_fst) continuous_const
 
 private def upperConeQuotMap : Unit ⊕ upperConeHalfCyl X → MappingCone.upperConeSet f :=
   Sum.elim (fun _ ↦ ⟨MappingCone.apex f, MappingCone.apex_mem_upperConeSet f⟩)
-    (fun p ↦ ⟨MappingCone.mkCyl f p.1, (MappingCone.mkCyl_mem_upperConeSet_iff f).2 p.2⟩)
+    (fun p ↦ ⟨MappingCone.mkCyl f p.val, (MappingCone.mkCyl_mem_upperConeSet_iff f).2 p.property⟩)
 
 private lemma isQuotientMap_upperConeQuotMap :
     IsQuotientMap (upperConeQuotMap f) := by
@@ -769,14 +769,14 @@ private lemma isQuotientMap_upperConeQuotMap :
     · exact ⟨.inr ⟨(t, x), ht⟩, rfl⟩
   · intro hS
     refine hS.preimage (continuous_sum_dom.2 ⟨continuous_const, ?_⟩)
-    exact ((MappingCone.mkCyl f).continuous.comp continuous_subtype_val).subtype_mk _
+    exact ((MappingCone.mkCyl f).continuous.comp continuous_subtypeVal).subtype_mk _
   · rw [← isOpen_compl_iff] at hS ⊢
     rw [← preimage_compl, isOpen_sum_iff] at hS
     obtain ⟨-, hScyl⟩ := hS
     let U : Set (MappingCone f) := Subtype.val '' Sᶜ
     suffices IsOpen U by
       have heq : Subtype.val ⁻¹' U = Sᶜ := preimage_image_eq Sᶜ Subtype.val_injective
-      exact heq ▸ this.preimage continuous_subtype_val
+      exact heq ▸ this.preimage continuous_subtypeVal
     rw [MappingCone.isOpen_iff_preimages]
     refine ⟨?_, ?_⟩
     · have hsub : MappingCone.mkCyl f ⁻¹' U ⊆ upperConeHalfCyl X := by
@@ -790,8 +790,8 @@ private lemma isQuotientMap_upperConeQuotMap :
         simp only [mem_preimage, upperConeQuotMap, Sum.elim_inr, U]
         constructor
         · rintro ⟨s, hs, hsp⟩
-          have heq_s : s = ⟨MappingCone.mkCyl f p.1,
-              (MappingCone.mkCyl_mem_upperConeSet_iff f).2 p.2⟩ :=
+          have heq_s : s = ⟨MappingCone.mkCyl f p.val,
+              (MappingCone.mkCyl_mem_upperConeSet_iff f).2 p.property⟩ :=
             Subtype.ext hsp
           rwa [← heq_s]
         · intro hp
@@ -806,7 +806,7 @@ private lemma isQuotientMap_upperConeQuotMap :
         · intro hp
           exact ⟨⟨p, hsub hp⟩, hp, rfl⟩
       rw [← himg]
-      exact (isOpen_upperConeHalfCyl X).isOpenMap_subtype_val _ (hpre ▸ hScyl)
+      exact (isOpen_upperConeHalfCyl X).isOpenMap_subtypeVal _ (hpre ▸ hScyl)
     · convert isOpen_empty using 1
       ext y
       simp only [mem_preimage, mem_empty_iff_false, iff_false, U]
@@ -816,14 +816,14 @@ private lemma isQuotientMap_upperConeQuotMap :
 private lemma convexComb_zero_lt_half {t s : I} (ht : (t : ℝ) < 1 / 2) :
     (Icc.convexComb t 0 s : ℝ) < 1 / 2 := by
   rw [Icc.coe_convexComb, Icc.coe_zero, mul_zero, add_zero]
-  nlinarith [s.2.1, s.2.2, t.2.1]
+  nlinarith [s.property.1, s.property.2, t.property.1]
 
 private def upperConeScaleRaw (s : I) :
     Unit ⊕ upperConeHalfCyl X → MappingCone.upperConeSet f
   | .inl _ => ⟨MappingCone.apex f, MappingCone.apex_mem_upperConeSet f⟩
   | .inr p =>
-    ⟨MappingCone.mkCyl f (Icc.convexComb p.1.1 0 s, p.1.2),
-      (MappingCone.mkCyl_mem_upperConeSet_iff f).2 (convexComb_zero_lt_half p.2)⟩
+    ⟨MappingCone.mkCyl f (Icc.convexComb p.val.1 0 s, p.val.2),
+      (MappingCone.mkCyl_mem_upperConeSet_iff f).2 (convexComb_zero_lt_half p.property)⟩
 
 private lemma upperConeScaleRaw_congr (s : I) {a b : Unit ⊕ upperConeHalfCyl X}
     (hab : upperConeQuotMap f a = upperConeQuotMap f b) :
@@ -866,9 +866,9 @@ private lemma continuous_upperConeHomotopyFun : Continuous (upperConeHomotopyFun
   refine ⟨continuous_const, ?_⟩
   exact (((MappingCone.mkCyl f).continuous.comp
     ((Icc.continuous_convexComb_prod.comp
-      (((continuous_fst.comp continuous_subtype_val).comp continuous_snd).prodMk
+      (((continuous_fst.comp continuous_subtypeVal).comp continuous_snd).prodMk
         (continuous_const.prodMk continuous_fst))).prodMk
-      ((continuous_snd.comp continuous_subtype_val).comp continuous_snd)))).subtype_mk _
+      ((continuous_snd.comp continuous_subtypeVal).comp continuous_snd)))).subtype_mk _
 
 /-- The half-open upper cone neighborhood $U_f$ strong deformation retracts onto the singleton
 $\{v_f\}$ of the cone apex. -/
@@ -877,7 +877,7 @@ theorem MappingCone.exists_strong_deformation_retraction_upperConeSet :
         ({⟨MappingCone.apex f, MappingCone.apex_mem_upperConeSet f⟩} :
           Set (MappingCone.upperConeSet f))),
       (∀ x : ({⟨MappingCone.apex f, MappingCone.apex_mem_upperConeSet f⟩} :
-          Set (MappingCone.upperConeSet f)), r x.1 = x) ∧
+          Set (MappingCone.upperConeSet f)), r x.val = x) ∧
       Nonempty ((ContinuousMap.id (MappingCone.upperConeSet f)).HomotopyRel
         ((ContinuousMap.subtypeVal _).comp r)
         ({⟨MappingCone.apex f, MappingCone.apex_mem_upperConeSet f⟩} :
@@ -949,7 +949,7 @@ theorem MappingCone.isClosed_lowerClosedSet : IsClosed (MappingCone.lowerClosedS
       ext ⟨t, x⟩
       exact MappingCone.mkCyl_mem_lowerClosedSet_iff f
     rw [hpre]
-    exact isClosed_le (continuous_subtype_val.comp continuous_fst) continuous_const
+    exact isClosed_le (continuous_subtypeVal.comp continuous_fst) continuous_const
   · convert isClosed_empty using 1
     ext y
     simp
@@ -968,14 +968,14 @@ $\mathrm{M}_f \setminus q_f^{-1}(Z'_f) \xrightarrow{\sim} \mathrm{C}_f \setminus
 theorem MappingCone.isHomeomorph_fromMappingCylinder_compl_lowerClosedSet :
     IsHomeomorph (fun m : ((MappingCone.fromMappingCylinder f ⁻¹'
         MappingCone.lowerClosedSet f)ᶜ : Set (MappingCylinder f)) ↦
-      (⟨MappingCone.fromMappingCylinder f m.1, m.2⟩ :
+      (⟨MappingCone.fromMappingCylinder f m.val, m.property⟩ :
         ((MappingCone.lowerClosedSet f)ᶜ : Set (MappingCone f)))) := by
   let g : ((MappingCone.fromMappingCylinder f ⁻¹'
         MappingCone.lowerClosedSet f)ᶜ : Set (MappingCylinder f)) →
       ((MappingCone.lowerClosedSet f)ᶜ : Set (MappingCone f)) :=
-    fun m ↦ ⟨MappingCone.fromMappingCylinder f m.1, m.2⟩
+    fun m ↦ ⟨MappingCone.fromMappingCylinder f m.val, m.property⟩
   have hg_cont : Continuous g :=
-    ((MappingCone.fromMappingCylinder f).continuous.comp continuous_subtype_val).subtype_mk _
+    ((MappingCone.fromMappingCylinder f).continuous.comp continuous_subtypeVal).subtype_mk _
   have hg_inj : Function.Injective g := by
     rintro ⟨m₁, hm₁⟩ ⟨m₂, hm₂⟩ heq
     apply Subtype.ext
@@ -1038,13 +1038,13 @@ theorem MappingCone.isHomeomorph_fromMappingCylinder_compl_lowerClosedSet :
     let U_cone : Set (MappingCone f) := Subtype.val '' Sᶜ
     suffices IsOpen U_cone by
       have heq : Subtype.val ⁻¹' U_cone = Sᶜ := preimage_image_eq Sᶜ Subtype.val_injective
-      exact heq ▸ this.preimage continuous_subtype_val
+      exact heq ▸ this.preimage continuous_subtypeVal
     let U_cyl : Set (MappingCylinder f) := Subtype.val '' (g ⁻¹' Sᶜ)
     have hopen_compl : IsOpen ((MappingCone.fromMappingCylinder f ⁻¹'
         MappingCone.lowerClosedSet f)ᶜ) :=
       ((MappingCone.isClosed_lowerClosedSet f).preimage
         (MappingCone.fromMappingCylinder f).continuous).isOpen_compl
-    have hU_cyl_open : IsOpen U_cyl := hopen_compl.isOpenMap_subtype_val _ hS'
+    have hU_cyl_open : IsOpen U_cyl := hopen_compl.isOpenMap_subtypeVal _ hS'
     rw [← MappingCylinder.isQuotientMap_sumElim_mkCyl_mkBase.isOpen_preimage,
       isOpen_sum_iff] at hU_cyl_open
     rw [MappingCone.isOpen_iff_preimages]

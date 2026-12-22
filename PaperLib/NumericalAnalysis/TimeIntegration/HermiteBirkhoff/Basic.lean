@@ -9,23 +9,23 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Two-Derivative Hermite–Birkhoff Tableaus and Banach Quadrature Remainder
 
-Core two-derivative Hermite–Birkhoff Runge–Kutta tableau representations, quadrature order
-conditions, Banach-space two-point Hermite–Taylor Peano-5 defect analysis, and $C^q$ stage
-quadrature truncation bounds:
+Core two-derivative Hermite–Birkhoff Runge–Kutta tableau representations factored onto
+`NumericalAnalysis.TwoDerivativeButcherTableau`, quadrature order conditions, Banach-space
+two-point Hermite–Taylor Peano-5 defect analysis, and $C^q$ stage quadrature truncation bounds:
 
 1. **Two-derivative Butcher tableaus and quadrature order**: `TwoDerivTableau`, canonical
-   projection `TwoDerivTableau.ofButcherTableau` from
-   `NumericalAnalysis.TwoDerivativeButcherTableau` with `hasQuadratureOrder_ofButcherTableau_iff`,
-   row-sum norms, boundary node and FSAL-stage predicates (`IsZeroInitialNode`,
-   `IsExplicitFirstStage`, `IsTerminalUnitNode`), `HasRowQuadratureOrder` and
-   `HasQuadratureOrder`, monotonicity, and exact polynomial integration equivalence
-   `hasRowQuadratureOrder_iff_integral_poly`.
+   embedding `TwoDerivTableau.toButcherTableau` into and canonical projection
+   `TwoDerivTableau.ofButcherTableau` from `NumericalAnalysis.TwoDerivativeButcherTableau` with
+   `hasRowQuadratureOrder_iff_hasRowStageOrder` and `hasQuadratureOrder_ofButcherTableau_iff`,
+   row-sum norms factored through `toButcherTableau`, boundary node and FSAL-stage predicates
+   (`IsZeroInitialNode`, `IsExplicitFirstStage`, `IsTerminalUnitNode`),
+   `HasRowQuadratureOrder` and `HasQuadratureOrder`, monotonicity, and exact polynomial integration
+   equivalence `hasRowQuadratureOrder_iff_integral_poly`.
 2. **Banach-space two-point Hermite–Taylor defect**: `hermiteTwoPointMap`,
    `hermiteTwoPointDefect`, `hermiteTwoPointDefect_eq_peano_five`, and
    `norm_hermiteTwoPointDefect_le` ($M_5 |\Delta t|^5 / 720$, handling signed $\Delta t$).
@@ -34,7 +34,9 @@ quadrature truncation bounds:
 
 ## Main declarations
 
-* `HermiteBirkhoff.TwoDerivTableau`, `HermiteBirkhoff.TwoDerivTableau.ofButcherTableau`,
+* `HermiteBirkhoff.TwoDerivTableau`, `HermiteBirkhoff.TwoDerivTableau.toButcherTableau`,
+  `HermiteBirkhoff.TwoDerivTableau.ofButcherTableau`,
+  `HermiteBirkhoff.TwoDerivTableau.hasRowQuadratureOrder_iff_hasRowStageOrder`,
   `HermiteBirkhoff.TwoDerivTableau.hasQuadratureOrder_ofButcherTableau_iff`,
   `HermiteBirkhoff.TwoDerivTableau.rowWeightNorm1`,
   `HermiteBirkhoff.TwoDerivTableau.rowWeightNorm2`,
@@ -52,7 +54,7 @@ quadrature truncation bounds:
   `HermiteBirkhoff.quadEval`, `HermiteBirkhoff.norm_quadEval_sub_exact_le`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -78,8 +80,34 @@ section NormsAndPredicates
 
 variable {s : ℕ}
 
+/-- Canonical embedding of `TwoDerivTableau s` into `NumericalAnalysis.TwoDerivativeButcherTableau`
+with zero output weights. -/
+@[expose] def toButcherTableau (T : TwoDerivTableau s) :
+    NumericalAnalysis.TwoDerivativeButcherTableau s where
+  matrix1 := T.weights1
+  matrix2 := T.weights2
+  weights1 := 0
+  weights2 := 0
+  nodes := T.nodes
+
+lemma toButcherTableau_def (T : TwoDerivTableau s) :
+    T.toButcherTableau = ⟨T.weights1, T.weights2, 0, 0, T.nodes⟩ := rfl
+
+@[simp, grind =]
+lemma toButcherTableau_matrix1 (T : TwoDerivTableau s) :
+    T.toButcherTableau.matrix1 = T.weights1 := rfl
+
+@[simp, grind =]
+lemma toButcherTableau_matrix2 (T : TwoDerivTableau s) :
+    T.toButcherTableau.matrix2 = T.weights2 := rfl
+
+@[simp, grind =]
+lemma toButcherTableau_nodes (T : TwoDerivTableau s) :
+    T.toButcherTableau.nodes = T.nodes := rfl
+
 /-- Absolute row-sum of `B^{(1)}` at row `l`: `∑ j, |T.weights1 l j|`. -/
-def rowWeightNorm1 (T : TwoDerivTableau s) (l : Fin s) : ℝ := ∑ j : Fin s, |T.weights1 l j|
+@[expose] def rowWeightNorm1 (T : TwoDerivTableau s) (l : Fin s) : ℝ :=
+  ∑ j : Fin s, |T.weights1 l j|
 
 lemma rowWeightNorm1_def (T : TwoDerivTableau s) (l : Fin s) :
     T.rowWeightNorm1 l = ∑ j : Fin s, |T.weights1 l j| := rfl
@@ -93,7 +121,8 @@ theorem rowWeightNorm1_nonneg (T : TwoDerivTableau s) (l : Fin s) : 0 ≤ T.rowW
   Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
 
 /-- Absolute row-sum of `B^{(2)}` at row `l`: `∑ j, |T.weights2 l j|`. -/
-def rowWeightNorm2 (T : TwoDerivTableau s) (l : Fin s) : ℝ := ∑ j : Fin s, |T.weights2 l j|
+@[expose] def rowWeightNorm2 (T : TwoDerivTableau s) (l : Fin s) : ℝ :=
+  ∑ j : Fin s, |T.weights2 l j|
 
 lemma rowWeightNorm2_def (T : TwoDerivTableau s) (l : Fin s) :
     T.rowWeightNorm2 l = ∑ j : Fin s, |T.weights2 l j| := rfl
@@ -107,43 +136,39 @@ theorem rowWeightNorm2_nonneg (T : TwoDerivTableau s) (l : Fin s) : 0 ≤ T.rowW
   Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
 
 /-- Row-sum `ℓ^∞` matrix norm `‖B^{(1)}‖_∞ = max_l ∑_j |B^{(1)}_{lj}|` (`0` if `s = 0`). -/
-def rowSumNorm1 (T : TwoDerivTableau s) : ℝ :=
-  ↑(Finset.univ.sup fun l : Fin s ↦ ∑ j : Fin s, ‖T.weights1 l j‖₊)
+@[expose] def rowSumNorm1 (T : TwoDerivTableau s) : ℝ :=
+  T.toButcherTableau.rowSumNorm1
 
 lemma rowSumNorm1_def (T : TwoDerivTableau s) :
     T.rowSumNorm1 = ↑(Finset.univ.sup fun l : Fin s ↦ ∑ j : Fin s, ‖T.weights1 l j‖₊) := rfl
 
 /-- Nonnegativity of `rowSumNorm1`. -/
-theorem rowSumNorm1_nonneg (T : TwoDerivTableau s) : 0 ≤ T.rowSumNorm1 := NNReal.coe_nonneg _
+theorem rowSumNorm1_nonneg (T : TwoDerivTableau s) : 0 ≤ T.rowSumNorm1 :=
+  T.toButcherTableau.rowSumNorm1_nonneg
 
 /-- Row bound `T.rowWeightNorm1 l ≤ T.rowSumNorm1`. -/
 theorem rowWeightNorm1_le_rowSumNorm1 (T : TwoDerivTableau s) (l : Fin s) :
-    T.rowWeightNorm1 l ≤ T.rowSumNorm1 := by
-  have hsup : ((∑ j : Fin s, ‖T.weights1 l j‖₊ : NNReal) : ℝ) ≤ T.rowSumNorm1 :=
-    NNReal.coe_le_coe.mpr
-      (Finset.le_sup (f := fun m : Fin s ↦ ∑ j : Fin s, ‖T.weights1 m j‖₊) (Finset.mem_univ l))
-  simpa [rowWeightNorm1_apply, NNReal.coe_sum, coe_nnNorm, Real.norm_eq_abs] using hsup
+    T.rowWeightNorm1 l ≤ T.rowSumNorm1 :=
+  T.toButcherTableau.sum_abs_matrix1_le_rowSumNorm1 l
 
 /-- Row-sum `ℓ^∞` matrix norm `‖B^{(2)}‖_∞ = max_l ∑_j |B^{(2)}_{lj}|` (`0` if `s = 0`). -/
-def rowSumNorm2 (T : TwoDerivTableau s) : ℝ :=
-  ↑(Finset.univ.sup fun l : Fin s ↦ ∑ j : Fin s, ‖T.weights2 l j‖₊)
+@[expose] def rowSumNorm2 (T : TwoDerivTableau s) : ℝ :=
+  T.toButcherTableau.rowSumNorm2
 
 lemma rowSumNorm2_def (T : TwoDerivTableau s) :
     T.rowSumNorm2 = ↑(Finset.univ.sup fun l : Fin s ↦ ∑ j : Fin s, ‖T.weights2 l j‖₊) := rfl
 
 /-- Nonnegativity of `rowSumNorm2`. -/
-theorem rowSumNorm2_nonneg (T : TwoDerivTableau s) : 0 ≤ T.rowSumNorm2 := NNReal.coe_nonneg _
+theorem rowSumNorm2_nonneg (T : TwoDerivTableau s) : 0 ≤ T.rowSumNorm2 :=
+  T.toButcherTableau.rowSumNorm2_nonneg
 
 /-- Row bound `T.rowWeightNorm2 l ≤ T.rowSumNorm2`. -/
 theorem rowWeightNorm2_le_rowSumNorm2 (T : TwoDerivTableau s) (l : Fin s) :
-    T.rowWeightNorm2 l ≤ T.rowSumNorm2 := by
-  have hsup : ((∑ j : Fin s, ‖T.weights2 l j‖₊ : NNReal) : ℝ) ≤ T.rowSumNorm2 :=
-    NNReal.coe_le_coe.mpr
-      (Finset.le_sup (f := fun m : Fin s ↦ ∑ j : Fin s, ‖T.weights2 m j‖₊) (Finset.mem_univ l))
-  simpa [rowWeightNorm2_apply, NNReal.coe_sum, coe_nnNorm, Real.norm_eq_abs] using hsup
+    T.rowWeightNorm2 l ≤ T.rowSumNorm2 :=
+  T.toButcherTableau.sum_abs_matrix2_le_rowSumNorm2 l
 
 /-- Maximum node magnitude `max_j |c_j|` (`0` if `s = 0`). -/
-def maxNodeNorm (T : TwoDerivTableau s) : ℝ :=
+@[expose] def maxNodeNorm (T : TwoDerivTableau s) : ℝ :=
   ↑(Finset.univ.sup fun j : Fin s ↦ ‖T.nodes j‖₊)
 
 lemma maxNodeNorm_def (T : TwoDerivTableau s) :
@@ -161,7 +186,7 @@ theorem abs_node_le_maxNodeNorm (T : TwoDerivTableau s) (j : Fin s) :
   simpa [coe_nnNorm, Real.norm_eq_abs] using hsup
 
 /-- A tableau has zero initial node if `c_0 = 0`. -/
-def IsZeroInitialNode [NeZero s] (T : TwoDerivTableau s) : Prop := T.nodes 0 = 0
+@[expose] def IsZeroInitialNode [NeZero s] (T : TwoDerivTableau s) : Prop := T.nodes 0 = 0
 
 lemma isZeroInitialNode_def [NeZero s] (T : TwoDerivTableau s) :
     T.IsZeroInitialNode = (T.nodes 0 = 0) := rfl
@@ -171,20 +196,20 @@ lemma isZeroInitialNode_iff [NeZero s] {T : TwoDerivTableau s} :
     T.IsZeroInitialNode ↔ T.nodes 0 = 0 := Iff.rfl
 
 /-- A tableau has an explicit first stage if row `0` of both `B^{(1)}` and `B^{(2)}` vanishes. -/
-def IsExplicitFirstStage [NeZero s] (T : TwoDerivTableau s) : Prop :=
+@[expose] def IsExplicitFirstStage [NeZero s] (T : TwoDerivTableau s) : Prop :=
   (∀ j : Fin s, T.weights1 0 j = 0) ∧ (∀ j : Fin s, T.weights2 0 j = 0)
 
 lemma isExplicitFirstStage_def [NeZero s] (T : TwoDerivTableau s) :
     T.IsExplicitFirstStage =
       ((∀ j : Fin s, T.weights1 0 j = 0) ∧ (∀ j : Fin s, T.weights2 0 j = 0)) := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma isExplicitFirstStage_iff [NeZero s] {T : TwoDerivTableau s} :
     T.IsExplicitFirstStage ↔
       ((∀ j : Fin s, T.weights1 0 j = 0) ∧ (∀ j : Fin s, T.weights2 0 j = 0)) := Iff.rfl
 
 /-- A tableau has terminal unit node if its final node equals `1`. -/
-def IsTerminalUnitNode [NeZero s] (T : TwoDerivTableau s) : Prop :=
+@[expose] def IsTerminalUnitNode [NeZero s] (T : TwoDerivTableau s) : Prop :=
   T.nodes ⟨s - 1, Nat.sub_lt (NeZero.pos s) Nat.zero_lt_one⟩ = 1
 
 lemma isTerminalUnitNode_def [NeZero s] (T : TwoDerivTableau s) :
@@ -199,7 +224,7 @@ lemma isTerminalUnitNode_iff [NeZero s] {T : TwoDerivTableau s} :
 /-- Stage `l` of `T` has two-derivative Hermite–Birkhoff quadrature order `q` if for every
 `k < q`, the quadrature formula integrates `τ ↦ τ ^ k` on `[0, c_l]` exactly using nodal values
 `c_j ^ k` and nodal derivatives `(X ^ k)'(c_j)`. -/
-def HasRowQuadratureOrder (T : TwoDerivTableau s) (l : Fin s) (q : ℕ) : Prop :=
+@[expose] def HasRowQuadratureOrder (T : TwoDerivTableau s) (l : Fin s) (q : ℕ) : Prop :=
   ∀ k : ℕ, k < q →
     ∑ j : Fin s, T.weights1 l j * T.nodes j ^ k +
         ∑ j : Fin s, T.weights2 l j * (if k = 0 then 0 else (k : ℝ) * T.nodes j ^ (k - 1)) =
@@ -212,7 +237,7 @@ lemma hasRowQuadratureOrder_def (T : TwoDerivTableau s) (l : Fin s) (q : ℕ) :
             ∑ j : Fin s, T.weights2 l j * (if k = 0 then 0 else (k : ℝ) * T.nodes j ^ (k - 1)) =
           T.nodes l ^ (k + 1) / ((k : ℝ) + 1)) := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma hasRowQuadratureOrder_iff {T : TwoDerivTableau s} {l : Fin s} {q : ℕ} :
     T.HasRowQuadratureOrder l q ↔
       ∀ k : ℕ, k < q →
@@ -221,13 +246,13 @@ lemma hasRowQuadratureOrder_iff {T : TwoDerivTableau s} {l : Fin s} {q : ℕ} :
           T.nodes l ^ (k + 1) / ((k : ℝ) + 1) := Iff.rfl
 
 /-- All stages of `T` have two-derivative quadrature order `q`. -/
-def HasQuadratureOrder (T : TwoDerivTableau s) (q : ℕ) : Prop :=
+@[expose] def HasQuadratureOrder (T : TwoDerivTableau s) (q : ℕ) : Prop :=
   ∀ l : Fin s, T.HasRowQuadratureOrder l q
 
 lemma hasQuadratureOrder_def (T : TwoDerivTableau s) (q : ℕ) :
     T.HasQuadratureOrder q = ∀ l : Fin s, T.HasRowQuadratureOrder l q := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma hasQuadratureOrder_iff {T : TwoDerivTableau s} {q : ℕ} :
     T.HasQuadratureOrder q ↔ ∀ l : Fin s, T.HasRowQuadratureOrder l q := Iff.rfl
 
@@ -241,9 +266,38 @@ theorem HasQuadratureOrder.mono {T : TwoDerivTableau s} {q₁ q₂ : ℕ}
     (hq : q₁ ≤ q₂) (hT : T.HasQuadratureOrder q₂) : T.HasQuadratureOrder q₁ :=
   fun l ↦ (hT l).mono hq
 
+/-- Equivalence between `HasRowQuadratureOrder l q` on `TwoDerivTableau s` and
+`HasRowStageOrder l q` on its canonical `NumericalAnalysis.TwoDerivativeButcherTableau s`
+embedding `T.toButcherTableau`. -/
+theorem hasRowQuadratureOrder_iff_hasRowStageOrder {T : TwoDerivTableau s} {l : Fin s}
+    {q : ℕ} :
+    T.HasRowQuadratureOrder l q ↔ T.toButcherTableau.HasRowStageOrder l q := by
+  have hterm : ∀ k : ℕ,
+      ∑ j : Fin s, T.weights2 l j * (if k = 0 then 0 else (k : ℝ) * T.nodes j ^ (k - 1)) =
+        (((k + 1 : ℕ) : ℝ) - 1) * ∑ j : Fin s, T.weights2 l j * T.nodes j ^ (k + 1 - 2) := by
+    intro k
+    rcases k with _ | r
+    · simp
+    · rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
+      push_cast
+      ring
+  constructor
+  · intro h m hm1 hmq
+    obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = k + 1 := ⟨m - 1, (Nat.sub_add_cancel hm1).symm⟩
+    have hspec := h k (by omega)
+    rw [hterm k] at hspec
+    simpa only [toButcherTableau, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] using hspec
+  · intro h k hkq
+    have hspec := h (k + 1) (Nat.succ_pos k) (by omega)
+    dsimp only [toButcherTableau] at hspec
+    rw [← hterm k] at hspec
+    simpa only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] using hspec
+
 /-- Canonical stage-quadrature projection from `NumericalAnalysis.TwoDerivativeButcherTableau`,
 retaining the stage abscissae `c` and stage weight matrices `(A^{(1)}, A^{(2)})`. -/
-def ofButcherTableau (B : NumericalAnalysis.TwoDerivativeButcherTableau s) :
+@[expose] def ofButcherTableau (B : NumericalAnalysis.TwoDerivativeButcherTableau s) :
     TwoDerivTableau s where
   nodes := B.nodes
   weights1 := B.matrix1
@@ -265,79 +319,24 @@ lemma ofButcherTableau_weights2 (B : NumericalAnalysis.TwoDerivativeButcherTable
     (ofButcherTableau B).weights2 = B.matrix2 := rfl
 
 /-- Characterization of row quadrature order `q` by exact integration of every polynomial `p` of
-degree strictly less than `q` on `[0, c_l]`. -/
+degree strictly less than `q` on `[0, c_l]`, factored onto
+`NumericalAnalysis.TwoDerivativeButcherTableau.hasRowStageOrder_iff_poly`. -/
 theorem hasRowQuadratureOrder_iff_integral_poly {T : TwoDerivTableau s} {l : Fin s} {q : ℕ} :
     T.HasRowQuadratureOrder l q ↔
       ∀ p : ℝ[X], p.natDegree < q →
         ∑ j : Fin s, T.weights1 l j * p.eval (T.nodes j) +
             ∑ j : Fin s, T.weights2 l j * p.derivative.eval (T.nodes j) =
-          ∫ τ in (0 : ℝ)..(T.nodes l), p.eval τ := by
-  constructor
-  · intro hT p hp
-    have hsum_p : ∀ τ : ℝ, p.eval τ =
-        ∑ k ∈ Finset.range (p.natDegree + 1), p.coeff k * τ ^ k := fun τ ↦ by
-      conv_lhs => rw [p.as_sum_range_C_mul_X_pow]
-      simp [Polynomial.eval_finsetSum]
-    have hdp : ∀ τ : ℝ, p.derivative.eval τ =
-        ∑ k ∈ Finset.range (p.natDegree + 1),
-          p.coeff k * (if k = 0 then 0 else (k : ℝ) * τ ^ (k - 1)) := fun τ ↦ by
-      have hp_poly : p.derivative =
-          ∑ k ∈ Finset.range (p.natDegree + 1),
-            (Polynomial.C (p.coeff k) * (Polynomial.X ^ k : ℝ[X])).derivative := by
-        conv_lhs => rw [p.as_sum_range_C_mul_X_pow, map_sum]
-      rw [hp_poly, Polynomial.eval_finsetSum]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      cases k with
-      | zero => simp
-      | succ m => simp
-    have h1 : ∑ j : Fin s, T.weights1 l j * p.eval (T.nodes j) =
-        ∑ k ∈ Finset.range (p.natDegree + 1),
-          p.coeff k * ∑ j : Fin s, T.weights1 l j * T.nodes j ^ k := by
-      simp_rw [hsum_p, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-    have h2 : ∑ j : Fin s, T.weights2 l j * p.derivative.eval (T.nodes j) =
-        ∑ k ∈ Finset.range (p.natDegree + 1),
-          p.coeff k * ∑ j : Fin s,
-            T.weights2 l j * (if k = 0 then 0 else (k : ℝ) * T.nodes j ^ (k - 1)) := by
-      simp_rw [hdp, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-    have hint : ∫ τ in (0 : ℝ)..(T.nodes l), p.eval τ =
-        ∑ k ∈ Finset.range (p.natDegree + 1),
-          p.coeff k * (T.nodes l ^ (k + 1) / ((k : ℝ) + 1)) := by
-      simp_rw [hsum_p]
-      rw [intervalIntegral.integral_finsetSum fun k _ ↦
-        (by fun_prop : Continuous fun τ : ℝ ↦ p.coeff k * τ ^ k).intervalIntegrable _ _]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [intervalIntegral.integral_const_mul, integral_pow, zero_pow (Nat.succ_ne_zero k),
-        sub_zero]
-    rw [h1, h2, ← Finset.sum_add_distrib, hint]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hkq : k < q := Nat.lt_of_le_of_lt (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) hp
-    rw [← mul_add, hT k hkq]
-  · intro hp k hk
-    have hdeg : (Polynomial.X ^ k : ℝ[X]).natDegree < q := by
-      rw [Polynomial.natDegree_X_pow]
-      exact hk
-    have hspec := hp (Polynomial.X ^ k) hdeg
-    have hder : ∀ x : ℝ, (Polynomial.X ^ k : ℝ[X]).derivative.eval x =
-        if k = 0 then 0 else (k : ℝ) * x ^ (k - 1) := fun x ↦ by
-      cases k with
-      | zero => simp
-      | succ m => simp
-    have hint : ∫ τ in (0 : ℝ)..(T.nodes l), (Polynomial.X ^ k : ℝ[X]).eval τ =
-        T.nodes l ^ (k + 1) / ((k : ℝ) + 1) := by
-      simp [integral_pow]
-    simpa [hder, hint] using hspec
+          ∫ τ in (0 : ℝ)..(T.nodes l), p.eval τ :=
+  hasRowQuadratureOrder_iff_hasRowStageOrder.trans
+    NumericalAnalysis.TwoDerivativeButcherTableau.hasRowStageOrder_iff_poly
 
 /-- Exact equivalence between `HasQuadratureOrder q` of `ofButcherTableau B` and `HasStageOrder q`
 of `B : NumericalAnalysis.TwoDerivativeButcherTableau s`. -/
 theorem hasQuadratureOrder_ofButcherTableau_iff
     {B : NumericalAnalysis.TwoDerivativeButcherTableau s} {q : ℕ} :
     (ofButcherTableau B).HasQuadratureOrder q ↔ B.HasStageOrder q := by
-  rw [hasQuadratureOrder_iff, NumericalAnalysis.TwoDerivativeButcherTableau.hasStageOrder_iff_poly]
-  exact forall_congr' fun _ ↦ hasRowQuadratureOrder_iff_integral_poly
+  simp only [hasQuadratureOrder_iff, hasRowQuadratureOrder_iff_hasRowStageOrder]
+  rfl
 
 end NormsAndPredicates
 
@@ -362,7 +361,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- Two-point fourth-order Hermite–Taylor update over any real module `E`:
 `u₀ + (dt / 2) • (g₀ + g₁) + (dt ^ 2 / 12) • (h₀ - h₁)`. -/
-def hermiteTwoPointMap (dt : ℝ) (u₀ g₀ h₀ g₁ h₁ : E) : E :=
+@[expose] def hermiteTwoPointMap (dt : ℝ) (u₀ g₀ h₀ g₁ h₁ : E) : E :=
   u₀ + (dt / 2) • (g₀ + g₁) + (dt ^ 2 / 12) • (h₀ - h₁)
 
 lemma hermiteTwoPointMap_def (dt : ℝ) (u₀ g₀ h₀ g₁ h₁ : E) :
@@ -376,7 +375,7 @@ lemma hermiteTwoPointMap_zero (u₀ g₀ h₀ g₁ h₁ : E) :
 
 /-- Two-point fourth-order Hermite–Taylor residual over any real module `E`:
 `u₁ - hermiteTwoPointMap dt u₀ g₀ h₀ g₁ h₁`. -/
-def hermiteTwoPointDefect (dt : ℝ) (u₀ u₁ g₀ g₁ h₀ h₁ : E) : E :=
+@[expose] def hermiteTwoPointDefect (dt : ℝ) (u₀ u₁ g₀ g₁ h₀ h₁ : E) : E :=
   u₁ - hermiteTwoPointMap dt u₀ g₀ h₀ g₁ h₁
 
 lemma hermiteTwoPointDefect_def (dt : ℝ) (u₀ u₁ g₀ g₁ h₀ h₁ : E) :
@@ -581,74 +580,9 @@ end HermiteTwoPoint
 
 section QuadError
 
-private lemma iteratedDerivWithin_clm_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {a b : ℝ} (hab : a < b) (φ : StrongDual ℝ E) {k : ℕ} {f : ℝ → E}
-    (hf : ContDiffOn ℝ k f (Set.Icc a b)) {s : ℝ} (hs : s ∈ Set.Icc a b) :
-    iteratedDerivWithin k (fun t ↦ φ (f t)) (Set.Icc a b) s =
-      φ (iteratedDerivWithin k f (Set.Icc a b) s) := by
-  have h := φ.iteratedFDerivWithin_comp_left (hf s hs) (uniqueDiffOn_Icc hab) hs le_rfl
-  change (iteratedFDerivWithin ℝ k (φ ∘ f) (Set.Icc a b) s) (fun _ ↦ 1) =
-    φ ((iteratedFDerivWithin ℝ k f (Set.Icc a b) s) (fun _ ↦ 1))
-  rw [h]
-  rfl
-
-private lemma norm_sub_taylorWithinEval_le_abs {d : ℕ} {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {a b B t₀ : ℝ} (hab : a < b) (ht₀ : t₀ ∈ Set.Icc a b) {f : ℝ → E}
-    (hf : ContDiffOn ℝ (d + 1) f (Set.Icc a b))
-    (hB : ∀ s ∈ Set.Icc a b, ‖iteratedDerivWithin (d + 1) f (Set.Icc a b) s‖ ≤ B)
-    {x : ℝ} (hx : x ∈ Set.Icc a b) :
-    ‖f x - taylorWithinEval f d (Set.Icc a b) t₀ x‖ ≤
-      B / ((d + 1).factorial : ℝ) * |x - t₀| ^ (d + 1) := by
-  by_cases hxt : x = t₀
-  · subst hxt
-    simp [taylorWithinEval_self]
-  · obtain ⟨φ, hφ_norm, hφ_eq⟩ :=
-      exists_dual_vector'' ℝ (f x - taylorWithinEval f d (Set.Icc a b) t₀ x)
-    have hφ_cd : ContDiffOn ℝ (d + 1) (fun t ↦ φ (f t)) (Set.Icc a b) :=
-      φ.contDiff.comp_contDiffOn hf
-    have hsub : Set.uIcc t₀ x ⊆ Set.Icc a b := Set.uIcc_subset_Icc ht₀ hx
-    have hmin_lt : min t₀ x < max t₀ x := by
-      rcases lt_or_gt_of_ne hxt with h | h <;> simp [h.le, h]
-    have hudiff : UniqueDiffOn ℝ (Set.uIcc t₀ x) := uniqueDiffOn_Icc hmin_lt
-    have hderiv_sub : ∀ k ≤ d + 1, ∀ s ∈ Set.uIcc t₀ x,
-        iteratedDerivWithin k (fun t ↦ φ (f t)) (Set.uIcc t₀ x) s =
-          iteratedDerivWithin k (fun t ↦ φ (f t)) (Set.Icc a b) s := fun k hk s hs ↦
-      congrArg (fun m ↦ m (fun _ ↦ 1))
-        (iteratedFDerivWithin_subset hsub hudiff (uniqueDiffOn_Icc hab)
-          (hφ_cd.of_le (by exact_mod_cast hk)) hs)
-    have hφ_taylor : φ (taylorWithinEval f d (Set.Icc a b) t₀ x) =
-        taylorWithinEval (fun t ↦ φ (f t)) d (Set.uIcc t₀ x) t₀ x := by
-      rw [taylor_within_apply, taylor_within_apply, map_sum]
-      refine Finset.sum_congr rfl fun k hk ↦ ?_
-      have hkd : k ≤ d + 1 := (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)).trans (Nat.le_succ d)
-      rw [map_smul, smul_eq_mul, smul_eq_mul,
-        hderiv_sub k hkd t₀ Set.left_mem_uIcc,
-        iteratedDerivWithin_clm_comp hab φ (hf.of_le (by exact_mod_cast hkd)) ht₀]
-    have hφ_cd_u : ContDiffOn ℝ (d + 1) (fun t ↦ φ (f t)) (Set.uIcc t₀ x) := hφ_cd.mono hsub
-    obtain ⟨c, hc_mem, hc_eq⟩ := taylor_mean_remainder_lagrange (Ne.symm hxt) hφ_cd_u.of_succ
-      ((hφ_cd_u.differentiableOn_iteratedDerivWithin (mod_cast Nat.lt_succ_self d)
-        hudiff).mono Set.Ioo_subset_Icc_self)
-    have hc_u : c ∈ Set.uIcc t₀ x := Set.Ioo_subset_Icc_self hc_mem
-    have hc_bound : |iteratedDerivWithin (d + 1) (fun t ↦ φ (f t)) (Set.uIcc t₀ x) c| ≤ B := by
-      rw [hderiv_sub (d + 1) le_rfl c hc_u,
-        iteratedDerivWithin_clm_comp hab φ hf (hsub hc_u), ← Real.norm_eq_abs]
-      exact (φ.le_opNorm _).trans
-        ((mul_le_mul hφ_norm (hB c (hsub hc_u)) (norm_nonneg _) zero_le_one).trans
-          (by rw [one_mul]))
-    have hfac_pos : (0 : ℝ) < ((d + 1).factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
-    calc ‖f x - taylorWithinEval f d (Set.Icc a b) t₀ x‖
-        = |φ (f x - taylorWithinEval f d (Set.Icc a b) t₀ x)| := by
-            rw [hφ_eq, RCLike.ofReal_real_eq_id, id_eq, abs_of_nonneg (norm_nonneg _)]
-      _ = |φ (f x) - taylorWithinEval (fun t ↦ φ (f t)) d (Set.uIcc t₀ x) t₀ x| := by
-            rw [map_sub, hφ_taylor]
-      _ = |iteratedDerivWithin (d + 1) (fun t ↦ φ (f t)) (Set.uIcc t₀ x) c| /
-            ((d + 1).factorial : ℝ) * |x - t₀| ^ (d + 1) := by
-            rw [hc_eq, abs_div, abs_mul, abs_pow, abs_of_pos hfac_pos, mul_div_right_comm]
-      _ ≤ B / ((d + 1).factorial : ℝ) * |x - t₀| ^ (d + 1) := by gcongr
-
 /-- The stage quadrature sum $\mathcal{I}_l$ for a two-derivative tableau `T` at step `dt`:
 `dt • ∑ j, B^{(1)}_{lj} • g j + dt^2 • ∑ j, B^{(2)}_{lj} • h j`. -/
-def quadEval {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
+@[expose] def quadEval {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
     (T : TwoDerivTableau s) (dt : ℝ) (g h : Fin s → E) (l : Fin s) : E :=
   dt • ∑ j : Fin s, T.weights1 l j • g j + dt ^ 2 • ∑ j : Fin s, T.weights2 l j • h j
 
@@ -668,114 +602,6 @@ lemma quadEval_zero_row {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
     [NeZero s] {T : TwoDerivTableau s} (hT : T.IsExplicitFirstStage)
     (dt : ℝ) (g h : Fin s → E) : quadEval T dt g h 0 = 0 := by
   simp [quadEval_def, hT.1, hT.2]
-
-private lemma intervalIntegral_sub_pow (t₀ x : ℝ) (k : ℕ) :
-    ∫ t in t₀..x, (t - t₀) ^ k = (x - t₀) ^ (k + 1) / ((k : ℝ) + 1) := by
-  have hcomp := intervalIntegral.integral_comp_sub_right (fun τ : ℝ ↦ τ ^ k) t₀ (a := t₀) (b := x)
-  rw [sub_self, integral_pow, zero_pow (Nat.succ_ne_zero k), sub_zero] at hcomp
-  simpa using hcomp
-
-private lemma eq_taylor_of_hasRowQuadratureOrder {s q : ℕ} {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {T : TwoDerivTableau s} {l : Fin s} (hq : 1 ≤ q)
-    (hord : T.HasRowQuadratureOrder l q) (dt : ℝ) (c_l : ℝ) (hc : c_l = T.nodes l)
-    (S : Set ℝ) (t₀ : ℝ) (g : ℝ → E) :
-    (∫ t in t₀..(t₀ + dt * c_l), taylorWithinEval g (q - 1) S t₀ t) =
-      quadEval T dt
-        (fun j ↦ taylorWithinEval g (q - 1) S t₀ (t₀ + dt * T.nodes j))
-        (fun j ↦ ∑ m ∈ Finset.range (q - 1),
-          ((m.factorial : ℝ)⁻¹ * (dt * T.nodes j) ^ m) •
-            iteratedDerivWithin (m + 1) g S t₀) l := by
-  let d : ℕ := q - 1
-  have hq_eq : d + 1 = q := Nat.sub_add_cancel hq
-  have hpoly : ∀ t : ℝ, taylorWithinEval g d S t₀ t =
-      ∑ k ∈ Finset.range (d + 1),
-        ((k.factorial : ℝ)⁻¹ * (t - t₀) ^ k) • iteratedDerivWithin k g S t₀ :=
-    fun t ↦ taylor_within_apply g d S t₀ t
-  have hint_lhs : ∫ t in t₀..(t₀ + dt * c_l), taylorWithinEval g d S t₀ t =
-      ∑ k ∈ Finset.range (d + 1),
-        ((k.factorial : ℝ)⁻¹ * ((dt * c_l) ^ (k + 1) / ((k : ℝ) + 1))) •
-          iteratedDerivWithin k g S t₀ := by
-    simp_rw [hpoly]
-    rw [intervalIntegral.integral_finsetSum fun k _ ↦
-      ((by fun_prop : Continuous fun t : ℝ ↦
-        ((k.factorial : ℝ)⁻¹ * (t - t₀) ^ k) • iteratedDerivWithin k g S t₀).intervalIntegrable
-          _ _)]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [intervalIntegral.integral_smul_const, intervalIntegral.integral_const_mul,
-      intervalIntegral_sub_pow, add_sub_cancel_left]
-  have hrhs1 : dt • ∑ j : Fin s,
-      T.weights1 l j • taylorWithinEval g d S t₀ (t₀ + dt * T.nodes j) =
-      ∑ k ∈ Finset.range (d + 1),
-        ((k.factorial : ℝ)⁻¹ * dt ^ (k + 1) *
-          ∑ j : Fin s, T.weights1 l j * T.nodes j ^ k) • iteratedDerivWithin k g S t₀ := by
-    simp_rw [hpoly, add_sub_cancel_left, Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [← Finset.sum_smul]
-    congr 1
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [mul_pow]
-    ring
-  have hrhs2 : dt ^ 2 • ∑ j : Fin s,
-      T.weights2 l j • ∑ m ∈ Finset.range d,
-        ((m.factorial : ℝ)⁻¹ * (dt * T.nodes j) ^ m) • iteratedDerivWithin (m + 1) g S t₀ =
-      ∑ k ∈ Finset.range (d + 1),
-        ((k.factorial : ℝ)⁻¹ * dt ^ (k + 1) *
-          ∑ j : Fin s, T.weights2 l j * (if k = 0 then 0 else (k : ℝ) * T.nodes j ^ (k - 1))) •
-          iteratedDerivWithin k g S t₀ := by
-    have hsplit : ∑ k ∈ Finset.range (d + 1),
-        ((k.factorial : ℝ)⁻¹ * dt ^ (k + 1) *
-          ∑ j : Fin s, T.weights2 l j * (if k = 0 then 0 else (k : ℝ) * T.nodes j ^ (k - 1))) •
-          iteratedDerivWithin k g S t₀ =
-        ∑ m ∈ Finset.range d,
-          (((m + 1).factorial : ℝ)⁻¹ * dt ^ (m + 2) *
-            ∑ j : Fin s, T.weights2 l j * ((m + 1 : ℝ) * T.nodes j ^ m)) •
-            iteratedDerivWithin (m + 1) g S t₀ := by
-      rw [Finset.sum_range_succ']
-      simp
-    rw [hsplit]
-    simp_rw [Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [← Finset.sum_smul]
-    congr 1
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hfac : ((m + 1 : ℕ) : ℝ) / ((m + 1).factorial : ℝ) = (m.factorial : ℝ)⁻¹ := by
-      rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
-      have hm0 : (m.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-      have hm1 : (m : ℝ) + 1 ≠ 0 := by positivity
-      field_simp [hm0, hm1]
-    calc dt ^ 2 * (T.weights2 l j * ((m.factorial : ℝ)⁻¹ * (dt * T.nodes j) ^ m))
-        = (m.factorial : ℝ)⁻¹ * (dt ^ (m + 2) * (T.weights2 l j * T.nodes j ^ m)) := by
-            rw [mul_pow]; ring
-      _ = (((m + 1 : ℕ) : ℝ) / ((m + 1).factorial : ℝ)) *
-            (dt ^ (m + 2) * (T.weights2 l j * T.nodes j ^ m)) := by rw [hfac]
-      _ = (((m + 1).factorial : ℝ)⁻¹ * dt ^ (m + 2) *
-            (T.weights2 l j * ((m + 1 : ℝ) * T.nodes j ^ m))) := by
-            push_cast; ring
-  change ∫ t in t₀..(t₀ + dt * c_l), taylorWithinEval g d S t₀ t =
-    dt • ∑ j : Fin s, T.weights1 l j • taylorWithinEval g d S t₀ (t₀ + dt * T.nodes j) +
-    dt ^ 2 • ∑ j : Fin s, T.weights2 l j • ∑ m ∈ Finset.range d,
-      ((m.factorial : ℝ)⁻¹ * (dt * T.nodes j) ^ m) • iteratedDerivWithin (m + 1) g S t₀
-  rw [hint_lhs, hrhs1, hrhs2, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [← add_smul]
-  congr 1
-  have hkq : k < q := hq_eq ▸ Finset.mem_range.mp hk
-  have hspec := hord k hkq
-  rw [← hc] at hspec
-  calc ((k.factorial : ℝ)⁻¹ * ((dt * c_l) ^ (k + 1) / ((k : ℝ) + 1)))
-      = ((k.factorial : ℝ)⁻¹ * dt ^ (k + 1)) * (c_l ^ (k + 1) / ((k : ℝ) + 1)) := by
-          rw [mul_pow]; ring
-    _ = ((k.factorial : ℝ)⁻¹ * dt ^ (k + 1)) * (∑ j : Fin s, T.weights1 l j * T.nodes j ^ k +
-          ∑ j : Fin s, T.weights2 l j * (if k = 0 then 0 else (k : ℝ) * T.nodes j ^ (k - 1))) := by
-          rw [← hspec]
-    _ = (k.factorial : ℝ)⁻¹ * dt ^ (k + 1) * ∑ j : Fin s, T.weights1 l j * T.nodes j ^ k +
-          (k.factorial : ℝ)⁻¹ * dt ^ (k + 1) *
-            ∑ j : Fin s, T.weights2 l j * (if k = 0 then 0 else (k : ℝ) * T.nodes j ^ (k - 1)) := by
-          ring
 
 private lemma norm_quadSum_taylor_rem_le {s d : ℕ} {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {w nodes : Fin s → ℝ} {f P : ℝ → E} {t₀ dt a b M maxNode rowNorm : ℝ}
@@ -836,7 +662,7 @@ private lemma norm_quadEval_deriv_taylor_rem_le {q : ℕ} {E : Type*} [NormedAdd
         rw [hderiv_h (m + 1) s hs, show m + 1 + 1 = q by omega]
         exact hM s hs
     rw [hdQ_eq]
-    exact norm_sub_taylorWithinEval_le_abs hab ht₀ hcd_h hB_h hx
+    exact NumericalAnalysis.norm_sub_taylorWithinEval_le_abs hab ht₀ hcd_h hB_h hx
 
 /-- **Smooth Banach-space two-derivative quadrature truncation error**: if stage `l` of `T` has
 row quadrature order `q ≥ 1` and `g = y'`, `h = g'` are `C^q` on `[a, b]` with `‖g^(q)‖ ≤ M`,
@@ -876,15 +702,91 @@ theorem norm_quadEval_sub_exact_le {s q : ℕ} {E : Type*} [NormedAddCommGroup E
   have hcancel : ∫ t in t₀..(t₀ + dt * T.nodes l), Q t =
       quadEval T dt (fun j ↦ Q (t₀ + dt * T.nodes j))
         (fun j ↦ dQ (t₀ + dt * T.nodes j)) l := by
-    simpa [dQ, d, add_sub_cancel_left] using
-      eq_taylor_of_hasRowQuadratureOrder hq hord dt (T.nodes l) rfl (Set.Icc a b) t₀ g
+    let pk : ℕ → ℝ[X] := fun k ↦
+      Polynomial.C ((k.factorial : ℝ)⁻¹) * (Polynomial.X - Polynomial.C t₀) ^ k
+    let vk : ℕ → E := fun k ↦ iteratedDerivWithin k g (Set.Icc a b) t₀
+    have hpk_eval (k : ℕ) (t : ℝ) :
+        (pk k).eval t = (k.factorial : ℝ)⁻¹ * (t - t₀) ^ k := by
+      simp [pk]
+    have hpk_deriv (k : ℕ) (t : ℝ) :
+        (pk k).derivative.eval t =
+          if k = 0 then 0 else ((k - 1).factorial : ℝ)⁻¹ * (t - t₀) ^ (k - 1) := by
+      rcases k with _ | m
+      · simp [pk]
+      · have hm0 : (m.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+        have hm1 : (m : ℝ) + 1 ≠ 0 := by positivity
+        have hfac : ((m + 1).factorial : ℝ)⁻¹ * ((m : ℝ) + 1) = (m.factorial : ℝ)⁻¹ := by
+          rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+          field_simp [hm0, hm1]
+        simp only [pk, Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel,
+          Polynomial.derivative_C_mul, Polynomial.derivative_pow, Polynomial.derivative_sub,
+          Polynomial.derivative_X, Polynomial.derivative_C, sub_zero, mul_one,
+          Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_sub,
+          Polynomial.eval_X, Nat.cast_add, Nat.cast_one]
+        rw [← mul_assoc, hfac]
+    have hQ_eq : ∀ t : ℝ, Q t = ∑ k ∈ Finset.range (d + 1), (pk k).eval t • vk k := fun t ↦ by
+      dsimp only [Q]
+      rw [taylor_within_apply]
+      exact Finset.sum_congr rfl fun k _ ↦ by rw [hpk_eval]
+    have hdQ_eq : ∀ t : ℝ,
+        dQ t = ∑ k ∈ Finset.range (d + 1), (pk k).derivative.eval t • vk k := fun t ↦ by
+      rw [Finset.sum_range_succ']
+      simp only [hpk_deriv, ↓reduceIte, zero_smul, add_zero, Nat.succ_ne_zero,
+        Nat.add_sub_cancel]
+      rfl
+    have hrow : T.toButcherTableau.HasRowStageOrder l q :=
+      TwoDerivTableau.hasRowQuadratureOrder_iff_hasRowStageOrder.mp hord
+    have hlin_int : (∫ t in t₀..(t₀ + dt * T.nodes l), Q t) =
+        ∑ k ∈ Finset.range (d + 1),
+          ∫ t in t₀..(t₀ + dt * T.nodes l), (pk k).eval t • vk k := by
+      simp_rw [hQ_eq]
+      refine intervalIntegral.integral_finsetSum fun k _ ↦ ?_
+      have hcont : Continuous fun t : ℝ ↦ (pk k).eval t • vk k := by
+        simp_rw [hpk_eval]
+        fun_prop
+      exact hcont.intervalIntegrable _ _
+    have hterm_eq : ∀ k ∈ Finset.range (d + 1),
+        (∫ t in t₀..(t₀ + dt * T.nodes l), (pk k).eval t • vk k) =
+          T.toButcherTableau.quadRule (fun t ↦ (pk k).eval t • vk k)
+            (fun t ↦ (pk k).derivative.eval t • vk k) t₀ dt l := fun k hk ↦ by
+      have hdeg_lin : (Polynomial.X - Polynomial.C t₀ : ℝ[X]).natDegree ≤ 1 := by
+        refine (Polynomial.natDegree_sub_le _ _).trans ?_
+        simp
+      have hdeg : (pk k).natDegree < q := by
+        have h1 : (pk k).natDegree ≤ ((Polynomial.X - Polynomial.C t₀ : ℝ[X]) ^ k).natDegree :=
+          Polynomial.natDegree_C_mul_le _ _
+        have h2 : ((Polynomial.X - Polynomial.C t₀ : ℝ[X]) ^ k).natDegree ≤ k * 1 :=
+          (Polynomial.natDegree_pow_le).trans (Nat.mul_le_mul_left k hdeg_lin)
+        exact (h1.trans h2).trans_lt (by have := Finset.mem_range.mp hk; omega)
+      exact (T.toButcherTableau.quadRule_smul_poly_of_hasRowStageOrder hrow hdeg (vk k)
+        t₀ dt).symm
+    rw [hlin_int, Finset.sum_congr rfl hterm_eq]
+    simp only [NumericalAnalysis.TwoDerivativeButcherTableau.quadRule_apply,
+      TwoDerivTableau.toButcherTableau, Finset.sum_add_distrib, ← Finset.smul_sum]
+    have hsum1 :
+        dt • ∑ k ∈ Finset.range (d + 1), ∑ j : Fin s,
+            T.weights1 l j • ((pk k).eval (t₀ + dt * T.nodes j) • vk k) =
+          dt • ∑ j : Fin s, T.weights1 l j • Q (t₀ + dt * T.nodes j) := by
+      rw [Finset.sum_comm]
+      congr 1
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [← Finset.smul_sum, hQ_eq]
+    have hsum2 :
+        dt ^ 2 • ∑ k ∈ Finset.range (d + 1), ∑ j : Fin s,
+            T.weights2 l j • ((pk k).derivative.eval (t₀ + dt * T.nodes j) • vk k) =
+          dt ^ 2 • ∑ j : Fin s, T.weights2 l j • dQ (t₀ + dt * T.nodes j) := by
+      rw [Finset.sum_comm]
+      congr 1
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [← Finset.smul_sum, hdQ_eq]
+    rw [hsum1, hsum2, quadEval_def]
   have hrem_g : ∀ x ∈ Set.Icc a b, ‖g x - Q x‖ ≤ M / (q.factorial : ℝ) * |x - t₀| ^ q := by
     intro x hx
     have hg_cd' : ContDiffOn ℝ (d + 1) g (Set.Icc a b) :=
       hg_cd.of_le (by rw [← Nat.cast_add_one]; exact_mod_cast hq_eq.le)
     have hM' : ∀ s ∈ Set.Icc a b, ‖iteratedDerivWithin (d + 1) g (Set.Icc a b) s‖ ≤ M := by
       simpa [hq_eq] using hM
-    simpa [hq_eq] using norm_sub_taylorWithinEval_le_abs hab ht₀ hg_cd' hM' hx
+    simpa [hq_eq] using NumericalAnalysis.norm_sub_taylorWithinEval_le_abs hab ht₀ hg_cd' hM' hx
   have hrem_h : ∀ x ∈ Set.Icc a b, ‖h x - dQ x‖ ≤ M / (d.factorial : ℝ) * |x - t₀| ^ d :=
     norm_quadEval_deriv_taylor_rem_le hq hab ht₀ hg_deriv hg_cd hM
   have hdecomp : y (t₀ + dt * T.nodes l) -

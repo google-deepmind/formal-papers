@@ -46,14 +46,20 @@ with an additive Haar measure:
 Textbook reference: R. Schneider (2014), *Convex Bodies: The Brunn-Minkowski Theory*, 2nd ed.,
 Cambridge University Press, Sections 4.2 and 5.4.
 
-- `\label{sec:convex-curvature-centroid}`: module overview.
-- `\label{thm:convex-steiner-curvature-centroids}`:
+- module overview.
+-
   `Convex.exists_steiner_polynomial_and_curvature_centroids`.
-- `\label{cor:convex-curvature-path-mem}`: `Convex.curvaturePath_mem`,
+- `Convex.curvaturePath_mem`,
   `Convex.curvaturePath_mem_interior`.
-- `\label{thm:convex-steiner-curvature-centroids-pos}`:
+-
   `Convex.exists_steiner_polynomial_and_curvature_centroids_of_pos`,
   `Convex.curvaturePath_mem_of_pos`.
+
+## References
+
+* Sreenivas Gollapudi, Guru Guruganesh, Kostas Kollias, Pasin Manurangsi, Renato Paes Leme, et
+  al., *Contextual Recommendations and Low-Regret Cutting-Plane Algorithms*, arXiv:2106.04819
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

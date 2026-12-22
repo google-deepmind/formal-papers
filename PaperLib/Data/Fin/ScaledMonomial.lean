@@ -41,6 +41,11 @@ indexed basis families, and formal and functional polynomial bases:
   `MultiIndex.existsUnique_colexAnisotropicBasis_coeffs`,
   `MultiIndex.existsUnique_colexScaledBasis_coeffs`,
   `MultiIndex.exists_fin_two_rat_colexScaledBasis_reproduction`.
+
+## References
+
+* Ryeongkyung Yoon, Harish S. Bhat, Braxton Osting, *A non-autonomous equation discovery method
+  for time signal classification*, arXiv:2011.11096 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -217,9 +222,9 @@ theorem totalDegree_anisotropicMvPolynomial_le (c h : Fin d → K) (ℓ : MultiI
 /-- For $\ell \in I_N^d$, `MultiIndex.anisotropicMvPolynomial` lies in `restrictTotalDegree`. -/
 theorem anisotropicMvPolynomial_mem_restrictTotalDegree (c h : Fin d → K) {N : ℕ}
     (ℓ : DegreeLeIndex d N) :
-    anisotropicMvPolynomial c h ℓ.1 ∈ MvPolynomial.restrictTotalDegree (Fin d) K N :=
+    anisotropicMvPolynomial c h ℓ.val ∈ MvPolynomial.restrictTotalDegree (Fin d) K N :=
   (MvPolynomial.mem_restrictTotalDegree _ _ _).mpr <|
-    (totalDegree_anisotropicMvPolynomial_le c h ℓ.1).trans (mem_degreeLeFinset_iff.mp ℓ.2)
+    (totalDegree_anisotropicMvPolynomial_le c h ℓ.val).trans (mem_degreeLeFinset_iff.mp ℓ.property)
 
 /-- Formal multivariate polynomial counterpart of `MultiIndex.taylorMonomial`. -/
 def taylorMvPolynomial (c : Fin d → K) (h : K) (ℓ : MultiIndex d) : MvPolynomial (Fin d) K :=
@@ -246,23 +251,23 @@ theorem totalDegree_taylorMvPolynomial_le (c : Fin d → K) (h : K) (ℓ : Multi
 /-- For $\ell \in I_N^d$, `MultiIndex.taylorMvPolynomial` lies in `restrictTotalDegree`. -/
 theorem taylorMvPolynomial_mem_restrictTotalDegree (c : Fin d → K) (h : K) {N : ℕ}
     (ℓ : DegreeLeIndex d N) :
-    taylorMvPolynomial c h ℓ.1 ∈ MvPolynomial.restrictTotalDegree (Fin d) K N :=
+    taylorMvPolynomial c h ℓ.val ∈ MvPolynomial.restrictTotalDegree (Fin d) K N :=
   (MvPolynomial.mem_restrictTotalDegree _ _ _).mpr <|
-    (totalDegree_taylorMvPolynomial_le c h ℓ.1).trans (mem_degreeLeFinset_iff.mp ℓ.2)
+    (totalDegree_taylorMvPolynomial_le c h ℓ.val).trans (mem_degreeLeFinset_iff.mp ℓ.property)
 
 /-- Colexicographically indexed anisotropic scaled monomial family on `Fin d → K`. -/
 def colexAnisotropicBasis (c h : Fin d → K) (N : ℕ)
     (k : Fin (Nat.choose (N + d) d)) (x : Fin d → K) : K :=
-  anisotropicMonomial c h x (colexUnrank d N k).1
+  anisotropicMonomial c h x (colexUnrank d N k).val
 
 /-- Defining formula for `MultiIndex.colexAnisotropicBasis`. -/
 theorem colexAnisotropicBasis_def (c h : Fin d → K) (N : ℕ) :
-    colexAnisotropicBasis c h N = fun k x ↦ anisotropicMonomial c h x (colexUnrank d N k).1 := rfl
+    colexAnisotropicBasis c h N = fun k x ↦ anisotropicMonomial c h x (colexUnrank d N k).val := rfl
 
 /-- Pointwise evaluation formula for `MultiIndex.colexAnisotropicBasis`. -/
 @[simp, grind =] theorem colexAnisotropicBasis_apply (c h : Fin d → K) (N : ℕ)
     (k : Fin (Nat.choose (N + d) d)) (x : Fin d → K) :
-    colexAnisotropicBasis c h N k x = anisotropicMonomial c h x (colexUnrank d N k).1 := rfl
+    colexAnisotropicBasis c h N k x = anisotropicMonomial c h x (colexUnrank d N k).val := rfl
 
 /-- Mode $k = 0$ of `MultiIndex.colexAnisotropicBasis` is identically $1$. -/
 @[grind =] theorem colexAnisotropicBasis_zero (c h : Fin d → K) (N : ℕ) (x : Fin d → K) :
@@ -273,7 +278,7 @@ theorem colexAnisotropicBasis_def (c h : Fin d → K) (N : ℕ) :
 theorem colexAnisotropicBasis_self (c h : Fin d → K) (N : ℕ) (k : Fin (Nat.choose (N + d) d)) :
     colexAnisotropicBasis c h N k c = if k.val = 0 then 1 else 0 := by
   rw [colexAnisotropicBasis_apply, anisotropicMonomial_self]
-  have hzero : (colexUnrank d N k).1 = 0 ↔ k.val = 0 :=
+  have hzero : (colexUnrank d N k).val = 0 ↔ k.val = 0 :=
     ⟨fun h0 ↦ by
       have hr := congrArg (fun ℓ ↦ (colexRank ℓ).val)
         (Subtype.ext h0 : colexUnrank d N k = zeroDegreeLe d N)
@@ -300,7 +305,7 @@ theorem colexAnisotropicBasis_snoc_self_last (c h x : Fin d → K) (t₀ Δt : K
   · simp only [hk, ↓reduceDIte]
     exact colexAnisotropicBasis_snoc_of_lt c h x t₀ Δt t₀ ⟨k.val, hk⟩ k.isLt
   · simp only [hk, ↓reduceDIte, colexAnisotropicBasis_apply, anisotropicMonomial_snoc_self_last]
-    have hne : (colexUnrank (d + 1) N k).1 (Fin.last d) ≠ 0 :=
+    have hne : (colexUnrank (d + 1) N k).val (Fin.last d) ≠ 0 :=
       fun h0 ↦ hk ((colexUnrank_lt_choose_iff_last_eq_zero k).mpr h0)
     simp [hne]
 
@@ -316,7 +321,7 @@ theorem colexScaledBasis_def (c : Fin d → K) (h : K) (N : ℕ) :
 /-- Pointwise evaluation formula for `MultiIndex.colexScaledBasis`. -/
 @[simp, grind =] theorem colexScaledBasis_apply (c : Fin d → K) (h : K) (N : ℕ)
     (k : Fin (Nat.choose (N + d) d)) (x : Fin d → K) :
-    colexScaledBasis c h N k x = scaledMonomial c h x (colexUnrank d N k).1 := rfl
+    colexScaledBasis c h N k x = scaledMonomial c h x (colexUnrank d N k).val := rfl
 
 /-- Mode $k = 0$ of `MultiIndex.colexScaledBasis` is identically $1$. -/
 @[grind =] theorem colexScaledBasis_zero (c : Fin d → K) (h : K) (N : ℕ) (x : Fin d → K) :
@@ -359,11 +364,11 @@ variable {K : Type*} [Field K] {d : ℕ}
 private lemma anisotropicMvBasis_aux (c : Fin d → K) {h : Fin d → K} (hh : ∀ k, h k ≠ 0)
     (N : ℕ) :
     LinearIndependent K (fun k : Fin (Nat.choose (N + d) d) ↦
-      (⟨anisotropicMvPolynomial c h (colexUnrank d N k).1,
+      (⟨anisotropicMvPolynomial c h (colexUnrank d N k).val,
         anisotropicMvPolynomial_mem_restrictTotalDegree c h (colexUnrank d N k)⟩ :
         MvPolynomial.restrictTotalDegree (Fin d) K N)) ∧
     Submodule.span K (Set.range fun k : Fin (Nat.choose (N + d) d) ↦
-      (⟨anisotropicMvPolynomial c h (colexUnrank d N k).1,
+      (⟨anisotropicMvPolynomial c h (colexUnrank d N k).val,
         anisotropicMvPolynomial_mem_restrictTotalDegree c h (colexUnrank d N k)⟩ :
         MvPolynomial.restrictTotalDegree (Fin d) K N)) = ⊤ := by
   let u : Fin d → MvPolynomial (Fin d) K :=
@@ -388,16 +393,18 @@ private lemma anisotropicMvBasis_aux (c : Fin d → K) {h : Fin d → K} (hh : �
     simp [φ, ψ, u, v, ← mul_assoc, ← MvPolynomial.C_mul, inv_mul_cancel₀ (hh k)]
   let e : MvPolynomial.restrictTotalDegree (Fin d) K N ≃ₗ[K]
       MvPolynomial.restrictTotalDegree (Fin d) K N :=
-    { toFun := fun p ↦ ⟨φ p.1, MvPolynomial.aeval_mem_restrictTotalDegree hu p.2⟩
-      invFun := fun p ↦ ⟨ψ p.1, MvPolynomial.aeval_mem_restrictTotalDegree hv p.2⟩
-      left_inv := fun p ↦ Subtype.ext (AlgHom.congr_fun hψφ p.1)
-      right_inv := fun p ↦ Subtype.ext (AlgHom.congr_fun hφψ p.1)
-      map_add' := fun p q ↦ Subtype.ext (map_add φ p.1 q.1)
-      map_smul' := fun r p ↦ Subtype.ext (map_smul φ r p.1) }
+    { toFun := fun p ↦
+        ⟨φ p.val, MvPolynomial.aeval_mem_restrictTotalDegree p.val (fun k _ ↦ hu k) p.property⟩
+      invFun := fun p ↦
+        ⟨ψ p.val, MvPolynomial.aeval_mem_restrictTotalDegree p.val (fun k _ ↦ hv k) p.property⟩
+      left_inv := fun p ↦ Subtype.ext (AlgHom.congr_fun hψφ p.val)
+      right_inv := fun p ↦ Subtype.ext (AlgHom.congr_fun hφψ p.val)
+      map_add' := fun p q ↦ Subtype.ext (map_add φ p.val q.val)
+      map_smul' := fun r p ↦ Subtype.ext (map_smul φ r p.val) }
   let B₀ := ((MvPolynomial.basisRestrictTotalDegree (Fin d) K N).reindex
     ((degreeLeEquivFinsupp d N).symm.trans (colexRankEquiv d N))).map e
   have hB₀ : (⇑B₀ : Fin (Nat.choose (N + d) d) → MvPolynomial.restrictTotalDegree (Fin d) K N) =
-      fun k ↦ ⟨anisotropicMvPolynomial c h (colexUnrank d N k).1,
+      fun k ↦ ⟨anisotropicMvPolynomial c h (colexUnrank d N k).val,
         anisotropicMvPolynomial_mem_restrictTotalDegree c h (colexUnrank d N k)⟩ := by
     ext k : 1; apply Subtype.ext
     simp only [B₀, Module.Basis.map_apply, e, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
@@ -413,7 +420,7 @@ private lemma anisotropicMvBasis_aux (c : Fin d → K) {h : Fin d → K} (hh : �
 theorem linearIndependent_anisotropicMvPolynomial (c : Fin d → K) {h : Fin d → K}
     (hh : ∀ k, h k ≠ 0) (N : ℕ) :
     LinearIndependent K (fun k : Fin (Nat.choose (N + d) d) ↦
-      (⟨anisotropicMvPolynomial c h (colexUnrank d N k).1,
+      (⟨anisotropicMvPolynomial c h (colexUnrank d N k).val,
         anisotropicMvPolynomial_mem_restrictTotalDegree c h (colexUnrank d N k)⟩ :
         MvPolynomial.restrictTotalDegree (Fin d) K N)) := (anisotropicMvBasis_aux c hh N).1
 
@@ -421,7 +428,7 @@ theorem linearIndependent_anisotropicMvPolynomial (c : Fin d → K) {h : Fin d �
 theorem span_anisotropicMvPolynomial_eq_top (c : Fin d → K) {h : Fin d → K} (hh : ∀ k, h k ≠ 0)
     (N : ℕ) :
     Submodule.span K (Set.range fun k : Fin (Nat.choose (N + d) d) ↦
-      (⟨anisotropicMvPolynomial c h (colexUnrank d N k).1,
+      (⟨anisotropicMvPolynomial c h (colexUnrank d N k).val,
         anisotropicMvPolynomial_mem_restrictTotalDegree c h (colexUnrank d N k)⟩ :
         MvPolynomial.restrictTotalDegree (Fin d) K N)) = ⊤ := (anisotropicMvBasis_aux c hh N).2
 
@@ -441,7 +448,7 @@ theorem colexAnisotropicMvBasis_def (c : Fin d → K) {h : Fin d → K} (hh : �
 @[simp, grind =] theorem coe_colexAnisotropicMvBasis_apply (c : Fin d → K) {h : Fin d → K}
     (hh : ∀ k, h k ≠ 0) (N : ℕ) (k : Fin (Nat.choose (N + d) d)) :
     (colexAnisotropicMvBasis c hh N k : MvPolynomial (Fin d) K) =
-      anisotropicMvPolynomial c h (colexUnrank d N k).1 := by
+      anisotropicMvPolynomial c h (colexUnrank d N k).val := by
   rw [colexAnisotropicMvBasis_def, Module.Basis.mk_apply]
 
 /-- Colexicographical isotropic `Module.Basis` of `restrictTotalDegree` ($h \neq 0$). -/
@@ -457,7 +464,7 @@ theorem colexScaledMvBasis_def (c : Fin d → K) {h : K} (hh : h ≠ 0) (N : ℕ
 @[simp, grind =] theorem coe_colexScaledMvBasis_apply (c : Fin d → K) {h : K} (hh : h ≠ 0) (N : ℕ)
     (k : Fin (Nat.choose (N + d) d)) :
     (colexScaledMvBasis c hh N k : MvPolynomial (Fin d) K) =
-      anisotropicMvPolynomial c (fun _ ↦ h) (colexUnrank d N k).1 := by
+      anisotropicMvPolynomial c (fun _ ↦ h) (colexUnrank d N k).val := by
   rw [colexScaledMvBasis_def, coe_colexAnisotropicMvBasis_apply]
 
 /-- Simplex-indexed anisotropic `Module.Basis` of `restrictTotalDegree` ($h_k \neq 0$). -/
@@ -473,7 +480,7 @@ theorem anisotropicMvBasis_def (c : Fin d → K) {h : Fin d → K} (hh : ∀ k, 
 /-- Underlying polynomial of the $\ell$-th vector in `MultiIndex.anisotropicMvBasis`. -/
 @[simp, grind =] theorem coe_anisotropicMvBasis_apply (c : Fin d → K) {h : Fin d → K}
     (hh : ∀ k, h k ≠ 0) (N : ℕ) (ℓ : DegreeLeIndex d N) :
-    (anisotropicMvBasis c hh N ℓ : MvPolynomial (Fin d) K) = anisotropicMvPolynomial c h ℓ.1 := by
+    (anisotropicMvBasis c hh N ℓ : MvPolynomial (Fin d) K) = anisotropicMvPolynomial c h ℓ.val := by
   rw [anisotropicMvBasis_def, Module.Basis.reindex_apply, Equiv.symm_symm,
     coe_colexAnisotropicMvBasis_apply, colexRankEquiv_apply, colexUnrank_colexRank]
 
@@ -490,24 +497,24 @@ theorem scaledMvBasis_def (c : Fin d → K) {h : K} (hh : h ≠ 0) (N : ℕ) :
 @[simp, grind =] theorem coe_scaledMvBasis_apply (c : Fin d → K) {h : K} (hh : h ≠ 0) (N : ℕ)
     (ℓ : DegreeLeIndex d N) :
     (scaledMvBasis c hh N ℓ : MvPolynomial (Fin d) K) =
-      anisotropicMvPolynomial c (fun _ ↦ h) ℓ.1 := by
+      anisotropicMvPolynomial c (fun _ ↦ h) ℓ.val := by
   rw [scaledMvBasis_def, coe_anisotropicMvBasis_apply]
 
 /-- Divided-power `Module.Basis` of `restrictTotalDegree` over `[CharZero K]` ($h \neq 0$). -/
 def taylorMvBasis [CharZero K] (c : Fin d → K) {h : K} (hh : h ≠ 0) (N : ℕ) :
     Module.Basis (DegreeLeIndex d N) K (MvPolynomial.restrictTotalDegree (Fin d) K N) :=
   (scaledMvBasis c hh N).unitsSMul fun ℓ ↦
-    Units.mk0 ((ℓ.1.factorial : K)⁻¹) (inv_ne_zero (cast_factorial_ne_zero ℓ.1))
+    Units.mk0 ((ℓ.val.factorial : K)⁻¹) (inv_ne_zero (cast_factorial_ne_zero ℓ.val))
 
 /-- Defining `Module.Basis.unitsSMul` formula for `MultiIndex.taylorMvBasis`. -/
 theorem taylorMvBasis_def [CharZero K] (c : Fin d → K) {h : K} (hh : h ≠ 0) (N : ℕ) :
     taylorMvBasis c hh N = (scaledMvBasis c hh N).unitsSMul fun ℓ ↦
-      Units.mk0 ((ℓ.1.factorial : K)⁻¹) (inv_ne_zero (cast_factorial_ne_zero ℓ.1)) := rfl
+      Units.mk0 ((ℓ.val.factorial : K)⁻¹) (inv_ne_zero (cast_factorial_ne_zero ℓ.val)) := rfl
 
 /-- Underlying polynomial of the $\ell$-th vector in `MultiIndex.taylorMvBasis`. -/
 @[simp, grind =] theorem coe_taylorMvBasis_apply [CharZero K] (c : Fin d → K) {h : K}
     (hh : h ≠ 0) (N : ℕ) (ℓ : DegreeLeIndex d N) :
-    (taylorMvBasis c hh N ℓ : MvPolynomial (Fin d) K) = taylorMvPolynomial c h ℓ.1 := by
+    (taylorMvBasis c hh N ℓ : MvPolynomial (Fin d) K) = taylorMvPolynomial c h ℓ.val := by
   rw [taylorMvBasis_def, Module.Basis.unitsSMul_apply, Units.smul_def, SetLike.val_smul,
     Units.val_mk0, coe_scaledMvBasis_apply, ← taylorMvPolynomial_def]
 
@@ -519,8 +526,8 @@ variable {K : Type*} [Field K] {d : ℕ}
 
 private def restrictTotalDegreeEvalLinearMap (N : ℕ) :
     MvPolynomial.restrictTotalDegree (Fin d) K N →ₗ[K] ((Fin d → K) → K) where
-  toFun p x := MvPolynomial.eval x p.1
-  map_add' p q := funext fun x ↦ map_add (MvPolynomial.eval x) p.1 q.1
+  toFun p x := MvPolynomial.eval x p.val
+  map_add' p q := funext fun x ↦ map_add (MvPolynomial.eval x) p.val q.val
   map_smul' r p := funext fun x ↦ by simp [Algebra.smul_def, MvPolynomial.algebraMap_eq]
 
 private lemma restrictTotalDegreeEvalLinearMap_injective [Infinite K] (N : ℕ) :
@@ -540,15 +547,16 @@ theorem linearIndependent_colexAnisotropicBasis [Infinite K] (c : Fin d → K) {
 /-- Over `[Infinite K]` ($h_k \neq 0$), `anisotropicMonomial` on $I_N^d$ is linearly independent. -/
 theorem linearIndependent_anisotropicMonomial [Infinite K] (c : Fin d → K) {h : Fin d → K}
     (hh : ∀ k, h k ≠ 0) (N : ℕ) : LinearIndependent K
-      (fun (ℓ : DegreeLeIndex d N) (x : Fin d → K) ↦ anisotropicMonomial c h x ℓ.1) := by
-  have heq : (fun (ℓ : DegreeLeIndex d N) (x : Fin d → K) ↦ anisotropicMonomial c h x ℓ.1) =
+      (fun (ℓ : DegreeLeIndex d N) (x : Fin d → K) ↦ anisotropicMonomial c h x ℓ.val) := by
+  have heq : (fun (ℓ : DegreeLeIndex d N) (x : Fin d → K) ↦ anisotropicMonomial c h x ℓ.val) =
       colexAnisotropicBasis c h N ∘ colexRankEquiv d N := by ext ℓ x; simp
   rw [heq]
   exact (linearIndependent_colexAnisotropicBasis c hh N).comp _ (colexRankEquiv d N).injective
 
 /-- Over `[Infinite K]` with $h \neq 0$, `scaledMonomial` on $I_N^d$ is linearly independent. -/
 theorem linearIndependent_scaledMonomial [Infinite K] (c : Fin d → K) {h : K} (hh : h ≠ 0) (N : ℕ) :
-    LinearIndependent K (fun (ℓ : DegreeLeIndex d N) (x : Fin d → K) ↦ scaledMonomial c h x ℓ.1) :=
+    LinearIndependent K (fun (ℓ : DegreeLeIndex d N) (x : Fin d →
+        K) ↦ scaledMonomial c h x ℓ.val) :=
   linearIndependent_anisotropicMonomial c (fun _ ↦ hh) N
 
 /-- Over `[Infinite K]` with $h \neq 0$, `colexScaledBasis c h N` is linearly independent. -/
@@ -559,10 +567,10 @@ theorem linearIndependent_colexScaledBasis [Infinite K] (c : Fin d → K) {h : K
 /-- Over `[CharZero K]` with $h \neq 0$, `taylorMonomial` on $I_N^d$ is linearly independent. -/
 theorem linearIndependent_taylorMonomial [CharZero K] (c : Fin d → K) {h : K} (hh : h ≠ 0) (N : ℕ) :
     LinearIndependent K
-      (fun (ℓ : DegreeLeIndex d N) (x : Fin d → K) ↦ taylorMonomial c h x ℓ.1) := by
+      (fun (ℓ : DegreeLeIndex d N) (x : Fin d → K) ↦ taylorMonomial c h x ℓ.val) := by
   have : Infinite K := Infinite.of_injective (Nat.cast : ℕ → K) Nat.cast_injective
   have hcomp : restrictTotalDegreeEvalLinearMap N ∘ (taylorMvBasis c hh N) =
-      fun (ℓ : DegreeLeIndex d N) (x : Fin d → K) ↦ taylorMonomial c h x ℓ.1 := by
+      fun (ℓ : DegreeLeIndex d N) (x : Fin d → K) ↦ taylorMonomial c h x ℓ.val := by
     ext ℓ x; simp [restrictTotalDegreeEvalLinearMap, coe_taylorMvBasis_apply]
   rw [← hcomp]
   exact (taylorMvBasis c hh N).linearIndependent.map' _
@@ -572,10 +580,10 @@ theorem linearIndependent_taylorMonomial [CharZero K] (c : Fin d → K) {h : K} 
 theorem existsUnique_colexAnisotropicBasis_coeffs [Infinite K] (c : Fin d → K) {h : Fin d → K}
     (hh : ∀ k, h k ≠ 0) (N : ℕ) (p : MvPolynomial.restrictTotalDegree (Fin d) K N) :
     ∃! u : Fin (Nat.choose (N + d) d) → K, ∀ x : Fin d → K,
-      MvPolynomial.eval x p.1 =
+      MvPolynomial.eval x p.val =
         ∑ k : Fin (Nat.choose (N + d) d), u k * colexAnisotropicBasis c h N k x := by
   let B := colexAnisotropicMvBasis c hh N
-  have heval : ∀ x : Fin d → K, MvPolynomial.eval x p.1 =
+  have heval : ∀ x : Fin d → K, MvPolynomial.eval x p.val =
       ∑ k : Fin (Nat.choose (N + d) d), B.repr p k * colexAnisotropicBasis c h N k x := fun x ↦ by
     have hp := congr_fun (congrArg (restrictTotalDegreeEvalLinearMap N) (B.sum_repr p).symm) x
     rw [map_sum, Finset.sum_apply] at hp
@@ -595,16 +603,16 @@ theorem existsUnique_colexAnisotropicBasis_coeffs [Infinite K] (c : Fin d → K)
 theorem existsUnique_colexScaledBasis_coeffs [Infinite K] (c : Fin d → K) {h : K} (hh : h ≠ 0)
     (N : ℕ) (p : MvPolynomial.restrictTotalDegree (Fin d) K N) :
     ∃! u : Fin (Nat.choose (N + d) d) → K, ∀ x : Fin d → K,
-      MvPolynomial.eval x p.1 =
+      MvPolynomial.eval x p.val =
         ∑ k : Fin (Nat.choose (N + d) d), u k * colexScaledBasis c h N k x :=
   existsUnique_colexAnisotropicBasis_coeffs c (fun _ ↦ hh) N p
 
 /-- Non-vacuity witness on `Fin 2 → ℚ` for `colexScaledBasis` reproduction of $X_0 + X_1$. -/
 theorem exists_fin_two_rat_colexScaledBasis_reproduction :
     LinearIndependent ℚ (colexScaledBasis (![1, 2] : Fin 2 → ℚ) (2 : ℚ) 1) ∧
-    ∃ p : MvPolynomial.restrictTotalDegree (Fin 2) ℚ 1, p.1 ≠ 0 ∧
+    ∃ p : MvPolynomial.restrictTotalDegree (Fin 2) ℚ 1, p.val ≠ 0 ∧
       ∃! u : Fin (Nat.choose (1 + 2) 2) → ℚ, ∀ x : Fin 2 → ℚ,
-        MvPolynomial.eval x p.1 =
+        MvPolynomial.eval x p.val =
           ∑ k : Fin (Nat.choose (1 + 2) 2), u k * colexScaledBasis (![1, 2]) 2 1 k x := by
   have hh : (2 : ℚ) ≠ 0 := by norm_num
   refine ⟨linearIndependent_colexScaledBasis (![1, 2]) hh 1, ?_⟩

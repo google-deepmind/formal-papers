@@ -104,6 +104,9 @@ dissipative one-step inequalities on `ℕ → ℝ`:
 - L. Perko, *Differential Equations and Dynamical Systems*, 3rd ed., Texts in Applied Mathematics
   7, Springer-Verlag, New York, 2001, DOI `10.1007/978-1-4613-0003-8`,
   ISBN `978-0-387-95116-4`.
+* Oluwatosin Babasola, Olayemi Adeyemi, Ron Buckmire, Daozhou Gao, Maila Hallare, et al., *A
+  Discrete-Time Model of the Academic Pipeline in Mathematical Sciences with Constrained Hiring
+  in the United States*, arXiv:2602.12188 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

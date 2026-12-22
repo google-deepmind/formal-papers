@@ -41,6 +41,8 @@ cardinality formula `(normShell p).card = 12 * (p + 1)` for every prime `p ≠ 3
   1999, DOI `10.1007/978-1-4757-6568-7`.
 * H. Cohen, *A Course in Computational Algebraic Number Theory*, Graduate Texts in Mathematics 138,
   Springer, 1993, DOI `10.1007/978-3-662-02945-9`.
+* Dandan Chen, Rong Chen, *Congruence modulo 4 for Andrews' integer partition with even parts
+  below odd parts*, arXiv:2110.12682 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -93,7 +93,7 @@ private lemma finsupp_finset_sum_apply {ι : Type*}
     (s : Finset ι) (f : ι → ℕ →₀ ℝ) (k : ℕ) : (∑ i ∈ s, f i) k = ∑ i ∈ s, f i k := by
   induction s using Finset.cons_induction with
   | empty => simp
-  | cons i s hi ih => rw [Finset.sum_cons, Finset.sum_cons, Finsupp.add_apply, ih]
+  | cons i s hi ih => rw [Finset.sum_cons, Finset.sum_cons, add_apply, ih]
 
 private lemma mapDomain_apply_inj {f : ℕ → ℕ} (hf : Function.Injective f) (x : ℕ →₀ ℝ) (a : ℕ) :
     Finsupp.mapDomain f x (f a) = x a :=
@@ -347,7 +347,7 @@ theorem equiv_normalize_of_approx {p ε₀ ε δ : ℝ} {m : ℕ}
 
 /-- Alternating block `∑_{r=0}^L (-1)^r e_r`. -/
 private def altBlock (L : ℕ) : ℕ →₀ ℝ :=
-  ∑ r : Fin (L + 1), ((-1 : ℝ) ^ r.1) • Finsupp.single r.1 1
+  ∑ r : Fin (L + 1), ((-1 : ℝ) ^ r.val) • Finsupp.single r.val 1
 
 /-- Gapped ordered alternating-block substitution with slot width `L + 2`. -/
 private def ordAlt (L : ℕ) (a : ℕ →₀ ℝ) : ℕ →₀ ℝ :=
@@ -362,12 +362,12 @@ private lemma altBlock_apply (L k : ℕ) :
     rw [Finset.sum_eq_single (⟨k, hk⟩ : Fin (L + 1))]
     · simp
     · intro r _ hr
-      have hne : r.1 ≠ k := fun h ↦ hr (Fin.ext h)
+      have hne : r.val ≠ k := fun h ↦ hr (Fin.ext h)
       simp [Finsupp.single_eq_of_ne' hne]
     · intro h; exact absurd (Finset.mem_univ _) h
   · simp only [hk, ↓reduceIte]
     refine Finset.sum_eq_zero fun r _ ↦ ?_
-    have hne : r.1 ≠ k := fun h ↦ hk (h ▸ r.2)
+    have hne : r.val ≠ k := fun h ↦ hk (h ▸ r.isLt)
     simp [Finsupp.single_eq_of_ne' hne]
 
 private lemma ordAlt_apply (L : ℕ) (a : ℕ →₀ ℝ) (n : ℕ) :
@@ -380,7 +380,7 @@ private lemma ordAlt_apply (L : ℕ) (a : ℕ →₀ ℝ) (n : ℕ) :
         if k = n / (L + 2) ∧ n % (L + 2) < L + 1 then
           a k * (-1 : ℝ) ^ (n % (L + 2))
         else 0 := fun k ↦ by
-    rw [Finsupp.smul_apply, smul_eq_mul]
+    rw [smul_apply, smul_eq_mul]
     by_cases hkn : k = n / (L + 2) ∧ n % (L + 2) < L + 1
     · simp only [hkn, and_self, ↓reduceIte]
       have hn : n % (L + 2) + n / (L + 2) * (L + 2) = n := by
@@ -431,11 +431,11 @@ private lemma ordAlt_zero (L : ℕ) : ordAlt L 0 = 0 := by
 
 private lemma ordAlt_add (L : ℕ) (a b : ℕ →₀ ℝ) :
     ordAlt L (a + b) = ordAlt L a + ordAlt L b := by
-  ext n; simp only [ordAlt_apply, Finsupp.add_apply]; split_ifs <;> ring
+  ext n; simp only [ordAlt_apply, add_apply]; split_ifs <;> ring
 
 private lemma ordAlt_smul (L : ℕ) (c : ℝ) (a : ℕ →₀ ℝ) :
     ordAlt L (c • a) = c • ordAlt L a := by
-  ext n; simp only [ordAlt_apply, Finsupp.smul_apply, smul_eq_mul]; split_ifs <;> ring
+  ext n; simp only [ordAlt_apply, smul_apply, smul_eq_mul]; split_ifs <;> ring
 
 private lemma lpNormSeq_altBlock {p : ℝ} (hp : 0 < p) (L : ℕ) :
     lpNormSeq p (altBlock L) = ((L + 1 : ℕ) : ℝ) ^ (1 / p) := by
@@ -702,7 +702,7 @@ theorem exists_lp_orderedBlock_of_spreading_raw
         have hterm : ∀ k : ℕ,
             (a k • (altBlock L).mapDomain (· + k * (L + 1))) n =
               if k = n / (L + 1) then a k * (-1 : ℝ) ^ (n % (L + 1)) else 0 := fun k ↦ by
-          rw [Finsupp.smul_apply, smul_eq_mul]
+          rw [smul_apply, smul_eq_mul]
           by_cases hk : k = n / (L + 1)
           · simp only [hk, ↓reduceIte]
             have hn : n % (L + 1) + n / (L + 1) * (L + 1) = n := by
@@ -781,7 +781,7 @@ theorem exists_lp_orderedBlock_of_spreading_raw
           (-a k₀) • Finsupp.single (k₀ * (L + 2)) 1 -
             (a k₀ * (-1 : ℝ) ^ L) • Finsupp.single (k₀ * (L + 2) + (L + 1)) 1 := by
         ext n
-        rw [Finsupp.sub_apply, Finsupp.sub_apply, Finsupp.smul_apply, Finsupp.smul_apply,
+        rw [sub_apply, sub_apply, smul_apply, smul_apply,
           smul_eq_mul, smul_eq_mul]
         have hr_lt : n % (L + 2) < L + 2 := Nat.mod_lt n (by omega)
         have hdivmod : n / (L + 2) * (L + 2) + n % (L + 2) = n := by
@@ -978,10 +978,10 @@ theorem exists_lp_orderedBlock_of_spreading_raw
           ext k
           by_cases hk : k = k₀
           · subst hk
-            simp only [Finsupp.add_apply, Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul,
+            simp only [add_apply, sub_apply, smul_apply, smul_eq_mul,
               Finsupp.single_eq_same, bflip, lam]
             field_simp [hb0]; ring
-          · simp only [Finsupp.add_apply, Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul,
+          · simp only [add_apply, sub_apply, smul_apply, smul_eq_mul,
               Finsupp.single_eq_of_ne hk, bflip]
             ring
         rw [hconv]
@@ -1145,7 +1145,7 @@ theorem exists_lp_orderedBlock_of_spreading_raw
     intro j₁ j₂ hj a ha b hb
     rw [Finsupp.mem_support_iff] at ha hb
     dsimp [u] at ha hb
-    rw [ordAlt_apply] at ha hb
+    rw [smul_apply, smul_eq_mul, ordAlt_apply] at ha hb
     have ha_mod : a % (L + 2) < L + 1 := by by_contra h; exact ha (by simp [h])
     have hb_mod : b % (L + 2) < L + 1 := by by_contra h; exact hb (by simp [h])
     simp only [ha_mod, ↓reduceIte] at ha

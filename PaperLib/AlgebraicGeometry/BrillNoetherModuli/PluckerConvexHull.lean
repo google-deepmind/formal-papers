@@ -49,16 +49,16 @@ abbrev PluckerIdx (N s : ℕ) : Type := {I : Finset (Fin N) // I.card = s}
 
 /-- Strictly increasing enumeration of the `s` elements of a Plücker index. -/
 def PluckerIdx.emb {N s : ℕ} (I : PluckerIdx N s) : Fin s ↪o Fin N :=
-  I.1.orderEmbOfFin I.2
+  I.val.orderEmbOfFin I.property
 
 /-- The range of `I.emb` is the underlying finset `I.1` coerced to `Set (Fin N)`. -/
 @[simp]
 lemma PluckerIdx.range_emb {N s : ℕ} (I : PluckerIdx N s) :
-    Set.range I.emb = (I.1 : Set (Fin N)) :=
-  Finset.range_orderEmbOfFin I.1 I.2
+    Set.range I.emb = (I.val : Set (Fin N)) :=
+  Finset.range_orderEmbOfFin I.val I.property
 
 /-- Every value `I.emb k` belongs to the underlying finset `I.1`. -/
-lemma PluckerIdx.emb_mem {N s : ℕ} (I : PluckerIdx N s) (k : Fin s) : I.emb k ∈ I.1 := by
+lemma PluckerIdx.emb_mem {N s : ℕ} (I : PluckerIdx N s) (k : Fin s) : I.emb k ∈ I.val := by
   have h : I.emb k ∈ Set.range I.emb := ⟨k, rfl⟩
   rwa [PluckerIdx.range_emb] at h
 
@@ -126,16 +126,16 @@ private lemma cauchyBinet_core {R : Type*} [CommRing R] {N s : ℕ}
   have hpair_inj : Function.Injective pairToFun := by
     rintro ⟨K₁, τ₁⟩ ⟨K₂, τ₂⟩ h
     have hfun : ∀ k, K₁.emb (τ₁ k) = K₂.emb (τ₂ k) := congrFun h
-    have himg : K₁.1 = K₂.1 := by
+    have himg : K₁.val = K₂.val := by
       ext x
-      have h1' : x ∈ K₁.1 ↔ ∃ k, K₁.emb (τ₁ k) = x := by
+      have h1' : x ∈ K₁.val ↔ ∃ k, K₁.emb (τ₁ k) = x := by
         constructor
         · intro hx
           have : x ∈ Set.range K₁.emb := by rw [PluckerIdx.range_emb]; exact hx
           obtain ⟨j, rfl⟩ := this
           exact ⟨τ₁.symm j, by simp⟩
         · rintro ⟨k, rfl⟩; exact K₁.emb_mem _
-      have h2' : x ∈ K₂.1 ↔ ∃ k, K₂.emb (τ₂ k) = x := by
+      have h2' : x ∈ K₂.val ↔ ∃ k, K₂.emb (τ₂ k) = x := by
         constructor
         · intro hx
           have : x ∈ Set.range K₂.emb := by rw [PluckerIdx.range_emb]; exact hx
@@ -240,9 +240,9 @@ theorem compoundMatrix_one {R : Type*} [CommRing R] {N : ℕ} (s : ℕ) :
       simp [Matrix.one_apply, I.emb.injective.eq_iff]
     rw [hsub, Matrix.det_one]
   · simp only [compoundMatrix, Matrix.one_apply_ne hIJ]
-    have hne : I.1 ≠ J.1 := fun h ↦ hIJ (Subtype.ext h)
-    have hnot : ¬ I.1 ⊆ J.1 := fun hsub ↦
-      hne (Finset.eq_of_subset_of_card_le hsub (by rw [I.2, J.2]))
+    have hne : I.val ≠ J.val := fun h ↦ hIJ (Subtype.ext h)
+    have hnot : ¬ I.val ⊆ J.val := fun hsub ↦
+      hne (Finset.eq_of_subset_of_card_le hsub (by rw [I.property, J.property]))
     obtain ⟨x, hxI, hxJ⟩ := Finset.not_subset.mp hnot
     have hxrange : x ∈ Set.range I.emb := by rw [PluckerIdx.range_emb]; exact hxI
     obtain ⟨i₀, rfl⟩ := hxrange
@@ -255,7 +255,7 @@ theorem compoundMatrix_one {R : Type*} [CommRing R] {N : ℕ} (s : ℕ) :
 @[simp]
 theorem compoundMatrix_diagonal {R : Type*} [CommRing R] {N : ℕ} (s : ℕ) (d : Fin N → R) :
     compoundMatrix s (Matrix.diagonal d) =
-      Matrix.diagonal (fun I : PluckerIdx N s ↦ ∏ x ∈ I.1, d x) := by
+      Matrix.diagonal (fun I : PluckerIdx N s ↦ ∏ x ∈ I.val, d x) := by
   classical
   ext I J
   by_cases hIJ : I = J
@@ -269,7 +269,7 @@ theorem compoundMatrix_diagonal {R : Type*} [CommRing R] {N : ℕ} (s : ℕ) (d 
     rw [hsub, Matrix.det_diagonal]
     have hinj : Set.InjOn I.emb (Finset.univ : Finset (Fin s)) :=
       fun _ _ _ _ h ↦ I.emb.injective h
-    have himg : Finset.univ.image I.emb = I.1 := by
+    have himg : Finset.univ.image I.emb = I.val := by
       ext x
       constructor
       · intro hx
@@ -282,9 +282,9 @@ theorem compoundMatrix_diagonal {R : Type*} [CommRing R] {N : ℕ} (s : ℕ) (d 
     rw [← himg, Finset.prod_image hinj]
     rfl
   · simp only [compoundMatrix, Matrix.diagonal_apply_ne _ hIJ]
-    have hne : I.1 ≠ J.1 := fun h ↦ hIJ (Subtype.ext h)
-    have hnot : ¬ I.1 ⊆ J.1 := fun hsub ↦
-      hne (Finset.eq_of_subset_of_card_le hsub (by rw [I.2, J.2]))
+    have hne : I.val ≠ J.val := fun h ↦ hIJ (Subtype.ext h)
+    have hnot : ¬ I.val ⊆ J.val := fun hsub ↦
+      hne (Finset.eq_of_subset_of_card_le hsub (by rw [I.property, J.property]))
     obtain ⟨x, hxI, hxJ⟩ := Finset.not_subset.mp hnot
     have hxrange : x ∈ Set.range I.emb := by rw [PluckerIdx.range_emb]; exact hxI
     obtain ⟨i₀, rfl⟩ := hxrange
@@ -348,7 +348,7 @@ theorem pluckerVec_ne_zero_of_injective_mulVec {K : Type*} [Field K] {N s : ℕ}
   let Sfin : Finset (Fin s → K) := hS_fin.toFinset
   have hSfin_coe : (Sfin : Set (Fin s → K)) = S := hS_fin.coe_toFinset
   have hSfin_lin : LinearIndependent K (fun v : Sfin ↦ (v : Fin s → K)) := by
-    let eS : Sfin → S := fun v ↦ ⟨v.1, hS_fin.mem_toFinset.mp v.2⟩
+    let eS : Sfin → S := fun v ↦ ⟨v.val, hS_fin.mem_toFinset.mp v.property⟩
     have heS : Function.Injective eS := fun a b h ↦
       Subtype.ext (congrArg (fun x : S ↦ (x : Fin s → K)) h)
     exact hS_lin.comp eS heS
@@ -360,8 +360,9 @@ theorem pluckerVec_ne_zero_of_injective_mulVec {K : Type*} [Field K] {N s : ℕ}
     rw [Module.finrank_fin_fun, Fintype.card_coe] at h1
     exact h1.symm
   have hex : ∀ v ∈ Sfin, ∃ i : Fin N, B i = v := fun v hv ↦ hS_sub (hS_fin.mem_toFinset.mp hv)
-  let pickSub : Sfin → Fin N := fun v ↦ Classical.choose (hex v.1 v.2)
-  have hpick_spec : ∀ v : Sfin, B (pickSub v) = v.1 := fun v ↦ Classical.choose_spec (hex v.1 v.2)
+  let pickSub : Sfin → Fin N := fun v ↦ Classical.choose (hex v.val v.property)
+  have hpick_spec : ∀ v : Sfin, B (pickSub v) = v.val :=
+    fun v ↦ Classical.choose_spec (hex v.val v.property)
   have hpick_inj : Function.Injective pickSub := by
     intro u v huv
     apply Subtype.ext
@@ -371,19 +372,19 @@ theorem pluckerVec_ne_zero_of_injective_mulVec {K : Type*} [Field K] {N s : ℕ}
   intro hzero
   have hdet0 : (B.submatrix I.emb id).det = 0 := congrFun hzero I
   have hrows_lin : LinearIndependent K (B.submatrix I.emb id).row := by
-    have hmap : ∀ k : Fin s, ∃ v : S, B (I.emb k) = v.1 := by
+    have hmap : ∀ k : Fin s, ∃ v : S, B (I.emb k) = v.val := by
       intro k
-      have hk : I.emb k ∈ I.1 := I.emb_mem k
+      have hk : I.emb k ∈ I.val := I.emb_mem k
       simp only [I, Finset.mem_image, Finset.mem_univ, true_and] at hk
       obtain ⟨v, hv⟩ := hk
-      exact ⟨⟨v.1, hS_fin.mem_toFinset.mp v.2⟩, by rw [← hv, hpick_spec]⟩
+      exact ⟨⟨v.val, hS_fin.mem_toFinset.mp v.property⟩, by rw [← hv, hpick_spec]⟩
     let φ : Fin s → S := fun k ↦ Classical.choose (hmap k)
-    have hφ_spec : ∀ k, B (I.emb k) = (φ k).1 := fun k ↦ Classical.choose_spec (hmap k)
+    have hφ_spec : ∀ k, B (I.emb k) = (φ k).val := fun k ↦ Classical.choose_spec (hmap k)
     have hφ_inj : Function.Injective φ := by
       intro a b hab
       have hBa : B (I.emb a) = B (I.emb b) := by rw [hφ_spec a, hφ_spec b, hab]
-      have ha : I.emb a ∈ I.1 := I.emb_mem a
-      have hb : I.emb b ∈ I.1 := I.emb_mem b
+      have ha : I.emb a ∈ I.val := I.emb_mem a
+      have hb : I.emb b ∈ I.val := I.emb_mem b
       simp only [I, Finset.mem_image, Finset.mem_univ, true_and] at ha hb
       obtain ⟨u, hu⟩ := ha
       obtain ⟨v, hv⟩ := hb
@@ -863,10 +864,10 @@ private lemma exists_orth_decomp {ι : Type*} [Fintype ι] (W : Submodule ℚ (�
     exact (Submodule.mem_bot ℚ).mpr ((qNormSq_eq_zero_iff x).mp (hxP x hxW))
   let Φ : (ι → ℚ) →ₗ[ℚ] (W →ₗ[ℚ] ℚ) :=
     { toFun := fun x ↦
-        { toFun := fun u ↦ qDot x u.1
-          map_add' := fun u₁ u₂ ↦ qDot_add_right x u₁.1 u₂.1
+        { toFun := fun u ↦ qDot x u.val
+          map_add' := fun u₁ u₂ ↦ qDot_add_right x u₁.val u₂.val
           map_smul' := fun c u ↦ by simp [qDot_smul_right] }
-      map_add' := fun x y ↦ by ext u; exact qDot_add_left x y u.1
+      map_add' := fun x y ↦ by ext u; exact qDot_add_left x y u.val
       map_smul' := fun c x ↦ by ext u; simp [qDot_smul_left] }
   have hker : LinearMap.ker Φ = Wperp := by
     ext x
@@ -1209,7 +1210,7 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
         have htop : (⟨x, hx⟩ : W i j) ∈ Wm_sub ⊔ C_sub := by
           rw [hC_comp.sup_eq_top]; exact Submodule.mem_top
         obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp htop
-        have hxeq : x = u.1 + v.1 := congrArg Subtype.val huv.symm
+        have hxeq : x = u.val + v.val := congrArg Subtype.val huv.symm
         rw [hxeq]
         exact Submodule.add_mem_sup hu ⟨v, hv, rfl⟩
     · rw [eq_bot_iff]
@@ -1226,13 +1227,13 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
   let d : Fin a × Fin b → ℕ := fun p ↦ Module.finrank F (C p.1 p.2)
   let bC : ∀ p : Fin a × Fin b, Module.Basis (Fin (d p)) F (C p.1 p.2) :=
     fun p ↦ Module.finBasis F (C p.1 p.2)
-  let vec : (Σ p : Fin a × Fin b, Fin (d p)) → (Fin n → F) := fun x ↦ (bC x.1 x.2).1
+  let vec : (Σ p : Fin a × Fin b, Fin (d p)) → (Fin n → F) := fun x ↦ (bC x.1 x.2).val
   have hspan_inter : ∀ (i₀ : Fin (a + 1)) (j₀ : Fin (b + 1)),
       A.sub i₀ ⊓ B.sub j₀ =
-        ⨆ (i : Fin a) (_ : i.1 < i₀.1) (j : Fin b) (_ : j.1 < j₀.1), C i j := by
-    have hnat : ∀ s : ℕ, ∀ (i₀ : Fin (a + 1)) (j₀ : Fin (b + 1)), i₀.1 + j₀.1 = s →
+        ⨆ (i : Fin a) (_ : i.val < i₀.val) (j : Fin b) (_ : j.val < j₀.val), C i j := by
+    have hnat : ∀ s : ℕ, ∀ (i₀ : Fin (a + 1)) (j₀ : Fin (b + 1)), i₀.val + j₀.val = s →
         A.sub i₀ ⊓ B.sub j₀ =
-          ⨆ (i : Fin a) (_ : i.1 < i₀.1) (j : Fin b) (_ : j.1 < j₀.1), C i j := by
+          ⨆ (i : Fin a) (_ : i.val < i₀.val) (j : Fin b) (_ : j.val < j₀.val), C i j := by
       intro s
       induction s with
       | zero =>
@@ -1244,18 +1245,18 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
         simp only [Fin.val_zero, Nat.not_lt_zero, iSup_false, iSup_bot]
       | succ s ih =>
         intro i₀ j₀ hs
-        by_cases hi0 : i₀.1 = 0
+        by_cases hi0 : i₀.val = 0
         · have hi : i₀ = 0 := Fin.ext hi0
           subst hi
           rw [A.bot_eq, bot_inf_eq]
           symm; simp only [Fin.val_zero, Nat.not_lt_zero, iSup_false, iSup_bot]
-        · by_cases hj0 : j₀.1 = 0
+        · by_cases hj0 : j₀.val = 0
           · have hj : j₀ = 0 := Fin.ext hj0
             subst hj
             rw [B.bot_eq, inf_bot_eq]
             symm; simp only [Fin.val_zero, Nat.not_lt_zero, iSup_false, iSup_bot]
-          · let i1 : Fin a := ⟨i₀.1 - 1, by have := i₀.2; omega⟩
-            let j1 : Fin b := ⟨j₀.1 - 1, by have := j₀.2; omega⟩
+          · let i1 : Fin a := ⟨i₀.val - 1, by have := i₀.isLt; omega⟩
+            let j1 : Fin b := ⟨j₀.val - 1, by have := j₀.isLt; omega⟩
             have hi_eq : i1.succ = i₀ := Fin.ext (by simp [i1]; omega)
             have hj_eq : j1.succ = j₀ := Fin.ext (by simp [j1]; omega)
             rw [← hi_eq, ← hj_eq]
@@ -1276,14 +1277,14 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
                   (le_iSup₂_of_le j (by simp [j1] at hj ⊢; omega) le_rfl)
               · exact le_iSup₂_of_le i1 (by simp [i1]) (le_iSup₂_of_le j1 (by simp [j1]) le_rfl)
             · refine iSup₂_le fun i hi ↦ iSup₂_le fun j hj ↦ ?_
-              have hi' : i.1 ≤ i1.1 := by simp [i1] at hi ⊢; omega
-              have hj' : j.1 ≤ j1.1 := by simp [j1] at hj ⊢; omega
+              have hi' : i.val ≤ i1.val := by simp [i1] at hi ⊢; omega
+              have hj' : j.val ≤ j1.val := by simp [j1] at hj ⊢; omega
               rcases hi'.lt_or_eq with hlt | heq_i
-              · have hlt_cs : i.1 < i1.castSucc.1 := by simpa using hlt
+              · have hlt_cs : i.val < i1.castSucc.val := by simpa using hlt
                 refine le_trans ?_ (le_trans le_sup_left le_sup_left)
                 exact le_iSup₂_of_le i hlt_cs (le_iSup₂_of_le j hj le_rfl)
               · rcases hj'.lt_or_eq with hlt_j | heq_j
-                · have hlt_jcs : j.1 < j1.castSucc.1 := by simpa using hlt_j
+                · have hlt_jcs : j.val < j1.castSucc.val := by simpa using hlt_j
                   refine le_trans ?_ (le_trans le_sup_right le_sup_left)
                   exact le_iSup₂_of_le i hi (le_iSup₂_of_le j hlt_jcs le_rfl)
                 · have hfi : i = i1 := Fin.ext heq_i
@@ -1291,7 +1292,7 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
                   subst hfi; subst hfj
                   exact le_sup_right
     intro i₀ j₀
-    exact hnat (i₀.1 + j₀.1) i₀ j₀ rfl
+    exact hnat (i₀.val + j₀.val) i₀ j₀ rfl
   have hC_indep : ∀ f : Fin a × Fin b → (Fin n → F),
       (∀ p, f p ∈ C p.1 p.2) → ∑ p, f p = 0 → ∀ p, f p = 0 := by
     intro f hf hsum
@@ -1302,7 +1303,7 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
       obtain ⟨p, hp⟩ := hne
       exact ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_univ p, hp⟩⟩
     obtain ⟨pstar, hpstar_S, hpstar_max⟩ :=
-      Finset.exists_max_image S (fun p ↦ p.1.1 * (b + 1) + p.2.1) hSne
+      Finset.exists_max_image S (fun p ↦ p.1.val * (b + 1) + p.2.val) hSne
     have hpstar_ne : f pstar ≠ 0 := (Finset.mem_filter.mp hpstar_S).2
     have hsumS : ∑ p ∈ S, f p = 0 := by
       rw [← hsum]
@@ -1310,28 +1311,28 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
         simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hp
         exact hp
     have hlt_ord : ∀ p ∈ S.erase pstar,
-        p.1.1 < pstar.1.1 ∨ (p.1 = pstar.1 ∧ p.2.1 < pstar.2.1) := by
+        p.1.val < pstar.1.val ∨ (p.1 = pstar.1 ∧ p.2.val < pstar.2.val) := by
       intro p hp
       have hpS : p ∈ S := Finset.mem_of_mem_erase hp
       have hpne : p ≠ pstar := Finset.ne_of_mem_erase hp
       have hle := hpstar_max p hpS
-      by_cases h1 : p.1.1 < pstar.1.1
+      by_cases h1 : p.1.val < pstar.1.val
       · exact Or.inl h1
-      · have h1eq : p.1.1 = pstar.1.1 := by
-          have : p.1.1 ≤ pstar.1.1 := by
+      · have h1eq : p.1.val = pstar.1.val := by
+          have : p.1.val ≤ pstar.1.val := by
             by_contra hgt
-            have : p.1.1 ≥ pstar.1.1 + 1 := by omega
-            have hpb : pstar.2.1 < b + 1 := Nat.lt_succ_of_lt pstar.2.2
+            have : p.1.val ≥ pstar.1.val + 1 := by omega
+            have hpb : pstar.2.val < b + 1 := Nat.lt_succ_of_lt pstar.2.isLt
             nlinarith
           omega
         have h1f : p.1 = pstar.1 := Fin.ext h1eq
-        have h2lt : p.2.1 < pstar.2.1 := by
+        have h2lt : p.2.val < pstar.2.val := by
           have h2ne : p.2 ≠ pstar.2 := fun h2 ↦ hpne (Prod.ext h1f h2)
-          have h2le : p.2.1 ≤ pstar.2.1 := by nlinarith
+          have h2le : p.2.val ≤ pstar.2.val := by nlinarith
           exact lt_of_le_of_ne h2le (fun h ↦ h2ne (Fin.ext h))
         exact Or.inr ⟨h1f, h2lt⟩
-    let S₁ := (S.erase pstar).filter (fun p ↦ p.1.1 < pstar.1.1)
-    let S₂ := (S.erase pstar).filter (fun p ↦ ¬ p.1.1 < pstar.1.1)
+    let S₁ := (S.erase pstar).filter (fun p ↦ p.1.val < pstar.1.val)
+    let S₂ := (S.erase pstar).filter (fun p ↦ ¬ p.1.val < pstar.1.val)
     have hsplit : ∑ p ∈ S.erase pstar, f p = ∑ p ∈ S₁, f p + ∑ p ∈ S₂, f p :=
       (Finset.sum_filter_add_sum_filter_not _ _ _).symm
     let u₁ := ∑ p ∈ S₁, f p
@@ -1340,12 +1341,12 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
       rw [← hsplit, Finset.add_sum_erase _ _ hpstar_S, hsumS]
     have hu₁_A : u₁ ∈ A.sub pstar.1.castSucc := by
       refine Submodule.sum_mem _ fun p hp ↦ ?_
-      have hp1 : p.1.1 < pstar.1.1 := (Finset.mem_filter.mp hp).2
+      have hp1 : p.1.val < pstar.1.val := (Finset.mem_filter.mp hp).2
       exact A.mono (show p.1.succ ≤ pstar.1.castSucc from hp1) (hC_le p.1 p.2 (hf p)).1
     have hu₂_AB : u₂ ∈ A.sub pstar.1.succ ⊓ B.sub pstar.2.castSucc := by
       refine Submodule.sum_mem _ fun p hp ↦ ?_
       have hper : p ∈ S.erase pstar := (Finset.mem_filter.mp hp).1
-      have hnot : ¬ p.1.1 < pstar.1.1 := (Finset.mem_filter.mp hp).2
+      have hnot : ¬ p.1.val < pstar.1.val := (Finset.mem_filter.mp hp).2
       rcases hlt_ord p hper with h1 | ⟨h1, h2⟩
       · exact absurd h1 hnot
       · refine ⟨?_, ?_⟩
@@ -1371,7 +1372,7 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
       rw [← Fintype.sum_sigma (fun s : Σ p : Fin a × Fin b, Fin (d p) ↦ g s • vec s)]
       exact hg
     have hblk := hC_indep (fun p ↦ ∑ k : Fin (d p), g ⟨p, k⟩ • vec ⟨p, k⟩)
-      (fun p ↦ Submodule.sum_mem _ fun k _ ↦ (C p.1 p.2).smul_mem _ (bC p k).2) hsum0 x.1
+      (fun p ↦ Submodule.sum_mem _ fun k _ ↦ (C p.1 p.2).smul_mem _ (bC p k).property) hsum0 x.1
     have hblk_sub : ∑ k : Fin (d x.1), g ⟨x.1, k⟩ • bC x.1 k = 0 := by
       apply Subtype.ext
       simpa [vec] using hblk
@@ -1417,7 +1418,7 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
       refine ⟨e ⟨(i, j), k⟩, ?_, hv_apply ⟨(i, j), k⟩⟩
       change v (e ⟨(i, j), k⟩) ∈ A.sub i₀
       rw [hv_apply]
-      exact A.mono (show i.succ ≤ i₀ from hi) (hC_le i j (bC (i, j) k).2).1
+      exact A.mono (show i.succ ≤ i₀ from hi) (hC_le i j (bC (i, j) k).property).1
     · refine Submodule.span_le.mpr ?_
       rintro _ ⟨k, hk, rfl⟩
       exact hk
@@ -1431,7 +1432,7 @@ theorem exists_common_adapted_basis {F : Type*} [Field F] {n a b : ℕ}
       refine ⟨e ⟨(i, j), k⟩, ?_, hv_apply ⟨(i, j), k⟩⟩
       change v (e ⟨(i, j), k⟩) ∈ B.sub j₀
       rw [hv_apply]
-      exact B.mono (show j.succ ≤ j₀ from hj) (hC_le i j (bC (i, j) k).2).2
+      exact B.mono (show j.succ ≤ j₀ from hj) (hC_le i j (bC (i, j) k).property).2
     · refine Submodule.span_le.mpr ?_
       rintro _ ⟨k, hk, rfl⟩
       exact hk
@@ -1453,11 +1454,11 @@ lemma zero_not_mem_qConvHull_singleton_ones :
 
 /-- Standard complete flag `⊥ ≤ span {e₀} ≤ ⊤` in `Fin 2 → ℚ`. -/
 def standardFlagRatTwo : Flag ℚ 2 2 where
-  sub i := if i.1 = 0 then ⊥ else if i.1 = 1 then Submodule.span ℚ {Pi.single 0 1} else ⊤
+  sub i := if i.val = 0 then ⊥ else if i.val = 1 then Submodule.span ℚ {Pi.single 0 1} else ⊤
   bot_eq := rfl
   top_eq := rfl
   mono i j hij := by
-    have hij' : i.1 ≤ j.1 := hij
+    have hij' : i.val ≤ j.val := hij
     dsimp only; split_ifs <;> first | exact bot_le | exact le_top | exact le_rfl | omega
 
 end TauCeti.AlgebraicGeometry.KempfFlag

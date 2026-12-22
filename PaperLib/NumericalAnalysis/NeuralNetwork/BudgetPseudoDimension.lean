@@ -48,6 +48,9 @@ with `W ≥ 2` forces `(m : ℝ) ≤ 64 * W * D * Real.log W`.
 - P. L. Bartlett, N. Harvey, C. Liaw, A. Mehrabian, *Nearly-tight VC-dimension and
   pseudodimension bounds for piecewise linear neural networks*, J. Mach. Learn. Res. 20 (2019),
   1–17.
+* Jifan Zhang, Miklos Racz, Suqi Liu, *Toward a Unified Statistical Theory of Multi-View
+  Pretraining for Neural Knowledge Graph Learning*, arXiv:2607.26346 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

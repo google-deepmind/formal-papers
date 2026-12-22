@@ -46,6 +46,12 @@ establishes the sharpness of Chvátal's degree-sequence condition for Hamiltonia
   `SimpleGraph.isGreatest_card_edgeFinset_not_hasHamiltonianPath_minDegree`
 * `thm:egt_chvatal_path_sharpness`:
   `SimpleGraph.exists_graph_not_hasHamiltonianPath_of_chvatal_failure`
+
+## References
+
+* Yongtao Li, Yuejian Peng, *Sufficient spectral conditions for graphs being
+  $k$-edge-Hamiltonian or $k$-Hamiltonian*, arXiv:2109.01973 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -89,7 +95,7 @@ private lemma two_mul_choose_two_minDeg (m : ℕ) : 2 * m.choose 2 = m * (m - 1)
 private lemma card_filter_lt_fin {n a : ℕ} (ha : a ≤ n) :
     (univ.filter fun i : Fin n ↦ i.val < a).card = a := by
   have h : (univ.filter fun i : Fin n ↦ i.val < a) =
-      (Finset.range a).attach.image fun x ↦ ⟨x.1, by have := mem_range.mp x.2; omega⟩ := by
+      (Finset.range a).attach.image fun x ↦ ⟨x.val, by have := mem_range.mp x.property; omega⟩ := by
     ext i; simp only [mem_filter, mem_univ, true_and, mem_image, mem_attach, true_and,
       Subtype.exists, mem_range]
     exact ⟨fun hi ↦ ⟨i.val, hi, Fin.ext rfl⟩, fun ⟨_, hb, heq⟩ ↦ by cases heq; exact hb⟩
@@ -100,7 +106,7 @@ private lemma card_filter_ge_fin {n a : ℕ} (ha : a ≤ n) :
     (univ.filter fun i : Fin n ↦ a ≤ i.val).card = n - a := by
   have h : (univ.filter fun i : Fin n ↦ a ≤ i.val) =
       (Finset.range (n - a)).attach.image
-        fun x ↦ ⟨a + x.1, by have := mem_range.mp x.2; omega⟩ := by
+        fun x ↦ ⟨a + x.val, by have := mem_range.mp x.property; omega⟩ := by
     ext i; simp only [mem_filter, mem_univ, true_and, mem_image, mem_attach, true_and,
       Subtype.exists, mem_range]
     exact ⟨fun hi ↦ ⟨i.val - a, by omega, Fin.ext (by dsimp; omega)⟩,

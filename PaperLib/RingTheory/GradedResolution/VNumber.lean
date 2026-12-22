@@ -66,6 +66,12 @@ bounds on Castelnuovo–Mumford regularity and the $v$-number of edge ideals:
 * `SimpleGraph.witness_top_finThree_vNumber_and_polyReg`,
   `SimpleGraph.witness_pathGraph_finThree_vNumber_and_polyReg`,
   `Hypergraph.witness_emptyEdge_finThree_vNumber_eq_top`.
+
+## References
+
+* Daniel Munoz George, Humberto Muñoz-George, Kevin Muñoz George, *Probabilities of random
+  monomial ideals associated to large graphs*, arXiv:2601.06739 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -372,7 +378,7 @@ private lemma colon_X_eq_map_rename_subtype_val_of_isSquarefree {V k : Type*} [C
     monomial_one_mem_iff_squarefreeMonomial_support_mem hIsq, hmap_eq,
     mem_ideal_span_squarefreeMonomial_iff]
   have hsupp_eq : (α + Finsupp.single v 1).support = insert v α.support := by
-    ext u; simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply,
+    ext u; simp only [Finsupp.mem_support_iff, add_apply, Finsupp.single_apply,
       Finset.mem_insert]
     by_cases huv : u = v <;> simp [huv, Ne.symm]
   rw [hsupp_eq]
@@ -512,13 +518,16 @@ private lemma ringKrullDim_quotient_colon_X_eq {V k : Type*} [Field k] [Finite V
       (MvPolynomial.rename (Subtype.val : V' → V)).toRingHom = Polynomial.C := by
     apply MvPolynomial.ringHom_ext
     · intro c; simp [φ]
-    · intro u'; simp [φ, Equiv.optionSubtypeNe_symm_of_ne u'.2]
-  have hmap_col : (I.colon {MvPolynomial.X v}).map φ.toRingHom = J'.map Polynomial.C := by
-    rw [hcol, Ideal.map_map, hcomp_C]
+    · intro u'; simp [φ, Equiv.optionSubtypeNe_symm_of_ne u'.property]
+  have hmap_col : (I.colon {MvPolynomial.X v}).map (φ : _ →+* _) = J'.map Polynomial.C := by
+    rw [hcol, Ideal.map_map]
+    exact congrArg (Ideal.map · J') hcomp_C
+  let e₁ : (MvPolynomial V k ⧸ I.colon {MvPolynomial.X v}) ≃+*
+      (Polynomial (MvPolynomial V' k) ⧸ J'.map Polynomial.C) :=
+    Ideal.quotientEquiv _ _ φ hmap_col.symm
   let e : (MvPolynomial V k ⧸ I.colon {MvPolynomial.X v}) ≃+*
       Polynomial (MvPolynomial V' k ⧸ J') :=
-    (Ideal.quotientEquiv (I.colon {MvPolynomial.X v}) (J'.map Polynomial.C) φ hmap_col.symm).trans
-      J'.polynomialQuotientEquivQuotientPolynomial.symm
+    e₁.trans J'.polynomialQuotientEquivQuotientPolynomial.symm
   exact (ringKrullDim_eq_of_ringEquiv e).trans Polynomial.ringKrullDim_of_isNoetherianRing
 
 private lemma le_of_add_one_le_succ {x : WithBot ℕ∞} {d' : ℕ}
@@ -762,7 +771,7 @@ private theorem ringKrullDim_quotient_edgeIdeal_le_indepNum {V k : Type*} [Field
   let π := Ideal.Quotient.mk (G.edgeIdeal k)
   let P : Fin (c.length + 1) → Ideal (MvPolynomial V k) :=
     fun i ↦ Ideal.comap π (c i).asIdeal
-  have hP_prime : ∀ i, (P i).IsPrime := fun i ↦ Ideal.comap_isPrime π (c i).asIdeal
+  have hP_prime : ∀ i, (P i).IsPrime := fun i ↦ Ideal.comap_isPrime (c i).asIdeal π
   have hG_le : G.edgeIdeal k ≤ P 0 := fun f hf ↦ by
     rw [Ideal.mem_comap]
     have h0 : π f = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hf
@@ -908,9 +917,9 @@ private theorem exists_homogeneous_colon_witness_of_maximal_isIndepSet {V K : Ty
       MvPolynomial.support_monomial, ite_eq_right one_ne_zero]
     simp only [Finset.mem_singleton, forall_eq, Set.mem_sdiff, C]
     have hsupp_eq : ((α + γ).support : Set V) = A ∪ (α.support : Set V) := by
-      ext u; simp only [Finset.mem_coe, Finsupp.mem_support_iff, Finsupp.add_apply, Set.mem_union,
+      ext u; simp only [Finset.mem_coe, Finsupp.mem_support_iff, add_apply, Set.mem_union,
         ← hAf_coe, γ]
-      rw [Finset.sum_apply']; simp only [Finsupp.single_apply, Finset.sum_ite_eq']
+      rw [sum_apply]; simp only [Finsupp.single_apply, Finset.sum_ite_eq]
       by_cases hu : u ∈ Af <;> simp [hu]
     constructor
     · rintro ⟨e, heE, he_sub⟩
@@ -1105,16 +1114,16 @@ private theorem one_le_polyReg_quotientIdealObj_edgeIdeal_of_adj {V k : Type u} 
   let K := TauCeti.mvPolynomialResidueObj V k
   let φ0 : M →ₗ[k] K :=
     { toFun := fun x ↦
-        Ideal.Quotient.mk (MvPolynomial.idealOfVars V k) (MvPolynomial.C (x.1.coeff α))
+        Ideal.Quotient.mk (MvPolynomial.idealOfVars V k) (MvPolynomial.C (x.val.coeff α))
       map_add' := fun x y ↦ by
         change Ideal.Quotient.mk (MvPolynomial.idealOfVars V k)
-            (MvPolynomial.C ((x.1 + y.1).coeff α)) = _; simp
+            (MvPolynomial.C ((x.val + y.val).coeff α)) = _; simp
       map_smul' := fun c x ↦ by
-        have h1 : ((c • x : M) : MvPolynomial V k) = c • x.1 := rfl
+        have h1 : ((c • x : M) : MvPolynomial V k) = c • x.val := rfl
         have h2 : (RingHom.id k) c •
-            Ideal.Quotient.mk (MvPolynomial.idealOfVars V k) (MvPolynomial.C (x.1.coeff α)) =
+            Ideal.Quotient.mk (MvPolynomial.idealOfVars V k) (MvPolynomial.C (x.val.coeff α)) =
             Ideal.Quotient.mk (MvPolynomial.idealOfVars V k)
-              (c • MvPolynomial.C (x.1.coeff α)) := rfl
+              (c • MvPolynomial.C (x.val.coeff α)) := rfl
         rw [h1, h2, MvPolynomial.smul_eq_C_mul, MvPolynomial.smul_eq_C_mul,
           MvPolynomial.coeff_C_mul, map_mul] }
   have hsmul : ∀ (r : MvPolynomial V k) (x : M), φ0 (r • x) = r • φ0 x := fun r x ↦ by
@@ -1130,13 +1139,13 @@ private theorem one_le_polyReg_quotientIdealObj_edgeIdeal_of_adj {V k : Type u} 
             obtain ⟨w, hw⟩ := Finsupp.support_nonempty_iff.mpr hβ
             exact (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hw)).trans
               (Finsupp.le_degree w β)
-          have hcoeff0 : ((MvPolynomial.monomial β c : MvPolynomial V k) * x.1).coeff α = 0 := by
+          have hcoeff0 : ((MvPolynomial.monomial β c : MvPolynomial V k) * x.val).coeff α = 0 := by
             by_contra hne
             obtain ⟨m₁, hm₁, m₂, hm₂, hm_eq⟩ := Finset.mem_add.mp
               (MvPolynomial.support_mul _ _ (MvPolynomial.mem_support_iff.mpr hne))
             obtain rfl := Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hm₁)
             have hnot_indep : ¬ G.IsIndepSet (m₂.support : Set V) :=
-              (G.mem_edgeIdeal_iff.mp x.2) m₂ hm₂
+              (G.mem_edgeIdeal_iff.mp x.property) m₂ hm₂
             rw [SimpleGraph.isIndepSet_iff, Set.Pairwise] at hnot_indep; push Not at hnot_indep
             obtain ⟨a, ha, b, hb, hab, _⟩ := hnot_indep
             have hm₂_deg : 2 ≤ m₂.degree := by
@@ -1154,7 +1163,8 @@ private theorem one_le_polyReg_quotientIdealObj_edgeIdeal_of_adj {V k : Type u} 
             rw [hm_eq, hα_deg] at hdeg_sum; omega
           have hleft : φ0 ((MvPolynomial.monomial β c : MvPolynomial V k) • x) = 0 := by
             change Ideal.Quotient.mk (MvPolynomial.idealOfVars V k)
-              (MvPolynomial.C (((MvPolynomial.monomial β c : MvPolynomial V k) * x.1).coeff α)) = 0
+              (MvPolynomial.C (((MvPolynomial.monomial β c : MvPolynomial V k) * x.val).coeff α))
+                  = 0
             rw [hcoeff0, map_zero, map_zero]
           have hmem_m : (MvPolynomial.monomial β c : MvPolynomial V k) ∈
               MvPolynomial.idealOfVars V k := by
@@ -1171,43 +1181,43 @@ private theorem one_le_polyReg_quotientIdealObj_edgeIdeal_of_adj {V k : Type u} 
           exact hleft.trans hright.symm
   let φ : M ⟶ K.shiftObj 2 :=
     TauCeti.GradedModuleCat.ofHom { toFun := φ0, map_add' := φ0.map_add, map_smul' := hsmul }
-      (TauCeti.LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
+      (LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
         rw [add_zero]
         by_cases hp2 : p = 2
         · subst hp2; rw [TauCeti.GradedModuleCat.mem_shiftObj_piece_iff, sub_self]
-          change Ideal.Quotient.mk (MvPolynomial.idealOfVars V k) (MvPolynomial.C (x.1.coeff α)) ∈
-            K.grading.piece 0
+          change Ideal.Quotient.mk (MvPolynomial.idealOfVars V k)
+              (MvPolynomial.C (x.val.coeff α)) ∈ K.grading.piece 0
           rw [TauCeti.mem_quotientIdealGrading_piece_iff]
-          refine ⟨MvPolynomial.C (x.1.coeff α), ?_, rfl⟩
+          refine ⟨MvPolynomial.C (x.val.coeff α), ?_, rfl⟩
           rw [show (0 : ℤ) = ((0 : ℕ) : ℤ) from rfl, TauCeti.mvPolynomialGrade_natCast]
           exact (MvPolynomial.mem_homogeneousSubmodule 0 _).mpr (MvPolynomial.isHomogeneous_C _ _)
-        · have hx_piece : x.1 ∈ TauCeti.mvPolynomialGrade V k p :=
+        · have hx_piece : x.val ∈ TauCeti.mvPolynomialGrade V k p :=
             (TauCeti.GradedModuleCat.mem_ofIdeal_piece_iff hI).mp hx
-          have hcoeff0 : x.1.coeff α = 0 := by
+          have hcoeff0 : x.val.coeff α = 0 := by
             by_cases hp_neg : p < 0
             · rw [TauCeti.mvPolynomialGrade_of_neg V k hp_neg, Submodule.mem_bot] at hx_piece
               simp [hx_piece]
             · lift p to ℕ using (not_lt.mp hp_neg)
               rw [TauCeti.mvPolynomialGrade_natCast] at hx_piece
-              exact ((MvPolynomial.mem_homogeneousSubmodule p x.1).mp hx_piece).coeff_eq_zero
+              exact ((MvPolynomial.mem_homogeneousSubmodule p x.val).mp hx_piece).coeff_eq_zero
                 (by rw [hα_deg]; exact fun h ↦ hp2 (by omega))
           have hzero : φ0 x = 0 := by
             change Ideal.Quotient.mk (MvPolynomial.idealOfVars V k)
-              (MvPolynomial.C (x.1.coeff α)) = 0
+              (MvPolynomial.C (x.val.coeff α)) = 0
             rw [hcoeff0, map_zero, map_zero]
           change φ0 x ∈ (K.shiftObj 2).grading.piece p
           rw [hzero]; exact Submodule.zero_mem _)
   have hφ_ne : φ ≠ 0 := fun h0 ↦ by
     let x0 : M := ⟨MvPolynomial.X u * MvPolynomial.X v, G.mul_X_mem_edgeIdeal_of_adj k hadj⟩
     have hval := LinearMap.congr_fun (congrArg TauCeti.GradedModuleCat.Hom.hom h0) x0
-    have hcoeff1 : x0.1.coeff α = 1 := by
+    have hcoeff1 : x0.val.coeff α = 1 := by
       have hmul_eq : (MvPolynomial.X u * MvPolynomial.X v : MvPolynomial V k) =
           MvPolynomial.monomial α 1 := by
         rw [MvPolynomial.X, MvPolynomial.X, MvPolynomial.monomial_mul_monomial, mul_one]
       change (MvPolynomial.X u * MvPolynomial.X v : MvPolynomial V k).coeff α = 1
       rw [hmul_eq, MvPolynomial.coeff_monomial, ite_eq_left rfl]
     change Ideal.Quotient.mk (MvPolynomial.idealOfVars V k)
-      (MvPolynomial.C (x0.1.coeff α)) = 0 at hval
+      (MvPolynomial.C (x0.val.coeff α)) = 0 at hval
     rw [hcoeff1, map_one, Ideal.Quotient.eq_zero_iff_mem] at hval
     exact (TauCeti.idealOfVars_isMaximal V k).ne_top (Ideal.eq_top_of_isUnit_mem _ hval isUnit_one)
   have hb12_ne : TauCeti.polyBetti (TauCeti.quotientIdealObj V k (G.edgeIdeal k) hI) 1 2 ≠ 0 := by
@@ -1290,8 +1300,8 @@ private lemma pathGraph3_mem_edgeIdeal_iff (α : Fin 3 →₀ ℕ) :
 
 private lemma pathGraph3_colon_X_eq (i : Fin 3) (C : Set (Fin 3))
     (h : ∀ α : Fin 3 →₀ ℕ,
-      ((1 ≤ α 0 + (if i = 0 then 1 else 0) ∧ 1 ≤ α 1 + (if i = 1 then 1 else 0)) ∨
-        (1 ≤ α 1 + (if i = 1 then 1 else 0) ∧ 1 ≤ α 2 + (if i = 2 then 1 else 0))) ↔
+      ((1 ≤ α 0 + (if 0 = i then 1 else 0) ∧ 1 ≤ α 1 + (if 1 = i then 1 else 0)) ∨
+        (1 ≤ α 1 + (if 1 = i then 1 else 0) ∧ 1 ≤ α 2 + (if 2 = i then 1 else 0))) ↔
       ∃ j ∈ C, α j ≠ 0) :
     ((SimpleGraph.pathGraph 3).edgeIdeal ℚ).colon {MvPolynomial.X i} =
       MvPolynomial.coordVarIdeal ℚ C := by
@@ -1305,7 +1315,7 @@ private lemma pathGraph3_colon_X_eq (i : Fin 3) (C : Set (Fin 3))
   rw [Submodule.mem_colon_singleton, smul_eq_mul, MvPolynomial.X,
     MvPolynomial.monomial_mul_monomial, one_mul, pathGraph3_mem_edgeIdeal_iff,
     MvPolynomial.mem_coordVarIdeal_iff, MvPolynomial.support_monomial, ite_eq_right one_ne_zero]
-  simp only [Finset.mem_singleton, forall_eq, Finsupp.add_apply, Finsupp.single_apply]
+  simp only [Finset.mem_singleton, forall_eq, add_apply, Finsupp.single_apply]
   exact h α
 
 /-- **Concrete strict-inequality witness on `P_3` (`SimpleGraph.pathGraph 3`) over `ℚ`.**

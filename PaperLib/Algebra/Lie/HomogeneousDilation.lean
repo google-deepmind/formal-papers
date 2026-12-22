@@ -86,6 +86,11 @@ algebras:
   `LieAlgebra.homDim_heisenbergDilationDerivation`, `LieAlgebra.not_isNilpotent_sl_fin_two_real`,
   `LieAlgebra.not_exists_isPositiveDilationDerivation_sl_fin_two_real`,
   `LieAlgebra.not_exists_isGradedLieAlgebra_sl_fin_two_real`.
+
+## References
+
+* Duván Cardona, Julio Delgado, Michael Ruzhansky, *Boundedness of the dyadic maximal function
+  on graded Lie groups*, arXiv:2301.08964 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,10 +230,10 @@ private lemma repr_eq_zero_of_eigenvector_ne {n : ℕ} (b : Module.Basis (Fin n)
     conv_lhs => rw [← b.sum_repr x]
     rw [map_sum, map_sum]
     simp only [map_smul, hA, smul_smul, Module.Basis.coord_apply, Module.Basis.repr_self,
-      smul_eq_mul, Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
+      smul_eq_mul, Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
       Finset.mem_univ, ↓reduceIte, mul_comm]
   have hcx : b.repr (A x) k = c * b.repr x k := by
-    rw [hx, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+    rw [hx, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   have hdiff : (ν k - c) * b.repr x k = 0 := by linarith
   exact (mul_eq_zero.mp hdiff).resolve_left (sub_ne_zero.mpr hk)
 
@@ -424,14 +429,14 @@ requiring internal direct sum decomposition and $[\mathfrak{g}_p, \mathfrak{g}_q
 def IsGradedLieAlgebra (s : ℕ) (𝔤 : Fin s → Submodule ℝ L) : Prop :=
   DirectSum.IsInternal 𝔤 ∧
     ∀ (i j : Fin s), ∀ x ∈ 𝔤 i, ∀ y ∈ 𝔤 j,
-      ⁅x, y⁆ ∈ if h : i.1 + j.1 + 1 < s then 𝔤 ⟨i.1 + j.1 + 1, h⟩ else ⊥
+      ⁅x, y⁆ ∈ if h : i.val + j.val + 1 < s then 𝔤 ⟨i.val + j.val + 1, h⟩ else ⊥
 
 /-- Definitional unfolding of `LieAlgebra.IsGradedLieAlgebra`. -/
 theorem isGradedLieAlgebra_def (s : ℕ) (𝔤 : Fin s → Submodule ℝ L) :
     IsGradedLieAlgebra s 𝔤 =
       (DirectSum.IsInternal 𝔤 ∧
         ∀ (i j : Fin s), ∀ x ∈ 𝔤 i, ∀ y ∈ 𝔤 j,
-          ⁅x, y⁆ ∈ if h : i.1 + j.1 + 1 < s then 𝔤 ⟨i.1 + j.1 + 1, h⟩ else ⊥) := by rfl
+          ⁅x, y⁆ ∈ if h : i.val + j.val + 1 < s then 𝔤 ⟨i.val + j.val + 1, h⟩ else ⊥) := by rfl
 
 /-- Characterization of `LieAlgebra.IsGradedLieAlgebra` as an internal direct sum with
 degree-respecting Lie brackets. -/
@@ -439,7 +444,7 @@ theorem isGradedLieAlgebra_iff (s : ℕ) (𝔤 : Fin s → Submodule ℝ L) :
     IsGradedLieAlgebra s 𝔤 ↔
       DirectSum.IsInternal 𝔤 ∧
         ∀ (i j : Fin s), ∀ x ∈ 𝔤 i, ∀ y ∈ 𝔤 j,
-          ⁅x, y⁆ ∈ if h : i.1 + j.1 + 1 < s then 𝔤 ⟨i.1 + j.1 + 1, h⟩ else ⊥ := Iff.rfl
+          ⁅x, y⁆ ∈ if h : i.val + j.val + 1 < s then 𝔤 ⟨i.val + j.val + 1, h⟩ else ⊥ := Iff.rfl
 
 /-- The underlying internal direct sum decomposition of a graded Lie algebra. -/
 theorem IsGradedLieAlgebra.isInternal {s : ℕ} {𝔤 : Fin s → Submodule ℝ L}
@@ -449,7 +454,7 @@ theorem IsGradedLieAlgebra.isInternal {s : ℕ} {𝔤 : Fin s → Submodule ℝ 
 `⁅x, y⁆ ∈ 𝔤 ⟨i.1 + j.1 + 1, h⟩`. -/
 theorem IsGradedLieAlgebra.lie_mem_of_lt {s : ℕ} {𝔤 : Fin s → Submodule ℝ L}
     (h𝔤 : IsGradedLieAlgebra s 𝔤) {i j : Fin s} {x y : L} (hx : x ∈ 𝔤 i) (hy : y ∈ 𝔤 j)
-    (h : i.1 + j.1 + 1 < s) : ⁅x, y⁆ ∈ 𝔤 ⟨i.1 + j.1 + 1, h⟩ := by
+    (h : i.val + j.val + 1 < s) : ⁅x, y⁆ ∈ 𝔤 ⟨i.val + j.val + 1, h⟩ := by
   have hmem := h𝔤.2 i j x hx y hy
   simpa [dite_eq_left h] using hmem
 
@@ -457,9 +462,9 @@ theorem IsGradedLieAlgebra.lie_mem_of_lt {s : ℕ} {𝔤 : Fin s → Submodule �
 `⁅x, y⁆ = 0`. -/
 theorem IsGradedLieAlgebra.lie_eq_zero_of_ge {s : ℕ} {𝔤 : Fin s → Submodule ℝ L}
     (h𝔤 : IsGradedLieAlgebra s 𝔤) {i j : Fin s} {x y : L} (hx : x ∈ 𝔤 i) (hy : y ∈ 𝔤 j)
-    (h : s ≤ i.1 + j.1 + 1) : ⁅x, y⁆ = 0 := by
+    (h : s ≤ i.val + j.val + 1) : ⁅x, y⁆ = 0 := by
   have hmem := h𝔤.2 i j x hx y hy
-  have hnot : ¬ (i.1 + j.1 + 1 < s) := not_lt.mpr h
+  have hnot : ¬ (i.val + j.val + 1 < s) := not_lt.mpr h
   simpa [dite_eq_right hnot] using hmem
 
 /-- Pushing a Lie algebra grading forward along a Lie algebra isomorphism `e : L ≃ₗ⁅ℝ⁆ L'`. -/
@@ -484,18 +489,18 @@ theorem IsGradedLieAlgebra.map_lieEquiv {L' : Type*} [LieRing L'] [LieAlgebra �
 
 private noncomputable def gradingLinearMap {s : ℕ} {𝔤 : Fin s → Submodule ℝ L}
     (h𝔤 : DirectSum.IsInternal 𝔤) : L →ₗ[ℝ] L :=
-  (DirectSum.toModule ℝ (Fin s) L (fun i ↦ ((i.1 + 1 : ℝ) • (𝔤 i).subtype))).comp
+  (DirectSum.toModule ℝ (Fin s) L (fun i ↦ ((i.val + 1 : ℝ) • (𝔤 i).subtype))).comp
     (LinearEquiv.ofBijective (DirectSum.coeLinearMap 𝔤) h𝔤).symm.toLinearMap
 
 private lemma gradingLinearMap_apply_of_mem {s : ℕ} {𝔤 : Fin s → Submodule ℝ L}
     (h𝔤 : DirectSum.IsInternal 𝔤) {i : Fin s} {x : L} (hx : x ∈ 𝔤 i) :
-    gradingLinearMap h𝔤 x = (i.1 + 1 : ℝ) • x := by
+    gradingLinearMap h𝔤 x = (i.val + 1 : ℝ) • x := by
   have hsymm : (LinearEquiv.ofBijective (DirectSum.coeLinearMap 𝔤) h𝔤).symm x =
       DirectSum.lof ℝ (Fin s) (fun j ↦ 𝔤 j) i ⟨x, hx⟩ := by
     apply (LinearEquiv.ofBijective (DirectSum.coeLinearMap 𝔤) h𝔤).injective
     rw [LinearEquiv.apply_symm_apply]
     exact (DirectSum.coeLinearMap_of 𝔤 i ⟨x, hx⟩).symm
-  simp only [gradingLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe, hsymm,
+  simp only [gradingLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm,
     DirectSum.toModule_lof, LinearMap.smul_apply, Submodule.coe_subtype]
 
 /-- The canonical *grading derivation* of an $s$-step graded Lie algebra `𝔤`, acting on the
@@ -516,7 +521,7 @@ noncomputable def IsGradedLieAlgebra.gradingDerivation {s : ℕ} {𝔤 : Fin s �
         simp only [lie_add, add_lie, map_add, h₁, h₂]; abel)
     rw [gradingLinearMap_apply_of_mem h𝔤.1 hx, gradingLinearMap_apply_of_mem h𝔤.1 hy,
       lie_smul, lie_smul, ← lie_skew y x, smul_neg, sub_neg_eq_add, ← add_smul]
-    by_cases hlt : i.1 + j.1 + 1 < s
+    by_cases hlt : i.val + j.val + 1 < s
     · rw [gradingLinearMap_apply_of_mem h𝔤.1 (h𝔤.lie_mem_of_lt hx hy hlt)]
       congr 1; push_cast; ring
     · rw [h𝔤.lie_eq_zero_of_ge hx hy (not_lt.mp hlt), map_zero, smul_zero]
@@ -525,7 +530,7 @@ noncomputable def IsGradedLieAlgebra.gradingDerivation {s : ℕ} {𝔤 : Fin s �
 `(i.1 + 1 : ℝ)`. -/
 theorem IsGradedLieAlgebra.gradingDerivation_apply_of_mem {s : ℕ} {𝔤 : Fin s → Submodule ℝ L}
     (h𝔤 : IsGradedLieAlgebra s 𝔤) {i : Fin s} {x : L} (hx : x ∈ 𝔤 i) :
-    h𝔤.gradingDerivation x = (i.1 + 1 : ℝ) • x :=
+    h𝔤.gradingDerivation x = (i.val + 1 : ℝ) • x :=
   gradingLinearMap_apply_of_mem h𝔤.1 hx
 
 /-- In a finite-dimensional graded real Lie algebra, the canonical grading derivation is a positive
@@ -538,7 +543,7 @@ theorem IsGradedLieAlgebra.isPositiveDilationDerivation_gradingDerivation
   let B := h𝔤.1.collectedBasis v
   let idx := Σ i : Fin s, Fin (Module.finrank ℝ (𝔤 i))
   let e : idx ≃ Fin (Fintype.card idx) := Fintype.equivFin idx
-  refine ⟨Fintype.card idx, B.reindex e, fun k ↦ ((e.symm k).1.1 + 1 : ℝ),
+  refine ⟨Fintype.card idx, B.reindex e, fun k ↦ ((e.symm k).1.val + 1 : ℝ),
     fun k ↦ by positivity, fun k ↦ ?_⟩
   rw [Module.Basis.reindex_apply]
   exact h𝔤.gradingDerivation_apply_of_mem (h𝔤.1.collectedBasis_mem v (e.symm k))
@@ -548,19 +553,19 @@ equals $\sum_{i=0}^{s-1} (i + 1) \dim_{\mathbb{R}}(\mathfrak{g}_{i+1})$. -/
 theorem IsGradedLieAlgebra.trace_gradingDerivation [FiniteDimensional ℝ L]
     {s : ℕ} {𝔤 : Fin s → Submodule ℝ L} (h𝔤 : IsGradedLieAlgebra s 𝔤) :
     LinearMap.trace ℝ L h𝔤.gradingDerivation.toLinearMap =
-      ∑ i : Fin s, ((i.1 + 1 : ℝ) * Module.finrank ℝ (𝔤 i)) := by
+      ∑ i : Fin s, ((i.val + 1 : ℝ) * Module.finrank ℝ (𝔤 i)) := by
   let v : ∀ i : Fin s, Module.Basis (Fin (Module.finrank ℝ (𝔤 i))) ℝ (𝔤 i) :=
     fun i ↦ Module.finBasis ℝ (𝔤 i)
   let B := h𝔤.1.collectedBasis v
   let idx := Σ i : Fin s, Fin (Module.finrank ℝ (𝔤 i))
   let e : idx ≃ Fin (Fintype.card idx) := Fintype.equivFin idx
   have heig : ∀ k : Fin (Fintype.card idx),
-      h𝔤.gradingDerivation ((B.reindex e) k) = ((e.symm k).1.1 + 1 : ℝ) • (B.reindex e) k := by
+      h𝔤.gradingDerivation ((B.reindex e) k) = ((e.symm k).1.val + 1 : ℝ) • (B.reindex e) k := by
     intro k
     rw [Module.Basis.reindex_apply]
     exact h𝔤.gradingDerivation_apply_of_mem (h𝔤.1.collectedBasis_mem v (e.symm k))
-  rw [trace_eq_sum_weights (B.reindex e) (fun k ↦ ((e.symm k).1.1 + 1 : ℝ)) _ heig]
-  rw [Fintype.sum_equiv e.symm _ (fun p : idx ↦ (p.1.1 + 1 : ℝ)) (fun _ ↦ rfl)]
+  rw [trace_eq_sum_weights (B.reindex e) (fun k ↦ ((e.symm k).1.val + 1 : ℝ)) _ heig]
+  rw [Fintype.sum_equiv e.symm _ (fun p : idx ↦ (p.1.val + 1 : ℝ)) (fun _ ↦ rfl)]
   rw [Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   dsimp only
@@ -570,7 +575,7 @@ theorem IsGradedLieAlgebra.trace_gradingDerivation [FiniteDimensional ℝ L]
 graded real Lie algebra. -/
 theorem IsGradedLieAlgebra.homDim_gradingDerivation [FiniteDimensional ℝ L]
     {s : ℕ} {𝔤 : Fin s → Submodule ℝ L} (h𝔤 : IsGradedLieAlgebra s 𝔤) :
-    homDim h𝔤.gradingDerivation = ∑ i : Fin s, ((i.1 + 1 : ℝ) * Module.finrank ℝ (𝔤 i)) :=
+    homDim h𝔤.gradingDerivation = ∑ i : Fin s, ((i.val + 1 : ℝ) * Module.finrank ℝ (𝔤 i)) :=
   h𝔤.trace_gradingDerivation
 
 /-- Every finite-dimensional graded real Lie algebra admits a positive dilation derivation acting
@@ -579,18 +584,18 @@ theorem IsGradedLieAlgebra.exists_isPositiveDilationDerivation [FiniteDimensiona
     {s : ℕ} {𝔤 : Fin s → Submodule ℝ L} (h𝔤 : IsGradedLieAlgebra s 𝔤) :
     ∃ A : LieDerivation ℝ L L,
       IsPositiveDilationDerivation A ∧
-      (∀ i : Fin s, ∀ x ∈ 𝔤 i, A x = (i.1 + 1 : ℝ) • x) ∧
+      (∀ i : Fin s, ∀ x ∈ 𝔤 i, A x = (i.val + 1 : ℝ) • x) ∧
       LinearMap.trace ℝ L A.toLinearMap =
-        ∑ i : Fin s, ((i.1 + 1 : ℝ) * Module.finrank ℝ (𝔤 i)) :=
+        ∑ i : Fin s, ((i.val + 1 : ℝ) * Module.finrank ℝ (𝔤 i)) :=
   ⟨h𝔤.gradingDerivation, h𝔤.isPositiveDilationDerivation_gradingDerivation,
     fun _ _ hx ↦ h𝔤.gradingDerivation_apply_of_mem hx, h𝔤.trace_gradingDerivation⟩
 
 private lemma IsGradedLieAlgebra.lie_mem_degreeTail {s : ℕ} {𝔤 : Fin s → Submodule ℝ L}
     (h𝔤 : IsGradedLieAlgebra s 𝔤) {k : ℕ} {x y : L}
-    (hy : y ∈ ⨆ (j : Fin s) (_ : k ≤ j.1), 𝔤 j) :
-    ⁅x, y⁆ ∈ ⨆ (m : Fin s) (_ : k + 1 ≤ m.1), 𝔤 m := by
+    (hy : y ∈ ⨆ (j : Fin s) (_ : k ≤ j.val), 𝔤 j) :
+    ⁅x, y⁆ ∈ ⨆ (m : Fin s) (_ : k + 1 ≤ m.val), 𝔤 m := by
   have hx_mem : x ∈ ⨆ i : Fin s, 𝔤 i := h𝔤.1.submodule_iSup_eq_top ▸ Submodule.mem_top
-  let T : Submodule ℝ L := ⨆ (m : Fin s) (_ : k + 1 ≤ m.1), 𝔤 m
+  let T : Submodule ℝ L := ⨆ (m : Fin s) (_ : k + 1 ≤ m.val), 𝔤 m
   change ⁅x, y⁆ ∈ T
   refine Submodule.iSup_induction _ (motive := fun x ↦ ⁅x, y⁆ ∈ T) hx_mem
     (fun i x hx ↦ ?_) (by simp) (fun x₁ x₂ h₁ h₂ ↦ by simpa [add_lie] using T.add_mem h₁ h₂)
@@ -598,8 +603,8 @@ private lemma IsGradedLieAlgebra.lie_mem_degreeTail {s : ℕ} {𝔤 : Fin s → 
     (fun j y hy ↦ ?_) (by simp) (fun y₁ y₂ h₁ h₂ ↦ by simpa [lie_add] using T.add_mem h₁ h₂)
   refine Submodule.iSup_induction _ (motive := fun y ↦ ⁅x, y⁆ ∈ T) hy
     (fun hkj y hy ↦ ?_) (by simp) (fun y₁ y₂ h₁ h₂ ↦ by simpa [lie_add] using T.add_mem h₁ h₂)
-  by_cases hlt : i.1 + j.1 + 1 < s
-  · refine Submodule.mem_iSup_of_mem ⟨i.1 + j.1 + 1, hlt⟩ ?_
+  by_cases hlt : i.val + j.val + 1 < s
+  · refine Submodule.mem_iSup_of_mem ⟨i.val + j.val + 1, hlt⟩ ?_
     refine Submodule.mem_iSup_of_mem (by dsimp; omega) ?_
     exact h𝔤.lie_mem_of_lt hx hy hlt
   · rw [h𝔤.lie_eq_zero_of_ge hx hy (not_lt.mp hlt)]
@@ -607,9 +612,9 @@ private lemma IsGradedLieAlgebra.lie_mem_degreeTail {s : ℕ} {𝔤 : Fin s → 
 
 private def IsGradedLieAlgebra.degreeTailIdeal {s : ℕ} {𝔤 : Fin s → Submodule ℝ L}
     (h𝔤 : IsGradedLieAlgebra s 𝔤) (k : ℕ) : LieIdeal ℝ L where
-  toSubmodule := ⨆ (i : Fin s) (_ : k ≤ i.1), 𝔤 i
+  toSubmodule := ⨆ (i : Fin s) (_ : k ≤ i.val), 𝔤 i
   lie_mem {x y} hy := by
-    have hle : (⨆ (m : Fin s) (_ : k + 1 ≤ m.1), 𝔤 m) ≤ ⨆ (m : Fin s) (_ : k ≤ m.1), 𝔤 m :=
+    have hle : (⨆ (m : Fin s) (_ : k + 1 ≤ m.val), 𝔤 m) ≤ ⨆ (m : Fin s) (_ : k ≤ m.val), 𝔤 m :=
       iSup_mono fun m ↦ iSup_le fun hm ↦ le_iSup_of_le (Nat.le_of_succ_le hm) le_rfl
     exact hle (h𝔤.lie_mem_degreeTail hy)
 
@@ -619,8 +624,8 @@ private lemma IsGradedLieAlgebra.lowerCentralSeries_le_degreeTailIdeal {s : ℕ}
   induction k with
   | zero =>
     intro x _
-    change x ∈ ⨆ (i : Fin s) (_ : 0 ≤ i.1), 𝔤 i
-    have hzero : (⨆ (i : Fin s) (_ : 0 ≤ i.1), 𝔤 i) = ⨆ i : Fin s, 𝔤 i :=
+    change x ∈ ⨆ (i : Fin s) (_ : 0 ≤ i.val), 𝔤 i
+    have hzero : (⨆ (i : Fin s) (_ : 0 ≤ i.val), 𝔤 i) = ⨆ i : Fin s, 𝔤 i :=
       iSup_congr fun i ↦ by simp
     rw [hzero, h𝔤.1.submodule_iSup_eq_top]
     exact Submodule.mem_top
@@ -635,14 +640,14 @@ theorem IsGradedLieAlgebra.lowerCentralSeries_eq_bot {s : ℕ} {𝔤 : Fin s →
     LieModule.lowerCentralSeries ℝ L L s = ⊥ := by
   rw [eq_bot_iff]
   intro x hx
-  have hmem : x ∈ (⨆ (i : Fin s) (_ : s ≤ i.1), 𝔤 i) :=
+  have hmem : x ∈ (⨆ (i : Fin s) (_ : s ≤ i.val), 𝔤 i) :=
     h𝔤.lowerCentralSeries_le_degreeTailIdeal s hx
-  have hbot : (⨆ (i : Fin s) (_ : s ≤ i.1), 𝔤 i) = ⊥ := by
+  have hbot : (⨆ (i : Fin s) (_ : s ≤ i.val), 𝔤 i) = ⊥ := by
     rw [eq_bot_iff, iSup_le_iff]
     intro i
     rw [iSup_le_iff]
     intro hi
-    exact absurd hi (not_le.mpr i.2)
+    exact absurd hi (not_le.mpr i.isLt)
   rw [hbot] at hmem
   exact hmem
 
@@ -669,7 +674,7 @@ theorem isGradedLieAlgebra_of_isLieAbelian {L : Type*} [LieRing L] [LieAlgebra �
     rw [hdisj]
     exact disjoint_bot_right
   · intro i j x _ y _
-    have hge : ¬ (i.1 + j.1 + 1 < 1) := by omega
+    have hge : ¬ (i.val + j.val + 1 < 1) := by omega
     rw [dite_eq_right hge, Submodule.mem_bot]
     exact trivial_lie_zero L L x y
 
@@ -817,7 +822,7 @@ theorem finrank_heisenbergGrading_zero :
           (mem_heisenbergGrading_zero_iff _).mpr
             (by simp [← TauCeti.heisenbergBasis_zero, ← TauCeti.heisenbergBasis_one])⟩
       invFun := fun v ↦
-        ![(TauCeti.heisenbergBasis ℝ).repr v.1 0, (TauCeti.heisenbergBasis ℝ).repr v.1 1]
+        ![(TauCeti.heisenbergBasis ℝ).repr v.val 0, (TauCeti.heisenbergBasis ℝ).repr v.val 1]
       map_add' := fun f g ↦ Subtype.ext (by
         simp only [Submodule.coe_add, Pi.add_apply, add_smul]
         abel)
@@ -829,8 +834,8 @@ theorem finrank_heisenbergGrading_zero :
         fin_cases i <;>
           simp [← TauCeti.heisenbergBasis_zero, ← TauCeti.heisenbergBasis_one]
       right_inv := fun v ↦ Subtype.ext (by
-        have hv2 := (mem_heisenbergGrading_zero_iff v.1).mp v.2
-        have hsum := (TauCeti.heisenbergBasis ℝ).sum_repr v.1
+        have hv2 := (mem_heisenbergGrading_zero_iff v.val).mp v.property
+        have hsum := (TauCeti.heisenbergBasis ℝ).sum_repr v.val
         rw [Fin.sum_univ_three, TauCeti.heisenbergBasis_zero, TauCeti.heisenbergBasis_one,
           TauCeti.heisenbergBasis_two, hv2, zero_smul, add_zero] at hsum
         simpa using hsum) }
@@ -843,13 +848,13 @@ theorem finrank_heisenbergGrading_one :
     { toFun := fun c ↦
         ⟨c • TauCeti.heisenbergZ ℝ,
           (mem_heisenbergGrading_one_iff _).mpr (by simp [← TauCeti.heisenbergBasis_two])⟩
-      invFun := fun v ↦ (TauCeti.heisenbergBasis ℝ).repr v.1 2
+      invFun := fun v ↦ (TauCeti.heisenbergBasis ℝ).repr v.val 2
       map_add' := fun a b ↦ Subtype.ext (add_smul a b _)
       map_smul' := fun r a ↦ Subtype.ext (by simp [smul_smul])
       left_inv := fun c ↦ by simp [← TauCeti.heisenbergBasis_two]
       right_inv := fun v ↦ Subtype.ext (by
-        obtain ⟨hv0, hv1⟩ := (mem_heisenbergGrading_one_iff v.1).mp v.2
-        have hsum := (TauCeti.heisenbergBasis ℝ).sum_repr v.1
+        obtain ⟨hv0, hv1⟩ := (mem_heisenbergGrading_one_iff v.val).mp v.property
+        have hsum := (TauCeti.heisenbergBasis ℝ).sum_repr v.val
         rw [Fin.sum_univ_three, TauCeti.heisenbergBasis_zero, TauCeti.heisenbergBasis_one,
           TauCeti.heisenbergBasis_two] at hsum
         simpa [hv0, hv1] using hsum) }
@@ -974,7 +979,7 @@ theorem not_isNilpotent_sl_fin_two_real :
   have hhe : ⁅h, e⁆ = (2 : ℝ) • e := by
     apply Subtype.ext
     ext i j
-    change (h.1 * e.1 - e.1 * h.1) i j = (2 : ℝ) * e.1 i j
+    change (h.val * e.val - e.val * h.val) i j = (2 : ℝ) * e.val i j
     simp only [h, e, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two, Matrix.single_apply]
     fin_cases i <;> fin_cases j <;> norm_num
   have hpow : ∀ k : ℕ,
@@ -991,7 +996,7 @@ theorem not_isNilpotent_sl_fin_two_real :
     (LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) (LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) h
   have h0 : (2 : ℝ) ^ k • e = 0 := by
     rw [← hpow k, hk]; rfl
-  have h01 : ((2 : ℝ) ^ k • e).1 0 1 = (0 : ℝ) := by rw [h0]; rfl
+  have h01 : ((2 : ℝ) ^ k • e).val 0 1 = (0 : ℝ) := by rw [h0]; rfl
   simp only [e, SetLike.val_smul, Matrix.smul_apply, smul_eq_mul, Matrix.single_apply,
     and_self, ↓reduceIte, mul_one] at h01
   exact pow_ne_zero k (by norm_num : (2 : ℝ) ≠ 0) h01

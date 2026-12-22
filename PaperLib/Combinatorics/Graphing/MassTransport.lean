@@ -59,6 +59,11 @@ Networks and Graph Limits*, AMS, 2012, Chapter 18):
   `SimpleGraph.sum_finiteBallProb_eq_one`, `SimpleGraph.LocallyConvergesTo`,
   `SimpleGraph.locallyConvergesTo_const`, `SimpleGraph.locallyConvergesTo_completeTwoGraphing`,
   `SimpleGraph.not_locallyConvergesTo_completeTwo_pathThreeGraphing`.
+
+## References
+
+* László Lovász, *The matroid of a graphing*, arXiv:2311.03868 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -247,24 +252,24 @@ private lemma tsum_reachableComponent_eq_tsum_indicator {G : Graphing J}
       Disjoint ((θ m).source.graphOn (θ m)) ((θ n).source.graphOn (θ n)))
     (hcov : (⋃ n : ℕ, (θ n).source.graphOn (θ n)) = G.graph.equivRelSet)
     (f : J × J → ℝ≥0∞) (x : J) :
-    (∑' y : G.graph.reachableComponent x, f (x, y.1)) =
+    (∑' y : G.graph.reachableComponent x, f (x, y.val)) =
       ∑' n : ℕ, (θ n).source.indicator (fun z ↦ f (z, θ n z)) x := by
-  have hmem_comp : ∀ n : {n : ℕ // x ∈ (θ n).source}, θ n.1 x ∈ G.graph.reachableComponent x :=
+  have hmem_comp : ∀ n : {n : ℕ // x ∈ (θ n).source}, θ n.val x ∈ G.graph.reachableComponent x :=
     fun n ↦ by
-      have hpair : (x, θ n.1 x) ∈ G.graph.equivRelSet := by
+      have hpair : (x, θ n.val x) ∈ G.graph.equivRelSet := by
         rw [← hcov, Set.mem_iUnion]
-        exact ⟨n.1, Set.mem_graphOn.mpr ⟨n.2, rfl⟩⟩
+        exact ⟨n.val, Set.mem_graphOn.mpr ⟨n.property, rfl⟩⟩
       exact hpair
   let efun : {n : ℕ // x ∈ (θ n).source} → G.graph.reachableComponent x :=
-    fun n ↦ ⟨θ n.1 x, hmem_comp n⟩
+    fun n ↦ ⟨θ n.val x, hmem_comp n⟩
   have hefun_bij : Function.Bijective efun := by
     refine ⟨fun m n hmn ↦ ?_, fun y ↦ ?_⟩
-    · have hval : θ m.1 x = θ n.1 x := congrArg Subtype.val hmn
+    · have hval : θ m.val x = θ n.val x := congrArg Subtype.val hmn
       by_contra hne
-      have hne' : m.1 ≠ n.1 := fun h ↦ hne (Subtype.ext h)
+      have hne' : m.val ≠ n.val := fun h ↦ hne (Subtype.ext h)
       exact Set.disjoint_iff.mp (hdisj hne')
-        ⟨⟨x, m.2, rfl⟩, ⟨x, n.2, Prod.ext rfl hval.symm⟩⟩
-    · have hpair : (x, y.1) ∈ ⋃ n : ℕ, (θ n).source.graphOn (θ n) := hcov.symm ▸ y.2
+        ⟨⟨x, m.property, rfl⟩, ⟨x, n.property, Prod.ext rfl hval.symm⟩⟩
+    · have hpair : (x, y.val) ∈ ⋃ n : ℕ, (θ n).source.graphOn (θ n) := hcov.symm ▸ y.property
       rcases Set.mem_iUnion.mp hpair with ⟨n, hmem⟩
       obtain ⟨hxn, hny⟩ := Set.mem_graphOn.mp hmem
       exact ⟨⟨n, hxn⟩, Subtype.ext hny⟩
@@ -394,9 +399,9 @@ theorem exists_equivRelSet_partition (G : Graphing J) :
 the component sum `x ↦ ∑' y : G.graph.reachableComponent x, f (x, y.1)` is measurable. -/
 theorem measurable_tsum_reachableComponent (G : Graphing J) {f : J × J → ℝ≥0∞}
     (hf : Measurable f) :
-    Measurable fun x ↦ ∑' y : G.graph.reachableComponent x, f (x, y.1) := by
+    Measurable fun x ↦ ∑' y : G.graph.reachableComponent x, f (x, y.val) := by
   obtain ⟨θ, hθm, _, hdisj, hcov⟩ := G.exists_equivRelSet_partition
-  have heq : (fun x ↦ ∑' y : G.graph.reachableComponent x, f (x, y.1)) =
+  have heq : (fun x ↦ ∑' y : G.graph.reachableComponent x, f (x, y.val)) =
       fun x ↦ ∑' n : ℕ, (θ n).source.indicator (fun z ↦ f (z, θ n z)) x :=
     funext fun x ↦ tsum_reachableComponent_eq_tsum_indicator hdisj hcov f x
   rw [heq]
@@ -407,8 +412,8 @@ theorem measurable_tsum_reachableComponent (G : Graphing J) {f : J × J → ℝ�
 transport function `f : J × J → ℝ≥0∞` on a graphing `G` over a standard Borel space, the expected
 mass sent out by a random vertex equals the expected mass received by a random vertex. -/
 theorem massTransportPrinciple (G : Graphing J) {f : J × J → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ x, (∑' y : G.graph.reachableComponent x, f (x, y.1)) ∂G.measure =
-      ∫⁻ y, (∑' x : G.graph.reachableComponent y, f (x.1, y)) ∂G.measure := by
+    ∫⁻ x, (∑' y : G.graph.reachableComponent x, f (x, y.val)) ∂G.measure =
+      ∫⁻ y, (∑' x : G.graph.reachableComponent y, f (x.val, y)) ∂G.measure := by
   obtain ⟨θ, hθm, hθmp, hdisj, hcov⟩ := G.exists_equivRelSet_partition
   have hdisj_symm : Pairwise fun m n ↦
       Disjoint ((θ m).symm.source.graphOn (θ m).symm) ((θ n).symm.source.graphOn (θ n).symm) := by
@@ -424,10 +429,10 @@ theorem massTransportPrinciple (G : Graphing J) {f : J × J → ℝ≥0∞} (hf 
       SimpleGraph.mem_equivRelSet]
     exact ⟨by rintro ⟨a, b, hab, rfl, rfl⟩; exact hab.symm,
       fun hyx ↦ ⟨x, y, hyx.symm, rfl, rfl⟩⟩
-  have hlhs : (fun x ↦ ∑' y : G.graph.reachableComponent x, f (x, y.1)) =
+  have hlhs : (fun x ↦ ∑' y : G.graph.reachableComponent x, f (x, y.val)) =
       fun x ↦ ∑' n : ℕ, (θ n).source.indicator (fun z ↦ f (z, θ n z)) x :=
     funext fun x ↦ tsum_reachableComponent_eq_tsum_indicator hdisj hcov f x
-  have hrhs : (fun y ↦ ∑' x : G.graph.reachableComponent y, f (x.1, y)) =
+  have hrhs : (fun y ↦ ∑' x : G.graph.reachableComponent y, f (x.val, y)) =
       fun y ↦ ∑' n : ℕ, (θ n).target.indicator (fun z ↦ f ((θ n).symm z, z)) y :=
     funext fun y ↦ tsum_reachableComponent_eq_tsum_indicator hdisj_symm hcov_symm
       (fun p ↦ f (p.2, p.1)) y
@@ -704,15 +709,15 @@ theorem measurableSet_ballClass_eq (G : Graphing J) (r : ℕ) (c : RootedCountab
     have hrootB : ∀ i : Fin M, g i x = x ↔ g i y = y := fun i ↦ by
       have h := congrFun (congrArg (fun p ↦ p.2.2) hxy) i
       simpa [pat] using h
-    have hmemX : ∀ u : G.graph.closedBallSet x r, ∃ i : Fin M, g i x = u.1 := fun u ↦ by
-      rw [← Set.mem_range, hrange x]; exact u.2
-    have hmemY : ∀ v : G.graph.closedBallSet y r, ∃ i : Fin M, g i y = v.1 := fun v ↦ by
-      rw [← Set.mem_range, hrange y]; exact v.2
+    have hmemX : ∀ u : G.graph.closedBallSet x r, ∃ i : Fin M, g i x = u.val := fun u ↦ by
+      rw [← Set.mem_range, hrange x]; exact u.property
+    have hmemY : ∀ v : G.graph.closedBallSet y r, ∃ i : Fin M, g i y = v.val := fun v ↦ by
+      rw [← Set.mem_range, hrange y]; exact v.property
     let idxX : G.graph.closedBallSet x r → Fin M := fun u ↦ (hmemX u).choose
-    have hidxX : ∀ u : G.graph.closedBallSet x r, g (idxX u) x = u.1 :=
+    have hidxX : ∀ u : G.graph.closedBallSet x r, g (idxX u) x = u.val :=
       fun u ↦ (hmemX u).choose_spec
     let idxY : G.graph.closedBallSet y r → Fin M := fun v ↦ (hmemY v).choose
-    have hidxY : ∀ v : G.graph.closedBallSet y r, g (idxY v) y = v.1 :=
+    have hidxY : ∀ v : G.graph.closedBallSet y r, g (idxY v) y = v.val :=
       fun v ↦ (hmemY v).choose_spec
     let toF : G.graph.closedBallSet x r → G.graph.closedBallSet y r :=
       fun u ↦ ⟨g (idxX u) y, by rw [← hrange y]; exact ⟨idxX u, rfl⟩⟩
@@ -726,7 +731,7 @@ theorem measurableSet_ballClass_eq (G : Graphing J) (r : ℕ) (c : RootedCountab
             fun v ↦ Subtype.ext (((heqB (idxX (invF v)) (idxY v)).mp (hidxX (invF v))).trans
               (hidxY v))⟩
         map_rel_iff' := fun {u₁ u₂} ↦ by
-          change G.graph.Adj (g (idxX u₁) y) (g (idxX u₂) y) ↔ G.graph.Adj u₁.1 u₂.1
+          change G.graph.Adj (g (idxX u₁) y) (g (idxX u₂) y) ↔ G.graph.Adj u₁.val u₂.val
           rw [← hadjB (idxX u₁) (idxX u₂), hidxX u₁, hidxX u₂] }
     rw [ballClass_def, ballClass_def, SimpleGraph.ballClass_eq_iff]
     exact ⟨⟨iso, Subtype.ext ((hrootB (idxX (G.graph.closedBallRoot x r))).mp

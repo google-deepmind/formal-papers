@@ -561,7 +561,7 @@ private lemma tail_exp_le_pow {L c₂ δ r : ℝ} (hL4 : 4 ≤ L) (hc2 : 0 < c�
     nlinarith [sq_nonneg r]
   calc Real.exp (-((1 / 2) * L ^ (j + 1) * r - r) ^ 2 / (2 * c₂ * r ^ 2))
     _ ≤ Real.exp (((j + 1 : ℕ) : ℝ) * (-L ^ 2 / (32 * c₂))) := Real.exp_le_exp.mpr hexp_le
-    _ = (Real.exp (-L ^ 2 / (32 * c₂))) ^ (j + 1) := by rw [Real.exp_nat_mul]
+    _ = (Real.exp (-L ^ 2 / (32 * c₂))) ^ (j + 1) := by rw [Real.exp_natCast_mul]
     _ ≤ δ ^ (j + 1) := pow_le_pow_left₀ (Real.exp_pos _).le hexp_L (j + 1)
 
 private lemma sum_tail_terms_le {c_min C_q ρ ε δ G : ℝ} (hc_min_pos : 0 < c_min)

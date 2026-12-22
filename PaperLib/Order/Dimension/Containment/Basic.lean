@@ -78,6 +78,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * S. Felsner, P. C. Fishburn, and W. T. Trotter, *Finite three dimensional partial orders which are
   not sphere orders*, Discrete Mathematics **201** (1999), no. 1–3, 101–132,
   doi:10.1016/s0012-365x(98)00314-8.
+* Kira Adaricheva, Arav Agarwal, Na'ama Nevo, *Representation of convex geometries of convex
+  dimension 3 by spheres*, arXiv:2308.07384 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -404,7 +406,7 @@ via centers `c(x) = (2 x₁, 2 x₂, 2 x₃)` and radii `r(x) = 3(x₁ + x₂ + 
 theorem isSphereOrderIn_three_fin_two_prod :
     IsSphereOrderIn 3 (Fin 2 × Fin 2 × Fin 2) := by
   let coord (x : Fin 2 × Fin 2 × Fin 2) (i : Fin 3) : ℕ :=
-    if (i : ℕ) = 0 then x.1.1 else if (i : ℕ) = 1 then x.2.1.1 else x.2.2.1
+    if (i : ℕ) = 0 then x.1.val else if (i : ℕ) = 1 then x.2.1.val else x.2.2.val
   let c (x : Fin 2 × Fin 2 × Fin 2) : EuclideanSpace ℝ (Fin 3) :=
     (WithLp.equiv 2 (Fin 3 → ℝ)).symm fun i ↦ 2 * (coord x i : ℝ)
   let r (x : Fin 2 × Fin 2 × Fin 2) : ℝ :=

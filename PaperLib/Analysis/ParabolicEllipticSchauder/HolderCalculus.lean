@@ -153,9 +153,9 @@ theorem holderOnWith_clm_comp {C α : ℝ≥0} {f : X → Y} {s : Set X}
   have hnn : (‖L‖ * (C : ℝ)).toNNReal = ‖L‖₊ * C := by
     ext
     simp only [Real.coe_toNNReal', NNReal.coe_mul, coe_nnNorm, max_eq_left_iff]
-    exact mul_nonneg (norm_nonneg _) C.2
+    exact mul_nonneg (norm_nonneg _) C.val_nonneg
   rw [← hnn]
-  refine holderOnWith_of_norm_sub_le (mul_nonneg (norm_nonneg _) C.2) fun x hx y hy ↦ ?_
+  refine holderOnWith_of_norm_sub_le (mul_nonneg (norm_nonneg _) C.val_nonneg) fun x hx y hy ↦ ?_
   rw [← map_sub]
   calc ‖L (f x - f y)‖ ≤ ‖L‖ * ‖f x - f y‖ := L.le_opNorm _
     _ ≤ ‖L‖ * (C * ‖x - y‖ ^ (α : ℝ)) :=
@@ -228,19 +228,19 @@ theorem exists_lipschitzOnWith_of_contDiffOn_isCompact [ProperSpace X] {f : X �
     ∃ L : ℝ≥0, LipschitzOnWith L f K := by
   rcases K.eq_empty_or_nonempty with rfl | hKne
   · exact ⟨0, by simp [LipschitzOnWith]⟩
-  have hloc : ∀ x : K, ∃ r : ℝ, 0 < r ∧ closedBall x.1 (2 * r) ⊆ u ∧
-      ∃ Lx : ℝ≥0, LipschitzOnWith Lx f (closedBall x.1 (2 * r)) := fun x ↦ by
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hu x.1 (hKu x.2)
-    have hsub : closedBall x.1 (2 * (ε / 3)) ⊆ u := fun y hy ↦ by
+  have hloc : ∀ x : K, ∃ r : ℝ, 0 < r ∧ closedBall x.val (2 * r) ⊆ u ∧
+      ∃ Lx : ℝ≥0, LipschitzOnWith Lx f (closedBall x.val (2 * r)) := fun x ↦ by
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hu x.val (hKu x.property)
+    have hsub : closedBall x.val (2 * (ε / 3)) ⊆ u := fun y hy ↦ by
       rw [mem_closedBall] at hy
       exact hball (mem_ball.mpr (by linarith))
     obtain ⟨Lx, hLx⟩ := exists_lipschitzOnWith_of_contDiffOn_convex_isCompact hf hu
-      (isCompact_closedBall x.1 _) (convex_closedBall x.1 _) hsub
+      (isCompact_closedBall x.val _) (convex_closedBall x.val _) hsub
     exact ⟨ε / 3, by linarith, hsub, Lx, hLx⟩
   choose r hr_pos hr_sub Lx hLx using hloc
-  have hcov : K ⊆ ⋃ x : K, ball x.1 (r x) := fun x hx ↦
+  have hcov : K ⊆ ⋃ x : K, ball x.val (r x) := fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr_pos ⟨x, hx⟩)⟩
-  obtain ⟨F, hFcov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r x))
+  obtain ⟨F, hFcov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x))
     (fun _ ↦ isOpen_ball) hcov
   have hFne : F.Nonempty := by
     obtain ⟨x₀, hx₀⟩ := hKne
@@ -254,7 +254,7 @@ theorem exists_lipschitzOnWith_of_contDiffOn_isCompact [ProperSpace X] {f : X �
   let L_max : ℝ := F.sup' hFne fun x ↦ (Lx x : ℝ)
   have hL_max_nn : 0 ≤ L_max := by
     obtain ⟨x₀, hx₀⟩ := hFne
-    exact le_trans (Lx x₀).2 (Finset.le_sup' (f := fun x : K ↦ (Lx x : ℝ)) hx₀)
+    exact le_trans (Lx x₀).val_nonneg (Finset.le_sup' (f := fun x : K ↦ (Lx x : ℝ)) hx₀)
   set L_tot : ℝ := max L_max (2 * M₀ / r_min)
   have hL_tot_nn : 0 ≤ L_tot := le_trans hL_max_nn (le_max_left _ _)
   refine ⟨L_tot.toNNReal, LipschitzOnWith.of_dist_le_mul fun a ha b hb ↦ ?_⟩
@@ -262,12 +262,12 @@ theorem exists_lipschitzOnWith_of_contDiffOn_isCompact [ProperSpace X] {f : X �
   by_cases hclose : dist a b < r_min
   · obtain ⟨x, hxF, hax⟩ := mem_iUnion₂.mp (hFcov ha)
     have hrx_ge : r_min ≤ r x := Finset.inf'_le r hxF
-    have ha_cb : a ∈ closedBall x.1 (2 * r x) := by
+    have ha_cb : a ∈ closedBall x.val (2 * r x) := by
       rw [mem_closedBall]; rw [mem_ball] at hax; linarith [hr_pos x]
-    have hb_cb : b ∈ closedBall x.1 (2 * r x) := by
+    have hb_cb : b ∈ closedBall x.val (2 * r x) := by
       rw [mem_closedBall]; rw [mem_ball] at hax
-      calc dist b x.1 ≤ dist b a + dist a x.1 := dist_triangle b a x.1
-        _ = dist a b + dist a x.1 := by rw [dist_comm b a]
+      calc dist b x.val ≤ dist b a + dist a x.val := dist_triangle b a x.val
+        _ = dist a b + dist a x.val := by rw [dist_comm b a]
         _ ≤ r_min + r x := add_le_add hclose.le hax.le
         _ ≤ 2 * r x := by linarith
     have hLx_le : (Lx x : ℝ) ≤ L_max :=

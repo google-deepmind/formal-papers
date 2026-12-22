@@ -55,6 +55,11 @@ exclusive regimes of `μ`:
 - `Real.isFEIMOn_iff_of_isMultiplicativeOn`:
   complete `↔` characterization of FEIM solutions when `μ` is multiplicative on
   `Real.unitOpenBox ι`.
+
+## References
+
+* Eszter Gselmann, *On the modified entropy equation*, arXiv:1307.0655 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section

@@ -45,6 +45,11 @@ Foundational analytic infrastructure for higher-order weighted Dirichlet spaces 
   `Complex.weightedDirichletIntegral_unitCircleMeasure_pow`,
   `Complex.eWeightedDirichletIntegral_unitCircleMeasure_pred_le`,
   `Complex.eWeightedDirichletIntegral_unitCircleMeasure_zero_le_pred`.
+
+## References
+
+* Li He, Yuanhao Yan, *Polynomial Approximation in Higher-Order Weighted Dirichlet Spaces*,
+  arXiv:2510.26133 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,28 +215,28 @@ private lemma hasSum_fourier_circleSeries (a : ℕ → ℂ) (g : ℂ → ℂ)
     (hg_sum : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun k : ℕ ↦ a k * z ^ k) (g z))
     {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (t : AddCircle (1 : ℝ)) :
     let c : ℤ → ℂ := fun n ↦ if 0 ≤ n then a n.toNat * (r : ℂ) ^ n.toNat else 0
-    HasSum (fun n : ℤ ↦ _root_.fourier n t • c n)
+    HasSum (fun n : ℤ ↦ AddCircle.fourier n t • c n)
       (g ((r : ℂ) * (AddCircle.toCircle t : ℂ))) := by
   intro c
   have hz : (r : ℂ) * (AddCircle.toCircle t : ℂ) ∈ ball (0 : ℂ) 1 := by
     rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg hr0, Circle.norm_coe, mul_one]
     exact hr1
-  have hnat : HasSum (fun k : ℕ ↦ _root_.fourier (k : ℤ) t • c (k : ℤ))
+  have hnat : HasSum (fun k : ℕ ↦ AddCircle.fourier (k : ℤ) t • c (k : ℤ))
       (g ((r : ℂ) * (AddCircle.toCircle t : ℂ))) := by
     refine (hg_sum _ hz).congr_fun fun k ↦ ?_
     have hc_k : c (k : ℤ) = a k * (r : ℂ) ^ k := by simp [c]
-    rw [hc_k, smul_eq_mul, _root_.fourier_apply, AddCircle.toCircle_zsmul, Circle.coe_zpow,
+    rw [hc_k, smul_eq_mul, AddCircle.fourier_apply, AddCircle.toCircle_zsmul, Circle.coe_zpow,
       zpow_natCast, mul_pow]
     ring
   have hc_neg : ∀ k : ℕ, c (-(k + 1 : ℤ)) = 0 := fun k ↦ by
     dsimp only [c]; exact ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)
-  have hneg : HasSum (fun k : ℕ ↦ _root_.fourier (-(k + 1 : ℤ)) t • c (-(k + 1 : ℤ))) 0 := by
-    have h0 : (fun k : ℕ ↦ _root_.fourier (-(k + 1 : ℤ)) t • c (-(k + 1 : ℤ))) =
+  have hneg : HasSum (fun k : ℕ ↦ AddCircle.fourier (-(k + 1 : ℤ)) t • c (-(k + 1 : ℤ))) 0 := by
+    have h0 : (fun k : ℕ ↦ AddCircle.fourier (-(k + 1 : ℤ)) t • c (-(k + 1 : ℤ))) =
         fun _ ↦ (0 : ℂ) := by
       ext k; rw [hc_neg k, smul_zero]
     rw [h0]; exact hasSum_zero
   have h := HasSum.of_nat_of_neg_add_one
-    (f := fun n : ℤ ↦ _root_.fourier n t • c n) hnat hneg
+    (f := fun n : ℤ ↦ AddCircle.fourier n t • c n) hnat hneg
   rwa [add_zero] at h
 
 private lemma circleAverage_norm_sq_of_hasSum_powerSeries (a : ℕ → ℂ) (g : ℂ → ℂ)
@@ -254,13 +259,13 @@ private lemma circleAverage_norm_sq_of_hasSum_powerSeries (a : ℕ → ℂ) (g :
   let φ : C(AddCircle (1 : ℝ), ℂ) :=
     ⟨fun t ↦ g ((r : ℂ) * (AddCircle.toCircle t : ℂ)),
       hg_cont.comp_continuous (continuous_const.mul
-        (continuous_subtype_val.comp AddCircle.continuous_toCircle)) fun t ↦ by
+        (continuous_subtypeVal.comp AddCircle.continuous_toCircle)) fun t ↦ by
         rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg hr0, Circle.norm_coe, mul_one]
         exact hr1⟩
-  have hfc : _root_.fourierCoeff (φ : AddCircle (1 : ℝ) → ℂ) = c :=
-    _root_.fourierCoeff_eq_of_hasSum_of_summable_norm
+  have hfc : AddCircle.fourierCoeff (φ : AddCircle (1 : ℝ) → ℂ) = c :=
+    AddCircle.fourierCoeff_eq_of_hasSum_of_summable_norm
       (fun t ↦ hasSum_fourier_circleSeries a g hg_sum hr0 hr1 t) hc_norm
-  have hparseval := _root_.hasSum_sq_fourierCoeff
+  have hparseval := AddCircle.hasSum_sq_fourierCoeff
     (ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ φ)
   have hint : (∫ t : AddCircle (1 : ℝ),
       ‖(ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ φ :
@@ -279,7 +284,7 @@ private lemma circleAverage_norm_sq_of_hasSum_powerSeries (a : ℕ → ℂ) (g :
   have hparseval' : HasSum (fun n : ℤ ↦ ‖c n‖ ^ 2)
       (Real.circleAverage (fun z ↦ ‖g z‖ ^ 2) 0 r) := by
     rw [hint] at hparseval
-    exact hparseval.congr_fun fun n ↦ by rw [_root_.fourierCoeff_toLp, hfc]
+    exact hparseval.congr_fun fun n ↦ by rw [AddCircle.fourierCoeff_toLp, hfc]
   have hnat_sq : Summable (fun k : ℕ ↦ ‖c (k : ℤ)‖ ^ 2) :=
     hparseval'.summable.comp_injective Nat.cast_injective
   have hneg_sq : HasSum (fun k : ℕ ↦ ‖c (-(k + 1 : ℤ))‖ ^ 2) 0 := by
@@ -519,7 +524,7 @@ Hardy radial `iSup` at `m = 0`, and `(m!(m - 1)!)⁻¹ ∫_𝔻 |f^{(m)}|^2 P_μ
 for `1 ≤ m`. -/
 def eWeightedDirichletIntegral (μ : Measure ℂ) : ℕ → (ℂ → ℂ) → ℝ≥0∞
   | 0, f => ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1},
-      ∫⁻ ζ in sphere (0 : ℂ) 1, ENNReal.ofReal (‖f ((r.1 : ℂ) * ζ)‖ ^ 2) ∂μ
+      ∫⁻ ζ in sphere (0 : ℂ) 1, ENNReal.ofReal (‖f ((r.val : ℂ) * ζ)‖ ^ 2) ∂μ
   | m + 1, f =>
       ENNReal.ofReal (((m + 1).factorial * m.factorial : ℝ)⁻¹) *
         ∫⁻ z, ENNReal.ofReal (‖iteratedDeriv (m + 1) f z‖ ^ 2)
@@ -537,7 +542,7 @@ theorem weightedDirichletAreaMeasure_def (μ : Measure ℂ) (m : ℕ) :
 /-- Definitional expansion of `Complex.eWeightedDirichletIntegral` at order `0`. -/
 theorem eWeightedDirichletIntegral_zero (μ : Measure ℂ) (f : ℂ → ℂ) :
     eWeightedDirichletIntegral μ 0 f = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1},
-      ∫⁻ ζ in sphere (0 : ℂ) 1, ENNReal.ofReal (‖f ((r.1 : ℂ) * ζ)‖ ^ 2) ∂μ := rfl
+      ∫⁻ ζ in sphere (0 : ℂ) 1, ENNReal.ofReal (‖f ((r.val : ℂ) * ζ)‖ ^ 2) ∂μ := rfl
 
 /-- Definitional expansion of `Complex.eWeightedDirichletIntegral` at order `m + 1`. -/
 theorem eWeightedDirichletIntegral_succ (μ : Measure ℂ) (m : ℕ) (f : ℂ → ℂ) :
@@ -601,9 +606,9 @@ theorem eWeightedDirichletIntegral_congr (μ : Measure ℂ) (m : ℕ) {f g : ℂ
     rw [eWeightedDirichletIntegral_zero, eWeightedDirichletIntegral_zero]
     refine iSup_congr fun r ↦ setLIntegral_congr_fun_ae isClosed_sphere.measurableSet
       (Eventually.of_forall fun ζ hζ ↦ ?_)
-    have hmem : (r.1 : ℂ) * ζ ∈ ball (0 : ℂ) 1 := by
-      rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg r.2.1,
-        mem_sphere_zero_iff_norm.mp hζ, mul_one]; exact r.2.2
+    have hmem : (r.val : ℂ) * ζ ∈ ball (0 : ℂ) 1 := by
+      rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg r.property.1,
+        mem_sphere_zero_iff_norm.mp hζ, mul_one]; exact r.property.2
     rw [hfg hmem]
   | succ m =>
     rw [eWeightedDirichletIntegral_succ, eWeightedDirichletIntegral_succ]
@@ -697,10 +702,10 @@ private lemma measurable_indicator_ball_of_continuousOn {φ : ℂ → ℝ≥0∞
   have hs : MeasurableSet (ball (0 : ℂ) 1) := isOpen_ball.measurableSet
   refine measurable_of_restrict_of_restrict_compl hs ?_ ?_
   · have heq : (ball (0 : ℂ) 1).domRestrict ((ball (0 : ℂ) 1).indicator φ) =
-        (ball (0 : ℂ) 1).domRestrict φ := by ext z; exact indicator_of_mem z.2 _
+        (ball (0 : ℂ) 1).domRestrict φ := by ext z; exact indicator_of_mem z.property _
     rw [heq]; exact (continuousOn_iff_continuous_domRestrict.mp hφ).measurable
   · have h0 : (ball (0 : ℂ) 1)ᶜ.domRestrict ((ball (0 : ℂ) 1).indicator φ) = fun _ ↦ 0 := by
-      ext z; exact indicator_of_notMem z.2 _
+      ext z; exact indicator_of_notMem z.property _
     rw [h0]; exact measurable_const
 
 private lemma measurable_indicator_ball_ofReal_iteratedDeriv_sq {f : ℂ → ℂ}
@@ -1072,12 +1077,12 @@ theorem mul_lintegral_iteratedDeriv_weightedDiskAreaMeasure_le (μ : Measure ℂ
 private lemma memLp_two_of_lintegral_ofReal_sq_lt_top {ν : Measure ℂ} {h : ℂ → ℂ}
     (hm : AEStronglyMeasurable h ν) (hlt : ∫⁻ z, ENNReal.ofReal (‖h z‖ ^ 2) ∂ν < ⊤) :
     MemLp h (ENNReal.ofReal 2) ν := by
-  rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simp) ENNReal.ofReal_ne_top hm,
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by simp) ENNReal.ofReal_ne_top hm,
     ENNReal.toReal_ofReal zero_le_two]
   have heq : ∫⁻ z, ‖h z‖ₑ ^ (2 : ℝ) ∂ν = ∫⁻ z, ENNReal.ofReal (‖h z‖ ^ 2) ∂ν :=
     lintegral_congr_ae (Eventually.of_forall fun z ↦ by
       dsimp only; rw [← ofReal_norm, ENNReal.rpow_two, ← ENNReal.ofReal_pow (norm_nonneg _)])
-  rw [heq]; exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt.ne
+  rwa [heq]
 
 /-- If `1 ≤ m`, `μ (sphere 0 1) > 0`, and `eWeightedDirichletIntegral μ m f ≠ ⊤`, then
 `iteratedDeriv m f` belongs to `L^2(weightedDiskAreaMeasure (m : ℝ))`. -/
@@ -1147,13 +1152,13 @@ theorem eWeightedDirichletIntegral_unitCircleMeasure_eq_tsum (m : ℕ) {f : ℂ 
   | zero =>
     rw [eWeightedDirichletIntegral_zero]
     have heq : ∀ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1},
-        (∫⁻ ζ in sphere (0 : ℂ) 1, ENNReal.ofReal (‖f ((r.1 : ℂ) * ζ)‖ ^ 2) ∂unitCircleMeasure) =
-          ∑' k : ℕ, ENNReal.ofReal (‖diskTaylorCoeff f k‖ ^ 2 * r.1 ^ (2 * k)) := fun r ↦
-      lintegral_unitCircleMeasure_rad_sq hf r.2.1 r.2.2
+        (∫⁻ ζ in sphere (0 : ℂ) 1, ENNReal.ofReal (‖f ((r.val : ℂ) * ζ)‖ ^ 2) ∂unitCircleMeasure) =
+          ∑' k : ℕ, ENNReal.ofReal (‖diskTaylorCoeff f k‖ ^ 2 * r.val ^ (2 * k)) := fun r ↦
+      lintegral_unitCircleMeasure_rad_sq hf r.property.1 r.property.2
     simp_rw [heq, add_zero, Nat.choose_zero_right, Nat.cast_one, one_mul]
     refine le_antisymm ?_ ?_
     · refine iSup_le fun r ↦ tsum_le_tsum fun k ↦ ENNReal.ofReal_le_ofReal
-        (mul_le_of_le_one_right (sq_nonneg _) (pow_le_one₀ r.2.1 r.2.2.le))
+        (mul_le_of_le_one_right (sq_nonneg _) (pow_le_one₀ r.property.1 r.property.2.le))
     · rw [tsum_eq_iSup_sum]
       refine iSup_le fun s ↦ ?_
       let rSeq : ℕ → {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} := fun n ↦
@@ -1161,18 +1166,18 @@ theorem eWeightedDirichletIntegral_unitCircleMeasure_eq_tsum (m : ℕ) {f : ℂ 
           ⟨by have : (2 : ℝ) ≤ n + 2 := by exact_mod_cast Nat.le_add_left 2 n
               exact sub_nonneg.mpr (inv_le_one_of_one_le₀ (by linarith)),
            sub_lt_self 1 (inv_pos.mpr (by positivity))⟩⟩
-      have hr_tendsto : Tendsto (fun n : ℕ ↦ (rSeq n).1) atTop (𝓝 1) := by
+      have hr_tendsto : Tendsto (fun n : ℕ ↦ (rSeq n).val) atTop (𝓝 1) := by
         have hinv : Tendsto (fun n : ℕ ↦ (n + 2 : ℝ)⁻¹) atTop (𝓝 0) :=
           tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
         simpa [rSeq] using tendsto_const_nhds.sub hinv
       have hfin_tendsto : Tendsto (fun n : ℕ ↦
-          ∑ k ∈ s, ENNReal.ofReal (‖diskTaylorCoeff f k‖ ^ 2 * (rSeq n).1 ^ (2 * k)))
+          ∑ k ∈ s, ENNReal.ofReal (‖diskTaylorCoeff f k‖ ^ 2 * (rSeq n).val ^ (2 * k)))
           atTop (𝓝 (∑ k ∈ s, ENNReal.ofReal (‖diskTaylorCoeff f k‖ ^ 2))) := by
         have h1 : ∀ n : ℕ, (∑ k ∈ s,
-            ENNReal.ofReal (‖diskTaylorCoeff f k‖ ^ 2 * (rSeq n).1 ^ (2 * k))) =
-            ENNReal.ofReal (∑ k ∈ s, ‖diskTaylorCoeff f k‖ ^ 2 * (rSeq n).1 ^ (2 * k)) :=
+            ENNReal.ofReal (‖diskTaylorCoeff f k‖ ^ 2 * (rSeq n).val ^ (2 * k))) =
+            ENNReal.ofReal (∑ k ∈ s, ‖diskTaylorCoeff f k‖ ^ 2 * (rSeq n).val ^ (2 * k)) :=
           fun n ↦ (ENNReal.ofReal_sum_of_nonneg fun _ _ ↦
-            mul_nonneg (sq_nonneg _) (pow_nonneg (rSeq n).2.1 _)).symm
+            mul_nonneg (sq_nonneg _) (pow_nonneg (rSeq n).property.1 _)).symm
         simp_rw [h1, ← (ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _)]
         refine ENNReal.continuous_ofReal.continuousAt.tendsto.comp
           (tendsto_finsetSum s fun k _ ↦ ?_)
@@ -1180,7 +1185,7 @@ theorem eWeightedDirichletIntegral_unitCircleMeasure_eq_tsum (m : ℕ) {f : ℂ 
       exact le_of_tendsto' hfin_tendsto fun n ↦
         (CompleteLattice.summable.sum_le_tsum s fun _ _ ↦ by positivity).trans
           (le_iSup (fun r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} ↦
-            ∑' k : ℕ, ENNReal.ofReal (‖diskTaylorCoeff f k‖ ^ 2 * r.1 ^ (2 * k))) (rSeq n))
+            ∑' k : ℕ, ENNReal.ofReal (‖diskTaylorCoeff f k‖ ^ 2 * r.val ^ (2 * k))) (rSeq n))
   | succ m =>
     have hm : 1 ≤ m + 1 := Nat.succ_le_succ (Nat.zero_le m)
     have h2 : Fact ((1 : ℝ) ≤ 2) := ⟨by norm_num⟩
@@ -1239,11 +1244,11 @@ theorem eWeightedDirichletIntegral_unitCircleMeasure_eq_tsum_ite (m : ℕ) {f : 
         ENNReal.ofReal ((Nat.choose k m : ℝ) * ‖diskTaylorCoeff f k‖ ^ 2) else 0 := by
   rw [eWeightedDirichletIntegral_unitCircleMeasure_eq_tsum m hf]
   let e : ℕ ≃ {k : ℕ // m ≤ k} :=
-    ⟨fun k ↦ ⟨k + m, Nat.le_add_left m k⟩, fun k ↦ k.1 - m,
-      fun k ↦ by simp, fun k ↦ Subtype.ext (Nat.sub_add_cancel k.2)⟩
+    ⟨fun k ↦ ⟨k + m, Nat.le_add_left m k⟩, fun k ↦ k.val - m,
+      fun k ↦ by simp, fun k ↦ Subtype.ext (Nat.sub_add_cancel k.property)⟩
   let G : ℕ → ℝ≥0∞ := fun k ↦ if m ≤ k then
     ENNReal.ofReal ((Nat.choose k m : ℝ) * ‖diskTaylorCoeff f k‖ ^ 2) else 0
-  have hsub : (∑' k : {k : ℕ // m ≤ k}, G k.1) = ∑' k : ℕ, G k :=
+  have hsub : (∑' k : {k : ℕ // m ≤ k}, G k.val) = ∑' k : ℕ, G k :=
     tsum_subtype_eq_of_support_subset (s := {k : ℕ | m ≤ k}) fun k hk ↦ by
       rw [Function.mem_support] at hk
       by_contra hmk; have hm_lt : ¬(m ≤ k) := hmk; simp [G, hm_lt] at hk
@@ -1260,7 +1265,7 @@ theorem eWeightedDirichletIntegral_unitCircleMeasure_ne_top_iff (m : ℕ) {f : �
     mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _)⟩
   have hcoe : (fun k : ℕ ↦ ENNReal.ofReal ((Nat.choose (k + m) m : ℝ) *
       ‖diskTaylorCoeff f (k + m)‖ ^ 2)) = fun k : ℕ ↦ (u k : ℝ≥0∞) :=
-    funext fun k ↦ ENNReal.ofReal_eq_coe_nnreal (u k).2
+    funext fun k ↦ ENNReal.ofReal_eq_coe_nnreal (u k).val_nonneg
   rw [hcoe, ENNReal.tsum_coe_ne_top_iff_summable_coe]; rfl
 
 /-- `HasSum` Parseval formula for `weightedDirichletIntegral unitCircleMeasure m f`. -/

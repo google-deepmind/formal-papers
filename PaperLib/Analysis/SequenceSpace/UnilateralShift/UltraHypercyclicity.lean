@@ -42,6 +42,11 @@ mixing necessary condition `blockProd w 1 n → ∞`.
   `SequenceSpace.tendsto_blockProd_of_isTopologicallyMixing_c0`,
   `SequenceSpace.tendsto_blockProd_of_isTopologicallyMixing_lp`: hypermixing characterization and
   topological mixing necessary condition.
+
+## References
+
+* Martin Liu, David Walmsley, James Xue, *Ultra hypercyclicity and its connections to mixing
+  properties*, arXiv:2312.02899 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -165,7 +170,7 @@ in `ℓ^p(ℕ, 𝕜)`. -/
 theorem sum_lp_single_apply {𝕜 : Type*} [RCLike 𝕜] (p : ℝ≥0∞) (N : ℕ)
     (x : lp (fun _ : ℕ ↦ 𝕜) p) (m : ℕ) :
     (∑ j ∈ Finset.range N, lp.single p j (x j)) m = if m < N then x m else 0 := by
-  simp only [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single,
+  simp only [FunLike.coe_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single,
     Finset.mem_range]
 
 /-- Norm bound for `lpUniForwardShiftCLM ^ n` applied to a truncated prefix vector
@@ -436,18 +441,19 @@ private theorem exists_subseq_blockProd_lt {w : ℕ → ℝ} (hw_pos : ∀ m : �
   obtain ⟨i₀, k₀, hi₀, h0⟩ := hsmall ((2 : ℝ)⁻¹ ^ 1) (by positivity)
   let step : ℕ → { p : ℕ × ℕ // 1 ≤ p.1 } :=
     Nat.rec ⟨(i₀, k₀), hi₀⟩ fun l prev ↦
-      let h := hstep prev.1.1 prev.1.2 (l + 1) prev.2
+      let h := hstep prev.val.1 prev.val.2 (l + 1) prev.property
       ⟨(h.choose, h.choose_spec.choose), h.choose_spec.choose_spec.2.2.1⟩
-  have hlt_succ : ∀ l : ℕ, (step l).1.1 < (step (l + 1)).1.1 ∧
-      (step l).1.2 < (step (l + 1)).1.2 := fun l ↦
-    ⟨(hstep (step l).1.1 (step l).1.2 (l + 1) (step l).2).choose_spec.choose_spec.1,
-      (hstep (step l).1.1 (step l).1.2 (l + 1) (step l).2).choose_spec.choose_spec.2.1⟩
-  refine ⟨fun l ↦ (step l).1.1, fun l ↦ (step l).1.2,
+  have hlt_succ : ∀ l : ℕ, (step l).val.1 < (step (l + 1)).val.1 ∧
+      (step l).val.2 < (step (l + 1)).val.2 := fun l ↦
+    ⟨(hstep (step l).val.1 (step l).val.2 (l + 1) (step l).property).choose_spec.choose_spec.1,
+      (hstep (step l).val.1 (step l).val.2 (l + 1) (step l).property).choose_spec.choose_spec.2.1⟩
+  refine ⟨fun l ↦ (step l).val.1, fun l ↦ (step l).val.2,
     strictMono_nat_of_lt_succ (fun l ↦ (hlt_succ l).1),
-    strictMono_nat_of_lt_succ (fun l ↦ (hlt_succ l).2), fun l ↦ (step l).2, ?_⟩
+    strictMono_nat_of_lt_succ (fun l ↦ (hlt_succ l).2), fun l ↦ (step l).property, ?_⟩
   rintro (_ | l)
   · exact h0
-  · exact (hstep (step l).1.1 (step l).1.2 (l + 1) (step l).2).choose_spec.choose_spec.2.2.2
+  · exact (hstep (step l).val.1 (step l).val.2 (l +
+      1) (step l).property).choose_spec.choose_spec.2.2.2
 
 private noncomputable def sparseBlockFun (w : ℕ → ℝ) (n i k : ℕ → ℕ) (m : ℕ) : ℝ := by
   classical

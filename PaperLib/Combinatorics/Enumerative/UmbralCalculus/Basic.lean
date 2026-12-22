@@ -46,6 +46,9 @@ Pincherle derivative identity, and formal polynomial antiderivatives paired with
   ISBN `0-12-594380-6`
 * F. A. Costabile, *Modern Umbral Calculus*, De Gruyter, 2019.
   `doi:10.1515/9783110652925`
+* Serkan Araci, Xiangxing Kong, Mehmet Acikgoz, Erdoğan Şen, *A New Approach to Multivariate
+  q-Euler polynomials by using Umbral calculus*, arXiv:1211.4062 (2012) (source licensed under
+  CC BY 3.0).
 -/
 
 public section

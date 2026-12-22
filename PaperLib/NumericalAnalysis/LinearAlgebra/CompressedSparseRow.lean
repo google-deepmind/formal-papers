@@ -67,6 +67,11 @@ storage with algebraic Sparse Matrix-Vector Multiplication (SpMV):
   `Matrix.StrictCSR.toMatrix_injective`, `Matrix.toStrictCSR`, `Matrix.StrictCSR.equivMatrix`,
   `Matrix.CSR.mulVec`, `Matrix.CSR.mulVec_eq_toMatrix_mulVec`, `Matrix.CSR.spmv`,
   `Matrix.CSR.spmv_eq`, `Matrix.exists_csr_witness_three_four`.
+
+## References
+
+* Jens Saak, Jonas Schulze, *Diagonally-Addressed Matrix Nicknack: How to improve SpMV
+  performance*, arXiv:2307.06305 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -384,9 +389,9 @@ theorem hasFullStructuralRank_submatrix_perm_iff [Zero R] {n : Type*} (A : Matri
 theorem nnz_submatrix_equiv [Zero R] {m n m' n' : Type*} (A : Matrix m n R)
     (ρ : m' ≃ m) (κ : n' ≃ n) : (A.submatrix ρ κ).nnz = A.nnz := by
   rw [nnz_def, nnz_def]
-  have himg : Prod.map ρ κ '' (A.submatrix ρ κ).supportPattern = A.supportPattern := by
+  have himg : Prod.map ρ κ '' (A.submatrix ρ κ).sparsityPattern = A.sparsityPattern := by
     ext ⟨i, j⟩
-    simp only [Set.mem_image, mem_supportPattern_iff, submatrix_apply, Prod.map_apply, Prod.exists]
+    simp only [Set.mem_image, mem_sparsityPattern_iff, submatrix_apply, Prod.map_apply, Prod.exists]
     refine ⟨fun ⟨a, b, hab, h⟩ ↦ ?_, fun hij ↦ ⟨ρ.symm i, κ.symm j, ?_, by simp⟩⟩
     · cases h; exact hab
     · simpa only [Equiv.apply_symm_apply] using hij
@@ -556,10 +561,10 @@ theorem card_rowSlice (C : CSR m n nnz R) (r : Fin m) :
     (C.rowSlice r).card = C.rowptr r.succ - C.rowptr r.castSucc := by
   have hle : C.rowptr r.succ ≤ nnz := C.rowptr_le_nnz r.succ
   let e : C.rowSlice r ≃ Finset.Ico (C.rowptr r.castSucc) (C.rowptr r.succ) :=
-    { toFun := fun i ↦ ⟨i.1.val, Finset.mem_Ico.mpr ((mem_rowSlice_iff C r i.1).mp i.2)⟩
+    { toFun := fun i ↦ ⟨i.val.val, Finset.mem_Ico.mpr ((mem_rowSlice_iff C r i.val).mp i.property)⟩
       invFun := fun k ↦
-        ⟨⟨k.1, lt_of_lt_of_le (Finset.mem_Ico.mp k.2).2 hle⟩,
-          (mem_rowSlice_iff C r _).mpr (Finset.mem_Ico.mp k.2)⟩
+        ⟨⟨k.val, lt_of_lt_of_le (Finset.mem_Ico.mp k.property).2 hle⟩,
+          (mem_rowSlice_iff C r _).mpr (Finset.mem_Ico.mp k.property)⟩
       left_inv := fun _ ↦ Subtype.ext (Fin.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
   rw [← Fintype.card_coe, Fintype.card_congr e, Fintype.card_coe, Nat.card_Ico]
@@ -725,10 +730,10 @@ private lemma idxPair_injective (C : CSR m n nnz R) :
   rw [C.mem_rowSlice_iff] at hi hj
   exact C.colids_nodup_per_row (C.rowOfIdx i) i j hi.1 hi.2 hj.1 hj.2 hc
 
-private lemma supportPattern_toMatrix_subset [AddCommMonoid R] (C : CSR m n nnz R) :
-    C.toMatrix.supportPattern ⊆ Set.range fun i : Fin nnz ↦ (C.rowOfIdx i, C.colids i) := by
+private lemma sparsityPattern_toMatrix_subset [AddCommMonoid R] (C : CSR m n nnz R) :
+    C.toMatrix.sparsityPattern ⊆ Set.range fun i : Fin nnz ↦ (C.rowOfIdx i, C.colids i) := by
   rintro ⟨r, c⟩ hrc
-  rw [mem_supportPattern_iff] at hrc
+  rw [mem_sparsityPattern_iff] at hrc
   by_contra hnot
   apply hrc
   refine C.toMatrix_apply_eq_zero_of_forall_colids_ne fun i hi hcol ↦ hnot ⟨i, ?_⟩
@@ -740,7 +745,7 @@ theorem nnz_toMatrix_le [AddCommMonoid R] (C : CSR m n nnz R) : C.toMatrix.nnz �
   have hcard : (Set.range fun i : Fin nnz ↦ (C.rowOfIdx i, C.colids i)).ncard = nnz := by
     rw [Set.ncard_range_of_injective (idxPair_injective C), Nat.card_eq_fintype_card,
       Fintype.card_fin]
-  exact (Set.ncard_le_ncard (supportPattern_toMatrix_subset C) (Set.toFinite _)).trans_eq hcard
+  exact (Set.ncard_le_ncard (sparsityPattern_toMatrix_subset C) (Set.toFinite _)).trans_eq hcard
 
 /-- A CSR representation is *strict* (zero-free) if every stored value is nonzero. -/
 def IsStrict [Zero R] (C : CSR m n nnz R) : Prop :=
@@ -774,19 +779,19 @@ theorem isStrict_iff_nnz_toMatrix_eq [AddCommMonoid R] (C : CSR m n nnz R) :
       Fintype.card_fin]
   constructor
   · intro hstrict
-    have heq : C.toMatrix.supportPattern = imgSet := by
-      refine Set.Subset.antisymm (supportPattern_toMatrix_subset C) ?_
+    have heq : C.toMatrix.sparsityPattern = imgSet := by
+      refine Set.Subset.antisymm (sparsityPattern_toMatrix_subset C) ?_
       rintro _ ⟨i, rfl⟩
-      rw [mem_supportPattern_iff, C.toMatrix_rowOfIdx_colids]
+      rw [mem_sparsityPattern_iff, C.toMatrix_rowOfIdx_colids]
       exact hstrict i
     rw [nnz_def, heq, hcard]
   · intro hnnz i
     rw [nnz_def] at hnnz
-    have heq : C.toMatrix.supportPattern = imgSet :=
-      Set.eq_of_subset_of_ncard_le (supportPattern_toMatrix_subset C)
+    have heq : C.toMatrix.sparsityPattern = imgSet :=
+      Set.eq_of_subset_of_ncard_le (sparsityPattern_toMatrix_subset C)
         (by rw [hnnz, hcard]) (Set.toFinite _)
-    have hmem : (C.rowOfIdx i, C.colids i) ∈ C.toMatrix.supportPattern := heq ▸ ⟨i, rfl⟩
-    simpa [mem_supportPattern_iff, C.toMatrix_rowOfIdx_colids] using hmem
+    have hmem : (C.rowOfIdx i, C.colids i) ∈ C.toMatrix.sparsityPattern := heq ▸ ⟨i, rfl⟩
+    simpa [mem_sparsityPattern_iff, C.toMatrix_rowOfIdx_colids] using hmem
 
 /-- For any strict CSR representation `C`, the rectangular bandwidth of `C.toMatrix` equals the
 supremum of `|C.colids i - C.rowOfIdx i|` over all stored slots `i : Fin nnz`. -/
@@ -1071,8 +1076,8 @@ private lemma rowPrefix_eq_nnz [Zero R] (A : Matrix (Fin m) (Fin n) R) :
     ext t; simp
   rw [rowPrefix, hfilt, nnz_def]
   let pset : Finset (Fin m × Fin n) := Finset.univ.filter fun p : Fin m × Fin n ↦ A p.1 p.2 ≠ 0
-  have hp_eq : (pset : Set (Fin m × Fin n)) = A.supportPattern := by
-    ext ⟨r, c⟩; simp [pset, mem_supportPattern_iff]
+  have hp_eq : (pset : Set (Fin m × Fin n)) = A.sparsityPattern := by
+    ext ⟨r, c⟩; simp [pset, mem_sparsityPattern_iff]
   rw [← hp_eq, Set.ncard_coe_finset]
   let f : Fin m → Finset (Fin m × Fin n) := fun r ↦
     (rowSupp A r).map ⟨fun c ↦ (r, c), fun _ _ h ↦ (Prod.mk.inj h).2⟩

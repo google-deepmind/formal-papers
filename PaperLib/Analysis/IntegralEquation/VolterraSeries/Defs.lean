@@ -85,6 +85,9 @@ Fréchet–Volterra integral series and quadratic convolution Volterra operators
   Proceedings of the IEEE, 1982, DOI `10.1109/proc.1982.12307`.
 * G. Palm, T. Poggio, *The Volterra Representation and the Wiener Expansion: Validity and Pitfalls*,
   SIAM Journal on Applied Mathematics, 1977, DOI `10.1137/0133012`.
+* Denis Sidorov, Aleksandr Tynda, Vladislav Muratov, Eugeny Yanitsky, *Volterra black-box models
+  identification methods: direct collocation vs least squares*, arXiv:2310.19382 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

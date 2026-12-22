@@ -3,7 +3,12 @@ module
 public import PaperLib.Geometry.Contact.AlmostContactMetric
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 
 import Mathlib.Analysis.InnerProductSpace.Orthonormal
 import TauCeti.Geometry.Manifold.Riemannian.Nil.Curvature
@@ -32,6 +37,12 @@ manifolds of type `(α, β)` and their constant-`(a, b)` specialization.
   constant-`(a, b)` specializations.
 - `TauCeti.Manifold.scalarCurvature_nil`, `TauCeti.Manifold.starRicciTensor_nilSasakianStructure`:
   curvature witnesses on Thurston's `Nil` geometry.
+
+## References
+
+* Sumanjit Sarkar, Santu Dey, Arindam Bhattacharyya, *Ricci solitons and certain related metrics
+  on 3-dimensional trans-Sasakian manifold*, arXiv:2106.10722 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

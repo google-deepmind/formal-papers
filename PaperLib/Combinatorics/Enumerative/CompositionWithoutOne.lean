@@ -67,6 +67,8 @@ This module develops two closely related enumerative constructions on integer co
   *Journal of Integer Sequences*, Vol. 6 (2003), Article 03.2.3.
 * R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, 2nd ed., Cambridge University Press, 2012,
   ISBN 978-1-107-60262-5, Section 1.2.
+* Jon T. Butler, Tsutomu Sasao, Shinobu Nagayama, *On the distribution of sensitivities of
+  symmetric Boolean functions*, arXiv:2306.14401 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,21 +213,21 @@ private def splitFirstBlock {n : ℕ}
     (c : {c : _root_.Composition (n + 2) // Composition.AvoidsOne c}) :
     {c : _root_.Composition (n + 1) // Composition.AvoidsOne c} ⊕
       {c : _root_.Composition n // Composition.AvoidsOne c} :=
-  match hblocks : c.1.blocks with
+  match hblocks : c.val.blocks with
   | [] => False.elim (by
-      have hsum := c.1.blocks_sum
+      have hsum := c.val.blocks_sum
       rw [hblocks] at hsum
       simp at hsum)
   | b :: bs =>
     have hb2 : 2 ≤ b :=
-      (Composition.avoidsOne_iff_forall_two_le.mp c.2) b (by simp [hblocks])
+      (Composition.avoidsOne_iff_forall_two_le.mp c.property) b (by simp [hblocks])
     have hbs_pos : ∀ {i}, i ∈ bs → 0 < i := fun {i} hi ↦
-      c.1.blocks_pos (by simp [hblocks, hi])
+      c.val.blocks_pos (by simp [hblocks, hi])
     have hbs_two : ∀ x ∈ bs, 2 ≤ x := fun x hx ↦
-      (Composition.avoidsOne_iff_forall_two_le.mp c.2) x (by simp [hblocks, hx])
+      (Composition.avoidsOne_iff_forall_two_le.mp c.property) x (by simp [hblocks, hx])
     if hb_eq : b = 2 then
       Sum.inr ⟨⟨bs, hbs_pos, by
-        have hsum := c.1.blocks_sum
+        have hsum := c.val.blocks_sum
         rw [hblocks, List.sum_cons, hb_eq] at hsum
         omega⟩, Composition.avoidsOne_iff_forall_two_le.mpr hbs_two⟩
     else
@@ -234,7 +236,7 @@ private def splitFirstBlock {n : ℕ}
         rcases List.mem_cons.mp hi with rfl | hi'
         · omega
         · exact hbs_pos hi', by
-        have hsum := c.1.blocks_sum
+        have hsum := c.val.blocks_sum
         rw [hblocks, List.sum_cons] at hsum
         rw [List.sum_cons]
         omega⟩, Composition.avoidsOne_iff_forall_two_le.mpr (by
@@ -248,22 +250,22 @@ private def unsplitFirstBlock {n : ℕ} :
       {c : _root_.Composition n // Composition.AvoidsOne c} →
     {c : _root_.Composition (n + 2) // Composition.AvoidsOne c}
   | Sum.inl c =>
-    match hblocks : c.1.blocks with
+    match hblocks : c.val.blocks with
     | [] => False.elim (by
-        have hsum := c.1.blocks_sum
+        have hsum := c.val.blocks_sum
         rw [hblocks] at hsum
         simp at hsum)
     | a :: as =>
       have ha2 : 2 ≤ a :=
-        (Composition.avoidsOne_iff_forall_two_le.mp c.2) a (by simp [hblocks])
+        (Composition.avoidsOne_iff_forall_two_le.mp c.property) a (by simp [hblocks])
       have has_two : ∀ x ∈ as, 2 ≤ x := fun x hx ↦
-        (Composition.avoidsOne_iff_forall_two_le.mp c.2) x (by simp [hblocks, hx])
+        (Composition.avoidsOne_iff_forall_two_le.mp c.property) x (by simp [hblocks, hx])
       ⟨⟨(a + 1) :: as, by
         intro i hi
         rcases List.mem_cons.mp hi with rfl | hi'
         · omega
-        · exact c.1.blocks_pos (by simp [hblocks, hi']), by
-        have hsum := c.1.blocks_sum
+        · exact c.val.blocks_pos (by simp [hblocks, hi']), by
+        have hsum := c.val.blocks_sum
         rw [hblocks, List.sum_cons] at hsum
         rw [List.sum_cons]
         omega⟩, Composition.avoidsOne_iff_forall_two_le.mpr (by
@@ -272,18 +274,18 @@ private def unsplitFirstBlock {n : ℕ} :
         · omega
         · exact has_two x hx')⟩
   | Sum.inr c =>
-    ⟨⟨2 :: c.1.blocks, by
+    ⟨⟨2 :: c.val.blocks, by
       intro i hi
       rcases List.mem_cons.mp hi with rfl | hi'
       · omega
-      · exact c.1.blocks_pos hi', by
-      have hsum := c.1.blocks_sum
+      · exact c.val.blocks_pos hi', by
+      have hsum := c.val.blocks_sum
       rw [List.sum_cons]
       omega⟩, Composition.avoidsOne_iff_forall_two_le.mpr (by
       intro x hx
       rcases List.mem_cons.mp hx with rfl | hx'
       · omega
-      · exact (Composition.avoidsOne_iff_forall_two_le.mp c.2) x hx')⟩
+      · exact (Composition.avoidsOne_iff_forall_two_le.mp c.property) x hx')⟩
 
 /-- Bijection between `1`-avoiding compositions of `n + 2` and the disjoint union of `1`-avoiding
 compositions of `n + 1` (via decrementing a first block `≥ 3`) and `n` (via dropping a first block
@@ -554,21 +556,21 @@ private lemma one_mem_blocks_compositionAsSet_iff {n : ℕ} (c : CompositionAsSe
   constructor
   · rintro ⟨i, hi⟩
     unfold CompositionAsSet.blocksFun at hi
-    have hlt : (c.boundary ⟨i.1, c.lt_length' i⟩ : ℕ) <
-        (c.boundary ⟨i.1 + 1, c.lt_length i⟩ : ℕ) :=
-      c.boundary.strictMono (Nat.lt_succ_self i.1)
-    have hle : (c.boundary ⟨i.1 + 1, c.lt_length i⟩ : ℕ) ≤ n + 1 :=
-      Nat.le_of_lt_succ (c.boundary ⟨i.1 + 1, c.lt_length i⟩).2
-    let k : Fin (n + 1) := ⟨(c.boundary ⟨i.1, c.lt_length' i⟩ : ℕ), by omega⟩
+    have hlt : (c.boundary ⟨i.val, c.lt_length' i⟩ : ℕ) <
+        (c.boundary ⟨i.val + 1, c.lt_length i⟩ : ℕ) :=
+      c.boundary.strictMono (Nat.lt_succ_self i.val)
+    have hle : (c.boundary ⟨i.val + 1, c.lt_length i⟩ : ℕ) ≤ n + 1 :=
+      Nat.le_of_lt_succ (c.boundary ⟨i.val + 1, c.lt_length i⟩).isLt
+    let k : Fin (n + 1) := ⟨(c.boundary ⟨i.val, c.lt_length' i⟩ : ℕ), by omega⟩
     refine ⟨k, ?_, ?_⟩
-    · have hmem : c.boundary ⟨i.1, c.lt_length' i⟩ ∈ c.boundaries :=
-        Finset.orderEmbOfFin_mem c.boundaries rfl ⟨i.1, c.lt_length' i⟩
-      have hcast : k.castSucc = c.boundary ⟨i.1, c.lt_length' i⟩ := by
+    · have hmem : c.boundary ⟨i.val, c.lt_length' i⟩ ∈ c.boundaries :=
+        Finset.orderEmbOfFin_mem c.boundaries rfl ⟨i.val, c.lt_length' i⟩
+      have hcast : k.castSucc = c.boundary ⟨i.val, c.lt_length' i⟩ := by
         ext; rfl
       rwa [hcast]
-    · have hmem : c.boundary ⟨i.1 + 1, c.lt_length i⟩ ∈ c.boundaries :=
-        Finset.orderEmbOfFin_mem c.boundaries rfl ⟨i.1 + 1, c.lt_length i⟩
-      have hsucc : k.succ = c.boundary ⟨i.1 + 1, c.lt_length i⟩ := by
+    · have hmem : c.boundary ⟨i.val + 1, c.lt_length i⟩ ∈ c.boundaries :=
+        Finset.orderEmbOfFin_mem c.boundaries rfl ⟨i.val + 1, c.lt_length i⟩
+      have hsucc : k.succ = c.boundary ⟨i.val + 1, c.lt_length i⟩ := by
         ext
         simp [k]
         omega
@@ -584,23 +586,23 @@ private lemma one_mem_blocks_compositionAsSet_iff {n : ℕ} (c : CompositionAsSe
       have hle : c.boundary b ≤ c.boundary a := c.boundary.monotone (not_lt.mp hge)
       rw [ha_val, hb_val] at hle
       exact absurd hle (not_le.mpr Fin.castSucc_lt_succ)
-    have hb_lt : b.1 < c.boundaries.card := b.2
+    have hb_lt : b.val < c.boundaries.card := b.isLt
     have hcard_eq : c.boundaries.card = c.length + 1 := c.card_boundaries_eq_succ_length
-    have hab_nat : a.1 < b.1 := hab
-    have halen : a.1 < c.length := by omega
-    let ia : Fin c.length := ⟨a.1, halen⟩
+    have hab_nat : a.val < b.val := hab
+    have halen : a.val < c.length := by omega
+    let ia : Fin c.length := ⟨a.val, halen⟩
     refine ⟨ia, ?_⟩
     unfold CompositionAsSet.blocksFun
-    have ha1_le : (⟨ia.1 + 1, c.lt_length ia⟩ : Fin c.boundaries.card) ≤ b :=
+    have ha1_le : (⟨ia.val + 1, c.lt_length ia⟩ : Fin c.boundaries.card) ≤ b :=
       Nat.succ_le_of_lt hab_nat
-    have hmono1 : (c.boundary ⟨ia.1, c.lt_length' ia⟩ : ℕ) <
-        (c.boundary ⟨ia.1 + 1, c.lt_length ia⟩ : ℕ) :=
-      c.boundary.strictMono (Nat.lt_succ_self ia.1)
-    have hmono2 : (c.boundary ⟨ia.1 + 1, c.lt_length ia⟩ : ℕ) ≤
+    have hmono1 : (c.boundary ⟨ia.val, c.lt_length' ia⟩ : ℕ) <
+        (c.boundary ⟨ia.val + 1, c.lt_length ia⟩ : ℕ) :=
+      c.boundary.strictMono (Nat.lt_succ_self ia.val)
+    have hmono2 : (c.boundary ⟨ia.val + 1, c.lt_length ia⟩ : ℕ) ≤
         (c.boundary b : ℕ) :=
       c.boundary.monotone ha1_le
-    have ha_nat : (c.boundary ⟨ia.1, c.lt_length' ia⟩ : ℕ) = (k : ℕ) := by
-      have ha_eq : c.boundary ⟨ia.1, c.lt_length' ia⟩ = c.boundary a := rfl
+    have ha_nat : (c.boundary ⟨ia.val, c.lt_length' ia⟩ : ℕ) = (k : ℕ) := by
+      have ha_eq : c.boundary ⟨ia.val, c.lt_length' ia⟩ = c.boundary a := rfl
       rw [ha_eq, ha_val, Fin.val_castSucc]
     have hb_nat : (c.boundary b : ℕ) = (k : ℕ) + 1 := by
       rw [hb_val, Fin.val_succ]
@@ -644,15 +646,15 @@ theorem card_filter_avoidsOne_runComposition (n : ℕ) :
     ← Fintype.card_subtype]
   have hequiv : {w : Fin (n + 1) → Bool // Composition.AvoidsOne (runComposition w)} ≃
       Bool × {c : _root_.Composition (n + 1) // Composition.AvoidsOne c} :=
-    { toFun := fun w ↦ (w.1 0, ⟨runComposition w.1, w.2⟩)
-      invFun := fun p ↦ ⟨(runCompositionEquiv n).symm (p.1, p.2.1), by
-        have hsnd := runCompositionEquiv_snd ((runCompositionEquiv n).symm (p.1, p.2.1))
+    { toFun := fun w ↦ (w.val 0, ⟨runComposition w.val, w.property⟩)
+      invFun := fun p ↦ ⟨(runCompositionEquiv n).symm (p.1, p.2.val), by
+        have hsnd := runCompositionEquiv_snd ((runCompositionEquiv n).symm (p.1, p.2.val))
         rw [Equiv.apply_symm_apply] at hsnd
-        exact hsnd ▸ p.2.2⟩
+        exact hsnd ▸ p.2.property⟩
       left_inv := fun w ↦ by
         ext1
-        have hpair : runCompositionEquiv n w.1 = (w.1 0, runComposition w.1) :=
-          Prod.ext (runCompositionEquiv_fst w.1) (runCompositionEquiv_snd w.1)
+        have hpair : runCompositionEquiv n w.val = (w.val 0, runComposition w.val) :=
+          Prod.ext (runCompositionEquiv_fst w.val) (runCompositionEquiv_snd w.val)
         exact (Equiv.symm_apply_eq (runCompositionEquiv n)).mpr hpair.symm
       right_inv := fun p ↦ by
         rcases p with ⟨b, ⟨c, hc⟩⟩

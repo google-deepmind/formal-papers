@@ -141,7 +141,7 @@ private lemma exists_two_disjoint_bridges_in_face
       obtain ⟨B', hB', rfl⟩ := isOpen_induced_iff.mp hB
       obtain ⟨y, hyU, hyA', hyB'⟩ := hU_conn.isPreconnected A' B' hA' hB'
         (fun y hy ↦ hcov (show (⟨y, hU_rng hy⟩ : range φ) ∈ Usub from hy))
-        ⟨a.1, haU, haA⟩ ⟨b.1, hbU, hbB⟩
+        ⟨a.val, haU, haA⟩ ⟨b.val, hbU, hbB⟩
       exact ⟨⟨y, hU_rng hyU⟩, hyU, hyA', hyB'⟩
     rw [hV_eq]; exact hUsub_conn.image _ φH.symm.continuous.continuousOn
   have hO₁_V : O₁ ⊆ V := (image_mono inter_subset_left).trans h₁_U
@@ -222,7 +222,7 @@ private lemma exists_two_disjoint_bridges_in_face
       · exact Subtype.ext (by linarith)
       · exact (hwp (sub_eq_zero.mp hpw).symm).elim
     · ext z; simp only [mem_range, mem_image, segment_eq_image]; constructor
-      · rintro ⟨t, rfl⟩; exact ⟨_, ⟨t.1, t.2, rfl⟩, rfl⟩
+      · rintro ⟨t, rfl⟩; exact ⟨_, ⟨t.val, t.property, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩; exact ⟨⟨t, ht⟩, rfl⟩
     · intro t ht0 ht1
       have ht0' : (0 : ℝ) < (t : ℝ) := ht0; have ht1' : (t : ℝ) < 1 := ht1
@@ -232,7 +232,7 @@ private lemma exists_two_disjoint_bridges_in_face
             ≤ ‖(1 - (t : ℝ)) • w‖ + ‖(t : ℝ) • p‖ := norm_add_le _ _
           _ = (1 - (t : ℝ)) * ‖w‖ + (t : ℝ) * ‖p‖ := by
                 rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith),
-                  Real.norm_of_nonneg t.2.1]
+                  Real.norm_of_nonneg t.property.1]
           _ < (1 - (t : ℝ)) * 1 + (t : ℝ) * 1 := by
                 rw [mem_sphere_zero_iff_norm.mp hw_S]
                 have := mem_ball_zero_iff.mp hp_b; nlinarith
@@ -245,7 +245,7 @@ private lemma exists_two_disjoint_bridges_in_face
             ≤ ‖(1 - (t : ℝ)) • (w - w₀)‖ + ‖(t : ℝ) • (p - w₀)‖ := norm_add_le _ _
           _ = (1 - (t : ℝ)) * dist w w₀ + (t : ℝ) * dist p w₀ := by
                 rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith),
-                  Real.norm_of_nonneg t.2.1, dist_eq_norm, dist_eq_norm]
+                  Real.norm_of_nonneg t.property.1, dist_eq_norm, dist_eq_norm]
           _ < (1 - (t : ℝ)) * δ + (t : ℝ) * δ := by
                 have h1 := mem_ball.mp hw_b; have h2 := mem_closedBall.mp hp_cb; nlinarith
           _ = δ := by ring
@@ -301,8 +301,8 @@ private lemma exists_two_disjoint_bridges_in_face
         exact (hw_notV ((ht0 ▸ sP.source) ▸ hs ▸ hRV (mem_range_self s))).elim
       · by_cases ht1 : t = 1
         · exact ht1 ▸ sP.target
-        · exact (hγ_notO₁ _ hzγ (hσO t (lt_of_le_of_ne t.2.1 (Ne.symm ht0))
-            (lt_of_le_of_ne t.2.2 ht1))).elim
+        · exact (hγ_notO₁ _ hzγ (hσO t (lt_of_le_of_ne t.property.1 (Ne.symm ht0))
+            (lt_of_le_of_ne t.property.2 ht1))).elim
     have h12_inj : Function.Injective (sP.trans γ) := injective_path_trans hσi hγi hσγ_inter
     have h12τ_inter : range (sP.trans γ) ∩ range tP ⊆ {R b} := by
       rintro z ⟨hz12, ⟨t, rfl⟩⟩
@@ -314,8 +314,8 @@ private lemma exists_two_disjoint_bridges_in_face
         · by_cases ht1 : t = 1
           · obtain ⟨s, -, hs⟩ := hγr ▸ hzγ
             exact (hw'_notV ((ht1 ▸ tP.target) ▸ hs ▸ hRV (mem_range_self s))).elim
-          · exact (hγ_notO₂ _ hzγ (hτO t (lt_of_le_of_ne t.2.1 (Ne.symm ht0))
-              (lt_of_le_of_ne t.2.2 ht1))).elim
+          · exact (hγ_notO₂ _ hzγ (hτO t (lt_of_le_of_ne t.property.1 (Ne.symm ht0))
+              (lt_of_le_of_ne t.property.2 ht1))).elim
     let P : Path (h₁ w) (h₂ w') := (sP.trans γ).trans tP
     have hP_inj : Function.Injective P := injective_path_trans h12_inj hτi h12τ_inter
     refine ⟨⟨fun t ↦ φ (P t), hφ.continuous.comp P.continuous⟩, hφ.injective.comp hP_inj,
@@ -332,15 +332,15 @@ private lemma exists_two_disjoint_bridges_in_face
       · exact (ht_not0 (hs.symm.trans (hs0 ▸ sP.source))).elim
       · by_cases hs1 : s = 1
         · exact hs.symm ▸ hs1 ▸ sP.target.symm ▸ hRV (mem_range_self a)
-        · exact hO₁_V (hs ▸ hσO s (lt_of_le_of_ne s.2.1 (Ne.symm hs0))
-            (lt_of_le_of_ne s.2.2 hs1))
+        · exact hO₁_V (hs ▸ hσO s (lt_of_le_of_ne s.property.1 (Ne.symm hs0))
+            (lt_of_le_of_ne s.property.2 hs1))
     · obtain ⟨s, -, hs⟩ := hγr ▸ hzγ; exact hs ▸ hRV (mem_range_self s)
     · by_cases hs0 : s = 0
       · exact hs.symm ▸ hs0 ▸ tP.source.symm ▸ hRV (mem_range_self b)
       · by_cases hs1 : s = 1
         · exact (ht_not1 (hs.symm.trans (hs1 ▸ tP.target))).elim
-        · exact hO₂_V (hs ▸ hτO s (lt_of_le_of_ne s.2.1 (Ne.symm hs0))
-            (lt_of_le_of_ne s.2.2 hs1))
+        · exact hO₂_V (hs ▸ hτO s (lt_of_le_of_ne s.property.1 (Ne.symm hs0))
+            (lt_of_le_of_ne s.property.2 hs1))
   have hseg_C : ∀ (h : ℂ ≃ₜ ℂ) (w₀ w p : ℂ) (δ : ℝ),
       w ∈ ball w₀ δ ∩ sphere (0 : ℂ) 1 → p ∈ ball (0 : ℂ) 1 → p ∈ closedBall w₀ δ →
       h '' segment ℝ w p ⊆ h '' (closedBall (0 : ℂ) 1 ∩ closedBall w₀ δ) := by
@@ -411,8 +411,8 @@ private lemma exists_two_disjoint_bridges_in_face
               (hs ▸ hR'V (mem_range_self s)) (ht1 ▸ hG)
           · obtain ⟨s, -, hs⟩ := hγr' ▸ hzγ
             exact Set.disjoint_left.mp hRR' (ht1 ▸ hR) ⟨s, hs⟩
-        · exact hγnotO _ hzγ (hmidO t (lt_of_le_of_ne t.2.1 (Ne.symm ht0))
-            (lt_of_le_of_ne t.2.2 ht1))
+        · exact hγnotO _ hzγ (hmidO t (lt_of_le_of_ne t.property.1 (Ne.symm ht0))
+            (lt_of_le_of_ne t.property.2 ht1))
     have hγ₁_noO₁ : ∀ z ∈ range γ₁, z ∉ O₁ := fun z hz hO ↦ by
       obtain ⟨s, hs, hRs⟩ := hγ₁_rng ▸ hz
       rcases eq_or_lt_of_le hs.1 with rfl | hlt
@@ -545,14 +545,14 @@ private def addTwoEdges {S : Type*} [TopologicalSpace S]
           · exact hnotV (heq ▸ ht20 ▸ h10)
           · by_cases ht21 : t₂ = 1
             · exact hnotV (heq ▸ ht21 ▸ h11)
-            · exact h1_mid ⟨t₂, ⟨lt_of_le_of_ne t₂.2.1 (Ne.symm ht20),
-                lt_of_le_of_ne t₂.2.2 ht21⟩, rfl⟩ (heq ▸ hcar)
+            · exact h1_mid ⟨t₂, ⟨lt_of_le_of_ne t₂.property.1 (Ne.symm ht20),
+                lt_of_le_of_ne t₂.property.2 ht21⟩, rfl⟩ (heq ▸ hcar)
         · by_cases ht20 : t₂ = 0
           · exact hnotV (heq ▸ ht20 ▸ h20)
           · by_cases ht21 : t₂ = 1
             · exact hnotV (heq ▸ ht21 ▸ h21)
-            · exact h2_mid ⟨t₂, ⟨lt_of_le_of_ne t₂.2.1 (Ne.symm ht20),
-                lt_of_le_of_ne t₂.2.2 ht21⟩, rfl⟩ (heq ▸ hcar)
+            · exact h2_mid ⟨t₂, ⟨lt_of_le_of_ne t₂.property.1 (Ne.symm ht20),
+                lt_of_le_of_ne t₂.property.2 ht21⟩, rfl⟩ (heq ▸ hcar)
     | inr j₁ =>
       cases h₂ : finSumFinEquiv.symm i₂ with
       | inl e₂ =>
@@ -766,7 +766,7 @@ private lemma exists_merge_components_step
         intro a b t ha hb
         have ha0 : (0 : ℝ) < a := ha.1; have ha1 : (a : ℝ) < 1 := ha.2
         have hb0 : (0 : ℝ) < b := hb.1; have hb1 : (b : ℝ) < 1 := hb.2
-        have ht0 : (0 : ℝ) ≤ t := t.2.1; have ht1 : (t : ℝ) ≤ 1 := t.2.2
+        have ht0 : (0 : ℝ) ≤ t := t.property.1; have ht1 : (t : ℝ) ≤ 1 := t.property.2
         constructor
         · change (0 : ℝ) < (1 - (t : ℝ)) * a + t * b
           by_cases h : (t : ℝ) = 0
@@ -808,8 +808,8 @@ private lemma exists_merge_components_step
                   (heq.trans ((congrArg β₁ ht1).trans hβ₁1))).elim
               · obtain ⟨u, -, heq⟩ := hα₁_sub hyα
                 exact (connectedComponentIn_subset G.carrierᶜ x₀
-                  (hβ₁_U ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-                    lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩)
+                  (hβ₁_U ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+                    lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩)
                   (heq ▸ (G.mem_carrier_iff _).mpr (Or.inr ⟨e₁, u, rfl⟩))).elim)
       let P₁ : Path (β₁ 1) (β₂ 1) := (β₁P.symm.trans α₁).trans β₂P
       have hP₁_inj : Function.Injective P₁ := injective_path_trans hP12_inj hβ₂_inj (by
@@ -824,8 +824,8 @@ private lemma exists_merge_components_step
                 (heq.trans ((congrArg β₂ ht1).trans hβ₂1))).elim
             · obtain ⟨u, -, heq⟩ := hα₁_sub hyα
               exact (connectedComponentIn_subset G.carrierᶜ x₀
-                (hβ₂_U ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-                  lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩)
+                (hβ₂_U ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+                  lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩)
                 (heq ▸ (G.mem_carrier_iff _).mpr (Or.inr ⟨e₁, u, rfl⟩))).elim)
       have hP_inter : range P₁ ∩ range α₂ = {β₁ 1, β₂ 1} := by
         ext y; simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff]
@@ -841,8 +841,8 @@ private lemma exists_merge_components_step
                   (heq.trans ((congrArg β₁ ht0).trans hβ₁0))).elim
               · obtain ⟨u, -, heq⟩ := hα₂_sub hy2
                 exact (connectedComponentIn_subset G.carrierᶜ x₀
-                  (hβ₁_U ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-                    lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩)
+                  (hβ₁_U ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+                    lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩)
                   (heq ▸ (G.mem_carrier_iff _).mpr (Or.inr ⟨e₂, u, rfl⟩))).elim
           · exact (Set.disjoint_left.mp hα_disj hyα₁ hy2).elim
           · by_cases ht1 : t = 1
@@ -853,8 +853,8 @@ private lemma exists_merge_components_step
                   (heq.trans ((congrArg β₂ ht0).trans hβ₂0))).elim
               · obtain ⟨u, -, heq⟩ := hα₂_sub hy2
                 exact (connectedComponentIn_subset G.carrierᶜ x₀
-                  (hβ₂_U ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-                    lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩)
+                  (hβ₂_U ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+                    lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩)
                   (heq ▸ (G.mem_carrier_iff _).mpr (Or.inr ⟨e₂, u, rfl⟩))).elim
         · rintro (rfl | rfl)
           · exact ⟨⟨0, P₁.source⟩, ⟨0, α₂.source⟩⟩
@@ -1169,13 +1169,13 @@ theorem EmbeddedSurfaceGraph.subdivideMidpoints_carrier
     · exact Or.inl (Finset.mem_union_left _ hv)
     · by_cases hle : t ≤ unitMidpoint
       · have ht_in : t ∈ range (segParam 0 unitMidpoint) :=
-          (segParam_range unitMidpoint_mem_Ioo.1).symm ▸ ⟨t.2.1, hle⟩
+          (segParam_range unitMidpoint_mem_Ioo.1).symm ▸ ⟨t.property.1, hle⟩
         obtain ⟨s, hs⟩ := ht_in
         refine Or.inr ⟨finSumFinEquiv (Sum.inl e), s, ?_⟩
         dsimp only [EmbeddedSurfaceGraph.subdivideMidpoints]
         simp only [Equiv.symm_apply_apply, Sum.elim_inl, ContinuousMap.comp_apply, hs]
       · have ht_in : t ∈ range (segParam unitMidpoint 1) :=
-          (segParam_range unitMidpoint_mem_Ioo.2).symm ▸ ⟨(not_le.mp hle).le, t.2.2⟩
+          (segParam_range unitMidpoint_mem_Ioo.2).symm ▸ ⟨(not_le.mp hle).le, t.property.2⟩
         obtain ⟨s, hs⟩ := ht_in
         refine Or.inr ⟨finSumFinEquiv (Sum.inr e), s, ?_⟩
         dsimp only [EmbeddedSurfaceGraph.subdivideMidpoints]

@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Topology.FixedPoint.CClassFunction
-public import PaperLib.Topology.FixedPoint.Geraghty
+public import PaperLib.Topology.FixedPoint.WeakContraction
 public import Mathlib.Data.EReal.Basic
 public import Mathlib.Order.LiminfLimsup
 
@@ -9,9 +9,10 @@ public import Mathlib.Order.LiminfLimsup
 # Coincidence Points, Non-Cauchy Subsequences, and Simulation Functions
 
 This module develops general coincidence points, points of coincidence, and weak compatibility for
-pairs of mappings (`Function.IsCoincidencePt`, `Function.IsPointOfCoincidence`,
-`Function.AreWeaklyCompatible`) together with the Abbas–Jungck common fixed-point reduction,
-Radenović–Chandok's five-limit subsequence extraction lemma for non-Cauchy sequences with
+pairs of mappings (`Function.IsCoincidencePt`, `Function.IsPointOfCoincidence`, and
+`Function.AreWeaklyCompatible`, factored onto `Function.WeaklyCompatible` from
+`PaperLib.Topology.FixedPoint.WeakContraction`) together with the Abbas–Jungck common fixed-point
+reduction, Radenović–Chandok's five-limit subsequence extraction lemma for non-Cauchy sequences with
 vanishing consecutive displacements (`exists_subseq_five_dist_tendsto_of_not_cauchySeq`),
 property $C_G$ (`HasCGProperty`), simulation functions (`IsSimulationFunction`), and
 $C_G$-simulation functions (`IsCGSimulationFunction`), together with canonical subtractive, linear,
@@ -34,9 +35,15 @@ and rational witnesses and separation examples.
   `isSimulationFunction_mul_sub`, `isSimulationFunction_div_one_add_sub`,
   `isCGSimulationFunction_div_one_add_sub_one`: non-totalized extended-real `limsup` bridge,
   simulation functions, $C_G$-simulation functions, and separating families.
+
+## References
+
+* D. K. Patel, P. R. Patle, L. Budhia, D. Gopal, *Coincidence point results involving a
+  generalized class of simulation functions*, arXiv:1708.05693 (2017) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Function
 
@@ -46,6 +53,7 @@ variable {α β : Type*}
 
 /-- A point $x \in \alpha$ is a *coincidence point* of two maps $f, g : \alpha \to \beta$ if
 $f(x) = g(x)$. -/
+@[expose]
 def IsCoincidencePt (f g : α → β) (x : α) : Prop :=
   f x = g x
 
@@ -80,6 +88,7 @@ lemma isCoincidencePt_id_left_iff {f : α → α} {x : α} :
 
 /-- A point $u \in \beta$ is a *point of coincidence* of two maps $f, g : \alpha \to \beta$ if
 there exists $x \in \alpha$ with $f(x) = u$ and $g(x) = u$. -/
+@[expose]
 def IsPointOfCoincidence (f g : α → β) (u : β) : Prop :=
   ∃ x : α, f x = u ∧ g x = u
 
@@ -120,9 +129,11 @@ lemma isPointOfCoincidence_id_left_iff {f : α → α} {u : α} :
   rw [isPointOfCoincidence_comm, isPointOfCoincidence_id_right_iff]
 
 /-- Two self-mappings $f, g : \alpha \to \alpha$ are *weakly compatible* if they commute at every
-coincidence point: $f(x) = g(x) \implies f(g(x)) = g(f(x))$. -/
+coincidence point: $f(x) = g(x) \implies f(g(x)) = g(f(x))$. Factored onto the canonical
+`Function.WeaklyCompatible`. -/
+@[expose]
 def AreWeaklyCompatible (f g : α → α) : Prop :=
-  ∀ x : α, IsCoincidencePt f g x → f (g x) = g (f x)
+  WeaklyCompatible f g
 
 /-- Explicit unfolding identity for `Function.AreWeaklyCompatible`. -/
 lemma areWeaklyCompatible_def (f g : α → α) :
@@ -138,29 +149,29 @@ lemma areWeaklyCompatible_iff {f g : α → α} :
 /-- Commuting self-mappings are weakly compatible. -/
 lemma Commute.areWeaklyCompatible {f g : α → α} (hcomm : _root_.Function.Commute f g) :
     AreWeaklyCompatible f g :=
-  fun x _ ↦ hcomm x
+  hcomm.weaklyCompatible
 
 /-- Weak compatibility is symmetric in the two self-mappings. -/
 lemma AreWeaklyCompatible.symm {f g : α → α} (h : AreWeaklyCompatible f g) :
     AreWeaklyCompatible g f :=
-  fun x hx ↦ (h x hx.symm).symm
+  WeaklyCompatible.symm h
 
 /-- Every self-mapping is weakly compatible with `id` on the right. -/
 @[simp]
 lemma areWeaklyCompatible_id_right (f : α → α) : AreWeaklyCompatible f id :=
-  fun _ _ ↦ rfl
+  weaklyCompatible_id_right f
 
 /-- Every self-mapping is weakly compatible with `id` on the left. -/
 @[simp]
 lemma areWeaklyCompatible_id_left (f : α → α) : AreWeaklyCompatible id f :=
-  fun _ _ ↦ rfl
+  weaklyCompatible_id_left f
 
 /-- If $f$ and $g$ are weakly compatible and $x$ is a coincidence point, then $f(x)$ is also a
 coincidence point of $f$ and $g$. -/
 theorem AreWeaklyCompatible.isCoincidencePt_apply {f g : α → α}
     (hw : AreWeaklyCompatible f g) {x : α} (hx : IsCoincidencePt f g x) :
     IsCoincidencePt f g (f x) := by
-  have hcomm : f (g x) = g (f x) := hw x hx
+  have hcomm : f (g x) = g (f x) := WeaklyCompatible.commute_of_eq hw hx
   rw [isCoincidencePt_iff, ← hcomm, hx.eq]
 
 /-- **Abbas–Jungck Proposition** (explicit point form): if $f$ and $g$ are weakly compatible
@@ -173,7 +184,7 @@ theorem AreWeaklyCompatible.isFixedPt_of_unique_isPointOfCoincidence {f g : α �
   obtain ⟨x, hfx, hgx⟩ := hu
   have hcoinc : IsCoincidencePt f g x := hfx.trans hgx.symm
   have hfu : f u = g u := by
-    have hcomm : f (g x) = g (f x) := hw x hcoinc
+    have hcomm : f (g x) = g (f x) := WeaklyCompatible.commute_of_eq hw hcoinc
     rwa [hgx, hfx] at hcomm
   have hfp_f : f u = u := huniq (f u) ⟨u, rfl, hfu.symm⟩
   have hfp_g : g u = u := hfu.symm.trans hfp_f
@@ -205,7 +216,7 @@ theorem areWeaklyCompatible_zero_piecewise :
     AreWeaklyCompatible (fun x : ℝ ↦ if x = 0 then (0 : ℝ) else -1)
       (fun x : ℝ ↦ if x = 0 then (0 : ℝ) else x ^ 2 + 1) := by
   intro x hx
-  simp only [isCoincidencePt_iff] at hx
+  dsimp only at hx
   split_ifs at hx with h0
   · simp [h0]
   · nlinarith [sq_nonneg x]
@@ -406,6 +417,7 @@ open scoped Topology
 /-- Radenović–Chandok property $C_G$: a mapping $G : \mathbb{R} \to \mathbb{R} \to \mathbb{R}$
 has property $C_G$ at threshold $c_G \ge 0$ if for all $s, t \ge 0$, $G(s, t) > c_G \implies s > t$,
 and $G(t, t) \le c_G$ for all $t \ge 0$. -/
+@[expose]
 def HasCGProperty (G : ℝ → ℝ → ℝ) (cG : ℝ) : Prop :=
   0 ≤ cG ∧ (∀ s ≥ 0, ∀ t ≥ 0, cG < G s t → t < s) ∧ ∀ t ≥ 0, G t t ≤ cG
 
@@ -466,6 +478,7 @@ theorem ereal_limsup_lt_of_tendsto {α : Type*} {l : Filter α} {u : α → ℝ}
 /-- An Argoubi–Samet–Vetro *simulation function* $\zeta : \mathbb{R} \to \mathbb{R} \to \mathbb{R}$
 satisfies $\zeta(t, s) < s - t$ for all $t, s > 0$, and $\limsup_{n\to\infty} \zeta(t_n, s_n) < 0$
 (in $\mathrm{EReal}$) whenever $t_n, s_n > 0$ satisfy $\lim t_n = \lim s_n > 0$ and $t_n < s_n$. -/
+@[expose]
 def IsSimulationFunction (ζ : ℝ → ℝ → ℝ) : Prop :=
   (∀ t > 0, ∀ s > 0, ζ t s < s - t) ∧
     ∀ t s : ℕ → ℝ, (∀ n, 0 < t n) → (∀ n, 0 < s n) →
@@ -527,6 +540,7 @@ theorem IsSimulationFunction.eventually_le_of_tendsto {ζ : ℝ → ℝ → ℝ}
 $G$ is an Ansari $C$-class function having property $C_G$ at $c_G$, $\zeta(t, s) < G(s, t)$ for
 all $t, s > 0$, and $\limsup_{n\to\infty} \zeta(t_n, s_n) < c_G$ (in $\mathrm{EReal}$) whenever
 $t_n, s_n > 0$ satisfy $\lim t_n = \lim s_n > 0$ and $t_n < s_n$. -/
+@[expose]
 def IsCGSimulationFunction (G : ℝ → ℝ → ℝ) (cG : ℝ) (ζ : ℝ → ℝ → ℝ) : Prop :=
   IsCClassFunction G ∧ HasCGProperty G cG ∧ (∀ t > 0, ∀ s > 0, ζ t s < G s t) ∧
     ∀ t s : ℕ → ℝ, (∀ n, 0 < t n) → (∀ n, 0 < s n) →

@@ -1,12 +1,18 @@
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.LocallyConvex.WeakSpace
+public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import PaperLib.Analysis.CalculusOfVariations.MountainPass
-public import PaperLib.Analysis.Variational.DirectMethod
+public import TauCeti.Analysis.Variational.BoundedSublevels
+public import TauCeti.Topology.Semicontinuity.Sequences
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
+import TauCeti.Analysis.Variational.MinimizingSequence
 
 /-!
 # Ricceri's Three Critical Points Theorem
@@ -41,6 +47,11 @@ reflexive real Banach spaces (B. Ricceri, *On a three critical points theorem*, 
   `CalculusOfVariations.not_exists_open_interval_three_critical_points_quad`:
   concrete non-degenerate double-well witness on `EuclideanSpace ℝ (Fin 2)` and quadratic
   sharpness counterexample on `ℝ`.
+
+## References
+
+* Biagio Ricceri, *A multiplicity theorem for a class of nonlocal elliptic equations involving
+  even nonlinearities*, arXiv:2607.17969 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -465,7 +476,7 @@ theorem exists_three_critical_points_of_two_localMin_le_segment {φ : E → ℝ}
           intro t
           dsimp only [ψ]
           rw [TauCeti.straightLinePath_apply]
-          linarith [hy_seg t.1 t.2.1 t.2.2]
+          linarith [hy_seg t.val t.property.1 t.property.2]
         exact hle_path.trans hpath_le
       have hfd : fderiv ℝ φ (y₁ + u₃) = 0 := by
         have hcomp : fderiv ℝ ψ u₃ = fderiv ℝ φ (y₁ + u₃) := by
@@ -600,20 +611,19 @@ private lemma exists_tendsto_subseq_toWeakSpace_of_isBounded
 omit [NormedSpace ℝ E] in
 private lemma exists_norm_lt_of_Icc_sublevel {h : E → ℝ → ℝ} {α β M : ℝ}
     (hconc : ∀ x : E, ConcaveOn ℝ (Icc α β) (fun lam ↦ h x lam))
-    (hcoerc_α : TauCeti.IsNormCoercive (fun x ↦ (h x α : EReal)))
-    (hcoerc_β : TauCeti.IsNormCoercive (fun x ↦ (h x β : EReal))) :
+    (hcoerc_α : TauCeti.HasBoundedSublevelsOn (fun x ↦ h x α) univ)
+    (hcoerc_β : TauCeti.HasBoundedSublevelsOn (fun x ↦ h x β) univ) :
     ∃ R : ℝ, 0 < R ∧ ∀ x : E, ∀ lam ∈ Icc α β, h x lam ≤ M → ‖x‖ < R := by
   have hbdd : Bornology.IsBounded
-      ({x : E | (h x α : EReal) ≤ (M : EReal)} ∪ {x : E | (h x β : EReal) ≤ (M : EReal)}) :=
-    (TauCeti.isNormCoercive_iff.mp hcoerc_α M).union (TauCeti.isNormCoercive_iff.mp hcoerc_β M)
+      ({x : E | x ∈ univ ∧ h x α ≤ M} ∪ {x : E | x ∈ univ ∧ h x β ≤ M}) :=
+    (hcoerc_α.isBounded_sublevel M).union (hcoerc_β.isBounded_sublevel M)
   obtain ⟨R₀, hR₀⟩ := isBounded_iff_forall_norm_le.mp hbdd
   refine ⟨max R₀ 0 + 1, by positivity, fun x lam hlam hxM ↦ ?_⟩
   have hmin : min (h x α) (h x β) ≤ M := (concaveOn_Icc_min_le (hconc x) hlam).trans hxM
-  have hmem : x ∈ {z : E | (h z α : EReal) ≤ (M : EReal)} ∪
-      {z : E | (h z β : EReal) ≤ (M : EReal)} := by
+  have hmem : x ∈ {z : E | z ∈ univ ∧ h z α ≤ M} ∪ {z : E | z ∈ univ ∧ h z β ≤ M} := by
     rcases min_le_iff.mp hmin with h1 | h2
-    · exact Or.inl (mem_ofPred_eq.mpr (EReal.coe_le_coe_iff.mpr h1))
-    · exact Or.inr (mem_ofPred_eq.mpr (EReal.coe_le_coe_iff.mpr h2))
+    · exact Or.inl ⟨mem_univ x, h1⟩
+    · exact Or.inr ⟨mem_univ x, h2⟩
   exact (hR₀ x hmem).trans_lt ((le_max_left R₀ 0).trans_lt (lt_add_one _))
 
 /-- **Ricceri's interval disconnection lemma.** On a reflexive real Banach space `E`, if
@@ -627,9 +637,10 @@ theorem exists_open_interval_not_isConnected_sublevel
     {h : E → ℝ → ℝ} (hconc : ∀ x : E, ConcaveOn ℝ (Icc α β) (fun lam ↦ h x lam))
     (hcont_lam : ∀ x : E, ContinuousOn (fun lam ↦ h x lam) (Icc α β))
     (hcont_x : ∀ lam ∈ Icc α β, Continuous (fun x ↦ h x lam))
-    (hwlsc : ∀ lam ∈ Icc α β, TauCeti.IsWeakSeqLowerSemicontinuous (fun x ↦ (h x lam : EReal)))
-    (hcoerc_α : TauCeti.IsNormCoercive (fun x ↦ (h x α : EReal)))
-    (hcoerc_β : TauCeti.IsNormCoercive (fun x ↦ (h x β : EReal)))
+    (hwlsc : ∀ lam ∈ Icc α β,
+      TauCeti.SeqLowerSemicontinuous (fun w : WeakSpace ℝ E ↦ h ((toWeakSpace ℝ E).symm w) lam))
+    (hcoerc_α : TauCeti.HasBoundedSublevelsOn (fun x ↦ h x α) univ)
+    (hcoerc_β : TauCeti.HasBoundedSublevelsOn (fun x ↦ h x β) univ)
     (hc_low : ∀ lam ∈ Icc α β, ∃ x : E, h x lam < c)
     (hc_high : ∀ x : E, ∃ lam ∈ Icc α β, c < h x lam) :
     ∃ a b : ℝ, α ≤ a ∧ a < b ∧ b ≤ β ∧
@@ -689,14 +700,16 @@ theorem exists_open_interval_not_isConnected_sublevel
     have hlam_Icc : lam_lim ∈ Icc α β := isClosed_Icc.isSeqClosed (fun n ↦ (hmem n).1) htend
     choose x hxL using fun n ↦ (hmem n).2
     have hbdd_x : Bornology.IsBounded (range x) :=
-      (TauCeti.isNormCoercive_iff.mp hcoerc_α c).subset
-        (by rintro _ ⟨n, rfl⟩; exact EReal.coe_le_coe_iff.mpr (hxL n α ⟨le_rfl, (hmem n).1.1⟩))
+      (hcoerc_α.isBounded_sublevel c).subset
+        (by rintro _ ⟨n, rfl⟩; exact ⟨mem_univ _, hxL n α ⟨le_rfl, (hmem n).1.1⟩⟩)
     obtain ⟨x_lim, σ, hσ, hx_weak⟩ := exists_tendsto_subseq_toWeakSpace_of_isBounded hE hbdd_x
     have hlt_le (μ : ℝ) (hαμ : α ≤ μ) (hμlt : μ < lam_lim) : h x_lim μ ≤ c := by
       have hev : ∀ᶠ k in atTop, μ ≤ lam_seq (σ k) :=
         ((htend.comp hσ.tendsto_atTop).eventually (Ioi_mem_nhds hμlt)).mono fun _ h ↦ le_of_lt h
-      have hwlsc_μ := TauCeti.isWeakSeqLowerSemicontinuous_iff.mp
-        (hwlsc μ ⟨hαμ, hμlt.le.trans hlam_Icc.2⟩) hx_weak
+      have hwlsc_μ : (h x_lim μ : EReal) ≤ liminf (fun k ↦ (h (x (σ k)) μ : EReal)) atTop := by
+        simpa only [LinearEquiv.symm_apply_apply] using
+          TauCeti.seqLowerSemicontinuous_real_iff_le_liminf_ereal.mp
+            (hwlsc μ ⟨hαμ, hμlt.le.trans hlam_Icc.2⟩) (toWeakSpace ℝ E x_lim) hx_weak
       have hliminf_le : liminf (fun k ↦ (h (x (σ k)) μ : EReal)) atTop ≤ (c : EReal) := by
         refine liminf_le_of_frequently_le' (Eventually.frequently ?_)
         filter_upwards [hev] with k hk
@@ -708,8 +721,10 @@ theorem exists_open_interval_not_isConnected_sublevel
     · rw [hμ_eq]
       rcases eq_or_lt_of_le hlam_Icc.1 with hαeq | hαlt
       · rw [← hαeq]
-        have hwlsc_α := TauCeti.isWeakSeqLowerSemicontinuous_iff.mp
-          (hwlsc α (left_mem_Icc.mpr hαβ.le)) hx_weak
+        have hwlsc_α : (h x_lim α : EReal) ≤ liminf (fun k ↦ (h (x (σ k)) α : EReal)) atTop := by
+          simpa only [LinearEquiv.symm_apply_apply] using
+            TauCeti.seqLowerSemicontinuous_real_iff_le_liminf_ereal.mp
+              (hwlsc α (left_mem_Icc.mpr hαβ.le)) (toWeakSpace ℝ E x_lim) hx_weak
         have hliminf_le : liminf (fun k ↦ (h (x (σ k)) α : EReal)) atTop ≤ (c : EReal) :=
           liminf_le_of_frequently_le' (Eventually.of_forall fun k ↦
             EReal.coe_le_coe_iff.mpr (hxL (σ k) α ⟨le_rfl, (hmem (σ k)).1.1⟩)).frequently
@@ -735,14 +750,16 @@ theorem exists_open_interval_not_isConnected_sublevel
     have hlam_Icc : lam_lim ∈ Icc α β := isClosed_Icc.isSeqClosed (fun n ↦ (hmem n).1) htend
     choose x hxR using fun n ↦ (hmem n).2
     have hbdd_x : Bornology.IsBounded (range x) :=
-      (TauCeti.isNormCoercive_iff.mp hcoerc_β c).subset
-        (by rintro _ ⟨n, rfl⟩; exact EReal.coe_le_coe_iff.mpr (hxR n β ⟨(hmem n).1.2, le_rfl⟩))
+      (hcoerc_β.isBounded_sublevel c).subset
+        (by rintro _ ⟨n, rfl⟩; exact ⟨mem_univ _, hxR n β ⟨(hmem n).1.2, le_rfl⟩⟩)
     obtain ⟨x_lim, σ, hσ, hx_weak⟩ := exists_tendsto_subseq_toWeakSpace_of_isBounded hE hbdd_x
     have hgt_le (μ : ℝ) (hlamμ : lam_lim < μ) (hμβ : μ ≤ β) : h x_lim μ ≤ c := by
       have hev : ∀ᶠ k in atTop, lam_seq (σ k) ≤ μ :=
         ((htend.comp hσ.tendsto_atTop).eventually (Iio_mem_nhds hlamμ)).mono fun _ h ↦ le_of_lt h
-      have hwlsc_μ := TauCeti.isWeakSeqLowerSemicontinuous_iff.mp
-        (hwlsc μ ⟨hlam_Icc.1.trans hlamμ.le, hμβ⟩) hx_weak
+      have hwlsc_μ : (h x_lim μ : EReal) ≤ liminf (fun k ↦ (h (x (σ k)) μ : EReal)) atTop := by
+        simpa only [LinearEquiv.symm_apply_apply] using
+          TauCeti.seqLowerSemicontinuous_real_iff_le_liminf_ereal.mp
+            (hwlsc μ ⟨hlam_Icc.1.trans hlamμ.le, hμβ⟩) (toWeakSpace ℝ E x_lim) hx_weak
       have hliminf_le : liminf (fun k ↦ (h (x (σ k)) μ : EReal)) atTop ≤ (c : EReal) := by
         refine liminf_le_of_frequently_le' (Eventually.frequently ?_)
         filter_upwards [hev] with k hk
@@ -754,8 +771,10 @@ theorem exists_open_interval_not_isConnected_sublevel
     · rw [← hμ_eq]
       rcases eq_or_lt_of_le hlam_Icc.2 with hβeq | hβlt
       · rw [hβeq]
-        have hwlsc_β := TauCeti.isWeakSeqLowerSemicontinuous_iff.mp
-          (hwlsc β (right_mem_Icc.mpr hαβ.le)) hx_weak
+        have hwlsc_β : (h x_lim β : EReal) ≤ liminf (fun k ↦ (h (x (σ k)) β : EReal)) atTop := by
+          simpa only [LinearEquiv.symm_apply_apply] using
+            TauCeti.seqLowerSemicontinuous_real_iff_le_liminf_ereal.mp
+              (hwlsc β (right_mem_Icc.mpr hαβ.le)) (toWeakSpace ℝ E x_lim) hx_weak
         have hliminf_le : liminf (fun k ↦ (h (x (σ k)) β : EReal)) atTop ≤ (c : EReal) :=
           liminf_le_of_frequently_le' (Eventually.of_forall fun k ↦
             EReal.coe_le_coe_iff.mpr (hxR (σ k) β ⟨(hmem (σ k)).1.2, le_rfl⟩)).frequently
@@ -973,21 +992,22 @@ private lemma exists_interior_Icc_exhaustion {I : Set ℝ} (hI_conv : Convex ℝ
 
 private lemma bddBelow_range_of_wlsc_coerc
     (hE : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ E)) {f : E → ℝ}
-    (hwlsc : TauCeti.IsWeakSeqLowerSemicontinuous (fun x ↦ (f x : EReal)))
-    (hcoerc : TauCeti.IsNormCoercive (fun x ↦ (f x : EReal))) :
+    (hwlsc : TauCeti.SeqLowerSemicontinuous (fun w : WeakSpace ℝ E ↦ f ((toWeakSpace ℝ E).symm w)))
+    (hcoerc : TauCeti.HasBoundedSublevelsOn f univ) :
     BddBelow (range f) := by
-  obtain ⟨x₀, -, hmin, -⟩ := TauCeti.exists_isMinOn_of_isWeakSeqLowerSemicontinuousOn
-    hE univ_nonempty TauCeti.isWeakSeqClosed_univ
-    (hwlsc.isWeakSeqLowerSemicontinuousOn univ)
-    (Or.inr (TauCeti.isNormCoerciveOn_univ.mpr hcoerc))
-  exact ⟨f x₀, by rintro _ ⟨x, rfl⟩; exact EReal.coe_le_coe_iff.mp (hmin (mem_univ x))⟩
+  have huniv : IsSeqClosed (toWeakSpace ℝ E '' (univ : Set E)) := by
+    rw [image_univ, (toWeakSpace ℝ E).surjective.range_eq]; exact isClosed_univ.isSeqClosed
+  obtain ⟨x₀, -, hmin⟩ := TauCeti.exists_isMinOn_of_isSeqClosed hE univ_nonempty huniv
+    (hwlsc.seqLowerSemicontinuousOn _) hcoerc
+  exact ⟨f x₀, by rintro _ ⟨x, rfl⟩; exact hmin (mem_univ x)⟩
 
 private lemma exists_Icc_subset_interior_strict_minimax
     (hE : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ E))
     {I : Set ℝ} (hI_conv : Convex ℝ I) (hI_ne : (interior I).Nonempty)
     {h : E → ℝ → ℝ} (hcont_lam : ∀ x : E, ContinuousOn (fun lam ↦ h x lam) I)
-    (hwlsc : ∀ lam ∈ I, TauCeti.IsWeakSeqLowerSemicontinuous (fun x ↦ (h x lam : EReal)))
-    (hcoerc : ∀ lam ∈ I, TauCeti.IsNormCoercive (fun x ↦ (h x lam : EReal)))
+    (hwlsc : ∀ lam ∈ I,
+      TauCeti.SeqLowerSemicontinuous (fun w : WeakSpace ℝ E ↦ h ((toWeakSpace ℝ E).symm w) lam))
+    (hcoerc : ∀ lam ∈ I, TauCeti.HasBoundedSublevelsOn (fun x ↦ h x lam) univ)
     (hbdd_x_above : ∀ x : E, BddAbove (range fun lam : I ↦ h x lam))
     (hbdd_inf_above : BddAbove (range fun lam : I ↦ ⨅ x : E, h x lam))
     (hbdd_sup_below : BddBelow (range fun x : E ↦ ⨆ lam : I, h x lam))
@@ -1058,31 +1078,33 @@ private lemma exists_Icc_subset_interior_strict_minimax
     obtain ⟨n, hn⟩ := hinterior_cover (z_seq k) (hz_int k)
     exact (le_ciSup (hgn_bdd n x) ⟨z_seq k, hn⟩).trans (le_ciSup hbdd_gn n)
   have hgn_ereal (n : ℕ) (x : E) :
-      (g n x : EReal) = ⨆ lam : Icc (a n) (b n), (h x lam.1 : EReal) := by
+      (g n x : EReal) = ⨆ lam : Icc (a n) (b n), (h x lam.val : EReal) := by
     have := hK_ne n
     refine le_antisymm ?_ (iSup_le fun lam ↦ EReal.coe_le_coe_iff.mpr (le_ciSup (hgn_bdd n x) lam))
     obtain ⟨lam_max, hlam_max, hmax⟩ := isCompact_Icc.exists_isMaxOn
       ⟨lam₀, (hK_props n).1.le, (hK_props n).2.1.le⟩
       ((hcont_lam x).mono ((hK_props n).2.2.trans interior_subset))
     exact (EReal.coe_le_coe_iff.mpr (ciSup_le fun ⟨lam, hlam⟩ ↦ hmax hlam)).trans
-      (le_iSup (fun lam : Icc (a n) (b n) ↦ (h x lam.1 : EReal)) ⟨lam_max, hlam_max⟩)
-  have hgn_wlsc (n : ℕ) : TauCeti.IsWeakSeqLowerSemicontinuous (fun x ↦ (g n x : EReal)) := by
-    have h1 : TauCeti.IsWeakSeqLowerSemicontinuous
-        (fun x ↦ ⨆ lam : Icc (a n) (b n), (h x lam.1 : EReal)) :=
-      TauCeti.isWeakSeqLowerSemicontinuous_iSup fun lam ↦
-        hwlsc lam.1 (interior_subset ((hK_props n).2.2 lam.2))
-    rw [TauCeti.isWeakSeqLowerSemicontinuous_iff]
-    intro x u hlim
-    simpa only [hgn_ereal n] using TauCeti.isWeakSeqLowerSemicontinuous_iff.mp h1 hlim
-  have hgn_coerc (n : ℕ) : TauCeti.IsNormCoercive (fun x ↦ (g n x : EReal)) :=
-    (hcoerc lam₀ (interior_subset hlam₀)).mono fun x ↦ EReal.coe_le_coe_iff.mpr
-      (le_ciSup (hgn_bdd n x) ⟨lam₀, (hK_props n).1.le, (hK_props n).2.1.le⟩)
+      (le_iSup (fun lam : Icc (a n) (b n) ↦ (h x lam.val : EReal)) ⟨lam_max, hlam_max⟩)
+  have hgn_wlsc (n : ℕ) :
+      TauCeti.SeqLowerSemicontinuous (fun w : WeakSpace ℝ E ↦ g n ((toWeakSpace ℝ E).symm w)) := by
+    rw [TauCeti.seqLowerSemicontinuous_real_iff_le_liminf_ereal]
+    intro w u hlim
+    rw [hgn_ereal n]
+    refine iSup_le fun lam ↦ ?_
+    have hlam := TauCeti.seqLowerSemicontinuous_real_iff_le_liminf_ereal.mp
+      (hwlsc lam.val (interior_subset ((hK_props n).2.2 lam.property))) w hlim
+    exact hlam.trans (liminf_le_liminf (Eventually.of_forall fun k ↦
+      EReal.coe_le_coe_iff.mpr (le_ciSup (hgn_bdd n ((toWeakSpace ℝ E).symm (u k))) lam)))
+  have hgn_coerc (n : ℕ) : TauCeti.HasBoundedSublevelsOn (g n) univ :=
+    (hcoerc lam₀ (interior_subset hlam₀)).of_le fun x _ ↦
+      le_ciSup (hgn_bdd n x) ⟨lam₀, (hK_props n).1.le, (hK_props n).2.1.le⟩
   have hex_min (n : ℕ) : ∃ x_n : E, ∀ x : E, g n x_n ≤ g n x := by
-    obtain ⟨x_n, -, hmin, -⟩ := TauCeti.exists_isMinOn_of_isWeakSeqLowerSemicontinuousOn
-      hE univ_nonempty TauCeti.isWeakSeqClosed_univ
-      ((hgn_wlsc n).isWeakSeqLowerSemicontinuousOn univ)
-      (Or.inr (TauCeti.isNormCoerciveOn_univ.mpr (hgn_coerc n)))
-    exact ⟨x_n, fun x ↦ EReal.coe_le_coe_iff.mp (hmin (mem_univ x))⟩
+    have huniv : IsSeqClosed (toWeakSpace ℝ E '' (univ : Set E)) := by
+      rw [image_univ, (toWeakSpace ℝ E).surjective.range_eq]; exact isClosed_univ.isSeqClosed
+    obtain ⟨x_n, -, hmin⟩ := TauCeti.exists_isMinOn_of_isSeqClosed hE univ_nonempty huniv
+      ((hgn_wlsc n).seqLowerSemicontinuousOn _) (hgn_coerc n)
+    exact ⟨x_n, fun x ↦ hmin (mem_univ x)⟩
   choose x_min hx_min using hex_min
   let m : ℕ → ℝ := fun n ↦ g n (x_min n)
   have hm_eq (n : ℕ) : (⨅ x : E, g n x) = m n :=
@@ -1093,18 +1115,21 @@ private lemma exists_Icc_subset_interior_strict_minimax
   have hm_bdd : BddAbove (range m) :=
     ⟨⨅ x : E, ⨆ lam : I, h x lam, by rintro _ ⟨n, rfl⟩; exact hm_le_sup n⟩
   have hx_min_bdd : Bornology.IsBounded (range x_min) := by
-    refine (TauCeti.isNormCoercive_iff.mp (hcoerc lam₀ (interior_subset hlam₀))
+    refine ((hcoerc lam₀ (interior_subset hlam₀)).isBounded_sublevel
       (⨅ x : E, ⨆ lam : I, h x lam)).subset ?_
     rintro _ ⟨n, rfl⟩
-    exact EReal.coe_le_coe_iff.mpr ((le_ciSup (hgn_bdd n (x_min n))
-      ⟨lam₀, (hK_props n).1.le, (hK_props n).2.1.le⟩).trans (hm_le_sup n))
+    exact ⟨mem_univ _, (le_ciSup (hgn_bdd n (x_min n))
+      ⟨lam₀, (hK_props n).1.le, (hK_props n).2.1.le⟩).trans (hm_le_sup n)⟩
   obtain ⟨x_star, σ, hσ, hx_weak⟩ := exists_tendsto_subseq_toWeakSpace_of_isBounded hE hx_min_bdd
   have hsup_le_iSup_m : (⨅ x : E, ⨆ lam : I, h x lam) ≤ ⨆ n : ℕ, m n := by
     have h1 : (⨅ x : E, ⨆ lam : I, h x lam) ≤ ⨆ lam : I, h x_star lam :=
       ciInf_le hbdd_sup_below x_star
     rw [hsup_eq_iSup x_star] at h1
     refine h1.trans (ciSup_le fun N ↦ ?_)
-    have hwlsc_N := TauCeti.isWeakSeqLowerSemicontinuous_iff.mp (hgn_wlsc N) hx_weak
+    have hwlsc_N : (g N x_star : EReal) ≤ liminf (fun k ↦ (g N (x_min (σ k)) : EReal)) atTop := by
+      simpa only [LinearEquiv.symm_apply_apply] using
+        TauCeti.seqLowerSemicontinuous_real_iff_le_liminf_ereal.mp (hgn_wlsc N)
+          (toWeakSpace ℝ E x_star) hx_weak
     have hliminf_le : liminf (fun k ↦ (g N (x_min (σ k)) : EReal)) atTop ≤
         ((⨆ n : ℕ, m n : ℝ) : EReal) := by
       refine liminf_le_of_frequently_le' (Eventually.frequently ?_)
@@ -1126,8 +1151,9 @@ private lemma exists_Ioo_not_isConnected_of_strict_minimax
     {h : E → ℝ → ℝ} (hconc : ∀ x : E, ConcaveOn ℝ I (fun lam ↦ h x lam))
     (hcont_lam : ∀ x : E, ContinuousOn (fun lam ↦ h x lam) I)
     (hdiff : ∀ lam ∈ I, ContDiff ℝ 1 (fun x ↦ h x lam))
-    (hwlsc : ∀ lam ∈ I, TauCeti.IsWeakSeqLowerSemicontinuous (fun x ↦ (h x lam : EReal)))
-    (hcoerc : ∀ lam ∈ I, TauCeti.IsNormCoercive (fun x ↦ (h x lam : EReal)))
+    (hwlsc : ∀ lam ∈ I,
+      TauCeti.SeqLowerSemicontinuous (fun w : WeakSpace ℝ E ↦ h ((toWeakSpace ℝ E).symm w) lam))
+    (hcoerc : ∀ lam ∈ I, TauCeti.HasBoundedSublevelsOn (fun x ↦ h x lam) univ)
     (hbdd_x_above : ∀ x : E, BddAbove (range fun lam : I ↦ h x lam))
     (hbdd_inf_above : BddAbove (range fun lam : I ↦ ⨅ x : E, h x lam))
     (hbdd_sup_below : BddBelow (range fun x : E ↦ ⨆ lam : I, h x lam))
@@ -1182,8 +1208,9 @@ theorem exists_open_interval_three_critical_points_of_strict_minimax
     {h : E → ℝ → ℝ} (hconc : ∀ x : E, ConcaveOn ℝ I (fun lam ↦ h x lam))
     (hcont_lam : ∀ x : E, ContinuousOn (fun lam ↦ h x lam) I)
     (hdiff : ∀ lam ∈ I, ContDiff ℝ 1 (fun x ↦ h x lam))
-    (hwlsc : ∀ lam ∈ I, TauCeti.IsWeakSeqLowerSemicontinuous (fun x ↦ (h x lam : EReal)))
-    (hcoerc : ∀ lam ∈ I, TauCeti.IsNormCoercive (fun x ↦ (h x lam : EReal)))
+    (hwlsc : ∀ lam ∈ I,
+      TauCeti.SeqLowerSemicontinuous (fun w : WeakSpace ℝ E ↦ h ((toWeakSpace ℝ E).symm w) lam))
+    (hcoerc : ∀ lam ∈ I, TauCeti.HasBoundedSublevelsOn (fun x ↦ h x lam) univ)
     (hps : ∀ lam ∈ I, TauCeti.IsPalaisSmale (fun x ↦ h x lam))
     (hbdd_x_above : ∀ x : E, BddAbove (range fun lam : I ↦ h x lam))
     (hbdd_inf_above : BddAbove (range fun lam : I ↦ ⨅ x : E, h x lam))
@@ -1221,8 +1248,9 @@ theorem exists_open_interval_three_critical_points
     {h : E → ℝ → ℝ} (hconc : ∀ x : E, ConcaveOn ℝ I (fun lam ↦ h x lam))
     (hcont_lam : ∀ x : E, ContinuousOn (fun lam ↦ h x lam) I)
     (hdiff : ∀ lam ∈ I, ContDiff ℝ 1 (fun x ↦ h x lam))
-    (hwlsc : ∀ lam ∈ I, TauCeti.IsWeakSeqLowerSemicontinuous (fun x ↦ (h x lam : EReal)))
-    (hcoerc : ∀ lam ∈ I, TauCeti.IsNormCoercive (fun x ↦ (h x lam : EReal)))
+    (hwlsc : ∀ lam ∈ I,
+      TauCeti.SeqLowerSemicontinuous (fun w : WeakSpace ℝ E ↦ h ((toWeakSpace ℝ E).symm w) lam))
+    (hcoerc : ∀ lam ∈ I, TauCeti.HasBoundedSublevelsOn (fun x ↦ h x lam) univ)
     (hps : ∀ lam ∈ I, TauCeti.IsPalaisSmale (fun x ↦ h x lam))
     (hbdd_ball : ∀ lam ∈ I, ∀ r : ℝ, BddAbove ((fun x ↦ h x lam) '' closedBall 0 r))
     (hbdd_x_above : ∀ x : E, BddAbove (range fun lam : I ↦ h x lam))
@@ -1344,34 +1372,32 @@ theorem exists_ricceri_three_critical_witness :
     dsimp only [h]
     exact ((contDiff_const.mul (((hc0.pow 2).sub contDiff_const).pow 2)).add
       (contDiff_const.mul (hc1.pow 2))).sub (contDiff_const.mul hc0)
-  have hwlsc : ∀ lam ∈ I, TauCeti.IsWeakSeqLowerSemicontinuous (fun x ↦ (h x lam : EReal)) := by
-    intro lam hlam
-    have hcont : Continuous (fun x : E ↦ (h x lam : EReal)) :=
-      continuous_coe_real_ereal.comp (hdiff lam hlam).continuous
-    rw [TauCeti.isWeakSeqLowerSemicontinuous_iff]
-    intro x u hlim
+  have hwlsc : ∀ lam ∈ I, TauCeti.SeqLowerSemicontinuous
+      (fun w : WeakSpace ℝ E ↦ h ((toWeakSpace ℝ E).symm w) lam) := fun lam hlam ↦ by
     have : FiniteDimensional ℝ (WeakSpace ℝ E) :=
       LinearEquiv.finiteDimensional (toWeakSpace ℝ E)
-    have hweak_homeo : Tendsto u atTop (𝓝 x) := by
-      have hlin := (toWeakSpace ℝ E).symm.toLinearMap.continuous_of_finiteDimensional.tendsto
-        (toWeakSpace ℝ E x)
-      simpa only [Function.comp_def, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-        using hlin.comp hlim
-    exact le_of_eq ((hcont.tendsto x).comp hweak_homeo).liminf_eq.symm
-  have hcoerc : ∀ lam ∈ I, TauCeti.IsNormCoercive (fun x ↦ (h x lam : EReal)) := fun lam _ ↦
-    TauCeti.isNormCoercive_of_rpow_norm_le (α := 1 / 8) (β := 2 * lam ^ 2 + 1) (p := 2)
-      (by norm_num) (by norm_num) fun x ↦ by
-        have hnorm : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
-          rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]; simp [Real.norm_eq_abs, sq_abs]
-        rw [Real.rpow_two, EReal.coe_le_coe_iff]; dsimp only [h]; rw [hnorm]
-        nlinarith [sq_nonneg (x 0 ^ 2 - 3 / 2), sq_nonneg (x 0 - 4 * lam), sq_nonneg (x 1)]
+    have hcont : Continuous (fun w : WeakSpace ℝ E ↦ h ((toWeakSpace ℝ E).symm w) lam) :=
+      (hdiff lam hlam).continuous.comp
+        (toWeakSpace ℝ E).symm.toLinearMap.continuous_of_finiteDimensional
+    exact hcont.lowerSemicontinuous.seqLowerSemicontinuous
+  have hcoerc : ∀ lam ∈ I, TauCeti.HasBoundedSublevelsOn (fun x ↦ h x lam) univ := fun lam _ ↦ by
+    have hpow : TauCeti.HasBoundedSublevelsOn
+        (fun x : E ↦ (1 / 8 : ℝ) * ‖x‖ ^ 2 - (2 * lam ^ 2 + 1)) univ :=
+      (TauCeti.hasBoundedSublevelsOn_sub_const_iff (2 * lam ^ 2 + 1)).mpr
+        ((TauCeti.hasBoundedSublevelsOn_norm_pow (V := E) (S := univ) (n := 2)
+          (by decide)).const_mul (by norm_num))
+    refine hpow.of_le fun x _ ↦ ?_
+    have hnorm : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
+      rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]; simp [Real.norm_eq_abs, sq_abs]
+    dsimp only [h]; rw [hnorm]
+    nlinarith [sq_nonneg (x 0 ^ 2 - 3 / 2), sq_nonneg (x 0 - 4 * lam), sq_nonneg (x 1)]
   have hps : ∀ lam ∈ I, TauCeti.IsPalaisSmale (fun x ↦ h x lam) := by
     intro lam hlam c u hu
     rw [TauCeti.isPalaisSmaleSeqAt_iff] at hu
     obtain ⟨N, hN⟩ := eventually_atTop.mp (hu.1.eventually (Iio_mem_nhds (lt_add_one c)))
     have hbdd_tail : Bornology.IsBounded (u '' Ici N) :=
-      (TauCeti.isNormCoercive_iff.mp (hcoerc lam hlam) (c + 1)).subset
-        (by rintro _ ⟨n, hn, rfl⟩; exact EReal.coe_le_coe_iff.mpr (hN n hn).le)
+      ((hcoerc lam hlam).isBounded_sublevel (c + 1)).subset
+        (by rintro _ ⟨n, hn, rfl⟩; exact ⟨mem_univ _, (hN n hn).le⟩)
     have hbdd : Bornology.IsBounded (range u) :=
       (((finite_lt_nat N).image u).isBounded.union hbdd_tail).subset (by
         rintro _ ⟨n, rfl⟩

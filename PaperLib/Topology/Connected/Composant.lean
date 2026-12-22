@@ -5,6 +5,7 @@ public import PaperLib.Topology.Connected.Suslinian
 public import Mathlib.Topology.Baire.Lemmas
 
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Composants, Indecomposable Interior Obstruction, and Baire Meagerness
@@ -41,6 +42,11 @@ Hausdorff indecomposable continua.
   `TopologicalSpace.composant_half_unitInterval`,
   `TopologicalSpace.one_notMem_composant_zero_unitInterval`,
   `TopologicalSpace.composant_punit_eq_empty`.
+
+## References
+
+* Alejandro Illanes, Benjamin Vejnar, *The hyperspace of non-blockers of singletons, all the
+  possible examples*, arXiv:2212.07077 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,16 +139,6 @@ section IndecomposableInterior
 
 variable {X : Type*} [TopologicalSpace X]
 
-private lemma isClosed_connectedComponentIn {F : Set X} (hF : IsClosed F) (x : X) :
-    IsClosed (connectedComponentIn F x) := by
-  refine closure_subset_iff_isClosed.mp fun y hy ↦ ?_
-  by_cases hx : x ∈ F
-  · exact isPreconnected_connectedComponentIn.closure.subset_connectedComponentIn
-      (subset_closure (mem_connectedComponentIn hx))
-      (closure_minimal (connectedComponentIn_subset F x) hF) hy
-  · rw [connectedComponentIn_eq_empty hx, closure_empty] at hy
-    exact hy.elim
-
 private lemma isContinuum_compl_inter_of_split [CompactSpace X] [ConnectedSpace X]
     {K W₁ W₂ : Set X} (hK : IsContinuum K) (hK_cl : IsClosed K)
     (hW₁ : IsOpen W₁) (hW₂ : IsOpen W₂) (hcov : Kᶜ ⊆ W₁ ∪ W₂)
@@ -222,11 +218,11 @@ interior. -/
 theorem IsIndecomposable.interior_eq_empty [T2Space X] (hX : IsIndecomposable X)
     {K : Set X} (hK : IsContinuum K) (hK_ne : K ≠ Set.univ) : interior K = ∅ := by
   by_contra hint_ne
-  obtain ⟨p, hp_int⟩ := nonempty_iff_ne_empty.mpr hint_ne
+  obtain ⟨p, hp_int⟩ := ne_empty_iff_nonempty.mp hint_ne
   have : CompactSpace X := hX.compactSpace
   have : ConnectedSpace X := hX.connectedSpace
   have hK_cl : IsClosed K := hK.isClosed
-  have hKc_ne : Kᶜ.Nonempty := nonempty_iff_ne_empty.mpr fun h ↦ hK_ne (compl_empty_iff.mp h)
+  have hKc_ne : Kᶜ.Nonempty := ne_empty_iff_nonempty.mp fun h ↦ hK_ne (compl_empty_iff.mp h)
   by_cases hpre : IsPreconnected Kᶜ
   · let L : Set X := closure Kᶜ
     have hL : IsContinuum L := IsContinuum.of_closure ⟨hKc_ne, hpre⟩
@@ -287,7 +283,7 @@ theorem dense_composant [CompactSpace X] [ConnectedSpace X] [T2Space X] [Nontriv
       exists_mem_frontier_connectedComponentIn_closure hOo hO_ne hx_clO
     have hxC : x ∈ C := mem_connectedComponentIn hx_clO
     have hC_cont : IsContinuum C :=
-      isContinuum_iff.mpr ⟨⟨x, hxC⟩, (isClosed_connectedComponentIn isClosed_closure x).isCompact,
+      isContinuum_iff.mpr ⟨⟨x, hxC⟩, isClosed_closure.connectedComponentIn.isCompact,
         isConnected_connectedComponentIn_iff.mpr hx_clO⟩
     have hu_not_clO : u ∉ closure O := fun hu_clO ↦ by
       obtain ⟨w, hwG, hwO⟩ := mem_closure_iff.mp hu_clO G hGo huG
@@ -365,7 +361,7 @@ theorem composant_eq_biUnion_countableBasis [CompactSpace X] [T2Space X]
   simp only [mem_composant_iff, mem_iUnion, mem_ofPred_eq, exists_prop]
   refine ⟨?_, ?_⟩
   · rintro ⟨K, hK, hKne, hxK, hyK⟩
-    obtain ⟨z, hzK⟩ := nonempty_iff_ne_empty.mpr fun h ↦ hKne (compl_empty_iff.mp h)
+    obtain ⟨z, hzK⟩ := ne_empty_iff_nonempty.mp fun h ↦ hKne (compl_empty_iff.mp h)
     obtain ⟨U, hUB, hzU, hUKc⟩ := (isBasis_countableBasis X).exists_subset_of_mem_open hzK
       hK.isClosed.isOpen_compl
     have hxU : x ∉ U := fun hxU ↦ hUKc hxU hxK
@@ -373,8 +369,7 @@ theorem composant_eq_biUnion_countableBasis [CompactSpace X] [T2Space X]
     exact ⟨U, ⟨hUB, ⟨z, hzU⟩, hxU⟩, hK.isPreconnected.subset_connectedComponentIn hxK hK_sub hyK⟩
   · rintro ⟨U, ⟨hUB, ⟨u, huU⟩, hxU⟩, hyC⟩
     have hUo : IsOpen U := (isBasis_countableBasis X).isOpen hUB
-    have hC_cl : IsClosed (connectedComponentIn Uᶜ x) :=
-      isClosed_connectedComponentIn hUo.isClosed_compl x
+    have hC_cl : IsClosed (connectedComponentIn Uᶜ x) := hUo.isClosed_compl.connectedComponentIn
     have hC_cont : IsContinuum (connectedComponentIn Uᶜ x) :=
       isContinuum_iff.mpr ⟨⟨x, mem_connectedComponentIn hxU⟩, hC_cl.isCompact,
         isConnected_connectedComponentIn_iff.mpr hxU⟩
@@ -390,7 +385,7 @@ theorem IsIndecomposable.isNowhereDense_connectedComponentIn_compl [T2Space X]
     IsNowhereDense (connectedComponentIn Uᶜ x) := by
   have : CompactSpace X := hX.compactSpace
   let C : Set X := connectedComponentIn Uᶜ x
-  have hC_cl : IsClosed C := isClosed_connectedComponentIn hUo.isClosed_compl x
+  have hC_cl : IsClosed C := hUo.isClosed_compl.connectedComponentIn
   have hC_cont : IsContinuum C :=
     isContinuum_iff.mpr ⟨⟨x, mem_connectedComponentIn hxU⟩, hC_cl.isCompact,
       isConnected_connectedComponentIn_iff.mpr hxU⟩
@@ -441,7 +436,7 @@ theorem IsIndecomposable.interior_composant_union_eq_empty [T2Space X] [SecondCo
   rw [h_eq]
   refine interior_biUnion_of_isClosed (fun a ha ↦ ?_) hS_count (fun a ha ↦ ?_)
   · rcases ha with ⟨rfl, hU⟩ | ⟨rfl, hU⟩ <;>
-      exact isClosed_connectedComponentIn ((isBasis_countableBasis X).isOpen hU.1).isClosed_compl _
+      exact ((isBasis_countableBasis X).isOpen hU.1).isClosed_compl.connectedComponentIn
   · rcases ha with ⟨rfl, hU⟩ | ⟨rfl, hU⟩
     · exact hX.isNowhereDense_connectedComponentIn_compl
         ((isBasis_countableBasis X).isOpen hU.1) hU.2.1 hU.2.2

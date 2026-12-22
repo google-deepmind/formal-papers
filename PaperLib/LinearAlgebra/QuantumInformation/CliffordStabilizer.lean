@@ -1,9 +1,7 @@
 module
-
 public import PaperLib.LinearAlgebra.QuantumInformation.ProjectivePauli
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Perm.Basic
-
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Trace
@@ -59,11 +57,8 @@ states under standard Lean axioms.
   resources for quantum computations*, Quantum Science and Technology 5 (2020), 035009,
   doi:10.1088/2058-9565/ab8963.
 -/
-
 public section
-
 open scoped ComplexOrder Kronecker Matrix
-
 namespace PaperLib
 namespace QuantumInformation
 section CliffordGroupAndStabilizerStates
@@ -72,13 +67,10 @@ defined as the normalizer of `pauliGroup n` in `Matrix.unitaryGroup (Fin n → B
 @[expose] noncomputable def cliffordGroup (n : ℕ) : Subgroup (Matrix.unitaryGroup (Fin n →
   Bool) ℂ) :=
   Subgroup.normalizer (pauliGroup n)
-
 /-- Definitional expansion of `cliffordGroup`. -/
 lemma cliffordGroup_def (n : ℕ) : cliffordGroup n = Subgroup.normalizer (pauliGroup n) := by rfl
-
 private noncomputable instance fintype_pauliGroup (n : ℕ) : Fintype (pauliGroup n) :=
   @Fintype.ofFinite _ (Nat.finite_of_card_ne_zero (by rw [natCard_pauliGroup]; positivity))
-
 private noncomputable instance fintype_quotientPauliGroup (n : ℕ) :
     Fintype (quotientPauliGroup n) :=
   @Fintype.ofFinite _ (Nat.finite_of_card_ne_zero (by rw [natCard_quotientPauliGroup]; positivity))
@@ -86,14 +78,14 @@ private noncomputable instance fintype_quotientPauliGroup (n : ℕ) :
 private lemma conj_surj_of_fintype_subgroup {G : Type*} [Group G] (H : Subgroup G)
     [Finite H] (g : G) (h : ∀ x ∈ H, g * x * g⁻¹ ∈ H) {y : G} (hy : g * y * g⁻¹ ∈ H) : y ∈ H := by
   let _ : Fintype H := Fintype.ofFinite H
-  let f : H → H := fun x ↦ ⟨g * x.1 * g⁻¹, h x.1 x.2⟩
+  let f : H → H := fun x ↦ ⟨g * x.val * g⁻¹, h x.val x.property⟩
   have hinj : Function.Injective f := fun x₁ x₂ hx ↦ by
-    have heq : g * x₁.1 * g⁻¹ = g * x₂.1 * g⁻¹ := congrArg Subtype.val hx
+    have heq : g * x₁.val * g⁻¹ = g * x₂.val * g⁻¹ := congrArg Subtype.val hx
     rw [mul_assoc, mul_assoc] at heq; exact Subtype.ext (mul_right_cancel (mul_left_cancel heq))
   obtain ⟨x, hx⟩ := ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, rfl⟩).2
     ⟨g * y * g⁻¹, hy⟩
-  have heq : g * x.1 * g⁻¹ = g * y * g⁻¹ := congrArg Subtype.val hx
-  rw [mul_assoc, mul_assoc] at heq; exact (mul_right_cancel (mul_left_cancel heq)) ▸ x.2
+  have heq : g * x.val * g⁻¹ = g * y * g⁻¹ := congrArg Subtype.val hx
+  rw [mul_assoc, mul_assoc] at heq; exact (mul_right_cancel (mul_left_cancel heq)) ▸ x.property
 
 /-- A unitary $U \in \mathrm{U}(2^n)$ lies in `cliffordGroup n` if and only if conjugation by $U$
 maps `pauliGroup n` into `pauliGroup n`. -/
@@ -112,44 +104,44 @@ lemma conj_mem_pauliGroup_of_mem_cliffordGroup {n : ℕ}
 lies in the Clifford orbit of the computational zero state $|0\rangle^{\otimes n}$. -/
 @[expose]
 def IsStabilizerState {n : ℕ} (ψ : QubitSpace n) : Prop :=
-  ∃ C ∈ cliffordGroup n, ψ = matAction C.1 (ketZero n)
+  ∃ C ∈ cliffordGroup n, ψ = matAction C.val (ketZero n)
 
 /-- Definitional expansion of `IsStabilizerState`. -/
 lemma isStabilizerState_def {n : ℕ} (ψ : QubitSpace n) :
-    IsStabilizerState ψ ↔ ∃ C ∈ cliffordGroup n, ψ = matAction C.1 (ketZero n) := by rfl
+    IsStabilizerState ψ ↔ ∃ C ∈ cliffordGroup n, ψ = matAction C.val (ketZero n) := by rfl
 
 /-- Characterization of stabilizer states as the Clifford orbit of `ketZero n`. -/
 @[grind =]
 lemma isStabilizerState_iff {n : ℕ} (ψ : QubitSpace n) :
-    IsStabilizerState ψ ↔ ∃ C ∈ cliffordGroup n, ψ = matAction C.1 (ketZero n) := by rfl
+    IsStabilizerState ψ ↔ ∃ C ∈ cliffordGroup n, ψ = matAction C.val (ketZero n) := by rfl
 
 /-- Clifford unitaries map stabilizer states to stabilizer states. -/
 theorem IsStabilizerState.matAction_mem_cliffordGroup {n : ℕ}
     {C : Matrix.unitaryGroup (Fin n → Bool) ℂ} (hC : C ∈ cliffordGroup n)
-    {ψ : QubitSpace n} (hψ : IsStabilizerState ψ) : IsStabilizerState (matAction C.1 ψ) := by
+    {ψ : QubitSpace n} (hψ : IsStabilizerState ψ) : IsStabilizerState (matAction C.val ψ) := by
   obtain ⟨D, hD, rfl⟩ := hψ; refine ⟨C * D, (cliffordGroup n).mul_mem hC hD, ?_⟩
-  change matAction C.1 (matAction D.1 (ketZero n)) = matAction (C.1 * D.1) (ketZero n)
+  change matAction C.val (matAction D.val (ketZero n)) = matAction (C.val * D.val) (ketZero n)
   rw [matAction_mul, LinearMap.comp_apply]
 
 /-- The Pauli stabilizer subgroup $\mathrm{Stab}(\psi) = \{P \in \hat{\mathcal{P}}_n :
 P\psi = \psi\}$ of an $n$-qubit state vector $\psi \in \mathrm{QubitSpace}(n)$. -/
 @[expose] noncomputable def pauliStabilizer {n : ℕ} (ψ : QubitSpace n)
   : Subgroup (pauliGroup n) where
-  carrier := {P : pauliGroup n | matAction P.1.1 ψ = ψ}
+  carrier := {P : pauliGroup n | matAction P.val.val ψ = ψ}
   one_mem' := by simp
   mul_mem' {P Q} hP hQ := by
-    change matAction (P.1.1 * Q.1.1) ψ = ψ; rw [matAction_mul, LinearMap.comp_apply, hQ, hP]
+    change matAction (P.val.val * Q.val.val) ψ = ψ; rw [matAction_mul, LinearMap.comp_apply, hQ, hP]
   inv_mem' {P} hP := by
-    have hinv : (P⁻¹).1.1 * P.1.1 = 1 :=
-      congrArg (fun U : Matrix.unitaryGroup (Fin n → Bool) ℂ ↦ U.1) (inv_mul_cancel P.1)
-    calc matAction (P⁻¹).1.1 ψ = matAction (P⁻¹).1.1 (matAction P.1.1 ψ) := by rw [hP]
-      _ = matAction ((P⁻¹).1.1 * P.1.1) ψ := by rw [← LinearMap.comp_apply, ← matAction_mul]
+    have hinv : (P⁻¹).val.val * P.val.val = 1 :=
+      congrArg (fun U : Matrix.unitaryGroup (Fin n → Bool) ℂ ↦ U.val) (inv_mul_cancel P.val)
+    calc matAction (P⁻¹).val.val ψ = matAction (P⁻¹).val.val (matAction P.val.val ψ) := by rw [hP]
+      _ = matAction ((P⁻¹).val.val * P.val.val) ψ := by rw [← LinearMap.comp_apply, ← matAction_mul]
       _ = ψ := by rw [hinv, matAction_one, LinearMap.id_apply]
 
 /-- Membership characterization for `pauliStabilizer ψ`. -/
 @[simp, grind =]
 lemma mem_pauliStabilizer_iff {n : ℕ} (ψ : QubitSpace n) (P : pauliGroup n) :
-    P ∈ pauliStabilizer ψ ↔ matAction P.1.1 ψ = ψ := by rfl
+    P ∈ pauliStabilizer ψ ↔ matAction P.val.val ψ = ψ := by rfl
 
 end CliffordGroupAndStabilizerStates
 section NormalizerEquivalences
@@ -183,7 +175,7 @@ private lemma pauliGroup_elem_pow_four {n : ℕ} {P : Matrix.unitaryGroup (Fin n
   have hc4 : c ^ 4 = 1 := by
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hc
     rcases hc with rfl | rfl | rfl | rfl <;> simp [pow_succ, Complex.I_mul_I]
-  ext x y; change (P.1 ^ 4) x y = (1 : Matrix _ _ ℂ) x y
+  ext x y; change (P.val ^ 4) x y = (1 : Matrix _ _ ℂ) x y
   rw [hPu, smul_pow, hc4, one_smul, pow_succ, pow_succ, pow_succ, pow_one,
     pauliStringMat_mul_self, one_mul, pauliStringMat_mul_self]
 
@@ -207,25 +199,25 @@ theorem mem_cliffordGroup_iff_projective_conj_mem {n : ℕ}
     rw [projectiveUnitaryMk_def, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply,
       QuotientGroup.eq] at hmk
     obtain ⟨ζ, _, hζ_eq⟩ := (mem_center_unitaryGroup_iff_norm _).mp hmk
-    have hinv : ((pauliStringUnitary u)⁻¹).1 = pauliStringMat u := by
-      change star (pauliStringUnitary u).1 = pauliStringMat u
+    have hinv : ((pauliStringUnitary u)⁻¹).val = pauliStringMat u := by
+      change star (pauliStringUnitary u).val = pauliStringMat u
       rw [Matrix.star_eq_conjTranspose, coe_pauliStringUnitary, pauliStringMat_conjTranspose]
-    have hmul : pauliStringMat u * (U * P * U⁻¹).1 = ζ • 1 := by
-      calc pauliStringMat u * (U * P * U⁻¹).1
-          = ((pauliStringUnitary u)⁻¹ * (U * P * U⁻¹)).1 := by rw [← hinv]; rfl
+    have hmul : pauliStringMat u * (U * P * U⁻¹).val = ζ • 1 := by
+      calc pauliStringMat u * (U * P * U⁻¹).val
+          = ((pauliStringUnitary u)⁻¹ * (U * P * U⁻¹)).val := by rw [← hinv]; rfl
         _ = ζ • 1 := hζ_eq
-    have hconj : (U * P * U⁻¹).1 = ζ • pauliStringMat u := by
-      calc (U * P * U⁻¹).1 = pauliStringMat u * (pauliStringMat u * (U * P * U⁻¹).1) := by
+    have hconj : (U * P * U⁻¹).val = ζ • pauliStringMat u := by
+      calc (U * P * U⁻¹).val = pauliStringMat u * (pauliStringMat u * (U * P * U⁻¹).val) := by
             rw [← mul_assoc, pauliStringMat_mul_self, one_mul]
         _ = ζ • pauliStringMat u := by rw [hmul, Matrix.mul_smul, Matrix.mul_one]
-    have hpow1 : ((U * P * U⁻¹) ^ 4).1 = 1 := by
+    have hpow1 : ((U * P * U⁻¹) ^ 4).val = 1 := by
       rw [conj_pow, pauliGroup_elem_pow_four hP, mul_one, mul_inv_cancel]; rfl
     have hM4 : pauliStringMat u ^ 4 = 1 := by
       rw [pow_succ, pow_succ, pow_succ, pow_one, pauliStringMat_mul_self, one_mul,
         pauliStringMat_mul_self]
-    have hpow2 : ((U * P * U⁻¹) ^ 4).1 =
+    have hpow2 : ((U * P * U⁻¹) ^ 4).val =
         ζ ^ 4 • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) := by
-      change ((U * P * U⁻¹).1) ^ 4 = _; rw [hconj, smul_pow, hM4]
+      change ((U * P * U⁻¹).val) ^ 4 = _; rw [hconj, smul_pow, hM4]
     have hζ4 : ζ ^ 4 = 1 := by
       have h00 := congrFun₂ (hpow2.symm.trans hpow1) (fun _ ↦ false) (fun _ ↦ false)
       simpa [Matrix.one_apply] using h00
@@ -280,7 +272,7 @@ private lemma pauliPhaseScalarUnitary_mem_pauliGroup {n : ℕ} {c : ℂ}
 theorem tensorMat_mem_cliffordGroup {n m : ℕ}
     {U : Matrix.unitaryGroup (Fin n → Bool) ℂ} {V : Matrix.unitaryGroup (Fin m → Bool) ℂ}
     (hU : U ∈ cliffordGroup n) (hV : V ∈ cliffordGroup m) :
-    (⟨tensorMat U.1 V.1, tensorMat_mem_unitaryGroup U.2 V.2⟩ :
+    (⟨tensorMat U.val V.val, tensorMat_mem_unitaryGroup U.property V.property⟩ :
       Matrix.unitaryGroup (Fin (n + m) → Bool) ℂ) ∈ cliffordGroup (n + m) := by
   rw [mem_cliffordGroup_iff]; rintro P ⟨c, w, hc, hP⟩
   let u : Fin n → Fin 4 := fun i ↦ w (Fin.castAdd m i)
@@ -294,16 +286,16 @@ theorem tensorMat_mem_cliffordGroup {n m : ℕ}
   refine ⟨c * c₁ * c₂, Fin.append u' v',
     mul_mem_pauliPhaseSet_local (mul_mem_pauliPhaseSet_local hc hc₁) hc₂, ?_⟩
   let W : Matrix.unitaryGroup (Fin (n + m) → Bool) ℂ :=
-    ⟨tensorMat U.1 V.1, tensorMat_mem_unitaryGroup U.2 V.2⟩
-  have hWinv : (W⁻¹).1 = tensorMat (U⁻¹).1 (V⁻¹).1 := by
-    have h1 : (W⁻¹).1 = W.1ᴴ := by change star W.1 = W.1ᴴ; rw [Matrix.star_eq_conjTranspose]
-    have h2 : (U⁻¹).1 = U.1ᴴ := by change star U.1 = U.1ᴴ; rw [Matrix.star_eq_conjTranspose]
-    have h3 : (V⁻¹).1 = V.1ᴴ := by change star V.1 = V.1ᴴ; rw [Matrix.star_eq_conjTranspose]
+    ⟨tensorMat U.val V.val, tensorMat_mem_unitaryGroup U.property V.property⟩
+  have hWinv : (W⁻¹).val = tensorMat (U⁻¹).val (V⁻¹).val := by
+    have h1 : (W⁻¹).val = W.valᴴ := by change star W.val = W.valᴴ; rw [Matrix.star_eq_conjTranspose]
+    have h2 : (U⁻¹).val = U.valᴴ := by change star U.val = U.valᴴ; rw [Matrix.star_eq_conjTranspose]
+    have h3 : (V⁻¹).val = V.valᴴ := by change star V.val = V.valᴴ; rw [Matrix.star_eq_conjTranspose]
     rw [h1, h2, h3, tensorMat_conjTranspose]
-  change W.1 * P.1 * (W⁻¹).1 = (c * c₁ * c₂) • pauliStringMat (Fin.append u' v')
+  change W.val * P.val * (W⁻¹).val = (c * c₁ * c₂) • pauliStringMat (Fin.append u' v')
   rw [hP, hw, pauliStringMat_append, hWinv, Matrix.mul_smul, Matrix.smul_mul, tensorMat_mul,
     tensorMat_mul]
-  change c • tensorMat (U * pauliStringUnitary u * U⁻¹).1 (V * pauliStringUnitary v * V⁻¹).1 = _
+  change c • tensorMat (U * pauliStringUnitary u * U⁻¹).val (V * pauliStringUnitary v * V⁻¹).val = _
   rw [hU', hV', pauliStringMat_append]
   ext x y; simp only [Matrix.smul_apply, tensorMat_apply, smul_eq_mul]; ring
 
@@ -316,22 +308,24 @@ def finOneBoolEquiv : (Fin 1 → Bool) ≃ Bool := Equiv.funUnique (Fin 1) Bool
 @[expose]
 def boolUnitaryToFinOne (C : Matrix.unitaryGroup Bool ℂ) :
     Matrix.unitaryGroup (Fin 1 → Bool) ℂ :=
-  ⟨C.1.submatrix finOneBoolEquiv finOneBoolEquiv, Matrix.submatrix_equiv_mem_unitary.mpr C.2⟩
+  ⟨C.val.submatrix finOneBoolEquiv finOneBoolEquiv,
+    Matrix.submatrix_equiv_mem_unitary.mpr C.property⟩
 
 private lemma boolUnitaryToFinOne_mem_cliffordGroup_iff (C : Matrix.unitaryGroup Bool ℂ) :
     boolUnitaryToFinOne C ∈ cliffordGroup 1 ↔
       ∀ a : Fin 4, ∃ (c : ℂ) (b : Fin 4),
         c ∈ ({1, -1, Complex.I, -Complex.I} : Set ℂ) ∧
-          C.1 * pauliSingleMat a * C.1ᴴ = c • pauliSingleMat b := by
-  have hinv : ((boolUnitaryToFinOne C)⁻¹).1 = C.1ᴴ.submatrix finOneBoolEquiv finOneBoolEquiv := by
-    change star (boolUnitaryToFinOne C).1 = _; rw [Matrix.star_eq_conjTranspose]; rfl
+          C.val * pauliSingleMat a * C.valᴴ = c • pauliSingleMat b := by
+  have hinv : ((boolUnitaryToFinOne C)⁻¹).val =
+    C.valᴴ.submatrix finOneBoolEquiv finOneBoolEquiv := by
+    change star (boolUnitaryToFinOne C).val = _; rw [Matrix.star_eq_conjTranspose]; rfl
   rw [mem_cliffordGroup_iff]; constructor
   · intro h a; obtain ⟨c, u, hc, hconj⟩ := h (pauliStringUnitary fun _ : Fin 1 ↦ a)
       (pauliStringUnitary_mem_pauliGroup _)
     refine ⟨c, u 0, hc, ?_⟩; ext x y
     have hxy := congrFun₂ hconj (fun _ : Fin 1 ↦ x) (fun _ : Fin 1 ↦ y)
-    change ((boolUnitaryToFinOne C).1 * pauliStringMat (fun _ : Fin 1 ↦ a) *
-        ((boolUnitaryToFinOne C)⁻¹).1) (fun _ ↦ x) (fun _ ↦ y) =
+    change ((boolUnitaryToFinOne C).val * pauliStringMat (fun _ : Fin 1 ↦ a) *
+        ((boolUnitaryToFinOne C)⁻¹).val) (fun _ ↦ x) (fun _ ↦ y) =
       (c • pauliStringMat u) (fun _ ↦ x) (fun _ ↦ y) at hxy
     rw [hinv] at hxy
     simp only [boolUnitaryToFinOne, finOneBoolEquiv, Matrix.mul_apply, Matrix.submatrix_apply,
@@ -341,7 +335,7 @@ private lemma boolUnitaryToFinOne_mem_cliffordGroup_iff (C : Matrix.unitaryGroup
     simp_rw [← Equiv.sum_comp (Equiv.funUnique (Fin 1) Bool).symm] at hxy; exact hxy
   · intro h; rintro P ⟨c₀, u, hc₀, hP⟩; obtain ⟨c₁, b, hc₁, hconj⟩ := h (u 0)
     refine ⟨c₀ * c₁, fun _ ↦ b, mul_mem_pauliPhaseSet_local hc₀ hc₁, ?_⟩
-    change (boolUnitaryToFinOne C).1 * P.1 * ((boolUnitaryToFinOne C)⁻¹).1 =
+    change (boolUnitaryToFinOne C).val * P.val * ((boolUnitaryToFinOne C)⁻¹).val =
       (c₀ * c₁) • pauliStringMat fun _ : Fin 1 ↦ b
     rw [hP, hinv, Matrix.mul_smul, Matrix.smul_mul]; ext x y
     have h00 := congrArg (c₀ * ·) (congrFun₂ hconj (x 0) (y 0))
@@ -349,13 +343,13 @@ private lemma boolUnitaryToFinOne_mem_cliffordGroup_iff (C : Matrix.unitaryGroup
       Equiv.funUnique_apply, pauliStringMat_apply, Finset.univ_unique, Fin.default_eq_zero,
       Finset.prod_singleton, Matrix.smul_apply, smul_eq_mul, mul_assoc] at h00 ⊢
     rw [← Equiv.sum_comp (Equiv.funUnique (Fin 1) Bool).symm]
-    change c₀ * ∑ j : Bool, C.1 (x 0) j *
-      ∑ j₁ : Fin 1 → Bool, pauliSingleMat (u 0) j (j₁ 0) * C.1ᴴ (j₁ 0) (y 0) = _
+    change c₀ * ∑ j : Bool, C.val (x 0) j *
+      ∑ j₁ : Fin 1 → Bool, pauliSingleMat (u 0) j (j₁ 0) * C.valᴴ (j₁ 0) (y 0) = _
     have hinner : ∀ j : Bool,
-        (∑ j₁ : Fin 1 → Bool, pauliSingleMat (u 0) j (j₁ 0) * C.1ᴴ (j₁ 0) (y 0)) =
-          ∑ j₁ : Bool, pauliSingleMat (u 0) j j₁ * C.1ᴴ j₁ (y 0) :=
+        (∑ j₁ : Fin 1 → Bool, pauliSingleMat (u 0) j (j₁ 0) * C.valᴴ (j₁ 0) (y 0)) =
+          ∑ j₁ : Bool, pauliSingleMat (u 0) j j₁ * C.valᴴ j₁ (y 0) :=
       fun j ↦ Equiv.sum_comp (Equiv.funUnique (Fin 1) Bool)
-        (fun j₁ : Bool ↦ pauliSingleMat (u 0) j j₁ * C.1ᴴ j₁ (y 0))
+        (fun j₁ : Bool ↦ pauliSingleMat (u 0) j j₁ * C.valᴴ j₁ (y 0))
     simp only [hinner, Finset.mul_sum]; rw [Finset.sum_comm]; rw [← mul_assoc] at h00
     simp only [← Finset.mul_sum]; simp only [← Finset.sum_mul, ← mul_assoc]; exact h00
 
@@ -399,33 +393,34 @@ private lemma qubitEmbedMat_mul_pauliStringMat_mul_conjTranspose {n : ℕ} (i : 
   have hterm : ∀ b c : Bool,
       A (x i) b * (pauliStringMat u (Function.update x i b) (Function.update y i c) * Aᴴ c (y i)) =
         (A (x i) b * pauliSingleMat (u i) b c * Aᴴ c (y i)) *
-          ∏ j : {j : Fin n // j ≠ i}, pauliSingleMat (u j.1) (x j.1) (y j.1) := by
+          ∏ j : {j : Fin n // j ≠ i}, pauliSingleMat (u j.val) (x j.val) (y j.val) := by
     intro b c; rw [pauliStringMat_apply, Fintype.prod_eq_mul_prod_subtype_ne _ i,
       Function.update_self, Function.update_self]
     have hrest : (∏ j : {j : Fin n // j ≠ i},
-        pauliSingleMat (u j.1) (Function.update x i b j.1) (Function.update y i c j.1)) =
-        ∏ j : {j : Fin n // j ≠ i}, pauliSingleMat (u j.1) (x j.1) (y j.1) :=
-      Finset.prod_congr rfl fun j _ ↦ by rw [Function.update_of_ne j.2, Function.update_of_ne j.2]
+        pauliSingleMat (u j.val) (Function.update x i b j.val) (Function.update y i c j.val)) =
+        ∏ j : {j : Fin n // j ≠ i}, pauliSingleMat (u j.val) (x j.val) (y j.val) :=
+      Finset.prod_congr rfl fun j _ ↦ by
+        rw [Function.update_of_ne j.property, Function.update_of_ne j.property]
     rw [hrest]; ring
   simp_rw [hterm, ← Finset.sum_mul]
   rw [piKronecker_apply, Fintype.prod_eq_mul_prod_subtype_ne _ i, Function.update_self]
   congr 1
   · simp only [Matrix.mul_apply, Finset.mul_sum, mul_assoc]
-  · exact Finset.prod_congr rfl fun j _ ↦ by rw [Function.update_of_ne j.2]
+  · exact Finset.prod_congr rfl fun j _ ↦ by rw [Function.update_of_ne j.property]
 
 /-- Single-qubit site embedding of a single-qubit Clifford gate belongs to `cliffordGroup n`. -/
 theorem qubitEmbedMat_mem_cliffordGroup {n : ℕ} (i : Fin n)
     {C : Matrix.unitaryGroup Bool ℂ} (hC : boolUnitaryToFinOne C ∈ cliffordGroup 1) :
-    (⟨qubitEmbedMat i C.1, qubitEmbedMat_mem_unitaryGroup i C.2⟩ :
+    (⟨qubitEmbedMat i C.val, qubitEmbedMat_mem_unitaryGroup i C.property⟩ :
       Matrix.unitaryGroup (Fin n → Bool) ℂ) ∈ cliffordGroup n := by
   rw [mem_cliffordGroup_iff]; rintro P ⟨c₀, u, hc₀, hP⟩
   obtain ⟨c₁, b, hc₁, hconj⟩ := (boolUnitaryToFinOne_mem_cliffordGroup_iff C).mp hC (u i)
   refine ⟨c₀ * c₁, Function.update u i b, mul_mem_pauliPhaseSet_local hc₀ hc₁, ?_⟩
   let W : Matrix.unitaryGroup (Fin n → Bool) ℂ :=
-    ⟨qubitEmbedMat i C.1, qubitEmbedMat_mem_unitaryGroup i C.2⟩
-  have hWinv : (W⁻¹).1 = (qubitEmbedMat i C.1)ᴴ := by
-    change star W.1 = (qubitEmbedMat i C.1)ᴴ; rw [Matrix.star_eq_conjTranspose]
-  change W.1 * P.1 * (W⁻¹).1 = (c₀ * c₁) • pauliStringMat (Function.update u i b)
+    ⟨qubitEmbedMat i C.val, qubitEmbedMat_mem_unitaryGroup i C.property⟩
+  have hWinv : (W⁻¹).val = (qubitEmbedMat i C.val)ᴴ := by
+    change star W.val = (qubitEmbedMat i C.val)ᴴ; rw [Matrix.star_eq_conjTranspose]
+  change W.val * P.val * (W⁻¹).val = (c₀ * c₁) • pauliStringMat (Function.update u i b)
   rw [hP, hWinv, Matrix.mul_smul, Matrix.smul_mul,
     qubitEmbedMat_mul_pauliStringMat_mul_conjTranspose, hconj]
   ext x y
@@ -433,10 +428,12 @@ theorem qubitEmbedMat_mem_cliffordGroup {n : ℕ} (i : Fin n)
   rw [Fintype.prod_eq_mul_prod_subtype_ne _ i, Fintype.prod_eq_mul_prod_subtype_ne _ i,
     Function.update_self, Function.update_self]
   have hrest : (∏ j : {j : Fin n // j ≠ i},
-      Function.update (fun k ↦ pauliSingleMat (u k)) i (c₁ • pauliSingleMat b) j.1
-        (x j.1) (y j.1)) =
-      ∏ j : {j : Fin n // j ≠ i}, pauliSingleMat (Function.update u i b j.1) (x j.1) (y j.1) :=
-    Finset.prod_congr rfl fun j _ ↦ by rw [Function.update_of_ne j.2, Function.update_of_ne j.2]
+      Function.update (fun k ↦ pauliSingleMat (u k)) i (c₁ • pauliSingleMat b) j.val
+        (x j.val) (y j.val)) =
+      ∏ j : {j : Fin n // j ≠ i},
+        pauliSingleMat (Function.update u i b j.val) (x j.val) (y j.val) :=
+    Finset.prod_congr rfl fun j _ ↦ by
+      rw [Function.update_of_ne j.property, Function.update_of_ne j.property]
   rw [hrest, Matrix.smul_apply, smul_eq_mul]; ring
 
 private lemma bool_mat_mul_conjTranspose_apply (A B : Matrix Bool Bool ℂ) (x y : Bool) :
@@ -619,13 +616,14 @@ private lemma cnotMat_conj_single_mem {n : ℕ} (i j : Fin n) (hij : i ≠ j) (k
               cases hxj : x j <;> cases hyj : y j <;> simp [hxj, hyj] at hj ⊢
           have hj_term : pauliSingleMat 1 (x j) (y j) = 1 := by rw [hxj_eq]; cases y j <;> simp
           have hrest_one : (∏ s : {s : {s : Fin n // s ≠ r} // s ≠ ⟨j, hij.symm⟩},
-              pauliSingleMat (Function.update (Function.update (0 : Fin n → Fin 4) r 1) j 1 s.1.1)
-                (x s.1.1) (y s.1.1)) = 1 :=
+              pauliSingleMat
+                (Function.update (Function.update (0 : Fin n → Fin 4) r 1) j 1 s.val.val)
+                (x s.val.val) (y s.val.val)) = 1 :=
             Finset.prod_eq_one fun s _ ↦ by
-              have hsr : s.1.1 ≠ r := s.1.2
-              have hsj : s.1.1 ≠ j := fun h ↦ s.2 (Subtype.ext h)
-              have hsxy : x s.1.1 = y s.1.1 := by
-                have hs := hother s.1.1 hsr
+              have hsr : s.val.val ≠ r := s.val.property
+              have hsj : s.val.val ≠ j := fun h ↦ s.property (Subtype.ext h)
+              have hsxy : x s.val.val = y s.val.val := by
+                have hs := hother s.val.val hsr
                 rwa [cnotBitMapLocal_ne hsj, cnotBitMapLocal_ne hsj] at hs
               simp [Function.update_of_ne hsj, Function.update_of_ne hsr, hsxy]
           simp [Function.update_self, hj_term, hrest_one]
@@ -670,10 +668,11 @@ private lemma cnotMat_conj_single_mem {n : ℕ} (i j : Fin n) (hij : i ≠ j) (k
           Function.update_self, Fintype.prod_eq_mul_prod_subtype_ne _ ⟨r, hij.symm⟩,
           Function.update_self]
         have hrest_one : (∏ s : {s : {s : Fin n // s ≠ i} // s ≠ ⟨r, hij.symm⟩},
-            pauliSingleMat (Function.update (Function.update (0 : Fin n → Fin 4) i 3) r 3 s.1.1)
-              (x s.1.1) (x s.1.1)) = 1 := Finset.prod_eq_one fun s _ ↦ by
-          have hsr : s.1.1 ≠ r := fun h ↦ s.2 (Subtype.ext h)
-          cases x s.1.1 <;> simp [Function.update_of_ne hsr, Function.update_of_ne s.1.2]
+            pauliSingleMat (Function.update (Function.update (0 : Fin n → Fin 4) i 3) r 3 s.val.val)
+              (x s.val.val) (x s.val.val)) = 1 := Finset.prod_eq_one fun s _ ↦ by
+          have hsr : s.val.val ≠ r := fun h ↦ s.property (Subtype.ext h)
+          cases x s.val.val <;> simp [Function.update_of_ne hsr,
+            Function.update_of_ne s.val.property]
         rw [hrest_one, mul_one]
         cases hxi : x i <;> cases hxr : x r <;> simp [hxi, hxr, cnotBitMapLocal]
       · have hrhs : (∏ s : Fin n,
@@ -801,7 +800,7 @@ theorem cnotMat_mem_cliffordGroup {n : ℕ} (i j : Fin n) (hij : i ≠ j) :
       pauliStringUnitary (fun r ↦ if r ∈ Finset.univ then u r else 0) := by congr 1; ext r; simp
   let Z_c := pauliPhaseScalarUnitary (n := n) hc
   have hPu : P = Z_c * pauliStringUnitary u := by
-    ext x y; change P.1 x y = ((c • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ)) *
+    ext x y; change P.val x y = ((c • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ)) *
       pauliStringMat u) x y; rw [hP, Matrix.smul_mul, Matrix.one_mul]
   have hZc_comm : C * Z_c * C⁻¹ = Z_c := by
     ext x y; change (cnotMat i j hij * (c • 1) * (cnotMat i j hij)ᴴ) x y =
@@ -906,9 +905,9 @@ theorem qubitPermMat_mem_cliffordGroup {n : ℕ} (τ : Equiv.Perm (Fin n)) :
   refine ⟨c, u ∘ (τ⁻¹ : Equiv.Perm (Fin n)), hc, ?_⟩
   let U : Matrix.unitaryGroup (Fin n → Bool) ℂ :=
     ⟨qubitPermMat τ, qubitPermMat_mem_unitaryGroup τ⟩
-  have hinv : (U⁻¹).1 = (qubitPermMat τ)ᴴ := by
-    change star U.1 = (qubitPermMat τ)ᴴ; rw [Matrix.star_eq_conjTranspose]
-  change U.1 * P.1 * (U⁻¹).1 = c • pauliStringMat (u ∘ (τ⁻¹ : Equiv.Perm (Fin n)))
+  have hinv : (U⁻¹).val = (qubitPermMat τ)ᴴ := by
+    change star U.val = (qubitPermMat τ)ᴴ; rw [Matrix.star_eq_conjTranspose]
+  change U.val * P.val * (U⁻¹).val = c • pauliStringMat (u ∘ (τ⁻¹ : Equiv.Perm (Fin n)))
   rw [hP, hinv, Matrix.mul_smul, Matrix.smul_mul, qubitPermMat_mul_pauliStringMat_mul_conjTranspose]
 
 /-- Pauli-axis phase gate $S_P = \frac{1+i}{2} I_{2^n} + \frac{1-i}{2} P$ associated with a
@@ -926,11 +925,11 @@ lemma pauliAxisPhaseMat_def {n : ℕ} (P : Matrix (Fin n → Bool) (Fin n → Bo
 
 private lemma mem_pauliGroup_isHermitian_exists_sign {n : ℕ}
     {P : Matrix.unitaryGroup (Fin n → Bool) ℂ}
-    (hP : P ∈ pauliGroup n) (hH : P.1.IsHermitian) :
-    ∃ (s : ℤ) (u : Fin n → Fin 4), (s = 1 ∨ s = -1) ∧ P.1 = (s : ℂ) • pauliStringMat u := by
+    (hP : P ∈ pauliGroup n) (hH : P.val.IsHermitian) :
+    ∃ (s : ℤ) (u : Fin n → Fin 4), (s = 1 ∨ s = -1) ∧ P.val = (s : ℂ) • pauliStringMat u := by
   obtain ⟨c, u, hc, hPu⟩ := hP
   have hstar : star c = c := by
-    have h1 : (P.1)ᴴ = star c • pauliStringMat u := by
+    have h1 : (P.val)ᴴ = star c • pauliStringMat u := by
       rw [hPu, Matrix.conjTranspose_smul, pauliStringMat_conjTranspose]
     have h2 : (star c - c) • pauliStringMat u = 0 := by
       rw [sub_smul, ← h1, hH.eq, ← hPu, sub_self]
@@ -950,7 +949,7 @@ private lemma mem_pauliGroup_isHermitian_exists_sign {n : ℕ}
       (mul_ne_zero (by norm_num) Complex.I_ne_zero)
 
 private lemma pauli_isHermitian_mul_self {n : ℕ} {P : Matrix.unitaryGroup (Fin n → Bool) ℂ}
-    (hP : P ∈ pauliGroup n) (hH : P.1.IsHermitian) : P.1 * P.1 = 1 := by
+    (hP : P ∈ pauliGroup n) (hH : P.val.IsHermitian) : P.val * P.val = 1 := by
   obtain ⟨s, u, hs, hPu⟩ := mem_pauliGroup_isHermitian_exists_sign hP hH
   rw [hPu, smul_mul_smul_comm, pauliStringMat_mul_self]; rcases hs with rfl | rfl <;> simp
 
@@ -978,8 +977,8 @@ private lemma pauliAxisPhase_coeff_id :
 $S_P$ belongs to $\mathrm{U}(2^n)$. -/
 theorem pauliAxisPhaseMat_mem_unitaryGroup {n : ℕ}
     {P : Matrix.unitaryGroup (Fin n → Bool) ℂ}
-    (hP : P ∈ pauliGroup n) (hH : P.1.IsHermitian) :
-    pauliAxisPhaseMat P.1 ∈ Matrix.unitaryGroup (Fin n → Bool) ℂ := by
+    (hP : P ∈ pauliGroup n) (hH : P.val.IsHermitian) :
+    pauliAxisPhaseMat P.val ∈ Matrix.unitaryGroup (Fin n → Bool) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, pauliAxisPhaseMat_def,
     Matrix.conjTranspose_add, Matrix.conjTranspose_smul, Matrix.conjTranspose_one,
     Matrix.conjTranspose_smul, hH.eq, pauliAxisPhase_star_coeffs.1, pauliAxisPhase_star_coeffs.2,
@@ -989,8 +988,8 @@ theorem pauliAxisPhaseMat_mem_unitaryGroup {n : ℕ}
 /-- For any Hermitian Pauli element $P \in \hat{\mathcal{P}}_n$, $S_P^2 = P$. -/
 theorem pauliAxisPhaseMat_mul_self {n : ℕ}
     {P : Matrix.unitaryGroup (Fin n → Bool) ℂ}
-    (hP : P ∈ pauliGroup n) (hH : P.1.IsHermitian) :
-    pauliAxisPhaseMat P.1 * pauliAxisPhaseMat P.1 = P.1 := by
+    (hP : P ∈ pauliGroup n) (hH : P.val.IsHermitian) :
+    pauliAxisPhaseMat P.val * pauliAxisPhaseMat P.val = P.val := by
   rw [pauliAxisPhaseMat_def, pauli_linear_comb_mul (pauli_isHermitian_mul_self hP hH),
     pauliAxisPhase_coeff_id.2, pauliAxisPhase_coeff_id.1, zero_smul, one_smul, zero_add]
 
@@ -998,42 +997,43 @@ theorem pauliAxisPhaseMat_mul_self {n : ℕ}
 $S_P$ belongs to `cliffordGroup n`. -/
 theorem pauliAxisPhaseMat_mem_cliffordGroup {n : ℕ}
     {P : Matrix.unitaryGroup (Fin n → Bool) ℂ}
-    (hP : P ∈ pauliGroup n) (hH : P.1.IsHermitian) :
-    (⟨pauliAxisPhaseMat P.1, pauliAxisPhaseMat_mem_unitaryGroup hP hH⟩ :
+    (hP : P ∈ pauliGroup n) (hH : P.val.IsHermitian) :
+    (⟨pauliAxisPhaseMat P.val, pauliAxisPhaseMat_mem_unitaryGroup hP hH⟩ :
       Matrix.unitaryGroup (Fin n → Bool) ℂ) ∈ cliffordGroup n := by
   obtain ⟨s, u, _, hPu⟩ := mem_pauliGroup_isHermitian_exists_sign hP hH
-  have hP2 : P.1 * P.1 = 1 := pauli_isHermitian_mul_self hP hH
+  have hP2 : P.val * P.val = 1 := pauli_isHermitian_mul_self hP hH
   let SP : Matrix.unitaryGroup (Fin n → Bool) ℂ :=
-    ⟨pauliAxisPhaseMat P.1, pauliAxisPhaseMat_mem_unitaryGroup hP hH⟩
-  have hSP_inv : (SP⁻¹).1 =
+    ⟨pauliAxisPhaseMat P.val, pauliAxisPhaseMat_mem_unitaryGroup hP hH⟩
+  have hSP_inv : (SP⁻¹).val =
       ((1 - Complex.I) / 2) • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) +
-        ((1 + Complex.I) / 2) • P.1 := by
-    have h1 : (SP⁻¹).1 = SP.1ᴴ := by change star SP.1 = SP.1ᴴ; rw [Matrix.star_eq_conjTranspose]
-    rw [h1]; change (pauliAxisPhaseMat P.1)ᴴ = _
+        ((1 + Complex.I) / 2) • P.val := by
+    have h1 : (SP⁻¹).val = SP.valᴴ := by
+      change star SP.val = SP.valᴴ; rw [Matrix.star_eq_conjTranspose]
+    rw [h1]; change (pauliAxisPhaseMat P.val)ᴴ = _
     rw [pauliAxisPhaseMat_def, Matrix.conjTranspose_add, Matrix.conjTranspose_smul,
       Matrix.conjTranspose_one, Matrix.conjTranspose_smul, hH.eq, pauliAxisPhase_star_coeffs.1,
       pauliAxisPhase_star_coeffs.2]
   rw [mem_cliffordGroup_iff]; intro Q hQ; have ⟨c, v, hc, hQv⟩ := hQ
   rcases pauliStringMat_mul_comm_or_anticomm u v with hcomm | hanticomm
-  · have hPQ : P.1 * Q.1 = Q.1 * P.1 := by
+  · have hPQ : P.val * Q.val = Q.val * P.val := by
       rw [hPu, hQv, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mul, hcomm]
     have hconj : SP * Q * SP⁻¹ = Q := by
-      ext x y; change (SP.1 * Q.1 * (SP⁻¹).1) x y = Q.1 x y
-      have hcommSP : SP.1 * Q.1 = Q.1 * SP.1 := by
-        change pauliAxisPhaseMat P.1 * Q.1 = Q.1 * pauliAxisPhaseMat P.1
+      ext x y; change (SP.val * Q.val * (SP⁻¹).val) x y = Q.val x y
+      have hcommSP : SP.val * Q.val = Q.val * SP.val := by
+        change pauliAxisPhaseMat P.val * Q.val = Q.val * pauliAxisPhaseMat P.val
         rw [pauliAxisPhaseMat_def, add_mul, mul_add, Matrix.smul_mul, Matrix.mul_smul,
           Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, hPQ]
-      have hSP_unit : SP.1 * (SP⁻¹).1 = 1 := congrArg Subtype.val (mul_inv_cancel SP)
+      have hSP_unit : SP.val * (SP⁻¹).val = 1 := congrArg Subtype.val (mul_inv_cancel SP)
       rw [hcommSP, mul_assoc, hSP_unit, Matrix.mul_one]
     rw [hconj]; exact ⟨c, v, hc, hQv⟩
-  · have hPQ : P.1 * Q.1 = -(Q.1 * P.1) := by
+  · have hPQ : P.val * Q.val = -(Q.val * P.val) := by
       rw [hPu, hQv, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mul, hanticomm,
         smul_neg, smul_neg]
-    have hconj_mat : SP.1 * Q.1 * (SP⁻¹).1 = (-Complex.I) • (P * Q).1 := by
-      change pauliAxisPhaseMat P.1 * Q.1 * (SP⁻¹).1 = (-Complex.I) • (P.1 * Q.1)
-      have hQ_inv : Q.1 * (SP⁻¹).1 =
+    have hconj_mat : SP.val * Q.val * (SP⁻¹).val = (-Complex.I) • (P * Q).val := by
+      change pauliAxisPhaseMat P.val * Q.val * (SP⁻¹).val = (-Complex.I) • (P.val * Q.val)
+      have hQ_inv : Q.val * (SP⁻¹).val =
           (((1 - Complex.I) / 2) • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) +
-            (-((1 + Complex.I) / 2)) • P.1) * Q.1 := by
+            (-((1 + Complex.I) / 2)) • P.val) * Q.val := by
         rw [hSP_inv, mul_add, add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
           Matrix.one_mul, Matrix.mul_smul, Matrix.smul_mul, hPQ, smul_neg, neg_smul, neg_neg]
       rw [mul_assoc, hQ_inv, ← mul_assoc, pauliAxisPhaseMat_def, pauli_linear_comb_mul hP2]
@@ -1044,7 +1044,7 @@ theorem pauliAxisPhaseMat_mem_cliffordGroup {n : ℕ}
       rw [hc0, hcI, zero_smul, zero_add, Matrix.smul_mul]
     obtain ⟨c', w, hc', hPQw⟩ := (pauliGroup n).mul_mem hP hQ
     refine ⟨(-Complex.I) * c', w, mul_mem_pauliPhaseSet_local (by simp) hc', ?_⟩
-    change SP.1 * Q.1 * (SP⁻¹).1 = ((-Complex.I) * c') • pauliStringMat w
+    change SP.val * Q.val * (SP⁻¹).val = ((-Complex.I) * c') • pauliStringMat w
     rw [hconj_mat, hPQw, smul_smul]
 
 private lemma tGateMat_conj_pauliSingleMat_one :
@@ -1087,12 +1087,12 @@ theorem qubitEmbedMat_tGateMat_not_mem_cliffordGroup {n : ℕ} (j : Fin n) :
     ⟨qubitEmbedMat j tGateMat, qubitEmbedMat_mem_unitaryGroup j tGateMat_mem_unitaryGroup⟩
   obtain ⟨c, u, hc, hconj⟩ := conj_mem_pauliGroup_of_mem_cliffordGroup hT
     (pauliStringUnitary_mem_pauliGroup (Function.update (0 : Fin n → Fin 4) j 1))
-  have hinv : (T_j⁻¹).1 = (qubitEmbedMat j tGateMat)ᴴ := by
-    change star T_j.1 = (qubitEmbedMat j tGateMat)ᴴ; rw [Matrix.star_eq_conjTranspose]
+  have hinv : (T_j⁻¹).val = (qubitEmbedMat j tGateMat)ᴴ := by
+    change star T_j.val = (qubitEmbedMat j tGateMat)ᴴ; rw [Matrix.star_eq_conjTranspose]
   have hmat : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ •
       (pauliStringMat (Function.update (0 : Fin n → Fin 4) j 1) +
         pauliStringMat (Function.update (0 : Fin n → Fin 4) j 2)) = c • pauliStringMat u := by
-    have h1 : T_j.1 * pauliStringMat (Function.update (0 : Fin n → Fin 4) j 1) * (T_j⁻¹).1 =
+    have h1 : T_j.val * pauliStringMat (Function.update (0 : Fin n → Fin 4) j 1) * (T_j⁻¹).val =
         c • pauliStringMat u := hconj
     rw [hinv] at h1
     change qubitEmbedMat j tGateMat * pauliStringMat (Function.update 0 j 1) *
@@ -1107,21 +1107,21 @@ theorem qubitEmbedMat_tGateMat_not_mem_cliffordGroup {n : ℕ} (j : Fin n) :
       Function.update_self]
     have hp1 : (∏ k : {k : Fin n // k ≠ j},
         Function.update (fun r ↦ pauliSingleMat (Function.update (0 : Fin n → Fin 4) j 1 r)) j
-          (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (pauliSingleMat 1 + pauliSingleMat 2)) k.1
-          (x k.1) (y k.1)) =
-        ∏ k : {k : Fin n // k ≠ j}, pauliSingleMat 0 (x k.1) (y k.1) :=
+          (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (pauliSingleMat 1 + pauliSingleMat 2)) k.val
+          (x k.val) (y k.val)) =
+        ∏ k : {k : Fin n // k ≠ j}, pauliSingleMat 0 (x k.val) (y k.val) :=
       Finset.prod_congr rfl fun k _ ↦ by
-        rw [Function.update_of_ne k.2, Function.update_of_ne k.2]; rfl
+        rw [Function.update_of_ne k.property, Function.update_of_ne k.property]; rfl
     have hp2 : (∏ k : {k : Fin n // k ≠ j},
-        pauliSingleMat (Function.update (0 : Fin n → Fin 4) j 1 k.1) (x k.1) (y k.1)) =
-        ∏ k : {k : Fin n // k ≠ j}, pauliSingleMat 0 (x k.1) (y k.1) :=
-      Finset.prod_congr rfl fun k _ ↦ by rw [Function.update_of_ne k.2]; rfl
+        pauliSingleMat (Function.update (0 : Fin n → Fin 4) j 1 k.val) (x k.val) (y k.val)) =
+        ∏ k : {k : Fin n // k ≠ j}, pauliSingleMat 0 (x k.val) (y k.val) :=
+      Finset.prod_congr rfl fun k _ ↦ by rw [Function.update_of_ne k.property]; rfl
     have hp3 : (∏ k : {k : Fin n // k ≠ j},
-        pauliSingleMat (Function.update (0 : Fin n → Fin 4) j 2 k.1) (x k.1) (y k.1)) =
-        ∏ k : {k : Fin n // k ≠ j}, pauliSingleMat 0 (x k.1) (y k.1) :=
-      Finset.prod_congr rfl fun k _ ↦ by rw [Function.update_of_ne k.2]; rfl
+        pauliSingleMat (Function.update (0 : Fin n → Fin 4) j 2 k.val) (x k.val) (y k.val)) =
+        ∏ k : {k : Fin n // k ≠ j}, pauliSingleMat 0 (x k.val) (y k.val) :=
+      Finset.prod_congr rfl fun k _ ↦ by rw [Function.update_of_ne k.property]; rfl
     rw [hp1, hp2, hp3, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul]
-    generalize (∏ k : {k : Fin n // k ≠ j}, pauliSingleMat 0 (x k.1) (y k.1)) = P0; ring
+    generalize (∏ k : {k : Fin n // k ≠ j}, pauliSingleMat 0 (x k.val) (y k.val)) = P0; ring
   have htr := congrArg
     (fun M ↦ (pauliStringMat (Function.update (0 : Fin n → Fin 4) j 1) * M).trace) hmat
   have hne12 : Function.update (0 : Fin n → Fin 4) j 1 ≠ Function.update (0 : Fin n → Fin 4) j 2 :=
@@ -1161,7 +1161,7 @@ the $Z$-type Pauli subgroup $\hat{\mathcal{P}}_Z$. -/
 theorem pauliStabilizer_ketZero (n : ℕ) :
     pauliStabilizer (ketZero n) = pauliZSubgroup n := by
   ext P; rw [mem_pauliStabilizer_iff]; constructor
-  · intro hP; obtain ⟨c, u, _, hPu⟩ := P.2
+  · intro hP; obtain ⟨c, u, _, hPu⟩ := P.property
     have h0 := congrFun (congrArg WithLp.ofLp hP) (fun _ : Fin n ↦ false)
     rw [matAction_apply, Finset.sum_eq_single (fun _ : Fin n ↦ false)] at h0
     · simp only [ketZero_apply, ↓reduceIte, mul_one, hPu, Matrix.smul_apply,
@@ -1186,7 +1186,7 @@ theorem pauliStabilizer_ketZero (n : ℕ) :
       have hprod : (∏ j : Fin n, pauliSingleMat (u j) false false) = 1 :=
         Finset.prod_eq_one fun j _ ↦ by rcases hu03 j with hj | hj <;> simp [hj]
       rw [hprod, mul_one] at h0; refine ⟨z, Subtype.ext (Subtype.ext ?_)⟩
-      change P.1.1 = pauliStringMat (pauliZString z); rw [hPu, h0, one_smul, huz]
+      change P.val.val = pauliStringMat (pauliZString z); rw [hPu, h0, one_smul, huz]
     · intro y _ hy; simp [ketZero_apply, hy]
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
   · rintro ⟨z, rfl⟩; ext x; rw [matAction_apply, Finset.sum_eq_single (fun _ : Fin n ↦ false)]
@@ -1207,7 +1207,7 @@ theorem pauliStabilizer_ketZero (n : ℕ) :
 private noncomputable def pauliZSubgroupEquiv (n : ℕ) :
     (Fin n → ZMod 2) ≃ pauliZSubgroup n where
   toFun z := ⟨pauliZUnitary z, ⟨z, rfl⟩⟩
-  invFun P := Classical.choose P.2
+  invFun P := Classical.choose P.property
   left_inv z := by
     have hspec := Classical.choose_spec
       (⟨z, rfl⟩ : ∃ z' : Fin n → ZMod 2, pauliZUnitary z = pauliZUnitary z')
@@ -1216,7 +1216,7 @@ private noncomputable def pauliZSubgroupEquiv (n : ℕ) :
     have htr : (pauliStringMat (pauliZString z) * pauliStringMat (pauliZString z)).trace =
         (pauliStringMat (pauliZString z) * pauliStringMat (pauliZString z')).trace :=
       congrArg (fun M ↦ (pauliStringMat (pauliZString z) * M).trace)
-        (congrArg (fun P : pauliGroup n ↦ P.1.1) hspec)
+        (congrArg (fun P : pauliGroup n ↦ P.val.val) hspec)
     rw [trace_pauliStringMat_mul, trace_pauliStringMat_mul] at htr; simp only [↓reduceIte] at htr
     by_cases heq : pauliZString z = pauliZString z'
     · ext j; have hj : (if z j = 0 then (0 : Fin 4) else 3) = if z' j = 0 then 0 else 3 :=
@@ -1232,7 +1232,7 @@ private noncomputable def pauliZSubgroupEquiv (n : ℕ) :
       · rw [(h2 (z j)).resolve_left hz1, (h2 (z' j)).resolve_left hz2]
     · simp only [eq_false heq, ↓reduceIte, pow_eq_zero_iff', OfNat.ofNat_ne_zero, ne_eq,
         false_and] at htr
-  right_inv P := Subtype.ext (Classical.choose_spec P.2).symm
+  right_inv P := Subtype.ext (Classical.choose_spec P.property).symm
 
 /-- The Pauli stabilizer subgroup of `ketZero n` has cardinality $2^n$. -/
 theorem natCard_pauliStabilizer_ketZero (n : ℕ) :
@@ -1246,11 +1246,12 @@ theorem isStabilizerState_ketZero (n : ℕ) : IsStabilizerState (ketZero n) :=
 
 private noncomputable def piKroneckerUnitary {n : ℕ}
     (C : Fin n → Matrix.unitaryGroup Bool ℂ) : Matrix.unitaryGroup (Fin n → Bool) ℂ :=
-  ⟨piKronecker fun i ↦ (C i).1, by
+  ⟨piKronecker fun i ↦ (C i).val, by
     rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose,
       piKronecker_conjTranspose, piKronecker_mul,
-      show (fun i ↦ (C i).1 * (C i).1ᴴ) = fun _ ↦ 1 from funext fun i ↦ by
-        have hi := (C i).2; rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose] at hi
+      show (fun i ↦ (C i).val * (C i).valᴴ) = fun _ ↦ 1 from funext fun i ↦ by
+        have hi :=
+          (C i).property; rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose] at hi
         exact hi]
     exact piKronecker_one⟩
 
@@ -1265,14 +1266,14 @@ private lemma piKronecker_mem_cliffordGroup {n : ℕ} {C : Fin n → Matrix.unit
     exact Finset.prod_induction c_i (fun z ↦ z ∈ ({1, -1, Complex.I, -Complex.I} : Set ℂ))
       (fun _ _ ha hb ↦ mul_mem_pauliPhaseSet_local ha hb) (by simp) fun i _ ↦ hc_i i
   refine ⟨c * ∏ i, c_i i, v_i, mul_mem_pauliPhaseSet_local hc hprod_mem, ?_⟩
-  have hWinv : ((piKroneckerUnitary C)⁻¹).1 = piKronecker fun i ↦ (C i).1ᴴ := by
-    change star (piKroneckerUnitary C).1 = _; rw [Matrix.star_eq_conjTranspose]
+  have hWinv : ((piKroneckerUnitary C)⁻¹).val = piKronecker fun i ↦ (C i).valᴴ := by
+    change star (piKroneckerUnitary C).val = _; rw [Matrix.star_eq_conjTranspose]
     exact piKronecker_conjTranspose _
-  change (piKroneckerUnitary C).1 * P.1 * ((piKroneckerUnitary C)⁻¹).1 =
+  change (piKroneckerUnitary C).val * P.val * ((piKroneckerUnitary C)⁻¹).val =
     (c * ∏ i, c_i i) • pauliStringMat v_i
   rw [hP, hWinv, Matrix.mul_smul, Matrix.smul_mul]
-  change c • (piKronecker (fun i ↦ (C i).1) * pauliStringMat u *
-    piKronecker (fun i ↦ (C i).1ᴴ)) = _
+  change c • (piKronecker (fun i ↦ (C i).val) * pauliStringMat u *
+    piKronecker (fun i ↦ (C i).valᴴ)) = _
   rw [pauliStringMat_def u, piKronecker_mul, piKronecker_mul]
   ext x y; simp only [Matrix.smul_apply, piKronecker_apply, smul_eq_mul, pauliStringMat_def]
   simp_rw [hconj_i, Matrix.smul_apply, smul_eq_mul]; rw [Finset.prod_mul_distrib]; ring
@@ -1286,25 +1287,25 @@ theorem isStabilizerState_ketPlus (n : ℕ) : IsStabilizerState (ketPlus n) :=
 theorem IsStabilizerState.isNormalizedState {n : ℕ} {ψ : QubitSpace n}
     (hψ : IsStabilizerState ψ) : IsNormalizedState ψ := by
   obtain ⟨C, _, rfl⟩ := hψ
-  exact isNormalizedState_matAction_of_mem_unitaryGroup C.2 (isNormalizedState_ketZero n)
+  exact isNormalizedState_matAction_of_mem_unitaryGroup C.property (isNormalizedState_ketZero n)
 
 private lemma matAction_conj_ketZero_iff {n : ℕ} (C P : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
-    matAction P.1 (matAction C.1 (ketZero n)) = matAction C.1 (ketZero n) ↔
-      matAction ((C⁻¹ * P * C : Matrix.unitaryGroup (Fin n → Bool) ℂ).1) (ketZero n) =
+    matAction P.val (matAction C.val (ketZero n)) = matAction C.val (ketZero n) ↔
+      matAction ((C⁻¹ * P * C : Matrix.unitaryGroup (Fin n → Bool) ℂ).val) (ketZero n) =
         ketZero n := by
-  have hinv1 : (C⁻¹).1 * C.1 = 1 := congrArg Subtype.val (inv_mul_cancel C)
-  have hinv2 : C.1 * (C⁻¹).1 = 1 := congrArg Subtype.val (mul_inv_cancel C)
-  have hlhs : matAction P.1 (matAction C.1 (ketZero n)) =
-      matAction C.1 (matAction ((C⁻¹).1 * P.1 * C.1) (ketZero n)) := by
+  have hinv1 : (C⁻¹).val * C.val = 1 := congrArg Subtype.val (inv_mul_cancel C)
+  have hinv2 : C.val * (C⁻¹).val = 1 := congrArg Subtype.val (mul_inv_cancel C)
+  have hlhs : matAction P.val (matAction C.val (ketZero n)) =
+      matAction C.val (matAction ((C⁻¹).val * P.val * C.val) (ketZero n)) := by
     rw [← LinearMap.comp_apply, ← matAction_mul, ← LinearMap.comp_apply, ← matAction_mul,
       ← mul_assoc, ← mul_assoc, hinv2, one_mul]
-  change matAction P.1 (matAction C.1 (ketZero n)) = matAction C.1 (ketZero n) ↔
-    matAction ((C⁻¹).1 * P.1 * C.1) (ketZero n) = ketZero n
-  rw [hlhs]; refine ⟨fun h ↦ ?_, fun h ↦ congrArg (matAction C.1) h⟩
-  calc matAction ((C⁻¹).1 * P.1 * C.1) (ketZero n)
-      = matAction ((C⁻¹).1 * C.1) (matAction ((C⁻¹).1 * P.1 * C.1) (ketZero n)) := by
+  change matAction P.val (matAction C.val (ketZero n)) = matAction C.val (ketZero n) ↔
+    matAction ((C⁻¹).val * P.val * C.val) (ketZero n) = ketZero n
+  rw [hlhs]; refine ⟨fun h ↦ ?_, fun h ↦ congrArg (matAction C.val) h⟩
+  calc matAction ((C⁻¹).val * P.val * C.val) (ketZero n)
+      = matAction ((C⁻¹).val * C.val) (matAction ((C⁻¹).val * P.val * C.val) (ketZero n)) := by
         rw [hinv1, matAction_one, LinearMap.id_apply]
-    _ = matAction (C⁻¹).1 (matAction C.1 (ketZero n)) := by
+    _ = matAction (C⁻¹).val (matAction C.val (ketZero n)) := by
         rw [matAction_mul, LinearMap.comp_apply, h]
     _ = ketZero n := by rw [← LinearMap.comp_apply, ← matAction_mul, hinv1, matAction_one]; rfl
 
@@ -1312,14 +1313,15 @@ private lemma matAction_conj_ketZero_iff {n : ℕ} (C P : Matrix.unitaryGroup (F
 theorem IsStabilizerState.natCard_pauliStabilizer {n : ℕ} {ψ : QubitSpace n}
     (hψ : IsStabilizerState ψ) : Nat.card (pauliStabilizer ψ) = 2 ^ n := by
   obtain ⟨C, hC, rfl⟩ := hψ; have hCinv : C⁻¹ ∈ cliffordGroup n := (cliffordGroup n).inv_mem hC
-  let e : pauliStabilizer (matAction C.1 (ketZero n)) ≃ pauliStabilizer (ketZero n) :=
-    { toFun := fun P ↦ ⟨⟨C⁻¹ * P.1.1 * C,
-        by simpa using conj_mem_pauliGroup_of_mem_cliffordGroup hCinv P.1.2⟩,
-        (matAction_conj_ketZero_iff C P.1.1).mp P.2⟩
-      invFun := fun Q ↦ ⟨⟨C * Q.1.1 * C⁻¹, conj_mem_pauliGroup_of_mem_cliffordGroup hC Q.1.2⟩, by
+  let e : pauliStabilizer (matAction C.val (ketZero n)) ≃ pauliStabilizer (ketZero n) :=
+    { toFun := fun P ↦ ⟨⟨C⁻¹ * P.val.val * C,
+        by simpa using conj_mem_pauliGroup_of_mem_cliffordGroup hCinv P.val.property⟩,
+        (matAction_conj_ketZero_iff C P.val.val).mp P.property⟩
+      invFun := fun Q ↦
+        ⟨⟨C * Q.val.val * C⁻¹, conj_mem_pauliGroup_of_mem_cliffordGroup hC Q.val.property⟩, by
         rw [mem_pauliStabilizer_iff, matAction_conj_ketZero_iff]
-        have hconj : C⁻¹ * (C * Q.1.1 * C⁻¹) * C = Q.1.1 := by group
-        rw [hconj]; exact Q.2⟩
+        have hconj : C⁻¹ * (C * Q.val.val * C⁻¹) * C = Q.val.val := by group
+        rw [hconj]; exact Q.property⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext (by group))
       right_inv := fun _ ↦ Subtype.ext (Subtype.ext (by group)) }
   rw [Nat.card_congr e, natCard_pauliStabilizer_ketZero]
@@ -1336,12 +1338,12 @@ private lemma smul_eq_self_of_isNormalizedState {n : ℕ} {ψ : QubitSpace n}
 $s \in \{1, -1\}$ (no $\pm i$ phase appears). -/
 theorem IsNormalizedState.pauliStabilizer_mem_iff_sign {n : ℕ} {ψ : QubitSpace n}
     (hψ : IsNormalizedState ψ) {P : pauliGroup n} (hP : P ∈ pauliStabilizer ψ) :
-    ∃ (s : ℤ) (u : Fin n → Fin 4), (s = 1 ∨ s = -1) ∧ P.1.1 = (s : ℂ) • pauliStringMat u := by
-  obtain ⟨c, u, hc, hPu⟩ := P.2
+    ∃ (s : ℤ) (u : Fin n → Fin 4), (s = 1 ∨ s = -1) ∧ P.val.val = (s : ℂ) • pauliStringMat u := by
+  obtain ⟨c, u, hc, hPu⟩ := P.property
   have hP2 : P * P ∈ pauliStabilizer ψ := (pauliStabilizer ψ).mul_mem hP hP
   rw [mem_pauliStabilizer_iff] at hP2
-  have hP2_mat : (P * P).1.1 = (c ^ 2) • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) := by
-    change P.1.1 * P.1.1 = _; rw [hPu, smul_mul_smul_comm, pauliStringMat_mul_self, sq]
+  have hP2_mat : (P * P).val.val = (c ^ 2) • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) := by
+    change P.val.val * P.val.val = _; rw [hPu, smul_mul_smul_comm, pauliStringMat_mul_self, sq]
   have hact : matAction ((c ^ 2) • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ)) ψ =
       (c ^ 2) • ψ := by ext x; simp [Matrix.one_apply, mul_comm]
   rw [hP2_mat, hact] at hP2; have hc2 : c ^ 2 = 1 := smul_eq_self_of_isNormalizedState hψ hP2
@@ -1356,15 +1358,18 @@ theorem IsNormalizedState.pauliStabilizer_mem_iff_sign {n : ℕ} {ψ : QubitSpac
 theorem IsNormalizedState.isMulCommutative_pauliStabilizer {n : ℕ} {ψ : QubitSpace n}
     (hψ : IsNormalizedState ψ) : IsMulCommutative (pauliStabilizer ψ) where
   is_comm := ⟨fun P Q ↦ by
-    obtain ⟨s₁, u, _, hPu⟩ := hψ.pauliStabilizer_mem_iff_sign P.2
-    obtain ⟨s₂, v, _, hQv⟩ := hψ.pauliStabilizer_mem_iff_sign Q.2
+    obtain ⟨s₁, u, _, hPu⟩ := hψ.pauliStabilizer_mem_iff_sign P.property
+    obtain ⟨s₂, v, _, hQv⟩ := hψ.pauliStabilizer_mem_iff_sign Q.property
     rcases pauliStringMat_mul_comm_or_anticomm u v with hcomm | hanticomm
-    · ext x y; change (P.1.1.1 * Q.1.1.1) x y = (Q.1.1.1 * P.1.1.1) x y
+    · ext x y; change (P.val.val.val * Q.val.val.val) x y = (Q.val.val.val * P.val.val.val) x y
       rw [hPu, hQv, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mul, hcomm]
     · exfalso
-      have hPQ : matAction (P.1.1.1 * Q.1.1.1) ψ = ψ := (pauliStabilizer ψ).mul_mem P.2 Q.2
-      have hQP : matAction (Q.1.1.1 * P.1.1.1) ψ = ψ := (pauliStabilizer ψ).mul_mem Q.2 P.2
-      have hneg : matAction (P.1.1.1 * Q.1.1.1) ψ = -matAction (Q.1.1.1 * P.1.1.1) ψ := by
+      have hPQ : matAction (P.val.val.val * Q.val.val.val) ψ = ψ :=
+        (pauliStabilizer ψ).mul_mem P.property Q.property
+      have hQP : matAction (Q.val.val.val * P.val.val.val) ψ = ψ :=
+        (pauliStabilizer ψ).mul_mem Q.property P.property
+      have hneg : matAction (P.val.val.val * Q.val.val.val) ψ =
+        -matAction (Q.val.val.val * P.val.val.val) ψ := by
         ext x; simp only [matAction_apply, hPu, hQv, Matrix.smul_mul, Matrix.mul_smul, hanticomm,
           Matrix.smul_apply, Matrix.neg_apply, smul_eq_mul, PiLp.neg_apply,
           ← Finset.sum_neg_distrib]; refine Finset.sum_congr rfl fun y _ ↦ by ring
@@ -1375,20 +1380,20 @@ theorem IsNormalizedState.isMulCommutative_pauliStabilizer {n : ℕ} {ψ : Qubit
 
 private lemma IsNormalizedState.pauliStabilizer_trivial_center {n : ℕ} {ψ : QubitSpace n}
     (hψ : IsNormalizedState ψ) {P : pauliGroup n} (hP : P ∈ pauliStabilizer ψ)
-    (hZ : P.1 ∈ Subgroup.center (Matrix.unitaryGroup (Fin n → Bool) ℂ)) : P = 1 := by
+    (hZ : P.val ∈ Subgroup.center (Matrix.unitaryGroup (Fin n → Bool) ℂ)) : P = 1 := by
   obtain ⟨ζ, _, hζ⟩ := (mem_center_unitaryGroup_iff_norm _).mp hZ
   have hsmul : matAction (ζ • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ)) ψ = ζ • ψ := by
     ext x; simp [Matrix.one_apply, mul_comm]
   have hact : ζ • ψ = ψ := by rw [← hsmul, ← hζ]; exact hP
   have hζ1 : ζ = 1 := smul_eq_self_of_isNormalizedState hψ hact
-  ext x y; change P.1.1 x y = (1 : Matrix _ _ ℂ) x y; rw [hζ, hζ1, one_smul]
+  ext x y; change P.val.val x y = (1 : Matrix _ _ ℂ) x y; rw [hζ, hζ1, one_smul]
 
 private noncomputable instance fintypePauliStabilizer {n : ℕ} (ψ : QubitSpace n) :
     Fintype (pauliStabilizer ψ) := Fintype.ofFinite _
 
 private noncomputable def pauliStabilizerAvgMat {n : ℕ} (ψ : QubitSpace n) :
     Matrix (Fin n → Bool) (Fin n → Bool) ℂ :=
-  ((Nat.card (pauliStabilizer ψ) : ℂ)⁻¹) • ∑ P : pauliStabilizer ψ, P.1.1.1
+  ((Nat.card (pauliStabilizer ψ) : ℂ)⁻¹) • ∑ P : pauliStabilizer ψ, P.val.val.val
 
 private lemma pauliStabilizerAvgMat_mul_self {n : ℕ} {ψ : QubitSpace n} :
     pauliStabilizerAvgMat ψ * pauliStabilizerAvgMat ψ = pauliStabilizerAvgMat ψ := by
@@ -1396,11 +1401,12 @@ private lemma pauliStabilizerAvgMat_mul_self {n : ℕ} {ψ : QubitSpace n} :
     Finset.sum_mul, Finset.mul_sum]
   have hcard_ne : (Nat.card (pauliStabilizer ψ) : ℂ) ≠ 0 := by
     rw [Nat.card_eq_fintype_card, Nat.cast_ne_zero]; exact Fintype.card_ne_zero
-  have hsum : (∑ P : pauliStabilizer ψ, ∑ Q : pauliStabilizer ψ, P.1.1.1 * Q.1.1.1) =
-      (Nat.card (pauliStabilizer ψ) : ℂ) • ∑ R : pauliStabilizer ψ, R.1.1.1 := by
+  have hsum : (∑ P : pauliStabilizer ψ, ∑ Q : pauliStabilizer ψ, P.val.val.val * Q.val.val.val) =
+      (Nat.card (pauliStabilizer ψ) : ℂ) • ∑ R : pauliStabilizer ψ, R.val.val.val := by
     have hinner : ∀ P : pauliStabilizer ψ,
-        (∑ Q : pauliStabilizer ψ, P.1.1.1 * Q.1.1.1) = ∑ R : pauliStabilizer ψ, R.1.1.1 :=
-      fun P ↦ Equiv.sum_comp (Equiv.mulLeft P) fun R : pauliStabilizer ψ ↦ R.1.1.1
+        (∑ Q : pauliStabilizer ψ, P.val.val.val * Q.val.val.val) = ∑ R : pauliStabilizer ψ,
+          R.val.val.val :=
+      fun P ↦ Equiv.sum_comp (Equiv.mulLeft P) fun R : pauliStabilizer ψ ↦ R.val.val.val
     simp_rw [hinner, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card,
       ← Nat.cast_smul_eq_nsmul ℂ]
   rw [← Finset.smul_sum, Finset.sum_comm, hsum, smul_smul, smul_smul, mul_assoc,
@@ -1413,13 +1419,13 @@ private lemma trace_pauliStabilizerAvgMat {n : ℕ} {ψ : QubitSpace n} (hψ : I
   · change (Nat.card (pauliStabilizer ψ) : ℂ)⁻¹ * (1 : Matrix (Fin n → Bool) _ ℂ).trace = _
     rw [Matrix.trace_one, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin,
       Nat.cast_pow, Nat.cast_ofNat, div_eq_inv_mul]
-  · intro P _ hP1; obtain ⟨s, u, hs, hPu⟩ := hψ.pauliStabilizer_mem_iff_sign P.2
+  · intro P _ hP1; obtain ⟨s, u, hs, hPu⟩ := hψ.pauliStabilizer_mem_iff_sign P.property
     have hu0 : u ≠ 0 := fun hu0 ↦ by
-      have hZ : P.1.1 ∈ Subgroup.center (Matrix.unitaryGroup (Fin n → Bool) ℂ) := by
+      have hZ : P.val.val ∈ Subgroup.center (Matrix.unitaryGroup (Fin n → Bool) ℂ) := by
         rw [mem_center_unitaryGroup_iff_norm]; refine ⟨(s : ℂ), ?_, ?_⟩
         · rcases hs with rfl | rfl <;> simp
         · rw [hPu, hu0, pauliStringMat_zero]
-      exact hP1 (Subtype.ext (hψ.pauliStabilizer_trivial_center P.2 hZ))
+      exact hP1 (Subtype.ext (hψ.pauliStabilizer_trivial_center P.property hZ))
     rw [hPu, Matrix.trace_smul, trace_pauliStringMat, ite_eq_right_iff.mpr fun h ↦ absurd h hu0,
       smul_zero]
   · intro hmem; exact absurd (Finset.mem_univ _) hmem
@@ -1444,8 +1450,7 @@ private lemma trace_eq_finrank_range_of_mul_self {n : ℕ}
     rw [LinearMap.trace_eq_matrix_trace ℂ (EuclideanSpace.basisFun (Fin n → Bool) ℂ).toBasis]
     congr 1; ext x y; rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis]
     have hket_eq : (EuclideanSpace.basisFun (Fin n → Bool) ℂ) y = ket y := by
-      ext z; simp only [EuclideanSpace.basisFun_apply, ket_apply, PiLp.ofLp_single,
-        Pi.single_apply, eq_comm]
+      ext z; simp only [EuclideanSpace.basisFun_apply, ket_apply, eq_comm]
     have hrepr : ((EuclideanSpace.basisFun (Fin n → Bool) ℂ).toBasis.repr
         (matAction M (ket y))) x = (matAction M (ket y)).ofLp x := by
       simp [OrthonormalBasis.toBasis, EuclideanSpace.basisFun]
@@ -1457,7 +1462,7 @@ private lemma trace_eq_finrank_range_of_mul_self {n : ℕ}
         (Module.finrank ℂ (LinearMap.range f) : ℂ) := by
       have hterm : ∀ i : Fin (Module.finrank ℂ (LinearMap.range f)),
           LinearMap.toMatrix b b f (Sum.inl i) (Sum.inl i) = 1 := fun i ↦ by
-        rw [LinearMap.toMatrix_apply]; obtain ⟨x, hx⟩ := (b1 i).2
+        rw [LinearMap.toMatrix_apply]; obtain ⟨x, hx⟩ := (b1 i).property
         have hb_inl : b (Sum.inl i) = (b1 i : QubitSpace n) := by
           simp only [b, Module.Basis.map_apply, Module.Basis.prod_apply,
             Submodule.prodEquivOfIsCompl, Sum.elim_inl, Function.comp_apply]; exact add_zero _
@@ -1470,8 +1475,8 @@ private lemma trace_eq_finrank_range_of_mul_self {n : ℕ}
       have hb_inr : b (Sum.inr j) = (b2 j : QubitSpace n) := by
         simp only [b, Module.Basis.map_apply, Module.Basis.prod_apply, Submodule.prodEquivOfIsCompl,
           Sum.elim_inr, Function.comp_apply]; exact zero_add _
-      have hker : f (b (Sum.inr j)) = 0 := by rw [hb_inr]; exact (b2 j).2
-      rw [hker, map_zero, Finsupp.zero_apply]
+      have hker : f (b (Sum.inr j)) = 0 := by rw [hb_inr]; exact (b2 j).property
+      rw [hker, map_zero, zero_apply]
     change (∑ i, LinearMap.toMatrix b b f (Sum.inl i) (Sum.inl i)) +
       (∑ j, LinearMap.toMatrix b b f (Sum.inr j) (Sum.inr j)) = _
     rw [hleft, hright, add_zero]

@@ -3,6 +3,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+public import TauCeti.Geometry.Manifold.IsManifold.Interior.Boundary
 
 import Mathlib.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
@@ -25,9 +26,9 @@ spaces of `C^n` functions.
   `Diffeomorph.glueOpenDiffeomorph`,
   `Diffeomorph.IsCompatibleOpenCoverFamily.existsUnique_diffeomorph`:
   open-submanifold restriction and unique global gluing of compatible open-cover families.
-- `ModelWithCorners.interiorOpens`, `ModelWithCorners.dense_interior`,
-  `ModelWithCorners.dense_interior_euclideanHalfSpace`, `Diffeomorph.restrictInterior`,
-  `Diffeomorph.restrictInteriorHom`, `Diffeomorph.restrictInterior_injective_of_dense`,
+- `ModelWithCorners.interiorOpens`, `ModelWithCorners.dense_interior_euclideanHalfSpace`,
+  `Diffeomorph.restrictInterior`, `Diffeomorph.restrictInteriorHom`,
+  `Diffeomorph.restrictInterior_injective_of_dense`,
   `Diffeomorph.restrictInteriorHom_injective_of_dense`,
   `Diffeomorph.restrictInteriorHom_injective`,
   `Diffeomorph.restrictInteriorHom_injective_euclideanHalfSpace`:
@@ -165,23 +166,25 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 `C^n` diffeomorphism `U ≃ₘ^n⟮I, J⟯ V`. -/
 def restrictOpens (f : M ≃ₘ^n⟮I, J⟯ N) (U : Opens M) (V : Opens N)
     (hUV : f '' (U : Set M) = (V : Set N)) : U ≃ₘ^n⟮I, J⟯ V where
-  toFun x := ⟨f x.1, by change f x.1 ∈ (V : Set N); rw [← hUV]; exact mem_image_of_mem f x.2⟩
-  invFun y := ⟨f.symm y.1, by
-    rcases (hUV.symm ▸ y.2 : y.1 ∈ f '' (U : Set M)) with ⟨x, hx, hfx⟩
+  toFun x := ⟨f x.val,
+    by change f x.val ∈ (V : Set N); rw [← hUV]; exact mem_image_of_mem f x.property⟩
+  invFun y := ⟨f.symm y.val, by
+    rcases (hUV.symm ▸ y.property : y.val ∈ f '' (U : Set M)) with ⟨x, hx, hfx⟩
     exact hfx ▸ (f.symm_apply_apply x).symm ▸ hx⟩
-  left_inv x := Subtype.ext (f.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (f.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (f.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (f.apply_symm_apply y.val)
   contMDiff_toFun := by
-    exact (TauCeti.ContMDiff.subtypeVal_comp_iff V _).mp (f.contMDiff.comp contMDiff_subtype_val)
+    exact (TauCeti.ContMDiff.subtypeVal_comp_iff V _).mp (f.contMDiff.comp contMDiff_subtypeVal)
   contMDiff_invFun := by
     exact (TauCeti.ContMDiff.subtypeVal_comp_iff U _).mp
-      (f.symm.contMDiff.comp contMDiff_subtype_val)
+      (f.symm.contMDiff.comp contMDiff_subtypeVal)
 
 /-- Explicit evaluation characterization of `Diffeomorph.restrictOpens`. -/
 theorem restrictOpens_def (f : M ≃ₘ^n⟮I, J⟯ N) (U : Opens M) (V : Opens N)
     (hUV : f '' (U : Set M) = (V : Set N)) (x : U) :
     f.restrictOpens U V hUV x =
-      ⟨f x.1, by change f x.1 ∈ (V : Set N); rw [← hUV]; exact mem_image_of_mem f x.2⟩ := rfl
+      ⟨f x.val, by change f x.val ∈ (V : Set N); rw [← hUV]; exact mem_image_of_mem f x.property⟩ :=
+        rfl
 
 /-- Evaluating `f.restrictOpens U V hUV` at `x : U` agrees with `f x` in `N`. -/
 @[simp, grind =] theorem coe_restrictOpens_apply (f : M ≃ₘ^n⟮I, J⟯ N) (U : Opens M) (V : Opens N)
@@ -278,9 +281,9 @@ noncomputable def glueOpenDiffeomorph {ι : Type*} {U : ι → Opens M} {V : ι 
   let fwd : M → N := fun x ↦ e (hexU x).choose ⟨x, (hexU x).choose_spec⟩
   let bwd : N → M := fun y ↦ (e (hexV y).choose).symm ⟨y, (hexV y).choose_spec⟩
   have hfwd : ∀ i (x : U i), fwd x = e i x := fun i x ↦
-    h.apply_eq (hexU x).choose i (hexU x).choose_spec x.2
+    h.apply_eq (hexU x).choose i (hexU x).choose_spec x.property
   have hbwd : ∀ i (y : V i), bwd y = (e i).symm y := fun i y ↦
-    h.symm_apply_eq (hexV y).choose i (hexV y).choose_spec y.2
+    h.symm_apply_eq (hexV y).choose i (hexV y).choose_spec y.property
   { toFun := fwd
     invFun := bwd
     left_inv := fun x ↦ by
@@ -295,12 +298,12 @@ noncomputable def glueOpenDiffeomorph {ι : Type*} {U : ι → Opens M} {V : ι 
       refine contMDiff_of_eq_on_open_cover U hexU fun i ↦ ?_
       change ContMDiff I J n (fwd ∘ (Subtype.val : U i → M))
       rw [show fwd ∘ (Subtype.val : U i → M) = Subtype.val ∘ e i from funext (hfwd i)]
-      exact contMDiff_subtype_val.comp (e i).contMDiff
+      exact contMDiff_subtypeVal.comp (e i).contMDiff
     contMDiff_invFun := by
       refine contMDiff_of_eq_on_open_cover V hexV fun i ↦ ?_
       change ContMDiff J I n (bwd ∘ (Subtype.val : V i → N))
       rw [show bwd ∘ (Subtype.val : V i → N) = Subtype.val ∘ (e i).symm from funext (hbwd i)]
-      exact contMDiff_subtype_val.comp (e i).symm.contMDiff }
+      exact contMDiff_subtypeVal.comp (e i).symm.contMDiff }
 
 /-- Explicit evaluation characterization of `Diffeomorph.glueOpenDiffeomorph`. -/
 theorem glueOpenDiffeomorph_def {ι : Type*} {U : ι → Opens M} {V : ι → Opens N}
@@ -316,7 +319,8 @@ theorem glueOpenDiffeomorph_apply_mem {ι : Type*} {U : ι → Opens M} {V : ι 
 /-- Evaluating `glueOpenDiffeomorph h` at `x : U i` agrees with `e i x`. -/
 @[simp, grind =] theorem glueOpenDiffeomorph_apply_coe {ι : Type*} {U : ι → Opens M}
     {V : ι → Opens N} {e : ∀ i, U i ≃ₘ^n⟮I, J⟯ V i} (h : IsCompatibleOpenCoverFamily U V e)
-    (i : ι) (x : U i) : glueOpenDiffeomorph h x = e i x := glueOpenDiffeomorph_apply_mem h i x.2
+    (i : ι) (x : U i) : glueOpenDiffeomorph h x = e i x :=
+      glueOpenDiffeomorph_apply_mem h i x.property
 
 /-- Evaluating `(glueOpenDiffeomorph h).symm` on any `y ∈ V i` agrees with `(e i).symm ⟨y, hy⟩`. -/
 theorem glueOpenDiffeomorph_symm_apply_mem {ι : Type*} {U : ι → Opens M} {V : ι → Opens N}
@@ -327,7 +331,7 @@ theorem glueOpenDiffeomorph_symm_apply_mem {ι : Type*} {U : ι → Opens M} {V 
 @[simp, grind =] theorem glueOpenDiffeomorph_symm_apply_coe {ι : Type*} {U : ι → Opens M}
     {V : ι → Opens N} {e : ∀ i, U i ≃ₘ^n⟮I, J⟯ V i} (h : IsCompatibleOpenCoverFamily U V e)
     (i : ι) (y : V i) : (glueOpenDiffeomorph h).symm y = (e i).symm y :=
-  glueOpenDiffeomorph_symm_apply_mem h i y.2
+  glueOpenDiffeomorph_symm_apply_mem h i y.property
 
 /-- **Unique open-cover gluing of diffeomorphisms**: for every compatible open-cover family `e`,
 there exists a unique global `f : M ≃ₘ^n⟮I, J⟯ N` agreeing with `e i` on each piece `U i`. -/
@@ -382,41 +386,13 @@ theorem interiorOpens_def (hn : n ≠ 0) :
 @[simp, grind =] theorem mem_interiorOpens_iff {hn : n ≠ 0} {x : M} :
     x ∈ I.interiorOpens M hn ↔ x ∈ I.interior M := Iff.rfl
 
-/-- In any `C^n` (`n ≠ 0`) manifold with corners `M`, `I.interior M` is dense in `M`. -/
-theorem dense_interior (hn : n ≠ 0) : Dense (I.interior M) := fun x ↦
-  mem_closure_iff_nhds.mpr fun W hW ↦ by
-    have hmem : (extChartAt I x).symm ⁻¹' (W ∩ (extChartAt I x).source) ∩
-        (extChartAt I x).target ∈ 𝓝[range I] extChartAt I x x := by
-      refine Filter.inter_mem ?_ (extChartAt_target_mem_nhdsWithin x)
-      rw [← map_extChartAt_symm_nhdsWithin_range (I := I) x] at hW
-      have hsrc : (extChartAt I x).source ∈
-          Filter.map (extChartAt I x).symm (𝓝[range I] extChartAt I x x) := by
-        rw [map_extChartAt_symm_nhdsWithin_range (I := I) x]; exact extChartAt_source_mem_nhds x
-      exact Filter.inter_mem hW hsrc
-    have hcl : extChartAt I x x ∈ closure (interior (range I)) :=
-      I.range_subset_closure_interior (mem_range_self _)
-    obtain ⟨U, hU, hUsub⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp hmem
-    obtain ⟨z, hzU, hzInt⟩ := mem_closure_iff_nhds.mp hcl U hU
-    have hz := hUsub ⟨hzU, interior_subset hzInt⟩
-    refine ⟨(extChartAt I x).symm z, hz.1.1, ?_⟩
-    change I.IsInteriorPoint ((extChartAt I x).symm z)
-    rw [I.isInteriorPoint_iff_of_mem_atlas hn (chart_mem_atlas H x)
-      (by simpa [extChartAt_source] using hz.1.2)]
-    change extChartAt I x ((extChartAt I x).symm z) ∈ interior (extChartAt I x).target
-    rw [(extChartAt I x).right_inv hz.2]
-    have hz_tgt : I.symm z ∈ (chartAt H x).target := by
-      have h' := hz.2; rw [extChartAt_target] at h'; exact h'.1
-    have hI : I (I.symm z) = z := I.right_inv (interior_subset hzInt)
-    simpa [extChartAt, hI] using
-      (chartAt H x).mem_interior_extend_target (I := I) hz_tgt (hI.symm ▸ hzInt)
-
 end InteriorOpens
 
 /-- Specialization of `ModelWithCorners.dense_interior` to manifolds with boundary over
 `𝓡∂ (d + 1)`. -/
 theorem dense_interior_euclideanHalfSpace (d : ℕ) (M : Type*) [TopologicalSpace M]
     [ChartedSpace (EuclideanHalfSpace (d + 1)) M] {n : ℕ∞ω} [IsManifold (𝓡∂ (d + 1)) n M]
-    (hn : n ≠ 0) : Dense ((𝓡∂ (d + 1)).interior M) := (𝓡∂ (d + 1)).dense_interior M hn
+    (hn : n ≠ 0) : Dense ((𝓡∂ (d + 1)).interior M) := ModelWithCorners.dense_interior hn
 
 end ModelWithCorners
 
@@ -520,7 +496,7 @@ theorem restrictInteriorHom_injective_of_dense [IsManifold I n M] [T2Space M]
 injective. -/
 theorem restrictInteriorHom_injective [IsManifold I n M] [T2Space M] (hn : n ≠ 0) :
     Injective (restrictInteriorHom (I := I) (M := M) hn) :=
-  restrictInteriorHom_injective_of_dense hn (I.dense_interior M hn)
+  restrictInteriorHom_injective_of_dense hn (ModelWithCorners.dense_interior hn)
 
 end InteriorRestriction
 

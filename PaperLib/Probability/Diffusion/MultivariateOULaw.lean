@@ -32,7 +32,7 @@ properties under standard Lean axioms.
   `ProbabilityTheory.canonicalWienerFamilyProcess`,
   `ProbabilityTheory.canonicalWienerFamilyProcess_def`,
   `ProbabilityTheory.canonicalWienerFamilyProcess_apply`,
-  `ProbabilityTheory.isIndepBrownian_canonicalWienerFamilyProcess`: canonical product Wiener
+  `ProbabilityTheory.isBrownianVector_canonicalWienerFamilyProcess`: canonical product Wiener
   probability measure on $\iota \to C(\mathbb{R}_{\ge 0}, \mathbb{R})$ and its coordinate
   independent Brownian motion.
 * `ProbabilityTheory.multivariateOUPathMap`, `ProbabilityTheory.multivariateOUPathMap_def`,
@@ -48,9 +48,15 @@ properties under standard Lean axioms.
   `ProbabilityTheory.isFellerPathLawFamily_multivariateOUPathLaw`: canonical path-space law
   family and its Markov and Feller properties.
 * `ProbabilityTheory.hasLaw_eval_multivariateOUPathLaw`,
-  `ProbabilityTheory.IsIndepBrownian.exists_path_hasLaw_multivariateOUPathLaw`,
-  `ProbabilityTheory.IsIndepBrownian.hasLaw_multivariateOUPathwise`: finite-horizon Gaussian
+  `TauCeti.Probability.IsBrownianVector.exists_path_hasLaw_multivariateOUPathLaw`,
+  `TauCeti.Probability.IsBrownianVector.hasLaw_multivariateOUPathwise`: finite-horizon Gaussian
   marginal laws and continuous-path law transfer for arbitrary independent Brownian motions.
+
+## References
+
+* Sriram Nagaraj, *Joint Lyapunov Certificates for K-Agent Generative AI Governance: Stochastic
+  Stability, Emergent Ensemble Risk, and Zero-Knowledge Governance Attestation*,
+  arXiv:2608.09087 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,21 +110,10 @@ theorem canonicalWienerFamilyProcess_apply (ι : Type*) (i : ι) (t : ℝ≥0)
   unfold canonicalWienerFamilyProcess; rfl
 
 /-- Under `canonicalWienerFamilyMeasure ι`, the coordinate process
-`canonicalWienerFamilyProcess ι` is an independent Brownian motion. -/
-theorem isIndepBrownian_canonicalWienerFamilyProcess (ι : Type*) [Fintype ι] :
-    IsIndepBrownian (canonicalWienerFamilyProcess ι) (canonicalWienerFamilyMeasure ι) := by
-  refine ⟨⟨inferInstance, fun i ↦ ?_, ?_⟩, fun i ↦ Eventually.of_forall fun ω ↦ by
-    simp only [canonicalWienerFamilyProcess_apply]; exact (ω i).continuous⟩
-  · have hmp : MeasurePreserving (Function.eval i)
-        (canonicalWienerFamilyMeasure ι) canonicalWienerMeasure := by
-      rw [canonicalWienerFamilyMeasure_def]; exact measurePreserving_eval _ i
-    simpa only [canonicalWienerFamilyProcess_def] using
-      (⟨fun I ↦ (isPreBrownianReal_eval_canonicalWienerMeasure.hasLaw I).comp hmp.hasLaw⟩ :
-        IsPreBrownianReal (fun t ω ↦ ω i t) (canonicalWienerFamilyMeasure ι))
-  · rw [canonicalWienerFamilyMeasure_def]; simp only [canonicalWienerFamilyProcess_def]
-    exact (iIndepFun_pi fun _ ↦ aemeasurable_id).comp
-      (fun (_ : ι) (path : C(ℝ≥0, ℝ)) (t : ℝ≥0) ↦ path t)
-      (fun _ ↦ Measurable.of_eval fun t ↦ ContinuousMap.measurable_eval t)
+`canonicalWienerFamilyProcess ι` is an independent Brownian motion (`IsBrownianVector`). -/
+theorem isBrownianVector_canonicalWienerFamilyProcess (ι : Type*) [Fintype ι] :
+    IsBrownianVector (canonicalWienerFamilyProcess ι) (canonicalWienerFamilyMeasure ι) :=
+  isBrownianVector_pi fun _ ↦ isBrownianReal_eval_canonicalWienerMeasure
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -623,7 +618,7 @@ theorem hasLaw_eval_multivariateOUPathLaw (M : Matrix ι ι ℝ) (b : EuclideanS
         (Eventually.of_forall fun ω ↦ multivariateOUPathMap_zero M b σ₀ x₀ ω)
     rw [Measure.map_congr hae, Measure.map_const, measure_univ, one_smul]
   · let P := canonicalWienerFamilyMeasure ι
-    have hP := isIndepBrownian_canonicalWienerFamilyProcess ι
+    have hP := (isBrownianVector_canonicalWienerFamilyProcess ι).isPreBrownianReal
     rw [multivariateOUPathLaw_def, Measure.map_map (ContinuousMap.measurable_eval t)
         (measurable_multivariateOUPathMap M b σ₀ x₀),
       multivariateOUKernel_of_nonneg M b σ₀ t.coe_nonneg x₀]
@@ -697,34 +692,34 @@ theorem hasLaw_eval_multivariateOUPathLaw (M : Matrix ι ι ℝ) (b : EuclideanS
         measurableSet_Ioc (measure_ne_top _ _) (φ i (τ m (k + 1)))
     have hτ_mono (m : ℕ) : Monotone (τ m) := fun a b hab ↦ by dsimp only [τ]; gcongr
     have hτM (m : ℕ) : τ m (m + 1) = t := by ext; simp [τ]
-    have hstep_eq (m : ℕ) (i : ι) : (hP.1.coord i).wienerIntegralL2 t (stepLp m i) =
-        ∑ k ∈ Finset.range (m + 1), φ i (τ m (k + 1)) • ((hP.1.coord i).toL2 (τ m (k + 1)) -
-          (hP.1.coord i).toL2 (τ m k)) := by
+    have hstep_eq (m : ℕ) (i : ι) : (hP i).wienerIntegralL2 t (stepLp m i) =
+        ∑ k ∈ Finset.range (m + 1), φ i (τ m (k + 1)) • ((hP i).toL2 (τ m (k + 1)) -
+          (hP i).toL2 (τ m k)) := by
       dsimp only [stepLp]; rw [map_sum]; refine Finset.sum_congr rfl fun k hk ↦ ?_
       have hk1 : τ m (k + 1) ≤ t := by rw [← hτM m]; exact hτ_mono m (Finset.mem_range.mp hk)
-      rw [(hP.1.coord i).wienerIntegralL2_indicatorConstLp_Ioc_of_le t
+      rw [(hP i).wienerIntegralL2_indicatorConstLp_Ioc_of_le t
         (hτ_mono m (Nat.le_succ k)), min_eq_left hk1,
         min_eq_left ((hτ_mono m (Nat.le_succ k)).trans hk1)]
     have hR_ae_wiener (m : ℕ) (i : ι) : (fun ω : ι → C(ℝ≥0, ℝ) ↦ R m i (ω i)) =ᵐ[P]
-        ⇑((hP.1.coord i).wienerIntegralL2 t (stepLp m i)) := by
+        ⇑((hP i).wienerIntegralL2 t (stepLp m i)) := by
       rw [hstep_eq m i]
       have hterm : ∀ᵐ ω ∂P, ∀ k ∈ Finset.range (m + 1), (φ i (τ m (k + 1)) •
-          ((hP.1.coord i).toL2 (τ m (k + 1)) - (hP.1.coord i).toL2 (τ m k))) ω =
+          ((hP i).toL2 (τ m (k + 1)) - (hP i).toL2 (τ m k))) ω =
           φ i (τ m (k + 1)) * (ω i (τ m (k + 1)) - ω i (τ m k)) :=
         (eventually_all_finset (Finset.range (m + 1))).mpr fun k _ ↦ by
-          filter_upwards [Lp.coeFn_smul (φ i (τ m (k + 1))) ((hP.1.coord i).toL2 (τ m (k + 1)) -
-            (hP.1.coord i).toL2 (τ m k)), Lp.coeFn_sub ((hP.1.coord i).toL2 (τ m (k + 1)))
-            ((hP.1.coord i).toL2 (τ m k)), (hP.1.coord i).coeFn_toL2 (τ m (k + 1)),
-            (hP.1.coord i).coeFn_toL2 (τ m k)] with ω hsm hsb h1 h0
+          filter_upwards [Lp.coeFn_smul (φ i (τ m (k + 1))) ((hP i).toL2 (τ m (k + 1)) -
+            (hP i).toL2 (τ m k)), Lp.coeFn_sub ((hP i).toL2 (τ m (k + 1)))
+            ((hP i).toL2 (τ m k)), (hP i).coeFn_toL2 (τ m (k + 1)),
+            (hP i).coeFn_toL2 (τ m k)] with ω hsm hsb h1 h0
           simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
             canonicalWienerFamilyProcess_apply] at hsm hsb h1 h0; rw [hsm, hsb, h1, h0]
       filter_upwards [Lp.coeFn_finsetSum (s := Finset.range (m + 1)) (fun k ↦ φ i (τ m (k + 1)) •
-        ((hP.1.coord i).toL2 (τ m (k + 1)) - (hP.1.coord i).toL2 (τ m k))), hterm] with ω hs ht'
+        ((hP i).toL2 (τ m (k + 1)) - (hP i).toL2 (τ m k))), hterm] with ω hs ht'
       rw [hs, Finset.sum_apply, Finset.sum_congr rfl ht']
     have hnorm_step (m : ℕ) (i : ι) : ‖stepLp m i‖ ^ 2 = ∑ k ∈ Finset.range (m + 1),
         φ i (τ m (k + 1)) ^ 2 * ((τ m (k + 1) : ℝ) - (τ m k : ℝ)) := by
-      rw [← (hP.1.coord i).norm_wienerIntegralL2 t (stepLp m i), hstep_eq m i]
-      exact norm_wienerSum_sq (hP.1.coord i) (τ m) (hτ_mono m) (fun k ↦ φ i (τ m (k + 1))) (m + 1)
+      rw [← (hP i).norm_wienerIntegralL2 t (stepLp m i), hstep_eq m i]
+      exact norm_wienerSum_sq (hP i) (τ m) (hτ_mono m) (fun k ↦ φ i (τ m (k + 1))) (m + 1)
     have hR_tend (ω : ι → C(ℝ≥0, ℝ)) (i : ι) : Tendsto (fun m ↦ R m i (ω i)) atTop
         (𝓝 (φ i t * (ω i t - ω i 0) -
           ∫ u in (0 : ℝ)..(t : ℝ), φ' i u * (ω i u.toNNReal - ω i 0))) := by
@@ -780,7 +775,7 @@ theorem hasLaw_eval_multivariateOUPathLaw (M : Matrix ι ι ℝ) (b : EuclideanS
       rw [hind_int]
       have hfac (i : ι) : ∫ ω, Complex.exp (((σ₀ * R m i (ω i) : ℝ) : ℂ) * Complex.I) ∂P =
           Complex.exp (-(σ₀ ^ 2 * ‖stepLp m i‖ ^ 2 : ℝ) / 2) := by
-        have hlaw := ((hP.1.coord i).hasLaw_wienerIntegralL2 t (stepLp m i)).congr
+        have hlaw := ((hP i).hasLaw_wienerIntegralL2 t (stepLp m i)).congr
           (by simpa only [P] using hR_ae_wiener m i)
         have hcg : Complex.exp (-(σ₀ ^ 2 * ‖stepLp m i‖ ^ 2 : ℝ) / 2) =
             charFun (gaussianReal 0 (‖stepLp m i‖₊ ^ 2)) σ₀ := by
@@ -828,6 +823,16 @@ theorem hasLaw_eval_multivariateOUPathLaw (M : Matrix ι ι ℝ) (b : EuclideanS
         ((Complex.continuous_ofReal.continuousAt.tendsto.comp hsum_var).div_const 2))
     simp_rw [hRHS_eq] at hLHS; exact tendsto_nhds_unique hLHS hRHS
 
+end PathLawAndGaussianMarginals
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+section PathLawTransfer
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
 private def contPathModification {Ω : Type*} (W : ι → ℝ≥0 → Ω → ℝ)
     (ω : Ω) (i : ι) : C(ℝ≥0, ℝ) :=
   @dite _ (Continuous fun t ↦ W i t ω) (Classical.propDecidable _)
@@ -835,18 +840,18 @@ private def contPathModification {Ω : Type*} (W : ι → ℝ≥0 → Ω → ℝ
 
 omit [Fintype ι] [DecidableEq ι] in
 private lemma aemeasurable_contPathModification {Ω : Type*} [Finite ι] [MeasurableSpace Ω]
-    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W Q) :
+    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W Q) :
     AEMeasurable (contPathModification W) Q :=
   aemeasurable_pi_iff.mpr fun i ↦ (ContinuousMap.aemeasurable_iff_eval_of_dense dense_univ).mpr
-    fun t _ ↦ ((hW.1.coord i).aemeasurable t).congr (by
+    fun t _ ↦ ((hW.isPreBrownianReal i).aemeasurable t).congr (by
       filter_upwards [hW.ae_continuous i] with ω hω; simp [contPathModification, hω])
 
 omit [DecidableEq ι] in
 private lemma map_contPathModification_eq_canonicalWienerFamilyMeasure
     {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
-    (hW : IsIndepBrownian W Q) :
+    (hW : IsBrownianVector W Q) :
     Q.map (contPathModification W) = canonicalWienerFamilyMeasure ι := by
-  have := hW.1.isProbabilityMeasure; have hae := aemeasurable_contPathModification hW
+  have := hW.isProbabilityMeasure; have hae := aemeasurable_contPathModification hW
   have hcoord (i : ι) : Q.map (fun ω ↦ contPathModification W ω i) = canonicalWienerMeasure := by
     have hae_i : AEMeasurable (fun ω ↦ contPathModification W ω i) Q :=
       (measurable_pi_apply i).comp_aemeasurable hae
@@ -862,9 +867,9 @@ private lemma map_contPathModification_eq_canonicalWienerFamilyMeasure
     have hcongr : (fun ω ↦ ContinuousMap.evalFinset I (contPathModification W ω i)) =ᵐ[Q]
         fun ω ↦ I.restrict fun x ↦ W i x ω := by
       filter_upwards [hW.ae_continuous i] with ω hω; ext t; simp [contPathModification, hω]
-    rw [hmap_mk, Measure.map_congr hcongr, ((hW.1.coord i).hasLaw I).map_eq,
+    rw [hmap_mk, Measure.map_congr hcongr, ((hW.isPreBrownianReal i).hasLaw I).map_eq,
       ← (isPreBrownianReal_eval_canonicalWienerMeasure.hasLaw I).map_eq,
-      show (ContinuousMap.evalFinset I : C(ℝ≥0, ℝ) → I → ℝ) = fun ω x ↦ ω x.1 from
+      show (ContinuousMap.evalFinset I : C(ℝ≥0, ℝ) → I → ℝ) = fun ω x ↦ ω x.val from
         funext fun ω ↦ funext fun x ↦ ContinuousMap.evalFinset_apply I ω x]; rfl
   rw [canonicalWienerFamilyMeasure_def]; refine (Measure.pi_eq fun s hs ↦ ?_).symm
   rw [Measure.map_apply_of_aemeasurable hae (MeasurableSet.univ_pi hs)]
@@ -874,10 +879,10 @@ private lemma map_contPathModification_eq_canonicalWienerFamilyMeasure
       ((ContinuousMap.measurableSpace_eq_comap_domRestrict_of_dense (T := ℝ≥0) (E := ℝ)
         dense_univ) ▸ hs i)
   choose B hB_meas hB_pre using hB
-  let Y : ι → Ω → ↥(Set.univ : Set ℝ≥0) → ℝ := fun i ω t ↦ W i t.1 ω
-  have hY : iIndepFun Y Q := hW.1.iIndepFun.comp
-    (fun _ (f : ℝ≥0 → ℝ) (t : ↥(Set.univ : Set ℝ≥0)) ↦ f t.1)
-    (fun _ ↦ Measurable.of_eval fun t ↦ measurable_pi_apply t.1)
+  let Y : ι → Ω → ↥(Set.univ : Set ℝ≥0) → ℝ := fun i ω t ↦ W i t.val ω
+  have hY : iIndepFun Y Q := hW.iIndepFun.comp
+    (fun _ (f : ℝ≥0 → ℝ) (t : ↥(Set.univ : Set ℝ≥0)) ↦ f t.val)
+    (fun _ ↦ Measurable.of_eval fun t ↦ measurable_pi_apply t.val)
   have hmem (i : ι) : ∀ᵐ ω ∂Q, (contPathModification W ω i ∈ s i ↔ Y i ω ∈ B i) := by
     filter_upwards [hW.ae_continuous i] with ω hω
     rw [← hB_pre i, mem_preimage, show Set.univ.domRestrict (contPathModification W ω i) = Y i ω
@@ -893,7 +898,7 @@ private lemma map_contPathModification_eq_canonicalWienerFamilyMeasure
     ((measurable_pi_apply i).comp_aemeasurable hae) (hs i)).symm
 
 private lemma ae_multivariateOUPathwise_eq_pathMap {Ω : Type*} [MeasurableSpace Ω]
-    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W Q)
+    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W Q)
     (M : Matrix ι ι ℝ) (b : EuclideanSpace ℝ ι) (σ₀ : ℝ) (x₀ : EuclideanSpace ℝ ι) :
     ∀ᵐ ω ∂Q, ∀ t : ℝ≥0, multivariateOUPathwise M b σ₀ x₀ W t ω =
         multivariateOUPathMap M b σ₀ x₀ (contPathModification W ω) t := by
@@ -905,7 +910,7 @@ private lemma ae_multivariateOUPathwise_eq_pathMap {Ω : Type*} [MeasurableSpace
     fun s ↦ by ext i; simp [contPathModification, hω i]]
 
 private lemma map_contPathModification_pathMap_eq {Ω : Type*} [MeasurableSpace Ω]
-    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W Q)
+    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W Q)
     (M : Matrix ι ι ℝ) (b : EuclideanSpace ℝ ι) (σ₀ : ℝ) (x₀ : EuclideanSpace ℝ ι) :
     Q.map (fun ω ↦ multivariateOUPathMap M b σ₀ x₀ (contPathModification W ω)) =
       multivariateOUPathLaw M b σ₀ x₀ := by
@@ -922,8 +927,8 @@ private lemma map_contPathModification_pathMap_eq {Ω : Type*} [MeasurableSpace 
 independent Brownian motion `W` on `(Ω, Q)`, there exists an `AEMeasurable` continuous-path map
 `X : Ω → C(ℝ≥0, EuclideanSpace ℝ ι)` having path law `multivariateOUPathLaw M b σ₀ x₀` under `Q`
 and agreeing `Q`-almost everywhere at all times with `multivariateOUPathwise M b σ₀ x₀ W`. -/
-theorem IsIndepBrownian.exists_path_hasLaw_multivariateOUPathLaw {Ω : Type*} [MeasurableSpace Ω]
-    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W Q)
+theorem IsBrownianVector.exists_path_hasLaw_multivariateOUPathLaw {Ω : Type*} [MeasurableSpace Ω]
+    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W Q)
     (M : Matrix ι ι ℝ) (b : EuclideanSpace ℝ ι) (σ₀ : ℝ) (x₀ : EuclideanSpace ℝ ι) :
     ∃ X : Ω → C(ℝ≥0, EuclideanSpace ℝ ι),
       HasLaw X (multivariateOUPathLaw M b σ₀ x₀) Q ∧
@@ -937,8 +942,8 @@ theorem IsIndepBrownian.exists_path_hasLaw_multivariateOUPathLaw {Ω : Type*} [M
 /-- **Gaussian marginal law of pathwise OU solutions**: for any independent Brownian motion
 `W` on `(Ω, Q)`, `ω ↦ multivariateOUPathwise M b σ₀ x₀ W t ω` has distribution
 `multivariateOUKernel M b σ₀ t x₀` under `Q`. -/
-theorem IsIndepBrownian.hasLaw_multivariateOUPathwise {Ω : Type*} [MeasurableSpace Ω]
-    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W Q)
+theorem IsBrownianVector.hasLaw_multivariateOUPathwise {Ω : Type*} [MeasurableSpace Ω]
+    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W Q)
     (M : Matrix ι ι ℝ) (b : EuclideanSpace ℝ ι) (σ₀ : ℝ) (x₀ : EuclideanSpace ℝ ι)
     (t : ℝ≥0) :
     HasLaw (fun ω ↦ multivariateOUPathwise M b σ₀ x₀ W t ω)
@@ -947,6 +952,6 @@ theorem IsIndepBrownian.hasLaw_multivariateOUPathwise {Ω : Type*} [MeasurableSp
   exact ((hasLaw_eval_multivariateOUPathLaw M b σ₀ x₀ t).comp hX_law).congr
     (hX_ae.mono fun _ h ↦ h t)
 
-end PathLawAndGaussianMarginals
+end PathLawTransfer
 
-end ProbabilityTheory
+end TauCeti.Probability

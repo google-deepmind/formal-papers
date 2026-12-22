@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Basic
 This module proves the probabilistic bipartite edge-sampling lemma of
 Alon–Bucić–Sauermann–Zakharov–Zamir for star-injectively colored boundary cuts on finite graphs:
 given a set `F` of boundary edges between `U` and `V \ U` of size `#F ≥ ε d #U` with right degrees
-at most `d` on `V \ U` and an edge-to-coordinate assignment `col : Sym2 V → ι` injective on every
+at most `d` on `V \ U` and an edge-to-coordinate assignment `col: Sym2 V → ι` injective on every
 vertex star, if each coordinate event holds with probability at least `ℓ / d` under a product
 distribution `piWeight w`, then with probability at least `1 - 15 exp(-ε ℓ / 16)` there exists an
 active subset `F' ⊆ F` of size at least `(ε / 12) ℓ #U` whose right degrees on `V \ U` are at most
@@ -21,7 +21,7 @@ active subset `F' ⊆ F` of size at least `(ε / 12) ℓ #U` whose right degrees
 
 ## Source correspondence
 
-* `\label{lem:sg_bs_bipartite}`: `SimpleGraph.le_distProb_exists_unclustered_bipartite_subset`
+* `SimpleGraph.le_distProb_exists_unclustered_bipartite_subset`
   (Alon, Bucić, Sauermann, Zakharov, and Zamir, *Proc. London Math. Soc.* (3) 130 (2025), e70010,
   Lemma 4.6).
 -/

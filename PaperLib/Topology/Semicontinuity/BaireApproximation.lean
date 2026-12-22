@@ -424,7 +424,7 @@ space. -/
 theorem eq_sSup_continuousMinorantSet {g : X → ℝ} (hg : BddBelow (range g))
     (hlsc : LowerSemicontinuous g) (x : X) :
     g x = sSup ((fun φ : C(X, ℝ) ↦ φ x) '' continuousMinorantSet g) := by
-  rw [image_continuousMinorantSet_eq_neg (fun φ ↦ ContinuousMap.neg_apply φ x) g, Real.sSup_neg]
+  rw [image_continuousMinorantSet_eq_neg (fun φ ↦ neg_apply φ x) g, Real.sSup_neg]
   have h := eq_sInf_continuousMajorantSet (bddAbove_range_neg_of_bddBelow hg) hlsc.neg x
   simp only [Pi.neg_apply] at h
   linarith

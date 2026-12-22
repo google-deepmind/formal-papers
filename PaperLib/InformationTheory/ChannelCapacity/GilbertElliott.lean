@@ -78,6 +78,9 @@ window probabilities, and the joint Markov chain construction on path space (Nor
 - J. R. Yee and E. J. Weldon, Jr., *Evaluation of the performance of error-correcting codes on a
   Gilbert channel*, IEEE Transactions on Communications 43 (1995), 2316–2323.
 - J. R. Norris, *Markov Chains*, Cambridge University Press (1997).
+* Myna Vajha, Vinayak Ramkumar, Mayank Jhamtani, P. Vijay Kumar, *On the Performance Analysis of
+  Streaming Codes over the Gilbert-Elliott Channel*, arXiv:2005.06921 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -652,13 +655,13 @@ theorem stationaryProcessLaw_map_shift (ch : GilbertElliottChannel)
 forward along the erasure coordinates $(E_1, \dots, E_n)$. -/
 def erasureWindowMeasure (ch : GilbertElliottChannel) (π : ℝ) (hπ0 : 0 ≤ π) (hπ1 : π ≤ 1)
     (n : ℕ) : MeasureTheory.Measure (Fin n → Fin 2) :=
-  (ch.processLaw π hπ0 hπ1).map (fun ω (i : Fin n) ↦ (ω (i.1 + 1)).2)
+  (ch.processLaw π hπ0 hπ1).map (fun ω (i : Fin n) ↦ (ω (i.val + 1)).2)
 
 /-- Definitional unfolding of `erasureWindowMeasure`. -/
 lemma erasureWindowMeasure_def (ch : GilbertElliottChannel) (π : ℝ) (hπ0 : 0 ≤ π) (hπ1 : π ≤ 1)
     (n : ℕ) :
     ch.erasureWindowMeasure π hπ0 hπ1 n =
-      (ch.processLaw π hπ0 hπ1).map (fun ω (i : Fin n) ↦ (ω (i.1 + 1)).2) := rfl
+      (ch.processLaw π hπ0 hπ1).map (fun ω (i : Fin n) ↦ (ω (i.val + 1)).2) := rfl
 
 /-- `ch.erasureWindowMeasure π hπ0 hπ1 n` is a probability measure. -/
 instance instIsProbabilityMeasureErasureWindowMeasure (ch : GilbertElliottChannel) (π : ℝ)
@@ -883,13 +886,13 @@ theorem processLaw_real_state_erasure (ch : GilbertElliottChannel) (π : ℝ)
     (hπ0 : 0 ≤ π) (hπ1 : π ≤ 1) {n : ℕ}
     (s : Fin (n + 1) → Fin 2) (e : Fin n → Fin 2) :
     (ch.processLaw π hπ0 hπ1).real
-        {ω | (∀ i : Fin (n + 1), (ω i.1).1 = s i) ∧ (∀ i : Fin n, (ω (i.1 + 1)).2 = e i)} =
+        {ω | (∀ i : Fin (n + 1), (ω i.val).1 = s i) ∧ (∀ i : Fin n, (ω (i.val + 1)).2 = e i)} =
       ch.statePathWeight π s * ch.erasureCondWeight s e := by
-  let proj : (ℕ → Fin 2 × Fin 2) → (Fin (n + 1) → Fin 2 × Fin 2) := fun ω i ↦ ω i.1
+  let proj : (ℕ → Fin 2 × Fin 2) → (Fin (n + 1) → Fin 2 × Fin 2) := fun ω i ↦ ω i.val
   have hproj : Measurable proj := by fun_prop
   have hpre :
       {ω : ℕ → Fin 2 × Fin 2 |
-        (∀ i : Fin (n + 1), (ω i.1).1 = s i) ∧ (∀ i : Fin n, (ω (i.1 + 1)).2 = e i)} =
+        (∀ i : Fin (n + 1), (ω i.val).1 = s i) ∧ (∀ i : Fin n, (ω (i.val + 1)).2 = e i)} =
       proj ⁻¹' ((Finset.univ.image (stateErasurePath s e) : Finset _) : Set _) := by
     ext ω
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, Finset.coe_image, Finset.coe_univ,
@@ -1024,18 +1027,18 @@ erasure pattern `e : Fin n → Fin 2` under `ch.erasureWindowMeasure π hπ0 hπ
 theorem erasureWindowMeasure_singleton_toReal (ch : GilbertElliottChannel) (π : ℝ)
     (hπ0 : 0 ≤ π) (hπ1 : π ≤ 1) {n : ℕ} (e : Fin n → Fin 2) :
     ((ch.erasureWindowMeasure π hπ0 hπ1 n) {e}).toReal = ch.erasurePatternProb π e := by
-  let stateProj : (ℕ → Fin 2 × Fin 2) → (Fin (n + 1) → Fin 2) := fun ω i ↦ (ω i.1).1
-  let erasProj : (ℕ → Fin 2 × Fin 2) → (Fin n → Fin 2) := fun ω i ↦ (ω (i.1 + 1)).2
+  let stateProj : (ℕ → Fin 2 × Fin 2) → (Fin (n + 1) → Fin 2) := fun ω i ↦ (ω i.val).1
+  let erasProj : (ℕ → Fin 2 × Fin 2) → (Fin n → Fin 2) := fun ω i ↦ (ω (i.val + 1)).2
   have hpre : erasProj ⁻¹' {e} =
       ⋃ s : Fin (n + 1) → Fin 2,
-        {ω | (∀ i : Fin (n + 1), (ω i.1).1 = s i) ∧ (∀ i : Fin n, (ω (i.1 + 1)).2 = e i)} := by
+        {ω | (∀ i : Fin (n + 1), (ω i.val).1 = s i) ∧ (∀ i : Fin n, (ω (i.val + 1)).2 = e i)} := by
     ext ω
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_iUnion, Set.mem_ofPred_eq,
       funext_iff, erasProj]
-    exact ⟨fun he ↦ ⟨fun i ↦ (ω i.1).1, fun _ ↦ rfl, he⟩, fun ⟨_, _, he⟩ ↦ he⟩
+    exact ⟨fun he ↦ ⟨fun i ↦ (ω i.val).1, fun _ ↦ rfl, he⟩, fun ⟨_, _, he⟩ ↦ he⟩
   have hdisj : Pairwise (Function.onFun Disjoint fun s : Fin (n + 1) → Fin 2 ↦
       {ω : ℕ → Fin 2 × Fin 2 |
-        (∀ i : Fin (n + 1), (ω i.1).1 = s i) ∧ (∀ i : Fin n, (ω (i.1 + 1)).2 = e i)}) := by
+        (∀ i : Fin (n + 1), (ω i.val).1 = s i) ∧ (∀ i : Fin n, (ω (i.val + 1)).2 = e i)}) := by
     intro s₁ s₂ hne
     change Disjoint _ _
     rw [Set.disjoint_left]
@@ -1043,22 +1046,22 @@ theorem erasureWindowMeasure_singleton_toReal (ch : GilbertElliottChannel) (π :
     exact hne (funext fun i ↦ (h₁ i).symm.trans (h₂ i))
   have hm : ∀ s : Fin (n + 1) → Fin 2, MeasurableSet
       {ω : ℕ → Fin 2 × Fin 2 |
-        (∀ i : Fin (n + 1), (ω i.1).1 = s i) ∧ (∀ i : Fin n, (ω (i.1 + 1)).2 = e i)} := by
+        (∀ i : Fin (n + 1), (ω i.val).1 = s i) ∧ (∀ i : Fin n, (ω (i.val + 1)).2 = e i)} := by
     intro s
     have hset :
         {ω : ℕ → Fin 2 × Fin 2 |
-          (∀ i : Fin (n + 1), (ω i.1).1 = s i) ∧ (∀ i : Fin n, (ω (i.1 + 1)).2 = e i)} =
-        (⋂ i : Fin (n + 1), (fun ω : ℕ → Fin 2 × Fin 2 ↦ (ω i.1).1) ⁻¹' {s i}) ∩
-          (⋂ i : Fin n, (fun ω : ℕ → Fin 2 × Fin 2 ↦ (ω (i.1 + 1)).2) ⁻¹' {e i}) := by
+          (∀ i : Fin (n + 1), (ω i.val).1 = s i) ∧ (∀ i : Fin n, (ω (i.val + 1)).2 = e i)} =
+        (⋂ i : Fin (n + 1), (fun ω : ℕ → Fin 2 × Fin 2 ↦ (ω i.val).1) ⁻¹' {s i}) ∩
+          (⋂ i : Fin n, (fun ω : ℕ → Fin 2 × Fin 2 ↦ (ω (i.val + 1)).2) ⁻¹' {e i}) := by
       ext ω
       simp [Set.mem_iInter]
     rw [hset]
     refine MeasurableSet.inter ?_ ?_
     · exact MeasurableSet.iInter fun i ↦
-        (by fun_prop : Measurable fun ω : ℕ → Fin 2 × Fin 2 ↦ (ω i.1).1)
+        (by fun_prop : Measurable fun ω : ℕ → Fin 2 × Fin 2 ↦ (ω i.val).1)
           (measurableSet_singleton (s i))
     · exact MeasurableSet.iInter fun i ↦
-        (by fun_prop : Measurable fun ω : ℕ → Fin 2 × Fin 2 ↦ (ω (i.1 + 1)).2)
+        (by fun_prop : Measurable fun ω : ℕ → Fin 2 × Fin 2 ↦ (ω (i.val + 1)).2)
           (measurableSet_singleton (e i))
   rw [erasureWindowMeasure_def, Measure.map_apply (by fun_prop) (measurableSet_singleton e),
     hpre, measure_iUnion hdisj hm, tsum_fintype,
@@ -1066,13 +1069,13 @@ theorem erasureWindowMeasure_singleton_toReal (ch : GilbertElliottChannel) (π :
   have hsum :
       (∑ s : Fin (n + 1) → Fin 2,
         ((ch.processLaw π hπ0 hπ1)
-          {ω | (∀ i : Fin (n + 1), (ω i.1).1 = s i) ∧
-            (∀ i : Fin n, (ω (i.1 + 1)).2 = e i)}).toReal) =
+          {ω | (∀ i : Fin (n + 1), (ω i.val).1 = s i) ∧
+            (∀ i : Fin n, (ω (i.val + 1)).2 = e i)}).toReal) =
       ∑ s_last : Fin 2, ch.endpointPathWeight π e s_last := by
     change (∑ s : Fin (n + 1) → Fin 2,
       (ch.processLaw π hπ0 hπ1).real
-        {ω | (∀ i : Fin (n + 1), (ω i.1).1 = s i) ∧
-          (∀ i : Fin n, (ω (i.1 + 1)).2 = e i)}) =
+        {ω | (∀ i : Fin (n + 1), (ω i.val).1 = s i) ∧
+          (∀ i : Fin n, (ω (i.val + 1)).2 = e i)}) =
       ∑ s_last : Fin 2, ch.endpointPathWeight π e s_last
     simp_rw [ch.processLaw_real_state_erasure π hπ0 hπ1, endpointPathWeight]
     rw [Finset.sum_comm]
@@ -1134,7 +1137,7 @@ theorem stationaryErasureWindowMeasure_map_slice (ch : GilbertElliottChannel)
     (hαβ : 0 < ch.alpha + ch.beta) {n s m : ℕ} (hsm : s + m ≤ n) :
     (ch.stationaryErasureWindowMeasure hαβ n).map
         (fun e (i : Fin m) ↦
-          e ⟨s + i.1, Nat.lt_of_lt_of_le (Nat.add_lt_add_left i.2 s) hsm⟩) =
+          e ⟨s + i.val, Nat.lt_of_lt_of_le (Nat.add_lt_add_left i.isLt s) hsm⟩) =
       ch.stationaryErasureWindowMeasure hαβ m := by
   have hstat := ch.stationaryProcessLaw_map_shift hαβ s
   rw [stationaryProcessLaw_def] at hstat
@@ -1143,9 +1146,9 @@ theorem stationaryErasureWindowMeasure_map_slice (ch : GilbertElliottChannel)
     Measure.map_map (by fun_prop) (by fun_prop)]
   have hcomp :
       ((fun (e : Fin n → Fin 2) (i : Fin m) ↦
-          e ⟨s + i.1, Nat.lt_of_lt_of_le (Nat.add_lt_add_left i.2 s) hsm⟩) ∘
-          fun (ω : ℕ → Fin 2 × Fin 2) (j : Fin n) ↦ (ω (j.1 + 1)).2) =
-        (fun (ω : ℕ → Fin 2 × Fin 2) (i : Fin m) ↦ (ω (i.1 + 1)).2) ∘
+          e ⟨s + i.val, Nat.lt_of_lt_of_le (Nat.add_lt_add_left i.isLt s) hsm⟩) ∘
+          fun (ω : ℕ → Fin 2 × Fin 2) (j : Fin n) ↦ (ω (j.val + 1)).2) =
+        (fun (ω : ℕ → Fin 2 × Fin 2) (i : Fin m) ↦ (ω (i.val + 1)).2) ∘
           (fun (ω : ℕ → Fin 2 × Fin 2) (k : ℕ) ↦ ω (k + s)) := by
     funext ω i
     simp only [Function.comp_apply]

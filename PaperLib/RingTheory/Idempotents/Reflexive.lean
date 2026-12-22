@@ -80,6 +80,11 @@ and two-sided idempotent reflexive semirings and rings:
   `Matrix.not_isRightIdempotentReflexive_upperTriangularSubring_two_int`,
   `Matrix.not_isLeftIdempotentReflexive_upperTriangularSubring_two_int`,
   `Matrix.not_isIdempotentReflexive_upperTriangularSubring_two_int`.
+
+## References
+
+* Mohamed Louzari, *Skew polynomial rings over idempotent reflexive and abelian rings*,
+  arXiv:1503.03461 (2015) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -99,7 +104,7 @@ class IsReflexive (I : Ideal R) : Prop where
 /-- Unfolding characterization of `Ideal.IsReflexive`. -/
 @[grind =] theorem isReflexive_iff {I : Ideal R} :
     I.IsReflexive ↔ ∀ ⦃a b : R⦄, (∀ x : R, a * x * b ∈ I) → ∀ x : R, b * x * a ∈ I :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mul_mem_of_forall_mul_mem, fun h ↦ ⟨h⟩⟩
 
 /-- Propositional equality unfolding `Ideal.IsReflexive`. -/
 theorem isReflexive_def (I : Ideal R) :
@@ -177,7 +182,7 @@ class IsIdempotentReflexive (I : Ideal R) : Prop where
 @[grind =] theorem isIdempotentReflexive_iff {I : Ideal R} :
     I.IsIdempotentReflexive ↔
       ∀ ⦃a e : R⦄, IsIdempotentElem e → (∀ x : R, a * x * e ∈ I) → ∀ x : R, e * x * a ∈ I :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mul_mem_of_isIdempotentElem, fun h ↦ ⟨h⟩⟩
 
 /-- Propositional equality unfolding `Ideal.IsIdempotentReflexive`. -/
 theorem isIdempotentReflexive_def (I : Ideal R) :
@@ -304,7 +309,7 @@ variable {R : Type*} [Semiring R]
 /-- Unfolding characterization of `Ring.IsReflexive`. -/
 @[grind =] theorem isReflexive_iff :
     Ring.IsReflexive R ↔ ∀ ⦃a b : R⦄, (∀ x : R, a * x * b = 0) → ∀ x : R, b * x * a = 0 :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mul_eq_zero_of_forall_mul_eq_zero, fun h ↦ ⟨h⟩⟩
 
 variable (R) in
 /-- Propositional equality unfolding `Ring.IsReflexive`. -/
@@ -345,7 +350,7 @@ instance _root_.Ideal.instIsReflexiveBot [Ring.IsReflexive R] : (⊥ : Ideal R).
 @[grind =] theorem isRightIdempotentReflexive_iff :
     Ring.IsRightIdempotentReflexive R ↔
       ∀ ⦃a e : R⦄, IsIdempotentElem e → (∀ x : R, a * x * e = 0) → ∀ x : R, e * x * a = 0 :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mul_eq_zero_of_forall_mul_idempotent_eq_zero, fun h ↦ ⟨h⟩⟩
 
 variable (R) in
 /-- Propositional equality unfolding `Ring.IsRightIdempotentReflexive`. -/
@@ -386,7 +391,7 @@ instance _root_.Ideal.instIsIdempotentReflexiveBot [Ring.IsRightIdempotentReflex
 @[grind =] theorem isLeftIdempotentReflexive_iff :
     Ring.IsLeftIdempotentReflexive R ↔
       ∀ ⦃a e : R⦄, IsIdempotentElem e → (∀ x : R, e * x * a = 0) → ∀ x : R, a * x * e = 0 :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mul_idempotent_eq_zero_of_forall_mul_eq_zero, fun h ↦ ⟨h⟩⟩
 
 variable (R) in
 /-- Propositional equality unfolding `Ring.IsLeftIdempotentReflexive`. -/
@@ -1007,29 +1012,31 @@ theorem isIdempotentElem_constDiagUpperTriangularSubring_iff {n : ℕ} {R : Type
       ∃ e : R, IsIdempotentElem e ∧
         (M : Matrix (Fin n) (Fin n) R) = Matrix.diagonal fun _ : Fin n ↦ e := by
   refine ⟨fun hM ↦ ?_, fun ⟨e, he, hMeq⟩ ↦ Subtype.ext <| by
-    change M.1 * M.1 = M.1
+    change M.val * M.val = M.val
     rw [hMeq, Matrix.diagonal_mul_diagonal]; simp only [he.eq]⟩
   rcases eq_or_ne n 0 with rfl | hn
   · exact ⟨0, IsIdempotentElem.zero, Matrix.ext fun i ↦ Fin.elim0 i⟩
-  · obtain ⟨hM_up, hM_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp M.2
+  · obtain ⟨hM_up, hM_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp M.property
     let i₀ : Fin n := ⟨0, Nat.pos_of_ne_zero hn⟩
-    let e : R := M.1 i₀ i₀
-    have hMsq : M.1 * M.1 = M.1 := congrArg Subtype.val hM.eq
+    let e : R := M.val i₀ i₀
+    have hMsq : M.val * M.val = M.val := congrArg Subtype.val hM.eq
     have he : IsIdempotentElem e := by
-      change M.1 i₀ i₀ * M.1 i₀ i₀ = M.1 i₀ i₀
+      change M.val i₀ i₀ * M.val i₀ i₀ = M.val i₀ i₀
       rw [← Matrix.mul_apply_diag_of_isUpperTriangular hM_up hM_up i₀, hMsq]
     let D : Matrix (Fin n) (Fin n) R := Matrix.diagonal fun _ ↦ e
-    let N : Matrix (Fin n) (Fin n) R := M.1 - D
+    let N : Matrix (Fin n) (Fin n) R := M.val - D
     have hD : IsIdempotentElem D := by
       change Matrix.diagonal (fun _ : Fin n ↦ e) * Matrix.diagonal (fun _ ↦ e) = _
       rw [Matrix.diagonal_mul_diagonal]; simp only [he.eq]; rfl
-    have hDN_eq : D + N = M.1 := add_sub_cancel D M.1
+    have hDN_eq : D + N = M.val := add_sub_cancel D M.val
     have hN_strict : N.IsStrictlyUpperTriangular :=
       Matrix.isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag.mpr
         ⟨hM_up.sub (Matrix.blockTriangular_diagonal _), fun i ↦ by
-          change M.1 i i - Matrix.diagonal (fun _ : Fin n ↦ e) i i = 0
+          change M.val i i - Matrix.diagonal (fun _ : Fin n ↦ e) i i = 0
           rw [hM_diag i i₀, Matrix.diagonal_apply_eq, sub_self]⟩
-    have hNn : N ^ n = 0 := by simpa only [Fintype.card_fin] using hN_strict.pow_card_eq_zero
+    have hNn : N ^ n = 0 := by
+      simpa only [Fintype.card_fin] using
+        Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le (M := N) fun _ _ h ↦ hN_strict h
     have hN0 : N = 0 := eq_zero_of_isIdempotentElem_add_nilpotent hD
       (commute_diagonal_const_of_isIdempotentCentral he N)
       (hDN_eq.symm ▸ hMsq : IsIdempotentElem (D + N)) hNn
@@ -1042,11 +1049,11 @@ theorem isIdempotentElem_constDiagUpperTriangularSubring_iff_diag_zero {n : ℕ}
     {R : Type*} [Ring R] [Ring.IsIdempotentCentral R]
     {M : Matrix.constDiagUpperTriangularSubring n R} :
     IsIdempotentElem M ↔
-      IsIdempotentElem (M.1 0 0) ∧
-        (M : Matrix (Fin n) (Fin n) R) = Matrix.diagonal fun _ : Fin n ↦ M.1 0 0 := by
+      IsIdempotentElem (M.val 0 0) ∧
+        (M : Matrix (Fin n) (Fin n) R) = Matrix.diagonal fun _ : Fin n ↦ M.val 0 0 := by
   rw [isIdempotentElem_constDiagUpperTriangularSubring_iff]
-  refine ⟨fun ⟨e, he, hMeq⟩ ↦ ?_, fun ⟨he, hMeq⟩ ↦ ⟨M.1 0 0, he, hMeq⟩⟩
-  have he0 : M.1 0 0 = e := by rw [hMeq, Matrix.diagonal_apply_eq]
+  refine ⟨fun ⟨e, he, hMeq⟩ ↦ ?_, fun ⟨he, hMeq⟩ ↦ ⟨M.val 0 0, he, hMeq⟩⟩
+  have he0 : M.val 0 0 = e := by rw [hMeq, Matrix.diagonal_apply_eq]
   exact ⟨he0 ▸ he, he0 ▸ hMeq⟩
 
 /-- **Abelianity of Constant-Diagonal Upper-Triangular Matrix Subrings**: for every `n : ℕ` and
@@ -1058,9 +1065,9 @@ instance instIsIdempotentCentralConstDiagUpperTriangularSubring {n : ℕ} {R : T
   mem_center_of_isIdempotentElem {M} hM := by
     obtain ⟨e, he, hMeq⟩ := isIdempotentElem_constDiagUpperTriangularSubring_iff.mp hM
     refine Subsemiring.mem_center_iff.mpr fun X ↦ Subtype.ext ?_
-    change X.1 * M.1 = M.1 * X.1
+    change X.val * M.val = M.val * X.val
     rw [hMeq]
-    exact (commute_diagonal_const_of_isIdempotentCentral he X.1).symm.eq
+    exact (commute_diagonal_const_of_isIdempotentCentral he X.val).symm.eq
 
 /-- For `n ≠ 0` (`[NeZero n]`), `Matrix.constDiagUpperTriangularSubring n R` is abelian if and only
 if `R` is abelian. -/
@@ -1093,7 +1100,7 @@ instance instIsIdempotentCentralUpperToeplitzSubring {n : ℕ} {R : Type*} [Ring
       (n := n) (R := R))
     have hM' : IsIdempotentElem (ι M) := hM.map ι
     refine Subsemiring.mem_center_iff.mpr fun X ↦ Subtype.ext ?_
-    change (ι X * ι M).1 = (ι M * ι X).1
+    change (ι X * ι M).val = (ι M * ι X).val
     exact congrArg Subtype.val
       (Subsemiring.mem_center_iff.mp
         (Ring.IsIdempotentCentral.mem_center_of_isIdempotentElem hM') (ι X))
@@ -1126,45 +1133,45 @@ private theorem mul_three_strictlyUpper_fin_three {R : Type*} [NonUnitalNonAssoc
     suffices h0 : ∑ l : Fin 3, A i l * B l k = 0 by rw [h0, zero_mul]
     refine Finset.sum_eq_zero fun l _ ↦ ?_
     by_cases hil : i < l
-    · have hnlk : ¬ l < k := by
-        have hi := i.isLt; have hj := j.isLt
-        have h1 : i.1 < l.1 := hil; have h2 : k.1 < j.1 := hkj
-        exact fun hlk ↦ by have h3 : l.1 < k.1 := hlk; omega
-      rw [hB hnlk, mul_zero]
-    · rw [hA hil, zero_mul]
-  · rw [hC hkj, mul_zero]
+    · have hkl : k ≤ l := by
+        have hj := j.isLt
+        have h1 : i.val < l.val := hil; have h2 : k.val < j.val := hkj
+        exact Fin.le_iff_val_le_val.mpr (by omega)
+      rw [hB hkl, mul_zero]
+    · rw [hA (not_lt.mp hil), zero_mul]
+  · rw [hC (not_lt.mp hkj), mul_zero]
 
 private theorem eq_zero_of_mul_eq_zero_left_constDiag_three {R : Type*} [CommRing R] [IsDomain R]
-    {A B : Matrix.constDiagUpperTriangularSubring 3 R} (hAB : A * B = 0) (hB0 : B.1 0 0 ≠ 0) :
+    {A B : Matrix.constDiagUpperTriangularSubring 3 R} (hAB : A * B = 0) (hB0 : B.val 0 0 ≠ 0) :
     A = 0 := by
-  obtain ⟨hA_up, hA_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp A.2
-  obtain ⟨hB_up, hB_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp B.2
-  have hmul (i j : Fin 3) : ∑ k : Fin 3, A.1 i k * B.1 k j = 0 := by
+  obtain ⟨hA_up, hA_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp A.property
+  obtain ⟨hB_up, hB_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp B.property
+  have hmul (i j : Fin 3) : ∑ k : Fin 3, A.val i k * B.val k j = 0 := by
     simpa only [Subring.coe_mul, Subring.coe_zero, Matrix.mul_apply, Matrix.zero_apply] using
       congrFun (congrFun (congrArg Subtype.val hAB) i) j
-  have hB11 : B.1 1 1 = B.1 0 0 := hB_diag 1 0
-  have hB22 : B.1 2 2 = B.1 0 0 := hB_diag 2 0
-  have hB10 : B.1 1 0 = 0 := hB_up (by decide : (0 : Fin 3) < 1)
-  have hB20 : B.1 2 0 = 0 := hB_up (by decide : (0 : Fin 3) < 2)
-  have hB21 : B.1 2 1 = 0 := hB_up (by decide : (1 : Fin 3) < 2)
-  have hA10 : A.1 1 0 = 0 := hA_up (by decide : (0 : Fin 3) < 1)
-  have hA20 : A.1 2 0 = 0 := hA_up (by decide : (0 : Fin 3) < 2)
-  have hA21 : A.1 2 1 = 0 := hA_up (by decide : (1 : Fin 3) < 2)
-  have hA00 : A.1 0 0 = 0 := by
+  have hB11 : B.val 1 1 = B.val 0 0 := hB_diag 1 0
+  have hB22 : B.val 2 2 = B.val 0 0 := hB_diag 2 0
+  have hB10 : B.val 1 0 = 0 := hB_up (by decide : (0 : Fin 3) < 1)
+  have hB20 : B.val 2 0 = 0 := hB_up (by decide : (0 : Fin 3) < 2)
+  have hB21 : B.val 2 1 = 0 := hB_up (by decide : (1 : Fin 3) < 2)
+  have hA10 : A.val 1 0 = 0 := hA_up (by decide : (0 : Fin 3) < 1)
+  have hA20 : A.val 2 0 = 0 := hA_up (by decide : (0 : Fin 3) < 2)
+  have hA21 : A.val 2 1 = 0 := hA_up (by decide : (1 : Fin 3) < 2)
+  have hA00 : A.val 0 0 = 0 := by
     have h00 := hmul 0 0
     rw [Fin.sum_univ_three, hB10, hB20, mul_zero, mul_zero, add_zero, add_zero] at h00
     exact (mul_eq_zero.mp h00).resolve_right hB0
-  have hA11 : A.1 1 1 = 0 := (hA_diag 1 0).trans hA00
-  have hA22 : A.1 2 2 = 0 := (hA_diag 2 0).trans hA00
-  have hA01 : A.1 0 1 = 0 := by
+  have hA11 : A.val 1 1 = 0 := (hA_diag 1 0).trans hA00
+  have hA22 : A.val 2 2 = 0 := (hA_diag 2 0).trans hA00
+  have hA01 : A.val 0 1 = 0 := by
     have h01 := hmul 0 1
     rw [Fin.sum_univ_three, hA00, zero_mul, zero_add, hB21, mul_zero, add_zero, hB11] at h01
     exact (mul_eq_zero.mp h01).resolve_right hB0
-  have hA12 : A.1 1 2 = 0 := by
+  have hA12 : A.val 1 2 = 0 := by
     have h12 := hmul 1 2
     rw [Fin.sum_univ_three, hA10, hA11, zero_mul, zero_mul, add_zero, zero_add, hB22] at h12
     exact (mul_eq_zero.mp h12).resolve_right hB0
-  have hA02 : A.1 0 2 = 0 := by
+  have hA02 : A.val 0 2 = 0 := by
     have h02 := hmul 0 2
     rw [Fin.sum_univ_three, hA00, hA01, zero_mul, zero_mul, add_zero, zero_add, hB22] at h02
     exact (mul_eq_zero.mp h02).resolve_right hB0
@@ -1172,34 +1179,34 @@ private theorem eq_zero_of_mul_eq_zero_left_constDiag_three {R : Type*} [CommRin
   fin_cases i <;> fin_cases j <;> simp [hA00, hA01, hA02, hA10, hA11, hA12, hA20, hA21, hA22]
 
 private theorem eq_zero_of_mul_eq_zero_right_constDiag_three {R : Type*} [CommRing R] [IsDomain R]
-    {A B : Matrix.constDiagUpperTriangularSubring 3 R} (hAB : A * B = 0) (hA0 : A.1 0 0 ≠ 0) :
+    {A B : Matrix.constDiagUpperTriangularSubring 3 R} (hAB : A * B = 0) (hA0 : A.val 0 0 ≠ 0) :
     B = 0 := by
-  obtain ⟨hA_up, hA_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp A.2
-  obtain ⟨hB_up, hB_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp B.2
-  have hmul (i j : Fin 3) : ∑ k : Fin 3, A.1 i k * B.1 k j = 0 := by
+  obtain ⟨hA_up, hA_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp A.property
+  obtain ⟨hB_up, hB_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp B.property
+  have hmul (i j : Fin 3) : ∑ k : Fin 3, A.val i k * B.val k j = 0 := by
     simpa only [Subring.coe_mul, Subring.coe_zero, Matrix.mul_apply, Matrix.zero_apply] using
       congrFun (congrFun (congrArg Subtype.val hAB) i) j
-  have hA11 : A.1 1 1 = A.1 0 0 := hA_diag 1 0
-  have hA22 : A.1 2 2 = A.1 0 0 := hA_diag 2 0
-  have hB10 : B.1 1 0 = 0 := hB_up (by decide : (0 : Fin 3) < 1)
-  have hB20 : B.1 2 0 = 0 := hB_up (by decide : (0 : Fin 3) < 2)
-  have hB21 : B.1 2 1 = 0 := hB_up (by decide : (1 : Fin 3) < 2)
-  have hA10 : A.1 1 0 = 0 := hA_up (by decide : (0 : Fin 3) < 1)
-  have hB00 : B.1 0 0 = 0 := by
+  have hA11 : A.val 1 1 = A.val 0 0 := hA_diag 1 0
+  have hA22 : A.val 2 2 = A.val 0 0 := hA_diag 2 0
+  have hB10 : B.val 1 0 = 0 := hB_up (by decide : (0 : Fin 3) < 1)
+  have hB20 : B.val 2 0 = 0 := hB_up (by decide : (0 : Fin 3) < 2)
+  have hB21 : B.val 2 1 = 0 := hB_up (by decide : (1 : Fin 3) < 2)
+  have hA10 : A.val 1 0 = 0 := hA_up (by decide : (0 : Fin 3) < 1)
+  have hB00 : B.val 0 0 = 0 := by
     have h00 := hmul 0 0
     rw [Fin.sum_univ_three, hB10, hB20, mul_zero, mul_zero, add_zero, add_zero] at h00
     exact (mul_eq_zero.mp h00).resolve_left hA0
-  have hB11 : B.1 1 1 = 0 := (hB_diag 1 0).trans hB00
-  have hB22 : B.1 2 2 = 0 := (hB_diag 2 0).trans hB00
-  have hB01 : B.1 0 1 = 0 := by
+  have hB11 : B.val 1 1 = 0 := (hB_diag 1 0).trans hB00
+  have hB22 : B.val 2 2 = 0 := (hB_diag 2 0).trans hB00
+  have hB01 : B.val 0 1 = 0 := by
     have h01 := hmul 0 1
     rw [Fin.sum_univ_three, hB11, hB21, mul_zero, mul_zero, add_zero, add_zero] at h01
     exact (mul_eq_zero.mp h01).resolve_left hA0
-  have hB12 : B.1 1 2 = 0 := by
+  have hB12 : B.val 1 2 = 0 := by
     have h12 := hmul 1 2
     rw [Fin.sum_univ_three, hA10, zero_mul, zero_add, hB22, mul_zero, add_zero, hA11] at h12
     exact (mul_eq_zero.mp h12).resolve_left hA0
-  have hB02 : B.1 0 2 = 0 := by
+  have hB02 : B.val 0 2 = 0 := by
     have h02 := hmul 0 2
     rw [Fin.sum_univ_three, hB12, hB22, mul_zero, mul_zero, add_zero, add_zero] at h02
     exact (mul_eq_zero.mp h02).resolve_left hA0
@@ -1211,34 +1218,34 @@ private theorem eq_zero_of_mul_eq_zero_right_constDiag_three {R : Type*} [CommRi
 theorem isSemicommutative_constDiagUpperTriangularSubring_three {R : Type*} [CommRing R]
     [IsDomain R] : Ring.IsSemicommutative (Matrix.constDiagUpperTriangularSubring 3 R) where
   mul_zero_insert {A B} hAB X := by
-    by_cases hB0 : B.1 0 0 ≠ 0
+    by_cases hB0 : B.val 0 0 ≠ 0
     · rw [eq_zero_of_mul_eq_zero_left_constDiag_three hAB hB0, zero_mul, zero_mul]
     · push Not at hB0
-      by_cases hA0 : A.1 0 0 ≠ 0
+      by_cases hA0 : A.val 0 0 ≠ 0
       · rw [eq_zero_of_mul_eq_zero_right_constDiag_three hAB hA0, mul_zero]
       · push Not at hA0
-        obtain ⟨hA_up, hA_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp A.2
-        obtain ⟨hB_up, hB_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp B.2
-        obtain ⟨hX_up, hX_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp X.2
-        have hAstr : A.1.IsStrictlyUpperTriangular :=
+        obtain ⟨hA_up, hA_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp A.property
+        obtain ⟨hB_up, hB_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp B.property
+        obtain ⟨hX_up, hX_diag⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp X.property
+        have hAstr : A.val.IsStrictlyUpperTriangular :=
           Matrix.isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag.mpr
             ⟨hA_up, fun i ↦ (hA_diag i 0).trans hA0⟩
-        have hBstr : B.1.IsStrictlyUpperTriangular :=
+        have hBstr : B.val.IsStrictlyUpperTriangular :=
           Matrix.isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag.mpr
             ⟨hB_up, fun i ↦ (hB_diag i 0).trans hB0⟩
-        let D : Matrix (Fin 3) (Fin 3) R := Matrix.diagonal fun _ ↦ X.1 0 0
-        let S : Matrix (Fin 3) (Fin 3) R := X.1 - D
+        let D : Matrix (Fin 3) (Fin 3) R := Matrix.diagonal fun _ ↦ X.val 0 0
+        let S : Matrix (Fin 3) (Fin 3) R := X.val - D
         have hSstr : S.IsStrictlyUpperTriangular :=
           Matrix.isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag.mpr
             ⟨hX_up.sub (Matrix.blockTriangular_diagonal _), fun i ↦ by
-              change X.1 i i - Matrix.diagonal (fun _ : Fin 3 ↦ X.1 0 0) i i = 0
+              change X.val i i - Matrix.diagonal (fun _ : Fin 3 ↦ X.val 0 0) i i = 0
               rw [hX_diag i 0, Matrix.diagonal_apply_eq, sub_self]⟩
-        have hAB_val : A.1 * B.1 = 0 := congrArg Subtype.val hAB
-        have hAD : A.1 * D = X.1 0 0 • A.1 := by
+        have hAB_val : A.val * B.val = 0 := congrArg Subtype.val hAB
+        have hAD : A.val * D = X.val 0 0 • A.val := by
           ext i j; rw [Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul, mul_comm]
         refine Subtype.ext ?_
-        change A.1 * X.1 * B.1 = 0
-        rw [← add_sub_cancel D X.1, mul_add, add_mul, hAD, smul_mul_assoc, hAB_val, smul_zero,
+        change A.val * X.val * B.val = 0
+        rw [← add_sub_cancel D X.val, mul_add, add_mul, hAD, smul_mul_assoc, hAB_val, smul_zero,
           zero_add, mul_three_strictlyUpper_fin_three hAstr hSstr hBstr]
 
 /-- **Kim's Non-Reflexive Constant-Diagonal Witness** (Kim, 2005, Example 5):
@@ -1255,13 +1262,13 @@ theorem not_isReflexive_constDiagUpperTriangularSubring_three_int :
       Matrix.single_mem_constDiagUpperTriangularSubring (by decide : (0 : Fin 3) < 1) 1⟩
   have hAXB : ∀ X : Matrix.constDiagUpperTriangularSubring 3 ℤ, A * X * B = 0 := fun X ↦
     Subtype.ext <| by
-      obtain ⟨hX_up, _⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp X.2
-      change Matrix.single (1 : Fin 3) (2 : Fin 3) (1 : ℤ) * X.1 *
+      obtain ⟨hX_up, _⟩ := Matrix.mem_constDiagUpperTriangularSubring.mp X.property
+      change Matrix.single (1 : Fin 3) (2 : Fin 3) (1 : ℤ) * X.val *
         Matrix.single (0 : Fin 3) (1 : Fin 3) 1 = 0
       rw [single_one_mul_mul_single_one, hX_up (by decide : (0 : Fin 3) < 2)]
       ext i j; simp
   have hBA := hrefl.mul_eq_zero hAXB
-  have h02 : (B * A).1 0 2 = 1 := by
+  have h02 : (B * A).val 0 2 = 1 := by
     simp only [Subring.coe_mul, B, A, Matrix.single_mul_single_same, mul_one,
       Matrix.single_apply_same]
   exact one_ne_zero (α := ℤ) (h02.symm.trans (by rw [hBA]; rfl))
@@ -1320,13 +1327,13 @@ theorem not_isRightIdempotentReflexive_upperTriangularSubring_two_int :
     rw [Matrix.single_mul_single_same, mul_one]
   have h0 : ∀ X : Matrix.upperTriangularSubring (Fin 2) ℤ, E₀₁ * X * E₀₀ = 0 := fun X ↦
     Subtype.ext <| by
-      have hX_up := Matrix.mem_upperTriangularSubring.mp X.2
-      change Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : ℤ) * X.1 *
+      have hX_up := Matrix.mem_upperTriangularSubring.mp X.property
+      change Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : ℤ) * X.val *
         Matrix.single (0 : Fin 2) (0 : Fin 2) 1 = 0
       rw [single_one_mul_mul_single_one, hX_up (by decide : (0 : Fin 2) < 1)]
       ext i j; simp
   have hmul := hr.mul_eq_zero hE₀₀ h0
-  have h01 : (E₀₀ * E₀₁).1 0 1 = 1 := by
+  have h01 : (E₀₀ * E₀₁).val 0 1 = 1 := by
     simp only [Subring.coe_mul, E₀₀, E₀₁, Matrix.single_mul_single_same, mul_one,
       Matrix.single_apply_same]
   exact one_ne_zero (α := ℤ) (h01.symm.trans (by rw [hmul]; rfl))
@@ -1347,13 +1354,13 @@ theorem not_isLeftIdempotentReflexive_upperTriangularSubring_two_int :
     rw [Matrix.single_mul_single_same, mul_one]
   have h0 : ∀ X : Matrix.upperTriangularSubring (Fin 2) ℤ, E₁₁ * X * E₀₁ = 0 := fun X ↦
     Subtype.ext <| by
-      have hX_up := Matrix.mem_upperTriangularSubring.mp X.2
-      change Matrix.single (1 : Fin 2) (1 : Fin 2) (1 : ℤ) * X.1 *
+      have hX_up := Matrix.mem_upperTriangularSubring.mp X.property
+      change Matrix.single (1 : Fin 2) (1 : Fin 2) (1 : ℤ) * X.val *
         Matrix.single (0 : Fin 2) (1 : Fin 2) 1 = 0
       rw [single_one_mul_mul_single_one, hX_up (by decide : (0 : Fin 2) < 1)]
       ext i j; simp
   have hmul := hl.mul_idempotent_eq_zero hE₁₁ h0
-  have h01 : (E₀₁ * E₁₁).1 0 1 = 1 := by
+  have h01 : (E₀₁ * E₁₁).val 0 1 = 1 := by
     simp only [Subring.coe_mul, E₀₁, E₁₁, Matrix.single_mul_single_same, mul_one,
       Matrix.single_apply_same]
   exact one_ne_zero (α := ℤ) (h01.symm.trans (by rw [hmul]; rfl))

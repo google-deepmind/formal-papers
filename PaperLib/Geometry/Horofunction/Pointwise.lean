@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Normed.Module.Dual
 
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Module.WeakDual
+import Mathlib.Topology.MetricSpace.PiNat
 
 /-!
 # Pointwise Metric Functionals, Subinvariance, and Busemann Rays
@@ -16,7 +17,8 @@ based at $o \in X$:
    `Metric.metricFunctional o w x = dist x w - dist o w` in `X → ℝ`, the full metric functional
    space `Metric.MetricFunctionalSpace o` and subset closure
    `Metric.subsetMetricFunctionalSpace o S`, $1$-Lipschitz and pointwise bounds, Tychonoff
-   compactness, closure invariance, restriction to subspaces containing the basepoint
+   compactness, metrizability and sequential compactness on separable spaces, closure invariance,
+   restriction to subspaces containing the basepoint
    (`Metric.restrict_subsetMetricFunctionalSpace_mem`), and the canonical homeomorphism
    `Metric.horofunctionCompactificationHomeomorph` between `Metric.HorofunctionCompactification o`
    and `Metric.MetricFunctionalSpace o`.
@@ -50,11 +52,18 @@ based at $o \in X$:
   `Metric.apply_base_of_mem_metricFunctionalSpace`,
   `Metric.abs_apply_le_of_mem_metricFunctionalSpace`,
   `Metric.isClosed_metricFunctionalSpace`, `Metric.isCompact_metricFunctionalSpace`,
+  `Metric.instCompactSpaceMetricFunctionalSpace`,
+  `Metric.closure_range_metricFunctional_eq_range_of_isCompact`,
+  `Metric.metrizableSpace_metricFunctionalSpace`, `Metric.isSeqCompact_metricFunctionalSpace`,
+  `Metric.exists_subseq_tendsto_metricFunctional`,
   `Metric.isClosed_subsetMetricFunctionalSpace`, `Metric.isCompact_subsetMetricFunctionalSpace`,
   `Metric.subsetMetricFunctionalSpace_mono`, `Metric.subsetMetricFunctionalSpace_closure`,
   `Metric.restrict_subsetMetricFunctionalSpace_mem`,
   `Metric.exists_mem_subsetMetricFunctionalSpace_restrict_eq`,
-  `Metric.horofunctionCompactificationHomeomorph`.
+  `Metric.coe_mem_metricFunctionalSpace`,
+  `Metric.mem_horofunctionCompactification_of_mem_metricFunctionalSpace`,
+  `Metric.mem_metricFunctionalSpace_iff_mem_horofunctionCompactification`,
+  `Metric.horofunctionCompactificationHomeomorph`, `Metric.busemannRay_mem_metricFunctionalSpace`.
 - `Metric.IsSubinvariant`, `Metric.isSubinvariant_def`, `Metric.isSubinvariant_iff`,
   `Metric.isFixedPt_of_isSubinvariant_metricFunctional`,
   `Metric.isSubinvariant_metricFunctional_of_isFixedPt`,
@@ -73,9 +82,14 @@ based at $o \in X$:
   `Metric.normedBusemannRay_eq_busemannRay`,
   `Metric.normedBusemannRay_mem_subsetMetricFunctionalSpace`,
   `Metric.normedBusemannRay_smul_self`.
+
+## References
+
+* Armando W. Gutiérrez, Olavi Nevanlinna, *Subinvariant metric functionals for nonexpansive
+  mappings*, arXiv:2407.04234 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function Set Topology
 
@@ -89,7 +103,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 
 /-- The internal metric functional based at $o \in X$ associated to $w \in X$, sending
 $x \in X$ to $d(x, w) - d(o, w)$ in the pointwise function space $X \to \mathbb{R}$. -/
-def metricFunctional (o w : X) : X → ℝ := fun x ↦ dist x w - dist o w
+@[expose] def metricFunctional (o w : X) : X → ℝ := fun x ↦ dist x w - dist o w
 
 /-- Definitional unfolding of `Metric.metricFunctional`. -/
 theorem metricFunctional_def (o w : X) :
@@ -126,7 +140,7 @@ topology of pointwise convergence. -/
 /-- The *metric functional space* of $(X, d)$ based at $o \in X$: the closure of
 `Set.range (metricFunctional o)` in $X \to \mathbb{R}$ equipped with the topology of pointwise
 convergence. -/
-def MetricFunctionalSpace (o : X) : Set (X → ℝ) :=
+@[expose] def MetricFunctionalSpace (o : X) : Set (X → ℝ) :=
   closure (Set.range (metricFunctional o))
 
 /-- Definitional unfolding of `Metric.MetricFunctionalSpace`. -/
@@ -140,7 +154,7 @@ theorem metricFunctionalSpace_def (o : X) :
 /-- The closure in $X \to \mathbb{R}$ of the internal metric functionals
 $\{\mathbf{h}_w \mid w \in S\}$ associated to a subset $S \subseteq X$ with respect to
 basepoint $o \in X$. -/
-def subsetMetricFunctionalSpace (o : X) (S : Set X) : Set (X → ℝ) :=
+@[expose] def subsetMetricFunctionalSpace (o : X) (S : Set X) : Set (X → ℝ) :=
   closure (metricFunctional o '' S)
 
 /-- Definitional unfolding of `Metric.subsetMetricFunctionalSpace`. -/
@@ -211,6 +225,58 @@ theorem isCompact_metricFunctionalSpace (o : X) : IsCompact (MetricFunctionalSpa
     exact abs_le.mp (abs_apply_le_of_mem_metricFunctionalSpace hh x)
   exact hbox_compact.of_isClosed_subset (isClosed_metricFunctionalSpace o) hsub
 
+/-- `MetricFunctionalSpace o` is compact in any pseudometric space $X$. -/
+instance instCompactSpaceMetricFunctionalSpace (o : X) :
+    CompactSpace (MetricFunctionalSpace o) :=
+  isCompact_iff_compactSpace.mp (isCompact_metricFunctionalSpace o)
+
+/-- When $X$ is compact, `Set.range (metricFunctional o)` is already closed in $X \to \mathbb{R}$,
+hence equals `MetricFunctionalSpace o`. -/
+theorem closure_range_metricFunctional_eq_range_of_isCompact [CompactSpace X] (o : X) :
+    closure (Set.range (metricFunctional o)) = Set.range (metricFunctional o) :=
+  (isCompact_range (continuous_metricFunctional o)).isClosed.closure_eq
+
+/-- In a separable pseudometric space $X$, `MetricFunctionalSpace o` is metrizable. -/
+theorem metrizableSpace_metricFunctionalSpace [TopologicalSpace.SeparableSpace X] (o : X) :
+    TopologicalSpace.MetrizableSpace (MetricFunctionalSpace o) := by
+  have : Nonempty X := ⟨o⟩
+  let d : ℕ → X := TopologicalSpace.denseSeq X
+  refine Metric.PiNatEmbed.TopologicalSpace.MetrizableSpace.of_countable_separating
+    (fun n (η : MetricFunctionalSpace o) ↦ η.val (d n))
+    (fun n ↦ (continuous_apply (d n)).comp continuous_subtypeVal) ?_
+  intro η₁ η₂ hne
+  by_contra! h
+  apply hne
+  apply Subtype.ext
+  have h1 : Continuous η₁.val :=
+      (lipschitzWith_one_of_mem_metricFunctionalSpace η₁.property).continuous
+  have h2 : Continuous η₂.val :=
+      (lipschitzWith_one_of_mem_metricFunctionalSpace η₂.property).continuous
+  exact h1.ext_on (TopologicalSpace.denseRange_denseSeq X) h2
+    (Set.eqOn_range.mpr (funext h))
+
+/-- In a separable pseudometric space $X$, `MetricFunctionalSpace o` is sequentially compact in
+$X \to \mathbb{R}$. -/
+theorem isSeqCompact_metricFunctionalSpace [TopologicalSpace.SeparableSpace X] (o : X) :
+    IsSeqCompact (MetricFunctionalSpace o) := by
+  have hmet : TopologicalSpace.MetrizableSpace (MetricFunctionalSpace o) :=
+    metrizableSpace_metricFunctionalSpace o
+  have hseq : SeqContinuous (fun η : MetricFunctionalSpace o ↦ (η : X → ℝ)) :=
+    continuous_iff_seqContinuous.mp continuous_subtypeVal
+  rw [← Subtype.range_coe (s := MetricFunctionalSpace o)]
+  exact IsSeqCompact.range hseq
+
+/-- Every sequence in a separable pseudometric space admits a subsequence whose internal metric
+functionals converge pointwise to an element of `MetricFunctionalSpace o`. -/
+theorem exists_subseq_tendsto_metricFunctional [TopologicalSpace.SeparableSpace X] (o : X)
+    (w : ℕ → X) :
+    ∃ f ∈ MetricFunctionalSpace o, ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ∀ x : X, Tendsto (fun n ↦ metricFunctional o (w (φ n)) x) atTop (𝓝 (f x)) := by
+  obtain ⟨f, hf, φ, hφ, hlim⟩ :=
+    (isSeqCompact_metricFunctionalSpace o).subseq_of_frequently_in
+      (Eventually.frequently (Eventually.of_forall fun n ↦ subset_closure ⟨w n, rfl⟩))
+  exact ⟨f, hf, φ, hφ, fun x ↦ tendsto_pi_nhds.mp hlim x⟩
+
 /-- `subsetMetricFunctionalSpace o S` is closed in $X \to \mathbb{R}$. -/
 theorem isClosed_subsetMetricFunctionalSpace (o : X) (S : Set X) :
     IsClosed (subsetMetricFunctionalSpace o S) :=
@@ -239,10 +305,10 @@ theorem subsetMetricFunctionalSpace_mono (o : X) {S T : Set X} (hST : S ⊆ T) :
 element of `MetricFunctionalSpace (⟨o, ho⟩ : S)`. -/
 theorem restrict_subsetMetricFunctionalSpace_mem {o : X} {S : Set X} (ho : o ∈ S)
     {h : X → ℝ} (hh : h ∈ subsetMetricFunctionalSpace o S) :
-    (fun x : S ↦ h x.1) ∈ MetricFunctionalSpace (⟨o, ho⟩ : S) := by
-  have hcont : Continuous (fun (f : X → ℝ) (x : S) ↦ f x.1) :=
-    continuous_pi fun x ↦ continuous_apply x.1
-  have himg : (fun (f : X → ℝ) (x : S) ↦ f x.1) '' (metricFunctional o '' S) ⊆
+    (fun x : S ↦ h x.val) ∈ MetricFunctionalSpace (⟨o, ho⟩ : S) := by
+  have hcont : Continuous (fun (f : X → ℝ) (x : S) ↦ f x.val) :=
+    continuous_pi fun x ↦ continuous_apply x.val
+  have himg : (fun (f : X → ℝ) (x : S) ↦ f x.val) '' (metricFunctional o '' S) ⊆
       Set.range (metricFunctional (⟨o, ho⟩ : S)) := by
     rintro _ ⟨_, ⟨w, hw, rfl⟩, rfl⟩
     exact ⟨⟨w, hw⟩, rfl⟩
@@ -254,15 +320,16 @@ $h_0 \in \mathrm{MetricFunctionalSpace}\ (o : S)$ extends to an ambient function
 $h \in \mathrm{subsetMetricFunctionalSpace}\ o\ S$. -/
 theorem exists_mem_subsetMetricFunctionalSpace_restrict_eq {o : X} {S : Set X} (ho : o ∈ S)
     {h₀ : S → ℝ} (hh₀ : h₀ ∈ MetricFunctionalSpace (⟨o, ho⟩ : S)) :
-    ∃ h ∈ subsetMetricFunctionalSpace o S, ∀ x : S, h x.1 = h₀ x := by
+    ∃ h ∈ subsetMetricFunctionalSpace o S, ∀ x : S, h x.val = h₀ x := by
   let K : Set (X → ℝ) := subsetMetricFunctionalSpace o S
   have hK_comp : IsCompact K := isCompact_subsetMetricFunctionalSpace o S
-  let res : (X → ℝ) → (S → ℝ) := fun f x ↦ f x.1
-  have hres_cont : Continuous res := continuous_pi fun x ↦ continuous_apply x.1
+  let res : (X → ℝ) → (S → ℝ) := fun f x ↦ f x.val
+  have hres_cont : Continuous res := continuous_pi fun x ↦ continuous_apply x.val
   have himg_closed : IsClosed (res '' K) := (hK_comp.image hres_cont).isClosed
   have hrange_sub : Set.range (metricFunctional (⟨o, ho⟩ : S)) ⊆ res '' K := by
     rintro _ ⟨w, rfl⟩
-    refine ⟨metricFunctional o w.1, metricFunctional_mem_subsetMetricFunctionalSpace o w.2, ?_⟩
+    refine ⟨metricFunctional o w.val, metricFunctional_mem_subsetMetricFunctionalSpace o
+        w.property, ?_⟩
     ext x
     rfl
   have hmem : h₀ ∈ res '' K :=
@@ -273,14 +340,14 @@ theorem exists_mem_subsetMetricFunctionalSpace_restrict_eq {o : X} {S : Set X} (
 /-- Coercing an element of `HorofunctionCompactification o` to `X → ℝ` lands in
 `MetricFunctionalSpace o`. -/
 theorem coe_mem_metricFunctionalSpace {o : X} (ξ : HorofunctionCompactification o) :
-    (ξ.1 : X → ℝ) ∈ MetricFunctionalSpace o := by
+    (ξ.val : X → ℝ) ∈ MetricFunctionalSpace o := by
   have hcont : Continuous (fun f : C(X, ℝ) ↦ (f : X → ℝ)) :=
     continuous_pi fun x ↦ continuous_eval_const x
   have himg : (fun f : C(X, ℝ) ↦ (f : X → ℝ)) '' Set.range (horofunctionMap o) ⊆
       Set.range (metricFunctional o) := by
     rintro _ ⟨_, ⟨w, rfl⟩, rfl⟩
     exact ⟨w, rfl⟩
-  exact (closure_mono himg) (image_closure_subset_closure_image hcont ⟨ξ.1, ξ.2, rfl⟩)
+  exact (closure_mono himg) (image_closure_subset_closure_image hcont ⟨ξ.val, ξ.property, rfl⟩)
 
 /-- Every element of `MetricFunctionalSpace o` is $1$-Lipschitz and defines a continuous
 function in `HorofunctionCompactification o`. -/
@@ -305,27 +372,44 @@ theorem mem_horofunctionCompactification_of_mem_metricFunctionalSpace {o : X}
 /-- Canonical homeomorphism `HorofunctionCompactification o ≃ₜ MetricFunctionalSpace o` between
 the compact-open horofunction compactification in $C(X, \mathbb{R})$ and the pointwise metric
 functional space in $X \to \mathbb{R}$. -/
-noncomputable def horofunctionCompactificationHomeomorph (o : X) :
+@[expose] noncomputable def horofunctionCompactificationHomeomorph (o : X) :
     HorofunctionCompactification o ≃ₜ MetricFunctionalSpace o :=
   let e : HorofunctionCompactification o ≃ MetricFunctionalSpace o :=
-    { toFun := fun ξ ↦ ⟨ξ.1, coe_mem_metricFunctionalSpace ξ⟩
-      invFun := fun h ↦ ⟨⟨h.1, (lipschitzWith_one_of_mem_metricFunctionalSpace h.2).continuous⟩,
-        mem_horofunctionCompactification_of_mem_metricFunctionalSpace h.2⟩
+    { toFun := fun ξ ↦ ⟨ξ.val, coe_mem_metricFunctionalSpace ξ⟩
+      invFun := fun h ↦ ⟨⟨h.val,
+          (lipschitzWith_one_of_mem_metricFunctionalSpace h.property).continuous⟩,
+        mem_horofunctionCompactification_of_mem_metricFunctionalSpace h.property⟩
       left_inv := fun _ ↦ Subtype.ext (DFunLike.ext' rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
   have hcont : Continuous e :=
-    ((continuous_pi fun x ↦ continuous_eval_const x).comp continuous_subtype_val).subtype_mk _
+    ((continuous_pi fun x ↦ continuous_eval_const x).comp continuous_subtypeVal).subtype_mk _
   Continuous.homeoOfEquivCompactToT2 (f := e) hcont
 
 /-- Pointwise evaluation of `horofunctionCompactificationHomeomorph`. -/
 @[simp, grind =] theorem horofunctionCompactificationHomeomorph_apply (o : X)
     (ξ : HorofunctionCompactification o) (x : X) :
-    (horofunctionCompactificationHomeomorph o ξ).1 x = ξ.1 x := rfl
+    (horofunctionCompactificationHomeomorph o ξ).val x = ξ.val x := rfl
 
 /-- Pointwise evaluation of `(horofunctionCompactificationHomeomorph o).symm`. -/
 @[simp, grind =] theorem horofunctionCompactificationHomeomorph_symm_apply (o : X)
     (h : MetricFunctionalSpace o) (x : X) :
-    ((horofunctionCompactificationHomeomorph o).symm h).1 x = h.1 x := rfl
+    ((horofunctionCompactificationHomeomorph o).symm h).val x = h.val x := rfl
+
+/-- A function $f : X \to \mathbb{R}$ lies in `MetricFunctionalSpace o` if and only if it is
+continuous and lies in `closure (Set.range (horofunctionMap o))`. -/
+theorem mem_metricFunctionalSpace_iff_mem_horofunctionCompactification {o : X} {f : X → ℝ} :
+    f ∈ MetricFunctionalSpace o ↔
+      ∃ hf : Continuous f, (⟨f, hf⟩ : C(X, ℝ)) ∈ closure (Set.range (horofunctionMap o)) := by
+  refine ⟨fun hf ↦ ⟨(lipschitzWith_one_of_mem_metricFunctionalSpace hf).continuous,
+    mem_horofunctionCompactification_of_mem_metricFunctionalSpace hf⟩, ?_⟩
+  rintro ⟨hf, hmem⟩
+  exact coe_mem_metricFunctionalSpace (⟨⟨f, hf⟩, hmem⟩ : HorofunctionCompactification o)
+
+/-- The Busemann function of an isometric ray $\gamma$ starting at $b$ belongs to
+`MetricFunctionalSpace b`. -/
+theorem busemannRay_mem_metricFunctionalSpace {b : X} {γ : ℝ → X} (hγ : IsIsometricRay γ)
+    (h0 : γ 0 = b) : (fun x ↦ busemannRay γ x) ∈ MetricFunctionalSpace b :=
+  coe_mem_metricFunctionalSpace (busemannRayPoint b γ hγ h0)
 
 end PointwiseMetricFunctional
 
@@ -349,7 +433,7 @@ section Subinvariance
 
 /-- A function $f : X \to \mathbb{R}$ is *subinvariant* for $T : X \to X$ if
 $f(T(x)) \le f(x)$ for all $x \in X$. -/
-def IsSubinvariant {X : Type*} (T : X → X) (f : X → ℝ) : Prop :=
+@[expose] def IsSubinvariant {X : Type*} (T : X → X) (f : X → ℝ) : Prop :=
   ∀ x : X, f (T x) ≤ f x
 
 /-- Definitional unfolding of `Metric.IsSubinvariant`. -/
@@ -413,7 +497,7 @@ section ZeroFreeAndUniqueMinimizer
 
 /-- A pseudometric space $X$ has the *zero-free property* ($\mathrm{ZFP}$) if no element of
 `MetricFunctionalSpace o` vanishes identically on $X$. -/
-def HasZeroFreeProperty (X : Type*) [PseudoMetricSpace X] : Prop :=
+@[expose] def HasZeroFreeProperty (X : Type*) [PseudoMetricSpace X] : Prop :=
   ∀ o : X, ∀ h ∈ MetricFunctionalSpace o, ∃ x : X, h x ≠ 0
 
 /-- Definitional unfolding of `Metric.HasZeroFreeProperty`. -/
@@ -427,7 +511,7 @@ theorem hasZeroFreeProperty_def (X : Type*) [PseudoMetricSpace X] :
 
 /-- A pseudometric space $X$ has the *unique minimizer property* ($\mathrm{UMP}$) if every
 element of `MetricFunctionalSpace o` attains a strict global minimum at some point $a \in X$. -/
-def HasUniqueMinimizerProperty (X : Type*) [PseudoMetricSpace X] : Prop :=
+@[expose] def HasUniqueMinimizerProperty (X : Type*) [PseudoMetricSpace X] : Prop :=
   ∀ o : X, ∀ h ∈ MetricFunctionalSpace o, ∃ a : X, ∀ x : X, x ≠ a → h a < h x
 
 /-- Definitional unfolding of `Metric.HasUniqueMinimizerProperty`. -/
@@ -525,7 +609,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The norm subdifferential at $u \in E$: the set of continuous linear functionals $f \in E^*$
 satisfying $f(u) = \|u\|$ and $\|f\| = 1$. -/
-def subdiffNorm (u : E) : Set (StrongDual ℝ E) :=
+@[expose] def subdiffNorm (u : E) : Set (StrongDual ℝ E) :=
   {f : StrongDual ℝ E | f u = ‖u‖ ∧ ‖f‖ = 1}
 
 /-- Definitional unfolding of `Metric.subdiffNorm`. -/
@@ -543,7 +627,7 @@ theorem nonempty_subdiffNorm {u : E} (hu : u ≠ 0) : (subdiffNorm u).Nonempty :
 
 /-- The directional Busemann functional associated to $u \in E$ in a real normed space, defined
 by $b_u(x) = \sup_{f \in \partial\|u\|} (-f(x))$. -/
-noncomputable def normedBusemannRay (u x : E) : ℝ :=
+@[expose] noncomputable def normedBusemannRay (u x : E) : ℝ :=
   sSup ((fun f : StrongDual ℝ E ↦ -f x) '' subdiffNorm u)
 
 /-- Definitional unfolding of `Metric.normedBusemannRay`. -/
@@ -571,7 +655,7 @@ theorem exists_mem_subdiffNorm_eq_normedBusemannRay {u : E} (hu : u ≠ 0) (x : 
   have hK_comp : IsCompact K := WeakDual.isCompact_closedBall (0 : StrongDual ℝ E) 1
   let S : Set (WeakDual ℝ E) := K ∩ {φ : WeakDual ℝ E | φ u = ‖u‖}
   have hS_closed : IsClosed {φ : WeakDual ℝ E | φ u = ‖u‖} :=
-    isClosed_eq (WeakDual.eval_continuous u) continuous_const
+    isClosed_eq (WeakDual.continuous_eval continuous_id u) continuous_const
   have hS_comp : IsCompact S := hK_comp.inter_right hS_closed
   obtain ⟨f₀, hf₀⟩ := nonempty_subdiffNorm hu
   have hS_ne : S.Nonempty := by
@@ -579,7 +663,7 @@ theorem exists_mem_subdiffNorm_eq_normedBusemannRay {u : E} (hu : u ≠ 0) (x : 
     rw [mem_preimage, StrongDual.toStrongDual_toWeakDual, mem_closedBall_zero_iff]
     exact hf₀.2.le
   let g : WeakDual ℝ E → ℝ := fun φ ↦ -φ x
-  have hg_cont : Continuous g := (WeakDual.eval_continuous x).neg
+  have hg_cont : Continuous g := (WeakDual.continuous_eval continuous_id x).neg
   obtain ⟨φ, hφS, hφ_max⟩ := hS_comp.exists_isMaxOn hS_ne hg_cont.continuousOn
   let f : StrongDual ℝ E := WeakDual.toStrongDual φ
   have hf_mem : f ∈ subdiffNorm u :=
@@ -676,7 +760,7 @@ theorem tendsto_norm_sub_smul_sub_normedBusemannRay {u : E} (hu : ‖u‖ = 1) (
       have hlim_u : Tendsto (fun n : ℕ ↦ (φ_seq n) u) atTop (𝓝 1) :=
         tendsto_sub_smul_eval_one hu x hg_norm hg_apply
       have hcl_u : ClusterPt (φ u) (Filter.map (fun n : ℕ ↦ (φ_seq n) u) atTop) :=
-        hφ_cl.map (WeakDual.eval_continuous u).continuousAt tendsto_map
+        hφ_cl.map (WeakDual.continuous_eval continuous_id u).continuousAt tendsto_map
       have hφu : φ u = ‖u‖ := by
         rw [hu]
         exact eq_of_nhds_neBot (hcl_u.mono hlim_u)
@@ -702,7 +786,7 @@ theorem tendsto_norm_sub_smul_sub_normedBusemannRay {u : E} (hu : ‖u‖ = 1) (
           simpa only [mul_one] using mul_le_mul_of_nonneg_left hgu (Nat.cast_nonneg n)
         linarith
       have hcl_x : ClusterPt (-φ x) (Filter.map (fun n : ℕ ↦ -(φ_seq n) x) atTop) :=
-        hφ_cl.map (WeakDual.eval_continuous x).neg.continuousAt tendsto_map
+        hφ_cl.map (WeakDual.continuous_eval continuous_id x).neg.continuousAt tendsto_map
       have hle_fx : busemannRay γ x ≤ -f x := by
         have hmem_cl : -φ x ∈ closure (Ici (busemannRay γ x)) :=
           mem_closure_iff_clusterPt.mpr (hcl_x.mono (Filter.le_principal_iff.mpr hev_le))

@@ -60,6 +60,11 @@ matrices `A : ℝ → Matrix n n ℝ` acting on `EuclideanSpace ℝ n`:
    `lam''(0) = 8 / 3`, matching `(5 + √(9 + 16 t²)) / 2`), alongside non-existence of continuous
    branches for `![![0, t], ![t, 0]]` at `e₀ = (1, 0)` and non-differentiability of the ordered
    top eigenvalue `|t|` of `![![t, 0], ![0, -t]]`.
+
+## References
+
+* Piotr Chmielowski, *Notes on Correlation Stress Tests*, arXiv:2503.16200 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +108,7 @@ private lemma hasDerivAt_deriv_of_differentiableAt_tvs {F : Type*} [AddCommGroup
   have hfd := h.hasFDerivAt
   convert hfd using 1
   apply ContinuousLinearMap.ext_ring
-  simp [deriv]
+  exact one_smul ℝ (deriv f t₀)
 
 private lemma hasDerivAt_of_entrywise {n : Type*} [Finite n] {A : ℝ → Matrix n n ℝ}
     {A' : Matrix n n ℝ} {t₀ : ℝ} (hA : ∀ r s, HasDerivAt (fun t ↦ A t r s) (A' r s) t₀) :

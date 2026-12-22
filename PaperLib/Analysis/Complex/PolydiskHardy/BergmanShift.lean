@@ -49,6 +49,12 @@ via super-lacunary Taylor series.
   `Complex.DiskBergmanSpace.exists_infinite_wandering_chain`:
   Hilbert-space submodule wandering spaces, generated invariant subspaces, strict intermediate
   invariant subspaces, and the lacunary infinite-index chain for $M_z$.
+
+## References
+
+* Shunhua Sun, Anjian Xu, *Characterizations of functions in wandering subspaces of the Bergman
+  Shift via the Hardy space of the Bidisc*, arXiv:2209.08981 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -601,7 +607,7 @@ private lemma exists_ne_zero_in_orthogonal_of_not_finiteDimensional
     let : Subsingleton ↥(Fᗮ) := not_nontrivial_iff_subsingleton.mp hsub
     exact hinf inferInstance
   obtain ⟨u, hu⟩ := exists_ne (0 : ↥(Fᗮ))
-  exact ⟨u.1, u.2, fun h0 ↦ hu (Subtype.ext h0)⟩
+  exact ⟨u.val, u.property, fun h0 ↦ hu (Subtype.ext h0)⟩
 
 /-- Strict intermediate invariant subspace theorem: if `T : H →L[ℂ] H` is bounded below on a
 complete Hilbert space `H` and `N < M` are closed `T`-invariant subspaces such that
@@ -625,15 +631,15 @@ theorem exists_strict_intermediate_invariant_of_wandering {T : H →L[ℂ] H} {c
   obtain ⟨x₁, hx₁_F, hx₁_ne⟩ := exists_ne_zero_in_orthogonal_of_not_finiteDimensional hWM_inf F
   obtain ⟨x₂, hx₂_F', hx₂_ne⟩ :=
     exists_ne_zero_in_orthogonal_of_not_finiteDimensional hWM_inf (F ⊔ (ℂ ∙ x₁))
-  let v₁ : H := x₁.1; let v₂ : H := x₂.1
+  let v₁ : H := x₁.val; let v₂ : H := x₂.val
   have hv₁_ne : v₁ ≠ 0 := fun h0 ↦ hx₁_ne (Subtype.ext h0)
   have hv₂_ne : v₂ ≠ 0 := fun h0 ↦ hx₂_ne (Subtype.ext h0)
   have hv₁_WN : ∀ u ∈ WN, ⟪u, v₁⟫_ℂ = 0 := fun u hu ↦ by
-    have hproj := WM.starProjection_inner_eq_zero u v₁ x₁.2
+    have hproj := WM.starProjection_inner_eq_zero u v₁ x₁.property
     rw [inner_sub_left, sub_eq_zero] at hproj
     exact hproj.trans ((F.mem_orthogonal x₁).mp hx₁_F (P u) ⟨⟨u, hu⟩, rfl⟩)
   have hv₂_WN : ∀ u ∈ WN, ⟪u, v₂⟫_ℂ = 0 := fun u hu ↦ by
-    have hproj := WM.starProjection_inner_eq_zero u v₂ x₂.2
+    have hproj := WM.starProjection_inner_eq_zero u v₂ x₂.property
     rw [inner_sub_left, sub_eq_zero] at hproj
     exact hproj.trans (((F ⊔ (ℂ ∙ x₁)).mem_orthogonal x₂).mp hx₂_F' (P u)
       ((le_sup_left : F ≤ F ⊔ (ℂ ∙ x₁)) ⟨⟨u, hu⟩, rfl⟩))
@@ -643,7 +649,7 @@ theorem exists_strict_intermediate_invariant_of_wandering {T : H →L[ℂ] H} {c
   have hL_closed : IsClosed (L : Set H) := Submodule.isClosed_sup_finiteDimensional
     (M.map T.toLinearMap) (WN ⊔ (ℂ ∙ v₁)) (isClosed_map_of_boundedBelow hc hbelow hM_closed)
   have hL_le_M : L ≤ M := sup_le hM_inv (sup_le ((T.wanderingSubmodule_le N).trans hNM.le)
-    (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr x₁.2.1)))
+    (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr x₁.property.1)))
   have hN_le_TM_WN : N ≤ M.map T.toLinearMap ⊔ WN := by
     rw [← wanderingSubmodule_sup_map_eq hc hbelow hN_closed hN_inv, sup_comm]
     exact sup_le_sup_right (Submodule.map_mono hNM.le) WN
@@ -651,14 +657,15 @@ theorem exists_strict_intermediate_invariant_of_wandering {T : H →L[ℂ] H} {c
   have hv₁_not_N : v₁ ∉ N := fun hv₁N ↦ by
     rcases Submodule.mem_sup.mp (hN_le_TM_WN hv₁N) with ⟨y, hy, w, hw, heq⟩
     have hself : ⟪y + w, v₁⟫_ℂ = 0 := by
-      rw [inner_add_left, (Submodule.mem_orthogonal _ v₁).mp x₁.2.2 y hy, hv₁_WN w hw, add_zero]
+      rw [inner_add_left, (Submodule.mem_orthogonal _ v₁).mp x₁.property.2 y hy,
+        hv₁_WN w hw, add_zero]
     rw [heq] at hself; exact hv₁_ne (inner_self_eq_zero.mp hself)
   have hv₁_mem_L : v₁ ∈ L := (le_sup_right : WN ⊔ (ℂ ∙ v₁) ≤ L)
     ((le_sup_right : (ℂ ∙ v₁) ≤ WN ⊔ (ℂ ∙ v₁)) (Submodule.mem_span_singleton_self v₁))
   have hv₂_not_L : v₂ ∉ L := fun hv₂L ↦ by
     have hL_perp : L ≤ (ℂ ∙ v₂)ᗮ := sup_le
       (fun y hy ↦ Submodule.mem_orthogonal_singleton_iff_inner_left.mpr
-        ((Submodule.mem_orthogonal _ v₂).mp x₂.2.2 y hy))
+        ((Submodule.mem_orthogonal _ v₂).mp x₂.property.2 y hy))
       (sup_le (fun u hu ↦ Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (hv₂_WN u hu))
         (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr
           (Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hv₁₂))))
@@ -666,7 +673,7 @@ theorem exists_strict_intermediate_invariant_of_wandering {T : H →L[ℂ] H} {c
       (Submodule.mem_orthogonal_singleton_iff_inner_left.mp (hL_perp hv₂L)))
   exact ⟨L, hL_closed, (Submodule.map_mono hL_le_M).trans le_sup_left,
     lt_of_le_of_ne hN_le_L (fun hEq ↦ hv₁_not_N (hEq ▸ hv₁_mem_L)),
-    lt_of_le_of_ne hL_le_M (fun hEq ↦ hv₂_not_L (hEq.symm ▸ x₂.2.1))⟩
+    lt_of_le_of_ne hL_le_M (fun hEq ↦ hv₂_not_L (hEq.symm ▸ x₂.property.1))⟩
 
 end WanderingComplete
 
@@ -799,6 +806,7 @@ private lemma orthonormalBasis_repr_lacunaryVec (k q : ℕ) :
   change (orthonormalBasis.repr
     (orthonormalBasis.repr.symm ⟨lacunaryCoord k, memℓp_lacunaryCoord k⟩)) q = _
   rw [LinearIsometryEquiv.apply_symm_apply]
+  rfl
 
 private lemma repr_eq_zero_of_mem_span_lacunaryVec {w : DiskBergmanSpace 2}
     (hw : w ∈ Submodule.span ℂ (Set.range lacunaryVec)) {q : ℕ}
@@ -813,9 +821,10 @@ private lemma scaled_repr_eq_of_mem_span_lacunaryVec {w : DiskBergmanSpace 2}
     ((m₁ : ℂ) + 1) * orthonormalBasis.repr w (lacunarySeq (Nat.pairEquiv (k₁, m₁))) =
       ((m₂ : ℂ) + 1) * orthonormalBasis.repr w (lacunarySeq (Nat.pairEquiv (k₁, m₂))) := by
   refine Submodule.span_induction ?_ (by simp)
-    (fun x y _ _ hx hy ↦ by simp only [map_add, lp.coeFn_add, Pi.add_apply, mul_add, hx, hy])
+    (fun x y _ _ hx hy ↦ by simp only [map_add, FunLike.coe_add, Pi.add_apply, mul_add, hx, hy])
     (fun c x _ hx ↦ by
-      simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; linear_combination c * hx) hw
+      simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+      linear_combination c * hx) hw
   rintro _ ⟨k, rfl⟩; rw [orthonormalBasis_repr_lacunaryVec, orthonormalBasis_repr_lacunaryVec]
   by_cases hkk₁ : k = k₁
   · subst hkk₁; rw [lacunaryCoord_apply_eq, lacunaryCoord_apply_eq,

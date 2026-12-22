@@ -49,6 +49,12 @@ two-point spaces.
   `exists_fin_two_weightedSublevelFraction_sub_lt`,
   `exists_fin_two_weightedPerplexity_strict_tail_witness`,
   `exists_fin_three_weightedPerplexity_strict_tail_witness`.
+
+## References
+
+* Madhuparna Das, Soumya Banerjee, *Proof Perplexity: A Probabilistic Approach to Measuring
+  non-triviality in Machine Generated Proofs*, arXiv:2610.22612 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

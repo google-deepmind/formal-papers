@@ -12,11 +12,11 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growt
 
 import PaperLib.NumberTheory.ClassFieldHecke.RayClassDensity
 import PaperLib.NumberTheory.NumberField.RootDiscriminant
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Dual
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.IdealZetaSum
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.PrimeIdealTheorem
-import TauCeti.NumberTheory.LFunctions.DedekindZeta.Quadratic
 
 /-!
 # Foundations for Global Hecke–Tate Continuation and Größencharacter Prime Sums
@@ -29,7 +29,7 @@ witnesses supporting global Hecke `L`-function continuation and prime-ideal canc
 2. Prime-ideal Dirichlet convergence (`summable_primeIdeal_rpow_neg_iff`), prime-ideal character
    sums (`primeIdealHeckeCharVal`, `primeIdealHeckeSum`), norm-section criterion, and finite-order
    ray-class prime-ideal cancellation.
-3. Base-case witnesses (`ℚ` via `riemannZetaData`, quadratic fields via `dedekindZetaC`) and
+3. Base-case witness (`ℚ` via `riemannZetaData`) and
    sharpness counterexamples (`s = 1` pole, trivial character `ψ = 1`).
 
 The paired global Hecke–Tate continuation and Größencharacter prime ideal megatheorem and
@@ -45,7 +45,6 @@ corollaries are exported by `PaperLib.NumberTheory.ClassFieldHecke.HeckeZeroExpl
   `TauCeti.GlobalNumberFields.not_eq_normPow_of_trivial_on_ideleNormSection`,
   `TauCeti.GlobalNumberFields.isLittleO_primeIdealHeckeSum_ofRayClassCharacter`.
 - `TauCeti.LFunctions.heckeTate_witness_rat`,
-  `TauCeti.LFunctions.analyticOnNhd_dedekindZetaC_compl_one_of_finrank_eq_two`,
   `TauCeti.LFunctions.not_analyticAt_dedekindZetaC_rat_one`.
 -/
 
@@ -486,20 +485,7 @@ theorem heckeTate_witness_rat :
   rcases eq_or_ne n 0 with rfl | hn
   · simp [riemannZetaData_coeff]
   · simp [riemannZetaData_coeff, hn, PrimitiveRayClassCharacter.character_one,
-      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one]
-
-/-- **Base-case quadratic continuation witness (under standard Lean axioms)**: for `[K : ℚ] = 2`,
-`dedekindZetaC K`
-is analytic on `ℂ \ {1}`. -/
-theorem analyticOnNhd_dedekindZetaC_compl_one_of_finrank_eq_two {K : Type*} [Field K]
-    [NumberField K] (hK : Module.finrank ℚ K = 2) :
-    AnalyticOnNhd ℂ (dedekindZetaC K) {(1 : ℂ)}ᶜ := fun s hs ↦ by
-  refine ((analyticOn_riemannZeta s hs).mul
-    ((DirichletCharacter.differentiable_LFunction
-      (TauCeti.Multiquadratic.ringHomComp_fundamentalDiscriminantChar_discr_ne_one hK)).analyticAt
-      s)).congr ?_
-  filter_upwards [(isOpen_compl_singleton (x := (1 : ℂ))).mem_nhds hs] with z hz
-  exact (dedekindZetaC_eq_riemannZeta_mul_LFunction hK hz).symm
+      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one]
 
 /-- **Hypothesis-sharpness counterexample for Hecke–Tate entireness (in Lean with standard
 axioms)**: `dedekindZetaC ℚ`
@@ -611,7 +597,7 @@ theorem exists_nontrivial_rayClass_primeIdealHeckeSum_isLittleO :
       Units.val_one] at h1
     change (((Real.exp (Real.pi / (n * t)) : ℝ) : ℂ) ^ (Complex.I * (t : ℂ))) ^ n = 1 at h1
     rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hpi.ne'),
-      ← Complex.ofReal_log hpi.le, Real.log_exp, ← Complex.exp_nat_mul] at h1
+      ← Complex.ofReal_log hpi.le, Real.log_exp, ← exp_natCast_mul] at h1
     have harg : (n : ℂ) * ((Real.pi / (n * t) : ℝ) * (Complex.I * (t : ℂ))) =
         Real.pi * Complex.I := by
       push_cast; field_simp [Nat.cast_ne_zero.mpr hn.ne', Complex.ofReal_ne_zero.mpr ht0]
@@ -736,7 +722,7 @@ theorem abelianHeckeL_def (χ : Gal(L/K) →* ℂˣ) : abelianHeckeL K L χ =
 @[simp] theorem abelianHeckeL_one : abelianHeckeL K L 1 = dedekindZetaC K := by
   rw [abelianHeckeL_def, ClassFieldTheory.primitiveArtinCharacter_one,
     PrimitiveRayClassCharacter.character_one, heckeLFunctionC_def, dedekindZetaC_def,
-    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
   congr 1; funext s; exact (TauCeti.dedekindZeta_eq_LSeries_normCoeff_one K s).symm
 

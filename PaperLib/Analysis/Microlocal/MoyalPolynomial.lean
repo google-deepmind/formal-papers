@@ -46,6 +46,8 @@ into continuous linear operators on complex Schwartz space.
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Springer, Section 18.5.
 * N. H. McCoy, *On commutation formulas in the algebra of quantum mechanics*, Trans. Amer. Math.
   Soc. **31** (1929), 793–806.
+* Pierre Delplace, *Berry-Chern monopoles and spectral flows*, arXiv:2110.13024 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -720,10 +722,10 @@ def weylPolyOp : MvPolynomial (Fin 2) ℂ →ₗ[ℂ] (𝓢(ℝ, ℂ) →L[ℂ] 
     have hs : (c • p).support ⊆ p.support := Finsupp.support_smul
     rw [RingHom.id_apply, Finset.smul_sum, ← Finset.sum_subset hs fun e _ he ↦ by
       have hc : c * p.coeff e = 0 := by
-        simpa [coeff_smul, smul_eq_mul] using notMem_support_iff.1 he
+        simpa [AddMonoidAlgebra.coeff_smul, smul_eq_mul] using notMem_support_iff.1 he
       rw [smul_smul, hc, zero_smul]]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
-    rw [coeff_smul, smul_eq_mul, mul_smul]
+    rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, mul_smul]
 
 private theorem weylPolyOp_monomial (e : Fin 2 →₀ ℕ) (c : ℂ) :
     weylPolyOp (monomial e c) = c • weylMonomialOp (e 0) (e 1) := by
@@ -835,7 +837,7 @@ private theorem fourier_midpoint_monomial_mul (α β : ℕ) (u : 𝓢(ℝ, ℂ))
     have hmul : MeasureTheory.Integrable (fun y : ℝ ↦ c₀ * ((posOp ^ j) u y)) :=
       ((posOp ^ j) u).integrable.const_mul c₀
     have hc : Continuous (fun y : ℝ ↦ (Real.fourierChar (-⟪y, ζ⟫) : ℂ)) :=
-      continuous_subtype_val.comp
+      continuous_subtypeVal.comp
         (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const).neg)
     exact hmul.bdd_mul (f := fun y : ℝ ↦ (Real.fourierChar (-⟪y, ζ⟫) : ℂ)) (c := 1)
       hc.aestronglyMeasurable
@@ -893,7 +895,7 @@ private theorem weylMonomialOp_eq_weylQuantizeValue (α β : ℕ) (u : 𝓢(ℝ,
       have hint : MeasureTheory.Integrable
           (fun ζ : ℝ ↦ 𝓕 ((momOp ^ β) ((posOp ^ j) u) : ℝ → ℂ) ζ) := w.integrable
       have hc : Continuous (fun ζ : ℝ ↦ (Real.fourierChar ⟪ζ, x⟫ : ℂ)) :=
-        continuous_subtype_val.comp
+        continuous_subtypeVal.comp
           (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const))
       have hbd : MeasureTheory.Integrable
           (fun ζ : ℝ ↦ (Real.fourierChar ⟪ζ, x⟫ : ℂ) *
@@ -993,7 +995,7 @@ theorem weylPolyOp_eq_weylQuantizeValue (p : MvPolynomial (Fin 2) ℂ) (u : 𝓢
         (fun y : ℝ ↦ ((((2 : ℝ)⁻¹ • (x + y) : ℝ) : ℂ) ^ (e 0) *
           (((2 * Real.pi) • ζ : ℝ) : ℂ) ^ (e 1))) u
       have hc : Continuous (fun y : ℝ ↦ (Real.fourierChar (-⟪y, ζ⟫) : ℂ)) :=
-        continuous_subtype_val.comp
+        continuous_subtypeVal.comp
           (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const).neg)
       have hbd : MeasureTheory.Integrable
           (fun y : ℝ ↦ (Real.fourierChar (-⟪y, ζ⟫) : ℂ) * w y) :=
@@ -1021,7 +1023,7 @@ theorem weylPolyOp_eq_weylQuantizeValue (p : MvPolynomial (Fin 2) ℂ) (u : 𝓢
       let Fw : 𝓢(ℝ, ℂ) := SchwartzMap.fourierTransformCLM ℂ ((momOp ^ (e 1)) ((posOp ^ j) u))
       exact Fw.integrable.const_mul _
     have hc : Continuous (fun ζ : ℝ ↦ (Real.fourierChar ⟪ζ, x⟫ : ℂ)) :=
-      continuous_subtype_val.comp
+      continuous_subtypeVal.comp
         (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const))
     have hbd : MeasureTheory.Integrable (fun ζ : ℝ ↦ (Real.fourierChar ⟪ζ, x⟫ : ℂ) *
         ∑ j ∈ Finset.range (e 0 + 1),

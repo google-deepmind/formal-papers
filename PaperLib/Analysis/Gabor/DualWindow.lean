@@ -31,6 +31,12 @@ the Arefijamaal–Zekaee alternate dual construction.
   `isDualGaborWindowLp_arefijamaal`, `isDualGaborWindow_indicator_Ico_one_one`,
   `MeasureTheory.MemLp.ofReal_complex`, `trigModProj`, `trigModTermFun`, `trigModTermLp`,
   `exists_finset_inner_gaborSystemLp_eq_zero`, `real_compactSupport_dualGaborWindow_iff`.
+
+## References
+
+* Sruthi Raghoothaman, Noufal Asharaf, *Performance Assessment and Construction of Compactly
+  Supported Dual Windows for B-spline and Exponential B-spline Gabor Frames*, arXiv:2511.01726
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

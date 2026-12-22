@@ -32,6 +32,11 @@ algebra of Jordan type $\mathcal{J}(\eta)$ over an arbitrary field.
 - `AxialAlgebra.Matsuo3C.isPrimitiveAxialAlgebra`,
   `AxialAlgebra.Matsuo3C.jordanFrobeniusForm_eq_frobeniusForm`,
   `AxialAlgebra.isAxis_prod_one`, `AxialAlgebra.isPrimitiveAxialAlgebra_prod`
+
+## References
+
+* Andrey Mamontov, Sergey Shpectorov, Victor Zhelyabin, *Radicals in primitive axial algebras*,
+  arXiv:2602.11984 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -740,7 +745,7 @@ private lemma exists_frobeniusForm_char_two (h2 : (2 : K) = 0)
   have hli : LinearIndependent K ((↑) : X → A) := by
     rw [linearIndependent_iff']
     intro s g hsum j hj
-    have hj_ax := hAX.isPrimitiveAxis j.2
+    have hj_ax := hAX.isPrimitiveAxis j.property
     have h0 : axisProj hj_ax (∑ i ∈ s, g i • (i : A)) = 0 := by rw [hsum, map_zero]
     rw [map_sum] at h0
     have hterm : ∀ i ∈ s, axisProj hj_ax (g i • (i : A)) = if i = j then g i else 0 :=
@@ -748,13 +753,13 @@ private lemma exists_frobeniusForm_char_two (h2 : (2 : K) = 0)
         rw [map_smul, smul_eq_mul]
         split_ifs with hij
         · subst hij; rw [axisProj_self, mul_one]
-        · rw [(char_two_mul_and_axisProj_of_ne h2 hj_ax (hAX.isPrimitiveAxis i.2)
+        · rw [(char_two_mul_and_axisProj_of_ne h2 hj_ax (hAX.isPrimitiveAxis i.property)
             (Subtype.coe_ne_coe.mpr (Ne.symm hij))).2, mul_zero]
     simp only [Finset.sum_congr rfl hterm, Finset.sum_ite_eq', hj, ↓reduceIte] at h0
     exact h0
   let e : Module.Basis X K A := Module.Basis.mk hli hspan_top
   have he : ∀ i : X, IsPrimitiveAxis F (e i) :=
-    fun i ↦ by rw [Module.Basis.mk_apply]; exact hAX.isPrimitiveAxis i.2
+    fun i ↦ by rw [Module.Basis.mk_apply]; exact hAX.isPrimitiveAxis i.property
   set B : LinearMap.BilinForm K A := e.constr K (fun i ↦ axisProj (he i))
   have hB_symm : B.IsSymm := (LinearMap.BilinForm.isSymm_iff_basis e).mpr fun i j ↦ by
     simp only [B, Module.Basis.constr_basis]; exact hproj_symm (he i) (he j)

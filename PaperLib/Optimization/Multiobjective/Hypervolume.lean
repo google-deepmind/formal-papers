@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Optimization.Multiobjective.LocalCriticality
+public import PaperLib.Optimization.Multiobjective.NonDominatedSorting
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.MeasureTheory.Measure.Real
@@ -53,9 +54,15 @@ two-dimensional reference-point rank-reversal witness:
   `Multiobjective.hypervolume_minMaxScale_le_prod`,
   `Multiobjective.hvSensitivityFrontA`, `Multiobjective.hvSensitivityFrontB`,
   `Multiobjective.exists_paretoFronts_hypervolume_rank_reversal`.
+
+## References
+
+* Mingshi Cui, Kunting Qi, Byran Smucker, Durai Sundarmoorthi, *A Multi-Objective
+  Capacity-Constrained Optimization of Corn Planting Scheduling*, arXiv:2503.20517 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Multiobjective
 
@@ -69,33 +76,32 @@ variable {U ι α : Type*} [Preorder α]
 
 /-- The finite Pareto set `paretoFinset S J` of `S`, filtering `u ∈ S` not strictly dominated in
 `Pi.preorder` by any `v ∈ S`. -/
-noncomputable def paretoFinset (S : Finset U) (J : U → ι → α) : Finset U :=
-  let := Classical.decPred fun u : U ↦ ∀ v ∈ S, ¬ J v < J u
-  S.filter fun u ↦ ∀ v ∈ S, ¬ J v < J u
+@[expose] noncomputable def paretoFinset (S : Finset U) (J : U → ι → α) : Finset U :=
+  frontZero S J
 
 /-- Definitional equality for `Multiobjective.paretoFinset`. -/
 theorem paretoFinset_def (S : Finset U) (J : U → ι → α) :
     paretoFinset S J =
       (let := Classical.decPred fun u : U ↦ ∀ v ∈ S, ¬ J v < J u
-      S.filter fun u ↦ ∀ v ∈ S, ¬ J v < J u) := rfl
+      S.filter fun u ↦ ∀ v ∈ S, ¬ J v < J u) := by
+  classical
+  rw [paretoFinset, frontZero_def]
+  congr 1
 
 /-- Membership in `paretoFinset S J` is equivalent to `IsEfficient (S : Set U) J u`. -/
 @[simp, grind =]
 theorem mem_paretoFinset_iff {S : Finset U} {J : U → ι → α} {u : U} :
-    u ∈ paretoFinset S J ↔ IsEfficient (S : Set U) J u := by
-  simp only [paretoFinset_def, Finset.mem_filter, isEfficient_iff, Finset.mem_coe]
+    u ∈ paretoFinset S J ↔ IsEfficient (S : Set U) J u :=
+  mem_frontZero_iff_isEfficient
 
 /-- Every element of `paretoFinset S J` belongs to `S`. -/
 theorem paretoFinset_subset (S : Finset U) (J : U → ι → α) : paretoFinset S J ⊆ S :=
-  fun _ hu ↦ (mem_paretoFinset_iff.mp hu).mem
+  frontZero_subset S J
 
 /-- The finite Pareto set of the empty finset is empty. -/
 @[simp]
-theorem paretoFinset_empty (J : U → ι → α) : paretoFinset (∅ : Finset U) J = ∅ := by
-  ext u
-  simp only [mem_paretoFinset_iff, Finset.coe_empty, isEfficient_iff, Set.mem_empty_iff_false,
-    false_and]
-  exact iff_of_false id (Finset.notMem_empty u)
+theorem paretoFinset_empty (J : U → ι → α) : paretoFinset (∅ : Finset U) J = ∅ :=
+  frontZero_empty J
 
 /-- The finite Pareto set of a singleton `{u}` is `{u}`. -/
 @[simp]
@@ -116,40 +122,14 @@ theorem paretoFinset_idem (S : Finset U) (J : U → ι → α) :
 /-- Finite external stability: for every `u ∈ S`, there exists a Pareto-efficient decision
 `uStar ∈ paretoFinset S J` satisfying `J uStar ≤ J u`. -/
 theorem exists_mem_paretoFinset_le {S : Finset U} {J : U → ι → α} {u : U} (hu : u ∈ S) :
-    ∃ uStar ∈ paretoFinset S J, J uStar ≤ J u := by
-  classical
-  suffices ∀ n : ℕ, ∀ x ∈ S, (S.filter fun v ↦ J v < J x).card = n →
-      ∃ uStar ∈ paretoFinset S J, J uStar ≤ J x from
-    this _ u hu rfl
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro x hx hcard
-    rcases (S.filter fun v ↦ J v < J x).eq_empty_or_nonempty with hemp | ⟨v, hv⟩
-    · refine ⟨x, mem_paretoFinset_iff.mpr (isEfficient_iff.mpr ⟨hx, fun v hvS hlt ↦ ?_⟩), le_rfl⟩
-      have hv_mem : v ∈ S.filter fun w ↦ J w < J x := Finset.mem_filter.mpr ⟨hvS, hlt⟩
-      rw [hemp] at hv_mem
-      exact Finset.notMem_empty v hv_mem
-    · obtain ⟨hvS, hvlt⟩ := Finset.mem_filter.mp hv
-      have hssub : (S.filter fun w ↦ J w < J v) ⊂ S.filter fun w ↦ J w < J x := by
-        rw [Finset.ssubset_iff_of_subset]
-        · exact ⟨v, hv, fun hv' ↦ lt_irrefl (J v) (Finset.mem_filter.mp hv').2⟩
-        · intro w hw
-          obtain ⟨hwS, hwlt⟩ := Finset.mem_filter.mp hw
-          exact Finset.mem_filter.mpr ⟨hwS, hwlt.trans hvlt⟩
-      have hlt_card : (S.filter fun w ↦ J w < J v).card < n :=
-        hcard ▸ Finset.card_lt_card hssub
-      obtain ⟨uStar, huStar, hle⟩ := ih _ hlt_card v hvS rfl
-      exact ⟨uStar, huStar, hle.trans hvlt.le⟩
+    ∃ uStar ∈ paretoFinset S J, J uStar ≤ J u :=
+  exists_mem_frontZero_le hu
 
 /-- `paretoFinset S J` is nonempty if and only if `S` is nonempty. -/
 @[simp, grind =]
 theorem paretoFinset_nonempty_iff {S : Finset U} {J : U → ι → α} :
-    (paretoFinset S J).Nonempty ↔ S.Nonempty := by
-  refine ⟨fun h ↦ h.mono (paretoFinset_subset S J), ?_⟩
-  rintro ⟨u, hu⟩
-  obtain ⟨uStar, huStar, -⟩ := exists_mem_paretoFinset_le (J := J) hu
-  exact ⟨uStar, huStar⟩
+    (paretoFinset S J).Nonempty ↔ S.Nonempty :=
+  ⟨fun h ↦ h.mono (paretoFinset_subset S J), fun h ↦ frontZero_nonempty_of_nonempty h J⟩
 
 /-- Divide-and-conquer reduction for `paretoFinset`: pre-filtering each block `P k` before taking
 a finite union preserves the global finite Pareto set. -/
@@ -191,7 +171,7 @@ section ObjectiveImages
 variable {U ι : Type*}
 
 /-- The finite objective image `J(S)` of `S : Finset U` under `J : U → ι → ℝ`. -/
-noncomputable def objImageFinset (S : Finset U) (J : U → ι → ℝ) : Finset (ι → ℝ) :=
+@[expose] noncomputable def objImageFinset (S : Finset U) (J : U → ι → ℝ) : Finset (ι → ℝ) :=
   let := Classical.decEq (ι → ℝ)
   S.image J
 
@@ -237,7 +217,8 @@ theorem objImageFinset_eq_image [DecidableEq (ι → ℝ)] (S : Finset U) (J : U
   simp only [mem_objImageFinset_iff, Finset.mem_image]
 
 /-- The finite Pareto front `J(paretoFinset S J)` of `S : Finset U` under `J : U → ι → ℝ`. -/
-noncomputable def paretoFrontFinset (S : Finset U) (J : U → ι → ℝ) : Finset (ι → ℝ) :=
+@[expose] noncomputable def paretoFrontFinset (S : Finset U) (J : U → ι → ℝ) :
+    Finset (ι → ℝ) :=
   objImageFinset (paretoFinset S J) J
 
 /-- Definitional equality for `Multiobjective.paretoFrontFinset`. -/
@@ -271,7 +252,7 @@ section DominatedRegion
 
 /-- The dominated region `⋃ y ∈ Y, Set.Icc y ref` of a finite objective set `Y : Finset (ι → ℝ)`
 below a reference vector `ref : ι → ℝ`. -/
-def dominatedRegion {ι : Type*} (Y : Finset (ι → ℝ)) (ref : ι → ℝ) : Set (ι → ℝ) :=
+@[expose] def dominatedRegion {ι : Type*} (Y : Finset (ι → ℝ)) (ref : ι → ℝ) : Set (ι → ℝ) :=
   ⋃ y ∈ Y, Set.Icc y ref
 
 /-- Definitional equality for `Multiobjective.dominatedRegion`. -/
@@ -377,7 +358,7 @@ theorem volume_dominatedRegion_lt_top (Y : Finset (ι → ℝ)) (ref : ι → �
 /-- The Zitzler–Thiele hypervolume indicator of a finite objective set `Y : Finset (ι → ℝ)` with
 respect to a reference point `ref : ι → ℝ`, defined as the real-valued Lebesgue measure
 `volume.real (dominatedRegion Y ref)`. -/
-noncomputable def hypervolume (Y : Finset (ι → ℝ)) (ref : ι → ℝ) : ℝ :=
+@[expose] noncomputable def hypervolume (Y : Finset (ι → ℝ)) (ref : ι → ℝ) : ℝ :=
   MeasureTheory.volume.real (dominatedRegion Y ref)
 
 /-- Definitional equality for `Multiobjective.hypervolume`. -/
@@ -524,11 +505,10 @@ theorem hypervolume_affine_pos (Y : Finset (ι → ℝ)) (ref a b : ι → ℝ)
   let M : Matrix ι ι ℝ := Matrix.diagonal fun i ↦ (a i)⁻¹
   have hdom : dominatedRegion (objImageFinset Y (fun z i ↦ a i * z i + b i))
         (fun i ↦ a i * ref i + b i) =
-      (fun w : ι → ℝ ↦ w + (-b)) ⁻¹' (Matrix.toLin' M ⁻¹' dominatedRegion Y ref) := by
+      (fun w : ι → ℝ ↦ w + (-b)) ⁻¹' (Matrix.mulVecLin M ⁻¹' dominatedRegion Y ref) := by
     ext z
     simp only [mem_dominatedRegion_iff, mem_objImageFinset_iff, Set.mem_preimage, M,
-      Matrix.diagonal_toLin', LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.coe_proj,
-      Function.eval, smul_eq_mul, Pi.add_apply, Pi.neg_apply, Pi.le_def]
+      Matrix.mulVecLin_apply, Matrix.mulVec_diagonal, Pi.add_apply, Pi.neg_apply, Pi.le_def]
     constructor
     · rintro ⟨_, ⟨y, hy, rfl⟩, hyz, hzref⟩
       refine ⟨y, hy, fun i ↦ ?_, fun i ↦ ?_⟩
@@ -548,7 +528,7 @@ theorem hypervolume_affine_pos (Y : Finset (ι → ℝ)) (ref a b : ι → ℝ)
   have hMdet_ne : M.det ≠ 0 := by
     rw [hMdet]
     exact inv_ne_zero hdet_pos.ne'
-  have hmeas_lin : Measurable (Matrix.toLin' M) :=
+  have hmeas_lin : Measurable (Matrix.mulVecLin M) :=
     Continuous.measurable (LinearMap.continuous_on_pi _)
   have hvol : MeasureTheory.volume (dominatedRegion
         (objImageFinset Y (fun z i ↦ a i * z i + b i)) (fun i ↦ a i * ref i + b i)) =
@@ -573,7 +553,7 @@ section ScalingOrder
 variable {ι : Type*}
 
 /-- Coordinatewise minimum `min_{y ∈ Y} y i` of a nonempty finite objective set `Y`. -/
-def minMaxMin (Y : Finset (ι → ℝ)) (hY : Y.Nonempty) (i : ι) : ℝ :=
+@[expose] def minMaxMin (Y : Finset (ι → ℝ)) (hY : Y.Nonempty) (i : ι) : ℝ :=
   Y.inf' hY fun y ↦ y i
 
 /-- Definitional equality for `Multiobjective.minMaxMin`. -/
@@ -581,7 +561,7 @@ theorem minMaxMin_def (Y : Finset (ι → ℝ)) (hY : Y.Nonempty) (i : ι) :
     minMaxMin Y hY i = Y.inf' hY fun y ↦ y i := rfl
 
 /-- Coordinatewise maximum `max_{y ∈ Y} y i` of a nonempty finite objective set `Y`. -/
-def minMaxMax (Y : Finset (ι → ℝ)) (hY : Y.Nonempty) (i : ι) : ℝ :=
+@[expose] def minMaxMax (Y : Finset (ι → ℝ)) (hY : Y.Nonempty) (i : ι) : ℝ :=
   Y.sup' hY fun y ↦ y i
 
 /-- Definitional equality for `Multiobjective.minMaxMax`. -/
@@ -606,7 +586,8 @@ theorem minMaxMin_le_minMaxMax {Y : Finset (ι → ℝ)} (hY : Y.Nonempty) (i : 
 
 /-- Finite-set min–max criterion scaling map `z ↦ i ↦ (z i - y_i^min) / (y_i^max - y_i^min)`
 (evaluating to `0` by real division when `y_i^max = y_i^min`). -/
-noncomputable def minMaxScale (Y : Finset (ι → ℝ)) (hY : Y.Nonempty) (z : ι → ℝ) (i : ι) : ℝ :=
+@[expose] noncomputable def minMaxScale (Y : Finset (ι → ℝ)) (hY : Y.Nonempty) (z : ι → ℝ)
+    (i : ι) : ℝ :=
   (z i - minMaxMin Y hY i) / (minMaxMax Y hY i - minMaxMin Y hY i)
 
 /-- Definitional equality for `Multiobjective.minMaxScale`. -/
@@ -733,7 +714,7 @@ section SensitivityWitness
 
 /-- Two-point 2D Pareto front `{(0, 1), (1, 0)}` in `[0, 1]^2` witnessing reference-point rank
 reversal for `hypervolume`. -/
-noncomputable def hvSensitivityFrontA : Finset (Fin 2 → ℝ) :=
+@[expose] noncomputable def hvSensitivityFrontA : Finset (Fin 2 → ℝ) :=
   let := Classical.decEq (Fin 2 → ℝ)
   {![0, 1], ![1, 0]}
 
@@ -748,7 +729,7 @@ theorem mem_hvSensitivityFrontA_iff {y : Fin 2 → ℝ} :
 
 /-- Single-point 2D Pareto front `{(2/5, 2/5)}` in `[0, 1]^2` witnessing reference-point rank
 reversal for `hypervolume`. -/
-noncomputable def hvSensitivityFrontB : Finset (Fin 2 → ℝ) :=
+@[expose] noncomputable def hvSensitivityFrontB : Finset (Fin 2 → ℝ) :=
   {![(2 : ℝ) / 5, 2 / 5]}
 
 /-- Definitional equality for `Multiobjective.hvSensitivityFrontB`. -/

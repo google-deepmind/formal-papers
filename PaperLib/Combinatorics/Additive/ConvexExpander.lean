@@ -29,6 +29,11 @@ for fifth-power product growth, all under standard Lean axioms.
   `f(x) = e^x + e^{2x}` for `A = {0, 2, 4}` and `X = {0, 2, 4, 6}`.
 * `Finset.exists_sq_threeShift_expander_lt_mul_pow_five`: quadratic counterexample `f(x) = x^2` on
   `(0, ∞)` demonstrating necessity of shift-difference curve non-affineness.
+
+## References
+
+* Oliver Roche-Newton, *A lower bound for the number of pinned angles determined by a Cartesian
+  product set*, arXiv:2406.06206 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,22 +73,22 @@ private lemma min_pow_five_le_of_gap_left {D : Set ℝ} {f : ℝ → ℝ}
     {P Q : Finset ℝ} (hPQ : ∀ p ∈ P, ∀ q ∈ Q, p + q ∈ D)
     {i₀ : Fin (#P - 2)}
     (hu_Q : ∀ (j : ℕ) (hj : j + 2 < #Q),
-      P.orderEmbOfFin rfl ⟨i₀.1 + 2, by omega⟩ - P.orderEmbOfFin rfl ⟨i₀.1, by omega⟩ ≤
+      P.orderEmbOfFin rfl ⟨i₀.val + 2, by omega⟩ - P.orderEmbOfFin rfl ⟨i₀.val, by omega⟩ ≤
         Q.orderEmbOfFin rfl ⟨j + 2, hj⟩ - Q.orderEmbOfFin rfl ⟨j, by omega⟩) :
     (min #P #Q) ^ 5 ≤ 65536 * #(4 • (P + Q).image f - 3 • (P + Q).image f) ^ 2 := by
   let p := P.orderEmbOfFin rfl
   let q := Q.orderEmbOfFin rfl
   have hp_mem : ∀ i : Fin #P, p i ∈ P := Finset.orderEmbOfFin_mem P rfl
   have hq_mem : ∀ j : Fin #Q, q j ∈ Q := Finset.orderEmbOfFin_mem Q rfl
-  let h₁ : ℝ := p ⟨i₀.1, by omega⟩
-  let h₂ : ℝ := p ⟨i₀.1 + 1, by omega⟩
-  let h₃ : ℝ := p ⟨i₀.1 + 2, by omega⟩
-  have hh₁₂ : h₁ < h₂ := p.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i₀.1))
-  have hh₂₃ : h₂ < h₃ := p.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self (i₀.1 + 1)))
+  let h₁ : ℝ := p ⟨i₀.val, by omega⟩
+  let h₂ : ℝ := p ⟨i₀.val + 1, by omega⟩
+  let h₃ : ℝ := p ⟨i₀.val + 2, by omega⟩
+  have hh₁₂ : h₁ < h₂ := p.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i₀.val))
+  have hh₂₃ : h₂ < h₃ := p.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self (i₀.val + 1)))
   have hmax_le : max (h₂ - h₁) (h₃ - h₂) ≤ h₃ - h₁ := by
     rw [max_le_iff]; constructor <;> linarith
   let mQ : ℕ := (#Q + 1) / 2
-  let embQ : Fin mQ → ℝ := fun j ↦ q ⟨2 * j.1, by omega⟩
+  let embQ : Fin mQ → ℝ := fun j ↦ q ⟨2 * j.val, by omega⟩
   have hembQ_inj : Function.Injective embQ := fun j₁ j₂ heq ↦ by
     have hfin := q.injective heq
     exact Fin.ext (by simp only [Fin.mk.injEq] at hfin; omega)
@@ -109,11 +114,11 @@ private lemma min_pow_five_le_of_gap_left {D : Set ℝ} {f : ℝ → ℝ}
     rcases Finset.mem_image.mp ha with ⟨j₁, _, rfl⟩
     rcases Finset.mem_image.mp hb with ⟨j₂, _, rfl⟩
     dsimp only [embQ] at hab ⊢
-    have hj_lt : 2 * j₁.1 < 2 * j₂.1 := q.lt_iff_lt.mp hab
-    have hj_step : 2 * j₁.1 + 2 < #Q := by omega
-    have hu_step : h₃ - h₁ ≤ q ⟨2 * j₁.1 + 2, hj_step⟩ - q ⟨2 * j₁.1, by omega⟩ :=
-      hu_Q (2 * j₁.1) hj_step
-    have hq_mono : q ⟨2 * j₁.1 + 2, hj_step⟩ ≤ q ⟨2 * j₂.1, by omega⟩ :=
+    have hj_lt : 2 * j₁.val < 2 * j₂.val := q.lt_iff_lt.mp hab
+    have hj_step : 2 * j₁.val + 2 < #Q := by omega
+    have hu_step : h₃ - h₁ ≤ q ⟨2 * j₁.val + 2, hj_step⟩ - q ⟨2 * j₁.val, by omega⟩ :=
+      hu_Q (2 * j₁.val) hj_step
+    have hq_mono : q ⟨2 * j₁.val + 2, hj_step⟩ ≤ q ⟨2 * j₂.val, by omega⟩ :=
       q.monotone (Fin.mk_le_mk.mpr (by omega))
     linarith
   obtain ⟨I, φ, hφ, hIφ⟩ := hcurve h₁ h₂ h₃ hh₁₂ hh₂₃
@@ -191,9 +196,9 @@ theorem card_four_nsmul_sub_three_nsmul_image_sub_ge {D : Set ℝ} {f : ℝ → 
     simpa only [sub_eq_add_neg] using hXY x hx y hy
   have hsum_eq : X + Y' = X - Y := (sub_eq_add_neg X Y).symm
   let GX : Finset ℝ := Finset.univ.image fun i : Fin (#X - 2) ↦
-    X.orderEmbOfFin rfl ⟨i.1 + 2, by omega⟩ - X.orderEmbOfFin rfl ⟨i.1, by omega⟩
+    X.orderEmbOfFin rfl ⟨i.val + 2, by omega⟩ - X.orderEmbOfFin rfl ⟨i.val, by omega⟩
   let GY' : Finset ℝ := Finset.univ.image fun j : Fin (#Y' - 2) ↦
-    Y'.orderEmbOfFin rfl ⟨j.1 + 2, by omega⟩ - Y'.orderEmbOfFin rfl ⟨j.1, by omega⟩
+    Y'.orderEmbOfFin rfl ⟨j.val + 2, by omega⟩ - Y'.orderEmbOfFin rfl ⟨j.val, by omega⟩
   have hGX_ne : GX.Nonempty :=
     ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ (⟨0, by omega⟩ : Fin (#X - 2)))⟩
   let G₂ : Finset ℝ := GX ∪ GY'

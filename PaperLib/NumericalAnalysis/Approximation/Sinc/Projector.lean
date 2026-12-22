@@ -54,6 +54,12 @@ $[a, b]$ over an arbitrary scalar field `𝕜` (`[RCLike 𝕜]`):
   indefinite integration basis on `C(Set.Icc a b, 𝕜)`, boundary/interior/nodal evaluations, and
   `(11 / 10) * h` supremum-norm bound.
 * `Sinc.tanh_genSinc_hypotheses`: explicit realization on `[-1, 1]` via `Real.tanh`.
+
+## References
+
+* Tomoaki Okayama, *Improvement of Sinc-collocation methods for Volterra-Fredholm integral
+  equations of the second kind and their theoretical analysis*, arXiv:2503.11569 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,9 +151,9 @@ private lemma continuous_pulledSincRaw {a b : ℝ} (hab : a < b) {ψ ψInv : ℝ
           ((hinv_cont t ht_ioo).continuousAt (isOpen_Ioo.mem_nhds ht_ioo))
       have hcomp : ContinuousAt ((fun s : ℝ ↦ basis k h (ψInv s)) ∘ Subtype.val)
           (⟨t, ht⟩ : Icc a b) :=
-        ContinuousAt.comp hcont_at continuous_subtype_val.continuousAt
+        ContinuousAt.comp hcont_at continuous_subtypeVal.continuousAt
       refine hcomp.congr ?_
-      filter_upwards [(isOpen_Ioo.preimage continuous_subtype_val).mem_nhds ht_ioo] with s hs
+      filter_upwards [(isOpen_Ioo.preimage continuous_subtypeVal).mem_nhds ht_ioo] with s hs
       rcases hs with ⟨hs1, hs2⟩
       simp [pulledSincRaw, hs1, hs2]
 
@@ -163,12 +169,12 @@ private def pulledSincC (𝕜 : Type*) [RCLike 𝕜] {a b : ℝ} (hab : a < b) {
 private def omegaLeftC (𝕜 : Type*) [RCLike 𝕜] (a b : ℝ) : C(Icc a b, 𝕜) :=
   ⟨fun t ↦ (((b - (t : ℝ)) / (b - a) : ℝ) : 𝕜),
     RCLike.continuous_ofReal.comp
-      ((continuous_const.sub continuous_subtype_val).div_const (b - a))⟩
+      ((continuous_const.sub continuous_subtypeVal).div_const (b - a))⟩
 
 private def omegaRightC (𝕜 : Type*) [RCLike 𝕜] (a b : ℝ) : C(Icc a b, 𝕜) :=
   ⟨fun t ↦ ((((t : ℝ) - a) / (b - a) : ℝ) : 𝕜),
     RCLike.continuous_ofReal.comp
-      ((continuous_subtype_val.sub continuous_const).div_const (b - a))⟩
+      ((continuous_subtypeVal.sub continuous_const).div_const (b - a))⟩
 
 /-! ### Section 2: Boundary-corrected generalized Sinc cardinal basis and projector -/
 
@@ -230,20 +236,20 @@ theorem genSincBasis_node (𝕜 : Type*) [RCLike 𝕜] {a b : ℝ} (hab : a < b)
       (((b - ψ (k * h)) / (b - a) : ℝ) : 𝕜) •
         pulledSincC 𝕜 hab hψ_cont hψ_mem hright hleft hlim_a hlim_b k hh)
       (genSincNode hψ_mem N h i) = 0 := by
-    simp only [ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, hS_node, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq, i.2, ↓reduceIte, omegaLeftC, ContinuousMap.coe_mk, genSincNode_val,
+    simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply,
+      smul_apply, smul_eq_mul, hS_node, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq, i.property, ↓reduceIte, omegaLeftC, ContinuousMap.coe_mk, genSincNode_val,
       sub_self]
   have hcorrR : (omegaRightC 𝕜 a b - ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
       (((ψ (k * h) - a) / (b - a) : ℝ) : 𝕜) •
         pulledSincC 𝕜 hab hψ_cont hψ_mem hright hleft hlim_a hlim_b k hh)
       (genSincNode hψ_mem N h i) = 0 := by
-    simp only [ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, hS_node, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq, i.2, ↓reduceIte, omegaRightC, ContinuousMap.coe_mk, genSincNode_val,
+    simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply,
+      smul_apply, smul_eq_mul, hS_node, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq, i.property, ↓reduceIte, omegaRightC, ContinuousMap.coe_mk, genSincNode_val,
       sub_self]
   dsimp only [genSincBasis]
-  rw [ContinuousMap.add_apply, ContinuousMap.add_apply, hS_node]
+  rw [add_apply, add_apply, hS_node]
   have hL0 : (if (j : ℤ) = -(N : ℤ) then
       omegaLeftC 𝕜 a b - ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
         (((b - ψ (k * h)) / (b - a) : ℝ) : 𝕜) •
@@ -276,7 +282,7 @@ theorem genSincBasis_apply_left (𝕜 : Type*) [RCLike 𝕜] {a b : ℝ} (hab : 
     genSincBasis 𝕜 hab hψ_cont hψ_mem hright hleft hlim_a hlim_b N hh j ⟨a, le_rfl, hab.le⟩ =
       if j = ⟨-(N : ℤ), by simp⟩ then 1 else 0 := by
   have hba : b - a ≠ 0 := (sub_pos.mpr hab).ne'
-  dsimp only [genSincBasis]; rw [ContinuousMap.add_apply, ContinuousMap.add_apply]
+  dsimp only [genSincBasis]; rw [add_apply, add_apply]
   have hS0 : ∀ k : ℤ, pulledSincC 𝕜 hab hψ_cont hψ_mem hright hleft hlim_a hlim_b k hh
       ⟨a, le_rfl, hab.le⟩ = 0 := fun k ↦ by simp [pulledSincC, pulledSincRaw]
   have hL : (if (j : ℤ) = -(N : ℤ) then
@@ -286,8 +292,8 @@ theorem genSincBasis_apply_left (𝕜 : Type*) [RCLike 𝕜] {a b : ℝ} (hab : 
       ⟨a, le_rfl, hab.le⟩ = if j = ⟨-(N : ℤ), by simp⟩ then 1 else 0 := by
     by_cases hj : (j : ℤ) = -(N : ℤ)
     · have hj' : j = ⟨-(N : ℤ), by simp⟩ := Subtype.ext hj
-      simp only [hj', ↓reduceIte, ContinuousMap.sub_apply, omegaLeftC, ContinuousMap.coe_mk,
-        div_self hba, map_one, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+      simp only [hj', ↓reduceIte, sub_apply, omegaLeftC, ContinuousMap.coe_mk,
+        div_self hba, map_one, FunLike.coe_sum, Finset.sum_apply, smul_apply,
         hS0, smul_zero, Finset.sum_const_zero, sub_zero]
     · have hj' : j ≠ ⟨-(N : ℤ), by simp⟩ := fun h' ↦ hj (congrArg Subtype.val h')
       simp [hj, hj']
@@ -308,7 +314,7 @@ theorem genSincBasis_apply_right (𝕜 : Type*) [RCLike 𝕜] {a b : ℝ} (hab :
     genSincBasis 𝕜 hab hψ_cont hψ_mem hright hleft hlim_a hlim_b N hh j ⟨b, hab.le, le_rfl⟩ =
       if j = ⟨(N : ℤ), by simp⟩ then 1 else 0 := by
   have hba : b - a ≠ 0 := (sub_pos.mpr hab).ne'
-  dsimp only [genSincBasis]; rw [ContinuousMap.add_apply, ContinuousMap.add_apply]
+  dsimp only [genSincBasis]; rw [add_apply, add_apply]
   have hS0 : ∀ k : ℤ, pulledSincC 𝕜 hab hψ_cont hψ_mem hright hleft hlim_a hlim_b k hh
       ⟨b, hab.le, le_rfl⟩ = 0 := fun k ↦ by simp [pulledSincC, pulledSincRaw]
   have hL : (if (j : ℤ) = -(N : ℤ) then
@@ -323,8 +329,8 @@ theorem genSincBasis_apply_right (𝕜 : Type*) [RCLike 𝕜] {a b : ℝ} (hab :
       ⟨b, hab.le, le_rfl⟩ = if j = ⟨(N : ℤ), by simp⟩ then 1 else 0 := by
     by_cases hj : (j : ℤ) = (N : ℤ)
     · have hj' : j = ⟨(N : ℤ), by simp⟩ := Subtype.ext hj
-      simp only [hj', ↓reduceIte, ContinuousMap.sub_apply, omegaRightC, ContinuousMap.coe_mk,
-        div_self hba, map_one, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+      simp only [hj', ↓reduceIte, sub_apply, omegaRightC, ContinuousMap.coe_mk,
+        div_self hba, map_one, FunLike.coe_sum, Finset.sum_apply, smul_apply,
         hS0, smul_zero, Finset.sum_const_zero, sub_zero]
     · have hj' : j ≠ ⟨(N : ℤ), by simp⟩ := fun h' ↦ hj (congrArg Subtype.val h')
       simp [hj, hj']
@@ -352,16 +358,16 @@ theorem genSincBasis_apply_Ioo (𝕜 : Type*) [RCLike 𝕜] {a b : ℝ} (hab : a
       ⟨t, ht.1.le, ht.2.le⟩ = (basis k h (ψInv t) : 𝕜) := fun k ↦ by
     simp only [pulledSincC, pulledSincRaw, ContinuousMap.coe_mk, ht, ↓reduceIte]
   dsimp only [genSincBasis]
-  rw [ContinuousMap.add_apply, ContinuousMap.add_apply, hS]
+  rw [add_apply, add_apply, hS]
   congr 1
   · congr 1
     by_cases hj : (j : ℤ) = -(N : ℤ)
-    · simp only [hj, ↓reduceIte, ContinuousMap.sub_apply, omegaLeftC, ContinuousMap.coe_mk,
-        ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul, hS]
+    · simp only [hj, ↓reduceIte, sub_apply, omegaLeftC, ContinuousMap.coe_mk,
+        FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul, hS]
     · simp only [hj, ↓reduceIte]; rfl
   · by_cases hj : (j : ℤ) = (N : ℤ)
-    · simp only [hj, ↓reduceIte, ContinuousMap.sub_apply, omegaRightC, ContinuousMap.coe_mk,
-        ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul, hS]
+    · simp only [hj, ↓reduceIte, sub_apply, omegaRightC, ContinuousMap.coe_mk,
+        FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul, hS]
     · simp only [hj, ↓reduceIte]; rfl
 
 /-- Generalized boundary-corrected Sinc cardinal projector on `C(Set.Icc a b, 𝕜)`, constructed as
@@ -745,9 +751,9 @@ private lemma continuous_pulledIndefSincRaw {a b : ℝ} (hab : a < b) {ψ ψInv 
           ((hinv_cont t ht_ioo).continuousAt (isOpen_Ioo.mem_nhds ht_ioo))
       have hcomp : ContinuousAt ((fun s : ℝ ↦ indefBasis j h (ψInv s)) ∘ Subtype.val)
           (⟨t, ht⟩ : Icc a b) :=
-        ContinuousAt.comp hcont_at continuous_subtype_val.continuousAt
+        ContinuousAt.comp hcont_at continuous_subtypeVal.continuousAt
       refine hcomp.congr ?_
-      filter_upwards [(isOpen_Ioo.preimage continuous_subtype_val).mem_nhds ht_ioo] with s hs
+      filter_upwards [(isOpen_Ioo.preimage continuous_subtypeVal).mem_nhds ht_ioo] with s hs
       rcases hs with ⟨hs1, hs2⟩
       simp [pulledIndefSincRaw, hs1, hs2]
 

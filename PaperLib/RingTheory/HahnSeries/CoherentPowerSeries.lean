@@ -210,12 +210,12 @@ private lemma exists_min_order_vec_of_eps_closed {n : ℕ}
       ∀ v ∈ M, v 0 ≠ 0 → γ ≤ (v 0 : k⟦ℝ⟧).order := by
   classical
   let V := nonnegSubring ℝ k
-  let S : Set ℝ := (fun v : M ↦ ((v.1 0 : V) : k⟦ℝ⟧).order) '' {v : M | v.1 0 ≠ 0}
+  let S : Set ℝ := (fun v : M ↦ ((v.val 0 : V) : k⟦ℝ⟧).order) '' {v : M | v.val 0 ≠ 0}
   have hS_ne : S.Nonempty := ⟨((v₀ 0 : V) : k⟦ℝ⟧).order, ⟨v₀, hv₀M⟩, hv₀ne, rfl⟩
   have hS_bdd : BddBelow S := ⟨0, by
     rintro _ ⟨v, hvne, rfl⟩
-    have hneK : ((v.1 0 : V) : k⟦ℝ⟧) ≠ 0 := fun h0 ↦ hvne (Subtype.ext h0)
-    have hord := mem_nonnegSubring_iff.mp (v.1 0).2
+    have hneK : ((v.val 0 : V) : k⟦ℝ⟧) ≠ 0 := fun h0 ↦ hvne (Subtype.ext h0)
+    have hord := mem_nonnegSubring_iff.mp (v.val 0).property
     rwa [← order_eq_orderTop_of_ne_zero hneK, ← WithTop.coe_zero, WithTop.coe_le_coe] at hord⟩
   let γ : ℝ := sInf S
   have hγ_le : ∀ v ∈ M, v 0 ≠ 0 → γ ≤ ((v 0 : V) : k⟦ℝ⟧).order := fun v hv hvne ↦
@@ -282,7 +282,7 @@ private lemma exists_min_order_vec_of_eps_closed {n : ℕ}
     mem_nonnegSubring_of_forall_pos_mul fun m ↦ by
       obtain ⟨v, -, hvw⟩ := hwP m
       have hi : (v i : k⟦ℝ⟧) = single (ε m) 1 * w i := congr_fun hvw i
-      exact hi ▸ (v i).2
+      exact hi ▸ (v i).property
   let w' : Fin (n + 1) → V := fun i ↦ ⟨w i, hwV i⟩
   have hw'M : w' ∈ M := hclosed w' fun δ hδ ↦ by
     obtain ⟨m, hm⟩ := exists_nat_one_div_lt hδ
@@ -323,16 +323,16 @@ theorem exists_free_basis_of_eps_closed :
     obtain ⟨r, hr, ⟨b'⟩⟩ := exists_free_basis_of_eps_closed M' hM'_closed
     by_cases hzero : ∀ v ∈ M, v 0 = 0
     · let e : M' ≃ₗ[V] M :=
-        { toFun := fun u ↦ ⟨cons0V u.1, u.2⟩
-          invFun := fun v ↦ ⟨Fin.tail v.1, by
-            have hcons : cons0V (Fin.tail v.1) = v.1 := funext fun j ↦ Fin.cases
-              (by simp [cons0V, hzero v.1 v.2]) (fun i ↦ by simp [cons0V, Fin.tail]) j
-            change cons0V (Fin.tail v.1) ∈ M; rw [hcons]; exact v.2⟩
+        { toFun := fun u ↦ ⟨cons0V u.val, u.property⟩
+          invFun := fun v ↦ ⟨Fin.tail v.val, by
+            have hcons : cons0V (Fin.tail v.val) = v.val := funext fun j ↦ Fin.cases
+              (by simp [cons0V, hzero v.val v.property]) (fun i ↦ by simp [cons0V, Fin.tail]) j
+            change cons0V (Fin.tail v.val) ∈ M; rw [hcons]; exact v.property⟩
           map_add' := fun _ _ ↦ Subtype.ext (map_add cons0V _ _)
           map_smul' := fun _ _ ↦ Subtype.ext (map_smul cons0V _ _)
           left_inv := fun u ↦ Subtype.ext (funext fun i ↦ by simp [cons0V, Fin.tail])
           right_inv := fun v ↦ Subtype.ext (funext fun j ↦ Fin.cases
-            (by simp [cons0V, hzero v.1 v.2]) (fun i ↦ by simp [cons0V, Fin.tail]) j) }
+            (by simp [cons0V, hzero v.val v.property]) (fun i ↦ by simp [cons0V, Fin.tail]) j) }
       exact ⟨r, hr.trans (Nat.le_succ n), ⟨b'.map e⟩⟩
     · push Not at hzero
       obtain ⟨v₀, hv₀M, hv₀ne⟩ := hzero
@@ -355,7 +355,7 @@ theorem exists_free_basis_of_eps_closed :
               ((unitPart ((v 0 : V) : k⟦ℝ⟧) : V) : k⟦ℝ⟧) by ring,
             single_mul_single, sub_add_cancel, mul_one, single_order_mul_unitPart hv0K]
       let toM : V × M' →ₗ[V] M :=
-        { toFun := fun p ↦ ⟨p.1 • w' + cons0V p.2.1, M.add_mem (M.smul_mem p.1 hw'M) p.2.2⟩
+        { toFun := fun p ↦ ⟨p.1 • w' + cons0V p.2.val, M.add_mem (M.smul_mem p.1 hw'M) p.2.property⟩
           map_add' := fun _ _ ↦ Subtype.ext (by simp [add_smul, map_add]; abel)
           map_smul' := fun _ _ ↦ Subtype.ext (by simp [mul_smul, map_smul]) }
       have htoM_bij : Function.Bijective toM := ⟨fun p q hpq ↦ by
@@ -368,13 +368,13 @@ theorem exists_free_basis_of_eps_closed :
               cons0V, Fin.cons_succ] at this
             exact add_left_cancel this),
         fun v ↦ by
-          obtain ⟨a, ha⟩ := hdiv v.1 v.2
-          have hsubM : v.1 - a • w' ∈ M := M.sub_mem v.2 (M.smul_mem a hw'M)
-          have hcons : cons0V (Fin.tail (v.1 - a • w')) = v.1 - a • w' := funext fun j ↦
+          obtain ⟨a, ha⟩ := hdiv v.val v.property
+          have hsubM : v.val - a • w' ∈ M := M.sub_mem v.property (M.smul_mem a hw'M)
+          have hcons : cons0V (Fin.tail (v.val - a • w')) = v.val - a • w' := funext fun j ↦
             Fin.cases (by simp [cons0V, sub_eq_zero.mpr ha.symm])
               (fun i ↦ by simp [cons0V, Fin.tail]) j
-          refine ⟨(a, ⟨Fin.tail (v.1 - a • w'), hcons ▸ hsubM⟩), Subtype.ext ?_⟩
-          change a • w' + cons0V (Fin.tail (v.1 - a • w')) = v.1; rw [hcons, add_sub_cancel]⟩
+          refine ⟨(a, ⟨Fin.tail (v.val - a • w'), hcons ▸ hsubM⟩), Subtype.ext ?_⟩
+          change a • w' + cons0V (Fin.tail (v.val - a • w')) = v.val; rw [hcons, add_sub_cancel]⟩
       let idxEquiv : (Unit ⊕ Fin r) ≃ Fin (r + 1) :=
         { toFun := Sum.elim (fun _ ↦ 0) Fin.succ
           invFun := Fin.cases (Sum.inl ()) Sum.inr
@@ -418,16 +418,16 @@ private lemma piConstEval_C_smul {n : ℕ} (r : R) (y : Fin n → PowerSeries R)
 
 private lemma constCoeff_sub_sum_C_eq_zero {n r : ℕ} {M₀ : Submodule R (Fin n → R)}
     (b : Module.Basis (Fin r) R M₀) (w : Fin r → Fin n → PowerSeries R)
-    (hw : ∀ j, piConstEval n (w j) = (b j).1)
+    (hw : ∀ j, piConstEval n (w j) = (b j).val)
     {y : Fin n → PowerSeries R} (hy : piConstEval n y ∈ M₀) (i : Fin n) :
     PowerSeries.constantCoeff
       ((y - ∑ j : Fin r, PowerSeries.C (b.repr ⟨piConstEval n y, hy⟩ j) • w j) i) = 0 := by
   have h1 : piConstEval n
       (∑ j : Fin r, PowerSeries.C (b.repr ⟨piConstEval n y, hy⟩ j) • w j) =
-      ∑ j : Fin r, b.repr ⟨piConstEval n y, hy⟩ j • (b j).1 := by
+      ∑ j : Fin r, b.repr ⟨piConstEval n y, hy⟩ j • (b j).val := by
     rw [map_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [piConstEval_C_smul, hw j]
-  have h2 : ∑ j : Fin r, b.repr ⟨piConstEval n y, hy⟩ j • (b j).1 = piConstEval n y := by
+  have h2 : ∑ j : Fin r, b.repr ⟨piConstEval n y, hy⟩ j • (b j).val = piConstEval n y := by
     simpa only [Submodule.coe_sum, SetLike.val_smul] using
       congr_arg Subtype.val (b.sum_repr ⟨piConstEval n y, hy⟩)
   change PowerSeries.constantCoeff
@@ -486,23 +486,27 @@ private lemma basis_of_x_saturated {n r : ℕ}
     (hX : ∀ y : Fin n → PowerSeries R, (PowerSeries.X : PowerSeries R) • y ∈ L → y ∈ L)
     (M₀ : Submodule R (Fin n → R))
     (hM₀ : ∀ c, c ∈ M₀ ↔ ∃ y ∈ L, piConstEval n y = c)
-    (b : Module.Basis (Fin r) R M₀) (w : Fin r → L) (hw : ∀ j, piConstEval n (w j).1 = (b j).1) :
+    (b : Module.Basis (Fin r) R M₀) (w : Fin r →
+        L) (hw : ∀ j, piConstEval n (w j).val = (b j).val) :
     Nonempty (Module.Basis (Fin r) (PowerSeries R) L) := by
   classical
-  let coeffStep : L → Fin r → R := fun y ↦ b.repr ⟨piConstEval n y.1, (hM₀ _).mpr ⟨y.1, y.2, rfl⟩⟩
+  let coeffStep : L → Fin r → R :=
+      fun y ↦ b.repr ⟨piConstEval n y.val, (hM₀ _).mpr ⟨y.val, y.property, rfl⟩⟩
   let remStep : L → L := fun y ↦
-    let diff := y.1 - ∑ j : Fin r, PowerSeries.C (coeffStep y j) • (w j).1
+    let diff := y.val - ∑ j : Fin r, PowerSeries.C (coeffStep y j) • (w j).val
     have hdiffM : diff ∈ L :=
-      L.sub_mem y.2 (L.sum_mem fun j _ ↦ L.smul_mem (PowerSeries.C (coeffStep y j)) (w j).2)
-    have hdiff0 := constCoeff_sub_sum_C_eq_zero b (fun j ↦ (w j).1) hw
-      ((hM₀ _).mpr ⟨y.1, y.2, rfl⟩)
+      L.sub_mem y.property (L.sum_mem fun j _ ↦ L.smul_mem (PowerSeries.C (coeffStep y j))
+          (w j).property)
+    have hdiff0 := constCoeff_sub_sum_C_eq_zero b (fun j ↦ (w j).val) hw
+      ((hM₀ _).mpr ⟨y.val, y.property, rfl⟩)
     ⟨piDivX diff, hX _ (by rw [X_smul_piDivX hdiff0]; exact hdiffM)⟩
-  have hstep : ∀ y : L, y.1 = (∑ j : Fin r, PowerSeries.C (coeffStep y j) • (w j).1) +
-      (PowerSeries.X : PowerSeries R) • (remStep y).1 := fun y ↦
-    eq_add_of_sub_eq' (X_smul_piDivX (constCoeff_sub_sum_C_eq_zero b (fun j ↦ (w j).1) hw
-      ((hM₀ _).mpr ⟨y.1, y.2, rfl⟩))).symm
+  have hstep : ∀ y : L, y.val = (∑ j : Fin r, PowerSeries.C (coeffStep y j) • (w j).val) +
+      (PowerSeries.X : PowerSeries R) • (remStep y).val := fun y ↦
+    eq_add_of_sub_eq' (X_smul_piDivX (constCoeff_sub_sum_C_eq_zero b (fun j ↦ (w j).val) hw
+      ((hM₀ _).mpr ⟨y.val, y.property, rfl⟩))).symm
   have hconst_li : ∀ (p : Fin r → PowerSeries R),
-      (∑ j : Fin r, p j • (w j).1) = 0 → ∀ j, PowerSeries.constantCoeff (p j) = 0 := fun p hp j ↦ by
+      (∑ j : Fin r, p j • (w j).val) = 0 → ∀ j, PowerSeries.constantCoeff (p j) = 0 :=
+          fun p hp j ↦ by
     have h0 : ∑ l : Fin r, PowerSeries.constantCoeff (p l) • b l = 0 := Subtype.ext <|
       funext fun i ↦ by
         have hpi := congr_arg PowerSeries.constantCoeff (congr_fun hp i)
@@ -515,15 +519,15 @@ private lemma basis_of_x_saturated {n r : ℕ}
   have hli : LinearIndependent (PowerSeries R) w := by
     rw [Fintype.linearIndependent_iff]; intro g hg
     have hcoeff_zero : ∀ (m : ℕ) (p : Fin r → PowerSeries R),
-        (∑ j : Fin r, p j • (w j).1) = 0 → ∀ j, PowerSeries.coeff m (p j) = 0 := by
+        (∑ j : Fin r, p j • (w j).val) = 0 → ∀ j, PowerSeries.coeff m (p j) = 0 := by
       intro m
       induction m with
       | zero => intro p hp j; rw [PowerSeries.coeff_zero_eq_constantCoeff]; exact hconst_li p hp j
       | succ m ih =>
         intro p hp j
-        have hq0 : ∑ l : Fin r, piDivX p l • (w l).1 = 0 := X_smul_injective <| by
-          have h1 : (PowerSeries.X : PowerSeries R) • ∑ l : Fin r, piDivX p l • (w l).1 =
-              ∑ l : Fin r, p l • (w l).1 := by
+        have hq0 : ∑ l : Fin r, piDivX p l • (w l).val = 0 := X_smul_injective <| by
+          have h1 : (PowerSeries.X : PowerSeries R) • ∑ l : Fin r, piDivX p l • (w l).val =
+              ∑ l : Fin r, p l • (w l).val := by
             rw [Finset.smul_sum]
             refine Finset.sum_congr rfl fun l _ ↦ ?_
             have hXmul : (PowerSeries.X : PowerSeries R) * piDivX p l = p l :=
@@ -538,7 +542,7 @@ private lemma basis_of_x_saturated {n r : ℕ}
   rw [Submodule.mem_span_range_iff_exists_fun]
   exact ⟨fun j ↦ PowerSeries.mk fun m ↦ coeffStep (remStep^[m] y) j,
     Subtype.ext (by simpa using (eq_sum_smul_of_x_adic_step Subtype.val
-      (fun j ↦ (w j).1) coeffStep remStep hstep y).symm)⟩
+      (fun j ↦ (w j).val) coeffStep remStep hstep y).symm)⟩
 
 private lemma mem_of_x_adic_approx {K : Type*} [Field K] {n : ℕ}
     (W : Submodule (PowerSeries K) (Fin n → PowerSeries K))
@@ -555,40 +559,41 @@ private lemma mem_of_x_adic_approx {K : Type*} [Field K] {n : ℕ}
         ⟨PowerSeries.C a • _, W.smul_mem _ hy, by rw [piConstEval_C_smul, h]⟩ }
   let r := Module.finrank K U₀
   let b : Module.Basis (Fin r) K U₀ := Module.finBasis K U₀
-  have hw_ex : ∀ j : Fin r, ∃ w : W, piConstEval n w.1 = (b j).1 := fun j ↦ by
-    obtain ⟨w, hwW, hw0⟩ := (b j).2; exact ⟨⟨w, hwW⟩, hw0⟩
+  have hw_ex : ∀ j : Fin r, ∃ w : W, piConstEval n w.val = (b j).val := fun j ↦ by
+    obtain ⟨w, hwW, hw0⟩ := (b j).property; exact ⟨⟨w, hwW⟩, hw0⟩
   choose w hw using hw_ex
   let Adic := { y : Fin n → PowerSeries K //
     ∀ d : ℕ, ∃ f ∈ W, ∀ m ≤ d, ∀ i, PowerSeries.coeff m (f i) = PowerSeries.coeff m (y i) }
-  have hmemU₀ : ∀ y : Adic, piConstEval n y.1 ∈ U₀ := fun y ↦ by
-    obtain ⟨f, hfW, hf0⟩ := y.2 0
+  have hmemU₀ : ∀ y : Adic, piConstEval n y.val ∈ U₀ := fun y ↦ by
+    obtain ⟨f, hfW, hf0⟩ := y.property 0
     refine ⟨f, hfW, funext fun i ↦ ?_⟩
-    change PowerSeries.constantCoeff (f i) = PowerSeries.constantCoeff (y.1 i)
+    change PowerSeries.constantCoeff (f i) = PowerSeries.constantCoeff (y.val i)
     simp_rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]; exact hf0 0 le_rfl i
-  let coeffStep : Adic → Fin r → K := fun y ↦ b.repr ⟨piConstEval n y.1, hmemU₀ y⟩
+  let coeffStep : Adic → Fin r → K := fun y ↦ b.repr ⟨piConstEval n y.val, hmemU₀ y⟩
   let remStep : Adic → Adic := fun y ↦
-    let diff := y.1 - ∑ j : Fin r, PowerSeries.C (coeffStep y j) • (w j).1
-    have hdiff0 := constCoeff_sub_sum_C_eq_zero b (fun j ↦ (w j).1) hw (hmemU₀ y)
+    let diff := y.val - ∑ j : Fin r, PowerSeries.C (coeffStep y j) • (w j).val
+    have hdiff0 := constCoeff_sub_sum_C_eq_zero b (fun j ↦ (w j).val) hw (hmemU₀ y)
     ⟨piDivX diff, fun d ↦ by
-      obtain ⟨f, hfW, hf⟩ := y.2 (d + 1)
-      let fdiff := f - ∑ j : Fin r, PowerSeries.C (coeffStep y j) • (w j).1
+      obtain ⟨f, hfW, hf⟩ := y.property (d + 1)
+      let fdiff := f - ∑ j : Fin r, PowerSeries.C (coeffStep y j) • (w j).val
       have hfdiffW : fdiff ∈ W :=
-        W.sub_mem hfW (W.sum_mem fun j _ ↦ W.smul_mem (PowerSeries.C (coeffStep y j)) (w j).2)
+        W.sub_mem hfW (W.sum_mem fun j _ ↦ W.smul_mem (PowerSeries.C (coeffStep y j))
+            (w j).property)
       have hfdiff0 : ∀ i, PowerSeries.constantCoeff (fdiff i) = 0 := fun i ↦ by
-        have h0 : PowerSeries.constantCoeff (f i) = PowerSeries.constantCoeff (y.1 i) := by
+        have h0 : PowerSeries.constantCoeff (f i) = PowerSeries.constantCoeff (y.val i) := by
           simp_rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]; exact hf 0 (Nat.zero_le _) i
         change PowerSeries.constantCoeff (f i - _) = 0
         rw [map_sub, h0]; simpa [diff, map_sub] using hdiff0 i
       refine ⟨piDivX fdiff, hX _ (by rw [X_smul_piDivX hfdiff0]; exact hfdiffW), fun m hm i ↦ ?_⟩
       simp only [piDivX, PowerSeries.coeff_mk, fdiff, diff, Pi.sub_apply, map_sub]
       rw [hf (m + 1) (Nat.add_le_add_right hm 1) i]⟩
-  have hstep : ∀ y : Adic, y.1 = (∑ j : Fin r, PowerSeries.C (coeffStep y j) • (w j).1) +
-      (PowerSeries.X : PowerSeries K) • (remStep y).1 := fun y ↦
-    eq_add_of_sub_eq' (X_smul_piDivX (constCoeff_sub_sum_C_eq_zero b (fun j ↦ (w j).1) hw
+  have hstep : ∀ y : Adic, y.val = (∑ j : Fin r, PowerSeries.C (coeffStep y j) • (w j).val) +
+      (PowerSeries.X : PowerSeries K) • (remStep y).val := fun y ↦
+    eq_add_of_sub_eq' (X_smul_piDivX (constCoeff_sub_sum_C_eq_zero b (fun j ↦ (w j).val) hw
       (hmemU₀ y))).symm
-  have hz_eq : z = _ := eq_sum_smul_of_x_adic_step Subtype.val (fun j ↦ (w j).1)
+  have hz_eq : z = _ := eq_sum_smul_of_x_adic_step Subtype.val (fun j ↦ (w j).val)
     coeffStep remStep hstep ⟨z, happrox⟩
-  rw [hz_eq]; exact W.sum_mem fun j _ ↦ W.smul_mem _ (w j).2
+  rw [hz_eq]; exact W.sum_mem fun j _ ↦ W.smul_mem _ (w j).property
 
 end XAdicDivision
 
@@ -626,7 +631,7 @@ private lemma xAdicInv_zero {n : ℕ}
     rw [← mul_assoc, single_mul_single, neg_add_cancel, mul_one, single_zero_one, one_mul]
   · rw [Pi.smul_apply, smul_eq_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_map,
       ← mul_assoc, single_mul_single, add_neg_cancel, mul_one, single_zero_one, one_mul]
-    exact (PowerSeries.coeff j (y i)).2
+    exact (PowerSeries.coeff j (y i)).property
 
 private lemma xAdicInv_step {n : ℕ}
     (W : Submodule (PowerSeries k⟦ℝ⟧) (Fin n → PowerSeries k⟦ℝ⟧))
@@ -653,7 +658,7 @@ private lemma xAdicInv_step {n : ℕ}
             rw [Pi.smul_apply, smul_eq_mul, PowerSeries.coeff_C_mul,
               show single (ε m) (1 : k) * ((s : k⟦ℝ⟧) * PowerSeries.coeff j (g i)) =
                 (s : k⟦ℝ⟧) * (single (ε m) 1 * PowerSeries.coeff j (g i)) by ring]
-            exact mul_mem s.2 (hgb j i)⟩ }
+            exact mul_mem s.property (hgb j i)⟩ }
   choose f₀ hf₀W hf₀eq hf₀b using hcs
   let u : ℕ → Fin n → k⟦ℝ⟧ := fun m i ↦ PowerSeries.coeff (d + 1) (f₀ m i)
   have hB_iff : ∀ (m : ℕ) (a : Fin n → k⟦ℝ⟧), a - u m ∈ N m ↔
@@ -728,36 +733,36 @@ theorem isFree_of_x_saturated_inter {n : ℕ}
       exact ⟨y, (hL y).mp hyL, hy0⟩
     let seq : (d : ℕ) → {cs : Fin (d + 1) → Fin n → V // xAdicInv W d cs} :=
       Nat.rec ⟨fun _ ↦ c, hbase⟩ fun d prev ↦
-        ⟨Fin.snoc prev.1 (xAdicInv_step W prev.1 prev.2).choose,
-          (xAdicInv_step W prev.1 prev.2).choose_spec⟩
+        ⟨Fin.snoc prev.val (xAdicInv_step W prev.val prev.property).choose,
+          (xAdicInv_step W prev.val prev.property).choose_spec⟩
     have hseq_mono : ∀ {d₁ d₂ : ℕ} (h : d₁ ≤ d₂) (j : Fin (d₁ + 1)),
-        (seq d₂).1 ⟨j.1, by omega⟩ = (seq d₁).1 j := by
+        (seq d₂).val ⟨j.val, by omega⟩ = (seq d₁).val j := by
       intro d₁ d₂ h
       induction h with
       | refl => intro j; rfl
       | @step m hm ih =>
         intro j
-        have hlt : j.1 < m + 1 := Nat.lt_of_lt_of_le j.2 (Nat.add_le_add_right hm 1)
-        have hstep : (seq (m + 1)).1 ⟨j.1, by omega⟩ = (seq m).1 ⟨j.1, hlt⟩ := by
+        have hlt : j.val < m + 1 := Nat.lt_of_lt_of_le j.isLt (Nat.add_le_add_right hm 1)
+        have hstep : (seq (m + 1)).val ⟨j.val, by omega⟩ = (seq m).val ⟨j.val, hlt⟩ := by
           dsimp only [seq]
-          exact Fin.snoc_castSucc (α := fun _ ↦ Fin n → V) (p := (seq m).1)
-            (x := (xAdicInv_step W (seq m).1 (seq m).2).choose) (i := ⟨j.1, hlt⟩)
+          exact Fin.snoc_castSucc (α := fun _ ↦ Fin n → V) (p := (seq m).val)
+            (x := (xAdicInv_step W (seq m).val (seq m).property).choose) (i := ⟨j.val, hlt⟩)
         exact hstep.trans (ih j)
-    let y : Fin n → PowerSeries V := fun i ↦ PowerSeries.mk fun d ↦ (seq d).1 (Fin.last d) i
+    let y : Fin n → PowerSeries V := fun i ↦ PowerSeries.mk fun d ↦ (seq d).val (Fin.last d) i
     have hy0 : piConstEval n y = c := funext fun i ↦ by
       change PowerSeries.constantCoeff (y i) = c i
       rw [← PowerSeries.coeff_zero_eq_constantCoeff]; simp [y, seq]
     have hyL : y ∈ L := (hL y).mpr <| mem_of_x_adic_approx W hX fun d ↦ by
-      obtain ⟨f, hfW, hfeq, -⟩ := (seq d).2 0
+      obtain ⟨f, hfW, hfeq, -⟩ := (seq d).property 0
       refine ⟨f, hfW, fun m hm i ↦ ?_⟩
       rw [hfeq ⟨m, Nat.lt_succ_of_le hm⟩ i]
-      have hsame : (seq d).1 ⟨m, Nat.lt_succ_of_le hm⟩ i = (seq m).1 (Fin.last m) i :=
+      have hsame : (seq d).val ⟨m, Nat.lt_succ_of_le hm⟩ i = (seq m).val (Fin.last m) i :=
         congr_fun (hseq_mono hm (Fin.last m)) i
       rw [hsame]; simp [y, PowerSeries.coeff_map]
     exact ⟨y, hyL, hy0⟩
   obtain ⟨r, hr, ⟨b⟩⟩ := exists_free_basis_of_eps_closed M₀ hM₀_closed
-  have hw_ex : ∀ j : Fin r, ∃ w : L, piConstEval n w.1 = (b j).1 := fun j ↦ by
-    obtain ⟨w, hwL, hw0⟩ := (b j).2; exact ⟨⟨w, hwL⟩, hw0⟩
+  have hw_ex : ∀ j : Fin r, ∃ w : L, piConstEval n w.val = (b j).val := fun j ↦ by
+    obtain ⟨w, hwL, hw0⟩ := (b j).property; exact ⟨⟨w, hwL⟩, hw0⟩
   choose w hw using hw_ex
   exact ⟨r, hr, basis_of_x_saturated L hLX M₀ (fun _ ↦ Iff.rfl) b w hw⟩
 
@@ -883,57 +888,62 @@ theorem flat_ker_of_free_powerSeries_nonnegSubring
   refine Module.Flat.of_forall_isTrivialRelation fun {l} {f} {x} hrel ↦ ?_
   let b₁ := Module.Free.chooseBasis A F₁
   let b₀ := Module.Free.chooseBasis A F₀
-  let S₁ := Finset.univ.biUnion fun i : Fin l ↦ (b₁.repr (x i).1).support
+  let S₁ := Finset.univ.biUnion fun i : Fin l ↦ (b₁.repr (x i).val).support
   let S₀ := S₁.biUnion fun s ↦ (b₀.repr (g (b₁ s))).support
   let e₁ : Fin (Fintype.card S₁) ≃ S₁ := (Fintype.equivFin S₁).symm
   let e₀ : Fin (Fintype.card S₀) ≃ S₀ := (Fintype.equivFin S₀).symm
   let ι₁ : (Fin (Fintype.card S₁) → A) →ₗ[A] F₁ :=
-    { toFun := fun v ↦ ∑ j : Fin (Fintype.card S₁), v j • b₁ (e₁ j).1
+    { toFun := fun v ↦ ∑ j : Fin (Fintype.card S₁), v j • b₁ (e₁ j).val
       map_add' := fun _ _ ↦ by simp [add_smul, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by simp [mul_smul, Finset.smul_sum] }
   have hι₁_repr : ∀ (v : Fin (Fintype.card S₁) → A) s,
       b₁.repr (ι₁ v) s = if hs : s ∈ S₁ then v (e₁.symm ⟨s, hs⟩) else 0 := fun v s ↦ by
     simp only [ι₁, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smul, b₁.repr_self,
-      Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply]
+      sum_apply, smul_apply, smul_eq_mul, Finsupp.single_apply]
     split_ifs with hs
     · rw [Finset.sum_eq_single (e₁.symm ⟨s, hs⟩)]
       · simp
       · intro t _ htj
-        simp [show (e₁ t).1 ≠ s from fun h ↦ htj (e₁.injective (Subtype.ext (by simpa using h)))]
+        have hne : s ≠ (e₁ t).val := fun h ↦
+          htj (e₁.injective (Subtype.ext (by simpa using h.symm)))
+        simp [hne]
       · intro h; exact (h (Finset.mem_univ _)).elim
-    · exact Finset.sum_eq_zero fun t _ ↦ by simp [show (e₁ t).1 ≠ s from fun h ↦ hs (h ▸ (e₁ t).2)]
+    · exact Finset.sum_eq_zero fun t _ ↦ by
+        have hne : s ≠ (e₁ t).val := fun h ↦ hs (h.symm ▸ (e₁ t).property)
+        simp [hne]
   have hι₁_inj : Function.Injective ι₁ := fun a b hab ↦ funext fun j ↦ by
-    have hj := DFunLike.congr_fun (congr_arg b₁.repr hab) (e₁ j).1
-    rw [hι₁_repr, hι₁_repr, dite_eq_left (e₁ j).2] at hj; simpa using hj
+    have hj := DFunLike.congr_fun (congr_arg b₁.repr hab) (e₁ j).val
+    rw [hι₁_repr, hι₁_repr, dite_eq_left (e₁ j).property] at hj; simpa using hj
   let gFin : (Fin (Fintype.card S₁) → A) →ₗ[A] (Fin (Fintype.card S₀) → A) :=
-    { toFun := fun v j ↦ b₀.repr (g (ι₁ v)) (e₀ j).1
+    { toFun := fun v j ↦ b₀.repr (g (ι₁ v)) (e₀ j).val
       map_add' := fun _ _ ↦ funext fun _ ↦ by simp
       map_smul' := fun _ _ ↦ funext fun _ ↦ by simp }
   have hgFin_supp : ∀ v t, t ∉ S₀ → b₀.repr (g (ι₁ v)) t = 0 := fun v t ht ↦ by
     simp only [ι₁, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smul,
-      Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul]
+      sum_apply, smul_apply, smul_eq_mul]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rw [Finsupp.notMem_support_iff.mp fun h ↦ ht (Finset.mem_biUnion.mpr ⟨(e₁ j).1, (e₁ j).2, h⟩),
+    rw [Finsupp.notMem_support_iff.mp fun h ↦ ht (Finset.mem_biUnion.mpr ⟨(e₁ j).val,
+        (e₁ j).property, h⟩),
       mul_zero]
   have hker_iff : ∀ v, gFin v = 0 ↔ g (ι₁ v) = 0 := fun v ↦
     ⟨fun hv ↦ b₀.repr.injective (Finsupp.ext fun t ↦ by
-      rw [map_zero, Finsupp.coe_zero, Pi.zero_apply]
+      rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
       by_cases ht : t ∈ S₀
       · simpa [gFin] using congr_fun hv (e₀.symm ⟨t, ht⟩)
       · exact hgFin_supp v t ht),
     fun hv ↦ funext fun _ ↦ by simp [gFin, hv]⟩
   let liftKer : LinearMap.ker gFin →ₗ[A] LinearMap.ker g :=
     (ι₁.comp (LinearMap.ker gFin).subtype).codRestrict (LinearMap.ker g) fun v ↦
-      LinearMap.mem_ker.mpr ((hker_iff v.1).mp (LinearMap.mem_ker.mp v.2))
-  let vOf : Fin l → Fin (Fintype.card S₁) → A := fun i j ↦ b₁.repr (x i).1 (e₁ j).1
-  have hvOf_eq : ∀ i, ι₁ (vOf i) = (x i).1 := fun i ↦ b₁.repr.injective (Finsupp.ext fun s ↦ by
+      LinearMap.mem_ker.mpr ((hker_iff v.val).mp (LinearMap.mem_ker.mp v.property))
+  let vOf : Fin l → Fin (Fintype.card S₁) → A := fun i j ↦ b₁.repr (x i).val (e₁ j).val
+  have hvOf_eq : ∀ i, ι₁ (vOf i) = (x i).val := fun i ↦ b₁.repr.injective (Finsupp.ext fun s ↦ by
     rw [hι₁_repr]; split_ifs with hs
     · simp [vOf]
     · exact (Finsupp.notMem_support_iff.mp fun h ↦ hs (Finset.mem_biUnion.mpr
         ⟨i, Finset.mem_univ i, h⟩)).symm)
   let x' : Fin l → LinearMap.ker gFin := fun i ↦
     ⟨vOf i, LinearMap.mem_ker.mpr ((hker_iff (vOf i)).mpr
-      (by rw [hvOf_eq i]; exact LinearMap.mem_ker.mp (x i).2))⟩
+      (by rw [hvOf_eq i]; exact LinearMap.mem_ker.mp (x i).property))⟩
   have hlift_x' : ∀ i, liftKer (x' i) = x i := fun i ↦ Subtype.ext (hvOf_eq i)
   have hlift_inj : Function.Injective liftKer := fun _ _ huv ↦
     Subtype.ext (hι₁_inj (congr_arg Subtype.val huv))
@@ -999,8 +1009,8 @@ theorem hasProjectiveDimensionLE_one_submodule_hahnSeries {k : Type u} [Field k]
   let V := nonnegSubring ℝ k
   by_cases hbot : L = ⊥
   · have : Subsingleton L := ⟨fun a b ↦ Subtype.ext <| by
-      have ha : a.1 = 0 := (Submodule.mem_bot V).mp (hbot ▸ a.2)
-      have hb : b.1 = 0 := (Submodule.mem_bot V).mp (hbot ▸ b.2)
+      have ha : a.val = 0 := (Submodule.mem_bot V).mp (hbot ▸ a.property)
+      have hb : b.val = 0 := (Submodule.mem_bot V).mp (hbot ▸ b.property)
       exact ha.trans hb.symm⟩
     have : CategoryTheory.Projective (ModuleCat.of V L) := inferInstance
     exact CategoryTheory.hasProjectiveDimensionLT_of_ge (ModuleCat.of V L) 1 2 (by omega)
@@ -1093,25 +1103,26 @@ private lemma wfFilt_lift_le {R M K ι : Type u} [Ring R] [AddCommGroup M] [Modu
     (r : M →ₗ[R] ι →₀ K) (hr : Function.Injective r)
     (P : ι → Type u) [∀ α, AddCommGroup (P α)] [∀ α, Module R (P α)]
     (fα : ∀ α, P α →ₗ[R] wfFiltLe r α)
-    (hsurj : ∀ α (m : wfFiltLe r α), ∃ p : P α, m.1 - (fα α p).1 ∈ wfFiltLt r α) :
+    (hsurj : ∀ α (m : wfFiltLe r α), ∃ p : P α, m.val - (fα α p).val ∈ wfFiltLt r α) :
     ∀ (α : ι) (m : wfFiltLe r α),
       ∃ y : DirectSum ι P, (∀ β : ι, α < β → y β = 0) ∧
-        DirectSum.toModule R ι M (fun γ ↦ (wfFiltLe r γ).subtype.comp (fα γ)) y = m.1 := by
+        DirectSum.toModule R ι M (fun γ ↦ (wfFiltLe r γ).subtype.comp (fα γ)) y = m.val := by
   intro α
   induction α using WellFoundedLT.induction with
   | ind α ih =>
     intro m
     obtain ⟨p, hsub_lt⟩ := hsurj α m
     let f := DirectSum.toModule R ι M (fun γ ↦ (wfFiltLe r γ).subtype.comp (fα γ))
-    have hf_of : f (DirectSum.of P α p) = (fα α p).1 := DirectSum.toModule_lof R α p
-    by_cases hm' : m.1 - (fα α p).1 = 0
+    have hf_of : f (DirectSum.of P α p) = (fα α p).val := DirectSum.toModule_lof R α p
+    by_cases hm' : m.val - (fα α p).val = 0
     · refine ⟨DirectSum.of P α p, fun β hαβ ↦ DirectSum.of_eq_of_ne α β p (ne_of_gt hαβ), ?_⟩
       exact hf_of.trans (sub_eq_zero.mp hm').symm
-    · have hne : (r (m.1 - (fα α p).1)).support.Nonempty :=
+    · have hne : (r (m.val - (fα α p).val)).support.Nonempty :=
         Finsupp.support_nonempty_iff.mpr fun h0 ↦ hm' (hr (by rw [h0, map_zero]))
-      let β : ι := (r (m.1 - (fα α p).1)).support.max' hne
+      let β : ι := (r (m.val - (fα α p).val)).support.max' hne
       have hβα : β < α := hsub_lt β (Finset.max'_mem _ hne)
-      obtain ⟨y', hy'supp, hy'f⟩ := ih β hβα ⟨m.1 - (fα α p).1, fun γ hγ ↦ Finset.le_max' _ γ hγ⟩
+      obtain ⟨y', hy'supp, hy'f⟩ :=
+          ih β hβα ⟨m.val - (fα α p).val, fun γ hγ ↦ Finset.le_max' _ γ hγ⟩
       refine ⟨DirectSum.of P α p + y', fun γ hαγ ↦ ?_, ?_⟩
       · rw [DirectSum.add_apply, DirectSum.of_eq_of_ne α γ p (ne_of_gt hαγ),
           hy'supp γ (hβα.trans hαγ), add_zero]
@@ -1124,26 +1135,28 @@ private lemma wfFilt_flt_surj {R M K ι : Type u} [Ring R] [AddCommGroup M] [Mod
     (fα : ∀ α, P α →ₗ[R] wfFiltLe r α)
     (hlift : ∀ (α : ι) (m : wfFiltLe r α),
       ∃ y : DirectSum ι P, (∀ β : ι, α < β → y β = 0) ∧
-        DirectSum.toModule R ι M (fun γ ↦ (wfFiltLe r γ).subtype.comp (fα γ)) y = m.1)
+        DirectSum.toModule R ι M (fun γ ↦ (wfFiltLe r γ).subtype.comp (fα γ)) y = m.val)
     (α : ι) :
     Function.Surjective (DirectSum.toModule R {β : ι // β < α} (wfFiltLt r α)
-      fun β ↦ (Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.2)).comp (fα β.1)) := by
+      fun β ↦ (Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.property)).comp (fα β.val)) := by
   classical
   let f := DirectSum.toModule R ι M fun γ ↦ (wfFiltLe r γ).subtype.comp (fα γ)
   let flt := DirectSum.toModule R {β : ι // β < α} (wfFiltLt r α) fun β ↦
-    (Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.2)).comp (fα β.1)
-  let embLt := DirectSum.toModule R {β : ι // β < α} (DirectSum ι P) fun β ↦ DirectSum.lof R ι P β.1
-  have hemb_of : ∀ (β : {β : ι // β < α}) (p : P β.1),
-      embLt (DirectSum.of (fun t : {t // t < α} ↦ P t.1) β p) = DirectSum.of P β.1 p :=
-    fun β p ↦ DirectSum.toModule_lof R (M := fun t : {t // t < α} ↦ P t.1) β p
-  have hemb_f : ∀ x, f (embLt x) = (flt x).1 := fun x ↦ by
+    (Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.property)).comp (fα β.val)
+  let embLt := DirectSum.toModule R {β : ι // β < α}
+      (DirectSum ι P) fun β ↦ DirectSum.lof R ι P β.val
+  have hemb_of : ∀ (β : {β : ι // β < α}) (p : P β.val),
+      embLt (DirectSum.of (fun t : {t // t < α} ↦ P t.val) β p) = DirectSum.of P β.val p :=
+    fun β p ↦ DirectSum.toModule_lof R (M := fun t : {t // t < α} ↦ P t.val) β p
+  have hemb_f : ∀ x, f (embLt x) = (flt x).val := fun x ↦ by
     induction x using DirectSum.induction_on with
     | zero => simp
     | of β p =>
-      rw [hemb_of, show f (DirectSum.of P β.1 p) = (fα β.1 p).1 from DirectSum.toModule_lof R β.1 p]
-      have hflt_of : flt (DirectSum.of (fun t : {t // t < α} ↦ P t.1) β p) =
-          Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.2) (fα β.1 p) :=
-        DirectSum.toModule_lof R (M := fun t : {t // t < α} ↦ P t.1) β p
+      rw [hemb_of, show f (DirectSum.of P β.val p) =
+          (fα β.val p).val from DirectSum.toModule_lof R β.val p]
+      have hflt_of : flt (DirectSum.of (fun t : {t // t < α} ↦ P t.val) β p) =
+          Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.property) (fα β.val p) :=
+        DirectSum.toModule_lof R (M := fun t : {t // t < α} ↦ P t.val) β p
       rw [hflt_of]; rfl
     | add _ _ hx₁ hx₂ => simp [map_add, hx₁, hx₂]
   rintro ⟨m, hm⟩
@@ -1155,7 +1168,7 @@ private lemma wfFilt_flt_surj {R M K ι : Type u} [Ring R] [AddCommGroup M] [Mod
     have hβα : β < α := hm β (Finset.max'_mem _ hne)
     obtain ⟨y, hysupp, hyf⟩ := hlift β ⟨m, fun γ hγ ↦ Finset.le_max' _ γ hγ⟩
     let ylt := ∑ γ ∈ y.support, if h : γ < α then
-      DirectSum.of (fun t : {t // t < α} ↦ P t.1) ⟨γ, h⟩ (y γ) else 0
+      DirectSum.of (fun t : {t // t < α} ↦ P t.val) ⟨γ, h⟩ (y γ) else 0
     have hemb_ylt : embLt ylt = y := by
       rw [show ylt = _ from rfl, map_sum]
       conv_rhs => rw [← DFinsupp.sum_single (f := y)]
@@ -1172,47 +1185,49 @@ private lemma wfFilt_ker_bijective {R M K ι : Type u} [Ring R] [AddCommGroup M]
     (P : ι → Type u) [∀ α, AddCommGroup (P α)] [∀ α, Module R (P α)]
     (fα : ∀ α, P α →ₗ[R] wfFiltLe r α)
     (Ksub : ∀ α, Submodule R (P α))
-    (hK_iff : ∀ α (p : P α), p ∈ Ksub α ↔ (fα α p).1 ∈ wfFiltLt r α)
-    (gα : ∀ α, Ksub α →ₗ[R] DirectSum {β : ι // β < α} (fun β ↦ P β.1))
+    (hK_iff : ∀ α (p : P α), p ∈ Ksub α ↔ (fα α p).val ∈ wfFiltLt r α)
+    (gα : ∀ α, Ksub α →ₗ[R] DirectSum {β : ι // β < α} (fun β ↦ P β.val))
     (hgα : ∀ α (x : Ksub α),
       (DirectSum.toModule R {β : ι // β < α} (wfFiltLt r α)
-        (fun β ↦ (Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.2)).comp (fα β.1)) (gα α x)).1 =
-        (fα α x.1).1) :
+        (fun β ↦ (Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.property)).comp (fα β.val))
+            (gα α x)).val =
+        (fα α x.val).val) :
     Nonempty ((DirectSum ι fun α ↦ Ksub α) ≃ₗ[R]
       LinearMap.ker (DirectSum.toModule R ι M fun α ↦ (wfFiltLe r α).subtype.comp (fα α))) := by
   classical
   let f := DirectSum.toModule R ι M fun α ↦ (wfFiltLe r α).subtype.comp (fα α)
-  let embLt : ∀ α, DirectSum {β : ι // β < α} (fun β ↦ P β.1) →ₗ[R] DirectSum ι P := fun α ↦
-    DirectSum.toModule R _ _ fun β ↦ DirectSum.lof R ι P β.1
+  let embLt : ∀ α, DirectSum {β : ι // β < α} (fun β ↦ P β.val) →ₗ[R] DirectSum ι P := fun α ↦
+    DirectSum.toModule R _ _ fun β ↦ DirectSum.lof R ι P β.val
   let d : (DirectSum ι fun α ↦ Ksub α) →ₗ[R] DirectSum ι P :=
     DirectSum.toModule R ι (DirectSum ι P) fun α ↦
       (DirectSum.lof R ι P α).comp (Ksub α).subtype - (embLt α).comp (gα α)
-  have hf_of : ∀ α (p : P α), f (DirectSum.of P α p) = (fα α p).1 := fun α p ↦
+  have hf_of : ∀ α (p : P α), f (DirectSum.of P α p) = (fα α p).val := fun α p ↦
     DirectSum.toModule_lof R α p
-  have hemb_of : ∀ α (β : {β : ι // β < α}) (p : P β.1),
-      embLt α (DirectSum.of (fun t : {t // t < α} ↦ P t.1) β p) = DirectSum.of P β.1 p :=
-    fun α β p ↦ DirectSum.toModule_lof R (M := fun t : {t // t < α} ↦ P t.1) β p
+  have hemb_of : ∀ α (β : {β : ι // β < α}) (p : P β.val),
+      embLt α (DirectSum.of (fun t : {t // t < α} ↦ P t.val) β p) = DirectSum.of P β.val p :=
+    fun α β p ↦ DirectSum.toModule_lof R (M := fun t : {t // t < α} ↦ P t.val) β p
   have hd_of : ∀ α (k : Ksub α),
-      d (DirectSum.of (fun t ↦ Ksub t) α k) = DirectSum.of P α k.1 - embLt α (gα α k) :=
+      d (DirectSum.of (fun t ↦ Ksub t) α k) = DirectSum.of P α k.val - embLt α (gα α k) :=
     fun α k ↦ DirectSum.toModule_lof R (M := fun t ↦ Ksub t) α k
   have hemb_zero : ∀ α x γ, α ≤ γ → embLt α x γ = 0 := fun α x γ hαγ ↦ by
     induction x using DirectSum.induction_on with
     | zero => simp
-    | of β p => rw [hemb_of]; exact DirectSum.of_eq_of_ne β.1 γ p (ne_of_gt (β.2.trans_le hαγ))
+    | of β p => rw [hemb_of]; exact DirectSum.of_eq_of_ne β.val γ p (ne_of_gt
+        (β.property.trans_le hαγ))
     | add _ _ h₁ h₂ => simp [map_add, h₁, h₂]
   have hfd : f.comp d = 0 := by
     apply DirectSum.linearMap_ext
     intro α; ext x
     let flt := DirectSum.toModule R {β : ι // β < α} (wfFiltLt r α)
-      fun β ↦ (Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.2)).comp (fα β.1)
-    have hemb_f : ∀ z, f (embLt α z) = (flt z).1 := fun z ↦ by
+      fun β ↦ (Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.property)).comp (fα β.val)
+    have hemb_f : ∀ z, f (embLt α z) = (flt z).val := fun z ↦ by
       induction z using DirectSum.induction_on with
       | zero => simp
       | of β p =>
         rw [hemb_of, hf_of]
-        have hflt_of : flt (DirectSum.of (fun t : {t // t < α} ↦ P t.1) β p) =
-            Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.2) (fα β.1 p) :=
-          DirectSum.toModule_lof R (M := fun t : {t // t < α} ↦ P t.1) β p
+        have hflt_of : flt (DirectSum.of (fun t : {t // t < α} ↦ P t.val) β p) =
+            Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.property) (fα β.val p) :=
+          DirectSum.toModule_lof R (M := fun t : {t // t < α} ↦ P t.val) β p
         rw [hflt_of]; rfl
       | add _ _ h₁ h₂ => simp [map_add, h₁, h₂]
     change f (d (DirectSum.of (fun t ↦ Ksub t) α x)) = 0
@@ -1221,12 +1236,12 @@ private lemma wfFilt_ker_bijective {R M K ι : Type u} [Ring R] [AddCommGroup M]
     fun α k γ hαγ ↦ by
       rw [hd_of, DirectSum.sub_apply, DirectSum.of_eq_of_ne α γ _ (ne_of_gt hαγ),
         hemb_zero α (gα α k) γ hαγ.le, sub_self]
-  have hd_eq : ∀ α (k : Ksub α), d (DirectSum.of (fun t ↦ Ksub t) α k) α = k.1 := fun α k ↦ by
+  have hd_eq : ∀ α (k : Ksub α), d (DirectSum.of (fun t ↦ Ksub t) α k) α = k.val := fun α k ↦ by
     rw [hd_of, DirectSum.sub_apply, DirectSum.of_eq_same, hemb_zero α (gα α k) α le_rfl, sub_zero]
   have hd_inj : Function.Injective d := by
     rw [injective_iff_map_eq_zero]; intro x hx; by_contra hx0
     have hne : x.support.Nonempty :=
-      Finset.nonempty_iff_ne_empty.mpr (DFinsupp.support_eq_empty.not.mpr hx0)
+      Finset.ne_empty_iff_nonempty.mp (DFinsupp.support_eq_empty.not.mpr hx0)
     let α₀ := x.support.max' hne
     have h0 : d x α₀ = 0 := by rw [hx]; rfl
     rw [← DFinsupp.sum_single (f := x), DFinsupp.sum, map_sum, DirectSum.sum_apply,
@@ -1245,7 +1260,7 @@ private lemma wfFilt_ker_bijective {R M K ι : Type u} [Ring R] [AddCommGroup M]
       by_cases hy0 : y = 0
       · exact hy0 ▸ zero_mem _
       · have hne : y.support.Nonempty :=
-          Finset.nonempty_iff_ne_empty.mpr (DFinsupp.support_eq_empty.not.mpr hy0)
+          Finset.ne_empty_iff_nonempty.mp (DFinsupp.support_eq_empty.not.mpr hy0)
         let α₀ := y.support.max' hne
         have hα₀_le : α₀ ≤ α := by
           by_contra hgt
@@ -1261,9 +1276,9 @@ private lemma wfFilt_ker_bijective {R M K ι : Type u} [Ring R] [AddCommGroup M]
           rw [hf_of]
           exact wfFiltLe_le_wfFiltLt r (lt_of_le_of_ne
             (Finset.le_max' _ β (Finset.mem_of_mem_erase hβ)) (Finset.ne_of_mem_erase hβ))
-            (fα β (y β)).2
+            (fα β (y β)).property
         have hyα₀_ker : y α₀ ∈ Ksub α₀ := (hK_iff α₀ (y α₀)).mpr <| by
-          have hsum0 : (fα α₀ (y α₀)).1 + f yRest = 0 := by
+          have hsum0 : (fα α₀ (y α₀)).val + f yRest = 0 := by
             have := congr_arg f hy_split; rw [hyf, map_add, hf_of] at this; exact this.symm
           rw [eq_neg_of_add_eq_zero_left hsum0]; exact (wfFiltLt r α₀).neg_mem hfRest
         let k₀ : Ksub α₀ := ⟨y α₀, hyα₀_ker⟩
@@ -1282,7 +1297,7 @@ private lemma wfFilt_ker_bijective {R M K ι : Type u} [Ring R] [AddCommGroup M]
           by_cases hy'0 : y' = 0
           · exact hy'0 ▸ zero_mem _
           · have hne' : y'.support.Nonempty :=
-              Finset.nonempty_iff_ne_empty.mpr (DFinsupp.support_eq_empty.not.mpr hy'0)
+              Finset.ne_empty_iff_nonempty.mp (DFinsupp.support_eq_empty.not.mpr hy'0)
             let β₀ := y'.support.max' hne'
             have hβ₀lt : β₀ < α₀ := by
               by_contra hge
@@ -1300,7 +1315,7 @@ private lemma wfFilt_ker_bijective {R M K ι : Type u} [Ring R] [AddCommGroup M]
   by_cases hy0 : y = 0
   · exact ⟨0, Subtype.ext (by simp [hy0])⟩
   · have hne : y.support.Nonempty :=
-      Finset.nonempty_iff_ne_empty.mpr (DFinsupp.support_eq_empty.not.mpr hy0)
+      Finset.ne_empty_iff_nonempty.mp (DFinsupp.support_eq_empty.not.mpr hy0)
     obtain ⟨x, hx⟩ := hker_le (y.support.max' hne) y (fun β hαβ ↦ by
       by_contra hneβ
       exact not_lt_of_ge (Finset.le_max' _ β (DFinsupp.mem_support_iff.mpr hneβ)) hαβ)
@@ -1352,14 +1367,14 @@ private lemma hasProjectiveDimensionLE_one_of_wellFounded_filt
         Finsupp.support_nonempty_iff.mpr fun h0 ↦ hm0 (hr (by rw [h0, map_zero]))
       obtain ⟨y, -, hyf⟩ := hlift ((r m).support.max' hne) ⟨m, fun β hβ ↦ Finset.le_max' _ β hβ⟩
       exact ⟨y, hyf⟩
-  have hK_iff : ∀ α (p : P α), p ∈ Ksub α ↔ (fα α p).1 ∈ wfFiltLt r α := fun α p ↦ by
+  have hK_iff : ∀ α (p : P α), p ∈ Ksub α ↔ (fα α p).val ∈ wfFiltLt r α := fun α p ↦ by
     change π α p = 0 ↔ fα α p ∈ MltSub α
     rw [← hfα_proj α, LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   choose gα hgα using fun α ↦ Module.projective_lifting_property
     (DirectSum.toModule R {β : ι // β < α} (wfFiltLt r α)
-      fun β ↦ (Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.2)).comp (fα β.1))
+      fun β ↦ (Submodule.inclusion (wfFiltLe_le_wfFiltLt r β.property)).comp (fα β.val))
     (((wfFiltLe r α).subtype.comp ((fα α).comp (Ksub α).subtype)).codRestrict (wfFiltLt r α)
-      (fun x ↦ (hK_iff α x.1).mp x.2)) (wfFilt_flt_surj r hr P fα hlift α)
+      (fun x ↦ (hK_iff α x.val).mp x.property)) (wfFilt_flt_surj r hr P fα hlift α)
   obtain ⟨eKer⟩ := wfFilt_ker_bijective r P fα Ksub hK_iff gα
     fun α x ↦ congr_arg Subtype.val (LinearMap.congr_fun (hgα α) x)
   have : Module.Projective R (DirectSum ι P) := projective_directSum P
@@ -1393,14 +1408,14 @@ theorem hasProjectiveDimensionLE_one_of_isTorsionFree_nonnegSubring
   have hrepr_inj : Function.Injective reprM := b.repr.injective.comp hιM_inj
   refine hasProjectiveDimensionLE_one_of_wellFounded_filt reprM hrepr_inj fun α ↦ ?_
   let coord : wfFiltLe reprM α →ₗ[V] K :=
-    { toFun := fun x ↦ reprM x.1 α
+    { toFun := fun x ↦ reprM x.val α
       map_add' := fun x y ↦ by simp
       map_smul' := fun r x ↦ by simp }
   have hker : LinearMap.ker coord = (wfFiltLt reprM α).comap (wfFiltLe reprM α).subtype := by
     ext x
     simp only [LinearMap.mem_ker, coord, LinearMap.coe_mk, AddHom.coe_mk,
       Submodule.mem_comap, Submodule.coe_subtype]
-    exact ⟨fun h0 β hβ ↦ lt_of_le_of_ne (x.2 β hβ) fun heq ↦
+    exact ⟨fun h0 β hβ ↦ lt_of_le_of_ne (x.property β hβ) fun heq ↦
       (Finsupp.mem_support_iff.mp hβ) (heq ▸ h0),
       fun hlt ↦ Finsupp.notMem_support_iff.mp fun hmem ↦ lt_irrefl α (hlt α hmem)⟩
   let eQ := (Submodule.quotEquivOfEq _ _ hker.symm).trans coord.quotKerEquivRange
@@ -1453,7 +1468,7 @@ theorem not_isNoetherianRing_nonnegSubring_real_rat :
       | add _ _ _ _ ha hb => exact (le_min ha hb).trans min_orderTop_le_orderTop_add
       | smul r a _ ha =>
         calc (δ : WithTop ℝ) = 0 + δ := (zero_add _).symm
-          _ ≤ (r : ℚ⟦ℝ⟧).orderTop + (a : ℚ⟦ℝ⟧).orderTop := add_le_add r.2 ha
+          _ ≤ (r : ℚ⟦ℝ⟧).orderTop + (a : ℚ⟦ℝ⟧).orderTop := add_le_add r.property ha
           _ ≤ ((r * a : nonnegSubring ℝ ℚ) : ℚ⟦ℝ⟧).orderTop := orderTop_add_le_mul
     let half : nonnegSubring ℝ ℚ := ⟨single (δ / 2) 1, single_mem_nonnegSubring (by linarith) 1⟩
     have hcontra := hle_span half (hs.symm ▸ single_mem_posOrderIdeal (by linarith) 1)

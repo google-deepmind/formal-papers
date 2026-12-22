@@ -62,6 +62,9 @@ local-to-global quadratic extraction step in Feldman's nonnegative Heyde theorem
   doi:10.1007/s00440-005-0429-4.
 * W. Bryc, *The Normal Distribution: Characterizations with Applications*, Lecture Notes in
   Statistics **100**, Springer, New York, 1995, doi:10.1007/978-1-4612-2560-7.
+* Gennadiy Feldman, *On a characterization of shifts of Haar distributions on compact open
+  subgroups of a compact Abelian group*, arXiv:2304.00417 (2023) (source licensed under CC0
+  1.0).
 -/
 
 public section

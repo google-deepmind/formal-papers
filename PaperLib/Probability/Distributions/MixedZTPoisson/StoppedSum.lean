@@ -44,6 +44,11 @@ The mixing law on `ℝ≥0` is constructed explicitly as the unit-time subordina
 - **Witnesses**:
   `ProbabilityTheory.isMixedPoisson_compoundPoissonMeasure_ztPoissonMeasure`,
   `ProbabilityTheory.not_isMixedPoisson_compoundPoissonMeasure_dirac_two`.
+
+## References
+
+* Marta Pérez-Casany, Ariel Duarte-López, Jordi Valero, *Exploring the Zipf Distribution Through
+  the Lens of Mixtures*, arXiv:2511.11530 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,7 +245,7 @@ private lemma compoundPoissonMixedZTPExponent_one_sub (r : ℝ≥0) (ν : Measur
   have htot_int : Integrable (fun θ : ℝ≥0 ↦ r' * (1 - ztpPgfFun (θ : ℝ) z)) η := by
     refine ((integrable_const (2 * r')).mono' ?_ (ae_of_all _ fun θ ↦ ?_))
     · exact ((continuous_const.sub (continuous_ztpPgfFun_fst z)).comp
-        continuous_subtype_val).const_mul r' |>.aestronglyMeasurable
+        NNReal.continuous_coe).const_mul r' |>.aestronglyMeasurable
     · rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hr'_nn]
       have hbd : |1 - ztpPgfFun (θ : ℝ) z| ≤ 2 := by
         have h1 : |1 - ztpPgfFun (θ : ℝ) z| ≤ |(1 : ℝ)| + |ztpPgfFun (θ : ℝ) z| := abs_sub _ _
@@ -251,7 +256,7 @@ private lemma compoundPoissonMixedZTPExponent_one_sub (r : ℝ≥0) (ν : Measur
   have hadd := integral_add_compl (measurableSet_singleton (0 : ℝ≥0)) htot_int
   rw [hcomp, ← hzero_int, ← hjump_int] at hadd
   have hcont_ztp : Continuous (fun θ : ℝ≥0 ↦ ztpPgfFun (θ : ℝ) z) :=
-    (continuous_ztpPgfFun_fst z).comp continuous_subtype_val
+    (continuous_ztpPgfFun_fst z).comp NNReal.continuous_coe
   have hztp_int : Integrable (fun θ : ℝ≥0 ↦ ztpPgfFun (θ : ℝ) z) η :=
     (integrable_const 1).mono' hcont_ztp.aestronglyMeasurable
       (ae_of_all _ fun θ ↦ by simpa [Real.norm_eq_abs] using abs_ztpPgfFun_le_one θ hz)
@@ -521,7 +526,7 @@ theorem isMixedPoisson_compoundPoissonMeasure_ztPoissonMeasure (r : ℝ≥0) :
     norm_num at h0
   have hη_mem : MemLp (fun θ : ℝ≥0 ↦ ztpMean (θ : ℝ)) 2 (Measure.dirac 1) := by
     have hmeas : AEStronglyMeasurable (fun θ : ℝ≥0 ↦ ztpMean (θ : ℝ)) (Measure.dirac 1) :=
-      (measurable_ztpMean.comp measurable_subtype_coe).aestronglyMeasurable
+      (measurable_ztpMean.comp measurable_coe_nnreal_real).aestronglyMeasurable
     rw [memLp_two_iff_integrable_sq hmeas]
     exact integrable_dirac (by simp)
   exact integral_lt_variance_compoundPoissonMeasure_of_cond_compl_zero hr hν0 hη_ne hν_eq hη_mem

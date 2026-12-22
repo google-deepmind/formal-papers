@@ -65,6 +65,11 @@ Bansal--Jiang covariance existence theorems under standard Lean axioms.
   `Discrepancy.not_finrank_top_le_card_div_ten`,
   `Discrepancy.exists_pmf_covariance_tenth_nonvacuous_witness`: sharpness obstructions and
   non-vacuity witness on $\mathrm{Fin}\,10$.
+
+## References
+
+* Dylan J. Altschuler, *Improved Algorithms for Beck--Fiala with Bounded Sets*, arXiv:2609.19714
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

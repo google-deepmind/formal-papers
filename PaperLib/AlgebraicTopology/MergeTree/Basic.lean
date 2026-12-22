@@ -34,6 +34,11 @@ witness on `Fin 4`.
 - `AlgebraicTopology.MT`, `AlgebraicTopology.MergeTree.toMT`, `AlgebraicTopology.MT.numLeaves`,
   `AlgebraicTopology.MT.subspace`, `AlgebraicTopology.starThreeLeafTree`,
   `AlgebraicTopology.trivialOneLeafTree`, `AlgebraicTopology.instNontrivialMT`
+
+## References
+
+* David Beers, Gillian Grindstaff, *Intrinsic Bottleneck Distance for Merge Trees*,
+  arXiv:2509.02755 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -202,7 +207,7 @@ theorem toRay_injective : Function.Injective (toRay (Γ := Γ) (root := root)) :
     (toRay s : MergeTreeSpace Γ root) = toRay t ↔ s = t := toRay_injective.eq_iff
 @[simp, grind =] theorem toTree_eq_toRay_iff {x : Γ.toUnitMetricGraph.Point}
     {t : Set.Ico (0 : ℝ) 1} :
-    (toTree x : MergeTreeSpace Γ root) = toRay t ↔ x = root ∧ t.1 = 0 := by
+    (toTree x : MergeTreeSpace Γ root) = toRay t ↔ x = root ∧ t.val = 0 := by
   constructor
   · intro h; rcases Quotient.exact h with h | ⟨h1, h2⟩ | ⟨h1, _⟩
     · cases h
@@ -211,7 +216,7 @@ theorem toRay_injective : Function.Injective (toRay (Γ := Γ) (root := root)) :
   · rintro ⟨rfl, ht⟩; rw [show t = ⟨0, le_rfl, zero_lt_one⟩ from Subtype.ext ht, toTree_root]
 @[simp, grind =] theorem toRay_eq_toTree_iff {t : Set.Ico (0 : ℝ) 1}
     {x : Γ.toUnitMetricGraph.Point} :
-    (toRay t : MergeTreeSpace Γ root) = toTree x ↔ x = root ∧ t.1 = 0 :=
+    (toRay t : MergeTreeSpace Γ root) = toTree x ↔ x = root ∧ t.val = 0 :=
   eq_comm.trans toTree_eq_toRay_iff
 theorem eq_toTree_or_toRay (u : MergeTreeSpace Γ root) :
     (∃ x, u = toTree x) ∨ (∃ t, u = toRay t) := by
@@ -236,8 +241,8 @@ variable {V : Type*} {Γ : SimpleGraph V} {root : Γ.toUnitMetricGraph.Point}
 noncomputable def mergeTreeSumDist (Γ : SimpleGraph V) (root : Γ.toUnitMetricGraph.Point)
     [Fact Γ.Connected] : Γ.toUnitMetricGraph.Point ⊕ Set.Ico (0 : ℝ) 1 →
     Γ.toUnitMetricGraph.Point ⊕ Set.Ico (0 : ℝ) 1 → ℝ
-  | .inl x, .inl y => dist x y | .inr s, .inr t => |s.1 - t.1|
-  | .inl x, .inr t => dist x root + t.1 | .inr t, .inl x => dist x root + t.1
+  | .inl x, .inl y => dist x y | .inr s, .inr t => |s.val - t.val|
+  | .inl x, .inr t => dist x root + t.val | .inr t, .inl x => dist x root + t.val
 private lemma mergeTreeSumDist_comm [Fact Γ.Connected]
     (a b : Γ.toUnitMetricGraph.Point ⊕ Set.Ico (0 : ℝ) 1) :
     mergeTreeSumDist Γ root a b = mergeTreeSumDist Γ root b a := by
@@ -249,15 +254,17 @@ private lemma mergeTreeSumDist_triangle [Fact Γ.Connected]
     simp only [mergeTreeSumDist]
   · exact dist_triangle x y z
   · linarith [dist_triangle x y root]
-  · linarith [dist_triangle x root z, dist_comm root z, t.2.1]
-  · linarith [neg_le_abs (t.1 - u.1), le_abs_self (t.1 - u.1), dist_nonneg (x := x) (y := root)]
-  · linarith [dist_triangle z y root, dist_comm z y, dist_comm y root, s.2.1]
-  · have habs : |s.1 - u.1| ≤ s.1 + u.1 :=
-      abs_le.mpr ⟨by linarith [s.2.1, u.2.1], by linarith [s.2.1, u.2.1]⟩
+  · linarith [dist_triangle x root z, dist_comm root z, t.property.1]
+  · linarith [neg_le_abs (t.val - u.val), le_abs_self (t.val - u.val), dist_nonneg (x :=
+      x) (y := root)]
+  · linarith [dist_triangle z y root, dist_comm z y, dist_comm y root, s.property.1]
+  · have habs : |s.val - u.val| ≤ s.val + u.val :=
+      abs_le.mpr ⟨by linarith [s.property.1, u.property.1], by linarith [s.property.1,
+          u.property.1]⟩
     linarith [dist_nonneg (x := y) (y := root)]
-  · linarith [neg_le_abs (s.1 - t.1), le_abs_self (s.1 - t.1),
-      dist_nonneg (x := z) (y := root), t.2.1]
-  · exact abs_sub_le s.1 t.1 u.1
+  · linarith [neg_le_abs (s.val - t.val), le_abs_self (s.val - t.val),
+      dist_nonneg (x := z) (y := root), t.property.1]
+  · exact abs_sub_le s.val t.val u.val
 /-- Canonical shortest-path `MetricSpace` structure on `MergeTreeSpace Γ root`. -/
 noncomputable instance instMetricSpaceMergeTreeSpace (Γ : SimpleGraph V)
     (root : Γ.toUnitMetricGraph.Point) [Fact Γ.Connected] :
@@ -268,7 +275,7 @@ noncomputable instance instMetricSpaceMergeTreeSpace (Γ : SimpleGraph V)
       intro u u' v h; rcases h with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; · rfl
       all_goals cases v with
         | inl y => simp [mergeTreeSumDist, dist_comm]
-        | inr t => simp [mergeTreeSumDist, abs_of_nonneg t.2.1]
+        | inr t => simp [mergeTreeSumDist, abs_of_nonneg t.property.1]
     have hC : ∀ u v, mergeTreeSumDist Γ root u v = mergeTreeSumDist Γ root v u := fun u v ↦ by
       cases u <;> cases v <;> simp only [mergeTreeSumDist, dist_comm, abs_sub_comm]
     exact (hL ha).trans (by rw [hC, hL hb, hC])
@@ -282,27 +289,27 @@ noncomputable instance instMetricSpaceMergeTreeSpace (Γ : SimpleGraph V)
     induction u, v using Quotient.inductionOn₂ with | _ a b =>
       rcases a with x | s <;> rcases b with y | t
       · exact congrArg MergeTreeSpace.toTree (dist_eq_zero.mp h)
-      · change dist x root + t.1 = 0 at h
+      · change dist x root + t.val = 0 at h
         exact MergeTreeSpace.toTree_eq_toRay_iff.mpr
-          ⟨dist_eq_zero.mp (by linarith [dist_nonneg (x := x) (y := root), t.2.1]),
-            by linarith [dist_nonneg (x := x) (y := root), t.2.1]⟩
-      · change dist y root + s.1 = 0 at h
+          ⟨dist_eq_zero.mp (by linarith [dist_nonneg (x := x) (y := root), t.property.1]),
+            by linarith [dist_nonneg (x := x) (y := root), t.property.1]⟩
+      · change dist y root + s.val = 0 at h
         exact MergeTreeSpace.toRay_eq_toTree_iff.mpr
-          ⟨dist_eq_zero.mp (by linarith [dist_nonneg (x := y) (y := root), s.2.1]),
-            by linarith [dist_nonneg (x := y) (y := root), s.2.1]⟩
-      · change |s.1 - t.1| = 0 at h
+          ⟨dist_eq_zero.mp (by linarith [dist_nonneg (x := y) (y := root), s.property.1]),
+            by linarith [dist_nonneg (x := y) (y := root), s.property.1]⟩
+      · change |s.val - t.val| = 0 at h
         exact congrArg MergeTreeSpace.toRay (Subtype.ext (sub_eq_zero.mp (abs_eq_zero.mp h)))
 namespace MergeTreeSpace
 @[simp, grind =] theorem dist_toTree_toTree (x y : Γ.toUnitMetricGraph.Point) [Fact Γ.Connected] :
     dist (toTree x : MergeTreeSpace Γ root) (toTree y) = dist x y := rfl
 @[simp, grind =] theorem dist_toRay_toRay (s t : Set.Ico (0 : ℝ) 1) [Fact Γ.Connected] :
-    dist (toRay s : MergeTreeSpace Γ root) (toRay t) = |s.1 - t.1| := rfl
+    dist (toRay s : MergeTreeSpace Γ root) (toRay t) = |s.val - t.val| := rfl
 @[simp, grind =] theorem dist_toTree_toRay (x : Γ.toUnitMetricGraph.Point) (t : Set.Ico (0 : ℝ) 1)
     [Fact Γ.Connected] :
-    dist (toTree x : MergeTreeSpace Γ root) (toRay t) = dist x root + t.1 := rfl
+    dist (toTree x : MergeTreeSpace Γ root) (toRay t) = dist x root + t.val := rfl
 @[simp, grind =] theorem dist_toRay_toTree (t : Set.Ico (0 : ℝ) 1) (x : Γ.toUnitMetricGraph.Point)
     [Fact Γ.Connected] :
-    dist (toRay t : MergeTreeSpace Γ root) (toTree x) = dist x root + t.1 := rfl
+    dist (toRay t : MergeTreeSpace Γ root) (toTree x) = dist x root + t.val := rfl
 theorem isometry_toTree (Γ : SimpleGraph V) (root : Γ.toUnitMetricGraph.Point) [Fact Γ.Connected] :
     Isometry (toTree : Γ.toUnitMetricGraph.Point → MergeTreeSpace Γ root) :=
   Isometry.of_dist_eq fun _ _ ↦ rfl
@@ -333,8 +340,8 @@ noncomputable def projTree : MergeTreeSpace Γ root → Γ.toUnitMetricGraph.Poi
   rw [NNReal.coe_one, one_mul]
   rcases eq_toTree_or_toRay u with ⟨x, rfl⟩ | ⟨s, rfl⟩ <;>
     rcases eq_toTree_or_toRay v with ⟨y, rfl⟩ | ⟨t, rfl⟩
-  exacts [by simp, by simp [le_add_of_nonneg_right t.2.1],
-    by simp [dist_comm root y, le_add_of_nonneg_right s.2.1], by simp [abs_nonneg]]
+  exacts [by simp, by simp [le_add_of_nonneg_right t.property.1],
+    by simp [dist_comm root y, le_add_of_nonneg_right s.property.1], by simp [abs_nonneg]]
 /-- Canonical `1`-Lipschitz projection onto `Set.Ico (0 : ℝ) 1`. -/
 noncomputable def projRay : MergeTreeSpace Γ root → Set.Ico (0 : ℝ) 1 :=
   lift (fun _ ↦ ⟨0, le_rfl, zero_lt_one⟩) id rfl
@@ -349,8 +356,8 @@ noncomputable def projRay : MergeTreeSpace Γ root → Set.Ico (0 : ℝ) 1 :=
   rw [NNReal.coe_one, one_mul]
   rcases eq_toTree_or_toRay u with ⟨x, rfl⟩ | ⟨s, rfl⟩ <;>
     rcases eq_toTree_or_toRay v with ⟨y, rfl⟩ | ⟨t, rfl⟩
-  exacts [by simp, by simp [Subtype.dist_eq, abs_of_nonneg t.2.1, dist_nonneg],
-    by simp [Subtype.dist_eq, abs_of_nonneg s.2.1, dist_nonneg],
+  exacts [by simp, by simp [Subtype.dist_eq, abs_of_nonneg t.property.1, dist_nonneg],
+    by simp [Subtype.dist_eq, abs_of_nonneg s.property.1, dist_nonneg],
     by simp [Subtype.dist_eq, Real.dist_eq]]
 /-- The metric topology on `MergeTreeSpace Γ root` coincides with the quotient topology. -/
 theorem isOpen_iff_preimage_toTree_toRay (s : Set (MergeTreeSpace Γ root)) [Fact Γ.Connected] :
@@ -372,11 +379,11 @@ theorem isOpen_iff_preimage_toTree_toRay (s : Set (MergeTreeSpace Γ root)) [Fac
         fun v hv ↦ ?_⟩
       rw [Metric.mem_ball] at hv; rcases eq_toTree_or_toRay v with ⟨y, rfl⟩ | ⟨t, rfl⟩
       · exact hb₁ (Metric.mem_ball.mpr ((dist_toTree_toTree y x ▸ hv).trans_le (min_le_left _ _)))
-      · rw [dist_toRay_toTree] at hv; linarith [lt_of_lt_of_le hv (min_le_right _ _), t.2.1]
-    · have ht0 : 0 < t.1 := lt_of_le_of_ne t.2.1 fun h ↦
+      · rw [dist_toRay_toTree] at hv; linarith [lt_of_lt_of_le hv (min_le_right _ _), t.property.1]
+    · have ht0 : 0 < t.val := lt_of_le_of_ne t.property.1 fun h ↦
         hu0 (by rw [show t = ⟨0, le_rfl, zero_lt_one⟩ from Subtype.ext h.symm, ← toTree_root])
       obtain ⟨δ₁, hδ₁, hb₁⟩ := Metric.isOpen_iff.mp hsR t hu
-      refine ⟨min δ₁ t.1, lt_min hδ₁ ht0, fun v hv ↦ ?_⟩; rw [Metric.mem_ball] at hv
+      refine ⟨min δ₁ t.val, lt_min hδ₁ ht0, fun v hv ↦ ?_⟩; rw [Metric.mem_ball] at hv
       rcases eq_toTree_or_toRay v with ⟨y, rfl⟩ | ⟨s', rfl⟩
       · rw [dist_toTree_toRay] at hv
         linarith [lt_of_lt_of_le hv (min_le_right _ _), dist_nonneg (x := y) (y := root)]
@@ -393,14 +400,14 @@ theorem continuous_iff_comp_toTree_toRay {Y : Type*} [TopologicalSpace Y]
 /-- Every capped subtree `Set.range toTree ∪ toRay '' {t | t.1 ≤ c}` (`c < 1`) is compact. -/
 theorem isCompact_range_toTree_union_toRay [Finite V] (hΓ : Γ.IsTree) [Fact Γ.Connected]
     (c : ℝ) (hc : c < 1) : IsCompact (Set.range (toTree (Γ := Γ) (root := root)) ∪
-      toRay '' {t : Set.Ico (0 : ℝ) 1 | t.1 ≤ c}) := by
+      toRay '' {t : Set.Ico (0 : ℝ) 1 | t.val ≤ c}) := by
   have : CompactSpace Γ.toUnitMetricGraph.Point := compactSpace_toUnitMetricGraph hΓ
   refine (isCompact_range (continuous_toTree Γ root)).union
     ((?_ : IsCompact _).image (continuous_toRay Γ root))
   rw [Topology.IsInducing.subtypeVal.isCompact_iff]
-  have himg : Subtype.val '' {t : Set.Ico (0 : ℝ) 1 | t.1 ≤ c} = Set.Icc (0 : ℝ) c := by
+  have himg : Subtype.val '' {t : Set.Ico (0 : ℝ) 1 | t.val ≤ c} = Set.Icc (0 : ℝ) c := by
     ext r; simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_Icc]
-    exact ⟨by rintro ⟨t, htc, rfl⟩; exact ⟨t.2.1, htc⟩,
+    exact ⟨by rintro ⟨t, htc, rfl⟩; exact ⟨t.property.1, htc⟩,
       fun ⟨h0, h1⟩ ↦ ⟨⟨r, h0, h1.trans_lt hc⟩, h1, rfl⟩⟩
   rw [himg]; exact isCompact_Icc
 end MergeTreeSpace
@@ -465,7 +472,8 @@ theorem isCompact_sublevel (T : MergeTree V) (M : ℝ) : IsCompact {x : T | T x 
     (isClosed_Iic.preimage T.continuous) fun x hx ↦ by
       rcases MergeTreeSpace.eq_toTree_or_toRay x with ⟨y, rfl⟩ | ⟨t, rfl⟩
       · exact Or.inl ⟨y, rfl⟩
-      · exact Or.inr ⟨t, not_lt.mp fun hlt ↦ (not_le_of_gt (hUsub (hcsub ⟨hlt, t.2.2⟩))) hx, rfl⟩
+      · exact Or.inr ⟨t, not_lt.mp fun hlt ↦ (not_le_of_gt (hUsub
+          (hcsub ⟨hlt, t.property.2⟩))) hx, rfl⟩
 end BasicAPI
 /-! ### 4. Ancestor Partial Order, Shift Flow `iShift`, and `lca` -/
 section PartialOrderSection
@@ -511,32 +519,32 @@ theorem monotone_toFun : Monotone (T : T → ℝ) := fun _ _ h ↦
 private lemma geodesicPath_isRealTree {X : Type*} [MetricSpace X] [Metric.IsRealTree X] (a b : X) :
     ∃ γ : Path a b, Set.range γ = Metric.metricSegment X a b ∧ (a ≠ b → Function.Injective γ) := by
   obtain ⟨φ, hφ⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment a b
-  let γ : Path a b := ⟨⟨fun t ↦ φ t.1,
+  let γ : Path a b := ⟨⟨fun t ↦ φ t.val,
     continuousOn_iff_continuous_domRestrict.mp hφ.lipschitzOnWith.continuousOn⟩,
     hφ.source, hφ.target⟩
   refine ⟨γ, ?_, fun hab s t hst ↦ ?_⟩
   · rw [← Metric.IsRealTree.image_Icc_eq_metricSegment hφ]; ext z
-    exact ⟨fun ⟨t, ht⟩ ↦ ⟨t.1, t.2, ht⟩, fun ⟨x, hx, hxz⟩ ↦ ⟨⟨x, hx⟩, hxz⟩⟩
-  · have hdist := hφ.dist_eq s.1 s.2 t.1 t.2
+    exact ⟨fun ⟨t, ht⟩ ↦ ⟨t.val, t.property, ht⟩, fun ⟨x, hx, hxz⟩ ↦ ⟨⟨x, hx⟩, hxz⟩⟩
+  · have hdist := hφ.dist_eq s.val s.property t.val t.property
     change dist (γ s) (γ t) = |(s : ℝ) - t| * dist a b at hdist; rw [hst, dist_self] at hdist
     exact Subtype.ext (sub_eq_zero.mp (abs_eq_zero.mp
       ((mul_eq_zero.mp hdist.symm).resolve_right (dist_ne_zero.mpr hab))))
 private lemma strictMono_path_notMem_openRay {u : T} {x : T.graph.toUnitMetricGraph.Point}
     (γ : Path u (MergeTreeSpace.toTree x)) (hγ : StrictMono (fun t : unitInterval ↦ T (γ t))) :
-    ∀ t : unitInterval, (MergeTreeSpace.projRay (γ t)).1 = 0 := by
+    ∀ t : unitInterval, (MergeTreeSpace.projRay (γ t)).val = 0 := by
   let _ : Fact T.graph.Connected := ⟨T.isTree.connected⟩; intro t₀; by_contra hpos
-  have ht₀_pos : 0 < (MergeTreeSpace.projRay (γ t₀)).1 :=
-    lt_of_le_of_ne (MergeTreeSpace.projRay (γ t₀)).2.1 (Ne.symm hpos)
+  have ht₀_pos : 0 < (MergeTreeSpace.projRay (γ t₀)).val :=
+    lt_of_le_of_ne (MergeTreeSpace.projRay (γ t₀)).property.1 (Ne.symm hpos)
   let r₀ := MergeTreeSpace.projRay (γ t₀)
   have hγt₀ : γ t₀ = MergeTreeSpace.toRay r₀ := by
     rcases MergeTreeSpace.eq_toTree_or_toRay (γ t₀) with ⟨y, hy⟩ | ⟨s, hs⟩
     · simp only [hy, MergeTreeSpace.projRay_toTree] at ht₀_pos; exact absurd ht₀_pos (lt_irrefl 0)
     · simp only [r₀, hs, MergeTreeSpace.projRay_toRay]
-  let F : Set unitInterval := {t : unitInterval | (MergeTreeSpace.projRay (γ t)).1 = 0}
+  let F : Set unitInterval := {t : unitInterval | (MergeTreeSpace.projRay (γ t)).val = 0}
   have hF_closed : IsClosed F := isClosed_singleton.preimage
-    (continuous_subtype_val.comp (T.continuous_projRay.comp γ.continuous))
+    (continuous_subtypeVal.comp (T.continuous_projRay.comp γ.continuous))
   obtain ⟨t₁, ⟨ht₁F, ht₀t₁⟩, ht₁_min⟩ := (hF_closed.inter isClosed_Ici).isCompact.exists_isLeast
-    ⟨1, by simp only [F, Set.mem_ofPred_eq, γ.target, MergeTreeSpace.projRay_toTree], t₀.2.2⟩
+    ⟨1, by simp only [F, Set.mem_ofPred_eq, γ.target, MergeTreeSpace.projRay_toTree], t₀.property.2⟩
   have ht₀_lt_t₁ : t₀ < t₁ := lt_of_le_of_ne ht₀t₁ fun heq ↦ hpos (heq ▸ ht₁F)
   have hγt₁ : γ t₁ = MergeTreeSpace.toRay ⟨0, le_rfl, zero_lt_one⟩ := by
     have hev : ∀ᶠ t in 𝓝[<] t₁, γ t = MergeTreeSpace.toRay (MergeTreeSpace.projRay (γ t)) := by
@@ -572,8 +580,8 @@ private lemma toTree_le_toTree_of_mem_metricSegment [Fact T.graph.Connected]
     have := Metric.mem_metricSegment_iff.mp hy; have := dist_triangle x z T.root
     exact dist_eq_zero.mp (by linarith [dist_nonneg (x := z) (y := y), dist_comm y z])
   have hinj_cross : ∀ {s t : unitInterval} (hs : (s : ℝ) ≤ 1 / 2) (ht : ¬ (t : ℝ) ≤ 1 / 2),
-      γ₁ ⟨2 * (s : ℝ), by linarith [s.2.1], by linarith [hs]⟩ =
-        γ₂ ⟨2 * (t : ℝ) - 1, by linarith [not_le.mp ht], by linarith [t.2.2]⟩ → s = t := by
+      γ₁ ⟨2 * (s : ℝ), by linarith [s.property.1], by linarith [hs]⟩ =
+        γ₂ ⟨2 * (t : ℝ) - 1, by linarith [not_le.mp ht], by linarith [t.property.2]⟩ → s = t := by
     intro s t _ ht hst
     have hmem : γ₁ _ ∈ Set.range γ₁ ∩ Set.range γ₂ := ⟨Set.mem_range_self _, ⟨_, hst.symm⟩⟩
     rw [hmeet, Set.mem_singleton_iff] at hmem
@@ -587,12 +595,15 @@ private lemma toTree_le_toTree_of_mem_metricSegment [Fact T.graph.Connected]
   have hsm := T.strictMono_injective_path (γ₁.trans γ₂) hinj
   refine Or.inr ⟨γ₁.map T.continuous_toTree, fun s t hst ↦ ?_⟩
   have heval : ∀ r : unitInterval,
-      (γ₁.trans γ₂) ⟨(r : ℝ) / 2, by linarith [r.2.1], by linarith [r.2.2]⟩ = γ₁ r := fun r ↦ by
+      (γ₁.trans γ₂) ⟨(r : ℝ) / 2, by linarith [r.property.1], by linarith [r.property.2]⟩ =
+          γ₁ r := fun r ↦ by
     rw [Path.trans_apply]; split_ifs with h
     · congr 1; apply Subtype.ext; change 2 * ((r : ℝ) / 2) = r; ring
-    · exfalso; change ¬ (r : ℝ) / 2 ≤ 1 / 2 at h; linarith [r.2.2]
-  have hhalf : (⟨(s : ℝ) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩ : unitInterval) <
-      ⟨(t : ℝ) / 2, by linarith [t.2.1], by linarith [t.2.2]⟩ := Subtype.coe_lt_coe.mp (by
+    · exfalso; change ¬ (r : ℝ) / 2 ≤ 1 / 2 at h; linarith [r.property.2]
+  have hhalf : (⟨(s : ℝ) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩ :
+      unitInterval) <
+      ⟨(t : ℝ) / 2, by linarith [t.property.1], by linarith [t.property.2]⟩ :=
+          Subtype.coe_lt_coe.mp (by
     change (s : ℝ) / 2 < (t : ℝ) / 2; linarith [show (s : ℝ) < t from hst])
   simpa only [heval, Path.map_coe, Function.comp_apply] using hsm hhalf
 /-- Exact characterization of `≤` between two points in the geometric tree. -/
@@ -618,7 +629,7 @@ theorem toTree_le_toTree_iff [Fact T.graph.Connected]
     have hT_m_le_y : T (MergeTreeSpace.toTree (tripodCenter x y T.root)) ≤
         T (MergeTreeSpace.toTree y) := by
       rw [show MergeTreeSpace.toTree (tripodCenter x y T.root) = γ s by rw [← hs, htoTree s]]
-      exact (hγ.monotone s.2.2).trans_eq (congrArg T γ.target)
+      exact (hγ.monotone s.property.2).trans_eq (congrArg T γ.target)
     by_cases hmy : tripodCenter x y T.root = y
     · exact hmy ▸ tripodCenter_mem_mid x y T.root
     · exfalso; have hyr : y ≠ T.root := fun h ↦ by
@@ -626,7 +637,7 @@ theorem toTree_le_toTree_iff [Fact T.graph.Connected]
       obtain ⟨β, hβ_range, hβ_inj⟩ := geodesicPath_isRealTree y T.root
       obtain ⟨r, hr⟩ := hβ_range ▸ tripodCenter_mem_right x y T.root
       have hr0 : (0 : unitInterval) < r :=
-        lt_of_le_of_ne r.2.1 fun hr_eq ↦ hmy (by rw [← hr, ← hr_eq, β.source])
+        lt_of_le_of_ne r.property.1 fun hr_eq ↦ hmy (by rw [← hr, ← hr_eq, β.source])
       have hsm := T.strictMono_injective_path β (hβ_inj hyr) hr0
       dsimp only at hsm; rw [β.source, hr] at hsm; exact (lt_of_lt_of_le hsm hT_m_le_y).false
 /-- Exact characterization of `≤` along the unbounded ray `[0, 1)`. -/
@@ -639,26 +650,28 @@ theorem toRay_le_toRay_iff (s t : Set.Ico (0 : ℝ) 1) :
         (by simpa only [γ.source, γ.target] using hγ (zero_lt_one : (0 : unitInterval) < 1))
   · intro hst; rcases eq_or_lt_of_le hst with rfl | hlt; · exact le_rfl
     let φ : unitInterval → Set.Ico (0 : ℝ) 1 := fun u ↦
-      ⟨(1 - (u : ℝ)) * s.1 + (u : ℝ) * t.1,
-        add_nonneg (mul_nonneg (sub_nonneg.mpr u.2.2) s.2.1) (mul_nonneg u.2.1 t.2.1),
-        by have hlt' : s.1 < t.1 := hlt; nlinarith [u.2.1, u.2.2, t.2.2]⟩
+      ⟨(1 - (u : ℝ)) * s.val + (u : ℝ) * t.val,
+        add_nonneg (mul_nonneg (sub_nonneg.mpr u.property.2) s.property.1)
+            (mul_nonneg u.property.1 t.property.1),
+        by have hlt' : s.val < t.val := hlt; nlinarith [u.property.1, u.property.2, t.property.2]⟩
     have hφ_cont : Continuous φ := Continuous.subtype_mk
-      (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-        (continuous_subtype_val.mul continuous_const)) _
+      (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+        (continuous_subtypeVal.mul continuous_const)) _
     have hφ_strict : StrictMono φ := fun u v huv ↦ Subtype.coe_lt_coe.mp (by
-      have hst' : s.1 < t.1 := hlt; have huv' : (u : ℝ) < v := huv; dsimp only [φ]; nlinarith)
+      have hst' : s.val < t.val := hlt; have huv' : (u : ℝ) < v := huv; dsimp only [φ]; nlinarith)
     exact Or.inr ⟨⟨⟨fun u ↦ MergeTreeSpace.toRay (φ u), T.continuous_toRay.comp hφ_cont⟩,
       by simp [φ], by simp [φ]⟩, fun u v huv ↦ T.strictMono_toRay (hφ_strict huv)⟩
 @[simp] theorem toTree_le_toRay (x : T.graph.toUnitMetricGraph.Point) (t : Set.Ico (0 : ℝ) 1) :
     (MergeTreeSpace.toTree x : T) ≤ MergeTreeSpace.toRay t := by
   let _ : Fact T.graph.Connected := ⟨T.isTree.connected⟩
   have h1 := (T.toTree_le_toTree_iff x T.root).mpr (Metric.right_mem_metricSegment x T.root)
-  rw [MergeTreeSpace.toTree_root] at h1; exact h1.trans ((T.toRay_le_toRay_iff _ t).mpr t.2.1)
+  rw [MergeTreeSpace.toTree_root] at h1; exact h1.trans
+      ((T.toRay_le_toRay_iff _ t).mpr t.property.1)
 @[simp] theorem toRay_le_toTree_iff (t : Set.Ico (0 : ℝ) 1) (x : T.graph.toUnitMetricGraph.Point) :
-    (MergeTreeSpace.toRay t : T) ≤ MergeTreeSpace.toTree x ↔ t.1 = 0 ∧ x = T.root := by
+    (MergeTreeSpace.toRay t : T) ≤ MergeTreeSpace.toTree x ↔ t.val = 0 ∧ x = T.root := by
   let _ : Fact T.graph.Connected := ⟨T.isTree.connected⟩
   refine ⟨fun h ↦ ?_, fun ⟨ht0, hx⟩ ↦ ?_⟩
-  · have ht0 : t.1 = 0 := h.elim (fun heq ↦ (MergeTreeSpace.toRay_eq_toTree_iff.mp heq).2)
+  · have ht0 : t.val = 0 := h.elim (fun heq ↦ (MergeTreeSpace.toRay_eq_toTree_iff.mp heq).2)
       fun ⟨γ, hγ⟩ ↦ by simpa [γ.source] using strictMono_path_notMem_openRay T γ hγ 0
     rw [show t = ⟨0, le_rfl, zero_lt_one⟩ from Subtype.ext ht0, ← MergeTreeSpace.toTree_root,
       T.toTree_le_toTree_iff, Metric.metricSegment_self, Set.mem_singleton_iff] at h
@@ -666,17 +679,17 @@ theorem toRay_le_toRay_iff (s t : Set.Ico (0 : ℝ) 1) :
   · rw [hx, show t = ⟨0, le_rfl, zero_lt_one⟩ from Subtype.ext ht0, ← MergeTreeSpace.toTree_root]
 /-- Global characterization of `≤` via `MergeTreeSpace.projRay` and `MergeTreeSpace.projTree`. -/
 theorem le_iff_projRay_and_projTree [Fact T.graph.Connected] (u v : T) :
-    u ≤ v ↔ (MergeTreeSpace.projRay u).1 ≤ (MergeTreeSpace.projRay v).1 ∧
+    u ≤ v ↔ (MergeTreeSpace.projRay u).val ≤ (MergeTreeSpace.projRay v).val ∧
       MergeTreeSpace.projTree v ∈ Metric.metricSegment
         T.graph.toUnitMetricGraph.Point (MergeTreeSpace.projTree u) T.root := by
   rcases MergeTreeSpace.eq_toTree_or_toRay u with ⟨x, rfl⟩ | ⟨s, rfl⟩ <;>
     rcases MergeTreeSpace.eq_toTree_or_toRay v with ⟨y, rfl⟩ | ⟨t, rfl⟩
   · simp [T.toTree_le_toTree_iff]
-  · simp [t.2.1]
+  · simp [t.property.1]
   · simp only [T.toRay_le_toTree_iff, MergeTreeSpace.projRay_toRay, MergeTreeSpace.projRay_toTree,
       MergeTreeSpace.projTree_toRay, MergeTreeSpace.projTree_toTree, Metric.metricSegment_self,
       Set.mem_singleton_iff]
-    exact ⟨fun ⟨hs, hy⟩ ↦ ⟨hs.le, hy⟩, fun ⟨hs, hy⟩ ↦ ⟨le_antisymm hs s.2.1, hy⟩⟩
+    exact ⟨fun ⟨hs, hy⟩ ↦ ⟨hs.le, hy⟩, fun ⟨hs, hy⟩ ↦ ⟨le_antisymm hs s.property.1, hy⟩⟩
   · simp [T.toRay_le_toRay_iff, Subtype.coe_le_coe]
 /-- The ancestors above any fixed point `x : T` form a total order. -/
 theorem totalOrder_above {x y z : T} (hxy : x ≤ y) (hxz : x ≤ z) : y ≤ z ∨ z ≤ y := by
@@ -711,24 +724,25 @@ theorem existsUnique_ancestor_of_le (x : T) {r : ℝ} (hr : T x ≤ r) : ∃! y 
     intro a ha
     obtain ⟨U, hU, hUsub⟩ := Filter.mem_comap.mp (T.tendsto_toRay_atTop (Filter.Ioi_mem_atTop r))
     obtain ⟨c, hc1, hcsub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.mp hU
-    let b : Set.Ico (0 : ℝ) 1 := ⟨max a.1 ((max c 0 + 1) / 2), le_max_of_le_left a.2.1,
-      max_lt a.2.2 (by linarith [max_lt hc1 zero_lt_one])⟩
+    let b : Set.Ico (0 : ℝ) 1 := ⟨max a.val ((max c 0 + 1) / 2), le_max_of_le_left a.property.1,
+      max_lt a.property.2 (by linarith [max_lt hc1 zero_lt_one])⟩
     have hrb : r < T (MergeTreeSpace.toRay b) := hUsub (hcsub ⟨lt_of_lt_of_le
-      (by linarith [le_max_left c 0, max_lt hc1 zero_lt_one]) (le_max_right _ _), b.2.2⟩)
+      (by linarith [le_max_left c 0, max_lt hc1 zero_lt_one]) (le_max_right _ _), b.property.2⟩)
     let g : ℝ → ℝ := fun u ↦
       if hu : u ∈ Set.Ico (0 : ℝ) 1 then T (MergeTreeSpace.toRay ⟨u, hu⟩) else 0
     have hg_eq : ∀ {u : ℝ} (hu : u ∈ Set.Ico (0 : ℝ) 1),
         g u = T (MergeTreeSpace.toRay ⟨u, hu⟩) := fun {u} hu ↦ by dsimp only [g]; split_ifs; rfl
-    have hsub : Set.Icc a.1 b.1 ⊆ Set.Ico (0 : ℝ) 1 :=
-      (Set.Icc_subset_Ico_right b.2.2).trans (Set.Ico_subset_Ico_left a.2.1)
-    have hg_cont : ContinuousOn g (Set.Icc a.1 b.1) := continuousOn_iff_continuous_domRestrict.mpr
+    have hsub : Set.Icc a.val b.val ⊆ Set.Ico (0 : ℝ) 1 :=
+      (Set.Icc_subset_Ico_right b.property.2).trans (Set.Ico_subset_Ico_left a.property.1)
+    have hg_cont : ContinuousOn g (Set.Icc a.val b.val) :=
+        continuousOn_iff_continuous_domRestrict.mpr
       ((T.continuous.comp (T.continuous_toRay.comp
-        (Continuous.subtype_mk continuous_subtype_val (fun u ↦ hsub u.2)))).congr
-        fun u ↦ (hg_eq (hsub u.2)).symm)
-    obtain ⟨u, hu, hgu⟩ := intermediate_value_Icc (show a.1 ≤ b.1 from le_max_left _ _) hg_cont
-      ⟨(hg_eq a.2).symm ▸ ha, (hg_eq b.2).symm ▸ hrb.le⟩
-    exact ⟨⟨u, a.2.1.trans hu.1, hu.2.trans_lt b.2.2⟩, hu.1,
-      (hg_eq ⟨a.2.1.trans hu.1, hu.2.trans_lt b.2.2⟩).symm.trans hgu⟩
+        (Continuous.subtype_mk continuous_subtypeVal (fun u ↦ hsub u.property)))).congr
+        fun u ↦ (hg_eq (hsub u.property)).symm)
+    obtain ⟨u, hu, hgu⟩ := intermediate_value_Icc (show a.val ≤ b.val from le_max_left _ _) hg_cont
+      ⟨(hg_eq a.property).symm ▸ ha, (hg_eq b.property).symm ▸ hrb.le⟩
+    exact ⟨⟨u, a.property.1.trans hu.1, hu.2.trans_lt b.property.2⟩, hu.1,
+      (hg_eq ⟨a.property.1.trans hu.1, hu.2.trans_lt b.property.2⟩).symm.trans hgu⟩
   rcases MergeTreeSpace.eq_toTree_or_toRay x with ⟨a, rfl⟩ | ⟨a, rfl⟩
   · by_cases hroot : r ≤ T (MergeTreeSpace.toTree T.root)
     · obtain ⟨γ, hγ_range, _⟩ := geodesicPath_isRealTree a T.root
@@ -775,24 +789,24 @@ theorem iShift_mono (t : ℝ) (ht : 0 ≤ t) {x y : T} (hxy : x ≤ y) :
 theorem isClosed_le : IsClosed {p : T × T | p.1 ≤ p.2} := by
   let _ : Fact T.graph.Connected := ⟨T.isTree.connected⟩
   have heq : {p : T × T | p.1 ≤ p.2} =
-      {p : T × T | (MergeTreeSpace.projRay p.1).1 ≤ (MergeTreeSpace.projRay p.2).1} ∩
+      {p : T × T | (MergeTreeSpace.projRay p.1).val ≤ (MergeTreeSpace.projRay p.2).val} ∩
       {p : T × T | dist (MergeTreeSpace.projTree p.1) (MergeTreeSpace.projTree p.2) +
         dist (MergeTreeSpace.projTree p.2) T.root = dist (MergeTreeSpace.projTree p.1) T.root} := by
     ext ⟨u, v⟩; simp [T.le_iff_projRay_and_projTree, Metric.mem_metricSegment_iff]
   rw [heq]
-  exact (_root_.isClosed_le (continuous_subtype_val.comp (T.continuous_projRay.comp continuous_fst))
-    (continuous_subtype_val.comp (T.continuous_projRay.comp continuous_snd))).inter
+  exact (_root_.isClosed_le (continuous_subtypeVal.comp (T.continuous_projRay.comp continuous_fst))
+    (continuous_subtypeVal.comp (T.continuous_projRay.comp continuous_snd))).inter
     (isClosed_eq (((T.continuous_projTree.comp continuous_fst).dist
       (T.continuous_projTree.comp continuous_snd)).add
       ((T.continuous_projTree.comp continuous_snd).dist continuous_const))
       ((T.continuous_projTree.comp continuous_fst).dist continuous_const))
 /-- Joint continuity of the shift flow `(t, x) ↦ T.iShift t.1 t.2 x` on `{t : ℝ // 0 ≤ t} × T`. -/
 theorem continuous_iShift :
-    Continuous (fun p : {t : ℝ // 0 ≤ t} × T ↦ T.iShift p.1.1 p.1.2 p.2) := by
-  let S : {t : ℝ // 0 ≤ t} × T → T := fun p ↦ T.iShift p.1.1 p.1.2 p.2
-  rw [continuous_iff_continuousAt]; intro p₀; let M : ℝ := T p₀.2 + p₀.1.1 + 1
-  have hcont : Continuous (fun p : {t : ℝ // 0 ≤ t} × T ↦ T p.2 + p.1.1) :=
-    (T.continuous.comp continuous_snd).add (continuous_subtype_val.comp continuous_fst)
+    Continuous (fun p : {t : ℝ // 0 ≤ t} × T ↦ T.iShift p.1.val p.1.property p.2) := by
+  let S : {t : ℝ // 0 ≤ t} × T → T := fun p ↦ T.iShift p.1.val p.1.property p.2
+  rw [continuous_iff_continuousAt]; intro p₀; let M : ℝ := T p₀.2 + p₀.1.val + 1
+  have hcont : Continuous (fun p : {t : ℝ // 0 ≤ t} × T ↦ T p.2 + p.1.val) :=
+    (T.continuous.comp continuous_snd).add (continuous_subtypeVal.comp continuous_fst)
   have hK : ∀ᶠ p in 𝓝 p₀, S p ∈ {z : T | T z ≤ M} := by
     filter_upwards [hcont.continuousAt (Iio_mem_nhds (lt_add_one _))] with p hp
     dsimp only [S, Set.mem_ofPred_eq]; rw [T.toFun_iShift]; exact hp.le
@@ -804,14 +818,14 @@ theorem continuous_iShift :
     continuous_snd.continuousAt.tendsto.mono_left inf_le_left
   have hS : Filter.Tendsto S G (𝓝 z) := Filter.tendsto_comap.mono_left inf_le_right
   have hle_z : p₀.2 ≤ z := T.isClosed_le.mem_of_tendsto (hp2.prodMk_nhds hS)
-    (Filter.Eventually.of_forall fun p ↦ T.le_iShift p.1.1 p.1.2 p.2)
+    (Filter.Eventually.of_forall fun p ↦ T.le_iShift p.1.val p.1.property p.2)
   have hTz1 : Filter.Tendsto (fun p ↦ T (S p)) G (𝓝 (T z)) :=
     T.continuous.continuousAt.tendsto.comp hS
-  have hTz2 : Filter.Tendsto (fun p ↦ T (S p)) G (𝓝 (T p₀.2 + p₀.1.1)) := by
-    rw [show (fun p : {t : ℝ // 0 ≤ t} × T ↦ T (S p)) = fun p ↦ T p.2 + p.1.1 from
-      funext fun p ↦ T.toFun_iShift p.1.1 p.1.2 p.2]
+  have hTz2 : Filter.Tendsto (fun p ↦ T (S p)) G (𝓝 (T p₀.2 + p₀.1.val)) := by
+    rw [show (fun p : {t : ℝ // 0 ≤ t} × T ↦ T (S p)) = fun p ↦ T p.2 + p.1.val from
+      funext fun p ↦ T.toFun_iShift p.1.val p.1.property p.2]
     exact hcont.continuousAt.tendsto.mono_left inf_le_left
-  exact (T.iShift_eq_of_le p₀.1.2 hle_z (tendsto_nhds_unique hTz1 hTz2)).symm
+  exact (T.iShift_eq_of_le p₀.1.property hle_z (tendsto_nhds_unique hTz1 hTz2)).symm
 /-- Least common ancestor `lca x y` in `T`. -/
 noncomputable def lca (x y : T) : T :=
   let _ : Fact T.graph.Connected := ⟨T.isTree.connected⟩
@@ -821,11 +835,11 @@ noncomputable def lca (x y : T) : T :=
       MergeTreeSpace.toRay (by rw [tripodCenter_self_right, MergeTreeSpace.toTree_root]))
     (fun s ↦ MergeTreeSpace.lift (fun _ ↦ MergeTreeSpace.toRay s)
       (fun t ↦ MergeTreeSpace.toRay (max s t))
-      (congrArg MergeTreeSpace.toRay (Subtype.ext (max_eq_left s.2.1)).symm))
+      (congrArg MergeTreeSpace.toRay (Subtype.ext (max_eq_left s.property.1)).symm))
     (by
       funext y'; rcases MergeTreeSpace.eq_toTree_or_toRay y' with ⟨b, rfl⟩ | ⟨t, rfl⟩
       exacts [by simp [tripodCenter_self_left],
-        congrArg MergeTreeSpace.toRay (Subtype.ext (max_eq_right t.2.1)).symm]) x y
+        congrArg MergeTreeSpace.toRay (Subtype.ext (max_eq_right t.property.1)).symm]) x y
 @[simp, grind =] lemma lca_toTree_toTree [Fact T.graph.Connected]
     [Metric.IsRealTree T.graph.toUnitMetricGraph.Point] (a b : T.graph.toUnitMetricGraph.Point) :
     T.lca (MergeTreeSpace.toTree a) (MergeTreeSpace.toTree b) =
@@ -882,7 +896,7 @@ theorem lca_le {x y z : T} (hx : x ≤ z) (hy : y ≤ z) : T.lca x y ≤ z := by
       rcases MergeTreeSpace.eq_toTree_or_toRay y with ⟨b, rfl⟩ | ⟨t, rfl⟩
       · rw [← MergeTreeSpace.toTree_root, T.lca_toTree_toTree, tripodCenter_self_left]
       · rw [T.lca_toRay_toRay, show max (⟨0, le_rfl, zero_lt_one⟩ : Set.Ico (0 : ℝ) 1) t = t from
-          Subtype.ext (max_eq_right t.2.1)]; exact hy
+          Subtype.ext (max_eq_right t.property.1)]; exact hy
   · rcases MergeTreeSpace.eq_toTree_or_toRay x with ⟨a, rfl⟩ | ⟨s, rfl⟩ <;>
       rcases MergeTreeSpace.eq_toTree_or_toRay y with ⟨b, rfl⟩ | ⟨t, rfl⟩
     exacts [T.toTree_le_toRay _ r, hy, hx, (T.toRay_le_toRay_iff (max s t) r).mpr
@@ -949,18 +963,18 @@ private lemma exists_mem_vertexImage_le (x : T) : ∃ u ∈ T.vertexImage, u ≤
       have hedge_d : ∀ {a b : ℝ}, a ∈ Set.Icc (0 : ℝ) 1 → b ∈ Set.Icc (0 : ℝ) 1 →
           dist (G.edgeMap e a) (G.edgeMap e b) = |b - a| :=
         T.graph.dist_toUnitMetricGraph_edgeMap_eq_abs_sub e
-      have hs1 : s.1 ∈ Set.Icc (0 : ℝ) 1 := ⟨s.2.1.le, s.2.2.le⟩
+      have hs1 : s.val ∈ Set.Icc (0 : ℝ) 1 := ⟨s.property.1.le, s.property.2.le⟩
       have hr1 : r ∈ Set.Icc (0 : ℝ) 1 := by simpa [G] using hr
       have h1e : G.edgeMap e 1 = .vertex v := by simpa [G, v] using G.edgeMap_edgeLen e
       have hmur := Metric.mem_metricSegment_iff.mp
         (tripodCenter_mem_mid (MetricGraph.Point.vertex u) (MetricGraph.Point.vertex v) T.root)
       have hmvr := Metric.mem_metricSegment_iff.mp
         (tripodCenter_mem_right (MetricGraph.Point.vertex u) (MetricGraph.Point.vertex v) T.root)
-      have hdym : dist (MetricGraph.Point.edge e s : G.Point) m = |r - s.1| := by
+      have hdym : dist (MetricGraph.Point.edge e s : G.Point) m = |r - s.val| := by
         simpa [G.edgeMap_coe_Ioo, hrm] using hedge_d hs1 hr1
-      rcases le_total s.1 r with hsr | hrs
-      · have hduy : dist (MetricGraph.Point.vertex u : G.Point) (.edge e s) = s.1 := by
-          simpa [G.edgeMap_zero, G.edgeMap_coe_Ioo, abs_of_pos s.2.1] using
+      rcases le_total s.val r with hsr | hrs
+      · have hduy : dist (MetricGraph.Point.vertex u : G.Point) (.edge e s) = s.val := by
+          simpa [G.edgeMap_zero, G.edgeMap_coe_Ioo, abs_of_pos s.property.1] using
             hedge_d ⟨le_rfl, zero_le_one⟩ hs1
         have hdum : dist (MetricGraph.Point.vertex u : G.Point) m = r := by
           simpa [G.edgeMap_zero, hrm, abs_of_nonneg hr1.1] using hedge_d ⟨le_rfl, zero_le_one⟩ hr1
@@ -968,7 +982,7 @@ private lemma exists_mem_vertexImage_le (x : T) : ∃ u ∈ T.vertexImage, u ≤
         exact ⟨u, (T.toTree_le_toTree_iff _ _).mpr (Metric.mem_metricSegment_iff.mpr (by
           linarith [dist_triangle (MetricGraph.Point.vertex u : G.Point) (.edge e s) T.root,
             dist_triangle (MetricGraph.Point.edge e s : G.Point) m T.root]))⟩
-      · have hdvy : dist (MetricGraph.Point.vertex v : G.Point) (.edge e s) = 1 - s.1 := by
+      · have hdvy : dist (MetricGraph.Point.vertex v : G.Point) (.edge e s) = 1 - s.val := by
           have h := hedge_d ⟨zero_le_one, le_rfl⟩ hs1; simp only [h1e, G.edgeMap_coe_Ioo] at h
           rw [h, abs_of_nonpos (sub_nonpos.mpr hs1.2)]; ring
         have hdvm : dist (MetricGraph.Point.vertex v : G.Point) m = 1 - r := by
@@ -1143,7 +1157,7 @@ def reindexCombIso {V V' : Type*} (e : V ≃ V') (Γ : SimpleGraph V) :
     have h1 := SimpleGraph.toUnitMetricGraph_endpoints (Γ := Γ.map e)
       ((SimpleGraph.Iso.map e Γ).mapEdgeSet ep)
     have h2 := SimpleGraph.toUnitMetricGraph_endpoints (Γ := Γ) ep
-    have hmap : ((SimpleGraph.Iso.map e Γ).mapEdgeSet ep).1 = Sym2.map e ep.1 := rfl
+    have hmap : ((SimpleGraph.Iso.map e Γ).mapEdgeSet ep).val = Sym2.map e ep.val := rfl
     rw [h1, hmap, ← h2]; rfl
 /-- Isometry equivalence of `MergeTreeSpace` induced by `e : V ≃ V'`. -/
 noncomputable def reindexSpaceIsometry {V V' : Type*} (e : V ≃ V') (Γ : SimpleGraph V)
@@ -1287,10 +1301,10 @@ noncomputable def ofRootedHeights {V : Type*} [Fintype V] (Γ : SimpleGraph V) (
     rw [show fTree = fun x ↦ C * (fTree x / C) from
       funext fun x ↦ (mul_div_cancel₀ _ hC_pos.ne').symm]
     exact continuous_const.mul hlip.continuous
-  let fRay : Set.Ico (0 : ℝ) 1 → ℝ := fun t ↦ h root + t.1 / (1 - t.1)
+  let fRay : Set.Ico (0 : ℝ) 1 → ℝ := fun t ↦ h root + t.val / (1 - t.val)
   have hfRay_cont : Continuous fRay := continuous_const.add
-    (continuous_subtype_val.div (continuous_const.sub continuous_subtype_val)
-      fun t ↦ sub_ne_zero.mpr t.2.2.ne')
+    (continuous_subtypeVal.div (continuous_const.sub continuous_subtypeVal)
+      fun t ↦ sub_ne_zero.mpr t.property.2.ne')
   have hcompat : fTree (.vertex root) = fRay ⟨0, le_rfl, zero_lt_one⟩ := by
     simp [fTree, rootedLinearFun, fRay]
   have hfTree_segWalk : ∀ {x y : G.Point} (w : G.SegWalk x y),
@@ -1324,30 +1338,31 @@ noncomputable def ofRootedHeights {V : Type*} [Fintype V] (Γ : SimpleGraph V) (
       continuous_toFun :=
         (MergeTreeSpace.continuous_iff_comp_toTree_toRay _).mpr ⟨hfTree_cont, hfRay_cont⟩
       strictMono_toRay := fun s t hst ↦ by
-        change h root + s.1 / (1 - s.1) < h root + t.1 / (1 - t.1)
-        have hdiv : s.1 / (1 - s.1) < t.1 / (1 - t.1) := by
-          rw [div_lt_div_iff₀ (sub_pos.mpr s.2.2) (sub_pos.mpr t.2.2)]
-          have hlt : s.1 < t.1 := hst; nlinarith
+        change h root + s.val / (1 - s.val) < h root + t.val / (1 - t.val)
+        have hdiv : s.val / (1 - s.val) < t.val / (1 - t.val) := by
+          rw [div_lt_div_iff₀ (sub_pos.mpr s.property.2) (sub_pos.mpr t.property.2)]
+          have hlt : s.val < t.val := hst; nlinarith
         linarith
       tendsto_toRay_atTop := by
         rw [Filter.tendsto_atTop]; intro M; rw [Filter.eventually_iff, Filter.mem_comap]
         let c : ℝ := 1 - 1 / (max (M - h root) 0 + 2)
         refine ⟨Set.Ioo c 1, Ioo_mem_nhdsLT (by
           linarith [show 0 < 1 / (max (M - h root) 0 + 2) by positivity]), fun t ⟨hct, ht1⟩ ↦ ?_⟩
-        change M ≤ h root + t.1 / (1 - t.1); have hpos : 0 < 1 - t.1 := sub_pos.mpr ht1
-        have hinv : max (M - h root) 0 + 2 < 1 / (1 - t.1) := by
+        change M ≤ h root + t.val / (1 - t.val); have hpos : 0 < 1 - t.val := sub_pos.mpr ht1
+        have hinv : max (M - h root) 0 + 2 < 1 / (1 - t.val) := by
           rw [lt_div_iff₀ hpos]
-          have := mul_lt_mul_of_pos_left (by linarith : 1 - t.1 < 1 / (max (M - h root) 0 + 2))
+          have := mul_lt_mul_of_pos_left (by linarith : 1 - t.val < 1 / (max (M - h root) 0 + 2))
             (by positivity : 0 < max (M - h root) 0 + 2)
           rwa [mul_one_div_cancel (by positivity)] at this
-        have hsplit : t.1 / (1 - t.1) = 1 / (1 - t.1) - 1 := by field_simp; ring
+        have hsplit : t.val / (1 - t.val) = 1 / (1 - t.val) - 1 := by field_simp; ring
         linarith [le_max_left (M - h root) 0]
       strictMono_injective_path := fun y γ hγ s t hst ↦ by
         let m := tripodCenter (γ s) (γ t) (.vertex root)
         obtain ⟨u, ⟨_, hut⟩, hu⟩ : m ∈ γ '' Set.Icc s t := (γ.range_subpath_of_le s t hst.le) ▸
           isRealTree_metricSegment_subset_range_path (γ.subpath s t)
             (tripodCenter_mem_left (γ s) (γ t) (.vertex root))
-        obtain ⟨v, ⟨htv, _⟩, hv⟩ : m ∈ γ '' Set.Icc t 1 := (γ.range_subpath_of_le t 1 t.2.2) ▸
+        obtain ⟨v, ⟨htv, _⟩, hv⟩ : m ∈ γ '' Set.Icc t 1 :=
+            (γ.range_subpath_of_le t 1 t.property.2) ▸
           isRealTree_metricSegment_subset_range_path (γ.subpath t 1)
             (by rw [γ.target]; exact tripodCenter_mem_right (γ s) (γ t) (.vertex root))
         have hmt : m = γ t := by rw [← hu, le_antisymm hut (hγ (hu.trans hv.symm) ▸ htv)]

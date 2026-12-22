@@ -8,7 +8,7 @@ import PaperLib.Analysis.LectureErgodicTransformations.ProductMixing
 import Mathlib.Dynamics.Ergodic.AddCircleAdd
 import Mathlib.Dynamics.Ergodic.Function
 import Mathlib.NumberTheory.Real.Irrational
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Koopman Point Spectrum, Weak-Mixing Eigenfunction Dichotomy, and Rotation Rigidity
@@ -56,6 +56,11 @@ measure-preserving transformation `T : X → X` on `(X, μ)`:
 - `MeasureTheory.exists_nontrivial_hasDiscreteSpectrum`,
   `MeasureTheory.exists_nontrivial_not_hasDiscreteSpectrum`,
   `MeasureTheory.exists_nontrivial_isKoopmanEigenfunction_and_not`.
+
+## References
+
+* Bian Li, Yi-An Ma, J. Nathan Kutz, Xiu Yang, *The Adaptive Spectral Koopman Method for
+  Dynamical Systems*, arXiv:2202.09501 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -865,7 +870,8 @@ theorem exists_nontrivial_hasDiscreteSpectrum :
   have ha_ord : addOrderOf a = 0 := addOrderOf_sqrt_two_unitAddCircle
   have hds := AddCircle.hasDiscreteSpectrum_add_left (p := 1) a
   have hrank : 1 < Module.rank ℂ (Lp ℂ 2 (@AddCircle.haarAddCircle 1 hp)) := lt_of_lt_of_le
-    Cardinal.one_lt_aleph0 ((orthonormal_fourier (T := 1)).linearIndependent.aleph0_le_rank)
+    Cardinal.one_lt_aleph0 ((AddCircle.orthonormal_fourier (T :=
+        1)).linearIndependent.aleph0_le_rank)
   exact ⟨@AddCircle.haarAddCircle 1 hp, (a + ·),
     ⟨0, a, fun h0a ↦ by simpa [ha_ord] using congrArg addOrderOf h0a⟩, inferInstance, hrank,
     AddCircle.ergodic_add_left_haarAddCircle_iff.mpr ha_ord, hds,
@@ -898,15 +904,16 @@ theorem exists_nontrivial_isKoopmanEigenfunction_and_not :
   let a : AddCircle (1 : ℝ) := ((Real.sqrt 2 : ℝ) : AddCircle (1 : ℝ))
   have ha_ord : addOrderOf a = 0 := addOrderOf_sqrt_two_unitAddCircle
   have ha_ne0 : a ≠ 0 := fun h0 ↦ by simp [h0] at ha_ord
-  have hc_ne1 : @fourier 1 1 a ≠ 1 := fun hc1 ↦ ha_ne0 <|
+  have hc_ne1 : @AddCircle.fourier 1 1 a ≠ 1 := fun hc1 ↦ ha_ne0 <|
     AddCircle.injective_toCircle one_ne_zero <| Subtype.ext <| by
-      simpa only [fourier_one] using hc1.trans (@fourier_eval_zero 1 1).symm
+      simpa only [AddCircle.fourier_one] using hc1.trans (@AddCircle.fourier_eval_zero 1 1).symm
   have hf_eig := AddCircle.isKoopmanEigenfunction_fourier (p := 1) a 1
-  refine ⟨@AddCircle.haarAddCircle 1 hp, (a + ·), @fourier 1 1 a, @fourier 1 1,
+  refine ⟨@AddCircle.haarAddCircle 1 hp, (a + ·), @AddCircle.fourier 1 1 a, @AddCircle.fourier 1 1,
     ⟨0, a, ha_ne0.symm⟩, inferInstance, hc_ne1, hf_eig, fun hf1 ↦ ?_⟩
   have hboth := hf_eig.comp_ae_eq.symm.trans hf1.comp_ae_eq
   refine hf_eig.not_ae_eq_zero (hboth.mono fun x hx ↦ ?_)
-  have hsub : (@fourier 1 1 a - 1) * @fourier 1 1 x = 0 := by linear_combination hx
+  have hsub : (@AddCircle.fourier 1 1 a - 1) * @AddCircle.fourier 1 1 x = 0 := by
+      linear_combination hx
   exact (mul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hc_ne1)
 end Witnesses
 end MeasureTheory

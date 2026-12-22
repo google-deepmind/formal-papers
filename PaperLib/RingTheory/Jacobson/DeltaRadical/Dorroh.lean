@@ -89,6 +89,11 @@ This module establishes:
   `PaperLib.Ring.DorrohExtension.isDeltaQuasipolarRing_dorroh_intAtTwo`,
   `PaperLib.Ring.DorrohExtension.isStronglyDeltaCleanRing_dorroh_intAtTwo`,
   `PaperLib.Ring.DorrohExtension.deltaRadical_poly_intAtTwo_ne_jacobson`.
+
+## References
+
+* Tugce Pekacar Calci, Serhat Emirhan Soycan, *Rings with $Δ$-quasipolarity Property*,
+  arXiv:2509.13885 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,8 @@ theorem isDorrohBimodule_iff {R V : Type*} [Semiring R] [NonUnitalSemiring V]
       (∀ (r : R) (v w : V), (r • v) * w = r • (v * w)) ∧
         (∀ (r : R) (v w : V), (MulOpposite.op r • v) * w = v * (r • w)) ∧
         (∀ (r : R) (v w : V), MulOpposite.op r • (v * w) = v * (MulOpposite.op r • w)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.smul_mul_assoc, h.op_smul_mul_eq_mul_smul, h.op_smul_mul⟩, fun h ↦ ⟨h.1, h.2.1,
+      h.2.2⟩⟩
 
 /-- Every non-unital algebra over a semiring `R` with symmetric scalar action
 (`[IsCentralScalar R V] [IsScalarTower R V V] [SMulCommClass R V V]`) satisfies
@@ -186,7 +192,7 @@ left ring multiplication `r • x = ⟨r • x.1, ...⟩`. -/
 instance (priority := 90) instModuleToNonUnitalSubring (I : Ideal R) :
     Module R (asNonUnitalSubring I) where
   smul r x := ⟨r • (x : R),
-    mem_asNonUnitalSubring.mpr (I.smul_mem r (mem_asNonUnitalSubring.mp x.2))⟩
+    mem_asNonUnitalSubring.mpr (I.smul_mem r (mem_asNonUnitalSubring.mp x.property))⟩
   one_smul x := Subtype.ext (one_smul R (x : R))
   mul_smul r s x := Subtype.ext (mul_smul r s (x : R))
   smul_zero r := Subtype.ext (smul_zero r)
@@ -203,7 +209,7 @@ theorem coe_smul_asNonUnitalSubring (I : Ideal R) (r : R) (x : asNonUnitalSubrin
 instance instModuleOpToNonUnitalSubring (I : Ideal R) [I.IsTwoSided] :
     Module Rᵐᵒᵖ (asNonUnitalSubring I) where
   smul r x := ⟨(x : R) * r.unop,
-    mem_asNonUnitalSubring.mpr (I.mul_mem_right r.unop (mem_asNonUnitalSubring.mp x.2))⟩
+    mem_asNonUnitalSubring.mpr (I.mul_mem_right r.unop (mem_asNonUnitalSubring.mp x.property))⟩
   one_smul x := Subtype.ext (mul_one (x : R))
   mul_smul r s x := Subtype.ext (mul_assoc (x : R) s.unop r.unop).symm
   smul_zero r := Subtype.ext (zero_mul r.unop)
@@ -234,7 +240,7 @@ right quasi-inverse in `asNonUnitalSubring I`. -/
 theorem exists_right_quasiInverse_asNonUnitalSubring {I : Ideal R} [I.IsTwoSided]
     (hI : I ≤ Ring.jacobson R) (v : asNonUnitalSubring I) :
     ∃ w : asNonUnitalSubring I, v + w + v * w = 0 := by
-  have hv_mem : (v : R) ∈ I := mem_asNonUnitalSubring.mp v.2
+  have hv_mem : (v : R) ∈ I := mem_asNonUnitalSubring.mp v.property
   obtain ⟨u, hu⟩ := TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_right.mp (hI hv_mem) 1
   have hu' : 1 + (v : R) = u := by simpa only [mul_one] using hu.symm
   let w₀ : R := -(v : R) * ↑u⁻¹
@@ -708,15 +714,16 @@ variable (R V) in
 `Ideal.asNonUnitalSubring (RingHom.ker (fstRingHom R V))` and `V`. -/
 @[expose] def kerFstNonUnitalRingEquiv :
     Ideal.asNonUnitalSubring (RingHom.ker (fstRingHom R V)) ≃+* V where
-  toFun x := x.1.snd
+  toFun x := x.val.snd
   invFun v := ⟨inr v, Ideal.mem_asNonUnitalSubring.mpr (mem_ker_fstRingHom.mpr rfl)⟩
   left_inv x := Subtype.ext <|
-    DorrohExtension.ext (mem_ker_fstRingHom.mp (Ideal.mem_asNonUnitalSubring.mp x.2)).symm rfl
+    DorrohExtension.ext (mem_ker_fstRingHom.mp
+        (Ideal.mem_asNonUnitalSubring.mp x.property)).symm rfl
   right_inv _ := rfl
   map_mul' x y := by
-    have hx0 : x.1.fst = 0 := mem_ker_fstRingHom.mp (Ideal.mem_asNonUnitalSubring.mp x.2)
-    have hy0 : y.1.fst = 0 := mem_ker_fstRingHom.mp (Ideal.mem_asNonUnitalSubring.mp y.2)
-    change (x.1 * y.1).snd = x.1.snd * y.1.snd
+    have hx0 : x.val.fst = 0 := mem_ker_fstRingHom.mp (Ideal.mem_asNonUnitalSubring.mp x.property)
+    have hy0 : y.val.fst = 0 := mem_ker_fstRingHom.mp (Ideal.mem_asNonUnitalSubring.mp y.property)
+    change (x.val * y.val).snd = x.val.snd * y.val.snd
     simp [hx0, hy0]
   map_add' _ _ := rfl
 
@@ -725,12 +732,12 @@ variable (R V) in
 theorem kerFstNonUnitalRingEquiv_def :
     (kerFstNonUnitalRingEquiv R V :
         Ideal.asNonUnitalSubring (RingHom.ker (fstRingHom R V)) → V) =
-      fun x ↦ x.1.snd := rfl
+      fun x ↦ x.val.snd := rfl
 
 @[simp, grind =]
 theorem kerFstNonUnitalRingEquiv_apply
     (x : Ideal.asNonUnitalSubring (RingHom.ker (fstRingHom R V))) :
-    kerFstNonUnitalRingEquiv R V x = x.1.snd := rfl
+    kerFstNonUnitalRingEquiv R V x = x.val.snd := rfl
 
 @[simp, grind =]
 theorem coe_kerFstNonUnitalRingEquiv_symm_apply (v : V) :
@@ -1192,7 +1199,7 @@ private lemma mem_or_add_one_mem_jacobson_intAtTwo (x : IntAtTwo) :
   · exact Or.inl ((IsLocalization.AtPrime.mk'_mem_maximal_iff IntAtTwo
       (Ideal.span {(2 : ℤ)}) a s).mpr (Ideal.mem_span_singleton.mpr ha))
   · right
-    have hs : ¬ (2 : ℤ) ∣ (s : ℤ) := fun hd ↦ s.2 (Ideal.mem_span_singleton.mpr hd)
+    have hs : ¬ (2 : ℤ) ∣ (s : ℤ) := fun hd ↦ s.property (Ideal.mem_span_singleton.mpr hd)
     have has : (2 : ℤ) ∣ a + (s : ℤ) := by omega
     obtain ⟨u, hu⟩ := IsLocalization.map_units IntAtTwo s
     have hprod : (IsLocalization.mk' IntAtTwo a s + 1) * (u : IntAtTwo) =

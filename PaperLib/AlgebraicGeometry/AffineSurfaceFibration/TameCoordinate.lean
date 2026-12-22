@@ -46,6 +46,11 @@ and univariate coordinate subalgebras on multivariate polynomial algebras `MvPol
   `MvPolynomial.exists_nontrivial_isTameCoordinate`,
   `MvPolynomial.exists_nontrivial_not_isTameCoordinate`: non-degenerate `[Nontrivial]` positive and
   negative witnesses.
+
+## References
+
+* Angelo Bianchi, Adriana Freitas, Marcelo Veloso, *On the tame isotropy group of a derivation*,
+  arXiv:2501.10520 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,9 +161,7 @@ theorem not_isCoordinate_C {R ι : Type*} [CommSemiring R] [Nontrivial R] (r : R
   have h1 : e.symm (C r) = C r := by rw [← algebraMap_eq, e.symm.commutes]
   have h2 : X i = C r := by rw [← e.symm_apply_apply (X i), he, h1]
   have hcoeff := congr_arg (fun q : MvPolynomial ι R ↦ q.coeff (Finsupp.single i 1)) h2
-  have hne : (0 : ι →₀ ℕ) ≠ Finsupp.single i 1 := fun h0 ↦ by
-    have hi := DFunLike.congr_fun h0 i
-    simp at hi
+  have hne : Finsupp.single i 1 ≠ (0 : ι →₀ ℕ) := Finsupp.single_ne_zero.mpr one_ne_zero
   rw [coeff_X, ite_eq_left rfl, coeff_C, ite_eq_right hne] at hcoeff
   exact one_ne_zero hcoeff
 
@@ -225,15 +228,10 @@ theorem coeff_sq_two_smul {L σ : Type*} [CommSemiring L] [CharP L 2]
   | monomial ν c =>
     rw [show (monomial ν c : MvPolynomial σ L) ^ 2 = monomial (2 • ν) (c ^ 2) by
       rw [sq, monomial_mul_monomial, two_smul, sq], coeff_monomial, coeff_monomial]
-    have heq : (2 • ν = 2 • μ) ↔ ν = μ := ⟨fun h ↦ by
-      ext i; have hi := DFunLike.congr_fun h i
-      simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hi; omega, fun h ↦ by rw [h]⟩
-    by_cases h : ν = μ
-    · simp [h]
-    · simp [h, show 2 • ν ≠ 2 • μ from fun h' ↦ h (heq.mp h')]
+    simp
   | add _ _ ih₁ ih₂ =>
-    rw [hadd_sq_p, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      Finsupp.add_apply, ih₁, ih₂, hadd_sq]
+    rw [hadd_sq_p, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
+      add_apply, ih₁, ih₂, hadd_sq]
 
 end PolynomialCoordinates
 
@@ -621,25 +619,43 @@ theorem IsCoordinate.nonempty_quotient_algEquiv {R : Type*} [CommRing R] {n : �
     {f : MvPolynomial (Fin (n + 1)) R} (hf : f.IsCoordinate) :
     Nonempty ((MvPolynomial (Fin (n + 1)) R ⧸ Ideal.span {f}) ≃ₐ[R] MvPolynomial (Fin n) R) := by
   obtain ⟨e, rfl⟩ := (isCoordinate_iff_exists_apply_X (0 : Fin (n + 1)) f).mp hf
-  have hmap : Ideal.span {X (0 : Fin (n + 1))} =
-      (Ideal.span {e (X 0)}).map e.symm.toRingEquiv.toRingHom := by
-    rw [Ideal.map_span, Set.image_singleton]
-    simp
-  let qEquiv₁ : (MvPolynomial (Fin (n + 1)) R ⧸ Ideal.span {e (X 0)}) ≃ₐ[R]
-      (MvPolynomial (Fin (n + 1)) R ⧸ Ideal.span {(X 0 : MvPolynomial (Fin (n + 1)) R)}) :=
-    Ideal.quotientEquivAlg (Ideal.span {e (X 0)})
-      (Ideal.span {(X 0 : MvPolynomial (Fin (n + 1)) R)}) e.symm hmap
+  let I : Ideal (MvPolynomial (Fin (n + 1)) R) := Ideal.span {e (X 0)}
   let evalZero : MvPolynomial (Fin (n + 1)) R →ₐ[R] MvPolynomial (Fin n) R :=
     aeval (Fin.cases 0 X)
-  have hrinv : Function.RightInverse (rename Fin.succ) evalZero := fun q ↦
-    AlgHom.congr_fun
-      (algHom_ext fun j ↦ by simp [evalZero] : evalZero.comp (rename Fin.succ) = AlgHom.id R _) q
-  let qEquiv₂ :
-      (MvPolynomial (Fin (n + 1)) R ⧸ Ideal.span {(X 0 : MvPolynomial (Fin (n + 1)) R)}) ≃ₐ[R]
-        MvPolynomial (Fin n) R :=
-    (Ideal.quotientEquivAlgOfEq R (span_X_zero_eq_ker_aeval R n)).trans
-      (Ideal.quotientKerAlgEquivOfSurjective hrinv.surjective)
-  exact ⟨qEquiv₁.trans qEquiv₂⟩
+  let φ : MvPolynomial (Fin (n + 1)) R →ₐ[R] MvPolynomial (Fin n) R :=
+    evalZero.comp e.symm.toAlgHom
+  have hker : ∀ g ∈ I, φ g = 0 := by
+    intro g hg
+    rw [Ideal.mem_span_singleton] at hg
+    rcases hg with ⟨q, rfl⟩
+    simp [φ, evalZero]
+  let toFun : (MvPolynomial (Fin (n + 1)) R ⧸ I) →ₐ[R] MvPolynomial (Fin n) R :=
+    Ideal.Quotient.liftₐ I φ hker
+  let invFun : MvPolynomial (Fin n) R →ₐ[R] (MvPolynomial (Fin (n + 1)) R ⧸ I) :=
+    (Ideal.Quotient.mkₐ R I).comp (e.toAlgHom.comp (rename Fin.succ))
+  have hright : toFun.comp invFun = AlgHom.id R (MvPolynomial (Fin n) R) := by
+    refine algHom_ext fun j ↦ ?_
+    simp only [AlgHom.comp_apply, AlgHom.id_apply, invFun, rename_X, AlgEquiv.coe_toAlgHom]
+    change φ (e (X j.succ)) = X j
+    simp [φ, evalZero]
+  have hleft : invFun.comp toFun = AlgHom.id R (MvPolynomial (Fin (n + 1)) R ⧸ I) := by
+    refine Ideal.Quotient.algHom_ext R ?_
+    have hcomp :
+        ((invFun.comp toFun).comp (Ideal.Quotient.mkₐ R I)).comp e.toAlgHom =
+          (Ideal.Quotient.mkₐ R I).comp e.toAlgHom := by
+      refine algHom_ext fun i ↦ ?_
+      refine Fin.cases ?_ (fun j ↦ ?_) i
+      · change invFun (evalZero (e.symm (e (X 0)))) = Ideal.Quotient.mk I (e (X 0))
+        rw [e.symm_apply_apply]
+        have h0 : evalZero (X (0 : Fin (n + 1))) = 0 := by simp [evalZero]
+        rw [h0, map_zero, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)]
+      · change invFun (evalZero (e.symm (e (X j.succ)))) = Ideal.Quotient.mk I (e (X j.succ))
+        rw [e.symm_apply_apply]
+        simp [invFun, evalZero]
+    refine AlgHom.ext fun p ↦ ?_
+    have hp := AlgHom.congr_fun hcomp (e.symm p)
+    simpa [AlgHom.comp_apply] using hp
+  exact ⟨AlgEquiv.ofAlgHom toFun invFun hright hleft⟩
 
 end VariableSplittingAndQuotients
 
@@ -777,7 +793,7 @@ theorem mul_mem_adjoin_coordinate_iff {R ι : Type*} [CommRing R] [IsDomain R]
       right_inv := fun o ↦ by
         cases o with
         | none => simp
-        | some j => simp [j.2] }
+        | some j => simp [j.property] }
   let Φ : MvPolynomial ι R ≃ₐ[R] MvPolynomial {j : ι // j ≠ i} (Polynomial R) :=
     e.symm.trans ((renameEquiv R equivOpt).trans (optionEquivRight R {j : ι // j ≠ i}))
   have hΦ_aeval : ∀ P : Polynomial R, Φ (Polynomial.aeval (e (X i)) P) = C P := by

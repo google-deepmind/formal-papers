@@ -19,6 +19,12 @@ Building on `PaperLib.Analysis.Semigroups.RapidStabilization.Basic` and
 * `Semigroups.twoModePhaseMap`, `Semigroups.twoModePhaseGroup`,
   `Semigroups.isUnitary_twoModePhaseGroup`, `Semigroups.twoModePhaseGroup_witness`: concrete
   positive and negative two-mode stabilization witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Francisco J. Vielma-Leal, Ademir Pastor, *Exact Controllability and Stabilization for Linear
+  Dispersive PDE’s on the Two-Dimensional Torus*, arXiv:2210.09130 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -222,7 +228,7 @@ theorem exists_feedback_exponential_stabilization_subspace (U : StronglyContinuo
       ∫ t in (0 : ℝ)..T, ‖B₀.adjoint ((unitaryCLM U₀ hU₀ (-t)).adjoint φ₀)‖ ^ 2 := fun φ₀ ↦ by
     have hnorm : ‖φ₀‖ = ‖(φ₀ : H)‖ := rfl
     rw [hnorm]
-    refine (hobs (φ₀ : H) φ₀.2).trans_eq ?_
+    refine (hobs (φ₀ : H) φ₀.property).trans_eq ?_
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
     rw [adjoint_unitaryCLM U₀, neg_neg, adjoint_unitaryCLM U, neg_neg, hB₀_adj, hU₀_coe_all]
   obtain ⟨M, hM_pos, hdecay₀⟩ :=
@@ -251,7 +257,7 @@ theorem exists_feedback_exponential_stabilization_subspace (U : StronglyContinuo
     (eq_closedLoopSemigroup_of_continuousOn_duhamel U hU B K u₀ hu_cont hu_eq ht).symm
   have hproj_S₀ : H₀ᗮ.starProjection (S₀.realOperator t x₀ : H) = 0 :=
     H₀ᗮ.starProjection_apply_eq_zero_iff.mpr
-      (by rw [H₀.orthogonal_orthogonal]; exact (S₀.realOperator t x₀).2)
+      (by rw [H₀.orthogonal_orthogonal]; exact (S₀.realOperator t x₀).property)
   have hproj_y₀ : H₀ᗮ.starProjection y₀ = y₀ :=
     H₀ᗮ.starProjection_eq_self_iff.mpr hy₀_mem
   refine ⟨?_, ?_⟩

@@ -863,7 +863,7 @@ private lemma sum_addChar_zmod_orthog {q : ℕ} (hq : 1 ≤ q) (m : ℕ) :
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) / (q : ℂ))
   have hterm : ∀ u : ℕ,
       Complex.exp (2 * Real.pi * Complex.I * ((u * m : ℕ) : ℂ) / (q : ℂ)) = ζ ^ u := by
-    intro u; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    intro u; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   simp_rw [hterm]
   split_ifs with h0
   · obtain ⟨k, rfl⟩ := (ZMod.natCast_eq_zero_iff m q).mp h0
@@ -890,7 +890,7 @@ private lemma sum_addChar_zmod_orthog {q : ℕ} (hq : 1 ≤ q) (m : ℕ) :
       have hk0 : 0 ≤ k := by nlinarith
       exact hndiv ⟨k.toNat, by have : (k.toNat : ℤ) = k := Int.toNat_of_nonneg hk0; nlinarith⟩
     have hζq : ζ ^ q = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have : (q : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (q : ℂ)) =
           (m : ℂ) * (2 * Real.pi * Complex.I) := by field_simp [hq0]
       rw [this, Complex.exp_nat_mul_two_pi_mul_I]
@@ -1267,7 +1267,7 @@ theorem norm_fareySliverCoeff_le {Q q u s : ℕ} (hq : 1 ≤ q) (hqQ : q ≤ Q)
         exact div_nonneg (by norm_num) (norm_nonneg _)
       · have hterm : ∀ r : ℕ,
             Complex.exp (2 * Real.pi * Complex.I * ((u * r : ℕ) : ℂ) / (q : ℂ)) = ζ ^ r := by
-          intro r; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+          intro r; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
         simp_rw [hterm]
         have hbij : ∑ r ∈ Finset.Ioc (Q - q) s, ζ ^ r =
             ζ ^ (Q - q + 1) * ∑ k ∈ Finset.range (s - (Q - q)), ζ ^ k := by

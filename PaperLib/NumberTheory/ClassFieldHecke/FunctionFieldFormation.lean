@@ -47,7 +47,7 @@ private def layerGalHom {A B : NormalLayer G} (hg : B.ground ≤ A.ground) (ht :
 @[simp]
 private theorem layerGalHom_mk {A B : NormalLayer G} (hg : B.ground ≤ A.ground) (ht : B.top ≤ A.top)
     (u : B.ground) :
-    layerGalHom hg ht (QuotientGroup.mk u) = QuotientGroup.mk ⟨(u : G), hg u.2⟩ := rfl
+    layerGalHom hg ht (QuotientGroup.mk u) = QuotientGroup.mk ⟨(u : G), hg u.property⟩ := rfl
 
 private def layerRepHom (F : Formation G) {A B : NormalLayer G} (hg : B.ground ≤ A.ground)
     (ht : B.top ≤ A.top) : Rep.res (layerGalHom hg ht) (A.rep F) ⟶ B.rep F :=
@@ -171,8 +171,8 @@ private def constJoin (hK : IsFunctionField Fq K) (Lay : NormalLayer (AbsoluteGa
   top := Lay.top ⊓ (constLayer hK Lay.ground n hn).top
   top_le_ground := inf_le_left.trans Lay.top_le_ground
   normal := ⟨fun _ hv w ↦ Subgroup.mem_subgroupOf.2
-    ⟨Lay.conj_mem_top w.2 (Subgroup.mem_subgroupOf.1 hv).1,
-      (constLayer hK Lay.ground n hn).conj_mem_top w.2 (Subgroup.mem_subgroupOf.1 hv).2⟩⟩
+    ⟨Lay.conj_mem_top w.property (Subgroup.mem_subgroupOf.1 hv).1,
+      (constLayer hK Lay.ground n hn).conj_mem_top w.property (Subgroup.mem_subgroupOf.1 hv).2⟩⟩
 
 private theorem ground_constJoin (hK : IsFunctionField Fq K)
     (Lay : NormalLayer (AbsoluteGaloisGroup K)) (n : ℕ) (hn : n ≠ 0) :
@@ -258,7 +258,7 @@ private theorem layerGalHom_constBaseChange_injective (hK : IsFunctionField Fq K
   rw [QuotientGroup.eq_one_iff, NormalLayer.relativeTop, Subgroup.mem_subgroupOf,
     OpenSubgroup.mem_toSubgroup, top_constBaseChange]
   refine ⟨Subgroup.mem_subgroupOf.1 hγ,
-    (SetLike.ext_iff.1 (ground_constBaseChange hK Lay n hn) _).1 u.2⟩
+    (SetLike.ext_iff.1 (ground_constBaseChange hK Lay n hn) _).1 u.property⟩
 
 private theorem baseChangeMap_dvd_eq_zero (hK : IsFunctionField Fq K)
     (Lay : NormalLayer (AbsoluteGaloisGroup K)) {n m : ℕ} (hn : n ≠ 0) (hm : m ≠ 0) (hdvd : n ∣ m)
@@ -435,7 +435,8 @@ private theorem span_eq_top_of_eq_sup {L F' L' : IntermediateField K (SeparableC
     (IsScalarTower.algebraMap_apply L L' (SeparableClosure K) ⟨u, hu⟩).symm⟩
   have hF'M : F' ≤ M := fun u hu ↦ ⟨algebraMap F' L' ⟨u, hu⟩, A.algebraMap_mem ⟨u, hu⟩,
     (IsScalarTower.algebraMap_apply F' L' (SeparableClosure K) ⟨u, hu⟩).symm⟩
-  obtain ⟨w, hw, hwy⟩ := sup_le hLM hF'M (show (y : SeparableClosure K) ∈ L ⊔ F' from hL'_eq ▸ y.2)
+  obtain ⟨w, hw, hwy⟩ :=
+      sup_le hLM hF'M (show (y : SeparableClosure K) ∈ L ⊔ F' from hL'_eq ▸ y.property)
   exact (Subtype.ext hwy : w = y) ▸ hw
 
 omit [IsScalarTower Fq K (SeparableClosure K)] in
@@ -804,20 +805,20 @@ private theorem exists_constBaseChange_eq_zero_of_prime_aux (hK : IsFunctionFiel
   obtain ⟨σ₀, hσ₀⟩ := IsCyclic.exists_generator (α := Lay.Gal)
   obtain ⟨z₀, hz₀⟩ := Rep.FiniteCyclicGroup.groupCohomologyπEven_surjective
     (Lay.rep (ffGlobalFormation hK)) σ₀ hσ₀ 2 even_two x
-  have hz₀_fix : (Lay.rep (ffGlobalFormation hK)).ρ σ₀ z₀.1 = z₀.1 :=
+  have hz₀_fix : (Lay.rep (ffGlobalFormation hK)).ρ σ₀ z₀.val = z₀.val :=
     Rep.ρ_apply_of_mem_ker _ _ z₀
-  have hz₀_inv : z₀.1 ∈ (Lay.rep (ffGlobalFormation hK)).ρ.invariants :=
-    (Representation.mem_invariants_iff_of_forall_mem_zpowers _ σ₀ hσ₀ z₀.1).2 hz₀_fix
+  have hz₀_inv : z₀.val ∈ (Lay.rep (ffGlobalFormation hK)).ρ.invariants :=
+    (Representation.mem_invariants_iff_of_forall_mem_zpowers _ σ₀ hσ₀ z₀.val).2 hz₀_fix
   let w : (ffGlobalFormation hK).level Lay.ground :=
-    Lay.groundLevelEquiv (ffGlobalFormation hK) ⟨z₀.1, hz₀_inv⟩
+    Lay.groundLevelEquiv (ffGlobalFormation hK) ⟨z₀.val, hz₀_inv⟩
   obtain ⟨c, hc⟩ := (ffIdeleClassLevelEquiv hK hF).surjective w
   obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective c.toMul
   have hF_ff : IsFunctionField Fq F := hK.finite_extension (E := F)
   have ha1_fin : {P : Place Fq F | (a : FunctionFieldAdeleRing Fq F) P ∉
-      P.completionPlace.integers}.Finite := Filter.eventually_cofinite.1 a.1.2
+      P.completionPlace.integers}.Finite := Filter.eventually_cofinite.1 a.val.property
   have ha2_fin : {P : Place Fq F | ((a⁻¹ : FunctionFieldIdeleGroup Fq F) :
       FunctionFieldAdeleRing Fq F) P ∉ P.completionPlace.integers}.Finite :=
-    Filter.eventually_cofinite.1 a⁻¹.1.2
+    Filter.eventually_cofinite.1 a⁻¹.val.property
   have _ : IsGalois F L := Lay.isGalois_of_fixedField hF hL
   have _ : Algebra.IsSeparable F L := IsGalois.to_isSeparable
   have _ : Algebra.IsIntegral F L := Algebra.IsIntegral.of_finite F L
@@ -842,9 +843,9 @@ private theorem exists_constBaseChange_eq_zero_of_prime_aux (hK : IsFunctionFiel
       (A := Lay'.rep (ffGlobalFormation hK)) (n := 1) (baseChangeMap hK Lay n hn x)
     rwa [h1, one_smul] at hzero
   · refine constBaseChange_prime_step_aux hK Lay hp hn hcard'_eq hF hL rfl rfl σ₀ hσ₀
-      x a z₀.1 hz₀_fix hz₀.symm (by
+      x a z₀.val hz₀_fix hz₀.symm (by
         rw [ha, ofMul_toMul, hc]
-        exact (Lay.groundLevelEquiv_apply_coe (ffGlobalFormation hK) ⟨z₀.1, hz₀_inv⟩).symm) S
+        exact (Lay.groundLevelEquiv_apply_coe (ffGlobalFormation hK) ⟨z₀.val, hz₀_inv⟩).symm) S
       (fun P hPS ↦ (mul_comm P.degree Lay.degree ▸ mul_dvd_mul_left Lay.degree
         (Finset.dvd_prod_of_mem _ hPS)).trans (dvd_mul_left n _))
       (fun Q hQ ↦ by
@@ -941,7 +942,7 @@ private theorem exists_constBaseChange_eq_zero_of_isPGroup_step (hK : IsFunction
       layerGalHom_mk, MonoidHom.mem_ker, LayerRefinement.galHom_mk_eq_one_iff,
       top_constBaseChange, NormalLayer.ground_quotientLayer]
     have hu : (u : AbsoluteGaloisGroup K) ∈ (constLayer hK Lay.ground m₁ hm₁).top :=
-      (ground_constBaseChange hK Lay m₁ hm₁) ▸ u.2
+      (ground_constBaseChange hK Lay m₁ hm₁) ▸ u.property
     exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hu⟩⟩
   have hres₁' : (Lay₁.subgroupRestriction hT₁.galHom.ker).cohomologyRes
       (ffGlobalFormation hK) 2 (baseChangeMap hK Lay m₁ hm₁ x) = 0 := by
@@ -999,20 +1000,21 @@ private theorem exists_constBaseChange_eq_zero (hK : IsFunctionField Fq K)
     have _ : Finite subH := Subtype.finite
     let _ : Fintype subH := Fintype.ofFinite _
     have hsplit : ∀ H : subH, ∃ (nH : ℕ) (_ : nH ≠ 0),
-        baseChangeMap hK (Lay.subgroupLayer H.1) nH ‹_›
-          ((Lay.subgroupRestriction H.1).cohomologyRes (ffGlobalFormation hK) 2 x) = 0 := fun H ↦ by
-      have hlt : (Lay.subgroupLayer H.1).degree < d := by
+        baseChangeMap hK (Lay.subgroupLayer H.val) nH ‹_›
+          ((Lay.subgroupRestriction H.val).cohomologyRes (ffGlobalFormation hK) 2 x) = 0 :=
+              fun H ↦ by
+      have hlt : (Lay.subgroupLayer H.val).degree < d := by
         rw [NormalLayer.degree_subgroupLayer, ← hd, NormalLayer.degree_eq_natCard_gal,
-          ← H.1.card_mul_index]
-        have hind : H.1.index ≠ 1 := fun h ↦ H.2 (Subgroup.index_eq_one.1 h)
+          ← H.val.card_mul_index]
+        have hind : H.val.index ≠ 1 := fun h ↦ H.property (Subgroup.index_eq_one.1 h)
         exact lt_mul_right Nat.card_pos
           (lt_of_le_of_ne (Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero) hind.symm)
-      exact ih _ hlt (Lay.subgroupLayer H.1) rfl _
+      exact ih _ hlt (Lay.subgroupLayer H.val) rfl _
     choose nH hnH hxH using hsplit
-    let rH (H : subH) : ℕ := constDeg hK (Lay.subgroupLayer H.1).ground / constDeg hK Lay.ground
+    let rH (H : subH) : ℕ := constDeg hK (Lay.subgroupLayer H.val).ground / constDeg hK Lay.ground
     have hrH_mul (H : subH) : constDeg hK Lay.ground * rH H =
-        constDeg hK (Lay.subgroupLayer H.1).ground :=
-      Nat.mul_div_cancel' (constDeg_dvd_of_le hK (Lay.subgroupRestriction H.1).ground_le)
+        constDeg hK (Lay.subgroupLayer H.val).ground :=
+      Nat.mul_div_cancel' (constDeg_dvd_of_le hK (Lay.subgroupRestriction H.val).ground_le)
     have hrH0 (H : subH) : rH H ≠ 0 :=
       right_ne_zero_of_mul ((hrH_mul H).symm ▸ constDeg_ne_zero hK _)
     let M : ℕ := ∏ H : subH, (rH H * nH H)

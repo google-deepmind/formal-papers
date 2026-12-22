@@ -70,6 +70,8 @@ positive and negative witnesses on $\mathbb{Z}$. All results are proved under st
   doi:10.1007/978-1-4613-8130-3.
 - A. Carboni, J. Lambek, and M. C. Pedicchio, *Diagram chasing in Mal'cev categories*, *J. Pure
   Appl. Algebra* (1991), doi:10.1016/0022-4049(91)90022-t.
+* Dali Zangurashvili, *Right-cancellable protomodular algebras*, arXiv:2103.00278 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

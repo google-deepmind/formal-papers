@@ -63,6 +63,9 @@ proved unconditionally under standard Lean axioms.
   Chapman and Hall/CRC, 2013, doi:10.1201/b15991.
 - T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
   Hoboken, NJ, 2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
+* Xinhao Fan, Shreesh P Mysore, *Quantifying information stored in synaptic connections rather
+  than in firing activities of neural networks*, arXiv:2411.17692 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -281,8 +284,9 @@ private lemma map_withDensity_coordExp_eq {ι : Type*} [Fintype ι]
         ENNReal.ofReal (g z) := by
     rw [← ENNReal.ofReal_mul (coordExpJac_pos z).le, coordExpPushforward_coordExp,
       ← mul_assoc, mul_inv_cancel₀ (coordExpJac_pos z).ne', one_mul]
-  rw [Measure.map_withDensity_eq_withDensity EuclideanSpace.measurable_coordExp
-      measurable_coordExpJac.ennreal_ofReal (measurable_coordExpPushforward hg_meas).ennreal_ofReal
+  rw [Measure.map_withDensity_eq_withDensity EuclideanSpace.measurable_coordExp.aemeasurable
+      measurable_coordExpJac.ennreal_ofReal.aemeasurable
+      (measurable_coordExpPushforward hg_meas).ennreal_ofReal.aemeasurable
       map_withDensity_coordExpJac (ae_of_all _ hfac),
     ← withDensity_indicator measurableSet_forall_pos]
   exact withDensity_congr_ae (ae_of_all _ fun x ↦ by

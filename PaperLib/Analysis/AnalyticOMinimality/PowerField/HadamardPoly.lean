@@ -1,6 +1,10 @@
 module
 
-public import PaperLib.Analysis.AnalyticOMinimality.PowerField.YMinor
+public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.Analysis.Normed.Group.Constructions
+public import Mathlib.Analysis.Normed.Group.Real
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.CornerMinor
 
 /-!
 # Hadamard Factorization and Polynomial Hilbert-Jump Bound
@@ -27,7 +31,6 @@ Main results:
 
 @[expose] public section
 
-open Filter Set Topology
 open scoped Matrix
 
 namespace Real
@@ -40,13 +43,13 @@ abbrev DegIdx (m N : ℕ) : Type :=
 
 /-- Embed a bounded-degree multi-index into `Fin m →₀ ℕ`. -/
 noncomputable def degIdxToFinsupp {m N : ℕ} (α : DegIdx m N) : Fin m →₀ ℕ :=
-  Finsupp.equivFunOnFinite.symm (fun j ↦ (α.1 j : ℕ))
+  Finsupp.equivFunOnFinite.symm (fun j ↦ (α.val j : ℕ))
 
 lemma degIdxToFinsupp_def {m N : ℕ} (α : DegIdx m N) :
-    degIdxToFinsupp α = Finsupp.equivFunOnFinite.symm (fun j ↦ (α.1 j : ℕ)) := rfl
+    degIdxToFinsupp α = Finsupp.equivFunOnFinite.symm (fun j ↦ (α.val j : ℕ)) := rfl
 
 @[simp] lemma degIdxToFinsupp_apply {m N : ℕ} (α : DegIdx m N) (j : Fin m) :
-    degIdxToFinsupp α j = (α.1 j : ℕ) := rfl
+    degIdxToFinsupp α j = (α.val j : ℕ) := rfl
 
 lemma degIdxToFinsupp_injective {m N : ℕ} :
     Function.Injective (degIdxToFinsupp (m := m) (N := N)) := by
@@ -56,7 +59,7 @@ lemma degIdxToFinsupp_injective {m N : ℕ} :
   simpa only [degIdxToFinsupp_apply] using hj
 
 lemma sum_degIdxToFinsupp_le {m N : ℕ} (α : DegIdx m N) :
-    ∑ j : Fin m, degIdxToFinsupp α j ≤ N := α.2
+    ∑ j : Fin m, degIdxToFinsupp α j ≤ N := α.property
 
 lemma exists_degIdxToFinsupp_of_sum_le {m N : ℕ} {β : Fin m →₀ ℕ}
     (hβ : ∑ j : Fin m, β j ≤ N) :
@@ -88,16 +91,16 @@ lemma coeff_truncPoly {m : ℕ} (N : ℕ) (f : MvPolynomial (Fin m) ℝ) (β : F
     rw [Finset.sum_eq_single α₀]
     · simp
     · intro α _ hne
-      have hne' : degIdxToFinsupp α ≠ degIdxToFinsupp α₀ :=
-        fun heq ↦ hne (degIdxToFinsupp_injective heq)
+      have hne' : degIdxToFinsupp α₀ ≠ degIdxToFinsupp α :=
+        fun heq ↦ hne (degIdxToFinsupp_injective heq.symm)
       simp [hne']
     · intro h; exact False.elim (h (Finset.mem_univ _))
   · simp only [hβ, ↓reduceIte]
     refine Finset.sum_eq_zero fun α _ ↦ ?_
-    have hne : degIdxToFinsupp α ≠ β := by
+    have hne : β ≠ degIdxToFinsupp α := by
       intro heq
       apply hβ
-      rw [← heq]
+      rw [heq]
       exact sum_degIdxToFinsupp_le α
     simp [hne]
 
@@ -107,13 +110,13 @@ lemma truncPoly_zero {m : ℕ} (N : ℕ) : truncPoly (m := m) N 0 = 0 := by
 lemma truncPoly_add {m : ℕ} (N : ℕ) (f g : MvPolynomial (Fin m) ℝ) :
     truncPoly N (f + g) = truncPoly N f + truncPoly N g := by
   ext β
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_truncPoly]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_truncPoly]
   split_ifs <;> ring
 
 lemma truncPoly_sub {m : ℕ} (N : ℕ) (f g : MvPolynomial (Fin m) ℝ) :
     truncPoly N (f - g) = truncPoly N f - truncPoly N g := by
   ext β
-  simp only [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_truncPoly]
+  simp only [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_truncPoly]
   split_ifs <;> ring
 
 lemma truncPoly_eq_zero_iff {m : ℕ} (N : ℕ) (f : MvPolynomial (Fin m) ℝ) :
@@ -122,10 +125,10 @@ lemma truncPoly_eq_zero_iff {m : ℕ} (N : ℕ) (f : MvPolynomial (Fin m) ℝ) :
   · intro h β hβ
     have hc := congrArg (fun p : MvPolynomial (Fin m) ℝ ↦ p.coeff β) h
     simpa only [coeff_truncPoly, hβ, ↓reduceIte, AddMonoidAlgebra.coeff_zero,
-      Finsupp.zero_apply] using hc
+      zero_apply] using hc
   · intro h
     ext β
-    simp only [coeff_truncPoly, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    simp only [coeff_truncPoly, AddMonoidAlgebra.coeff_zero, zero_apply]
     split_ifs with hβ
     · exact h β hβ
     · rfl
@@ -144,12 +147,12 @@ lemma truncPoly_mul_X_pow_succ {m : ℕ} (N : ℕ) (f : MvPolynomial (Fin m) ℝ
   by_cases hp2 : p.2 = Finsupp.single k (N + 1)
   · exfalso
     have hge : N + 1 ≤ β k := by
-      rw [← hadd, Finsupp.add_apply, hp2, Finsupp.single_eq_same]
+      rw [← hadd, add_apply, hp2, Finsupp.single_eq_same]
       exact Nat.le_add_left _ _
     have hle : β k ≤ ∑ j : Fin m, β j :=
       Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k)
     omega
-  · simp only [MvPolynomial.coeff_monomial, Ne.symm hp2, ↓reduceIte, mul_zero]
+  · simp only [MvPolynomial.coeff_monomial, hp2, ↓reduceIte, mul_zero]
 
 /-- Vector of coefficients of `f` at multi-indices of total degree `≤ N`. -/
 noncomputable def polyCoeffVec {m : ℕ} (N : ℕ) (f : MvPolynomial (Fin m) ℝ) : DegIdx m N → ℝ :=
@@ -187,17 +190,17 @@ lemma idealMatrix_def {m : ℕ} (N : ℕ) (P : Fin m → MvPolynomial (Fin m) �
 lemma idealMatrix_apply_eq {m : ℕ} (N : ℕ) (P : Fin m → MvPolynomial (Fin m) ℝ)
     (α γ : DegIdx m N) (a : Fin m) :
     idealMatrix N P α (γ, a) =
-      if ∀ j : Fin m, (γ.1 j : ℕ) ≤ (α.1 j : ℕ) then
+      if ∀ j : Fin m, (γ.val j : ℕ) ≤ (α.val j : ℕ) then
         (P a).coeff (degIdxToFinsupp α - degIdxToFinsupp γ)
       else 0 := by
   classical
   rw [idealMatrix_def, Matrix.of_apply, MvPolynomial.coeff_mul]
-  by_cases hle : ∀ j : Fin m, (γ.1 j : ℕ) ≤ (α.1 j : ℕ)
+  by_cases hle : ∀ j : Fin m, (γ.val j : ℕ) ≤ (α.val j : ℕ)
   · simp only [hle]
     have hadd : degIdxToFinsupp γ + (degIdxToFinsupp α - degIdxToFinsupp γ) =
         degIdxToFinsupp α := by
       ext j
-      simp only [Finsupp.add_apply, Finsupp.tsub_apply, degIdxToFinsupp_apply]
+      simp only [add_apply, Finsupp.tsub_apply, degIdxToFinsupp_apply]
       exact Nat.add_sub_of_le (hle j)
     rw [Finset.sum_eq_single (degIdxToFinsupp γ, degIdxToFinsupp α - degIdxToFinsupp γ)]
     · simp
@@ -209,9 +212,9 @@ lemma idealMatrix_apply_eq {m : ℕ} (N : ℕ) (P : Fin m → MvPolynomial (Fin 
         refine Prod.ext hp1 ?_
         ext j
         have hj := congrArg (fun f : Fin m →₀ ℕ ↦ f j) hpadd
-        simp only [Finsupp.add_apply, hp1, Finsupp.tsub_apply] at hj ⊢
+        simp only [add_apply, hp1, Finsupp.tsub_apply] at hj ⊢
         omega
-      · simp [MvPolynomial.coeff_monomial, Ne.symm hp1]
+      · simp [MvPolynomial.coeff_monomial, hp1]
     · intro hnot
       exact False.elim (hnot (Finset.mem_antidiagonal.mpr hadd))
   · simp only [hle, ↓reduceIte]
@@ -222,9 +225,9 @@ lemma idealMatrix_apply_eq {m : ℕ} (N : ℕ) (P : Fin m → MvPolynomial (Fin 
       apply hle
       intro j
       have hj := congrArg (fun f : Fin m →₀ ℕ ↦ f j) hpadd
-      simp only [Finsupp.add_apply, heq, degIdxToFinsupp_apply] at hj
+      simp only [add_apply, heq, degIdxToFinsupp_apply] at hj
       omega
-    simp [MvPolynomial.coeff_monomial, Ne.symm hp1]
+    simp [MvPolynomial.coeff_monomial, hp1]
 
 lemma polyCoeffVec_sum_mul_eq_idealMatrix_mulVec {m : ℕ} (N : ℕ)
     (P q : Fin m → MvPolynomial (Fin m) ℝ) :
@@ -239,7 +242,7 @@ lemma polyCoeffVec_sum_mul_eq_idealMatrix_mulVec {m : ℕ} (N : ℕ)
   rw [MvPolynomial.coeff_mul]
   have hterm : ∀ γ : DegIdx m N,
       idealMatrix N P α (γ, a) * (q a).coeff (degIdxToFinsupp γ) =
-        if ∀ j : Fin m, (γ.1 j : ℕ) ≤ (α.1 j : ℕ) then
+        if ∀ j : Fin m, (γ.val j : ℕ) ≤ (α.val j : ℕ) then
           (q a).coeff (degIdxToFinsupp γ) * (P a).coeff (degIdxToFinsupp α - degIdxToFinsupp γ)
         else 0 := fun γ ↦ by
     rw [idealMatrix_apply_eq]
@@ -255,7 +258,7 @@ lemma polyCoeffVec_sum_mul_eq_idealMatrix_mulVec {m : ℕ} (N : ℕ)
         have hle : ∑ j : Fin m, p.1 j ≤ ∑ j : Fin m, degIdxToFinsupp α j := by
           refine Finset.sum_le_sum fun j _ ↦ ?_
           have hj := congrArg (fun f : Fin m →₀ ℕ ↦ f j) hadd
-          simp only [Finsupp.add_apply] at hj
+          simp only [add_apply] at hj
           omega
         exact hle.trans (sum_degIdxToFinsupp_le α))).choose)
     ?_ ?_ ?_ ?_ ?_
@@ -263,7 +266,7 @@ lemma polyCoeffVec_sum_mul_eq_idealMatrix_mulVec {m : ℕ} (N : ℕ)
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hγ
     rw [Finset.mem_antidiagonal]
     ext j
-    simp only [Finsupp.add_apply, Finsupp.tsub_apply, degIdxToFinsupp_apply]
+    simp only [add_apply, Finsupp.tsub_apply, degIdxToFinsupp_apply]
     exact Nat.add_sub_of_le (hγ j)
   · intro p hp
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -272,13 +275,13 @@ lemma polyCoeffVec_sum_mul_eq_idealMatrix_mulVec {m : ℕ} (N : ℕ)
       have hle : ∑ j : Fin m, p.1 j ≤ ∑ j : Fin m, degIdxToFinsupp α j := by
         refine Finset.sum_le_sum fun j _ ↦ ?_
         have hj := congrArg (fun f : Fin m →₀ ℕ ↦ f j) hadd
-        simp only [Finsupp.add_apply] at hj
+        simp only [add_apply] at hj
         omega
       exact hle.trans (sum_degIdxToFinsupp_le α))).choose_spec
     intro j
     have hj := congrArg (fun f : Fin m →₀ ℕ ↦ f j) (Finset.mem_antidiagonal.mp hp)
     have hspj := congrArg (fun f : Fin m →₀ ℕ ↦ f j) hspec
-    simp only [Finsupp.add_apply, degIdxToFinsupp_apply] at hj hspj
+    simp only [add_apply, degIdxToFinsupp_apply] at hj hspj
     omega
   · intro γ _
     apply degIdxToFinsupp_injective
@@ -290,14 +293,14 @@ lemma polyCoeffVec_sum_mul_eq_idealMatrix_mulVec {m : ℕ} (N : ℕ)
       have hle : ∑ j : Fin m, p.1 j ≤ ∑ j : Fin m, degIdxToFinsupp α j := by
         refine Finset.sum_le_sum fun j _ ↦ ?_
         have hj := congrArg (fun f : Fin m →₀ ℕ ↦ f j) hadd
-        simp only [Finsupp.add_apply] at hj
+        simp only [add_apply] at hj
         omega
       exact hle.trans (sum_degIdxToFinsupp_le α))).choose_spec
     refine Prod.ext hspec ?_
     ext j
     have hj := congrArg (fun f : Fin m →₀ ℕ ↦ f j) (Finset.mem_antidiagonal.mp hp)
     have hspj := congrArg (fun f : Fin m →₀ ℕ ↦ f j) hspec
-    simp only [Finsupp.add_apply, Finsupp.tsub_apply] at hj hspj ⊢
+    simp only [add_apply, Finsupp.tsub_apply] at hj hspj ⊢
     omega
   · intro γ _
     rfl
@@ -359,7 +362,7 @@ lemma coeffL1_eq_sum_of_subset {m : ℕ} (f : MvPolynomial (Fin m) ℝ)
     simp [MvPolynomial.mem_support_iff, AddMonoidAlgebra.coeff_neg]
   rw [hsupp]
   refine Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, abs_neg]
+  rw [AddMonoidAlgebra.coeff_neg, neg_apply, abs_neg]
 
 lemma coeffL1_add {m : ℕ} (f g : MvPolynomial (Fin m) ℝ) :
     coeffL1 (f + g) ≤ coeffL1 f + coeffL1 g := by
@@ -371,7 +374,7 @@ lemma coeffL1_add {m : ℕ} (f g : MvPolynomial (Fin m) ℝ) :
   rw [coeffL1_eq_sum_of_subset (f + g) hfg, coeffL1_eq_sum_of_subset f hf,
     coeffL1_eq_sum_of_subset g hg, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun β _ ↦ ?_
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  rw [AddMonoidAlgebra.coeff_add, add_apply]
   exact abs_add_le _ _
 
 lemma coeffL1_sub {m : ℕ} (f g : MvPolynomial (Fin m) ℝ) :
@@ -636,7 +639,7 @@ lemma sum_sub_mul_monoHadamard {m : ℕ} (u : Fin m → ℝ) (β : Fin m →₀ 
         simp only [hnotlt', hnotlt, hgt, ↓reduceIte]
     rw [hleft, hright]
   have htele : ∀ k : ℕ, (hk : k ≤ m) →
-      ∑ j : Fin k, (H ⟨j.1, by omega⟩ - H ⟨j.1 + 1, by omega⟩) =
+      ∑ j : Fin k, (H ⟨j.val, by omega⟩ - H ⟨j.val + 1, by omega⟩) =
         H 0 - H ⟨k, Nat.lt_succ_of_le hk⟩ := by
     intro k hk
     induction k with
@@ -661,7 +664,7 @@ lemma sum_sub_mul_monoHadamard {m : ℕ} (u : Fin m → ℝ) (β : Fin m →₀ 
     simp [h0]
   have hHm : H (Fin.last m) = MvPolynomial.C (MvPolynomial.eval u (MvPolynomial.monomial β 1)) := by
     dsimp only [H]
-    have hlt : ∀ i : Fin m, (i : ℕ) < (Fin.last m : ℕ) := fun i ↦ i.2
+    have hlt : ∀ i : Fin m, (i : ℕ) < (Fin.last m : ℕ) := fun i ↦ i.isLt
     simp only [hlt, ↓reduceIte]
     rw [MvPolynomial.eval_monomial, one_mul, Finsupp.prod, map_prod]
     simp_rw [map_pow]
@@ -1024,8 +1027,55 @@ theorem hadamard_cramer_det_bound {m : ℕ} (hm : 0 < m) (N r₀ : ℕ)
   have hS_det_ne : S.det ≠ 0 := by
     intro h0; rw [h0, abs_zero] at hdet_lb; linarith
   let lam : Fin r₀ → ℝ := S⁻¹ *ᵥ (v ∘ rowEmb)
-  have hcramer : ∀ α : DegIdx m N, v α = ∑ i : Fin r₀, lam i * M α (colEmb i) :=
-    cramer_solution_of_minors_zero M rowEmb colEmb hS_det_ne hminors v w hMw
+  have hcramer : ∀ α : DegIdx m N, v α = ∑ i : Fin r₀, lam i * M α (colEmb i) := by
+    intro α
+    have hcol : ∀ col : DegIdx m N × Fin m,
+        M α col * S.det =
+          ∑ b : Fin r₀, ∑ a : Fin r₀, S.adjugate b a * (M (rowEmb a) col * M α (colEmb b)) := by
+      intro col
+      have hdet := Matrix.det_submatrix_snoc_snoc M rowEmb colEmb α col
+      rw [hminors α col] at hdet
+      exact sub_eq_zero.mp hdet.symm
+    have hsum : v α * S.det =
+        ∑ b : Fin r₀, (∑ a : Fin r₀, S.adjugate b a * v (rowEmb a)) * M α (colEmb b) := by
+      have hv_apply : ∀ row : DegIdx m N, v row = ∑ col, M row col * w col := fun row ↦ by
+        rw [← hMw]; rfl
+      calc v α * S.det
+          = (∑ col, M α col * w col) * S.det := by rw [hv_apply α]
+        _ = ∑ col, (M α col * S.det) * w col := by
+            rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun _ _ ↦ by ring
+        _ = ∑ col, (∑ b : Fin r₀, ∑ a : Fin r₀,
+              S.adjugate b a * (M (rowEmb a) col * M α (colEmb b))) * w col :=
+            Finset.sum_congr rfl fun col _ ↦ by rw [hcol col]
+        _ = ∑ col, ∑ b : Fin r₀, ∑ a : Fin r₀,
+              S.adjugate b a * (M (rowEmb a) col * w col) * M α (colEmb b) := by
+            refine Finset.sum_congr rfl fun col _ ↦ ?_
+            simp_rw [Finset.sum_mul]
+            refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ by ring
+        _ = ∑ b : Fin r₀, ∑ a : Fin r₀, ∑ col,
+              S.adjugate b a * (M (rowEmb a) col * w col) * M α (colEmb b) := by
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_comm
+        _ = ∑ b : Fin r₀, (∑ a : Fin r₀, S.adjugate b a * v (rowEmb a)) * M α (colEmb b) := by
+            refine Finset.sum_congr rfl fun b _ ↦ ?_
+            rw [Finset.sum_mul]
+            refine Finset.sum_congr rfl fun a _ ↦ ?_
+            rw [hv_apply (rowEmb a), Finset.mul_sum, Finset.sum_mul]
+    have hinv : S⁻¹ = S.det⁻¹ • S.adjugate := by
+      rw [Matrix.inv_def S, Ring.inverse_eq_inv']
+    have hlam_eq : ∀ b : Fin r₀, lam b = S.det⁻¹ * ∑ a : Fin r₀, S.adjugate b a * v (rowEmb a) :=
+      fun b ↦ by
+        simp only [lam, hinv, Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul, Matrix.mulVec,
+          dotProduct, Function.comp_apply]
+    have hmul : (v α * S.det) * S.det⁻¹ =
+        (∑ b : Fin r₀, (∑ a : Fin r₀, S.adjugate b a * v (rowEmb a)) * M α (colEmb b)) *
+          S.det⁻¹ :=
+      congrArg (· * S.det⁻¹) hsum
+    rw [mul_inv_cancel_right₀ hS_det_ne, Finset.sum_mul] at hmul
+    rw [hmul]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [hlam_eq b]
+    ring
   have hS_entry : ∀ i j : Fin r₀, |S i j| ≤ M_S := fun i j ↦ by
     dsimp only [S, M, Matrix.submatrix_apply]
     rw [idealMatrix_apply_eq]

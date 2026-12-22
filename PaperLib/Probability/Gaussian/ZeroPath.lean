@@ -33,6 +33,11 @@ probability measure `ProbabilityTheory.stdWienerZeroMeasure` on
   `ProbabilityTheory.hasLaw_toZeroPathUnitInterval_unitIntervalRestrict_stdWienerZeroMeasure`: the
   standard Wiener measure on `ZeroPathUnitInterval` and its Gaussian law, independent increment, and
   pathwise restriction properties.
+
+## References
+
+* Rémi Lassalle, *Contraction criteria for Brownian filtrations samplings*, arXiv:2103.12093
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +83,7 @@ namespace ZeroPath
 /-- Every pointed path vanishes at the basepoint `t₀`. -/
 @[simp, grind =]
 theorem coe_apply_base (ω : ZeroPath T t₀) : (ω : C(T, ℝ)) t₀ = 0 :=
-  ω.2
+  ω.property
 
 /-- Extensionality for `ZeroPath T t₀`: two pointed paths are equal if they agree pointwise. -/
 @[ext]
@@ -158,7 +163,7 @@ abbrev ZeroPathUnitInterval : Type := ZeroPath unitInterval 0
 noncomputable def toZeroPathUnitInterval : C(unitInterval, ℝ) →L[ℝ] ZeroPathUnitInterval :=
   LinearMap.mkContinuous
     { toFun := fun γ ↦ ⟨γ - ContinuousMap.const unitInterval (γ 0), by
-        rw [mem_zeroPathSubmodule_iff, ContinuousMap.sub_apply, ContinuousMap.const_apply,
+        rw [mem_zeroPathSubmodule_iff, sub_apply, ContinuousMap.const_apply,
           sub_self]⟩
       map_add' := fun γ₁ γ₂ ↦ by
         ext t
@@ -226,7 +231,7 @@ theorem map_coe_stdWienerZeroMeasure :
     stdWienerZeroMeasure.map (Subtype.val : ZeroPathUnitInterval → C(unitInterval, ℝ)) =
       (stdWienerMeasure : Measure C(unitInterval, ℝ)) := by
   rw [stdWienerZeroMeasure_def,
-    Measure.map_map continuous_subtype_val.measurable toZeroPathUnitInterval.continuous.measurable]
+    Measure.map_map continuous_subtypeVal.measurable toZeroPathUnitInterval.continuous.measurable]
   have h_ae : (Subtype.val ∘ toZeroPathUnitInterval) =ᵐ[(stdWienerMeasure : Measure _)] id := by
     filter_upwards [ae_eval_zero_wienerMeasure 1] with γ hγ
     ext t
@@ -237,17 +242,17 @@ theorem map_coe_stdWienerZeroMeasure :
 `gaussianReal 0 ⟨t, t.2.1⟩`. -/
 theorem hasLaw_eval_stdWienerZeroMeasure (t : unitInterval) :
     HasLaw (fun ω : ZeroPathUnitInterval ↦ (ω : C(unitInterval, ℝ)) t)
-      (gaussianReal 0 ⟨t.1, t.2.1⟩) stdWienerZeroMeasure where
+      (gaussianReal 0 ⟨t.val, t.property.1⟩) stdWienerZeroMeasure where
   aemeasurable := (ZeroPath.evalCLM unitInterval 0 t).continuous.measurable.aemeasurable
   map_eq := by
     have h_comp : (fun ω : ZeroPathUnitInterval ↦ (ω : C(unitInterval, ℝ)) t) =
         (fun γ : C(unitInterval, ℝ) ↦ γ t) ∘ Subtype.val := rfl
     have hmeas : Measurable (fun γ : C(unitInterval, ℝ) ↦ γ t) :=
       (ContinuousMap.evalCLM ℝ (M := ℝ) t).continuous.measurable
-    rw [h_comp, ← Measure.map_map hmeas continuous_subtype_val.measurable,
+    rw [h_comp, ← Measure.map_map hmeas continuous_subtypeVal.measurable,
       map_coe_stdWienerZeroMeasure]
     have h := (hasLaw_eval_wienerMeasure 1 t).map_eq
-    have h1 : (1 : ℝ≥0) * ⟨t.1, t.2.1⟩ = ⟨t.1, t.2.1⟩ := one_mul _
+    have h1 : (1 : ℝ≥0) * ⟨t.val, t.property.1⟩ = ⟨t.val, t.property.1⟩ := one_mul _
     rw [h1] at h
     exact h
 
@@ -267,7 +272,7 @@ theorem hasLaw_sub_eval_stdWienerZeroMeasure {s t : unitInterval} (hst : s ≤ t
     have hmeas : Measurable (fun γ : C(unitInterval, ℝ) ↦ γ t - γ s) :=
       ((ContinuousMap.evalCLM ℝ (M := ℝ) t).continuous.sub
         (ContinuousMap.evalCLM ℝ (M := ℝ) s).continuous).measurable
-    rw [h_comp, ← Measure.map_map hmeas continuous_subtype_val.measurable,
+    rw [h_comp, ← Measure.map_map hmeas continuous_subtypeVal.measurable,
       map_coe_stdWienerZeroMeasure]
     have h := (hasLaw_sub_eval_wienerMeasure 1 hst).map_eq
     have h1 : (1 : ℝ≥0) * ⟨(t : ℝ) - (s : ℝ), sub_nonneg.mpr (Subtype.coe_le_coe.mpr hst)⟩ =
@@ -289,24 +294,24 @@ theorem indepFun_sub_eval_evalFinset_stdWienerZeroMeasure {s t : unitInterval} (
   have h2 : Measurable (ContinuousMap.evalFinset J : C(unitInterval, ℝ) → J → ℝ) := by
     refine Continuous.measurable (continuous_pi fun u ↦ ?_)
     have heq : (fun γ : C(unitInterval, ℝ) ↦ ContinuousMap.evalFinset J γ u) =
-        fun γ ↦ γ u.1 := by
+        fun γ ↦ γ u.val := by
       ext γ
       exact ContinuousMap.evalFinset_apply J γ u
     rw [heq]
-    exact (ContinuousMap.evalCLM ℝ (M := ℝ) u.1).continuous
+    exact (ContinuousMap.evalCLM ℝ (M := ℝ) u.val).continuous
   have hind := indepFun_sub_eval_evalFinset_wienerMeasure 1 hst J hJs
   change ((fun γ ↦ γ t - γ s) ∘ Subtype.val) ⟂ᵢ[stdWienerZeroMeasure]
     (ContinuousMap.evalFinset J ∘ Subtype.val)
-  rw [indepFun_iff_map_prod_eq_prod_map_map (h1.comp continuous_subtype_val.measurable).aemeasurable
-    (h2.comp continuous_subtype_val.measurable).aemeasurable]
+  rw [indepFun_iff_map_prod_eq_prod_map_map (h1.comp continuous_subtypeVal.measurable).aemeasurable
+    (h2.comp continuous_subtypeVal.measurable).aemeasurable]
   rw [indepFun_iff_map_prod_eq_prod_map_map h1.aemeasurable h2.aemeasurable] at hind
   have hprod : (fun ω : ZeroPathUnitInterval ↦
         (((fun γ : C(unitInterval, ℝ) ↦ γ t - γ s) ∘ Subtype.val) ω,
           (ContinuousMap.evalFinset J ∘ Subtype.val) ω)) =
       (fun γ : C(unitInterval, ℝ) ↦ (γ t - γ s, ContinuousMap.evalFinset J γ)) ∘ Subtype.val := rfl
-  rw [hprod, ← Measure.map_map (h1.prodMk h2) continuous_subtype_val.measurable,
-    ← Measure.map_map h1 continuous_subtype_val.measurable,
-    ← Measure.map_map h2 continuous_subtype_val.measurable,
+  rw [hprod, ← Measure.map_map (h1.prodMk h2) continuous_subtypeVal.measurable,
+    ← Measure.map_map h1 continuous_subtypeVal.measurable,
+    ← Measure.map_map h2 continuous_subtypeVal.measurable,
     map_coe_stdWienerZeroMeasure]
   exact hind
 

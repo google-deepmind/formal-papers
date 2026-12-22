@@ -40,6 +40,11 @@ and unconditional base-case and sharpness theorems under standard Lean axioms.
   `OrigamiFlatFold.not_exists_const_mixingTime_triLattice_without_two_le`: canonical open
   conjecture $t_{\mathrm{mix}}(T_{m,n}, 1/4) = O(m n \log(m n))$, conditional polynomial-in-faces
   bound across all $m, n \ge 1$, and base-threshold sharpness at $(m, n) = (1, 1)$.
+
+## References
+
+* Thomas C. Hull, Marcus Michelen, Corrine Yap, *On random locally flat-foldable origami*,
+  arXiv:2502.04279 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,23 +112,23 @@ theorem card_triLatticeCrease (m n : ℕ) :
 /-- The six creases incident to interior degree-6 vertex `(r, c)` of $T_{m,n}$ in cyclic order. -/
 def triLatticeVertexMV {m n : ℕ} (σ : MVAssignment (TriLatticeCrease m n))
     (r : Fin (m - 1)) (c : Fin (n - 1)) : MVAssignment (Fin (2 * 3))
-  | ⟨0, _⟩ => σ (.horiz r ⟨c.1, by omega⟩)
-  | ⟨1, _⟩ => σ (.diag ⟨r.1, by omega⟩ ⟨c.1, by omega⟩)
-  | ⟨2, _⟩ => σ (.slant ⟨r.1, by omega⟩ c)
-  | ⟨3, _⟩ => σ (.horiz r ⟨c.1 + 1, by omega⟩)
-  | ⟨4, _⟩ => σ (.diag ⟨r.1 + 1, by omega⟩ ⟨c.1 + 1, by omega⟩)
-  | ⟨5, _⟩ => σ (.slant ⟨r.1 + 1, by omega⟩ c)
+  | ⟨0, _⟩ => σ (.horiz r ⟨c.val, by omega⟩)
+  | ⟨1, _⟩ => σ (.diag ⟨r.val, by omega⟩ ⟨c.val, by omega⟩)
+  | ⟨2, _⟩ => σ (.slant ⟨r.val, by omega⟩ c)
+  | ⟨3, _⟩ => σ (.horiz r ⟨c.val + 1, by omega⟩)
+  | ⟨4, _⟩ => σ (.diag ⟨r.val + 1, by omega⟩ ⟨c.val + 1, by omega⟩)
+  | ⟨5, _⟩ => σ (.slant ⟨r.val + 1, by omega⟩ c)
 
 /-- Definitional unfolding of `OrigamiFlatFold.triLatticeVertexMV`. -/
 lemma triLatticeVertexMV_def {m n : ℕ} (σ : MVAssignment (TriLatticeCrease m n))
     (r : Fin (m - 1)) (c : Fin (n - 1)) :
     triLatticeVertexMV σ r c = fun
-      | ⟨0, _⟩ => σ (.horiz r ⟨c.1, by omega⟩)
-      | ⟨1, _⟩ => σ (.diag ⟨r.1, by omega⟩ ⟨c.1, by omega⟩)
-      | ⟨2, _⟩ => σ (.slant ⟨r.1, by omega⟩ c)
-      | ⟨3, _⟩ => σ (.horiz r ⟨c.1 + 1, by omega⟩)
-      | ⟨4, _⟩ => σ (.diag ⟨r.1 + 1, by omega⟩ ⟨c.1 + 1, by omega⟩)
-      | ⟨5, _⟩ => σ (.slant ⟨r.1 + 1, by omega⟩ c) := rfl
+      | ⟨0, _⟩ => σ (.horiz r ⟨c.val, by omega⟩)
+      | ⟨1, _⟩ => σ (.diag ⟨r.val, by omega⟩ ⟨c.val, by omega⟩)
+      | ⟨2, _⟩ => σ (.slant ⟨r.val, by omega⟩ c)
+      | ⟨3, _⟩ => σ (.horiz r ⟨c.val + 1, by omega⟩)
+      | ⟨4, _⟩ => σ (.diag ⟨r.val + 1, by omega⟩ ⟨c.val + 1, by omega⟩)
+      | ⟨5, _⟩ => σ (.slant ⟨r.val + 1, by omega⟩ c) := rfl
 
 /-- At an interior degree-6 equilateral-triangle vertex with six equal $60^\circ$ sector angles,
 geometric single-vertex flat-foldability is equivalent to Maekawa's condition $M - V = \pm 2$. -/
@@ -206,12 +211,12 @@ def triLatticeFaceBoundary (m n : ℕ) (F : TriLatticeFace m n) : Finset (TriLat
   let c := F.2.1
   if F.2.2 then
     {.diag r c} ∪
-      (if h : 0 < r.1 then {.horiz ⟨r.1 - 1, by omega⟩ c} else ∅) ∪
-      (if h : c.1 + 1 < n then {.slant r ⟨c.1, by omega⟩} else ∅)
+      (if h : 0 < r.val then {.horiz ⟨r.val - 1, by omega⟩ c} else ∅) ∪
+      (if h : c.val + 1 < n then {.slant r ⟨c.val, by omega⟩} else ∅)
   else
     {.diag r c} ∪
-      (if h : r.1 + 1 < m then {.horiz ⟨r.1, by omega⟩ c} else ∅) ∪
-      (if h : 0 < c.1 then {.slant r ⟨c.1 - 1, by omega⟩} else ∅)
+      (if h : r.val + 1 < m then {.horiz ⟨r.val, by omega⟩ c} else ∅) ∪
+      (if h : 0 < c.val then {.slant r ⟨c.val - 1, by omega⟩} else ∅)
 
 /-- Definitional unfolding of `OrigamiFlatFold.triLatticeFaceBoundary`. -/
 lemma triLatticeFaceBoundary_def (m n : ℕ) (F : TriLatticeFace m n) :
@@ -220,16 +225,16 @@ lemma triLatticeFaceBoundary_def (m n : ℕ) (F : TriLatticeFace m n) :
       let c := F.2.1
       if F.2.2 then
         {.diag r c} ∪
-          (if h : 0 < r.1 then {.horiz ⟨r.1 - 1, by omega⟩ c} else ∅) ∪
-          (if h : c.1 + 1 < n then {.slant r ⟨c.1, by omega⟩} else ∅)
+          (if h : 0 < r.val then {.horiz ⟨r.val - 1, by omega⟩ c} else ∅) ∪
+          (if h : c.val + 1 < n then {.slant r ⟨c.val, by omega⟩} else ∅)
       else
         {.diag r c} ∪
-          (if h : r.1 + 1 < m then {.horiz ⟨r.1, by omega⟩ c} else ∅) ∪
-          (if h : 0 < c.1 then {.slant r ⟨c.1 - 1, by omega⟩} else ∅) := rfl
+          (if h : r.val + 1 < m then {.horiz ⟨r.val, by omega⟩ c} else ∅) ∪
+          (if h : 0 < c.val then {.slant r ⟨c.val - 1, by omega⟩} else ∅) := rfl
 
 private def triOneOneEquiv : Fin 2 ≃ Subtype (IsLocallyValidTriLattice 1 1) where
   toFun i := ⟨fun _ ↦ if i = 0 then .mountain else .valley, fun r _ ↦ Fin.elim0 r⟩
-  invFun σ := if σ.1 (.diag 0 0) = .mountain then 0 else 1
+  invFun σ := if σ.val (.diag 0 0) = .mountain then 0 else 1
   left_inv i := by fin_cases i <;> decide
   right_inv σ := by
     ext e
@@ -238,7 +243,7 @@ private def triOneOneEquiv : Fin 2 ≃ Subtype (IsLocallyValidTriLattice 1 1) wh
     | slant _ c => exact Fin.elim0 c
     | diag r c =>
       fin_cases r; fin_cases c
-      cases h : σ.1 (.diag 0 0) <;> simp [h]
+      cases h : σ.val (.diag 0 0) <;> simp [h]
 
 /-- On $T_{1,1}$, there are exactly `2` locally valid MV assignments (mountain or valley on the
 single diagonal crease). -/
@@ -259,7 +264,7 @@ theorem mixingTime_triLattice_one_one :
         (triOneOneEquiv i) F = triOneOneEquiv (1 - i) := by
     intro i F
     have hval : IsLocallyValidTriLattice 1 1
-        (faceFlip (triLatticeFaceBoundary 1 1) F (triOneOneEquiv i).1) := fun r _ ↦ Fin.elim0 r
+        (faceFlip (triLatticeFaceBoundary 1 1) F (triOneOneEquiv i).val) := fun r _ ↦ Fin.elim0 r
     rw [faceFlipStep_apply_of_pos _ _ _ _ hval]
     refine Subtype.ext (funext fun e ↦ ?_)
     cases e with
@@ -267,8 +272,8 @@ theorem mixingTime_triLattice_one_one :
     | slant _ c => exact Fin.elim0 c
     | diag r c =>
       fin_cases r; fin_cases c
-      change faceFlip (triLatticeFaceBoundary 1 1) F (triOneOneEquiv i).1 (.diag 0 0) =
-        (triOneOneEquiv (1 - i)).1 (.diag 0 0)
+      change faceFlip (triLatticeFaceBoundary 1 1) F (triOneOneEquiv i).val (.diag 0 0) =
+        (triOneOneEquiv (1 - i)).val (.diag 0 0)
       rw [faceFlip_apply_mem _ _ _ (by rw [hflip F]; simp)]
       fin_cases i <;> rfl
   let Unif2 : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun _ _ ↦ (1 / 2 : ℝ)

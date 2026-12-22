@@ -96,10 +96,10 @@ instance instCompleteSpace (L : ClosedUnitalSublattice K) : CompleteSpace L :=
   L.isClosed'.completeSpace_coe
 
 instance instMaxCoe (L : ClosedUnitalSublattice K) : Max L :=
-  ⟨fun f g ↦ ⟨f.1 ⊔ g.1, L.sup_mem' f.2 g.2⟩⟩
+  ⟨fun f g ↦ ⟨f.val ⊔ g.val, L.sup_mem' f.property g.property⟩⟩
 
 instance instMinCoe (L : ClosedUnitalSublattice K) : Min L :=
-  ⟨fun f g ↦ ⟨f.1 ⊓ g.1, L.inf_mem' f.2 g.2⟩⟩
+  ⟨fun f g ↦ ⟨f.val ⊓ g.val, L.inf_mem' f.property g.property⟩⟩
 
 @[simp, norm_cast] lemma coe_one (L : ClosedUnitalSublattice K) :
     ((1 : L) : C(K, ℝ)) = 1 := rfl
@@ -117,7 +117,7 @@ instance instDistribLatticeCoe (L : ClosedUnitalSublattice K) : DistribLattice L
 lemma inf_eq_neg_sup_neg {L : ClosedUnitalSublattice K} (f g : L) :
     f ⊓ g = -((-f) ⊔ (-g)) := by
   apply Subtype.ext; ext x
-  change min (f.1 x) (g.1 x) = -max (-f.1 x) (-g.1 x)
+  change min (f.val x) (g.val x) = -max (-f.val x) (-g.val x)
   simp only [min_def, max_def]; split_ifs <;> linarith
 
 lemma neg_norm_smul_one_le {L : ClosedUnitalSublattice K} (f : L) : -‖f‖ • (1 : L) ≤ f :=
@@ -174,7 +174,7 @@ noncomputable instance instCompleteLattice : CompleteLattice (ClosedUnitalSublat
 
 /-- Canonical inclusion `L₁ → L₂` for `L₁ ≤ L₂`. -/
 def inclusion {L₁ L₂ : ClosedUnitalSublattice K} (h : L₁ ≤ L₂) (f : L₁) : L₂ :=
-  ⟨f.1, h f.2⟩
+  ⟨f.val, h f.property⟩
 
 @[simp] lemma coe_inclusion {L₁ L₂ : ClosedUnitalSublattice K} (h : L₁ ≤ L₂) (f : L₁) :
     (inclusion h f : C(K, ℝ)) = f := rfl
@@ -342,7 +342,7 @@ theorem norm_map_of_injective {T : UnitalRieszHom L₁ L₂} (hT : Injective T) 
     exact sup_eq_right.mpr habs_le
   have hle : f ⊔ -f ≤ r • (1 : L₁) := sup_eq_right.mp (hT heq)
   refine (ContinuousMap.norm_le (f : C(K₁, ℝ)) (norm_nonneg (T f))).mpr fun x ↦ ?_
-  have hx : max (f.1 x) (-f.1 x) ≤ r := by simpa using hle x
+  have hx : max (f.val x) (-f.val x) ≤ r := by simpa using hle x
   exact abs_le.mpr ⟨neg_le.mp ((le_max_right _ _).trans hx), (le_max_left _ _).trans hx⟩
 
 end SublatticeProps
@@ -703,7 +703,7 @@ theorem comap_surjective_of_injective {T : UnitalRieszHom L₁ L₂} (hT : Injec
         rintro _ _ ⟨f, rfl⟩ ⟨g, rfl⟩
         exact ⟨f ⊓ g, congrArg Subtype.val (T.map_inf f g)⟩ }
   have hML₂ : M ≤ L₂ := by
-    rintro _ ⟨f, rfl⟩; exact (T f).2
+    rintro _ ⟨f, rfl⟩; exact (T f).property
   let T₀ : UnitalRieszHom L₁ M :=
     { toFun := fun f ↦ ⟨valT f, ⟨f, rfl⟩⟩
       map_add' := fun f g ↦ Subtype.ext (_root_.map_add valT f g)
@@ -772,10 +772,10 @@ theorem not_extremallyDisconnected_Icc_zero_one :
     ¬ ExtremallyDisconnected (Set.Icc (0 : ℝ) 1) := by
   intro hed
   let U : Set (Set.Icc (0 : ℝ) 1) := {x | (x : ℝ) < 1 / 2}
-  have hUo : IsOpen U := isOpen_lt continuous_subtype_val continuous_const
+  have hUo : IsOpen U := isOpen_lt continuous_subtypeVal continuous_const
   have hcl_sub : closure U ⊆ {x | (x : ℝ) ≤ 1 / 2} :=
     closure_minimal (fun _ (hx : (_ : ℝ) < 1 / 2) ↦ le_of_lt hx)
-      (isClosed_le continuous_subtype_val continuous_const)
+      (isClosed_le continuous_subtypeVal continuous_const)
   let m : Set.Icc (0 : ℝ) 1 := ⟨1 / 2, by norm_num⟩
   have hm : m ∈ closure U := Metric.mem_closure_iff.mpr fun ε hε ↦ by
     let δ : ℝ := min (ε / 2) (1 / 2)
@@ -863,7 +863,7 @@ theorem ContinuousMap.ClosedUnitalSublattice.bot_lt_top_Icc_zero_one :
       sup_mem' := by intro _ _ hf hg x y; simp [hf x y, hg x y]
       inf_mem' := by intro _ _ hf hg x y; simp [hf x y, hg x y] }
   refine lt_of_le_of_lt (b := C) bot_le (lt_of_le_of_ne le_top fun htop ↦ ?_)
-  let f : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+  let f : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hfC : f ∈ C := htop.symm ▸ trivial
   have h01 : (0 : ℝ) = 1 :=
     hfC ⟨0, by norm_num⟩ ⟨1, by norm_num⟩

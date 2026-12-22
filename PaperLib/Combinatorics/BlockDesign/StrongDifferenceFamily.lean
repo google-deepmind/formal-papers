@@ -44,6 +44,11 @@ standard Lean axioms.
   `FiniteField.isAdditiveSDF_paleyDiffMultiset`,
   `FiniteField.isAdditiveSDF_paleyReplicatedFamily`: quadratic-residue partial-difference counts
   for $q \equiv 1 \pmod 4$, Paley difference multisets, and replicated Paley + full-field SDFs.
+
+## References
+
+* Marco Buratti, Anamari Nakić, *Super-regular Steiner 2-designs*, arXiv:2202.04588 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

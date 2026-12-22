@@ -45,6 +45,11 @@ and `ProbabilityTheory.genInvCdf` from `PaperLib.Probability.Cdf.Basic`:
 * `ProbabilityTheory.genInvIncreasing`, `ProbabilityTheory.genInvIncreasing_apply_self`,
   `ProbabilityTheory.apply_genInvIncreasing`, `ProbabilityTheory.genInvIncreasing_le_iff`:
   nonnegative half-line increasing generalized inverse, attainment, and Galois connection.
+
+## References
+
+* Song Liu, *Estimating the Arc Length of the Optimal ROC Curve and Lower Bounding the Maximal
+  AUC*, arXiv:2110.09651 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

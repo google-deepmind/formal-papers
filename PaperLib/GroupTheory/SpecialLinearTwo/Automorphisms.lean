@@ -233,7 +233,7 @@ theorem exists_forall_apply_eq_pow_char {k : Type*} [Field k] [Finite k] (σ : k
         algebraMap (ZMod p) k (n : ZMod p) := fun n ↦ by
       simp [map_natCast]
     simpa [ZMod.natCast_zmod_val] using hcast r.val
-  let σAlg : k ≃ₐ[ZMod p] k := { σ with commutes' := hcomm }
+  let σAlg : k ≃ₐ[ZMod p] k := AlgEquiv.ofCommutes σ hcomm
   obtain ⟨i, hi⟩ := FiniteField.exists_forall_apply_eq_pow (k := ZMod p) (p := p) k σAlg
   refine ⟨i, fun x ↦ ?_⟩
   have hcard : Nat.card (ZMod p) = p := by rw [Nat.card_eq_fintype_card, ZMod.card]
@@ -247,39 +247,26 @@ namespace Matrix.ProjectiveSpecialLinearGroup
 
 section SteinbergTheorem
 
-private def lowerLeftHom {R : Type*} [CommRing R] (y : R) : PSL(2, R) :=
-  (Matrix.SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) y : PSL(2, R))
-
 private theorem lowerLeftHom_injective {R : Type*} [CommRing R] :
     Function.Injective (lowerLeftHom (R := R)) := by
   intro x y h
-  change (Matrix.SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) x : PSL(2, R)) =
-    (Matrix.SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) y : PSL(2, R)) at h
+  rw [lowerLeftHom_apply, lowerLeftHom_apply] at h
   rwa [QuotientGroup.eq, Matrix.SpecialLinearGroup.transvection_inv,
     ← Matrix.SpecialLinearGroup.transvection_add,
     Matrix.SpecialLinearGroup.transvection_mem_center_iff, neg_add_eq_zero] at h
 
-private theorem lowerLeftHom_add {R : Type*} [CommRing R] (x y : R) :
-    lowerLeftHom (x + y) = lowerLeftHom x * lowerLeftHom y := by
-  simp only [lowerLeftHom, Matrix.SpecialLinearGroup.transvection_add, QuotientGroup.mk_mul]
-
-private theorem lowerLeftHom_zero {R : Type*} [CommRing R] :
-    lowerLeftHom (0 : R) = 1 := by
-  simp only [lowerLeftHom, Matrix.SpecialLinearGroup.transvection_coeff_zero, QuotientGroup.mk_one]
-
 private theorem lowerLeftHom_neg {R : Type*} [CommRing R] (y : R) :
     lowerLeftHom (-y) = (lowerLeftHom y)⁻¹ := by
-  rw [lowerLeftHom, lowerLeftHom, ← Matrix.SpecialLinearGroup.transvection_inv,
+  rw [lowerLeftHom_apply, lowerLeftHom_apply, ← Matrix.SpecialLinearGroup.transvection_inv,
     QuotientGroup.mk_inv]
 
 private theorem upperRightHom_add {R : Type*} [CommRing R] (x y : R) :
-    upperRightHom (x + y) = upperRightHom x * upperRightHom y := by
-  rw [upperRightHom_apply, upperRightHom_apply, upperRightHom_apply,
-    Matrix.SpecialLinearGroup.transvection_add, QuotientGroup.mk_mul]
+    upperRightHom (x + y) = upperRightHom x * upperRightHom y :=
+  AddChar.map_add_eq_mul upperRightHom x y
 
 private theorem upperRightHom_zero {R : Type*} [CommRing R] :
-    upperRightHom (0 : R) = 1 := by
-  simp
+    upperRightHom (0 : R) = 1 :=
+  AddChar.map_zero_eq_one upperRightHom
 
 private theorem weylSL_eq {k : Type*} [Field k] {t : k} (ht : t ≠ 0) :
     Matrix.SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) t *
@@ -301,8 +288,8 @@ private theorem weyl_conj_upperRight {k : Type*} [Field k] {t : k} (ht : t ≠ 0
       Matrix.SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) (-t⁻¹) *
       Matrix.SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) t
   have hw_mk : upperRightHom t * lowerLeftHom (-t⁻¹) * upperRightHom t = (w : PSL(2, k)) := by
-    simp [w, upperRightHom_apply, lowerLeftHom, QuotientGroup.mk_mul]
-  rw [hw_mk, upperRightHom_apply, lowerLeftHom]
+    simp [w, upperRightHom_apply, lowerLeftHom_apply, QuotientGroup.mk_mul]
+  rw [hw_mk, upperRightHom_apply, lowerLeftHom_apply]
   rw [← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul]
   congr 1
   apply Subtype.ext
@@ -333,13 +320,8 @@ private theorem isParabolic_lowerLeftHom {k : Type*} [Field k]
 
 private theorem parabolicFixedPoint_lowerLeftHom {k : Type*} [Field k] [NeZero (2 : k)]
     [DecidableEq k] {y : k} (hy : y ≠ 0) :
-    parabolicFixedPoint (lowerLeftHom y) = ((0 : k) : OnePoint k) := by
-  have hpar := isParabolic_lowerLeftHom hy
-  refine (hpar.smul_eq_self_iff.mp ?_).symm
-  change (Matrix.SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) y : PSL(2, k)) •
-    ((0 : k) : OnePoint k) = ((0 : k) : OnePoint k)
-  rw [mk_smul_zero_eq_coe_iff]
-  simp [Matrix.SpecialLinearGroup.transvection_coe]
+    parabolicFixedPoint (lowerLeftHom y) = ((0 : k) : OnePoint k) :=
+  ((isParabolic_lowerLeftHom hy).smul_eq_self_iff.mp (lowerLeftHom_smul_zero y)).symm
 
 private theorem exists_ringEquiv_of_preserves_unipotent {k : Type*} [Field k] [NeZero (2 : k)]
     (ψ : PSL(2, k) ≃* PSL(2, k))
@@ -357,9 +339,11 @@ private theorem exists_ringEquiv_of_preserves_unipotent {k : Type*} [Field k] [N
   have hβ_ex : ∀ y : k, ∃ b : k, ψ (lowerLeftHom y) = lowerLeftHom b := by
     intro y
     have hmem : ψ (lowerLeftHom y) ∈ lowerUnipotent k := by
-      rw [hL]; exact Subgroup.mem_map_of_mem _ (mem_lowerUnipotent_iff.mpr ⟨y, rfl⟩)
+      rw [hL]
+      exact Subgroup.mem_map_of_mem _
+        (mem_lowerUnipotent_iff.mpr ⟨y, (lowerLeftHom_apply y).symm⟩)
     obtain ⟨b, hb⟩ := mem_lowerUnipotent_iff.mp hmem
-    exact ⟨b, hb.symm⟩
+    exact ⟨b, hb.symm.trans (lowerLeftHom_apply b).symm⟩
   choose α hα using hα_ex
   choose β hβ using hβ_ex
   have hα_add : ∀ x y : k, α (x + y) = α x + α y := fun x y ↦ upperRightHom_injective <| by
@@ -380,7 +364,7 @@ private theorem exists_ringEquiv_of_preserves_unipotent {k : Type*} [Field k] [N
   have hβ_neg : ∀ y : k, β (-y) = -β y := fun y ↦ lowerLeftHom_injective <| by
     rw [lowerLeftHom_neg, ← hβ, ← hβ, ← map_inv, ← lowerLeftHom_neg]
   have hβ_zero : β 0 = 0 := lowerLeftHom_injective <| by
-    rw [← hβ, lowerLeftHom_zero, map_one]
+    rw [← hβ, AddChar.map_zero_eq_one, map_one]
   have hβ_inj : Function.Injective β := fun x y hxy ↦ lowerLeftHom_injective <|
     ψ.injective (by rw [hβ, hβ, hxy])
   have hβ_inv : ∀ t : k, t ≠ 0 → β t⁻¹ = (α t)⁻¹ := by
@@ -409,7 +393,7 @@ private theorem exists_ringEquiv_of_preserves_unipotent {k : Type*} [Field k] [N
         Matrix.SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (α t)
     have hψw_eq : ψ w = (M : PSL(2, k)) := by
       simp only [w, map_mul, hα, hβ, hβ_neg]
-      simp only [M, upperRightHom_apply, lowerLeftHom, QuotientGroup.mk_mul]
+      simp only [M, upperRightHom_apply, lowerLeftHom_apply, QuotientGroup.mk_mul]
     rw [hψw_eq, mk_smul_infty_eq_coe_iff] at hfp
     have h00 : (M : Matrix (Fin 2) (Fin 2) k) 0 0 = 1 - α t * β t⁻¹ := by
       simp only [M, Matrix.SpecialLinearGroup.coe_mul,
@@ -472,10 +456,8 @@ private theorem exists_ringEquiv_of_preserves_unipotent {k : Type*} [Field k] [N
       fin_cases a <;> fin_cases b
       · exact (hab rfl).elim
       · rw [← upperRightHom_apply, hα, mapEquiv_upperRightHom]; rfl
-      · change ψ (lowerLeftHom t) =
-          (Matrix.SpecialLinearGroup.mapEquiv (Fin 2) σ
-            (Matrix.SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) t) : PSL(2, k))
-        rw [Matrix.SpecialLinearGroup.mapEquiv_transvection, hβ, hβα]; rfl
+      · rw [← lowerLeftHom_apply, hβ, hβα, lowerLeftHom_apply, lowerLeftHom_apply, mapEquiv_mk,
+          Matrix.SpecialLinearGroup.mapEquiv_transvection]; rfl
       · exact (hab rfl).elim
     | hmul g₁ g₂ ih₁ ih₂ =>
       simp only [QuotientGroup.mk_mul, map_mul, ih₁, ih₂]
@@ -523,12 +505,12 @@ private theorem disjoint_upperUnipotent_lowerUnipotent {k : Type*} [Field k] [Ne
   rintro g hgU hgL
   obtain ⟨x, rfl⟩ := mem_upperUnipotent_iff.mp hgU
   obtain ⟨y, hy⟩ := mem_lowerUnipotent_iff.mp hgL
+  rw [← lowerLeftHom_apply] at hy
   by_contra hne
   have hy0 : y ≠ 0 := by
     intro h0; subst h0
-    have : lowerLeftHom (0 : k) = upperRightHom x := hy
-    rw [lowerLeftHom_zero] at this
-    exact hne this.symm
+    rw [AddChar.map_zero_eq_one] at hy
+    exact hne hy.symm
   have hfpL := parabolicFixedPoint_lowerLeftHom hy0
   have hfp_eq : parabolicFixedPoint (lowerLeftHom y) = parabolicFixedPoint (upperRightHom x) :=
     congrArg parabolicFixedPoint hy
@@ -587,7 +569,7 @@ private theorem conjGL_diagGL_upperRight {k : Type*} [Field k] {a : k} (ha : a �
 
 private theorem conjGL_diagGL_lowerLeft {k : Type*} [Field k] {a : k} (ha : a ≠ 0) (y : k) :
     conjGL (diagGL ha) (lowerLeftHom y) = lowerLeftHom (a * y) := by
-  rw [lowerLeftHom, lowerLeftHom, conjGL_mk]
+  rw [lowerLeftHom_apply, lowerLeftHom_apply, conjGL_mk]
   congr 1
   apply Subtype.ext; ext i j
   rw [Matrix.SpecialLinearGroup.coe_conjGL, diagGL_inv_coe ha]
@@ -624,7 +606,7 @@ theorem exists_conjGL_comp_mapEquiv_of_mulEquiv {k : Type*} [Field k] [Finite k]
     (isPGroup_lowerUnipotent p).map φ.toMonoidHom
   have hcard_map : ∀ H : Subgroup PSL(2, k), Nat.card (H.map φ.toMonoidHom) = Nat.card H := fun H ↦
     (Nat.card_congr (Equiv.ofBijective
-      (fun x : H ↦ (⟨φ x.1, Subgroup.mem_map_of_mem _ x.2⟩ : H.map φ.toMonoidHom))
+      (fun x : H ↦ (⟨φ x.val, Subgroup.mem_map_of_mem _ x.property⟩ : H.map φ.toMonoidHom))
       ⟨fun _ _ h ↦ Subtype.ext (φ.injective (congrArg Subtype.val h)),
        fun ⟨_, x, hx, h⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext h⟩⟩)).symm
   obtain ⟨σ₁, hσ₁⟩ := exists_conj_eq_upperUnipotent_of_natCard p hφU_p
@@ -694,12 +676,12 @@ theorem exists_conjGL_comp_mapEquiv_of_mulEquiv {k : Type*} [Field k] [Finite k]
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
       have hconj := weyl_conj_upperRight (k := k) one_ne_zero x
       simp only [one_pow, inv_one, neg_mul, one_mul] at hconj
-      exact ⟨-x, hconj.symm⟩
+      exact ⟨-x, (lowerLeftHom_apply (-x)).symm.trans hconj.symm⟩
     · rintro ⟨z, rfl⟩
       refine ⟨upperRightHom (-z), ⟨-z, rfl⟩, ?_⟩
       have hconj := weyl_conj_upperRight (k := k) one_ne_zero (-z)
       simp only [one_pow, inv_one, neg_mul, one_mul, neg_neg] at hconj
-      exact hconj
+      exact hconj.trans (lowerLeftHom_apply z)
   have hφ₁L : (lowerUnipotent k).map φ₁.toMonoidHom = lowerUnipotent k := by
     have hfix : (w₁⁻¹ * (τ⁻¹ * σ₂)) • (∞ : OnePoint k) = ∞ := by
       rw [mul_smul, mul_smul, ← hτ_smul_0, inv_smul_smul, ← hw₁_smul, inv_smul_smul]
@@ -743,10 +725,12 @@ theorem exists_conjGL_comp_mapEquiv_of_mulEquiv {k : Type*} [Field k] [Finite k]
       simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, mem_lowerUnipotent_iff]
       constructor
       · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-        exact ⟨a₀ * x, (conjGL_diagGL_lowerLeft ha₀ x).symm⟩
+        refine ⟨a₀ * x, ?_⟩
+        rw [← lowerLeftHom_apply, ← lowerLeftHom_apply]
+        exact (conjGL_diagGL_lowerLeft ha₀ x).symm
       · rintro ⟨z, rfl⟩
-        exact ⟨lowerLeftHom (a₀⁻¹ * z), ⟨_, rfl⟩, by
-          rw [conjGL_diagGL_lowerLeft, mul_inv_cancel_left₀ ha₀]; rfl⟩
+        exact ⟨lowerLeftHom (a₀⁻¹ * z), ⟨_, (lowerLeftHom_apply _).symm⟩, by
+          rw [conjGL_diagGL_lowerLeft, mul_inv_cancel_left₀ ha₀, lowerLeftHom_apply]⟩
     symm
     calc (lowerUnipotent k).map ψ.toMonoidHom
         = ((lowerUnipotent k).map φ₁.toMonoidHom).map (conjGL D).toMonoidHom := by
@@ -823,7 +807,7 @@ theorem exists_conjGL_comp_mapEquiv_of_mulEquiv {k : Type*} [Field k] [Finite k]
   have hp_ne2 : p ≠ 2 := fun h ↦ by
     have h20 : (2 : k) = 0 := by simpa [h] using CharP.cast_eq_zero k p
     exact NeZero.ne (2 : k) h20
-  have hp_odd : Odd p := Nat.odd_iff.mpr (hp.1.eq_two_or_odd.resolve_left hp_ne2)
+  have hp_odd : Odd p := Nat.odd_iff.mpr (hp.out.eq_two_or_odd.resolve_left hp_ne2)
   let φbar : PSL(2, k) ≃* PSL(2, k) := Matrix.ProjectiveSpecialLinearGroup.ofSLAut φ
   obtain ⟨P, σ, hφbar⟩ :=
     Matrix.ProjectiveSpecialLinearGroup.exists_conjGL_comp_mapEquiv_of_mulEquiv φbar

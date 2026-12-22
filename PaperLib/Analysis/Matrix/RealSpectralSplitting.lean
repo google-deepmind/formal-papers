@@ -31,7 +31,7 @@ SIAM, 1998):
    on `πEq` (`Matrix.exists_realSpectralProjectors`, `Matrix.exists_realSpectralRadius_splitting`).
 3. **Stein Lyapunov weighted norms (`namespace Matrix`)**: Euclidean norm equivalence and Stein
    contraction/expansion bounds for `Matrix.weightedNorm`.
-4. **Non-symmetric `Fin 2` benchmark (`namespace Matrix`)**: upper-triangular `2 × 2` witness with
+4. **Non-symmetric `Fin 2` benchmark**: upper-triangular `2 × 2` `example` witness with
    `¬ A.IsSymm`, `A.realSpectralRadius = 1 / 2 < 1 < ‖A‖`, `A.IsSchurStable`, `πEq ≠ 0`, `πLt ≠ 0`.
 
 ## Main declarations
@@ -46,10 +46,14 @@ SIAM, 1998):
   `Matrix.PosDef.exists_weightedNorm_bounds`, `Matrix.PosDef.exists_weightedNorm_toEuclideanLin_le`,
   `Matrix.exists_posDef_weightedNorm_contraction`,
   `Matrix.exists_posDef_weightedNorm_expansion_on_proj`.
-- `Matrix.upperTri_fin_two_realSpectralRadius_splitting_witness`.
+
+## References
+
+* Tommi Muller, Elina Robeva, Konstantin Usevich, *Robust Eigenvectors of Symmetric Tensors*,
+  arXiv:2111.06880 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Matrix
 
@@ -63,7 +67,7 @@ theorem spectralRadius_map_ofReal_ne_top {n : Type*} [Fintype n] (A : Matrix n n
     spectralRadius ℂ (A.map Complex.ofRealHom) ≠ ⊤ := by
   classical
   open scoped Matrix.Norms.L2Operator in
-  exact ne_top_of_le_ne_top ENNReal.coe_ne_top (spectralRadius_le_nnNorm (A.map Complex.ofRealHom))
+  exact ne_top_of_le_ne_top eNorm_ne_top (spectralRadius_le_eNorm ℂ (A.map Complex.ofRealHom))
 
 /-- Every complex eigenvalue `μ ∈ spectrum ℂ (A.map Complex.ofRealHom)` of a finite real square
 matrix `A` satisfies `‖μ‖ ≤ A.realSpectralRadius`. -/
@@ -87,7 +91,7 @@ theorem realSpectralRadius_le_of_forall_mem_spectrum {n : Type*} [Fintype n] [De
   refine ENNReal.toReal_le_of_le_ofReal hr ?_
   rw [spectralRadius_eq_of_unital]
   exact iSup₂_le fun μ hμ ↦ by
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]; exact ENNReal.ofReal_le_ofReal (h μ hμ)
+    rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (h μ hμ)
 
 private lemma realSpectralRadius_smul_le {n : Type*} [Fintype n] (c : ℝ) (A : Matrix n n ℝ) :
     (c • A).realSpectralRadius ≤ |c| * A.realSpectralRadius := by
@@ -158,8 +162,8 @@ theorem exists_mem_spectrum_norm_eq_realSpectralRadius {n : Type*} [Fintype n] [
     have h0 : A.realSpectralRadius = 0 := by
       rw [realSpectralRadius_def, spectralRadius_eq_of_unital, hempty]; simp
     linarith
-  obtain ⟨μ, hμ, heq⟩ := spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty hne
-  exact ⟨μ, hμ, by rw [realSpectralRadius_def, ← heq, ENNReal.coe_toReal, coe_nnNorm]⟩
+  obtain ⟨μ, hμ, heq⟩ := exists_eNorm_spectrum_eq_spectralRadius_of_nonempty hne
+  exact ⟨μ, hμ, by rw [realSpectralRadius_def, ← heq, toReal_eNorm]⟩
 
 open scoped Matrix.Norms.L2Operator in
 /-- For any real symmetric matrix `A : Matrix n n ℝ` on a finite index type, its real spectral
@@ -408,9 +412,9 @@ theorem exists_realSpectralProjectors {n : Type*} [Fintype n] [DecidableEq n]
     · have h0 : (J * πLt).realSpectralRadius = 0 := by
         rw [Matrix.realSpectralRadius_def, spectralRadius_eq_of_unital, hemp]; simp
       rwa [h0]
-    · obtain ⟨μ, hμ, heq⟩ := spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty hne
+    · obtain ⟨μ, hμ, heq⟩ := exists_eNorm_spectrum_eq_spectralRadius_of_nonempty hne
       have hrad : (J * πLt).realSpectralRadius = ‖μ‖ := by
-        rw [Matrix.realSpectralRadius_def, ← heq, ENNReal.coe_toReal, coe_nnNorm]
+        rw [Matrix.realSpectralRadius_def, ← heq, toReal_eNorm]
       exact hrad ▸ hspec_Jlt μ hμ
   exact ⟨πEq, πLt, P₁, hsum, hidem_eq, hidem_lt, hmul_eq_lt, hmul_lt_eq, hcomm_eq, hcomm_lt,
     hann_eq, hP₁_roots, hJlt_radius⟩
@@ -671,7 +675,7 @@ open scoped Matrix.Norms.L2Operator
 `A` is not symmetric, has real spectral radius `1 / 2` (hence is Schur stable), satisfies
 `1 < ‖A‖` (witnessing that symmetry in `Matrix.IsSymm.realSpectralRadius_eq_l2_opNorm` cannot be
 dropped), and admits a nontrivial spectral projector splitting with `πEq ≠ 0` and `πLt ≠ 0`. -/
-theorem upperTri_fin_two_realSpectralRadius_splitting_witness :
+example :
     let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦
       if i = 0 ∧ j = 0 then (1 / 2 : ℝ)
       else if i = 0 ∧ j = 1 then 1
@@ -721,7 +725,7 @@ theorem upperTri_fin_two_realSpectralRadius_splitting_witness :
     have he₁_norm : ‖e₁‖ = 1 := by simp [e₁]
     have hAe₁ : (Matrix.toEuclideanCLM (𝕜 := ℝ) A e₁).ofLp = ![1, 1 / 4] := by
       ext i; fin_cases i <;> simp [A, e₁, Matrix.toEuclideanCLM_apply, Matrix.mulVec, dotProduct,
-        Fin.sum_univ_two, EuclideanSpace.single]
+        EuclideanSpace.single]
     have hAe₁_sq : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A e₁‖ ^ 2 = 17 / 16 := by
       rw [EuclideanSpace.norm_sq_eq, hAe₁, Fin.sum_univ_two]; norm_num
     have hop := ContinuousLinearMap.le_opNorm (Matrix.toEuclideanCLM (𝕜 := ℝ) A) e₁

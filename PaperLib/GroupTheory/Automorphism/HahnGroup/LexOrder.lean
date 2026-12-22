@@ -41,6 +41,8 @@ automorphisms.
 - H. Hahn, *Über die nichtarchimedischen Größensysteme*, Sitzungsber. Akad. Wiss. Wien 116
   (1907), 601–655.
 - S. Kuhlmann, *Ordered Exponential Fields*, Fields Institute Monographs 12, AMS, 2000.
+* Salma Kuhlmann, Michele Serra, *Automorphisms of valued Hahn groups*, arXiv:2302.06290 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -342,8 +344,8 @@ theorem mem_lexSubgroup_iff {G : AddSubgroup (HahnProduct Γ A)} {x : Lex (HahnP
 
 /-- Canonical additive isomorphism between `G` and `lexSubgroup G`. -/
 @[expose] def lexSubgroupEquiv (G : AddSubgroup (HahnProduct Γ A)) : G ≃+ lexSubgroup G where
-  toFun g := ⟨toLex g.1, g.2⟩
-  invFun g := ⟨ofLex g.1, g.2⟩
+  toFun g := ⟨toLex g.val, g.property⟩
+  invFun g := ⟨ofLex g.val, g.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -466,12 +468,12 @@ theorem mem_oAutSubgroup_iff {G : AddSubgroup (HahnProduct Γ A)}
 @[expose] def oAutSubgroupMulEquivOrderAddMonoidIso (G : AddSubgroup (HahnProduct Γ A)) :
     oAutSubgroup G ≃* (lexSubgroup G ≃+o lexSubgroup G) where
   toFun σ :=
-    { toFun := fun x ↦ lexSubgroupEquiv G (σ.1.toAdd ((lexSubgroupEquiv G).symm x))
-      invFun := fun x ↦ lexSubgroupEquiv G (σ.1.toAdd.symm ((lexSubgroupEquiv G).symm x))
+    { toFun := fun x ↦ lexSubgroupEquiv G (σ.val.toAdd ((lexSubgroupEquiv G).symm x))
+      invFun := fun x ↦ lexSubgroupEquiv G (σ.val.toAdd.symm ((lexSubgroupEquiv G).symm x))
       left_inv := fun x ↦ by simp
       right_inv := fun x ↦ by simp
       map_add' := fun x y ↦ by simp
-      map_le_map_iff' := fun {x y} ↦ (mem_oAutSubgroup_iff.mp σ.2 x y).symm }
+      map_le_map_iff' := fun {x y} ↦ (mem_oAutSubgroup_iff.mp σ.property x y).symm }
   invFun e :=
     ⟨Multiplicative.ofAdd
         ((lexSubgroupEquiv G).trans (e.toAddEquiv.trans (lexSubgroupEquiv G).symm)),
@@ -494,7 +496,7 @@ theorem mem_oAutSubgroup_iff {G : AddSubgroup (HahnProduct Γ A)}
 theorem oAutSubgroupMulEquivOrderAddMonoidIso_apply (G : AddSubgroup (HahnProduct Γ A))
     (σ : oAutSubgroup G) (x : lexSubgroup G) :
     oAutSubgroupMulEquivOrderAddMonoidIso G σ x =
-      lexSubgroupEquiv G (σ.1.toAdd ((lexSubgroupEquiv G).symm x)) := by
+      lexSubgroupEquiv G (σ.val.toAdd ((lexSubgroupEquiv G).symm x)) := by
   rfl
 
 @[simp]

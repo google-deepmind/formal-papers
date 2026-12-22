@@ -42,6 +42,11 @@ distributed on the Euclidean unit sphere $S(E)$ or isotropic spherical Gaussian 
   `ProbabilityTheory.integral_rpow_norm_sum_smul_sphere_le_isotropicSphereGaussian`,
   `ProbabilityTheory.isotropicSphereGaussian_le_integral_rpow_norm_sum_smul_sphere`:
   pure-spherical specializations for independent uniform vectors on $S(E)$.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ private lemma integral_rpow_norm_add_smul_uniformSphereMeasure_eq_shiftedSphereM
     have hf : AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ ‖v + a • (u : E)‖ ^ p)
         (uniformSphereMeasure E) :=
       ((continuous_norm.comp
-        (continuous_const.add (continuous_const.smul continuous_subtype_val))).rpow_const
+        (continuous_const.add (continuous_const.smul continuous_subtypeVal))).rpow_const
           fun _ ↦ Or.inr hp).aestronglyMeasurable
     have hmap := negL.map_uniformSphereMeasure
     calc ∫ u : sphere (0 : E) 1, ‖v + a • (u : E)‖ ^ p ∂uniformSphereMeasure E
@@ -97,7 +102,7 @@ private lemma integral_rpow_norm_add_smul_uniformSphereAmbientMeasure
     (continuous_norm.comp
       (continuous_const.add (continuous_const.smul continuous_id))).rpow_const fun _ ↦ Or.inr hp
   rw [uniformSphereAmbientMeasure_def,
-    integral_map measurable_subtype_coe.aemeasurable hf.aestronglyMeasurable]
+    integral_map measurable_subtypeVal.aemeasurable hf.aestronglyMeasurable]
 
 private lemma integral_rpow_norm_add_smul_isotropicSphereGaussian_eq [Nontrivial E]
     (v : E) (a : ℝ) {p : ℝ} (hp : 0 ≤ p) :
@@ -114,7 +119,7 @@ private lemma integral_rpow_norm_add_smul_isotropicSphereGaussian_eq [Nontrivial
     (continuous_norm.comp
       (continuous_const.add (continuous_const.smul continuous_id))).rpow_const fun _ ↦ Or.inr hp
   have hsmul_meas : Measurable (fun q : ℝ × sphere (0 : E) 1 ↦ q.1 • (q.2 : E)) :=
-    (continuous_fst.smul (continuous_subtype_val.comp continuous_snd)).measurable
+    (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).measurable
   have hpolar : ∫ z : E, ‖v + a • z‖ ^ p ∂isotropicSphereGaussian E =
       ∫ q : ℝ × sphere (0 : E) 1, ‖v + (a * q.1) • (q.2 : E)‖ ^ p
         ∂(μχ.prod (uniformSphereMeasure E)) := by
@@ -160,7 +165,7 @@ private lemma integral_rpow_norm_add_smul_isotropicSphereGaussian_eq [Nontrivial
       (continuous_norm.comp
         (continuous_const.add
           ((continuous_const.mul continuous_fst).smul
-            (continuous_subtype_val.comp continuous_snd)))).rpow_const fun _ ↦ Or.inr hp
+            (continuous_subtypeVal.comp continuous_snd)))).rpow_const fun _ ↦ Or.inr hp
     exact hdom.mono' hprod_cont.aestronglyMeasurable (ae_of_all _ hbound)
   have heq : (fun r : ℝ ↦
         ∫ u : sphere (0 : E) 1, ‖v + (a * r) • (u : E)‖ ^ p ∂uniformSphereMeasure E) =ᵐ[μχ]
@@ -315,7 +320,7 @@ private lemma integral_rpow_norm_sum_smul_pi_le_of_eq_ne {ι : Type*} [Fintype �
   let Φ : (ι → E) → E × ({i : ι // ¬ pred i} → E) := Prod.map e₂ id ∘ e₁
   have hΦ_eval : ∀ x : ι → E,
       (∑ i : ι, a i • x i) =
-        (∑ j : {i : ι // ¬ pred i}, a j.1 • (Φ x).2 j) + a i₀ • (Φ x).1 := by
+        (∑ j : {i : ι // ¬ pred i}, a j.val • (Φ x).2 j) + a i₀ • (Φ x).1 := by
     intro x
     rw [← Fintype.sum_subtype_add_sum_subtype pred (fun i ↦ a i • x i), add_comm]
     congr 1
@@ -324,29 +329,29 @@ private lemma integral_rpow_norm_sum_smul_pi_le_of_eq_ne {ι : Type*} [Fintype �
     · rintro ⟨i, hi⟩ _ hne; exact absurd (Subtype.ext hi) hne
     · intro h; exact absurd (@Finset.mem_univ _ (Subtype.fintype pred) _) h
   let F : E × ({i : ι // ¬ pred i} → E) → ℝ :=
-    fun q ↦ ‖(∑ j : {i : ι // ¬ pred i}, a j.1 • q.2 j) + a i₀ • q.1‖ ^ p
+    fun q ↦ ‖(∑ j : {i : ι // ¬ pred i}, a j.val • q.2 j) + a i₀ • q.1‖ ^ p
   have hF_cont : Continuous F :=
     (continuous_norm.comp
       ((continuous_finsetSum _ fun j _ ↦
         continuous_const.smul ((continuous_apply j).comp continuous_snd)).add
         (continuous_const.smul continuous_fst))).rpow_const fun _ ↦ Or.inr hp
   set π_rest : Measure ({i : ι // ¬ pred i} → E) :=
-    Measure.pi fun i : {i : ι // ¬ pred i} ↦ μ i.1
-  have hπ_eq : (Measure.pi fun i : {i : ι // ¬ pred i} ↦ ν i.1) = π_rest := by
-    congr 1; funext i; exact (heq i.1 i.2).symm
+    Measure.pi fun i : {i : ι // ¬ pred i} ↦ μ i.val
+  have hπ_eq : (Measure.pi fun i : {i : ι // ¬ pred i} ↦ ν i.val) = π_rest := by
+    congr 1; funext i; exact (heq i.val i.property).symm
   have hΦ_μ : MeasurePreserving Φ (Measure.pi μ) ((μ i₀).prod π_rest) := by
     have h1 : MeasurePreserving e₂
-        (@Measure.pi {i : ι // pred i} (fun _ ↦ E) (Subtype.fintype pred) _ fun i ↦ μ i.1)
+        (@Measure.pi {i : ι // pred i} (fun _ ↦ E) (Subtype.fintype pred) _ fun i ↦ μ i.val)
         (μ i₀) := by
-      convert measurePreserving_piUnique (fun i : {i : ι // pred i} ↦ μ i.1)
+      convert measurePreserving_piUnique (fun i : {i : ι // pred i} ↦ μ i.val)
     exact (h1.prod (MeasurePreserving.id _)).comp
       (measurePreserving_piEquivPiSubtypeProd μ pred)
   have hΦ_ν : MeasurePreserving Φ (Measure.pi ν) ((ν i₀).prod π_rest) := by
     rw [← hπ_eq]
     have h1 : MeasurePreserving e₂
-        (@Measure.pi {i : ι // pred i} (fun _ ↦ E) (Subtype.fintype pred) _ fun i ↦ ν i.1)
+        (@Measure.pi {i : ι // pred i} (fun _ ↦ E) (Subtype.fintype pred) _ fun i ↦ ν i.val)
         (ν i₀) := by
-      convert measurePreserving_piUnique (fun i : {i : ι // pred i} ↦ ν i.1)
+      convert measurePreserving_piUnique (fun i : {i : ι // pred i} ↦ ν i.val)
     exact (h1.prod (MeasurePreserving.id _)).comp
       (measurePreserving_piEquivPiSubtypeProd ν pred)
   have hcomp_eq : (fun x : ι → E ↦ ‖∑ i, a i • x i‖ ^ p) = F ∘ Φ := by
@@ -650,9 +655,9 @@ theorem integral_norm_sq_sum_smul_sphere {ι Ω : Type*} [Fintype ι] [Measurabl
     (hind : iIndepFun ξ P) (hξ : ∀ i, HasLaw (ξ i) (uniformSphereMeasure E) P) (a : ι → ℝ) :
     ∫ ω, ‖∑ i, a i • (ξ i ω : E)‖ ^ 2 ∂P = ∑ i, a i ^ 2 :=
   integral_norm_sq_sum_smul_hybrid hd
-    (hind.comp (fun _ ↦ Subtype.val) (fun _ ↦ measurable_subtype_coe))
+    (hind.comp (fun _ ↦ Subtype.val) (fun _ ↦ measurable_subtypeVal))
     (fun i ↦ Or.inl
-      ((HasLaw.mk measurable_subtype_coe.aemeasurable
+      ((HasLaw.mk measurable_subtypeVal.aemeasurable
         (uniformSphereAmbientMeasure_def E).symm).fun_comp (hξ i))) a
 
 /-- **König--Kwapień sharp Gaussian upper bound for spherical sums ($p \ge 2$, $d \ge 2$).**
@@ -669,9 +674,9 @@ theorem integral_rpow_norm_sum_smul_sphere_le_isotropicSphereGaussian {ι Ω : T
     ∫ ω, ‖∑ i, a i • (ξ i ω : E)‖ ^ p ∂P ≤
       (∑ i, a i ^ 2) ^ (p / 2) * ∫ z : E, ‖z‖ ^ p ∂isotropicSphereGaussian E :=
   integral_rpow_norm_sum_smul_le_isotropicSphereGaussian hd
-    (hind.comp (fun _ ↦ Subtype.val) (fun _ ↦ measurable_subtype_coe))
+    (hind.comp (fun _ ↦ Subtype.val) (fun _ ↦ measurable_subtypeVal))
     (fun i ↦ Or.inl
-      ((HasLaw.mk measurable_subtype_coe.aemeasurable
+      ((HasLaw.mk measurable_subtypeVal.aemeasurable
         (uniformSphereAmbientMeasure_def E).symm).fun_comp (hξ i))) a hp2
 
 /-- **König--Kwapień sharp Gaussian lower bound for spherical sums ($1 \le q \le 2$, $d \ge 3$).**
@@ -688,9 +693,9 @@ theorem isotropicSphereGaussian_le_integral_rpow_norm_sum_smul_sphere {ι Ω : T
     (∑ i, a i ^ 2) ^ (q / 2) * ∫ z : E, ‖z‖ ^ q ∂isotropicSphereGaussian E ≤
       ∫ ω, ‖∑ i, a i • (ξ i ω : E)‖ ^ q ∂P :=
   isotropicSphereGaussian_le_integral_rpow_norm_sum_smul hd
-    (hind.comp (fun _ ↦ Subtype.val) (fun _ ↦ measurable_subtype_coe))
+    (hind.comp (fun _ ↦ Subtype.val) (fun _ ↦ measurable_subtypeVal))
     (fun i ↦ Or.inl
-      ((HasLaw.mk measurable_subtype_coe.aemeasurable
+      ((HasLaw.mk measurable_subtypeVal.aemeasurable
         (uniformSphereAmbientMeasure_def E).symm).fun_comp (hξ i))) a hq1 hq2
 
 end KonigKwapien

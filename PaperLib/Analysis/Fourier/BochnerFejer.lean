@@ -147,12 +147,12 @@ private theorem bochnerFejerKernel_complex_eq_sum {ι : Type*} [Fintype ι] [Dec
       ∑ j : ι → Finset.range (N + 1) × Finset.range (N + 1),
         (((1 / ((N : ℝ) + 1)) ^ Fintype.card ι : ℝ) : ℂ) *
           bohrCharCts
-            (∑ i : ι, (((j i).1.1 : ℝ) - ((j i).2.1 : ℝ)) * (2 * Real.pi * v i)) eta := by
+            (∑ i : ι, (((j i).1.val : ℝ) - ((j i).2.val : ℝ)) * (2 * Real.pi * v i)) eta := by
   rw [bochnerFejerKernel_def, Complex.ofReal_prod]
   have hfactor : ∀ i : ι, ((fejer1D N (bohrEval eta (v i)) : ℝ) : ℂ) =
       ∑ p : Finset.range (N + 1) × Finset.range (N + 1),
         ((1 / ((N : ℝ) + 1) : ℝ) : ℂ) *
-          bohrCharCts (((p.1.1 : ℝ) - (p.2.1 : ℝ)) * (2 * Real.pi * v i)) eta := fun i ↦ by
+          bohrCharCts (((p.1.val : ℝ) - (p.2.val : ℝ)) * (2 * Real.pi * v i)) eta := fun i ↦ by
     rw [fejer1D_complex_eq_sum]
     simp_rw [← Finset.sum_coe_sort (Finset.range (N + 1))]
     rw [← Fintype.sum_prod_type']
@@ -160,12 +160,13 @@ private theorem bochnerFejerKernel_complex_eq_sum {ι : Type*} [Fintype ι] [Dec
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Complex.ofReal_pow]; congr 1
   let U : Finset ι := Finset.univ
-  change (∏ i ∈ U, bohrCharCts ((((j i).1.1 : ℝ) - ((j i).2.1 : ℝ)) * (2 * Real.pi * v i)) eta) =
-    bohrCharCts (∑ i ∈ U, (((j i).1.1 : ℝ) - ((j i).2.1 : ℝ)) * (2 * Real.pi * v i)) eta
+  change (∏ i ∈ U,
+      bohrCharCts ((((j i).1.val : ℝ) - ((j i).2.val : ℝ)) * (2 * Real.pi * v i)) eta) =
+    bohrCharCts (∑ i ∈ U, (((j i).1.val : ℝ) - ((j i).2.val : ℝ)) * (2 * Real.pi * v i)) eta
   induction U using Finset.induction_on with
-  | empty => rw [Finset.prod_empty, Finset.sum_empty, bohrCharCts_zero, ContinuousMap.one_apply]
+  | empty => rw [Finset.prod_empty, Finset.sum_empty, bohrCharCts_zero, one_apply]
   | @insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.sum_insert hi, bohrCharCts_add, ContinuousMap.mul_apply, ih]
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, bohrCharCts_add, mul_apply, ih]
 
 private theorem integral_finset_sum_bohr {J : Type*} (s : Finset J)
     (f : J → BohrReal → ℂ) (hf : ∀ j ∈ s, Integrable (f j) bohrMeasure) :
@@ -198,7 +199,7 @@ theorem integral_bochnerFejerKernel_eq_one {ι : Type*} [Fintype ι]
     ∫ eta, bochnerFejerKernel v N eta ∂bohrMeasure = 1 := by
   classical
   let freq : (ι → Finset.range (N + 1) × Finset.range (N + 1)) → ℝ := fun j ↦
-    ∑ i : ι, (((j i).1.1 : ℝ) - ((j i).2.1 : ℝ)) * (2 * Real.pi * v i)
+    ∑ i : ι, (((j i).1.val : ℝ) - ((j i).2.val : ℝ)) * (2 * Real.pi * v i)
   let c : ℂ := (((1 / ((N : ℝ) + 1)) ^ Fintype.card ι : ℝ) : ℂ)
   have hcomplex : ((∫ eta, bochnerFejerKernel v N eta ∂bohrMeasure : ℝ) : ℂ) = 1 := by
     rw [← integral_complex_ofReal]
@@ -214,17 +215,17 @@ theorem integral_bochnerFejerKernel_eq_one {ι : Type*} [Fintype ι]
         constructor
         · intro hsum0
           have hpi : (2 * Real.pi : ℝ) ≠ 0 := by positivity
-          have hq : ∑ i : ι, (((j i).1.1 : ℤ) - ((j i).2.1 : ℤ) : ℚ) • v i = 0 := by
+          have hq : ∑ i : ι, (((j i).1.val : ℤ) - ((j i).2.val : ℤ) : ℚ) • v i = 0 := by
             have hfactor : freq j = (2 * Real.pi) *
-                ∑ i : ι, ((((j i).1.1 : ℤ) - ((j i).2.1 : ℤ) : ℚ) : ℝ) * v i := by
+                ∑ i : ι, ((((j i).1.val : ℤ) - ((j i).2.val : ℤ) : ℚ) : ℝ) * v i := by
               rw [Finset.mul_sum]
               exact Finset.sum_congr rfl fun i _ ↦ by push_cast; ring
             rw [hfactor, mul_eq_zero, or_iff_right hpi] at hsum0
             simpa [Rat.smul_def] using hsum0
           have hzero := Fintype.linearIndependent_iff.mp hv
-            (fun i : ι ↦ (((j i).1.1 : ℤ) - ((j i).2.1 : ℤ) : ℚ)) hq
+            (fun i : ι ↦ (((j i).1.val : ℤ) - ((j i).2.val : ℤ) : ℚ)) hq
           intro i
-          have hdiff : ((j i).1.1 : ℤ) - ((j i).2.1 : ℤ) = 0 := by exact_mod_cast hzero i
+          have hdiff : ((j i).1.val : ℤ) - ((j i).2.val : ℤ) = 0 := by exact_mod_cast hzero i
           exact Subtype.ext (Nat.cast_injective (sub_eq_zero.mp hdiff))
         · intro hall
           exact Finset.sum_eq_zero fun i _ ↦ by rw [hall i]; simp
@@ -269,7 +270,7 @@ theorem bohrSpectrum_trigPoly_ofFinsupp (a : ℝ →₀ ℂ) :
         bohrTransformL2 (∑ mu ∈ a.support, lp.single (E := fun _ : ℝ ↦ ℂ) 2 mu (a mu)) := by
       rw [map_sum]
       exact Finset.sum_congr rfl fun mu _ ↦ (bohrTransformL2_single_smul mu (a mu)).symm
-    rw [hsum, LinearIsometryEquiv.symm_apply_apply, lp.coeFn_sum, Finset.sum_apply]
+    rw [hsum, LinearIsometryEquiv.symm_apply_apply, FunLike.coe_sum, Finset.sum_apply]
     by_cases hlam : lam ∈ a.support
     · rw [Finset.sum_eq_single lam]
       · simp
@@ -386,7 +387,7 @@ private theorem exists_basis_box_subset_nhds {U : Set BohrReal} (hU : U ∈ 𝓝
   have hS_ball : ∃ delta0 > 0, ∀ eta : BohrReal,
       (∀ t ∈ S, dist (bohrEval eta t) 1 < delta0) → eta ∈ U := by
     by_cases hS : S.Nonempty
-    · choose d hd_pos hd_sub using fun t : S ↦ Metric.mem_nhds_iff.mp (ht_nhds t.1)
+    · choose d hd_pos hd_sub using fun t : S ↦ Metric.mem_nhds_iff.mp (ht_nhds t.val)
       let delta0 := Finset.univ.inf' (Finset.univ_nonempty_iff.mpr hS.coe_sort) d
       refine ⟨delta0, (Finset.lt_inf'_iff _).mpr fun t _ ↦ hd_pos t, fun eta heta ↦
         hW_sub (hI_sub fun t htI ↦ ?_)⟩
@@ -399,10 +400,10 @@ private theorem exists_basis_box_subset_nhds {U : Set BohrReal} (hU : U ∈ 𝓝
   obtain ⟨ι, hFin, _, v, c, hv_li, hS_span⟩ := exists_integral_basis_of_finset S
   by_cases hS : S.Nonempty
   · have hnhds_t : ∀ t : S,
-        {z : ι → Circle | dist (∏ i : ι, (z i) ^ (c t.1 i)) 1 < delta0} ∈
+        {z : ι → Circle | dist (∏ i : ι, (z i) ^ (c t.val i)) 1 < delta0} ∈
           𝓝 (fun _ : ι ↦ (1 : Circle)) := fun t ↦
       (isOpen_lt ((by fun_prop : Continuous fun z : ι → Circle ↦
-        ∏ i : ι, (z i) ^ (c t.1 i)).dist continuous_const) continuous_const).mem_nhds
+        ∏ i : ι, (z i) ^ (c t.val i)).dist continuous_const) continuous_const).mem_nhds
         (by simpa using hdelta0_pos)
     obtain ⟨delta, hdelta_pos, hball⟩ := Metric.mem_nhds_iff.mp (Filter.iInter_mem.mpr hnhds_t)
     refine ⟨ι, hFin, v, delta, hv_li, hdelta_pos, fun eta heta ↦ hS_imp_U eta fun t htS ↦ ?_⟩
@@ -466,9 +467,9 @@ private theorem integral_bochnerFejerKernel_compl_box_le {ι : Type*} [Fintype �
           (Eventually.of_forall fun _ h ↦ h.1)
       linarith
   have heach_i : ∀ i : ι, ∫ eta in A i, bochnerFejerKernel v N eta ∂bohrMeasure ≤ C := fun i ↦ by
-    let v_erase : {j : ι // j ≠ i} → ℝ := fun j ↦ v j.1
+    let v_erase : {j : ι // j ≠ i} → ℝ := fun j ↦ v j.val
     have hv_erase_li : LinearIndependent ℚ v_erase :=
-      hv.comp (fun j : {j : ι // j ≠ i} ↦ j.1) (fun _ _ h ↦ Subtype.ext h)
+      hv.comp (fun j : {j : ι // j ≠ i} ↦ j.val) (fun _ _ h ↦ Subtype.ext h)
     have hint_erase : Integrable (bochnerFejerKernel v_erase N) bohrMeasure :=
       (bochnerFejerKernel_continuous v_erase N).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
@@ -504,7 +505,7 @@ private theorem finset_sum_finsupp_single_apply {J : Type*} (s : Finset J)
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | @insert j s hj ih => rw [Finset.sum_insert hj, Finset.sum_insert hj, Finsupp.add_apply, ih]
+  | @insert j s hj ih => rw [Finset.sum_insert hj, Finset.sum_insert hj, add_apply, ih]
 
 private theorem finset_sum_finsupp_single_sum {J : Type*} (s : Finset J)
     (f : J → ℝ) (c : J → ℂ) (g : ℝ → ℂ → ℂ) (hg0 : ∀ lam : ℝ, g lam 0 = 0)
@@ -540,7 +541,7 @@ theorem exists_trigPoly_approx_bohrCts (F : C(BohrReal, ℂ)) {eps : ℝ} (heps 
   have hK_int_one := integral_bochnerFejerKernel_eq_one hv_li N
   let fL2 : Lp ℂ 2 bohrMeasure := ContinuousMap.toLp 2 bohrMeasure ℂ F
   let freqOf : (ι → Finset.range (N + 1) × Finset.range (N + 1)) → ℝ := fun j ↦
-    ∑ i : ι, (((j i).1.1 : ℝ) - ((j i).2.1 : ℝ)) * (2 * Real.pi * v i)
+    ∑ i : ι, (((j i).1.val : ℝ) - ((j i).2.val : ℝ)) * (2 * Real.pi * v i)
   let coeffC : ℂ := (((1 / ((N : ℝ) + 1)) ^ Fintype.card ι : ℝ) : ℂ)
   let a : ℝ →₀ ℂ := ∑ j : ι → Finset.range (N + 1) × Finset.range (N + 1),
     Finsupp.single (freqOf j) (coeffC * bohrCoeffL2 fL2 (freqOf j))

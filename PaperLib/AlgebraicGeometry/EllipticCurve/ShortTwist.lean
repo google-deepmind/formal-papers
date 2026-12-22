@@ -39,6 +39,11 @@ short twists.
   `WeierstrassCurve.ellipticIsoQuotientEquivSilvermanTwistQuotient`: Silverman's Corollary X.5.4.1
   classifying global $K$-isomorphism classes of elliptic curves by $(K \times K^\times) / {\sim}$,
   preserving the $j$-invariant, together with rational quartic, sextic, and quadratic witnesses.
+
+## References
+
+* Adrian Barquero-Sanchez, Jimmy Calvo-Monge, *The density and distribution of CM elliptic
+  curves over $\mathbb{Q}$*, arXiv:2411.13526 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1054,16 +1059,16 @@ theorem silvermanTwistJ_mk {K : Type*} [Field K] (p : K × Kˣ) :
 `{E : WeierstrassCurve K // E.IsElliptic}`. -/
 @[expose] def ellipticIsoSetoid (K : Type*) [Field K] :
     Setoid {E : WeierstrassCurve K // E.IsElliptic} where
-  r E₁ E₂ := ∃ C : VariableChange K, C • E₁.1 = E₂.1
+  r E₁ E₂ := ∃ C : VariableChange K, C • E₁.val = E₂.val
   iseqv :=
-    { refl := fun E ↦ ⟨1, one_smul _ E.1⟩
+    { refl := fun E ↦ ⟨1, one_smul _ E.val⟩
       symm := fun ⟨C, hC⟩ ↦ ⟨C⁻¹, by rw [← hC, inv_smul_smul]⟩
       trans := fun ⟨C₁, h₁⟩ ⟨C₂, h₂⟩ ↦ ⟨C₂ * C₁, by rw [mul_smul, h₁, h₂]⟩ }
 
 /-- Unfolding identity for `ellipticIsoSetoid`. -/
 theorem ellipticIsoSetoid_def (K : Type*) [Field K] :
     ellipticIsoSetoid K =
-      { r := fun E₁ E₂ ↦ ∃ C : VariableChange K, C • E₁.1 = E₂.1
+      { r := fun E₁ E₂ ↦ ∃ C : VariableChange K, C • E₁.val = E₂.val
         iseqv := (ellipticIsoSetoid K).iseqv } := by
   rfl
 
@@ -1071,7 +1076,7 @@ theorem ellipticIsoSetoid_def (K : Type*) [Field K] :
 @[simp, grind =]
 theorem ellipticIsoSetoid_r_iff {K : Type*} [Field K]
     (E₁ E₂ : {E : WeierstrassCurve K // E.IsElliptic}) :
-    (ellipticIsoSetoid K).r E₁ E₂ ↔ ∃ C : VariableChange K, C • E₁.1 = E₂.1 :=
+    (ellipticIsoSetoid K).r E₁ E₂ ↔ ∃ C : VariableChange K, C • E₁.val = E₂.val :=
   Iff.rfl
 
 /-- Equality in `Quotient (ellipticIsoSetoid K)` corresponds to $K$-isomorphism. -/
@@ -1079,35 +1084,37 @@ theorem ellipticIsoSetoid_r_iff {K : Type*} [Field K]
 theorem ellipticIsoSetoid_mk_eq_iff {K : Type*} [Field K]
     (E₁ E₂ : {E : WeierstrassCurve K // E.IsElliptic}) :
     Quotient.mk (ellipticIsoSetoid K) E₁ = Quotient.mk (ellipticIsoSetoid K) E₂ ↔
-      ∃ C : VariableChange K, C • E₁.1 = E₂.1 :=
+      ∃ C : VariableChange K, C • E₁.val = E₂.val :=
   Quotient.eq
 
 /-- The $j$-invariant descended to $K$-isomorphism classes `Quotient (ellipticIsoSetoid K)`. -/
 noncomputable def ellipticIsoJ {K : Type*} [Field K] :
     Quotient (ellipticIsoSetoid K) → K :=
   Quotient.lift (fun E : {E : WeierstrassCurve K // E.IsElliptic} ↦
-    @WeierstrassCurve.j K _ E.1 E.2) fun E₁ E₂ ⟨C, hC⟩ ↦ by
-      let _ : E₁.1.IsElliptic := E₁.2
-      let _ : E₂.1.IsElliptic := E₂.2
-      change E₁.1.j = E₂.1.j
+    @WeierstrassCurve.j K _ E.val E.property) fun E₁ E₂ ⟨C, hC⟩ ↦ by
+      let _ : E₁.val.IsElliptic := E₁.property
+      let _ : E₂.val.IsElliptic := E₂.property
+      change E₁.val.j = E₂.val.j
       simp_rw [← hC, variableChange_j]
 
 /-- Unfolding identity for `ellipticIsoJ`. -/
 theorem ellipticIsoJ_def {K : Type*} [Field K] :
     ellipticIsoJ (K := K) =
       Quotient.lift (s := ellipticIsoSetoid K)
-        (fun E : {E : WeierstrassCurve K // E.IsElliptic} ↦ @WeierstrassCurve.j K _ E.1 E.2)
+        (fun E : {E : WeierstrassCurve K // E.IsElliptic} ↦ @WeierstrassCurve.j K _ E.val
+            E.property)
         (fun E₁ E₂ ⟨C, hC⟩ ↦ by
-          let _ : E₁.1.IsElliptic := E₁.2
-          let _ : E₂.1.IsElliptic := E₂.2
-          change E₁.1.j = E₂.1.j
+          let _ : E₁.val.IsElliptic := E₁.property
+          let _ : E₂.val.IsElliptic := E₂.property
+          change E₁.val.j = E₂.val.j
           simp_rw [← hC, variableChange_j]) := by
   rfl
 
 /-- Evaluating `ellipticIsoJ` on `Quotient.mk (ellipticIsoSetoid K) E` gives `E.1.j`. -/
 @[simp, grind =]
 theorem ellipticIsoJ_mk {K : Type*} [Field K] (E : {E : WeierstrassCurve K // E.IsElliptic}) :
-    ellipticIsoJ (Quotient.mk (ellipticIsoSetoid K) E) = @WeierstrassCurve.j K _ E.1 E.2 := by
+    ellipticIsoJ (Quotient.mk (ellipticIsoSetoid K) E) =
+        @WeierstrassCurve.j K _ E.val E.property := by
   rfl
 
 private noncomputable def silvermanTwistToEllipticIso {K : Type*} [Field K]
@@ -1154,10 +1161,10 @@ private lemma silvermanTwistToEllipticIso_bijective {K : Type*} [Field K]
         exact (silvermanTwistSetoid_mk_eq_iff _ _).mpr ⟨rfl, hdiv⟩
   · induction c using Quotient.inductionOn with
     | h E =>
-      let _ : E.1.IsElliptic := E.2
-      let j := E.1.j
+      let _ : E.val.IsElliptic := E.property
+      let j := E.val.j
       let _ : (shortOfJ j).IsElliptic := isElliptic_shortOfJ h2 h3 j
-      obtain ⟨D, C, hC⟩ := exists_variableChange_shortTwist_eq_of_j_eq (shortOfJ j) E.1 h2 h3
+      obtain ⟨D, C, hC⟩ := exists_variableChange_shortTwist_eq_of_j_eq (shortOfJ j) E.val h2 h3
         (j_shortOfJ h2 h3 j).symm
       exact ⟨Quotient.mk (silvermanTwistSetoid K) (j, D),
         (ellipticIsoSetoid_mk_eq_iff _ _).mpr ⟨C, hC⟩⟩

@@ -114,7 +114,7 @@ private def fiberSigmaOrderIsoOfEmb {M : Type u} [LinearOrder M] {ι : Type v} [
     {L : ι → Type w} [∀ i, LinearOrder (L i)] (φ : M ↪o Σₗ i : ι, L i) :
     M ≃o Σₗ i : ι, {m : M // (ofLex (φ m)).1 = i} where
   toFun m := toLex ⟨(ofLex (φ m)).1, ⟨m, rfl⟩⟩
-  invFun p := (ofLex p).2.1
+  invFun p := (ofLex p).2.val
   left_inv _ := rfl
   right_inv p := by induction p using Lex.rec with | h p => obtain ⟨_, ⟨_, rfl⟩⟩ := p; rfl
   map_rel_iff' {m₁ m₂} := by
@@ -133,7 +133,8 @@ private def fiberSigmaOrderIsoOfEmb {M : Type u} [LinearOrder M] {ι : Type v} [
 private def fiberEmbOfEmb {M : Type u} [LinearOrder M] {ι : Type v} [LinearOrder ι]
     {L : ι → Type w} [∀ i, LinearOrder (L i)] (φ : M ↪o Σₗ i : ι, L i) (i : ι) :
     {m : M // (ofLex (φ m)).1 = i} ↪o L i :=
-  OrderEmbedding.ofStrictMono (fun m ↦ m.2 ▸ (ofLex (φ m.1)).2) fun ⟨m₁, h₁⟩ ⟨m₂, h₂⟩ hm ↦ by
+  OrderEmbedding.ofStrictMono (fun m ↦ m.property ▸ (ofLex
+      (φ m.val)).2) fun ⟨m₁, h₁⟩ ⟨m₂, h₂⟩ hm ↦ by
     have h12 : (toLex ⟨i, h₁ ▸ (ofLex (φ m₁)).2⟩ : Σₗ j, L j) = φ m₁ := by cases h₁; simp
     have h22 : (toLex ⟨i, h₂ ▸ (ofLex (φ m₂)).2⟩ : Σₗ j, L j) = φ m₂ := by cases h₂; simp
     have hlt : (toLex ⟨i, h₁ ▸ (ofLex (φ m₁)).2⟩ : Σₗ j, L j) <
@@ -221,7 +222,7 @@ private def intOrderIsoNatDualSumLexNat : ℤ ≃o ℕᵒᵈ ⊕ₗ ℕ where
 private def splitLtGeOrderIso {L : Type u} [LinearOrder L] (x₀ : L) :
     L ≃o {y : L // y < x₀} ⊕ₗ {y : L // x₀ ≤ y} where
   toFun y := if hy : y < x₀ then toLex (Sum.inl ⟨y, hy⟩) else toLex (Sum.inr ⟨y, not_lt.mp hy⟩)
-  invFun s := match ofLex s with | Sum.inl y => y.1 | Sum.inr y => y.1
+  invFun s := match ofLex s with | Sum.inl y => y.val | Sum.inr y => y.val
   left_inv y := by by_cases hy : y < x₀ <;> simp [hy]
   right_inv s := by
     induction s using Lex.rec with | h s =>
@@ -873,7 +874,7 @@ theorem isVeryDiscreteAt_implies_hausdorffVD {α : Ordinal.{u}} {o : OrderType.{
               Cardinal.lift_id, Cardinal.lift_id]
           rw [hadd, ih, OrderType.card_one, Nat.cast_add, Nat.cast_one]
       have hfin : Finite ι := by
-        rw [← Cardinal.lt_aleph0_iff_finite, ← OrderType.card_type, hk, hcard_nat]
+        rw [← mk_lt_aleph0_iff, ← OrderType.card_type, hk, hcard_nat]
         exact Cardinal.natCast_lt_aleph0
       exact @hausdorffVD_sum_wellOrder ι inst inferInstance f hfib
     · exact hwf_of (β := ℕ) (by rw [hω, OrderType.type_nat, OrderType.lift_omega0])
@@ -942,15 +943,17 @@ when the closed interval `Set.uIcc x y` lies in `IsHausdorffVD`. -/
     let A : Set L := {w : L | w ∈ Set.uIcc x z ∧ w ≤ y}
     let B : Set L := {w : L | w ∈ Set.uIcc x z ∧ y < w}
     have hiso : ↥(Set.uIcc x z) ≃o ↥A ⊕ₗ ↥B :=
-      { toFun := fun w ↦ if hw : w.1 ≤ y then toLex (Sum.inl ⟨w.1, w.2, hw⟩)
-          else toLex (Sum.inr ⟨w.1, w.2, lt_of_not_ge hw⟩)
-        invFun := fun s ↦ match ofLex s with | Sum.inl w => ⟨w.1, w.2.1⟩ | Sum.inr w => ⟨w.1, w.2.1⟩
-        left_inv := fun w ↦ by by_cases hw : w.1 ≤ y <;> simp [hw]
+      { toFun := fun w ↦ if hw : w.val ≤ y then toLex (Sum.inl ⟨w.val, w.property, hw⟩)
+          else toLex (Sum.inr ⟨w.val, w.property, lt_of_not_ge hw⟩)
+        invFun := fun s ↦ match ofLex s with
+          | Sum.inl w => ⟨w.val, w.property.1⟩
+          | Sum.inr w => ⟨w.val, w.property.1⟩
+        left_inv := fun w ↦ by by_cases hw : w.val ≤ y <;> simp [hw]
         right_inv := fun s ↦ by
           induction s using Lex.rec with | h s =>
           rcases s with ⟨w, _, hw2⟩ | ⟨w, _, hw2⟩ <;> simp [hw2, not_le_of_gt]
         map_rel_iff' := fun {w₁ w₂} ↦ by
-          by_cases h₁ : w₁.1 ≤ y <;> by_cases h₂ : w₂.1 ≤ y
+          by_cases h₁ : w₁.val ≤ y <;> by_cases h₂ : w₂.val ≤ y
           · simp [h₁, h₂, Subtype.mk_le_mk]
           · simp only [Equiv.coe_fn_mk, h₁, ↓reduceDIte, h₂, Sum.Lex.inl_le_inr, true_iff]
             exact h₁.trans (lt_of_not_ge h₂).le
@@ -980,8 +983,8 @@ when the closed interval `Set.uIcc x y` lies in `IsHausdorffVD`. -/
     iseqv :=
       ⟨fun x ↦ by
           have hsub : Subsingleton ↥(Set.uIcc x x) := ⟨fun a b ↦ Subtype.ext
-            ((by simpa [Set.uIcc_self] using a.2 : a.1 = x).trans
-              (by simpa [Set.uIcc_self] using b.2 : b.1 = x).symm)⟩
+            ((by simpa [Set.uIcc_self] using a.property : a.val = x).trans
+              (by simpa [Set.uIcc_self] using b.property : b.val = x).symm)⟩
           exact isHausdorffVD_of_subsingleton _,
         fun {x y} h ↦ by rwa [Set.uIcc_comm],
         fun hxy hyz ↦ htrans hxy hyz⟩
@@ -1021,7 +1024,7 @@ private lemma isHausdorffVD_of_forall_Icc_isHausdorffVD {M : Type u} [LinearOrde
   have hfib_vd : ∀ i : κ.ToType, IsHausdorffVD (g.fiber i) := fun i ↦ by
     refine isHausdorffVD_of_orderEmbedding (hIcc (f i)) ?_
     refine OrderEmbedding.ofStrictMono
-      (fun x ↦ ⟨x.1, hm₀ x.1, (hg_le x.1).trans_eq (congrArg f x.2)⟩) fun _ _ h ↦ h
+      (fun x ↦ ⟨x.val, hm₀ x.val, (hg_le x.val).trans_eq (congrArg f x.property)⟩) fun _ _ h ↦ h
   rw [isHausdorffVD_def, g.fiberSigmaOrderIso.type_congr, ← OrderType.sum_type]
   exact hausdorffVD_sum_ordinal fun i ↦ hfib_vd i
 
@@ -1029,34 +1032,36 @@ private lemma isHausdorffVD_of_forall_Icc_isHausdorffVD {M : Type u} [LinearOrde
 theorem isHausdorffVD_classOf_vdCondensation (L : Type u) [LinearOrder L] (x₀ : L) :
     IsHausdorffVD ↥((vdCondensation L).classOf x₀) := by
   let C := (vdCondensation L).classOf x₀
-  let C_lt := {y : ↥C // y.1 < x₀}
-  let C_ge := {y : ↥C // x₀ ≤ y.1}
-  let C_le := {y : ↥C // y.1 ≤ x₀}
+  let C_lt := {y : ↥C // y.val < x₀}
+  let C_ge := {y : ↥C // x₀ ≤ y.val}
+  let C_le := {y : ↥C // y.val ≤ x₀}
   let xC : ↥C := ⟨x₀, (vdCondensation L).mem_classOf_self x₀⟩
   have hiso : ↥C ≃o C_lt ⊕ₗ C_ge := splitLtGeOrderIso xC
   have hC_ge : IsHausdorffVD C_ge := by
     let m₀ : C_ge := ⟨xC, le_rfl⟩
-    refine isHausdorffVD_of_forall_Icc_isHausdorffVD m₀ (fun y ↦ y.2) fun y ↦ ?_
-    have hy : IsHausdorffVD ↥(Set.Icc x₀ y.1.1) := by
-      rw [← Set.uIcc_of_le y.2]; exact vdCondensation_rel_iff.mp y.1.2
+    refine isHausdorffVD_of_forall_Icc_isHausdorffVD m₀ (fun y ↦ y.property) fun y ↦ ?_
+    have hy : IsHausdorffVD ↥(Set.Icc x₀ y.val.val) := by
+      rw [← Set.uIcc_of_le y.property]; exact vdCondensation_rel_iff.mp y.val.property
     exact isHausdorffVD_of_orderEmbedding hy
-      (OrderEmbedding.ofStrictMono (fun z ↦ ⟨z.1.1.1, z.2.1, z.2.2⟩) fun _ _ h ↦ h)
+      (OrderEmbedding.ofStrictMono
+          (fun z ↦ ⟨z.val.val.val, z.property.1, z.property.2⟩) fun _ _ h ↦ h)
   have hC_le_dual : IsHausdorffVD C_leᵒᵈ := by
     let m₀ : C_leᵒᵈ := OrderDual.toDual ⟨xC, le_rfl⟩
-    refine isHausdorffVD_of_forall_Icc_isHausdorffVD m₀ (fun y ↦ (OrderDual.ofDual y).2) fun y ↦ ?_
-    let y₀ : L := (OrderDual.ofDual y).1.1
-    have hy₀ : y₀ ≤ x₀ := (OrderDual.ofDual y).2
+    refine isHausdorffVD_of_forall_Icc_isHausdorffVD m₀ (fun y ↦
+        (OrderDual.ofDual y).property) fun y ↦ ?_
+    let y₀ : L := (OrderDual.ofDual y).val.val
+    have hy₀ : y₀ ≤ x₀ := (OrderDual.ofDual y).property
     have hy : IsHausdorffVD ↥(Set.Icc y₀ x₀) := by
       rw [← Set.uIcc_of_le hy₀, Set.uIcc_comm]
-      exact vdCondensation_rel_iff.mp (OrderDual.ofDual y).1.2
+      exact vdCondensation_rel_iff.mp (OrderDual.ofDual y).val.property
     exact isHausdorffVD_of_orderEmbedding ((isHausdorffVD_dual_iff _).mpr hy)
       (OrderEmbedding.ofStrictMono
-        (fun z ↦ OrderDual.toDual ⟨(OrderDual.ofDual z.1).1.1, z.2.2, z.2.1⟩)
+        (fun z ↦ OrderDual.toDual ⟨(OrderDual.ofDual z.val).val.val, z.property.2, z.property.1⟩)
         fun _ _ h ↦ h)
   have hC_le : IsHausdorffVD C_le := (isHausdorffVD_dual_iff C_le).mp hC_le_dual
   have hC_lt : IsHausdorffVD C_lt :=
     isHausdorffVD_of_orderEmbedding hC_le
-      (OrderEmbedding.ofStrictMono (fun y ↦ ⟨y.1, y.2.le⟩) fun _ _ h ↦ h)
+      (OrderEmbedding.ofStrictMono (fun y ↦ ⟨y.val, y.property.le⟩) fun _ _ h ↦ h)
   exact (isHausdorffVD_of_orderIso hiso).mpr (isHausdorffVD_sumLex hC_lt hC_ge)
 
 /-- The `vdCondensation L` quotient linear order is densely ordered. -/
@@ -1070,26 +1075,26 @@ theorem vdCondensation_quotient_denselyOrdered (L : Type u) [LinearOrder L] :
   let C₂ := (vdCondensation L).classOf y
   have hC₁ := isHausdorffVD_classOf_vdCondensation L x
   have hC₂ := isHausdorffVD_classOf_vdCondensation L y
-  have hmem : ∀ z : ↥(Set.Icc x y), z.1 ∈ C₁ ∨ z.1 ∈ C₂ := fun z ↦ by
-    have hxz : (vdCondensation L).mk x ≤ (vdCondensation L).mk z.1 :=
-      (vdCondensation L).mk_le_mk_iff.mpr (Or.inl z.2.1)
-    have hzy : (vdCondensation L).mk z.1 ≤ (vdCondensation L).mk y :=
-      (vdCondensation L).mk_le_mk_iff.mpr (Or.inl z.2.2)
+  have hmem : ∀ z : ↥(Set.Icc x y), z.val ∈ C₁ ∨ z.val ∈ C₂ := fun z ↦ by
+    have hxz : (vdCondensation L).mk x ≤ (vdCondensation L).mk z.val :=
+      (vdCondensation L).mk_le_mk_iff.mpr (Or.inl z.property.1)
+    have hzy : (vdCondensation L).mk z.val ≤ (vdCondensation L).mk y :=
+      (vdCondensation L).mk_le_mk_iff.mpr (Or.inl z.property.2)
     rcases eq_or_lt_of_le hxz with heq | hltz
     · exact Or.inl ((vdCondensation L).mem_classOf_iff.mpr
         ((vdCondensation L).mk_eq_mk_iff.mp heq))
     · exact Or.inr ((vdCondensation L).mem_classOf_iff.mpr
         ((vdCondensation L).mk_eq_mk_iff.mp (le_antisymm hzy (hno _ hltz)).symm))
   let φ : ↥(Set.Icc x y) → ↥C₁ ⊕ₗ ↥C₂ := fun z ↦
-    if hz : z.1 ∈ C₁ then toLex (Sum.inl ⟨z.1, hz⟩)
-    else toLex (Sum.inr ⟨z.1, (hmem z).resolve_left hz⟩)
+    if hz : z.val ∈ C₁ then toLex (Sum.inl ⟨z.val, hz⟩)
+    else toLex (Sum.inr ⟨z.val, (hmem z).resolve_left hz⟩)
   have hφ : StrictMono φ := fun z₁ z₂ hltz ↦ by
-    by_cases h₁ : z₁.1 ∈ C₁ <;> by_cases h₂ : z₂.1 ∈ C₁
+    by_cases h₁ : z₁.val ∈ C₁ <;> by_cases h₂ : z₂.val ∈ C₁
     · simp only [φ, h₁, h₂, ↓reduceDIte, Sum.Lex.inl_lt_inl_iff, Subtype.mk_lt_mk]; exact hltz
     · simp only [φ, h₁, h₂, ↓reduceDIte, Sum.Lex.inl_lt_inr]
     · exfalso
-      have hz₁y : z₁.1 ∈ C₂ := (hmem z₁).resolve_left h₁
-      have hord : z₂.1 < z₁.1 :=
+      have hz₁y : z₁.val ∈ C₂ := (hmem z₁).resolve_left h₁
+      have hord : z₂.val < z₁.val :=
         (vdCondensation L).lt_of_mem_classOf_of_lt_of_not_rel hxy hn h₂ hz₁y
       exact lt_asymm hltz hord
     · simp only [φ, h₁, h₂, ↓reduceDIte, Sum.Lex.inr_lt_inr_iff, Subtype.mk_lt_mk]; exact hltz

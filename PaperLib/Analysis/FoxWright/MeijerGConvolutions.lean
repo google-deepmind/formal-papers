@@ -42,6 +42,12 @@ $G$-functions $G_{1,3}^{3,1}$ and $G_{2,4}^{3,2}$:
   `Real.antitoneOn_sectorialMeijerG_two_four_three_two`,
   `Real.tendsto_sectorialMeijerG_two_four_three_two_nhdsGT_zero`,
     `Real.sectorialMeijerG_two_four_three_two_le`.
+
+## References
+
+* Long Kong, Steven Kisseleff, Symeon Chatzinotas, Björn Ottersten, Melike Erol-Kantarci,
+  *Effective Rate of RIS-aided Networks with Location and Phase Estimation Uncertainty*,
+  arXiv:2112.08985 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -1,15 +1,16 @@
 module
 
 public import PaperLib.Analysis.Fredholm.CalkinAlgebra
-public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 
 import PaperLib.Topology.FixedPoint.FanGlicksberg
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import Mathlib.Topology.PartitionOfUnity
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
+import TauCeti.Analysis.Normed.Operator.Compact.WeakSpace
 
 /-!
 # Scott Brown's Theorem on Essential Norms and Commutative Operator Algebras
@@ -17,17 +18,13 @@ import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
 This module proves Scott Brown's essential-norm functional-representation theorem for commutative
 unital algebras of bounded linear operators on an infinite-dimensional complex Hilbert space `H`
 via Lomonosov's compact-perturbation fixed-point method (Tychonoff's fixed-point theorem in the
-weak topology on a norm ball together with finite-rank weak-to-norm continuity of compact
-operators), under standard Lean axioms.
+weak topology on a norm ball together with weak-to-norm continuity of compact operators on bounded
+sets), under standard Lean axioms.
 
 ## Main declarations
 
-* `ContinuousLinearMap.surjective_inclusionInDoubleDual_hilbert`: every Hilbert space over `ℝ` or
-  `ℂ` is reflexive (`NormedSpace.inclusionInDoubleDual` is surjective via Fréchet–Riesz duality).
 * `ContinuousLinearMap.continuous_comp_toWeakSpace_symm_of_finiteDimensional`: every bounded linear
   operator of finite-dimensional range is weakly-to-norm continuous.
-* `IsCompactOperator.continuousOn_toWeakSpace_closedBall`: every compact operator from a normed
-  space into an inner product space is weakly-to-norm continuous on every closed ball.
 * `ContinuousLinearMap.exists_ne_zero_norm_inner_le_essentialNorm_of_commute`: **Scott Brown's
   theorem**. If `H` is an infinite-dimensional complex Hilbert space and `ℛ` is a commutative
   unital subalgebra of `H →L[ℂ] H`, then there exist nonzero vectors `x, y : H` such that
@@ -36,6 +33,11 @@ operators), under standard Lean axioms.
   `ContinuousLinearMap.witness_scottBrown_finiteDim_counterexample`, and
   `ContinuousLinearMap.witness_scottBrown_nonCommutative_counterexample`: positive witness on
   `lp (fun _ : ℕ ↦ ℂ) 2` and sharpness witnesses for infinite-dimensionality and commutativity.
+
+## References
+
+* Rafa Espínola, Miguel Lacruz, *Applications of fixed point theorems in the theory of invariant
+  subspaces*, arXiv:1210.5557 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -44,30 +46,6 @@ open Filter Metric Set Topology
 open scoped ComplexConjugate InnerProductSpace ENNReal NNReal
 
 namespace ContinuousLinearMap
-
-section HilbertReflexive
-
-/-- Every Hilbert space over `ℝ` or `ℂ` is reflexive: the canonical embedding into the double dual
-is surjective via Fréchet–Riesz duality (`InnerProductSpace.toDual`). -/
-theorem surjective_inclusionInDoubleDual_hilbert {𝕜 H : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] :
-    Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 H) := by
-  intro Φ
-  let D := InnerProductSpace.toDual 𝕜 H
-  let ψ : StrongDual 𝕜 H :=
-    { toFun := fun y ↦ starRingEnd 𝕜 (Φ (D y))
-      map_add' := fun y₁ y₂ ↦ by simp only [map_add]
-      map_smul' := fun c y ↦ by
-        simp only [LinearIsometryEquiv.map_smulₛₗ, ContinuousLinearMap.map_smul,
-          smul_eq_mul, map_mul, RingHom.id_apply, starRingEnd_self_apply]
-      cont := RCLike.conjCLE.continuous.comp (Φ.continuous.comp D.continuous) }
-  refine ⟨D.symm ψ, ContinuousLinearMap.ext fun f ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := D.surjective f
-  rw [NormedSpace.dual_def, InnerProductSpace.toDual_apply_apply, ← inner_conj_symm,
-    InnerProductSpace.toDual_symm_apply]
-  exact starRingEnd_self_apply (Φ (D y))
-
-end HilbertReflexive
 
 section WeakContinuity
 
@@ -94,91 +72,12 @@ theorem continuous_comp_toWeakSpace_symm_of_finiteDimensional {𝕜 E F : Type*}
     exact hsum _
   rw [heq]
   refine continuous_finsetSum Finset.univ fun i _ ↦ ?_
-  have heval : Continuous fun w : WeakSpace 𝕜 E ↦ f i ((toWeakSpace 𝕜 E).symm w) :=
-    WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip (f i)
+  have heval : Continuous fun w : WeakSpace 𝕜 E ↦ f i ((toWeakSpace 𝕜 E).symm w) := by
+    simpa only [WeakSpace.pairing_apply_apply] using
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) (f i)
   exact heval.smul continuous_const
 
 end WeakContinuity
-
-end ContinuousLinearMap
-
-namespace IsCompactOperator
-
-/-- A compact operator from a seminormed space into an inner product space is weakly-to-norm
-continuous on the image of every closed ball in `WeakSpace`. -/
-theorem continuousOn_toWeakSpace_closedBall {𝕜 E H : Type*} [RCLike 𝕜]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-    {K : E →L[𝕜] H} (hK : IsCompactOperator K) (x₀ : E) (r : ℝ) :
-    ContinuousOn (fun w : WeakSpace 𝕜 E ↦ K ((toWeakSpace 𝕜 E).symm w))
-      (toWeakSpace 𝕜 E '' Metric.closedBall x₀ r) := by
-  let Bw : Set (WeakSpace 𝕜 E) := toWeakSpace 𝕜 E '' Metric.closedBall x₀ r
-  rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
-  rintro ⟨w₀, hw₀⟩
-  rw [ContinuousAt, Metric.tendsto_nhds]
-  intro ε hε
-  obtain ⟨y₀, hy₀, rfl⟩ := hw₀
-  let M : ℝ := ‖x₀‖ + max r 0 + 1
-  have hM_pos : 0 < M := by positivity
-  have hbound : ∀ y ∈ Metric.closedBall x₀ r, ‖y‖ ≤ M := by
-    intro y hy
-    have hdy : ‖y - x₀‖ ≤ r := by simpa [Metric.mem_closedBall, dist_eq_norm] using hy
-    calc ‖y‖ = ‖(y - x₀) + x₀‖ := by rw [sub_add_cancel]
-      _ ≤ ‖y - x₀‖ + ‖x₀‖ := norm_add_le _ _
-      _ ≤ r + ‖x₀‖ := by gcongr
-      _ ≤ max r 0 + ‖x₀‖ := by gcongr; exact le_max_left _ _
-      _ ≤ M := by simp [M]; linarith
-  have htend : ∃ R : ℕ → E →L[𝕜] H, (∀ n, (R n).rank ≤ n) ∧ Tendsto R atTop (𝓝 K) :=
-    ContinuousLinearMap.tendsto_singularValue_nhds_zero_iff.mp hK.tendsto_singularValue
-  obtain ⟨Rseq, hR_rank, hR_lim⟩ := htend
-  have hδ : 0 < ε / (4 * M) := by positivity
-  obtain ⟨n, hn⟩ := (Metric.tendsto_atTop.mp hR_lim) (ε / (4 * M)) hδ
-  let R := Rseq n
-  have hR_dist : ‖K - R‖ < ε / (4 * M) := by
-    have h := hn n le_rfl
-    rwa [dist_comm, dist_eq_norm] at h
-  have hfin : FiniteDimensional 𝕜 (LinearMap.range R.toLinearMap) :=
-    Module.rank_lt_aleph0_iff.mp ((hR_rank n).trans_lt Cardinal.natCast_lt_aleph0)
-  have hR_cont : Continuous fun w : WeakSpace 𝕜 E ↦ R ((toWeakSpace 𝕜 E).symm w) :=
-    ContinuousLinearMap.continuous_comp_toWeakSpace_symm_of_finiteDimensional hfin
-  let U : Set Bw := {w : Bw | ‖R ((toWeakSpace 𝕜 E).symm w.1) - R y₀‖ < ε / 2}
-  have hU_open : IsOpen U := isOpen_lt
-    ((hR_cont.comp continuous_subtype_val).sub continuous_const).norm continuous_const
-  have hU_mem : (⟨toWeakSpace 𝕜 E y₀, y₀, hy₀, rfl⟩ : Bw) ∈ U := by
-    simp [U, hε]
-  filter_upwards [hU_open.mem_nhds hU_mem] with w hwU
-  obtain ⟨y, hy, hy_eq⟩ := w.2
-  have hy_coe : (toWeakSpace 𝕜 E).symm w.1 = y := by
-    rw [← hy_eq]
-    exact (toWeakSpace 𝕜 E).symm_apply_apply y
-  have h1 : ‖(K - R) y‖ ≤ ε / 4 := by
-    calc ‖(K - R) y‖ ≤ ‖K - R‖ * ‖y‖ := (K - R).le_opNorm y
-      _ ≤ (ε / (4 * M)) * M := mul_le_mul hR_dist.le (hbound y hy) (norm_nonneg y) hδ.le
-      _ = ε / 4 := by field_simp
-  have h2 : ‖(K - R) y₀‖ ≤ ε / 4 := by
-    calc ‖(K - R) y₀‖ ≤ ‖K - R‖ * ‖y₀‖ := (K - R).le_opNorm y₀
-      _ ≤ (ε / (4 * M)) * M := mul_le_mul hR_dist.le (hbound y₀ hy₀) (norm_nonneg y₀) hδ.le
-      _ = ε / 4 := by field_simp
-  have h3 : ‖R y - R y₀‖ < ε / 2 := by
-    change ‖R ((toWeakSpace 𝕜 E).symm w.1) - R y₀‖ < ε / 2 at hwU
-    rwa [hy_coe] at hwU
-  rw [dist_eq_norm]
-  calc ‖K ((toWeakSpace 𝕜 E).symm w.1) - K y₀‖
-      = ‖(K - R) y - (K - R) y₀ + (R y - R y₀)‖ := by
-        rw [hy_coe]
-        congr 1
-        change K y - K y₀ = (K y - R y) - (K y₀ - R y₀) + (R y - R y₀)
-        abel
-    _ ≤ ‖(K - R) y - (K - R) y₀‖ + ‖R y - R y₀‖ := norm_add_le _ _
-    _ ≤ (‖(K - R) y‖ + ‖(K - R) y₀‖) + ‖R y - R y₀‖ := by
-        gcongr
-        exact norm_sub_le _ _
-    _ < (ε / 4 + ε / 4) + ε / 2 := by linarith
-    _ = ε := by ring
-
-end IsCompactOperator
-
-namespace ContinuousLinearMap
 
 section ScottBrown
 
@@ -360,7 +259,7 @@ theorem exists_ne_zero_norm_inner_le_essentialNorm_of_commute {H : Type*}
     have hBw_ne : Bw.Nonempty := ⟨toWeakSpace ℂ H x₀, x₀, hx₀B, rfl⟩
     have hBw_cpt : IsCompact Bw :=
       TauCeti.isCompact_toWeakSpace_closedBall
-        (surjective_inclusionInDoubleDual_hilbert (𝕜 := ℂ) (H := H)) x₀ 1
+        (TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace (𝕜 := ℂ) (F := H)) x₀ 1
     let : NormedSpace ℝ H := .restrictScalars ℝ ℂ H
     let : IsScalarTower ℝ ℂ H := .of_algebraMap_smul fun _ _ ↦ rfl
     have hBw_conv : Convex ℝ Bw :=
@@ -369,60 +268,60 @@ theorem exists_ne_zero_norm_inner_le_essentialNorm_of_commute {H : Type*}
     -- neighborhood of `y` inside `B` into `B`.
     have hstep (y : B) : ∃ (R K : H →L[ℂ] H) (U : Set Bw),
         R ∈ ℛ ∧ R.essentialNorm ≤ (1 / 16 : ℝ) ∧ IsCompactOperator K ∧ ‖R - K‖ < (1 / 8 : ℝ) ∧
-        IsOpen U ∧ (⟨toWeakSpace ℂ H y.1, y.1, y.2, rfl⟩ : Bw) ∈ U ∧
-        ∀ w ∈ U, ‖R ((toWeakSpace ℂ H).symm w.1) - x₀‖ < 1 := by
-      have hdy := hnd y.1 (hB_ne y.1 y.2)
+        IsOpen U ∧ (⟨toWeakSpace ℂ H y.val, y.val, y.property, rfl⟩ : Bw) ∈ U ∧
+        ∀ w ∈ U, ‖R ((toWeakSpace ℂ H).symm w.val) - x₀‖ < 1 := by
+      have hdy := hnd y.val (hB_ne y.val y.property)
       obtain ⟨z, hz, R, hR_mem, hRe, rfl⟩ :=
         hdy.inter_open_nonempty (Metric.ball x₀ (1 / 2)) Metric.isOpen_ball
           ⟨x₀, Metric.mem_ball_self (by norm_num)⟩
       have hRe_lt : R.essentialNorm < (1 / 8 : ℝ) := lt_of_le_of_lt hRe (by norm_num)
       obtain ⟨K, hK_cpt, hRK_lt⟩ := essentialNorm_lt_iff.mp hRe_lt
-      have hK_cont : Continuous fun w : Bw ↦ K ((toWeakSpace ℂ H).symm w.1) :=
+      have hK_cont : Continuous fun w : Bw ↦ K ((toWeakSpace ℂ H).symm w.val) :=
         continuousOn_iff_continuous_domRestrict.mp
-          (hK_cpt.continuousOn_toWeakSpace_closedBall x₀ 1)
-      let U : Set Bw := {w : Bw | ‖K ((toWeakSpace ℂ H).symm w.1) - K y.1‖ < (1 / 4 : ℝ)}
+          (hK_cpt.continuousOn_comp_toWeakSpace_symm_of_isBounded Metric.isBounded_closedBall)
+      let U : Set Bw := {w : Bw | ‖K ((toWeakSpace ℂ H).symm w.val) - K y.val‖ < (1 / 4 : ℝ)}
       refine ⟨R, K, U, hR_mem, hRe, hK_cpt, hRK_lt,
         isOpen_lt (hK_cont.sub continuous_const).norm continuous_const,
         by simp [U], fun w hwU ↦ ?_⟩
-      obtain ⟨v, hv, hv_eq⟩ := w.2
-      have hv_coe : (toWeakSpace ℂ H).symm w.1 = v := by
+      obtain ⟨v, hv, hv_eq⟩ := w.property
+      have hv_coe : (toWeakSpace ℂ H).symm w.val = v := by
         rw [← hv_eq]
         exact (toWeakSpace ℂ H).symm_apply_apply v
-      have hKv : ‖K v - K y.1‖ < (1 / 4 : ℝ) := by
-        change ‖K ((toWeakSpace ℂ H).symm w.1) - K y.1‖ < (1 / 4 : ℝ) at hwU
+      have hKv : ‖K v - K y.val‖ < (1 / 4 : ℝ) := by
+        change ‖K ((toWeakSpace ℂ H).symm w.val) - K y.val‖ < (1 / 4 : ℝ) at hwU
         rwa [hv_coe] at hwU
-      have hRv_y : ‖R v - R y.1‖ < (1 / 2 : ℝ) := by
-        have hdiff : R v - R y.1 = (R - K) (v - y.1) + (K v - K y.1) := by
+      have hRv_y : ‖R v - R y.val‖ < (1 / 2 : ℝ) := by
+        have hdiff : R v - R y.val = (R - K) (v - y.val) + (K v - K y.val) := by
           simp only [sub_apply, map_sub]
           abel_nf
-        calc ‖R v - R y.1‖ = ‖(R - K) (v - y.1) + (K v - K y.1)‖ := by rw [hdiff]
-          _ ≤ ‖(R - K) (v - y.1)‖ + ‖K v - K y.1‖ := norm_add_le _ _
-          _ ≤ ‖R - K‖ * ‖v - y.1‖ + ‖K v - K y.1‖ := by
+        calc ‖R v - R y.val‖ = ‖(R - K) (v - y.val) + (K v - K y.val)‖ := by rw [hdiff]
+          _ ≤ ‖(R - K) (v - y.val)‖ + ‖K v - K y.val‖ := norm_add_le _ _
+          _ ≤ ‖R - K‖ * ‖v - y.val‖ + ‖K v - K y.val‖ := by
               gcongr
               exact (R - K).le_opNorm _
           _ < (1 / 8 : ℝ) * 2 + 1 / 4 := by
-              have hle1 : ‖R - K‖ * ‖v - y.1‖ ≤ ‖R - K‖ * 2 :=
-                mul_le_mul_of_nonneg_left (hB_dist v hv y.1 y.2) (norm_nonneg _)
+              have hle1 : ‖R - K‖ * ‖v - y.val‖ ≤ ‖R - K‖ * 2 :=
+                mul_le_mul_of_nonneg_left (hB_dist v hv y.val y.property) (norm_nonneg _)
               have hlt1 : ‖R - K‖ * 2 < (1 / 8 : ℝ) * 2 := by gcongr
               linarith
           _ = 1 / 2 := by norm_num
-      have hRy : ‖R y.1 - x₀‖ < (1 / 2 : ℝ) := by
+      have hRy : ‖R y.val - x₀‖ < (1 / 2 : ℝ) := by
         simpa [Metric.mem_ball, dist_eq_norm] using hz
       rw [hv_coe]
-      calc ‖R v - x₀‖ = ‖(R v - R y.1) + (R y.1 - x₀)‖ := by abel_nf
-        _ ≤ ‖R v - R y.1‖ + ‖R y.1 - x₀‖ := norm_add_le _ _
+      calc ‖R v - x₀‖ = ‖(R v - R y.val) + (R y.val - x₀)‖ := by abel_nf
+        _ ≤ ‖R v - R y.val‖ + ‖R y.val - x₀‖ := norm_add_le _ _
         _ < 1 / 2 + 1 / 2 := add_lt_add hRv_y hRy
         _ = 1 := by norm_num
     choose R_of K_of U_of hR_mem hR_ess _ _ hU_open hU_mem hU_ball using hstep
     have : CompactSpace Bw := isCompact_iff_compactSpace.mp hBw_cpt
     have hcover : (Set.univ : Set Bw) ⊆ ⋃ y : B, U_of y := by
       intro w _
-      obtain ⟨v, hv, hv_eq⟩ := w.2
+      obtain ⟨v, hv, hv_eq⟩ := w.property
       exact Set.mem_iUnion.mpr ⟨⟨v, hv⟩, by simpa [hv_eq] using hU_mem ⟨v, hv⟩⟩
     obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover U_of hU_open hcover
     let n : ℕ := s.card
     let e : s ≃ Fin n := s.equivFin
-    let x_vec : Fin n → B := fun j ↦ (e.symm j).1
+    let x_vec : Fin n → B := fun j ↦ (e.symm j).val
     let V_vec : Fin n → Set Bw := fun j ↦ U_of (x_vec j)
     have hV_open : ∀ j : Fin n, IsOpen (V_vec j) := fun j ↦ hU_open (x_vec j)
     have hV_cover : (Set.univ : Set Bw) ⊆ ⋃ j : Fin n, V_vec j := by
@@ -434,18 +333,18 @@ theorem exists_ne_zero_norm_inner_le_essentialNorm_of_commute {H : Type*}
       exists_continuous_sum_one_of_isOpen_isCompact hV_open isCompact_univ hV_cover
     have : ContinuousSMul ℝ (WeakSpace ℂ H) := IsScalarTower.continuousSMul ℂ
     let Φ_sub : Bw → WeakSpace ℂ H := fun w ↦
-      ∑ j : Fin n, (f j w : ℝ) • WeakSpace.map (R_of (x_vec j)) w.1
+      ∑ j : Fin n, (f j w : ℝ) • WeakSpace.map (R_of (x_vec j)) w.val
     have hΦ_sub_cont : Continuous Φ_sub :=
       continuous_finsetSum Finset.univ fun j _ ↦
         (f j).continuous.smul ((WeakSpace.map (R_of (x_vec j))).continuous.comp
-          continuous_subtype_val)
+          continuous_subtypeVal)
     let Φ : WeakSpace ℂ H → WeakSpace ℂ H := fun w ↦
       if hw : w ∈ Bw then Φ_sub ⟨w, hw⟩ else 0
     have hΦ_cont : ContinuousOn Φ Bw := by
       rw [continuousOn_iff_continuous_domRestrict]
       have hrestrict : Bw.domRestrict Φ = Φ_sub := by
         funext w
-        exact dite_eq_left w.2
+        exact dite_eq_left w.property
       rwa [hrestrict]
     have hΦ_maps : Set.MapsTo Φ Bw Bw := by
       intro w hw
@@ -615,7 +514,7 @@ theorem witness_scottBrown_lp2 :
     have h1 := congrArg (fun S : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 ↦
       S (lp.single 2 1 1) 1) ha
     simp only [T, lp.diagonalCLM_single, lp.single_apply_self, mul_one,
-      smul_apply, id_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at h0 h1
+      smul_apply, id_apply, smul_eq_mul] at h0 h1
     rw [lp.ofAntitone_apply] at h0 h1
     change (((2⁻¹ : ℝ) ^ 0 : ℝ) : ℂ) = a at h0
     change (((2⁻¹ : ℝ) ^ 1 : ℝ) : ℂ) = a at h1
@@ -770,7 +669,7 @@ theorem witness_scottBrown_nonCommutative_counterexample :
       rw [hR1, map_zero]
     have h0 := congrArg (fun v : H ↦ v 1) hRS
     rw [hRS_eq, hSR_eq] at h0
-    simp [e₁] at h0
+    simp [H, e₁] at h0
   · rintro ⟨x, y, hx, hy, hbound⟩
     let f : StrongDual ℂ H := InnerProductSpace.toDualMap ℂ H x
     let R : H →L[ℂ] H := f.smulRight y

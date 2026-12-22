@@ -309,8 +309,8 @@ theorem nonempty_algHom_centralDivisionRing_iff
     let eLS : L ≃ₐ[K] S := AlgEquiv.ofInjective f hf_inj
     have hS_comm : IsMulCommutative S :=
       ⟨⟨fun a b ↦ Subtype.ext <| by
-        obtain ⟨x, hx⟩ := a.2
-        obtain ⟨y, hy⟩ := b.2
+        obtain ⟨x, hx⟩ := a.property
+        obtain ⟨y, hy⟩ := b.property
         change (a : D) * (b : D) = (b : D) * (a : D)
         rw [← hx, ← hy, ← map_mul, mul_comm, map_mul]⟩⟩
     let _ := hS_comm
@@ -435,19 +435,19 @@ theorem nonempty_algHom_centralDivisionRing_iff
           have hT : T₁ (T₂ (bV 0)) = (c₂ * c₁) • bV 0 := by
             rw [hv T₂, map_smul, hv T₁, smul_smul]
           change (bV.repr (T₁ (T₂ (bV 0))) 0).unop = c₁.unop * c₂.unop
-          rw [hT, map_smul, bV.repr_self, Finsupp.smul_apply,
+          rw [hT, map_smul, bV.repr_self, smul_apply,
             Finsupp.single_eq_same, smul_eq_mul, mul_one, MulOpposite.unop_mul]
         map_zero' := by
           change (bV.repr (0 : V) 0).unop = 0
           have h0 : bV.repr (0 : V) = 0 := LinearEquiv.map_zero bV.repr
-          rw [h0, Finsupp.zero_apply, MulOpposite.unop_zero]
+          rw [h0, zero_apply, MulOpposite.unop_zero]
         map_add' := fun T₁ T₂ ↦ by
           change (bV.repr (T₁ (bV 0) + T₂ (bV 0)) 0).unop =
             (bV.repr (T₁ (bV 0)) 0).unop + (bV.repr (T₂ (bV 0)) 0).unop
-          rw [map_add, Finsupp.add_apply, MulOpposite.unop_add]
+          rw [map_add, add_apply, MulOpposite.unop_add]
         commutes' := fun k ↦ by
           change (bV.repr (k • bV 0) 0).unop = algebraMap K D k
-          rw [← hsmulK k (bV 0), map_smul, bV.repr_self, Finsupp.smul_apply,
+          rw [← hsmulK k (bV 0), map_smul, bV.repr_self, smul_apply,
             Finsupp.single_eq_same, smul_eq_mul, mul_one]
           rfl }
     exact ⟨endToD.comp lToEnd⟩

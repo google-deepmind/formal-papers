@@ -49,6 +49,11 @@ nontrivial on the self-dual Kähler $2$-form in `ℝ⁴`.
 * `Orientation.exists_mem_calibrationPointedCone_four`,
   `Orientation.calibrationPointedCone_half_eq_bot_four`:
   four-dimensional active calibration and subcritical collapse witnesses.
+
+## References
+
+* Ryohei Chihara, *Proximal algorithm and calibrated cycles*, arXiv:2312.11304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

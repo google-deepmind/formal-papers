@@ -78,6 +78,8 @@ following Fritz (2020) and Fritz–Gonda–Perrone–Rischel (2023) under standa
   doi:10.1007/978-3-030-61871-1.
 * Steve Awodey, *Category Theory*, Oxford Logic Guides, Oxford University Press, 2006,
   doi:10.1093/acprof:oso/9780198568612.001.0001.
+* Nathaniel Virgo, *Unifilar Machines and the Adjoint Structure of Bayesian Filtering*,
+  arXiv:2305.02826 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

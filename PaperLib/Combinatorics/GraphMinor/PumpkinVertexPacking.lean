@@ -69,21 +69,21 @@ theorem Connected.subset_left_or_subset_right_of_no_edges {G : SimpleGraph V} {A
     (hconn : (G.induce A).Connected) (hsub : A ⊆ U₁ ∪ U₂) (hdisj : Disjoint U₁ U₂)
     (hno : ∀ x ∈ U₁, ∀ y ∈ U₂, ¬ G.Adj x y) : A ⊆ U₁ ∨ A ⊆ U₂ := by
   obtain ⟨⟨a₀, ha₀⟩⟩ := hconn.nonempty
-  have hstay : ∀ {x y : A}, (G.induce A).Walk x y → (x.1 ∈ U₁ ↔ y.1 ∈ U₁) := by
+  have hstay : ∀ {x y : A}, (G.induce A).Walk x y → (x.val ∈ U₁ ↔ y.val ∈ U₁) := by
     intro x y p
     induction p with
     | nil => exact Iff.rfl
     | @cons u v _ hadj _ ih =>
-      have huv : u.1 ∈ U₁ ↔ v.1 ∈ U₁ := by
+      have huv : u.val ∈ U₁ ↔ v.val ∈ U₁ := by
         constructor
         · intro hu₁
-          rcases hsub v.2 with hv₁ | hv₂
+          rcases hsub v.property with hv₁ | hv₂
           · exact hv₁
-          · exact (hno u.1 hu₁ v.1 hv₂ hadj).elim
+          · exact (hno u.val hu₁ v.val hv₂ hadj).elim
         · intro hv₁
-          rcases hsub u.2 with hu₁ | hu₂
+          rcases hsub u.property with hu₁ | hu₂
           · exact hu₁
-          · exact (hno v.1 hv₁ u.1 hu₂ hadj.symm).elim
+          · exact (hno v.val hv₁ u.val hu₂ hadj.symm).elim
       exact huv.trans ih
   rcases hsub ha₀ with ha₀₁ | ha₀₂
   · left; intro x hx
@@ -245,8 +245,8 @@ theorem pumpkinVertexPack_induce_mono [Finite V] (G : SimpleGraph V) {S₁ S₂ 
     (G.induce S₁).pumpkinVertexPack r ≤ (G.induce S₂).pumpkinVertexPack r := by
   rw [le_pumpkinVertexPack_iff]
   obtain ⟨A, B, hM, hdisj⟩ := (G.induce S₁).isVertexPumpkinPacking_pumpkinVertexPack r
-  have hsubA : ∀ i, Subtype.val '' A i ⊆ S₂ := fun i _ ⟨x, _, hx⟩ ↦ hx ▸ hS x.2
-  have hsubB : ∀ i, Subtype.val '' B i ⊆ S₂ := fun i _ ⟨x, _, hx⟩ ↦ hx ▸ hS x.2
+  have hsubA : ∀ i, Subtype.val '' A i ⊆ S₂ := fun i _ ⟨x, _, hx⟩ ↦ hx ▸ hS x.property
+  have hsubB : ∀ i, Subtype.val '' B i ⊆ S₂ := fun i _ ⟨x, _, hx⟩ ↦ hx ▸ hS x.property
   refine ⟨fun i ↦ Subtype.val ⁻¹' (Subtype.val '' A i),
     fun i ↦ Subtype.val ⁻¹' (Subtype.val '' B i),
     fun i ↦ ((hM i).map_induce).comap_induce (hsubA i) (hsubB i), fun i j hij ↦ ?_⟩
@@ -285,15 +285,15 @@ theorem pumpkinVertexPack_induce_add_le_union [Finite V] (G : SimpleGraph V) {S�
   have hsubA : ∀ i, A i ⊆ S₁ ∪ S₂ := fun i ↦
     Fin.addCases
       (fun i₁ ↦ by
-        simp only [A, Fin.append_left]; rintro _ ⟨x, _, rfl⟩; exact Or.inl x.2)
+        simp only [A, Fin.append_left]; rintro _ ⟨x, _, rfl⟩; exact Or.inl x.property)
       (fun i₂ ↦ by
-        simp only [A, Fin.append_right]; rintro _ ⟨x, _, rfl⟩; exact Or.inr x.2) i
+        simp only [A, Fin.append_right]; rintro _ ⟨x, _, rfl⟩; exact Or.inr x.property) i
   have hsubB : ∀ i, B i ⊆ S₁ ∪ S₂ := fun i ↦
     Fin.addCases
       (fun i₁ ↦ by
-        simp only [B, Fin.append_left]; rintro _ ⟨x, _, rfl⟩; exact Or.inl x.2)
+        simp only [B, Fin.append_left]; rintro _ ⟨x, _, rfl⟩; exact Or.inl x.property)
       (fun i₂ ↦ by
-        simp only [B, Fin.append_right]; rintro _ ⟨x, _, rfl⟩; exact Or.inr x.2) i
+        simp only [B, Fin.append_right]; rintro _ ⟨x, _, rfl⟩; exact Or.inr x.property) i
   have hM : ∀ i, G.IsVertexPumpkinModel r (A i) (B i) := fun i ↦
     Fin.addCases (fun i₁ ↦ by simpa [A, B, Fin.append_left] using (hM₁ i₁).map_induce)
       (fun i₂ ↦ by simpa [A, B, Fin.append_right] using (hM₂ i₂).map_induce) i
@@ -305,10 +305,11 @@ theorem pumpkinVertexPack_induce_add_le_union [Finite V] (G : SimpleGraph V) {S�
       simpa [A, B, Fin.append_left, ← Set.image_union] using
         Set.disjoint_image_of_injective Subtype.val_injective (hD₁ hij')
     · simp only [A, B, Fin.append_left, Fin.append_right, ← Set.image_union]
-      exact hdisjS.mono (by rintro _ ⟨x, _, rfl⟩; exact x.2) (by rintro _ ⟨x, _, rfl⟩; exact x.2)
+      exact hdisjS.mono (by rintro _ ⟨x, _, rfl⟩; exact x.property)
+          (by rintro _ ⟨x, _, rfl⟩; exact x.property)
     · simp only [A, B, Fin.append_left, Fin.append_right, ← Set.image_union]
       exact hdisjS.symm.mono
-        (by rintro _ ⟨x, _, rfl⟩; exact x.2) (by rintro _ ⟨x, _, rfl⟩; exact x.2)
+        (by rintro _ ⟨x, _, rfl⟩; exact x.property) (by rintro _ ⟨x, _, rfl⟩; exact x.property)
     · have hij' : i₂ ≠ j₂ := fun h ↦ hij (congrArg (Fin.natAdd k₁) h)
       simpa [A, B, Fin.append_right, ← Set.image_union] using
         Set.disjoint_image_of_injective Subtype.val_injective (hD₂ hij')
@@ -333,7 +334,7 @@ theorem pumpkinVertexPack_induce_union_eq_add_of_no_edges [Finite V] (G : Simple
   let Bg := fun i ↦ Subtype.val '' B i
   have hsplit : ∀ i : Fin k, Ag i ∪ Bg i ⊆ S₁ ∨ Ag i ∪ Bg i ⊆ S₂ := fun i ↦
     ((hM i).map_induce.connected_union hr).subset_left_or_subset_right_of_no_edges
-      (by rintro _ (⟨x, _, rfl⟩ | ⟨x, _, rfl⟩) <;> exact x.2) hdisjS hno
+      (by rintro _ (⟨x, _, rfl⟩ | ⟨x, _, rfl⟩) <;> exact x.property) hdisjS hno
   let I₁ : Finset (Fin k) := Finset.univ.filter fun i ↦ Ag i ∪ Bg i ⊆ S₁
   let I₂ : Finset (Fin k) := Finset.univ.filter fun i ↦ ¬ Ag i ∪ Bg i ⊆ S₁
   have hcard : k = I₁.card + I₂.card := by
@@ -344,14 +345,14 @@ theorem pumpkinVertexPack_induce_union_eq_add_of_no_edges [Finite V] (G : Simple
       (∀ i ∈ I, Ag i ∪ Bg i ⊆ U) → (G.induce U).IsVertexPumpkinPacking r I.card := by
     intro U I hIU
     let e : Fin I.card ≃ I := (Finset.equivFin I).symm
-    refine ⟨fun j ↦ Subtype.val ⁻¹' Ag (e j).1, fun j ↦ Subtype.val ⁻¹' Bg (e j).1,
-      fun j ↦ ((hM (e j).1).map_induce).comap_induce
-        (Set.subset_union_left.trans (hIU _ (e j).2))
-        (Set.subset_union_right.trans (hIU _ (e j).2)), fun j₁ j₂ hj ↦ ?_⟩
+    refine ⟨fun j ↦ Subtype.val ⁻¹' Ag (e j).val, fun j ↦ Subtype.val ⁻¹' Bg (e j).val,
+      fun j ↦ ((hM (e j).val).map_induce).comap_induce
+        (Set.subset_union_left.trans (hIU _ (e j).property))
+        (Set.subset_union_right.trans (hIU _ (e j).property)), fun j₁ j₂ hj ↦ ?_⟩
     dsimp only
-    have hne : (e j₁).1 ≠ (e j₂).1 := fun h ↦ hj (e.injective (Subtype.ext h))
+    have hne : (e j₁).val ≠ (e j₂).val := fun h ↦ hj (e.injective (Subtype.ext h))
     rw [← Set.preimage_union, ← Set.preimage_union]
-    have hd : Disjoint (Ag (e j₁).1 ∪ Bg (e j₁).1) (Ag (e j₂).1 ∪ Bg (e j₂).1) := by
+    have hd : Disjoint (Ag (e j₁).val ∪ Bg (e j₁).val) (Ag (e j₂).val ∪ Bg (e j₂).val) := by
       simp only [Ag, Bg, ← Set.image_union]
       exact Set.disjoint_image_of_injective Subtype.val_injective (hD hne)
     exact hd.preimage _
@@ -387,18 +388,18 @@ theorem pumpkinVertexPack_induce_insert_le [Finite V] (G : SimpleGraph V) (v : V
   have hmiss : miss.card ≤ (G.induce S).pumpkinVertexPack r := by
     rw [le_pumpkinVertexPack_iff]
     let e : Fin miss.card ≃ miss := (Finset.equivFin miss).symm
-    have hsub : ∀ j : Fin miss.card, Ag (e j).1 ∪ Bg (e j).1 ⊆ S := by
+    have hsub : ∀ j : Fin miss.card, Ag (e j).val ∪ Bg (e j).val ⊆ S := by
       intro j x hx
-      have hne : x ≠ v := fun h ↦ (Finset.mem_filter.mp (e j).2).2 (h ▸ hx)
-      rcases hx with ⟨y, _, rfl⟩ | ⟨y, _, rfl⟩ <;> exact y.2.resolve_left hne
-    refine ⟨fun j ↦ Subtype.val ⁻¹' Ag (e j).1, fun j ↦ Subtype.val ⁻¹' Bg (e j).1,
-      fun j ↦ ((hM (e j).1).map_induce).comap_induce
+      have hne : x ≠ v := fun h ↦ (Finset.mem_filter.mp (e j).property).2 (h ▸ hx)
+      rcases hx with ⟨y, _, rfl⟩ | ⟨y, _, rfl⟩ <;> exact y.property.resolve_left hne
+    refine ⟨fun j ↦ Subtype.val ⁻¹' Ag (e j).val, fun j ↦ Subtype.val ⁻¹' Bg (e j).val,
+      fun j ↦ ((hM (e j).val).map_induce).comap_induce
         (Set.subset_union_left.trans (hsub j)) (Set.subset_union_right.trans (hsub j)),
       fun j₁ j₂ hj ↦ ?_⟩
     dsimp only
-    have hne : (e j₁).1 ≠ (e j₂).1 := fun h ↦ hj (e.injective (Subtype.ext h))
+    have hne : (e j₁).val ≠ (e j₂).val := fun h ↦ hj (e.injective (Subtype.ext h))
     rw [← Set.preimage_union, ← Set.preimage_union]
-    have hd : Disjoint (Ag (e j₁).1 ∪ Bg (e j₁).1) (Ag (e j₂).1 ∪ Bg (e j₂).1) := by
+    have hd : Disjoint (Ag (e j₁).val ∪ Bg (e j₁).val) (Ag (e j₂).val ∪ Bg (e j₂).val) := by
       simp only [Ag, Bg, ← Set.image_union]
       exact Set.disjoint_image_of_injective Subtype.val_injective (hD hne)
     exact hd.preimage _
@@ -541,10 +542,10 @@ theorem pumpkinVertexCover_le_add_of_separation [Finite V] (G : SimpleGraph V) {
         h₁ | h₂
       · obtain ⟨x, hxH, hxAB⟩ := hH₁ _ _ (hAB.comap_induce (Set.subset_union_left.trans h₁)
           (Set.subset_union_right.trans h₁))
-        exact ⟨x.1, Or.inl (Or.inl ⟨x, hxH, rfl⟩), hxAB⟩
+        exact ⟨x.val, Or.inl (Or.inl ⟨x, hxH, rfl⟩), hxAB⟩
       · obtain ⟨x, hxH, hxAB⟩ := hH₂ _ _ (hAB.comap_induce (Set.subset_union_left.trans h₂)
           (Set.subset_union_right.trans h₂))
-        exact ⟨x.1, Or.inl (Or.inr ⟨x, hxH, rfl⟩), hxAB⟩
+        exact ⟨x.val, Or.inl (Or.inr ⟨x, hxH, rfl⟩), hxAB⟩
   calc G.pumpkinVertexCover r ≤ H.ncard := hhit.pumpkinVertexCover_le
     _ ≤ ((Subtype.val '' H₁) ∪ (Subtype.val '' H₂)).ncard + S.ncard := Set.ncard_union_le _ _
     _ ≤ (Subtype.val '' H₁).ncard + (Subtype.val '' H₂).ncard + S.ncard :=

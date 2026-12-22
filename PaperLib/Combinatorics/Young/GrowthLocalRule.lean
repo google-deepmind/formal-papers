@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.Combinatorics.Young.LongestSubsequence
 public import TauCeti.Combinatorics.Young.Schensted.Shape
 public import TauCeti.Combinatorics.Young.VerticalStrip
@@ -9,7 +10,7 @@ public import TauCeti.Combinatorics.Young.VerticalStrip
 
 This module proves Schensted's longest strictly decreasing subsequence theorem for words over an
 arbitrary linear order and develops Fomin–Krattenthaler growth diagram local forward and backward
-rules on Young diagrams.
+rules on Young diagrams, together with their step-cover specialization to Fomin's local rules.
 
 ## Main declarations
 
@@ -18,6 +19,12 @@ rules on Young diagrams.
   `List.exists_sortedGE_sublist_length_iff_le_length_robinsonSchensted_fst`.
 * `YoungDiagram.growthCarry`, `YoungDiagram.growthForward`, `YoungDiagram.growthBackCarry`,
   `YoungDiagram.growthBackward`, `YoungDiagram.growthLocalEquiv`.
+* Step-cover specializations of `YoungDiagram.growthForward` and `YoungDiagram.growthBackward`.
+
+## References
+
+* Sherry H. F. Yan, *Ascent sequences and 3-nonnesting set partitions*, arXiv:1208.1915 (2012)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -382,7 +389,7 @@ theorem rowLen_le_min_growthCarry {ρ μ υ : YoungDiagram} (m : ℕ)
 /-- The forward carry vanishes at row `i + 1` whenever `υ.colLen 0 ≤ i`. -/
 theorem growthCarry_eq_zero_of_colLen_le (ρ μ υ : YoungDiagram) (m : ℕ) {i : ℕ}
     (hi : υ.colLen 0 ≤ i) : growthCarry ρ μ υ m (i + 1) = 0 := by
-  rw [growthCarry_succ, rowLen_eq_zero_of_colLen_le hi]; omega
+  rw [growthCarry_succ, rowLen_eq_zero_iff.mpr hi]; omega
 
 /-- Under `μ.InterlacedBy ρ`, the forward row-length sequence is antitone. -/
 theorem antitone_max_growthCarry {ρ μ : YoungDiagram} (υ : YoungDiagram) (m : ℕ)
@@ -416,7 +423,7 @@ theorem rowLen_growthForward {ρ μ : YoungDiagram} (υ : YoungDiagram) (m : ℕ
     refine (rowLen_ofRowLensFin_eq_zero_of_le _ _ hi).trans ?_
     obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
     rw [growthCarry_eq_zero_of_colLen_le ρ μ υ m (by omega),
-      rowLen_eq_zero_of_colLen_le (by omega), rowLen_eq_zero_of_colLen_le (by omega)]
+      rowLen_eq_zero_iff.mpr (by omega), rowLen_eq_zero_iff.mpr (by omega)]
     simp
 
 /-- First-row length of `YoungDiagram.growthForward` under `μ.InterlacedBy ρ`. -/
@@ -492,7 +499,7 @@ theorem growthBackCarry_eq (μ υ lam : YoungDiagram) (i : ℕ) :
     growthBackCarry μ υ lam i =
       lam.rowLen i - max (μ.rowLen i) (υ.rowLen i - growthBackCarry μ υ lam (i + 1)) := by
   rw [growthBackCarry]; split_ifs with hi
-  · rw [rowLen_eq_zero_of_colLen_le hi]; omega
+  · rw [rowLen_eq_zero_iff.mpr hi]; omega
   · rfl
 
 /-- Under `lam.IsVerticalStrip μ`, every backward carry is at most `1`. -/
@@ -540,7 +547,7 @@ theorem rowLen_fst_growthBackward {μ υ lam : YoungDiagram}
   · exact rowLen_ofRowLensFin _ _ ⟨i, hi⟩
   · push Not at hi
     refine (rowLen_ofRowLensFin_eq_zero_of_le _ _ hi).trans ?_
-    rw [rowLen_eq_zero_of_colLen_le hi]; omega
+    rw [rowLen_eq_zero_iff.mpr hi]; omega
 
 /-- Under `lam.IsVerticalStrip μ` and `lam.InterlacedBy υ`, `μ` is interlaced by
 `(growthBackward μ υ lam).1`. -/
@@ -628,28 +635,476 @@ north-east corners `lam` for fixed `(μ, υ)`. -/
 noncomputable def growthLocalEquiv (μ υ : YoungDiagram) :
     {p : YoungDiagram × ℕ // μ.InterlacedBy p.1 ∧ υ.IsVerticalStrip p.1 ∧ p.2 ≤ 1} ≃
       {lam : YoungDiagram // lam.IsVerticalStrip μ ∧ lam.InterlacedBy υ} where
-  toFun p := ⟨growthForward p.1.1 μ υ p.1.2,
-    isVerticalStrip_growthForward p.2.1 p.2.2.1 p.2.2.2,
-    interlacedBy_growthForward p.1.2 p.2.1 p.2.2.1⟩
-  invFun lam := ⟨growthBackward μ υ lam.1,
-    interlacedBy_fst_growthBackward lam.2.1 lam.2.2,
-    isVerticalStrip_fst_growthBackward lam.2.1 lam.2.2,
-    snd_growthBackward_le_one υ lam.2.1⟩
-  left_inv p := Subtype.ext (growthBackward_growthForward p.2.1 p.2.2.1 p.2.2.2)
-  right_inv lam := Subtype.ext (growthForward_growthBackward lam.2.1 lam.2.2)
+  toFun p := ⟨growthForward p.val.1 μ υ p.val.2,
+    isVerticalStrip_growthForward p.property.1 p.property.2.1 p.property.2.2,
+    interlacedBy_growthForward p.val.2 p.property.1 p.property.2.1⟩
+  invFun lam := ⟨growthBackward μ υ lam.val,
+    interlacedBy_fst_growthBackward lam.property.1 lam.property.2,
+    isVerticalStrip_fst_growthBackward lam.property.1 lam.property.2,
+    snd_growthBackward_le_one υ lam.property.1⟩
+  left_inv p :=
+    Subtype.ext (growthBackward_growthForward p.property.1 p.property.2.1 p.property.2.2)
+  right_inv lam := Subtype.ext (growthForward_growthBackward lam.property.1 lam.property.2)
 
 /-- Underlying diagram of `YoungDiagram.growthLocalEquiv`. -/
 @[simp]
 theorem growthLocalEquiv_apply_coe (μ υ : YoungDiagram)
     (p : {p : YoungDiagram × ℕ // μ.InterlacedBy p.1 ∧ υ.IsVerticalStrip p.1 ∧ p.2 ≤ 1}) :
-    (growthLocalEquiv μ υ p : YoungDiagram) = growthForward p.1.1 μ υ p.1.2 := by rfl
+    (growthLocalEquiv μ υ p : YoungDiagram) = growthForward p.val.1 μ υ p.val.2 := by rfl
 
 /-- Underlying `(ρ, m)` pair of `(YoungDiagram.growthLocalEquiv μ υ).symm`. -/
 @[simp]
 theorem growthLocalEquiv_symm_apply_coe (μ υ : YoungDiagram)
     (lam : {lam : YoungDiagram // lam.IsVerticalStrip μ ∧ lam.InterlacedBy υ}) :
-    ((growthLocalEquiv μ υ).symm lam : YoungDiagram × ℕ) = growthBackward μ υ lam.1 := by rfl
+    ((growthLocalEquiv μ υ).symm lam : YoungDiagram × ℕ) = growthBackward μ υ lam.val := by rfl
 
 end LocalBackwardRule
+
+section StepCoverSpecialization
+
+private lemma interlacedBy_self (ρ : YoungDiagram) : ρ.InterlacedBy ρ :=
+  interlacedBy_iff.mpr fun i ↦ ⟨ρ.rowLen_anti i (i + 1) (Nat.le_succ i), le_rfl⟩
+
+private lemma rowLen_sup_eq (μ ν : YoungDiagram) (i : ℕ) :
+    (μ ⊔ ν).rowLen i = max (μ.rowLen i) (ν.rowLen i) := by
+  apply le_antisymm
+  · by_contra h
+    have hlt : max (μ.rowLen i) (ν.rowLen i) < (μ ⊔ ν).rowLen i := lt_of_not_ge h
+    have hmem := mem_iff_lt_rowLen.mpr hlt
+    rw [mem_sup, mem_iff_lt_rowLen, mem_iff_lt_rowLen] at hmem
+    omega
+  · exact max_le (rowLen_le_of_le le_sup_left i) (rowLen_le_of_le le_sup_right i)
+
+/-- Covered-pair factorization on `YoungDiagram`: if `μ < ν` and `ν.card ≤ μ.card + 1`, then `ν`
+is obtained from `μ` by adding a unique addable cell `c`. -/
+theorem exists_isAddable_of_le_card_le {μ ν : YoungDiagram} (hle : μ ≤ ν)
+    (hcard : ν.card ≤ μ.card + 1) (hne : μ ≠ ν) :
+    ∃ c : ℕ × ℕ, μ.IsAddable c ∧ ν = μ.addCell c := by
+  have hsub : μ.cells ⊂ ν.cells := cells_ssubset_iff.mpr (lt_of_le_of_ne hle hne)
+  have hlt : μ.cells.card < ν.cells.card := Finset.card_lt_card hsub
+  have hsdiff : (ν.cells \ μ.cells).card = 1 := by
+    have h1 := Finset.card_sdiff_add_card_eq_card hsub.subset
+    have hc : ν.cells.card ≤ μ.cells.card + 1 := hcard
+    omega
+  obtain ⟨c, hc⟩ := Finset.card_eq_one.mp hsdiff
+  have hc_mem : c ∈ ν.cells \ μ.cells := hc ▸ Finset.mem_singleton_self c
+  have hc_not : c ∉ μ := (Finset.mem_sdiff.mp hc_mem).2
+  have hcells_eq : insert c μ.cells = ν.cells := by
+    rw [← Finset.singleton_union, ← hc, Finset.sdiff_union_of_subset hsub.subset]
+  have hadd : μ.IsAddable c := by
+    rw [isAddable_iff_isLowerSet]
+    refine ⟨hc_not, ?_⟩
+    rw [show insert c (μ.cells : Set (ℕ × ℕ)) = (ν.cells : Set (ℕ × ℕ)) by
+      ext x; simp [← hcells_eq]]
+    exact ν.isLowerSet
+  exact ⟨c, hadd, YoungDiagram.ext (by rw [hadd.cells_addCell_eq_insert, hcells_eq])⟩
+
+/-- A step-cover `ρ ≤ μ` with `μ.card ≤ ρ.card + 1` is a horizontal interlacing
+`μ.InterlacedBy ρ`. -/
+theorem interlacedBy_of_le_card_le {ρ μ : YoungDiagram} (hle : ρ ≤ μ)
+    (hcard : μ.card ≤ ρ.card + 1) : μ.InterlacedBy ρ := by
+  by_cases hne : ρ = μ
+  · subst hne; exact interlacedBy_self ρ
+  · obtain ⟨c, hc, rfl⟩ := exists_isAddable_of_le_card_le hle hcard hne
+    rw [interlacedBy_iff]
+    intro i
+    rw [hc.rowLen_addCell, hc.rowLen_addCell]
+    have hanti := ρ.rowLen_anti i (i + 1) (Nat.le_succ i)
+    by_cases h1 : c.1 = i <;> by_cases h2 : c.1 = i + 1
+    · omega
+    · simp only [h1, ↓reduceIte]; split_ifs <;> omega
+    · have hlt := (isAddable_iff_rowLen.mp hc).2 i (by omega)
+      have hsnd := (isAddable_iff_rowLen.mp hc).1
+      rw [h2] at hsnd; simp only [h2, ↓reduceIte]; split_ifs <;> omega
+    · simp only [h1, h2, ↓reduceIte]; exact ⟨hanti, le_rfl⟩
+
+/-- A step-cover `ρ ≤ μ` with `μ.card ≤ ρ.card + 1` is a vertical strip `μ.IsVerticalStrip ρ`. -/
+theorem isVerticalStrip_of_le_card_le {ρ μ : YoungDiagram} (hle : ρ ≤ μ)
+    (hcard : μ.card ≤ ρ.card + 1) : μ.IsVerticalStrip ρ := by
+  by_cases hne : ρ = μ
+  · subst hne; exact isVerticalStrip_iff.mpr fun _ ↦ ⟨le_rfl, Nat.le_succ _⟩
+  · obtain ⟨c, hc, rfl⟩ := exists_isAddable_of_le_card_le hle hcard hne
+    rw [isVerticalStrip_iff]
+    intro i
+    rw [hc.rowLen_addCell]
+    split_ifs <;> omega
+
+/-- When `m = 1` and all three south-west corners coincide, `growthForward` adds a cell at `0`. -/
+theorem growthForward_self_one (ρ : YoungDiagram) :
+    growthForward ρ ρ ρ 1 = ρ.addCell (0, ρ.rowLen 0) := by
+  have hadd : ρ.IsAddable (0, ρ.rowLen 0) :=
+    isAddable_iff_rowLen.mpr ⟨rfl, fun _ h ↦ by omega⟩
+  have hcarry : ∀ i : ℕ, growthCarry ρ ρ ρ 1 (i + 1) = 0 := by
+    intro i; induction i with
+    | zero => simp [growthCarry]
+    | succ i _ => simp [growthCarry]
+  apply rowLen_injective; ext i
+  rw [rowLen_growthForward ρ 1 (interlacedBy_self ρ) i, hadd.rowLen_addCell]
+  cases i with
+  | zero => simp [growthCarry_zero]
+  | succ i => rw [hcarry i]; simp
+
+/-- When `ρ = μ` and `ρ ≤ υ`, `growthForward ρ μ υ 0` returns `υ`. -/
+theorem growthForward_eq_right_of_eq_left {ρ μ υ : YoungDiagram} (hρμ : ρ = μ)
+    (hρυ : ρ ≤ υ) : growthForward ρ μ υ 0 = υ := by
+  subst hρμ
+  have hcarry : ∀ i : ℕ, growthCarry ρ ρ υ 0 i = 0 := by
+    intro i; induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [growthCarry_succ, ih, Nat.add_zero]
+      have hle : ρ.rowLen i ≤ υ.rowLen i := rowLen_le_of_le hρυ i
+      omega
+  apply rowLen_injective; ext i
+  rw [rowLen_growthForward υ 0 (interlacedBy_self ρ) i, hcarry i, Nat.add_zero]
+  exact max_eq_right (rowLen_le_of_le hρυ i)
+
+/-- When `μ.InterlacedBy ρ` and `ρ = υ`, `growthForward ρ μ υ 0` returns `μ`. -/
+theorem growthForward_eq_left_of_eq_right {ρ μ υ : YoungDiagram} (hμ : μ.InterlacedBy ρ)
+    (hρυ : ρ = υ) : growthForward ρ μ υ 0 = μ := by
+  subst hρυ
+  have hcarry : ∀ i : ℕ, growthCarry ρ μ ρ 0 i = 0 := by
+    intro i; induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [growthCarry_succ, ih, Nat.add_zero]
+      have hle : ρ.rowLen i ≤ μ.rowLen i := hμ.rowLen_le i
+      omega
+  apply rowLen_injective; ext i
+  rw [rowLen_growthForward ρ 0 hμ i, hcarry i, Nat.add_zero]
+  exact max_eq_left (hμ.rowLen_le i)
+
+/-- When `μ` and `υ` are distinct step-covers of `ρ`, `growthForward ρ μ υ 0 = μ ⊔ υ`. -/
+theorem growthForward_eq_sup_of_le_card_le {ρ μ υ : YoungDiagram}
+    (hμ : ρ ≤ μ) (hμc : μ.card ≤ ρ.card + 1)
+    (hυ : ρ ≤ υ) (hυc : υ.card ≤ ρ.card + 1) (hne : μ ≠ υ) :
+    growthForward ρ μ υ 0 = μ ⊔ υ := by
+  by_cases hρμ : ρ = μ
+  · rw [growthForward_eq_right_of_eq_left hρμ hυ, ← hρμ, sup_of_le_right hυ]
+  · by_cases hρυ : ρ = υ
+    · rw [growthForward_eq_left_of_eq_right (interlacedBy_of_le_card_le hμ hμc) hρυ,
+        ← hρυ, sup_of_le_left hμ]
+    · obtain ⟨c₁, hc₁, rfl⟩ := exists_isAddable_of_le_card_le hμ hμc hρμ
+      obtain ⟨c₂, hc₂, rfl⟩ := exists_isAddable_of_le_card_le hυ hυc hρυ
+      have hc_ne : c₁.1 ≠ c₂.1 := fun h ↦
+        hne (by rw [hc₁.eq_of_fst_eq hc₂ h])
+      have hcarry : ∀ i : ℕ, growthCarry ρ (ρ.addCell c₁) (ρ.addCell c₂) 0 i = 0 := by
+        intro i; induction i with
+        | zero => rfl
+        | succ i ih =>
+          rw [growthCarry_succ, ih, Nat.add_zero, hc₁.rowLen_addCell, hc₂.rowLen_addCell]
+          split_ifs with h1 h2
+          · exact absurd (h1.trans h2.symm) hc_ne
+          · simp
+          · simp
+          · simp
+      apply rowLen_injective; ext i
+      rw [rowLen_growthForward (ρ.addCell c₂) 0 (interlacedBy_of_le_card_le hμ hμc) i,
+        hcarry i, Nat.add_zero, rowLen_sup_eq]
+
+/-- When `μ = υ = ρ.addCell c` for an addable cell `c`, `growthForward ρ μ υ 0` adds a cell in
+row `c.1 + 1`. -/
+theorem growthForward_addCell_self {ρ : YoungDiagram} {c : ℕ × ℕ} (hc : ρ.IsAddable c) :
+    growthForward ρ (ρ.addCell c) (ρ.addCell c) 0 =
+      (ρ.addCell c).addCell (c.1 + 1, (ρ.addCell c).rowLen (c.1 + 1)) := by
+  have hμ : (ρ.addCell c).InterlacedBy ρ :=
+    interlacedBy_of_le_card_le (le_addCell ρ c) (by rw [hc.card_addCell])
+  have hadd' : (ρ.addCell c).IsAddable (c.1 + 1, (ρ.addCell c).rowLen (c.1 + 1)) := by
+    refine isAddable_iff_rowLen.mpr ⟨rfl, fun i' hi' ↦ ?_⟩
+    obtain rfl : i' = c.1 := by omega
+    rw [hc.rowLen_addCell, hc.rowLen_addCell]
+    have hanti := ρ.rowLen_anti c.1 (c.1 + 1) (Nat.le_succ _)
+    simp only [↓reduceIte, show c.1 ≠ c.1 + 1 by omega]; omega
+  have hcarry : ∀ i : ℕ,
+      growthCarry ρ (ρ.addCell c) (ρ.addCell c) 0 i = if i = c.1 + 1 then 1 else 0 := by
+    intro i; induction i with
+    | zero => simp [growthCarry_zero]
+    | succ i ih =>
+      rw [growthCarry_succ, ih, hc.rowLen_addCell]
+      have hanti := ρ.rowLen_anti c.1 (c.1 + 1) (Nat.le_succ _)
+      split_ifs <;> omega
+  apply rowLen_injective; ext i
+  rw [rowLen_growthForward (ρ.addCell c) 0 hμ i, hcarry i, hadd'.rowLen_addCell, hc.rowLen_addCell]
+  split_ifs <;> omega
+
+/-- Symmetry of `growthForward` on step-cover squares. -/
+theorem growthForward_stepCover_symm {ρ μ υ : YoungDiagram} {b : Bool}
+    (hμ : ρ ≤ μ) (hμc : μ.card ≤ ρ.card + 1)
+    (hυ : ρ ≤ υ) (hυc : υ.card ≤ ρ.card + 1) (hb : b = true → ρ = μ ∧ ρ = υ) :
+    growthForward ρ μ υ (if b then 1 else 0) = growthForward ρ υ μ (if b then 1 else 0) := by
+  cases b
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    by_cases hne : μ = υ
+    · subst hne; rfl
+    · rw [growthForward_eq_sup_of_le_card_le hμ hμc hυ hυc hne,
+        growthForward_eq_sup_of_le_card_le hυ hυc hμ hμc (Ne.symm hne), sup_comm]
+  · obtain ⟨rfl, rfl⟩ := hb rfl; rfl
+
+/-- Left step-cover output bound for `growthForward`. -/
+theorem card_growthForward_stepCover_le_left {ρ μ υ : YoungDiagram} {b : Bool}
+    (hμ : ρ ≤ μ) (hμc : μ.card ≤ ρ.card + 1)
+    (hυ : ρ ≤ υ) (hυc : υ.card ≤ ρ.card + 1) (hb : b = true → ρ = μ ∧ ρ = υ) :
+    (growthForward ρ μ υ (if b then 1 else 0)).card ≤ μ.card + 1 := by
+  have hcard := card_growthForward (if b then 1 else 0)
+    (interlacedBy_of_le_card_le hμ hμc) (isVerticalStrip_of_le_card_le hυ hυc)
+  cases b
+  · have hle : ρ.card ≤ υ.card := Finset.card_le_card hυ
+    change ρ.cells.card ≤ υ.cells.card at hle
+    have hυc' : υ.cells.card ≤ ρ.cells.card + 1 := hυc
+    change (growthForward ρ μ υ 0).cells.card + ρ.cells.card =
+      μ.cells.card + υ.cells.card + 0 at hcard
+    change (growthForward ρ μ υ 0).cells.card ≤ μ.cells.card + 1
+    omega
+  · obtain ⟨rfl, rfl⟩ := hb rfl
+    change (growthForward ρ ρ ρ 1).cells.card + ρ.cells.card =
+      ρ.cells.card + ρ.cells.card + 1 at hcard
+    change (growthForward ρ ρ ρ 1).cells.card ≤ ρ.cells.card + 1
+    omega
+
+/-- Right step-cover output bound for `growthForward`. -/
+theorem card_growthForward_stepCover_le_right {ρ μ υ : YoungDiagram} {b : Bool}
+    (hμ : ρ ≤ μ) (hμc : μ.card ≤ ρ.card + 1)
+    (hυ : ρ ≤ υ) (hυc : υ.card ≤ ρ.card + 1) (hb : b = true → ρ = μ ∧ ρ = υ) :
+    (growthForward ρ μ υ (if b then 1 else 0)).card ≤ υ.card + 1 := by
+  rw [growthForward_stepCover_symm hμ hμc hυ hυc hb]
+  exact card_growthForward_stepCover_le_left hυ hυc hμ hμc fun h ↦ (hb h).symm
+
+/-- When all three corners are equal, `growthBackward` returns `(lam, 0)`. -/
+theorem growthBackward_self (lam : YoungDiagram) : growthBackward lam lam lam = (lam, 0) := by
+  have h := growthBackward_growthForward (interlacedBy_self lam)
+    (isVerticalStrip_of_le_card_le le_rfl (Nat.le_succ _)) (m := 0) (Nat.zero_le _)
+  rwa [growthForward_eq_right_of_eq_left rfl le_rfl] at h
+
+/-- When `μ = lam` and `υ` is a step-cover under `lam`, `growthBackward lam υ lam = (υ, 0)`. -/
+theorem growthBackward_eq_right_of_eq_left {υ lam : YoungDiagram}
+    (hυ : υ ≤ lam) (hυc : lam.card ≤ υ.card + 1) :
+    growthBackward lam υ lam = (υ, 0) := by
+  have h := growthBackward_growthForward (interlacedBy_of_le_card_le hυ hυc)
+    (isVerticalStrip_of_le_card_le le_rfl (Nat.le_succ _)) (m := 0) (Nat.zero_le _)
+  rwa [growthForward_eq_left_of_eq_right (interlacedBy_of_le_card_le hυ hυc) rfl] at h
+
+/-- When `υ = lam` and `μ` is a step-cover under `lam`, `growthBackward μ lam lam = (μ, 0)`. -/
+theorem growthBackward_eq_left_of_eq_right {μ lam : YoungDiagram}
+    (hμ : μ ≤ lam) (hμc : lam.card ≤ μ.card + 1) :
+    growthBackward μ lam lam = (μ, 0) := by
+  have h := growthBackward_growthForward (interlacedBy_self μ)
+    (isVerticalStrip_of_le_card_le hμ hμc) (m := 0) (Nat.zero_le _)
+  rwa [growthForward_eq_right_of_eq_left rfl hμ] at h
+
+/-- When `μ` and `υ` are distinct step-covers under `lam`, `growthBackward μ υ lam = (μ ⊓ υ, 0)`. -/
+theorem growthBackward_eq_of_ne {μ υ lam : YoungDiagram}
+    (hμ : μ ≤ lam) (hμc : lam.card ≤ μ.card + 1)
+    (hυ : υ ≤ lam) (hυc : lam.card ≤ υ.card + 1) (hne : μ ≠ υ) :
+    growthBackward μ υ lam = (μ ⊓ υ, 0) := by
+  by_cases hne1 : μ = lam
+  · subst hne1
+    rw [growthBackward_eq_right_of_eq_left hυ hυc, inf_of_le_right hυ]
+  · by_cases hne2 : υ = lam
+    · subst hne2
+      rw [growthBackward_eq_left_of_eq_right hμ hμc, inf_of_le_left hμ]
+    · obtain ⟨c₁, hc₁, rfl⟩ := exists_isAddable_of_le_card_le hμ hμc hne1
+      obtain ⟨c₂, hc₂, heq⟩ := exists_isAddable_of_le_card_le hυ hυc hne2
+      have hc_ne : c₁ ≠ c₂ := fun h ↦ by
+        apply hne
+        have h1 : (μ.addCell c₁).cells = (υ.addCell c₂).cells := congrArg YoungDiagram.cells heq
+        rw [hc₁.cells_addCell_eq_insert, hc₂.cells_addCell_eq_insert, h] at h1
+        have hmem : ∀ x, x ∈ μ ↔ x ∈ υ := fun x ↦ by
+          have hx : x ∈ insert c₂ μ.cells ↔ x ∈ insert c₂ υ.cells := by rw [h1]
+          simp only [Finset.mem_insert, mem_cells] at hx
+          constructor
+          · intro hxμ
+            have hxne : x ≠ c₂ := fun he ↦ hc₁.notMem (h ▸ he ▸ hxμ)
+            exact (hx.mp (Or.inr hxμ)).resolve_left hxne
+          · intro hxυ
+            have hxne : x ≠ c₂ := fun he ↦ hc₂.notMem (he ▸ hxυ)
+            exact (hx.mpr (Or.inr hxυ)).resolve_left hxne
+        exact YoungDiagram.ext (Finset.ext hmem)
+      have hc₁_mem : c₁ ∈ υ := by
+        have : c₁ ∈ μ.addCell c₁ := mem_addCell_self μ c₁
+        rw [heq, hc₂.mem_addCell_iff] at this
+        exact this.resolve_right hc_ne
+      have hc₂_mem : c₂ ∈ μ := by
+        have : c₂ ∈ υ.addCell c₂ := mem_addCell_self υ c₂
+        rw [← heq, hc₁.mem_addCell_iff] at this
+        exact this.resolve_right hc_ne.symm
+      have hc₂_cor : μ.IsCorner c₂ := by
+        rw [isCorner_def]
+        refine ⟨hc₂_mem, fun hmem ↦ hc₂.notMem ?_, fun hmem ↦ hc₂.notMem ?_⟩
+        · have h1 : (c₂.1, c₂.2 + 1) ∈ μ.addCell c₁ := le_addCell μ c₁ hmem
+          rw [heq] at h1
+          exact υ.isLowerSet (Prod.mk_le_mk.mpr ⟨le_rfl, Nat.le_succ _⟩)
+            ((hc₂.mem_addCell_iff.mp h1).resolve_right (by
+              intro he; have := congrArg Prod.snd he; omega))
+        · have h1 : (c₂.1 + 1, c₂.2) ∈ μ.addCell c₁ := le_addCell μ c₁ hmem
+          rw [heq] at h1
+          exact υ.isLowerSet (Prod.mk_le_mk.mpr ⟨Nat.le_succ _, le_rfl⟩)
+            ((hc₂.mem_addCell_iff.mp h1).resolve_right (by
+              intro he; have := congrArg Prod.fst he; omega))
+      have hc₁_cor : υ.IsCorner c₁ := by
+        rw [isCorner_def]
+        refine ⟨hc₁_mem, fun hmem ↦ hc₁.notMem ?_, fun hmem ↦ hc₁.notMem ?_⟩
+        · have h1 : (c₁.1, c₁.2 + 1) ∈ υ.addCell c₂ := le_addCell υ c₂ hmem
+          rw [← heq] at h1
+          exact μ.isLowerSet (Prod.mk_le_mk.mpr ⟨le_rfl, Nat.le_succ _⟩)
+            ((hc₁.mem_addCell_iff.mp h1).resolve_right (by
+              intro he; have := congrArg Prod.snd he; omega))
+        · have h1 : (c₁.1 + 1, c₁.2) ∈ υ.addCell c₂ := le_addCell υ c₂ hmem
+          rw [← heq] at h1
+          exact μ.isLowerSet (Prod.mk_le_mk.mpr ⟨Nat.le_succ _, le_rfl⟩)
+            ((hc₁.mem_addCell_iff.mp h1).resolve_right (by
+              intro he; have := congrArg Prod.fst he; omega))
+      have hinf_eq : μ ⊓ υ = μ.erase c₂ := by
+        apply YoungDiagram.ext; ext x
+        simp only [mem_cells, mem_inf, hc₂_cor.mem_erase_iff]
+        constructor
+        · rintro ⟨hxμ, hxυ⟩
+          exact ⟨hxμ, fun h ↦ hc₂.notMem (h ▸ hxυ)⟩
+        · rintro ⟨hxμ, hxne⟩
+          refine ⟨hxμ, ?_⟩
+          have hx1 : x ∈ μ.addCell c₁ := le_addCell μ c₁ hxμ
+          rw [heq, hc₂.mem_addCell_iff] at hx1
+          exact hx1.resolve_right hxne
+      have hinf_eq' : μ ⊓ υ = υ.erase c₁ := by
+        apply YoungDiagram.ext; ext x
+        simp only [mem_cells, mem_inf, hc₁_cor.mem_erase_iff]
+        constructor
+        · rintro ⟨hxμ, hxυ⟩
+          exact ⟨hxυ, fun h ↦ hc₁.notMem (h ▸ hxμ)⟩
+        · rintro ⟨hxυ, hxne⟩
+          have hx2 : x ∈ υ.addCell c₂ := le_addCell υ c₂ hxυ
+          rw [← heq, hc₁.mem_addCell_iff] at hx2
+          exact ⟨hx2.resolve_right hxne, hxυ⟩
+      have hρμ : μ ⊓ υ ≤ μ := inf_le_left
+      have hρυ : μ ⊓ υ ≤ υ := inf_le_right
+      have hρμc : μ.card ≤ (μ ⊓ υ).card + 1 := by rw [hinf_eq, ← hc₂_cor.card_erase]
+      have hρυc : υ.card ≤ (μ ⊓ υ).card + 1 := by rw [hinf_eq', ← hc₁_cor.card_erase]
+      have hfwd : growthForward (μ ⊓ υ) μ υ 0 = μ.addCell c₁ := by
+        rw [growthForward_eq_sup_of_le_card_le hρμ hρμc hρυ hρυc hne]
+        have hle1 : μ ≤ μ.addCell c₁ := le_addCell μ c₁
+        have hle2 : υ ≤ μ.addCell c₁ := heq ▸ le_addCell υ c₂
+        have hsup_le : μ ⊔ υ ≤ μ.addCell c₁ := sup_le hle1 hle2
+        have hlt : μ < μ ⊔ υ := lt_of_le_of_ne le_sup_left fun h ↦ by
+          have : υ ≤ μ := h ▸ le_sup_right
+          have hc1 : (μ.addCell c₁).card = μ.card + 1 := hc₁.card_addCell
+          have hc2 : (υ.addCell c₂).card = υ.card + 1 := hc₂.card_addCell
+          have hceq : (μ.addCell c₁).cells.card = (υ.addCell c₂).cells.card :=
+            congrArg (Finset.card ∘ YoungDiagram.cells) heq
+          have hcm : μ.cells.card = υ.cells.card := by
+            change (μ.addCell c₁).cells.card = μ.cells.card + 1 at hc1
+            change (υ.addCell c₂).cells.card = υ.cells.card + 1 at hc2
+            omega
+          exact hne (YoungDiagram.ext (Finset.eq_of_subset_of_card_le this hcm.le)).symm
+        have hclt := Finset.card_lt_card (cells_ssubset_iff.mpr hlt)
+        have hca : (μ.addCell c₁).card = μ.card + 1 := hc₁.card_addCell
+        change μ.cells.card < (μ ⊔ υ).cells.card at hclt
+        change (μ.addCell c₁).cells.card = μ.cells.card + 1 at hca
+        exact YoungDiagram.ext (Finset.eq_of_subset_of_card_le hsup_le (by omega))
+      rw [← hfwd]
+      exact growthBackward_growthForward (interlacedBy_of_le_card_le hρμ hρμc)
+        (isVerticalStrip_of_le_card_le hρυ hρυc) (Nat.zero_le _)
+
+/-- When `lam` adds a cell in row `0` over `μ = υ`, `growthBackward μ μ lam = (μ, 1)`. -/
+theorem growthBackward_addCell_zero (μ : YoungDiagram) :
+    growthBackward μ μ (μ.addCell (0, μ.rowLen 0)) = (μ, 1) := by
+  have h := growthBackward_growthForward (interlacedBy_self μ)
+    (isVerticalStrip_of_le_card_le le_rfl (Nat.le_succ _)) (m := 1) le_rfl
+  rwa [growthForward_self_one] at h
+
+/-- When `lam = μ.addCell c` with `0 < c.1` and `μ = υ`, `growthBackward μ μ lam` erases the corner
+at the end of row `c.1 - 1`. -/
+theorem growthBackward_addCell_succ {μ : YoungDiagram} {c : ℕ × ℕ}
+    (hc : μ.IsAddable c) (hc0 : 0 < c.1) :
+    growthBackward μ μ (μ.addCell c) = (μ.erase (c.1 - 1, μ.rowLen (c.1 - 1) - 1), 0) := by
+  have hlt : μ.rowLen c.1 < μ.rowLen (c.1 - 1) := by
+    have := (isAddable_iff_rowLen.mp hc).2 (c.1 - 1) (by omega)
+    rw [(isAddable_iff_rowLen.mp hc).1] at this; exact this
+  have hpos : 0 < μ.rowLen (c.1 - 1) := lt_of_le_of_lt (Nat.zero_le _) hlt
+  have hcor : μ.IsCorner (c.1 - 1, μ.rowLen (c.1 - 1) - 1) := by
+    rw [isCorner_def]
+    refine ⟨mem_iff_lt_rowLen.mpr (by omega), ?_, ?_⟩
+    · rw [Nat.sub_add_cancel hpos, mem_iff_lt_rowLen]; exact lt_irrefl _
+    · rw [Nat.sub_add_cancel hc0, mem_iff_lt_rowLen]; omega
+  have hadd_er := hcor.isAddable_erase
+  have hμ_eq : (μ.erase (c.1 - 1, μ.rowLen (c.1 - 1) - 1)).addCell
+      (c.1 - 1, μ.rowLen (c.1 - 1) - 1) = μ := hcor.addCell_erase
+  have hfwd : growthForward (μ.erase (c.1 - 1, μ.rowLen (c.1 - 1) - 1)) μ μ 0 = μ.addCell c := by
+    have hc_eq : c = ((c.1 - 1) + 1, μ.rowLen ((c.1 - 1) + 1)) := by
+      ext
+      · omega
+      · rw [Nat.sub_add_cancel hc0, (isAddable_iff_rowLen.mp hc).1]
+    have h := growthForward_addCell_self hadd_er
+    rw [hμ_eq] at h
+    have h1 : c.1 - 1 + 1 = c.1 := Nat.sub_add_cancel hc0
+    rw [h1, ← (isAddable_iff_rowLen.mp hc).1, ← Prod.eta c] at h
+    exact h
+  have h := growthBackward_growthForward
+    (interlacedBy_of_le_card_le (erase_le μ _) (by rw [← hcor.card_erase]))
+    (isVerticalStrip_of_le_card_le (erase_le μ _) (by rw [← hcor.card_erase]))
+    (m := 0) (Nat.zero_le _)
+  rwa [hfwd] at h
+
+/-- Symmetry of `growthBackward` on step-cover squares. -/
+theorem growthBackward_stepCover_symm {μ υ lam : YoungDiagram}
+    (hμ : μ ≤ lam) (hμc : lam.card ≤ μ.card + 1)
+    (hυ : υ ≤ lam) (hυc : lam.card ≤ υ.card + 1) :
+    growthBackward μ υ lam = growthBackward υ μ lam := by
+  by_cases hne : μ = υ
+  · subst hne; rfl
+  · rw [growthBackward_eq_of_ne hμ hμc hυ hυc hne,
+      growthBackward_eq_of_ne hυ hυc hμ hμc (Ne.symm hne), inf_comm]
+
+/-- Left step-cover cardinality bound for `(growthBackward μ υ lam).1`. -/
+theorem card_le_fst_growthBackward_stepCover_left {μ υ lam : YoungDiagram}
+    (hμ : μ ≤ lam) (hμc : lam.card ≤ μ.card + 1)
+    (hυ : υ ≤ lam) (hυc : lam.card ≤ υ.card + 1) :
+    μ.card ≤ (growthBackward μ υ lam).1.card + 1 := by
+  have hfwd := growthForward_growthBackward
+    (isVerticalStrip_of_le_card_le hμ hμc) (interlacedBy_of_le_card_le hυ hυc)
+  have hcard := card_growthForward (growthBackward μ υ lam).2
+    (interlacedBy_fst_growthBackward
+      (isVerticalStrip_of_le_card_le hμ hμc) (interlacedBy_of_le_card_le hυ hυc))
+    (isVerticalStrip_fst_growthBackward
+      (isVerticalStrip_of_le_card_le hμ hμc) (interlacedBy_of_le_card_le hυ hυc))
+  rw [hfwd] at hcard
+  have hle : lam.card ≤ υ.card + 1 := hυc
+  change lam.cells.card ≤ υ.cells.card + 1 at hle
+  change lam.cells.card + (growthBackward μ υ lam).1.cells.card =
+    μ.cells.card + υ.cells.card + (growthBackward μ υ lam).2 at hcard
+  change μ.cells.card ≤ (growthBackward μ υ lam).1.cells.card + 1
+  omega
+
+/-- Right step-cover cardinality bound for `(growthBackward μ υ lam).1`. -/
+theorem card_le_fst_growthBackward_stepCover_right {μ υ lam : YoungDiagram}
+    (hμ : μ ≤ lam) (hμc : lam.card ≤ μ.card + 1)
+    (hυ : υ ≤ lam) (hυc : lam.card ≤ υ.card + 1) :
+    υ.card ≤ (growthBackward μ υ lam).1.card + 1 := by
+  rw [growthBackward_stepCover_symm hμ hμc hυ hυc]
+  exact card_le_fst_growthBackward_stepCover_left hυ hυc hμ hμc
+
+/-- When `(growthBackward μ υ lam).2 = 1` on a step-cover square, `(growthBackward μ υ lam).1`
+equals both `μ` and `υ`. -/
+theorem fst_growthBackward_stepCover_eq_of_snd_eq_one {μ υ lam : YoungDiagram}
+    (hμ : μ ≤ lam) (hμc : lam.card ≤ μ.card + 1)
+    (hυ : υ ≤ lam) (hυc : lam.card ≤ υ.card + 1)
+    (hm : (growthBackward μ υ lam).2 = 1) :
+    (growthBackward μ υ lam).1 = μ ∧ (growthBackward μ υ lam).1 = υ := by
+  have hvs := isVerticalStrip_of_le_card_le hμ hμc
+  have hint := interlacedBy_of_le_card_le hυ hυc
+  have hfwd := growthForward_growthBackward hvs hint
+  have hcard := card_growthForward (growthBackward μ υ lam).2
+    (interlacedBy_fst_growthBackward hvs hint) (isVerticalStrip_fst_growthBackward hvs hint)
+  rw [hfwd, hm] at hcard
+  have hle1 : (growthBackward μ υ lam).1 ≤ μ := (interlacedBy_fst_growthBackward hvs hint).le
+  have hle2 : (growthBackward μ υ lam).1 ≤ υ := (isVerticalStrip_fst_growthBackward hvs hint).le
+  have hc1 : (growthBackward μ υ lam).1.cells.card ≤ μ.cells.card := Finset.card_le_card hle1
+  have hc2 : (growthBackward μ υ lam).1.cells.card ≤ υ.cells.card := Finset.card_le_card hle2
+  have hμc' : lam.cells.card ≤ μ.cells.card + 1 := hμc
+  have hυc' : lam.cells.card ≤ υ.cells.card + 1 := hυc
+  change lam.cells.card + (growthBackward μ υ lam).1.cells.card =
+    μ.cells.card + υ.cells.card + 1 at hcard
+  exact ⟨YoungDiagram.ext (Finset.eq_of_subset_of_card_le hle1 (by omega)),
+    YoungDiagram.ext (Finset.eq_of_subset_of_card_le hle2 (by omega))⟩
+
+end StepCoverSpecialization
 
 end YoungDiagram

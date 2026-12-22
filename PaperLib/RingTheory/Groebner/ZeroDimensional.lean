@@ -5,10 +5,14 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Nullstellensatz
 
+import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.Minpoly.Finite
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import Mathlib.RingTheory.Ideal.GoingUp
+import Mathlib.RingTheory.Jacobson.Ring
 import Mathlib.Tactic.Linarith
+import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 
 /-!
 # Zero-Dimensional Polynomial Ideals and the Gröbner Finiteness Theorem
@@ -16,8 +20,9 @@ import Mathlib.Tactic.Linarith
 This module develops the pure-power leading-monomial criterion (`MonomialOrder.HasPurePowerLeading`)
 and the Finiteness Theorem for zero-dimensional multivariate polynomial ideals via Gröbner bases:
 
-1. **Univariate specialization and pure-power leading monomials**: exact coefficient, injectivity,
-   leading-exponent, and leading-coefficient formulas for `Polynomial.aeval (MvPolynomial.X i) P`;
+1. **Univariate specialization and pure-power leading monomials**: leading-term formula for
+   `Polynomial.aeval (MvPolynomial.X i) P` (building on `Polynomial.toMvPolynomial_injective`,
+   `MonomialOrder.degree_toMvPolynomial`, and `MonomialOrder.leadingCoeff_toMvPolynomial`);
    `MonomialOrder.HasPurePowerLeading` with monotonicity, Gröbner invariance from witness
    polynomials in `I`, behavior on `⊤` and `⊥`, `1 ≤ d` on proper ideals, and initial-ideal
    characterization over a field.
@@ -36,8 +41,7 @@ and the Finiteness Theorem for zero-dimensional multivariate polynomial ideals v
 
 ## Main declarations
 
-- Pure-power API: `MvPolynomial.aeval_X_eq_zero_iff`, `MvPolynomial.aeval_X_injective`,
-  `degree_aeval_X`, `leadingCoeff_aeval_X`, `leadingTerm_aeval_X`, `HasPurePowerLeading`,
+- Pure-power API: `leadingTerm_aeval_X`, `HasPurePowerLeading`,
   `HasPurePowerLeading.mono`, `IsGroebnerBasis.hasPurePowerLeading_iff_ideal`,
   `IsGroebnerBasis.hasPurePowerLeading_of_forall_exists`,
   `IsGroebnerBasis.hasPurePowerLeading_of_forall_aeval_X_mem`, `hasPurePowerLeading_top`,
@@ -66,6 +70,12 @@ and the Finiteness Theorem for zero-dimensional multivariate polynomial ideals v
   `hasPurePowerLeading_witness_diagonal_quad`,
   `empty_zeroLocus_and_not_hasPurePowerLeading_sum_sq_add_one`,
   `purePower_zero_only_and_infinite_zeroLocus_span_X_zero`.
+
+## References
+
+* Valeria Giunta, Thomas Hillen, Mark A. Lewis, Jonathan R. Potts, *Detecting minimum energy
+  states and multi-stability in nonlocal advection-diffusion models for interacting species*,
+  arXiv:2206.07398 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,58 +84,6 @@ open MvPolynomial
 open scoped MonomialOrder
 
 /-! ### 1. Univariate polynomial specialization and pure-power leading monomials -/
-
-namespace MvPolynomial
-
-section UnivariateBridge
-
-variable {σ R : Type*} [CommSemiring R]
-
-private lemma aeval_X_eq_sum_monomial (i : σ) (P : Polynomial R) :
-    Polynomial.aeval (X i : MvPolynomial σ R) P =
-      ∑ k ∈ P.support, monomial (Finsupp.single i k) (P.coeff k) := by
-  conv_lhs => rw [P.as_sum_support_C_mul_X_pow]
-  rw [map_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [map_mul, Polynomial.aeval_C, algebraMap_eq, map_pow, Polynomial.aeval_X,
-      C_mul_X_pow_eq_monomial]
-
-private lemma single_nat_inj (i : σ) {a b : ℕ} (h : Finsupp.single i a = Finsupp.single i b) :
-    a = b := by
-  simpa using congr_arg (fun f : σ →₀ ℕ ↦ f i) h
-
-private lemma coeff_aeval_X_single (i : σ) (P : Polynomial R) (d : ℕ) :
-    (Polynomial.aeval (X i : MvPolynomial σ R) P).coeff (Finsupp.single i d) = P.coeff d := by
-  classical
-  rw [aeval_X_eq_sum_monomial, coeff_sum]
-  simp only [coeff_monomial]
-  have heq : ∀ k : ℕ, (Finsupp.single i k = Finsupp.single i d) ↔ k = d :=
-    fun k ↦ ⟨single_nat_inj i, fun h ↦ h ▸ rfl⟩
-  simp_rw [heq]
-  by_cases hd : d ∈ P.support
-  · rw [Finset.sum_eq_single d (fun k _ hkd ↦ ite_eq_right hkd) (fun h ↦ (h hd).elim),
-      ite_eq_left rfl]
-  · rw [Finset.sum_eq_zero fun k hk ↦ ite_eq_right (fun hkd : k = d ↦ hd (hkd ▸ hk)),
-      Polynomial.notMem_support_iff.1 hd]
-
-/-- Evaluating a univariate polynomial at `MvPolynomial.X i` vanishes iff the polynomial is `0`. -/
-@[scoped simp]
-theorem aeval_X_eq_zero_iff {i : σ} {P : Polynomial R} :
-    Polynomial.aeval (X i : MvPolynomial σ R) P = 0 ↔ P = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  ext d
-  rw [Polynomial.coeff_zero, ← coeff_aeval_X_single i P d, h]; simp
-
-/-- Univariate evaluation `Polynomial.aeval (MvPolynomial.X i)` is injective for every `i : σ`. -/
-theorem aeval_X_injective (i : σ) :
-    Function.Injective (Polynomial.aeval (R := R) (X i : MvPolynomial σ R)) := by
-  intro P Q hPQ
-  ext d
-  rw [← coeff_aeval_X_single i P d, ← coeff_aeval_X_single i Q d, hPQ]
-
-end UnivariateBridge
-
-end MvPolynomial
 
 namespace MonomialOrder
 
@@ -151,53 +109,14 @@ private lemma eq_single_apply_of_support_subset_singleton {α : σ →₀ ℕ} {
       exact hji (Set.mem_singleton_iff.1 (hsub (Finsupp.mem_support_iff.2 hne)))
     simp [hj0, Finsupp.single_eq_of_ne hji]
 
-private lemma eq_C_leadingCoeff_of_degree_eq_zero {m : MonomialOrder σ} {f : MvPolynomial σ R}
-    (h0 : m.degree f = 0) : f = C (m.leadingCoeff f) := by
-  classical
-  ext α; rw [coeff_C]; split_ifs with hα
-  · subst hα; rw [leadingCoeff, h0]
-  · by_contra hne
-    have hle : m.toSyn α ≤ m.toSyn 0 := h0 ▸ m.le_degree (mem_support_iff.2 hne)
-    exact hα (m.toSyn.injective (le_antisymm hle (by simp))).symm
-
-/-- For every monomial order `m`, variable `i : σ`, and univariate polynomial `P : Polynomial R`,
-the `m`-leading exponent of `Polynomial.aeval (MvPolynomial.X i) P` is
-`Finsupp.single i P.natDegree`. -/
-@[scoped simp]
-theorem degree_aeval_X (m : MonomialOrder σ) (i : σ) (P : Polynomial R) :
-    m.degree (Polynomial.aeval (X i : MvPolynomial σ R) P) = Finsupp.single i P.natDegree := by
-  classical
-  rcases eq_or_ne P 0 with rfl | hP0
-  · simp
-  apply m.toSyn.injective
-  refine le_antisymm ?_ ?_
-  · let α : σ →₀ ℕ := m.degree (Polynomial.aeval (X i : MvPolynomial σ R) P)
-    have hsupp : α ∈ (∑ k ∈ P.support, monomial (Finsupp.single i k) (P.coeff k)).support :=
-      MvPolynomial.aeval_X_eq_sum_monomial i P ▸
-        m.degree_mem_support (MvPolynomial.aeval_X_eq_zero_iff.not.2 hP0)
-    obtain ⟨k, hkP, hkmem⟩ := Finset.mem_biUnion.1 (support_sum hsupp)
-    have hkeq : α = Finsupp.single i k := Finset.mem_singleton.1 (support_monomial_subset hkmem)
-    change m.toSyn α ≤ m.toSyn (Finsupp.single i P.natDegree)
-    rw [hkeq]
-    exact m.toSyn_monotone (Finsupp.single_le_single.2 (Polynomial.le_natDegree_of_mem_supp k hkP))
-  · refine m.le_degree (mem_support_iff.2 ?_)
-    rw [MvPolynomial.coeff_aeval_X_single]
-    exact Polynomial.leadingCoeff_ne_zero.2 hP0
-
-/-- For every monomial order `m`, variable `i : σ`, and `P : Polynomial R`, the `m`-leading
-coefficient of `Polynomial.aeval (MvPolynomial.X i) P` equals `P.leadingCoeff`. -/
-@[scoped simp]
-theorem leadingCoeff_aeval_X (m : MonomialOrder σ) (i : σ) (P : Polynomial R) :
-    m.leadingCoeff (Polynomial.aeval (X i : MvPolynomial σ R) P) = P.leadingCoeff := by
-  rw [leadingCoeff, degree_aeval_X, MvPolynomial.coeff_aeval_X_single, Polynomial.leadingCoeff]
-
 /-- For every monomial order `m`, variable `i : σ`, and `P : Polynomial R`, the `m`-leading term of
 `Polynomial.aeval (MvPolynomial.X i) P` is `monomial (Finsupp.single i P.natDegree) P.leadingCoeff`.
 -/
 theorem leadingTerm_aeval_X (m : MonomialOrder σ) (i : σ) (P : Polynomial R) :
     m.leadingTerm (Polynomial.aeval (X i : MvPolynomial σ R) P) =
       monomial (Finsupp.single i P.natDegree) P.leadingCoeff := by
-  rw [leadingTerm, degree_aeval_X, leadingCoeff_aeval_X]
+  change m.leadingTerm (Polynomial.toMvPolynomial i P) = _
+  rw [leadingTerm, m.degree_toMvPolynomial P i, m.leadingCoeff_toMvPolynomial P i]
 
 /-- A set of multivariate polynomials `G` has *pure-power leading monomials* with respect to `m` if
 for every variable `i : σ` there exist `g ∈ G` with `g ≠ 0` and `d : ℕ` such that
@@ -280,8 +199,9 @@ theorem IsGroebnerBasis.hasPurePowerLeading_of_forall_aeval_X_mem (hG : m.IsGroe
     m.HasPurePowerLeading G :=
   hG.hasPurePowerLeading_of_forall_exists fun i ↦
     let ⟨P, hP0, hPI⟩ := h i
-    ⟨Polynomial.aeval (X i) P, hPI, MvPolynomial.aeval_X_eq_zero_iff.not.2 hP0,
-      P.natDegree, m.degree_aeval_X i P⟩
+    ⟨Polynomial.aeval (X i) P, hPI,
+      (map_ne_zero_iff (Polynomial.toMvPolynomial i) (Polynomial.toMvPolynomial_injective i)).2 hP0,
+      P.natDegree, m.degree_toMvPolynomial P i⟩
 
 /-- Over any nontrivial commutative semiring, the unit ideal `⊤` satisfies `HasPurePowerLeading`. -/
 theorem hasPurePowerLeading_top [Nontrivial R] (m : MonomialOrder σ) :
@@ -308,7 +228,7 @@ theorem one_le_of_degree_eq_single_of_ne_top (hI : I ≠ ⊤) {g : MvPolynomial 
     1 ≤ d := by
   by_contra hd
   have hdeg0 : m.degree g = 0 := by simp [hdeg, Nat.eq_zero_of_not_pos hd]
-  have hunit : IsUnit g := eq_C_leadingCoeff_of_degree_eq_zero hdeg0 ▸ hu.map C
+  have hunit : IsUnit g := eq_C_of_degree_eq_zero hdeg0 ▸ hu.map C
   exact hI ((Ideal.eq_top_iff_one I).2 ((Ideal.unit_mul_mem_iff_mem I hunit).1 (by simpa)))
 
 end PurePowerCommSemiring
@@ -365,7 +285,7 @@ theorem exists_monomial_single_mem_initialIdeal_of_finite_standardMonomials {m :
   have : Finite ℕ := Finite.of_injective
     (fun d : ℕ ↦ (⟨Finsupp.single i d,
       mem_standardMonomials_iff_monomial_notMem_initialIdeal.2 (hall d)⟩ : m.standardMonomials I))
-    fun a b hab ↦ by simpa using congr_arg (fun x : m.standardMonomials I ↦ x.1 i) hab
+    fun a b hab ↦ by simpa using congr_arg (fun x : m.standardMonomials I ↦ x.val i) hab
   exact not_finite ℕ
 
 /-- Over any field `K` and arbitrary variable set `σ`, `MvPolynomial σ K ⧸ I` is finite-dimensional
@@ -402,7 +322,7 @@ theorem finite_and_ncard_standardMonomials_le_prod {d : σ → ℕ}
     (m.standardMonomials I).Finite ∧ (m.standardMonomials I).ncard ≤ ∏ i : σ, d i := by
   classical
   let box : Finset (σ → ℕ) := Fintype.piFinset fun i : σ ↦ Finset.range (d i)
-  have hmem_box : ∀ α : m.standardMonomials I, (fun i : σ ↦ α.1 i) ∈ box := by
+  have hmem_box : ∀ α : m.standardMonomials I, (fun i : σ ↦ α.val i) ∈ box := by
     rintro ⟨α, hα⟩
     refine Fintype.mem_piFinset.2 fun i ↦ Finset.mem_range.2 ?_
     by_contra hge
@@ -412,7 +332,7 @@ theorem finite_and_ncard_standardMonomials_le_prod {d : σ → ℕ}
       · simp [Finsupp.single_eq_of_ne hji]
     obtain ⟨f, hfI, hf0, hfd⟩ := monomial_mem_initialIdeal_iff.1 (hd i)
     exact (mem_standardMonomials_iff.1 hα) f hfI hf0 (hfd.trans hle)
-  let emb : m.standardMonomials I → box := fun α ↦ ⟨fun i ↦ α.1 i, hmem_box α⟩
+  let emb : m.standardMonomials I → box := fun α ↦ ⟨fun i ↦ α.val i, hmem_box α⟩
   have hemb_inj : Function.Injective emb := fun a b hab ↦
     Subtype.ext (Finsupp.ext fun i ↦ congr_fun (congr_arg Subtype.val hab) i)
   have : Finite (m.standardMonomials I) := Finite.of_injective emb hemb_inj
@@ -624,10 +544,10 @@ private noncomputable def setOfForallAevalEqZeroEquivAlgHom {σ R L : Type*} [Co
       ∀ f ∈ I, aeval (fun i ↦ φ (Ideal.Quotient.mk I (X i))) f = 0 := fun f hf ↦ by
     rw [hcomp φ, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem.2 hf, map_zero]
-  { toFun := fun x ↦ Ideal.Quotient.liftₐ I (aeval x.1) x.2
+  { toFun := fun x ↦ Ideal.Quotient.liftₐ I (aeval x.val) x.property
     invFun := fun φ ↦ ⟨fun i ↦ φ (Ideal.Quotient.mk I (X i)), hmem φ⟩
     left_inv := fun x ↦ Subtype.ext <| funext fun i ↦ by
-      simpa using AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I (aeval x.1) x.2) (X i)
+      simpa using AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I (aeval x.val) x.property) (X i)
     right_inv := fun φ ↦ AlgHom.ext fun a ↦ by
       obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
       exact (AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I _ (hmem φ)) p).trans
@@ -721,7 +641,7 @@ theorem IsGroebnerBasis.finite_zeroLocus_ext_iff_hasPurePowerLeading
   classical
   let A := MvPolynomial σ K ⧸ I
   have hex : ∀ M : {M : Ideal A // M.IsMaximal},
-      ∃ φ : A →ₐ[K] L, ∀ a : A, φ a = 0 ↔ a ∈ M.1 := by
+      ∃ φ : A →ₐ[K] L, ∀ a : A, φ a = 0 ↔ a ∈ M.val := by
     rintro ⟨M, hM⟩
     let _ : Field (A ⧸ M) := Ideal.Quotient.field M
     have : Algebra.IsAlgebraic K (A ⧸ M) := by
@@ -876,8 +796,9 @@ private lemma degLex_leadingTerm_sum_sq_add_one :
         ((X 0 : MvPolynomial (Fin 2) ℚ) ^ 2 + X 1 ^ 2 + 1) = X 0 ^ 2 := by
   have hdegX : ∀ i : Fin 2, (degLex : MonomialOrder (Fin 2)).degree
       ((X i : MvPolynomial (Fin 2) ℚ) ^ 2) = Finsupp.single i 2 := fun i ↦ by
-    have h := (degLex : MonomialOrder (Fin 2)).degree_aeval_X i (Polynomial.X ^ 2 : Polynomial ℚ)
-    rwa [map_pow, Polynomial.aeval_X, Polynomial.natDegree_X_pow] at h
+    have h := (degLex : MonomialOrder (Fin 2)).degree_toMvPolynomial
+      (Polynomial.X ^ 2 : Polynomial ℚ) i
+    rwa [Polynomial.toMvPolynomial, map_pow, Polynomial.aeval_X, Polynomial.natDegree_X_pow] at h
   have hlt1 : (0 : Fin 2 →₀ ℕ) ≺[degLex] Finsupp.single 1 2 :=
     degLex_lt_iff.2 (Finsupp.DegLex.lt_iff.2 (Or.inl (by simp)))
   have hdeg_tail : (degLex : MonomialOrder (Fin 2)).degree
@@ -895,14 +816,12 @@ private lemma degLex_leadingTerm_sum_sq_add_one :
       (f := (X 0 : MvPolynomial (Fin 2) ℚ) ^ 2) (g := (X 1 : MvPolynomial (Fin 2) ℚ) ^ 2 + 1)
       (by simpa [hdeg_tail, hdegX 0] using hlt0)
     simpa [hdegX 0] using h
-  have hne10 : Finsupp.single (1 : Fin 2) 2 ≠ Finsupp.single 0 2 := fun h ↦ by
-    have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
-  have hne00 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 2 := fun h ↦ by
+  have hne01 : Finsupp.single (0 : Fin 2) 2 ≠ Finsupp.single 1 2 := fun h ↦ by
     have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
   rw [leadingTerm, hdeg, leadingCoeff, hdeg]
   have hcoeff : ((X 0 : MvPolynomial (Fin 2) ℚ) ^ 2 + X 1 ^ 2 + 1).coeff
       (Finsupp.single 0 2) = 1 := by
-    simp [X_pow_eq_monomial, coeff_monomial, coeff_one, hne10, hne00]
+    simp [X_pow_eq_monomial, coeff_monomial, coeff_one, hne01]
   rw [hcoeff, X_pow_eq_monomial]
 
 /-- **Sharpness witness 1 (necessity of `IsAlgClosed` for `(1) → (2)`).** For

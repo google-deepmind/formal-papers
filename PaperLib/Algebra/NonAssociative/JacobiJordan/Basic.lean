@@ -33,6 +33,11 @@ mock-Lie algebras) over commutative rings:
   `JacobiJordan.isRep_dualRep`, `JacobiJordan.endRep`, `JacobiJordan.isRep_endRep`
 - `JacobiJordan.SemidirectProd`, `JacobiJordan.SemidirectProd.isJacobiJordan_of_isRep`
 - `JacobiJordan.NilpotentTwoDim`, `JacobiJordan.HeisenbergThreeDim`
+
+## References
+
+* Jules Anitchéou, Sylvain Attan, *Representations of weighted Rota-Baxter Jacobi-Jordan
+  algebras*, arXiv:2508.09394 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

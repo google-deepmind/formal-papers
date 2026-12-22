@@ -40,6 +40,11 @@ index and unilateral shift separation witnesses on $\mathrm{End}_{\mathbb{Z}}(\m
 * `GeneralizedInverse.HasBoundedNilpotency.piRegular_tfae` (Azumaya's theorem for rings of
   bounded nilpotency index) and unilateral shift witnesses `GeneralizedInverse.natSeqLeftShift`,
   `GeneralizedInverse.natSeqRightShift`.
+
+## References
+
+* Kai Yan, *On the spectral identities and fundamental properties of one-sided Drazin inverses
+  in Banach algebras*, arXiv:2504.18995 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -42,6 +42,11 @@ stage-abscissa bounds in `[0, 1]`.
   `NumericalAnalysis.not_classicRK4Tableau_hasFaaButcherOrder_five`: canonical explicit
   Runge–Kutta tableaus of orders `1` through `4` with sharp order barriers and stage-abscissa bounds
   in `[0, 1]`.
+
+## References
+
+* Fabio Nobile, Sébastien Riffaud, *High-order BUG dynamical low-rank integrators based on
+  explicit Runge--Kutta methods*, arXiv:2502.07040 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,10 +104,10 @@ def cast {p q : ℕ} (h : p = q) : FaaTree p → FaaTree q := h ▸ id
 
 /-- The unique single-vertex Butcher tree of order `1`. -/
 def root : FaaTree 1 :=
-  .mk (OrderedFinpartition.atomic 0) fun j ↦ (Nat.not_lt_zero j.1 (by simpa using j.2)).elim
+  .mk (OrderedFinpartition.atomic 0) fun j ↦ (Nat.not_lt_zero j.val (by simpa using j.isLt)).elim
 
 lemma root_def : root = .mk (OrderedFinpartition.atomic 0)
-    (fun j ↦ (Nat.not_lt_zero j.1 (by simpa using j.2)).elim) := rfl
+    (fun j ↦ (Nat.not_lt_zero j.val (by simpa using j.isLt)).elim) := rfl
 
 /-- `FaaTree 1` has a unique inhabitant `FaaTree.root`. -/
 instance instUniqueOne : Unique (FaaTree 1) where
@@ -111,7 +116,7 @@ instance instUniqueOne : Unique (FaaTree 1) where
     match τ with
     | .mk c _ =>
       obtain rfl : c = OrderedFinpartition.atomic 0 := Subsingleton.elim c _
-      rw [root_def]; congr 1; funext j; exact (Nat.not_lt_zero j.1 (by simpa using j.2)).elim
+      rw [root_def]; congr 1; funext j; exact (Nat.not_lt_zero j.val (by simpa using j.isLt)).elim
 
 private lemma eq_root_cast {p : ℕ} (hp : p = 1) (τ : FaaTree p) : τ = root.cast hp.symm := by
   subst hp; exact Subsingleton.elim _ _
@@ -167,7 +172,7 @@ theorem density_ne_zero {q : ℕ} (τ : FaaTree q) : τ.density ≠ 0 := (densit
 
 @[simp, grind =] lemma density_root : root.density = 1 := by
   rw [root_def, density_mk, Nat.zero_add, one_mul]
-  exact Finset.prod_eq_one fun j _ ↦ (Nat.not_lt_zero j.1 (by simpa using j.2)).elim
+  exact Finset.prod_eq_one fun j _ ↦ (Nat.not_lt_zero j.val (by simpa using j.isLt)).elim
 
 @[simp, grind =] lemma density_bushy (r : ℕ) : (bushy r).density = r + 1 := by simp [bushy_def]
 
@@ -252,7 +257,7 @@ lemma faaStageWeight_def (T : ButcherTableau s) {r : ℕ} (c : OrderedFinpartiti
 @[simp, grind =] lemma faaStageWeight_root (T : ButcherTableau s) (i : Fin s) :
     T.faaStageWeight FaaTree.root i = 1 := by
   rw [FaaTree.root_def, faaStageWeight_mk]
-  exact Finset.prod_eq_one fun j _ ↦ (Nat.not_lt_zero j.1 (by simpa using j.2)).elim
+  exact Finset.prod_eq_one fun j _ ↦ (Nat.not_lt_zero j.val (by simpa using j.isLt)).elim
 
 /-- Under node consistency, `T.faaStageWeight (FaaTree.bushy r) i = T.nodes i ^ r`. -/
 theorem IsNodeConsistent.faaStageWeight_bushy {T : ButcherTableau s} (hT : T.IsNodeConsistent)
@@ -654,9 +659,9 @@ theorem shuOsherRK3Tableau_nodes_mem_Icc (i : Fin 3) :
   fin_cases i <;> norm_num
 
 lemma explicitMidpointTableau_def : explicitMidpointTableau =
-    ⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 2 | _, _ => 0,
-      fun i ↦ match i.1 with | 0 => 0 | _ => 1,
-      fun i ↦ match i.1 with | 0 => 0 | _ => 1 / 2⟩ := rfl
+    ⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 2 | _, _ => 0,
+      fun i ↦ match i.val with | 0 => 0 | _ => 1,
+      fun i ↦ match i.val with | 0 => 0 | _ => 1 / 2⟩ := rfl
 
 @[simp, grind =] lemma explicitMidpointTableau_matrix_of_le {i j : Fin 2} (hij : i ≤ j) :
     explicitMidpointTableau.matrix i j = 0 := by
@@ -701,14 +706,14 @@ theorem explicitMidpointTableau_nodes_mem_Icc (i : Fin 2) :
 /-- Heun's 3-stage, 3rd-order explicit Runge–Kutta Butcher tableau with `c = (0, 1/3, 2/3)`,
 `a_{10} = 1/3`, `a_{21} = 2/3`, all other `a_{ij} = 0`, and `b = (1/4, 0, 3/4)`. -/
 noncomputable def heunRK3Tableau : ButcherTableau 3 where
-  matrix := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 3 | 2, 1 => 2 / 3 | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 1 / 4 | 1 => 0 | _ => 3 / 4
-  nodes := fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 3 | _ => 2 / 3
+  matrix := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 3 | 2, 1 => 2 / 3 | _, _ => 0
+  weights := fun i ↦ match i.val with | 0 => 1 / 4 | 1 => 0 | _ => 3 / 4
+  nodes := fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 3 | _ => 2 / 3
 
 lemma heunRK3Tableau_def : heunRK3Tableau =
-    ⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 3 | 2, 1 => 2 / 3 | _, _ => 0,
-      fun i ↦ match i.1 with | 0 => 1 / 4 | 1 => 0 | _ => 3 / 4,
-      fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 3 | _ => 2 / 3⟩ := rfl
+    ⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 3 | 2, 1 => 2 / 3 | _, _ => 0,
+      fun i ↦ match i.val with | 0 => 1 / 4 | 1 => 0 | _ => 3 / 4,
+      fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 3 | _ => 2 / 3⟩ := rfl
 
 @[simp, grind =] lemma heunRK3Tableau_matrix_of_le {i j : Fin 3} (hij : i ≤ j) :
     heunRK3Tableau.matrix i j = 0 := by fin_cases i <;> fin_cases j <;> simp_all [heunRK3Tableau]

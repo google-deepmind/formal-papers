@@ -66,6 +66,11 @@ This module develops the dichotomy between rank one (`Module.finrank K H = 1`) a
 * `LieAlgebra.IsKilling.exists_root_add_eq_of_two_le_finrank_cartan`,
   `LieAlgebra.IsKilling.exists_rootSpace_lie_ne_zero_of_two_le_finrank_cartan`: root-sum
   decomposition and nonvanishing root-space brackets in rank at least `2`.
+
+## References
+
+* Arezoo Zohrabi, Pasha Zusmanovich, *A $\delta$-first Whitehead Lemma*, arXiv:2211.06645 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,7 +162,7 @@ theorem eq_or_eq_neg_of_finrank_cartan_eq_one [IsKilling K L]
   have hfun : ((β : Weight K H L) : H → K) = c • ((α : Weight K H L) : H → K) := by
     ext x
     exact (LinearMap.congr_fun hc x).symm
-  rcases eq_neg_or_eq_of_eq_smul α.1 β.1 (H.isNonZero_coe_root β) c hfun with hneg | heq
+  rcases eq_neg_or_eq_of_eq_smul α.val β.val (H.isNonZero_coe_root β) c hfun with hneg | heq
   · exact Or.inr (Subtype.ext hneg)
   · exact Or.inl (Subtype.ext heq)
 
@@ -166,13 +171,13 @@ Cartan subalgebra `H` has dimension one, the `𝔰𝔩₂`-triple attached to an
 entire Lie algebra `L`. -/
 theorem toLieSubalgebra_eq_top_of_finrank_cartan_eq_one [IsKilling K L]
     (hH : finrank K H = 1) (α : H.root) {h e f : L}
-    (t : IsSl2Triple h e f) (he : e ∈ rootSpace H α.1) (hf : f ∈ rootSpace H (-α.1)) :
+    (t : IsSl2Triple h e f) (he : e ∈ rootSpace H α.val) (hf : f ∈ rootSpace H (-α.val)) :
     t.toLieSubalgebra K = ⊤ := by
   obtain rfl := t.h_eq_coroot (H.isNonZero_coe_root α) he hf
-  have hspan_e : (rootSpace H α.1).toSubmodule = K ∙ e :=
-    toSubmodule_rootSpace_eq_span α.1 (H.isNonZero_coe_root α) e t.e_ne_zero he
-  have hspan_f : (rootSpace H (-α.1)).toSubmodule = K ∙ f :=
-    toSubmodule_rootSpace_eq_span (-α.1) (H.isNonZero_coe_root α).neg f t.f_ne_zero hf
+  have hspan_e : (rootSpace H α.val).toSubmodule = K ∙ e :=
+    toSubmodule_rootSpace_eq_span α.val (H.isNonZero_coe_root α) e t.e_ne_zero he
+  have hspan_f : (rootSpace H (-α.val)).toSubmodule = K ∙ f :=
+    toSubmodule_rootSpace_eq_span (-α.val) (H.isNonZero_coe_root α).neg f t.f_ne_zero hf
   have hcoroot_ne : (coroot (α : Weight K H L) : H) ≠ 0 := by
     simp [coroot_eq_zero_iff]
   have hH_le : H.toSubmodule ≤ (t.toLieSubalgebra K).toSubmodule := by
@@ -196,10 +201,10 @@ theorem toLieSubalgebra_eq_top_of_finrank_cartan_eq_one [IsKilling K L]
   by_cases hχ : χ.IsNonZero
   · let β : H.root := ⟨χ, by simpa [LieSubalgebra.root] using hχ⟩
     rcases eq_or_eq_neg_of_finrank_cartan_eq_one hH α β with hβα | hβneg
-    · have hχeq : χ = α.1 := congrArg Subtype.val hβα
+    · have hχeq : χ = α.val := congrArg Subtype.val hβα
       rw [hχeq, hspan_e, Submodule.span_singleton_le_iff_mem]
       exact he_mem
-    · have hχeq : χ = -α.1 := congrArg Subtype.val hβneg
+    · have hχeq : χ = -α.val := congrArg Subtype.val hβneg
       rw [hχeq, Weight.coe_neg, hspan_f, Submodule.span_singleton_le_iff_mem]
       exact hf_mem
   · have hχ0 : χ.IsZero := not_not.mp hχ
@@ -217,9 +222,9 @@ theorem nonempty_slFinTwo_lieEquiv_of_finrank_cartan_eq_one [IsSimple K L]
   obtain ⟨h, e, f, t, he, hf⟩ := exists_isSl2Triple_of_weight_isNonZero (H.isNonZero_coe_root α)
   have htop : t.toLieSubalgebra K = ⊤ :=
     toLieSubalgebra_eq_top_of_finrank_cartan_eq_one hH α t he hf
-  have hsurj : Function.Surjective (t.toLieHom K) := by
+  have hsurj : Function.Surjective (t.isSl2TripleOrZero.toLieHom K) := by
     rw [← LieHom.range_eq_top, t.range_toLieHom K, htop]
-  exact ⟨LieEquiv.ofBijective (t.toLieHom K) ⟨t.toLieHom_injective K, hsurj⟩⟩
+  exact ⟨LieEquiv.ofBijective (t.isSl2TripleOrZero.toLieHom K) ⟨t.toLieHom_injective K, hsurj⟩⟩
 
 /-- A finite-dimensional simple Lie algebra over a field of characteristic zero with a
 one-dimensional splitting Cartan subalgebra is isomorphic to `SpecialLinear.sl (Fin 2) K`. -/
@@ -282,7 +287,7 @@ variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [Fini
 /-- Two roots `α, β : H.root` with `α ≠ β` and `α ≠ -β` are linearly independent in `Dual K H`. -/
 theorem linearIndependent_of_ne_of_ne_neg [IsKilling K L]
     {α β : H.root} (hne : α ≠ β) (hneg : α ≠ -β) :
-    LinearIndependent K ![(α.1 : Dual K H), (β.1 : Dual K H)] := by
+    LinearIndependent K ![(α.val : Dual K H), (β.val : Dual K H)] := by
   have hneg' : (rootSystem H).root α ≠ -(rootSystem H).root β := by
     intro h
     apply hneg
@@ -446,17 +451,17 @@ theorem exists_rootSpace_lie_ne_zero_of_two_le_finrank_cartan [IsSimple K L]
     ∃ α α' : H.root, α ≠ β ∧ α' ≠ β ∧
       ((α : Weight K H L) : H → K) + ((α' : Weight K H L) : H → K) =
         ((β : Weight K H L) : H → K) ∧
-      ∀ {e₁ e₂ : L}, e₁ ∈ rootSpace H α.1 → e₁ ≠ 0 → e₂ ∈ rootSpace H α'.1 → e₂ ≠ 0 →
-        ⁅e₁, e₂⁆ ∈ rootSpace H β.1 ∧ ⁅e₁, e₂⁆ ≠ 0 := by
+      ∀ {e₁ e₂ : L}, e₁ ∈ rootSpace H α.val → e₁ ≠ 0 → e₂ ∈ rootSpace H α'.val → e₂ ≠ 0 →
+        ⁅e₁, e₂⁆ ∈ rootSpace H β.val ∧ ⁅e₁, e₂⁆ ≠ 0 := by
   obtain ⟨α, α', hαβ, hα'β, hsum⟩ := exists_root_add_eq_of_two_le_finrank_cartan hH β
   refine ⟨α, α', hαβ, hα'β, hsum, fun {e₁ e₂} he₁ he₁0 he₂ he₂0 ↦ ?_⟩
   have hne_bot : rootSpace H ((α : Weight K H L) + (α' : Weight K H L)) ≠ ⊥ := by
     rw [hsum]
-    exact β.1.genWeightSpace_ne_bot L
+    exact β.val.genWeightSpace_ne_bot L
   refine ⟨?_, TauCeti.lie_ne_zero_of_mem_rootSpace (H.isNonZero_coe_root α)
     (H.isNonZero_coe_root α') hne_bot he₁ he₁0 he₂ he₂0⟩
   rw [← hsum]
-  exact mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L α.1 α'.1 he₁ he₂
+  exact mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L α.val α'.val he₁ he₂
 
 end HigherRank
 

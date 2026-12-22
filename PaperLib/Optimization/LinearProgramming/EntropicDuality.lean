@@ -77,6 +77,12 @@ building directly on `LinearProgramming.lpNegEntropy` and `LinearProgramming.lpE
   `LinearProgramming.exists_isMaxOn_entropicLpDual_and_gibbs_isMinOn`.
 - `LinearProgramming.entropicLp_simplexTwo_duality_witness`,
   `LinearProgramming.entropicLp_boundary_nonattainment_counterexample`.
+
+## References
+
+* Xun Tang, Michael Shavlovsky, Holakou Rahmanian, Tesi Xiao, Lexing Ying, *An efficient
+  algorithm for entropic optimal transport under martingale-type constraints*, arXiv:2508.17641
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

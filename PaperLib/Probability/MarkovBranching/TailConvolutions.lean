@@ -16,6 +16,12 @@ primitive case ($\int_0^t q(u)\,\mathrm{d}u \to +\infty$).
 
 - `Asymptotics.convolution_tail_isEquivalent_of_integrable`
 - `Asymptotics.convolution_tail_isEquivalent_of_divergent`
+
+## References
+
+* Kosto V. Mitov, Nikolay M. Yanev, *Markov branching process with infinite variance and
+  non-homogeneous immigration with infinite mean*, arXiv:2501.03270 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

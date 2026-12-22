@@ -46,6 +46,11 @@ yielding:
   `Quaternion.isClosed_sSpectrum_clm`, `Quaternion.isCompact_sSpectrum_clm`,
   `Quaternion.sSpectrum_nonempty_clm`: topological and nonemptiness properties of $\sigma_S(A)$
   on right quaternionic Banach spaces.
+
+## References
+
+* Mohamed Ali Dbeibia, *A note on the Browder S-spectrum of a bounded quaternionic operator*,
+  arXiv:2609.10616 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -159,16 +164,16 @@ variable [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- Ring homomorphism `ℂ →+* ℍᵐᵒᵖ` induced by `sliceEmbed I.1` (valid because `ℂ` is
 commutative). -/
 noncomputable def sliceOpRingHom (I : imaginaryUnitSphere) : ℂ →+* ℍᵐᵒᵖ where
-  toFun z := MulOpposite.op (sliceEmbed I.1 z)
+  toFun z := MulOpposite.op (sliceEmbed I.val z)
   map_one' := by simp
   map_mul' z w := by
-    rw [mul_comm z w, sliceEmbed_mul I.2, MulOpposite.op_mul]
+    rw [mul_comm z w, sliceEmbed_mul I.property, MulOpposite.op_mul]
   map_zero' := by simp
   map_add' z w := by simp [sliceEmbed_add]
 
 @[simp]
 theorem sliceOpRingHom_apply (I : imaginaryUnitSphere) (z : ℂ) :
-    sliceOpRingHom I z = MulOpposite.op (sliceEmbed I.1 z) := rfl
+    sliceOpRingHom I z = MulOpposite.op (sliceEmbed I.val z) := rfl
 
 noncomputable instance : SMul ℂ (SliceComplex I V) :=
   ⟨fun z x ↦ ⟨sliceOpRingHom I z • x.val⟩⟩
@@ -176,7 +181,7 @@ noncomputable instance : SMul ℂ (SliceComplex I V) :=
 omit [NormedSpace ℝ V] [IsScalarTower ℝ ℍᵐᵒᵖ V] in
 @[simp]
 theorem val_smul_complex (z : ℂ) (x : SliceComplex I V) :
-    (z • x).val = (MulOpposite.op (sliceEmbed I.1 z)) • x.val := rfl
+    (z • x).val = (MulOpposite.op (sliceEmbed I.val z)) • x.val := rfl
 
 noncomputable instance : Module ℂ (SliceComplex I V) where
   one_smul x := SliceComplex.ext <| by simp [val_smul_complex]
@@ -192,9 +197,9 @@ noncomputable instance : Module ℂ (SliceComplex I V) where
 
 noncomputable instance [IsBoundedSMul ℍᵐᵒᵖ V] : NormedSpace ℂ (SliceComplex I V) where
   norm_smul_le z x := by
-    calc ‖z • x‖ = ‖MulOpposite.op (sliceEmbed I.1 z) • x.val‖ := rfl
-      _ ≤ ‖MulOpposite.op (sliceEmbed I.1 z)‖ * ‖x.val‖ := norm_smul_le _ _
-      _ = ‖z‖ * ‖x‖ := by rw [MulOpposite.norm_op, norm_sliceEmbed I.2, val_norm]
+    calc ‖z • x‖ = ‖MulOpposite.op (sliceEmbed I.val z) • x.val‖ := rfl
+      _ ≤ ‖MulOpposite.op (sliceEmbed I.val z)‖ * ‖x.val‖ := norm_smul_le _ _
+      _ = ‖z‖ * ‖x‖ := by rw [MulOpposite.norm_op, norm_sliceEmbed I.property, val_norm]
 
 @[simp]
 theorem val_smul_real [IsBoundedSMul ℍᵐᵒᵖ V] (r : ℝ) (x : SliceComplex I V) :
@@ -249,8 +254,8 @@ noncomputable def liftCLM (I : imaginaryUnitSphere) (A : V →L[ℍᵐᵒᵖ] V)
     { toFun := fun x ↦ ⟨A x.val⟩
       map_add' := fun x y ↦ SliceComplex.ext (A.map_add x.val y.val)
       map_smul' := fun z x ↦ SliceComplex.ext <| by
-        change A (MulOpposite.op (sliceEmbed I.1 z) • x.val) =
-          MulOpposite.op (sliceEmbed I.1 z) • A x.val
+        change A (MulOpposite.op (sliceEmbed I.val z) • x.val) =
+          MulOpposite.op (sliceEmbed I.val z) • A x.val
         exact A.map_smul _ _ }
     ‖A.restrictScalars ℝ‖
     fun x ↦ (A.restrictScalars ℝ).le_opNorm x.val
@@ -370,18 +375,18 @@ bounded $\mathbb{R}$-linear operator. -/
 noncomputable def conjJ (J : imaginaryUnitSphere) :
     SliceComplex I V →L[ℝ] SliceComplex I V :=
   let f : SliceComplex I V →ₗ[ℝ] SliceComplex I V :=
-    { toFun := fun x ↦ ⟨(MulOpposite.op J.1) • x.val⟩
+    { toFun := fun x ↦ ⟨(MulOpposite.op J.val) • x.val⟩
       map_add' := fun x y ↦ SliceComplex.ext (smul_add _ _ _)
       map_smul' := fun r x ↦ SliceComplex.ext <| by
         rw [RingHom.id_apply, val_smul_real]
-        exact (smul_comm (MulOpposite.op J.1) r x.val).trans (val_smul_real r ⟨_⟩).symm }
-  f.mkContinuous ‖J.1‖ fun x ↦ by
-    change ‖(MulOpposite.op J.1) • x.val‖ ≤ ‖J.1‖ * ‖x.val‖
-    exact (norm_smul_le (MulOpposite.op J.1) x.val).trans_eq rfl
+        exact (smul_comm (MulOpposite.op J.val) r x.val).trans (val_smul_real r ⟨_⟩).symm }
+  f.mkContinuous ‖J.val‖ fun x ↦ by
+    change ‖(MulOpposite.op J.val) • x.val‖ ≤ ‖J.val‖ * ‖x.val‖
+    exact (norm_smul_le (MulOpposite.op J.val) x.val).trans_eq rfl
 
 @[simp]
 theorem val_conjJ (J : imaginaryUnitSphere) (x : SliceComplex I V) :
-    (conjJ I J x).val = (MulOpposite.op J.1) • x.val := rfl
+    (conjJ I J x).val = (MulOpposite.op J.val) • x.val := rfl
 
 @[simp]
 theorem conjJ_comp_conjJ (J : imaginaryUnitSphere) :
@@ -389,20 +394,20 @@ theorem conjJ_comp_conjJ (J : imaginaryUnitSphere) :
   ext x
   simp only [ContinuousLinearMap.comp_apply, val_conjJ, neg_apply,
     ContinuousLinearMap.coe_id', id_eq, val_neg]
-  rw [← mul_smul, ← MulOpposite.op_mul, mul_self_eq_neg_one_of_mem_imaginaryUnitSphere J.2,
+  rw [← mul_smul, ← MulOpposite.op_mul, mul_self_eq_neg_one_of_mem_imaginaryUnitSphere J.property,
     MulOpposite.op_neg, MulOpposite.op_one, neg_one_smul]
 
-theorem conjJ_smul_complex {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+theorem conjJ_smul_complex {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     (z : ℂ) (x : SliceComplex I V) :
     conjJ I J (z • x) = star z • conjJ I J x := by
   apply SliceComplex.ext
   simp only [val_conjJ, val_smul_complex]
   rw [← mul_smul, ← mul_smul, ← MulOpposite.op_mul, ← MulOpposite.op_mul,
-    sliceEmbed_mul_symm_of_inner_eq_zero I.2 J.2 hIJ z]
+    sliceEmbed_mul_symm_of_inner_eq_zero I.property J.property hIJ z]
 
 /-- A bounded $\mathbb{C}$-linear operator `T` on `SliceComplex I V` is the complexification of
 a bounded right $\mathbb{H}$-linear operator on `V` iff it commutes with `conjJ I J`. -/
-theorem exists_liftCLM_iff_commute_conjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+theorem exists_liftCLM_iff_commute_conjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     (T : SliceComplex I V →L[ℂ] SliceComplex I V) :
     (∃ A : V →L[ℍᵐᵒᵖ] V, liftCLM I A = T) ↔
       Commute (T.restrictScalars ℝ) (conjJ I J) := by
@@ -411,33 +416,33 @@ theorem exists_liftCLM_iff_commute_conjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.1
     ext x
     simp only [mul_apply_eq_comp, ContinuousLinearMap.coe_restrictScalars',
       val_liftCLM, val_conjJ]
-    exact A.map_smul (MulOpposite.op J.1) x.val
+    exact A.map_smul (MulOpposite.op J.val) x.val
   · intro hcomm
     have hT_op : ∀ q : ℍ, ∀ v : V,
         (T ⟨(MulOpposite.op q) • v⟩).val = (MulOpposite.op q) • (T ⟨v⟩).val := by
       intro q v
-      set p := (sliceSplitCLE I.2 J.2 hIJ).symm q
-      have hq : q = sliceEmbed I.1 p.1 + sliceEmbed I.1 p.2 * J.1 := by
-        simpa [p] using ((sliceSplitCLE I.2 J.2 hIJ).apply_symm_apply q).symm
+      set p := (sliceSplitCLE I.property J.property hIJ).symm q
+      have hq : q = sliceEmbed I.val p.1 + sliceEmbed I.val p.2 * J.val := by
+        simpa [p] using ((sliceSplitCLE I.property J.property hIJ).apply_symm_apply q).symm
       have hJ : ∀ u : V,
-          (T ⟨(MulOpposite.op J.1) • u⟩).val = (MulOpposite.op J.1) • (T ⟨u⟩).val := fun u ↦ by
+          (T ⟨(MulOpposite.op J.val) • u⟩).val = (MulOpposite.op J.val) • (T ⟨u⟩).val := fun u ↦ by
         have h := DFunLike.congr_fun hcomm.eq ⟨u⟩
-        have hJ' : conjJ I J ⟨u⟩ = ⟨(MulOpposite.op J.1) • u⟩ := rfl
+        have hJ' : conjJ I J ⟨u⟩ = ⟨(MulOpposite.op J.val) • u⟩ := rfl
         have h1 := congrArg val h
         simp only [mul_apply_eq_comp, ContinuousLinearMap.coe_restrictScalars',
           val_conjJ] at h1
         rw [hJ'] at h1
         exact h1
       have hC : ∀ z : ℂ, ∀ u : V,
-          (T ⟨(MulOpposite.op (sliceEmbed I.1 z)) • u⟩).val =
-            (MulOpposite.op (sliceEmbed I.1 z)) • (T ⟨u⟩).val := fun z u ↦
+          (T ⟨(MulOpposite.op (sliceEmbed I.val z)) • u⟩).val =
+            (MulOpposite.op (sliceEmbed I.val z)) • (T ⟨u⟩).val := fun z u ↦
         congrArg val (T.map_smul z ⟨u⟩)
       rw [hq, MulOpposite.op_add, MulOpposite.op_mul, add_smul, add_smul, mul_smul, mul_smul]
-      have h1 : (⟨(MulOpposite.op (sliceEmbed I.1 p.1)) • v +
-          (MulOpposite.op J.1) • ((MulOpposite.op (sliceEmbed I.1 p.2)) • v)⟩ :
+      have h1 : (⟨(MulOpposite.op (sliceEmbed I.val p.1)) • v +
+          (MulOpposite.op J.val) • ((MulOpposite.op (sliceEmbed I.val p.2)) • v)⟩ :
           SliceComplex I V) =
-          ⟨(MulOpposite.op (sliceEmbed I.1 p.1)) • v⟩ +
-            ⟨(MulOpposite.op J.1) • ((MulOpposite.op (sliceEmbed I.1 p.2)) • v)⟩ := rfl
+          ⟨(MulOpposite.op (sliceEmbed I.val p.1)) • v⟩ +
+            ⟨(MulOpposite.op J.val) • ((MulOpposite.op (sliceEmbed I.val p.2)) • v)⟩ := rfl
       rw [h1, T.map_add, val_add, hC, hJ, hC]
     let A : V →L[ℍᵐᵒᵖ] V :=
       LinearMap.mkContinuous
@@ -451,13 +456,13 @@ theorem exists_liftCLM_iff_commute_conjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.1
 
 /-- Every bounded $\mathbb{C}$-linear operator `T` commuting with `conjJ I J` lifts uniquely to
 a bounded right $\mathbb{H}$-linear operator `liftOfCommuteConjJ`. -/
-noncomputable def liftOfCommuteConjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+noncomputable def liftOfCommuteConjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     {T : SliceComplex I V →L[ℂ] SliceComplex I V}
     (hcomm : Commute (T.restrictScalars ℝ) (conjJ I J)) : V →L[ℍᵐᵒᵖ] V :=
   ((exists_liftCLM_iff_commute_conjJ I hIJ T).mpr hcomm).choose
 
 @[simp]
-theorem liftCLM_liftOfCommuteConjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+theorem liftCLM_liftOfCommuteConjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     {T : SliceComplex I V →L[ℂ] SliceComplex I V}
     (hcomm : Commute (T.restrictScalars ℝ) (conjJ I J)) :
     liftCLM I (liftOfCommuteConjJ I hIJ hcomm) = T :=
@@ -465,7 +470,7 @@ theorem liftCLM_liftOfCommuteConjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1�
 
 /-- Conjugate a bounded $\mathbb{C}$-linear operator `T` on `SliceComplex I V` by `conjJ I J`.
 This produces another bounded $\mathbb{C}$-linear operator `(-conjJ) ∘ T ∘ conjJ`. -/
-noncomputable def flipByConjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+noncomputable def flipByConjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     (T : SliceComplex I V →L[ℂ] SliceComplex I V) :
     SliceComplex I V →L[ℂ] SliceComplex I V where
   toFun x := -conjJ I J (T (conjJ I J x))
@@ -476,18 +481,18 @@ noncomputable def flipByConjJ {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 
   cont := (conjJ I J).continuous.neg.comp (T.continuous.comp (conjJ I J).continuous)
 
 @[simp]
-theorem flipByConjJ_apply {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+theorem flipByConjJ_apply {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     (T : SliceComplex I V →L[ℂ] SliceComplex I V) (x : SliceComplex I V) :
     flipByConjJ I hIJ T x = -conjJ I J (T (conjJ I J x)) := rfl
 
-theorem flipByConjJ_one {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0) :
+theorem flipByConjJ_one {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0) :
     flipByConjJ I hIJ (1 : SliceComplex I V →L[ℂ] SliceComplex I V) = 1 := by
   ext x
   have h2 : conjJ I J (conjJ I J x) = -x :=
     DFunLike.congr_fun (conjJ_comp_conjJ I J) x
   simp [flipByConjJ_apply, h2]
 
-theorem flipByConjJ_mul {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+theorem flipByConjJ_mul {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     (T₁ T₂ : SliceComplex I V →L[ℂ] SliceComplex I V) :
     flipByConjJ I hIJ (T₁ * T₂) = flipByConjJ I hIJ T₁ * flipByConjJ I hIJ T₂ := by
   ext x
@@ -495,18 +500,18 @@ theorem flipByConjJ_mul {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
     DFunLike.congr_fun (conjJ_comp_conjJ I J) (T₂ (conjJ I J x))
   simp [flipByConjJ_apply, h2]
 
-theorem flipByConjJ_sub {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+theorem flipByConjJ_sub {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     (T₁ T₂ : SliceComplex I V →L[ℂ] SliceComplex I V) :
     flipByConjJ I hIJ (T₁ - T₂) = flipByConjJ I hIJ T₁ - flipByConjJ I hIJ T₂ := by
   ext x; simp [flipByConjJ_apply]; abel
 
-theorem flipByConjJ_smul {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+theorem flipByConjJ_smul {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     (z : ℂ) (T : SliceComplex I V →L[ℂ] SliceComplex I V) :
     flipByConjJ I hIJ (z • T) = star z • flipByConjJ I hIJ T := by
   ext x
   simp only [flipByConjJ_apply, smul_apply, conjJ_smul_complex I hIJ, smul_neg]
 
-theorem flipByConjJ_liftCLM {J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+theorem flipByConjJ_liftCLM {J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     (A : V →L[ℍᵐᵒᵖ] V) :
     flipByConjJ I hIJ (liftCLM I A) = liftCLM I A := by
   ext x
@@ -532,7 +537,7 @@ def stdI : imaginaryUnitSphere := ⟨⟨0, 1, 0, 0⟩, imI_mem_imaginaryUnitSphe
 /-- Canonical standard imaginary unit $\mathbf{j} \in \mathbb{S}$. -/
 def stdJ : imaginaryUnitSphere := ⟨⟨0, 0, 1, 0⟩, imJ_mem_imaginaryUnitSphere⟩
 
-theorem inner_stdI_stdJ : ⟪stdI.1, stdJ.1⟫ = 0 := by
+theorem inner_stdI_stdJ : ⟪stdI.val, stdJ.val⟫ = 0 := by
   rw [inner_def]
   simp [stdI, stdJ]
 
@@ -576,14 +581,14 @@ theorem isUnit_liftCLM_iff (I : imaginaryUnitSphere) (A : V →L[ℍᵐᵒᵖ] V
 /-- Factorization of the quadratic $S$-pencil along the slice `I`:
 $(Q_{\iota_I(z)}(A))_I = (A_I - z\,\mathrm{id})(A_I - \bar{z}\,\mathrm{id})$. -/
 theorem liftCLM_sQuadraticPencil (I : imaginaryUnitSphere) (A : V →L[ℍᵐᵒᵖ] V) (z : ℂ) :
-    SliceComplex.liftCLM I (sQuadraticPencil (sliceEmbed I.1 z) A) =
+    SliceComplex.liftCLM I (sQuadraticPencil (sliceEmbed I.val z) A) =
       (SliceComplex.liftCLM I A - z • 1) * (SliceComplex.liftCLM I A - star z • 1) := by
   have h1 : (z + star z : ℂ) = ((2 * z.re : ℝ) : ℂ) := by
     apply Complex.ext <;> simp [two_mul]
   have h2 : (z * star z : ℂ) = ((‖z‖ ^ 2 : ℝ) : ℂ) := by
     simpa [Complex.normSq_eq_norm_sq] using Complex.mul_conj z
-  have hre : (sliceEmbed I.1 z).re = z.re := by simp [sliceEmbed_def, I.2.1]
-  have hnorm : ‖sliceEmbed I.1 z‖ = ‖z‖ := norm_sliceEmbed I.2 z
+  have hre : (sliceEmbed I.val z).re = z.re := by simp [sliceEmbed_def, I.property.1]
+  have hnorm : ‖sliceEmbed I.val z‖ = ‖z‖ := norm_sliceEmbed I.property z
   rw [sQuadraticPencil_def, SliceComplex.liftCLM_add, SliceComplex.liftCLM_sub,
     SliceComplex.liftCLM_pow, SliceComplex.liftCLM_smul_real, SliceComplex.liftCLM_smul_real,
     SliceComplex.liftCLM_one, hre, hnorm]
@@ -601,9 +606,9 @@ theorem liftCLM_sQuadraticPencil (I : imaginaryUnitSphere) (A : V →L[ℍᵐᵒ
 
 /-- Fundamental spectral slice equivalence: for orthogonal `I, J ∈ imaginaryUnitSphere` and
 `z : ℂ`, `sliceEmbed I.1 z ∈ sSpectrum (V →L[ℍᵐᵒᵖ] V) A ↔ z ∈ spectrum ℂ (liftCLM I A)`. -/
-theorem mem_sSpectrum_sliceEmbed_iff {I J : imaginaryUnitSphere} (hIJ : ⟪I.1, J.1⟫ = 0)
+theorem mem_sSpectrum_sliceEmbed_iff {I J : imaginaryUnitSphere} (hIJ : ⟪I.val, J.val⟫ = 0)
     (A : V →L[ℍᵐᵒᵖ] V) (z : ℂ) :
-    sliceEmbed I.1 z ∈ sSpectrum (V →L[ℍᵐᵒᵖ] V) A ↔
+    sliceEmbed I.val z ∈ sSpectrum (V →L[ℍᵐᵒᵖ] V) A ↔
       z ∈ spectrum ℂ (SliceComplex.liftCLM I A) := by
   rw [mem_sSpectrum_iff, ← isUnit_liftCLM_iff I, liftCLM_sQuadraticPencil]
   have hcomm : Commute (SliceComplex.liftCLM I A - z • 1)
@@ -643,7 +648,7 @@ theorem mem_sSpectrum_sliceEmbed_iff {I J : imaginaryUnitSphere} (hIJ : ⟪I.1, 
 
 /-- Specialized slice equivalence along `stdI`. -/
 theorem mem_sSpectrum_sliceEmbed_stdI_iff (A : V →L[ℍᵐᵒᵖ] V) (z : ℂ) :
-    sliceEmbed stdI.1 z ∈ sSpectrum (V →L[ℍᵐᵒᵖ] V) A ↔
+    sliceEmbed stdI.val z ∈ sSpectrum (V →L[ℍᵐᵒᵖ] V) A ↔
       z ∈ spectrum ℂ (SliceComplex.liftCLM stdI A) :=
   mem_sSpectrum_sliceEmbed_iff inner_stdI_stdJ A z
 
@@ -733,7 +738,7 @@ theorem isCompact_sSpectrum_clm (A : V →L[ℍᵐᵒᵖ] V) :
 theorem sSpectrum_nonempty_clm [Nontrivial V] (A : V →L[ℍᵐᵒᵖ] V) :
     (sSpectrum (V →L[ℍᵐᵒᵖ] V) A).Nonempty := by
   obtain ⟨z, hz⟩ := _root_.spectrum.nonempty (SliceComplex.liftCLM stdI A)
-  exact ⟨sliceEmbed stdI.1 z, (mem_sSpectrum_sliceEmbed_stdI_iff A z).mpr hz⟩
+  exact ⟨sliceEmbed stdI.val z, (mem_sSpectrum_sliceEmbed_stdI_iff A z).mpr hz⟩
 
 omit [IsBoundedSMul ℍᵐᵒᵖ V] [CompleteSpace V] in
 /-- On a trivial space, `σ_S(A) = ∅`. -/

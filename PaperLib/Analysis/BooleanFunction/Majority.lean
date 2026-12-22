@@ -47,6 +47,11 @@ $\mathbf{I}[\mathrm{Maj}_{2k+1}] = \Theta(\sqrt{2k + 1})$.
   `BooleanFunction.totalInf_majorityFun_one`: elementary inductive central binomial bounds,
   explicit $\bigl[\frac{1}{2}\sqrt{2k+1},\, \sqrt{2}\sqrt{2k+1}\bigr]$ sandwich for all
   $k \in \mathbb{N}$, $\Theta(\sqrt{2k+1})$ asymptotics, and small-parameter evaluations.
+
+## References
+
+* Gorgi Pavlov, *The Banach-Butterfly Invariant: Influence-Adaptive Walsh Geometry for Ternary
+  Polynomial Threshold Functions*, arXiv:2605.01637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

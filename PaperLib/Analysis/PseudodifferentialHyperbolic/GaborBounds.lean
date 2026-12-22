@@ -12,7 +12,9 @@ import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import TauCeti.Analysis.Calculus.Hadamard
+import TauCeti.Analysis.Calculus.Hadamard.Basic
+import TauCeti.Analysis.Calculus.Hadamard.Convex
+import TauCeti.Analysis.Calculus.Hadamard.HalfSpace
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.Decay
 
@@ -65,7 +67,7 @@ theorem norm_gaborWindow_sq {n : ℕ} (x : CoordinateSpace n) :
     abs_of_nonneg (by positivity), Complex.norm_exp]
   have hre : (-(π : ℂ) * (‖x‖ : ℂ) ^ 2).re = -π * ‖x‖ ^ 2 := by
     rw [← Complex.ofReal_pow, ← Complex.ofReal_neg, ← Complex.ofReal_mul, Complex.ofReal_re]
-  rw [hre, ← Real.exp_nat_mul, ← Real.rpow_natCast ((2 : ℝ) ^ ((n : ℝ) / 4)) 2,
+  rw [hre, ← Real.exp_natCast_mul, ← Real.rpow_natCast ((2 : ℝ) ^ ((n : ℝ) / 4)) 2,
     ← Real.rpow_mul (by norm_num)]
   congr 1 <;> ring_nf
 
@@ -151,7 +153,7 @@ theorem continuous_gaborTransform {n : ℕ} (u : 𝓢(CoordinateSpace n, ℂ)) :
       simp_rw [gaborAtom_apply]
       have h1 : Continuous
           (fun w : CoordinateSpace (n + n) ↦ (𝐞 (⟪x, phaseSnd w⟫) : ℂ)) :=
-        continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
           (continuous_const.inner continuous_phaseSnd))
       have h2 : Continuous (fun w : CoordinateSpace (n + n) ↦ gaborWindow n (x - phaseFst w)) :=
         (gaborWindow n).continuous.comp (continuous_const.sub continuous_phaseFst)

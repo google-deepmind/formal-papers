@@ -39,6 +39,11 @@ closure of the joint numerical range `closure (W(T))` and the joint maximal nume
   `HardyToeplitz.convex_jointMaximalNumericalRange_toeplitz_sub_smul_id`: convexity of
   `closure (W(T))` (for arbitrary index types) and of `W₀(T)` (and its scalar translates) for
   finite tuples of Toeplitz operators.
+
+## References
+
+* Priyanka Grover, Sushil Singla, *A distance formula for tuples of operators*, arXiv:2206.01503
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,12 +54,6 @@ open scoped ENNReal InnerProductSpace
 namespace HardyToeplitz
 
 /-! ### Nontriviality and the Unilateral Shift on Hardy Space -/
-
-/-- Every basis mode `hardyBasis n` in `HardySpace` is nonzero. -/
-theorem hardyBasis_ne_zero (n : ℕ) : hardyBasis n ≠ 0 := by
-  intro h
-  have hnorm : ‖hardyBasis n‖ = 1 := hardyBasis.orthonormal.1 n
-  simp [h] at hnorm
 
 /-- Boundary Hardy space `HardySpace` is nontrivial. -/
 theorem nontrivial_hardySpace : Nontrivial HardySpace :=
@@ -67,13 +66,14 @@ scoped instance instNontrivialHardySpace : Nontrivial HardySpace :=
 /-- The *unilateral shift* `S = T_{e₁}` on `HardySpace`, given by the Toeplitz operator of the
 fundamental Fourier mode `fourierLp ∞ 1`. -/
 noncomputable def unilateralShift : HardySpace →L[ℂ] HardySpace :=
-  toeplitz (fourierLp (T := 1) ∞ 1)
+  toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
 
-theorem unilateralShift_def : unilateralShift = toeplitz (fourierLp (T := 1) ∞ 1) := by rfl
+theorem unilateralShift_def : unilateralShift = toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) := by
+    rfl
 
 /-- The `m`-th power of `unilateralShift` is the Toeplitz operator of the Fourier mode `e_m`. -/
 theorem unilateralShift_pow (m : ℕ) :
-    unilateralShift ^ m = toeplitz (fourierLp (T := 1) ∞ (m : ℤ)) :=
+    unilateralShift ^ m = toeplitz (AddCircle.fourierLp (T := 1) ∞ (m : ℤ)) :=
   (toeplitz_fourierLp_natCast m).symm
 
 /-- `unilateralShift` shifts the Hardy Hilbert basis forward by `1`. -/
@@ -90,7 +90,7 @@ theorem unilateralShift_pow_hardyBasis (m n : ℕ) :
 
 /-- The Hilbert-space adjoint of `unilateralShift` is the Toeplitz operator of `e_{-1}`. -/
 theorem adjoint_unilateralShift :
-    unilateralShift.adjoint = toeplitz (fourierLp (T := 1) ∞ (-1)) :=
+    unilateralShift.adjoint = toeplitz (AddCircle.fourierLp (T := 1) ∞ (-1)) :=
   (toeplitz_fourierLp_neg 1).symm
 
 /-- `unilateralShift` is an isometry of `HardySpace`. -/
@@ -137,7 +137,7 @@ theorem adjoint_unilateralShift_hardyBasis_zero :
   rw [← hardyBasis.repr.map_eq_zero_iff]
   apply lp.ext
   funext n
-  rw [lp.coeFn_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply, adjoint_inner_right,
+  rw [FunLike.coe_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply, adjoint_inner_right,
     unilateralShift_hardyBasis]
   exact orthonormal_iff_ite.mp hardyBasis.orthonormal (n + 1) 0 |>.trans
     (ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero n))
@@ -160,8 +160,9 @@ theorem unilateralShift_comp_adjoint_ne_adjoint_comp :
 /-- Explicit non-commuting pair of Toeplitz operators:
 `T_{e₁} ∘L T_{e_{-1}} ≠ T_{e_{-1}} ∘L T_{e₁}`. -/
 theorem toeplitz_fourierLp_one_comp_neg_one_ne :
-    toeplitz (fourierLp (T := 1) ∞ 1) ∘L toeplitz (fourierLp (T := 1) ∞ (-1)) ≠
-      toeplitz (fourierLp (T := 1) ∞ (-1)) ∘L toeplitz (fourierLp (T := 1) ∞ 1) := by
+    toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) ∘L toeplitz (AddCircle.fourierLp (T := 1) ∞ (-1)) ≠
+      toeplitz (AddCircle.fourierLp (T := 1) ∞ (-1)) ∘L toeplitz (AddCircle.fourierLp (T :=
+          1) ∞ 1) := by
   rw [← unilateralShift_def, ← adjoint_unilateralShift]
   exact unilateralShift_comp_adjoint_ne_adjoint_comp
 
@@ -201,12 +202,13 @@ theorem inner_unilateralShift_pow_toeplitz
     coe_toeplitz_fourierLp_natCast_apply, coe_toeplitz_fourierLp_natCast_apply]
   have hu := ae_norm_fourierLp_eq_one (T := 1) ∞ (m : ℤ)
   have hcomm := congrArg (· (g : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))))
-    (Lp.commute_multiplicationOperator (E := ℂ) (fourierLp (T := 1) ∞ (m : ℤ)) a).eq
+    (Lp.commute_multiplicationOperator (E := ℂ) (AddCircle.fourierLp (T := 1) ∞ (m : ℤ)) a).eq
   simp only [ContinuousLinearMap.mul_def, comp_apply, Lp.multiplicationOperator_apply] at hcomm
   rw [← hcomm]
   simp only [← Lp.multiplicationOperator_apply]
-  exact ((LinearMap.norm_map_iff_inner_map_map
-    (Lp.multiplicationOperator (E := ℂ) (fourierLp (T := 1) ∞ (m : ℤ))).toLinearMap).mp
+  exact ((LinearMap.norm_map_iff_inner_map_map (𝕜 := ℂ)
+    (Lp.multiplicationOperator (E := ℂ) (p := 2)
+      (AddCircle.fourierLp (T := 1) ∞ (m : ℤ)))).mp
       (Lp.norm_multiplicationOperator_apply_of_ae_norm_eq_one hu))
         (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))
         (Lp.multiplicationOperator a (g : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))))

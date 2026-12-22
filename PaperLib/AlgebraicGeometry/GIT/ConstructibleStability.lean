@@ -488,7 +488,7 @@ theorem HasFiniteStabilizersOn.stabilizer_subMulAction {G X : Type*} [Group G] [
     {U : SubMulAction G X} (hU : HasFiniteStabilizersOn G (U : Set X)) (u : U) :
     Finite (stabilizer G u) := by
   have heq : stabilizer G u = stabilizer G (u : X) := by ext g; simp [Subtype.ext_iff]
-  rw [heq]; exact hU u.1 u.2
+  rw [heq]; exact hU u.val u.property
 end MulAction
 
 namespace AlgebraicGeometry
@@ -680,14 +680,14 @@ theorem IsSeparatedOrbifoldQuotient.hasFiniteStabilizersOn
   obtain ⟨k, hk⟩ := mem_orbit_iff.mp
     (h.isGeometricQuotient.eq_iff_mem_orbit.mp (hcomp.symm.trans hφv))
   let conjMap : stabilizer G u → Γ α := fun g ↦
-    ⟨k * g.1 * k⁻¹, (hslice (k * g.1 * k⁻¹) v hv v hv (by
-      have hgu : g.1 • u = u := g.2
-      calc (k * g.1 * k⁻¹) • lift α v
-          = k • (g.1 • (k⁻¹ • (k • u))) := by rw [mul_smul, mul_smul, hk]
-        _ = k • (g.1 • u) := by rw [inv_smul_smul]
+    ⟨k * g.val * k⁻¹, (hslice (k * g.val * k⁻¹) v hv v hv (by
+      have hgu : g.val • u = u := g.property
+      calc (k * g.val * k⁻¹) • lift α v
+          = k • (g.val • (k⁻¹ • (k • u))) := by rw [mul_smul, mul_smul, hk]
+        _ = k • (g.val • u) := by rw [inv_smul_smul]
         _ = lift α v := by rw [hgu, hk])).1⟩
   have hinj : Function.Injective conjMap := fun g₁ g₂ hEq ↦ Subtype.ext <| by
-    have hval : k * g₁.1 * k⁻¹ = k * g₂.1 * k⁻¹ := congrArg Subtype.val hEq
+    have hval : k * g₁.val * k⁻¹ = k * g₂.val * k⁻¹ := congrArg Subtype.val hEq
     exact mul_left_cancel (mul_right_cancel hval)
   exact Finite.of_injective conjMap hinj
 end OrbifoldProjections
@@ -698,9 +698,9 @@ variable {G V M : Type*} [Group G] {Vdom : Set V} {Γ : Subgroup G} {σ : G → 
 def orbifoldChartMulAction (h1 : ∀ v ∈ Vdom, σ 1 v = v)
     (hmul : ∀ g₁ ∈ Γ, ∀ g₂ ∈ Γ, ∀ v ∈ Vdom,
       σ g₂ v ∈ Vdom ∧ σ (g₁ * g₂) v = σ g₁ (σ g₂ v)) : MulAction Γ Vdom where
-  smul g v := ⟨σ g.1 v.1, (hmul g.1 g.2 g.1 g.2 v.1 v.2).1⟩
-  one_smul v := Subtype.ext (h1 v.1 v.2)
-  mul_smul g₁ g₂ v := Subtype.ext (hmul g₁.1 g₁.2 g₂.1 g₂.2 v.1 v.2).2
+  smul g v := ⟨σ g.val v.val, (hmul g.val g.property g.val g.property v.val v.property).1⟩
+  one_smul v := Subtype.ext (h1 v.val v.property)
+  mul_smul g₁ g₂ v := Subtype.ext (hmul g₁.val g₁.property g₂.val g₂.property v.val v.property).2
 
 /-- Continuity of each $\sigma(g, \cdot)$ on $V_{\mathrm{dom}}$ equips
 `MulAction.orbifoldChartMulAction` with `ContinuousConstSMul`. -/
@@ -711,7 +711,7 @@ theorem continuousConstSMul_orbifoldChartMulAction [TopologicalSpace V]
     (hσ : ∀ g ∈ Γ, ContinuousOn (σ g) Vdom) :
     @ContinuousConstSMul Γ Vdom _ (orbifoldChartMulAction h1 hmul).toSMul := by
   let : MulAction Γ Vdom := orbifoldChartMulAction h1 hmul
-  exact ⟨fun g ↦ (continuousOn_iff_continuous_domRestrict.mp (hσ g.1 g.2)).subtype_mk _⟩
+  exact ⟨fun g ↦ (continuousOn_iff_continuous_domRestrict.mp (hσ g.val g.property)).subtype_mk _⟩
 
 /-- Descended local finite-quotient chart map $V_{\mathrm{dom}} / \Gamma \to M$. -/
 def localChartQuotientDesc (h1 : ∀ v ∈ Vdom, σ 1 v = v)
@@ -720,8 +720,9 @@ def localChartQuotientDesc (h1 : ∀ v ∈ Vdom, σ 1 v = v)
     (heq : ∀ v₁ ∈ Vdom, ∀ v₂ ∈ Vdom, φ v₁ = φ v₂ ↔ ∃ g ∈ Γ, σ g v₂ = v₁) :
     @orbitRel.Quotient Γ Vdom _ (orbifoldChartMulAction h1 hmul) → M := by
   let : MulAction Γ Vdom := orbifoldChartMulAction h1 hmul
-  exact PaperLib.MulAction.IsInvariantMap.orbitRelQuotientLift (f := fun v : Vdom ↦ φ v.1) fun g v ↦
-    (heq (g • v).1 (g • v).2 v.1 v.2).mpr ⟨g.1, g.2, rfl⟩
+  exact PaperLib.MulAction.IsInvariantMap.orbitRelQuotientLift (f :=
+      fun v : Vdom ↦ φ v.val) fun g v ↦
+    (heq (g • v).val (g • v).property v.val v.property).mpr ⟨g.val, g.property, rfl⟩
 
 /-- Evaluation of `MulAction.localChartQuotientDesc` on a chart orbit class. -/
 @[simp, grind =]
@@ -730,7 +731,7 @@ lemma localChartQuotientDesc_mk (h1 : ∀ v ∈ Vdom, σ 1 v = v)
       σ g₂ v ∈ Vdom ∧ σ (g₁ * g₂) v = σ g₁ (σ g₂ v))
     (heq : ∀ v₁ ∈ Vdom, ∀ v₂ ∈ Vdom, φ v₁ = φ v₂ ↔ ∃ g ∈ Γ, σ g v₂ = v₁) (v : Vdom) :
     localChartQuotientDesc (φ := φ) h1 hmul heq
-      (@Quotient.mk _ (@orbitRel Γ Vdom _ (orbifoldChartMulAction h1 hmul)) v) = φ v.1 := by
+      (@Quotient.mk _ (@orbitRel Γ Vdom _ (orbifoldChartMulAction h1 hmul)) v) = φ v.val := by
   let : MulAction Γ Vdom := orbifoldChartMulAction h1 hmul
   dsimp only [localChartQuotientDesc]
   exact PaperLib.MulAction.IsInvariantMap.orbitRelQuotientLift_mk _ v
@@ -745,7 +746,7 @@ theorem injective_localChartQuotientDesc (h1 : ∀ v ∈ Vdom, σ 1 v = v)
   intro q₁ q₂ hφ; induction q₁ using Quotient.inductionOn with | h v₁ =>
   induction q₂ using Quotient.inductionOn with | h v₂ =>
   rw [localChartQuotientDesc_mk h1 hmul heq v₁, localChartQuotientDesc_mk h1 hmul heq v₂] at hφ
-  obtain ⟨g, hg, hgv⟩ := (heq v₁.1 v₁.2 v₂.1 v₂.2).mp hφ
+  obtain ⟨g, hg, hgv⟩ := (heq v₁.val v₁.property v₂.val v₂.property).mp hφ
   exact Quotient.sound (mem_orbit_iff.mpr ⟨⟨g, hg⟩, Subtype.ext hgv⟩)
 
 /-- The range of $V_{\mathrm{dom}} / \Gamma \to M$ equals $\varphi(V_{\mathrm{dom}})$. -/
@@ -758,7 +759,7 @@ theorem range_localChartQuotientDesc (h1 : ∀ v ∈ Vdom, σ 1 v = v)
   ext m; refine ⟨?_, fun ⟨v, hv, hm⟩ ↦ ⟨Quotient.mk (orbitRel Γ Vdom) ⟨v, hv⟩,
     (localChartQuotientDesc_mk h1 hmul heq ⟨v, hv⟩).trans hm⟩⟩
   rintro ⟨q, rfl⟩; induction q using Quotient.inductionOn with
-  | h v => rw [localChartQuotientDesc_mk h1 hmul heq v]; exact ⟨v.1, v.2, rfl⟩
+  | h v => rw [localChartQuotientDesc_mk h1 hmul heq v]; exact ⟨v.val, v.property, rfl⟩
 
 /-- When $\varphi$ is continuous on $V_{\mathrm{dom}}$, the descended chart map
 $V_{\mathrm{dom}} / \Gamma \to M$ is continuous. -/
@@ -838,7 +839,7 @@ lemma localChartQuotientHomeomorph_mk [TopologicalSpace V] [TopologicalSpace M]
     (heq : ∀ v₁ ∈ Vdom, ∀ v₂ ∈ Vdom, φ v₁ = φ v₂ ↔ ∃ g ∈ Γ, σ g v₂ = v₁)
     (hφ : ContinuousOn φ Vdom) (hopen : IsOpenMap (Vdom.domRestrict φ)) (v : Vdom) :
     (localChartQuotientHomeomorph (φ := φ) h1 hmul heq hφ hopen
-      (@Quotient.mk _ (@orbitRel Γ Vdom _ (orbifoldChartMulAction h1 hmul)) v) : M) = φ v.1 :=
+      (@Quotient.mk _ (@orbitRel Γ Vdom _ (orbifoldChartMulAction h1 hmul)) v) : M) = φ v.val :=
   localChartQuotientDesc_mk h1 hmul heq v
 end LocalChartDescent
 
@@ -884,7 +885,7 @@ theorem isSeparatedOrbifoldQuotient_quotientMk_of_finite (G : Type*) (U : Type u
     fun _ v ↦ v, fun _ ↦ π, ?_, fun _ ↦ ?_⟩
   · ext m; simp only [Set.mem_iUnion, Set.image_univ, Set.mem_range, Set.mem_univ, iff_true]
     obtain ⟨u, rfl⟩ := hgeom.surjective m; exact ⟨PUnit.unit, u, rfl⟩
-  · refine ⟨isOpen_univ, isOpenMap_quotient_mk'_mul.comp isOpen_univ.isOpenMap_subtype_val,
+  · refine ⟨isOpen_univ, isOpenMap_quotient_mk'_mul.comp isOpen_univ.isOpenMap_subtypeVal,
       Subtype.finite, continuousOn_id, fun g _ ↦ (continuous_const_smul g).continuousOn,
       fun _ _ ↦ one_smul G _, fun _ _ _ _ _ _ ↦ ⟨Set.mem_univ _, mul_smul _ _ _⟩,
       fun _ _ ↦ rfl, fun _ _ _ _ ↦ rfl, fun g _ _ _ _ hg ↦ ⟨Subgroup.mem_top g, hg⟩⟩

@@ -50,6 +50,12 @@ All results are proved under standard Lean axioms.
 ## Formalization Notes
 
 None.
+
+## References
+
+* Narayan S Iyer, Shraddha Sharma, *Quantum-Kaniadakis entropy as a measure of quantum
+  correlations through implicit bounds*, arXiv:2510.07241 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -188,19 +194,19 @@ global unitary conjugate `U * ρ * Uᴴ` with `U ∈ unitaryGroup (m × n) ℂ` 
 def IsAbsolutelySeparableDensity {m n : Type*} [Fintype m] [DecidableEq m]
     [Fintype n] [DecidableEq n] (ρ : Matrix (m × n) (m × n) ℂ) : Prop :=
   ρ.IsDensityMatrix ∧
-    ∀ U : Matrix.unitaryGroup (m × n) ℂ, (U.1 * ρ * U.1ᴴ).IsSeparableDensity
+    ∀ U : Matrix.unitaryGroup (m × n) ℂ, (U.val * ρ * U.valᴴ).IsSeparableDensity
 
 theorem isAbsolutelySeparableDensity_def {m n : Type*} [Fintype m] [DecidableEq m]
     [Fintype n] [DecidableEq n] (ρ : Matrix (m × n) (m × n) ℂ) :
     ρ.IsAbsolutelySeparableDensity =
       (ρ.IsDensityMatrix ∧
-        ∀ U : Matrix.unitaryGroup (m × n) ℂ, (U.1 * ρ * U.1ᴴ).IsSeparableDensity) := by rfl
+        ∀ U : Matrix.unitaryGroup (m × n) ℂ, (U.val * ρ * U.valᴴ).IsSeparableDensity) := by rfl
 
 theorem isAbsolutelySeparableDensity_iff {m n : Type*} [Fintype m] [DecidableEq m]
     [Fintype n] [DecidableEq n] {ρ : Matrix (m × n) (m × n) ℂ} :
     ρ.IsAbsolutelySeparableDensity ↔
       ρ.IsDensityMatrix ∧
-        ∀ U : Matrix.unitaryGroup (m × n) ℂ, (U.1 * ρ * U.1ᴴ).IsSeparableDensity := by rfl
+        ∀ U : Matrix.unitaryGroup (m × n) ℂ, (U.val * ρ * U.valᴴ).IsSeparableDensity := by rfl
 
 theorem IsAbsolutelySeparableDensity.isDensityMatrix {m n : Type*} [Fintype m] [DecidableEq m]
     [Fintype n] [DecidableEq n] {ρ : Matrix (m × n) (m × n) ℂ}
@@ -223,8 +229,8 @@ theorem convex_setOf_isAbsolutelySeparableDensity {m n : Type*} [Fintype m] [Dec
   obtain ⟨hρ₂, hU₂⟩ := isAbsolutelySeparableDensity_iff.mp h₂
   refine isAbsolutelySeparableDensity_iff.mpr
     ⟨convex_setOf_isDensityMatrix hρ₁ hρ₂ ha hb hab, fun U ↦ ?_⟩
-  have hlin : U.1 * (a • ρ₁ + b • ρ₂) * U.1ᴴ =
-      a • (U.1 * ρ₁ * U.1ᴴ) + b • (U.1 * ρ₂ * U.1ᴴ) := by
+  have hlin : U.val * (a • ρ₁ + b • ρ₂) * U.valᴴ =
+      a • (U.val * ρ₁ * U.valᴴ) + b • (U.val * ρ₂ * U.valᴴ) := by
     rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
       Matrix.mul_smul, Matrix.smul_mul]
   rw [hlin]
@@ -238,10 +244,10 @@ theorem isAbsolutelySeparableDensity_inv_card_smul_one {m n : Type*} [Fintype m]
       (1 : Matrix (m × n) (m × n) ℂ)).IsAbsolutelySeparableDensity :=
   isAbsolutelySeparableDensity_iff.mpr ⟨isDensityMatrix_inv_card_smul_one, fun U ↦ by
     have hconj :
-        U.1 * ((Fintype.card (m × n) : ℝ)⁻¹ • (1 : Matrix (m × n) (m × n) ℂ)) * U.1ᴴ =
+        U.val * ((Fintype.card (m × n) : ℝ)⁻¹ • (1 : Matrix (m × n) (m × n) ℂ)) * U.valᴴ =
           (Fintype.card (m × n) : ℝ)⁻¹ • (1 : Matrix (m × n) (m × n) ℂ) := by
       rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, ← star_eq_conjTranspose,
-        mem_unitaryGroup_iff.mp U.2]
+        mem_unitaryGroup_iff.mp U.property]
     have hprod :
         ((Fintype.card (m × n) : ℝ)⁻¹ • (1 : Matrix (m × n) (m × n) ℂ)) =
           ((Fintype.card m : ℝ)⁻¹ • (1 : Matrix m m ℂ)) ⊗ₖ
@@ -342,7 +348,7 @@ private lemma posSemidef_re_trace_mul_le {m : Type*} [Fintype m] {M N : Matrix m
   let Q : Matrix m m ℂ := Vᴴ * N * V
   have hVV : V * Vᴴ = 1 := by
     simpa [V, star_eq_conjTranspose] using
-      mem_unitaryGroup_iff.mp hM.isHermitian.eigenvectorUnitary.2
+      mem_unitaryGroup_iff.mp hM.isHermitian.eigenvectorUnitary.property
   have hQ : Q.PosSemidef := by
     simpa [Q] using hN.conjTranspose_mul_mul_same V
   have hQtr : Q.trace = N.trace := by
@@ -573,27 +579,27 @@ theorem re_trace_maxEntangledProj_mul (ρ : Matrix (m × m) (m × m) ℂ) :
 /-- The local-unitary maximally entangled vector `(U ⊗ I) |Φ⁺_m⟩` associated with
 `U ∈ unitaryGroup m ℂ`. -/
 def localUnitaryBellVec (U : Matrix.unitaryGroup m ℂ) : EuclideanSpace ℂ (m × m) :=
-  WithLp.toLp 2 fun ij : m × m ↦ ((Real.sqrt (Fintype.card m))⁻¹ : ℂ) * U.1 ij.1 ij.2
+  WithLp.toLp 2 fun ij : m × m ↦ ((Real.sqrt (Fintype.card m))⁻¹ : ℂ) * U.val ij.1 ij.2
 
 theorem localUnitaryBellVec_def (U : Matrix.unitaryGroup m ℂ) :
     localUnitaryBellVec U =
       WithLp.toLp 2 fun ij : m × m ↦
-        ((Real.sqrt (Fintype.card m))⁻¹ : ℂ) * U.1 ij.1 ij.2 := by rfl
+        ((Real.sqrt (Fintype.card m))⁻¹ : ℂ) * U.val ij.1 ij.2 := by rfl
 
 @[simp, grind =]
 theorem localUnitaryBellVec_apply (U : Matrix.unitaryGroup m ℂ) (ij : m × m) :
     (localUnitaryBellVec U).ofLp ij =
-      ((Real.sqrt (Fintype.card m))⁻¹ : ℂ) * U.1 ij.1 ij.2 := by rfl
+      ((Real.sqrt (Fintype.card m))⁻¹ : ℂ) * U.val ij.1 ij.2 := by rfl
 
 /-- The local-unitary maximally entangled rank-one projector
 `(U ⊗ I) |Φ⁺_m⟩⟨Φ⁺_m| (U ⊗ I)ᴴ` associated with `U ∈ unitaryGroup m ℂ`. -/
 def localUnitaryBellProj (U : Matrix.unitaryGroup m ℂ) : Matrix (m × m) (m × m) ℂ :=
-  (U.1 ⊗ₖ (1 : Matrix m m ℂ)) * maxEntangledProj m * (U.1 ⊗ₖ (1 : Matrix m m ℂ))ᴴ
+  (U.val ⊗ₖ (1 : Matrix m m ℂ)) * maxEntangledProj m * (U.val ⊗ₖ (1 : Matrix m m ℂ))ᴴ
 
 theorem localUnitaryBellProj_def (U : Matrix.unitaryGroup m ℂ) :
     localUnitaryBellProj U =
-      (U.1 ⊗ₖ (1 : Matrix m m ℂ)) * maxEntangledProj m *
-        (U.1 ⊗ₖ (1 : Matrix m m ℂ))ᴴ := by rfl
+      (U.val ⊗ₖ (1 : Matrix m m ℂ)) * maxEntangledProj m *
+        (U.val ⊗ₖ (1 : Matrix m m ℂ))ᴴ := by rfl
 
 /-- At `U = 1`, `localUnitaryBellProj 1` reduces to `maxEntangledProj m`. -/
 @[simp]
@@ -605,16 +611,16 @@ theorem localUnitaryBellProj_one :
 @[simp, grind =]
 theorem localUnitaryBellProj_apply (U : Matrix.unitaryGroup m ℂ) (p q : m × m) :
     localUnitaryBellProj U p q =
-      (Fintype.card m : ℂ)⁻¹ * U.1 p.1 p.2 * star (U.1 q.1 q.2) := by
+      (Fintype.card m : ℂ)⁻¹ * U.val p.1 p.2 * star (U.val q.1 q.2) := by
   rcases p with ⟨p₁, p₂⟩
   rcases q with ⟨q₁, q₂⟩
   simp only [localUnitaryBellProj_def, Matrix.mul_apply, kronecker_apply, Matrix.one_apply,
     maxEntangledProj_apply, conjTranspose_apply, star_mul, Fintype.sum_prod_type]
   have hleft (b₁ b₂ : m) :
       (∑ a₁ : m, ∑ a₂ : m,
-        (U.1 p₁ a₁ * if p₂ = a₂ then (1 : ℂ) else 0) *
+        (U.val p₁ a₁ * if p₂ = a₂ then (1 : ℂ) else 0) *
           if a₁ = a₂ ∧ b₁ = b₂ then (Fintype.card m : ℂ)⁻¹ else 0) =
-        if b₁ = b₂ then U.1 p₁ p₂ * (Fintype.card m : ℂ)⁻¹ else 0 := by
+        if b₁ = b₂ then U.val p₁ p₂ * (Fintype.card m : ℂ)⁻¹ else 0 := by
     rw [Finset.sum_eq_single p₂]
     · rw [Finset.sum_eq_single p₂]
       · by_cases hb : b₁ = b₂ <;> simp [hb]
@@ -640,8 +646,8 @@ theorem localUnitaryBellProj_apply (U : Matrix.unitaryGroup m ℂ) (p q : m × m
   · simp
 
 private lemma sum_norm_sq_unitary_row (U : Matrix.unitaryGroup m ℂ) (i : m) :
-    ∑ j : m, ‖U.1 i j‖ ^ 2 = 1 := by
-  have hrow := congr_fun₂ (mem_unitaryGroup_iff.mp U.2) i i
+    ∑ j : m, ‖U.val i j‖ ^ 2 = 1 := by
+  have hrow := congr_fun₂ (mem_unitaryGroup_iff.mp U.property) i i
   simp only [Matrix.mul_apply, star_eq_conjTranspose, conjTranspose_apply,
     Matrix.one_apply, ↓reduceIte] at hrow
   have hre := congrArg Complex.re hrow
@@ -660,11 +666,11 @@ theorem norm_localUnitaryBellVec [Nonempty m] (U : Matrix.unitaryGroup m ℂ) :
     calc
       ∑ ij : m × m, ‖(localUnitaryBellVec U).ofLp ij‖ ^ 2
           = ∑ i : m, ∑ j : m,
-              ((Real.sqrt (Fintype.card m))⁻¹) ^ 2 * ‖U.1 i j‖ ^ 2 := by
+              ((Real.sqrt (Fintype.card m))⁻¹) ^ 2 * ‖U.val i j‖ ^ 2 := by
             rw [Fintype.sum_prod_type]
             refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
             simp [localUnitaryBellVec_apply, mul_pow, Real.norm_eq_abs, sq_abs]
-      _ = ∑ i : m, (Fintype.card m : ℝ)⁻¹ * ∑ j : m, ‖U.1 i j‖ ^ 2 := by
+      _ = ∑ i : m, (Fintype.card m : ℝ)⁻¹ * ∑ j : m, ‖U.val i j‖ ^ 2 := by
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             rw [← Finset.mul_sum, inv_pow, Real.sq_sqrt hcard.le]
       _ = ∑ _i : m, (Fintype.card m : ℝ)⁻¹ := by
@@ -692,22 +698,22 @@ theorem re_trace_localUnitaryBellProj_mul (U : Matrix.unitaryGroup m ℂ)
     (localUnitaryBellProj_eq_vec_outer U))
 
 private lemma transpose_mem_unitaryGroup (U : Matrix.unitaryGroup m ℂ) :
-    U.1ᵀ ∈ Matrix.unitaryGroup m ℂ := by
+    U.valᵀ ∈ Matrix.unitaryGroup m ℂ := by
   rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
-  have htr : U.1ᵀ * (U.1ᵀ)ᴴ = (U.1ᴴ * U.1)ᵀ := by
+  have htr : U.valᵀ * (U.valᵀ)ᴴ = (U.valᴴ * U.val)ᵀ := by
     ext i j
     simp [Matrix.mul_apply, mul_comm]
-  rw [htr, ← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp U.2, transpose_one]
+  rw [htr, ← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp U.property, transpose_one]
 
 /-- **Bilateral local-unitary reduction**: conjugating `maxEntangledProj m` by any bilateral local
 unitary `UA ⊗ₖ UB` is equivalent to unilateral conjugation by `U = UA * UBᵀ ∈ unitaryGroup m ℂ`.
 -/
 theorem exists_localUnitaryBellProj_kronecker_conj (UA UB : Matrix.unitaryGroup m ℂ) :
     ∃ U : Matrix.unitaryGroup m ℂ,
-      U.1 = UA.1 * UB.1ᵀ ∧
-        (UA.1 ⊗ₖ UB.1) * maxEntangledProj m * (UA.1 ⊗ₖ UB.1)ᴴ = localUnitaryBellProj U := by
+      U.val = UA.val * UB.valᵀ ∧
+        (UA.val ⊗ₖ UB.val) * maxEntangledProj m * (UA.val ⊗ₖ UB.val)ᴴ = localUnitaryBellProj U := by
   let U : Matrix.unitaryGroup m ℂ :=
-    ⟨UA.1 * UB.1ᵀ, Submonoid.mul_mem _ UA.2 (transpose_mem_unitaryGroup UB)⟩
+    ⟨UA.val * UB.valᵀ, Submonoid.mul_mem _ UA.property (transpose_mem_unitaryGroup UB)⟩
   refine ⟨U, rfl, ?_⟩
   ext ⟨p₁, p₂⟩ ⟨q₁, q₂⟩
   simp only [localUnitaryBellProj_apply, U, Matrix.mul_apply, kronecker_apply,
@@ -715,9 +721,9 @@ theorem exists_localUnitaryBellProj_kronecker_conj (UA UB : Matrix.unitaryGroup 
     Fintype.sum_prod_type]
   have hleft (b₁ b₂ : m) :
       (∑ a₁ : m, ∑ a₂ : m,
-        UA.1 p₁ a₁ * UB.1 p₂ a₂ *
+        UA.val p₁ a₁ * UB.val p₂ a₂ *
           if a₁ = a₂ ∧ b₁ = b₂ then (Fintype.card m : ℂ)⁻¹ else 0) =
-        if b₁ = b₂ then (Fintype.card m : ℂ)⁻¹ * ∑ a : m, UA.1 p₁ a * UB.1 p₂ a else 0 := by
+        if b₁ = b₂ then (Fintype.card m : ℂ)⁻¹ * ∑ a : m, UA.val p₁ a * UB.val p₂ a else 0 := by
     by_cases hb : b₁ = b₂
     · simp only [hb, and_true, ↓reduceIte, Finset.mul_sum]
       refine Finset.sum_congr rfl fun a₁ _ ↦ ?_
@@ -729,18 +735,18 @@ theorem exists_localUnitaryBellProj_kronecker_conj (UA UB : Matrix.unitaryGroup 
   simp_rw [hleft]
   calc
     ∑ b₁ : m, ∑ b₂ : m,
-        (if b₁ = b₂ then (Fintype.card m : ℂ)⁻¹ * ∑ a : m, UA.1 p₁ a * UB.1 p₂ a else 0) *
-          (star (UB.1 q₂ b₂) * star (UA.1 q₁ b₁))
+        (if b₁ = b₂ then (Fintype.card m : ℂ)⁻¹ * ∑ a : m, UA.val p₁ a * UB.val p₂ a else 0) *
+          (star (UB.val q₂ b₂) * star (UA.val q₁ b₁))
         = ∑ b₁ : m,
-            ((Fintype.card m : ℂ)⁻¹ * ∑ a : m, UA.1 p₁ a * UB.1 p₂ a) *
-              (star (UB.1 q₂ b₁) * star (UA.1 q₁ b₁)) := by
+            ((Fintype.card m : ℂ)⁻¹ * ∑ a : m, UA.val p₁ a * UB.val p₂ a) *
+              (star (UB.val q₂ b₁) * star (UA.val q₁ b₁)) := by
           refine Finset.sum_congr rfl fun b₁ _ ↦ ?_
           rw [Finset.sum_eq_single b₁]
           · simp
           · intro b₂ _ hb₂; simp [hb₂.symm]
           · simp
-    _ = ((Fintype.card m : ℂ)⁻¹ * ∑ a : m, UA.1 p₁ a * UB.1 p₂ a) *
-          ∑ b : m, star (UB.1 q₂ b) * star (UA.1 q₁ b) := by
+    _ = ((Fintype.card m : ℂ)⁻¹ * ∑ a : m, UA.val p₁ a * UB.val p₂ a) *
+          ∑ b : m, star (UB.val q₂ b) * star (UA.val q₁ b) := by
           rw [← Finset.mul_sum]
 
 /-- A matrix `P : Matrix (m × m) (m × m) ℂ` is a *maximally entangled pure state* if it lies in
@@ -773,11 +779,11 @@ theorem fullyEntangledFraction_def (ρ : Matrix (m × m) (m × m) ℂ) :
         RCLike.re ((localUnitaryBellProj U * ρ).trace)) '' Set.univ) := by rfl
 
 private lemma norm_unitary_entry_le_one (U : Matrix.unitaryGroup m ℂ) (i j : m) :
-    ‖U.1 i j‖ ≤ 1 := by
-  have hle : ‖U.1 i j‖ ^ 2 ≤ 1 := by
+    ‖U.val i j‖ ≤ 1 := by
+  have hle : ‖U.val i j‖ ^ 2 ≤ 1 := by
     rw [← sum_norm_sq_unitary_row U i]
-    exact Finset.single_le_sum (fun k _ ↦ sq_nonneg ‖U.1 i k‖) (Finset.mem_univ j)
-  nlinarith [norm_nonneg (U.1 i j)]
+    exact Finset.single_le_sum (fun k _ ↦ sq_nonneg ‖U.val i k‖) (Finset.mem_univ j)
+  nlinarith [norm_nonneg (U.val i j)]
 
 private lemma norm_localUnitaryBellProj_entry_le_one (U : Matrix.unitaryGroup m ℂ) (p q : m × m) :
     ‖localUnitaryBellProj U p q‖ ≤ 1 := by
@@ -788,7 +794,7 @@ private lemma norm_localUnitaryBellProj_entry_le_one (U : Matrix.unitaryGroup m 
     exact inv_le_one_of_one_le₀ hcard
   have hp := norm_unitary_entry_le_one U p.1 p.2
   have hq := norm_unitary_entry_le_one U q.1 q.2
-  have h1 : ‖((Fintype.card m : ℂ)⁻¹)‖ * ‖U.1 p.1 p.2‖ ≤ 1 :=
+  have h1 : ‖((Fintype.card m : ℂ)⁻¹)‖ * ‖U.val p.1 p.2‖ ≤ 1 :=
     (mul_le_of_le_one_right (norm_nonneg _) hp).trans hinv
   rw [localUnitaryBellProj_apply, norm_mul, norm_mul, norm_star]
   exact (mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (norm_nonneg _)) hq).trans h1
@@ -841,28 +847,30 @@ theorem fullyEntangledFraction_eq_of_le_of_exists {ρ : Matrix (m × m) (m × m)
 
 private lemma fullyEntangledFraction_conj_kronecker_unitary_le
     (UA UB : Matrix.unitaryGroup m ℂ) (ρ : Matrix (m × m) (m × m) ℂ) :
-    ((UA.1 ⊗ₖ UB.1) * ρ * (UA.1 ⊗ₖ UB.1)ᴴ).fullyEntangledFraction ≤ ρ.fullyEntangledFraction := by
+    ((UA.val ⊗ₖ UB.val) * ρ * (UA.val ⊗ₖ UB.val)ᴴ).fullyEntangledFraction ≤
+        ρ.fullyEntangledFraction := by
   refine fullyEntangledFraction_le_iff.mpr fun U ↦ ?_
   let UA' : Matrix.unitaryGroup m ℂ := star UA * U
   let UB' : Matrix.unitaryGroup m ℂ := star UB
   obtain ⟨U', -, hU'⟩ := exists_localUnitaryBellProj_kronecker_conj UA' UB'
-  have hprod : (UA'.1 ⊗ₖ UB'.1) = (UA.1 ⊗ₖ UB.1)ᴴ * (U.1 ⊗ₖ (1 : Matrix m m ℂ)) := by
+  have hprod : (UA'.val ⊗ₖ UB'.val) = (UA.val ⊗ₖ UB.val)ᴴ * (U.val ⊗ₖ (1 : Matrix m m ℂ)) := by
     simp only [UA', UB', Submonoid.coe_mul, Unitary.coe_star, star_eq_conjTranspose,
       conjTranspose_kronecker, ← mul_kronecker_mul, Matrix.mul_one]
   have hconj :
-      (UA.1 ⊗ₖ UB.1)ᴴ * localUnitaryBellProj U * (UA.1 ⊗ₖ UB.1) = localUnitaryBellProj U' := by
+      (UA.val ⊗ₖ UB.val)ᴴ * localUnitaryBellProj U * (UA.val ⊗ₖ UB.val) =
+          localUnitaryBellProj U' := by
     rw [← hU', hprod, localUnitaryBellProj_def, conjTranspose_mul, conjTranspose_conjTranspose]
     simp only [Matrix.mul_assoc]
   have htr :
-      (localUnitaryBellProj U * ((UA.1 ⊗ₖ UB.1) * ρ * (UA.1 ⊗ₖ UB.1)ᴴ)).trace =
+      (localUnitaryBellProj U * ((UA.val ⊗ₖ UB.val) * ρ * (UA.val ⊗ₖ UB.val)ᴴ)).trace =
         (localUnitaryBellProj U' * ρ).trace := by
     calc
-      (localUnitaryBellProj U * ((UA.1 ⊗ₖ UB.1) * ρ * (UA.1 ⊗ₖ UB.1)ᴴ)).trace
-          = ((localUnitaryBellProj U * ((UA.1 ⊗ₖ UB.1) * ρ)) * (UA.1 ⊗ₖ UB.1)ᴴ).trace := by
+      (localUnitaryBellProj U * ((UA.val ⊗ₖ UB.val) * ρ * (UA.val ⊗ₖ UB.val)ᴴ)).trace
+          = ((localUnitaryBellProj U * ((UA.val ⊗ₖ UB.val) * ρ)) * (UA.val ⊗ₖ UB.val)ᴴ).trace := by
             simp only [Matrix.mul_assoc]
-      _ = ((UA.1 ⊗ₖ UB.1)ᴴ * (localUnitaryBellProj U * ((UA.1 ⊗ₖ UB.1) * ρ))).trace :=
-            trace_mul_comm _ (UA.1 ⊗ₖ UB.1)ᴴ
-      _ = (((UA.1 ⊗ₖ UB.1)ᴴ * localUnitaryBellProj U * (UA.1 ⊗ₖ UB.1)) * ρ).trace := by
+      _ = ((UA.val ⊗ₖ UB.val)ᴴ * (localUnitaryBellProj U * ((UA.val ⊗ₖ UB.val) * ρ))).trace :=
+            trace_mul_comm _ (UA.val ⊗ₖ UB.val)ᴴ
+      _ = (((UA.val ⊗ₖ UB.val)ᴴ * localUnitaryBellProj U * (UA.val ⊗ₖ UB.val)) * ρ).trace := by
             simp only [Matrix.mul_assoc]
       _ = (localUnitaryBellProj U' * ρ).trace := by rw [hconj]
   rw [htr]
@@ -873,27 +881,28 @@ private lemma fullyEntangledFraction_conj_kronecker_unitary_le
 @[simp]
 theorem fullyEntangledFraction_conj_kronecker_unitary (UA UB : Matrix.unitaryGroup m ℂ)
     (ρ : Matrix (m × m) (m × m) ℂ) :
-    ((UA.1 ⊗ₖ UB.1) * ρ * (UA.1 ⊗ₖ UB.1)ᴴ).fullyEntangledFraction =
+    ((UA.val ⊗ₖ UB.val) * ρ * (UA.val ⊗ₖ UB.val)ᴴ).fullyEntangledFraction =
       ρ.fullyEntangledFraction := by
   refine le_antisymm (fullyEntangledFraction_conj_kronecker_unitary_le UA UB ρ) ?_
   have hinv :
-      ((star UA).1 ⊗ₖ (star UB).1) * ((UA.1 ⊗ₖ UB.1) * ρ * (UA.1 ⊗ₖ UB.1)ᴴ) *
-          ((star UA).1 ⊗ₖ (star UB).1)ᴴ = ρ := by
-    have hL : ((star UA).1 ⊗ₖ (star UB).1) * (UA.1 ⊗ₖ UB.1) = 1 := by
+      ((star UA).val ⊗ₖ (star UB).val) * ((UA.val ⊗ₖ UB.val) * ρ * (UA.val ⊗ₖ UB.val)ᴴ) *
+          ((star UA).val ⊗ₖ (star UB).val)ᴴ = ρ := by
+    have hL : ((star UA).val ⊗ₖ (star UB).val) * (UA.val ⊗ₖ UB.val) = 1 := by
       rw [← mul_kronecker_mul, Unitary.coe_star, Unitary.coe_star,
-        mem_unitaryGroup_iff'.mp UA.2, mem_unitaryGroup_iff'.mp UB.2, one_kronecker_one]
-    have hR : (UA.1 ⊗ₖ UB.1)ᴴ * ((star UA).1 ⊗ₖ (star UB).1)ᴴ = 1 := by
+        mem_unitaryGroup_iff'.mp UA.property, mem_unitaryGroup_iff'.mp UB.property,
+            one_kronecker_one]
+    have hR : (UA.val ⊗ₖ UB.val)ᴴ * ((star UA).val ⊗ₖ (star UB).val)ᴴ = 1 := by
       rw [← conjTranspose_mul, hL, conjTranspose_one]
     calc
-      ((star UA).1 ⊗ₖ (star UB).1) * ((UA.1 ⊗ₖ UB.1) * ρ * (UA.1 ⊗ₖ UB.1)ᴴ) *
-          ((star UA).1 ⊗ₖ (star UB).1)ᴴ
-          = (((star UA).1 ⊗ₖ (star UB).1) * (UA.1 ⊗ₖ UB.1)) * ρ *
-              ((UA.1 ⊗ₖ UB.1)ᴴ * ((star UA).1 ⊗ₖ (star UB).1)ᴴ) := by
+      ((star UA).val ⊗ₖ (star UB).val) * ((UA.val ⊗ₖ UB.val) * ρ * (UA.val ⊗ₖ UB.val)ᴴ) *
+          ((star UA).val ⊗ₖ (star UB).val)ᴴ
+          = (((star UA).val ⊗ₖ (star UB).val) * (UA.val ⊗ₖ UB.val)) * ρ *
+              ((UA.val ⊗ₖ UB.val)ᴴ * ((star UA).val ⊗ₖ (star UB).val)ᴴ) := by
             simp only [Matrix.mul_assoc]
       _ = ρ := by rw [hL, hR, Matrix.one_mul, Matrix.mul_one]
   simpa only [hinv] using
     fullyEntangledFraction_conj_kronecker_unitary_le (star UA) (star UB)
-      ((UA.1 ⊗ₖ UB.1) * ρ * (UA.1 ⊗ₖ UB.1)ᴴ)
+      ((UA.val ⊗ₖ UB.val) * ρ * (UA.val ⊗ₖ UB.val)ᴴ)
 
 /-- The fully entangled fraction of any bipartite density matrix is nonnegative. -/
 theorem IsDensityMatrix.fullyEntangledFraction_nonneg {ρ : Matrix (m × m) (m × m) ℂ}
@@ -950,49 +959,49 @@ theorem fullyEntangledFraction_maxEntangledProj [Nonempty m] :
 private lemma trace_localUnitaryBellProj_mul_kronecker (U : Matrix.unitaryGroup m ℂ)
     (A B : Matrix m m ℂ) :
     (localUnitaryBellProj U * (A ⊗ₖ B)).trace =
-      (Fintype.card m : ℂ)⁻¹ * (U.1ᴴ * A * U.1 * Bᵀ).trace := by
+      (Fintype.card m : ℂ)⁻¹ * (U.valᴴ * A * U.val * Bᵀ).trace := by
   have hlhs :
       (localUnitaryBellProj U * (A ⊗ₖ B)).trace =
         ∑ p₁ : m, ∑ p₂ : m, ∑ q₁ : m, ∑ q₂ : m,
-          (Fintype.card m : ℂ)⁻¹ * U.1 p₁ p₂ * star (U.1 q₁ q₂) * (A q₁ p₁ * B q₂ p₂) := by
+          (Fintype.card m : ℂ)⁻¹ * U.val p₁ p₂ * star (U.val q₁ q₂) * (A q₁ p₁ * B q₂ p₂) := by
     simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, localUnitaryBellProj_apply,
       kronecker_apply, Fintype.sum_prod_type]
   have hrhs :
-      (Fintype.card m : ℂ)⁻¹ * (U.1ᴴ * A * U.1 * Bᵀ).trace =
+      (Fintype.card m : ℂ)⁻¹ * (U.valᴴ * A * U.val * Bᵀ).trace =
         ∑ q₂ : m, ∑ p₂ : m, ∑ p₁ : m, ∑ q₁ : m,
-          (Fintype.card m : ℂ)⁻¹ * (star (U.1 q₁ q₂) * A q₁ p₁ * U.1 p₁ p₂ * B q₂ p₂) := by
+          (Fintype.card m : ℂ)⁻¹ * (star (U.val q₁ q₂) * A q₁ p₁ * U.val p₁ p₂ * B q₂ p₂) := by
     simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, conjTranspose_apply,
       transpose_apply, Finset.mul_sum, Finset.sum_mul]
   rw [hlhs, hrhs]
   calc
     ∑ p₁ : m, ∑ p₂ : m, ∑ q₁ : m, ∑ q₂ : m,
-        (Fintype.card m : ℂ)⁻¹ * U.1 p₁ p₂ * star (U.1 q₁ q₂) * (A q₁ p₁ * B q₂ p₂)
+        (Fintype.card m : ℂ)⁻¹ * U.val p₁ p₂ * star (U.val q₁ q₂) * (A q₁ p₁ * B q₂ p₂)
         = ∑ p₁ : m, ∑ q₁ : m, ∑ p₂ : m, ∑ q₂ : m,
-            (Fintype.card m : ℂ)⁻¹ * U.1 p₁ p₂ * star (U.1 q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
+            (Fintype.card m : ℂ)⁻¹ * U.val p₁ p₂ * star (U.val q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
           Finset.sum_congr rfl fun p₁ _ ↦ Finset.sum_comm
     _ = ∑ q₁ : m, ∑ p₁ : m, ∑ p₂ : m, ∑ q₂ : m,
-          (Fintype.card m : ℂ)⁻¹ * U.1 p₁ p₂ * star (U.1 q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
+          (Fintype.card m : ℂ)⁻¹ * U.val p₁ p₂ * star (U.val q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
           Finset.sum_comm
     _ = ∑ q₁ : m, ∑ p₂ : m, ∑ p₁ : m, ∑ q₂ : m,
-          (Fintype.card m : ℂ)⁻¹ * U.1 p₁ p₂ * star (U.1 q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
+          (Fintype.card m : ℂ)⁻¹ * U.val p₁ p₂ * star (U.val q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
           Finset.sum_congr rfl fun q₁ _ ↦ Finset.sum_comm
     _ = ∑ p₂ : m, ∑ q₁ : m, ∑ p₁ : m, ∑ q₂ : m,
-          (Fintype.card m : ℂ)⁻¹ * U.1 p₁ p₂ * star (U.1 q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
+          (Fintype.card m : ℂ)⁻¹ * U.val p₁ p₂ * star (U.val q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
           Finset.sum_comm
     _ = ∑ p₂ : m, ∑ q₁ : m, ∑ q₂ : m, ∑ p₁ : m,
-          (Fintype.card m : ℂ)⁻¹ * U.1 p₁ p₂ * star (U.1 q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
+          (Fintype.card m : ℂ)⁻¹ * U.val p₁ p₂ * star (U.val q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
           Finset.sum_congr rfl fun p₂ _ ↦ Finset.sum_congr rfl fun q₁ _ ↦ Finset.sum_comm
     _ = ∑ p₂ : m, ∑ q₂ : m, ∑ q₁ : m, ∑ p₁ : m,
-          (Fintype.card m : ℂ)⁻¹ * U.1 p₁ p₂ * star (U.1 q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
+          (Fintype.card m : ℂ)⁻¹ * U.val p₁ p₂ * star (U.val q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
           Finset.sum_congr rfl fun p₂ _ ↦ Finset.sum_comm
     _ = ∑ q₂ : m, ∑ p₂ : m, ∑ q₁ : m, ∑ p₁ : m,
-          (Fintype.card m : ℂ)⁻¹ * U.1 p₁ p₂ * star (U.1 q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
+          (Fintype.card m : ℂ)⁻¹ * U.val p₁ p₂ * star (U.val q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
           Finset.sum_comm
     _ = ∑ q₂ : m, ∑ p₂ : m, ∑ p₁ : m, ∑ q₁ : m,
-          (Fintype.card m : ℂ)⁻¹ * U.1 p₁ p₂ * star (U.1 q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
+          (Fintype.card m : ℂ)⁻¹ * U.val p₁ p₂ * star (U.val q₁ q₂) * (A q₁ p₁ * B q₂ p₂) :=
           Finset.sum_congr rfl fun q₂ _ ↦ Finset.sum_congr rfl fun p₂ _ ↦ Finset.sum_comm
     _ = ∑ q₂ : m, ∑ p₂ : m, ∑ p₁ : m, ∑ q₁ : m,
-          (Fintype.card m : ℂ)⁻¹ * (star (U.1 q₁ q₂) * A q₁ p₁ * U.1 p₁ p₂ * B q₂ p₂) := by
+          (Fintype.card m : ℂ)⁻¹ * (star (U.val q₁ q₂) * A q₁ p₁ * U.val p₁ p₂ * B q₂ p₂) := by
           refine Finset.sum_congr rfl fun q₂ _ ↦ Finset.sum_congr rfl fun p₂ _ ↦
             Finset.sum_congr rfl fun p₁ _ ↦ Finset.sum_congr rfl fun q₁ _ ↦ ?_
           ring
@@ -1005,22 +1014,22 @@ theorem fullyEntangledFraction_kronecker_le_inv_card
   refine fullyEntangledFraction_le_iff.mpr fun U ↦ ?_
   rw [trace_localUnitaryBellProj_mul_kronecker]
   have hre :
-      RCLike.re ((Fintype.card m : ℂ)⁻¹ * (U.1ᴴ * ρA * U.1 * ρBᵀ).trace) =
-        (Fintype.card m : ℝ)⁻¹ * RCLike.re (U.1ᴴ * ρA * U.1 * ρBᵀ).trace := by
+      RCLike.re ((Fintype.card m : ℂ)⁻¹ * (U.valᴴ * ρA * U.val * ρBᵀ).trace) =
+        (Fintype.card m : ℝ)⁻¹ * RCLike.re (U.valᴴ * ρA * U.val * ρBᵀ).trace := by
     have hcast : ((Fintype.card m : ℂ)⁻¹) = (((Fintype.card m : ℝ)⁻¹ : ℝ) : ℂ) := by simp
     rw [hcast]
     exact Complex.re_ofReal_mul _ _
   rw [hre]
-  have hM : (U.1ᴴ * ρA * U.1).IsDensityMatrix := by
-    have hW : (U.1ᴴ)ᴴ * U.1ᴴ = 1 := by
-      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+  have hM : (U.valᴴ * ρA * U.val).IsDensityMatrix := by
+    have hW : (U.valᴴ)ᴴ * U.valᴴ = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
     simpa using hA.conj_of_conjTranspose_mul_self hW
   have hN : (ρBᵀ).IsDensityMatrix :=
     isDensityMatrix_iff.mpr ⟨hB.posSemidef.transpose, by rw [trace_transpose, hB.trace]⟩
-  have hle : RCLike.re ((U.1ᴴ * ρA * U.1 * ρBᵀ).trace) ≤ 1 := by
+  have hle : RCLike.re ((U.valᴴ * ρA * U.val * ρBᵀ).trace) ≤ 1 := by
     calc
-      RCLike.re ((U.1ᴴ * ρA * U.1 * ρBᵀ).trace)
-          ≤ RCLike.re (U.1ᴴ * ρA * U.1).trace * RCLike.re (ρBᵀ).trace :=
+      RCLike.re ((U.valᴴ * ρA * U.val * ρBᵀ).trace)
+          ≤ RCLike.re (U.valᴴ * ρA * U.val).trace * RCLike.re (ρBᵀ).trace :=
             posSemidef_re_trace_mul_le hM.posSemidef hN.posSemidef
       _ = 1 := by rw [hM.re_trace, hN.re_trace, mul_one]
   exact mul_le_of_le_one_right (inv_nonneg.mpr (Nat.cast_nonneg _)) hle

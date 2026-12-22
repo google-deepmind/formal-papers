@@ -61,6 +61,11 @@ sharpness witness (`natCastBinaryLinRep`) computing `n ↦ (n : ℤ)` in binary.
   `TauCeti.isAutomatic_parityAddSign_via_linRep`, `TauCeti.natCastBinaryLinRep`,
   `TauCeti.infinite_range_evalVec_natCastBinaryLinRep`,
   `TauCeti.not_isAutomatic_natCastBinaryLinRep`: positive and sharpness witnesses.
+
+## References
+
+* Jeffrey Shallit, *A Dombi Counterexample with Positive Lower Density*, arXiv:2302.02138 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -36,6 +36,11 @@ function differentiation `coordMultiDerivTest`, and higher-order integration by 
 * `HigherOrderElliptic.coordMultiDerivTest`, `HigherOrderElliptic.integral_mul_coordMultiDeriv_eq`:
   differentiation of test functions and multi-index integration by parts against an additive Haar
   measure.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

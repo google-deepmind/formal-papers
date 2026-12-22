@@ -3,6 +3,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.WittVector.Basic
 
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
@@ -41,6 +42,12 @@ $M \in M_n(R)$.
   `Nat.Prime p` proof.
 * `Ring.X_notMem_wittGhostSubring_two_one_zmod_two`: witness showing $W(2, 1, \mathbb{F}_2[X])$
   is a proper subring of $\mathbb{F}_2[X]$.
+
+## References
+
+* Rakesh Barai, Anuradha S. Garge, *Trace and discriminant criteria for a matrix to be a sum of
+  sixth and eighth powers of matrices*, arXiv:2012.13855 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -382,6 +389,7 @@ theorem Ring.X_notMem_wittGhostSubring_two_one_zmod_two :
     rw [show (2 : (ZMod 2)[X]) = Polynomial.C (2 : ZMod 2) from rfl, htwo_zmod, map_zero]
   rw [htwo, zero_mul, add_zero] at hx
   have hdeg := congrArg Polynomial.natDegree hx
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   rw [Polynomial.natDegree_X, Polynomial.natDegree_pow] at hdeg
   omega
 

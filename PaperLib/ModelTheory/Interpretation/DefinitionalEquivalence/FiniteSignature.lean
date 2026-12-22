@@ -9,8 +9,6 @@ import Mathlib.Algebra.Group.MinimalAxioms
 import Mathlib.Computability.Halting
 import TauCeti.Computability.RE
 
-import all TauCeti.ModelTheory.Algebra.Group.Basic
-
 /-!
 # Definitional Equivalence Over Finite Signatures: Complexity Invariance and Witnesses
 
@@ -82,6 +80,8 @@ together with concrete algebraic, negative-separation, and sharpness witnesses:
   Cambridge University Press, `doi:10.1017/cbo9780511551574`.
 - Herbert B. Enderton (2001), *A Mathematical Introduction to Logic*, 2nd ed., Academic Press,
   `doi:10.1016/c2009-0-22107-6`.
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -534,7 +534,7 @@ private lemma compact_entailed_subtheory {L : Language.{u, v}} {T B : L.Theory}
     have hprov : T.Provable χ := (provable_iff_models T χ).2 (hBent χ hχ)
     obtain ⟨s, hs, hsp⟩ := exists_finset_provable hprov
     exact ⟨s, hs, (provable_iff_models (s : L.Theory) χ).1 hsp⟩
-  choose s_of hs_sub hs_mod using fun (χ : {x // x ∈ B}) ↦ hsub χ.1 χ.2
+  choose s_of hs_sub hs_mod using fun (χ : {x // x ∈ B}) ↦ hsub χ.val χ.property
   let G : L.Theory := ⋃ χ : {x // x ∈ B}, (s_of χ : L.Theory)
   have _ : Finite {x // x ∈ B} := hBfin.to_subtype
   refine ⟨G, ?_, Set.finite_iUnion fun χ ↦ Finset.finite_toSet _, fun χ hχ ↦ ?_⟩
@@ -764,10 +764,11 @@ private lemma groupTheory_laws {M : Type w} [Language.group.Structure M]
         ![Structure.funMap TauCeti.Group.oneFunc ![], a] = a) ∧
     (∀ a : M, Structure.funMap TauCeti.Group.mulFunc
         ![Structure.funMap TauCeti.Group.invFunc ![a], a] =
-      Structure.funMap TauCeti.Group.oneFunc ![]) :=
-  ⟨@TauCeti.GroupAxiom.toProp_of_model M _ hM .mulAssoc,
-   @TauCeti.GroupAxiom.toProp_of_model M _ hM .oneMul,
-   @TauCeti.GroupAxiom.toProp_of_model M _ hM .invMulCancel⟩
+      Structure.funMap TauCeti.Group.oneFunc ![]) := by
+  let : _root_.Group M := TauCeti.Group.groupOfModel M
+  simp only [← TauCeti.Group.groupOfModel_one M, ← TauCeti.Group.groupOfModel_inv M,
+    ← TauCeti.Group.groupOfModel_mul M]
+  exact ⟨mul_assoc, one_mul, inv_mul_cancel⟩
 
 private lemma lhom_realize_onSentence {L L' : Language.{u, v}} {M : Type w}
     (S₁ : L.Structure M) (S₂ : L'.Structure M) (φ : L →ᴸ L')

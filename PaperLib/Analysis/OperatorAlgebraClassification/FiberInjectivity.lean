@@ -10,6 +10,8 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.HaagerupCrossedDis
 public import PaperLib.Analysis.OperatorAlgebraClassification.TypeIIIAFD
 public import PaperLib.Analysis.OperatorAlgebraClassification.TypeIIISplit
 
+import TauCeti.Analysis.CStarAlgebra.Basic
+
 /-!
 # Almost-Everywhere Injectivity and AFD Property of Fiber von Neumann Algebras
 
@@ -44,7 +46,7 @@ private lemma fiber_hasUltraweakCPAP_of_haagerupSubalg
     (hNseq_afd : ∀ k : ℕ, (haagerupSubalg M U hU_unitary hU_star k).IsAFD) :
     M.HasUltraweakCPAP := by
   classical
-  have _ : SeparableSpace (HaagerupSpace E) := separableSpace_haagerupSpace
+  have _ : SeparableSpace (HaagerupSpace E) := lp.separableSpace (by norm_num)
   let N_tilde := crossedVNA M U hU_unitary hU_star
   let ι := crossedEmb M U hU_unitary hU_star
   let E₀ := crossedCompressCP M U hU_unitary hU_star hU_zero hU_add hU_M
@@ -58,14 +60,12 @@ private lemma fiber_hasUltraweakCPAP_of_haagerupSubalg
   have hE₀1 : E₀ 1 = 1 :=
     crossedCompressCP_one M U hU_unitary hU_star hU_zero hU_add hU_M
   have hE₀_inner : ∀ (u v : E) (T : N_tilde),
-      ⟪u, (E₀ T).1 v⟫_ℂ = ⟪crossedOmega u, T.1 (crossedOmega v)⟫_ℂ :=
+      ⟪u, (E₀ T).val v⟫_ℂ = ⟪crossedOmega u, T.val (crossedOmega v)⟫_ℂ :=
     crossedCompressCP_inner M U hU_unitary hU_star hU_zero hU_add hU_M
   intro F G ε hε
   set C : ℝ := 1 + ∑ x ∈ F, ‖(x : E →L[ℂ] E)‖
-  have hC_pos : 0 < C := by
-    have hnn : 0 ≤ ∑ x ∈ F, ‖(x : E →L[ℂ] E)‖ :=
-      Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-    dsimp only [C]; linarith
+  have hC_pos : 0 < C :=
+    add_pos_of_pos_of_nonneg one_pos (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
   have hev_p : ∀ p ∈ G, ∀ᶠ R : ℕ in atTop,
       ‖p.2 - ∑ i ∈ Finset.range R, lpIncl i (p.2 i)‖ * (2 * C) * ‖p.1‖ < ε / 3 :=
     fun p _ ↦ by
@@ -84,15 +84,15 @@ private lemma fiber_hasUltraweakCPAP_of_haagerupSubalg
   let V₀ : Finset (E × E) :=
     (G.product (Finset.range R)).image fun q ↦ (q.1.2 q.2, q.1.1 q.2)
   have hev_k_pair : ∀ x ∈ F, ∀ q ∈ V₀, ∀ᶠ k : ℕ in atTop,
-      ‖⟪crossedOmega q.1, ((E_seq k (ι x)).1 - (ι x).1) (crossedOmega q.2)⟫_ℂ‖ <
+      ‖⟪crossedOmega q.1, ((E_seq k (ι x)).val - (ι x).val) (crossedOmega q.2)⟫_ℂ‖ <
         δ / 2 := fun x _ q _ ↦ by
     have ht := tendsto_haagerupExp_crossedRep_inner (hU_unitary := hU_unitary) (hU_star := hU_star)
-      hU_zero hU_add hU_cont x.1 (crossedOmega q.1) (crossedOmega q.2)
-    have hsub := ht.sub_const ⟪crossedOmega q.1, (ι x).1 (crossedOmega q.2)⟫_ℂ
+      hU_zero hU_add hU_cont x.val (crossedOmega q.1) (crossedOmega q.2)
+    have hsub := ht.sub_const ⟪crossedOmega q.1, (ι x).val (crossedOmega q.2)⟫_ℂ
     dsimp only [ι] at hsub
     rw [crossedEmb_apply, sub_self] at hsub
     have ht' : Tendsto (fun k ↦
-        ⟪crossedOmega q.1, ((E_seq k (ι x)).1 - (ι x).1) (crossedOmega q.2)⟫_ℂ)
+        ⟪crossedOmega q.1, ((E_seq k (ι x)).val - (ι x).val) (crossedOmega q.2)⟫_ℂ)
         atTop (𝓝 0) :=
       hsub.congr fun k ↦ by
         dsimp only [E_seq, ι]
@@ -104,10 +104,8 @@ private lemma fiber_hasUltraweakCPAP_of_haagerupSubalg
   let Fk : Finset (N_seq k) := F.image fun x ↦ E_seq k (ι x)
   let Vk : Finset (HaagerupSpace E) := V₀.image fun q ↦ crossedOmega q.2
   set M_ω : ℝ := 1 + ∑ q ∈ V₀, ‖crossedOmega q.1‖
-  have hMω_pos : 0 < M_ω := by
-    have hnn : 0 ≤ ∑ q ∈ V₀, ‖crossedOmega q.1‖ :=
-      Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-    dsimp only [M_ω]; linarith
+  have hMω_pos : 0 < M_ω :=
+    add_pos_of_pos_of_nonneg one_pos (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
   let εk : ℝ := δ / (2 * M_ω)
   have hεk_pos : 0 < εk := by positivity
   obtain ⟨n, φk, ψk, _, _, hφk1, hψk1, hk_cp⟩ := hNseq_cp k Fk Vk hεk_pos
@@ -116,14 +114,15 @@ private lemma fiber_hasUltraweakCPAP_of_haagerupSubalg
   let incl_k : CompletelyPositiveMap (N_seq k) N_tilde :=
     CompletelyPositiveMap.ofNonUnitalStarAlgHom (inclusion (hNseq_le k)).toNonUnitalStarAlgHom
   let φ : CompletelyPositiveMap M (CStarMatrix (Fin n) (Fin n) ℂ) :=
-    φk.comp ((E_seq k).comp ιCP)
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp φk
+      (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (E_seq k) ιCP)
   let ψ : CompletelyPositiveMap (CStarMatrix (Fin n) (Fin n) ℂ) M :=
-    E₀.comp (incl_k.comp ψk)
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp E₀
+      (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp incl_k ψk)
   have hφ1 : φ 1 = 1 := by change φk (E_seq k (ι 1)) = 1; rw [map_one ι, hEseq1 k, hφk1]
   have hψ1 : ψ 1 = 1 := by change E₀ (incl_k (ψk 1)) = 1; rw [hψk1]; exact hE₀1
   have hφc : φ.IsContractive := by
-    rw [CompletelyPositiveMap.isContractive_iff_norm_map_one_le, hφ1]
-    exact norm_one_cstarMatrix_le n
+    rw [CompletelyPositiveMap.isContractive_iff_norm_map_one_le, hφ1]; exact CStarRing.norm_one_le
   have hψc : ψ.IsContractive := by
     rw [CompletelyPositiveMap.isContractive_iff_norm_map_one_le, hψ1]
     exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by simp
@@ -133,8 +132,7 @@ private lemma fiber_hasUltraweakCPAP_of_haagerupSubalg
       have h1 := Finset.single_le_sum (f := fun z : M ↦ ‖(z : E →L[ℂ] E)‖)
         (fun _ _ ↦ norm_nonneg _) hx
       dsimp only [C]; linarith
-    have hψφ_le : ‖(ψ (φ x) : E →L[ℂ] E)‖ ≤ C :=
-      ((hψc (φ x)).trans (hφc x)).trans hxC
+    have hψφ_le : ‖(ψ (φ x) : E →L[ℂ] E)‖ ≤ C := ((hψc (φ x)).trans (hφc x)).trans hxC
     calc ‖(ψ (φ x) : E →L[ℂ] E) - (x : E →L[ℂ] E)‖
         ≤ ‖(ψ (φ x) : E →L[ℂ] E)‖ + ‖(x : E →L[ℂ] E)‖ := norm_sub_le _ _
       _ ≤ C + C := add_le_add hψφ_le hxC
@@ -146,28 +144,28 @@ private lemma fiber_hasUltraweakCPAP_of_haagerupSubalg
         (fun _ _ ↦ norm_nonneg _) hq
       dsimp only [M_ω]; linarith
     have h1_lt : ‖⟪crossedOmega q.1,
-        ((incl_k (ψk (φk (E_seq k (ι x))))).1 - (E_seq k (ι x)).1)
+        ((incl_k (ψk (φk (E_seq k (ι x))))).val - (E_seq k (ι x)).val)
           (crossedOmega q.2)⟫_ℂ‖ < δ / 2 := by
       have hcp := hk_cp (E_seq k (ι x)) (Finset.mem_image.mpr ⟨x, hx, rfl⟩)
         (crossedOmega q.2) (Finset.mem_image.mpr ⟨q, hq, rfl⟩)
       calc ‖⟪crossedOmega q.1,
-              ((incl_k (ψk (φk (E_seq k (ι x))))).1 - (E_seq k (ι x)).1)
+              ((incl_k (ψk (φk (E_seq k (ι x))))).val - (E_seq k (ι x)).val)
                 (crossedOmega q.2)⟫_ℂ‖
           ≤ ‖crossedOmega q.1‖ *
-              ‖((ψk (φk (E_seq k (ι x)))).1 - (E_seq k (ι x)).1) (crossedOmega q.2)‖ :=
+              ‖((ψk (φk (E_seq k (ι x)))).val - (E_seq k (ι x)).val) (crossedOmega q.2)‖ :=
             norm_inner_le_norm _ _
         _ < M_ω * εk := (mul_le_mul_of_nonneg_right hq_le.le (norm_nonneg _)).trans_lt
             (mul_lt_mul_of_pos_left hcp hMω_pos)
         _ = δ / 2 := by dsimp only [εk]; field_simp
     have hsplit_inner : ⟪q.1, ((ψ (φ x) : E →L[ℂ] E) - (x : E →L[ℂ] E)) q.2⟫_ℂ =
-        ⟪crossedOmega q.1, ((incl_k (ψk (φk (E_seq k (ι x))))).1 - (E_seq k (ι x)).1)
+        ⟪crossedOmega q.1, ((incl_k (ψk (φk (E_seq k (ι x))))).val - (E_seq k (ι x)).val)
             (crossedOmega q.2)⟫_ℂ +
-          ⟪crossedOmega q.1, ((E_seq k (ι x)).1 - (ι x).1) (crossedOmega q.2)⟫_ℂ := by
+          ⟪crossedOmega q.1, ((E_seq k (ι x)).val - (ι x).val) (crossedOmega q.2)⟫_ℂ := by
       have ha1 : ⟪q.1, (ψ (φ x) : E →L[ℂ] E) q.2⟫_ℂ =
-          ⟪crossedOmega q.1, (incl_k (ψk (φk (E_seq k (ι x))))).1 (crossedOmega q.2)⟫_ℂ :=
+          ⟪crossedOmega q.1, (incl_k (ψk (φk (E_seq k (ι x))))).val (crossedOmega q.2)⟫_ℂ :=
         hE₀_inner q.1 q.2 (incl_k (ψk (φk (E_seq k (ι x)))))
       have ha2 : ⟪q.1, (x : E →L[ℂ] E) q.2⟫_ℂ =
-          ⟪crossedOmega q.1, (ι x).1 (crossedOmega q.2)⟫_ℂ := by
+          ⟪crossedOmega q.1, (ι x).val (crossedOmega q.2)⟫_ℂ := by
         conv_lhs => rw [show x = E₀ (ι x) from (crossedCompressCP_crossedEmb
           M U hU_unitary hU_star hU_zero hU_add hU_M x).symm]
         exact hE₀_inner q.1 q.2 (ι x)
@@ -229,14 +227,14 @@ section FiberTowerHelpers
 variable {K : Type} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
   [SeparableSpace K] {N : VonNeumannAlgebra K}
 
-private lemma crossedVNA_comm_lpDiagConst (sk : CountableSkeleton K N) (Ω : K)
+private lemma crossedVNA_comm_ampliation (sk : CountableSkeleton K N) (Ω : K)
     (hΩ_cyc : N.IsCyclicVector Ω) (hΩ_sep : N.commutant.IsCyclicVector Ω)
     {y : HaagerupSpace K →L[ℂ] HaagerupSpace K}
     (hy : y ∈ crossedVNA N (tomitaDeltaPow N Ω hΩ_cyc hΩ_sep)
       (fun t ↦ ⟨by rw [tomitaDeltaPow_star]; exact tomitaDeltaPow_mul_neg ..,
         by rw [tomitaDeltaPow_star]; exact tomitaDeltaPow_neg_mul ..⟩)
       (tomitaDeltaPow_star N Ω hΩ_cyc hΩ_sep)) (i : ℕ) :
-    y * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * y := by
+    y * lp.ampliation DyadicG 2 (sk.z i) = lp.ampliation DyadicG 2 (sk.z i) * y := by
   let U_mod := tomitaDeltaPow N Ω hΩ_cyc hΩ_sep
   have hU_unitary : ∀ t : ℝ, U_mod t * star (U_mod t) = 1 ∧ star (U_mod t) * U_mod t = 1 :=
     fun t ↦
@@ -249,10 +247,10 @@ private lemma crossedVNA_comm_lpDiagConst (sk : CountableSkeleton K N) (Ω : K)
       (mem_commutant_iff.mpr fun a ha ↦ (sk.hz_cent m a ha).symm)
       (sk.hz_proj m).isSelfAdjoint t).symm
   have hgen_set : ∀ T ∈ crossedGenSet N U_mod hU_unitary hU_star,
-      T * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * T := by
+      T * lp.ampliation DyadicG 2 (sk.z i) = lp.ampliation DyadicG 2 (sk.z i) * T := by
     rintro T (⟨a, haN, rfl⟩ | ⟨h, rfl⟩)
     · ext1 ξ; apply lp.ext; funext g
-      simp only [mul_apply_eq_comp, lpDiagConst_apply, crossedRep_apply]
+      simp only [mul_apply_eq_comp, lp.ampliation_apply_apply, crossedRep_apply]
       have ha_comm : a * sk.z i = sk.z i * a := (sk.hz_cent i a haN).symm
       have hc : (U_mod (-dyadicToReal g) * a * U_mod (dyadicToReal g)) * sk.z i =
           sk.z i * (U_mod (-dyadicToReal g) * a * U_mod (dyadicToReal g)) := by
@@ -267,21 +265,22 @@ private lemma crossedVNA_comm_lpDiagConst (sk : CountableSkeleton K N) (Ω : K)
           _ = sk.z i * (U_mod (-dyadicToReal g) * a * U_mod (dyadicToReal g)) := by
               rw [hU_comm]; simp only [mul_assoc]
       exact congrArg (fun S : K →L[ℂ] K ↦ S (ξ g)) hc
-    · exact lpShift_commute_lpDiagConst h (sk.z i)
-  have hgen : lpDiagConst (sk.z i) ∈ (crossedVNA N U_mod hU_unitary hU_star).commutant := by
+    · exact (lpShift_commute_ampliation h (sk.z i)).eq
+  have hgen : lp.ampliation DyadicG 2 (sk.z i) ∈
+      (crossedVNA N U_mod hU_unitary hU_star).commutant := by
     rw [crossedVNA_def, ← SetLike.mem_coe, coe_commutant_adjoin]
     rintro T (hT | hT)
     · exact hgen_set T hT
     · have hst := congrArg star (hgen_set (star T) hT)
-      have hz_sa : star (lpDiagConst (K := K) (sk.z i)) = lpDiagConst (sk.z i) := by
-        change star (lpDiagConstHom K (sk.z i)) = lpDiagConstHom K (sk.z i)
-        rw [← map_star, (sk.hz_proj i).isSelfAdjoint.star_eq]
+      have hz_sa : star (lp.ampliation DyadicG 2 (sk.z i)) = lp.ampliation DyadicG 2 (sk.z i) := by
+        rw [lp.star_ampliation, (sk.hz_proj i).isSelfAdjoint.star_eq]
       simpa only [star_mul, star_star, hz_sa] using hst.symm
   exact mem_commutant_iff.mp hgen y hy
 
 private lemma haagerupDisint_finset_sum (sk : CountableSkeleton K N)
     {ι : Type*} (s : Finset ι) (f : ι → HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hf : ∀ j ∈ s, ∀ i, f j * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * f j) :
+    (hf : ∀ j ∈ s, ∀ i,
+      f j * lp.ampliation DyadicG 2 (sk.z i) = lp.ampliation DyadicG 2 (sk.z i) * f j) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk (∑ j ∈ s, f j) x = ∑ j ∈ s, haagerupDisint sk (f j) x := by
   classical
@@ -290,10 +289,10 @@ private lemma haagerupDisint_finset_sum (sk : CountableSkeleton K N)
       simp only [Finset.sum_empty]
       exact ae_of_all _ fun x ↦ haagerupDisint_zero sk x
   | @insert a t ha ih =>
-      have hat : ∀ i, f a * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * f a :=
-        hf a (Finset.mem_insert_self a t)
-      have hts : ∀ i, (∑ j ∈ t, f j) * lpDiagConst (sk.z i) =
-          lpDiagConst (sk.z i) * ∑ j ∈ t, f j := fun i ↦ by
+      have hat : ∀ i, f a * lp.ampliation DyadicG 2 (sk.z i) =
+          lp.ampliation DyadicG 2 (sk.z i) * f a := hf a (Finset.mem_insert_self a t)
+      have hts : ∀ i, (∑ j ∈ t, f j) * lp.ampliation DyadicG 2 (sk.z i) =
+          lp.ampliation DyadicG 2 (sk.z i) * ∑ j ∈ t, f j := fun i ↦ by
         rw [Finset.sum_mul, Finset.mul_sum]
         exact Finset.sum_congr rfl fun j hj ↦ hf j (Finset.mem_insert_of_mem hj) i
       simp_rw [Finset.sum_insert ha]
@@ -389,13 +388,13 @@ private lemma exists_sot_fin_approx_monotone (sk : CountableSkeleton K N)
       lp.single (E := fun _ : DyadicG ↦ K) 2 (enum i).1 (sk.v₀ (enum i).2)
   let U_nbhd : Set (HaagerupSpace K →Lₚₜ[ℂ] HaagerupSpace K) :=
     ⋂ ξ : F_fin, {T : HaagerupSpace K →Lₚₜ[ℂ] HaagerupSpace K |
-      ‖T ξ.1 - y_scaled ξ.1‖ < M_bd⁻¹ * (1 / 4 : ℝ) ^ j}
+      ‖T ξ.val - y_scaled ξ.val‖ < M_bd⁻¹ * (1 / 4 : ℝ) ^ j}
   have hU_open : IsOpen U_nbhd :=
     isOpen_iInter_of_finite fun ξ ↦
-      isOpen_lt ((continuous_eval_const ξ.1).sub continuous_const).norm continuous_const
+      isOpen_lt ((continuous_eval_const ξ.val).sub continuous_const).norm continuous_const
   have hy_in_U : qCLM y_scaled ∈ U_nbhd := by
     simp only [U_nbhd, Set.mem_iInter, Set.mem_ofPred_eq]
-    intro ξ; change ‖y_scaled ξ.1 - y_scaled ξ.1‖ < _; rw [sub_self, norm_zero]; positivity
+    intro ξ; change ‖y_scaled ξ.val - y_scaled ξ.val‖ < _; rw [sub_self, norm_zero]; positivity
   obtain ⟨_, hw₀U, w₀, ⟨hw₀S, hw₀ball⟩, rfl⟩ :=
     mem_closure_iff.mp hy_in_cl U_nbhd hU_open hy_in_U
   have hw₀_union :
@@ -519,15 +518,8 @@ private lemma sot_tendsto_crossedRep {E : Type} [NormedAddCommGroup E] [InnerPro
     Tendsto (fun j ↦ crossedRep U hU_unitary hU_star (a_seq j) ξ) atTop
       (𝓝 (crossedRep U hU_unitary hU_star a ξ)) := by
   have hB_nn : 0 ≤ B := (norm_nonneg (a_seq 0)).trans (ha_bd 0)
-  have hnorm_rep :
-      ∀ (T : E →L[ℂ] E), ‖crossedRep U hU_unitary hU_star T‖ ≤ ‖T‖ := fun T ↦
-    norm_lpDiag_le (fun g ↦ U (-dyadicToReal g) * T * U (dyadicToReal g))
-      ‖T‖ (norm_nonneg T) fun g ↦
-        ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg T) fun v ↦ by
-          rw [mul_apply_eq_comp, mul_apply_eq_comp,
-            norm_eq_of_unitary_apply (hU_unitary (-dyadicToReal g)).2]
-          refine (T.le_opNorm _).trans_eq ?_
-          rw [norm_eq_of_unitary_apply (hU_unitary (dyadicToReal g)).2]
+  have hnorm_rep : ∀ (T : E →L[ℂ] E), ‖crossedRep U hU_unitary hU_star T‖ ≤ ‖T‖ :=
+    NonUnitalStarAlgHom.norm_apply_le (crossedRep U hU_unitary hU_star)
   rw [Metric.tendsto_nhds]
   intro ε hε
   let M : ℝ := B + ‖a‖ + 1
@@ -640,31 +632,31 @@ private lemma exists_sot_seq_adjoin {E : Type} [NormedAddCommGroup E] [InnerProd
     rw [S₀.closure_image_toPointwiseConvergenceCLM_inter_closedBall]
     exact ⟨y_scaled, ⟨hy_sc_mem, hy_sc_ball⟩, rfl⟩
   have hstep : ∀ j : ℕ, ∃ u : E →L[ℂ] E, u ∈ S₀ ∧ ‖u‖ ≤ M_bd ∧
-      ∀ i ≤ j, ‖(u - y) (enum i).1‖ < (1 / 4 : ℝ) ^ j := fun j ↦ by
-    let F_fin : Finset E := (Finset.range (j + 1)).image fun i ↦ (enum i).1
+      ∀ i ≤ j, ‖(u - y) (enum i).val‖ < (1 / 4 : ℝ) ^ j := fun j ↦ by
+    let F_fin : Finset E := (Finset.range (j + 1)).image fun i ↦ (enum i).val
     let U_nbhd : Set (E →Lₚₜ[ℂ] E) := ⋂ ξ : F_fin, {T : E →Lₚₜ[ℂ] E |
-      ‖T ξ.1 - y_scaled ξ.1‖ < M_bd⁻¹ * (1 / 4 : ℝ) ^ j}
+      ‖T ξ.val - y_scaled ξ.val‖ < M_bd⁻¹ * (1 / 4 : ℝ) ^ j}
     have hU_open : IsOpen U_nbhd := isOpen_iInter_of_finite fun ξ ↦
-      isOpen_lt ((continuous_eval_const ξ.1).sub continuous_const).norm continuous_const
+      isOpen_lt ((continuous_eval_const ξ.val).sub continuous_const).norm continuous_const
     have hy_in_U : qCLM y_scaled ∈ U_nbhd := by
       simp only [U_nbhd, Set.mem_iInter, Set.mem_ofPred_eq]
-      intro ξ; change ‖y_scaled ξ.1 - y_scaled ξ.1‖ < _; rw [sub_self, norm_zero]; positivity
+      intro ξ; change ‖y_scaled ξ.val - y_scaled ξ.val‖ < _; rw [sub_self, norm_zero]; positivity
     obtain ⟨_, hw₀U, w₀, ⟨hw₀S, hw₀ball⟩, rfl⟩ :=
       mem_closure_iff.mp hy_in_cl U_nbhd hU_open hy_in_U
     refine ⟨M_bd • w₀, S₀.smul_mem hw₀S _, ?_, fun i hi ↦ ?_⟩
     · rw [Metric.mem_closedBall, dist_zero_right] at hw₀ball
       rw [norm_smul, Real.norm_of_nonneg hM_pos.le]
       exact (mul_le_mul_of_nonneg_left hw₀ball hM_pos.le).trans_eq (mul_one M_bd)
-    · have hξ : (enum i).1 ∈ F_fin :=
+    · have hξ : (enum i).val ∈ F_fin :=
         Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (Nat.lt_succ_of_le hi), rfl⟩
-      have hw_lt : ‖w₀ (enum i).1 - y_scaled (enum i).1‖ < M_bd⁻¹ * (1 / 4 : ℝ) ^ j := by
+      have hw_lt : ‖w₀ (enum i).val - y_scaled (enum i).val‖ < M_bd⁻¹ * (1 / 4 : ℝ) ^ j := by
         simp only [U_nbhd, Set.mem_iInter, Set.mem_ofPred_eq] at hw₀U
         exact hw₀U ⟨_, hξ⟩
       have hsub : M_bd • w₀ - y = M_bd • (w₀ - y_scaled) := by
         dsimp only [y_scaled]
         rw [smul_sub, smul_smul, mul_inv_cancel₀ hM_pos.ne', one_smul]
       rw [hsub, smul_apply, norm_smul, Real.norm_of_nonneg hM_pos.le, sub_apply]
-      calc M_bd * ‖w₀ (enum i).1 - y_scaled (enum i).1‖
+      calc M_bd * ‖w₀ (enum i).val - y_scaled (enum i).val‖
           < M_bd * (M_bd⁻¹ * (1 / 4 : ℝ) ^ j) := mul_lt_mul_of_pos_left hw_lt hM_pos
         _ = (1 / 4 : ℝ) ^ j := by rw [← mul_assoc, mul_inv_cancel₀ hM_pos.ne', one_mul]
   choose u hu_S hu_bd hu_lt using hstep
@@ -677,7 +669,7 @@ private lemma exists_sot_seq_adjoin {E : Type} [NormedAddCommGroup E] [InnerProd
   have hvd : ‖v - d‖ < ε / (3 * K_bd) := by
     simpa [Metric.mem_ball, dist_eq_norm, norm_sub_rev] using hdB
   obtain ⟨i₀, hi₀⟩ := henum ⟨d, Set.mem_insert_of_mem 0 hdD⟩
-  have hd_eq : (enum i₀).1 = d := congrArg Subtype.val hi₀
+  have hd_eq : (enum i₀).val = d := congrArg Subtype.val hi₀
   have hev_pow : ∀ᶠ j : ℕ in atTop, (1 / 4 : ℝ) ^ j < ε / 3 :=
     (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)).eventually
       (gt_mem_nhds (by positivity))
@@ -765,18 +757,6 @@ private lemma separableSpace_fiberSubspace (sk : CountableSkeleton K N) (x : Can
     lp.separableSpace (E := fun _ : ℕ ↦ ℂ) (p := 2) (by norm_num)
   exact inferInstance
 
-private lemma norm_crossedRep_le {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-    [CompleteSpace E] (U_x : ℝ → E →L[ℂ] E)
-    (hU_unitary : ∀ t : ℝ, U_x t * star (U_x t) = 1 ∧ star (U_x t) * U_x t = 1)
-    (hU_star : ∀ t : ℝ, star (U_x t) = U_x (-t)) (a : E →L[ℂ] E) :
-    ‖crossedRep U_x hU_unitary hU_star a‖ ≤ ‖a‖ :=
-  norm_lpDiag_le _ _ (norm_nonneg _) fun g ↦
-    ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun _ ↦ by
-      rw [mul_apply_eq_comp, mul_apply_eq_comp,
-        norm_eq_of_unitary_apply (hU_unitary (-dyadicToReal g)).2]
-      refine (a.le_opNorm _).trans_eq ?_
-      rw [norm_eq_of_unitary_apply (hU_unitary (dyadicToReal g)).2]
-
 private lemma fiber_haagerupExp_mem_crossedGen {sk : CountableSkeleton K N} {x : CantorSpace}
     (hgood : GoodFiber sk x)
     (U_x : ℝ → fiberSubspace sk x →L[ℂ] fiberSubspace sk x)
@@ -853,7 +833,7 @@ private lemma fiber_haagerupExp_mem_crossedGen {sk : CountableSkeleton K N} {x :
   let p : HaagerupSpace (fiberSubspace sk x) →L[ℂ] HaagerupSpace (fiberSubspace sk x) :=
     crossedRep U_x hU_unitary hU_star a * lpShift h
   have hp_bd : ∀ j, ‖p_seq j‖ ≤ ‖a‖ + 1 := fun j ↦ by
-    have h1 := norm_crossedRep_le U_x hU_unitary hU_star (a_seq j)
+    have h1 := NonUnitalStarAlgHom.norm_apply_le (crossedRep U_x hU_unitary hU_star) (a_seq j)
     have h2 : ‖lpShift (K := fiberSubspace sk x) h‖ ≤ 1 :=
       ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun ξ ↦ by
         rw [one_mul]; exact (norm_eq_of_unitary_apply (Unitary.mem_iff.mp
@@ -912,7 +892,7 @@ private lemma fiber_haagerupExp_mem_of_generators {sk : CountableSkeleton K N} {
   have hy_cr : y ∈ crossedVNA (fiberAlg (sk := sk) x) U_x hU_unitary hU_star :=
     haagerupSubalg_le_crossedVNA k hy
   have _ : SeparableSpace (fiberSubspace sk x) := separableSpace_fiberSubspace sk x
-  have _ : SeparableSpace (HaagerupSpace (fiberSubspace sk x)) := separableSpace_haagerupSpace
+  have _ : SeparableSpace (HaagerupSpace (fiberSubspace sk x)) := lp.separableSpace (by norm_num)
   have hcr_eq : adjoin (S_cr : Set _) =
       crossedVNA (fiberAlg (sk := sk) x) U_x hU_unitary hU_star := by
     dsimp only [S_cr]; rw [adjoin_starAlgebraAdjoin, crossedVNA_def]
@@ -965,11 +945,12 @@ variable {K : Type} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSp
 private lemma disint_eq_basis_sum (sk : CountableSkeleton K N)
     {M : ℕ} (v : Fin M → HaagerupSpace K →L[ℂ] HaagerupSpace K) (c : Fin M → ℂ)
     (T : HaagerupSpace K →L[ℂ] HaagerupSpace K) (hT : T = ∑ i, c i • v i)
-    (hv : ∀ i n, v i * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * v i) :
+    (hv : ∀ i n, v i * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * v i) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk T x = ∑ i, c i • haagerupDisint sk (v i) x := by
   have hsm_comm : ∀ i ∈ Finset.univ, ∀ n,
-      (c i • v i) * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * (c i • v i) :=
+      (c i • v i) * lp.ampliation DyadicG 2 (sk.z n) =
+        lp.ampliation DyadicG 2 (sk.z n) * (c i • v i) :=
     fun i _ n ↦ by rw [smul_mul_assoc, mul_smul_comm, hv i n]
   have hsum := haagerupDisint_finset_sum sk Finset.univ (fun i ↦ c i • v i) hsm_comm
   have hsm := ae_all_iff.mpr fun i ↦ haagerupDisint_smul sk (c i) (v i) (hv i)
@@ -988,28 +969,28 @@ private lemma haagerup_subalg_basis_ae (sk : CountableSkeleton K N) (Ω : K)
         tomitaDeltaPow N Ω hΩ_cyc hΩ_sep_comm t = 1)
     (hU_star : ∀ t : ℝ, star (tomitaDeltaPow N Ω hΩ_cyc hΩ_sep_comm t) =
       tomitaDeltaPow N Ω hΩ_cyc hΩ_sep_comm (-t))
-    (he_mem : ∀ m i, (b m i).1 ∈
+    (he_mem : ∀ m i, (b m i).val ∈
       haagerupSubalg N (tomitaDeltaPow N Ω hΩ_cyc hΩ_sep_comm) hU_unitary hU_star k) :
     (∀ m : ℕ, ∀ᵐ x ∂skMeasure sk,
       (1 : HaagerupSpace (fiberSubspace sk x) →L[ℂ]
           HaagerupSpace (fiberSubspace sk x)) =
-        ∑ i, ((b m).repr 1 i) • haagerupDisint sk (b m i).1 x) ∧
+        ∑ i, ((b m).repr 1 i) • haagerupDisint sk (b m i).val x) ∧
     (∀ (p : Σ m : ℕ, Fin (Module.finrank ℂ (F m)) × Fin (Module.finrank ℂ (F m))),
       ∀ᵐ x ∂skMeasure sk,
-        haagerupDisint sk (b p.1 p.2.1).1 x * haagerupDisint sk (b p.1 p.2.2).1 x =
+        haagerupDisint sk (b p.1 p.2.1).val x * haagerupDisint sk (b p.1 p.2.2).val x =
           ∑ l, ((b p.1).repr (b p.1 p.2.1 * b p.1 p.2.2) l) •
-            haagerupDisint sk (b p.1 l).1 x) ∧
+            haagerupDisint sk (b p.1 l).val x) ∧
     (∀ (p : Σ m : ℕ, Fin (Module.finrank ℂ (F m))), ∀ᵐ x ∂skMeasure sk,
-      star (haagerupDisint sk (b p.1 p.2).1 x) =
-        ∑ l, ((b p.1).repr (star (b p.1 p.2)) l) • haagerupDisint sk (b p.1 l).1 x) ∧
+      star (haagerupDisint sk (b p.1 p.2).val x) =
+        ∑ l, ((b p.1).repr (star (b p.1 p.2)) l) • haagerupDisint sk (b p.1 l).val x) ∧
     (∀ (p : Σ m : ℕ, Fin (Module.finrank ℂ (F m))), ∀ᵐ x ∂skMeasure sk,
-      haagerupDisint sk (b p.1 p.2).1 x =
-        ∑ l, ((b (p.1 + 1)).repr ⟨(b p.1 p.2).1,
-            hF_mono (Nat.le_succ p.1) (b p.1 p.2).2⟩ l) •
-          haagerupDisint sk (b (p.1 + 1) l).1 x) ∧
+      haagerupDisint sk (b p.1 p.2).val x =
+        ∑ l, ((b (p.1 + 1)).repr ⟨(b p.1 p.2).val,
+            hF_mono (Nat.le_succ p.1) (b p.1 p.2).property⟩ l) •
+          haagerupDisint sk (b (p.1 + 1) l).val x) ∧
     (∀ (p : Σ m : ℕ, Fin (Module.finrank ℂ (F m))), ∀ᵐ x ∂skMeasure sk,
       ∃ hx_sa : IsSelfAdjoint (disintOp sk (tomitaH N Ω hΩ_cyc hΩ_sep_comm) x),
-        haagerupDisint sk (b p.1 p.2).1 x ∈
+        haagerupDisint sk (b p.1 p.2).val x ∈
           haagerupSubalg (fiberAlg (sk := sk) x)
             (fiberDelta (disintOp sk (tomitaH N Ω hΩ_cyc hΩ_sep_comm) x) hx_sa)
             (fun t ↦ fiberDelta_unitary hx_sa t)
@@ -1021,9 +1002,9 @@ private lemma haagerup_subalg_basis_ae (sk : CountableSkeleton K N) (Ω : K)
     tomitaDeltaPow_add N Ω hΩ_cyc hΩ_sep_comm
   have hU_cont : ∀ v : K, Continuous (fun t : ℝ ↦ U_mod t v) :=
     tomitaDeltaPow_continuous_apply N Ω hΩ_cyc hΩ_sep_comm
-  have he_comm : ∀ m i n,
-      (b m i).1 * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * (b m i).1 := fun m i n ↦
-    crossedVNA_comm_lpDiagConst sk Ω hΩ_cyc hΩ_sep_comm
+  have he_comm : ∀ m i n, (b m i).val * lp.ampliation DyadicG 2 (sk.z n) =
+      lp.ampliation DyadicG 2 (sk.z n) * (b m i).val := fun m i n ↦
+    crossedVNA_comm_ampliation sk Ω hΩ_cyc hΩ_sep_comm
       (haagerupSubalg_le_crossedVNA k (he_mem m i)) n
   have coe_sum_F : ∀ (m : ℕ) (f : Fin (Module.finrank ℂ (F m)) → F m),
       ((∑ i, f i : F m) : HaagerupSpace K →L[ℂ] HaagerupSpace K) =
@@ -1032,50 +1013,50 @@ private lemma haagerup_subalg_basis_ae (sk : CountableSkeleton K N) (Ω : K)
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro m
     have h1_eq : (1 : HaagerupSpace K →L[ℂ] HaagerupSpace K) =
-        ∑ i, ((b m).repr 1 i) • (b m i).1 := by
+        ∑ i, ((b m).repr 1 i) • (b m i).val := by
       have hs := congrArg Subtype.val ((b m).sum_repr (1 : F m))
       rw [OneMemClass.coe_one, coe_sum_F] at hs
       simpa only [SetLike.val_smul] using hs.symm
     filter_upwards [haagerupDisint_one sk,
-      disint_eq_basis_sum sk (fun i ↦ (b m i).1) ((b m).repr 1) 1 h1_eq (he_comm m)]
+      disint_eq_basis_sum sk (fun i ↦ (b m i).val) ((b m).repr 1) 1 h1_eq (he_comm m)]
       with x hx1 hdis
     exact hx1.symm.trans hdis
   · rintro ⟨m, i, j⟩
-    have hmul_eq : (b m i).1 * (b m j).1 =
-        ∑ l, ((b m).repr (b m i * b m j) l) • (b m l).1 := by
+    have hmul_eq : (b m i).val * (b m j).val =
+        ∑ l, ((b m).repr (b m i * b m j) l) • (b m l).val := by
       have hs := congrArg Subtype.val ((b m).sum_repr (b m i * b m j))
       rw [MulMemClass.coe_mul, coe_sum_F] at hs
       simpa only [SetLike.val_smul] using hs.symm
-    filter_upwards [haagerupDisint_mul sk (b m i).1 (b m j).1
+    filter_upwards [haagerupDisint_mul sk (b m i).val (b m j).val
         (he_comm m i) (he_comm m j),
-      disint_eq_basis_sum sk (fun l ↦ (b m l).1) ((b m).repr (b m i * b m j))
-        ((b m i).1 * (b m j).1) hmul_eq (he_comm m)] with x hxmul hdis
+      disint_eq_basis_sum sk (fun l ↦ (b m l).val) ((b m).repr (b m i * b m j))
+        ((b m i).val * (b m j).val) hmul_eq (he_comm m)] with x hxmul hdis
     exact hxmul.symm.trans hdis
   · rintro ⟨m, i⟩
-    have hstar_eq : star (b m i).1 =
-        ∑ l, ((b m).repr (star (b m i)) l) • (b m l).1 := by
+    have hstar_eq : star (b m i).val =
+        ∑ l, ((b m).repr (star (b m i)) l) • (b m l).val := by
       have hs := congrArg Subtype.val ((b m).sum_repr (star (b m i)))
       rw [StarMemClass.coe_star, coe_sum_F] at hs
       simpa only [SetLike.val_smul] using hs.symm
-    filter_upwards [haagerupDisint_star sk (b m i).1 (he_comm m i),
-      disint_eq_basis_sum sk (fun l ↦ (b m l).1) ((b m).repr (star (b m i)))
-        (star (b m i).1) hstar_eq (he_comm m)] with x hxstar hdis
+    filter_upwards [haagerupDisint_star sk (b m i).val (he_comm m i),
+      disint_eq_basis_sum sk (fun l ↦ (b m l).val) ((b m).repr (star (b m i)))
+        (star (b m i).val) hstar_eq (he_comm m)] with x hxstar hdis
     exact hxstar.symm.trans hdis
   · rintro ⟨m, i⟩
-    let inc : F (m + 1) := ⟨(b m i).1, hF_mono (Nat.le_succ m) (b m i).2⟩
-    have hinc_eq : (b m i).1 = ∑ l, ((b (m + 1)).repr inc l) • (b (m + 1) l).1 := by
+    let inc : F (m + 1) := ⟨(b m i).val, hF_mono (Nat.le_succ m) (b m i).property⟩
+    have hinc_eq : (b m i).val = ∑ l, ((b (m + 1)).repr inc l) • (b (m + 1) l).val := by
       have hs := congrArg Subtype.val ((b (m + 1)).sum_repr inc)
       rw [coe_sum_F] at hs
       simpa only [SetLike.val_smul, inc] using hs.symm
-    exact disint_eq_basis_sum sk (fun l ↦ (b (m + 1) l).1) ((b (m + 1)).repr inc)
-      (b m i).1 hinc_eq (he_comm (m + 1))
+    exact disint_eq_basis_sum sk (fun l ↦ (b (m + 1) l).val) ((b (m + 1)).repr inc)
+      (b m i).val hinc_eq (he_comm (m + 1))
   · rintro ⟨m, i⟩
-    have hcr_mem := haagerupDisint_mem_crossedVNA sk Ω hΩ_cyc hΩ_sep_comm (b m i).1
+    have hcr_mem := haagerupDisint_mem_crossedVNA sk Ω hΩ_cyc hΩ_sep_comm (b m i).val
       (haagerupSubalg_le_crossedVNA k (he_mem m i)) (he_comm m i)
-    have hexp_dis := haagerupDisint_haagerupExp sk Ω hΩ_cyc hΩ_sep_comm k (b m i).1
+    have hexp_dis := haagerupDisint_haagerupExp sk Ω hΩ_cyc hΩ_sep_comm k (b m i).val
       (he_comm m i)
-    have hexp_id : haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont k (b m i).1 =
-        (b m i).1 := haagerupExp_id_of_mem k (he_mem m i)
+    have hexp_id : haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont k (b m i).val =
+        (b m i).val := haagerupExp_id_of_mem k (he_mem m i)
     filter_upwards [ae_fiberDelta_conj_mem_fiberAlg sk Ω hΩ_cyc hΩ_sep_comm,
       hcr_mem, hexp_dis] with x ⟨hx_sa, hUx_alg⟩ ⟨_, hx_cr⟩ ⟨_, hx_exp⟩
     refine ⟨hx_sa, ?_⟩
@@ -1118,13 +1099,15 @@ private lemma haagerupDisint_crossedRep_lpShift_ae (sk : CountableSkeleton K N) 
   have hw_comm : ∀ i, (w.map sk.a₀).prod * sk.z i = sk.z i * (w.map sk.a₀).prod :=
     fun i ↦ (sk.hz_cent i _ hw_mem).symm
   have hrep_comm : ∀ i,
-      crossedRep U_mod hU_unitary hU_star ((w.map sk.a₀).prod) * lpDiagConst (sk.z i) =
-        lpDiagConst (sk.z i) * crossedRep U_mod hU_unitary hU_star ((w.map sk.a₀).prod) :=
-    fun i ↦ crossedVNA_comm_lpDiagConst sk Ω hΩ_cyc hΩ_sep_comm
+      crossedRep U_mod hU_unitary hU_star ((w.map sk.a₀).prod) *
+          lp.ampliation DyadicG 2 (sk.z i) =
+        lp.ampliation DyadicG 2 (sk.z i) *
+          crossedRep U_mod hU_unitary hU_star ((w.map sk.a₀).prod) :=
+    fun i ↦ crossedVNA_comm_ampliation sk Ω hΩ_cyc hΩ_sep_comm
       (crossedRep_mem_crossedVNA N U_mod hU_unitary hU_star hw_mem) i
-  have hsh_comm : ∀ i, lpShift (K := K) h * lpDiagConst (sk.z i) =
-      lpDiagConst (sk.z i) * lpShift (K := K) h :=
-    fun i ↦ (lpShift_commute_lpDiagConst h (sk.z i)).symm
+  have hsh_comm : ∀ i, lpShift (K := K) h * lp.ampliation DyadicG 2 (sk.z i) =
+      lp.ampliation DyadicG 2 (sk.z i) * lpShift (K := K) h :=
+    fun i ↦ (lpShift_commute_ampliation h (sk.z i)).eq
   have hae_delta : ∀ᵐ x ∂skMeasure sk,
       ∃ hx_sa : IsSelfAdjoint (disintOp sk H_mod x), ∀ g : DyadicG,
         fiberDelta (disintOp sk H_mod x) hx_sa (dyadicToReal g) =
@@ -1176,25 +1159,28 @@ private lemma ae_haagerupDisint_mem_adjoin_of_mem (sk : CountableSkeleton K N)
     (hF_mono : Monotone F) (N_k : VonNeumannAlgebra (HaagerupSpace K))
     (hF_sup : adjoin (⋃ m, (F m : Set _)) = N_k)
     (b : ∀ m, Module.Basis (Fin (Module.finrank ℂ (F m))) ℂ (F m))
-    (hF_comm : ∀ m, ∀ y ∈ F m, ∀ i, y * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * y)
+    (hF_comm : ∀ m, ∀ y ∈ F m, ∀ i,
+      y * lp.ampliation DyadicG 2 (sk.z i) = lp.ampliation DyadicG 2 (sk.z i) * y)
     (E : HaagerupSpace K →L[ℂ] HaagerupSpace K) (hE_mem : E ∈ N_k)
-    (hE_comm : ∀ i, E * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * E) :
+    (hE_comm : ∀ i,
+      E * lp.ampliation DyadicG 2 (sk.z i) = lp.ampliation DyadicG 2 (sk.z i) * E) :
     ∀ᵐ x ∂skMeasure sk,
       ∀ (F_x : ℕ → StarSubalgebra ℂ
           (HaagerupSpace (fiberSubspace sk x) →L[ℂ]
             HaagerupSpace (fiberSubspace sk x))),
-        (∀ m i, haagerupDisint sk (b m i).1 x ∈ F_x m) →
+        (∀ m i, haagerupDisint sk (b m i).val x ∈ F_x m) →
         haagerupDisint sk E x ∈ adjoin (⋃ m, (F_x m : Set _)) := by
   obtain ⟨u_seq, B, C, hB, hC, hu_F, hu_bd, hfast⟩ :=
     exists_sot_seq_monotone sk F hF_mono N_k hF_sup hE_mem
-  have hu_comm : ∀ j i, u_seq j * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * u_seq j :=
+  have hu_comm : ∀ j i, u_seq j * lp.ampliation DyadicG 2 (sk.z i) =
+      lp.ampliation DyadicG 2 (sk.z i) * u_seq j :=
     fun j i ↦ let ⟨m, hm⟩ := hu_F j; hF_comm m _ hm i
   have hu_dis_eq : ∀ j : ℕ, ∀ᵐ x ∂skMeasure sk,
       ∃ (m : ℕ) (c : Fin (Module.finrank ℂ (F m)) → ℂ),
-        haagerupDisint sk (u_seq j) x = ∑ l, c l • haagerupDisint sk (b m l).1 x := fun j ↦ by
+        haagerupDisint sk (u_seq j) x = ∑ l, c l • haagerupDisint sk (b m l).val x := fun j ↦ by
     obtain ⟨m, hm⟩ := hu_F j
     let c := (b m).repr ⟨u_seq j, hm⟩
-    have hu_eq : u_seq j = ∑ l, c l • (b m l).1 := by
+    have hu_eq : u_seq j = ∑ l, c l • (b m l).val := by
       have coe_sum :
           ((∑ i, (c i • (b m i) : F m) : F m) :
             HaagerupSpace K →L[ℂ] HaagerupSpace K) =
@@ -1202,8 +1188,8 @@ private lemma ae_haagerupDisint_mem_adjoin_of_mem (sk : CountableSkeleton K N)
         map_sum (F m).subtype _ Finset.univ
       have hs := congrArg Subtype.val ((b m).sum_repr ⟨u_seq j, hm⟩)
       rw [coe_sum] at hs; simpa only [SetLike.val_smul] using hs.symm
-    filter_upwards [disint_eq_basis_sum sk (fun l ↦ (b m l).1) c
-      (u_seq j) hu_eq (fun l ↦ hF_comm m _ (b m l).2)] with x hx
+    filter_upwards [disint_eq_basis_sum sk (fun l ↦ (b m l).val) c
+      (u_seq j) hu_eq (fun l ↦ hF_comm m _ (b m l).property)] with x hx
     exact ⟨m, c, hx⟩
   have hsot := ae_haagerupDisint_sot_tendsto sk u_seq E hu_comm hE_comm B hB hu_bd C hC hfast
   filter_upwards [ae_all_iff.mpr hu_dis_eq, hsot] with x hxu hxsot F_x hF_x
@@ -1235,7 +1221,7 @@ private lemma haagerup_subalg_gen_ae (sk : CountableSkeleton K N) (Ω : K)
         ∀ (F_x : ℕ → StarSubalgebra ℂ
             (HaagerupSpace (fiberSubspace sk x) →L[ℂ]
               HaagerupSpace (fiberSubspace sk x))),
-          (∀ m i, haagerupDisint sk (b m i).1 x ∈ F_x m) →
+          (∀ m i, haagerupDisint sk (b m i).val x ∈ F_x m) →
           haagerupExp (fiberDelta (disintOp sk H_mod x) hx_sa)
             (fun t ↦ fiberDelta_unitary hx_sa t) (fun t ↦ fiberDelta_star hx_sa t)
             (fiberDelta_zero hx_sa) (fun s t ↦ fiberDelta_add hx_sa s t)
@@ -1247,8 +1233,9 @@ private lemma haagerup_subalg_gen_ae (sk : CountableSkeleton K N) (Ω : K)
   intro H_mod
   let U_mod := tomitaDeltaPow N Ω hΩ_cyc hΩ_sep_comm
   let N_k := haagerupSubalg N U_mod hU_unitary hU_star k
-  have hF_comm : ∀ m, ∀ y ∈ F m, ∀ i, y * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * y :=
-    fun m y hy i ↦ crossedVNA_comm_lpDiagConst sk Ω hΩ_cyc hΩ_sep_comm
+  have hF_comm : ∀ m, ∀ y ∈ F m, ∀ i,
+      y * lp.ampliation DyadicG 2 (sk.z i) = lp.ampliation DyadicG 2 (sk.z i) * y :=
+    fun m y hy i ↦ crossedVNA_comm_ampliation sk Ω hΩ_cyc hΩ_sep_comm
       (haagerupSubalg_le_crossedVNA k
         (hF_sup ▸ subset_adjoin _ (Set.mem_iUnion.mpr ⟨m, hy⟩))) i
   have hw_mem : (w.map sk.a₀).prod ∈ N := list_prod_mem fun z hz ↦ by
@@ -1258,15 +1245,17 @@ private lemma haagerup_subalg_gen_ae (sk : CountableSkeleton K N) (Ω : K)
     (crossedVNA N U_mod hU_unitary hU_star).mul_mem
       (crossedRep_mem_crossedVNA N U_mod hU_unitary hU_star hw_mem)
       (lpShift_mem_crossedVNA N U_mod hU_unitary hU_star h)
-  have hX_comm : ∀ i, X * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * X :=
-    fun i ↦ crossedVNA_comm_lpDiagConst sk Ω hΩ_cyc hΩ_sep_comm hX_mem i
+  have hX_comm : ∀ i, X * lp.ampliation DyadicG 2 (sk.z i) =
+      lp.ampliation DyadicG 2 (sk.z i) * X :=
+    fun i ↦ crossedVNA_comm_ampliation sk Ω hΩ_cyc hΩ_sep_comm hX_mem i
   let E := haagerupExp U_mod hU_unitary hU_star (tomitaDeltaPow_zero N Ω hΩ_cyc hΩ_sep_comm)
     (tomitaDeltaPow_add N Ω hΩ_cyc hΩ_sep_comm)
     (tomitaDeltaPow_continuous_apply N Ω hΩ_cyc hΩ_sep_comm) k X
   have hE_mem : E ∈ N_k := haagerupExp_mem_haagerupSubalg
     (fun t _ ha ↦ tomita_modular_group_mem N Ω hΩ_cyc hΩ_sep_comm t ha) k hX_mem
-  have hE_comm : ∀ i, E * lpDiagConst (sk.z i) = lpDiagConst (sk.z i) * E := fun i ↦
-    crossedVNA_comm_lpDiagConst sk Ω hΩ_cyc hΩ_sep_comm (haagerupSubalg_le_crossedVNA k hE_mem) i
+  have hE_comm : ∀ i, E * lp.ampliation DyadicG 2 (sk.z i) =
+      lp.ampliation DyadicG 2 (sk.z i) * E := fun i ↦
+    crossedVNA_comm_ampliation sk Ω hΩ_cyc hΩ_sep_comm (haagerupSubalg_le_crossedVNA k hE_mem) i
   have hE_adjoin := ae_haagerupDisint_mem_adjoin_of_mem sk F hF_mono N_k hF_sup b hF_comm
     E hE_mem hE_comm
   have hX_dis := haagerupDisint_crossedRep_lpShift_ae sk Ω hΩ_cyc hΩ_sep_comm
@@ -1301,8 +1290,8 @@ private lemma ae_isAFD_haagerupSubalg_fiber_k (sk : CountableSkeleton K N) (hN :
   obtain ⟨F, hF_mono, _, hF_sup⟩ := (hNseq_prop k).2
   let b : ∀ m, Module.Basis (Fin (Module.finrank ℂ (F m))) ℂ (F m) :=
     fun m ↦ Module.finBasis ℂ (F m)
-  have he_mem : ∀ m i, (b m i).1 ∈ haagerupSubalg N U_mod hU_unitary hU_star k := fun m i ↦ by
-    rw [← hF_sup]; exact subset_adjoin _ (Set.mem_iUnion.mpr ⟨m, (b m i).2⟩)
+  have he_mem : ∀ m i, (b m i).val ∈ haagerupSubalg N U_mod hU_unitary hU_star k := fun m i ↦ by
+    rw [← hF_sup]; exact subset_adjoin _ (Set.mem_iUnion.mpr ⟨m, (b m i).property⟩)
   obtain ⟨h1, hmul, hstar, hinc, hmem⟩ :=
     haagerup_subalg_basis_ae sk Ω hΩ_cyc hΩ_sep_comm k F hF_mono b hU_unitary hU_star he_mem
   have hgen := fun p : List ℕ × DyadicG ↦
@@ -1316,7 +1305,7 @@ private lemma ae_isAFD_haagerupSubalg_fiber_k (sk : CountableSkeleton K N) (hN :
   let Ux := fiberDelta (disintOp sk H_mod x) hx_sa
   let F_x : ℕ → StarSubalgebra ℂ
       (HaagerupSpace (fiberSubspace sk x) →L[ℂ] HaagerupSpace (fiberSubspace sk x)) :=
-    fun m ↦ starSubalgebraOfSpan (fun i ↦ haagerupDisint sk (b m i).1 x)
+    fun m ↦ starSubalgebraOfSpan (fun i ↦ haagerupDisint sk (b m i).val x)
       (by rw [hx1 m]; exact Submodule.sum_mem _ fun i _ ↦
         Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩))
       (fun i j ↦ by rw [hxmul ⟨m, i, j⟩]; exact Submodule.sum_mem _ fun l _ ↦
@@ -1325,18 +1314,18 @@ private lemma ae_isAFD_haagerupSubalg_fiber_k (sk : CountableSkeleton K N) (hN :
         Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩))
   refine ⟨F_x, ?_, ?_, ?_⟩
   · refine monotone_nat_of_le_succ fun m z hz ↦ ?_
-    change z ∈ Submodule.span ℂ (Set.range fun i ↦ haagerupDisint sk (b m i).1 x) at hz
-    change z ∈ Submodule.span ℂ (Set.range fun l ↦ haagerupDisint sk (b (m + 1) l).1 x)
+    change z ∈ Submodule.span ℂ (Set.range fun i ↦ haagerupDisint sk (b m i).val x) at hz
+    change z ∈ Submodule.span ℂ (Set.range fun l ↦ haagerupDisint sk (b (m + 1) l).val x)
     refine Submodule.span_induction ?_ (Submodule.zero_mem _)
       (fun _ _ _ _ ↦ Submodule.add_mem _) (fun c _ _ ↦ Submodule.smul_mem _ c) hz
     rintro _ ⟨i, rfl⟩; dsimp only; rw [hxinc ⟨m, i⟩]
     exact Submodule.sum_mem _ fun l _ ↦
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
   · intro m; exact FiniteDimensional.span_of_finite ℂ
-      (Set.finite_range fun i ↦ haagerupDisint sk (b m i).1 x)
+      (Set.finite_range fun i ↦ haagerupDisint sk (b m i).val x)
   · refine le_antisymm ?_ ?_
     · refine adjoin_le_iff.mpr (Set.iUnion_subset fun m z hz ↦ ?_)
-      change z ∈ Submodule.span ℂ (Set.range fun i ↦ haagerupDisint sk (b m i).1 x) at hz
+      change z ∈ Submodule.span ℂ (Set.range fun i ↦ haagerupDisint sk (b m i).val x) at hz
       refine Submodule.span_induction ?_ (zero_mem _)
         (fun _ _ _ _ ↦ add_mem) (fun c _ _ ↦ SMulMemClass.smul_mem c) hz
       rintro _ ⟨i, rfl⟩; exact (hxmem ⟨m, i⟩).2
@@ -1384,49 +1373,51 @@ private lemma isStarProjection_one_op {E : Type*} [NormedAddCommGroup E] [InnerP
 private noncomputable def cornerOneEquiv {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] [CompleteSpace E] (M : VonNeumannAlgebra E) :
     M ≃⋆ₐ[ℂ]
-      cornerVonNeumannAlgebra M (1 : M).2 (isStarProjection_coe (IsStarProjection.one M)) where
-  toFun a := ⟨compressOp 1 a.1, by
-    change liftCornerOp 1 (compressOp 1 a.1) ∈ M
-    rw [liftCornerOp_compressOp isStarProjection_one_op, one_mul, mul_one]; exact a.2⟩
-  invFun b := ⟨liftCornerOp 1 b.1, b.2⟩
+      cornerVonNeumannAlgebra M (1 : M).property
+        (isStarProjection_coe (IsStarProjection.one M)) where
+  toFun a := ⟨compressOp 1 a.val, by
+    change liftCornerOp 1 (compressOp 1 a.val) ∈ M
+    rw [liftCornerOp_compressOp isStarProjection_one_op, one_mul, mul_one]; exact a.property⟩
+  invFun b := ⟨liftCornerOp 1 b.val, b.property⟩
   left_inv a := Subtype.ext <| by
-    change liftCornerOp 1 (compressOp 1 a.1) = a.1
+    change liftCornerOp 1 (compressOp 1 a.val) = a.val
     rw [liftCornerOp_compressOp isStarProjection_one_op, one_mul, mul_one]
-  right_inv b := Subtype.ext <| compressOp_liftCornerOp 1 b.1
+  right_inv b := Subtype.ext <| compressOp_liftCornerOp 1 b.val
   map_mul' a b := Subtype.ext <| by
-    change compressOp 1 (a.1 * b.1) = compressOp 1 a.1 * compressOp 1 b.1
+    change compressOp 1 (a.val * b.val) = compressOp 1 a.val * compressOp 1 b.val
     simpa only [compressOp_liftCornerOp] using congrArg (compressOp (1 : E →L[ℂ] E)) (by
       simp only [liftCornerOp_mul, liftCornerOp_compressOp isStarProjection_one_op,
         one_mul, mul_one] :
-      liftCornerOp 1 (compressOp 1 (a.1 * b.1)) =
-        liftCornerOp 1 (compressOp 1 a.1 * compressOp 1 b.1))
+      liftCornerOp 1 (compressOp 1 (a.val * b.val)) =
+        liftCornerOp 1 (compressOp 1 a.val * compressOp 1 b.val))
   map_add' a b := Subtype.ext <| by ext v; simp [compressOp_apply, map_add]
   map_smul' c a := Subtype.ext <| by ext v; simp [compressOp_apply, map_smul]
   map_star' a := Subtype.ext <| by
-    change compressOp 1 (star a.1) = star (compressOp 1 a.1)
+    change compressOp 1 (star a.val) = star (compressOp 1 a.val)
     simpa only [compressOp_liftCornerOp] using congrArg (compressOp (1 : E →L[ℂ] E)) (by
       simp only [liftCornerOp_star, liftCornerOp_compressOp isStarProjection_one_op,
         one_mul, mul_one] :
-      liftCornerOp 1 (compressOp 1 (star a.1)) = liftCornerOp 1 (star (compressOp 1 a.1)))
+      liftCornerOp 1 (compressOp 1 (star a.val)) = liftCornerOp 1 (star (compressOp 1 a.val)))
 
 private lemma isFactor_of_starAlgEquiv {E₁ E₂ : Type*} [NormedAddCommGroup E₁]
     [InnerProductSpace ℂ E₁] [CompleteSpace E₁] [NormedAddCommGroup E₂]
     [InnerProductSpace ℂ E₂] [CompleteSpace E₂]
     {M₁ : VonNeumannAlgebra E₁} {M₂ : VonNeumannAlgebra E₂} (e : M₁ ≃⋆ₐ[ℂ] M₂)
-    (h1 : M₁.IsFactor) : M₂.IsFactor := by
+    (h1
+      : M₁.IsFactor) : M₂.IsFactor := by
   rw [isFactor_iff] at h1 ⊢
   ext T; constructor
   · intro hT; rw [mem_center_iff] at hT
     let a : M₁ := e.symm ⟨T, hT.1⟩
-    have ha : a.1 ∈ M₁.center := mem_center_iff.mpr
-      ⟨a.2, mem_commutant_iff.mpr fun b hb ↦ by
+    have ha : a.val ∈ M₁.center := mem_center_iff.mpr
+      ⟨a.property, mem_commutant_iff.mpr fun b hb ↦ by
         have hc : (⟨T, hT.1⟩ : M₂) * e ⟨b, hb⟩ = e ⟨b, hb⟩ * ⟨T, hT.1⟩ :=
-          Subtype.ext (mem_commutant_iff.mp hT.2 (e ⟨b, hb⟩).1 (e ⟨b, hb⟩).2).symm
+          Subtype.ext (mem_commutant_iff.mp hT.2 (e ⟨b, hb⟩).val (e ⟨b, hb⟩).property).symm
         have hc' := congrArg e.symm hc
         rw [map_mul, map_mul, e.symm_apply_apply] at hc'; exact congrArg Subtype.val hc'.symm⟩
     rw [h1, mem_bot] at ha; obtain ⟨c, hc⟩ := ha
     have h1' : a = c • (1 : M₁) := Subtype.ext <| by
-      change a.1 = c • (1 : E₁ →L[ℂ] E₁)
+      change a.val = c • (1 : E₁ →L[ℂ] E₁)
       simpa [Algebra.algebraMap_eq_smul_one] using hc.symm
     have hTc : (⟨T, hT.1⟩ : M₂) = c • (1 : M₂) := by
       calc (⟨T, hT.1⟩ : M₂) = e a := (e.apply_symm_apply _).symm
@@ -1435,7 +1426,7 @@ private lemma isFactor_of_starAlgEquiv {E₁ E₂ : Type*} [NormedAddCommGroup E
     rw [mem_bot]; refine ⟨c, ?_⟩
     rw [Algebra.algebraMap_eq_smul_one]; exact congrArg Subtype.val hTc.symm
   · intro hT; rw [mem_bot] at hT; obtain ⟨c, rfl⟩ := hT
-    exact mem_center_iff.mpr ⟨(algebraMap ℂ M₂ c).2, mem_commutant_iff.mpr fun b _ ↦ by
+    exact mem_center_iff.mpr ⟨(algebraMap ℂ M₂ c).property, mem_commutant_iff.mpr fun b _ ↦ by
       change b * (c • (1 : E₂ →L[ℂ] E₂)) = (c • (1 : E₂ →L[ℂ] E₂)) * b
       rw [mul_smul_comm, smul_mul_assoc, mul_one, one_mul]⟩
 
@@ -1466,12 +1457,13 @@ lemma ae_isAFD_fiberAlg (sk : CountableSkeleton K N) (hN : N.IsInjective)
     have hpc : ∀ z' : fiberAlg (sk := sk) x,
         StarProjection.IsCentralStarProjection z' → z' = 0 ∨ z' = 1 := fun z' hz' ↦ by
       obtain ⟨v, hv⟩ := exists_ne (0 : fiberSubspace sk x)
-      have hz_center : z'.1 ∈ (fiberAlg (sk := sk) x).center :=
-        mem_center_iff.mpr ⟨z'.2, mem_commutant_iff.mpr fun a ha ↦
+      have hz_center : z'.val ∈ (fiberAlg (sk := sk) x).center :=
+        mem_center_iff.mpr ⟨z'.property, mem_commutant_iff.mpr fun a ha ↦
           congrArg Subtype.val (hz'.mul_comm ⟨a, ha⟩)⟩
       rw [isFactor_iff.mp hfac, mem_bot] at hz_center; obtain ⟨c, hc⟩ := hz_center
       have hidem : (c * c) • v = c • v := by
-        have hsq : z'.1 * z'.1 = z'.1 := congrArg Subtype.val hz'.isStarProjection.isIdempotentElem
+        have hsq : z'.val * z'.val = z'.val :=
+          congrArg Subtype.val hz'.isStarProjection.isIdempotentElem
         rw [← hc, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, mul_smul_comm, one_mul,
           smul_smul] at hsq
         simpa using congrArg (fun T : fiberSubspace sk x →L[ℂ] fiberSubspace sk x ↦ T v) hsq
@@ -1483,13 +1475,13 @@ lemma ae_isAFD_fiberAlg (sk : CountableSkeleton K N) (hN : N.IsInjective)
     have _ : SeparableSpace (cornerSubspace (1 : fiberSubspace sk x →L[ℂ] fiberSubspace sk x)) :=
       separableSpace_cornerSubspace _
     rcases hpc z hz_cent with hz0 | hz1
-    · have hnt₁ := noTracialCorner_congr (hqM := (1 : fiberAlg (sk := sk) x).2)
+    · have hnt₁ := noTracialCorner_congr (hqM := (1 : fiberAlg (sk := sk) x).property)
         (hq := isStarProjection_coe (IsStarProjection.one _))
         (congrArg Subtype.val (show 1 - z = 1 by rw [hz0, sub_zero])) hM3_noTr
       exact (isAFD_of_isInjective_isFactor_noTracialCorner
         (PaperLib.VonNeumannAlgebra.IsInjective.of_starAlgEquiv hinj e₁)
         (isFactor_of_starAlgEquiv e₁ hfac) hnt₁).of_starAlgEquiv e₁.symm
-    · have hM₁_afd := isAFD_corner_congr (hqM := (1 : fiberAlg (sk := sk) x).2)
+    · have hM₁_afd := isAFD_corner_congr (hqM := (1 : fiberAlg (sk := sk) x).property)
         (hq := isStarProjection_coe (IsStarProjection.one _)) (congrArg Subtype.val hz1) hMz_afd
       exact hM₁_afd.of_starAlgEquiv e₁.symm
 

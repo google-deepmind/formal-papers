@@ -37,6 +37,12 @@ sample filtering.
   `ProbabilityTheory.knnFilteredSet_image_of_dist_mul`,
   `ProbabilityTheory.exists_knnFilteredSet_outlier_removal_fin2`: relative-minimum $k$NN filtering,
   similarity equivariance, and planar outlier rejection.
+
+## References
+
+* Difeng Cai, Paulina Sepúlveda, *Data-Driven Self-Supervised Learning for the Discovery of
+  Solution Singularity for Partial Differential Equations*, arXiv:2506.23344 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -577,7 +583,7 @@ theorem exists_isKNearestNeighborSet [DecidableEq E] {X : Finset E} {x : E} {k :
     rw [isKNearestNeighborSet_iff] at hS
     rcases hS with ⟨hS_sub, hS_card, hS_dist⟩
     have hR_ne : (X.erase x \ S).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; intro hemp
+      rw [← Finset.ne_empty_iff_nonempty]; intro hemp
       have hcard_add := Finset.card_sdiff_add_card_inter (X.erase x) S
       rw [hemp, Finset.card_empty, Finset.inter_eq_right.mpr hS_sub, hS_card] at hcard_add; omega
     obtain ⟨z₀, hz₀, hz₀_min⟩ := Finset.exists_min_image (X.erase x \ S) (dist x) hR_ne

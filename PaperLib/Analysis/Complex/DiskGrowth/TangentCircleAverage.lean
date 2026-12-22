@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Complex.DiskGrowth.Defs
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Log
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Tangent Subdisk Circle Averages in Disk Growth Classes
@@ -31,6 +32,11 @@ completely under standard Lean axioms.
 * `Complex.isDiskGrowth_one_tangentCircleAverage_witness`,
   `Complex.isDiskGrowth_inv_one_sub_tangentCircleAverage_witness`: concrete bounded and
   boundary-pole witnesses in $\mathcal{S}_1$ on an internally tangent subdisk.
+
+## References
+
+* Tamás Erdélyi, *The number of real zeros of polynomials with constrained coefficients*,
+  arXiv:2409.09553 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

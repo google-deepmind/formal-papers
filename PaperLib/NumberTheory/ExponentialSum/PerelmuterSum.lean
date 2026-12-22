@@ -7,6 +7,7 @@ import PaperLib.NumberTheory.ExponentialSum.MonicLSeries
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.NumberTheory.GaussSum
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
@@ -33,6 +34,11 @@ $\|\sum_x \chi(\prod_{a \in A} (x - a))\| \le (|A| - 1)\sqrt{p}$.
   `ZMod.norm_sum_mulChar_singleton_zero_stdAddChar`
 - `ZMod.nonvacuity_witness_mod_five`, `ZMod.sum_one_mulChar_singleton_zero_eq`,
   `ZMod.counterexample_trivial_mulChar_mod_five`, `ZMod.counterexample_empty_set`
+
+## References
+
+* A. Grebennikov, A. Sagdeev, A. Semchankau, A. Vasilevskii, *On the sequence $n! \bmod p$*,
+  arXiv:2204.01153 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -578,18 +584,18 @@ private lemma kummer_fibre_sum (hcov : IsKummerCover χ A K y) (c : ZMod p) {n :
       obtain ⟨e, he⟩ := Place.exists_equiv_restrict_eq_of_prod_eq_map_residue (k := ZMod p)
         (k' := ZMod p) hF P hcov.gen hφ_min (ι := Sfac) (γ := Subtype.val)
         (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-          (Multiset.mem_toFinset.mp i.2)).2.1)
+          (Multiset.mem_toFinset.mp i.property)).2.1)
         (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-          (Multiset.mem_toFinset.mp i.2)).1)
+          (Multiset.mem_toFinset.mp i.property)).1)
         Subtype.val_injective hprod_fac
       have hsum_fib : (∑ Q ∈ fib, if Place.relativeDegree (ZMod p) F Q ∣ k then
           (Place.relativeDegree (ZMod p) F Q : ℂ) else 0) =
           ∑ γ ∈ Sfac, if γ.natDegree ∣ k then (γ.natDegree : ℂ) else 0 :=
-        (Finset.sum_bij (fun γ hγ ↦ (e ⟨γ, hγ⟩).1)
-          (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (e ⟨γ, hγ⟩).2)
+        (Finset.sum_bij (fun γ hγ ↦ (e ⟨γ, hγ⟩).val)
+          (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (e ⟨γ, hγ⟩).property)
           (fun _ _ _ _ h ↦ congrArg Subtype.val (e.injective (Subtype.ext h)))
-          (fun Q hQ ↦ ⟨(e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).1,
-            (e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).2, by simp⟩)
+          (fun Q hQ ↦ ⟨(e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).val,
+            (e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).property, by simp⟩)
           fun γ hγ ↦ by rw [he ⟨γ, hγ⟩]).symm
       rw [hsum_fib, sum_natDegree_factors_X_pow_sub_C χ hc₀_ne hk_pos, mul_add, mul_one, mul_sum]
       congr 1; refine sum_congr rfl fun j _ ↦ ?_
@@ -620,7 +626,7 @@ private lemma kummer_finite_place_trace_sum [DecidableEq (Place (ZMod p) K)]
   set T_K := (Place.finite_setOf_degree_le hK n).toFinset.filter (· ∉ Sinf)
   let toPoly : Place (ZMod p) K → (ZMod p)[X] := fun Q ↦
     match (Place.ratFuncEquivMonicIrreducible (ZMod p)).symm (Q.restrict (ZMod p) F) with
-    | none => 0 | some q => q.1
+    | none => 0 | some q => q.val
   have htoPoly : ∀ Q : Place (ZMod p) K, Q ∉ Sinf →
       ∃ (q : (ZMod p)[X]) (_ : q.Monic) (hqi : Irreducible q),
         toPoly Q = q ∧ Q.restrict (ZMod p) F = Place.adicOfIrreducible hqi := fun Q hQ ↦ by

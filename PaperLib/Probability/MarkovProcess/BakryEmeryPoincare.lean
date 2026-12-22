@@ -60,6 +60,11 @@ Poincaré inequalities for symmetric Markov $C_0$-semigroups on $L^2(\mu)$, buil
   `ProbabilityTheory.l2CarreDuChamp_self_nonneg`.
 * `ProbabilityTheory.variance_sub_variance_le_two_mul_integral_l2CarreDuChamp_of_cdZero`,
   `ProbabilityTheory.variance_sub_variance_le_inv_mul_integral_l2CarreDuChamp_of_cdPos`.
+
+## References
+
+* Justin Salez, *Cutoff for non-negatively curved diffusions*, arXiv:2501.01304 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

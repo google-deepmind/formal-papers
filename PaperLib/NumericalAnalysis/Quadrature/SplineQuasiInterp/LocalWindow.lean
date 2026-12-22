@@ -29,6 +29,12 @@ used by `PaperLib.NumericalAnalysis.Quadrature.SplineQuasiInterp`:
 * global and interior reflection invariance (`localWinPoly_rev_comp`, `localWinPoly_reflect_comp`);
 * degree-`p` polynomial reproduction (`sum_localWinPoly_smul_eq_poly`);
 * uniform mesh-independent de Boor--Fix dual bound (`abs_deBoorFixDual_localWinPoly_le`).
+
+## References
+
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

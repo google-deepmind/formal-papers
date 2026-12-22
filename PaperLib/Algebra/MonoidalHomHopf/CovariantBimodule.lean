@@ -9,6 +9,11 @@ public import PaperLib.Algebra.MonoidalHomHopf.HomModule
 
 Theory of left covariant, right covariant, and bicovariant Hom-bimodules over monoidal
 Hom-bialgebras and structure theorems over monoidal Hom-Hopf algebras (Caenepeel–Goyvaerts 2011).
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,8 +223,9 @@ instance instBicovariantBimoduleSelf : BicovariantBimodule R H H where
   counit_coactRight := MonoidalHomCoalgebra.counit_comul_right (R := R) (C := H)
   coactRight_hsmulLeft _ _ := by simp [hsmulLeft_self]
   coactRight_hsmulRight _ _ := by simp [hsmulRight_self]
-  coactLeft_coactRight h := by simpa only [coactLeft_self, LinearMap.comp_apply,
-    LinearEquiv.coe_coe] using DFunLike.congr_fun (hom_coassoc_left_assoc (R := R) (C := H)) h
+  coactLeft_coactRight h := by
+    simpa only [coactLeft_self, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
+      DFunLike.congr_fun (hom_coassoc_left_assoc (R := R) (C := H)) h
 end CovariantBimoduleBasic
 
 /-! ### 2. Left covariant Hom-bimodules over a monoidal Hom-Hopf algebra -/
@@ -311,7 +317,7 @@ private lemma leftCoinvAux_assoc {z : M} (ch : H ⊗[R] H) : ((hlact (R := R)).c
     have htw := DFunLike.congr_fun (MonoidalHomCoalgebra.comul_twist (R := R) (C := H))
       (antipode (R := R) k₁)
     simp only [assoc_tmul, LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.id_apply,
-      antipode_twist_apply, ← twistInv_def, hlact_tmul, LinearEquiv.coe_coe] at htw ⊢
+      antipode_twist_apply, ← twistInv_def, hlact_tmul, LinearEquiv.coe_toLinearMap] at htw ⊢
     rw [htw, comul_antipode]; induction comul (R := R) k₁ using TensorProduct.inductionOn with
     | tmul _ _ => simp [leftCoinvAux, hsmulLeft_tmul, hsmulLeft_self, ← hmul_def, ← hmul_twist,
         antipode_twist_apply]
@@ -328,7 +334,8 @@ theorem projLeftVal_mem_leftCoinvariants (m : M) : projLeftVal R H M m ∈ leftC
     induction coactLeft (R := R) (C := H) m using TensorProduct.inductionOn with
     | tmul _ _ => simp [coactLeft_hsmulLeft] | add _ _ hx hy => simp only [map_add, hx, hy]
   have hco := DFunLike.congr_fun (hom_coassoc_left_assoc (R := R) (C := H) (M := M)) m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hco; rw [hLHS, hco, projLeftVal_def]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hco
+  rw [hLHS, hco, projLeftVal_def]
   induction coactLeft (R := R) (C := H) m using TensorProduct.inductionOn with
   | tmul k z =>
     have hF (x : H ⊗[R] H) : leftCoinvAux z ((TensorProduct.map (twistInv (R := R)).toLinearMap
@@ -340,7 +347,7 @@ theorem projLeftVal_mem_leftCoinvariants (m : M) : projLeftVal R H M m ∈ leftC
       | add _ _ hx hy => simp only [map_add, add_hsmulLeft, TensorProduct.tmul_add, hx, hy]
     have hcok := congrArg (leftCoinvAux (R := R) z) (hom_coassoc_apply (R := R) (C := H) k)
     have hr := DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_right (R := R) (C := H)) k
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
       LinearMap.id_apply, hlact_tmul] at hcok hr hF ⊢
     exact (leftCoinvAux_assoc (comul (R := R) k)).trans <| hcok.symm.trans <|
       (hF (comul (R := R) k)).trans (by rw [hr, antipode_twistInv_apply, twistInv_hsmulLeft])
@@ -360,7 +367,7 @@ variable {R H M : Type*} [CommRing R] [AddCommGroup H] [Module R H] [MonoidalHom
     ((projLeft R H M m : leftCoinvariants R H M) : M) = projLeftVal R H M m := by rfl
 
 @[simp] theorem projLeft_coe (u : leftCoinvariants R H M) : projLeft R H M (u : M) = u :=
-  Subtype.ext (projLeftVal_eq_self u.2)
+  Subtype.ext (projLeftVal_eq_self u.property)
 
 theorem isHomMap_projLeft : IsHomMap (projLeft R H M) :=
   (isHomMap_iff _).mpr fun m ↦ Subtype.ext (projLeftVal_twist m)
@@ -378,7 +385,7 @@ theorem isHomMap_projLeft : IsHomMap (projLeft R H M) :=
     projLeftVal R H M (hsmulRight R (projLeftVal R H M m) h) =
       projLeftVal R H M (hsmulRight R m h) := by
   have hlid := DFunLike.congr_fun (lid_counit_coactLeft (R := R) (C := H) (M := M)) m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.id_apply] at hlid
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply] at hlid
   have h1 := congrArg (fun x : M ↦ projLeftVal R H M (hsmulRight R (projLeftVal R H M x) h)) hlid
   have h2 := congrArg (fun x : M ↦ projLeftVal R H M (hsmulRight R x h))
     (reconstruct_left (R := R) (H := H) m)
@@ -412,7 +419,7 @@ theorem coe_leftCoinvariants_hsmulRight (u : leftCoinvariants R H M) (g : H) :
         ((leftCoinvariants R H M).subtype.comp ((hract (R := R)).comp (TensorProduct.mk R _ H
           (twistInv (R := R) u))))) (comul (R := R) g)) := by
   conv_lhs => rw [← reconstruct_left (R := R) (H := H) (hsmulRight R (u : M) g)]
-  rw [coactLeft_hsmulRight, (mem_leftCoinvariants (u : M)).mp u.2]
+  rw [coactLeft_hsmulRight, (mem_leftCoinvariants (u : M)).mp u.property]
   induction comul (R := R) g using TensorProduct.inductionOn with
   | tmul _ _ => simp [hsmulRight_tmul, hsmulRight_self, hract_tmul, twistInv_coe_subtype]
   | add _ _ hx hy => simp only [hsmulRight_add, map_add, hx, hy]
@@ -424,7 +431,7 @@ theorem hsmulRight_hsmulLeft_coe_leftCoinvariants (g' : H) (u : leftCoinvariants
         ((hract (R := R)).comp (TensorProduct.mk R _ H u)))) (comul (R := R) g)) := by
   rw [hsmulRight_hsmulLeft, coe_leftCoinvariants_hsmulRight]
   have htw := DFunLike.congr_fun (comul_twistInv (R := R) (C := H)) g
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at htw; rw [htw]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at htw; rw [htw]
   induction comul (R := R) g using TensorProduct.inductionOn with
   | tmul _ _ => simp [hract_tmul, ← hmul_def, hlact_tmul, twistInv_hsmulRight,
       twistInv_coe_subtype, hmul_hsmulLeft]
@@ -462,9 +469,10 @@ def equivLeftCoinvariants (R H M : Type*) [CommRing R] [AddCommGroup H] [Module 
           (projLeft R H M) = projLeftVal R H M)]; exact reconstruct_left m)
     (TensorProduct.ext' fun h u ↦ by
       simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.id_apply,
-        Submodule.subtype_apply, hlact_tmul, coactLeft_hsmulLeft, (mem_leftCoinvariants _).mp u.2]
+        Submodule.subtype_apply, hlact_tmul, coactLeft_hsmulLeft,
+        (mem_leftCoinvariants _).mp u.property]
       have hr := DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_right (R := R) (C := H)) h
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hr
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hr
       conv_rhs => rw [← twist_twistInv (R := R) h, ← hr]
       induction comul (R := R) h using TensorProduct.inductionOn with
       | tmul _ _ => simp [hsmulLeft_tmul, hsmulLeft_self, ← twistInv_coe_subtype,
@@ -501,7 +509,7 @@ theorem isHomLeftLinear_equivLeftCoinvariants [LeftCovariantBimodule R H M] :
 theorem isHomLeftLinear_equivLeftCoinvariants_symm [LeftCovariantBimodule R H M] :
     IsHomLeftLinear R H (equivLeftCoinvariants R H M).symm.toLinearMap :=
   (isHomLeftLinear_iff _).mpr ⟨isHomMap_equivLeftCoinvariants_symm, fun h m ↦
-    (equivLeftCoinvariants R H M).injective <| by simpa only [LinearEquiv.coe_coe,
+    (equivLeftCoinvariants R H M).injective <| by simpa only [LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply] using (isHomLeftLinear_equivLeftCoinvariants.map_hsmulLeft h
         ((equivLeftCoinvariants R H M).symm m)).symm⟩
 
@@ -527,7 +535,7 @@ private def balancedTensorFreeRight [HomModule R M] [HomRightModule R H M]
     (TensorProduct.ext' fun _ _ ↦ by simp [balancedFreeLeftFwd, assoc_symm_tmul, ← twistInv_def,
       hract_tmul])
     (BalancedTensor.ext fun m z ↦ by induction z using TensorProduct.inductionOn with
-      | tmul k u => simpa [balancedFreeLeftFwd, LinearEquiv.coe_coe, assoc_symm_tmul,
+      | tmul k u => simpa [balancedFreeLeftFwd, LinearEquiv.coe_toLinearMap, assoc_symm_tmul,
           ← twistInv_def, hract_tmul, twist_tmul, hsmulLeft_tensor_leftCoinvariants_tmul] using
           (BalancedTensor.tmul_hsmulLeft (R := R) (A := H) m k
             (one (R := R) ⊗ₜ[R] twistInv (R := R) u : H ⊗[R] leftCoinvariants R H N)).symm
@@ -540,9 +548,9 @@ private def balancedEquivFreeLeft [HomModule R M] [HomRightModule R H M] [AddCom
     isHomRightLinear_id isHomLeftLinear_equivLeftCoinvariants_symm)
   (BalancedTensor.map (R := R) (A := H) .id (equivLeftCoinvariants R H N).toLinearMap
     isHomRightLinear_id isHomLeftLinear_equivLeftCoinvariants)
-  (BalancedTensor.ext fun _ _ ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  (BalancedTensor.ext fun _ _ ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     BalancedTensor.map_tmul, LinearMap.id_apply, LinearEquiv.symm_apply_apply])
-  (BalancedTensor.ext fun _ _ ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  (BalancedTensor.ext fun _ _ ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     BalancedTensor.map_tmul, LinearMap.id_apply, LinearEquiv.apply_symm_apply])
 end LeftCovariantEquivAPI
 
@@ -565,7 +573,7 @@ theorem balancedEquivLeftCoinvariants_tmul (m : M) (n : N) :
         ((assoc R M H N).symm (m ⊗ₜ[R] coactLeft (R := R) (C := H) n)) := by
   change (balancedTensorFreeRight (R := R) (H := H) (M := M) (N := N)) (BalancedTensor.map .id
     (equivLeftCoinvariants R H N).symm.toLinearMap _ _ (BalancedTensor.tmul R H m n)) = _
-  rw [BalancedTensor.map_tmul, LinearMap.id_apply, LinearEquiv.coe_coe,
+  rw [BalancedTensor.map_tmul, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
     equivLeftCoinvariants_symm_apply]
   induction coactLeft (R := R) (C := H) n using TensorProduct.inductionOn with
   | tmul _ _ => simp [balancedTensorFreeRight, balancedFreeLeftFwd, assoc_symm_tmul, ← twistInv_def]
@@ -681,7 +689,7 @@ private lemma rightCoinvAux_assoc {z : M} (ch : H ⊗[R] H) : ((hract (R := R)).
     have htw := DFunLike.congr_fun (MonoidalHomCoalgebra.comul_twist (R := R) (C := H))
       (antipode (R := R) k₂)
     simp only [assoc_symm_tmul, ← twistInv_def, LinearMap.comp_apply, TensorProduct.map_tmul,
-      LinearMap.id_apply, antipode_twist_apply, hract_tmul, LinearEquiv.coe_coe] at htw ⊢
+      LinearMap.id_apply, antipode_twist_apply, hract_tmul, LinearEquiv.coe_toLinearMap] at htw ⊢
     rw [htw, comul_antipode]; induction comul (R := R) k₂ using TensorProduct.inductionOn with
     | tmul _ _ => simp [rightCoinvAux, hsmulRight_tmul, hsmulRight_self, ← hmul_def, ← hmul_twist,
         antipode_twist_apply]
@@ -699,7 +707,7 @@ theorem projRightVal_mem_rightCoinvariants (m : M) :
     | tmul _ _ => simp [coactRight_hsmulRight] | add _ _ hx hy => simp only [map_add, hx, hy]
   have hco := congrArg (assoc R M H H).symm (DFunLike.congr_fun
     (hom_coassoc_right_assoc (R := R) (C := H) (M := M)) m)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at hco
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at hco
   rw [hLHS, ← hco, projRightVal_def]
   induction coactRight (R := R) (C := H) m using TensorProduct.inductionOn with
   | tmul z k =>
@@ -713,7 +721,7 @@ theorem projRightVal_mem_rightCoinvariants (m : M) :
     have hcok := congrArg ((rightCoinvAux (R := R) (H := H) z).comp
       (TensorProduct.assoc R H H H).symm.toLinearMap) (hom_coassoc_apply (R := R) (C := H) k)
     have hl := DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_left (R := R) (C := H)) k
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
       TensorProduct.map_tmul, LinearMap.id_apply, hract_tmul] at hcok hl hF ⊢
     exact (rightCoinvAux_assoc (comul (R := R) k)).trans <| hcok.trans <|
       (hF (comul (R := R) k)).trans (by rw [hl, antipode_twistInv_apply, twistInv_hsmulRight])
@@ -733,7 +741,7 @@ variable {R H M : Type*} [CommRing R] [AddCommGroup H] [Module R H] [MonoidalHom
     ((projRight R H M m : rightCoinvariants R H M) : M) = projRightVal R H M m := by rfl
 
 @[simp] theorem projRight_coe (v : rightCoinvariants R H M) : projRight R H M (v : M) = v :=
-  Subtype.ext (projRightVal_eq_self v.2)
+  Subtype.ext (projRightVal_eq_self v.property)
 
 theorem isHomMap_projRight : IsHomMap (projRight R H M) :=
   (isHomMap_iff _).mpr fun m ↦ Subtype.ext (projRightVal_twist m)
@@ -752,7 +760,7 @@ theorem isHomMap_projRight : IsHomMap (projRight R H M) :=
     projRightVal R H M (hsmulLeft R h (projRightVal R H M m)) =
       projRightVal R H M (hsmulLeft R h m) := by
   have hrid := DFunLike.congr_fun (rid_coactRight_counit (R := R) (C := H) (M := M)) m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.id_apply] at hrid
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply] at hrid
   have h1 := congrArg (fun x : M ↦ projRightVal R H M (hsmulLeft R h (projRightVal R H M x))) hrid
   have h2 := congrArg (fun x : M ↦ projRightVal R H M (hsmulLeft R h x))
     (reconstruct_right (R := R) (H := H) m)
@@ -787,7 +795,7 @@ theorem hsmulLeft_coe_rightCoinvariants (g : H) (v : rightCoinvariants R H M) :
       ((rightCoinvariants R H M).subtype.comp ((hlact (R := R)).comp ((TensorProduct.mk R H
         _).flip (twistInv (R := R) v)))) (twist (R := R)).toLinearMap) (comul (R := R) g)) := by
   conv_lhs => rw [← reconstruct_right (R := R) (H := H) (hsmulLeft R g (v : M))]
-  rw [coactRight_hsmulLeft, (mem_rightCoinvariants (v : M)).mp v.2]
+  rw [coactRight_hsmulLeft, (mem_rightCoinvariants (v : M)).mp v.property]
   induction comul (R := R) g using TensorProduct.inductionOn with
   | tmul _ _ => simp [hsmulLeft_tmul, hsmulLeft_self, hlact_tmul, twistInv_coe_subtype]
   | add _ _ hx hy => simp only [add_hsmulLeft, map_add, hx, hy]
@@ -799,7 +807,7 @@ theorem hsmulLeft_hsmulRight_coe_rightCoinvariants (g : H) (v : rightCoinvariant
         v))) ((mul (R := R)).comp ((TensorProduct.mk R H H).flip g'))) (comul (R := R) g)) := by
   rw [hsmulLeft_hsmulRight, hsmulLeft_coe_rightCoinvariants]
   have htw := DFunLike.congr_fun (comul_twistInv (R := R) (C := H)) g
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at htw; rw [htw]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at htw; rw [htw]
   induction comul (R := R) g using TensorProduct.inductionOn with
   | tmul _ _ => simp [hlact_tmul, ← hmul_def, hract_tmul, twistInv_hsmulLeft,
       twistInv_coe_subtype, hsmulRight_hsmulRight]
@@ -838,9 +846,9 @@ def equivRightCoinvariants (R H M : Type*) [CommRing R] [AddCommGroup H] [Module
     (TensorProduct.ext' fun v h ↦ by
       simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.id_apply,
         Submodule.subtype_apply, hract_tmul, coactRight_hsmulRight,
-        (mem_rightCoinvariants _).mp v.2]
+        (mem_rightCoinvariants _).mp v.property]
       have hl := DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_left (R := R) (C := H)) h
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hl
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hl
       conv_rhs => rw [← twist_twistInv (R := R) h, ← hl]
       induction comul (R := R) h using TensorProduct.inductionOn with
       | tmul _ _ => simp [hsmulRight_tmul, hsmulRight_self, ← twistInv_coe_subtype,
@@ -875,7 +883,7 @@ theorem isHomRightLinear_equivRightCoinvariants :
 theorem isHomRightLinear_equivRightCoinvariants_symm :
     IsHomRightLinear R H (equivRightCoinvariants R H M).symm.toLinearMap :=
   (isHomRightLinear_iff _).mpr ⟨isHomMap_equivRightCoinvariants_symm, fun m h ↦
-    (equivRightCoinvariants R H M).injective <| by simpa only [LinearEquiv.coe_coe,
+    (equivRightCoinvariants R H M).injective <| by simpa only [LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply] using (isHomRightLinear_equivRightCoinvariants.map_hsmulRight
         ((equivRightCoinvariants R H M).symm m) h).symm⟩
 end RightCovariantEquivAPI
@@ -915,7 +923,7 @@ private lemma twist_tensor_eq {A B : Type*} [AddCommGroup A] [Module R A] [HomMo
     (projLeft R H M) .id)) (coactRight (R := R) (C := H) (u : M)) = _
   rw [← TensorProduct.map_comp, LinearMap.id_comp, hsub, ← LinearMap.id_comp (.id : H →ₗ[R] H),
     TensorProduct.map_comp, LinearMap.comp_apply,
-    coactLeft_map_coactRight_of_mem_leftCoinvariants u.2, coactRight_twistInv_apply]
+    coactLeft_map_coactRight_of_mem_leftCoinvariants u.property, coactRight_twistInv_apply]
   induction coactRight (R := R) (C := H) (u : M) using TensorProduct.inductionOn with
   | tmul _ _ => simp [assoc_symm_tmul, ← twistInv_def]
   | add _ _ hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
@@ -957,7 +965,7 @@ instance instHomRightComoduleLeftCoinvariants : HomRightComodule R H (leftCoinva
   counit_coactRight := LinearMap.ext fun u ↦ Subtype.val_injective <| by
     have h := counit_coactRight_apply (R := R) (C := H) (u : M)
     rw [← map_subtype_coactRightCoinvariants u] at h; simp only [LinearMap.comp_apply,
-      LinearEquiv.coe_coe] at h ⊢; rw [twistInv_coe_subtype]; refine Eq.trans ?_ h
+      LinearEquiv.coe_toLinearMap] at h ⊢; rw [twistInv_coe_subtype]; refine Eq.trans ?_ h
     induction coactRightCoinvariants R H M u using TensorProduct.inductionOn with
     | tmul _ _ => simp | add _ _ hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
 
@@ -975,7 +983,7 @@ theorem isHomRightColinear_subtype_leftCoinvariants :
     (projRight R H M))) (coactLeft (R := R) (C := H) (v : M)) = _
   rw [← TensorProduct.map_comp, LinearMap.id_comp, hsub, ← LinearMap.id_comp (.id : H →ₗ[R] H),
     TensorProduct.map_comp, LinearMap.comp_apply,
-    coactRight_map_coactLeft_of_mem_rightCoinvariants v.2, coactLeft_twistInv_apply]
+    coactRight_map_coactLeft_of_mem_rightCoinvariants v.property, coactLeft_twistInv_apply]
   induction coactLeft (R := R) (C := H) (v : M) using TensorProduct.inductionOn with
   | tmul _ _ => simp [assoc_tmul, ← twistInv_def]
   | add _ _ hx hy => simp only [map_add, TensorProduct.add_tmul, hx, hy]
@@ -1017,7 +1025,7 @@ instance instHomLeftComoduleRightCoinvariants : HomLeftComodule R H (rightCoinva
   counit_coactLeft := LinearMap.ext fun v ↦ Subtype.val_injective <| by
     have h := counit_coactLeft_apply (R := R) (C := H) (v : M)
     rw [← map_subtype_coactLeftCoinvariants v] at h; simp only [LinearMap.comp_apply,
-      LinearEquiv.coe_coe] at h ⊢; rw [twistInv_coe_subtype]; refine Eq.trans ?_ h
+      LinearEquiv.coe_toLinearMap] at h ⊢; rw [twistInv_coe_subtype]; refine Eq.trans ?_ h
     induction coactLeftCoinvariants R H M v using TensorProduct.inductionOn with
     | tmul _ _ => simp | add _ _ hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
 

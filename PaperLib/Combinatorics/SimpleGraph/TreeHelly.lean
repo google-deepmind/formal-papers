@@ -58,6 +58,12 @@ on canonical `SimpleGraph V` with `hT : T.IsTree`:
   `SimpleGraph.IsTree.notMem_verts_subtreeHull_of_degree_le_one`,
   `SimpleGraph.IsTree.degree_coe_subtreeHull_eq_one_iff`
 - `SimpleGraph.pathGraph_four_helly_witness`, `SimpleGraph.cycleGraph_three_not_helly`
+
+## References
+
+* Francesco Di Braccio, Kyriakos Katsamaktsis, Jie Ma, Alexandru Malekshahian, Ziyuan Zhao,
+  *Leaf-to-leaf paths and cycles in degree-critical graphs*, arXiv:2504.11656 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,19 +80,19 @@ variable {V : Type*} {T : SimpleGraph V}
 with their unique simple path in the ambient tree `T`. -/
 theorem IsTree.uniquePath_coe_map (hT : T.IsTree) {H : T.Subgraph} (hH : H.IsSubtree)
     (u v : H.verts) :
-    (hH.isTree.uniquePath u v).map H.hom = hT.uniquePath u.1 v.1 :=
+    (hH.isTree.uniquePath u v).map H.hom = hT.uniquePath u.val v.val :=
   hT.uniquePath_eq_of_isPath ((hH.isTree.uniquePath_isPath u v).map H.hom_injective)
 
 /-- Graph distance in any subtree `H` of a tree `T` agrees with graph distance in `T`. -/
 theorem IsTree.dist_coe_eq (hT : T.IsTree) {H : T.Subgraph} (hH : H.IsSubtree)
     (u v : H.verts) :
-    H.coe.dist u v = T.dist u.1 v.1 := by
+    H.coe.dist u v = T.dist u.val v.val := by
   calc
     H.coe.dist u v = (hH.isTree.uniquePath u v).length :=
       (hH.isTree.uniquePath_length_eq_dist u v).symm
     _ = ((hH.isTree.uniquePath u v).map H.hom).length := (Walk.length_map _ _).symm
-    _ = (hT.uniquePath u.1 v.1).length := congrArg Walk.length (hT.uniquePath_coe_map hH u v)
-    _ = T.dist u.1 v.1 := hT.uniquePath_length_eq_dist u.1 v.1
+    _ = (hT.uniquePath u.val v.val).length := congrArg Walk.length (hT.uniquePath_coe_map hH u v)
+    _ = T.dist u.val v.val := hT.uniquePath_length_eq_dist u.val v.val
 
 private lemma IsTree.exists_first_mem_uniquePath (hT : T.IsTree) {S : Set V} {x y : V}
     (hy : y ∈ S) :
@@ -547,12 +553,13 @@ variable {V : Type*} {G T : SimpleGraph V}
 at most its degree in `G`. -/
 theorem Subgraph.degree_coe_le [Fintype V] [DecidableRel G.Adj] (H : G.Subgraph)
     [Fintype H.verts] [DecidableRel H.coe.Adj] (u : H.verts) :
-    H.coe.degree u ≤ G.degree u.1 := by
+    H.coe.degree u ≤ G.degree u.val := by
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
   refine Fintype.card_le_of_injective
-    (fun w : H.coe.neighborSet u ↦ (⟨w.1.1, H.coe_adj_sub u w.1 w.2⟩ : G.neighborSet u.1)) ?_
+    (fun w : H.coe.neighborSet u ↦
+        (⟨w.val.val, H.coe_adj_sub u w.val w.property⟩ : G.neighborSet u.val)) ?_
   intro w₁ w₂ heq
-  exact Subtype.ext (Subtype.ext (congrArg (fun x : G.neighborSet u.1 ↦ x.1) heq))
+  exact Subtype.ext (Subtype.ext (congrArg (fun x : G.neighborSet u.val ↦ x.val) heq))
 
 private lemma notMem_support_of_degree_le_one [Fintype V] [DecidableRel G.Adj] {a b v : V}
     {p : G.Walk a b} (hp : p.IsPath) (hav : a ≠ v) (hbv : b ≠ v) (hdeg : G.degree v ≤ 1) :
@@ -605,14 +612,14 @@ theorem IsTree.degree_coe_subtreeHull_eq_one_iff [Fintype V] [DecidableRel T.Adj
     {S : Set V} (hScard : 2 ≤ S.ncard) (hSleaf : ∀ x ∈ S, T.degree x = 1)
     [Fintype (T.subtreeHull S).verts] [DecidableRel (T.subtreeHull S).coe.Adj]
     (u : (T.subtreeHull S).verts) :
-    (T.subtreeHull S).coe.degree u = 1 ↔ u.1 ∈ S := by
+    (T.subtreeHull S).coe.degree u = 1 ↔ u.val ∈ S := by
   have hS_nt : S.Nontrivial := Set.one_lt_ncard_iff_nontrivial.mp (by omega)
   have hS_ne : S.Nonempty := hS_nt.nonempty
   have hH_sub : (T.subtreeHull S).IsSubtree := hT.isSubtree_subtreeHull hS_ne
   constructor
   · intro hdeg1
     by_contra huS
-    let H' : T.Subgraph := (T.subtreeHull S).deleteVerts {u.1}
+    let H' : T.Subgraph := (T.subtreeHull S).deleteVerts {u.val}
     have hSH' : S ⊆ H'.verts := fun y hy ↦
       ⟨T.subset_verts_subtreeHull S hy, fun heq ↦ huS (heq ▸ hy)⟩
     have hH'_sub : H'.IsSubtree := by
@@ -622,7 +629,7 @@ theorem IsTree.degree_coe_subtreeHull_eq_one_iff [Fintype V] [DecidableRel T.Adj
       refine ⟨⟨s₀, hSH' hs₀⟩, fun {a b} ha hb ↦ ?_⟩
       have hab_path_le : hT.pathSubgraph a b ≤ T.subtreeHull S :=
         hT.pathSubgraph_le_of_isSubtree hH_sub ha.1 hb.1
-      have hu_not_ab : u.1 ∉ (hT.uniquePath a b).support := by
+      have hu_not_ab : u.val ∉ (hT.uniquePath a b).support := by
         intro hu_mem
         have ha' : a ∈ (T.subtreeHull S).verts := ha.1
         have hb' : b ∈ (T.subtreeHull S).verts := hb.1
@@ -649,14 +656,14 @@ theorem IsTree.degree_coe_subtreeHull_eq_one_iff [Fintype V] [DecidableRel T.Adj
            fun h ↦ hu_not_ab (h ▸ (hT.uniquePath a b).mem_verts_toSubgraph.mp hcd.snd_mem),
            hab_path_le.2 hcd⟩⟩
     have hle : T.subtreeHull S ≤ H' := subtreeHull_le_of_isSubtree hH'_sub hSH'
-    exact (hle.1 u.2).2 rfl
+    exact (hle.1 u.property).2 rfl
   · intro huS
     have hle : (T.subtreeHull S).coe.degree u ≤ 1 := by
       have h1 := Subgraph.degree_coe_le (T.subtreeHull S) u
-      rw [hSleaf u.1 huS] at h1
+      rw [hSleaf u.val huS] at h1
       exact h1
     have hpos : 0 < (T.subtreeHull S).coe.degree u := by
-      obtain ⟨v, hvS, hvu⟩ := hS_nt.exists_ne u.1
+      obtain ⟨v, hvS, hvu⟩ := hS_nt.exists_ne u.val
       have : Nontrivial (T.subtreeHull S).verts :=
         ⟨⟨u, ⟨v, T.subset_verts_subtreeHull S hvS⟩, fun h ↦ hvu (congrArg Subtype.val h).symm⟩⟩
       exact lt_of_lt_of_le hH_sub.isTree.connected.preconnected.minDegree_pos_of_nontrivial

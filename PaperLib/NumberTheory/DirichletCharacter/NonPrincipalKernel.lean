@@ -46,6 +46,8 @@ periodicity modulo `L` in `k`.
   Cambridge University Press, 2007, ISBN 978-0-521-84903-6.
 * H. Davenport, *Multiplicative Number Theory*, 2nd ed., Springer, 1980,
   DOI 10.1007/978-1-4757-5927-3.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

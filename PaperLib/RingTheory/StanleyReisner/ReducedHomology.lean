@@ -45,6 +45,11 @@ witnesses. All proofs use standard Lean axioms.
   `LowerSet.nontrivial_augCochainHomology_zero_iff`,
   `LowerSet.finrank_augChainHomology_zero_of_eq_singleton_empty`,
   `LowerSet.subsingleton_augChainHomology_of_card_lt`, and concrete witnesses on `Fin 2`.
+
+## References
+
+* Lizhong Chu, Dancheng Lu, *The $a_0$-invariants of powers of a two-dimensional squarefree
+  monomial ideal*, arXiv:2112.04844 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -223,14 +228,14 @@ abbrev AugCochain (Δ : LowerSet (Set V)) (R : Type v) [Semiring R] (k : ℕ) : 
 def augCoboundary [LinearOrder V] [Fintype V] (Δ : LowerSet (Set V)) (R : Type v) [CommRing R]
     (k : ℕ) : Δ.AugCochain R k →ₗ[R] Δ.AugCochain R (k + 1) where
   toFun x := Finsupp.equivFunOnFinite.symm fun τ ↦
-    ∑ v ∈ τ.1.attach,
-      (insertSign (τ.1.erase v.1) v.1 : R) *
-        x ⟨τ.1.erase v.1, (by rw [Finset.card_erase_of_mem v.2, τ.2.1]; simp),
-          Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.1 τ.1)) τ.2.2⟩
+    ∑ v ∈ τ.val.attach,
+      (insertSign (τ.val.erase v.val) v.val : R) *
+        x ⟨τ.val.erase v.val, (by rw [Finset.card_erase_of_mem v.property, τ.property.1]; simp),
+          Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.val τ.val)) τ.property.2⟩
   map_add' x₁ x₂ := by ext τ; simp [mul_add, Finset.sum_add_distrib]
   map_smul' r x := by
     ext τ
-    simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [Finsupp.coe_equivFunOnFinite_symm, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       RingHom.id_apply, Finset.mul_sum]
     exact Finset.sum_congr rfl fun v _ ↦ by ring
 
@@ -239,10 +244,10 @@ def augCoboundary [LinearOrder V] [Fintype V] (Δ : LowerSet (Set V)) (R : Type 
 theorem augCoboundary_apply [LinearOrder V] [Fintype V] (Δ : LowerSet (Set V)) (R : Type v)
     [CommRing R] (k : ℕ) (x : Δ.AugCochain R k) (τ : Δ.OrderedFace (k + 1)) :
     Δ.augCoboundary R k x τ =
-      ∑ v ∈ τ.1.attach,
-        (insertSign (τ.1.erase v.1) v.1 : R) *
-          x ⟨τ.1.erase v.1, (by rw [Finset.card_erase_of_mem v.2, τ.2.1]; simp),
-            Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.1 τ.1)) τ.2.2⟩ := rfl
+      ∑ v ∈ τ.val.attach,
+        (insertSign (τ.val.erase v.val) v.val : R) *
+          x ⟨τ.val.erase v.val, (by rw [Finset.card_erase_of_mem v.property, τ.property.1]; simp),
+            Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.val τ.val)) τ.property.2⟩ := rfl
 
 /-- Evaluation of `LowerSet.augCoboundary` on a basis cochain `Finsupp.single σ 1`. -/
 @[simp]
@@ -250,55 +255,61 @@ theorem augCoboundary_single [LinearOrder V] [Fintype V] (Δ : LowerSet (Set V))
     [CommRing R] (k : ℕ) [DecidablePred (· ∈ Δ)] (σ : Δ.OrderedFace k) :
     Δ.augCoboundary R k (Finsupp.single σ 1) =
       ∑ v : V,
-        if hv : v ∉ σ.1 ∧ ((insert v σ.1 : Finset V) : Set V) ∈ Δ then
-          (insertSign σ.1 v : R) •
+        if hv : v ∉ σ.val ∧ ((insert v σ.val : Finset V) : Set V) ∈ Δ then
+          (insertSign σ.val v : R) •
             Finsupp.single
-              ⟨insert v σ.1, by rw [Finset.card_insert_of_notMem hv.1, σ.2.1], hv.2⟩ 1
+              ⟨insert v σ.val, by rw [Finset.card_insert_of_notMem hv.1, σ.property.1], hv.2⟩ 1
         else 0 := by
   ext τ
-  rw [augCoboundary_apply, Finsupp.finsetSum_apply]
+  rw [augCoboundary_apply, sum_apply]
   let t (v : V) : R :=
-    (if hv : v ∉ σ.1 ∧ ((insert v σ.1 : Finset V) : Set V) ∈ Δ then
-      (insertSign σ.1 v : R) •
+    (if hv : v ∉ σ.val ∧ ((insert v σ.val : Finset V) : Set V) ∈ Δ then
+      (insertSign σ.val v : R) •
         Finsupp.single
-          ⟨insert v σ.1, by rw [Finset.card_insert_of_notMem hv.1, σ.2.1], hv.2⟩ (1 : R)
+          ⟨insert v σ.val, by rw [Finset.card_insert_of_notMem hv.1, σ.property.1], hv.2⟩ (1 : R)
     else 0) τ
-  have hsub : (∑ v : V, t v) = ∑ v ∈ τ.1, t v := by
+  have hsub : (∑ v : V, t v) = ∑ v ∈ τ.val, t v := by
     refine (Finset.sum_subset (Finset.subset_univ _) fun v _ hvτ ↦ ?_).symm
     dsimp only [t]
     split_ifs with hv
-    · have hne : τ ≠ ⟨insert v σ.1, by rw [Finset.card_insert_of_notMem hv.1, σ.2.1], hv.2⟩ :=
-        fun heq ↦ hvτ (by rw [congrArg Subtype.val heq]; exact Finset.mem_insert_self v σ.1)
-      simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_eq_of_ne hne,
+    · have hne : τ ≠
+      ⟨insert v σ.val, by rw [Finset.card_insert_of_notMem hv.1, σ.property.1], hv.2⟩ :=
+        fun heq ↦ hvτ (by rw [congrArg Subtype.val heq]; exact Finset.mem_insert_self v σ.val)
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_eq_of_ne hne,
         mul_zero]
     · rfl
   change _ = ∑ v : V, t v
-  rw [hsub, ← Finset.sum_attach τ.1]
+  rw [hsub, ← Finset.sum_attach τ.val]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   dsimp only [t]
-  by_cases hσ : σ.1 = τ.1.erase v.1
-  · have hvσ : v.1 ∉ σ.1 := by rw [hσ]; exact Finset.notMem_erase v.1 τ.1
-    have hins : insert v.1 σ.1 = τ.1 := by rw [hσ]; exact Finset.insert_erase v.2
-    have hmem : ((insert v.1 σ.1 : Finset V) : Set V) ∈ Δ := by rw [hins]; exact τ.2.2
-    have hface : (⟨insert v.1 σ.1, by rw [Finset.card_insert_of_notMem hvσ, σ.2.1], hmem⟩ :
+  by_cases hσ : σ.val = τ.val.erase v.val
+  · have hvσ : v.val ∉ σ.val := by rw [hσ]; exact Finset.notMem_erase v.val τ.val
+    have hins : insert v.val σ.val = τ.val := by rw [hσ]; exact Finset.insert_erase v.property
+    have hmem : ((insert v.val σ.val : Finset V) : Set V) ∈ Δ := by rw [hins]; exact τ.property.2
+    have hface : (⟨insert v.val σ.val, by rw [Finset.card_insert_of_notMem hvσ, σ.property.1],
+      hmem⟩ :
         Δ.OrderedFace (k + 1)) = τ := Subtype.ext hins
-    have hσface : σ = ⟨τ.1.erase v.1, (by rw [Finset.card_erase_of_mem v.2, τ.2.1]; simp),
-        Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.1 τ.1)) τ.2.2⟩ := Subtype.ext hσ
+    have hσface : σ =
+      ⟨τ.val.erase v.val, (by rw [Finset.card_erase_of_mem v.property, τ.property.1]; simp),
+        Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.val τ.val)) τ.property.2⟩ :=
+          Subtype.ext hσ
     split_ifs with hv
     · rw [hface, ← hσface]; simp [hσ]
     · exact (hv ⟨hvσ, hmem⟩).elim
-  · have hσne : (⟨τ.1.erase v.1, (by rw [Finset.card_erase_of_mem v.2, τ.2.1]; simp),
-        Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.1 τ.1)) τ.2.2⟩ :
+  · have hσne : (⟨τ.val.erase v.val,
+        by rw [Finset.card_erase_of_mem v.property, τ.property.1]; simp,
+        Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.val τ.val)) τ.property.2⟩ :
         Δ.OrderedFace k) ≠ σ := fun h ↦ hσ (congrArg Subtype.val h).symm
     rw [Finsupp.single_eq_of_ne hσne, mul_zero]
     split_ifs with hv
-    · have hne : τ ≠ ⟨insert v.1 σ.1, by rw [Finset.card_insert_of_notMem hv.1, σ.2.1], hv.2⟩ :=
+    · have hne : τ ≠
+      ⟨insert v.val σ.val, by rw [Finset.card_insert_of_notMem hv.1, σ.property.1], hv.2⟩ :=
         fun heq ↦ by
-          have h1 : τ.1.erase v.1 = (insert v.1 σ.1).erase v.1 :=
-            congrArg (fun s : Finset V ↦ s.erase v.1) (congrArg Subtype.val heq)
+          have h1 : τ.val.erase v.val = (insert v.val σ.val).erase v.val :=
+            congrArg (fun s : Finset V ↦ s.erase v.val) (congrArg Subtype.val heq)
           rw [Finset.erase_insert hv.1] at h1
           exact hσ h1.symm
-      simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_eq_of_ne hne,
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_eq_of_ne hne,
         mul_zero]
     · rfl
 
@@ -309,36 +320,39 @@ theorem augCoboundary_comp_augCoboundary [LinearOrder V] [Fintype V] (Δ : Lower
     (Δ.augCoboundary R (k + 1)).comp (Δ.augCoboundary R k) = 0 := by
   classical
   apply LinearMap.ext; intro x; ext τ
-  simp only [LinearMap.comp_apply, LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply,
+  simp only [LinearMap.comp_apply, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply,
     augCoboundary_apply]
   let f : Finset V → R := fun σ ↦ if h : σ.card = k ∧ (σ : Set V) ∈ Δ then x ⟨σ, h⟩ else 0
   have hsum :
-      (∑ v ∈ τ.1.attach,
-        (insertSign (τ.1.erase v.1) v.1 : R) *
-          ∑ u ∈ (τ.1.erase v.1).attach,
-            (insertSign ((τ.1.erase v.1).erase u.1) u.1 : R) *
-              x ⟨(τ.1.erase v.1).erase u.1,
-                (by rw [Finset.card_erase_of_mem u.2, Finset.card_erase_of_mem v.2, τ.2.1]; simp),
+      (∑ v ∈ τ.val.attach,
+        (insertSign (τ.val.erase v.val) v.val : R) *
+          ∑ u ∈ (τ.val.erase v.val).attach,
+            (insertSign ((τ.val.erase v.val).erase u.val) u.val : R) *
+              x ⟨(τ.val.erase v.val).erase u.val,
+                (by rw [Finset.card_erase_of_mem u.property, Finset.card_erase_of_mem v.property,
+                  τ.property.1]; simp),
                 Δ.lower (Finset.coe_subset.mpr
-                  ((Finset.erase_subset u.1 _).trans (Finset.erase_subset v.1 τ.1))) τ.2.2⟩) =
-      ∑ v ∈ τ.1, ∑ u ∈ τ.1.erase v,
-        (insertSign (τ.1.erase v) v * insertSign ((τ.1.erase v).erase u) u) •
-          f ((τ.1.erase v).erase u) := by
-    rw [← Finset.sum_attach τ.1]
+                  ((Finset.erase_subset u.val _).trans
+                    (Finset.erase_subset v.val τ.val))) τ.property.2⟩) =
+      ∑ v ∈ τ.val, ∑ u ∈ τ.val.erase v,
+        (insertSign (τ.val.erase v) v * insertSign ((τ.val.erase v).erase u) u) •
+          f ((τ.val.erase v).erase u) := by
+    rw [← Finset.sum_attach τ.val]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
-    rw [Finset.mul_sum, ← Finset.sum_attach (τ.1.erase v.1)]
+    rw [Finset.mul_sum, ← Finset.sum_attach (τ.val.erase v.val)]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
-    have hcard : ((τ.1.erase v.1).erase u.1).card = k := by
-      rw [Finset.card_erase_of_mem u.2, Finset.card_erase_of_mem v.2, τ.2.1]; simp
-    have hmem : (((τ.1.erase v.1).erase u.1 : Finset V) : Set V) ∈ Δ :=
+    have hcard : ((τ.val.erase v.val).erase u.val).card = k := by
+      rw [Finset.card_erase_of_mem u.property, Finset.card_erase_of_mem v.property,
+        τ.property.1]; simp
+    have hmem : (((τ.val.erase v.val).erase u.val : Finset V) : Set V) ∈ Δ :=
       Δ.lower (Finset.coe_subset.mpr
-        ((Finset.erase_subset u.1 _).trans (Finset.erase_subset v.1 τ.1))) τ.2.2
+        ((Finset.erase_subset u.val _).trans (Finset.erase_subset v.val τ.val))) τ.property.2
     simp only [f, zsmul_eq_mul, Int.cast_mul, mul_assoc]
     split_ifs with h
     · rfl
     · exact (h ⟨hcard, hmem⟩).elim
   rw [hsum]
-  exact sum_erase_erase_eq_zero τ.1 f
+  exact sum_erase_erase_eq_zero τ.val f
 
 /-- The augmented simplicial cochain complex of `Δ` over `R` in `ModuleCat R`, indexed by `ℕ`
 (degree `k` corresponds to `k`-element faces, i.e. reduced cohomological degree `k - 1`). -/
@@ -462,22 +476,23 @@ abbrev AugChain (Δ : LowerSet (Set V)) (R : Type v) [Semiring R] (k : ℕ) : Ty
 def augBoundary [LinearOrder V] (Δ : LowerSet (Set V)) (R : Type v) [CommRing R] (k : ℕ) :
     Δ.AugChain R (k + 1) →ₗ[R] Δ.AugChain R k :=
   Finsupp.linearCombination R fun τ : Δ.OrderedFace (k + 1) ↦
-    ∑ v ∈ τ.1.attach,
-      (insertSign (τ.1.erase v.1) v.1 : R) •
+    ∑ v ∈ τ.val.attach,
+      (insertSign (τ.val.erase v.val) v.val : R) •
         Finsupp.single
-          ⟨τ.1.erase v.1, (by rw [Finset.card_erase_of_mem v.2, τ.2.1]; simp),
-            Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.1 τ.1)) τ.2.2⟩ 1
+          ⟨τ.val.erase v.val, (by rw [Finset.card_erase_of_mem v.property, τ.property.1]; simp),
+            Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.val τ.val)) τ.property.2⟩ 1
 
 /-- Evaluation of `LowerSet.augBoundary` on a basis chain `Finsupp.single τ 1`. -/
 @[simp]
 theorem augBoundary_single [LinearOrder V] (Δ : LowerSet (Set V)) (R : Type v) [CommRing R]
     (k : ℕ) (τ : Δ.OrderedFace (k + 1)) :
     Δ.augBoundary R k (Finsupp.single τ 1) =
-      ∑ v ∈ τ.1.attach,
-        (insertSign (τ.1.erase v.1) v.1 : R) •
+      ∑ v ∈ τ.val.attach,
+        (insertSign (τ.val.erase v.val) v.val : R) •
           Finsupp.single
-            ⟨τ.1.erase v.1, (by rw [Finset.card_erase_of_mem v.2, τ.2.1]; simp),
-              Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.1 τ.1)) τ.2.2⟩ 1 := by
+            ⟨τ.val.erase v.val, (by rw [Finset.card_erase_of_mem v.property, τ.property.1]; simp),
+              Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.val τ.val)) τ.property.2⟩ 1 :=
+                by
   simp [augBoundary]
 
 /-- The augmented simplicial boundary squares to zero: `∂_k ∘ ∂_{k + 1} = 0`. -/
@@ -492,33 +507,36 @@ theorem augBoundary_comp_augBoundary [LinearOrder V] (Δ : LowerSet (Set V)) (R 
   let f : Finset V → Δ.AugChain R k := fun σ ↦
     if h : σ.card = k ∧ (σ : Set V) ∈ Δ then Finsupp.single ⟨σ, h⟩ 1 else 0
   have hsum :
-      (∑ v ∈ τ.1.attach,
-        (insertSign (τ.1.erase v.1) v.1 : R) •
-          ∑ u ∈ (τ.1.erase v.1).attach,
-            (insertSign ((τ.1.erase v.1).erase u.1) u.1 : R) •
+      (∑ v ∈ τ.val.attach,
+        (insertSign (τ.val.erase v.val) v.val : R) •
+          ∑ u ∈ (τ.val.erase v.val).attach,
+            (insertSign ((τ.val.erase v.val).erase u.val) u.val : R) •
               Finsupp.single
-                ⟨(τ.1.erase v.1).erase u.1,
-                  (by rw [Finset.card_erase_of_mem u.2, Finset.card_erase_of_mem v.2, τ.2.1]; simp),
+                ⟨(τ.val.erase v.val).erase u.val,
+                  (by rw [Finset.card_erase_of_mem u.property, Finset.card_erase_of_mem v.property,
+                    τ.property.1]; simp),
                   Δ.lower (Finset.coe_subset.mpr
-                    ((Finset.erase_subset u.1 _).trans (Finset.erase_subset v.1 τ.1))) τ.2.2⟩ 1) =
-      ∑ v ∈ τ.1, ∑ u ∈ τ.1.erase v,
-        (insertSign (τ.1.erase v) v * insertSign ((τ.1.erase v).erase u) u) •
-          f ((τ.1.erase v).erase u) := by
-    rw [← Finset.sum_attach τ.1]
+                    ((Finset.erase_subset u.val _).trans
+                      (Finset.erase_subset v.val τ.val))) τ.property.2⟩ 1) =
+      ∑ v ∈ τ.val, ∑ u ∈ τ.val.erase v,
+        (insertSign (τ.val.erase v) v * insertSign ((τ.val.erase v).erase u) u) •
+          f ((τ.val.erase v).erase u) := by
+    rw [← Finset.sum_attach τ.val]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
-    rw [Finset.smul_sum, ← Finset.sum_attach (τ.1.erase v.1)]
+    rw [Finset.smul_sum, ← Finset.sum_attach (τ.val.erase v.val)]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
-    have hcard : ((τ.1.erase v.1).erase u.1).card = k := by
-      rw [Finset.card_erase_of_mem u.2, Finset.card_erase_of_mem v.2, τ.2.1]; simp
-    have hmem : (((τ.1.erase v.1).erase u.1 : Finset V) : Set V) ∈ Δ :=
+    have hcard : ((τ.val.erase v.val).erase u.val).card = k := by
+      rw [Finset.card_erase_of_mem u.property, Finset.card_erase_of_mem v.property,
+        τ.property.1]; simp
+    have hmem : (((τ.val.erase v.val).erase u.val : Finset V) : Set V) ∈ Δ :=
       Δ.lower (Finset.coe_subset.mpr
-        ((Finset.erase_subset u.1 _).trans (Finset.erase_subset v.1 τ.1))) τ.2.2
+        ((Finset.erase_subset u.val _).trans (Finset.erase_subset v.val τ.val))) τ.property.2
     simp only [f, Int.cast_smul_eq_zsmul R, smul_smul]
     split_ifs with h
     · rfl
     · exact (h ⟨hcard, hmem⟩).elim
   rw [hsum]
-  exact sum_erase_erase_eq_zero τ.1 f
+  exact sum_erase_erase_eq_zero τ.val f
 
 /-- Explicit `R`-module homology `H̃_{k-1}(Δ; R)`: `C̃_{-1}(Δ; R) / im(∂_0)` in degree `k = 0`,
 and `ker(∂_m) / im(∂_{m+1})` in degree `k = m + 1`. -/
@@ -579,7 +597,7 @@ theorem augCoboundary_pairing [LinearOrder V] [Fintype V] (Δ : LowerSet (Set V)
   induction y using Finsupp.induction_linear with
   | zero => simp
   | add y₁ y₂ h₁ h₂ =>
-    simp only [Finsupp.coe_add, Pi.add_apply, map_add, mul_add, Finset.sum_add_distrib, h₁, h₂]
+    simp only [FunLike.coe_add, Pi.add_apply, map_add, mul_add, Finset.sum_add_distrib, h₁, h₂]
   | single σ c =>
     have hsingle : Finsupp.single σ c = c • Finsupp.single σ 1 := by
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
@@ -591,13 +609,13 @@ theorem augCoboundary_pairing [LinearOrder V] [Fintype V] (Δ : LowerSet (Set V)
       · intro σ' _ hne; rw [Finsupp.single_eq_of_ne hne, mul_zero]
       · simp
     rw [hlhs, hsingle, map_smul, augBoundary_single, augCoboundary_apply, Finset.sum_mul]
-    simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.finsetSum_apply,
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, sum_apply,
       Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
     let τ₀ : Δ.OrderedFace k :=
-      ⟨σ.1.erase v.1, (by rw [Finset.card_erase_of_mem v.2, σ.2.1]; simp),
-        Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.1 σ.1)) σ.2.2⟩
+      ⟨σ.val.erase v.val, (by rw [Finset.card_erase_of_mem v.property, σ.property.1]; simp),
+        Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset v.val σ.val)) σ.property.2⟩
     rw [Finset.sum_eq_single τ₀]
     · simp only [τ₀, Finsupp.single_eq_same, mul_one]; ring
     · intro τ _ hne; rw [Finsupp.single_eq_of_ne hne, mul_zero, mul_zero, mul_zero]
@@ -614,7 +632,7 @@ private def faceDotEquiv (Δ : LowerSet (Set V)) (K : Type v) [Field K] (m : ℕ
   map_add' _ _ := by apply LinearMap.ext; intro x; simp [mul_add, Finset.sum_add_distrib]
   map_smul' c y := by
     apply LinearMap.ext; intro x
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       LinearMap.smul_apply, RingHom.id_apply, Finset.mul_sum]
     exact Finset.sum_congr rfl fun σ _ ↦ by ring
   left_inv y := by
@@ -774,8 +792,8 @@ private theorem subsingleton_augCochainHomology_of_isEmpty [LinearOrder V] [Fint
 private theorem isEmpty_orderedFace_one_of_eq_singleton_empty {Δ : LowerSet (Set V)}
     (hΔ : (Δ : Set (Set V)) = {∅}) : IsEmpty (Δ.OrderedFace 1) :=
   ⟨fun τ ↦ by
-    have hτ : τ.1 = ∅ := Finset.coe_eq_empty.mp (Set.mem_singleton_iff.mp (hΔ ▸ τ.2.2))
-    have hcard := τ.2.1; rw [hτ, Finset.card_empty] at hcard; exact Nat.zero_ne_one hcard⟩
+    have hτ : τ.val = ∅ := Finset.coe_eq_empty.mp (Set.mem_singleton_iff.mp (hΔ ▸ τ.property.2))
+    have hcard := τ.property.1; rw [hτ, Finset.card_empty] at hcard; exact Nat.zero_ne_one hcard⟩
 
 private theorem singleton_attach_eq (v : V) :
     ({v} : Finset V).attach = {⟨v, Finset.mem_singleton_self v⟩} := by
@@ -793,7 +811,7 @@ theorem nontrivial_augChainHomology_zero_iff [LinearOrder V] (Δ : LowerSet (Set
     · ext S; simp only [SetLike.mem_coe, Set.mem_singleton_iff]
       refine ⟨fun hS ↦ ?_, fun h ↦ h ▸ hmem0⟩
       by_contra hne
-      obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp hne
       have hvΔ : (({v} : Finset V) : Set V) ∈ Δ := by
         rw [Finset.coe_singleton]; exact Δ.lower (Set.singleton_subset_iff.mpr hv) hS
       let τ : Δ.OrderedFace 1 := ⟨{v}, Finset.card_singleton v, hvΔ⟩
@@ -801,7 +819,8 @@ theorem nontrivial_augChainHomology_zero_iff [LinearOrder V] (Δ : LowerSet (Set
       have htop : LinearMap.range (Δ.augBoundary R 0) = ⊤ := by
         rw [eq_top_iff]; intro x _
         have hx : x = x e₀ • Finsupp.single e₀ 1 := by
-          ext σ; have hσ : σ = e₀ := Subtype.ext (Finset.card_eq_zero.mp σ.2.1); subst hσ; simp
+          ext σ; have hσ : σ = e₀ :=
+            Subtype.ext (Finset.card_eq_zero.mp σ.property.1); subst hσ; simp
         rw [hx]
         refine Submodule.smul_mem _ _ ⟨Finsupp.single τ 1, ?_⟩
         rw [augBoundary_single]
@@ -819,8 +838,8 @@ theorem nontrivial_augChainHomology_zero_iff [LinearOrder V] (Δ : LowerSet (Set
       exact not_nontrivial_iff_subsingleton.mpr hsub hnt
     · exact absurd hnt (not_nontrivial_iff_subsingleton.mpr
         (subsingleton_augChainHomology_of_isEmpty Δ R ⟨fun σ ↦ by
-          have hσ := σ.2.2
-          rw [Finset.card_eq_zero.mp σ.2.1, Finset.coe_empty] at hσ
+          have hσ := σ.property.2
+          rw [Finset.card_eq_zero.mp σ.property.1, Finset.coe_empty] at hσ
           exact hmem0 hσ⟩))
   · intro hΔ
     have hmem0 : (∅ : Set V) ∈ Δ := by rw [← SetLike.mem_coe, hΔ]; rfl
@@ -847,16 +866,16 @@ theorem nontrivial_augCochainHomology_zero_iff [LinearOrder V] [Fintype V] (Δ :
     · ext S; simp only [SetLike.mem_coe, Set.mem_singleton_iff]
       refine ⟨fun hS ↦ ?_, fun h ↦ h ▸ hmem0⟩
       by_contra hne
-      obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp hne
       have hvΔ : (({v} : Finset V) : Set V) ∈ Δ := by
         rw [Finset.coe_singleton]; exact Δ.lower (Set.singleton_subset_iff.mpr hv) hS
       let τ : Δ.OrderedFace 1 := ⟨{v}, Finset.card_singleton v, hvΔ⟩
       let e₀ : Δ.OrderedFace 0 := ⟨∅, rfl, by simpa using hmem0⟩
       have hsub : Subsingleton (Δ.AugCochainHomology R 0) := by
         refine ⟨fun x y ↦ Subtype.ext ?_⟩
-        ext σ; have hσ : σ = e₀ := Subtype.ext (Finset.card_eq_zero.mp σ.2.1); subst hσ
-        have eval_eq : ∀ z : Δ.AugCochainHomology R 0, z.1 e₀ = 0 := fun z ↦ by
-          have hz : Δ.augCoboundary R 0 z.1 τ = 0 := by rw [LinearMap.mem_ker.mp z.2]; rfl
+        ext σ; have hσ : σ = e₀ := Subtype.ext (Finset.card_eq_zero.mp σ.property.1); subst hσ
+        have eval_eq : ∀ z : Δ.AugCochainHomology R 0, z.val e₀ = 0 := fun z ↦ by
+          have hz : Δ.augCoboundary R 0 z.val τ = 0 := by rw [LinearMap.mem_ker.mp z.property]; rfl
           have hface : (⟨({v} : Finset V).erase v,
               (by rw [Finset.card_erase_of_mem (Finset.mem_singleton_self v),
                 Finset.card_singleton]),
@@ -870,8 +889,8 @@ theorem nontrivial_augCochainHomology_zero_iff [LinearOrder V] [Fintype V] (Δ :
       exact not_nontrivial_iff_subsingleton.mpr hsub hnt
     · exact absurd hnt (not_nontrivial_iff_subsingleton.mpr
         (subsingleton_augCochainHomology_of_isEmpty Δ R ⟨fun σ ↦ by
-          have hσ := σ.2.2
-          rw [Finset.card_eq_zero.mp σ.2.1, Finset.coe_empty] at hσ
+          have hσ := σ.property.2
+          rw [Finset.card_eq_zero.mp σ.property.1, Finset.coe_empty] at hσ
           exact hmem0 hσ⟩))
   · intro hΔ
     have hmem0 : (∅ : Set V) ∈ Δ := by rw [← SetLike.mem_coe, hΔ]; rfl
@@ -892,7 +911,8 @@ theorem finrank_augChainHomology_zero_of_eq_singleton_empty
   have hbot : LinearMap.range (Δ.augBoundary K 0) = ⊥ := by
     rw [Submodule.eq_bot_iff]; rintro y ⟨x, rfl⟩; rw [Subsingleton.elim x 0, map_zero]
   have : Subsingleton (Δ.OrderedFace 0) :=
-    ⟨fun a b ↦ Subtype.ext (by rw [Finset.card_eq_zero.mp a.2.1, Finset.card_eq_zero.mp b.2.1])⟩
+    ⟨fun a b ↦ Subtype.ext (by rw [Finset.card_eq_zero.mp a.property.1,
+      Finset.card_eq_zero.mp b.property.1])⟩
   let e₀ : Δ.OrderedFace 0 := ⟨∅, rfl, by simpa using hmem0⟩
   let e : Δ.AugChainHomology K 0 ≃ₗ[K] K :=
     (Submodule.quotEquivOfEqBot _ hbot).trans (Finsupp.uniqueLinearEquiv K K e₀)
@@ -913,7 +933,7 @@ theorem subsingleton_augChainHomology_of_card_lt [LinearOrder V] [Fintype V]
     (Δ : LowerSet (Set V)) (R : Type v) [CommRing R] {k : ℕ} (hk : Fintype.card V < k) :
     Subsingleton (Δ.AugChainHomology R k) :=
   subsingleton_augChainHomology_of_isEmpty Δ R
-    ⟨fun σ ↦ by have hle := Finset.card_le_univ σ.1; have hcard := σ.2.1; omega⟩
+    ⟨fun σ ↦ by have hle := Finset.card_le_univ σ.val; have hcard := σ.property.1; omega⟩
 
 /-- Augmented simplicial cochain cohomology vanishes in every degree `k` strictly exceeding
 `Fintype.card V`. -/
@@ -921,7 +941,7 @@ theorem subsingleton_augCochainHomology_of_card_lt [LinearOrder V] [Fintype V]
     (Δ : LowerSet (Set V)) (R : Type v) [CommRing R] {k : ℕ} (hk : Fintype.card V < k) :
     Subsingleton (Δ.AugCochainHomology R k) :=
   subsingleton_augCochainHomology_of_isEmpty Δ R
-    ⟨fun σ ↦ by have hle := Finset.card_le_univ σ.1; have hcard := σ.2.1; omega⟩
+    ⟨fun σ ↦ by have hle := Finset.card_le_univ σ.val; have hcard := σ.property.1; omega⟩
 
 end DualityAndDegreeZero
 
@@ -936,7 +956,7 @@ private theorem coe_iic_empty_fin2 :
 private theorem coe_top_ne_singleton_empty_fin2 :
     ((⊤ : LowerSet (Set (Fin 2))) : Set (Set (Fin 2))) ≠ {∅} := fun h ↦ by
   have hmem : ({(0 : Fin 2)} : Set (Fin 2)) ∈ ({∅} : Set (Set (Fin 2))) := h ▸ Set.mem_univ _
-  exact Set.singleton_ne_empty (0 : Fin 2) (Set.mem_singleton_iff.mp hmem)
+  exact (Set.singleton_nonempty (0 : Fin 2)).ne_empty (Set.mem_singleton_iff.mp hmem)
 
 /-- The empty complex `{∅}` on `Fin 2` has nontrivial degree-`0` augmented chain homology. -/
 theorem nontrivial_augChainHomology_iic_empty_zero (R : Type v) [CommRing R] [Nontrivial R] :
@@ -963,13 +983,13 @@ theorem subsingleton_augCochainHomology_iic_empty_one (R : Type v) [CommRing R] 
 /-- The void complex `⊥` on `Fin 2` has trivial augmented chain homology in every degree `k`. -/
 theorem subsingleton_augChainHomology_bot (R : Type v) [CommRing R] (k : ℕ) :
     Subsingleton ((⊥ : LowerSet (Set (Fin 2))).AugChainHomology R k) :=
-  subsingleton_augChainHomology_of_isEmpty _ R ⟨fun σ ↦ σ.2.2⟩
+  subsingleton_augChainHomology_of_isEmpty _ R ⟨fun σ ↦ σ.property.2⟩
 
 /-- The void complex `⊥` on `Fin 2` has trivial augmented cochain cohomology in every degree `k`.
 -/
 theorem subsingleton_augCochainHomology_bot (R : Type v) [CommRing R] (k : ℕ) :
     Subsingleton ((⊥ : LowerSet (Set (Fin 2))).AugCochainHomology R k) :=
-  subsingleton_augCochainHomology_of_isEmpty _ R ⟨fun σ ↦ σ.2.2⟩
+  subsingleton_augCochainHomology_of_isEmpty _ R ⟨fun σ ↦ σ.property.2⟩
 
 /-- The full `1`-simplex `⊤` on `Fin 2` has trivial degree-`0` augmented chain homology. -/
 theorem subsingleton_augChainHomology_top_zero (R : Type v) [CommRing R] [Nontrivial R] :

@@ -236,7 +236,7 @@ private lemma rieszSet_eq_lintegral_slices (e : E) (he : ‖e‖ = 1) {A B C : S
     have h1 : Measurable fun p : (ℝ × (ℝ ∙ e)ᗮ) × ℝ ↦ (y₁ : E) + p.1.1 • e :=
       measurable_const.add ((measurable_fst.comp measurable_fst).smul_const e)
     have h2 : Measurable fun p : (ℝ × (ℝ ∙ e)ᗮ) × ℝ ↦ (p.1.2 : E) + p.2 • e :=
-      (continuous_subtype_val.measurable.comp (measurable_snd.comp measurable_fst)).add
+      (continuous_subtypeVal.measurable.comp (measurable_snd.comp measurable_fst)).add
         (measurable_snd.smul_const e)
     exact (((measurable_const.indicator hA).comp h1).mul
       ((measurable_const.indicator hB).comp (h1.sub h2))).mul

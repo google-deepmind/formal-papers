@@ -3,9 +3,10 @@ module
 public import PaperLib.Analysis.Normed.TwoNormedSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.RingTheory.Polynomial.Wronskian
+public import TauCeti.Analysis.Normed.Lp.Finsupp
 
-import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.LinearAlgebra.CrossProduct
+import TauCeti.RingTheory.Polynomial.HasseWronskian
 
 /-!
 # Inner-Product and Hilbert 2-Norms, Counterexamples, and White's Wronskian Polynomial 2-Norm
@@ -26,9 +27,8 @@ This module constructs the canonical examples and sharpness counterexamples in t
    `EuclideanSpace 𝕜 ι` (`[Fintype ι] [Nontrivial ι]` and `EuclideanSpace 𝕜 (Fin n)` under
    `[Fact (2 ≤ n)]`) and `lp (fun _ : ℕ ↦ 𝕜) 2`.
 3. **Incomplete pre-Hilbert `2`-normed witness on `ℕ →₀ 𝕜`**: pulling back the Hilbert `2`-norm of
-   `lp (fun _ : ℕ ↦ 𝕜) 2` along `PaperLib.NormedSpace.finsuppToLpTwo 𝕜` makes `ℕ →₀ 𝕜` a strictly
-   convex linear `2`-normed space that is not a `2`-Banach space
-   (`PaperLib.NormedSpace.not_isTwoBanachSpace_finsupp`).
+   `lp (fun _ : ℕ ↦ 𝕜) 2` along `Finsupp.toLp 2` makes `ℕ →₀ 𝕜` a strictly convex linear `2`-normed
+   space that is not a `2`-Banach space (`PaperLib.NormedSpace.not_isTwoBanachSpace_finsupp`).
 4. **Non-strictly-convex `ℓ^∞` cross-product `2`-norm on `Fin 3 → ℝ`**: equipping `Fin 3 → ℝ` with
    `PaperLib.NormedSpace.linfCrossTwoNorm x y = ‖x ⨯₃ y‖_∞` yields a `2`-Banach space over `ℝ`
    that is not strictly convex (`PaperLib.NormedSpace.not_isStrictlyConvexTwoNorm_fin_three`).
@@ -48,8 +48,6 @@ This module constructs the canonical examples and sharpness counterexamples in t
   `PaperLib.NormedSpace.TwoNormedSpace.ofInnerProductSpace`: canonical Gram / Cauchy--Schwarz
   `2`-norm and inner-product `TwoNormedSpace` constructor, instantiated on `EuclideanSpace` and
   `lp (fun _ : ℕ ↦ 𝕜) 2`.
-* `PaperLib.NormedSpace.finsuppToLpTwo`: canonical linear embedding of `ℕ →₀ 𝕜` into
-  `lp (fun _ : ℕ ↦ 𝕜) 2` inducing a strictly convex incomplete pre-Hilbert `2`-normed space.
 * `PaperLib.NormedSpace.linfCrossTwoNorm`: `ℓ^∞` cross-product `2`-norm on `Fin 3 → ℝ`.
 * `PaperLib.NormedSpace.wronskianTwoNorm`, `PaperLib.NormedSpace.wronskianTwoNormedSpace`:
   White's nodal Wronskian `2`-norm and `TwoNormedSpace` structure on `Polynomial.degreeLE 𝕜 n`.
@@ -91,6 +89,8 @@ This module constructs the canonical examples and sharpness counterexamples in t
   Math. Nachr. **59** (1974), 319–324.
 * C. Diminnie, S. Gähler, and A. White, *2-inner product spaces II*,
   Demonstratio Math. **10** (1977), 169–188.
+* Mehmet Acikgoz, *The best simultaneous approximation in linear 2-normed spaces*,
+  arXiv:1205.3369 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -834,89 +834,51 @@ end ConcreteHilbertInstances
 
 section IncompleteFinsuppWitness
 
-/-- Canonical `𝕜`-linear injective embedding of finitely supported sequences `ℕ →₀ 𝕜` into
-`lp (fun _ : ℕ ↦ 𝕜) 2`. -/
-@[expose]
-noncomputable def finsuppToLpTwo (𝕜 : Type*) [RCLike 𝕜] :
-    (ℕ →₀ 𝕜) →ₗ[𝕜] lp (fun _ : ℕ ↦ 𝕜) 2 where
-  toFun u := ⟨⇑u,
-    (memℓp_zero (u.support.finite_toSet.subset fun _ hi ↦
-      Finsupp.mem_support_iff.mpr hi)).of_exponent_ge zero_le_two⟩
-  map_add' _ _ := by ext k; rfl
-  map_smul' _ _ := by ext k; rfl
-
-/-- Definitional characterization of `finsuppToLpTwo` on coordinates. -/
-theorem finsuppToLpTwo_def (𝕜 : Type*) [RCLike 𝕜] (u : ℕ →₀ 𝕜) :
-    (finsuppToLpTwo 𝕜 u : ℕ → 𝕜) = ⇑u := rfl
-
-@[simp, grind =]
-theorem finsuppToLpTwo_apply {𝕜 : Type*} [RCLike 𝕜] (u : ℕ →₀ 𝕜) (k : ℕ) :
-    (finsuppToLpTwo 𝕜 u : ℕ → 𝕜) k = u k := rfl
-
-/-- `finsuppToLpTwo 𝕜` is injective. -/
-theorem finsuppToLpTwo_injective (𝕜 : Type*) [RCLike 𝕜] :
-    Function.Injective (finsuppToLpTwo 𝕜) := by
-  intro u v huv
-  ext k
-  exact congr_fun (congr_arg Subtype.val huv) k
-
-@[simp, grind =]
-theorem finsuppToLpTwo_single {𝕜 : Type*} [RCLike 𝕜] (k : ℕ) (c : 𝕜) :
-    finsuppToLpTwo 𝕜 (Finsupp.single k c) = lp.single (E := fun _ : ℕ ↦ 𝕜) 2 k c := by
-  ext m
-  simp [Finsupp.single_eq_pi_single]
+private lemma linearIndependent_pair_toLp_iff {𝕜 : Type*} [RCLike 𝕜] (u v : ℕ →₀ 𝕜) :
+    LinearIndependent 𝕜 ![Finsupp.toLp (2 : ℝ≥0∞) u, Finsupp.toLp (2 : ℝ≥0∞) v] ↔
+      LinearIndependent 𝕜 ![u, v] := by
+  simp only [LinearIndependent.pair_iff]
+  refine forall₂_congr fun a b ↦ ?_
+  rw [← Finsupp.toLp_smul, ← Finsupp.toLp_smul, ← map_add,
+    ← map_zero (Finsupp.toLp (α := ℕ) (E := 𝕜) (2 : ℝ≥0∞)),
+    (Finsupp.toLp_injective (α := ℕ) (E := 𝕜) 2).eq_iff]
 
 private lemma linearIndependent_finsupp_single_zero_one (𝕜 : Type*) [RCLike 𝕜] :
     LinearIndependent 𝕜 ![Finsupp.single (0 : ℕ) (1 : 𝕜), Finsupp.single (1 : ℕ) (1 : 𝕜)] := by
-  have hinj : LinearMap.ker (finsuppToLpTwo 𝕜) = ⊥ :=
-    LinearMap.ker_eq_bot.mpr (finsuppToLpTwo_injective 𝕜)
-  rw [← LinearMap.linearIndependent_iff (finsuppToLpTwo 𝕜) hinj]
-  have hcomp : finsuppToLpTwo 𝕜 ∘
-      ![Finsupp.single (0 : ℕ) (1 : 𝕜), Finsupp.single (1 : ℕ) (1 : 𝕜)] =
-      ![lp.single (E := fun _ : ℕ ↦ 𝕜) 2 0 1, lp.single (E := fun _ : ℕ ↦ 𝕜) 2 1 1] := by
-    ext i; fin_cases i <;> simp
-  rw [hcomp]
+  rw [← linearIndependent_pair_toLp_iff, Finsupp.toLp_single, Finsupp.toLp_single]
   exact (orthonormal_lp_single_zero_one 𝕜).linearIndependent
 
 /-- Pre-Hilbert `TwoNormedSpace` instance on `ℕ →₀ 𝕜`, pulled back from `lp (fun _ : ℕ ↦ 𝕜) 2`
-along `finsuppToLpTwo 𝕜`. -/
+along `Finsupp.toLp 2`. -/
 noncomputable instance instTwoNormedSpaceFinsupp {𝕜 : Type*} [RCLike 𝕜] :
     TwoNormedSpace 𝕜 (ℕ →₀ 𝕜) where
-  twoNorm' u v := twoNorm 𝕜 (finsuppToLpTwo 𝕜 u) (finsuppToLpTwo 𝕜 v)
+  twoNorm' u v := twoNorm 𝕜 (Finsupp.toLp (2 : ℝ≥0∞) u) (Finsupp.toLp (2 : ℝ≥0∞) v)
   exists_linearIndependent_pair := by
     exact ⟨_, _, linearIndependent_finsupp_single_zero_one 𝕜⟩
   twoNorm_eq_zero_iff' u v := by
-    rw [twoNorm_eq_zero_iff]
-    refine not_congr ?_
-    have hinj : LinearMap.ker (finsuppToLpTwo 𝕜) = ⊥ :=
-      LinearMap.ker_eq_bot.mpr (finsuppToLpTwo_injective 𝕜)
-    have hcomp : ![finsuppToLpTwo 𝕜 u, finsuppToLpTwo 𝕜 v] = finsuppToLpTwo 𝕜 ∘ ![u, v] := by
-      ext i; fin_cases i <;> rfl
-    rw [hcomp, LinearMap.linearIndependent_iff (finsuppToLpTwo 𝕜) hinj]
+    rw [twoNorm_eq_zero_iff, linearIndependent_pair_toLp_iff]
   twoNorm_comm' u v := twoNorm_comm _ _
-  twoNorm_smul_left' c u v := by rw [map_smul, twoNorm_smul_left]
+  twoNorm_smul_left' c u v := by rw [Finsupp.toLp_smul, twoNorm_smul_left]
   twoNorm_add_le' u v w := by rw [map_add]; exact twoNorm_add_le _ _ _
 
 /-- `twoNorm 𝕜` on `ℕ →₀ 𝕜` is the pullback of `twoNorm 𝕜` on `lp (fun _ : ℕ ↦ 𝕜) 2`. -/
 theorem twoNorm_finsupp_eq {𝕜 : Type*} [RCLike 𝕜] (u v : ℕ →₀ 𝕜) :
-    twoNorm 𝕜 u v = twoNorm 𝕜 (finsuppToLpTwo 𝕜 u) (finsuppToLpTwo 𝕜 v) := rfl
+    twoNorm 𝕜 u v = twoNorm 𝕜 (Finsupp.toLp (2 : ℝ≥0∞) u) (Finsupp.toLp (2 : ℝ≥0∞) v) := rfl
 
 /-- Strict convexity of the pre-Hilbert `2`-normed space `ℕ →₀ 𝕜`. -/
 instance instIsStrictlyConvexTwoNormFinsupp {𝕜 : Type*} [RCLike 𝕜] :
     IsStrictlyConvexTwoNorm 𝕜 (ℕ →₀ 𝕜) where
   eq_of_twoNorm_add_eq {x y z} hxz hyz hxyz hz := by
-    apply finsuppToLpTwo_injective 𝕜
+    apply Finsupp.toLp_injective (α := ℕ) (E := 𝕜) 2
     rw [twoNorm_finsupp_eq] at hxz hyz hxyz
     rw [map_add] at hxyz
     refine IsStrictlyConvexTwoNorm.eq_of_twoNorm_add_eq hxz hyz hxyz ?_
     intro hmem
     apply hz
-    have hpair : ({finsuppToLpTwo 𝕜 x, finsuppToLpTwo 𝕜 y} : Set (lp (fun _ : ℕ ↦ 𝕜) 2)) =
-        finsuppToLpTwo 𝕜 '' ({x, y} : Set (ℕ →₀ 𝕜)) := by
-      simp
-    rw [hpair, ← Submodule.map_span] at hmem
-    obtain ⟨w, hw, hwz⟩ := hmem
-    exact finsuppToLpTwo_injective 𝕜 hwz ▸ hw
+    rw [Submodule.mem_span_pair] at hmem ⊢
+    obtain ⟨a, b, hab⟩ := hmem
+    refine ⟨a, b, Finsupp.toLp_injective (α := ℕ) (E := 𝕜) 2 ?_⟩
+    simpa only [map_add, Finsupp.toLp_smul] using hab
 
 /-- **Incompleteness of `ℕ →₀ 𝕜`**: the strictly convex pre-Hilbert `2`-normed space of finitely
 supported sequences over `𝕜` (`[RCLike 𝕜]`) is not a `2`-Banach space, witnessed by the geometric
@@ -928,9 +890,9 @@ theorem not_isTwoBanachSpace_finsupp {𝕜 : Type*} [RCLike 𝕜] :
     ∑ k ∈ Finset.range (n + 1), ((2 : 𝕜)⁻¹) ^ k • Finsupp.single k (1 : 𝕜)
   let termLp : ℕ → lp (fun _ : ℕ ↦ 𝕜) 2 := fun k ↦
     ((2 : 𝕜)⁻¹) ^ k • lp.single (E := fun _ : ℕ ↦ 𝕜) 2 k 1
-  have hmap_u : ∀ n : ℕ, finsuppToLpTwo 𝕜 (u n) = ∑ k ∈ Finset.range (n + 1), termLp k := by
+  have hmap_u : ∀ n : ℕ, Finsupp.toLp (2 : ℝ≥0∞) (u n) = ∑ k ∈ Finset.range (n + 1), termLp k := by
     intro n
-    simp only [u, termLp, map_sum, map_smul, finsuppToLpTwo_single]
+    simp only [u, termLp, map_sum, Finsupp.toLp_smul, Finsupp.toLp_single]
   have hnorm_half : ‖(2 : 𝕜)⁻¹‖ = (2 : ℝ)⁻¹ := by
     have h2 : (2 : 𝕜) = ((2 : ℝ) : 𝕜) := by norm_cast
     rw [norm_inv, h2, RCLike.norm_ofReal, abs_of_pos two_pos]
@@ -940,14 +902,14 @@ theorem not_isTwoBanachSpace_finsupp {𝕜 : Type*} [RCLike 𝕜] :
       rw [norm_smul, norm_pow, hnorm_half, lp.norm_single zero_lt_two, norm_one, mul_one, one_div]
     rw [hcongr]
     exact summable_geometric_two
-  have hcauchy_lp : CauchySeq (fun n : ℕ ↦ finsuppToLpTwo 𝕜 (u n)) := by
+  have hcauchy_lp : CauchySeq (fun n : ℕ ↦ Finsupp.toLp (2 : ℝ≥0∞) (u n)) := by
     have hsum_term : Summable termLp := .of_norm hsummable
     have htend : Filter.Tendsto (fun n : ℕ ↦ ∑ k ∈ Finset.range (n + 1), termLp k)
         Filter.atTop (𝓝 (∑' k, termLp k)) :=
       (hsum_term.hasSum.tendsto_sum_nat).comp (Filter.tendsto_add_atTop_nat 1)
     simpa only [hmap_u] using htend.cauchySeq
   have hnorm_lim : Filter.Tendsto
-      (fun p : ℕ × ℕ ↦ ‖finsuppToLpTwo 𝕜 (u p.1) - finsuppToLpTwo 𝕜 (u p.2)‖)
+      (fun p : ℕ × ℕ ↦ ‖Finsupp.toLp (2 : ℝ≥0∞) (u p.1) - Finsupp.toLp (2 : ℝ≥0∞) (u p.2)‖)
       Filter.atTop (𝓝 0) := by
     rw [Metric.cauchySeq_iff] at hcauchy_lp
     rw [Metric.tendsto_atTop]
@@ -962,30 +924,32 @@ theorem not_isTwoBanachSpace_finsupp {𝕜 : Type*} [RCLike 𝕜] :
       linearIndependent_finsupp_single_zero_one 𝕜, ?_, ?_⟩
     · refine squeeze_zero (fun _ ↦ twoNorm_nonneg _ _) (fun p ↦ ?_) hnorm_lim
       rw [twoNorm_finsupp_eq, map_sub, twoNorm_lp_two_eq]
-      have h1 : ‖finsuppToLpTwo 𝕜 (Finsupp.single 0 1)‖ = 1 := by
-        simp [lp.norm_single]
+      have h1 : ‖Finsupp.toLp (2 : ℝ≥0∞) (Finsupp.single (0 : ℕ) (1 : 𝕜))‖ = 1 := by
+        simp [Finsupp.toLp_single, lp.norm_single]
       simpa only [h1, mul_one] using
-        innerTwoNorm_le_norm_mul (finsuppToLpTwo 𝕜 (u p.1) - finsuppToLpTwo 𝕜 (u p.2))
-          (finsuppToLpTwo 𝕜 (Finsupp.single 0 1))
+        innerTwoNorm_le_norm_mul
+          (Finsupp.toLp (2 : ℝ≥0∞) (u p.1) - Finsupp.toLp (2 : ℝ≥0∞) (u p.2))
+          (Finsupp.toLp (2 : ℝ≥0∞) (Finsupp.single 0 1))
     · refine squeeze_zero (fun _ ↦ twoNorm_nonneg _ _) (fun p ↦ ?_) hnorm_lim
       rw [twoNorm_finsupp_eq, map_sub, twoNorm_lp_two_eq]
-      have h1 : ‖finsuppToLpTwo 𝕜 (Finsupp.single 1 1)‖ = 1 := by
-        simp [lp.norm_single]
+      have h1 : ‖Finsupp.toLp (2 : ℝ≥0∞) (Finsupp.single (1 : ℕ) (1 : 𝕜))‖ = 1 := by
+        simp [Finsupp.toLp_single, lp.norm_single]
       simpa only [h1, mul_one] using
-        innerTwoNorm_le_norm_mul (finsuppToLpTwo 𝕜 (u p.1) - finsuppToLpTwo 𝕜 (u p.2))
-          (finsuppToLpTwo 𝕜 (Finsupp.single 1 1))
+        innerTwoNorm_le_norm_mul
+          (Finsupp.toLp (2 : ℝ≥0∞) (u p.1) - Finsupp.toLp (2 : ℝ≥0∞) (u p.2))
+          (Finsupp.toLp (2 : ℝ≥0∞) (Finsupp.single 1 1))
   obtain ⟨x, hx⟩ := IsTwoBanachSpace.exists_twoTendsto_of_isTwoCauchySeq hcauchy2_fin
   have hx_sum : Filter.Tendsto
       (fun n : ℕ ↦ twoNorm 𝕜 (u n - x) (Finsupp.single 0 1) +
         twoNorm 𝕜 (u n - x) (Finsupp.single 1 1)) Filter.atTop (𝓝 0) := by
     simpa using (hx (Finsupp.single 0 1)).add (hx (Finsupp.single 1 1))
   have hnorm_to_zero : Filter.Tendsto
-      (fun n : ℕ ↦ ‖finsuppToLpTwo 𝕜 (u n - x)‖) Filter.atTop (𝓝 0) := by
+      (fun n : ℕ ↦ ‖Finsupp.toLp (2 : ℝ≥0∞) (u n - x)‖) Filter.atTop (𝓝 0) := by
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hx_sum
     have hb := norm_le_innerTwoNorm_add (orthonormal_lp_single_zero_one 𝕜)
-      (finsuppToLpTwo 𝕜 (u n - x))
+      (Finsupp.toLp (2 : ℝ≥0∞) (u n - x))
     rw [twoNorm_finsupp_eq, twoNorm_finsupp_eq, twoNorm_lp_two_eq, twoNorm_lp_two_eq,
-      finsuppToLpTwo_single, finsuppToLpTwo_single]
+      Finsupp.toLp_single, Finsupp.toLp_single]
     exact hb
   let k : ℕ := x.support.sup id + 1
   have hxk : x k = 0 := by
@@ -996,16 +960,17 @@ theorem not_isTwoBanachSpace_finsupp {𝕜 : Type*} [RCLike 𝕜] :
   have hcoord_to_zero : Filter.Tendsto
       (fun n : ℕ ↦ ‖(u n - x) k‖) Filter.atTop (𝓝 0) := by
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hnorm_to_zero
-    have hle := lp.norm_apply_le_norm (by norm_num : (2 : ℝ≥0∞) ≠ 0) (finsuppToLpTwo 𝕜 (u n - x)) k
-    simpa using hle
+    have hle := lp.norm_apply_le_norm (by norm_num : (2 : ℝ≥0∞) ≠ 0)
+      (Finsupp.toLp (2 : ℝ≥0∞) (u n - x)) k
+    simpa [Finsupp.toLp_apply] using hle
   have hev : ∀ᶠ n : ℕ in Filter.atTop, ‖(u n - x) k‖ = ((2 : ℝ)⁻¹) ^ k := by
     filter_upwards [Filter.eventually_ge_atTop k] with n hn
     have huk : u n k = ((2 : 𝕜)⁻¹) ^ k := by
-      change Finsupp.lapply (R := 𝕜) k (u n) = _
-      simp only [u, map_sum, Finsupp.lapply_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
-        Finsupp.single_apply, mul_ite, mul_one, mul_zero]
-      simp [Finset.sum_ite_eq', show k < n + 1 by omega]
-    rw [Finsupp.coe_sub, Pi.sub_apply, huk, hxk, sub_zero, norm_pow, hnorm_half]
+      change FunLike.evalLinearMap 𝕜 (ℕ →₀ 𝕜) k (u n) = _
+      simp only [u, map_sum, FunLike.evalLinearMap_apply, FunLike.coe_smul, Pi.smul_apply,
+        smul_eq_mul, Finsupp.single_apply, mul_ite, mul_one, mul_zero]
+      simp [show k < n + 1 by omega]
+    rw [FunLike.coe_sub, Pi.sub_apply, huk, hxk, sub_zero, norm_pow, hnorm_half]
   have hconst_lim : Filter.Tendsto (fun _ : ℕ ↦ ((2 : ℝ)⁻¹) ^ k) Filter.atTop (𝓝 0) :=
     hcoord_to_zero.congr' hev
   have hzero : ((2 : ℝ)⁻¹) ^ k = 0 := tendsto_nhds_unique tendsto_const_nhds hconst_lim
@@ -1134,60 +1099,8 @@ theorem wronskian_smul_right {R : Type*} [CommRing R] (c : R) (f g : R[X]) :
 zero, `wronskian f g = 0` in `K[X]` if and only if `![f, g]` is not `K`-linearly independent. -/
 theorem wronskian_eq_zero_iff {K : Type*} [Field K] [CharZero K] {f g : K[X]} :
     wronskian f g = 0 ↔ ¬ LinearIndependent K ![f, g] := by
-  classical
-  constructor
-  · intro hw
-    by_cases hf : f = 0
-    · subst hf
-      exact fun hli ↦ hli.ne_zero (0 : Fin 2) rfl
-    by_cases hg : g = 0
-    · subst hg
-      exact fun hli ↦ hli.ne_zero (1 : Fin 2) rfl
-    set d : K[X] := EuclideanDomain.gcd f g
-    set f₁ : K[X] := f / d
-    set g₁ : K[X] := g / d
-    have hd_dvd_f : d ∣ f := EuclideanDomain.gcd_dvd_left f g
-    have hd_dvd_g : d ∣ g := EuclideanDomain.gcd_dvd_right f g
-    have hd_ne : d ≠ 0 := by
-      intro hd0
-      rw [hd0, zero_dvd_iff] at hd_dvd_f
-      exact hf hd_dvd_f
-    have hf_eq : d * f₁ = f := EuclideanDomain.mul_div_cancel' hd_ne hd_dvd_f
-    have hg_eq : d * g₁ = g := EuclideanDomain.mul_div_cancel' hd_ne hd_dvd_g
-    have hcop : IsCoprime f₁ g₁ :=
-      @isCoprime_div_gcd_div_gcd K[X] _ (EuclideanDomain.gcdMonoid K[X]) f g hg
-    have hw_mul : wronskian (d * f₁) (d * g₁) = d ^ 2 * wronskian f₁ g₁ := by
-      change (d * f₁) * derivative (d * g₁) - derivative (d * f₁) * (d * g₁) =
-        d ^ 2 * (f₁ * derivative g₁ - derivative f₁ * g₁)
-      rw [derivative_mul, derivative_mul]
-      ring
-    rw [← hf_eq, ← hg_eq, hw_mul, mul_eq_zero, sq_eq_zero_iff, or_iff_right hd_ne] at hw
-    obtain ⟨hdf₁, hdg₁⟩ := hcop.wronskian_eq_zero_iff.mp hw
-    have hf₁_deg : f₁.natDegree = 0 := derivative_eq_zero.mp hdf₁
-    have hg₁_deg : g₁.natDegree = 0 := derivative_eq_zero.mp hdg₁
-    set a₁ : K := f₁.coeff 0
-    set b₁ : K := g₁.coeff 0
-    have hf₁_C : f₁ = C a₁ := eq_C_of_natDegree_eq_zero hf₁_deg
-    have hg₁_C : g₁ = C b₁ := eq_C_of_natDegree_eq_zero hg₁_deg
-    have ha₁_ne : a₁ ≠ 0 := by
-      intro hc0
-      apply hf
-      rw [← hf_eq, hf₁_C, hc0, map_zero, mul_zero]
-    rw [LinearIndependent.pair_iff' hf, not_forall]
-    refine ⟨b₁ * a₁⁻¹, ?_⟩
-    rw [not_not, ← hf_eq, ← hg_eq, hf₁_C, hg₁_C, smul_eq_C_mul]
-    calc
-      C (b₁ * a₁⁻¹) * (d * C a₁) = d * C (b₁ * (a₁⁻¹ * a₁)) := by
-        simp only [map_mul]
-        ring
-      _ = d * C b₁ := by rw [inv_mul_cancel₀ ha₁_ne, mul_one]
-  · intro hdep
-    by_cases hf : f = 0
-    · subst hf; exact wronskian_zero_left g
-    · rw [LinearIndependent.pair_iff' hf, not_forall] at hdep
-      obtain ⟨c, hc⟩ := hdep
-      rw [not_not] at hc
-      rw [← hc, wronskian_smul_right, wronskian_self_eq_zero, smul_zero]
+  rw [linearIndependent_iff_hasseWronskian_ne_zero, hasseWronskian_fin_two]
+  simp
 
 /-- **Sharp Wronskian degree bound on `Polynomial.degreeLE`**: for `1 ≤ n` and
 `f, g ∈ Polynomial.degreeLE R n`, `(wronskian f g).natDegree ≤ 2 * n - 2` due to cancellation of
@@ -1360,7 +1273,7 @@ noncomputable def wronskianTwoNormedSpace {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
     constructor
     · intro heval
       refine _root_.Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero _ ht heval ?_
-      have hdeg := PaperLib.Polynomial.natDegree_wronskian_le hn f.2 g.2
+      have hdeg := PaperLib.Polynomial.natDegree_wronskian_le hn f.property g.property
       simp only [Fintype.card_fin]
       omega
     · intro hw k
@@ -1373,7 +1286,8 @@ noncomputable def wronskianTwoNormedSpace {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
     rw [wronskianTwoNorm_apply, wronskianTwoNorm_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Submodule.coe_smul_of_tower, PaperLib.Polynomial.wronskian_smul_left,
-      _root_.Polynomial.eval_smul, smul_eq_mul, norm_mul]
+      _root_.Polynomial.smul_eq_C_mul, _root_.Polynomial.eval_mul, _root_.Polynomial.eval_C,
+      norm_mul]
   twoNorm_add_le' f₁ f₂ g := by
     rw [wronskianTwoNorm_apply, wronskianTwoNorm_apply, wronskianTwoNorm_apply,
       ← Finset.sum_add_distrib]

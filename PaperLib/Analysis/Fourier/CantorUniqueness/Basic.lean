@@ -36,6 +36,12 @@ This module provides the foundational real trigonometric series machinery on sym
   `Fourier.fourierSinCoeff_trigSeries_succ`: orthogonality and uniform `ℓ¹` coefficient recovery.
 * `Fourier.tendsto_zero_of_tendsto_cos_sin_Ioo`,
   `Fourier.tendsto_zero_of_tendsto_trigPartialSum_Ioo`: Cantor–Lebesgue theorem on `(u, v)`.
+
+## References
+
+* Gogi Pantsulaia, Khatuna Chargazia, Givi Giorgadze, *On a linear non-homogeneous ordinary
+  differential equation of the higher order whose coefficients are real-valued simple step
+  functions*, arXiv:1505.06247 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

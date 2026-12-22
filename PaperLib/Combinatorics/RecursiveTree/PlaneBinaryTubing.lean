@@ -44,6 +44,12 @@ differential equation `T(x) = x + T(x) * (2 * x * ∂_x T(x) - T(x))`.
 - `OrderedTree.binaryTubingSeries`, `OrderedTree.binaryTubingSeries_eq_ode`,
   `OrderedTree.eq_binaryTubingSeries_of_ode`, `OrderedTree.existsUnique_binaryTubingSeries_ode`:
   formal generating series and uniqueness for the differential equation.
+
+## References
+
+* Michael Borinsky, Gerald V. Dunne, Karen Yeats, *Tree-tubings and the combinatorics of
+  resurgent Dyson-Schwinger equations*, arXiv:2408.15883 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -93,9 +99,10 @@ theorem PlaneBinaryTubing.ext {n : ℕ} {x y : PlaneBinaryTubing n}
 /-- Canonical equivalence exposing `PlaneBinaryTubing n` as a dependent sigma type. -/
 def planeBinaryTubingEquivSigma (n : ℕ) :
     PlaneBinaryTubing n ≃
-      (u : {u : OrderedTree Unit // u ∈ planeTreesOfSize n}) × u.1.indexPreOrder.BinaryTubing where
+      (u : {u : OrderedTree Unit // u ∈ planeTreesOfSize n}) ×
+        u.val.indexPreOrder.BinaryTubing where
   toFun x := ⟨⟨x.tree, x.mem_planeTreesOfSize⟩, x.tubing⟩
-  invFun p := ⟨p.1.1, p.1.2, p.2⟩
+  invFun p := ⟨p.1.val, p.1.property, p.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -106,8 +113,9 @@ theorem planeBinaryTubingEquivSigma_apply {n : ℕ} (x : PlaneBinaryTubing n) :
 @[simp, grind =]
 theorem planeBinaryTubingEquivSigma_symm_apply {n : ℕ}
     (p : (u : {u : OrderedTree Unit // u ∈ planeTreesOfSize n}) ×
-      u.1.indexPreOrder.BinaryTubing) :
-    (planeBinaryTubingEquivSigma n).symm p = PlaneBinaryTubing.mk p.1.1 p.1.2 p.2 := by rfl
+      u.val.indexPreOrder.BinaryTubing) :
+    (planeBinaryTubingEquivSigma n).symm p =
+      PlaneBinaryTubing.mk p.1.val p.1.property p.2 := by rfl
 
 /-- Computable decidable equality on `PlaneBinaryTubing n`. -/
 instance PlaneBinaryTubing.instDecidableEq (n : ℕ) : DecidableEq (PlaneBinaryTubing n) :=
@@ -206,77 +214,78 @@ section GraftingEquivalence
 `x₂.tree.indexPreOrder.graftAtSlot pos (x₁.tree.indexFrom i)` with
 `(x₂.tree.graftAtSlot pos x₁.tree).indexPreOrder`. -/
 noncomputable def planeBinaryTubingGraftRelabel {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) : ℕ → ℕ :=
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) : ℕ → ℕ :=
   preOrderRelabel
-    (p.2.2.1.tree.indexPreOrder.graftAtSlot p.2.2.2.1 (p.2.1.tree.indexFrom p.1.1))
-    (p.2.2.1.tree.graftAtSlot p.2.2.2.1 p.2.1.tree).indexPreOrder
+    (p.2.2.1.tree.indexPreOrder.graftAtSlot p.2.2.2.val (p.2.1.tree.indexFrom p.1.val))
+    (p.2.2.1.tree.graftAtSlot p.2.2.2.val p.2.1.tree).indexPreOrder
 
 /-- Definitional characterization of `OrderedTree.planeBinaryTubingGraftRelabel`. -/
 theorem planeBinaryTubingGraftRelabel_def {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     planeBinaryTubingGraftRelabel p =
       preOrderRelabel
-        (p.2.2.1.tree.indexPreOrder.graftAtSlot p.2.2.2.1 (p.2.1.tree.indexFrom p.1.1))
-        (p.2.2.1.tree.graftAtSlot p.2.2.2.1 p.2.1.tree).indexPreOrder := by rfl
+        (p.2.2.1.tree.indexPreOrder.graftAtSlot p.2.2.2.val (p.2.1.tree.indexFrom p.1.val))
+        (p.2.2.1.tree.graftAtSlot p.2.2.2.val p.2.1.tree).indexPreOrder := by rfl
 
 /-- Left-subtree vertex embedding `ι₁ : ℕ → ℕ` sending vertices of `p.2.1.tree.indexPreOrder`
 into `(graftPlaneBinaryTubing p).tree.indexPreOrder`. -/
 noncomputable def planeBinaryTubingGraftLeftMap {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) : ℕ → ℕ :=
-  fun v ↦ planeBinaryTubingGraftRelabel p (v + p.1.1)
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) : ℕ → ℕ :=
+  fun v ↦ planeBinaryTubingGraftRelabel p (v + p.1.val)
 
 /-- Definitional characterization of `OrderedTree.planeBinaryTubingGraftLeftMap`. -/
 theorem planeBinaryTubingGraftLeftMap_def {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
-    planeBinaryTubingGraftLeftMap p = fun v ↦ planeBinaryTubingGraftRelabel p (v + p.1.1) := by rfl
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
+    planeBinaryTubingGraftLeftMap p =
+      fun v ↦ planeBinaryTubingGraftRelabel p (v + p.1.val) := by rfl
 
 /-- Right-subtree vertex embedding `ι₂ : ℕ → ℕ` sending vertices of `p.2.2.1.tree.indexPreOrder`
 into `(graftPlaneBinaryTubing p).tree.indexPreOrder`. -/
 noncomputable def planeBinaryTubingGraftRightMap {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) : ℕ → ℕ :=
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) : ℕ → ℕ :=
   planeBinaryTubingGraftRelabel p
 
 /-- Definitional characterization of `OrderedTree.planeBinaryTubingGraftRightMap`. -/
 theorem planeBinaryTubingGraftRightMap_def {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     planeBinaryTubingGraftRightMap p = planeBinaryTubingGraftRelabel p := by rfl
 
 private theorem graft_aux_disjoint {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
-    Disjoint (p.2.1.tree.indexFrom p.1.1).vertexFinset
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
+    Disjoint (p.2.1.tree.indexFrom p.1.val).vertexFinset
       p.2.2.1.tree.indexPreOrder.vertexFinset := by
   rw [Finset.disjoint_left]
   intro v hv₁ hv₂
-  have h1 : v ∈ Finset.Ico p.1.1 (p.1.1 + p.2.1.tree.nodeCount) := by
+  have h1 : v ∈ Finset.Ico p.1.val (p.1.val + p.2.1.tree.nodeCount) := by
     simpa [vertexFinset_indexFrom] using hv₁
   have h2 : v ∈ Finset.Ico 0 p.2.2.1.tree.nodeCount := by
     simpa [indexPreOrder_def, vertexFinset_indexFrom] using hv₂
   rw [Finset.mem_Ico] at h1 h2
-  have hnc₂ : p.2.2.1.tree.nodeCount = p.1.1 := p.2.2.1.nodeCount_tree
+  have hnc₂ : p.2.2.1.tree.nodeCount = p.1.val := p.2.2.1.nodeCount_tree
   omega
 
 private theorem graft_aux_relabel_map {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     let u₁ := p.2.1.tree
     let u₂ := p.2.2.1.tree
-    let u := u₂.graftAtSlot p.2.2.2.1 u₁
-    let t₁ := u₁.indexFrom p.1.1
+    let u := u₂.graftAtSlot p.2.2.2.val u₁
+    let t₁ := u₁.indexFrom p.1.val
     let t₂ := u₂.indexPreOrder
-    let ttilde := t₂.graftAtSlot p.2.2.2.1 t₁
+    let ttilde := t₂.graftAtSlot p.2.2.2.val t₁
     ttilde.map (planeBinaryTubingGraftRelabel p) = u.indexPreOrder ∧
       Set.InjOn (planeBinaryTubingGraftRelabel p) (ttilde.vertexFinset : Set ℕ) := by
   intro u₁ u₂ u t₁ t₂ ttilde
   have hdist : ttilde.IsDistinctLabels :=
-    isDistinctLabels_graftAtSlot_of_disjoint (u₁.isDistinctLabels_indexFrom p.1.1)
-      u₂.isDistinctLabels_indexPreOrder (graft_aux_disjoint p) p.2.2.2.1
+    isDistinctLabels_graftAtSlot_of_disjoint (u₁.isDistinctLabels_indexFrom p.1.val)
+      u₂.isDistinctLabels_indexPreOrder (graft_aux_disjoint p) p.2.2.2.val
   have hskel : ttilde.map (fun _ ↦ ()) = u.indexPreOrder.map (fun _ ↦ ()) := by
     rw [map_graftAtSlot, map_unit_indexFrom, map_unit_indexPreOrder, map_unit_indexPreOrder]
   have hmap : ttilde.map (planeBinaryTubingGraftRelabel p) = u.indexPreOrder :=
@@ -287,11 +296,11 @@ private theorem graft_aux_relabel_map {n : ℕ}
 /-- Construct a `PlaneBinaryTubing n` by contour grafting `x₁` into `x₂` at slot `pos` and
 transporting the combined binary tubing along `planeBinaryTubingGraftRelabel`. -/
 noncomputable def graftPlaneBinaryTubing {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     PlaneBinaryTubing n :=
-  let i := p.1.1
-  let hi := Finset.mem_Ico.mp p.1.2
+  let i := p.1.val
+  let hi := Finset.mem_Ico.mp p.1.property
   let x₁ := p.2.1
   let x₂ := p.2.2.1
   let pos := p.2.2.2
@@ -299,7 +308,7 @@ noncomputable def graftPlaneBinaryTubing {n : ℕ}
   let u₂ := x₂.tree
   have hu₁_nc : u₁.nodeCount = n - i := x₁.nodeCount_tree
   have hu₂_nc : u₂.nodeCount = i := x₂.nodeCount_tree
-  let u := u₂.graftAtSlot pos.1 u₁
+  let u := u₂.graftAtSlot pos.val u₁
   have hu_mem : u ∈ planeTreesOfSize n := by
     rw [mem_planeTreesOfSize_iff, nodeCount_graftAtSlot, hu₂_nc, hu₁_nc]
     omega
@@ -312,10 +321,10 @@ noncomputable def graftPlaneBinaryTubing {n : ℕ}
     rw [← ht₁_eq]
     exact isBinaryTubing_mapTubing hadd_inj x₁.tubing.isBinaryTubing
   have hdisj : Disjoint t₁.vertexFinset t₂.vertexFinset := graft_aux_disjoint p
-  have hp₁ : 1 ≤ pos.1 := (Finset.mem_Icc.mp pos.2).1
-  have hp₂ : pos.1 ≤ t₂.slotCount := by
+  have hp₁ : 1 ≤ pos.val := (Finset.mem_Icc.mp pos.property).1
+  have hp₂ : pos.val ≤ t₂.slotCount := by
     rw [slotCount_indexPreOrder, slotCount_def, hu₂_nc]
-    exact (Finset.mem_Icc.mp pos.2).2
+    exact (Finset.mem_Icc.mp pos.property).2
   have hg := isBinaryTubing_graftAtSlot (u₁.isDistinctLabels_indexFrom i)
     u₂.isDistinctLabels_indexPreOrder hdisj hτ₁ x₂.tubing.isBinaryTubing hp₁ hp₂
   let τtilde := graftTubing t₂ t₁ x₂.tubing.tubes (mapTubing (· + i) x₁.tubing.tubes)
@@ -329,16 +338,16 @@ noncomputable def graftPlaneBinaryTubing {n : ℕ}
 /-- Underlying tree of `graftPlaneBinaryTubing p`. -/
 @[simp, grind =]
 theorem graftPlaneBinaryTubing_tree {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
-    (graftPlaneBinaryTubing p).tree = p.2.2.1.tree.graftAtSlot p.2.2.2.1 p.2.1.tree := by
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
+    (graftPlaneBinaryTubing p).tree = p.2.2.1.tree.graftAtSlot p.2.2.2.val p.2.1.tree := by
   rfl
 
 /-- Inverse contour subtree extraction on `PlaneBinaryTubing n` for `n ≥ 2`. -/
 noncomputable def unGraftPlaneBinaryTubing {n : ℕ} (hn : 2 ≤ n)
     (x : PlaneBinaryTubing n) :
-    (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1) :=
+    (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1) :=
   let u := x.tree
   let t := u.indexPreOrder
   have hu_nc : u.nodeCount = n := x.nodeCount_tree
@@ -523,8 +532,8 @@ private theorem graft_unGraftPlaneBinaryTubing {n : ℕ} (hn : 2 ≤ n) (x : Pla
   rw [hfinal, mapTubing_id]
 
 private theorem unGraft_graftPlaneBinaryTubing {n : ℕ} (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     unGraftPlaneBinaryTubing hn (graftPlaneBinaryTubing p) = p := by
   rcases p with ⟨⟨i, hi⟩, x₁, x₂, ⟨pos, hpos⟩⟩
   set u₁ := x₁.tree
@@ -672,10 +681,10 @@ private theorem unGraft_graftPlaneBinaryTubing {n : ℕ} (hn : 2 ≤ n)
         (a₂ : PlaneBinaryTubing (n - k₂) × PlaneBinaryTubing k₂ × Finset.Icc 1 (2 * k₂ - 1)),
         a₁.1.tree = a₂.1.tree → a₁.1.tubing.tubes = a₂.1.tubing.tubes →
         a₁.2.1.tree = a₂.2.1.tree → a₁.2.1.tubing.tubes = a₂.2.1.tubing.tubes →
-        a₁.2.2.1 = a₂.2.2.1 →
+        a₁.2.2.val = a₂.2.2.val →
         (⟨⟨k₁, hk₁⟩, a₁⟩ :
-          (j : Finset.Ico 1 n) × PlaneBinaryTubing (n - j.1) ×
-            PlaneBinaryTubing j.1 × Finset.Icc 1 (2 * j.1 - 1)) =
+          (j : Finset.Ico 1 n) × PlaneBinaryTubing (n - j.val) ×
+            PlaneBinaryTubing j.val × Finset.Icc 1 (2 * j.val - 1)) =
           ⟨⟨k₂, hk₂⟩, a₂⟩ := by
     intro k₁ k₂ hk₁ hk₂ hk
     subst hk
@@ -711,13 +720,13 @@ private theorem unGraft_graftPlaneBinaryTubing {n : ℕ} (hn : 2 ≤ n)
     rw [mapTubing_comp]
     exact (mapTubing_congr hcomp₂ hsub₂).trans (mapTubing_id _)
 
-/-- **Canonical grafting equivalence (`\label{thm:plane-binary-tubing-grafting-ode}` part 1)**:
+/-- **Canonical grafting equivalence ( part 1)**:
 for every `n ≥ 2`, contour grafting induces a canonical bijection between
-`Σ i : Finset.Ico 1 n, PlaneBinaryTubing (n - i) × PlaneBinaryTubing i × Finset.Icc 1 (2 * i - 1)`
+`Σ i: Finset.Ico 1 n, PlaneBinaryTubing (n - i) × PlaneBinaryTubing i × Finset.Icc 1 (2 * i - 1)`
 and `PlaneBinaryTubing n`. -/
 noncomputable def planeBinaryTubingGraftEquiv (n : ℕ) (hn : 2 ≤ n) :
-    ((i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) ≃ PlaneBinaryTubing n where
+    ((i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) ≃ PlaneBinaryTubing n where
   toFun := graftPlaneBinaryTubing
   invFun := unGraftPlaneBinaryTubing hn
   left_inv := unGraft_graftPlaneBinaryTubing hn
@@ -725,8 +734,8 @@ noncomputable def planeBinaryTubingGraftEquiv (n : ℕ) (hn : 2 ≤ n) :
 
 /-- Definitional evaluation of `planeBinaryTubingGraftEquiv` via `graftPlaneBinaryTubing`. -/
 theorem planeBinaryTubingGraftEquiv_apply (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     planeBinaryTubingGraftEquiv n hn p = graftPlaneBinaryTubing p := by rfl
 
 /-- Definitional evaluation of `(planeBinaryTubingGraftEquiv n hn).symm` via
@@ -737,46 +746,47 @@ theorem planeBinaryTubingGraftEquiv_symm_apply (n : ℕ) (hn : 2 ≤ n) (x : Pla
 /-- Underlying unlabeled tree of `planeBinaryTubingGraftEquiv n hn p`. -/
 @[simp, grind =]
 theorem planeBinaryTubingGraftEquiv_tree (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
-    (planeBinaryTubingGraftEquiv n hn p).tree = p.2.2.1.tree.graftAtSlot p.2.2.2.1 p.2.1.tree := by
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
+    (planeBinaryTubingGraftEquiv n hn p).tree =
+      p.2.2.1.tree.graftAtSlot p.2.2.2.val p.2.1.tree := by
   rw [planeBinaryTubingGraftEquiv_apply, graftPlaneBinaryTubing_tree]
 
 /-- `planeBinaryTubingGraftLeftMap p` is injective on `p.2.1.tree.indexPreOrder.vertexFinset`. -/
 theorem planeBinaryTubingGraft_injOn_left {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     Set.InjOn (planeBinaryTubingGraftLeftMap p)
       (p.2.1.tree.indexPreOrder.vertexFinset : Set ℕ) := by
   have hrel := graft_aux_relabel_map p
-  have hsub₁ : (p.2.1.tree.indexFrom p.1.1).vertexFinset ⊆
-      (p.2.2.1.tree.indexPreOrder.graftAtSlot p.2.2.2.1
-        (p.2.1.tree.indexFrom p.1.1)).vertexFinset := by
+  have hsub₁ : (p.2.1.tree.indexFrom p.1.val).vertexFinset ⊆
+      (p.2.2.1.tree.indexPreOrder.graftAtSlot p.2.2.2.val
+        (p.2.1.tree.indexFrom p.1.val)).vertexFinset := by
     rw [vertexFinset_graftAtSlot]
     exact Finset.subset_union_left
   have hinj₁ : Set.InjOn (planeBinaryTubingGraftRelabel p)
-      ((p.2.1.tree.indexFrom p.1.1).vertexFinset : Set ℕ) :=
+      ((p.2.1.tree.indexFrom p.1.val).vertexFinset : Set ℕ) :=
     hrel.2.mono hsub₁
   intro a ha b hb hEq
-  have ha' : a + p.1.1 ∈ (p.2.1.tree.indexFrom p.1.1).vertexFinset := by
-    rw [← indexPreOrder_map_add p.2.1.tree p.1.1, vertexFinset_map]
+  have ha' : a + p.1.val ∈ (p.2.1.tree.indexFrom p.1.val).vertexFinset := by
+    rw [← indexPreOrder_map_add p.2.1.tree p.1.val, vertexFinset_map]
     exact Finset.mem_image_of_mem _ ha
-  have hb' : b + p.1.1 ∈ (p.2.1.tree.indexFrom p.1.1).vertexFinset := by
-    rw [← indexPreOrder_map_add p.2.1.tree p.1.1, vertexFinset_map]
+  have hb' : b + p.1.val ∈ (p.2.1.tree.indexFrom p.1.val).vertexFinset := by
+    rw [← indexPreOrder_map_add p.2.1.tree p.1.val, vertexFinset_map]
     exact Finset.mem_image_of_mem _ hb
   exact Nat.add_right_cancel (hinj₁ ha' hb' hEq)
 
 /-- `planeBinaryTubingGraftRightMap p` is injective on `p.2.2.1.tree.indexPreOrder.vertexFinset`.
 -/
 theorem planeBinaryTubingGraft_injOn_right {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     Set.InjOn (planeBinaryTubingGraftRightMap p)
       (p.2.2.1.tree.indexPreOrder.vertexFinset : Set ℕ) := by
   have hrel := graft_aux_relabel_map p
   have hsub₂ : p.2.2.1.tree.indexPreOrder.vertexFinset ⊆
-      (p.2.2.1.tree.indexPreOrder.graftAtSlot p.2.2.2.1
-        (p.2.1.tree.indexFrom p.1.1)).vertexFinset := by
+      (p.2.2.1.tree.indexPreOrder.graftAtSlot p.2.2.2.val
+        (p.2.1.tree.indexFrom p.1.val)).vertexFinset := by
     rw [vertexFinset_graftAtSlot]
     exact Finset.subset_union_right
   exact hrel.2.mono hsub₂
@@ -784,19 +794,19 @@ theorem planeBinaryTubingGraft_injOn_right {n : ℕ}
 /-- `planeBinaryTubingGraftRightMap p` fixes the root label `0`. -/
 @[simp, grind =]
 theorem planeBinaryTubingGraftRightMap_zero {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     planeBinaryTubingGraftRightMap p 0 = 0 := by
   rw [planeBinaryTubingGraftRightMap_def, planeBinaryTubingGraftRelabel_def]
-  have hroot : (p.2.2.1.tree.indexPreOrder.graftAtSlot p.2.2.2.1
-      (p.2.1.tree.indexFrom p.1.1)).label = 0 := by
+  have hroot : (p.2.2.1.tree.indexPreOrder.graftAtSlot p.2.2.2.val
+      (p.2.1.tree.indexFrom p.1.val)).label = 0 := by
     rw [label_graftAtSlot, label_indexPreOrder]
   conv_lhs => rw [← hroot]
   rw [preOrderRelabel_label, label_indexPreOrder]
 
 private theorem graft_mapped_subtrees_spec {n : ℕ}
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     let ι₁ := planeBinaryTubingGraftLeftMap p
     let ι₂ := planeBinaryTubingGraftRightMap p
     let s₁ := p.2.1.tree.indexPreOrder.map ι₁
@@ -805,7 +815,7 @@ private theorem graft_mapped_subtrees_spec {n : ℕ}
     let στ₂ := mapTubing ι₂ p.2.2.1.tubing.tubes
     s₁.IsDistinctLabels ∧ s₂.IsDistinctLabels ∧ Disjoint s₁.vertexFinset s₂.vertexFinset ∧
       s₁.IsBinaryTubing στ₁ ∧ s₂.IsBinaryTubing στ₂ ∧
-      s₂.graftAtSlot p.2.2.2.1 s₁ = (graftPlaneBinaryTubing p).tree.indexPreOrder ∧
+      s₂.graftAtSlot p.2.2.2.val s₁ = (graftPlaneBinaryTubing p).tree.indexPreOrder ∧
       graftTubing s₂ s₁ στ₂ στ₁ = (graftPlaneBinaryTubing p).tubing.tubes := by
   intro ι₁ ι₂ s₁ s₂ στ₁ στ₂
   have hrel := graft_aux_relabel_map p
@@ -820,10 +830,10 @@ private theorem graft_mapped_subtrees_spec {n : ℕ}
     intro y hy₁ hy₂
     obtain ⟨v₁, hv₁, rfl⟩ := Finset.mem_image.mp hy₁
     obtain ⟨v₂, hv₂, hEq⟩ := Finset.mem_image.mp hy₂
-    have hv₁' : v₁ + p.1.1 ∈ (p.2.1.tree.indexFrom p.1.1).vertexFinset := by
-      rw [← indexPreOrder_map_add p.2.1.tree p.1.1, vertexFinset_map]
+    have hv₁' : v₁ + p.1.val ∈ (p.2.1.tree.indexFrom p.1.val).vertexFinset := by
+      rw [← indexPreOrder_map_add p.2.1.tree p.1.val, vertexFinset_map]
       exact Finset.mem_image_of_mem _ hv₁
-    have hEq_v : v₂ = v₁ + p.1.1 := hrel.2
+    have hEq_v : v₂ = v₁ + p.1.val := hrel.2
       (by rw [vertexFinset_graftAtSlot]; exact Finset.mem_union_right _ hv₂)
       (by rw [vertexFinset_graftAtSlot]; exact Finset.mem_union_left _ hv₁') hEq
     exact Finset.disjoint_left.mp (graft_aux_disjoint p) hv₁' (hEq_v ▸ hv₂)
@@ -831,11 +841,12 @@ private theorem graft_mapped_subtrees_spec {n : ℕ}
     isBinaryTubing_mapTubing hinj₁ p.2.1.tubing.isBinaryTubing
   have hs₂_bin : s₂.IsBinaryTubing στ₂ :=
     isBinaryTubing_mapTubing hinj₂ p.2.2.1.tubing.isBinaryTubing
-  have hs₁_eq : s₁ = (p.2.1.tree.indexFrom p.1.1).map (planeBinaryTubingGraftRelabel p) := by
+  have hs₁_eq : s₁ = (p.2.1.tree.indexFrom p.1.val).map (planeBinaryTubingGraftRelabel p) := by
     dsimp only [s₁, ι₁]
-    rw [← indexPreOrder_map_add p.2.1.tree p.1.1, map_comp]
+    rw [← indexPreOrder_map_add p.2.1.tree p.1.val, map_comp]
     rfl
-  have hs_graft : s₂.graftAtSlot p.2.2.2.1 s₁ = (graftPlaneBinaryTubing p).tree.indexPreOrder := by
+  have hs_graft :
+      s₂.graftAtSlot p.2.2.2.val s₁ = (graftPlaneBinaryTubing p).tree.indexPreOrder := by
     rw [graftPlaneBinaryTubing_tree, hs₁_eq]
     dsimp only [s₂, ι₂, planeBinaryTubingGraftRightMap]
     rw [← map_graftAtSlot]
@@ -843,13 +854,13 @@ private theorem graft_mapped_subtrees_spec {n : ℕ}
   have hs_tubing : graftTubing s₂ s₁ στ₂ στ₁ = (graftPlaneBinaryTubing p).tubing.tubes := by
     dsimp only [graftPlaneBinaryTubing]
     have hV₁ : s₁.vertexFinset =
-        (p.2.1.tree.indexFrom p.1.1).vertexFinset.image (planeBinaryTubingGraftRelabel p) := by
+        (p.2.1.tree.indexFrom p.1.val).vertexFinset.image (planeBinaryTubingGraftRelabel p) := by
       rw [hs₁_eq, vertexFinset_map]
     have hV₂ : s₂.vertexFinset =
         p.2.2.1.tree.indexPreOrder.vertexFinset.image (planeBinaryTubingGraftRelabel p) := by
       rw [vertexFinset_map]; rfl
     have hτ₁_eq : στ₁ = mapTubing (planeBinaryTubingGraftRelabel p)
-        (mapTubing (· + p.1.1) p.2.1.tubing.tubes) := by
+        (mapTubing (· + p.1.val) p.2.1.tubing.tubes) := by
       dsimp only [στ₁, ι₁]
       rw [mapTubing_comp]
       rfl
@@ -858,7 +869,8 @@ private theorem graft_mapped_subtrees_spec {n : ℕ}
     simp only [mem_graftTubing_iff, mem_mapTubing_iff, hV₁, hV₂, hτ₁_eq]
     constructor
     · rintro (rfl | ⟨B, hB, rfl⟩ | ⟨B, hB, rfl⟩)
-      · refine ⟨(p.2.1.tree.indexFrom p.1.1).vertexFinset ∪ p.2.2.1.tree.indexPreOrder.vertexFinset,
+      · refine ⟨(p.2.1.tree.indexFrom p.1.val).vertexFinset ∪
+            p.2.2.1.tree.indexPreOrder.vertexFinset,
           Or.inl rfl, ?_⟩
         rw [Finset.image_union]
       · exact ⟨B, Or.inr (Or.inl hB), rfl⟩
@@ -873,8 +885,8 @@ private theorem graft_mapped_subtrees_spec {n : ℕ}
 /-- Partition of `(planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.vertexFinset` into the
 disjoint images under `planeBinaryTubingGraftLeftMap p` and `planeBinaryTubingGraftRightMap p`. -/
 theorem planeBinaryTubingGraftEquiv_vertexFinset_partition (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     Disjoint (p.2.1.tree.indexPreOrder.vertexFinset.image (planeBinaryTubingGraftLeftMap p))
         (p.2.2.1.tree.indexPreOrder.vertexFinset.image (planeBinaryTubingGraftRightMap p)) ∧
       (planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.vertexFinset =
@@ -888,8 +900,8 @@ theorem planeBinaryTubingGraftEquiv_vertexFinset_partition (n : ℕ) (hn : 2 ≤
 
 /-- Explicit `graftTubing` formula for the tube family of `planeBinaryTubingGraftEquiv n hn p`. -/
 theorem planeBinaryTubingGraftEquiv_tubing_tubes (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     (planeBinaryTubingGraftEquiv n hn p).tubing.tubes =
       graftTubing
         (p.2.2.1.tree.indexPreOrder.map (planeBinaryTubingGraftRightMap p))
@@ -900,8 +912,8 @@ theorem planeBinaryTubingGraftEquiv_tubing_tubes (n : ℕ) (hn : 2 ≤ n)
 
 /-- `planeBinaryTubingGraftLeftMap p` transports `tubeRoot` for every left tube `C`. -/
 theorem planeBinaryTubingGraftEquiv_tubeRoot_left (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1))
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1))
     {C : Finset ℕ} (hC : p.2.1.tree.indexPreOrder.IsTube C) :
     (planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.tubeRoot
         (C.image (planeBinaryTubingGraftLeftMap p)) =
@@ -923,7 +935,7 @@ theorem planeBinaryTubingGraftEquiv_tubeRoot_left (n : ℕ) (hn : 2 ≤ n)
       hC_map.subset_vertexFinset
     refine ⟨hC_map.nonempty, hsub_left.trans Finset.subset_union_left, ?_⟩
     have hind : ((p.2.2.1.tree.indexPreOrder.map (planeBinaryTubingGraftRightMap p)).graftAtSlot
-        p.2.2.2.1 (p.2.1.tree.indexPreOrder.map
+        p.2.2.2.val (p.2.1.tree.indexPreOrder.map
         (planeBinaryTubingGraftLeftMap p))).inducedEdgeFinset
           (C.image (planeBinaryTubingGraftLeftMap p)) =
         (p.2.1.tree.indexPreOrder.map (planeBinaryTubingGraftLeftMap p)).inducedEdgeFinset
@@ -935,7 +947,7 @@ theorem planeBinaryTubingGraftEquiv_tubeRoot_left (n : ℕ) (hn : 2 ≤ n)
       rcases h with ⟨rfl, rfl⟩ | h₁ | h₂
       · exact absurd (hsub_left hb) (Finset.disjoint_right.mp hdisj
           (mem_vertexFinset_iff.mpr ((p.2.2.1.tree.indexPreOrder.map
-            (planeBinaryTubingGraftRightMap p)).parentAtSlot_mem_preOrderLabels p.2.2.2.1)))
+            (planeBinaryTubingGraftRightMap p)).parentAtSlot_mem_preOrderLabels p.2.2.2.val)))
       · exact h₁
       · exact absurd (hsub_left ha)
           (Finset.disjoint_right.mp hdisj (fst_mem_vertexFinset_of_mem_edgeFinset h₂))
@@ -953,7 +965,7 @@ theorem planeBinaryTubingGraftEquiv_tubeRoot_left (n : ℕ) (hn : 2 ≤ n)
   rcases he with hEq | h₁ | h₂
   · exact Finset.disjoint_left.mp hdisj (hC_map.subset_vertexFinset (Finset.mem_image_of_mem _ hr))
       ((Prod.mk.inj hEq).2 ▸ mem_vertexFinset_iff.mpr ((p.2.2.1.tree.indexPreOrder.map
-        (planeBinaryTubingGraftRightMap p)).parentAtSlot_mem_preOrderLabels p.2.2.2.1))
+        (planeBinaryTubingGraftRightMap p)).parentAtSlot_mem_preOrderLabels p.2.2.2.val))
   · rw [edgeFinset_map, Finset.mem_image] at h₁
     obtain ⟨⟨a, b⟩, hab, hpair⟩ := h₁
     simp only [Prod.map_apply, Prod.mk.injEq] at hpair
@@ -971,8 +983,8 @@ theorem planeBinaryTubingGraftEquiv_tubeRoot_left (n : ℕ) (hn : 2 ≤ n)
 /-- `planeBinaryTubingGraftEquiv n hn p` preserves `rootMultiplicity` on the left subtree `p.2.1`.
 -/
 theorem planeBinaryTubingGraftEquiv_rootMultiplicity_left (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1))
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1))
     {v : ℕ} (hv : v ∈ p.2.1.tree.indexPreOrder.vertexFinset) :
     (planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.rootMultiplicity
         (planeBinaryTubingGraftEquiv n hn p).tubing.tubes (planeBinaryTubingGraftLeftMap p v) =
@@ -986,15 +998,15 @@ theorem planeBinaryTubingGraftEquiv_rootMultiplicity_left (n : ℕ) (hn : 2 ≤ 
     exact Finset.mem_image_of_mem _ hv
   rw [planeBinaryTubingGraftEquiv_apply, ← hs_tubing, ← hs_graft,
     rootMultiplicity_graftTubing_of_mem_left hs₁_dist hs₂_dist hs_disj hs₁_bin hs₂_bin
-      p.2.2.2.1 hv₁,
+      p.2.2.2.val hv₁,
     rootMultiplicity_map_image p.2.1.tree.isDistinctLabels_indexPreOrder hinj₁
       p.2.1.tubing.isBinaryTubing hv]
 
 /-- `planeBinaryTubingGraftEquiv n hn p` preserves `rootMultiplicity` on non-root vertices of the
 right subtree `p.2.2.1` and increases the root multiplicity at `0` by `1`. -/
 theorem planeBinaryTubingGraftEquiv_rootMultiplicity_right (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1))
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1))
     {v : ℕ} (hv : v ∈ p.2.2.1.tree.indexPreOrder.vertexFinset) :
     (planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.rootMultiplicity
         (planeBinaryTubingGraftEquiv n hn p).tubing.tubes (planeBinaryTubingGraftRightMap p v) =
@@ -1014,7 +1026,7 @@ theorem planeBinaryTubingGraftEquiv_rootMultiplicity_right (n : ℕ) (hn : 2 ≤
   · subst hv0
     simp only [↓reduceIte]
     rw [planeBinaryTubingGraftEquiv_apply, ← hs_tubing, ← hs_graft, ← hlab,
-      rootMultiplicity_graftTubing_label hs₁_dist hs₂_dist hs_disj hs₁_bin hs₂_bin p.2.2.2.1,
+      rootMultiplicity_graftTubing_label hs₁_dist hs₂_dist hs_disj hs₁_bin hs₂_bin p.2.2.2.val,
       hlab, rootMultiplicity_map_image p.2.2.1.tree.isDistinctLabels_indexPreOrder hinj₂
         p.2.2.1.tubing.isBinaryTubing hv]
   · simp only [hv0, ↓reduceIte, Nat.add_zero]
@@ -1027,14 +1039,14 @@ theorem planeBinaryTubingGraftEquiv_rootMultiplicity_right (n : ℕ) (hn : 2 ≤
       exact fun hEq ↦ hv0 (hinj₂ hv h0_mem hEq)
     rw [planeBinaryTubingGraftEquiv_apply, ← hs_tubing, ← hs_graft,
       rootMultiplicity_graftTubing_of_mem_right_ne_label hs₁_dist hs₂_dist hs_disj hs₁_bin
-        hs₂_bin p.2.2.2.1 hv₂ hne,
+        hs₂_bin p.2.2.2.val hv₂ hne,
       rootMultiplicity_map_image p.2.2.1.tree.isDistinctLabels_indexPreOrder hinj₂
         p.2.2.1.tubing.isBinaryTubing hv]
 
 /-- Root fiber of `planeBinaryTubingGraftEquiv n hn p` at `planeBinaryTubingGraftLeftMap p v`. -/
 theorem planeBinaryTubingGraftEquiv_rootFiber_left (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1))
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1))
     {v : ℕ} (hv : v ∈ p.2.1.tree.indexPreOrder.vertexFinset) :
     (planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.rootFiber
         (planeBinaryTubingGraftEquiv n hn p).tubing.tubes (planeBinaryTubingGraftLeftMap p v) =
@@ -1048,15 +1060,15 @@ theorem planeBinaryTubingGraftEquiv_rootFiber_left (n : ℕ) (hn : 2 ≤ n)
     rw [vertexFinset_map]
     exact Finset.mem_image_of_mem _ hv
   rw [planeBinaryTubingGraftEquiv_apply, ← hs_tubing, ← hs_graft,
-    rootFiber_graftTubing_of_mem_left hs₁_dist hs₂_dist hs_disj hs₁_bin hs₂_bin p.2.2.2.1 hv₁,
+    rootFiber_graftTubing_of_mem_left hs₁_dist hs₂_dist hs_disj hs₁_bin hs₂_bin p.2.2.2.val hv₁,
     rootFiber_map_image p.2.1.tree.isDistinctLabels_indexPreOrder hinj₁
       p.2.1.tubing.isBinaryTubing hv, mapTubing_def]
 
 /-- Root fiber of `planeBinaryTubingGraftEquiv n hn p` at `planeBinaryTubingGraftRightMap p v`
 for `v ≠ 0`. -/
 theorem planeBinaryTubingGraftEquiv_rootFiber_right_ne_zero (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1))
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1))
     {v : ℕ} (hv : v ∈ p.2.2.1.tree.indexPreOrder.vertexFinset) (hv0 : v ≠ 0) :
     (planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.rootFiber
         (planeBinaryTubingGraftEquiv n hn p).tubing.tubes (planeBinaryTubingGraftRightMap p v) =
@@ -1078,14 +1090,14 @@ theorem planeBinaryTubingGraftEquiv_rootFiber_right_ne_zero (n : ℕ) (hn : 2 �
     exact fun hEq ↦ hv0 (hinj₂ hv h0_mem hEq)
   rw [planeBinaryTubingGraftEquiv_apply, ← hs_tubing, ← hs_graft,
     rootFiber_graftTubing_of_mem_right_ne_label hs₁_dist hs₂_dist hs_disj hs₁_bin hs₂_bin
-      p.2.2.2.1 hv₂ hne,
+      p.2.2.2.val hv₂ hne,
     rootFiber_map_image p.2.2.1.tree.isDistinctLabels_indexPreOrder hinj₂
       p.2.2.1.tubing.isBinaryTubing hv, mapTubing_def]
 
 /-- Root fiber of `planeBinaryTubingGraftEquiv n hn p` at the root `0`. -/
 theorem planeBinaryTubingGraftEquiv_rootFiber_zero (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     (planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.rootFiber
         (planeBinaryTubingGraftEquiv n hn p).tubing.tubes 0 =
       insert (planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.vertexFinset
@@ -1103,15 +1115,15 @@ theorem planeBinaryTubingGraftEquiv_rootFiber_zero (n : ℕ) (hn : 2 ≤ n)
     p.2.2.1.tubing.isBinaryTubing h0_mem
   rw [planeBinaryTubingGraftRightMap_zero] at hrf
   rw [planeBinaryTubingGraftEquiv_apply, ← hs_tubing, ← hs_graft, ← hlab,
-    rootFiber_graftTubing_label hs₁_dist hs₂_dist hs_disj hs₁_bin hs₂_bin p.2.2.2.1,
+    rootFiber_graftTubing_label hs₁_dist hs₂_dist hs_disj hs₁_bin hs₂_bin p.2.2.2.val,
     vertexFinset_graftAtSlot, hlab, hrf, mapTubing_def]
 
 /-- Exact upper-tubes decomposition of `planeBinaryTubingGraftEquiv n hn p`:
 the upper tubes are the union of the mapped upper tubes of `p.2.1` and `p.2.2.1` together with
 the embedded right-subtree vertex set `p.2.2.1.tree.indexPreOrder.vertexFinset.image ι₂`. -/
 theorem planeBinaryTubingGraftEquiv_upperTubes (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     (planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.upperTubes
         (planeBinaryTubingGraftEquiv n hn p).tubing.tubes =
       insert (p.2.2.1.tree.indexPreOrder.vertexFinset.image (planeBinaryTubingGraftRightMap p))
@@ -1124,7 +1136,7 @@ theorem planeBinaryTubingGraftEquiv_upperTubes (n : ℕ) (hn : 2 ≤ n)
   have hinj₁ := planeBinaryTubingGraft_injOn_left p
   have hinj₂ := planeBinaryTubingGraft_injOn_right p
   rw [planeBinaryTubingGraftEquiv_apply, ← hs_tubing, ← hs_graft,
-    upperTubes_graftTubing hs₁_dist hs₂_dist hs_disj hs₁_bin hs₂_bin p.2.2.2.1,
+    upperTubes_graftTubing hs₁_dist hs₂_dist hs_disj hs₁_bin hs₂_bin p.2.2.2.val,
     vertexFinset_map,
     upperTubes_map_image p.2.1.tree.isDistinctLabels_indexPreOrder hinj₁
       p.2.1.tubing.isBinaryTubing,
@@ -1134,8 +1146,8 @@ theorem planeBinaryTubingGraftEquiv_upperTubes (n : ℕ) (hn : 2 ≤ n)
 /-- Every member of the mapped right root fiber at `0` is contained in the embedded right-subtree
 vertex set `p.2.2.1.tree.indexPreOrder.vertexFinset.image ι₂`. -/
 theorem planeBinaryTubingGraftEquiv_subset_right_of_mem_rootFiber_zero (n : ℕ) (_hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1))
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1))
     {C : Finset ℕ}
     (hC : C ∈ mapTubing (planeBinaryTubingGraftRightMap p)
       (p.2.2.1.tree.indexPreOrder.rootFiber p.2.2.1.tubing.tubes 0)) :
@@ -1148,8 +1160,8 @@ theorem planeBinaryTubingGraftEquiv_subset_right_of_mem_rootFiber_zero (n : ℕ)
 right-subtree vertex set `p.2.2.1.tree.indexPreOrder.vertexFinset.image ι₂`. -/
 theorem planeBinaryTubingGraftEquiv_ssubset_right_of_mem_upperTubes_rootFiber_zero (n : ℕ)
     (_hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1))
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1))
     {C : Finset ℕ}
     (hC : C ∈ mapTubing (planeBinaryTubingGraftRightMap p)
       (p.2.2.1.tree.indexPreOrder.rootFiber p.2.2.1.tubing.tubes 0 ∩
@@ -1181,8 +1193,8 @@ theorem planeBinaryTubingGraftEquiv_ssubset_right_of_mem_upperTubes_rootFiber_ze
 /-- The embedded right-subtree vertex set `p.2.2.1.tree.indexPreOrder.vertexFinset.image ι₂` is a
 proper subset of `(planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.vertexFinset`. -/
 theorem planeBinaryTubingGraftEquiv_right_vertexFinset_ssubset (n : ℕ) (hn : 2 ≤ n)
-    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.1) ×
-      PlaneBinaryTubing i.1 × Finset.Icc 1 (2 * i.1 - 1)) :
+    (p : (i : Finset.Ico 1 n) × PlaneBinaryTubing (n - i.val) ×
+      PlaneBinaryTubing i.val × Finset.Icc 1 (2 * i.val - 1)) :
     p.2.2.1.tree.indexPreOrder.vertexFinset.image (planeBinaryTubingGraftRightMap p) ⊂
       (planeBinaryTubingGraftEquiv n hn p).tree.indexPreOrder.vertexFinset := by
   obtain ⟨hdisj, hpart⟩ := planeBinaryTubingGraftEquiv_vertexFinset_partition n hn p
@@ -1204,7 +1216,7 @@ end GraftingEquivalence
 
 section RecurrenceAndODE
 
-/-- **Quadratic grafting recurrence (`\label{thm:plane-binary-tubing-grafting-ode}` part 2)**:
+/-- **Quadratic grafting recurrence ( part 2)**:
 for every `n ≥ 2`, `binaryTubingCount n` equals
 `∑ i ∈ Finset.Ico 1 n, binaryTubingCount (n - i) * (2 * i - 1) * binaryTubingCount i`. -/
 theorem binaryTubingCount_recurrence {n : ℕ} (hn : 2 ≤ n) :
@@ -1343,7 +1355,7 @@ private theorem coeff_ode_rhs {F : PowerSeries ℤ} (hc : PowerSeries.constantCo
       ring
 
 /-- **Differential equation for `binaryTubingSeries`
-(`\label{thm:plane-binary-tubing-grafting-ode}` part 2)**:
+( part 2)**:
 `binaryTubingSeries` satisfies
 `T(x) = x + T(x) * (2 * x * ∂_x T(x) - T(x))`. -/
 theorem binaryTubingSeries_eq_ode :
@@ -1365,8 +1377,8 @@ theorem binaryTubingSeries_eq_ode :
     have hsub : ((2 * i - 1 : ℕ) : ℤ) = 2 * (i : ℤ) - 1 := by omega
     rw [hsub]
 
-/-- **Uniqueness of the ODE solution (`\label{thm:plane-binary-tubing-grafting-ode}` part 2)**:
-any formal power series `F : PowerSeries ℤ` with zero constant term solving
+/-- **Uniqueness of the ODE solution ( part 2)**:
+any formal power series `F: PowerSeries ℤ` with zero constant term solving
 `F = X + F * (2 * (X * ∂_x F) - F)` equals `binaryTubingSeries`. -/
 theorem eq_binaryTubingSeries_of_ode {F : PowerSeries ℤ}
     (hc : PowerSeries.constantCoeff F = 0)
@@ -1395,7 +1407,7 @@ theorem eq_binaryTubingSeries_of_ode {F : PowerSeries ℤ}
       push_cast
       rw [hsub]
 
-/-- **Existence and uniqueness (`\label{thm:plane-binary-tubing-grafting-ode}` part 2)**:
+/-- **Existence and uniqueness ( part 2)**:
 `binaryTubingSeries` is the unique formal power series over `ℤ` without constant term satisfying
 `T(x) = x + T(x) * (2 * x * ∂_x T(x) - T(x))`. -/
 theorem existsUnique_binaryTubingSeries_ode :

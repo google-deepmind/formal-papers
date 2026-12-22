@@ -12,10 +12,13 @@ public import TauCeti.MeasureTheory.Function.Campanato
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Decay
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -42,6 +45,11 @@ All declarations are in the `PDE` namespace:
 * `exists_nonconstant_isPerturbedDirichletMinimizer_unitBall`: explicit non-constant affine
   minimizer witness $u(x) = \frac{1}{2} x_{i_0}$ with zero potential energy in every dimension
   $d \ge 1$.
+
+## References
+
+* Kunyi (Mark) Ma, *A Short Proof of Optimal Regularity for minimizers of the Alt-Phillips
+  Problem*, arXiv:2607.08685 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,8 +81,8 @@ private lemma memLp_value_ball_one {d : ℕ} (u : W1p volume (unitBallOpens (Euc
   simpa only [coe_unitBallOpens] using Lp.memLp (W1p.value u)
 
 private lemma w1p_value_sub {d : ℕ} (a b : W1p volume (unitBallOpens (Euc d)) 2) :
-    W1p.value (a - b) = W1p.value a - W1p.value b := by
-  rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply]
+    W1p.value (a - b) = W1p.value a - W1p.value b :=
+  map_sub _ a b
 
 private lemma ae_restrict_ball_of_unitBallOpens {d : ℕ} {α : Type*} {f g : Euc d → α}
     (h : f =ᵐ[volume.restrict (unitBallOpens (Euc d))] g) :
@@ -170,7 +178,7 @@ private lemma norm_gradient_sub_sq_le_of_harmonic_replacement (n : ℕ)
   have hinner0 := inner_gradient_harmonic_sub_eq_zero n hwh hh_harm
   have hpyth : ‖W1p.gradient w‖ ^ 2 = ‖W1p.gradient h‖ ^ 2 + ‖W1p.gradient (w - h)‖ ^ 2 := by
     have hw_split : W1p.gradient w = W1p.gradient h + W1p.gradient (w - h) :=
-      eq_add_of_sub_eq' (W1p.gradient_sub w h).symm
+      eq_add_of_sub_eq' (map_sub _ w h).symm
     rw [hw_split, norm_add_sq_real, hinner0]; ring
   have hhw : h - w ∈ w1p0Submodule volume (unitBallOpens (Euc (n + 1))) 2 := by
     rw [← neg_sub]
@@ -259,9 +267,14 @@ private lemma harmonic_replacement_norm_sq_bounds (n : ℕ)
   have hh_val_sq : ‖W1p.value h‖ ^ 2 ≤ 2 * ‖W1p.value w‖ ^ 2 + 2 * ‖W1p.value (w - h)‖ ^ 2 := by
     have hh_eq : W1p.value h = W1p.value w - W1p.value (w - h) := by
       rw [w1p_value_sub, sub_sub_cancel]
-    rw [hh_eq]; have htri := norm_sub_le (W1p.value w) (W1p.value (w - h))
-    nlinarith [norm_nonneg (W1p.value w - W1p.value (w - h)),
-      sq_nonneg (‖W1p.value w‖ - ‖W1p.value (w - h)‖)]
+    have htri : ‖W1p.value h‖ ≤ ‖W1p.value w‖ + ‖W1p.value (w - h)‖ := by
+      rw [hh_eq]; exact norm_sub_le _ _
+    have h1 : ‖W1p.value h‖ ^ 2 ≤ (‖W1p.value w‖ + ‖W1p.value (w - h)‖) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) htri 2
+    have h2 : (‖W1p.value w‖ + ‖W1p.value (w - h)‖) ^ 2 ≤
+        2 * ‖W1p.value w‖ ^ 2 + 2 * ‖W1p.value (w - h)‖ ^ 2 := by
+      linarith [sq_nonneg (‖W1p.value w‖ - ‖W1p.value (w - h)‖)]
+    exact h1.trans h2
   exact harmonic_replacement_real_algebra hδ0 hK0 h48δK hV₁_pos
     (sq_nonneg _) hw_val_sq hpoincare hh_val_sq hgrad_diff_le
 
@@ -347,13 +360,7 @@ private theorem exists_setAverage_ball_sub_sq_le_explicit
       (Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) ρ) volume :=
     hH_memLp_ρ.integrable_norm_pow two_ne_zero
   have hm_sq : m ^ 2 ≤ 3 * ρ ^ (-(n + 1 : ℝ)) := by
-    have : IsFiniteMeasure (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) ρ)) :=
-      isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-    have hH_int_ρ : IntegrableOn H (Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) ρ) volume :=
-      hH_memLp_ρ.integrable one_le_two
-    have hCS := sq_setAverage_norm_le_setAverage_norm_sq
-      (measure_ball_pos volume (0 : EuclideanSpace ℝ (Fin (n + 1))) hρ0).ne'
-      measure_ball_lt_top.ne hH_int_ρ hH_sq_int_ρ
+    have hCS := sq_setAverage_norm_le_setAverage_norm_sq hH_sq_int_ρ
     have hnorm_le : |⨍ x in Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) ρ, H x| ≤
         ⨍ x in Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) ρ, |H x| := by
       rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, abs_mul,
@@ -944,13 +951,10 @@ private lemma abs_setAverage_closedBall_sub_iter_le {d : ℕ} (hd : 0 < d)
       (memLp_value_ball_one u) hsub_m1 measure_ball_lt_top.ne pm
   have hint_u_s := MeasureTheory.MemLp.integrableOn_of_subset
     (memLp_value_ball_one u) one_le_two (hsub_m.trans hsub_m1) measure_closedBall_lt_top.ne
-  have hint_sub : IntegrableOn (fun y => W1p.value u y - pm) (Metric.closedBall x₀ s) volume :=
-    hint_u_s.sub (integrableOn_const measure_closedBall_lt_top.ne)
   have hint_sub_sq : IntegrableOn (fun y => ‖W1p.value u y - pm‖ ^ 2)
       (Metric.closedBall x₀ s) volume := by
     simpa only [Real.norm_eq_abs, sq_abs] using hint_m.mono_set hsub_m
-  have hcs := sq_setAverage_norm_le_setAverage_norm_sq
-    (measure_closedBall_pos volume x₀ hs_pos).ne' measure_closedBall_lt_top.ne hint_sub hint_sub_sq
+  have hcs := sq_setAverage_norm_le_setAverage_norm_sq hint_sub_sq
   have hcs' : (⨍ y in Metric.closedBall x₀ s, |W1p.value u y - pm| ∂volume) ^ 2 ≤
       ⨍ y in Metric.closedBall x₀ s, (W1p.value u y - pm) ^ 2 ∂volume := by
     simpa only [Real.norm_eq_abs, sq_abs] using hcs
@@ -1022,8 +1026,6 @@ private lemma l1_osc_closedBall_of_iter {d : ℕ} (hd : 0 < d)
     have hdiv : s / r = 3 / 2 := by simp only [s]; field_simp [hr.ne']
     rw [hdiv] at h1; exact h1.trans (mul_le_mul_of_nonneg_left hc (by positivity))
   set avg := ⨍ z in Metric.closedBall x₀ r, W1p.value u z ∂volume
-  have hint_avg_sub : IntegrableOn (fun z => W1p.value u z - avg) (Metric.closedBall x₀ r) volume :=
-    hint_u_cb.sub (integrableOn_const measure_closedBall_lt_top.ne)
   have hint_avg_sq : IntegrableOn (fun z => ‖W1p.value u z - avg‖ ^ 2)
       (Metric.closedBall x₀ r) volume := by
     simpa only [Real.norm_eq_abs, sq_abs] using
@@ -1044,8 +1046,7 @@ private lemma l1_osc_closedBall_of_iter {d : ℕ} (hd : 0 < d)
           (4 * ∫ x in Metric.closedBall x₀ r, (W1p.value u x - c) ^ 2) ≤
         4 * ((3 / 2 : ℝ) ^ d * (C₁ ^ 2 * s ^ (2 * α))))
     exact h4'.trans h4''
-  have hjensen := sq_setAverage_norm_le_setAverage_norm_sq
-    (measure_closedBall_pos volume x₀ hr).ne' measure_closedBall_lt_top.ne hint_avg_sub hint_avg_sq
+  have hjensen := sq_setAverage_norm_le_setAverage_norm_sq hint_avg_sq
   have hMcamp_sq : (Mcamp * r ^ α) ^ 2 = 4 * ((3 / 2 : ℝ) ^ d * (C₁ ^ 2 * s ^ (2 * α))) := by
     simp only [Mcamp, s, mul_pow, Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 3 / 2) hr.le,
       ← Real.rpow_two ((3 / 2 : ℝ) ^ ((d : ℝ) / 2 + α)), ← Real.rpow_two (r ^ α),
@@ -1107,7 +1108,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_isPerturbedDirichletMinimiz
   have hC₁_pos : 0 < C₁ := by positivity
   set Mcamp : ℝ := 2 * (3 / 2 : ℝ) ^ ((d : ℝ) / 2 + α) * C₁
   set αNN : ℝ≥0 := ⟨α, hα0.le⟩
-  have hαNN : 0 < αNN := Subtype.coe_lt_coe.1 hα0
+  have hαNN : 0 < αNN := NNReal.coe_pos.1 hα0
   set Cholder : ℝ := 2 * (2 : ℝ) ^ α *
     ((2 : ℝ) ^ d / (1 - (2 : ℝ) ^ (-α)) * Mcamp + (2 : ℝ) ^ d * (1 / 4 : ℝ) ^ (-α))
   set Clin : ℝ := (2 : ℝ) ^ d + (2 : ℝ) ^ d / (1 - (2 : ℝ) ^ (-α)) * (Mcamp * (1 / 4 : ℝ) ^ α)
@@ -1143,9 +1144,8 @@ theorem exists_holderOnWith_preciseRepresentative_of_isPerturbedDirichletMinimiz
           (memLp_value_ball_one u) (hsub_14 x₀ hx₀) measure_closedBall_lt_top.ne 0
     have hj : (⨍ y in Metric.closedBall x₀ (1 / 4), |W1p.value u y| ∂volume) ^ 2 ≤
         ⨍ y in Metric.closedBall x₀ (1 / 4), (W1p.value u y) ^ 2 ∂volume := by
-      simpa only [Real.norm_eq_abs, sq_abs] using sq_setAverage_norm_le_setAverage_norm_sq
-        (measure_closedBall_pos volume x₀ (by norm_num)).ne' measure_closedBall_lt_top.ne
-        (hint_14 x₀ hx₀) hint_sq_14
+      simpa only [Real.norm_eq_abs, sq_abs] using
+        sq_setAverage_norm_le_setAverage_norm_sq hint_sq_14
     have hnorm_le : |⨍ y in Metric.closedBall x₀ (1 / 4), W1p.value u y ∂volume| ≤
         ⨍ y in Metric.closedBall x₀ (1 / 4), |W1p.value u y| ∂volume := by
       rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, abs_mul,
@@ -1361,9 +1361,14 @@ theorem exists_holderOnWith_preciseRepresentative_of_isPerturbedDirichletMinimiz
               field_simp [hpos_r.ne']
     have hCball_sq : 2 * C₁ ^ 2 + 2 * (Pinf * (2 / ρ) ^ α) ^ 2 ≤ C ^ 2 := by
       have hle1 : 2 * C₁ ^ 2 + 2 * (Pinf * (2 / ρ) ^ α) ^ 2 ≤ Cball ^ 2 := by
-        simp only [Cball]
-        nlinarith [mul_nonneg hC₁_pos.le
-          (mul_nonneg hPinf_pos.le (Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ 2 / ρ) α))]
+        have hcross : 0 ≤ C₁ * (Pinf * (2 / ρ) ^ α) :=
+          mul_nonneg hC₁_pos.le
+            (mul_nonneg hPinf_pos.le (Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ 2 / ρ) α))
+        calc 2 * C₁ ^ 2 + 2 * (Pinf * (2 / ρ) ^ α) ^ 2
+            ≤ 4 * C₁ ^ 2 + 8 * (C₁ * (Pinf * (2 / ρ) ^ α)) +
+                4 * (Pinf * (2 / ρ) ^ α) ^ 2 := by
+              linarith [sq_nonneg C₁, sq_nonneg (Pinf * (2 / ρ) ^ α), hcross]
+          _ = Cball ^ 2 := by dsimp only [Cball]; ring
       exact hle1.trans (pow_le_pow_left₀ (by positivity)
         (le_trans (le_max_right _ _) (le_max_right _ _)) 2)
     calc ⨍ y in Metric.ball x₀ r,
@@ -1457,8 +1462,7 @@ theorem exists_nonconstant_isPerturbedDirichletMinimizer_unitBall
             (Omega := unitBallOpens (Euc d)) (isBounded_unitBallOpens d) ⟨φ, hφ⟩ w₀
       rw [← h0]; refine integral_congr_ae ?_; filter_upwards [hu_grad] with x hx; rw [hx]
     have hgrad_le : ‖W1p.gradient u‖ ^ 2 ≤ ‖W1p.gradient (u + φ)‖ ^ 2 := by
-      have hadd : W1p.gradient (u + φ) = W1p.gradient u + W1p.gradient φ := by
-        rw [← W1p.gradientL_apply, map_add, W1p.gradientL_apply, W1p.gradientL_apply]
+      have hadd : W1p.gradient (u + φ) = W1p.gradient u + W1p.gradient φ := map_add _ u φ
       rw [hadd, norm_add_sq_real, hinner, mul_zero, add_zero]
       exact le_add_of_nonneg_right (sq_nonneg _)
     rw [hu_F_zero, mul_zero, add_zero]; linarith

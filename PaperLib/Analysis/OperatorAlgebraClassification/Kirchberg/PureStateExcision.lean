@@ -755,7 +755,8 @@ theorem glimm_vector_approx_state (hS : IsSimpleCStarAlgebra A) (hinf : ¬ Finit
   -- Open weak-* neighborhood around `σ`
   let U : Set (WeakDual ℂ A) := ⋂ a ∈ F, {φ : WeakDual ℂ A | ‖φ a - σ a‖ < ε / 2}
   have hU_open : IsOpen U := isOpen_biInter_finset fun a _ ↦
-    isOpen_lt ((WeakDual.eval_continuous a).sub continuous_const).norm continuous_const
+    isOpen_lt ((WeakDual.continuous_eval continuous_id a).sub continuous_const).norm
+      continuous_const
   have hσU : σ ∈ U := by
     simp only [U, Set.mem_iInter, Set.mem_ofPred_eq, sub_self, norm_zero]
     intro _ _; exact half_pos hε

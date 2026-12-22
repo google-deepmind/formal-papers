@@ -39,6 +39,12 @@ Dirichlet boundary conditions `y(a) = y(b) = 0`.
   `ODE.intervalIntegral_mdeIntegral_mul_gradient_eq`,
   `ODE.sturmForm_eq_zero_of_isMeasureDiffEqSol`, `ODE.isMeasureDiffEqSol_of_forall_sturmForm_eq`,
   `ODE.sturmForm_eigenvalue_iff_isMeasureDiffEqSol`, `ODE.sturmForm_sine_groundState_witness`.
+
+## References
+
+* Gang Meng, Yuzhou Tian, Bing Xie, Meirong Zhang, *Characterization of Maximizers for Sums of
+  the First Two Eigenvalues of Sturm-Liouville Operators*, arXiv:2603.06019 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -65,18 +71,18 @@ def h10RepL (hab : a < b) :
 
 /-- Definitional unfolding of `ODE.h10RepL`. -/
 theorem h10RepL_def (hab : a < b) (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    h10RepL hab u = TauCeti.W1p.intervalRepresentativeL hab u.1 := (rfl)
+    h10RepL hab u = TauCeti.W1p.intervalRepresentativeL hab u.val := (rfl)
 
 /-- Pointwise application of `ODE.h10RepL`. -/
 @[grind =]
 theorem h10RepL_apply (hab : a < b) (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    h10RepL hab u = TauCeti.W1p.intervalRepresentativeL hab u.1 := (rfl)
+    h10RepL hab u = TauCeti.W1p.intervalRepresentativeL hab u.val := (rfl)
 
 /-- Left Dirichlet boundary trace vanishes for `u ∈ H₀¹(a, b)`. -/
 @[simp↓, grind =]
 theorem h10RepL_left (hab : a < b) (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     h10RepL hab u ⟨a, left_mem_Icc.2 hab.le⟩ = 0 := by
-  have htr := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab u.2
+  have htr := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab u.property
   rw [TauCeti.W1p.intervalTraceL_apply] at htr
   rw [h10RepL_apply]
   exact congrArg Prod.fst htr
@@ -85,7 +91,7 @@ theorem h10RepL_left (hab : a < b) (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_I
 @[simp↓, grind =]
 theorem h10RepL_right (hab : a < b) (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     h10RepL hab u ⟨b, right_mem_Icc.2 hab.le⟩ = 0 := by
-  have htr := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab u.2
+  have htr := TauCeti.W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab u.property
   rw [TauCeti.W1p.intervalTraceL_apply] at htr
   rw [h10RepL_apply]
   exact congrArg Prod.snd htr
@@ -106,7 +112,7 @@ theorem value_ae_eq_h10RepL (hab : a < b)
     (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     TauCeti.W1p.value (u : TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) =ᵐ[volume.restrict (Ioo a b)]
       fun t ↦ h10RepL hab u (Set.projIcc a b hab.le t) :=
-  TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab u.1
+  TauCeti.W1p.value_ae_eq_intervalRepresentativeL hab u.val
 
 /-- `L²` inner product of two `H₀¹(a, b)` functions via their continuous representatives. -/
 theorem inner_valueL_eq_intervalIntegral_h10RepL (hab : a < b)
@@ -126,67 +132,68 @@ theorem inner_gradient_eq_intervalIntegral (hab : a < b)
     (u v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     ⟪TauCeti.W1p.gradient (u : TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2),
       TauCeti.W1p.gradient (v : TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)⟫_ℝ =
-      ∫ t in a..b, TauCeti.W1p.gradient u.1 t * TauCeti.W1p.gradient v.1 t := by
+      ∫ t in a..b, TauCeti.W1p.gradient u.val t * TauCeti.W1p.gradient v.val t := by
   rw [L2.inner_def, intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo]
-  exact setIntegral_congr_ae measurableSet_Ioo (Eventually.of_forall fun t _ ↦ by
-    simp [RCLike.inner_apply, mul_comm])
+  exact setIntegral_congr_ae measurableSet_Ioo (Eventually.of_forall fun t _ ↦
+    Real.inner_apply _ _)
 
 private lemma h10RepL_sq_eq_two_mul_left (hab : a < b)
     (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (t : Icc a b) :
     (h10RepL hab u t) ^ 2 =
-      2 * ∫ s in a..t.1, h10RepL hab u (Set.projIcc a b hab.le s) *
-        TauCeti.W1p.gradient u.1 s := by
+      2 * ∫ s in a..t.val, h10RepL hab u (Set.projIcc a b hab.le s) *
+        TauCeti.W1p.gradient u.val s := by
   let f : ℝ → ℝ := fun s ↦ h10RepL hab u (Set.projIcc a b hab.le s)
-  have hf_ac : AbsolutelyContinuousOnInterval f a t.1 :=
-    (TauCeti.W1p.absolutelyContinuousOnInterval_intervalRepresentativeL hab u.1).mono
-      (uIcc_subset_uIcc left_mem_uIcc (Icc_subset_uIcc t.2))
-  have hf_der : ∀ᵐ s, s ∈ uIoc a t.1 →
-      HasDerivAt f (TauCeti.W1p.gradient u.1 s) s := by
-    filter_upwards [TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hab u.1] with s hs hmem
-    rw [uIoc_of_le t.2.1] at hmem
-    exact hs (by rw [uIoc_of_le hab.le]; exact ⟨hmem.1, hmem.2.trans t.2.2⟩)
+  have hf_ac : AbsolutelyContinuousOnInterval f a t.val :=
+    (TauCeti.W1p.absolutelyContinuousOnInterval_intervalRepresentativeL hab u.val).mono
+      (uIcc_subset_uIcc left_mem_uIcc (Icc_subset_uIcc t.property))
+  have hf_der : ∀ᵐ s, s ∈ uIoc a t.val →
+      HasDerivAt f (TauCeti.W1p.gradient u.val s) s := by
+    filter_upwards [TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hab u.val] with s hs hmem
+    rw [uIoc_of_le t.property.1] at hmem
+    exact hs (by rw [uIoc_of_le hab.le]; exact ⟨hmem.1, hmem.2.trans t.property.2⟩)
   have hibp := hf_ac.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt hf_ac hf_der hf_der
   have hfa : f a = 0 := by
     dsimp only [f]
     rw [Set.projIcc_of_mem hab.le (left_mem_Icc.2 hab.le), h10RepL_left]
-  have hft : f t.1 = h10RepL hab u t := by simp [f, Set.projIcc_of_mem hab.le t.2]
-  have hswap : ∫ s in a..t.1, TauCeti.W1p.gradient u.1 s * f s =
-      ∫ s in a..t.1, f s * TauCeti.W1p.gradient u.1 s :=
+  have hft : f t.val = h10RepL hab u t := by simp [f, Set.projIcc_of_mem hab.le t.property]
+  have hswap : ∫ s in a..t.val, TauCeti.W1p.gradient u.val s * f s =
+      ∫ s in a..t.val, f s * TauCeti.W1p.gradient u.val s :=
     intervalIntegral.integral_congr fun _ _ ↦ mul_comm _ _
   rw [hswap, hfa, hft] at hibp; linarith
 
 private lemma h10RepL_sq_eq_neg_two_mul_right (hab : a < b)
     (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (t : Icc a b) :
     (h10RepL hab u t) ^ 2 =
-      -2 * ∫ s in t.1..b, h10RepL hab u (Set.projIcc a b hab.le s) *
-        TauCeti.W1p.gradient u.1 s := by
+      -2 * ∫ s in t.val..b, h10RepL hab u (Set.projIcc a b hab.le s) *
+        TauCeti.W1p.gradient u.val s := by
   let f : ℝ → ℝ := fun s ↦ h10RepL hab u (Set.projIcc a b hab.le s)
-  have hf_ac : AbsolutelyContinuousOnInterval f t.1 b :=
-    (TauCeti.W1p.absolutelyContinuousOnInterval_intervalRepresentativeL hab u.1).mono
-      (uIcc_subset_uIcc (Icc_subset_uIcc t.2) right_mem_uIcc)
-  have hf_der : ∀ᵐ s, s ∈ uIoc t.1 b →
-      HasDerivAt f (TauCeti.W1p.gradient u.1 s) s := by
-    filter_upwards [TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hab u.1] with s hs hmem
-    rw [uIoc_of_le t.2.2] at hmem
-    exact hs (by rw [uIoc_of_le hab.le]; exact ⟨t.2.1.trans_lt hmem.1, hmem.2⟩)
+  have hf_ac : AbsolutelyContinuousOnInterval f t.val b :=
+    (TauCeti.W1p.absolutelyContinuousOnInterval_intervalRepresentativeL hab u.val).mono
+      (uIcc_subset_uIcc (Icc_subset_uIcc t.property) right_mem_uIcc)
+  have hf_der : ∀ᵐ s, s ∈ uIoc t.val b →
+      HasDerivAt f (TauCeti.W1p.gradient u.val s) s := by
+    filter_upwards [TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hab u.val] with s hs hmem
+    rw [uIoc_of_le t.property.2] at hmem
+    exact hs (by rw [uIoc_of_le hab.le]; exact ⟨t.property.1.trans_lt hmem.1, hmem.2⟩)
   have hibp := hf_ac.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt hf_ac hf_der hf_der
   have hfb : f b = 0 := by
     dsimp only [f]
     rw [Set.projIcc_of_mem hab.le (right_mem_Icc.2 hab.le), h10RepL_right]
-  have hft : f t.1 = h10RepL hab u t := by simp [f, Set.projIcc_of_mem hab.le t.2]
-  have hswap : ∫ s in t.1..b, TauCeti.W1p.gradient u.1 s * f s =
-      ∫ s in t.1..b, f s * TauCeti.W1p.gradient u.1 s :=
+  have hft : f t.val = h10RepL hab u t := by simp [f, Set.projIcc_of_mem hab.le t.property]
+  have hswap : ∫ s in t.val..b, TauCeti.W1p.gradient u.val s * f s =
+      ∫ s in t.val..b, f s * TauCeti.W1p.gradient u.val s :=
     intervalIntegral.integral_congr fun _ _ ↦ mul_comm _ _
   rw [hswap, hfb, hft] at hibp; linarith
 
 private lemma agmon_weighted_sq_le (hab : a < b)
     (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (t : Icc a b) {r : ℝ} (hr : 0 < r) :
     (h10RepL hab u t) ^ 2 ≤
-      (r / 2) * ‖TauCeti.W1p.value u.1‖ ^ 2 + (1 / (2 * r)) * ‖TauCeti.W1p.gradient u.1‖ ^ 2 := by
+      (r / 2) * ‖TauCeti.W1p.value u.val‖ ^ 2 +
+        (1 / (2 * r)) * ‖TauCeti.W1p.gradient u.val‖ ^ 2 := by
   let f : ℝ → ℝ := fun s ↦ h10RepL hab u (Set.projIcc a b hab.le s)
-  let g : ℝ → ℝ := fun s ↦ TauCeti.W1p.gradient u.1 s
+  let g : ℝ → ℝ := fun s ↦ TauCeti.W1p.gradient u.val s
   have hf_mem : MemLp f 2 (volume.restrict (Ioo a b)) :=
-    (Lp.memLp (TauCeti.W1p.value u.1)).ae_eq (value_ae_eq_h10RepL hab u)
+    (Lp.memLp (TauCeti.W1p.value u.val)).ae_eq (value_ae_eq_h10RepL hab u)
   have hg_mem : MemLp g 2 (volume.restrict (Ioo a b)) := Lp.memLp _
   have hfg_ii : IntervalIntegrable (fun s ↦ f s * g s) volume a b :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2 (hf_mem.integrable_mul hg_mem)
@@ -198,17 +205,17 @@ private lemma agmon_weighted_sq_le (hab : a < b)
     exact (hg_mem.integrable_mul hg_mem).congr (Eventually.of_forall fun s ↦ (pow_two (g s)).symm)
   have h1 := h10RepL_sq_eq_two_mul_left hab u t
   have h2 := h10RepL_sq_eq_neg_two_mul_right hab u t
-  have h_abs1 : |∫ s in a..t.1, f s * g s| ≤ ∫ s in a..t.1, |f s * g s| :=
-    intervalIntegral.abs_integral_le_integral_abs t.2.1
-  have h_abs2 : |∫ s in t.1..b, f s * g s| ≤ ∫ s in t.1..b, |f s * g s| :=
-    intervalIntegral.abs_integral_le_integral_abs t.2.2
+  have h_abs1 : |∫ s in a..t.val, f s * g s| ≤ ∫ s in a..t.val, |f s * g s| :=
+    intervalIntegral.abs_integral_le_integral_abs t.property.1
+  have h_abs2 : |∫ s in t.val..b, f s * g s| ≤ ∫ s in t.val..b, |f s * g s| :=
+    intervalIntegral.abs_integral_le_integral_abs t.property.2
   have hsum_sq : (h10RepL hab u t) ^ 2 ≤ ∫ s in a..b, |f s * g s| := by
     have hsplit := intervalIntegral.integral_add_adjacent_intervals (hfg_ii.abs.mono_set
-      (uIcc_subset_uIcc left_mem_uIcc (Icc_subset_uIcc t.2)))
-      (hfg_ii.abs.mono_set (uIcc_subset_uIcc (Icc_subset_uIcc t.2) right_mem_uIcc))
-    have hle1 : ∫ s in a..t.1, f s * g s ≤ ∫ s in a..t.1, |f s * g s| :=
+      (uIcc_subset_uIcc left_mem_uIcc (Icc_subset_uIcc t.property)))
+      (hfg_ii.abs.mono_set (uIcc_subset_uIcc (Icc_subset_uIcc t.property) right_mem_uIcc))
+    have hle1 : ∫ s in a..t.val, f s * g s ≤ ∫ s in a..t.val, |f s * g s| :=
       (le_abs_self _).trans h_abs1
-    have hle2 : -(∫ s in t.1..b, f s * g s) ≤ ∫ s in t.1..b, |f s * g s| :=
+    have hle2 : -(∫ s in t.val..b, f s * g s) ≤ ∫ s in t.val..b, |f s * g s| :=
       (neg_le_abs _).trans h_abs2
     linarith [h1, h2, hsplit, hle1, hle2]
   have hpt : ∫ s in a..b, |f s * g s| ≤
@@ -241,14 +248,14 @@ private lemma agmon_weighted_sq_le (hab : a < b)
                 2 * (Real.sqrt r * (1 / Real.sqrt r)) * (f s * g s) := by ring
           _ = r * (f s) ^ 2 + (1 / r) * (g s) ^ 2 + 2 * (f s * g s) := by rw [hr1, hr2]; ring
       rw [h_half]; linarith
-  have hf_int : ∫ s in a..b, (f s) ^ 2 = ‖TauCeti.W1p.value u.1‖ ^ 2 := by
-    rw [← TauCeti.W1p.integral_value_sq_eq_norm_value_sq u.1,
+  have hf_int : ∫ s in a..b, (f s) ^ 2 = ‖TauCeti.W1p.value u.val‖ ^ 2 := by
+    rw [← TauCeti.W1p.integral_value_sq_eq_norm_value_sq u.val,
       intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo]
     refine setIntegral_congr_ae measurableSet_Ioo ?_
     filter_upwards [(ae_restrict_iff' measurableSet_Ioo).1 (value_ae_eq_h10RepL hab u)] with s hs hm
     rw [hs hm]
-  have hg_int : ∫ s in a..b, (g s) ^ 2 = ‖TauCeti.W1p.gradient u.1‖ ^ 2 := by
-    rw [← TauCeti.W1p.integral_norm_gradient_sq_eq_norm_gradient_sq u.1,
+  have hg_int : ∫ s in a..b, (g s) ^ 2 = ‖TauCeti.W1p.gradient u.val‖ ^ 2 := by
+    rw [← TauCeti.W1p.integral_norm_gradient_sq_eq_norm_gradient_sq u.val,
       intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo]
     simp [g, Real.norm_eq_abs, sq_abs]
   rw [intervalIntegral.integral_add (hf2_ii.const_mul _) (hg2_ii.const_mul _),
@@ -263,16 +270,16 @@ theorem agmon_h10RepL_sq_le (hab : a < b)
       ‖TauCeti.W1p.value (u : TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)‖ *
         ‖TauCeti.W1p.gradient (u : TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)‖ := by
   have hpt : ∀ t : Icc a b, (h10RepL hab u t) ^ 2 ≤
-      ‖TauCeti.W1p.value u.1‖ * ‖TauCeti.W1p.gradient u.1‖ := fun t ↦ by
-    let A := ‖TauCeti.W1p.value u.1‖
-    let B := ‖TauCeti.W1p.gradient u.1‖
-    rcases (norm_nonneg (TauCeti.W1p.value u.1)).eq_or_lt with hA0 | hApos
-    · have hu0 : TauCeti.W1p.value u.1 = 0 := norm_eq_zero.1 hA0.symm
+      ‖TauCeti.W1p.value u.val‖ * ‖TauCeti.W1p.gradient u.val‖ := fun t ↦ by
+    let A := ‖TauCeti.W1p.value u.val‖
+    let B := ‖TauCeti.W1p.gradient u.val‖
+    rcases (norm_nonneg (TauCeti.W1p.value u.val)).eq_or_lt with hA0 | hApos
+    · have hu0 : TauCeti.W1p.value u.val = 0 := norm_eq_zero.1 hA0.symm
       have hu_zero : u = 0 :=
-        valueL_h10_injective (by rw [TauCeti.W1p0.valueL_apply, hu0, map_zero])
-      rw [hu_zero, map_zero, ContinuousMap.zero_apply]
+        TauCeti.W1p0.valueL_injective (by rw [TauCeti.W1p0.valueL_apply, hu0, map_zero])
+      rw [hu_zero, map_zero, zero_apply]
       norm_num
-    · rcases (norm_nonneg (TauCeti.W1p.gradient u.1)).eq_or_lt with hB0 | hBpos
+    · rcases (norm_nonneg (TauCeti.W1p.gradient u.val)).eq_or_lt with hB0 | hBpos
       · refine le_of_forall_pos_le_add fun ε hε ↦ ?_
         have h := agmon_weighted_sq_le hab u t (r := ε / A ^ 2) (div_pos hε (sq_pos_of_pos hApos))
         change 0 < A at hApos
@@ -294,7 +301,7 @@ theorem agmon_h10RepL_sq_le (hab : a < b)
         rwa [h_eq] at h
   have hne : Nonempty (Icc a b) := ⟨⟨a, left_mem_Icc.2 hab.le⟩⟩
   have hsup := (ContinuousMap.norm_le (h10RepL hab u)
-    (Real.sqrt_nonneg (‖TauCeti.W1p.value u.1‖ * ‖TauCeti.W1p.gradient u.1‖))).2 fun t ↦
+    (Real.sqrt_nonneg (‖TauCeti.W1p.value u.val‖ * ‖TauCeti.W1p.gradient u.val‖))).2 fun t ↦
     Real.le_sqrt_of_sq_le (by rw [Real.norm_eq_abs, sq_abs]; exact hpt t)
   exact (pow_le_pow_left₀ (norm_nonneg _) hsup 2).trans_eq
     (Real.sq_sqrt (mul_nonneg (norm_nonneg _) (norm_nonneg _)))
@@ -308,7 +315,7 @@ theorem norm_h10RepL_sq_le_eps (hab : a < b) (u : TauCeti.W1p0 volume ⟨Ioo a b
       (1 / (2 * ε)) * ‖TauCeti.W1p0.valueL u‖ ^ 2 := by
   have hne : Nonempty (Icc a b) := ⟨⟨a, left_mem_Icc.2 hab.le⟩⟩
   have hle : ‖h10RepL hab u‖ ≤
-      Real.sqrt ((ε / 2) * ‖TauCeti.W1p.gradient u.1‖ ^ 2 +
+      Real.sqrt ((ε / 2) * ‖TauCeti.W1p.gradient u.val‖ ^ 2 +
         (1 / (2 * ε)) * ‖TauCeti.W1p0.valueL u‖ ^ 2) := by
     refine (ContinuousMap.norm_le _ (Real.sqrt_nonneg _)).2 fun t ↦ Real.le_sqrt_of_sq_le ?_
     have h := agmon_weighted_sq_le hab u t (r := ε⁻¹) (inv_pos.2 hε)
@@ -325,8 +332,8 @@ theorem norm_h10RepL_sq_le_half_norm_sq (hab : a < b)
     ‖h10RepL hab u‖ ^ 2 ≤ (1 / 2 : ℝ) * ‖u‖ ^ 2 := by
   have h := norm_h10RepL_sq_le_eps hab u one_pos
   have hnorm : ‖u‖ ^ 2 =
-      ‖TauCeti.W1p.value u.1‖ ^ 2 + ‖TauCeti.W1p.gradient u.1‖ ^ 2 :=
-    TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.1
+      ‖TauCeti.W1p.value u.val‖ ^ 2 + ‖TauCeti.W1p.gradient u.val‖ ^ 2 :=
+    TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.val
   rw [TauCeti.W1p0.valueL_apply] at h; linarith
 
 /-- Compactness of `ODE.h10RepL` into `C([a, b], ℝ)` via Rellich–Kondrachov and Agmon 1D. -/
@@ -357,18 +364,18 @@ theorem isCompactOperator_h10RepL (hab : a < b) : IsCompactOperator (h10RepL hab
     rw [dist_eq_norm, ← map_sub] at hv ⊢
     let w := u (φ m) - u (φ n)
     have hdiff := agmon_h10RepL_sq_le hab w
-    have hgrad : ‖TauCeti.W1p.gradient w.1‖ ≤ 2 := by
+    have hgrad : ‖TauCeti.W1p.gradient w.val‖ ≤ 2 := by
       have hm1 : ‖u (φ m)‖ ≤ 1 := by
         simpa [Metric.mem_closedBall, dist_zero_right] using hu_ball (φ m)
       have hn1 : ‖u (φ n)‖ ≤ 1 := by
         simpa [Metric.mem_closedBall, dist_zero_right] using hu_ball (φ n)
-      exact (TauCeti.W1p.norm_gradient_le w.1).trans
+      exact (TauCeti.W1p.norm_gradient_le w.val).trans
         ((norm_sub_le (u (φ m)) (u (φ n))).trans (by linarith))
     rw [TauCeti.W1p0.valueL_apply] at hv
     have hsq : ‖h10RepL hab w‖ ^ 2 < ε ^ 2 := calc
       ‖h10RepL hab w‖ ^ 2
-          ≤ ‖TauCeti.W1p.value w.1‖ * ‖TauCeti.W1p.gradient w.1‖ := hdiff
-      _ ≤ ‖TauCeti.W1p.value w.1‖ * 2 := mul_le_mul_of_nonneg_left hgrad (norm_nonneg _)
+          ≤ ‖TauCeti.W1p.value w.val‖ * ‖TauCeti.W1p.gradient w.val‖ := hdiff
+      _ ≤ ‖TauCeti.W1p.value w.val‖ * 2 := mul_le_mul_of_nonneg_left hgrad (norm_nonneg _)
       _ < (ε ^ 2 / 4) * 2 := mul_lt_mul_of_pos_right hv two_pos
       _ < ε ^ 2 := by nlinarith [sq_pos_of_pos hε]
     exact lt_of_pow_lt_pow_left₀ 2 hε.le hsq
@@ -483,12 +490,12 @@ private lemma sturmForm_bound (hab : a < b) (μ : RadonSignedMeasure (Icc a b))
             (norm_nonneg _)
       _ = (Real.sqrt (1 / 2) * Real.sqrt (1 / 2)) * ‖μ‖ * ‖u‖ * ‖v‖ := by ring
       _ = (1 / 2 : ℝ) * ‖μ‖ * ‖u‖ * ‖v‖ := by rw [Real.mul_self_sqrt (by norm_num)]
-  have hgrad : |⟪TauCeti.W1p.gradient u.1, TauCeti.W1p.gradient v.1⟫_ℝ| ≤ ‖u‖ * ‖v‖ :=
+  have hgrad : |⟪TauCeti.W1p.gradient u.val, TauCeti.W1p.gradient v.val⟫_ℝ| ≤ ‖u‖ * ‖v‖ :=
     (abs_real_inner_le_norm _ _).trans
-      (mul_le_mul (TauCeti.W1p.norm_gradient_le u.1) (TauCeti.W1p.norm_gradient_le v.1)
+      (mul_le_mul (TauCeti.W1p.norm_gradient_le u.val) (TauCeti.W1p.norm_gradient_le v.val)
         (norm_nonneg _) (norm_nonneg _))
   calc |sturmForm hab μ u v|
-      ≤ |⟪TauCeti.W1p.gradient u.1, TauCeti.W1p.gradient v.1⟫_ℝ| +
+      ≤ |⟪TauCeti.W1p.gradient u.val, TauCeti.W1p.gradient v.val⟫_ℝ| +
           |mdeIntegral μ _ (Icc a b)| := abs_sub _ _
     _ ≤ ‖u‖ * ‖v‖ + (1 / 2 : ℝ) * ‖μ‖ * ‖u‖ * ‖v‖ := add_le_add hgrad hmde
     _ = (1 + (1 / 2 : ℝ) * ‖μ‖) * ‖u‖ * ‖v‖ := by ring
@@ -508,7 +515,7 @@ private lemma mdeIntegral_rep_add_left (hab : a < b) (μ : RadonSignedMeasure (I
       ((h10RepL hab v).continuous.comp continuous_projIcc)).continuousOn
   rw [← mdeIntegral_add_fun μ (hc u₁) (hc u₂) (Icc a b)]
   refine mdeIntegral_congr_Icc μ (fun t _ ↦ ?_) (Icc a b)
-  simp only [map_add, ContinuousMap.add_apply, Pi.add_apply]; ring
+  simp only [map_add, add_apply, Pi.add_apply]; ring
 
 private lemma mdeIntegral_rep_smul_left (hab : a < b) (μ : RadonSignedMeasure (Icc a b))
     (c : ℝ) (u v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
@@ -518,24 +525,24 @@ private lemma mdeIntegral_rep_smul_left (hab : a < b) (μ : RadonSignedMeasure (
         h10RepL hab v (Set.projIcc a b hab.le t)) (Icc a b) := by
   rw [← mdeIntegral_smul_fun μ c _ (Icc a b)]
   refine mdeIntegral_congr_Icc μ (fun t _ ↦ ?_) (Icc a b)
-  simp only [map_smul, ContinuousMap.smul_apply, smul_eq_mul, Pi.smul_apply]; ring
+  simp only [map_smul, smul_apply, smul_eq_mul, Pi.smul_apply]; ring
 
 private lemma sturmForm_add_left (hab : a < b) (μ : RadonSignedMeasure (Icc a b))
     (u₁ u₂ v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     sturmForm hab μ (u₁ + u₂) v = sturmForm hab μ u₁ v + sturmForm hab μ u₂ v := by
   have hadd : ((u₁ + u₂ : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-      TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) = u₁.1 + u₂.1 := rfl
+      TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) = u₁.val + u₂.val := rfl
   rw [sturmForm_def, sturmForm_def, sturmForm_def, mdeIntegral_rep_add_left,
-    hadd, TauCeti.W1p.gradient_add, inner_add_left]
+    hadd, map_add TauCeti.W1p.gradient, inner_add_left]
   ring
 
 private lemma sturmForm_smul_left (hab : a < b) (μ : RadonSignedMeasure (Icc a b))
     (c : ℝ) (u v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     sturmForm hab μ (c • u) v = c * sturmForm hab μ u v := by
   have hsmul : ((c • u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-      TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) = c • u.1 := rfl
-  have hgrad : TauCeti.W1p.gradient (c • u.1) = c • TauCeti.W1p.gradient u.1 := by
-    simpa only [TauCeti.W1p.gradientL_apply] using map_smul TauCeti.W1p.gradientL c u.1
+      TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) = c • u.val := rfl
+  have hgrad : TauCeti.W1p.gradient (c • u.val) = c • TauCeti.W1p.gradient u.val :=
+    map_smul TauCeti.W1p.gradient c u.val
   rw [sturmForm_def, sturmForm_def, mdeIntegral_rep_smul_left,
     hsmul, hgrad, real_inner_smul_left]
   ring
@@ -588,7 +595,7 @@ def l2FormL :
       dsimp only [LinearMap.mk₂_apply, l2Form]
       rw [one_mul, TauCeti.W1p0.valueL_apply, TauCeti.W1p0.valueL_apply]
       exact (le_abs_self _).trans ((abs_real_inner_le_norm _ _).trans
-        (mul_le_mul (TauCeti.W1p.norm_value_le u.1) (TauCeti.W1p.norm_value_le v.1)
+        (mul_le_mul (TauCeti.W1p.norm_value_le u.val) (TauCeti.W1p.norm_value_le v.val)
           (norm_nonneg _) (norm_nonneg _)))
 
 /-- Evaluation of `ODE.l2FormL`. -/
@@ -602,7 +609,7 @@ theorem isPosDefOn_l2FormL (a b : ℝ) :
   fun u _ hne ↦ by
     rw [ContinuousLinearMap.toBilinForm_apply, l2FormL_apply, real_inner_self_eq_norm_sq]
     exact sq_pos_of_ne_zero fun h0 ↦
-      hne (valueL_h10_injective ((norm_eq_zero.1 h0).trans (map_zero _).symm))
+      hne (TauCeti.W1p0.valueL_injective ((norm_eq_zero.1 h0).trans (map_zero _).symm))
 
 /-- Additivity of `ODE.sturmForm` under `μ + c • lebesgueIcc a b`. -/
 theorem sturmForm_add_smul_lebesgueIcc (hab : a < b) (μ : RadonSignedMeasure (Icc a b))
@@ -632,7 +639,7 @@ theorem sturmFormL_add_smul_coercive_bound (hab : a < b) (μ : RadonSignedMeasur
       (by simpa [Real.norm_eq_abs] using (h10RepL hab u).norm_coe_le_norm ⟨t, ht.1⟩) 2
   have hag := norm_h10RepL_sq_le_eps hab u (ε := (‖μ‖ + 1)⁻¹) (inv_pos.2 (by positivity))
   have hmde_eps : ‖h10RepL hab u‖ ^ 2 * ‖μ‖ ≤
-      (1 / 2 : ℝ) * ‖TauCeti.W1p.gradient u.1‖ ^ 2 +
+      (1 / 2 : ℝ) * ‖TauCeti.W1p.gradient u.val‖ ^ 2 +
       ((‖μ‖ + 1) * ‖μ‖ / 2) * ‖TauCeti.W1p0.valueL u‖ ^ 2 := by
     have hmul := mul_le_mul_of_nonneg_right hag (norm_nonneg μ)
     have h1 : (‖μ‖ + 1)⁻¹ / 2 * ‖μ‖ ≤ (1 / 2 : ℝ) := by
@@ -642,16 +649,16 @@ theorem sturmFormL_add_smul_coercive_bound (hab : a < b) (μ : RadonSignedMeasur
       have hne : ‖μ‖ + 1 ≠ 0 := by positivity
       field_simp [hne]
     calc ‖h10RepL hab u‖ ^ 2 * ‖μ‖
-        ≤ ((‖μ‖ + 1)⁻¹ / 2 * ‖TauCeti.W1p.gradient u.1‖ ^ 2 +
+        ≤ ((‖μ‖ + 1)⁻¹ / 2 * ‖TauCeti.W1p.gradient u.val‖ ^ 2 +
             1 / (2 * (‖μ‖ + 1)⁻¹) * ‖TauCeti.W1p0.valueL u‖ ^ 2) * ‖μ‖ := hmul
-      _ = ((‖μ‖ + 1)⁻¹ / 2 * ‖μ‖) * ‖TauCeti.W1p.gradient u.1‖ ^ 2 +
+      _ = ((‖μ‖ + 1)⁻¹ / 2 * ‖μ‖) * ‖TauCeti.W1p.gradient u.val‖ ^ 2 +
             (1 / (2 * (‖μ‖ + 1)⁻¹) * ‖μ‖) * ‖TauCeti.W1p0.valueL u‖ ^ 2 := by ring
-      _ ≤ (1 / 2 : ℝ) * ‖TauCeti.W1p.gradient u.1‖ ^ 2 +
+      _ ≤ (1 / 2 : ℝ) * ‖TauCeti.W1p.gradient u.val‖ ^ 2 +
             ((‖μ‖ + 1) * ‖μ‖ / 2) * ‖TauCeti.W1p0.valueL u‖ ^ 2 :=
           add_le_add (mul_le_mul_of_nonneg_right h1 (sq_nonneg _)) (by rw [h2])
-  have hnorm : ‖u‖ ^ 2 = ‖TauCeti.W1p0.valueL u‖ ^ 2 + ‖TauCeti.W1p.gradient u.1‖ ^ 2 := by
+  have hnorm : ‖u‖ ^ 2 = ‖TauCeti.W1p0.valueL u‖ ^ 2 + ‖TauCeti.W1p.gradient u.val‖ ^ 2 := by
     rw [TauCeti.W1p0.valueL_apply]
-    exact TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.1
+    exact TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.val
   have hCval : ((‖μ‖ + 1) * ‖μ‖ / 2 + 1 / 2) * ‖TauCeti.W1p0.valueL u‖ ^ 2 ≤
       C * ‖TauCeti.W1p0.valueL u‖ ^ 2 :=
     mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
@@ -691,8 +698,8 @@ theorem exists_shifted_hilbertBasis_nat_mde (hab : a < b) (μ : RadonSignedMeasu
   have hinf : ¬ FiniteDimensional ℝ (Lp ℝ 2 (volume.restrict (Ioo a b))) :=
     MeasureTheory.L2.not_finiteDimensional_restrict_of_isOpen (𝕜 := ℝ) volume isOpen_Ioo
       (nonempty_Ioo.2 hab)
-  obtain ⟨basis, eigval, eigvec, hpos, hmono, htop, hval, heq, _⟩ :=
-    hcoerc.exists_hilbertBasis_nat_forall_apply_eq_smul_inner hJ hdense hsymm hinf
+  obtain ⟨basis, eigval, eigvec, hmono, htop, hpos, hval, heq, -, -⟩ :=
+    hcoerc.exists_hilbertBasis_nat_monotone hJ hdense hsymm hinf
   refine ⟨basis, eigval, eigvec, hpos, hmono, htop, hval, fun n v ↦ ?_⟩
   simpa only [add_apply, smul_apply, smul_eq_mul, sturmFormL_apply, l2FormL_apply] using heq n v
 
@@ -709,9 +716,9 @@ attribute [local instance] TauCeti.W1p0.instNormedAddCommGroup TauCeti.W1p0.inst
 theorem intervalIntegral_mdeIntegral_mul_gradient_eq (hab : a < b)
     (μ : RadonSignedMeasure (Icc a b)) {y : ℝ → ℝ} (hy : ContinuousOn y (Icc a b))
     (v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    ∫ t in a..b, mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.1 t =
+    ∫ t in a..b, mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.val t =
       -mdeIntegral μ (fun s ↦ y s * h10RepL hab v (Set.projIcc a b hab.le s)) (Icc a b) := by
-  let vp : ℝ → ℝ := TauCeti.W1p.gradient v.1
+  let vp : ℝ → ℝ := TauCeti.W1p.gradient v.val
   let vr : ℝ → ℝ := fun s ↦ h10RepL hab v (Set.projIcc a b hab.le s)
   have hy_bd : ∃ M : ℝ, 0 ≤ M ∧ ∀ t ∈ Icc a b, |y t| ≤ M := by
     obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hy
@@ -725,27 +732,27 @@ theorem intervalIntegral_mdeIntegral_mul_gradient_eq (hab : a < b)
     isFiniteMeasure_restrict.2 (by simp [Real.volume_Ioo])
   have hvp_int : Integrable vp μ₁ :=
     (integrableOn_congr_set_ae Ioo_ae_eq_Ioc).1
-      ((Lp.memLp (TauCeti.W1p.gradient v.1)).integrable one_le_two)
-  have hSm : MeasurableSet {p : ℝ × Icc a b | p.2.1 ∈ Icc a p.1} :=
-    (measurableSet_le measurable_const (measurable_subtype_coe.comp measurable_snd)).inter
-      (measurableSet_le (measurable_subtype_coe.comp measurable_snd) measurable_fst)
-  have hy_meas : Measurable (fun x : Icc a b ↦ y x.1) :=
-    (hy.comp_continuous continuous_subtype_val fun x ↦ x.2).measurable
+      ((Lp.memLp (TauCeti.W1p.gradient v.val)).integrable one_le_two)
+  have hSm : MeasurableSet {p : ℝ × Icc a b | p.2.val ∈ Icc a p.1} :=
+    (measurableSet_le measurable_const (measurable_subtypeVal.comp measurable_snd)).inter
+      (measurableSet_le (measurable_subtypeVal.comp measurable_snd) measurable_fst)
+  have hy_meas : Measurable (fun x : Icc a b ↦ y x.val) :=
+    (hy.comp_continuous continuous_subtypeVal fun x ↦ x.property).measurable
   let F : ℝ → Icc a b → ℝ := fun t x ↦
-    {p : ℝ × Icc a b | p.2.1 ∈ Icc a p.1}.indicator (fun p ↦ vp p.1 * y p.2.1) (t, x)
+    {p : ℝ × Icc a b | p.2.val ∈ Icc a p.1}.indicator (fun p ↦ vp p.1 * y p.2.val) (t, x)
   have hFi (ρ : Measure (Icc a b)) [IsFiniteMeasure ρ] :
       Integrable (Function.uncurry F) (μ₁.prod ρ) := by
-    have hprod : Integrable (fun p : ℝ × Icc a b ↦ vp p.1 * y p.2.1) (μ₁.prod ρ) :=
+    have hprod : Integrable (fun p : ℝ × Icc a b ↦ vp p.1 * y p.2.val) (μ₁.prod ρ) :=
       hvp_int.mul_prod (Continuous.integrable_of_hasCompactSupport
-        (hy.comp_continuous continuous_subtype_val fun x ↦ x.2)
+        (hy.comp_continuous continuous_subtypeVal fun x ↦ x.property)
         (HasCompactSupport.of_compactSpace _))
     exact hprod.indicator hSm
   have hpart (ρ : Measure (Icc a b)) [IsFiniteMeasure ρ] :
-      ∫ t in a..b, (∫ x in {x : Icc a b | x.1 ∈ Icc a t}, y x.1 ∂ρ) * vp t =
-        -∫ x in {x : Icc a b | x.1 ∈ Icc a b}, y x.1 * vr x.1 ∂ρ := by
-    have hL (t : ℝ) : (∫ x in {x : Icc a b | x.1 ∈ Icc a t}, y x.1 ∂ρ) * vp t =
+      ∫ t in a..b, (∫ x in {x : Icc a b | x.val ∈ Icc a t}, y x.val ∂ρ) * vp t =
+        -∫ x in {x : Icc a b | x.val ∈ Icc a b}, y x.val * vr x.val ∂ρ := by
+    have hL (t : ℝ) : (∫ x in {x : Icc a b | x.val ∈ Icc a t}, y x.val ∂ρ) * vp t =
         ∫ x, F t x ∂ρ := by
-      have hSx : MeasurableSet {x : Icc a b | x.1 ∈ Icc a t} :=
+      have hSx : MeasurableSet {x : Icc a b | x.val ∈ Icc a t} :=
         hSm.preimage (measurable_const.prodMk measurable_id)
       rw [← integral_mul_const, ← integral_indicator hSx]; congr 1; ext x
       simp only [F, Set.indicator_apply, Set.mem_ofPred_eq]
@@ -753,62 +760,63 @@ theorem intervalIntegral_mdeIntegral_mul_gradient_eq (hab : a < b)
     simp_rw [hL, intervalIntegral.integral_of_le hab.le]
     change ∫ t, ∫ x, F t x ∂ρ ∂μ₁ = _
     rw [MeasureTheory.integral_integral_swap (hFi ρ)]
-    have huniv : {x : Icc a b | x.1 ∈ Icc a b} = Set.univ := by ext x; simp
+    have huniv : {x : Icc a b | x.val ∈ Icc a b} = Set.univ := by ext x; simp
     rw [huniv, Measure.restrict_univ, ← integral_neg]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    have hSt : MeasurableSet {t : ℝ | x.1 ∈ Icc a t} :=
+    have hSt : MeasurableSet {t : ℝ | x.val ∈ Icc a t} :=
       hSm.preimage (measurable_id.prodMk measurable_const)
-    have hFx : (fun t ↦ F t x) = {t : ℝ | x.1 ∈ Icc a t}.indicator (fun t ↦ vp t * y x.1) := rfl
+    have hFx : (fun t ↦ F t x) =
+        {t : ℝ | x.val ∈ Icc a t}.indicator (fun t ↦ vp t * y x.val) := rfl
     dsimp only; rw [hFx, integral_indicator hSt, Measure.restrict_restrict hSt, Set.inter_comm]
-    have hset : Ioc a b ∩ {t : ℝ | x.1 ∈ Icc a t} =ᵐ[volume] Ioc x.1 b := by
-      rcases x.2.1.eq_or_lt with hxa | hax
-      · rw [show Ioc a b ∩ {t : ℝ | x.1 ∈ Icc a t} = Ioc x.1 b from by
+    have hset : Ioc a b ∩ {t : ℝ | x.val ∈ Icc a t} =ᵐ[volume] Ioc x.val b := by
+      rcases x.property.1.eq_or_lt with hxa | hax
+      · rw [show Ioc a b ∩ {t : ℝ | x.val ∈ Icc a t} = Ioc x.val b from by
           rw [← hxa]; ext t; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, le_rfl, h.1.le⟩⟩]
-      · rw [show Ioc a b ∩ {t : ℝ | x.1 ∈ Icc a t} = Icc x.1 b from by
+      · rw [show Ioc a b ∩ {t : ℝ | x.val ∈ Icc a t} = Icc x.val b from by
           ext t; exact ⟨fun ⟨⟨_, h1⟩, ⟨_, h2⟩⟩ ↦ ⟨h2, h1⟩,
-            fun ⟨h1, h2⟩ ↦ ⟨⟨hax.trans_le h1, h2⟩, x.2.1, h1⟩⟩]; exact Ioc_ae_eq_Icc.symm
-    have hset_int : ∫ t in Ioc a b ∩ {t : ℝ | x.1 ∈ Icc a t}, vp t * y x.1 =
-        ∫ t in x.1..b, vp t * y x.1 := by
-      rw [setIntegral_congr_set hset, intervalIntegral.integral_of_le x.2.2]
+            fun ⟨h1, h2⟩ ↦ ⟨⟨hax.trans_le h1, h2⟩, x.property.1, h1⟩⟩]; exact Ioc_ae_eq_Icc.symm
+    have hset_int : ∫ t in Ioc a b ∩ {t : ℝ | x.val ∈ Icc a t}, vp t * y x.val =
+        ∫ t in x.val..b, vp t * y x.val := by
+      rw [setIntegral_congr_set hset, intervalIntegral.integral_of_le x.property.2]
     rw [hset_int, intervalIntegral.integral_mul_const]
-    have hftc := TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab v.1
+    have hftc := TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab v.val
       x ⟨b, right_mem_Icc.2 hab.le⟩
-    have hvb : TauCeti.W1p.intervalRepresentativeL hab v.1 ⟨b, right_mem_Icc.2 hab.le⟩ = 0 :=
+    have hvb : TauCeti.W1p.intervalRepresentativeL hab v.val ⟨b, right_mem_Icc.2 hab.le⟩ = 0 :=
       h10RepL_right hab v
-    have hvx : vr x.1 = TauCeti.W1p.intervalRepresentativeL hab v.1 x := by
+    have hvx : vr x.val = TauCeti.W1p.intervalRepresentativeL hab v.val x := by
       dsimp only [vr]
-      rw [Set.projIcc_of_mem hab.le x.2, h10RepL_apply]
+      rw [Set.projIcc_of_mem hab.le x.property, h10RepL_apply]
     rw [hvb, zero_sub] at hftc
-    change (∫ t in x.1..b, vp t) * y x.1 = -(y x.1 * vr x.1)
+    change (∫ t in x.val..b, vp t) * y x.val = -(y x.val * vr x.val)
     rw [hftc, hvx]; ring
   have hp := hpart μ.toSignedMeasure.toJordanDecomposition.posPart
   have hn := hpart μ.toSignedMeasure.toJordanDecomposition.negPart
   have hip : IntervalIntegrable
-      (fun t ↦ (∫ x in {x : Icc a b | x.1 ∈ Icc a t}, y x.1
+      (fun t ↦ (∫ x in {x : Icc a b | x.val ∈ Icc a t}, y x.val
         ∂μ.toSignedMeasure.toJordanDecomposition.posPart) * vp t) volume a b := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le]
     refine ((hFi μ.toSignedMeasure.toJordanDecomposition.posPart).integral_prod_left).congr
       (ae_of_all _ fun t ↦ ?_)
-    have hSx : MeasurableSet {x : Icc a b | x.1 ∈ Icc a t} :=
+    have hSx : MeasurableSet {x : Icc a b | x.val ∈ Icc a t} :=
       hSm.preimage (measurable_const.prodMk measurable_id)
     dsimp only; rw [← integral_mul_const, ← integral_indicator hSx]; congr 1; ext x
     simp only [F, Function.uncurry_apply_pair, Set.indicator_apply, Set.mem_ofPred_eq]
     split_ifs <;> ring
   have hin : IntervalIntegrable
-      (fun t ↦ (∫ x in {x : Icc a b | x.1 ∈ Icc a t}, y x.1
+      (fun t ↦ (∫ x in {x : Icc a b | x.val ∈ Icc a t}, y x.val
         ∂μ.toSignedMeasure.toJordanDecomposition.negPart) * vp t) volume a b := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le]
     refine ((hFi μ.toSignedMeasure.toJordanDecomposition.negPart).integral_prod_left).congr
       (ae_of_all _ fun t ↦ ?_)
-    have hSx : MeasurableSet {x : Icc a b | x.1 ∈ Icc a t} :=
+    have hSx : MeasurableSet {x : Icc a b | x.val ∈ Icc a t} :=
       hSm.preimage (measurable_const.prodMk measurable_id)
     dsimp only; rw [← integral_mul_const, ← integral_indicator hSx]; congr 1; ext x
     simp only [F, Function.uncurry_apply_pair, Set.indicator_apply, Set.mem_ofPred_eq]
     split_ifs <;> ring
   have heq : (fun t ↦ mdeIntegral μ y (Icc a t) * vp t) =
-      fun t ↦ (∫ x in {x : Icc a b | x.1 ∈ Icc a t}, y x.1
+      fun t ↦ (∫ x in {x : Icc a b | x.val ∈ Icc a t}, y x.val
         ∂μ.toSignedMeasure.toJordanDecomposition.posPart) * vp t -
-      (∫ x in {x : Icc a b | x.1 ∈ Icc a t}, y x.1
+      (∫ x in {x : Icc a b | x.val ∈ Icc a t}, y x.val
         ∂μ.toSignedMeasure.toJordanDecomposition.negPart) * vp t := by
     ext t; simp [mdeIntegral_def, sub_mul]
   change ∫ t in a..b, mdeIntegral μ y (Icc a t) * vp t =
@@ -821,30 +829,30 @@ private lemma intervalIntegrable_mdeIntegral_mul (hab : a < b) (μ : RadonSigned
     IntervalIntegrable (fun t ↦ mdeIntegral μ y (Icc a t) * g t) volume a b := by
   let μ₁ : Measure ℝ := volume.restrict (Ioc a b)
   have hg_int : Integrable g μ₁ := (intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le).1 hg
-  have hSm : MeasurableSet {p : ℝ × Icc a b | p.2.1 ∈ Icc a p.1} :=
-    (measurableSet_le measurable_const (measurable_subtype_coe.comp measurable_snd)).inter
-      (measurableSet_le (measurable_subtype_coe.comp measurable_snd) measurable_fst)
+  have hSm : MeasurableSet {p : ℝ × Icc a b | p.2.val ∈ Icc a p.1} :=
+    (measurableSet_le measurable_const (measurable_subtypeVal.comp measurable_snd)).inter
+      (measurableSet_le (measurable_subtypeVal.comp measurable_snd) measurable_fst)
   have hpart (ρ : Measure (Icc a b)) [IsFiniteMeasure ρ] :
       IntervalIntegrable
-        (fun t ↦ (∫ x in {x : Icc a b | x.1 ∈ Icc a t}, y x.1 ∂ρ) * g t) volume a b := by
+        (fun t ↦ (∫ x in {x : Icc a b | x.val ∈ Icc a t}, y x.val ∂ρ) * g t) volume a b := by
     have hFi : Integrable (Function.uncurry fun t (x : Icc a b) ↦
-        {p : ℝ × Icc a b | p.2.1 ∈ Icc a p.1}.indicator (fun p ↦ g p.1 * y p.2.1) (t, x))
+        {p : ℝ × Icc a b | p.2.val ∈ Icc a p.1}.indicator (fun p ↦ g p.1 * y p.2.val) (t, x))
         (μ₁.prod ρ) :=
       (hg_int.mul_prod (Continuous.integrable_of_hasCompactSupport
-        (hy.comp_continuous continuous_subtype_val fun x ↦ x.2)
+        (hy.comp_continuous continuous_subtypeVal fun x ↦ x.property)
         (HasCompactSupport.of_compactSpace _))).indicator hSm
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le]
     refine hFi.integral_prod_left.congr (ae_of_all _ fun t ↦ ?_)
-    have hSx : MeasurableSet {x : Icc a b | x.1 ∈ Icc a t} :=
+    have hSx : MeasurableSet {x : Icc a b | x.val ∈ Icc a t} :=
       hSm.preimage (measurable_const.prodMk measurable_id)
     dsimp only; rw [← integral_mul_const, ← integral_indicator hSx]; congr 1; ext x
     dsimp only [Function.uncurry]
     simp only [Set.indicator_apply, Set.mem_ofPred_eq]
     split_ifs <;> ring
   have heq : (fun t ↦ mdeIntegral μ y (Icc a t) * g t) =
-      fun t ↦ (∫ x in {x : Icc a b | x.1 ∈ Icc a t}, y x.1
+      fun t ↦ (∫ x in {x : Icc a b | x.val ∈ Icc a t}, y x.val
         ∂μ.toSignedMeasure.toJordanDecomposition.posPart) * g t -
-      (∫ x in {x : Icc a b | x.1 ∈ Icc a t}, y x.1
+      (∫ x in {x : Icc a b | x.val ∈ Icc a t}, y x.val
         ∂μ.toSignedMeasure.toJordanDecomposition.negPart) * g t := by
     ext t; simp [mdeIntegral_def, sub_mul]
   rw [heq]
@@ -858,7 +866,7 @@ theorem sturmForm_eq_zero_of_isMeasureDiffEqSol (hab : a < b)
     {μ : RadonSignedMeasure (Icc a b)} {y dy : ℝ → ℝ} {z₀ : ℝ}
     (hsol : IsMeasureDiffEqSol a b μ 0 y dy 0 z₀) (hyb : y b = 0) :
     ∃ u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2,
-      (∀ t : Icc a b, h10RepL hab u t = y t.1) ∧
+      (∀ t : Icc a b, h10RepL hab u t = y t.val) ∧
       (∀ v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2, sturmForm hab μ u v = 0) := by
   obtain ⟨u_top, huv, hug⟩ := exists_w1p_top_of_isMeasureDiffEqSol hab.le hsol
   have : IsFiniteMeasure (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) :=
@@ -869,8 +877,8 @@ theorem sturmForm_eq_zero_of_isMeasureDiffEqSol (hab : a < b)
     (TauCeti.W1p.coeFn_value_ofExponentLE (by norm_num) u_top).eventuallyEq.trans huv
   have hug₂ : TauCeti.W1p.gradient u₂ =ᵐ[volume.restrict (Ioo a b)] dy :=
     (TauCeti.W1p.coeFn_gradient_ofExponentLE (by norm_num) u_top).eventuallyEq.trans hug
-  let yC : C(Icc a b, ℝ) := ⟨fun x ↦ y x.1,
-    hsol.continuousOn_y.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+  let yC : C(Icc a b, ℝ) := ⟨fun x ↦ y x.val,
+    hsol.continuousOn_y.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   have hrep : TauCeti.W1p.intervalRepresentativeL hab u₂ = yC := by
     rw [TauCeti.W1p.intervalRepresentativeL_eq_iff hab u₂ yC]
     filter_upwards [huv₂, ae_restrict_mem measurableSet_Ioo] with t ht hm
@@ -885,10 +893,10 @@ theorem sturmForm_eq_zero_of_isMeasureDiffEqSol (hab : a < b)
   · rw [h10RepL_apply]
     exact congrArg (fun f : C(Icc a b, ℝ) ↦ f t) hrep
   rw [sturmForm_def, inner_gradient_eq_intervalIntegral hab u v]
-  have hgrad_congr : ∫ t in a..b, TauCeti.W1p.gradient u.1 t *
-        TauCeti.W1p.gradient v.1 t =
+  have hgrad_congr : ∫ t in a..b, TauCeti.W1p.gradient u.val t *
+        TauCeti.W1p.gradient v.val t =
       ∫ t in a..b, (z₀ - mdeIntegral μ y (Icc a t)) *
-        TauCeti.W1p.gradient v.1 t := by
+        TauCeti.W1p.gradient v.val t := by
     rw [intervalIntegral.integral_of_le hab.le, intervalIntegral.integral_of_le hab.le,
       integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
     refine setIntegral_congr_ae measurableSet_Ioo ?_
@@ -897,21 +905,21 @@ theorem sturmForm_eq_zero_of_isMeasureDiffEqSol (hab : a < b)
     simp only [Pi.zero_apply, intervalIntegral.integral_zero, add_zero] at hdy
     rw [ht hmem, hdy]
   have hfub := intervalIntegral_mdeIntegral_mul_gradient_eq hab μ hsol.continuousOn_y v
-  have hv_ii : IntervalIntegrable (fun t ↦ TauCeti.W1p.gradient v.1 t) volume a b :=
+  have hv_ii : IntervalIntegrable (fun t ↦ TauCeti.W1p.gradient v.val t) volume a b :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
-      ((Lp.memLp (TauCeti.W1p.gradient v.1)).integrable one_le_two)
-  have hz_ii : IntervalIntegrable (fun t ↦ z₀ * TauCeti.W1p.gradient v.1 t) volume a b :=
+      ((Lp.memLp (TauCeti.W1p.gradient v.val)).integrable one_le_two)
+  have hz_ii : IntervalIntegrable (fun t ↦ z₀ * TauCeti.W1p.gradient v.val t) volume a b :=
     hv_ii.const_mul z₀
   have hmde_ii : IntervalIntegrable
-      (fun t ↦ mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.1 t) volume a b :=
+      (fun t ↦ mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.val t) volume a b :=
     intervalIntegrable_mdeIntegral_mul hab μ hsol.continuousOn_y hv_ii
-  have hz_int : ∫ t in a..b, z₀ * TauCeti.W1p.gradient v.1 t = 0 := by
+  have hz_int : ∫ t in a..b, z₀ * TauCeti.W1p.gradient v.val t = 0 := by
     rw [intervalIntegral.integral_const_mul,
-      TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab v.1
+      TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab v.val
         ⟨a, left_mem_Icc.2 hab.le⟩ ⟨b, right_mem_Icc.2 hab.le⟩]
-    have hva : TauCeti.W1p.intervalRepresentativeL hab v.1 ⟨a, left_mem_Icc.2 hab.le⟩ = 0 :=
+    have hva : TauCeti.W1p.intervalRepresentativeL hab v.val ⟨a, left_mem_Icc.2 hab.le⟩ = 0 :=
       h10RepL_left hab v
-    have hvb : TauCeti.W1p.intervalRepresentativeL hab v.1 ⟨b, right_mem_Icc.2 hab.le⟩ = 0 :=
+    have hvb : TauCeti.W1p.intervalRepresentativeL hab v.val ⟨b, right_mem_Icc.2 hab.le⟩ = 0 :=
       h10RepL_right hab v
     rw [hva, hvb]; ring
   have hmde_eq : mdeIntegral μ (fun s ↦ y s * h10RepL hab v (Set.projIcc a b hab.le s)) (Icc a b) =
@@ -923,11 +931,11 @@ theorem sturmForm_eq_zero_of_isMeasureDiffEqSol (hab : a < b)
         rw [h10RepL_apply]
         exact congrArg (fun f : C(Icc a b, ℝ) ↦ f ⟨s, hs⟩) hrep
       rw [hsu]) (Icc a b)
-  calc (∫ t in a..b, TauCeti.W1p.gradient u.1 t * TauCeti.W1p.gradient v.1 t) -
+  calc (∫ t in a..b, TauCeti.W1p.gradient u.val t * TauCeti.W1p.gradient v.val t) -
         mdeIntegral μ (fun s ↦ h10RepL hab u (Set.projIcc a b hab.le s) *
           h10RepL hab v (Set.projIcc a b hab.le s)) (Icc a b)
-      = (∫ t in a..b, z₀ * TauCeti.W1p.gradient v.1 t -
-          mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.1 t) -
+      = (∫ t in a..b, z₀ * TauCeti.W1p.gradient v.val t -
+          mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.val t) -
           mdeIntegral μ (fun s ↦ y s * h10RepL hab v (Set.projIcc a b hab.le s)) (Icc a b) := by
           rw [hgrad_congr, hmde_eq]; congr 1
           exact intervalIntegral.integral_congr fun t _ ↦ by ring
@@ -935,6 +943,100 @@ theorem sturmForm_eq_zero_of_isMeasureDiffEqSol (hab : a < b)
           mdeIntegral μ (fun s ↦ y s * h10RepL hab v (Set.projIcc a b hab.le s)) (Icc a b) := by
           rw [intervalIntegral.integral_sub hz_ii hmde_ii, hz_int, hfub]
     _ = 0 := by ring
+
+private lemma exists_h10_of_testFunction (hab : a < b)
+    (ψ : ℝ → ℝ) (hψ : ContDiff ℝ ∞ ψ) (hψs : tsupport ψ ⊆ Ioo a b) :
+    ∃ v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2,
+      TauCeti.W1p.gradient v.val =ᵐ[volume.restrict (Ioo a b)] deriv ψ := by
+  have hψc : HasCompactSupport ψ :=
+    isCompact_Icc.of_isClosed_subset (isClosed_tsupport ψ) (hψs.trans Ioo_subset_Icc_self)
+  let φ : 𝓓((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ), ℝ) := ⟨ψ, hψ, hψc, hψs⟩
+  let v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 :=
+    ⟨TauCeti.W1p.ofTestFunctionₗ volume ⟨Ioo a b, isOpen_Ioo⟩ 2 φ,
+      TauCeti.W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
+  refine ⟨v, ?_⟩
+  have hv_rep : ∀ t ∈ Icc a b, h10RepL hab v (Set.projIcc a b hab.le t) = ψ t := by
+    let ψC : C(Icc a b, ℝ) := ⟨fun x ↦ ψ x.val, hψ.continuous.comp continuous_subtypeVal⟩
+    have hrep : TauCeti.W1p.intervalRepresentativeL hab v.val = ψC := by
+      rw [TauCeti.W1p.intervalRepresentativeL_eq_iff hab v.val ψC]
+      filter_upwards [TauCeti.W1p.value_ofTestFunctionₗ_ae (mu := volume)
+        (Omega := (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ)) (p := 2) φ,
+        ae_restrict_mem measurableSet_Ioo] with t ht hm
+      rw [Set.projIcc_of_mem hab.le (Ioo_subset_Icc_self hm)]
+      exact ht
+    intro t ht
+    rw [Set.projIcc_of_mem hab.le ht, h10RepL_apply, hrep]; rfl
+  have hrep_ae := TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hab v.val
+  have h1 : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      HasDerivAt (fun s ↦ h10RepL hab v (Set.projIcc a b hab.le s))
+        (TauCeti.W1p.gradient v.val t) t := by
+    rw [ae_restrict_iff' measurableSet_Ioo]
+    filter_upwards [hrep_ae] with t ht hm
+    exact ht (by rw [uIoc_of_le hab.le]; exact Ioo_subset_Ioc_self hm)
+  filter_upwards [h1, ae_restrict_mem measurableSet_Ioo] with t hdt hm
+  have h_eq : (fun s ↦ h10RepL hab v (Set.projIcc a b hab.le s)) =ᶠ[𝓝 t] ψ := by
+    filter_upwards [Ioo_mem_nhds hm.1 hm.2] with s hs
+    exact hv_rep s (Ioo_subset_Icc_self hs)
+  exact ((hdt.congr_of_eventuallyEq h_eq.symm).deriv).symm
+
+private lemma integral_deriv_smul_gradient_add_mdeIntegral_eq_zero (hab : a < b)
+    {μ : RadonSignedMeasure (Icc a b)}
+    {u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2}
+    (hu : ∀ v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2, sturmForm hab μ u v = 0)
+    (ψ : ℝ → ℝ) (hψ : ContDiff ℝ ∞ ψ) (hψs : tsupport ψ ⊆ Ioo a b) :
+    ∫ x, deriv ψ x • (TauCeti.W1p.gradient u.val x +
+      mdeIntegral μ (fun t ↦ h10RepL hab u (Set.projIcc a b hab.le t)) (Icc a x)) = 0 := by
+  let y : ℝ → ℝ := fun t ↦ h10RepL hab u (Set.projIcc a b hab.le t)
+  let F : ℝ → ℝ := fun t ↦ TauCeti.W1p.gradient u.val t + mdeIntegral μ y (Icc a t)
+  have : IsFiniteMeasure (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) :=
+    isFiniteMeasure_restrict.2 (by simp [Real.volume_Ioo])
+  have hy_c : ContinuousOn y (Icc a b) :=
+    ((h10RepL hab u).continuous.comp continuous_projIcc).continuousOn
+  obtain ⟨v, hv_grad_ae⟩ := exists_h10_of_testFunction hab ψ hψ hψs
+  have huv0 := hu v
+  rw [sturmForm_def, inner_gradient_eq_intervalIntegral hab u v] at huv0
+  have hfub := intervalIntegral_mdeIntegral_mul_gradient_eq hab μ hy_c v
+  have hmde_congr : mdeIntegral μ (fun s ↦ h10RepL hab u (Set.projIcc a b hab.le s) *
+        h10RepL hab v (Set.projIcc a b hab.le s)) (Icc a b) =
+      mdeIntegral μ (fun s ↦ y s * h10RepL hab v (Set.projIcc a b hab.le s)) (Icc a b) := rfl
+  rw [hmde_congr] at huv0
+  have h_int_eq : ∫ t in a..b, F t * deriv ψ t = 0 := by
+    have hsub_ae : (fun t ↦ TauCeti.W1p.gradient u.val t * TauCeti.W1p.gradient v.val t +
+          mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.val t) =ᵐ[volume.restrict (Ioo a b)]
+        fun t ↦ F t * deriv ψ t := by
+      filter_upwards [hv_grad_ae] with t ht
+      dsimp only [F]; rw [ht, add_mul]
+    have hug_vg_ii : IntervalIntegrable
+        (fun t ↦ TauCeti.W1p.gradient u.val t * TauCeti.W1p.gradient v.val t) volume a b :=
+      (intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
+        ((Lp.memLp (TauCeti.W1p.gradient u.val)).integrable_mul
+          (Lp.memLp (TauCeti.W1p.gradient v.val)))
+    have hmde_vg_ii : IntervalIntegrable
+        (fun t ↦ mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.val t) volume a b :=
+      intervalIntegrable_mdeIntegral_mul hab μ hy_c
+        ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
+          ((Lp.memLp (TauCeti.W1p.gradient v.val)).integrable one_le_two))
+    have hcongr_int : ∫ t in a..b, F t * deriv ψ t =
+        ∫ t in a..b, TauCeti.W1p.gradient u.val t * TauCeti.W1p.gradient v.val t +
+          mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.val t := by
+      rw [intervalIntegral.integral_of_le hab.le, intervalIntegral.integral_of_le hab.le,
+        integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
+      exact (setIntegral_congr_ae measurableSet_Ioo
+        ((ae_restrict_iff' measurableSet_Ioo).1 hsub_ae)).symm
+    rw [hcongr_int, intervalIntegral.integral_add hug_vg_ii hmde_vg_ii, hfub, ← sub_eq_add_neg]
+    exact huv0
+  have hsupp : ∀ x ∉ Ioo a b, deriv ψ x • F x = 0 := fun x hx ↦ by
+    have hdx : deriv ψ x = 0 := by
+      by_contra hne
+      exact hx (hψs (support_deriv_subset hne))
+    rw [hdx, zero_smul]
+  change ∫ x, deriv ψ x • F x = 0
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
+      hsupp x (fun h ↦ hx (Ioo_subset_Ioc_self h)),
+    ← intervalIntegral.integral_of_le hab.le,
+    show (fun x ↦ deriv ψ x • F x) = fun x ↦ F x * deriv ψ x from
+      funext fun x ↦ by rw [smul_eq_mul, mul_comm]]
+  exact h_int_eq
 
 /-- **Weak variational solution to MDE solution**: any `u ∈ H₀¹(a, b)` satisfying
 `sturmForm hab μ u v = 0` for all `v ∈ H₀¹(a, b)` yields an MDE solution
@@ -957,86 +1059,16 @@ theorem isMeasureDiffEqSol_of_forall_sturmForm_eq (hab : a < b)
   have hmde_ii : IntervalIntegrable (fun t ↦ mdeIntegral μ y (Icc a t)) volume a b := by
     simpa only [mul_one] using
       intervalIntegrable_mdeIntegral_mul hab μ hy_c (intervalIntegrable_const (c := (1 : ℝ)))
-  have hgrad_ii : IntervalIntegrable (fun t ↦ TauCeti.W1p.gradient u.1 t) volume a b :=
+  have hgrad_ii : IntervalIntegrable (fun t ↦ TauCeti.W1p.gradient u.val t) volume a b :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
-      ((Lp.memLp (TauCeti.W1p.gradient u.1)).integrable one_le_two)
-  let F : ℝ → ℝ := fun t ↦ TauCeti.W1p.gradient u.1 t + mdeIntegral μ y (Icc a t)
+      ((Lp.memLp (TauCeti.W1p.gradient u.val)).integrable one_le_two)
+  let F : ℝ → ℝ := fun t ↦ TauCeti.W1p.gradient u.val t + mdeIntegral μ y (Icc a t)
   have hF_loc : LocallyIntegrableOn F (Ioo a b) :=
     ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).1
       (hgrad_ii.add hmde_ii)).locallyIntegrableOn
   have hF_orth : ∀ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ → tsupport ψ ⊆ Ioo a b →
-      ∫ x, deriv ψ x • F x = 0 := fun ψ hψ hψs ↦ by
-    have hψc : HasCompactSupport ψ :=
-      isCompact_Icc.of_isClosed_subset (isClosed_tsupport ψ) (hψs.trans Ioo_subset_Icc_self)
-    let φ : 𝓓((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ), ℝ) := ⟨ψ, hψ, hψc, hψs⟩
-    let v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 :=
-      ⟨TauCeti.W1p.ofTestFunctionₗ volume ⟨Ioo a b, isOpen_Ioo⟩ 2 φ,
-        TauCeti.W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
-    have hv_rep : ∀ t ∈ Icc a b, h10RepL hab v (Set.projIcc a b hab.le t) = ψ t := by
-      let ψC : C(Icc a b, ℝ) := ⟨fun x ↦ ψ x.1, hψ.continuous.comp continuous_subtype_val⟩
-      have hrep : TauCeti.W1p.intervalRepresentativeL hab v.1 = ψC := by
-        rw [TauCeti.W1p.intervalRepresentativeL_eq_iff hab v.1 ψC]
-        filter_upwards [TauCeti.W1p.value_ofTestFunctionₗ_ae (mu := volume)
-          (Omega := (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ)) (p := 2) φ,
-          ae_restrict_mem measurableSet_Ioo] with t ht hm
-        rw [Set.projIcc_of_mem hab.le (Ioo_subset_Icc_self hm)]
-        exact ht
-      intro t ht
-      rw [Set.projIcc_of_mem hab.le ht, h10RepL_apply, hrep]; rfl
-    have hv_grad_ae : TauCeti.W1p.gradient v.1 =ᵐ[volume.restrict (Ioo a b)] deriv ψ := by
-      have hrep_ae := TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hab v.1
-      have h1 : ∀ᵐ t ∂volume.restrict (Ioo a b),
-          HasDerivAt (fun s ↦ h10RepL hab v (Set.projIcc a b hab.le s))
-            (TauCeti.W1p.gradient v.1 t) t := by
-        rw [ae_restrict_iff' measurableSet_Ioo]
-        filter_upwards [hrep_ae] with t ht hm
-        exact ht (by rw [uIoc_of_le hab.le]; exact Ioo_subset_Ioc_self hm)
-      filter_upwards [h1, ae_restrict_mem measurableSet_Ioo] with t hdt hm
-      have h_eq : (fun s ↦ h10RepL hab v (Set.projIcc a b hab.le s)) =ᶠ[𝓝 t] ψ := by
-        filter_upwards [Ioo_mem_nhds hm.1 hm.2] with s hs
-        exact hv_rep s (Ioo_subset_Icc_self hs)
-      exact ((hdt.congr_of_eventuallyEq h_eq.symm).deriv).symm
-    have huv0 := hu v
-    rw [sturmForm_def, inner_gradient_eq_intervalIntegral hab u v] at huv0
-    have hfub := intervalIntegral_mdeIntegral_mul_gradient_eq hab μ hy_c v
-    have hmde_congr : mdeIntegral μ (fun s ↦ h10RepL hab u (Set.projIcc a b hab.le s) *
-          h10RepL hab v (Set.projIcc a b hab.le s)) (Icc a b) =
-        mdeIntegral μ (fun s ↦ y s * h10RepL hab v (Set.projIcc a b hab.le s)) (Icc a b) := rfl
-    rw [hmde_congr] at huv0
-    have h_int_eq : ∫ t in a..b, F t * deriv ψ t = 0 := by
-      have hsub_ae : (fun t ↦ TauCeti.W1p.gradient u.1 t * TauCeti.W1p.gradient v.1 t +
-            mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.1 t) =ᵐ[volume.restrict (Ioo a b)]
-          fun t ↦ F t * deriv ψ t := by
-        filter_upwards [hv_grad_ae] with t ht
-        dsimp only [F]; rw [ht]; ring
-      have hug_vg_ii : IntervalIntegrable
-          (fun t ↦ TauCeti.W1p.gradient u.1 t * TauCeti.W1p.gradient v.1 t) volume a b :=
-        (intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
-          ((Lp.memLp (TauCeti.W1p.gradient u.1)).integrable_mul
-            (Lp.memLp (TauCeti.W1p.gradient v.1)))
-      have hmde_vg_ii : IntervalIntegrable
-          (fun t ↦ mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.1 t) volume a b :=
-        intervalIntegrable_mdeIntegral_mul hab μ hy_c
-          ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
-            ((Lp.memLp (TauCeti.W1p.gradient v.1)).integrable one_le_two))
-      have hcongr_int : ∫ t in a..b, F t * deriv ψ t =
-          ∫ t in a..b, TauCeti.W1p.gradient u.1 t * TauCeti.W1p.gradient v.1 t +
-            mdeIntegral μ y (Icc a t) * TauCeti.W1p.gradient v.1 t := by
-        rw [intervalIntegral.integral_of_le hab.le, intervalIntegral.integral_of_le hab.le,
-          integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
-        exact (setIntegral_congr_ae measurableSet_Ioo
-          ((ae_restrict_iff' measurableSet_Ioo).1 hsub_ae)).symm
-      rw [hcongr_int, intervalIntegral.integral_add hug_vg_ii hmde_vg_ii, hfub]
-      linarith
-    have hsupp : ∀ x ∉ Ioo a b, deriv ψ x • F x = 0 := fun x hx ↦ by
-      have hdx : deriv ψ x = 0 := by
-        by_contra hne
-        exact hx (hψs (support_deriv_subset hne))
-      simp [hdx]
-    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
-        hsupp x (fun h ↦ hx (Ioo_subset_Ioc_self h)),
-      ← intervalIntegral.integral_of_le hab.le]
-    simpa [smul_eq_mul, mul_comm] using h_int_eq
+      ∫ x, deriv ψ x • F x = 0 :=
+    integral_deriv_smul_gradient_add_mdeIntegral_eq_zero hab hu
   obtain ⟨z₀, hz₀⟩ := hF_loc.exists_ae_eq_const_Ioo_of_integral_deriv_smul_eq_zero hF_orth
   let dy : ℝ → ℝ := fun t ↦ if t ≤ a then z₀ else z₀ - mdeIntegral μ y (Icc a t)
   have hdy_ae : dy =ᵐ[volume.restrict (Ioo a b)]
@@ -1048,11 +1080,11 @@ theorem isMeasureDiffEqSol_of_forall_sturmForm_eq (hab : a < b)
     · linarith
   have hsol : IsMeasureDiffEqSol a b μ 0 y dy 0 z₀ := by
     refine ⟨hy_c, IntervalIntegrable.zero, fun t ht ↦ ?_, by simp [dy], fun t ht ↦ ?_⟩
-    · have hftc := TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u.1
+    · have hftc := TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u.val
         ⟨a, left_mem_Icc.2 hab.le⟩ ⟨t, ht⟩
-      have hua : TauCeti.W1p.intervalRepresentativeL hab u.1 ⟨a, left_mem_Icc.2 hab.le⟩ = 0 :=
+      have hua : TauCeti.W1p.intervalRepresentativeL hab u.val ⟨a, left_mem_Icc.2 hab.le⟩ = 0 :=
         h10RepL_left hab u
-      have hut : y t = TauCeti.W1p.intervalRepresentativeL hab u.1 ⟨t, ht⟩ := by
+      have hut : y t = TauCeti.W1p.intervalRepresentativeL hab u.val ⟨t, ht⟩ := by
         dsimp only [y]; rw [Set.projIcc_of_mem hab.le ht, h10RepL_apply]
       rw [hua, sub_zero, ← hut] at hftc
       rw [zero_add, ← hftc]
@@ -1073,13 +1105,13 @@ theorem isMeasureDiffEqSol_of_forall_sturmForm_eq (hab : a < b)
       (by dsimp only [y]; rw [Set.projIcc_of_mem hab.le (left_mem_Icc.2 hab.le), h10RepL_left])
       (by simp [dy])
     exact hune (h10RepL_injective hab (ContinuousMap.ext fun t ↦ by
-      have := hy0.1 t.2; simpa [y, Set.projIcc_of_mem hab.le t.2] using this))
+      have := hy0.1 t.property; simpa [y, Set.projIcc_of_mem hab.le t.property] using this))
   · intro hz0 hu0
     subst hu0
     have hy0 : y = 0 := funext fun t ↦ by simp [y]
-    have hgrad0 : (TauCeti.W1p.gradient ((0 : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2).1) :
+    have hgrad0 : (TauCeti.W1p.gradient ((0 : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2).val) :
         ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] 0 := by
-      rw [Submodule.coe_zero, ← TauCeti.W1p.gradientL_apply, map_zero]
+      rw [Submodule.coe_zero, map_zero]
       exact Lp.coeFn_zero ℝ 2 _
     have hzero : (fun _ : ℝ ↦ z₀) =ᵐ[volume.restrict (Ioo a b)] 0 := by
       filter_upwards [hdy_ae, hgrad0, ae_restrict_mem measurableSet_Ioo] with t ht hg hm
@@ -1117,7 +1149,7 @@ theorem sturmForm_eigenvalue_iff_isMeasureDiffEqSol (hab : a < b)
       exact h10RepL_right hab u
     obtain ⟨w, hwy, hw_weak⟩ := sturmForm_eq_zero_of_isMeasureDiffEqSol hab hsol hyb
     have huw : u = w := h10RepL_injective hab (ContinuousMap.ext fun t ↦ by
-      rw [hwy t, Set.projIcc_of_mem hab.le t.2])
+      rw [hwy t, Set.projIcc_of_mem hab.le t.property])
     rw [huw]
     have h0 := hw_weak v
     rwa [sturmForm_add_smul_lebesgueIcc hab μ lam w v, sub_eq_zero] at h0
@@ -1126,7 +1158,7 @@ theorem sturmForm_eigenvalue_iff_isMeasureDiffEqSol (hab : a < b)
 `H₀¹(0, 1)` and satisfies the weak eigenvalue equation with `λ = π²`. -/
 theorem sturmForm_sine_groundState_witness :
     ∃ u : TauCeti.W1p0 volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2,
-      u ≠ 0 ∧ (∀ t : Icc (0 : ℝ) 1, h10RepL zero_lt_one u t = Real.sin (Real.pi * t.1)) ∧
+      u ≠ 0 ∧ (∀ t : Icc (0 : ℝ) 1, h10RepL zero_lt_one u t = Real.sin (Real.pi * t.val)) ∧
       ∀ v : TauCeti.W1p0 volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2,
         sturmForm zero_lt_one (0 : RadonSignedMeasure (Icc (0 : ℝ) 1)) u v =
           Real.pi ^ 2 * ⟪TauCeti.W1p0.valueL u, TauCeti.W1p0.valueL v⟫_ℝ := by
@@ -1159,7 +1191,7 @@ theorem sturmForm_sine_groundState_witness :
     (by simp [y])
   refine ⟨u, fun hu0 ↦ ?_, huy, fun v ↦ ?_⟩
   · have h := huy ⟨1 / 2, by constructor <;> norm_num⟩
-    rw [hu0, map_zero, ContinuousMap.zero_apply] at h
+    rw [hu0, map_zero, zero_apply] at h
     dsimp only [y] at h
     rw [show Real.pi * (1 / 2 : ℝ) = Real.pi / 2 by ring, Real.sin_pi_div_two] at h
     exact one_ne_zero h.symm

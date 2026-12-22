@@ -55,6 +55,11 @@ Schur--Horn uniform self-dual `K`-dual pair existence, and concrete witnesses on
   `stdFrame_one_not_mem_range`, `isDualPair_uniformTwoOneFinThree`,
   `frameOp_uniformTwoOneFinThree`, `norm_sq_uniformTwoOneFinThree`, `not_isFrame_zeroFinTwo`,
   `not_exists_isDual_finOne_id`.
+
+## References
+
+* Shankhadeep Mondal, Deguang Han, R. N. Mohapatra, *Optimal K dual frames and pairs in the
+  presence of erasures*, arXiv:2508.01964 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1052,7 +1057,7 @@ theorem IsDual.re_trace_sq_le_card_mul_re_trace_comp_self {K : E →L[𝕜] E} (
       rw [map_smul, show K (b k) = (K : E →ₗ[𝕜] E) (b k) from rfl,
         hsym.apply_eigenvectorBasis rfl k, smul_smul, ← RCLike.ofReal_inv, ← RCLike.ofReal_mul,
         inv_mul_cancel₀ hne, RCLike.ofReal_one, one_smul]
-    let v : S → K.range := fun k ↦ ⟨b k.1, hmem k.1 k.2⟩
+    let v : S → K.range := fun k ↦ ⟨b k.val, hmem k.val k.property⟩
     have hv_lin : LinearIndependent 𝕜 v := by
       have hsub : LinearIndependent 𝕜 (K.range.subtype ∘ v) :=
         b.toBasis.linearIndependent.comp _ Subtype.coe_injective

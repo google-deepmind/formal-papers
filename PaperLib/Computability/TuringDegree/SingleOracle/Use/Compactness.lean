@@ -159,35 +159,37 @@ theorem isOpen_dom_eval (c : Code) (x : ℕ) :
 `O ↦ (eval (O : ℕ →. ℕ) c x).get _` is continuous. -/
 theorem continuous_get_eval {S : Set (ℕ → ℕ)} {c : Code} {x : ℕ}
     (hS : ∀ O ∈ S, (eval (O : ℕ →. ℕ) c x).Dom) :
-    Continuous fun O : S ↦ (eval ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (hS O.1 O.2) := by
+    Continuous fun O : S ↦ (eval ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (hS O.val O.property) := by
   rw [continuous_discrete_rng]
   intro y
-  have heq : (fun O : S ↦ (eval ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (hS O.1 O.2)) ⁻¹' {y} =
+  have heq : (fun O : S ↦ (eval ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (hS O.val O.property)) ⁻¹' {y} =
       Subtype.val ⁻¹' {O : ℕ → ℕ | y ∈ eval (O : ℕ →. ℕ) c x} := by
     ext O; simp [Part.get_eq_iff_mem]
   rw [heq]
-  exact (isOpen_mem_eval c x y).preimage continuous_subtype_val
+  exact (isOpen_mem_eval c x y).preimage continuous_subtypeVal
 
 /-- On any subset `S : Set (ℕ → ℕ)` where `eval (O : ℕ →. ℕ) c x` converges, the use map
 `O ↦ (evalUse (O : ℕ →. ℕ) c x).get _` is continuous. -/
 theorem continuous_get_evalUse {S : Set (ℕ → ℕ)} {c : Code} {x : ℕ}
     (hS : ∀ O ∈ S, (eval (O : ℕ →. ℕ) c x).Dom) :
     Continuous fun O : S ↦
-      (evalUse ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (dom_evalUse_iff.2 (hS O.1 O.2)) := by
+      (evalUse ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (dom_evalUse_iff.2 (hS O.val O.property)) := by
   rw [continuous_discrete_rng]
   intro u
   have heq : (fun O : S ↦
-        (evalUse ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (dom_evalUse_iff.2 (hS O.1 O.2))) ⁻¹' {u} =
+        (evalUse ((O : ℕ →
+            ℕ) : ℕ →. ℕ) c x).get (dom_evalUse_iff.2 (hS O.val O.property))) ⁻¹' {u} =
       Subtype.val ⁻¹' {O : ℕ → ℕ | u ∈ evalUse (O : ℕ →. ℕ) c x} := by
     ext O; simp [Part.get_eq_iff_mem]
   rw [heq]
-  exact (isOpen_mem_evalUse c x u).preimage continuous_subtype_val
+  exact (isOpen_mem_evalUse c x u).preimage continuous_subtypeVal
 
 /-- Any oracle functional `S → (ℕ → ℕ)` computed by a program `c` that halts on all inputs across
 `S : Set (ℕ → ℕ)` is continuous for the product topology on Baire space. -/
 theorem continuous_evalFun {S : Set (ℕ → ℕ)} {c : Code}
     (hS : ∀ O ∈ S, ∀ x, (eval (O : ℕ →. ℕ) c x).Dom) :
-    Continuous (fun O : S ↦ fun x ↦ (eval ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (hS O.1 O.2 x)) :=
+    Continuous (fun O : S ↦ fun x ↦ (eval ((O : ℕ →
+        ℕ) : ℕ →. ℕ) c x).get (hS O.val O.property x)) :=
   continuous_pi_iff.2 fun x ↦ continuous_get_eval fun O hO ↦ hS O hO x
 
 /-- When a program `c` halts on all inputs across `S : Set (ℕ → ℕ)`, the induced use functional
@@ -195,7 +197,7 @@ theorem continuous_evalFun {S : Set (ℕ → ℕ)} {c : Code}
 theorem continuous_evalUseFun {S : Set (ℕ → ℕ)} {c : Code}
     (hS : ∀ O ∈ S, ∀ x, (eval (O : ℕ →. ℕ) c x).Dom) :
     Continuous (fun O : S ↦ fun x ↦
-      (evalUse ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (dom_evalUse_iff.2 (hS O.1 O.2 x))) :=
+      (evalUse ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (dom_evalUse_iff.2 (hS O.val O.property x))) :=
   continuous_pi_iff.2 fun x ↦ continuous_get_evalUse fun O hO ↦ hS O hO x
 
 end Continuity
@@ -249,7 +251,7 @@ theorem finite_outputs_of_isCompact {K : Set (ℕ → ℕ)} (hK : IsCompact K) {
     {y : ℕ | ∃ O ∈ K, y ∈ eval (O : ℕ →. ℕ) c x}.Finite := by
   have hK' : IsCompact (Set.univ : Set K) := isCompact_iff_isCompact_univ.1 hK
   have himg : IsCompact
-      ((fun O : K ↦ (eval ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (hdom O.1 O.2)) '' Set.univ) :=
+      ((fun O : K ↦ (eval ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (hdom O.val O.property)) '' Set.univ) :=
     hK'.image (continuous_get_eval hdom)
   refine himg.finite_of_discrete.subset ?_
   rintro y ⟨O, hO, hy⟩
@@ -263,7 +265,7 @@ theorem finite_uses_of_isCompact {K : Set (ℕ → ℕ)} (hK : IsCompact K) {c :
   have hK' : IsCompact (Set.univ : Set K) := isCompact_iff_isCompact_univ.1 hK
   have himg : IsCompact
       ((fun O : K ↦
-        (evalUse ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (dom_evalUse_iff.2 (hdom O.1 O.2))) ''
+        (evalUse ((O : ℕ → ℕ) : ℕ →. ℕ) c x).get (dom_evalUse_iff.2 (hdom O.val O.property))) ''
         Set.univ) :=
     hK'.image (continuous_get_evalUse hdom)
   refine himg.finite_of_discrete.subset ?_

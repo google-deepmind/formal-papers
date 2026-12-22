@@ -391,10 +391,10 @@ private theorem pairsCrossOn_of_occurInCircuitOrder {S : Type w} [TopologicalSpa
   obtain ⟨φ, t₁, t₂, t₃, t₄, ht₀, h₁₂, h₂₃, h₃₄, h₄, ha, hb, hc, hd⟩ := hord
   simp only [List.nodup_cons, List.mem_cons, not_or, List.not_mem_nil, or_false] at hnodup
   rcases hnodup with ⟨⟨hab, hac, had⟩, ⟨hbc, hbd⟩, hcd, -⟩
-  have haU : a ∈ C.U := ha ▸ (φ (Circle.exp t₁)).2
-  have hbU : b ∈ C.U := hb ▸ (φ (Circle.exp t₂)).2
-  have hcU : c ∈ C.U := hc ▸ (φ (Circle.exp t₃)).2
-  have hdU : d_v ∈ C.U := hd ▸ (φ (Circle.exp t₄)).2
+  have haU : a ∈ C.U := ha ▸ (φ (Circle.exp t₁)).property
+  have hbU : b ∈ C.U := hb ▸ (φ (Circle.exp t₂)).property
+  have hcU : c ∈ C.U := hc ▸ (φ (Circle.exp t₃)).property
+  have hdU : d_v ∈ C.U := hd ▸ (φ (Circle.exp t₄)).property
   refine ⟨haU, hbU, hcU, hdU, hac, hbd, hab, had, Ne.symm hbc, hcd, fun he => ?_⟩
   have hpi : (0 : ℝ) < 2 * Real.pi := Real.two_pi_pos
   let s₁ := t₁ / (2 * Real.pi)
@@ -411,7 +411,7 @@ private theorem pairsCrossOn_of_occurInCircuitOrder {S : Type w} [TopologicalSpa
   have hpt : ∀ t : ℝ, circlePt (t / (2 * Real.pi)) = Circle.exp t := fun t => by
     unfold circlePt
     rw [mul_div_cancel₀ t hpi.ne']
-  let k : Circle → S := fun z => (φ z).1
+  let k : Circle → S := fun z => (φ z).val
   have hkemb : IsEmbedding k := IsEmbedding.subtypeVal.comp φ.isEmbedding
   set C₀ := C.U \ {a, c}
   have hb₀ : b ∈ C₀ := ⟨hbU, by
@@ -728,20 +728,20 @@ theorem theorem_7_3_proof
           hC_U]
       obtain ⟨φ₁, -⟩ := GM14.isLine_of_isPathBetween hQ₁_path hcross_CU.2.2.2.2.1
       obtain ⟨φ₂, -⟩ := GM14.isLine_of_isPathBetween hQ₂_path hcross_CU.2.2.2.2.2.1
-      have hQ₁_range : Q₁.U = range (fun z : unitInterval => (φ₁ z).1) := by
+      have hQ₁_range : Q₁.U = range (fun z : unitInterval => (φ₁ z).val) := by
         ext x
-        exact ⟨fun hx => ⟨φ₁.symm ⟨x, hx⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (φ₁ z).2⟩
-      have hQ₂_range : Q₂.U = range (fun z : unitInterval => (φ₂ z).1) := by
+        exact ⟨fun hx => ⟨φ₁.symm ⟨x, hx⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (φ₁ z).property⟩
+      have hQ₂_range : Q₂.U = range (fun z : unitInterval => (φ₂ z).val) := by
         ext x
-        exact ⟨fun hx => ⟨φ₂.symm ⟨x, hx⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (φ₂ z).2⟩
+        exact ⟨fun hx => ⟨φ₂.symm ⟨x, hx⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (φ₂ z).property⟩
       have hQ₁_comp : IsCompact Q₁.U := by
-        rw [hQ₁_range]; exact isCompact_range (continuous_subtype_val.comp φ₁.continuous)
+        rw [hQ₁_range]; exact isCompact_range (continuous_subtypeVal.comp φ₁.continuous)
       have hQ₂_comp : IsCompact Q₂.U := by
-        rw [hQ₂_range]; exact isCompact_range (continuous_subtype_val.comp φ₂.continuous)
+        rw [hQ₂_range]; exact isCompact_range (continuous_subtypeVal.comp φ₂.continuous)
       have hQ₁_conn : IsConnected Q₁.U := by
-        rw [hQ₁_range]; exact isConnected_range (continuous_subtype_val.comp φ₁.continuous)
+        rw [hQ₁_range]; exact isConnected_range (continuous_subtypeVal.comp φ₁.continuous)
       have hQ₂_conn : IsConnected Q₂.U := by
-        rw [hQ₂_range]; exact isConnected_range (continuous_subtype_val.comp φ₂.continuous)
+        rw [hQ₂_range]; exact isConnected_range (continuous_subtypeVal.comp φ₂.continuous)
       have haQ₁ : a ∈ Q₁.U := Q₁.V_subset_U ((walkDrawing_V H W₁).symm ▸ W₁.start_mem_support)
       have hcQ₁ : c ∈ Q₁.U := Q₁.V_subset_U ((walkDrawing_V H W₁).symm ▸ W₁.end_mem_support)
       have hbQ₂ : b ∈ Q₂.U := Q₂.V_subset_U ((walkDrawing_V H W₂).symm ▸ W₂.start_mem_support)

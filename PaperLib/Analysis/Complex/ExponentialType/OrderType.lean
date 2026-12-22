@@ -65,6 +65,8 @@ type, and concrete sharpness examples.
   American Mathematical Society, 1996, DOI `10.1090/mmono/150`.
 * E. M. Stein, *Functions of Exponential Type*, Ann. of Math. (2) 65 (1957), no. 3, 582--592,
   DOI `10.2307/1970066`.
+* Michel Waldschmidt, *Lidstone interpolation I. One variable*, arXiv:2303.04514 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -839,7 +841,7 @@ private lemma limsup_iteratedDeriv_rpow_le_exponentialType {f : ℂ → ℂ} (hf
     have hcauchy :=
       Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hR_pos hf.diffContOnCl hball
     have hderiv_le : ‖iteratedDeriv n f z₀‖ ≤ C₀ * Real.sqrt n * s ^ n := by
-      have hexp_n : Real.exp (n : ℝ) = (Real.exp 1) ^ n := by rw [← Real.exp_nat_mul, mul_one]
+      have hexp_n : Real.exp (n : ℝ) = (Real.exp 1) ^ n := by rw [← Real.exp_natCast_mul, mul_one]
       have hstep : (n ! : ℝ) * (C * Real.exp (s * ‖z₀‖) * Real.exp n) / R ^ n =
           C * Real.exp (s * ‖z₀‖) * ((n ! : ℝ) / ((n : ℝ) / Real.exp 1) ^ n) * s ^ n := by
         rw [hexp_n]

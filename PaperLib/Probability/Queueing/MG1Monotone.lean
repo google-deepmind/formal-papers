@@ -26,6 +26,12 @@ axioms:
 * `ProbabilityTheory.mnG1StationaryProb_zero_antitone_rates`,
 * `ProbabilityTheory.mnG1StationaryProb_zero_le_succ_capacity`,
 * `ProbabilityTheory.mnG1StationaryProb_zero_antitone_capacity`.
+
+## References
+
+* Chaaben Kouki, Melvin Drent, Collin Drent, Mohamed Zied Babai, *Dedicated maintenance and
+  repair shop control for spare parts networks*, arXiv:2308.12640 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -249,11 +255,11 @@ private lemma busyWeight_mono_rates (ν : Measure ℝ) [IsProbabilityMeasure ν]
       have hpos_ls₁ : ∀ r ∈ ls₁, 0 < r := by
         intro r hr
         rcases List.mem_iff_get.mp hr with ⟨i, rfl⟩
-        exact ((List.forall₂_iff_get.mp hfor).2 i.1 i.2 (hfor.length_eq ▸ i.2)).1
+        exact ((List.forall₂_iff_get.mp hfor).2 i.val i.isLt (hfor.length_eq ▸ i.isLt)).1
       have hpos_ls₂ : ∀ r ∈ ls₂, 0 < r := by
         intro r hr
         rcases List.mem_iff_get.mp hr with ⟨i, rfl⟩
-        have hgi := (List.forall₂_iff_get.mp hfor).2 i.1 (hfor.length_eq.symm ▸ i.2) i.2
+        have hgi := (List.forall₂_iff_get.mp hfor).2 i.val (hfor.length_eq.symm ▸ i.isLt) i.isLt
         exact hgi.1.trans_le hgi.2
       rcases busyWeight_spec ν hsupp ls₁ hpos_ls₁ with
         ⟨_, hw1_ge, hw1_mono, hw1_meas, hw1_int, _⟩
@@ -592,7 +598,7 @@ private lemma tailBusy_eq_integral_busyWeight (ν : Measure ℝ) [IsProbabilityM
 
 private lemma tailBusy_eq_mnG1BusyServices_aux (ν : Measure ℝ) (lam : ℕ → ℝ) :
     ∀ (m k0 : ℕ),
-      tailBusy ν (mnG1ResidualMeasure ν lam k0) (List.ofFn (fun i : Fin m ↦ lam (k0 + i.1 + 1))) =
+      tailBusy ν (mnG1ResidualMeasure ν lam k0) (List.ofFn (fun i : Fin m ↦ lam (k0 + i.val + 1))) =
         1 + ∑ r ∈ Finset.Icc 1 m,
           ∏ i ∈ Finset.range r,
             (1 - mnG1ResidualLaplace ν lam (k0 + i) (lam (k0 + i + 1))) /
@@ -608,8 +614,8 @@ private lemma tailBusy_eq_mnG1BusyServices_aux (ν : Measure ℝ) (lam : ℕ →
       simp only [Fin.val_zero, add_zero]
       rw [← mnG1ResidualMeasure_eq_tailStepMeasure]
       have h_ih := ih (k0 + 1)
-      have h_shift : List.ofFn (fun i : Fin m ↦ lam (k0 + (Fin.succ i).1 + 1)) =
-          List.ofFn (fun i : Fin m ↦ lam (k0 + 1 + i.1 + 1)) := by
+      have h_shift : List.ofFn (fun i : Fin m ↦ lam (k0 + (Fin.succ i).val + 1)) =
+          List.ofFn (fun i : Fin m ↦ lam (k0 + 1 + i.val + 1)) := by
         congr 1; ext i; simp only [Fin.val_succ]; congr 1; omega
       rw [h_shift, h_ih]
       simp only [mnG1ResidualLaplace_apply]
@@ -652,7 +658,7 @@ private lemma tailBusy_eq_mnG1BusyServices_aux (ν : Measure ℝ) (lam : ℕ →
       ring
 
 private lemma tailBusy_eq_mnG1BusyServices (ν : Measure ℝ) (lam : ℕ → ℝ) (m : ℕ) :
-    tailBusy ν ν (List.ofFn (fun i : Fin m ↦ lam (i.1 + 1))) = mnG1BusyServices ν lam m := by
+    tailBusy ν ν (List.ofFn (fun i : Fin m ↦ lam (i.val + 1))) = mnG1BusyServices ν lam m := by
   have h0 := tailBusy_eq_mnG1BusyServices_aux ν lam m 0
   simp only [mnG1ResidualMeasure_zero, zero_add] at h0
   rw [mnG1BusyServices_def, h0]
@@ -667,19 +673,19 @@ theorem mnG1BusyServices_mono_rates {ν : Measure ℝ} [IsProbabilityMeasure ν]
     (hpos : ∀ k ∈ Finset.Icc 1 m, 0 < lam₁ k)
     (hle : ∀ k ∈ Finset.Icc 1 m, lam₁ k ≤ lam₂ k) :
     mnG1BusyServices ν lam₁ m ≤ mnG1BusyServices ν lam₂ m := by
-  let ls₁ : List ℝ := List.ofFn (fun i : Fin m ↦ lam₁ (i.1 + 1))
-  let ls₂ : List ℝ := List.ofFn (fun i : Fin m ↦ lam₂ (i.1 + 1))
+  let ls₁ : List ℝ := List.ofFn (fun i : Fin m ↦ lam₁ (i.val + 1))
+  let ls₂ : List ℝ := List.ofFn (fun i : Fin m ↦ lam₂ (i.val + 1))
   have hpos₁ : ∀ r ∈ ls₁, 0 < r := by
     intro r hr
     rw [List.mem_ofFn] at hr
     rcases hr with ⟨i, rfl⟩
-    exact hpos (i.1 + 1) (Finset.mem_Icc.mpr ⟨Nat.le_add_left 1 i.1, i.2⟩)
+    exact hpos (i.val + 1) (Finset.mem_Icc.mpr ⟨Nat.le_add_left 1 i.val, i.isLt⟩)
   have hpos₂ : ∀ r ∈ ls₂, 0 < r := by
     intro r hr
     rw [List.mem_ofFn] at hr
     rcases hr with ⟨i, rfl⟩
-    exact (hpos (i.1 + 1) (Finset.mem_Icc.mpr ⟨Nat.le_add_left 1 i.1, i.2⟩)).trans_le
-      (hle (i.1 + 1) (Finset.mem_Icc.mpr ⟨Nat.le_add_left 1 i.1, i.2⟩))
+    exact (hpos (i.val + 1) (Finset.mem_Icc.mpr ⟨Nat.le_add_left 1 i.val, i.isLt⟩)).trans_le
+      (hle (i.val + 1) (Finset.mem_Icc.mpr ⟨Nat.le_add_left 1 i.val, i.isLt⟩))
   have hfor : List.Forall₂ (fun a b ↦ 0 < a ∧ a ≤ b) ls₁ ls₂ := by
     rw [List.forall₂_iff_get]
     refine ⟨by simp [ls₁, ls₂], fun i hi₁ hi₂ ↦ ?_⟩
@@ -756,14 +762,14 @@ theorem mnG1StationaryProb_zero_le_succ_capacity {ν : Measure ℝ} [IsProbabili
     exact inv_le_one_of_one_le₀ (le_add_of_nonneg_right (mul_nonneg hS_pos_rate.le hEX))
   have hS_pos : 0 < S := Nat.pos_of_ne_zero hS
   have hW_step : mnG1BusyServices ν lam₂ (S - 1) ≤ mnG1BusyServices ν lam₂ S := by
-    let ls := List.ofFn (fun i : Fin (S - 1) ↦ lam₂ (i.1 + 1))
+    let ls := List.ofFn (fun i : Fin (S - 1) ↦ lam₂ (i.val + 1))
     have hls_pos : ∀ r ∈ ls, 0 < r := by
       intro r hr
       rw [List.mem_ofFn] at hr
       rcases hr with ⟨i, rfl⟩
-      exact (hpos (i.1 + 1) (Finset.mem_range.mpr (by omega))).trans_le
-        (hle (i.1 + 1) (Finset.mem_range.mpr (by omega)))
-    have hls_ext : ls ++ [lam₂ S] = List.ofFn (fun i : Fin S ↦ lam₂ (i.1 + 1)) := by
+      exact (hpos (i.val + 1) (Finset.mem_range.mpr (by omega))).trans_le
+        (hle (i.val + 1) (Finset.mem_range.mpr (by omega)))
+    have hls_ext : ls ++ [lam₂ S] = List.ofFn (fun i : Fin S ↦ lam₂ (i.val + 1)) := by
       have hS_eq : S = (S - 1) + 1 := (Nat.succ_pred_eq_of_pos hS_pos).symm
       rw [List.ext_getElem_iff]
       refine ⟨by simp [ls]; omega, fun n hn1 hn2 ↦ ?_⟩
@@ -774,21 +780,21 @@ theorem mnG1StationaryProb_zero_le_succ_capacity {ν : Measure ℝ} [IsProbabili
       · have hn_eq : n = S - 1 := by simp [ls] at hn1; omega
         subst hn_eq
         rw [← hS_eq]
-    have hpos_S : ∀ r ∈ List.ofFn (fun i : Fin S ↦ lam₂ (i.1 + 1)), 0 < r := by
+    have hpos_S : ∀ r ∈ List.ofFn (fun i : Fin S ↦ lam₂ (i.val + 1)), 0 < r := by
       intro r hr
       rw [List.mem_ofFn] at hr
       rcases hr with ⟨i, rfl⟩
-      rcases eq_or_lt_of_le (show i.1 + 1 ≤ S from i.2) with hi | hi
+      rcases eq_or_lt_of_le (show i.val + 1 ≤ S from i.isLt) with hi | hi
       · rw [hi]; exact hS_pos_rate
-      · exact (hpos (i.1 + 1) (Finset.mem_range.mpr hi)).trans_le
-          (hle (i.1 + 1) (Finset.mem_range.mpr hi))
+      · exact (hpos (i.val + 1) (Finset.mem_range.mpr hi)).trans_le
+          (hle (i.val + 1) (Finset.mem_range.mpr hi))
     rcases busyWeight_spec ν hsupp ls hls_pos with ⟨_, _, _, _, hw1_int, _⟩
-    rcases busyWeight_spec ν hsupp (List.ofFn (fun i : Fin S ↦ lam₂ (i.1 + 1))) hpos_S with
+    rcases busyWeight_spec ν hsupp (List.ofFn (fun i : Fin S ↦ lam₂ (i.val + 1))) hpos_S with
       ⟨_, _, _, _, hw2_int, _⟩
     rw [← tailBusy_eq_mnG1BusyServices ν lam₂ (S - 1),
       ← tailBusy_eq_mnG1BusyServices ν lam₂ S,
       tailBusy_eq_integral_busyWeight ν hsupp ls hls_pos ν hsupp,
-      tailBusy_eq_integral_busyWeight ν hsupp (List.ofFn (fun i : Fin S ↦ lam₂ (i.1 + 1)))
+      tailBusy_eq_integral_busyWeight ν hsupp (List.ofFn (fun i : Fin S ↦ lam₂ (i.val + 1)))
         hpos_S ν hsupp, ← hls_ext]
     refine integral_mono_ae hw1_int (hls_ext ▸ hw2_int) ?_
     rw [EventuallyLE, ae_iff]

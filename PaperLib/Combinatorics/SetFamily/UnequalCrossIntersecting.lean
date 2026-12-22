@@ -54,6 +54,11 @@ Specifically:
   `Finset.exists_non_star_intersecting_middle_slice_fin_six`,
   `Finset.exists_non_star_triangle_middle_slice_fin_four`: attainment and boundary sharpness
   witnesses.
+
+## References
+
+* Zhen Jia, Qing Xiang, Jimeng Xiao, Huajun Zhang, *Non-uniform Cross-intersecting Families*,
+  arXiv:2411.18426 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

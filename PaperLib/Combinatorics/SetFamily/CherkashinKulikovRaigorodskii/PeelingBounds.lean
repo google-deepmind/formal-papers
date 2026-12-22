@@ -155,8 +155,8 @@ private theorem two_empty_lits_contra {V : Finset (Fin n → ℤ)} (hV : IsCKRFa
 private theorem not_empty_of_both_nonempty {V : Finset (Fin n → ℤ)} {i : Fin n} {s : Bool}
     (h1 : (litVecs V (i, s)).Nonempty) (h2 : (litVecs V (i, !s)).Nonempty) :
     ¬ ∃ b : Bool, litVecs V (i, b) = ∅ := fun ⟨b, hb⟩ ↦ by
-  by_cases hbs : b = s; exacts [absurd (hbs ▸ hb) (nonempty_iff_ne_empty.mp h1),
-    absurd (bool_eq_not_of_ne hbs ▸ hb) (nonempty_iff_ne_empty.mp h2)]
+  by_cases hbs : b = s; exacts [absurd (hbs ▸ hb) (ne_empty_iff_nonempty.mpr h1),
+    absurd (bool_eq_not_of_ne hbs ▸ hb) (ne_empty_iff_nonempty.mpr h2)]
 
 private theorem emptyCoord_eq_sdiff {V : Finset (Fin n → ℤ)}
     [DecidablePred fun x : Fin n ↦ ∃ b, litVecs V (x, b) = ∅] {Q : Finset (Fin n)}
@@ -275,18 +275,18 @@ theorem restrict_sparse {n m : ℕ} {V : Finset (Fin n → ℤ)} (hV : IsCKRFami
     {S : Finset (Fin n)} (hS : S.card = m) :
     ∃ (e : Fin m ≃ S) (W : Finset (Fin m → ℤ)),
       IsCKRFamily W ∧ W.card = (V.filter fun v ↦ vecSupp v ⊆ S).card ∧
-      W = (V.filter fun v ↦ vecSupp v ⊆ S).image (fun v j ↦ v (e j).1) ∧
+      W = (V.filter fun v ↦ vecSupp v ⊆ S).image (fun v j ↦ v (e j).val) ∧
       emptyCoordCount W =
         (S.filter fun i ↦ ∃ b, litVecs (V.filter fun v ↦ vecSupp v ⊆ S) (i, b) = ∅).card ∧
-      (∀ B, IsThreeCore W B → IsThreeCore V (B.image fun j ↦ (e j).1) ∨
+      (∀ B, IsThreeCore W B → IsThreeCore V (B.image fun j ↦ (e j).val) ∨
         ∃ Y : Finset (Fin m), Y.card ≤ 1 ∧ ∀ z ∉ B ∪ Y,
           (W.filter fun w ↦ z ∈ vecSupp w ∧ (vecSupp w ∩ B).Nonempty).card ≤ 2) := by
   classical
   let e : Fin m ≃ S := (Fintype.equivFinOfCardEq (by simp [hS])).symm
   set F := V.filter fun v ↦ vecSupp v ⊆ S
-  let res : (Fin n → ℤ) → (Fin m → ℤ) := fun v j ↦ v (e j).1
+  let res : (Fin n → ℤ) → (Fin m → ℤ) := fun v j ↦ v (e j).val
   set W := F.image res
-  have he_inj : Function.Injective (fun j : Fin m ↦ (e j).1) :=
+  have he_inj : Function.Injective (fun j : Fin m ↦ (e j).val) :=
     fun _ _ h ↦ e.injective (Subtype.ext h)
   have hzero : ∀ {v}, v ∈ F → ∀ i ∉ S, v i = 0 := fun hv i hi ↦
     by_contra fun h ↦ hi ((mem_filter.mp hv).2 (mem_vecSupp.mpr h))
@@ -295,7 +295,7 @@ theorem restrict_sparse {n m : ℕ} {V : Finset (Fin n → ℤ)} (hV : IsCKRFami
     · rw [hzero hv₁ i hi, hzero hv₂ i hi]
   have hdot : ∀ {v₁ v₂}, v₁ ∈ F → v₂ ∈ F → res v₁ ⬝ᵥ res v₂ = v₁ ⬝ᵥ v₂ := fun {v₁ v₂} hv₁ hv₂ ↦ by
     simp only [dotProduct, res]
-    rw [Fintype.sum_equiv e _ (fun x : S ↦ v₁ x.1 * v₂ x.1) (fun _ ↦ rfl),
+    rw [Fintype.sum_equiv e _ (fun x : S ↦ v₁ x.val * v₂ x.val) (fun _ ↦ rfl),
       Finset.sum_coe_sort S (fun i ↦ v₁ i * v₂ i)]
     exact sum_subset (subset_univ S) fun i _ hi ↦ by simp [hzero hv₁ i hi]
   have hW : IsCKRFamily W := isCKRFamily_iff.mpr ⟨fun w hw ↦ by
@@ -307,18 +307,19 @@ theorem restrict_sparse {n m : ℕ} {V : Finset (Fin n → ℤ)} (hV : IsCKRFami
       obtain ⟨v₁, hv₁, rfl⟩ := mem_image.mp hw₁; obtain ⟨v₂, hv₂, rfl⟩ := mem_image.mp hw₂
       rw [hdot hv₁ hv₂]; exact hV.dotProduct_ne_one (mem_filter.mp hv₁).1 (mem_filter.mp hv₂).1
         (fun h ↦ hne (h ▸ rfl))⟩
-  have hsupp_eq : ∀ v ∈ F, (vecSupp (res v)).image (fun k ↦ (e k).1) = vecSupp v := fun v hvF ↦ by
-    ext x; simp only [mem_image, mem_vecSupp, res]
-    exact ⟨fun ⟨_, hk, h⟩ ↦ h ▸ hk, fun hx ↦
-      ⟨e.symm ⟨x, (mem_filter.mp hvF).2 (mem_vecSupp.mpr hx)⟩, by simpa using hx, by simp⟩⟩
-  have hemp : ∀ j b, litVecs W (j, b) = ∅ ↔ litVecs F ((e j).1, b) = ∅ := fun j b ↦ by
+  have hsupp_eq : ∀ v ∈ F, (vecSupp (res v)).image (fun k ↦ (e k).val) = vecSupp v :=
+    fun v hvF ↦ by
+      ext x; simp only [mem_image, mem_vecSupp, res]
+      exact ⟨fun ⟨_, hk, h⟩ ↦ h ▸ hk, fun hx ↦
+        ⟨e.symm ⟨x, (mem_filter.mp hvF).2 (mem_vecSupp.mpr hx)⟩, by simpa using hx, by simp⟩⟩
+  have hemp : ∀ j b, litVecs W (j, b) = ∅ ↔ litVecs F ((e j).val, b) = ∅ := fun j b ↦ by
     rw [litVecs_def, litVecs_def, filter_eq_empty_iff, filter_eq_empty_iff]
     exact ⟨fun h v hv ↦ h (mem_image_of_mem _ hv),
       fun h w hw ↦ by obtain ⟨v, hv, rfl⟩ := mem_image.mp hw; exact h hv⟩
   have hec : emptyCoordCount W = (S.filter fun i ↦ ∃ b, litVecs F (i, b) = ∅).card := by
     rw [emptyCoordCount_def]
-    refine card_bij (fun j _ ↦ (e j).1) (fun j hj ↦ by
-      rw [mem_filter] at hj ⊢; exact ⟨(e j).2, hj.2.imp fun b ↦ (hemp j b).mp⟩)
+    refine card_bij (fun j _ ↦ (e j).val) (fun j hj ↦ by
+      rw [mem_filter] at hj ⊢; exact ⟨(e j).property, hj.2.imp fun b ↦ (hemp j b).mp⟩)
       (fun _ _ _ _ h ↦ he_inj h) (fun i hi ↦ by
         rw [mem_filter] at hi; exact ⟨e.symm ⟨i, hi.1⟩, mem_filter.mpr ⟨mem_univ _,
           hi.2.imp fun b hb ↦ (hemp _ b).mpr (by simpa using hb)⟩, by simp⟩)
@@ -332,18 +333,19 @@ theorem restrict_sparse {n m : ℕ} {V : Finset (Fin n → ℤ)} (hV : IsCKRFami
     have : 0 < (litEdges W (p, b)).card := card_pos.mpr ⟨_, mem_litEdges.mpr ⟨w, hw, rfl⟩⟩
     have := h1 p hpB b; omega
   by_cases hall : ∀ p ∈ B, ∀ (b : Bool) (q : Fin m), litKind W (p, b) = .star q →
-      ∀ v ∈ litVecs V ((e p).1, b), (e q).1 ∈ vecSupp v
+      ∀ v ∈ litVecs V ((e p).val, b), (e q).val ∈ vecSupp v
   · left; rw [isThreeCore_iff]
     refine ⟨by rw [card_image_of_injective _ he_inj, hB.card_eq], fun u hu ↦ ?_⟩
     obtain ⟨j, hjB, rfl⟩ := mem_image.mp hu
     obtain ⟨c₁, c₂, s₁, s₂, hc₁B, hc₂B, hc₁₂, h1c, h2c⟩ := (isThreeCore_iff.mp hB).2 j hjB
     have hlift : ∀ (p q : Fin m) (b : Bool), p ∈ B → litKind W (p, b) = .star q →
-        litKind V ((e p).1, b) = .star (e q).1 := fun p q b hpB hst ↦ by
+        litKind V ((e p).val, b) = .star (e q).val := fun p q b hpB hst ↦ by
       obtain ⟨_, hqp, _, _⟩ := litKind_star_spec hst
-      have h2V : 2 ≤ (litEdges V ((e p).1, b)).card := by
-        have hinjE : Function.Injective (fun E : Finset (Fin m) ↦ E.image fun k ↦ (e k).1) := by
-          intro _ _ hE; ext k
-          simpa [mem_image, he_inj.eq_iff] using congrArg (fun X ↦ (e k).1 ∈ X) hE
+      have h2V : 2 ≤ (litEdges V ((e p).val, b)).card := by
+        have hinjE : Function.Injective (fun E : Finset (Fin m) ↦ E.image fun k ↦ (e k).val) :=
+          by
+            intro _ _ hE; ext k
+            simpa [mem_image, he_inj.eq_iff] using congrArg (fun X ↦ (e k).val ∈ X) hE
         refine (hge2 p hpB b).trans ?_
         rw [← card_image_of_injective _ hinjE]
         exact card_le_card fun E hE ↦ by
@@ -351,17 +353,18 @@ theorem restrict_sparse {n m : ℕ} {V : Finset (Fin n → ℤ)} (hV : IsCKRFami
           obtain ⟨hwW, hwb⟩ := mem_litVecs.mp hw; obtain ⟨v, hvF, rfl⟩ := mem_image.mp hwW
           exact mem_litEdges.mpr ⟨v, mem_litVecs.mpr ⟨(mem_filter.mp hvF).1, hwb⟩,
             by rw [image_erase he_inj, hsupp_eq v hvF]⟩
-      have hEdg : ∀ E ∈ litEdges V ((e p).1, b), (e q).1 ∈ E := fun E hE ↦ by
+      have hEdg : ∀ E ∈ litEdges V ((e p).val, b), (e q).val ∈ E := fun E hE ↦ by
         obtain ⟨v, hv, rfl⟩ := mem_litEdges.mp hE
         exact mem_erase.mpr ⟨fun h ↦ hqp (he_inj h), hall p hpB b q hst v hv⟩
-      cases hk : litKind V ((e p).1, b) with
+      cases hk : litKind V ((e p).val, b) with
       | empty =>
-        have : litEdges V ((e p).1, b) = ∅ := by simp [litEdges_def, (litKind_empty_iff hV).mp hk]
+        have : litEdges V ((e p).val, b) = ∅ := by
+          simp [litEdges_def, (litKind_empty_iff hV).mp hk]
         rw [this, card_empty] at h2V; omega
-      | triangle T => exact absurd ⟨(e q).1, hEdg⟩ (litKind_triangle_spec hV hk).2.2.2.1
+      | triangle T => exact absurd ⟨(e q).val, hEdg⟩ (litKind_triangle_spec hV hk).2.2.2.1
       | star c' => rw [star_center_unique_of_two_le_card
           (fun _ h ↦ (litEdges_card_eq_two hV h).1) h2V (litKind_star_spec hk).2.2.1 hEdg]
-    exact ⟨(e c₁).1, (e c₂).1, s₁, s₂, mem_image_of_mem _ hc₁B, mem_image_of_mem _ hc₂B,
+    exact ⟨(e c₁).val, (e c₂).val, s₁, s₂, mem_image_of_mem _ hc₁B, mem_image_of_mem _ hc₂B,
       fun h ↦ hc₁₂ (he_inj h),
       isTwoCycle_iff.mpr ⟨hlift j c₁ true hjB (isTwoCycle_iff.mp h1c).1,
         hlift c₁ j s₁ hc₁B (isTwoCycle_iff.mp h1c).2⟩,
@@ -376,24 +379,24 @@ theorem restrict_sparse {n m : ℕ} {V : Finset (Fin n → ℤ)} (hV : IsCKRFami
         (mem_litVecs.mpr ⟨mem_image_of_mem _ (mem_filter.mpr ⟨hvV, hsub⟩), hvb⟩)))
     rw [subset_iff] at hnotF; push Not at hnotF; obtain ⟨i₀, hi₀v, hi₀S⟩ := hnotF
     obtain ⟨y, hyp, _, hyv, hvsupp⟩ := exists_third_of_three (card_vecSupp_eq_three hV hvV)
-      (fun h : (e p).1 = i₀ ↦ hi₀S (h ▸ (e p).2)) (mem_lit_supp hvb) hi₀v
-    set Y := (univ : Finset (Fin m)).filter fun j ↦ (e j).1 = y
+      (fun h : (e p).val = i₀ ↦ hi₀S (h ▸ (e p).property)) (mem_lit_supp hvb) hi₀v
+    set Y := (univ : Finset (Fin m)).filter fun j ↦ (e j).val = y
     refine ⟨Y, card_le_one.mpr fun _ h₁ _ h₂ ↦
       he_inj ((mem_filter.mp h₁).2.trans (mem_filter.mp h₂).2.symm), fun z hz ↦ ?_⟩
     have hzB : z ∉ B := fun h ↦ hz (mem_union_left _ h)
-    have hzY : (e z).1 ≠ y := fun h ↦ hz (mem_union_right _ (mem_filter.mpr ⟨mem_univ z, h⟩))
+    have hzY : (e z).val ≠ y := fun h ↦ hz (mem_union_right _ (mem_filter.mpr ⟨mem_univ z, h⟩))
     refine card_cross_le_two_of_avoid_pair hW hB hpB hqB hpq hzB fun w hw hzw hinter ↦ ?_
     have hwsupp := vecSupp_eq_triple_of_inter_pair hW hpq hzB hw hzw hinter
     have hwb := threeCore_pair_sign hW hrB hzB hpr hqr hst_nb hw hwsupp
     obtain ⟨w₀, hw₀F, rfl⟩ := mem_image.mp hw
-    have hw₀supp : vecSupp w₀ = {(e z).1, (e p).1, (e q).1} := by
+    have hw₀supp : vecSupp w₀ = {(e z).val, (e p).val, (e q).val} := by
       rw [← hsupp_eq w₀ hw₀F, hwsupp]; simp [image_insert]
     have hneg := sign_neg_of_unique_inter hV hvV (mem_filter.mp hw₀F).1
       (mem_lit_supp hvb) (by rw [hw₀supp]; simp) fun u huv huw ↦ by
         rw [hvsupp] at huv; rw [hw₀supp] at huw; simp only [mem_insert, mem_singleton] at huv huw
         rcases huv with rfl | rfl | rfl
         · rfl
-        · rcases huw with h | h | h <;> exact absurd (h ▸ (e _).2) hi₀S
+        · rcases huw with h | h | h <;> exact absurd (h ▸ (e _).property) hi₀S
         · rcases huw with h | h | h
           exacts [absurd h.symm hzY, absurd h hyp, absurd (h ▸ hyv) hqv]
     dsimp only [res] at hwb; dsimp only at hvb; rw [hvb, hwb] at hneg
@@ -428,26 +431,28 @@ theorem universal_of_every_threeCore_sparse {N : ℕ}
       have hIH_S' := ih S'.card (by omega) (by omega) W_S' hW_S' fun B' hB' ↦ by
         rcases hW_S'core B' hB' with hlift | hspB'
         · obtain ⟨Y_W, hYWc, hYWz⟩ := hsp _ hlift
-          set Y' := (univ : Finset (Fin S'.card)).filter fun j ↦ (e' j).1 ∈ Y_W
-          have he'_inj : Function.Injective (fun j : Fin S'.card ↦ (e' j).1) :=
+          set Y' := (univ : Finset (Fin S'.card)).filter fun j ↦ (e' j).val ∈ Y_W
+          have he'_inj : Function.Injective (fun j : Fin S'.card ↦ (e' j).val) :=
             fun _ _ h ↦ e'.injective (Subtype.ext h)
           refine ⟨Y', by rw [← card_image_of_injective Y' he'_inj]; exact (card_le_card fun x hx ↦
             by obtain ⟨j, hj, rfl⟩ := mem_image.mp hx; exact (mem_filter.mp hj).2).trans hYWc,
             fun z hz ↦ ?_⟩
-          have hzB' : (e' z).1 ∉ B'.image (fun j ↦ (e' j).1) ∪ Y_W := by
+          have hzB' : (e' z).val ∉ B'.image (fun j ↦ (e' j).val) ∪ Y_W := by
             rw [mem_union]; rintro (h | h)
             · obtain ⟨j, hj, hjz⟩ := mem_image.mp h; exact hz (mem_union_left _ (he'_inj hjz ▸ hj))
             · exact hz (mem_union_right _ (mem_filter.mpr ⟨mem_univ z, h⟩))
-          let F_W := W.filter fun w ↦ (e' z).1 ∈ vecSupp w ∧
-            (vecSupp w ∩ B'.image (fun j ↦ (e' j).1)).Nonempty
+          let F_W := W.filter fun w ↦ (e' z).val ∈ vecSupp w ∧
+            (vecSupp w ∩ B'.image (fun j ↦ (e' j).val)).Nonempty
           refine ((card_le_card (show (W_S'.filter fun w ↦ z ∈ vecSupp w ∧
-              (vecSupp w ∩ B').Nonempty) ⊆ F_W.image (fun v j ↦ v (e' j).1) from fun w hw ↦ by
-            rw [mem_filter] at hw; obtain ⟨v, hvW', rfl⟩ := mem_image.mp (hW_S'im ▸ hw.1)
-            obtain ⟨j, hj⟩ := hw.2.2; rw [mem_inter] at hj
-            exact mem_image.mpr ⟨v, mem_filter.mpr ⟨(mem_filter.mp hvW').1,
-              mem_vecSupp.mpr (by simpa [mem_vecSupp] using hw.2.1), ⟨(e' j).1, mem_inter.mpr
-              ⟨mem_vecSupp.mpr (by simpa [mem_vecSupp] using hj.1), mem_image_of_mem _ hj.2⟩⟩⟩,
-              rfl⟩)).trans card_image_le).trans (hYWz (e' z).1 hzB')
+              (vecSupp w ∩ B').Nonempty) ⊆ F_W.image (fun v j ↦ v (e' j).val) from
+              fun w hw ↦ by
+                rw [mem_filter] at hw; obtain ⟨v, hvW', rfl⟩ := mem_image.mp (hW_S'im ▸ hw.1)
+                obtain ⟨j, hj⟩ := hw.2.2; rw [mem_inter] at hj
+                exact mem_image.mpr ⟨v, mem_filter.mpr ⟨(mem_filter.mp hvW').1,
+                  mem_vecSupp.mpr (by simpa [mem_vecSupp] using hw.2.1), ⟨(e' j).val,
+                  mem_inter.mpr ⟨mem_vecSupp.mpr (by simpa [mem_vecSupp] using hj.1),
+                  mem_image_of_mem _ hj.2⟩⟩⟩, rfl⟩)).trans card_image_le).trans
+            (hYWz (e' z).val hzB')
         · exact hspB'
       let c : Fin m → ℕ := fun z ↦ (W.filter fun w ↦ z ∈ vecSupp w ∧ (vecSupp w ∩ B).Nonempty).card
       let eW : Fin m → ℕ := fun z ↦ if ∃ b, litVecs W (z, b) = ∅ then 1 else 0
@@ -763,10 +768,10 @@ theorem card_le_of_all_empty_lit {n : ℕ} {V : Finset (Fin n → ℤ)} (hV : Is
           rw [hfixed x v hv hxv, hfixed x w (mem_litVecs.mp hwL).1 (by rw [hws]; simp)] at hneg
           have := litSign_ne_zero (!(hall x).choose); omega⟩
     obtain ⟨e, W, hW, hWc, hWim, _, _⟩ := restrict_sparse hV (rfl : R.card = R.card)
-    have hWle : W.card ≤ R.card := ih R.card (by omega) hW fun j ↦ ⟨(hall (e j).1).choose, by
+    have hWle : W.card ≤ R.card := ih R.card (by omega) hW fun j ↦ ⟨(hall (e j).val).choose, by
       rw [litVecs_def, filter_eq_empty_iff]; intro w hw hval
       obtain ⟨v, hvF, rfl⟩ := mem_image.mp (hWim ▸ hw)
-      exact notMem_empty v ((hall (e j).1).choose_spec ▸ mem_litVecs.mpr ⟨(mem_filter.mp hvF).1,
+      exact notMem_empty v ((hall (e j).val).choose_spec ▸ mem_litVecs.mpr ⟨(mem_filter.mp hvF).1,
         hval⟩)⟩
     have hVle : V.card ≤ L.card + (V.filter fun v ↦ vecSupp v ⊆ R).card :=
       (card_le_card fun v hv ↦ by

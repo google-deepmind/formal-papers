@@ -3,7 +3,10 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.Frucht
 public import PaperLib.Combinatorics.StructuralDecomposition.Split
 public import PaperLib.GroupTheory.GroupAction.BaseControlling.WreathProduct
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Distinguishing Numbers, Determining Sets, and Cost Numbers of Simple Graphs
@@ -41,6 +44,11 @@ families.
   `SimpleGraph.determiningNumber_pathGraph`, `SimpleGraph.costNumber_pathGraph`,
   `SimpleGraph.distinguishingNumber_rigidSixGraph`,
   `SimpleGraph.determiningNumber_rigidSixGraph`, `SimpleGraph.costNumber_rigidSixGraph`.
+
+## References
+
+* Alexa Gopaulsingh, Zalán Molnár, Amitayu Banerjee, *On the Cost Number of Graphs with
+  Determining Number Two*, arXiv:2505.21299 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,7 +112,7 @@ lemma autMulEquivPermSubgroup_apply (G : SimpleGraph V) (φ : G ≃g G) (v : V) 
 @[simp, grind =]
 lemma autMulEquivPermSubgroup_symm_apply (G : SimpleGraph V) (σ : G.autPermSubgroup) (v : V) :
     G.autMulEquivPermSubgroup.symm σ v = (σ : Equiv.Perm V) v := by
-  obtain ⟨φ, hφ⟩ := σ.2
+  obtain ⟨φ, hφ⟩ := σ.property
   have hs : G.autMulEquivPermSubgroup φ = σ := Subtype.ext hφ
   rw [← hs, MulEquiv.symm_apply_apply]
   rfl
@@ -231,7 +239,7 @@ theorem two_le_distinguishingNumber_of_nontrivial_aut (G : SimpleGraph V) [Finit
 theorem IsDistinguishingColoring.isDistinguishingPartition {c : V → C}
     (hc : G.IsDistinguishingColoring c) :
     PaperLib.MulAction.IsDistinguishingPartition G.autPermSubgroup
-      (Set.range fun k : Set.range c ↦ c ⁻¹' {k.1}) := by
+      (Set.range fun k : Set.range c ↦ c ⁻¹' {k.val}) := by
   rw [PaperLib.MulAction.isDistinguishingPartition_iff]
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · rintro ⟨⟨_, v, rfl⟩, hempty⟩
@@ -243,10 +251,10 @@ theorem IsDistinguishingColoring.isDistinguishingPartition {c : V → C}
     refine ⟨c ⁻¹' {c v}, ⟨⟨⟨c v, ⟨v, rfl⟩⟩, rfl⟩, Set.mem_singleton (c v)⟩, ?_⟩
     rintro B ⟨⟨k, rfl⟩, hvk⟩
     ext w
-    have hk : c v = k.1 := hvk
+    have hk : c v = k.val := hvk
     simp [hk]
   · intro σ hσ
-    obtain ⟨φ, hφ⟩ := σ.2
+    obtain ⟨φ, hφ⟩ := σ.property
     have hfix : ∀ v : V, c (φ v) = c v := fun v ↦ by
       have himg := hσ (c ⁻¹' {c v}) ⟨⟨c v, ⟨v, rfl⟩⟩, rfl⟩
       have hmem : (σ : Equiv.Perm V) v ∈ (σ : Equiv.Perm V) '' (c ⁻¹' {c v}) :=
@@ -270,8 +278,8 @@ theorem distinguishingNumber_eq_mulAction_distinguishingNumber (G : SimpleGraph 
     have : Finite S := hSfin.to_subtype
     let e : S ≃ Fin S.ncard := Finite.equivFinOfCardEq (Nat.card_coe_set_eq S)
     let partOf : V → S := fun v ↦ ⟨(huniq v).choose, (huniq v).choose_spec.1.1⟩
-    have hpart_unique : ∀ v : V, ∀ B : S, v ∈ B.1 ↔ partOf v = B := fun v B ↦
-      ⟨fun hvB ↦ Subtype.ext ((huniq v).unique ⟨B.2, hvB⟩ (huniq v).choose_spec.1).symm,
+    have hpart_unique : ∀ v : V, ∀ B : S, v ∈ B.val ↔ partOf v = B := fun v B ↦
+      ⟨fun hvB ↦ Subtype.ext ((huniq v).unique ⟨B.property, hvB⟩ (huniq v).choose_spec.1).symm,
         fun h ↦ h ▸ (huniq v).choose_spec.1.2⟩
     let c : V → Fin S.ncard := fun v ↦ e (partOf v)
     have hc : G.IsDistinguishingColoring c := fun φ hφ ↦ by
@@ -288,7 +296,7 @@ theorem distinguishingNumber_eq_mulAction_distinguishingNumber (G : SimpleGraph 
       exact G.autToPermHom_injective (congrArg Subtype.val (hstab ⟨φ.toEquiv, ⟨φ, rfl⟩⟩ hfix))
     simpa [hcard] using G.distinguishingNumber_le_of_isDistinguishingColoring hc
   · obtain ⟨c, hc⟩ := (G.isLeast_distinguishingNumber).1
-    let f : Set.range c → Set V := fun k ↦ c ⁻¹' {k.1}
+    let f : Set.range c → Set V := fun k ↦ c ⁻¹' {k.val}
     have hle : (Set.range f).ncard ≤ G.distinguishingNumber := by
       have h1 : (Set.range f).ncard ≤ Nat.card (Set.range c) := by
         rw [← Set.image_univ, ← Set.ncard_univ (α := Set.range c)]
@@ -337,7 +345,7 @@ theorem isRegularTuple_iff_isDeterminingSet_range {m : ℕ} (f : Fin m → V) :
   refine ⟨fun h φ hφ ↦ ?_, fun h σ hσ ↦ ?_⟩
   · exact G.autToPermHom_injective (congrArg Subtype.val
       (h ⟨φ.toEquiv, ⟨φ, rfl⟩⟩ fun i ↦ hφ (f i) ⟨i, rfl⟩))
-  · obtain ⟨φ, hφ⟩ := σ.2
+  · obtain ⟨φ, hφ⟩ := σ.property
     have h1 := h φ fun v ⟨i, hi⟩ ↦ by
       rw [← hi]
       have hsi : (σ : Equiv.Perm V) (f i) = f i := hσ i
@@ -401,10 +409,10 @@ theorem determiningNumber_eq_mulAction_baseSize (G : SimpleGraph V) [Finite V] :
   · obtain ⟨S, hS, hcard⟩ := (G.isLeast_determiningNumber).1
     have : Finite S := (Set.toFinite S).to_subtype
     let e : Fin S.ncard ≃ S := (Finite.equivFinOfCardEq (Nat.card_coe_set_eq S)).symm
-    let f : Fin S.ncard → V := fun i ↦ (e i).1
+    let f : Fin S.ncard → V := fun i ↦ (e i).val
     have hrange : Set.range f = S := by
       ext v
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp [f]⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp [f]⟩⟩
     have hf : PaperLib.MulAction.IsRegularTuple G.autPermSubgroup f :=
       (isRegularTuple_iff_isDeterminingSet_range f).mpr (hrange.symm ▸ hS)
     exact (PaperLib.MulAction.baseSize_le_of_isRegularTuple hf).trans hcard.le
@@ -584,31 +592,31 @@ noncomputable def extendAutOfEqNeighborSetDiff (G : SimpleGraph V) (S : Set V)
     (ψ : G.induce S ≃g G.induce S) : G ≃g G := by
   classical
   refine
-    { toFun := fun v ↦ if hv : v ∈ S then (ψ ⟨v, hv⟩).1 else v
-      invFun := fun v ↦ if hv : v ∈ S then (ψ.symm ⟨v, hv⟩).1 else v
+    { toFun := fun v ↦ if hv : v ∈ S then (ψ ⟨v, hv⟩).val else v
+      invFun := fun v ↦ if hv : v ∈ S then (ψ.symm ⟨v, hv⟩).val else v
       left_inv := fun v ↦ by
         by_cases hv : v ∈ S
-        · simp [hv, (ψ ⟨v, hv⟩).2]
+        · simp [hv, (ψ ⟨v, hv⟩).property]
         · simp [hv]
       right_inv := fun v ↦ by
         by_cases hv : v ∈ S
-        · simp [hv, (ψ.symm ⟨v, hv⟩).2]
+        · simp [hv, (ψ.symm ⟨v, hv⟩).property]
         · simp [hv]
       map_rel_iff' := fun {u v} ↦ ?_ }
-  change G.Adj (if hu : u ∈ S then (ψ ⟨u, hu⟩).1 else u)
-      (if hv : v ∈ S then (ψ ⟨v, hv⟩).1 else v) ↔ G.Adj u v
+  change G.Adj (if hu : u ∈ S then (ψ ⟨u, hu⟩).val else u)
+      (if hv : v ∈ S then (ψ ⟨v, hv⟩).val else v) ↔ G.Adj u v
   by_cases hu : u ∈ S <;> by_cases hv : v ∈ S
   · simp only [dite_eq_left_of_eq_true (eq_true hu), dite_eq_left_of_eq_true (eq_true hv)]
     exact ψ.map_rel_iff (a := ⟨u, hu⟩) (b := ⟨v, hv⟩)
   · simp only [dite_eq_left_of_eq_true (eq_true hu), dite_eq_right_of_eq_false (eq_false hv)]
-    have heq := htwin (ψ ⟨u, hu⟩).2 hu
-    have h1 : G.Adj (ψ ⟨u, hu⟩).1 v ↔ v ∈ G.neighborSet (ψ ⟨u, hu⟩).1 \ S :=
+    have heq := htwin (ψ ⟨u, hu⟩).property hu
+    have h1 : G.Adj (ψ ⟨u, hu⟩).val v ↔ v ∈ G.neighborSet (ψ ⟨u, hu⟩).val \ S :=
       ⟨fun h ↦ ⟨h, hv⟩, fun h ↦ h.1⟩
     have h2 : G.Adj u v ↔ v ∈ G.neighborSet u \ S := ⟨fun h ↦ ⟨h, hv⟩, fun h ↦ h.1⟩
     rw [h1, heq, ← h2]
   · simp only [dite_eq_right_of_eq_false (eq_false hu), dite_eq_left_of_eq_true (eq_true hv)]
-    have heq := htwin (ψ ⟨v, hv⟩).2 hv
-    have h1 : G.Adj u (ψ ⟨v, hv⟩).1 ↔ u ∈ G.neighborSet (ψ ⟨v, hv⟩).1 \ S :=
+    have heq := htwin (ψ ⟨v, hv⟩).property hv
+    have h1 : G.Adj u (ψ ⟨v, hv⟩).val ↔ u ∈ G.neighborSet (ψ ⟨v, hv⟩).val \ S :=
       ⟨fun h ↦ ⟨h.symm, hu⟩, fun h ↦ h.1.symm⟩
     have h2 : G.Adj u v ↔ u ∈ G.neighborSet v \ S := ⟨fun h ↦ ⟨h.symm, hu⟩, fun h ↦ h.1.symm⟩
     rw [h1, heq, ← h2]
@@ -618,9 +626,9 @@ noncomputable def extendAutOfEqNeighborSetDiff (G : SimpleGraph V) (S : Set V)
 lemma extendAutOfEqNeighborSetDiff_apply_mem (S : Set V)
     (htwin : ∀ ⦃h₁ h₂ : V⦄, h₁ ∈ S → h₂ ∈ S → G.neighborSet h₁ \ S = G.neighborSet h₂ \ S)
     (ψ : G.induce S ≃g G.induce S) {v : V} (hv : v ∈ S) :
-    extendAutOfEqNeighborSetDiff G S htwin ψ v = (ψ ⟨v, hv⟩).1 := by
+    extendAutOfEqNeighborSetDiff G S htwin ψ v = (ψ ⟨v, hv⟩).val := by
   classical
-  change (if hv' : v ∈ S then (ψ ⟨v, hv'⟩).1 else v) = _
+  change (if hv' : v ∈ S then (ψ ⟨v, hv'⟩).val else v) = _
   simp [hv]
 
 @[simp]
@@ -629,7 +637,7 @@ lemma extendAutOfEqNeighborSetDiff_apply_notMem (S : Set V)
     (ψ : G.induce S ≃g G.induce S) {v : V} (hv : v ∉ S) :
     extendAutOfEqNeighborSetDiff G S htwin ψ v = v := by
   classical
-  change (if hv' : v ∈ S then (ψ ⟨v, hv'⟩).1 else v) = v
+  change (if hv' : v ∈ S then (ψ ⟨v, hv'⟩).val else v) = v
   simp [hv]
 
 /-- If `G.neighborSet h \ S` is constant for `h ∈ S`, restricting a distinguishing coloring of `G`
@@ -647,7 +655,7 @@ theorem IsDistinguishingColoring.induce {S : Set V} {c : V → C}
     · rw [extendAutOfEqNeighborSetDiff_apply_notMem S htwin ψ hv]
   have h1 := hc φ hφ
   refine RelIso.ext fun ⟨v, hv⟩ ↦ Subtype.ext ?_
-  calc (ψ ⟨v, hv⟩).1 = φ v := (extendAutOfEqNeighborSetDiff_apply_mem S htwin ψ hv).symm
+  calc (ψ ⟨v, hv⟩).val = φ v := (extendAutOfEqNeighborSetDiff_apply_mem S htwin ψ hv).symm
     _ = v := by rw [h1]; rfl
 
 /-- Under the twin external-neighborhood hypothesis on `S`, `d`-distinguishability passes to
@@ -1012,11 +1020,11 @@ theorem not_isDistinguishable_cycleGraph_five_two : ¬ (cycleGraph 5).IsDistingu
     · exact hi0.trans hj0.symm
     · simp [hi0, hj0] at hij
     · simp [hi0, hj0] at hij
-    · have hiv : (c i).1 = 1 := by
-        have : (c i).1 ≠ 0 := fun h ↦ hi0 (Fin.ext h)
+    · have hiv : (c i).val = 1 := by
+        have : (c i).val ≠ 0 := fun h ↦ hi0 (Fin.ext h)
         omega
-      have hjv : (c j).1 = 1 := by
-        have : (c j).1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+      have hjv : (c j).val = 1 := by
+        have : (c j).val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
         omega
       exact Fin.ext (hiv.trans hjv.symm)
   have hk_ex : ∃ k : Fin 5, c (1 + k) = c (4 + k) ∧ c (2 + k) = c (3 + k) := by
@@ -1095,30 +1103,30 @@ theorem distinguishingNumber_cycleGraph_five : (cycleGraph 5).distinguishingNumb
 
 private lemma pathGraph_aut_eq_id_of_fix_zero {n : ℕ} (φ : pathGraph n ≃g pathGraph n)
     (h0 : ∀ hlt : 0 < n, φ ⟨0, hlt⟩ = ⟨0, hlt⟩) : φ = 1 := by
-  suffices h : ∀ k (hk : k < n), (φ ⟨k, hk⟩).1 = k from
-    RelIso.ext fun i ↦ Fin.ext (h i.1 i.2)
+  suffices h : ∀ k (hk : k < n), (φ ⟨k, hk⟩).val = k from
+    RelIso.ext fun i ↦ Fin.ext (h i.val i.isLt)
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro hk
     rcases k with _ | _ | m
     · exact congrArg Fin.val (h0 hk)
-    · change (φ ⟨1, hk⟩).1 = 1
+    · change (φ ⟨1, hk⟩).val = 1
       have hadj : (pathGraph n).Adj ⟨0, Nat.zero_lt_of_lt hk⟩ ⟨1, hk⟩ := by
         simp [pathGraph_adj]
       have hadj' := φ.map_adj_iff.mpr hadj
       rw [h0 (Nat.zero_lt_of_lt hk), pathGraph_adj] at hadj'
-      change 0 + 1 = (φ ⟨1, hk⟩).1 ∨ (φ ⟨1, hk⟩).1 + 1 = 0 at hadj'
+      change 0 + 1 = (φ ⟨1, hk⟩).val ∨ (φ ⟨1, hk⟩).val + 1 = 0 at hadj'
       omega
-    · change (φ ⟨m + 2, hk⟩).1 = m + 2
+    · change (φ ⟨m + 2, hk⟩).val = m + 2
       have hm1 : m + 1 < n := Nat.lt_of_succ_lt hk
       have hm0 : m < n := Nat.lt_of_succ_lt hm1
       have hadj : (pathGraph n).Adj ⟨m + 1, hm1⟩ ⟨m + 2, hk⟩ := by simp [pathGraph_adj]
       have hadj' := φ.map_adj_iff.mpr hadj
-      have ihm1 : (φ ⟨m + 1, hm1⟩).1 = m + 1 := ih (m + 1) (Nat.lt_succ_self _) hm1
-      have ihm0 : (φ ⟨m, hm0⟩).1 = m := ih m (by omega) hm0
+      have ihm1 : (φ ⟨m + 1, hm1⟩).val = m + 1 := ih (m + 1) (Nat.lt_succ_self _) hm1
+      have ihm0 : (φ ⟨m, hm0⟩).val = m := ih m (by omega) hm0
       rw [pathGraph_adj] at hadj'
-      have heq : (φ ⟨m + 2, hk⟩).1 = m + 2 ∨ (φ ⟨m + 2, hk⟩).1 = m := by omega
+      have heq : (φ ⟨m + 2, hk⟩).val = m + 2 ∨ (φ ⟨m + 2, hk⟩).val = m := by omega
       rcases heq with hsucc | hprev
       · exact hsucc
       · have hφ : φ ⟨m + 2, hk⟩ = φ ⟨m, hm0⟩ := Fin.ext (hprev.trans ihm0.symm)
@@ -1127,11 +1135,11 @@ private lemma pathGraph_aut_eq_id_of_fix_zero {n : ℕ} (φ : pathGraph n ≃g p
 
 private lemma pathGraph_aut_zero_eq_zero_or_last {n : ℕ} (hn : 2 ≤ n)
     (φ : pathGraph n ≃g pathGraph n) :
-    (φ ⟨0, by omega⟩).1 = 0 ∨ (φ ⟨0, by omega⟩).1 = n - 1 := by
+    (φ ⟨0, by omega⟩).val = 0 ∨ (φ ⟨0, by omega⟩).val = n - 1 := by
   by_contra hmid
   push Not at hmid
-  set j := (φ ⟨0, by omega⟩).1
-  have hjn : j < n := (φ ⟨0, by omega⟩).2
+  set j := (φ ⟨0, by omega⟩).val
+  have hjn : j < n := (φ ⟨0, by omega⟩).isLt
   have hj_ne0 : j ≠ 0 := hmid.1
   have hj_nelast : j ≠ n - 1 := hmid.2
   have hj_pos : 0 < j := Nat.pos_of_ne_zero hj_ne0
@@ -1145,8 +1153,8 @@ private lemma pathGraph_aut_zero_eq_zero_or_last {n : ℕ} (hn : 2 ≤ n)
   have h2 : (pathGraph n).Adj ⟨0, by omega⟩ (φ.symm ⟨j + 1, hj_lt⟩) := by
     simpa using φ.symm.map_adj_iff.mpr hadj_next
   rw [pathGraph_adj] at h1 h2
-  have hv1 : (φ.symm ⟨j - 1, by omega⟩).1 = 1 := by simp only at h1; omega
-  have hv2 : (φ.symm ⟨j + 1, hj_lt⟩).1 = 1 := by simp only at h2; omega
+  have hv1 : (φ.symm ⟨j - 1, by omega⟩).val = 1 := by simp only at h1; omega
+  have hv2 : (φ.symm ⟨j + 1, hj_lt⟩).val = 1 := by simp only at h2; omega
   have hval := congrArg Fin.val (φ.symm.injective (Fin.ext (hv1.trans hv2.symm)))
   simp only at hval
   omega
@@ -1173,7 +1181,7 @@ theorem distinguishingNumber_pathGraph {n : ℕ} (hn : 2 ≤ n) :
     (pathGraph n).distinguishingNumber = 2 := by
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   apply le_antisymm
-  · let c : Fin n → Fin 2 := fun v ↦ if v.1 = 0 then 0 else 1
+  · let c : Fin n → Fin 2 := fun v ↦ if v.val = 0 then 0 else 1
     refine (pathGraph n).distinguishingNumber_le_of_isDistinguishingColoring (c := c) fun φ hφ ↦ ?_
     rcases pathGraph_aut_eq_one_or_rev hn φ with rfl | hrev
     · rfl
@@ -1225,7 +1233,7 @@ theorem costNumber_pathGraph {n : ℕ} (hn : 2 ≤ n) :
     · rfl
     · have him : φ ⟨0, by omega⟩ ∈ ({⟨0, by omega⟩} : Set (Fin n)) :=
         hφ ▸ ⟨⟨0, by omega⟩, rfl, rfl⟩
-      have h0 : (φ ⟨0, by omega⟩).1 = 0 := congrArg Fin.val (Set.mem_singleton_iff.mp him)
+      have h0 : (φ ⟨0, by omega⟩).val = 0 := congrArg Fin.val (Set.mem_singleton_iff.mp him)
       rw [hrev] at h0
       simp [TauCeti.pathGraphRevIso_apply, Fin.val_rev] at h0
       omega

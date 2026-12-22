@@ -63,6 +63,11 @@ specializations, and concrete separation witnesses (`ℝ`, `PaperLib.Greechie3x3
   `PaperLib.Order.isDistributivePoset_iff_inf_sup_le`: Larmerová–Rachůnek distributive posets,
   self-dual upper-cone equivalence, implication to modularity, and characterization on lattices via
   `(x ⊔ y) ⊓ z ≤ (x ⊓ z) ⊔ (y ⊓ z)`.
+
+## References
+
+* Ivan Chajda, Helmut Länger, *Adjointness of generalized Sasaki operations in posets*,
+  arXiv:2411.19347 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -527,7 +532,7 @@ every `y : P`. -/
 class IsModularPoset (P : Type*) [PartialOrder P] : Prop where
   /-- Larmerová–Rachůnek modular law: `x ≤ z` implies
   `lowerBounds (upperBounds {x, y} ∪ {z}) = lowerBounds (upperBounds ({x} ∪ lowerBounds {y, z}))`.
-  -/
+-/
   lowerBounds_upperBounds_union_singleton_of_le :
     ∀ ⦃x y z : P⦄, x ≤ z →
       lowerBounds (upperBounds {x, y} ∪ {z}) = lowerBounds (upperBounds ({x} ∪ lowerBounds {y, z}))

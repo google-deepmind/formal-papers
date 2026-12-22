@@ -42,6 +42,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * `Complex.HarmonicBlochSpace.isCompactOperator_radialDilationCLM`,
   `Complex.HarmonicBlochSpace.isCompactOperator_littleRadialDilationCLM`:
   compactness of $K_r$ on $\mathcal{HB}(\alpha)$ and $\mathcal{HB}_0(\alpha)$ for $\alpha > 0$.
+
+## References
+
+* Y. Estaremi, S. Esmaeili, A. Ebadian, *Essential norm of composition operators Harmonic Bloch
+  spaces*, arXiv:2202.04326 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -337,7 +342,7 @@ noncomputable def littleRadialDilationCLM {α : ℝ} (hα : 0 < α) {r : ℝ} (h
     (hr1 : r < 1) : LittleHarmonicBlochSpace α →L[ℂ] LittleHarmonicBlochSpace α :=
   ((radialDilationCLM hα.le hr0 hr1).comp (littleHarmonicBlochSubmodule α).subtypeL).codRestrict
     (littleHarmonicBlochSubmodule α)
-    fun f ↦ radialDilationCLM_mem_littleHarmonicBlochSubmodule hα hr0 hr1 f.1
+    fun f ↦ radialDilationCLM_mem_littleHarmonicBlochSubmodule hα hr0 hr1 f.val
 
 /-- Definitional unfolding of `HarmonicBlochSpace.littleRadialDilationCLM`. -/
 lemma littleRadialDilationCLM_def {α : ℝ} (hα : 0 < α) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
@@ -364,7 +369,7 @@ theorem norm_littleRadialDilationCLM_le_one {α : ℝ} (hα : 0 < α) {r : ℝ} 
   rw [one_mul, ← Submodule.norm_coe (littleRadialDilationCLM hα hr0 hr1 f),
     coe_littleRadialDilationCLM_apply, ← Submodule.norm_coe f]
   simpa only [one_mul] using (radialDilationCLM hα.le hr0 hr1).le_of_opNorm_le
-    (norm_radialDilationCLM_le_one hα.le hr0 hr1) f.1
+    (norm_radialDilationCLM_le_one hα.le hr0 hr1) f.val
 
 /-- Uniform norm bound `‖id - littleRadialDilationCLM hα hr0 hr1‖ ≤ 2`. -/
 theorem norm_id_sub_littleRadialDilationCLM_le_two {α : ℝ} (hα : 0 < α) {r : ℝ} (hr0 : 0 ≤ r)
@@ -505,7 +510,7 @@ private noncomputable def extractDerivCLM (α : ℝ) (_hα : 0 ≤ α) {R : ℝ}
   LinearMap.mkContinuous
     { toFun := toHol
       map_add' := fun f g ↦ Subtype.ext (BoundedContinuousFunction.ext fun z ↦ by
-        have hz_ball : z.1 ∈ ball (0 : ℂ) 1 := ball_subset_ball hR1.le z.2
+        have hz_ball : z.val ∈ ball (0 : ℂ) 1 := ball_subset_ball hR1.le z.property
         simp only [Submodule.coe_add, FunLike.coe_add, Pi.add_apply, toHol,
           BoundedHolomorphicFunctions.of_apply]
         exact planarWirtingerDeriv_add (f.differentiableAt_real hz_ball)
@@ -513,7 +518,7 @@ private noncomputable def extractDerivCLM (α : ℝ) (_hα : 0 ≤ α) {R : ℝ}
       map_smul' := fun c f ↦ Subtype.ext (BoundedContinuousFunction.ext fun z ↦ by
         simp only [RingHom.id_apply, Submodule.coe_smul_of_tower, FunLike.coe_smul, Pi.smul_apply,
           smul_eq_mul, toHol, BoundedHolomorphicFunctions.of_apply]
-        exact planarWirtingerDeriv_const_mul_apply c f z.1) }
+        exact planarWirtingerDeriv_const_mul_apply c f z.val) }
     M
     (fun f ↦ by
       dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
@@ -521,14 +526,14 @@ private noncomputable def extractDerivCLM (α : ℝ) (_hα : 0 ≤ α) {R : ℝ}
       refine (BoundedContinuousFunction.norm_le (mul_nonneg hM_nn (norm_nonneg f))).mpr fun z ↦ ?_
       dsimp only [toHol]
       rw [BoundedHolomorphicFunctions.of_apply]
-      exact hbd f z.1 z.2)
+      exact hbd f z.val z.property)
 
 private lemma extractDerivCLM_apply_coe (α : ℝ) (hα : 0 ≤ α) {R : ℝ} (hR0 : 0 < R)
     (hR1 : R < 1) (f : HarmonicBlochSpace α)
     (z : (⟨ball (0 : ℂ) R, isOpen_ball⟩ : Opens ℂ)) :
     (extractDerivCLM α hα hR0 hR1 f :
       BoundedContinuousFunction (⟨ball (0 : ℂ) R, isOpen_ball⟩ : Opens ℂ) ℂ) z =
-        planarWirtingerDeriv f z.1 :=
+        planarWirtingerDeriv f z.val :=
   BoundedHolomorphicFunctions.of_apply _ _ _ _ z
 
 private noncomputable def reconstructWedgeCLM {α : ℝ} (hα : 0 ≤ α) {r r₁ : ℝ} (hr0 : 0 ≤ r)
@@ -751,12 +756,12 @@ theorem isCompactOperator_littleRadialDilationCLM {α : ℝ} (hα : 0 < α) {r :
     (isCompactOperator_radialDilationCLM hα hr0 hr1).comp_clm
       (littleHarmonicBlochSubmodule α).subtypeL
   have hcod := hcomp.codRestrict
-    (fun f ↦ radialDilationCLM_mem_littleHarmonicBlochSubmodule hα hr0 hr1 f.1)
+    (fun f ↦ radialDilationCLM_mem_littleHarmonicBlochSubmodule hα hr0 hr1 f.val)
     (isClosed_littleHarmonicBlochSubmodule α)
   have heq : (⇑(littleRadialDilationCLM hα hr0 hr1)) = Set.codRestrict
       (⇑(radialDilationCLM hα.le hr0 hr1) ∘ ⇑(littleHarmonicBlochSubmodule α).subtypeL)
       (littleHarmonicBlochSubmodule α)
-      (fun f ↦ radialDilationCLM_mem_littleHarmonicBlochSubmodule hα hr0 hr1 f.1) := by
+      (fun f ↦ radialDilationCLM_mem_littleHarmonicBlochSubmodule hα hr0 hr1 f.val) := by
     funext f; rfl
   rw [heq]
   exact hcod

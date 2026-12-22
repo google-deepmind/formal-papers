@@ -416,7 +416,7 @@ theorem isRelativelyComplemented_iff_complementedLattice_Icc {L : Type*} [Lattic
       ∀ a b : L, ∀ _ : Fact (a ≤ b), ComplementedLattice (Set.Icc a b) := by
   refine ⟨fun h a b hab ↦ ⟨fun x ↦ ?_⟩,
     fun h ↦ isRelativelyComplemented_iff.mpr fun a b hab x hx ↦ ?_⟩
-  · obtain ⟨y, hy⟩ := h.exists_mem_relComplSet hab.out (x : L) x.2
+  · obtain ⟨y, hy⟩ := h.exists_mem_relComplSet hab.out (x : L) x.property
     refine ⟨⟨y, mem_relComplSet_Icc hy⟩, ?_⟩
     exact (mem_relComplSet_Icc_iff_isCompl x ⟨y, mem_relComplSet_Icc hy⟩).mp hy
   · let _ : Fact (a ≤ b) := ⟨hab⟩

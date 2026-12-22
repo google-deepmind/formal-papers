@@ -3,16 +3,18 @@ module
 public import Mathlib.Probability.Density
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.SecondKind
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import PaperLib.Probability.Distributions.GeneralizedInverseGaussian
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gamma.CharFun
 import TauCeti.Probability.Distributions.Gamma.PDF
 import TauCeti.Probability.Distributions.Exponential.Basic
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
 
 /-!
 # Multivariate Generalized Asymmetric Laplace and Asymmetric Laplace Distributions
@@ -57,6 +59,11 @@ independent `W ~ gammaMeasure lam 1` and `Z ~ multivariateGaussian 0 S`.
   identification via generalized inverse Gaussian disintegration.
 * `ProbabilityTheory.witnessGALMatrix_posDef`, `ProbabilityTheory.witnessGAL_properties`:
   concrete non-diagonal `Fin 2` non-vacuity witness.
+
+## References
+
+* Yurii Yurchenko, *Matrix variate and tensor variate Laplace distributions*, arXiv:2104.05669
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1034,8 +1041,8 @@ theorem map_toEuclideanLin_multivariateGenAsymmetricLaplaceMeasure
   have hlin : ⟪μ, Aᵀ.toEuclideanLin t⟫ = ⟪A.toEuclideanLin μ, t⟫ := (hadj μ).symm
   have hquad : (Aᵀ.toEuclideanLin t).ofLp ⬝ᵥ S *ᵥ (Aᵀ.toEuclideanLin t).ofLp =
       t.ofLp ⬝ᵥ (A * S * Aᵀ) *ᵥ t.ofLp := by
-    have hAT : (Aᵀ.toEuclideanLin t).ofLp = Aᵀ *ᵥ t.ofLp := by
-      simpa only [Matrix.toLin'_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) Aᵀ t
+    have hAT : (Aᵀ.toEuclideanLin t).ofLp = Aᵀ *ᵥ t.ofLp :=
+      Matrix.ofLp_toLpLin 2 2 Aᵀ t
     rw [hAT, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.mulVec_transpose,
       ← Matrix.dotProduct_mulVec]
   rw [hlin, hquad]
@@ -1286,7 +1293,7 @@ theorem integrable_multivariateGenAsymmetricLaplacePDFReal [Nonempty ι]
     (μ : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosDef) {lam : ℝ} (hlam : 0 < lam) :
     Integrable (multivariateGenAsymmetricLaplacePDFReal μ S lam) := by
   have := isProbabilityMeasure_multivariateGenAsymmetricLaplaceMeasure μ hS.posSemidef hlam
-  exact TauCeti.Probability.integrable_of_eq_withDensity
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity
     (multivariateGenAsymmetricLaplaceMeasure_eq_withDensity μ hS hlam)
     (measurable_multivariateGenAsymmetricLaplacePDFReal μ S lam).aemeasurable
     (ae_of_all _ (multivariateGenAsymmetricLaplacePDFReal_nonneg μ S lam))
@@ -1297,7 +1304,7 @@ theorem integral_multivariateGenAsymmetricLaplacePDFReal_eq_one [Nonempty ι]
     (μ : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosDef) {lam : ℝ} (hlam : 0 < lam) :
     ∫ x : EuclideanSpace ℝ ι, multivariateGenAsymmetricLaplacePDFReal μ S lam x = 1 := by
   have := isProbabilityMeasure_multivariateGenAsymmetricLaplaceMeasure μ hS.posSemidef hlam
-  have hint := TauCeti.Probability.integral_withDensity_ofReal (μ := volume)
+  have hint := TauCeti.MeasureTheory.integral_withDensity_ofReal (μ := volume)
     (measurable_multivariateGenAsymmetricLaplacePDFReal μ S lam).aemeasurable
     (ae_of_all _ (multivariateGenAsymmetricLaplacePDFReal_nonneg μ S lam)) (fun _ ↦ (1 : ℝ))
   rw [← funext (multivariateGenAsymmetricLaplacePDF_eq_ofReal μ S lam),
@@ -1321,9 +1328,8 @@ theorem hasPDF_of_hasLaw_multivariateGenAsymmetricLaplaceMeasure
     [Nonempty ι] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → EuclideanSpace ℝ ι}
     (μ : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosDef) {lam : ℝ} (hlam : 0 < lam)
     (hX : HasLaw X (multivariateGenAsymmetricLaplaceMeasure μ S lam) P) : HasPDF X P :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
+  HasLaw.hasPDF (by rwa [← multivariateGenAsymmetricLaplaceMeasure_eq_withDensity μ hS hlam])
     (measurable_multivariateGenAsymmetricLaplacePDF μ S lam).aemeasurable
-    (by rwa [← multivariateGenAsymmetricLaplaceMeasure_eq_withDensity μ hS hlam])
 
 /-- Identification of `MeasureTheory.pdf` for a random vector with law
 `multivariateGenAsymmetricLaplaceMeasure μ S lam`. -/
@@ -1332,9 +1338,8 @@ theorem pdf_eq_multivariateGenAsymmetricLaplacePDF_of_hasLaw
     (μ : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosDef) {lam : ℝ} (hlam : 0 < lam)
     (hX : HasLaw X (multivariateGenAsymmetricLaplaceMeasure μ S lam) P) :
     pdf X P =ᵐ[volume] multivariateGenAsymmetricLaplacePDF μ S lam :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
+  HasLaw.pdf_eq (by rwa [← multivariateGenAsymmetricLaplaceMeasure_eq_withDensity μ hS hlam])
     (measurable_multivariateGenAsymmetricLaplacePDF μ S lam).aemeasurable
-    (by rwa [← multivariateGenAsymmetricLaplaceMeasure_eq_withDensity μ hS hlam])
 
 /-- Radon–Nikodym derivative of `multivariateGenAsymmetricLaplaceMeasure μ S lam` w.r.t.
 Lebesgue measure. -/

@@ -8,7 +8,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -21,9 +20,10 @@ Let `E` be a finite-dimensional real inner product space equipped with Lebesgue 
 Bony paraproduct blocks from `PaperLib.Analysis.ParadifferentialPropagation.SpectralPairing`,
 this module constructs the canonical embedding `MeasureTheory.Lp.toBesovSpaceCLM` of `Lᵖ(E; F)`
 into `B^0_{p, ∞}(E; F)`, proves annular dyadic synthesis on `TauCeti.BesovSpace`, and bundles
-Bony's low-high paraproduct as a continuous `ℂ`-bilinear operator both under `L^∞` modulation across
-all smoothness orders `s ∈ ℝ` (`TauCeti.BesovSpace.paraproductLinftyCLM`) and under
-negative-smoothness Besov modulation `t < 0` (`TauCeti.BesovSpace.paraproductNegCLM`).
+Bony's low-high paraproduct for arbitrary continuous `ℂ`-bilinear maps `B : F₁ →L[ℂ] F₂ →L[ℂ] F₃`
+as a continuous `ℂ`-bilinear operator both under `L^∞` modulation across all smoothness orders
+`s ∈ ℝ` (`TauCeti.BesovSpace.paraproductLinftyCLM`) and under negative-smoothness Besov modulation
+`t < 0` (`TauCeti.BesovSpace.paraproductBilinearNegCLM`).
 
 ## Main declarations
 
@@ -35,10 +35,11 @@ negative-smoothness Besov modulation `t < 0` (`TauCeti.BesovSpace.paraproductNeg
   `TauCeti.BesovSpace.exists_norm_paraproductLinftyCLM_le`: continuity, distributional series
   convergence, and uniform norm bound for Bony's paraproduct with `L^∞` modulation across all
   `s ∈ ℝ` and `1 ≤ p, q ≤ ∞`.
-* `TauCeti.BesovSpace.paraproductNegCLM`, `TauCeti.BesovSpace.tendsto_sum_paraproductBlock_neg`,
-  `TauCeti.BesovSpace.exists_norm_paraproductNegCLM_le`: continuity, distributional series
-  convergence, and uniform norm bound for Bony's paraproduct with `B^t_{p₁, q₁}` modulation
-  (`t < 0`).
+* `TauCeti.BesovSpace.paraproductBilinearNegCLM`,
+  `TauCeti.BesovSpace.tendsto_sum_paraproductBlock_neg`,
+  `TauCeti.BesovSpace.exists_norm_paraproductBilinearNegCLM_le`: continuity, distributional
+  series convergence, and uniform norm bound for Bony's Banach-bilinear paraproduct with
+  `B^t_{p₁, q₁}` modulation (`t < 0`).
 -/
 
 public section
@@ -137,26 +138,16 @@ protected theorem exists_norm_sum_block_toBesovSpaceCLM_le (φ : ContDiffBump (0
     ∃ K₀ : ℝ, 0 ≤ K₀ ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
       {p : ℝ≥0∞} [Fact (1 ≤ p)] (N : ℕ) (a : Lp F p (volume : Measure E)),
       ‖∑ m ∈ Finset.range (N + 1), (toBesovSpaceCLM F φ p a).block m‖ ≤ K₀ * ‖a‖ := by
-  let K₀ : ℝ := ∫ x : E, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
-  refine ⟨K₀, integral_nonneg fun _ ↦ norm_nonneg _, fun {F} _ _ _ {p} _ N a ↦ ?_⟩
-  have hc_ne : ((2 : ℝ) ^ N)⁻¹ ≠ 0 := inv_ne_zero (pow_ne_zero N two_ne_zero)
-  let σ : 𝓢(E, ℂ) :=
-    ((φ.hasCompactSupport.comp_smul hc_ne).comp_left Complex.ofReal_zero).toSchwartzMap
-      (Complex.ofRealCLM.contDiff.comp
-        (φ.contDiff.comp (contDiff_const_smul ((2 : ℝ) ^ N)⁻¹)))
-  have hσ_coe : (σ : E → ℂ) = fun ξ ↦ (φ (((2 : ℝ) ^ N)⁻¹ • ξ) : ℂ) :=
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  obtain ⟨g, hg_dist, hgn⟩ := exists_fourierMultiplierCLM_eq_and_norm_le σ a
+  refine ⟨∫ x : E, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖, integral_nonneg fun _ ↦ norm_nonneg _,
+    fun {F} _ _ _ {p} _ N a ↦ ?_⟩
+  obtain ⟨g, hg_dist, hgn⟩ := exists_littlewoodPaleyLowPass_succ_eq_and_norm_le φ N a
   have hsum_eq : ∑ m ∈ Finset.range (N + 1), (toBesovSpaceCLM F φ p a).block m = g :=
     LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot <| by
       rw [ContinuousLinearMap.coe_coe, Lp.toTemperedDistributionCLM_apply,
         Lp.toTemperedDistributionCLM_apply, Lp.toTemperedDistribution_sum]
       simp_rw [coe_block_toBesovSpaceCLM]
-      rw [← _root_.sum_apply, sum_littlewoodPaleyBlock_range, ← hσ_coe, hg_dist]
-  have hscale : ∫ x : E, ‖𝓕⁻ (σ : E → ℂ) x‖ = K₀ := by
-    rw [hσ_coe]
-    exact TauCeti.integral_norm_fourierInv_comp_smul (fun ξ ↦ (φ ξ : ℂ)) hc_ne
-  exact (hsum_eq ▸ hgn).trans_eq (by rw [hscale])
+      rw [← littlewoodPaleyLowPass_apply, hg_dist]
+  exact hsum_eq ▸ hgn
 
 end ToBesovSpace
 
@@ -234,7 +225,7 @@ protected theorem exists_lp_mul_le {q₁ q₂ q : ℝ≥0∞} [q₁.HolderTriple
   have hmulR (k : ℕ) : ‖mulR k‖ ≤ (1 : ℝ≥0) := by
     simp only [mulR, NNReal.coe_one]; exact ContinuousLinearMap.opNorm_lsmul_le
   refine ⟨C • lp.holderL q mulR hmulR a b,
-    fun k ↦ by rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; rfl, ?_⟩
+    fun k ↦ by rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; rfl, ?_⟩
   rw [norm_smul, Real.norm_of_nonneg hC]
   have h1 := (lp.holderL (p := q₁) (q := q₂) q mulR hmulR).le_of_opNorm₂_le_of_le
     (lp.norm_holderL_le (p := q₁) (q := q₂) q mulR hmulR) (le_refl ‖a‖) (le_refl ‖b‖)
@@ -248,7 +239,9 @@ protected theorem norm_abs_weightedBlocks_le {F : Type*} [NormedAddCommGroup F] 
     (u : BesovSpace F φ s p q) :
     ‖(⟨fun k ↦ ‖u.weightedBlocks k‖, (lp.memℓp _).norm⟩ : lp (fun _ : ℕ ↦ ℝ) q)‖ ≤ ‖u‖ := by
   rw [← norm_weightedBlocks]
-  exact lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun _ ↦ (norm_norm _).le
+  refine lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun k ↦ ?_
+  change ‖‖u.weightedBlocks k‖‖ ≤ ‖u.weightedBlocks k‖
+  exact (norm_norm _).le
 
 /-- Forward discrete Young convolution on `ℓ^q(ℕ; ℝ)` via Banach-space summation of right shifts. -/
 private theorem exists_lp_forward_shift_le {q : ℝ≥0∞} [Fact (1 ≤ q)] {α : ℕ → ℝ}
@@ -345,18 +338,8 @@ vanishes on a set `U` containing `tsupport g`. -/
 protected theorem fourierMultiplierCLM_eq_zero_of_isVanishingOn {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℂ F] {u : 𝓢'(E, F)} {U : Set E} {g : E → ℂ}
     (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) U) (hgs : tsupport g ⊆ U) :
-    TemperedDistribution.fourierMultiplierCLM F g u = 0 := by
-  by_cases hg : g.HasTemperateGrowth
-  · have hsmul : TemperedDistribution.smulLeftCLM F g (𝓕 u) = 0 := by
-      ext ψ
-      rw [TemperedDistribution.smulLeftCLM_apply_apply, _root_.zero_apply]
-      refine hu _ ?_
-      rw [SchwartzMap.smulLeftCLM_apply hg]
-      exact (tsupport_smul_subset_left _ _).trans hgs
-    rw [TemperedDistribution.fourierMultiplierCLM_apply, hsmul,
-      ← fourierInvCLM_apply (R := ℂ) (E := 𝓢'(E, F)) (F := 𝓢'(E, F)), map_zero]
-  · rw [TemperedDistribution.fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth hg,
-      _root_.zero_apply]
+    TemperedDistribution.fourierMultiplierCLM F g u = 0 :=
+  TemperedDistribution.fourierMultiplierCLM_eq_zero_of_isVanishingOn hu hgs
 
 /-- **Annular dyadic synthesis on `BesovSpace`.**
 For every bump `φ` and smoothness `σ ∈ ℝ`, there exists `C ≥ 0` depending only on `E`, `φ`, and
@@ -392,7 +375,7 @@ private theorem exists_annular_besov_synthesis (φ : ContDiffBump (0 : E)) (σ :
     · simp [hw0]
     have hk1 : 1 ≤ k := Nat.one_le_iff_ne_zero.2 hk0
     rw [littlewoodPaleyBlock_apply]
-    refine BesovSpace.fourierMultiplierCLM_eq_zero_of_isVanishingOn (hvan k) ?_
+    refine TemperedDistribution.fourierMultiplierCLM_eq_zero_of_isVanishingOn (hvan k) ?_
     refine (tsupport_comp_subset Complex.ofReal_zero _).trans ?_
     rcases hsep with hjk | hkj
     · exact (φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall j).trans
@@ -531,7 +514,7 @@ private theorem exists_annular_besov_synthesis (φ : ContDiffBump (0 : E)) (σ :
         ≤ ‖(K * (2 : ℝ) ^ (|σ| * L₁)) • win‖ := lp.norm_mono hq0 fun j ↦ by
             have hwin_nn : 0 ≤ win j := Finset.sum_nonneg (s := Finset.Ico (j - L₁) (j + L₁))
               fun k _ ↦ hb_nonneg k
-            rw [norm_weightedBlocks_apply, hU_blk j, lp.coeFn_smul, Pi.smul_apply, norm_smul,
+            rw [norm_weightedBlocks_apply, hU_blk j, FunLike.coe_smul, Pi.smul_apply, norm_smul,
               Real.norm_of_nonneg (mul_nonneg hK0 (by positivity)), Real.norm_of_nonneg hwin_nn]
             exact hf_bound j
       _ = K * (2 : ℝ) ^ (|σ| * L₁) * ‖win‖ := by
@@ -734,9 +717,12 @@ private theorem exists_paraproduct_neg_besov (φ : ContDiffBump (0 : E)) {t : �
     fun {_ _ G₃} _ _ _ _ _ _ _ _ _ {p₁ p₂ p q₁ q₂ q} _ _ _ _ _ _ _ _ B a u ↦ ?_⟩
   let ba : lp (fun _ : ℕ ↦ ℝ) q₁ := ⟨fun m ↦ ‖a.weightedBlocks m‖, (lp.memℓp _).norm⟩
   let bu : lp (fun _ : ℕ ↦ ℝ) q₂ := ⟨fun k ↦ ‖u.weightedBlocks k‖, (lp.memℓp _).norm⟩
+  have hba_nonneg (m : ℕ) : 0 ≤ ba m := by
+    change 0 ≤ ‖a.weightedBlocks m‖; exact norm_nonneg _
+  have hbu_nonneg (k : ℕ) : 0 ≤ bu k := by
+    change 0 ≤ ‖u.weightedBlocks k‖; exact norm_nonneg _
   obtain ⟨Wa, hWa_norm, hWa_pt⟩ :=
-    exists_lp_forward_shift_le (fun d ↦ pow_nonneg (by positivity) d) hsum_t ba
-      (fun _ ↦ norm_nonneg _)
+    exists_lp_forward_shift_le (fun d ↦ pow_nonneg (by positivity) d) hsum_t ba hba_nonneg
   obtain ⟨prodSeq, hprod_apply, hprod_le⟩ :=
     BesovSpace.exists_lp_mul_le (q := q) ‖B‖ (norm_nonneg B) Wa bu
   let w : ℕ → Lp G₃ p (volume : Measure E) := Lp.paraproductBlock φ B p₁ p₂ p a.block u.block
@@ -745,9 +731,9 @@ private theorem exists_paraproduct_neg_besov (φ : ContDiffBump (0 : E)) {t : �
     by_cases hk : k < φ.bonyOffset
     · rw [show w k = 0 from Lp.paraproductBlock_of_lt _ _ hk, norm_zero, mul_zero]
       have hWak : 0 ≤ Wa k :=
-        (Finset.sum_nonneg fun _ _ ↦ mul_nonneg (by positivity) (norm_nonneg _)).trans
+        (Finset.sum_nonneg fun m _ ↦ mul_nonneg (by positivity) (hba_nonneg m)).trans
           (hWa_pt k φ.bonyOffset)
-      exact mul_nonneg (norm_nonneg B) (mul_nonneg hWak (norm_nonneg _))
+      exact mul_nonneg (norm_nonneg B) (mul_nonneg hWak (hbu_nonneg k))
     · have hkle : φ.bonyOffset ≤ k := not_lt.1 hk
       have hlow_le : (2 : ℝ) ^ (t * k) *
           ‖∑ m ∈ Finset.range (k - φ.bonyOffset + 1), a.block m‖ ≤ Wa k := by
@@ -791,11 +777,12 @@ private theorem exists_paraproduct_neg_besov (φ : ContDiffBump (0 : E)) {t : �
       (BesovSpace.norm_abs_weightedBlocks_le u) (norm_nonneg bu) (by positivity))
   exact ⟨U, hlim, (hUnorm.trans (mul_le_mul_of_nonneg_left hprod_norm hC₀)).trans_eq (by ring)⟩
 
-/-- **Bony's low-high paraproduct with negative-smoothness Besov modulation (`t < 0`).**
-Whenever `t < 0`, `s ∈ ℝ`, `p₁⁻¹ + p₂⁻¹ = p⁻¹`, and `q₁⁻¹ + q₂⁻¹ = q⁻¹`, `(a, u) ↦ T_B(a, u)`
-defines a continuous `ℂ`-bilinear operator
+/-- **Bony's Banach-bilinear low-high paraproduct with negative-smoothness modulation (`t < 0`).**
+Whenever `t < 0`, `s ∈ ℝ`, `p₁⁻¹ + p₂⁻¹ = p⁻¹`, and `q₁⁻¹ + q₂⁻¹ = q⁻¹`, for any continuous
+`ℂ`-bilinear pairing `B : F₁ →L[ℂ] F₂ →L[ℂ] F₃`, `(a, u) ↦ T_B(a, u)` defines a continuous
+`ℂ`-bilinear operator
 `B^t_{p₁, q₁}(E; F₁) →L[ℂ] B^s_{p₂, q₂}(E; F₂) →L[ℂ] B^{s + t}_{p, q}(E; F₃)`. -/
-def paraproductNegCLM (φ : ContDiffBump (0 : E)) {t : ℝ} (ht : t < 0) (s : ℝ)
+def paraproductBilinearNegCLM (φ : ContDiffBump (0 : E)) {t : ℝ} (ht : t < 0) (s : ℝ)
     (p₁ p₂ p q₁ q₂ q : ℝ≥0∞) [p₁.HolderTriple p₂ p] [q₁.HolderTriple q₂ q]
     [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ p)]
     [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [Fact (1 ≤ q)]
@@ -825,7 +812,7 @@ def paraproductNegCLM (φ : ContDiffBump (0 : E)) {t : ℝ} (ht : t < 0) (s : �
     (fun a u ↦ (ex.choose_spec.2 (p₁ := p₁) (p₂ := p₂) (p := p)
       (q₁ := q₁) (q₂ := q₂) (q := q) B a u).choose_spec.2)
 
-/-- **Distributional partial-sum convergence of `paraproductNegCLM`.** -/
+/-- **Distributional partial-sum convergence of `paraproductBilinearNegCLM`.** -/
 theorem tendsto_sum_paraproductBlock_neg {φ : ContDiffBump (0 : E)} {t : ℝ} (ht : t < 0)
     {s : ℝ} {p₁ p₂ p q₁ q₂ q : ℝ≥0∞} [p₁.HolderTriple p₂ p] [q₁.HolderTriple q₂ q]
     [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ p)]
@@ -835,14 +822,14 @@ theorem tendsto_sum_paraproductBlock_neg {φ : ContDiffBump (0 : E)} {t : ℝ} (
     Tendsto (fun N ↦ ∑ k ∈ Finset.range N,
       ((Lp.paraproductBlock φ B p₁ p₂ p a.block u.block k :
         Lp F₃ p (volume : Measure E)) : 𝓢'(E, F₃)))
-      atTop (𝓝 (paraproductNegCLM φ ht s p₁ p₂ p q₁ q₂ q B a u).toDistr) :=
+      atTop (𝓝 (paraproductBilinearNegCLM φ ht s p₁ p₂ p q₁ q₂ q B a u).toDistr) :=
   ((exists_paraproduct_neg_besov (E := E) φ ht s).choose_spec.2
     (p₁ := p₁) (p₂ := p₂) (p := p) (q₁ := q₁) (q₂ := q₂) (q := q) B a u).choose_spec.1
 
-/-- **Uniform norm bound for `paraproductNegCLM`.**
+/-- **Uniform norm bound for `paraproductBilinearNegCLM`.**
 There exists `C' ≥ 0` depending only on `E`, `φ`, `s`, and `t` (`t < 0`) such that
-`‖paraproductNegCLM φ ht s p₁ p₂ p q₁ q₂ q B a u‖ ≤ C' * ‖B‖ * ‖a‖ * ‖u‖`. -/
-theorem exists_norm_paraproductNegCLM_le (φ : ContDiffBump (0 : E)) {t : ℝ} (ht : t < 0)
+`‖paraproductBilinearNegCLM φ ht s p₁ p₂ p q₁ q₂ q B a u‖ ≤ C' * ‖B‖ * ‖a‖ * ‖u‖`. -/
+theorem exists_norm_paraproductBilinearNegCLM_le (φ : ContDiffBump (0 : E)) {t : ℝ} (ht : t < 0)
     (s : ℝ) :
     ∃ C' : ℝ, 0 ≤ C' ∧ ∀ {G₁ G₂ G₃ : Type*}
       [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [CompleteSpace G₁]
@@ -853,12 +840,23 @@ theorem exists_norm_paraproductNegCLM_le (φ : ContDiffBump (0 : E)) {t : ℝ} (
       [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [Fact (1 ≤ q)]
       (B : G₁ →L[ℂ] G₂ →L[ℂ] G₃)
       (a : BesovSpace G₁ φ t p₁ q₁) (u : BesovSpace G₂ φ s p₂ q₂),
-      ‖paraproductNegCLM φ ht s p₁ p₂ p q₁ q₂ q B a u‖ ≤ C' * ‖B‖ * ‖a‖ * ‖u‖ :=
+      ‖paraproductBilinearNegCLM φ ht s p₁ p₂ p q₁ q₂ q B a u‖ ≤ C' * ‖B‖ * ‖a‖ * ‖u‖ :=
   let ex := exists_paraproduct_neg_besov (E := E) φ ht s
   ⟨ex.choose, ex.choose_spec.1,
     fun {_ _ _} _ _ _ _ _ _ _ _ _ {p₁ p₂ p q₁ q₂ q} _ _ _ _ _ _ _ _ B a u ↦
       (ex.choose_spec.2 (p₁ := p₁) (p₂ := p₂) (p := p)
         (q₁ := q₁) (q₂ := q₂) (q := q) B a u).choose_spec.2⟩
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The canonical Bony separation gap `φ.bonyOffset - 1` satisfies the annular gap condition
+`φ.rOut < 2 ^ (φ.bonyOffset - 1) * φ.rIn`. -/
+theorem rOut_lt_two_pow_bonyOffset_sub_one_mul_rIn (φ : ContDiffBump (0 : E)) :
+    φ.rOut < 2 ^ (φ.bonyOffset - 1) * φ.rIn := by
+  have hM : 2 ≤ φ.bonyOffset := φ.two_le_bonyOffset
+  calc φ.rOut < 2 * φ.rOut := by linarith [φ.rOut_pos]
+    _ ≤ 2 ^ (φ.bonyOffset - 2) * φ.rIn := φ.two_mul_rOut_le_two_pow_bonyOffset_sub_two_mul_rIn
+    _ ≤ 2 ^ (φ.bonyOffset - 1) * φ.rIn :=
+        mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (by omega)) φ.rIn_pos.le
 
 end ParaproductOperators
 

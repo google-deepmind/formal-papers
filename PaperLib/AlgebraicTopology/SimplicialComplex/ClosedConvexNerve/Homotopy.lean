@@ -28,6 +28,11 @@ proves homotopy-level functoriality `closedConvexNerve_functorial` under index a
   between `⋃ i ∈ I, U i` and `Realization (finsetNerveComplex I U)`.
 - `AbstractSimplicialComplex.closedConvexNerve_functorial`: homotopy commutativity of the nerve
   map with inclusions `finsetNerveComplexInclusion` under `I ⊆ J` and `U i ⊆ W i`.
+
+## References
+
+* Nello Blaser, Morten Brun, Odin Hoff Gardaa, Lars M. Salbu, *Core Bifiltration*,
+  arXiv:2405.01214 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,24 +50,25 @@ section Helpers
 
 private lemma continuous_to_realization_of_finite_faces {P α : Type*} [TopologicalSpace P]
     {K : AbstractSimplicialComplex α} (hfin : K.faces.Finite) {g : P → Realization K}
-    (hg : ∀ a : α, Continuous fun p ↦ (g p).1 a) : Continuous g :=
+    (hg : ∀ a : α, Continuous fun p ↦ (g p).val a) : Continuous g :=
   (K.isClosedEmbedding_realization_coe hfin).isEmbedding.continuous_iff.mpr (continuous_pi hg)
 
 private lemma continuous_lineMap_realization {P α : Type*} [TopologicalSpace P]
     {K : AbstractSimplicialComplex α} (hfin : K.faces.Finite) (a b : P → Realization K)
     (ha : Continuous a) (hb : Continuous b) (hmem : ∀ p : unitInterval × P,
-      (1 - (p.1 : ℝ)) • (a p.2).1 + (p.1 : ℝ) • (b p.2).1 ∈ (standardGeometricComplex K).space) :
+      (1 - (p.1 : ℝ)) • (a p.2).val +
+          (p.1 : ℝ) • (b p.2).val ∈ (standardGeometricComplex K).space) :
     Continuous fun p : unitInterval × P ↦
-      (⟨(1 - (p.1 : ℝ)) • (a p.2).1 + (p.1 : ℝ) • (b p.2).1, hmem p⟩ : Realization K) := by
+      (⟨(1 - (p.1 : ℝ)) • (a p.2).val + (p.1 : ℝ) • (b p.2).val, hmem p⟩ : Realization K) := by
   refine continuous_to_realization_of_finite_faces hfin fun v ↦ ?_
   have ht : Continuous (fun p : unitInterval × P ↦ (p.1 : ℝ)) :=
-    continuous_subtype_val.comp continuous_fst
-  have ha' : Continuous fun p : unitInterval × P ↦ (a p.2).1 v :=
+    continuous_subtypeVal.comp continuous_fst
+  have ha' : Continuous fun p : unitInterval × P ↦ (a p.2).val v :=
     ((continuous_apply v).comp (continuous_realization_coe K)).comp (ha.comp continuous_snd)
-  have hb' : Continuous fun p : unitInterval × P ↦ (b p.2).1 v :=
+  have hb' : Continuous fun p : unitInterval × P ↦ (b p.2).val v :=
     ((continuous_apply v).comp (continuous_realization_coe K)).comp (hb.comp continuous_snd)
   exact ((((continuous_const (y := (1 : ℝ))).sub ht).mul ha').add (ht.mul hb')).congr fun _ ↦ by
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]; rfl
+    simp only [add_apply, smul_apply, smul_eq_mul]; rfl
 
 section SubdivisionChainWeights
 
@@ -114,11 +120,11 @@ variable {α : Type*} (K : AbstractSimplicialComplex α)
 
 private def lowerMass (z' : SdReal K) (σ : Face K) : ℝ := by
   classical
-  exact ∑ τ ∈ z'.1.support, if τ < σ then z'.1 τ else 0
+  exact ∑ τ ∈ z'.val.support, if τ < σ then z'.val τ else 0
 
 private def leMass (z' : SdReal K) (σ : Face K) : ℝ := by
   classical
-  exact ∑ τ ∈ z'.1.support, if τ ≤ σ then z'.1 τ else 0
+  exact ∑ τ ∈ z'.val.support, if τ ≤ σ then z'.val τ else 0
 
 private def dWeight (z' : SdReal K) (σ : Face K) : ℝ :=
   2 * (min (1 / 2 : ℝ) (leMass K z' σ) - min (1 / 2 : ℝ) (lowerMass K z' σ))
@@ -128,17 +134,17 @@ private def cWeight (z' : SdReal K) (σ : Face K) : ℝ :=
 
 private lemma continuous_mass_sum [Finite (Face K)] (r : Face K → Face K → Prop)
     [DecidableRel r] (σ : Face K) :
-    Continuous fun z' : SdReal K ↦ ∑ τ ∈ z'.1.support, if r τ σ then z'.1 τ else 0 := by
+    Continuous fun z' : SdReal K ↦ ∑ τ ∈ z'.val.support, if r τ σ then z'.val τ else 0 := by
   let : Fintype (Face K) := Fintype.ofFinite _
-  have heq : (fun z' : SdReal K ↦ ∑ τ ∈ z'.1.support, if r τ σ then z'.1 τ else 0) =
-      fun z' : SdReal K ↦ ∑ τ : Face K, if r τ σ then z'.1 τ else 0 := by
+  have heq : (fun z' : SdReal K ↦ ∑ τ ∈ z'.val.support, if r τ σ then z'.val τ else 0) =
+      fun z' : SdReal K ↦ ∑ τ : Face K, if r τ σ then z'.val τ else 0 := by
     funext z'
     exact Finset.sum_subset (Finset.subset_univ _) fun τ _ hτ ↦ by
       simp [Finsupp.notMem_support_iff.mp hτ]
   rw [heq]
   refine continuous_finsetSum _ fun τ _ ↦ ?_
   by_cases h : r τ σ
-  · have hc : Continuous fun z' : SdReal K ↦ z'.1 τ :=
+  · have hc : Continuous fun z' : SdReal K ↦ z'.val τ :=
       (continuous_apply τ).comp (continuous_realization_coe _)
     simpa only [h, ↓reduceIte] using hc
   · simp only [h, ↓reduceIte]
@@ -179,11 +185,11 @@ private lemma cWeight_nonneg (z' : SdReal K) (σ : Face K) : 0 ≤ cWeight K z' 
   linarith
 
 private lemma dWeight_add_cWeight (z' : SdReal K) (σ : Face K) :
-    dWeight K z' σ + cWeight K z' σ = 2 * z'.1 σ := by
+    dWeight K z' σ + cWeight K z' σ = 2 * z'.val σ := by
   classical
-  have hdiff : leMass K z' σ - lowerMass K z' σ = z'.1 σ := by
+  have hdiff : leMass K z' σ - lowerMass K z' σ = z'.val σ := by
     rw [leMass, lowerMass, ← Finset.sum_sub_distrib]
-    by_cases hσ : σ ∈ z'.1.support
+    by_cases hσ : σ ∈ z'.val.support
     · refine (Finset.sum_eq_single σ (fun τ _ hτσ ↦ ?_) (fun h ↦ absurd hσ h)).trans
         (by simp only [le_refl, lt_irrefl, ↓reduceIte, sub_zero])
       by_cases hlt : τ < σ
@@ -203,35 +209,35 @@ private lemma dWeight_add_cWeight (z' : SdReal K) (σ : Face K) :
   linarith
 
 private lemma weights_eq_zero_of_notMem_support (z' : SdReal K) {σ : Face K}
-    (hσ : σ ∉ z'.1.support) : dWeight K z' σ = 0 ∧ cWeight K z' σ = 0 := by
+    (hσ : σ ∉ z'.val.support) : dWeight K z' σ = 0 ∧ cWeight K z' σ = 0 := by
   have hle := dWeight_add_cWeight K z' σ
   rw [Finsupp.notMem_support_iff.mp hσ, mul_zero] at hle
   exact ⟨by linarith [dWeight_nonneg K z' σ, cWeight_nonneg K z' σ],
     by linarith [dWeight_nonneg K z' σ, cWeight_nonneg K z' σ]⟩
 
 private lemma sum_dWeight_eq_one (z' : SdReal K) :
-    ∑ σ ∈ z'.1.support, dWeight K z' σ = 1 := by
+    ∑ σ ∈ z'.val.support, dWeight K z' σ = 1 := by
   classical
   obtain ⟨hne, hchain⟩ := TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp
     (support_mem _ z')
-  have hsum_one : ∑ τ ∈ z'.1.support, z'.1 τ = 1 := by
+  have hsum_one : ∑ τ ∈ z'.val.support, z'.val τ = 1 := by
     simpa [Finsupp.sum] using Realization.sum_eq_one _ z'
-  calc ∑ σ ∈ z'.1.support, dWeight K z' σ
-      = 2 * ∑ σ ∈ z'.1.support,
-          (min (1 / 2 : ℝ) (∑ τ ∈ z'.1.support, if τ ≤ σ then z'.1 τ else 0) -
-            min (1 / 2 : ℝ) (∑ τ ∈ z'.1.support, if τ < σ then z'.1 τ else 0)) := by
+  calc ∑ σ ∈ z'.val.support, dWeight K z' σ
+      = 2 * ∑ σ ∈ z'.val.support,
+          (min (1 / 2 : ℝ) (∑ τ ∈ z'.val.support, if τ ≤ σ then z'.val τ else 0) -
+            min (1 / 2 : ℝ) (∑ τ ∈ z'.val.support, if τ < σ then z'.val τ else 0)) := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun σ _ ↦ ?_
         rfl
-    _ = 2 * (min (1 / 2 : ℝ) (∑ τ ∈ z'.1.support, z'.1 τ) - min (1 / 2 : ℝ) 0) := by
-        rw [sum_chain_diff_eq z'.1.support hne hchain z'.1 (min (1 / 2 : ℝ))]
+    _ = 2 * (min (1 / 2 : ℝ) (∑ τ ∈ z'.val.support, z'.val τ) - min (1 / 2 : ℝ) 0) := by
+        rw [sum_chain_diff_eq z'.val.support hne hchain z'.val (min (1 / 2 : ℝ))]
     _ = 1 := by rw [hsum_one]; norm_num
 
 private lemma sum_cWeight_eq_one (z' : SdReal K) :
-    ∑ σ ∈ z'.1.support, cWeight K z' σ = 1 := by
-  have htot : ∑ σ ∈ z'.1.support, (dWeight K z' σ + cWeight K z' σ) = 2 := by
+    ∑ σ ∈ z'.val.support, cWeight K z' σ = 1 := by
+  have htot : ∑ σ ∈ z'.val.support, (dWeight K z' σ + cWeight K z' σ) = 2 := by
     simp_rw [dWeight_add_cWeight, ← Finset.mul_sum]
-    have h1 : ∑ σ ∈ z'.1.support, z'.1 σ = 1 := by
+    have h1 : ∑ σ ∈ z'.val.support, z'.val σ = 1 := by
       simpa [Finsupp.sum] using Realization.sum_eq_one _ z'
     rw [h1, mul_one]
   rw [Finset.sum_add_distrib, sum_dWeight_eq_one] at htot
@@ -240,10 +246,10 @@ private lemma sum_cWeight_eq_one (z' : SdReal K) :
 private lemma le_of_dWeight_pos_of_cWeight_pos (z' : SdReal K) {τ σ : Face K}
     (hτ : 0 < dWeight K z' τ) (hσ : 0 < cWeight K z' σ) : τ ≤ σ := by
   classical
-  have hτ_supp : τ ∈ z'.1.support := by
+  have hτ_supp : τ ∈ z'.val.support := by
     by_contra hnot
     exact hτ.ne' (weights_eq_zero_of_notMem_support K z' hnot).1
-  have hσ_supp : σ ∈ z'.1.support := by
+  have hσ_supp : σ ∈ z'.val.support := by
     by_contra hnot
     exact hσ.ne' (weights_eq_zero_of_notMem_support K z' hnot).2
   have ha : lowerMass K z' τ < 1 / 2 := by
@@ -281,30 +287,31 @@ end ChainWeights
 private lemma mem_of_maximizer_barycentricSubdivision {α : Type*} (K : AbstractSimplicialComplex α)
     (z' : Realization (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex))
-    {v₀ : α} (hv₀ : ∀ w : α, (barycentricSubdivisionRealizationMap K z').1 w ≤
-      (barycentricSubdivisionRealizationMap K z').1 v₀)
-    {τ₀ : Face K} (hτ₀ : τ₀ ∈ z'.1.support) : v₀ ∈ τ₀.1 := by
+    {v₀ : α} (hv₀ : ∀ w : α, (barycentricSubdivisionRealizationMap K z').val w ≤
+      (barycentricSubdivisionRealizationMap K z').val v₀)
+    {τ₀ : Face K} (hτ₀ : τ₀ ∈ z'.val.support) : v₀ ∈ τ₀.val := by
   classical
   by_contra hnot
-  obtain ⟨w, hw⟩ := K.isRelLowerSet_faces.prop_of_mem τ₀.2
+  obtain ⟨w, hw⟩ := K.isRelLowerSet_faces.prop_of_mem τ₀.property
   have hchain := (TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp
     (support_mem _ z')).2
-  have hle : ∀ σ ∈ z'.1.support,
-      z'.1 σ * (if v₀ ∈ σ.1 then (σ.1.card : ℝ)⁻¹ else 0) ≤
-        z'.1 σ * (if w ∈ σ.1 then (σ.1.card : ℝ)⁻¹ else 0) := fun σ hσ ↦ by
+  have hle : ∀ σ ∈ z'.val.support,
+      z'.val σ * (if v₀ ∈ σ.val then (σ.val.card : ℝ)⁻¹ else 0) ≤
+        z'.val σ * (if w ∈ σ.val then (σ.val.card : ℝ)⁻¹ else 0) := fun σ hσ ↦ by
     refine mul_le_mul_of_nonneg_left ?_ (Realization.nonneg _ z' σ)
-    by_cases hvσ : v₀ ∈ σ.1
-    · have hwσ : w ∈ σ.1 := (hchain.total hσ hτ₀).elim (fun h ↦ absurd (h hvσ) hnot) (fun h ↦ h hw)
+    by_cases hvσ : v₀ ∈ σ.val
+    · have hwσ : w ∈ σ.val :=
+        (hchain.total hσ hτ₀).elim (fun h ↦ absurd (h hvσ) hnot) (fun h ↦ h hw)
       simp [hvσ, hwσ]
     · simp only [hvσ, ↓reduceIte]
       split_ifs <;> positivity
-  have hlt : z'.1 τ₀ * (if v₀ ∈ τ₀.1 then (τ₀.1.card : ℝ)⁻¹ else 0) <
-      z'.1 τ₀ * (if w ∈ τ₀.1 then (τ₀.1.card : ℝ)⁻¹ else 0) := by
+  have hlt : z'.val τ₀ * (if v₀ ∈ τ₀.val then (τ₀.val.card : ℝ)⁻¹ else 0) <
+      z'.val τ₀ * (if w ∈ τ₀.val then (τ₀.val.card : ℝ)⁻¹ else 0) := by
     simp only [hnot, ↓reduceIte, hw, mul_zero]
-    have := Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem τ₀.2)
+    have := Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem τ₀.property)
     exact mul_pos (Realization.pos_of_mem_support _ z' hτ₀) (by positivity)
-  have hsum_lt : (barycentricSubdivisionRealizationMap K z').1 v₀ <
-      (barycentricSubdivisionRealizationMap K z').1 w := by
+  have hsum_lt : (barycentricSubdivisionRealizationMap K z').val v₀ <
+      (barycentricSubdivisionRealizationMap K z').val w := by
     rw [barycentricSubdivisionRealizationMap_val, barycentricSubdivisionLinearMap_apply,
       barycentricSubdivisionLinearMap_apply]
     exact Finset.sum_lt_sum hle ⟨τ₀, hτ₀, hlt⟩
@@ -332,8 +339,8 @@ private lemma barycentricSubdivisionRealizationMap_comp_map {α β : Type*} [Dec
     barycentricSubdivisionLinearMap_eq_linearCombination]
   change Finsupp.linearCombination ℝ (faceBarycenter L)
       (Finsupp.mapDomain
-        (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.faceOrderHom f) z'.1) =
-    (Finsupp.lmapDomain ℝ ℝ f) (Finsupp.linearCombination ℝ (faceBarycenter K) z'.1)
+        (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.faceOrderHom f) z'.val) =
+    (Finsupp.lmapDomain ℝ ℝ f) (Finsupp.linearCombination ℝ (faceBarycenter K) z'.val)
   rw [Finsupp.linearCombination_mapDomain, LinearMap.map_finsupp_linearCombination]
   congr 1
   ext τ w
@@ -370,16 +377,16 @@ private lemma dWeight_mapDomain_of_injective {α β : Type*} [DecidableEq β]
     (by simpa [g, TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_faceOrderHom_apply] using
       congrArg Subtype.val h))
   have hg_le (σ₁ σ₂ : Face K) : g σ₁ ≤ g σ₂ ↔ σ₁ ≤ σ₂ := by
-    change (g σ₁).1 ⊆ (g σ₂).1 ↔ σ₁.1 ⊆ σ₂.1
+    change (g σ₁).val ⊆ (g σ₂).val ↔ σ₁.val ⊆ σ₂.val
     simp [g, TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_faceOrderHom_apply,
       Finset.image_subset_image_iff hf]
   have hg_lt (σ₁ σ₂ : Face K) : g σ₁ < g σ₂ ↔ σ₁ < σ₂ := by simp only [lt_iff_le_not_ge, hg_le]
-  have hval_img (σ : Face K) : wL.1 (g σ) = z'.1 σ := by
+  have hval_img (σ : Face K) : wL.val (g σ) = z'.val σ := by
     dsimp only [wL]
     rw [PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
       TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_barycentricSubdivisionMap]
-    exact Finsupp.mapDomain_apply_of_injective hg_inj z'.1 σ
-  have hwL_supp : wL.1.support = z'.1.support.image g := by
+    exact Finsupp.mapDomain_apply_of_injective hg_inj z'.val σ
+  have hwL_supp : wL.val.support = z'.val.support.image g := by
     simp [wL, g, TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_barycentricSubdivisionMap]
   have hlower : lowerMass L wL (g τ) = lowerMass K z' τ := by
     rw [lowerMass, lowerMass, hwL_supp, Finset.sum_image (fun a _ b _ h ↦ hg_inj h)]
@@ -404,33 +411,33 @@ section InverseConstruction
 
 private def nerveFaceWitness {ι V : Type*} (I : Finset ι) (U : ι → Set V)
     (σ : Face (finsetNerveComplex I U)) : V :=
-  Classical.choose (mem_finsetNerveComplex_iff.mp σ.2).2
+  Classical.choose (mem_finsetNerveComplex_iff.mp σ.property).2
 
 private lemma nerveFaceWitness_mem {ι V : Type*} (I : Finset ι) (U : ι → Set V)
     (σ : Face (finsetNerveComplex I U))
-    {j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices} (hj : j ∈ σ.1) :
-    nerveFaceWitness I U σ ∈ U j.1 :=
-  Set.mem_iInter₂.mp (Classical.choose_spec (mem_finsetNerveComplex_iff.mp σ.2).2) j hj
+    {j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices} (hj : j ∈ σ.val) :
+    nerveFaceWitness I U σ ∈ U j.val :=
+  Set.mem_iInter₂.mp (Classical.choose_spec (mem_finsetNerveComplex_iff.mp σ.property).2) j hj
 
 private def barycentricHalfWeightFinsupp {ι V : Type*} (I : Finset ι) (U : ι → Set V)
     (y : Realization (finsetNerveComplex I U)) :
     (PreAbstractSimplicialComplex.finsetNerve I U).vertices →₀ ℝ :=
   let z' := (barycentricSubdivisionRealizationHomeomorph (finsetNerveComplex I U)).symm y
-  ∑ τ ∈ z'.1.support, dWeight _ z' τ • faceBarycenter (finsetNerveComplex I U) τ
+  ∑ τ ∈ z'.val.support, dWeight _ z' τ • faceBarycenter (finsetNerveComplex I U) τ
 
 private lemma barycentricHalfWeightFinsupp_apply {ι V : Type*} (I : Finset ι) (U : ι → Set V)
     (y : Realization (finsetNerveComplex I U))
     (j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices) :
     let z' := (barycentricSubdivisionRealizationHomeomorph (finsetNerveComplex I U)).symm y
     barycentricHalfWeightFinsupp I U y j =
-      ∑ τ ∈ z'.1.support, dWeight _ z' τ * faceBarycenter (finsetNerveComplex I U) τ j := by
-  simp only [barycentricHalfWeightFinsupp, Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul]
+      ∑ τ ∈ z'.val.support, dWeight _ z' τ * faceBarycenter (finsetNerveComplex I U) τ j := by
+  simp only [barycentricHalfWeightFinsupp, sum_apply, smul_apply, smul_eq_mul]
 
 variable (I : Finset ι) (U : ι → Set V)
 
 private def inverseNerveAmbient (y : Realization (finsetNerveComplex I U)) : V :=
   let z' := (barycentricSubdivisionRealizationHomeomorph (finsetNerveComplex I U)).symm y
-  ∑ σ ∈ z'.1.support, cWeight _ z' σ • nerveFaceWitness I U σ
+  ∑ σ ∈ z'.val.support, cWeight _ z' σ • nerveFaceWitness I U σ
 
 private lemma continuous_inverseNerveAmbient
     [Finite (Face (finsetNerveComplex I U))] : Continuous (inverseNerveAmbient I U) := by
@@ -450,12 +457,12 @@ private lemma inverseNerveAmbient_mem_iInter_of_dWeight_pos
     (hU_conv : ∀ i ∈ I, Convex ℝ (U i)) (y : Realization (finsetNerveComplex I U))
     {τ : Face (finsetNerveComplex I U)} (hτ : 0 < dWeight _
       ((barycentricSubdivisionRealizationHomeomorph (finsetNerveComplex I U)).symm y) τ)
-    {j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices} (hj : j ∈ τ.1) :
-    inverseNerveAmbient I U y ∈ U j.1 := by
+    {j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices} (hj : j ∈ τ.val) :
+    inverseNerveAmbient I U y ∈ U j.val := by
   classical
   let z' := (barycentricSubdivisionRealizationHomeomorph (finsetNerveComplex I U)).symm y
-  let S : Finset (Face (finsetNerveComplex I U)) := z'.1.support.filter fun σ ↦ 0 < cWeight _ z' σ
-  have hzero_c {σ} (hσ : σ ∉ S) (hsupp : σ ∈ z'.1.support) : cWeight _ z' σ = 0 :=
+  let S : Finset (Face (finsetNerveComplex I U)) := z'.val.support.filter fun σ ↦ 0 < cWeight _ z' σ
+  have hzero_c {σ} (hσ : σ ∉ S) (hsupp : σ ∈ z'.val.support) : cWeight _ z' σ = 0 :=
     le_antisymm (not_lt.mp (fun hc ↦ hσ (Finset.mem_filter.mpr ⟨hsupp, hc⟩)))
       (cWeight_nonneg _ z' σ)
   have hrewrite : inverseNerveAmbient I U y = ∑ σ ∈ S, cWeight _ z' σ • nerveFaceWitness I U σ := by
@@ -466,7 +473,7 @@ private lemma inverseNerveAmbient_mem_iInter_of_dWeight_pos
     rw [← sum_cWeight_eq_one (finsetNerveComplex I U) z']
     exact Finset.sum_subset (Finset.filter_subset _ _) fun σ hsupp hσ ↦ hzero_c hσ hsupp
   rw [hrewrite]
-  exact (hU_conv j.1 (mem_vertices_finsetNerve_iff.mp j.2).1).sum_mem
+  exact (hU_conv j.val (mem_vertices_finsetNerve_iff.mp j.property).1).sum_mem
     (fun σ _ ↦ cWeight_nonneg _ z' σ) hsum fun σ hσ ↦ nerveFaceWitness_mem I U σ
       (le_of_dWeight_pos_of_cWeight_pos _ z' hτ (Finset.mem_filter.mp hσ).2 hj)
 
@@ -475,15 +482,15 @@ private lemma exists_dWeight_pos {α : Type*} (K : AbstractSimplicialComplex α)
       K.toPreAbstractSimplicialComplex)) : ∃ τ : Face K, 0 < dWeight K z' τ := by
   by_contra hnone
   push Not at hnone
-  linarith [sum_dWeight_eq_one K z', Finset.sum_eq_zero (s := z'.1.support)
+  linarith [sum_dWeight_eq_one K z', Finset.sum_eq_zero (s := z'.val.support)
     (f := fun τ ↦ dWeight K z' τ) fun τ _ ↦ le_antisymm (hnone τ) (dWeight_nonneg K z' τ)]
 
 private lemma inverseNerveAmbient_mem_biUnion (hU_conv : ∀ i ∈ I, Convex ℝ (U i))
     (y : Realization (finsetNerveComplex I U)) : inverseNerveAmbient I U y ∈ ⋃ i ∈ I, U i := by
   obtain ⟨τ, hτ⟩ := exists_dWeight_pos (finsetNerveComplex I U)
     ((barycentricSubdivisionRealizationHomeomorph (finsetNerveComplex I U)).symm y)
-  obtain ⟨j, hj⟩ := (mem_finsetNerveComplex_iff.mp τ.2).1
-  exact Set.mem_biUnion (mem_vertices_finsetNerve_iff.mp j.2).1
+  obtain ⟨j, hj⟩ := (mem_finsetNerveComplex_iff.mp τ.property).1
+  exact Set.mem_biUnion (mem_vertices_finsetNerve_iff.mp j.property).1
     (inverseNerveAmbient_mem_iInter_of_dWeight_pos I U hU_conv y hτ hj)
 
 private def inverseNerveMap [Finite (Face (finsetNerveComplex I U))]
@@ -503,13 +510,13 @@ private lemma barycentricHalfWeightFinsupp_mem_realization
   let : Fintype (PreAbstractSimplicialComplex.finsetNerve I U).vertices := Fintype.ofFinite _
   let K := finsetNerveComplex I U
   let z' := (barycentricSubdivisionRealizationHomeomorph K).symm y
-  let D : Finset (Face K) := z'.1.support.filter fun τ ↦ 0 < dWeight K z' τ
+  let D : Finset (Face K) := z'.val.support.filter fun τ ↦ 0 < dWeight K z' τ
   obtain ⟨τ₀, hτ₀⟩ := exists_dWeight_pos K z'
-  have hτ₀_supp : τ₀ ∈ z'.1.support := by
+  have hτ₀_supp : τ₀ ∈ z'.val.support := by
     by_contra hnot
     exact hτ₀.ne' (weights_eq_zero_of_notMem_support K z' hnot).1
   have hDne : D.Nonempty := ⟨τ₀, Finset.mem_filter.mpr ⟨hτ₀_supp, hτ₀⟩⟩
-  have hDsub : D ⊆ z'.1.support := Finset.filter_subset _ _
+  have hDsub : D ⊆ z'.val.support := Finset.filter_subset _ _
   have hchain := (TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp
     (support_mem _ z')).2.mono (Finset.coe_subset.mpr hDsub)
   obtain ⟨τ_max, _, hτ_max⟩ := hchain.exists_isGreatest D.finite_toSet hDne
@@ -525,25 +532,25 @@ private lemma barycentricHalfWeightFinsupp_mem_realization
     have hface (τ : Face K) : ∑ j : (PreAbstractSimplicialComplex.finsetNerve I U).vertices,
         faceBarycenter K τ j = 1 := by
       simp_rw [faceBarycenter_apply]
-      rw [@Finset.sum_ite_mem _ ℝ _ (Classical.decEq _) Finset.univ τ.1,
+      rw [@Finset.sum_ite_mem _ ℝ _ (Classical.decEq _) Finset.univ τ.val,
         @Finset.univ_inter _ _ (Classical.decEq _) _, Finset.sum_const, nsmul_eq_mul]
       exact mul_inv_cancel₀ (Nat.cast_ne_zero.mpr
-        (Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem τ.2)).ne')
-    calc ∑ τ ∈ z'.1.support, ∑ j, dWeight K z' τ * faceBarycenter K τ j
-        = ∑ τ ∈ z'.1.support, dWeight K z' τ * ∑ j, faceBarycenter K τ j :=
+        (Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem τ.property)).ne')
+    calc ∑ τ ∈ z'.val.support, ∑ j, dWeight K z' τ * faceBarycenter K τ j
+        = ∑ τ ∈ z'.val.support, dWeight K z' τ * ∑ j, faceBarycenter K τ j :=
           Finset.sum_congr rfl fun _ _ ↦ (Finset.mul_sum _ _ _).symm
-      _ = ∑ τ ∈ z'.1.support, dWeight K z' τ := by simp_rw [hface, mul_one]
+      _ = ∑ τ ∈ z'.val.support, dWeight K z' τ := by simp_rw [hface, mul_one]
       _ = 1 := sum_dWeight_eq_one K z'
-  have hsupp_sub : (barycentricHalfWeightFinsupp I U y).support ⊆ τ_max.1 := fun j hj ↦ by
+  have hsupp_sub : (barycentricHalfWeightFinsupp I U y).support ⊆ τ_max.val := fun j hj ↦ by
     rw [Finsupp.mem_support_iff, barycentricHalfWeightFinsupp_apply] at hj
     by_contra hjnot
     apply hj
     refine Finset.sum_eq_zero fun τ hτsupp ↦ ?_
     by_cases hτD : τ ∈ D
-    · simp [faceBarycenter_apply, show j ∉ τ.1 from fun hm ↦ hjnot ((hτ_max hτD) hm)]
+    · simp [faceBarycenter_apply, show j ∉ τ.val from fun hm ↦ hjnot ((hτ_max hτD) hm)]
     · rw [le_antisymm (not_lt.mp fun hc ↦ hτD (Finset.mem_filter.mpr ⟨hτsupp, hc⟩))
         (dWeight_nonneg K z' τ), zero_mul]
-  refine mem_realization_iff.mpr ⟨τ_max.1, τ_max.2, ?_⟩
+  refine mem_realization_iff.mpr ⟨τ_max.val, τ_max.property, ?_⟩
   have hsim := mem_standardSimplex_iff.mpr ⟨hnonneg, hsum, hsupp_sub⟩
   convert hsim using 2
   convert Finset.coe_image
@@ -573,15 +580,15 @@ private lemma support_barycentricHalfWeightMap_subset_closedConvexNerveMap
     [Finite (Face (finsetNerveComplex I U))]
     (hU_closed : ∀ i ∈ I, IsClosed (U i)) (hU_conv : ∀ i ∈ I, Convex ℝ (U i))
     (y : Realization (finsetNerveComplex I U)) :
-    (barycentricHalfWeightMap I U y).1.support ⊆
-      (closedConvexNerveMap I U hU_closed (inverseNerveMap I U hU_conv y)).1.support := by
+    (barycentricHalfWeightMap I U y).val.support ⊆
+      (closedConvexNerveMap I U hU_closed (inverseNerveMap I U hU_conv y)).val.support := by
   intro j hj
   rw [Finsupp.mem_support_iff] at hj
   change barycentricHalfWeightFinsupp I U y j ≠ 0 at hj
   rw [barycentricHalfWeightFinsupp_apply] at hj
   have hex : ∃ τ : Face (finsetNerveComplex I U), 0 < dWeight _
       ((barycentricSubdivisionRealizationHomeomorph (finsetNerveComplex I U)).symm y) τ ∧
-        j ∈ τ.1 := by
+        j ∈ τ.val := by
     by_contra hnone
     push Not at hnone
     apply hj
@@ -597,7 +604,7 @@ private lemma support_barycentricHalfWeightMap_subset_closedConvexNerveMap
 omit [SeminormedAddCommGroup V] [NormedSpace ℝ V] in
 private lemma support_barycentricHalfWeightMap_subset_self
     [Finite (Face (finsetNerveComplex I U))] (y : Realization (finsetNerveComplex I U)) :
-    (barycentricHalfWeightMap I U y).1.support ⊆ y.1.support := by
+    (barycentricHalfWeightMap I U y).val.support ⊆ y.val.support := by
   classical
   let K := finsetNerveComplex I U
   let h := barycentricSubdivisionRealizationHomeomorph K
@@ -605,8 +612,8 @@ private lemma support_barycentricHalfWeightMap_subset_self
   have hsupp := TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp
     (support_mem _ z')
   obtain ⟨σ_max, hσ_max_supp, hσ_max⟩ :=
-    hsupp.2.exists_isGreatest z'.1.support.finite_toSet hsupp.1
-  have hysupp : y.1.support = σ_max.1 := by
+    hsupp.2.exists_isGreatest z'.val.support.finite_toSet hsupp.1
+  have hysupp : y.val.support = σ_max.val := by
     have heq : barycentricSubdivisionRealizationMap K z' = y := by
       rw [← barycentricSubdivisionRealizationHomeomorph_apply, h.apply_symm_apply y]
     rw [← heq, barycentricSubdivisionRealizationMap_val]
@@ -620,21 +627,21 @@ private lemma support_barycentricHalfWeightMap_subset_self
   by_contra hjnot
   apply hj
   refine Finset.sum_eq_zero fun τ hτ ↦ ?_
-  simp [faceBarycenter_apply, show j ∉ τ.1 from fun hm ↦ hjnot ((hσ_max hτ) hm)]
+  simp [faceBarycenter_apply, show j ∉ τ.val from fun hm ↦ hjnot ((hσ_max hτ) hm)]
 
 private lemma lineMap_realization_mem_of_subset {α : Type*} (K : AbstractSimplicialComplex α)
     {a b : Realization K} {σ : Finset α} (hσ : σ ∈ K)
-    (ha : a.1.support ⊆ σ) (hb : b.1.support ⊆ σ) (t : unitInterval) :
-    (1 - (t : ℝ)) • a.1 + (t : ℝ) • b.1 ∈ (standardGeometricComplex K).space := by
+    (ha : a.val.support ⊆ σ) (hb : b.val.support ⊆ σ) (t : unitInterval) :
+    (1 - (t : ℝ)) • a.val + (t : ℝ) • b.val ∈ (standardGeometricComplex K).space := by
   classical
-  have ha' : a.1 ∈ convexHull ℝ (σ.image (fun v ↦ Finsupp.single v (1 : ℝ)) : Set (α →₀ ℝ)) := by
+  have ha' : a.val ∈ convexHull ℝ (σ.image (fun v ↦ Finsupp.single v (1 : ℝ)) : Set (α →₀ ℝ)) := by
     simpa only [Finset.coe_image] using
       mem_standardSimplex_iff.mpr ⟨Realization.nonneg K a, Realization.sum_eq_one K a, ha⟩
-  have hb' : b.1 ∈ convexHull ℝ (σ.image (fun v ↦ Finsupp.single v (1 : ℝ)) : Set (α →₀ ℝ)) := by
+  have hb' : b.val ∈ convexHull ℝ (σ.image (fun v ↦ Finsupp.single v (1 : ℝ)) : Set (α →₀ ℝ)) := by
     simpa only [Finset.coe_image] using
       mem_standardSimplex_iff.mpr ⟨Realization.nonneg K b, Realization.sum_eq_one K b, hb⟩
   exact mem_realization_iff.mpr ⟨σ, hσ,
-    (convex_convexHull ℝ _) ha' hb' (sub_nonneg.mpr t.2.2) t.2.1 (by ring)⟩
+    (convex_convexHull ℝ _) ha' hb' (sub_nonneg.mpr t.property.2) t.property.1 (by ring)⟩
 
 private lemma rawHomotopyInverseLeft [Finite (Face (finsetNerveComplex I U))]
     (hU_closed : ∀ i ∈ I, IsClosed (U i)) (hU_conv : ∀ i ∈ I, Convex ℝ (U i)) :
@@ -642,38 +649,38 @@ private lemma rawHomotopyInverseLeft [Finite (Face (finsetNerveComplex I U))]
       (ContinuousMap.id ↥(⋃ i ∈ I, U i)) := by
   refine ⟨{
     toFun := fun p ↦ ⟨(1 - (p.1 : ℝ)) • (inverseNerveMap I U hU_conv
-        (closedConvexNerveMap I U hU_closed p.2)).1 + (p.1 : ℝ) • p.2.1, by
-      have hx := p.2.2
+        (closedConvexNerveMap I U hU_closed p.2)).val + (p.1 : ℝ) • p.2.val, by
+      have hx := p.2.property
       simp only [Set.mem_iUnion, exists_prop] at hx
       obtain ⟨i₀, hi₀I, hxi₀⟩ := hx
       let j₀ : (PreAbstractSimplicialComplex.finsetNerve I U).vertices :=
-        ⟨i₀, mem_vertices_finsetNerve_iff.mpr ⟨hi₀I, ⟨p.2.1, hxi₀⟩⟩⟩
+        ⟨i₀, mem_vertices_finsetNerve_iff.mpr ⟨hi₀I, ⟨p.2.val, hxi₀⟩⟩⟩
       let K := finsetNerveComplex I U
       let h := barycentricSubdivisionRealizationHomeomorph K
       let y := closedConvexNerveMap I U hU_closed p.2
       let z' := h.symm y
-      have hmax : ∀ w, (barycentricSubdivisionRealizationMap K z').1 w ≤
-          (barycentricSubdivisionRealizationMap K z').1 j₀ := by
+      have hmax : ∀ w, (barycentricSubdivisionRealizationMap K z').val w ≤
+          (barycentricSubdivisionRealizationMap K z').val j₀ := by
         have heq : barycentricSubdivisionRealizationMap K z' = y := by
           rw [← barycentricSubdivisionRealizationHomeomorph_apply, h.apply_symm_apply y]
         rw [heq]
         exact fun w ↦ closedConvexNerveMap_apply_le_of_mem I U hU_closed p.2 hxi₀ w
       obtain ⟨τ, hτ⟩ := exists_dWeight_pos K z'
-      have hτ_supp : τ ∈ z'.1.support := by
+      have hτ_supp : τ ∈ z'.val.support := by
         by_contra hnot
         exact hτ.ne' (weights_eq_zero_of_notMem_support K z' hnot).1
       have hinv := inverseNerveAmbient_mem_iInter_of_dWeight_pos I U hU_conv y hτ
         (mem_of_maximizer_barycentricSubdivision K z' hmax hτ_supp)
       exact Set.mem_biUnion hi₀I
-        (hU_conv i₀ hi₀I hinv hxi₀ (sub_nonneg.mpr p.1.2.2) p.1.2.1 (by ring))⟩
+        (hU_conv i₀ hi₀I hinv hxi₀ (sub_nonneg.mpr p.1.property.2) p.1.property.1 (by ring))⟩
     continuous_toFun := by
       have ht : Continuous (fun p : unitInterval × ↥(⋃ i ∈ I, U i) ↦ (p.1 : ℝ)) :=
-        continuous_subtype_val.comp continuous_fst
+        continuous_subtypeVal.comp continuous_fst
       have hf := (continuous_inverseNerveAmbient I U).comp
         ((closedConvexNerveMap I U hU_closed).continuous.comp
           (continuous_snd : Continuous fun p : unitInterval × ↥(⋃ i ∈ I, U i) ↦ p.2))
       have hx : Continuous (fun p : unitInterval × ↥(⋃ i ∈ I, U i) ↦ (p.2 : V)) :=
-        continuous_subtype_val.comp continuous_snd
+        continuous_subtypeVal.comp continuous_snd
       exact (((continuous_const.sub ht).smul hf).add (ht.smul hx)).subtype_mk _
     map_zero_left := fun _ ↦ Subtype.ext (by simp)
     map_one_left := fun _ ↦ Subtype.ext (by simp)
@@ -688,8 +695,8 @@ private lemma rawHomotopyInverseRight [Finite (Face (finsetNerveComplex I U))]
   let h1 : ((closedConvexNerveMap I U hU_closed).comp (inverseNerveMap I U hU_conv)).Homotopic
       (barycentricHalfWeightMap I U) := ⟨{
     toFun := fun p ↦ ⟨(1 - (p.1 : ℝ)) •
-        (closedConvexNerveMap I U hU_closed (inverseNerveMap I U hU_conv p.2)).1 +
-        (p.1 : ℝ) • (barycentricHalfWeightMap I U p.2).1,
+        (closedConvexNerveMap I U hU_closed (inverseNerveMap I U hU_conv p.2)).val +
+        (p.1 : ℝ) • (barycentricHalfWeightMap I U p.2).val,
       lineMap_realization_mem_of_subset K (support_mem K _) Subset.rfl
         (support_barycentricHalfWeightMap_subset_closedConvexNerveMap I U hU_closed hU_conv p.2)
         p.1⟩
@@ -703,7 +710,8 @@ private lemma rawHomotopyInverseRight [Finite (Face (finsetNerveComplex I U))]
     map_one_left := fun _ ↦ Subtype.ext (by simp)
   }⟩
   let h2 : (barycentricHalfWeightMap I U).Homotopic (ContinuousMap.id (Realization K)) := ⟨{
-    toFun := fun p ↦ ⟨(1 - (p.1 : ℝ)) • (barycentricHalfWeightMap I U p.2).1 + (p.1 : ℝ) • p.2.1,
+    toFun := fun p ↦ ⟨(1 - (p.1 : ℝ)) • (barycentricHalfWeightMap I U p.2).val +
+        (p.1 : ℝ) • p.2.val,
       lineMap_realization_mem_of_subset K (support_mem K p.2)
         (support_barycentricHalfWeightMap_subset_self I U p.2) Subset.rfl p.1⟩
     continuous_toFun := continuous_lineMap_realization hfin
@@ -762,15 +770,15 @@ theorem closedConvexNerve_functorial [DecidableEq ι] {I J : Finset ι} {U W : �
   let inclNerve := f.realizationMap
   have hphi_comm : (inclXY.comp φU).Homotopic (φW.comp inclNerve) := by
     refine ⟨{
-      toFun := fun p ↦ ⟨(1 - (p.1 : ℝ)) • (inclXY (φU p.2)).1 +
-          (p.1 : ℝ) • (φW (inclNerve p.2)).1, by
+      toFun := fun p ↦ ⟨(1 - (p.1 : ℝ)) • (inclXY (φU p.2)).val +
+          (p.1 : ℝ) • (φW (inclNerve p.2)).val, by
         let hU := barycentricSubdivisionRealizationHomeomorph (finsetNerveComplex I U)
         let hW := barycentricSubdivisionRealizationHomeomorph (finsetNerveComplex J W)
         let z' := hU.symm p.2
         obtain ⟨τ₀, hτ₀⟩ := exists_dWeight_pos (finsetNerveComplex I U) z'
-        obtain ⟨i₀, hi₀⟩ := (mem_finsetNerveComplex_iff.mp τ₀.2).1
-        have hi₀I := (mem_vertices_finsetNerve_iff.mp i₀.2).1
-        have hW_mem1 : (inclXY (φU p.2)).1 ∈ W i₀.1 := hUW i₀.1 hi₀I
+        obtain ⟨i₀, hi₀⟩ := (mem_finsetNerveComplex_iff.mp τ₀.property).1
+        have hi₀I := (mem_vertices_finsetNerve_iff.mp i₀.property).1
+        have hW_mem1 : (inclXY (φU p.2)).val ∈ W i₀.val := hUW i₀.val hi₀I
           (inverseNerveAmbient_mem_iInter_of_dWeight_pos I U hU_conv p.2 hτ₀ hi₀)
         have hzW : hW.symm (inclNerve p.2) =
             (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.barycentricSubdivisionMap
@@ -787,24 +795,25 @@ theorem closedConvexNerve_functorial [DecidableEq ι] {I J : Finset ι} {U W : �
           rw [hzW, dWeight_mapDomain_of_injective f (finsetNerveComplexInclusion_injective hIJ hUW)]
           exact hτ₀
         have hi₀W : f i₀ ∈
-            (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.faceOrderHom f τ₀).1 := by
+            (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.faceOrderHom f τ₀).val := by
           rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_faceOrderHom_apply]
           exact Finset.mem_image_of_mem f hi₀
-        have hW_mem2 : (φW (inclNerve p.2)).1 ∈ W i₀.1 := by
+        have hW_mem2 : (φW (inclNerve p.2)).val ∈ W i₀.val := by
           dsimp only [φW, f, inverseNerveMap]
           rw [← finsetNerveComplexInclusion_apply_val hIJ hUW i₀]
           exact inverseNerveAmbient_mem_iInter_of_dWeight_pos J W hW_conv (inclNerve p.2) hτ₀W hi₀W
         exact Set.mem_biUnion (hIJ hi₀I)
-          (hW_conv i₀.1 (hIJ hi₀I) hW_mem1 hW_mem2 (sub_nonneg.mpr p.1.2.2) p.1.2.1 (by ring))⟩
+          (hW_conv i₀.val (hIJ hi₀I) hW_mem1 hW_mem2
+              (sub_nonneg.mpr p.1.property.2) p.1.property.1 (by ring))⟩
       continuous_toFun := by
         have ht : Continuous (fun p : unitInterval × Realization (finsetNerveComplex I U) ↦
-            (p.1 : ℝ)) := continuous_subtype_val.comp continuous_fst
+            (p.1 : ℝ)) := continuous_subtypeVal.comp continuous_fst
         have ha : Continuous (fun p : unitInterval × Realization (finsetNerveComplex I U) ↦
             (inclXY (φU p.2) : V)) :=
-          (continuous_subtype_val.comp (inclXY.comp φU).continuous).comp continuous_snd
+          (continuous_subtypeVal.comp (inclXY.comp φU).continuous).comp continuous_snd
         have hb : Continuous (fun p : unitInterval × Realization (finsetNerveComplex I U) ↦
             (φW (inclNerve p.2) : V)) :=
-          (continuous_subtype_val.comp (φW.comp inclNerve).continuous).comp continuous_snd
+          (continuous_subtypeVal.comp (φW.comp inclNerve).continuous).comp continuous_snd
         exact (((continuous_const.sub ht).smul ha).add (ht.smul hb)).subtype_mk _
       map_zero_left := fun _ ↦ Subtype.ext (by simp)
       map_one_left := fun _ ↦ Subtype.ext (by simp)

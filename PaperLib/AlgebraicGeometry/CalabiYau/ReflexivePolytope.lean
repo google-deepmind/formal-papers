@@ -41,7 +41,7 @@ space `EuclideanSpace ℝ (Fin n)` on top of `Mathlib` and `PaperLib.Geometry.Co
   `batyrevPolar_asymmetricIntervalPolytope`, `not_isReflexivePolytope_asymmetricIntervalPolytope`.
 -/
 
-@[expose] public section
+public section
 
 open Set
 open scoped Pointwise Topology
@@ -56,7 +56,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The Batyrev one-sided lower polar
 `P^\circ = {y ∈ E | ∀ x ∈ P, -1 ≤ ⟪x, y⟫_ℝ}` of a subset `P` of a real inner product space `E`. -/
-def batyrevPolar (P : Set E) : Set E := {y : E | ∀ x ∈ P, -1 ≤ inner ℝ x y}
+@[expose] def batyrevPolar (P : Set E) : Set E := {y : E | ∀ x ∈ P, -1 ≤ inner ℝ x y}
 
 /-- Definitional unfolding of `batyrevPolar P`. -/
 theorem batyrevPolar_def (P : Set E) : batyrevPolar P = {y : E | ∀ x ∈ P, -1 ≤ inner ℝ x y} := rfl
@@ -172,7 +172,7 @@ end BatyrevPolar
 section LatticePolytope
 
 /-- Coordinatewise additive embedding of `Fin n → ℤ` into `EuclideanSpace ℝ (Fin n)`. -/
-noncomputable def intToEuclidean (n : ℕ) : (Fin n → ℤ) →+ EuclideanSpace ℝ (Fin n) where
+@[expose] noncomputable def intToEuclidean (n : ℕ) : (Fin n → ℤ) →+ EuclideanSpace ℝ (Fin n) where
   toFun z := WithLp.toLp 2 (fun i : Fin n ↦ (z i : ℝ))
   map_zero' := by ext i; simp
   map_add' z w := by ext i; simp
@@ -211,7 +211,7 @@ private lemma finset_sum_smul_apply {α : Type*} {n : ℕ} (s : Finset α) (w : 
 
 /-- The lattice polytope `Δ(S) = conv(ι_n(S))` in `EuclideanSpace ℝ (Fin n)` spanned by a finite
 set `S` of integral lattice points in `Fin n → ℤ`. -/
-noncomputable def latticePolytope {n : ℕ} (S : Finset (Fin n → ℤ)) :
+@[expose] noncomputable def latticePolytope {n : ℕ} (S : Finset (Fin n → ℤ)) :
     Set (EuclideanSpace ℝ (Fin n)) := convexHull ℝ (intToEuclidean n '' (S : Set (Fin n → ℤ)))
 
 /-- Definitional unfolding of `latticePolytope S`. -/
@@ -263,7 +263,7 @@ theorem batyrevPolar_latticePolytope {n : ℕ} (S : Finset (Fin n → ℤ)) :
 
 /-- Predicate stating that `P ⊆ EuclideanSpace ℝ (Fin n)` is the convex hull of the image of a
 finite subset of `Fin n → ℤ`. -/
-def IsLatticePolytope {n : ℕ} (P : Set (EuclideanSpace ℝ (Fin n))) : Prop :=
+@[expose] def IsLatticePolytope {n : ℕ} (P : Set (EuclideanSpace ℝ (Fin n))) : Prop :=
   ∃ S : Finset (Fin n → ℤ), P = latticePolytope S
 
 /-- Definitional unfolding of `IsLatticePolytope P`. -/
@@ -298,7 +298,7 @@ theorem IsLatticePolytope.isBounded {n : ℕ} {P : Set (EuclideanSpace ℝ (Fin 
 
 /-- Batyrev's reflexivity predicate: `P` is a lattice polytope with `0 ∈ interior P` whose Batyrev
 polar `batyrevPolar P` is also a lattice polytope. -/
-def IsReflexivePolytope {n : ℕ} (P : Set (EuclideanSpace ℝ (Fin n))) : Prop :=
+@[expose] def IsReflexivePolytope {n : ℕ} (P : Set (EuclideanSpace ℝ (Fin n))) : Prop :=
   IsLatticePolytope P ∧ (0 : EuclideanSpace ℝ (Fin n)) ∈ interior P ∧
     IsLatticePolytope (batyrevPolar P)
 
@@ -430,7 +430,7 @@ end LatticePolytope
 section CanonicalFamilies
 
 /-- The standard `n`-dimensional hypercube vertex set `H_n = {-1, 1}^n ⊆ Fin n → ℤ`. -/
-def hypercubeVertices (n : ℕ) : Finset (Fin n → ℤ) :=
+@[expose] def hypercubeVertices (n : ℕ) : Finset (Fin n → ℤ) :=
   Fintype.piFinset fun _ : Fin n ↦ ({-1, 1} : Finset ℤ)
 
 /-- Definitional unfolding of `hypercubeVertices n`. -/
@@ -442,7 +442,7 @@ theorem hypercubeVertices_def (n : ℕ) :
     σ ∈ hypercubeVertices n ↔ ∀ i : Fin n, σ i = -1 ∨ σ i = 1 := by simp [hypercubeVertices_def]
 
 /-- The standard `n`-dimensional hypercube polytope `□_n = Δ(H_n) ⊆ EuclideanSpace ℝ (Fin n)`. -/
-noncomputable def hypercubePolytope (n : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
+@[expose] noncomputable def hypercubePolytope (n : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
   latticePolytope (hypercubeVertices n)
 
 /-- Definitional unfolding of `hypercubePolytope n`. -/
@@ -451,7 +451,7 @@ theorem hypercubePolytope_def (n : ℕ) :
 
 /-- The `n`-dimensional cross-polytope (orthoplex) vertex set
 `O_n = {± e_i | i : Fin n} ⊆ Fin n → ℤ`. -/
-def crossPolytopeIntVertices (n : ℕ) : Finset (Fin n → ℤ) :=
+@[expose] def crossPolytopeIntVertices (n : ℕ) : Finset (Fin n → ℤ) :=
   Finset.univ.image (fun i : Fin n ↦ Pi.single i (1 : ℤ)) ∪
     Finset.univ.image (fun i : Fin n ↦ Pi.single i (-1 : ℤ))
 
@@ -467,7 +467,7 @@ theorem crossPolytopeIntVertices_def (n : ℕ) : crossPolytopeIntVertices n =
   simp [crossPolytopeIntVertices_def]
 
 /-- The `n`-dimensional cross-polytope `♢_n = Δ(O_n) ⊆ EuclideanSpace ℝ (Fin n)`. -/
-noncomputable def crossPolytope (n : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
+@[expose] noncomputable def crossPolytope (n : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
   latticePolytope (crossPolytopeIntVertices n)
 
 /-- Definitional unfolding of `crossPolytope n`. -/
@@ -618,7 +618,7 @@ theorem isReflexivePolytope_crossPolytope {n : ℕ} (hn : 1 ≤ n) :
 
 /-- The `n`-dimensional projective Fermat simplex vertex set `V_{ℙ^n} = {e_0, e_1, …, e_n}` in
 `Fin n → ℤ`, where `e_0 = (-1, …, -1)` and `e_i` are standard basis vectors. -/
-def fermatSimplexVertices (n : ℕ) : Finset (Fin n → ℤ) :=
+@[expose] def fermatSimplexVertices (n : ℕ) : Finset (Fin n → ℤ) :=
   insert (fun _ : Fin n ↦ (-1 : ℤ)) (Finset.univ.image fun i : Fin n ↦ Pi.single i (1 : ℤ))
 
 /-- Definitional unfolding of `fermatSimplexVertices n`. -/
@@ -633,7 +633,7 @@ theorem fermatSimplexVertices_def (n : ℕ) : fermatSimplexVertices n =
 
 /-- The `n`-dimensional projective Fermat simplex polytope
 `Δ_{ℙ^n} = Δ(V_{ℙ^n}) ⊆ EuclideanSpace ℝ (Fin n)`. -/
-noncomputable def fermatSimplexPolytope (n : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
+@[expose] noncomputable def fermatSimplexPolytope (n : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
   latticePolytope (fermatSimplexVertices n)
 
 /-- Definitional unfolding of `fermatSimplexPolytope n`. -/
@@ -642,7 +642,7 @@ theorem fermatSimplexPolytope_def (n : ℕ) :
 
 /-- The `j`-th positive vertex `w_j = (n + 1) e_j + (-1, …, -1)` of the mirror Fermat simplex in
 `Fin n → ℤ`, taking value `n` at coordinate `j` and `-1` elsewhere. -/
-def mirrorSimplexVertex {n : ℕ} (j : Fin n) : Fin n → ℤ :=
+@[expose] def mirrorSimplexVertex {n : ℕ} (j : Fin n) : Fin n → ℤ :=
   Pi.single j (n + 1 : ℤ) + fun _ : Fin n ↦ (-1 : ℤ)
 
 /-- Definitional unfolding of `mirrorSimplexVertex j`. -/
@@ -659,7 +659,7 @@ theorem mirrorSimplexVertex_apply_of_ne {n : ℕ} {j i : Fin n} (hij : i ≠ j) 
 
 /-- The `n`-dimensional mirror Fermat simplex vertex set `W_{ℙ^n} = {w_0, w_1, …, w_n}` in
 `Fin n → ℤ`, with `w_0 = (-1, …, -1)` and `w_j = mirrorSimplexVertex j`. -/
-def mirrorSimplexVertices (n : ℕ) : Finset (Fin n → ℤ) :=
+@[expose] def mirrorSimplexVertices (n : ℕ) : Finset (Fin n → ℤ) :=
   insert (fun _ : Fin n ↦ (-1 : ℤ)) (Finset.univ.image mirrorSimplexVertex)
 
 /-- Definitional unfolding of `mirrorSimplexVertices n`. -/
@@ -674,7 +674,7 @@ theorem mirrorSimplexVertices_def (n : ℕ) : mirrorSimplexVertices n =
 
 /-- The `n`-dimensional mirror Fermat simplex polytope
 `Δ_{ℙ^n}^∨ = Δ(W_{ℙ^n}) ⊆ EuclideanSpace ℝ (Fin n)`. -/
-noncomputable def mirrorSimplexPolytope (n : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
+@[expose] noncomputable def mirrorSimplexPolytope (n : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
   latticePolytope (mirrorSimplexVertices n)
 
 /-- Definitional unfolding of `mirrorSimplexPolytope n`. -/
@@ -842,14 +842,16 @@ theorem isReflexivePolytope_mirrorSimplexPolytope {n : ℕ} (hn : 1 ≤ n) :
 
 /-- Four-dimensional mirror Fermat simplex `Δ_{ℙ^4}^∨ ⊆ EuclideanSpace ℝ (Fin 4)` governing the
 anticanonical quintic Calabi–Yau threefold Newton polytope in `ℙ^4`. -/
-noncomputable def quinticNewtonPolytope : Set (EuclideanSpace ℝ (Fin 4)) := mirrorSimplexPolytope 4
+@[expose] noncomputable def quinticNewtonPolytope : Set (EuclideanSpace ℝ (Fin 4)) :=
+  mirrorSimplexPolytope 4
 
 /-- Definitional unfolding of `quinticNewtonPolytope`. -/
 theorem quinticNewtonPolytope_def : quinticNewtonPolytope = mirrorSimplexPolytope 4 := rfl
 
 /-- Four-dimensional projective Fermat simplex `Δ_{ℙ^4} ⊆ EuclideanSpace ℝ (Fin 4)` paired by
 Batyrev polarity with `quinticNewtonPolytope` (modeling the Dwork orbifold mirror). -/
-noncomputable def quinticMirrorPolytope : Set (EuclideanSpace ℝ (Fin 4)) := fermatSimplexPolytope 4
+@[expose] noncomputable def quinticMirrorPolytope : Set (EuclideanSpace ℝ (Fin 4)) :=
+  fermatSimplexPolytope 4
 
 /-- Definitional unfolding of `quinticMirrorPolytope`. -/
 theorem quinticMirrorPolytope_def : quinticMirrorPolytope = fermatSimplexPolytope 4 := rfl
@@ -875,7 +877,7 @@ theorem isReflexivePolytope_quinticMirrorPolytope : IsReflexivePolytope quinticM
 /-! ### Non-reflexive asymmetric lattice polytope witness in dimension `1` -/
 
 /-- Vertex set `{-1, 2} ⊆ Fin 1 → ℤ` of the asymmetric lattice interval `[-1, 2]`. -/
-def asymmetricIntervalVertices : Finset (Fin 1 → ℤ) := {fun _ ↦ -1, fun _ ↦ 2}
+@[expose] def asymmetricIntervalVertices : Finset (Fin 1 → ℤ) := {fun _ ↦ -1, fun _ ↦ 2}
 
 /-- Definitional unfolding of `asymmetricIntervalVertices`. -/
 theorem asymmetricIntervalVertices_def :
@@ -883,7 +885,7 @@ theorem asymmetricIntervalVertices_def :
 
 /-- The asymmetric one-dimensional lattice interval
 `Δ({-1, 2}) = [-1, 2] ⊆ EuclideanSpace ℝ (Fin 1)`. -/
-noncomputable def asymmetricIntervalPolytope : Set (EuclideanSpace ℝ (Fin 1)) :=
+@[expose] noncomputable def asymmetricIntervalPolytope : Set (EuclideanSpace ℝ (Fin 1)) :=
   latticePolytope asymmetricIntervalVertices
 
 /-- Definitional unfolding of `asymmetricIntervalPolytope`. -/

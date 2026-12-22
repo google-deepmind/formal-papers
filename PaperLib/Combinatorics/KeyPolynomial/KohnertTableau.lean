@@ -44,6 +44,11 @@ from column `1`.
   `KeyPolynomial.card_kohnertTableau_finThree_zero_two_one`:
   uniqueness, termination characterization on `kohnertDiagrams α`, equivalence with
   `kohnertDiagrams α`, finite enumeration, and concrete benchmarks for `![0, 2, 1]`.
+
+## References
+
+* Jianping Pan, Tianyi Yu, *A bijection between $K$-Kohnert diagrams and reverse set-valued
+  tableaux*, arXiv:2206.08993 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1362,23 +1367,23 @@ theorem kohnertLabel_eq_none_iff {α : Fin n → ℕ} {D : Diagram n} :
 forgetting the cell labels (`KohnertTableau.diagram`). -/
 def kohnertDiagramsEquivKohnertTableaux (α : Fin n → ℕ) :
     {D // D ∈ kohnertDiagrams α} ≃ KohnertTableau α where
-  toFun D := (kohnertLabel α D.1).get (isSome_kohnertLabel_iff.mpr D.2)
+  toFun D := (kohnertLabel α D.val).get (isSome_kohnertLabel_iff.mpr D.property)
   invFun T := ⟨T.diagram, T.diagram_mem_kohnertDiagrams⟩
   left_inv D := Subtype.ext
-    (kohnertLabel_diagram_eq (Option.some_get (isSome_kohnertLabel_iff.mpr D.2)).symm)
+    (kohnertLabel_diagram_eq (Option.some_get (isSome_kohnertLabel_iff.mpr D.property)).symm)
   right_inv T := Option.some.inj ((Option.some_get _).trans (kohnertLabel_diagram T))
 
 /-- Defining equation for the forward direction of `kohnertDiagramsEquivKohnertTableaux`. -/
 theorem kohnertDiagramsEquivKohnertTableaux_apply (α : Fin n → ℕ)
     (D : {D // D ∈ kohnertDiagrams α}) :
     kohnertDiagramsEquivKohnertTableaux α D =
-      (kohnertLabel α D.1).get (isSome_kohnertLabel_iff.mpr D.2) := by rfl
+      (kohnertLabel α D.val).get (isSome_kohnertLabel_iff.mpr D.property) := by rfl
 
 /-- The underlying diagram of `kohnertDiagramsEquivKohnertTableaux α D` is `D.1`. -/
 @[simp]
 theorem kohnertDiagramsEquivKohnertTableaux_apply_diagram (α : Fin n → ℕ)
     (D : {D // D ∈ kohnertDiagrams α}) :
-    (kohnertDiagramsEquivKohnertTableaux α D).diagram = D.1 :=
+    (kohnertDiagramsEquivKohnertTableaux α D).diagram = D.val :=
   kohnertLabel_diagram_eq (Option.some_get _).symm
 
 /-- Defining equation for `(kohnertDiagramsEquivKohnertTableaux α).symm`. -/
@@ -1425,10 +1430,10 @@ theorem kohnertLabelDiagrams_eq_kohnertDiagrams (α : Fin n → ℕ) :
 /-- Computable equivalence between `{D // D ∈ kohnertLabelDiagrams α}` and `KohnertTableau α`. -/
 def kohnertLabelDiagramsEquiv (α : Fin n → ℕ) :
     {D // D ∈ kohnertLabelDiagrams α} ≃ KohnertTableau α where
-  toFun D := (kohnertLabel α D.1).get (mem_kohnertLabelDiagrams_iff.mp D.2)
+  toFun D := (kohnertLabel α D.val).get (mem_kohnertLabelDiagrams_iff.mp D.property)
   invFun T := ⟨T.diagram, mem_kohnertLabelDiagrams_iff.mpr (by simp)⟩
   left_inv D := Subtype.ext
-    (kohnertLabel_diagram_eq (Option.some_get (mem_kohnertLabelDiagrams_iff.mp D.2)).symm)
+    (kohnertLabel_diagram_eq (Option.some_get (mem_kohnertLabelDiagrams_iff.mp D.property)).symm)
   right_inv T := Option.some.inj ((Option.some_get _).trans (kohnertLabel_diagram T))
 
 /-- Computable `Fintype` instance on `KohnertTableau α` constructed via `Fintype.ofEquiv` from

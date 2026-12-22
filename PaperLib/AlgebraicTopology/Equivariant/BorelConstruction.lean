@@ -272,28 +272,30 @@ variable [ContinuousConstSMul G E]
 private lemma continuous_deckChange_inv_smul_subtype (hq : IsQuotientCoveringMap q G) (x₀ : X)
     {U : Set (BalancedProduct G E X)}
     (hU : ∀ z : ↥(Quotient.mk (MulAction.orbitRel G (E × X)) ⁻¹' U),
-      q z.1.2 ∈ (hq.isLocalHomeomorph.localInverseAt x₀).source) :
+      q z.val.2 ∈ (hq.isLocalHomeomorph.localInverseAt x₀).source) :
     Continuous (fun z : ↥(Quotient.mk (MulAction.orbitRel G (E × X)) ⁻¹' U) ↦
-      (hq.deckChange x₀ z.1.2 (q z.1.2))⁻¹ • z.1.1) := by
+      (hq.deckChange x₀ z.val.2 (q z.val.2))⁻¹ • z.val.1) := by
   have := hq.toContinuousConstSMul; rw [continuous_iff_continuousAt]; intro z
   set L := hq.isLocalHomeomorph.localInverseAt x₀
   have hsymm : ⇑L.symm = q := hq.isLocalHomeomorph.localInverseAt_symm x₀
-  have hx : q z.1.2 ∈ L.source := hU z; set γ := hq.deckChange x₀ z.1.2 (q z.1.2)
-  have hxV : z.1.2 ∈ (γ⁻¹ • · : X → X) ⁻¹' L.target := by
-    change γ⁻¹ • z.1.2 ∈ L.target
-    rw [← deckChange_smul_self_localInverseAt hq x₀ z.1.2 hx, inv_smul_smul]; exact L.map_source hx
+  have hx : q z.val.2 ∈ L.source := hU z; set γ := hq.deckChange x₀ z.val.2 (q z.val.2)
+  have hxV : z.val.2 ∈ (γ⁻¹ • · : X → X) ⁻¹' L.target := by
+    change γ⁻¹ • z.val.2 ∈ L.target
+    rw [← deckChange_smul_self_localInverseAt hq x₀ z.val.2 hx, inv_smul_smul]; exact L.map_source
+        hx
   have hSubOpen : IsOpen {w : ↥(Quotient.mk (MulAction.orbitRel G (E × X)) ⁻¹' U) |
-      w.1.2 ∈ (γ⁻¹ • · : X → X) ⁻¹' L.target} :=
+      w.val.2 ∈ (γ⁻¹ • · : X → X) ⁻¹' L.target} :=
     (L.open_target.preimage (continuous_const_smul γ⁻¹)).preimage
-      (continuous_snd.comp continuous_subtype_val)
+      (continuous_snd.comp continuous_subtypeVal)
   refine ((continuous_const_smul γ⁻¹).comp
-    (continuous_fst.comp continuous_subtype_val)).continuousAt.congr_of_eventuallyEq ?_
+    (continuous_fst.comp continuous_subtypeVal)).continuousAt.congr_of_eventuallyEq ?_
   filter_upwards [hSubOpen.mem_nhds hxV] with w hw
-  have hLu : L (q w.1.2) = γ⁻¹ • w.1.2 := by rw [← hq.map_smul γ⁻¹, ← hsymm]; exact L.right_inv hw
-  have hγ : hq.deckChange x₀ w.1.2 (q w.1.2) = γ := by
+  have hLu : L (q w.val.2) = γ⁻¹ • w.val.2 := by
+      rw [← hq.map_smul γ⁻¹, ← hsymm]; exact L.right_inv hw
+  have hγ : hq.deckChange x₀ w.val.2 (q w.val.2) = γ := by
     rw [hq.deckChange_eq_iff ⟨hU w, hq.isLocalHomeomorph.apply_self_mem_localInverseAt_source⟩,
       hq.isLocalHomeomorph.localInverseAt_apply_self, hLu, smul_inv_smul]
-  exact congrArg (fun g : G ↦ g⁻¹ • w.1.1) hγ
+  exact congrArg (fun g : G ↦ g⁻¹ • w.val.1) hγ
 
 private lemma continuousOn_quotientFiberCoord (hq : IsQuotientCoveringMap q G) (x₀ : X) :
     ContinuousOn (quotientFiberCoord (E := E) hq x₀)
@@ -304,10 +306,11 @@ private lemma continuousOn_quotientFiberCoord (hq : IsQuotientCoveringMap q G) (
     (hq.isLocalHomeomorph.localInverseAt x₀).open_source.preimage (quotientProj E hq).continuous
   have hqMap : IsQuotientMap (U.restrictPreimage (Quotient.mk (MulAction.orbitRel G (E × X)))) :=
     isQuotientMap_quotient_mk'.restrictPreimage_isOpen hOpenU
-  have hmem : ∀ z : ↥(Quotient.mk (MulAction.orbitRel G (E × X)) ⁻¹' U), q z.1.2 ∈ S := fun z ↦ z.2
+  have hmem : ∀ z : ↥(Quotient.mk (MulAction.orbitRel G (E × X)) ⁻¹' U), q z.val.2 ∈ S :=
+      fun z ↦ z.property
   rw [continuousOn_iff_continuous_domRestrict, hqMap.continuous_iff]
   refine (continuous_deckChange_inv_smul_subtype (E := E) (U := U) hq x₀ hmem).congr fun z ↦ ?_
-  exact (quotientFiberCoord_mk_of_mem hq x₀ z.1.1 (hmem z)).symm
+  exact (quotientFiberCoord_mk_of_mem hq x₀ z.val.1 (hmem z)).symm
 
 variable (E) in
 /-- Bundle trivialization of $p_q : E \times_G X \to B$ over the local inverse domain at $x_0$. -/
@@ -581,26 +584,27 @@ def borelFixedSection {x₀ : X} (hx₀ : x₀ ∈ MulAction.fixedPoints G X) :
 variable (G X) in
 /-- Continuous **fixed-locus comparison map** $\eta_X : BG \times X^G \to X_G$. -/
 def borelFixedLocusMap : C(classifyingSpace G × MulAction.fixedPoints G X, borelSpace G X) :=
-  ⟨fun p ↦ borelFixedSection p.2.2 p.1, by
+  ⟨fun p ↦ borelFixedSection p.2.property p.1, by
     have hq : IsQuotientMap (Prod.map (classifyingSpaceProj G)
         (id : MulAction.fixedPoints G X → MulAction.fixedPoints G X)) :=
       ((isQuotientCoveringMap_classifyingSpaceProj G).isOpenQuotientMap.prodMap
         IsOpenQuotientMap.id).isQuotientMap
     rw [hq.continuous_iff]
     exact (continuous_quotient_mk'.comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).congr
-      fun p ↦ (borelFixedSection_proj p.2.2 p.1).symm⟩
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).congr
+      fun p ↦ (borelFixedSection_proj p.2.property p.1).symm⟩
 
 /-- Evaluation of `borelFixedLocusMap G X` on `(classifyingSpaceProj G e, x)`. -/
 @[simp, grind =] theorem borelFixedLocusMap_proj (e : universalGSpace G)
     (x : MulAction.fixedPoints G X) :
-    borelFixedLocusMap G X (classifyingSpaceProj G e, x) = borelMk G e x.1 :=
-  borelFixedSection_proj x.2 e
+    borelFixedLocusMap G X (classifyingSpaceProj G e, x) = borelMk G e x.val :=
+  borelFixedSection_proj x.property e
 
 /-- Projecting $\eta_X : BG \times X^G \to X_G$ to $BG$ recovers first-coordinate projection. -/
 @[simp, grind =] theorem borelBaseProj_borelFixedLocusMap
     (p : classifyingSpace G × MulAction.fixedPoints G X) :
-    borelBaseProj G X (borelFixedLocusMap G X p) = p.1 := borelBaseProj_borelFixedSection p.2.2 p.1
+    borelBaseProj G X (borelFixedLocusMap G X p) = p.1 :=
+        borelBaseProj_borelFixedSection p.2.property p.1
 
 /-- The fixed-locus comparison map $\eta_X : BG \times X^G \to X_G$ is injective. -/
 theorem borelFixedLocusMap_injective : Function.Injective (borelFixedLocusMap G X) := by
@@ -608,7 +612,7 @@ theorem borelFixedLocusMap_injective : Function.Injective (borelFixedLocusMap G 
   obtain ⟨e₁, rfl⟩ := classifyingSpaceProj_surjective G b₁
   obtain ⟨e₂, rfl⟩ := classifyingSpaceProj_surjective G b₂
   rw [borelFixedLocusMap_proj, borelFixedLocusMap_proj] at h
-  obtain ⟨g, rfl, hgx⟩ := borelMk_eq_borelMk_iff.mp h; rw [x₂.2 g] at hgx
+  obtain ⟨g, rfl, hgx⟩ := borelMk_eq_borelMk_iff.mp h; rw [x₂.property g] at hgx
   exact Prod.ext (classifyingSpaceProj_smul g e₂) (Subtype.ext hgx.symm)
 
 /-- Continuous homotopy between `borelMap f₀` and `borelMap f₁` descended from $F$. -/
@@ -677,7 +681,7 @@ def borelUniqueHomeomorph [Unique X] : borelSpace G X ≃ₜ classifyingSpace G 
 
 /-- As a continuous map, `borelUniqueHomeomorph G X` coincides with `borelBaseProj G X`. -/
 @[simp, grind =] theorem borelUniqueHomeomorph_toContinuousMap [Unique X] :
-    (borelUniqueHomeomorph G X : C(borelSpace G X, classifyingSpace G)) = borelBaseProj G X := by
+    (borelUniqueHomeomorph G X).toContinuousMap = borelBaseProj G X := by
   ext z; obtain ⟨⟨e, x⟩, rfl⟩ := borelMk_surjective z; simp
 
 /-- Evaluation of `(borelUniqueHomeomorph G X).symm` on a classifying-space projection image. -/

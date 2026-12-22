@@ -59,6 +59,12 @@ real inner product spaces:
   `PaperLib.MonotoneOperator.eq_apply_of_mem_zeroSet_of_isPairCocoercive_symm`
 - `PaperLib.MonotoneOperator.exists_isPairStronglyMonotone_not_isMonotoneOperator`,
   `PaperLib.MonotoneOperator.exists_isSetPairMonotone_not_isSetMonotone`
+
+## References
+
+* Ba Khiet Le, Zakaria Mazgouri, Michel Théra, *Splitting Algorithms Using Pairs Monotonicity to
+  Solve the Sum of Two Non-monotone Operators Problem*, arXiv:2609.27974 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 open _root_.MonotoneOperator

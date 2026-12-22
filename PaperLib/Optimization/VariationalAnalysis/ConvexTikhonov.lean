@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.Variational.MoreauDecomposition
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 
@@ -101,6 +102,12 @@ Foundational Hilbert- and Banach-space infrastructure for nonlinear convex Tikho
   `ConvexTikhonov.exists_nontrivial_tikhonovPoint_half_norm_sub_sq`,
   `ConvexTikhonov.minNormArgmin_twoDimSumSubOneSq`,
   `ConvexTikhonov.tikhonovPoint_twoDimSumSubOneSq`.
+
+## References
+
+* Hedy Attouch, Aicha Balhag, Zaki Chbani, Hassan Riahi, *Damped inertial dynamics with
+  vanishing Tikhonov regularization: strong asymptotic convergence towards the minimum norm
+  solution*, arXiv:2108.00203 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

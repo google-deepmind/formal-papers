@@ -66,6 +66,11 @@ the induced tetrad homeomorphisms and reference measures on past light cone fibe
 * `LorentzianGeometry.MinkowskiSpace`, `LorentzianGeometry.minkowskiBilin`,
   `LorentzianGeometry.minkowskiMetric`, `LorentzianGeometry.minkowskiTimeOrientation`,
   `LorentzianGeometry.isLorentzianMetric_minkowskiMetric`, `LorentzianGeometry.minkowskiFrame`
+
+## References
+
+* José M. Isidro, Claudio F. Paganini, Alessandro Pesci, *Gravitation as a Statistical Theory on
+  the Light Cone*, arXiv:2407.13317 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,13 +144,13 @@ theorem exists_lorentzOrthonormalFrame [FiniteDimensional ℝ E]
       smul_mem' := fun r _ ha ↦ by
         simp only [Set.mem_ofPred_eq, map_smul, smul_eq_mul] at *; simp [ha] }
   let instCore : InnerProductSpace.Core ℝ W :=
-    { inner := fun u v ↦ g x u.1 v.1
+    { inner := fun u v ↦ g x u.val v.val
       conj_inner_symm := fun u v ↦ by simp [g.apply_comm]
       re_inner_nonneg := fun u ↦
-        hg.nonneg_of_ortho_timelike (by rw [he₀_sq]; norm_num) u.2
+        hg.nonneg_of_ortho_timelike (by rw [he₀_sq]; norm_num) u.property
       definite := fun u hu ↦ Subtype.ext (by
         by_contra hne
-        exact (hg.pos_of_ortho_timelike (by rw [he₀_sq]; norm_num) u.2 hne).ne' hu)
+        exact (hg.pos_of_ortho_timelike (by rw [he₀_sq]; norm_num) u.property hne).ne' hu)
       add_left := fun u v w ↦ by simp
       smul_left := fun r u v ↦ by simp }
   let _ : NormedAddCommGroup W := instCore.toNormedAddCommGroup
@@ -161,7 +166,7 @@ theorem exists_lorentzOrthonormalFrame [FiniteDimensional ℝ E]
     rw [LinearMap.range_eq_top.2 hsurj, finrank_top, Module.finrank_self, hker, htop] at hrt
     omega
   let b := (stdOrthonormalBasis ℝ W).reindex (finCongr hdimW)
-  refine ⟨⟨e₀, fun i ↦ (b i).1, he₀_sq, he₀_past, fun i ↦ (b i).2, fun i j ↦ ?_⟩⟩
+  refine ⟨⟨e₀, fun i ↦ (b i).val, he₀_sq, he₀_past, fun i ↦ (b i).property, fun i j ↦ ?_⟩⟩
   exact orthonormal_iff_ite.1 b.orthonormal i j
 
 namespace LorentzOrthonormalFrame
@@ -320,9 +325,9 @@ theorem apply_nullVector_self (lam : ℝ) (k : EuclideanSpace ℝ (Fin n)) :
 theorem isPastLightlikeVector_nullVector [FiniteDimensional ℝ E]
     (hg : IsLorentzianMetric n g) {lam : ℝ} (hlam : 0 < lam)
     {k : EuclideanSpace ℝ (Fin n)} (hk : k ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    IsPastLightlikeVector τ x (F.nullVector lam k) := by
+    Lorentzian.IsPastLightlikeVector τ x (F.nullVector lam k) := by
   rw [mem_sphere_zero_iff_norm] at hk
-  rw [isPastLightlikeVector_iff]
+  rw [Lorentzian.isPastLightlikeVector_iff]
   refine ⟨?_, ?_⟩
   · rw [F.apply_nullVector_self, hk, one_pow, sub_self, mul_zero]
   · have h3 : g x (F.nullVector lam k) (F.nullVector lam k) = 0 := by
@@ -349,7 +354,8 @@ theorem isPastLightlikeVector_nullVector [FiniteDimensional ℝ E]
 /-- Every past-pointing lightlike vector expands in a Lorentzian frame with `0 < λ` and
 `k ∈ S^{n-1}`. -/
 theorem eq_nullVector_of_isPastLightlikeVector [FiniteDimensional ℝ E]
-    (hg : IsLorentzianMetric n g) {v : TangentSpace I x} (hv : IsPastLightlikeVector τ x v) :
+    (hg : IsLorentzianMetric n g) {v : TangentSpace I x}
+    (hv : Lorentzian.IsPastLightlikeVector τ x v) :
     0 < -g x F.timelike v ∧
       (WithLp.equiv 2 (Fin n → ℝ)).symm
         (fun i ↦ g x (F.spacelike i) v / (-g x F.timelike v)) ∈
@@ -360,7 +366,8 @@ theorem eq_nullVector_of_isPastLightlikeVector [FiniteDimensional ℝ E]
   let lam : ℝ := -g x F.timelike v
   have hlam : 0 < lam := by
     have hlt := apply_lt_zero_of_isPastTimelike_of_isPastCausal hg
-      (by rw [F.timelike_sq]; norm_num) F.timelike_past hv.isPastCausalVector
+      (by rw [F.timelike_sq]; norm_num) F.timelike_past
+      (IsPastLightlikeVector.isPastCausalVector hv)
     exact neg_pos.2 hlt
   let k : EuclideanSpace ℝ (Fin n) :=
     (WithLp.equiv 2 (Fin n → ℝ)).symm (fun i ↦ g x (F.spacelike i) v / lam)
@@ -378,7 +385,7 @@ theorem eq_nullVector_of_isPastLightlikeVector [FiniteDimensional ℝ E]
     have hsq : g x v v = lam ^ 2 * (‖k‖ ^ 2 - 1) := by
       conv_lhs => rw [hveq]
       exact F.apply_nullVector_self lam k
-    rw [((isPastLightlikeVector_iff τ x v).1 hv).1] at hsq
+    rw [((Lorentzian.isPastLightlikeVector_iff τ x v).1 hv).1] at hsq
     have hlam2 : lam ^ 2 ≠ 0 := pow_ne_zero 2 hlam.ne'
     have hsub : ‖k‖ ^ 2 - 1 = 0 := (mul_eq_zero.1 hsq.symm).resolve_left hlam2
     have hprod : (‖k‖ - 1) * (‖k‖ + 1) = 0 := by linarith
@@ -390,7 +397,8 @@ orthonormal frame. -/
 @[expose] def tetradHomeomorph [FiniteDimensional ℝ E] (hg : IsLorentzianMetric n g) :
     (Set.Ioi (0 : ℝ) × Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) ≃ₜ
       PastLightConeFiber τ x where
-  toFun q := ⟨F.nullVector q.1.1 q.2.1, F.isPastLightlikeVector_nullVector hg q.1.2 q.2.2⟩
+  toFun q := ⟨F.nullVector q.1.val q.2.val, F.isPastLightlikeVector_nullVector hg q.1.property
+      q.2.property⟩
   invFun v :=
     let h := F.eq_nullVector_of_isPastLightlikeVector hg v.property
     ⟨⟨-g x F.timelike v.val, h.1⟩,
@@ -410,14 +418,14 @@ orthonormal frame. -/
   continuous_toFun := by
     rw [continuous_induced_rng]
     have h1 : Continuous (fun q : Set.Ioi (0 : ℝ) ×
-        Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ q.1.1) :=
-      continuous_subtype_val.comp continuous_fst
+        Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ q.1.val) :=
+      continuous_subtypeVal.comp continuous_fst
     have hk : Continuous (fun q : Set.Ioi (0 : ℝ) ×
-        Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (q.2.1 : EuclideanSpace ℝ (Fin n))) :=
-      continuous_subtype_val.comp continuous_snd
+        Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (q.2.val : EuclideanSpace ℝ (Fin n))) :=
+      continuous_subtypeVal.comp continuous_snd
     have hsum : Continuous (fun q : Set.Ioi (0 : ℝ) ×
         Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-          F.timelike + ∑ i, (q.2.1 : EuclideanSpace ℝ (Fin n)) i • F.spacelike i) := by
+          F.timelike + ∑ i, (q.2.val : EuclideanSpace ℝ (Fin n)) i • F.spacelike i) := by
       refine continuous_const.add ?_
       induction (Finset.univ : Finset (Fin n)) using Finset.cons_induction with
       | empty => simpa using continuous_const
@@ -439,15 +447,15 @@ orthonormal frame. -/
 
 @[simp] theorem tetradHomeomorph_apply [FiniteDimensional ℝ E] (hg : IsLorentzianMetric n g)
     (lam : Set.Ioi (0 : ℝ)) (k : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    (F.tetradHomeomorph hg (lam, k)).val = F.nullVector lam.1 k.1 := rfl
+    (F.tetradHomeomorph hg (lam, k)).val = F.nullVector lam.val k.val := rfl
 
 @[simp] theorem tetradHomeomorph_symm_apply_fst [FiniteDimensional ℝ E]
     (hg : IsLorentzianMetric n g) (v : PastLightConeFiber τ x) :
-    ((F.tetradHomeomorph hg).symm v).1.1 = -g x F.timelike v.val := rfl
+    ((F.tetradHomeomorph hg).symm v).1.val = -g x F.timelike v.val := rfl
 
 @[simp] theorem tetradHomeomorph_symm_apply_snd [FiniteDimensional ℝ E]
     (hg : IsLorentzianMetric n g) (v : PastLightConeFiber τ x) (i : Fin n) :
-    (((F.tetradHomeomorph hg).symm v).2.1 : EuclideanSpace ℝ (Fin n)) i =
+    (((F.tetradHomeomorph hg).symm v).2.val : EuclideanSpace ℝ (Fin n)) i =
       g x (F.spacelike i) v.val / (-g x F.timelike v.val) := rfl
 
 /-- Measurable equivalence `ℝ>0 × S^{n-1} ≃ᵐ PLCB_x` induced by `F.tetradHomeomorph hg`. -/

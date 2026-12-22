@@ -38,6 +38,12 @@ $1$-strong convexity of shifted negative Shannon entropy.
 * `GameTheory.regMatrixSaddle_matchingPennies_fin_two`,
   `GameTheory.exists_nontrivial_unique_regMatrixSaddle`,
   `GameTheory.exists_distinct_isSaddlePointOn_regMatrixPayoff_zero_tau_fin_two`: `Fin 2` witnesses.
+
+## References
+
+* Fathima Zarin Faizal, Asuman Ozdaglar, Martin J. Wainwright, *Finite-Sample Guarantees for
+  Learning Dynamics in Zero-Sum Polymatrix Games*, arXiv:2407.20128 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -782,21 +788,23 @@ private lemma half_mul_l1NormVec_sq_le_sum_mul_log_div
   let _ : MeasurableSpace S := ⊤; let _ : MeasurableSingletonClass S := ⟨fun _ ↦ trivial⟩
   have hzr : ∀ a, ¬ 0 < r a → r a = 0 := fun a hn ↦ le_antisymm (not_lt.mp hn) (hr.nonneg a)
   have hzp : ∀ a, ¬ 0 < r a → p a = 0 := fun a hn ↦ habs a (hzr a hn)
-  have hrest : ∀ (f : A → ℝ), (∀ a, ¬ 0 < r a → f a = 0) → ∑ x : S, f x.1 = ∑ a : A, f a :=
+  have hrest : ∀ (f : A → ℝ), (∀ a, ¬ 0 < r a → f a = 0) → ∑ x : S, f x.val = ∑ a : A, f a :=
     fun f hf0 ↦ by
-      have hc : ∑ x : {a : A // ¬ 0 < r a}, f x.1 = 0 := Finset.sum_eq_zero fun x _ ↦ hf0 x.1 x.2
+      have hc : ∑ x : {a : A // ¬ 0 < r a}, f x.val = 0 :=
+          Finset.sum_eq_zero fun x _ ↦ hf0 x.val x.property
       linarith [Fintype.sum_subtype_add_sum_subtype (fun a ↦ 0 < r a) f]
-  have hpS : IsProbDist (fun x : S ↦ p x.1) :=
-    isProbDist_iff.mpr ⟨fun x ↦ hp.nonneg x.1, (hrest p hzp).trans hp.sum_eq_one⟩
-  have hrS : IsProbDist (fun x : S ↦ r x.1) :=
-    isProbDist_iff.mpr ⟨fun x ↦ hr.nonneg x.1, (hrest r hzr).trans hr.sum_eq_one⟩
+  have hpS : IsProbDist (fun x : S ↦ p x.val) :=
+    isProbDist_iff.mpr ⟨fun x ↦ hp.nonneg x.val, (hrest p hzp).trans hp.sum_eq_one⟩
+  have hrS : IsProbDist (fun x : S ↦ r x.val) :=
+    isProbDist_iff.mpr ⟨fun x ↦ hr.nonneg x.val, (hrest r hzr).trans hr.sum_eq_one⟩
   let μ := hpS.toPMF.toMeasure; let ν := hrS.toPMF.toMeasure
   have hreal : ∀ (q : S → ℝ) (hq : IsProbDist q) (x : S), (hq.toPMF.toMeasure).real {x} = q x :=
     fun q hq x ↦ by rw [Measure.real, hq.toPMF.toMeasure_apply_singleton x trivial,
       hq.toReal_toPMF_apply]
-  have hν_ne : ∀ x : S, ν {x} ≠ 0 := fun x h0 ↦ x.2.ne' <| by
+  have hν_ne : ∀ x : S, ν {x} ≠ 0 := fun x h0 ↦ x.property.ne' <| by
     rw [← hreal _ hrS x, Measure.real, h0]; simp
-  have hsum_eq : ∑ x : S, p x.1 * Real.log (p x.1 / r x.1) = ∑ a : A, p a * Real.log (p a / r a) :=
+  have hsum_eq : ∑ x : S, p x.val * Real.log (p x.val / r x.val) =
+      ∑ a : A, p a * Real.log (p a / r a) :=
     hrest (fun a ↦ p a * Real.log (p a / r a)) fun a hn ↦ by simp [hzp a hn]
   have hkl_S : klDiv μ ν = ENNReal.ofReal (∑ a : A, p a * Real.log (p a / r a)) := by
     rw [← hsum_eq, TauCeti.klDiv_eq_ofReal_sum_log_singleton hν_ne, probReal_univ, probReal_univ,
@@ -804,15 +812,16 @@ private lemma half_mul_l1NormVec_sq_le_sum_mul_log_div
     congr 1; exact Finset.sum_congr rfl fun x _ ↦ by rw [hreal _ hpS x, hreal _ hrS x]
   have hkl_nn : 0 ≤ ∑ a : A, p a * Real.log (p a / r a) := by
     rw [← hsum_eq]
-    have hnn : 0 ≤ ∑ x : S, r x.1 * klFun (p x.1 / r x.1) := Finset.sum_nonneg fun x _ ↦
-      mul_nonneg x.2.le (klFun_nonneg (div_nonneg (hp.nonneg x.1) x.2.le))
-    have hrew : ∑ x : S, r x.1 * klFun (p x.1 / r x.1) =
-        (∑ x : S, p x.1 * Real.log (p x.1 / r x.1)) + (∑ x : S, r x.1) - (∑ x : S, p x.1) := by
-      simp only [fun x : S ↦ mul_klFun_div_eq (x := p x.1) x.2.ne', Finset.sum_sub_distrib,
+    have hnn : 0 ≤ ∑ x : S, r x.val * klFun (p x.val / r x.val) := Finset.sum_nonneg fun x _ ↦
+      mul_nonneg x.property.le (klFun_nonneg (div_nonneg (hp.nonneg x.val) x.property.le))
+    have hrew : ∑ x : S, r x.val * klFun (p x.val / r x.val) =
+        (∑ x : S, p x.val * Real.log (p x.val / r x.val)) +
+            (∑ x : S, r x.val) - (∑ x : S, p x.val) := by
+      simp only [fun x : S ↦ mul_klFun_div_eq (x := p x.val) x.property.ne', Finset.sum_sub_distrib,
         Finset.sum_add_distrib]
     linarith [hpS.sum_eq_one, hrS.sum_eq_one]
   have hetv : etvDist μ ν = ENNReal.ofReal (l1NormVec (p - r)) := by
-    have hl1_eq : l1NormVec ((fun x : S ↦ p x.1) - (fun x : S ↦ r x.1)) = l1NormVec (p - r) :=
+    have hl1_eq : l1NormVec ((fun x : S ↦ p x.val) - (fun x : S ↦ r x.val)) = l1NormVec (p - r) :=
       hrest (fun a ↦ |p a - r a|) fun a hn ↦ by simp [hzp a hn, hzr a hn]
     rw [← hl1_eq, l1NormVec_eq_two_mul_tvDistVec, two_mul_tvDistVec_eq_tvDist hpS hrS,
       MeasureTheory.tvDist, ENNReal.ofReal_toReal (etvDist_ne_top μ ν)]

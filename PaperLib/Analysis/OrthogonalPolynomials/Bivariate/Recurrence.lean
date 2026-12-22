@@ -54,6 +54,8 @@ nonnegative weight functions `W`, proved under standard Lean axioms (`propext`, 
   University Press, 2014, Chapter 3 (`doi:10.1017/cbo9781107786134`).
 * A. Branquinho, A. Foulquié Moreno, and T. E. Pérez, bivariate orthogonal polynomial three-term
   recurrence and rank theory (Section 2).
+* Amílcar Branquinho, Ana Foulquié Moreno, Teresa E. Pérez, *Quadratic decomposition of
+  bivariate orthogonal polynomials*, arXiv:2202.09575 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,37 +223,6 @@ end BivariateRecurrenceDefs
 
 section BivariateThreeTermRecurrence
 
-private lemma X_mul_sub_shift_mulVec_mem {P : ∀ n : ℕ, Fin (n + 1) → MvPolynomial (Fin 2) ℝ}
-    (hP : IsBivariateMonicPS P) (k : Fin 2) (n : ℕ) (i : Fin (n + 1)) :
-    X k * P n i - (((bivariateShiftMat ℝ k n).map C) *ᵥ P (n + 1)) i ∈
-      restrictTotalDegree (Fin 2) ℝ n := by
-  have hshift :
-      (((bivariateShiftMat ℝ k n).map C) *ᵥ bivariateXVec ℝ (n + 1)) i =
-        X k * bivariateXVec ℝ n i :=
-    congrFun (bivariateShiftMat_mulVec_bivariateXVec ℝ k n) i
-  have hsplit :
-      X k * P n i - (((bivariateShiftMat ℝ k n).map C) *ᵥ P (n + 1)) i =
-        X k * (P n i - bivariateXVec ℝ n i) -
-          (((bivariateShiftMat ℝ k n).map C) *ᵥ
-            fun j ↦ P (n + 1) j - bivariateXVec ℝ (n + 1) j) i := by
-    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, mul_sub, Finset.sum_sub_distrib]
-    rw [← hshift]
-    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply]
-    ring
-  rw [hsplit]
-  refine Submodule.sub_mem _ ?_ ?_
-  · cases n with
-    | zero =>
-      rw [Fin.eq_zero i, isBivariateMonicPS_zero hP, bivariateXVec_zero, sub_self, mul_zero]
-      exact Submodule.zero_mem _
-    | succ m =>
-      rw [MvPolynomial.mem_restrictTotalDegree]
-      have hdeg := (MvPolynomial.mem_restrictTotalDegree (Fin 2) m _).1
-        (hP.sub_mem_restrictTotalDegree m i)
-      exact (totalDegree_mul _ _).trans (by rw [totalDegree_X]; omega)
-  · simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, ← smul_eq_C_mul]
-    exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hP.sub_mem_restrictTotalDegree n j)
-
 namespace IsBivariateMonicOPS
 
 variable {Ω : Set (ℝ × ℝ)} {W : ℝ × ℝ → ℝ}
@@ -290,7 +261,7 @@ theorem bivariateGram_X_mul_succ_eq (hP : IsBivariateMonicOPS Ω W P G) (k : Fin
       bivariateGram Ω W (P (n + 1)) (((bivariateShiftMat ℝ k n).map C) *ᵥ P (n + 1)) := by
     ext i j
     simp only [bivariateGram_apply]
-    have hmem := X_mul_sub_shift_mulVec_mem hP.monicPS k n j
+    have hmem := hP.monicPS.X_mul_sub_bivariateShiftMat_mulVec_mem k n j
     have hlt : (X k * P n j - (((bivariateShiftMat ℝ k n).map C) *ᵥ P (n + 1)) j).totalDegree <
         n + 1 :=
       ((MvPolynomial.mem_restrictTotalDegree (Fin 2) n _).1 hmem).trans_lt (Nat.lt_succ_self n)
@@ -304,7 +275,7 @@ private lemma X_mul_sub_shift_mulVec_eq_sum (hP : IsBivariateMonicOPS Ω W P G) 
     X k * P n i - (((bivariateShiftMat ℝ k n).map C) *ᵥ P (n + 1)) i =
       ∑ m ∈ Finset.range (n + 1),
         (((bivariateGram Ω W (fun r ↦ X k * P n r) (P m) * (G m)⁻¹).map C) *ᵥ P m) i := by
-  have hmem := X_mul_sub_shift_mulVec_mem hP.monicPS k n i
+  have hmem := hP.monicPS.X_mul_sub_bivariateShiftMat_mulVec_mem k n i
   rw [hP.eq_sum_proj hmem]
   refine Finset.sum_congr rfl fun m hm ↦ ?_
   have hm_le : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
@@ -394,19 +365,19 @@ theorem bivariateShiftMat_linearComb_rank (R : Type*) [CommRing R] [IsDomain R]
   · let A : Matrix (Fin (n + 1)) (Fin (n + 1)) R := M.submatrix id Fin.castSucc
     have hA_ut : A.IsUpperTriangular := by
       intro i j hij
-      have hij' : j.1 < i.1 := hij
+      have hij' : j.val < i.val := hij
       simp only [A, M, Matrix.submatrix_apply, id_eq, Matrix.add_apply, Matrix.smul_apply,
         smul_eq_mul, bivariateShiftMat_zero, bivariateShiftMat_one, bivariateShiftMat₁_apply,
         bivariateShiftMat₂_apply, Fin.val_castSucc]
-      have h1 : i.1 ≠ j.1 := by omega
-      have h2 : i.1 + 1 ≠ j.1 := by omega
+      have h1 : i.val ≠ j.val := by omega
+      have h2 : i.val + 1 ≠ j.val := by omega
       simp [h1, h2]
     have hA_diag : ∀ i, A.diag i ≠ 0 := by
       intro i
       simp only [Matrix.diag_apply, A, M, Matrix.submatrix_apply, id_eq, Matrix.add_apply,
         Matrix.smul_apply, smul_eq_mul, bivariateShiftMat_zero, bivariateShiftMat_one,
         bivariateShiftMat₁_apply, bivariateShiftMat₂_apply, Fin.val_castSucc]
-      have h2 : i.1 + 1 ≠ i.1 := by omega
+      have h2 : i.val + 1 ≠ i.val := by omega
       simpa [h2] using ha
     have hA_rank : A.rank = n + 1 := by
       simpa using Matrix.rank_of_det_ne_zero (hA_ut.det_ne_zero_iff.2 hA_diag)
@@ -414,19 +385,19 @@ theorem bivariateShiftMat_linearComb_rank (R : Type*) [CommRing R] [IsDomain R]
   · let B : Matrix (Fin (n + 1)) (Fin (n + 1)) R := M.submatrix id Fin.succ
     have hB_lt : B.IsLowerTriangular := by
       intro i j hij
-      have hij' : i.1 < j.1 := hij
+      have hij' : i.val < j.val := hij
       simp only [B, M, Matrix.submatrix_apply, id_eq, Matrix.add_apply, Matrix.smul_apply,
         smul_eq_mul, bivariateShiftMat_zero, bivariateShiftMat_one, bivariateShiftMat₁_apply,
         bivariateShiftMat₂_apply, Fin.val_succ]
-      have h1 : i.1 ≠ j.1 + 1 := by omega
-      have h2 : i.1 ≠ j.1 := by omega
+      have h1 : i.val ≠ j.val + 1 := by omega
+      have h2 : i.val ≠ j.val := by omega
       simp [h1, h2]
     have hB_diag : ∀ i, B.diag i ≠ 0 := by
       intro i
       simp only [Matrix.diag_apply, B, M, Matrix.submatrix_apply, id_eq, Matrix.add_apply,
         Matrix.smul_apply, smul_eq_mul, bivariateShiftMat_zero, bivariateShiftMat_one,
         bivariateShiftMat₁_apply, bivariateShiftMat₂_apply, Fin.val_succ]
-      have h1 : i.1 ≠ i.1 + 1 := by omega
+      have h1 : i.val ≠ i.val + 1 := by omega
       simpa [h1] using hb
     have hB_rank : B.rank = n + 1 := by
       simpa using Matrix.rank_of_det_ne_zero (hB_lt.det_ne_zero_iff.2 hB_diag)

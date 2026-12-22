@@ -47,6 +47,9 @@ infinite-product and dimension-uniform weighted logarithmic product bounds.
   *J. Complexity* **19** (2003), no. 3, 286–300, doi:10.1016/S0885-064X(03)00005-0.
 - J. Dick, F. Y. Kuo, and I. H. Sloan, "High-dimensional integration: the quasi-Monte Carlo way",
   *Acta Numer.* **22** (2013), 133–288, doi:10.1017/S0962492913000044.
+* Peter Kritzer, Onyekachi Osisiogu, *On a reduced digit-by-digit component-by-component
+  construction of lattice point sets*, arXiv:2211.12237 (2022) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

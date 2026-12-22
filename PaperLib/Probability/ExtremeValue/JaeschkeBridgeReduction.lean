@@ -43,6 +43,8 @@ canonical product-space cumulative distribution functions of the normalized Jaes
   and the sample DF. I*, Z. Wahrsch. Verw. Gebiete **32** (1975), 111--131.
 * G. R. Shorack and J. A. Wellner, *Empirical Processes with Applications to Statistics*,
   Wiley, New York, 1986, Chapter 16.
+* Dietmar Ferger, *On the supremum and its location of the standardized uniform empirical
+  process*, arXiv:2512.17674 (2025) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -350,7 +352,7 @@ private lemma logistic_surjOn_Icc {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1 / 2)
 
 private lemma stdUniformEmpiricalProcess_eq_abs_uniformEmpiricalBridge_div {Ω : Type*}
     (U : ℕ → Ω → ℝ) {n : ℕ} (hn : 0 < n) (ω : Ω) (t : ℝ) :
-    stdUniformEmpiricalProcess n (fun i : Fin n ↦ U i.1 ω) t =
+    stdUniformEmpiricalProcess n (fun i : Fin n ↦ U i.val ω) t =
       |uniformEmpiricalBridge U n t ω| / Real.sqrt (t * (1 - t)) := by
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   rw [stdUniformEmpiricalProcess_apply_of_pos hn, uniformEmpiricalBridge_def,
@@ -395,7 +397,7 @@ private lemma continuous_abs_ou_projectiveBrownian {Ω : Type*} {W : ℝ≥0 →
       fun s ↦ (by positivity : 0 < 1 + Real.exp (2 * s)).ne'
   have hnum : Continuous (fun s : ℝ ↦
       brownianBridge 1 W ⟨Real.exp (2 * s) / (1 + Real.exp (2 * s)), by positivity⟩ ω) :=
-    hcont.comp (Continuous.subtype_mk hphi_cont _)
+    hcont.comp (Continuous.nonnegMk hphi_cont _)
   have hden : Continuous (fun s : ℝ ↦
       Real.sqrt ((Real.exp (2 * s) / (1 + Real.exp (2 * s))) *
         (1 - Real.exp (2 * s) / (1 + Real.exp (2 * s))))) :=
@@ -508,9 +510,9 @@ theorem tendsto_cdf_jaeschke_canonical (x : ℝ) :
     komlos_major_tusnady_empirical_bridge
   have hU_law' : ∀ k, HasLaw (U k) (uniformMeasure 0 1) P := fun k ↦
     uniformUnitMeasure_eq_uniformMeasure ▸ hU_law k
-  let Un : (n : ℕ) → Ω → (Fin n → ℝ) := fun n ω i ↦ U i.1 ω
+  let Un : (n : ℕ) → Ω → (Fin n → ℝ) := fun n ω i ↦ U i.val ω
   have hUn_law (n : ℕ) : HasLaw (Un n) (Measure.pi fun _ : Fin n ↦ uniformMeasure 0 1) P :=
-    (hU_indep.precomp Fin.val_injective).hasLaw_pi fun i : Fin n ↦ hU_law' i.1
+    (hU_indep.precomp Fin.val_injective).hasLaw_pi fun i : Fin n ↦ hU_law' i.val
   let δ : ℕ → ℝ := fun n ↦ (Real.log (n : ℝ)) ^ 4 / (n : ℝ)
   let L : ℕ → ℝ := fun n ↦ (1 / 2 : ℝ) * Real.log ((1 - δ n) / δ n)
   let lamB : ℕ → ℝ := fun n ↦ Real.sqrt ((3 / 2 : ℝ) * Real.log (Real.log (n : ℝ)))
@@ -522,7 +524,7 @@ theorem tendsto_cdf_jaeschke_canonical (x : ℝ) :
     {ω | kmtEmpiricalMaxDeviation U (brownianBridge 1 (W n)) n ω ≤
           C₁ * Real.log (n : ℝ) / Real.sqrt (n : ℝ) ∧
       Continuous (fun t : ℝ≥0 ↦ brownianBridge 1 (W n) t ω) ∧
-      ∀ i : Fin n, U i.1 ω ∈ Set.Ioo (0 : ℝ) 1}
+      ∀ i : Fin n, U i.val ω ∈ Set.Ioo (0 : ℝ) 1}
   have hGc_zero : Tendsto (fun n : ℕ ↦ P.real (G n)ᶜ) atTop (𝓝 0) := by
     have hK_zero : Tendsto (fun n : ℕ ↦ K / (n : ℝ) ^ 2) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop
@@ -533,7 +535,7 @@ theorem tendsto_cdf_jaeschke_canonical (x : ℝ) :
     let B₁ : Set Ω := {ω | C₁ * Real.log (n : ℝ) / Real.sqrt (n : ℝ) <
       kmtEmpiricalMaxDeviation U (brownianBridge 1 (W n)) n ω}
     let B₂ : Set Ω := {ω | ¬ Continuous (fun t : ℝ≥0 ↦ brownianBridge 1 (W n) t ω)}
-    let B₃ : Set Ω := {ω | ¬ ∀ i : Fin n, U i.1 ω ∈ Set.Ioo (0 : ℝ) 1}
+    let B₃ : Set Ω := {ω | ¬ ∀ i : Fin n, U i.val ω ∈ Set.Ioo (0 : ℝ) 1}
     have hsub : (G n)ᶜ ⊆ B₁ ∪ B₂ ∪ B₃ := by
       intro ω hω
       by_contra hmem
@@ -543,8 +545,8 @@ theorem tendsto_cdf_jaeschke_canonical (x : ℝ) :
       rw [Measure.real_def, show P B₂ = 0 from ae_continuous_brownianBridge (hW n) 1,
         ENNReal.toReal_zero]
     have hB₃ : P.real B₃ = 0 := by
-      have hae : ∀ᵐ ω ∂P, ∀ i : Fin n, U i.1 ω ∈ Set.Ioo (0 : ℝ) 1 :=
-        ae_all_iff.mpr fun i : Fin n ↦ ae_mem_Ioo_of_hasLaw_uniformMeasure (hU_law' i.1)
+      have hae : ∀ᵐ ω ∂P, ∀ i : Fin n, U i.val ω ∈ Set.Ioo (0 : ℝ) 1 :=
+        ae_all_iff.mpr fun i : Fin n ↦ ae_mem_Ioo_of_hasLaw_uniformMeasure (hU_law' i.val)
       rw [Measure.real_def, show P B₃ = 0 from hae, ENNReal.toReal_zero]
     have hr_nonneg : 0 ≤ (2 / lam) * Real.log (n : ℝ) :=
       mul_nonneg (by positivity) (Real.log_nonneg (by exact_mod_cast hn))
@@ -556,7 +558,7 @@ theorem tendsto_cdf_jaeschke_canonical (x : ℝ) :
       have hexp : Real.exp (-lam * ((2 / lam) * Real.log (n : ℝ))) = ((n : ℝ) ^ 2)⁻¹ := by
         rw [show -lam * ((2 / lam) * Real.log (n : ℝ)) = -(2 * Real.log (n : ℝ)) by
           field_simp [hlam.ne'], Real.exp_neg, show (2 : ℝ) * Real.log (n : ℝ) =
-            ((2 : ℕ) : ℝ) * Real.log (n : ℝ) by norm_num, Real.exp_nat_mul, Real.exp_log hn_pos]
+            ((2 : ℕ) : ℝ) * Real.log (n : ℝ) by norm_num, exp_natCast_mul, Real.exp_log hn_pos]
       rw [harg, hexp, ← div_eq_mul_inv] at hkt
       exact hkt
     calc P.real (G n)ᶜ ≤ P.real (B₁ ∪ B₂ ∪ B₃) := measureReal_mono hsub (measure_ne_top P _)
@@ -721,7 +723,7 @@ theorem tendsto_cdf_jaeschke_canonical (x : ℝ) :
         change stdUniformEmpiricalSup n (Un n ω) ≤ u x n
         rw [stdUniformEmpiricalSup_of_pos_of_mem_Ioo hn_pos hG.2.2]
         have hne : ((fun t : Set.Ioo (0 : ℝ) 1 ↦
-            stdUniformEmpiricalProcess n (Un n ω) t.1) '' Set.univ).Nonempty :=
+            stdUniformEmpiricalProcess n (Un n ω) t.val) '' Set.univ).Nonempty :=
           ⟨_, ⟨⟨1 / 2, by norm_num, by norm_num⟩, mem_univ _, rfl⟩⟩
         refine csSup_le hne ?_
         rintro _ ⟨⟨t, ht_oo⟩, -, rfl⟩

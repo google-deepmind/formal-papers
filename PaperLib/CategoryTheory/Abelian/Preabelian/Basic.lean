@@ -5,6 +5,7 @@ public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 import Mathlib.CategoryTheory.Adjunction.Limits
+import Mathlib.CategoryTheory.Limits.Constructions.Pullbacks
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Kernels
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 
@@ -74,6 +75,8 @@ polluting global typeclass search on upstream `Preadditive` categories.
   France **76** (1999), doi:10.24033/msmf.389.
 * [M. Kashiwara and P. Schapira, *Categories and Sheaves*][Kashiwara2006] (2006), Springer,
   doi:10.1007/3-540-27950-4.
+* Yu Liu, Panyue Zhou, *Hearts of twin cotorsion pairs revisited: integral and abelian hearts*,
+  arXiv:2306.16603 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -693,7 +696,7 @@ private def normalMono_of_normalMono_map {C : Type u₁} [Category.{v₁} C]
     let lift {W : D} (k : W ⟶ Y)
         (hk : k ≫ e.counitIso.inv.app Y ≫ e.functor.map hf.g = 0) : W ⟶ X :=
       e.counitIso.inv.app W ≫
-        e.functor.map (KernelFork.IsLimit.lift' hf.isLimit (e.inverse.map k) (hk_eq k hk)).1 ≫
+        e.functor.map (KernelFork.IsLimit.lift' hf.isLimit (e.inverse.map k) (hk_eq k hk)).val ≫
         e.counitIso.hom.app X
     refine KernelFork.IsLimit.ofι f _ lift ?_ ?_
     · intro W k hk
@@ -702,10 +705,10 @@ private def normalMono_of_normalMono_map {C : Type u₁} [Category.{v₁} C]
       have hnat2 := e.counitIso.inv.naturality k
       dsimp only [Functor.comp_map, Functor.id_map] at hnat1 hnat2
       let l := KernelFork.IsLimit.lift' hf.isLimit (e.inverse.map k) (hk_eq k hk)
-      have hl : l.1 ≫ e.inverse.map f = e.inverse.map k := l.2
+      have hl : l.val ≫ e.inverse.map f = e.inverse.map k := l.property
       calc
-        (e.counitIso.inv.app W ≫ e.functor.map l.1 ≫ e.counitIso.hom.app X) ≫ f
-          = e.counitIso.inv.app W ≫ e.functor.map (l.1 ≫ e.inverse.map f) ≫
+        (e.counitIso.inv.app W ≫ e.functor.map l.val ≫ e.counitIso.hom.app X) ≫ f
+          = e.counitIso.inv.app W ≫ e.functor.map (l.val ≫ e.inverse.map f) ≫
               e.counitIso.hom.app Y := by
             simp only [Category.assoc, ← hnat1, e.functor.map_comp]
         _ = e.counitIso.inv.app W ≫ e.functor.map (e.inverse.map k) ≫
@@ -717,10 +720,10 @@ private def normalMono_of_normalMono_map {C : Type u₁} [Category.{v₁} C]
     · intro W k hk m hm
       dsimp [lift]
       have hl : e.inverse.map m =
-          (KernelFork.IsLimit.lift' hf.isLimit (e.inverse.map k) (hk_eq k hk)).1 :=
+          (KernelFork.IsLimit.lift' hf.isLimit (e.inverse.map k) (hk_eq k hk)).val :=
         Fork.IsLimit.hom_ext hf.isLimit (by
           simpa [← e.inverse.map_comp, hm] using
-            (KernelFork.IsLimit.lift' hf.isLimit (e.inverse.map k) (hk_eq k hk)).2.symm)
+            (KernelFork.IsLimit.lift' hf.isLimit (e.inverse.map k) (hk_eq k hk)).property.symm)
       have hnat := e.counitIso.inv.naturality m
       dsimp only [Functor.comp_map, Functor.id_map] at hnat
       rw [← hl, ← Category.assoc, ← hnat]
@@ -760,7 +763,7 @@ private def normalEpi_of_normalEpi_map {C : Type u₁} [Category.{v₁} C]
         (hk : (e.functor.map hf.g ≫ e.counitIso.hom.app X) ≫ k = 0) : Y ⟶ Z :=
       e.counitIso.inv.app Y ≫
         e.functor.map (CokernelCofork.IsColimit.desc' hf.isColimit (e.inverse.map k)
-          (hk_eq k hk)).1 ≫
+          (hk_eq k hk)).val ≫
         e.counitIso.hom.app Z
     refine CokernelCofork.IsColimit.ofπ f _ desc ?_ ?_
     · intro Z k hk
@@ -768,16 +771,17 @@ private def normalEpi_of_normalEpi_map {C : Type u₁} [Category.{v₁} C]
       have hnat1 := e.counitIso.inv.naturality f
       have hnat2 := e.counitIso.inv.naturality k
       dsimp only [Functor.comp_map, Functor.id_map] at hnat1 hnat2
-      have hl := (CokernelCofork.IsColimit.desc' hf.isColimit (e.inverse.map k) (hk_eq k hk)).2
+      have hl := (CokernelCofork.IsColimit.desc' hf.isColimit (e.inverse.map k)
+        (hk_eq k hk)).property
       dsimp only [CokernelCofork.π_ofπ] at hl
       calc
         f ≫ e.counitIso.inv.app Y ≫
             e.functor.map (CokernelCofork.IsColimit.desc' hf.isColimit (e.inverse.map k)
-              (hk_eq k hk)).1 ≫
+              (hk_eq k hk)).val ≫
             e.counitIso.hom.app Z
           = e.counitIso.inv.app X ≫
               e.functor.map (e.inverse.map f ≫
-                (CokernelCofork.IsColimit.desc' hf.isColimit (e.inverse.map k) (hk_eq k hk)).1) ≫
+                (CokernelCofork.IsColimit.desc' hf.isColimit (e.inverse.map k) (hk_eq k hk)).val) ≫
               e.counitIso.hom.app Z := by
             rw [← Category.assoc, hnat1]
             simp only [Category.assoc, e.functor.map_comp]
@@ -789,10 +793,11 @@ private def normalEpi_of_normalEpi_map {C : Type u₁} [Category.{v₁} C]
     · intro Z k hk m hm
       dsimp [desc]
       have hl : e.inverse.map m =
-          (CokernelCofork.IsColimit.desc' hf.isColimit (e.inverse.map k) (hk_eq k hk)).1 :=
+          (CokernelCofork.IsColimit.desc' hf.isColimit (e.inverse.map k) (hk_eq k hk)).val :=
         Cofork.IsColimit.hom_ext hf.isColimit (by
           simpa [← e.inverse.map_comp, hm] using
-            (CokernelCofork.IsColimit.desc' hf.isColimit (e.inverse.map k) (hk_eq k hk)).2.symm)
+            (CokernelCofork.IsColimit.desc' hf.isColimit (e.inverse.map k)
+              (hk_eq k hk)).property.symm)
       have hnat := e.counitIso.inv.naturality m
       dsimp only [Functor.comp_map, Functor.id_map] at hnat
       rw [← hl, ← Category.assoc, ← hnat]

@@ -49,6 +49,12 @@ finite Cauchy $q$-exponential vanishing identity:
 * `QCalculus.sum_neg_one_pow_qPow_choose_two_mul_qBinom`,
   `QCalculus.sum_neg_one_pow_qPow_choose_two_div_qFactorial`,
   `QCalculus.sum_neg_one_pow_div_factorial_mul_qFactorial_witness`.
+
+## References
+
+* M. N. Hounkonnou, D. Ousmane Samary, E. Baloïtcha, S. Arjika,
+  *${\theta}(\hat{x},\hat{p})-$deformation of the harmonic oscillator in a $2D-$phase space*,
+  arXiv:1211.0308 (2012) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -487,7 +493,7 @@ theorem sum_neg_one_pow_qPow_choose_two_mul_qBinom {R : Type*} [CommRing R] (q :
     exact h.symm
   | succ n =>
     simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
-      TauCeti.qPochhammer_one_left_succ] at h ⊢
+      TauCeti.qPochhammer_one_left] at h ⊢
     exact h.symm
 
 /-- $q$-factorial quotient form of finite Cauchy $q$-exponential vanishing over a field `K`:

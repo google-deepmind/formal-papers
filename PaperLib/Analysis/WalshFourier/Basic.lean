@@ -35,6 +35,11 @@ top of `PaperLib.Analysis.HarmonicAnalysis.WalshRademacher`.
   `MeasureTheory.bessel_walshCoeff_le`, `MeasureTheory.tendsto_eLpNorm_walshFunPartialSum_sub`,
   `MeasureTheory.exists_walshPoly_integral_abs_sub_lt`: Parseval/Bessel estimates, $L^2$
   convergence, and $L^1([0, 1))$ density of Walsh polynomials.
+
+## References
+
+* Ushangi Goginava, *de la Vallée Poussin Means of Walsh-Fourier Expansions*, arXiv:2605.05135
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

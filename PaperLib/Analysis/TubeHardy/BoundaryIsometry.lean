@@ -24,6 +24,11 @@ This module establishes the exact $L^p$ boundary isometry and inverse Cayley equ
 - `Complex.TubeHardy.norm_toPolydisc_rpow` and `Complex.TubeHardy.norm_toPolydisc`;
 - `Complex.TubeHardy.fromPolydisc`, `Complex.TubeHardy.tubeHardyEquivPolydisc`, and
   `Complex.TubeHardy.norm_fromPolydisc`.
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

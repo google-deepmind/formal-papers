@@ -10,7 +10,12 @@ import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
@@ -86,7 +91,8 @@ theorem hasDerivAt_ricciTensor_family {ι : Type*} [Fintype ι]
         (g r).toNondegenerateMetric.leviCivitaConnection.ricciTensor x v w)
       (-(1 / 2 : ℝ) * bilinTensorLaplacian I M h x v w -
         (1 / 2 : ℝ) * hessian I
-          (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x v w +
+          (fun y ↦
+            LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x v w +
         (1 / 2 : ℝ) * ∑ i, (bilinTensorConn I M).secondCovariantDerivative
           (leviCivitaConnection I M) h x v (b i) w (b i) +
         (1 / 2 : ℝ) * ∑ i, (bilinTensorConn I M).secondCovariantDerivative
@@ -252,7 +258,8 @@ theorem hasDerivAt_ricciTensor_family {ι : Type*} [Fintype ι]
             (Y x) (Z x) (b i) (b i))) =
       (-(1 / 2 : ℝ) * bilinTensorLaplacian I M h x (Y x) (Z x) -
         (1 / 2 : ℝ) * hessian I
-          (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y)))
+          (fun y ↦
+            LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y)))
           x (Y x) (Z x) +
         (1 / 2 : ℝ) * ∑ i, (bilinTensorConn I M).secondCovariantDerivative
           (leviCivitaConnection I M) h x (Y x) (b i) (Z x) (b i) +
@@ -289,7 +296,8 @@ theorem hasDerivAt_scalarCurvature_family {ι : Type*} [Fintype ι]
     (x : M) (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     HasDerivAt (fun r ↦ metricScalarCurvature (g r) x)
       (-laplaceBeltrami I
-          (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x +
+          (fun y ↦
+            LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x +
         ∑ i, ∑ j, (bilinTensorConn I M).secondCovariantDerivative
           (leviCivitaConnection I M) h x (b i) (b j) (b i) (b j) -
         bilinTensorInner I M (ricciTensorCLM I M x) (h x)) t := by
@@ -311,7 +319,8 @@ theorem hasDerivAt_scalarCurvature_family {ι : Type*} [Fintype ι]
       HasDerivAt (fun r ↦ R r v w)
         (-(1 / 2 : ℝ) * bilinTensorLaplacian I M h x v w -
           (1 / 2 : ℝ) * hessian I
-            (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x v w +
+            (fun y ↦
+              LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x v w +
           (1 / 2 : ℝ) * ∑ i, (bilinTensorConn I M).secondCovariantDerivative
             (leviCivitaConnection I M) h x v (b i) w (b i) +
           (1 / 2 : ℝ) * ∑ i, (bilinTensorConn I M).secondCovariantDerivative
@@ -329,7 +338,8 @@ theorem hasDerivAt_scalarCurvature_family {ι : Type*} [Fintype ι]
         (fun r ↦ inner ℝ (b i) (((g r).toNondegenerateMetric x).inverse (R r (b i))))
         (-(1 / 2 : ℝ) * bilinTensorLaplacian I M h x (b i) (b i) -
           (1 / 2 : ℝ) * hessian I
-            (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y)))
+            (fun y ↦
+              LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y)))
             x (b i) (b i) +
           ∑ j, (bilinTensorConn I M).secondCovariantDerivative
             (leviCivitaConnection I M) h x (b i) (b j) (b i) (b j) +
@@ -340,10 +350,11 @@ theorem hasDerivAt_scalarCurvature_family {ι : Type*} [Fintype ι]
     set u : ℝ → TangentSpace I x := fun r ↦ (G r).inverse (R r (b i))
     have hu_diff : DifferentiableAt ℝ u t :=
       (DifferentiableAt.clm_inverse_of_completeSpace hG_deriv.differentiableAt
-        ((g t).toNondegenerateMetric.isInvertible x)).clm_apply
+        ((g t).toNondegenerateMetric.isStrong.isInvertible x)).clm_apply
         (hR_diff.clm_apply (differentiableAt_const (b i)))
     have hGu_eq (r : ℝ) : G r (u r) (b i) = R r (b i) (b i) := by
-      have hinv := ((g r).toNondegenerateMetric.isInvertible x).self_apply_inverse (R r (b i))
+      have hinv :=
+        ((g r).toNondegenerateMetric.isStrong.isInvertible x).self_apply_inverse (R r (b i))
       exact congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L (b i)) hinv
     have h1 := (ContinuousLinearMap.apply ℝ ℝ (b i)).hasFDerivAt.comp_hasDerivAt t
       (hG_deriv.clm_apply hu_diff.hasDerivAt)
@@ -355,7 +366,8 @@ theorem hasDerivAt_scalarCurvature_family {ι : Type*} [Fintype ι]
     have hut : u t = ∑ j, ricciTensorCLM I M x (b i) (b j) • b j := by
       conv_lhs => rw [← b.sum_repr' (u t)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hinv := ((g t).toNondegenerateMetric.isInvertible x).self_apply_inverse (R t (b i))
+      have hinv :=
+        ((g t).toNondegenerateMetric.isStrong.isInvertible x).self_apply_inverse (R t (b i))
       have happ := congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L (b j)) hinv
       have hgt_u : inner ℝ (b j) (u t) = G t (u t) (b j) := by
         rw [real_inner_comm _ (b j), ← hgt x (u t) (b j), ← (g t).toNondegenerateMetric_apply]
@@ -383,7 +395,8 @@ theorem hasDerivAt_scalarCurvature_family {ι : Type*} [Fintype ι]
     have hval : inner ℝ (b i) (deriv u t) =
         -(1 / 2 : ℝ) * bilinTensorLaplacian I M h x (b i) (b i) -
           (1 / 2 : ℝ) * hessian I
-            (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y)))
+            (fun y ↦
+              LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y)))
             x (b i) (b i) +
           ∑ j, (bilinTensorConn I M).secondCovariantDerivative
             (leviCivitaConnection I M) h x (b i) (b j) (b i) (b j) +
@@ -422,14 +435,15 @@ theorem hasDerivAt_scalarCurvature_family {ι : Type*} [Fintype ι]
     linarith
   have hlap_tr := sum_bilinTensorLaplacian_eq_laplaceBeltrami_trace I M hh x b
   have hhess_tr := laplaceBeltrami_eq_sum_hessian I
-    (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x b
+    (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x b
   have hinner_eq : bilinTensorInner I M (ricciTensorCLM I M x) (h x) =
       ∑ i, ∑ j, ricciTensorCLM I M x (b i) (b j) * h x (b i) (b j) :=
     bilinTensorInner_eq_sum I M b _ _
   have hval :
       (∑ i, (-(1 / 2 : ℝ) * bilinTensorLaplacian I M h x (b i) (b i) -
         (1 / 2 : ℝ) * hessian I
-          (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y)))
+          (fun y ↦
+            LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y)))
           x (b i) (b i) +
         ∑ j, (bilinTensorConn I M).secondCovariantDerivative
           (leviCivitaConnection I M) h x (b i) (b j) (b i) (b j) +
@@ -438,7 +452,8 @@ theorem hasDerivAt_scalarCurvature_family {ι : Type*} [Fintype ι]
           h x (b j) (b k) -
         ∑ j, ricciTensorCLM I M x (b i) (b j) * h x (b i) (b j))) =
       (-laplaceBeltrami I
-          (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x +
+          (fun y ↦
+            LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x +
         ∑ i, ∑ j, (bilinTensorConn I M).secondCovariantDerivative
           (leviCivitaConnection I M) h x (b i) (b j) (b i) (b j) -
         bilinTensorInner I M (ricciTensorCLM I M x) (h x)) := by
@@ -665,14 +680,15 @@ theorem sum_secondCovariantDerivative_ricciTensorCLM {ι : Type*} [Fintype ι] (
         (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
         (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
     have htr : ∑ i, B (b i) (b i) = ∑ i, B (bx i) (bx i) := by
-      rw [← TauCeti.bilinFormTrace_eq_sum B b, TauCeti.bilinFormTrace_eq_sum B bx]
+      rw [← LinearMap.BilinMap.metricTrace_eq_sum B b,
+        LinearMap.BilinMap.metricTrace_eq_sum B bx]
     have hcomm (a : TangentSpace I x) :
         (bilinTensorConn I M).secondCovariantDerivative (leviCivitaConnection I M) h x
             (X x) a (Z x) a = B a a :=
       secondCovariantDerivative_bilinTensor_comm_args hsymm hh x (X x) a (Z x) a
     simp_rw [hcomm, htr, hbx]; rfl
   have hscal_smooth : ContMDiff I 𝓘(ℝ) 2 (leviCivitaConnection I M).scalarCurvature :=
-    ((leviCivitaConnection I M).contMDiff_scalarCurvature).of_le (by simp)
+    ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)
   have hhess_eq := hessian_apply_eq_mvfderiv_sub x (hscal_smooth x) X Z
     ((hZ x).mdifferentiableAt (by simp))
   have hderiv_rhs :=
@@ -907,11 +923,12 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_ricciTensor {ι : Type*} [Fintype ι]
     simpa only [h, Pi.smul_apply, FunLike.coe_smul, smul_eq_mul, ricciTensorCLM_apply] using
       hg.hasDerivAt_inner ht hgt y a c
   have hlich := hasDerivAt_ricciTensor_family hU hg.smooth ht hgt hh hderiv x b v w
-  have htr_eq : (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) =
+  have htr_eq :
+      (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) =
       (-2 : ℝ) • (leviCivitaConnection I M).scalarCurvature := by
     funext y
     let by_ := stdOrthonormalBasis ℝ (TangentSpace I y)
-    rw [TauCeti.bilinFormTrace_eq_sum _ by_, Pi.smul_apply, smul_eq_mul,
+    rw [LinearMap.BilinMap.metricTrace_eq_sum _ by_, Pi.smul_apply, smul_eq_mul,
       (leviCivitaConnection I M).scalarCurvature_eq_sum y by_, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp [h, ricciTensorCLM_apply]
@@ -929,21 +946,24 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_ricciTensor {ι : Type*} [Fintype ι]
       bilinTensorLaplacian_eq_sum I M (ricciTensorCLM I M) x b]
     simp only [FunLike.coe_sum, Finset.sum_apply, h2_smul, ← Finset.mul_sum]
   have hhess_smul : hessian I
-      (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x v w =
+      (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x v w =
       -2 * hessian I (leviCivitaConnection I M).scalarCurvature x v w := by
     rw [htr_eq]
     exact hessian_smul I (-2 : ℝ)
-      ((leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (m := 2) (by simp)) x v w
+      (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (m := 2) (by simp))
+      x v w
   have hdiv1 := sum_secondCovariantDerivative_ricciTensorCLM x b v w
   have hdiv2 := sum_secondCovariantDerivative_ricciTensorCLM x b w v
   have hhess_symm : hessian I (leviCivitaConnection I M).scalarCurvature x w v =
       hessian I (leviCivitaConnection I M).scalarCurvature x v w :=
     hessian_symm x
-      (((leviCivitaConnection I M).contMDiff_scalarCurvature x).of_le (m := 2) (by simp)) w v
+      ((((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)) x).of_le
+        (m := 2) (by simp)) w v
   have hval :
       (-(1 / 2 : ℝ) * bilinTensorLaplacian I M h x v w -
         (1 / 2 : ℝ) * hessian I
-          (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x v w +
+          (fun y ↦
+            LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x v w +
         (1 / 2 : ℝ) * ∑ i, (bilinTensorConn I M).secondCovariantDerivative
           (leviCivitaConnection I M) h x v (b i) w (b i) +
         (1 / 2 : ℝ) * ∑ i, (bilinTensorConn I M).secondCovariantDerivative
@@ -1044,21 +1064,22 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_scalarCurvature
     simpa only [h, Pi.smul_apply, FunLike.coe_smul, smul_eq_mul, ricciTensorCLM_apply] using
       hg.hasDerivAt_inner ht hgt y a c
   have hscal := hasDerivAt_scalarCurvature_family hU hg.smooth ht hgt hh hderiv x b
-  have htr_eq : (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) =
+  have htr_eq :
+      (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) =
       (-2 : ℝ) • (leviCivitaConnection I M).scalarCurvature := by
     funext y
     let by_ := stdOrthonormalBasis ℝ (TangentSpace I y)
-    rw [TauCeti.bilinFormTrace_eq_sum _ by_, Pi.smul_apply, smul_eq_mul,
+    rw [LinearMap.BilinMap.metricTrace_eq_sum _ by_, Pi.smul_apply, smul_eq_mul,
       (leviCivitaConnection I M).scalarCurvature_eq_sum y by_, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp [h, ricciTensorCLM_apply]
   have hlap_smul :
       laplaceBeltrami I
-        (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x =
+        (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x =
         -2 * laplaceBeltrami I (leviCivitaConnection I M).scalarCurvature x := by
     rw [htr_eq]
     exact laplaceBeltrami_smul I (-2 : ℝ)
-      ((leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (m := 2) (by simp)) x
+      (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (m := 2) (by simp)) x
   have h2_smul (a c d f : TangentSpace I x) :
       (bilinTensorConn I M).secondCovariantDerivative (leviCivitaConnection I M) h x a c d f =
         -2 * (bilinTensorConn I M).secondCovariantDerivative (leviCivitaConnection I M)
@@ -1085,7 +1106,8 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_scalarCurvature
     simp only [h, Pi.smul_apply, FunLike.coe_smul, smul_eq_mul]; ring
   have hval :
       (-laplaceBeltrami I
-          (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x +
+          (fun y ↦
+            LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x +
         ∑ i, ∑ j, (bilinTensorConn I M).secondCovariantDerivative
           (leviCivitaConnection I M) h x (b i) (b j) (b i) (b j) -
         bilinTensorInner I M (ricciTensorCLM I M x) (h x)) =
@@ -1137,7 +1159,7 @@ theorem IsSmoothRicciFlowOn.scalarCurvature_ge_riccati
         (leviCivitaConnection I M).scalarCurvature :=
       funext fun x ↦ metricScalarCurvature_eq_scalarCurvature (g t) (fun _ _ _ ↦ rfl) x
     rw [hfun]
-    exact ((leviCivitaConnection I M).contMDiff_scalarCurvature).of_le (by simp)
+    exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)
   · intro t ht x
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t).toRiemannianMetric⟩
     exact (hg.hasDerivAt_scalarCurvature hU (hsub ⟨ht.1.le, ht.2⟩) (fun _ _ _ ↦ rfl) x
@@ -1185,7 +1207,7 @@ theorem IsSmoothRicciFlowOn.scalarCurvature_ge_of_lower_bound
           (leviCivitaConnection I M).scalarCurvature :=
         funext fun x ↦ metricScalarCurvature_eq_scalarCurvature (g t) (fun _ _ _ ↦ rfl) x
       rw [hfun]
-      exact ((leviCivitaConnection I M).contMDiff_scalarCurvature).of_le (by simp))
+      exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp))
     (fun t ht x ↦ by
       let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t).toRiemannianMetric⟩
       exact (hg.hasDerivAt_scalarCurvature hU (hsub ⟨ht.1.le, ht.2⟩) (fun _ _ _ ↦ rfl) x
@@ -1217,7 +1239,7 @@ theorem IsSmoothRicciFlowOn.scalarCurvature_pos_preserved
         (leviCivitaConnection I M).scalarCurvature :=
       funext fun y ↦ metricScalarCurvature_eq_scalarCurvature (g a) (fun _ _ _ ↦ rfl) y
     rw [hfun]
-    exact (leviCivitaConnection I M).contMDiff_scalarCurvature.continuous
+    exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).continuous
   obtain ⟨x_min, _, hx_min⟩ :=
     isCompact_univ.exists_isMinOn ⟨x, mem_univ x⟩ ha_cont.continuousOn
   exact lt_of_lt_of_le (hinit x_min)

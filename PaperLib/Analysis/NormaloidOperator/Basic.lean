@@ -43,6 +43,11 @@ Hilbert-space witnesses on `WithLp 2 (ℂ × ℂ)`.
   `ContinuousLinearMap.IsCompletelyNormaloid.isStarNormal_of_isCompactOperator`,
   `ContinuousLinearMap.isNormaloid_iff_isStarNormal_of_finrank_le_two`,
   `ContinuousLinearMap.shift2Op`, `ContinuousLinearMap.reflection2Op`.
+
+## References
+
+* Abderrahim Baghdad, Mohamed Chraibi Kaadoud, *An application of normaloid operators*,
+  arXiv:1805.09939 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,12 +131,13 @@ theorem IsReducing.map_subtype {M : Submodule 𝕜 E} [M.HasOrthogonalProjection
   have hq : q ∈ Mᗮ := M.sub_starProjection_mem_orthogonal x
   have hp : p ∈ Nᗮ := fun u hu ↦ by
     have h1 : ⟪(u : E), x⟫_𝕜 = 0 := hx _ ⟨u, hu, rfl⟩
-    rw [Submodule.coe_inner, show (p : E) = x - q by simp [p, q], inner_sub_right, h1, hq _ u.2,
+    rw [Submodule.coe_inner, show (p : E) =
+        x - q by simp [p, q], inner_sub_right, h1, hq _ u.property,
       sub_zero]
   change ⟪(y : E), T x⟫_𝕜 = 0
   rw [show x = (p : E) + q by simp [p, q], map_add, inner_add_right,
     show ⟪(y : E), T (p : E)⟫_𝕜 = ⟪y, (T.restrict hM.mapsTo) p⟫_𝕜 from rfl,
-    hN.orthogonal_mapsTo _ hp y hy, hM.orthogonal_mapsTo _ hq (y : E) y.2, add_zero]
+    hN.orthogonal_mapsTo _ hp y hy, hM.orthogonal_mapsTo _ hq (y : E) y.property, add_zero]
 end InnerProduct
 end Submodule
 
@@ -188,11 +194,12 @@ theorem norm_eq_max_norm_restrict_of_isReducing {T : H →L[𝕜] H} {M : Submod
   let x₂ : Mᗮ := ⟨x - M.starProjection x, M.sub_starProjection_mem_orthogonal x⟩
   have hx : x = (x₁ : H) + (x₂ : H) := by simp [x₁, x₂]
   have hnx : ‖x‖ ^ 2 = ‖x₁‖ ^ 2 + ‖x₂‖ ^ 2 := by
-    rw [hx, norm_add_sq_of_inner_eq_zero (x₂.2 _ x₁.2)]; rfl
+    rw [hx, norm_add_sq_of_inner_eq_zero (x₂.property _ x₁.property)]; rfl
   have hnTx : ‖T x‖ ^ 2 =
       ‖(T.restrict hM.mapsTo) x₁‖ ^ 2 + ‖(T.restrict hM.orthogonal_mapsTo) x₂‖ ^ 2 := by
     rw [hx, map_add,
-      norm_add_sq_of_inner_eq_zero ((hM.orthogonal_mapsTo _ x₂.2) _ (hM.mapsTo _ x₁.2))]; rfl
+      norm_add_sq_of_inner_eq_zero ((hM.orthogonal_mapsTo _ x₂.property) _
+          (hM.mapsTo _ x₁.property))]; rfl
   have hb1 : ‖(T.restrict hM.mapsTo) x₁‖ ≤ C * ‖x₁‖ := ((T.restrict hM.mapsTo).le_opNorm x₁).trans
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg x₁))
   have hb2 : ‖(T.restrict hM.orthogonal_mapsTo) x₂‖ ≤ C * ‖x₂‖ :=
@@ -225,8 +232,8 @@ theorem isStarNormal_iff_restrict_of_isReducing [CompleteSpace H] {T : H →L[�
   have e2 : ‖T (x₂ : H)‖ = ‖T.adjoint (x₂ : H)‖ := h2 x₂
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   rw [show x = (x₁ : H) + (x₂ : H) by simp [x₁, x₂], map_add, map_add,
-    norm_add_sq_of_inner_eq_zero ((hM.orthogonal_mapsTo _ x₂.2) _ (hM.mapsTo _ x₁.2)),
-    norm_add_sq_of_inner_eq_zero ((hMo' _ x₂.2) _ (hM' _ x₁.2)), e1, e2]
+    norm_add_sq_of_inner_eq_zero ((hM.orthogonal_mapsTo _ x₂.property) _ (hM.mapsTo _ x₁.property)),
+    norm_add_sq_of_inner_eq_zero ((hMo' _ x₂.property) _ (hM' _ x₁.property)), e1, e2]
 end ReducingCalculus
 
 /-! ### Section 2: Nilpotent Operators, Involutions, Quasinormal, Symmetries, and Rigidity -/
@@ -298,8 +305,8 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 theorem spectralRadius_eq_zero_of_isNilpotentOfIndex {T : X →L[ℂ] X} {j : ℕ}
     (h : T.IsNilpotentOfIndex j) : spectralRadius ℂ T = 0 := by
   have hle : (spectralRadius ℂ T) ^ j ≤ spectralRadius ℂ (T ^ j) :=
-    spectrum.spectralRadius_pow_le T j (by have := h.1; omega)
-  rw [h.2.1, spectrum.spectralRadius_zero, nonpos_iff_eq_zero] at hle
+    spectralRadius_pow_le T j (by have := h.1; omega)
+  rw [h.2.1, spectralRadius_zero, nonpos_iff_eq_zero] at hle
   exact eq_zero_of_pow_eq_zero hle
 end NilpotentSpectralRadius
 
@@ -417,7 +424,8 @@ theorem IsScalarMultipleOfUnitary.isStarNormal {T : H →L[𝕜] H} (h : T.IsSca
     IsStarNormal T := by
   obtain ⟨c, U, rfl⟩ := h
   exact ⟨by rw [Commute, SemiconjBy, star_smul, smul_mul_assoc, mul_smul_comm, smul_mul_assoc,
-    mul_smul_comm, (Unitary.mem_iff.mp U.2).1, (Unitary.mem_iff.mp U.2).2, smul_smul, smul_smul,
+    mul_smul_comm, (Unitary.mem_iff.mp U.property).1,
+        (Unitary.mem_iff.mp U.property).2, smul_smul, smul_smul,
     mul_comm]⟩
 
 /-- Any invertible bi-contraction (`S * B = 1`, `B * S = 1`, `‖S‖ ≤ 1`, `‖B‖ ≤ 1`) is unitary. -/
@@ -829,7 +837,7 @@ theorem IsHyponormal.restrict {T : H →L[𝕜] H} (hT : T.IsHyponormal) {M : Su
     rw [adjoint_inner_left, Submodule.coe_inner, Submodule.coe_inner, coe_restrict_apply,
       ← adjoint_inner_left]
     have h0 : ⟪T.adjoint (x : H) - M.starProjection (T.adjoint (x : H)), (y : H)⟫_𝕜 = 0 := by
-      rw [← inner_conj_symm, M.sub_starProjection_mem_orthogonal _ (y : H) y.2, map_zero]
+      rw [← inner_conj_symm, M.sub_starProjection_mem_orthogonal _ (y : H) y.property, map_zero]
     exact sub_eq_zero.mp (by rwa [inner_sub_left] at h0)
   rw [← Submodule.norm_coe, hadj]; exact (M.norm_starProjection_apply_le _).trans (hT (x : H))
 end Hyponormal
@@ -842,7 +850,7 @@ theorem isNormaloid_iff_spectralRadius_eq_nnnorm (T : X →L[ℂ] X) :
     T.IsNormaloid ↔ spectralRadius ℂ T = (‖T‖₊ : ℝ≥0∞) := by
   by_cases hsub : Subsingleton X
   · rw [show T = 0 from Subsingleton.elim _ _]
-    simp only [isNormaloid_iff, spectrum.spectralRadius_zero, nnNorm_zero, ENNReal.coe_zero,
+    simp only [isNormaloid_iff, spectralRadius_zero, nnNorm_zero, ENNReal.coe_zero,
       iff_true]; exact fun k hk ↦ by simp [zero_pow (by omega : k ≠ 0)]
   · have : Nontrivial X := not_subsingleton_iff_nontrivial.mp hsub
     refine ⟨fun hT ↦ ?_, fun hsr k hk ↦ le_antisymm (norm_pow_le' T (by omega)) ?_⟩
@@ -854,8 +862,8 @@ theorem isNormaloid_iff_spectralRadius_eq_nnnorm (T : X →L[ℂ] X) :
       exact tendsto_nhds_unique (spectrum.pow_nnNorm_pow_one_div_tendsto_nhds_spectralRadius T)
         (tendsto_const_nhds.congr' (hconst.mono fun _ h ↦ h.symm))
     · have hle : (‖T‖₊ : ℝ≥0∞) ^ k ≤ (‖T ^ k‖₊ : ℝ≥0∞) := by
-        rw [← hsr]
-        exact (spectrum.spectralRadius_pow_le T k (by omega)).trans (spectralRadius_le_nnNorm _)
+        rw [← hsr, ← eNorm_eq_nnNorm]
+        exact (spectralRadius_pow_le T k (by omega)).trans (spectralRadius_le_eNorm ℂ (T ^ k))
       rw [← ENNReal.coe_pow, ENNReal.coe_le_coe] at hle; exact_mod_cast hle
 
 /-- On a complex Banach space, `T` is normaloid iff `(spectralRadius ℂ T).toReal = ‖T‖`. -/
@@ -863,7 +871,7 @@ theorem isNormaloid_iff_spectralRadius_toReal_eq_norm (T : X →L[ℂ] X) :
     T.IsNormaloid ↔ (spectralRadius ℂ T).toReal = ‖T‖ := by
   rw [isNormaloid_iff_spectralRadius_eq_nnnorm]
   have hfin : spectralRadius ℂ T ≠ ⊤ :=
-    ne_top_of_le_ne_top ENNReal.coe_ne_top (spectralRadius_le_nnNorm T)
+    ne_top_of_le_ne_top eNorm_ne_top (spectralRadius_le_eNorm ℂ T)
   exact ⟨fun h ↦ by rw [h, ENNReal.coe_toReal, coe_nnNorm], fun h ↦ by
     rw [← ENNReal.ofReal_toReal hfin, h, ← coe_nnNorm, ENNReal.ofReal_coe_nnreal]⟩
 
@@ -975,9 +983,9 @@ theorem _root_.IsCompactOperator.exists_unit_eigenvector_of_isNormaloid {H : Typ
     ∃ (μ : ℂ) (v : H), ‖μ‖ = ‖T‖ ∧ ‖v‖ = 1 ∧ T v = μ • v := by
   have : Nontrivial H := by
     by_contra h; rw [not_nontrivial_iff_subsingleton] at h; exact hT (Subsingleton.elim _ _)
-  obtain ⟨μ, hμ_spec, hμ_norm⟩ := spectrum.exists_nnNorm_eq_spectralRadius T
-  rw [(isNormaloid_iff_spectralRadius_eq_nnnorm T).mp hN, ENNReal.coe_inj] at hμ_norm
-  have hμ_eq : ‖μ‖ = ‖T‖ := congrArg NNReal.toReal hμ_norm
+  obtain ⟨μ, hμ_spec, hμ_norm⟩ := spectrum.exists_eNorm_eq_spectralRadius T
+  have hμ_eq : ‖μ‖ = ‖T‖ := by
+    rw [← toReal_eNorm, hμ_norm, (isNormaloid_iff_spectralRadius_toReal_eq_norm T).mp hN]
   have hμ_ne : μ ≠ 0 := norm_ne_zero_iff.mp (hμ_eq.symm ▸ norm_ne_zero_iff.mpr hT)
   obtain ⟨w, hw⟩ := ((hc.hasEigenvalue_iff_mem_spectrum hμ_ne).mpr hμ_spec).exists_hasEigenvector
   have hw_eq : T w = μ • w := Module.End.mem_eigenspace_iff.mp hw.1
@@ -1017,7 +1025,7 @@ theorem IsCompletelyNormaloid.isStarNormal_of_isCompactOperator {H : Type*}
         (T.adjoint * T - T * T.adjoint).isClosed_ker
     refine ⟨?_⟩
     rw [Commute, SemiconjBy, star_eq_adjoint, adjoint_restrict hM_red.mapsTo (fun _ hx ↦ hM_A hx)]
-    ext x; exact sub_eq_zero.mp (hle x.2)
+    ext x; exact sub_eq_zero.mp (hle x.property)
   have hMo_red := (Submodule.isReducing_orthogonal_iff M _).mpr hM_red
   have hMo_zero : T.restrict hM_red.orthogonal_mapsTo = 0 := by
     by_contra hne
@@ -1030,7 +1038,7 @@ theorem IsCompletelyNormaloid.isStarNormal_of_isCompactOperator {H : Type*}
     have hvE : (v : H) ∈ E μ := ⟨Module.End.mem_eigenspace_iff.mpr (congrArg Subtype.val hv_eq),
       Module.End.mem_eigenspace_iff.mpr (congrArg Subtype.val hv_adj)⟩
     have hv0 : (v : H) = 0 := inner_self_eq_zero (𝕜 := ℂ).mp
-      (v.2 (v : H) (Submodule.le_topologicalClosure _ (le_iSup E μ hvE)))
+      (v.property (v : H) (Submodule.le_topologicalClosure _ (le_iSup E μ hvE)))
     have : ‖v‖ = 0 := by rw [← Submodule.norm_coe, hv0, norm_zero]
     linarith
   exact (isStarNormal_iff_restrict_of_isReducing hM_red).mpr

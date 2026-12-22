@@ -17,6 +17,11 @@ This module provides the `Fin (k + 1 + n)` polynomial machinery, Rabinowitsch sa
 `e0SatIdeal`, `e₀`-shifted real weight vectors `e0ShiftWeight`, affine difference hyperplanes
 `diffHyperplane`, and finite list-based Buchberger Gröbner basis certificates (`IsZeroRemList`,
 `IsGBCert`) needed for the finite rational Gröbner-fan certificate in `InitialCert`.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,14 +186,14 @@ private lemma zDegFin_eq_one_decomposition {k n : ℕ} {α : Fin (k + 1 + n) →
     by_cases hlt : idx.val < k + 1
     · let j : Fin (k + 1) := ⟨idx.val, hlt⟩
       have hidx : idx = Fin.castAdd n j := Fin.ext rfl
-      rw [hidx, Finsupp.add_apply,
+      rw [hidx, add_apply,
         Finsupp.mapDomain_apply_of_injective (Fin.castAdd_injective (k + 1) n)]
       have hne : Fin.natAdd (k + 1) i₀ ≠ Fin.castAdd n j := fun h ↦ by
         have := congr_arg Fin.val h; simp at this; omega
       simp [hne]
     · let i' : Fin n := ⟨idx.val - (k + 1), by omega⟩
       have hidx : idx = Fin.natAdd (k + 1) i' := Fin.ext (by simp [i']; omega)
-      rw [hidx, Finsupp.add_apply]
+      rw [hidx, add_apply]
       have h0 : Finsupp.mapDomain (Fin.castAdd n)
           (Finsupp.equivFunOnFinite.symm fun j : Fin (k + 1) ↦ α (Fin.castAdd n j))
           (Fin.natAdd (k + 1) i') = 0 :=
@@ -197,9 +202,7 @@ private lemma zDegFin_eq_one_decomposition {k n : ℕ} {α : Fin (k + 1 + n) →
       rw [h0, zero_add, Finsupp.single_apply]
       by_cases heq : i' = i₀
       · rw [heq]; simp [hi₀_eq]
-      · have hne : Fin.natAdd (k + 1) i₀ ≠ Fin.natAdd (k + 1) i' :=
-          fun h ↦ heq (Fin.natAdd_inj _ |>.mp h).symm
-        simp [hne, hother i' heq]
+      · simp [heq, hother i' heq]
   · rintro i' ⟨hi', _⟩
     by_contra hne
     have := hother i' hne
@@ -261,9 +264,9 @@ theorem coeff_fromZLinearFin [CommSemiring R] {k n : ℕ}
   have hα₀_x :
       (Finsupp.equivFunOnFinite.symm fun j : Fin (k + 1) ↦ α₀ (Fin.castAdd n j)) = m := by
     ext j
-    have hne : Fin.natAdd (k + 1) i ≠ Fin.castAdd n j := fun h ↦ by
+    have hne : Fin.castAdd n j ≠ Fin.natAdd (k + 1) i := fun h ↦ by
       have := congr_arg Fin.val h; simp at this; omega
-    simp only [Finsupp.coe_equivFunOnFinite_symm, α₀, Finsupp.add_apply,
+    simp only [Finsupp.coe_equivFunOnFinite_symm, α₀, add_apply,
       Finsupp.mapDomain_apply_of_injective (Fin.castAdd_injective (k + 1) n),
       Finsupp.single_apply, hne, ↓reduceIte, add_zero]
   simp only [fromZLinearFin, MvPolynomial.coeff_sum]
@@ -288,7 +291,7 @@ theorem coeff_fromZLinearFin [CommSemiring R] {k n : ℕ}
               rwa [Finset.sum_pair hne'] at hle2
             omega
           exact hne (by rw [hrec, heq, hii'])
-        simp [hneq]
+        simp [hneq.symm]
       · simp
     · intro hnot; exact (hnot hmem).elim
   · rw [MvPolynomial.notMem_support_iff.mp hmem]
@@ -311,7 +314,7 @@ theorem coeff_fromZLinearFin [CommSemiring R] {k n : ℕ}
           omega
         have hα_eq : α = α₀ := by rw [hrec, heq, hii']
         exact hmem (hα_eq ▸ hα)
-      simp [hneq]
+      simp [hneq.symm]
     · simp
 
 theorem fromZLinearFin_toZLinearFin [CommSemiring R] {k n : ℕ}
@@ -501,7 +504,8 @@ noncomputable def e0SatIdeal {k n : ℕ} {R : Type*} [CommRing R]
     Ideal (MvPolynomial (Fin (k + 1 + n)) R) :=
   (Ideal.span (Set.range fun r : Fin G.length ↦
       MvPolynomial.rename Fin.succ (toZLinearFin (G.get r))) ⊔
-    Ideal.span {e0SatElimPoly k n}).comap (MvPolynomial.rename Fin.succ)
+    Ideal.span {e0SatElimPoly k n}).comap
+      (MvPolynomial.rename (R := R) (σ := Fin (k + 1 + n)) Fin.succ)
 
 theorem map_e0SatElimPoly {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (k n : ℕ) :
     MvPolynomial.map φ (e0SatElimPoly k n (R := R)) = e0SatElimPoly k n (R := S) := by
@@ -518,7 +522,8 @@ theorem e0SatIdeal_def {k n : ℕ} {R : Type*} [CommRing R]
     e0SatIdeal G =
       (Ideal.span (Set.range fun r : Fin G.length ↦
           MvPolynomial.rename Fin.succ (toZLinearFin (G.get r))) ⊔
-        Ideal.span {e0SatElimPoly k n}).comap (MvPolynomial.rename Fin.succ) := by
+        Ideal.span {e0SatElimPoly k n}).comap
+          (MvPolynomial.rename (R := R) (σ := Fin (k + 1 + n)) Fin.succ) := by
   rfl
 
 private def optionFinEquiv (m : ℕ) : Option (Fin m) ≃ Fin (m + 1) where
@@ -535,22 +540,22 @@ theorem mem_e0SatIdeal_iff {k n : ℕ} {R : Type*} [CommRing R]
         Ideal.span (Set.range fun r : Fin G.length ↦ toZLinearFin (G.get r)) := by
   let I₀ : Ideal (MvPolynomial (Fin (k + 1 + n)) R) :=
     Ideal.span (Set.range fun r : Fin G.length ↦ toZLinearFin (G.get r))
-  let e := MvPolynomial.renameEquiv R (optionFinEquiv (k + 1 + n))
-  have hcomp : e.toRingHom.comp (MvPolynomial.rename (R := R) some).toRingHom =
-      (MvPolynomial.rename (R := R) Fin.succ).toRingHom := by
-    apply MvPolynomial.ringHom_ext
-    · intro r; simp [e]
-    · intro j; simp [e, optionFinEquiv]
+  let eEq := MvPolynomial.renameEquiv R (optionFinEquiv (k + 1 + n))
+  let e : MvPolynomial (Option (Fin (k + 1 + n))) R →ₐ[R]
+      MvPolynomial (Fin (k + 1 + n + 1)) R := eEq.toAlgHom
+  have hcomp : e.comp (MvPolynomial.rename (R := R) some) =
+      MvPolynomial.rename (R := R) (σ := Fin (k + 1 + n)) Fin.succ := by
+    ext j; simp [e, eEq, optionFinEquiv]
   let J₀ : Ideal (MvPolynomial (Option (Fin (k + 1 + n))) R) :=
-    I₀.map (MvPolynomial.rename (R := R) some).toRingHom ⊔
+    I₀.map (MvPolynomial.rename (R := R) (σ := Fin (k + 1 + n)) some) ⊔
       Ideal.span {MvPolynomial.rename some (e0PolyProd k n) * MvPolynomial.X none - 1}
   let J₁ : Ideal (MvPolynomial (Fin (k + 1 + n + 1)) R) :=
     Ideal.span (Set.range fun r : Fin G.length ↦
       MvPolynomial.rename Fin.succ (toZLinearFin (G.get r))) ⊔
     Ideal.span {e0SatElimPoly k n}
-  have hmapI : J₀.map e.toRingHom = J₁ := by
+  have hmapI : J₀.map e = J₁ := by
     dsimp only [J₀, J₁]
-    rw [Ideal.map_sup, Ideal.map_map, hcomp, Ideal.map_span, Ideal.map_span]
+    rw [Ideal.map_sup, Ideal.map_mapₐ, hcomp, Ideal.map_span, Ideal.map_span]
     congr 1
     · congr 1
       ext x
@@ -559,19 +564,21 @@ theorem mem_e0SatIdeal_iff {k n : ℕ} {R : Type*} [CommRing R]
       ext x
       simp only [Set.mem_image, Set.mem_singleton_iff, exists_eq_left, e0SatElimPoly,
         map_sub, map_mul, map_one]
-      have h1 : e.toRingHom (MvPolynomial.rename (R := R) some (e0PolyProd k n)) =
+      have h1 : (RingHomClass.toRingHom e) (MvPolynomial.rename (R := R) some (e0PolyProd k n)) =
           MvPolynomial.rename Fin.succ (e0PolyProd k n) :=
-        RingHom.congr_fun hcomp (e0PolyProd k n)
-      have h2 : e.toRingHom (MvPolynomial.X none) = (MvPolynomial.X 0 : MvPolynomial _ R) := by
-        simp [e, optionFinEquiv]
+        AlgHom.congr_fun hcomp (e0PolyProd k n)
+      have h2 : (RingHomClass.toRingHom e) (MvPolynomial.X none) =
+          (MvPolynomial.X 0 : MvPolynomial _ R) := by
+        change e (MvPolynomial.X none) = _
+        simp [e, eEq, optionFinEquiv]
       rw [h1, h2]
       exact eq_comm
   rw [← Ideal.mem_comap_rename_some_map_rename_some_sup_span_iff (I := I₀)
     (f := e0PolyProd k n)]
-  change P ∈ J₁.comap (MvPolynomial.rename Fin.succ).toRingHom ↔
-    P ∈ J₀.comap (MvPolynomial.rename some).toRingHom
-  rw [← hmapI, ← hcomp, ← Ideal.comap_comap,
-    Ideal.comap_map_of_bijective e.toRingHom e.bijective]
+  change P ∈ J₁.comap (MvPolynomial.rename (R := R) (σ := Fin (k + 1 + n)) Fin.succ) ↔
+    P ∈ J₀.comap (MvPolynomial.rename (R := R) (σ := Fin (k + 1 + n)) some)
+  rw [← hmapI, ← hcomp, ← Ideal.comap_comapₐ,
+    Ideal.comap_map_of_bijective (RingHomClass.toRingHom e) eEq.bijective]
 
 theorem e0SatElimGens_span_eq {k n : ℕ} {R : Type*} [CommRing R] [DecidableEq R]
     (G : List (Fin n → MvPolynomial (Fin (k + 1)) R)) :
@@ -703,7 +710,7 @@ theorem zDegFin_pos_of_mem_e0SatIdeal {k n : ℕ} {R : Type*} [CommRing R] [IsDo
     intro h0
     have := congr_arg (fun q ↦ q.coeff α) h0
     rw [MvPolynomial.coeff_weightedHomogeneousComponent,
-      AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at this
+      AddMonoidAlgebra.coeff_zero, zero_apply] at this
     change (if zDegFin k n α = 0 then P.coeff α else 0) = 0 at this
     simp only [hz0, ↓reduceIte] at this
     exact MvPolynomial.mem_support_iff.mp hα this
@@ -927,10 +934,10 @@ theorem mem_e0SatIdeal_real_iff_laurent {k n : ℕ}
           ∑ m ∈ (h r).coeff.support, AddMonoidAlgebra.single m ((h r).coeff m) := by
         ext m
         rw [AddMonoidAlgebra.coeff_sum]
-        change (h r).coeff m = (Finsupp.applyAddHom m)
+        change (h r).coeff m = (FunLike.evalAddMonoidHom _ m)
           (∑ i ∈ (h r).coeff.support, (AddMonoidAlgebra.single i ((h r).coeff i)).coeff)
         rw [map_sum]
-        simp only [Finsupp.applyAddHom_apply]
+        simp only [FunLike.evalAddMonoidHom_apply]
         by_cases hm : m ∈ (h r).coeff.support
         · rw [Finset.sum_eq_single m]
           · simp [AddMonoidAlgebra.coeff_single]
@@ -947,7 +954,7 @@ theorem mem_e0SatIdeal_real_iff_laurent {k n : ℕ}
       refine congr_arg (fun d ↦ AddMonoidAlgebra.single d ((h r).coeff m)) ?_
       ext j
       have hge := hN_le r m hm j
-      simp only [natToIntExp_apply, Finsupp.coe_equivFunOnFinite_symm, Finsupp.add_apply, μ]
+      simp only [natToIntExp_apply, Finsupp.coe_equivFunOnFinite_symm, add_apply, μ]
       omega
     choose q hq using hq_ex
     have hpoly_eq : xprod ^ N • f = ∑ r : Fin G.length, q r • G.get r := by
@@ -1089,7 +1096,7 @@ theorem polyToLaurentTuple_fromZLinearFin_initialForm {k n : ℕ} (s : Fin n →
         have h0 : Finsupp.mapDomain (Fin.castAdd n) m (Fin.natAdd (k + 1) i') = 0 :=
           Finsupp.mapDomain_of_notMem_range m _ fun ⟨j, hj⟩ ↦ by
             have := congr_arg Fin.val hj; simp at this; omega
-        simp only [α, Finsupp.add_apply, h0, zero_add, Finsupp.single_apply,
+        simp only [α, add_apply, h0, zero_add, Finsupp.single_apply,
           Fin.natAdd_inj, eq_comm]
       have hαz : zDegFin k n α = 1 := by
         rw [zDegFin_eq_sum]
@@ -1191,7 +1198,7 @@ theorem isRemainder_zero_of_isZeroRemList {m : ℕ} {m_ord : MonomialOrder (Fin 
   obtain ⟨_, hsum, hdeg⟩ := h
   rw [MonomialOrder.isRemainder_iff]
   refine ⟨⟨Finsupp.equivFunOnFinite.symm fun b : (B.toFinset : Set _) ↦
-      ∑ j ∈ Finset.univ.filter (fun j : Fin B.length ↦ B.get j = b.1),
+      ∑ j ∈ Finset.univ.filter (fun j : Fin B.length ↦ B.get j = b.val),
         q.getD j.val 0, ?_, ?_⟩,
     fun c hc ↦ by simp at hc⟩
   · rw [add_zero, Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp)]
@@ -1208,24 +1215,24 @@ theorem isRemainder_zero_of_isZeroRemList {m : ℕ} {m_ord : MonomialOrder (Fin 
     exact (Finset.sum_coe_sort B.toFinset _).symm
   · intro b
     simp only [Finsupp.coe_equivFunOnFinite_symm]
-    set g_b := ∑ j ∈ Finset.univ.filter (fun j : Fin B.length ↦ B.get j = b.1), q.getD j.val 0
-    by_cases hb0 : b.1 = 0
+    set g_b := ∑ j ∈ Finset.univ.filter (fun j : Fin B.length ↦ B.get j = b.val), q.getD j.val 0
+    by_cases hb0 : b.val = 0
     · simp [hb0]
     · by_cases hgb0 : g_b = 0
       · simp [hgb0]
       · have hmem_supp : m_ord.degree g_b ∈ g_b.support := m_ord.degree_mem_support hgb0
         rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_sum] at hmem_supp
         obtain ⟨j, hj_filt, hne_q⟩ := Finset.exists_ne_zero_of_sum_ne_zero hmem_supp
-        have hBj : B.get j = b.1 := (Finset.mem_filter.mp hj_filt).2
-        have hα : m_ord.degree b.1 ∈ (B.get j).support := by
+        have hBj : B.get j = b.val := (Finset.mem_filter.mp hj_filt).2
+        have hα : m_ord.degree b.val ∈ (B.get j).support := by
           rw [hBj]; exact m_ord.degree_mem_support hb0
         have hβ : m_ord.degree g_b ∈ (q.getD j.val 0).support :=
           MvPolynomial.mem_support_iff.mpr hne_q
-        obtain ⟨hf0, hle⟩ := hdeg j (m_ord.degree b.1) hα (m_ord.degree g_b) hβ
-        rw [(m_ord.withBotDegree_eq_coe_degree_iff b.1).mpr hb0,
+        obtain ⟨hf0, hle⟩ := hdeg j (m_ord.degree b.val) hα (m_ord.degree g_b) hβ
+        rw [(m_ord.withBotDegree_eq_coe_degree_iff b.val).mpr hb0,
           (m_ord.withBotDegree_eq_coe_degree_iff g_b).mpr hgb0,
           (m_ord.withBotDegree_eq_coe_degree_iff f).mpr hf0]
-        change m_ord.toWithBotSyn (WithBot.some (m_ord.degree b.1)) +
+        change m_ord.toWithBotSyn (WithBot.some (m_ord.degree b.val)) +
             m_ord.toWithBotSyn (WithBot.some (m_ord.degree g_b)) ≤
             m_ord.toWithBotSyn (WithBot.some (m_ord.degree f))
         exact WithBot.coe_le_coe.mpr (by simpa [map_add] using hle)
@@ -1238,8 +1245,8 @@ theorem exists_isZeroRemList_of_isRemainder_zero {m : ℕ} {m_ord : MonomialOrde
   obtain ⟨g, hfg, hdeg⟩ := h.exists_linearCombination
   -- Pick one canonical index in `B` for each `b ∈ B.toFinset`.
   have hidx_ex : ∀ b : (B.toFinset : Set (MvPolynomial (Fin m) ℚ)),
-      ∃ j : Fin B.length, B.get j = b.1 := fun b ↦
-    List.mem_iff_get.mp (List.mem_toFinset.mp b.2)
+      ∃ j : Fin B.length, B.get j = b.val := fun b ↦
+    List.mem_iff_get.mp (List.mem_toFinset.mp b.property)
   choose idx hidx using hidx_ex
   let qFun : Fin B.length → MvPolynomial (Fin m) ℚ := fun j ↦
     if h : j = idx ⟨B.get j, List.mem_toFinset.mpr (List.get_mem _ _)⟩ then
@@ -1260,14 +1267,14 @@ theorem exists_isZeroRemList_of_isRemainder_zero {m : ℕ} {m_ord : MonomialOrde
     refine Finset.sum_congr rfl fun b' _ ↦ ?_
     symm
     rw [Finset.sum_eq_single (idx b')]
-    · have hget : B.get (idx b') = b'.1 := hidx b'
+    · have hget : B.get (idx b') = b'.val := hidx b'
       have hsub : (⟨B.get (idx b'), List.mem_toFinset.mpr (List.get_mem _ _)⟩ :
           (B.toFinset : Set _)) = b' := Subtype.ext hget
       dsimp only [qFun]
       rw [hsub, hget]
       simp
     · intro j hj hne
-      have hget : B.get j = b'.1 := (Finset.mem_filter.mp hj).2
+      have hget : B.get j = b'.val := (Finset.mem_filter.mp hj).2
       have hsub : (⟨B.get j, List.mem_toFinset.mpr (List.get_mem _ _)⟩ :
           (B.toFinset : Set _)) = b' := Subtype.ext hget
       dsimp only [qFun]

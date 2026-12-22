@@ -57,6 +57,8 @@ proved under standard Lean axioms.
   2010, `doi:10.1515/form.2011.080`.
 * A. V. Stepanov, *Structure of Chevalley groups over rings via universal localization*, J. Algebra
   2015, `doi:10.1016/j.jalgebra.2015.11.031`.
+* Masood Aryapoor, *Noncommutative Henselizations*, arXiv:2101.08098 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -72,9 +74,9 @@ namespace PaperLib.Ring
 inductive InvertingRel (A : Type u) [Ring A] (S : Set A) :
     FreeExtension A S → FreeExtension A S → Prop
   /-- Right-inverse relation `ofRing s * ofVar s = 1` for `s ∈ S`. -/
-  | mul_inv (s : S) : InvertingRel A S (FreeExtension.ofRing s.1 * FreeExtension.ofVar s) 1
+  | mul_inv (s : S) : InvertingRel A S (FreeExtension.ofRing s.val * FreeExtension.ofVar s) 1
   /-- Left-inverse relation `ofVar s * ofRing s = 1` for `s ∈ S`. -/
-  | inv_mul (s : S) : InvertingRel A S (FreeExtension.ofVar s * FreeExtension.ofRing s.1) 1
+  | inv_mul (s : S) : InvertingRel A S (FreeExtension.ofVar s * FreeExtension.ofRing s.val) 1
 
 /-- Cohn's universal $S$-inverting ring `A_S`, freely adjoining two-sided inverses for all elements
 of `S : Set A` to a (not necessarily commutative) unital ring `A`. -/
@@ -115,18 +117,18 @@ theorem inv_def {S : Set A} (s : S) :
 
 @[simp, grind =]
 theorem of_mul_inv {S : Set A} (s : S) :
-    of S s.1 * inv s = 1 := by
+    of S s.val * inv s = 1 := by
   calc
-    of S s.1 * inv s = mkHom S (FreeExtension.ofRing s.1 * FreeExtension.ofVar s) :=
+    of S s.val * inv s = mkHom S (FreeExtension.ofRing s.val * FreeExtension.ofVar s) :=
       (map_mul (mkHom S) _ _).symm
     _ = mkHom S 1 := RingQuot.mkRingHom_rel (InvertingRel.mul_inv s)
     _ = 1 := map_one (mkHom S)
 
 @[simp, grind =]
 theorem inv_mul_of {S : Set A} (s : S) :
-    inv s * of S s.1 = 1 := by
+    inv s * of S s.val = 1 := by
   calc
-    inv s * of S s.1 = mkHom S (FreeExtension.ofVar s * FreeExtension.ofRing s.1) :=
+    inv s * of S s.val = mkHom S (FreeExtension.ofVar s * FreeExtension.ofRing s.val) :=
       (map_mul (mkHom S) _ _).symm
     _ = mkHom S 1 := RingQuot.mkRingHom_rel (InvertingRel.inv_mul s)
     _ = 1 := map_one (mkHom S)
@@ -200,7 +202,7 @@ theorem induction_on {S : Set A} {motive : Inverting A S → Prop} (z : Invertin
         _ = (RingHom.id (Inverting A S)) (mkHom S (FreeExtension.ofVar a)) := by
               rw [RingHom.id_apply, ← inv_def]
   have hz : R₀.subtype (g z) = z := DFunLike.congr_fun hg z
-  exact hz ▸ (g z).2
+  exact hz ▸ (g z).property
 
 end Basic
 
@@ -220,14 +222,14 @@ theorem hom_ext {S : Set A} {g₁ g₂ : Inverting A S →+* B}
   ext a
   · exact DFunLike.congr_fun h a
   · change g₁ (inv a) = g₂ (inv a)
-    have ha : g₁ (of S a.1) = g₂ (of S a.1) := DFunLike.congr_fun h a.1
-    have h₁ : g₁ (inv a) * g₁ (of S a.1) = 1 := by
+    have ha : g₁ (of S a.val) = g₂ (of S a.val) := DFunLike.congr_fun h a.val
+    have h₁ : g₁ (inv a) * g₁ (of S a.val) = 1 := by
       rw [← map_mul, inv_mul_of, map_one]
-    have h₂ : g₂ (of S a.1) * g₂ (inv a) = 1 := by
+    have h₂ : g₂ (of S a.val) * g₂ (inv a) = 1 := by
       rw [← map_mul, of_mul_inv, map_one]
     calc
-      g₁ (inv a) = g₁ (inv a) * (g₂ (of S a.1) * g₂ (inv a)) := by rw [h₂, mul_one]
-      _ = (g₁ (inv a) * g₁ (of S a.1)) * g₂ (inv a) := by rw [← ha, mul_assoc]
+      g₁ (inv a) = g₁ (inv a) * (g₂ (of S a.val) * g₂ (inv a)) := by rw [h₂, mul_one]
+      _ = (g₁ (inv a) * g₁ (of S a.val)) * g₂ (inv a) := by rw [← ha, mul_assoc]
       _ = g₂ (inv a) := by rw [h₁, one_mul]
 
 /-- Universal property of `Inverting A S`: any ring homomorphism `f : A →+* B` mapping every element
@@ -235,13 +237,13 @@ of `S` to a unit in `B` factors through a ring homomorphism `Inverting A S →+*
 def lift {S : Set A} (f : A →+* B) (hf : ∀ s ∈ S, IsUnit (f s)) :
     Inverting A S →+* B :=
   RingQuot.lift
-    ⟨FreeExtension.lift f (fun s ↦ ↑(hf s.1 s.2).unit⁻¹), by
+    ⟨FreeExtension.lift f (fun s ↦ ↑(hf s.val s.property).unit⁻¹), by
       rintro _ _ (⟨s⟩ | ⟨s⟩) <;> simp⟩
 
 theorem lift_def {S : Set A} (f : A →+* B) (hf : ∀ s ∈ S, IsUnit (f s)) :
     lift f hf =
       RingQuot.lift
-        ⟨FreeExtension.lift f (fun s ↦ ↑(hf s.1 s.2).unit⁻¹), by
+        ⟨FreeExtension.lift f (fun s ↦ ↑(hf s.val s.property).unit⁻¹), by
           rintro _ _ (⟨s⟩ | ⟨s⟩) <;> simp⟩ := by
   rfl
 
@@ -252,7 +254,7 @@ theorem lift_of {S : Set A} (f : A →+* B) (hf : ∀ s ∈ S, IsUnit (f s)) (a 
 
 @[simp, grind =]
 theorem lift_inv {S : Set A} (f : A →+* B) (hf : ∀ s ∈ S, IsUnit (f s)) (s : S) :
-    lift f hf (inv s) = ↑(hf s.1 s.2).unit⁻¹ :=
+    lift f hf (inv s) = ↑(hf s.val s.property).unit⁻¹ :=
   (RingQuot.lift_mkRingHom_apply _ _ _).trans (by simp)
 
 @[simp]
@@ -291,14 +293,14 @@ theorem comp_lift {C : Type w} [Ring C] {S : Set A} (g : B →+* C)
 `{f : A →+* B // ∀ s ∈ S, IsUnit (f s)}` and ring homomorphisms `Inverting A S →+* B`. -/
 noncomputable def liftEquiv (S : Set A) :
     {f : A →+* B // ∀ s ∈ S, IsUnit (f s)} ≃ (Inverting A S →+* B) where
-  toFun f := lift f.1 f.2
+  toFun f := lift f.val f.property
   invFun g := ⟨g.comp (of S), fun _ hs ↦ (isUnit_of hs).map g⟩
   left_inv f := by ext a; simp
   right_inv g := by ext a; simp
 
 @[simp]
 theorem liftEquiv_apply {S : Set A} (f : {f : A →+* B // ∀ s ∈ S, IsUnit (f s)}) :
-    liftEquiv S f = lift f.1 f.2 := by
+    liftEquiv S f = lift f.val f.property := by
   rfl
 
 @[simp]
@@ -457,13 +459,13 @@ private lemma commute_of_of (S : Set R) (a b : R) :
 
 private lemma commute_inv_of (S : Set R) (s : S) (a : R) :
     Commute (inv s) (of S a) := by
-  rw [← val_inv_unitOfMem s.2]
-  exact (commute_of_of S s.1 a).units_inv_left
+  rw [← val_inv_unitOfMem s.property]
+  exact (commute_of_of S s.val a).units_inv_left
 
 private lemma commute_inv_inv (S : Set R) (s t : S) :
     Commute (inv s) (inv t) := by
-  rw [← val_inv_unitOfMem s.2]
-  exact (commute_inv_of S t s.1).symm.units_inv_left
+  rw [← val_inv_unitOfMem s.property]
+  exact (commute_inv_of S t s.val).symm.units_inv_left
 
 private lemma commute_of_left (S : Set R) (a : R) (y : Inverting R S) :
     Commute (of S a) y := by
@@ -508,7 +510,7 @@ noncomputable def ringEquivLocalization (M : Submonoid R) :
   RingEquiv.ofRingHom
     (lift (algebraMap R (Localization M))
       (fun s hs ↦ IsLocalization.map_units (Localization M) ⟨s, hs⟩))
-    (IsLocalization.lift (M := M) (g := of (M : Set R)) (fun y ↦ isUnit_of y.2))
+    (IsLocalization.lift (M := M) (g := of (M : Set R)) (fun y ↦ isUnit_of y.property))
     (by
       apply IsLocalization.ringHom_ext M
       ext r
@@ -522,7 +524,7 @@ theorem ringEquivLocalization_def (M : Submonoid R) :
       RingEquiv.ofRingHom
         (lift (algebraMap R (Localization M))
           (fun s hs ↦ IsLocalization.map_units (Localization M) ⟨s, hs⟩))
-        (IsLocalization.lift (M := M) (g := of (M : Set R)) (fun y ↦ isUnit_of y.2))
+        (IsLocalization.lift (M := M) (g := of (M : Set R)) (fun y ↦ isUnit_of y.property))
         (by
           apply IsLocalization.ringHom_ext M
           ext r

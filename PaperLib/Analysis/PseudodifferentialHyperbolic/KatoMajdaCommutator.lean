@@ -129,6 +129,7 @@ private lemma exists_norm_toLp_kmMollBessel_kmLPBlock_sq_le (s : ℝ) :
   have hint_lhs : Integrable (fun ξ : E ↦
       (1 + ‖ξ‖ ^ 2) ^ s * ‖(𝓕 (lpBlock (kmBump E) k g) : 𝓢(E, ℂ)) ξ‖ ^ 2) volume := by
     have hmem := SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s (lpBlock (kmBump E) k g) 2
+      two_ne_zero
     refine (hmem.integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top).congr
       (.of_forall fun ξ ↦ ?_)
     simp only [ENNReal.toReal_ofNat, Real.rpow_two, smul_eq_mul, norm_mul, mul_pow,
@@ -138,8 +139,8 @@ private lemma exists_norm_toLp_kmMollBessel_kmLPBlock_sq_le (s : ℝ) :
   have hint_rhs : Integrable (fun ξ : E ↦
       (c ^ 2 * ((2 : ℝ) ^ k) ^ (2 * s)) *
         ‖(𝓕 (lpBlock (kmBump E) k g) : 𝓢(E, ℂ)) ξ‖ ^ 2) volume :=
-    ((𝓕 (lpBlock (kmBump E) k g) : 𝓢(E, ℂ)).memLp 2 volume).integrable_norm_rpow two_ne_zero
-      ENNReal.ofNat_ne_top |>.congr (.of_forall fun ξ ↦ by simp) |>.const_mul _
+    ((𝓕 (lpBlock (kmBump E) k g) : 𝓢(E, ℂ)).memLp 2 two_ne_zero volume).integrable_norm_rpow
+      two_ne_zero ENNReal.ofNat_ne_top |>.congr (.of_forall fun ξ ↦ by simp) |>.const_mul _
   refine integral_mono hint_lhs hint_rhs fun ξ ↦ ?_
   change (1 + ‖ξ‖ ^ 2) ^ s * ‖(𝓕 (lpBlock (kmBump E) k g) : 𝓢(E, ℂ)) ξ‖ ^ 2 ≤
     c ^ 2 * ((2 : ℝ) ^ k) ^ (2 * s) * ‖(𝓕 (lpBlock (kmBump E) k g) : 𝓢(E, ℂ)) ξ‖ ^ 2
@@ -346,7 +347,7 @@ private lemma exists_norm_toLp_comm_bonyPara_le (s : ℝ) :
           ENNReal.ofReal (‖Gk.toLp 2 (volume : Measure E)‖ ^ 2) := by
         rw [norm_toLp_schwartz_sq_eq_integral]
         have hGk_sq : Integrable (fun y : E ↦ ‖Gk y‖ ^ 2) volume :=
-          (Gk.memLp 2 volume).integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top
+          (Gk.memLp 2 two_ne_zero volume).integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top
             |>.congr (.of_forall fun y ↦ by simp)
         rw [ofReal_integral_eq_lintegral_ofReal hGk_sq (.of_forall fun _ ↦ sq_nonneg _)]
         refine lintegral_congr fun y ↦ ?_
@@ -355,7 +356,7 @@ private lemma exists_norm_toLp_comm_bonyPara_le (s : ℝ) :
           = ∫⁻ x : E, (ENNReal.ofReal ‖w k x‖) ^ 2 ∂volume :=
             lintegral_congr fun x ↦ by simp only [sq, ENNReal.ofReal_mul (norm_nonneg _)]
         _ ≤ ∫⁻ x : E, (ENNReal.ofReal (C_g * Mg) * (φ ⋆ₗ[volume] ψ) x) ^ 2 ∂volume :=
-            lintegral_mono fun x ↦ pow_le_pow_left' (hpt x) 2
+            lintegral_mono fun x ↦ pow_le_pow_left (hpt x) 2
         _ = ENNReal.ofReal (C_g * Mg) ^ 2 * ∫⁻ x : E, (φ ⋆ₗ[volume] ψ) x ^ 2 ∂volume := by
             simp_rw [mul_pow]
             exact lintegral_const_mul _ (by fun_prop)
@@ -367,7 +368,7 @@ private lemma exists_norm_toLp_comm_bonyPara_le (s : ℝ) :
                 ENNReal.ofReal (‖Gk.toLp 2 (volume : Measure E)‖ ^ 2)) := by
             rw [hψ_int]
             exact mul_le_mul_of_nonneg_left
-              (mul_le_mul_of_nonneg_right (pow_le_pow_left' hφ_int 2) zero_le) zero_le
+              (mul_le_mul_of_nonneg_right (pow_le_pow_left hφ_int 2) zero_le) zero_le
         _ = ENNReal.ofReal ((C_g * Mg * C_m) ^ 2 * ((2 : ℝ) ^ k) ^ (2 * (s - 1)) *
               ‖Gk.toLp 2 (volume : Measure E)‖ ^ 2) := by
             rw [← ENNReal.ofReal_pow (mul_nonneg hCg0 hMg),
@@ -379,7 +380,7 @@ private lemma exists_norm_toLp_comm_bonyPara_le (s : ℝ) :
             have he : (s - 1) * 2 = 2 * (s - 1) := by ring
             rw [he]; ring
     have hw_sq : Integrable (fun x : E ↦ ‖w k x‖ ^ 2) volume :=
-      ((w k).memLp 2 volume).integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top
+      ((w k).memLp 2 two_ne_zero volume).integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top
         |>.congr (.of_forall fun x ↦ by simp)
     rw [← ofReal_integral_eq_lintegral_ofReal hw_sq (.of_forall fun _ ↦ sq_nonneg _),
       ← norm_toLp_schwartz_sq_eq_integral] at hlint
@@ -688,7 +689,7 @@ private lemma exists_norm_toLp_bonyRem_moll_le {s : ℝ} (hs : 1 < s) :
               rw [hSa2, hSb2]
       have hint_a (j : ℕ) : Integrable (fun x : E ↦ (((2 : ℝ) ^ j) ^ s * a x j) ^ 2) volume := by
         have h : Integrable (fun x : E ↦ ‖lpBlock (kmBump E) j f x‖ ^ 2) volume :=
-          ((lpBlock (kmBump E) j f).memLp 2 volume).integrable_norm_rpow two_ne_zero
+          ((lpBlock (kmBump E) j f).memLp 2 two_ne_zero volume).integrable_norm_rpow two_ne_zero
             ENNReal.ofNat_ne_top |>.congr (.of_forall fun x ↦ by simp)
         simpa [mul_pow, a] using h.const_mul ((((2 : ℝ) ^ j) ^ s) ^ 2)
       have hint_b_pt (j : ℕ) (x : E) :
@@ -716,10 +717,10 @@ private lemma exists_norm_toLp_bonyRem_moll_le {s : ℝ} (hs : 1 < s) :
             ∑ k ∈ S j, ‖mollBessel (kmBump E) s ε (lpBlock (kmBump E) k g) x‖ ^ 2) volume := by
         refine (integrable_finsetSum (S j) fun k _ ↦ ?_).const_mul _
         exact ((mollBessel (kmBump E) s ε
-            (lpBlock (kmBump E) k g)).memLp 2 volume).integrable_norm_rpow
+            (lpBlock (kmBump E) k g)).memLp 2 two_ne_zero volume).integrable_norm_rpow
           two_ne_zero ENNReal.ofNat_ne_top |>.congr (.of_forall fun x ↦ by simp)
       have hint_lhs : Integrable (fun x : E ↦ ‖(∑ j ∈ Finset.Ico 1 N', r j) x‖ ^ 2) volume :=
-        ((∑ j ∈ Finset.Ico 1 N', r j).memLp 2 volume).integrable_norm_rpow two_ne_zero
+        ((∑ j ∈ Finset.Ico 1 N', r j).memLp 2 two_ne_zero volume).integrable_norm_rpow two_ne_zero
           ENNReal.ofNat_ne_top |>.congr (.of_forall fun x ↦ by simp)
       have hint_rhs : Integrable (fun x : E ↦ 2 * K_dy ^ 2 *
           (A₀ ^ 2 * (∑ j ∈ Finset.Ico 1 N',
@@ -752,7 +753,7 @@ private lemma exists_norm_toLp_bonyRem_moll_le {s : ℝ} (hs : 1 < s) :
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           rw [integral_const_mul, integral_finsetSum _ fun k _ ↦
             ((mollBessel (kmBump E) s ε
-                (lpBlock (kmBump E) k g)).memLp 2 volume).integrable_norm_rpow
+                (lpBlock (kmBump E) k g)).memLp 2 two_ne_zero volume).integrable_norm_rpow
               two_ne_zero ENNReal.ofNat_ne_top |>.congr (.of_forall fun x ↦ by simp)]
           congr 1
           exact Finset.sum_congr rfl fun k _ ↦ (norm_toLp_schwartz_sq_eq_integral _).symm
@@ -1023,9 +1024,9 @@ private lemma c0MulLp_toBessel_kmMollBessel_eq {s : ℝ} (hs : Module.finrank �
   filter_upwards [coeFn_c0MulLp
       (toZeroAtInftyCLM hs (SchwartzMap.toBesselPotentialSpaceCLM s 2 f))
       ((mollBessel (kmBump E) s ε g).toLp 2 (volume : Measure E)),
-    (mollBessel (kmBump E) s ε g).coeFn_toLp 2 volume,
+    (mollBessel (kmBump E) s ε g).coeFn_toLp two_ne_zero volume,
     (SchwartzMap.pairing (ContinuousLinearMap.mul ℂ ℂ) f
-      (mollBessel (kmBump E) s ε g)).coeFn_toLp 2 volume] with x hx1 hx2 hx3
+      (mollBessel (kmBump E) s ε g)).coeFn_toLp two_ne_zero volume] with x hx1 hx2 hx3
   rw [hx1, hx2, hx3, toZeroAtInftyCLM_toBesselPotentialSpaceCLM_apply hs f x,
     SchwartzMap.pairing_apply_apply, ContinuousLinearMap.mul_apply']
 

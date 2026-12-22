@@ -61,6 +61,11 @@ measures and bounded random time changes (Draief–Massoulié 2009, Proposition 
   `measureReal_exists_abs_sub_gt_le_two_mul_exp_bennettRate`,
   `measureReal_exists_abs_sub_timeChange_gt_le`
 - `ProbabilityTheory.exists_nontrivial_poissonLaw_maximal_bennett`
+
+## References
+
+* Weina Wang, Qiaomin Xie, Mor Harchol-Balter, *Zero Queueing for Multi-Server Jobs*,
+  arXiv:2011.10521 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,20 +279,8 @@ theorem measureReal_partialSups_ge_le_of_mul_step {Ω : Type*} {m0 : MeasurableS
       rw [hEq]
       have hcond := condExp_of_stronglyMeasurable (ℱ.le k) (hY_adap k) (hY_int k)
       exact (EventuallyEq.of_eq hcond).le
-  have hY_cond : ∀ i j, i ≤ j → μ[Y j | ℱ i] ≤ᵐ[μ] Y i := by
-    intro i j hij
-    induction j, hij using Nat.le_induction with
-    | base =>
-      exact (EventuallyEq.of_eq (condExp_of_stronglyMeasurable (ℱ.le i)
-        (hY_adap i) (hY_int i))).le
-    | succ j hij ih =>
-      have htower := condExp_condExp_of_le (m₀ := m0) (μ := μ) (ℱ.mono hij) (ℱ.le j)
-        (f := Y (j + 1))
-      have hmono := condExp_mono (m := ℱ i) (m₀ := m0)
-        (integrable_condExp (m := ℱ j) (m₀ := m0) (μ := μ) (f := Y (j + 1)))
-        (hY_int j) (hY_step j)
-      exact ((htower.symm.le).trans hmono).trans ih
-  have hY_sup : Supermartingale Y ℱ μ := ⟨hY_adap, hY_cond, hY_int⟩
+  have hY_sup : Supermartingale Y ℱ μ :=
+    MeasureTheory.supermartingale_nat hY_adap hY_int hY_step
   have hY_nonneg : ∀ n, 0 ≤ᵐ[μ] Y n := fun n ↦ ae_of_all μ fun ω ↦
     mul_nonneg (zpow_nonneg hcStep_pos.le _) (hZ_nonneg (min n N) ω)
   let l : ℝ := c * cStep ^ (-(N : ℤ))
@@ -737,7 +730,7 @@ private lemma partialSups_dyadic_le_of_supermartingale {Ω : Type*} {mΩ : Measu
   let Y : ℕ → Ω → ℝ := fun k ω ↦ X (dyadicGrid T m k) ω
   have hY : Supermartingale Y 𝒢 P :=
     ⟨fun k ↦ hX.stronglyAdapted (dyadicGrid T m k),
-      fun _ _ hij ↦ hX.condExp_ae_le (dyadicGrid_mono T m hij),
+      fun hij ↦ hX.condExp_ae_le (dyadicGrid_mono T m hij),
       fun k ↦ hX.integrable (dyadicGrid T m k)⟩
   have hY_nonneg : ∀ k, 0 ≤ᵐ[P] Y k := fun k ↦ ae_of_all P fun ω ↦ hX_nonneg _ ω
   have hville := hY.measureReal_partialSups_ge_le hY_nonneg (2 ^ m) hc

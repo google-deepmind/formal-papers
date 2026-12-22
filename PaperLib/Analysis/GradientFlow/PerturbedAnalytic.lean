@@ -28,7 +28,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Topology.UniformSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Topology.Order.MonotoneConvergence
+import TauCeti.Topology.Order.Monotone.Convergence
+import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
 # Asymptotic Convergence of Exponentially Perturbed Real-Analytic Gradient Systems
@@ -54,6 +55,11 @@ algebraically decaying forcing `O(1 / (t + 1))` can fail to converge.
 - `ODE.exists_tendsto_perturbed_gradient_quadratic_witness`: active witness on `ℝ`.
 - `ODE.not_exists_tendsto_perturbed_gradient_slow_forcing`: slow-forcing sharpness counterexample
   on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Seung-Yeal Ha, Hansol Park, Seoyeon Yang, *Relaxation dynamics of SIR-flocks with random
+  epidemic states*, arXiv:2110.15539 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +154,7 @@ theorem exists_tendsto_of_perturbed_gradient_analytic {E : Type*} [NormedAddComm
         (1 / 2 : ℝ) * ‖∇ V (x t)‖ ^ 2 + (1 / 2 : ℝ) * (C * Real.exp (-lam * t)) ^ 2 := by
       nlinarith [sq_nonneg (‖∇ V (x t)‖ - C * Real.exp (-lam * t))]
     have hexp_sq : (C * Real.exp (-lam * t)) ^ 2 = C ^ 2 * Real.exp (-2 * lam * t) := by
-      rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+      rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
     have hexp_pos : 0 ≤ C ^ 2 * Real.exp (-2 * lam * t) := by positivity
     linarith
   have hE_aux_anti : AntitoneOn E_aux (Ici 0) := by
@@ -292,7 +298,7 @@ theorem exists_tendsto_of_perturbed_gradient_analytic {E : Type*} [NormedAddComm
     have hyoung : ‖∇ V (x t)‖ * (C * Real.exp (-lam * t)) ≤
         (1 / 2 : ℝ) * ‖∇ V (x t)‖ ^ 2 + (C ^ 2 / 2) * Real.exp (-2 * lam * t) := by
       have hexp_sq : (C * Real.exp (-lam * t)) ^ 2 = C ^ 2 * Real.exp (-2 * lam * t) := by
-        rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+        rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
       nlinarith [sq_nonneg (‖∇ V (x t)‖ - C * Real.exp (-lam * t)), hexp_sq]
     have hexp_le : Real.exp (-2 * lam * t) ≤ Real.exp (-ν * t) :=
       Real.exp_le_exp.2 (by nlinarith [hν_lt_2lam, ht])

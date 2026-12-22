@@ -96,6 +96,12 @@ budget allocation over arbitrary finite index sets `ι`:
   `PaperLib.Optimization.sum_mul_le_greedyFractionalKnapsack`,
   `PaperLib.Optimization.sum_mul_greedyBudgetAlloc_eq_neg_boxMinCost`,
   `PaperLib.Optimization.sum_mul_greedyFractionalKnapsack_unit_eq_neg_boxMinCost`.
+
+## References
+
+* Sergio Salazar, Abraham Duarte, Mauricio G. C. Resende, J. Manuel Colmenar, *Metaheuristic
+  algorithms for the induced P-median problem with upgrades*, arXiv:2602.16170 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

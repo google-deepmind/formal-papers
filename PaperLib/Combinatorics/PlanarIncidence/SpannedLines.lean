@@ -25,11 +25,12 @@ non-collinear bounds, ordered-pair decomposition, collinear collapse, and planar
   `AffineSubspace.IsAffineLine.eq_of_mem`, `AffineSubspace.isAffineLine_innerEqLine`).
 - **Spanned lines**: `AffineSubspace.spannedLines` and its membership and cardinality
   characterizations (`AffineSubspace.mem_spannedLines_iff`,
+  `AffineSubspace.two_le_pointLineIncidences_of_mem_spannedLines`,
   `AffineSubspace.mem_spannedLines_iff_ncard`, `AffineSubspace.mem_spannedLines_iff_card_filter`).
 - **Incident spanned lines, degrees, and maximum incident-line number**:
-  `AffineSubspace.incidentSpannedLines`, `AffineSubspace.incidentLineCount`,
-  `AffineSubspace.maxIncidentLines`, double-counting identities with
-  `AffineSubspace.pointLineIncidences`, and external-point fan bounds
+  `AffineSubspace.incidentSpannedLines`, `AffineSubspace.incidentSpannedLines_insert_self`,
+  `AffineSubspace.incidentLineCount`, `AffineSubspace.maxIncidentLines`, double-counting
+  identities with `AffineSubspace.pointLineIncidences`, and external-point fan bounds
   (`AffineSubspace.injOn_affineSpan_pair_of_notMem_of_collinear`,
   `AffineSubspace.IsAffineLine.ncard_inter_le_incidentLineCount`).
 - **Ordinary lines and ordinary points**: `AffineSubspace.IsOrdinaryLine`,
@@ -42,17 +43,22 @@ non-collinear bounds, ordered-pair decomposition, collinear collapse, and planar
   `AffineSubspace.maxIncidentLines_map_affineEquiv`,
   `AffineSubspace.isOrdinaryLine_map_affineEquiv_iff`,
   `AffineSubspace.isOrdinaryPoint_map_affineEquiv_iff`.
-- **Non-collinear bounds, ordered-pair decomposition, collinear collapse, and planar witnesses**:
+- **Non-collinear bounds, ordered-pair decomposition, collinear collapse, and rich-line bound**:
   `AffineSubspace.three_le_card_of_not_collinear`, `AffineSubspace.nonempty_of_not_collinear`,
   `AffineSubspace.two_le_incidentLineCount_of_not_collinear`,
   `AffineSubspace.card_mul_card_sub_one_eq_sum_spannedLines`,
   `AffineSubspace.spannedLines_eq_singleton_of_subset_isAffineLine`,
   `AffineSubspace.maxIncidentLines_eq_one_of_subset_isAffineLine`,
-  `AffineSubspace.exists_planar_triangle_ordinary_witness`,
+  `AffineSubspace.card_le_szemerediTrotter_of_forall_le`,
   `AffineSubspace.exists_planar_collinear_triple_not_ordinaryPoint`.
+
+## References
+
+* Jan Florek, *On Dirac and Motzkin problem in discrete geometry*, arXiv:2501.18406 (2025)
+  (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 namespace AffineSubspace
 
@@ -92,7 +98,7 @@ theorem isAffineLine_iff_exists_affineSpan_pair {ℓ : AffineSubspace K E} :
   have hv_ne : (v : V) ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
   let y : E := (v : V) +ᵥ x
   have hxy : x ≠ y := fun h ↦ hv_ne (by simpa [y] using vsub_eq_zero_iff_eq.mpr h.symm)
-  have hy : y ∈ ℓ := vadd_mem_of_mem_direction v.2 hx
+  have hy : y ∈ ℓ := vadd_mem_of_mem_direction v.property hx
   have hline : (line[K, x, y]).IsAffineLine := isAffineLine_affineSpan_pair hxy
   exact ⟨x, y, hxy, eq_of_mem_of_finrank_direction_eq_one hℓ.finrank_direction
     hline.finrank_direction hxy hx hy (left_mem_affineSpan_pair K x y)
@@ -158,7 +164,7 @@ theorem spannedLines_def [DecidableEq (AffineSubspace K E)] (𝒳 : Finset E) :
     spannedLines K 𝒳 = 𝒳.offDiag.image fun xy ↦ line[K, xy.1, xy.2] := by
   unfold spannedLines; ext ℓ; simp
 
-@[simp, grind =]
+@[grind =]
 theorem mem_spannedLines_iff {ℓ : AffineSubspace K E} {𝒳 : Finset E} :
     ℓ ∈ spannedLines K 𝒳 ↔ ∃ x ∈ 𝒳, ∃ y ∈ 𝒳, x ≠ y ∧ ℓ = line[K, x, y] := by
   classical
@@ -198,6 +204,13 @@ theorem mem_spannedLines_iff_card_filter {ℓ : AffineSubspace K E} {𝒳 : Fins
     rw [Finset.mem_filter] at hx hy; rw [hℓ.eq_affineSpan_pair hxy hx.2 hy.2]
     exact affineSpan_pair_mem_spannedLines hx.1 hy.1 hxy
 
+/-- Every line in `spannedLines K 𝒳` has at least two incidences with `𝒳`. -/
+theorem two_le_pointLineIncidences_of_mem_spannedLines {ℓ : AffineSubspace K E}
+    {𝒳 : Finset E} (hℓ : ℓ ∈ spannedLines K 𝒳) : 2 ≤ pointLineIncidences 𝒳 {ℓ} := by
+  classical
+  rw [pointLineIncidences_singleton_right]
+  exact (mem_spannedLines_iff_card_filter.mp hℓ).2
+
 /-- Set-cardinality characterization of `spannedLines K 𝒳`. -/
 theorem mem_spannedLines_iff_ncard {ℓ : AffineSubspace K E} {𝒳 : Finset E} :
     ℓ ∈ spannedLines K 𝒳 ↔ ℓ.IsAffineLine ∧ 2 ≤ Set.ncard ((𝒳 : Set E) ∩ ℓ) := by
@@ -205,11 +218,13 @@ theorem mem_spannedLines_iff_ncard {ℓ : AffineSubspace K E} {𝒳 : Finset E} 
 
 variable (K) in
 @[simp, grind =]
-theorem spannedLines_empty : spannedLines K (∅ : Finset E) = ∅ := by ext ℓ; simp
+theorem spannedLines_empty : spannedLines K (∅ : Finset E) = ∅ := by
+  ext ℓ; simp [mem_spannedLines_iff]
 
 variable (K) in
 @[simp, grind =]
-theorem spannedLines_singleton (x : E) : spannedLines K ({x} : Finset E) = ∅ := by ext ℓ; simp
+theorem spannedLines_singleton (x : E) : spannedLines K ({x} : Finset E) = ∅ := by
+  ext ℓ; simp [mem_spannedLines_iff]
 
 /-- The spanned lines of `{x, y}` (`x ≠ y`) consist solely of `line[K, x, y]`. -/
 theorem spannedLines_pair [DecidableEq E] {x y : E} (hxy : x ≠ y) :
@@ -286,6 +301,41 @@ theorem incidentSpannedLines_eq_image_erase [DecidableEq E] [DecidableEq (Affine
   · rintro ⟨y, ⟨hyx, hy⟩, rfl⟩
     exact ⟨affineSpan_pair_mem_spannedLines hx hy hyx.symm, left_mem_affineSpan_pair K x y⟩
 
+/-- For any point `p` and finite set `Q`, the spanned lines of `insert p Q` through `p` are the
+joining lines `line[K, p, q]` for `q ∈ Q.erase p`. -/
+theorem incidentSpannedLines_insert_self [DecidableEq E] [DecidableEq (AffineSubspace K E)]
+    (p : E) (Q : Finset E) :
+    incidentSpannedLines K (insert p Q) p = (Q.erase p).image (fun q ↦ line[K, p, q]) := by
+  rw [incidentSpannedLines_eq_image_erase (Finset.mem_insert_self p Q)]
+  congr 1; ext q; simp
+
+/-- Membership characterization for `incidentSpannedLines K (insert p Q) p`. -/
+theorem mem_incidentSpannedLines_insert_self_iff [DecidableEq E]
+    {ℓ : AffineSubspace K E} {p : E} {Q : Finset E} :
+    ℓ ∈ incidentSpannedLines K (insert p Q) p ↔ ∃ q ∈ Q, q ≠ p ∧ line[K, p, q] = ℓ := by
+  classical
+  rw [incidentSpannedLines_insert_self, Finset.mem_image]
+  exact ⟨fun ⟨q, hq, hℓ⟩ ↦ ⟨q, (Finset.mem_erase.mp hq).2, (Finset.mem_erase.mp hq).1, hℓ⟩,
+    fun ⟨q, hq, hne, hℓ⟩ ↦ ⟨q, Finset.mem_erase.mpr ⟨hne, hq⟩, hℓ⟩⟩
+
+/-- When `p ∈ S`, inserting `p` does not alter `incidentSpannedLines K S p`. -/
+theorem incidentSpannedLines_insert_self_eq_of_mem [DecidableEq E]
+    {S : Finset E} {p : E} (hp : p ∈ S) :
+    incidentSpannedLines K (insert p S) p = incidentSpannedLines K S p := by
+  rw [Finset.insert_eq_of_mem hp]
+
+/-- Erasing `p` from `Q` does not change `incidentSpannedLines K (insert p Q) p`. -/
+theorem incidentSpannedLines_insert_erase_self [DecidableEq E] (p : E) (Q : Finset E) :
+    incidentSpannedLines K (insert p (Q.erase p)) p = incidentSpannedLines K (insert p Q) p := by
+  classical
+  rw [incidentSpannedLines_insert_self, Finset.erase_idem, ← incidentSpannedLines_insert_self]
+
+/-- Monotonicity of `incidentSpannedLines K (insert p Q) p` in the target set `Q`. -/
+theorem incidentSpannedLines_insert_self_mono [DecidableEq E] (p : E) {Q₁ Q₂ : Finset E}
+    (hQ : Q₁ ⊆ Q₂) :
+    incidentSpannedLines K (insert p Q₁) p ⊆ incidentSpannedLines K (insert p Q₂) p := by
+  exact incidentSpannedLines_mono (Finset.insert_subset_insert p hQ)
+
 variable (K) in
 /-- The incident-line multiplicity $t_K(\mathcal{X}, p) = |\mathcal{L}_K(\mathcal{X}; p)|$ of `p`
 with respect to `spannedLines K 𝒳`. -/
@@ -294,7 +344,8 @@ noncomputable def incidentLineCount (𝒳 : Finset E) (p : E) : ℕ :=
 
 variable (K) in
 theorem incidentLineCount_def (𝒳 : Finset E) (p : E) :
-    incidentLineCount K 𝒳 p = (incidentSpannedLines K 𝒳 p).card := rfl
+    incidentLineCount K 𝒳 p = (incidentSpannedLines K 𝒳 p).card := by
+  unfold incidentLineCount; rfl
 
 variable (K) in
 @[simp, grind =]
@@ -409,7 +460,8 @@ noncomputable def maxIncidentLines (𝒳 : Finset E) : ℕ := 𝒳.sup (incident
 
 variable (K) in
 theorem maxIncidentLines_def (𝒳 : Finset E) :
-    maxIncidentLines K 𝒳 = 𝒳.sup (incidentLineCount K 𝒳) := rfl
+    maxIncidentLines K 𝒳 = 𝒳.sup (incidentLineCount K 𝒳) := by
+  unfold maxIncidentLines; rfl
 
 variable (K) in
 @[simp, grind =]
@@ -456,11 +508,13 @@ def IsOrdinaryLine (ℓ : AffineSubspace K E) (𝒳 : Finset E) : Prop :=
   ℓ.IsAffineLine ∧ Set.ncard ((𝒳 : Set E) ∩ ℓ) = 2
 
 theorem isOrdinaryLine_def (ℓ : AffineSubspace K E) (𝒳 : Finset E) :
-    ℓ.IsOrdinaryLine 𝒳 = (ℓ.IsAffineLine ∧ Set.ncard ((𝒳 : Set E) ∩ ℓ) = 2) := rfl
+    ℓ.IsOrdinaryLine 𝒳 = (ℓ.IsAffineLine ∧ Set.ncard ((𝒳 : Set E) ∩ ℓ) = 2) := by
+  unfold IsOrdinaryLine; rfl
 
 @[simp, grind =]
 theorem isOrdinaryLine_iff {ℓ : AffineSubspace K E} {𝒳 : Finset E} :
-    ℓ.IsOrdinaryLine 𝒳 ↔ ℓ.IsAffineLine ∧ Set.ncard ((𝒳 : Set E) ∩ ℓ) = 2 := Iff.rfl
+    ℓ.IsOrdinaryLine 𝒳 ↔ ℓ.IsAffineLine ∧ Set.ncard ((𝒳 : Set E) ∩ ℓ) = 2 := by
+  rw [isOrdinaryLine_def]
 
 theorem isOrdinaryLine_iff_card_filter {ℓ : AffineSubspace K E} {𝒳 : Finset E}
     [DecidablePred (· ∈ ℓ)] :
@@ -526,11 +580,13 @@ def IsOrdinaryPoint (𝒳 : Finset E) (x : E) : Prop :=
 
 variable (K) in
 theorem isOrdinaryPoint_def (𝒳 : Finset E) (x : E) :
-    IsOrdinaryPoint K 𝒳 x = (x ∈ 𝒳 ∧ ⌈(𝒳.card : ℝ) / 2⌉₊ ≤ incidentLineCount K 𝒳 x) := rfl
+    IsOrdinaryPoint K 𝒳 x = (x ∈ 𝒳 ∧ ⌈(𝒳.card : ℝ) / 2⌉₊ ≤ incidentLineCount K 𝒳 x) := by
+  unfold IsOrdinaryPoint; rfl
 
 @[simp, grind =]
 theorem isOrdinaryPoint_iff {𝒳 : Finset E} {x : E} :
-    IsOrdinaryPoint K 𝒳 x ↔ x ∈ 𝒳 ∧ ⌈(𝒳.card : ℝ) / 2⌉₊ ≤ incidentLineCount K 𝒳 x := Iff.rfl
+    IsOrdinaryPoint K 𝒳 x ↔ x ∈ 𝒳 ∧ ⌈(𝒳.card : ℝ) / 2⌉₊ ≤ incidentLineCount K 𝒳 x := by
+  rw [isOrdinaryPoint_def]
 
 theorem isOrdinaryPoint_iff_div {𝒳 : Finset E} {x : E} :
     IsOrdinaryPoint K 𝒳 x ↔ x ∈ 𝒳 ∧ (𝒳.card + 1) / 2 ≤ incidentLineCount K 𝒳 x := by
@@ -837,7 +893,62 @@ theorem maxIncidentLines_eq_one_of_subset_isAffineLine {ℓ : AffineSubspace K E
 
 end NonCollinearAndPairs
 
-/-! ### 7. Concrete Planar Benchmark Witnesses -/
+/-! ### 7. Planar Szemerédi–Trotter Rich-Lines Bound -/
+
+section PlanarRichLinesBound
+
+/-- **Szemerédi–Trotter $t$-rich lines upper bound**: any finite family `L` of affine lines
+(`Module.finrank ℝ ℓ.direction = 1`) each having at least `t ≥ 2` incidences with a finite
+planar point set `S : Finset (EuclideanSpace ℝ (Fin 2))` satisfies
+$$|L| \le \frac{4096\, |S|^2}{t^3} + \frac{16\, |S|}{t}.$$ -/
+theorem card_le_szemerediTrotter_of_forall_le
+    (S : Finset (EuclideanSpace ℝ (Fin 2)))
+    (L : Finset (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))))
+    (hL_dim : ∀ ℓ ∈ L, Module.finrank ℝ ℓ.direction = 1)
+    {t : ℕ} (ht : 2 ≤ t) (hL_rich : ∀ ℓ ∈ L, t ≤ pointLineIncidences S {ℓ}) :
+    (L.card : ℝ) ≤ 4096 * (S.card : ℝ) ^ 2 / (t : ℝ) ^ 3 + 16 * (S.card : ℝ) / (t : ℝ) := by
+  classical
+  have ht_real : (2 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+  have ht_pos : (0 : ℝ) < (t : ℝ) := by linarith
+  by_cases hL0 : L.card = 0
+  · rw [hL0, Nat.cast_zero]; positivity
+  · have hL_pos : (0 : ℝ) < (L.card : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hL0)
+    have hst := pointLineIncidences_le_szemerediTrotter S L hL_dim
+    have hlow_nat : L.card * t ≤ pointLineIncidences S L := by
+      rw [pointLineIncidences_eq_sum_lines, ← smul_eq_mul]
+      exact Finset.card_nsmul_le_sum L _ t fun ℓ hℓ ↦
+        pointLineIncidences_singleton_right S ℓ ▸ hL_rich ℓ hℓ
+    have hlow : (t : ℝ) * (L.card : ℝ) ≤ (pointLineIncidences S L : ℝ) := by
+      rw [mul_comm]; exact_mod_cast hlow_nat
+    have hmain : (t : ℝ) * (L.card : ℝ) ≤
+        8 * (S.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ) + 8 * (S.card : ℝ) := by
+      linarith [mul_le_mul_of_nonneg_right (by linarith : (t : ℝ) / 2 ≤ (t : ℝ) - 1) hL_pos.le]
+    by_cases hcase : (S.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ) ≤ (S.card : ℝ)
+    · linarith [(le_div_iff₀ ht_pos).mpr (by linarith : (L.card : ℝ) * t ≤ 16 * S.card),
+        show 0 ≤ 4096 * (S.card : ℝ) ^ 2 / (t : ℝ) ^ 3 by positivity]
+    · push Not at hcase
+      have hcube : ((t : ℝ) * (L.card : ℝ)) ^ 3 ≤
+          (16 * (S.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ)) ^ 3 :=
+        pow_le_pow_left₀ (by positivity) (by linarith) 3
+      have hS_pow : ((S.card : ℝ) ^ (2 / 3 : ℝ)) ^ (3 : ℕ) = (S.card : ℝ) ^ 2 := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg _)]; norm_num
+      have hL_pow : ((L.card : ℝ) ^ (2 / 3 : ℝ)) ^ (3 : ℕ) = (L.card : ℝ) ^ 2 := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg _)]; norm_num
+      have hcube_simp : ((t : ℝ) ^ 3 * (L.card : ℝ)) * (L.card : ℝ) ^ 2 ≤
+          (4096 * (S.card : ℝ) ^ 2) * (L.card : ℝ) ^ 2 := by
+        linarith [hcube, show ((t : ℝ) * (L.card : ℝ)) ^ 3 =
+            ((t : ℝ) ^ 3 * (L.card : ℝ)) * (L.card : ℝ) ^ 2 by ring,
+          show (16 * (S.card : ℝ) ^ (2 / 3 : ℝ) * (L.card : ℝ) ^ (2 / 3 : ℝ)) ^ 3 =
+            (4096 * (S.card : ℝ) ^ 2) * (L.card : ℝ) ^ 2 by
+            rw [mul_pow, mul_pow, hS_pow, hL_pow]; ring]
+      have hcancel := le_of_mul_le_mul_right hcube_simp (sq_pos_of_pos hL_pos)
+      linarith [(le_div_iff₀ (pow_pos ht_pos 3)).mpr
+        (by linarith : (L.card : ℝ) * (t : ℝ) ^ 3 ≤ 4096 * (S.card : ℝ) ^ 2),
+        show 0 ≤ 16 * (S.card : ℝ) / (t : ℝ) by positivity]
+
+end PlanarRichLinesBound
+
+/-! ### 8. Concrete Planar Benchmark Witnesses -/
 
 section PlanarWitnesses
 
@@ -845,7 +956,7 @@ section PlanarWitnesses
 `{0, e₀, e₁}` has `3` points, is non-collinear over `ℝ`, spans `3` ordinary lines, and has
 `incidentLineCount = 2 = maxIncidentLines` at every vertex, making all three vertices ordinary
 points. -/
-theorem exists_planar_triangle_ordinary_witness :
+private theorem exists_planar_triangle_ordinary_witness :
     ∃ 𝒳 : Finset (EuclideanSpace ℝ (Fin 2)),
       𝒳.card = 3 ∧ ¬ Collinear ℝ (𝒳 : Set (EuclideanSpace ℝ (Fin 2))) ∧
         (spannedLines ℝ 𝒳).card = 3 ∧

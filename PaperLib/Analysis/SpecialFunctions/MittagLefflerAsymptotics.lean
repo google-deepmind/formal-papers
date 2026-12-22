@@ -71,6 +71,11 @@ $E_\alpha$ and $E_{\alpha, \beta}$:
   `Real.nonPoleSet_one_eq_empty`, `Real.exists_mul_nat_eq_mul_nat_sub_one`,
   `MeasureTheory.caputoDeriv_mittagLefflerOne_one_pos_witness`,
   `MeasureTheory.caputoDerivOrder_two_three_halves_pos_witness`: positive and sharpness witnesses.
+
+## References
+
+* Masahiro Yamamoto, *Decay rates and initial values for time-fractional diffusion-wave
+  equations*, arXiv:2103.06013 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

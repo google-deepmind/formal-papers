@@ -77,6 +77,8 @@ quantitative theorem is likewise deduced as a `@[megatheorem_corollary]`.)
   Diophantine equations I. Fibonacci and Lucas perfect powers*, Annals of Mathematics **163**
   (2006), no. 3, 969–1018, Theorem 9.4 (p. 990). DOI: `10.4007/annals.2006.163.969`, MR2215137,
   Zbl 1113.11021.
+* Bibhu Prasad Tripathy, Bijan Kumar Patel, *Common terms of generalized Pell and Narayana's
+  cows sequences*, arXiv:2307.03919 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,7 +239,7 @@ private lemma log_two_lt_one_matveev : Real.log 2 < 1 := by
     linarith [Real.add_one_le_exp (1 / 2 : ℝ)]
   have hsq : (3 / 2 : ℝ) ^ 2 ≤ Real.exp (1 / 2 : ℝ) ^ 2 :=
     pow_le_pow_left₀ (by norm_num) hhalf3 2
-  rw [← Real.exp_nat_mul] at hsq
+  rw [← Real.exp_natCast_mul] at hsq
   have h2e : (2 : ℝ) < Real.exp 1 := by norm_num at hsq; linarith
   calc Real.log 2 < Real.log (Real.exp 1) := Real.log_lt_log zero_lt_two h2e
     _ = 1 := Real.log_exp 1
@@ -657,7 +659,7 @@ private lemma log_two_lt_one_reduced : Real.log 2 < 1 := by
     linarith [Real.add_one_le_exp (1 / 2 : ℝ)]
   have hsq : (3 / 2 : ℝ) ^ 2 ≤ Real.exp (1 / 2 : ℝ) ^ 2 :=
     pow_le_pow_left₀ (by norm_num) hhalf3 2
-  rw [← Real.exp_nat_mul] at hsq
+  rw [← Real.exp_natCast_mul] at hsq
   have h2e : (2 : ℝ) < Real.exp 1 := by norm_num at hsq; linarith
   calc Real.log 2 < Real.log (Real.exp 1) := Real.log_lt_log zero_lt_two h2e
     _ = 1 := Real.log_exp 1
@@ -1140,7 +1142,7 @@ private lemma matveev_n_le_bw_two_complex {χ : ℕ} (hχ1 : 1 ≤ χ) (hχ2 : �
       18 * (Nat.factorial (2 + 1) : ℝ) * (2 : ℝ) ^ (2 + 1) * 32 ^ (2 + 2) := by
   have he : Real.exp 1 < 2.8 := by linarith [Real.exp_one_lt_d9]
   have he2 : Real.exp 2 < 7.84 := by
-    rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
     nlinarith [Real.exp_pos 1]
   have hrpow : (2 : ℝ) ^ (3.5 : ℝ) ≤ 16 := by
     calc (2 : ℝ) ^ (3.5 : ℝ) ≤ (2 : ℝ) ^ ((4 : ℕ) : ℝ) :=
@@ -1257,7 +1259,7 @@ private lemma matveev_bwShape_two_real_pos {K : Type*} [Field K] [_root_.NumberF
         rw [map_sub, map_one, map_prod, Complex.exp_sum]
         congr 1
         refine Finset.prod_congr rfl fun i _ ↦ ?_
-        rw [map_zpow₀, Complex.exp_int_mul, Complex.exp_log ((map_ne_zero σ).mpr (hα i))]
+        rw [map_zpow₀, Complex.exp_intCast_mul, Complex.exp_log ((map_ne_zero σ).mpr (hα i))]
       have hP_ne : P ≠ 0 := fun h0 ↦ hexp_ne1 (sub_eq_zero.mp (by rw [← hσP_eq, h0, map_zero]))
       have hexp_le : ‖σ P‖ ≤ 2 * ‖Λ‖ := by
         rw [hσP_eq]; exact Complex.norm_exp_sub_one_le (by linarith)
@@ -1269,7 +1271,7 @@ private lemma matveev_bwShape_two_real_pos {K : Type*} [Field K] [_root_.NumberF
         rwa [Real.log_inv, ← Height.logHeight₁_eq_log_mulHeight₁] at h1
       have he6 : Real.exp 6 < 405 := by
         calc Real.exp 6 = Real.exp ((6 : ℕ) * 1) := by norm_num
-          _ = Real.exp 1 ^ 6 := Real.exp_nat_mul 1 6
+          _ = Real.exp 1 ^ 6 := Real.exp_natCast_mul 6 1
           _ ≤ (2.72 : ℝ) ^ 6 := by gcongr; linarith [Real.exp_one_lt_d9]
           _ < 405 := by norm_num
       have hht_term : ∀ i : Fin 2, Height.logHeight₁ (α i ^ b i) ≤ 405 * A i := fun i ↦ by

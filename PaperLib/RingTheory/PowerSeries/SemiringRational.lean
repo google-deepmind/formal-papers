@@ -21,6 +21,11 @@ monomial edge-splitting live in `PaperLib.RingTheory.PowerSeries.WeightedAutomat
 * `PowerSeries.IsSemiringRational`, `PowerSeries.IsSemiringAlgebraic`,
   `PowerSeries.rationalSubsemiring`, `PowerSeries.rationalSubsemiring_le_of_quasiInv_closed`,
   `PowerSeries.isSemiringRational_iff_mem_closed_subsemiring`.
+
+## References
+
+* Pierre Alderic Bagnoud, Corentin Bodart, *Dead ends and rationality of complete growth
+  series*, arXiv:2210.07868 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

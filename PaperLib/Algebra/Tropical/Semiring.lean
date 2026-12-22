@@ -54,6 +54,11 @@ commutative semirings (`IdempotentSemiring`) and tropical semifield duality acro
   `MinTropical.negCoefficientSemifieldHom`, `MaxTropical.negCoefficientSemifieldEquiv`
 * `MaxTropical.doubleCoefficientSemifieldHom`, `MaxTropical.exists_mulHom_not_map_add_int`,
   `MinTropical.exists_idempotentSemiring_withTop_int_witness`
+
+## References
+
+* Darij Grinberg, *The Pelletier-Ressayre hidden symmetry for Littlewood-Richardson
+  coefficients*, arXiv:2008.06128 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

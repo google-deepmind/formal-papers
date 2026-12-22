@@ -39,6 +39,11 @@ mutually possibilistically independent trapezoidal fuzzy variables on `(ι → �
   `ProbabilityTheory.isPossibilityDistribution_clampedTrapezoidalFamily`,
   `ProbabilityTheory.isPossibilisticIndepFamily_clampedTrapezoidalFamily`: positive product
   realization of independent trapezoidal fuzzy variables.
+
+## References
+
+* Irina Georgescu, *Inventory problems and the parametric measure $m_{\lambda}$*,
+  arXiv:2408.02700 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

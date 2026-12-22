@@ -105,7 +105,7 @@ theorem hasFaithfulNormalConditionalExpectation_def (M A : VonNeumannAlgebra H) 
 private lemma isClosed_nonneg_vonNeumann (M : VonNeumannAlgebra H) :
     IsClosed {a : M | (0 : M) ≤ a} := by
   have heq : {a : M | (0 : M) ≤ a} =
-      {a : M | star a = a} ∩ ⋂ v : H, {a : M | (0 : ℝ) ≤ (⟪a.1 v, v⟫_ℂ).re} := by
+      {a : M | star a = a} ∩ ⋂ v : H, {a : M | (0 : ℝ) ≤ (⟪a.val v, v⟫_ℂ).re} := by
     ext a; simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter]
     rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero, ContinuousLinearMap.nonneg_iff_isPositive,
       ContinuousLinearMap.isPositive_iff]
@@ -114,13 +114,13 @@ private lemma isClosed_nonneg_vonNeumann (M : VonNeumannAlgebra H) :
         fun v ↦ (Complex.nonneg_iff.mp (hpos v)).1⟩, fun ⟨hsa, hre⟩ ↦ ?_⟩
     have hsym' := ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp (congrArg Subtype.val hsa)
     refine ⟨hsym', fun v ↦ Complex.nonneg_iff.mpr ⟨hre v, ?_⟩⟩
-    have hc := congrArg Complex.im (inner_conj_symm v (a.1 v))
-    have hvv : ⟪a.1 v, v⟫_ℂ = ⟪v, a.1 v⟫_ℂ := hsym' v v
+    have hc := congrArg Complex.im (inner_conj_symm v (a.val v))
+    have hvv : ⟪a.val v, v⟫_ℂ = ⟪v, a.val v⟫_ℂ := hsym' v v
     rw [← hvv, Complex.conj_im] at hc; linarith
   rw [heq]
   exact (isClosed_eq continuous_star continuous_id).inter (isClosed_iInter fun v ↦
     isClosed_le continuous_const (Complex.continuous_re.comp
-      (((ContinuousLinearMap.apply ℂ _ v).continuous.comp continuous_subtype_val).inner
+      (((ContinuousLinearMap.apply ℂ _ v).continuous.comp continuous_subtypeVal).inner
         continuous_const)))
 
 /-- Every $C^*$-conditional expectation out of a finite-dimensional concrete von Neumann algebra
@@ -143,13 +143,13 @@ theorem isNormalConditionalExpectation_of_finiteDimensional {M A : VonNeumannAlg
         exact (CStarAlgebra.norm_le_iff_le_algebraMap a (norm_nonneg x) ha0).mpr
           (hax.trans (((hpos _ hne.some_mem).trans (hlub.1 hne.some_mem)).isSelfAdjoint
             |>.le_algebraMap_norm_self))
-  let tails : S → Set M := fun s ↦ closure (S ∩ {a : M | s.1 ≤ a})
-  have hbound : ∀ G : Finset S, ∃ t ∈ S, ∀ s ∈ G, s.1 ≤ t := fun G ↦ by
+  let tails : S → Set M := fun s ↦ closure (S ∩ {a : M | s.val ≤ a})
+  have hbound : ∀ G : Finset S, ∃ t ∈ S, ∀ s ∈ G, s.val ≤ t := fun G ↦ by
     classical
     induction G using Finset.induction_on with
     | empty => exact ⟨hne.some, hne.some_mem, fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
     | @insert a G _ ih =>
-      obtain ⟨t, htS, hGt⟩ := ih; obtain ⟨u, huS, hau, htu⟩ := hdir a.1 a.2 t htS
+      obtain ⟨t, htS, hGt⟩ := ih; obtain ⟨u, huS, hau, htu⟩ := hdir a.val a.property t htS
       exact ⟨u, huS, fun s hs ↦ (Finset.mem_insert.mp hs).elim (fun h ↦ h ▸ hau)
         fun hsG ↦ (hGt s hsG).trans htu⟩
   have hnonempty : ({a : M | 0 ≤ a ∧ a ≤ x} ∩ ⋂ s : S, tails s).Nonempty := by
@@ -204,7 +204,7 @@ theorem not_isFaithfulConditionalExpectation_top_of_isDiffuse [Nontrivial H]
     have hξ1 : pOp ξ = ξ := by
       simp [pOp, InnerProductSpace.rankOne_apply, inner_self_eq_norm_sq_to_K, hξ]
     have hξ0 : ξ = 0 := by
-      simpa [p, hξ1] using congrArg (fun T : (⊤ : VonNeumannAlgebra H) ↦ T.1 ξ) h0
+      simpa [p, hξ1] using congrArg (fun T : (⊤ : VonNeumannAlgebra H) ↦ T.val ξ) h0
     exact zero_ne_one (by rw [← hξ, hξ0, norm_zero] : (0 : ℝ) = 1)
   let x : A := E p
   have hx0 : 0 ≤ x := map_nonneg E (by
@@ -217,7 +217,7 @@ theorem not_isFaithfulConditionalExpectation_top_of_isDiffuse [Nontrivial H]
   have hf_cont : Continuous f := (continuous_id.sub continuous_const).max continuous_const
   let y : A := cfc f x
   have hy0 : (0 : A) ≤ y := cfc_nonneg fun t _ ↦ le_max_right (t - c) 0
-  have hy_sa : star y.1 = y.1 := congrArg Subtype.val hy0.isSelfAdjoint.star_eq
+  have hy_sa : star y.val = y.val := congrArg Subtype.val hy0.isSelfAdjoint.star_eq
   have hy_ne : y ≠ 0 := fun hy_zero ↦ by
     have hle : x - algebraMap ℝ A c ≤ y := by
       have hsub : cfc (fun t : ℝ ↦ t - c) x = x - algebraMap ℝ A c := by
@@ -254,14 +254,14 @@ theorem not_isFaithfulConditionalExpectation_top_of_isDiffuse [Nontrivial H]
     · positivity
   have hadj {T : H →L[ℂ] H} (hT : star T = T) (u w : H) : ⟪u, T w⟫_ℂ = ⟪T u, w⟫_ℂ := by
     rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint, hT]
-  let U : Submodule ℂ H := (LinearMap.range y.1.toLinearMap).topologicalClosure
+  let U : Submodule ℂ H := (LinearMap.range y.val.toLinearMap).topologicalClosure
   have : U.HasOrthogonalProjection := Submodule.HasOrthogonalProjection.ofCompleteSpace U
   have hU_inv (a : H →L[ℂ] H) (ha : a ∈ A.commutant) : ∀ w ∈ U, a w ∈ U := fun w hw ↦
     closure_minimal (fun _ hmem ↦ by
       obtain ⟨u, rfl⟩ := LinearMap.mem_range.mp hmem
-      change a (y.1 u) ∈ U
-      rw [show a (y.1 u) = y.1 (a u) from
-        congrArg (fun T : H →L[ℂ] H ↦ T u) (mem_commutant_iff.mp ha y.1 y.2).symm]
+      change a (y.val u) ∈ U
+      rw [show a (y.val u) = y.val (a u) from
+        congrArg (fun T : H →L[ℂ] H ↦ T u) (mem_commutant_iff.mp ha y.val y.property).symm]
       exact Submodule.le_topologicalClosure _ (LinearMap.mem_range.mpr ⟨a u, rfl⟩))
       ((Submodule.isClosed_topologicalClosure _).preimage a.continuous) hw
   have hr_mem : U.starProjection ∈ A := by
@@ -290,118 +290,119 @@ theorem not_isFaithfulConditionalExpectation_top_of_isDiffuse [Nontrivial H]
      Subtype.ext (isStarProjection_starProjection (U := U)).isSelfAdjoint.star_eq⟩
   have hr_ne : r ≠ 0 := fun hr0 ↦ hy_ne <| Subtype.ext <| ContinuousLinearMap.ext fun u ↦ by
     have hr0' : U.starProjection = 0 := congrArg Subtype.val hr0
-    have hfix : U.starProjection (y.1 u) = y.1 u := Submodule.starProjection_eq_self_iff.mpr
-      (Submodule.le_topologicalClosure (LinearMap.range y.1.toLinearMap)
+    have hfix : U.starProjection (y.val u) = y.val u := Submodule.starProjection_eq_self_iff.mpr
+      (Submodule.le_topologicalClosure (LinearMap.range y.val.toLinearMap)
         (LinearMap.mem_range.mpr ⟨u, rfl⟩))
     rw [← hfix, hr0', zero_apply]; rfl
-  have hU_lb : ∀ w ∈ U, c * ‖w‖ ^ 2 ≤ (⟪w, x.1 w⟫_ℂ).re :=
+  have hU_lb : ∀ w ∈ U, c * ‖w‖ ^ 2 ≤ (⟪w, x.val w⟫_ℂ).re :=
     (isClosed_le (continuous_const.mul (continuous_norm.pow 2))
       (Complex.continuous_re.comp
-        (continuous_id.inner x.1.continuous))).closure_subset_iff.mpr <| by
+        (continuous_id.inner x.val.continuous))).closure_subset_iff.mpr <| by
       intro _ hmem
       obtain ⟨u, rfl⟩ := LinearMap.mem_range.mp hmem
-      have hre : 0 ≤ (⟪u, ((y * x * y).1 - (algebraMap ℝ A c * (y * y)).1) u⟫_ℂ).re :=
+      have hre : 0 ≤ (⟪u, ((y * x * y).val - (algebraMap ℝ A c * (y * y)).val) u⟫_ℂ).re :=
         (Complex.nonneg_iff.mp ((ContinuousLinearMap.nonneg_iff_isPositive.mp
           (Subtype.coe_le_coe.mpr hyxy)).inner_nonneg_right u)).1
-      have h1 : ⟪u, (y * x * y).1 u⟫_ℂ = ⟪y.1 u, x.1 (y.1 u)⟫_ℂ := by
-        rw [mul_assoc]; change ⟪u, y.1 (x.1 (y.1 u))⟫_ℂ = _; exact hadj hy_sa u _
-      have h2 : (⟪u, (algebraMap ℝ A c * (y * y)).1 u⟫_ℂ).re = c * ‖y.1 u‖ ^ 2 := by
-        change (⟪u, (c : ℂ) • y.1 (y.1 u)⟫_ℂ).re = _
+      have h1 : ⟪u, (y * x * y).val u⟫_ℂ = ⟪y.val u, x.val (y.val u)⟫_ℂ := by
+        rw [mul_assoc]; change ⟪u, y.val (x.val (y.val u))⟫_ℂ = _; exact hadj hy_sa u _
+      have h2 : (⟪u, (algebraMap ℝ A c * (y * y)).val u⟫_ℂ).re = c * ‖y.val u‖ ^ 2 := by
+        change (⟪u, (c : ℂ) • y.val (y.val u)⟫_ℂ).re = _
         rw [inner_smul_right, hadj hy_sa, inner_self_eq_norm_sq_to_K]
         simp only [RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_pow, ← Complex.ofReal_mul,
           Complex.ofReal_re]
       rw [sub_apply, inner_sub_right, Complex.sub_re, h1, h2] at hre
-      change c * ‖y.1 u‖ ^ 2 ≤ (⟪y.1 u, x.1 (y.1 u)⟫_ℂ).re
+      change c * ‖y.val u‖ ^ 2 ≤ (⟪y.val u, x.val (y.val u)⟫_ℂ).re
       linarith
   have hhalve : ∀ n : ℕ, ∀ w : A, IsStarProjection w → w ≠ 0 →
       ∃ w' : A, IsStarProjection w' ∧ w' ≠ 0 ∧ StarProjection.ProjLe w' w ∧
-        ‖w'.1 ξ‖ ^ 2 ≤ (1 / 2 : ℝ) ^ n * ‖w.1 ξ‖ ^ 2 := fun n ↦ by
+        ‖w'.val ξ‖ ^ 2 ≤ (1 / 2 : ℝ) ^ n * ‖w.val ξ‖ ^ 2 := fun n ↦ by
     induction n with
     | zero => exact fun w hw hw0 ↦ ⟨w, hw, hw0, StarProjection.projLe_refl hw, by simp⟩
     | succ n ih =>
       intro w hw hw0
       obtain ⟨w₁, w₂, hw₁, hw₁0, hw₁w, hw₂, hw₂0, hw₂w, hw12, hadd⟩ :=
         exists_ortho_proj_split_sum hAdiff hw hw0
-      have hinner0 : ⟪w₁.1 ξ, w₂.1 ξ⟫_ℂ = 0 := by
+      have hinner0 : ⟪w₁.val ξ, w₂.val ξ⟫_ℂ = 0 := by
         rw [← hadj (congrArg Subtype.val hw₁.isSelfAdjoint.star_eq)]
-        change ⟪ξ, (w₁ * w₂).1 ξ⟫_ℂ = 0
+        change ⟪ξ, (w₁ * w₂).val ξ⟫_ℂ = 0
         rw [hw12, ZeroMemClass.coe_zero, zero_apply, inner_zero_right]
-      have hpyth : ‖w₁.1 ξ‖ ^ 2 + ‖w₂.1 ξ‖ ^ 2 = ‖w.1 ξ‖ ^ 2 := by
-        rw [← show w₁.1 ξ + w₂.1 ξ = w.1 ξ by rw [← add_apply, ← AddMemClass.coe_add, hadd],
+      have hpyth : ‖w₁.val ξ‖ ^ 2 + ‖w₂.val ξ‖ ^ 2 = ‖w.val ξ‖ ^ 2 := by
+        rw [← show w₁.val ξ + w₂.val ξ = w.val ξ by rw [← add_apply, ← AddMemClass.coe_add, hadd],
           @norm_add_sq ℂ H, hinner0, map_zero]; ring
       obtain ⟨u, hu, hu0, huw, hu_le⟩ : ∃ u : A, IsStarProjection u ∧ u ≠ 0 ∧
-          StarProjection.ProjLe u w ∧ ‖u.1 ξ‖ ^ 2 ≤ (1 / 2 : ℝ) * ‖w.1 ξ‖ ^ 2 :=
-        if hle : ‖w₁.1 ξ‖ ^ 2 ≤ (1 / 2 : ℝ) * ‖w.1 ξ‖ ^ 2 then ⟨w₁, hw₁, hw₁0, hw₁w, hle⟩
+          StarProjection.ProjLe u w ∧ ‖u.val ξ‖ ^ 2 ≤ (1 / 2 : ℝ) * ‖w.val ξ‖ ^ 2 :=
+        if hle : ‖w₁.val ξ‖ ^ 2 ≤ (1 / 2 : ℝ) * ‖w.val ξ‖ ^ 2 then ⟨w₁, hw₁, hw₁0, hw₁w, hle⟩
         else ⟨w₂, hw₂, hw₂0, hw₂w, by linarith⟩
       obtain ⟨w', hw', hw'0, hw'u, hw'_le⟩ := ih u hu hu0
       exact ⟨w', hw', hw'0, hw'u.trans huw, hw'_le.trans (by
         have := mul_le_mul_of_nonneg_left hu_le (by positivity : 0 ≤ (1 / 2 : ℝ) ^ n)
-        linarith [show (1 / 2 : ℝ) ^ n * ((1 / 2 : ℝ) * ‖w.1 ξ‖ ^ 2) =
-          (1 / 2 : ℝ) ^ (n + 1) * ‖w.1 ξ‖ ^ 2 by ring])⟩
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, (1 / 2 : ℝ) ^ n * ‖r.1 ξ‖ ^ 2 < c :=
-    if h0 : ‖r.1 ξ‖ ^ 2 = 0 then ⟨0, by rw [h0, mul_zero]; exact hc_pos⟩
+        linarith [show (1 / 2 : ℝ) ^ n * ((1 / 2 : ℝ) * ‖w.val ξ‖ ^ 2) =
+          (1 / 2 : ℝ) ^ (n + 1) * ‖w.val ξ‖ ^ 2 by ring])⟩
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, (1 / 2 : ℝ) ^ n * ‖r.val ξ‖ ^ 2 < c :=
+    if h0 : ‖r.val ξ‖ ^ 2 = 0 then ⟨0, by rw [h0, mul_zero]; exact hc_pos⟩
     else by
-      have hpos : 0 < ‖r.1 ξ‖ ^ 2 := lt_of_le_of_ne (sq_nonneg _) (Ne.symm h0)
+      have hpos : 0 < ‖r.val ξ‖ ^ 2 := lt_of_le_of_ne (sq_nonneg _) (Ne.symm h0)
       obtain ⟨n, hn⟩ :=
         exists_pow_lt_of_lt_one (div_pos hc_pos hpos) (by norm_num : (1 / 2 : ℝ) < 1)
       exact ⟨n, (lt_div_iff₀ hpos).mp hn⟩
   obtain ⟨q, hq, hq0, hqr, hq_norm⟩ := hhalve n r hr_proj hr_ne
-  have hq_sa : star q.1 = q.1 := congrArg Subtype.val hq.isSelfAdjoint.star_eq
-  have hq_sq : q.1 * q.1 = q.1 := congrArg Subtype.val hq.isIdempotentElem.eq
+  have hq_sa : star q.val = q.val := congrArg Subtype.val hq.isSelfAdjoint.star_eq
+  have hq_sq : q.val * q.val = q.val := congrArg Subtype.val hq.isIdempotentElem.eq
   have hpOp_star : star pOp = pOp := congrArg Subtype.val hp_star
   have hqpq : inclusion le_top q * p * inclusion le_top q ≤
-      ((‖q.1 ξ‖ ^ 2 : ℝ) : ℂ) • inclusion le_top q := by
+      ((‖q.val ξ‖ ^ 2 : ℝ) : ℂ) • inclusion le_top q := by
     rw [← sub_nonneg, ← Subtype.coe_le_coe, ZeroMemClass.coe_zero,
       ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff]
     refine ⟨ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp <| by
-      change star (((‖q.1 ξ‖ ^ 2 : ℝ) : ℂ) • q.1 - q.1 * pOp * q.1) =
-        ((‖q.1 ξ‖ ^ 2 : ℝ) : ℂ) • q.1 - q.1 * pOp * q.1
+      change star (((‖q.val ξ‖ ^ 2 : ℝ) : ℂ) • q.val - q.val * pOp * q.val) =
+        ((‖q.val ξ‖ ^ 2 : ℝ) : ℂ) • q.val - q.val * pOp * q.val
       simp [star_sub, star_smul, star_mul, hq_sa, hpOp_star, mul_assoc], fun v ↦ ?_⟩
-    have hinner_q : ⟪q.1 v, v⟫_ℂ = ((‖q.1 v‖ ^ 2 : ℝ) : ℂ) := by
+    have hinner_q : ⟪q.val v, v⟫_ℂ = ((‖q.val v‖ ^ 2 : ℝ) : ℂ) := by
       conv_lhs => rw [← hq_sq]
       rw [mul_apply_eq_comp, ← hadj hq_sa, inner_self_eq_norm_sq_to_K]
       simp only [RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_pow]
-    have hinner_qpq : ⟪(q.1 * pOp * q.1) v, v⟫_ℂ = ((‖⟪ξ, q.1 v⟫_ℂ‖ ^ 2 : ℝ) : ℂ) := by
+    have hinner_qpq : ⟪(q.val * pOp * q.val) v, v⟫_ℂ = ((‖⟪ξ, q.val v⟫_ℂ‖ ^ 2 : ℝ) : ℂ) := by
       rw [mul_assoc, mul_apply_eq_comp, mul_apply_eq_comp, ← hadj hq_sa]
       simp only [pOp, InnerProductSpace.rankOne_apply, inner_smul_left]
       rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    have hcs : ‖⟪ξ, q.1 v⟫_ℂ‖ ^ 2 ≤ ‖q.1 ξ‖ ^ 2 * ‖q.1 v‖ ^ 2 := by
-      rw [show ⟪ξ, q.1 v⟫_ℂ = ⟪q.1 ξ, q.1 v⟫_ℂ by
+    have hcs : ‖⟪ξ, q.val v⟫_ℂ‖ ^ 2 ≤ ‖q.val ξ‖ ^ 2 * ‖q.val v‖ ^ 2 := by
+      rw [show ⟪ξ, q.val v⟫_ℂ = ⟪q.val ξ, q.val v⟫_ℂ by
         conv_lhs => rw [← hq_sq]
         rw [mul_apply_eq_comp, hadj hq_sa], ← mul_pow]
-      exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm (q.1 ξ) (q.1 v)) 2
-    change 0 ≤ ⟪(((‖q.1 ξ‖ ^ 2 : ℝ) : ℂ) • q.1 - q.1 * pOp * q.1) v, v⟫_ℂ
+      exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm (q.val ξ) (q.val v)) 2
+    change 0 ≤ ⟪(((‖q.val ξ‖ ^ 2 : ℝ) : ℂ) • q.val - q.val * pOp * q.val) v, v⟫_ℂ
     rw [sub_apply, smul_apply, inner_sub_left, inner_smul_left, hinner_q, hinner_qpq,
       Complex.conj_ofReal, ← Complex.ofReal_mul, ← Complex.ofReal_sub]
     exact Complex.nonneg_iff.mpr
       ⟨by rw [Complex.ofReal_re]; exact sub_nonneg.mpr hcs, (Complex.ofReal_im _).symm⟩
-  have hq_ub : q * x * q ≤ ((‖q.1 ξ‖ ^ 2 : ℝ) : ℂ) • q := by
+  have hq_ub : q * x * q ≤ ((‖q.val ξ‖ ^ 2 : ℝ) : ℂ) • q := by
     simpa [x, E.map_mul_right, E.map_mul_left, map_smul, E.map_inclusion] using
       E.toPositiveLinearMap.monotone hqpq
-  obtain ⟨v, hv⟩ : ∃ v : H, q.1 v ≠ 0 := by
+  obtain ⟨v, hv⟩ : ∃ v : H, q.val v ≠ 0 := by
     by_contra hall; push Not at hall; exact hq0 (Subtype.ext (ContinuousLinearMap.ext hall))
-  have hqv_mem : q.1 v ∈ U := by
+  have hqv_mem : q.val v ∈ U := by
     have hrq : r * q = q := by
       rw [← hq.isSelfAdjoint.star_eq, ← hr_proj.isSelfAdjoint.star_eq, ← star_mul, hqr.mul_eq,
         hq.isSelfAdjoint.star_eq]
-    rw [← congrArg (fun T : A ↦ T.1 v) hrq]; exact Submodule.starProjection_apply_mem U _
-  have hlb := hU_lb (q.1 v) hqv_mem
-  have hub : (⟪q.1 v, x.1 (q.1 v)⟫_ℂ).re ≤ ‖q.1 ξ‖ ^ 2 * ‖q.1 v‖ ^ 2 := by
-    have hre : 0 ≤ (⟪v, ((((‖q.1 ξ‖ ^ 2 : ℝ) : ℂ) • q).1 - (q * x * q).1) v⟫_ℂ).re :=
+    rw [← congrArg (fun T : A ↦ T.val v) hrq]; exact Submodule.starProjection_apply_mem U _
+  have hlb := hU_lb (q.val v) hqv_mem
+  have hub : (⟪q.val v, x.val (q.val v)⟫_ℂ).re ≤ ‖q.val ξ‖ ^ 2 * ‖q.val v‖ ^ 2 := by
+    have hre : 0 ≤ (⟪v, ((((‖q.val ξ‖ ^ 2 : ℝ) : ℂ) • q).val - (q * x * q).val) v⟫_ℂ).re :=
       (Complex.nonneg_iff.mp ((ContinuousLinearMap.nonneg_iff_isPositive.mp
         (Subtype.coe_le_coe.mpr (sub_nonneg.mpr hq_ub))).inner_nonneg_right v)).1
-    have hlhs : ⟪v, (q * x * q).1 v⟫_ℂ = ⟪q.1 v, x.1 (q.1 v)⟫_ℂ := by
-      rw [mul_assoc]; change ⟪v, q.1 (x.1 (q.1 v))⟫_ℂ = _; exact hadj hq_sa v _
-    have hrhs : (⟪v, (((‖q.1 ξ‖ ^ 2 : ℝ) : ℂ) • q).1 v⟫_ℂ).re = ‖q.1 ξ‖ ^ 2 * ‖q.1 v‖ ^ 2 := by
-      change (⟪v, ((‖q.1 ξ‖ ^ 2 : ℝ) : ℂ) • q.1 v⟫_ℂ).re = _
-      rw [inner_smul_right, show ⟪v, q.1 v⟫_ℂ = ⟪q.1 v, q.1 v⟫_ℂ by
+    have hlhs : ⟪v, (q * x * q).val v⟫_ℂ = ⟪q.val v, x.val (q.val v)⟫_ℂ := by
+      rw [mul_assoc]; change ⟪v, q.val (x.val (q.val v))⟫_ℂ = _; exact hadj hq_sa v _
+    have hrhs : (⟪v, (((‖q.val ξ‖ ^ 2 : ℝ) : ℂ) • q).val v⟫_ℂ).re =
+        ‖q.val ξ‖ ^ 2 * ‖q.val v‖ ^ 2 := by
+      change (⟪v, ((‖q.val ξ‖ ^ 2 : ℝ) : ℂ) • q.val v⟫_ℂ).re = _
+      rw [inner_smul_right, show ⟪v, q.val v⟫_ℂ = ⟪q.val v, q.val v⟫_ℂ by
         conv_lhs => rw [← hq_sq]
         rw [mul_apply_eq_comp, hadj hq_sa], inner_self_eq_norm_sq_to_K]
       simp only [RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_pow, ← Complex.ofReal_mul,
         Complex.ofReal_re]
     rw [sub_apply, inner_sub_right, Complex.sub_re, hlhs, hrhs] at hre
     linarith
-  have hv_pos : 0 < ‖q.1 v‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hv)
+  have hv_pos : 0 < ‖q.val v‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hv)
   nlinarith [hq_norm.trans_lt hn]
 
 end ConditionalExpectations

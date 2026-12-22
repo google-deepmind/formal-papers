@@ -32,6 +32,12 @@ radial Koebe sharpness, and hypothesis-sharpness counterexamples under standard 
 * `Complex.not_isStableHarmonicUnivalent_add_three_mul_sq`,
   `Complex.not_isStableHarmonicUnivalent_two_mul_id`: hypothesis-sharpness counterexamples under
   standard Lean axioms.
+
+## References
+
+* Sujoy Majumder, Nabadwip Sarkar, Molla Basir Ahamed, *Differential Operators, Multiple Schwarz
+  Functions, and the Bohr Radius of Stable Harmonic Maps*, arXiv:2511.11064 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

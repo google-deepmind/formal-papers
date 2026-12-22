@@ -54,6 +54,11 @@ extending `PaperLib.Algebra.Vertex.Hasse`, `PaperLib.Algebra.Vertex.Dong`, and
   `TauCeti.FormalVertexAxioms.lie_ncoeff_eq_sum_of_isLocalOfOrder`,
   `TauCeti.FormalVertexAxioms.lie_ncoeff_natCast`,
   `TauCeti.FormalVertexAxioms.lie_ncoeff_apply_eq_finsum`.
+
+## References
+
+* Zhe Wang, *Quantum Dispersionless KdV Hierarchy Revisited*, arXiv:2410.16747 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,11 +83,32 @@ private lemma eq_inv_factorial_smul_of_factorial_nsmul_eq (R : Type*) {V : Type*
   rw [← h, ← Nat.cast_smul_eq_nsmul R, ← map_natCast (algebraMap ℚ R), smul_smul,
     ← map_mul, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr r.factorial_ne_zero), map_one, one_smul]
 
-private lemma eq_of_factorial_nsmul_eq (R : Type*) {V : Type*} [CommRing R] [AddCommGroup V]
-    [Module R V] [Algebra ℚ R] {r : ℕ} {x y : V} (h : r.factorial • x = r.factorial • y) :
-    x = y := by
+private lemma eq_of_factorial_nsmul_eq (R : Type*) {V : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [Algebra ℚ R] {r : ℕ} {x y : V}
+    (h : r.factorial • x = r.factorial • y) : x = y := by
   rw [eq_inv_factorial_smul_of_factorial_nsmul_eq R h,
     ← eq_inv_factorial_smul_of_factorial_nsmul_eq R (rfl : r.factorial • y = r.factorial • y)]
+
+private lemma hasseDeriv_eq_tauCeti {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    (k : ℕ) (A : VertexOperator R V) :
+    PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv k A =
+      _root_.VertexOperator.hasseDeriv k A :=
+  ext_ncoeff fun _ ↦ by
+    rw [PaperLib.Algebra.Vertex.VertexOperator.ncoeff_hasseDeriv,
+      _root_.VertexOperator.ncoeff_hasseDeriv]
+
+private lemma nthProduct_eq_tauCeti {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    (n : ℤ) (A B : VertexOperator R V) :
+    PaperLib.Algebra.Vertex.VertexOperator.nthProduct n A B =
+      _root_.VertexOperator.nthProduct n A B := by
+  cases n with
+  | ofNat k =>
+    rw [Int.ofNat_eq_natCast, PaperLib.Algebra.Vertex.VertexOperator.nthProduct_natCast,
+      _root_.VertexOperator.nthProduct_natCast]
+  | negSucc k =>
+    rw [show Int.negSucc k = -(k : ℤ) - 1 by omega,
+      PaperLib.Algebra.Vertex.VertexOperator.nthProduct_neg_succ,
+      _root_.VertexOperator.nthProduct_neg_natCast_sub_one, hasseDeriv_eq_tauCeti]
 
 end InternalHelpers
 
@@ -141,6 +167,7 @@ theorem field_ncoeff_apply [Algebra ℚ R] (A : TauCeti.FormalVertexAxioms R V) 
   obtain ⟨N₁, h₁⟩ := A.exists_isLocalOfOrder a b
   obtain ⟨N₂, h₂⟩ := A.exists_isLocalOfOrder a c
   obtain ⟨N₃, h₃⟩ := A.exists_isLocalOfOrder b c
+  rw [TauCeti.FormalVertexAxioms.nthProduct_eq_tauCeti]
   exact ⟨_, IsLocalOfOrder.nthProduct_left h₁ h₂ h₃ n⟩
 
 /-- Over a $\mathbb{Q}$-algebra `R`, the vertex field of $a_{(k)} b$ ($k \in \mathbb{N}$) is
@@ -148,7 +175,7 @@ theorem field_ncoeff_apply [Algebra ℚ R] (A : TauCeti.FormalVertexAxioms R V) 
 theorem field_ncoeff_natCast_apply [Algebra ℚ R] (A : TauCeti.FormalVertexAxioms R V)
     (a b : V) (k : ℕ) :
     A.field (((A.field a)[[k]]) b) = nonnegResidueProduct k (A.field a) (A.field b) := by
-  rw [field_ncoeff_apply, nthProduct_natCast]
+  rw [field_ncoeff_apply, PaperLib.Algebra.Vertex.VertexOperator.nthProduct_natCast]
 
 /-- Over a $\mathbb{Q}$-algebra `R`, the vertex field of $a_{(0)} b$ is
 `nonnegResidueProduct 0 (A.field a) (A.field b)`. -/
@@ -160,7 +187,7 @@ theorem field_ncoeff_zero_apply [Algebra ℚ R] (A : TauCeti.FormalVertexAxioms 
 `normalOrder (A.field a) (A.field b)`. -/
 theorem field_ncoeff_neg_one_apply [Algebra ℚ R] (A : TauCeti.FormalVertexAxioms R V) (a b : V) :
     A.field (((A.field a)[[-1]]) b) = normalOrder (A.field a) (A.field b) := by
-  rw [field_ncoeff_apply, nthProduct_neg_one]
+  rw [field_ncoeff_apply, PaperLib.Algebra.Vertex.VertexOperator.nthProduct_neg_one]
 
 end StateFieldProduct
 end PaperLib.Algebra.Vertex.FormalVertexAxioms
@@ -175,7 +202,7 @@ theorem field_ncoeff_neg_succ_apply [Algebra ℚ R] (A : FormalVertexAxioms R V)
     (a b : V) (k : ℕ) :
     A.field (((A.field a)[[-(k : ℤ) - 1]]) b) =
       normalOrder (hasseDeriv k (A.field a)) (A.field b) := by
-  rw [field_ncoeff_apply, nthProduct_neg_succ]
+  rw [PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_apply, nthProduct_neg_succ]
 
 end StateFieldProductNegSucc
 
@@ -185,8 +212,9 @@ section CenterCommRing
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 private lemma ncoeff_hasseDeriv_field_eq_zero_of_mem_center (A : FormalVertexAxioms R V)
-    {a : V} (ha : a ∈ center A) (k i : ℕ) : (hasseDeriv k (A.field a))[[(i : ℤ)]] = 0 := by
-  rw [ncoeff_hasseDeriv]
+    {a : V} (ha : a ∈ center A) (k i : ℕ) :
+    (PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv k (A.field a))[[(i : ℤ)]] = 0 := by
+  rw [PaperLib.Algebra.Vertex.VertexOperator.ncoeff_hasseDeriv]
   by_cases hik : i < k
   · rw [Ring.choose_natCast, Nat.choose_eq_zero_of_lt hik, Nat.cast_zero, zero_smul, smul_zero]
   · rw [mem_center_iff.mp ha ((i : ℤ) - k) (by omega), smul_zero, smul_zero]
@@ -258,7 +286,8 @@ theorem isVertexSubalgebra_center (A : FormalVertexAxioms R V) :
     rw [show Int.negSucc k = -(k : ℤ) - 1 by omega, mem_center_iff]
     intro m hm; ext c
     rw [A.field_ncoeff_neg_succ_apply, ncoeff_normalOrder,
-      normalOrderCoeff_eq_sum (hasseDeriv k (A.field a)) (A.field b) m c (P := 0) (Q := 0)
+      normalOrderCoeff_eq_sum (PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv k (A.field a))
+        (A.field b) m c (P := 0) (Q := 0)
         (fun i _ ↦ by rw [mem_center_iff.mp hb (m + i) (by omega), LinearMap.zero_apply])
         (fun i _ ↦ by
           rw [A.ncoeff_hasseDeriv_field_eq_zero_of_mem_center ha k i, LinearMap.zero_apply])]
@@ -270,7 +299,7 @@ theorem ncoeff_neg_one_field_ncoeff_neg_one_of_mem_center (A : FormalVertexAxiom
     {a b : V} (ha : a ∈ center A) (hb : b ∈ center A) :
     (A.field (((A.field a)[[-1]]) b))[[-1]] = (A.field a)[[-1]] * (A.field b)[[-1]] := by
   ext c
-  rw [field_ncoeff_neg_one_apply, ncoeff_normalOrder,
+  rw [PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_neg_one_apply, ncoeff_normalOrder,
     normalOrderCoeff_eq_sum (A.field a) (A.field b) (-1) c (P := 1) (Q := 0)
       (fun i hi ↦ by rw [mem_center_iff.mp hb (-1 + i) (by omega), LinearMap.zero_apply])
       (fun i _ ↦ by rw [mem_center_iff.mp ha i (Nat.cast_nonneg i), LinearMap.zero_apply])]
@@ -326,7 +355,8 @@ section BorcherdsIdentity
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 private def borcherdsLHS (X Y : VertexOperator R V) (c : V) (m n q : ℤ) : V :=
-  ∑ᶠ i : ℕ, Ring.choose m i • ((nthProduct (q + i) X Y)[[m + n - i]]) c
+  ∑ᶠ i : ℕ, Ring.choose m i •
+    ((PaperLib.Algebra.Vertex.VertexOperator.nthProduct (q + i) X Y)[[m + n - i]]) c
 
 private def borcherdsRHS₁ (X Y : VertexOperator R V) (c : V) (m n q : ℤ) : V :=
   ∑ᶠ i : ℕ, (-1 : ℤ) ^ i • Ring.choose q i • (X[[m + q - i]]) ((Y[[n + i]]) c)
@@ -387,26 +417,30 @@ private lemma borcherdsLHS_succ {X Y : VertexOperator R V} {N : ℕ}
   let P := N + q.natAbs + 1
   have hcut (m' n' q' : ℤ) (hq' : q ≤ q') (P' : ℕ) (hP' : P ≤ P') :
       borcherdsLHS X Y c m' n' q' =
-        ∑ i ∈ range P', Ring.choose m' i • ((nthProduct (q' + i) X Y)[[m' + n' - i]]) c :=
+        ∑ i ∈ range P', Ring.choose m' i •
+          ((PaperLib.Algebra.Vertex.VertexOperator.nthProduct (q' + i) X Y)[[m' + n' - i]]) c :=
     finsum_eq_sum_of_support_subset _ fun i hi ↦ by
       rw [mem_coe, mem_range]; by_contra! hge
       exact hi (by
         dsimp only
         have hnn : 0 ≤ q' + (i : ℤ) := by omega
         have hle : N ≤ (q' + (i : ℤ)).toNat := by omega
-        rw [← Int.toNat_of_nonneg hnn, nthProduct_natCast, hloc.nonnegResidueProduct_eq_zero hle,
-          map_zero, Pi.zero_apply, LinearMap.zero_apply, smul_zero])
+        rw [← Int.toNat_of_nonneg hnn, PaperLib.Algebra.Vertex.VertexOperator.nthProduct_natCast,
+          hloc.nonnegResidueProduct_eq_zero hle, map_zero, Pi.zero_apply, LinearMap.zero_apply,
+          smul_zero])
   rw [hcut (m + 1) n q (le_refl q) (P + 1) (Nat.le_succ P),
     hcut m (n + 1) q (le_refl q) (P + 1) (Nat.le_succ P),
     hcut m n (q + 1) (by omega) P (le_refl P), sum_range_succ' _ P, sum_range_succ' _ P]
   simp only [Ring.choose_zero_right, one_smul, Nat.cast_zero, add_zero, sub_zero,
     show m + 1 + n = m + (n + 1) by omega]
   have hstep : ∑ i ∈ range P, Ring.choose (m + 1) (i + 1) •
-        ((nthProduct (q + ↑(i + 1)) X Y)[[m + (n + 1) - ↑(i + 1)]]) c =
+        ((PaperLib.Algebra.Vertex.VertexOperator.nthProduct (q + ↑(i + 1)) X Y)
+          [[m + (n + 1) - ↑(i + 1)]]) c =
       (∑ i ∈ range P, Ring.choose m (i + 1) •
-        ((nthProduct (q + ↑(i + 1)) X Y)[[m + (n + 1) - ↑(i + 1)]]) c) +
+        ((PaperLib.Algebra.Vertex.VertexOperator.nthProduct (q + ↑(i + 1)) X Y)
+          [[m + (n + 1) - ↑(i + 1)]]) c) +
       ∑ i ∈ range P, Ring.choose m i •
-        ((nthProduct (q + 1 + i) X Y)[[m + n - i]]) c := by
+        ((PaperLib.Algebra.Vertex.VertexOperator.nthProduct (q + 1 + i) X Y)[[m + n - i]]) c := by
     rw [← sum_add_distrib]; refine sum_congr rfl fun i _ ↦ ?_
     rw [Ring.choose_succ_succ, add_smul, show q + ↑(i + 1) = q + 1 + (i : ℤ) by omega,
       show m + (n + 1) - ↑(i + 1) = m + n - (i : ℤ) by omega]; abel
@@ -477,15 +511,16 @@ private lemma borcherdsDiff_succ {X Y : VertexOperator R V} {N : ℕ}
 
 private lemma borcherdsDiff_zero_left (X Y : VertexOperator R V) (c : V) (n q : ℤ) :
     borcherdsDiff X Y c 0 n q = 0 := by
-  have hlhs : borcherdsLHS X Y c 0 n q = ((nthProduct q X Y)[[n]]) c := by
+  have hlhs : borcherdsLHS X Y c 0 n q =
+      ((PaperLib.Algebra.Vertex.VertexOperator.nthProduct q X Y)[[n]]) c := by
     rw [borcherdsLHS, finsum_eq_single _ 0]
     · simp
     · intro i hi
       obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
       rw [show (0 : ℤ) = ↑(0 : ℕ) from rfl, Ring.choose_natCast, Nat.choose_zero_succ,
         Nat.cast_zero, zero_smul]
-  simp only [borcherdsDiff, hlhs, borcherdsRHS₁, borcherdsRHS₂, zero_add,
-    ncoeff_nthProduct_apply X Y q n c, sub_self]
+  simp only [borcherdsDiff, hlhs, ncoeff_nthProduct_apply, borcherdsRHS₁, borcherdsRHS₂, zero_add,
+    sub_self]
 
 private lemma borcherdsDiff_eq_zero_of_le {X Y : VertexOperator R V} {N : ℕ}
     (hloc : X.IsLocalOfOrder Y N) (c : V) {m n q : ℤ} (hq : (N : ℤ) ≤ q) :
@@ -494,7 +529,8 @@ private lemma borcherdsDiff_eq_zero_of_le {X Y : VertexOperator R V} {N : ℕ}
   have hk : N ≤ q := Int.ofNat_le.mp hq
   have hlhs : borcherdsLHS X Y c m n q = 0 :=
     finsum_eq_zero_of_forall_eq_zero fun i ↦ by
-      rw [show (q : ℤ) + (i : ℤ) = ↑(q + i) by omega, nthProduct_natCast,
+      rw [show (q : ℤ) + (i : ℤ) = ↑(q + i) by omega,
+        PaperLib.Algebra.Vertex.VertexOperator.nthProduct_natCast,
         hloc.nonnegResidueProduct_eq_zero (by omega), map_zero, Pi.zero_apply,
         LinearMap.zero_apply, smul_zero]
   have hrhs : borcherdsRHS₁ X Y c m n q - borcherdsRHS₂ X Y c m n q = 0 := by
@@ -599,7 +635,7 @@ theorem borcherds_iterate (A : FormalVertexAxioms R V) (a b c : V) (q n : ℤ) :
         ((A.field a)[[q - i]]) (((A.field b)[[n + i]]) c)) -
       ∑ᶠ i : ℕ, (-1 : ℤ) ^ i • Ring.choose q i • (q.negOnePow : ℤ) •
         ((A.field b)[[n + q - i]]) (((A.field a)[[(i : ℤ)]]) c) := by
-  rw [field_ncoeff_apply, ncoeff_nthProduct_apply]
+  rw [PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_apply, ncoeff_nthProduct_apply]
 
 /-- Finite-cutoff form of the **Borcherds Iterate Formula** over `Finset.range M`. -/
 theorem borcherds_iterate_eq_sum (A : FormalVertexAxioms R V) (a b c : V) (q n : ℤ)
@@ -631,7 +667,8 @@ theorem borcherds_identity (A : FormalVertexAxioms R V) (a b c : V) (m n q : ℤ
       ∑ᶠ i : ℕ, (-1 : ℤ) ^ i • Ring.choose q i • (q.negOnePow : ℤ) •
         ((A.field b)[[n + q - i]]) (((A.field a)[[m + i]]) c) := by
   obtain ⟨N, hN⟩ := A.exists_isLocalOfOrder a b
-  simpa only [field_ncoeff_apply] using VertexOperator.borcherds_identity hN c m n q
+  simpa only [PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_apply] using
+    VertexOperator.borcherds_identity hN c m n q
 
 /-- Finite-cutoff form of the **Full Borcherds / Cauchy--Jacobi Identity**. -/
 theorem borcherds_identity_eq_sum (A : FormalVertexAxioms R V) (a b c : V) (m n q : ℤ)
@@ -668,7 +705,7 @@ theorem lie_ncoeff_eq_sum_of_isLocalOfOrder (A : FormalVertexAxioms R V) {a b : 
     Finset.sum_apply n]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [FormalDistribution.deltaTerm_apply, residue_mulSub_pow_commutatorDistribution,
-    ← field_ncoeff_natCast_apply]
+    ← PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_natCast_apply]
 
 /-- **Borcherds Commutator Formula (nonnegative mode form)**: over a $\mathbb{Q}$-algebra `R`, for
 all $a, b \in V$, $m \in \mathbb{N}$, and $n \in \mathbb{Z}$,
@@ -698,7 +735,8 @@ theorem lie_ncoeff_apply_eq_finsum (A : FormalVertexAxioms R V) (a b c : V) (m n
   rw [A.lie_ncoeff_eq_sum_of_isLocalOfOrder hN m n, LinearMap.sum_apply,
     finsum_eq_sum_of_support_subset _ (s := range N) fun j hj ↦ by
       rw [mem_coe, mem_range]; by_contra! hge
-      exact hj (by dsimp only; rw [field_ncoeff_natCast_apply,
+      exact hj (by dsimp only; rw [
+        PaperLib.Algebra.Vertex.FormalVertexAxioms.field_ncoeff_natCast_apply,
         hN.nonnegResidueProduct_eq_zero hge, map_zero, Pi.zero_apply, LinearMap.zero_apply,
         smul_zero])]
   exact sum_congr rfl fun _ _ ↦ LinearMap.smul_apply _ _ _

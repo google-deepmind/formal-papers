@@ -3,7 +3,12 @@ module
 public import PaperLib.NumberTheory.GeometryOfNumbers.PrimitiveCounting.GaussDirichlet
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
-public import TauCeti.Algebra.Module.Primitive
+public import TauCeti.Algebra.Module.Primitive.Basic
+public import TauCeti.Algebra.Module.Primitive.Matrix
+public import TauCeti.Algebra.Module.Primitive.Rational
+public import TauCeti.Algebra.Module.Primitive.SingleRelation
+public import TauCeti.Algebra.Module.Primitive.Submodule
+public import TauCeti.Algebra.Module.Primitive.TensorProduct
 
 import PaperLib.RingTheory.Frobenius.HilbertKunz.LatticeCount
 import Mathlib.Analysis.Normed.Group.Tannery
@@ -41,6 +46,11 @@ gives concrete `d = 2, 4` witnesses and hypothesis-sharpness counterexamples.
   `ZLattice.not_tendsto_ncard_primitiveSet_rationalSliceUnitSquare`,
   `ZLattice.finite_primitiveSet_stdCoordLattice_one`,
   `ZLattice.not_tendsto_ncard_diff_zero_stdCoordLattice_zero`.
+
+## References
+
+* Jayadev S. Athreya, David Aulicino, Harry Richman, *Counting Tripods on the Torus*,
+  arXiv:2111.01891 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -164,7 +174,7 @@ theorem mem_primitiveSet_iff_forall_nsmul {L : Submodule ℤ E} [Module.Free ℤ
     obtain ⟨d, w, hd, hprim, hdw⟩ := TauCeti.exists_eq_zsmul_isPrimitive
       (fun h ↦ hv0 (congrArg Subtype.val h) : (⟨v, hv⟩ : L) ≠ 0)
     lift d to ℕ using hd.le; rw [natCast_zsmul] at hdw
-    have hk : d = 1 := hmax d w.1 w.2 (congrArg Subtype.val hdw)
+    have hk : d = 1 := hmax d w.val w.property (congrArg Subtype.val hdw)
     subst hk; rw [one_nsmul] at hdw; exact ⟨hv, hdw ▸ hprim⟩
 
 /-- Coordinate-GCD characterization: given a finite `ℤ`-basis `b : Basis ι ℤ L`,
@@ -197,7 +207,7 @@ theorem existsUnique_nsmul_mem_primitiveSet [Module ℝ E] {L : Submodule ℤ E}
   obtain ⟨d, w, hd, hw_prim, hdw⟩ := TauCeti.exists_eq_zsmul_isPrimitive
     (fun h ↦ hv.2 (congrArg Subtype.val h) : (⟨v, hv.1⟩ : L) ≠ 0)
   lift d to ℕ using hd.le; rw [natCast_zsmul] at hdw
-  refine ⟨⟨d, w.1⟩, ⟨by exact_mod_cast hd, ⟨w.2, hw_prim⟩, congrArg Subtype.val hdw⟩, ?_⟩
+  refine ⟨⟨d, w.val⟩, ⟨by exact_mod_cast hd, ⟨w.property, hw_prim⟩, congrArg Subtype.val hdw⟩, ?_⟩
   rintro ⟨k, u⟩ ⟨hk1, ⟨huL, hu_prim⟩, hku⟩
   have hEq : d • w = k • ⟨u, huL⟩ := Subtype.ext ((congrArg Subtype.val hdw).symm.trans hku)
   obtain ⟨f₁, hf₁⟩ := TauCeti.isPrimitive_def.mp hw_prim
@@ -211,7 +221,7 @@ theorem existsUnique_nsmul_mem_primitiveSet [Module ℝ E] {L : Submodule ℤ E}
   have hdk : d = k := Nat.dvd_antisymm
     (Int.natCast_dvd_natCast.mp ⟨f₂ w, h2.symm⟩) (Int.natCast_dvd_natCast.mp ⟨f₁ ⟨u, huL⟩, h1⟩)
   subst hdk
-  have hsmul : (d : ℝ) • w.1 = (d : ℝ) • u := by
+  have hsmul : (d : ℝ) • w.val = (d : ℝ) • u := by
     simpa [← Nat.cast_smul_eq_nsmul ℝ] using congrArg Subtype.val hEq
   exact Prod.ext rfl (smul_right_injective E (Nat.cast_ne_zero.mpr (by omega)) hsmul).symm
 
@@ -653,12 +663,13 @@ theorem covolume_stdCoordLattice (d : ℕ) :
 
 private noncomputable def stdCoordEquiv (d : ℕ) : (Fin d → ℤ) ≃ₗ[ℤ] stdCoordLattice d where
   toFun u := ⟨fun i ↦ (u i : ℝ), mem_stdCoordLattice_iff.mpr fun i ↦ ⟨u i, rfl⟩⟩
-  invFun v i := Classical.choose (mem_stdCoordLattice_iff.mp v.2 i)
+  invFun v i := Classical.choose (mem_stdCoordLattice_iff.mp v.property i)
   left_inv u := by
     ext i; rw [← Int.cast_inj (α := ℝ)]
     exact (Classical.choose_spec
       (mem_stdCoordLattice_iff.mp (mem_stdCoordLattice_iff.mpr fun j ↦ ⟨u j, rfl⟩) i)).symm
-  right_inv v := by ext i; exact (Classical.choose_spec (mem_stdCoordLattice_iff.mp v.2 i)).symm
+  right_inv v := by ext i; exact (Classical.choose_spec
+      (mem_stdCoordLattice_iff.mp v.property i)).symm
   map_add' _ _ := by ext i; simp
   map_smul' _ _ := by ext i; simp
 

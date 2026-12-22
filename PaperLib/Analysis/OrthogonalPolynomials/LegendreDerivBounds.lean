@@ -38,6 +38,11 @@ the implied $(1 - x^2) |P_n'(x)|$ bound and sharp $n = 1$ and endpoint counterex
   `Polynomial.not_abs_legendre_sub_lt_at_one`,
   `Polynomial.not_abs_legendre_sub_lt_at_neg_one`: sharpness counterexamples at $n = 1$ and
   $x = \pm 1$.
+
+## References
+
+* Mehdi Hamzehnejad, Mohammad Mehdi Hosseini, Abbas Salemi, *An improved bound on Legendre
+  approximation*, arXiv:2207.13477 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

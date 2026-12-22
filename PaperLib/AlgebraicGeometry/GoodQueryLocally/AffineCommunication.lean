@@ -108,8 +108,8 @@ theorem affineOpensLocally_inf (Q₁ Q₂ : ObjectProperty CommRingCat.{u}) :
 immersions of schemes. -/
 theorem affineOpensLocally_respectsOpenImmersion (Q : ObjectProperty CommRingCat.{u})
     [Q.IsClosedUnderIsomorphisms] : RespectsOpenImmersion (affineOpensLocally Q) :=
-  fun _ _ f _ hY U ↦ Q.prop_of_iso (f.appIso U.1)
-    (hY ⟨f ''ᵁ U.1, U.2.image_of_isOpenImmersion f⟩)
+  fun _ _ f _ hY U ↦ Q.prop_of_iso (f.appIso U.val)
+    (hY ⟨f ''ᵁ U.val, U.property.image_of_isOpenImmersion f⟩)
 
 /-- If `Q` is closed under ring isomorphisms, then `affineOpensLocally Q` is closed under scheme
 isomorphisms. -/
@@ -131,10 +131,11 @@ theorem affineOpensLocally_of_iSup_eq_top {Q : ObjectProperty CommRingCat.{u}}
     exact ObjectProperty.IsAffineLocal.localizationAway f Γ(X, X.basicOpen f) hU
   | openCover U s hs ih =>
     refine ObjectProperty.IsAffineLocal.of_localization_finite_span s hs fun f ↦ ?_
-    have : IsLocalization.Away f.1 Γ(X, X.basicOpen f.1) := U.prop.isLocalization_basicOpen f.1
-    let e : Γ(X, X.basicOpen f.1) ≃+* Localization.Away f.1 :=
-      (IsLocalization.algEquiv (Submonoid.powers f.1)
-        Γ(X, X.basicOpen f.1) (Localization.Away f.1)).toRingEquiv
+    have : IsLocalization.Away f.val Γ(X, X.basicOpen f.val) :=
+        U.prop.isLocalization_basicOpen f.val
+    let e : Γ(X, X.basicOpen f.val) ≃+* Localization.Away f.val :=
+      (IsLocalization.algEquiv (Submonoid.powers f.val)
+        Γ(X, X.basicOpen f.val) (Localization.Away f.val)).toRingEquiv
     exact Q.prop_of_iso e.toCommRingCatIso (ih f)
   | hU i => exact hQ i
 
@@ -162,7 +163,7 @@ theorem affineOpensLocally_iff_of_affine_openCover {Q : ObjectProperty CommRingC
 neighborhood `U : X.affineOpens` satisfying `Q Γ(X, U)`. -/
 theorem affineOpensLocally_iff_forall_exists_affineOpens {Q : ObjectProperty CommRingCat.{u}}
     [Q.IsAffineLocal] {X : Scheme.{u}} :
-    affineOpensLocally Q X ↔ ∀ x : X, ∃ U : X.affineOpens, x ∈ U.1 ∧ Q Γ(X, U) := by
+    affineOpensLocally Q X ↔ ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧ Q Γ(X, U) := by
   refine ⟨fun hX x ↦ ?_, fun H ↦ ?_⟩
   · obtain ⟨i, hi⟩ := Opens.mem_iSup.mp ((iSup_affineOpens_eq_top X).ge (Set.mem_univ x))
     exact ⟨i, hi, hX i⟩
@@ -197,8 +198,8 @@ instance instIsZariskiLocalAffineOpensLocally (Q : ObjectProperty CommRingCat.{u
     refine affineOpensLocally_iff_forall_exists_affineOpens.mpr fun x ↦ ?_
     obtain ⟨i, y, rfl⟩ := 𝒰.exists_eq x
     obtain ⟨U, hyU, hQU⟩ := affineOpensLocally_iff_forall_exists_affineOpens.mp (H i) y
-    exact ⟨⟨(𝒰.f i) ''ᵁ U.1, U.2.image_of_isOpenImmersion (𝒰.f i)⟩, ⟨y, hyU, rfl⟩,
-      Q.prop_of_iso ((𝒰.f i).appIso U.1).symm hQU⟩
+    exact ⟨⟨(𝒰.f i) ''ᵁ U.val, U.property.image_of_isOpenImmersion (𝒰.f i)⟩, ⟨y, hyU, rfl⟩,
+      Q.prop_of_iso ((𝒰.f i).appIso U.val).symm hQU⟩
 
 /-! ### Spectrum restriction `specRingProperty` and mutual inverses -/
 
@@ -248,10 +249,10 @@ instance instIsAffineLocalSpecRingProperty (P : ObjectProperty Scheme.{u}) [IsZa
   refine ObjectProperty.IsAffineLocal.mk' (fun {R} f hR ↦ ?_) (fun R s hs hf ↦ ?_)
   · exact IsZariskiLocal.of_isOpenImmersion
       (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f)))) hR
-  · have hcov : (⨆ f : s, PrimeSpectrum.basicOpen f.1) = (⊤ : (Spec R).Opens) :=
+  · have hcov : (⨆ f : s, PrimeSpectrum.basicOpen f.val) = (⊤ : (Spec R).Opens) :=
       PrimeSpectrum.iSup_basicOpen_eq_top_iff.mpr (by simpa using hs)
     exact IsZariskiLocal.of_iSup_eq_top hcov fun f ↦
-      P.prop_of_iso (basicOpenIsoSpecAway f.1).symm (hf f)
+      P.prop_of_iso (basicOpenIsoSpecAway f.val).symm (hf f)
 
 /-- Every Zariski-local scheme property `P` is recovered as `affineOpensLocally` of its spectrum
 ring property `specRingProperty P`. -/
@@ -261,7 +262,7 @@ theorem affineOpensLocally_specRingProperty (P : ObjectProperty Scheme.{u}) [IsZ
   ext X
   rw [affineOpensLocally_iff_of_iSup_eq_top (iSup_affineOpens_eq_top X),
     IsZariskiLocal.iff_of_iSup_eq_top (P := P) (iSup_affineOpens_eq_top X)]
-  exact forall_congr' fun U ↦ (P.prop_iff_of_iso U.2.isoSpec).symm
+  exact forall_congr' fun U ↦ (P.prop_iff_of_iso U.property.isoSpec).symm
 
 /-- Every affine-local ring property `Q` is recovered as `specRingProperty` of its affine-open
 lifting `affineOpensLocally Q`. -/
@@ -279,23 +280,23 @@ poset of Zariski-local properties of schemes, given forward by `affineOpensLocal
 def affineLocalOrderIsoZariskiLocal :
     {Q : ObjectProperty CommRingCat.{u} // Q.IsAffineLocal} ≃o
       {P : ObjectProperty Scheme.{u} // IsZariskiLocal P} where
-  toFun Q := ⟨affineOpensLocally Q.1,
-    have := Q.2
+  toFun Q := ⟨affineOpensLocally Q.val,
+    have := Q.property
     inferInstance⟩
-  invFun P := ⟨specRingProperty P.1,
-    have := P.2
+  invFun P := ⟨specRingProperty P.val,
+    have := P.property
     inferInstance⟩
   left_inv Q := by
     ext1
-    have := Q.2
-    exact specRingProperty_affineOpensLocally Q.1
+    have := Q.property
+    exact specRingProperty_affineOpensLocally Q.val
   right_inv P := by
     ext1
-    have := P.2
-    exact affineOpensLocally_specRingProperty P.1
+    have := P.property
+    exact affineOpensLocally_specRingProperty P.val
   map_rel_iff' {Q₁ Q₂} := by
-    have := Q₁.2
-    have := Q₂.2
+    have := Q₁.property
+    have := Q₂.property
     refine ⟨fun h R hR ↦ ?_, fun h ↦ affineOpensLocally_mono h⟩
     exact (affineOpensLocally_spec_iff R).mp (h (Spec R) ((affineOpensLocally_spec_iff R).mpr hR))
 
@@ -303,14 +304,14 @@ def affineLocalOrderIsoZariskiLocal :
 @[simp]
 theorem coe_affineLocalOrderIsoZariskiLocal_apply
     (Q : {Q : ObjectProperty CommRingCat.{u} // Q.IsAffineLocal}) :
-    (affineLocalOrderIsoZariskiLocal Q).1 = affineOpensLocally Q.1 :=
+    (affineLocalOrderIsoZariskiLocal Q).val = affineOpensLocally Q.val :=
   rfl
 
 /-- Coercion of `affineLocalOrderIsoZariskiLocal.symm` evaluates to `specRingProperty`. -/
 @[simp]
 theorem coe_affineLocalOrderIsoZariskiLocal_symm_apply
     (P : {P : ObjectProperty Scheme.{u} // IsZariskiLocal P}) :
-    (affineLocalOrderIsoZariskiLocal.symm P).1 = specRingProperty P.1 :=
+    (affineLocalOrderIsoZariskiLocal.symm P).val = specRingProperty P.val :=
   rfl
 
 /-! ### `HasAffineObjectProperty` typeclass and API -/
@@ -384,7 +385,7 @@ theorem iff_of_isAffineLocal {P : ObjectProperty Scheme.{u}}
   ext X
   rw [affineOpensLocally_iff_of_iSup_eq_top (iSup_affineOpens_eq_top X),
     IsZariskiLocal.iff_of_iSup_eq_top (P := P) (iSup_affineOpens_eq_top X)]
-  exact forall_congr' fun U ↦ (P.prop_iff_of_iso U.2.isoSpec).trans (h Γ(X, U))
+  exact forall_congr' fun U ↦ (P.prop_iff_of_iso U.property.isoSpec).trans (h Γ(X, U))
 
 /-- If `P` has affine object property `Q`, then on any affine scheme `X`, `P X` is equivalent to
 `Q Γ(X, ⊤)`. -/
@@ -422,7 +423,7 @@ theorem iff_of_affine_openCover (P : ObjectProperty Scheme.{u}) {Q}
 an affine open neighborhood `U : X.affineOpens` satisfying `Q Γ(X, U)`. -/
 theorem iff_forall_exists_affineOpens (P : ObjectProperty Scheme.{u}) {Q}
     [HasAffineObjectProperty P Q] {X : Scheme.{u}} :
-    P X ↔ ∀ x : X, ∃ U : X.affineOpens, x ∈ U.1 ∧ Q Γ(X, U) := by
+    P X ↔ ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧ Q Γ(X, U) := by
   have := isAffineLocal_ringProperty (P := P)
   rw [eq_affineOpensLocally P, affineOpensLocally_iff_forall_exists_affineOpens]
 
@@ -460,7 +461,7 @@ instance instNontrivialIsZariskiLocalSubtype :
     Nontrivial {P : ObjectProperty Scheme.{u} // IsZariskiLocal P} := by
   refine ⟨⟨⊤, inferInstance⟩, ⟨fun X ↦ IsEmpty X, isZariskiLocal_isEmpty⟩, fun h ↦ ?_⟩
   have hZ : IsEmpty (Spec (.of (ULift.{u} ℤ))) :=
-    Eq.mp (congr_arg (fun S ↦ S.1 (Spec (.of (ULift.{u} ℤ)))) h) trivial
+    Eq.mp (congr_arg (fun S ↦ S.val (Spec (.of (ULift.{u} ℤ)))) h) trivial
   exact not_isEmpty_of_nonempty (Spec (.of (ULift.{u} ℤ))) hZ
 
 /-- The poset `{Q : ObjectProperty CommRingCat.{u} // Q.IsAffineLocal}` is nontrivial at every

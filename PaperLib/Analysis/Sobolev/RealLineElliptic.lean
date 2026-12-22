@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Sobolev.RealLineH2
+public import PaperLib.Analysis.WholeSpaceSchrodinger.RellichPotential
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
@@ -17,7 +18,10 @@ import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Whole-Line Elliptic Regularity, Fredholm Theory, and Nemytskii Calculus
@@ -69,6 +73,11 @@ Whole-line one-dimensional elliptic equations and second-order nonlinear ODEs on
   `RealLineElliptic.contDiff_one_nemytskiiH2`, `RealLineElliptic.hasStrictFDerivAt_nemytskiiH2`,
   `RealLineElliptic.gaussianShiftBCF`, `RealLineElliptic.gaussianSchrodingerCLE`,
   `RealLineElliptic.not_surjective_linEllipticConstCLM_zero`
+
+## References
+
+* Urs Frauenfelder, *The Gradient flow equation of Rabinowitz action functional in a
+  symplectization*, arXiv:2202.00281 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -678,67 +687,63 @@ theorem contDiff_infty_of_iteratedDeriv_two_eq {u G b : ℝ → ℝ}
 /-! ### Section 3: Bounded and compact multiplication operators -/
 
 /-- Bounded pointwise multiplication operator `f ↦ a * f` on `L²(ℝ)` for `a ∈ C_b(ℝ, ℝ)`. -/
-def mulLpL2OfBoundedContinuous (a : ℝ →ᵇ ℝ) :
+@[expose] def mulLpL2OfBoundedContinuous (a : ℝ →ᵇ ℝ) :
     Lp ℝ 2 (volume : Measure ℝ) →L[ℝ] Lp ℝ 2 (volume : Measure ℝ) :=
-  lpInftyMulL2 (BoundedContinuousFunction.toLpTop (volume : Measure ℝ) ℝ a)
+  TauCeti.mulBoundedContLpCLM a
 
 /-- Definitional expansion of `mulLpL2OfBoundedContinuous`. -/
 theorem mulLpL2OfBoundedContinuous_def (a : ℝ →ᵇ ℝ) :
     mulLpL2OfBoundedContinuous a =
-      lpInftyMulL2 (BoundedContinuousFunction.toLpTop (volume : Measure ℝ) ℝ a) := (rfl)
+      lpInftyMulL2 (BoundedContinuousFunction.toLpTop (volume : Measure ℝ) ℝ a) := by
+  refine ContinuousLinearMap.ext fun f ↦ Lp.ext ?_
+  filter_upwards [TauCeti.mulBoundedContLpCLM_ae a f,
+    lpInftyMulL2_ae (BoundedContinuousFunction.toLpTop (volume : Measure ℝ) ℝ a) f,
+    BoundedContinuousFunction.coeFn_toLpTop (volume : Measure ℝ) (𝕜 := ℝ) a] with x h1 h2 h3
+  dsimp only [mulLpL2OfBoundedContinuous]
+  rw [h1, h2, h3]
 
 /-- Pointwise almost-everywhere product formula for `mulLpL2OfBoundedContinuous`. -/
 theorem mulLpL2OfBoundedContinuous_ae (a : ℝ →ᵇ ℝ) (f : Lp ℝ 2 (volume : Measure ℝ)) :
-    (mulLpL2OfBoundedContinuous a f : ℝ → ℝ) =ᵐ[volume] fun x ↦ a x * f x := by
-  rw [mulLpL2OfBoundedContinuous_def]
-  filter_upwards [lpInftyMulL2_ae (BoundedContinuousFunction.toLpTop (volume : Measure ℝ) ℝ a) f,
-    BoundedContinuousFunction.coeFn_toLpTop (volume : Measure ℝ) (𝕜 := ℝ) a] with x h1 h2
-  rw [h1, h2]
+    (mulLpL2OfBoundedContinuous a f : ℝ → ℝ) =ᵐ[volume] fun x ↦ a x * f x :=
+  TauCeti.mulBoundedContLpCLM_ae a f
 
 /-- Pointwise `L²` norm bound `‖mulLpL2OfBoundedContinuous a f‖ ≤ ‖a‖ * ‖f‖`. -/
 theorem norm_mulLpL2OfBoundedContinuous_apply_le (a : ℝ →ᵇ ℝ)
     (f : Lp ℝ 2 (volume : Measure ℝ)) :
-    ‖mulLpL2OfBoundedContinuous a f‖ ≤ ‖a‖ * ‖f‖ := by
-  rw [mulLpL2OfBoundedContinuous_def]
-  exact (norm_lpInftyMulL2_le _ f).trans
-    (mul_le_mul_of_nonneg_right (BoundedContinuousFunction.norm_toLpTop_le volume a)
-      (norm_nonneg f))
+    ‖mulLpL2OfBoundedContinuous a f‖ ≤ ‖a‖ * ‖f‖ :=
+  TauCeti.norm_mulBoundedContLpCLM_apply_le a f
 
 /-- Operator norm bound `‖mulLpL2OfBoundedContinuous a‖ ≤ ‖a‖`. -/
 theorem norm_mulLpL2OfBoundedContinuous_le (a : ℝ →ᵇ ℝ) :
     ‖mulLpL2OfBoundedContinuous a‖ ≤ ‖a‖ :=
-  opNorm_le_bound _ (norm_nonneg a) (norm_mulLpL2OfBoundedContinuous_apply_le a)
+  TauCeti.opNorm_mulBoundedContLpCLM_le a
 
 @[simp, grind =] theorem mulLpL2OfBoundedContinuous_zero :
     mulLpL2OfBoundedContinuous (0 : ℝ →ᵇ ℝ) = 0 :=
-  ContinuousLinearMap.ext fun _ ↦ by simp [mulLpL2OfBoundedContinuous_def]
+  TauCeti.mulBoundedContLpCLM_zero
 
 @[simp, grind =] theorem mulLpL2OfBoundedContinuous_const (c : ℝ) :
     mulLpL2OfBoundedContinuous (BoundedContinuousFunction.const ℝ c) =
-      c • ContinuousLinearMap.id ℝ (Lp ℝ 2 (volume : Measure ℝ)) := by
-  refine ContinuousLinearMap.ext fun f ↦ Lp.ext ?_
-  filter_upwards [mulLpL2OfBoundedContinuous_ae (BoundedContinuousFunction.const ℝ c) f,
-    Lp.coeFn_smul c f] with x h1 h2
-  simpa only [BoundedContinuousFunction.const_apply, smul_apply, id_apply, h2, Pi.smul_apply,
-    smul_eq_mul] using h1
+      c • ContinuousLinearMap.id ℝ (Lp ℝ 2 (volume : Measure ℝ)) :=
+  TauCeti.mulBoundedContLpCLM_const c
 
 @[simp, grind =] theorem mulLpL2OfBoundedContinuous_add (a b : ℝ →ᵇ ℝ) :
     mulLpL2OfBoundedContinuous (a + b) =
       mulLpL2OfBoundedContinuous a + mulLpL2OfBoundedContinuous b :=
-  ContinuousLinearMap.ext fun _ ↦ by simp [mulLpL2OfBoundedContinuous_def]
+  TauCeti.mulBoundedContLpCLM_add a b
 
 @[simp, grind =] theorem mulLpL2OfBoundedContinuous_neg (a : ℝ →ᵇ ℝ) :
     mulLpL2OfBoundedContinuous (-a) = -mulLpL2OfBoundedContinuous a :=
-  ContinuousLinearMap.ext fun _ ↦ by simp [mulLpL2OfBoundedContinuous_def]
+  TauCeti.mulBoundedContLpCLM_neg a
 
 @[simp, grind =] theorem mulLpL2OfBoundedContinuous_sub (a b : ℝ →ᵇ ℝ) :
     mulLpL2OfBoundedContinuous (a - b) =
       mulLpL2OfBoundedContinuous a - mulLpL2OfBoundedContinuous b :=
-  ContinuousLinearMap.ext fun _ ↦ by simp [mulLpL2OfBoundedContinuous_def]
+  TauCeti.mulBoundedContLpCLM_sub a b
 
 @[simp, grind =] theorem mulLpL2OfBoundedContinuous_smul (c : ℝ) (a : ℝ →ᵇ ℝ) :
     mulLpL2OfBoundedContinuous (c • a) = c • mulLpL2OfBoundedContinuous a :=
-  ContinuousLinearMap.ext fun _ ↦ by simp [mulLpL2OfBoundedContinuous_def]
+  TauCeti.mulBoundedContLpCLM_smul c a
 
 section CompactSupportPotentials
 
@@ -787,10 +792,10 @@ theorem isCompactOperator_mulH1ToL2OfCompactSupport :
     change IsCompact (closure (Ioo (-R) R)); rw [closure_Ioo (by linarith)]; exact isCompact_Icc
   let valRes : W1p (volume : Measure ℝ) ⊤ 2 →L[ℝ]
       Lp ℝ 2 ((volume : Measure ℝ).restrict (Ioo (-R) R)) :=
-    (W1p.valueL (mu := (volume : Measure ℝ)) (Omega := I) (p := 2)).comp
+    (W1p.value (mu := (volume : Measure ℝ)) (Omega := I) (p := 2)).comp
       (W1p.restrictL (le_top : I ≤ ⊤))
   have hcomp_res : IsCompactOperator valRes :=
-    W1p.isCompactOperator_valueL_restrictL hIc (subset_univ _)
+    W1p.isCompactOperator_value_restrictL hIc (subset_univ _)
   let castUniv : Lp ℝ 2 ((volume : Measure ℝ).restrict (univ : Set ℝ)) →L[ℝ]
       Lp ℝ 2 (volume : Measure ℝ) :=
     (castLpₗᵢ (𝕜 := ℝ) (E := ℝ) (p := 2)
@@ -825,7 +830,7 @@ theorem isCompactOperator_mulH1ToL2OfCompactSupport :
     by_cases hxI : x ∈ Ioo (-R) R
     · rw [indicator_of_mem hxI]
       have hval : (valRes u : ℝ → ℝ) x = h1ValueL u x := by
-        dsimp only [valRes, comp_apply]; rw [W1p.valueL_apply, hrx hxI, coeFn_h1ValueL]
+        dsimp only [valRes, comp_apply]; rw [hrx hxI, coeFn_h1ValueL]
       rw [hval]
     · have hV0 : V x = 0 := image_eq_zero_of_notMem_tsupport fun hxt ↦ hxI (hts hxt)
       simp [hV0]
@@ -1448,7 +1453,7 @@ theorem gaussianShiftBCF_pos (s : ℝ) : 0 < gaussianShiftBCF s := by
 
 /-- **Nontrivial positive witness**: `u ↦ u'' - (1 + exp (-x²)) u : H²(ℝ) ≃L[ℝ] L²(ℝ)` is a
 continuous linear equivalence. -/
-def gaussianSchrodingerCLE :
+@[expose] def gaussianSchrodingerCLE :
     Wkp (volume : Measure ℝ) ⊤ 2 2 ≃L[ℝ] Lp ℝ 2 (volume : Measure ℝ) :=
   schrodingerOpCLE gaussianShiftBCF zero_lt_one tendsto_gaussianShiftBCF_atTop
     tendsto_gaussianShiftBCF_atBot gaussianShiftBCF_pos

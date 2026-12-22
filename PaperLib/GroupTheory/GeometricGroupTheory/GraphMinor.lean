@@ -60,6 +60,11 @@ on `ℤ`:
   `SimpleGraph.isWagnerPlanar_hasse_int`: adjacency characterization, discrete intermediate value
   property for linear Hasse walks, $K_3$-minor exclusion, and Wagner planarity of the doubly
   infinite integer Hasse path `SimpleGraph.hasse ℤ`.
+
+## References
+
+* Sariel Har-Peled, Kent Quanrud, *Notes on Approximation Algorithms for Polynomial-Expansion
+  and Low-Density Graphs*, arXiv:1603.03098 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,21 +156,21 @@ theorem IsMinor.refl (G : SimpleGraph V) : IsMinor G G :=
 private lemma reachable_biUnion_of_walk {H : SimpleGraph W} {G : SimpleGraph V}
     {A : Set W} {B : W → Set V} (hB : IsMinorModel H G B)
     {a₁ a₂ : A} (p : (H.induce A).Walk a₁ a₂)
-    {x y : V} (hx : x ∈ B a₁.1) (hy : y ∈ B a₂.1) :
+    {x y : V} (hx : x ∈ B a₁.val) (hy : y ∈ B a₂.val) :
     (G.induce (⋃ w ∈ A, B w)).Reachable
-      ⟨x, Set.mem_biUnion a₁.2 hx⟩ ⟨y, Set.mem_biUnion a₂.2 hy⟩ := by
+      ⟨x, Set.mem_biUnion a₁.property hx⟩ ⟨y, Set.mem_biUnion a₂.property hy⟩ := by
   induction p generalizing x with
   | @nil u =>
-    exact ((hB.connected u.1).preconnected ⟨x, hx⟩ ⟨y, hy⟩).map
-      (G.induceHomOfLE (Set.subset_biUnion_of_mem u.2)).toHom
+    exact ((hB.connected u.val).preconnected ⟨x, hx⟩ ⟨y, hy⟩).map
+      (G.induceHomOfLE (Set.subset_biUnion_of_mem u.property)).toHom
   | @cons u v z hadj q ih =>
     obtain ⟨x', hx', y', hy', hadjG⟩ := hB.exists_adj hadj
     have h₁ : (G.induce (⋃ w ∈ A, B w)).Reachable
-        ⟨x, Set.mem_biUnion u.2 hx⟩ ⟨x', Set.mem_biUnion u.2 hx'⟩ :=
-      ((hB.connected u.1).preconnected ⟨x, hx⟩ ⟨x', hx'⟩).map
-        (G.induceHomOfLE (Set.subset_biUnion_of_mem u.2)).toHom
+        ⟨x, Set.mem_biUnion u.property hx⟩ ⟨x', Set.mem_biUnion u.property hx'⟩ :=
+      ((hB.connected u.val).preconnected ⟨x, hx⟩ ⟨x', hx'⟩).map
+        (G.induceHomOfLE (Set.subset_biUnion_of_mem u.property)).toHom
     have h₂ : (G.induce (⋃ w ∈ A, B w)).Adj
-        ⟨x', Set.mem_biUnion u.2 hx'⟩ ⟨y', Set.mem_biUnion v.2 hy'⟩ := hadjG
+        ⟨x', Set.mem_biUnion u.property hx'⟩ ⟨y', Set.mem_biUnion v.property hy'⟩ := hadjG
     exact (h₁.trans h₂.reachable).trans (ih hy' hy)
 
 /-- The union of branch sets `⋃ w ∈ A, B w` over any connected induced subgraph `H[A]` induces a
@@ -446,9 +451,9 @@ theorem Walk.mem_support_hasse_of_min_le_of_le_max {α : Type*} [LinearOrder α]
     z ∈ p.support := by
   rcases le_total x y with hxy | hyx
   · rw [min_eq_left hxy] at hmin; rw [max_eq_right hxy] at hmax
-    exact Walk.mem_support_hasse_of_ge_of_le α p hmin hmax
+    exact Walk.mem_support_hasse_of_ge_of_le p hmin hmax
   · rw [min_eq_right hyx] at hmin; rw [max_eq_left hyx] at hmax
-    have hrev := Walk.mem_support_hasse_of_ge_of_le α p.reverse hmin hmax
+    have hrev := Walk.mem_support_hasse_of_ge_of_le p.reverse hmin hmax
     rwa [Walk.support_reverse, List.mem_reverse] at hrev
 
 /-- The doubly infinite integer Hasse path graph `SimpleGraph.hasse ℤ` does not contain $K_3$

@@ -68,6 +68,8 @@ theorem, and the Haussler–Welzl $\varepsilon$-net theorem:
   https://doi.org/10.1201/b19731.
 - N. Alon and J. H. Spencer, *The Probabilistic Method*, Wiley (2008),
   https://doi.org/10.1002/9780470277331.
+* Jiangdong Ai, Xiangjie Yi, *The maximum domination number of $k$-majority tournaments*,
+  arXiv:2607.23148 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Digraph

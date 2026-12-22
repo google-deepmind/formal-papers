@@ -59,6 +59,12 @@ independence, and concrete witness and sharpness examples.
   `ProbabilityTheory.exists_missing_moment_trace_lemma_counterexample`:
   non-vacuity witness and sharpness counterexample showing almost-sure trace convergence fails
   without higher-moment assumptions.
+
+## References
+
+* Zehua Li, Raviraj Adve, Israfil Bahceci, Yahia Ahmed, *Scalable Distortion-Aware Clustering
+  for Fronthaul-Limited Cell-Free MIMO Networks*, arXiv:2610.04776 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -171,8 +177,11 @@ private lemma quadform_sub_trace_norm_pow_four_le_sumSq {ι : Type*} [Fintype ι
   have h1 : ‖star x ⬝ᵥ (B *ᵥ x)‖ ≤
       Real.sqrt (∑ i, ∑ j, ‖B i j‖ ^ 2) * ∑ i, ‖x i‖ ^ 2 := by
     open scoped Matrix.Norms.L2Operator in
-    exact (Matrix.norm_star_dotProduct_mulVec_le_l2_opNorm B x).trans
-      (mul_le_mul_of_nonneg_right hB_le (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
+    have hnorm : ‖WithLp.toLp 2 x‖ * ‖B‖ * ‖WithLp.toLp 2 x‖ = ‖B‖ * ∑ i, ‖x i‖ ^ 2 := by
+      rw [← EuclideanSpace.norm_sq_eq (WithLp.toLp 2 x), sq]
+      ring
+    exact (Matrix.norm_star_dotProduct_mulVec_le_l2_opNorm B x x).trans
+      (hnorm.le.trans (mul_le_mul_of_nonneg_right hB_le (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)))
   have h2 : ‖(s : ℂ) * B.trace‖ ≤
       Real.sqrt (∑ i, ∑ j, ‖B i j‖ ^ 2) * (|s| * Fintype.card ι) := by
     open scoped Matrix.Norms.L2Operator in
@@ -270,7 +279,7 @@ private lemma memLp_and_integral_norm_quadform_sub_trace_pow_four_le_of_indepFun
   have hmemLp : MemLp (fun ω ↦ psi (A ω, Xvec ω)) 4 P := by
     have h_ae : AEStronglyMeasurable (fun ω ↦ psi (A ω, Xvec ω)) P :=
       hpsi_meas.aestronglyMeasurable.comp_aemeasurable (hA_meas.prodMk hXvec_meas)
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num) h_ae]
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num) h_ae]
     have h_int_lt := h_pow4_int.hasFiniteIntegral
     simp_rw [ENNReal.toReal_ofNat, show ∀ ω, ‖psi (A ω, Xvec ω)‖ₑ ^ (4 : ℝ) =
         ‖‖psi (A ω, Xvec ω)‖ ^ 4‖ₑ from fun ω ↦ by
@@ -876,7 +885,7 @@ theorem exists_properComplexGaussian_trace_lemma_witness :
   let P : Measure Ω := Measure.infinitePi μ
   let X : ∀ n, Ω → Fin (n + 1) → ℂ := fun n ω ↦ ω n
   let A : ∀ n, Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := fun n ↦
-    Matrix.diagonal (fun i : Fin (n + 1) ↦ if i.1 % 2 = 0 then (2 : ℂ) else 1)
+    Matrix.diagonal (fun i : Fin (n + 1) ↦ if i.val % 2 = 0 then (2 : ℂ) else 1)
   have hlaw : ∀ n, HasLaw (X n) (μ n) P := fun n ↦
     ⟨(measurable_pi_apply n).aemeasurable, Measure.infinitePi_map_eval μ n⟩
   have hnorm : ∀ n, ‖A n‖ = 2 := by
@@ -884,7 +893,7 @@ theorem exists_properComplexGaussian_trace_lemma_witness :
     dsimp only [A]
     rw [Matrix.l2_opNorm_diagonal, Pi.norm_def]
     have hle : Finset.univ.sup (fun i : Fin (n + 1) ↦
-        ‖if i.1 % 2 = 0 then (2 : ℂ) else 1‖₊) = 2 := by
+        ‖if i.val % 2 = 0 then (2 : ℂ) else 1‖₊) = 2 := by
       refine le_antisymm (Finset.sup_le fun i _ ↦ ?_) ?_
       · split_ifs <;> norm_num
       · refine le_trans ?_ (Finset.le_sup (Finset.mem_univ (0 : Fin (n + 1))))

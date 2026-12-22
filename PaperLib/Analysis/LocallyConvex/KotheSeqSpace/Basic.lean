@@ -36,14 +36,19 @@ of the canonical Banach step spaces $C_0(J, \mathbb{K})$ ($p = 0$) and $\ell^p(J
   `KotheSeqSpace.single`, `KotheSeqSpace.seminorm_single`, `KotheSeqSpace.hasSum_single`,
   `KotheSeqSpace.restrict`: coordinate functionals, canonical unit vectors, unconditional
   coordinate expansion, and contractive coordinate cutoff projections.
-- `KotheSeqSpace.constOneMatrix`, `KotheSeqSpace.equivC0`, `KotheSeqSpace.equivLp`,
-  `KotheSeqSpace.rapidlyDecreasingMatrix`, `KotheSeqSpace.halfPlaneMatrix`,
-  `KotheSeqSpace.negHalfPlaneMatrix`: standard Köthe matrices and canonical topological linear
-  isomorphisms $\lambda_0(1, J) \simeq_L C_0(J, \mathbb{K})$ and
+- `KotheSeqSpace.constOneMatrix`, `KotheSeqSpace.natRapidlyDecreasingMatrix`,
+  `KotheSeqSpace.equivC0`, `KotheSeqSpace.equivLp`, `KotheSeqSpace.rapidlyDecreasingMatrix`,
+  `KotheSeqSpace.halfPlaneMatrix`, `KotheSeqSpace.negHalfPlaneMatrix`: standard Köthe matrices and
+  canonical topological linear isomorphisms $\lambda_0(1, J) \simeq_L C_0(J, \mathbb{K})$ and
   $\lambda_p(1, J) \simeq_L \ell^p(J, \mathbb{K})$.
+
+## References
+
+* T. J. Sullivan, *Hille's theorem for Bochner integrals of functions with values in locally
+  convex spaces*, arXiv:2401.01845 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 open scoped BigOperators ENNReal NNReal ZeroAtInfty
@@ -57,6 +62,7 @@ section KotheMatrix
 /-- A **Köthe matrix** on an index type `J` is a family `A : J → ℕ → ℝ` of nonnegative entries
 that is monotone nondecreasing in the seminorm index `k : ℕ` and strictly positive for at least
 one `k` in every row `j : J`. -/
+@[expose]
 def IsKotheMatrix {J : Type*} (A : J → ℕ → ℝ) : Prop :=
   (∀ j k, 0 ≤ A j k) ∧ (∀ j, Monotone (A j)) ∧ (∀ j, ∃ k, 0 < A j k)
 
@@ -82,6 +88,7 @@ theorem IsKotheMatrix.exists_pos {J : Type*} {A : J → ℕ → ℝ} (hA : IsKot
     ∃ k : ℕ, 0 < A j k := hA.2.2 j
 
 /-- The **column support** `I_k = {j : J | 0 < A j k}` of a matrix `A : J → ℕ → ℝ` at `k : ℕ`. -/
+@[expose]
 def support {J : Type*} (A : J → ℕ → ℝ) (k : ℕ) : Set J := {j : J | 0 < A j k}
 
 /-- Definitional unfolding of `KotheSeqSpace.support`. -/
@@ -115,6 +122,7 @@ section Carrier
 Köthe sequence space $\lambda_p(A, J)$:
 - when `p = 0`, `j ↦ ‖x j‖ * A j k` vanishes along `cofinite` for every `k : ℕ`;
 - when `p ≠ 0` (used for `1 ≤ p`), `j ↦ (‖x j‖ * A j k) ^ p` is summable for every `k : ℕ`. -/
+@[expose]
 def IsKotheSeq (𝕜 : Type*) [RCLike 𝕜] {J : Type*} (A : J → ℕ → ℝ) (p : ℝ) (x : J → 𝕜) : Prop :=
   if p = 0 then ∀ k : ℕ, Tendsto (fun j : J ↦ ‖x j‖ * A j k) cofinite (𝓝 0)
   else ∀ k : ℕ, Summable (fun j : J ↦ (‖x j‖ * A j k) ^ p)
@@ -344,6 +352,7 @@ noncomputable def toC0 {𝕜 J : Type*} [RCLike 𝕜] {A : J → ℕ → ℝ} (h
     (tendsto_weighted_of_isKotheSeq hA k x.mem)
 
 /-- The `k`-th weighted sequence in `lp (fun _ : J ↦ 𝕜) (ENNReal.ofReal p)` for `1 ≤ p`. -/
+@[expose]
 noncomputable def toLp {𝕜 J : Type*} [RCLike 𝕜] {A : J → ℕ → ℝ} {p : ℝ} (hA : ∀ j k, 0 ≤ A j k)
     (hp : 1 ≤ p) (k : ℕ) (x : KotheSeqSpace 𝕜 A p) : lp (fun _ : J ↦ 𝕜) (ENNReal.ofReal p) :=
   ⟨fun j ↦ (A j k : 𝕜) * x j, memℓp_weighted_of_isKotheSeq hA hp k x.mem⟩
@@ -361,6 +370,7 @@ theorem toLp_apply {𝕜 J : Type*} [RCLike 𝕜] {A : J → ℕ → ℝ} {p : �
     toLp hA hp k x j = (A j k : 𝕜) * x j := rfl
 
 /-- The `k`-th step linear map `KotheSeqSpace 𝕜 A 0 →ₗ[𝕜] C₀(J, 𝕜)` (discrete `J`). -/
+@[expose]
 noncomputable def toC0LM {𝕜 J : Type*} [RCLike 𝕜] {A : J → ℕ → ℝ} [h : ValidParams A 0] (k : ℕ) :
     KotheSeqSpace 𝕜 A 0 →ₗ[𝕜] @ZeroAtInftyContinuousMap J 𝕜 ⊥ _ _ where
   toFun := toC0 h.isKotheMatrix.nonneg k
@@ -369,14 +379,15 @@ noncomputable def toC0LM {𝕜 J : Type*} [RCLike 𝕜] {A : J → ℕ → ℝ} 
 
 /-- The `k`-th step linear map `KotheSeqSpace 𝕜 A p →ₗ[𝕜] lp (fun _ : J ↦ 𝕜) (ENNReal.ofReal p)`
 for `1 ≤ p`. -/
+@[expose]
 noncomputable def toLpLM {𝕜 J : Type*} [RCLike 𝕜] {A : J → ℕ → ℝ} {p : ℝ} [h : ValidParams A p]
     (hp : 1 ≤ p) (k : ℕ) :
     KotheSeqSpace 𝕜 A p →ₗ[𝕜] lp (fun _ : J ↦ 𝕜) (ENNReal.ofReal p) where
   toFun := toLp h.isKotheMatrix.nonneg hp k
-  map_add' x y := by ext j; simp only [toLp_apply, coe_add, mul_add, lp.coeFn_add, Pi.add_apply]
+  map_add' x y := by ext j; simp only [toLp_apply, coe_add, mul_add, FunLike.coe_add, Pi.add_apply]
   map_smul' c x := by
     ext j
-    simp only [toLp_apply, coe_smul, smul_eq_mul, RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply,
+    simp only [toLp_apply, coe_smul, smul_eq_mul, RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply,
       mul_left_comm]
 
 /-- The canonical `k`-th seminorm on `KotheSeqSpace 𝕜 A p`, equal to `⨆ j, ‖x j‖ * A j k` when
@@ -517,6 +528,7 @@ instance instT2Space [h : ValidParams A p] : T2Space (KotheSeqSpace 𝕜 A p) :=
 
 /-- Coordinate evaluation `x ↦ x j` as a continuous linear functional
 `KotheSeqSpace 𝕜 A p →L[𝕜] 𝕜`. -/
+@[expose]
 noncomputable def coordCLM [h : ValidParams A p] (j : J) : KotheSeqSpace 𝕜 A p →L[𝕜] 𝕜 :=
   let k := (h.isKotheMatrix.exists_pos j).choose
   have hk : 0 < A j k := (h.isKotheMatrix.exists_pos j).choose_spec
@@ -723,8 +735,8 @@ theorem hasSum_single [h : ValidParams A p] (x : KotheSeqSpace 𝕜 A p) :
         (∑ j ∈ s, ZeroAtInftyContinuousMap.single j (toC0 h.isKotheMatrix.nonneg k x j)) -
           toC0 h.isKotheMatrix.nonneg k x := by
       ext i
-      simp only [toC0_apply, coe_sub, coe_sum, FunLike.coe_sub, ZeroAtInftyContinuousMap.coe_sum,
-        Pi.sub_apply, Finset.sum_apply, ZeroAtInftyContinuousMap.single_apply, single_apply]
+      simp only [toC0_apply, coe_sub, coe_sum, FunLike.coe_sub, FunLike.coe_sum,
+        Pi.sub_apply, single_apply]
       by_cases hi : i ∈ s <;> simp [hi]
     rwa [hEq]
   · have _ : Fact (1 ≤ ENNReal.ofReal p) := ⟨by simpa using ENNReal.ofReal_le_ofReal hp1⟩
@@ -737,7 +749,7 @@ theorem hasSum_single [h : ValidParams A p] (x : KotheSeqSpace 𝕜 A p) :
       induction s using Finset.induction_on with
       | empty => simp
       | insert j s hjs ih =>
-        rw [Finset.sum_insert hjs, Finset.sum_insert hjs, lp.coeFn_add, Pi.add_apply, ih,
+        rw [Finset.sum_insert hjs, Finset.sum_insert hjs, FunLike.coe_add, Pi.add_apply, ih,
           lp.single_apply, Pi.single_apply]
     filter_upwards [hsum_p ε hε] with s hs
     rw [dist_eq_norm] at hs; rw [seminorm_eq_norm_toLp hp1]
@@ -745,7 +757,7 @@ theorem hasSum_single [h : ValidParams A p] (x : KotheSeqSpace 𝕜 A p) :
         (∑ j ∈ s, lp.single (ENNReal.ofReal p) j (toLp h.isKotheMatrix.nonneg hp1 k x j)) -
           toLp h.isKotheMatrix.nonneg hp1 k x := by
       ext i
-      simp only [toLp_apply, coe_sub, coe_sum, lp.coeFn_sub, Pi.sub_apply, single_apply, hsum_lp]
+      simp only [toLp_apply, coe_sub, coe_sum, FunLike.coe_sub, Pi.sub_apply, single_apply, hsum_lp]
       by_cases hi : i ∈ s <;> simp [hi]
     rwa [hEq]
 
@@ -825,6 +837,7 @@ end BasisAndCutoff
 section Examples
 
 /-- The constant-one Köthe matrix `A j k = 1` on any index type `J`. -/
+@[expose]
 def constOneMatrix (J : Type*) : J → ℕ → ℝ := fun _ _ ↦ 1
 
 @[simp, grind =]
@@ -848,6 +861,7 @@ variable {𝕜 J : Type*} [RCLike 𝕜]
 
 /-- Canonical topological linear isomorphism `KotheSeqSpace 𝕜 (constOneMatrix J) 0 ≃L[𝕜] C₀(J, 𝕜)`
 for any discrete index type `J`. -/
+@[expose]
 noncomputable def equivC0 [TopologicalSpace J] [DiscreteTopology J] :
     KotheSeqSpace 𝕜 (constOneMatrix J) 0 ≃L[𝕜] C₀(J, 𝕜) :=
   let toFun : KotheSeqSpace 𝕜 (constOneMatrix J) 0 →ₗ[𝕜] C₀(J, 𝕜) :=
@@ -899,6 +913,7 @@ theorem seminorm_constOne_zero_eq_norm [TopologicalSpace J] [DiscreteTopology J]
 
 /-- Canonical topological linear isomorphism
 `KotheSeqSpace 𝕜 (constOneMatrix J) p ≃L[𝕜] lp (fun _ : J ↦ 𝕜) (ENNReal.ofReal p)` for `1 ≤ p`. -/
+@[expose]
 noncomputable def equivLp {p : ℝ} (hp : 1 ≤ p)
     [ValidParams (constOneMatrix J) p] [Fact (1 ≤ ENNReal.ofReal p)] :
     KotheSeqSpace 𝕜 (constOneMatrix J) p ≃L[𝕜] lp (fun _ : J ↦ 𝕜) (ENNReal.ofReal p) :=
@@ -957,8 +972,32 @@ theorem seminorm_constOne_eq_norm_lp {p : ℝ} (hp : 1 ≤ p)
 
 end CanonicalEquivs
 
+/-- The unilateral rapidly decreasing power-series Köthe matrix `A n k = (n + 1) ^ k` on `ℕ`,
+defining the unilateral Schwartz space `s(ℕ)`. -/
+@[expose]
+def natRapidlyDecreasingMatrix (n k : ℕ) : ℝ := ((n : ℝ) + 1) ^ k
+
+@[simp, grind =]
+theorem natRapidlyDecreasingMatrix_apply (n k : ℕ) :
+    natRapidlyDecreasingMatrix n k = ((n : ℝ) + 1) ^ k := rfl
+
+/-- Every entry of `natRapidlyDecreasingMatrix` is strictly positive. -/
+theorem natRapidlyDecreasingMatrix_pos (n k : ℕ) : 0 < natRapidlyDecreasingMatrix n k := by
+  rw [natRapidlyDecreasingMatrix_apply]; positivity
+
+/-- `natRapidlyDecreasingMatrix` is a Köthe matrix on `ℕ`. -/
+theorem isKotheMatrix_natRapidlyDecreasing : IsKotheMatrix natRapidlyDecreasingMatrix :=
+  ⟨fun n k ↦ (natRapidlyDecreasingMatrix_pos n k).le,
+    fun n _ _ hkm ↦ pow_le_pow_right₀ (by linarith [Nat.cast_nonneg (α := ℝ) n]) hkm,
+    fun n ↦ ⟨0, natRapidlyDecreasingMatrix_pos n 0⟩⟩
+
+/-- Canonical `ValidParams` instance for `natRapidlyDecreasingMatrix` at `p = 1`. -/
+instance instValidParamsNatRapidlyDecreasingOne : ValidParams natRapidlyDecreasingMatrix 1 :=
+  ⟨isKotheMatrix_natRapidlyDecreasing, Or.inr le_rfl⟩
+
 /-- The bilateral rapidly decreasing Köthe matrix `A j k = (|j| + 1) ^ (k + 1)` on `ℤ`
 (with `0`-indexed `k : ℕ` matching `1`-indexed `k ≥ 1`), defining the Fréchet space `s(ℤ)`. -/
+@[expose]
 def rapidlyDecreasingMatrix (j : ℤ) (k : ℕ) : ℝ := ((|j| : ℝ) + 1) ^ (k + 1)
 
 @[simp, grind =]
@@ -978,6 +1017,7 @@ instance instValidParamsRapidlyDecreasingOne : ValidParams rapidlyDecreasingMatr
 
 /-- The positive half-line Köthe matrix on `ℤ`: `A j k = 1` if `-(k + 1 : ℤ) < j` and `0`
 otherwise (`0`-indexed counterpart of `a_{j,k} = 1` for `j > -k`, `k ≥ 1`). -/
+@[expose]
 def halfPlaneMatrix (j : ℤ) (k : ℕ) : ℝ := if -((k + 1 : ℕ) : ℤ) < j then 1 else 0
 
 @[simp, grind =]
@@ -1012,6 +1052,7 @@ theorem support_halfPlaneMatrix_ne_univ (k : ℕ) : support halfPlaneMatrix k �
 
 /-- The negative half-line Köthe matrix on `ℤ`: `A j k = 1` if `j < (k + 1 : ℤ)` and `0`
 otherwise, symmetric to `halfPlaneMatrix`. -/
+@[expose]
 def negHalfPlaneMatrix (j : ℤ) (k : ℕ) : ℝ := if j < ((k + 1 : ℕ) : ℤ) then 1 else 0
 
 @[simp, grind =]

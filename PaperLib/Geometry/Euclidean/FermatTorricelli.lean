@@ -95,6 +95,8 @@ to Euclidean affine torsors under standard Lean axioms:
   115, 283–314, doi:10.1023/a:1020884004689.
 * [A. Beck and S. Sabach, *Weiszfeld's Method: Old and New Results*][BeckSabach2014] (2014),
   Journal of Optimization Theory and Applications 164, 1–40, doi:10.1007/s10957-014-0586-7.
+* Anastasios N. Zachos, *A class of explicit solutions for the Fermat problem for tetrahedra*,
+  arXiv:2405.08004 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +109,7 @@ section Definitions
 
 section Objective
 
-variable {P : Type*} [MetricSpace P]
+variable {P : Type*} [PseudoMetricSpace P]
 
 /-- The Fermat--Weber objective function $x \mapsto \sum_{i} d(x, p_i)$ measuring the total
 Euclidean distance from $x$ to a finite family of points $p : \iota \to P$. -/

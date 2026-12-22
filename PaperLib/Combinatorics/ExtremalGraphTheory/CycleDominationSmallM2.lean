@@ -492,7 +492,7 @@ theorem exists_hamiltonian_path_of_clique_core [DecidableEq V]
       obtain ⟨P, hPp, hPsp, hPl⟩ := clique_core_empty_Z Y hclique x y hxY hyY hxy
       exact ⟨P, hPp, by simpa using hPsp, by simpa using hPl⟩
     -- `Z` is nonempty, so `1 ≤ Z.card` and `3 ≤ m`!
-    have hZ_ne : Z.Nonempty := Finset.nonempty_iff_ne_empty.mpr hZ0
+    have hZ_ne : Z.Nonempty := Finset.ne_empty_iff_nonempty.mp hZ0
     have hZ_pos : 0 < Z.card := Finset.card_pos.mpr hZ_ne
     have hm3 : 3 ≤ m := by omega
     -- Base case `m = 3`: `Y = {x, w, y}` and `Z = {z}`.

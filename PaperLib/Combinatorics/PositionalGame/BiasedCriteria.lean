@@ -37,6 +37,12 @@ Classical sufficient criteria for biased Maker–Breaker positional games played
 - `Combinatorics.breakerWinsBiased_of_pairDegree_sq`
 - `Combinatorics.exists_erdosSelfridge_fin_four_witness`
 - `Combinatorics.exists_pairDegree_fin_three_witness`
+
+## References
+
+* Albert Cao, Felix Christian Clemen, Sean English, Xiaojian Li, Tatum Schmidt, et al., *Chasing
+  the Threshold Bias of the 3-AP Game*, arXiv:2109.03083 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

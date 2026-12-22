@@ -20,6 +20,11 @@ It further develops the partial-sum API, strict monotonicity, strict upper bound
 derivative convergence, the exact Lambert-$W$ solution of the shifted log-reciprocal-square
 equation $\ln(1 + \gamma) - (\theta + c) + \theta / (2(1 + \gamma)^2) = 0$, and concrete
 low-order witnesses at $x = 1/4 < e^{-1}$.
+
+## References
+
+* Niklas L. P. Lundström, Gunnar J. Söderbacka, *Analytical approximations of Lotka-Volterra
+  integrals*, arXiv:2311.03069 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -375,7 +380,7 @@ private lemma factorial_succ_cast (k : ℕ) :
 
 private lemma pow_div_factorial_le_exp_pow (n : ℕ) :
     (n : ℝ) ^ n / (n.factorial : ℝ) ≤ exp 1 ^ n := by
-  rw [← exp_nat_mul, mul_one]; exact pow_div_factorial_le_exp _ (Nat.cast_nonneg n) n
+  rw [← exp_natCast_mul, mul_one]; exact pow_div_factorial_le_exp _ (Nat.cast_nonneg n) n
 
 private lemma norm_treeSeriesDerivTerm_le {m : ℕ} {x r : ℝ} (hxr : |x| ≤ r) :
     ‖treeSeriesDerivTerm m x‖ ≤ exp 1 * (r * exp 1) ^ (m - 1) := by
@@ -867,7 +872,7 @@ theorem log_one_add_add_div_two_mul_sq_eq_iff {θ c γ : ℝ} (hc : 0 ≤ c) (h�
     have hwew : w * exp w = -z := lambertW_mul_exp hge
     rw [show 1 + γ = exp ((θ + c) + (1 / 2) * w) by rw [hγ_eq, ← exp_add]; ring, log_exp,
       show (exp ((θ + c) + (1 / 2) * w)) ^ 2 = exp (2 * (θ + c)) * exp w by
-        rw [← exp_nat_mul, ← exp_add]; congr 1; push_cast; ring]
+        rw [← exp_natCast_mul, ← exp_add]; congr 1; push_cast; ring]
     have hfrac : θ / (2 * (exp (2 * (θ + c)) * exp w)) = -(1 / 2) * w := by
       rw [div_eq_iff (mul_ne_zero two_ne_zero (mul_ne_zero (exp_ne_zero _) (exp_ne_zero _)))]
       have hz : z * exp (2 * (θ + c)) = θ := by

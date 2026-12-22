@@ -316,7 +316,7 @@ def Nraw {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet) (w : A.TensorX hT) (hw : �
     HolderSpace dtAlpha (slab (E := EuclideanSpace ℝ (Fin A.n)) 0 T) ℝ :=
   (∑ p : Fin A.n, ∑ q : Fin A.n,
       (A.GextInv hT hTd hw r p q - A.a0Slab hT r p q) *
-        pd2L hT p q (A.recX hT w.1 r j k)) +
+        pd2L hT p q (A.recX hT w.val r j k)) +
     (∑ p : Fin A.n, ∑ q : Fin A.n,
       A.GextInv hT hTd hw r p q * pd2L hT p q (A.Gbase hT r j k)) +
     A.deTurckLowH hT hTd hw r j k -
@@ -327,7 +327,7 @@ theorem Nraw_def {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet) (w : A.TensorX hT) 
     A.Nraw hT hTd w hw r j k =
       (∑ p : Fin A.n, ∑ q : Fin A.n,
           (A.GextInv hT hTd hw r p q - A.a0Slab hT r p q) *
-            pd2L hT p q (A.recX hT w.1 r j k)) +
+            pd2L hT p q (A.recX hT w.val r j k)) +
         (∑ p : Fin A.n, ∑ q : Fin A.n,
           A.GextInv hT hTd hw r p q * pd2L hT p q (A.Gbase hT r j k)) +
         A.deTurckLowH hT hTd hw r j k -
@@ -337,7 +337,7 @@ theorem Nraw_symm {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet) (w : A.TensorX hT)
     (r : Fin A.N) (j k : Fin A.n) :
     A.Nraw hT hTd w hw r j k = A.Nraw hT hTd w hw r k j := by
   have hGbase_symm := A.Gbase_symm hT r j k
-  have hrec_symm : A.recX hT w.1 r j k = A.recX hT w.1 r k j :=
+  have hrec_symm : A.recX hT w.val r j k = A.recX hT w.val r k j :=
     A.recX_symm hT (DeTurckAtlas.TensorX.symm A w) r j k
   have hH1_symm : A.H1CutHolder r j k = A.H1CutHolder r k j := by
     ext z; simp [A.H1Cut_symm]
@@ -350,7 +350,7 @@ def Nop {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet) (w : A.TensorX hT) (hw : ‖
     A.glueYRaw_mem_tensorYSub hT (A.Nraw_symm hT hTd w hw)⟩
 
 theorem Nop_val {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet) (w : A.TensorX hT) (hw : ‖w‖ ≤ 1) :
-    (A.Nop hT hTd w hw).1 = A.glueYRaw hT (A.Nraw hT hTd w hw) := by rfl
+    (A.Nop hT hTd w hw).val = A.glueYRaw hT (A.Nraw hT hTd w hw) := by rfl
 
 /-- Chartwise geometric Ricci–DeTurck PDE residual
 `∂_t Gext - ∑ Gext⁻¹ ∂_p ∂_q Gext - deTurckLowH`. -/
@@ -377,12 +377,12 @@ theorem Rgeom_symm {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet) (w : A.TensorX hT
 
 theorem chartOpL_recX_sub_Nraw {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
     (w : A.TensorX hT) (hw : ‖w‖ ≤ 1) (r : Fin A.N) (j k : Fin A.n) :
-    A.chartOpL hT r (A.recX hT w.1 r j k) - A.Nraw hT hTd w hw r j k =
+    A.chartOpL hT r (A.recX hT w.val r j k) - A.Nraw hT hTd w hw r j k =
       A.Rgeom hT hTd w hw r j k := by
-  have hchart : A.chartOpL hT r (A.recX hT w.1 r j k) =
-      ParabolicC2HolderSpace.timeDerivL (A.recX hT w.1 r j k) -
+  have hchart : A.chartOpL hT r (A.recX hT w.val r j k) =
+      ParabolicC2HolderSpace.timeDerivL (A.recX hT w.val r j k) -
         ∑ p : Fin A.n, ∑ q : Fin A.n,
-          A.a0Slab hT r p q * pd2L hT p q (A.recX hT w.1 r j k) := by
+          A.a0Slab hT r p q * pd2L hT p q (A.recX hT w.val r j k) := by
     ext pt
     rw [A.chartOpL_apply, HolderSpace.sub_apply, HolderSpace.sum_apply]
     congr 1
@@ -392,7 +392,7 @@ theorem chartOpL_recX_sub_Nraw {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
     rw [HolderSpace.mul_apply, A.a0Slab_apply, pd2L_apply]
   have htd : ParabolicC2HolderSpace.timeDerivL (A.Gext hT w r j k) =
       HolderSpace.compSlabSpaceL (A.H1CutHolder r j k) +
-        ParabolicC2HolderSpace.timeDerivL (A.recX hT w.1 r j k) := by
+        ParabolicC2HolderSpace.timeDerivL (A.recX hT w.val r j k) := by
     rw [A.Gext_def, A.Gbase_def, map_add, map_add, A.timeDerivL_G0CutC2, zero_add,
       A.timeDerivL_linH1C2]
   have hprinc : ∑ p : Fin A.n, ∑ q : Fin A.n,
@@ -401,9 +401,9 @@ theorem chartOpL_recX_sub_Nraw {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
         A.GextInv hT hTd hw r p q * pd2L hT p q (A.Gbase hT r j k)) +
       (∑ p : Fin A.n, ∑ q : Fin A.n,
         (A.GextInv hT hTd hw r p q - A.a0Slab hT r p q) *
-          pd2L hT p q (A.recX hT w.1 r j k)) +
+          pd2L hT p q (A.recX hT w.val r j k)) +
       (∑ p : Fin A.n, ∑ q : Fin A.n,
-        A.a0Slab hT r p q * pd2L hT p q (A.recX hT w.1 r j k)) := by
+        A.a0Slab hT r p q * pd2L hT p q (A.recX hT w.val r j k)) := by
     simp only [A.Gext_def, map_add, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
   rw [Rgeom, htd, hprinc, hchart, Nraw]
@@ -411,9 +411,9 @@ theorem chartOpL_recX_sub_Nraw {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
 
 theorem L0_sub_Nop_val {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
     (w : A.TensorX hT) (hw : ‖w‖ ≤ 1) :
-    (A.L0 hT w - A.Nop hT hTd w hw).1 = A.glueYRaw hT (A.Rgeom hT hTd w hw) := by
-  have hsub : (A.L0 hT w - A.Nop hT hTd w hw).1 =
-      A.glueYRaw hT (A.chartOpAmbL hT (A.recX hT w.1) - A.Nraw hT hTd w hw) := by
+    (A.L0 hT w - A.Nop hT hTd w hw).val = A.glueYRaw hT (A.Rgeom hT hTd w hw) := by
+  have hsub : (A.L0 hT w - A.Nop hT hTd w hw).val =
+      A.glueYRaw hT (A.chartOpAmbL hT (A.recX hT w.val) - A.Nraw hT hTd w hw) := by
     rw [Submodule.coe_sub, A.L0_apply_val hT w, Nop_val, ← map_sub]
   rw [hsub]
   congr 1

@@ -377,7 +377,7 @@ theorem salie_selberg_sum {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n) :
             (Complex.exp (-2 * (Real.pi : ℂ) * Complex.I * (M : ℂ) / (k : ℂ))) ^ h := fun h ↦ by
         rw [mul_assoc (chi12 (r : ℤ) : ℂ), mul_assoc (chi12 (r : ℤ) : ℂ)]
         congr 1
-        rw [← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add]
+        rw [← Complex.exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add]
         congr 1
         have hkC : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
         have hMC : (r : ℂ) ^ 2 + ((24 * n - 1 : ℕ) : ℂ) = 24 * (M : ℂ) := by exact_mod_cast hM
@@ -410,7 +410,7 @@ theorem salie_selberg_sum {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n) :
           exact hnkM ⟨-q, by linarith⟩
         have hζk : ζ ^ k = 1 := by
           have hkC : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-          simp only [ζ, ← Complex.exp_nat_mul]
+          simp only [ζ, ← Complex.exp_natCast_mul]
           have harg : (k : ℂ) * (-2 * (Real.pi : ℂ) * Complex.I * (M : ℂ) / (k : ℂ)) =
               ((-M : ℤ) : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) := by
             push_cast; field_simp [hkC]
@@ -479,7 +479,7 @@ private lemma summable_int_exp_neg_mul_sq {c : ℝ} (hc : 0 < c) :
     summable_geometric_of_lt_one (Real.exp_pos _).le (by rw [Real.exp_lt_one_iff]; linarith)
   have hnat : Summable (fun n : ℕ ↦ Real.exp (-c * (n : ℝ) ^ 2)) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ (Real.exp_pos _).le) (fun n ↦ ?_) hgeom
-    rw [← Real.exp_nat_mul]; apply Real.exp_le_exp.mpr
+    rw [← Real.exp_natCast_mul]; apply Real.exp_le_exp.mpr
     have hsq : (n : ℝ) ≤ (n : ℝ) ^ 2 := by
       rcases n with _ | n
       · simp
@@ -523,7 +523,7 @@ theorem eta_eq_half_tsum_chi12 {τ : ℂ} (hτ : 0 < τ.im) :
           rw [Int.negOnePow_add, Int.negOnePow_two_mul]; decide
         simp [chi12_def, hmod, hpow]
     rw [hsign, mul_left_comm]; congr 1
-    simp only [q, ← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1
+    simp only [q, ← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1
     have hp2 : (2 : ℂ) * (pentagonal j : ℂ) = (j : ℂ) * (3 * (j : ℂ) - 1) := by
       exact_mod_cast two_mul_natCast_pentagonal j
     push_cast; linear_combination -(Real.pi : ℂ) * Complex.I * τ * hp2
@@ -545,10 +545,10 @@ theorem eta_eq_half_tsum_chi12 {τ : ℂ} (hτ : 0 < τ.im) :
   have hg1 : HasSum g1 (ModularForm.eta τ) := by
     let e1 : ℤ ≃ {m : ℤ // m % 6 = 5} :=
       { toFun := fun j ↦ ⟨6 * j - 1, by omega⟩
-        invFun := fun m ↦ (m.1 + 1) / 6
+        invFun := fun m ↦ (m.val + 1) / 6
         left_inv := fun j ↦ by dsimp only; omega
-        right_inv := fun m ↦ Subtype.ext (by dsimp only; have := m.2; omega) }
-    have hsub : HasSum (fun m : {m : ℤ // m % 6 = 5} ↦ g1 m.1) (ModularForm.eta τ) := by
+        right_inv := fun m ↦ Subtype.ext (by dsimp only; have := m.property; omega) }
+    have hsub : HasSum (fun m : {m : ℤ // m % 6 = 5} ↦ g1 m.val) (ModularForm.eta τ) := by
       rw [← e1.hasSum_iff]
       exact hhas1.congr_fun fun j ↦ by
         have hval : (e1 j : ℤ) = 6 * j - 1 := rfl
@@ -560,10 +560,10 @@ theorem eta_eq_half_tsum_chi12 {τ : ℂ} (hτ : 0 < τ.im) :
   have hg2 : HasSum g2 (ModularForm.eta τ) := by
     let e2 : ℤ ≃ {m : ℤ // m % 6 = 1} :=
       { toFun := fun j ↦ ⟨1 - 6 * j, by omega⟩
-        invFun := fun m ↦ (1 - m.1) / 6
+        invFun := fun m ↦ (1 - m.val) / 6
         left_inv := fun j ↦ by dsimp only; omega
-        right_inv := fun m ↦ Subtype.ext (by dsimp only; have := m.2; omega) }
-    have hsub : HasSum (fun m : {m : ℤ // m % 6 = 1} ↦ g2 m.1) (ModularForm.eta τ) := by
+        right_inv := fun m ↦ Subtype.ext (by dsimp only; have := m.property; omega) }
+    have hsub : HasSum (fun m : {m : ℤ // m % 6 = 1} ↦ g2 m.val) (ModularForm.eta τ) := by
       rw [← e2.hasSum_iff]
       exact hhas2.congr_fun fun j ↦ by
         have hval : (e2 j : ℤ) = 1 - 6 * j := rfl
@@ -630,7 +630,7 @@ private lemma eta_poisson_formula (h : ℤ) {k : ℕ} (hk : 1 ≤ k) {z : ℝ} (
     rw [hre]
     simpa using mul_le_mul_of_nonneg_right (abs_chi12_le_one m) (Real.exp_pos _).le
   let eDiv : Fin N × ℤ ≃ ℤ :=
-    { toFun := fun p ↦ (N : ℤ) * p.2 + (p.1.1 : ℤ)
+    { toFun := fun p ↦ (N : ℤ) * p.2 + (p.1.val : ℤ)
       invFun := fun m ↦ (⟨(m % (N : ℤ)).toNat, by
         have := Int.emod_nonneg m (by omega : (N : ℤ) ≠ 0)
         have := Int.emod_lt_of_pos m (by omega : (0 : ℤ) < (N : ℤ)); omega⟩, m / (N : ℤ))
@@ -638,51 +638,52 @@ private lemma eta_poisson_formula (h : ℤ) {k : ℕ} (hk : 1 ≤ k) {z : ℝ} (
         ext
         · dsimp only
           rw [Int.mul_add_emod_self_left,
-            Int.emod_eq_of_lt (Int.natCast_nonneg r.1) (by exact_mod_cast r.2), Int.toNat_natCast]
+            Int.emod_eq_of_lt (Int.natCast_nonneg r.val)
+                (by exact_mod_cast r.isLt), Int.toNat_natCast]
         · dsimp only
           rw [Int.mul_add_ediv_left _ _ (by omega : (N : ℤ) ≠ 0),
-            Int.ediv_eq_zero_of_lt (Int.natCast_nonneg r.1) (by exact_mod_cast r.2), add_zero]
+            Int.ediv_eq_zero_of_lt (Int.natCast_nonneg r.val) (by exact_mod_cast r.isLt), add_zero]
       right_inv := fun m ↦ by
         dsimp only
         rw [Int.toNat_of_nonneg (Int.emod_nonneg m (by omega : (N : ℤ) ≠ 0)),
           Int.mul_ediv_add_emod] }
-  have hsplit : ∑' m : ℤ, g m = ∑ r : Fin N, ∑' q : ℤ, g ((N : ℤ) * q + (r.1 : ℤ)) := by
+  have hsplit : ∑' m : ℤ, g m = ∑ r : Fin N, ∑' q : ℤ, g ((N : ℤ) * q + (r.val : ℤ)) := by
     have hps : Summable (fun p : Fin N × ℤ ↦ g (eDiv p)) := (eDiv.summable_iff).mpr hg_summable
     rw [← eDiv.tsum_eq, hps.tsum_prod, tsum_fintype]
     rfl
   have hterm_split : ∀ (r : Fin N) (q : ℤ),
-      g ((N : ℤ) * q + (r.1 : ℤ)) =
-        (chi12 (r.1 : ℤ) : ℂ) *
-          Complex.exp ((Real.pi : ℂ) * Complex.I * (r.1 : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
+      g ((N : ℤ) * q + (r.val : ℤ)) =
+        (chi12 (r.val : ℤ) : ℂ) *
+          Complex.exp ((Real.pi : ℂ) * Complex.I * (r.val : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
           Complex.exp (-(Real.pi : ℂ) * ((N : ℂ) * (z : ℂ)) *
-            ((q : ℂ) + (r.1 : ℂ) / (N : ℂ)) ^ 2) := fun r q ↦ by
+            ((q : ℂ) + (r.val : ℂ) / (N : ℂ)) ^ 2) := fun r q ↦ by
     dsimp only [g]
-    have hchi : chi12 ((N : ℤ) * q + (r.1 : ℤ)) = chi12 (r.1 : ℤ) := by
-      rw [show (N : ℤ) * q + (r.1 : ℤ) = (r.1 : ℤ) + 12 * ((k : ℤ) * q) by simp [N]; ring,
+    have hchi : chi12 ((N : ℤ) * q + (r.val : ℤ)) = chi12 (r.val : ℤ) := by
+      rw [show (N : ℤ) * q + (r.val : ℤ) = (r.val : ℤ) + 12 * ((k : ℤ) * q) by simp [N]; ring,
         chi12_add_twelve_mul]
-    rw [hchi, mul_assoc (chi12 (r.1 : ℤ) : ℂ)]
+    rw [hchi, mul_assoc (chi12 (r.val : ℤ) : ℂ)]
     congr 1; rw [← Complex.exp_add]
     have hN12 : (N : ℂ) = 12 * (k : ℂ) := by simp [N]
     have hdiff :
-        (Real.pi : ℂ) * Complex.I * (((N : ℤ) * q + (r.1 : ℤ) : ℤ) : ℂ) ^ 2 *
+        (Real.pi : ℂ) * Complex.I * (((N : ℤ) * q + (r.val : ℤ) : ℤ) : ℂ) ^ 2 *
             (((h : ℂ) + Complex.I * (z : ℂ)) / (k : ℂ)) / 12 =
-          ((Real.pi : ℂ) * Complex.I * (r.1 : ℂ) ^ 2 * (h : ℂ) / (N : ℂ) +
-            -(Real.pi : ℂ) * ((N : ℂ) * (z : ℂ)) * ((q : ℂ) + (r.1 : ℂ) / (N : ℂ)) ^ 2) +
-          (((6 * (k : ℤ) * q ^ 2 + (r.1 : ℤ) * q) * h : ℤ) : ℂ) *
+          ((Real.pi : ℂ) * Complex.I * (r.val : ℂ) ^ 2 * (h : ℂ) / (N : ℂ) +
+            -(Real.pi : ℂ) * ((N : ℂ) * (z : ℂ)) * ((q : ℂ) + (r.val : ℂ) / (N : ℂ)) ^ 2) +
+          (((6 * (k : ℤ) * q ^ 2 + (r.val : ℤ) * q) * h : ℤ) : ℂ) *
             (2 * (Real.pi : ℂ) * Complex.I) := by
       push_cast; rw [hN12]; field_simp [hkC]; ring_nf; rw [Complex.I_sq]; ring
     exact (congrArg Complex.exp hdiff).trans (exp_add_two_pi_I_mul_int _ _)
   have hpois : ∀ r : Fin N,
       (∑' q : ℤ, Complex.exp (-(Real.pi : ℂ) * ((N : ℂ) * (z : ℂ)) *
-          ((q : ℂ) + (r.1 : ℂ) / (N : ℂ)) ^ 2)) =
+          ((q : ℂ) + (r.val : ℂ) / (N : ℂ)) ^ 2)) =
         (((Real.sqrt ((N : ℝ) * z) : ℝ) : ℂ)⁻¹) *
           ∑' l : ℤ,
             Complex.exp (-((Real.pi : ℂ) * (l : ℂ) ^ 2 / ((N : ℂ) * (z : ℂ)))) *
-              Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.1 : ℂ) / (N : ℂ)) := by
+              Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.val : ℂ) / (N : ℂ)) := by
     intro r
     set a : ℂ := ((((N : ℝ) * z)⁻¹ : ℝ) : ℂ)
     have ha : 0 < a.re := by simp only [a, Complex.ofReal_re, inv_pos]; exact hNz_pos
-    set b : ℂ := Complex.I * ((r.1 : ℂ) / (N : ℂ))
+    set b : ℂ := Complex.I * ((r.val : ℂ) / (N : ℂ))
     have hq := Complex.tsum_exp_neg_quadratic ha b
     have ha_cpow : (1 : ℂ) / a ^ (1 / 2 : ℂ) = ((Real.sqrt ((N : ℝ) * z) : ℝ) : ℂ) := by
       have h1 : a ^ (1 / 2 : ℂ) = (((Real.sqrt ((N : ℝ) * z))⁻¹ : ℝ) : ℂ) := by
@@ -698,14 +699,14 @@ private lemma eta_poisson_formula (h : ℤ) {k : ℕ} (hk : 1 ≤ k) {z : ℝ} (
             (-(Real.pi : ℂ) * a * (l : ℂ) ^ 2 + 2 * (Real.pi : ℂ) * b * (l : ℂ))) =
           ∑' l : ℤ,
             Complex.exp (-((Real.pi : ℂ) * (l : ℂ) ^ 2 / ((N : ℂ) * (z : ℂ)))) *
-              Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.1 : ℂ) / (N : ℂ)) :=
+              Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.val : ℂ) / (N : ℂ)) :=
       tsum_congr fun l ↦ by
         rw [← Complex.exp_add]; congr 1
         simp only [a, b, Complex.ofReal_inv, Complex.ofReal_mul, Complex.ofReal_natCast]; ring
     have hrhs :
         (∑' q : ℤ, Complex.exp (-(Real.pi : ℂ) / a * ((q : ℂ) + Complex.I * b) ^ 2)) =
           ∑' q : ℤ, Complex.exp (-(Real.pi : ℂ) * ((N : ℂ) * (z : ℂ)) *
-            ((q : ℂ) + (r.1 : ℂ) / (N : ℂ)) ^ 2) := by
+            ((q : ℂ) + (r.val : ℂ) / (N : ℂ)) ^ 2) := by
       rw [← Equiv.tsum_eq (Equiv.neg ℤ)]
       refine tsum_congr fun q ↦ ?_; congr 1
       rw [neg_div, hinv_a]; simp only [Equiv.neg_apply, Int.cast_neg, b]
@@ -717,23 +718,23 @@ private lemma eta_poisson_formula (h : ℤ) {k : ℕ} (hk : 1 ≤ k) {z : ℝ} (
       Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hNz_pos).ne'
     exact (eq_inv_mul_iff_mul_eq₀ hsqrt_ne).mpr hq.symm
   have hsum_l : ∀ r : Fin N, Summable (fun l : ℤ ↦
-      (chi12 (r.1 : ℤ) : ℂ) *
-        Complex.exp ((Real.pi : ℂ) * Complex.I * (r.1 : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
+      (chi12 (r.val : ℤ) : ℂ) *
+        Complex.exp ((Real.pi : ℂ) * Complex.I * (r.val : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
         (Complex.exp (-((Real.pi : ℂ) * (l : ℂ) ^ 2 / ((N : ℂ) * (z : ℂ)))) *
           Complex.exp
-            (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.1 : ℂ) / (N : ℂ)))) := by
+            (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.val : ℂ) / (N : ℂ)))) := by
     intro r
     refine Summable.of_norm_bounded
       (summable_int_exp_neg_mul_sq (div_pos Real.pi_pos hNz_pos)) fun l ↦ ?_
     have he1 :
-        ‖Complex.exp ((Real.pi : ℂ) * Complex.I * (r.1 : ℂ) ^ 2 * (h : ℂ) / (N : ℂ))‖ = 1 := by
-      rw [show (Real.pi : ℂ) * Complex.I * (r.1 : ℂ) ^ 2 * (h : ℂ) / (N : ℂ) =
-        ((Real.pi * (r.1 : ℝ) ^ 2 * (h : ℝ) / (N : ℝ) : ℝ) : ℂ) * Complex.I by push_cast; ring,
+        ‖Complex.exp ((Real.pi : ℂ) * Complex.I * (r.val : ℂ) ^ 2 * (h : ℂ) / (N : ℂ))‖ = 1 := by
+      rw [show (Real.pi : ℂ) * Complex.I * (r.val : ℂ) ^ 2 * (h : ℂ) / (N : ℂ) =
+        ((Real.pi * (r.val : ℝ) ^ 2 * (h : ℝ) / (N : ℝ) : ℝ) : ℂ) * Complex.I by push_cast; ring,
         Complex.norm_exp_ofReal_mul_I]
     have he2 :
-        ‖Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.1 : ℂ) / (N : ℂ))‖ = 1 := by
-      rw [show 2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.1 : ℂ) / (N : ℂ) =
-        ((2 * Real.pi * (l : ℝ) * (r.1 : ℝ) / (N : ℝ) : ℝ) : ℂ) * Complex.I by push_cast; ring,
+        ‖Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.val : ℂ) / (N : ℂ))‖ = 1 := by
+      rw [show 2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.val : ℂ) / (N : ℂ) =
+        ((2 * Real.pi * (l : ℝ) * (r.val : ℝ) / (N : ℝ) : ℝ) : ℂ) * Complex.I by push_cast; ring,
         Complex.norm_exp_ofReal_mul_I]
     have he3 : ‖Complex.exp (-((Real.pi : ℂ) * (l : ℂ) ^ 2 / ((N : ℂ) * (z : ℂ))))‖ =
         Real.exp (-(Real.pi / ((N : ℝ) * z)) * (l : ℝ) ^ 2) := by
@@ -741,25 +742,25 @@ private lemma eta_poisson_formula (h : ℤ) {k : ℕ} (hk : 1 ≤ k) {z : ℝ} (
         ((-(Real.pi / ((N : ℝ) * z)) * (l : ℝ) ^ 2 : ℝ) : ℂ) by push_cast; ring,
         Complex.norm_exp_ofReal]
     rw [norm_mul, norm_mul, norm_mul, he1, he2, he3, mul_one, mul_one, Complex.norm_intCast]
-    simpa using mul_le_mul_of_nonneg_right (abs_chi12_le_one (r.1 : ℤ)) (Real.exp_pos _).le
+    simpa using mul_le_mul_of_nonneg_right (abs_chi12_le_one (r.val : ℤ)) (Real.exp_pos _).le
   rw [hsplit]
   have hstep1 :
-      (∑ r : Fin N, ∑' q : ℤ, g ((N : ℤ) * q + (r.1 : ℤ))) =
+      (∑ r : Fin N, ∑' q : ℤ, g ((N : ℤ) * q + (r.val : ℤ))) =
         (((Real.sqrt ((N : ℝ) * z) : ℝ) : ℂ)⁻¹) *
           ∑' l : ℤ, ∑ r : Fin N,
-            (chi12 (r.1 : ℤ) : ℂ) *
-              Complex.exp ((Real.pi : ℂ) * Complex.I * (r.1 : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
+            (chi12 (r.val : ℤ) : ℂ) *
+              Complex.exp ((Real.pi : ℂ) * Complex.I * (r.val : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
               (Complex.exp (-((Real.pi : ℂ) * (l : ℂ) ^ 2 / ((N : ℂ) * (z : ℂ)))) *
-                Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.1 : ℂ) / (N : ℂ))) := by
+                Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.val : ℂ) / (N : ℂ))) := by
     have h1 : ∀ r : Fin N,
-        (∑' q : ℤ, g ((N : ℤ) * q + (r.1 : ℤ))) =
+        (∑' q : ℤ, g ((N : ℤ) * q + (r.val : ℤ))) =
           (((Real.sqrt ((N : ℝ) * z) : ℝ) : ℂ)⁻¹) *
             ∑' l : ℤ,
-              (chi12 (r.1 : ℤ) : ℂ) *
-                Complex.exp ((Real.pi : ℂ) * Complex.I * (r.1 : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
+              (chi12 (r.val : ℤ) : ℂ) *
+                Complex.exp ((Real.pi : ℂ) * Complex.I * (r.val : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
                 (Complex.exp (-((Real.pi : ℂ) * (l : ℂ) ^ 2 / ((N : ℂ) * (z : ℂ)))) *
                   Complex.exp
-                    (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.1 : ℂ) / (N : ℂ))) := by
+                    (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.val : ℂ) / (N : ℂ))) := by
       intro r
       simp_rw [hterm_split r, tsum_mul_left, hpois r, ← mul_assoc,
         mul_comm _ (((Real.sqrt ((N : ℝ) * z) : ℝ) : ℂ)⁻¹), mul_assoc]
@@ -773,15 +774,15 @@ private lemma eta_poisson_formula (h : ℤ) {k : ℕ} (hk : 1 ≤ k) {z : ℝ} (
   rw [Finset.mul_sum, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hN12 : (N : ℂ) = 12 * (k : ℂ) := by simp [N]
-  have hex : Complex.exp ((Real.pi : ℂ) * Complex.I * (r.1 : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
-      Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.1 : ℂ) / (N : ℂ)) =
+  have hex : Complex.exp ((Real.pi : ℂ) * Complex.I * (r.val : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
+      Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.val : ℂ) / (N : ℂ)) =
       Complex.exp ((Real.pi : ℂ) * Complex.I *
-        ((r.1 : ℂ) ^ 2 * (h : ℂ) + 2 * (l : ℂ) * (r.1 : ℂ)) / ((12 * k : ℕ) : ℂ)) := by
+        ((r.val : ℂ) ^ 2 * (h : ℂ) + 2 * (l : ℂ) * (r.val : ℂ)) / ((12 * k : ℕ) : ℂ)) := by
     rw [← Complex.exp_add]; congr 1; simp only [N, Nat.cast_mul, Nat.cast_ofNat]; ring
   calc _ = Complex.exp (-((Real.pi : ℂ) * (l : ℂ) ^ 2 / (12 * (k : ℂ) * (z : ℂ)))) *
-          ((chi12 (r.1 : ℤ) : ℂ) *
-            (Complex.exp ((Real.pi : ℂ) * Complex.I * (r.1 : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
-              Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.1 : ℂ) / (N : ℂ)))) := by
+          ((chi12 (r.val : ℤ) : ℂ) *
+            (Complex.exp ((Real.pi : ℂ) * Complex.I * (r.val : ℂ) ^ 2 * (h : ℂ) / (N : ℂ)) *
+              Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (l : ℂ) * (r.val : ℂ) / (N : ℂ)))) := by
         rw [hN12]; ring
     _ = _ := by rw [hex]
 
@@ -1002,7 +1003,7 @@ private lemma tendsto_eta_mul_sqrt_exp_atZero {h : ℤ} {k : ℕ} (hk : 1 ≤ k)
         simp only [A, Finset.sum_insert h01, Finset.sum_insert h1m1, Finset.sum_singleton, F,
           hS0, hSneg1, mul_zero, zero_add]
         norm_num; ring
-      have hcompl : (∑' l : ↥((A : Set ℤ)ᶜ), F l.1) =
+      have hcompl : (∑' l : ↥((A : Set ℤ)ᶜ), F l.val) =
           ∑' l : ℤ, if l = 0 ∨ l = 1 ∨ l = -1 then (0 : ℂ) else F l := by
         rw [← tsum_subtype_eq_of_support_subset (s := (A : Set ℤ)ᶜ)
           (f := fun l ↦ if l = 0 ∨ l = 1 ∨ l = -1 then (0 : ℂ) else F l)
@@ -1011,7 +1012,7 @@ private lemma tendsto_eta_mul_sqrt_exp_atZero {h : ℤ} {k : ℕ} (hk : 1 ≤ k)
             simp only [Finset.mem_coe, A, Finset.mem_insert, Finset.mem_singleton] at hmem
             simp [hmem])]
         refine tsum_congr fun l ↦ ?_
-        have hne : ¬ (l.1 = 0 ∨ l.1 = 1 ∨ l.1 = -1) := by simpa [A] using l.2
+        have hne : ¬ (l.val = 0 ∨ l.val = 1 ∨ l.val = -1) := by simpa [A] using l.property
         simp [hne]
       have hF_split := hF_sum.sum_add_tsum_compl (s := A)
       rw [hsumA, hcompl] at hF_split
@@ -1025,7 +1026,7 @@ private lemma tendsto_eta_mul_sqrt_exp_atZero {h : ℤ} {k : ℕ} (hk : 1 ≤ k)
         (by rw [Real.exp_lt_one_iff]; linarith)).mul_left _
     have hbn : ∀ m : ℕ, Real.exp (-c * (((m + 2 : ℕ) : ℝ) ^ 2 - 1)) ≤
         Real.exp (-3 * c) * (Real.exp (-c)) ^ m := fun m ↦ by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]; apply Real.exp_le_exp.mpr
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]; apply Real.exp_le_exp.mpr
       push_cast; nlinarith [sq_nonneg (m : ℝ)]
     have hsn : Summable (fun m : ℕ ↦ Real.exp (-c * (((m + 2 : ℕ) : ℝ) ^ 2 - 1))) :=
       Summable.of_nonneg_of_le (fun _ ↦ (Real.exp_pos _).le) hbn hgeom
@@ -1059,9 +1060,9 @@ private lemma tendsto_eta_mul_sqrt_exp_atZero {h : ℤ} {k : ℕ} (hk : 1 ≤ k)
       congr 1
       let eP : ℕ ≃ ℕ+ :=
         { toFun := fun n ↦ ⟨n + 1, Nat.succ_pos n⟩
-          invFun := fun n ↦ n.1 - 1
+          invFun := fun n ↦ n.val - 1
           left_inv := fun _ ↦ rfl
-          right_inv := fun n ↦ Subtype.ext (Nat.sub_add_cancel n.2) }
+          right_inv := fun n ↦ Subtype.ext (Nat.sub_add_cancel n.property) }
       rw [← eP.tsum_eq]
       have hp_sum : Summable (fun n : ℕ ↦ B ((n + 1 : ℕ) : ℤ)) :=
         (summable_nat_add_iff 1).mpr (summable_int_iff_summable_nat_and_neg.mp hB_sum).1

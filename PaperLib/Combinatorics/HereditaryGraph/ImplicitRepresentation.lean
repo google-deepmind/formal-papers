@@ -51,6 +51,12 @@ classes under standard Lean axioms.
   `SimpleGraph.HypercubeSubgraphSmallConjecture`,
   `SimpleGraph.isHereditaryGraphClass_hypercubeSubgraphClass`,
   `SimpleGraph.HypercubeSubgraphSmallConjecture.hasAtMostFactorialSpeed`.
+
+## References
+
+* Bogdan Alecu, Vladimir E. Alekseev, Aistis Atminas, Vadim Lozin, Viktor Zamaraev, *Graph
+  parameters, implicit representations and factorial properties*, arXiv:2303.04453 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,13 +133,13 @@ lemma admitsImplicitRepresentation_def (X : GraphClass) :
               ∀ u v : Fin n, u ≠ v → (G.Adj u v ↔ dec (lab u) (lab v) = true) := by rfl
 
 private lemma injective_binaryId (n : ℕ) :
-    Function.Injective (fun (u : Fin n) (i : Fin (Nat.log 2 n + 1)) ↦ u.1.testBit i.1) := by
+    Function.Injective (fun (u : Fin n) (i : Fin (Nat.log 2 n + 1)) ↦ u.val.testBit i.val) := by
   intro u v huv; refine Fin.ext (Nat.eq_of_testBit_eq fun j ↦ ?_)
   by_cases hj : j < Nat.log 2 n + 1
   · exact congrFun huv ⟨j, hj⟩
   · have hlt := (Nat.lt_pow_succ_log_self (by decide) n).trans_le
       (Nat.pow_le_pow_right (by decide) (by omega : Nat.log 2 n + 1 ≤ j))
-    rw [Nat.testBit_lt_two_pow (u.2.trans hlt), Nat.testBit_lt_two_pow (v.2.trans hlt)]
+    rw [Nat.testBit_lt_two_pow (u.isLt.trans hlt), Nat.testBit_lt_two_pow (v.isLt.trans hlt)]
 
 private lemma two_pow_log_succ_le_two_mul {n : ℕ} (hn : 1 ≤ n) :
     2 ^ (Nat.log 2 n + 1) ≤ 2 * n := by
@@ -161,7 +167,7 @@ theorem admitsImplicitRepresentation_iff_exists_injective_irrefl (X : GraphClass
       fun c₁ c₂ ↦ (!decide (idPart c₁ = idPart c₂)) && dec (payPart c₁) (payPart c₂)
     refine ⟨k + b, dec', by dsimp [k]; linarith, fun code ↦ by simp [dec'], fun G hXG ↦ ?_⟩
     obtain ⟨lab, hlab⟩ := hG G hXG
-    let idEnc : Fin n → (Fin k → Bool) := fun u i ↦ u.1.testBit i.1
+    let idEnc : Fin n → (Fin k → Bool) := fun u i ↦ u.val.testBit i.val
     let lab' : Fin n → (Fin (k + b) → Bool) := fun u ↦ Fin.append (idEnc u) (lab u)
     have hid : ∀ u, idPart (lab' u) = idEnc u := fun u ↦ by ext i; simp [idPart, lab']
     have hpay : ∀ u, payPart (lab' u) = lab u := fun u ↦ by ext j; simp [payPart, lab']
@@ -243,12 +249,12 @@ theorem AdmitsImplicitRepresentation.hasAtMostFactorialSpeed {X : GraphClass}
   obtain ⟨C, _, hcode⟩ := (admitsImplicitRepresentation_iff_exists_finite_type_code.{0} X).mp h
   refine hasAtMostFactorialSpeed_of_injective_encoding 2 C fun n hn ↦ ?_
   obtain ⟨α, _, dec, hcard, hG⟩ := hcode n hn
-  let enc : labeledGraphsInClass X n → (Fin n → α) := fun G ↦ Classical.choose (hG G.1 G.2)
+  let enc : labeledGraphsInClass X n → (Fin n → α) := fun G ↦ Classical.choose (hG G.val G.property)
   have henc : Function.Injective enc := fun G₁ G₂ heq ↦ Subtype.ext <| by
     ext u v; by_cases huv : u = v
     · subst huv; simp
-    · rw [Classical.choose_spec (hG G₁.1 G₁.2) u v huv,
-        Classical.choose_spec (hG G₂.1 G₂.2) u v huv]
+    · rw [Classical.choose_spec (hG G₁.val G₁.property) u v huv,
+        Classical.choose_spec (hG G₂.val G₂.property) u v huv]
       change dec (enc G₁ u) (enc G₁ v) ↔ dec (enc G₂ u) (enc G₂ v); rw [heq]
   have hcard_fun : Nat.card (Fin n → α) ≤ (2 * n) ^ (C * n) := by
     rw [Nat.card_fun, Nat.card_fin]
@@ -332,10 +338,10 @@ section LocallyBoundedCovering
 
 private lemma activePieces_card_le {n c : ℕ} {ι : Type} (V_i : ι → Set (Fin n))
     [Fintype {i : ι // (V_i i).Nonempty}] (hvb : IsVertexBoundedFamily V_i c) (v : Fin n)
-    [DecidablePred fun i : {i : ι // (V_i i).Nonempty} ↦ v ∈ V_i i.1] :
-    (Finset.univ.filter (fun i : {i : ι // (V_i i).Nonempty} ↦ v ∈ V_i i.1)).card ≤ c := by
+    [DecidablePred fun i : {i : ι // (V_i i).Nonempty} ↦ v ∈ V_i i.val] :
+    (Finset.univ.filter (fun i : {i : ι // (V_i i).Nonempty} ↦ v ∈ V_i i.val)).card ≤ c := by
   classical
-  let S := Finset.univ.filter (fun i : {i : ι // (V_i i).Nonempty} ↦ v ∈ V_i i.1)
+  let S := Finset.univ.filter (fun i : {i : ι // (V_i i).Nonempty} ↦ v ∈ V_i i.val)
   have hsub : (S.image Subtype.val : Set ι) ⊆ {i : ι | v ∈ V_i i} := fun _ hx ↦ by
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨i, hi, rfl⟩
     exact (Finset.mem_filter.mp hi).2
@@ -349,12 +355,12 @@ private lemma card_nonempty_pieces_le {n c : ℕ} {ι : Type} [Finite ι]
   classical
   let ι' := {i : ι // (V_i i).Nonempty}; let _ : Fintype ι' := Fintype.ofFinite ι'
   have h1 : Fintype.card ι' ≤
-      ∑ i : ι', (Finset.univ.filter (fun v : Fin n ↦ v ∈ V_i i.1)).card := by
+      ∑ i : ι', (Finset.univ.filter (fun v : Fin n ↦ v ∈ V_i i.val)).card := by
     rw [← Finset.card_univ, Finset.card_eq_sum_ones]
-    exact Finset.sum_le_sum fun i _ ↦ let ⟨v, hv⟩ := i.2
+    exact Finset.sum_le_sum fun i _ ↦ let ⟨v, hv⟩ := i.property
       Finset.card_pos.mpr ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv⟩⟩
-  have hcomm : ∑ i : ι', (Finset.univ.filter (fun v : Fin n ↦ v ∈ V_i i.1)).card =
-      ∑ v : Fin n, (Finset.univ.filter (fun i : ι' ↦ v ∈ V_i i.1)).card := by
+  have hcomm : ∑ i : ι', (Finset.univ.filter (fun v : Fin n ↦ v ∈ V_i i.val)).card =
+      ∑ v : Fin n, (Finset.univ.filter (fun i : ι' ↦ v ∈ V_i i.val)).card := by
     simp_rw [Finset.card_filter]; exact Finset.sum_comm
   exact (h1.trans_eq hcomm).trans <|
     (Finset.sum_le_sum (g := fun _ ↦ c) fun v _ ↦ activePieces_card_le V_i hvb v).trans_eq
@@ -362,33 +368,35 @@ private lemma card_nonempty_pieces_le {n c : ℕ} {ι : Type} [Finite ι]
 
 private lemma natCard_coverImplicitCode_le {c C_Y n : ℕ} (hn : 1 ≤ n)
     (β : {m : ℕ // 1 ≤ m} → Type) [∀ m, Finite (β m)]
-    (hβ : ∀ m : {m : ℕ // 1 ≤ m}, Nat.card (β m) ≤ (2 * m.1) ^ C_Y) :
-    Nat.card (Fin c → Option (Fin (c * n) × Σ m : {m : ℕ // 1 ≤ m ∧ m ≤ n}, β ⟨m.1, m.2.1⟩)) ≤
+    (hβ : ∀ m : {m : ℕ // 1 ≤ m}, Nat.card (β m) ≤ (2 * m.val) ^ C_Y) :
+    Nat.card (Fin c →
+        Option (Fin (c * n) × Σ m : {m : ℕ // 1 ≤ m ∧ m ≤ n}, β ⟨m.val, m.property.1⟩)) ≤
       (2 * n) ^ ((c + C_Y + 3) * c) := by
   classical
   let SizeRange := {m : ℕ // 1 ≤ m ∧ m ≤ n}
-  let Entry := Option (Fin (c * n) × Σ m : SizeRange, β ⟨m.1, m.2.1⟩)
+  let Entry := Option (Fin (c * n) × Σ m : SizeRange, β ⟨m.val, m.property.1⟩)
   have hSizeFin : Finite SizeRange :=
-    Finite.of_injective (fun m : SizeRange ↦ (⟨m.1 - 1, by omega⟩ : Fin n))
+    Finite.of_injective (fun m : SizeRange ↦ (⟨m.val - 1, by omega⟩ : Fin n))
       fun _ _ h ↦ Subtype.ext (by have := congrArg Fin.val h; dsimp at this; omega)
   have h2n : 2 ≤ 2 * n := by omega
   have hcard_size : Nat.card SizeRange ≤ n := by
     simpa [Nat.card_fin] using Nat.card_le_card_of_injective
-      (fun m : SizeRange ↦ (⟨m.1 - 1, by omega⟩ : Fin n))
+      (fun m : SizeRange ↦ (⟨m.val - 1, by omega⟩ : Fin n))
       (fun _ _ h ↦ Subtype.ext (by have := congrArg Fin.val h; dsimp at this; omega))
-  have hcard_sigma : Nat.card (Σ m : SizeRange, β ⟨m.1, m.2.1⟩) ≤ n * (2 * n) ^ C_Y := by
+  have hcard_sigma : Nat.card (Σ m : SizeRange, β ⟨m.val, m.property.1⟩) ≤ n * (2 * n) ^ C_Y := by
     let _ : Fintype SizeRange := Fintype.ofFinite SizeRange
-    let _ : ∀ m : SizeRange, Fintype (β ⟨m.1, m.2.1⟩) := fun _ ↦ Fintype.ofFinite _
+    let _ : ∀ m : SizeRange, Fintype (β ⟨m.val, m.property.1⟩) := fun _ ↦ Fintype.ofFinite _
     rw [Nat.card_eq_fintype_card, Fintype.card_sigma]
-    calc ∑ m : SizeRange, Fintype.card (β ⟨m.1, m.2.1⟩)
+    calc ∑ m : SizeRange, Fintype.card (β ⟨m.val, m.property.1⟩)
         ≤ ∑ _m : SizeRange, (2 * n) ^ C_Y := Finset.sum_le_sum fun m _ ↦ by
           rw [← Nat.card_eq_fintype_card]
-          exact (hβ ⟨m.1, m.2.1⟩).trans (Nat.pow_le_pow_left (Nat.mul_le_mul_left 2 m.2.2) C_Y)
+          exact (hβ ⟨m.val, m.property.1⟩).trans (Nat.pow_le_pow_left
+              (Nat.mul_le_mul_left 2 m.property.2) C_Y)
       _ = Fintype.card SizeRange * (2 * n) ^ C_Y := by simp
       _ ≤ n * (2 * n) ^ C_Y :=
           Nat.mul_le_mul_right _ (Nat.card_eq_fintype_card.symm.trans_le hcard_size)
   have hcard_entry : Nat.card Entry ≤ (2 * n) ^ (c + C_Y + 3) := by
-    let _ : Fintype (Σ m : SizeRange, β ⟨m.1, m.2.1⟩) := Fintype.ofFinite _
+    let _ : Fintype (Σ m : SizeRange, β ⟨m.val, m.property.1⟩) := Fintype.ofFinite _
     rw [Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_prod, Fintype.card_fin,
       ← Nat.card_eq_fintype_card]
     have hc_le : c ≤ (2 * n) ^ c := (Nat.lt_pow_self (by omega : 1 < 2 * n)).le
@@ -400,7 +408,7 @@ private lemma natCard_coverImplicitCode_le {c C_Y n : ℕ} (hn : 1 ≤ n)
         _ = (2 * n) ^ (c + C_Y + 2) := by
             rw [← Nat.pow_succ, ← Nat.pow_succ, ← Nat.pow_add]; congr 1; omega
     have h1 : 1 ≤ (2 * n) ^ (c + C_Y + 2) := Nat.one_le_pow _ _ (by omega)
-    calc c * n * Nat.card (Σ m : SizeRange, β ⟨m.1, m.2.1⟩) + 1
+    calc c * n * Nat.card (Σ m : SizeRange, β ⟨m.val, m.property.1⟩) + 1
         ≤ c * n * (n * (2 * n) ^ C_Y) + 1 :=
           Nat.add_le_add_right (Nat.mul_le_mul_left _ hcard_sigma) 1
       _ ≤ (2 * n) ^ (c + C_Y + 2) + (2 * n) ^ (c + C_Y + 2) := Nat.add_le_add hprod h1
@@ -432,28 +440,29 @@ theorem admitsImplicitRepresentation_of_locallyBoundedCovering {X Y : GraphClass
     obtain ⟨C_Y, _, hcodeY⟩ :=
       (admitsImplicitRepresentation_iff_exists_finite_type_code.{0} Y).mp hY_imp
     let PosNat := {m : ℕ // 1 ≤ m}
-    let β : PosNat → Type := fun m ↦ Classical.choose (hcodeY m.1 m.2)
+    let β : PosNat → Type := fun m ↦ Classical.choose (hcodeY m.val m.property)
     have hβ_fin : ∀ m : PosNat, Finite (β m) :=
-      fun m ↦ Classical.choose (Classical.choose_spec (hcodeY m.1 m.2))
+      fun m ↦ Classical.choose (Classical.choose_spec (hcodeY m.val m.property))
     let decY : ∀ m : PosNat, β m → β m → Prop :=
-      fun m ↦ Classical.choose (Classical.choose_spec (Classical.choose_spec (hcodeY m.1 m.2)))
+      fun m ↦ Classical.choose (Classical.choose_spec (Classical.choose_spec
+          (hcodeY m.val m.property)))
     have hβ_spec : ∀ m : PosNat,
-        Nat.card (β m) ≤ (2 * m.1) ^ C_Y ∧
-        ∀ K : SimpleGraph (Fin m.1), Y K →
-          ∃ lab : Fin m.1 → β m, ∀ x y : Fin m.1, x ≠ y →
+        Nat.card (β m) ≤ (2 * m.val) ^ C_Y ∧
+        ∀ K : SimpleGraph (Fin m.val), Y K →
+          ∃ lab : Fin m.val → β m, ∀ x y : Fin m.val, x ≠ y →
             (K.Adj x y ↔ decY m (lab x) (lab y)) :=
       fun m ↦ Classical.choose_spec
-        (Classical.choose_spec (Classical.choose_spec (hcodeY m.1 m.2)))
+        (Classical.choose_spec (Classical.choose_spec (hcodeY m.val m.property)))
     refine admitsImplicitRepresentation_of_finite_type_code ((c + C_Y + 3) * c) fun n hn ↦ ?_
     let SizeRange := {m : ℕ // 1 ≤ m ∧ m ≤ n}
-    let Entry := Option (Fin (c * n) × Σ m : SizeRange, β ⟨m.1, m.2.1⟩)
+    let Entry := Option (Fin (c * n) × Σ m : SizeRange, β ⟨m.val, m.property.1⟩)
     let Code := Fin c → Entry
     have hSizeFin : Finite SizeRange :=
-      Finite.of_injective (fun m : SizeRange ↦ (⟨m.1 - 1, by omega⟩ : Fin n))
+      Finite.of_injective (fun m : SizeRange ↦ (⟨m.val - 1, by omega⟩ : Fin n))
         fun _ _ h ↦ Subtype.ext (by have := congrArg Fin.val h; dsimp at this; omega)
     let decCode : Code → Code → Prop := fun x y ↦
-      ∃ (s₁ s₂ : Fin c) (k : Fin (c * n)) (m : SizeRange) (b₁ b₂ : β ⟨m.1, m.2.1⟩),
-        x s₁ = some (k, ⟨m, b₁⟩) ∧ y s₂ = some (k, ⟨m, b₂⟩) ∧ decY ⟨m.1, m.2.1⟩ b₁ b₂
+      ∃ (s₁ s₂ : Fin c) (k : Fin (c * n)) (m : SizeRange) (b₁ b₂ : β ⟨m.val, m.property.1⟩),
+        x s₁ = some (k, ⟨m, b₁⟩) ∧ y s₂ = some (k, ⟨m, b₂⟩) ∧ decY ⟨m.val, m.property.1⟩ b₁ b₂
     refine ⟨Code, inferInstance, decCode,
       natCard_coverImplicitCode_le hn β (fun m ↦ (hβ_spec m).1), fun G hXG ↦ ?_⟩
     obtain ⟨ι, _, V_i, H_i, hloc, hY_mem⟩ := hcov n hn G hXG
@@ -461,75 +470,75 @@ theorem admitsImplicitRepresentation_of_locallyBoundedCovering {X Y : GraphClass
     have hι'_card : Fintype.card ι' ≤ c * n := card_nonempty_pieces_le V_i hloc.2
     let pieceId : ι' ↪ Fin (c * n) :=
       (Fintype.equivFin ι').toEmbedding.trans (Fin.castLEOrderEmb hι'_card).toEmbedding
-    have hm_bounds : ∀ i : ι', 1 ≤ (V_i i.1).ncard ∧ (V_i i.1).ncard ≤ n := fun i ↦
-      ⟨(Set.ncard_pos (Set.toFinite _)).mpr i.2,
+    have hm_bounds : ∀ i : ι', 1 ≤ (V_i i.val).ncard ∧ (V_i i.val).ncard ≤ n := fun i ↦
+      ⟨(Set.ncard_pos (Set.toFinite _)).mpr i.property,
         (Set.ncard_le_ncard (Set.subset_univ _) (Set.toFinite _)).trans_eq
           (by rw [Set.ncard_univ, Nat.card_fin])⟩
-    let eSet : ∀ i : ι', V_i i.1 ≃ Fin (V_i i.1).ncard := fun i ↦
+    let eSet : ∀ i : ι', V_i i.val ≃ Fin (V_i i.val).ncard := fun i ↦
       Fintype.equivFinOfCardEq (by rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq])
-    let K_of : ∀ i : ι', SimpleGraph (Fin (V_i i.1).ncard) :=
-      fun i ↦ (H_i i.1).comap (eSet i).symm
+    let K_of : ∀ i : ι', SimpleGraph (Fin (V_i i.val).ncard) :=
+      fun i ↦ (H_i i.val).comap (eSet i).symm
     have hK_Y : ∀ i : ι', Y (K_of i) :=
-      fun i ↦ hY.of_iso (Iso.comap (eSet i).symm (H_i i.1)).symm (hY_mem i.1)
-    let lab_of : ∀ i : ι', Fin (V_i i.1).ncard → β ⟨(V_i i.1).ncard, (hm_bounds i).1⟩ :=
-      fun i ↦ Classical.choose ((hβ_spec ⟨(V_i i.1).ncard, (hm_bounds i).1⟩).2 (K_of i) (hK_Y i))
-    have hlab_of : ∀ (i : ι') (x y : Fin (V_i i.1).ncard), x ≠ y →
+      fun i ↦ hY.of_iso (Iso.comap (eSet i).symm (H_i i.val)).symm (hY_mem i.val)
+    let lab_of : ∀ i : ι', Fin (V_i i.val).ncard → β ⟨(V_i i.val).ncard, (hm_bounds i).1⟩ :=
+      fun i ↦ Classical.choose ((hβ_spec ⟨(V_i i.val).ncard, (hm_bounds i).1⟩).2 (K_of i) (hK_Y i))
+    have hlab_of : ∀ (i : ι') (x y : Fin (V_i i.val).ncard), x ≠ y →
         ((K_of i).Adj x y ↔
-          decY ⟨(V_i i.1).ncard, (hm_bounds i).1⟩ (lab_of i x) (lab_of i y)) :=
+          decY ⟨(V_i i.val).ncard, (hm_bounds i).1⟩ (lab_of i x) (lab_of i y)) :=
       fun i ↦ Classical.choose_spec
-        ((hβ_spec ⟨(V_i i.1).ncard, (hm_bounds i).1⟩).2 (K_of i) (hK_Y i))
-    let activeOf : Fin n → Finset ι' := fun v ↦ Finset.univ.filter (fun i : ι' ↦ v ∈ V_i i.1)
+        ((hβ_spec ⟨(V_i i.val).ncard, (hm_bounds i).1⟩).2 (K_of i) (hK_Y i))
+    let activeOf : Fin n → Finset ι' := fun v ↦ Finset.univ.filter (fun i : ι' ↦ v ∈ V_i i.val)
     have hactive_le : ∀ v : Fin n, (activeOf v).card ≤ c :=
       fun v ↦ activePieces_card_le V_i hloc.2 v
-    let mkEntry : ∀ (i : ι') {v : Fin n}, v ∈ V_i i.1 → Entry := fun i {v} hv ↦
-      some (pieceId i, ⟨⟨(V_i i.1).ncard, hm_bounds i⟩, lab_of i (eSet i ⟨v, hv⟩)⟩)
+    let mkEntry : ∀ (i : ι') {v : Fin n}, v ∈ V_i i.val → Entry := fun i {v} hv ↦
+      some (pieceId i, ⟨⟨(V_i i.val).ncard, hm_bounds i⟩, lab_of i (eSet i ⟨v, hv⟩)⟩)
     have mkEntry_eq : ∀ {i₁ i₂ : ι'} (hi : i₁ = i₂) {v : Fin n}
-        (hv₁ : v ∈ V_i i₁.1) (hv₂ : v ∈ V_i i₂.1), mkEntry i₁ hv₁ = mkEntry i₂ hv₂ := by
+        (hv₁ : v ∈ V_i i₁.val) (hv₂ : v ∈ V_i i₂.val), mkEntry i₁ hv₁ = mkEntry i₂ hv₂ := by
       rintro i₁ _ rfl _ _ _; rfl
     let lab : Fin n → Code := fun v s ↦
-      if hs : s.1 < (activeOf v).card then
-        let iSub := (activeOf v).equivFin.symm ⟨s.1, hs⟩
-        mkEntry iSub.1 (Finset.mem_filter.mp iSub.2).2
+      if hs : s.val < (activeOf v).card then
+        let iSub := (activeOf v).equivFin.symm ⟨s.val, hs⟩
+        mkEntry iSub.val (Finset.mem_filter.mp iSub.property).2
       else none
     refine ⟨lab, fun u v huv ↦ ?_⟩; rw [hloc.1.adj_iff]; constructor
     · rintro ⟨i₀, hu, hv, hadj⟩; let i : ι' := ⟨i₀, ⟨u, hu⟩⟩
       have hui : i ∈ activeOf u := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hu⟩
       have hvi : i ∈ activeOf v := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hv⟩
       let su := (activeOf u).equivFin ⟨i, hui⟩; let sv := (activeOf v).equivFin ⟨i, hvi⟩
-      let s₁ : Fin c := ⟨su.1, lt_of_lt_of_le su.2 (hactive_le u)⟩
-      let s₂ : Fin c := ⟨sv.1, lt_of_lt_of_le sv.2 (hactive_le v)⟩
+      let s₁ : Fin c := ⟨su.val, lt_of_lt_of_le su.isLt (hactive_le u)⟩
+      let s₂ : Fin c := ⟨sv.val, lt_of_lt_of_le sv.isLt (hactive_le v)⟩
       have hne_xy : eSet i ⟨u, hu⟩ ≠ eSet i ⟨v, hv⟩ :=
         fun h ↦ huv (congrArg Subtype.val ((eSet i).injective h))
       have hKadj : (K_of i).Adj (eSet i ⟨u, hu⟩) (eSet i ⟨v, hv⟩) := by simpa [K_of] using hadj
-      refine ⟨s₁, s₂, pieceId i, ⟨(V_i i.1).ncard, hm_bounds i⟩,
+      refine ⟨s₁, s₂, pieceId i, ⟨(V_i i.val).ncard, hm_bounds i⟩,
         lab_of i (eSet i ⟨u, hu⟩), lab_of i (eSet i ⟨v, hv⟩), ?_, ?_,
         (hlab_of i _ _ hne_xy).mp hKadj⟩
-      · have hsymm : ((activeOf u).equivFin.symm su).1 = i :=
+      · have hsymm : ((activeOf u).equivFin.symm su).val = i :=
           congrArg Subtype.val ((activeOf u).equivFin.symm_apply_apply ⟨i, hui⟩)
-        dsimp only [lab, s₁]; rw [dite_eq_left_of_eq_true (eq_true su.2)]
+        dsimp only [lab, s₁]; rw [dite_eq_left_of_eq_true (eq_true su.isLt)]
         exact mkEntry_eq (by simpa [Fin.eta] using hsymm) _ hu
-      · have hsymm : ((activeOf v).equivFin.symm sv).1 = i :=
+      · have hsymm : ((activeOf v).equivFin.symm sv).val = i :=
           congrArg Subtype.val ((activeOf v).equivFin.symm_apply_apply ⟨i, hvi⟩)
-        dsimp only [lab, s₂]; rw [dite_eq_left_of_eq_true (eq_true sv.2)]
+        dsimp only [lab, s₂]; rw [dite_eq_left_of_eq_true (eq_true sv.isLt)]
         exact mkEntry_eq (by simpa [Fin.eta] using hsymm) _ hv
     · rintro ⟨s₁, s₂, k, m, b₁, b₂, hx, hy, hdec⟩
       dsimp only [lab] at hx hy; split_ifs at hx with hs₁; split_ifs at hy with hs₂
-      let iu := (activeOf u).equivFin.symm ⟨s₁.1, hs₁⟩
-      let iv := (activeOf v).equivFin.symm ⟨s₂.1, hs₂⟩
+      let iu := (activeOf u).equivFin.symm ⟨s₁.val, hs₁⟩
+      let iv := (activeOf v).equivFin.symm ⟨s₂.val, hs₂⟩
       obtain ⟨hk₁, hsig₁⟩ := Prod.mk.inj (Option.some.inj hx)
       obtain ⟨hk₂, _⟩ := Prod.mk.inj (Option.some.inj hy)
-      have hi_eq : iu.1 = iv.1 := pieceId.injective (hk₁.trans hk₂.symm)
-      have hu : u ∈ V_i iu.1.1 := (Finset.mem_filter.mp iu.2).2
-      have hv : v ∈ V_i iu.1.1 := hi_eq.symm ▸ (Finset.mem_filter.mp iv.2).2
-      have hy' : mkEntry iu.1 hv = some (k, ⟨m, b₂⟩) :=
-        (mkEntry_eq hi_eq hv (Finset.mem_filter.mp iv.2).2).trans hy
+      have hi_eq : iu.val = iv.val := pieceId.injective (hk₁.trans hk₂.symm)
+      have hu : u ∈ V_i iu.val.val := (Finset.mem_filter.mp iu.property).2
+      have hv : v ∈ V_i iu.val.val := hi_eq.symm ▸ (Finset.mem_filter.mp iv.property).2
+      have hy' : mkEntry iu.val hv = some (k, ⟨m, b₂⟩) :=
+        (mkEntry_eq hi_eq hv (Finset.mem_filter.mp iv.property).2).trans hy
       obtain ⟨_, hsig₂⟩ := Prod.mk.inj (Option.some.inj hy')
-      have hdec' : decY ⟨(V_i iu.1.1).ncard, (hm_bounds iu.1).1⟩
-          (lab_of iu.1 (eSet iu.1 ⟨u, hu⟩)) (lab_of iu.1 (eSet iu.1 ⟨v, hv⟩)) := by
+      have hdec' : decY ⟨(V_i iu.val.val).ncard, (hm_bounds iu.val).1⟩
+          (lab_of iu.val (eSet iu.val ⟨u, hu⟩)) (lab_of iu.val (eSet iu.val ⟨v, hv⟩)) := by
         rcases hsig₁; rcases hsig₂; exact hdec
-      have hne_xy : eSet iu.1 ⟨u, hu⟩ ≠ eSet iu.1 ⟨v, hv⟩ :=
-        fun h ↦ huv (congrArg Subtype.val ((eSet iu.1).injective h))
-      exact ⟨iu.1.1, hu, hv, by simpa [K_of] using (hlab_of iu.1 _ _ hne_xy).mpr hdec'⟩
+      have hne_xy : eSet iu.val ⟨u, hu⟩ ≠ eSet iu.val ⟨v, hv⟩ :=
+        fun h ↦ huv (congrArg Subtype.val ((eSet iu.val).injective h))
+      exact ⟨iu.val.val, hu, hv, by simpa [K_of] using (hlab_of iu.val _ _ hne_xy).mpr hdec'⟩
 
 /-- **Partition covering criterion for implicit representations.** If `Y₁` and `Y₂` are
 isomorphism-closed graph classes admitting implicit representations and every graph `G` on `Fin n`
@@ -714,21 +723,21 @@ theorem IsChainGraph.nonempty_embedding_universalChainGraph {V : Type*} [Finite 
   rw [isNestedBipartition_iff] at hnest; rcases hnest with ⟨hbip, huniv, hU_comp, _⟩
   let p := Fintype.card U
   obtain ⟨eU, heU⟩ := exists_fin_equiv_antitone_key (Fintype.card V)
-    (fun u : U ↦ (G.neighborSet u.1).ncard)
+    (fun u : U ↦ (G.neighborSet u.val).ncard)
     (fun u ↦ (Set.ncard_le_ncard (Set.subset_univ _) (Set.toFinite _)).trans_eq
       (by rw [Set.ncard_univ, Nat.card_eq_fintype_card]))
   have hU_chain : ∀ {r₁ r₂ : Fin p}, r₁ ≤ r₂ →
-      G.neighborSet (eU r₂).1 ⊆ G.neighborSet (eU r₁).1 := fun hr ↦ by
-    rcases hU_comp (eU _).2 (eU _).2 with h12 | h21
+      G.neighborSet (eU r₂).val ⊆ G.neighborSet (eU r₁).val := fun hr ↦ by
+    rcases hU_comp (eU _).property (eU _).property with h12 | h21
     · exact (Set.eq_of_subset_of_ncard_le h12 (heU _ _ hr) (Set.toFinite _)).symm.subset
     · exact h21
   let S_of : W → Finset (Fin p) :=
-    fun w ↦ Finset.univ.filter (fun r : Fin p ↦ G.Adj (eU r).1 w.1)
+    fun w ↦ Finset.univ.filter (fun r : Fin p ↦ G.Adj (eU r).val w.val)
   have hS_down : ∀ (w : W) {r₁ r₂ : Fin p}, r₁ ≤ r₂ → r₂ ∈ S_of w → r₁ ∈ S_of w := by
     intro w r₁ r₂ hr hr₂
     simp only [S_of, Finset.mem_filter, Finset.mem_univ, true_and] at hr₂ ⊢
     exact hU_chain hr hr₂
-  have hadj_iff_lt : ∀ (r : Fin p) (w : W), G.Adj (eU r).1 w.1 ↔ r.1 < (S_of w).card := by
+  have hadj_iff_lt : ∀ (r : Fin p) (w : W), G.Adj (eU r).val w.val ↔ r.val < (S_of w).card := by
     intro r w; constructor
     · intro hadj
       have hsub : Finset.Iic r ⊆ S_of w := fun x hx ↦
@@ -738,7 +747,7 @@ theorem IsChainGraph.nonempty_embedding_universalChainGraph {V : Type*} [Finite 
       have hsub : S_of w ⊆ Finset.Iio r := fun x hx ↦ Finset.mem_Iio.mpr <| by
         by_contra hge; exact hnot (Finset.mem_filter.mp (hS_down w (not_lt.mp hge) hx)).2
       have hle := Fin.card_Iio r ▸ Finset.card_le_card hsub; omega
-  let key : Fin p ⊕ W → ℕ | .inl r => 2 * r.1 + 1 | .inr w => 2 * (S_of w).card
+  let key : Fin p ⊕ W → ℕ | .inl r => 2 * r.val + 1 | .inr w => 2 * (S_of w).card
   obtain ⟨ePos, hePos⟩ := exists_fin_equiv_monotone_key key
   let eVW : V ≃ U ⊕ W :=
     { toFun := fun v ↦ if hv : v ∈ U then .inl ⟨v, hv⟩ else .inr ⟨v,
@@ -747,7 +756,7 @@ theorem IsChainGraph.nonempty_embedding_universalChainGraph {V : Type*} [Finite 
       left_inv := fun v ↦ by by_cases hv : v ∈ U <;> simp [hv]
       right_inv := fun x ↦ by
         rcases x with ⟨u, hu⟩ | ⟨w, hw⟩; exacts [by simp [hu],
-          by simp [Set.disjoint_right.mp hbip.1 hw]] }
+          by simp [Set.disjoint_right.mp hbip.disjoint hw]] }
   have hm_le : Fintype.card (Fin p ⊕ W) ≤ n := by
     have hm_eq : Fintype.card (Fin p ⊕ W) = Nat.card V := by
       rw [Nat.card_eq_fintype_card, Fintype.card_congr eVW, Fintype.card_sum, Fintype.card_sum,
@@ -765,25 +774,27 @@ theorem IsChainGraph.nonempty_embedding_universalChainGraph {V : Type*} [Finite 
     · exact congrArg Sum.inr (Sum.inr_injective (hcast_inj (Sum.inr.inj h)))
   let toSum : V ≃ Fin p ⊕ W := eVW.trans (Equiv.sumCongr eU.symm (Equiv.refl W))
   have hpos_iff : ∀ (r : Fin p) (w : W),
-      castPos (.inl r) ≤ castPos (.inr w) ↔ G.Adj (eU r).1 w.1 := by
-    intro r w; rw [hadj_iff_lt]; change ePos (.inl r) ≤ ePos (.inr w) ↔ r.1 < (S_of w).card
+      castPos (.inl r) ≤ castPos (.inr w) ↔ G.Adj (eU r).val w.val := by
+    intro r w; rw [hadj_iff_lt]; change ePos (.inl r) ≤ ePos (.inr w) ↔ r.val < (S_of w).card
     refine ⟨fun hle ↦ ?_, fun hlt ↦ (hePos (.inl r) (.inr w) (by dsimp [key]; omega)).le⟩
     by_contra hge; exact not_lt_of_ge hle (hePos (.inr w) (.inl r) (by dsimp [key]; omega))
   have hval_toSum : ∀ v : V,
-      (match toSum v with | .inl r => (eU r).1 | .inr w => w.1) = v := fun v ↦ by
+      (match toSum v with | .inl r => (eU r).val | .inr w => w.val) = v := fun v ↦ by
     dsimp [toSum, eVW]; split_ifs with hv <;> simp
   refine ⟨⟨⟨fSum ∘ toSum, hfSum_inj.comp toSum.injective⟩, fun {x y} ↦ ?_⟩⟩
   simp only [Function.Embedding.coeFn_mk, Function.comp_apply]
   conv_rhs => rw [← hval_toSum x, ← hval_toSum y]
   rcases toSum x with rx | wx <;> rcases toSum y with ry | wy
   · simp only [fSum, not_universalChainGraph_adj_inl_inl, false_iff]
-    exact fun hadj ↦ (hbip.2 hadj).elim (fun ⟨_, h2⟩ ↦ Set.disjoint_left.mp hbip.1 (eU ry).2 h2)
-      (fun ⟨h1, _⟩ ↦ Set.disjoint_left.mp hbip.1 (eU rx).2 h1)
+    exact fun hadj ↦ (hbip.mem_of_adj hadj).elim
+        (fun ⟨_, h2⟩ ↦ Set.disjoint_left.mp hbip.disjoint (eU ry).property h2)
+      (fun ⟨h1, _⟩ ↦ Set.disjoint_left.mp hbip.disjoint (eU rx).property h1)
   · simp only [fSum, universalChainGraph_adj_inl_inr]; exact hpos_iff rx wy
   · simp only [fSum, universalChainGraph_adj_inr_inl]; rw [hpos_iff ry wx, adj_comm]
   · simp only [fSum, not_universalChainGraph_adj_inr_inr, false_iff]
-    exact fun hadj ↦ (hbip.2 hadj).elim (fun ⟨h1, _⟩ ↦ Set.disjoint_right.mp hbip.1 wx.2 h1)
-      (fun ⟨_, h2⟩ ↦ Set.disjoint_right.mp hbip.1 wy.2 h2)
+    exact fun hadj ↦ (hbip.mem_of_adj hadj).elim
+        (fun ⟨h1, _⟩ ↦ Set.disjoint_right.mp hbip.disjoint wx.property h1)
+      (fun ⟨_, h2⟩ ↦ Set.disjoint_right.mp hbip.disjoint wy.property h2)
 
 /-- The hereditary class of chain graphs admits an implicit representation. -/
 theorem admitsImplicitRepresentation_chainGraphClass :
@@ -862,23 +873,23 @@ private lemma half_pow_half_le_factorial (m : ℕ) : (m / 2) ^ (m / 2) ≤ m.fac
 
 private def permChainVertMap (n : ℕ) (σ : Equiv.Perm (Fin (n / 2))) (v : Fin n) :
     (Fin (n / 2) ⊕ Fin (n / 2)) ⊕ Fin n :=
-  if h₁ : v.1 < n / 2 then .inl (.inl ⟨v.1, h₁⟩)
-  else if h₂ : v.1 < 2 * (n / 2) then .inl (.inr (σ ⟨v.1 - n / 2, by omega⟩))
+  if h₁ : v.val < n / 2 then .inl (.inl ⟨v.val, h₁⟩)
+  else if h₂ : v.val < 2 * (n / 2) then .inl (.inr (σ ⟨v.val - n / 2, by omega⟩))
   else .inr v
 
 private def permChainVertEmb (n : ℕ) (σ : Equiv.Perm (Fin (n / 2))) :
     Fin n ↪ (Fin (n / 2) ⊕ Fin (n / 2)) ⊕ Fin n where
   toFun := permChainVertMap n σ
   inj' u v huv := by
-    by_cases hu₁ : u.1 < n / 2 <;> by_cases hv₁ : v.1 < n / 2
+    by_cases hu₁ : u.val < n / 2 <;> by_cases hv₁ : v.val < n / 2
     · simp only [permChainVertMap, hu₁, hv₁, ↓reduceDIte] at huv
       have hval := congrArg Fin.val (Sum.inl.inj (Sum.inl.inj huv))
       exact Fin.ext hval
     · simp only [permChainVertMap, hu₁, hv₁, ↓reduceDIte] at huv
-      by_cases hv₂ : v.1 < 2 * (n / 2) <;> simp only [hv₂, ↓reduceDIte] at huv <;> nomatch huv
+      by_cases hv₂ : v.val < 2 * (n / 2) <;> simp only [hv₂, ↓reduceDIte] at huv <;> nomatch huv
     · simp only [permChainVertMap, hu₁, hv₁, ↓reduceDIte] at huv
-      by_cases hu₂ : u.1 < 2 * (n / 2) <;> simp only [hu₂, ↓reduceDIte] at huv <;> nomatch huv
-    · by_cases hu₂ : u.1 < 2 * (n / 2) <;> by_cases hv₂ : v.1 < 2 * (n / 2)
+      by_cases hu₂ : u.val < 2 * (n / 2) <;> simp only [hu₂, ↓reduceDIte] at huv <;> nomatch huv
+    · by_cases hu₂ : u.val < 2 * (n / 2) <;> by_cases hv₂ : v.val < 2 * (n / 2)
       · simp only [permChainVertMap, hu₁, hv₁, hu₂, hv₂, ↓reduceDIte] at huv
         have hval := congrArg Fin.val (σ.injective (Sum.inr.inj (Sum.inl.inj huv)))
         dsimp at hval; exact Fin.ext (by omega)
@@ -902,14 +913,14 @@ private lemma factorial_half_le_classSpeed_chainGraph (n : ℕ) :
       congrArg Subtype.val heq
     ext j
     have hadj_iff : ∀ (σ : Equiv.Perm (Fin m)) (i : Fin m),
-        (H.comap (permChainVertEmb n σ)).Adj ⟨i.1, by dsimp [m] at i; omega⟩
-          ⟨m + j.1, by dsimp [m] at j ⊢; omega⟩ ↔ i ≤ σ j := by
+        (H.comap (permChainVertEmb n σ)).Adj ⟨i.val, by dsimp [m] at i; omega⟩
+          ⟨m + j.val, by dsimp [m] at j ⊢; omega⟩ ↔ i ≤ σ j := by
       intro σ i
-      have hi : i.1 < n / 2 := i.2
-      have hj₁ : ¬ (m + j.1 < n / 2) := by dsimp [m]; omega
-      have hj₂ : m + j.1 < 2 * (n / 2) := by dsimp [m] at j ⊢; omega
-      have hsub : (⟨m + j.1 - n / 2, by omega⟩ : Fin (n / 2)) = j := by ext; dsimp [m]; omega
-      change H.Adj (permChainVertMap n σ ⟨i.1, _⟩) (permChainVertMap n σ ⟨m + j.1, _⟩) ↔ i ≤ σ j
+      have hi : i.val < n / 2 := i.isLt
+      have hj₁ : ¬ (m + j.val < n / 2) := by dsimp [m]; omega
+      have hj₂ : m + j.val < 2 * (n / 2) := by dsimp [m] at j ⊢; omega
+      have hsub : (⟨m + j.val - n / 2, by omega⟩ : Fin (n / 2)) = j := by ext; dsimp [m]; omega
+      change H.Adj (permChainVertMap n σ ⟨i.val, _⟩) (permChainVertMap n σ ⟨m + j.val, _⟩) ↔ i ≤ σ j
       simp only [permChainVertMap, hi, hj₁, hj₂, ↓reduceDIte, H, sum_adj,
         universalChainGraph_adj_inl_inr, hsub, Fin.eta]
     have hle_iff : ∀ i : Fin m, i ≤ σ₁ j ↔ i ≤ σ₂ j := fun i ↦ by

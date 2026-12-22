@@ -7,7 +7,10 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Combinatorics.Young.Addable
 import TauCeti.Combinatorics.Young.Corner
-import TauCeti.Combinatorics.Young.StandardTableau.Corner
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Fun
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Path
+import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
 
 /-!
 # Complex Unitary Specht Realizations, Branch Invariance, and Young Sparsity
@@ -47,6 +50,11 @@ diagonal formula, and Young's sharp $2$-sparse column bound for adjacent transpo
   `Nat.Partition.one_le_card_support_spechtUnitaryRep_swap_succ`,
   `Nat.Partition.card_support_spechtUnitaryRep_swap_succ_singletonSecondRow_one`:
   $S_{n-1}$-branch invariance, axial-distance diagonal, and sharp $2$-sparsity of swaps.
+
+## References
+
+* Armando Bellante, Martin Plávala, Alessandro Luongo, *The Generalized Skew Spectrum of
+  Graphs*, arXiv:2505.23609 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,7 +314,7 @@ theorem character_spechtUnitaryRep {n : ℕ} (lam : n.Partition) (g : Equiv.Perm
     Representation.character]
   have hconj : (spechtModuleℂ lam).ρ g = e.toLinearEquiv.conj (lam.spechtUnitaryRep g) := by
     ext y
-    simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       Function.comp_apply]
     have happ := LinearMap.congr_fun (e.isIntertwining' g) (e.toLinearEquiv.symm y)
     change e.toLinearEquiv (lam.spechtUnitaryRep g (e.toLinearEquiv.symm y)) =
@@ -385,7 +393,7 @@ theorem spechtUnitaryRep_asAlgebraHom_jucysMurphy_basisFun {n : ℕ} (lam : n.Pa
     lam.spechtUnitaryRep.asAlgebraHom (Equiv.Perm.jucysMurphy ℂ k)
         (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T) =
       (YoungDiagram.cellContent
-        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℂ) •
+        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℂ) •
         EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T := by
   classical
   let κ := StandardYoungTableau (YoungDiagram.ofPartition lam)
@@ -399,7 +407,7 @@ theorem spechtUnitaryRep_asAlgebraHom_jucysMurphy_basisFun {n : ℕ} (lam : n.Pa
         LinearMap.toMatrix bℝ.toBasis bℝ.toBasis (spechtOrthogonalRep lam (Equiv.swap i k)) T' T =
       if T' = T then
         (YoungDiagram.cellContent
-          (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℝ)
+          (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℝ)
       else 0 := fun T' ↦ by
     have h1 := congrArg (fun v ↦ ⟪bℝ T', v⟫_ℝ) hℝ
     simp only [inner_sum, inner_smul_right] at h1
@@ -412,7 +420,7 @@ theorem spechtUnitaryRep_asAlgebraHom_jucysMurphy_basisFun {n : ℕ} (lam : n.Pa
           (spechtOrthogonalRep lam (Equiv.swap x k)) T' T : ℝ) : ℂ)) •
         EuclideanSpace.basisFun κ ℂ T' =
       (if T' = T then (YoungDiagram.cellContent
-          (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℂ)
+          (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℂ)
       else 0) • EuclideanSpace.basisFun κ ℂ T' := fun T' ↦ by
     rw [← Complex.ofReal_sum, hcoord T']; by_cases hTT : T' = T <;> simp [hTT]
   rw [Finset.sum_congr rfl fun T' _ ↦ hterm T']; simp [Finset.sum_ite_eq']
@@ -425,7 +433,7 @@ theorem spechtUnitaryRep_asAlgebraHom_jucysMurphy_single {n : ℕ} (lam : n.Part
     lam.spechtUnitaryRep.asAlgebraHom (Equiv.Perm.jucysMurphy ℂ k)
         (EuclideanSpace.single T (1 : ℂ)) =
       (YoungDiagram.cellContent
-        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℂ) •
+        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℂ) •
         EuclideanSpace.single T (1 : ℂ) := by
   have h := spechtUnitaryRep_asAlgebraHom_jucysMurphy_basisFun lam T k
   rwa [EuclideanSpace.basisFun_apply] at h
@@ -448,18 +456,18 @@ private lemma inner_eq_zero_of_commute_jucysMurphy_of_cellContent_ne {n : ℕ}
     (hcomm : Commute (MonoidAlgebra.of ℂ (Equiv.Perm (Fin n)) σ) (Equiv.Perm.jucysMurphy ℂ k))
     {T T' : StandardYoungTableau (YoungDiagram.ofPartition lam)}
     (hc : YoungDiagram.cellContent
-        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 ≠
+        (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val ≠
       YoungDiagram.cellContent
-        (T'.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1) :
+        (T'.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val) :
     ⟪lam.spechtUnitaryRep σ
         (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T),
       EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T'⟫_ℂ =
       0 := by
   let b := EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ
   set cT := YoungDiagram.cellContent
-    (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1
+    (T.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val
   set cT' := YoungDiagram.cellContent
-    (T'.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1
+    (T'.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val
   have hop := LinearMap.congr_fun (congrArg lam.spechtUnitaryRep.asAlgebraHom hcomm.eq) (b T)
   rw [map_mul, map_mul, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
     LinearMap.comp_apply, LinearMap.comp_apply] at hop
@@ -518,31 +526,31 @@ private lemma mem_sytPrefixDiagram_iff {μ : YoungDiagram} (T : StandardYoungTab
   change c ∈ (sytPrefixDiagram T r).cells ↔ _; simp [sytPrefixDiagram]
 
 private lemma isAddable_sytPrefixDiagram_symm {μ : YoungDiagram} (T : StandardYoungTableau μ)
-    (m : Fin μ.card) : (sytPrefixDiagram T m.val).IsAddable (T.toTableau.symm m).1 := by
+    (m : Fin μ.card) : (sytPrefixDiagram T m.val).IsAddable (T.toTableau.symm m).val := by
   rw [YoungDiagram.isAddable_def]
   set x := T.toTableau.symm m
   have hTx : T x = m := T.toTableau.apply_symm_apply m
   refine ⟨fun hmem ↦ ?_, fun d hd ↦ ?_⟩
-  · obtain ⟨hc, hlt⟩ := (mem_sytPrefixDiagram_iff T m.val x.1).mp hmem
-    have heq : (⟨x.1, hc⟩ : ↥μ.cells) = x := Subtype.ext rfl
+  · obtain ⟨hc, hlt⟩ := (mem_sytPrefixDiagram_iff T m.val x.val).mp hmem
+    have heq : (⟨x.val, hc⟩ : ↥μ.cells) = x := Subtype.ext rfl
     rw [heq, hTx] at hlt; exact Nat.lt_irrefl _ hlt
   · exact (mem_sytPrefixDiagram_iff T m.val d).mpr
-      ⟨μ.up_left_mem (le_of_lt hd).1 (le_of_lt hd).2 x.2,
-        by simpa [hTx] using syt_lt_of_lt T hd x.2⟩
+      ⟨μ.up_left_mem (le_of_lt hd).1 (le_of_lt hd).2 x.property,
+        by simpa [hTx] using syt_lt_of_lt T hd x.property⟩
 
 private lemma isCorner_sytPrefixDiagram_succ_symm {μ : YoungDiagram}
     (T : StandardYoungTableau μ) (m : Fin μ.card) :
-    (sytPrefixDiagram T (m.val + 1)).IsCorner (T.toTableau.symm m).1 := by
+    (sytPrefixDiagram T (m.val + 1)).IsCorner (T.toTableau.symm m).val := by
   rw [YoungDiagram.isCorner_def]
   set x := T.toTableau.symm m
   have hTx : T x = m := T.toTableau.apply_symm_apply m
-  refine ⟨(mem_sytPrefixDiagram_iff T (m.val + 1) x.1).mpr ⟨x.2, by simp [hTx]⟩,
+  refine ⟨(mem_sytPrefixDiagram_iff T (m.val + 1) x.val).mpr ⟨x.property, by simp [hTx]⟩,
     fun hr ↦ ?_, fun hb ↦ ?_⟩
-  · obtain ⟨hrμ, hrlt⟩ := (mem_sytPrefixDiagram_iff T (m.val + 1) (x.1.1, x.1.2 + 1)).mp hr
-    have hgt := Fin.lt_def.mp (T.row_strict (show x.1.2 < x.1.2 + 1 by omega) hrμ)
+  · obtain ⟨hrμ, hrlt⟩ := (mem_sytPrefixDiagram_iff T (m.val + 1) (x.val.1, x.val.2 + 1)).mp hr
+    have hgt := Fin.lt_def.mp (T.row_strict (show x.val.2 < x.val.2 + 1 by omega) hrμ)
     rw [hTx] at hgt; omega
-  · obtain ⟨hbμ, hblt⟩ := (mem_sytPrefixDiagram_iff T (m.val + 1) (x.1.1 + 1, x.1.2)).mp hb
-    have hgt := Fin.lt_def.mp (T.col_strict (show x.1.1 < x.1.1 + 1 by omega) hbμ)
+  · obtain ⟨hbμ, hblt⟩ := (mem_sytPrefixDiagram_iff T (m.val + 1) (x.val.1 + 1, x.val.2)).mp hb
+    have hgt := Fin.lt_def.mp (T.col_strict (show x.val.1 < x.val.1 + 1 by omega) hbμ)
     rw [hTx] at hgt; omega
 
 private lemma sytPrefixDiagram_eq_of_symm_eq_lt {μ : YoungDiagram}
@@ -581,8 +589,8 @@ private lemma sytPrefixDiagram_eq_of_symm_eq_ge {μ : YoungDiagram}
 private lemma syt_symm_eq_of_cellContent_eq_lt {μ : YoungDiagram}
     {T T' : StandardYoungTableau μ} {k : ℕ}
     (hcontent : ∀ j : Fin μ.card, j.val < k →
-      YoungDiagram.cellContent (T.toTableau.symm j).1 =
-        YoungDiagram.cellContent (T'.toTableau.symm j).1) :
+      YoungDiagram.cellContent (T.toTableau.symm j).val =
+        YoungDiagram.cellContent (T'.toTableau.symm j).val) :
     ∀ j : Fin μ.card, j.val < k → T.toTableau.symm j = T'.toTableau.symm j := by
   suffices ∀ (m : ℕ) (hm : m < μ.card), m < k →
       T.toTableau.symm ⟨m, hm⟩ = T'.toTableau.symm ⟨m, hm⟩ from
@@ -601,8 +609,8 @@ private lemma syt_symm_eq_of_cellContent_eq_lt {μ : YoungDiagram}
 private lemma syt_symm_eq_of_cellContent_eq_gt {μ : YoungDiagram}
     {T T' : StandardYoungTableau μ} {k : ℕ}
     (hcontent : ∀ j : Fin μ.card, k < j.val →
-      YoungDiagram.cellContent (T.toTableau.symm j).1 =
-        YoungDiagram.cellContent (T'.toTableau.symm j).1) :
+      YoungDiagram.cellContent (T.toTableau.symm j).val =
+        YoungDiagram.cellContent (T'.toTableau.symm j).val) :
     ∀ j : Fin μ.card, k < j.val → T.toTableau.symm j = T'.toTableau.symm j := by
   suffices ∀ (d m : ℕ) (hm : m < μ.card), μ.card - 1 - m = d → k < m →
       T.toTableau.symm ⟨m, hm⟩ = T'.toTableau.symm ⟨m, hm⟩ from
@@ -630,9 +638,9 @@ theorem eq_of_spechtUnitaryRep_jucysMurphy_eigenvalues_eq {n : ℕ} (lam : n.Par
     {T₁ T₂ : StandardYoungTableau (YoungDiagram.ofPartition lam)}
     (h : ∀ k : Fin n,
       YoungDiagram.cellContent
-          (T₁.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 =
+          (T₁.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val =
         YoungDiagram.cellContent
-          (T₂.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1) :
+          (T₂.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val) :
     T₁ = T₂ := by
   have hcard := YoungDiagram.card_ofPartition lam
   exact syt_eq_of_symm_eq fun j ↦
@@ -665,10 +673,10 @@ theorem spechtUnitaryRep_finCastSuccHom_inner_eq_zero_of_last_cell_ne
     intro heq; rw [← Equiv.Perm.finCastSuccHom_apply_last g] at heq
     exact hi ((Equiv.Perm.finCastSuccHom m g).injective heq)
   have hmax : ∀ S : StandardYoungTableau D,
-      (S.toTableau.symm (Fin.cast hDcard.symm (Fin.last m))).1 = S.maxCell hDpos := fun S ↦ by
+      (S.toTableau.symm (Fin.cast hDcard.symm (Fin.last m))).val = S.maxCell hDpos := fun S ↦ by
     set k' := Fin.cast hDcard.symm (Fin.last m)
-    refine ((S.maxCell_eq_iff hDpos (S.toTableau.symm k').2).mpr ?_).symm
-    have hv : (S ⟨(S.toTableau.symm k').1, (S.toTableau.symm k').2⟩).val = k'.val :=
+    refine ((S.maxCell_eq_iff hDpos (S.toTableau.symm k').property).mpr ?_).symm
+    have hv : (S ⟨(S.toTableau.symm k').val, (S.toTableau.symm k').property⟩).val = k'.val :=
       congrArg Fin.val (S.toTableau.apply_symm_apply k')
     have hk' : k'.val = m := by simp [k']
     omega
@@ -681,10 +689,10 @@ private lemma mul_inner_spechtUnitaryRep_swap_succ_diag {n : ℕ} (lam : n.Parti
     (k : ℕ) (hk : k + 1 < n) (T : StandardYoungTableau (YoungDiagram.ofPartition lam)) :
     ((YoungDiagram.cellContent
         (T.toTableau.symm
-          (Fin.cast (YoungDiagram.card_ofPartition lam).symm ⟨k + 1, hk⟩)).1 : ℂ) -
+          (Fin.cast (YoungDiagram.card_ofPartition lam).symm ⟨k + 1, hk⟩)).val : ℂ) -
       (YoungDiagram.cellContent
         (T.toTableau.symm
-          (Fin.cast (YoungDiagram.card_ofPartition lam).symm ⟨k, by omega⟩)).1 : ℂ)) *
+          (Fin.cast (YoungDiagram.card_ofPartition lam).symm ⟨k, by omega⟩)).val : ℂ)) *
       ⟪lam.spechtUnitaryRep (Equiv.swap ⟨k, by omega⟩ ⟨k + 1, hk⟩)
           (EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T),
         EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T⟫_ℂ =
@@ -715,10 +723,10 @@ theorem spechtUnitaryRep_swap_succ_diag_inner {n : ℕ} (lam : n.Partition)
       EuclideanSpace.basisFun (StandardYoungTableau (YoungDiagram.ofPartition lam)) ℂ T⟫_ℂ =
       ((YoungDiagram.cellContent
           (T.toTableau.symm
-            (Fin.cast (YoungDiagram.card_ofPartition lam).symm ⟨k + 1, hk⟩)).1 : ℂ) -
+            (Fin.cast (YoungDiagram.card_ofPartition lam).symm ⟨k + 1, hk⟩)).val : ℂ) -
         (YoungDiagram.cellContent
           (T.toTableau.symm
-            (Fin.cast (YoungDiagram.card_ofPartition lam).symm ⟨k, by omega⟩)).1 : ℂ))⁻¹ :=
+            (Fin.cast (YoungDiagram.card_ofPartition lam).symm ⟨k, by omega⟩)).val : ℂ))⁻¹ :=
   eq_inv_of_mul_eq_one_right (mul_inner_spechtUnitaryRep_swap_succ_diag lam k hk T)
 
 private lemma syt_eq_of_symm_eq_compl_singleton {μ : YoungDiagram}
@@ -758,8 +766,8 @@ theorem card_support_spechtUnitaryRep_swap_succ_le_two
     intro T' hT'
     have hnz : ⟪lam.spechtUnitaryRep s (b T), b T'⟫_ℂ ≠ 0 := (Finset.mem_filter.mp hT').2
     have hcont : ∀ i : Fin D.card, i.val ≠ k → i.val ≠ k + 1 →
-        YoungDiagram.cellContent (T.toTableau.symm i).1 =
-          YoungDiagram.cellContent (T'.toTableau.symm i).1 := by
+        YoungDiagram.cellContent (T.toTableau.symm i).val =
+          YoungDiagram.cellContent (T'.toTableau.symm i).val := by
       intro i hik hik1; by_contra hne
       have hcomm := commute_swap_jucysMurphy_of_ne ℂ hk
         (m := Fin.cast hD i) (by simpa using hik) (by simpa using hik1)
@@ -835,7 +843,7 @@ theorem card_support_spechtUnitaryRep_swap_succ_singletonSecondRow_one :
   have hle2 := card_support_spechtUnitaryRep_swap_succ_le_two lam 1 hk T₁
   have hc_val : ∀ k : Fin 3,
       (YoungDiagram.cellContent
-        (T₁.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).1 : ℝ) =
+        (T₁.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm k)).val : ℝ) =
       (![0, 1, -1] : Fin 3 → ℝ) k := fun k ↦ by
     have h1 := spechtOrthogonalRep_asAlgebraHom_jucysMurphy_basisFun lam T₁ k
     rw [hT₁ k] at h1
@@ -844,10 +852,10 @@ theorem card_support_spechtUnitaryRep_swap_succ_singletonSecondRow_one :
     rw [inner_smul_right, inner_smul_right, (orthonormal_iff_ite.mp bℝ.orthonormal) T₁ T₁] at hinn
     simpa using hinn.symm
   have hc1 : YoungDiagram.cellContent
-      (T₁.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm (1 : Fin 3))).1 = 1 :=
+      (T₁.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm (1 : Fin 3))).val = 1 :=
     Int.cast_injective (α := ℝ) (by simpa using hc_val 1)
   have hc2 : YoungDiagram.cellContent
-      (T₁.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm (2 : Fin 3))).1 =
+      (T₁.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition lam).symm (2 : Fin 3))).val =
         -1 := Int.cast_injective (α := ℝ) (by simpa using hc_val 2)
   set s := Equiv.swap (1 : Fin 3) (2 : Fin 3)
   have hdiag : ⟪lam.spechtUnitaryRep s (bℂ T₁), bℂ T₁⟫_ℂ = -(1 / 2 : ℂ) := by

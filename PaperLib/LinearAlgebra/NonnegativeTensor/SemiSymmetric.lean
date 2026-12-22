@@ -48,6 +48,11 @@ of `Hypermatrix.contract` over `ℝ` without requiring full symmetry (Ni–Qi 20
 * `Hypermatrix.contractFDeriv`, `Hypermatrix.contractFDeriv_apply`,
   `Hypermatrix.hasFDerivAt_contract`.
 * `Hypermatrix.asymmOrderThreeFinTwo`, `Hypermatrix.exists_semiSymmetric_not_isSymmetric`.
+
+## References
+
+* Chun-Hua Guo, *Computing the extremal nonnegative solutions of the M-tensor equation with a
+  nonnegative right side vector*, arXiv:2210.15171 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

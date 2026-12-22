@@ -16,6 +16,7 @@ import Mathlib.Data.Finset.NatDivisors
 import Mathlib.FieldTheory.SplittingField.Construction
 import Mathlib.LinearAlgebra.SModEq.Pow
 import Mathlib.NumberTheory.Padics.PadicIntegers
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
@@ -51,6 +52,11 @@ under standard Lean axioms:
    `Matrix.exists_localField_padicTraceLimit_eq_sum_teichmullerLift`).
 4. **Concrete $2 \times 2$ witnesses**: sharpness and the ramified $5$-adic identity
    $(\mathrm{padicTraceLimit}_5(F))^2 = -4$ on $F = \begin{pmatrix} 1 & 1 \\ 1 & 0 \end{pmatrix}$.
+
+## References
+
+* Yotam Svoray, *The Algebraicity Problem for Hard-Core Entropy Constants on the Discrete
+  Hypertori*, arXiv:2608.28332 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,7 +329,7 @@ theorem trace_pow_prime_pow_succ_modEq {ι : Type*} [Fintype ι] [DecidableEq ι
     by_cases hne : ((Finset.univ.filter fun w : ZMod (p ^ (j + 1)) → ι ↦
         ¬ IsPowPeriodic p j w).filter fun w ↦ @Quotient.mk _ S w = q) = ∅
     · rw [hne, Finset.sum_empty]; exact dvd_zero _
-    · obtain ⟨w₀, hw₀⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    · obtain ⟨w₀, hw₀⟩ := Finset.ne_empty_iff_nonempty.mp hne
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw₀
       rcases hw₀ with ⟨hw₀_not, rfl⟩
       have hmin : minPeriodExp p w₀ = j + 1 := by
@@ -370,7 +376,7 @@ theorem trace_pow_prime_pow_succ_modEq {ι : Type*} [Fintype ι] [DecidableEq ι
   refine Finset.dvd_sum fun q _ ↦ ?_
   by_cases hne : (Finset.univ.filter fun w₀ : ZMod (p ^ j) → ι ↦ @Quotient.mk _ S₀ w₀ = q) = ∅
   · rw [hne, Finset.sum_empty]; exact dvd_zero _
-  · obtain ⟨w₀, hw₀⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+  · obtain ⟨w₀, hw₀⟩ := Finset.ne_empty_iff_nonempty.mp hne
     obtain ⟨_, rfl⟩ := Finset.mem_filter.mp hw₀
     set s := minPeriodExp p w₀; have hs_le : s ≤ j := minPeriodExp_le p w₀
     have : NeZero (p ^ s) := ⟨pow_ne_zero s hp.ne_zero⟩
@@ -767,8 +773,8 @@ theorem padicTraceLimit_integer_eq_sum_teichmullerLift (p : ℕ) [Fact p.Prime]
       (((A.charpoly.map (Int.castRingHom 𝓀[K])).roots).map (TauCeti.teichmullerLift K)).sum := by
   have : Module.Finite ℚ_[p] K := TauCeti.finite_of_valuativeExtension ℚ_[p] K
   have hp_mem : (p : 𝒪[K]) ∈ 𝓂[K] := TauCeti.residuePrime_mem_maximalIdeal K p
-  let _ := IsTopologicalAddGroup.rightUniformSpace K
-  let _ := isUniformAddGroup_of_addCommGroup (G := K)
+  have : IsHausdorff 𝓂[K] 𝒪[K] :=
+    IsHausdorff.of_isDomain 𝓂[K] (IsLocalRing.maximalIdeal.isMaximal 𝒪[K]).ne_top
   let φ : ℤ_[p] →+* 𝒪[K] :=
     (algebraMap 𝒪[ℚ_[p]] 𝒪[K]).comp (_root_.Padic.integerRingEquiv p).symm.toRingHom
   have hφ_eq : φ (A.padicTraceLimit p) =

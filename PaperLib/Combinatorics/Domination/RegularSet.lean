@@ -37,6 +37,11 @@ small-cycle witnesses on $C_4$ and $C_6$.
 - **Cycle witnesses**: `SimpleGraph.isRegularSet_cycleGraph_six_pair`,
   `SimpleGraph.isRegularSet_cycleGraph_six_triple`,
   `SimpleGraph.not_isRegularSet_cycleGraph_four`.
+
+## References
+
+* Yasamin Khaefi, Zeinab Akhlaghi, Behrooz Khosravi, *On the subgroup regular set in Cayley
+  graphs*, arXiv:2308.11434 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -174,7 +179,7 @@ theorem isRegularSet_bot_iff {a b : ℕ} {C : Set V} :
   simp only [isRegularSet_iff, neighborSet_bot, Set.empty_inter, Set.encard_empty]
   refine and_congr ⟨fun h ↦ or_iff_not_imp_left.mpr fun hne ↦ ?_, fun h v hv ↦ ?_⟩
     ⟨fun h ↦ or_iff_not_imp_left.mpr fun hne ↦ ?_, fun h v hv ↦ ?_⟩
-  · obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  · obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp hne
     exact Nat.cast_eq_zero.mp (h v hv).symm
   · rcases h with rfl | rfl
     · exact absurd hv (Set.notMem_empty v)
@@ -196,7 +201,7 @@ theorem isRegularSet_top_iff {a b : ℕ} {C : Set V} :
   simp only [isRegularSet_iff, hinter]
   refine and_congr ⟨fun h ↦ or_iff_not_imp_left.mpr fun hne ↦ ?_, fun h v hv ↦ ?_⟩
     ⟨fun h ↦ or_iff_not_imp_left.mpr fun hne ↦ ?_, fun h v hv ↦ ?_⟩
-  · obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  · obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp hne
     rw [← Set.encard_sdiff_singleton_add_one hv, h v hv]
   · rcases h with rfl | hcard
     · exact absurd hv (Set.notMem_empty v)
@@ -333,7 +338,7 @@ theorem IsRegularSet.natCard_mul_add_eq_of_isRegularOfDegree {G : SimpleGraph V}
         Cfin.card * k := by
     rw [← Finset.sum_add_distrib]
     simp_rw [hsplit]
-    simp [Finset.sum_const, smul_eq_mul]
+    simp [Finset.sum_const]
   have hsum_in : (∑ u ∈ Cfin, #{w ∈ G.neighborFinset u | w ∈ Cfin}) = Cfin.card * a := by
     rw [Finset.sum_congr rfl hdegIn_mem, Finset.sum_const, smul_eq_mul]
   have hsum_out : (∑ v ∈ Dfin, #{w ∈ G.neighborFinset v | w ∈ Cfin}) = Dfin.card * b := by

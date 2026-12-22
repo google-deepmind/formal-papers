@@ -51,6 +51,8 @@ Golfand 1948), under standard Lean axioms.
   Springer-Verlag, Berlin, 1967, `doi:10.1007/978-3-642-64981-3`.
 - D. J. S. Robinson, *A Course in the Theory of Groups*, 2nd ed., Graduate Texts in Mathematics 80,
   Springer-Verlag, New York, 1996, `doi:10.1007/978-1-4419-8594-1`.
+* Marius Tărnăuceanu, *On a group-theoretical generalization of the Euler's totient function*,
+  arXiv:2110.13320 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +101,7 @@ theorem Group.IsSchmidtGroup.of_mulEquiv {G₁ G₂ : Type*} [Group G₁] [Group
   have hlt : H.comap f < ⊤ := lt_top_iff_ne_top.mpr fun htop ↦ hH.ne <| by
     rw [← Subgroup.map_comap_eq_self_of_surjective hf H, htop, Subgroup.map_top_of_surjective f hf]
   have : Group.IsNilpotent ↥(H.comap f) := hG.isNilpotent_of_lt_top hlt
-  let ψ : ↥(H.comap f) →* ↥H := (f.comp (H.comap f).subtype).codRestrict H fun x ↦ x.2
+  let ψ : ↥(H.comap f) →* ↥H := (f.comp (H.comap f).subtype).codRestrict H fun x ↦ x.property
   exact Group.nilpotent_of_surjective ψ fun ⟨y, hy⟩ ↦
     ⟨⟨e.symm y, by simpa [f] using hy⟩, Subtype.ext (e.apply_symm_apply y)⟩
 
@@ -141,7 +143,7 @@ private lemma isNilpotent_proper_quotient {G : Type*} [Group G]
   have hlt : H.comap π < ⊤ := lt_top_iff_ne_top.mpr fun htop ↦ hH.ne <| by
     rw [← Subgroup.map_comap_eq_self_of_surjective hπ H, htop, Subgroup.map_top_of_surjective π hπ]
   have : Group.IsNilpotent ↥(H.comap π) := hprop (H.comap π) hlt
-  let ψ : ↥(H.comap π) →* ↥H := (π.comp (H.comap π).subtype).codRestrict H fun x ↦ x.2
+  let ψ : ↥(H.comap π) →* ↥H := (π.comp (H.comap π).subtype).codRestrict H fun x ↦ x.property
   refine Group.nilpotent_of_surjective ψ fun ⟨q, hq⟩ ↦ ?_
   obtain ⟨g, rfl⟩ := hπ q
   exact ⟨⟨g, hq⟩, rfl⟩
@@ -245,13 +247,13 @@ private lemma isCoatom_conj_smul {G : Type*} [Group G] {K : Subgroup G} (hK : Is
 
 private lemma isCoatom_cosetConjSubgroup {G : Type*} [Group G] {K : Subgroup G} (hK : IsCoatom K)
     (q : G ⧸ K) : IsCoatom (cosetConjSubgroup K q) :=
-  Quotient.inductionOn' q fun g ↦ isCoatom_conj_smul hK g
+  Quotient.inductionOn q fun g ↦ isCoatom_conj_smul hK g
 
 private lemma cosetConjSubgroup_injective {G : Type*} [Group G] {K : Subgroup G}
     (hnorm : Subgroup.normalizer (K : Set G) = K) :
     Function.Injective (cosetConjSubgroup K) := by
   intro q₁ q₂
-  refine Quotient.inductionOn₂' q₁ q₂ fun g₁ g₂ heq ↦ ?_
+  refine Quotient.inductionOn₂ q₁ q₂ fun g₁ g₂ heq ↦ ?_
   rw [cosetConjSubgroup_mk'', cosetConjSubgroup_mk''] at heq
   have hsmul : MulAut.conj (g₁⁻¹ * g₂) • K = K := by
     simpa [← map_inv, ← mul_smul, ← map_mul] using (congrArg ((MulAut.conj g₁)⁻¹ • ·) heq).symm
@@ -286,7 +288,7 @@ private lemma false_of_ti_nonnormal_coatoms {G : Type*} [Group G] [Finite G]
     simp only [U, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_erase,
       Finset.mem_filter]
     exact ⟨fun ⟨q, hx1, hxq⟩ ↦
-        ⟨hx1, Quotient.inductionOn' q (fun g hg ↦ ⟨g, by simpa using hg⟩) hxq⟩,
+        ⟨hx1, Quotient.inductionOn q (fun g hg ↦ ⟨g, by simpa using hg⟩) hxq⟩,
       fun ⟨hx1, g, hxg⟩ ↦ ⟨(g : G ⧸ K), hx1, by simpa using hxg⟩⟩
   have hU_card : ∀ {K : Subgroup G}, IsCoatom K →
       Nat.card G ≤ 2 * (U K).card ∧ 1 + (U K).card < Nat.card G := by
@@ -305,15 +307,16 @@ private lemma false_of_ti_nonnormal_coatoms {G : Type*} [Group G] [Finite G]
       exact hx₁.1 (Subgroup.mem_bot.mp (hbot ▸ hx_inf))
     have hA_card : ∀ q : G ⧸ K, (A q).card = Nat.card K - 1 := by
       intro q
-      refine Quotient.inductionOn' q fun g ↦ ?_
+      refine Quotient.inductionOn q fun g ↦ ?_
       let S := (@Finset.univ G fG).filter (· ∈ MulAut.conj g • K)
       have h1 : (1 : G) ∈ S := by simp [S]
       have hA_eq : A (Quotient.mk'' g) = S.erase 1 := rfl
       rw [hA_eq, Finset.card_erase_of_mem h1]
       have hcard_f : S.card = Nat.card ↥(MulAut.conj g • K) := by
         rw [← Fintype.card_coe S, Nat.card_eq_fintype_card]
-        exact Fintype.card_congr ⟨fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
-          fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        exact Fintype.card_congr ⟨fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩,
+          fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩, fun _ ↦ rfl, fun
+              _ ↦ rfl⟩
       have hcs : Nat.card ↥(MulAut.conj g • K) = Nat.card K :=
         Subgroup.card_map_of_injective (f := (MulAut.conj g).toMonoidHom) (MulAut.conj g).injective
       rw [hcard_f, hcs]
@@ -519,7 +522,7 @@ private lemma card_sup_eq_mul_of_le_normalizer_of_disjoint {G : Type*} [Group G]
   let K' := K.subgroupOf H
   have hH_norm : H ≤ Subgroup.normalizer (N : Set G) := sup_le Subgroup.le_normalizer hnorm
   have : N'.Normal := ⟨fun n hn h ↦
-    (Subgroup.mem_normalizer_iff.mp (hH_norm h.2) n.1).mp hn⟩
+    (Subgroup.mem_normalizer_iff.mp (hH_norm h.property) n.val).mp hn⟩
   have hdisj' : Disjoint N' K' := disjoint_iff.mpr (eq_bot_iff.mpr fun x hx ↦ by
     have hx_inf : (x : G) ∈ N ⊓ K := ⟨hx.1, hx.2⟩
     exact Subgroup.mem_bot.mpr (Subtype.ext (Subgroup.mem_bot.mp (hinf ▸ hx_inf))))
@@ -527,7 +530,7 @@ private lemma card_sup_eq_mul_of_le_normalizer_of_disjoint {G : Type*} [Group G]
     have hmap : (N' ⊔ K').map H.subtype = H := by
       rw [Subgroup.map_sup, Subgroup.map_subgroupOf_eq_of_le le_sup_left,
         Subgroup.map_subgroupOf_eq_of_le le_sup_right]
-    have hx_mem : (x : G) ∈ (N' ⊔ K').map H.subtype := by rw [hmap]; exact x.2
+    have hx_mem : (x : G) ∈ (N' ⊔ K').map H.subtype := by rw [hmap]; exact x.property
     obtain ⟨u, hu, hux⟩ := Subgroup.mem_map.mp hx_mem
     exact (H.subtype_injective hux : u = x) ▸ hu
   have hcomp : N'.IsComplement' K' :=
@@ -554,7 +557,7 @@ private lemma commutator_sylow_eq_and_frattini_le_center {G : Type*} [Group G] [
     htop_ne.symm
   have hΦP_lt : ΦP < P₀ := lt_of_le_of_ne (Subgroup.map_subtype_le _) fun heq ↦
     (lt_of_le_of_lt (frattini_le_coatom hM₀) hM₀.lt_top).ne <| eq_top_iff.mpr fun x _ ↦ by
-      obtain ⟨u, hu, hux⟩ := Subgroup.mem_map.mp (by rw [heq]; exact x.2 : (x : G) ∈ ΦP)
+      obtain ⟨u, hu, hux⟩ := Subgroup.mem_map.mp (by rw [heq]; exact x.property : (x : G) ∈ ΦP)
       exact (P₀.subtype_injective hux : u = x) ▸ hu
   have : ΦP.Normal := ConjAct.normal_of_characteristic_of_normal
   have hQ_cent_ΦP := hact ΦP hΦP_lt Subgroup.le_normalizer_of_normal
@@ -636,7 +639,7 @@ private lemma commutator_sylow_eq_and_frattini_le_center {G : Type*} [Group G] [
     have hsub_top : frattini P₀ ⊔ S.subgroupOf P₀ = ⊤ := eq_top_iff.mpr fun x _ ↦ by
       have hmap_sup : (frattini P₀ ⊔ S.subgroupOf P₀).map P₀.subtype = ΦP ⊔ S := by
         rw [Subgroup.map_sup, Subgroup.map_subgroupOf_eq_of_le hS_le_P]
-      obtain ⟨u, hu, hux⟩ := Subgroup.mem_map.mp (by rw [hmap_sup, hL_eq_P]; exact x.2)
+      obtain ⟨u, hu, hux⟩ := Subgroup.mem_map.mp (by rw [hmap_sup, hL_eq_P]; exact x.property)
       exact (P₀.subtype_injective hux : u = x) ▸ hu
     have hsub_eq_top : S.subgroupOf P₀ = ⊤ := by
       by_contra hne_t

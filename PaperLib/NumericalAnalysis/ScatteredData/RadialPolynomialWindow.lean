@@ -40,6 +40,12 @@ together with inverse-power sums over separated scattered point sets:
 * `RadialBasis.integral_closedBall_radialLaplacian_mul`,
   `RadialBasis.abs_integral_closedBall_one_sub_norm_sq_mul_cos_le`.
 * `RadialBasis.separated_inv_pow_sum_le`.
+
+## References
+
+* Andreas Oslandsbotn, Zeljko Kereta, Valeriya Naumova, Yoav Freund, Alexander Cloninger,
+  *StreaMRAK a Streaming Multi-Resolution Adaptive Kernel Algorithm*, arXiv:2108.10411 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

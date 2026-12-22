@@ -50,6 +50,12 @@ Lean axioms:
 * `Polynomial.ncard_coprimeTupleSet_pow_linear`, `Polynomial.ncard_coprimeTupleSet`,
   `Polynomial.coprimeTupleSet_nonempty`, `Polynomial.real_ncard_coprimeTupleSet`,
   `Polynomial.ncard_coprimeTupleSet_one`, `Polynomial.real_ncard_coprimeTupleSet_one`.
+
+## References
+
+* Matteo Abbondati, Eleonora Guerrini, Romain Lebreton, *Simultaneous Rational Function Codes:
+  Improved Analysis Beyond Half the Minimum Distance with Multiplicities and Poles*,
+  arXiv:2508.05284 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,13 +190,13 @@ self-equivalence of `Polynomial.coprimeTupleSet Λ η ℓ`. -/
 def coprimeTupleSetMulUnitEquiv (Λ η : F[X]) (ℓ : ℕ)
     (u : (F[X] ⧸ Ideal.span {Λ})ˣ) :
     coprimeTupleSet Λ η ℓ ≃ coprimeTupleSet Λ η ℓ where
-  toFun v := ⟨fun i ↦ (u : F[X] ⧸ Ideal.span {Λ}) * v.1 i, by
+  toFun v := ⟨fun i ↦ (u : F[X] ⧸ Ideal.span {Λ}) * v.val i, by
     rw [mem_coprimeTupleSet_iff, tupleModGcd_mul_unit_mk]
-    exact v.2⟩
+    exact v.property⟩
   invFun v := ⟨fun i ↦ ((u⁻¹ : (F[X] ⧸ Ideal.span {Λ})ˣ) :
-      F[X] ⧸ Ideal.span {Λ}) * v.1 i, by
+      F[X] ⧸ Ideal.span {Λ}) * v.val i, by
     rw [mem_coprimeTupleSet_iff, tupleModGcd_mul_unit_mk]
-    exact v.2⟩
+    exact v.property⟩
   left_inv v := Subtype.ext <| _root_.funext fun i ↦ by
     dsimp only
     rw [← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
@@ -203,7 +209,7 @@ def coprimeTupleSetMulUnitEquiv (Λ η : F[X]) (ℓ : ℕ)
 theorem coe_coprimeTupleSetMulUnitEquiv (Λ η : F[X]) (ℓ : ℕ)
     (u : (F[X] ⧸ Ideal.span {Λ})ˣ) (v : coprimeTupleSet Λ η ℓ) :
     ((coprimeTupleSetMulUnitEquiv Λ η ℓ u v : Fin ℓ → F[X] ⧸ Ideal.span {Λ})) =
-      fun i ↦ (u : F[X] ⧸ Ideal.span {Λ}) * v.1 i := by
+      fun i ↦ (u : F[X] ⧸ Ideal.span {Λ}) * v.val i := by
   rfl
 
 /-- For nonzero `Λ` and a monic divisor `η ∣ Λ`, `Polynomial.coprimeTupleSet Λ η ℓ` is in
@@ -211,22 +217,22 @@ bijection with `Polynomial.coprimeTupleSet (Λ / η) 1 ℓ` via exact division b
 def coprimeTupleSetDivEquiv {Λ η : F[X]} (ℓ : ℕ) (hΛ : Λ ≠ 0) (hηm : η.Monic)
     (hηd : η ∣ Λ) :
     coprimeTupleSet Λ η ℓ ≃ coprimeTupleSet (Λ / η) 1 ℓ where
-  toFun v := ⟨fun i ↦ Ideal.Quotient.mk (Ideal.span {Λ / η}) (quotRem Λ (v.1 i) / η), by
-    have hv := v.2
+  toFun v := ⟨fun i ↦ Ideal.Quotient.mk (Ideal.span {Λ / η}) (quotRem Λ (v.val i) / η), by
+    have hv := v.property
     rw [mem_coprimeTupleSet_iff] at hv ⊢
     let g' := tupleModGcd (Λ / η)
-      fun i ↦ Ideal.Quotient.mk (Ideal.span {Λ / η}) (quotRem Λ (v.1 i) / η)
+      fun i ↦ Ideal.Quotient.mk (Ideal.span {Λ / η}) (quotRem Λ (v.val i) / η)
     change g' = 1
     have hη_mul : η * (Λ / η) = Λ := EuclideanDomain.mul_div_cancel' hηm.ne_zero hηd
-    have hη_dvd : ∀ i : Fin ℓ, η ∣ quotRem Λ (v.1 i) := fun i ↦ by
+    have hη_dvd : ∀ i : Fin ℓ, η ∣ quotRem Λ (v.val i) := fun i ↦ by
       conv_lhs => rw [← hv]
-      exact tupleModGcd_dvd_quotRem Λ v.1 i
-    have hg'_dvd : g' ∣ Λ / η ∧ ∀ i : Fin ℓ, g' ∣ quotRem Λ (v.1 i) / η := by
-      have hg' : g' ∣ GCDMonoid.gcd (Λ / η) (Finset.univ.gcd fun i ↦ quotRem Λ (v.1 i) / η) := by
+      exact tupleModGcd_dvd_quotRem Λ v.val i
+    have hg'_dvd : g' ∣ Λ / η ∧ ∀ i : Fin ℓ, g' ∣ quotRem Λ (v.val i) / η := by
+      have hg' : g' ∣ GCDMonoid.gcd (Λ / η) (Finset.univ.gcd fun i ↦ quotRem Λ (v.val i) / η) := by
         rw [← tupleModGcd_mk]
       rw [dvd_gcd_iff, Finset.dvd_gcd_iff] at hg'
       exact ⟨hg'.1, fun i ↦ hg'.2 i (Finset.mem_univ i)⟩
-    have hmul_dvd : η * g' ∣ tupleModGcd Λ v.1 := by
+    have hmul_dvd : η * g' ∣ tupleModGcd Λ v.val := by
       rw [dvd_tupleModGcd_iff]
       refine ⟨hη_mul ▸ mul_dvd_mul_left η hg'_dvd.1, fun i ↦ ?_⟩
       have hi := mul_dvd_mul_left η (hg'_dvd.2 i)
@@ -236,12 +242,12 @@ def coprimeTupleSetDivEquiv {Λ η : F[X]} (ℓ : ℕ) (hΛ : Λ ≠ 0) (hηm : 
       (mul_dvd_mul_iff_left hηm.ne_zero).mp (by simpa using hmul_dvd)
     have hassoc : Associated g' 1 := associated_of_dvd_dvd hg'_dvd_one (one_dvd g')
     exact hassoc.eq_of_normalized (normalize_tupleModGcd _ _) normalize_one⟩
-  invFun w := ⟨fun i ↦ Ideal.Quotient.mk (Ideal.span {Λ}) (η * quotRem (Λ / η) (w.1 i)), by
-    have hw := w.2
+  invFun w := ⟨fun i ↦ Ideal.Quotient.mk (Ideal.span {Λ}) (η * quotRem (Λ / η) (w.val i)), by
+    have hw := w.property
     rw [mem_coprimeTupleSet_iff] at hw ⊢
     rw [tupleModGcd_mk]
     have hη_mul : η * (Λ / η) = Λ := EuclideanDomain.mul_div_cancel' hηm.ne_zero hηd
-    let g := GCDMonoid.gcd Λ (Finset.univ.gcd fun i ↦ η * quotRem (Λ / η) (w.1 i))
+    let g := GCDMonoid.gcd Λ (Finset.univ.gcd fun i ↦ η * quotRem (Λ / η) (w.val i))
     change g = η
     have hη_dvd_g : η ∣ g := by
       rw [dvd_gcd_iff, Finset.dvd_gcd_iff]
@@ -251,10 +257,10 @@ def coprimeTupleSetDivEquiv {Λ η : F[X]} (ℓ : ℕ) (hΛ : Λ ≠ 0) (hηm : 
       have hd_dvd_left : η * d ∣ η * (Λ / η) := by
         rw [← hd, hη_mul]
         exact gcd_dvd_left _ _
-      have hd_dvd_right : ∀ i : Fin ℓ, η * d ∣ η * quotRem (Λ / η) (w.1 i) := fun i ↦ by
+      have hd_dvd_right : ∀ i : Fin ℓ, η * d ∣ η * quotRem (Λ / η) (w.val i) := fun i ↦ by
         rw [← hd]
         exact (gcd_dvd_right _ _).trans (Finset.gcd_dvd (Finset.mem_univ i))
-      have hd_dvd : d ∣ tupleModGcd (Λ / η) w.1 := by
+      have hd_dvd : d ∣ tupleModGcd (Λ / η) w.val := by
         rw [dvd_tupleModGcd_iff]
         exact ⟨(mul_dvd_mul_iff_left hηm.ne_zero).mp hd_dvd_left,
           fun i ↦ (mul_dvd_mul_iff_left hηm.ne_zero).mp (hd_dvd_right i)⟩
@@ -267,53 +273,53 @@ def coprimeTupleSetDivEquiv {Λ η : F[X]} (ℓ : ℕ) (hΛ : Λ ≠ 0) (hηm : 
       (normalize_gcd _ _) hηm.normalize_eq_self⟩
   left_inv v := Subtype.ext <| _root_.funext fun i ↦ by
     dsimp only
-    have hv := v.2
+    have hv := v.property
     rw [mem_coprimeTupleSet_iff] at hv
     have hη_mul : η * (Λ / η) = Λ := EuclideanDomain.mul_div_cancel' hηm.ne_zero hηd
-    have hη_dvd : η ∣ quotRem Λ (v.1 i) := by
+    have hη_dvd : η ∣ quotRem Λ (v.val i) := by
       conv_lhs => rw [← hv]
-      exact tupleModGcd_dvd_quotRem Λ v.1 i
+      exact tupleModGcd_dvd_quotRem Λ v.val i
     rw [quotRem_mk]
-    have hdiv_sub : Λ / η ∣ quotRem Λ (v.1 i) / η % (Λ / η) - quotRem Λ (v.1 i) / η := by
-      refine ⟨-(quotRem Λ (v.1 i) / η / (Λ / η)), ?_⟩
+    have hdiv_sub : Λ / η ∣ quotRem Λ (v.val i) / η % (Λ / η) - quotRem Λ (v.val i) / η := by
+      refine ⟨-(quotRem Λ (v.val i) / η / (Λ / η)), ?_⟩
       calc
-        quotRem Λ (v.1 i) / η % (Λ / η) - quotRem Λ (v.1 i) / η =
-            quotRem Λ (v.1 i) / η % (Λ / η) -
-              ((Λ / η) * (quotRem Λ (v.1 i) / η / (Λ / η)) +
-                quotRem Λ (v.1 i) / η % (Λ / η)) := by
-          nth_rw 2 [← EuclideanDomain.div_add_mod (quotRem Λ (v.1 i) / η) (Λ / η)]
-        _ = (Λ / η) * -(quotRem Λ (v.1 i) / η / (Λ / η)) := by
+        quotRem Λ (v.val i) / η % (Λ / η) - quotRem Λ (v.val i) / η =
+            quotRem Λ (v.val i) / η % (Λ / η) -
+              ((Λ / η) * (quotRem Λ (v.val i) / η / (Λ / η)) +
+                quotRem Λ (v.val i) / η % (Λ / η)) := by
+          nth_rw 2 [← EuclideanDomain.div_add_mod (quotRem Λ (v.val i) / η) (Λ / η)]
+        _ = (Λ / η) * -(quotRem Λ (v.val i) / η / (Λ / η)) := by
           rw [sub_add_cancel_right, mul_neg]
-    have h1 : Λ ∣ η * (quotRem Λ (v.1 i) / η % (Λ / η)) - quotRem Λ (v.1 i) := by
+    have h1 : Λ ∣ η * (quotRem Λ (v.val i) / η % (Λ / η)) - quotRem Λ (v.val i) := by
       have hmul := mul_dvd_mul_left η hdiv_sub
       rwa [hη_mul, mul_sub, EuclideanDomain.mul_div_cancel' hηm.ne_zero hη_dvd] at hmul
-    have hmk : Ideal.Quotient.mk (Ideal.span {Λ}) (η * (quotRem Λ (v.1 i) / η % (Λ / η))) =
-        Ideal.Quotient.mk (Ideal.span {Λ}) (quotRem Λ (v.1 i)) :=
+    have hmk : Ideal.Quotient.mk (Ideal.span {Λ}) (η * (quotRem Λ (v.val i) / η % (Λ / η))) =
+        Ideal.Quotient.mk (Ideal.span {Λ}) (quotRem Λ (v.val i)) :=
       Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr h1)
     rw [hmk, mk_quotRem]
   right_inv w := Subtype.ext <| _root_.funext fun i ↦ by
     dsimp only
     have hη_mul : η * (Λ / η) = Λ := EuclideanDomain.mul_div_cancel' hηm.ne_zero hηd
     have hquot_ne : Λ / η ≠ 0 := fun h0 ↦ hΛ (by rw [← hη_mul, h0, mul_zero])
-    have hmod : η * quotRem (Λ / η) (w.1 i) % Λ = η * quotRem (Λ / η) (w.1 i) := by
+    have hmod : η * quotRem (Λ / η) (w.val i) % Λ = η * quotRem (Λ / η) (w.val i) := by
       conv_lhs => rhs; rw [← hη_mul]
-      rw [mul_mod_mul_left, (mod_eq_self_iff hquot_ne).mpr (degree_quotRem_lt hquot_ne (w.1 i))]
+      rw [mul_mod_mul_left, (mod_eq_self_iff hquot_ne).mpr (degree_quotRem_lt hquot_ne (w.val i))]
     rw [quotRem_mk, hmod, mul_div_cancel_left₀ _ hηm.ne_zero, mk_quotRem]
 
 /-- Forward coordinate formula for `Polynomial.coprimeTupleSetDivEquiv`. -/
 @[simp]
 theorem coe_coprimeTupleSetDivEquiv {Λ η : F[X]} (ℓ : ℕ) (hΛ : Λ ≠ 0) (hηm : η.Monic)
     (hηd : η ∣ Λ) (v : coprimeTupleSet Λ η ℓ) (i : Fin ℓ) :
-    (coprimeTupleSetDivEquiv ℓ hΛ hηm hηd v).1 i =
-      Ideal.Quotient.mk (Ideal.span {Λ / η}) (quotRem Λ (v.1 i) / η) := by
+    (coprimeTupleSetDivEquiv ℓ hΛ hηm hηd v).val i =
+      Ideal.Quotient.mk (Ideal.span {Λ / η}) (quotRem Λ (v.val i) / η) := by
   rfl
 
 /-- Inverse coordinate formula for `Polynomial.coprimeTupleSetDivEquiv`. -/
 @[simp]
 theorem coe_coprimeTupleSetDivEquiv_symm {Λ η : F[X]} (ℓ : ℕ) (hΛ : Λ ≠ 0) (hηm : η.Monic)
     (hηd : η ∣ Λ) (w : coprimeTupleSet (Λ / η) 1 ℓ) (i : Fin ℓ) :
-    ((coprimeTupleSetDivEquiv ℓ hΛ hηm hηd).symm w).1 i =
-      Ideal.Quotient.mk (Ideal.span {Λ}) (η * quotRem (Λ / η) (w.1 i)) := by
+    ((coprimeTupleSetDivEquiv ℓ hΛ hηm hηd).symm w).val i =
+      Ideal.Quotient.mk (Ideal.span {Λ}) (η * quotRem (Λ / η) (w.val i)) := by
   rfl
 
 private def coprimeTupleSet_of_ringEquiv {ι : Type*} [Fintype ι] {Λ : F[X]} {m : ι → F[X]}
@@ -323,41 +329,41 @@ private def coprimeTupleSet_of_ringEquiv {ι : Type*} [Fintype ι] {Λ : F[X]} {
       Φ (Ideal.Quotient.mk (Ideal.span {Λ}) p) j = Ideal.Quotient.mk (Ideal.span {m j}) p)
     (ℓ : ℕ) :
     coprimeTupleSet Λ 1 ℓ ≃ ((j : ι) → coprimeTupleSet (m j) 1 ℓ) where
-  toFun v j := ⟨fun i ↦ Φ (v.1 i) j, by
-    have hv := v.2
+  toFun v j := ⟨fun i ↦ Φ (v.val i) j, by
+    have hv := v.property
     rw [mem_coprimeTupleSet_iff] at hv ⊢
-    let p : Fin ℓ → F[X] := fun i ↦ quotRem Λ (v.1 i)
-    have hvp : v.1 = fun i ↦ Ideal.Quotient.mk (Ideal.span {Λ}) (p i) :=
-      _root_.funext fun i ↦ (mk_quotRem Λ (v.1 i)).symm
-    have hjp : (fun i ↦ Φ (v.1 i) j) =
+    let p : Fin ℓ → F[X] := fun i ↦ quotRem Λ (v.val i)
+    have hvp : v.val = fun i ↦ Ideal.Quotient.mk (Ideal.span {Λ}) (p i) :=
+      _root_.funext fun i ↦ (mk_quotRem Λ (v.val i)).symm
+    have hjp : (fun i ↦ Φ (v.val i) j) =
         fun i ↦ Ideal.Quotient.mk (Ideal.span {m j}) (p i) :=
       _root_.funext fun i ↦ by rw [hvp, hΦ]
     rw [hvp, tupleModGcd_mk, hΛ, gcd_eq_one_iff_isCoprime, IsCoprime.prod_left_iff] at hv
     rw [hjp, tupleModGcd_mk, gcd_eq_one_iff_isCoprime]
     exact hv j (Finset.mem_univ j)⟩
-  invFun w := ⟨fun i ↦ Φ.symm (fun j ↦ (w j).1 i), by
+  invFun w := ⟨fun i ↦ Φ.symm (fun j ↦ (w j).val i), by
     rw [mem_coprimeTupleSet_iff]
-    let p : Fin ℓ → F[X] := fun i ↦ quotRem Λ (Φ.symm (fun j ↦ (w j).1 i))
-    have hΦsymm : (fun i ↦ Φ.symm (fun j ↦ (w j).1 i)) =
+    let p : Fin ℓ → F[X] := fun i ↦ quotRem Λ (Φ.symm (fun j ↦ (w j).val i))
+    have hΦsymm : (fun i ↦ Φ.symm (fun j ↦ (w j).val i)) =
         fun i ↦ Ideal.Quotient.mk (Ideal.span {Λ}) (p i) :=
       _root_.funext fun i ↦ (mk_quotRem Λ _).symm
-    have hwp : ∀ j : ι, (w j).1 = fun i ↦ Ideal.Quotient.mk (Ideal.span {m j}) (p i) := by
+    have hwp : ∀ j : ι, (w j).val = fun i ↦ Ideal.Quotient.mk (Ideal.span {m j}) (p i) := by
       intro j
       refine _root_.funext fun i ↦ ?_
-      have h1 : Φ (Ideal.Quotient.mk (Ideal.span {Λ}) (p i)) j = (w j).1 i := by
+      have h1 : Φ (Ideal.Quotient.mk (Ideal.span {Λ}) (p i)) j = (w j).val i := by
         have hmk : Ideal.Quotient.mk (Ideal.span {Λ}) (p i) =
-            Φ.symm (fun k ↦ (w k).1 i) := mk_quotRem Λ _
+            Φ.symm (fun k ↦ (w k).val i) := mk_quotRem Λ _
         rw [hmk, Φ.apply_symm_apply]
       rw [hΦ] at h1
       exact h1.symm
     rw [hΦsymm, tupleModGcd_mk, hΛ, gcd_eq_one_iff_isCoprime, IsCoprime.prod_left_iff]
     intro j _
-    have hwj := (w j).2
+    have hwj := (w j).property
     rw [mem_coprimeTupleSet_iff, hwp j, tupleModGcd_mk, gcd_eq_one_iff_isCoprime] at hwj
     exact hwj⟩
-  left_inv v := Subtype.ext <| _root_.funext fun i ↦ Φ.symm_apply_apply (v.1 i)
+  left_inv v := Subtype.ext <| _root_.funext fun i ↦ Φ.symm_apply_apply (v.val i)
   right_inv w := _root_.funext fun j ↦ Subtype.ext <| _root_.funext fun i ↦
-    congr_fun (Φ.apply_symm_apply (fun k ↦ (w k).1 i)) j
+    congr_fun (Φ.apply_symm_apply (fun k ↦ (w k).val i)) j
 
 /-- Chinese Remainder product decomposition of `Polynomial.coprimeTupleSet Λ 1 ℓ` across the
 linear-power factors `(X - C a) ^ Λ.rootMultiplicity a` for a monic split polynomial `Λ`. -/
@@ -376,16 +382,16 @@ def coprimeTupleSetFactorProdEquiv {Λ : F[X]} (ℓ : ℕ) (hΛm : Λ.Monic) (h�
 @[simp]
 theorem coe_coprimeTupleSetFactorProdEquiv {Λ : F[X]} (ℓ : ℕ) (hΛm : Λ.Monic)
     (hΛs : Λ.Splits) (v : coprimeTupleSet Λ 1 ℓ) (a : Λ.roots.toFinset) (i : Fin ℓ) :
-    (coprimeTupleSetFactorProdEquiv ℓ hΛm hΛs v a).1 i =
+    (coprimeTupleSetFactorProdEquiv ℓ hΛm hΛs v a).val i =
       Ideal.Quotient.factor
         (Ideal.span_singleton_le_span_singleton.mpr (pow_rootMultiplicity_dvd Λ (a : F)))
-        (v.1 i) := by
-  obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (v.1 i)
+        (v.val i) := by
+  obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (v.val i)
   change ((Ideal.quotEquivOfEq (congrArg (fun q ↦ Ideal.span {q})
     (splits_eq_splitPoly_roots hΛm hΛs))).trans
     (quotProdEquivPi
       (fun _ _ hij ↦ (pairwise_coprime_X_sub_C Subtype.val_injective hij).pow)))
-    (v.1 i) a = _
+    (v.val i) a = _
   rw [← hp]
   rfl
 
@@ -404,8 +410,8 @@ def coprimeTupleSetSplitPolyProdEquiv {ι : Type*} [Fintype ι] {α : ι → F}
 theorem coe_coprimeTupleSetSplitPolyProdEquiv {ι : Type*} [Fintype ι] {α : ι → F}
     (hα : Function.Injective α) (e : ι → ℕ) (ℓ : ℕ)
     (v : coprimeTupleSet (splitPoly α e) 1 ℓ) (j : ι) (i : Fin ℓ) :
-    (coprimeTupleSetSplitPolyProdEquiv hα e ℓ v j).1 i =
-      quotModPowEquivPi hα e (v.1 i) j := by
+    (coprimeTupleSetSplitPolyProdEquiv hα e ℓ v j).val i =
+      quotModPowEquivPi hα e (v.val i) j := by
   rfl
 
 /-- Inverse coordinate formula for `Polynomial.coprimeTupleSetSplitPolyProdEquiv` via
@@ -414,8 +420,8 @@ theorem coe_coprimeTupleSetSplitPolyProdEquiv {ι : Type*} [Fintype ι] {α : ι
 theorem coe_coprimeTupleSetSplitPolyProdEquiv_symm {ι : Type*} [Fintype ι] {α : ι → F}
     (hα : Function.Injective α) (e : ι → ℕ) (ℓ : ℕ)
     (w : (j : ι) → coprimeTupleSet ((X - C (α j)) ^ e j) 1 ℓ) (i : Fin ℓ) :
-    ((coprimeTupleSetSplitPolyProdEquiv hα e ℓ).symm w).1 i =
-      (quotModPowEquivPi hα e).symm (fun j ↦ (w j).1 i) := by
+    ((coprimeTupleSetSplitPolyProdEquiv hα e ℓ).symm w).val i =
+      (quotModPowEquivPi hα e).symm (fun j ↦ (w j).val i) := by
   rfl
 
 end CoprimeTupleSet
@@ -450,7 +456,7 @@ theorem ncard_coprimeTupleSet_pow_linear [Fintype F] (a : F) {k : ℕ} (hk : 0 <
     · simpa [p] using h i (Finset.mem_univ i)
     · simpa [p] using h i
   have hS_equiv : S ≃ (F[X] ⧸ Ideal.span {m₁}) :=
-    { toFun := fun x ↦ Ideal.Quotient.mk (Ideal.span {m₁}) (quotRem m x.1 / (X - C a))
+    { toFun := fun x ↦ Ideal.Quotient.mk (Ideal.span {m₁}) (quotRem m x.val / (X - C a))
       invFun := fun y ↦ ⟨Ideal.Quotient.mk (Ideal.span {m}) ((X - C a) * quotRem m₁ y), by
         simp only [Set.mem_ofPred_eq, S]
         rw [quotRem_mk, hm_eq, mul_mod_mul_left,
@@ -458,11 +464,11 @@ theorem ncard_coprimeTupleSet_pow_linear [Fintype F] (a : F) {k : ℕ} (hk : 0 <
         exact dvd_mul_right _ _⟩
       left_inv := fun x ↦ Subtype.ext <| by
         dsimp only
-        have hx_dvd : (X - C a) ∣ quotRem m x.1 := x.2
-        have hdiv_mod : (X - C a) * (quotRem m x.1 / (X - C a) % m₁) = quotRem m x.1 % m := by
+        have hx_dvd : (X - C a) ∣ quotRem m x.val := x.property
+        have hdiv_mod : (X - C a) * (quotRem m x.val / (X - C a) % m₁) = quotRem m x.val % m := by
           conv_rhs => rhs; rw [hm_eq]
           rw [← mul_mod_mul_left, EuclideanDomain.mul_div_cancel' (X_sub_C_ne_zero a) hx_dvd]
-        rw [quotRem_mk, hdiv_mod, (mod_eq_self_iff hm_ne).mpr (degree_quotRem_lt hm_ne x.1),
+        rw [quotRem_mk, hdiv_mod, (mod_eq_self_iff hm_ne).mpr (degree_quotRem_lt hm_ne x.val),
           mk_quotRem]
       right_inv := fun y ↦ by
         dsimp only
@@ -522,7 +528,7 @@ theorem ncard_coprimeTupleSet [Fintype F] {Λ η : F[X]} (ℓ : ℕ) (hΛm : Λ.
     refine Finset.prod_congr rfl fun a _ ↦ ?_
     have hpos : 0 < (Λ / η).rootMultiplicity (a : F) :=
       (rootMultiplicity_pos hq_monic.ne_zero).mpr
-        ((mem_roots hq_monic.ne_zero).mp (Multiset.mem_toFinset.mp a.2))
+        ((mem_roots hq_monic.ne_zero).mp (Multiset.mem_toFinset.mp a.property))
     exact ncard_coprimeTupleSet_pow_linear (a : F) hpos ℓ
   rw [hprod]
   exact Finset.prod_coe_sort (Λ / η).roots.toFinset fun a ↦

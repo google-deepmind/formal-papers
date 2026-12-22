@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.HasLaw
+import PaperLib.Probability.RandomMatrixUniversality.BGG.WignerReduction
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.L2OpNorm
 
@@ -161,7 +162,7 @@ theorem abs_realSortedEigenvalues_le_norm {N : ℕ} {A : Matrix (Fin N) (Fin N) 
   simpa [h0] using abs_realSortedEigenvalues_sub_le_norm hA Matrix.isHermitian_zero i
 
 /-- Recursively select the first nonzero column among columns `0, …, m - 1` of `M`, or `0`. -/
-def pickNonzeroColAux {N : ℕ} (M : Matrix (Fin N) (Fin N) ℝ) : ℕ → (Fin N → ℝ)
+@[expose] def pickNonzeroColAux {N : ℕ} (M : Matrix (Fin N) (Fin N) ℝ) : ℕ → (Fin N → ℝ)
   | 0 => 0
   | m + 1 =>
     if h : m < N then
@@ -205,8 +206,8 @@ private lemma measurable_pickNonzeroColAux (N : ℕ) :
 
 private lemma pickNonzeroColAux_spec {N : ℕ} (M : Matrix (Fin N) (Fin N) ℝ) :
     ∀ m : ℕ,
-      (pickNonzeroColAux M m = 0 ∧ ∀ j : Fin N, j.1 < m → ∀ i, M i j = 0) ∨
-      (∃ j : Fin N, j.1 < m ∧ pickNonzeroColAux M m = (fun i ↦ M i j) ∧
+      (pickNonzeroColAux M m = 0 ∧ ∀ j : Fin N, j.val < m → ∀ i, M i j = 0) ∨
+      (∃ j : Fin N, j.val < m ∧ pickNonzeroColAux M m = (fun i ↦ M i j) ∧
         0 < ∑ i : Fin N, (M i j) ^ 2)
   | 0 => Or.inl ⟨rfl, fun _ hj ↦ (Nat.not_lt_zero _ hj).elim⟩
   | m + 1 => by
@@ -247,7 +248,7 @@ private lemma pickNonzeroCol_of_ne_zero {N : ℕ} {M : Matrix (Fin N) (Fin N) �
     ∃ j : Fin N, pickNonzeroColAux M N = (fun i ↦ M i j) ∧
       0 < ∑ i : Fin N, (M i j) ^ 2 := by
   rcases pickNonzeroColAux_spec M N with ⟨_, hall⟩ | ⟨j, _, hjeq, hjpos⟩
-  · exact (hM (Matrix.ext fun i j ↦ hall j j.2 i)).elim
+  · exact (hM (Matrix.ext fun i j ↦ hall j j.isLt i)).elim
   · exact ⟨j, hjeq, hjpos⟩
 
 private lemma continuous_adjugate_real (N : ℕ) :
@@ -280,10 +281,10 @@ private lemma adjugate_sub_eigenvalue_ne_zero {N : ℕ} {A : Matrix (Fin N) (Fin
       (A - realSortedEigenvalues A k • 1).det = 0 := by
   let U : Matrix (Fin N) (Fin N) ℝ := (hA.eigenvectorUnitary : Matrix (Fin N) (Fin N) ℝ)
   have hUtU : Uᵀ * U = 1 := by
-    have := Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.2
+    have := Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.property
     simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using this
   have hUUt : U * Uᵀ = 1 := by
-    have := Matrix.mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.2
+    have := Matrix.mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.property
     simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using this
   let lam_k := realSortedEigenvalues A k
   let D : Matrix (Fin N) (Fin N) ℝ := Matrix.diagonal fun j ↦ hA.eigenvalues j - lam_k
@@ -506,49 +507,43 @@ theorem measurableEigenbasis_mem_orthogonalGroup {N : ℕ} (A : Matrix (Fin N) (
 
 /-- Real symmetric `N × N` matrix built from upper-triangular coordinates `GoeUpTri N → ℝ`. -/
 def symmRealMatrixOfCoords {N : ℕ} (x : GoeUpTri N → ℝ) : Matrix (Fin N) (Fin N) ℝ :=
-  Matrix.of fun i j ↦ if h : i ≤ j then x ⟨(i, j), h⟩ else x ⟨(j, i), (lt_of_not_ge h).le⟩
+  realSymMatrixOfUpper x
 
 /-- Definitional expansion of `symmRealMatrixOfCoords`. -/
 theorem symmRealMatrixOfCoords_def {N : ℕ} (x : GoeUpTri N → ℝ) :
     symmRealMatrixOfCoords x = Matrix.of fun i j ↦
-      if h : i ≤ j then x ⟨(i, j), h⟩ else x ⟨(j, i), (lt_of_not_ge h).le⟩ := (rfl)
+      if h : i ≤ j then x ⟨(i, j), h⟩ else x ⟨(j, i), (lt_of_not_ge h).le⟩ :=
+  realSymMatrixOfUpper_def x
 
 /-- Upper-triangular entry evaluation of `symmRealMatrixOfCoords`. -/
 @[simp] theorem symmRealMatrixOfCoords_apply_of_le {N : ℕ} (x : GoeUpTri N → ℝ)
-    {i j : Fin N} (hij : i ≤ j) : symmRealMatrixOfCoords x i j = x ⟨(i, j), hij⟩ := by
-  simp [symmRealMatrixOfCoords_def, hij]
+    {i j : Fin N} (hij : i ≤ j) : symmRealMatrixOfCoords x i j = x ⟨(i, j), hij⟩ :=
+  realSymMatrixOfUpper_apply_of_le x hij
 
 /-- Lower-triangular entry evaluation of `symmRealMatrixOfCoords`. -/
 theorem symmRealMatrixOfCoords_apply_of_gt {N : ℕ} (x : GoeUpTri N → ℝ)
-    {i j : Fin N} (hji : j < i) : symmRealMatrixOfCoords x i j = x ⟨(j, i), hji.le⟩ := by
-  simp [symmRealMatrixOfCoords_def, not_le.mpr hji]
+    {i j : Fin N} (hji : j < i) : symmRealMatrixOfCoords x i j = x ⟨(j, i), hji.le⟩ :=
+  realSymMatrixOfUpper_apply_of_gt x hji
 
 /-- `symmRealMatrixOfCoords x` is always symmetric (`IsHermitian`). -/
 theorem isHermitian_symmRealMatrixOfCoords {N : ℕ} (x : GoeUpTri N → ℝ) :
-    (symmRealMatrixOfCoords x).IsHermitian := by
-  rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
-  ext i j; simp only [Matrix.transpose_apply]
-  rcases lt_trichotomy i j with hij | rfl | hji
-  · rw [symmRealMatrixOfCoords_apply_of_gt _ hij, symmRealMatrixOfCoords_apply_of_le _ hij.le]
-  · rfl
-  · rw [symmRealMatrixOfCoords_apply_of_le _ hji.le, symmRealMatrixOfCoords_apply_of_gt _ hji]
+    (symmRealMatrixOfCoords x).IsHermitian :=
+  isHermitian_realSymMatrixOfUpper x
 
 /-- Casting `symmRealMatrixOfCoords x` to `ℂ` yields `symmMatrixOfCoords x`. -/
 theorem map_ofReal_symmRealMatrixOfCoords {N : ℕ} (x : GoeUpTri N → ℝ) :
     (symmRealMatrixOfCoords x).map Complex.ofReal = symmMatrixOfCoords x := by
+  rw [symmRealMatrixOfCoords, map_ofReal_realSymMatrixOfUpper]
   ext i j
   by_cases h : i ≤ j
-  · simp [symmRealMatrixOfCoords_apply_of_le x h, symmMatrixOfCoords_apply_of_le x h]
+  · simp [symMatrixOfUpper_apply_of_le x h, symmMatrixOfCoords_apply_of_le x h]
   · have hji : j < i := lt_of_not_ge h
-    simp [symmRealMatrixOfCoords_apply_of_gt x hji, symmMatrixOfCoords_apply_of_gt x hji]
+    simp [symMatrixOfUpper_apply_of_gt x hji, symmMatrixOfCoords_apply_of_gt x hji]
 
 /-- `symmRealMatrixOfCoords` is continuous. -/
 @[fun_prop] theorem continuous_symmRealMatrixOfCoords (N : ℕ) :
     Continuous (symmRealMatrixOfCoords (N := N)) :=
-  continuous_pi fun i ↦ continuous_pi fun j ↦ by
-    by_cases h : i ≤ j
-    · simp_rw [symmRealMatrixOfCoords_apply_of_le _ h]; exact continuous_apply _
-    · simp_rw [symmRealMatrixOfCoords_apply_of_gt _ (lt_of_not_ge h)]; exact continuous_apply _
+  continuous_realSymMatrixOfUpper N
 
 /-- Wigner-scaled real GOE matrix `√(2 / N) • goeRealMatrix N g` with diagonal variance `2 / N`
 and off-diagonal variance `1 / N` (exact real part of `gaussianEnsemble 1 N g`). -/
@@ -812,7 +807,7 @@ theorem goe_level_repulsion (N : ℕ) :
   change (gaussianMatrixMeasure N).real (goeOrderedEigenvalues N ⁻¹' S) ≤ C * δ ^ 2
   rw [hmap, measureReal_def, withDensity_apply _ hS_meas]
   let A (k : Fin (N - 1)) : Set (Fin N → ℝ) :=
-    {x | x ∈ goeOrderedChamber N ∧ x ⟨k.1, by omega⟩ - x ⟨k.1 + 1, by omega⟩ < δ}
+    {x | x ∈ goeOrderedChamber N ∧ x ⟨k.val, by omega⟩ - x ⟨k.val + 1, by omega⟩ < δ}
   have hA_meas (k : Fin (N - 1)) : MeasurableSet (A k) :=
     (measurableSet_goeOrderedChamber N).inter
       (measurableSet_lt ((measurable_pi_apply _).sub (measurable_pi_apply _)) measurable_const)
@@ -821,15 +816,15 @@ theorem goe_level_repulsion (N : ℕ) :
     have hanti : StrictAnti x := by rwa [goeOrderedChamber_def] at hch
     rw [Set.mem_iUnion]
     rcases lt_or_gt_of_ne hij with hltij | hltji
-    · have hi1 : i.1 < N - 1 := by have := Fin.lt_def.mp hltij; have := j.isLt; omega
-      refine ⟨⟨i.1, hi1⟩, hch, ?_⟩
-      have h1 : x ⟨i.1 + 1, by omega⟩ ≥ x j :=
+    · have hi1 : i.val < N - 1 := by have := Fin.lt_def.mp hltij; have := j.isLt; omega
+      refine ⟨⟨i.val, hi1⟩, hch, ?_⟩
+      have h1 : x ⟨i.val + 1, by omega⟩ ≥ x j :=
         hanti.antitone (Fin.le_def.mpr (by have := Fin.lt_def.mp hltij; dsimp; omega))
       have hpos : 0 < x i - x j := sub_pos.mpr (hanti hltij)
       rw [abs_of_pos hpos] at hlt; linarith
-    · have hj1 : j.1 < N - 1 := by have := Fin.lt_def.mp hltji; have := i.isLt; omega
-      refine ⟨⟨j.1, hj1⟩, hch, ?_⟩
-      have h1 : x ⟨j.1 + 1, by omega⟩ ≥ x i :=
+    · have hj1 : j.val < N - 1 := by have := Fin.lt_def.mp hltji; have := i.isLt; omega
+      refine ⟨⟨j.val, hj1⟩, hch, ?_⟩
+      have h1 : x ⟨j.val + 1, by omega⟩ ≥ x i :=
         hanti.antitone (Fin.le_def.mpr (by have := Fin.lt_def.mp hltji; dsimp; omega))
       have hpos : 0 < x j - x i := sub_pos.mpr (hanti hltji)
       rw [abs_sub_comm, abs_of_pos hpos] at hlt; linarith
@@ -845,8 +840,8 @@ theorem goe_level_repulsion (N : ℕ) :
       ∫⁻ x in A k, goeOrderedPDF N x ∂volume ≤
         ENNReal.ofReal ((goeOrderedNormalizingConst N)⁻¹ * B *
           (2 * Real.sqrt Real.pi) ^ (N - 1) * δ ^ 2) := by
-    let k0 : Fin N := ⟨k.1, by omega⟩
-    let k1 : Fin N := ⟨k.1 + 1, by omega⟩
+    let k0 : Fin N := ⟨k.val, by omega⟩
+    let k1 : Fin N := ⟨k.val + 1, by omega⟩
     have hk01 : k0 < k1 := Fin.lt_def.mpr (by dsimp [k0, k1]; omega)
     have hpt (x : Fin N → ℝ) (hx : x ∈ A k) :
         goeOrderedPDFReal N x ≤ (goeOrderedNormalizingConst N)⁻¹ * B * δ *
@@ -1120,49 +1115,52 @@ theorem gaussEnsembleMeasure_level_repulsion (N : ℕ) {a b : ℝ} (ha : 0 < a) 
   let S_dom : Matrix (Fin N) (Fin N) ℝ := (b * (N : ℝ)) • goeVarianceMatrix N
   have hdom : gaussEnsembleMeasure S ≤ ENNReal.ofReal K • gaussEnsembleMeasure S_dom := by
     rw [gaussEnsembleMeasure_def, gaussEnsembleMeasure_def]
-    have hS_ne (p : GoeUpTri N) : Real.toNNReal (S p.1.1 p.1.2) ≠ 0 := by
+    have hS_ne (p : GoeUpTri N) : Real.toNNReal (S p.val.1 p.val.2) ≠ 0 := by
       intro h0
       have := congrArg NNReal.toReal h0
-      rw [Real.coe_toNNReal _ (ha.le.trans (hS p.1.1 p.1.2).1), NNReal.coe_zero] at this
-      linarith [(hS p.1.1 p.1.2).1]
-    have hD_pos (p : GoeUpTri N) : 0 < S_dom p.1.1 p.1.2 := by
+      rw [Real.coe_toNNReal _ (ha.le.trans (hS p.val.1 p.val.2).1), NNReal.coe_zero] at this
+      linarith [(hS p.val.1 p.val.2).1]
+    have hD_pos (p : GoeUpTri N) : 0 < S_dom p.val.1 p.val.2 := by
       dsimp only [S_dom]; rw [Matrix.smul_apply, smul_eq_mul, goeVarianceMatrix_apply]
       split_ifs <;> positivity
-    have hD_ne (p : GoeUpTri N) : Real.toNNReal (S_dom p.1.1 p.1.2) ≠ 0 := by
+    have hD_ne (p : GoeUpTri N) : Real.toNNReal (S_dom p.val.1 p.val.2) ≠ 0 := by
       intro h0
       have := congrArg NNReal.toReal h0
       rw [Real.coe_toNNReal _ (hD_pos p).le, NNReal.coe_zero] at this
       linarith [hD_pos p]
     have hpi1 : Measure.pi (fun p : GoeUpTri N ↦
-        gaussianReal 0 (Real.toNNReal (S p.1.1 p.1.2))) =
+        gaussianReal 0 (Real.toNNReal (S p.val.1 p.val.2))) =
         (volume : Measure (GoeUpTri N → ℝ)).withDensity
-          (fun x ↦ ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S p.1.1 p.1.2)) (x p)) := by
-      have heq : (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.1.1 p.1.2))) =
-          fun p : GoeUpTri N ↦ volume.withDensity (gaussianPDF 0 (Real.toNNReal (S p.1.1 p.1.2))) :=
+          (fun x ↦ ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S p.val.1 p.val.2)) (x p)) := by
+      have heq : (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.val.1 p.val.2))) =
+          fun p : GoeUpTri N ↦ volume.withDensity (gaussianPDF 0 (Real.toNNReal
+              (S p.val.1 p.val.2))) :=
         funext fun p ↦ gaussianReal_of_var_ne_zero 0 (hS_ne p)
       rw [heq]
       have _ (p : GoeUpTri N) :
-          SigmaFinite (volume.withDensity (gaussianPDF 0 (Real.toNNReal (S p.1.1 p.1.2)))) := by
+          SigmaFinite (volume.withDensity (gaussianPDF 0 (Real.toNNReal (S p.val.1 p.val.2)))) := by
         rw [← gaussianReal_of_var_ne_zero 0 (hS_ne p)]; infer_instance
       exact pi_withDensity_eq_withDensity_prod _ fun _ ↦ measurable_gaussianPDF _ _
     have hpi2 : Measure.pi (fun p : GoeUpTri N ↦
-        gaussianReal 0 (Real.toNNReal (S_dom p.1.1 p.1.2))) =
+        gaussianReal 0 (Real.toNNReal (S_dom p.val.1 p.val.2))) =
         (volume : Measure (GoeUpTri N → ℝ)).withDensity
-          (fun x ↦ ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S_dom p.1.1 p.1.2)) (x p)) := by
-      have heq : (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S_dom p.1.1 p.1.2))) =
+          (fun x ↦ ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S_dom p.val.1 p.val.2))
+              (x p)) := by
+      have heq : (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S_dom p.val.1 p.val.2))) =
           fun p : GoeUpTri N ↦
-            volume.withDensity (gaussianPDF 0 (Real.toNNReal (S_dom p.1.1 p.1.2))) :=
+            volume.withDensity (gaussianPDF 0 (Real.toNNReal (S_dom p.val.1 p.val.2))) :=
         funext fun p ↦ gaussianReal_of_var_ne_zero 0 (hD_ne p)
       rw [heq]
       have _ (p : GoeUpTri N) :
-          SigmaFinite (volume.withDensity (gaussianPDF 0 (Real.toNNReal (S_dom p.1.1 p.1.2)))) := by
+          SigmaFinite (volume.withDensity (gaussianPDF 0 (Real.toNNReal
+              (S_dom p.val.1 p.val.2)))) := by
         rw [← gaussianReal_of_var_ne_zero 0 (hD_ne p)]; infer_instance
       exact pi_withDensity_eq_withDensity_prod _ fun _ ↦ measurable_gaussianPDF _ _
     have hsmul_wd : ENNReal.ofReal K • (volume : Measure (GoeUpTri N → ℝ)).withDensity
-        (fun x ↦ ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S_dom p.1.1 p.1.2)) (x p)) =
+        (fun x ↦ ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S_dom p.val.1 p.val.2)) (x p)) =
         (volume : Measure (GoeUpTri N → ℝ)).withDensity
           (fun x ↦ ENNReal.ofReal K *
-            ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S_dom p.1.1 p.1.2)) (x p)) := by
+            ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S_dom p.val.1 p.val.2)) (x p)) := by
       ext s hs
       rw [smul_apply, smul_eq_mul, withDensity_apply _ hs, withDensity_apply _ hs]
       exact (lintegral_const_mul _ (Finset.measurable_prod Finset.univ fun p _ ↦
@@ -1170,27 +1168,27 @@ theorem gaussEnsembleMeasure_level_repulsion (N : ℕ) {a b : ℝ} (ha : 0 < a) 
     rw [hpi1, hpi2, hsmul_wd]
     refine withDensity_mono (ae_of_all _ fun x ↦ ?_)
     have h1d (p : GoeUpTri N) :
-        gaussianPDF 0 (Real.toNNReal (S p.1.1 p.1.2)) (x p) ≤
+        gaussianPDF 0 (Real.toNNReal (S p.val.1 p.val.2)) (x p) ≤
           ENNReal.ofReal (Real.sqrt (2 * b / a)) *
-            gaussianPDF 0 (Real.toNNReal (S_dom p.1.1 p.1.2)) (x p) := by
+            gaussianPDF 0 (Real.toNNReal (S_dom p.val.1 p.val.2)) (x p) := by
       simp only [gaussianPDF_def, ← ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
       refine ENNReal.ofReal_le_ofReal ?_
       rw [gaussianPDFReal_def, gaussianPDFReal_def]
-      set v := S p.1.1 p.1.2
-      set w := S_dom p.1.1 p.1.2
-      have hv_pos : 0 < v := lt_of_lt_of_le ha (hS p.1.1 p.1.2).1
+      set v := S p.val.1 p.val.2
+      set w := S_dom p.val.1 p.val.2
+      have hv_pos : 0 < v := lt_of_lt_of_le ha (hS p.val.1 p.val.2).1
       have hw_pos : 0 < w := hD_pos p
       have hw_ge : b ≤ w := by
         dsimp only [w, S_dom]; rw [Matrix.smul_apply, smul_eq_mul, goeVarianceMatrix_apply]
-        have : b * (N : ℝ) * ((if p.1.1 = p.1.2 then (2 : ℝ) else 1) / (N : ℝ)) =
-            b * (if p.1.1 = p.1.2 then 2 else 1) := by field_simp [hNpos.ne']
+        have : b * (N : ℝ) * ((if p.val.1 = p.val.2 then (2 : ℝ) else 1) / (N : ℝ)) =
+            b * (if p.val.1 = p.val.2 then 2 else 1) := by field_simp [hNpos.ne']
         rw [this]; split_ifs <;> linarith
       have hw_le : w ≤ 2 * b := by
         dsimp only [w, S_dom]; rw [Matrix.smul_apply, smul_eq_mul, goeVarianceMatrix_apply]
-        have : b * (N : ℝ) * ((if p.1.1 = p.1.2 then (2 : ℝ) else 1) / (N : ℝ)) =
-            b * (if p.1.1 = p.1.2 then 2 else 1) := by field_simp [hNpos.ne']
+        have : b * (N : ℝ) * ((if p.val.1 = p.val.2 then (2 : ℝ) else 1) / (N : ℝ)) =
+            b * (if p.val.1 = p.val.2 then 2 else 1) := by field_simp [hNpos.ne']
         rw [this]; split_ifs <;> linarith
-      have hvw : v ≤ w := (hS p.1.1 p.1.2).2.trans hw_ge
+      have hvw : v ≤ w := (hS p.val.1 p.val.2).2.trans hw_ge
       simp only [sub_zero, Real.coe_toNNReal v hv_pos.le, Real.coe_toNNReal w hw_pos.le]
       have hexp : Real.exp (-(x p) ^ 2 / (2 * v)) ≤ Real.exp (-(x p) ^ 2 / (2 * w)) := by
         refine Real.exp_le_exp.mpr ?_
@@ -1205,7 +1203,7 @@ theorem gaussEnsembleMeasure_level_repulsion (N : ℕ) {a b : ℝ} (ha : 0 < a) 
         have : (2 * Real.pi * v) * (2 * b / a) = 2 * Real.pi * (2 * b * (v / a)) := by ring
         rw [this]
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        have h1va : 1 ≤ v / a := (one_le_div ha).mpr (hS p.1.1 p.1.2).1
+        have h1va : 1 ≤ v / a := (one_le_div ha).mpr (hS p.val.1 p.val.2).1
         nlinarith
       calc (Real.sqrt (2 * Real.pi * v))⁻¹ * Real.exp (-(x p) ^ 2 / (2 * v))
           ≤ (Real.sqrt (2 * b / a) * (Real.sqrt (2 * Real.pi * w))⁻¹) *
@@ -1213,12 +1211,12 @@ theorem gaussEnsembleMeasure_level_repulsion (N : ℕ) {a b : ℝ} (ha : 0 < a) 
             mul_le_mul hpre hexp (Real.exp_pos _).le (by positivity)
         _ = Real.sqrt (2 * b / a) *
               ((Real.sqrt (2 * Real.pi * w))⁻¹ * Real.exp (-(x p) ^ 2 / (2 * w))) := by ring
-    calc ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S p.1.1 p.1.2)) (x p)
+    calc ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S p.val.1 p.val.2)) (x p)
         ≤ ∏ p : GoeUpTri N, (ENNReal.ofReal (Real.sqrt (2 * b / a)) *
-            gaussianPDF 0 (Real.toNNReal (S_dom p.1.1 p.1.2)) (x p)) :=
+            gaussianPDF 0 (Real.toNNReal (S_dom p.val.1 p.val.2)) (x p)) :=
           Finset.prod_le_prod fun p _ ↦ h1d p
       _ = ENNReal.ofReal K *
-            ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S_dom p.1.1 p.1.2)) (x p) := by
+            ∏ p : GoeUpTri N, gaussianPDF 0 (Real.toNNReal (S_dom p.val.1 p.val.2)) (x p) := by
           rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
             ENNReal.ofReal_pow (Real.sqrt_nonneg _)]
   let E : Set (Matrix (Fin N) (Fin N) ℝ) :=
@@ -1246,15 +1244,15 @@ theorem gaussEnsembleMeasure_level_repulsion (N : ℕ) {a b : ℝ} (ha : 0 < a) 
         gaussEnsembleMeasure S_dom := by
       rw [gaussEnsembleMeasure_def, gaussEnsembleMeasure_def]
       change (Measure.pi fun p : GoeUpTri N ↦
-          gaussianReal 0 (Real.toNNReal (goeVarianceMatrix N p.1.1 p.1.2))).map
+          gaussianReal 0 (Real.toNNReal (goeVarianceMatrix N p.val.1 p.val.2))).map
           (fun x p ↦ sc1 (x p)) = _
       rw [Measure.pi_map_pi (f := fun _ : GoeUpTri N ↦ sc1)
         (fun _ ↦ (measurable_const.mul measurable_id).aemeasurable)]
       congr 1; funext p; dsimp only [sc1]
       rw [gaussianReal_map_const_mul, mul_zero]; congr 1; apply NNReal.eq
-      have hgoe_nn : 0 ≤ goeVarianceMatrix N p.1.1 p.1.2 := by
+      have hgoe_nn : 0 ≤ goeVarianceMatrix N p.val.1 p.val.2 := by
         rw [goeVarianceMatrix_apply]; split_ifs <;> positivity
-      have hdom_nn : 0 ≤ S_dom p.1.1 p.1.2 := by
+      have hdom_nn : 0 ≤ S_dom p.val.1 p.val.2 := by
         dsimp only [S_dom]; rw [Matrix.smul_apply, smul_eq_mul]; positivity
       simp only [NNReal.coe_mul, NNReal.coe_mk, Real.sq_sqrt (by positivity : 0 ≤ b * (N : ℝ)),
         Real.coe_toNNReal _ hgoe_nn, S_dom, Matrix.smul_apply, smul_eq_mul]

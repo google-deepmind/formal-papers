@@ -5,13 +5,13 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import CslibFrontier.Computability.Communication.Protocol
-public import CslibFrontier.Computability.Communication.Operations
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Data.Nat.Log
+public import PaperLib.Computability.CommunicationComplexity.ProtocolBalancing
 
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Data.Finset.Powerset
@@ -26,7 +26,7 @@ import Mathlib.Tactic.Ring
 # Asymmetric Communication Costs and Lopsided Set Disjointness
 
 This module develops asymmetric worst-case Alice and Bob bit-cost accounting directly on
-`Cslib.Communication.Protocol` strictly under standard Lean axioms (`propext`,
+`PaperLib.Communication.Protocol` strictly under standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`), proving the Miltersen–Nisan–Safra–Wigderson (MNSW)
 leaf-projection sum inequalities and Pătrașcu's two-bucket rectangle lower bounds for Blocked and
 Switch-Permutation Lopsided Set Disjointness.
@@ -34,7 +34,7 @@ Switch-Permutation Lopsided Set Disjointness.
 ## Main definitions
 
 * `PaperLib.CommunicationComplexity.aliceCost`, `PaperLib.CommunicationComplexity.bobCost`:
-  separate worst-case Alice and Bob bit budgets on `Cslib.Communication.Protocol`.
+  separate worst-case Alice and Bob bit budgets on `PaperLib.Communication.Protocol`.
 * `PaperLib.CommunicationComplexity.natToBitString`,
   `PaperLib.CommunicationComplexity.bitStringToNat`,
   `PaperLib.CommunicationComplexity.aliceSendFin`,
@@ -81,9 +81,74 @@ public section
 
 open scoped BigOperators
 
+namespace PaperLib.Communication.Protocol
+
+variable {X X' Y Y' Z Z' : Type*}
+
+/-- Swap the roles of Alice and Bob in a deterministic protocol. -/
+@[expose]
+def swap : Protocol X Y Z → Protocol Y X Z
+  | .output z => .output z
+  | .alice send p₀ p₁ => .bob send p₀.swap p₁.swap
+  | .bob send p₀ p₁ => .alice send p₀.swap p₁.swap
+
+/-- Pull back a protocol along input maps `fX` and `fY`. -/
+@[expose]
+def comap (fX : X' → X) (fY : Y' → Y) : Protocol X Y Z → Protocol X' Y' Z
+  | .output z => .output z
+  | .alice send p₀ p₁ => .alice (send ∘ fX) (p₀.comap fX fY) (p₁.comap fX fY)
+  | .bob send p₀ p₁ => .bob (send ∘ fY) (p₀.comap fX fY) (p₁.comap fX fY)
+
+/-- Post-compose a protocol's leaf outputs with `h`. -/
+@[expose]
+def map (h : Z → Z') : Protocol X Y Z → Protocol X Y Z'
+  | .output z => .output (h z)
+  | .alice send p₀ p₁ => .alice send (p₀.map h) (p₁.map h)
+  | .bob send p₀ p₁ => .bob send (p₀.map h) (p₁.map h)
+
+/-- Alice sends an `n`-bit string `msg x` bit by bit and continues with `cont (msg x)`. -/
+@[expose]
+def aliceSend : (n : ℕ) → (X → Fin n → Bool) → ((Fin n → Bool) → Protocol X Y Z) → Protocol X Y Z
+  | 0, _, cont => cont Fin.elim0
+  | n + 1, msg, cont =>
+      .alice (fun x ↦ msg x 0)
+        (aliceSend n (fun x ↦ Fin.tail (msg x)) fun m ↦ cont (Fin.cons false m))
+        (aliceSend n (fun x ↦ Fin.tail (msg x)) fun m ↦ cont (Fin.cons true m))
+
+/-- Bob sends an `n`-bit string `msg y` bit by bit and continues with `cont (msg y)`. -/
+@[expose]
+def bobSend (n : ℕ) (msg : Y → Fin n → Bool) (cont : (Fin n → Bool) → Protocol X Y Z) :
+    Protocol X Y Z :=
+  (aliceSend n msg fun m ↦ (cont m).swap).swap
+
+/-- Running `Protocol.aliceSend` passes `msg x` directly to the continuation. -/
+@[simp]
+theorem run_aliceSend :
+    ∀ (n : ℕ) (msg : X → Fin n → Bool) (cont : (Fin n → Bool) → Protocol X Y Z) (x : X) (y : Y),
+      (aliceSend n msg cont).run x y = (cont (msg x)).run x y
+  | 0, msg, cont, x, y => by
+      have h : msg x = Fin.elim0 := funext fun i ↦ i.elim0
+      simp [aliceSend, h]
+  | n + 1, msg, cont, x, y => by
+      simp only [aliceSend, run_alice]
+      cases h0 : msg x 0
+      · simp only [Bool.false_eq_true, ↓reduceIte, run_aliceSend]
+        have heq : Fin.cons false (Fin.tail (msg x)) = msg x := by
+          rw [← h0]; exact Fin.cons_self_tail (msg x)
+        rw [heq]
+      · simp only [↓reduceIte, run_aliceSend]
+        have heq : Fin.cons true (Fin.tail (msg x)) = msg x := by
+          rw [← h0]; exact Fin.cons_self_tail (msg x)
+        rw [heq]
+
+end PaperLib.Communication.Protocol
+
 namespace PaperLib.CommunicationComplexity
 
-open Cslib.Communication
+open PaperLib.Communication
+
+/-- An `n`-bit string `Fin n → Bool`. -/
+abbrev FixedBitString (n : ℕ) : Type := Fin n → Bool
 
 /-! ### 1. Separate Alice and Bob Bit Budgets, Round Combinators, and MNSW Leaf Bounds -/
 
@@ -224,8 +289,8 @@ theorem run_eq_of_aliceCost_eq_zero_of_bobCost_eq_zero {P : Protocol X Y Z}
   (run_eq_of_aliceCost_eq_zero ha x₁ x₂ y₁).trans (run_eq_of_bobCost_eq_zero hb x₂ y₁ y₂)
 
 /-- Sending `n` bits via `Protocol.aliceSend` adds at most `n` to Alice's bit cost. -/
-theorem aliceCost_aliceSend_le {n a : ℕ} {msg : X → Cslib.BitString n}
-    {cont : Cslib.BitString n → Protocol X Y Z} (h : ∀ m, aliceCost (cont m) ≤ a) :
+theorem aliceCost_aliceSend_le {n a : ℕ} {msg : X → FixedBitString n}
+    {cont : FixedBitString n → Protocol X Y Z} (h : ∀ m, aliceCost (cont m) ≤ a) :
     aliceCost (Protocol.aliceSend n msg cont) ≤ n + a := by
   induction n with
   | zero => simpa [Protocol.aliceSend] using h Fin.elim0
@@ -233,11 +298,12 @@ theorem aliceCost_aliceSend_le {n a : ℕ} {msg : X → Cslib.BitString n}
     simp only [Protocol.aliceSend, aliceCost_alice]
     have hf := ih (msg := fun x ↦ Fin.tail (msg x)) fun m ↦ h (Fin.cons false m)
     have ht := ih (msg := fun x ↦ Fin.tail (msg x)) fun m ↦ h (Fin.cons true m)
+    dsimp only [FixedBitString] at hf ht ⊢
     omega
 
 /-- Alice sending `n` bits via `Protocol.aliceSend` adds `0` to Bob's bit cost. -/
-theorem bobCost_aliceSend_le {n b : ℕ} {msg : X → Cslib.BitString n}
-    {cont : Cslib.BitString n → Protocol X Y Z} (h : ∀ m, bobCost (cont m) ≤ b) :
+theorem bobCost_aliceSend_le {n b : ℕ} {msg : X → FixedBitString n}
+    {cont : FixedBitString n → Protocol X Y Z} (h : ∀ m, bobCost (cont m) ≤ b) :
     bobCost (Protocol.aliceSend n msg cont) ≤ b := by
   induction n with
   | zero => simpa [Protocol.aliceSend] using h Fin.elim0
@@ -246,34 +312,34 @@ theorem bobCost_aliceSend_le {n b : ℕ} {msg : X → Cslib.BitString n}
     exact max_le (ih fun m ↦ h (Fin.cons false m)) (ih fun m ↦ h (Fin.cons true m))
 
 /-- Bob sending `n` bits via `Protocol.bobSend` adds `0` to Alice's bit cost. -/
-theorem aliceCost_bobSend_le {n a : ℕ} {msg : Y → Cslib.BitString n}
-    {cont : Cslib.BitString n → Protocol X Y Z} (h : ∀ m, aliceCost (cont m) ≤ a) :
+theorem aliceCost_bobSend_le {n a : ℕ} {msg : Y → FixedBitString n}
+    {cont : FixedBitString n → Protocol X Y Z} (h : ∀ m, aliceCost (cont m) ≤ a) :
     aliceCost (Protocol.bobSend n msg cont) ≤ a := by
   simpa [Protocol.bobSend] using
     bobCost_aliceSend_le (msg := msg) fun m ↦ (bobCost_swap (cont m)).trans_le (h m)
 
 /-- Sending `n` bits via `Protocol.bobSend` adds at most `n` to Bob's bit cost. -/
-theorem bobCost_bobSend_le {n b : ℕ} {msg : Y → Cslib.BitString n}
-    {cont : Cslib.BitString n → Protocol X Y Z} (h : ∀ m, bobCost (cont m) ≤ b) :
+theorem bobCost_bobSend_le {n b : ℕ} {msg : Y → FixedBitString n}
+    {cont : FixedBitString n → Protocol X Y Z} (h : ∀ m, bobCost (cont m) ≤ b) :
     bobCost (Protocol.bobSend n msg cont) ≤ n + b := by
   simpa [Protocol.bobSend] using
     aliceCost_aliceSend_le (msg := msg) fun m ↦ (aliceCost_swap (cont m)).trans_le (h m)
 
 /-- Little-endian `L`-bit binary encoding of a natural number `n : ℕ`. -/
-def natToBitString : (L : ℕ) → ℕ → Cslib.BitString L
+def natToBitString : (L : ℕ) → ℕ → FixedBitString L
   | 0, _ => Fin.elim0
   | L + 1, n => Fin.cons (decide (n % 2 = 1)) (natToBitString L (n / 2))
 
 @[simp, grind =]
 theorem natToBitString_zero (n : ℕ) : natToBitString 0 n = Fin.elim0 := by rfl
 
-/-- Natural number decoded from a little-endian `L`-bit string `m : Cslib.BitString L`. -/
-def bitStringToNat : {L : ℕ} → Cslib.BitString L → ℕ
+/-- Natural number decoded from a little-endian `L`-bit string `m : FixedBitString L`. -/
+def bitStringToNat : {L : ℕ} → FixedBitString L → ℕ
   | 0, _ => 0
   | _ + 1, m => (if m 0 then 1 else 0) + 2 * bitStringToNat (Fin.tail m)
 
 @[simp, grind =]
-theorem bitStringToNat_zero (m : Cslib.BitString 0) : bitStringToNat m = 0 := by rfl
+theorem bitStringToNat_zero (m : FixedBitString 0) : bitStringToNat m = 0 := by rfl
 
 /-- Decoding the `L`-bit little-endian binary expansion of any `n < 2 ^ L` recovers `n`. -/
 @[simp, grind =]
@@ -295,7 +361,7 @@ theorem bitStringToNat_natToBitString_of_lt {L n : ℕ} (hn : n < 2 ^ L) :
 `Nat.clog 2 M` bits and continues in `cont (msg x)`. -/
 def aliceSendFin {M : ℕ} [NeZero M] (msg : X → Fin M)
     (cont : Fin M → Protocol X Y Z) : Protocol X Y Z :=
-  Protocol.aliceSend (Nat.clog 2 M) (fun x ↦ natToBitString (Nat.clog 2 M) (msg x).1)
+  Protocol.aliceSend (Nat.clog 2 M) (fun x ↦ natToBitString (Nat.clog 2 M) (msg x).val)
     (fun m ↦ cont (if h : bitStringToNat m < M then ⟨bitStringToNat m, h⟩ else ⟨0, NeZero.pos M⟩))
 
 /-- Evaluating `aliceSendFin msg cont` runs `cont (msg x)`. -/
@@ -304,9 +370,9 @@ theorem run_aliceSendFin {M : ℕ} [NeZero M] (msg : X → Fin M)
     (cont : Fin M → Protocol X Y Z) (x : X) (y : Y) :
     (aliceSendFin msg cont).run x y = (cont (msg x)).run x y := by
   rw [aliceSendFin, Protocol.run_aliceSend]
-  have hlt : (msg x).1 < 2 ^ Nat.clog 2 M :=
-    (msg x).2.trans_le (Nat.le_pow_clog (by norm_num : 1 < 2) M)
-  simp only [bitStringToNat_natToBitString_of_lt hlt, (msg x).2, ↓reduceDIte, Fin.eta]
+  have hlt : (msg x).val < 2 ^ Nat.clog 2 M :=
+    (msg x).isLt.trans_le (Nat.le_pow_clog (by norm_num : 1 < 2) M)
+  simp only [bitStringToNat_natToBitString_of_lt hlt, (msg x).isLt, ↓reduceDIte, Fin.eta]
 
 /-- Transmitting a message in `Fin M` via `aliceSendFin` costs Alice at most `Nat.clog 2 M` bits
 beyond the continuation cost. -/
@@ -1225,7 +1291,7 @@ theorem div_exp_one_pow_le_factorial (B : ℕ) :
     ((B : ℝ) / Real.exp 1) ^ B ≤ (Nat.factorial B : ℝ) := by
   have hfac_pos : (0 : ℝ) < (Nat.factorial B : ℝ) := by positivity
   have hser := @Real.pow_div_factorial_le_exp (B : ℝ) (by positivity) B
-  rw [show Real.exp (B : ℝ) = Real.exp 1 ^ B by rw [← Real.exp_nat_mul, mul_one],
+  rw [show Real.exp (B : ℝ) = Real.exp 1 ^ B by rw [← Real.exp_natCast_mul, mul_one],
     div_le_iff₀ hfac_pos] at hser
   rw [div_pow, div_le_iff₀ (by positivity : 0 < Real.exp 1 ^ B)]; linarith
 
@@ -1289,7 +1355,8 @@ theorem switch_perm_lsd_sqrt_lower_bound {M : Type*} [Fintype M] [DecidableEq M]
         calc
           (8 / 27 : ℝ) = (2 / 3 : ℝ) ^ 3 := by norm_num
           _ ≤ (Real.exp (-1 / 3)) ^ 3 := pow_le_pow_left₀ (by norm_num) h13 3
-          _ = Real.exp (3 * (-1 / 3 : ℝ)) := (Real.exp_nat_mul (-1 / 3 : ℝ) 3).symm
+          _ = Real.exp (3 * (-1 / 3 : ℝ)) := by
+              simpa using (Real.exp_natCast_mul 3 (-1 / 3 : ℝ)).symm
           _ = Real.exp (-1) := by norm_num
       rw [Real.exp_neg, inv_eq_one_div, le_div_iff₀ (Real.exp_pos 1)] at hcube; linarith
     let r := Real.sqrt (Real.sqrt B)

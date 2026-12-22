@@ -46,6 +46,11 @@ external axioms).
   `Nat.frequently_isHighlyComposite_two_rpow_le_card_divisors`,
   `Nat.not_eventually_card_divisors_le_two_rpow_of_lt_one`,
   `Nat.exists_gt_card_divisors_odd`.
+
+## References
+
+* Stijn Cambie, *Solution of Erdős problem $\# 443$*, arXiv:2607.25928 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -52,6 +52,11 @@ This module develops the foundational theory of convex stochastic orders and pea
   normed spaces.
 * `ProbabilityTheory.IsPeacock`: families of probability measures with finite first moment
   increasing in `ProbabilityTheory.ConvexOrder`.
+
+## References
+
+* Joshua Habiger, Pratyaydipta Rudra, *Minimally Discrete and Minimally Randomized p-Values*,
+  arXiv:2602.18656 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

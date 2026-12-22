@@ -37,48 +37,48 @@ section RimPathsAndMinors
 
 variable {V : Type u}
 
-private lemma cyclicDist_of_le {k : ℕ} {a b : Fin k} (h : a.1 ≤ b.1) :
-    cyclicDist k a b = b.1 - a.1 := by
-  rw [cyclicDist_def, show b.1 + k - a.1 = (b.1 - a.1) + k by omega, Nat.add_mod_right]
+private lemma cyclicDist_of_le {k : ℕ} {a b : Fin k} (h : a.val ≤ b.val) :
+    cyclicDist k a b = b.val - a.val := by
+  rw [cyclicDist_def, show b.val + k - a.val = (b.val - a.val) + k by omega, Nat.add_mod_right]
   exact Nat.mod_eq_of_lt (by omega)
 
-private lemma cyclicDist_of_gt {k : ℕ} {a b : Fin k} (h : b.1 < a.1) :
-    cyclicDist k a b = b.1 + k - a.1 := by
+private lemma cyclicDist_of_gt {k : ℕ} {a b : Fin k} (h : b.val < a.val) :
+    cyclicDist k a b = b.val + k - a.val := by
   rw [cyclicDist_def]
   exact Nat.mod_eq_of_lt (by omega)
 
 private lemma cyclicDist_zero_left {k : ℕ} (hk : 0 < k) (j : Fin k) :
-    cyclicDist k ⟨0, hk⟩ j = j.1 := by
+    cyclicDist k ⟨0, hk⟩ j = j.val := by
   rw [cyclicDist_of_le (Nat.zero_le _), Nat.sub_zero]
 
 private lemma permCycleDist_iterate_eq {α : Type*} [Finite α] (σ : Equiv.Perm α) (d₀ : α)
     (a b : Fin (Function.minimalPeriod (σ : α → α) d₀)) :
     let k := Function.minimalPeriod (σ : α → α) d₀
-    have hsc : σ.SameCycle ((σ^[a.1]) d₀) ((σ^[b.1]) d₀) :=
-      (Equiv.Perm.SameCycle.symm ⟨(a.1 : ℤ), rfl⟩).trans ⟨(b.1 : ℤ), rfl⟩
-    permCycleDist σ ((σ^[a.1]) d₀) ((σ^[b.1]) d₀) hsc = cyclicDist k a b := by
+    have hsc : σ.SameCycle ((σ^[a.val]) d₀) ((σ^[b.val]) d₀) :=
+      (Equiv.Perm.SameCycle.symm ⟨(a.val : ℤ), rfl⟩).trans ⟨(b.val : ℤ), rfl⟩
+    permCycleDist σ ((σ^[a.val]) d₀) ((σ^[b.val]) d₀) hsc = cyclicDist k a b := by
   intro k hsc
   have hper : d₀ ∈ Function.periodicPts (σ : α → α) := σ.injective.mem_periodicPts d₀
   have hkpos : 0 < k := Function.minimalPeriod_pos_of_mem_periodicPts hper
   have hper_k : (σ^[k]) d₀ = d₀ := Function.isPeriodicPt_minimalPeriod (σ : α → α) d₀
-  have hhit : (σ^[cyclicDist k a b]) ((σ^[a.1]) d₀) = (σ^[b.1]) d₀ := by
+  have hhit : (σ^[cyclicDist k a b]) ((σ^[a.val]) d₀) = (σ^[b.val]) d₀ := by
     rw [← Function.iterate_add_apply]
-    by_cases hle : a.1 ≤ b.1
-    · rw [cyclicDist_of_le hle, show b.1 - a.1 + a.1 = b.1 by omega]
-    · rw [cyclicDist_of_gt (by omega), show b.1 + k - a.1 + a.1 = b.1 + k by omega,
+    by_cases hle : a.val ≤ b.val
+    · rw [cyclicDist_of_le hle, show b.val - a.val + a.val = b.val by omega]
+    · rw [cyclicDist_of_gt (by omega), show b.val + k - a.val + a.val = b.val + k by omega,
         Function.iterate_add_apply, hper_k]
-  have hle_cd : permCycleDist σ ((σ^[a.1]) d₀) ((σ^[b.1]) d₀) hsc ≤ cyclicDist k a b :=
+  have hle_cd : permCycleDist σ ((σ^[a.val]) d₀) ((σ^[b.val]) d₀) hsc ≤ cyclicDist k a b :=
     permCycleDist_le σ hsc hhit
   by_contra hne
-  set r := permCycleDist σ ((σ^[a.1]) d₀) ((σ^[b.1]) d₀) hsc
+  set r := permCycleDist σ ((σ^[a.val]) d₀) ((σ^[b.val]) d₀) hsc
   have hrlt : r < cyclicDist k a b := by omega
-  have heq : (σ^[r + a.1]) d₀ = (σ^[cyclicDist k a b + a.1]) d₀ := by
+  have heq : (σ^[r + a.val]) d₀ = (σ^[cyclicDist k a b + a.val]) d₀ := by
     rw [Function.iterate_add_apply, iterate_permCycleDist, Function.iterate_add_apply, hhit]
   have hdiff : Function.IsPeriodicPt (σ : α → α) (cyclicDist k a b - r) d₀ := by
     change (σ^[cyclicDist k a b - r]) d₀ = d₀
-    apply σ.injective.iterate (r + a.1)
+    apply σ.injective.iterate (r + a.val)
     rw [← Function.iterate_add_apply,
-      show r + a.1 + (cyclicDist k a b - r) = cyclicDist k a b + a.1 by omega]
+      show r + a.val + (cyclicDist k a b - r) = cyclicDist k a b + a.val by omega]
     exact heq.symm
   have hmin : k ≤ cyclicDist k a b - r := hdiff.minimalPeriod_le (by omega)
   have hlt_k : cyclicDist k a b < k := cyclicDist_lt a b
@@ -116,16 +116,16 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
     (h3' : H'.IsVertexConnected 3) {M₁ : RotationMap H'} (hM₁ : M₁.IsSpherical)
     (d₀ : H'.Dart) (hd₀ : d₀.fst = ⟨x, hxy.ne⟩) :
     let k := Function.minimalPeriod (M₁.rot : H'.Dart → H'.Dart) d₀
-    let v : Fin k → {v : V // v ≠ y} := fun i ↦ ((M₁.rot^[i.1]) d₀).snd
+    let v : Fin k → {v : V // v ≠ y} := fun i ↦ ((M₁.rot^[i.val]) d₀).snd
     (¬ ∃ i₀ i₁ i₂ : Fin k, i₀ < i₁ ∧ i₁ < i₂ ∧
-      (G.Adj x (v i₀).1 ∧ G.Adj y (v i₀).1) ∧
-      (G.Adj x (v i₁).1 ∧ G.Adj y (v i₁).1) ∧
-      (G.Adj x (v i₂).1 ∧ G.Adj y (v i₂).1)) ∧
+      (G.Adj x (v i₀).val ∧ G.Adj y (v i₀).val) ∧
+      (G.Adj x (v i₁).val ∧ G.Adj y (v i₁).val) ∧
+      (G.Adj x (v i₂).val ∧ G.Adj y (v i₂).val)) ∧
     (¬ ∃ i₀ i₁ i₂ i₃ : Fin k, i₀ < i₁ ∧ i₁ < i₂ ∧ i₂ < i₃ ∧
-      ((G.Adj x (v i₀).1 ∧ G.Adj y (v i₁).1 ∧
-          G.Adj x (v i₂).1 ∧ G.Adj y (v i₃).1) ∨
-       (G.Adj y (v i₀).1 ∧ G.Adj x (v i₁).1 ∧
-          G.Adj y (v i₂).1 ∧ G.Adj x (v i₃).1))) := by
+      ((G.Adj x (v i₀).val ∧ G.Adj y (v i₁).val ∧
+          G.Adj x (v i₂).val ∧ G.Adj y (v i₃).val) ∨
+       (G.Adj y (v i₀).val ∧ G.Adj x (v i₁).val ∧
+          G.Adj y (v i₂).val ∧ G.Adj x (v i₃).val))) := by
   classical
   let _ : Finite H'.Dart := Finite.of_injective Dart.toProd Dart.toProd_injective
   let z : {v : V // v ≠ y} := ⟨x, hxy.ne⟩
@@ -139,14 +139,14 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
     have hdeg := h3'.three_le_degree_of_three z
     have hcard_le : (H'.neighborFinset z).card ≤ k := by
       let f : {w // w ∈ H'.neighborFinset z} → Fin k := fun w ↦ by
-        let dw : H'.Dart := ⟨(z, w.1), (mem_neighborFinset H' z w.1).mp w.2⟩
+        let dw : H'.Dart := ⟨(z, w.val), (mem_neighborFinset H' z w.val).mp w.property⟩
         have hsc : M₁.rot.SameCycle d₀ dw := M₁.sameCycle_rot hd₀
         exact ⟨permCycleDist M₁.rot d₀ dw hsc, permCycleDist_lt_minimalPeriod M₁.rot hsc⟩
       have hfinj : Function.Injective f := by
         intro w₁ w₂ heq
-        have hv : (f w₁).1 = (f w₂).1 := congrArg Fin.val heq
-        let d1 : H'.Dart := ⟨(z, w₁.1), (mem_neighborFinset H' z w₁.1).mp w₁.2⟩
-        let d2 : H'.Dart := ⟨(z, w₂.1), (mem_neighborFinset H' z w₂.1).mp w₂.2⟩
+        have hv : (f w₁).val = (f w₂).val := congrArg Fin.val heq
+        let d1 : H'.Dart := ⟨(z, w₁.val), (mem_neighborFinset H' z w₁.val).mp w₁.property⟩
+        let d2 : H'.Dart := ⟨(z, w₂.val), (mem_neighborFinset H' z w₂.val).mp w₂.property⟩
         have h1 := iterate_permCycleDist M₁.rot (M₁.sameCycle_rot (d₁ := d₀) (d₂ := d1) hd₀)
         have h2 := iterate_permCycleDist M₁.rot (M₁.sameCycle_rot (d₁ := d₀) (d₂ := d2) hd₀)
         have hd_eq : d1 = d2 := by
@@ -156,21 +156,21 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
       rwa [Fintype.card_coe, Fintype.card_fin] at hle
     rw [card_neighborFinset_eq_degree] at hcard_le
     exact le_trans hdeg hcard_le
-  let d : Fin k → H'.Dart := fun i ↦ (M₁.rot^[i.1]) d₀
+  let d : Fin k → H'.Dart := fun i ↦ (M₁.rot^[i.val]) d₀
   let v : Fin k → {v : V // v ≠ y} := fun i ↦ (d i).snd
-  let next : Fin k → Fin k := fun i ↦ ⟨(i.1 + 1) % k, Nat.mod_lt _ hkpos⟩
+  let next : Fin k → Fin k := fun i ↦ ⟨(i.val + 1) % k, Nat.mod_lt _ hkpos⟩
   have hd_fst : ∀ i, (d i).fst = z := fun i ↦ by
-    have hsc : M₁.rot.SameCycle d₀ (d i) := ⟨(i.1 : ℤ), rfl⟩
+    have hsc : M₁.rot.SameCycle d₀ (d i) := ⟨(i.val : ℤ), rfl⟩
     exact (M₁.sameCycle_rot_iff.mp hsc).symm.trans hd₀
   have hd_inj : Function.Injective d := by
     intro i j hij
     have heq := permCycleDist_iterate_eq M₁.rot d₀ ⟨0, hkpos⟩ i
     have heq' := permCycleDist_iterate_eq M₁.rot d₀ ⟨0, hkpos⟩ j
     have hdi : permCycleDist M₁.rot d₀ (d i)
-        (M₁.sameCycle_rot (hd₀.trans (hd_fst i).symm)) = i.1 := by
+        (M₁.sameCycle_rot (hd₀.trans (hd_fst i).symm)) = i.val := by
       simpa only [d, k, cyclicDist_zero_left hkpos, Function.iterate_zero_apply] using heq
     have hdj : permCycleDist M₁.rot d₀ (d j)
-        (M₁.sameCycle_rot (hd₀.trans (hd_fst j).symm)) = j.1 := by
+        (M₁.sameCycle_rot (hd₀.trans (hd_fst j).symm)) = j.val := by
       simpa only [d, k, cyclicDist_zero_left hkpos, Function.iterate_zero_apply] using heq'
     apply Fin.ext
     rw [← hdi, ← hdj]; congr 1
@@ -181,12 +181,12 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
   have hd_next : ∀ i, d (next i) = M₁.rot (d i) := by
     intro i
     simp only [d, next]
-    by_cases h : i.1 + 1 < k
+    by_cases h : i.val + 1 < k
     · rw [Nat.mod_eq_of_lt h, Function.iterate_succ_apply']
-    · have hk1 : i.1 + 1 = k := by have := i.2; omega
+    · have hk1 : i.val + 1 = k := by have := i.isLt; omega
       rw [hk1, Nat.mod_self, Function.iterate_zero_apply,
-        ← Function.iterate_succ_apply' (M₁.rot : H'.Dart → H'.Dart) i.1 d₀,
-        show i.1.succ = k from hk1]
+        ← Function.iterate_succ_apply' (M₁.rot : H'.Dart → H'.Dart) i.val d₀,
+        show i.val.succ = k from hk1]
       exact (Function.isPeriodicPt_minimalPeriod (M₁.rot : H'.Dart → H'.Dart) d₀).symm
   have hnext_inj : Function.Injective next := fun i j hij ↦
     hd_inj (M₁.rot.injective ((hd_next i).symm.trans ((congrArg d hij).trans (hd_next j))))
@@ -356,32 +356,32 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
     · exact (hij (hnext_inj (hri.symm.trans hrj))).elim
   -- Lift any H'-walk avoiding z to a G-walk inside a subset S ⊆ V
   have hlift_walk : ∀ {a b : {v : V // v ≠ y}} (p : H'.Walk a b) {S : Set V},
-      (∀ u ∈ p.support, u ≠ z) → (hsub : ∀ u ∈ p.support, u.1 ∈ S) →
-      (G.induce S).Reachable ⟨a.1, hsub a p.start_mem_support⟩
-        ⟨b.1, hsub b p.end_mem_support⟩ := by
+      (∀ u ∈ p.support, u ≠ z) → (hsub : ∀ u ∈ p.support, u.val ∈ S) →
+      (G.induce S).Reachable ⟨a.val, hsub a p.start_mem_support⟩
+        ⟨b.val, hsub b p.end_mem_support⟩ := by
     intro a b p S hnoz hsub
     induction p with
     | nil => exact Reachable.refl _
     | @cons u₁ u₂ u₃ hadj q ih =>
-      have hu1 : u₁.1 ≠ x := fun h ↦ hnoz u₁ List.mem_cons_self (Subtype.ext h)
-      have hu2 : u₂.1 ≠ x := fun h ↦
+      have hu1 : u₁.val ≠ x := fun h ↦ hnoz u₁ List.mem_cons_self (Subtype.ext h)
+      have hu2 : u₂.val ≠ x := fun h ↦
         hnoz u₂ (List.mem_cons_of_mem _ q.start_mem_support) (Subtype.ext h)
       rw [hH'] at hadj
-      have hadjG : G.Adj u₁.1 u₂.1 := by
+      have hadjG : G.Adj u₁.val u₂.val := by
         rcases hadj.2 with h | ⟨h, _⟩ | ⟨h, _⟩
         · exact h
         · exact (hu1 h).elim
         · exact (hu2 h).elim
       exact (Adj.reachable (G := G.induce S)
-        (u := ⟨u₁.1, hsub u₁ List.mem_cons_self⟩)
-        (v := ⟨u₂.1, hsub u₂ (List.mem_cons_of_mem _ q.start_mem_support)⟩) hadjG).trans
+        (u := ⟨u₁.val, hsub u₁ List.mem_cons_self⟩)
+        (v := ⟨u₂.val, hsub u₂ (List.mem_cons_of_mem _ q.start_mem_support)⟩) hadjG).trans
         (ih (fun u hu ↦ hnoz u (List.mem_cons_of_mem _ hu))
           (fun u hu ↦ hsub u (List.mem_cons_of_mem _ hu)))
   -- Half-open cyclic rim arc Arc a b (for a ≠ b)
   let Arc (a b : Fin k) : Set V :=
     (⋃ (j : Fin k) (_ : cyclicDist k a j < cyclicDist k a b),
-      Subtype.val '' ({u : {v : V // v ≠ y} | u ∈ (Q j).support})) \ {(v b).1}
-  have hArc_va : ∀ {a b : Fin k}, a ≠ b → (v a).1 ∈ Arc a b := by
+      Subtype.val '' ({u : {v : V // v ≠ y} | u ∈ (Q j).support})) \ {(v b).val}
+  have hArc_va : ∀ {a b : Fin k}, a ≠ b → (v a).val ∈ Arc a b := by
     intro a b hab
     refine ⟨Set.mem_iUnion₂.mpr ⟨a, ?_, ⟨v a, (Q a).start_mem_support, rfl⟩⟩, fun h ↦
       hab (hv_inj (Subtype.ext h))⟩
@@ -397,75 +397,75 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
     intro a b hy
     obtain ⟨hmem, _⟩ := hy
     obtain ⟨j, _, u, _, huy⟩ := Set.mem_iUnion₂.mp hmem
-    exact u.2 huy
+    exact u.property huy
   have hcyclicDist_next : ∀ (a j : Fin k), next j ≠ a →
       cyclicDist k a (next j) = cyclicDist k a j + 1 := by
     intro a j hne
-    have hna : (j.1 + 1) % k ≠ a.1 := fun h ↦ hne (Fin.ext h)
-    by_cases hj1 : j.1 + 1 < k
-    · have hnv : (next j).1 = j.1 + 1 := Nat.mod_eq_of_lt hj1
-      by_cases hle : a.1 ≤ j.1
+    have hna : (j.val + 1) % k ≠ a.val := fun h ↦ hne (Fin.ext h)
+    by_cases hj1 : j.val + 1 < k
+    · have hnv : (next j).val = j.val + 1 := Nat.mod_eq_of_lt hj1
+      by_cases hle : a.val ≤ j.val
       · rw [cyclicDist_of_le (by omega), cyclicDist_of_le hle, hnv]; omega
       · rw [cyclicDist_of_gt (by omega), cyclicDist_of_gt (by omega), hnv]; omega
-    · have hmod : (j.1 + 1) % k = 0 := by
-        rw [show j.1 + 1 = k by omega, Nat.mod_self]
-      have hnv : (next j).1 = 0 := hmod
-      have ha0 : 0 < a.1 := by omega
+    · have hmod : (j.val + 1) % k = 0 := by
+        rw [show j.val + 1 = k by omega, Nat.mod_self]
+      have hnv : (next j).val = 0 := hmod
+      have ha0 : 0 < a.val := by omega
       rw [cyclicDist_of_gt (by omega), cyclicDist_of_le (by omega), hnv]; omega
-  have hArc_adj_vb : ∀ {a b : Fin k}, a ≠ b → ∃ w ∈ Arc a b, G.Adj w (v b).1 := by
+  have hArc_adj_vb : ∀ {a b : Fin k}, a ≠ b → ∃ w ∈ Arc a b, G.Adj w (v b).val := by
     intro a b hab
-    let j : Fin k := ⟨(b.1 + k - 1) % k, Nat.mod_lt _ hkpos⟩
+    let j : Fin k := ⟨(b.val + k - 1) % k, Nat.mod_lt _ hkpos⟩
     have hnj : next j = b := by
       apply Fin.ext
-      change ((b.1 + k - 1) % k + 1) % k = b.1
-      by_cases hb0 : b.1 = 0
-      · have h1 : (b.1 + k - 1) % k = k - 1 := by
+      change ((b.val + k - 1) % k + 1) % k = b.val
+      by_cases hb0 : b.val = 0
+      · have h1 : (b.val + k - 1) % k = k - 1 := by
           rw [hb0, Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega)
         rw [h1, show k - 1 + 1 = k by omega, Nat.mod_self, hb0]
-      · have h1 : (b.1 + k - 1) % k = b.1 - 1 := by
-          rw [show b.1 + k - 1 = (b.1 - 1) + k by omega, Nat.add_mod_right]
+      · have h1 : (b.val + k - 1) % k = b.val - 1 := by
+          rw [show b.val + k - 1 = (b.val - 1) + k by omega, Nat.add_mod_right]
           exact Nat.mod_eq_of_lt (by omega)
-        rw [h1, show b.1 - 1 + 1 = b.1 by omega, Nat.mod_eq_of_lt b.2]
+        rw [h1, show b.val - 1 + 1 = b.val by omega, Nat.mod_eq_of_lt b.isLt]
     have hdj : cyclicDist k a j < cyclicDist k a b := by
       have hstep := hcyclicDist_next a j (by rw [hnj]; exact hab.symm)
       rw [hnj] at hstep; omega
     have hvne : v j ≠ v (next j) := hv_inj.ne (by
       intro h; have := congrArg Fin.val h; simp only [next] at this
-      by_cases hj : j.1 + 1 < k
+      by_cases hj : j.val + 1 < k
       · rw [Nat.mod_eq_of_lt hj] at this; omega
-      · have hj1 : j.1 + 1 = k := by have := j.2; omega
+      · have hj1 : j.val + 1 = k := by have := j.isLt; omega
         rw [hj1, Nat.mod_self] at this; omega)
     obtain ⟨p, hpQ, hpne, hpadj⟩ := walk_exists_penult (Q j) hvne
     have hnoz_p : p ≠ z := ((hQ_sup_iff j p).mp hpQ).1
     have hnoz_b : v (next j) ≠ z := hv_ne_z (next j)
     rw [hH'] at hpadj
-    have hpadjG : G.Adj p.1 (v b).1 := by
+    have hpadjG : G.Adj p.val (v b).val := by
       rw [← hnj]
       rcases hpadj.2 with h | ⟨h, _⟩ | ⟨h, _⟩
       · exact h
       · exact (hnoz_p (Subtype.ext h)).elim
       · exact (hnoz_b (Subtype.ext h)).elim
-    refine ⟨p.1, ⟨Set.mem_iUnion₂.mpr ⟨j, hdj, ⟨p, hpQ, rfl⟩⟩,
+    refine ⟨p.val, ⟨Set.mem_iUnion₂.mpr ⟨j, hdj, ⟨p, hpQ, rfl⟩⟩,
       fun h ↦ hpne (hnj ▸ Subtype.ext h)⟩, hpadjG⟩
   have hArc_conn : ∀ {a b : Fin k}, a ≠ b → (G.induce (Arc a b)).Connected := by
     intro a b hab
-    refine { preconnected := fun s t ↦ ?_, nonempty := ⟨⟨(v a).1, hArc_va hab⟩⟩ }
+    refine { preconnected := fun s t ↦ ?_, nonempty := ⟨⟨(v a).val, hArc_va hab⟩⟩ }
     have hrot0 : paRotF a ⟨0, hkpos⟩ = a := by
       apply Fin.ext
       rw [rotFin_apply_val]; dsimp only
-      rw [Nat.zero_add, Nat.mod_eq_of_lt a.2]
+      rw [Nat.zero_add, Nat.mod_eq_of_lt a.isLt]
     have hstep_v : ∀ (n : ℕ) (hn : n < cyclicDist k a b),
-        ∃ hmem : (v (paRotF a ⟨n, lt_trans hn (cyclicDist_lt a b)⟩)).1 ∈ Arc a b,
-          (G.induce (Arc a b)).Reachable ⟨(v a).1, hArc_va hab⟩
-            ⟨(v (paRotF a ⟨n, lt_trans hn (cyclicDist_lt a b)⟩)).1, hmem⟩ := by
+        ∃ hmem : (v (paRotF a ⟨n, lt_trans hn (cyclicDist_lt a b)⟩)).val ∈ Arc a b,
+          (G.induce (Arc a b)).Reachable ⟨(v a).val, hArc_va hab⟩
+            ⟨(v (paRotF a ⟨n, lt_trans hn (cyclicDist_lt a b)⟩)).val, hmem⟩ := by
       intro n
       induction n with
       | zero =>
         intro _
-        have hm0 : (v (paRotF a ⟨0, hkpos⟩)).1 ∈ Arc a b := by rw [hrot0]; exact hArc_va hab
+        have hm0 : (v (paRotF a ⟨0, hkpos⟩)).val ∈ Arc a b := by rw [hrot0]; exact hArc_va hab
         refine ⟨hm0, ?_⟩
-        have heq : (⟨(v (paRotF a ⟨0, hkpos⟩)).1, hm0⟩ : Arc a b) =
-            ⟨(v a).1, hArc_va hab⟩ := Subtype.ext (congrArg (fun j ↦ (v j).1) hrot0)
+        have heq : (⟨(v (paRotF a ⟨0, hkpos⟩)).val, hm0⟩ : Arc a b) =
+            ⟨(v a).val, hArc_va hab⟩ := Subtype.ext (congrArg (fun j ↦ (v j).val) hrot0)
         rw [heq]
       | succ r ih =>
         intro hr
@@ -474,17 +474,17 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
         let j' : Fin k := paRotF a ⟨r + 1, lt_trans hr (cyclicDist_lt a b)⟩
         have hnj : next j = j' := by
           apply Fin.ext
-          change (j.1 + 1) % k = j'.1
-          rw [show j.1 = (r + a.1) % k from rotFin_apply_val _ _,
-            show j'.1 = (r + 1 + a.1) % k from rotFin_apply_val _ _,
-            Nat.mod_add_mod, show r + a.1 + 1 = r + 1 + a.1 by omega]
+          change (j.val + 1) % k = j'.val
+          rw [show j.val = (r + a.val) % k from rotFin_apply_val _ _,
+            show j'.val = (r + 1 + a.val) % k from rotFin_apply_val _ _,
+            Nat.mod_add_mod, show r + a.val + 1 = r + 1 + a.val by omega]
         have hdj : cyclicDist k a j = r := by
           conv_lhs => rw [← hrot0]
           rw [cyclicDist_rotFin, cyclicDist_zero_left hkpos]
         have hdj' : cyclicDist k a j' = r + 1 := by
           conv_lhs => rw [← hrot0]
           rw [cyclicDist_rotFin, cyclicDist_zero_left hkpos]
-        have hQsub : ∀ u ∈ (Q j).support, u.1 ∈ Arc a b := by
+        have hQsub : ∀ u ∈ (Q j).support, u.val ∈ Arc a b := by
           intro u hu
           refine ⟨Set.mem_iUnion₂.mpr ⟨j, by omega, ⟨u, hu, rfl⟩⟩, fun h ↦ ?_⟩
           have hub : u = v b := Subtype.ext h
@@ -492,34 +492,35 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
           · rw [← hbj] at hdj; omega
           · rw [hnj] at hbj; rw [← hbj] at hdj'; omega
         have hstep := hlift_walk (Q j) (fun u hu ↦ ((hQ_sup_iff j u).mp hu).1) hQsub
-        have hm' : (v j').1 ∈ Arc a b := hnj ▸ hQsub (v (next j)) (Q j).end_mem_support
+        have hm' : (v j').val ∈ Arc a b := hnj ▸ hQsub (v (next j)) (Q j).end_mem_support
         refine ⟨hm', hreach.trans ?_⟩
-        have heq1 : (⟨(v j).1, hm⟩ : Arc a b) =
-            ⟨(v j).1, hQsub (v j) (Q j).start_mem_support⟩ := Subtype.ext rfl
-        have heq2 : (⟨(v (next j)).1, hQsub (v (next j)) (Q j).end_mem_support⟩ : Arc a b) =
-            ⟨(v j').1, hm'⟩ := Subtype.ext (congrArg (fun i ↦ (v i).1) hnj)
+        have heq1 : (⟨(v j).val, hm⟩ : Arc a b) =
+            ⟨(v j).val, hQsub (v j) (Q j).start_mem_support⟩ := Subtype.ext rfl
+        have heq2 : (⟨(v (next j)).val, hQsub (v (next j)) (Q j).end_mem_support⟩ : Arc a b) =
+            ⟨(v j').val, hm'⟩ := Subtype.ext (congrArg (fun i ↦ (v i).val) hnj)
         rw [heq1, ← heq2]
         exact hstep
-    have hto : ∀ s : Arc a b, (G.induce (Arc a b)).Reachable ⟨(v a).1, hArc_va hab⟩ s := by
+    have hto : ∀ s : Arc a b, (G.induce (Arc a b)).Reachable ⟨(v a).val, hArc_va hab⟩ s := by
       intro s
-      obtain ⟨hmem, hneb⟩ := s.2
+      obtain ⟨hmem, hneb⟩ := s.property
       obtain ⟨j, hdj, u, huQ, hus⟩ := Set.mem_iUnion₂.mp hmem
       have hj_eq : j = paRotF a ⟨cyclicDist k a j, lt_trans hdj (cyclicDist_lt a b)⟩ := by
         apply Fin.ext
         rw [rotFin_apply_val]; dsimp only
-        by_cases hle : a.1 ≤ j.1
-        · rw [cyclicDist_of_le hle, show j.1 - a.1 + a.1 = j.1 by omega, Nat.mod_eq_of_lt j.2]
-        · rw [cyclicDist_of_gt (by omega), show j.1 + k - a.1 + a.1 = j.1 + k by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
+        by_cases hle : a.val ≤ j.val
+        · rw [cyclicDist_of_le hle, show j.val - a.val + a.val =
+            j.val by omega, Nat.mod_eq_of_lt j.isLt]
+        · rw [cyclicDist_of_gt (by omega), show j.val + k - a.val + a.val = j.val + k by omega,
+            Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
       obtain ⟨hmj, hreach_j⟩ := hstep_v (cyclicDist k a j) hdj
-      have hmj' : (v j).1 ∈ Arc a b := by rw [hj_eq]; exact hmj
-      have hreach_vj : (G.induce (Arc a b)).Reachable ⟨(v a).1, hArc_va hab⟩
-          ⟨(v j).1, hmj'⟩ := by
-        have heq : (⟨(v j).1, hmj'⟩ : Arc a b) =
-            ⟨(v (paRotF a ⟨cyclicDist k a j, lt_trans hdj (cyclicDist_lt a b)⟩)).1, hmj⟩ :=
-          Subtype.ext (congrArg (fun r ↦ (v r).1) hj_eq)
+      have hmj' : (v j).val ∈ Arc a b := by rw [hj_eq]; exact hmj
+      have hreach_vj : (G.induce (Arc a b)).Reachable ⟨(v a).val, hArc_va hab⟩
+          ⟨(v j).val, hmj'⟩ := by
+        have heq : (⟨(v j).val, hmj'⟩ : Arc a b) =
+            ⟨(v (paRotF a ⟨cyclicDist k a j, lt_trans hdj (cyclicDist_lt a b)⟩)).val, hmj⟩ :=
+          Subtype.ext (congrArg (fun r ↦ (v r).val) hj_eq)
         rw [heq]; exact hreach_j
-      have hpsub : ∀ w ∈ ((Q j).takeUntil u huQ).support, w.1 ∈ Arc a b := by
+      have hpsub : ∀ w ∈ ((Q j).takeUntil u huQ).support, w.val ∈ Arc a b := by
         intro w hw
         have hwQ : w ∈ (Q j).support := Walk.support_takeUntil_subset_support (Q j) huQ hw
         refine ⟨Set.mem_iUnion₂.mpr ⟨j, hdj, ⟨w, hwQ, rfl⟩⟩, fun hwb ↦ ?_⟩
@@ -535,7 +536,7 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
       have hwalk_u := hlift_walk ((Q j).takeUntil u huQ)
         (fun w hw ↦ ((hQ_sup_iff j w).mp
           (Walk.support_takeUntil_subset_support (Q j) huQ hw)).1) hpsub
-      have hfin : (⟨u.1, hpsub u ((Q j).takeUntil u huQ).end_mem_support⟩ : Arc a b) = s :=
+      have hfin : (⟨u.val, hpsub u ((Q j).takeUntil u huQ).end_mem_support⟩ : Arc a b) = s :=
         Subtype.ext hus
       exact hreach_vj.trans (hfin ▸ hwalk_u)
     exact (hto s).symm.trans (hto t)
@@ -561,12 +562,12 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
       · right
         have hja : next j ≠ a := by
           intro h
-          have h1 : (j.1 + 1) % k = a.1 := congrArg Fin.val h
+          have h1 : (j.val + 1) % k = a.val := congrArg Fin.val h
           have hdj_max : cyclicDist k a j = k - 1 := by
-            by_cases hj1 : j.1 + 1 < k
+            by_cases hj1 : j.val + 1 < k
             · rw [Nat.mod_eq_of_lt hj1] at h1
               rw [cyclicDist_of_gt (by omega)]; omega
-            · have hj1' : j.1 + 1 = k := by have := j.2; omega
+            · have hj1' : j.val + 1 = k := by have := j.isLt; omega
               rw [hj1', Nat.mod_self] at h1
               rw [cyclicDist_of_le (by omega)]; omega
           have := cyclicDist_lt a b; omega
@@ -584,10 +585,10 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
         omega
     rcases hQ_inter hjne u₁ hu₁Q hu₂Q with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rcases hnext_dist a₁ b₁ j₁ hj₁ with h1 | h2
-      · exact hnb1 (hu₁w.symm.trans (congrArg (fun r ↦ (v r).1) h1))
+      · exact hnb1 (hu₁w.symm.trans (congrArg (fun r ↦ (v r).val) h1))
       · exact hdisj (next j₁) ⟨h2, hj₂⟩
     · rcases hnext_dist a₂ b₂ j₂ hj₂ with h1 | h2
-      · exact hnb2 (hu₁w.symm.trans (congrArg (fun r ↦ (v r).1) h1))
+      · exact hnb2 (hu₁w.symm.trans (congrArg (fun r ↦ (v r).val) h1))
       · exact hdisj (next j₂) ⟨hj₁, h2⟩
   -- Helper: cyclic intervals between strictly increasing points are pairwise disjoint
   have hint_disj : ∀ {p q r s : Fin k},
@@ -595,36 +596,36 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
       ∀ j : Fin k, ¬ (cyclicDist k p j < cyclicDist k p q ∧
         cyclicDist k r j < cyclicDist k r s) := by
     intro p q r s ⟨hpq, hqr, hrs⟩ j ⟨h1, h2⟩
-    have hpq' : p.1 < q.1 := hpq
-    have hqr' : q.1 ≤ r.1 := hqr
-    have hrs' : r.1 < s.1 := hrs
-    have hdpq : cyclicDist k p q = q.1 - p.1 := cyclicDist_of_le (le_of_lt hpq')
-    have hdrs : cyclicDist k r s = s.1 - r.1 := cyclicDist_of_le (le_of_lt hrs')
+    have hpq' : p.val < q.val := hpq
+    have hqr' : q.val ≤ r.val := hqr
+    have hrs' : r.val < s.val := hrs
+    have hdpq : cyclicDist k p q = q.val - p.val := cyclicDist_of_le (le_of_lt hpq')
+    have hdrs : cyclicDist k r s = s.val - r.val := cyclicDist_of_le (le_of_lt hrs')
     rw [hdpq] at h1; rw [hdrs] at h2
-    have hj_lt_q : j.1 < q.1 := by
-      by_cases hjp : p.1 ≤ j.1
+    have hj_lt_q : j.val < q.val := by
+      by_cases hjp : p.val ≤ j.val
       · rw [cyclicDist_of_le hjp] at h1; omega
       · rw [cyclicDist_of_gt (by omega)] at h1; omega
     rw [cyclicDist_of_gt (by omega)] at h2
-    have := s.2; omega
+    have := s.isLt; omega
   have hint_disj_wrap : ∀ {p a b r : Fin k}, p ≤ a → a < b → b ≤ r →
       ∀ j : Fin k, ¬ (cyclicDist k a j < cyclicDist k a b ∧
         cyclicDist k r j < cyclicDist k r p) := by
     intro p a b r hpa hab hbr j ⟨h1, h2⟩
-    have hpa' : p.1 ≤ a.1 := hpa
-    have hab' : a.1 < b.1 := hab
-    have hbr' : b.1 ≤ r.1 := hbr
-    have hdab : cyclicDist k a b = b.1 - a.1 := cyclicDist_of_le (le_of_lt hab')
-    have hdrp : cyclicDist k r p = p.1 + k - r.1 := cyclicDist_of_gt (by omega)
+    have hpa' : p.val ≤ a.val := hpa
+    have hab' : a.val < b.val := hab
+    have hbr' : b.val ≤ r.val := hbr
+    have hdab : cyclicDist k a b = b.val - a.val := cyclicDist_of_le (le_of_lt hab')
+    have hdrp : cyclicDist k r p = p.val + k - r.val := cyclicDist_of_gt (by omega)
     rw [hdab] at h1; rw [hdrp] at h2
-    have hjab : a.1 ≤ j.1 ∧ j.1 < b.1 := by
-      by_cases h : a.1 ≤ j.1
+    have hjab : a.val ≤ j.val ∧ j.val < b.val := by
+      by_cases h : a.val ≤ j.val
       · rw [cyclicDist_of_le h] at h1; omega
       · rw [cyclicDist_of_gt (by omega)] at h1; omega
     rw [cyclicDist_of_gt (by omega)] at h2; omega
   have hsingle_conn : ∀ w : V, (G.induce ({w} : Set V)).Connected := fun w ↦
     { preconnected := fun a b ↦ by
-        have heq : a = b := Subtype.ext (a.2.trans b.2.symm)
+        have heq : a = b := Subtype.ext (a.property.trans b.property.symm)
         subst heq; exact Reachable.refl _
       nonempty := ⟨⟨w, rfl⟩⟩ }
   constructor
@@ -642,9 +643,9 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
     · intro u; fin_cases u
       · exact ⟨x, rfl⟩
       · exact ⟨y, rfl⟩
-      · exact ⟨(v i₀).1, hArc_va h01.ne⟩
-      · exact ⟨(v i₁).1, hArc_va h12.ne⟩
-      · exact ⟨(v i₂).1, hArc_va h02.ne'⟩
+      · exact ⟨(v i₀).val, hArc_va h01.ne⟩
+      · exact ⟨(v i₁).val, hArc_va h12.ne⟩
+      · exact ⟨(v i₂).val, hArc_va h02.ne'⟩
     · intro u; fin_cases u
       · exact hsingle_conn x
       · exact hsingle_conn y
@@ -679,30 +680,30 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
       obtain ⟨w20, hw20, hadj20⟩ := hArc_adj_vb h02.ne'
       fin_cases a <;> fin_cases b <;> try exact (hab rfl).elim
       · exact ⟨x, rfl, y, rfl, hxy⟩
-      · exact ⟨x, rfl, (v i₀).1, hArc_va h01.ne, hx0⟩
-      · exact ⟨x, rfl, (v i₁).1, hArc_va h12.ne, hx1⟩
-      · exact ⟨x, rfl, (v i₂).1, hArc_va h02.ne', hx2⟩
+      · exact ⟨x, rfl, (v i₀).val, hArc_va h01.ne, hx0⟩
+      · exact ⟨x, rfl, (v i₁).val, hArc_va h12.ne, hx1⟩
+      · exact ⟨x, rfl, (v i₂).val, hArc_va h02.ne', hx2⟩
       · exact ⟨y, rfl, x, rfl, hxy.symm⟩
-      · exact ⟨y, rfl, (v i₀).1, hArc_va h01.ne, hy0⟩
-      · exact ⟨y, rfl, (v i₁).1, hArc_va h12.ne, hy1⟩
-      · exact ⟨y, rfl, (v i₂).1, hArc_va h02.ne', hy2⟩
-      · exact ⟨(v i₀).1, hArc_va h01.ne, x, rfl, hx0.symm⟩
-      · exact ⟨(v i₀).1, hArc_va h01.ne, y, rfl, hy0.symm⟩
-      · exact ⟨w01, hw01, (v i₁).1, hArc_va h12.ne, hadj01⟩
-      · exact ⟨(v i₀).1, hArc_va h01.ne, w20, hw20, hadj20.symm⟩
-      · exact ⟨(v i₁).1, hArc_va h12.ne, x, rfl, hx1.symm⟩
-      · exact ⟨(v i₁).1, hArc_va h12.ne, y, rfl, hy1.symm⟩
-      · exact ⟨(v i₁).1, hArc_va h12.ne, w01, hw01, hadj01.symm⟩
-      · exact ⟨w12, hw12, (v i₂).1, hArc_va h02.ne', hadj12⟩
-      · exact ⟨(v i₂).1, hArc_va h02.ne', x, rfl, hx2.symm⟩
-      · exact ⟨(v i₂).1, hArc_va h02.ne', y, rfl, hy2.symm⟩
-      · exact ⟨w20, hw20, (v i₀).1, hArc_va h01.ne, hadj20⟩
-      · exact ⟨(v i₂).1, hArc_va h02.ne', w12, hw12, hadj12.symm⟩
+      · exact ⟨y, rfl, (v i₀).val, hArc_va h01.ne, hy0⟩
+      · exact ⟨y, rfl, (v i₁).val, hArc_va h12.ne, hy1⟩
+      · exact ⟨y, rfl, (v i₂).val, hArc_va h02.ne', hy2⟩
+      · exact ⟨(v i₀).val, hArc_va h01.ne, x, rfl, hx0.symm⟩
+      · exact ⟨(v i₀).val, hArc_va h01.ne, y, rfl, hy0.symm⟩
+      · exact ⟨w01, hw01, (v i₁).val, hArc_va h12.ne, hadj01⟩
+      · exact ⟨(v i₀).val, hArc_va h01.ne, w20, hw20, hadj20.symm⟩
+      · exact ⟨(v i₁).val, hArc_va h12.ne, x, rfl, hx1.symm⟩
+      · exact ⟨(v i₁).val, hArc_va h12.ne, y, rfl, hy1.symm⟩
+      · exact ⟨(v i₁).val, hArc_va h12.ne, w01, hw01, hadj01.symm⟩
+      · exact ⟨w12, hw12, (v i₂).val, hArc_va h02.ne', hadj12⟩
+      · exact ⟨(v i₂).val, hArc_va h02.ne', x, rfl, hx2.symm⟩
+      · exact ⟨(v i₂).val, hArc_va h02.ne', y, rfl, hy2.symm⟩
+      · exact ⟨w20, hw20, (v i₀).val, hArc_va h01.ne, hadj20⟩
+      · exact ⟨(v i₂).val, hArc_va h02.ne', w12, hw12, hadj12.symm⟩
   · -- Part B: alternating 4-tuple → K_{3,3} minor
     have hk33_aux : ∀ {i₀ i₁ i₂ i₃ : Fin k},
         i₀ < i₁ → i₁ < i₂ → i₂ < i₃ →
         ∀ {p q : V}, G.Adj p q → (p = x ∧ q = y ∨ p = y ∧ q = x) →
-        G.Adj p (v i₀).1 → G.Adj q (v i₁).1 → G.Adj p (v i₂).1 → G.Adj q (v i₃).1 →
+        G.Adj p (v i₀).val → G.Adj q (v i₁).val → G.Adj p (v i₂).val → G.Adj q (v i₃).val →
         False := by
       intro i₀ i₁ i₂ i₃ h01 h12 h23 p q hpq hpq_xy hp0 hq1 hp2 hq3
       apply hplan.not_isMinor_completeBipartiteGraph_fin3
@@ -725,8 +726,8 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
       refine ⟨B, ?_, ?_, ?_, ?_⟩
       · rintro (a | a) <;> fin_cases a <;> first
           | exact ⟨p, rfl⟩ | exact ⟨q, rfl⟩
-          | exact ⟨(v i₁).1, hArc_va h12.ne⟩ | exact ⟨(v i₃).1, hArc_va h03.ne'⟩
-          | exact ⟨(v i₀).1, hArc_va h01.ne⟩ | exact ⟨(v i₂).1, hArc_va h23.ne⟩
+          | exact ⟨(v i₁).val, hArc_va h12.ne⟩ | exact ⟨(v i₃).val, hArc_va h03.ne'⟩
+          | exact ⟨(v i₀).val, hArc_va h01.ne⟩ | exact ⟨(v i₂).val, hArc_va h23.ne⟩
       · rintro (a | a) <;> fin_cases a <;> first
           | exact hsingle_conn p | exact hsingle_conn q
           | exact hArc_conn h12.ne | exact hArc_conn h03.ne'
@@ -773,24 +774,24 @@ private lemma rim_no_three_common_and_no_alternating [Finite V] {G : SimpleGraph
         · simp [completeBipartiteGraph_adj] at huw
         · fin_cases a <;> fin_cases b
           · exact ⟨p, rfl, q, rfl, hpq⟩
-          · exact ⟨p, rfl, (v i₀).1, hArc_va h01.ne, hp0⟩
-          · exact ⟨p, rfl, (v i₂).1, hArc_va h23.ne, hp2⟩
-          · exact ⟨(v i₁).1, hArc_va h12.ne, q, rfl, hq1.symm⟩
-          · exact ⟨(v i₁).1, hArc_va h12.ne, w01, hw01, hadj01.symm⟩
-          · exact ⟨w12, hw12, (v i₂).1, hArc_va h23.ne, hadj12⟩
-          · exact ⟨(v i₃).1, hArc_va h03.ne', q, rfl, hq3.symm⟩
-          · exact ⟨w30, hw30, (v i₀).1, hArc_va h01.ne, hadj30⟩
-          · exact ⟨(v i₃).1, hArc_va h03.ne', w23, hw23, hadj23.symm⟩
+          · exact ⟨p, rfl, (v i₀).val, hArc_va h01.ne, hp0⟩
+          · exact ⟨p, rfl, (v i₂).val, hArc_va h23.ne, hp2⟩
+          · exact ⟨(v i₁).val, hArc_va h12.ne, q, rfl, hq1.symm⟩
+          · exact ⟨(v i₁).val, hArc_va h12.ne, w01, hw01, hadj01.symm⟩
+          · exact ⟨w12, hw12, (v i₂).val, hArc_va h23.ne, hadj12⟩
+          · exact ⟨(v i₃).val, hArc_va h03.ne', q, rfl, hq3.symm⟩
+          · exact ⟨w30, hw30, (v i₀).val, hArc_va h01.ne, hadj30⟩
+          · exact ⟨(v i₃).val, hArc_va h03.ne', w23, hw23, hadj23.symm⟩
         · fin_cases a <;> fin_cases b
           · exact ⟨q, rfl, p, rfl, hpq.symm⟩
-          · exact ⟨q, rfl, (v i₁).1, hArc_va h12.ne, hq1⟩
-          · exact ⟨q, rfl, (v i₃).1, hArc_va h03.ne', hq3⟩
-          · exact ⟨(v i₀).1, hArc_va h01.ne, p, rfl, hp0.symm⟩
-          · exact ⟨w01, hw01, (v i₁).1, hArc_va h12.ne, hadj01⟩
-          · exact ⟨(v i₀).1, hArc_va h01.ne, w30, hw30, hadj30.symm⟩
-          · exact ⟨(v i₂).1, hArc_va h23.ne, p, rfl, hp2.symm⟩
-          · exact ⟨(v i₂).1, hArc_va h23.ne, w12, hw12, hadj12.symm⟩
-          · exact ⟨w23, hw23, (v i₃).1, hArc_va h03.ne', hadj23⟩
+          · exact ⟨q, rfl, (v i₁).val, hArc_va h12.ne, hq1⟩
+          · exact ⟨q, rfl, (v i₃).val, hArc_va h03.ne', hq3⟩
+          · exact ⟨(v i₀).val, hArc_va h01.ne, p, rfl, hp0.symm⟩
+          · exact ⟨w01, hw01, (v i₁).val, hArc_va h12.ne, hadj01⟩
+          · exact ⟨(v i₀).val, hArc_va h01.ne, w30, hw30, hadj30.symm⟩
+          · exact ⟨(v i₂).val, hArc_va h23.ne, p, rfl, hp2.symm⟩
+          · exact ⟨(v i₂).val, hArc_va h23.ne, w12, hw12, hadj12.symm⟩
+          · exact ⟨w23, hw23, (v i₃).val, hArc_va h03.ne', hadj23⟩
         · simp [completeBipartiteGraph_adj] at huw
     rintro ⟨i₀, i₁, i₂, i₃, h01, h12, h23, ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩⟩
     · exact hk33_aux h01 h12 h23 hxy (Or.inl ⟨rfl, rfl⟩) h1 h2 h3 h4
@@ -843,22 +844,22 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
     let k := Function.minimalPeriod (M₁.rot : H'.Dart → H'.Dart) d₀
     have hkpos : 0 < k := Function.minimalPeriod_pos_of_mem_periodicPts
       (M₁.rot.injective.mem_periodicPts d₀)
-    let d : Fin k → H'.Dart := fun i ↦ (M₁.rot^[i.1]) d₀
+    let d : Fin k → H'.Dart := fun i ↦ (M₁.rot^[i.val]) d₀
     let v : Fin k → {v : W // v ≠ y} := fun i ↦ (d i).snd
     have hd_fst : ∀ i, (d i).fst = z := fun i ↦ by
-      have hsc : M₁.rot.SameCycle d₀ (d i) := ⟨(i.1 : ℤ), rfl⟩
+      have hsc : M₁.rot.SameCycle d₀ (d i) := ⟨(i.val : ℤ), rfl⟩
       exact (M₁.sameCycle_rot_iff.mp hsc).symm.trans hd₀
     have hk2 : 2 ≤ k := by
       have hcard_le : (H'.neighborFinset z).card ≤ k := by
         let f : {w // w ∈ H'.neighborFinset z} → Fin k := fun w ↦ by
-          let dw : H'.Dart := ⟨(z, w.1), (mem_neighborFinset H' z w.1).mp w.2⟩
+          let dw : H'.Dart := ⟨(z, w.val), (mem_neighborFinset H' z w.val).mp w.property⟩
           have hsc : M₁.rot.SameCycle d₀ dw := M₁.sameCycle_rot hd₀
           exact ⟨permCycleDist M₁.rot d₀ dw hsc, permCycleDist_lt_minimalPeriod M₁.rot hsc⟩
         have hfinj : Function.Injective f := by
           intro w₁ w₂ heq
-          have hv : (f w₁).1 = (f w₂).1 := congrArg Fin.val heq
-          let d1 : H'.Dart := ⟨(z, w₁.1), (mem_neighborFinset H' z w₁.1).mp w₁.2⟩
-          let d2 : H'.Dart := ⟨(z, w₂.1), (mem_neighborFinset H' z w₂.1).mp w₂.2⟩
+          have hv : (f w₁).val = (f w₂).val := congrArg Fin.val heq
+          let d1 : H'.Dart := ⟨(z, w₁.val), (mem_neighborFinset H' z w₁.val).mp w₁.property⟩
+          let d2 : H'.Dart := ⟨(z, w₂.val), (mem_neighborFinset H' z w₂.val).mp w₂.property⟩
           have h1 :=
             iterate_permCycleDist M₁.rot (M₁.sameCycle_rot (d₁ := d₀) (d₂ := d1) hd₀)
           have h2 :=
@@ -875,10 +876,10 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
       have h1 := permCycleDist_iterate_eq M₁.rot d₀ ⟨0, hkpos⟩ i
       have h2 := permCycleDist_iterate_eq M₁.rot d₀ ⟨0, hkpos⟩ j
       have hdi : permCycleDist M₁.rot d₀ (d i)
-          (M₁.sameCycle_rot (hd₀.trans (hd_fst i).symm)) = i.1 := by
+          (M₁.sameCycle_rot (hd₀.trans (hd_fst i).symm)) = i.val := by
         simpa only [d, k, cyclicDist_zero_left hkpos, Function.iterate_zero_apply] using h1
       have hdj : permCycleDist M₁.rot d₀ (d j)
-          (M₁.sameCycle_rot (hd₀.trans (hd_fst j).symm)) = j.1 := by
+          (M₁.sameCycle_rot (hd₀.trans (hd_fst j).symm)) = j.val := by
         simpa only [d, k, cyclicDist_zero_left hkpos, Function.iterate_zero_apply] using h2
       apply Fin.ext
       rw [← hdi, ← hdj]; congr 1
@@ -892,7 +893,7 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
     -- Step 4: Rim-cycle minor obstructions + Cyclic Arc Split
     obtain ⟨hno3, hno4⟩ :=
       rim_no_three_common_and_no_alternating hplanH hxy rfl h3' hM₁ d₀ hd₀
-    have hcov : ∀ i : Fin k, H.Adj x (v i).1 ∨ H.Adj y (v i).1 := by
+    have hcov : ∀ i : Fin k, H.Adj x (v i).val ∨ H.Adj y (v i).val := by
       intro i
       have hadj : H'.Adj z (v i) := (hd_fst i) ▸ (d i).adj
       rcases hadj.2 with h | ⟨_, h⟩ | ⟨hv_x, _⟩
@@ -900,7 +901,7 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
       · exact Or.inr h
       · exact (hadj.1 (Subtype.ext hv_x).symm).elim
     cases nonempty_fintype W
-    have hexA : ∃ i : Fin k, H.Adj x (v i).1 := by
+    have hexA : ∃ i : Fin k, H.Adj x (v i).val := by
       have hdx := h3H.three_le_degree_of_three x
       have hgt : 1 < (H.neighborFinset x).card := by rw [card_neighborFinset_eq_degree]; omega
       obtain ⟨w, hw, hwy⟩ := Finset.exists_mem_ne hgt y
@@ -908,7 +909,7 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
       obtain ⟨i, hi⟩ := hv_surj ⟨w, hwy⟩
         ⟨fun h ↦ hxw.ne (congrArg Subtype.val h), Or.inl hxw⟩
       exact ⟨i, by rw [hi]; exact hxw⟩
-    have hexB : ∃ i : Fin k, H.Adj y (v i).1 := by
+    have hexB : ∃ i : Fin k, H.Adj y (v i).val := by
       have hdy := h3H.three_le_degree_of_three y
       have hgt : 1 < (H.neighborFinset y).card := by rw [card_neighborFinset_eq_degree]; omega
       obtain ⟨w, hw, hwx⟩ := Finset.exists_mem_ne hgt x
@@ -917,7 +918,7 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
         ⟨fun h ↦ hwx (congrArg Subtype.val h).symm, Or.inr (Or.inl ⟨rfl, hyw⟩)⟩
       exact ⟨i, by rw [hi]; exact hyw⟩
     obtain ⟨a, b, hab, hA_arc, hB_arc, hAB_end⟩ :=
-      exists_cyclic_arc_split hk2 (fun i ↦ H.Adj x (v i).1) (fun i ↦ H.Adj y (v i).1)
+      exists_cyclic_arc_split hk2 (fun i ↦ H.Adj x (v i).val) (fun i ↦ H.Adj y (v i).val)
         hcov hexA hexB hno3 hno4
     -- Step 5: Expand z along u_x = d a, u_y = d b
     let u_x := d a
@@ -947,12 +948,12 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
       · by_cases hpx : p = x
         · subst p
           obtain ⟨i, hi⟩ := hv_surj ⟨q, hq⟩ hadj
-          have hi' : (v i).1 = q := congrArg Subtype.val hi
+          have hi' : (v i).val = q := congrArg Subtype.val hi
           exact hi' ▸ hA_arc i ((hmem_Sx i).mp (hi.symm ▸ h1 rfl))
         · by_cases hqx : q = x
           · subst q
             obtain ⟨i, hi⟩ := hv_surj ⟨p, hp⟩ hadj.symm
-            have hi' : (v i).1 = p := congrArg Subtype.val hi
+            have hi' : (v i).val = p := congrArg Subtype.val hi
             exact (hi' ▸ hA_arc i ((hmem_Sx i).mp (hi.symm ▸ h2 rfl))).symm
           · rcases hadj.2 with h | ⟨h, _⟩ | ⟨h, _⟩
             · exact h
@@ -961,16 +962,16 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
       · obtain ⟨i, hi⟩ := hv_surj ⟨q, hq⟩ hadj
         have hnot' : ¬ (cyclicDist k a i < cyclicDist k a b) := fun h ↦
           hnot (hi ▸ (hmem_Sx i).mpr h)
-        have hi' : (v i).1 = q := congrArg Subtype.val hi
+        have hi' : (v i).val = q := congrArg Subtype.val hi
         exact hi' ▸ hB_arc i (le_of_not_gt hnot')
       · obtain ⟨i, hi⟩ := hv_surj ⟨p, hp⟩ hadj
         have hnot' : ¬ (cyclicDist k a i < cyclicDist k a b) := fun h ↦
           hnot (hi ▸ (hmem_Sx i).mpr h)
-        have hi' : (v i).1 = p := congrArg Subtype.val hi
+        have hi' : (v i).val = p := congrArg Subtype.val hi
         exact (hi' ▸ hB_arc i (le_of_not_gt hnot')).symm
     have hH_diff : ∀ p q : W, H.Adj p q → ¬ G₀.Adj p q →
-        (p = x ∧ q = (v b).1) ∨ (p = (v b).1 ∧ q = x) ∨
-        (p = y ∧ q = (v a).1) ∨ (p = (v a).1 ∧ q = y) := by
+        (p = x ∧ q = (v b).val) ∨ (p = (v b).val ∧ q = x) ∨
+        (p = y ∧ q = (v a).val) ∨ (p = (v a).val ∧ q = y) := by
       intro p q hpq hnot
       by_cases hpx : p = x
       · subst p
@@ -982,9 +983,9 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
           have hni : v i ∉ S_x := fun hmem ↦
             hnot (Or.inr (Or.inr (Or.inl ⟨hxy.ne, hqy, hadj',
               fun _ ↦ hi ▸ hmem, fun hqx ↦ (hpq.ne hqx.symm).elim⟩)))
-          have hBi : H.Adj y (v i).1 :=
+          have hBi : H.Adj y (v i).val :=
             hB_arc i (le_of_not_gt (fun h ↦ hni ((hmem_Sx i).mpr h)))
-          have hAi : H.Adj x (v i).1 := by rw [hi]; exact hpq
+          have hAi : H.Adj x (v i).val := by rw [hi]; exact hpq
           rcases hAB_end i ⟨hAi, hBi⟩ with hia | hib
           · rw [hia] at hni
             exact (hni ((hmem_Sx a).mpr (by
@@ -1002,9 +1003,9 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
             have hni : v i ∉ S_x := fun hmem ↦
               hnot (Or.inr (Or.inr (Or.inl ⟨hpy, hxy.ne, hadj'.symm,
                 fun hpx' ↦ (hpx hpx').elim, fun _ ↦ hi ▸ hmem⟩)))
-            have hBi : H.Adj y (v i).1 :=
+            have hBi : H.Adj y (v i).val :=
               hB_arc i (le_of_not_gt (fun h ↦ hni ((hmem_Sx i).mpr h)))
-            have hAi : H.Adj x (v i).1 := by rw [hi]; exact hpq.symm
+            have hAi : H.Adj x (v i).val := by rw [hi]; exact hpq.symm
             rcases hAB_end i ⟨hAi, hBi⟩ with hia | hib
             · rw [hia] at hni
               exact (hni ((hmem_Sx a).mpr (by
@@ -1021,8 +1022,8 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
             have hmem : v i ∈ S_x := by
               by_contra hni
               exact hnot (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hqy, hadj', hi ▸ hni⟩))))
-            have hAi : H.Adj x (v i).1 := hA_arc i ((hmem_Sx i).mp hmem)
-            have hBi : H.Adj y (v i).1 := by rw [hi]; exact hpq
+            have hAi : H.Adj x (v i).val := hA_arc i ((hmem_Sx i).mp hmem)
+            have hBi : H.Adj y (v i).val := by rw [hi]; exact hpq
             rcases hAB_end i ⟨hAi, hBi⟩ with hia | hib
             · rw [hia] at hi
               exact Or.inr (Or.inr (Or.inl ⟨rfl, (congrArg Subtype.val hi).symm⟩))
@@ -1037,8 +1038,8 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
               have hmem : v i ∈ S_x := by
                 by_contra hni
                 exact hnot (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hpy, hadj', hi ▸ hni⟩))))
-              have hAi : H.Adj x (v i).1 := hA_arc i ((hmem_Sx i).mp hmem)
-              have hBi : H.Adj y (v i).1 := by rw [hi]; exact hpq.symm
+              have hAi : H.Adj x (v i).val := hA_arc i ((hmem_Sx i).mp hmem)
+              have hBi : H.Adj y (v i).val := by rw [hi]; exact hpq.symm
               rcases hAB_end i ⟨hAi, hBi⟩ with hia | hib
               · rw [hia] at hi
                 exact Or.inr (Or.inr (Or.inr ⟨(congrArg Subtype.val hi).symm, rfl⟩))
@@ -1062,61 +1063,62 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
       rw [cyclicDist_self]
       by_contra h0; exact hab ((cyclicDist_eq_zero_iff a b).mp (by omega)).symm)
     have hvb_not : v b ∉ S_x := fun h ↦ lt_irrefl _ ((hmem_Sx b).mp h)
-    have hvb_ne_x : x ≠ (v b).1 := fun h ↦
+    have hvb_ne_x : x ≠ (v b).val := fun h ↦
       H'.ne_of_adj u_y.adj (huy.trans (Subtype.ext h.symm).symm)
-    have hva_ne_y : y ≠ (v a).1 := (v a).2.symm
-    have hvb_nadj : ¬ G₀.Adj x (v b).1 := by
+    have hva_ne_y : y ≠ (v a).val := (v a).property.symm
+    have hvb_nadj : ¬ G₀.Adj x (v b).val := by
       rintro (⟨_, h⟩ | ⟨h, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨h, _⟩ | ⟨h, _⟩)
-      · exact (v b).2 h
+      · exact (v b).property h
       · exact hxy.ne h
       · exact hvb_not (h1 rfl)
       · exact hxy.ne h
-      · exact (v b).2 h
-    have hva_nadj : ¬ G₀.Adj y (v a).1 := by
+      · exact (v b).property h
+    have hva_nadj : ¬ G₀.Adj y (v a).val := by
       rintro (⟨h, _⟩ | ⟨_, h⟩ | ⟨h, _⟩ | ⟨_, _, _, hnot⟩ | ⟨h, _⟩)
       · exact hxy.ne h.symm
       · exact H'.ne_of_adj u_x.adj (hux.trans (Subtype.ext h.symm))
       · exact h rfl
       · exact hnot hva_mem
-      · exact (v a).2 h
-    have hι_uy_snd : (ι u_y).snd = (v b).1 :=
+      · exact (v a).property h
+    have hι_uy_snd : (ι u_y).snd = (v b).val :=
       congrArg Prod.snd (expandDartIncl_toProd_of_fst hxy.ne S_x huy hvb_not)
-    have hι_ux_snd : (ι u_x).snd = (v a).1 :=
+    have hι_ux_snd : (ι u_x).snd = (v a).val :=
       congrArg Prod.snd (expandDartIncl_toProd_of_other hxy.ne S_x
         (fun hc ↦ hc.2 hva_mem)
         (fun hc ↦ H'.ne_of_adj u_x.adj (hux.trans hc.1.symm)))
     let w_b : G₀.Dart := M₂.facePerm (ι u_y)
     let w_a : G₀.Dart := M₂.facePerm (ι u_x)
-    have hwb_fst : w_b.fst = (v b).1 := (M₂.fst_facePerm (ι u_y)).trans hι_uy_snd
-    have hwa_fst : w_a.fst = (v a).1 := (M₂.fst_facePerm (ι u_x)).trans hι_ux_snd
+    have hwb_fst : w_b.fst = (v b).val := (M₂.fst_facePerm (ι u_y)).trans hι_uy_snd
+    have hwa_fst : w_a.fst = (v a).val := (M₂.fst_facePerm (ι u_x)).trans hι_ux_snd
     have hsc_xb : M₂.facePerm.SameCycle d_xy w_b :=
       Equiv.Perm.SameCycle.trans ⟨1, by simpa using hf_dxy⟩ ⟨1, rfl⟩
     have hsc_ya : M₂.facePerm.SameCycle d_yx w_a :=
       Equiv.Perm.SameCycle.trans ⟨1, by simpa using hf_dyx⟩ ⟨1, rfl⟩
     have hconn0 : G₀.Connected := by
       have hxy_r : G₀.Reachable x y := Adj.reachable (Or.inl ⟨rfl, rfl⟩)
-      have hstep : ∀ p q : {v : W // v ≠ y}, H'.Adj p q → G₀.Reachable p.1 q.1 := by
+      have hstep : ∀ p q : {v : W // v ≠ y}, H'.Adj p q → G₀.Reachable p.val q.val := by
         intro p q hpq
-        by_cases hp : p.1 = x
+        by_cases hp : p.val = x
         · by_cases hq_mem : q ∈ S_x
-          · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨p.2, q.2, hpq, fun _ ↦ hq_mem,
+          · exact Adj.reachable (Or.inr (Or.inr
+              (Or.inl ⟨p.property, q.property, hpq, fun _ ↦ hq_mem,
               fun hqx ↦ (H'.ne_of_adj hpq (Subtype.ext (hp.trans hqx.symm))).elim⟩)))
           · have hpz : p = z := Subtype.ext hp
             rw [hp]
             exact hxy_r.trans (Adj.reachable (Or.inr (Or.inr (Or.inr (Or.inl
-              ⟨rfl, q.2, by change H'.Adj z q; exact hpz ▸ hpq, hq_mem⟩)))))
-        · by_cases hq : q.1 = x
+              ⟨rfl, q.property, by change H'.Adj z q; exact hpz ▸ hpq, hq_mem⟩)))))
+        · by_cases hq : q.val = x
           · by_cases hp_mem : p ∈ S_x
-            · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨p.2, q.2, hpq,
+            · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨p.property, q.property, hpq,
                 fun hpx ↦ (hp hpx).elim, fun _ ↦ hp_mem⟩)))
             · have hqz : q = z := Subtype.ext hq
               rw [hq]
               exact (Adj.reachable (Or.inr (Or.inr (Or.inr (Or.inr
-                ⟨rfl, p.2, by change H'.Adj z p; exact (hqz ▸ hpq).symm, hp_mem⟩))))).trans
+                ⟨rfl, p.property, by change H'.Adj z p; exact (hqz ▸ hpq).symm, hp_mem⟩))))).trans
                 hxy_r.symm
-          · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨p.2, q.2, hpq,
+          · exact Adj.reachable (Or.inr (Or.inr (Or.inl ⟨p.property, q.property, hpq,
               fun hpx ↦ (hp hpx).elim, fun hqx ↦ (hq hqx).elim⟩)))
-      have hreach_sub : ∀ p q : {v : W // v ≠ y}, G₀.Reachable p.1 q.1 := fun p q ↦ by
+      have hreach_sub : ∀ p q : {v : W // v ≠ y}, G₀.Reachable p.val q.val := fun p q ↦ by
         obtain ⟨walk⟩ := hconn' p q
         induction walk with
         | nil => exact Reachable.refl _
@@ -1128,26 +1130,26 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
       · subst q; exact (hreach_sub ⟨p, hp⟩ z).trans hxy_r
       · exact hreach_sub ⟨p, hp⟩ ⟨q, hq⟩
     -- Step 7: Add 0, 1, or 2 edges across distinct faces to recover H exactly!
-    by_cases hE1 : H.Adj x (v b).1 <;> by_cases hE2 : H.Adj y (v a).1
+    by_cases hE1 : H.Adj x (v b).val <;> by_cases hE2 : H.Adj y (v a).val
     · -- Both edges exist: add s(x, (v b).1) then s(y, (v a).1)
-      let G₁ := paAddEdge G₀ x (v b).1
+      let G₁ := paAddEdge G₀ x (v b).val
       let M₃ := addFaceEdgeMap M₂ hvb_ne_x hvb_nadj d_xy w_b rfl hwb_fst
       have hM₃ : M₃.IsSpherical :=
         hM₂.addFaceEdge hconn0 hvb_ne_x hvb_nadj d_xy w_b rfl hwb_fst hsc_xb
       have hconn1 : G₁.Connected := Connected.mono (fun _ _ h ↦ Or.inl h) hconn0
-      have hva_nadj1 : ¬ G₁.Adj y (v a).1 := by
+      have hva_nadj1 : ¬ G₁.Adj y (v a).val := by
         rw [paAddEdge_adj_iff hvb_ne_x]
         rintro (h | ⟨h, _⟩ | ⟨h, _⟩)
         · exact hva_nadj h
         · exact hxy.ne h.symm
-        · exact (v b).2 h.symm
-      have hsc_ya1 : M₃.facePerm.SameCycle (addEdgeDartIncl x (v b).1 d_yx)
-          (addEdgeDartIncl x (v b).1 w_a) :=
+        · exact (v b).property h.symm
+      have hsc_ya1 : M₃.facePerm.SameCycle (addEdgeDartIncl x (v b).val d_yx)
+          (addEdgeDartIncl x (v b).val w_a) :=
         addFaceEdgeMap_sameCycle_of_not_sameCycle M₂ hvb_ne_x hvb_nadj d_xy w_b rfl hwb_fst
           hsc_xb (fun h ↦ hnot_sc_d h.symm) hsc_ya
-      let G₂ := paAddEdge G₁ y (v a).1
+      let G₂ := paAddEdge G₁ y (v a).val
       let M₄ := addFaceEdgeMap M₃ hva_ne_y hva_nadj1
-        (addEdgeDartIncl x (v b).1 d_yx) (addEdgeDartIncl x (v b).1 w_a) rfl hwa_fst
+        (addEdgeDartIncl x (v b).val d_yx) (addEdgeDartIncl x (v b).val w_a) rfl hwa_fst
       have hM₄ : M₄.IsSpherical :=
         hM₃.addFaceEdge hconn1 hva_ne_y hva_nadj1 _ _ rfl hwa_fst hsc_ya1
       have hG₂_eq : G₂ = H := by
@@ -1171,7 +1173,7 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
       have hres : ∃ M : RotationMap G₂, M.IsSpherical := ⟨M₄, hM₄⟩
       rwa [hG₂_eq] at hres
     · -- Only edge s(x, (v b).1) exists
-      let G₁ := paAddEdge G₀ x (v b).1
+      let G₁ := paAddEdge G₀ x (v b).val
       let M₃ := addFaceEdgeMap M₂ hvb_ne_x hvb_nadj d_xy w_b rfl hwb_fst
       have hM₃ : M₃.IsSpherical :=
         hM₂.addFaceEdge hconn0 hvb_ne_x hvb_nadj d_xy w_b rfl hwb_fst hsc_xb
@@ -1194,7 +1196,7 @@ theorem exists_spherical_rotationMap_of_threeConnected_isWagnerPlanar {V : Type 
       have hres : ∃ M : RotationMap G₁, M.IsSpherical := ⟨M₃, hM₃⟩
       rwa [hG₁_eq] at hres
     · -- Only edge s(y, (v a).1) exists
-      let G₁ := paAddEdge G₀ y (v a).1
+      let G₁ := paAddEdge G₀ y (v a).val
       let M₃ := addFaceEdgeMap M₂ hva_ne_y hva_nadj d_yx w_a rfl hwa_fst
       have hM₃ : M₃.IsSpherical :=
         hM₂.addFaceEdge hconn0 hva_ne_y hva_nadj d_yx w_a rfl hwa_fst hsc_ya

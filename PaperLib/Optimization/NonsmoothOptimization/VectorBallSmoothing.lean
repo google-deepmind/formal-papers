@@ -8,8 +8,11 @@ public import PaperLib.Optimization.NonsmoothOptimization.RandomizedSmoothing
 
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Continuous and Vector-Valued Randomized Ball Smoothing
@@ -36,12 +39,17 @@ sharpness, Hilbert-space variance identities, and mini-batch spherical sampling.
   `fderiv_vecBallSmooth_eq_integral_fderiv`.
 * **Sharpness, variance & mini-batches**: `lipschitzWith_mul_inner`,
   `integral_norm_twoPointEstimator_sq_linear`, `one_le_of_forall_twoPointEstimator_sq_le`,
-  `integral_norm_sub_mean_sq_eq`, `integral_norm_sub_mean_sq_le`, `uniformSphereBatchMeasure`,
+  `integral_norm_sub_mean_sq_le`, `uniformSphereBatchMeasure`,
   `integral_empiricalAvg_uniformSphereBatchMeasure`,
   `integral_norm_empiricalAvg_sub_mean_sq_uniformSphereBatchMeasure`,
   `integral_norm_empiricalAvg_sq_uniformSphereBatchMeasure`.
 * **Witnesses**: `vecBallSmooth_abs_nonneg_witness`, `vecBallSmooth_closedBall_witness`,
   `exists_vecBallSmooth_not_mem_unitSphere_witness`.
+
+## References
+
+* Wenjie Li, Mohamad Assaad, *Distributed Zeroth-Order Stochastic Optimization in Time-varying
+  Networks*, arXiv:2105.12597 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +72,7 @@ private lemma continuous_ball_shift (ε : ℝ) (x : E) : Continuous (fun u : E �
 
 private lemma continuous_sphere_shift (ε : ℝ) (x : E) :
     Continuous (fun u : sphere (0 : E) 1 ↦ x + ε • (u : E)) :=
-  continuous_const.add (continuous_const.smul continuous_subtype_val)
+  continuous_const.add (continuous_const.smul continuous_subtypeVal)
 
 private lemma norm_smulRight_innerSL_sphere_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (u : sphere (0 : E) 1) (y : F) :
@@ -88,7 +96,7 @@ private lemma continuous_smulRight_innerSL [FiniteDimensional ℝ E] {α F : Typ
     [TopologicalSpace α] [NormedAddCommGroup F] [NormedSpace ℝ F] {a : α → E} {b : α → F}
     (ha : Continuous a) (hb : Continuous b) :
     Continuous (fun t ↦ ContinuousLinearMap.smulRight (innerSL ℝ (a t)) (b t)) :=
-  ((ContinuousLinearMap.smulRightL ℝ E F).continuous.comp
+  ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F).continuous.comp
     ((InnerProductSpace.toDual ℝ E).continuous.comp ha)).clm_apply hb
 end Geom
 
@@ -246,15 +254,15 @@ variable [FiniteDimensional ℝ E]
 /-- Continuity of `u ↦ onePointJacobianEst g ε x u` on the unit sphere. -/
 theorem continuous_onePointJacobianEst {g : E → F} (hg : Continuous g) (ε : ℝ) (x : E) :
     Continuous (fun u : sphere (0 : E) 1 ↦ onePointJacobianEst g ε x (u : E)) :=
-  (continuous_smulRight_innerSL continuous_subtype_val
+  (continuous_smulRight_innerSL continuous_subtypeVal
     (hg.comp (continuous_sphere_shift ε x))).const_smul ((finrank ℝ E : ℝ) / ε)
 
 /-- Continuity of `u ↦ twoPointJacobianEst g ε x u` on the unit sphere. -/
 theorem continuous_twoPointJacobianEst {g : E → F} (hg : Continuous g) (ε : ℝ) (x : E) :
     Continuous (fun u : sphere (0 : E) 1 ↦ twoPointJacobianEst g ε x (u : E)) :=
-  (continuous_smulRight_innerSL continuous_subtype_val
+  (continuous_smulRight_innerSL continuous_subtypeVal
     ((hg.comp (continuous_sphere_shift ε x)).sub
-      (hg.comp (continuous_const.sub (continuous_subtype_val.const_smul ε))))).const_smul
+      (hg.comp (continuous_const.sub (continuous_subtypeVal.const_smul ε))))).const_smul
     ((finrank ℝ E : ℝ) / (2 * ε))
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
@@ -316,9 +324,9 @@ theorem integral_twoPointJacobianEst_eq_vecSphereSmoothJac {g : E → F} (hg : C
   let hM : sphere (0 : E) 1 → E →L[ℝ] F := fun u ↦
     ContinuousLinearMap.smulRight (innerSL ℝ (u : E)) (g (x - ε • (u : E)))
   have hp : Continuous hP :=
-    continuous_smulRight_innerSL continuous_subtype_val (hg.comp (continuous_sphere_shift ε x))
-  have hm : Continuous hM := continuous_smulRight_innerSL continuous_subtype_val
-    (hg.comp (continuous_const.sub (continuous_subtype_val.const_smul ε)))
+    continuous_smulRight_innerSL continuous_subtypeVal (hg.comp (continuous_sphere_shift ε x))
+  have hm : Continuous hM := continuous_smulRight_innerSL continuous_subtypeVal
+    (hg.comp (continuous_const.sub (continuous_subtypeVal.const_smul ε)))
   let negE : E ≃ₗᵢ[ℝ] E := LinearIsometryEquiv.neg ℝ
   have hmem : ∀ z ∈ sphere (0 : E) 1, negE z ∈ sphere (0 : E) 1 := fun z hz ↦ by simpa using hz
   have hmap := integral_map (μ := uniformSphereMeasure E)
@@ -349,7 +357,7 @@ private lemma dual_comp_vecSphereSmoothJac [CompleteSpace F] (l : F →L[ℝ] �
       (uniformSphereMeasure E) :=
     (ContinuousLinearMap.apply ℝ F v).integrable_comp (integrable_onePointJacobianEst hg ε x)
   have hcont : Continuous (fun u : sphere (0 : E) 1 ↦ l (g (x + ε • (u : E))) • (u : E)) :=
-    ((l.continuous.comp hg).comp (continuous_sphere_shift ε x)).smul continuous_subtype_val
+    ((l.continuous.comp hg).comp (continuous_sphere_shift ε x)).smul continuous_subtypeVal
   rw [vecSphereSmoothJac_apply hg ε x v, ← l.integral_comp_comm hint, real_inner_smul_left,
     real_inner_comm, ← integral_inner (integrable_sphere_of_continuous hcont), ← integral_const_mul]
   exact integral_congr_ae (Eventually.of_forall fun u ↦ by
@@ -366,7 +374,7 @@ theorem integral_onePointEstimator_eq_integral_twoPointEstimator
   have h2cont : Continuous (fun u : sphere (0 : E) 1 ↦ twoPointEstimator g ε x (u : E)) := by
     simp only [twoPointEstimator_def]
     exact (((hg.comp (continuous_sphere_shift ε x)).sub (hg.comp (continuous_const.sub
-      (continuous_subtype_val.const_smul ε)))).smul continuous_subtype_val).const_smul
+      (continuous_subtypeVal.const_smul ε)))).smul continuous_subtypeVal).const_smul
       ((finrank ℝ E : ℝ) / (2 * ε))
   have h1 := dual_comp_vecSphereSmoothJac (ContinuousLinearMap.id ℝ ℝ) hg ε x v
   simp only [ContinuousLinearMap.id_apply] at h1
@@ -393,7 +401,8 @@ theorem continuous_vecSphereSmoothJac {g : E → F} (hg : Continuous g) (ε : �
   refine Eventually.of_forall fun u ↦ ?_
   rw [onePointJacobianEst_def, norm_smul, Real.norm_eq_abs]
   exact mul_le_mul_of_nonneg_left ((norm_smulRight_innerSL_sphere_le u _).trans
-    ((hC _ (add_smul_mem_closedBall hz (sphere_subset_closedBall u.2))).trans (le_max_left C 0)))
+    ((hC _ (add_smul_mem_closedBall hz (sphere_subset_closedBall u.property))).trans
+        (le_max_left C 0)))
     (abs_nonneg _)
 
 private lemma hasFDerivAt_vecBallSmooth_of_contDiff_lipschitz [CompleteSpace F]
@@ -504,7 +513,7 @@ theorem hasFDerivAt_vecBallSmooth [CompleteSpace F] {g : E → F} (hg : Continuo
     integral_congr_ae (Eventually.of_forall fun u ↦ by
       have hmem : x + ε • (u : E) ∈ closedBall x (ε + 1) := by
         simpa [abs_of_pos hε] using add_smul_mem_closedBall (x := x) (z := x) (ε := ε)
-          (mem_ball_self one_pos) (sphere_subset_closedBall u.2)
+          (mem_ball_self one_pos) (sphere_subset_closedBall u.property)
       simp only [onePointJacobianEst_def, hagree _ hmem])]
   exact hderiv_cut.congr_of_eventuallyEq hloc
 
@@ -828,9 +837,9 @@ end SharpnessAndVariance
 
 section HilbertVariance
 variable {Ω H : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-private lemma integral_norm_add_const_sq {X : Ω → H} (hX : MemLp X 2 μ) (c : H) :
+private lemma integral_norm_add_const_sq [CompleteSpace H] {X : Ω → H} (hX : MemLp X 2 μ) (c : H) :
     ∫ a : Ω, ‖X a + c‖ ^ 2 ∂μ =
       (∫ a : Ω, ‖X a‖ ^ 2 ∂μ) + 2 * ⟪∫ a : Ω, X a ∂μ, c⟫ + ‖c‖ ^ 2 := by
   have hX_int : Integrable X μ := hX.integrable one_le_two
@@ -846,17 +855,10 @@ private lemma integral_norm_add_const_sq {X : Ω → H} (hX : MemLp X 2 μ) (c :
     integral_add hsum_int (integrable_const _), integral_add hX.norm.integrable_sq hcross_int,
     hcross, integral_const, probReal_univ, one_smul]
 
-/-- **Hilbert-space variance identity**: `𝔼 ‖X - 𝔼 X‖ ^ 2 = 𝔼 ‖X‖ ^ 2 - ‖𝔼 X‖ ^ 2`. -/
-theorem integral_norm_sub_mean_sq_eq {X : Ω → H} (hX : MemLp X 2 μ) :
-    ∫ a : Ω, ‖X a - ∫ b : Ω, X b ∂μ‖ ^ 2 ∂μ = (∫ a : Ω, ‖X a‖ ^ 2 ∂μ) - ‖∫ a : Ω, X a ∂μ‖ ^ 2 := by
-  simp_rw [sub_eq_add_neg]
-  rw [integral_norm_add_const_sq hX (-∫ b : Ω, X b ∂μ), inner_neg_right,
-    real_inner_self_eq_norm_sq, norm_neg]; ring
-
 /-- Hilbert-space variance is bounded above by the second moment. -/
 theorem integral_norm_sub_mean_sq_le {X : Ω → H} (hX : MemLp X 2 μ) :
     ∫ a : Ω, ‖X a - ∫ b : Ω, X b ∂μ‖ ^ 2 ∂μ ≤ ∫ a : Ω, ‖X a‖ ^ 2 ∂μ := by
-  rw [integral_norm_sub_mean_sq_eq hX]; linarith [sq_nonneg ‖∫ a : Ω, X a ∂μ‖]
+  rw [hX.integral_norm_sub_integral_sq]; linarith [sq_nonneg ‖∫ a : Ω, X a ∂μ‖]
 end HilbertVariance
 
 section MiniBatchSphere
@@ -982,7 +984,7 @@ theorem integral_norm_empiricalAvg_sq_uniformSphereBatchMeasure [Nontrivial E]
       (uniformSphereBatchMeasure E Q) :=
     (memLp_finsetSum Finset.univ fun q _ ↦ hξ.comp_measurePreserving
       (measurePreserving_eval (fun _ : Fin Q ↦ uniformSphereMeasure E) q)).const_smul (Q : ℝ)⁻¹
-  have hvar := integral_norm_sub_mean_sq_eq havg_lp
+  have hvar := havg_lp.integral_norm_sub_integral_sq
   rw [integral_empiricalAvg_uniformSphereBatchMeasure E hQ (hξ.integrable one_le_two)] at hvar
   linarith [integral_norm_empiricalAvg_sub_mean_sq_uniformSphereBatchMeasure E hQ hξ]
 end MiniBatchSphere

@@ -293,11 +293,12 @@ theorem finrank_range_N [Nonempty V] : Module.finrank K (LinearMap.range T.N.mul
   obtain ⟨c, d, hcd, he⟩ := T.exists_ends e
   exact (T.sum_ends e hcd he _).trans (zmod_add_self _)
 
-omit [Fintype V] in
-theorem rank_M_add_one [Nonempty F] : T.M.rank + 1 = Fintype.card F := by
+omit [Fintype V] [Fintype E] in
+theorem rank_M_add_one [Finite E] [Nonempty F] : T.M.rank + 1 = Fintype.card F := by
   have h1 := LinearMap.finrank_range_add_finrank_ker T.Mᵀ.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card] at h1
-  rw [← Matrix.rank_transpose, ← h1, Matrix.rank]
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin,
+    Matrix.rank_transpose] at h1
+  rw [← h1]
   congr 1
   refine (finrank_span_one ?_ fun w hw a b => T.ker_M_const hw a b).symm
   rw [LinearMap.mem_ker]
@@ -310,9 +311,8 @@ omit [Fintype V] in
 theorem finrank_ker_M [Nonempty F] : Module.finrank K (LinearMap.ker T.M.mulVecLin) +
     Fintype.card F = Fintype.card E + 1 := by
   have h1 := LinearMap.finrank_range_add_finrank_ker T.M.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card] at h1
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin] at h1
   have h2 := T.rank_M_add_one
-  rw [Matrix.rank] at h2
   omega
 
 /-- Faces related by an edge of `C`. -/
@@ -335,17 +335,18 @@ omit [Fintype V] [Fintype E] in
   rcases hp' with rfl | rfl <;> rcases hq' with rfl | rfl <;> simp [h2]
 
 omit [Fintype V] [Fintype E] in
-theorem card_le_rank_add (C : Set E) [Fintype C] [Finite (Quot (T.rel C))] :
+theorem card_le_rank_add (C : Set E) [Finite C] [Finite (Quot (T.rel C))] :
     Fintype.card F ≤ (T.Msub C).rank + Nat.card (Quot (T.rel C)) := by
   classical
   have : Fintype (Quot (T.rel C)) := Fintype.ofFinite _
   have h1 := LinearMap.finrank_range_add_finrank_ker (T.Msub C)ᵀ.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card] at h1
-  have hker : ∀ f : LinearMap.ker (T.Msub C)ᵀ.mulVecLin, ∀ a b, T.rel C a b → f.1 a = f.1 b :=
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin,
+    Matrix.rank_transpose] at h1
+  have hker : ∀ f : LinearMap.ker (T.Msub C)ᵀ.mulVecLin, ∀ a b, T.rel C a b → f.val a = f.val b :=
       fun f a b h =>
-    T.rel_eq (LinearMap.mem_ker.mp f.2) h
+    T.rel_eq (LinearMap.mem_ker.mp f.property) h
   let L : LinearMap.ker (T.Msub C)ᵀ.mulVecLin →ₗ[K] (Quot (T.rel C) → K) :=
-    { toFun := fun f => Quot.lift f.1 (hker f)
+    { toFun := fun f => Quot.lift f.val (hker f)
       map_add' := fun f g => by
         funext q
         induction q using Quot.ind
@@ -361,7 +362,7 @@ theorem card_le_rank_add (C : Set E) [Fintype C] [Finite (Quot (T.rel C))] :
     exact congrFun hfg (Quot.mk _ a)
   have h2 := LinearMap.finrank_le_finrank_of_injective hL
   rw [Module.finrank_fintype_fun_eq_card] at h2
-  rw [← Matrix.rank_transpose, Matrix.rank, Nat.card_eq_fintype_card]
+  rw [Nat.card_eq_fintype_card]
   omega
 
 /-- **Euler's inequality for a subgraph.** -/
@@ -396,15 +397,15 @@ theorem card_le_rank_add (C : Set E) [Fintype C] [Finite (Quot (T.rel C))] :
       rw [T.M_mul_N, Matrix.zero_mulVec]
       rfl
     rw [← Matrix.mulVec_mulVec] at h1
-    have h2 : (T.Msub C).mulVecLin (L₀ z) Φ = ∑ e : C, T.M Φ e.1 * T.N.mulVec (ext z) e.1 := rfl
+    have h2 : (T.Msub C).mulVecLin (L₀ z) Φ = ∑ e : C, T.M Φ e.val * T.N.mulVec (ext z) e.val := rfl
     have h6 : (T.M.mulVec (T.N.mulVec (ext z))) Φ = ∑ e, T.M Φ e * T.N.mulVec (ext z) e := rfl
     rw [h6] at h1
     change _ = (0 : K)
     have h7 := Finset.sum_subtype (Finset.univ.filter (· ∈ C)) (p := (· ∈ C))
         (F := inferInstanceAs (Fintype C)) (by simp)
       (fun e => T.M Φ e * T.N.mulVec (ext z) e)
-    have h8 : (∑ e : C, T.M Φ e.1 * T.N.mulVec (ext z) e.1) = ∑ e : {e // e ∈ C},
-        T.M Φ e.1 * T.N.mulVec (ext z) e.1 := rfl
+    have h8 : (∑ e : C, T.M Φ e.val * T.N.mulVec (ext z) e.val) = ∑ e : {e // e ∈ C},
+        T.M Φ e.val * T.N.mulVec (ext z) e.val := rfl
     rw [h2, ← h1, h8, ← h7]
     refine Finset.sum_subset (Finset.filter_subset _ _) fun e _ h3 => ?_
     have h4 : e ∈ Y := by
@@ -422,17 +423,16 @@ theorem card_le_rank_add (C : Set E) [Fintype C] [Finite (Quot (T.rel C))] :
       · exact congrFun h1 ⟨e, he⟩
     obtain ⟨v₀, hv₀⟩ := hne
     funext v
-    have h3 := T.ker_N_const h2 v.1 v₀
+    have h3 := T.ker_N_const h2 v.val v₀
     rw [hext z v₀ hv₀] at h3
-    have h4 : ext z v.1 = z v := by simp [ext, v.2]
+    have h4 : ext z v.val = z v := by simp [ext, v.property]
     rw [← h4, h3]
     rfl
   have h3 := LinearMap.finrank_le_finrank_of_injective hL
   rw [Module.finrank_fintype_fun_eq_card] at h3
   have h4 := LinearMap.finrank_range_add_finrank_ker (T.Msub C).mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card] at h4
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin] at h4
   have h5 := T.card_le_rank_add C
-  rw [Matrix.rank] at h5
   have hc1 : Fintype.card S + VY.ncard = Fintype.card V := by
     rw [← Nat.card_eq_fintype_card, ← Nat.card_coe_set_eq, add_comm]
     have := ncard_add_ncard_compl VY
@@ -675,7 +675,7 @@ theorem three_le_touch [Finite V] [Finite E] [Finite F] (hS : T.Subdiv Y Int D)
         · exact hS.end_zero i j u hu huj e hj hue
   have hJe : J = ∅ := by
     by_contra hc
-    obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.mpr hc
+    obtain ⟨i, hi⟩ := ne_empty_iff_nonempty.mp hc
     obtain ⟨u, v, huv, hE⟩ := ncard_eq_two.mp (hS.two i)
     obtain ⟨j, hj, hji, hju⟩ := hother i hi u (hE ▸ Or.inl rfl)
     obtain ⟨j', hj', hji', hjv⟩ := hother i hi v (hE ▸ Or.inr rfl)

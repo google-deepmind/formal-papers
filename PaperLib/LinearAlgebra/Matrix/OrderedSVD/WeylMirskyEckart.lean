@@ -44,6 +44,11 @@ ordered singular values of rectangular matrices `A : Matrix (Fin m) (Fin n) 𝕜
   `Matrix.OrderedSVD.eckart_young_frobenius`, and
   `Matrix.OrderedSVD.eckart_young_frobenius_norm`: full Eckart–Young–Mirsky best rank-`r`
   approximation theorems in both the spectral and Frobenius norms, attained by `truncSVD A r`.
+
+## References
+
+* Konrad Kułakowski, Ryszard Smarzewski, *Efficient tensor bases for pairwise comparisons*,
+  arXiv:2608.25923 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

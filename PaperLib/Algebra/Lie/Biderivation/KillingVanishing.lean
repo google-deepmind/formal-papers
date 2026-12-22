@@ -84,6 +84,12 @@ algebras:
   `LieBiderivation.IsABDStructure.apply_mem_radical`,
   `LieBiderivation.IsSymm.leftDerivationRadical`,
   `LieBiderivation.IsABDStructure.leftDerivationRadical`.
+
+## References
+
+* Ignacio Bajo, Saïd Benayadi, Hassan Oubba, *Non-existence of symmetric biderivations on
+  finite-dimensional perfect Lie algebras*, arXiv:2503.13059 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -197,8 +203,8 @@ theorem lie_inr_inl_lieHom (x : L) (m : M) :
 /-- The kernel of `projr (lieHom R L M)` is an abelian Lie ideal of the semidirect sum. -/
 instance instIsLieAbelianKerProjr : IsLieAbelian (projr (lieHom R L M)).ker := by
   refine ⟨fun u v ↦ Subtype.ext ?_⟩
-  have hu : u.1.right = 0 := u.2
-  have hv : v.1.right = 0 := v.2
+  have hu : u.val.right = 0 := u.property
+  have hv : v.val.right = 0 := v.property
   change ⁅(u : AbelianLie M ⋊⁅lieHom R L M⁆ L), (v : AbelianLie M ⋊⁅lieHom R L M⁆ L)⁆ = 0
   ext <;> simp [hu, hv]
 
@@ -441,7 +447,7 @@ theorem maxTrivSubmodule_lie_top_eq_bot :
     (mem_maxTrivSubmodule K S M (u : M)).mpr fun a ↦
       congrArg Subtype.val ((mem_maxTrivSubmodule K S _ u).mp hu a)
   exact (LieSubmodule.mem_bot (u : M)).mp
-    ((isCompl_lie_top_maxTrivSubmodule K S M).disjoint.le_bot ⟨u.2, huM⟩)
+    ((isCompl_lie_top_maxTrivSubmodule K S M).disjoint.le_bot ⟨u.property, huM⟩)
 
 /-- Canonical `S`-equivariant projection `M →ₗ⁅K,S⁆ ↥⁅(⊤ : LieIdeal K S), (⊤ : LieSubmodule K S M)⁆`
 along the invariant submodule `maxTrivSubmodule K S M`. -/
@@ -458,7 +464,7 @@ noncomputable def commutatorProj :
     have hsum : (p m : M) + (q m : M) = m := by
       simpa [p, q] using
         LinearMap.congr_fun (Submodule.subtype_comp_projectionOnto_add_eq_id hC) m
-    have hqm : ⁅a, (q m : M)⁆ = 0 := (mem_maxTrivSubmodule K S M (q m : M)).mp (q m).2 a
+    have hqm : ⁅a, (q m : M)⁆ = 0 := (mem_maxTrivSubmodule K S M (q m : M)).mp (q m).property a
     have hbr : ⁅a, m⁆ = ⁅a, (p m : M)⁆ := by
       conv_lhs => rw [← hsum]
       rw [lie_add, hqm, add_zero]
@@ -497,7 +503,7 @@ theorem commutatorProj_apply_eq_zero_of_mem_maxTrivSubmodule {m : M}
 @[simp, grind =]
 theorem commutatorProj_coe_maxTrivSubmodule (v : maxTrivSubmodule K S M) :
     commutatorProj K S M (v : M) = 0 :=
-  commutatorProj_apply_eq_zero_of_mem_maxTrivSubmodule v.2
+  commutatorProj_apply_eq_zero_of_mem_maxTrivSubmodule v.property
 
 @[simp, grind =]
 theorem lie_coe_commutatorProj (a : S) (m : M) :
@@ -776,14 +782,14 @@ private theorem lie_apply_eq_zero_of_lie_apply_comm_slFinTwo_algClosed {K M : Ty
   let hQt := hint.submodule_iSup_eq_top
   let p (i : Fin k) : M →ₗ[K] ↥(N i).toSubmodule := TauCeti.internalProjection hQi hQt i
   have hp_lie (i : Fin k) (X : SpecialLinear.sl (Fin 2) K) (m : M) :
-      p i ⁅X, m⁆ = ⟨⁅X, (p i m : M)⁆, (N i).lie_mem (p i m).2⟩ := by
+      p i ⁅X, m⁆ = ⟨⁅X, (p i m : M)⁆, (N i).lie_mem (p i m).property⟩ := by
     conv_lhs => rw [← TauCeti.sum_coe_internalProjection hQi hQt m]
     simp only [lie_sum, map_sum]
     rw [Finset.sum_eq_single i]
-    · exact TauCeti.internalProjection_apply_of_mem hQi hQt ((N i).lie_mem (p i m).2)
+    · exact TauCeti.internalProjection_apply_of_mem hQi hQt ((N i).lie_mem (p i m).property)
     · intro j _ hji
       exact TauCeti.internalProjection_apply_eq_zero_of_mem_of_ne hQi hQt hji
-        ((N j).lie_mem (p j m).2)
+        ((N j).lie_mem (p j m).property)
     · intro hi; exact absurd (Finset.mem_univ i) hi
   have hp_zero (i : Fin k) : (p i ⁅B, F₀ A⁆ : M) = 0 := by
     let e_i := (hn i).some
@@ -831,9 +837,9 @@ theorem lie_apply_eq_zero_of_lie_apply_comm {K S M : Type*}
       map_lie' := fun {_ _} ↦ by simp }
   have htA : IsSl2Triple (ιS h) (ιS e) (ιS f) := t.map ιS fun h0 ↦ t.h_ne_zero (tmul_inj_S h0)
   let _ : LieRingModule (SpecialLinear.sl (Fin 2) A) (A ⊗[K] M) :=
-    LieRingModule.compLieHom (A ⊗[K] M) (htA.toLieHom A)
+    LieRingModule.compLieHom (A ⊗[K] M) (htA.isSl2TripleOrZero.toLieHom A)
   let _ : LieModule A (SpecialLinear.sl (Fin 2) A) (A ⊗[K] M) :=
-    LieModule.compLieHom (A ⊗[K] M) (htA.toLieHom A)
+    LieModule.compLieHom (A ⊗[K] M) (htA.isSl2TripleOrZero.toLieHom A)
   let bA := TauCeti.slFinTwoBasis A
   let G : SpecialLinear.sl (Fin 2) A →ₗ[A] (A ⊗[K] M) :=
     bA.constr A ![(1 : A) ⊗ₜ[K] μ e, (1 : A) ⊗ₜ[K] μ f, (1 : A) ⊗ₜ[K] μ h]
@@ -850,8 +856,10 @@ theorem lie_apply_eq_zero_of_lie_apply_comm {K S M : Type*}
         (1 : A) ⊗ₜ[K] μ (![e, f, h] k) := by
     rcases hcases3 k with rfl | rfl | rfl <;> rfl
   have hpair (i j : Fin 3) : ⁅bA j, G (bA i)⁆ = ⁅bA i, G (bA j)⁆ := by
-    change ⁅htA.toLieHom A (bA j), G (bA i)⁆ = ⁅htA.toLieHom A (bA i), G (bA j)⁆
-    rw [htA.toLieHom_slFinTwoBasis A j, htA.toLieHom_slFinTwoBasis A i]
+    change ⁅htA.isSl2TripleOrZero.toLieHom A (bA j), G (bA i)⁆ =
+      ⁅htA.isSl2TripleOrZero.toLieHom A (bA i), G (bA j)⁆
+    rw [htA.isSl2TripleOrZero.toLieHom_slFinTwoBasis A j,
+      htA.isSl2TripleOrZero.toLieHom_slFinTwoBasis A i]
     simp only [G, Module.Basis.constr_basis, hvec1, hvec2, LieAlgebra.ExtendScalars.bracket_tmul,
       one_mul]
     exact congrArg (fun m : M ↦ ((1 : A) ⊗ₜ[K] m : A ⊗[K] M))
@@ -881,8 +889,8 @@ theorem lie_apply_eq_zero_of_lie_apply_comm {K S M : Type*}
     exact LinearMap.congr_fun hM Y
   have hzero_efh (i j : Fin 3) : ⁅![e, f, h] j, μ (![e, f, h] i)⁆ = 0 := by
     have hz := lie_apply_eq_zero_of_lie_apply_comm_slFinTwo_algClosed hG_comm (bA i) (bA j)
-    change ⁅htA.toLieHom A (bA j), G (bA i)⁆ = 0 at hz
-    rw [htA.toLieHom_slFinTwoBasis A j] at hz
+    change ⁅htA.isSl2TripleOrZero.toLieHom A (bA j), G (bA i)⁆ = 0 at hz
+    rw [htA.isSl2TripleOrZero.toLieHom_slFinTwoBasis A j] at hz
     simp only [G, Module.Basis.constr_basis, hvec1, hvec2, LieAlgebra.ExtendScalars.bracket_tmul,
       one_mul] at hz
     exact tmul_inj_M hz
@@ -972,12 +980,12 @@ theorem IsSymm.eq_zero_of_isKilling_of_isTriangularizable {K S M : Type*}
       (mem_maxTrivSubmodule K Sα M (μ u)).mpr fun v ↦ by
         change ⁅(v : S), μ u⁆ = 0
         rw [hμ u (v : S)]
-        exact hvanish_triple α hα u (v : S) hu v.2
+        exact hvanish_triple α hα u (v : S) hu v.property
     have hzμu_inv : ⁅z, μ u⁆ ∈ maxTrivSubmodule K Sα M :=
       (mem_maxTrivSubmodule K Sα M ⁅z, μ u⁆).mpr fun v ↦ by
         change ⁅(v : S), ⁅z, μ u⁆⁆ = 0
         have hvz : ⁅(v : S), z⁆ = 0 := by
-          rw [← lie_skew (v : S) z, hz_cent (v : S) v.2, neg_zero]
+          rw [← lie_skew (v : S) z, hz_cent (v : S) v.property, neg_zero]
         have hvμ : ⁅(v : S), μ u⁆ = 0 := (mem_maxTrivSubmodule K Sα M (μ u)).mp hμu_inv v
         rw [leibniz_lie, hvz, zero_lie, hvμ, lie_zero, add_zero]
     have hzμu_comm : ⁅z, μ u⁆ ∈ ⁅(⊤ : LieIdeal K Sα), (⊤ : LieSubmodule K Sα M)⁆ := by

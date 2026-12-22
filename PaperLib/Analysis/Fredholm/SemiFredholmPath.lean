@@ -63,6 +63,12 @@ arguments in Fredholm theory, built on `PaperLib.Analysis.Fredholm.SemiFredholm`
 - `MeasureTheory.isCompactOperator_integral`,
   `MeasureTheory.isCompactOperator_intervalIntegral_of_intervalIntegrable`,
   `MeasureTheory.isCompactOperator_intervalIntegral`
+
+## References
+
+* Martin Bauer, Patrick Heslin, Gerard Misiołek, Stephen C. Preston, *Geometric Analysis of the
+  Generalized Surface Quasi-Geostrophic Equations*, arXiv:2312.04697 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 open Module Submodule Topology Filter MeasureTheory
@@ -96,7 +102,7 @@ theorem isUpperSemiFredholm_of_compact_estimate (T : E →L[𝕜] F) {K : E →L
     T.exists_pos_mul_norm_le_of_compact_estimate hK hbound hMclosed hMcompl.disjoint
   let A : M →L[𝕜] F := T.comp M.subtypeL
   obtain ⟨D, hD⟩ : ∃ D, AntilipschitzWith D A :=
-    antilipschitzWith_iff_exists_mul_le_norm.mpr ⟨c, hcpos, fun m ↦ hc m m.2⟩
+    antilipschitzWith_iff_exists_mul_le_norm.mpr ⟨c, hcpos, fun m ↦ hc m m.property⟩
   have hrange : Set.range A = Set.range T := by
     ext y
     refine ⟨fun ⟨m, hm⟩ ↦ ⟨m, hm⟩, fun ⟨x, hx⟩ ↦ ?_⟩
@@ -107,7 +113,7 @@ theorem isUpperSemiFredholm_of_compact_estimate (T : E →L[𝕜] F) {K : E →L
     ⟨(hD.isUniformInducing A.uniformContinuous).isInducing, hD.injective⟩
   let e : M ≃ₜ Set.range T := hA_emb.toHomeomorph.trans (Homeomorph.setCongr hrange)
   let s : Set.range T → E := fun y ↦ (e.symm y : E)
-  have hs_cont : Continuous s := continuous_subtype_val.comp e.symm.continuous
+  have hs_cont : Continuous s := continuous_subtypeVal.comp e.symm.continuous
   have hs_right : Set.rangeFactorization T ∘ s = id := funext fun y ↦ Subtype.ext <| by
     change T (e.symm y : E) = (y : F)
     exact congrArg Subtype.val (e.apply_symm_apply y)
@@ -205,7 +211,8 @@ theorem IsUpperSemiFredholm.isFredholm_and_index_eq_of_extendedIndex_eq {T T₀ 
     have hbot : T.extendedIndex = ⊥ := (extendedIndex_eq_bot_iff T).mpr ⟨hT.finite_ker, hnot⟩
     rw [hbot] at hval
     exact EReal.bot_ne_coe _ hval
-  have hfred : T.IsFredholm := ⟨hT.1, hT.2, hT.3, hcoker, hT.4⟩
+  have hfred : T.IsFredholm :=
+      ⟨hT.isStrictMap, hT.isClosed_range, hT.finite_ker, hcoker, hT.closedComplemented_ker⟩
   refine ⟨hfred, ?_⟩
   rw [extendedIndex_of_isFredholm hfred] at hval
   exact_mod_cast EReal.coe_injective hval
@@ -222,7 +229,8 @@ theorem IsLowerSemiFredholm.isFredholm_and_index_eq_of_extendedIndex_eq {T T₀ 
     have htop : T.extendedIndex = ⊤ := (extendedIndex_eq_top_iff T).mpr ⟨hnot, hT.finite_coker⟩
     rw [htop] at hval
     exact EReal.top_ne_coe _ hval
-  have hfred : T.IsFredholm := ⟨hT.1, hT.2, hker, hT.3, hT.4⟩
+  have hfred : T.IsFredholm :=
+      ⟨hT.isStrictMap, hT.isClosed_range, hker, hT.finite_coker, hT.closedComplemented_ker⟩
   refine ⟨hfred, ?_⟩
   rw [extendedIndex_of_isFredholm hfred] at hval
   exact_mod_cast EReal.coe_injective hval
@@ -251,7 +259,7 @@ theorem HasClosedFiniteCoker.isFredholm_and_index_eq_of_extendedIndex_eq {T T₀
     exact EReal.top_ne_coe _ hval
   have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
   have hcompl : T.ker.ClosedComplemented := Submodule.ClosedComplemented.of_finiteDimensional T.ker
-  have hfred : T.IsFredholm := ⟨hT.1, hT.2, hker, hT.3, hcompl⟩
+  have hfred : T.IsFredholm := ⟨hT.isStrictMap, hT.isClosed_range, hker, hT.finite_coker, hcompl⟩
   refine ⟨hfred, ?_⟩
   rw [extendedIndex_of_isFredholm hfred] at hval
   exact_mod_cast EReal.coe_injective hval
@@ -289,7 +297,7 @@ theorem ContinuousOn.extendedIndex_eq_of_isUpperSemiFredholm_of_isPreconnected
     (A x).extendedIndex = (A y).extendedIndex := by
   let := Subtype.preconnectedSpace hs
   exact (Continuous.isLocallyConstant_extendedIndex_of_isUpperSemiFredholm hA.domRestrict
-    (fun z ↦ hup z z.2)).apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
+    (fun z ↦ hup z z.property)).apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 
 /-- A continuous family of upper semi-Fredholm operators over a preconnected parameter space has
 constant extended Fredholm index. -/
@@ -387,7 +395,7 @@ theorem ContinuousOn.extendedIndex_eq_of_hasClosedFiniteCoker_of_isPreconnected
     (A x).extendedIndex = (A y).extendedIndex := by
   let := Subtype.preconnectedSpace hs
   exact (Continuous.isLocallyConstant_extendedIndex_of_hasClosedFiniteCoker hA.domRestrict
-    (fun z ↦ hcoker z z.2)).apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
+    (fun z ↦ hcoker z z.property)).apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 
 /-- The endpoints of a continuous path in $\widetilde{\Phi}_-(E, F)$ have the same extended Fredholm
 index. -/
@@ -572,7 +580,7 @@ theorem ContinuousLinearMap.exists_path_isFredholm_and_index_zero_witness :
   let I : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 := ContinuousLinearMap.id ℝ _
   let A : Path I (I + lpRealRankOne) :=
     { toFun := fun t ↦ I + (t : ℝ) • lpRealRankOne
-      continuous_toFun := continuous_const.add (continuous_subtype_val.smul continuous_const)
+      continuous_toFun := continuous_const.add (continuous_subtypeVal.smul continuous_const)
       source' := by simp
       target' := by simp }
   have hup : ∀ t : unitInterval, (A t).IsUpperSemiFredholm := fun t ↦ by

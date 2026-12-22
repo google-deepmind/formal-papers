@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Star
 import PaperLib.Combinatorics.GirthRamseyTheory.CycleGirth
 import PaperLib.Combinatorics.OrderedGraph.Basic
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # First Hyper-Zagreb and Reduced Second Zagreb Indices
@@ -84,6 +85,12 @@ evaluations on path graphs `pathGraph l` and cycle graphs `cycleGraph m`:
   `SimpleGraph.secondZagrebIndex_pathGraph_two`,
   `SimpleGraph.firstHyperZagrebIndex_pathGraph_two`,
   `SimpleGraph.reducedSecondZagrebIndex_pathGraph_two`.
+
+## References
+
+* Rao Tabish, Muhammad Kamran Jamil, Muhammad Waheed, *Further Results on Topological Indices of
+  Two Corona Variants of Graph Products*, arXiv:2111.11006 (2021) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -113,7 +120,7 @@ private lemma degree_sub_one_nonneg_of_adj {V : Type*} [Fintype V] {G : SimpleGr
 
 private lemma sum_fin_add_two {α : Type*} [AddCommMonoid α] (k : ℕ) (f : Fin (k + 2) → α) :
     ∑ i : Fin (k + 2), f i =
-      f ⟨0, by omega⟩ + (∑ j : Fin k, f ⟨j.1 + 1, by omega⟩) + f ⟨k + 1, by omega⟩ := by
+      f ⟨0, by omega⟩ + (∑ j : Fin k, f ⟨j.val + 1, by omega⟩) + f ⟨k + 1, by omega⟩ := by
   rw [Fin.sum_univ_succ, Fin.sum_univ_castSucc, ← add_assoc]
   rfl
 
@@ -385,11 +392,6 @@ end ReducedSecondZagreb
 
 section CycleEvaluations
 
-private lemma isRegularOfDegree_cycleGraph {m : ℕ} (hm : 3 ≤ m) :
-    (cycleGraph m).IsRegularOfDegree 2 := by
-  obtain ⟨k, rfl⟩ : ∃ k, m = k + 3 := ⟨m - 3, by omega⟩
-  exact fun _ ↦ cycleGraph_degree_three_le
-
 /-- For `3 ≤ m`, the first Zagreb index of `cycleGraph m` is `4 * m`. -/
 theorem firstZagrebIndex_cycleGraph {m : ℕ} (hm : 3 ≤ m) :
     (cycleGraph m).firstZagrebIndex = 4 * (m : ℝ) := by
@@ -427,7 +429,7 @@ section PathEvaluations
 /-- For `l ≤ 1`, every vertex of `pathGraph l` has degree `0`. -/
 theorem degree_pathGraph_of_le_one {l : ℕ} (hl : l ≤ 1) (i : Fin l) :
     (pathGraph l).degree i = 0 := by
-  have hi : i.1 < l := i.isLt
+  have hi : i.val < l := i.isLt
   rw [← leftDegree_add_rightDegree, leftDegree_pathGraph, rightDegree_pathGraph]
   split_ifs <;> omega
 
@@ -444,7 +446,7 @@ theorem degree_pathGraph_last {l : ℕ} (hl : 2 ≤ l) :
   split_ifs with h0 hlast <;> dsimp at * <;> omega
 
 /-- Every interior vertex `i` of `pathGraph l` (`0 < i` and `i + 1 < l`) has degree `2`. -/
-theorem degree_pathGraph_of_interior {l : ℕ} {i : Fin l} (h0 : 0 < i.1) (hl : i.1 + 1 < l) :
+theorem degree_pathGraph_of_interior {l : ℕ} {i : Fin l} (h0 : 0 < i.val) (hl : i.val + 1 < l) :
     (pathGraph l).degree i = 2 := by
   rw [← leftDegree_add_rightDegree, leftDegree_pathGraph, rightDegree_pathGraph]
   split_ifs <;> omega
@@ -488,8 +490,8 @@ theorem secondZagrebIndex_pathGraph {l : ℕ} (hl : 3 ≤ l) :
       Sym2.lift ⟨fun u v ↦ ((pathGraph (k + 3)).degree u : ℝ) * ((pathGraph (k + 3)).degree v : ℝ),
         fun _ _ ↦ mul_comm _ _⟩ (pathGraphEdgeEmb (k + 3) i) =
       ∑ i : Fin (k + 2),
-        ((pathGraph (k + 3)).degree ⟨i.1, by omega⟩ : ℝ) *
-          ((pathGraph (k + 3)).degree ⟨i.1 + 1, by omega⟩ : ℝ) := rfl
+        ((pathGraph (k + 3)).degree ⟨i.val, by omega⟩ : ℝ) *
+          ((pathGraph (k + 3)).degree ⟨i.val + 1, by omega⟩ : ℝ) := rfl
   rw [hsimp, sum_fin_add_two, degree_pathGraph_zero hk2,
     degree_pathGraph_of_interior (l := k + 3) (i := ⟨1, by omega⟩)
       (show 0 < 1 by omega) (show 1 + 1 < k + 3 by omega),
@@ -498,9 +500,9 @@ theorem secondZagrebIndex_pathGraph {l : ℕ} (hl : 3 ≤ l) :
     show (⟨k + 1 + 1, by omega⟩ : Fin (k + 3)) = ⟨k + 3 - 1, by omega⟩ from rfl,
     degree_pathGraph_last hk2,
     Finset.sum_congr rfl fun j _ ↦ by
-      rw [degree_pathGraph_of_interior (i := ⟨j.1 + 1, by omega⟩)
+      rw [degree_pathGraph_of_interior (i := ⟨j.val + 1, by omega⟩)
           (by dsimp; omega) (by dsimp; omega),
-        degree_pathGraph_of_interior (i := ⟨j.1 + 1 + 1, by omega⟩)
+        degree_pathGraph_of_interior (i := ⟨j.val + 1 + 1, by omega⟩)
           (by dsimp; omega) (by dsimp; omega)],
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   push_cast

@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Analysis.Approximation.KolmogorovSuperposition.Defs
 
-import Mathlib.Order.Interval.Set.Infinite
+import PaperLib.LinearAlgebra.LinearIndependent.RealInterval
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.ContinuousMap.Compact
@@ -17,8 +17,10 @@ import Mathlib.Topology.UniformSpace.HeineCantor
 This module constructs the shifted rational grid cubes on the `d`-dimensional unit cube
 `Fin d → I` (`I := unitInterval = Set.Icc (0 : ℝ) 1`), proves Kolmogorov's `(d + 1)`-fold
 pigeonhole multiplicity covering theorem, and establishes Kahane's Baire-category existence
-theorem for universal monotone continuous inner coordinate functions separating the grid cubes
-under the coordinate sums `ContinuousMap.kolmogorovInnerSum`.
+theorem for universal factored monotone continuous inner functions `μ p • ψ₀ q` (with `ψ₀ q`
+taking values in `[0, 1]` and positive `ℚ`-linearly independent weights `μ` summing to at most `1`)
+simultaneously separating all shifted grid cubes across all channels `q` under
+`ContinuousMap.kolmogorovInnerSum`.
 
 ## Main declarations
 
@@ -33,12 +35,25 @@ under the coordinate sums `ContinuousMap.kolmogorovInnerSum`.
   and pairwise disjointness of grid cubes for a fixed shift `q`.
 * `ContinuousMap.exists_finset_kolmogorovGridCube_cover`: every point `x : Fin d → I` lies in
   a grid cube for at least `d + 1` shifts `q : Fin (2 * d + 1)`.
+* `ContinuousMap.exists_factored_monotone_separating_kolmogorovInnerSum`: existence of universal
+  monotone `[0, 1]`-valued inner profiles `ψ₀ : Fin (2 * d + 1) → C(I, ℝ)` and positive weights
+  `μ : Fin d → ℝ` (`∑ p, μ p ≤ 1`) whose factored sums `kolmogorovInnerSum (fun q p ↦ μ p • ψ₀ q)`
+  simultaneously separate all `(q, k)`-indexed grid cubes at arbitrarily fine scales `m ≥ m₀ + 1`.
+* `ContinuousMap.exists_factored_separating_box_cover_kolmogorovInnerSum`: factored compact
+  box-cover separation theorem of mesh `< δ` and multiplicity at least `d + 1` with global
+  disjointness across all `(q, i)` channels and tiles.
 * `ContinuousMap.exists_monotone_separating_kolmogorovInnerSum`: existence of universal
   monotone continuous inner functions `φ : Fin (2 * d + 1) → Fin d → C(I, ℝ)` separating grid
   cubes at arbitrarily fine scales `m ≥ m₀ + 1` via the Baire category theorem.
 * `ContinuousMap.exists_separating_box_cover_kolmogorovInnerSum`: existence of universal
   monotone continuous inner functions together with separating compact box covers of mesh `< δ`
   and multiplicity at least `d + 1` for every `δ > 0`.
+
+## References
+
+* Shao-Ting Chiu, Siu Wun Cheung, Ulisses Braga-Neto, Chak Shing Lee, Rui Peng Li,
+  *Free-RBF-KAN: Kolmogorov-Arnold Networks with Adaptive Radial Basis Functions for Efficient
+  Function Learning*, arXiv:2601.07760 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,12 +69,12 @@ namespace ContinuousMap
 /-- Left endpoint of the `k`-th interval in the `q`-th shifted rational grid of mesh parameter
 `m` in dimension `d`. -/
 def kolmogorovGridLeft (d m : ℕ) (q : Fin (2 * d + 1)) (k : Fin (m + 2)) : ℝ :=
-  ((((2 * d + 1) * k.1 + q.1 : ℕ) : ℝ) - (2 * d + 1 : ℝ)) / (((2 * d + 1) * m : ℕ) : ℝ)
+  ((((2 * d + 1) * k.val + q.val : ℕ) : ℝ) - (2 * d + 1 : ℝ)) / (((2 * d + 1) * m : ℕ) : ℝ)
 
 /-- Right endpoint of the `k`-th interval in the `q`-th shifted rational grid of mesh parameter
 `m` in dimension `d`. -/
 def kolmogorovGridRight (d m : ℕ) (q : Fin (2 * d + 1)) (k : Fin (m + 2)) : ℝ :=
-  ((((2 * d + 1) * k.1 + q.1 : ℕ) : ℝ) - 1) / (((2 * d + 1) * m : ℕ) : ℝ)
+  ((((2 * d + 1) * k.val + q.val : ℕ) : ℝ) - 1) / (((2 * d + 1) * m : ℕ) : ℝ)
 
 /-- The `k`-indexed `d`-dimensional closed grid cube in `Fin d → I` for shift
 `q : Fin (2 * d + 1)` and mesh parameter `m`. -/
@@ -70,13 +85,13 @@ def kolmogorovGridCube (d m : ℕ) (q : Fin (2 * d + 1)) (k : Fin d → Fin (m +
 
 theorem kolmogorovGridLeft_def (d m : ℕ) (q : Fin (2 * d + 1)) (k : Fin (m + 2)) :
     kolmogorovGridLeft d m q k =
-      ((((2 * d + 1) * k.1 + q.1 : ℕ) : ℝ) - (2 * d + 1 : ℝ)) /
+      ((((2 * d + 1) * k.val + q.val : ℕ) : ℝ) - (2 * d + 1 : ℝ)) /
         (((2 * d + 1) * m : ℕ) : ℝ) := by
   rfl
 
 theorem kolmogorovGridRight_def (d m : ℕ) (q : Fin (2 * d + 1)) (k : Fin (m + 2)) :
     kolmogorovGridRight d m q k =
-      ((((2 * d + 1) * k.1 + q.1 : ℕ) : ℝ) - 1) / (((2 * d + 1) * m : ℕ) : ℝ) := by
+      ((((2 * d + 1) * k.val + q.val : ℕ) : ℝ) - 1) / (((2 * d + 1) * m : ℕ) : ℝ) := by
   rfl
 
 theorem kolmogorovGridCube_def (d m : ℕ) (q : Fin (2 * d + 1)) (k : Fin d → Fin (m + 2)) :
@@ -121,7 +136,7 @@ private lemma kolmogorovGridLeft_mono {d m : ℕ} (hm : 0 < m) (q : Fin (2 * d +
   intro k₁ k₂ hk
   rw [kolmogorovGridLeft_def, kolmogorovGridLeft_def]
   refine div_le_div_of_nonneg_right ?_ (gridDenom_pos d hm).le
-  have hk' : k₁.1 ≤ k₂.1 := Fin.le_def.mp hk
+  have hk' : k₁.val ≤ k₂.val := Fin.le_def.mp hk
   gcongr
 
 private lemma kolmogorovGridRight_mono {d m : ℕ} (hm : 0 < m) (q : Fin (2 * d + 1)) :
@@ -129,7 +144,7 @@ private lemma kolmogorovGridRight_mono {d m : ℕ} (hm : 0 < m) (q : Fin (2 * d 
   intro k₁ k₂ hk
   rw [kolmogorovGridRight_def, kolmogorovGridRight_def]
   refine div_le_div_of_nonneg_right ?_ (gridDenom_pos d hm).le
-  have hk' : k₁.1 ≤ k₂.1 := Fin.le_def.mp hk
+  have hk' : k₁.val ≤ k₂.val := Fin.le_def.mp hk
   gcongr
 
 /-- Every shifted rational grid cube is compact in `Fin d → I`. -/
@@ -145,7 +160,7 @@ theorem isCompact_kolmogorovGridCube (d m : ℕ) (q : Fin (2 * d + 1))
     simp [mem_kolmogorovGridCube]
   rw [hEq]
   exact isClosed_iInter fun p ↦
-    isClosed_Icc.preimage (continuous_subtype_val.comp (continuous_apply p))
+    isClosed_Icc.preimage (continuous_subtypeVal.comp (continuous_apply p))
 
 /-- Any two points in the same shifted grid cube have distance at most `1 / m`. -/
 theorem kolmogorovGridCube_dist_le {d m : ℕ} (hm : 0 < m) {q : Fin (2 * d + 1)}
@@ -160,8 +175,8 @@ theorem kolmogorovGridCube_dist_le {d m : ℕ} (hm : 0 < m) {q : Fin (2 * d + 1)
   have hsub : kolmogorovGridRight d m q (k p) - kolmogorovGridLeft d m q (k p) ≤ 1 / (m : ℝ) := by
     have hQ_pos : (0 : ℝ) < 2 * (d : ℝ) + 1 := by positivity
     rw [kolmogorovGridRight_def, kolmogorovGridLeft_def, ← sub_div,
-      show ((((2 * d + 1) * (k p).1 + q.1 : ℕ) : ℝ) - 1) -
-          ((((2 * d + 1) * (k p).1 + q.1 : ℕ) : ℝ) - (2 * d + 1 : ℝ)) = 2 * (d : ℝ) by ring,
+      show ((((2 * d + 1) * (k p).val + q.val : ℕ) : ℝ) - 1) -
+          ((((2 * d + 1) * (k p).val + q.val : ℕ) : ℝ) - (2 * d + 1 : ℝ)) = 2 * (d : ℝ) by ring,
       Nat.cast_mul, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
       div_le_div_iff₀ (by positivity) hm_pos]
     nlinarith
@@ -185,7 +200,7 @@ theorem pairwise_disjoint_kolmogorovGridCube {d m : ℕ} (hm : 0 < m) (q : Fin (
   have hlt : ∀ {a b : Fin (m + 2)}, a < b →
       kolmogorovGridRight d m q a < kolmogorovGridLeft d m q b := by
     intro a b hab
-    let i : Fin (m + 1) := ⟨a.1, Nat.lt_of_lt_of_le hab (Nat.le_of_lt_succ b.isLt)⟩
+    let i : Fin (m + 1) := ⟨a.val, Nat.lt_of_lt_of_le hab (Nat.le_of_lt_succ b.isLt)⟩
     have hi_eq : i.castSucc = a := Fin.ext rfl
     have hstep := kolmogorovGridRight_lt_succ_left hm q i
     rw [hi_eq] at hstep
@@ -214,15 +229,15 @@ private lemma exists_grid_interval_of_ne {d m : ℕ} (hm : 0 < m) {t : ℝ}
   have hdiv : n + 1 = Q * j₀ + r₀ := (Nat.div_add_mod (n + 1) Q).symm
   have hr₀_lt : r₀ < Q := Nat.mod_lt _ hQ_pos
   refine ⟨⟨r₀, hr₀_lt⟩, fun q hq ↦ ?_⟩
-  have hne_val : q.1 ≠ r₀ := fun h ↦ hq (Fin.ext h)
+  have hne_val : q.val ≠ r₀ := fun h ↦ hq (Fin.ext h)
   have hdenom_pos : (0 : ℝ) < ((Q * m : ℕ) : ℝ) := gridDenom_pos d hm
-  have hinterval : ∀ k : Fin (m + 2), Q * k.1 + q.1 ≤ n + Q → n + 2 ≤ Q * k.1 + q.1 →
+  have hinterval : ∀ k : Fin (m + 2), Q * k.val + q.val ≤ n + Q → n + 2 ≤ Q * k.val + q.val →
       t ∈ Set.Icc (kolmogorovGridLeft d m q k) (kolmogorovGridRight d m q k) := by
     intro k hkL hkR
     have hQ_eq : ((Q : ℕ) : ℝ) = (2 * d + 1 : ℝ) := by push_cast [Q]; rfl
     have hu_eq : t * (((2 * d + 1) * m : ℕ) : ℝ) = u := by dsimp [u, Q]; ring
-    have hkL_r : ((Q * k.1 + q.1 : ℕ) : ℝ) ≤ (n : ℝ) + (Q : ℝ) := by exact_mod_cast hkL
-    have hkR_r : (n : ℝ) + 2 ≤ ((Q * k.1 + q.1 : ℕ) : ℝ) := by exact_mod_cast hkR
+    have hkL_r : ((Q * k.val + q.val : ℕ) : ℝ) ≤ (n : ℝ) + (Q : ℝ) := by exact_mod_cast hkL
+    have hkR_r : (n : ℝ) + 2 ≤ ((Q * k.val + q.val : ℕ) : ℝ) := by exact_mod_cast hkR
     dsimp only [Q] at hkL_r hkR_r
     rw [hQ_eq] at hkL_r
     exact ⟨by rw [kolmogorovGridLeft_def, div_le_iff₀ hdenom_pos, hu_eq]; linarith,
@@ -231,13 +246,13 @@ private lemma exists_grid_interval_of_ne {d m : ℕ} (hm : 0 < m) {t : ℝ}
   · have hj₀_le : j₀ ≤ m := Nat.lt_succ_iff.mp ((Nat.mul_lt_mul_left hQ_pos).mp
       (by nlinarith [show r₀ ≥ 1 by omega]))
     let k : Fin (m + 2) := ⟨j₀ + 1, by omega⟩
-    have hmul : Q * k.1 = Q * j₀ + Q := by change Q * (j₀ + 1) = Q * j₀ + Q; ring
+    have hmul : Q * k.val = Q * j₀ + Q := by change Q * (j₀ + 1) = Q * j₀ + Q; ring
     exact ⟨k, hinterval k (by omega) (by omega)⟩
   · have hj₀_le : j₀ ≤ m + 1 := Nat.lt_succ_iff.mp ((Nat.mul_lt_mul_left hQ_pos).mp
       (by nlinarith))
     let k : Fin (m + 2) := ⟨j₀, by omega⟩
-    have hmul : Q * k.1 = Q * j₀ := rfl
-    have hq_lt : q.1 < Q := q.isLt
+    have hmul : Q * k.val = Q * j₀ := rfl
+    have hq_lt : q.val < Q := q.isLt
     exact ⟨k, hinterval k (by omega) (by omega)⟩
 
 /-- **Kolmogorov's `(d + 1)`-fold pigeonhole covering theorem**: for any `0 < m` and any point
@@ -248,7 +263,8 @@ theorem exists_finset_kolmogorovGridCube_cover {d m : ℕ} (hm : 0 < m) (x : Fin
       d + 1 ≤ A.card ∧
       ∀ q ∈ A, ∃ k : Fin d → Fin (m + 2), x ∈ kolmogorovGridCube d m q k := by
   classical
-  choose qBad hqBad using fun p : Fin d ↦ exists_grid_interval_of_ne hm (x p).2.1 (x p).2.2
+  choose qBad hqBad using fun p : Fin d ↦
+    exists_grid_interval_of_ne hm (x p).property.1 (x p).property.2
   let bad : Finset (Fin (2 * d + 1)) := Finset.univ.image qBad
   let A : Finset (Fin (2 * d + 1)) := Finset.univ \ bad
   refine ⟨A, ?_, fun q hq ↦ ?_⟩
@@ -262,170 +278,189 @@ theorem exists_finset_kolmogorovGridCube_cover {d m : ℕ} (hm : 0 < m) (x : Fin
 
 /-! ### Section 3: Baire-Category Existence of Separating Inner Functions -/
 
-private def monotoneInnerSet (d : ℕ) : Set (Fin (2 * d + 1) → Fin d → C(I, ℝ)) :=
-  {φ | ∀ q p, Monotone (φ q p)}
+private def monotoneUnitInnerSet (d : ℕ) : Set (Fin (2 * d + 1) → C(I, ℝ)) :=
+  {ψ | ∀ q, Monotone (ψ q) ∧ ∀ t : I, ψ q t ∈ Set.Icc (0 : ℝ) 1}
 
-private lemma isClosed_monotoneInnerSet (d : ℕ) : IsClosed (monotoneInnerSet d) := by
-  have hEq : monotoneInnerSet d =
-      ⋂ (q : Fin (2 * d + 1)) (p : Fin d) (a : I) (b : I) (_ : a ≤ b),
-        {φ : Fin (2 * d + 1) → Fin d → C(I, ℝ) | φ q p a ≤ φ q p b} := by
-    ext φ; simp only [monotoneInnerSet, Set.mem_ofPred_eq, Set.mem_iInter]; rfl
-  rw [hEq]
-  refine isClosed_iInter fun q ↦ isClosed_iInter fun p ↦ isClosed_iInter fun a ↦
-    isClosed_iInter fun b ↦ isClosed_iInter fun _ ↦ ?_
-  have heval : ∀ t : I, Continuous (fun φ : Fin (2 * d + 1) → Fin d → C(I, ℝ) ↦ φ q p t) :=
-    fun t ↦ (continuous_iff_continuousAt.mpr fun _ ↦ Metric.continuousAt_iff.mpr fun ε hε ↦
+private lemma isClosed_monotoneUnitInnerSet (d : ℕ) : IsClosed (monotoneUnitInnerSet d) := by
+  have heval : ∀ (q : Fin (2 * d + 1)) (t : I),
+      Continuous (fun ψ : Fin (2 * d + 1) → C(I, ℝ) ↦ ψ q t) := fun q t ↦
+    (continuous_iff_continuousAt.mpr fun _ ↦ Metric.continuousAt_iff.mpr fun ε hε ↦
       ⟨ε, hε, fun _ hg ↦ (ContinuousMap.dist_apply_le_dist t).trans_lt hg⟩).comp
-      ((continuous_apply p).comp (continuous_apply q))
-  exact isClosed_le (heval a) (heval b)
-
-private def separatingAtScale (d m : ℕ) : Set (monotoneInnerSet d) :=
-  {φ | ∀ q : Fin (2 * d + 1),
-    Pairwise (Disjoint on fun k : Fin d → Fin (m + 2) ↦
-      (kolmogorovInnerSum φ.1 q) '' kolmogorovGridCube d m q k)}
-
-private lemma isOpen_separatingAtScale (d m : ℕ) : IsOpen (separatingAtScale d m) := by
-  have hEq : separatingAtScale d m =
-      ⋂ (q : Fin (2 * d + 1)) (k₁ : Fin d → Fin (m + 2))
-        (k₂ : Fin d → Fin (m + 2)) (_ : k₁ ≠ k₂),
-        {φ : monotoneInnerSet d |
-          Disjoint ((kolmogorovInnerSum φ.1 q) '' kolmogorovGridCube d m q k₁)
-            ((kolmogorovInnerSum φ.1 q) '' kolmogorovGridCube d m q k₂)} := by
-    ext φ; simp [separatingAtScale, Pairwise]
+      (continuous_apply q)
+  have hEq : monotoneUnitInnerSet d =
+      (⋂ (q : Fin (2 * d + 1)) (a : I) (b : I) (_ : a ≤ b),
+        {ψ : Fin (2 * d + 1) → C(I, ℝ) | ψ q a ≤ ψ q b}) ∩
+      (⋂ (q : Fin (2 * d + 1)) (t : I),
+        {ψ : Fin (2 * d + 1) → C(I, ℝ) | (0 : ℝ) ≤ ψ q t ∧ ψ q t ≤ 1}) := by
+    ext ψ
+    simp only [monotoneUnitInnerSet, Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq,
+      Set.mem_Icc]
+    constructor
+    · intro h
+      exact ⟨fun q a b hab ↦ (h q).1 hab, fun q t ↦ (h q).2 t⟩
+    · rintro ⟨h1, h2⟩ q
+      exact ⟨fun a b hab ↦ h1 q a b hab, fun t ↦ h2 q t⟩
   rw [hEq]
-  refine isOpen_iInter_of_finite fun q ↦ isOpen_iInter_of_finite fun k₁ ↦
-    isOpen_iInter_of_finite fun k₂ ↦ isOpen_iInter_of_finite fun _ ↦ ?_
+  refine IsClosed.inter
+    (isClosed_iInter fun q ↦ isClosed_iInter fun a ↦ isClosed_iInter fun b ↦
+      isClosed_iInter fun _ ↦ isClosed_le (heval q a) (heval q b))
+    (isClosed_iInter fun q ↦ isClosed_iInter fun t ↦
+      (isClosed_le continuous_const (heval q t)).inter (isClosed_le (heval q t) continuous_const))
+
+private def factoredInner {d : ℕ} (μ : Fin d → ℝ) (ψ : Fin (2 * d + 1) → C(I, ℝ)) :
+    Fin (2 * d + 1) → Fin d → C(I, ℝ) :=
+  fun q p ↦ (μ p) • ψ q
+
+private def factoredSeparatingAtScale (d m : ℕ) (μ : Fin d → ℝ) :
+    Set (monotoneUnitInnerSet d) :=
+  {ψ | Pairwise (Disjoint on fun r : Fin (2 * d + 1) × (Fin d → Fin (m + 2)) ↦
+    (kolmogorovInnerSum (factoredInner μ ψ.val) r.1) '' kolmogorovGridCube d m r.1 r.2)}
+
+private lemma isOpen_factoredSeparatingAtScale (d m : ℕ) {μ : Fin d → ℝ}
+    (hμ_pos : ∀ p, 0 < μ p) (hμ_sum : ∑ p, μ p ≤ 1) :
+    IsOpen (factoredSeparatingAtScale d m μ) := by
+  have hEq : factoredSeparatingAtScale d m μ =
+      ⋂ (r₁ : Fin (2 * d + 1) × (Fin d → Fin (m + 2)))
+        (r₂ : Fin (2 * d + 1) × (Fin d → Fin (m + 2))) (_ : r₁ ≠ r₂),
+        {ψ : monotoneUnitInnerSet d |
+          Disjoint
+            ((kolmogorovInnerSum (factoredInner μ ψ.val) r₁.1) ''
+              kolmogorovGridCube d m r₁.1 r₁.2)
+            ((kolmogorovInnerSum (factoredInner μ ψ.val) r₂.1) ''
+              kolmogorovGridCube d m r₂.1 r₂.2)} := by
+    ext ψ; simp [factoredSeparatingAtScale, Pairwise]
+  rw [hEq]
+  refine isOpen_iInter_of_finite fun r₁ ↦ isOpen_iInter_of_finite fun r₂ ↦
+    isOpen_iInter_of_finite fun _ ↦ ?_
   rw [Metric.isOpen_iff]
-  intro φ hφ
+  intro ψ hψ
   by_cases hne :
-      (kolmogorovGridCube d m q k₁).Nonempty ∧ (kolmogorovGridCube d m q k₂).Nonempty
+      (kolmogorovGridCube d m r₁.1 r₁.2).Nonempty ∧ (kolmogorovGridCube d m r₂.1 r₂.2).Nonempty
   · rcases hne with ⟨hne₁, hne₂⟩
     let f : (Fin d → I) × (Fin d → I) → ℝ := fun z ↦
-      |kolmogorovInnerSum φ.1 q z.1 - kolmogorovInnerSum φ.1 q z.2|
+      |kolmogorovInnerSum (factoredInner μ ψ.val) r₁.1 z.1 -
+        kolmogorovInnerSum (factoredInner μ ψ.val) r₂.1 z.2|
     have hf_cont : Continuous f :=
-      (((kolmogorovInnerSum φ.1 q).continuous.comp continuous_fst).sub
-        ((kolmogorovInnerSum φ.1 q).continuous.comp continuous_snd)).abs
+      (((kolmogorovInnerSum (factoredInner μ ψ.val) r₁.1).continuous.comp continuous_fst).sub
+        ((kolmogorovInnerSum (factoredInner μ ψ.val) r₂.1).continuous.comp continuous_snd)).abs
     obtain ⟨z₀, hz₀_mem, hz₀_min⟩ :=
-      ((isCompact_kolmogorovGridCube d m q k₁).prod
-        (isCompact_kolmogorovGridCube d m q k₂)).exists_isMinOn
+      ((isCompact_kolmogorovGridCube d m r₁.1 r₁.2).prod
+        (isCompact_kolmogorovGridCube d m r₂.1 r₂.2)).exists_isMinOn
         (hne₁.prod hne₂) hf_cont.continuousOn
     let δ : ℝ := f z₀
     have hδ_pos : 0 < δ := abs_pos.mpr <| sub_ne_zero.mpr fun heq ↦
-      Set.disjoint_left.mp hφ ⟨z₀.1, hz₀_mem.1, rfl⟩ ⟨z₀.2, hz₀_mem.2, heq.symm⟩
-    let r : ℝ := δ / (2 * ((d : ℝ) + 1))
-    refine ⟨r, div_pos hδ_pos (by positivity), fun ψ hψ ↦ ?_⟩
-    rw [Metric.mem_ball] at hψ
-    have hsum_err : ∀ x : Fin d → I,
-        |kolmogorovInnerSum ψ.1 q x - kolmogorovInnerSum φ.1 q x| ≤ (d : ℝ) * r := by
-      intro x
-      simp only [kolmogorovInnerSum_apply, ← Finset.sum_sub_distrib]
+      Set.disjoint_left.mp hψ ⟨z₀.1, hz₀_mem.1, rfl⟩ ⟨z₀.2, hz₀_mem.2, heq.symm⟩
+    let rad : ℝ := δ / 3
+    refine ⟨rad, div_pos hδ_pos (by positivity), fun ψ' hψ' ↦ ?_⟩
+    rw [Metric.mem_ball] at hψ'
+    have hsum_err : ∀ (q : Fin (2 * d + 1)) (x : Fin d → I),
+        |kolmogorovInnerSum (factoredInner μ ψ'.val) q x -
+          kolmogorovInnerSum (factoredInner μ ψ.val) q x| ≤ rad := by
+      intro q x
+      simp only [kolmogorovInnerSum_apply, factoredInner, smul_apply, smul_eq_mul,
+        ← Finset.sum_sub_distrib, ← mul_sub]
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-      calc ∑ p : Fin d, |ψ.1 q p (x p) - φ.1 q p (x p)|
-          ≤ ∑ _p : Fin d, r := Finset.sum_le_sum fun p _ ↦ by
-            have h1 : dist (ψ.1 q p (x p)) (φ.1 q p (x p)) ≤ dist (ψ.1 q p) (φ.1 q p) :=
+      calc ∑ p : Fin d, |μ p * (ψ'.val q (x p) - ψ.val q (x p))|
+          ≤ ∑ p : Fin d, μ p * rad := Finset.sum_le_sum fun p _ ↦ by
+            rw [abs_mul, abs_of_pos (hμ_pos p)]
+            refine mul_le_mul_of_nonneg_left ?_ (hμ_pos p).le
+            have h1 : dist (ψ'.val q (x p)) (ψ.val q (x p)) ≤ dist (ψ'.val q) (ψ.val q) :=
               ContinuousMap.dist_apply_le_dist (x p)
-            have h2 := (dist_le_pi_dist (ψ.1 q) (φ.1 q) p).trans (dist_le_pi_dist ψ.1 φ.1 q)
             rw [Real.dist_eq] at h1
-            exact (h1.trans h2).trans hψ.le
-        _ = (d : ℝ) * r := by simp
+            exact (h1.trans (dist_le_pi_dist ψ'.val ψ.val q)).trans hψ'.le
+        _ = (∑ p : Fin d, μ p) * rad := (Finset.sum_mul ..).symm
+        _ ≤ 1 * rad := mul_le_mul_of_nonneg_right hμ_sum (by dsimp [rad]; positivity)
+        _ = rad := one_mul rad
     rw [Set.mem_ofPred_eq, Set.disjoint_left]
     rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hy_eq⟩
     have hmin : δ ≤ f (x, y) := hz₀_min ⟨hx, hy⟩
-    have h2dr : 2 * (d : ℝ) * r < δ := by
-      dsimp [r]; rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-      nlinarith [Nat.cast_nonneg (α := ℝ) d, hδ_pos]
-    have htri : f (x, y) ≤ |kolmogorovInnerSum ψ.1 q x - kolmogorovInnerSum φ.1 q x| +
-        |kolmogorovInnerSum ψ.1 q y - kolmogorovInnerSum φ.1 q y| := by
+    have htri : f (x, y) ≤
+        |kolmogorovInnerSum (factoredInner μ ψ'.val) r₁.1 x -
+          kolmogorovInnerSum (factoredInner μ ψ.val) r₁.1 x| +
+        |kolmogorovInnerSum (factoredInner μ ψ'.val) r₂.1 y -
+          kolmogorovInnerSum (factoredInner μ ψ.val) r₂.1 y| := by
       dsimp only [f]
-      have heq : kolmogorovInnerSum φ.1 q x - kolmogorovInnerSum φ.1 q y =
-          (kolmogorovInnerSum ψ.1 q y - kolmogorovInnerSum φ.1 q y) -
-            (kolmogorovInnerSum ψ.1 q x - kolmogorovInnerSum φ.1 q x) := by linarith
+      have heq :
+          kolmogorovInnerSum (factoredInner μ ψ.val) r₁.1 x -
+            kolmogorovInnerSum (factoredInner μ ψ.val) r₂.1 y =
+          (kolmogorovInnerSum (factoredInner μ ψ'.val) r₂.1 y -
+            kolmogorovInnerSum (factoredInner μ ψ.val) r₂.1 y) -
+          (kolmogorovInnerSum (factoredInner μ ψ'.val) r₁.1 x -
+            kolmogorovInnerSum (factoredInner μ ψ.val) r₁.1 x) := by linarith
       rw [heq]
-      linarith [abs_sub (kolmogorovInnerSum ψ.1 q y - kolmogorovInnerSum φ.1 q y)
-        (kolmogorovInnerSum ψ.1 q x - kolmogorovInnerSum φ.1 q x)]
-    linarith [hsum_err x, hsum_err y]
-  · refine ⟨1, zero_lt_one, fun ψ _ ↦ ?_⟩
+      linarith [abs_sub
+        (kolmogorovInnerSum (factoredInner μ ψ'.val) r₂.1 y -
+          kolmogorovInnerSum (factoredInner μ ψ.val) r₂.1 y)
+        (kolmogorovInnerSum (factoredInner μ ψ'.val) r₁.1 x -
+          kolmogorovInnerSum (factoredInner μ ψ.val) r₁.1 x)]
+    have h2rad : 2 * rad < δ := by dsimp [rad]; linarith
+    linarith [hsum_err r₁.1 x, hsum_err r₂.1 y]
+  · refine ⟨1, zero_lt_one, fun _ _ ↦ ?_⟩
     rw [not_and_or, Set.not_nonempty_iff_eq_empty, Set.not_nonempty_iff_eq_empty] at hne
     rw [Set.mem_ofPred_eq]
     rcases hne with h1 | h2
     · simp [h1]
     · simp [h2]
 
-private lemma exists_add_injective_of_injective {α : Type*} [Finite α] {K : ℕ}
-    {l u : Fin K → ℝ} (hlu : ∀ k, l k < u k) {S : α → ℝ} (hS : Function.Injective S) :
-    ∃ c : Fin K → ℝ, (∀ k, l k < c k ∧ c k < u k) ∧
-      Function.Injective (fun p : Fin K × α ↦ c p.1 + S p.2) := by
-  have hprefix : ∀ n ≤ K, ∃ f : Fin K → ℝ,
-      (∀ k : Fin K, k.1 < n → l k < f k ∧ f k < u k) ∧
-      ∀ k₁ k₂ : Fin K, k₁.1 < n → k₂.1 < n → k₁ ≠ k₂ →
-        ∀ a₁ a₂ : α, f k₁ + S a₁ ≠ f k₂ + S a₂ := by
-    intro n
-    induction n with
-    | zero => exact fun _ ↦ ⟨fun _ ↦ 0, fun _ hk ↦ absurd hk (Nat.not_lt_zero _),
-        fun _ _ hk₁ ↦ absurd hk₁ (Nat.not_lt_zero _)⟩
-    | succ n ih =>
-      intro hn
-      obtain ⟨f, hf_b, hf_inj⟩ := ih (Nat.le_of_succ_le hn)
-      let kn : Fin K := ⟨n, hn⟩
-      let bad : Set ℝ := Set.range fun p : Fin n × α × α ↦
-        f ⟨p.1.1, lt_trans p.1.2 hn⟩ + S p.2.2 - S p.2.1
-      have hbad_fin : bad.Finite := Set.finite_range _
-      obtain ⟨v, hv_Ioo, hv_not_bad⟩ :=
-        ((Set.Ioo_infinite (hlu kn)).sdiff hbad_fin).nonempty
-      have havoid : ∀ k' : Fin K, k'.1 < n → ∀ a b : α, v + S a ≠ f k' + S b := by
-        intro k' hk' a b heq
-        apply hv_not_bad
-        refine ⟨(⟨k'.1, hk'⟩, a, b), ?_⟩
-        have hfin : (⟨k'.1, lt_trans hk' hn⟩ : Fin K) = k' := Fin.ext rfl
-        dsimp only; rw [hfin]; linarith
-      refine ⟨Function.update f kn v, fun k hk ↦ ?_, fun k₁ k₂ hk₁ hk₂ hne a₁ a₂ ↦ ?_⟩
-      · by_cases heq : k = kn
-        · subst heq; simpa using hv_Ioo
-        · rw [Function.update_of_ne heq]
-          exact hf_b k (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hk) fun h ↦ heq (Fin.ext h))
-      · by_cases h1 : k₁ = kn
-        · have h2 : k₂ ≠ kn := by rintro rfl; exact hne h1
-          have hk₂_lt : k₂.1 < n :=
-            Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hk₂) fun h ↦ h2 (Fin.ext h)
-          rw [h1, Function.update_self, Function.update_of_ne h2]
-          exact havoid k₂ hk₂_lt a₁ a₂
-        · have hk₁_lt : k₁.1 < n :=
-            Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hk₁) fun h ↦ h1 (Fin.ext h)
-          by_cases h2 : k₂ = kn
-          · rw [h2, Function.update_self, Function.update_of_ne h1]
-            exact (havoid k₁ hk₁_lt a₂ a₁).symm
-          · have hk₂_lt : k₂.1 < n :=
-              Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hk₂) fun h ↦ h2 (Fin.ext h)
-            rw [Function.update_of_ne h1, Function.update_of_ne h2]
-            exact hf_inj k₁ k₂ hk₁_lt hk₂_lt hne a₁ a₂
-  obtain ⟨c, hc_b, hc_inj⟩ := hprefix K le_rfl
-  refine ⟨c, fun k ↦ hc_b k k.isLt, fun p₁ p₂ hp ↦ ?_⟩
-  rcases eq_or_ne p₁.1 p₂.1 with h1 | h1
-  · dsimp only at hp; rw [h1] at hp
-    exact Prod.ext h1 (hS (add_left_cancel hp))
-  · exact False.elim (hc_inj p₁.1 p₂.1 p₁.1.isLt p₂.1.isLt h1 p₁.2 p₂.2 hp)
+private lemma exists_rat_btwn_notMem_finset (S : Finset ℚ) {a b : ℝ} (hab : a < b) :
+    ∃ r : ℚ, a < (r : ℝ) ∧ (r : ℝ) < b ∧ r ∉ S := by
+  classical
+  let S' : Finset ℚ := S.filter fun r ↦ a < (r : ℝ)
+  by_cases hS : S'.Nonempty
+  · let m₀ : ℝ := min b (S'.inf' hS fun r ↦ (r : ℝ))
+    have hm₀_gt : a < m₀ :=
+      lt_min hab ((Finset.lt_inf'_iff _).mpr fun r hr ↦ (Finset.mem_filter.mp hr).2)
+    obtain ⟨r, har, hrm⟩ := exists_rat_btwn hm₀_gt
+    refine ⟨r, har, hrm.trans_le (min_le_left _ _), fun hrS ↦ ?_⟩
+    have hle : m₀ ≤ (r : ℝ) := (min_le_right _ _).trans
+      (Finset.inf'_le (fun s : ℚ ↦ (s : ℝ)) (Finset.mem_filter.mpr ⟨hrS, har⟩))
+    linarith
+  · obtain ⟨r, har, hrb⟩ := exists_rat_btwn hab
+    refine ⟨r, har, hrb, fun hrS ↦ ?_⟩
+    exact (Finset.filter_eq_empty_iff.mp (Finset.not_nonempty_iff_eq_empty.mp hS) hrS) har
 
-private lemma exists_pi_sum_injective (d K : ℕ)
-    (l u : Fin d → Fin K → ℝ) (hlu : ∀ p k, l p k < u p k) :
-    ∃ c : Fin d → Fin K → ℝ,
-      (∀ p k, l p k < c p k ∧ c p k < u p k) ∧
-      Function.Injective (fun idx : Fin d → Fin K ↦ ∑ p : Fin d, c p (idx p)) := by
-  induction d with
-  | zero =>
-    exact ⟨fun p ↦ Fin.elim0 p, fun p ↦ Fin.elim0 p, fun _ _ _ ↦ funext fun p ↦ Fin.elim0 p⟩
-  | succ d ih =>
-    obtain ⟨cTail, hcTail_b, hcTail_inj⟩ :=
-      ih (fun p ↦ l p.succ) (fun p ↦ u p.succ) (fun p k ↦ hlu p.succ k)
-    obtain ⟨cHead, hcHead_b, hcHead_inj⟩ :=
-      exists_add_injective_of_injective (hlu 0) hcTail_inj
-    refine ⟨Fin.cons cHead cTail, fun p k ↦ Fin.cases (hcHead_b k) (fun p' ↦ hcTail_b p' k) p,
-      fun idx₁ idx₂ hsum ↦ ?_⟩
-    have hsum' : cHead (idx₁ 0) + ∑ p : Fin d, cTail p (idx₁ p.succ) =
-        cHead (idx₂ 0) + ∑ p : Fin d, cTail p (idx₂ p.succ) := by
-      simpa [Fin.sum_univ_succ] using hsum
-    have hp := @hcHead_inj (idx₁ 0, fun p ↦ idx₁ p.succ) (idx₂ 0, fun p ↦ idx₂ p.succ) hsum'
-    funext p
-    exact Fin.cases (congrArg Prod.fst hp) (fun p' ↦ congrFun (congrArg Prod.snd hp) p') p
+private lemma exists_injective_rat_btwn {α : Type*} [Finite α] (l u : α → ℝ)
+    (hlu : ∀ a, l a < u a) :
+    ∃ v : α → ℚ, (∀ a, l a < (v a : ℝ) ∧ (v a : ℝ) < u a) ∧ Function.Injective v := by
+  classical
+  let : Fintype α := Fintype.ofFinite α
+  let N : ℕ := Fintype.card α
+  let e : α ≃ Fin N := Fintype.equivFin α
+  have hbuild : ∀ k (hk : k ≤ N), ∃ f : Fin k → ℚ,
+      (∀ i : Fin k, let a := e.symm ⟨i.val, lt_of_lt_of_le i.isLt hk⟩
+        l a < (f i : ℝ) ∧ (f i : ℝ) < u a) ∧
+      Function.Injective f := by
+    intro k hk
+    induction k with
+    | zero => exact ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
+    | succ k ih =>
+      obtain ⟨f, hf_b, hf_inj⟩ := ih (Nat.le_of_succ_le hk)
+      let S : Finset ℚ := Finset.univ.image f
+      let ak := e.symm ⟨k, hk⟩
+      obtain ⟨r, hr1, hr2, hrS⟩ := exists_rat_btwn_notMem_finset S (hlu ak)
+      refine ⟨Fin.snoc f r, ?_, ?_⟩
+      · intro i
+        induction i using Fin.lastCases with
+        | last => simpa [ak] using ⟨hr1, hr2⟩
+        | cast i' => simpa using hf_b i'
+      · intro i₁ i₂ hi
+        induction i₁ using Fin.lastCases with
+        | last =>
+          induction i₂ using Fin.lastCases with
+          | last => rfl
+          | cast i₂' =>
+            simp only [Fin.snoc_last, Fin.snoc_castSucc] at hi
+            exact False.elim (hrS (Finset.mem_image.mpr ⟨i₂', Finset.mem_univ i₂', hi.symm⟩))
+        | cast i₁' =>
+          induction i₂ using Fin.lastCases with
+          | last =>
+            simp only [Fin.snoc_last, Fin.snoc_castSucc] at hi
+            exact False.elim (hrS (Finset.mem_image.mpr ⟨i₁', Finset.mem_univ i₁', hi⟩))
+          | cast i₂' =>
+            simp only [Fin.snoc_castSucc] at hi
+            exact congrArg Fin.castSucc (hf_inj hi)
+  obtain ⟨f, hf_b, hf_inj⟩ := hbuild N le_rfl
+  exact ⟨fun a ↦ f (e a), fun a ↦ by simpa using hf_b (e a), fun a₁ a₂ h ↦ e.injective (hf_inj h)⟩
 
 private def unitRamp (a b t : ℝ) : ℝ := max 0 (min 1 ((t - a) / (b - a)))
 
@@ -444,10 +479,10 @@ private lemma unitRamp_eq_one {a b t : ℝ} (hab : a < b) (ht : b ≤ t) : unitR
 private lemma kolmogorovGridLeft_mem_Icc {d m : ℕ} (hm : 0 < m) (q : Fin (2 * d + 1))
     (k : Fin (m + 2)) : kolmogorovGridLeft d m q k ∈ Set.Icc (-1 : ℝ) 3 := by
   have hden := gridDenom_pos d hm
-  have hq_nn : (0 : ℝ) ≤ (q.1 : ℝ) := Nat.cast_nonneg _
-  have hq_le : (q.1 : ℝ) ≤ 2 * (d : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp q.isLt
-  have hk_nn : (0 : ℝ) ≤ (k.1 : ℝ) := Nat.cast_nonneg _
-  have hk_le : (k.1 : ℝ) ≤ (m : ℝ) + 1 := by exact_mod_cast Nat.lt_succ_iff.mp k.isLt
+  have hq_nn : (0 : ℝ) ≤ (q.val : ℝ) := Nat.cast_nonneg _
+  have hq_le : (q.val : ℝ) ≤ 2 * (d : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp q.isLt
+  have hk_nn : (0 : ℝ) ≤ (k.val : ℝ) := Nat.cast_nonneg _
+  have hk_le : (k.val : ℝ) ≤ (m : ℝ) + 1 := by exact_mod_cast Nat.lt_succ_iff.mp k.isLt
   have hm1 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
   have hQ : (0 : ℝ) ≤ 2 * (d : ℝ) + 1 := by positivity
   rw [Set.mem_Icc, kolmogorovGridLeft_def, le_div_iff₀ hden, div_le_iff₀ hden]
@@ -458,14 +493,14 @@ private lemma kolmogorovGridLeft_zero_le_zero {d m : ℕ} (hm : 0 < m) (q : Fin 
     kolmogorovGridLeft d m q 0 ≤ 0 := by
   rw [kolmogorovGridLeft_def]
   refine div_nonpos_of_nonpos_of_nonneg ?_ (gridDenom_pos d hm).le
-  have hq : (q.1 : ℝ) ≤ 2 * (d : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp q.isLt
+  have hq : (q.val : ℝ) ≤ 2 * (d : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp q.isLt
   simp only [Fin.val_zero, mul_zero, zero_add]
   linarith
 
 private lemma kolmogorovGridLeft_last_ge_one {d m : ℕ} (hm : 0 < m) (q : Fin (2 * d + 1)) :
     1 ≤ kolmogorovGridLeft d m q (Fin.last (m + 1)) := by
   rw [kolmogorovGridLeft_def, one_le_div (gridDenom_pos d hm)]
-  have hq : (0 : ℝ) ≤ (q.1 : ℝ) := Nat.cast_nonneg _
+  have hq : (0 : ℝ) ≤ (q.val : ℝ) := Nat.cast_nonneg _
   simp only [Fin.val_last, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
   linarith
 
@@ -484,7 +519,7 @@ private lemma exists_mem_Icc_step {m : ℕ} (a : Fin (m + 2) → ℝ) {t : ℝ}
     (ht0 : a 0 ≤ t) (ht1 : t ≤ a (Fin.last (m + 1))) :
     ∃ i : Fin (m + 1), t ∈ Set.Icc (a i.castSucc) (a i.succ) := by
   have haux : ∀ n (hn : n ≤ m), t ≤ a ⟨n + 1, by omega⟩ →
-      ∃ i : Fin (m + 1), i.1 ≤ n ∧ t ∈ Set.Icc (a i.castSucc) (a i.succ) := by
+      ∃ i : Fin (m + 1), i.val ≤ n ∧ t ∈ Set.Icc (a i.castSucc) (a i.succ) := by
     intro n
     induction n with
     | zero =>
@@ -500,58 +535,56 @@ private lemma exists_mem_Icc_step {m : ℕ} (a : Fin (m + 2) → ℝ) {t : ℝ}
   exact ⟨i, hi⟩
 
 private lemma fin_telesc_sum {m : ℕ} (a : Fin (m + 2) → ℝ) (k : Fin (m + 2)) :
-    a 0 + ∑ i : Fin (m + 1), (if i.1 < k.1 then a i.succ - a i.castSucc else 0) = a k := by
+    a 0 + ∑ i : Fin (m + 1), (if i.val < k.val then a i.succ - a i.castSucc else 0) = a k := by
   induction k using Fin.induction with
   | zero => simp
   | succ j ih =>
     have hsplit : ∀ i : Fin (m + 1),
-        (if i.1 < j.succ.1 then a i.succ - a i.castSucc else 0) =
-        (if i.1 < j.castSucc.1 then a i.succ - a i.castSucc else 0) +
+        (if i.val < j.succ.val then a i.succ - a i.castSucc else 0) =
+        (if i.val < j.castSucc.val then a i.succ - a i.castSucc else 0) +
         (if i = j then a i.succ - a i.castSucc else 0) := by
       intro i
-      by_cases hlt : i.1 < j.1
+      by_cases hlt : i.val < j.val
       · have hne : i ≠ j := fun h ↦ by subst h; exact Nat.lt_irrefl _ hlt
         simp [hlt, hne, Nat.lt_succ_of_lt hlt]
       · by_cases heq : i = j
         · subst heq; simp
-        · have hnot : ¬ i.1 < j.1 + 1 := fun h ↦
+        · have hnot : ¬ i.val < j.val + 1 := fun h ↦
             hlt (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp h) fun h' ↦ heq (Fin.ext h'))
           simp [hlt, heq, hnot]
     simp_rw [hsplit]
     simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
     linarith
 
-private lemma dense_iUnion_separatingAtScale (d m₀ : ℕ) :
-    Dense (⋃ (m : ℕ) (_ : m₀ + 1 ≤ m), separatingAtScale d m) := by
+private lemma dense_iUnion_factoredSeparatingAtScale (d m₀ : ℕ) {μ : Fin d → ℝ}
+    (hμ_li : LinearIndependent ℚ μ) :
+    Dense (⋃ (m : ℕ) (_ : m₀ + 1 ≤ m), factoredSeparatingAtScale d m μ) := by
   rw [Metric.dense_iff]
-  intro φ ε hε
-  let ext : Fin (2 * d + 1) → Fin d → ℝ → ℝ :=
-    fun q p t ↦ φ.1 q p (Set.projIcc (0 : ℝ) 1 zero_le_one t)
-  have hext_cont : ∀ q p, Continuous (ext q p) :=
-    fun q p ↦ (φ.1 q p).continuous.comp continuous_projIcc
-  have hext_mono : ∀ q p, Monotone (ext q p) :=
-    fun q p ↦ (φ.2 q p).comp (monotone_projIcc zero_le_one)
-  have huc : ∀ (qp : Fin (2 * d + 1) × Fin d),
+  intro ψ ε hε
+  set ε' : ℝ := min ε 1
+  have hε'_pos : 0 < ε' := lt_min hε zero_lt_one
+  have hε'_le_one : ε' ≤ 1 := min_le_right ε 1
+  let ext : Fin (2 * d + 1) → ℝ → ℝ :=
+    fun q t ↦ ψ.val q (Set.projIcc (0 : ℝ) 1 zero_le_one t)
+  have hext_cont : ∀ q, Continuous (ext q) :=
+    fun q ↦ (ψ.val q).continuous.comp continuous_projIcc
+  have hext_mono : ∀ q, Monotone (ext q) :=
+    fun q ↦ (ψ.property q).1.comp (monotone_projIcc zero_le_one)
+  have hext_mem : ∀ q t, ext q t ∈ Set.Icc (0 : ℝ) 1 :=
+    fun q t ↦ (ψ.property q).2 (Set.projIcc (0 : ℝ) 1 zero_le_one t)
+  have huc : ∀ q : Fin (2 * d + 1),
       ∃ ρ > 0, ∀ s ∈ Set.Icc (-1 : ℝ) 3, ∀ t ∈ Set.Icc (-1 : ℝ) 3,
-        |s - t| < ρ → |ext qp.1 qp.2 s - ext qp.1 qp.2 t| < ε / 2 := by
-    intro qp
+        |s - t| < ρ → |ext q s - ext q t| < ε' / 4 := by
+    intro q
     obtain ⟨ρ, hρ_pos, hρ⟩ := Metric.uniformContinuousOn_iff.mp
-      (isCompact_Icc.uniformContinuousOn_of_continuous (hext_cont qp.1 qp.2).continuousOn)
-      (ε / 2) (half_pos hε)
+      (isCompact_Icc.uniformContinuousOn_of_continuous (hext_cont q).continuousOn)
+      (ε' / 4) (by positivity)
     exact ⟨ρ, hρ_pos, fun s hs t ht hst ↦ by
       simpa [Real.dist_eq] using hρ s hs t ht (by simpa [Real.dist_eq] using hst)⟩
   choose ρ hρ_pos hρ using huc
-  let ρ₀ : ℝ :=
-    if hd : 0 < d then Finset.univ.inf' ⟨(0, ⟨0, hd⟩), Finset.mem_univ _⟩ ρ else 1
-  have hρ₀_pos : 0 < ρ₀ := by
-    by_cases hd : 0 < d
-    · simp only [ρ₀, hd, ↓reduceDIte]
-      exact (Finset.lt_inf'_iff _).mpr fun qp _ ↦ hρ_pos qp
-    · simp [ρ₀, hd]
-  have hρ₀_le : ∀ q p, ρ₀ ≤ ρ (q, p) := fun q p ↦ by
-    have hd : 0 < d := Fin.pos p
-    simp only [ρ₀, hd, ↓reduceDIte]
-    exact Finset.inf'_le ρ (Finset.mem_univ (q, p))
+  let ρ₀ : ℝ := Finset.univ.inf' Finset.univ_nonempty ρ
+  have hρ₀_pos : 0 < ρ₀ := (Finset.lt_inf'_iff Finset.univ_nonempty).mpr fun q _ ↦ hρ_pos q
+  have hρ₀_le : ∀ q, ρ₀ ≤ ρ q := fun q ↦ Finset.inf'_le ρ (Finset.mem_univ q)
   obtain ⟨N, hN⟩ := exists_nat_one_div_lt hρ₀_pos
   let m : ℕ := max (m₀ + 1) (N + 1)
   have hm_ge : m₀ + 1 ≤ m := le_max_left _ _
@@ -559,45 +592,64 @@ private lemma dense_iUnion_separatingAtScale (d m₀ : ℕ) :
   have hm_inv_lt : 1 / (m : ℝ) < ρ₀ :=
     (one_div_le_one_div_of_le (by positivity)
       (by exact_mod_cast le_max_right (m₀ + 1) (N + 1))).trans_lt hN
-  let y : Fin (2 * d + 1) → Fin d → Fin (m + 2) → ℝ :=
-    fun q p k ↦ ext q p (kolmogorovGridLeft d m q k)
-  let l : Fin (2 * d + 1) → Fin d → Fin (m + 2) → ℝ :=
-    fun q p k ↦ y q p k + (k.1 : ℝ) / ((m + 2 : ℕ) : ℝ) * (ε / 2)
-  let u : Fin (2 * d + 1) → Fin d → Fin (m + 2) → ℝ :=
-    fun q p k ↦ y q p k + ((k.1 + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) * (ε / 2)
-  have hlu : ∀ q p k, l q p k < u q p k := fun q p k ↦ by
+  let y : Fin (2 * d + 1) → Fin (m + 2) → ℝ :=
+    fun q k ↦ ext q (kolmogorovGridLeft d m q k)
+  let l : Fin (2 * d + 1) × Fin (m + 2) → ℝ := fun qk ↦
+    (1 - ε' / 4) * y qk.1 qk.2 + (qk.2.val : ℝ) / ((m + 2 : ℕ) : ℝ) * (ε' / 4)
+  let u : Fin (2 * d + 1) × Fin (m + 2) → ℝ := fun qk ↦
+    (1 - ε' / 4) * y qk.1 qk.2 + ((qk.2.val + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) * (ε' / 4)
+  have hlu : ∀ qk, l qk < u qk := fun qk ↦ by
     dsimp [l, u]
-    have hlt : (k.1 : ℝ) / ((m + 2 : ℕ) : ℝ) < ((k.1 + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) :=
+    have hlt : (qk.2.val : ℝ) / ((m + 2 : ℕ) : ℝ) < ((qk.2.val + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) :=
       div_lt_div_of_pos_right (by simp) (by positivity)
-    nlinarith [half_pos hε]
-  choose c hc_bounds hc_inj using fun q ↦
-    exists_pi_sum_injective d (m + 2) (l q) (u q) (hlu q)
-  have hc_mono : ∀ q p (i : Fin (m + 1)), c q p i.castSucc ≤ c q p i.succ := fun q p i ↦ by
-    have hy : y q p i.castSucc ≤ y q p i.succ :=
-      hext_mono q p (kolmogorovGridLeft_mono hm_pos q i.castSucc_le_succ)
-    have hcoeff : u q p i.castSucc ≤ l q p i.succ := by dsimp [u, l]; linarith [hy]
-    exact ((hc_bounds q p i.castSucc).2.trans_le hcoeff).le.trans (hc_bounds q p i.succ).1.le
-  let g : Fin (2 * d + 1) → Fin d → ℝ → ℝ := fun q p t ↦
-    c q p 0 + ∑ i : Fin (m + 1), (c q p i.succ - c q p i.castSucc) *
+    nlinarith
+  obtain ⟨v', hv'_bounds, hv'_inj⟩ := exists_injective_rat_btwn l u hlu
+  let v : Fin (2 * d + 1) → Fin (m + 2) → ℚ := fun q k ↦ v' (q, k)
+  have hv_mem : ∀ q k, (v q k : ℝ) ∈ Set.Icc (0 : ℝ) 1 := fun q k ↦ by
+    have hy := hext_mem q (kolmogorovGridLeft d m q k)
+    have hb := hv'_bounds (q, k)
+    have h0 : 0 ≤ l (q, k) := by
+      dsimp [l]; exact add_nonneg (mul_nonneg (by linarith) hy.1) (by positivity)
+    have h1 : u (q, k) ≤ 1 := by
+      dsimp [u]
+      have hk_le : ((k.val + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) ≤ 1 := by
+        rw [div_le_one (by positivity)]; exact_mod_cast k.isLt
+      have hterm1 : (1 - ε' / 4) * y q k ≤ 1 - ε' / 4 := by
+        simpa using mul_le_mul_of_nonneg_left hy.2 (by linarith : 0 ≤ 1 - ε' / 4)
+      have hterm2 : ((k.val + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) * (ε' / 4) ≤ ε' / 4 := by
+        simpa using mul_le_mul_of_nonneg_right hk_le (by positivity : 0 ≤ ε' / 4)
+      linarith
+    exact ⟨h0.trans hb.1.le, hb.2.le.trans h1⟩
+  have hv_mono : ∀ q (i : Fin (m + 1)), (v q i.castSucc : ℝ) ≤ (v q i.succ : ℝ) := fun q i ↦ by
+    have hy : y q i.castSucc ≤ y q i.succ :=
+      hext_mono q (kolmogorovGridLeft_mono hm_pos q i.castSucc_le_succ)
+    have hcoeff : u (q, i.castSucc) ≤ l (q, i.succ) := by
+      dsimp [u, l]
+      have hmul : (1 - ε' / 4) * y q i.castSucc ≤ (1 - ε' / 4) * y q i.succ :=
+        mul_le_mul_of_nonneg_left hy (by linarith)
+      linarith
+    exact ((hv'_bounds (q, i.castSucc)).2.trans_le hcoeff).le.trans (hv'_bounds (q, i.succ)).1.le
+  let g : Fin (2 * d + 1) → ℝ → ℝ := fun q t ↦
+    (v q 0 : ℝ) + ∑ i : Fin (m + 1), ((v q i.succ : ℝ) - (v q i.castSucc : ℝ)) *
       unitRamp (kolmogorovGridRight d m q i.castSucc) (kolmogorovGridLeft d m q i.succ) t
-  have hg_cont : ∀ q p, Continuous (g q p) := fun q p ↦ by
+  have hg_cont : ∀ q, Continuous (g q) := fun q ↦ by
     have hramp : ∀ i : Fin (m + 1), Continuous
         (unitRamp (kolmogorovGridRight d m q i.castSucc) (kolmogorovGridLeft d m q i.succ)) :=
       fun _ ↦ by unfold unitRamp; fun_prop
     fun_prop
-  have hg_mono : ∀ q p, Monotone (g q p) := fun q p _ _ hst ↦
+  have hg_mono : ∀ q, Monotone (g q) := fun q _ _ hst ↦
     add_le_add le_rfl (Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
       (monotone_unitRamp (kolmogorovGridRight_lt_succ_left hm_pos q i) hst)
-      (sub_nonneg.mpr (hc_mono q p i)))
-  have hg_const : ∀ q p (k : Fin (m + 2)) (t : ℝ),
+      (sub_nonneg.mpr (hv_mono q i)))
+  have hg_const : ∀ q (k : Fin (m + 2)) (t : ℝ),
       t ∈ Set.Icc (kolmogorovGridLeft d m q k) (kolmogorovGridRight d m q k) →
-      g q p t = c q p k := by
-    intro q p k t ht
+      g q t = (v q k : ℝ) := by
+    intro q k t ht
     have hterm : ∀ i : Fin (m + 1),
-        (c q p i.succ - c q p i.castSucc) *
+        ((v q i.succ : ℝ) - (v q i.castSucc : ℝ)) *
           unitRamp (kolmogorovGridRight d m q i.castSucc)
             (kolmogorovGridLeft d m q i.succ) t =
-        if i.1 < k.1 then c q p i.succ - c q p i.castSucc else 0 := by
+        if i.val < k.val then (v q i.succ : ℝ) - (v q i.castSucc : ℝ) else 0 := by
       intro i
       have hsep := kolmogorovGridRight_lt_succ_left hm_pos q i
       split_ifs with hik
@@ -606,65 +658,151 @@ private lemma dense_iUnion_separatingAtScale (d m₀ : ℕ) :
         rw [unitRamp_eq_zero hsep (ht.2.trans (kolmogorovGridRight_mono hm_pos q hik_le)),
           mul_zero]
     simp only [g, hterm]
-    exact fin_telesc_sum (c q p) k
-  let ψ : monotoneInnerSet d :=
-    ⟨fun q p ↦ ⟨fun t : I ↦ g q p (t : ℝ), (hg_cont q p).comp continuous_subtype_val⟩,
-      fun q p _ _ hab ↦ hg_mono q p (Subtype.coe_le_coe.mpr hab)⟩
-  have hψ_sep : ψ ∈ separatingAtScale d m := by
-    intro q k₁ k₂ hne
-    dsimp only [onFun]; rw [Set.disjoint_left]
-    rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hy_eq⟩
-    have hx_sum : kolmogorovInnerSum ψ.1 q x = ∑ p : Fin d, c q p (k₁ p) := by
-      rw [kolmogorovInnerSum_apply]
-      exact Finset.sum_congr rfl fun p _ ↦
-        hg_const q p (k₁ p) (x p : ℝ) (mem_kolmogorovGridCube.mp hx p)
-    have hy_sum : kolmogorovInnerSum ψ.1 q y = ∑ p : Fin d, c q p (k₂ p) := by
-      rw [kolmogorovInnerSum_apply]
-      exact Finset.sum_congr rfl fun p _ ↦
-        hg_const q p (k₂ p) (y p : ℝ) (mem_kolmogorovGridCube.mp hy p)
-    exact hne (hc_inj q (hy_sum.symm.trans (hy_eq.trans hx_sum)).symm)
-  have hdist : dist ψ φ < ε := by
-    change dist ψ.1 φ.1 < ε
-    rw [dist_pi_lt_iff hε]; intro q; rw [dist_pi_lt_iff hε]; intro p
-    rw [ContinuousMap.dist_lt_iff_of_nonempty]; intro t
+    exact fin_telesc_sum (fun k ↦ (v q k : ℝ)) k
+  let ψ' : monotoneUnitInnerSet d :=
+    ⟨fun q ↦ ⟨fun t : I ↦ g q (t : ℝ), (hg_cont q).comp continuous_subtypeVal⟩, fun q ↦ by
+      refine ⟨fun _ _ hab ↦ hg_mono q (Subtype.coe_le_coe.mpr hab), fun t ↦ ?_⟩
+      have hlo : (v q 0 : ℝ) ≤ g q (t : ℝ) := by
+        rw [← hg_const q 0 _ ⟨le_rfl, kolmogorovGridLeft_le_right hm_pos q 0⟩]
+        exact hg_mono q ((kolmogorovGridLeft_zero_le_zero hm_pos q).trans t.property.1)
+      have hhi : g q (t : ℝ) ≤ (v q (Fin.last (m + 1)) : ℝ) := by
+        rw [← hg_const q (Fin.last (m + 1)) _
+          ⟨le_rfl, kolmogorovGridLeft_le_right hm_pos q (Fin.last (m + 1))⟩]
+        exact hg_mono q (t.property.2.trans (kolmogorovGridLeft_last_ge_one hm_pos q))
+      exact ⟨(hv_mem q 0).1.trans hlo, hhi.trans (hv_mem q (Fin.last (m + 1))).2⟩⟩
+  have hψ'_sep : ψ' ∈ factoredSeparatingAtScale d m μ := by
+    intro r₁ r₂ hne
+    dsimp only [onFun]
+    rw [Set.disjoint_left]
+    rintro _ ⟨x, hx, rfl⟩ ⟨y', hy', hy_eq⟩
+    rcases Nat.eq_zero_or_pos d with rfl | hd
+    · exact hne (Prod.ext (Fin.ext (by omega)) (funext fun p ↦ Fin.elim0 p))
+    · have hx_sum : kolmogorovInnerSum (factoredInner μ ψ'.val) r₁.1 x =
+          ∑ p : Fin d, μ p * (v r₁.1 (r₁.2 p) : ℝ) := by
+        rw [kolmogorovInnerSum_apply]
+        exact Finset.sum_congr rfl fun p _ ↦ by
+          simp only [factoredInner, smul_apply, smul_eq_mul]
+          exact congrArg (μ p * ·)
+            (hg_const r₁.1 (r₁.2 p) (x p : ℝ) (mem_kolmogorovGridCube.mp hx p))
+      have hy_sum : kolmogorovInnerSum (factoredInner μ ψ'.val) r₂.1 y' =
+          ∑ p : Fin d, μ p * (v r₂.1 (r₂.2 p) : ℝ) := by
+        rw [kolmogorovInnerSum_apply]
+        exact Finset.sum_congr rfl fun p _ ↦ by
+          simp only [factoredInner, smul_apply, smul_eq_mul]
+          exact congrArg (μ p * ·)
+            (hg_const r₂.1 (r₂.2 p) (y' p : ℝ) (mem_kolmogorovGridCube.mp hy' p))
+      have heq_sum : ∑ p : Fin d, μ p * (v r₁.1 (r₁.2 p) : ℝ) =
+          ∑ p : Fin d, μ p * (v r₂.1 (r₂.2 p) : ℝ) :=
+        hx_sum.symm.trans (hy_eq.symm.trans hy_sum)
+      have hcomb : ∑ p : Fin d, (v r₁.1 (r₁.2 p) - v r₂.1 (r₂.2 p)) • μ p = 0 := by
+        simp only [Rat.smul_def, Rat.cast_sub, sub_mul, Finset.sum_sub_distrib, sub_eq_zero]
+        simpa [mul_comm] using heq_sum
+      have hpair : ∀ p : Fin d, (r₁.1, r₁.2 p) = (r₂.1, r₂.2 p) := fun p ↦
+        hv'_inj (sub_eq_zero.mp ((Fintype.linearIndependent_iff.mp hμ_li) _ hcomb p))
+      exact hne (Prod.ext (Prod.ext_iff.mp (hpair ⟨0, hd⟩)).1
+        (funext fun p ↦ (Prod.ext_iff.mp (hpair p)).2))
+  have hv_err : ∀ q k, |(v q k : ℝ) - y q k| < ε' / 4 := fun q k ↦ by
+    have hy := hext_mem q (kolmogorovGridLeft d m q k)
+    have hb := hv'_bounds (q, k)
+    have hk_le : ((k.val + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) ≤ 1 := by
+      rw [div_le_one (by positivity)]; exact_mod_cast k.isLt
+    have hlo : y q k - ε' / 4 ≤ l (q, k) := by
+      dsimp [l]
+      have h1 : (ε' / 4) * y q k ≤ ε' / 4 := by
+        simpa using mul_le_mul_of_nonneg_left hy.2 (by positivity : 0 ≤ ε' / 4)
+      have h2 : 0 ≤ (k.val : ℝ) / ((m + 2 : ℕ) : ℝ) * (ε' / 4) := by positivity
+      linarith
+    have hhi : u (q, k) ≤ y q k + ε' / 4 := by
+      dsimp [u]
+      have h1 : 0 ≤ (ε' / 4) * y q k := mul_nonneg (by positivity) hy.1
+      have h2 : ((k.val + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) * (ε' / 4) ≤ ε' / 4 := by
+        simpa using mul_le_mul_of_nonneg_right hk_le (by positivity : 0 ≤ ε' / 4)
+      linarith
+    rw [abs_lt]
+    exact ⟨by linarith [hb.1], by linarith [hb.2]⟩
+  have hdist : dist ψ' ψ < ε := by
+    change dist ψ'.val ψ.val < ε
+    refine lt_of_lt_of_le ?_ (min_le_left ε 1)
+    rw [dist_pi_lt_iff hε'_pos]; intro q
+    rw [ContinuousMap.dist_lt_iff hε'_pos]; intro t
     obtain ⟨i, hi⟩ := exists_mem_Icc_step (kolmogorovGridLeft d m q)
-      ((kolmogorovGridLeft_zero_le_zero hm_pos q).trans t.2.1)
-      (t.2.2.trans (kolmogorovGridLeft_last_ge_one hm_pos q))
-    have ht_Icc : (t : ℝ) ∈ Set.Icc (-1 : ℝ) 3 := ⟨by linarith [t.2.1], by linarith [t.2.2]⟩
+      ((kolmogorovGridLeft_zero_le_zero hm_pos q).trans t.property.1)
+      (t.property.2.trans (kolmogorovGridLeft_last_ge_one hm_pos q))
+    have ht_Icc : (t : ℝ) ∈ Set.Icc (-1 : ℝ) 3 :=
+      ⟨by linarith [t.property.1], by linarith [t.property.2]⟩
     have hstep_len := kolmogorovGridLeft_succ_sub hm_pos q i
-    have herr_L : |y q p i.castSucc - ext q p (t : ℝ)| < ε / 2 := by
-      refine hρ (q, p) _ (kolmogorovGridLeft_mem_Icc hm_pos q _) _ ht_Icc ?_
+    have herr_L : |y q i.castSucc - ext q (t : ℝ)| < ε' / 4 := by
+      refine hρ q _ (kolmogorovGridLeft_mem_Icc hm_pos q _) _ ht_Icc ?_
       have hsub : |kolmogorovGridLeft d m q i.castSucc - (t : ℝ)| ≤ 1 / (m : ℝ) := by
         rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hi.1)]; linarith [hi.2, hstep_len]
-      exact hsub.trans_lt (hm_inv_lt.trans_le (hρ₀_le q p))
-    have herr_R : |y q p i.succ - ext q p (t : ℝ)| < ε / 2 := by
-      refine hρ (q, p) _ (kolmogorovGridLeft_mem_Icc hm_pos q _) _ ht_Icc ?_
+      exact hsub.trans_lt (hm_inv_lt.trans_le (hρ₀_le q))
+    have herr_R : |y q i.succ - ext q (t : ℝ)| < ε' / 4 := by
+      refine hρ q _ (kolmogorovGridLeft_mem_Icc hm_pos q _) _ ht_Icc ?_
       have hsub : |kolmogorovGridLeft d m q i.succ - (t : ℝ)| ≤ 1 / (m : ℝ) := by
         rw [abs_of_nonneg (sub_nonneg.mpr hi.2)]; linarith [hi.1, hstep_len]
-      exact hsub.trans_lt (hm_inv_lt.trans_le (hρ₀_le q p))
-    have hg_lo : c q p i.castSucc ≤ g q p (t : ℝ) := by
-      rw [← hg_const q p i.castSucc _ ⟨le_rfl, kolmogorovGridLeft_le_right hm_pos q _⟩]
-      exact hg_mono q p hi.1
-    have hg_hi : g q p (t : ℝ) ≤ c q p i.succ := by
-      rw [← hg_const q p i.succ _ ⟨le_rfl, kolmogorovGridLeft_le_right hm_pos q _⟩]
-      exact hg_mono q p hi.2
-    have hc_lo : y q p i.castSucc < c q p i.castSucc := by
-      have h1 := (hc_bounds q p i.castSucc).1; dsimp [l] at h1
-      have h0 : 0 ≤ (i.1 : ℝ) / ((m + 2 : ℕ) : ℝ) * (ε / 2) := by positivity
-      linarith
-    have hc_hi : c q p i.succ < y q p i.succ + ε / 2 := by
-      have h2 := (hc_bounds q p i.succ).2; dsimp [u] at h2
-      have hle1 : ((i.1 + 1 + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) ≤ 1 := by
-        rw [div_le_one (by positivity)]; exact_mod_cast i.succ.isLt
-      have hmul : ((i.1 + 1 + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) * (ε / 2) ≤ ε / 2 := by
-        nlinarith [half_pos hε]
-      linarith
-    have hext_val : ext q p (t : ℝ) = φ.1 q p t := by simp [ext, Set.projIcc_val zero_le_one]
-    rw [Real.dist_eq, show ψ.1 q p t = g q p (t : ℝ) from rfl, ← hext_val, abs_lt]
-    rw [abs_lt] at herr_L herr_R
+      exact hsub.trans_lt (hm_inv_lt.trans_le (hρ₀_le q))
+    have hg_lo : (v q i.castSucc : ℝ) ≤ g q (t : ℝ) := by
+      rw [← hg_const q i.castSucc _ ⟨le_rfl, kolmogorovGridLeft_le_right hm_pos q _⟩]
+      exact hg_mono q hi.1
+    have hg_hi : g q (t : ℝ) ≤ (v q i.succ : ℝ) := by
+      rw [← hg_const q i.succ _ ⟨le_rfl, kolmogorovGridLeft_le_right hm_pos q _⟩]
+      exact hg_mono q hi.2
+    have hext_val : ext q (t : ℝ) = ψ.val q t := by simp [ext, Set.projIcc_val zero_le_one]
+    have hvL := hv_err q i.castSucc
+    have hvR := hv_err q i.succ
+    rw [Real.dist_eq, show ψ'.val q t = g q (t : ℝ) from rfl, ← hext_val, abs_lt]
+    rw [abs_lt] at herr_L herr_R hvL hvR
     constructor <;> linarith
-  exact ⟨ψ, by simpa [Metric.mem_ball, dist_comm] using hdist,
-    Set.mem_iUnion.mpr ⟨m, Set.mem_iUnion.mpr ⟨hm_ge, hψ_sep⟩⟩⟩
+  exact ⟨ψ', by simpa [Metric.mem_ball, dist_comm] using hdist,
+    Set.mem_iUnion.mpr ⟨m, Set.mem_iUnion.mpr ⟨hm_ge, hψ'_sep⟩⟩⟩
+
+/-- **Factored Lorentz–Kahane Baire-category separation theorem**: for every dimension `d : ℕ`,
+there exist universal monotone `[0, 1]`-valued continuous profiles
+`ψ₀ : Fin (2 * d + 1) → C(I, ℝ)` and positive weights `μ : Fin d → ℝ` summing to at most `1`
+whose factored coordinate sums `kolmogorovInnerSum (fun q p ↦ (μ p) • ψ₀ q)` simultaneously
+separate all `(q, k)`-indexed shifted grid cubes across all channels `q` at infinitely many
+scales `m ≥ m₀ + 1`. -/
+theorem exists_factored_monotone_separating_kolmogorovInnerSum (d : ℕ) :
+    ∃ (ψ₀ : Fin (2 * d + 1) → C(I, ℝ)) (μ : Fin d → ℝ),
+      (∀ q, Monotone (ψ₀ q)) ∧
+      (∀ q t, ψ₀ q t ∈ Set.Icc (0 : ℝ) 1) ∧
+      (∀ p, 0 < μ p) ∧ (∑ p, μ p ≤ 1) ∧
+      ∀ m₀ : ℕ, ∃ m ≥ m₀ + 1,
+        Pairwise (Disjoint on fun r : Fin (2 * d + 1) × (Fin d → Fin (m + 2)) ↦
+          (kolmogorovInnerSum (fun q p ↦ (μ p) • ψ₀ q) r.1) ''
+            kolmogorovGridCube d m r.1 r.2) := by
+  obtain ⟨μ, hμ_li, hμ_mem⟩ := Real.exists_linearIndependent_mem_Ioo_fin ℚ
+    (l := fun _ : Fin d ↦ (0 : ℝ)) (u := fun _ : Fin d ↦ 1 / ((d : ℝ) + 1))
+    (fun _ ↦ div_pos one_pos (by positivity))
+  have hμ_pos : ∀ p, 0 < μ p := fun p ↦ (hμ_mem p).1
+  have hμ_sum : ∑ p : Fin d, μ p ≤ 1 := by
+    calc ∑ p : Fin d, μ p ≤ ∑ _p : Fin d, (1 / ((d : ℝ) + 1)) :=
+          Finset.sum_le_sum fun p _ ↦ (hμ_mem p).2.le
+      _ = (d : ℝ) / ((d : ℝ) + 1) := by simp [div_eq_mul_inv]
+      _ ≤ 1 := (div_le_one (by positivity)).mpr (by linarith)
+  have hclosed : IsClosed (monotoneUnitInnerSet d) := isClosed_monotoneUnitInnerSet d
+  have hcm : TopologicalSpace.IsCompletelyMetrizableSpace (monotoneUnitInnerSet d) :=
+    hclosed.isCompletelyMetrizableSpace
+  have hbaire : BaireSpace (monotoneUnitInnerSet d) :=
+    BaireSpace.of_completelyPseudoMetrizable
+  have hne : Nonempty (monotoneUnitInnerSet d) :=
+    ⟨⟨0, fun _ ↦ ⟨fun _ _ _ ↦ le_rfl, fun _ ↦ ⟨le_rfl, zero_le_one⟩⟩⟩⟩
+  have hopen : ∀ m₀ : ℕ,
+      IsOpen (⋃ (m : ℕ) (_ : m₀ + 1 ≤ m), factoredSeparatingAtScale d m μ) :=
+    fun m₀ ↦ isOpen_iUnion fun m ↦ isOpen_iUnion fun _ ↦
+      isOpen_factoredSeparatingAtScale d m hμ_pos hμ_sum
+  have hd : ∀ m₀ : ℕ,
+      Dense (⋃ (m : ℕ) (_ : m₀ + 1 ≤ m), factoredSeparatingAtScale d m μ) :=
+    fun m₀ ↦ dense_iUnion_factoredSeparatingAtScale d m₀ hμ_li
+  have hdense :
+      Dense (⋂ m₀ : ℕ, ⋃ (m : ℕ) (_ : m₀ + 1 ≤ m), factoredSeparatingAtScale d m μ) :=
+    dense_iInter_of_isOpen_nat hopen hd
+  obtain ⟨ψ₀, hψ₀⟩ := hdense.nonempty
+  refine ⟨ψ₀.val, μ, fun q ↦ (ψ₀.property q).1, fun q t ↦ (ψ₀.property q).2 t, hμ_pos, hμ_sum,
+    fun m₀ ↦ ?_⟩
+  obtain ⟨m, hm⟩ := Set.mem_iUnion.mp (Set.mem_iInter.mp hψ₀ m₀)
+  obtain ⟨hm_ge, hsep⟩ := Set.mem_iUnion.mp hm
+  exact ⟨m, hm_ge, fun r₁ r₂ hne ↦ @hsep r₁ r₂ hne⟩
 
 /-- **Kahane's Baire-category separation theorem**: for every dimension `d : ℕ`, there exist
 monotone continuous inner coordinate functions `φ : Fin (2 * d + 1) → Fin d → C(I, ℝ)` whose
@@ -676,23 +814,51 @@ theorem exists_monotone_separating_kolmogorovInnerSum (d : ℕ) :
       ∀ m₀ : ℕ, ∃ m ≥ m₀ + 1, ∀ q : Fin (2 * d + 1),
         Pairwise (Disjoint on fun k : Fin d → Fin (m + 2) ↦
           (kolmogorovInnerSum φ q) '' kolmogorovGridCube d m q k) := by
-  have hclosed : IsClosed (monotoneInnerSet d) := isClosed_monotoneInnerSet d
-  have hcm : TopologicalSpace.IsCompletelyMetrizableSpace (monotoneInnerSet d) :=
-    hclosed.isCompletelyMetrizableSpace
-  have hbaire : BaireSpace (monotoneInnerSet d) :=
-    BaireSpace.of_completelyPseudoMetrizable
-  have hne : Nonempty (monotoneInnerSet d) := ⟨⟨0, fun _ _ _ _ _ ↦ le_rfl⟩⟩
-  have hopen : ∀ m₀ : ℕ, IsOpen (⋃ (m : ℕ) (_ : m₀ + 1 ≤ m), separatingAtScale d m) :=
-    fun m₀ ↦ isOpen_iUnion fun m ↦ isOpen_iUnion fun _ ↦ isOpen_separatingAtScale d m
-  have hd : ∀ m₀ : ℕ, Dense (⋃ (m : ℕ) (_ : m₀ + 1 ≤ m), separatingAtScale d m) :=
-    fun m₀ ↦ dense_iUnion_separatingAtScale d m₀
-  have hdense : Dense (⋂ m₀ : ℕ, ⋃ (m : ℕ) (_ : m₀ + 1 ≤ m), separatingAtScale d m) :=
-    dense_iInter_of_isOpen_nat hopen hd
-  obtain ⟨φ, hφ⟩ := hdense.nonempty
-  refine ⟨φ.1, φ.2, fun m₀ ↦ ?_⟩
-  obtain ⟨m, hm⟩ := Set.mem_iUnion.mp (Set.mem_iInter.mp hφ m₀)
-  obtain ⟨hm_ge, hsep⟩ := Set.mem_iUnion.mp hm
-  exact ⟨m, hm_ge, hsep⟩
+  obtain ⟨ψ₀, μ, hmono, _, hμ_pos, _, hsep⟩ :=
+    exists_factored_monotone_separating_kolmogorovInnerSum d
+  refine ⟨fun q p ↦ (μ p) • ψ₀ q,
+    fun q p _ _ hab ↦ mul_le_mul_of_nonneg_left (hmono q hab) (hμ_pos p).le, fun m₀ ↦ ?_⟩
+  obtain ⟨m, hm_ge, hm_sep⟩ := hsep m₀
+  exact ⟨m, hm_ge, fun q k₁ k₂ hne ↦ @hm_sep (q, k₁) (q, k₂) (by simp [hne])⟩
+
+/-- **Factored separating compact box cover theorem**: for every dimension `d : ℕ`, there exist
+universal monotone `[0, 1]`-valued continuous inner profiles `ψ₀ : Fin (2 * d + 1) → C(I, ℝ)` and
+positive weights `μ : Fin d → ℝ` summing to at most `1` such that for every mesh `δ > 0`, there
+exist `N : ℕ` and compact boxes `B q i ⊆ Fin d → I` of diameter `< δ` whose factored inner-sum
+images are pairwise disjoint across all `(q, i)` simultaneously, and such that every point
+`x : Fin d → I` is covered by `B q i` for at least `d + 1` shifts `q`. -/
+theorem exists_factored_separating_box_cover_kolmogorovInnerSum (d : ℕ) :
+    ∃ (ψ₀ : Fin (2 * d + 1) → C(I, ℝ)) (μ : Fin d → ℝ),
+      (∀ q, Monotone (ψ₀ q)) ∧
+      (∀ q t, ψ₀ q t ∈ Set.Icc (0 : ℝ) 1) ∧
+      (∀ p, 0 < μ p) ∧ (∑ p, μ p ≤ 1) ∧
+      ∀ δ > 0, ∃ (N : ℕ) (B : Fin (2 * d + 1) → Fin N → Set (Fin d → I)),
+        (∀ q i, IsCompact (B q i)) ∧
+        (∀ q i, ∀ x ∈ B q i, ∀ y ∈ B q i, dist x y < δ) ∧
+        Pairwise (Disjoint on fun r : Fin (2 * d + 1) × Fin N ↦
+          (kolmogorovInnerSum (fun q p ↦ (μ p) • ψ₀ q) r.1) '' B r.1 r.2) ∧
+        (∀ x : Fin d → I, ∃ A : Finset (Fin (2 * d + 1)),
+          d + 1 ≤ A.card ∧ ∀ q ∈ A, ∃ i : Fin N, x ∈ B q i) := by
+  obtain ⟨ψ₀, μ, hmono, hrange, hμ_pos, hμ_sum, hsep⟩ :=
+    exists_factored_monotone_separating_kolmogorovInnerSum d
+  refine ⟨ψ₀, μ, hmono, hrange, hμ_pos, hμ_sum, fun δ hδ ↦ ?_⟩
+  obtain ⟨m₀, hm₀⟩ := exists_nat_one_div_lt hδ
+  obtain ⟨m, hm_ge, hm_sep⟩ := hsep m₀
+  have hm_pos : 0 < m := lt_of_lt_of_le (Nat.succ_pos m₀) hm_ge
+  have hm_lt : 1 / (m : ℝ) < δ :=
+    (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast hm_ge)).trans_lt hm₀
+  let N : ℕ := Fintype.card (Fin d → Fin (m + 2))
+  let e : (Fin d → Fin (m + 2)) ≃ Fin N := Fintype.equivFin (Fin d → Fin (m + 2))
+  refine ⟨N, fun q i ↦ kolmogorovGridCube d m q (e.symm i),
+    fun q i ↦ isCompact_kolmogorovGridCube d m q (e.symm i),
+    fun q i x hx y hy ↦ (kolmogorovGridCube_dist_le hm_pos hx hy).trans_lt hm_lt,
+    fun r₁ r₂ hr ↦ @hm_sep (r₁.1, e.symm r₁.2) (r₂.1, e.symm r₂.2)
+      (fun heq ↦ let ⟨h1, h2⟩ := Prod.mk.inj heq; hr (Prod.ext h1 (e.symm.injective h2))),
+    fun x ↦ ?_⟩
+  obtain ⟨A, hA_card, hA_cov⟩ := exists_finset_kolmogorovGridCube_cover hm_pos x
+  refine ⟨A, hA_card, fun q hq ↦ ?_⟩
+  obtain ⟨k, hk⟩ := hA_cov q hq
+  exact ⟨e k, by simpa using hk⟩
 
 /-- **Separating compact box cover theorem**: for every dimension `d : ℕ`, there exist universal
 monotone continuous inner functions `φ : Fin (2 * d + 1) → Fin d → C(I, ℝ)` such that for
@@ -708,22 +874,11 @@ theorem exists_separating_box_cover_kolmogorovInnerSum (d : ℕ) :
         (∀ q, Pairwise (Disjoint on fun i : Fin N ↦ (kolmogorovInnerSum φ q) '' B q i)) ∧
         (∀ x : Fin d → I, ∃ A : Finset (Fin (2 * d + 1)),
           d + 1 ≤ A.card ∧ ∀ q ∈ A, ∃ i : Fin N, x ∈ B q i) := by
-  obtain ⟨φ, hmono, hsep⟩ := exists_monotone_separating_kolmogorovInnerSum d
-  refine ⟨φ, hmono, fun δ hδ ↦ ?_⟩
-  obtain ⟨m₀, hm₀⟩ := exists_nat_one_div_lt hδ
-  obtain ⟨m, hm_ge, hm_sep⟩ := hsep m₀
-  have hm_pos : 0 < m := lt_of_lt_of_le (Nat.succ_pos m₀) hm_ge
-  have hm_lt : 1 / (m : ℝ) < δ :=
-    (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast hm_ge)).trans_lt hm₀
-  let N : ℕ := Fintype.card (Fin d → Fin (m + 2))
-  let e : (Fin d → Fin (m + 2)) ≃ Fin N := Fintype.equivFin (Fin d → Fin (m + 2))
-  refine ⟨N, fun q i ↦ kolmogorovGridCube d m q (e.symm i),
-    fun q i ↦ isCompact_kolmogorovGridCube d m q (e.symm i),
-    fun q i x hx y hy ↦ (kolmogorovGridCube_dist_le hm_pos hx hy).trans_lt hm_lt,
-    fun q i j hij ↦ hm_sep q (e.symm.injective.ne hij), fun x ↦ ?_⟩
-  obtain ⟨A, hA_card, hA_cov⟩ := exists_finset_kolmogorovGridCube_cover hm_pos x
-  refine ⟨A, hA_card, fun q hq ↦ ?_⟩
-  obtain ⟨k, hk⟩ := hA_cov q hq
-  exact ⟨e k, by simpa using hk⟩
+  obtain ⟨ψ₀, μ, hmono, _, hμ_pos, _, hcover⟩ :=
+    exists_factored_separating_box_cover_kolmogorovInnerSum d
+  refine ⟨fun q p ↦ (μ p) • ψ₀ q,
+    fun q p _ _ hab ↦ mul_le_mul_of_nonneg_left (hmono q hab) (hμ_pos p).le, fun δ hδ ↦ ?_⟩
+  obtain ⟨N, B, hcomp, hdiam, hdisj, hcov⟩ := hcover δ hδ
+  exact ⟨N, B, hcomp, hdiam, fun q i j hij ↦ @hdisj (q, i) (q, j) (by simp [hij]), hcov⟩
 
 end ContinuousMap

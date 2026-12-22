@@ -59,6 +59,8 @@ is realized by the zero representation.
 * A. Kirillov Jr., *Quiver Representations and Quiver Varieties*, Graduate Studies in
   Mathematics **174**, Amer. Math. Soc., Providence, RI, 2016, `doi:10.1090/gsm/174`,
   `ISBN 978-1-4704-2307-0`.
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -234,11 +236,11 @@ theorem isPosBurnsideSurjective_extendByZeroFullSubquiver {k : Type u} [Field k]
   rw [isPosBurnsideSurjective_iff, eq_top_iff] at hx'
   let J : Submodule k (Module.End k W) := Submodule.span k
     (Set.range fun p : Σ (a b : Q), {q : _root_.Quiver.Path a b // 0 < q.length} ↦
-      TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩)
+      TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩)
   let T' : Module.End k W' := E.symm.toLinearMap ∘ₗ T ∘ₗ E.toLinearMap
   have hT' : T' ∈ (Submodule.span k
       (Set.range fun p : Σ (a b : Q'), {q : _root_.Quiver.Path a b // 0 < q.length} ↦
-        TauCeti.QuiverRep.pathEnd k Q' x'.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩) :
+        TauCeti.QuiverRep.pathEnd k Q' x'.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩) :
       Submodule k (Module.End k W')) :=
     hx' trivial
   have hconj : E.toLinearMap ∘ₗ T' ∘ₗ E.symm.toLinearMap ∈ J := by
@@ -408,7 +410,7 @@ private lemma sum_fullSubquiver_eq_sum_filter {Q : Type v} [Fintype Q] (S : Set 
     (∑ w : FullSubquiver S, f w.val) = ∑ j ∈ Finset.univ.filter (· ∈ S), f j := by
   calc
     ∑ w : FullSubquiver S, f w.val
-        = ∑ z : {z : Q // z ∈ S}, f z.1 :=
+        = ∑ z : {z : Q // z ∈ S}, f z.val :=
           Fintype.sum_equiv (fullSubquiverEquivSubtype S) _ _ fun _ ↦ by
             rw [fullSubquiverEquivSubtype_apply]
     _ = ∑ j ∈ Finset.univ.filter (· ∈ S), f j :=

@@ -42,6 +42,11 @@ associative series collapse and nilpotent radical:
   `NonAssocAlgebra.subDerivedSeries_eq_subLowerPower_two_pow_of_assoc`,
   `NonAssocAlgebra.isRightNilpotent_iff_isNilpotent_of_assoc`,
   `NonAssocAlgebra.isSolvable_iff_isNilpotent_of_assoc`, `NonAssocAlgebra.assocNilpotentRadical`
+
+## References
+
+* Jiarou Jin, Yanyong Hong, *Solvability and nilpotency of transposed Novikov-Poisson algebras*,
+  arXiv:2607.00323 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -411,7 +416,8 @@ private theorem mulSubmodule_map_subalgebra (S : NonUnitalSubalgebra R A) (I J :
   simp only [Set.mem_image, Set.mem_ofPred_eq, Submodule.mem_map, Submodule.subtype_apply]
   exact ⟨fun ⟨_, ⟨x, hx, y, hy, rfl⟩, h⟩ ↦ ⟨x, ⟨x, hx, rfl⟩, y, ⟨y, hy, rfl⟩, h ▸ rfl⟩,
     fun ⟨_, ⟨x, hx, rfl⟩, _, ⟨y, hy, rfl⟩, h⟩ ↦
-      ⟨(⟨x.1, x.2⟩ : S) * ⟨y.1, y.2⟩, ⟨⟨x.1, x.2⟩, hx, ⟨y.1, y.2⟩, hy, rfl⟩, h ▸ rfl⟩⟩
+      ⟨(⟨x.val, x.property⟩ : S) * ⟨y.val, y.property⟩, ⟨⟨x.val, x.property⟩, hx, ⟨y.val,
+          y.property⟩, hy, rfl⟩, h ▸ rfl⟩⟩
 
 private theorem top_map_subalgebra (S : NonUnitalSubalgebra R A) :
     (⊤ : Submodule R S).map S.toSubmodule.subtype = S.toSubmodule := by ext a; simp

@@ -52,6 +52,11 @@ differentiation and the radial Fundamental Theorem of Calculus:
   complex exponential specializations.
 * `Complex.firstQuadrant_exp_neg_one_witness`, `Complex.fourthQuadrant_exp_neg_one_witness`:
   concrete non-vacuity witnesses.
+
+## References
+
+* Fernando Alonso-Marroquin, Yaoyue Tang, Fatemeh Gharari, M. N. Najafi, *Closed-form solutions
+  for the Salpeter equation*, arXiv:2407.00096 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

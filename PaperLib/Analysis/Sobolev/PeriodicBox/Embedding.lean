@@ -55,6 +55,11 @@ symmetric Fourier spectral projections for periodic box Sobolev spaces `Periodic
   `PeriodicBox.norm_inclusion_sub_proj_le`, `PeriodicBox.tendsto_proj`, `PeriodicBox.projLift`,
   `PeriodicBox.eval_projLift`, `PeriodicBox.inner_sub_proj_mul_proj_half_eq_zero`,
   `PeriodicBox.proj_half_mul_sub_proj_mul_proj_half_eq_zero`.
+
+## References
+
+* Alessandro Duca, Vahagn Nersesyan, *Bilinear control and growth of Sobolev norms for the
+  nonlinear Schr\"odinger equation*, arXiv:2101.12103 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -610,10 +615,10 @@ theorem mul_assoc {L : Fin d → ℝ} {s : ℝ} (hs : (d : ℝ) / 2 < s)
         (Equiv.subLeft k).summable_iff.2 (summable_coeff_mul_sub hs a b k)
   have htriple (k : Fin d → ℤ) :
       Summable fun σ : Σ p : DiscreteConvolution.addFiber k,
-        DiscreteConvolution.addFiber p.1.1 ↦
-          u.coeff σ.2.1.1 * v.coeff σ.2.1.2 * w.coeff σ.1.1.2 := by
-    let emb : (Σ p : DiscreteConvolution.addFiber k, DiscreteConvolution.addFiber p.1.1) →
-        ((Fin d → ℤ) × (Fin d → ℤ)) × (Fin d → ℤ) := fun σ ↦ ((σ.2.1.1, σ.2.1.2), σ.1.1.2)
+        DiscreteConvolution.addFiber p.val.1 ↦
+          u.coeff σ.2.val.1 * v.coeff σ.2.val.2 * w.coeff σ.1.val.2 := by
+    let emb : (Σ p : DiscreteConvolution.addFiber k, DiscreteConvolution.addFiber p.val.1) →
+        ((Fin d → ℤ) × (Fin d → ℤ)) × (Fin d → ℤ) := fun σ ↦ ((σ.2.val.1, σ.2.val.2), σ.1.val.2)
     have hinj : Function.Injective emb := by
       rintro ⟨⟨⟨m₁, c₁⟩, h₁⟩, ⟨⟨a₁, b₁⟩, hab₁⟩⟩ ⟨⟨⟨m₂, c₂⟩, h₂⟩, ⟨⟨a₂, b₂⟩, hab₂⟩⟩ heq
       simp only [emb, Prod.mk.injEq] at heq; rcases heq with ⟨⟨rfl, rfl⟩, rfl⟩

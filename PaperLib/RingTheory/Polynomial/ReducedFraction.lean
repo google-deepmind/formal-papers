@@ -11,16 +11,16 @@ import TauCeti.RingTheory.UniqueFactorizationDomain.WeightedPrimitivePair
 
 Given an integral domain `D` with fraction field `K`, this module develops the bridge between
 irreducibility and image-primitivity in `Polynomial.intValued D K`, together with reduced fraction
-representations `f / b` (`f : D[X]`, `b : D`) and squarefree denominators:
+representations `f / b` (`f: D[X]`, `b: D`) and squarefree denominators:
 
-1. **Irreducibility, powers, and image-primitivity (`\label{prop:poly-red-frac-img-prim}`)**: over
+1. **Irreducibility, powers, and image-primitivity**: over
    any domain, divisors and powers of image-primitive elements remain image-primitive, and any
    image-primitive polynomial that is irreducible in `K[X]` is irreducible in `intValued D K`. Over
-   a principal ideal domain `D`, every irreducible element `F : intValued D K` of positive degree is
+   a principal ideal domain `D`, every irreducible element `F: intValued D K` of positive degree is
    image-primitive (`Polynomial.Irreducible.isImagePrimitive_of_natDegree_pos`). Conversely, if
    `fixedDivisorPoly D f = Ideal.span {b}` with `b ≠ 0`, then `f / b` is image-primitive.
-2. **Reduced fractions and squarefree denominators (`\label{def:poly-red-frac}`,
-   `\label{thm:poly-red-frac-exists-uniq}`)**: the predicate `Polynomial.IsReducedFraction f b F`
+2. **Reduced fractions and squarefree denominators (
+ )**: the predicate `Polynomial.IsReducedFraction f b F`
    (allowing non-primitive numerators `f` for constant polynomials), degree preservation,
    fixed-divisor membership bridge, construction from primitive polynomials and closure under
    products and powers over UFDs, existence over ACCP domains (`WfDvdMonoid D`), uniqueness up to
@@ -53,6 +53,12 @@ representations `f / b` (`f : D[X]`, `b : D`) and squarefree denominators:
   `Polynomial.hasSquarefreeDenom_two_rat`, `Polynomial.hasSquarefreeDenom_ringChoose_two_rat`,
   `Polynomial.not_hasSquarefreeDenom_X_div_four_rat`: squarefree denominators and `(ℤ, ℚ)`
   benchmark witnesses.
+
+## References
+
+* Sarah Nakato, Roswitha Rissner, *Irreducible integer-valued polynomials with prescribed
+  minimal power that factors non-uniquely*, arXiv:2405.16131 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -263,7 +269,7 @@ theorem IsPrimitive.multiset_prod_of_ufd {D : Type*} [CommRing D] [UniqueFactori
 theorem IsPrimitive.finset_prod_of_ufd {D ι : Type*} [CommRing D] [UniqueFactorizationMonoid D]
     (s : Finset ι) (g : ι → D[X]) (hg : ∀ i ∈ s, (g i).IsPrimitive) :
     (∏ i ∈ s, g i).IsPrimitive :=
-  IsPrimitive.multiset_prod_of_ufd (s.1.map g) fun _ hp ↦
+  IsPrimitive.multiset_prod_of_ufd (s.val.map g) fun _ hp ↦
     let ⟨i, hi, h⟩ := Multiset.mem_map.mp hp
     h ▸ hg i hi
 
@@ -580,7 +586,7 @@ theorem IsReducedFraction.isPrimitive_of_irreducible_of_natDegree_pos {D K : Typ
     intro a
     have hmul : b * intValuedEvalAlgHom (IsFractionRing.injective D K) a F = f.eval a := by
       have hmem : C (algebraMap D K b)⁻¹ * f.map (algebraMap D K) ∈ intValued D K :=
-        hred.eq ▸ F.2
+        hred.eq ▸ F.property
       have hF' : (⟨C (algebraMap D K b)⁻¹ * f.map (algebraMap D K), hmem⟩ : intValued D K) = F :=
         Subtype.ext hred.eq.symm
       rw [← hF']
@@ -620,7 +626,8 @@ theorem IsReducedFraction.isPrimitive_of_isImagePrimitive {D K : Type*} [CommRin
   have hp_not_dvd_d : ¬ p ∣ d := fun hpd ↦ let ⟨n, hn⟩ := hred.not_forall_dvd hp hpd
     hn (by obtain ⟨q, hq⟩ := hcp; rw [hq, coeff_C_mul]; exact dvd_mul_right p _)
   have hdiv : ∀ a : D, p ∣ intValuedEvalAlgHom (IsFractionRing.injective D K) a H := fun a ↦ by
-    have hmem : C (algebraMap D K d)⁻¹ * h.map (algebraMap D K) ∈ intValued D K := hred.eq ▸ H.2
+    have hmem : C (algebraMap D K d)⁻¹ * h.map (algebraMap D K) ∈ intValued D K :=
+        hred.eq ▸ H.property
     have hmul : d * intValuedEvalAlgHom (IsFractionRing.injective D K) a H = h.eval a := by
       have hH' : (⟨C (algebraMap D K d)⁻¹ * h.map (algebraMap D K), hmem⟩ : intValued D K) = H :=
         Subtype.ext hred.eq.symm

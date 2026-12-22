@@ -71,6 +71,11 @@ neighborhood-barrier and bounded-stack perturbation theorems for target reachabi
   `SimpleGraph.not_pebblingReachable_add_of_forall_adj`,
   `SimpleGraph.not_canReachTarget_two_add_pebblingSingleStack_one`,
   `SimpleGraph.not_canReachTarget_two_add_pebblingSingleStack_two`
+
+## References
+
+* Harmony Morris, *On the singular pebbling number of a graph*, arXiv:2307.08113 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

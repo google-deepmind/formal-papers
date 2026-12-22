@@ -34,6 +34,12 @@ completion of the square.
 - `ProbabilityTheory.det_add_single_eq`, `ProbabilityTheory.inv_add_single_eq`,
   `ProbabilityTheory.rank_one_precision_completion_of_square`: rank-one coordinate determinant,
   Sherman--Morrison inverse, and quadratic completion-of-the-square identities.
+
+## References
+
+* Pongpisit Thanasutives, Takashi Morita, Masayuki Numao, Ken-ichi Fukui, *Noise-aware
+  Physics-informed Machine Learning for Robust PDE Discovery*, arXiv:2206.12901 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

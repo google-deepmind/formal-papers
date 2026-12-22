@@ -8,6 +8,7 @@ public import TauCeti.NumberTheory.Height.House
 public import TauCeti.NumberTheory.NumberField.Index.Basic
 
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.NumberTheory.Height.FiniteOrder
 import TauCeti.NumberTheory.NumberField.Minpoly
@@ -67,6 +68,11 @@ of algebraic number fields:
 * `PaperLib.NumberField.Sqrt5.mahlerMeasure_eq_goldenRatio`,
   `PaperLib.NumberField.Sqrt5.mahler_bound_eq_six_add_two_sqrt_five`,
   `PaperLib.NumberField.Sqrt5.rootDiscr_eq_sqrt_five`
+
+## References
+
+* Wayne Aitken, Kimberly Ayers, Hanson Smith, *General Boyd-Lawton Theorems with Multivariable
+  Limits*, arXiv:2508.05910 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,16 +295,16 @@ variable {K : Type*} [Field K] [NumberField K]
 /-- The rational minimal polynomial of an integral primitive element $\theta \in \mathcal{O}_K$ has
 degree equal to $[K : \mathbb{Q}]$. -/
 theorem natDegree_minpoly_rat (θ : IntegralPrimitiveElement K) :
-    (minpoly ℚ (θ.1 : K)).natDegree = finrank ℚ K :=
-  (Field.primitive_element_iff_minpoly_natDegree_eq ℚ (θ.1 : K)).mp
+    (minpoly ℚ (θ.val : K)).natDegree = finrank ℚ K :=
+  (Field.primitive_element_iff_minpoly_natDegree_eq ℚ (θ.val : K)).mp
     ((IntermediateField.adjoin_eq_top_iff_of_isAlgebraic fun x _ ↦
-      IsAlgebraic.of_finite ℚ x).mpr θ.2)
+      IsAlgebraic.of_finite ℚ x).mpr θ.property)
 
 /-- Absolute-value form of the index–discriminant identity over $\mathbb{R}$: for an integral
 primitive element $\theta \in \mathcal{O}_K$ of index $m = [\mathcal{O}_K : \mathbb{Z}[\theta]]$,
 one has $m^2 |d_K| = |\mathrm{disc}(\mu_{\mathbb{Z}, \theta})|$. -/
 theorem index_sq_mul_abs_discr (θ : IntegralPrimitiveElement K) :
-    (θ.index : ℝ) ^ 2 * |(NumberField.discr K : ℝ)| = |((minpoly ℤ θ.1).discr : ℝ)| := by
+    (θ.index : ℝ) ^ 2 * |(NumberField.discr K : ℝ)| = |((minpoly ℤ θ.val).discr : ℝ)| := by
   have h := congrArg (fun z : ℤ ↦ |(z : ℝ)|) θ.discr_minpoly_eq_index_sq_mul_discr
   simpa only [Int.cast_mul, Int.cast_pow, Int.cast_natCast, abs_mul,
     abs_of_nonneg (sq_nonneg (θ.index : ℝ))] using h.symm
@@ -309,9 +315,9 @@ $[\mathcal{O}_K : \mathbb{Z}[\theta]]^2 |d_K| \le d^d M(\theta)^{2 d - 2}$. -/
 theorem index_sq_mul_abs_discr_le_mahlerMeasure (θ : IntegralPrimitiveElement K) :
     (θ.index : ℝ) ^ 2 * |(NumberField.discr K : ℝ)| ≤
       (finrank ℚ K : ℝ) ^ finrank ℚ K *
-        TauCeti.mahlerMeasure (θ.1 : K) ^ (2 * finrank ℚ K - 2) := by
-  rw [index_sq_mul_abs_discr θ, ← RingOfIntegers.minpoly_coe θ.1, ← natDegree_minpoly_rat θ]
-  exact PaperLib.abs_discr_minpoly_int_le_mahlerMeasure θ.1.isIntegral_coe
+        TauCeti.mahlerMeasure (θ.val : K) ^ (2 * finrank ℚ K - 2) := by
+  rw [index_sq_mul_abs_discr θ, ← RingOfIntegers.minpoly_coe θ.val, ← natDegree_minpoly_rat θ]
+  exact PaperLib.abs_discr_minpoly_int_le_mahlerMeasure θ.val.isIntegral_coe
 
 /-- **Index-refined Silverman discriminant–height bound.** For an integral primitive element
 $\theta \in \mathcal{O}_K$ of a number field $K$ of degree $d = [K : \mathbb{Q}]$, one has
@@ -319,9 +325,9 @@ $[\mathcal{O}_K : \mathbb{Z}[\theta]]^2 |d_K| \le d^d H(\theta)^{2 d (d - 1)}$. 
 theorem index_sq_mul_abs_discr_le_absMulHeight₁ (θ : IntegralPrimitiveElement K) :
     (θ.index : ℝ) ^ 2 * |(NumberField.discr K : ℝ)| ≤
       (finrank ℚ K : ℝ) ^ finrank ℚ K *
-        absMulHeight₁ (θ.1 : K) ^ (2 * finrank ℚ K * (finrank ℚ K - 1)) := by
+        absMulHeight₁ (θ.val : K) ^ (2 * finrank ℚ K * (finrank ℚ K - 1)) := by
   rw [← natDegree_minpoly_rat θ,
-    ← PaperLib.mahlerMeasure_pow_two_mul_sub_two_eq_absMulHeight₁_pow (θ.1 : K),
+    ← PaperLib.mahlerMeasure_pow_two_mul_sub_two_eq_absMulHeight₁_pow (θ.val : K),
     natDegree_minpoly_rat θ]
   exact index_sq_mul_abs_discr_le_mahlerMeasure θ
 
@@ -330,7 +336,7 @@ $\theta \in \mathcal{O}_K$ of a number field $K$ of degree $d = [K : \mathbb{Q}]
 theorem abs_discr_le_mahlerMeasure (θ : IntegralPrimitiveElement K) :
     |(NumberField.discr K : ℝ)| ≤
       (finrank ℚ K : ℝ) ^ finrank ℚ K *
-        TauCeti.mahlerMeasure (θ.1 : K) ^ (2 * finrank ℚ K - 2) := by
+        TauCeti.mahlerMeasure (θ.val : K) ^ (2 * finrank ℚ K - 2) := by
   have h1 : (1 : ℝ) ≤ (θ.index : ℝ) ^ 2 := by
     have hpos : (1 : ℝ) ≤ (θ.index : ℝ) := by exact_mod_cast θ.index_pos
     nlinarith
@@ -342,7 +348,7 @@ element $\theta \in \mathcal{O}_K$ of a number field $K$ of degree $d = [K : \ma
 theorem abs_discr_le_absMulHeight₁ (θ : IntegralPrimitiveElement K) :
     |(NumberField.discr K : ℝ)| ≤
       (finrank ℚ K : ℝ) ^ finrank ℚ K *
-        absMulHeight₁ (θ.1 : K) ^ (2 * finrank ℚ K * (finrank ℚ K - 1)) := by
+        absMulHeight₁ (θ.val : K) ^ (2 * finrank ℚ K * (finrank ℚ K - 1)) := by
   have h1 : (1 : ℝ) ≤ (θ.index : ℝ) ^ 2 := by
     have hpos : (1 : ℝ) ≤ (θ.index : ℝ) := by exact_mod_cast θ.index_pos
     nlinarith
@@ -355,39 +361,39 @@ $|d_K| \le d^d (2 \cdot \mathrm{house}(\theta))^{2 d (d - 1)}$. -/
 theorem abs_discr_le_two_mul_house_pow (θ : IntegralPrimitiveElement K) :
     |(NumberField.discr K : ℝ)| ≤
       (finrank ℚ K : ℝ) ^ finrank ℚ K *
-        (2 * NumberField.house (θ.1 : K)) ^ (2 * finrank ℚ K * (finrank ℚ K - 1)) := by
+        (2 * NumberField.house (θ.val : K)) ^ (2 * finrank ℚ K * (finrank ℚ K - 1)) := by
   rcases eq_or_lt_of_le (Nat.succ_le_of_lt (finrank_pos (R := ℚ) (M := K))) with hd1 | hd2
   · rw [← hd1, NumberField.discr_eq_one_of_finrank_eq_one hd1.symm]; norm_num
-  · have hθ0 : (θ.1 : K) ≠ 0 := by
+  · have hθ0 : (θ.val : K) ≠ 0 := by
       intro h0
       have hdeg := natDegree_minpoly_rat θ
       rw [h0, minpoly.zero, natDegree_X] at hdeg; omega
-    have h1 : 1 ≤ NumberField.house (θ.1 : K) :=
-      NumberField.one_le_house_of_isIntegral θ.1.isIntegral_coe hθ0
-    have hlc : (TauCeti.primitiveMinpoly (θ.1 : K)).leadingCoeff = 1 := by
-      rw [TauCeti.primitiveMinpoly_eq_minpoly_int θ.1.isIntegral_coe]
-      exact (minpoly.monic θ.1.isIntegral_coe).leadingCoeff
-    have hmahler : TauCeti.mahlerMeasure (θ.1 : K) ≤
-        (2 * NumberField.house (θ.1 : K)) ^ finrank ℚ K := by
-      calc TauCeti.mahlerMeasure (θ.1 : K)
-          ≤ (TauCeti.primitiveMinpoly (θ.1 : K)).leadingCoeff *
-              max 1 (TauCeti.house (θ.1 : K)) ^ (minpoly ℚ (θ.1 : K)).natDegree :=
-            TauCeti.mahlerMeasure_le_leadingCoeff_mul_max_one_house_pow (θ.1 : K)
-        _ = NumberField.house (θ.1 : K) ^ finrank ℚ K := by
+    have h1 : 1 ≤ NumberField.house (θ.val : K) :=
+      NumberField.one_le_house_of_isIntegral θ.val.isIntegral_coe hθ0
+    have hlc : (TauCeti.primitiveMinpoly (θ.val : K)).leadingCoeff = 1 := by
+      rw [TauCeti.primitiveMinpoly_eq_minpoly_int θ.val.isIntegral_coe]
+      exact (minpoly.monic θ.val.isIntegral_coe).leadingCoeff
+    have hmahler : TauCeti.mahlerMeasure (θ.val : K) ≤
+        (2 * NumberField.house (θ.val : K)) ^ finrank ℚ K := by
+      calc TauCeti.mahlerMeasure (θ.val : K)
+          ≤ (TauCeti.primitiveMinpoly (θ.val : K)).leadingCoeff *
+              max 1 (TauCeti.house (θ.val : K)) ^ (minpoly ℚ (θ.val : K)).natDegree :=
+            TauCeti.mahlerMeasure_le_leadingCoeff_mul_max_one_house_pow (θ.val : K)
+        _ = NumberField.house (θ.val : K) ^ finrank ℚ K := by
             rw [hlc, Int.cast_one, one_mul, TauCeti.house_eq_numberField_house,
               max_eq_right h1, natDegree_minpoly_rat θ]
-        _ ≤ (2 * NumberField.house (θ.1 : K)) ^ finrank ℚ K := by gcongr; linarith
+        _ ≤ (2 * NumberField.house (θ.val : K)) ^ finrank ℚ K := by gcongr; linarith
     have hexp : finrank ℚ K * (2 * finrank ℚ K - 2) = 2 * finrank ℚ K * (finrank ℚ K - 1) := by
       rw [show 2 * finrank ℚ K - 2 = 2 * (finrank ℚ K - 1) by omega]; ring
     calc |(NumberField.discr K : ℝ)|
         ≤ (finrank ℚ K : ℝ) ^ finrank ℚ K *
-            TauCeti.mahlerMeasure (θ.1 : K) ^ (2 * finrank ℚ K - 2) :=
+            TauCeti.mahlerMeasure (θ.val : K) ^ (2 * finrank ℚ K - 2) :=
           abs_discr_le_mahlerMeasure θ
       _ ≤ (finrank ℚ K : ℝ) ^ finrank ℚ K *
-            ((2 * NumberField.house (θ.1 : K)) ^ finrank ℚ K) ^ (2 * finrank ℚ K - 2) := by
+            ((2 * NumberField.house (θ.val : K)) ^ finrank ℚ K) ^ (2 * finrank ℚ K - 2) := by
           gcongr; exact zero_le_one.trans (TauCeti.one_le_mahlerMeasure _)
       _ = (finrank ℚ K : ℝ) ^ finrank ℚ K *
-            (2 * NumberField.house (θ.1 : K)) ^ (2 * finrank ℚ K * (finrank ℚ K - 1)) := by
+            (2 * NumberField.house (θ.val : K)) ^ (2 * finrank ℚ K * (finrank ℚ K - 1)) := by
           rw [← pow_mul, hexp]
 
 /-- **Silverman's multiplicative Weil height lower bound.** In any number field $K$ of degree
@@ -398,7 +404,7 @@ theorem rpow_div_le_absMulHeight₁ (θ : IntegralPrimitiveElement K) (hd : 2 �
     ((θ.index : ℝ) ^ 2 * |(NumberField.discr K : ℝ)| /
         (finrank ℚ K : ℝ) ^ finrank ℚ K) ^
       (1 / (2 * (finrank ℚ K : ℝ) * (finrank ℚ K - 1))) ≤
-      absMulHeight₁ (θ.1 : K) := by
+      absMulHeight₁ (θ.val : K) := by
   set d := finrank ℚ K
   have hd_pos : (0 : ℝ) < (d : ℝ) := by positivity
   have hexp_nat_pos : 0 < 2 * d * (d - 1) := by
@@ -409,19 +415,19 @@ theorem rpow_div_le_absMulHeight₁ (θ : IntegralPrimitiveElement K) (hd : 2 �
       rw [Nat.cast_sub (by omega : 1 ≤ d), Nat.cast_one]
     push_cast [hd1]; ring
   have hdiv_le : (θ.index : ℝ) ^ 2 * |(NumberField.discr K : ℝ)| / (d : ℝ) ^ d ≤
-      absMulHeight₁ (θ.1 : K) ^ (2 * d * (d - 1)) := by
+      absMulHeight₁ (θ.val : K) ^ (2 * d * (d - 1)) := by
     rw [div_le_iff₀ (pow_pos hd_pos d), mul_comm (absMulHeight₁ _ ^ _)]
     exact index_sq_mul_abs_discr_le_absMulHeight₁ θ
-  have hH_nonneg : 0 ≤ absMulHeight₁ (θ.1 : K) :=
+  have hH_nonneg : 0 ≤ absMulHeight₁ (θ.val : K) :=
     zero_le_one.trans (one_le_absMulHeight₁ _)
   have hexp_pos : (0 : ℝ) < 2 * (d : ℝ) * ((d : ℝ) - 1) := by
     rw [← hexp_eq]; exact_mod_cast hexp_nat_pos
   calc ((θ.index : ℝ) ^ 2 * |(NumberField.discr K : ℝ)| / (d : ℝ) ^ d) ^
           (1 / (2 * (d : ℝ) * ((d : ℝ) - 1)))
-      ≤ (absMulHeight₁ (θ.1 : K) ^ (2 * d * (d - 1))) ^
+      ≤ (absMulHeight₁ (θ.val : K) ^ (2 * d * (d - 1))) ^
           (1 / (2 * (d : ℝ) * ((d : ℝ) - 1))) :=
         Real.rpow_le_rpow (by positivity) hdiv_le (by positivity)
-    _ = absMulHeight₁ (θ.1 : K) := by
+    _ = absMulHeight₁ (θ.val : K) := by
         rw [← Real.rpow_natCast, ← Real.rpow_mul hH_nonneg, hexp_eq, one_div,
           mul_inv_cancel₀ hexp_pos.ne', Real.rpow_one]
 
@@ -434,7 +440,7 @@ theorem log_index_sq_mul_abs_discr_sub_le_absLogHeight₁ (θ : IntegralPrimitiv
     (Real.log ((θ.index : ℝ) ^ 2 * |(NumberField.discr K : ℝ)|) -
         finrank ℚ K * Real.log (finrank ℚ K)) /
       (2 * finrank ℚ K * (finrank ℚ K - 1)) ≤
-      absLogHeight₁ (θ.1 : K) := by
+      absLogHeight₁ (θ.val : K) := by
   set d := finrank ℚ K
   have hd_pos : (0 : ℝ) < (d : ℝ) := by positivity
   have hm_pos : (0 : ℝ) < (θ.index : ℝ) := by exact_mod_cast θ.index_pos
@@ -454,7 +460,7 @@ theorem log_abs_discr_sub_le_logHeight₁ (θ : IntegralPrimitiveElement K)
     (hd : 2 ≤ finrank ℚ K) :
     (Real.log |(NumberField.discr K : ℝ)| - finrank ℚ K * Real.log (finrank ℚ K)) /
         (2 * (finrank ℚ K - 1)) ≤
-      logHeight₁ (θ.1 : K) := by
+      logHeight₁ (θ.val : K) := by
   set d := finrank ℚ K
   have hd_pos : (0 : ℝ) < (d : ℝ) := by positivity
   have hm1 : (1 : ℝ) ≤ (θ.index : ℝ) ^ 2 := by
@@ -474,7 +480,7 @@ theorem log_abs_discr_sub_le_logHeight₁ (θ : IntegralPrimitiveElement K)
   rw [absLogHeight₁_eq_div] at h1
   have h2 : (Real.log |(NumberField.discr K : ℝ)| - d * Real.log d) /
         (2 * (d : ℝ) * ((d : ℝ) - 1)) ≤
-      logHeight₁ (θ.1 : K) / (d : ℝ) :=
+      logHeight₁ (θ.val : K) / (d : ℝ) :=
     (div_le_div_of_nonneg_right (sub_le_sub_right hlog_m _) hden_pos.le).trans h1
   rw [div_le_div_iff₀ hden_pos hd_pos] at h2
   rw [div_le_iff₀ hd1_pos]
@@ -485,7 +491,7 @@ $\theta \in \mathcal{O}_K$ satisfies $h(\theta) > 0$ from the field discriminant
 theorem absLogHeight₁_pos_of_pow_lt_abs_discr (θ : IntegralPrimitiveElement K)
     (hd : 2 ≤ finrank ℚ K)
     (hgt : (finrank ℚ K : ℝ) ^ finrank ℚ K < |(NumberField.discr K : ℝ)|) :
-    0 < absLogHeight₁ (θ.1 : K) := by
+    0 < absLogHeight₁ (θ.val : K) := by
   set d := finrank ℚ K
   have hd_pos : (0 : ℝ) < (d : ℝ) := by positivity
   have hm1 : (1 : ℝ) ≤ (θ.index : ℝ) ^ 2 := by
@@ -508,7 +514,7 @@ lower bound: $(|d_K| / 4)^{1/4} \le H(\theta)$ for every integral primitive elem
 $\theta \in \mathcal{O}_K$. -/
 theorem rpow_abs_discr_div_four_le_absMulHeight₁ (θ : IntegralPrimitiveElement K)
     (hd : finrank ℚ K = 2) :
-    (|(NumberField.discr K : ℝ)| / 4) ^ (1 / 4 : ℝ) ≤ absMulHeight₁ (θ.1 : K) := by
+    (|(NumberField.discr K : ℝ)| / 4) ^ (1 / 4 : ℝ) ≤ absMulHeight₁ (θ.val : K) := by
   have hm1 : (1 : ℝ) ≤ (θ.index : ℝ) ^ 2 := by
     have : (1 : ℝ) ≤ (θ.index : ℝ) := by exact_mod_cast θ.index_pos
     nlinarith
@@ -518,14 +524,14 @@ theorem rpow_abs_discr_div_four_le_absMulHeight₁ (θ : IntegralPrimitiveElemen
     _ = ((θ.index : ℝ) ^ 2 * |(NumberField.discr K : ℝ)| /
           (finrank ℚ K : ℝ) ^ finrank ℚ K) ^
         (1 / (2 * (finrank ℚ K : ℝ) * (finrank ℚ K - 1))) := by rw [hd]; norm_num
-    _ ≤ absMulHeight₁ (θ.1 : K) := rpow_div_le_absMulHeight₁ θ (by omega)
+    _ ≤ absMulHeight₁ (θ.val : K) := rpow_div_le_absMulHeight₁ θ (by omega)
 
 /-- Quadratic specialization ($[K : \mathbb{Q}] = 2$) of Silverman's absolute logarithmic Weil
 height lower bound: $\frac{1}{4} \log(|d_K| / 4) \le h(\theta)$ for every integral primitive
 element $\theta \in \mathcal{O}_K$. -/
 theorem log_abs_discr_div_four_le_absLogHeight₁ (θ : IntegralPrimitiveElement K)
     (hd : finrank ℚ K = 2) :
-    Real.log (|(NumberField.discr K : ℝ)| / 4) / 4 ≤ absLogHeight₁ (θ.1 : K) := by
+    Real.log (|(NumberField.discr K : ℝ)| / 4) / 4 ≤ absLogHeight₁ (θ.val : K) := by
   have hdiscr_pos : 0 < |(NumberField.discr K : ℝ)| :=
     abs_pos.mpr (Int.cast_ne_zero.mpr (NumberField.discr_ne_zero K))
   have hpos : 0 < |(NumberField.discr K : ℝ)| / 4 := div_pos hdiscr_pos (by norm_num)
@@ -694,12 +700,12 @@ $\mathrm{rd}_{\mathbb{Q}} = 1 < \sqrt{5} = \mathrm{rd}_K$ (so $\mathfrak{d}_{K/\
 private theorem exists_numberField_witness :
     ∃ (K : Type) (_ : Field K) (_ : NumberField K)
       (θ : IntegralPrimitiveElement K),
-      minpoly ℤ θ.1 = X ^ 2 - X - 1 ∧
+      minpoly ℤ θ.val = X ^ 2 - X - 1 ∧
       finrank ℚ K = 2 ∧
       NumberField.discr K = 5 ∧
       θ.index = 1 ∧
-      TauCeti.mahlerMeasure (θ.1 : K) = Real.goldenRatio ∧
-      0 < absLogHeight₁ (θ.1 : K) ∧
+      TauCeti.mahlerMeasure (θ.val : K) = Real.goldenRatio ∧
+      0 < absLogHeight₁ (θ.val : K) ∧
       rootDiscr K = Real.sqrt 5 ∧
       rootDiscr ℚ < rootDiscr K ∧
       TauCeti.relDiscr (𝓞 ℚ) (𝓞 K) ≠ ⊤ := by
@@ -717,11 +723,11 @@ private theorem exists_numberField_witness :
     (IntermediateField.adjoin_eq_top_iff_of_isAlgebraic fun x _ ↦
       IsAlgebraic.of_finite ℚ x).mp (IntermediateField.adjoin_adjoinSimple_gen_eq_top _)
   let θ : IntegralPrimitiveElement K := ⟨θ₀, hgen⟩
-  have hmin : minpoly ℤ θ.1 = X ^ 2 - X - 1 := by
+  have hmin : minpoly ℤ θ.val = X ^ 2 - X - 1 := by
     have h2 : minpoly ℤ ((algebraMap K ℝ) genK) = minpoly ℤ genK :=
       minpoly.algHom_eq ((IsScalarTower.toAlgHom ℚ K ℝ).restrictScalars ℤ)
         (algebraMap K ℝ).injective genK
-    rw [← RingOfIntegers.minpoly_coe θ.1]
+    rw [← RingOfIntegers.minpoly_coe θ.val]
     change minpoly ℤ genK = _
     rw [← h2, IntermediateField.AdjoinSimple.algebraMap_gen, minpoly_int_goldenRatio]
   have hd2 : finrank ℚ K = 2 := finrank_eq_two hmin hgen

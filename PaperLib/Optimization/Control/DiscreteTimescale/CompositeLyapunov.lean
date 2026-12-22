@@ -41,6 +41,12 @@ Lyapunov certificate `U : E₂ → ℝ` around the quasi-steady-state manifold `
   `PaperLib.Optimization.exists_coupledSchur_twoTimeScale_exp_decay`,
   `PaperLib.Optimization.twoTimeScaleTraj_scalar_fst`,
   `PaperLib.Optimization.twoTimeScaleTraj_stepsize_sharpness`.
+
+## References
+
+* Mohamed Abdelmouamin Messilem, Guido Carnevale, Ruggero Carli, *Distributed Constraint-Coupled
+  Optimization: Harnessing ADMM-consensus for robustness*, arXiv:2502.06763 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -693,7 +699,7 @@ theorem exists_stepsize_twoTimeScale_sq_decay
       dsimp [a₂]
       rw [neg_neg, Real.exp_log hρ_pos]
     calc ρ ^ t = (Real.exp (-a₂)) ^ t := by rw [hlog]
-      _ = Real.exp ((t : ℝ) * (-a₂)) := (Real.exp_nat_mul (-a₂) t).symm
+      _ = Real.exp ((t : ℝ) * (-a₂)) := (Real.exp_natCast_mul t (-a₂)).symm
       _ = Real.exp (-a₂ * (t : ℝ)) := by ring_nf
   set p := twoTimeScaleTraj gTilde h γ p₀ t
   have hlo_p := (hV_bounds p.1 p.2).1

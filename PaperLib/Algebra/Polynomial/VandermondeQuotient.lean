@@ -51,6 +51,11 @@ block-column Vandermonde row-elimination determinant identity.
 * `Polynomial.vandermondeQuot_int_witness_pos`,
   `Polynomial.vandermondeQuot_int_witness_pos_ne_zero`,
   `Polynomial.vandermondeQuot_int_witness_zero`: explicit integer witnesses for `n = 2`.
+
+## References
+
+* Hoon Hong, Jing Yang, *Subresultant of several univariate polynomials*, arXiv:2112.15370
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

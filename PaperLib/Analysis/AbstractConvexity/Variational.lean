@@ -57,6 +57,12 @@ Variational and topological duality pillars building on
 * `Convex.isAbstractConvex_continuousAffineERealSet_const_top`,
   `Convex.maxLowerSupport_continuousAffineERealSet_const_top_eq_empty`,
   `Convex.not_isRegularlyAbstractConvex_continuousAffineERealSet_const_top`.
+
+## References
+
+* Valentin V. Gorokhovik, *Regularly abstract convex functions with respect to the set of
+  Lipschitz continuous concave functions*, arXiv:2208.01541 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -86,10 +92,10 @@ theorem _root_.LowerSemicontinuous.exists_ereal_add_mul_dist_le_and_lt_add_mul_d
   let S₀ : Set X := {x | φ x ≤ φ x₀}
   have hS₀_closed : IsClosed S₀ := hφ.isClosed_preimage (φ x₀)
   have hS₀_complete : CompleteSpace S₀ := hS₀_closed.isComplete.completeSpace_coe
-  let ψ : S₀ → ℝ := fun x ↦ (φ x.1).toReal
-  have hcoe (x : S₀) : (ψ x : EReal) = φ x.1 :=
-    EReal.coe_toReal (ne_top_of_le_ne_top hx₀ x.2)
-      (fun hbot ↦ (EReal.coe_ne_bot m) (le_bot_iff.1 (hbot ▸ hm x.1)))
+  let ψ : S₀ → ℝ := fun x ↦ (φ x.val).toReal
+  have hcoe (x : S₀) : (ψ x : EReal) = φ x.val :=
+    EReal.coe_toReal (ne_top_of_le_ne_top hx₀ x.property)
+      (fun hbot ↦ (EReal.coe_ne_bot m) (le_bot_iff.1 (hbot ▸ hm x.val)))
   have hψ_lsc : LowerSemicontinuous ψ := by
     rw [lowerSemicontinuous_iff_isOpen_preimage]
     intro r
@@ -97,29 +103,29 @@ theorem _root_.LowerSemicontinuous.exists_ereal_add_mul_dist_le_and_lt_add_mul_d
       ext x
       simp only [mem_preimage, mem_Ioi, ← hcoe x, EReal.coe_lt_coe_iff]
     rw [hpre]
-    exact (hφ.isOpen_preimage (r : EReal)).preimage continuous_subtype_val
+    exact (hφ.isOpen_preimage (r : EReal)).preimage continuous_subtypeVal
   have hψ_bdd : BddBelow (range ψ) := by
     refine ⟨m, ?_⟩
     rintro _ ⟨x, rfl⟩
     rw [← EReal.coe_le_coe_iff, hcoe x]
-    exact hm x.1
+    exact hm x.val
   obtain ⟨y', hy'_le, hy'_lt⟩ :=
     hψ_lsc.exists_add_mul_dist_le_and_lt_add_mul_dist hψ_bdd hγ
       (⟨x₀, (le_rfl : φ x₀ ≤ φ x₀)⟩ : S₀)
-  refine ⟨y'.1, ne_top_of_le_ne_top hx₀ y'.2, ?_, fun z hzy ↦ ?_⟩
-  · have hstep : ((ψ y' + γ * dist y'.1 x₀ : ℝ) : EReal) ≤
+  refine ⟨y'.val, ne_top_of_le_ne_top hx₀ y'.property, ?_, fun z hzy ↦ ?_⟩
+  · have hstep : ((ψ y' + γ * dist y'.val x₀ : ℝ) : EReal) ≤
         ((ψ ⟨x₀, (le_rfl : φ x₀ ≤ φ x₀)⟩ : ℝ) : EReal) :=
       EReal.coe_le_coe_iff.2 (by simpa [Subtype.dist_eq] using hy'_le)
     simpa only [EReal.coe_add, hcoe] using hstep
   · by_cases hz : z ∈ S₀
     · have hne : (⟨z, hz⟩ : S₀) ≠ y' := fun heq ↦ hzy (congrArg Subtype.val heq)
-      have hlt : ((ψ y' : ℝ) : EReal) < ((ψ ⟨z, hz⟩ + γ * dist z y'.1 : ℝ) : EReal) :=
+      have hlt : ((ψ y' : ℝ) : EReal) < ((ψ ⟨z, hz⟩ + γ * dist z y'.val : ℝ) : EReal) :=
         EReal.coe_lt_coe_iff.2 (by simpa [Subtype.dist_eq] using hy'_lt ⟨z, hz⟩ hne)
       simpa only [EReal.coe_add, hcoe] using hlt
     · have hgt : φ x₀ < φ z := not_le.1 hz
-      have hnonneg : (0 : EReal) ≤ ((γ * dist z y'.1 : ℝ) : EReal) :=
+      have hnonneg : (0 : EReal) ≤ ((γ * dist z y'.val : ℝ) : EReal) :=
         EReal.coe_nonneg.2 (mul_nonneg hγ.le dist_nonneg)
-      exact (y'.2.trans_lt hgt).trans_le (le_add_of_nonneg_right hnonneg)
+      exact (y'.property.trans_lt hgt).trans_le (le_add_of_nonneg_right hnonneg)
 
 /-- **Two-parameter quantitative extended-real Ekeland principle**: given `φ x₀ ≤ (m : EReal) +
 (ε : EReal)` with `(m : EReal) ≤ φ` everywhere, `0 < ε`, and `0 < δ`, yields `y` satisfying

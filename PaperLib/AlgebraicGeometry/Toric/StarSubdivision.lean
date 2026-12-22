@@ -60,11 +60,11 @@ noncomputable scoped instance instFintypeRayLe (Φ : Fan i) (σ : Φ.cones) :
 
 /-- Two rays of possibly different fans over `i` with equal cones share the same generator. -/
 theorem rayGenerator_eq_of_toCone_eq {Φ Ψ : Fan i} {ρ : Φ.Ray} {ν : Ψ.Ray}
-    (h : ρ.toCone.1 = ν.toCone.1) : Φ.rayGenerator ρ = Ψ.rayGenerator ν := by
+    (h : ρ.toCone.val = ν.toCone.val) : Φ.rayGenerator ρ = Ψ.rayGenerator ν := by
   rw [Ψ.rayGenerator_def ν]
-  refine IsPrimitiveGenerator.eq_primitiveGenerator (i := i) (σ := ν.toCone.1)
+  refine IsPrimitiveGenerator.eq_primitiveGenerator (i := i) (σ := ν.toCone.val)
     (ρ := ν.toToricRay Ψ ν.toCone le_rfl) (isPrimitiveGenerator_iff.2 ⟨?_,
-      Φ.isPrimitive_rayGenerator ρ⟩) Ψ.lattice (Ψ.isToricCone ν.toCone.2)
+      Φ.isPrimitive_rayGenerator ρ⟩) Ψ.lattice (Ψ.isToricCone ν.toCone.property)
   change i (Φ.rayGenerator ρ) ∈ (ν.toToricRay Ψ ν.toCone le_rfl).toPointedCone
   rw [Ray.toPointedCone_toToricRay, ← h]; exact Φ.rayGenerator_mem ρ
 
@@ -82,25 +82,25 @@ theorem barycenterVector_def (Φ : Fan i) {σ : PointedCone ℝ V} (hσ : σ ∈
 /-- `Φ.barycenterVector hσ` equals the sum of `Φ.rayGenerator ρ.1` over all fan rays contained in
 `σ`. -/
 theorem barycenterVector_eq_sum_rayGenerator (Φ : Fan i) {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones) :
-    Φ.barycenterVector hσ = ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, Φ.rayGenerator ρ.1 := by
+    Φ.barycenterVector hσ = ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, Φ.rayGenerator ρ.val := by
   classical
   have _ := ToricRay.finite_of_fg (Φ.isToricCone hσ).fg
   let _ := Fintype.ofFinite (ToricRay σ)
   have htoric : Φ.barycenterVector hσ =
       ∑ ρ : ToricRay σ, primitiveGenerator Φ.lattice (Φ.isToricCone hσ) ρ :=
     Finset.sum_subset (Finset.subset_univ _) fun ρ _ hρ ↦
-      (hρ ((ToricRay.mem_faceFinset _ _).2 ρ.1.isFaceOf.le)).elim
+      (hρ ((ToricRay.mem_faceFinset _ _).2 ρ.val.isFaceOf.le)).elim
   rw [htoric, ← (Φ.rayEquiv ⟨σ, hσ⟩).sum_comp
     (fun r ↦ primitiveGenerator Φ.lattice (Φ.isToricCone hσ) r)]
   refine Finset.sum_congr rfl fun ρ _ ↦ ?_
   rw [rayEquiv_apply]
-  exact Φ.primitiveGenerator_toToricRay ⟨σ, hσ⟩ ρ.1 ρ.2
+  exact Φ.primitiveGenerator_toToricRay ⟨σ, hσ⟩ ρ.val ρ.property
 
 /-- The real image of `Φ.barycenterVector hσ` belongs to `σ`. -/
 @[simp] theorem barycenterVector_mem (Φ : Fan i) {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones) :
     i (Φ.barycenterVector hσ) ∈ σ := by
   rw [Φ.barycenterVector_eq_sum_rayGenerator hσ, map_sum]
-  exact Submodule.sum_mem _ fun ρ _ ↦ Φ.rayGenerator_mem_of_le ρ.2
+  exact Submodule.sum_mem _ fun ρ _ ↦ Φ.rayGenerator_mem_of_le ρ.property
 
 /-- The real image of `Φ.barycenterVector hσ` belongs to `Φ.support`. -/
 theorem barycenterVector_mem_support (Φ : Fan i) {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones) :
@@ -126,7 +126,7 @@ theorem isPrimitive_barycenterVector (Φ : Fan i) (hΦ : Φ.IsRegular) {σ : Poi
   have htoric : Φ.barycenterVector hσ =
       ∑ ρ : ToricRay σ, primitiveGenerator Φ.lattice (Φ.isToricCone hσ) ρ :=
     Finset.sum_subset (Finset.subset_univ _) fun ρ _ hρ ↦
-      (hρ ((ToricRay.mem_faceFinset _ _).2 ρ.1.isFaceOf.le)).elim
+      (hρ ((ToricRay.mem_faceFinset _ _).2 ρ.val.isFaceOf.le)).elim
   rw [htoric, map_sum]
   have hterm : ∀ r : ToricRay σ,
       b.coord (Sum.inl r₀) (primitiveGenerator Φ.lattice (Φ.isToricCone hσ) r) =
@@ -143,9 +143,9 @@ theorem isPrimitive_barycenterVector (Φ : Fan i) (hΦ : Φ.IsRegular) {σ : Poi
       Φ.barycenterVector hσ := by
   let Ψ := Φ.starSubdivisionAlong hΦ hσ; let ρσ := Φ.starSubdivisionAlongRay hΦ hσ hσ0
   rw [Ψ.rayGenerator_def ρσ]; symm
-  refine IsPrimitiveGenerator.eq_primitiveGenerator (i := i) (σ := ρσ.toCone.1)
+  refine IsPrimitiveGenerator.eq_primitiveGenerator (i := i) (σ := ρσ.toCone.val)
     (ρ := ρσ.toToricRay Ψ ρσ.toCone le_rfl) (isPrimitiveGenerator_iff.2 ⟨?_,
-      Φ.isPrimitive_barycenterVector hΦ hσ hσ0⟩) Ψ.lattice (Ψ.isToricCone ρσ.toCone.2)
+      Φ.isPrimitive_barycenterVector hΦ hσ hσ0⟩) Ψ.lattice (Ψ.isToricCone ρσ.toCone.property)
   change i (Φ.barycenterVector hσ) ∈ (ρσ.toToricRay Ψ ρσ.toCone le_rfl).toPointedCone
   rw [Ray.toPointedCone_toToricRay, coe_toCone_starSubdivisionAlongRay]
   exact PointedCone.subset_hull (R := ℝ) (Set.mem_singleton _)
@@ -155,31 +155,31 @@ is an original cone of `Φ` not containing `σ`. -/
 theorem toCone_mem_cones_and_not_le_of_ne_starSubdivisionAlongRay (Φ : Fan i) (hΦ : Φ.IsRegular)
     {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones) (hσ0 : σ ≠ ⊥)
     {ρ' : (Φ.starSubdivisionAlong hΦ hσ).Ray} (hρ' : ρ' ≠ Φ.starSubdivisionAlongRay hΦ hσ hσ0) :
-    ρ'.toCone.1 ∈ Φ.cones ∧ ¬ σ ≤ ρ'.toCone.1 := by
+    ρ'.toCone.val ∈ Φ.cones ∧ ¬ σ ≤ ρ'.toCone.val := by
   let Ψ := Φ.starSubdivisionAlong hΦ hσ
   let ρσ := Φ.starSubdivisionAlongRay hΦ hσ hσ0
   have hnot_le : ¬ ρσ.toCone ≤ ρ'.toCone := fun hle ↦ by
-    have heq := ToricRay.eq_of_toPointedCone_le (Ψ.isToricCone ρ'.toCone.2).salient
+    have heq := ToricRay.eq_of_toPointedCone_le (Ψ.isToricCone ρ'.toCone.property).salient
       (ν := ρσ.toToricRay Ψ ρ'.toCone hle) (ρ := ρ'.toToricRay Ψ ρ'.toCone le_rfl)
       (by rw [Ray.toPointedCone_toToricRay, Ray.toPointedCone_toToricRay]; exact hle)
-    have hcone : ρσ.toCone.1 = ρ'.toCone.1 := by
+    have hcone : ρσ.toCone.val = ρ'.toCone.val := by
       simpa only [Ray.toPointedCone_toToricRay] using congrArg ToricRay.toPointedCone heq
     exact hρ' (Subtype.ext (Subtype.ext hcone.symm))
-  exact (Φ.not_le_leastCone_starSubdivisionAlong_iff hΦ hσ hσ0 ρ'.toCone.2).1
+  exact (Φ.not_le_leastCone_starSubdivisionAlong_iff hΦ hσ hσ0 ρ'.toCone.property).1
     ((Φ.starSubdivisionAlongRay_le_iff_le_leastCone hΦ hσ hσ0 ρ'.toCone).not.1 hnot_le)
 
 /-- The original ray of `Φ` underlying a ray `ρ' ≠ Φ.starSubdivisionAlongRay hΦ hσ hσ0`. -/
 noncomputable def toOldRayOfNe (Φ : Fan i) (hΦ : Φ.IsRegular) {σ : PointedCone ℝ V}
     (hσ : σ ∈ Φ.cones) (hσ0 : σ ≠ ⊥) {ρ' : (Φ.starSubdivisionAlong hΦ hσ).Ray}
     (hρ' : ρ' ≠ Φ.starSubdivisionAlongRay hΦ hσ hσ0) : Φ.Ray :=
-  ⟨⟨ρ'.toCone.1,
-    (Φ.toCone_mem_cones_and_not_le_of_ne_starSubdivisionAlongRay hΦ hσ hσ0 hρ').1⟩, ρ'.2⟩
+  ⟨⟨ρ'.toCone.val,
+    (Φ.toCone_mem_cones_and_not_le_of_ne_starSubdivisionAlongRay hΦ hσ hσ0 hρ').1⟩, ρ'.property⟩
 
 /-- Underlying cone of `Φ.toOldRayOfNe hΦ hσ hσ0 hρ'` coincides with `ρ'.toCone.1`. -/
 @[simp, grind =] theorem toCone_toOldRayOfNe (Φ : Fan i) (hΦ : Φ.IsRegular) {σ : PointedCone ℝ V}
     (hσ : σ ∈ Φ.cones) (hσ0 : σ ≠ ⊥) {ρ' : (Φ.starSubdivisionAlong hΦ hσ).Ray}
     (hρ' : ρ' ≠ Φ.starSubdivisionAlongRay hΦ hσ hσ0) :
-    (Φ.toOldRayOfNe hΦ hσ hσ0 hρ').toCone.1 = ρ'.toCone.1 := (rfl)
+    (Φ.toOldRayOfNe hΦ hσ hσ0 hρ').toCone.val = ρ'.toCone.val := (rfl)
 
 /-- Primitive ray generator of `Φ.toOldRayOfNe hΦ hσ hσ0 hρ'` coincides with that of `ρ'`. -/
 @[simp, grind =] theorem rayGenerator_toOldRayOfNe (Φ : Fan i) (hΦ : Φ.IsRegular)
@@ -194,7 +194,7 @@ comes from a unique ray of `Φ` with the same underlying cone and primitive gene
 theorem existsUnique_ray_of_ne_starSubdivisionAlongRay (Φ : Fan i) (hΦ : Φ.IsRegular)
     {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones) (hσ0 : σ ≠ ⊥)
     {ρ' : (Φ.starSubdivisionAlong hΦ hσ).Ray} (hρ' : ρ' ≠ Φ.starSubdivisionAlongRay hΦ hσ hσ0) :
-    ∃! ρ : Φ.Ray, ρ.toCone.1 = ρ'.toCone.1 ∧ ¬ σ ≤ ρ.toCone.1 ∧
+    ∃! ρ : Φ.Ray, ρ.toCone.val = ρ'.toCone.val ∧ ¬ σ ≤ ρ.toCone.val ∧
       (Φ.starSubdivisionAlong hΦ hσ).rayGenerator ρ' = Φ.rayGenerator ρ :=
   ⟨Φ.toOldRayOfNe hΦ hσ hσ0 hρ',
     ⟨rfl, (Φ.toCone_mem_cones_and_not_le_of_ne_starSubdivisionAlongRay hΦ hσ hσ0 hρ').2,
@@ -217,7 +217,7 @@ theorem starSubdivisionAlong_eq_self_of_card_rays_eq_one (Φ : Fan i) (hΦ : Φ.
       rw [ToricRay.faceFinset_eq_map hD (PointedCone.IsFaceOf.refl σ), Finset.mem_map,
         Finset.mem_singleton]
       exact ⟨fun ⟨ν, _, hν⟩ ↦ by rw [← hν, hr₀ ν], fun hρ ↦
-        ⟨r₀, (ToricRay.mem_faceFinset _ _).2 r₀.1.isFaceOf.le, hρ.symm⟩⟩
+        ⟨r₀, (ToricRay.mem_faceFinset _ _).2 r₀.val.isFaceOf.le, hρ.symm⟩⟩
   ext C
   rw [mem_starSubdivisionAlong_cones]
   refine ⟨?_, fun hC ↦ ?_⟩
@@ -272,14 +272,14 @@ theorem starSubdivisionAlong_eq_self_of_card_rays_eq_one (Φ : Fan i) (hΦ : Φ.
 /-- When `σ` contains at least two rays of `Φ`, no ray of `Φ` contains `σ`. -/
 theorem not_le_ray_of_two_le_card_rays (Φ : Fan i) {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones)
     (hcard : 2 ≤ Nat.card {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}) (ρ : Φ.Ray) :
-    ¬ σ ≤ ρ.toCone.1 := by
+    ¬ σ ≤ ρ.toCone.val := by
   intro hle
-  have hsub : ∀ r : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, r.1 = ρ := fun r ↦ by
-    have hrle : r.1.toCone ≤ ρ.toCone := r.2.trans hle
-    have heq := ToricRay.eq_of_toPointedCone_le (Φ.isToricCone ρ.toCone.2).salient
-      (ν := r.1.toToricRay Φ ρ.toCone hrle) (ρ := ρ.toToricRay Φ ρ.toCone le_rfl)
+  have hsub : ∀ r : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, r.val = ρ := fun r ↦ by
+    have hrle : r.val.toCone ≤ ρ.toCone := r.property.trans hle
+    have heq := ToricRay.eq_of_toPointedCone_le (Φ.isToricCone ρ.toCone.property).salient
+      (ν := r.val.toToricRay Φ ρ.toCone hrle) (ρ := ρ.toToricRay Φ ρ.toCone le_rfl)
       (by rw [Ray.toPointedCone_toToricRay, Ray.toPointedCone_toToricRay]; exact hrle)
-    have hcone : r.1.toCone.1 = ρ.toCone.1 := by
+    have hcone : r.val.toCone.val = ρ.toCone.val := by
       simpa only [Ray.toPointedCone_toToricRay] using congrArg ToricRay.toPointedCone heq
     exact Subtype.ext (Subtype.ext hcone)
   have _ : Subsingleton {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩} :=
@@ -302,14 +302,14 @@ contains at least two rays. -/
 noncomputable def oldRayEmbedding (Φ : Fan i) (hΦ : Φ.IsRegular) {σ : PointedCone ℝ V}
     (hσ : σ ∈ Φ.cones) (hcard : 2 ≤ Nat.card {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}) :
     Φ.Ray ↪ (Φ.starSubdivisionAlong hΦ hσ).Ray where
-  toFun ρ := ⟨⟨ρ.toCone.1, Φ.mem_starSubdivisionAlong_cones_of_not_le hΦ hσ ρ.toCone.2
-    (Φ.not_le_ray_of_two_le_card_rays hσ hcard ρ)⟩, ρ.2⟩
-  inj' _ _ h := Subtype.ext (Subtype.ext (congrArg (fun r ↦ r.toCone.1) h))
+  toFun ρ := ⟨⟨ρ.toCone.val, Φ.mem_starSubdivisionAlong_cones_of_not_le hΦ hσ ρ.toCone.property
+    (Φ.not_le_ray_of_two_le_card_rays hσ hcard ρ)⟩, ρ.property⟩
+  inj' _ _ h := Subtype.ext (Subtype.ext (congrArg (fun r ↦ r.toCone.val) h))
 
 /-- Underlying cone of `Φ.oldRayEmbedding hΦ hσ hcard ρ` is `ρ.toCone.1`. -/
 @[simp, grind =] theorem toCone_oldRayEmbedding (Φ : Fan i) (hΦ : Φ.IsRegular) {σ : PointedCone ℝ V}
     (hσ : σ ∈ Φ.cones) (hcard : 2 ≤ Nat.card {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}) (ρ : Φ.Ray) :
-    (Φ.oldRayEmbedding hΦ hσ hcard ρ).toCone.1 = ρ.toCone.1 := (rfl)
+    (Φ.oldRayEmbedding hΦ hσ hcard ρ).toCone.val = ρ.toCone.val := (rfl)
 
 /-- Primitive ray generator of `Φ.oldRayEmbedding hΦ hσ hcard ρ` coincides with
 `Φ.rayGenerator ρ`. -/
@@ -333,8 +333,8 @@ theorem oldRayEmbedding_ne_starSubdivisionAlongRay (Φ : Fan i) (hΦ : Φ.IsRegu
       (Φ.oldRayEmbedding hΦ hσ hcard ρ).toCone := by rw [heq]
   have hσL := (Φ.starSubdivisionAlongRay_le_iff_le_leastCone hΦ hσ hσ0 _).1 hle
   exact (Φ.not_le_leastCone_starSubdivisionAlong_iff hΦ hσ hσ0
-    (Φ.oldRayEmbedding hΦ hσ hcard ρ).toCone.2).2
-    ⟨ρ.toCone.2, Φ.not_le_ray_of_two_le_card_rays hσ hcard ρ⟩ hσL
+    (Φ.oldRayEmbedding hΦ hσ hcard ρ).toCone.property).2
+    ⟨ρ.toCone.property, Φ.not_le_ray_of_two_le_card_rays hσ hcard ρ⟩ hσL
 
 /-- The image of `Φ.oldRayEmbedding hΦ hσ hcard` is the complement of
 `Φ.starSubdivisionAlongRay`. -/
@@ -433,7 +433,7 @@ theorem starSubdivisionPullbackSupport_apply (Φ : Fan i) (hΦ : Φ.IsRegular) {
     (hσ : σ ∈ Φ.cones) (hσ0 : σ ≠ ⊥) (ψ : SupportFunction Φ)
     (x : (Φ.starSubdivisionAlong hΦ hσ).support) :
     Φ.starSubdivisionPullbackSupport hΦ hσ hσ0 ψ x =
-      ψ ⟨x.1, (Φ.support_starSubdivisionAlong hΦ hσ hσ0) ▸ x.2⟩ := by
+      ψ ⟨x.val, (Φ.support_starSubdivisionAlong hΦ hσ hσ0) ▸ x.property⟩ := by
   rw [starSubdivisionPullbackSupport_def, SupportFunction.comap_apply]
   exact congrArg ψ (Subtype.ext (by simp))
 
@@ -480,13 +480,13 @@ theorem starSubdivisionPullbackDivisor_divisorOfSupportFunction (Φ : Fan i) (h�
     (ψ : SupportFunction Φ) :
     (Φ.starSubdivisionAlong hΦ hσ).divisorOfSupportFunction
         (Φ.starSubdivisionPullbackSupport hΦ hσ hσ0 ψ) (Φ.starSubdivisionAlongRay hΦ hσ hσ0) =
-      ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, Φ.divisorOfSupportFunction ψ ρ.1 := by
+      ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, Φ.divisorOfSupportFunction ψ ρ.val := by
   let Ψ := Φ.starSubdivisionAlong hΦ hσ
   let ρσ := Φ.starSubdivisionAlongRay hΦ hσ hσ0
   obtain ⟨m, hm⟩ := ψ.exists_character σ hσ
   apply Int.cast_injective (α := ℝ)
   rw [Ψ.cast_divisorOfSupportFunction_apply, starSubdivisionPullbackSupport_apply]
-  have hpt : (⟨(⟨i (Ψ.rayGenerator ρσ), Ψ.rayGenerator_mem_support ρσ⟩ : Ψ.support).1,
+  have hpt : (⟨(⟨i (Ψ.rayGenerator ρσ), Ψ.rayGenerator_mem_support ρσ⟩ : Ψ.support).val,
       (Φ.support_starSubdivisionAlong hΦ hσ hσ0) ▸ (Ψ.rayGenerator_mem_support ρσ)⟩ : Φ.support) =
       ⟨i (Φ.barycenterVector hσ), Φ.barycenterVector_mem_support hσ⟩ :=
     Subtype.ext (congrArg i (Φ.rayGenerator_starSubdivisionAlongRay hΦ hσ hσ0))
@@ -494,18 +494,18 @@ theorem starSubdivisionPullbackDivisor_divisorOfSupportFunction (Φ : Fan i) (h�
       (m (Φ.barycenterVector hσ) : ℝ) :=
     (hm _ (Φ.barycenterVector_mem hσ)).trans (Φ.lattice.realCharacter_apply m _)
   have hsum : -m (Φ.barycenterVector hσ) =
-      ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, -m (Φ.rayGenerator ρ.1) := by
+      ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, -m (Φ.rayGenerator ρ.val) := by
     rw [Φ.barycenterVector_eq_sum_rayGenerator hσ, _root_.map_sum m, Finset.sum_neg_distrib]
   rw [hpt, hval, ← Int.cast_neg, Int.cast_inj, hsum]
   exact Finset.sum_congr rfl fun ρ _ ↦
-    (Φ.divisorOfSupportFunction_apply_of_eq_realCharacter (σ := ⟨σ, hσ⟩) hm ρ.2).symm
+    (Φ.divisorOfSupportFunction_apply_of_eq_realCharacter (σ := ⟨σ, hσ⟩) hm ρ.property).symm
 
 /-- Coefficient of the Cartier divisor of a pulled-back support function at any ray `ρ'` sharing
 its underlying cone with an original ray `ρ : Φ.Ray`. -/
 theorem divisorOfSupportFunction_pullbackSupport_of_toCone_eq
     (Φ : Fan i) (hΦ : Φ.IsRegular) {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones) (hσ0 : σ ≠ ⊥)
     (ψ : SupportFunction Φ) {ρ' : (Φ.starSubdivisionAlong hΦ hσ).Ray} {ρ : Φ.Ray}
-    (hcone : ρ'.toCone.1 = ρ.toCone.1) :
+    (hcone : ρ'.toCone.val = ρ.toCone.val) :
     (Φ.starSubdivisionAlong hΦ hσ).divisorOfSupportFunction
         (Φ.starSubdivisionPullbackSupport hΦ hσ hσ0 ψ) ρ' =
       Φ.divisorOfSupportFunction ψ ρ := by
@@ -522,7 +522,7 @@ coefficient equal to the sum of the coefficients on the rays of `σ`. -/
 theorem starSubdivisionPullbackDivisor_starSubdivisionAlongRay (Φ : Fan i) (hΦ : Φ.IsRegular)
     {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones) (hσ0 : σ ≠ ⊥) (D : Φ.Ray →₀ ℤ) :
     Φ.starSubdivisionPullbackDivisor hΦ hσ hσ0 D (Φ.starSubdivisionAlongRay hΦ hσ hσ0) =
-      ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, D ρ.1 := by
+      ∑ ρ : {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩}, D ρ.val := by
   rw [starSubdivisionPullbackDivisor_def,
     divisorOfSupportFunction_pullbackSupport_starSubdivisionAlongRay]; simp
 
@@ -530,7 +530,7 @@ theorem starSubdivisionPullbackDivisor_starSubdivisionAlongRay (Φ : Fan i) (hΦ
 the pulled-back Weil divisor retains the coefficient `D ρ`. -/
 theorem starSubdivisionPullbackDivisor_of_toCone_eq (Φ : Fan i) (hΦ : Φ.IsRegular)
     {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones) (hσ0 : σ ≠ ⊥) (D : Φ.Ray →₀ ℤ)
-    {ρ' : (Φ.starSubdivisionAlong hΦ hσ).Ray} {ρ : Φ.Ray} (hcone : ρ'.toCone.1 = ρ.toCone.1) :
+    {ρ' : (Φ.starSubdivisionAlong hΦ hσ).Ray} {ρ : Φ.Ray} (hcone : ρ'.toCone.val = ρ.toCone.val) :
     Φ.starSubdivisionPullbackDivisor hΦ hσ hσ0 D ρ' = D ρ := by
   rw [starSubdivisionPullbackDivisor_def,
     divisorOfSupportFunction_pullbackSupport_of_toCone_eq Φ hΦ hσ hσ0 _ hcone,
@@ -629,7 +629,7 @@ theorem canonicalDivisor_def (Φ : Fan i) :
   have happ : (∑ ν : Φ.Ray, Φ.primeDivisor ν) ρ = ∑ ν : Φ.Ray, Φ.primeDivisor ν ρ :=
     _root_.map_sum (AddMonoidHom.mk' (fun D : Φ.Ray →₀ ℤ ↦ D ρ) fun _ _ ↦ rfl) Φ.primeDivisor
       Finset.univ
-  rw [canonicalDivisor_def, Finsupp.coe_neg, Pi.neg_apply, happ, neg_inj,
+  rw [canonicalDivisor_def, FunLike.coe_neg, Pi.neg_apply, happ, neg_inj,
     Finset.sum_eq_single ρ (fun ν _ hν ↦ Φ.primeDivisor_apply_of_ne hν.symm)
       (fun h ↦ (h (Finset.mem_univ ρ)).elim), Φ.primeDivisor_apply_self]
 
@@ -671,9 +671,9 @@ theorem canonicalDivisor_starSubdivisionAlong_sub_pullback (Φ : Fan i) (hΦ : �
   ext ρ'
   rcases eq_or_ne ρ' ρσ with rfl | hne
   · simp [ρσ, Nat.card_eq_fintype_card]; ring
-  · rw [Finsupp.coe_sub, Pi.sub_apply, canonicalDivisor_apply,
+  · rw [FunLike.coe_sub, Pi.sub_apply, canonicalDivisor_apply,
       Φ.starSubdivisionPullbackDivisor_apply_of_ne hΦ hσ hσ0 Φ.canonicalDivisor hne,
-      canonicalDivisor_apply, sub_self, Finsupp.coe_smul, Pi.smul_apply,
+      canonicalDivisor_apply, sub_self, FunLike.coe_smul, Pi.smul_apply,
       Ψ.primeDivisor_apply_of_ne hne, smul_zero]
 
 /-- Natural-number form of the canonical discrepancy formula, guarded by `1 ≤ |σ(1)|` for
@@ -707,8 +707,8 @@ theorem canonicalDivisor_starSubdivisionAlong_eq_pullback_iff (Φ : Fan i) (hΦ 
   rw [← sub_eq_zero, Φ.canonicalDivisor_starSubdivisionAlong_sub_pullback hΦ hσ hσ0]
   refine ⟨fun h0 ↦ ?_, fun hcard ↦ by rw [hcard]; simp⟩
   have heval := DFunLike.congr_fun h0 (Φ.starSubdivisionAlongRay hΦ hσ hσ0)
-  simp only [Finsupp.coe_smul, Pi.smul_apply, primeDivisor_apply_self, zsmul_eq_mul, mul_one,
-    Finsupp.coe_zero, Pi.zero_apply] at heval
+  simp only [FunLike.coe_smul, Pi.smul_apply, primeDivisor_apply_self, zsmul_eq_mul, mul_one,
+    FunLike.coe_zero, Pi.zero_apply] at heval
   have h1Z : (Nat.card {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩} : ℤ) = 1 := sub_eq_zero.1 heval
   exact_mod_cast h1Z
 
@@ -720,7 +720,7 @@ theorem pos_discrepancy_iff_two_le_card_rays (Φ : Fan i) (hΦ : Φ.IsRegular)
         Φ.starSubdivisionPullbackDivisor hΦ hσ hσ0 Φ.canonicalDivisor)
           (Φ.starSubdivisionAlongRay hΦ hσ hσ0) ↔
       2 ≤ Nat.card {r : Φ.Ray // r.toCone ≤ ⟨σ, hσ⟩} := by
-  rw [Φ.canonicalDivisor_starSubdivisionAlong_sub_pullback_nsmul hΦ hσ hσ0, Finsupp.coe_smul,
+  rw [Φ.canonicalDivisor_starSubdivisionAlong_sub_pullback_nsmul hΦ hσ hσ0, FunLike.coe_smul,
     Pi.smul_apply, primeDivisor_apply_self, nsmul_eq_mul, mul_one, Int.natCast_pos]
   omega
 
@@ -738,20 +738,20 @@ def affinePlaneMaxCone : affinePlaneFan.cones :=
 
 /-- Underlying pointed cone of `affinePlaneMaxCone`. -/
 @[simp] theorem coe_affinePlaneMaxCone :
-    affinePlaneMaxCone.1 = affineRayCone.prod affineRayCone := (rfl)
+    affinePlaneMaxCone.val = affineRayCone.prod affineRayCone := (rfl)
 
 /-- The maximal cone of `affinePlaneFan` is nonzero. -/
-theorem affinePlaneMaxCone_ne_bot : affinePlaneMaxCone.1 ≠ ⊥ := fun h ↦ by
-  have hmem : ((1, 1) : (Fin 1 → ℝ) × (Fin 1 → ℝ)) ∈ affinePlaneMaxCone.1 := by
+theorem affinePlaneMaxCone_ne_bot : affinePlaneMaxCone.val ≠ ⊥ := fun h ↦ by
+  have hmem : ((1, 1) : (Fin 1 → ℝ) × (Fin 1 → ℝ)) ∈ affinePlaneMaxCone.val := by
     change _ ∈ affineRayCone.prod affineRayCone; simp [Submodule.mem_prod]
   rw [h, Submodule.mem_bot] at hmem; exact one_ne_zero (congrArg Prod.fst hmem)
 
 private lemma toricRay_affineRayCone_unique (r : ToricRay affineRayCone) :
     r.toPointedCone = affineRayCone := by
-  refine le_antisymm r.1.isFaceOf.le ?_
+  refine le_antisymm r.val.isFaceOf.le ?_
   have h1 : (1 : Fin 1 → ℝ) ∈ r.toPointedCone := by
     by_contra h1not
-    have hf := r.1.isFaceOf.eq_hull_inter_of_eq_hull affineRayCone_def
+    have hf := r.val.isFaceOf.eq_hull_inter_of_eq_hull affineRayCone_def
     rw [Set.singleton_inter_eq_empty.2 (by simpa using h1not)] at hf
     exact r.toPointedCone_ne_bot (by simpa using hf)
   exact affineRayCone_def.le.trans (Submodule.span_le.2 (Set.singleton_subset_iff.2 h1))
@@ -775,10 +775,10 @@ theorem card_rays_affinePlaneMaxCone :
 /-- Star subdivision of `affinePlaneFan` along its maximal positive-quadrant cone produces
 `affinePlaneBlowUpFan`. -/
 theorem starSubdivisionAlong_affinePlaneMaxCone_eq :
-    affinePlaneFan.starSubdivisionAlong isRegular_affinePlaneFan affinePlaneMaxCone.2 =
+    affinePlaneFan.starSubdivisionAlong isRegular_affinePlaneFan affinePlaneMaxCone.property =
       affinePlaneBlowUpFan := by
   classical
-  have hQ : affineRayCone.prod affineRayCone ∈ affinePlaneFan.cones := affinePlaneMaxCone.2
+  have hQ : affineRayCone.prod affineRayCone ∈ affinePlaneFan.cones := affinePlaneMaxCone.property
   have hsal := isRegularCone_affineRayCone.toIsToricCone.salient
   let r₀ : ToricRay affineRayCone := ⟨⟨affineRayCone, .refl _⟩, by
     rw [affineRayCone_def]; exact PointedCone.finrank_span_coe_hull_singleton one_ne_zero⟩
@@ -810,7 +810,7 @@ theorem starSubdivisionAlong_affinePlaneMaxCone_eq :
   let A := ToricRay.faceFinset (PointedCone.IsFaceOf.refl (affineRayCone.prod affineRayCone))
     (affinePlaneFan.isToricCone hQ).fg
   have hA : A = {r₁, r₂} := by
-    ext r; simp only [A, ToricRay.mem_faceFinset, r.1.isFaceOf.le, true_iff, Finset.mem_insert,
+    ext r; simp only [A, ToricRay.mem_faceFinset, r.val.isFaceOf.le, true_iff, Finset.mem_insert,
       Finset.mem_singleton]; exact hray_all r
   let g := starSubdivisionGenerator affinePlaneFan.lattice A (affinePlaneFan.isToricCone hQ)
   let i₂ := (((Int.castAddHom ℝ).compLeft (Fin 1)).prodMap ((Int.castAddHom ℝ).compLeft (Fin 1)))
@@ -843,12 +843,12 @@ theorem starSubdivisionAlong_affinePlaneMaxCone_eq :
   have hlower_mem : affinePlaneBlowUpLowerCone ∈ Ψ.cones := by
     rw [← hlower, Fan.mem_starSubdivisionAlong_cones]
     exact Or.inr ⟨_, hQ, le_rfl, (Fan.mem_starSubdivision_cones _ _ _).2
-      ⟨{some r₁, none}, ⟨r₂, (ToricRay.mem_faceFinset _ _).2 r₂.1.isFaceOf.le,
+      ⟨{some r₁, none}, ⟨r₂, (ToricRay.mem_faceFinset _ _).2 r₂.val.isFaceOf.le,
         by simp [hr₁₂.symm]⟩, rfl⟩⟩
   have hupper_mem : affinePlaneBlowUpUpperCone ∈ Ψ.cones := by
     rw [← hupper, Fan.mem_starSubdivisionAlong_cones]
     exact Or.inr ⟨_, hQ, le_rfl, (Fan.mem_starSubdivision_cones _ _ _).2
-      ⟨{some r₂, none}, ⟨r₁, (ToricRay.mem_faceFinset _ _).2 r₁.1.isFaceOf.le,
+      ⟨{some r₂, none}, ⟨r₁, (ToricRay.mem_faceFinset _ _).2 r₁.val.isFaceOf.le,
         by simp [hr₁₂]⟩, rfl⟩⟩
   have hstar : ∀ C ∈ Ψ.cones, C ∈ (Fan.starSubdivision affinePlaneFan.lattice A
       (Fan.isRegular_iff.1 isRegular_affinePlaneFan _ hQ)).cones := fun C hC ↦ by
@@ -884,31 +884,33 @@ theorem starSubdivisionAlong_affinePlaneMaxCone_eq :
 /-- The distinguished ray of `affinePlaneFan` subdivided along `affinePlaneMaxCone` has underlying
 cone `affinePlaneBlowUpDiagonalCone` (`ℝ≥0 · (1, 1)`). -/
 theorem toCone_starSubdivisionAlongRay_affinePlaneMaxCone :
-    ((affinePlaneFan.starSubdivisionAlongRay isRegular_affinePlaneFan affinePlaneMaxCone.2
+    ((affinePlaneFan.starSubdivisionAlongRay isRegular_affinePlaneFan affinePlaneMaxCone.property
       affinePlaneMaxCone_ne_bot).toCone : PointedCone ℝ ((Fin 1 → ℝ) × (Fin 1 → ℝ))) =
       affinePlaneBlowUpDiagonalCone := by
-  let ρσ := affinePlaneFan.starSubdivisionAlongRay isRegular_affinePlaneFan affinePlaneMaxCone.2
+  let ρσ := affinePlaneFan.starSubdivisionAlongRay isRegular_affinePlaneFan
+      affinePlaneMaxCone.property
     affinePlaneMaxCone_ne_bot
-  have hmem : ρσ.toCone.1 ∈ affinePlaneBlowUpFan.cones := by
-    rw [← starSubdivisionAlong_affinePlaneMaxCone_eq]; exact ρσ.toCone.2
+  have hmem : ρσ.toCone.val ∈ affinePlaneBlowUpFan.cones := by
+    rw [← starSubdivisionAlong_affinePlaneMaxCone_eq]; exact ρσ.toCone.property
   have hsub := affinePlaneFan.starSubdivisionAlong_isSubdivision isRegular_affinePlaneFan
-    affinePlaneMaxCone.2 affinePlaneMaxCone_ne_bot
+    affinePlaneMaxCone.property affinePlaneMaxCone_ne_bot
   have hL : affinePlaneBlowUpFan_isSubdivision.toFanHom.leastCone hmem =
       affineRayCone.prod affineRayCone := by
     refine le_antisymm (affinePlaneBlowUpFan_isSubdivision.toFanHom.leastCone_le hmem
-      affinePlaneMaxCone.2 ?_) ?_
+      affinePlaneMaxCone.property ?_) ?_
     · rw [Fan.IsSubdivision.toFanHom_realMap, PointedCone.map_id]
       obtain ⟨τ, hτ, hle⟩ := affinePlaneBlowUpFan_isSubdivision.exists_cone_le hmem
       obtain ⟨σ₁, σ₂, h₁, h₂, rfl⟩ := mem_affinePlaneFan_cones.1 hτ
       exact hle.trans fun x hx ↦ ⟨h₁.le hx.1, h₂.le hx.2⟩
     · have hσL := (affinePlaneFan.starSubdivisionAlongRay_le_iff_le_leastCone
-        isRegular_affinePlaneFan affinePlaneMaxCone.2 affinePlaneMaxCone_ne_bot ρσ.toCone).1 le_rfl
-      exact hσL.trans (hsub.toFanHom.leastCone_le ρσ.toCone.2
+        isRegular_affinePlaneFan affinePlaneMaxCone.property affinePlaneMaxCone_ne_bot
+            ρσ.toCone).1 le_rfl
+      exact hσL.trans (hsub.toFanHom.leastCone_le ρσ.toCone.property
         (affinePlaneBlowUpFan_isSubdivision.toFanHom.leastCone_mem hmem) (by
           rw [Fan.IsSubdivision.toFanHom_realMap]
           simpa using affinePlaneBlowUpFan_isSubdivision.le_leastCone hmem))
   have hdiag_le := (leastCone_affinePlaneBlowUpFan_eq_iff hmem).1 hL
-  let ρ' : affinePlaneBlowUpFan.Ray := ⟨⟨ρσ.toCone.1, hmem⟩, ρσ.2⟩
+  let ρ' : affinePlaneBlowUpFan.Ray := ⟨⟨ρσ.toCone.val, hmem⟩, ρσ.property⟩
   have hcone_le : affinePlaneBlowUpDiagonalRay.toCone ≤ ρ'.toCone :=
     Subtype.coe_le_coe.1 (by simpa using hdiag_le)
   have heq := ToricRay.eq_of_toPointedCone_le (affinePlaneBlowUpFan.isToricCone hmem).salient
@@ -922,29 +924,32 @@ theorem toCone_starSubdivisionAlongRay_affinePlaneMaxCone :
 quadrant cone yields canonical discrepancy `1 • D_{ρ_σ}` (multiplicity `1` at the diagonal ray). -/
 theorem canonicalDiscrepancy_affinePlaneMaxCone :
     ((affinePlaneFan.starSubdivisionAlong isRegular_affinePlaneFan
-        affinePlaneMaxCone.2).canonicalDivisor -
-      affinePlaneFan.starSubdivisionPullbackDivisor isRegular_affinePlaneFan affinePlaneMaxCone.2
+        affinePlaneMaxCone.property).canonicalDivisor -
+      affinePlaneFan.starSubdivisionPullbackDivisor isRegular_affinePlaneFan
+          affinePlaneMaxCone.property
         affinePlaneMaxCone_ne_bot affinePlaneFan.canonicalDivisor) =
       (affinePlaneFan.starSubdivisionAlong isRegular_affinePlaneFan
-        affinePlaneMaxCone.2).primeDivisor
-        (affinePlaneFan.starSubdivisionAlongRay isRegular_affinePlaneFan affinePlaneMaxCone.2
+        affinePlaneMaxCone.property).primeDivisor
+        (affinePlaneFan.starSubdivisionAlongRay isRegular_affinePlaneFan affinePlaneMaxCone.property
           affinePlaneMaxCone_ne_bot) ∧
     ((affinePlaneFan.starSubdivisionAlong isRegular_affinePlaneFan
-        affinePlaneMaxCone.2).canonicalDivisor -
-      affinePlaneFan.starSubdivisionPullbackDivisor isRegular_affinePlaneFan affinePlaneMaxCone.2
+        affinePlaneMaxCone.property).canonicalDivisor -
+      affinePlaneFan.starSubdivisionPullbackDivisor isRegular_affinePlaneFan
+          affinePlaneMaxCone.property
         affinePlaneMaxCone_ne_bot affinePlaneFan.canonicalDivisor)
-        (affinePlaneFan.starSubdivisionAlongRay isRegular_affinePlaneFan affinePlaneMaxCone.2
+        (affinePlaneFan.starSubdivisionAlongRay isRegular_affinePlaneFan affinePlaneMaxCone.property
           affinePlaneMaxCone_ne_bot) = 1 ∧
     (affinePlaneFan.starSubdivisionAlong isRegular_affinePlaneFan
-        affinePlaneMaxCone.2).canonicalDivisor ≠
-      affinePlaneFan.starSubdivisionPullbackDivisor isRegular_affinePlaneFan affinePlaneMaxCone.2
+        affinePlaneMaxCone.property).canonicalDivisor ≠
+      affinePlaneFan.starSubdivisionPullbackDivisor isRegular_affinePlaneFan
+          affinePlaneMaxCone.property
         affinePlaneMaxCone_ne_bot affinePlaneFan.canonicalDivisor := by
   have hdisc := affinePlaneFan.canonicalDivisor_starSubdivisionAlong_sub_pullback
-    isRegular_affinePlaneFan affinePlaneMaxCone.2 affinePlaneMaxCone_ne_bot
+    isRegular_affinePlaneFan affinePlaneMaxCone.property affinePlaneMaxCone_ne_bot
   rw [card_rays_affinePlaneMaxCone] at hdisc; norm_num at hdisc
   refine ⟨hdisc, by rw [hdisc, Fan.primeDivisor_apply_self], ?_⟩
   rw [ne_eq, affinePlaneFan.canonicalDivisor_starSubdivisionAlong_eq_pullback_iff
-    isRegular_affinePlaneFan affinePlaneMaxCone.2 affinePlaneMaxCone_ne_bot,
+    isRegular_affinePlaneFan affinePlaneMaxCone.property affinePlaneMaxCone_ne_bot,
     card_rays_affinePlaneMaxCone]
   omega
 
@@ -956,11 +961,11 @@ def affinePlaneFstRayCone : affinePlaneFan.cones :=
 
 /-- Underlying pointed cone of `affinePlaneFstRayCone`. -/
 @[simp] theorem coe_affinePlaneFstRayCone :
-    affinePlaneFstRayCone.1 = affineRayCone.prod (⊥ : PointedCone ℝ (Fin 1 → ℝ)) := (rfl)
+    affinePlaneFstRayCone.val = affineRayCone.prod (⊥ : PointedCone ℝ (Fin 1 → ℝ)) := (rfl)
 
 /-- The first coordinate boundary ray cone of `affinePlaneFan` is nonzero. -/
-theorem affinePlaneFstRayCone_ne_bot : affinePlaneFstRayCone.1 ≠ ⊥ := fun h ↦ by
-  have hmem : ((1, 0) : (Fin 1 → ℝ) × (Fin 1 → ℝ)) ∈ affinePlaneFstRayCone.1 := by
+theorem affinePlaneFstRayCone_ne_bot : affinePlaneFstRayCone.val ≠ ⊥ := fun h ↦ by
+  have hmem : ((1, 0) : (Fin 1 → ℝ) × (Fin 1 → ℝ)) ∈ affinePlaneFstRayCone.val := by
     change _ ∈ affineRayCone.prod (⊥ : PointedCone ℝ (Fin 1 → ℝ)); simp [Submodule.mem_prod]
   rw [h, Submodule.mem_bot] at hmem; exact one_ne_zero (congrArg Prod.fst hmem)
 
@@ -978,16 +983,17 @@ theorem card_rays_affinePlaneFstRayCone :
 /-- Crepant witness: subdividing `affinePlaneFan` along its 1D boundary ray `affinePlaneFstRayCone`
 leaves the fan unchanged and has canonical discrepancy `0`. -/
 theorem canonicalDiscrepancy_affinePlaneFstRayCone :
-    affinePlaneFan.starSubdivisionAlong isRegular_affinePlaneFan affinePlaneFstRayCone.2 =
+    affinePlaneFan.starSubdivisionAlong isRegular_affinePlaneFan affinePlaneFstRayCone.property =
       affinePlaneFan ∧
     (affinePlaneFan.starSubdivisionAlong isRegular_affinePlaneFan
-        affinePlaneFstRayCone.2).canonicalDivisor -
-      affinePlaneFan.starSubdivisionPullbackDivisor isRegular_affinePlaneFan affinePlaneFstRayCone.2
+        affinePlaneFstRayCone.property).canonicalDivisor -
+      affinePlaneFan.starSubdivisionPullbackDivisor isRegular_affinePlaneFan
+          affinePlaneFstRayCone.property
         affinePlaneFstRayCone_ne_bot affinePlaneFan.canonicalDivisor = 0 :=
   ⟨affinePlaneFan.starSubdivisionAlong_eq_self_of_card_rays_eq_one isRegular_affinePlaneFan
-    affinePlaneFstRayCone.2 card_rays_affinePlaneFstRayCone,
+    affinePlaneFstRayCone.property card_rays_affinePlaneFstRayCone,
    sub_eq_zero.2 ((affinePlaneFan.canonicalDivisor_starSubdivisionAlong_eq_pullback_iff
-    isRegular_affinePlaneFan affinePlaneFstRayCone.2 affinePlaneFstRayCone_ne_bot).2
+    isRegular_affinePlaneFan affinePlaneFstRayCone.property affinePlaneFstRayCone_ne_bot).2
     card_rays_affinePlaneFstRayCone)⟩
 
 end AffinePlaneWitnesses

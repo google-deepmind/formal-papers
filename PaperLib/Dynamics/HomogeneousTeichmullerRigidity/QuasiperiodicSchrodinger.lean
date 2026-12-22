@@ -54,9 +54,6 @@ operators on $\ell^2(\mathbb{Z}; \mathbb{C})$ built on `TransferCocycle`, `Almos
   `hasAndersonLocalization_jacobiOperator_zero_one`,
   `not_isPurelyAbsolutelyContinuousOn_jacobiOperator_zero_one`.
 
-1-to-1
-(`\label{sec:qp_schrodinger}`).
-
 ## References
 
 - A. Avila, *Global theory of one-frequency Schrödinger operators*, Acta Math. (2015),
@@ -165,7 +162,7 @@ theorem qpPotential_apply {δ₀ : ℝ} {v : ℂ → ℂ} (hv : IsAnalyticPotent
   obtain ⟨M, _, hM⟩ := hv.exists_norm_le
   have h : Memℓp (fun k : ℤ ↦ (v ((x + (k : ℝ) * α : ℝ) : ℂ)).re) ⊤ := memℓp_infty ⟨M, by
     rintro _ ⟨k, rfl⟩; exact (Complex.abs_re_le_norm _).trans (hM _)⟩
-  classical simp only [qpPotential_def, h, ↓reduceDIte]
+  classical simp only [qpPotential_def, h, ↓reduceDIte, lp.coe_mk]
 
 /-- Integer periodicity $V_{\alpha, v, x + m} = V_{\alpha, v, x}$ ($m \in \mathbb{Z}$). -/
 theorem qpPotential_add_int {δ₀ : ℝ} {v : ℂ → ℂ} (hv : IsAnalyticPotential δ₀ v)
@@ -180,7 +177,7 @@ theorem continuous_qpPotential {δ₀ : ℝ} {v : ℂ → ℂ} (hv : IsAnalyticP
   obtain ⟨δ, hδ, huc⟩ := Metric.uniformContinuous_iff.mp hv.uniformContinuous_real _ (half_pos hε)
   refine ⟨δ, hδ, fun y hy ↦ ?_⟩; rw [dist_eq_norm]
   refine (lp.norm_le_of_forall_le (half_pos hε).le fun n ↦ ?_).trans_lt (half_lt_self hε)
-  rw [lp.coeFn_sub, Pi.sub_apply, qpPotential_apply hv, qpPotential_apply hv, Real.norm_eq_abs,
+  rw [FunLike.coe_sub, Pi.sub_apply, qpPotential_apply hv, qpPotential_apply hv, Real.norm_eq_abs,
     ← Complex.sub_re]
   exact (Complex.abs_re_le_norm _).trans (le_of_lt (by
     simpa [dist_eq_norm] using huc (by simpa [Real.dist_eq] using hy :
@@ -509,7 +506,7 @@ private lemma support_idsMeasure_subset_of_closed {δ₀ : ℝ} {v : ℂ → ℂ
 theorem support_idsMeasure_subset_qpSchrodingerSpectrum {δ₀ : ℝ} {v : ℂ → ℂ}
     (hv : IsAnalyticPotential δ₀ v) {α : ℝ} (hα : Irrational α) :
     (idsMeasure α v).support ⊆ qpSchrodingerSpectrum α v :=
-  support_idsMeasure_subset_of_closed hv α (spectrum.isClosed _) fun x ↦
+  support_idsMeasure_subset_of_closed hv α (spectrum.isClosed ℝ _) fun x ↦
     (spectrum_qpSchrodingerOp_eq_qpSchrodingerSpectrum hv hα x).subset
 
 /-- For irrational $\alpha$ and analytic $v$, `idsMeasure α v` vanishes outside the spectrum. -/
@@ -596,7 +593,7 @@ private lemma realSpectralPVM_diag_compl_spectrum_eq_zero {H : Type*} [NormedAdd
   have := hT.isStarNormal
   rw [T.realSpectralPVM_diag hT φ, Measure.map_apply
     (by fun_prop : Measurable fun z : spectrum ℂ T ↦ (z : ℂ).re)
-    (spectrum.isClosed T).measurableSet.compl,
+    (spectrum.isClosed ℝ T).measurableSet.compl,
     show (fun z : spectrum ℂ T ↦ (z : ℂ).re) ⁻¹' (spectrum ℝ T)ᶜ = ∅ by
       ext ⟨z, hz⟩; simp only [mem_preimage, mem_compl_iff, mem_empty_iff_false, iff_false, not_not]
       obtain ⟨r, hr, rfl⟩ := hT.spectrumRestricts.algebraMap_image ▸ hz; simpa using hr,
@@ -609,10 +606,10 @@ theorem acSpectrum_subset_spectrum {H : Type*} [NormedAddCommGroup H] [InnerProd
   closure_minimal (iUnion_subset fun _ _ hx ↦ by
     by_contra hnot
     obtain ⟨u, hu, hpos⟩ := Filter.frequently_smallSets.mp (Measure.mem_support_iff.mp hx) _
-      ((spectrum.isClosed T).isOpen_compl.mem_nhds hnot)
+      ((spectrum.isClosed ℝ T).isOpen_compl.mem_nhds hnot)
     exact lt_irrefl 0
       (measure_mono_null hu (realSpectralPVM_diag_compl_spectrum_eq_zero T hT _) ▸ hpos))
-    (spectrum.isClosed T)
+    (spectrum.isClosed ℝ T)
 
 /-- If $\mathrm{spec}_{\mathbb{R}}(T)$ has Lebesgue measure zero, then
 $\Sigma^{\mathrm{ac}}(T) = \emptyset$. -/
@@ -664,11 +661,11 @@ theorem isCantorSet_cantorSet : IsCantorSet cantorSet := by
   let f : ℕ → Bool := e ⟨x, hx⟩
   have htend : Tendsto (fun k : ℕ ↦ (e.symm (Function.update f k (!f k)) : ℝ)) atTop (𝓝 x) := by
     rw [show x = (e.symm f : ℝ) by simp [f]]
-    exact (continuous_subtype_val.comp e.symm.continuous).continuousAt.tendsto.comp
+    exact (continuous_subtypeVal.comp e.symm.continuous).continuousAt.tendsto.comp
       (tendsto_pi_nhds.mpr fun i ↦ tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨i + 1,
         fun k hk ↦ (Function.update_of_ne (by omega) (!f k) f).symm⟩))
   obtain ⟨k, hkU⟩ := (htend.eventually hU).exists
-  exact ⟨(e.symm (Function.update f k (!f k))).1, ⟨hkU, (e.symm _).2⟩, fun heq ↦
+  exact ⟨(e.symm (Function.update f k (!f k))).val, ⟨hkU, (e.symm _).property⟩, fun heq ↦
     Bool.not_ne_self (f k) (by simpa [f] using congrFun (congrArg e
       (Subtype.ext heq : e.symm (Function.update f k (!f k)) = ⟨x, hx⟩)) k)⟩
 
@@ -1112,15 +1109,17 @@ local notation "𝕋₁" => AddCircle (1 : ℝ)
 local notation "μ𝕋" => (@AddCircle.haarAddCircle (1 : ℝ) _)
 local notation "L²𝕋" => Lp ℂ 2 μ𝕋
 
-private noncomputable abbrev fourierU : L²𝕋 ≃ₗᵢ[ℂ] ℓ²ℤ := (fourierBasis (T := (1 : ℝ))).repr
+private noncomputable abbrev fourierU : L²𝕋 ≃ₗᵢ[ℂ] ℓ²ℤ := (AddCircle.fourierBasis (T :=
+    (1 : ℝ))).repr
 private noncomputable def freeCosSymbol : C(𝕋₁, ℝ) :=
-  ⟨fun z ↦ (fourier (T := (1 : ℝ)) 1 z + fourier (T := (1 : ℝ)) (-1) z).re, by fun_prop⟩
+  ⟨fun z ↦ (AddCircle.fourier (T := (1 : ℝ)) 1 z + AddCircle.fourier (T :=
+      (1 : ℝ)) (-1) z).re, by fun_prop⟩
 private noncomputable def freeCosComplex : C(𝕋₁, ℂ) :=
   ⟨fun z ↦ (freeCosSymbol z : ℂ), Complex.continuous_ofReal.comp freeCosSymbol.continuous⟩
 private lemma ofReal_freeCosSymbol_coe (t : ℝ) :
-    fourier (T := (1 : ℝ)) 1 (t : 𝕋₁) + fourier (T := (1 : ℝ)) (-1) (t : 𝕋₁) =
+    AddCircle.fourier (T := (1 : ℝ)) 1 (t : 𝕋₁) + AddCircle.fourier (T := (1 : ℝ)) (-1) (t : 𝕋₁) =
       ((2 * Real.cos (2 * Real.pi * t) : ℝ) : ℂ) := by
-  simp only [fourier_coe_apply, Int.cast_one, Int.cast_neg]
+  simp only [AddCircle.fourier_coe_apply, Int.cast_one, Int.cast_neg]
   rw [show 2 * (Real.pi : ℂ) * Complex.I * 1 * (t : ℂ) / ((1 : ℝ) : ℂ) =
       ((2 * Real.pi * t : ℝ) : ℂ) * Complex.I by push_cast; ring,
     show 2 * (Real.pi : ℂ) * Complex.I * -1 * (t : ℂ) / ((1 : ℝ) : ℂ) =
@@ -1128,7 +1127,8 @@ private lemma ofReal_freeCosSymbol_coe (t : ℝ) :
     Complex.exp_mul_I, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg]; push_cast; ring
 private lemma freeCosSymbol_coe (t : ℝ) :
     freeCosSymbol (t : 𝕋₁) = 2 * Real.cos (2 * Real.pi * t) := by
-  change (fourier (T := (1 : ℝ)) 1 (t : 𝕋₁) + fourier (T := (1 : ℝ)) (-1) (t : 𝕋₁)).re = _
+  change (AddCircle.fourier (T := (1 : ℝ)) 1 (t : 𝕋₁) + AddCircle.fourier (T :=
+      (1 : ℝ)) (-1) (t : 𝕋₁)).re = _
   rw [ofReal_freeCosSymbol_coe, Complex.ofReal_re]
 private lemma memLp_mul_cont (f : C(𝕋₁, ℂ)) (g : L²𝕋) : MemLp (fun z ↦ f z * g z) 2 μ𝕋 :=
   (Lp.memLp g).of_le_mul (c := ‖f‖)
@@ -1198,7 +1198,7 @@ private noncomputable def fourierMul : C(𝕋₁, ℂ) →⋆ₐ[ℂ] (ℓ²ℤ 
     rw [h1, h2]; simp only [RCLike.inner_apply, ContinuousMap.star_apply, RCLike.star_def,
       map_mul, Complex.conj_conj]; ring
 private lemma fourierBasis_repr_symm_single (k : ℤ) :
-    fourierU.symm (lp.single 2 k (1 : ℂ)) = fourierBasis (T := (1 : ℝ)) k :=
+    fourierU.symm (lp.single 2 k (1 : ℂ)) = AddCircle.fourierBasis (T := (1 : ℝ)) k :=
   fourierU.injective (by rw [LinearIsometryEquiv.apply_symm_apply, HilbertBasis.repr_self])
 private lemma discreteSchrodinger_zero_eq_fourierMul :
     JacobiOperator.discreteSchrodinger 0 = fourierMul freeCosComplex := by
@@ -1206,23 +1206,25 @@ private lemma discreteSchrodinger_zero_eq_fourierMul :
       fourierMul freeCosComplex (lp.single 2 k (1 : ℂ)) := fun k ↦ by
     change _ = fourierU (circleMulCLM freeCosComplex (fourierU.symm (lp.single 2 k (1 : ℂ))))
     rw [fourierBasis_repr_symm_single k,
-      circleMulCLM_eq_of_ae (h := fourierBasis (T := (1 : ℝ)) (k + 1) +
-        fourierBasis (T := (1 : ℝ)) (k - 1)) (by
-      filter_upwards [Lp.coeFn_add (fourierBasis (T := (1 : ℝ)) (k + 1)) _,
-        coeFn_fourierLp (T := (1 : ℝ)) 2 k, coeFn_fourierLp (T := (1 : ℝ)) 2 (k + 1),
-        coeFn_fourierLp (T := (1 : ℝ)) 2 (k - 1)] with z hadd hk hkp hkm
-      rw [hadd, Pi.add_apply, coe_fourierBasis, hk, hkp, hkm]
+      circleMulCLM_eq_of_ae (h := AddCircle.fourierBasis (T := (1 : ℝ)) (k + 1) +
+        AddCircle.fourierBasis (T := (1 : ℝ)) (k - 1)) (by
+      filter_upwards [Lp.coeFn_add (AddCircle.fourierBasis (T := (1 : ℝ)) (k + 1)) _,
+        AddCircle.coeFn_fourierLp (T := (1 : ℝ)) 2 k, AddCircle.coeFn_fourierLp (T :=
+            (1 : ℝ)) 2 (k + 1),
+        AddCircle.coeFn_fourierLp (T := (1 : ℝ)) 2 (k - 1)] with z hadd hk hkp hkm
+      rw [hadd, Pi.add_apply, AddCircle.coe_fourierBasis, hk, hkp, hkm]
       have hcos : freeCosComplex z =
-          fourier (T := (1 : ℝ)) 1 z + fourier (T := (1 : ℝ)) (-1) z := by
+          AddCircle.fourier (T := (1 : ℝ)) 1 z + AddCircle.fourier (T := (1 : ℝ)) (-1) z := by
         induction z using QuotientAddGroup.induction_on with
         | H t => change (freeCosSymbol (t : 𝕋₁) : ℂ) = _
                  rw [freeCosSymbol_coe, ofReal_freeCosSymbol_coe]
-      rw [hcos, add_mul, show (k + 1 : ℤ) = 1 + k by omega,
-        show (k - 1 : ℤ) = -1 + k by omega, fourier_add, fourier_add]), map_add]
-    ext n; rw [JacobiOperator.discreteSchrodinger_apply, lp.coeFn_add, Pi.add_apply,
-      (fourierBasis (T := (1 : ℝ))).repr_self, (fourierBasis (T := (1 : ℝ))).repr_self]
-    simp only [lp.single_apply, Pi.single_apply, lp.coeFn_zero, Pi.zero_apply, Complex.ofReal_zero,
-      zero_mul, add_zero]; split_ifs <;> first | omega | norm_num
+      rw [hcos, add_mul, show (k + 1 : ℤ) = 1 + k by omega, show (k - 1 : ℤ) = -1 + k by omega,
+        AddCircle.fourier_add, AddCircle.fourier_add]), map_add]
+    ext n; rw [JacobiOperator.discreteSchrodinger_apply, FunLike.coe_add, Pi.add_apply,
+      (AddCircle.fourierBasis (T := (1 : ℝ))).repr_self, (AddCircle.fourierBasis (T :=
+          (1 : ℝ))).repr_self]
+    simp only [lp.single_apply, Pi.single_apply, FunLike.coe_zero, Pi.zero_apply,
+      Complex.ofReal_zero, zero_mul, add_zero]; split_ifs <;> first | omega | norm_num
   ext1 ψ; have hsum := lp.hasSum_single (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) ψ
   refine (hsum.map _ (JacobiOperator.discreteSchrodinger 0).continuous).unique ?_
   rw [show (JacobiOperator.discreteSchrodinger 0 ∘ fun i ↦ lp.single 2 i (ψ i)) =
@@ -1428,11 +1430,11 @@ theorem isPurelyAbsolutelyContinuousOn_discreteSchrodinger_zero :
           fourierBasis_repr_symm_single k, L2.inner_def,
           integral_map κ.continuous.aemeasurable f.continuous.aestronglyMeasurable]
         refine integral_congr_ae ?_
-        filter_upwards [circleMulCLM_coeFn (f.comp κ) (fourierBasis (T := (1 : ℝ)) k),
-          coeFn_fourierLp (T := (1 : ℝ)) 2 k] with z hz hk
-        rw [hz, coe_fourierBasis, hk, RCLike.inner_apply, ContinuousMap.comp_apply, mul_assoc,
-          Complex.mul_conj, Complex.normSq_eq_norm_sq, fourier_apply, Circle.norm_coe, one_pow,
-          Complex.ofReal_one, mul_one]
+        filter_upwards [circleMulCLM_coeFn (f.comp κ) (AddCircle.fourierBasis (T := (1 : ℝ)) k),
+          AddCircle.coeFn_fourierLp (T := (1 : ℝ)) 2 k] with z hz hk
+        rw [hz, AddCircle.coe_fourierBasis, hk, RCLike.inner_apply, ContinuousMap.comp_apply,
+          mul_assoc, Complex.mul_conj, Complex.normSq_eq_norm_sq, AddCircle.fourier_apply,
+          Circle.norm_coe, one_pow, Complex.ofReal_one, mul_one]
     have hmeas_eq : PaperLib.JacobiOperator.schrodingerScalarMeasure 0 (lp.single 2 k (1 : ℂ)) =
         Measure.map freeCosSymbol μ𝕋 := by
       rw [PaperLib.JacobiOperator.schrodingerScalarMeasure_def,

@@ -308,15 +308,15 @@ private theorem eLpNorm_sum_le_of_l2_l6_bounds_aux {N : ℕ} {α β : Type*}
     have hu_le1 : ∀ j : Fin N, eLpNorm (u j : α → ℂ) pE μ ≤ 1 := fun j ↦
       (single_le_finsetLpMixedNorm_two (Finset.mem_univ j)).trans hu
     have hu_mem2 : ∀ j : Fin N, MemLp (u j : α → ℂ) 2 μ := fun j ↦
-      (SimpleFunc.memLp_iff two_ne_zero ENNReal.ofNat_ne_top).2
-        ((SimpleFunc.memLp_iff hpE0 hpE_top).1
-          (memLp_iff.2 ((hu_le1 j).trans_lt ENNReal.one_lt_top)))
+      (SimpleFunc.memLp_iff ENNReal.ofNat_ne_top).2
+        ((SimpleFunc.memLp_iff hpE_top).1
+          ((memLp_iff_eLpNorm_of_ne_zero hpE0).2 ((hu_le1 j).trans_lt ENNReal.one_lt_top)))
     have hu_int : ∀ j : Fin N, Integrable (u j : α → ℂ) μ := fun j ↦
-      (SimpleFunc.memLp_iff_integrable two_ne_zero ENNReal.ofNat_ne_top).1 (hu_mem2 j)
+      (SimpleFunc.memLp_iff_integrable ENNReal.ofNat_ne_top).1 (hu_mem2 j)
     have hv_mem2 : MemLp (v : β → ℂ) 2 ν :=
-      (SimpleFunc.memLp_iff two_ne_zero ENNReal.ofNat_ne_top).2
-        ((SimpleFunc.memLp_iff hp'E0 hp'E_top).1
-          (memLp_iff.2 (hv.trans_lt ENNReal.one_lt_top)))
+      (SimpleFunc.memLp_iff ENNReal.ofNat_ne_top).2
+        ((SimpleFunc.memLp_iff hp'E_top).1
+          ((memLp_iff_eLpNorm_of_ne_zero hp'E0).2 (hv.trans_lt ENNReal.one_lt_top)))
     let a : Fin N → ℝ := fun j ↦ (eLpNorm (u j : α → ℂ) pE μ).toReal
     have ha_nn : ∀ j, 0 ≤ a j := fun _ ↦ ENNReal.toReal_nonneg
     have ha_ofReal : ∀ j, ENNReal.ofReal (a j) = eLpNorm (u j : α → ℂ) pE μ := fun j ↦
@@ -328,7 +328,7 @@ private theorem eLpNorm_sum_le_of_l2_l6_bounds_aux {N : ℕ} {α β : Type*}
     let vz : ℂ → SimpleFunc β ℂ := fun z ↦ v.map (rtpPowSign (Q z))
     have hfib_int : ∀ j : Fin N, ∀ c ∈ (u j).range.filter (· ≠ 0),
         Integrable (rtpFiberInd (u j) c : α → ℂ) μ := fun j c hc ↦
-      (SimpleFunc.memLp_iff_integrable two_ne_zero ENNReal.ofNat_ne_top).1
+      (SimpleFunc.memLp_iff_integrable ENNReal.ofNat_ne_top).1
         (memLp_rtpFiberInd_of_memLp (u j) (hu_mem2 j) (Finset.mem_filter.mp hc).2)
     have hpair_int : ∀ j : Fin N, ∀ c ∈ (u j).range.filter (· ≠ 0),
         ∀ d ∈ v.range.filter (· ≠ 0),
@@ -338,8 +338,9 @@ private theorem eLpNorm_sum_le_of_l2_l6_bounds_aux {N : ℕ} {α β : Type*}
       have hfc2 : MemLp (rtpFiberInd (u j) c : α → ℂ) 2 μ :=
         memLp_rtpFiberInd_of_memLp (u j) (hu_mem2 j) (Finset.mem_filter.mp hc).2
       have hL2 : MemLp (L j (rtpFiberInd (u j) c : α → ℂ)) 2 ν :=
-        memLp_iff.2 ((eLpNorm_single_le_of_sum_bound h0 hM₀ j _).trans_lt
-          (ENNReal.mul_lt_top ENNReal.coe_lt_top hfc2.eLpNorm_lt_top))
+        (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+          ((eLpNorm_single_le_of_sum_bound h0 hM₀ j _).trans_lt
+            (ENNReal.mul_lt_top ENNReal.coe_lt_top hfc2.eLpNorm_lt_top))
       have hvd2 : MemLp (rtpFiberInd v d : β → ℂ) 2 ν :=
         memLp_rtpFiberInd_of_memLp v hv_mem2 (Finset.mem_filter.mp hd).2
       exact hL2.integrable_mul hvd2
@@ -600,24 +601,26 @@ private theorem eLpNorm_sum_le_of_l2_l6_bounds_aux {N : ℕ} {α β : Type*}
   -- Step 2: Membership of `∑ j, L j (g j)` in `L^p(ν)` via `L^2 ∩ L^6`.
   have hLg_memp : MemLp (∑ j : Fin N, L j (g j)) pE ν := by
     have hg_mem2 : ∀ j : Fin N, MemLp (g j : α → ℂ) 2 μ := fun j ↦
-      (SimpleFunc.memLp_iff two_ne_zero ENNReal.ofNat_ne_top).2
-        ((SimpleFunc.memLp_iff hpE0 hpE_top).1
-          (memLp_iff.2 (lt_of_le_of_lt
+      (SimpleFunc.memLp_iff ENNReal.ofNat_ne_top).2
+        ((SimpleFunc.memLp_iff hpE_top).1
+          ((memLp_iff_eLpNorm_of_ne_zero hpE0).2 (lt_of_le_of_lt
             (single_le_finsetLpMixedNorm_two (f := fun i ↦ (g i : α → ℂ))
               (Finset.mem_univ j))
             (lt_top_iff_ne_top.mpr htop))))
     have hg_mem6 : ∀ j : Fin N, MemLp (g j : α → ℂ) 6 μ := fun j ↦
-      (SimpleFunc.memLp_iff (by norm_num) ENNReal.ofNat_ne_top).2
-        ((SimpleFunc.memLp_iff two_ne_zero ENNReal.ofNat_ne_top).1 (hg_mem2 j))
+      (SimpleFunc.memLp_iff ENNReal.ofNat_ne_top).2
+        ((SimpleFunc.memLp_iff ENNReal.ofNat_ne_top).1 (hg_mem2 j))
     have h2 : MemLp (∑ j : Fin N, L j (g j)) 2 ν := by
-      refine memLp_iff.2 ((hM₀ g).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_))
+      refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+        ((hM₀ g).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_))
       rw [finsetLpMixedNorm_of_ne_zero_of_ne_top _ two_ne_zero ENNReal.ofNat_ne_top,
         show (2 : ℝ≥0∞).toReal = 2 by simp]
       exact ENNReal.rpow_lt_top_of_nonneg (by positivity)
         (ENNReal.sum_lt_top.mpr fun j _ ↦
           ENNReal.rpow_lt_top_of_nonneg (by positivity) (hg_mem2 j).eLpNorm_ne_top).ne
     have h6 : MemLp (∑ j : Fin N, L j (g j)) 6 ν := by
-      refine memLp_iff.2 ((hM₁ g).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_))
+      refine (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+        ((hM₁ g).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_))
       rw [finsetLpMixedNorm_of_ne_zero_of_ne_top _ two_ne_zero ENNReal.ofNat_ne_top,
         show (2 : ℝ≥0∞).toReal = 2 by simp]
       exact ENNReal.rpow_lt_top_of_nonneg (by positivity)
@@ -652,7 +655,7 @@ private theorem eLpNorm_sum_le_of_l2_l6_bounds_aux {N : ℕ} {α β : Type*}
         _ = (∫⁻ y, ‖F y‖ₑ ^ (2 : ℝ) ∂ν) + ∫⁻ y, ‖F y‖ₑ ^ (6 : ℝ) ∂ν :=
             lintegral_add_left' (hmeas.eNorm.pow_const (2 : ℝ)) _
         _ < ⊤ := ENNReal.add_lt_top.2 ⟨hint2, hint6⟩
-    refine memLp_iff.2 ?_
+    refine (memLp_iff_eLpNorm_of_ne_zero hpE0).2 ?_
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hpE0 hpE_top hmeas,
       show pE.toReal = p from ENNReal.toReal_ofReal hp_pos.le]
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hintp.ne
@@ -846,11 +849,11 @@ private lemma eLpNorm_sum_kAdic_two_le {c_eta M : ℝ} {η : ℝ → ℝ}
   have hS_bdd : ∀ j, Bornology.IsBounded (S j) := fun j ↦
     isBounded_curveNbhd hη.1.continuous _ (isBounded_kAdicInterval K n j)
   let cls : Fin 2 → Finset (Fin (K ^ n)) := fun r ↦
-    Finset.univ.filter fun j : Fin (K ^ n) ↦ j.1 % 2 = r.1
+    Finset.univ.filter fun j : Fin (K ^ n) ↦ j.val % 2 = r.val
   have hpart : (Finset.univ : Finset (Fin 2)).biUnion cls = Finset.univ := by
     ext j
     simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, cls, Finset.mem_filter]
-    exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨⟨j.1 % 2, Nat.mod_lt _ (by norm_num)⟩, rfl⟩⟩
+    exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨⟨j.val % 2, Nat.mod_lt _ (by norm_num)⟩, rfl⟩⟩
   have hdisj_cls : Set.PairwiseDisjoint (Finset.univ : Finset (Fin 2)) cls := by
     intro r₁ _ r₂ _ hne
     change Disjoint (cls r₁) (cls r₂)
@@ -873,10 +876,10 @@ private lemma eLpNorm_sum_kAdic_two_le {c_eta M : ℝ} {η : ℝ → ℝ}
           intro ξ h₂ h₁
           have hI₁ := (mem_kAdicInterval_iff.mp h₁.1)
           have hI₂ := (mem_kAdicInterval_iff.mp h₂.1)
-          have hne_val : j₁.1 ≠ j₂.1 := fun h ↦ hne (Fin.ext h)
+          have hne_val : j₁.val ≠ j₂.val := fun h ↦ hne (Fin.ext h)
           rcases lt_or_gt_of_ne hne_val with hlt | hgt
           · have hgap : (j₁ : ℝ) + 2 ≤ (j₂ : ℝ) := by
-              exact_mod_cast (by omega : j₁.1 + 2 ≤ j₂.1)
+              exact_mod_cast (by omega : j₁.val + 2 ≤ j₂.val)
             have hlt_end : -1 + 2 * ((j₁ : ℝ) + 1) / (K : ℝ) ^ n <
                 -1 + 2 * (j₂ : ℝ) / (K : ℝ) ^ n := by
               have : 2 * ((j₁ : ℝ) + 1) / (K : ℝ) ^ n < 2 * (j₂ : ℝ) / (K : ℝ) ^ n :=
@@ -884,7 +887,7 @@ private lemma eLpNorm_sum_kAdic_two_le {c_eta M : ℝ} {η : ℝ → ℝ}
               linarith
             linarith [hI₁.2, hI₂.1]
           · have hgap : (j₂ : ℝ) + 2 ≤ (j₁ : ℝ) := by
-              exact_mod_cast (by omega : j₂.1 + 2 ≤ j₁.1)
+              exact_mod_cast (by omega : j₂.val + 2 ≤ j₁.val)
             have hlt_end : -1 + 2 * ((j₂ : ℝ) + 1) / (K : ℝ) ^ n <
                 -1 + 2 * (j₁ : ℝ) / (K : ℝ) ^ n := by
               have : 2 * ((j₂ : ℝ) + 1) / (K : ℝ) ^ n < 2 * (j₁ : ℝ) / (K : ℝ) ^ n :=
@@ -1018,7 +1021,7 @@ theorem exists_kAdic_curve_lp_decoupling {ε p M c_eta : ℝ}
     have hg_mem : ∀ j, MemLp (g j : EuclideanSpace ℝ (Fin 2) → ℂ) pE volume :=
       fun j ↦ (hex j).choose_spec.2
     have hg_int : ∀ j, Integrable (g j : EuclideanSpace ℝ (Fin 2) → ℂ) volume := fun j ↦
-      (SimpleFunc.memLp_iff_integrable hpE0 hpE_top).1 (hg_mem j)
+      (SimpleFunc.memLp_iff_integrable hpE_top).1 (hg_mem j)
     have hsplit : ∑ j : Fin (K ^ n), f j =
         (∑ j : Fin (K ^ n), curveCapOp M η K n hK1 j (g j)) +
           ∑ j : Fin (K ^ n), curveCapOp M η K n hK1 j

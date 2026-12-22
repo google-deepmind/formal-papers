@@ -117,6 +117,8 @@ $h_R(\tau, X)$ on a finite ground type $\iota$ under standard Lean axioms (`prop
 - W. Bruns and J. Gubeladze, *Polytopes, Rings, and K-Theory*, Springer Monogr. Math., Springer,
   2009.
 - B. Grünbaum, *Convex Polytopes*, 2nd ed., Grad. Texts in Math. 221, Springer, 2003.
+* Krishna Menon, *Gamma-positivity for octopuses: a bijective proof*, arXiv:2608.13247 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -639,7 +641,7 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 
 /-- Any ground type carrying an arbor is nonempty because the root block is nonempty. -/
 theorem nonempty_index (τ : Arbor ι) : Nonempty ι :=
-  ⟨(τ.partition.nonempty_of_mem_parts τ.root.2).choose⟩
+  ⟨(τ.partition.nonempty_of_mem_parts τ.root.property).choose⟩
 
 /-- The ground type of any arbor has positive cardinality. -/
 theorem card_pos (τ : Arbor ι) : 0 < Fintype.card ι := @Fintype.card_pos ι _ τ.nonempty_index
@@ -666,7 +668,7 @@ theorem descendantUnion_def (τ : Arbor ι) (v : τ.partition.parts)
 `τ.descendantUnion v` if and only if it belongs to some block `w` in the sector below `v`. -/
 @[grind =]
 theorem mem_descendantUnion {τ : Arbor ι} {v : τ.partition.parts} {i : ι} :
-    i ∈ τ.descendantUnion v ↔ ∃ w ∈ τ.isTree.sector τ.root v, i ∈ w.1 := by
+    i ∈ τ.descendantUnion v ↔ ∃ w ∈ τ.isTree.sector τ.root v, i ∈ w.val := by
   classical
   simp [descendantUnion]
 
@@ -681,18 +683,18 @@ theorem descendantUnion_root (τ : Arbor ι) : τ.descendantUnion τ.root = Fins
 
 /-- Every block `v.1` is contained in its own descendant union `τ.descendantUnion v`. -/
 theorem subset_descendantUnion_self (τ : Arbor ι) (v : τ.partition.parts) :
-    v.1 ⊆ τ.descendantUnion v := fun _ hi ↦
+    v.val ⊆ τ.descendantUnion v := fun _ hi ↦
   mem_descendantUnion.mpr ⟨v, τ.isTree.self_mem_sector τ.root v, hi⟩
 
 /-- Every descendant union in a strict arbor is nonempty. -/
 theorem nonempty_descendantUnion (τ : Arbor ι) (v : τ.partition.parts) :
     (τ.descendantUnion v).Nonempty :=
-  (τ.partition.nonempty_of_mem_parts v.2).mono (τ.subset_descendantUnion_self v)
+  (τ.partition.nonempty_of_mem_parts v.property).mono (τ.subset_descendantUnion_self v)
 
 /-- When the sector below `v` consists solely of `v` (for instance at a non-root leaf), the
 descendant union equals the block `v.1`. -/
 theorem descendantUnion_eq_val_of_sector_eq_singleton (τ : Arbor ι) {v : τ.partition.parts}
-    (hv : τ.isTree.sector τ.root v = {v}) : τ.descendantUnion v = v.1 := by
+    (hv : τ.isTree.sector τ.root v = {v}) : τ.descendantUnion v = v.val := by
   ext i; simp [mem_descendantUnion, hv]
 
 end DescendantUnion
@@ -706,10 +708,10 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 @[expose] def toBlockTree (τ : Arbor ι) : BlockTree ι where
   Vert := τ.partition.parts
   fintypeVert := inferInstance
-  block v := v.1
+  block v := v.val
   existsUnique_mem_block i := by
     obtain ⟨t, ⟨ht, hit⟩, huniq⟩ := τ.partition.existsUnique_mem (Finset.mem_univ i)
-    exact ⟨⟨t, ht⟩, hit, fun v hv ↦ Subtype.ext (huniq v.1 ⟨v.2, hv⟩)⟩
+    exact ⟨⟨t, ht⟩, hit, fun v hv ↦ Subtype.ext (huniq v.val ⟨v.property, hv⟩)⟩
   tree := τ.tree
   isTree := τ.isTree
   root := τ.root
@@ -1029,7 +1031,7 @@ private lemma iso_mem_sector_iff {V W : Type*} {G : SimpleGraph V} {G' : SimpleG
       exact (hne v).ne_empty hv)
   let G : SimpleGraph P.parts :=
     { Adj := fun p q : P.parts ↦
-        ∃ u v : B.Vert, B.block u = p.1 ∧ B.block v = q.1 ∧ B.tree.Adj u v
+        ∃ u v : B.Vert, B.block u = p.val ∧ B.block v = q.val ∧ B.tree.Adj u v
       symm := ⟨fun _ _ ⟨u, v, hu, hv, hadj⟩ ↦ ⟨v, u, hv, hu, hadj.symm⟩⟩
       loopless := ⟨fun _ ⟨u, v, hu, hv, hadj⟩ ↦ hadj.ne (hinj (hu.trans hv.symm))⟩ }
   { partition := P
@@ -1037,11 +1039,12 @@ private lemma iso_mem_sector_iff {V W : Type*} {G : SimpleGraph V} {G' : SimpleG
     isTree := by
       let e : B.Vert ≃ P.parts :=
         { toFun := fun v ↦ ⟨B.block v, Finset.mem_map.mpr ⟨v, Finset.mem_univ v, rfl⟩⟩
-          invFun := fun p ↦ Classical.choose (Finset.mem_map.mp p.2)
+          invFun := fun p ↦ Classical.choose (Finset.mem_map.mp p.property)
           left_inv := fun v ↦ by
             have hmem : B.block v ∈ P.parts := Finset.mem_map.mpr ⟨v, Finset.mem_univ v, rfl⟩
             exact hinj (Classical.choose_spec (Finset.mem_map.mp hmem)).2
-          right_inv := fun p ↦ Subtype.ext (Classical.choose_spec (Finset.mem_map.mp p.2)).2 }
+          right_inv := fun p ↦ Subtype.ext (Classical.choose_spec
+              (Finset.mem_map.mp p.property)).2 }
       let iso : B.tree ≃g G :=
         { toEquiv := e
           map_rel_iff' := by
@@ -1057,12 +1060,12 @@ private noncomputable def treeIsoToArbor (B : BlockTree ι)
     (hne : ∀ v : B.Vert, (B.block v).Nonempty) :
     B.tree ≃g (B.toArbor hne).tree where
   toFun v := ⟨B.block v, Finset.mem_map.mpr ⟨v, Finset.mem_univ v, rfl⟩⟩
-  invFun p := Classical.choose (Finset.mem_map.mp p.2)
+  invFun p := Classical.choose (Finset.mem_map.mp p.property)
   left_inv v := by
     have hmem : B.block v ∈ (B.toArbor hne).partition.parts :=
       Finset.mem_map.mpr ⟨v, Finset.mem_univ v, rfl⟩
     exact B.block_injective_of_nonempty hne (Classical.choose_spec (Finset.mem_map.mp hmem)).2
-  right_inv p := Subtype.ext (Classical.choose_spec (Finset.mem_map.mp p.2)).2
+  right_inv p := Subtype.ext (Classical.choose_spec (Finset.mem_map.mp p.property)).2
   map_rel_iff' := by
     intro u v
     refine ⟨fun ⟨u', v', hu', hv', hadj⟩ ↦ ?_, fun hadj ↦ ⟨u, v, rfl, rfl, hadj⟩⟩
@@ -1138,7 +1141,7 @@ section Witnesses
   let huniv : (Finset.univ : Finset ι) ≠ ⊥ := Finset.univ_nonempty.ne_empty
   have : Subsingleton (Finpartition.indiscrete huniv).parts :=
     ⟨fun a b ↦ Subtype.ext <|
-      (Finset.mem_singleton.mp a.2).trans (Finset.mem_singleton.mp b.2).symm⟩
+      (Finset.mem_singleton.mp a.property).trans (Finset.mem_singleton.mp b.property).symm⟩
   have : Nonempty (Finpartition.indiscrete huniv).parts :=
     ⟨⟨Finset.univ, Finset.mem_singleton_self _⟩⟩
   { partition := Finpartition.indiscrete huniv
@@ -1154,8 +1157,8 @@ theorem mem_polytope_indiscrete {ι : Type*} [Fintype ι] [DecidableEq ι] [None
   rw [mem_polytope]
   refine and_congr_right' ⟨fun h ↦ by simpa using h (indiscrete ι).root, fun h v ↦ ?_⟩
   obtain rfl : v = (indiscrete ι).root :=
-    Subtype.ext <| (Finset.mem_singleton.mp v.2).trans
-      (Finset.mem_singleton.mp (indiscrete ι).root.2).symm
+    Subtype.ext <| (Finset.mem_singleton.mp v.property).trans
+      (Finset.mem_singleton.mp (indiscrete ι).root.property).symm
   simpa using h
 
 /-- Membership in `(Arbor.indiscrete ι).latticeFinset` reduces to $0 \le x_i$ and
@@ -1166,8 +1169,8 @@ theorem mem_latticeFinset_indiscrete {ι : Type*} [Fintype ι] [DecidableEq ι] 
   rw [mem_latticeFinset]
   refine and_congr_right' ⟨fun h ↦ by simpa using h (indiscrete ι).root, fun h v ↦ ?_⟩
   obtain rfl : v = (indiscrete ι).root :=
-    Subtype.ext <| (Finset.mem_singleton.mp v.2).trans
-      (Finset.mem_singleton.mp (indiscrete ι).root.2).symm
+    Subtype.ext <| (Finset.mem_singleton.mp v.property).trans
+      (Finset.mem_singleton.mp (indiscrete ι).root.property).symm
   simpa using h
 
 private lemma fin_two_vec_eq_iff {x : Fin 2 → ℤ} {a b : ℤ} :
@@ -1222,7 +1225,7 @@ private def chainFinTwoLeaf : chainFinTwo.partition.parts :=
 
 private lemma chainFinTwo_parts_dichotomy (v : chainFinTwo.partition.parts) :
     v = chainFinTwo.root ∨ v = chainFinTwoLeaf := by
-  have hv : v.1 ∈ (⊥ : Finpartition (Finset.univ : Finset (Fin 2))).parts := v.2
+  have hv : v.val ∈ (⊥ : Finpartition (Finset.univ : Finset (Fin 2))).parts := v.property
   obtain ⟨a, -, ha⟩ := Finpartition.mem_bot_iff.mp hv
   fin_cases a
   · exact Or.inr (Subtype.ext ha.symm)

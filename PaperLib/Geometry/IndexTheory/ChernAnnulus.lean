@@ -10,12 +10,12 @@ public import TauCeti.Analysis.InnerProductSpace.Symmetric.Signature
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
-import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
@@ -291,24 +291,6 @@ theorem contMDiff_chernCutoff_norm (r : ℕ) :
       (fun y : EuclideanSpace ℝ (Fin (2 * r)) ↦ chernCutoff ‖y‖) :=
   contDiff_chernCutoff_norm.contMDiff
 
-/-- Derivative of `x ↦ ‖x‖` away from `0` in an inner product space. -/
-private theorem hasFDerivAt_norm_of_ne_zero {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] {y : F} (hy : y ≠ 0) :
-    HasFDerivAt (fun x : F ↦ ‖x‖) (‖y‖⁻¹ • innerSL ℝ y) y := by
-  have hsq : HasFDerivAt (fun x : F ↦ ‖x‖ ^ 2) (2 • innerSL ℝ y) y :=
-    (hasStrictFDerivAt_norm_sq y).hasFDerivAt
-  have hpos : ‖y‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hy)
-  have hcomp := (Real.hasDerivAt_sqrt hpos).comp_hasFDerivAt y hsq
-  have hfun : (Real.sqrt ∘ fun x : F ↦ ‖x‖ ^ 2) = fun x : F ↦ ‖x‖ := by
-    funext x; exact Real.sqrt_sq (norm_nonneg x)
-  rw [hfun, Real.sqrt_sq (norm_nonneg y)] at hcomp
-  have hder : (1 / (2 * ‖y‖)) • (2 • innerSL ℝ y) = ‖y‖⁻¹ • innerSL ℝ y := by
-    ext w
-    simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
-    have hy0 : ‖y‖ ≠ 0 := norm_ne_zero_iff.mpr hy
-    field_simp
-  rwa [hder] at hcomp
-
 /-- Derivative of `x ↦ chernCutoff ‖x‖` away from `0`. -/
 private theorem fderiv_chernCutoff_norm_apply {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] {y : F} (hy : y ≠ 0) (w : F) :
@@ -317,7 +299,7 @@ private theorem fderiv_chernCutoff_norm_apply {F : Type*} [NormedAddCommGroup F]
   have h1 : HasDerivAt chernCutoff (deriv chernCutoff ‖y‖) ‖y‖ :=
     ((contDiff_chernCutoff.of_le (by simp : (1 : WithTop ℕ∞) ≤ ∞)).differentiable
       one_ne_zero ‖y‖).hasDerivAt
-  have h2 := h1.comp_hasFDerivAt y (hasFDerivAt_norm_of_ne_zero hy)
+  have h2 := h1.comp_hasFDerivAt y (hasFDerivAt_norm_of_ne hy)
   change fderiv ℝ (chernCutoff ∘ norm) y w = _
   rw [h2.fderiv]
   simp [smul_apply, innerSL_apply_apply, mul_assoc]
@@ -328,7 +310,7 @@ private theorem hasFDerivAt_linearUnitField_one {r : ℕ}
     HasFDerivAt (linearUnitField (1 : EuclideanSpace ℝ (Fin (2 * r)) ≃L[ℝ] _))
       (((-(‖y‖⁻¹ ^ 3) • innerSL ℝ y).smulRight y) +
         ‖y‖⁻¹ • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin (2 * r)))) y := by
-  have hnorm := hasFDerivAt_norm_of_ne_zero hy
+  have hnorm := hasFDerivAt_norm_of_ne hy
   have hy0 : ‖y‖ ≠ 0 := norm_ne_zero_iff.mpr hy
   have hinv := (hasDerivAt_inv hy0).comp_hasFDerivAt y hnorm
   have hsmul := hinv.smul (hasFDerivAt_id y)
@@ -378,7 +360,7 @@ private theorem contMDiffOn_linearUnitField {r : ℕ}
 /-- On flat Euclidean space, all higher Chern forms `Φ_k` (`0 < k.1`) vanish identically. -/
 theorem flat_chernPhi_eq_zero_of_pos {r : ℕ} (hr : 1 ≤ r)
     (s : Π y : EuclideanSpace ℝ (Fin (2 * r)), TangentSpace (𝓡 (2 * r)) y)
-    {k : Fin r} (hk : 0 < k.1) (y : EuclideanSpace ℝ (Fin (2 * r))) :
+    {k : Fin r} (hk : 0 < k.val) (y : EuclideanSpace ℝ (Fin (2 * r))) :
     chernPhi (stdOrientation r) hr s k y = 0 := by
   let E := EuclideanSpace ℝ (Fin (2 * r))
   let b := EuclideanSpace.basisFun (Fin (2 * r)) ℝ
@@ -386,14 +368,14 @@ theorem flat_chernPhi_eq_zero_of_pos {r : ℕ} (hr : 1 ≤ r)
   rw [chernPhi_eq_chernPhiFrame_at (stdOrientation r) hr s constFrame k y (stdTangentBasis y)
     (stdTangentBasis_orientation y) (fun i ↦ (stdTangentBasis_apply y i).symm)]
   ext v
-  simp only [chernPhiFrame_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  simp only [chernPhiFrame_apply, FunLike.coe_zero, Pi.zero_apply]
   apply mul_eq_zero_of_right
   apply Finset.sum_eq_zero; intro τ _
   apply mul_eq_zero_of_right
   apply Finset.sum_eq_zero; intro σ _
   apply mul_eq_zero_of_right
   apply mul_eq_zero_of_right
-  refine Finset.prod_eq_zero (Finset.mem_univ (⟨0, hk⟩ : Fin k.1)) ?_
+  refine Finset.prod_eq_zero (Finset.mem_univ (⟨0, hk⟩ : Fin k.val)) ?_
   simp
 
 /-- On flat Euclidean space, `chernTransgressionForm` reduces to its `k = 0` term. -/
@@ -403,10 +385,10 @@ theorem flat_chernTransgressionForm_eq {r : ℕ} (hr : 1 ≤ r)
     chernTransgressionForm (stdOrientation r) hr s y =
       chernCoeff r ⟨0, hr⟩ • chernPhi (stdOrientation r) hr s ⟨0, hr⟩ y := by
   ext v
-  rw [chernTransgressionForm_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  rw [chernTransgressionForm_apply, smul_apply, smul_eq_mul]
   rw [Finset.sum_eq_single ⟨0, hr⟩]
   · intro k _ hk
-    have hpos : 0 < k.1 := Nat.pos_of_ne_zero (fun h0 ↦ hk (Fin.ext h0))
+    have hpos : 0 < k.val := Nat.pos_of_ne_zero (fun h0 ↦ hk (Fin.ext h0))
     rw [flat_chernPhi_eq_zero_of_pos hr s hpos y]
     simp
   · intro h; exact absurd (Finset.mem_univ _) h
@@ -477,16 +459,16 @@ private theorem flat_chernPhi_zero_eq_det {r : ℕ} (hr : 1 ≤ r)
       (∏ j : Fin (2 * (r - 1 - 0) + 1),
         ⟪(leviCivitaConnection (𝓡 (2 * r)) E) s' y
           ((v ∘ Fin.cast (by omega)) (eperm τ (Fin.castAdd (2 * 0) j))),
-          constFrame (σ ⟨j.1 + 1, by have := j.isLt; omega⟩) y⟫_ℝ) =
+          constFrame (σ ⟨j.val + 1, by have := j.isLt; omega⟩) y⟫_ℝ) =
       ∏ j : Fin (2 * r - 1),
         ⟪fderiv ℝ s y (vv (τ j)),
-          b (σ ⟨j.1 + 1, by have := j.isLt; omega⟩)⟫_ℝ := by
+          b (σ ⟨j.val + 1, by have := j.isLt; omega⟩)⟫_ℝ := by
     refine (Fintype.prod_equiv (finCongr hzero.symm)
       (fun j ↦ ⟪fderiv ℝ s y (vv (τ j)),
-        b (σ ⟨j.1 + 1, by have := j.isLt; omega⟩)⟫_ℝ)
+        b (σ ⟨j.val + 1, by have := j.isLt; omega⟩)⟫_ℝ)
       (fun j ↦ ⟪(leviCivitaConnection (𝓡 (2 * r)) E) s' y
         ((v ∘ Fin.cast (by omega)) (eperm τ (Fin.castAdd (2 * 0) j))),
-        constFrame (σ ⟨j.1 + 1, by have := j.isLt; omega⟩) y⟫_ℝ) fun j ↦ ?_).symm
+        constFrame (σ ⟨j.val + 1, by have := j.isLt; omega⟩) y⟫_ℝ) fun j ↦ ?_).symm
     have harg : (v ∘ Fin.cast (by omega))
         (eperm τ (Fin.castAdd (2 * 0) (finCongr hzero.symm j))) =
         (vv (τ j) : TangentSpace (𝓡 (2 * r)) y) := by
@@ -504,7 +486,7 @@ private theorem flat_chernPhi_zero_eq_det {r : ℕ} (hr : 1 ≤ r)
           Fin.cast (by omega : 2 * r = 2 * r - 1 + 1)) (σ i) i) =
       ⟪s y, b (σ ⟨0, by omega⟩)⟫_ℝ *
         ∏ j : Fin (2 * r - 1),
-          ⟪fderiv ℝ s y (vv (τ j)), b (σ ⟨j.1 + 1, by have := j.isLt; omega⟩)⟫_ℝ := by
+          ⟪fderiv ℝ s y (vv (τ j)), b (σ ⟨j.val + 1, by have := j.isLt; omega⟩)⟫_ℝ := by
     let eFin : Fin (2 * r - 1 + 1) ≃ Fin (2 * r) := finCongr (by omega)
     rw [← Fintype.prod_equiv eFin
       (fun i ↦ b.toBasis.toMatrix
@@ -522,12 +504,12 @@ private theorem flat_chernPhi_zero_eq_det {r : ℕ} (hr : 1 ≤ r)
       rw [hcast0, Fin.cons_zero, real_inner_comm]
     · refine Finset.prod_congr rfl fun j _ ↦ ?_
       rw [Module.Basis.toMatrix_apply]
-      have hj : eFin j.succ = ⟨j.1 + 1, by have := j.isLt; omega⟩ := Fin.ext (by simp [eFin])
+      have hj : eFin j.succ = ⟨j.val + 1, by have := j.isLt; omega⟩ := Fin.ext (by simp [eFin])
       rw [hj]
       simp only [Function.comp_apply, OrthonormalBasis.coe_toBasis_repr_apply,
         OrthonormalBasis.repr_apply_apply]
       have hcastj : Fin.cast (by omega : 2 * r = 2 * r - 1 + 1)
-          ⟨j.1 + 1, by have := j.isLt; omega⟩ = j.succ := Fin.ext (by simp)
+          ⟨j.val + 1, by have := j.isLt; omega⟩ = j.succ := Fin.ext (by simp)
       rw [hcastj, Fin.cons_succ, real_inner_comm]
   exact hprod_split.symm
 
@@ -536,7 +518,7 @@ private theorem alternating_add_col_zero {n : ℕ} {F : Type*} [AddCommGroup F] 
     (D : F [⋀^Fin (n + 1)]→ₗ[ℝ] ℝ) (u₀ : F) (u : Fin n → F) (c : Fin n → ℝ) :
     D (Fin.cons u₀ (fun j ↦ c j • u₀ + u j)) = D (Fin.cons u₀ u) := by
   have hgen : ∀ (m : ℕ) (hm : m ≤ n),
-      D (Fin.cons u₀ (fun j : Fin n ↦ if j.1 < m then u j else c j • u₀ + u j)) =
+      D (Fin.cons u₀ (fun j : Fin n ↦ if j.val < m then u j else c j • u₀ + u j)) =
       D (Fin.cons u₀ (fun j : Fin n ↦ c j • u₀ + u j)) := by
     intro m
     induction m with
@@ -547,9 +529,9 @@ private theorem alternating_add_col_zero {n : ℕ} {F : Type*} [AddCommGroup F] 
       intro hm
       let j₀ : Fin n := ⟨m, hm⟩
       let w : Fin (n + 1) → F :=
-        Fin.cons u₀ (fun j : Fin n ↦ if j.1 < m then u j else c j • u₀ + u j)
+        Fin.cons u₀ (fun j : Fin n ↦ if j.val < m then u j else c j • u₀ + u j)
       have hupd_eq : Function.update w j₀.succ (u j₀) =
-          Fin.cons u₀ (fun j : Fin n ↦ if j.1 < m + 1 then u j else c j • u₀ + u j) := by
+          Fin.cons u₀ (fun j : Fin n ↦ if j.val < m + 1 then u j else c j • u₀ + u j) := by
         funext i
         refine Fin.cases ?_ ?_ i
         · rw [Function.update_of_ne (Fin.succ_ne_zero j₀).symm]
@@ -560,8 +542,8 @@ private theorem alternating_add_col_zero {n : ℕ} {F : Type*} [AddCommGroup F] 
             rw [Function.update_self, Fin.cons_succ]
             simp [j₀]
           · have hne : j.succ ≠ j₀.succ := fun h ↦ hjj (Fin.succ_injective _ h)
-            have hlt : j.1 < m + 1 ↔ j.1 < m := by
-              have hne' : j.1 ≠ m := fun h ↦ hjj (Fin.ext h)
+            have hlt : j.val < m + 1 ↔ j.val < m := by
+              have hne' : j.val ≠ m := fun h ↦ hjj (Fin.ext h)
               omega
             rw [Function.update_of_ne hne]
             dsimp only [w]
@@ -590,7 +572,7 @@ private theorem alternating_add_col_zero {n : ℕ} {F : Type*} [AddCommGroup F] 
         rw [D.map_update_add, D.map_update_smul, hzero, smul_zero, zero_add]
       rw [← hupd_eq, ← hstep, ih (Nat.le_of_succ_le hm)]
   have htop := hgen n le_rfl
-  have h1 : (Fin.cons u₀ (fun j : Fin n ↦ if j.1 < n then u j else c j • u₀ + u j) :
+  have h1 : (Fin.cons u₀ (fun j : Fin n ↦ if j.val < n then u j else c j • u₀ + u j) :
       Fin (n + 1) → F) = (Fin.cons u₀ u : Fin (n + 1) → F) := by
     funext i; refine Fin.cases rfl (fun j ↦ by simp) i
   rw [h1] at htop
@@ -659,9 +641,9 @@ private theorem flat_chernPhi_zero_linearUnitField_one {r : ℕ} (hr : 1 ≤ r)
       let p : Fin (2 * r - 1 + 1) → Prop := fun i ↦ i ≠ 0
       let f : Fin (2 * r - 1) ≃ Subtype p :=
         { toFun := fun j ↦ ⟨j.succ, Fin.succ_ne_zero j⟩
-          invFun := fun i ↦ i.1.pred i.2
+          invFun := fun i ↦ i.val.pred i.property
           left_inv := fun j ↦ by simp
-          right_inv := fun i ↦ Subtype.ext (Fin.succ_pred i.1 i.2) }
+          right_inv := fun i ↦ Subtype.ext (Fin.succ_pred i.val i.property) }
       have hsucc : τ' = τ.extendDomain f := by
         ext i
         refine Fin.cases ?_ ?_ i
@@ -749,7 +731,7 @@ private theorem chernAnnulusForm_id_apply_basis {r : ℕ} (hr : 1 ≤ r)
         rw [mextDeriv_ofFunction_apply, mfderiv_eq_fderiv, stdTangentBasis_apply]
         exact fderiv_chernCutoff_norm_apply hy (b (σ' ⟨0, by omega⟩))
       rw [harg1, hd_val, flat_chernTransgressionForm_eq hr,
-        ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+        smul_apply, smul_eq_mul,
         flat_chernPhi_zero_linearUnitField_one hr hy]
       simp only [Function.comp_apply, stdTangentBasis_apply]
       change (Equiv.Perm.sign σ : ℝ) *
@@ -807,7 +789,7 @@ private theorem chernAnnulusForm_id_apply_basis {r : ℕ} (hr : 1 ≤ r)
             Units.smul_def, zsmul_eq_mul, mul_one]
         · intro i _ hi
           rw [D.map_update_smul, smul_eq_mul]
-          have hpre : (σ'.symm i).1 ≠ 0 := by
+          have hpre : (σ'.symm i).val ≠ 0 := by
             intro h0
             apply hi
             have h0' : σ'.symm i = ⟨0, by omega⟩ := Fin.ext h0
@@ -890,16 +872,16 @@ private theorem chernAnnulusForm_id_apply_basis {r : ℕ} (hr : 1 ≤ r)
                   left_inv := fun ⟨j, _⟩ ↦ Subtype.ext (ρ.symm_apply_apply j)
                   right_inv := fun ⟨j, _⟩ ↦ Subtype.ext (ρ.apply_symm_apply j) }
               invFun := fun τ ↦
-                ⟨{ toFun := fun j ↦ if hj : j = z0 then z0 else (τ ⟨j, hj⟩).1
-                   invFun := fun j ↦ if hj : j = z0 then z0 else (τ.symm ⟨j, hj⟩).1
+                ⟨{ toFun := fun j ↦ if hj : j = z0 then z0 else (τ ⟨j, hj⟩).val
+                   invFun := fun j ↦ if hj : j = z0 then z0 else (τ.symm ⟨j, hj⟩).val
                    left_inv := fun j ↦ by
                      by_cases hj : j = z0
                      · simp [hj]
-                     · simp [hj, (τ ⟨j, hj⟩).2]
+                     · simp [hj, (τ ⟨j, hj⟩).property]
                    right_inv := fun j ↦ by
                      by_cases hj : j = z0
                      · simp [hj]
-                     · simp [hj, (τ.symm ⟨j, hj⟩).2] }, by simp⟩
+                     · simp [hj, (τ.symm ⟨j, hj⟩).property] }, by simp⟩
               left_inv := fun ⟨ρ, hρ⟩ ↦ by
                 apply Subtype.ext; ext j
                 by_cases hj : j = z0
@@ -1100,8 +1082,8 @@ private theorem flat_chernTransgressionForm_linearUnitField_eq_mpullback {r : �
   have hsT : DifferentiableAt ℝ sT y := by
     rw [hcomp_fun]; exact hs1.comp y T.differentiableAt
   ext v
-  rw [flat_chernTransgressionForm_eq hr, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
-    mpullback_apply, flat_chernTransgressionForm_eq hr, ContinuousAlternatingMap.smul_apply,
+  rw [flat_chernTransgressionForm_eq hr, smul_apply, smul_eq_mul,
+    mpullback_apply, flat_chernTransgressionForm_eq hr, smul_apply,
     smul_eq_mul]
   change chernCoeff r ⟨0, hr⟩ * chernPhi (stdOrientation r) hr
       (fun z ↦ (sT z : TangentSpace (𝓡 (2 * r)) z)) ⟨0, hr⟩ y v =
@@ -1247,7 +1229,7 @@ theorem integralTopForm_chernAnnulusForm {r : ℕ} (hr : 1 ≤ r)
           exact chernCutoff_eq_zero (le_of_lt (by simpa [Metric.mem_ball] using hz))
         rw [hev.fderiv_eq, fderiv_const]; rfl
       ext v
-      rw [castForm_apply, Pi.sub_apply, ContinuousAlternatingMap.sub_apply, h0φ,
+      rw [castForm_apply, Pi.sub_apply, sub_apply, h0φ,
         chernAnnulusForm_def, castForm_apply, mpullback_apply, chernAnnulusForm_def,
         castForm_apply, RoughForm.wedge_apply, RoughForm.wedge_apply, h0χ, h0χT]
       simp
@@ -1283,7 +1265,7 @@ theorem integralTopForm_chernAnnulusForm {r : ℕ} (hr : 1 ≤ r)
           have hi : i = 0 := Fin.ext (by omega)
           rw [hi]; simp
         rw [hw]
-        simp only [ContinuousAlternatingMap.sub_apply, mextDeriv_ofFunction_apply,
+        simp only [sub_apply, mextDeriv_ofFunction_apply,
           mfderiv_eq_fderiv]
         have hf1 : DifferentiableAt ℝ χ y :=
           (hχ_sm.contMDiffAt.mdifferentiableAt (by simp)).differentiableAt
@@ -1303,8 +1285,8 @@ theorem integralTopForm_chernAnnulusForm {r : ℕ} (hr : 1 ≤ r)
         rfl
       ext v
       rw [castForm_apply, mextDeriv_fun_smul hdiff_sub hdiff_η, hdη0,
-        ContinuousAlternatingMap.coe_zero, Pi.zero_apply, mul_zero, add_zero, Pi.sub_apply,
-        ContinuousAlternatingMap.sub_apply, chernAnnulusForm_def, castForm_apply,
+        FunLike.coe_zero, Pi.zero_apply, mul_zero, add_zero, Pi.sub_apply,
+        sub_apply, chernAnnulusForm_def, castForm_apply,
         mpullback_apply, chernAnnulusForm_def, castForm_apply]
       have hpb_w :
           (mextDeriv (RoughForm.ofFunction (𝓡 (2 * r)) χ)).wedge
@@ -1324,7 +1306,7 @@ theorem integralTopForm_chernAnnulusForm {r : ℕ} (hr : 1 ≤ r)
           ← flat_chernTransgressionForm_linearUnitField_eq_mpullback hr T hy0]
         rfl
       rw [hpb_w]
-      simp only [RoughForm.wedge_apply, hd_sub, ContinuousAlternatingMap.sub_apply, sub_mul,
+      simp only [RoughForm.wedge_apply, hd_sub, sub_apply, sub_mul,
         Finset.sum_sub_distrib, smul_sub, Function.comp_def, Fin.cast_cast]
       rfl
   -- Apply boundaryless Stokes theorem to `φ`.
@@ -1396,39 +1378,6 @@ end FlatAnnulus
 
 section DetSign
 
-/-- Product sign helper: for a finite family of nonzero reals, the sign of their product equals
-`(-1)` raised to the number of negative entries. -/
-private theorem if_pos_prod_eq_neg_one_pow {ι : Type*} (s : Finset ι)
-    (f : ι → ℝ) (hf : ∀ i ∈ s, f i ≠ 0) :
-    (if 0 < ∏ i ∈ s, f i then (1 : ℝ) else -1) =
-      (-1 : ℝ) ^ (s.filter fun i ↦ f i < 0).card := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | insert a s ha ih =>
-    have ha0 : f a ≠ 0 := hf a (Finset.mem_insert_self a s)
-    have hs0 : ∀ i ∈ s, f i ≠ 0 := fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    have hprod_ne : ∏ i ∈ s, f i ≠ 0 := Finset.prod_ne_zero_iff.mpr hs0
-    rw [Finset.prod_insert ha, Finset.filter_insert]
-    have hih := ih hs0
-    rcases lt_or_gt_of_ne ha0 with haneg | hapos
-    · rw [ite_eq_left haneg, Finset.card_insert_of_notMem (by simp [ha]), pow_succ]
-      rcases lt_or_gt_of_ne hprod_ne with hpneg | hppos
-      · have hmpos : 0 < f a * ∏ i ∈ s, f i := mul_pos_of_neg_of_neg haneg hpneg
-        rw [ite_eq_left hmpos]
-        rw [ite_eq_right (not_lt.mpr hpneg.le)] at hih
-        rw [← hih]; ring
-      · have hmneg : f a * ∏ i ∈ s, f i < 0 := mul_neg_of_neg_of_pos haneg hppos
-        rw [ite_eq_right (not_lt.mpr hmneg.le)]
-        rw [ite_eq_left hppos] at hih
-        rw [← hih]; ring
-    · rw [ite_eq_right (not_lt.mpr hapos.le)]
-      rcases lt_or_gt_of_ne hprod_ne with hpneg | hppos
-      · have hmneg : f a * ∏ i ∈ s, f i < 0 := mul_neg_of_pos_of_neg hapos hpneg
-        rw [ite_eq_right (not_lt.mpr hmneg.le), ← hih, ite_eq_right (not_lt.mpr hpneg.le)]
-      · have hmpos : 0 < f a * ∏ i ∈ s, f i := mul_pos hapos hppos
-        rw [ite_eq_left hmpos, ← hih, ite_eq_left hppos]
-
 /-- For a symmetric continuous linear automorphism `T` of a finite-dimensional real inner product
 space and its quadratic form `Q x = ⟪T x, x⟫_ℝ`, the sign of `det T` equals
 `(-1) ^ sigNeg Q`. -/
@@ -1438,9 +1387,8 @@ theorem det_sign_eq_neg_one_pow_sigNeg {F : Type*} [NormedAddCommGroup F]
     (Q : QuadraticForm ℝ F) (hQ : ∀ x, Q x = ⟪T x, x⟫_ℝ) :
     (if 0 < LinearMap.det (T : F →ₗ[ℝ] F) then (1 : ℝ) else -1) =
       (-1 : ℝ) ^ sigNeg Q := by
-  let n := Module.finrank ℝ F
-  have hdet : LinearMap.det (T : F →ₗ[ℝ] F) = ∏ i : Fin n, hT.eigenvalues rfl i :=
-    hT.det_eq_prod_eigenvalues rfl
+  have hker : LinearMap.ker (T : F →ₗ[ℝ] F) = ⊥ :=
+    LinearMap.ker_eq_bot_of_injective T.injective
   have hdet_ne : LinearMap.det (T : F →ₗ[ℝ] F) ≠ 0 := by
     have hmul :
         LinearMap.det (T : F →ₗ[ℝ] F) * LinearMap.det (T.symm : F →ₗ[ℝ] F) = 1 := by
@@ -1449,17 +1397,13 @@ theorem det_sign_eq_neg_one_pow_sigNeg {F : Type*} [NormedAddCommGroup F]
       ext x
       simp
     exact left_ne_zero_of_mul_eq_one hmul
-  have heig_ne : ∀ i ∈ (Finset.univ : Finset (Fin n)), hT.eigenvalues rfl i ≠ 0 := by
-    intro i _ h0
-    apply hdet_ne
-    rw [hdet]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) h0
-  rw [hdet, if_pos_prod_eq_neg_one_pow Finset.univ _ heig_ne]
-  congr 1
-  rw [hT.sigNeg_eq_ncard_eigenvalues_neg rfl hQ, Set.ncard_eq_toFinset_card']
-  congr 1
-  ext i
-  simp
+  have hsign := congrArg ((↑) : SignType → ℝ) (hT.sign_det_eq_neg_one_pow_sigNeg hker hQ)
+  rw [SignType.coe_pow, SignType.coe_neg_one] at hsign
+  rcases lt_or_gt_of_ne hdet_ne with hneg | hpos
+  · rw [ite_eq_right hneg.not_gt]
+    simpa [sign_neg hneg] using hsign
+  · rw [ite_eq_left hpos]
+    simpa [sign_pos hpos] using hsign
 
 end DetSign
 

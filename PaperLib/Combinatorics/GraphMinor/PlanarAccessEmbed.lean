@@ -140,28 +140,28 @@ theorem RotationMap.IsSpherical.exists_submap_of_subgraphExtends {W₁ W₂ : Fi
     {M₂ : RotationMap H₂} (hM₂ : M₂.IsSpherical) :
     ∃ M₁ : RotationMap H₁, M₁.IsSpherical ∧
       ∀ (d : H₁.Dart),
-        (∀ w : W₂, H₂.Adj ⟨d.fst.1, hext.1 d.fst.2⟩ w →
-          ∃ hw : w.1 ∈ W₁, H₁.Adj d.fst ⟨w.1, hw⟩) →
-        (M₁.rot d).snd.1 =
-          (M₂.rot ⟨(⟨d.fst.1, hext.1 d.fst.2⟩, ⟨d.snd.1, hext.1 d.snd.2⟩),
-            hext.2 _ _ d.adj⟩).snd.1 := by
+        (∀ w : W₂, H₂.Adj ⟨d.fst.val, hext.1 d.fst.property⟩ w →
+          ∃ hw : w.val ∈ W₁, H₁.Adj d.fst ⟨w.val, hw⟩) →
+        (M₁.rot d).snd.val =
+          (M₂.rot ⟨(⟨d.fst.val, hext.1 d.fst.property⟩, ⟨d.snd.val, hext.1 d.snd.property⟩),
+            hext.2 _ _ d.adj⟩).snd.val := by
   let H₁_pad : SimpleGraph W₂ :=
-    { Adj x y := ∃ (hx : x.1 ∈ W₁) (hy : y.1 ∈ W₁), H₁.Adj ⟨x.1, hx⟩ ⟨y.1, hy⟩
+    { Adj x y := ∃ (hx : x.val ∈ W₁) (hy : y.val ∈ W₁), H₁.Adj ⟨x.val, hx⟩ ⟨y.val, hy⟩
       symm := ⟨fun _ _ ⟨hx, hy, h⟩ ↦ ⟨hy, hx, h.symm⟩⟩
       loopless := ⟨fun _ ⟨_, _, h⟩ ↦ h.ne rfl⟩ }
-  have hle : H₁_pad ≤ H₂ := fun x y ⟨hx, hy, h⟩ ↦ hext.2 ⟨x.1, hx⟩ ⟨y.1, hy⟩ h
+  have hle : H₁_pad ≤ H₂ := fun x y ⟨hx, hy, h⟩ ↦ hext.2 ⟨x.val, hx⟩ ⟨y.val, hy⟩ h
   obtain ⟨M_pad, hM_pad, hagree⟩ := hM₂.exists_submap_of_le hle
   let eDart : H₁.Dart ≃ H₁_pad.Dart :=
-    { toFun d := ⟨(⟨d.fst.1, hext.1 d.fst.2⟩, ⟨d.snd.1, hext.1 d.snd.2⟩),
-        ⟨d.fst.2, d.snd.2, d.adj⟩⟩
-      invFun d := ⟨(⟨d.fst.1, d.adj.1⟩, ⟨d.snd.1, d.adj.2.1⟩), d.adj.2.2⟩
+    { toFun d := ⟨(⟨d.fst.val, hext.1 d.fst.property⟩, ⟨d.snd.val, hext.1 d.snd.property⟩),
+        ⟨d.fst.property, d.snd.property, d.adj⟩⟩
+      invFun d := ⟨(⟨d.fst.val, d.adj.1⟩, ⟨d.snd.val, d.adj.2.1⟩), d.adj.2.2⟩
       left_inv d := by cases d; rfl
       right_inv d := by cases d; rfl }
   let M₁ : RotationMap H₁ :=
     { rot := eDart.symm.permCongr M_pad.rot
       fst_rot := fun d ↦ by
         apply Subtype.ext
-        change (M_pad.rot (eDart d)).fst.1 = d.fst.1
+        change (M_pad.rot (eDart d)).fst.val = d.fst.val
         rw [M_pad.fst_rot]; rfl
       sameCycle_rot := fun {d₁ d₂} h ↦ by
         have hfst : (eDart d₁).fst = (eDart d₂).fst :=
@@ -182,10 +182,10 @@ theorem RotationMap.IsSpherical.exists_submap_of_subgraphExtends {W₁ W₂ : Fi
   have hpad_star : ∀ w : W₂, H₂.Adj (eDart d).fst w → H₁_pad.Adj (eDart d).fst w := by
     intro w hw
     obtain ⟨hw1, h1⟩ := hstar w hw
-    exact ⟨d.fst.2, hw1, h1⟩
+    exact ⟨d.fst.property, hw1, h1⟩
   have h1 := hagree (eDart d) hpad_star
-  change (eDart.symm (M_pad.rot (eDart d))).snd.1 = _
-  change (M_pad.rot (eDart d)).snd.1 = _
+  change (eDart.symm (M_pad.rot (eDart d))).snd.val = _
+  change (M_pad.rot (eDart d)).snd.val = _
   exact congrArg Subtype.val h1
 
 /-- If a vertex has three distinct neighbors, then `M.rot` and `M.reverse.rot` disagree at every
@@ -254,7 +254,7 @@ lemma exists_three_neighbors_of_isVertexConnected_three [Infinite V] {G : Simple
     cases p with
     | nil => exact huv rfl
     | @cons _ w _ hvw _ =>
-      exact w.2 ((G.mem_neighborFinset v w.1).mpr hvw)
+      exact w.property ((G.mem_neighborFinset v w.val).mpr hvw)
   obtain ⟨s, hs_sub, hs_card⟩ := Finset.exists_subset_card_eq hcard
   obtain ⟨w₁, w₂, w₃, h12, h13, h23, hs_eq⟩ := Finset.card_eq_three.mp hs_card
   have hmem : ∀ w ∈ s, G.Adj v w := fun w hw ↦ (G.mem_neighborFinset v w).mp (hs_sub hw)
@@ -357,10 +357,10 @@ lemma suppressVertexMap_faceOf_eq_of_faceOf_eq {W : Type u} {H : SimpleGraph W}
       have hz1 : z ≠ d_uv := fun h ↦ h1 (by rw [h, hψ_duv])
       have hz2 : z ≠ d_vu := fun h ↦ h3 (by rw [h, hψ_dvu])
       have hxs : (ψ z).symm = ψ z.symm := by
-        have hx1 : ¬ (z.fst.1 = u ∧ z.snd.1 = v) := by
+        have hx1 : ¬ (z.fst.val = u ∧ z.snd.val = v) := by
           rintro ⟨hf, hs⟩
           exact hz1 (Dart.ext _ _ (Prod.ext (Subtype.ext hf) (Subtype.ext hs)))
-        have hx2 : ¬ (z.fst.1 = v ∧ z.snd.1 = u) := by
+        have hx2 : ¬ (z.fst.val = v ∧ z.snd.val = u) := by
           rintro ⟨hf, hs⟩
           exact hz2 (Dart.ext _ _ (Prod.ext (Subtype.ext hf) (Subtype.ext hs)))
         apply Dart.ext
@@ -451,13 +451,13 @@ theorem IsSubdivThreeConn.edge_eq_of_faceOf_eq {W : Type u} {H : SimpleGraph W} 
     have hmk : ∀ d : H.Dart, d.fst ≠ w → d.snd ≠ w →
         ∃ d' : H'.Dart, suppressDartIncl hu hv hdeg d' = d ∧
           suppressDartIncl hu hv hdeg d'.symm = d.symm ∧
-          d'.fst.1 = d.fst ∧ d'.snd.1 = d.snd := by
+          d'.fst.val = d.fst ∧ d'.snd.val = d.snd := by
       intro d hfa hfb
       have hadj' : H'.Adj ⟨d.fst, hfa⟩ ⟨d.snd, hfb⟩ :=
         ⟨fun h' ↦ d.adj.ne (congrArg Subtype.val h'), Or.inl d.adj⟩
       let d' : H'.Dart := ⟨(⟨d.fst, hfa⟩, ⟨d.snd, hfb⟩), hadj'⟩
-      have hnuv : ¬ (d'.fst.1 = u ∧ d'.snd.1 = v) := fun ⟨h1, h2⟩ ↦ huv_nadj (h1 ▸ h2 ▸ d.adj)
-      have hnvu : ¬ (d'.fst.1 = v ∧ d'.snd.1 = u) :=
+      have hnuv : ¬ (d'.fst.val = u ∧ d'.snd.val = v) := fun ⟨h1, h2⟩ ↦ huv_nadj (h1 ▸ h2 ▸ d.adj)
+      have hnvu : ¬ (d'.fst.val = v ∧ d'.snd.val = u) :=
         fun ⟨h1, h2⟩ ↦ huv_nadj (h1 ▸ h2 ▸ d.adj.symm)
       refine ⟨d', ?_, ?_, rfl, rfl⟩
       · exact Dart.ext _ _ (suppressDartIncl_toProd_other hu hv hdeg hnuv hnvu)
@@ -465,7 +465,7 @@ theorem IsSubdivThreeConn.edge_eq_of_faceOf_eq {W : Type u} {H : SimpleGraph W} 
           (fun ⟨h1, h2⟩ ↦ hnvu ⟨h2, h1⟩) (fun ⟨h1, h2⟩ ↦ hnuv ⟨h2, h1⟩))
     obtain ⟨d₁', hd1', hd1s', hf1a, hf1b⟩ := hmk d₁ h1a_ne h1b_ne
     obtain ⟨d₂', hd2', hd2s', hf2a, hf2b⟩ := hmk d₂ h2a_ne h2b_ne
-    have hnd' : ∀ z : {x : W // x ≠ w}, ¬ H.HasDegTwo z.1 → ¬ H'.HasDegTwo z := by
+    have hnd' : ∀ z : {x : W // x ≠ w}, ¬ H.HasDegTwo z.val → ¬ H'.HasDegTwo z := by
       intro z hz
       rwa [hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg z]
     have hfe1 : M'.faceOf d₁' = M'.faceOf d₂' :=
@@ -476,7 +476,7 @@ theorem IsSubdivThreeConn.edge_eq_of_faceOf_eq {W : Type u} {H : SimpleGraph W} 
         (by rw [hd1s', hd2s']; exact hf2)
     have hedge' := ih hM' (hnd' _ (hf1a.symm ▸ hnd1a)) (hnd' _ (hf1b.symm ▸ hnd1b))
       (hnd' _ (hf2a.symm ▸ hnd2a)) (hnd' _ (hf2b.symm ▸ hnd2b)) hfe1 hfe2
-    have hpair : s(d₁'.fst.1, d₁'.snd.1) = s(d₂'.fst.1, d₂'.snd.1) := by
+    have hpair : s(d₁'.fst.val, d₁'.snd.val) = s(d₂'.fst.val, d₂'.snd.val) := by
       rcases Sym2.eq_iff.mp hedge' with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · rw [congrArg Subtype.val h1, congrArg Subtype.val h2]
       · rw [congrArg Subtype.val h1, congrArg Subtype.val h2, Sym2.eq_swap]
@@ -497,10 +497,10 @@ def IsOrientedCover (G : SimpleGraph V) {W₀ : Finset V} {H₀ : SimpleGraph W�
     (W : Finset V) (H : SimpleGraph W) (M_H : RotationMap H) : Prop :=
   ∃ hext : SubgraphExtends H₀ H,
     IsSubdivThreeConn H ∧ H ≤ G.induce (W : Set V) ∧ S ⊆ W ∧
-    (∀ (u : W) (v : V), u.1 ∈ S → G.Adj u.1 v → ∃ hv : v ∈ W, H.Adj u ⟨v, hv⟩) ∧
+    (∀ (u : W) (v : V), u.val ∈ S → G.Adj u.val v → ∃ hv : v ∈ W, H.Adj u ⟨v, hv⟩) ∧
     M_H.IsSpherical ∧
-    (M_H.rot ⟨(⟨d₀.fst.1, hext.1 d₀.fst.2⟩, ⟨d₀.snd.1, hext.1 d₀.snd.2⟩),
-      hext.2 _ _ d₀.adj⟩).snd.1 = (M₀.rot d₀).snd.1
+    (M_H.rot ⟨(⟨d₀.fst.val, hext.1 d₀.fst.property⟩, ⟨d₀.snd.val, hext.1 d₀.snd.property⟩),
+      hext.2 _ _ d₀.adj⟩).snd.val = (M₀.rot d₀).snd.val
 
 /-- Existence of a canonical rotation map `M : RotationMap G` for any infinite locally finite
 3-vertex-connected Wagner-planar graph `G`, together with local finite spherical agreement,
@@ -529,7 +529,7 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
   obtain ⟨hw2W₀, hH₀_2⟩ := hstar₀ ⟨v₀, hv₀W₀⟩ w₂ (Finset.mem_singleton_self v₀) ha₂
   obtain ⟨hw3W₀, hH₀_3⟩ := hstar₀ ⟨v₀, hv₀W₀⟩ w₃ (Finset.mem_singleton_self v₀) ha₃
   let d₀ : H₀.Dart := ⟨(⟨v₀, hv₀W₀⟩, ⟨w₁, hw1W₀⟩), hH₀_1⟩
-  have hrot₀_ne : (M₀.rot d₀).snd.1 ≠ (M₀.reverse.rot d₀).snd.1 := by
+  have hrot₀_ne : (M₀.rot d₀).snd.val ≠ (M₀.reverse.rot d₀).snd.val := by
     have hne := M₀.rot_ne_reverse_rot_of_three_neighbors (d := d₀)
       (fun h' ↦ hw12 (congrArg Subtype.val h'))
       (fun h' ↦ hw13 (congrArg Subtype.val h'))
@@ -543,16 +543,17 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
   -- Helper: any spherical map on H extending H₀ agrees with M₀ or M₀.reverse at d₀.
   have hrestrict_base : ∀ {W : Finset V} {H : SimpleGraph W} (hext : SubgraphExtends H₀ H)
       (hG : H ≤ G.induce (W : Set V)) {M_H : RotationMap H}, M_H.IsSpherical →
-      let d₀' : H.Dart := ⟨(⟨d₀.fst.1, hext.1 d₀.fst.2⟩, ⟨d₀.snd.1, hext.1 d₀.snd.2⟩),
+      let d₀' : H.Dart :=
+          ⟨(⟨d₀.fst.val, hext.1 d₀.fst.property⟩, ⟨d₀.snd.val, hext.1 d₀.snd.property⟩),
         hext.2 _ _ d₀.adj⟩
-      (M_H.rot d₀').snd.1 = (M₀.rot d₀).snd.1 ∨
-        (M_H.rot d₀').snd.1 = (M₀.reverse.rot d₀).snd.1 := by
+      (M_H.rot d₀').snd.val = (M₀.rot d₀).snd.val ∨
+        (M_H.rot d₀').snd.val = (M₀.reverse.rot d₀).snd.val := by
     intro W H hext hG M_H hM_H
     obtain ⟨M₀', hM₀', hagree⟩ := hM_H.exists_submap_of_subgraphExtends hext
-    have hstar_d0 : ∀ w : W, H.Adj ⟨d₀.fst.1, hext.1 d₀.fst.2⟩ w →
-        ∃ hw : w.1 ∈ W₀, H₀.Adj d₀.fst ⟨w.1, hw⟩ := by
+    have hstar_d0 : ∀ w : W, H.Adj ⟨d₀.fst.val, hext.1 d₀.fst.property⟩ w →
+        ∃ hw : w.val ∈ W₀, H₀.Adj d₀.fst ⟨w.val, hw⟩ := by
       intro w hw
-      exact hstar₀ ⟨v₀, hv₀W₀⟩ w.1 (Finset.mem_singleton_self v₀) (hG hw)
+      exact hstar₀ ⟨v₀, hv₀W₀⟩ w.val (Finset.mem_singleton_self v₀) (hG hw)
     have hEq := hagree d₀ hstar_d0
     rcases hH₀.eq_or_eq_reverse hM₀' hM₀ with rfl | rfl
     · exact Or.inl hEq.symm
@@ -561,10 +562,11 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
   have hunique_orient : ∀ {W : Finset V} {H : SimpleGraph W} (hext : SubgraphExtends H₀ H)
       (hH : IsSubdivThreeConn H) {M₁ M₂ : RotationMap H},
       M₁.IsSpherical → M₂.IsSpherical →
-      let d₀' : H.Dart := ⟨(⟨d₀.fst.1, hext.1 d₀.fst.2⟩, ⟨d₀.snd.1, hext.1 d₀.snd.2⟩),
+      let d₀' : H.Dart :=
+          ⟨(⟨d₀.fst.val, hext.1 d₀.fst.property⟩, ⟨d₀.snd.val, hext.1 d₀.snd.property⟩),
         hext.2 _ _ d₀.adj⟩
-      (M₁.rot d₀').snd.1 = (M₀.rot d₀).snd.1 →
-      (M₂.rot d₀').snd.1 = (M₀.rot d₀).snd.1 → M₁ = M₂ := by
+      (M₁.rot d₀').snd.val = (M₀.rot d₀).snd.val →
+      (M₂.rot d₀').snd.val = (M₀.rot d₀).snd.val → M₁ = M₂ := by
     intro W H hext hH M₁ M₂ hM₁ hM₂ d₀' h1 h2
     rcases hH.eq_or_eq_reverse hM₁ hM₂ with rfl | hrev
     · rfl
@@ -575,7 +577,7 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
         · rw [M₁.fst_rot, M₁.reverse.fst_rot]
         · apply Subtype.ext
           rw [h1]
-          have h2' : (M₂.rot d₀').snd.1 = (M₁.reverse.rot d₀').snd.1 := by
+          have h2' : (M₂.rot d₀').snd.val = (M₁.reverse.rot d₀').snd.val := by
             rw [hrev, RotationMap.reverse_reverse]
           exact h2.symm.trans h2'
       exact M₁.rot_ne_reverse_rot_of_three_neighbors (d := d₀')
@@ -594,17 +596,19 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
     · refine ⟨W, H, M_H.reverse, hext, hH, hG, hSW, hstar, hM_H.reverse, ?_⟩
       -- If M_H agrees with M₀.reverse at d₀, then M_H.reverse agrees with M₀ at d₀!
       obtain ⟨M₀', hM₀', hagree⟩ := hM_H.reverse.exists_submap_of_subgraphExtends hext
-      have hstar_d0 : ∀ w : W, H.Adj ⟨d₀.fst.1, hext.1 d₀.fst.2⟩ w →
-          ∃ hw : w.1 ∈ W₀, H₀.Adj d₀.fst ⟨w.1, hw⟩ := fun w hw ↦
-        hstar₀ ⟨v₀, hv₀W₀⟩ w.1 (Finset.mem_singleton_self v₀) (hG hw)
+      have hstar_d0 : ∀ w : W, H.Adj ⟨d₀.fst.val, hext.1 d₀.fst.property⟩ w →
+          ∃ hw : w.val ∈ W₀, H₀.Adj d₀.fst ⟨w.val, hw⟩ := fun w hw ↦
+        hstar₀ ⟨v₀, hv₀W₀⟩ w.val (Finset.mem_singleton_self v₀) (hG hw)
       have hEq := hagree d₀ hstar_d0
       rcases hH₀.eq_or_eq_reverse hM₀' hM₀ with rfl | rfl
       · exact hEq.symm
       · exfalso
         -- Then BOTH M_H.rot and M_H.reverse.rot map d₀' to M₀.reverse.rot d₀
-        have hsame : M_H.rot ⟨(⟨d₀.fst.1, hext.1 d₀.fst.2⟩, ⟨d₀.snd.1, hext.1 d₀.snd.2⟩),
+        have hsame : M_H.rot ⟨(⟨d₀.fst.val, hext.1 d₀.fst.property⟩, ⟨d₀.snd.val, hext.1
+            d₀.snd.property⟩),
             hext.2 _ _ d₀.adj⟩ =
-            M_H.reverse.rot ⟨(⟨d₀.fst.1, hext.1 d₀.fst.2⟩, ⟨d₀.snd.1, hext.1 d₀.snd.2⟩),
+            M_H.reverse.rot ⟨(⟨d₀.fst.val, hext.1 d₀.fst.property⟩, ⟨d₀.snd.val, hext.1
+                d₀.snd.property⟩),
               hext.2 _ _ d₀.adj⟩ := by
           apply Dart.ext; apply Prod.ext
           · rw [M_H.fst_rot, M_H.reverse.fst_rot]
@@ -623,42 +627,44 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
         (h2a : d.fst ∈ W₂) (h2b : d.snd ∈ W₂)
         (hadj2 : H₂.Adj ⟨d.fst, h2a⟩ ⟨d.snd, h2b⟩),
         d.fst ∈ S₁ → d.fst ∈ S₂ →
-        (M₁.rot ⟨(⟨d.fst, h1a⟩, ⟨d.snd, h1b⟩), hadj1⟩).snd.1 =
-          (M₂.rot ⟨(⟨d.fst, h2a⟩, ⟨d.snd, h2b⟩), hadj2⟩).snd.1 := by
+        (M₁.rot ⟨(⟨d.fst, h1a⟩, ⟨d.snd, h1b⟩), hadj1⟩).snd.val =
+          (M₂.rot ⟨(⟨d.fst, h2a⟩, ⟨d.snd, h2b⟩), hadj2⟩).snd.val := by
     intro S₁ S₂ W₁ W₂ H₁ H₂ M₁ M₂ hc1 hc2 d h1a h1b hadj1 h2a h2b hadj2 hd1 hd2
     obtain ⟨hext1, hH₁, hG₁, hS1, hstar1, hM₁, hor1⟩ := hc1
     obtain ⟨hext2, hH₂, hG₂, hS2, hstar2, hM₂, hor2⟩ := hc2
     obtain ⟨W₃, H₃, M₃, hext3, hH₃, hG₃, hS3, hstar3, hM₃, hor3⟩ := hex_cover (W₁ ∪ W₂)
     have h13 : SubgraphExtends H₁ H₃ := by
       refine ⟨Finset.subset_union_left.trans hS3, fun u v huv ↦ ?_⟩
-      obtain ⟨hv3, hadj3⟩ := hstar3 ⟨u.1, (Finset.subset_union_left.trans hS3) u.2⟩ v.1
-        (Finset.mem_union_left W₂ u.2) (hG₁ huv)
+      obtain ⟨hv3, hadj3⟩ := hstar3 ⟨u.val, (Finset.subset_union_left.trans hS3) u.property⟩ v.val
+        (Finset.mem_union_left W₂ u.property) (hG₁ huv)
       exact hadj3
     have h23 : SubgraphExtends H₂ H₃ := by
       refine ⟨Finset.subset_union_right.trans hS3, fun u v huv ↦ ?_⟩
-      obtain ⟨hv3, hadj3⟩ := hstar3 ⟨u.1, (Finset.subset_union_right.trans hS3) u.2⟩ v.1
-        (Finset.mem_union_right W₁ u.2) (hG₂ huv)
+      obtain ⟨hv3, hadj3⟩ := hstar3 ⟨u.val, (Finset.subset_union_right.trans hS3) u.property⟩ v.val
+        (Finset.mem_union_right W₁ u.property) (hG₂ huv)
       exact hadj3
     obtain ⟨M₁', hM₁', hagree1⟩ := hM₃.exists_submap_of_subgraphExtends h13
     obtain ⟨M₂', hM₂', hagree2⟩ := hM₃.exists_submap_of_subgraphExtends h23
-    have hor1' : (M₁'.rot ⟨(⟨d₀.fst.1, hext1.1 d₀.fst.2⟩, ⟨d₀.snd.1, hext1.1 d₀.snd.2⟩),
-        hext1.2 _ _ d₀.adj⟩).snd.1 = (M₀.rot d₀).snd.1 := by
+    have hor1' : (M₁'.rot ⟨(⟨d₀.fst.val, hext1.1 d₀.fst.property⟩, ⟨d₀.snd.val, hext1.1
+        d₀.snd.property⟩),
+        hext1.2 _ _ d₀.adj⟩).snd.val = (M₀.rot d₀).snd.val := by
       rw [hagree1 _ (fun w hw ↦ by
-        obtain ⟨hw0, h0⟩ := hstar₀ ⟨v₀, hv₀W₀⟩ w.1 (Finset.mem_singleton_self v₀) (hG₃ hw)
+        obtain ⟨hw0, h0⟩ := hstar₀ ⟨v₀, hv₀W₀⟩ w.val (Finset.mem_singleton_self v₀) (hG₃ hw)
         exact ⟨hext1.1 hw0, hext1.2 _ _ h0⟩)]
       exact hor3
-    have hor2' : (M₂'.rot ⟨(⟨d₀.fst.1, hext2.1 d₀.fst.2⟩, ⟨d₀.snd.1, hext2.1 d₀.snd.2⟩),
-        hext2.2 _ _ d₀.adj⟩).snd.1 = (M₀.rot d₀).snd.1 := by
+    have hor2' : (M₂'.rot ⟨(⟨d₀.fst.val, hext2.1 d₀.fst.property⟩, ⟨d₀.snd.val, hext2.1
+        d₀.snd.property⟩),
+        hext2.2 _ _ d₀.adj⟩).snd.val = (M₀.rot d₀).snd.val := by
       rw [hagree2 _ (fun w hw ↦ by
-        obtain ⟨hw0, h0⟩ := hstar₀ ⟨v₀, hv₀W₀⟩ w.1 (Finset.mem_singleton_self v₀) (hG₃ hw)
+        obtain ⟨hw0, h0⟩ := hstar₀ ⟨v₀, hv₀W₀⟩ w.val (Finset.mem_singleton_self v₀) (hG₃ hw)
         exact ⟨hext2.1 hw0, hext2.2 _ _ h0⟩)]
       exact hor3
     have hM1_eq : M₁' = M₁ := hunique_orient hext1 hH₁ hM₁' hM₁ hor1' hor1
     have hM2_eq : M₂' = M₂ := hunique_orient hext2 hH₂ hM₂' hM₂ hor2' hor2
     have ha1 := hagree1 ⟨(⟨d.fst, h1a⟩, ⟨d.snd, h1b⟩), hadj1⟩ (fun w hw ↦
-      hstar1 ⟨d.fst, h1a⟩ w.1 hd1 (hG₃ hw))
+      hstar1 ⟨d.fst, h1a⟩ w.val hd1 (hG₃ hw))
     have ha2 := hagree2 ⟨(⟨d.fst, h2a⟩, ⟨d.snd, h2b⟩), hadj2⟩ (fun w hw ↦
-      hstar2 ⟨d.fst, h2a⟩ w.1 hd2 (hG₃ hw))
+      hstar2 ⟨d.fst, h2a⟩ w.val hd2 (hG₃ hw))
     rw [← hM1_eq, ← hM2_eq, ha1, ha2]
   -- Step 4: Construct the canonical limit RotationMap G.
   let coverW : Finset V → Finset V := fun S ↦ (hex_cover S).choose
@@ -675,12 +681,12 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
     let dH : (coverH S).Dart := ⟨(⟨d.fst, h1⟩, ⟨d.snd, hst.choose⟩), hst.choose_spec⟩
     let dH' := (coverM S).rot dH
     have hadj' : (coverH S).Adj dH.fst dH'.snd := (coverM S).fst_rot dH ▸ dH'.adj
-    ⟨(d.fst, dH'.snd.1), hc.2.2.1 hadj'⟩
+    ⟨(d.fst, dH'.snd.val), hc.2.2.1 hadj'⟩
   have hrotVal_eq : ∀ {S W : Finset V} {H : SimpleGraph W} {M_H : RotationMap H},
       IsOrientedCover G M₀ d₀ S W H M_H →
       ∀ (d : G.Dart) (h1 : d.fst ∈ W) (h2 : d.snd ∈ W) (hadj : H.Adj ⟨d.fst, h1⟩ ⟨d.snd, h2⟩),
         d.fst ∈ S →
-        (rotVal d).snd = (M_H.rot ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩).snd.1 := by
+        (rotVal d).snd = (M_H.rot ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩).snd.val := by
     intro S W H M_H hc d h1 h2 hadj hdS
     exact hconsistent (hcover {d.fst}) hc d _ _ _ h1 h2 hadj (Finset.mem_singleton_self d.fst) hdS
   have hrotVal_fst : ∀ d : G.Dart, (rotVal d).fst = d.fst := fun _ ↦ rfl
@@ -692,7 +698,7 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
     let dH : (coverH S).Dart := ⟨(⟨d.fst, h1⟩, ⟨d.snd, hst.choose⟩), hst.choose_spec⟩
     let dH' := (coverM S).rot⁻¹ dH
     have hadj' : (coverH S).Adj dH.fst dH'.snd := (coverM S).fst_rot_inv dH ▸ dH'.adj
-    ⟨(d.fst, dH'.snd.1), hc.2.2.1 hadj'⟩
+    ⟨(d.fst, dH'.snd.val), hc.2.2.1 hadj'⟩
   have hrot_left : Function.LeftInverse rotInvVal rotVal := by
     intro d
     let S : Finset V := {d.fst}
@@ -714,9 +720,9 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
         apply Dart.ext; apply Prod.ext
         · exact Subtype.ext (congrArg Subtype.val ((coverM S).fst_rot dH).symm)
         · exact Subtype.ext rfl
-      change ((coverM S).rot⁻¹ _).snd.1 = d.snd
+      change ((coverM S).rot⁻¹ _).snd.val = d.snd
       rw [hlift_eq]
-      exact congrArg (fun x : (coverH S).Dart ↦ x.snd.1) ((coverM S).rot.symm_apply_apply dH)
+      exact congrArg (fun x : (coverH S).Dart ↦ x.snd.val) ((coverM S).rot.symm_apply_apply dH)
   have hrot_right : Function.RightInverse rotInvVal rotVal := by
     intro d
     let S : Finset V := {d.fst}
@@ -739,9 +745,9 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
         apply Dart.ext; apply Prod.ext
         · exact Subtype.ext (congrArg Subtype.val ((coverM S).fst_rot_inv dH).symm)
         · exact Subtype.ext rfl
-      change ((coverM S).rot _).snd.1 = d.snd
+      change ((coverM S).rot _).snd.val = d.snd
       rw [hlift_eq]
-      exact congrArg (fun x : (coverH S).Dart ↦ x.snd.1) ((coverM S).rot.apply_symm_apply dH)
+      exact congrArg (fun x : (coverH S).Dart ↦ x.snd.val) ((coverM S).rot.apply_symm_apply dH)
   let M : RotationMap G :=
     { rot := ⟨rotVal, rotInvVal, hrot_left, hrot_right⟩
       fst_rot := hrotVal_fst
@@ -760,19 +766,19 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
         refine ⟨k, ?_⟩
         -- Prove by induction on k : ℤ that M.rot^k agrees with (coverM S).rot^k on darts at d₁.fst
         have hstep : ∀ (x : G.Dart) (hx : x.fst = d₁.fst) (xH : (coverH S).Dart),
-            xH.fst.1 = x.fst → xH.snd.1 = x.snd →
-            ((coverM S).rot xH).snd.1 = (rotVal x).snd := by
+            xH.fst.val = x.fst → xH.snd.val = x.snd →
+            ((coverM S).rot xH).snd.val = (rotVal x).snd := by
           intro x hx xH hf hs
           have hfx : xH.fst = ⟨x.fst, hx.symm ▸ h1⟩ := Subtype.ext hf
-          have hsx : xH.snd = ⟨x.snd, hs ▸ xH.snd.2⟩ := Subtype.ext hs
-          have hEq : xH = ⟨(⟨x.fst, hx.symm ▸ h1⟩, ⟨x.snd, hs ▸ xH.snd.2⟩),
+          have hsx : xH.snd = ⟨x.snd, hs ▸ xH.snd.property⟩ := Subtype.ext hs
+          have hEq : xH = ⟨(⟨x.fst, hx.symm ▸ h1⟩, ⟨x.snd, hs ▸ xH.snd.property⟩),
               by rw [← hfx, ← hsx]; exact xH.adj⟩ := Dart.ext _ _ (Prod.ext hfx hsx)
-          rw [hEq, ← hrotVal_eq hc x (hx.symm ▸ h1) (hs ▸ xH.snd.2) _ (by simp [S, hx])]
+          rw [hEq, ← hrotVal_eq hc x (hx.symm ▸ h1) (hs ▸ xH.snd.property) _ (by simp [S, hx])]
         have hpow : ∀ (m : ℤ),
             (((⟨rotVal, rotInvVal, hrot_left, hrot_right⟩ : Equiv.Perm G.Dart) ^ m) d₁).fst =
               d₁.fst ∧
             (((⟨rotVal, rotInvVal, hrot_left, hrot_right⟩ : Equiv.Perm G.Dart) ^ m) d₁).snd =
-              (((coverM S).rot ^ m) d₁H).snd.1 := by
+              (((coverM S).rot ^ m) d₁H).snd.val := by
           intro m
           let ρ : Equiv.Perm G.Dart := ⟨rotVal, rotInvVal, hrot_left, hrot_right⟩
           induction m using Int.induction_on with
@@ -785,7 +791,7 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
             rw [hf']
             refine ⟨ihf, ?_⟩
             rw [show (n : ℤ) + 1 = 1 + n by ring, zpow_add, zpow_one, Equiv.Perm.mul_apply]
-            have hfst_n : (((coverM S).rot ^ (n : ℤ)) d₁H).fst.1 = ((ρ ^ (n : ℤ)) d₁).fst := by
+            have hfst_n : (((coverM S).rot ^ (n : ℤ)) d₁H).fst.val = ((ρ ^ (n : ℤ)) d₁).fst := by
               rw [(coverM S).fst_rot_zpow, ihf]
             exact (hstep _ ihf _ hfst_n ihs.symm).symm
           | pred n ih =>
@@ -813,7 +819,7 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
               apply (coverM S).rot.injective
               rw [hdp_rot, ← Equiv.Perm.mul_apply, ← zpow_one_add,
                 show (1 : ℤ) + (-(n : ℤ) - 1) = -(n : ℤ) by ring]
-            exact congrArg (fun z : (coverH S).Dart ↦ z.snd.1) hdp_eq
+            exact congrArg (fun z : (coverH S).Dart ↦ z.snd.val) hdp_eq
         obtain ⟨hf_k, hs_k⟩ := hpow k
         apply Dart.ext; apply Prod.ext
         · exact hf_k.trans hfst
@@ -823,15 +829,15 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
       IsOrientedCover G M₀ d₀ S W H M_H →
       ∀ (d : G.Dart) (h1 : d.fst ∈ W) (h2 : d.snd ∈ W) (hadj : H.Adj ⟨d.fst, h1⟩ ⟨d.snd, h2⟩),
         d.fst ∈ S →
-        (M.rot d).snd = (M_H.rot ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩).snd.1 :=
+        (M.rot d).snd = (M_H.rot ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩).snd.val :=
     fun hc d h1 h2 hadj hdS ↦ hrotVal_eq hc d h1 h2 hadj hdS
   -- Local facePerm agreement: if d.snd ∈ S, then M.facePerm d agrees with M_H.facePerm
   have hM_facePerm_agree : ∀ {S W : Finset V} {H : SimpleGraph W} {M_H : RotationMap H},
       IsOrientedCover G M₀ d₀ S W H M_H →
       ∀ (d : G.Dart) (h1 : d.fst ∈ W) (h2 : d.snd ∈ W) (hadj : H.Adj ⟨d.fst, h1⟩ ⟨d.snd, h2⟩),
         d.snd ∈ S →
-        (M.facePerm d).fst = (M_H.facePerm ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩).fst.1 ∧
-        (M.facePerm d).snd = (M_H.facePerm ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩).snd.1 := by
+        (M.facePerm d).fst = (M_H.facePerm ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩).fst.val ∧
+        (M.facePerm d).snd = (M_H.facePerm ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩).snd.val := by
     intro S W H M_H hc d h1 h2 hadj hd2
     refine ⟨?_, ?_⟩
     · rw [M.fst_facePerm, M_H.fst_facePerm]
@@ -843,8 +849,8 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
       ∀ (i : ℕ) (hi : i ≤ k) (h1 : d.fst ∈ W) (h2 : d.snd ∈ W)
         (hadj : H.Adj ⟨d.fst, h1⟩ ⟨d.snd, h2⟩),
         let dH : H.Dart := ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩
-        ((M_H.facePerm^[i]) dH).fst.1 = ((M.facePerm^[i]) d).fst ∧
-        ((M_H.facePerm^[i]) dH).snd.1 = ((M.facePerm^[i]) d).snd := by
+        ((M_H.facePerm^[i]) dH).fst.val = ((M.facePerm^[i]) d).fst ∧
+        ((M_H.facePerm^[i]) dH).snd.val = ((M.facePerm^[i]) d).snd := by
     intro d k S W H M_H hc hS i hi h1 h2 hadj
     induction i with
     | zero => exact ⟨rfl, rfl⟩
@@ -854,8 +860,8 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
       rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
       let xm := (M.facePerm^[m]) d
       let xmH := (M_H.facePerm^[m]) ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩
-      have hxm1 : xm.fst ∈ W := ih1 ▸ xmH.fst.2
-      have hxm2 : xm.snd ∈ W := ih2 ▸ xmH.snd.2
+      have hxm1 : xm.fst ∈ W := ih1 ▸ xmH.fst.property
+      have hxm2 : xm.snd ∈ W := ih2 ▸ xmH.snd.property
       have hxmadj : H.Adj ⟨xm.fst, hxm1⟩ ⟨xm.snd, hxm2⟩ := by
         have hfx : xmH.fst = ⟨xm.fst, hxm1⟩ := Subtype.ext ih1
         have hsx : xmH.snd = ⟨xm.snd, hxm2⟩ := Subtype.ext ih2
@@ -863,8 +869,8 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
       have hxm_eq : xmH = ⟨(⟨xm.fst, hxm1⟩, ⟨xm.snd, hxm2⟩), hxmadj⟩ :=
         Dart.ext _ _ (Prod.ext (Subtype.ext ih1) (Subtype.ext ih2))
       have hag := hM_facePerm_agree hc xm hxm1 hxm2 hxmadj (hS m (Nat.le_of_succ_le hi)).2
-      change (M_H.facePerm xmH).fst.1 = (M.facePerm xm).fst ∧
-        (M_H.facePerm xmH).snd.1 = (M.facePerm xm).snd
+      change (M_H.facePerm xmH).fst.val = (M.facePerm xm).fst ∧
+        (M_H.facePerm xmH).snd.val = (M.facePerm xm).snd
       rw [hxm_eq]
       exact ⟨hag.1.symm, hag.2.symm⟩
   -- Step 5: Prove all 4 properties of M!
@@ -890,13 +896,13 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
       obtain ⟨W₁, H₁, M₁, hext1, hH₁, hG₁, hS1, hstar1, hM₁, hor1⟩ := hex_cover {v₀, d.fst}
       let W₁f : Finset V := W₁.image f
       let eW : W₁ ≃ W₁f :=
-        { toFun x := ⟨f x.1, Finset.mem_image_of_mem f x.2⟩
-          invFun y := ⟨f.symm y.1, by
-            obtain ⟨x, hx, hfx⟩ := Finset.mem_image.mp y.2
-            have : f.symm y.1 = x := by rw [← hfx]; simp
+        { toFun x := ⟨f x.val, Finset.mem_image_of_mem f x.property⟩
+          invFun y := ⟨f.symm y.val, by
+            obtain ⟨x, hx, hfx⟩ := Finset.mem_image.mp y.property
+            have : f.symm y.val = x := by rw [← hfx]; simp
             rwa [this]⟩
-          left_inv x := Subtype.ext (f.symm_apply_apply x.1)
-          right_inv y := Subtype.ext (f.apply_symm_apply y.1) }
+          left_inv x := Subtype.ext (f.symm_apply_apply x.val)
+          right_inv y := Subtype.ext (f.apply_symm_apply y.val) }
       let H₁f : SimpleGraph W₁f := SimpleGraph.comap eW.symm H₁
       let eIso : H₁ ≃g H₁f :=
         { toEquiv := eW
@@ -905,16 +911,16 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
             simp }
       have hG₁f : H₁f ≤ G.induce (W₁f : Set V) := by
         intro a b hab
-        have h1 : G.Adj (eW.symm a).1 (eW.symm b).1 := hG₁ hab
-        have hf1 : f (eW.symm a).1 = a.1 := f.apply_symm_apply a.1
-        have hf2 : f (eW.symm b).1 = b.1 := f.apply_symm_apply b.1
-        change G.Adj a.1 b.1
+        have h1 : G.Adj (eW.symm a).val (eW.symm b).val := hG₁ hab
+        have hf1 : f (eW.symm a).val = a.val := f.apply_symm_apply a.val
+        have hf2 : f (eW.symm b).val = b.val := f.apply_symm_apply b.val
+        change G.Adj a.val b.val
         rw [← hf1, ← hf2]
         exact f.map_rel_iff.mpr h1
       obtain ⟨W₂, H₂, M₂, hext2, hH₂, hG₂, hS2, hstar2, hM₂, hor2⟩ := hex_cover W₁f
       have h1f2 : SubgraphExtends H₁f H₂ := by
         refine ⟨hS2, fun a b hab ↦ ?_⟩
-        obtain ⟨hb2, hadj2⟩ := hstar2 ⟨a.1, hS2 a.2⟩ b.1 a.2 (hG₁f hab)
+        obtain ⟨hb2, hadj2⟩ := hstar2 ⟨a.val, hS2 a.property⟩ b.val a.property (hG₁f hab)
         exact hadj2
       obtain ⟨M₁f, hM₁f, hagree_f⟩ := hM₂.exists_submap_of_subgraphExtends h1f2
       let M₁' : RotationMap H₁ := M₁f.mapIso eIso.symm
@@ -922,10 +928,10 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
       -- Show M₁' agrees with (M.mapIso f⁻¹) at every vertex x ∈ {v₀, d.fst}
       have hM₁'_at : ∀ (x : G.Dart) (hx : x.fst ∈ ({v₀, d.fst} : Finset V)),
           ∃ (h1 : x.fst ∈ W₁) (h2 : x.snd ∈ W₁) (hadj : H₁.Adj ⟨x.fst, h1⟩ ⟨x.snd, h2⟩),
-            f (M₁'.rot ⟨(⟨x.fst, h1⟩, ⟨x.snd, h2⟩), hadj⟩).snd.1 =
+            f (M₁'.rot ⟨(⟨x.fst, h1⟩, ⟨x.snd, h2⟩), hadj⟩).snd.val =
               (M.rot (RotationMap.isoDartEquiv f x)).snd ∧
-            (M₁.rot ⟨(⟨x.fst, h1⟩, ⟨x.snd, h2⟩), hadj⟩).snd.1 = (M.rot x).snd ∧
-            (M₁.reverse.rot ⟨(⟨x.fst, h1⟩, ⟨x.snd, h2⟩), hadj⟩).snd.1 =
+            (M₁.rot ⟨(⟨x.fst, h1⟩, ⟨x.snd, h2⟩), hadj⟩).snd.val = (M.rot x).snd ∧
+            (M₁.reverse.rot ⟨(⟨x.fst, h1⟩, ⟨x.snd, h2⟩), hadj⟩).snd.val =
               (M.reverse.rot x).snd := by
         intro x hx
         have h1 : x.fst ∈ W₁ := hS1 hx
@@ -933,26 +939,28 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
         refine ⟨h1, h2, hadj, ?_, ?_, ?_⟩
         · let dx : H₁.Dart := ⟨(⟨x.fst, h1⟩, ⟨x.snd, h2⟩), hadj⟩
           let dxf : H₁f.Dart := RotationMap.isoDartEquiv eIso dx
-          have hstar_f : ∀ w : W₂, H₂.Adj ⟨dxf.fst.1, h1f2.1 dxf.fst.2⟩ w →
-              ∃ hw : w.1 ∈ W₁f, H₁f.Adj dxf.fst ⟨w.1, hw⟩ := by
+          have hstar_f : ∀ w : W₂, H₂.Adj ⟨dxf.fst.val, h1f2.1 dxf.fst.property⟩ w →
+              ∃ hw : w.val ∈ W₁f, H₁f.Adj dxf.fst ⟨w.val, hw⟩ := by
             intro w hw
-            have hGw : G.Adj (f x.fst) w.1 := hG₂ hw
-            have hGu : G.Adj x.fst (f.symm w.1) := by
+            have hGw : G.Adj (f x.fst) w.val := hG₂ hw
+            have hGu : G.Adj x.fst (f.symm w.val) := by
               have := f.symm.map_rel_iff.mpr hGw
               simpa using this
-            obtain ⟨hu1, hadju⟩ := hstar1 ⟨x.fst, h1⟩ (f.symm w.1) hx hGu
-            refine ⟨Finset.mem_image.mpr ⟨f.symm w.1, hu1, f.apply_symm_apply w.1⟩, ?_⟩
-            change H₁.Adj (eW.symm (eW ⟨x.fst, h1⟩)) (eW.symm ⟨w.1, _⟩)
+            obtain ⟨hu1, hadju⟩ := hstar1 ⟨x.fst, h1⟩ (f.symm w.val) hx hGu
+            refine ⟨Finset.mem_image.mpr ⟨f.symm w.val, hu1, f.apply_symm_apply w.val⟩, ?_⟩
+            change H₁.Adj (eW.symm (eW ⟨x.fst, h1⟩)) (eW.symm ⟨w.val, _⟩)
             rw [eW.symm_apply_apply]
             exact hadju
           have hag1 := hagree_f dxf hstar_f
           have hag2 : (M.rot (RotationMap.isoDartEquiv f x)).snd =
-              (M₂.rot ⟨(⟨dxf.fst.1, h1f2.1 dxf.fst.2⟩, ⟨dxf.snd.1, h1f2.1 dxf.snd.2⟩),
-                h1f2.2 _ _ dxf.adj⟩).snd.1 :=
+              (M₂.rot ⟨(⟨dxf.fst.val, h1f2.1 dxf.fst.property⟩, ⟨dxf.snd.val, h1f2.1
+                  dxf.snd.property⟩),
+                h1f2.2 _ _ dxf.adj⟩).snd.val :=
             hM_agree ⟨hext2, hH₂, hG₂, hS2, hstar2, hM₂, hor2⟩ (RotationMap.isoDartEquiv f x)
-              (h1f2.1 dxf.fst.2) (h1f2.1 dxf.snd.2) (h1f2.2 _ _ dxf.adj) dxf.fst.2
-          have hrot_eq : f (M₁'.rot dx).snd.1 = (M₁f.rot dxf).snd.1 := by
-            change f (eIso.symm ((M₁f.rot (RotationMap.isoDartEquiv eIso dx)).snd)).1 = _
+              (h1f2.1 dxf.fst.property) (h1f2.1 dxf.snd.property)
+                  (h1f2.2 _ _ dxf.adj) dxf.fst.property
+          have hrot_eq : f (M₁'.rot dx).snd.val = (M₁f.rot dxf).snd.val := by
+            change f (eIso.symm ((M₁f.rot (RotationMap.isoDartEquiv eIso dx)).snd)).val = _
             exact f.apply_symm_apply _
           rw [hrot_eq, hag1, ← hag2]
         · exact (hM_agree ⟨hext1, hH₁, hG₁, hS1, hstar1, hM₁, hor1⟩ x h1 h2 hadj hx).symm
@@ -1156,10 +1164,10 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
     have h2b : d₂.snd ∈ W := hSW (by simp [S])
     obtain ⟨_, hadj1⟩ := hstar ⟨d₁.fst, h1a⟩ d₁.snd (by simp [S]) d₁.adj
     obtain ⟨_, hadj2⟩ := hstar ⟨d₂.fst, h2a⟩ d₂.snd (by simp [S]) d₂.adj
-    have hnd : ∀ (x : W), x.1 ∈ S → ¬ H.HasDegTwo x := by
+    have hnd : ∀ (x : W), x.val ∈ S → ¬ H.HasDegTwo x := by
       intro x hxS hdeg
       obtain ⟨y₁, y₂, y₃, h12, h13, h23, ha₁, ha₂, ha₃⟩ :=
-        exists_three_neighbors_of_isVertexConnected_three h3 x.1
+        exists_three_neighbors_of_isVertexConnected_three h3 x.val
       obtain ⟨hy1, hH1⟩ := hstar x y₁ hxS ha₁
       obtain ⟨hy2, hH2⟩ := hstar x y₂ hxS ha₂
       obtain ⟨hy3, hH3⟩ := hstar x y₃ hxS ha₃
@@ -1266,7 +1274,8 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
         rw [hcH_edges] at hce
         exact hce
       have hne_dart : Nonempty H.Dart :=
-        ⟨⟨(⟨d₀.fst.1, hext.1 d₀.fst.2⟩, ⟨d₀.snd.1, hext.1 d₀.snd.2⟩), hext.2 _ _ d₀.adj⟩⟩
+        ⟨⟨(⟨d₀.fst.val, hext.1 d₀.fst.property⟩, ⟨d₀.snd.val, hext.1 d₀.snd.property⟩), hext.2 _ _
+            d₀.adj⟩⟩
       let _ : Nonempty H.Dart := hne_dart
       obtain ⟨U, hU⟩ := hM_H.exists_faceSet_boundary_eq hH.connected
         (vertexBoundaryMap_walkEdgeParity cH)
@@ -1296,8 +1305,8 @@ theorem exists_canonical_rotationMap [Infinite V] {G : SimpleGraph V} [G.Locally
         let dH : (coverH T).Dart := ⟨(⟨d.fst, h1⟩, ⟨d.snd, h2⟩), hadj⟩
         have hfp := hM_facePerm_agree hc d h1 h2 hadj hd2T
         let dH' := (coverM T).facePerm dH
-        have hf1 : (M.facePerm d).fst ∈ coverW T := hfp.1.symm ▸ dH'.fst.2
-        have hf2 : (M.facePerm d).snd ∈ coverW T := hfp.2.symm ▸ dH'.snd.2
+        have hf1 : (M.facePerm d).fst ∈ coverW T := hfp.1.symm ▸ dH'.fst.property
+        have hf2 : (M.facePerm d).snd ∈ coverW T := hfp.2.symm ▸ dH'.snd.property
         have hfadj : (coverH T).Adj ⟨(M.facePerm d).fst, hf1⟩ ⟨(M.facePerm d).snd, hf2⟩ := by
           have e1 : dH'.fst = ⟨(M.facePerm d).fst, hf1⟩ := Subtype.ext hfp.1.symm
           have e2 : dH'.snd = ⟨(M.facePerm d).snd, hf2⟩ := Subtype.ext hfp.2.symm

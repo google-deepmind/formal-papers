@@ -67,6 +67,11 @@ characteristic zero.
   `SignedGraph.balancedTriangleIncidence`, `SignedGraph.weaklyNegTriangleIncidence`,
   `SignedGraph.rank_balancedTriangleIncidence`, `SignedGraph.rank_weaklyNegTriangleIncidence`,
   `SignedGraph.balancedTriangleHalfIncidence`, `SignedGraph.rank_balancedTriangleHalfIncidence`.
+
+## References
+
+* Selman Ipek, Cihan Okay, *The degenerate vertices of the $2$-qubit $\Lambda$-polytope and
+  their update rules*, arXiv:2312.10734 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,13 +226,13 @@ variable {α : Type u} {β : Type v} {Sg : SignedGraph α β} {C : Set β}
 /-- A connected component `c` of `Sg.graph` is balanced if every circle `C` of `Sg.graph` whose
 vertices lie in `V(c.1)` contains an even number of negative edges. -/
 def IsBalancedComponent (Sg : SignedGraph α β) (c : Sg.graph.ConnectedComponent) : Prop :=
-  ∀ C, Sg.graph.IsCircle C → Sg.graph.circleVertexSet C ⊆ V(c.1) →
+  ∀ C, Sg.graph.IsCircle C → Sg.graph.circleVertexSet C ⊆ V(c.val) →
     Even (C ∩ Sg.negEdgeSet).ncard
 
 /-- Definitional unfolding of `SignedGraph.IsBalancedComponent`. -/
 theorem isBalancedComponent_def (Sg : SignedGraph α β) (c : Sg.graph.ConnectedComponent) :
     Sg.IsBalancedComponent c ↔
-      ∀ C, Sg.graph.IsCircle C → Sg.graph.circleVertexSet C ⊆ V(c.1) →
+      ∀ C, Sg.graph.IsCircle C → Sg.graph.circleVertexSet C ⊆ V(c.val) →
         Even (C ∩ Sg.negEdgeSet).ncard :=
   Iff.rfl
 
@@ -252,7 +257,8 @@ theorem balancedComponentCount_eq_fintype_card (Sg : SignedGraph α β)
 private theorem circleVertexSet_subset_component_of_mem_circle {C : Set β}
     (hC : Sg.graph.IsCircle C) {u : α} (hu : u ∈ Sg.graph.circleVertexSet C) :
     Sg.graph.circleVertexSet C ⊆
-      V((Sg.graph.connectedComponentOf u (Sg.graph.circleVertexSet_subset_vertexSet C hu)).1) := by
+      V((Sg.graph.connectedComponentOf u
+          (Sg.graph.circleVertexSet_subset_vertexSet C hu)).val) := by
   obtain ⟨w, _, c, hc, rfl⟩ := Graph.isCircle_iff_exists_isCycle.mp hC
   have hsup : Sg.graph.circleVertexSet {f | f ∈ c.edges} = {x | x ∈ c.support} :=
     Graph.circleVertexSet_eq_support_of_isCycle hc rfl
@@ -282,18 +288,18 @@ theorem isBalanced_iff_forall_isBalancedComponent (Sg : SignedGraph α β) :
 
 private def componentSignedGraph (Sg : SignedGraph α β) (c : Sg.graph.ConnectedComponent) :
     SignedGraph α β :=
-  ⟨c.1, Sg.sign⟩
+  ⟨c.val, Sg.sign⟩
 
 private theorem isBalancedComponent_iff_componentSignedGraph_isBalanced
     (Sg : SignedGraph α β) (c : Sg.graph.ConnectedComponent) :
     Sg.IsBalancedComponent c ↔ (Sg.componentSignedGraph c).IsBalanced := by
   constructor
   · intro hc C hcC
-    have hC : Sg.graph.IsCircle C := hcC.mono c.2.le
-    have hsubV : Sg.graph.circleVertexSet C ⊆ V(c.1) := by
+    have hC : Sg.graph.IsCircle C := hcC.mono c.property.le
+    have hsubV : Sg.graph.circleVertexSet C ⊆ V(c.val) := by
       rintro x ⟨e, heC, y, hxy⟩
-      obtain ⟨u, v, huv⟩ := c.1.exists_isLink_of_mem_edgeSet (hcC.subset_edgeSet heC)
-      rcases Sg.graph.eq_or_eq_of_isLink_of_isLink hxy (huv.mono c.2.le) with rfl | rfl
+      obtain ⟨u, v, huv⟩ := c.val.exists_isLink_of_mem_edgeSet (hcC.subset_edgeSet heC)
+      rcases Sg.graph.eq_or_eq_of_isLink_of_isLink hxy (huv.mono c.property.le) with rfl | rfl
       · exact huv.left_mem
       · exact huv.right_mem
     have hneg_eq : C ∩ (Sg.componentSignedGraph c).negEdgeSet = C ∩ Sg.negEdgeSet := by
@@ -303,12 +309,12 @@ private theorem isBalancedComponent_iff_componentSignedGraph_isBalanced
         fun ⟨heC, _, hs⟩ ↦ ⟨heC, hcC.subset_edgeSet heC, hs⟩⟩
     exact ⟨hcC, by rw [hneg_eq]; exact hc C hC hsubV⟩
   · intro hbal C hC hsubV
-    have hsubE : C ⊆ E(c.1) := by
+    have hsubE : C ⊆ E(c.val) := by
       intro e heC
       obtain ⟨x, y, hxy⟩ := Sg.graph.exists_isLink_of_mem_edgeSet (hC.subset_edgeSet heC)
-      have hxV : x ∈ V(c.1) := hsubV ⟨e, heC, hxy.inc_left⟩
-      exact c.2.isClosedSubgraph.closed hxy.inc_left hxV
-    have hcC : c.1.IsCircle C := hC.of_subset_edgeSet c.2.le hsubE
+      have hxV : x ∈ V(c.val) := hsubV ⟨e, heC, hxy.inc_left⟩
+      exact c.property.isClosedSubgraph.closed hxy.inc_left hxV
+    have hcC : c.val.IsCircle C := hC.of_subset_edgeSet c.property.le hsubE
     have hneg_eq : C ∩ (Sg.componentSignedGraph c).negEdgeSet = C ∩ Sg.negEdgeSet := by
       ext e
       simp only [componentSignedGraph, mem_inter_iff, mem_negEdgeSet_iff]
@@ -527,26 +533,26 @@ whose endpoint values agree on positive edges and disagree on negative edges. -/
 theorem isBalancedComponent_iff_exists_potential {K : Type*} [Field K] [CharZero K]
     (Sg : SignedGraph α β) (c : Sg.graph.ConnectedComponent) :
     Sg.IsBalancedComponent c ↔
-      ∃ τ : α → K, (∀ u ∈ V(c.1), τ u ^ 2 = 1) ∧
-        ∀ e u v, Sg.graph.IsLink e u v → u ∈ V(c.1) → (Sg.sign e = .pos ↔ τ u = τ v) := by
+      ∃ τ : α → K, (∀ u ∈ V(c.val), τ u ^ 2 = 1) ∧
+        ∀ e u v, Sg.graph.IsLink e u v → u ∈ V(c.val) → (Sg.sign e = .pos ↔ τ u = τ v) := by
   constructor
   · intro hc
     have hbal_c : (Sg.componentSignedGraph c).IsBalanced :=
       (Sg.isBalancedComponent_iff_componentSignedGraph_isBalanced c).mp hc
     obtain ⟨τ, hτ2, hτlink⟩ :=
-      exists_potential_of_connected_isBalanced (K := K) c.2.connected hbal_c
+      exists_potential_of_connected_isBalanced (K := K) c.property.connected hbal_c
     refine ⟨τ, fun u _ ↦ hτ2 u, fun e u v huv hu ↦ ?_⟩
-    exact hτlink e u v ((c.2.isClosedSubgraph.isLink_congr hu).mpr huv)
+    exact hτlink e u v ((c.property.isClosedSubgraph.isLink_congr hu).mpr huv)
   · rintro ⟨τ, hτ2, hτlink⟩
     rw [Sg.isBalancedComponent_iff_componentSignedGraph_isBalanced c]
     intro C hcC
     obtain ⟨w, hw, p, hp, rfl⟩ := Graph.isCircle_iff_exists_isCycle.mp hcC
-    have hstep : ∀ e x y, c.1.IsLink e x y →
+    have hstep : ∀ e x y, c.val.IsLink e x y →
         if (Sg.componentSignedGraph c).sign e = .pos then τ y = τ x else τ y = -τ x := by
       intro e x y hxy
-      have hxyG : Sg.graph.IsLink e x y := hxy.mono c.2.le
-      have hx : x ∈ V(c.1) := hxy.left_mem
-      have hy : y ∈ V(c.1) := hxy.right_mem
+      have hxyG : Sg.graph.IsLink e x y := hxy.mono c.property.le
+      have hx : x ∈ V(c.val) := hxy.left_mem
+      have hy : y ∈ V(c.val) := hxy.right_mem
       have hiff := hτlink e x y hxyG hx
       cases hs : Sg.sign e
       · simp only [componentSignedGraph, hs, ↓reduceIte]
@@ -563,7 +569,7 @@ theorem isBalancedComponent_iff_exists_potential {K : Type*} [Field K] [CharZero
         · exact eq_neg_of_add_eq_zero_left h2
     have hp_val : τ w =
         (if walkParity (Sg.componentSignedGraph c) p = false then 1 else -1) * τ w :=
-      walk_apply_eq_of_step (Sg.componentSignedGraph c) c.1 τ hstep p
+      walk_apply_eq_of_step (Sg.componentSignedGraph c) c.val τ hstep p
     have hpar : walkParity (Sg.componentSignedGraph c) p = false := by
       by_contra htrue
       have hpar_t : walkParity (Sg.componentSignedGraph c) p = true := by
@@ -595,8 +601,8 @@ theorem isBalanced_iff_exists_potential {K : Type*} [Field K] [CharZero K]
   constructor
   · intro hbal
     have hall : ∀ c : Sg.graph.ConnectedComponent,
-        ∃ τ : α → K, (∀ u ∈ V(c.1), τ u ^ 2 = 1) ∧
-          ∀ e u v, Sg.graph.IsLink e u v → u ∈ V(c.1) → (Sg.sign e = .pos ↔ τ u = τ v) :=
+        ∃ τ : α → K, (∀ u ∈ V(c.val), τ u ^ 2 = 1) ∧
+          ∀ e u v, Sg.graph.IsLink e u v → u ∈ V(c.val) → (Sg.sign e = .pos ↔ τ u = τ v) :=
       fun c ↦ (Sg.isBalancedComponent_iff_exists_potential c).mp
         ((Sg.isBalanced_iff_forall_isBalancedComponent).mp hbal c)
     let τ : α → K := fun u ↦
@@ -711,13 +717,13 @@ theorem isHalfEdgeIncidence_halfEdgeMatrix (K : Type*) [Ring K] [Nontrivial K]
 `attach : γ → α` if `c` is balanced and contains no attached vertex `attach h`. -/
 def IsBalancedHalfFreeComponent (Sg : SignedGraph α β) (attach : γ → α)
     (c : Sg.graph.ConnectedComponent) : Prop :=
-  Sg.IsBalancedComponent c ∧ ∀ h : γ, attach h ∉ V(c.1)
+  Sg.IsBalancedComponent c ∧ ∀ h : γ, attach h ∉ V(c.val)
 
 /-- Definitional unfolding of `SignedGraph.IsBalancedHalfFreeComponent`. -/
 theorem isBalancedHalfFreeComponent_def (Sg : SignedGraph α β) (attach : γ → α)
     (c : Sg.graph.ConnectedComponent) :
     Sg.IsBalancedHalfFreeComponent attach c ↔
-      Sg.IsBalancedComponent c ∧ ∀ h : γ, attach h ∉ V(c.1) :=
+      Sg.IsBalancedComponent c ∧ ∀ h : γ, attach h ∉ V(c.val) :=
   Iff.rfl
 
 /-- The number of balanced, half-edge-free connected components of `Sg`. -/
@@ -862,24 +868,24 @@ private theorem mulVec_transpose_eq_zero_iff_of_isSignedHalfIncidence [Fintype �
 private theorem eq_zero_on_component_of_not_isBalanced [Field K] [CharZero K]
     {Sg : SignedGraph α β} {c : Sg.graph.ConnectedComponent} {x : α → K}
     (hx : ∀ e u v, Sg.graph.IsLink e u v → if Sg.sign e = .pos then x v = x u else x v = -x u)
-    (hnb : ¬ Sg.IsBalancedComponent c) {u : α} (hu : u ∈ V(c.1)) :
+    (hnb : ¬ Sg.IsBalancedComponent c) {u : α} (hu : u ∈ V(c.val)) :
     x u = 0 := by
   by_contra hxu
-  have hstep : ∀ e a b, c.1.IsLink e a b →
+  have hstep : ∀ e a b, c.val.IsLink e a b →
       if (Sg.componentSignedGraph c).sign e = .pos then x b = x a else x b = -x a :=
-    fun e a b hab ↦ hx e a b (hab.mono c.2.le)
+    fun e a b hab ↦ hx e a b (hab.mono c.property.le)
   have hbal : Sg.IsBalancedComponent c := by
     rw [Sg.isBalancedComponent_iff_exists_potential (K := K) c]
     refine ⟨fun v ↦ x v * (x u)⁻¹, fun v hv ↦ ?_, fun e a b hab ha ↦ ?_⟩
     · dsimp only
-      obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp (c.2.connected.reachable hu hv)
-      have hxv := walk_apply_eq_of_step (Sg.componentSignedGraph c) c.1 x hstep p
+      obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp (c.property.connected.reachable hu hv)
+      have hxv := walk_apply_eq_of_step (Sg.componentSignedGraph c) c.val x hstep p
       rw [hxv, mul_assoc, mul_inv_cancel₀ hxu, mul_one]
       split_ifs <;> norm_num
     · dsimp only
-      have hb : b ∈ V(c.1) := (c.2.isClosedSubgraph.mem_iff_of_isLink hab).mp ha
-      obtain ⟨_, ⟨pa⟩⟩ := Graph.reachable_def.mp (c.2.connected.reachable hu ha)
-      have hxa := walk_apply_eq_of_step (Sg.componentSignedGraph c) c.1 x hstep pa
+      have hb : b ∈ V(c.val) := (c.property.isClosedSubgraph.mem_iff_of_isLink hab).mp ha
+      obtain ⟨_, ⟨pa⟩⟩ := Graph.reachable_def.mp (c.property.connected.reachable hu ha)
+      have hxa := walk_apply_eq_of_step (Sg.componentSignedGraph c) c.val x hstep pa
       have hxa_ne : x a ≠ 0 := by
         rw [hxa]
         refine mul_ne_zero ?_ hxu
@@ -911,14 +917,14 @@ private noncomputable def kerTransposeEquiv [Fintype α] [Field K] [CharZero K]
         (↥((V(Sg.graph) ∪ Set.range attach)ᶜ) → K) := by
   classical
   let root : {c : Sg.graph.ConnectedComponent // Sg.IsBalancedHalfFreeComponent attach c} → α :=
-    fun c ↦ Classical.choose c.1.2.nonempty
-  have hroot : ∀ c, root c ∈ V(c.1.1) := fun c ↦ Classical.choose_spec c.1.2.nonempty
+    fun c ↦ Classical.choose c.val.property.nonempty
+  have hroot : ∀ c, root c ∈ V(c.val.val) := fun c ↦ Classical.choose_spec c.val.property.nonempty
   have hpot : ∀ c : {c : Sg.graph.ConnectedComponent // Sg.IsBalancedHalfFreeComponent attach c},
-      ∃ τ : α → K, τ (root c) = 1 ∧ (∀ u ∈ V(c.1.1), τ u ^ 2 = 1) ∧
-        ∀ e u v, Sg.graph.IsLink e u v → u ∈ V(c.1.1) → (Sg.sign e = .pos ↔ τ u = τ v) := by
+      ∃ τ : α → K, τ (root c) = 1 ∧ (∀ u ∈ V(c.val.val), τ u ^ 2 = 1) ∧
+        ∀ e u v, Sg.graph.IsLink e u v → u ∈ V(c.val.val) → (Sg.sign e = .pos ↔ τ u = τ v) := by
     intro c
     obtain ⟨τ, hτ2, hτlink⟩ :=
-      (Sg.isBalancedComponent_iff_exists_potential (K := K) c.1).mp c.2.1
+      (Sg.isBalancedComponent_iff_exists_potential (K := K) c.val).mp c.property.1
     refine ⟨fun u ↦ τ u * τ (root c), ?_, fun u hu ↦ ?_, fun e u v huv hu ↦ ?_⟩
     · dsimp only
       rw [← sq, hτ2 (root c) (hroot c)]
@@ -934,9 +940,9 @@ private noncomputable def kerTransposeEquiv [Fintype α] [Field K] [CharZero K]
   let τ : {c : Sg.graph.ConnectedComponent // Sg.IsBalancedHalfFreeComponent attach c} → α → K :=
     fun c ↦ (hpot c).choose
   have hτ_root : ∀ c, τ c (root c) = 1 := fun c ↦ (hpot c).choose_spec.1
-  have hτ2 : ∀ c, ∀ u ∈ V(c.1.1), τ c u ^ 2 = 1 := fun c ↦ (hpot c).choose_spec.2.1
+  have hτ2 : ∀ c, ∀ u ∈ V(c.val.val), τ c u ^ 2 = 1 := fun c ↦ (hpot c).choose_spec.2.1
   have hτlink : ∀ c, ∀ e u v,
-      Sg.graph.IsLink e u v → u ∈ V(c.1.1) → (Sg.sign e = .pos ↔ τ c u = τ c v) :=
+      Sg.graph.IsLink e u v → u ∈ V(c.val.val) → (Sg.sign e = .pos ↔ τ c u = τ c v) :=
     fun c ↦ (hpot c).choose_spec.2.2
   have hker_iff : ∀ x : α → K, x ∈ LinearMap.ker Bᵀ.mulVecLin ↔
       (∀ e u v, Sg.graph.IsLink e u v → if Sg.sign e = .pos then x v = x u else x v = -x u) ∧
@@ -967,8 +973,8 @@ private noncomputable def kerTransposeEquiv [Fintype α] [Field K] [CharZero K]
       let c := Sg.graph.connectedComponentOf u hu
       have hcv : Sg.graph.connectedComponentOf v hv = c :=
         (Graph.connectedComponentOf_eq_connectedComponentOf_iff hv hu).mpr huv.reachable.symm
-      have hu_c : u ∈ V(c.1) := Graph.mem_vertexSet_connectedComponentOf_self hu
-      have hv_c : v ∈ V(c.1) := by
+      have hu_c : u ∈ V(c.val) := Graph.mem_vertexSet_connectedComponentOf_self hu
+      have hv_c : v ∈ V(c.val) := by
         rw [← hcv]; exact Graph.mem_vertexSet_connectedComponentOf_self hv
       have hval_u : invFun p u = evalComp p.1 c * evalPot c u := by simp [invFun, hu, c]
       have hval_v : invFun p v = evalComp p.1 c * evalPot c v := by simp [invFun, hv, hcv]
@@ -1007,7 +1013,7 @@ private noncomputable def kerTransposeEquiv [Fintype α] [Field K] [CharZero K]
       · rfl
       · exact (hr ⟨g, rfl⟩).elim
   refine
-    { toFun := fun x ↦ (fun c ↦ x.1 (root c), fun w ↦ x.1 w.1)
+    { toFun := fun x ↦ (fun c ↦ x.val (root c), fun w ↦ x.val w.val)
       map_add' := fun x y ↦ by ext <;> rfl
       map_smul' := fun r x ↦ by ext <;> rfl
       invFun := fun p ↦ ⟨invFun p, hinv_mem p⟩
@@ -1018,20 +1024,21 @@ private noncomputable def kerTransposeEquiv [Fintype α] [Field K] [CharZero K]
     simp only [invFun]
     split_ifs with hu hr
     · let c₀ := Sg.graph.connectedComponentOf u hu
-      have hu_c : u ∈ V(c₀.1) := Graph.mem_vertexSet_connectedComponentOf_self hu
+      have hu_c : u ∈ V(c₀.val) := Graph.mem_vertexSet_connectedComponentOf_self hu
       by_cases hc : Sg.IsBalancedHalfFreeComponent attach c₀
       · let c : {c : Sg.graph.ConnectedComponent // Sg.IsBalancedHalfFreeComponent attach c} :=
           ⟨c₀, hc⟩
-        obtain ⟨_, ⟨walk⟩⟩ := Graph.reachable_def.mp (c.1.2.connected.reachable (hroot c) hu_c)
-        have hstep_x : ∀ e a b, c.1.1.IsLink e a b →
-            if (Sg.componentSignedGraph c.1).sign e = .pos then x b = x a else x b = -x a :=
-          fun e a b hab ↦ hx_link e a b (hab.mono c.1.2.le)
-        have hstep_τ : ∀ e a b, c.1.1.IsLink e a b →
-            if (Sg.componentSignedGraph c.1).sign e = .pos then
+        obtain ⟨_, ⟨walk⟩⟩ :=
+            Graph.reachable_def.mp (c.val.property.connected.reachable (hroot c) hu_c)
+        have hstep_x : ∀ e a b, c.val.val.IsLink e a b →
+            if (Sg.componentSignedGraph c.val).sign e = .pos then x b = x a else x b = -x a :=
+          fun e a b hab ↦ hx_link e a b (hab.mono c.val.property.le)
+        have hstep_τ : ∀ e a b, c.val.val.IsLink e a b →
+            if (Sg.componentSignedGraph c.val).sign e = .pos then
               τ c b = τ c a
             else τ c b = -τ c a := by
           intro e a b hab
-          have hiff := hτlink c e a b (hab.mono c.1.2.le) hab.left_mem
+          have hiff := hτlink c e a b (hab.mono c.val.property.le) hab.left_mem
           cases hs : Sg.sign e
           · simp [componentSignedGraph, hs, (hiff.mp hs).symm]
           · simp only [componentSignedGraph, hs, Graph.Sign.neg_ne_pos, ↓reduceIte]
@@ -1045,8 +1052,9 @@ private noncomputable def kerTransposeEquiv [Fintype α] [Field K] [CharZero K]
             rcases mul_eq_zero.mp hdiff with h1 | h2
             · exact (hne (sub_eq_zero.mp h1).symm).elim
             · exact eq_neg_of_add_eq_zero_left h2
-        have hxp := walk_apply_eq_of_step (Sg.componentSignedGraph c.1) c.1.1 x hstep_x walk
-        have hτp := walk_apply_eq_of_step (Sg.componentSignedGraph c.1) c.1.1 (τ c) hstep_τ walk
+        have hxp := walk_apply_eq_of_step (Sg.componentSignedGraph c.val) c.val.val x hstep_x walk
+        have hτp := walk_apply_eq_of_step (Sg.componentSignedGraph c.val) c.val.val
+            (τ c) hstep_τ walk
         rw [hτ_root c, mul_one] at hτp
         have heval_c : evalComp (fun c' ↦ x (root c')) c₀ = x (root c) := by
           simp [evalComp, hc, c]
@@ -1055,16 +1063,16 @@ private noncomputable def kerTransposeEquiv [Fintype α] [Field K] [CharZero K]
       · have hcomp0 : evalComp (fun c' ↦ x (root c')) c₀ = 0 := by simp [evalComp, hc]
         rw [hcomp0, zero_mul]
         by_cases hbal_c : Sg.IsBalancedComponent c₀
-        · have hex : ∃ g : γ, attach g ∈ V(c₀.1) := by
+        · have hex : ∃ g : γ, attach g ∈ V(c₀.val) := by
             by_contra hall
             push Not at hall
             exact hc ⟨hbal_c, hall⟩
           obtain ⟨g, hg⟩ := hex
-          obtain ⟨_, ⟨walk⟩⟩ := Graph.reachable_def.mp (c₀.2.connected.reachable hg hu_c)
-          have hstep_x : ∀ e a b, c₀.1.IsLink e a b →
+          obtain ⟨_, ⟨walk⟩⟩ := Graph.reachable_def.mp (c₀.property.connected.reachable hg hu_c)
+          have hstep_x : ∀ e a b, c₀.val.IsLink e a b →
               if (Sg.componentSignedGraph c₀).sign e = .pos then x b = x a else x b = -x a :=
-            fun e a b hab ↦ hx_link e a b (hab.mono c₀.2.le)
-          have hxp := walk_apply_eq_of_step (Sg.componentSignedGraph c₀) c₀.1 x hstep_x walk
+            fun e a b hab ↦ hx_link e a b (hab.mono c₀.property.le)
+          have hxp := walk_apply_eq_of_step (Sg.componentSignedGraph c₀) c₀.val x hstep_x walk
           rw [hx_att g, mul_zero] at hxp
           exact hxp.symm
         · exact (eq_zero_on_component_of_not_isBalanced hx_link hbal_c hu_c).symm
@@ -1073,16 +1081,16 @@ private noncomputable def kerTransposeEquiv [Fintype α] [Field K] [CharZero K]
     · rfl
   · refine Prod.ext (funext fun c ↦ ?_) (funext fun w ↦ ?_)
     · dsimp only
-      have hrV : root c ∈ V(Sg.graph) := c.1.2.le.vertexSet_mono (hroot c)
-      have hc_eq : Sg.graph.connectedComponentOf (root c) hrV = c.1 :=
-        (c.1.eq_connectedComponentOf (hroot c)).symm
-      have hval : invFun p (root c) = evalComp p.1 c.1 * evalPot c.1 (root c) := by
+      have hrV : root c ∈ V(Sg.graph) := c.val.property.le.vertexSet_mono (hroot c)
+      have hc_eq : Sg.graph.connectedComponentOf (root c) hrV = c.val :=
+        (c.val.eq_connectedComponentOf (hroot c)).symm
+      have hval : invFun p (root c) = evalComp p.1 c.val * evalPot c.val (root c) := by
         simp [invFun, hrV, hc_eq]
-      have heval_c : evalComp p.1 c.1 = p.1 c := by simp [evalComp, c.2]
-      have heval_τ : evalPot c.1 (root c) = τ c (root c) := by simp [evalPot, c.2]
+      have heval_c : evalComp p.1 c.val = p.1 c := by simp [evalComp, c.property]
+      have heval_τ : evalPot c.val (root c) = τ c (root c) := by simp [evalPot, c.property]
       rw [hval, heval_c, heval_τ, hτ_root c, mul_one]
     · dsimp only [invFun]
-      have hw : w.1 ∈ (V(Sg.graph) ∪ Set.range attach)ᶜ := w.2
+      have hw : w.val ∈ (V(Sg.graph) ∪ Set.range attach)ᶜ := w.property
       simp only [mem_compl_iff, mem_union, not_or] at hw
       split_ifs with hu hr
       · exact (hw.1 hu).elim
@@ -1093,8 +1101,8 @@ private noncomputable def kerTransposeEquiv [Fintype α] [Field K] [CharZero K]
 incidence matrix `B : Matrix α (β ⊕ γ) K` of a signed multigraph `Sg` over a field `K`
 of characteristic zero, the matrix rank of `B` equals `|V(Sg.graph) ∪ range(attach)|` minus the
 number of balanced, half-edge-free connected components of `Sg`. -/
-theorem rank_eq_ncard_union_sub_balancedHalfFreeComponentCount [Finite α] [Fintype β]
-    [Fintype γ] {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
+theorem rank_eq_ncard_union_sub_balancedHalfFreeComponentCount [Finite α] [Finite β]
+    [Finite γ] {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
     {attach : γ → α} {B : Matrix α (β ⊕ γ) K} (hB : Sg.IsSignedHalfIncidence attach B) :
     B.rank = (V(Sg.graph) ∪ Set.range attach).ncard - Sg.balancedHalfFreeComponentCount attach := by
   classical
@@ -1104,10 +1112,8 @@ theorem rank_eq_ncard_union_sub_balancedHalfFreeComponentCount [Finite α] [Fint
     {c : Sg.graph.ConnectedComponent // Sg.IsBalancedHalfFreeComponent attach c}
   cases nonempty_fintype ↥((V(Sg.graph) ∪ Set.range attach)ᶜ)
   have hrank_ker : B.rank + Module.finrank K ↥(LinearMap.ker Bᵀ.mulVecLin) = Fintype.card α := by
-    rw [← Matrix.rank_transpose B]
-    change Module.finrank K (LinearMap.range Bᵀ.mulVecLin) +
-      Module.finrank K ↥(LinearMap.ker Bᵀ.mulVecLin) = Fintype.card α
-    rw [LinearMap.finrank_range_add_finrank_ker Bᵀ.mulVecLin, Module.finrank_pi]
+    rw [← Matrix.rank_transpose B, ← Matrix.finrank_range_mulVecLin Bᵀ,
+      LinearMap.finrank_range_add_finrank_ker Bᵀ.mulVecLin, Module.finrank_pi]
   have hcard_out : Fintype.card ↥((V(Sg.graph) ∪ Set.range attach)ᶜ) =
       (V(Sg.graph) ∪ Set.range attach)ᶜ.ncard := by
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
@@ -1124,8 +1130,8 @@ theorem rank_eq_ncard_union_sub_balancedHalfFreeComponentCount [Finite α] [Fint
 /-- **Zaslavsky's Half-Edge Rank Theorem (attached vertices in `V(Sg.graph)`)**: when all
 half-edges attach to vertices of `Sg.graph`, `B.rank` equals `V(Sg.graph).ncard` minus
 `Sg.balancedHalfFreeComponentCount attach`. -/
-theorem rank_eq_ncard_vertexSet_sub_balancedHalfFreeComponentCount [Finite α] [Fintype β]
-    [Fintype γ] {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
+theorem rank_eq_ncard_vertexSet_sub_balancedHalfFreeComponentCount [Finite α] [Finite β]
+    [Finite γ] {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
     {attach : γ → α} (hatt : ∀ h : γ, attach h ∈ V(Sg.graph))
     {B : Matrix α (β ⊕ γ) K} (hB : Sg.IsSignedHalfIncidence attach B) :
     B.rank = V(Sg.graph).ncard - Sg.balancedHalfFreeComponentCount attach := by
@@ -1138,8 +1144,8 @@ theorem rank_eq_ncard_vertexSet_sub_balancedHalfFreeComponentCount [Finite α] [
 
 /-- **Zaslavsky's Half-Edge Rank Theorem (spanning vertex set)**: when `V(Sg.graph) = Set.univ`,
 `B.rank = Fintype.card α - Sg.balancedHalfFreeComponentCount attach`. -/
-theorem rank_eq_card_sub_balancedHalfFreeComponentCount [Fintype α] [Fintype β]
-    [Fintype γ] {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
+theorem rank_eq_card_sub_balancedHalfFreeComponentCount [Fintype α] [Finite β]
+    [Finite γ] {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
     (hV : V(Sg.graph) = Set.univ) {attach : γ → α}
     {B : Matrix α (β ⊕ γ) K} (hB : Sg.IsSignedHalfIncidence attach B) :
     B.rank = Fintype.card α - Sg.balancedHalfFreeComponentCount attach := by
@@ -1150,8 +1156,8 @@ theorem rank_eq_card_sub_balancedHalfFreeComponentCount [Fintype α] [Fintype β
 for `B = Matrix.fromCols B_left B_right` with `IsSignedIncidence Sg B_left` and
 `IsHalfEdgeIncidence attach B_right`, the rank equals
 `(V(Sg.graph) ∪ Set.range attach).ncard - Sg.balancedHalfFreeComponentCount attach`. -/
-theorem rank_fromCols_eq_ncard_union_sub_balancedHalfFreeComponentCount [Finite α] [Fintype β]
-    [Fintype γ] {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
+theorem rank_fromCols_eq_ncard_union_sub_balancedHalfFreeComponentCount [Finite α] [Finite β]
+    [Finite γ] {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
     {attach : γ → α} {B_left : Matrix α β K} {B_right : Matrix α γ K}
     (hleft : Sg.IsSignedIncidence B_left) (hright : IsHalfEdgeIncidence attach B_right) :
     (Matrix.fromCols B_left B_right).rank =
@@ -1161,8 +1167,8 @@ theorem rank_fromCols_eq_ncard_union_sub_balancedHalfFreeComponentCount [Finite 
 /-- **Zaslavsky's Half-Edge Rank Theorem (`Matrix.fromCols` form, spanning vertex set)**:
 when `V(Sg.graph) = Set.univ`, `(Matrix.fromCols B_left B_right).rank` equals
 `Fintype.card α - Sg.balancedHalfFreeComponentCount attach`. -/
-theorem rank_fromCols_eq_card_sub_balancedHalfFreeComponentCount [Fintype α] [Fintype β]
-    [Fintype γ] {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
+theorem rank_fromCols_eq_card_sub_balancedHalfFreeComponentCount [Fintype α] [Finite β]
+    [Finite γ] {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
     (hV : V(Sg.graph) = Set.univ) {attach : γ → α} {B_left : Matrix α β K}
     {B_right : Matrix α γ K} (hleft : Sg.IsSignedIncidence B_left)
     (hright : IsHalfEdgeIncidence attach B_right) :
@@ -1173,7 +1179,7 @@ theorem rank_fromCols_eq_card_sub_balancedHalfFreeComponentCount [Fintype α] [F
 /-- **Zaslavsky's Signed-Multigraph Rank Theorem (general vertex set)**: for any signed incidence
 matrix `B : Matrix α β K` of a signed multigraph `Sg` over a field `K` of characteristic
 zero, `B.rank = V(Sg.graph).ncard - Sg.balancedComponentCount`. -/
-theorem rank_eq_ncard_vertexSet_sub_balancedComponentCount [Finite α] [Fintype β]
+theorem rank_eq_ncard_vertexSet_sub_balancedComponentCount [Finite α] [Finite β]
     {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
     {B : Matrix α β K} (hB : Sg.IsSignedIncidence B) :
     B.rank = V(Sg.graph).ncard - Sg.balancedComponentCount := by
@@ -1195,7 +1201,7 @@ theorem rank_eq_ncard_vertexSet_sub_balancedComponentCount [Finite α] [Fintype 
 
 /-- **Zaslavsky's Signed-Multigraph Rank Theorem (spanning vertex set)**: when
 `V(Sg.graph) = Set.univ`, `B.rank = Fintype.card α - Sg.balancedComponentCount`. -/
-theorem rank_eq_card_sub_balancedComponentCount [Fintype α] [Fintype β]
+theorem rank_eq_card_sub_balancedComponentCount [Fintype α] [Finite β]
     {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
     (hV : V(Sg.graph) = Set.univ) {B : Matrix α β K} (hB : Sg.IsSignedIncidence B) :
     B.rank = Fintype.card α - Sg.balancedComponentCount := by
@@ -1204,7 +1210,7 @@ theorem rank_eq_card_sub_balancedComponentCount [Fintype α] [Fintype β]
 
 /-- Specialization of Zaslavsky's rank theorem to the canonical signed incidence matrix
 `Sg.incidenceMatrix K tail head`. -/
-theorem rank_incidenceMatrix_eq_ncard_vertexSet_sub_balancedComponentCount [Finite α] [Fintype β]
+theorem rank_incidenceMatrix_eq_ncard_vertexSet_sub_balancedComponentCount [Finite α] [Finite β]
     [DecidableEq α] {K : Type*} [Field K] [CharZero K] (Sg : SignedGraph α β) [Sg.graph.Loopless]
     {tail head : β → α} (hlink : ∀ e ∈ E(Sg.graph), Sg.graph.IsLink e (tail e) (head e)) :
     (Sg.incidenceMatrix K tail head).rank = V(Sg.graph).ncard - Sg.balancedComponentCount :=
@@ -1212,7 +1218,7 @@ theorem rank_incidenceMatrix_eq_ncard_vertexSet_sub_balancedComponentCount [Fini
 
 /-- Specialization of Zaslavsky's rank theorem to `Sg.incidenceMatrix K tail head` when
 `V(Sg.graph) = Set.univ`. -/
-theorem rank_incidenceMatrix_eq_card_sub_balancedComponentCount [Fintype α] [Fintype β]
+theorem rank_incidenceMatrix_eq_card_sub_balancedComponentCount [Fintype α] [Finite β]
     [DecidableEq α] {K : Type*} [Field K] [CharZero K] (Sg : SignedGraph α β) [Sg.graph.Loopless]
     (hV : V(Sg.graph) = Set.univ) {tail head : β → α}
     (hlink : ∀ e ∈ E(Sg.graph), Sg.graph.IsLink e (tail e) (head e)) :
@@ -1221,7 +1227,7 @@ theorem rank_incidenceMatrix_eq_card_sub_balancedComponentCount [Fintype α] [Fi
 
 /-- For a balanced signed multigraph `Sg`, any signed incidence matrix `B` has rank
 `V(Sg.graph).ncard - Sg.graph.componentCount`. -/
-theorem rank_eq_ncard_vertexSet_sub_componentCount_of_isBalanced [Finite α] [Fintype β]
+theorem rank_eq_ncard_vertexSet_sub_componentCount_of_isBalanced [Finite α] [Finite β]
     {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
     (hbal : Sg.IsBalanced) {B : Matrix α β K} (hB : Sg.IsSignedIncidence B) :
     B.rank = V(Sg.graph).ncard - Sg.graph.componentCount := by
@@ -1231,7 +1237,7 @@ theorem rank_eq_ncard_vertexSet_sub_componentCount_of_isBalanced [Finite α] [Fi
 
 /-- For a balanced signed multigraph `Sg` with `V(Sg.graph) = Set.univ`, any signed
 incidence matrix `B` has rank `Fintype.card α - Sg.graph.componentCount`. -/
-theorem rank_eq_card_sub_componentCount_of_isBalanced [Fintype α] [Fintype β]
+theorem rank_eq_card_sub_componentCount_of_isBalanced [Fintype α] [Finite β]
     {K : Type*} [Field K] [CharZero K] {Sg : SignedGraph α β}
     (hV : V(Sg.graph) = Set.univ) (hbal : Sg.IsBalanced) {B : Matrix α β K}
     (hB : Sg.IsSignedIncidence B) :
@@ -1334,10 +1340,10 @@ theorem rank_weaklyNegTriangleIncidence (K : Type*) [Field K] [CharZero K] :
     rw [weaklyNegTriangle.isBalanced_iff_forall_isBalancedComponent]
     intro d
     have hcd : d = c := by
-      have hd_eq : d.1 = weaklyNegTriangle.graph :=
-        k3_connected.ext_of_isClosedSubgraph d.2.isClosedSubgraph d.2.nonempty
-      have hc_eq : c.1 = weaklyNegTriangle.graph :=
-        k3_connected.ext_of_isClosedSubgraph c.2.isClosedSubgraph c.2.nonempty
+      have hd_eq : d.val = weaklyNegTriangle.graph :=
+        k3_connected.ext_of_isClosedSubgraph d.property.isClosedSubgraph d.property.nonempty
+      have hc_eq : c.val = weaklyNegTriangle.graph :=
+        k3_connected.ext_of_isClosedSubgraph c.property.isClosedSubgraph c.property.nonempty
       exact Subtype.ext (hd_eq.trans hc_eq.symm)
     rwa [hcd]
   have hbal_cnt : weaklyNegTriangle.balancedComponentCount = 0 := by
@@ -1362,8 +1368,8 @@ theorem rank_balancedTriangleHalfIncidence (K : Type*) [Field K] [CharZero K] :
   have hemp : IsEmpty {c : balancedTriangle.graph.ConnectedComponent //
       balancedTriangle.IsBalancedHalfFreeComponent attach c} := by
     refine ⟨fun ⟨c, hc⟩ ↦ hc.2 () ?_⟩
-    have hc_eq : c.1 = balancedTriangle.graph :=
-      k3_connected.ext_of_isClosedSubgraph c.2.isClosedSubgraph c.2.nonempty
+    have hc_eq : c.val = balancedTriangle.graph :=
+      k3_connected.ext_of_isClosedSubgraph c.property.isClosedSubgraph c.property.nonempty
     rw [hc_eq, hV]
     exact Set.mem_univ _
   have hcnt : balancedTriangle.balancedHalfFreeComponentCount attach = 0 := by

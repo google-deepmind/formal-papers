@@ -68,6 +68,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   Operators*, Cambridge University Press, 2022, `doi:10.1017/9781009160865`.
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer-Verlag, Berlin, 1998,
   `doi:10.1007/978-3-642-02431-3`.
+* Quoc Tran-Dinh, *Variance-Reduced Fast Krasnoselkii-Mann Methods for Finite-Sum Root-Finding
+  Problems*, arXiv:2406.02413 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

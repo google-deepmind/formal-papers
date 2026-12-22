@@ -52,6 +52,11 @@ tail-exponential processes:
   `ProbabilityTheory.exists_hasNaturalBoundary_and_not_hasNaturalBoundary`
 * `ProbabilityTheory.integrable_exp_mul_integral_of_tail_le`,
   `ProbabilityTheory.measureReal_lt_integral_le_of_tail_le`
+
+## References
+
+* Stamatis Dostoglou, Petros Valettas, *On the clustering of Pad\'e zeros and poles of random
+  power series*, arXiv:2401.11532 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ private lemma ae_summable_of_uniform_first_moment {Ω : Type*} [MeasurableSpace 
     (hInt : ∀ j, Integrable (fun ω ↦ ‖a j ω‖) μ ∧ ∫ ω, ‖a j ω‖ ∂μ ≤ γ) :
     ∀ᵐ ω ∂μ, ∀ z : ℂ, ‖z‖ < 1 → Summable fun j ↦ a j ω * z ^ j := by
   have hδ : ∀ δ : {q : ℚ // 0 < q}, ∀ᵐ ω ∂μ, ∀ᶠ j in atTop,
-      ‖a j ω‖ ≤ (1 + (δ.1 : ℝ)) ^ j := by
+      ‖a j ω‖ ≤ (1 + (δ.val : ℝ)) ^ j := by
     intro ⟨δ, hδ_pos⟩
     set r : ℝ := 1 + (δ : ℝ)
     have hr1 : 1 < r := by have : (0 : ℝ) < (δ : ℝ) := Rat.cast_pos.mpr hδ_pos; linarith
@@ -281,8 +286,8 @@ private lemma rademacherCoeff_antiConcentration :
       rw [measureReal_def, hpre, ← Measure.map_apply (measurable_pi_apply j)
         (measurableSet_singleton b), hmap]
       cases b
-      · simp [bernoulliMeasure_apply_of_notMem_of_mem]; norm_num
-      · simp [bernoulliMeasure_apply_of_mem_of_notMem]
+      · simp; norm_num
+      · simp
     by_cases h1 : ‖(1 : ℂ) - t‖ < 1
     · refine (measureReal_mono (fun ω hω ↦ ?_) (measure_ne_top _ _)).trans_eq (hval true)
       cases hωj : ω j

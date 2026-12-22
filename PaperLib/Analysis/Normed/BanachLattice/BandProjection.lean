@@ -45,6 +45,11 @@ norm, supporting the bidual order-ideal and weak-compactness theorem in
 - `BanachLattice.exists_carrier_component`,
   `BanachLattice.dual_eq_zero_on_carrier_of_inf_eq_zero`,
   `BanachLattice.exists_carrier_spectral_split`, `BanachLattice.exists_slice_partition`
+
+## References
+
+* Eduard Emelyanov, *On collectively L-weakly compact sets of operators*, arXiv:2407.10455
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -665,7 +670,7 @@ theorem exists_carrier_component [hOC : HasOrderContinuousNorm E]
   obtain ⟨n₀, hn₀lim⟩ := hOC.exists_tendsto hNne hNnonneg hNdir ⟨v, fun _ hx ↦ hx.1.2⟩
   have : Nonempty N := hNne.to_subtype
   have : IsDirectedOrder N := ⟨fun a b ↦ by
-    obtain ⟨c, hc, hac, hbc⟩ := hNdir a.1 a.2 b.1 b.2; exact ⟨⟨c, hc⟩, hac, hbc⟩⟩
+    obtain ⟨c, hc, hac, hbc⟩ := hNdir a.val a.property b.val b.property; exact ⟨⟨c, hc⟩, hac, hbc⟩⟩
   have hn₀lub : IsLUB N n₀ := by
     have h1 := isLUB_of_tendsto_atTop (f := (Subtype.val : N → E)) (fun _ _ h ↦ h) hn₀lim
     rwa [Subtype.range_coe] at h1
@@ -673,7 +678,7 @@ theorem exists_carrier_component [hOC : HasOrderContinuousNorm E]
   have hn₀v : n₀ ≤ v := hn₀lub.2 fun _ hx ↦ hx.1.2
   have hfn₀ : f n₀ = 0 :=
     tendsto_nhds_unique ((f.continuous.tendsto n₀).comp hn₀lim)
-      (tendsto_const_nhds.congr fun a ↦ a.2.2.symm)
+      (tendsto_const_nhds.congr fun a ↦ a.property.2.symm)
   have hn₀_comp : IsComponent v n₀ := by
     refine ⟨hn₀0, hn₀v, le_antisymm ?_ (le_inf hn₀0 (sub_nonneg.mpr hn₀v))⟩
     have h2 : (n₀ + n₀) ⊓ v ∈ N := by

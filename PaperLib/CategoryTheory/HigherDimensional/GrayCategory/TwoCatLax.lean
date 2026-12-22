@@ -48,6 +48,11 @@ $2$-categories (`CategoryTheory.TwoCatLax`):
 - `CategoryTheory.TwoCatLax.not_strict_whisker_exchange_twoCatLax`,
   `CategoryTheory.TwoCatLax.not_isIso_laxInterchange_twoCatLax`,
   `CategoryTheory.TwoCatLax.not_twoCategory_twoCatLax`.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

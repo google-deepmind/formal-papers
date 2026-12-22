@@ -55,7 +55,7 @@ noncomputable def pinCfg [DecidableEq V] (p : V → EuclideanSpace ℝ (Fin 2))
 
 /-- Extract the free coordinates of a configuration `p`. -/
 def unpinCfg (p : V → EuclideanSpace ℝ (Fin 2)) (a b : V) : PinCoord a b → ℝ :=
-  fun j ↦ p j.1.1 j.2
+  fun j ↦ p j.1.val j.2
 
 @[simp] theorem pinCfg_a [DecidableEq V] (p : V → EuclideanSpace ℝ (Fin 2)) (a b : V)
     (z : PinCoord a b → ℝ) : pinCfg p a b z a = p a := by
@@ -92,7 +92,7 @@ theorem flatPin_unpinCfg [DecidableEq V] (p : V → EuclideanSpace ℝ (Fin 2)) 
 coordinates `PinCoord a b`. -/
 def pinCoordEquiv [DecidableEq V] {a b : V} (hab : a ≠ b) :
     (Bool × Fin 2) ⊕ PinCoord a b ≃ V × Fin 2 where
-  toFun := Sum.elim (fun bk ↦ (if bk.1 then b else a, bk.2)) (fun j ↦ (j.1.1, j.2))
+  toFun := Sum.elim (fun bk ↦ (if bk.1 then b else a, bk.2)) (fun j ↦ (j.1.val, j.2))
   invFun x :=
     if hva : x.1 = a then Sum.inl (false, x.2)
     else if hvb : x.1 = b then Sum.inl (true, x.2)
@@ -130,7 +130,7 @@ theorem hasStrictFDerivAt_aeval_flatPin [Fintype V] [DecidableEq V]
     (P : MvPolynomial (V × Fin 2) ℚ) (z : PinCoord a b → ℝ) :
     HasStrictFDerivAt (fun w : PinCoord a b → ℝ ↦ (MvPolynomial.aeval (flatPin p a b w) P : ℝ))
       (∑ j : PinCoord a b,
-        (MvPolynomial.aeval (flatPin p a b z) (MvPolynomial.pderiv (j.1.1, j.2) P) : ℝ) •
+        (MvPolynomial.aeval (flatPin p a b z) (MvPolynomial.pderiv (j.1.val, j.2) P) : ℝ) •
           ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : PinCoord a b ↦ ℝ) j) z := by
   have hflat : HasStrictFDerivAt (flatPin p a b)
       (ContinuousLinearMap.pi fun x : V × Fin 2 ↦
@@ -307,7 +307,7 @@ private lemma inner_eq_inner_pinDir_mul_add_pinNormal_mul (p : V → EuclideanSp
 /-- Reflection of pinned coordinates across the affine line through `p a` and `p b`. -/
 noncomputable def reflectPin [DecidableEq V] (p : V → EuclideanSpace ℝ (Fin 2))
     (a b : V) (z : PinCoord a b → ℝ) : PinCoord a b → ℝ :=
-  fun j ↦ hyperplaneReflect (p a) (pinNormal p a b) (pinCfg p a b z j.1.1) j.2
+  fun j ↦ hyperplaneReflect (p a) (pinNormal p a b) (pinCfg p a b z j.1.val) j.2
 
 private lemma pinCfg_reflectPin [DecidableEq V] (p : V → EuclideanSpace ℝ (Fin 2))
     {a b : V} (hpab : p a ≠ p b) (z : PinCoord a b → ℝ) (v : V) :
@@ -461,29 +461,29 @@ theorem eq_or_eq_reflectPin_of_areFrameworkCongruent [Fintype V] [DecidableEq V]
     have h3 : ‖q v - p a‖ ^ 2 = ‖p v - p a‖ ^ 2 := by simpa [hqa] using hdist_sq v a
     rw [hdir_eq v] at h1
     linarith
-  have hv₀_ne : ⟪p v₀.1 - p a, pinNormal p a b⟫_ℝ ≠ 0 := by
+  have hv₀_ne : ⟪p v₀.val - p a, pinNormal p a b⟫_ℝ ≠ 0 := by
     intro h0
-    have hdecomp := eq_decomp_pinDir_pinNormal p hpab (p v₀.1 - p a)
+    have hdecomp := eq_decomp_pinDir_pinNormal p hpab (p v₀.val - p a)
     rw [h0, zero_smul, add_zero, pinDir, smul_smul] at hdecomp
-    let s : Finset V := {a, b, v₀.1}
+    let s : Finset V := {a, b, v₀.val}
     have hs_card : s.card ≤ 2 + 1 := by
       dsimp only [s]
-      have hc1 := Finset.card_insert_le a ({b, v₀.1} : Finset V)
-      have hc2 := Finset.card_insert_le b ({v₀.1} : Finset V)
+      have hc1 := Finset.card_insert_le a ({b, v₀.val} : Finset V)
+      have hc2 := Finset.card_insert_le b ({v₀.val} : Finset V)
       simp only [Finset.card_singleton] at hc2
       omega
-    have haff : AffineIndependent ℝ (fun x : s ↦ p x.1) := hp s hs_card
-    have hli := (affineIndependent_iff_linearIndependent_vsub ℝ (fun x : s ↦ p x.1)
+    have haff : AffineIndependent ℝ (fun x : s ↦ p x.val) := hp s hs_card
+    have hli := (affineIndependent_iff_linearIndependent_vsub ℝ (fun x : s ↦ p x.val)
       ⟨a, by simp [s]⟩).mp haff
     let x_b : {x : s // x ≠ ⟨a, by simp [s]⟩} :=
       ⟨⟨b, by simp [s]⟩, fun h ↦ hab (congrArg Subtype.val h).symm⟩
     let x_v : {x : s // x ≠ ⟨a, by simp [s]⟩} :=
-      ⟨⟨v₀.1, by simp [s]⟩, fun h ↦ v₀.2.1 (congrArg Subtype.val h)⟩
+      ⟨⟨v₀.val, by simp [s]⟩, fun h ↦ v₀.property.1 (congrArg Subtype.val h)⟩
     have hxv_ne_xb : x_v ≠ x_b := fun h ↦
-      v₀.2.2 (congrArg Subtype.val (congrArg Subtype.val h))
-    let c : ℝ := ⟪p v₀.1 - p a, pinDir p a b⟫_ℝ * ‖p b - p a‖⁻¹
-    have hcomb : (1 : ℝ) • (p x_v.1.1 -ᵥ p a) + (-c) • (p x_b.1.1 -ᵥ p a) = 0 := by
-      change (1 : ℝ) • (p v₀.1 - p a) + (-c) • (p b - p a) = 0
+      v₀.property.2 (congrArg Subtype.val (congrArg Subtype.val h))
+    let c : ℝ := ⟪p v₀.val - p a, pinDir p a b⟫_ℝ * ‖p b - p a‖⁻¹
+    have hcomb : (1 : ℝ) • (p x_v.val.val -ᵥ p a) + (-c) • (p x_b.val.val -ᵥ p a) = 0 := by
+      change (1 : ℝ) • (p v₀.val - p a) + (-c) • (p b - p a) = 0
       conv_lhs => arg 1; rw [one_smul, hdecomp]
       dsimp only [c, pinDir]
       rw [neg_smul, add_neg_cancel]
@@ -497,21 +497,21 @@ theorem eq_or_eq_reflectPin_of_areFrameworkCongruent [Fintype V] [DecidableEq V]
         · intro h; exact (h (Finset.mem_univ _)).elim) x_v
     simp at hcoeff
   have hprod_eq : ∀ v : V,
-      ⟪q v - p a, pinNormal p a b⟫_ℝ * ⟪q v₀.1 - p a, pinNormal p a b⟫_ℝ =
-        ⟪p v - p a, pinNormal p a b⟫_ℝ * ⟪p v₀.1 - p a, pinNormal p a b⟫_ℝ := fun v ↦ by
-    have h1 := hdist_sq v v₀.1
+      ⟪q v - p a, pinNormal p a b⟫_ℝ * ⟪q v₀.val - p a, pinNormal p a b⟫_ℝ =
+        ⟪p v - p a, pinNormal p a b⟫_ℝ * ⟪p v₀.val - p a, pinNormal p a b⟫_ℝ := fun v ↦ by
+    have h1 := hdist_sq v v₀.val
     have h2 : ‖q v - p a‖ ^ 2 = ‖p v - p a‖ ^ 2 := by simpa [hqa] using hdist_sq v a
-    have h3 : ‖q v₀.1 - p a‖ ^ 2 = ‖p v₀.1 - p a‖ ^ 2 := by simpa [hqa] using hdist_sq v₀.1 a
-    have hsub1 : q v - q v₀.1 = (q v - p a) - (q v₀.1 - p a) := by abel
-    have hsub2 : p v - p v₀.1 = (p v - p a) - (p v₀.1 - p a) := by abel
-    rw [hsub1, hsub2, norm_sub_sq_real (q v - p a) (q v₀.1 - p a),
-      norm_sub_sq_real (p v - p a) (p v₀.1 - p a)] at h1
-    have hdot : ⟪q v - p a, q v₀.1 - p a⟫_ℝ = ⟪p v - p a, p v₀.1 - p a⟫_ℝ := by linarith
-    rw [inner_eq_inner_pinDir_mul_add_pinNormal_mul p hpab (q v - p a) (q v₀.1 - p a),
-      inner_eq_inner_pinDir_mul_add_pinNormal_mul p hpab (p v - p a) (p v₀.1 - p a),
-      hdir_eq v, hdir_eq v₀.1] at hdot
+    have h3 : ‖q v₀.val - p a‖ ^ 2 = ‖p v₀.val - p a‖ ^ 2 := by simpa [hqa] using hdist_sq v₀.val a
+    have hsub1 : q v - q v₀.val = (q v - p a) - (q v₀.val - p a) := by abel
+    have hsub2 : p v - p v₀.val = (p v - p a) - (p v₀.val - p a) := by abel
+    rw [hsub1, hsub2, norm_sub_sq_real (q v - p a) (q v₀.val - p a),
+      norm_sub_sq_real (p v - p a) (p v₀.val - p a)] at h1
+    have hdot : ⟪q v - p a, q v₀.val - p a⟫_ℝ = ⟪p v - p a, p v₀.val - p a⟫_ℝ := by linarith
+    rw [inner_eq_inner_pinDir_mul_add_pinNormal_mul p hpab (q v - p a) (q v₀.val - p a),
+      inner_eq_inner_pinDir_mul_add_pinNormal_mul p hpab (p v - p a) (p v₀.val - p a),
+      hdir_eq v, hdir_eq v₀.val] at hdot
     linarith
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hnorm_sq_eq v₀.1) with hpos | hneg
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hnorm_sq_eq v₀.val) with hpos | hneg
   · left
     ext j
     rcases j with ⟨⟨v, hva, hvb⟩, k⟩
@@ -532,8 +532,8 @@ theorem eq_or_eq_reflectPin_of_areFrameworkCongruent [Fintype V] [DecidableEq V]
     have hnv : ⟪q v - p a, pinNormal p a b⟫_ℝ = -⟪p v - p a, pinNormal p a b⟫_ℝ := by
       have hpv := hprod_eq v
       rw [hneg] at hpv
-      have : ⟪q v - p a, pinNormal p a b⟫_ℝ * ⟪p v₀.1 - p a, pinNormal p a b⟫_ℝ =
-          (-⟪p v - p a, pinNormal p a b⟫_ℝ) * ⟪p v₀.1 - p a, pinNormal p a b⟫_ℝ := by linarith
+      have : ⟪q v - p a, pinNormal p a b⟫_ℝ * ⟪p v₀.val - p a, pinNormal p a b⟫_ℝ =
+          (-⟪p v - p a, pinNormal p a b⟫_ℝ) * ⟪p v₀.val - p a, pinNormal p a b⟫_ℝ := by linarith
       exact mul_right_cancel₀ hv₀_ne this
     have hqv : q v = hyperplaneReflect (p a) (pinNormal p a b) (p v) := by
       have hd1 := eq_decomp_pinDir_pinNormal p hpab (q v - p a)
@@ -560,38 +560,38 @@ theorem reflectPin_unpinCfg_ne [Fintype V] [DecidableEq V]
   have hpab : p a ≠ p b := hp.injective (by decide) |>.ne hab
   have hV_pin : 0 < Fintype.card (PinVert a b) := by have := card_pinVert hab; omega
   obtain ⟨v₀⟩ := Fintype.card_pos_iff.mp hV_pin
-  have hv₀_eq : hyperplaneReflect (p a) (pinNormal p a b) (p v₀.1) = p v₀.1 := by
+  have hv₀_eq : hyperplaneReflect (p a) (pinNormal p a b) (p v₀.val) = p v₀.val := by
     ext k
     have hk := congr_fun heq (v₀, k)
     simpa [reflectPin, pinCfg_unpinCfg, unpinCfg] using hk
-  have hn0 : ⟪pinNormal p a b, p v₀.1 - p a⟫_ℝ = 0 := by
+  have hn0 : ⟪pinNormal p a b, p v₀.val - p a⟫_ℝ = 0 := by
     rw [hyperplaneReflect_def, sub_eq_self] at hv₀_eq
     have hnorm := congrArg norm hv₀_eq
     rw [norm_smul, norm_zero, norm_pinNormal p hpab, mul_one, Real.norm_eq_abs, abs_eq_zero]
       at hnorm
     linarith
-  have hdecomp := eq_decomp_pinDir_pinNormal p hpab (p v₀.1 - p a)
-  rw [real_inner_comm (pinNormal p a b) (p v₀.1 - p a), hn0, zero_smul, add_zero, pinDir,
+  have hdecomp := eq_decomp_pinDir_pinNormal p hpab (p v₀.val - p a)
+  rw [real_inner_comm (pinNormal p a b) (p v₀.val - p a), hn0, zero_smul, add_zero, pinDir,
     smul_smul] at hdecomp
-  let s : Finset V := {a, b, v₀.1}
+  let s : Finset V := {a, b, v₀.val}
   have hs_card : s.card ≤ 2 + 1 := by
     dsimp only [s]
-    have hc1 := Finset.card_insert_le a ({b, v₀.1} : Finset V)
-    have hc2 := Finset.card_insert_le b ({v₀.1} : Finset V)
+    have hc1 := Finset.card_insert_le a ({b, v₀.val} : Finset V)
+    have hc2 := Finset.card_insert_le b ({v₀.val} : Finset V)
     simp only [Finset.card_singleton] at hc2
     omega
-  have haff : AffineIndependent ℝ (fun x : s ↦ p x.1) := hp s hs_card
-  have hli := (affineIndependent_iff_linearIndependent_vsub ℝ (fun x : s ↦ p x.1)
+  have haff : AffineIndependent ℝ (fun x : s ↦ p x.val) := hp s hs_card
+  have hli := (affineIndependent_iff_linearIndependent_vsub ℝ (fun x : s ↦ p x.val)
     ⟨a, by simp [s]⟩).mp haff
   let x_b : {x : s // x ≠ ⟨a, by simp [s]⟩} :=
     ⟨⟨b, by simp [s]⟩, fun h ↦ hab (congrArg Subtype.val h).symm⟩
   let x_v : {x : s // x ≠ ⟨a, by simp [s]⟩} :=
-    ⟨⟨v₀.1, by simp [s]⟩, fun h ↦ v₀.2.1 (congrArg Subtype.val h)⟩
+    ⟨⟨v₀.val, by simp [s]⟩, fun h ↦ v₀.property.1 (congrArg Subtype.val h)⟩
   have hxv_ne_xb : x_v ≠ x_b := fun h ↦
-    v₀.2.2 (congrArg Subtype.val (congrArg Subtype.val h))
-  let c : ℝ := ⟪p v₀.1 - p a, pinDir p a b⟫_ℝ * ‖p b - p a‖⁻¹
-  have hcomb : (1 : ℝ) • (p x_v.1.1 -ᵥ p a) + (-c) • (p x_b.1.1 -ᵥ p a) = 0 := by
-    change (1 : ℝ) • (p v₀.1 - p a) + (-c) • (p b - p a) = 0
+    v₀.property.2 (congrArg Subtype.val (congrArg Subtype.val h))
+  let c : ℝ := ⟪p v₀.val - p a, pinDir p a b⟫_ℝ * ‖p b - p a‖⁻¹
+  have hcomb : (1 : ℝ) • (p x_v.val.val -ᵥ p a) + (-c) • (p x_b.val.val -ᵥ p a) = 0 := by
+    change (1 : ℝ) • (p v₀.val - p a) + (-c) • (p b - p a) = 0
     conv_lhs => arg 1; rw [one_smul, hdecomp]
     dsimp only [c, pinDir]
     rw [neg_smul, add_neg_cancel]
@@ -615,12 +615,13 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- Free-coordinate Jacobian matrix of a polynomial family `Q` evaluated at `flatPin p a b z`. -/
 noncomputable def jacMat {ι : Type*} (p : V → EuclideanSpace ℝ (Fin 2)) (a b : V)
     (Q : ι → MvPolynomial (V × Fin 2) ℚ) (z : PinCoord a b → ℝ) : Matrix ι (PinCoord a b) ℝ :=
-  Matrix.of fun i j ↦ MvPolynomial.aeval (flatPin p a b z) (MvPolynomial.pderiv (j.1.1, j.2) (Q i))
+  Matrix.of fun i j ↦ MvPolynomial.aeval (flatPin p a b z) (MvPolynomial.pderiv (j.1.val, j.2)
+      (Q i))
 
 /-- Free-coordinate gradient vector of a polynomial `g` evaluated at `flatPin p a b z`. -/
 noncomputable def gradPin (p : V → EuclideanSpace ℝ (Fin 2)) (a b : V)
     (g : MvPolynomial (V × Fin 2) ℚ) (z : PinCoord a b → ℝ) : PinCoord a b → ℝ :=
-  fun j ↦ MvPolynomial.aeval (flatPin p a b z) (MvPolynomial.pderiv (j.1.1, j.2) g)
+  fun j ↦ MvPolynomial.aeval (flatPin p a b z) (MvPolynomial.pderiv (j.1.val, j.2) g)
 
 /-- Square matrix augmenting `A : Matrix ι (PinCoord a b) ℝ` with a last row `w` (reindexed along
 an equivalence `κ : PinCoord a b ≃ Option ι`). -/
@@ -784,22 +785,22 @@ theorem linearIndependent_jacMat_iff_pinned {ι : Type*}
     have hright : ∀ i ∈ sR, c (Sum.inr i) = 0 := by
       refine linearIndependent_iff'.mp hli sR (fun i ↦ c (Sum.inr i)) ?_
       ext j
-      have hj := congr_fun hc (j.1.1, j.2)
+      have hj := congr_fun hc (j.1.val, j.2)
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply,
         Matrix.row_apply, Matrix.of_apply] at hj ⊢
       have hsplit : ∑ r ∈ s, c r * (MvPolynomial.aeval (flatPin p a b z)
-            (MvPolynomial.pderiv (j.1.1, j.2) (pinnedFamily a b Q r)) : ℝ) =
+            (MvPolynomial.pderiv (j.1.val, j.2) (pinnedFamily a b Q r)) : ℝ) =
           ∑ i ∈ sR, c (Sum.inr i) * jacMat p a b Q z i j := by
         rw [← Finset.sum_filter_add_sum_filter_not s (fun r ↦ r.isRight)]
         have hleft0 : ∑ r ∈ s.filter (fun r ↦ !r.isRight), c r *
             (MvPolynomial.aeval (flatPin p a b z)
-              (MvPolynomial.pderiv (j.1.1, j.2) (pinnedFamily a b Q r)) : ℝ) = 0 := by
+              (MvPolynomial.pderiv (j.1.val, j.2) (pinnedFamily a b Q r)) : ℝ) = 0 := by
           refine Finset.sum_eq_zero fun r hr ↦ ?_
           rcases r with ⟨flag, k⟩ | i
-          · have hne : (if flag then b else a, k) ≠ (j.1.1, j.2) := by
+          · have hne : (if flag then b else a, k) ≠ (j.1.val, j.2) := by
               intro h; cases flag
-              · exact j.1.2.1 (congrArg Prod.fst h).symm
-              · exact j.1.2.2 (congrArg Prod.fst h).symm
+              · exact j.1.property.1 (congrArg Prod.fst h).symm
+              · exact j.1.property.2 (congrArg Prod.fst h).symm
             simp [pinnedFamily, MvPolynomial.pderiv_X, Ne.symm hne]
           · simp at hr
         rw [show s.filter (fun r ↦ ¬r.isRight = true) = s.filter (fun r ↦ !r.isRight) by
@@ -953,10 +954,10 @@ theorem det_pinnedAug_eq_augMat {ι : Type*} [Fintype ι] [DecidableEq ι]
     · simp only [Matrix.of_apply, Matrix.fromBlocks_apply₁₂, Matrix.zero_apply, F, eCol,
         Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr, pinCoordEquiv, Equiv.coe_fn_mk,
         Sum.elim_inl, Sum.elim_inr, MvPolynomial.pderiv_X]
-      have hne : (if flag then b else a, k) ≠ ((κ.symm c').1.1, (κ.symm c').2) := by
+      have hne : (if flag then b else a, k) ≠ ((κ.symm c').1.val, (κ.symm c').2) := by
         intro h; cases flag
-        · exact (κ.symm c').1.2.1 (congrArg Prod.fst h).symm
-        · exact (κ.symm c').1.2.2 (congrArg Prod.fst h).symm
+        · exact (κ.symm c').1.property.1 (congrArg Prod.fst h).symm
+        · exact (κ.symm c').1.property.2 (congrArg Prod.fst h).symm
       simp [Ne.symm hne]
     · simp [Matrix.fromBlocks_apply₂₁, C, F, eCol, pinCoordEquiv]
     · cases r' <;> simp [Matrix.fromBlocks_apply₂₂, augMat, jacMat, gradPin, F, eCol,
@@ -1054,7 +1055,7 @@ theorem contDiff_crossVec_jacMat {ι : Type*} [Fintype ι] [DecidableEq ι]
       | some i =>
         simp only [augMat, Matrix.of_apply, jacMat]
         exact contDiff_aeval_flatPin p a b
-          (MvPolynomial.pderiv ((κ.symm r).1.1, (κ.symm r).2) (Q i))
+          (MvPolynomial.pderiv ((κ.symm r).1.val, (κ.symm r).2) (Q i))
   exact hprod Finset.univ
 
 /-- Chain rule along an integral curve: `d/dt (aeval (flatPin z(t)) P) = gradPin P (z(t)) ⬝ᵥ v`. -/
@@ -1065,7 +1066,7 @@ theorem hasDerivAt_aeval_flatPin_comp (p : V → EuclideanSpace ℝ (Fin 2)) {a 
       (v ⬝ᵥ gradPin p a b P (γ t)) t := by
   have hc := (hasStrictFDerivAt_aeval_flatPin p hab P (γ t)).hasFDerivAt.comp_hasDerivAt t hγ
   have hval : (∑ j : PinCoord a b,
-      (MvPolynomial.aeval (flatPin p a b (γ t)) (MvPolynomial.pderiv (j.1.1, j.2) P) : ℝ) •
+      (MvPolynomial.aeval (flatPin p a b (γ t)) (MvPolynomial.pderiv (j.1.val, j.2) P) : ℝ) •
         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : PinCoord a b ↦ ℝ) j) v =
       v ⬝ᵥ gradPin p a b P (γ t) := by
     simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
@@ -1202,7 +1203,7 @@ theorem reflectPin_ne_self_of_linearIndependent {ι : Type*} [Fintype ι]
   have hξ_ker : ∀ v₀ : PinVert a b,
       jacMat p a b (fun i ↦ planarEdgePoly (e i)) z *ᵥ ξ v₀ = 0 := fun v₀ ↦ by
     ext i
-    let u : V → EuclideanSpace ℝ (Fin 2) := fun v ↦ if v = v₀.1 then pinNormal p a b else 0
+    let u : V → EuclideanSpace ℝ (Fin 2) := fun v ↦ if v = v₀.val then pinNormal p a b else 0
     have hsum := sum_aeval_pderiv_planarEdgePoly q u (e i)
     have hker_u : undirectedRigidityRow q (e i) u = 0 := by
       induction (e i) using Sym2.inductionOn with
@@ -1211,7 +1212,7 @@ theorem reflectPin_ne_self_of_linearIndependent {ι : Type*} [Fintype ι]
         have hxy : ⟪pinNormal p a b, q x - q y⟫_ℝ = 0 := by
           rw [show q x - q y = (q x - p a) - (q y - p a) by abel, inner_sub_right,
             hcollinear x, hcollinear y, sub_self]
-        by_cases hx : x = v₀.1 <;> by_cases hy : y = v₀.1
+        by_cases hx : x = v₀.val <;> by_cases hy : y = v₀.val
         · simp [u, hx, hy]
         · rw [hx] at hxy
           simp only [u, hx, hy, ↓reduceIte, sub_zero]
@@ -1222,7 +1223,7 @@ theorem reflectPin_ne_self_of_linearIndependent {ι : Type*} [Fintype ι]
         · simp [u, hx, hy]
     rw [hker_u, mul_zero] at hsum
     change ∑ j : PinCoord a b,
-      MvPolynomial.aeval (flatPin p a b z) (MvPolynomial.pderiv (j.1.1, j.2)
+      MvPolynomial.aeval (flatPin p a b z) (MvPolynomial.pderiv (j.1.val, j.2)
         (planarEdgePoly (e i))) * ξ v₀ j = 0
     rw [← hsum, ← (pinCoordEquiv hab).sum_comp, Fintype.sum_sum_type]
     have hpin0 : ∑ bk : Bool × Fin 2,
@@ -1231,16 +1232,16 @@ theorem reflectPin_ne_self_of_linearIndependent {ι : Type*} [Fintype ι]
         flatConfig u (pinCoordEquiv hab (Sum.inl bk)) = 0 := by
       refine Finset.sum_eq_zero fun bk _ ↦ ?_
       rcases bk with ⟨flag, k⟩
-      have hne : (if flag then b else a) ≠ v₀.1 := by
+      have hne : (if flag then b else a) ≠ v₀.val := by
         cases flag
-        · exact v₀.2.1.symm
-        · exact v₀.2.2.symm
+        · exact v₀.property.1.symm
+        · exact v₀.property.2.symm
       simp [pinCoordEquiv, flatConfig_apply, u, hne]
     rw [hpin0, zero_add]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     by_cases hj : j.1 = v₀
     · subst hj; simp [pinCoordEquiv, flatPin, q, flatConfig_apply, u, ξ]
-    · have hj' : j.1.1 ≠ v₀.1 := fun h ↦ hj (Subtype.ext h)
+    · have hj' : j.1.val ≠ v₀.val := fun h ↦ hj (Subtype.ext h)
       simp [pinCoordEquiv, flatPin, q, flatConfig_apply, u, ξ, hj, hj']
   have hξ_li : LinearIndependent ℝ ξ := by
     rw [Fintype.linearIndependent_iff]
@@ -1269,27 +1270,8 @@ theorem reflectPin_ne_self_of_linearIndependent {ι : Type*} [Fintype ι]
   have hker_dim : Fintype.card (PinVert a b) ≤ Module.finrank ℝ (LinearMap.ker T) := by
     rw [← finrank_span_eq_card hξ_li]
     exact Submodule.finrank_mono hker_le
-  have hsurj : LinearMap.range T = ⊤ := by
-    rw [eq_top_iff]
-    intro y _
-    -- Since rows are linearly independent, `mulVecLin` is surjective
-    have hinj : Function.Injective (jacMat p a b (fun i ↦ planarEdgePoly (e i)) z)ᵀ.mulVecLin := by
-      rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-      intro c hc
-      ext i
-      refine Fintype.linearIndependent_iff.mp hli c ?_ i
-      ext j
-      have hj := congr_fun hc j
-      simpa [Matrix.mulVecLin_apply, Matrix.mulVec, Matrix.vecMul, dotProduct,
-        Matrix.transpose_apply, mul_comm] using hj
-    have hrk_T : Module.finrank ℝ (LinearMap.range T) = Fintype.card ι := by
-      have h1 : Module.finrank ℝ (LinearMap.range T) =
-          (jacMat p a b (fun i ↦ planarEdgePoly (e i)) z).rank := rfl
-      rw [h1, ← Matrix.rank_transpose]
-      have h2 := LinearMap.finrank_range_of_inj hinj
-      simpa [Matrix.rank, Module.finrank_pi] using h2
-    exact (Submodule.eq_top_of_finrank_eq (by rw [hrk_T, Module.finrank_pi])).symm ▸
-      Submodule.mem_top
+  have hsurj : LinearMap.range T = ⊤ :=
+    LinearMap.range_eq_top.mpr hli.mulVec_surjective
   have hnull := LinearMap.finrank_range_add_finrank_ker T
   rw [hsurj, finrank_top, Module.finrank_pi, Module.finrank_pi] at hnull
   have hcv := card_pinVert hab
@@ -1311,7 +1293,7 @@ variable {V : Type*}
     (Q : ι → MvPolynomial (V × Fin 2) ℚ) (z : PinCoord a b → ℝ)
     (i : ι) (j : PinCoord a b) :
     jacMat p a b Q z i j =
-      MvPolynomial.aeval (flatPin p a b z) (MvPolynomial.pderiv (j.1.1, j.2) (Q i)) := rfl
+      MvPolynomial.aeval (flatPin p a b z) (MvPolynomial.pderiv (j.1.val, j.2) (Q i)) := rfl
 
 @[simp] theorem augMat_some {ι : Type*} {a b : V} (κ : PinCoord a b ≃ Option ι)
     (A : Matrix ι (PinCoord a b) ℝ) (w : PinCoord a b → ℝ) (i : ι) (c : Option ι) :

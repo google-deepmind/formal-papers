@@ -550,7 +550,8 @@ theorem broad_tower_bound (k : ℕ) {ε M c_eta A ν : ℝ}
     have hfin : ∀ j, ∀ θ ∈ Θ t j,
         eLpNorm (F t j θ : EuclideanSpace ℝ (Fin (k + 2)) → ℂ)
           (ENNReal.ofReal p) volume ≠ ⊤ :=
-      fun j θ _ ↦ ((F t j θ).memLp (ENNReal.ofReal p) volume).eLpNorm_ne_top
+      fun j θ _ ↦ ((F t j θ).memLp (ENNReal.ofReal p)
+        (ENNReal.ofReal_ne_zero_iff.mpr hp_pos) volume).eLpNorm_ne_top
     have hfac := ennreal_l2_to_lp_broad_factor (Θ t)
       (fun j θ ↦ eLpNorm (F t j θ : EuclideanSpace ℝ (Fin (k + 2)) → ℂ)
         (ENNReal.ofReal p) volume) hfin hMcard_pos hcard hfib_U

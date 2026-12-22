@@ -41,6 +41,11 @@ countability), and establishes closed/open embeddings and functorial preservatio
   `TopologicalSpace.MetrizableJoin.not_firstCountableTopology_topJoin_nat_unit`,
   `TopologicalSpace.MetrizableJoin.not_metrizableSpace_topJoin_nat_unit`: compact agreement and
   noncompact failure of metrizability for `TopJoin`.
+
+## References
+
+* Vladislav Zemlyanoy, *Fine shape of metrizable spaces as a left fraction localization*,
+  arXiv:2311.11624 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -213,7 +218,7 @@ theorem tendsto_right_iff_seq [MetrizableSpace M] [MetrizableSpace N]
 theorem tendsto_mid_iff_seq [MetrizableSpace M] [MetrizableSpace N]
     {u : ℕ → MetrizableJoin M N} {m : M} {s : Ioo (-1 : ℝ) 1} {n : N} :
     Tendsto u atTop (𝓝 (mid m s n : MetrizableJoin M N)) ↔
-      Tendsto (fun k ↦ (u k).coord) atTop (𝓝 s.1) ∧
+      Tendsto (fun k ↦ (u k).coord) atTop (𝓝 s.val) ∧
       Tendsto (fun k ↦ (u k).leftProj m) atTop (𝓝 m) ∧
       Tendsto (fun k ↦ (u k).rightProj n) atTop (𝓝 n) :=
   tendsto_iff_joinDist_tendsto_zero.trans
@@ -250,7 +255,7 @@ lemma isClosedEmbedding_left [MetrizableSpace M] [MetrizableSpace N] :
             obtain ⟨m', _, hkm⟩ := hu k
             dsimp
             rw [← hkm, coord_left])
-        exact False.elim (s'.2.2.ne (tendsto_nhds_unique hcoord hc1))
+        exact False.elim (s'.property.2.ne (tendsto_nhds_unique hcoord hc1))
       · have hcoord := (tendsto_right_iff_seq.mp hup).1
         have hc1 : Tendsto (fun k ↦ (u k).coord) atTop (𝓝 (1 : ℝ)) :=
           tendsto_const_nhds.congr' (Eventually.of_forall fun k ↦ by
@@ -289,7 +294,7 @@ lemma isClosedEmbedding_right [MetrizableSpace M] [MetrizableSpace N] :
             obtain ⟨n', _, hkn⟩ := hu k
             dsimp
             rw [← hkn, coord_right])
-        exact False.elim (s'.2.1.ne' (tendsto_nhds_unique hcoord hc1))
+        exact False.elim (s'.property.1.ne' (tendsto_nhds_unique hcoord hc1))
       · exact ⟨n, rfl⟩
     obtain ⟨n, rfl⟩ := hpR
     choose v hvs hv using hu
@@ -312,8 +317,8 @@ lemma isOpenEmbedding_mid [MetrizableSpace M] [MetrizableSpace N] :
   let emb : M × Ioo (-1 : ℝ) 1 × N → MetrizableJoin M N := fun p ↦ mid p.1 p.2.1 p.2.2
   have hemb_cont : Continuous emb := by
     refine continuous_of_seq fun u ⟨m, s, n⟩ hu ↦ tendsto_mid_iff_seq.mpr ?_
-    have hcoord : Continuous (fun p : M × Ioo (-1 : ℝ) 1 × N ↦ p.2.1.1) :=
-      continuous_subtype_val.comp (continuous_fst.comp continuous_snd)
+    have hcoord : Continuous (fun p : M × Ioo (-1 : ℝ) 1 × N ↦ p.2.1.val) :=
+      continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)
     refine ⟨?_, ?_, ?_⟩
     · simp only [emb, Function.comp_apply, coord_mid]
       exact hcoord.continuousAt.tendsto.comp hu
@@ -335,7 +340,8 @@ lemma isOpenEmbedding_mid [MetrizableSpace M] [MetrizableSpace N] :
     obtain ⟨⟨m', s', n'⟩, hU', hq⟩ := hmem
     subst hq
     have hmid := tendsto_mid_iff_seq.mp hqu
-    have hIoo : ∀ᶠ k in atTop, (u k).coord ∈ Ioo (-1 : ℝ) 1 := hmid.1 (isOpen_Ioo.mem_nhds s'.2)
+    have hIoo : ∀ᶠ k in atTop, (u k).coord ∈ Ioo (-1 : ℝ) 1 :=
+        hmid.1 (isOpen_Ioo.mem_nhds s'.property)
     let seq : ℕ → M × Ioo (-1 : ℝ) 1 × N := fun k ↦
       if h : (u k).coord ∈ Ioo (-1 : ℝ) 1 then
         ((u k).leftProj m', ⟨(u k).coord, h⟩, (u k).rightProj n')
@@ -360,7 +366,7 @@ lemma isOpenEmbedding_mid [MetrizableSpace M] [MetrizableSpace N] :
       · exfalso; rw [hu_k, coord_left] at hkIoo; linarith [hkIoo.2]
       · dsimp [seq, emb]
         have hsk : (mid mk sk nk : MetrizableJoin M N).coord ∈ Ioo (-1 : ℝ) 1 := by
-          rw [coord_mid]; exact sk.2
+          rw [coord_mid]; exact sk.property
         rw [hu_k, dite_eq_left hsk]
         simp only [leftProj_mid, rightProj_mid, coord_mid, Subtype.coe_eta]
       · exfalso; rw [hu_k, coord_right] at hkIoo; linarith [hkIoo.1]
@@ -389,8 +395,8 @@ noncomputable def fromTopJoin : TopJoin X Y → MetrizableJoin X Y :=
           exact if h0 : (t : ℝ) = 0 then left x
           else if h1 : (t : ℝ) = 1 then right y
           else mid x ⟨1 - 2 * (t : ℝ),
-            by constructor <;> [linarith [lt_of_le_of_ne t.2.2 h1];
-              linarith [lt_of_le_of_ne t.2.1 (Ne.symm h0)]]⟩ y)
+            by constructor <;> [linarith [lt_of_le_of_ne t.property.2 h1];
+              linarith [lt_of_le_of_ne t.property.1 (Ne.symm h0)]]⟩ y)
     (fun a b hab ↦ by
       classical
       rcases a with x₁ | (y₁ | ⟨t₁, x₁, y₁⟩) <;> rcases b with x₂ | (y₂ | ⟨t₂, x₂, y₂⟩)
@@ -413,35 +419,36 @@ noncomputable def fromTopJoin : TopJoin X Y → MetrizableJoin X Y :=
 @[simp] lemma fromTopJoin_inr (y : Y) :
     (fromTopJoin (TopJoin.inr y : TopJoin X Y)) = right y := by rfl
 
-lemma fromTopJoin_seg_of_mem {t : unitInterval} (ht : t.1 ∈ Ioo (0 : ℝ) 1) (x : X) (y : Y) :
+lemma fromTopJoin_seg_of_mem {t : unitInterval} (ht : t.val ∈ Ioo (0 : ℝ) 1) (x : X) (y : Y) :
     fromTopJoin (TopJoin.seg t x y) =
-      mid x ⟨1 - 2 * t.1, ⟨by linarith [ht.2], by linarith [ht.1]⟩⟩ y := by
+      mid x ⟨1 - 2 * t.val, ⟨by linarith [ht.2], by linarith [ht.1]⟩⟩ y := by
   classical
-  change (if h0 : t.1 = 0 then left x
-    else if h1 : t.1 = 1 then right y
-    else mid x ⟨1 - 2 * t.1, _⟩ y) = _
+  change (if h0 : t.val = 0 then left x
+    else if h1 : t.val = 1 then right y
+    else mid x ⟨1 - 2 * t.val, _⟩ y) = _
   rw [dite_eq_right ht.1.ne', dite_eq_right ht.2.ne]
 
 lemma fromTopJoin_bijective : Bijective (@fromTopJoin X Y) := by
   let inv : MetrizableJoin X Y → TopJoin X Y
     | left x => TopJoin.inl x
     | right y => TopJoin.inr y
-    | mid x s y => TopJoin.seg ⟨(1 - s.1) / 2, by constructor <;> linarith [s.2.1, s.2.2]⟩ x y
+    | mid x s y => TopJoin.seg ⟨(1 -
+        s.val) / 2, by constructor <;> linarith [s.property.1, s.property.2]⟩ x y
   refine Function.bijective_iff_has_inverse.mpr ⟨inv, fun z ↦ ?_, fun p ↦ ?_⟩
   · induction z using TopJoin.ind with
     | hinl x => rfl
     | hinr y => rfl
     | hseg t x y =>
-      by_cases ht0 : t.1 = 0
+      by_cases ht0 : t.val = 0
       · have ht : t = 0 := Subtype.ext ht0
         subst ht
         simp [inv]
-      · by_cases ht1 : t.1 = 1
+      · by_cases ht1 : t.val = 1
         · have ht : t = 1 := Subtype.ext ht1
           subst ht
           simp [inv]
-        · have ht : t.1 ∈ Ioo (0 : ℝ) 1 :=
-            ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+        · have ht : t.val ∈ Ioo (0 : ℝ) 1 :=
+            ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
           rw [fromTopJoin_seg_of_mem ht]
           simp only [inv]
           congr 1
@@ -449,9 +456,9 @@ lemma fromTopJoin_bijective : Bijective (@fromTopJoin X Y) := by
           ring
   · rcases p with x | ⟨x, s, y⟩ | y
     · rfl
-    · have ht : ((1 - s.1) / 2) ∈ Ioo (0 : ℝ) 1 := by
-        constructor <;> linarith [s.2.1, s.2.2]
-      change fromTopJoin (TopJoin.seg ⟨(1 - s.1) / 2, _⟩ x y) = mid x s y
+    · have ht : ((1 - s.val) / 2) ∈ Ioo (0 : ℝ) 1 := by
+        constructor <;> linarith [s.property.1, s.property.2]
+      change fromTopJoin (TopJoin.seg ⟨(1 - s.val) / 2, _⟩ x y) = mid x s y
       rw [fromTopJoin_seg_of_mem ht]
       congr 1
       ext1
@@ -459,32 +466,33 @@ lemma fromTopJoin_bijective : Bijective (@fromTopJoin X Y) := by
     · rfl
 
 private lemma fromTopJoin_seg_coord (t : unitInterval) (x : X) (y : Y) :
-    (fromTopJoin (TopJoin.seg t x y)).coord = 1 - 2 * t.1 := by
-  by_cases h0 : t.1 = 0
+    (fromTopJoin (TopJoin.seg t x y)).coord = 1 - 2 * t.val := by
+  by_cases h0 : t.val = 0
   · have h0' : t = 0 := Subtype.ext h0
     simp [h0', TopJoin.seg_zero]
-  · by_cases h1 : t.1 = 1
+  · by_cases h1 : t.val = 1
     · have h1' : t = 1 := Subtype.ext h1
       simp [h1', TopJoin.seg_one]; norm_num
-    · have hk : t.1 ∈ Ioo (0 : ℝ) 1 :=
-        ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), lt_of_le_of_ne t.2.2 h1⟩
+    · have hk : t.val ∈ Ioo (0 : ℝ) 1 :=
+        ⟨lt_of_le_of_ne t.property.1 (Ne.symm h0), lt_of_le_of_ne t.property.2 h1⟩
       rw [fromTopJoin_seg_of_mem hk, coord_mid]
 
-private lemma fromTopJoin_seg_leftProj_of_lt {t : unitInterval} (ht : t.1 < 1) (x₀ x : X) (y : Y) :
+private lemma fromTopJoin_seg_leftProj_of_lt {t : unitInterval} (ht : t.val < 1) (x₀ x : X)
+    (y : Y) :
     (fromTopJoin (TopJoin.seg t x y)).leftProj x₀ = x := by
-  by_cases h0 : t.1 = 0
+  by_cases h0 : t.val = 0
   · have h0' : t = 0 := Subtype.ext h0
     simp [h0', TopJoin.seg_zero]
-  · have hk : t.1 ∈ Ioo (0 : ℝ) 1 := ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), ht⟩
+  · have hk : t.val ∈ Ioo (0 : ℝ) 1 := ⟨lt_of_le_of_ne t.property.1 (Ne.symm h0), ht⟩
     rw [fromTopJoin_seg_of_mem hk, leftProj_mid]
 
-private lemma fromTopJoin_seg_rightProj_of_pos {t : unitInterval} (ht : 0 < t.1) (y₀ : Y) (x : X)
+private lemma fromTopJoin_seg_rightProj_of_pos {t : unitInterval} (ht : 0 < t.val) (y₀ : Y) (x : X)
     (y : Y) :
     (fromTopJoin (TopJoin.seg t x y)).rightProj y₀ = y := by
-  by_cases h1 : t.1 = 1
+  by_cases h1 : t.val = 1
   · have h1' : t = 1 := Subtype.ext h1
     simp [h1', TopJoin.seg_one]
-  · have hk : t.1 ∈ Ioo (0 : ℝ) 1 := ⟨ht, lt_of_le_of_ne t.2.2 h1⟩
+  · have hk : t.val ∈ Ioo (0 : ℝ) 1 := ⟨ht, lt_of_le_of_ne t.property.2 h1⟩
     rw [fromTopJoin_seg_of_mem hk, rightProj_mid]
 
 /-- The canonical bijection `TopJoin X Y → MetrizableJoin X Y` is always continuous when `X` and
@@ -500,34 +508,34 @@ theorem continuous_fromTopJoin [TopologicalSpace X] [TopologicalSpace Y]
   refine ⟨isClosedEmbedding_right.continuous, ?_⟩
   refine continuous_of_seq fun u ⟨t, x, y⟩ hu ↦ ?_
   have ht : Tendsto (fun k ↦ ((u k).1 : ℝ)) atTop (𝓝 (t : ℝ)) :=
-    (continuous_subtype_val.comp continuous_fst).continuousAt.tendsto.comp hu
+    (continuous_subtypeVal.comp continuous_fst).continuousAt.tendsto.comp hu
   have hx := (continuous_fst.comp continuous_snd).continuousAt.tendsto.comp hu
   have hy := (continuous_snd.comp continuous_snd).continuousAt.tendsto.comp hu
   change Tendsto (fun k ↦ fromTopJoin (TopJoin.seg (u k).1 (u k).2.1 (u k).2.2)) atTop
     (𝓝 (fromTopJoin (TopJoin.seg t x y)))
   have hcoord : Tendsto (fun k ↦ (fromTopJoin (TopJoin.seg (u k).1 (u k).2.1 (u k).2.2)).coord)
-      atTop (𝓝 (1 - 2 * t.1)) := by
+      atTop (𝓝 (1 - 2 * t.val)) := by
     simp_rw [fromTopJoin_seg_coord]
     exact tendsto_const_nhds.sub (tendsto_const_nhds.mul ht)
-  by_cases h0 : t.1 = 0
+  by_cases h0 : t.val = 0
   · have h0' : t = 0 := Subtype.ext h0
     rw [h0', TopJoin.seg_zero, fromTopJoin_inl]
     refine tendsto_left_iff_seq.mpr ⟨by simpa [h0] using hcoord, ?_⟩
     have hlt1 : ∀ᶠ k in atTop, ((u k).1 : ℝ) < 1 := ht (Iio_mem_nhds (by linarith))
     exact hx.congr' (hlt1.mono fun k hk ↦ (fromTopJoin_seg_leftProj_of_lt hk x _ _).symm)
-  · by_cases h1 : t.1 = 1
+  · by_cases h1 : t.val = 1
     · have h1' : t = 1 := Subtype.ext h1
       rw [h1', TopJoin.seg_one, fromTopJoin_inr]
       have hcoord' :
           Tendsto (fun k ↦ (fromTopJoin (TopJoin.seg (u k).1 (u k).2.1 (u k).2.2)).coord)
             atTop (𝓝 (-1)) := by
-        have hval : (1 : ℝ) - 2 * t.1 = -1 := by rw [h1]; norm_num
+        have hval : (1 : ℝ) - 2 * t.val = -1 := by rw [h1]; norm_num
         rwa [hval] at hcoord
       refine tendsto_right_iff_seq.mpr ⟨hcoord', ?_⟩
       have hgt0 : ∀ᶠ k in atTop, 0 < ((u k).1 : ℝ) := ht (Ioi_mem_nhds (by linarith))
       exact hy.congr' (hgt0.mono fun k hk ↦ (fromTopJoin_seg_rightProj_of_pos hk y _ _).symm)
-    · have hmem : t.1 ∈ Ioo (0 : ℝ) 1 :=
-        ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), lt_of_le_of_ne t.2.2 h1⟩
+    · have hmem : t.val ∈ Ioo (0 : ℝ) 1 :=
+        ⟨lt_of_le_of_ne t.property.1 (Ne.symm h0), lt_of_le_of_ne t.property.2 h1⟩
       rw [fromTopJoin_seg_of_mem hmem]
       have hIoo : ∀ᶠ k in atTop, ((u k).1 : ℝ) ∈ Ioo (0 : ℝ) 1 := ht (isOpen_Ioo.mem_nhds hmem)
       refine tendsto_mid_iff_seq.mpr ⟨hcoord, ?_, ?_⟩
@@ -660,7 +668,7 @@ theorem isClosedEmbedding_map [MetrizableSpace M] [MetrizableSpace N]
     exact ⟨left m, map_left f g m⟩
   · have hseq := tendsto_mid_iff_seq.mp hqu
     have hIoo : ∀ᶠ k in atTop, (p k).coord ∈ Ioo (-1 : ℝ) 1 := by
-      filter_upwards [hseq.1 (isOpen_Ioo.mem_nhds s.2)] with k hk
+      filter_upwards [hseq.1 (isOpen_Ioo.mem_nhds s.property)] with k hk
       rwa [← hcoord k]
     obtain ⟨k₀, hk₀⟩ := hIoo.exists
     rcases hpk₀ : p k₀ with mk | ⟨mk, _, nk⟩ | nk
@@ -804,7 +812,7 @@ private lemma isOpen_coneHood (ε : ℕ → ℝ) (hε : ∀ n, ε n ∈ Ioo (0 :
     rw [isOpen_iff_mem_nhds]
     rintro ⟨t, n, ⟨⟩⟩ ht
     refine Filter.mem_of_superset (prod_mem_nhds
-      ((isOpen_Ioi.preimage continuous_subtype_val).mem_nhds ht)
+      ((isOpen_Ioi.preimage continuous_subtypeVal).mem_nhds ht)
       (prod_mem_nhds ((isOpen_discrete ({n} : Set ℕ)).mem_nhds rfl) univ_mem)) ?_
     rintro ⟨t', n', ⟨⟩⟩ ⟨ht', hn', -⟩
     change 1 - ε n' < (t' : ℝ)
@@ -832,7 +840,7 @@ theorem not_firstCountableTopology_topJoin_nat_unit :
       min_lt_of_right_lt (by norm_num)⟩, fun t ht ↦ hδ ?_⟩
     rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt]
     simp only [Set.Icc.coe_one]
-    have ht1 : (t : ℝ) ≤ 1 := t.2.2
+    have ht1 : (t : ℝ) ≤ 1 := t.property.2
     have hδ_le : min (δ / 2) (1 / 2) ≤ δ / 2 := min_le_left _ _
     constructor <;> linarith
   choose δ hδ_mem hδ using hdelta

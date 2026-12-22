@@ -208,7 +208,7 @@ sending `([v], [w])` to `[v ⊗ₜ[K] w]`. -/
 def segreTensor (x : ℙ K V × ℙ K W) : ℙ K (V ⊗[K] W) :=
   Projectivization.lift
     (fun v ↦ Projectivization.lift
-      (fun w ↦ mk K (v.1 ⊗ₜ[K] w.1) (TauCeti.tmul_ne_zero v.2 w.2))
+      (fun w ↦ mk K (v.val ⊗ₜ[K] w.val) (TauCeti.tmul_ne_zero v.property w.property))
       (by
         rintro ⟨-, hw₁⟩ ⟨w, hw⟩ t rfl
         exact (mk_eq_mk_iff' K _ _ _ _).mpr
@@ -225,7 +225,7 @@ theorem segreTensor_def (x : ℙ K V × ℙ K W) :
     segreTensor K x =
       Projectivization.lift
         (fun v ↦ Projectivization.lift
-          (fun w ↦ mk K (v.1 ⊗ₜ[K] w.1) (TauCeti.tmul_ne_zero v.2 w.2))
+          (fun w ↦ mk K (v.val ⊗ₜ[K] w.val) (TauCeti.tmul_ne_zero v.property w.property))
           (by
             rintro ⟨-, hw₁⟩ ⟨w, hw⟩ t rfl
             exact (mk_eq_mk_iff' K _ _ _ _).mpr
@@ -378,24 +378,24 @@ variable {K}
 /-- Extracting the `j₀`-th column `[(M_{i, j₀})_{i : σ}]` on `affineOpen (i₀, j₀)`. -/
 noncomputable def segreColSlice (i₀ : σ) (j₀ : τ)
     (z : {z : ℙ K (σ × τ → K) // z ∈ affineOpen (i₀, j₀)}) : ℙ K (σ → K) :=
-  mk K (fun i ↦ z.1.rep (i, j₀))
-    (Function.ne_iff.mpr ⟨i₀, (mem_affineOpen_iff (i₀, j₀) z.1).mp z.2⟩)
+  mk K (fun i ↦ z.val.rep (i, j₀))
+    (Function.ne_iff.mpr ⟨i₀, (mem_affineOpen_iff (i₀, j₀) z.val).mp z.property⟩)
 
 /-- Extracting the `i₀`-th row `[(M_{i₀, j})_{j : τ}]` on `affineOpen (i₀, j₀)`. -/
 noncomputable def segreRowSlice (i₀ : σ) (j₀ : τ)
     (z : {z : ℙ K (σ × τ → K) // z ∈ affineOpen (i₀, j₀)}) : ℙ K (τ → K) :=
-  mk K (fun j ↦ z.1.rep (i₀, j))
-    (Function.ne_iff.mpr ⟨j₀, (mem_affineOpen_iff (i₀, j₀) z.1).mp z.2⟩)
+  mk K (fun j ↦ z.val.rep (i₀, j))
+    (Function.ne_iff.mpr ⟨j₀, (mem_affineOpen_iff (i₀, j₀) z.val).mp z.property⟩)
 
 /-- Unfolding equation for `Projectivization.segreColSlice`. -/
 theorem segreColSlice_def (i₀ : σ) (j₀ : τ) (z : {z : ℙ K (σ × τ → K) // z ∈ affineOpen (i₀, j₀)}) :
-    segreColSlice i₀ j₀ z = mk K (fun i ↦ z.1.rep (i, j₀))
-      (Function.ne_iff.mpr ⟨i₀, (mem_affineOpen_iff (i₀, j₀) z.1).mp z.2⟩) := by rfl
+    segreColSlice i₀ j₀ z = mk K (fun i ↦ z.val.rep (i, j₀))
+      (Function.ne_iff.mpr ⟨i₀, (mem_affineOpen_iff (i₀, j₀) z.val).mp z.property⟩) := by rfl
 
 /-- Unfolding equation for `Projectivization.segreRowSlice`. -/
 theorem segreRowSlice_def (i₀ : σ) (j₀ : τ) (z : {z : ℙ K (σ × τ → K) // z ∈ affineOpen (i₀, j₀)}) :
-    segreRowSlice i₀ j₀ z = mk K (fun j ↦ z.1.rep (i₀, j))
-      (Function.ne_iff.mpr ⟨j₀, (mem_affineOpen_iff (i₀, j₀) z.1).mp z.2⟩) := by rfl
+    segreRowSlice i₀ j₀ z = mk K (fun j ↦ z.val.rep (i₀, j))
+      (Function.ne_iff.mpr ⟨j₀, (mem_affineOpen_iff (i₀, j₀) z.val).mp z.property⟩) := by rfl
 
 /-- On homogeneous coordinates `M` with `M (i₀, j₀) ≠ 0`, `segreColSlice` extracts `[M (·, j₀)]`. -/
 @[simp, grind =]
@@ -567,7 +567,8 @@ image under `mk' K` of the subtype `{T // T ≠ 0}` restricted to
 `PiTensorProduct.puncturedSegreCone K V`. -/
 theorem range_piSegre_eq_image_puncturedSegreCone :
     Set.range (piSegre K (V := V)) =
-      mk' K '' {T : {T : ⨂[K] i, V i // T ≠ 0} | T.1 ∈ PiTensorProduct.puncturedSegreCone K V} := by
+      mk' K '' {T : {T : ⨂[K] i, V i // T ≠ 0} |
+        T.val ∈ PiTensorProduct.puncturedSegreCone K V} := by
   ext z
   rw [mem_range_piSegre_iff]
   simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists,
@@ -633,7 +634,7 @@ matrix `(u i * v j)`. -/
 def matrixSegre (x : ℙ K (M₁ → K) × ℙ K (M₂ → K)) : ℙ K (Matrix M₁ M₂ K) :=
   Projectivization.lift
     (fun u ↦ Projectivization.lift
-      (fun v ↦ mk K (Matrix.vecMulVec u.1 v.1) (vecMulVec_ne_zero u.2 v.2))
+      (fun v ↦ mk K (Matrix.vecMulVec u.val v.val) (vecMulVec_ne_zero u.property v.property))
       (by
         rintro ⟨-, hv₁⟩ ⟨v, hv⟩ t rfl
         refine (mk_eq_mk_iff' K _ _ _ _).mpr ⟨t, ?_⟩
@@ -653,7 +654,7 @@ theorem matrixSegre_def (x : ℙ K (M₁ → K) × ℙ K (M₂ → K)) :
     matrixSegre K x =
       Projectivization.lift
         (fun u ↦ Projectivization.lift
-          (fun v ↦ mk K (Matrix.vecMulVec u.1 v.1) (vecMulVec_ne_zero u.2 v.2))
+          (fun v ↦ mk K (Matrix.vecMulVec u.val v.val) (vecMulVec_ne_zero u.property v.property))
           (by
             rintro ⟨-, hv₁⟩ ⟨v, hv⟩ t rfl
             refine (mk_eq_mk_iff' K _ _ _ _).mpr ⟨t, ?_⟩

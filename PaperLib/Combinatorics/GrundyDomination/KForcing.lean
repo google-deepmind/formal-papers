@@ -37,6 +37,11 @@ edgeless, complete, path, and star graphs.
   `SimpleGraph.IsKForcingSeq.nodup_flatMap_snd`, `SimpleGraph.IsKForcingSeq.not_adj_of_lt`,
   `SimpleGraph.IsKForcingSeq.subset_kForcingClosure`, `SimpleGraph.isKForcingSet_of_isKForcingSeq`,
   and `SimpleGraph.exists_isKForcingSeq_of_isKForcingSet`.
+
+## References
+
+* Rebekah Herrman, Stephen G. Z. Smith, *Extending Grundy domination to $k$-Grundy domination*,
+  arXiv:2212.09861 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -758,7 +763,7 @@ lemma IsKForcingSeq.pairwise_disjoint_batches {G : SimpleGraph V} {k : ℕ} {B :
     {L : List (V × List V)} (hL : G.IsKForcingSeq k B L) {i j : Fin L.length}
     (hij : i < j) {v : V} (hvi : v ∈ L[i].2) : v ∉ L[j].2 := fun hvj ↦
   ((hL j).2.2.1 v |>.mp hvj).2 <| Or.inr ⟨L[i], List.mem_take_iff_getElem.mpr
-    ⟨i.1, lt_min hij i.2, rfl⟩, hvi⟩
+    ⟨i.val, lt_min hij i.isLt, rfl⟩, hvi⟩
 
 lemma IsKForcingSeq.nodup_flatMap_snd {G : SimpleGraph V} {k : ℕ} {B : Set V}
     {L : List (V × List V)} (hL : G.IsKForcingSeq k B L) : (L.flatMap Prod.snd).Nodup := by
@@ -823,8 +828,8 @@ private lemma isKForcingSeq_cons_of_step {G : SimpleGraph V} {k : ℕ} {B : Set 
   cases i using Fin.cases with
   | zero => simpa using ⟨hu, hnd, hiff, hpos, hle⟩
   | succ j =>
-    have hpref : kForcingPrefix B ((u, T) :: L) (j.1 + 1) =
-        kForcingPrefix (B ∪ {v | v ∈ T}) L j.1 := by
+    have hpref : kForcingPrefix B ((u, T) :: L) (j.val + 1) =
+        kForcingPrefix (B ∪ {v | v ∈ T}) L j.val := by
       ext v; simp only [mem_kForcingPrefix, List.take_succ_cons, List.mem_cons, exists_eq_or_imp,
         Set.mem_union, Set.mem_ofPred_eq]; tauto
     dsimp only [Fin.val_succ, List.getElem_cons_succ]; rw [hpref]; exact hL j

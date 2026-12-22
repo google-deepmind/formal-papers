@@ -53,6 +53,8 @@ Operator-theoretic foundations of the Nyman–Beurling–Báez-Duarte–Noor Har
   hypothesis*, Proc. Indian Acad. Sci. Math. Sci. **116** (2006), 137–146.
 * S. Waleed Noor, *A Hardy space analysis of the Báez-Duarte criterion for the RH*, Adv. Math.
   **350** (2019), 242–255.
+* Christopher Felder, *Forward operator monoids*, arXiv:2409.16489 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -89,9 +91,9 @@ private def divModEquiv (n : ℕ+) : ℕ × Fin (n : ℕ) ≃ ℕ where
   left_inv p := by
     ext
     · dsimp only
-      rw [Nat.mul_add_div n.pos, Nat.div_eq_of_lt p.2.2, add_zero]
+      rw [Nat.mul_add_div n.pos, Nat.div_eq_of_lt p.2.isLt, add_zero]
     · dsimp only
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt p.2.2]
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt p.2.isLt]
   right_inv k := Nat.div_add_mod k (n : ℕ)
 
 private lemma divModEquiv_apply (n : ℕ+) (p : ℕ × Fin (n : ℕ)) :
@@ -123,7 +125,7 @@ private lemma hasSum_div_nat {E : Type*} [NormedAddCommGroup E] {h : ℕ → E} 
   refine ((divModEquiv n).hasSum_iff.mp ?_)
   refine hprod.congr_fun fun p ↦ ?_
   rw [Function.comp_apply, divModEquiv_apply, Nat.mul_add_div n.pos,
-    Nat.div_eq_of_lt p.2.2, add_zero]
+    Nat.div_eq_of_lt p.2.isLt, add_zero]
 
 private lemma hardyBasis_repr_hardyShift (g : HardySpace) (k : ℕ) :
     hardyBasis.repr (hardyShift g) k = if k = 0 then 0 else hardyBasis.repr g (k - 1) := by
@@ -163,18 +165,18 @@ private def powerDilationLp (n : ℕ+) : lp (fun _ : ℕ ↦ ℂ) 2 →ₗᵢ[�
       (hasSum_powerDilation_norm_sq n x).summable)⟩
   map_add' x y := by
     ext k
-    simp only [lp.coeFn_add, Pi.add_apply]
+    simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk]
     split_ifs <;> simp
   map_smul' c x := by
     ext k
-    simp only [lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul]
+    simp only [FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul, lp.coe_mk]
     split_ifs <;> simp
   norm_map' x := by
     have h1 := lp.norm_rpow_eq_tsum (p := 2) (by norm_num)
       ⟨fun k ↦ if (n : ℕ) ∣ k then x (k / (n : ℕ)) else 0,
         memℓp_gen (by simpa only [ENNReal.toReal_ofNat] using
           (hasSum_powerDilation_norm_sq n x).summable)⟩
-    simp only [ENNReal.toReal_ofNat] at h1
+    simp only [ENNReal.toReal_ofNat, lp.coe_mk] at h1
     rw [(hasSum_powerDilation_norm_sq n x).tsum_eq] at h1
     exact Real.rpow_left_inj (norm_nonneg _) (norm_nonneg _) (by norm_num : (2 : ℝ) ≠ 0) |>.mp h1
 
@@ -259,7 +261,7 @@ theorem diskFunction_powerDilation (n : ℕ+) (f : HardySpace) {z : ℂ} (hz : �
   have hf_sum := f.hasSum_diskFunction hzn
   have hinj : Function.Injective (fun m : ℕ ↦ (n : ℕ) * m) := mul_right_injective₀ n.ne_zero
   have hcomp : HasSum (fun m : ℕ ↦
-      fourierCoeff ((powerDilation n f : HardySpace) :
+      AddCircle.fourierCoeff ((powerDilation n f : HardySpace) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (((n : ℕ) * m : ℕ) : ℤ) * z ^ ((n : ℕ) * m))
       (f.diskFunction (z ^ (n : ℕ))) := by
     refine hf_sum.congr_fun fun m ↦ ?_
@@ -297,16 +299,17 @@ private def noorOpLp (n : ℕ+) : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _
     { toFun := fun x ↦ ⟨fun k ↦ x (k / (n : ℕ)),
         memℓp_gen (by simpa only [ENNReal.toReal_ofNat] using
           (hasSum_noorOp_norm_sq n x).summable)⟩
-      map_add' := fun x y ↦ by ext k; simp only [lp.coeFn_add, Pi.add_apply]
+      map_add' := fun x y ↦ by ext k; simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk]
       map_smul' := fun c x ↦ by
-        ext k; simp only [lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul] }
+        ext k
+        simp only [FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul, lp.coe_mk] }
     (Real.sqrt (n : ℝ)) fun x ↦ by
       let y : lp (fun _ : ℕ ↦ ℂ) 2 := ⟨fun k ↦ x (k / (n : ℕ)),
         memℓp_gen (by simpa only [ENNReal.toReal_ofNat] using
           (hasSum_noorOp_norm_sq n x).summable)⟩
       change ‖y‖ ≤ Real.sqrt (n : ℝ) * ‖x‖
       have h1 := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) y
-      simp only [ENNReal.toReal_ofNat, Real.rpow_two, y] at h1
+      simp only [ENNReal.toReal_ofNat, Real.rpow_two, y, lp.coe_mk] at h1
       have h2 := (hasSum_noorOp_norm_sq n x).tsum_eq
       simp only [Real.rpow_two] at h2
       have hsq : ‖y‖ ^ 2 = (Real.sqrt (n : ℝ) * ‖x‖) ^ 2 := by
@@ -332,7 +335,7 @@ theorem noorOp_hardyBasis (n : ℕ+) (m : ℕ) :
     noorOp n (hardyBasis m) = ∑ r ∈ Finset.range (n : ℕ), hardyBasis ((n : ℕ) * m + r) := by
   apply hardyBasis.repr.injective
   ext k
-  rw [hardyBasis_repr_noorOp, map_sum, lp.coeFn_sum, Finset.sum_apply,
+  rw [hardyBasis_repr_noorOp, map_sum, FunLike.coe_sum, Finset.sum_apply,
     HilbertBasis.repr_self, lp.single_apply, Pi.single_apply]
   have hsum : (∑ r ∈ Finset.range (n : ℕ), hardyBasis.repr (hardyBasis ((n : ℕ) * m + r)) k) =
       ∑ r ∈ Finset.range (n : ℕ), if (n : ℕ) * m + r = k then (1 : ℂ) else 0 := by
@@ -458,7 +461,7 @@ theorem diskFunction_noorOp (n : ℕ+) (f : HardySpace) {z : ℂ} (hz : ‖z‖ 
     rwa [hsum_eq] at h1
   refine hprod.congr_fun fun p ↦ ?_
   rw [Function.comp_apply, divModEquiv_apply, ← hardyBasis_repr, hardyBasis_repr_noorOp,
-    Nat.mul_add_div n.pos, Nat.div_eq_of_lt p.2.2, add_zero, pow_add, pow_mul, mul_assoc]
+    Nat.mul_add_div n.pos, Nat.div_eq_of_lt p.2.isLt, add_zero, pow_add, pow_mul, mul_assoc]
 
 /-- Shift semiconjugacy $T_n (I - S) = (I - S) W_n$ relating power dilations and Noor's
 semigroup. -/
@@ -703,7 +706,7 @@ theorem topologicalClosure_span_noorOp_oneSubShiftVec :
     exact norm_eq_zero.mp hnorm0
   apply hardyBasis.repr.injective
   ext m
-  rw [map_zero, lp.coeFn_zero, Pi.zero_apply]
+  rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
   rcases m with _ | k
   · exact hc01.trans (hck_zero 1 le_rfl)
   · exact hck_zero (k + 1) (by omega)
@@ -711,9 +714,9 @@ theorem topologicalClosure_span_noorOp_oneSubShiftVec :
 /-- Finite linear independence of $\{W_1 f, \dots, W_N f\}$ in `TauCeti.HardySpace` for every
 nonzero $f \in H^2(\mathbb{D})$. -/
 theorem linearIndependent_noorOp_of_ne_zero {f : HardySpace} (hf : f ≠ 0) (N : ℕ) :
-    LinearIndependent ℂ (fun j : Fin N ↦ noorOp ⟨j.1 + 1, Nat.succ_pos _⟩ f) := by
+    LinearIndependent ℂ (fun j : Fin N ↦ noorOp ⟨j.val + 1, Nat.succ_pos _⟩ f) := by
   classical
-  let p : Fin N → ℕ+ := fun j ↦ ⟨j.1 + 1, Nat.succ_pos _⟩
+  let p : Fin N → ℕ+ := fun j ↦ ⟨j.val + 1, Nat.succ_pos _⟩
   change LinearIndependent ℂ (fun j : Fin N ↦ noorOp (p j) f)
   rw [Fintype.linearIndependent_iff]
   intro c hc j_wit
@@ -740,7 +743,7 @@ theorem linearIndependent_noorOp_of_ne_zero {f : HardySpace} (hf : f ≠ 0) (N :
         have hF0 := hall (q + 1) (by omega)
         dsimp only [F, D] at hF0
         rw [sub_apply, ContinuousLinearMap.id_apply, map_sub,
-          lp.coeFn_sub, Pi.sub_apply, hardyBasis_repr_hardyShift,
+          FunLike.coe_sub, Pi.sub_apply, hardyBasis_repr_hardyShift,
           ite_eq_right (Nat.succ_ne_zero q), Nat.add_sub_cancel, sub_eq_zero] at hF0
         exact hF0.trans ih
     have hsum : Summable (fun q : ℕ ↦ ‖hardyBasis.repr f q‖ ^ (2 : ℝ)) := by
@@ -754,14 +757,14 @@ theorem linearIndependent_noorOp_of_ne_zero {f : HardySpace} (hf : f ≠ 0) (N :
       exact ha0
     exact hf <| hardyBasis.repr.injective <| by
       ext q
-      rw [map_zero, lp.coeFn_zero, Pi.zero_apply, hconst q, hf0]
+      rw [map_zero, FunLike.coe_zero, Pi.zero_apply, hconst q, hf0]
   let m₁ : ℕ := Nat.find hex_m
   have hm₁_spec : 1 ≤ m₁ ∧ hardyBasis.repr F m₁ ≠ 0 := Nat.find_spec hex_m
   have hm₁_min : ∀ m < m₁, 1 ≤ m → hardyBasis.repr F m = 0 := fun m hm h1 ↦ by
     have hnot := Nat.find_min hex_m hm
     push Not at hnot
     exact hnot h1
-  have hex_j : ∃ j : ℕ, ∃ hj : j < N, c ⟨j, hj⟩ ≠ 0 := ⟨j_wit.1, j_wit.2, hcwit⟩
+  have hex_j : ∃ j : ℕ, ∃ hj : j < N, c ⟨j, hj⟩ ≠ 0 := ⟨j_wit.val, j_wit.isLt, hcwit⟩
   let j₀ : ℕ := Nat.find hex_j
   obtain ⟨hj₀, hcj₀⟩ := Nat.find_spec hex_j
   have hj₀_min : ∀ (j : ℕ) (hj : j < N), j < j₀ → c ⟨j, hj⟩ = 0 := fun j hj hlt ↦ by
@@ -769,11 +772,12 @@ theorem linearIndependent_noorOp_of_ne_zero {f : HardySpace} (hf : f ≠ 0) (N :
     push Not at hnot
     exact hnot hj
   let k₀ : ℕ := j₀ + 1
-  have hp_coe : ∀ j : Fin N, ((p j : ℕ+) : ℕ) = j.1 + 1 := fun _ ↦ rfl
+  have hp_coe : ∀ j : Fin N, ((p j : ℕ+) : ℕ) = j.val + 1 := fun _ ↦ rfl
   have hcoord := congrArg (fun v : HardySpace ↦ hardyBasis.repr v (k₀ * m₁)) hDF
-  rw [map_zero, lp.coeFn_zero, Pi.zero_apply, map_sum, lp.coeFn_sum, Finset.sum_apply] at hcoord
+  rw [map_zero, FunLike.coe_zero, Pi.zero_apply, map_sum, FunLike.coe_sum,
+    Finset.sum_apply] at hcoord
   rw [Finset.sum_eq_single ⟨j₀, hj₀⟩] at hcoord
-  · simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  · simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       hardyBasis_repr_powerDilation, hp_coe] at hcoord
     have hk₀_pos : 0 < k₀ := Nat.succ_pos j₀
     change c ⟨j₀, hj₀⟩ * (if k₀ ∣ k₀ * m₁ then hardyBasis.repr F ((k₀ * m₁) / k₀) else 0) = 0
@@ -781,14 +785,14 @@ theorem linearIndependent_noorOp_of_ne_zero {f : HardySpace} (hf : f ≠ 0) (N :
     rw [ite_eq_left (Nat.dvd_mul_right k₀ m₁), Nat.mul_div_right m₁ hk₀_pos] at hcoord
     exact mul_ne_zero hcj₀ hm₁_spec.2 hcoord
   · intro j _ hjne
-    simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hardyBasis_repr_powerDilation,
-      hp_coe]
-    rcases lt_trichotomy j.1 j₀ with hlt | heq | hgt
-    · rw [show j = ⟨j.1, j.2⟩ from rfl, hj₀_min j.1 j.2 hlt, zero_mul]
+    simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      hardyBasis_repr_powerDilation, hp_coe]
+    rcases lt_trichotomy j.val j₀ with hlt | heq | hgt
+    · rw [show j = ⟨j.val, j.isLt⟩ from rfl, hj₀_min j.val j.isLt hlt, zero_mul]
     · exact absurd (Fin.ext heq) hjne
     · split_ifs with hdvd
       · obtain ⟨q, hq⟩ := hdvd
-        have hq_eq : (k₀ * m₁) / (j.1 + 1) = q := by
+        have hq_eq : (k₀ * m₁) / (j.val + 1) = q := by
           rw [hq, Nat.mul_div_right q (Nat.succ_pos _)]
         have hq_pos : 1 ≤ q := by
           by_contra hq0
@@ -798,8 +802,8 @@ theorem linearIndependent_noorOp_of_ne_zero {f : HardySpace} (hf : f ≠ 0) (N :
           omega
         have hq_lt : q < m₁ := by
           by_contra hle
-          have : k₀ * m₁ < (j.1 + 1) * q := by
-            have hklt : k₀ < j.1 + 1 := by dsimp [k₀]; omega
+          have : k₀ * m₁ < (j.val + 1) * q := by
+            have hklt : k₀ < j.val + 1 := by dsimp [k₀]; omega
             nlinarith
           omega
         rw [hq_eq, hm₁_min q hq_lt hq_pos, mul_zero]

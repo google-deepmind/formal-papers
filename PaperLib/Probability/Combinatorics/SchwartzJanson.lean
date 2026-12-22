@@ -592,12 +592,12 @@ theorem schwartz_janson_iIndepFun_le {Ω ι : Type*} [MeasurableSpace Ω] [Decid
   let _ : Fintype V := Finset.fintypeCoeSort (ℱ.biUnion id)
   let pre : Finset ι → Finset V := fun A ↦ A.preimage Subtype.val Subtype.val_injective.injOn
   let ℱ' : Finset (Finset V) := ℱ.image pre
-  let χ' : V → Ω → Bool := fun i ↦ χ i.1
+  let χ' : V → Ω → Bool := fun i ↦ χ i.val
   let p : V → ℝ := fun i ↦ μ.real {ω | χ' i ω = true}
   have hp0 : ∀ i : V, 0 ≤ p i := fun _ ↦ measureReal_nonneg
   have hp1 : ∀ i : V, p i ≤ 1 := fun _ ↦
     (measureReal_mono (Set.subset_univ _) (measure_ne_top _ _)).trans_eq probReal_univ
-  have hχ' : ∀ i : V, Measurable (χ' i) := fun i ↦ hχ i.1
+  have hχ' : ∀ i : V, Measurable (χ' i) := fun i ↦ hχ i.val
   have hind' : iIndepFun χ' μ := hind.precomp Subtype.val_injective
   have hmemV : ∀ {A : Finset ι}, A ∈ ℱ → ∀ {x}, x ∈ A → x ∈ ℱ.biUnion id := fun {A} hAℱ _ hx ↦
     Finset.mem_biUnion.mpr ⟨A, hAℱ, hx⟩
@@ -647,7 +647,7 @@ theorem schwartz_janson_iIndepFun_le {Ω ι : Type*} [MeasurableSpace Ω] [Decid
       Finset.mem_preimage]
     refine ⟨fun h x hxB ↦ ?_, fun h x hxB ↦ ?_⟩
     · have h1 := hω x
-      have h2 := h x.1 hxB
+      have h2 := h x.val hxB
       simp only [χ'] at h1; rw [h2] at h1
       exact of_decide_eq_true h1.symm
     · have h1 := hω ⟨x, hmemV hB hxB⟩
@@ -840,7 +840,7 @@ theorem schwartz_janson_union_le {ι : Type*} [DecidableEq ι] {u : Set ι} (p :
         integral_cond_setBernoulli_subset_finset p (hAu A hAℱ) hp
           (f := fun S ↦ (overlapCount ℱ A S)⁻¹) (measurable_overlapCount ℱ A).inv.stronglyMeasurable
     exact heq ▸ schwartz_janson_le p hAu hA
-  · have hp0 : (p : ℝ) = 0 := le_antisymm (not_lt.mp hp) p.2.1
+  · have hp0 : (p : ℝ) = 0 := le_antisymm (not_lt.mp hp) p.property.1
     have hsum0 : (∑ A ∈ ℱ, (p : ℝ) ^ #A *
         ∫ S, (overlapCount ℱ A (S ∪ (A : Set ι)))⁻¹ ∂setBer(u, p)) = 0 :=
       Finset.sum_eq_zero fun A hAℱ ↦ by rw [hp0, zero_pow (hA A hAℱ).card_pos.ne', zero_mul]
@@ -1062,7 +1062,7 @@ theorem measureReal_ge_one_add_mul_le_exp_janson_of_hasLaw_binomial {Ω : Type*}
   have hch := measureReal_ge_one_add_mul_le_exp_of_hasLaw_binomial hX hγ
   rw [mul_comm (p : ℝ) (n : ℝ)] at hch
   exact hch.trans (Real.exp_le_exp.mpr
-    (janson_rate_le_chernoff_rate (mul_nonneg (Nat.cast_nonneg n) p.2.1) hγ))
+    (janson_rate_le_chernoff_rate (mul_nonneg (Nat.cast_nonneg n) p.property.1) hγ))
 
 /-- **Janson's binomial upper-tail inequality (additive form)** on `Bin(n, p)`: for $a \ge 0$ and
 $n p > 0$,

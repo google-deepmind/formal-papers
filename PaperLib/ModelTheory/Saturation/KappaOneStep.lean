@@ -95,9 +95,9 @@ theorem IsFinitelySatisfiableOver.image_relabel {M : Type w} [L.Structure M]
     L.IsFinitelySatisfiableOver (a ∘ eI.symm) (Formula.relabel (Sum.map eI eJ) '' p) := by
   intro s hs
   classical
-  have hpre : ∀ ψ : s, ∃ φ ∈ p, Formula.relabel (Sum.map eI eJ) φ = ψ.1 := by
+  have hpre : ∀ ψ : s, ∃ φ ∈ p, Formula.relabel (Sum.map eI eJ) φ = ψ.val := by
     intro ψ
-    rcases hs ψ.2 with ⟨φ, hφ, h_eq⟩
+    rcases hs ψ.property with ⟨φ, hφ, h_eq⟩
     exact ⟨φ, hφ, h_eq⟩
   let s₀ : Finset (L.Formula (I ⊕ J)) := s.attach.image (fun ψ ↦ Classical.choose (hpre ψ))
   have hs₀ : (↑s₀ : Set (L.Formula (I ⊕ J))) ⊆ p := by
@@ -216,8 +216,8 @@ theorem isFinitelySatisfiableOver_conjClosure_iff {M : Type w} [L.Structure M] {
   classical
   have hfin : ∀ ψ : s, ∃ t : Finset (L.Formula (I ⊕ J)),
       (↑t : Set (L.Formula (I ⊕ J))) ⊆ p ∧
-      ∀ v : I ⊕ J → M, (∀ θ ∈ t, θ.Realize v) → ψ.1.Realize v := fun ψ ↦ by
-    obtain ⟨t, ht, himp⟩ := exists_finset_imp_of_mem_conjClosure (hs ψ.2)
+      ∀ v : I ⊕ J → M, (∀ θ ∈ t, θ.Realize v) → ψ.val.Realize v := fun ψ ↦ by
+    obtain ⟨t, ht, himp⟩ := exists_finset_imp_of_mem_conjClosure (hs ψ.property)
     exact ⟨t, ht, fun v hv ↦ himp v hv⟩
   let T : Finset (L.Formula (I ⊕ J)) := s.attach.biUnion (fun ψ ↦ Classical.choose (hfin ψ))
   have hT : (↑T : Set (L.Formula (I ⊕ J))) ⊆ p := by
@@ -310,7 +310,7 @@ def KappaSmallIdx (κ : Cardinal.{w}) : Type w :=
 /-- Every index type $I$ in universe $w$ with $\#I < \kappa$ is equivalent to the carrier of some
 element of `FirstOrder.Language.KappaSmallIdx` $\kappa$. -/
 theorem exists_equiv_kappaSmallIdx {κ : Cardinal.{w}} {I : Type w} (hI : #I < κ) :
-    ∃ S : KappaSmallIdx κ, Nonempty (I ≃ ↥S.1) := by
+    ∃ S : KappaSmallIdx κ, Nonempty (I ≃ ↥S.val) := by
   have hle : #I ≤ #(κ.ord.ToType) := by simpa using hI.le
   obtain ⟨f⟩ := (Cardinal.le_def I κ.ord.ToType).mp hle
   let eI : I ≃ ↥(range f) := _root_.Equiv.ofInjective f f.injective
@@ -341,7 +341,7 @@ $M$, living in the same carrier universe $\max(u, v, w)$ as $M$. -/
 def KappaDirectedOneType (κ : Cardinal.{max u v w}) (M : Type (max u v w))
     [L.Structure M] : Type (max u v w) :=
   { q : Σ S : KappaSmallIdx.{max u v w} κ,
-      (↥S.1 → M) × Set (L.Formula (↥S.1 ⊕ Unit)) //
+      (↥S.val → M) × Set (L.Formula (↥S.val ⊕ Unit)) //
     L.IsDirectedOneType q.2.1 q.2.2 }
 
 variable (L) in
@@ -349,8 +349,8 @@ variable (L) in
 `FirstOrder.Language.KappaDirectedOneType` with each formula $\varphi$ belonging to it. -/
 def KappaOneStepSentenceIdx (κ : Cardinal.{max u v w}) (M : Type (max u v w))
     [L.Structure M] : Type (max u v w) :=
-  { r : Σ q : L.KappaDirectedOneType κ M, L.Formula (↥q.1.1.1 ⊕ Unit) //
-    r.2 ∈ r.1.1.2.2 }
+  { r : Σ q : L.KappaDirectedOneType κ M, L.Formula (↥q.val.1.val ⊕ Unit) //
+    r.2 ∈ r.1.val.2.2 }
 
 variable (L) in
 /-- Term substitution assigning the parameter constants $c_{a_i}$ to indices in $S$ and the witness
@@ -358,10 +358,10 @@ constant $d_q$ to `Unit` inside the twice-expanded constant language over $M$ an
 `FirstOrder.Language.KappaDirectedOneType`. -/
 def kappaOneStepSubst (κ : Cardinal.{max u v w}) (M : Type (max u v w)) [L.Structure M]
     (q : L.KappaDirectedOneType κ M) :
-    ↥q.1.1.1 ⊕ Unit → (L[[M]][[L.KappaDirectedOneType κ M]]).Term Empty :=
+    ↥q.val.1.val ⊕ Unit → (L[[M]][[L.KappaDirectedOneType κ M]]).Term Empty :=
   Sum.elim
     (fun i ↦ ((L[[M]]).lhomWithConstants (L.KappaDirectedOneType κ M)).onTerm
-      (Constants.term (L.con (q.1.2.1 i))))
+      (Constants.term (L.con (q.val.2.1 i))))
     (fun _ ↦ Constants.term ((L[[M]]).con q))
 
 variable (L) in
@@ -371,7 +371,7 @@ lemma kappaOneStepSubst_def (κ : Cardinal.{max u v w}) (M : Type (max u v w)) [
     L.kappaOneStepSubst κ M q =
       Sum.elim
         (fun i ↦ ((L[[M]]).lhomWithConstants (L.KappaDirectedOneType κ M)).onTerm
-          (Constants.term (L.con (q.1.2.1 i))))
+          (Constants.term (L.con (q.val.2.1 i))))
         (fun _ ↦ Constants.term ((L[[M]]).con q)) :=
   rfl
 
@@ -379,10 +379,10 @@ variable (L) in
 /-- Evaluation of `FirstOrder.Language.kappaOneStepSubst` on a parameter index `Sum.inl i`. -/
 @[simp, grind =]
 lemma kappaOneStepSubst_inl (κ : Cardinal.{max u v w}) (M : Type (max u v w)) [L.Structure M]
-    (q : L.KappaDirectedOneType κ M) (i : ↥q.1.1.1) :
+    (q : L.KappaDirectedOneType κ M) (i : ↥q.val.1.val) :
     L.kappaOneStepSubst κ M q (Sum.inl i) =
       ((L[[M]]).lhomWithConstants (L.KappaDirectedOneType κ M)).onTerm
-        (Constants.term (L.con (q.1.2.1 i))) :=
+        (Constants.term (L.con (q.val.2.1 i))) :=
   rfl
 
 variable (L) in
@@ -397,7 +397,7 @@ variable (L) in
 /-- Realization sentence $\varphi((c_{a_i})_{i \in S}, d_q)$ for a $< \kappa$-parameter directed
 $1$-type $q$ and formula $\varphi$. -/
 def kappaOneStepSentence (κ : Cardinal.{max u v w}) (M : Type (max u v w)) [L.Structure M]
-    (q : L.KappaDirectedOneType κ M) (φ : L.Formula (↥q.1.1.1 ⊕ Unit)) :
+    (q : L.KappaDirectedOneType κ M) (φ : L.Formula (↥q.val.1.val ⊕ Unit)) :
     (L[[M]][[L.KappaDirectedOneType κ M]]).Sentence :=
   (((L[[M]]).lhomWithConstants (L.KappaDirectedOneType κ M)).onFormula
     ((L.lhomWithConstants M).onFormula φ)).subst (L.kappaOneStepSubst κ M q)
@@ -405,7 +405,7 @@ def kappaOneStepSentence (κ : Cardinal.{max u v w}) (M : Type (max u v w)) [L.S
 variable (L) in
 /-- Definitional unfolding of `FirstOrder.Language.kappaOneStepSentence`. -/
 lemma kappaOneStepSentence_def (κ : Cardinal.{max u v w}) (M : Type (max u v w)) [L.Structure M]
-    (q : L.KappaDirectedOneType κ M) (φ : L.Formula (↥q.1.1.1 ⊕ Unit)) :
+    (q : L.KappaDirectedOneType κ M) (φ : L.Formula (↥q.val.1.val ⊕ Unit)) :
     L.kappaOneStepSentence κ M q φ =
       (((L[[M]]).lhomWithConstants (L.KappaDirectedOneType κ M)).onFormula
         ((L.lhomWithConstants M).onFormula φ)).subst (L.kappaOneStepSubst κ M q) :=
@@ -418,9 +418,9 @@ theorem realize_kappaOneStepSentence_iff (κ : Cardinal.{max u v w}) (M : Type (
     [(L.lhomWithConstants M).IsExpansionOn N]
     [FirstOrder.Language.Structure (L[[M]][[L.KappaDirectedOneType κ M]]) N]
     [((L[[M]]).lhomWithConstants (L.KappaDirectedOneType κ M)).IsExpansionOn N]
-    (q : L.KappaDirectedOneType κ M) (φ : L.Formula (↥q.1.1.1 ⊕ Unit)) :
+    (q : L.KappaDirectedOneType κ M) (φ : L.Formula (↥q.val.1.val ⊕ Unit)) :
     N ⊨ L.kappaOneStepSentence κ M q φ ↔
-      φ.Realize (Sum.elim (fun i ↦ (L.con (q.1.2.1 i) : N))
+      φ.Realize (Sum.elim (fun i ↦ (L.con (q.val.2.1 i) : N))
         (fun _ : Unit ↦ ((L[[M]]).con q : N))) := by
   rw [kappaOneStepSentence, Sentence.Realize, Formula.Realize, BoundedFormula.realize_subst,
     ← Formula.Realize,
@@ -437,7 +437,7 @@ realization sentences `FirstOrder.Language.kappaOneStepSentence`. -/
 def kappaOneStepTheory (κ : Cardinal.{max u v w}) (M : Type (max u v w)) [L.Structure M] :
     (L[[M]][[L.KappaDirectedOneType κ M]]).Theory :=
   ((L[[M]]).lhomWithConstants (L.KappaDirectedOneType κ M)).onTheory (L.elementaryDiagram M) ∪
-    range (fun r : L.KappaOneStepSentenceIdx κ M ↦ L.kappaOneStepSentence κ M r.1.1 r.1.2)
+    range (fun r : L.KappaOneStepSentenceIdx κ M ↦ L.kappaOneStepSentence κ M r.val.1 r.val.2)
 
 variable (L) in
 /-- Definitional unfolding of `FirstOrder.Language.kappaOneStepTheory`. -/
@@ -445,7 +445,8 @@ lemma kappaOneStepTheory_def (κ : Cardinal.{max u v w}) (M : Type (max u v w)) 
     L.kappaOneStepTheory κ M =
       ((L[[M]]).lhomWithConstants (L.KappaDirectedOneType κ M)).onTheory
         (L.elementaryDiagram M) ∪
-        range (fun r : L.KappaOneStepSentenceIdx κ M ↦ L.kappaOneStepSentence κ M r.1.1 r.1.2) :=
+        range (fun r : L.KappaOneStepSentenceIdx κ M ↦
+          L.kappaOneStepSentence κ M r.val.1 r.val.2) :=
   rfl
 
 /-- For any nonempty $L$-structure $M$, `FirstOrder.Language.kappaOneStepTheory` is finitely
@@ -457,25 +458,25 @@ theorem isFinitelySatisfiable_kappaOneStepTheory (κ : Cardinal.{max u v w})
   classical
   let U := T₀.subtype (fun σ ↦
     σ ∈ range (fun r : L.KappaOneStepSentenceIdx κ M ↦
-      L.kappaOneStepSentence κ M r.1.1 r.1.2))
-  let S : Finset (L.KappaOneStepSentenceIdx κ M) := U.image (fun x ↦ Classical.choose x.2)
+      L.kappaOneStepSentence κ M r.val.1 r.val.2))
+  let S : Finset (L.KappaOneStepSentenceIdx κ M) := U.image (fun x ↦ Classical.choose x.property)
   have hfib : ∀ q : L.KappaDirectedOneType κ M,
-      ∃ m : M, ∀ r ∈ S, ∀ hq : r.1.1 = q,
-        (hq ▸ r.1.2 : L.Formula (↥q.1.1.1 ⊕ Unit)).Realize
-          (Sum.elim q.1.2.1 (fun _ : Unit ↦ m)) := by
+      ∃ m : M, ∀ r ∈ S, ∀ hq : r.val.1 = q,
+        (hq ▸ r.val.2 : L.Formula (↥q.val.1.val ⊕ Unit)).Realize
+          (Sum.elim q.val.2.1 (fun _ : Unit ↦ m)) := by
     intro q
-    let Sq := S.subtype (fun r ↦ r.1.1 = q)
-    let Fq : Finset (L.Formula (↥q.1.1.1 ⊕ Unit)) :=
-      Sq.image (fun x : { r : L.KappaOneStepSentenceIdx κ M // r.1.1 = q } ↦
-        x.2 ▸ x.1.1.2)
-    have hFq_sub : (↑Fq : Set (L.Formula (↥q.1.1.1 ⊕ Unit))) ⊆ q.1.2.2 := by
+    let Sq := S.subtype (fun r ↦ r.val.1 = q)
+    let Fq : Finset (L.Formula (↥q.val.1.val ⊕ Unit)) :=
+      Sq.image (fun x : { r : L.KappaOneStepSentenceIdx κ M // r.val.1 = q } ↦
+        x.property ▸ x.val.val.2)
+    have hFq_sub : (↑Fq : Set (L.Formula (↥q.val.1.val ⊕ Unit))) ⊆ q.val.2.2 := by
       intro φ hφ
       rcases Finset.mem_image.mp hφ with ⟨⟨r, hq⟩, -, rfl⟩
       dsimp only at hq ⊢
       cases hq
-      exact r.2
-    obtain ⟨m, hm⟩ := q.2.exists_realize_finset Fq hFq_sub
-    refine ⟨m, fun r hr hq ↦ hm (hq ▸ r.1.2) ?_⟩
+      exact r.property
+    obtain ⟨m, hm⟩ := q.property.exists_realize_finset Fq hFq_sub
+    refine ⟨m, fun r hr hq ↦ hm (hq ▸ r.val.2) ?_⟩
     exact Finset.mem_image.mpr ⟨⟨r, hq⟩, Finset.mem_subtype.mpr hr, rfl⟩
   let wit : L.KappaDirectedOneType κ M → M := fun q ↦ Classical.choose (hfib q)
   let _ : (constantsOn (L.KappaDirectedOneType κ M)).Structure M := constantsOn.structure wit
@@ -488,11 +489,11 @@ theorem isFinitelySatisfiable_kappaOneStepTheory (κ : Cardinal.{max u v w})
         (LHom.onTheory_model _ _).mpr inferInstance
       exact hM_diag.realize_of_mem σ hdiag
     · let r : L.KappaOneStepSentenceIdx κ M := Classical.choose hrange
-      have hr_eq : L.kappaOneStepSentence κ M r.1.1 r.1.2 = σ := Classical.choose_spec hrange
+      have hr_eq : L.kappaOneStepSentence κ M r.val.1 r.val.2 = σ := Classical.choose_spec hrange
       have hr_mem : r ∈ S :=
         Finset.mem_image.mpr ⟨⟨σ, hrange⟩, Finset.mem_subtype.mpr hσ, rfl⟩
-      rw [← hr_eq, L.realize_kappaOneStepSentence_iff κ M M r.1.1 r.1.2]
-      exact Classical.choose_spec (hfib r.1.1) r hr_mem rfl
+      rw [← hr_eq, L.realize_kappaOneStepSentence_iff κ M M r.val.1 r.val.2]
+      exact Classical.choose_spec (hfib r.val.1) r hr_mem rfl
   exact Theory.Model.isSatisfiable M
 
 /-- `FirstOrder.Language.kappaOneStepTheory` is satisfiable whenever $M$ is nonempty. -/
@@ -509,8 +510,8 @@ every directed $1$-type over an index set $S \in L.\mathrm{KappaSmallIdx}\,\kapp
 theorem exists_bundled_elementaryEmbedding_realize_kappa (κ : Cardinal.{max u v w})
     (M : Type (max u v w)) [L.Structure M] :
     ∃ (N : CategoryTheory.Bundled.{max u v w} L.Structure) (e : M ↪ₑ[L] N),
-      ∀ (S : KappaSmallIdx.{max u v w} κ) (a : ↥S.1 → M)
-        (p : Set (L.Formula (↥S.1 ⊕ Unit))),
+      ∀ (S : KappaSmallIdx.{max u v w} κ) (a : ↥S.val → M)
+        (p : Set (L.Formula (↥S.val ⊕ Unit))),
         L.IsDirectedOneType a p →
         ∃ c : N, ∀ φ ∈ p, φ.Realize (Sum.elim (e ∘ a) (fun _ : Unit ↦ c)) := by
   by_cases hM : Nonempty M
@@ -592,7 +593,7 @@ theorem exists_realize_kappaOneStepExtension_directed (L : Language.{u, v})
     ∃ c : L.KappaOneStepExtension κ M,
       ∀ φ ∈ p, φ.Realize (Sum.elim (L.kappaOneStepEmbedding κ M ∘ a) (fun _ : Unit ↦ c)) := by
   obtain ⟨S, ⟨eI⟩⟩ := exists_equiv_kappaSmallIdx hI
-  let p' : Set (L.Formula (↥S.1 ⊕ Unit)) := Formula.relabel (Sum.map eI id) '' p
+  let p' : Set (L.Formula (↥S.val ⊕ Unit)) := Formula.relabel (Sum.map eI id) '' p
   have hp' : L.IsDirectedOneType (a ∘ eI.symm) p' := hp.image_relabel eI
   obtain ⟨c, hc⟩ :=
     Classical.choose_spec
@@ -684,12 +685,13 @@ theorem isFinitelySatisfiableOver_range_natNeOneTypeFormula :
   intro s hs
   classical
   let idxOf : ∀ φ ∈ s, ℕ := fun φ hφ ↦ Classical.choose (hs hφ)
-  let bound : ℕ := s.attach.sup (fun x ↦ idxOf x.1 x.2) + 1
+  let bound : ℕ := s.attach.sup (fun x ↦ idxOf x.val x.property) + 1
   refine ⟨fun _ : Unit ↦ bound, fun φ hφ ↦ ?_⟩
   have hspec : natNeOneTypeFormula (idxOf φ hφ) = φ := Classical.choose_spec (hs hφ)
   rw [← hspec, realize_natNeOneTypeFormula, id_eq]
-  have hle : idxOf φ hφ ≤ s.attach.sup (fun x ↦ idxOf x.1 x.2) :=
-    Finset.le_sup (f := fun x : { ψ // ψ ∈ s } ↦ idxOf x.1 x.2) (Finset.mem_attach s ⟨φ, hφ⟩)
+  have hle : idxOf φ hφ ≤ s.attach.sup (fun x ↦ idxOf x.val x.property) :=
+    Finset.le_sup (f := fun x : { ψ // ψ ∈ s } ↦ idxOf x.val x.property)
+      (Finset.mem_attach s ⟨φ, hφ⟩)
   omega
 
 /-- Positive `Nontrivial` witness for `FirstOrder.Language.IsFinitelySatisfiableOver`: in

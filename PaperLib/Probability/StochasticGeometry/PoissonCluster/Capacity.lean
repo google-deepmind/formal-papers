@@ -52,6 +52,8 @@ In `PaperLib.ProbabilityTheory`:
   Soc. Ser. B 20 (1958), 1–43, doi:10.1111/j.2517-6161.1958.tb00272.x.
 - John F. C. Kingman, *Completely random measures*, Pacific J. Math. 21 (1967), 59–78,
   doi:10.2140/pjm.1967.21.59.
+* Kaushlendra Pandey, Abhishek Gupta, *On the Coverage Performance of Boolean-Poisson Cluster
+  Models for Wireless Sensor Networks*, arXiv:2001.11920 (2020) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -94,7 +96,7 @@ private lemma toReal_one_sub_expNeg_ofReal {c : ℝ} (hc : 0 ≤ c) :
   rw [ENNReal.ofReal_coe_nnreal, ENNReal.expNeg_coe]
   change (1 - ENNReal.ofReal (Real.exp (-(c : ℝ)))).toReal = 1 - Real.exp (-(c : ℝ))
   have hle : ENNReal.ofReal (Real.exp (-(c : ℝ))) ≤ 1 :=
-    ENNReal.ofReal_le_one.mpr (Real.exp_le_one_iff.mpr (neg_nonpos.mpr c.2))
+    ENNReal.ofReal_le_one.mpr (Real.exp_le_one_iff.mpr (neg_nonpos.mpr c.val_nonneg))
   rw [ENNReal.toReal_sub_of_le hle ENNReal.one_ne_top, ENNReal.toReal_one,
     ENNReal.toReal_ofReal (Real.exp_nonneg _)]
 

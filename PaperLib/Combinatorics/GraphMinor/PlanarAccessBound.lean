@@ -228,18 +228,18 @@ section BettiBound
 @[instance_reducible]
 def edgeMulAction {V : Type*} (G : SimpleGraph V) (Γ : Type*) [Group Γ] [MulAction Γ V]
     [G.IsIsometricAction Γ] : MulAction Γ G.edgeSet where
-  smul g e := ⟨Sym2.map (g • ·) e.1, by
+  smul g e := ⟨Sym2.map (g • ·) e.val, by
     rcases e with ⟨e, he⟩
     induction e using Sym2.ind with | _ u v =>
     exact (IsIsometricAction.adj_smul_iff g).mpr he⟩
   one_smul e := by
     apply Subtype.ext
-    change Sym2.map ((1 : Γ) • ·) e.1 = e.1
+    change Sym2.map ((1 : Γ) • ·) e.val = e.val
     have h1 : ((1 : Γ) • · : V → V) = id := funext (one_smul Γ)
     rw [h1, Sym2.map_id]; rfl
   mul_smul g h e := by
     apply Subtype.ext
-    change Sym2.map ((g * h) • ·) e.1 = Sym2.map (g • ·) (Sym2.map (h • ·) e.1)
+    change Sym2.map ((g * h) • ·) e.val = Sym2.map (g • ·) (Sym2.map (h • ·) e.val)
     rw [Sym2.map_map]
     congr 1; ext v; exact mul_smul g h v
 
@@ -255,7 +255,7 @@ def mkEdgeOrbit {V : Type*} (G : SimpleGraph V) (Γ : Type*) [Group Γ] [MulActi
 
 lemma mkEdgeOrbit_smul {V : Type*} (G : SimpleGraph V) (Γ : Type*) [Group Γ] [MulAction Γ V]
     [G.IsIsometricAction Γ] (g : Γ) (e : G.edgeSet) :
-    mkEdgeOrbit G Γ ⟨Sym2.map (g • ·) e.1, by
+    mkEdgeOrbit G Γ ⟨Sym2.map (g • ·) e.val, by
       rcases e with ⟨e, he⟩
       induction e using Sym2.ind with | _ u v =>
       exact (IsIsometricAction.adj_smul_iff g).mpr he⟩ = mkEdgeOrbit G Γ e := by
@@ -401,7 +401,7 @@ theorem IsTree.card_edgeOrbits_le {U I Γ : Type*} [Nonempty U]
   let dFun : (Qv → ZMod 2) → (Qe → ZMod 2) := fun f ↦
     Quotient.lift (fun e : T.edgeSet ↦
       Sym2.lift ⟨fun a b ↦ f (Quotient.mk _ a) + f (Quotient.mk _ b),
-        fun _ _ ↦ add_comm _ _⟩ e.1)
+        fun _ _ ↦ add_comm _ _⟩ e.val)
       (fun e₁ e₂ ⟨g, hg⟩ ↦ by
         rcases e₁ with ⟨e₁, he₁⟩
         rcases e₂ with ⟨e₂, he₂⟩
@@ -432,7 +432,7 @@ theorem IsTree.card_edgeOrbits_le {U I Γ : Type*} [Nonempty U]
   let phiFun : (Qe → ZMod 2) → (Qh → ZMod 2) := fun α ↦
     Quotient.lift (fun e : H.edgeSet ↦
       Sym2.lift ⟨fun u v ↦ walkSum α (pathT (π u) (π v)),
-        fun u v ↦ by dsimp only; rw [hpathT_rev, hwalkSum_reverse]⟩ e.1)
+        fun u v ↦ by dsimp only; rw [hpathT_rev, hwalkSum_reverse]⟩ e.val)
       (fun e₁ e₂ ⟨g, hg⟩ ↦ by
         rcases e₁ with ⟨e₁, he₁⟩
         rcases e₂ with ⟨e₂, he₂⟩
@@ -602,11 +602,11 @@ def NestedCuts.unorientedAction {U : Type u} (S : NestedCuts U) {Γ : Type*}
     [Group Γ] [MulAction Γ U]
     (hinv : ∀ (g : Γ) {A : Set U}, A ∈ S.cuts → (g • ·) '' A ∈ S.cuts) :
     MulAction Γ S.UnorientedCut where
-  smul g := Quotient.map (fun A : S.cuts ↦ ⟨(g • ·) '' A.1, hinv g A.2⟩) (fun A B hAB ↦ by
+  smul g := Quotient.map (fun A : S.cuts ↦ ⟨(g • ·) '' A.val, hinv g A.property⟩) (fun A B hAB ↦ by
     rcases hAB with h | h
     · exact Or.inl (congrArg ((g • ·) '' ·) h)
     · exact Or.inr (by
-        change (g • ·) '' A.1 = ((g • ·) '' B.1)ᶜ
+        change (g • ·) '' A.val = ((g • ·) '' B.val)ᶜ
         rw [h, image_smul_compl]))
   one_smul q := by
     induction q using Quotient.inductionOn with | _ A =>
@@ -710,13 +710,13 @@ theorem NestedCuts.card_unorientedCut_orbits_le {U X Γ : Type u} [Nonempty U]
       intro g q
       induction q using Quotient.inductionOn with | _ A =>
       apply Subtype.ext
-      change s(S.edgeVertex ((g • ·) '' A.1) (hinv g A.2),
-          S.edgeVertex (((g • ·) '' A.1)ᶜ) (S.compl_mem _ (hinv g A.2))) =
-        s(g • S.edgeVertex A.1 A.2, g • S.edgeVertex A.1ᶜ (S.compl_mem A.1 A.2))
-      rw [hedge_eq g A.1 A.2]
-      have hc : S.edgeVertex (((g • ·) '' A.1)ᶜ) (S.compl_mem _ (hinv g A.2)) =
-          g • S.edgeVertex A.1ᶜ (S.compl_mem A.1 A.2) := by
-        rw [← hedge_eq g A.1ᶜ (S.compl_mem A.1 A.2)]
+      change s(S.edgeVertex ((g • ·) '' A.val) (hinv g A.property),
+          S.edgeVertex (((g • ·) '' A.val)ᶜ) (S.compl_mem _ (hinv g A.property))) =
+        s(g • S.edgeVertex A.val A.property, g • S.edgeVertex A.valᶜ (S.compl_mem A.val A.property))
+      rw [hedge_eq g A.val A.property]
+      have hc : S.edgeVertex (((g • ·) '' A.val)ᶜ) (S.compl_mem _ (hinv g A.property)) =
+          g • S.edgeVertex A.valᶜ (S.compl_mem A.val A.property) := by
+        rw [← hedge_eq g A.valᶜ (S.compl_mem A.val A.property)]
         ext B; simp [image_smul_compl]
       rw [hc]
     refine Equiv.ofBijective

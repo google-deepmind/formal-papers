@@ -37,6 +37,11 @@ onto coarser complete planar fans and fake toric projective planes, built direct
   `planarCyclicFan.isSubdivision_of_subset`, `planarCyclicFan.isSubdivision_fakeProjPlaneFan`,
   `stdProjPlaneRays`, `singularFakeProjPlaneRays`, `p1ProdP1Rays`, `p1ProdP1ToProjectiveLine`,
   `hirzebruchOneRays`, `hirzebruchOneToProjectiveLine`, `hirzebruchOne_isSubdivision_stdProjPlane`.
+
+## References
+
+* Alessio Cela, Carl Lian, *A Brill-Noether Theorem for (toric) surfaces*, arXiv:2503.18905
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,34 +56,34 @@ section CyclicAndPlanarCone
 
 /-- Cyclic successor `i ↦ (i + 1) mod c` on `Fin c`, avoiding a `[NeZero c]` typeclass binder. -/
 def cyclicNext {c : ℕ} (i : Fin c) : Fin c :=
-  ⟨(i.1 + 1) % c, Nat.mod_lt _ (Nat.pos_of_ne_zero (by rintro rfl; exact i.elim0))⟩
+  ⟨(i.val + 1) % c, Nat.mod_lt _ (Nat.pos_of_ne_zero (by rintro rfl; exact i.elim0))⟩
 
 @[simp, grind =] theorem cyclicNext_val {c : ℕ} (i : Fin c) :
-    (cyclicNext i).1 = (i.1 + 1) % c := (rfl)
+    (cyclicNext i).val = (i.val + 1) % c := (rfl)
 
 /-- Cyclic predecessor `i ↦ (i + c - 1) mod c` on `Fin c`. -/
 def cyclicPrev {c : ℕ} (i : Fin c) : Fin c :=
-  ⟨(i.1 + c - 1) % c, Nat.mod_lt _ (Nat.pos_of_ne_zero (by rintro rfl; exact i.elim0))⟩
+  ⟨(i.val + c - 1) % c, Nat.mod_lt _ (Nat.pos_of_ne_zero (by rintro rfl; exact i.elim0))⟩
 
 @[simp, grind =] theorem cyclicPrev_val {c : ℕ} (i : Fin c) :
-    (cyclicPrev i).1 = (i.1 + c - 1) % c := (rfl)
+    (cyclicPrev i).val = (i.val + c - 1) % c := (rfl)
 
 @[simp] theorem cyclicNext_cyclicPrev {c : ℕ} (i : Fin c) : cyclicNext (cyclicPrev i) = i := by
   have hc : 0 < c := Nat.pos_of_ne_zero (by rintro rfl; exact i.elim0)
   ext; simp only [cyclicNext_val, cyclicPrev_val]
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · rw [hi, zero_add, Nat.mod_eq_of_lt (by omega : c - 1 < c), Nat.sub_add_cancel hc, Nat.mod_self]
-  · rw [show i.1 + c - 1 = (i.1 - 1) + c by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt (by omega : i.1 - 1 < c), Nat.sub_add_cancel (by omega : 1 ≤ i.1),
-      Nat.mod_eq_of_lt i.2]
+  · rw [show i.val + c - 1 = (i.val - 1) + c by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (by omega : i.val - 1 < c), Nat.sub_add_cancel (by omega : 1 ≤ i.val),
+      Nat.mod_eq_of_lt i.isLt]
 
 @[simp] theorem cyclicPrev_cyclicNext {c : ℕ} (i : Fin c) : cyclicPrev (cyclicNext i) = i := by
   have hc : 0 < c := Nat.pos_of_ne_zero (by rintro rfl; exact i.elim0)
   ext; simp only [cyclicNext_val, cyclicPrev_val]
-  by_cases hi : i.1 + 1 < c
-  · rw [Nat.mod_eq_of_lt hi, show i.1 + 1 + c - 1 = i.1 + c by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt i.2]
-  · rw [show i.1 + 1 = c by omega, Nat.mod_self, zero_add,
+  by_cases hi : i.val + 1 < c
+  · rw [Nat.mod_eq_of_lt hi, show i.val + 1 + c - 1 = i.val + c by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt i.isLt]
+  · rw [show i.val + 1 = c by omega, Nat.mod_self, zero_add,
       Nat.mod_eq_of_lt (by omega : c - 1 < c)]; omega
 
 /-- `cyclicNext` is injective on `Fin c`. -/
@@ -88,9 +93,9 @@ theorem cyclicNext_injective {c : ℕ} : Function.Injective (cyclicNext (c := c)
 /-- When `2 ≤ c`, `cyclicNext i ≠ i`. -/
 theorem cyclicNext_ne_self {c : ℕ} (hc : 2 ≤ c) (i : Fin c) : cyclicNext i ≠ i := by
   intro h; have hv := congrArg Fin.val h; rw [cyclicNext_val] at hv
-  by_cases hi : i.1 + 1 < c
+  by_cases hi : i.val + 1 < c
   · rw [Nat.mod_eq_of_lt hi] at hv; omega
-  · rw [show i.1 + 1 = c by omega, Nat.mod_self] at hv; omega
+  · rw [show i.val + 1 = c by omega, Nat.mod_self] at hv; omega
 
 /-- **Planar Grassmann–Plücker identity**:
 `det(a, b) * det(u, v) = det(a, v) * det(u, b) - det(a, u) * det(v, b)`. -/
@@ -213,8 +218,7 @@ theorem isRegularCone_planarTwoRayCone_iff {u v : Fin 2 → ℤ}
     rw [hcone_top] at hsub
     let C : LatticeCone 2 2 :=
       { vec := ![u, v]
-        primitive := fun k ↦ by
-          rw [isPrimitiveLatticeVector_iff_isPrimitive]; fin_cases k <;> assumption }
+        primitive := fun k ↦ by fin_cases k <;> assumption }
     have hCsub : C.sublattice = ⊤ := by
       rw [← hsub, LatticeCone.sublattice_def, raySublattice_def]; congr 1; ext w
       simp only [Set.mem_range, hprim]
@@ -534,14 +538,15 @@ noncomputable def planarCyclicFanRay (h : IsCyclicPlanarFanRays r) (i : Fin c) :
       (mt intCastVec_eq_zero_iff.mp (h.2.2.1 i).ne_zero)⟩
 
 @[simp, grind =] theorem toCone_planarCyclicFanRay (h : IsCyclicPlanarFanRays r) (i : Fin c) :
-    (planarCyclicFanRay h i).toCone.1 = PointedCone.hull ℝ {intCastVec (r i)} := (rfl)
+    (planarCyclicFanRay h i).toCone.val = PointedCone.hull ℝ {intCastVec (r i)} := (rfl)
 
 /-- The canonical primitive ray generator of `planarCyclicFanRay h i` is `r i`. -/
 @[simp, grind =] theorem rayGenerator_planarCyclicFanRay (h : IsCyclicPlanarFanRays r) (i : Fin c) :
     (planarCyclicFan h).rayGenerator (planarCyclicFanRay h i) = r i := by
   rw [Fan.rayGenerator_def]; symm
   refine (isPrimitiveGenerator_iff.2 ⟨?_, h.2.2.1 i⟩).eq_primitiveGenerator
-    (planarCyclicFan h).lattice ((planarCyclicFan h).isToricCone (planarCyclicFanRay h i).toCone.2)
+    (planarCyclicFan h).lattice ((planarCyclicFan h).isToricCone
+        (planarCyclicFanRay h i).toCone.property)
   change intCastVec (r i) ∈ ((planarCyclicFanRay h i).toToricRay (planarCyclicFan h)
     (planarCyclicFanRay h i).toCone le_rfl).toPointedCone
   rw [Fan.Ray.toPointedCone_toToricRay, toCone_planarCyclicFanRay]
@@ -555,7 +560,7 @@ noncomputable def planarCyclicFanRayEquiv (h : IsCyclicPlanarFanRays r) :
         simpa only [rayGenerator_planarCyclicFanRay] using
           congrArg (planarCyclicFan h).rayGenerator hij),
       fun ρ ↦ by
-        rcases (mem_planarCyclicFan_cones_iff_cases h).1 ρ.toCone.2 with
+        rcases (mem_planarCyclicFan_cones_iff_cases h).1 ρ.toCone.property with
           hbot | ⟨i, hi⟩ | ⟨i, hi⟩
         · exact (Fan.Ray.toCone_ne_bot _ ρ hbot).elim
         · exact ⟨i, Subtype.ext (Subtype.ext hi.symm)⟩
@@ -564,7 +569,7 @@ noncomputable def planarCyclicFanRayEquiv (h : IsCyclicPlanarFanRays r) :
             (by rw [finTwoDet_intCastVec]; exact_mod_cast (h.2.2.2.1 i).ne')] at h1; omega⟩
 
 @[simp, grind =] theorem toCone_planarCyclicFanRayEquiv (h : IsCyclicPlanarFanRays r) (i : Fin c) :
-    (planarCyclicFanRayEquiv h i).toCone.1 = PointedCone.hull ℝ {intCastVec (r i)} := (rfl)
+    (planarCyclicFanRayEquiv h i).toCone.val = PointedCone.hull ℝ {intCastVec (r i)} := (rfl)
 
 /-- Under `planarCyclicFanRayEquiv h`, the primitive ray generator of the `i`-th ray is `r i`. -/
 @[simp, grind =] theorem rayGenerator_planarCyclicFanRayEquiv (h : IsCyclicPlanarFanRays r)

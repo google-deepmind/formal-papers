@@ -54,6 +54,9 @@ nonsingularity criteria explicitly guard all denominators with `∀ i j, x i + y
   doi:10.1137/1.9780898718027.
 * G. H. Golub and C. F. Van Loan, *Matrix Computations*, 4th ed., Johns Hopkins University Press,
   2012, doi:10.56021/9781421407944.
+* Jiale Cheng, Nan Liu, Wei Kang, *On the Asymptotic Capacity of Information Theoretical
+  Privacy-preserving Epidemiological Data Collection*, arXiv:2212.05914 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +120,7 @@ theorem cauchyVandermonde_zero_left {M : ℕ} (x : Fin M → K) (y : Fin 0 → K
         (Fin.cast (zero_add M).symm) =
       vandermonde x := by
   ext i e
-  have hcast : Fin.cast (zero_add M).symm e = Fin.natAdd 0 e := Fin.ext (zero_add e.1).symm
+  have hcast : Fin.cast (zero_add M).symm e = Fin.natAdd 0 e := Fin.ext (zero_add e.val).symm
   rw [Matrix.submatrix_apply, hcast, cauchyVandermonde_apply_natAdd, vandermonde_apply]
   simp
 
@@ -422,7 +425,7 @@ theorem isUnit_cauchyVandermonde_zmod_witness (p : ℕ) [Fact p.Prime] (hp : 5 �
   have hxy : ∀ (i : Fin (2 + 1)) (j : Fin 2),
       (i : ZMod p) + ((j : ZMod p) + 1) ≠ 0 := by
     intro i j h0
-    have hcast : ((i.1 + j.1 + 1 : ℕ) : ZMod p) = ((0 : ℕ) : ZMod p) := by
+    have hcast : ((i.val + j.val + 1 : ℕ) : ZMod p) = ((0 : ℕ) : ZMod p) := by
       push_cast
       rw [add_assoc (i : ZMod p), h0]
     have heq := hcast_ne (by omega) (by omega) hcast
@@ -432,7 +435,7 @@ theorem isUnit_cauchyVandermonde_zmod_witness (p : ℕ) [Fact p.Prime] (hp : 5 �
     exact Fin.ext (hcast_ne (by omega) (by omega) hij)
   have hy : Function.Injective (fun j : Fin 2 ↦ (j : ZMod p) + 1) := by
     intro i j hij
-    have hcast : ((i.1 + 1 : ℕ) : ZMod p) = ((j.1 + 1 : ℕ) : ZMod p) := by
+    have hcast : ((i.val + 1 : ℕ) : ZMod p) = ((j.val + 1 : ℕ) : ZMod p) := by
       push_cast
       exact hij
     have heq := hcast_ne (by omega) (by omega) hcast

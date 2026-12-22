@@ -36,6 +36,11 @@ irrationality of this limiting density, and consequent eventual aperiodicity of 
   `List.one_sub_inv_goldenRatio_eq`, `List.irrational_one_sub_inv_goldenRatio`, and
   `List.fibonacciWord_not_eventually_periodic`: sharp discrepancy, exact limiting density of
   `true` letters, irrationality of `1 - 1 / Real.goldenRatio`, and non-eventual-periodicity.
+
+## References
+
+* Jorge Almeida, Ondřej Klíma, *Binary patterns in the Prouhet-Thue-Morse sequence*,
+  arXiv:1904.07137 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

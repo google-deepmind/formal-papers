@@ -13,7 +13,8 @@ public import TauCeti.RingTheory.PowerSeries.OpenDisc.Basic
 
 import PaperLib.Combinatorics.Enumerative.StirlingGenerating
 import TauCeti.NumberTheory.Padics.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.PowerSeries.Bounded
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Eval
 
@@ -40,6 +41,11 @@ $L_\lambda(t)\, e_\lambda^{x+a}(t)$ (covering $\lambda = 0$).
 * `Padic.degDescFactorialQuotient`, `Padic.contDiffOne_degenerateExp_add`,
   `Padic.padicDeriv_degenerateExp_add`, `Padic.contDiffOne_exp_add`,
   `Padic.degenerateExp_half_sub_neg_half_ne_zero`, `Padic.degenerateExp_half_add_neg_half_ne_zero`.
+
+## References
+
+* Dae San Kim, Taekyun Kim, Jong Jin Seo, *A note on q-analogue of Boole polynomials*,
+  arXiv:1403.4447 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -908,7 +914,7 @@ theorem continuous_degenerateDescFactorial_add (lam x : K) (k : ℕ) :
   | succ m ih =>
     simp_rw [degenerateDescFactorial_succ]
     exact ih.mul ((continuous_const.add
-      ((continuous_algebraMap ℚ_[p] K).comp continuous_subtype_val)).sub continuous_const)
+      ((continuous_algebraMap ℚ_[p] K).comp continuous_subtypeVal)).sub continuous_const)
 
 /-- Continuous difference-quotient polynomial `Φ_k ∈ C(ℤ_[p] × ℤ_[p], K)` of `y ↦ (x + y)_{k, lam}`,
 satisfying `(x + u)_{k, lam} - (x + v)_{k, lam} = (u - v) • Φ_k(u, v)`. -/
@@ -917,7 +923,7 @@ noncomputable def degDescFactorialQuotient (lam x : K) : ℕ → C(ℤ_[p] × �
   | k + 1 => degDescFactorialQuotient lam x k *
       ⟨fun q ↦ x + algebraMap ℚ_[p] K (q.2 : ℚ_[p]) - (k : K) * lam,
         (continuous_const.add ((continuous_algebraMap ℚ_[p] K).comp
-          (continuous_subtype_val.comp continuous_snd))).sub continuous_const⟩ +
+          (continuous_subtypeVal.comp continuous_snd))).sub continuous_const⟩ +
       ⟨fun q ↦ degenerateDescFactorial lam (x + algebraMap ℚ_[p] K (q.1 : ℚ_[p])) k,
         (continuous_degenerateDescFactorial_add (p := p) lam x k).comp continuous_fst⟩
 

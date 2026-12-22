@@ -9,7 +9,17 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Affine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.GeneralLinear
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Power
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Flat.Basic
@@ -18,7 +28,13 @@ import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
-import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.ClosedPoints
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.EffectiveDivisors
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.FiniteCover
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.PointedPrestable
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Prestable
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.SeparatingCover
 import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Classification
 import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
@@ -162,8 +178,8 @@ private theorem exists_notMem_smul_eq_zero_of_subsingleton_tensor
         exact Ideal.algebraMap_residueField_eq_zero.mpr hx
       exact RingHom.mem_ker.mp (hsub_le hmem)
   let A := Localization.AtPrime p₁
-  have hunit_A : ∀ t : p₁.primeCompl, IsUnit (algebraMap R₁ κ t.1) := fun t ↦
-    isUnit_iff_ne_zero.mpr fun h0 ↦ t.2 ((hker_fR₁κ t.1).mp h0)
+  have hunit_A : ∀ t : p₁.primeCompl, IsUnit (algebraMap R₁ κ t.val) := fun t ↦
+    isUnit_iff_ne_zero.mpr fun h0 ↦ t.property ((hker_fR₁κ t.val).mp h0)
   let fAκ : A →+* κ := IsLocalization.lift hunit_A
   let : Algebra A κ := fAκ.toAlgebra
   have : IsScalarTower R₁ A κ := IsScalarTower.of_algebraMap_eq fun r₁ ↦ by
@@ -200,11 +216,11 @@ private theorem exists_notMem_smul_eq_zero_of_subsingleton_tensor
     have hfkA_inj : Function.Injective fkAκ := fkAκ.injective
     let smulQ : SMul kA Q :=
       { smul := fun c q ↦ Quotient.liftOn c (· • q) fun b₁ b₂ h ↦ by
-          induction q using Quotient.inductionOn' with
-          | h x =>
+          induction q using Submodule.Quotient.induction_on with
+          | _ x =>
             have hmem : b₁ - b₂ ∈ (mA : Submodule A A) := (Submodule.quotientRel_def mA).mp h
-            rw [← sub_eq_zero, ← sub_smul, Submodule.Quotient.mk''_eq_mk,
-              ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+            rw [← sub_eq_zero, ← sub_smul, ← Submodule.Quotient.mk_smul,
+              Submodule.Quotient.mk_eq_zero]
             exact Submodule.smul_mem_smul hmem Submodule.mem_top }
     let modQ : Module kA Q :=
       Function.Surjective.moduleLeft (Ideal.Quotient.mk mA) Ideal.Quotient.mk_surjective
@@ -260,7 +276,7 @@ private theorem exists_notMem_smul_eq_zero_of_subsingleton_tensor
       exact (Submodule.mem_bot A).mp hmem
     obtain ⟨t, ht⟩ := (IsLocalizedModule.eq_zero_iff p₁.primeCompl
       (TensorProduct.mk R₁ A N₁ 1)).mp hzeroA
-    exact ⟨t.1, t.2, ht⟩
+    exact ⟨t.val, t.property, ht⟩
   choose t ht_mem ht_kill using hall_ann
   let tProd : R₁ := ∏ y ∈ S, t y
   have htProd_mem : tProd ∈ p₁.primeCompl :=
@@ -348,11 +364,11 @@ theorem exists_notMem_bijective_baseChange_away
       map_smul' := fun c x ↦ by
         ext
         simp only [RingHom.id_apply, LinearMap.map_smul, Submodule.coe_smul_of_tower, smul_sub] }
-  have hπ₁_comp_sub : ∀ y : N₁, π₁ y.1 = y := fun y ↦ by
+  have hπ₁_comp_sub : ∀ y : N₁, π₁ y.val = y := fun y ↦ by
     ext
-    change y.1 - s₁ (φ₁ y.1) = y.1
-    rw [LinearMap.mem_ker.mp y.2, map_zero, sub_zero]
-  have hπ₁_surj : Function.Surjective π₁ := fun y ↦ ⟨y.1, hπ₁_comp_sub y⟩
+    change y.val - s₁ (φ₁ y.val) = y.val
+    rw [LinearMap.mem_ker.mp y.property, map_zero, sub_zero]
+  have hπ₁_surj : Function.Surjective π₁ := fun y ↦ ⟨y.val, hπ₁_comp_sub y⟩
   have : Module.Finite R₁ (R₁ ⊗[R] M) := inferInstance
   have : Module.Finite R₁ N₁ := Module.Finite.of_surjective π₁ hπ₁_surj
   -- Step 2: Lift `R → κ(p)` to `R₁ → κ(p)` and show `κ(p) ⊗_{R₁} N₁ = 0`.
@@ -370,7 +386,7 @@ theorem exists_notMem_bijective_baseChange_away
       induction w using TensorProduct.inductionOn with
       | tmul c y =>
         simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearMap.id_apply]
-        change c ⊗ₜ[R₁] π₁ y.1 = c ⊗ₜ[R₁] y
+        change c ⊗ₜ[R₁] π₁ y.val = c ⊗ₜ[R₁] y
         rw [hπ₁_comp_sub]
       | add a b ha hb => rw [map_add, map_add, ha, hb]
     have hinj_ι : Function.Injective (ι.baseChange κ) :=
@@ -394,8 +410,8 @@ theorem exists_notMem_bijective_baseChange_away
               ← IsScalarTower.algebraMap_apply R R₁ κ]
             ring
           | add a b ha hb => rw [tmul_add, map_add, map_add, map_add, map_add, mul_add, ha, hb]
-        change φκ (eT (c ⊗ₜ[R₁] y.1)) = 0
-        rw [hstep y.1, LinearMap.mem_ker.mp y.2, map_zero, mul_zero]
+        change φκ (eT (c ⊗ₜ[R₁] y.val)) = 0
+        rw [hstep y.val, LinearMap.mem_ker.mp y.property, map_zero, mul_zero]
       | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, add_zero]
     refine ⟨fun a b ↦ ?_⟩
     apply hinj_ι

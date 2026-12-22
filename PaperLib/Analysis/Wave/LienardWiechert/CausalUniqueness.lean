@@ -8,7 +8,6 @@ module
 public import PaperLib.Analysis.Wave.AcousticOperator
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 
-import PaperLib.Analysis.Wave.PointSource
 import PaperLib.Analysis.Wave.SphericalMean
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
@@ -57,6 +56,11 @@ distributional kernel witness showing that past vanishing cannot be omitted.
   local-in-time and global causal distributional uniqueness.
 * `LienardWiechert.exists_ne_zero_waveOpDist_eq_zero`: sharpness witness under standard Lean
   axioms `W ≠ 0` with `waveOpDist c W = 0` for all `c : ℝ`.
+
+## References
+
+* Hanin Al Jebawy, Abdellatif El Badia, Faouzi Triki, *Inverse moving point source problem for
+  the wave equation*, arXiv:2203.07164 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -251,19 +255,27 @@ theorem waveOpDist_one_eq_acousticWaveOpDist (U : 𝓓'((⊤ : Opens (Spacetime 
   ext φ; rw [waveOpDist_def, acousticWaveOpDist_apply]
   have hsmul0 {f : E3 → ℝ} (hf : ContDiff ℝ ∞ f) (hf0 : ∀ x, f x = 0)
       (T : 𝓓'((⊤ : Opens (Spacetime 3)), ℂ)) :
-      Distribution.smulLeftCLM (hf.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff) T φ = 0 := by
-    rw [Distribution.smulLeftCLM_apply]
-    have h0 : TestFunction.smulLeftCLM (hf.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff) φ = 0 := by
-      ext z; simp [TestFunction.smulLeftCLM_apply, hf0 z.fst]
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℂ ⊤
+        (f ∘ WithLp.fstL 2 ℝ E3 ℝ) T φ = 0 := by
+    rw [Distribution.smulLeftCLM_apply_apply]
+    have h0 : TestFunction.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℝ ⊤
+        (f ∘ WithLp.fstL 2 ℝ E3 ℝ) φ = 0 := by
+      ext z
+      simp [TestFunction.smulLeftCLM_apply_apply (hf.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff),
+        hf0 z.fst]
     rw [h0, map_zero]
   have hsmul1 {f : E3 → ℝ} (hf : ContDiff ℝ ∞ f) (hf1 : ∀ x, f x = 1)
       (T : 𝓓'((⊤ : Opens (Spacetime 3)), ℂ)) :
-      Distribution.smulLeftCLM (hf.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff) T φ = T φ := by
-    rw [Distribution.smulLeftCLM_apply]
-    congr 1; ext z; simp [TestFunction.smulLeftCLM_apply, hf1 z.fst]
-  have hA_sum : (∑ i : Fin 3, ∑ j : Fin 3, Distribution.smulLeftCLM
-      ((contDiff_const (c := (1 : M3) i j)).comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff)
-      (∂_{spacetimeBasisSpatial i} (∂_{spacetimeBasisSpatial j} U)) φ) =
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℂ ⊤
+        (f ∘ WithLp.fstL 2 ℝ E3 ℝ) T φ = T φ := by
+    rw [Distribution.smulLeftCLM_apply_apply]
+    congr 1; ext z
+    simp [TestFunction.smulLeftCLM_apply_apply (hf.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff),
+      hf1 z.fst]
+  have hA_sum : (∑ i : Fin 3, ∑ j : Fin 3,
+      (Distribution.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℂ ⊤
+        ((fun _ ↦ (1 : M3) i j) ∘ WithLp.fstL 2 ℝ E3 ℝ)
+        (∂_{spacetimeBasisSpatial i} (∂_{spacetimeBasisSpatial j} U))) φ) =
       ∑ i : Fin 3, (∂_{spacetimeBasisSpatial i} (∂_{spacetimeBasisSpatial i} U)) φ := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.sum_eq_single i]
@@ -271,12 +283,13 @@ theorem waveOpDist_one_eq_acousticWaveOpDist (U : 𝓓'((⊤ : Opens (Spacetime 
     · exact fun j _ hji ↦
         hsmul0 (contDiff_const (c := (1 : M3) i j)) (fun _ ↦ Matrix.one_apply_ne' hji) _
     · exact fun hi ↦ absurd (Finset.mem_univ i) hi
-  have hb_sum : (∑ i : Fin 3, Distribution.smulLeftCLM
-      ((contDiff_const (c := (0 : E3) i)).comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff)
-      (∂_{spacetimeBasisSpatial i} U) φ) = 0 :=
+  have hb_sum : (∑ i : Fin 3,
+      (Distribution.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℂ ⊤
+        ((fun _ ↦ (0 : E3) i) ∘ WithLp.fstL 2 ℝ E3 ℝ)
+        (∂_{spacetimeBasisSpatial i} U)) φ) = 0 :=
     Finset.sum_eq_zero fun i _ ↦ hsmul0 (contDiff_const (c := (0 : E3) i)) (fun _ ↦ rfl) _
-  have hc_term : Distribution.smulLeftCLM
-      (contDiff_const.comp (WithLp.fstL 2 ℝ E3 ℝ).contDiff) U φ = 0 :=
+  have hc_term : Distribution.smulLeftCLM (⊤ : Opens (Spacetime 3)) ℂ ⊤
+      ((fun _ ↦ (0 : ℝ)) ∘ WithLp.fstL 2 ℝ E3 ℝ) U φ = 0 :=
     hsmul0 contDiff_const (fun _ ↦ rfl) _
   simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply, hA_sum, hb_sum, hc_term, sub_zero]
   simp only [one_pow, inv_one, Complex.ofReal_one, one_smul]
@@ -418,7 +431,7 @@ private lemma contDiff_duhamelIntegrand (c : ℝ) (ψ : 𝓓((⊤ : Opens (Space
   have hint := contDiffOn_integral_smul_of_contDiffOn (n := (⊤ : ℕ∞))
     (μ := (volume : Measure E3).toSphere) (g := fun _ ↦ (1 : ℝ))
     (ι := (Subtype.val : sphere (0 : E3) 1 → E3)) (integrable_const (1 : ℝ))
-    continuous_subtype_val isOpen_univ hF (U := univ) (fun _ _ _ ↦ mem_univ _)
+    continuous_subtypeVal isOpen_univ hF (U := univ) (fun _ _ _ ↦ mem_univ _)
   have hmean : ContDiff ℝ (⊤ : ℕ∞) (fun p : Spacetime 3 × ℝ ↦
       sphericalMean (fun y ↦ ψ (toLp 2 (y, p.1.snd + p.2))) (c * p.2) p.1.fst) := by
     convert (contDiff_const (c := ((volume : Measure E3).toSphere.real univ)⁻¹)).smul
@@ -430,7 +443,7 @@ private lemma contDiff_duhamelIntegrand (c : ℝ) (ψ : 𝓓((⊤ : Opens (Space
 
 private lemma isFiniteMeasure_comap_Icc {K : ℝ} :
     IsFiniteMeasure (Measure.comap (Subtype.val : Icc (0 : ℝ) K → ℝ) volume) :=
-  ⟨by rw [(MeasurableEmbedding.subtype_coe isClosed_Icc.measurableSet).comap_apply,
+  ⟨by rw [(MeasurableEmbedding.subtypeVal isClosed_Icc.measurableSet).comap_apply,
         image_univ, Subtype.range_coe]; exact isCompact_Icc.measure_lt_top⟩
 
 private lemma intervalIntegral_eq_integral_subtype_Icc {K : ℝ} (hK : 0 ≤ K) (g : ℝ → ℝ) :
@@ -448,7 +461,7 @@ private lemma contDiff_duhamelRaw (c : ℝ) {K : ℝ} (hK : 0 ≤ K)
   have hint := contDiffOn_integral_smul_of_contDiffOn (n := (⊤ : ℕ∞))
     (μ := Measure.comap (Subtype.val : Icc (0 : ℝ) K → ℝ) volume) (g := fun _ ↦ (1 : ℝ))
     (ι := (Subtype.val : Icc (0 : ℝ) K → ℝ)) (integrable_const (1 : ℝ))
-    continuous_subtype_val isOpen_univ hF (U := univ) (fun _ _ _ ↦ mem_univ _)
+    continuous_subtypeVal isOpen_univ hF (U := univ) (fun _ _ _ ↦ mem_univ _)
   have hraw_top : ContDiff ℝ (⊤ : ℕ∞) (duhamelRaw c K ψ) := by
     convert contDiffOn_univ.mp hint using 1
     funext z; exact intervalIntegral_eq_integral_subtype_Icc hK _
@@ -473,7 +486,7 @@ private lemma laplacian_duhamelRaw (c : ℝ) {K : ℝ} (hK : 0 ≤ K)
         ∂(Measure.comap Subtype.val volume) :=
     funext fun _ ↦ intervalIntegral_eq_integral_subtype_Icc hK _
   rw [heq1, laplacian_integral_smul_of_contDiffOn (integrable_const (1 : ℝ))
-    continuous_subtype_val isOpen_univ hG (fun _ ↦ mem_univ _),
+    continuous_subtypeVal isOpen_univ hG (fun _ ↦ mem_univ _),
     ← intervalIntegral_eq_integral_subtype_Icc hK (fun u ↦ Δ (fun x ↦ G (x, u)) x₀)]
 
 private lemma deriv_deriv_duhamelRaw_time (c K : ℝ) (ψ : 𝓓((⊤ : Opens (Spacetime 3)), ℝ))
@@ -510,11 +523,14 @@ private def duhamelSlice (c : ℝ) (ψ : 𝓓((⊤ : Opens (Spacetime 3)), ℝ))
   (c * q.1) * sphericalMean (fun y ↦ ψ (toLp 2 (y, q.2))) (c * q.1) x
 
 private lemma contDiff_duhamelSlice (c : ℝ) (ψ : 𝓓((⊤ : Opens (Spacetime 3)), ℝ)) (x : E3) :
-    ContDiff ℝ ∞ (duhamelSlice c ψ x) :=
-  (contDiff_const.mul contDiff_fst).mul
-    ((contDiff_sphericalMean_uncurry (g := fun y s ↦ ψ (toLp 2 (y, s)))
-      (ψ.contDiff.comp (WithLp.prodContinuousLinearEquiv 2 ℝ E3 ℝ).symm.contDiff) x).comp
-      ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd))
+    ContDiff ℝ ∞ (duhamelSlice c ψ x) := by
+  have heq : duhamelSlice c ψ x = fun q : ℝ × ℝ ↦
+      duhamelIntegrand c ψ (toLp 2 (x, q.2 - q.1), q.1) := by
+    funext q; simp [duhamelSlice, duhamelIntegrand]
+  rw [heq]
+  exact (contDiff_duhamelIntegrand c ψ).comp
+    (((WithLp.prodContinuousLinearEquiv 2 ℝ E3 ℝ).symm.contDiff.comp
+      (contDiff_const.prodMk (contDiff_snd.sub contDiff_fst))).prodMk contDiff_fst)
 
 private lemma duhamelSlice_space_eq_radial (c : ℝ) (ψ : 𝓓((⊤ : Opens (Spacetime 3)), ℝ))
     (x : E3) (t u : ℝ) :
@@ -707,6 +723,22 @@ private lemma duhamelPotential_eq_zero_of_sphere_zero {c K : ℝ} (hK : 0 ≤ K)
 private lemma contDiff_smoothTransition_infty : ContDiff ℝ ∞ Real.smoothTransition :=
   contDiff_infty.mpr fun n ↦ @Real.smoothTransition.contDiff n
 
+private lemma exists_spacetime_support_bound_zero (φ : 𝓓((⊤ : Opens (Spacetime 3)), ℝ)) :
+    ∃ R : ℝ, 1 ≤ R ∧ ∀ (x : E3) (t : ℝ), (R < ‖x‖ ∨ R < |t|) → φ (toLp 2 (x, t)) = 0 := by
+  obtain ⟨B, hB⟩ := φ.hasCompactSupport.isCompact.isBounded.subset_closedBall (0 : Spacetime 3)
+  refine ⟨max 1 B, le_max_left 1 B, fun x t hout ↦ ?_⟩
+  by_contra hne
+  have hmem : ‖toLp 2 (x, t)‖ ≤ B := by
+    simpa only [mem_closedBall, dist_zero_right] using hB (subset_tsupport φ hne)
+  have hsq := WithLp.prod_norm_sq_eq_of_L2 (toLp 2 (x, t))
+  have hfst : ‖(toLp 2 (x, t)).fst‖ = ‖x‖ := rfl
+  have hsnd : ‖(toLp 2 (x, t)).snd‖ = |t| := by simp [Real.norm_eq_abs]
+  rcases hout with hx | ht
+  · nlinarith [norm_nonneg x, norm_nonneg (toLp 2 (x, t)), sq_nonneg |t|,
+      hfst ▸ hsnd ▸ hsq, le_max_right 1 B, hmem]
+  · nlinarith [abs_nonneg t, norm_nonneg (toLp 2 (x, t)), sq_nonneg ‖x‖,
+      hfst ▸ hsnd ▸ hsq, le_max_right 1 B, hmem]
+
 /-- **Backward Duhamel–Kirchhoff test-function solver (real-valued).**
 For any wave speed `c > 0`, upper time horizon `S : ℝ`, and real test function `ψ` supported in
 `{z : Spacetime 3 | z.snd < S}`, there exists a real test function `Φ` supported in
@@ -734,7 +766,7 @@ theorem exists_testFunReal_tsupport_subset_sub_waveOpTestFunReal {c : ℝ} (hc :
     le_csSup hTset_cpt.bddAbove ⟨z, Or.inl hz, rfl⟩
   have hψ_time_zero (y : E3) (s : ℝ) (hs : S₀ < s) : ψ (toLp 2 (y, s)) = 0 :=
     by_contra fun hne ↦ hs.not_ge (hψ_le_S₀ (toLp 2 (y, s)) (subset_tsupport ψ hne))
-  obtain ⟨R, _, hψ_bound⟩ := exists_spacetime_support_bound ψ 0
+  obtain ⟨R, _, hψ_bound⟩ := exists_spacetime_support_bound_zero ψ
   let M : ℝ := max 2 (max (R + 1) (-S₀))
   have hM2 : 2 ≤ M := le_max_left _ _
   have hMS₀ : -S₀ ≤ M := (le_max_right _ _).trans (le_max_right _ _)
@@ -766,7 +798,7 @@ theorem exists_testFunReal_tsupport_subset_sub_waveOpTestFunReal {c : ℝ} (hc :
       duhamelPotential_eq_zero_of_sphere_zero hK_pos.le fun u hu θ ↦ by
         by_cases htu : S₀ < z.snd + u
         · exact hψ_time_zero _ _ htu
-        · refine hψ_bound _ _ (Or.inl ?_); rw [sub_zero]
+        · refine hψ_bound _ _ (Or.inl ?_)
           have hu_le : u ≤ max 0 (S₀ + M + 1) :=
             (by linarith [not_lt.mp htu] : u ≤ S₀ + M + 1).trans (le_max_right _ _)
           have hshift_norm : ‖(c * u) • (θ : E3)‖ ≤ c * max 0 (S₀ + M + 1) := by
@@ -893,7 +925,7 @@ theorem eq_zero_of_waveOpDist_eq_zero {c : ℝ} (hc : 0 < c) {W : 𝓓'((⊤ : O
     (hW_past : IsVanishingOn W {z : Spacetime 3 | z.snd < 0}) (hW_wave : waveOpDist c W = 0) :
     W = 0 := by
   ext ψ; change W ψ = 0
-  obtain ⟨R, _, hψ_bound⟩ := exists_spacetime_support_bound ψ 0
+  obtain ⟨R, _, hψ_bound⟩ := exists_spacetime_support_bound_zero ψ
   have hsupp_R : Function.support (ψ : Spacetime 3 → ℝ) ⊆ {z : Spacetime 3 | z.snd ≤ R} :=
     fun z hz ↦ le_of_not_gt fun hgt ↦
       Function.mem_support.mp hz (hψ_bound z.fst z.snd (Or.inr (hgt.trans_le (le_abs_self z.snd))))
@@ -958,7 +990,7 @@ theorem exists_ne_zero_waveOpDist_eq_zero :
   have hderiv_zero : ∀ v : Spacetime 3,
       (∂_{v} W : 𝓓'((⊤ : Opens (Spacetime 3)), ℂ)) = 0 := fun v ↦ by
     ext φ; rw [lineDerivOp_apply_apply, map_neg, hW_apply]
-    simp [TestFunction.integral_lineDeriv_eq_zero (μ := MeasureTheory.volume) φ v]
+    simp [TestFunction.integral_lineDeriv_eq_zero (μ := MeasureTheory.volume) φ le_top v]
   refine ⟨W, ?_, fun c ↦ by rw [waveOpDist_def]; simp [hderiv_zero]⟩
   obtain ⟨φ, -, -, hφ1⟩ := TestFunction.exists_nonneg_integral_eq_one
     (Ω := (⊤ : Opens (Spacetime 3))) (n := ⊤) (μ := MeasureTheory.volume)

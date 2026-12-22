@@ -846,16 +846,16 @@ path-connected space `X` onto `X`. -/
 def sigmaPathComponentHomeomorph (X : Type u) [TopologicalSpace X] [LocallyPathConnectedSpace X] :
     (Σ C : _root_.ZerothHomotopy X, (_root_.ZerothHomotopy.mk ⁻¹' {C} : Set X)) ≃ₜ X :=
   (Equiv.sigmaPreimageEquiv (_root_.ZerothHomotopy.mk (X := X))).toHomeomorphOfContinuousOpen
-    (continuous_sigma fun _ ↦ continuous_subtype_val)
-    (isOpenMap_sigma.mpr fun C ↦ (isOpen_mk_preimage_singleton C).isOpenMap_subtype_val)
+    (continuous_sigma fun _ ↦ continuous_subtypeVal)
+    (isOpenMap_sigma.mpr fun C ↦ (isOpen_mk_preimage_singleton C).isOpenMap_subtypeVal)
 
 /-- Explicit formula for `PaperLib.ZerothHomotopy.sigmaPathComponentHomeomorph`. -/
 theorem sigmaPathComponentHomeomorph_def (X : Type u) [TopologicalSpace X]
     [LocallyPathConnectedSpace X] :
     sigmaPathComponentHomeomorph X =
       (Equiv.sigmaPreimageEquiv (_root_.ZerothHomotopy.mk (X := X))).toHomeomorphOfContinuousOpen
-        (continuous_sigma fun _ ↦ continuous_subtype_val)
-        (isOpenMap_sigma.mpr fun C ↦ (isOpen_mk_preimage_singleton C).isOpenMap_subtype_val) := rfl
+        (continuous_sigma fun _ ↦ continuous_subtypeVal)
+        (isOpenMap_sigma.mpr fun C ↦ (isOpen_mk_preimage_singleton C).isOpenMap_subtypeVal) := rfl
 
 /-- Evaluation formula for `PaperLib.ZerothHomotopy.sigmaPathComponentHomeomorph X`. -/
 @[simp, grind =]

@@ -34,6 +34,11 @@ power series `MvPowerSeries σ (LaurentPolynomial R)`.
 * `MvPowerSeries.omegaGe`, `MvPowerSeries.omegaGe_elim_inv_one_sub_finset`,
   `MvPowerSeries.omegaGe_elim_inv_one_sub`, `MvPowerSeries.omegaGe_elim_fin_two`,
   `MvPowerSeries.omegaGe_elim_fin_four`.
+
+## References
+
+* William Verreault, *MacMahon Partition Analysis: A discrete approach to broken stick
+  problems*, arXiv:2107.10318 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +74,8 @@ theorem omegaPart_def (S : Set ι) [DecidablePred (· ∉ S)]
     omegaPart R S p =
       p.coeff.sum fun e r ↦ if ∀ i ∈ S, 0 ≤ e i then single (e.filter (· ∉ S)) r else 0 := by
   rw [omegaPart]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coeffLinearEquiv_apply, Finsupp.lsum_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coeffLinearEquiv_apply,
+    Finsupp.lsum_apply]
   refine Finsupp.sum_congr fun e _ ↦ ?_
   by_cases h : ∀ i ∈ S, 0 ≤ e i
   · rw [ite_eq_left h, ite_eq_left h, lsingle_apply]; congr 2
@@ -80,7 +86,8 @@ theorem omegaGe_def [∀ e : ι →₀ ℤ, Decidable (∀ i, 0 ≤ e i)]
     (p : AddMonoidAlgebra R (ι →₀ ℤ)) :
     omegaGe R p = p.coeff.sum fun e r ↦ if ∀ i, 0 ≤ e i then r else 0 := by
   rw [omegaGe]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coeffLinearEquiv_apply, Finsupp.lsum_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coeffLinearEquiv_apply,
+    Finsupp.lsum_apply]
   refine Finsupp.sum_congr fun e _ ↦ ?_
   by_cases h : ∀ i, 0 ≤ e i
   · rw [ite_eq_left h, ite_eq_left h, LinearMap.id_apply]
@@ -370,7 +377,8 @@ noncomputable def omegaGe : LaurentPolynomial R →ₗ[R] R :=
 theorem omegaGe_def (p : LaurentPolynomial R) :
     omegaGe R p = p.coeff.sum fun n r ↦ if 0 ≤ n then r else 0 := by
   rw [omegaGe]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AddMonoidAlgebra.coeffLinearEquiv_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    AddMonoidAlgebra.coeffLinearEquiv_apply,
     Finsupp.lsum_apply]
   refine Finsupp.sum_congr fun n _ ↦ ?_
   by_cases h : 0 ≤ n
@@ -1007,7 +1015,7 @@ theorem omegaPart_singleton_elim_mul (i₀ : ι) {d₀ : ℕ} (hd₀ : 0 < d₀)
           AddMonoidAlgebra.omegaPart_singleton_single]
         have hneg : ¬ (0 : ℤ) ≤
             (Finsupp.single i₀ (-1 : ℤ) + Finsupp.single i₀ (-(∑ j : κ, a j : ℕ) : ℤ)) i₀ := by
-          simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]; omega
+          simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same]; omega
         rw [ite_eq_right hneg, zero_mul]
       · simp
   rw [hkill, zero_add, omegaPart_mul_of_isIndepOf
@@ -1131,7 +1139,7 @@ private lemma coeff_mul_mvGeomSeries_of_indep [Semiring A] {F : MvPowerSeries σ
           subst hk; apply hne
           refine Prod.ext (Finsupp.ext fun y ↦ ?_) rfl
           have hy := congrArg (fun f : σ →₀ ℕ ↦ f y) huv'
-          simp only [Finsupp.coe_add, Pi.add_apply] at hy
+          simp only [FunLike.coe_add, Pi.add_apply] at hy
           simp only [Finsupp.coe_tsub, Pi.sub_apply]; omega
         · rw [hF u hu, zero_mul]
       · rw [coeff_mvGeomSeries_eq_zero c hv, mul_zero]
@@ -1205,7 +1213,7 @@ private lemma coeff_lhs_prod_finset {R : Type*} [CommRing R] (x₀ : σ) (s : Fi
         Finset.sum_insert ha]
       have hs : ∑ x ∈ s, ((e - e a • Finsupp.single a 1 : σ →₀ ℕ) x : ℤ) = ∑ x ∈ s, (e x : ℤ) :=
         Finset.sum_congr rfl fun x hx ↦ by have hxa : x ≠ a := fun h ↦ ha (h ▸ hx); simp [hxa]
-      rw [hs]; simp only [Finsupp.coe_tsub, Pi.sub_apply, Finsupp.coe_smul, Pi.smul_apply,
+      rw [hs]; simp only [Finsupp.coe_tsub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply,
         Finsupp.single_eq_of_ne hax₀.symm, smul_zero, tsub_zero]
       congr 1; ring
     · rw [ite_eq_right (mt hiff.mp h2), ite_eq_right h2, zero_mul]

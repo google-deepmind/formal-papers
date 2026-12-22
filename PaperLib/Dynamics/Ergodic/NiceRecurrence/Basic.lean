@@ -57,6 +57,8 @@ probability spaces, reusing upper natural density `Dynamics.upperNaturalDensity`
   in $\mathbb{Z}^m$*, J. London Math. Soc. (2) **31** (1985), 295–304, doi:10.1112/jlms/s2-31.2.295.
 - A. Khintchine, *Eine Verschärfung des Poincaréschen "Wiederkehrsatzes"*, Compositio Math. **1**
   (1935), 177–179.
+* Jonathan Chapman, *Sets of nice recurrence are partition regular*, arXiv:2608.20004 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

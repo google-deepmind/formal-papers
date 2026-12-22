@@ -62,6 +62,12 @@ exact segment line search and closed-form `L`-smooth short-step sizes:
   `Optimization.not_isShortStepFW_icc_const_neg_one`,
   `Optimization.isShortStepFW_zero_icc_const_neg_one`: positive, negative, and `L = 0` sharpness
   witnesses on `Set.Icc (-1 : ℝ) 1`.
+
+## References
+
+* Jannis Halbey, Daniel Deza, Max Zimmer, Christophe Roux, Bartolomeo Stellato, et al., *Lower
+  Bounds for Frank-Wolfe on Strongly Convex Sets*, arXiv:2602.04378 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,19 +392,19 @@ theorem exists_isExactLineSearchFW_of_isCompact_continuousOn {X : Set E} (hX : C
   have hne : X.Nonempty := ⟨x₀, hx₀⟩
   choose vFun hvFun using fun y : E ↦ exists_isLinearMinOracle_of_isCompact hcomp hne (g y)
   have hseg_min : ∀ y : X, ∃ γ ∈ Set.Icc (0 : ℝ) 1,
-      IsMinOn (fun η : ℝ ↦ f ((1 - η) • y.1 + η • vFun y.1)) (Set.Icc 0 1) γ := fun y ↦ by
-    have hmaps : MapsTo (fun η : ℝ ↦ (1 - η) • y.1 + η • vFun y.1) (Set.Icc 0 1) X :=
-      fun η hη ↦ hX y.2 (hvFun y.1).mem (sub_nonneg.2 hη.2) hη.1 (sub_add_cancel 1 η)
-    have hcont_aff : Continuous (fun η : ℝ ↦ (1 - η) • y.1 + η • vFun y.1) := by fun_prop
-    have hcont_seg : ContinuousOn (fun η : ℝ ↦ f ((1 - η) • y.1 + η • vFun y.1))
+      IsMinOn (fun η : ℝ ↦ f ((1 - η) • y.val + η • vFun y.val)) (Set.Icc 0 1) γ := fun y ↦ by
+    have hmaps : MapsTo (fun η : ℝ ↦ (1 - η) • y.val + η • vFun y.val) (Set.Icc 0 1) X :=
+      fun η hη ↦ hX y.property (hvFun y.val).mem (sub_nonneg.2 hη.2) hη.1 (sub_add_cancel 1 η)
+    have hcont_aff : Continuous (fun η : ℝ ↦ (1 - η) • y.val + η • vFun y.val) := by fun_prop
+    have hcont_seg : ContinuousOn (fun η : ℝ ↦ f ((1 - η) • y.val + η • vFun y.val))
         (Set.Icc 0 1) := hf.comp hcont_aff.continuousOn hmaps
     exact isCompact_Icc.exists_isMinOn (nonempty_Icc.2 zero_le_one) hcont_seg
   choose γFun hγ_mem hγ_min using hseg_min
   let xSub : ℕ → X := fun t ↦ Nat.rec ⟨x₀, hx₀⟩
-    (fun _ yt ↦ ⟨(1 - γFun yt) • yt.1 + γFun yt • vFun yt.1,
-      hX yt.2 (hvFun yt.1).mem (sub_nonneg.2 (hγ_mem yt).2) (hγ_mem yt).1
+    (fun _ yt ↦ ⟨(1 - γFun yt) • yt.val + γFun yt • vFun yt.val,
+      hX yt.property (hvFun yt.val).mem (sub_nonneg.2 (hγ_mem yt).2) (hγ_mem yt).1
         (sub_add_cancel 1 (γFun yt))⟩) t
-  let xSeq : ℕ → E := fun t ↦ (xSub t).1
+  let xSeq : ℕ → E := fun t ↦ (xSub t).val
   let vSeq : ℕ → E := fun t ↦ vFun (xSeq t)
   let γSeq : ℕ → ℝ := fun t ↦ γFun (xSub t)
   refine ⟨xSeq, rfl, vSeq, γSeq,
@@ -422,15 +428,16 @@ theorem exists_isShortStepFW_of_isCompact {X : Set E} (hX : Convex ℝ X) (hcomp
   let γFun : E → ℝ := fun y ↦ frankWolfeShortStep L (g y) y (vFun y)
   let xSub : ℕ → X := fun t ↦ Nat.rec ⟨x₀, hx₀⟩
     (fun _ yt ↦
-      have hγ := frankWolfeShortStep_mem_Icc hL yt.2 (hvFun yt.1)
-      ⟨(1 - γFun yt.1) • yt.1 + γFun yt.1 • vFun yt.1,
-        hX yt.2 (hvFun yt.1).mem (sub_nonneg.2 hγ.2) hγ.1 (sub_add_cancel 1 (γFun yt.1))⟩) t
-  let xSeq : ℕ → E := fun t ↦ (xSub t).1
+      have hγ := frankWolfeShortStep_mem_Icc hL yt.property (hvFun yt.val)
+      ⟨(1 - γFun yt.val) • yt.val + γFun yt.val • vFun yt.val,
+        hX yt.property (hvFun yt.val).mem (sub_nonneg.2 hγ.2) hγ.1 (sub_add_cancel 1
+            (γFun yt.val))⟩) t
+  let xSeq : ℕ → E := fun t ↦ (xSub t).val
   let vSeq : ℕ → E := fun t ↦ vFun (xSeq t)
   let γSeq : ℕ → ℝ := fun t ↦ γFun (xSeq t)
   refine ⟨xSeq, rfl, vSeq, γSeq,
     ⟨hx₀, fun t ↦ ⟨hvFun (xSeq t),
-      frankWolfeShortStep_mem_Icc hL (xSub t).2 (hvFun (xSeq t)), rfl⟩⟩,
+      frankWolfeShortStep_mem_Icc hL (xSub t).property (hvFun (xSeq t)), rfl⟩⟩,
     fun _ ↦ rfl⟩
 
 end FeasibilityDescent

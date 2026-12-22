@@ -133,7 +133,7 @@ theorem EnvelGroup.closure_range_toEnvelGroup :
   rw [Subgroup.eq_top_iff']
   intro w
   have hw : K.subtype (toEnvelGroup.map f w) = w := DFunLike.congr_fun hsec w
-  exact hw ▸ (toEnvelGroup.map f w).2
+  exact hw ▸ (toEnvelGroup.map f w).property
 
 end UniversalProperty
 
@@ -679,8 +679,9 @@ def trivialEquivFinsupp (X : Type*) :
           rw [toAdd_zpow, toAdd_ofAdd, toAdd_ofAdd]
           classical
           ext y
-          change Finsupp.applyAddHom y (k • Finsupp.single x (1 : ℤ)) = Finsupp.single x k y
-          rw [map_zsmul, Finsupp.applyAddHom_apply]
+          change FunLike.evalAddMonoidHom (X →₀ ℤ) y (k • Finsupp.single x (1 : ℤ)) =
+            Finsupp.single x k y
+          rw [map_zsmul, FunLike.evalAddMonoidHom_apply]
           by_cases hxy : x = y <;> simp [hxy] }
 
 /-- Action of `Rack.EnvelGroup.trivialEquivFinsupp X` on a generator. -/

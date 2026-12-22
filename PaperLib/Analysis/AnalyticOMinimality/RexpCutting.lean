@@ -796,7 +796,7 @@ private lemma partialExpPoly_specializeExpPoly {n k : ℕ} (x : Fin n → ℝ)
     rw [hmul, partialExpPoly_mul, partialExpPoly_mul, hadd, hmul, hmul, ihp]
     have hX : partialExpPoly j (specializeExpPoly x (MvPolynomial.X s)) =
         specializeExpPoly x (partialExpPoly (Fin.natAdd n j) (MvPolynomial.X s)) := by
-      have hnat : (⟨(Fin.natAdd n j).1, lt_of_lt_of_le (Fin.natAdd n j).2 le_rfl⟩ :
+      have hnat : (⟨(Fin.natAdd n j).val, lt_of_lt_of_le (Fin.natAdd n j).isLt le_rfl⟩ :
           Fin (n + k)) = Fin.natAdd n j := by ext; rfl
       rcases s with idx | idx
       · refine Fin.addCases (fun i ↦ ?_) (fun j' ↦ ?_) idx
@@ -979,7 +979,7 @@ theorem exists_smoothCurve_decomp_of_isBasicExpOpenCubeSet {n m : ℕ}
     let Gpull : Fin Z.s → ExpPoly ((n + 1) + m) := fun b ↦ renameExpPoly ePull (gS b)
     let Fpull : Fin (Z.q * (K + 1)) → ExpPoly ((n + 1) + m) := fun idx ↦
       let p := finProdFinEquiv.symm idx
-      renameExpPoly ePull (DsIter p.2.1 (fS p.1))
+      renameExpPoly ePull (DsIter p.2.val (fS p.1))
     let Yz : SmoothCurvePiece n m := ⟨Z.q * (K + 1), Z.s, Hpull, Fpull, Gpull⟩
     have hdet_pull : fiberJacDet Hpull = renameExpPoly ePull (uJacDet hS) := by
       rw [fiberJacDet_def, uJacDet_def]
@@ -1018,17 +1018,17 @@ theorem exists_smoothCurve_decomp_of_isBasicExpOpenCubeSet {n m : ℕ}
         (∀ a' : Fin Z.q, evalExpPoly le_rfl (renameExpPoly ePull (fS a')) z = 0) ∧
         evalExpPoly le_rfl (fiberJacDet Hpull) z ≠ 0 ∧
         (∀ b : Fin Z.s, 0 < evalExpPoly le_rfl (Gpull b) z) ∧
-        evalExpPoly le_rfl (renameExpPoly ePull (DsIter t.1 (fS a))) z = 0 ∧
-        evalExpPoly le_rfl (renameExpPoly ePull (DsIter (t.1 + 1) (fS a))) z ≠ 0}
+        evalExpPoly le_rfl (renameExpPoly ePull (DsIter t.val (fS a))) z = 0 ∧
+        evalExpPoly le_rfl (renameExpPoly ePull (DsIter (t.val + 1) (fS a))) z ≠ 0}
     let Bpiece (a : Fin Z.q) (t : Fin K) : Set (Fin (n + 1) → ℝ) :=
       {z | ∃ y : Fin m → ℝ, Fin.append z y ∈ IsoSet a t}
     have hIso_basic : ∀ a t, IsBasicExpOpenCubeSet (IsoSet a t) := fun a t ↦ by
       let eqs : Fin (m + Z.q + 1) → ExpPoly ((n + 1) + m) :=
         Fin.addCases (Fin.addCases Hpull (fun a' ↦ renameExpPoly ePull (fS a')))
-          (fun _ ↦ renameExpPoly ePull (DsIter t.1 (fS a)))
+          (fun _ ↦ renameExpPoly ePull (DsIter t.val (fS a)))
       let poss : Fin (Z.s + 2) → ExpPoly ((n + 1) + m) :=
         Fin.snoc (Fin.snoc Gpull ((fiberJacDet Hpull) ^ 2))
-          ((renameExpPoly ePull (DsIter (t.1 + 1) (fS a))) ^ 2)
+          ((renameExpPoly ePull (DsIter (t.val + 1) (fS a))) ^ 2)
       refine (isBasicExpOpenCubeSet_def _).mpr ⟨m + Z.q + 1, Z.s + 2, eqs, poss, Set.ext fun z ↦ ?_⟩
       simp only [IsoSet, Set.mem_ofPred_eq]
       constructor
@@ -1062,7 +1062,7 @@ theorem exists_smoothCurve_decomp_of_isBasicExpOpenCubeSet {n m : ℕ}
         ({s : ℝ | Fin.snoc x s ∈ Bpiece a t}).ncard ≤ K_at := by
       intro a t
       let sys : Fin (m + 1) → ExpPoly (n + (m + 1)) :=
-        Fin.snoc hS (DsIter t.1 (fS a))
+        Fin.snoc hS (DsIter t.val (fS a))
       obtain ⟨Kat, hKat⟩ := exists_uniform_finite_nonsingular_fiber sys
       refine ⟨Kat, fun x ↦ ?_⟩
       let Zx : Set (Fin (m + 1) → ℝ) :=
@@ -1083,8 +1083,9 @@ theorem exists_smoothCurve_decomp_of_isBasicExpOpenCubeSet {n m : ℕ}
         · have hdet_eq : (Matrix.det fun i j : Fin (m + 1) ↦
               evalExpPoly le_rfl (partialExpPoly (Fin.natAdd n j) (sys i))
                 (Fin.append x (Fin.append y ![s]))) =
-              evalExpPoly le_rfl (DsIter (t.1 + 1) (fS a)) (Fin.append x (Fin.append y ![s])) := by
-            have hrep : DsIter (t.1 + 1) (fS a) = tangOp hS 0 (DsIter t.1 (fS a)) := by
+              evalExpPoly le_rfl (DsIter (t.val +
+                  1) (fS a)) (Fin.append x (Fin.append y ![s])) := by
+            have hrep : DsIter (t.val + 1) (fS a) = tangOp hS 0 (DsIter t.val (fS a)) := by
               simp [DsIter, List.replicate_succ, tangWord_cons]
             rw [hrep, tangOp_def, evalExpPoly_def, RingHom.map_det]
             congr 1; ext i j
@@ -1155,9 +1156,9 @@ theorem exists_smoothCurve_decomp_of_isBasicExpOpenCubeSet {n m : ℕ}
       have hγ0 : γ s₀ = y₀ := hφ0
       -- Every `DsIter t (fS a)` vanishes along `φ` near `![s₀]`.
       have hDs_ev : ∀ (a : Fin Z.q) (t : Fin (K + 1)), ∀ᶠ v in 𝓝 ![s₀],
-          evalExpPoly le_rfl (DsIter t.1 (fS a)) (Fin.append x (Fin.append (φ v) v)) = 0 := by
+          evalExpPoly le_rfl (DsIter t.val (fS a)) (Fin.append x (Fin.append (φ v) v)) = 0 := by
         intro a t
-        refine hφ_van (fS a) (fun w ↦ ?_) (List.replicate t.1 (0 : Fin 1))
+        refine hφ_van (fS a) (fun w ↦ ?_) (List.replicate t.val (0 : Fin 1))
         have hcube_s : Fin.append x (Fin.append y₀ ![s₀]) ∈ unitCube (n + (m + 1)) := by
           rw [← append_snoc_comp_swapSEquiv_symm, mem_unitCube_iff]
           intro i; exact mem_unitCube_iff.mp (wOpenCube_subset_unitCube _ hy₀.1) (ePull i)
@@ -1264,7 +1265,7 @@ theorem exists_smoothCurve_decomp_of_isBasicExpOpenCubeSet {n m : ℕ}
         rw [hyZ_eq] at hyZ
         obtain ⟨hc, hH, hdet, hF, hG⟩ := (hcorr z y).mp hyZ
         by_cases hall : ∀ (a : Fin Z.q) (t : Fin (K + 1)),
-            evalExpPoly le_rfl (renameExpPoly ePull (DsIter t.1 (fS a))) (Fin.append z y) = 0
+            evalExpPoly le_rfl (renameExpPoly ePull (DsIter t.val (fS a))) (Fin.append z y) = 0
         · right
           refine ⟨y, hc, hH, hdet, fun idx ↦ ?_, hG⟩
           exact hall (finProdFinEquiv.symm idx).1 (finProdFinEquiv.symm idx).2
@@ -1273,11 +1274,11 @@ theorem exists_smoothCurve_decomp_of_isBasicExpOpenCubeSet {n m : ℕ}
           obtain ⟨a, t0, ht0_ne⟩ := hall
           let Smin : Set ℕ := {t | evalExpPoly le_rfl (renameExpPoly ePull (DsIter t (fS a)))
               (Fin.append z y) ≠ 0}
-          have hSmin_ne : Smin.Nonempty := ⟨t0.1, ht0_ne⟩
+          have hSmin_ne : Smin.Nonempty := ⟨t0.val, ht0_ne⟩
           let tmin := Nat.find hSmin_ne
           have htmin_ne : evalExpPoly le_rfl (renameExpPoly ePull (DsIter tmin (fS a)))
               (Fin.append z y) ≠ 0 := Nat.find_spec hSmin_ne
-          have htmin_le : tmin ≤ t0.1 := Nat.find_min' hSmin_ne ht0_ne
+          have htmin_le : tmin ≤ t0.val := Nat.find_min' hSmin_ne ht0_ne
           cases htmin : tmin with
           | zero =>
             rw [htmin] at htmin_ne

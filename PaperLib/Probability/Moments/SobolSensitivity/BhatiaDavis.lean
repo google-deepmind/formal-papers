@@ -106,6 +106,8 @@ relative-error envelopes, and concrete Bernoulli attainment versus uniform stric
   2013, `doi:10.1093/acprof:oso/9780199535255.001.0001`.
 - O. Kallenberg, *Foundations of Modern Probability*, Springer, 2021,
   `doi:10.1007/978-3-030-61871-1`.
+* Michael Merritt, Alen Alexanderian, Pierre Gremaud, *Global sensitivity analysis of rare event
+  probabilities*, arXiv:2110.13974 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -528,7 +530,7 @@ theorem ae_Icc_uniformMeasure_zero_one :
 /-- Under `TauCeti.Probability.uniformMeasure 0 1`, the identity variable has variance `1 / 12`. -/
 theorem variance_id_uniformMeasure_zero_one :
     variance id (TauCeti.Probability.uniformMeasure 0 1) = 1 / 12 := by
-  rw [TauCeti.Probability.variance_id_uniformMeasure zero_lt_one]
+  rw [TauCeti.Probability.variance_id_uniformMeasure zero_le_one]
   norm_num
 
 /-- Strict Popoviciu gap on `TauCeti.Probability.uniformMeasure 0 1`:

@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.ModelTheory.Algebra.ModelCompleteness
 public import PaperLib.ModelTheory.Algebra.Ring
 public import PaperLib.ModelTheory.Decidability.EffectiveSyntax
 public import PaperLib.ModelTheory.Semantics.Preservation
@@ -40,6 +39,11 @@ separation witnesses.
   `model_positiveTheory_of_surjective`.
 - `[Nontrivial]` witnesses on `Bool`, `Fin 3`, `Fin n → Bool`, `Bool × Bool`, `Finset ℕ`, and
   `Submodule (ZMod 2) (Fin 2 → ZMod 2)`.
+
+## References
+
+* J. B. Nation, Gianluca Paolini, *Elementary properties of free lattices II: Decidability of
+  the universal theory*, arXiv:2504.09128 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -229,18 +233,18 @@ def latticeHomEquiv : (L₁ →[Language.lattice] L₂) ≃ LatticeHom L₁ L₂
 def latticeEmbeddingEquiv :
     (L₁ ↪[Language.lattice] L₂) ≃ {f : LatticeHom L₁ L₂ // Function.Injective f} where
   toFun f := ⟨latticeHomEquiv L₁ L₂ f.toHom, f.injective⟩
-  invFun f := Embedding.ofInjective (f := (latticeHomEquiv L₁ L₂).symm f.1) f.2
+  invFun f := Embedding.ofInjective (f := (latticeHomEquiv L₁ L₂).symm f.val) f.property
   left_inv _ := by ext x; rfl
   right_inv _ := by ext x; rfl
 
 /-- Applying `latticeEmbeddingEquiv` preserves underlying values. -/
 @[simp, grind =] theorem latticeEmbeddingEquiv_apply (f : L₁ ↪[Language.lattice] L₂) (x : L₁) :
-    (latticeEmbeddingEquiv L₁ L₂ f).1 x = f x := rfl
+    (latticeEmbeddingEquiv L₁ L₂ f).val x = f x := rfl
 
 /-- Applying `(latticeEmbeddingEquiv _ _).symm` preserves underlying values. -/
 @[simp, grind =] theorem latticeEmbeddingEquiv_symm_apply
     (f : {f : LatticeHom L₁ L₂ // Function.Injective f}) (x : L₁) :
-    (latticeEmbeddingEquiv L₁ L₂).symm f x = f.1 x := rfl
+    (latticeEmbeddingEquiv L₁ L₂).symm f x = f.val x := rfl
 
 /-- Bijection between `L₁ ≃[Language.lattice] L₂` and order isomorphisms `L₁ ≃o L₂`. -/
 def latticeEquivEquiv : (L₁ ≃[Language.lattice] L₂) ≃ (L₁ ≃o L₂) where
@@ -699,10 +703,10 @@ theorem hasBreadthLe_iff_tupleRedundancy (L : Type*) [_root_.Lattice L] {n : ℕ
       · exact ⟨S, hS, Finset.Subset.rfl, hle, rfl⟩
       · have hgt : n + 1 ≤ S.card := by omega
         let eS : ↥S ≃ Fin S.card := S.equivFin
-        let g : Fin (n + 1) → L := fun i ↦ (eS.symm (Fin.castLE hgt i)).1
+        let g : Fin (n + 1) → L := fun i ↦ (eS.symm (Fin.castLE hgt i)).val
         have hg_inj : Function.Injective g := fun i j hij ↦ Fin.ext
           (by simpa using congrArg Fin.val (eS.symm.injective (Subtype.ext hij)))
-        have hg_mem : ∀ i, g i ∈ S := fun i ↦ (eS.symm (Fin.castLE hgt i)).2
+        have hg_mem : ∀ i, g i ∈ S := fun i ↦ (eS.symm (Fin.castLE hgt i)).property
         obtain ⟨i, hi⟩ := hred g
         let S' : Finset L := S.erase (g i)
         have h_erase : (Finset.univ.erase i).Nonempty := Finset.card_pos.mp (by simp; omega)
@@ -913,8 +917,20 @@ theorem sameUniversalTheory_iff_sameExistentialTheory (L : Language.{u, v})
     change (M ⊨ BoundedFormula.pushNeg σ ↔ ¬ M ⊨ σ) at hM
     change (N ⊨ BoundedFormula.pushNeg σ ↔ ¬ N ⊨ σ) at hN
     tauto
-  exact ⟨fun hU σ hσ ↦ hneg σ (hU _ hσ.isUniversal_pushNeg),
-    fun hE σ hσ ↦ hneg σ (hE _ hσ.isExistential_pushNeg)⟩
+  have hEx : ∀ {k : ℕ} {φ : L.BoundedFormula Empty k},
+      φ.IsExistential → (BoundedFormula.pushNeg φ).IsUniversal := by
+    intro k φ hφ
+    induction hφ with
+    | of_isQF hq => rw [hq.pushNeg]; exact hq.not.isUniversal
+    | ex _ ih => rw [BoundedFormula.pushNeg_ex]; exact ih.all
+  have hAll : ∀ {k : ℕ} {φ : L.BoundedFormula Empty k},
+      φ.IsUniversal → (BoundedFormula.pushNeg φ).IsExistential := by
+    intro k φ hφ
+    induction hφ with
+    | of_isQF hq => rw [hq.pushNeg]; exact hq.not.isExistential
+    | all _ ih => rw [BoundedFormula.pushNeg_all]; exact ih.ex
+  exact ⟨fun hU σ hσ ↦ hneg σ (hU _ (hEx hσ)),
+    fun hE σ hσ ↦ hneg σ (hE _ (hAll hσ))⟩
 
 /-- Reflexivity of `SameUniversalTheory`. -/
 theorem SameUniversalTheory.refl (L : Language.{u, v}) (M : Type w₁) [L.Structure M] :

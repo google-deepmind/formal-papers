@@ -873,7 +873,7 @@ theorem UniversalSoficGroup.IsFreeTraceHom.isSofic {G : Type*} [Group G] {ι : T
       rw [hd1] at htend0
       filter_upwards [htend0.eventually (lt_mem_nhds zero_lt_one)] with i hi
       rcases Nat.eq_zero_or_pos (n i) with h0 | hpos
-      · have : IsEmpty (Fin (n i)) := ⟨fun x ↦ Nat.not_lt_zero x.1 (h0 ▸ x.2)⟩
+      · have : IsEmpty (Fin (n i)) := ⟨fun x ↦ Nat.not_lt_zero x.val (h0 ▸ x.isLt)⟩
         rw [Equiv.Perm.normHammingDist_of_isEmpty] at hi
         exact absurd hi (lt_irrefl 0)
       · exact hpos
@@ -887,7 +887,7 @@ theorem UniversalSoficGroup.IsFreeTraceHom.isSofic {G : Type*} [Group G] {ι : T
       · rw [hg, map_one, UniversalSoficGroup.mk_one]
       · exact hrep g
     have hmul_ev : ∀ p : F × F, ∀ᶠ i in (ω : Filter ι),
-        1 - ((a p.1.1 i * a p.2.1 i)⁻¹ * a (p.1.1 * p.2.1) i).permTrace < ε := by
+        1 - ((a p.1.val i * a p.2.val i)⁻¹ * a (p.1.val * p.2.val) i).permTrace < ε := by
       rintro ⟨⟨g, _⟩, ⟨h, _⟩⟩
       have hd0 : UniversalSoficGroup.seqDist ω (a g * a h) (a (g * h)) = 0 :=
         UniversalSoficGroup.mk_eq_iff.mp <| by
@@ -897,7 +897,7 @@ theorem UniversalSoficGroup.IsFreeTraceHom.isSofic {G : Type*} [Group G] {ι : T
         rw [← hd0]; exact UniversalSoficGroup.tendsto_seqDist ω (a g * a h) (a (g * h))
       filter_upwards [htend.eventually (gt_mem_nhds hε)] with i hi
       rwa [Equiv.Perm.one_sub_permTrace_inv_mul_eq_normHammingDist]
-    have hfree_ev : ∀ g : F.erase 1, ∀ᶠ i in (ω : Filter ι), (a g.1 i).permTrace < ε := by
+    have hfree_ev : ∀ g : F.erase 1, ∀ᶠ i in (ω : Filter ι), (a g.val i).permTrace < ε := by
       intro ⟨g, hg⟩
       have htr0 : (UniversalSoficGroup.mk (a g) : UniversalSoficGroup ω n).tr = 0 := by
         rw [hmk_a]; exact hφ.tr_eq_zero_of_ne_one (Finset.ne_of_mem_erase hg)

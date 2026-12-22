@@ -36,6 +36,11 @@ clique Ramsey numbers on top of `SimpleGraph.cliqueRamsey` and
 - `SimpleGraph.eventually_le_cliqueRamsey_four`,
   `SimpleGraph.exists_const_eventually_le_cliqueRamsey_four`: off-diagonal alteration lower bound
   `R(4, k) = Ω((k / ln k) ^ 2)`.
+
+## References
+
+* Yuval Wigderson, *An improved lower bound on multicolor Ramsey numbers*, arXiv:2009.12020
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,13 +97,13 @@ private lemma card_const_bool_fun {α : Type*} [Fintype α] [DecidableEq α]
       2 ^ (Fintype.card α - A.card) := by
   rw [← Fintype.card_subtype]
   let eEquiv : { f : α → Bool // ∀ e ∈ A, f e = b } ≃ ({ e : α // e ∉ A } → Bool) :=
-    { toFun := fun f e ↦ f.1 e.1
+    { toFun := fun f e ↦ f.val e.val
       invFun := fun g ↦
         ⟨fun e ↦ if h : e ∈ A then b else g ⟨e, h⟩, fun e he ↦ dite_eq_left he⟩
       left_inv := fun f ↦ by
         ext e
         by_cases h : e ∈ A
-        · simp only [f.2 e h, dite_eq_left h]
+        · simp only [f.property e h, dite_eq_left h]
         · simp only [dite_eq_right h]
       right_inv := fun g ↦ by
         ext ⟨e, he⟩
@@ -124,7 +129,7 @@ private lemma card_mono_clique_le {n k : ℕ}
         (2 : ℝ) ^ (1 - (k.choose 2 : ℝ)) := by
   let E : Finset (Finset (Fin n)) := (Finset.univ : Finset (Fin n)).powersetCard 2
   have hS_card : S.card = k := (Finset.mem_powersetCard.mp hS).2
-  let A : Finset E := E.attach.filter (fun e ↦ e.1 ⊆ S)
+  let A : Finset E := E.attach.filter (fun e ↦ e.val ⊆ S)
   have hA_card : A.card = k.choose 2 := by
     have hmap : A.map ⟨Subtype.val, Subtype.val_injective⟩ = S.powersetCard 2 := by
       ext T
@@ -146,8 +151,8 @@ private lemma card_mono_clique_le {n k : ℕ}
     rcases hf with hcl | hind
     · left
       intro e he
-      have heS : e.1 ⊆ S := (Finset.mem_filter.mp he).2
-      obtain ⟨u, v, huv, he_eq⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp e.2).2
+      have heS : e.val ⊆ S := (Finset.mem_filter.mp he).2
+      obtain ⟨u, v, huv, he_eq⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp e.property).2
       have hu : u ∈ S := heS (he_eq ▸ Finset.mem_insert_self u {v})
       have hv : v ∈ S := heS (he_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self v))
       obtain ⟨huvE, hfuv⟩ := (hG f u v).mp (hcl u hu v hv huv)
@@ -155,14 +160,14 @@ private lemma card_mono_clique_le {n k : ℕ}
       rw [he_sub]; exact hfuv
     · right
       intro e he
-      have heS : e.1 ⊆ S := (Finset.mem_filter.mp he).2
-      obtain ⟨u, v, huv, he_eq⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp e.2).2
+      have heS : e.val ⊆ S := (Finset.mem_filter.mp he).2
+      obtain ⟨u, v, huv, he_eq⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp e.property).2
       have hu : u ∈ S := heS (he_eq ▸ Finset.mem_insert_self u {v})
       have hv : v ∈ S := heS (he_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self v))
       have hnadj : ¬ (G f).Adj u v := hind u hu v hv huv
       by_contra hne
       have htrue : f e = true := Bool.eq_true_of_not_eq_false hne
-      have huvE : ({u, v} : Finset (Fin n)) ∈ E := he_eq ▸ e.2
+      have huvE : ({u, v} : Finset (Fin n)) ∈ E := he_eq ▸ e.property
       have he_sub : e = ⟨{u, v}, huvE⟩ := Subtype.ext he_eq
       rw [he_sub] at htrue
       exact hnadj ((hG f u v).mpr ⟨huvE, htrue⟩)
@@ -253,7 +258,7 @@ theorem sub_choose_mul_two_rpow_lt_cliqueRamsey {k : ℕ} (hk : 2 ≤ k) (n : �
   obtain ⟨f, hf_le⟩ := h_exists_f
   have hne : ∀ S ∈ mono f, S.Nonempty := fun S hS ↦
     Finset.card_pos.mp (by rw [(Finset.mem_powersetCard.mp (Finset.mem_filter.mp hS).1).2]; omega)
-  let D : Finset (Fin n) := (mono f).attach.image (fun S ↦ (hne S.1 S.2).choose)
+  let D : Finset (Fin n) := (mono f).attach.image (fun S ↦ (hne S.val S.property).choose)
   have hD_card : D.card ≤ (mono f).card := Finset.card_image_le.trans_eq Finset.card_attach
   let V' : Finset (Fin n) := Finset.univ \ D
   have hV'_card : (V'.card : ℝ) = (n : ℝ) - (D.card : ℝ) := by
@@ -278,7 +283,7 @@ theorem sub_choose_mul_two_rpow_lt_cliqueRamsey {k : ℕ} (hk : 2 ≤ k) (n : �
       Finset.mem_image.mpr ⟨⟨S, hS_mono⟩, Finset.mem_attach _ _, rfl⟩
     obtain ⟨a, _, ha_eq⟩ := Finset.mem_map.mp hch_S
     have ha_val : a.val = (hne S hS_mono).choose := ha_eq
-    have hmemV' : (hne S hS_mono).choose ∈ V' := ha_val ▸ a.2
+    have hmemV' : (hne S hS_mono).choose ∈ V' := ha_val ▸ a.property
     exact (Finset.mem_sdiff.mp hmemV').2 hch_D
   have hH_compl_free : Hᶜ.CliqueFree k := by
     intro T hT
@@ -296,7 +301,7 @@ theorem sub_choose_mul_two_rpow_lt_cliqueRamsey {k : ℕ} (hk : 2 ≤ k) (n : �
       Finset.mem_image.mpr ⟨⟨S, hS_mono⟩, Finset.mem_attach _ _, rfl⟩
     obtain ⟨a, _, ha_eq⟩ := Finset.mem_map.mp hch_S
     have ha_val : a.val = (hne S hS_mono).choose := ha_eq
-    have hmemV' : (hne S hS_mono).choose ∈ V' := ha_val ▸ a.2
+    have hmemV' : (hne S hS_mono).choose ∈ V' := ha_val ▸ a.property
     exact (Finset.mem_sdiff.mp hmemV').2 hch_D
   have hV'_lt : V'.card < cliqueRamsey k k := by
     simpa only [Fintype.card_coe] using lt_cliqueRamsey_of_cliqueFree H hH_free hH_compl_free
@@ -355,7 +360,7 @@ theorem exists_tendsto_zero_cliqueRamsey_ge :
         have h1 : (k : ℝ) ^ k / (k ! : ℝ) ≤ Real.exp (k : ℝ) :=
           Real.pow_div_factorial_le_exp (k : ℝ) (Nat.cast_nonneg k) k
         have h2 : Real.exp (k : ℝ) = (Real.exp 1) ^ k := by
-          rw [← Real.exp_nat_mul, mul_one]
+          rw [← Real.exp_natCast_mul, mul_one]
         rw [h2, div_le_iff₀ (by positivity)] at h1
         rw [div_pow, div_le_iff₀ (by positivity)]
         linarith
@@ -423,34 +428,34 @@ private lemma sum_prod_bool {α : Type*} [Fintype α] [DecidableEq α] (g : α �
 
 private lemma card_orderedPairs_subset {n : ℕ} (S : Finset (Fin n)) :
     (Finset.univ.filter fun e : { uv : Fin n × Fin n // uv.1 < uv.2 } ↦
-      e.1.1 ∈ S ∧ e.1.2 ∈ S).card = S.card.choose 2 := by
+      e.val.1 ∈ S ∧ e.val.2 ∈ S).card = S.card.choose 2 := by
   rw [← Finset.card_powersetCard 2 S]
-  apply Finset.card_bij (fun e _ ↦ {e.1.1, e.1.2})
+  apply Finset.card_bij (fun e _ ↦ {e.val.1, e.val.2})
   · intro e he
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he
     rw [Finset.mem_powersetCard]
-    refine ⟨fun v hv ↦ ?_, Finset.card_pair e.2.ne⟩
+    refine ⟨fun v hv ↦ ?_, Finset.card_pair e.property.ne⟩
     simp only [Finset.mem_insert, Finset.mem_singleton] at hv
     rcases hv with rfl | rfl
     exacts [he.1, he.2]
   · intro e₁ _ e₂ _ heq
     apply Subtype.ext
     apply Prod.ext
-    · have h1 : e₁.1.1 ∈ ({e₂.1.1, e₂.1.2} : Finset (Fin n)) := by rw [← heq]; simp
-      have h2 : e₁.1.2 ∈ ({e₂.1.1, e₂.1.2} : Finset (Fin n)) := by rw [← heq]; simp
+    · have h1 : e₁.val.1 ∈ ({e₂.val.1, e₂.val.2} : Finset (Fin n)) := by rw [← heq]; simp
+      have h2 : e₁.val.2 ∈ ({e₂.val.1, e₂.val.2} : Finset (Fin n)) := by rw [← heq]; simp
       simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2
       rcases h1 with h1 | h1
       · exact h1
       · rcases h2 with h2 | h2
-        · exact absurd (e₁.2.trans_le (h2 ▸ e₂.2.le)) (not_lt_of_ge h1.ge)
-        · exact absurd (h1.trans h2.symm) e₁.2.ne
-    · have h1 : e₁.1.1 ∈ ({e₂.1.1, e₂.1.2} : Finset (Fin n)) := by rw [← heq]; simp
-      have h2 : e₁.1.2 ∈ ({e₂.1.1, e₂.1.2} : Finset (Fin n)) := by rw [← heq]; simp
+        · exact absurd (e₁.property.trans_le (h2 ▸ e₂.property.le)) (not_lt_of_ge h1.ge)
+        · exact absurd (h1.trans h2.symm) e₁.property.ne
+    · have h1 : e₁.val.1 ∈ ({e₂.val.1, e₂.val.2} : Finset (Fin n)) := by rw [← heq]; simp
+      have h2 : e₁.val.2 ∈ ({e₂.val.1, e₂.val.2} : Finset (Fin n)) := by rw [← heq]; simp
       simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2
       rcases h2 with h2 | h2
       · rcases h1 with h1 | h1
-        · exact absurd (h1.trans h2.symm) e₁.2.ne
-        · exact absurd (e₁.2.trans_le (h2 ▸ e₂.2.le)) (not_lt_of_ge h1.ge)
+        · exact absurd (h1.trans h2.symm) e₁.property.ne
+        · exact absurd (e₁.property.trans_le (h2 ▸ e₂.property.le)) (not_lt_of_ge h1.ge)
       · exact h2
   · intro t ht
     rw [Finset.mem_powersetCard, Finset.card_eq_two] at ht
@@ -496,15 +501,15 @@ private lemma half_lt_cliqueRamsey_four_of_good_coloring {n k : ℕ} (hn : 0 < n
     (f₀ : { uv : Fin n × Fin n // uv.1 < uv.2 } → Bool)
     (hIk_zero : ((Finset.univ.powersetCard k).filter fun S : Finset (Fin n) ↦
       ∀ e ∈ Finset.univ.filter (fun e : { uv : Fin n × Fin n // uv.1 < uv.2 } ↦
-        e.1.1 ∈ S ∧ e.1.2 ∈ S), f₀ e = false).card = 0)
+        e.val.1 ∈ S ∧ e.val.2 ∈ S), f₀ e = false).card = 0)
     (hC4_lt : (((Finset.univ.powersetCard 4).filter fun S : Finset (Fin n) ↦
       ∀ e ∈ Finset.univ.filter (fun e : { uv : Fin n × Fin n // uv.1 < uv.2 } ↦
-        e.1.1 ∈ S ∧ e.1.2 ∈ S), f₀ e = true).card : ℝ) < (n : ℝ) / 2) :
+        e.val.1 ∈ S ∧ e.val.2 ∈ S), f₀ e = true).card : ℝ) < (n : ℝ) / 2) :
     (n : ℝ) / 2 < (cliqueRamsey 4 k : ℝ) := by
   classical
   let T : Type := { uv : Fin n × Fin n // uv.1 < uv.2 }
   let E : Finset (Fin n) → Finset T :=
-    fun S ↦ Finset.univ.filter (fun e : T ↦ e.1.1 ∈ S ∧ e.1.2 ∈ S)
+    fun S ↦ Finset.univ.filter (fun e : T ↦ e.val.1 ∈ S ∧ e.val.2 ∈ S)
   let C4 : Finset (Finset (Fin n)) :=
     (Finset.univ.powersetCard 4).filter (fun S ↦ ∀ e ∈ E S, f₀ e = true)
   let Ik : Finset (Finset (Fin n)) :=
@@ -520,9 +525,9 @@ private lemma half_lt_cliqueRamsey_four_of_good_coloring {n k : ℕ} (hn : 0 < n
     simp only [C4, Finset.mem_filter, Finset.mem_powersetCard]
     refine ⟨⟨Finset.subset_univ S, hS.2⟩, fun e he ↦ ?_⟩
     simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at he
-    rcases hS.1 he.1 he.2 e.2.ne with ⟨_, htrue⟩ | ⟨hvu, _⟩
+    rcases hS.1 he.1 he.2 e.property.ne with ⟨_, htrue⟩ | ⟨hvu, _⟩
     · exact htrue
-    · exact absurd (e.2.trans hvu) (lt_irrefl _)
+    · exact absurd (e.property.trans hvu) (lt_irrefl _)
   have hG₀_compl_free : G₀ᶜ.CliqueFree k := by
     intro S hS
     rw [isNClique_iff] at hS
@@ -530,11 +535,11 @@ private lemma half_lt_cliqueRamsey_four_of_good_coloring {n k : ℕ} (hn : 0 < n
       simp only [Ik, Finset.mem_filter, Finset.mem_powersetCard]
       refine ⟨⟨Finset.subset_univ S, hS.2⟩, fun e he ↦ ?_⟩
       simp only [E, Finset.mem_filter, Finset.mem_univ, true_and] at he
-      have hadj : G₀ᶜ.Adj e.1.1 e.1.2 := hS.1 he.1 he.2 e.2.ne
+      have hadj : G₀ᶜ.Adj e.val.1 e.val.2 := hS.1 he.1 he.2 e.property.ne
       rw [compl_adj] at hadj
       cases hf : f₀ e
       · rfl
-      · exact (hadj.2 (Or.inl ⟨e.2, hf⟩)).elim
+      · exact (hadj.2 (Or.inl ⟨e.property, hf⟩)).elim
     have hpos : 0 < Ik.card := Finset.card_pos.mpr ⟨S, hmem⟩
     have hIk0 : Ik.card = 0 := hIk_zero
     omega
@@ -602,7 +607,7 @@ private lemma half_lt_cliqueRamsey_four_of_expectation {n k : ℕ} {p : ℝ} (hn
   have hn_pos_real : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   let T : Type := { uv : Fin n × Fin n // uv.1 < uv.2 }
   let E : Finset (Fin n) → Finset T :=
-    fun S ↦ Finset.univ.filter (fun e : T ↦ e.1.1 ∈ S ∧ e.1.2 ∈ S)
+    fun S ↦ Finset.univ.filter (fun e : T ↦ e.val.1 ∈ S ∧ e.val.2 ∈ S)
   let w : (T → Bool) → ℝ := fun f ↦ ∏ e : T, if f e then p else 1 - p
   have hw_nonneg : ∀ f : T → Bool, 0 ≤ w f := fun f ↦
     Finset.prod_nonneg fun e _ ↦ by split_ifs <;> linarith
@@ -709,13 +714,13 @@ private lemma choose_mul_one_sub_pow_le_half_pow {n k : ℕ} {p : ℝ} (hk4 : 4 
       _ ≤ ((n : ℝ) / (k : ℝ)) ^ k * Real.exp k :=
           mul_le_mul_of_nonneg_left hpow_fac (by positivity)
       _ = ((n : ℝ) / (k : ℝ) * Real.exp 1) ^ k := by
-          rw [mul_pow, ← Real.exp_nat_mul, mul_one]
+          rw [mul_pow, ← Real.exp_natCast_mul, mul_one]
   have h1mp : 1 - p ≤ Real.exp (-p) := by linarith [Real.add_one_le_exp (-p)]
   have h1mp_pow : (1 - p) ^ (k.choose 2) ≤ Real.exp (-p * (k.choose 2 : ℝ)) := by
     calc (1 - p) ^ (k.choose 2)
         ≤ (Real.exp (-p)) ^ (k.choose 2) :=
           pow_le_pow_left₀ (sub_nonneg.mpr hp_le_one) h1mp (k.choose 2)
-      _ = Real.exp (-p * (k.choose 2 : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-p * (k.choose 2 : ℝ)) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hc2 : (k.choose 2 : ℝ) = (k : ℝ) * ((k : ℝ) - 1) / 2 := by
     have hdesc := Nat.descFactorial_eq_factorial_mul_choose k 2
     have hfac2 : Nat.factorial 2 = 2 := by decide
@@ -729,7 +734,7 @@ private lemma choose_mul_one_sub_pow_le_half_pow {n k : ℕ} {p : ℝ} (hk4 : 4 
   have hprod_eq_Zk : ((n : ℝ) / (k : ℝ) * Real.exp 1) ^ k *
       Real.exp (-p * (k.choose 2 : ℝ)) = Z ^ k := by
     dsimp [Z]
-    rw [mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul, hc2]
+    rw [mul_pow, mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, hc2]
     have hring : (k : ℝ) * 1 + -p * ((k : ℝ) * ((k : ℝ) - 1) / 2) =
         (k : ℝ) * (1 - p * ((k : ℝ) - 1) / 2) := by ring
     rw [mul_assoc, ← Real.exp_add, hring]

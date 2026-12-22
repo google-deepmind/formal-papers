@@ -505,7 +505,7 @@ private lemma memLp_smul_measure_iff {α : Type*} {_ : MeasurableSpace α} {μ :
     {a : ℝ} (ha : 0 < a) {f : α → ℂ} :
     MemLp f 2 (ENNReal.ofReal a • μ) ↔ MemLp f 2 μ := by
   refine ⟨fun hf ↦ ?_, fun hf ↦ hf.smul_measure ENNReal.ofReal_ne_top⟩
-  rw [MemLp] at hf ⊢
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)] at hf ⊢
   rw [eLpNorm_smul_measure_two ha f] at hf
   have hrt0 : ENNReal.ofReal (√a) ≠ 0 := (ENNReal.ofReal_pos.mpr (Real.sqrt_pos.mpr ha)).ne'
   by_contra htop
@@ -715,7 +715,7 @@ private lemma orthonormal_and_dense_of_spectralPair_zLattice {d : ℕ}
         ⊤ := by
   have : IsProbabilityMeasure (volume.restrict Ω) := hspec.isProbabilityMeasure
   have hfun : (fun n : Fin d → ℤ ↦ expBasisLp Ω hΩ (zLatticeVec n)) =
-      (fun l : Set.range (zLatticeVec (d := d)) ↦ expCharLp (volume.restrict Ω) l.1) ∘
+      (fun l : Set.range (zLatticeVec (d := d)) ↦ expCharLp (volume.restrict Ω) l.val) ∘
         negZLatticeEquiv d := by
     ext n; simp [expBasisLp_eq_expCharLp, negZLatticeEquiv_apply]
   rw [hfun]

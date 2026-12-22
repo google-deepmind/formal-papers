@@ -18,6 +18,11 @@ walk reachability.
 - `SimpleGraph.ColoredAut`, `SimpleGraph.instGroupColoredAut`.
 - `SimpleGraph.ColoredGraph.IsAnchoredAt`,
   `SimpleGraph.ColoredGraph.IsAnchoredAt.exists_walk_avoiding_core`.
+
+## References
+
+* Christopher Hojny, Cédric Roy, *A Framework for Handling and Exploiting Symmetry in Benders
+  Decomposition*, arXiv:2511.22251 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

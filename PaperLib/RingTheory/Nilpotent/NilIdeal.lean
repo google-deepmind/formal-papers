@@ -32,6 +32,12 @@ on `ZMod 27`.
 * `Ideal.span_three_zmod_27_sq_ne_bot`, `Ideal.span_three_zmod_27_cube_eq_bot`,
   `Ideal.isNil_span_three_zmod_27`, `Ideal.zmod_27_nil_units_witness`:
   concrete `[Nontrivial]` nil-ideal and unit-count witnesses on `ZMod 27`.
+
+## References
+
+* Fernanda D. de Melo Hernández, Cesar A. Hernández Melo, Horacio Tapia-Recillas, *About
+  quadratic residues in a class of rings*, arXiv:2207.04002 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -109,15 +115,15 @@ noncomputable def IsNil.unitsEquivProd (hN : N.IsNil) : Rˣ ≃ (R ⧸ N)ˣ × N
     have hu : IsUnit ((p.1 : R ⧸ N).out + (p.2 : R)) := by
       have hp : Ideal.Quotient.mk N (p.1 : R ⧸ N).out = (p.1 : R ⧸ N) := Quotient.out_eq' _
       rw [← hN.isUnit_quotient_mk_iff, map_add, hp,
-        Ideal.Quotient.eq_zero_iff_mem.mpr p.2.2, add_zero]
+        Ideal.Quotient.eq_zero_iff_mem.mpr p.2.property, add_zero]
       exact p.1.isUnit
     hu.unit
   left_inv u := Units.ext (add_sub_cancel _ _)
   right_inv p := by
     have hp : Ideal.Quotient.mk N (p.1 : R ⧸ N).out = (p.1 : R ⧸ N) := Quotient.out_eq' _
     ext
-    · simp [hp, Ideal.Quotient.eq_zero_iff_mem.mpr p.2.2]
-    · simp [hp, Ideal.Quotient.eq_zero_iff_mem.mpr p.2.2]
+    · simp [hp, Ideal.Quotient.eq_zero_iff_mem.mpr p.2.property]
+    · simp [hp, Ideal.Quotient.eq_zero_iff_mem.mpr p.2.property]
 
 /-- Evaluation of `Ideal.IsNil.unitsEquivProd` on a unit `u : Rˣ`. -/
 @[simp]
@@ -269,7 +275,7 @@ theorem zmod_27_nil_units_witness :
   have hU_card : Nat.card (ZMod 27)ˣ = 18 := by
     let e : (ZMod 27)ˣ ≃ {x : ZMod 27 // IsUnit x} :=
       { toFun := fun u ↦ ⟨u, u.isUnit⟩
-        invFun := fun x ↦ x.2.unit
+        invFun := fun x ↦ x.property.unit
         left_inv := fun u ↦ Units.ext rfl
         right_inv := fun x ↦ Subtype.ext rfl }
     rw [Nat.card_congr e,

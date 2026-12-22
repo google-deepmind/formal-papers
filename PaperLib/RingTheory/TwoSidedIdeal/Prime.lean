@@ -80,7 +80,7 @@ class IsCompletelyPrime (P : TwoSidedIdeal R) : Prop where
 @[grind =]
 theorem isCompletelyPrime_iff {P : TwoSidedIdeal R} :
     P.IsCompletelyPrime ↔ P ≠ ⊤ ∧ ∀ ⦃a b : R⦄, a * b ∈ P → a ∈ P ∨ b ∈ P :=
-  ⟨fun h ↦ ⟨h.1, @h.2⟩, fun h ↦ ⟨h.1, @h.2⟩⟩
+  ⟨fun h ↦ ⟨h.ne_top', @h.mem_or_mem'⟩, fun h ↦ ⟨h.1, @h.2⟩⟩
 
 /-- Every completely prime two-sided ideal is proper (`P ≠ ⊤`). -/
 theorem IsCompletelyPrime.ne_top {P : TwoSidedIdeal R} (hP : P.IsCompletelyPrime) : P ≠ ⊤ :=
@@ -114,7 +114,7 @@ class IsPrime (P : TwoSidedIdeal R) : Prop where
 @[grind =]
 theorem isPrime_iff {P : TwoSidedIdeal R} :
     P.IsPrime ↔ P ≠ ⊤ ∧ ∀ ⦃I J : TwoSidedIdeal R⦄, I * J ≤ P → I ≤ P ∨ J ≤ P :=
-  ⟨fun h ↦ ⟨h.1, @h.2⟩, fun h ↦ ⟨h.1, @h.2⟩⟩
+  ⟨fun h ↦ ⟨h.ne_top', @h.le_or_le'⟩, fun h ↦ ⟨h.1, @h.2⟩⟩
 
 /-- Every prime two-sided ideal is proper (`P ≠ ⊤`). -/
 theorem IsPrime.ne_top {P : TwoSidedIdeal R} (hP : P.IsPrime) : P ≠ ⊤ :=
@@ -159,7 +159,7 @@ instance (priority := 100) IsCompletelyPrime.instIsPrime {P : TwoSidedIdeal R}
 if and only if `R ⧸ P` is nontrivial and has no nonzero zero divisors. -/
 theorem isCompletelyPrime_iff_nontrivial_and_noZeroDivisors_quotient {P : TwoSidedIdeal R} :
     P.IsCompletelyPrime ↔ Nontrivial (R ⧸ P) ∧ NoZeroDivisors (R ⧸ P) := by
-  rw [isCompletelyPrime_iff, nontrivial_quotient_iff]
+  rw [isCompletelyPrime_iff, Quotient.nontrivial_iff]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ ⟨fun {x y} hxy ↦ ?_⟩, fun _ a b hab ↦ ?_⟩
   · obtain ⟨a, rfl⟩ := Quotient.mk_surjective P x
     obtain ⟨b, rfl⟩ := Quotient.mk_surjective P y
@@ -179,7 +179,7 @@ class IsSemiprime (I : TwoSidedIdeal R) : Prop where
 @[grind =]
 theorem isSemiprime_iff {I : TwoSidedIdeal R} :
     I.IsSemiprime ↔ ∀ ⦃J : TwoSidedIdeal R⦄, J * J ≤ I → J ≤ I :=
-  ⟨fun h ↦ @h.1, fun h ↦ ⟨@h⟩⟩
+  ⟨fun h ↦ @h.le_of_mul_self_le', fun h ↦ ⟨@h⟩⟩
 
 /-- If `I` is semiprime and `J * J ≤ I`, then `J ≤ I`. -/
 theorem IsSemiprime.le_of_mul_self_le {I J : TwoSidedIdeal R} (hI : I.IsSemiprime)
@@ -238,13 +238,13 @@ variable {R}
 /-- Equivalence between `IsPrimeRing R` and primality of `(⊥ : TwoSidedIdeal R)`. -/
 @[grind =]
 theorem isPrimeRing_iff_isPrime_bot : IsPrimeRing R ↔ (⊥ : TwoSidedIdeal R).IsPrime :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isPrime_bot, fun h ↦ ⟨h⟩⟩
 
 /-- Equivalence between `IsSemiprimeRing R` and semiprimality of `(⊥ : TwoSidedIdeal R)`. -/
 @[grind =]
 theorem isSemiprimeRing_iff_isSemiprime_bot :
     IsSemiprimeRing R ↔ (⊥ : TwoSidedIdeal R).IsSemiprime :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isSemiprime_bot, fun h ↦ ⟨h⟩⟩
 
 namespace IsPrimeRing
 
@@ -632,16 +632,17 @@ section CenterAndCommRing
 center `Subalgebra.center k A` is a prime ideal of `Subalgebra.center k A`. -/
 theorem comap_center_isPrime {k A : Type*} [CommRing k] [Ring A] [Algebra k A]
     (P : TwoSidedIdeal A) [hP : P.IsPrime] :
-    (P.asIdeal.comap (Subalgebra.center k A).val).IsPrime := by
+    (P.asIdeal.comap ((Subalgebra.center k A).val : Subalgebra.center k A →+* A)).IsPrime := by
   rw [Ideal.isPrime_iff]
   refine ⟨fun htop ↦ hP.ne_top ?_, fun {z₁ z₂} hz ↦ ?_⟩
   · rw [← P.one_mem_iff]
     have h1 : (1 : Subalgebra.center k A) ∈ P.asIdeal.comap (Subalgebra.center k A).val :=
       htop ▸ Submodule.mem_top
     simpa [Ideal.mem_comap] using h1
-  · simp only [Ideal.mem_comap, Subalgebra.coe_val, MulMemClass.coe_mul, mem_asIdeal] at hz ⊢
+  · simp only [Ideal.mem_comap, RingHom.coe_coe, Subalgebra.coe_val, MulMemClass.coe_mul,
+      mem_asIdeal] at hz ⊢
     refine hP.mem_or_mem_of_forall_mul_mul_mem fun a ↦ ?_
-    have hcomm : a * (z₂ : A) = (z₂ : A) * a := Subalgebra.mem_center_iff.mp z₂.2 a
+    have hcomm : a * (z₂ : A) = (z₂ : A) * a := Subalgebra.mem_center_iff.mp z₂.property a
     rw [_root_.mul_assoc, hcomm, ← _root_.mul_assoc]
     exact P.mul_mem_right (z₁ * z₂) a hz
 

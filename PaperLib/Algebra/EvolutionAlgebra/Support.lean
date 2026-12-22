@@ -2,8 +2,6 @@ module
 
 public import PaperLib.Algebra.EvolutionAlgebra.Basic
 
-import PaperLib.Algebra.EvolutionAlgebra.Automorphism
-
 /-!
 # Basis Support, Orthogonality, and Coordinate Ideals of Evolution Algebras
 
@@ -42,6 +40,11 @@ three-dimensional counterexamples when perfection is dropped.
   `linearIndependent_nonEvolutionGen`, `nonEvolutionSubalgBasis`,
   `finrank_nonEvolutionSubalg`, `not_isNaturalBasis_nonEvolutionSubalg`,
   `not_isEvolutionAlgebra_nonEvolutionSubalg`
+
+## References
+
+* Manuel Ladra, Andrés Pérez-Rodríguez, *Regular evolution algebras are closed under
+  subalgebras*, arXiv:2503.07187 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +81,7 @@ nonzero. -/
 /-- The basis support of `x` is nonempty if and only if `x ≠ 0`. -/
 theorem support_nonempty_iff {b : Module.Basis ι R A} {x : A} :
     (support b x).Nonempty ↔ x ≠ 0 := by
-  rw [Finset.nonempty_iff_ne_empty, ne_eq, support_eq_empty_iff]
+  rw [← Finset.ne_empty_iff_nonempty, ne_eq, support_eq_empty_iff]
 
 /-- Over a nontrivial semiring, the basis support of `b i` is the singleton `{i}`. -/
 @[simp, grind =] theorem support_basis [Nontrivial R] (b : Module.Basis ι R A)
@@ -88,7 +91,7 @@ theorem support_nonempty_iff {b : Module.Basis ι R A} {x : A} :
   simp only [mem_support_iff, b.repr_self, Finsupp.single_apply, ne_eq, Finset.mem_singleton]
   by_cases hji : i = j
   · subst hji; simp
-  · simp [hji, Ne.symm hji]
+  · simp [Ne.symm hji]
 
 /-- Scalar multiplication shrinks or preserves basis support. -/
 theorem support_smul_subset (b : Module.Basis ι R A) (r : R) (x : A) :
@@ -100,7 +103,7 @@ theorem support_smul_subset (b : Module.Basis ι R A) (r : R) (x : A) :
 @[simp, grind =] theorem support_smul [NoZeroDivisors R] (b : Module.Basis ι R A) {r : R}
     (hr : r ≠ 0) (x : A) : support b (r • x) = support b x := by
   ext i
-  simp only [mem_support_iff, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, ne_eq,
+  simp only [mem_support_iff, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ne_eq,
     mul_eq_zero, not_or]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨hr, h⟩⟩
 
@@ -139,7 +142,7 @@ theorem mem_span_image_iff_support_subset (b : Module.Basis ι R A) (S : Set ι)
           · exact (hi (Finsupp.single_eq_of_ne (Ne.symm hji))).elim)
       (by simp)
       (fun y z _ _ hy hz i hi ↦ by
-        rw [Finset.mem_coe, mem_support_iff, map_add, Finsupp.add_apply] at hi
+        rw [Finset.mem_coe, mem_support_iff, map_add, add_apply] at hi
         by_contra hni
         have hy0 : b.repr y i = 0 := by
           by_contra hne; exact hni (hy (Finset.mem_coe.mpr (mem_support_iff.mpr hne)))
@@ -247,6 +250,17 @@ section ElduqueLabraSupport
 variable {ι K A : Type*} [Finite ι] [Field K] [NonUnitalNonAssocRing A] [Module K A]
   [IsScalarTower K A A] [SMulCommClass K A A]
 
+private theorem linearIndependent_mul_self_of_isPerfect_aux (b : Module.Basis ι K A)
+    (hb : IsNaturalBasis b) (hperf : NonAssocAlgebra.IsPerfect K A) :
+    LinearIndependent K (fun i ↦ b i * b i) := by
+  have : FiniteDimensional K A := Module.Finite.of_basis b
+  have htop : NonAssocAlgebra.squareSubmodule K A = ⊤ :=
+    (NonAssocAlgebra.isPerfect_iff K A).mp hperf
+  have hsurj : Function.Surjective (evolutionOp b) :=
+    LinearMap.range_eq_top.mp ((range_evolutionOp_eq_squareSubmodule b hb).trans htop)
+  simpa [Function.comp_def, evolutionOp_basis] using b.linearIndependent.map' (evolutionOp b)
+    (LinearMap.ker_eq_bot.mpr (LinearMap.injective_iff_surjective.mpr hsurj))
+
 /-- **Elduque–Labra support-orthogonality criterion**: in a finite-dimensional perfect evolution
 `K`-algebra with natural basis `b`, two elements satisfy `x * y = 0` if and only if their basis
 supports are disjoint. -/
@@ -256,7 +270,7 @@ theorem mul_eq_zero_iff_disjoint_support (b : Module.Basis ι K A) (hb : IsNatur
   refine ⟨fun hxy ↦ ?_, hb.mul_eq_zero_of_disjoint_support⟩
   classical
   have := Fintype.ofFinite ι
-  have hli := linearIndependent_mul_self_of_isPerfect b hb hperf
+  have hli := linearIndependent_mul_self_of_isPerfect_aux b hb hperf
   have hsum : ∑ i : ι, (b.repr x i * b.repr y i) • (b i * b i) = 0 := by
     rw [← hxy, hb.mul_eq_sum_support]
     refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hni ↦ ?_).symm
@@ -318,21 +332,21 @@ theorem eq_span_submoduleSupport_of_isRightIdealSubmodule (b : Module.Basis ι K
   have hle : I ≤ Submodule.span K (b '' (S : Set ι)) := fun x hx ↦
     (mem_span_coe_finset_iff_support_subset b S x).mpr fun i hi ↦
       mem_submoduleSupport_iff.mpr ⟨x, hx, hi⟩
-  have hsq_mem : ∀ i : S, b i.1 * b i.1 ∈ I := fun i ↦ by
-    obtain ⟨x, hx, hxi⟩ := mem_submoduleSupport_iff.mp i.2
-    have hxi0 : b.repr x i.1 ≠ 0 := mem_support_iff.mp hxi
-    have hmul : b.repr x i.1 • (b i.1 * b i.1) ∈ I :=
-      hb.mul_basis_eq_smul_mul_self x i.1 ▸
-        (NonAssocAlgebra.isRightIdealSubmodule_iff K I).mp hI x hx (b i.1)
-    simpa [inv_smul_smul₀ hxi0] using I.smul_mem (b.repr x i.1)⁻¹ hmul
-  have hli_sq : LinearIndependent K (fun i : S ↦ (⟨b i.1 * b i.1, hsq_mem i⟩ : I)) :=
+  have hsq_mem : ∀ i : S, b i.val * b i.val ∈ I := fun i ↦ by
+    obtain ⟨x, hx, hxi⟩ := mem_submoduleSupport_iff.mp i.property
+    have hxi0 : b.repr x i.val ≠ 0 := mem_support_iff.mp hxi
+    have hmul : b.repr x i.val • (b i.val * b i.val) ∈ I :=
+      hb.mul_basis_eq_smul_mul_self x i.val ▸
+        (NonAssocAlgebra.isRightIdealSubmodule_iff K I).mp hI x hx (b i.val)
+    simpa [inv_smul_smul₀ hxi0] using I.smul_mem (b.repr x i.val)⁻¹ hmul
+  have hli_sq : LinearIndependent K (fun i : S ↦ (⟨b i.val * b i.val, hsq_mem i⟩ : I)) :=
     LinearIndependent.of_comp I.subtype
-      ((linearIndependent_mul_self_of_isPerfect b hb hperf).comp _ Subtype.val_injective)
+      ((linearIndependent_mul_self_of_isPerfect_aux b hb hperf).comp _ Subtype.val_injective)
   have hcard_le_I : Fintype.card S ≤ Module.finrank K I :=
     hli_sq.fintype_card_le_finrank
-  have hli_b : LinearIndependent K (fun i : S ↦ b i.1) :=
+  have hli_b : LinearIndependent K (fun i : S ↦ b i.val) :=
     b.linearIndependent.comp _ Subtype.val_injective
-  have hrange : Set.range (fun i : S ↦ b i.1) = b '' (S : Set ι) := by
+  have hrange : Set.range (fun i : S ↦ b i.val) = b '' (S : Set ι) := by
     ext y; simp
   have hfinrank_span : Module.finrank K (Submodule.span K (b '' (S : Set ι))) = Fintype.card S := by
     rw [← hrange]
@@ -415,11 +429,11 @@ theorem exists_mul_eq_zero_and_not_disjoint_support_nonBasicIdealMatrix :
     · rw [Fin.sum_univ_three]
       simp [b, ofMatrix_add_apply, ofMatrix_sub_apply, stdBasis_apply]
   · have h0x : (0 : Fin 3) ∈ support b (b 0 + b 1) := by
-      rw [mem_support_iff, map_add, Finsupp.add_apply, b.repr_self, b.repr_self,
+      rw [mem_support_iff, map_add, add_apply, b.repr_self, b.repr_self,
         Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide), add_zero]
       exact one_ne_zero
     have h0y : (0 : Fin 3) ∈ support b (b 0 - b 1) := by
-      rw [mem_support_iff, map_sub, Finsupp.sub_apply, b.repr_self, b.repr_self,
+      rw [mem_support_iff, map_sub, sub_apply, b.repr_self, b.repr_self,
         Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide), sub_zero]
       exact one_ne_zero
     exact Finset.disjoint_left.mp hdisj h0x h0y
@@ -480,7 +494,7 @@ theorem not_exists_set_nonBasicIdeal_eq_span :
     hS ▸ Submodule.subset_span (Set.mem_insert _ _)
   have h0S : (0 : Fin 3) ∈ S := by
     refine (mem_span_image_iff_support_subset b S (b 0 + b 1)).mp hmem ?_
-    rw [Finset.mem_coe, mem_support_iff, map_add, Finsupp.add_apply, b.repr_self, b.repr_self,
+    rw [Finset.mem_coe, mem_support_iff, map_add, add_apply, b.repr_self, b.repr_self,
       Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide), add_zero]
     exact one_ne_zero
   have hb0 : b 0 ∈ nonBasicIdeal := hS.symm ▸ Submodule.subset_span ⟨0, h0S, rfl⟩

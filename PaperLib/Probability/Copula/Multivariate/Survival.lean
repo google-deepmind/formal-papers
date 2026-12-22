@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Probability.Copula.Multivariate.Calculus
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+
 /-!
 # Multivariate Marginals, Survival Duality, and Multivariate FGM Copulas
 
@@ -44,6 +46,12 @@ multivariate Farlie–Gumbel–Morgenstern (FGM) parametric `d`-copula family `f
   `ProbabilityTheory.MultivariateCopula.not_isMultivariateCopula_fgm_one`: multivariate FGM
   `d`-copula (`d ≥ 2`), volume factorization, proper-marginal independence collapse, survival
   sign-flip formula, bivariate identification, and `d = 1` sharpness counterexample.
+
+## References
+
+* Enrique de Amo, David García-Fernández, José Juan Quesada-Molina, Manuel Úbeda-Flores,
+  *Modeling directional monotonicity with copulas*, arXiv:2501.03350 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -412,7 +420,7 @@ def survival {d : ℕ} (C : MultivariateCopula d) : MultivariateCopula d where
       obtain ⟨j, hjS, hji⟩ := hex
       have hzero : boxVertex a 1 S j = 0 := by simp [boxVertex_apply, hjS, ha_ne hji]
       rw [C.map_eq_zero_of_apply_eq_zero hzero, mul_zero]
-    rw [hsum, Finset.sum_pair (Finset.singleton_ne_empty i).symm]
+    rw [hsum, Finset.sum_pair (Finset.singleton_nonempty i).ne_empty.symm]
     have _ : NeZero d := ⟨Fin.pos i |>.ne'⟩
     have hv_sing : boxVertex a 1 {i} =
         Function.update (1 : Fin d → unitInterval) i (unitInterval.symm t) := by
@@ -462,7 +470,7 @@ theorem survival_survival {d : ℕ} (C : MultivariateCopula d) : C.survival.surv
   rw [h0, hu', hyperrectVol_def, Finset.sum_eq_single ∅]
   · simp
   · intro S _ hne
-    obtain ⟨i, hiS⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨i, hiS⟩ := Finset.ne_empty_iff_nonempty.mp hne
     have hz : boxVertex (0 : Fin d → unitInterval) u S i = 0 := by simp [boxVertex_apply, hiS]
     rw [C.map_eq_zero_of_apply_eq_zero hz, mul_zero]
   · intro hnot

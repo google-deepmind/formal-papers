@@ -181,25 +181,27 @@ lemma prodPrimeSpecEquiv_def :
 /-- Evaluation of `LatticeCon.prodPrimeSpecEquiv` on `Sum.inl`. -/
 @[simp, grind =]
 lemma prodPrimeSpecEquiv_apply_inl (α : PrimeSpec L) :
-    (prodPrimeSpecEquiv L M (Sum.inl α)).1 = prodCon α.1 ⊤ := by rw [prodPrimeSpecEquiv_def]; rfl
+    (prodPrimeSpecEquiv L M (Sum.inl α)).val = prodCon α.val ⊤ := by
+        rw [prodPrimeSpecEquiv_def]; rfl
 
 /-- Evaluation of `LatticeCon.prodPrimeSpecEquiv` on `Sum.inr`. -/
 @[simp, grind =]
 lemma prodPrimeSpecEquiv_apply_inr (β : PrimeSpec M) :
-    (prodPrimeSpecEquiv L M (Sum.inr β)).1 = prodCon ⊤ β.1 := by rw [prodPrimeSpecEquiv_def]; rfl
+    (prodPrimeSpecEquiv L M (Sum.inr β)).val = prodCon ⊤ β.val := by
+        rw [prodPrimeSpecEquiv_def]; rfl
 
 /-- Inverse evaluation of `LatticeCon.prodPrimeSpecEquiv` on left-factor prime congruences. -/
 @[simp, grind =]
 lemma prodPrimeSpecEquiv_symm_apply_inl (α : PrimeSpec L)
-    (h : (prodCon α.1 (⊤ : LatticeCon M)).IsPrime) :
-    (prodPrimeSpecEquiv L M).symm ⟨prodCon α.1 ⊤, h⟩ = Sum.inl α :=
+    (h : (prodCon α.val (⊤ : LatticeCon M)).IsPrime) :
+    (prodPrimeSpecEquiv L M).symm ⟨prodCon α.val ⊤, h⟩ = Sum.inl α :=
   (prodPrimeSpecEquiv L M).symm_apply_apply (Sum.inl α)
 
 /-- Inverse evaluation of `LatticeCon.prodPrimeSpecEquiv` on right-factor prime congruences. -/
 @[simp, grind =]
 lemma prodPrimeSpecEquiv_symm_apply_inr (β : PrimeSpec M)
-    (h : (prodCon (⊤ : LatticeCon L) β.1).IsPrime) :
-    (prodPrimeSpecEquiv L M).symm ⟨prodCon ⊤ β.1, h⟩ = Sum.inr β :=
+    (h : (prodCon (⊤ : LatticeCon L) β.val).IsPrime) :
+    (prodPrimeSpecEquiv L M).symm ⟨prodCon ⊤ β.val, h⟩ = Sum.inr β :=
   (prodPrimeSpecEquiv L M).symm_apply_apply (Sum.inr β)
 
 end ProdNonempty
@@ -227,25 +229,25 @@ lemma primeSpecEquiv_def : primeSpecEquiv L M = (conOrderIso L M).infPrimeSumEqu
 /-- Evaluation of `OrdinalSum.primeSpecEquiv` on `Sum.inl`. -/
 @[simp, grind =]
 lemma primeSpecEquiv_apply_inl (α : LatticeCon.PrimeSpec L) :
-    (primeSpecEquiv L M (Sum.inl α)).1 = conSum α.1 ⊤ := by rw [primeSpecEquiv_def]; rfl
+    (primeSpecEquiv L M (Sum.inl α)).val = conSum α.val ⊤ := by rw [primeSpecEquiv_def]; rfl
 
 /-- Evaluation of `OrdinalSum.primeSpecEquiv` on `Sum.inr`. -/
 @[simp, grind =]
 lemma primeSpecEquiv_apply_inr (β : LatticeCon.PrimeSpec M) :
-    (primeSpecEquiv L M (Sum.inr β)).1 = conSum ⊤ β.1 := by rw [primeSpecEquiv_def]; rfl
+    (primeSpecEquiv L M (Sum.inr β)).val = conSum ⊤ β.val := by rw [primeSpecEquiv_def]; rfl
 
 /-- Inverse evaluation of `OrdinalSum.primeSpecEquiv` on lower-summand prime congruences. -/
 @[simp, grind =]
 lemma primeSpecEquiv_symm_apply_inl (α : LatticeCon.PrimeSpec L)
-    (h : (conSum α.1 (⊤ : LatticeCon M)).IsPrime) :
-    (primeSpecEquiv L M).symm ⟨conSum α.1 ⊤, h⟩ = Sum.inl α :=
+    (h : (conSum α.val (⊤ : LatticeCon M)).IsPrime) :
+    (primeSpecEquiv L M).symm ⟨conSum α.val ⊤, h⟩ = Sum.inl α :=
   (primeSpecEquiv L M).symm_apply_apply (Sum.inl α)
 
 /-- Inverse evaluation of `OrdinalSum.primeSpecEquiv` on upper-summand prime congruences. -/
 @[simp, grind =]
 lemma primeSpecEquiv_symm_apply_inr (β : LatticeCon.PrimeSpec M)
-    (h : (conSum (⊤ : LatticeCon L) β.1).IsPrime) :
-    (primeSpecEquiv L M).symm ⟨conSum ⊤ β.1, h⟩ = Sum.inr β :=
+    (h : (conSum (⊤ : LatticeCon L) β.val).IsPrime) :
+    (primeSpecEquiv L M).symm ⟨conSum ⊤ β.val, h⟩ = Sum.inr β :=
   (primeSpecEquiv L M).symm_apply_apply (Sum.inr β)
 
 end PrimeSpec
@@ -561,7 +563,7 @@ private noncomputable def quotientKerEquivBoolOfRangeEqPairBotTop (h : BoundedLa
     (hrange : Set.range (h : L → M) = {⊥, ⊤}) :
     (LatticeCon.ker h).Quotient ≃ Bool := by
   have h01 : (⊥ : M) ≠ ⊤ := bot_ne_top
-  let decTop : ({⊥, ⊤} : Set M) → Bool := fun m ↦ @decide (m.1 = ⊤) (Classical.propDecidable _)
+  let decTop : ({⊥, ⊤} : Set M) → Bool := fun m ↦ @decide (m.val = ⊤) (Classical.propDecidable _)
   have heq_pair : ({⊥, ⊤} : Set M) ≃ Bool :=
     { toFun := decTop
       invFun := fun b ↦ if b then ⟨⊤, by simp⟩ else ⟨⊥, by simp⟩
@@ -578,8 +580,9 @@ private noncomputable def quotientKerEquivBoolOfRangeEqPairBotTop (h : BoundedLa
         cases b
         · exact @decide_eq_false_iff_not ((⊥ : M) = ⊤) (Classical.propDecidable _) |>.mpr h01
         · exact @decide_eq_true_eq ((⊤ : M) = ⊤) (Classical.propDecidable _) |>.mpr rfl }
-  exact (LatticeCon.quotientKerOrderIsoRange (h : LatticeHom L M)).toEquiv.trans
-    (({ toFun := fun x ↦ ⟨x.1, hrange ▸ x.2⟩, invFun := fun y ↦ ⟨y.1, hrange.symm ▸ y.2⟩,
+  exact (LatticeCon.quotientKerOrderIsoRange h.toLatticeHom).toEquiv.trans
+    (({ toFun := fun x ↦ ⟨x.val, hrange ▸ x.property⟩, invFun :=
+        fun y ↦ ⟨y.val, hrange.symm ▸ y.property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } :
       Set.range (h : L → M) ≃ ({⊥, ⊤} : Set M)).trans heq_pair)
 

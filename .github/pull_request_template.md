@@ -5,7 +5,7 @@ Copy this template, fill every applicable section honestly, and pass it via `--b
 
 ## Summary
 
-- **Contribution type:** [ ] Paper formalization (`formal-papers-<period>`) · [ ] `PaperLib` module / megatheorem discharge (`formal-papers`) · [ ] Tooling / docs
+- **Contribution type:** [ ] Paper formalization (`formal-papers-<period>`) · [ ] `PaperLib` improvement / megatheorem discharge (`formal-papers`) · [ ] Tooling / docs
 - **Source work (if applicable):** e.g. `arXiv:YYYY.NNNNNvN` / DOI / canonical URL
 - **Target package path:** e.g. `arxiv/2407.14091/` or `PaperLib/<Area>/<Subarea>/<Mod>.lean`
 - **Main theorems / declarations formalized:**
@@ -25,8 +25,8 @@ Copy this template, fill every applicable section honestly, and pass it via `--b
 - [ ] `lake exe runLinter` and `lake exe module-system` pass on all touched modules.
 - [ ] `lake exe axioms` audited — standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) only, plus any cited `PaperLib` `megatheorem`s disclosed below:
   - Axioms / megatheorems used: *(paste `lake exe axioms` summary)*
-- [ ] For work PRs (`formal-papers-<period>`): static & metadata gates pass (`scripts/fix_lean_lint.py --check`, `scripts/check_source_options.py`, `scripts/formalization_yaml.py validate`, and `scripts/doctor.py check-pr`).
-- [ ] For `PaperLib/` PRs (`formal-papers`): `scripts/pre_commit.py`, `scripts/check_annotations.py`, and `scripts/reverse_cone_ci.py` pass.
+- [ ] For work PRs (`formal-papers-<period>`): static & metadata gates pass (`scripts/check_source_options.py` and `scripts/formalization_yaml.py validate`).
+- [ ] For `PaperLib/` PRs (`formal-papers`): `scripts/check_source_options.py`, `scripts/check_annotations.py`, and `scripts/reverse_cone_ci.py` pass.
 - [ ] Statement fidelity audited against compiled source (non-vacuity witnesses included; totalization guards checked; no `ERRATA*.md` or `PROGRESS.md`; `status.axioms` omitted from hand-authored `formalization.yaml`).
 
 ## Formalization Notes / Caveats

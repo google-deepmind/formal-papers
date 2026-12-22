@@ -165,7 +165,7 @@ theorem Martingale.tfae_uniformIntegrable {Ω : Type*} {m0 : MeasurableSpace Ω}
          Tendsto (fun n ↦ eLpNorm (X n - ℱ.limitProcess X μ) 1 μ) atTop (𝓝 0) ∧
          ∀ n, X n =ᵐ[μ] μ[ℱ.limitProcess X μ | ℱ n]] := by
   tfae_have 1 → 4 := fun hui ↦
-    ⟨(hX.submartingale.memLp_limitProcess hui.iSup_eLpNorm_lt).integrable le_rfl,
+    ⟨(hX.submartingale.memLp_limitProcess hui.iSup_eLpNorm_lt one_ne_zero).integrable le_rfl,
       hX.submartingale.ae_tendsto_limitProcess_of_uniformIntegrable hui,
       hX.submartingale.tendsto_eLpNorm_one_limitProcess hui,
       hX.ae_eq_condExp_limitProcess hui⟩

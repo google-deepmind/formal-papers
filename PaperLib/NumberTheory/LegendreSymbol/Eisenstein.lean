@@ -51,6 +51,11 @@ hypotheses.
 * `ZMod.legendreSym_five_two_eq_prod_sin`, `ZMod.legendreSym_three_eq_exp_sub_star_witness`,
   `ZMod.legendreSym_two_one_ne_prod_sin`, `ZMod.legendreSym_two_two_ne_prod_sin_Icc`,
   `ZMod.legendreSym_three_zmod_three_ne_sub_inv_div`: positive and sharpness witnesses.
+
+## References
+
+* Alexander Berkovich, *On the q-binomial identities involving the Legendre symbol modulo 3*,
+  arXiv:2302.06017 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,12 +167,12 @@ theorem legendreSym_eq_prod_sin {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2) (j
           ∏ n ∈ Finset.Ico (1 : ℕ) (p / 2).succ, Real.sin (2 * Real.pi * n / p) := by
       simp only [Finset.prod_eq_multiset_prod]
       trans ((Multiset.map (fun n : ℕ ↦ (j * n.cast : ZMod p).valMinAbs.natAbs)
-          (Finset.Ico (1 : ℕ) (p / 2).succ).1).map
+          (Finset.Ico (1 : ℕ) (p / 2).succ).val).map
           (fun m : ℕ ↦ Real.sin (2 * Real.pi * (m : ℝ) / p))).prod
       · simp only [Multiset.map_map]; rfl
       · rw [show (Multiset.map (fun n : ℕ ↦ (j * n.cast : ZMod p).valMinAbs.natAbs)
-              (Finset.Ico (1 : ℕ) (p / 2).succ).1) =
-            Multiset.map (fun a : ℕ ↦ a) (Finset.Ico (1 : ℕ) (p / 2).succ).1 from
+              (Finset.Ico (1 : ℕ) (p / 2).succ).val) =
+            Multiset.map (fun a : ℕ ↦ a) (Finset.Ico (1 : ℕ) (p / 2).succ).val from
             ZMod.Ico_map_valMinAbs_natAbs_eq_Ico_map_id p (j : ZMod p) hj]
         simp only [Multiset.map_map]; rfl
     rw [Finset.prod_div_distrib, eq_div_iff hden_ne]
@@ -381,10 +386,10 @@ section ComplexRoot
 private lemma isPrimitiveRoot_exp_two_pi_I_div_three :
     IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / 3)) 3 := by
   refine { pow_eq_one := ?_, dvd_of_pow_eq_one := ?_ }
-  · rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff]
+  · rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
     exact ⟨1, by push_cast; ring⟩
   · intro l hl
-    rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at hl
+    rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff] at hl
     rcases hl with ⟨m, hm⟩
     have hpi : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
       simp [Real.pi_ne_zero, Complex.I_ne_zero]

@@ -424,7 +424,7 @@ theorem bhsBias_antitone {P : ℕ} (hP : 2 ≤ P) : Antitone (bhsBias P) := by
 private theorem two_pow_le_exp (m : ℕ) : (2 : ℝ) ^ m ≤ Real.exp (m : ℝ) := by
   have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   calc (2 : ℝ) ^ m ≤ (Real.exp 1) ^ m := pow_le_pow_left₀ (by norm_num) h2 m
-    _ = Real.exp (m : ℝ) := by rw [← Real.exp_nat_mul, mul_one]
+    _ = Real.exp (m : ℝ) := by rw [← Real.exp_natCast_mul, mul_one]
 
 /-- Union bound `Q_{k+1} * p_{k+1} ≤ 2^{-(k + 6)}`. -/
 theorem bhsBegCap_mul_bhsMarkProb_le (P k : ℕ) :
@@ -465,7 +465,7 @@ theorem bhsGapFail_le {P : ℕ} (hP : 1 ≤ P) (k : ℕ) :
   have hpow_exp : (1 - p) ^ N ≤ Real.exp (-((N : ℝ) * p)) := by
     calc (1 - p) ^ N ≤ (Real.exp (-p)) ^ N :=
           pow_le_pow_left₀ h1sub_nonneg (by linarith [Real.add_one_le_exp (-p)]) N
-      _ = Real.exp ((N : ℝ) * (-p)) := (Real.exp_nat_mul (-p) N).symm
+      _ = Real.exp ((N : ℝ) * (-p)) := (Real.exp_natCast_mul N (-p)).symm
       _ = Real.exp (-((N : ℝ) * p)) := by ring_nf
   have hNp : (N : ℝ) * p = ((16 * (A * (k + 2) + 8) : ℕ) : ℝ) := by
     dsimp only [N, p]; rw [bhsMarkProb_eq_inv]; push_cast
@@ -788,7 +788,7 @@ theorem summable_bhsHoeffding_error {P : ℕ} (hP : 32 ≤ P) :
         (Nat.lt_two_pow_self.le.trans (Nat.pow_le_pow_right (by norm_num) (by nlinarith)))
     have hR : 16 * (n : ℝ) ≤ (2 : ℝ) ^ (8 * k * (k + 1)) := by exact_mod_cast hNat
     linarith
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   exact Real.exp_le_exp.mpr (by linarith [hk_le_exp.trans hm_prod_ge])
 
 private theorem cube_mul_two_pow_le (k : ℕ) : (k + 1) ^ 3 * 2 ^ k ≤ 64 * 3 ^ k := by

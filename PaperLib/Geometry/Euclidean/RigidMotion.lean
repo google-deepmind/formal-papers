@@ -46,6 +46,11 @@ real orthogonal Cayley transform:
   `EuclideanGeometry.not_isInfinitesimallyRigid_cycleGraph_four_unitSquareConfig`,
   `EuclideanGeometry.isInfinitesimallyRigid_top_unitSquareConfig`,
   `EuclideanGeometry.exists_isInfinitesimalRigidMotion_and_not_euclideanFinTwo`.
+
+## References
+
+* John Owen, Bernd Schulze, *Mobility of geometric constraint systems with extrusion symmetry*,
+  arXiv:2304.12740 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,7 +217,7 @@ or linear a priori) is an infinitesimal rigid motion if and only if there exists
 $(A, b) \in \mathfrak{so}(V) \times V$ such that $v(x) = A x + b$ for all $x \in V$. -/
 theorem isInfinitesimalRigidMotion_iff_existsUnique {v : V → V} :
     IsInfinitesimalRigidMotion v ↔
-      ∃! Ab : skewSymmetricLinearSubmodule V × V, ∀ x : V, v x = Ab.1.1 x + Ab.2 := by
+      ∃! Ab : skewSymmetricLinearSubmodule V × V, ∀ x : V, v x = Ab.1.val x + Ab.2 := by
   constructor
   · intro hv
     refine ⟨(linearPartOfInfinitesimalRigidMotion hv, v 0), fun x ↦ ?_, ?_⟩
@@ -246,18 +251,18 @@ variable (V) in
 linear part and origin translation. -/
 def infinitesimalRigidMotionLinearEquiv :
     infinitesimalRigidMotionSubmodule V ≃ₗ[ℝ] skewSymmetricLinearSubmodule V × V where
-  toFun v := (linearPartOfInfinitesimalRigidMotion v.2, v.1 0)
+  toFun v := (linearPartOfInfinitesimalRigidMotion v.property, v.val 0)
   map_add' u v := by
     refine Prod.ext (Subtype.ext (LinearMap.ext fun x ↦ ?_)) rfl
-    change (u.1 x + v.1 x) - (u.1 0 + v.1 0) = (u.1 x - u.1 0) + (v.1 x - v.1 0)
+    change (u.val x + v.val x) - (u.val 0 + v.val 0) = (u.val x - u.val 0) + (v.val x - v.val 0)
     abel
   map_smul' c v := by
     refine Prod.ext (Subtype.ext (LinearMap.ext fun x ↦ ?_)) rfl
-    change c • v.1 x - c • v.1 0 = c • (v.1 x - v.1 0)
-    exact (smul_sub c (v.1 x) (v.1 0)).symm
-  invFun Ab := ⟨fun x ↦ Ab.1.1 x + Ab.2,
-    isInfinitesimalRigidMotion_of_skewSymmetric_add_const Ab.1.2 Ab.2⟩
-  left_inv v := Subtype.ext <| funext fun x ↦ sub_add_cancel (v.1 x) (v.1 0)
+    change c • v.val x - c • v.val 0 = c • (v.val x - v.val 0)
+    exact (smul_sub c (v.val x) (v.val 0)).symm
+  invFun Ab := ⟨fun x ↦ Ab.1.val x + Ab.2,
+    isInfinitesimalRigidMotion_of_skewSymmetric_add_const Ab.1.property Ab.2⟩
+  left_inv v := Subtype.ext <| funext fun x ↦ sub_add_cancel (v.val x) (v.val 0)
   right_inv Ab := by
     rcases Ab with ⟨⟨A, hA⟩, b⟩
     refine Prod.ext (Subtype.ext (LinearMap.ext fun x ↦ ?_)) ?_
@@ -270,11 +275,11 @@ variable (V) in
 /-- Definitional unfolding of `EuclideanGeometry.infinitesimalRigidMotionLinearEquiv`. -/
 theorem infinitesimalRigidMotionLinearEquiv_def :
     infinitesimalRigidMotionLinearEquiv V =
-      { toFun := fun v ↦ (linearPartOfInfinitesimalRigidMotion v.2, v.1 0)
+      { toFun := fun v ↦ (linearPartOfInfinitesimalRigidMotion v.property, v.val 0)
         map_add' := (infinitesimalRigidMotionLinearEquiv V).map_add'
         map_smul' := (infinitesimalRigidMotionLinearEquiv V).map_smul'
-        invFun := fun Ab ↦ ⟨fun x ↦ Ab.1.1 x + Ab.2,
-          isInfinitesimalRigidMotion_of_skewSymmetric_add_const Ab.1.2 Ab.2⟩
+        invFun := fun Ab ↦ ⟨fun x ↦ Ab.1.val x + Ab.2,
+          isInfinitesimalRigidMotion_of_skewSymmetric_add_const Ab.1.property Ab.2⟩
         left_inv := (infinitesimalRigidMotionLinearEquiv V).left_inv
         right_inv := (infinitesimalRigidMotionLinearEquiv V).right_inv } := rfl
 
@@ -282,20 +287,20 @@ theorem infinitesimalRigidMotionLinearEquiv_def :
 @[simp, grind =]
 theorem infinitesimalRigidMotionLinearEquiv_apply_fst_apply
     (v : infinitesimalRigidMotionSubmodule V) (x : V) :
-    ((infinitesimalRigidMotionLinearEquiv V v).1 : V →ₗ[ℝ] V) x = v.1 x - v.1 0 := rfl
+    ((infinitesimalRigidMotionLinearEquiv V v).1 : V →ₗ[ℝ] V) x = v.val x - v.val 0 := rfl
 
 /-- The translation component of `infinitesimalRigidMotionLinearEquiv V v` is `v 0`. -/
 @[simp, grind =]
 theorem infinitesimalRigidMotionLinearEquiv_apply_snd
     (v : infinitesimalRigidMotionSubmodule V) :
-    (infinitesimalRigidMotionLinearEquiv V v).2 = v.1 0 := rfl
+    (infinitesimalRigidMotionLinearEquiv V v).2 = v.val 0 := rfl
 
 /-- Evaluation of the inverse `(infinitesimalRigidMotionLinearEquiv V).symm (A, b)` at `x`. -/
 @[simp, grind =]
 theorem infinitesimalRigidMotionLinearEquiv_symm_apply
     (Ab : skewSymmetricLinearSubmodule V × V) (x : V) :
     (((infinitesimalRigidMotionLinearEquiv V).symm Ab :
-      infinitesimalRigidMotionSubmodule V) : V → V) x = Ab.1.1 x + Ab.2 := rfl
+      infinitesimalRigidMotionSubmodule V) : V → V) x = Ab.1.val x + Ab.2 := rfl
 
 end InfinitesimalRigidMotions
 
@@ -350,15 +355,16 @@ noncomputable def skewSymmetricLinearEquivSkewAdjointMatrix (d : ℕ) :
     skewSymmetricLinearSubmodule (EuclideanSpace ℝ (Fin d)) ≃ₗ[ℝ]
       skewAdjoint (Matrix (Fin d) (Fin d) ℝ) where
   toFun A := ⟨LinearMap.toMatrix (EuclideanSpace.basisFun (Fin d) ℝ).toBasis
-    (EuclideanSpace.basisFun (Fin d) ℝ).toBasis A.1, (toMatrix_mem_skewAdjoint_iff A.1).mp A.2⟩
-  map_add' A B := Subtype.ext (map_add _ A.1 B.1)
-  map_smul' c A := Subtype.ext (map_smul _ c A.1)
+    (EuclideanSpace.basisFun (Fin d) ℝ).toBasis A.val,
+        (toMatrix_mem_skewAdjoint_iff A.val).mp A.property⟩
+  map_add' A B := Subtype.ext (map_add _ A.val B.val)
+  map_smul' c A := Subtype.ext (map_smul _ c A.val)
   invFun M := ⟨Matrix.toLin (EuclideanSpace.basisFun (Fin d) ℝ).toBasis
-    (EuclideanSpace.basisFun (Fin d) ℝ).toBasis M.1, by
+    (EuclideanSpace.basisFun (Fin d) ℝ).toBasis M.val, by
     refine (toMatrix_mem_skewAdjoint_iff _).mpr ?_
     simp⟩
-  left_inv A := Subtype.ext (Matrix.toLin_toMatrix _ _ A.1)
-  right_inv M := Subtype.ext (LinearMap.toMatrix_toLin _ _ M.1)
+  left_inv A := Subtype.ext (Matrix.toLin_toMatrix _ _ A.val)
+  right_inv M := Subtype.ext (LinearMap.toMatrix_toLin _ _ M.val)
 
 /-- The space of skew-symmetric linear operators on $\mathbb{R}^d$ has dimension $\binom{d}{2}$. -/
 theorem finrank_skewSymmetricLinearSubmodule (d : ℕ) :
@@ -401,11 +407,11 @@ sending a vertex velocity assignment $u \colon \iota \to V$ and directed adjacen
 $e = (i, j)$ to $\langle p(i) - p(j), u(i) - u(j) \rangle$. -/
 def asimowRothRigidityMap (G : SimpleGraph ι) (p : ι → V) :
     (ι → V) →ₗ[ℝ] ({e : ι × ι // G.Adj e.1 e.2} → ℝ) where
-  toFun u e := ⟪p e.1.1 - p e.1.2, u e.1.1 - u e.1.2⟫_ℝ
+  toFun u e := ⟪p e.val.1 - p e.val.2, u e.val.1 - u e.val.2⟫_ℝ
   map_add' u v := by
     ext e
-    have hsub : (u e.1.1 + v e.1.1) - (u e.1.2 + v e.1.2) =
-        (u e.1.1 - u e.1.2) + (v e.1.1 - v e.1.2) := by abel
+    have hsub : (u e.val.1 + v e.val.1) - (u e.val.2 + v e.val.2) =
+        (u e.val.1 - u e.val.2) + (v e.val.1 - v e.val.2) := by abel
     simp only [Pi.add_apply]
     rw [hsub, inner_add_right]
   map_smul' c u := by
@@ -415,13 +421,13 @@ def asimowRothRigidityMap (G : SimpleGraph ι) (p : ι → V) :
 /-- Definitional unfolding of `EuclideanGeometry.asimowRothRigidityMap`. -/
 theorem asimowRothRigidityMap_def (G : SimpleGraph ι) (p : ι → V) :
     (asimowRothRigidityMap G p : (ι → V) → ({e : ι × ι // G.Adj e.1 e.2} → ℝ)) =
-      fun u e ↦ ⟪p e.1.1 - p e.1.2, u e.1.1 - u e.1.2⟫_ℝ := rfl
+      fun u e ↦ ⟪p e.val.1 - p e.val.2, u e.val.1 - u e.val.2⟫_ℝ := rfl
 
 /-- Evaluation of `asimowRothRigidityMap G p` on a velocity assignment `u` and directed edge `e`. -/
 @[simp, grind =]
 theorem asimowRothRigidityMap_apply (G : SimpleGraph ι) (p : ι → V)
     (u : ι → V) (e : {e : ι × ι // G.Adj e.1 e.2}) :
-    asimowRothRigidityMap G p u e = ⟪p e.1.1 - p e.1.2, u e.1.1 - u e.1.2⟫_ℝ := rfl
+    asimowRothRigidityMap G p u e = ⟪p e.val.1 - p e.val.2, u e.val.1 - u e.val.2⟫_ℝ := rfl
 
 /-- The $\mathbb{R}$-submodule $\ker(R_{G, p}) \subseteq V^\iota$ of infinitesimal flexes of a
 bar-joint framework $(G, p)$. -/
@@ -639,7 +645,7 @@ theorem restrictToConfig_injective_of_affineSpan_eq_top {p : ι → V}
     Function.Injective
       ((restrictToConfig p).domRestrict (infinitesimalRigidMotionSubmodule V)) := by
   refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ Subtype.ext ?_
-  obtain ⟨⟨⟨A, hA⟩, b⟩, hAb, -⟩ := isInfinitesimalRigidMotion_iff_existsUnique.mp v.2
+  obtain ⟨⟨⟨A, hA⟩, b⟩, hAb, -⟩ := isInfinitesimalRigidMotion_iff_existsUnique.mp v.property
   obtain ⟨_, ⟨i₀, rfl⟩⟩ := AffineSubspace.nonempty_of_affineSpan_eq_top ℝ V V hp
   have hzero : ∀ i : ι, A (p i) + b = 0 := fun i ↦ by
     simpa [hAb (p i)] using congr_fun hv i
@@ -663,7 +669,7 @@ theorem restrictToConfig_injective_of_affineSpan_eq_top {p : ι → V}
       _ = A (p i₀) := add_sub_cancel_right _ _
   have hb0 : b = 0 := by simpa [hA0 (p i₀)] using hzero i₀
   ext x
-  change v.1 x = 0
+  change v.val x = 0
   rw [hAb x]
   change A x + b = 0
   rw [hA0 x, hb0, add_zero]
@@ -725,7 +731,7 @@ theorem card_ge_succ_of_affineSpan_eq_top {p : ι → EuclideanSpace ℝ (Fin d)
   have hle : d ≤ Fintype.card {x : ι // x ≠ i₀} :=
     htop ▸ finrank_range_le_card (fun j : {x : ι // x ≠ i₀} ↦ p j - p i₀)
   have h1 : Fintype.card {x : ι // x = i₀} = 1 :=
-    Fintype.card_eq_one_iff.mpr ⟨⟨i₀, rfl⟩, fun x ↦ Subtype.ext x.2⟩
+    Fintype.card_eq_one_iff.mpr ⟨⟨i₀, rfl⟩, fun x ↦ Subtype.ext x.property⟩
   have hcompl : Fintype.card {x : ι // x ≠ i₀} = Fintype.card ι - 1 := by
     rw [Fintype.card_subtype_compl, h1]
   have hpos : 1 ≤ Fintype.card ι := Fintype.card_pos_iff.mpr ⟨i₀⟩

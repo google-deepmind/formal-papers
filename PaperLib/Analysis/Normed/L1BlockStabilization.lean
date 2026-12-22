@@ -146,11 +146,9 @@ instance : Nonempty L1BlockSeq := ⟨L1BlockSeq.idBlock⟩
 private lemma L1BlockSeq.compose_coeff_apply (b c : L1BlockSeq) (k n : ℕ) :
     ((c.coeff k).support.sum fun j ↦ c.coeff k j • b.coeff j) n =
       (c.coeff k).support.sum fun j ↦ c.coeff k j * b.coeff j n := by
-  rw [show ((c.coeff k).support.sum fun j ↦ c.coeff k j • b.coeff j) n =
-      Finsupp.applyAddHom n ((c.coeff k).support.sum fun j ↦ c.coeff k j • b.coeff j) from rfl,
-    map_sum]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [Finsupp.applyAddHom_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp [smul_apply, smul_eq_mul]
 
 private lemma L1BlockSeq.compose_sum_eq_mul (b c : L1BlockSeq) {k j n : ℕ}
     (hj : j ∈ (c.coeff k).support) (hn : n ∈ (b.coeff j).support) :
@@ -320,10 +318,8 @@ theorem L1BlockSeq.shift_isSubseq_shift {b' b : L1BlockSeq} (h : b'.IsSubseq b) 
   change ((c.coeff (m + k)).support.sum fun j ↦ c.coeff (m + k) j • b.coeff j) n =
     ((c' k).support.sum fun r ↦ c' k r • b.coeff (m + r)) n
   rw [L1BlockSeq.compose_coeff_apply]
-  rw [show ((c' k).support.sum fun r ↦ c' k r • b.coeff (m + r)) n =
-      Finsupp.applyAddHom n ((c' k).support.sum fun r ↦ c' k r • b.coeff (m + r)) from rfl,
-    map_sum]
-  simp only [Finsupp.applyAddHom_apply, Finsupp.smul_apply, smul_eq_mul]
+  rw [FunLike.coe_sum, Finset.sum_apply]
+  simp only [smul_apply, smul_eq_mul]
   rw [hc'_supp k, Finset.sum_image (hc'_inj k)]
   refine (Finset.sum_congr rfl fun j hj ↦ ?_).symm
   have hmj : m ≤ j := (Nat.le_add_right m k).trans (c.le_of_mem_support (m + k) hj)
@@ -377,13 +373,13 @@ theorem L1BlockSeq.evalBlock_compose
 noncomputable def L1BlockSeq.asympNorm
     (u : ℕ → StrongDual ℝ E) (b : L1BlockSeq) : ℝ :=
   sSup (Set.range fun x : Metric.closedBall (0 : E) 1 ↦
-    Filter.limsup (fun k ↦ |b.evalBlock u k x.1|) atTop)
+    Filter.limsup (fun k ↦ |b.evalBlock u k x.val|) atTop)
 
 /-- Definitional unfolding of `L1BlockSeq.asympNorm`. -/
 theorem L1BlockSeq.asympNorm_def
     (u : ℕ → StrongDual ℝ E) (b : L1BlockSeq) :
     b.asympNorm u = sSup (Set.range fun x : Metric.closedBall (0 : E) 1 ↦
-      Filter.limsup (fun k ↦ |b.evalBlock u k x.1|) atTop) := by
+      Filter.limsup (fun k ↦ |b.evalBlock u k x.val|) atTop) := by
   rfl
 
 /-- Pointwise unit-ball bound for `L1BlockSeq.evalBlock`. -/
@@ -404,18 +400,18 @@ theorem L1BlockSeq.abs_evalBlock_le_one
 theorem L1BlockSeq.limsup_abs_evalBlock_le_one
     {u : ℕ → StrongDual ℝ E} (hu : ∀ n, ‖u n‖ ≤ 1) (b : L1BlockSeq)
     (x : Metric.closedBall (0 : E) 1) :
-    Filter.limsup (fun k ↦ |b.evalBlock u k x.1|) atTop ≤ 1 := by
+    Filter.limsup (fun k ↦ |b.evalBlock u k x.val|) atTop ≤ 1 := by
   refine Filter.limsup_le_of_le
     (Filter.isCoboundedUnder_le_of_le atTop (fun k ↦ abs_nonneg _))
-    (Filter.Eventually.of_forall fun k ↦ b.abs_evalBlock_le_one hu k x.2)
+    (Filter.Eventually.of_forall fun k ↦ b.abs_evalBlock_le_one hu k x.property)
 
 /-- Nonnegativity `0 ≤ limsup |evalBlock u b k x|` on the closed unit ball. -/
 theorem L1BlockSeq.limsup_abs_evalBlock_nonneg
     {u : ℕ → StrongDual ℝ E} (hu : ∀ n, ‖u n‖ ≤ 1) (b : L1BlockSeq)
     (x : Metric.closedBall (0 : E) 1) :
-    0 ≤ Filter.limsup (fun k ↦ |b.evalBlock u k x.1|) atTop := by
+    0 ≤ Filter.limsup (fun k ↦ |b.evalBlock u k x.val|) atTop := by
   refine Filter.le_limsup_of_le
-    (Filter.isBoundedUnder_of ⟨1, fun k ↦ b.abs_evalBlock_le_one hu k x.2⟩) ?_
+    (Filter.isBoundedUnder_of ⟨1, fun k ↦ b.abs_evalBlock_le_one hu k x.property⟩) ?_
   intro b' hb'
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hb'
   exact le_trans (abs_nonneg _) (hN N le_rfl)
@@ -425,7 +421,7 @@ theorem L1BlockSeq.asympNorm_nonneg
     {u : ℕ → StrongDual ℝ E} (hu : ∀ n, ‖u n‖ ≤ 1) (b : L1BlockSeq) :
     0 ≤ b.asympNorm u := by
   have hbdd : BddAbove (Set.range fun x : Metric.closedBall (0 : E) 1 ↦
-      Filter.limsup (fun k ↦ |b.evalBlock u k x.1|) atTop) :=
+      Filter.limsup (fun k ↦ |b.evalBlock u k x.val|) atTop) :=
     ⟨1, by rintro _ ⟨x, rfl⟩; exact b.limsup_abs_evalBlock_le_one hu x⟩
   exact le_trans (b.limsup_abs_evalBlock_nonneg hu ⟨0, by simp⟩)
     (le_csSup hbdd ⟨⟨0, by simp⟩, rfl⟩)
@@ -435,15 +431,15 @@ theorem L1BlockSeq.asympNorm_shift
     (u : ℕ → StrongDual ℝ E) (b : L1BlockSeq) (m : ℕ) :
     (b.shift m).asympNorm u = b.asympNorm u := by
   have hlim_eq : ∀ x : Metric.closedBall (0 : E) 1,
-      Filter.limsup (fun k ↦ |(b.shift m).evalBlock u k x.1|) atTop =
-        Filter.limsup (fun k ↦ |b.evalBlock u k x.1|) atTop := by
+      Filter.limsup (fun k ↦ |(b.shift m).evalBlock u k x.val|) atTop =
+        Filter.limsup (fun k ↦ |b.evalBlock u k x.val|) atTop := by
     intro x
-    have hfun : (fun k ↦ |(b.shift m).evalBlock u k x.1|) =
-        (fun k ↦ |b.evalBlock u (k + m) x.1|) := by
+    have hfun : (fun k ↦ |(b.shift m).evalBlock u k x.val|) =
+        (fun k ↦ |b.evalBlock u (k + m) x.val|) := by
       funext k
       simp [L1BlockSeq.shift, L1BlockSeq.evalBlock, Nat.add_comm]
     rw [hfun]
-    exact Filter.limsup_nat_add (f := fun k ↦ |b.evalBlock u k x.1|) m
+    exact Filter.limsup_nat_add (f := fun k ↦ |b.evalBlock u k x.val|) m
   unfold L1BlockSeq.asympNorm
   congr 1
   ext y
@@ -459,16 +455,16 @@ theorem L1BlockSeq.asympNorm_mono
     b'.asympNorm u ≤ b.asympNorm u := by
   rcases h with ⟨c, rfl⟩
   have hbdd : BddAbove (Set.range fun x : Metric.closedBall (0 : E) 1 ↦
-      Filter.limsup (fun k ↦ |b.evalBlock u k x.1|) atTop) :=
+      Filter.limsup (fun k ↦ |b.evalBlock u k x.val|) atTop) :=
     ⟨1, by rintro _ ⟨x, rfl⟩; exact b.limsup_abs_evalBlock_le_one hu x⟩
   refine csSup_le ⟨_, ⟨⟨0, by simp⟩, rfl⟩⟩ ?_
   rintro _ ⟨x, rfl⟩
   refine le_trans ?_ (le_csSup hbdd ⟨x, rfl⟩)
-  set L := Filter.limsup (fun j ↦ |b.evalBlock u j x.1|) atTop
+  set L := Filter.limsup (fun j ↦ |b.evalBlock u j x.val|) atTop
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  have hev : ∀ᶠ j in atTop, |b.evalBlock u j x.1| < L + ε :=
+  have hev : ∀ᶠ j in atTop, |b.evalBlock u j x.val| < L + ε :=
     Filter.eventually_lt_of_limsup_lt (lt_add_of_pos_right L hε)
-      (Filter.isBoundedUnder_of ⟨1, fun j ↦ b.abs_evalBlock_le_one hu j x.2⟩)
+      (Filter.isBoundedUnder_of ⟨1, fun j ↦ b.abs_evalBlock_le_one hu j x.property⟩)
   obtain ⟨J, hJ⟩ := Filter.eventually_atTop.mp hev
   refine Filter.limsup_le_of_le
     (Filter.isCoboundedUnder_le_of_le atTop (fun k ↦ abs_nonneg _)) ?_
@@ -476,10 +472,10 @@ theorem L1BlockSeq.asympNorm_mono
   refine ⟨J, fun k hk ↦ ?_⟩
   rw [L1BlockSeq.evalBlock_compose, FunLike.coe_sum, Finset.sum_apply]
   calc
-    |(c.coeff k).support.sum fun j ↦ (c.coeff k j • b.evalBlock u j) x.1|
-        ≤ (c.coeff k).support.sum fun j ↦ |(c.coeff k j • b.evalBlock u j) x.1| :=
+    |(c.coeff k).support.sum fun j ↦ (c.coeff k j • b.evalBlock u j) x.val|
+        ≤ (c.coeff k).support.sum fun j ↦ |(c.coeff k j • b.evalBlock u j) x.val| :=
           Finset.abs_sum_le_sum_abs _ _
-    _ = (c.coeff k).support.sum fun j ↦ |c.coeff k j| * |b.evalBlock u j x.1| := by
+    _ = (c.coeff k).support.sum fun j ↦ |c.coeff k j| * |b.evalBlock u j x.val| := by
       refine Finset.sum_congr rfl fun j _ ↦ by simp [abs_mul]
     _ ≤ (c.coeff k).support.sum fun j ↦ |c.coeff k j| * (L + ε) := by
       refine Finset.sum_le_sum fun j hj ↦ ?_
@@ -723,12 +719,7 @@ private lemma radCoeff_apply (i k n : ℕ) :
     radCoeff i k n =
       if 2 ^ k ≤ n ∧ n < 2 ^ k + 2 ^ k then (2 ^ k : ℝ)⁻¹ * rademacher i (n - 2 ^ k) else 0 := by
   unfold radCoeff
-  rw [show ((Finset.range (2 ^ k)).sum fun t ↦
-      Finsupp.single (2 ^ k + t) ((2 ^ k : ℝ)⁻¹ * rademacher i t)) n =
-      Finsupp.applyAddHom n ((Finset.range (2 ^ k)).sum fun t ↦
-        Finsupp.single (2 ^ k + t) ((2 ^ k : ℝ)⁻¹ * rademacher i t)) from rfl,
-    map_sum]
-  simp only [Finsupp.applyAddHom_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   split_ifs with h
   · rw [Finset.sum_eq_single (n - 2 ^ k)]
     · rw [Nat.add_sub_cancel' h.1, Finsupp.single_eq_same]

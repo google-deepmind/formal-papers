@@ -1373,7 +1373,7 @@ theorem IsPlanarSystemSol.eq_of_eq_at_of_sublinear_ne_origin {μ ε q : ℝ} (hq
       rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hu; exact ⟨by linarith, by linarith⟩)⟩
   have hS_univ : S = univ :=
     (isClopen_iff.mp ⟨hS_closed, hS_open⟩).resolve_left
-      (Set.nonempty_iff_ne_empty.mp ⟨t₀, hx₀, hy₀⟩)
+      (Set.ne_empty_iff_nonempty.mpr ⟨t₀, hx₀, hy₀⟩)
   have ht : t ∈ S := hS_univ.symm ▸ mem_univ t
   exact ht
 

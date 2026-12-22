@@ -48,6 +48,11 @@ all randomized tests and all monotone randomized tests on $\mathbb{R}$.
   of moment graphs for arbitrary randomized tests (via Helly selection, Stieltjes measures,
   Radon–Nikodym derivatives, and $\pi$-$\lambda$ approximation) and monotone randomized tests
   on $\mathbb{R}$ (via Helly selection and dominated convergence).
+
+## References
+
+* Harrison H. Li, Art B. Owen, *A general characterization of optimal tie-breaker designs*,
+  arXiv:2202.12511 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -627,7 +632,7 @@ private lemma measurableSpace_real_eq_generateFrom_Iic_rat :
     simp only [mem_iUnion, mem_singleton_iff] at hS
     rcases hS with ⟨a, b, _, rfl⟩
     have hrew : Ioo (a : ℝ) (b : ℝ) =
-        (⋃ q : {q : ℚ // q < b}, Iic (q.1 : ℝ)) \ Iic (a : ℝ) := by
+        (⋃ q : {q : ℚ // q < b}, Iic (q.val : ℝ)) \ Iic (a : ℝ) := by
       ext x
       simp only [mem_Ioo, Set.mem_sdiff, mem_iUnion, mem_Iic, Subtype.exists, not_le]
       constructor
@@ -638,7 +643,7 @@ private lemma measurableSpace_real_eq_generateFrom_Iic_rat :
         exact ⟨hax, hxq.trans_lt (Rat.cast_lt.mpr hqb)⟩
     rw [hrew]
     refine MeasurableSet.diff (MeasurableSet.iUnion fun q ↦ ?_) ?_
-    · exact MeasurableSpace.measurableSet_generateFrom ⟨q.1, rfl⟩
+    · exact MeasurableSpace.measurableSet_generateFrom ⟨q.val, rfl⟩
     · exact MeasurableSpace.measurableSet_generateFrom ⟨a, rfl⟩
   · rintro _ ⟨q, rfl⟩
     rw [← BorelSpace.measurable_eq (α := ℝ)]
@@ -828,8 +833,9 @@ theorem isClosed_momentGraph_isRandomizedTest {m : ℕ}
       right_continuous' := fun t ↦ (hFμ_rc t).sub (G_sf.right_continuous t) }
   have hadd_sf : G_sf + H_sf = M.toNNReal • cdf ν := by
     ext t
-    simp only [StieltjesFunction.add_apply, G_sf, H_sf, HSMul.hSMul, SMul.smul]
-    rw [Real.coe_toNNReal M hM_pos.le, hFμ_eq t]
+    rw [add_apply, smul_apply, NNReal.smul_def, smul_eq_mul, Real.coe_toNNReal M hM_pos.le,
+      ← hFμ_eq t]
+    change G_lim t + (μ.real (Iic t) - G_lim t) = μ.real (Iic t)
     ring
   have hmeas_add : G_sf.measure + H_sf.measure = μ := by
     have h1 : (G_sf + H_sf).measure = (M.toNNReal • cdf ν).measure := by rw [hadd_sf]
@@ -856,8 +862,9 @@ theorem isClosed_momentGraph_isRandomizedTest {m : ℕ}
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hF_bot
       (fun t ↦ (hG_lim_le_F t).1) (fun t ↦ (hG_lim_le_F t).2)
   have hG_meas_Iic : ∀ t : ℝ, G_sf.measure.real (Iic t) = G_lim t := fun t ↦ by
-    rw [Measure.real, G_sf.measure_Iic hG_bot t, sub_zero,
-      ENNReal.toReal_ofReal (hG_lim_le_F t).1]
+    rw [Measure.real, G_sf.measure_Iic hG_bot t, sub_zero]
+    dsimp only [G_sf]
+    exact ENNReal.toReal_ofReal (hG_lim_le_F t).1
   let φ_lim : ℝ → ℝ := fun x ↦ min 1 (G_sf.measure.rnDeriv μ x).toReal
   have hφ_lim_rand : IsRandomizedTest φ_lim := by
     refine isRandomizedTest_iff.mpr

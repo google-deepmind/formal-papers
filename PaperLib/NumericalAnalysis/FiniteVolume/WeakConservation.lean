@@ -45,7 +45,7 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
    abstract cell divergence identity for constant flux vectors against $C^1$ test functions,
    its closed-cell normal cancellation corollary (`HasCellGaussGreen.sum_faceInt_const_eq_zero`),
    and a concrete verification on every nondegenerate $(n + 1)$-dimensional affine parallelepiped
-   $p + L([0, 1]^{n + 1})$ via `ContinuousLinearEquiv.integral_divergence_affineFluxPullback`.
+   $p + L([0, 1]^{n + 1})$ via `ContinuousLinearEquiv.integral_divergence_eq_affineFluxBoundary`.
 3. **Uniform Cartesian cube mesh**:
    scaling equivalence `uniformCubeEquiv`, cell geometry `uniformCubeCell`, Lebesgue volume,
    a.e. disjointness, local finiteness, neighbor-swap involution `uniformCubeSwap`, and
@@ -795,7 +795,7 @@ theorem parallelepipedFaceNormal_apply {n : ℕ}
 
 /-- Every affine parallelepiped $K = p + L([0, 1]^{n + 1})$ (for any continuous linear automorphism
 $L$ of $\mathbb{R}^{n + 1}$ and translation $p$) satisfies `HasCellGaussGreen`, proved directly from
-`ContinuousLinearEquiv.integral_divergence_affineFluxPullback`. This witnesses non-vacuity of
+`ContinuousLinearEquiv.integral_divergence_eq_affineFluxBoundary`. This witnesses non-vacuity of
 `HasCellGaussGreen` on genuine $(n + 1)$-dimensional polytopal cells. -/
 theorem hasCellGaussGreen_affineParallelepiped {n : ℕ}
     (L : (Fin (n + 1) → ℝ) ≃L[ℝ] (Fin (n + 1) → ℝ)) (p : Fin (n + 1) → ℝ) :
@@ -809,7 +809,7 @@ theorem hasCellGaussGreen_affineParallelepiped {n : ℕ}
   let F : Fin (n + 1) → (Fin (n + 1) → ℝ) → ℝ := fun i x ↦ c i * ψ x
   let F' : Fin (n + 1) → (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ) →L[ℝ] ℝ :=
     fun i x ↦ c i • fderiv ℝ ψ x
-  have hdiv := L.integral_divergence_affineFluxPullback p F F' ∅ countable_empty
+  have hdiv := L.integral_divergence_eq_affineFluxBoundary p F F' ∅ countable_empty
     (fun i ↦ (continuous_const.mul hψ.continuous).continuousOn)
     (fun u _ i ↦ ((hψ.differentiable one_ne_zero (p + L u)).hasFDerivAt).const_mul (c i))
     (ContinuousOn.integrableOn_compact isCompact_Icc <| continuousOn_finsetSum _ fun i _ ↦ by
@@ -884,6 +884,7 @@ theorem hasCellGaussGreen_affineParallelepiped {n : ℕ}
           ∫ y in Icc (0 : Fin n → ℝ) 1, L.affineFluxPullback p F j (j.insertNth 0 y)) =
       detL * ∫ u in Icc (0 : Fin (n + 1) → ℝ) 1,
         (∑ i : Fin (n + 1), c i * fderiv ℝ ψ (p + L u) (Pi.single i 1)) := by
+    rw [L.affineFluxBoundary_eq_sum] at hdiv
     simpa [detL, F', smul_eq_mul] using hdiv.symm
   rw [hdiv', ← mul_assoc, hsgn_det]
 

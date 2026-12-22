@@ -44,6 +44,11 @@ Springer's centralizer bad-prime monotonicity.
   failure of Langlands duality invariance (`not_isAdmissibleCentralizerFactor_dual_iff`), and
   Springer's bad-prime closure (`TauCeti.DynkinType.IsAdmissibleCentralizerFactor.isBadPrime`,
   `TauCeti.DynkinType.dvd_groupBadPrimeProd_of_admissibleCentralizerFactors`).
+
+## References
+
+* Tzu-Jan Li, Jack Shotton, *On endomorphism algebras of Gelfand-Graev representations II*,
+  arXiv:2205.05601 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,7 +65,7 @@ theorem numRoots_dual (t : DynkinType) : t.dual.numRoots = t.numRoots := by
 /-- Langlands/root-system duality preserves the Coxeter number. -/
 @[simp, grind =]
 theorem coxeterNumber_dual (t : DynkinType) : t.dual.coxeterNumber = t.coxeterNumber := by
-  cases t <;> rfl
+  cases t <;> simp
 
 /-- Langlands/root-system duality preserves Springer--Steinberg bad primes. -/
 @[simp, grind =]

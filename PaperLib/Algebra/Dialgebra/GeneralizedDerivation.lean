@@ -36,6 +36,12 @@ At `(1, 1, 1)` this recovers ordinary dialgebra derivations `DialgebraDerivation
 - `DialgebraModule.rhoTauSigmaDerivationEquiv`,
   `DialgebraModule.finrank_rhoTauSigmaDerivationSubmodule_eq_of_equiv`
 - `DialgebraModule.mem_rhoTauSigmaDerivationSubmodule_iff_basis`
+
+## References
+
+* Basdouri Imed, Bouzid Mosbahi, *Classification of ($\rho,\tau,\sigma$)-derivations of
+  two-dimensional left-symmetric dialgebras*, arXiv:2411.05716 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -387,10 +393,10 @@ the submodules of $(\rho, \tau, \sigma)$-derivations of `A` and `B`. -/
 def rhoTauSigmaDerivationEquiv (e : DialgebraEquiv R A B) (ρ τ σ : R) :
     rhoTauSigmaDerivationSubmodule R A ρ τ σ ≃ₗ[R]
       rhoTauSigmaDerivationSubmodule R B ρ τ σ where
-  toFun d := ⟨(e.toLinearEquiv : A →ₗ[R] B) ∘ₗ d.1 ∘ₗ (e.symm.toLinearEquiv : B →ₗ[R] A),
-    isRhoTauSigmaDerivation_conj e d.2⟩
-  invFun d := ⟨(e.symm.toLinearEquiv : B →ₗ[R] A) ∘ₗ d.1 ∘ₗ (e.toLinearEquiv : A →ₗ[R] B),
-    isRhoTauSigmaDerivation_conj e.symm d.2⟩
+  toFun d := ⟨(e.toLinearEquiv : A →ₗ[R] B) ∘ₗ d.val ∘ₗ (e.symm.toLinearEquiv : B →ₗ[R] A),
+    isRhoTauSigmaDerivation_conj e d.property⟩
+  invFun d := ⟨(e.symm.toLinearEquiv : B →ₗ[R] A) ∘ₗ d.val ∘ₗ (e.toLinearEquiv : A →ₗ[R] B),
+    isRhoTauSigmaDerivation_conj e.symm d.property⟩
   map_add' d₁ d₂ := by
     ext x
     simp
@@ -408,14 +414,14 @@ def rhoTauSigmaDerivationEquiv (e : DialgebraEquiv R A B) (ρ τ σ : R) :
 @[simp]
 theorem rhoTauSigmaDerivationEquiv_apply (e : DialgebraEquiv R A B) (ρ τ σ : R)
     (d : rhoTauSigmaDerivationSubmodule R A ρ τ σ) (x : B) :
-    (rhoTauSigmaDerivationEquiv e ρ τ σ d : Module.End R B) x = e (d.1 (e.symm x)) := by
+    (rhoTauSigmaDerivationEquiv e ρ τ σ d : Module.End R B) x = e (d.val (e.symm x)) := by
   rfl
 
 /-- Inverse application formula for `DialgebraModule.rhoTauSigmaDerivationEquiv`. -/
 @[simp]
 theorem rhoTauSigmaDerivationEquiv_symm_apply (e : DialgebraEquiv R A B) (ρ τ σ : R)
     (d : rhoTauSigmaDerivationSubmodule R B ρ τ σ) (x : A) :
-    ((rhoTauSigmaDerivationEquiv e ρ τ σ).symm d : Module.End R A) x = e.symm (d.1 (e x)) := by
+    ((rhoTauSigmaDerivationEquiv e ρ τ σ).symm d : Module.End R A) x = e.symm (d.val (e x)) := by
   rfl
 
 end IsomorphismInvariance
@@ -460,34 +466,34 @@ private lemma basis_bilin_eq_iff {ι : Type*} [Fintype ι] (b : Module.Basis ι 
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← smul_add, hij i j, smul_add, smul_add]
   rw [hbilin]
-  let coord (s : ι) : (ι →₀ R) →ₗ[R] R := Finsupp.lapply s
+  let coord (s : ι) : (ι →₀ R) →ₗ[R] R := FunLike.evalLinearMap R (ι →₀ R) s
   have hL_coord (i j s : ι) : b.repr (ρ • d (B (b i) (b j))) s =
       ∑ t : ι, ρ * b.repr (B (b i) (b j)) t * b.repr (d (b t)) s := by
     change coord s (b.repr (ρ • d (B (b i) (b j)))) = _
     conv_lhs => rw [← b.sum_repr (B (b i) (b j))]
-    simp only [map_sum, map_smul, coord, Finsupp.lapply_apply, smul_eq_mul,
+    simp only [map_sum, map_smul, coord, FunLike.evalLinearMap_apply, smul_eq_mul,
       Finset.mul_sum, mul_assoc]
   have hR1_coord (i j s : ι) : b.repr (τ • B (d (b i)) (b j)) s =
       ∑ t : ι, τ * b.repr (d (b i)) t * b.repr (B (b t) (b j)) s := by
     change coord s (b.repr (τ • B (d (b i)) (b j))) = _
     conv_lhs => rw [← b.sum_repr (d (b i))]
     simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
-      coord, Finsupp.lapply_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
+      coord, FunLike.evalLinearMap_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
   have hR2_coord (i j s : ι) : b.repr (σ • B (b i) (d (b j))) s =
       ∑ t : ι, σ * b.repr (d (b j)) t * b.repr (B (b i) (b t)) s := by
     change coord s (b.repr (σ • B (b i) (d (b j)))) = _
     conv_lhs => rw [← b.sum_repr (d (b j))]
-    simp only [map_sum, map_smul, coord, Finsupp.lapply_apply, smul_eq_mul,
+    simp only [map_sum, map_smul, coord, FunLike.evalLinearMap_apply, smul_eq_mul,
       Finset.mul_sum, mul_assoc]
   refine ⟨fun h i j s ↦ ?_, fun h i j ↦ ?_⟩
   · have hs := congrArg (fun v ↦ b.repr v s) (h i j)
-    rw [hL_coord, map_add, Finsupp.coe_add, Pi.add_apply, hR1_coord, hR2_coord] at hs
+    rw [hL_coord, map_add, FunLike.coe_add, Pi.add_apply, hR1_coord, hR2_coord] at hs
     have hsub := sub_eq_zero.mpr hs
     rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, sub_sub]
     exact hsub
   · apply b.repr.injective
     ext s
-    rw [hL_coord, map_add, Finsupp.coe_add, Pi.add_apply, hR1_coord, hR2_coord]
+    rw [hL_coord, map_add, FunLike.coe_add, Pi.add_apply, hR1_coord, hR2_coord]
     have hs := h i j s
     rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, sub_sub] at hs
     exact sub_eq_zero.mp hs

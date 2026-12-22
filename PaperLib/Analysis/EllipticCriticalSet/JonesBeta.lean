@@ -177,7 +177,7 @@ theorem planeEnergy_ball_mono {d k n : ℕ}
 theorem exists_orthonormal_frame {d m : ℕ} (hm : m ≤ d) :
     ∃ w : Fin m → EuclideanSpace ℝ (Fin d), Orthonormal ℝ w := by
   let w : Fin m → EuclideanSpace ℝ (Fin d) :=
-    fun a ↦ EuclideanSpace.basisFun (Fin d) ℝ ⟨a.1, Nat.lt_of_lt_of_le a.2 hm⟩
+    fun a ↦ EuclideanSpace.basisFun (Fin d) ℝ ⟨a.val, Nat.lt_of_lt_of_le a.isLt hm⟩
   refine ⟨w, fun a ↦ ?_, fun a b hab ↦ ?_⟩
   · exact (EuclideanSpace.basisFun (Fin d) ℝ).orthonormal.1 _
   · refine (EuclideanSpace.basisFun (Fin d) ℝ).orthonormal.2 ?_
@@ -505,21 +505,21 @@ private lemma exists_orthonormal_orthogonal_to_span {d k m : ℕ}
   have hperp_ge : d - (k - 1) ≤ Module.finrank ℝ Wᗮ := by omega
   let b := stdOrthonormalBasis ℝ Wᗮ
   let w : Fin (d - (k - 1)) → E :=
-    fun a ↦ (b ⟨a.1, Nat.lt_of_lt_of_le a.2 hperp_ge⟩ : E)
+    fun a ↦ (b ⟨a.val, Nat.lt_of_lt_of_le a.isLt hperp_ge⟩ : E)
   have hw_orth : Orthonormal ℝ w := by
     refine ⟨fun a ↦ ?_, fun a₁ a₂ hne ↦ ?_⟩
     · dsimp only [w]
       exact b.orthonormal.1 _
     · dsimp only [w]
       have hne' :
-          (⟨a₁.1, Nat.lt_of_lt_of_le a₁.2 hperp_ge⟩ : Fin (Module.finrank ℝ Wᗮ)) ≠
-          ⟨a₂.1, Nat.lt_of_lt_of_le a₂.2 hperp_ge⟩ := fun h ↦
+          (⟨a₁.val, Nat.lt_of_lt_of_le a₁.isLt hperp_ge⟩ : Fin (Module.finrank ℝ Wᗮ)) ≠
+          ⟨a₂.val, Nat.lt_of_lt_of_le a₂.isLt hperp_ge⟩ := fun h ↦
         hne (Fin.ext (congrArg (Fin.val (n := Module.finrank ℝ Wᗮ)) h))
       exact b.orthonormal.2 hne'
   refine ⟨w, hw_orth, fun v hv ↦ ?_⟩
   rw [normalProjCLM_apply]
   refine Finset.sum_eq_zero fun a _ ↦ ?_
-  have hmem : w a ∈ Wᗮ := (b ⟨a.1, Nat.lt_of_lt_of_le a.2 hperp_ge⟩).2
+  have hmem : w a ∈ Wᗮ := (b ⟨a.val, Nat.lt_of_lt_of_le a.isLt hperp_ge⟩).property
   have h0 : ⟪w a, v⟫_ℝ = 0 := by
     rw [real_inner_comm]
     exact (Submodule.mem_orthogonal W (w a)).mp hmem v hv
@@ -539,7 +539,7 @@ theorem exists_affine_indep_in_subset {d k n : ℕ} (hk1 : 1 ≤ k) (hkd : k ≤
     ∃ q : Fin (k + 1) → EuclideanSpace ℝ (Fin d),
       (∀ j : Fin (k + 1), ∃ i ∈ G, x i = q j) ∧
       (∀ j : Fin k, ∀ v ∈ Submodule.span ℝ
-        (Set.range fun i : Fin j.1 ↦ q ⟨i.1 + 1, by omega⟩ - q 0),
+        (Set.range fun i : Fin j.val ↦ q ⟨i.val + 1, by omega⟩ - q 0),
         γ * s ≤ ‖(q j.succ - q 0) - v‖) := by
   classical
   have hstep : ∀ (p₀ : EuclideanSpace ℝ (Fin d))
@@ -571,10 +571,10 @@ theorem exists_affine_indep_in_subset {d k n : ℕ} (hk1 : 1 ≤ k) (hkd : k ≤
   have hbuild : ∀ m : ℕ, m ≤ k + 1 →
       ∃ q : Fin m → EuclideanSpace ℝ (Fin d),
         (∀ j : Fin m, ∃ i ∈ G, x i = q j) ∧
-        (∀ (j : Fin m) (hj : 0 < j.1), ∀ v ∈ Submodule.span ℝ
-          (Set.range fun i : Fin (j.1 - 1) ↦
-            q ⟨i.1 + 1, by omega⟩ - q ⟨0, Nat.lt_trans hj j.2⟩),
-          γ * s ≤ ‖(q j - q ⟨0, Nat.lt_trans hj j.2⟩) - v‖) := by
+        (∀ (j : Fin m) (hj : 0 < j.val), ∀ v ∈ Submodule.span ℝ
+          (Set.range fun i : Fin (j.val - 1) ↦
+            q ⟨i.val + 1, by omega⟩ - q ⟨0, Nat.lt_trans hj j.isLt⟩),
+          γ * s ≤ ‖(q j - q ⟨0, Nat.lt_trans hj j.isLt⟩) - v‖) := by
     intro m hm
     induction m with
     | zero =>
@@ -587,7 +587,7 @@ theorem exists_affine_indep_in_subset {d k n : ℕ} (hk1 : 1 ≤ k) (hkd : k ≤
         obtain ⟨i₀, hi₀G, _⟩ := hstep z u₀ hu₀
         refine ⟨fun _ ↦ x i₀, fun _ ↦ ⟨i₀, hi₀G, rfl⟩, fun j hj ↦ by omega⟩
       · let vecs : Fin (m - 1) → EuclideanSpace ℝ (Fin d) :=
-          fun i ↦ q ⟨i.1 + 1, by omega⟩ - q ⟨0, hm_pos⟩
+          fun i ↦ q ⟨i.val + 1, by omega⟩ - q ⟨0, hm_pos⟩
         obtain ⟨u, hu_orth, hu_ker⟩ :=
           exists_orthonormal_orthogonal_to_span hk1 hkd (by omega : m - 1 ≤ k - 1) vecs
         obtain ⟨i_new, hi_newG, hfar⟩ := hstep (q ⟨0, hm_pos⟩) u hu_orth
@@ -605,8 +605,8 @@ theorem exists_affine_indep_in_subset {d k n : ℕ} (hk1 : 1 ≤ k) (hkd : k ≤
           · intro _ v hv
             have hv_vecs : v ∈ Submodule.span ℝ (Set.range vecs) := by
               have hsub_eq :
-                  (Set.range fun i : Fin ((Fin.last m).1 - 1) ↦
-                    q' ⟨i.1 + 1, by omega⟩ - q' ⟨0, Nat.zero_lt_succ m⟩) =
+                  (Set.range fun i : Fin ((Fin.last m).val - 1) ↦
+                    q' ⟨i.val + 1, by omega⟩ - q' ⟨0, Nat.zero_lt_succ m⟩) =
                   Set.range vecs := by
                 ext w
                 simp only [Set.mem_range, Fin.val_last]
@@ -614,12 +614,12 @@ theorem exists_affine_indep_in_subset {d k n : ℕ} (hk1 : 1 ≤ k) (hkd : k ≤
                 · rintro ⟨i, rfl⟩
                   refine ⟨i, ?_⟩
                   dsimp only [vecs]
-                  rw [hsnoc_lt (i.1 + 1) (by omega) (by omega),
+                  rw [hsnoc_lt (i.val + 1) (by omega) (by omega),
                     hsnoc_lt 0 hm_pos (Nat.zero_lt_succ m)]
                 · rintro ⟨i, rfl⟩
                   refine ⟨i, ?_⟩
                   dsimp only [vecs]
-                  rw [hsnoc_lt (i.1 + 1) (by omega) (by omega),
+                  rw [hsnoc_lt (i.val + 1) (by omega) (by omega),
                     hsnoc_lt 0 hm_pos (Nat.zero_lt_succ m)]
               rwa [hsub_eq] at hv
             have h0_eq : q' ⟨0, Nat.zero_lt_succ m⟩ = q ⟨0, hm_pos⟩ :=
@@ -633,36 +633,36 @@ theorem exists_affine_indep_in_subset {d k n : ℕ} (hk1 : 1 ≤ k) (hkd : k ≤
               _ = ‖normalProjCLM u ((x i_new - q ⟨0, hm_pos⟩) - v)‖ := by rw [hproj]
               _ ≤ ‖(x i_new - q ⟨0, hm_pos⟩) - v‖ := norm_normalProjCLM_le hu_orth _
           · intro j₀ hj₀ v hv
-            have hv_old : v ∈ Submodule.span ℝ (Set.range fun i : Fin (j₀.1 - 1) ↦
-                q ⟨i.1 + 1, by omega⟩ - q ⟨0, Nat.lt_trans hj₀ j₀.2⟩) := by
-              have hset : (Set.range fun i : Fin (j₀.castSucc.1 - 1) ↦
-                    q' ⟨i.1 + 1, by omega⟩ - q' ⟨0, Nat.lt_trans hj₀ j₀.castSucc.2⟩) =
-                  Set.range (fun i : Fin (j₀.1 - 1) ↦
-                    q ⟨i.1 + 1, by omega⟩ - q ⟨0, Nat.lt_trans hj₀ j₀.2⟩) := by
+            have hv_old : v ∈ Submodule.span ℝ (Set.range fun i : Fin (j₀.val - 1) ↦
+                q ⟨i.val + 1, by omega⟩ - q ⟨0, Nat.lt_trans hj₀ j₀.isLt⟩) := by
+              have hset : (Set.range fun i : Fin (j₀.castSucc.val - 1) ↦
+                    q' ⟨i.val + 1, by omega⟩ - q' ⟨0, Nat.lt_trans hj₀ j₀.castSucc.isLt⟩) =
+                  Set.range (fun i : Fin (j₀.val - 1) ↦
+                    q ⟨i.val + 1, by omega⟩ - q ⟨0, Nat.lt_trans hj₀ j₀.isLt⟩) := by
                 ext w
                 simp only [Set.mem_range, Fin.val_castSucc]
                 constructor
                 · rintro ⟨i, rfl⟩
                   refine ⟨i, ?_⟩
-                  rw [hsnoc_lt (i.1 + 1) (by omega) (by omega),
-                    hsnoc_lt 0 (Nat.lt_trans hj₀ j₀.2) (Nat.lt_trans hj₀ j₀.castSucc.2)]
+                  rw [hsnoc_lt (i.val + 1) (by omega) (by omega),
+                    hsnoc_lt 0 (Nat.lt_trans hj₀ j₀.isLt) (Nat.lt_trans hj₀ j₀.castSucc.isLt)]
                 · rintro ⟨i, rfl⟩
                   refine ⟨i, ?_⟩
-                  rw [hsnoc_lt (i.1 + 1) (by omega) (by omega),
-                    hsnoc_lt 0 (Nat.lt_trans hj₀ j₀.2) (Nat.lt_trans hj₀ j₀.castSucc.2)]
+                  rw [hsnoc_lt (i.val + 1) (by omega) (by omega),
+                    hsnoc_lt 0 (Nat.lt_trans hj₀ j₀.isLt) (Nat.lt_trans hj₀ j₀.castSucc.isLt)]
               rwa [hset] at hv
-            have h0_eq : q' ⟨0, Nat.lt_trans hj₀ j₀.castSucc.2⟩ =
-                q ⟨0, Nat.lt_trans hj₀ j₀.2⟩ :=
-              hsnoc_lt 0 (Nat.lt_trans hj₀ j₀.2) (Nat.lt_trans hj₀ j₀.castSucc.2)
+            have h0_eq : q' ⟨0, Nat.lt_trans hj₀ j₀.castSucc.isLt⟩ =
+                q ⟨0, Nat.lt_trans hj₀ j₀.isLt⟩ :=
+              hsnoc_lt 0 (Nat.lt_trans hj₀ j₀.isLt) (Nat.lt_trans hj₀ j₀.castSucc.isLt)
             have hj₀_eq : q' j₀.castSucc = q j₀ := by simp [q']
             rw [hj₀_eq, h0_eq]
             exact hqsep j₀ hj₀ v hv_old
   obtain ⟨q, hqG, hqsep⟩ := hbuild (k + 1) le_rfl
   refine ⟨q, hqG, fun j v hv ↦ ?_⟩
-  have hj_pos : 0 < j.succ.1 := Nat.succ_pos j.1
-  have hsub : (Set.range fun i : Fin j.1 ↦ q ⟨i.1 + 1, by omega⟩ - q 0) =
-      Set.range (fun i : Fin (j.succ.1 - 1) ↦
-        q ⟨i.1 + 1, by omega⟩ - q ⟨0, Nat.lt_trans hj_pos j.succ.2⟩) := rfl
+  have hj_pos : 0 < j.succ.val := Nat.succ_pos j.val
+  have hsub : (Set.range fun i : Fin j.val ↦ q ⟨i.val + 1, by omega⟩ - q 0) =
+      Set.range (fun i : Fin (j.succ.val - 1) ↦
+        q ⟨i.val + 1, by omega⟩ - q ⟨0, Nat.lt_trans hj_pos j.succ.isLt⟩) := rfl
   rw [hsub] at hv
   exact hqsep j.succ hj_pos v hv
 
@@ -858,7 +858,7 @@ theorem exists_maximal_separated_subset {d : ℕ} (S : Finset (EuclideanSpace �
       by_cases hAe : A = ∅
       · subst hAe
         exact ⟨∅, Finset.Subset.refl _, by simp, by simp⟩
-      · obtain ⟨x₀, hx₀⟩ := Finset.nonempty_iff_ne_empty.mpr hAe
+      · obtain ⟨x₀, hx₀⟩ := Finset.ne_empty_iff_nonempty.mp hAe
         let A' := A.filter (fun y ↦ r ≤ ‖y - x₀‖)
         have hlt : A'.card < A.card := by
           refine Finset.card_lt_card

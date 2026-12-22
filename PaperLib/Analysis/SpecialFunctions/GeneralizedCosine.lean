@@ -72,6 +72,11 @@ nonlinear oscillator $\dot{x} = v / m$, $\dot{v} = -n x^{2n - 1}$ via `ODE_solut
 * `Real.powerCos_one_eq_cos`, `Real.powerCos_two_eq_jacobiCn`, `Real.exists_powerCos_deriv_eq`,
   `Real.eq_scaled_powerCos_of_ode`: trigonometric and elliptic specializations, phase-plane
   reconstruction, and scaled Hamiltonian oscillator representation.
+
+## References
+
+* A. M. Escobar-Ruiz, R. Azuaje, *Nonlinear Lissajous orbits and particular superintegrability*,
+  arXiv:2606.25145 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -515,30 +520,30 @@ private lemma sin_ne_zero_of_abs_sub_lt {n : ℕ} (hn : 1 ≤ n) {x t : ℝ}
 
 private def negPowerArcCosOrderIso {n : ℕ} (hn : 1 ≤ n) :
     Icc (-1 : ℝ) 1 ≃o Icc (-(2 * powerCosQuarterPeriod n)) 0 where
-  toFun z := ⟨-powerArcCos n z.1,
-    ⟨by linarith [((bijOn_powerArcCos hn).mapsTo z.2).2],
-      by linarith [((bijOn_powerArcCos hn).mapsTo z.2).1]⟩⟩
-  invFun v := ⟨Function.invFunOn (powerArcCos n) (Icc (-1) 1) (-v.1),
+  toFun z := ⟨-powerArcCos n z.val,
+    ⟨by linarith [((bijOn_powerArcCos hn).mapsTo z.property).2],
+      by linarith [((bijOn_powerArcCos hn).mapsTo z.property).1]⟩⟩
+  invFun v := ⟨Function.invFunOn (powerArcCos n) (Icc (-1) 1) (-v.val),
     Function.invFunOn_mem ((bijOn_powerArcCos hn).surjOn
-      ⟨by linarith [v.2.2], by linarith [v.2.1]⟩)⟩
+      ⟨by linarith [v.property.2], by linarith [v.property.1]⟩)⟩
   left_inv z := Subtype.ext <| by
-    have hz := (bijOn_powerArcCos hn).mapsTo z.2
-    have hmem : -(-powerArcCos n z.1) ∈ Icc 0 (2 * powerCosQuarterPeriod n) := by
+    have hz := (bijOn_powerArcCos hn).mapsTo z.property
+    have hmem : -(-powerArcCos n z.val) ∈ Icc 0 (2 * powerCosQuarterPeriod n) := by
       simpa only [neg_neg] using hz
     have heq : powerArcCos n (Function.invFunOn (powerArcCos n) (Icc (-1) 1)
-          (- -powerArcCos n z.1)) = powerArcCos n z.1 :=
+          (- -powerArcCos n z.val)) = powerArcCos n z.val :=
       (Function.invFunOn_eq ((bijOn_powerArcCos hn).surjOn hmem)).trans (neg_neg _)
     exact (bijOn_powerArcCos hn).injOn
-      (Function.invFunOn_mem ((bijOn_powerArcCos hn).surjOn hmem)) z.2 heq
+      (Function.invFunOn_mem ((bijOn_powerArcCos hn).surjOn hmem)) z.property heq
   right_inv v := Subtype.ext <| by
-    have hv : -v.1 ∈ Icc 0 (2 * powerCosQuarterPeriod n) :=
-      ⟨by linarith [v.2.2], by linarith [v.2.1]⟩
+    have hv : -v.val ∈ Icc 0 (2 * powerCosQuarterPeriod n) :=
+      ⟨by linarith [v.property.2], by linarith [v.property.1]⟩
     have h := Function.invFunOn_eq ((bijOn_powerArcCos hn).surjOn hv)
     linarith
   map_rel_iff' {z₁ z₂} := by
-    change -powerArcCos n z₁.1 ≤ -powerArcCos n z₂.1 ↔ z₁.1 ≤ z₂.1
+    change -powerArcCos n z₁.val ≤ -powerArcCos n z₂.val ↔ z₁.val ≤ z₂.val
     rw [neg_le_neg_iff]
-    exact (strictAntiOn_powerArcCos hn).le_iff_ge z₂.2 z₁.2
+    exact (strictAntiOn_powerArcCos hn).le_iff_ge z₂.property z₁.property
 
 private lemma continuousOn_invFunOn_powerArcCos {n : ℕ} (hn : 1 ≤ n) :
     ContinuousOn (Function.invFunOn (powerArcCos n) (Icc (-1) 1))
@@ -546,7 +551,7 @@ private lemma continuousOn_invFunOn_powerArcCos {n : ℕ} (hn : 1 ≤ n) :
   have hcont_neg : ContinuousOn (fun v : ℝ ↦ Function.invFunOn (powerArcCos n) (Icc (-1) 1) (-v))
       (Icc (-(2 * powerCosQuarterPeriod n)) 0) := by
     rw [continuousOn_iff_continuous_domRestrict]
-    exact continuous_subtype_val.comp (negPowerArcCosOrderIso hn).toHomeomorph.symm.continuous
+    exact continuous_subtypeVal.comp (negPowerArcCosOrderIso hn).toHomeomorph.symm.continuous
   have hmaps : MapsTo (fun u : ℝ ↦ -u) (Icc 0 (2 * powerCosQuarterPeriod n))
       (Icc (-(2 * powerCosQuarterPeriod n)) 0) :=
     fun u hu ↦ ⟨by linarith [hu.2], by linarith [hu.1]⟩
@@ -1248,7 +1253,7 @@ private lemma lipschitzOnWith_powerOscillator {n : ℕ} {m A : ℝ} (hm : 0 < m)
     have h2_le : |p.2 - q.2| ≤ dist p q := by
       rw [Prod.dist_eq, Real.dist_eq]
       exact le_max_right _ _
-    exact mul_le_mul hK1 h2_le (abs_nonneg _) K.2
+    exact mul_le_mul hK1 h2_le (abs_nonneg _) K.val_nonneg
   have hsum_le : |∑ i ∈ Finset.range (2 * n - 1), p.1 ^ i * q.1 ^ (2 * n - 1 - 1 - i)| ≤
       ((2 * n - 1 : ℕ) : ℝ) * A ^ (2 * n - 2) := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_

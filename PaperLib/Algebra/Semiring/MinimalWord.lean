@@ -71,6 +71,8 @@ definitions and theorems in this module are proved unconditionally under standar
   doi:10.1007/978-94-015-9333-5, ISBN 978-0-7923-5786-5.
 * J. M. Howie, *Fundamentals of Semigroup Theory*, Oxford University Press, 1995,
   doi:10.1093/oso/9780198511946.001.0001, ISBN 0-19-851194-9.
+* Jun Jiao, Miaomiao Ren, *The finite basis problem for matrix semirings $\mathbf{M}_n(S_7)$*,
+  arXiv:2607.09677 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

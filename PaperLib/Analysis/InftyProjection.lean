@@ -330,7 +330,7 @@ theorem projectionConstant_eq_relativeProjectionConstant_piLp_top
     change e ((R : PiLp ∞ (fun _ : ι ↦ 𝕜) →L[𝕜] V) (T' z)) = z
     rw [hT'ext z]
     change e ((R : PiLp ∞ (fun _ : ι ↦ 𝕜) →L[𝕜] V) (V.subtypeL (e.symm z))) = z
-    rw [Submodule.subtypeL_apply, R.2 (e.symm z), e.apply_symm_apply z]
+    rw [Submodule.subtypeL_apply, R.property (e.symm z), e.apply_symm_apply z]
   refine (M.relativeProjectionConstant_le_of_retraction P hP).trans ?_
   rw [← ofReal_norm, ← ofReal_norm]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -419,7 +419,7 @@ theorem exists_proj_piLp_top_norm_eq_projectionConstant {ι : Type*} [Fintype ι
     rw [Submodule.subtypeL_apply, hR (R x)]
   · refine le_antisymm ?_ ?_
     · rintro _ ⟨x, rfl⟩
-      exact (R x).2
+      exact (R x).property
     · intro y hy
       refine ⟨y, ?_⟩
       change (R (V.subtypeL ⟨y, hy⟩) : PiLp ∞ (fun _ : ι ↦ 𝕜)) = y
@@ -606,9 +606,9 @@ theorem exists_submodule_piLp_top_banachMazurDist_lt
     let N : ℕ := t.card
     let eFin : Fin N ≃ {f : Metric.sphere (0 : StrongDual ℝ E) 1 // f ∈ t} :=
       (Finset.equivFin t).symm
-    let coord : Fin N → StrongDual ℝ E := fun i ↦ (eFin i).1.1
+    let coord : Fin N → StrongDual ℝ E := fun i ↦ (eFin i).val.val
     have hcoord_norm : ∀ i : Fin N, ‖coord i‖ = 1 := fun i ↦
-      mem_sphere_zero_iff_norm.1 (eFin i).1.2
+      mem_sphere_zero_iff_norm.1 (eFin i).val.property
     let Φlin : E →ₗ[ℝ] PiLp ∞ (fun _ : Fin N ↦ ℝ) :=
       { toFun := fun x ↦ WithLp.toLp ∞ fun i ↦ coord i x
         map_add' := fun x y ↦ by ext i; simp
@@ -633,18 +633,18 @@ theorem exists_submodule_piLp_top_banachMazurDist_lt
           mem_sphere_zero_iff_norm.2 hg_norm
         obtain ⟨f, hf_mem, hgf⟩ := Set.mem_iUnion₂.1 (ht_cov hg_sph)
         let i : Fin N := eFin.symm ⟨f, hf_mem⟩
-        have hcoord_i : coord i = f.1 := by simp [coord, i]
-        have hgf_norm : ‖g - f.1‖ < η := by simpa [Metric.mem_ball, dist_eq_norm] using hgf
-        have hdiff : ‖x‖ - ‖f.1 x‖ ≤ η * ‖x‖ := by
-          have h1 : ‖x‖ - ‖f.1 x‖ ≤ ‖(g - f.1) x‖ := by
+        have hcoord_i : coord i = f.val := by simp [coord, i]
+        have hgf_norm : ‖g - f.val‖ < η := by simpa [Metric.mem_ball, dist_eq_norm] using hgf
+        have hdiff : ‖x‖ - ‖f.val x‖ ≤ η * ‖x‖ := by
+          have h1 : ‖x‖ - ‖f.val x‖ ≤ ‖(g - f.val) x‖ := by
             have hgx' : g x = ‖x‖ := by simpa using hgx
-            have hsub_abs : ‖x‖ - ‖f.1 x‖ ≤ ‖g x - f.1 x‖ := by
+            have hsub_abs : ‖x‖ - ‖f.val x‖ ≤ ‖g x - f.val x‖ := by
               rw [← hgx', Real.norm_eq_abs, Real.norm_eq_abs]
-              linarith [abs_sub_abs_le_abs_sub (g x) (f.1 x), le_abs_self (g x)]
+              linarith [abs_sub_abs_le_abs_sub (g x) (f.val x), le_abs_self (g x)]
             simpa [sub_apply] using hsub_abs
-          exact h1.trans <| ((g - f.1).le_opNorm x).trans
+          exact h1.trans <| ((g - f.val).le_opNorm x).trans
             (mul_le_mul_of_nonneg_right hgf_norm.le (norm_nonneg x))
-        have hfi_le : ‖f.1 x‖ ≤ ‖Φ x‖ := by
+        have hfi_le : ‖f.val x‖ ≤ ‖Φ x‖ := by
           rw [← hcoord_i]
           exact PiLp.norm_apply_le (Φ x) i
         linarith
@@ -914,7 +914,7 @@ theorem banachMazurDist_top_piLp_top_fin_two :
   have : Nontrivial V := by
     let v₀ : PiLp ∞ (fun _ : Fin 2 ↦ ℝ) := WithLp.toLp ∞ ![1, 0]
     exact ⟨⟨0, ⟨v₀, Submodule.mem_top⟩, fun h ↦ by
-      have := congrArg (fun z : V ↦ z.1 0) h
+      have := congrArg (fun z : V ↦ z.val 0) h
       norm_num [v₀] at this⟩⟩
   let e : V ≃ₗᵢ[ℝ] PiLp ∞ (fun _ : Fin 2 ↦ ℝ) :=
     { toLinearEquiv := Submodule.topEquiv
@@ -944,7 +944,7 @@ instance instNontrivialZeroSumHyperplanePiLpTop : Nontrivial zeroSumHyperplanePi
     rw [mem_zeroSumHyperplanePiLpTop_iff]
     norm_num [v₀]
   exact ⟨⟨0, ⟨v₀, hv₀⟩, fun h ↦ by
-    have := congrArg (fun z : zeroSumHyperplanePiLpTop ↦ z.1 0) h
+    have := congrArg (fun z : zeroSumHyperplanePiLpTop ↦ z.val 0) h
     norm_num [v₀] at this⟩⟩
 
 private lemma relativeProjectionConstant_zeroSumHyperplanePiLpTop_le :
@@ -1012,8 +1012,9 @@ private lemma relativeProjectionConstant_zeroSumHyperplanePiLpTop_le :
     intro y
     apply Subtype.ext
     ext i
-    change y.1 i - (y.1 0 + y.1 1 + y.1 2) / 3 = y.1 i
-    have hy : y.1 0 + y.1 1 + y.1 2 = 0 := (mem_zeroSumHyperplanePiLpTop_iff y.1).1 y.2
+    change y.val i - (y.val 0 + y.val 1 + y.val 2) / 3 = y.val i
+    have hy : y.val 0 + y.val 1 + y.val 2 = 0 :=
+        (mem_zeroSumHyperplanePiLpTop_iff y.val).1 y.property
     rw [hy, zero_div, sub_zero]
   have hP₀_norm : ‖P₀‖ ≤ 4 / 3 := by
     refine P₀.opNorm_le_bound (by norm_num) fun x ↦ ?_
@@ -1057,7 +1058,7 @@ private lemma le_relativeProjectionConstant_zeroSumHyperplanePiLpTop :
       _ = e₂ - w := by abel
   have hwsum : w 0 + w 1 + w 2 = 1 := by
     have hQsum : Q e₀ 0 + Q e₀ 1 + Q e₀ 2 = 0 :=
-      (mem_zeroSumHyperplanePiLpTop_iff (Q e₀)).1 (P e₀).2
+      (mem_zeroSumHyperplanePiLpTop_iff (Q e₀)).1 (P e₀).property
     simp only [w, PiLp.sub_apply]
     norm_num [e₀]
     linarith only [hQsum]

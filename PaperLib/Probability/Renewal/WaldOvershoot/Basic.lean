@@ -30,6 +30,11 @@ identity and excess-life renewal remainder analysis:
   `MeasureTheory.Measure.renewalMean_pos`, `MeasureTheory.Measure.renewalAsymptoticSlope_pos`,
   `MeasureTheory.Measure.renewalMeasure_real_Iic_eq_one_add`,
   `MeasureTheory.Measure.renewalMeasure_real_Iic_mul_renewalMean`.
+
+## References
+
+* Kateryna Akbash, Ivan Matsak, Oleg Zakusylo, *Estimates of the probability of a regenerative
+  process reaching a high level*, arXiv:2510.24600 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

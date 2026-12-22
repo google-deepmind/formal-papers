@@ -4,8 +4,9 @@ public import PaperLib.GroupTheory.Geometric.RightAngledArtin.Basic
 public import PaperLib.Topology.SurfaceMappingClass.WalkHomotopy
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.GroupTheory.FinitelyPresentedGroup
+public import TauCeti.GroupTheory.Coxeter.Artin
 
-import PaperLib.GroupTheory.Presentation.FinitelyPresented.Basic
+import TauCeti.GroupTheory.FinitelyPresentedGroup
 import Mathlib.Algebra.BigOperators.Finsupp.Basic
 import Mathlib.Data.Finsupp.Basic
 import Mathlib.GroupTheory.FreeGroup.Reduce
@@ -14,22 +15,20 @@ import Mathlib.GroupTheory.SemidirectProduct
 /-!
 # Bestvina--Brady Subgroups, Dicks--Leary Presentations, and Non-Finite-Presentability of $H_{C_4}$
 
-Given a simple graph `Γ : SimpleGraph V`, the canonical diagonal character
-`SimpleGraph.RightAngledArtinGroup.canonicalChar Γ : Γ.RightAngledArtinGroup →* Multiplicative ℤ`
-sends every standard generator `Γ.raagGen v` to `Multiplicative.ofAdd 1`. Its kernel
+Given a simple graph `Γ : SimpleGraph V`, the canonical diagonal character on
+`Γ.RightAngledArtinGroup` is `TauCeti.ArtinGroup.exponentSum Γ.rightAngledCoxeterMatrix`,
+which sends every standard generator `Γ.raagGen v` to `Multiplicative.ofAdd 1`. Its kernel
 `SimpleGraph.RightAngledArtinGroup.bestvinaBradySubgroup Γ` is the *Bestvina--Brady subgroup*
 $H_\Gamma = \ker(\chi_\Gamma) \trianglelefteq A(\Gamma)$.
 
 Building on `SimpleGraph.RightAngledArtinGroup` from
-`PaperLib.GroupTheory.Geometric.RightAngledArtin.Basic`, combinatorial $2$-complex walk
-homotopy `SimpleGraph.IsRelSimplyConnected` from
-`PaperLib.Topology.SurfaceMappingClass.WalkHomotopy`, and B. H. Neumann's theorem
-`Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker` from
-`TauCeti.GroupTheory.FinitelyPresentedGroup` (re-exported via
-`PaperLib.GroupTheory.Presentation.FinitelyPresented.Basic`), we establish:
+`PaperLib.GroupTheory.Geometric.RightAngledArtin.Basic`, `TauCeti.ArtinGroup.exponentSum` from
+`TauCeti.GroupTheory.Coxeter.Artin`, combinatorial $2$-complex walk homotopy
+`SimpleGraph.IsRelSimplyConnected` from `PaperLib.Topology.SurfaceMappingClass.WalkHomotopy`, and
+B. H. Neumann's theorem `Group.IsFinitelyPresented.isFinitelyNormallyGenerated_ker` from
+`TauCeti.GroupTheory.FinitelyPresentedGroup`, we establish:
 
-1. **Canonical character and Bestvina--Brady subgroup**: `canonicalChar`,
-   `canonicalChar_surjective` for `[Nonempty V]`, `bestvinaBradySubgroup`, edge elements
+1. **Bestvina--Brady subgroup**: `bestvinaBradySubgroup`, edge elements
    `edgeElem Γ u v = Γ.raagGen u * (Γ.raagGen v)⁻¹ ∈ bestvinaBradySubgroup Γ`, and nontriviality
    whenever `[Nontrivial V]`.
 2. **Dicks--Leary cycle presentation for connected graphs**: for connected `Γ` and any base vertex
@@ -53,9 +52,9 @@ homotopy `SimpleGraph.IsRelSimplyConnected` from
 
 In namespace `SimpleGraph.RightAngledArtinGroup`:
 
-* `canonicalChar`, `canonicalChar_surjective`, `bestvinaBradySubgroup`, `edgeElem`,
-  `edgeElem_mem_bestvinaBradySubgroup`, `instNontrivialBestvinaBradySubgroup`:
-  canonical character, Bestvina--Brady subgroup, and edge generators.
+* `bestvinaBradySubgroup`, `edgeElem`, `edgeElem_mem_bestvinaBradySubgroup`,
+  `instNontrivialBestvinaBradySubgroup`:
+  Bestvina--Brady subgroup and edge generators.
 * `walkCycleWord`, `dicksLearyCycleRelators`, `dicksLearyCycleEquiv`,
   `fg_bestvinaBradySubgroup_of_connected`:
   Dicks--Leary infinite cycle presentation and finite generation for connected graphs.
@@ -70,20 +69,15 @@ In namespace `SimpleGraph.RightAngledArtinGroup`:
   `nontrivial_bestvinaBradySubgroup_cycleGraph_four`:
   Stallings/Bestvina--Brady non-finite-presentability of $H_{C_4}$ and concrete witnesses.
 
-*
-  (`\label{sec:raag-bestvina-brady}`):
-  - `\label{def:raag-bb-defs}`: `canonicalChar`, `bestvinaBradySubgroup`, `edgeElem`,
-    `walkCycleWord`, `dicksLearyCycleRelators`, `dicksLearyTriangleRelators`.
-  - `\label{thm:raag-bb-dicks-leary}`: `dicksLearyCycleEquiv`,
-    `fg_bestvinaBradySubgroup_of_connected`, `dicksLearyTriangleEquiv`,
-    `isFinitelyPresented_bestvinaBradySubgroup_of_isRelSimplyConnected`,
-    `fg_bestvinaBradySubgroup_cycleGraph_four`,
-    `not_isFinitelyPresented_bestvinaBradySubgroup_cycleGraph_four`,
-    `isFinitelyPresented_bestvinaBradySubgroup_top`,
-    `isFinitelyPresented_bestvinaBradySubgroup_top_fin_three` (following M. Bestvina and N. Brady,
-    *Morse theory and finiteness properties of groups*, Invent. Math. 129 (1997), 445--470, and
-    W. Dicks and I. J. Leary, *Presentations for subgroups of Artin groups*, Proc. Amer. Math. Soc.
-    127 (1999), 343--348).
+## References
+
+* M. Bestvina and N. Brady, *Morse theory and finiteness properties of groups*, Invent. Math. 129
+  (1997), 445--470.
+* W. Dicks and I. J. Leary, *Presentations for subgroups of Artin groups*, Proc. Amer. Math. Soc.
+  127 (1999), 343--348.
+* Montserrat Casals-Ruiz, Ilya Kazachkov, Mallika Roy, *Presentation of kernels of rational
+  characters of right‐angled Artin groups*, arXiv:2409.06315 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -92,59 +86,35 @@ namespace SimpleGraph
 
 namespace RightAngledArtinGroup
 
-/-! ### 1. Canonical Character and Bestvina--Brady Subgroup -/
+/-! ### 1. Bestvina--Brady Subgroup -/
 
 section BestvinaBradyDef
 
 variable {V : Type*}
 
-/-- The canonical diagonal character `A(Γ) →* Multiplicative ℤ` sending every standard generator
-`Γ.raagGen v` to `Multiplicative.ofAdd 1`. -/
-noncomputable def canonicalChar (Γ : SimpleGraph V) :
-    Γ.RightAngledArtinGroup →* Multiplicative ℤ :=
-  Γ.raagLift (fun _ ↦ Multiplicative.ofAdd (1 : ℤ)) fun _ ↦ Commute.all _ _
-
-/-- Definitional unfolding of `SimpleGraph.RightAngledArtinGroup.canonicalChar`. -/
-theorem canonicalChar_def (Γ : SimpleGraph V) :
-    canonicalChar Γ =
-      Γ.raagLift (fun _ ↦ Multiplicative.ofAdd (1 : ℤ)) (fun _ ↦ Commute.all _ _) := by
-  rfl
-
-/-- `canonicalChar Γ` evaluates to `Multiplicative.ofAdd 1` on every standard generator. -/
-@[simp, grind =]
-theorem canonicalChar_raagGen (Γ : SimpleGraph V) (v : V) :
-    canonicalChar Γ (Γ.raagGen v) = Multiplicative.ofAdd (1 : ℤ) :=
-  Γ.raagLift_raagGen _ (fun _ ↦ Commute.all _ _) v
-
-/-- On any graph with nonempty vertex type, `canonicalChar Γ` is surjective onto
-`Multiplicative ℤ`. -/
-theorem canonicalChar_surjective (Γ : SimpleGraph V) [Nonempty V] :
-    Function.Surjective (canonicalChar Γ) := fun y ↦ by
-  obtain ⟨v₀⟩ := ‹Nonempty V›
-  refine ⟨Γ.raagGen v₀ ^ Multiplicative.toAdd y, ?_⟩
-  rw [map_zpow, canonicalChar_raagGen]
-  change Multiplicative.ofAdd (Multiplicative.toAdd y • (1 : ℤ)) = y
-  simp
-
-/-- The Bestvina--Brady subgroup `H_Γ = ker(canonicalChar Γ)` of `Γ.RightAngledArtinGroup`. -/
+/-- The Bestvina--Brady subgroup
+`H_Γ = ker(TauCeti.ArtinGroup.exponentSum Γ.rightAngledCoxeterMatrix)` of
+`Γ.RightAngledArtinGroup`. -/
 noncomputable def bestvinaBradySubgroup (Γ : SimpleGraph V) :
     Subgroup Γ.RightAngledArtinGroup :=
-  (canonicalChar Γ).ker
+  (TauCeti.ArtinGroup.exponentSum Γ.rightAngledCoxeterMatrix).ker
 
 /-- Definitional unfolding of `SimpleGraph.RightAngledArtinGroup.bestvinaBradySubgroup`. -/
 theorem bestvinaBradySubgroup_def (Γ : SimpleGraph V) :
-    bestvinaBradySubgroup Γ = (canonicalChar Γ).ker := by
+    bestvinaBradySubgroup Γ =
+      (TauCeti.ArtinGroup.exponentSum Γ.rightAngledCoxeterMatrix).ker := by
   rfl
 
 /-- `bestvinaBradySubgroup Γ` is a normal subgroup of `Γ.RightAngledArtinGroup`. -/
 instance instNormalBestvinaBradySubgroup (Γ : SimpleGraph V) :
     (bestvinaBradySubgroup Γ).Normal :=
-  (canonicalChar Γ).normal_ker
+  (TauCeti.ArtinGroup.exponentSum Γ.rightAngledCoxeterMatrix).normal_ker
 
 /-- Membership characterization for `SimpleGraph.RightAngledArtinGroup.bestvinaBradySubgroup`. -/
 @[simp, grind =]
 theorem mem_bestvinaBradySubgroup_iff {Γ : SimpleGraph V} {x : Γ.RightAngledArtinGroup} :
-    x ∈ bestvinaBradySubgroup Γ ↔ canonicalChar Γ x = 1 := by
+    x ∈ bestvinaBradySubgroup Γ ↔
+      TauCeti.ArtinGroup.exponentSum Γ.rightAngledCoxeterMatrix x = 1 := by
   rfl
 
 /-- The oriented edge element `Γ.raagGen u * (Γ.raagGen v)⁻¹` in `Γ.RightAngledArtinGroup`. -/
@@ -176,8 +146,9 @@ theorem edgeElem_eq_one_iff {Γ : SimpleGraph V} {u v : V} : edgeElem Γ u v = 1
 /-- Every edge element `edgeElem Γ u v` lies in the Bestvina--Brady subgroup. -/
 theorem edgeElem_mem_bestvinaBradySubgroup (Γ : SimpleGraph V) (u v : V) :
     edgeElem Γ u v ∈ bestvinaBradySubgroup Γ := by
-  rw [mem_bestvinaBradySubgroup_iff, edgeElem_def, map_mul, map_inv, canonicalChar_raagGen,
-    canonicalChar_raagGen, mul_inv_cancel]
+  rw [mem_bestvinaBradySubgroup_iff, edgeElem_def, map_mul, map_inv, SimpleGraph.raagGen_def,
+    SimpleGraph.raagGen_def, TauCeti.ArtinGroup.exponentSum_gen,
+    TauCeti.ArtinGroup.exponentSum_gen, mul_inv_cancel]
 
 /-- Whenever the vertex type `V` is nontrivial, the Bestvina--Brady subgroup
 `bestvinaBradySubgroup Γ` is nontrivial. -/
@@ -530,10 +501,11 @@ private noncomputable def raagToCycleSemidirect {Γ : SimpleGraph V} (hconn : Γ
     fun h ↦ raagToCycleSemidirect_comm hconn v₀ h
 
 private lemma rightHom_raagToCycleSemidirect {Γ : SimpleGraph V} (hconn : Γ.Connected) (v₀ : V) :
-    SemidirectProduct.rightHom.comp (raagToCycleSemidirect hconn v₀) = canonicalChar Γ :=
+    SemidirectProduct.rightHom.comp (raagToCycleSemidirect hconn v₀) =
+      TauCeti.ArtinGroup.exponentSum Γ.rightAngledCoxeterMatrix :=
   Γ.raag_hom_ext fun v ↦ by
     rw [MonoidHom.comp_apply, raagToCycleSemidirect, SimpleGraph.raagLift_raagGen,
-      canonicalChar_raagGen]
+      SimpleGraph.raagGen_def, TauCeti.ArtinGroup.exponentSum_gen]
     rfl
 
 private lemma conj_zpow_intertwine {G H : Type*} [Group G] [Group H]
@@ -604,11 +576,12 @@ private lemma cycleSemidirectToRaag_comp_raagToCycleSemidirect {Γ : SimpleGraph
 
 private noncomputable def bbToDicksLearyCycle {Γ : SimpleGraph V} (hconn : Γ.Connected) (v₀ : V) :
     bestvinaBradySubgroup Γ →* PresentedGroup (dicksLearyCycleRelators Γ v₀) where
-  toFun g := (raagToCycleSemidirect hconn v₀ g.1).left
+  toFun g := (raagToCycleSemidirect hconn v₀ g.val).left
   map_one' := by simp
   map_mul' g₁ g₂ := by
-    have hright : (raagToCycleSemidirect hconn v₀ g₁.1).right = 1 := by
-      simpa using (DFunLike.congr_fun (rightHom_raagToCycleSemidirect hconn v₀) g₁.1).trans g₁.2
+    have hright : (raagToCycleSemidirect hconn v₀ g₁.val).right = 1 := by
+      simpa using (DFunLike.congr_fun
+          (rightHom_raagToCycleSemidirect hconn v₀) g₁.val).trans g₁.property
     simp [map_mul, hright]
 
 /-- **Dicks--Leary cycle presentation isomorphism**: for any connected simple graph `Γ` and base
@@ -625,13 +598,14 @@ noncomputable def dicksLearyCycleEquiv {Γ : SimpleGraph V} (hconn : Γ.Connecte
         SemidirectProduct.inv_left, dicksLearyCycleRelators_of_base, inv_one, map_one, mul_one])
     (MonoidHom.ext fun g ↦ by
       apply Subtype.ext
-      have hright : (raagToCycleSemidirect hconn v₀ g.1).right = 1 := by
-        simpa using (DFunLike.congr_fun (rightHom_raagToCycleSemidirect hconn v₀) g.1).trans g.2
-      have hpair : raagToCycleSemidirect hconn v₀ g.1 =
-          SemidirectProduct.inl (raagToCycleSemidirect hconn v₀ g.1).left := by
+      have hright : (raagToCycleSemidirect hconn v₀ g.val).right = 1 := by
+        simpa using (DFunLike.congr_fun
+            (rightHom_raagToCycleSemidirect hconn v₀) g.val).trans g.property
+      have hpair : raagToCycleSemidirect hconn v₀ g.val =
+          SemidirectProduct.inl (raagToCycleSemidirect hconn v₀ g.val).left := by
         ext <;> simp [hright]
       have hid := DFunLike.congr_fun
-        (cycleSemidirectToRaag_comp_raagToCycleSemidirect hconn v₀) g.1
+        (cycleSemidirectToRaag_comp_raagToCycleSemidirect hconn v₀) g.val
       simp only [MonoidHom.comp_apply, MonoidHom.id_apply] at hid
       rw [hpair] at hid
       simpa [bbToDicksLearyCycle, cycleSemidirectToRaag] using hid)
@@ -658,7 +632,10 @@ theorem dicksLearyCycleEquiv_symm_edgeElem {Γ : SimpleGraph V} (hconn : Γ.Conn
 `bestvinaBradySubgroup Γ` is finitely generated. -/
 theorem fg_bestvinaBradySubgroup_of_connected {Γ : SimpleGraph V} [Finite V]
     (hconn : Γ.Connected) : Group.FG (bestvinaBradySubgroup Γ) :=
-  Group.fg_of_surjective (dicksLearyCycleEquiv hconn hconn.nonempty.some).surjective
+  Group.fg_of_surjective
+    (f := (dicksLearyCycleEquiv hconn hconn.nonempty.some).toMonoidHom.comp (PresentedGroup.mk _))
+    ((dicksLearyCycleEquiv hconn hconn.nonempty.some).surjective.comp
+      (QuotientGroup.mk'_surjective _))
 
 end DicksLearyCycle
 
@@ -907,10 +884,8 @@ private lemma zShift_zShift (k₁ k₂ : ℤ) (u : ℤ →₀ ℤ) :
   ext m; rw [zShift_apply, zShift_apply, zShift_apply, sub_sub, add_comm]
 
 private lemma zShift_single (k n a : ℤ) :
-    zShift k (Finsupp.single n a) = Finsupp.single (n + k) a := by
-  ext m; rw [zShift_apply, Finsupp.single_apply, Finsupp.single_apply]
-  have hiff : n = m - k ↔ n + k = m := by omega
-  simp [hiff]
+    zShift k (Finsupp.single n a) = Finsupp.single (n + k) a :=
+  Finsupp.embDomain_single (Equiv.addRight k).toEmbedding n a
 
 private lemma mem_support_zShift {k : ℤ} {u : ℤ →₀ ℤ} {m : ℤ} (hm : m ∈ (zShift k u).support) :
     ∃ n ∈ u.support, m = n + k := by

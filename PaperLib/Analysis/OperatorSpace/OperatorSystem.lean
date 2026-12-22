@@ -128,7 +128,7 @@ theorem real_smul_mem (E : OperatorSubsystem A) (r : ℝ) {x : A} (hx : x ∈ E)
 
 /-- The underlying `ℂ`-linear inclusion `E →ₗ[ℂ] A`. -/
 def subtype (E : OperatorSubsystem A) : E →ₗ[ℂ] A :=
-  { toFun := fun x ↦ x.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  { toFun := fun x ↦ x.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
 theorem subtype_def (E : OperatorSubsystem A) : (E.subtype : E → A) = Subtype.val := rfl
 
@@ -199,7 +199,7 @@ instance instTop : Top (OperatorSubsystem A) := ⟨top⟩
 variable (A) in
 /-- Canonical `ℂ`-linear equivalence between `A` and `(⊤ : OperatorSubsystem A)`. -/
 def topEquiv : A ≃ₗ[ℂ] (⊤ : OperatorSubsystem A) :=
-  { toFun := fun a ↦ ⟨a, trivial⟩, invFun := fun x ↦ x.1
+  { toFun := fun a ↦ ⟨a, trivial⟩, invFun := fun x ↦ x.val
     left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
     map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
@@ -411,18 +411,18 @@ theorem IsPositive.map_star {E : OperatorSubsystem A} {F : OperatorSubsystem B}
       have hcoe : (φ v : B) = c • (φ 1 : B) + (φ u : B) := congrArg F.subtype hmap
       rw [hcoe, add_sub_cancel_left]
     rw [hsub]; exact hφv.sub hsmul
-  let r : E := ⟨(ℜ (x : A) : A), E.realPart_mem x.2⟩
-  let im : E := ⟨(ℑ (x : A) : A), E.imaginaryPart_mem x.2⟩
+  let r : E := ⟨(ℜ (x : A) : A), E.realPart_mem x.property⟩
+  let im : E := ⟨(ℑ (x : A) : A), E.imaginaryPart_mem x.property⟩
   have hx : x = r + Complex.I • im :=
     Subtype.ext (by simpa [r, im] using (realPart_add_I_smul_imaginaryPart (x : A)).symm)
   have hstarx : star x = r - Complex.I • im := by
     apply Subtype.ext
     have h1 := congrArg (star : A → A) (realPart_add_I_smul_imaginaryPart (x : A))
     simp only [star_add, star_smul, Complex.star_def, Complex.conj_I,
-      (ℜ (x : A)).2.star_eq, (ℑ (x : A)).2.star_eq, neg_smul, ← sub_eq_add_neg] at h1
+      (ℜ (x : A)).property.star_eq, (ℑ (x : A)).property.star_eq, neg_smul, ← sub_eq_add_neg] at h1
     simpa [r, im] using h1.symm
-  have hr : IsSelfAdjoint (φ r : B) := hsa r (ℜ (x : A)).2
-  have him : IsSelfAdjoint (φ im : B) := hsa im (ℑ (x : A)).2
+  have hr : IsSelfAdjoint (φ r : B) := hsa r (ℜ (x : A)).property
+  have him : IsSelfAdjoint (φ im : B) := hsa im (ℑ (x : A)).property
   apply Subtype.ext
   rw [hstarx, hx, map_sub, map_add, map_smul]
   change (φ r : B) - Complex.I • (φ im : B) = star ((φ r : B) + Complex.I • (φ im : B))
@@ -495,8 +495,8 @@ theorem IsCompleteOrderEmbedding.injective {E : OperatorSubsystem A} {F : Operat
   rw [injective_iff_map_eq_zero]
   intro x hx
   have hxstar : φ (star x) = 0 := by rw [hpos.map_star, hx, star_zero]
-  let r : E := ⟨(ℜ (x : A) : A), E.realPart_mem x.2⟩
-  let im : E := ⟨(ℑ (x : A) : A), E.imaginaryPart_mem x.2⟩
+  let r : E := ⟨(ℜ (x : A) : A), E.realPart_mem x.property⟩
+  let im : E := ⟨(ℑ (x : A) : A), E.imaginaryPart_mem x.property⟩
   have hrx : φ r = 0 := by
     have hr : r = (((2 : ℝ)⁻¹ : ℝ) : ℂ) • (x + star x) := Subtype.ext <| by
       change (ℜ (x : A) : A) = (((2 : ℝ)⁻¹ : ℝ) : ℂ) • ((x : A) + star (x : A))
@@ -520,8 +520,10 @@ theorem IsCompletelyPositive.comp {C : Type*} [CStarAlgebra C] [PartialOrder C] 
     {E : OperatorSubsystem A} {F : OperatorSubsystem B} {G : OperatorSubsystem C}
     {ψ : F →ₗ[ℂ] G} {φ : E →ₗ[ℂ] F}
     (hψ : IsCompletelyPositive ψ) (hφ : IsCompletelyPositive φ) :
-    IsCompletelyPositive (ψ.comp φ) := fun k M hM ↦ by
-  have h1 : (M.map (ψ.comp φ)).map G.subtype = ((M.map φ).map ψ).map G.subtype := by ext i j; rfl
+    IsCompletelyPositive (LinearMap.comp ψ φ) := fun k M hM ↦
+      by
+  have h1 : (M.map (LinearMap.comp ψ φ)).map G.subtype =
+    ((M.map φ).map ψ).map G.subtype := by ext i j; rfl
   rw [h1]; exact hψ k (M.map φ) (hφ k M hM)
 
 /-- Composition of complete order embeddings is a complete order embedding. -/
@@ -529,8 +531,10 @@ theorem IsCompleteOrderEmbedding.comp {C : Type*} [CStarAlgebra C] [PartialOrder
     [StarOrderedRing C] {E : OperatorSubsystem A} {F : OperatorSubsystem B}
     {G : OperatorSubsystem C} {ψ : F →ₗ[ℂ] G} {φ : E →ₗ[ℂ] F}
     (hψ : IsCompleteOrderEmbedding ψ) (hφ : IsCompleteOrderEmbedding φ) :
-    IsCompleteOrderEmbedding (ψ.comp φ) := fun k M ↦ by
-  have h1 : (M.map (ψ.comp φ)).map G.subtype = ((M.map φ).map ψ).map G.subtype := by ext i j; rfl
+    IsCompleteOrderEmbedding (LinearMap.comp ψ φ) := fun k M ↦
+      by
+  have h1 : (M.map (LinearMap.comp ψ φ)).map G.subtype =
+    ((M.map φ).map ψ).map G.subtype := by ext i j; rfl
   rw [h1, ← hψ k (M.map φ), ← hφ k M]
 
 /-- `E.subtypeToTop` is a complete order embedding. -/
@@ -576,7 +580,7 @@ theorem isClosed_stateSpace (E : OperatorSubsystem A) : IsClosed E.stateSpace :=
       { φ : WeakDual ℂ E | φ 1 = 1 } ∩ { φ : WeakDual ℂ E | ∀ x : E, 0 ≤ x → 0 ≤ φ x } := by
     ext φ; rfl
   rw [heq]
-  exact (isClosed_eq (WeakDual.eval_continuous (1 : E)) continuous_const).inter
+  exact (isClosed_eq (WeakDual.continuous_eval continuous_id (1 : E)) continuous_const).inter
     WeakDual.isClosed_setOf_map_nonneg
 
 end StateSpaceBasic
@@ -665,15 +669,15 @@ theorem exists_positive_extension (E : OperatorSubsystem A) (φ : E →ₗ[ℂ] 
     (hφ : ∀ x : E, 0 ≤ (x : A) → 0 ≤ φ x) :
     ∃ ψ : A →P[ℂ] ℂ, (∀ x : E, ψ (x : A) = φ x) ∧ (‖(ψ : A →L[ℂ] ℂ)‖ : ℂ) = φ 1 := by
   let f : E.carrier →ₗ[ℂ] ℂ :=
-    { toFun := fun x ↦ φ ⟨x.1, x.2⟩
-      map_add' := fun x y ↦ φ.map_add ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
-      map_smul' := fun c x ↦ φ.map_smul c ⟨x.1, x.2⟩ }
+    { toFun := fun x ↦ φ ⟨x.val, x.property⟩
+      map_add' := fun x y ↦ φ.map_add ⟨x.val, x.property⟩ ⟨y.val, y.property⟩
+      map_smul' := fun c x ↦ φ.map_smul c ⟨x.val, x.property⟩ }
   obtain ⟨g, hg_nonneg, hg_ext⟩ :=
     PaperLib.Submodule.exists_positive_extension_of_isOperatorSystem E.carrier E.isOperatorSystem f
-      fun x hx ↦ hφ ⟨x.1, x.2⟩ hx
+      fun x hx ↦ hφ ⟨x.val, x.property⟩ hx
   let ψ : A →P[ℂ] ℂ := PositiveContinuousLinearMap.ofClass
     (PositiveLinearMap.mk₀ g.toLinearMap hg_nonneg)
-  have hψ_ext : ∀ x : E, ψ (x : A) = φ x := fun x ↦ hg_ext ⟨x.1, x.2⟩
+  have hψ_ext : ∀ x : E, ψ (x : A) = φ x := fun x ↦ hg_ext ⟨x.val, x.property⟩
   refine ⟨ψ, hψ_ext, ?_⟩
   rw [PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one ψ]
   simpa using hψ_ext 1
@@ -690,16 +694,17 @@ theorem exists_completelyPositive_extension_cstarMatrix {n : Type*} [Fintype n]
   let e : n ≃ Fin k := Fintype.equivFinOfCardEq rfl
   let r : CStarMatrix n n ℂ ≃⋆ₐ[ℂ] CStarMatrix (Fin k) (Fin k) ℂ := CStarMatrix.reindexₐ ℂ ℂ e
   let Φ' : E.carrier →ₗ[ℂ] CStarMatrix (Fin k) (Fin k) ℂ :=
-    { toFun := fun x ↦ r (Φ ⟨x.1, x.2⟩)
+    { toFun := fun x ↦ r (Φ ⟨x.val, x.property⟩)
       map_add' := fun x y ↦ by
-        rw [show (⟨(x + y).1, (x + y).2⟩ : E) = ⟨x.1, x.2⟩ + ⟨y.1, y.2⟩ from rfl,
+        rw [show (⟨(x + y).val, (x + y).property⟩ : E) =
+          ⟨x.val, x.property⟩ + ⟨y.val, y.property⟩ from rfl,
           map_add, map_add]
       map_smul' := fun c x ↦ by
-        rw [show (⟨(c • x).1, (c • x).2⟩ : E) = c • ⟨x.1, x.2⟩ from rfl,
+        rw [show (⟨(c • x).val, (c • x).property⟩ : E) = c • ⟨x.val, x.property⟩ from rfl,
           map_smul, map_smul, RingHom.id_apply] }
   have hΦ' : PaperLib.Submodule.IsCompletelyPositiveOn E.carrier Φ' := fun m M hM ↦ by
     let ME : CStarMatrix (Fin m) (Fin m) E :=
-      CStarMatrix.ofMatrix (Matrix.of fun i j ↦ ⟨(M i j : A), (M i j).2⟩)
+      CStarMatrix.ofMatrix (Matrix.of fun i j ↦ ⟨(M i j : A), (M i j).property⟩)
     have hME : ME.map E.subtype = M.map E.carrier.subtype := by ext i j; rfl
     have hpos := hΦ m ME (hME.symm ▸ hM)
     have heq : M.map Φ' = (ME.map Φ).map r.toNonUnitalStarAlgHom := by ext i j; rfl
@@ -714,12 +719,13 @@ theorem exists_completelyPositive_extension_cstarMatrix {n : Type*} [Fintype n]
         have heq : M.map (r.symm.toAlgEquiv.toLinearMap.comp
             (Ψ' : A →ₗ[ℂ] CStarMatrix (Fin k) (Fin k) ℂ)) =
             CStarMatrix.mapₙₐ r.symm.toNonUnitalStarAlgHom (M.map Ψ') := by ext i j; rfl
-        rw [heq]
+        rw [LinearMap.toFun_eq_coe, heq]
         exact map_nonneg (CStarMatrix.mapₙₐ r.symm.toNonUnitalStarAlgHom)
           (Ψ'.map_cstarMatrix_nonneg M hM) }
   refine ⟨Ψ, fun x ↦ ?_⟩
   change r.symm (Ψ' (x : A)) = Φ x
-  have h1 : Ψ' (⟨(x : A), x.2⟩ : E.carrier) = Φ' ⟨(x : A), x.2⟩ := hΨ'_ext ⟨(x : A), x.2⟩
+  have h1 : Ψ' (⟨(x : A), x.property⟩ : E.carrier) = Φ' ⟨(x : A), x.property⟩ :=
+    hΨ'_ext ⟨(x : A), x.property⟩
   change Ψ' (x : A) = r (Φ x) at h1
   rw [h1, r.symm_apply_apply]
 
@@ -867,10 +873,10 @@ theorem idempotent_eq_id_of_isSimpleRing [IsSimpleRing C] {E : OperatorSubsystem
     Ψ.map_mul_eq_zero_of_idempotent hΨ1 hidem (hfix ⟨a, ha⟩) hx
   have hS_closed : IsClosed (S : Set C) := by
     have heq : (S : Set C) = ⋂ x : { x : C // Ψ x = 0 },
-        ({ a : C | Ψ (a * x.1) = 0 } ∩ { a : C | Ψ (x.1 * a) = 0 }) := by ext a; simp [S]
+        ({ a : C | Ψ (a * x.val) = 0 } ∩ { a : C | Ψ (x.val * a) = 0 }) := by ext a; simp [S]
     rw [heq]
-    refine isClosed_iInter fun x ↦ (isClosed_eq (Ψ.continuous.comp (continuous_mul_const x.1))
-      continuous_const).inter (isClosed_eq (Ψ.continuous.comp (continuous_const_mul x.1))
+    refine isClosed_iInter fun x ↦ (isClosed_eq (Ψ.continuous.comp (continuous_mul_const x.val))
+      continuous_const).inter (isClosed_eq (Ψ.continuous.comp (continuous_const_mul x.val))
       continuous_const)
   have hS_top : S = ⊤ := top_unique (hgen ▸ E.cstarClosure_minimal hES hS_closed)
   let I : TwoSidedIdeal C := TwoSidedIdeal.mk' { x : C | Ψ x = 0 } (by simp)
@@ -893,7 +899,7 @@ positive idempotent `Ψ : C →CP C` with `Φ (Ψ c) = Ψ c` and fixing every fi
 theorem exists_idempotent_cesaro_cluster [FiniteDimensional ℂ C] (Φ : C →CP C) (hΦ1 : Φ 1 = 1) :
     ∃ Ψ : C →CP C, Ψ 1 = 1 ∧ (∀ c : C, Ψ (Ψ c) = Ψ c) ∧ (∀ c : C, Φ (Ψ c) = Ψ c) ∧
       (∀ c : C, Φ c = c → Ψ c = c) := by
-  let T : C →L[ℂ] C := Φ.toContinuousLinearMap
+  let T : C →L[ℂ] C := (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Φ)
   have h1_le : ‖(1 : C)‖ ≤ 1 := by
     rcases subsingleton_or_nontrivial C with _ | _
     · rw [Subsingleton.elim (1 : C) 0, norm_zero]; exact zero_le_one
@@ -901,7 +907,7 @@ theorem exists_idempotent_cesaro_cluster [FiniteDimensional ℂ C] (Φ : C →CP
   have hId_le : ‖(1 : C →L[ℂ] C)‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp
   have hT_norm : ‖T‖ ≤ 1 := by
-    rw [CompletelyPositiveMap.norm_toContinuousLinearMap Φ, hΦ1]; exact h1_le
+    rw [PaperLib.Analysis.OperatorSpace.norm_toContinuousLinearMap Φ, hΦ1]; exact h1_le
   have hTpow_cp : ∀ (m k : ℕ) (M : CStarMatrix (Fin k) (Fin k) C), 0 ≤ M → 0 ≤ M.map (T ^ m) := by
     intro m; induction m with
     | zero =>
@@ -1063,7 +1069,7 @@ theorem isCStarEnvelope_def (E : OperatorSubsystem A) (ι : E →ₗ[ℂ] (⊤ :
 theorem isCStarExtension_subtypeToTop_iff (E : OperatorSubsystem A) :
     IsCStarExtension E E.subtypeToTop ↔ E.cstarClosure = ⊤ := by
   have hrange : (Set.range fun x : E ↦ (E.subtypeToTop x : A)) = (E : Set A) := by
-    ext a; exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun ha ↦ ⟨⟨a, ha⟩, rfl⟩⟩
+    ext a; exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun ha ↦ ⟨⟨a, ha⟩, rfl⟩⟩
   rw [isCStarExtension_iff, hrange]
   exact ⟨fun h ↦ h.2.2,
     fun h ↦ ⟨E.isUnital_subtypeToTop, E.isCompleteOrderEmbedding_subtypeToTop, h⟩⟩
@@ -1101,12 +1107,12 @@ theorem isCStarEnvelope_subtype_of_starAlgEquiv_cstarMatrix {n : Type*} [Fintype
       map_cstarMatrix_nonneg' := fun k M hM ↦ by
         have heq : M.map (e.symm.toAlgEquiv.toLinearMap.comp (Θm : B →ₗ[ℂ] CStarMatrix n n ℂ)) =
             CStarMatrix.mapₙₐ e.symm.toNonUnitalStarAlgHom (M.map Θm) := by ext i j; rfl
-        rw [heq]
+        rw [LinearMap.toFun_eq_coe, heq]
         exact map_nonneg (CStarMatrix.mapₙₐ e.symm.toNonUnitalStarAlgHom)
           (Θm.map_cstarMatrix_nonneg M hM) }
   have hΘφE : ∀ x : E, Θ (φ (x : C)) = (x : C) := fun x ↦ by
     have hxmem : φ (x : C) ∈ EB := ⟨x, rfl⟩
-    change e.symm (Θm (⟨φ (x : C), hxmem⟩ : EB).1) = (x : C)
+    change e.symm (Θm (⟨φ (x : C), hxmem⟩ : EB).val) = (x : C)
     rw [hΘm ⟨φ (x : C), hxmem⟩, show (⟨φ (x : C), hxmem⟩ : EB) = eqv x from rfl]
     simp [ψ₀]
   let Φ : C →CP C :=
@@ -1114,7 +1120,8 @@ theorem isCStarEnvelope_subtype_of_starAlgEquiv_cstarMatrix {n : Type*} [Fintype
       map_cstarMatrix_nonneg' := fun k M hM ↦ by
         have heq : M.map ((Θ : B →ₗ[ℂ] C).comp (φ : C →ₗ[ℂ] B)) = (M.map φ).map Θ := by
           ext i j; rfl
-        rw [heq]; exact Θ.map_cstarMatrix_nonneg _ (φ.map_cstarMatrix_nonneg M hM) }
+        rw [LinearMap.toFun_eq_coe, heq]
+        exact Θ.map_cstarMatrix_nonneg _ (φ.map_cstarMatrix_nonneg M hM) }
   have hΦ1 : Φ 1 = 1 := by change Θ (φ 1) = 1; simpa using hΘφE 1
   have _ : FiniteDimensional ℂ (CStarMatrix n n ℂ) :=
     (CStarMatrix.ofMatrixStarAlgEquiv (n := n) (A := ℂ)).toAlgEquiv.toLinearEquiv.finiteDimensional
@@ -1154,7 +1161,7 @@ def continuousLinearMapStarAlgEquivCStarMatrix (H : Type*) [NormedAddCommGroup H
   let eEnd : (H →L[ℂ] H) ≃ₐ[ℂ] (H →ₗ[ℂ] H) :=
     { toFun := ContinuousLinearMap.toLinearMap, invFun := LinearMap.toContinuousLinearMap
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+      map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let eAlg : (H →L[ℂ] H) ≃ₐ[ℂ]
       CStarMatrix (Fin (Module.finrank ℂ H)) (Fin (Module.finrank ℂ H)) ℂ :=
     (eEnd.trans (LinearMap.toMatrixAlgEquiv b.toBasis)).trans

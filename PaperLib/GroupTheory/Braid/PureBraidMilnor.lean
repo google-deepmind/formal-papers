@@ -40,6 +40,11 @@ fundamental algebraic properties of Milnor invariants on the classical pure brai
 * `TauCeti.BraidGroup.borromeanBraid`, `TauCeti.BraidGroup.isUnlinked_borromeanBraid`,
   `TauCeti.BraidGroup.milnorThree_borromeanBraid`, `TauCeti.BraidGroup.borromeanBraid_ne_one`:
   Borromean rings non-vacuity witness.
+
+## References
+
+* Maxim Arnold, Christian Kondor, *Topological invariants of sorting networks*, arXiv:2104.12715
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -287,7 +292,8 @@ private lemma forgetStrandsHom_pair01_eq_deleteLast (p : pureSubgroup 3) :
         ⟨pureBraidGen (n := 2) 0 1 (by decide), pureBraidGen_mem_pureSubgroup _ _ _⟩
       have hcast : (⟨pureBraidGen (n := 3) 0 1 (by decide),
             pureBraidGen_mem_pureSubgroup _ _ _⟩ : pureSubgroup 3) =
-          ⟨castSuccHom 2 q01.1, (mem_pureSubgroup_castSuccHom_iff q01.1).mpr q01.2⟩ :=
+          ⟨castSuccHom 2 q01.val,
+            (mem_pureSubgroup_castSuccHom_iff q01.val).mpr q01.property⟩ :=
         Subtype.ext (castSuccHom_pureBraidGen (n := 2) 0 1 (by decide)).symm
       rw [(forgetStrandsHom_pureBraidGen (pairOrderEmb (n := 3) 0 1 (by decide))
           (by decide)).1 0 1 (by decide)
@@ -336,11 +342,11 @@ private lemma forgetStrandsHom_pair01_eq_deleteLast (p : pureSubgroup 3) :
 private lemma pureLastHom_two_pair_exp (w : FreeGroup (Fin 2)) :
     (ArtinGroup.exponentSum (CoxeterMatrix.A 1)
       (forgetStrandsHom (pairOrderEmb (n := 3) 0 2 (by decide))
-        ⟨pureLastHom 2 w, pureLastHom_mem_pureSubgroup w⟩).1).toAdd =
+        ⟨pureLastHom 2 w, pureLastHom_mem_pureSubgroup w⟩).val).toAdd =
       -2 * freeExp2 0 w ∧
     (ArtinGroup.exponentSum (CoxeterMatrix.A 1)
       (forgetStrandsHom (pairOrderEmb (n := 3) 1 2 (by decide))
-        ⟨pureLastHom 2 w, pureLastHom_mem_pureSubgroup w⟩).1).toAdd =
+        ⟨pureLastHom 2 w, pureLastHom_mem_pureSubgroup w⟩).val).toAdd =
       -2 * freeExp2 1 w := by
   have fin2Zero : (⟨0, by decide⟩ : Fin 2) = 0 := rfl
   have fin2One : (⟨1, by decide⟩ : Fin 2) = 1 := rfl
@@ -1018,7 +1024,7 @@ theorem isUnlinked_and_milnorThree_conj_of_isUnlinked (b : BraidGroup 3) {p : pu
         simp only [coe_pureConjAut_apply]
         have h0 := sigma0_conj_pureLastHom (phi0Inv u)
         rw [hleft0, hcomb_q] at h0
-        calc (sigma ⟨0, by decide⟩)⁻¹ * q.1 * (sigma ⟨0, by decide⟩)⁻¹⁻¹
+        calc (sigma ⟨0, by decide⟩)⁻¹ * q.val * (sigma ⟨0, by decide⟩)⁻¹⁻¹
             = (sigma ⟨0, by decide⟩)⁻¹ *
                 (sigma ⟨0, by decide⟩ * pureLastHom 2 (phi0Inv u) * (sigma ⟨0, by decide⟩)⁻¹) *
                 sigma ⟨0, by decide⟩ := by rw [h0]; simp
@@ -1102,7 +1108,7 @@ theorem isUnlinked_and_milnorThree_conj_of_isUnlinked (b : BraidGroup 3) {p : pu
         have h1 := sigma1_conj_pureLastHom_of_exp_zero
           (by linarith : freeExp2 0 (psi1Inv u) = 0)
         rw [hleft1, hcomb_q] at h1
-        calc (sigma ⟨1, by decide⟩)⁻¹ * q.1 * (sigma ⟨1, by decide⟩)⁻¹⁻¹
+        calc (sigma ⟨1, by decide⟩)⁻¹ * q.val * (sigma ⟨1, by decide⟩)⁻¹⁻¹
             = (sigma ⟨1, by decide⟩)⁻¹ *
                 (sigma ⟨1, by decide⟩ * pureLastHom 2 (psi1Inv u) * (sigma ⟨1, by decide⟩)⁻¹) *
                 sigma ⟨1, by decide⟩ := by rw [h1]; simp

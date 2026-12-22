@@ -68,6 +68,12 @@ This module develops moment-ball compactness and empirical coupling bounds on
   `MeasureTheory.exists_mem_wassersteinMomentBall_two_three`,
   `MeasureTheory.exists_notMem_wassersteinMomentBall_two_three`,
   `MeasureTheory.not_isCompact_wassersteinMomentBall_two_two`.
+
+## References
+
+* Erhan Bayraktar, Hang Cheung, Ibrahim Ekren, Jinniao Qiu, Ho Man Tai, et al., *Viscosity
+  Solutions of Fully second-order HJB Equations in the Wasserstein Space*, arXiv:2501.01612
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,8 +226,8 @@ private theorem hasFiniteMoment_zero_of_isProbabilityMeasure {X : Type*} [Pseudo
     [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ] :
     TauCeti.HasFiniteMoment 0 μ := by
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure μ
-  exact TauCeti.hasFiniteMoment_def.2 ⟨x₀, memLp_zero_iff_aestronglyMeasurable.2
-    measurable_edist_right.aestronglyMeasurable⟩
+  exact TauCeti.hasFiniteMoment_def.2 ⟨x₀, memLp_zero_iff.2
+    ⟨measurable_edist_right.aestronglyMeasurable, measure_lt_top μ _⟩⟩
 
 /-- For `1 ≤ p₁` and finite `p₂ ≠ ∞`, `MeasureTheory.wassersteinMomentBall p₁ p₂ K` is closed
 in `TauCeti.WassersteinSpace p₁ E` for every radius `K : ℝ`. -/
@@ -303,9 +309,9 @@ private theorem set_edist_ge_eq_norm_ge {E : Type*} [NormedAddCommGroup E] (R : 
     ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff (norm_nonneg x)]
 
 private theorem set_nndist_ge_eq_edist_ge {E : Type*} [NormedAddCommGroup E] (R : ℝ≥0) :
-    {x : E | R ≤ nndist (0 : E) x} = {x : E | (R : ℝ≥0∞) ≤ edist (0 : E) x} := by
+    {x : E | R ≤ nnDist (0 : E) x} = {x : E | (R : ℝ≥0∞) ≤ edist (0 : E) x} := by
   ext x
-  simp [mem_ofPred_eq, edist_nndist]
+  simp [mem_ofPred_eq, eDist_nnDist]
 
 /-- Uniform Bochner higher-moment tail bound on `MeasureTheory.wassersteinMomentBall`: for
 `p₁ ≤ p₂ < ∞`, `0 < R`, and `μ ∈ wassersteinMomentBall p₁ p₂ K`, the tail integral of

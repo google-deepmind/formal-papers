@@ -221,7 +221,7 @@ private lemma subtypeEquiv_image_eq (f : P.Iso Q) {e : α} (he : e ∈ P.E) (l :
     {X : Set α} (hX : X ⊆ P.E \ {e})
     (hP : ∀ x, x ∈ (P.lCompress e l).E ↔ x ∈ (P.delete {e}).E)
     (hQ : ∀ y, y ∈ (Q.delete (f.image {e})).E ↔
-      y ∈ (Q.lCompress (f.toEquiv ⟨e, he⟩).1 l).E) :
+      y ∈ (Q.lCompress (f.toEquiv ⟨e, he⟩).val l).E) :
     ((↑) '' (((Equiv.subtypeEquivRight hP).trans <|
       (f.delete {e}).toEquiv.trans <| Equiv.subtypeEquivRight hQ) ''
       ((P.lCompress e l).E ↓∩ X)) : Set β) = f.image X := by
@@ -235,7 +235,7 @@ private lemma subtypeEquiv_image_eq (f : P.Iso Q) {e : α} (he : e ∈ P.E) (l :
 
 /-- Induced isomorphism between elementary `l`-compressions along `f : P.Iso Q`. -/
 def lCompress (f : P.Iso Q) {e : α} (he : e ∈ P.E) (l : ℕ) :
-    (P.lCompress e l).Iso (Q.lCompress (f.toEquiv ⟨e, he⟩).1 l) where
+    (P.lCompress e l).Iso (Q.lCompress (f.toEquiv ⟨e, he⟩).val l) where
   toEquiv :=
     (Equiv.subtypeEquivRight (fun x ↦ by rw [lCompress_ground, delete_ground])).trans <|
       (f.delete {e}).toEquiv.trans <|
@@ -246,10 +246,10 @@ def lCompress (f : P.Iso Q) {e : α} (he : e ∈ P.E) (l : ℕ) :
     have himg := subtypeEquiv_image_eq f he l hX'
       (fun x ↦ by rw [lCompress_ground, delete_ground])
       (fun y ↦ by rw [delete_ground, f.image_singleton he, lCompress_ground])
-    have hsub : f.image X ⊆ Q.E \ {(f.toEquiv ⟨e, he⟩).1} := by
+    have hsub : f.image X ⊆ Q.E \ {(f.toEquiv ⟨e, he⟩).val} := by
       have h := f.image_mono hX'
       rwa [f.image_sdiff, f.image_ground, f.image_singleton he] at h
-    have hins : insert (f.toEquiv ⟨e, he⟩).1 (f.image X) = f.image (insert e X) := by
+    have hins : insert (f.toEquiv ⟨e, he⟩).val (f.image X) = f.image (insert e X) := by
       rw [← singleton_union, ← singleton_union, ← f.image_singleton he, ← f.image_union]
     rw [himg, lCompress_rk_of_subset Q _ l hsub, lCompress_rk_of_subset P e l hX',
       hins, ← f.image_singleton he, f.rk_image, f.rk_image, f.rk_image]
@@ -376,8 +376,8 @@ lemma IsHighRankCompression.isKPolymatroid (h : IsHighRankCompression k Q P)
 lemma IsLCompression.exists_isLCompression_isIso (h : IsLCompression k l Q P) (f : P.Iso P') :
     ∃ Q' : Polymatroid β, IsLCompression k l Q' P' ∧ Q.IsIso Q' := by
   obtain ⟨hl1, hlk, e, he, rfl⟩ := h
-  exact ⟨P'.lCompress (f.toEquiv ⟨e, he⟩).1 l,
-    ⟨hl1, hlk, (f.toEquiv ⟨e, he⟩).1, (f.toEquiv ⟨e, he⟩).2, rfl⟩, ⟨f.lCompress he l⟩⟩
+  exact ⟨P'.lCompress (f.toEquiv ⟨e, he⟩).val l,
+    ⟨hl1, hlk, (f.toEquiv ⟨e, he⟩).val, (f.toEquiv ⟨e, he⟩).property, rfl⟩, ⟨f.lCompress he l⟩⟩
 
 /-- Transfer a compression across a polymatroid isomorphism `f : P.Iso P'`. -/
 lemma IsCompression.exists_isCompression_isIso (h : IsCompression k Q P) (f : P.Iso P') :
@@ -391,8 +391,9 @@ lemma IsHighRankCompression.exists_isHighRankCompression_isIso (h : IsHighRankCo
     (f : P.Iso P') :
     ∃ Q' : Polymatroid β, IsHighRankCompression k Q' P' ∧ Q.IsIso Q' := by
   obtain ⟨l, hl1, hlk, e, he, hrk, rfl⟩ := h
-  refine ⟨P'.lCompress (f.toEquiv ⟨e, he⟩).1 l,
-    ⟨l, hl1, hlk, (f.toEquiv ⟨e, he⟩).1, (f.toEquiv ⟨e, he⟩).2, ?_, rfl⟩, ⟨f.lCompress he l⟩⟩
+  refine ⟨P'.lCompress (f.toEquiv ⟨e, he⟩).val l,
+    ⟨l, hl1, hlk, (f.toEquiv ⟨e, he⟩).val,
+        (f.toEquiv ⟨e, he⟩).property, ?_, rfl⟩, ⟨f.lCompress he l⟩⟩
   rw [← f.image_singleton he, f.rk_image]; exact hrk
 
 lemma IsIso.exists_isLCompression_isIso (hPP' : P.IsIso P') (h : IsLCompression k l Q P) :

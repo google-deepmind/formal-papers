@@ -53,6 +53,11 @@ from `PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaLogDeriv` and
   `RiemannHypothesis.exists_abs_primeCounting_sub_pvLogIntegral_le_sqrt_mul_log`,
   and `Asymptotics.IsBigO` versions: von Koch's $\mathcal{O}(\sqrt{x}\log^2 x)$ and
   $\mathcal{O}(\sqrt{x}\log x)$ error bounds under `RiemannHypothesis`.
+
+## References
+
+* Artur Kawalec, *Analytical continuation of prime zeta function for $\Re(s)>\frac{1}{2}$
+  assuming (RH)*, arXiv:2603.25076 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -346,7 +351,7 @@ theorem QuasiRiemannHypothesis.exists_abs_psi_sub_self_le_rpow_mul_log_sq {β : 
     have h1e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp 1]
     have hp := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) h1e 4
     have hex : (Real.exp 1) ^ 4 = Real.exp 4 := by
-      rw [← Real.exp_nat_mul]; congr 1; norm_num
+      rw [← exp_natCast_mul]; congr 1; norm_num
     norm_num at hp
     linarith
   have hX₀_ge17 : 17 ≤ X₀ := by linarith [le_max_left (Real.exp 4 + 1) (2 * A₀ + 1)]

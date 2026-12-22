@@ -632,11 +632,11 @@ private theorem weight_zero_le_rowLen_zero {n : ℕ} {μ : YoungDiagram}
     (T : TauCeti.BoundedSSYT (2 * (n + 1)) μ) :
     TauCeti.BoundedSSYT.weight T 0 ≤ μ.rowLen 0 := by
   rw [TauCeti.BoundedSSYT.weight_apply, SemistandardYoungTableau.content_apply]
-  have hsub : μ.cells.filter (fun c ↦ T.1 c.1 c.2 = 0) ⊆
+  have hsub : μ.cells.filter (fun c ↦ T.val c.1 c.2 = 0) ⊆
       (Finset.range (μ.rowLen 0)).image (fun j ↦ (0, j)) := by
     intro c hc
     rw [Finset.mem_filter, YoungDiagram.mem_cells] at hc
-    have hc1 : c.1 = 0 := Nat.le_zero.mp <| hc.2 ▸ SemistandardYoungTableau.le_entry T.1 hc.1
+    have hc1 : c.1 = 0 := Nat.le_zero.mp <| hc.2 ▸ SemistandardYoungTableau.le_entry T.val hc.1
     have hc0 : (0, c.2) ∈ μ := by
       rw [← hc1]
       exact hc.1

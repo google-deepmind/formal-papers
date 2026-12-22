@@ -52,6 +52,11 @@ Feffer–Fu–Yan strong Gallai decomposition theorem
 - `SimpleGraph.TopEdgeLabeling.exists_strongGallaiPartition_witness_fin_four`,
   `SimpleGraph.TopEdgeLabeling.weighted_connected_edge_sum_witness_fin_three`:
   concrete `[Nontrivial]` witnesses.
+
+## References
+
+* Zhuo Wu, Jun Yan, *Distribution of colours in rainbow H-free colourings*, arXiv:2309.05606
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,13 +237,13 @@ theorem baseColors_nonempty : P.baseColors.Nonempty := by
 /-- The finset of all edges of `⊤ : SimpleGraph V` whose endpoints lie in distinct parts of `P`. -/
 def interEdges : Finset (⊤ : SimpleGraph V).edgeSet :=
   Finset.univ.filter fun e ↦
-    ∃ u v : V, s(u, v) = e.1 ∧ P.partition.part u ≠ P.partition.part v
+    ∃ u v : V, s(u, v) = e.val ∧ P.partition.part u ≠ P.partition.part v
 
 /-- Definitional expansion of `GallaiPartition.interEdges`. -/
 theorem interEdges_def :
     P.interEdges =
       Finset.univ.filter fun e ↦
-        ∃ u v : V, s(u, v) = e.1 ∧ P.partition.part u ≠ P.partition.part v := by
+        ∃ u v : V, s(u, v) = e.val ∧ P.partition.part u ≠ P.partition.part v := by
   rfl
 
 /-- The finset of inter-part edges of `P` that receive color `γ`. -/
@@ -391,19 +396,19 @@ theorem weighted_connected_edge_sum_ge {U : Type*} [Fintype U]
         omega
       omega
   choose p hp_adj hp_dist using hparent
-  let f : {u : U // u ≠ r} → Sym2 U := fun u ↦ s(p u.1 u.2, u.1)
+  let f : {u : U // u ≠ r} → Sym2 U := fun u ↦ s(p u.val u.property, u.val)
   have hf_mem : ∀ u : {u : U // u ≠ r}, f u ∈ G.edgeFinset := fun u ↦
-    G.mem_edgeFinset.mpr (hp_adj u.1 u.2)
+    G.mem_edgeFinset.mpr (hp_adj u.val u.property)
   have hf_inj : Function.Injective f := by
     intro u₁ u₂ heq
     rcases Sym2.eq_iff.mp heq with ⟨_, hu⟩ | ⟨hp1, hp2⟩
     · exact Subtype.ext hu
-    · have hd1 := hp_dist u₁.1 u₁.2
-      have hd2 := hp_dist u₂.1 u₂.2
-      have hp1' : p u₁.1 u₁.2 = u₂.1 := hp1
-      have hp2' : u₁.1 = p u₂.1 u₂.2 := hp2
-      have h1 : G.dist r u₂.1 + 1 = G.dist r u₁.1 := hp1' ▸ hd1
-      have h2 : G.dist r u₁.1 + 1 = G.dist r u₂.1 := hp2' ▸ hd2
+    · have hd1 := hp_dist u₁.val u₁.property
+      have hd2 := hp_dist u₂.val u₂.property
+      have hp1' : p u₁.val u₁.property = u₂.val := hp1
+      have hp2' : u₁.val = p u₂.val u₂.property := hp2
+      have h1 : G.dist r u₂.val + 1 = G.dist r u₁.val := hp1' ▸ hd1
+      have h2 : G.dist r u₁.val + 1 = G.dist r u₂.val := hp2' ▸ hd2
       omega
   have hsub : Finset.univ.image f ⊆ G.edgeFinset := by
     intro e he
@@ -439,30 +444,30 @@ theorem weighted_connected_edge_sum_ge {U : Type*} [Fintype U]
     have hle : a + b + 1 ≤ (a + 1) * (b + 1) := by omega
     rw [h1, ha, hb]
     omega
-  have hother_term : ∀ u : {u : U // u ≠ r}, u ≠ u₀Sub → w u.1 ≤ g (f u) := by
+  have hother_term : ∀ u : {u : U // u ≠ r}, u ≠ u₀Sub → w u.val ≤ g (f u) := by
     intro u _
-    have h1 : g (f u) = w (p u.1 u.2) * w u.1 := by simp [g, f]
+    have h1 : g (f u) = w (p u.val u.property) * w u.val := by simp [g, f]
     rw [h1]
     exact Nat.le_mul_of_pos_left _ (hw _)
   have hsplit_sum :
-      ∑ u : {u : U // u ≠ r}, w u.1 =
-        w u₀ + ∑ u ∈ Finset.univ.erase u₀Sub, w u.1 := by
-    rw [← Finset.add_sum_erase Finset.univ (fun u : {u : U // u ≠ r} ↦ w u.1)
+      ∑ u : {u : U // u ≠ r}, w u.val =
+        w u₀ + ∑ u ∈ Finset.univ.erase u₀Sub, w u.val := by
+    rw [← Finset.add_sum_erase Finset.univ (fun u : {u : U // u ≠ r} ↦ w u.val)
       (Finset.mem_univ u₀Sub)]
   have hsplit_g :
       ∑ u : {u : U // u ≠ r}, g (f u) =
         g (f u₀Sub) + ∑ u ∈ Finset.univ.erase u₀Sub, g (f u) := by
     rw [← Finset.add_sum_erase Finset.univ (fun u : {u : U // u ≠ r} ↦ g (f u))
       (Finset.mem_univ u₀Sub)]
-  have hsplit_U : ∑ u : U, w u = w r + ∑ u : {u : U // u ≠ r}, w u.1 := by
+  have hsplit_U : ∑ u : U, w u = w r + ∑ u : {u : U // u ≠ r}, w u.val := by
     rw [← Finset.add_sum_erase Finset.univ w (Finset.mem_univ r)]
     congr 1
     refine Finset.sum_bij (fun u hu ↦ ⟨u, (Finset.mem_erase.mp hu).1⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ by simpa using h)
-      (fun u _ ↦ ⟨u.1, Finset.mem_erase.mpr ⟨u.2, Finset.mem_univ _⟩, rfl⟩)
+      (fun u _ ↦ ⟨u.val, Finset.mem_erase.mpr ⟨u.property, Finset.mem_univ _⟩, rfl⟩)
       (fun _ _ ↦ rfl)
   have hrest_le :
-      ∑ u ∈ Finset.univ.erase u₀Sub, w u.1 ≤
+      ∑ u ∈ Finset.univ.erase u₀Sub, w u.val ≤
         ∑ u ∈ Finset.univ.erase u₀Sub, g (f u) :=
     Finset.sum_le_sum fun u hu ↦ hother_term u (Finset.mem_erase.mp hu).1
   have hwr_pos : 1 ≤ w r := hw r
@@ -566,9 +571,9 @@ theorem exists_gallaiPartition {V α : Type*} [Fintype V] [DecidableEq V]
   have hAP : (A : Set V) ∈ P := hmem_parts.mp hA
   have hBP : (B : Set V) ∈ P := hmem_parts.mp hB
   have hAB_set : (A : Set V) ≠ (B : Set V) := fun heq ↦ hAB (Finset.coe_injective heq)
-  have hA_ne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun heq ↦
+  have hA_ne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp fun heq ↦
     hP.isPartition.1 (by simpa [heq] using hAP)
-  have hB_ne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun heq ↦
+  have hB_ne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp fun heq ↦
     hP.isPartition.1 (by simpa [heq] using hBP)
   obtain ⟨u₀, hu₀⟩ := hA_ne
   obtain ⟨v₀, hv₀⟩ := hB_ne
@@ -590,7 +595,7 @@ private lemma top_get_symm {V α : Type*} (c : TopEdgeLabeling V α) {u v : V}
 private def partColorGraph {V α : Type*} [Fintype V] [DecidableEq V]
     {c : TopEdgeLabeling V α} (P : c.GallaiPartition) (γ : α) :
     SimpleGraph {A : Finset V // A ∈ P.partition.parts} where
-  Adj A B := A ≠ B ∧ ∀ u ∈ A.1, ∀ v ∈ B.1, ∀ h : u ≠ v, c.get u v h = γ
+  Adj A B := A ≠ B ∧ ∀ u ∈ A.val, ∀ v ∈ B.val, ∀ h : u ≠ v, c.get u v h = γ
   symm := by
     refine ⟨?_⟩
     rintro A B ⟨hAB, hcol⟩
@@ -647,7 +652,7 @@ private def coarsenGallaiPartition {V α : Type*} [Fintype V] [DecidableEq V]
 
 private def pairEdges {V : Type*} [Fintype V] [DecidableEq V] (A B : Finset V) :
     Finset (⊤ : SimpleGraph V).edgeSet :=
-  Finset.univ.filter fun e ↦ ∃ u ∈ A, ∃ v ∈ B, s(u, v) = e.1
+  Finset.univ.filter fun e ↦ ∃ u ∈ A, ∃ v ∈ B, s(u, v) = e.val
 
 private lemma pairEdges_comm {V : Type*} [Fintype V] [DecidableEq V] (A B : Finset V) :
     pairEdges A B = pairEdges B A := by
@@ -661,8 +666,8 @@ private lemma card_interEdgesOfColor_ge_of_connected {V α : Type*} [Fintype V] 
     Fintype.card V - 1 ≤ (P.interEdgesOfColor γ).card := by
   classical
   let U := {A : Finset V // A ∈ P.partition.parts}
-  let w : U → ℕ := fun A ↦ A.1.card
-  have hw : ∀ A : U, 1 ≤ w A := fun A ↦ (P.nonempty_of_mem_parts A.2).card_pos
+  let w : U → ℕ := fun A ↦ A.val.card
+  have hw : ∀ A : U, 1 ≤ w A := fun A ↦ (P.nonempty_of_mem_parts A.property).card_pos
   have hU : 2 ≤ Fintype.card U := by
     rw [Fintype.card_coe]
     exact P.two_le_card_parts
@@ -674,16 +679,16 @@ private lemma card_interEdgesOfColor_ge_of_connected {V α : Type*} [Fintype V] 
   have hconn_ge := weighted_connected_edge_sum_ge (partColorGraph P γ) hconn w hw hU
   rw [hsum_w] at hconn_ge
   let pairSym2 : Sym2 U → Finset (⊤ : SimpleGraph V).edgeSet :=
-    Sym2.lift ⟨fun A B ↦ pairEdges A.1 B.1, fun A B ↦ pairEdges_comm A.1 B.1⟩
+    Sym2.lift ⟨fun A B ↦ pairEdges A.val B.val, fun A B ↦ pairEdges_comm A.val B.val⟩
   have hcard_e : ∀ e ∈ (partColorGraph P γ).edgeFinset,
       (pairSym2 e).card = Sym2.lift ⟨fun A B : U ↦ w A * w B, fun _ _ ↦ mul_comm _ _⟩ e := by
     intro e he
     induction e using Sym2.ind with
     | _ A B =>
       have hadj : (partColorGraph P γ).Adj A B := SimpleGraph.mem_edgeFinset.mp he
-      have hAB_parts : A.1 ≠ B.1 := fun h ↦ hadj.1 (Subtype.ext h)
-      have hdisj : Disjoint A.1 B.1 := P.partition.disjoint A.2 B.2 hAB_parts
-      simp only [pairSym2, Sym2.lift_mk, w, ← Finset.card_product A.1 B.1]
+      have hAB_parts : A.val ≠ B.val := fun h ↦ hadj.1 (Subtype.ext h)
+      have hdisj : Disjoint A.val B.val := P.partition.disjoint A.property B.property hAB_parts
+      simp only [pairSym2, Sym2.lift_mk, w, ← Finset.card_product A.val B.val]
       refine (Finset.card_bij
         (fun p hp ↦ (⟨s(p.1, p.2), fun h ↦ Finset.disjoint_left.mp hdisj
           (Finset.mem_product.mp hp).1 (h ▸ (Finset.mem_product.mp hp).2)⟩ :
@@ -703,15 +708,15 @@ private lemma card_interEdgesOfColor_ge_of_connected {V α : Type*} [Fintype V] 
     induction e using Sym2.ind with
     | _ A B =>
       have hadj : (partColorGraph P γ).Adj A B := SimpleGraph.mem_edgeFinset.mp he
-      have hAB_parts : A.1 ≠ B.1 := fun h ↦ hadj.1 (Subtype.ext h)
-      have hdisj : Disjoint A.1 B.1 := P.partition.disjoint A.2 B.2 hAB_parts
+      have hAB_parts : A.val ≠ B.val := fun h ↦ hadj.1 (Subtype.ext h)
+      have hdisj : Disjoint A.val B.val := P.partition.disjoint A.property B.property hAB_parts
       intro x hx
       simp only [pairSym2, Sym2.lift_mk, pairEdges, Finset.mem_filter, Finset.mem_univ,
         true_and] at hx
       obtain ⟨u, hu, v, hv, huv⟩ := hx
       have huv_ne : u ≠ v := fun h ↦ Finset.disjoint_left.mp hdisj hu (h ▸ hv)
       have hpart_ne : P.partition.part u ≠ P.partition.part v := by
-        rw [P.partition.part_eq_of_mem A.2 hu, P.partition.part_eq_of_mem B.2 hv]
+        rw [P.partition.part_eq_of_mem A.property hu, P.partition.part_eq_of_mem B.property hv]
         exact hAB_parts
       rcases x with ⟨x1, hx1⟩
       dsimp only at huv ⊢
@@ -733,15 +738,15 @@ private lemma card_interEdgesOfColor_ge_of_connected {V α : Type*} [Fintype V] 
         obtain ⟨u₁, hu₁, v₁, hv₁, huv₁⟩ := hx₁
         obtain ⟨u₂, hu₂, v₂, hv₂, huv₂⟩ := hx₂
         rcases Sym2.eq_iff.mp (huv₁.trans huv₂.symm) with ⟨rfl, rfl⟩ | ⟨huv, hvu⟩
-        · have hA : A₁ = A₂ := Subtype.ext ((P.partition.part_eq_of_mem A₁.2 hu₁).symm.trans
-            (P.partition.part_eq_of_mem A₂.2 hu₂))
-          have hB : B₁ = B₂ := Subtype.ext ((P.partition.part_eq_of_mem B₁.2 hv₁).symm.trans
-            (P.partition.part_eq_of_mem B₂.2 hv₂))
+        · have hA : A₁ = A₂ := Subtype.ext ((P.partition.part_eq_of_mem A₁.property hu₁).symm.trans
+            (P.partition.part_eq_of_mem A₂.property hu₂))
+          have hB : B₁ = B₂ := Subtype.ext ((P.partition.part_eq_of_mem B₁.property hv₁).symm.trans
+            (P.partition.part_eq_of_mem B₂.property hv₂))
           exact hne (by rw [hA, hB])
-        · have hA : A₁ = B₂ := Subtype.ext ((P.partition.part_eq_of_mem A₁.2 hu₁).symm.trans
-            (P.partition.part_eq_of_mem B₂.2 (huv ▸ hv₂)))
-          have hB : B₁ = A₂ := Subtype.ext ((P.partition.part_eq_of_mem B₁.2 hv₁).symm.trans
-            (P.partition.part_eq_of_mem A₂.2 (hvu ▸ hu₂)))
+        · have hA : A₁ = B₂ := Subtype.ext ((P.partition.part_eq_of_mem A₁.property hu₁).symm.trans
+            (P.partition.part_eq_of_mem B₂.property (huv ▸ hv₂)))
+          have hB : B₁ = A₂ := Subtype.ext ((P.partition.part_eq_of_mem B₁.property hv₁).symm.trans
+            (P.partition.part_eq_of_mem A₂.property (hvu ▸ hu₂)))
           exact hne (by rw [hA, hB, Sym2.eq_swap])
   have hsum_le :
       ∑ e ∈ (partColorGraph P γ).edgeFinset,
@@ -792,14 +797,14 @@ theorem exists_strongGallaiPartition {V α : Type*} [Fintype V] [DecidableEq V] 
     let C : Finset (Finset V) := CU.image Subtype.val
     have hC_sub : C ⊆ P.partition.parts := fun A hA ↦ by
       obtain ⟨Z, _, rfl⟩ := Finset.mem_image.mp hA
-      exact Z.2
-    have hC_ne : C.Nonempty := ⟨X.1, Finset.mem_image.mpr
+      exact Z.property
+    have hC_ne : C.Nonempty := ⟨X.val, Finset.mem_image.mpr
       ⟨X, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Reachable.refl X⟩, rfl⟩⟩
-    have hY_notC : Y.1 ∉ C := fun h ↦ by
+    have hY_notC : Y.val ∉ C := fun h ↦ by
       obtain ⟨Z, hZ, hZY⟩ := Finset.mem_image.mp h
       exact hXY_not ((Subtype.ext hZY) ▸ (Finset.mem_filter.mp hZ).2)
     have hrest_ne : (P.partition.parts \ C).Nonempty :=
-      ⟨Y.1, Finset.mem_sdiff.mpr ⟨Y.2, hY_notC⟩⟩
+      ⟨Y.val, Finset.mem_sdiff.mpr ⟨Y.property, hY_notC⟩⟩
     have hcross_ne : ∀ A ∈ C, ∀ B ∈ P.partition.parts \ C,
         ∃ δ ∈ P.baseColors.erase γ,
           ∀ u ∈ A, ∀ v ∈ B, ∀ h : u ≠ v, c.get u v h = δ := by
@@ -807,8 +812,8 @@ theorem exists_strongGallaiPartition {V α : Type*} [Fintype V] [DecidableEq V] 
       obtain ⟨Z, hZ, rfl⟩ := Finset.mem_image.mp hA
       have hZ_reach : (partColorGraph P γ).Reachable X Z := (Finset.mem_filter.mp hZ).2
       have hB_mem : B ∈ P.partition.parts := (Finset.mem_sdiff.mp hB).1
-      have hAB : Z.1 ≠ B := fun h ↦ (Finset.mem_sdiff.mp hB).2 (h ▸ hA)
-      obtain ⟨δ, hδ, hcolAB⟩ := P.inter_part_monochromatic Z.1 Z.2 B hB_mem hAB
+      have hAB : Z.val ≠ B := fun h ↦ (Finset.mem_sdiff.mp hB).2 (h ▸ hA)
+      obtain ⟨δ, hδ, hcolAB⟩ := P.inter_part_monochromatic Z.val Z.property B hB_mem hAB
       have hδ_ne : δ ≠ γ := fun h ↦ by
         have hadj : (partColorGraph P γ).Adj Z ⟨B, hB_mem⟩ :=
           ⟨fun heq ↦ hAB (congrArg Subtype.val heq), h ▸ hcolAB⟩
@@ -866,7 +871,7 @@ theorem exists_strongGallaiPartition {V α : Type*} [Fintype V] [DecidableEq V] 
         · have hA_in : A₀ ∈ C := Finset.mem_image.mpr
             ⟨X, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Reachable.refl X⟩,
               congrArg Subtype.val hAX.symm⟩
-          have hY_val : Y.1 = B₀ := congrArg Subtype.val hBY.symm
+          have hY_val : Y.val = B₀ := congrArg Subtype.val hBY.symm
           have hB_in : B₀ ∈ P.partition.parts \ C :=
             Finset.mem_sdiff.mpr ⟨hB₀, hY_val ▸ hY_notC⟩
           exact hγ'_ne ((hcross_eq A₀ hA_in B₀ hB_in u₀ hu₀ v₀ hv₀ huv₀).symm.trans
@@ -874,7 +879,7 @@ theorem exists_strongGallaiPartition {V α : Type*} [Fintype V] [DecidableEq V] 
         · have hB_in : B₀ ∈ C := Finset.mem_image.mpr
             ⟨X, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Reachable.refl X⟩,
               congrArg Subtype.val hBX.symm⟩
-          have hY_val : Y.1 = A₀ := congrArg Subtype.val hAY.symm
+          have hY_val : Y.val = A₀ := congrArg Subtype.val hAY.symm
           have hA_in : A₀ ∈ P.partition.parts \ C :=
             Finset.mem_sdiff.mpr ⟨hA₀, hY_val ▸ hY_notC⟩
           exact hγ'_ne ((hcross_eq B₀ hB_in A₀ hA_in v₀ hv₀ u₀ hu₀ huv₀.symm).symm.trans
@@ -896,7 +901,7 @@ theorem exists_strongGallaiPartition_witness_fin_four :
       ∃ P : c.GallaiPartition, P.baseColors.card = 2 ∧
         ∀ γ ∈ P.baseColors, 3 ≤ (P.interEdgesOfColor γ).card := by
   let c : TopEdgeLabeling (Fin 4) (Fin 2) := fun e ↦
-    if e.1 = s(0, 1) ∨ e.1 = s(1, 2) ∨ e.1 = s(2, 3) then 0 else 1
+    if e.val = s(0, 1) ∨ e.val = s(1, 2) ∨ e.val = s(2, 3) then 0 else 1
   have hc : c.IsGallaiColoring := by
     rw [isGallaiColoring_iff]
     intro u v w huv hvw hwu

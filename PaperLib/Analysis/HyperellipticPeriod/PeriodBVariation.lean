@@ -41,6 +41,11 @@ slit restriction on the leading coefficient `c`.
   `w ↦ normalizedPeriodMatrix (c w) (r w)` on open sets `U ⊆ ℂ` for arbitrary nowhere-vanishing
   holomorphic `c` (independent of the principal-branch slit of `c`) and ordered-moduli holomorphic
   `r` whose non-initial branch points lie in `Complex.slitPlane`.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

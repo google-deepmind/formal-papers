@@ -40,6 +40,11 @@ that experience negative conditional drift above a threshold:
   `ProbabilityTheory.condExp_exp_piecewise_drift_step_le`,
   `ProbabilityTheory.condExp_exp_piecewise_drift_le`,
   `ProbabilityTheory.integral_exp_piecewise_drift_le`
+
+## References
+
+* Michael J. Neely, *Adaptive Optimization for Stochastic Renewal Systems*, arXiv:2401.07170
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

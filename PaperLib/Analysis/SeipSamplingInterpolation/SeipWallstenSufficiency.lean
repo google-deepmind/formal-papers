@@ -60,14 +60,14 @@ section PerturbedInterpolation
 private lemma exists_gap_in_unit_interval (R₀ : ℝ) (S : Finset ℝ) (m : ℕ) (hS : S.card ≤ m) :
     ∃ r ∈ Set.Icc R₀ (R₀ + 1), ∀ s ∈ S, (2 * ((m : ℝ) + 1))⁻¹ ≤ |r - s| := by
   let w : ℝ := (2 * ((m : ℝ) + 1))⁻¹
-  let x : Fin (m + 1) → ℝ := fun k ↦ R₀ + (2 * (k.1 : ℝ) + 1) / (2 * ((m : ℝ) + 1))
+  let x : Fin (m + 1) → ℝ := fun k ↦ R₀ + (2 * (k.val : ℝ) + 1) / (2 * ((m : ℝ) + 1))
   have hx_mem : ∀ k : Fin (m + 1), x k ∈ Set.Icc R₀ (R₀ + 1) := fun k ↦ by
-    have hk : (k.1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.le_of_lt_succ k.2
+    have hk : (k.val : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.le_of_lt_succ k.isLt
     have hd : (0 : ℝ) < 2 * ((m : ℝ) + 1) := by positivity
     refine ⟨by
         dsimp only [x]
-        linarith [div_nonneg (show 0 ≤ 2 * (k.1 : ℝ) + 1 by positivity) hd.le],
-      by dsimp only [x]; linarith [(div_le_one hd).mpr (by linarith : 2 * (k.1 : ℝ) + 1 ≤
+        linarith [div_nonneg (show 0 ≤ 2 * (k.val : ℝ) + 1 by positivity) hd.le],
+      by dsimp only [x]; linarith [(div_le_one hd).mpr (by linarith : 2 * (k.val : ℝ) + 1 ≤
         2 * ((m : ℝ) + 1))]⟩
   by_contra hall; push Not at hall
   choose φ hφ_mem hφ_lt using fun k ↦ hall (x k) (hx_mem k)
@@ -75,12 +75,13 @@ private lemma exists_gap_in_unit_interval (R₀ : ℝ) (S : Finset ℝ) (m : ℕ
     intro k j hkj; have heq : φ k = φ j := congrArg Subtype.val hkj; by_contra hne
     have hsep : 2 * w ≤ |x k - x j| := by
       have hd : (0 : ℝ) < 2 * ((m : ℝ) + 1) := by positivity
-      rw [show x k - x j = (2 * ((k.1 : ℝ) - (j.1 : ℝ))) / (2 * ((m : ℝ) + 1)) by dsimp [x]; ring,
+      rw [show x k - x j =
+          (2 * ((k.val : ℝ) - (j.val : ℝ))) / (2 * ((m : ℝ) + 1)) by dsimp [x]; ring,
         abs_div, abs_of_pos hd, abs_mul, abs_two, div_eq_mul_inv]
-      have h1 : (1 : ℝ) ≤ |(k.1 : ℝ) - (j.1 : ℝ)| := by
-        have hne_z : (k.1 : ℤ) - (j.1 : ℤ) ≠ 0 :=
+      have h1 : (1 : ℝ) ≤ |(k.val : ℝ) - (j.val : ℝ)| := by
+        have hne_z : (k.val : ℤ) - (j.val : ℤ) ≠ 0 :=
           sub_ne_zero.mpr fun h ↦ hne (Fin.ext (Int.ofNat.inj h))
-        have h1z : (1 : ℤ) ≤ |(k.1 : ℤ) - (j.1 : ℤ)| := Int.one_le_abs hne_z
+        have h1z : (1 : ℤ) ≤ |(k.val : ℤ) - (j.val : ℤ)| := Int.one_le_abs hne_z
         exact_mod_cast h1z
       have hw_pos : 0 < w := inv_pos.mpr hd
       dsimp only [w]; nlinarith
@@ -308,7 +309,7 @@ private lemma residue_div_of_analyticAt_order_one {g H : ℂ → ℂ} {z : ℂ}
     TauCeti.Contour.residue (g / H) z = g z / meromorphicTrailingCoeffAt H z := by
   by_cases hgz : g z = 0
   · rw [hgz, zero_div]
-    refine TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg ?_
+    refine TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (hg.meromorphicAt.div hH) ?_
     rw [meromorphicOrderAt_div hg.meromorphicAt hH, hord, hg.meromorphicOrderAt_eq]
     have hne0 := hg.analyticOrderAt_ne_zero.mpr hgz
     cases h : analyticOrderAt g z with

@@ -48,6 +48,11 @@ uniform orthonormal pure-state ensembles, and concrete qubit witnesses.
   `Matrix.accessibleInfoLog2_const_eq_zero`, `Matrix.accessibleInfoLog2_orthonormalBasis`,
   `Matrix.exists_qubit_orthogonal_accessibleInfoLog2_eq_one`,
   `Matrix.exists_qubit_const_accessibleInfoLog2_eq_zero`.
+
+## References
+
+* Alvan Arulandu, *Resolving the Edge of a Quantum Pyramid*, arXiv:2606.14698 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

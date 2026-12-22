@@ -44,6 +44,11 @@ where `A(C) = C ⊙ C⁻¹`, `T(C) = 1 + A(C)`, and `q_C(Y) = diag(C⁻¹ * Y)`.
   `Matrix.PosDefMatrix.quotientAffineMetric_eq_zero_iff`: identification of the quotient metric
   with the ambient metric on horizontal lifts and positive definiteness on symmetric hollow
   tangent matrices.
+
+## References
+
+* Argyn Kuketayev, *Connecting Riemannian Geometry and Statistical Inference for Correlation
+  Matrices*, arXiv:2608.27209 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

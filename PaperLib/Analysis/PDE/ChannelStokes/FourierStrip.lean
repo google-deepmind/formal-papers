@@ -59,6 +59,12 @@ their specialization to the infinite planar channel strip $S = \mathbb{R} \times
   `PaperLib.Analysis.PDE.ChannelStokes.realInvStripFourier`,
   `PaperLib.Analysis.PDE.ChannelStokes.stripRealFourierLI_realInvStripFourier`: specializations to
   the planar channel strip $S = \mathbb{R} \times (-1, 1)$.
+
+## References
+
+* Giovanni P. Galdi, Filippo Gazzola, Mikhail V. Korobkov, Xiao Ren, Gianmarco Sperone, *On the
+  uniqueness and structural stability of Couette-Poiseuille flow in a channel for arbitrary
+  values of the flux*, arXiv:2602.16460 (2026) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -483,13 +489,13 @@ private theorem bochnerPlancherel_conjLpCLM {Y : Type*} [MeasurableSpace Y] (μY
     (F := Lp ℂ 2 μY) (p := 2) ENNReal.ofNat_ne_top) L₁.continuous L₂.continuous
     (funext fun Φ ↦ ?_)) H
   have hΦ_int : Integrable (Φ : ℝ → Lp ℂ 2 μY) volume := Φ.integrable
-  have hΦ_lp : MemLp (Φ : ℝ → Lp ℂ 2 μY) 2 volume := Φ.memLp 2 volume
+  have hΦ_lp : MemLp (Φ : ℝ → Lp ℂ 2 μY) 2 volume := Φ.memLp 2 (by norm_num) volume
   let cΦ : ℝ → Lp ℂ 2 μY := fun x ↦ conjLpCLM μY (Φ x)
   have hcΦ_int : Integrable cΦ volume := (conjLpCLM μY).integrable_comp hΦ_int
   have hcΦ_lp : MemLp cΦ 2 volume := (conjLpCLM μY).comp_memLp' hΦ_lp
   have hto : SchwartzMap.toLpCLM ℝ (Lp ℂ 2 μY) 2 volume Φ =
       hΦ_lp.toLp (Φ : ℝ → Lp ℂ 2 μY) :=
-    Lp.ext ((Φ.coeFn_toLp 2 volume).trans hΦ_lp.coeFn_toLp.symm)
+    Lp.ext ((Φ.coeFn_toLp (p := 2) (by norm_num) volume).trans hΦ_lp.coeFn_toLp.symm)
   have hconj_to : conjCrossLp (hΦ_lp.toLp (Φ : ℝ → Lp ℂ 2 μY)) = hcΦ_lp.toLp cΦ := by
     apply Lp.ext
     filter_upwards [(conjLpCLM μY).coeFn_compLpL (hΦ_lp.toLp (Φ : ℝ → Lp ℂ 2 μY)),

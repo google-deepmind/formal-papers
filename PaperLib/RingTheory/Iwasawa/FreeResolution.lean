@@ -108,7 +108,7 @@ private lemma exists_smul_eq_of_smul_eq_in_free {A : Type u} [CommRing A] [IsDom
   let b := Module.Free.chooseBasis A F
   have hcoord (i : Module.Free.ChooseBasisIndex A F) : x ∣ b.repr k i := by
     have hi := DFunLike.congr_fun (congrArg b.repr hrel) i
-    simp only [map_smul, Finsupp.smul_apply, smul_eq_mul] at hi
+    simp only [map_smul, smul_apply, smul_eq_mul] at hi
     have hyk : y * b.repr k i ∈ span {x} := mem_span_singleton.mpr ⟨b.repr k' i, hi⟩
     exact mem_span_singleton.mp ((hprime.mem_or_mem hyk).resolve_left hy)
   classical
@@ -121,7 +121,7 @@ private lemma exists_smul_eq_of_smul_eq_in_free {A : Type u} [CommRing A] [IsDom
     apply b.repr.injective
     rw [map_smul, LinearEquiv.apply_symm_apply]
     ext i
-    simp only [f, Finsupp.smul_apply, smul_eq_mul, Finsupp.onFinset_apply]
+    simp only [f, smul_apply, smul_eq_mul, Finsupp.onFinset_apply]
     by_cases hi : i ∈ (b.repr k).support
     · simp [hi, hc i]
     · have hk0 : b.repr k i = 0 := Finsupp.notMem_support_iff.mp hi
@@ -186,8 +186,8 @@ theorem free_ker_of_isPseudoNullFree (hdim : ringKrullDim A ≤ 2) [IsPseudoNull
           (TauCeti.isSMulRegular_quotSMulTop_iff.mpr fun k k' hkk' ↦ ?_)
         obtain ⟨w, hkw, hk'w⟩ := exists_smul_eq_of_smul_eq_in_free hx0 hy
           (congrArg Subtype.val hkk').symm
-        have hxπ : x • π w = 0 := by rw [← map_smul, ← hkw, k.2]
-        have hyπ : y • π w = 0 := by rw [← map_smul, ← hk'w, k'.2]
+        have hxπ : x • π w = 0 := by rw [← map_smul, ← hkw, k.property]
+        have hyπ : y • π w = 0 := by rw [← map_smul, ← hk'w, k'.property]
         have hle_ann : maximalIdeal A ≤ (Submodule.span A {π w}).annihilator := by
           rw [← hxy, span_le]
           rintro z hz

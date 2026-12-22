@@ -50,6 +50,12 @@ boundary graph charts:
   `TauCeti.PDE.IsBoundedCkHolderDomain.norm_domainOutwardUnitNormal`,
   `TauCeti.PDE.IsBoundedCkHolderDomain.isBoundaryOutwardNormal_domainOutwardUnitNormal`,
   `TauCeti.PDE.IsBoundedCkHolderDomain.continuousOn_domainOutwardUnitNormal`.
+
+## References
+
+* J. Thomas Beale, Christina Jones, Jillian Reale, Svetlana Tlupova, *A Novel Regularization for
+  Higher Accuracy in the Solution of 3D Stokes Flow*, arXiv:2108.13330 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

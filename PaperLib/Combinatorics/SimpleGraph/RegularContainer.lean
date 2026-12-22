@@ -43,6 +43,9 @@ unconditionally under standard Lean axioms.
 - N. Alon and J. H. Spencer, *The Probabilistic Method*, 4th ed., Wiley, Hoboken, NJ, 2016.
 - T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
   Hoboken, NJ, 2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
+* Noga Alon, Ehud Friedgut, Gil Kalai, Guy Kindler, *The Success Probability in Levine’s Hat
+  Problem, and Independent Sets in Graphs*, arXiv:2208.06858 (2022) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -656,9 +659,9 @@ theorem sum_choose_le_exp_mul_binEntropyNat {n k : ℕ} (hk : 1 ≤ k) (hkn : 2 
   have hexp_mul :
       Real.exp ((n : ℝ) * binEntropyNat p) * (p ^ k * (1 - p) ^ (n - k)) = 1 := by
     have hpow_p : p ^ k = Real.exp ((k : ℝ) * Real.log p) := by
-      rw [Real.exp_nat_mul, Real.exp_log hp_pos]
+      rw [exp_natCast_mul, Real.exp_log hp_pos]
     have hpow_1p : (1 - p) ^ (n - k) = Real.exp (((n - k : ℕ) : ℝ) * Real.log (1 - p)) := by
-      rw [Real.exp_nat_mul, Real.exp_log h1p_pos]
+      rw [exp_natCast_mul, Real.exp_log h1p_pos]
     rw [hpow_p, hpow_1p, ← Real.exp_add, ← Real.exp_add, binEntropyNat_def]
     have hzero :
         (n : ℝ) * (-p * Real.log p - (1 - p) * Real.log (1 - p)) +
@@ -721,7 +724,7 @@ theorem sum_choose_two_one_le_exp_binEntropyNat :
   · simpa using sum_choose_le_exp_mul_binEntropyNat (n := 2) (k := 1) le_rfl (by omega)
   · rw [binEntropyNat_half,
       show (2 : ℝ) * Real.log 2 = ((2 : ℕ) : ℝ) * Real.log 2 by norm_num,
-      Real.exp_nat_mul, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
+      exp_natCast_mul, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
     norm_num
 
 end Real

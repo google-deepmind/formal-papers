@@ -1,7 +1,7 @@
 module
 
-public import CslibFrontier.Foundations.LinearAlgebra.FreeAlgebra
 public import Mathlib.Algebra.Order.Ring.Defs
+public import PaperLib.LinearAlgebra.FreeAlgebra.AugmentedFiltration.Coordinates
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Finsupp.Basic
@@ -47,6 +47,69 @@ standard Lean axioms.
 -/
 
 public section
+
+namespace FreeAlgebra
+
+section Homogeneous
+
+variable {R : Type*} [CommSemiring R] {X : Type*}
+
+/-- A noncommutative polynomial `f : FreeAlgebra R X` is homogeneous of degree `d` if every word
+occurring with nonzero coefficient has length `d`. -/
+@[expose] def IsHomogeneous (f : FreeAlgebra R X) (d : ℕ) : Prop :=
+  ∀ w : FreeMonoid X, coeff w f ≠ 0 → w.toList.length = d
+
+theorem IsHomogeneous.coeff_eq_zero {f : FreeAlgebra R X} {d : ℕ} (hf : f.IsHomogeneous d)
+    {w : FreeMonoid X} (hw : w.toList.length ≠ d) : coeff w f = 0 := by
+  by_contra hne
+  exact hw (hf w hne)
+
+theorem IsHomogeneous.zero {d : ℕ} : (0 : FreeAlgebra R X).IsHomogeneous d := by
+  intro w hw
+  simp at hw
+
+theorem isHomogeneous_one : (1 : FreeAlgebra R X).IsHomogeneous 0 := by
+  intro w hw
+  rw [coeff_one_eq_ite] at hw
+  split_ifs at hw with h
+  · simp [h]
+  · exact absurd rfl hw
+
+theorem isHomogeneous_ι (x : X) : (ι R x).IsHomogeneous 1 := by
+  classical
+  intro w hw
+  rw [coeff_ι_eq_ite] at hw
+  split_ifs at hw with h
+  · simp [h]
+  · exact absurd rfl hw
+
+theorem IsHomogeneous.add {f g : FreeAlgebra R X} {d : ℕ}
+    (hf : f.IsHomogeneous d) (hg : g.IsHomogeneous d) : (f + g).IsHomogeneous d := by
+  intro w hw
+  rw [map_add] at hw
+  by_contra hne
+  rw [hf.coeff_eq_zero hne, hg.coeff_eq_zero hne, add_zero] at hw
+  exact hw rfl
+
+theorem IsHomogeneous.smul {f : FreeAlgebra R X} {d : ℕ}
+    (hf : f.IsHomogeneous d) (r : R) : (r • f).IsHomogeneous d := by
+  intro w hw
+  rw [map_smul, smul_eq_mul] at hw
+  exact hf w (right_ne_zero_of_mul hw)
+
+theorem IsHomogeneous.mul {f g : FreeAlgebra R X} {d₁ d₂ : ℕ}
+    (hf : f.IsHomogeneous d₁) (hg : g.IsHomogeneous d₂) : (f * g).IsHomogeneous (d₁ + d₂) := by
+  intro w hw
+  rw [coeff_mul] at hw
+  obtain ⟨i, hi, hterm⟩ := Finset.exists_ne_zero_of_sum_ne_zero hw
+  have h1 := hf _ (left_ne_zero_of_mul hterm)
+  have h2 := hg _ (right_ne_zero_of_mul hterm)
+  simp only [List.length_take, List.length_drop, Finset.mem_range] at h1 h2 hi
+  omega
+
+end Homogeneous
+
+end FreeAlgebra
 
 namespace PaperLib.FreeAlgebra
 
@@ -262,7 +325,7 @@ theorem listProd_ne_zero_and_length_le_minDeg [Nontrivial R] [NoZeroDivisors R]
     refine ⟨?_, by simp⟩
     intro h0
     have h1 := congrArg (_root_.FreeAlgebra.coeff (1 : FreeMonoid X)) h0
-    simp [coeff_one] at h1
+    simp at h1
   | cons p ps ih =>
     have hp := hl p (List.mem_cons_self ..)
     have hps := ih (fun q hq ↦ hl q (List.mem_cons_of_mem p hq))

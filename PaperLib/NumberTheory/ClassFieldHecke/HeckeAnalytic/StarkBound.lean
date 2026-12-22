@@ -13,6 +13,7 @@ import Mathlib.Algebra.Field.Shrink
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
 import TauCeti.NumberTheory.NumberField.DedekindZeta
 
 /-!
@@ -72,26 +73,11 @@ private lemma heckeLFunctionC_one_modulus_one_stark (K : Type) [Field K] [Number
         (1 : GlobalNumberFields.RayClassCharacter (GlobalNumberFields.Modulus.one K)) =
       dedekindZetaC K := by
   rw [heckeLFunctionC_def, dedekindZetaC_def,
-    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
   congr 1
   funext s
   exact (TauCeti.dedekindZeta_eq_LSeries_normCoeff_one K s).symm
-
-private lemma LSeries_normCoeff_one_ne_zero (K : Type) [Field K] [NumberField K]
-    {s : ℂ} (hs : 1 < s.re) :
-    LSeries (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K)) s ≠ 0 := by
-  let χ : GlobalNumberFields.RayClassCharacter (GlobalNumberFields.Modulus.one K) := 1
-  have hsum : Summable (TauCeti.idealTerm K
-      χ.toMultiplicativeIdealWeight.toIdealArithmeticFunction s) := by
-    rw [← GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight,
-      ← TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]
-    exact TauCeti.summable_idealTerm_of_unitary_of_one_lt_re χ.toUnitaryIdealWeight hs
-  have hne := χ.toMultiplicativeIdealWeight.LSeries_ne_zero_of_summable_idealTerm hsum
-  rwa [← GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight,
-    ← TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
-    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
-    TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one] at hne
 
 private lemma norm_LSeries_normCoeff_one_le_of_two_le_re (K : Type) [Field K] [NumberField K] :
     ∃ M : ℝ, ∀ s : ℂ, 2 ≤ s.re →
@@ -120,7 +106,7 @@ private lemma re_neg_logDeriv_LSeries_one_nonneg (K : Type) [Field K] [NumberFie
   let χ : GlobalNumberFields.RayClassCharacter (GlobalNumberFields.Modulus.one K) := 1
   obtain ⟨_, heq⟩ := re_neg_logDeriv_LSeries_eq_tsum χ.toUnitaryIdealWeight (s := (σ : ℂ))
     (by simpa using hσ)
-  rw [GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+  rw [GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one] at heq
   rw [heq]
   refine tsum_nonneg fun pe ↦ ?_
@@ -129,8 +115,8 @@ private lemma re_neg_logDeriv_LSeries_one_nonneg (K : Type) [Field K] [NumberFie
   have hNpos : (0 : ℝ) < (Ideal.absNorm pe.1.asIdeal : ℝ) := by linarith
   have hlog_nn : 0 ≤ Real.log (Ideal.absNorm pe.1.asIdeal : ℝ) :=
     Real.log_nonneg (by linarith)
-  have hval : (1 : TauCeti.UnitaryIdealWeight K).1 pe.1.asIdeal = 1 := by
-    rw [← GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one]
+  have hval : (1 : TauCeti.UnitaryIdealWeight K).val pe.1.asIdeal = 1 := by
+    rw [← GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one]
     have hgood : Ideal.IsPrimeTo pe.1.asIdeal (GlobalNumberFields.Modulus.one K).support :=
       Ideal.isPrimeTo_asIdeal_iff.mpr (by simp [GlobalNumberFields.Modulus.support_one])
     rw [GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight,
@@ -199,7 +185,7 @@ private lemma heckeTate_analytic_and_LSeries_stark
   · obtain ⟨d, hl, hL, _, _⟩ := hprim K (1 : PrimitiveRayClassCharacter K)
     rw [← hl.trans (heckeLFunctionC_one_modulus_one_stark K), hL s hs,
       PrimitiveRayClassCharacter.character_one,
-      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
       TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
       TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
   · have hprim_ne : (PrimitiveRayClassCharacter.of χ).character ≠ 1 := fun h1 ↦
@@ -247,10 +233,10 @@ private lemma dedekindZeta_real_hadamard_bound
     rw [hcond]; simp
   have hcoeff1 : d.coeff = TauCeti.normCoeff N (1 : TauCeti.IdealArithmeticFunction N) := by
     rw [hcoeff, PrimitiveRayClassCharacter.character_one,
-      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
       TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
   have hpole_ne : ∀ z : ℂ, z ≠ 0 → z ≠ 1 → d.polarOrder z = 0 := fun z hz0 hz1 ↦ by
-    rw [hP1, Finsupp.add_apply, Finsupp.single_eq_of_ne hz0, Finsupp.single_eq_of_ne hz1, add_zero]
+    rw [hP1, add_apply, Finsupp.single_eq_of_ne hz0, Finsupp.single_eq_of_ne hz1, add_zero]
   have hpole_gt : ∀ z : ℂ, 1 < z.re → d.polarOrder z = 0 := fun z hz ↦
     hpole_ne z (fun h ↦ by subst h; norm_num at hz) (fun h ↦ by subst h; norm_num at hz)
   have hL_eq_dir : ∀ z : ℂ, 1 < z.re → lFunction d z = LSeries d.coeff z := fun z hz ↦
@@ -271,8 +257,8 @@ private lemma dedekindZeta_real_hadamard_bound
         · refine TauCeti.ne_zero_of_eqOn_dedekindZeta (K := N) hre1.symm hz1
             (hL1 z hz1).differentiableAt fun w hw ↦ ?_
           rw [hL_eq_dir w hw, hcoeff1, TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
-        · rw [hL_eq_dir z hre_gt, hcoeff1]
-          exact LSeries_normCoeff_one_ne_zero N hre_gt
+        · rw [hL_eq_dir z hre_gt, hcoeff1, ← TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
+          exact TauCeti.dedekindZeta_ne_zero_of_one_lt_re hre_gt
       rw [hM.entireCompletion_eq hzp,
         HasMeromorphicContinuation.completed_eq_mul_lFunction hM hzp hzγ]
       have hpoly_ne : d.polarPolynomial.eval z ≠ 0 := by
@@ -280,10 +266,8 @@ private lemma dedekindZeta_real_hadamard_bound
       have hN0 : ((d.conductor : ℕ) : ℂ) ^ (z / 2) ≠ 0 :=
         Complex.cpow_ne_zero_iff.mpr (Or.inl (Nat.cast_ne_zero.mpr d.conductor.ne_zero))
       exact mul_ne_zero hpoly_ne (mul_ne_zero (mul_ne_zero hN0 hzγ) hzL)
-  have hne_le0 : ∀ z : ℂ, z.re ≤ 0 → d.entireCompletion z ≠ 0 := fun z hz ↦ by
-    have hne := hne_ge1 (1 - conj z) (by simp; linarith)
-    rw [entireCompletion_one_sub_conj hM hFE z] at hne
-    intro h0; rw [h0, map_zero, mul_zero] at hne; exact hne rfl
+  have hne_le0 : ∀ z : ℂ, z.re ≤ 0 → d.entireCompletion z ≠ 0 := fun _ hz ↦
+    hFE.entireCompletion_ne_zero_of_re_nonpos hM hne_ge1 hz
   have hord := orderLE_entireCompletion_one hR hC hD hM hFE hFO
     (fun z hz ↦ hpole_gt z (by linarith)) (hcoeff1 ▸ norm_LSeries_normCoeff_one_le_of_two_le_re N)
   have h0 : d.entireCompletion 0 ≠ 0 := hne_le0 0 (by simp)
@@ -355,8 +339,8 @@ private lemma dedekindZeta_real_hadamard_bound
       (by simpa : (1 : ℝ) < (σ : ℂ).re)] with z hz
     exact hL_eq_dir z hz
   have hLσ_ne : lFunction d (σ : ℂ) ≠ 0 := by
-    rw [hLσ_eq.eq_of_nhds, hcoeff1]
-    exact LSeries_normCoeff_one_ne_zero N (by simpa)
+    rw [hLσ_eq.eq_of_nhds, hcoeff1, ← TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
+    exact TauCeti.dedekindZeta_ne_zero_of_one_lt_re (by simpa)
   have hdecomp := logDeriv_entireCompletion_eq_add_logDeriv_lFunction hM hσp hσγ hLσ_ne
   rw [show logDeriv (lFunction d) (σ : ℂ) = logDeriv (LSeries d.coeff) (σ : ℂ) by
     rw [logDeriv_apply, logDeriv_apply, hLσ_eq.deriv_eq, hLσ_eq.eq_of_nhds]] at hdecomp
@@ -367,11 +351,11 @@ private lemma dedekindZeta_real_hadamard_bound
     rw [hP1]
     have hsupp : (Finsupp.single (0 : ℂ) 1 + Finsupp.single (1 : ℂ) 1).support = {0, 1} := by
       ext p
-      simp only [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply,
+      simp only [Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply, Finsupp.single_apply,
         Finset.mem_insert, Finset.mem_singleton]
       by_cases hp0 : p = 0 <;> by_cases hp1 : p = 1 <;> simp [hp0, hp1, Ne.symm]
     rw [hsupp, Finset.sum_pair (by norm_num : (0 : ℂ) ≠ 1)]
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by norm_num : (0 : ℂ) ≠ 1),
       Finsupp.single_eq_of_ne (by norm_num : (1 : ℂ) ≠ 0), add_zero, zero_add, Nat.cast_one,
       sub_zero, one_div, Complex.add_re]
@@ -493,8 +477,8 @@ theorem stark_effective_siegel_bound.{u}
     rw [← dedekindZetaC_eq_of_ringEquiv eL₁.toRingEquiv]; exact hzeta_L₀
   have hβne1 : (β₁ : ℂ) ≠ 1 := fun h ↦ hβ1.ne (Complex.ofReal_inj.mp (by simpa using h))
   have hL₁_two_ne : dedekindZetaC L₁ 2 ≠ 0 := by
-    rw [hζ_eq L₁ (by norm_num), TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
-    exact LSeries_normCoeff_one_ne_zero L₁ (by norm_num)
+    rw [hζ_eq L₁ (by norm_num)]
+    exact TauCeti.dedekindZeta_ne_zero_of_one_lt_re (by norm_num)
   have hordL₁_ge1 : 1 ≤ analyticOrderNatAt (dedekindZetaC L₁) (β₁ : ℂ) := by
     have hntop := analyticOrderAt_ne_top_of_apply_two_ne_zero (hζ_ana L₁) hL₁_two_ne hβ1
     have hne0 : analyticOrderAt (dedekindZetaC L₁) (β₁ : ℂ) ≠ 0 := by
@@ -571,8 +555,8 @@ theorem stark_effective_siegel_bound.{u}
   · -- Step 5: Simple zero case (`ord_{β₁}(ζ_N) = 1`) via Heilbronn–Stark descent.
     have hordN_eq1 : analyticOrderNatAt (dedekindZetaC N) (β₁ : ℂ) = 1 := by omega
     have hN_two_ne : dedekindZetaC N 2 ≠ 0 := by
-      rw [hζ_eq N (by norm_num), TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
-      exact LSeries_normCoeff_one_ne_zero N (by norm_num)
+      rw [hζ_eq N (by norm_num)]
+      exact TauCeti.dedekindZeta_ne_zero_of_one_lt_re (by norm_num)
     have hN_ntop : analyticOrderAt (dedekindZetaC N) (β₁ : ℂ) ≠ ⊤ :=
       analyticOrderAt_ne_top_of_apply_two_ne_zero (hζ_ana N) hN_two_ne hβ1
     have hzN : dedekindZetaC N (β₁ : ℂ) = 0 := by

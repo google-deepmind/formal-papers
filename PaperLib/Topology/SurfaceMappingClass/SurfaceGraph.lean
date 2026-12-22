@@ -65,7 +65,7 @@ theorem countable_localMinValues {X : Type*} [TopologicalSpace X] [SecondCountab
   classical
   obtain ⟨B, hB_cnt, -, hB_basis⟩ := TopologicalSpace.exists_countable_basis X
   let S : Set ℝ := {r : ℝ | ∃ x : X, f x = r ∧ ∃ U ∈ 𝓝 x, ∀ y ∈ U, f x ≤ f y}
-  have hex : ∀ r : S, ∃ b ∈ B, ∃ x ∈ b, f x = r.1 ∧ ∀ y ∈ b, f x ≤ f y := by
+  have hex : ∀ r : S, ∃ b ∈ B, ∃ x ∈ b, f x = r.val ∧ ∀ y ∈ b, f x ≤ f y := by
     rintro ⟨r, x, rfl, U, hU, hmin⟩
     obtain ⟨b, hbB, hxb, hbU⟩ := hB_basis.mem_nhds_iff.mp hU
     exact ⟨b, hbB, x, hxb, rfl, fun y hy ↦ hmin y (hbU hy)⟩
@@ -148,20 +148,20 @@ private lemma openEnds_props {O : Set I} (hO : IsOpen O) (h0 : (0 : I) ∉ O) (h
   set SR : Set ℝ :=
     {s : ℝ | (t : ℝ) ≤ s ∧ ∀ u : I, (t : ℝ) ≤ (u : ℝ) → (u : ℝ) < s → u ∈ O}
   have ht0 : (0 : ℝ) < (t : ℝ) :=
-    lt_of_le_of_ne t.2.1 (Ne.symm fun h ↦ h0 ((Subtype.ext h.symm : (0 : I) = t) ▸ ht))
+    lt_of_le_of_ne t.property.1 (Ne.symm fun h ↦ h0 ((Subtype.ext h.symm : (0 : I) = t) ▸ ht))
   have ht1 : (t : ℝ) < 1 :=
-    lt_of_le_of_ne t.2.2 (fun h ↦ h1 ((Subtype.ext h : t = 1) ▸ ht))
+    lt_of_le_of_ne t.property.2 (fun h ↦ h1 ((Subtype.ext h : t = 1) ▸ ht))
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hO t ht
   have hSL_ne : SL.Nonempty := ⟨(t : ℝ), le_rfl, fun _ hu1 hu2 ↦ by linarith⟩
   have hSR_ne : SR.Nonempty := ⟨(t : ℝ), le_rfl, fun _ hu1 hu2 ↦ by linarith⟩
   have hSL_bdd : BddBelow SL := ⟨0, fun s hs ↦ by
-    by_contra hlt; push Not at hlt; exact h0 (hs.2 0 hlt t.2.1)⟩
+    by_contra hlt; push Not at hlt; exact h0 (hs.2 0 hlt t.property.1)⟩
   have hSR_bdd : BddAbove SR := ⟨1, fun s hs ↦ by
-    by_contra hgt; push Not at hgt; exact h1 (hs.2 1 t.2.2 hgt)⟩
+    by_contra hgt; push Not at hgt; exact h1 (hs.2 1 t.property.2 hgt)⟩
   have hL_ge0 : 0 ≤ sInf SL := le_csInf hSL_ne fun s hs ↦ by
-    by_contra hlt; push Not at hlt; exact h0 (hs.2 0 hlt t.2.1)
+    by_contra hlt; push Not at hlt; exact h0 (hs.2 0 hlt t.property.1)
   have hR_le1 : sSup SR ≤ 1 := csSup_le hSR_ne fun s hs ↦ by
-    by_contra hgt; push Not at hgt; exact h1 (hs.2 1 t.2.2 hgt)
+    by_contra hgt; push Not at hgt; exact h1 (hs.2 1 t.property.2 hgt)
   have hL_lt : sInf SL < (t : ℝ) := by
     have hmem : (t : ℝ) - min ε (t : ℝ) ∈ SL := by
       refine ⟨by linarith [lt_min hε ht0], fun u hu1 hu2 ↦ hball ?_⟩
@@ -223,10 +223,10 @@ private lemma openEnds_eq_or_disjoint {O : Set I} (hO : IsOpen O) (h0 : (0 : I) 
   · exact Or.inr hdisj
   · push Not at hdisj
     left
-    have ha₁_mem : a₁ ∈ Icc (0 : ℝ) 1 := ⟨p₁.1, p₁.2.1.le.trans t₁.2.2⟩
-    have hb₁_mem : b₁ ∈ Icc (0 : ℝ) 1 := ⟨t₁.2.1.trans p₁.2.2.1.le, p₁.2.2.2.1⟩
-    have ha₂_mem : a₂ ∈ Icc (0 : ℝ) 1 := ⟨p₂.1, p₂.2.1.le.trans t₂.2.2⟩
-    have hb₂_mem : b₂ ∈ Icc (0 : ℝ) 1 := ⟨t₂.2.1.trans p₂.2.2.1.le, p₂.2.2.2.1⟩
+    have ha₁_mem : a₁ ∈ Icc (0 : ℝ) 1 := ⟨p₁.1, p₁.2.1.le.trans t₁.property.2⟩
+    have hb₁_mem : b₁ ∈ Icc (0 : ℝ) 1 := ⟨t₁.property.1.trans p₁.2.2.1.le, p₁.2.2.2.1⟩
+    have ha₂_mem : a₂ ∈ Icc (0 : ℝ) 1 := ⟨p₂.1, p₂.2.1.le.trans t₂.property.2⟩
+    have hb₂_mem : b₂ ∈ Icc (0 : ℝ) 1 := ⟨t₂.property.1.trans p₂.2.2.1.le, p₂.2.2.2.1⟩
     have ha_eq : a₁ = a₂ := by
       rcases lt_trichotomy a₁ a₂ with hlt | heq | hgt
       · exfalso
@@ -247,10 +247,10 @@ private lemma finite_intervals_of_length_ge {P : Set (ℝ × ℝ)} {δ : ℝ} (h
     (hbounds : ∀ p ∈ P, 0 ≤ p.1 ∧ p.1 + δ ≤ p.2 ∧ p.2 ≤ 1)
     (hdisj : ∀ p ∈ P, ∀ q ∈ P, p ≠ q → p.2 ≤ q.1 ∨ q.2 ≤ p.1) : P.Finite := by
   let N : ℕ := ⌊1 / δ⌋.toNat + 1
-  let f : P → Fin N := fun p ↦ ⟨⌊p.1.1 / δ⌋.toNat, by
-    have hb := hbounds p.1 p.2
-    have hnn : 0 ≤ ⌊p.1.1 / δ⌋ := Int.floor_nonneg.mpr (div_nonneg hb.1 hδ.le)
-    have hle : ⌊p.1.1 / δ⌋ ≤ ⌊1 / δ⌋ := Int.floor_mono (div_le_div_of_nonneg_right
+  let f : P → Fin N := fun p ↦ ⟨⌊p.val.1 / δ⌋.toNat, by
+    have hb := hbounds p.val p.property
+    have hnn : 0 ≤ ⌊p.val.1 / δ⌋ := Int.floor_nonneg.mpr (div_nonneg hb.1 hδ.le)
+    have hle : ⌊p.val.1 / δ⌋ ≤ ⌊1 / δ⌋ := Int.floor_mono (div_le_div_of_nonneg_right
       (by linarith [hb.2.1, hb.2.2]) hδ.le)
     have h1nn : 0 ≤ ⌊1 / δ⌋ := Int.floor_nonneg.mpr (div_nonneg zero_le_one hδ.le)
     omega⟩
@@ -259,22 +259,22 @@ private lemma finite_intervals_of_length_ge {P : Set (ℝ × ℝ)} {δ : ℝ} (h
     by_contra hne
     have h1 := congrArg Fin.val hpq
     dsimp [f] at h1
-    have hbp := hbounds p.1 p.2
-    have hbq := hbounds q.1 q.2
-    have hnp : 0 ≤ ⌊p.1.1 / δ⌋ := Int.floor_nonneg.mpr (div_nonneg hbp.1 hδ.le)
-    have hnq : 0 ≤ ⌊q.1.1 / δ⌋ := Int.floor_nonneg.mpr (div_nonneg hbq.1 hδ.le)
-    have hfl_eq : ⌊p.1.1 / δ⌋ = ⌊q.1.1 / δ⌋ := by omega
-    rcases hdisj p.1 p.2 q.1 q.2 (fun h ↦ hne (Subtype.ext h)) with hle | hle
-    · have hge : p.1.1 / δ + 1 ≤ q.1.1 / δ := by
+    have hbp := hbounds p.val p.property
+    have hbq := hbounds q.val q.property
+    have hnp : 0 ≤ ⌊p.val.1 / δ⌋ := Int.floor_nonneg.mpr (div_nonneg hbp.1 hδ.le)
+    have hnq : 0 ≤ ⌊q.val.1 / δ⌋ := Int.floor_nonneg.mpr (div_nonneg hbq.1 hδ.le)
+    have hfl_eq : ⌊p.val.1 / δ⌋ = ⌊q.val.1 / δ⌋ := by omega
+    rcases hdisj p.val p.property q.val q.property (fun h ↦ hne (Subtype.ext h)) with hle | hle
+    · have hge : p.val.1 / δ + 1 ≤ q.val.1 / δ := by
         rw [div_add_one hδ.ne']
         exact div_le_div_of_nonneg_right (by linarith [hbp.2.1]) hδ.le
-      have h1lt : ⌊p.1.1 / δ⌋ + 1 ≤ ⌊q.1.1 / δ⌋ := by
+      have h1lt : ⌊p.val.1 / δ⌋ + 1 ≤ ⌊q.val.1 / δ⌋ := by
         rw [← Int.floor_add_one]; exact Int.floor_mono hge
       omega
-    · have hge : q.1.1 / δ + 1 ≤ p.1.1 / δ := by
+    · have hge : q.val.1 / δ + 1 ≤ p.val.1 / δ := by
         rw [div_add_one hδ.ne']
         exact div_le_div_of_nonneg_right (by linarith [hbq.2.1]) hδ.le
-      have h1lt : ⌊q.1.1 / δ⌋ + 1 ≤ ⌊p.1.1 / δ⌋ := by
+      have h1lt : ⌊q.val.1 / δ⌋ + 1 ≤ ⌊p.val.1 / δ⌋ := by
         rw [← Int.floor_add_one]; exact Int.floor_mono hge
       omega
   exact Set.finite_coe_iff.mp (Finite.of_injective f hf_inj)
@@ -330,14 +330,14 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
       (hV_pre_fin.image fun z : ℂ ↦ ‖z‖)
   -- Step 2: Avoid all local extremum values of `t ↦ ‖φ⁻¹ (G.edge e t)‖`.
   let U_e : Fin G.numEdges → Set I := fun e ↦ (G.edge e) ⁻¹' range φ
-  let invMap : ∀ e : Fin G.numEdges, U_e e → ℂ := fun e t ↦ (mem_range.mp t.2).choose
-  have hinv_eq : ∀ (e : Fin G.numEdges) (t : U_e e), φ (invMap e t) = G.edge e t.1 :=
-    fun e t ↦ (mem_range.mp t.2).choose_spec
+  let invMap : ∀ e : Fin G.numEdges, U_e e → ℂ := fun e t ↦ (mem_range.mp t.property).choose
+  have hinv_eq : ∀ (e : Fin G.numEdges) (t : U_e e), φ (invMap e t) = G.edge e t.val :=
+    fun e t ↦ (mem_range.mp t.property).choose_spec
   have hinv_cont : ∀ e : Fin G.numEdges, Continuous (invMap e) := fun e ↦ by
     rw [hφ.isInducing.continuous_iff]
-    have hcomp : φ ∘ invMap e = fun t : U_e e ↦ G.edge e t.1 := funext (hinv_eq e)
+    have hcomp : φ ∘ invMap e = fun t : U_e e ↦ G.edge e t.val := funext (hinv_eq e)
     rw [hcomp]
-    exact (G.edge e).continuous.comp continuous_subtype_val
+    exact (G.edge e).continuous.comp continuous_subtypeVal
   let ρ_e : ∀ e : Fin G.numEdges, U_e e → ℝ := fun e t ↦ ‖invMap e t‖
   let Bad : Set ℝ := ⋃ e : Fin G.numEdges,
     {r : ℝ | ∃ t : U_e e, ρ_e e t = r ∧
@@ -388,8 +388,8 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
         (⟨openRightEnd (O_e e) t, hb⟩ : I) ∈ K₁ e ∪ K₂ e := by
     intro e t ht
     have p := openEnds_props (hO_open e) (hO_no0 e) (hO_no1 e) ht
-    have ha : openLeftEnd (O_e e) t ∈ Icc (0 : ℝ) 1 := ⟨p.1, p.2.1.le.trans t.2.2⟩
-    have hb : openRightEnd (O_e e) t ∈ Icc (0 : ℝ) 1 := ⟨t.2.1.trans p.2.2.1.le, p.2.2.2.1⟩
+    have ha : openLeftEnd (O_e e) t ∈ Icc (0 : ℝ) 1 := ⟨p.1, p.2.1.le.trans t.property.2⟩
+    have hb : openRightEnd (O_e e) t ∈ Icc (0 : ℝ) 1 := ⟨t.property.1.trans p.2.2.1.le, p.2.2.2.1⟩
     let aI : I := ⟨openLeftEnd (O_e e) t, ha⟩
     let bI : I := ⟨openRightEnd (O_e e) t, hb⟩
     have ha_in_A : aI ∈ (G.edge e) ⁻¹' (φ '' closedAnnulus r₁ r₂) := by
@@ -400,7 +400,7 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
             have hd1 : 0 < (t.val - aI.val) / ((n : ℝ) + 1) := div_pos (by linarith) (by linarith)
             have hd2 : (t.val - aI.val) / ((n : ℝ) + 1) ≤ t.val - aI.val :=
               div_le_self (by linarith) hn
-            exact ⟨by linarith [aI.2.1], by linarith [t.2.2]⟩⟩ : I))
+            exact ⟨by linarith [aI.property.1], by linarith [t.property.2]⟩⟩ : I))
           Filter.atTop (𝓝 aI) := by
         rw [tendsto_subtype_rng]
         have h0 : Filter.Tendsto (fun n : ℕ ↦ (t.val - aI.val) / ((n : ℝ) + 1))
@@ -424,7 +424,7 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
             have hd1 : 0 < (bI.val - t.val) / ((n : ℝ) + 1) := div_pos (by linarith) (by linarith)
             have hd2 : (bI.val - t.val) / ((n : ℝ) + 1) ≤ bI.val - t.val :=
               div_le_self (by linarith) hn
-            exact ⟨by linarith [t.2.1], by linarith [bI.2.2]⟩⟩ : I))
+            exact ⟨by linarith [t.property.1], by linarith [bI.property.2]⟩⟩ : I))
           Filter.atTop (𝓝 bI) := by
         rw [tendsto_subtype_rng]
         have h0 : Filter.Tendsto (fun n : ℕ ↦ (bI.val - t.val) / ((n : ℝ) + 1))
@@ -463,18 +463,18 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
     let cI : I := ⟨openLeftEnd (O_e e) t₂, ha₂⟩
     have hc_memU : cI ∈ U_e e := by
       rcases ha₂K with ⟨z, -, hzeq⟩ | ⟨z, -, hzeq⟩ <;> exact ⟨z, hzeq⟩
-    have hnbhd : {s : U_e e | (t₁ : ℝ) < (s.1 : ℝ) ∧ (s.1 : ℝ) < (t₂ : ℝ)} ∈
+    have hnbhd : {s : U_e e | (t₁ : ℝ) < (s.val : ℝ) ∧ (s.val : ℝ) < (t₂ : ℝ)} ∈
         𝓝 (⟨cI, hc_memU⟩ : U_e e) := by
-      have hopen : IsOpen {s : U_e e | (t₁ : ℝ) < (s.1 : ℝ) ∧ (s.1 : ℝ) < (t₂ : ℝ)} :=
-        (isOpen_lt continuous_const (continuous_subtype_val.comp continuous_subtype_val)).inter
-          (isOpen_lt (continuous_subtype_val.comp continuous_subtype_val) continuous_const)
+      have hopen : IsOpen {s : U_e e | (t₁ : ℝ) < (s.val : ℝ) ∧ (s.val : ℝ) < (t₂ : ℝ)} :=
+        (isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_subtypeVal)).inter
+          (isOpen_lt (continuous_subtypeVal.comp continuous_subtypeVal) continuous_const)
       refine hopen.mem_nhds ⟨?_, p₂.2.1⟩
       change (t₁ : ℝ) < openLeftEnd (O_e e) t₂; rw [← heq]; exact p₁.2.2.1
-    have hopen_in : ∀ s : U_e e, (t₁ : ℝ) < (s.1 : ℝ) → (s.1 : ℝ) < (t₂ : ℝ) →
-        s.1 ≠ cI → s.1 ∈ O_e e := fun s hs1 hs2 hne ↦ by
+    have hopen_in : ∀ s : U_e e, (t₁ : ℝ) < (s.val : ℝ) → (s.val : ℝ) < (t₂ : ℝ) →
+        s.val ≠ cI → s.val ∈ O_e e := fun s hs1 hs2 hne ↦ by
       rcases lt_or_gt_of_ne (fun h ↦ hne (Subtype.ext h)) with hlt | hgt
-      · exact p₁.2.2.2.2.1 s.1 (p₁.2.1.trans hs1) (heq.symm ▸ hlt)
-      · exact p₂.2.2.2.2.1 s.1 hgt (hs2.trans p₂.2.2.1)
+      · exact p₁.2.2.2.2.1 s.val (p₁.2.1.trans hs1) (heq.symm ▸ hlt)
+      · exact p₂.2.2.2.2.1 s.val hgt (hs2.trans p₂.2.2.1)
     rcases ha₂K with ⟨z, hz, hzeq⟩ | ⟨z, hz, hzeq⟩
     · have hρc : ρ_e e ⟨cI, hc_memU⟩ = r₁ := by
         have hiz : invMap e ⟨cI, hc_memU⟩ = z :=
@@ -482,7 +482,7 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
         simpa [ρ_e, hiz] using mem_sphere_zero_iff_norm.mp hz
       refine hr₁_notBad (mem_iUnion.mpr
         ⟨e, Or.inl ⟨⟨cI, hc_memU⟩, hρc, _, hnbhd, fun s hs ↦ ?_⟩⟩)
-      by_cases hsc : s.1 = cI
+      by_cases hsc : s.val = cI
       · have : s = ⟨cI, hc_memU⟩ := Subtype.ext hsc
         rw [this]
       · obtain ⟨w, hw, hweq⟩ := hopen_in s hs.1 hs.2 hsc
@@ -494,7 +494,7 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
         simpa [ρ_e, hiz] using mem_sphere_zero_iff_norm.mp hz
       refine hr₂_notBad (mem_iUnion.mpr
         ⟨e, Or.inr ⟨⟨cI, hc_memU⟩, hρc, _, hnbhd, fun s hs ↦ ?_⟩⟩)
-      by_cases hsc : s.1 = cI
+      by_cases hsc : s.val = cI
       · have : s = ⟨cI, hc_memU⟩ := Subtype.ext hsc
         rw [this]
       · obtain ⟨w, hw, hweq⟩ := hopen_in s hs.1 hs.2 hsc
@@ -625,17 +625,17 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
           ⟨(openLeftEnd (O_e e) (tn (ψ (k + N₁))), openRightEnd (O_e e) (tn (ψ (k + N₁)))),
             ⟨k + N₁, by omega, rfl⟩⟩
         obtain ⟨qstar, hq_inf⟩ := Finite.exists_infinite_fiber qOf
-        obtain ⟨nstar, -, hqstar_eq⟩ := qstar.2
+        obtain ⟨nstar, -, hqstar_eq⟩ := qstar.property
         obtain ⟨jdx, hjdx_strict, hjdx_q⟩ :=
           exists_strictMono_of_infinite_fiber (Set.infinite_coe_iff.mp hq_inf)
         have hsub_t : Filter.Tendsto (fun n ↦ (tn (ψ (jdx n + N₁)) : ℝ))
             Filter.atTop (𝓝 (t : ℝ)) :=
-          (continuous_subtype_val.tendsto t).comp
+          (continuous_subtypeVal.tendsto t).comp
             (hψ_tend.comp ((Filter.tendsto_add_atTop_nat N₁).comp hjdx_strict.tendsto_atTop))
-        have ht_in_Icc : (t : ℝ) ∈ Icc qstar.1.1 qstar.1.2 := by
+        have ht_in_Icc : (t : ℝ) ∈ Icc qstar.val.1 qstar.val.2 := by
           refine isClosed_Icc.mem_of_tendsto hsub_t (Filter.Eventually.of_forall fun n ↦ ?_)
           have hqn : (openLeftEnd (O_e e) (tn (ψ (jdx n + N₁))),
-              openRightEnd (O_e e) (tn (ψ (jdx n + N₁)))) = qstar.1 :=
+              openRightEnd (O_e e) (tn (ψ (jdx n + N₁)))) = qstar.val :=
             congrArg Subtype.val (hjdx_q n)
           have pn := openEnds_props (hO_open e) (hO_no0 e) (hO_no1 e) (htn_S (ψ (jdx n + N₁))).1
           rw [← hqn]; exact ⟨pn.2.1.le, pn.2.2.1.le⟩
@@ -673,8 +673,8 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
         have p := openEnds_props (hO_open e) (hO_no0 e) (hO_no1 e) ht_O
         have hopen_int : IsOpen {s : I | openLeftEnd (O_e e) t < (s : ℝ) ∧
             (s : ℝ) < openRightEnd (O_e e) t} :=
-          (isOpen_lt continuous_const continuous_subtype_val).inter
-            (isOpen_lt continuous_subtype_val continuous_const)
+          (isOpen_lt continuous_const continuous_subtypeVal).inter
+            (isOpen_lt continuous_subtypeVal continuous_const)
         obtain ⟨N₁, hN₁⟩ := Filter.eventually_atTop.mp
           (hψ_tend.eventually (hopen_int.mem_nhds ⟨p.2.1, p.2.2.1⟩))
         have hN₁' : openLeftEnd (O_e e) t < (tn (ψ N₁) : ℝ) ∧
@@ -717,8 +717,8 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
     · linarith [mem_sphere_zero_iff_norm.mp h1, (mem_openAnnulus_iff.mp ho2).1]
     · linarith [mem_sphere_zero_iff_norm.mp h2, (mem_openAnnulus_iff.mp ho).2]
     · have ht₁_open : t₁ ∈ Ioo (0 : I) 1 :=
-        ⟨lt_of_le_of_ne t₁.2.1 (Ne.symm fun h ↦ hO_no0 e₁ (h ▸ hB₁.1)),
-         lt_of_le_of_ne t₁.2.2 fun h ↦ hO_no1 e₁ (h ▸ hB₁.1)⟩
+        ⟨lt_of_le_of_ne t₁.property.1 (Ne.symm fun h ↦ hO_no0 e₁ (h ▸ hB₁.1)),
+         lt_of_le_of_ne t₁.property.2 fun h ↦ hO_no1 e₁ (h ▸ hB₁.1)⟩
       have he_eq : e₁ = e₂ := by
         by_contra hne
         exact G.edge_open_disjoint_edge e₁ e₂ hne t₁ ht₁_open t₂
@@ -779,27 +779,28 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
   let spanFin : Finset (Fin G.numEdges × ℝ × ℝ) := hSpan_fin.toFinset
   let p : ℕ := spanFin.card
   let eSpan : Fin p ≃ spanFin := spanFin.equivFin.symm
-  have hspan_mem : ∀ k : Fin p, (eSpan k).1 ∈ SpanSet := fun k ↦
-    hSpan_fin.mem_toFinset.mp (eSpan k).2
+  have hspan_mem : ∀ k : Fin p, (eSpan k).val ∈ SpanSet := fun k ↦
+    hSpan_fin.mem_toFinset.mp (eSpan k).property
   have hspan_dir : ∀ k : Fin p, ∃ (c : C(I, I)),
-      (∀ s : I, (c s : ℝ) ∈ Icc (eSpan k).1.2.1 (eSpan k).1.2.2) ∧
-      (∀ s ∈ Ioo (0 : I) 1, (c s : ℝ) ∈ Ioo (eSpan k).1.2.1 (eSpan k).1.2.2) ∧
+      (∀ s : I, (c s : ℝ) ∈ Icc (eSpan k).val.2.1 (eSpan k).val.2.2) ∧
+      (∀ s ∈ Ioo (0 : I) 1, (c s : ℝ) ∈ Ioo (eSpan k).val.2.1 (eSpan k).val.2.2) ∧
       Function.Injective c ∧
-      c 0 ∈ K₁ (eSpan k).1.1 ∧ c 1 ∈ K₂ (eSpan k).1.1 := by
+      c 0 ∈ K₁ (eSpan k).val.1 ∧ c 1 ∈ K₂ (eSpan k).val.1 := by
     intro k
     obtain ⟨t, htO, hqeq, ha, hb, hcase⟩ := hspan_mem k
-    have pO := openEnds_props (hO_open (eSpan k).1.1) (hO_no0 _) (hO_no1 _) htO
-    have hab : (eSpan k).1.2.1 < (eSpan k).1.2.2 := by
+    have pO := openEnds_props (hO_open (eSpan k).val.1) (hO_no0 _) (hO_no1 _) htO
+    have hab : (eSpan k).val.2.1 < (eSpan k).val.2.2 := by
       have h1 := congrArg Prod.fst hqeq; have h2 := congrArg Prod.snd hqeq
       dsimp at h1 h2; rw [h1, h2]; exact pO.2.1.trans pO.2.2.1
     rcases hcase with ⟨hK1, hK2⟩ | ⟨hK2, hK1⟩
     · let c : C(I, I) :=
-        ⟨fun s ↦ ⟨(1 - (s : ℝ)) * (eSpan k).1.2.1 + (s : ℝ) * (eSpan k).1.2.2,
-          ⟨by nlinarith [s.2.1, s.2.2, ha.1, hb.1], by nlinarith [s.2.1, s.2.2, ha.2, hb.2]⟩⟩,
-          ((continuous_const.sub continuous_subtype_val).mul continuous_const |>.add
-            (continuous_subtype_val.mul continuous_const)).subtype_mk _⟩
-      refine ⟨c, fun s ↦ ⟨by dsimp [c]; nlinarith [s.2.1, s.2.2],
-          by dsimp [c]; nlinarith [s.2.1, s.2.2]⟩,
+        ⟨fun s ↦ ⟨(1 - (s : ℝ)) * (eSpan k).val.2.1 + (s : ℝ) * (eSpan k).val.2.2,
+          ⟨by nlinarith [s.property.1, s.property.2, ha.1, hb.1], by nlinarith [s.property.1,
+              s.property.2, ha.2, hb.2]⟩⟩,
+          ((continuous_const.sub continuous_subtypeVal).mul continuous_const |>.add
+            (continuous_subtypeVal.mul continuous_const)).subtype_mk _⟩
+      refine ⟨c, fun s ↦ ⟨by dsimp [c]; nlinarith [s.property.1, s.property.2],
+          by dsimp [c]; nlinarith [s.property.1, s.property.2]⟩,
         fun s hs ↦
           ⟨by dsimp [c]; nlinarith [show (0 : ℝ) < s from hs.1, show (s : ℝ) < 1 from hs.2],
            by dsimp [c]; nlinarith [show (0 : ℝ) < s from hs.1, show (s : ℝ) < 1 from hs.2]⟩,
@@ -808,12 +809,13 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
         by convert hK1 using 1; exact Subtype.ext (by simp [c]),
         by convert hK2 using 1; exact Subtype.ext (by simp [c])⟩
     · let c : C(I, I) :=
-        ⟨fun s ↦ ⟨(s : ℝ) * (eSpan k).1.2.1 + (1 - (s : ℝ)) * (eSpan k).1.2.2,
-          ⟨by nlinarith [s.2.1, s.2.2, ha.1, hb.1], by nlinarith [s.2.1, s.2.2, ha.2, hb.2]⟩⟩,
-          ((continuous_subtype_val.mul continuous_const).add
-            ((continuous_const.sub continuous_subtype_val).mul continuous_const)).subtype_mk _⟩
-      refine ⟨c, fun s ↦ ⟨by dsimp [c]; nlinarith [s.2.1, s.2.2],
-          by dsimp [c]; nlinarith [s.2.1, s.2.2]⟩,
+        ⟨fun s ↦ ⟨(s : ℝ) * (eSpan k).val.2.1 + (1 - (s : ℝ)) * (eSpan k).val.2.2,
+          ⟨by nlinarith [s.property.1, s.property.2, ha.1, hb.1], by nlinarith [s.property.1,
+              s.property.2, ha.2, hb.2]⟩⟩,
+          ((continuous_subtypeVal.mul continuous_const).add
+            ((continuous_const.sub continuous_subtypeVal).mul continuous_const)).subtype_mk _⟩
+      refine ⟨c, fun s ↦ ⟨by dsimp [c]; nlinarith [s.property.1, s.property.2],
+          by dsimp [c]; nlinarith [s.property.1, s.property.2]⟩,
         fun s hs ↦
           ⟨by dsimp [c]; nlinarith [show (0 : ℝ) < s from hs.1, show (s : ℝ) < 1 from hs.2],
            by dsimp [c]; nlinarith [show (0 : ℝ) < s from hs.1, show (s : ℝ) < 1 from hs.2]⟩,
@@ -822,34 +824,35 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
         by convert hK1 using 1; exact Subtype.ext (by simp [c]),
         by convert hK2 using 1; exact Subtype.ext (by simp [c])⟩
   let cSpan : Fin p → C(I, I) := fun k ↦ (hspan_dir k).choose
-  have hcSpan_Icc : ∀ k s, (cSpan k s : ℝ) ∈ Icc (eSpan k).1.2.1 (eSpan k).1.2.2 :=
+  have hcSpan_Icc : ∀ k s, (cSpan k s : ℝ) ∈ Icc (eSpan k).val.2.1 (eSpan k).val.2.2 :=
     fun k ↦ (hspan_dir k).choose_spec.1
   have hcSpan_Ioo : ∀ k, ∀ s ∈ Ioo (0 : I) 1,
-      (cSpan k s : ℝ) ∈ Ioo (eSpan k).1.2.1 (eSpan k).1.2.2 :=
+      (cSpan k s : ℝ) ∈ Ioo (eSpan k).val.2.1 (eSpan k).val.2.2 :=
     fun k ↦ (hspan_dir k).choose_spec.2.1
   have hcSpan_inj : ∀ k, Function.Injective (cSpan k) :=
     fun k ↦ (hspan_dir k).choose_spec.2.2.1
-  have hcSpan_0 : ∀ k, cSpan k 0 ∈ K₁ (eSpan k).1.1 :=
+  have hcSpan_0 : ∀ k, cSpan k 0 ∈ K₁ (eSpan k).val.1 :=
     fun k ↦ (hspan_dir k).choose_spec.2.2.2.1
-  have hcSpan_1 : ∀ k, cSpan k 1 ∈ K₂ (eSpan k).1.1 :=
+  have hcSpan_1 : ∀ k, cSpan k 1 ∈ K₂ (eSpan k).val.1 :=
     fun k ↦ (hspan_dir k).choose_spec.2.2.2.2
-  have hcSpan_in_U : ∀ k s, cSpan k s ∈ U_e (eSpan k).1.1 := fun k s ↦ by
+  have hcSpan_in_U : ∀ k s, cSpan k s ∈ U_e (eSpan k).val.1 := fun k s ↦ by
     by_cases h0 : s = 0
     · subst h0; obtain ⟨w, -, hw⟩ := hcSpan_0 k; exact ⟨w, hw⟩
     · by_cases h1 : s = 1
       · subst h1; obtain ⟨w, -, hw⟩ := hcSpan_1 k; exact ⟨w, hw⟩
       · obtain ⟨t, htO, hqeq, -⟩ := hspan_mem k
         have pO := openEnds_props (hO_open _) (hO_no0 _) (hO_no1 _) htO
-        have ho := hcSpan_Ioo k s ⟨lt_of_le_of_ne s.2.1 (Ne.symm h0), lt_of_le_of_ne s.2.2 h1⟩
+        have ho := hcSpan_Ioo k s ⟨lt_of_le_of_ne s.property.1
+            (Ne.symm h0), lt_of_le_of_ne s.property.2 h1⟩
         have h1' := congrArg Prod.fst hqeq; have h2' := congrArg Prod.snd hqeq
         dsimp at h1' h2'
         obtain ⟨w, -, hw⟩ := pO.2.2.2.2.1 (cSpan k s) (h1' ▸ ho.1) (h2' ▸ ho.2)
         exact ⟨w, hw⟩
   let α : Fin p → C(I, ℂ) := fun k ↦
-    ⟨fun s ↦ invMap (eSpan k).1.1 ⟨cSpan k s, hcSpan_in_U k s⟩,
+    ⟨fun s ↦ invMap (eSpan k).val.1 ⟨cSpan k s, hcSpan_in_U k s⟩,
       (hinv_cont _).comp ((cSpan k).continuous.subtype_mk (hcSpan_in_U k))⟩
-  have hα_φ : ∀ k s, φ (α k s) = G.edge (eSpan k).1.1 (cSpan k s) :=
-    fun k s ↦ hinv_eq (eSpan k).1.1 ⟨cSpan k s, hcSpan_in_U k s⟩
+  have hα_φ : ∀ k s, φ (α k s) = G.edge (eSpan k).val.1 (cSpan k s) :=
+    fun k s ↦ hinv_eq (eSpan k).val.1 ⟨cSpan k s, hcSpan_in_U k s⟩
   have hα_inj : ∀ k, Function.Injective (α k) := fun k s₁ s₂ h ↦
     hcSpan_inj k (G.edge_injective _ (by rw [← hα_φ, ← hα_φ, h]))
   have hα_0 : ∀ k, α k 0 ∈ sphere (0 : ℂ) r₁ := fun k ↦ by
@@ -874,10 +877,10 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
     intro k l hkl
     rw [disjoint_left]
     rintro z ⟨s, rfl⟩ ⟨u, hu⟩
-    have hφeq : G.edge (eSpan k).1.1 (cSpan k s) = G.edge (eSpan l).1.1 (cSpan l u) := by
+    have hφeq : G.edge (eSpan k).val.1 (cSpan k s) = G.edge (eSpan l).val.1 (cSpan l u) := by
       rw [← hα_φ, ← hα_φ, hu]
     have hck_open : cSpan k s ∈ Ioo (0 : I) 1 := by
-      have hcA : G.edge (eSpan k).1.1 (cSpan k s) ∈ φ '' closedAnnulus r₁ r₂ := by
+      have hcA : G.edge (eSpan k).val.1 (cSpan k s) ∈ φ '' closedAnnulus r₁ r₂ := by
         rw [← hα_φ]
         by_cases h0 : s = 0
         · subst h0; exact ⟨α k 0,
@@ -889,47 +892,47 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
             exact ⟨α k 1,
               mem_closedAnnulus_iff.mpr ⟨hr₁₂.le.trans hn1.ge, hn1.le⟩, rfl⟩
           · exact ⟨α k s, openAnnulus_subset_closedAnnulus (hα_open k s
-              ⟨lt_of_le_of_ne s.2.1 (Ne.symm h0), lt_of_le_of_ne s.2.2 h1⟩), rfl⟩
-      exact ⟨lt_of_le_of_ne (cSpan k s).2.1 (Ne.symm fun h ↦ (hA_no01 _).1 (h ▸ hcA)),
-        lt_of_le_of_ne (cSpan k s).2.2 fun h ↦ (hA_no01 _).2 (h ▸ hcA)⟩
-    have he_eq : (eSpan k).1.1 = (eSpan l).1.1 := by
+              ⟨lt_of_le_of_ne s.property.1 (Ne.symm h0), lt_of_le_of_ne s.property.2 h1⟩), rfl⟩
+      exact ⟨lt_of_le_of_ne (cSpan k s).property.1 (Ne.symm fun h ↦ (hA_no01 _).1 (h ▸ hcA)),
+        lt_of_le_of_ne (cSpan k s).property.2 fun h ↦ (hA_no01 _).2 (h ▸ hcA)⟩
+    have he_eq : (eSpan k).val.1 = (eSpan l).val.1 := by
       by_contra hne
       exact G.edge_open_disjoint_edge _ _ hne (cSpan k s) hck_open (cSpan l u) hφeq
     have hc_eq : cSpan k s = cSpan l u :=
-      G.edge_injective (eSpan k).1.1 (by rw [← he_eq] at hφeq; exact hφeq)
+      G.edge_injective (eSpan k).val.1 (by rw [← he_eq] at hφeq; exact hφeq)
     obtain ⟨tk, htkO, hqk, -⟩ := hspan_mem k
     obtain ⟨tl, htlO, hql, -⟩ := hspan_mem l
-    have htlO' : tl ∈ O_e (eSpan k).1.1 := he_eq ▸ htlO
-    have hqk_ne : (eSpan k).1.2 ≠ (eSpan l).1.2 := fun h ↦
+    have htlO' : tl ∈ O_e (eSpan k).val.1 := he_eq ▸ htlO
+    have hqk_ne : (eSpan k).val.2 ≠ (eSpan l).val.2 := fun h ↦
       hkl (eSpan.injective (Subtype.ext (Prod.ext he_eq h)))
-    rcases openEnds_eq_or_disjoint (hO_open (eSpan k).1.1) (hO_no0 _) (hO_no1 _) htkO htlO' with
+    rcases openEnds_eq_or_disjoint (hO_open (eSpan k).val.1) (hO_no0 _) (hO_no1 _) htkO htlO' with
       ⟨h1, h2⟩ | hle | hle
     · apply hqk_ne
-      have h1' : (eSpan k).1.2.1 = openLeftEnd (O_e (eSpan k).1.1) tk := congrArg Prod.fst hqk
-      have h2' : (eSpan k).1.2.2 = openRightEnd (O_e (eSpan k).1.1) tk := congrArg Prod.snd hqk
-      have h3' : (eSpan l).1.2.1 = openLeftEnd (O_e (eSpan k).1.1) tl := by
+      have h1' : (eSpan k).val.2.1 = openLeftEnd (O_e (eSpan k).val.1) tk := congrArg Prod.fst hqk
+      have h2' : (eSpan k).val.2.2 = openRightEnd (O_e (eSpan k).val.1) tk := congrArg Prod.snd hqk
+      have h3' : (eSpan l).val.2.1 = openLeftEnd (O_e (eSpan k).val.1) tl := by
         have := congrArg Prod.fst hql; simpa [he_eq] using this
-      have h4' : (eSpan l).1.2.2 = openRightEnd (O_e (eSpan k).1.1) tl := by
+      have h4' : (eSpan l).val.2.2 = openRightEnd (O_e (eSpan k).val.1) tl := by
         have := congrArg Prod.snd hql; simpa [he_eq] using this
       exact Prod.ext (by linarith) (by linarith)
-    · have hne_end := hno_bounce (eSpan k).1.1 htkO htlO'
-      have hlt : openRightEnd (O_e (eSpan k).1.1) tk < openLeftEnd (O_e (eSpan k).1.1) tl :=
+    · have hne_end := hno_bounce (eSpan k).val.1 htkO htlO'
+      have hlt : openRightEnd (O_e (eSpan k).val.1) tk < openLeftEnd (O_e (eSpan k).val.1) tl :=
         lt_of_le_of_ne hle hne_end
       have hc1 := (hcSpan_Icc k s).2
       have hc2 := (hcSpan_Icc l u).1
       rw [hc_eq] at hc1
-      have h1' : (eSpan k).1.2.2 = openRightEnd (O_e (eSpan k).1.1) tk := congrArg Prod.snd hqk
-      have h2' : (eSpan l).1.2.1 = openLeftEnd (O_e (eSpan k).1.1) tl := by
+      have h1' : (eSpan k).val.2.2 = openRightEnd (O_e (eSpan k).val.1) tk := congrArg Prod.snd hqk
+      have h2' : (eSpan l).val.2.1 = openLeftEnd (O_e (eSpan k).val.1) tl := by
         have := congrArg Prod.fst hql; simpa [he_eq] using this
       linarith
-    · have hne_end := hno_bounce (eSpan k).1.1 htlO' htkO
-      have hlt : openRightEnd (O_e (eSpan k).1.1) tl < openLeftEnd (O_e (eSpan k).1.1) tk :=
+    · have hne_end := hno_bounce (eSpan k).val.1 htlO' htkO
+      have hlt : openRightEnd (O_e (eSpan k).val.1) tl < openLeftEnd (O_e (eSpan k).val.1) tk :=
         lt_of_le_of_ne hle hne_end
       have hc1 := (hcSpan_Icc k s).1
       have hc2 := (hcSpan_Icc l u).2
       rw [hc_eq] at hc1
-      have h1' : (eSpan k).1.2.1 = openLeftEnd (O_e (eSpan k).1.1) tk := congrArg Prod.fst hqk
-      have h2' : (eSpan l).1.2.2 = openRightEnd (O_e (eSpan k).1.1) tl := by
+      have h1' : (eSpan k).val.2.1 = openLeftEnd (O_e (eSpan k).val.1) tk := congrArg Prod.fst hqk
+      have h2' : (eSpan l).val.2.2 = openRightEnd (O_e (eSpan k).val.1) tl := by
         have := congrArg Prod.snd hql; simpa [he_eq] using this
       linarith
   have hα_not_side : ∀ (r : ℝ) (K : Fin G.numEdges → Set I),
@@ -940,10 +943,10 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
       · linarith [(mem_openAnnulus_iff.mp (hα_open k s hs)).1, mem_sphere_zero_iff_norm.mp hsp]
       · linarith [(mem_openAnnulus_iff.mp (hα_open k s hs)).2, mem_sphere_zero_iff_norm.mp hsp]
     · have hck_open : cSpan k s ∈ Ioo (0 : I) 1 := by
-        have hmemO : cSpan k s ∈ O_e (eSpan k).1.1 := ⟨α k s, hα_open k s hs, hα_φ k s⟩
-        exact ⟨lt_of_le_of_ne (cSpan k s).2.1 (Ne.symm fun h ↦ hO_no0 _ (h ▸ hmemO)),
-          lt_of_le_of_ne (cSpan k s).2.2 fun h ↦ hO_no1 _ (h ▸ hmemO)⟩
-      have he_eq : (eSpan k).1.1 = e₂ := by
+        have hmemO : cSpan k s ∈ O_e (eSpan k).val.1 := ⟨α k s, hα_open k s hs, hα_φ k s⟩
+        exact ⟨lt_of_le_of_ne (cSpan k s).property.1 (Ne.symm fun h ↦ hO_no0 _ (h ▸ hmemO)),
+          lt_of_le_of_ne (cSpan k s).property.2 fun h ↦ hO_no1 _ (h ▸ hmemO)⟩
+      have he_eq : (eSpan k).val.1 = e₂ := by
         by_contra hne
         exact G.edge_open_disjoint_edge _ _ hne (cSpan k s) hck_open t₂
           ((hα_φ k s).symm.trans heq₂)
@@ -951,13 +954,14 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
       have ht_eq : cSpan k s = t₂ := G.edge_injective _ ((hα_φ k s).symm.trans heq₂)
       subst ht_eq
       obtain ⟨tk, htkO, hqk, ha, hb, hcase⟩ := hspan_mem k
-      have hmemO : cSpan k s ∈ O_e (eSpan k).1.1 := hS₂.1
+      have hmemO : cSpan k s ∈ O_e (eSpan k).val.1 := hS₂.1
       have ho := hcSpan_Ioo k s hs
-      have h1' : (eSpan k).1.2.1 = openLeftEnd (O_e (eSpan k).1.1) tk := congrArg Prod.fst hqk
-      have h2' : (eSpan k).1.2.2 = openRightEnd (O_e (eSpan k).1.1) tk := congrArg Prod.snd hqk
-      have heq_ends : openLeftEnd (O_e (eSpan k).1.1) tk =
-            openLeftEnd (O_e (eSpan k).1.1) (cSpan k s) ∧
-          openRightEnd (O_e (eSpan k).1.1) tk = openRightEnd (O_e (eSpan k).1.1) (cSpan k s) := by
+      have h1' : (eSpan k).val.2.1 = openLeftEnd (O_e (eSpan k).val.1) tk := congrArg Prod.fst hqk
+      have h2' : (eSpan k).val.2.2 = openRightEnd (O_e (eSpan k).val.1) tk := congrArg Prod.snd hqk
+      have heq_ends : openLeftEnd (O_e (eSpan k).val.1) tk =
+            openLeftEnd (O_e (eSpan k).val.1) (cSpan k s) ∧
+          openRightEnd (O_e (eSpan k).val.1) tk =
+              openRightEnd (O_e (eSpan k).val.1) (cSpan k s) := by
         rcases openEnds_eq_or_disjoint (hO_open _) (hO_no0 _) (hO_no1 _) htkO hmemO with
           h | hle | hle
         · exact h
@@ -969,27 +973,27 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
       rcases hspec with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · rcases hcase with ⟨_, hK2⟩ | ⟨hK2, _⟩
         · obtain ⟨w₁, hw₁, h1⟩ := hKbS; obtain ⟨w₂, hw₂, h2⟩ := hK2
-          have hsub : (⟨openRightEnd (O_e (eSpan k).1.1) (cSpan k s), hbS⟩ : I) =
-              ⟨(eSpan k).1.2.2, hb⟩ := Subtype.ext (heq_ends.2.symm.trans h2'.symm)
+          have hsub : (⟨openRightEnd (O_e (eSpan k).val.1) (cSpan k s), hbS⟩ : I) =
+              ⟨(eSpan k).val.2.2, hb⟩ := Subtype.ext (heq_ends.2.symm.trans h2'.symm)
           rw [hsub] at h1
           have := hφ.injective (h1.trans h2.symm); subst this
           linarith [mem_sphere_zero_iff_norm.mp hw₁, mem_sphere_zero_iff_norm.mp hw₂]
         · obtain ⟨w₁, hw₁, h1⟩ := hKaS; obtain ⟨w₂, hw₂, h2⟩ := hK2
-          have hsub : (⟨openLeftEnd (O_e (eSpan k).1.1) (cSpan k s), haS⟩ : I) =
-              ⟨(eSpan k).1.2.1, ha⟩ := Subtype.ext (heq_ends.1.symm.trans h1'.symm)
+          have hsub : (⟨openLeftEnd (O_e (eSpan k).val.1) (cSpan k s), haS⟩ : I) =
+              ⟨(eSpan k).val.2.1, ha⟩ := Subtype.ext (heq_ends.1.symm.trans h1'.symm)
           rw [hsub] at h1
           have := hφ.injective (h1.trans h2.symm); subst this
           linarith [mem_sphere_zero_iff_norm.mp hw₁, mem_sphere_zero_iff_norm.mp hw₂]
       · rcases hcase with ⟨hK1, _⟩ | ⟨_, hK1⟩
         · obtain ⟨w₁, hw₁, h1⟩ := hKaS; obtain ⟨w₂, hw₂, h2⟩ := hK1
-          have hsub : (⟨openLeftEnd (O_e (eSpan k).1.1) (cSpan k s), haS⟩ : I) =
-              ⟨(eSpan k).1.2.1, ha⟩ := Subtype.ext (heq_ends.1.symm.trans h1'.symm)
+          have hsub : (⟨openLeftEnd (O_e (eSpan k).val.1) (cSpan k s), haS⟩ : I) =
+              ⟨(eSpan k).val.2.1, ha⟩ := Subtype.ext (heq_ends.1.symm.trans h1'.symm)
           rw [hsub] at h1
           have := hφ.injective (h1.trans h2.symm); subst this
           linarith [mem_sphere_zero_iff_norm.mp hw₁, mem_sphere_zero_iff_norm.mp hw₂]
         · obtain ⟨w₁, hw₁, h1⟩ := hKbS; obtain ⟨w₂, hw₂, h2⟩ := hK1
-          have hsub : (⟨openRightEnd (O_e (eSpan k).1.1) (cSpan k s), hbS⟩ : I) =
-              ⟨(eSpan k).1.2.2, hb⟩ := Subtype.ext (heq_ends.2.symm.trans h2'.symm)
+          have hsub : (⟨openRightEnd (O_e (eSpan k).val.1) (cSpan k s), hbS⟩ : I) =
+              ⟨(eSpan k).val.2.2, hb⟩ := Subtype.ext (heq_ends.2.symm.trans h2'.symm)
           rw [hsub] at h1
           have := hφ.injective (h1.trans h2.symm); subst this
           linarith [mem_sphere_zero_iff_norm.mp hw₁, mem_sphere_zero_iff_norm.mp hw₂]
@@ -1005,20 +1009,20 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
       ∃ k : Fin p, z ∈ range (α k) := by
     intro e t z htO hteq hmemSpan
     let k : Fin p := eSpan.symm ⟨_, hSpan_fin.mem_toFinset.mpr hmemSpan⟩
-    have hk_eq : (eSpan k).1 = (e, openLeftEnd (O_e e) t, openRightEnd (O_e e) t) := by simp [k]
+    have hk_eq : (eSpan k).val = (e, openLeftEnd (O_e e) t, openRightEnd (O_e e) t) := by simp [k]
     have pO := openEnds_props (hO_open e) (hO_no0 e) (hO_no1 e) htO
     have hlt : openLeftEnd (O_e e) t < openRightEnd (O_e e) t := pO.2.1.trans pO.2.2.1
-    have h0le : (cSpan k 0 : ℝ) ∈ Icc (eSpan k).1.2.1 (eSpan k).1.2.2 := hcSpan_Icc k 0
-    have h1le : (cSpan k 1 : ℝ) ∈ Icc (eSpan k).1.2.1 (eSpan k).1.2.2 := hcSpan_Icc k 1
+    have h0le : (cSpan k 0 : ℝ) ∈ Icc (eSpan k).val.2.1 (eSpan k).val.2.2 := hcSpan_Icc k 0
+    have h1le : (cSpan k 1 : ℝ) ∈ Icc (eSpan k).val.2.1 (eSpan k).val.2.2 := hcSpan_Icc k 1
     have hc0_notO : cSpan k 0 ∉ O_e e := fun ⟨w, hw, hweq⟩ ↦ by
       have h0k : cSpan k 0 ∈ K₁ e := by
-        have := hcSpan_0 k; rwa [show (eSpan k).1.1 = e from congrArg Prod.fst hk_eq] at this
+        have := hcSpan_0 k; rwa [show (eSpan k).val.1 = e from congrArg Prod.fst hk_eq] at this
       obtain ⟨w', hw', hweq'⟩ := h0k
       have := hφ.injective (hweq.trans hweq'.symm); subst this
       linarith [(mem_openAnnulus_iff.mp hw).1, mem_sphere_zero_iff_norm.mp hw']
     have hc1_notO : cSpan k 1 ∉ O_e e := fun ⟨w, hw, hweq⟩ ↦ by
       have h1k : cSpan k 1 ∈ K₂ e := by
-        have := hcSpan_1 k; rwa [show (eSpan k).1.1 = e from congrArg Prod.fst hk_eq] at this
+        have := hcSpan_1 k; rwa [show (eSpan k).val.1 = e from congrArg Prod.fst hk_eq] at this
       obtain ⟨w', hw', hweq'⟩ := h1k
       have := hφ.injective (hweq.trans hweq'.symm); subst this
       linarith [(mem_openAnnulus_iff.mp hw).2, mem_sphere_zero_iff_norm.mp hw']
@@ -1045,7 +1049,7 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
       · exact (hne01 (Subtype.ext (h0e.trans h1e.symm))).elim
     have hivt : (t : ℝ) ∈ range (fun s : I ↦ (cSpan k s : ℝ)) := by
       have hconn : IsConnected (range (fun s : I ↦ (cSpan k s : ℝ))) :=
-        isConnected_range (continuous_subtype_val.comp (cSpan k).continuous)
+        isConnected_range (continuous_subtypeVal.comp (cSpan k).continuous)
       rcases le_total (cSpan k 0 : ℝ) (cSpan k 1 : ℝ) with hle | hle
       · rw [min_eq_left hle, max_eq_right hle] at ht_between
         exact hconn.Icc_subset (mem_range_self 0) (mem_range_self 1) ht_between
@@ -1053,7 +1057,7 @@ theorem exists_jordanCurve_avoiding_surfaceGraph {S : Type*} [TopologicalSpace S
         exact hconn.Icc_subset (mem_range_self 1) (mem_range_self 0) ht_between
     obtain ⟨s, hs⟩ := hivt
     refine ⟨k, s, hφ.injective ?_⟩
-    rw [hα_φ k s, show (eSpan k).1.1 = e from congrArg Prod.fst hk_eq,
+    rw [hα_φ k s, show (eSpan k).val.1 = e from congrArg Prod.fst hk_eq,
       show cSpan k s = t from Subtype.ext hs, hteq]
   refine ⟨Γ, hJ, fun z hz ↦ ?_, (closedBall_subset_closedBall hr₁_gt1.le).trans hΓ_in, ?_⟩
   · have := mem_openAnnulus_iff.mp (hΓ_open hz)

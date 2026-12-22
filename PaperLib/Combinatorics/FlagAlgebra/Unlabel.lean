@@ -236,7 +236,7 @@ private lemma iso_induce_union_of_embed {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (ι : Fin k ↪ V)
     (hι : Flag.IsTypeEmbed σ G ι) {W U : Finset V} (ι₁ : Fin k ↪ ↥W)
     (h₁ : Flag.IsTypeEmbed σ (G.induce (W : Set V)) ι₁)
-    (hι_eq : ∀ i, (ι₁ i).1 = ι i)
+    (hι_eq : ∀ i, (ι₁ i).val = ι i)
     (hW_eq : W = Finset.univ.image ι ∪ U) (hdisj : Disjoint (Finset.univ.image ι) U)
     (hU_sub : U ⊆ (⟨G, ι, hι⟩ : Flag σ V).unlabeled) :
     (⟨G.induce (W : Set V), ι₁, h₁⟩ : Flag σ ↥W).IsIso
@@ -281,7 +281,7 @@ private lemma iso_induce_union_of_embed {V : Type*} [Fintype V] [DecidableEq V]
     map_embed := fun i ↦ by
       have hmem : ι i ∈ Finset.univ.image ι := Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩
       rw [Flag.induce_embed]
-      change (if h : (ι₁ i).1 ∈ Finset.univ.image ι then _ else _) = Sum.inl i
+      change (if h : (ι₁ i).val ∈ Finset.univ.image ι then _ else _) = Sum.inl i
       split_ifs with hmem'
       · exact congrArg Sum.inl
           (ι.injective ((Classical.choose_spec (Finset.mem_image.mp hmem')).2.trans (hι_eq i)))
@@ -376,7 +376,7 @@ theorem unlabelProb_mul_density_eq {n m : ℕ} (F : FlagClass σ n)
     rw [hLHS, ← Finset.sum_attach (G.unlabeled.powersetCard (k + n)), ← Finset.card_sigma, hRHS]
     refine Finset.card_bij
       (fun x _ ↦ ⟨x.2.trans (Function.Embedding.subtype _),
-        x.1.1 \ Finset.univ.image (x.2.trans (Function.Embedding.subtype _))⟩) ?_ ?_ ?_
+        x.1.val \ Finset.univ.image (x.2.trans (Function.Embedding.subtype _))⟩) ?_ ?_ ?_
     · rintro ⟨⟨W, hW⟩, ι₁⟩ hx
       simp only [Finset.mem_sigma, Finset.mem_attach, true_and, goodEmb, Finset.mem_filter,
         Finset.mem_univ] at hx
@@ -388,7 +388,7 @@ theorem unlabelProb_mul_density_eq {n m : ℕ} (F : FlagClass σ n)
         intro v hv; rw [Finset.mem_sdiff, Finset.mem_image] at hv
         rw [Flag.mem_unlabeled_iff]; rintro ⟨i, hi⟩; exact hv.2 ⟨i, Finset.mem_univ i, hi⟩
       have him_sub : Finset.univ.image ι ⊆ W := fun v hv ↦ by
-        rcases Finset.mem_image.mp hv with ⟨i, _, rfl⟩; exact (ι₁ i).2
+        rcases Finset.mem_image.mp hv with ⟨i, _, rfl⟩; exact (ι₁ i).property
       have hU_card : (W \ Finset.univ.image ι).card = n := by
         rw [Finset.card_sdiff, Finset.inter_eq_left.mpr him_sub,
           Finset.card_image_of_injective _ ι.injective, Finset.card_univ, Fintype.card_fin,
@@ -412,7 +412,7 @@ theorem unlabelProb_mul_density_eq {n m : ℕ} (F : FlagClass σ n)
           · have him' : v ∈ Finset.univ.image (ι₂.trans (Function.Embedding.subtype _)) := by
               simpa [hι] using him
             rcases Finset.mem_image.mp him' with ⟨i, _, rfl⟩
-            exact (ι₂ i).2
+            exact (ι₂ i).property
           · have hv' : v ∈ W₂ \ Finset.univ.image (ι₂.trans (Function.Embedding.subtype _)) := by
               rw [← hdiff]; exact Finset.mem_sdiff.mpr ⟨hv, him⟩
             exact (Finset.mem_sdiff.mp hv').1
@@ -421,7 +421,7 @@ theorem unlabelProb_mul_density_eq {n m : ℕ} (F : FlagClass σ n)
           · have him' : v ∈ Finset.univ.image (ι₁.trans (Function.Embedding.subtype _)) := by
               simpa [← hι] using him
             rcases Finset.mem_image.mp him' with ⟨i, _, rfl⟩
-            exact (ι₁ i).2
+            exact (ι₁ i).property
           · have hv' : v ∈ W₁ \ Finset.univ.image (ι₁.trans (Function.Embedding.subtype _)) := by
               rw [hdiff]; exact Finset.mem_sdiff.mpr ⟨hv, him⟩
             exact (Finset.mem_sdiff.mp hv').1
@@ -563,7 +563,7 @@ private lemma unlabelOfFlag_chain_rule {n : ℕ} (F : FlagClass σ n) :
           if hι : Flag.IsTypeEmbed σ G.out.graph ι then
             F.densityIn ⟨G.out.graph, ι, hι⟩
           else 0) =
-        ∑ ι : Good, F.densityIn ⟨G.out.graph, ι.1, ι.2⟩ := by
+        ∑ ι : Good, F.densityIn ⟨G.out.graph, ι.val, ι.property⟩ := by
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
         (fun ι : Fin k ↪ Fin (0 + (k + (n + 1))) ↦ Flag.IsTypeEmbed σ G.out.graph ι)]
       have h0 : ∑ ι ∈ Finset.univ.filter
@@ -581,24 +581,24 @@ private lemma unlabelOfFlag_chain_rule {n : ℕ} (F : FlagClass σ n) :
     have hfiber := Finset.sum_fiberwise_of_maps_to
       (s := (Finset.univ : Finset Good))
       (t := Finset.univ.filter (fun H : FlagClass σ (n + 1) ↦ H.unlabelClass = G))
-      (g := fun ι : Good ↦ cls ι.1 ι.2)
-      (fun ι _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcls_unlab ι.1 ι.2⟩)
-      (fun ι : Good ↦ F.densityIn ⟨G.out.graph, ι.1, ι.2⟩)
+      (g := fun ι : Good ↦ cls ι.val ι.property)
+      (fun ι _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcls_unlab ι.val ι.property⟩)
+      (fun ι : Good ↦ F.densityIn ⟨G.out.graph, ι.val, ι.property⟩)
     rw [hsub_sum, ← hfiber]
     refine Finset.sum_congr rfl fun H _ ↦ ?_
-    refine Finset.sum_bij (fun ι _ ↦ ι.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ ?_
+    refine Finset.sum_bij (fun ι _ ↦ ι.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ ?_
     · intro ι hι
       have heq := (Finset.mem_filter.mp hι).2
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ι.2, heq⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ι.property, heq⟩
     · intro ι hι
       rcases (Finset.mem_filter.mp hι).2 with ⟨hT, hcls⟩
       exact ⟨⟨ι, hT⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcls⟩, rfl⟩
     · intro ι hι
-      have hT := ι.2
+      have hT := ι.property
       have hcls := (Finset.mem_filter.mp hι).2
-      have hiso : (⟨G.out.graph, ι.1, hT⟩ : Flag σ (Fin (0 + (k + (n + 1))))).IsIso H.out := by
+      have hiso : (⟨G.out.graph, ι.val, hT⟩ : Flag σ (Fin (0 + (k + (n + 1))))).IsIso H.out := by
         have hmk := Flag.toFlagClass_eq_mk_iff
-          (⟨G.out.graph, ι.1, hT⟩ : Flag σ (Fin (0 + (k + (n + 1))))) (by simp) H.out
+          (⟨G.out.graph, ι.val, hT⟩ : Flag σ (Fin (0 + (k + (n + 1))))) (by simp) H.out
         dsimp only [cls] at hcls
         rw [hcls, H.mk_out] at hmk; exact hmk.mp rfl
       rw [F.densityIn_congr hiso]

@@ -415,7 +415,7 @@ theorem exists_ffIdeleNorm_eq_ffIdeleExtension_prime
   refine ⟨b, Units.ext ?_⟩
   ext P'
   rw [coe_ffIdeleNorm]
-  change (ffAdeleNorm Fq F' L' hF' b.1) P' = _
+  change (ffAdeleNorm Fq F' L' hF' b.val) P' = _
   rw [ffAdeleNorm_apply, finprod_eq_single _ ⟨Q₀' P', hQ₀' P'⟩]
   · change (let _ := P'.completionExtensionAlgebra (Q₀' P') (hQ₀' P');
       Algebra.norm P'.Completion (bVal (Q₀' P') : (Q₀' P').Completion)) = _

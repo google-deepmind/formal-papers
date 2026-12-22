@@ -6,7 +6,7 @@ public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Order.Filter.Cofinite
 
-import CslibFrontier.Foundations.Computability.ComputablePred
+import TauCeti.Computability.RE
 import Mathlib.Computability.PartrecCode
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Fintype.Pi
@@ -87,7 +87,7 @@ variable {α : Type*}
 theorem finite_setOf_length_eq [Finite α] (n : ℕ) : {x : List α | x.length = n}.Finite := by
   refine (Set.finite_range (List.ofFn : (Fin n → α) → List α)).subset ?_
   intro x hx
-  exact ⟨fun i ↦ x[i.1]'(hx ▸ i.2),
+  exact ⟨fun i ↦ x[i.val]'(hx ▸ i.isLt),
     List.ext_getElem ((List.length_ofFn).trans hx.symm) fun _ _ _ ↦ by simp⟩
 
 /-- Over a finite alphabet `α`, the set of words of length strictly below `N` is finite. -/
@@ -288,12 +288,19 @@ theorem computablePred_mem_cost (Φ : WordBlumMeasure φ) :
   have h0 := (hspec e x m).2 hnot
   simp [h0] at hb
 
+private lemma computablePred_comp {β γ : Type*} [Primcodable β] [Primcodable γ]
+    {p : γ → Prop} {f : β → γ} (hp : ComputablePred p) (hf : Computable f) :
+    ComputablePred fun b ↦ p (f b) := by
+  obtain ⟨d, hd⟩ := hp
+  exact ⟨fun b ↦ d (f b), hd.comp hf⟩
+
 /-- Composition form of Blum's second axiom for `WordBlumMeasure`. -/
 theorem computablePred_mem_cost_comp (Φ : WordBlumMeasure φ) {β : Type*} [Primcodable β]
     {fe : β → ℕ} {fx : β → List α} {fm : β → ℕ}
     (hfe : Computable fe) (hfx : Computable fx) (hfm : Computable fm) :
     ComputablePred fun b ↦ fm b ∈ Φ.cost (fe b) (fx b) :=
-  Φ.computablePred_mem_cost.comp (Computable.pair hfe (Computable.pair hfx hfm))
+  computablePred_comp Φ.computablePred_mem_cost
+    (Computable.pair hfe (Computable.pair hfx hfm))
 
 /-- The bounded cost predicate `∃ m ∈ Φ.cost e x, m ≤ B` is computable in `(e, x, B)`. -/
 theorem computablePred_cost_le (Φ : WordBlumMeasure φ) :
@@ -304,11 +311,12 @@ theorem computablePred_cost_le (Φ : WordBlumMeasure φ) :
       (Computable.fst.comp Computable.fst)
       (Computable.fst.comp (Computable.snd.comp Computable.fst))
       Computable.snd
-  refine (ComputablePred.exists_lt
-    (p := fun (p : ℕ × List α × ℕ) (k : ℕ) ↦ k ∈ Φ.cost p.1 p.2.1)
-    hmem (Computable.succ.comp (Computable.snd.comp Computable.snd))).of_eq ?_
+  refine (computablePred_comp (ComputablePred.exists_lt
+    (p := fun (p : ℕ × List α × ℕ) (k : ℕ) ↦ k ∈ Φ.cost p.1 p.2.1) hmem)
+    (Computable.pair Computable.id
+      (Computable.succ.comp (Computable.snd.comp Computable.snd)))).of_eq ?_
   intro ⟨e, x, B⟩
-  simp only [Nat.lt_succ_iff, and_comm]
+  simp only [Nat.lt_succ_iff, and_comm, id_eq]
 
 variable (Φ : WordBlumMeasure φ)
 
@@ -628,16 +636,18 @@ noncomputable def stdWordFuelMeasure : WordBlumMeasure (stdWordNumbering α) :=
           (Primrec.pair Primrec.fst (Primrec.fst.comp Primrec.snd)))).to_comp.computablePred
       have hprev : ComputablePred fun p : ℕ × List α × ℕ ↦
           ∀ j < p.2.2, stdWordFuelCheck α j p.1 p.2.1 = false := by
-        refine ComputablePred.forall_lt
-          (p := fun (p : ℕ × List α × ℕ) (j : ℕ) ↦ stdWordFuelCheck α j p.1 p.2.1 = false)
-          ?_ (Computable.snd.comp Computable.snd)
         have hsub : ComputablePred fun q : (ℕ × List α × ℕ) × ℕ ↦
             stdWordFuelCheck α q.2 q.1.1 q.1.2.1 = true :=
           ((primrec_stdWordFuelCheck α).comp (Primrec.pair
             Primrec.snd
             (Primrec.pair (Primrec.fst.comp Primrec.fst)
               (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))))).to_comp.computablePred
-        exact hsub.not.of_eq fun _ ↦ Iff.of_eq (Bool.not_eq_true _)
+        refine (WordBlumMeasure.computablePred_comp (ComputablePred.exists_lt
+          (p := fun (p : ℕ × List α × ℕ) (j : ℕ) ↦
+            stdWordFuelCheck α j p.1 p.2.1 = true) hsub)
+          (Computable.pair Computable.id
+            (Computable.snd.comp Computable.snd))).not.of_eq fun p ↦ ?_
+        simp only [not_exists, not_and, Bool.not_eq_true, id_eq]
       refine (hcur.and hprev).of_eq fun ⟨e, x, m⟩ ↦ ?_
       refine Iff.symm (Nat.mem_rfind.trans ?_)
       simp only [Part.mem_some_iff, eq_comm (a := true), eq_comm (a := false)])

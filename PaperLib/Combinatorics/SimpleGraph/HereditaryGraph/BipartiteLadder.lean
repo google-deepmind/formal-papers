@@ -14,6 +14,12 @@ induction on the size of the remaining set `bRem`.
 
 - `PaperLib.SimpleGraph.LadderConfig`
 - `PaperLib.SimpleGraph.not_exists_ladderConfig`
+
+## References
+
+* Bogdan Alecu, Vladimir E. Alekseev, Aistis Atminas, Vadim Lozin, Viktor Zamaraev, *Graph
+  parameters, implicit representations and factorial properties*, arXiv:2303.04453 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,7 +206,7 @@ private lemma ladder_exists_mixed_B_rem [DecidableEq V] {G : SimpleGraph V}
       (∃ y₁ ∈ L.y1Top, G.Adj x y₁) ∧ (∃ y₂ ∈ L.y1Top, ¬ G.Adj x y₂)
     ∃ q ∈ L.bRem, (∃ x ∈ X₁_mix, G.Adj x q) ∧ (∃ x ∈ X₁_mix, ¬ G.Adj x q) := by
   intro X₁_mix
-  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.1
+  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.disjoint
   by_contra hno
   push Not at hno
   let U := X₁_mix ∪ L.y1Top
@@ -401,7 +407,7 @@ private lemma ladder_side_X1'_mixed [DecidableEq V] {G : SimpleGraph V}
         (∀ q ∈ Y₁'_mix, G.Adj x q) ∨ (∀ q ∈ Y₁'_mix, ¬ G.Adj x q)) ∧
       (∃ a ∈ X₁', (∃ q ∈ Y₁'_mix, G.Adj a q) ∧ (∃ q ∈ Y₁'_mix, ¬ G.Adj a q)) := by
   intro Y₁' X₁'
-  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.1
+  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.disjoint
   let X₁_mix := L.X₁.filter fun x ↦
     (∃ y₁ ∈ L.y1Top, G.Adj x y₁) ∧ (∃ y₂ ∈ L.y1Top, ¬ G.Adj x y₂)
   obtain ⟨q_mix, hq_mixR, ⟨x_h, hx_h, hxhq⟩, ⟨x_m, hx_m, hnxmq⟩⟩ :=

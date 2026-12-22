@@ -35,6 +35,11 @@ monoidal Hom-Hopf algebra `(H, γ, S)` over a commutative ring `R`:
   `MonoidalHom.isHomRightLinear_woronowiczBraiding`, `MonoidalHom.isHomBilinear_woronowiczBraiding`,
   `MonoidalHom.isHomLeftColinear_woronowiczBraiding`,
   `MonoidalHom.isHomRightColinear_woronowiczBraiding`.
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +77,7 @@ def woronowiczBraidingCoinv :
             ((TensorProduct.mk R (leftCoinvariants R H M) H (twistInv (R := R) u)).comp
               LinearMap.id)))
         (coactRightCoinvariants R H N v) := by
-  simp only [woronowiczBraidingCoinv, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [woronowiczBraidingCoinv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.comm_tmul, TensorProduct.map_tmul]
   generalize coactRightCoinvariants R H N v = w
   induction w using TensorProduct.inductionOn with
@@ -84,7 +89,8 @@ theorem isHomMap_woronowiczBraidingCoinv :
   rw [isHomMap_def]
   apply TensorProduct.ext'
   intro u v
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, twist_tmul, woronowiczBraidingCoinv_tmul]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, twist_tmul,
+    woronowiczBraidingCoinv_tmul]
   have htw : coactRightCoinvariants R H N (twist (R := R) v) =
       (TensorProduct.map (twist (R := R)).toLinearMap (twist (R := R)).toLinearMap)
         (coactRightCoinvariants R H N v) :=
@@ -93,7 +99,7 @@ theorem isHomMap_woronowiczBraidingCoinv :
   generalize coactRightCoinvariants R H N v = w
   induction w using TensorProduct.inductionOn with
   | tmul v₀ v₁ =>
-    simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, LinearMap.comp_apply,
+    simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearMap.comp_apply,
       LinearMap.id_apply, TensorProduct.mk_apply, hract_tmul, twist_tmul]
     rw [← twist_twistInv (R := R) u, twist_hsmulRight, twist_twistInv]
   | add _ _ hx hy => simp only [map_add, hx, hy]
@@ -193,11 +199,12 @@ theorem woronowiczBraiding_hsmulLeft (h : H) (z : BalancedTensor R H M N) :
         (woronowiczBraidingCoinv R H M N (u ⊗ₜ[R] v)) : BalancedTensor R H N M) := by
   let z : leftCoinvariants R H (BalancedTensor R H M N) :=
     ⟨BalancedTensor.tmul R H (u : M) (v : N),
-      tmul_mem_leftCoinvariants_balancedTensor u.2 v.2⟩
-  have hz : (equivLeftCoinvariants R H (BalancedTensor R H M N)).symm (z : BalancedTensor R H M N) =
+      tmul_mem_leftCoinvariants_balancedTensor u.property v.property⟩
+  have hz :
+      (equivLeftCoinvariants R H (BalancedTensor R H M N)).symm (z : BalancedTensor R H M N) =
       one (R := R) ⊗ₜ[R] twistInv (R := R) z := by
     rw [equivLeftCoinvariants_symm_apply,
-      (mem_leftCoinvariants (z : BalancedTensor R H M N)).mp z.2]
+      (mem_leftCoinvariants (z : BalancedTensor R H M N)).mp z.property]
     simp
   change (equivLeftCoinvariants R H (BalancedTensor R H N M))
     ((TensorProduct.map .id (woronowiczBraidingLeftCoinvariants R H M N))
@@ -275,7 +282,7 @@ private lemma woronowiczBraidingCoinv_hsmulRight
       induction coactRightCoinvariants R H N (hsmulRight R v k₂) using
           TensorProduct.inductionOn with
       | tmul w₀ w₁ =>
-        simp only [LinearEquiv.coe_coe, tensorLeftComm_tmul, TensorProduct.map_tmul,
+        simp only [LinearEquiv.coe_toLinearMap, tensorLeftComm_tmul, TensorProduct.map_tmul,
           LinearMap.id_apply, TensorProduct.mk_apply, LinearMap.comp_apply, hract_tmul,
           ← hmul_def]
         conv_lhs =>
@@ -285,13 +292,13 @@ private lemma woronowiczBraidingCoinv_hsmulRight
         simp only [TensorProduct.tmul_add, map_add, hx, hy]
     | add _ _ hx hy =>
       simp only [map_add, hx, hy]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hG
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hG
   rw [← hG, hyd, woronowiczBraidingCoinv_tmul]
   induction coactRightCoinvariants R H N v using TensorProduct.inductionOn with
   | tmul v₀ v₁ =>
     induction comul (R := R) k using TensorProduct.inductionOn with
     | tmul k₁ k₂ =>
-      simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, LinearMap.id_apply,
+      simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearMap.id_apply,
         TensorProduct.tensorTensorTensorComm_tmul, hract_tmul, LinearMap.comp_apply,
         TensorProduct.mk_apply, ← hmul_def]
       rw [← twist_hsmulRight, twist_twistInv]
@@ -310,7 +317,7 @@ private lemma projLeftVal_tmul_hsmulRight_coinv
       BalancedTensor.tmul R H ((hsmulRight R u a : leftCoinvariants R H M) : M) (w : N) := by
   rw [coe_leftCoinvariants_hsmulRight]
   have hl := DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_left (R := R) (C := H)) a
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hl
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hl
   have hsum :
       projLeftVal R H (BalancedTensor R H M N)
           (BalancedTensor.tmul R H
@@ -325,7 +332,7 @@ private lemma projLeftVal_tmul_hsmulRight_coinv
               leftCoinvariants R H M) : M) (w : N) := by
     induction comul (R := R) a using TensorProduct.inductionOn with
     | tmul a₁ a₂ =>
-      simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, LinearMap.comp_apply,
+      simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearMap.comp_apply,
         TensorProduct.mk_apply, hract_tmul, hlact_tmul, Submodule.subtype_apply]
       have hpull :
           BalancedTensor.tmul R H
@@ -338,7 +345,7 @@ private lemma projLeftVal_tmul_hsmulRight_coinv
         rw [BalancedTensor.hsmulLeft_tmul, twistInv_twist, twist_twistInv]
       rw [hpull, projLeftVal_hsmulLeft, ← twistInv_coe_subtype,
         projLeftVal_eq_self (tmul_mem_leftCoinvariants_balancedTensor
-          (hsmulRight R (twistInv (R := R) u) a₂).2 (twistInv (R := R) w).2),
+          (hsmulRight R (twistInv (R := R) u) a₂).property (twistInv (R := R) w).property),
         counit_twist_apply, counit_twist_apply, BalancedTensor.twist_tmul,
         ← twist_coe_subtype, ← twist_coe_subtype, ← twist_hsmulRight, twist_twistInv,
         twist_twistInv, TensorProduct.lid_tmul, map_smul, LinearMap.id_apply, hsmulRight_smul,
@@ -355,7 +362,7 @@ private lemma woronowiczBraiding_coe_leftCoinvariant
   have hc : (equivLeftCoinvariants R H (BalancedTensor R H M N)).symm
       (c : BalancedTensor R H M N) = one (R := R) ⊗ₜ[R] twistInv (R := R) c := by
     rw [equivLeftCoinvariants_symm_apply,
-      (mem_leftCoinvariants (c : BalancedTensor R H M N)).mp c.2]
+      (mem_leftCoinvariants (c : BalancedTensor R H M N)).mp c.property]
     simp
   change (equivLeftCoinvariants R H (BalancedTensor R H N M))
     ((TensorProduct.map .id (woronowiczBraidingLeftCoinvariants R H M N))
@@ -380,23 +387,23 @@ private lemma balancedTensor_hsmulRight_coinv_decomp
   conv_lhs => rw [← reconstruct_left (R := R) (H := H)
     (hsmulRight R (BalancedTensor.tmul R H (u : M) (v : N)) k)]
   rw [coactLeft_hsmulRight, (mem_leftCoinvariants _).mp (tmul_mem_leftCoinvariants_balancedTensor
-    u.2 v.2)]
+    u.property v.property)]
   induction comul (R := R) k using TensorProduct.inductionOn with
   | tmul k₁ k₂ =>
     simp only [hsmulRight_tmul, hsmulRight_self, one_hmul, TensorProduct.map_tmul,
-      LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, BalancedTensor.twistInv_tmul,
-      ← twistInv_coe_subtype, equivLeftCoinvariants_tmul, hlact_tmul]
+      LinearMap.id_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      BalancedTensor.twistInv_tmul, ← twistInv_coe_subtype, equivLeftCoinvariants_tmul, hlact_tmul]
     change hsmulLeft R (twist (R := R) k₁) (projLeftVal R H (BalancedTensor R H M N)
       (hsmulRight R (BalancedTensor.tmul R H ((twistInv (R := R) u : _) : M)
         ((twistInv (R := R) v : _) : N)) k₂)) = _
     rw [BalancedTensor.hsmulRight_tmul, coe_leftCoinvariants_hsmulRight]
     have htw := DFunLike.congr_fun (comul_twistInv (R := R) (C := H)) k₂
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at htw
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at htw
     rw [htw]
     induction comul (R := R) k₂ using TensorProduct.inductionOn with
     | tmul k₂₁ k₂₂ =>
       simp only [TensorProduct.map_tmul, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, TensorProduct.mk_apply, hract_tmul, hlact_tmul]
+        LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply, hract_tmul, hlact_tmul]
       change hsmulLeft R (twist (R := R) k₁) (projLeftVal R H (BalancedTensor R H M N)
         (BalancedTensor.tmul R H (twist (R := R) ((twistInv (R := R) u : _) : M))
           (hsmulLeft R (twist (R := R) (twistInv (R := R) k₂₁))
@@ -429,7 +436,7 @@ private lemma woronowiczBraiding_hsmulRight_aux
     induction comul (R := R) k using TensorProduct.inductionOn with
     | tmul k₁ k₂ =>
       simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, TensorProduct.mk_apply, twistInv_tmul]
+        LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply, twistInv_tmul]
       induction comul (R := R) k₂ using TensorProduct.inductionOn with
       | tmul b₁ b₂ =>
         simp only [TensorProduct.map_tmul, TensorProduct.tensorTensorTensorComm_tmul, hract_tmul,
@@ -468,7 +475,7 @@ private lemma woronowiczBraiding_hsmulRight_tmul
     induction comul (R := R) k using TensorProduct.inductionOn with
     | tmul a b =>
       simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, equivLeftCoinvariants_tmul]
+        LinearEquiv.coe_toLinearMap, equivLeftCoinvariants_tmul]
       induction comul (R := R) b using TensorProduct.inductionOn with
       | tmul b₁ b₂ =>
         simp only [TensorProduct.map_tmul, LinearMap.comp_apply, TensorProduct.mk_apply,
@@ -502,7 +509,7 @@ private lemma woronowiczBraiding_hsmulRight_tmul
     induction comul (R := R) k using TensorProduct.inductionOn with
     | tmul a b =>
       simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, TensorProduct.mk_apply]
+        LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply]
       rw [woronowiczBraidingCoinv_hsmulRight, htw']
     | add _ _ hx hy =>
       simp only [map_add, hx, hy]
@@ -552,10 +559,10 @@ theorem isHomLeftColinear_woronowiczBraiding :
   | tmul h c =>
     simp only [LinearMap.comp_apply, equivLeftCoinvariants_tmul, woronowiczBraiding_hsmulLeft,
       coactLeft_hsmulLeft, woronowiczBraiding_coe_leftCoinvariant,
-      (mem_leftCoinvariants (c : BalancedTensor R H M N)).mp c.2,
+      (mem_leftCoinvariants (c : BalancedTensor R H M N)).mp c.property,
       (mem_leftCoinvariants
         ((woronowiczBraidingLeftCoinvariants R H M N c : _) : BalancedTensor R H N M)).mp
-        (woronowiczBraidingLeftCoinvariants R H M N c).2]
+        (woronowiczBraidingLeftCoinvariants R H M N c).property]
     induction comul (R := R) h using TensorProduct.inductionOn with
     | tmul h₁ h₂ =>
       simp only [hsmulLeft_tmul, hsmulLeft_self, TensorProduct.map_tmul, LinearMap.id_apply,
@@ -603,7 +610,7 @@ private lemma woronowiczBraiding_coactRight_tmul
           (coactRightCoinvariants R H N v)) := by
     induction coactRightCoinvariants R H N v using TensorProduct.inductionOn with
     | tmul v₀ v₁ =>
-      simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, LinearMap.comp_apply,
+      simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearMap.comp_apply,
         LinearMap.id_apply]
       induction coactRightCoinvariants R H N v₀ using TensorProduct.inductionOn with
       | tmul _ _ => simp
@@ -621,7 +628,7 @@ private lemma woronowiczBraiding_coactRight_tmul
         (coactRightCoinvariants R H N v) := by
     induction coactRightCoinvariants R H N v using TensorProduct.inductionOn with
     | tmul v₀ v₁ =>
-      simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, twist_twistInv,
+      simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, twist_twistInv,
         LinearMap.comp_apply, LinearMap.id_apply, (isHomMap_comul (R := R) (C := H)).map_twist]
       induction comul (R := R) v₁ using TensorProduct.inductionOn with
       | tmul _ _ => simp
@@ -642,7 +649,7 @@ private lemma woronowiczBraiding_coactRight_tmul
           (coactRightCoinvariants R H N v)) := by
     induction coactRightCoinvariants R H N v using TensorProduct.inductionOn with
     | tmul v₀ v₁ =>
-      simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, LinearMap.comp_apply,
+      simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearMap.comp_apply,
         LinearMap.id_apply]
       induction coactRightCoinvariants R H N v₀ using TensorProduct.inductionOn with
       | tmul _ _ => simp
@@ -660,10 +667,10 @@ private lemma woronowiczBraiding_coactRight_tmul
         (coactRightCoinvariants R H N v) := by
     induction coactRightCoinvariants R H N v using TensorProduct.inductionOn with
     | tmul v₀ v₁ =>
-      simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, LinearMap.comp_apply,
+      simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearMap.comp_apply,
         LinearMap.id_apply, twist_twistInv]
     | add _ _ hx hy => simp only [map_add, hx, hy]
-  simp only [LinearEquiv.coe_coe] at hco1 hco2 hco1L hco2L
+  simp only [LinearEquiv.coe_toLinearMap] at hco1 hco2 hco1L hco2L
   rw [hco1L, hco1R] at hco1
   rw [hco2L, hco2R] at hco2
   let tmulBal : leftCoinvariants R H N →ₗ[R] leftCoinvariants R H M →ₗ[R]
@@ -714,7 +721,8 @@ private lemma woronowiczBraiding_coactRight_tmul
     induction coactRightCoinvariants R H N v using TensorProduct.inductionOn with
     | tmul v₀ v₁ =>
       simp only [TensorProduct.lift.tmul, LinearMap.mk₂_apply, coactRight_balancedTensor_tmul,
-        TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.id_apply, LinearEquiv.coe_coe]
+        TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.id_apply,
+        LinearEquiv.coe_toLinearMap]
       have hv₀ : coactRight (R := R) (C := H) (twist (R := R) (v₀ : N)) =
           (TensorProduct.map (leftCoinvariants R H N).subtype .id)
             ((TensorProduct.map (twist (R := R)).toLinearMap (twist (R := R)).toLinearMap)
@@ -726,7 +734,7 @@ private lemma woronowiczBraiding_coactRight_tmul
       rw [hv₀, ← map_subtype_coactRightCoinvariants]
       induction coactRightCoinvariants R H N v₀ using TensorProduct.inductionOn with
       | tmul v₀₀ v₀₁ =>
-        simp only [F, tmulBalHom, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [F, tmulBalHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.assoc_tmul,
           TensorProduct.mk_apply, hract_tmul]
         induction coactRightCoinvariants R H M (hsmulRight R (twistInv (R := R) u) v₁) using
@@ -751,7 +759,7 @@ private lemma woronowiczBraiding_coactRight_tmul
     | tmul v₀ v₁ =>
       dsimp only [F, G, uCoact]
       simp only [TensorProduct.map_tmul, LinearMap.id_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, TensorProduct.mk_apply]
+        LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply]
       have hyd := yetterDrinfeld_leftCoinvariants (R := R) (H := H) (M := M)
         (twistInv (R := R) u) (twist (R := R) v₁)
       change (TensorProduct.map .id (mul (R := R)))
@@ -795,7 +803,7 @@ private lemma woronowiczBraiding_coactRight_tmul
       | tmul v₀ v₁ =>
         simp only [TensorProduct.map_tmul, LinearMap.id_apply, Submodule.subtype_apply,
           TensorProduct.tensorTensorTensorComm_tmul, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, TensorProduct.lift.tmul, BalancedTensor.mkBilin_apply,
+          LinearEquiv.coe_toLinearMap, TensorProduct.lift.tmul, BalancedTensor.mkBilin_apply,
           woronowiczBraiding_tmul]
         induction coactRightCoinvariants R H N v₀ using TensorProduct.inductionOn with
         | tmul v₀₀ v₀₁ =>
@@ -807,7 +815,7 @@ private lemma woronowiczBraiding_coactRight_tmul
     | add _ _ hx hy =>
       simp only [map_add, TensorProduct.map_add_right, LinearMap.comp_add, LinearMap.add_apply,
         TensorProduct.add_tmul, hx, hy]
-  simp only [LinearEquiv.coe_coe] at hRHS_eq hLHS_eq
+  simp only [LinearEquiv.coe_toLinearMap] at hRHS_eq hLHS_eq
   rw [hRHS_eq, hco1, hYD, ← hco2, hLHS_eq]
 
 private lemma tensorMap_woronowiczBraiding_hsmulLeft

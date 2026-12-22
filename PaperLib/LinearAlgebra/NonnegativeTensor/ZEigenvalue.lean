@@ -63,6 +63,12 @@ Reusable spectral theory for real order-`r` hypermatrices (`Hypermatrix r V ℝ`
   benchmark witness for `allOnesTensor`, concrete order-3 witness separating weak irreducibility
   from irreducibility, plus positive and negative witnesses for `IsZEigenpair`, `IsZ1Eigenpair`,
   and `IsZ2Eigenpair`.
+
+## References
+
+* Gonzalo Contreras-Aso, Cristian Pérez-Corral, Miguel Romance, *Uplifting edges in higher order
+  networks: spectral centralities for non-uniform hypergraphs*, arXiv:2310.20335 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

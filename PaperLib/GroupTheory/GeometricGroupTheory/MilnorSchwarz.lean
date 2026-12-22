@@ -44,6 +44,11 @@ hyperbolic forms of the Milnor--Schwarz lemma for vertex-transitive graph action
   `SimpleGraph.isNonElementaryHyperbolic_withWordDist_iff_of_bounded`,
   `SimpleGraph.isNonElementaryHyperbolic_withWordDist_of_bounded`: combinatorial, Rosendal
   topological, and non-elementary Gromov hyperbolic Milnor--Schwarz theorems.
+
+## References
+
+* Richard Castro, Zhibin Chang, Ethan Ha, Evan Hall, Hiren Maharaj, *On a Subset Metric*,
+  arXiv:2302.13433 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

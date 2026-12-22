@@ -10,7 +10,10 @@ import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Perturbed Krasnoselskii–Mann Iterations for Nonexpansive, Averaged, and Metric Operators
@@ -71,6 +74,9 @@ perturbations, proved under standard Lean axioms:
   `doi:10.1007/978-1-4419-9569-8_10`.
 - H. H. Bauschke and P. L. Combettes (2017), *Convex Analysis and Monotone Operator Theory in
   Hilbert Spaces*, Springer, `doi:10.1007/978-3-319-48311-5`.
+* Nicholas Di, Eric C. Chi, Samy Wu Fung, *A Monte Carlo Approach for Nonsmooth Convex
+  Optimization via Proximal Splitting Algorithms*, arXiv:2509.07914 (2025) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

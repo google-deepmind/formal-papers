@@ -12,7 +12,8 @@ import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # $n$-Dimensional Piola Identity (Smooth, Lipschitz Distributional, and $W^{1,2}_0$)
@@ -948,16 +949,16 @@ theorem integral_cofactor_fderivMatrix_inner_gradient_eq_zero_of_lipschitzOnWith
       _ = (n : ℝ) * ((Nat.factorial n : ℝ) * (K : ℝ) ^ (n - 1)) ^ 2 := by
           rw [Finset.sum_const, Finset.card_fin, nsmul_eq_mul]
   let FLp : Lp (EuclideanSpace ℝ (Fin n)) 2 (volume.restrict U) := hF_memLp.toLp F
-  let Φ : TauCeti.W1p volume U 2 → ℝ := fun u ↦ ⟪FLp, TauCeti.W1p.gradientL u⟫_ℝ
+  let Φ : TauCeti.W1p volume U 2 → ℝ := fun u ↦ ⟪FLp, TauCeti.W1p.gradient u⟫_ℝ
   have hΦ_cont : Continuous Φ :=
-    (innerSL ℝ FLp).continuous.comp TauCeti.W1p.gradientL.continuous
+    (innerSL ℝ FLp).continuous.comp TauCeti.W1p.gradient.continuous
   have hΦ_eq : ∀ u : TauCeti.W1p volume U 2,
       Φ u = ∫ x in (U : Set (EuclideanSpace ℝ (Fin n))),
         ∑ j : Fin n,
           (fderivMatrix (fderiv ℝ v x)).cofactor i j * TauCeti.W1p.gradient u x j := by
     intro u
     dsimp only [Φ]
-    rw [TauCeti.W1p.gradientL_apply, L2.inner_def]
+    rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [hF_memLp.coeFn_toLp] with x hx
     rw [hx, EuclideanSpace.inner_eq_star_dotProduct]
@@ -1001,7 +1002,7 @@ theorem integral_cofactor_fderivMatrix_inner_gradient_eq_zero_of_lipschitzOnWith
     rw [hcongr]
     exact integral_cofactor_fderivMatrix_mul_lineDeriv_eq_zero_of_lipschitzOnWith hv φ i
   have hmem : (w : TauCeti.W1p volume U 2) ∈ {u : TauCeti.W1p volume U 2 | Φ u = 0} :=
-    TauCeti.w1p0Submodule_subset_of_isClosed hclosed htest w.2
+    TauCeti.w1p0Submodule_subset_of_isClosed hclosed htest w.property
   rw [← hΦ_eq]
   exact hmem
 

@@ -25,6 +25,11 @@ $$\mathrm{mdim}_\Sigma(X, G) \le \mathrm{mdim}(X, G).$$
   `TauCeti.HasFoelnerSets G`.
 - `Dynamics.soficMeanDim_le_meanDim`: general amenable upper bound
   $\mathrm{mdim}_\Sigma(X, G) \le \mathrm{mdim}(X, G)$.
+
+## References
+
+* Lei Jin, Yixiao Qiao, *Mean dimension of product spaces: a fundamental formula*,
+  arXiv:2102.10358 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,9 +208,9 @@ private lemma soficMeanDimWith_le_ofReal_of_hasMeanDimLT {G X : Type*} [Group G]
   classical
   have hG_folner : TauCeti.HasFoelnerSets G := hasFoelnerSets_of_amenable G
   refine iSup_le fun ε ↦ ?_
-  have hε_pos : 0 < ε.1 := ε.2
-  let N : ℕ := (widimWith ρ (ε.1 / 2)).toNat
-  have hwidim_N : widimWith ρ (ε.1 / 2) ≤ (N : ℕ∞) :=
+  have hε_pos : 0 < ε.val := ε.property
+  let N : ℕ := (widimWith ρ (ε.val / 2)).toNat
+  have hwidim_N : widimWith ρ (ε.val / 2) ≤ (N : ℕ∞) :=
     (ENat.natCast_toNat (widimWith_lt_top hρ (half_pos hε_pos)).ne).symm.le
   obtain ⟨rQ, hQ_ne, gQ, hgQ⟩ := exists_isEpsEmbeddingWith_polyhedralSkeleton hρ hwidim_N
   have hN_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
@@ -259,7 +264,7 @@ private lemma soficMeanDimWith_le_ofReal_of_hasMeanDimLT {G X : Type*} [Group G]
   have hEF : ∀ r : Fin k, E r ⊆ F := fun r ↦ Finset.subset_biUnion_of_mem E (Finset.mem_univ r)
   let sumE : ℝ := ∑ r : Fin k, ((E r).card : ℝ)
   have hsumE_nonneg : 0 ≤ sumE := Finset.sum_nonneg fun _ _ ↦ Nat.cast_nonneg _
-  let τ : ℝ := (ε.1 / 4) * √(γ / (4 * ((N : ℝ) + 1) * (sumE + 1)))
+  let τ : ℝ := (ε.val / 4) * √(γ / (4 * ((N : ℝ) + 1) * (sumE + 1)))
   have hτ_pos : 0 < τ := by positivity
   refine (iInf₂_le F ⟨τ, hτ_pos⟩).trans ?_
   have h_ev_good : ∀ᶠ i in atTop,
@@ -270,7 +275,7 @@ private lemma soficMeanDimWith_le_ofReal_of_hasMeanDimLT {G X : Type*} [Group G]
     exact ((div_lt_iff₀ hdi_pos).mp hi).le
   have h_ev_le : ∀ᶠ i in atTop,
       divNatWithBot
-        (widimWithBot (fun a b : ↥(soficMapSet G ρ F τ (σ i)) ↦ prodDistInfty ρ a.1 b.1) ε.1)
+        (widimWithBot (fun a b : ↥(soficMapSet G ρ F τ (σ i)) ↦ prodDistInfty ρ a.val b.val) ε.val)
         (d i) ≤ (ENNReal.ofReal M : WithBot ℝ≥0∞) := by
     filter_upwards [h_ev_good] with i hgood_i
     rcases isEmpty_or_nonempty ↥(soficMapSet G ρ F τ (σ i)) with hemp | hne_map
@@ -307,21 +312,22 @@ private lemma soficMeanDimWith_le_ofReal_of_hasMeanDimLT {G X : Type*} [Group G]
       let L_i : ℕ := Nat.floor ((η_cov + ((N : ℝ) + 1)⁻¹ * (γ / 4)) * (d i : ℝ))
       let w_fn : ↥(soficMapSet G ρ F τ (σ i)) → Fin (d i) → Set.Icc (0 : ℝ) 1 := fun φ v ↦
         if hv : ∃ (t : Fin m) (s : G), s ∈ D' t ∧ σ i s (c t) = v then
-          ⟨min 1 (max 0 (ρ (φ.1 v) (hv.choose_spec.choose • φ.1 (c hv.choose)) - ε.1 / 4)),
+          ⟨min 1 (max 0 (ρ (φ.val v) (hv.choose_spec.choose • φ.val (c hv.choose)) - ε.val / 4)),
             ⟨le_min zero_le_one (le_max_left _ _), min_le_left _ _⟩⟩
         else ⟨1, ⟨zero_le_one, le_rfl⟩⟩
       have hw_cont : ∀ v : Fin (d i),
           Continuous (fun φ : ↥(soficMapSet G ρ F τ (σ i)) ↦ w_fn φ v) := fun v ↦ by
         by_cases hv : ∃ (t : Fin m) (s : G), s ∈ D' t ∧ σ i s (c t) = v
         · have heq : (fun φ : ↥(soficMapSet G ρ F τ (σ i)) ↦ w_fn φ v) = fun φ ↦
-              ⟨min 1 (max 0 (ρ (φ.1 v) (hv.choose_spec.choose • φ.1 (c hv.choose)) - ε.1 / 4)),
+              ⟨min 1 (max 0 (ρ (φ.val v) (hv.choose_spec.choose • φ.val (c hv.choose)) -
+                  ε.val / 4)),
                 ⟨le_min zero_le_one (le_max_left _ _), min_le_left _ _⟩⟩ :=
             funext fun _ ↦ dite_eq_left hv
           rw [heq]
           let valSub : ↥(soficMapSet G ρ F τ (σ i)) → Fin (d i) → X := Subtype.val
-          have hvalSub : Continuous valSub := continuous_subtype_val
+          have hvalSub : Continuous valSub := continuous_subtypeVal
           have hcont_val : Continuous fun φ : ↥(soficMapSet G ρ F τ (σ i)) ↦
-              ρ (φ.1 v) (hv.choose_spec.choose • φ.1 (c hv.choose)) - ε.1 / 4 :=
+              ρ (φ.val v) (hv.choose_spec.choose • φ.val (c hv.choose)) - ε.val / 4 :=
             (hρ.continuous.comp
               (((continuous_apply v).comp hvalSub).prodMk
                 ((continuous_const_smul (hv.choose_spec.choose : G)).comp
@@ -331,8 +337,8 @@ private lemma soficMeanDimWith_le_ofReal_of_hasMeanDimLT {G X : Type*} [Group G]
               fun _ ↦ ⟨1, ⟨zero_le_one, le_rfl⟩⟩ := funext fun _ ↦ dite_eq_right hv
           rw [heq]; exact continuous_const
       have hw_pos_sub : ∀ φ : ↥(soficMapSet G ρ F τ (σ i)),
-          {v : Fin (d i) | (w_fn φ v).1 ≠ 0} ⊆
-            ((Finset.univ \ W ∪ hQ.badCoordFinset ρ φ.1 (ε.1 / 4) : Finset (Fin (d i))) :
+          {v : Fin (d i) | (w_fn φ v).val ≠ 0} ⊆
+            ((Finset.univ \ W ∪ hQ.badCoordFinset ρ φ.val (ε.val / 4) : Finset (Fin (d i))) :
               Set (Fin (d i))) := fun φ v hv ↦ by
         simp only [Set.mem_ofPred_eq, Finset.coe_union, Finset.coe_sdiff, Finset.coe_univ,
           Set.mem_union, Set.mem_sdiff, Set.mem_univ, true_and, Finset.mem_coe] at hv ⊢
@@ -345,12 +351,12 @@ private lemma soficMeanDimWith_le_ofReal_of_hasMeanDimLT {G X : Type*} [Group G]
             ⟨t, s, hsD, rfl⟩
           have heq_ts := hQ.eq_and_eq_of_tile_eq hex_v.choose_spec.choose_spec.1 hsD
             hex_v.choose_spec.choose_spec.2
-          have hval : (w_fn φ (σ i s (c t))).1 =
-              min 1 (max 0 (ρ (φ.1 (σ i s (c t))) (s • φ.1 (c t)) - ε.1 / 4)) := by
+          have hval : (w_fn φ (σ i s (c t))).val =
+              min 1 (max 0 (ρ (φ.val (σ i s (c t))) (s • φ.val (c t)) - ε.val / 4)) := by
             dsimp [w_fn]
             rw [dite_eq_left hex_v, heq_ts.2, heq_ts.1]
-          have hpos_w : 0 < (w_fn φ (σ i s (c t))).1 :=
-            lt_of_le_of_ne (w_fn φ (σ i s (c t))).2.1 (Ne.symm hv)
+          have hpos_w : 0 < (w_fn φ (σ i s (c t))).val :=
+            lt_of_le_of_ne (w_fn φ (σ i s (c t))).property.1 (Ne.symm hv)
           rw [hval, lt_min_iff, lt_max_iff] at hpos_w
           rcases hpos_w.2 with h0 | hdiff
           · exact False.elim (lt_irrefl 0 h0)
@@ -358,113 +364,119 @@ private lemma soficMeanDimWith_le_ofReal_of_hasMeanDimLT {G X : Type*} [Group G]
             linarith [hQ.lt_of_notMem_badCoordFinset hsD hnot]
         · exact Or.inl hvW
       have hbad_card : ∀ φ : ↥(soficMapSet G ρ F τ (σ i)),
-          ((hQ.badCoordFinset ρ φ.1 (ε.1 / 4)).card : ℝ) ≤
+          ((hQ.badCoordFinset ρ φ.val (ε.val / 4)).card : ℝ) ≤
             ((N : ℝ) + 1)⁻¹ * (γ / 4) * (d i : ℝ) := fun φ ↦ by
-        have hmarkov := hQ.card_badCoordFinset_le hEF (hσ.pos i) (by positivity : 0 < ε.1 / 4) φ.2
-        have hτ_sq : τ ^ 2 = (ε.1 / 4) ^ 2 * (γ / (4 * ((N : ℝ) + 1) * (sumE + 1))) := by
+        have hmarkov :=
+            hQ.card_badCoordFinset_le hEF (hσ.pos i) (by positivity : 0 < ε.val / 4) φ.property
+        have hτ_sq : τ ^ 2 = (ε.val / 4) ^ 2 * (γ / (4 * ((N : ℝ) + 1) * (sumE + 1))) := by
           dsimp [τ]
           rw [mul_pow, Real.sq_sqrt (by positivity)]
-        have hratio : τ ^ 2 / (ε.1 / 4) ^ 2 = γ / (4 * ((N : ℝ) + 1) * (sumE + 1)) := by
-          rw [hτ_sq]; field_simp [(show (ε.1 / 4 : ℝ) ≠ 0 by positivity)]
+        have hratio : τ ^ 2 / (ε.val / 4) ^ 2 = γ / (4 * ((N : ℝ) + 1) * (sumE + 1)) := by
+          rw [hτ_sq]; field_simp [(show (ε.val / 4 : ℝ) ≠ 0 by positivity)]
         have hcoeff : sumE * (γ / (4 * ((N : ℝ) + 1) * (sumE + 1))) ≤
             ((N : ℝ) + 1)⁻¹ * (γ / 4) := by
           have hrew : ((N : ℝ) + 1)⁻¹ * (γ / 4) = γ / (4 * ((N : ℝ) + 1)) := by
             rw [inv_mul_eq_div, div_div]
           rw [hrew, mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
           nlinarith
-        calc ((hQ.badCoordFinset ρ φ.1 (ε.1 / 4)).card : ℝ)
-            ≤ sumE * (τ ^ 2 / (ε.1 / 4) ^ 2) * (d i : ℝ) := hmarkov
+        calc ((hQ.badCoordFinset ρ φ.val (ε.val / 4)).card : ℝ)
+            ≤ sumE * (τ ^ 2 / (ε.val / 4) ^ 2) * (d i : ℝ) := hmarkov
           _ = sumE * (γ / (4 * ((N : ℝ) + 1) * (sumE + 1))) * (d i : ℝ) := by rw [hratio]
           _ ≤ ((N : ℝ) + 1)⁻¹ * (γ / 4) * (d i : ℝ) :=
               mul_le_mul_of_nonneg_right hcoeff (Nat.cast_nonneg _)
       have h_in_sparse : ∀ φ : ↥(soficMapSet G ρ F τ (σ i)),
-          (fun v : Fin (d i) ↦ conePt N rQ (gQ (φ.1 v)) (w_fn φ v)) ∈
+          (fun v : Fin (d i) ↦ conePt N rQ (gQ (φ.val v)) (w_fn φ v)) ∈
             SparseCone (d i) L_i N rQ hQ_ne := fun φ ↦ by
         rw [mem_sparseCone_iff]
-        have hsub_ne : {v : Fin (d i) | conePt N rQ (gQ (φ.1 v)) (w_fn φ v) ≠ coneApex N rQ hQ_ne} ⊆
-            {v : Fin (d i) | (w_fn φ v).1 ≠ 0} := fun v hv h0 ↦ hv <| by
+        have hsub_ne : {v : Fin (d i) | conePt N rQ (gQ (φ.val v))
+            (w_fn φ v) ≠ coneApex N rQ hQ_ne} ⊆
+            {v : Fin (d i) | (w_fn φ v).val ≠ 0} := fun v hv h0 ↦ hv <| by
           have hw0 : w_fn φ v = 0 := Subtype.ext h0
           rw [hw0, conePt_zero]
-        have hncard_le : {v : Fin (d i) | conePt N rQ (gQ (φ.1 v)) (w_fn φ v) ≠
+        have hncard_le : {v : Fin (d i) | conePt N rQ (gQ (φ.val v)) (w_fn φ v) ≠
               coneApex N rQ hQ_ne}.ncard ≤
-            (Finset.univ \ W ∪ hQ.badCoordFinset ρ φ.1 (ε.1 / 4)).card := by
+            (Finset.univ \ W ∪ hQ.badCoordFinset ρ φ.val (ε.val / 4)).card := by
           rw [← Set.ncard_coe_finset]
           exact Set.ncard_le_ncard (hsub_ne.trans (hw_pos_sub φ)) (Finset.finite_toSet _)
         refine hncard_le.trans (Nat.le_floor ?_)
-        have hcard_union : ((Finset.univ \ W ∪ hQ.badCoordFinset ρ φ.1 (ε.1 / 4)).card : ℝ) ≤
-            ((Finset.univ \ W).card : ℝ) + ((hQ.badCoordFinset ρ φ.1 (ε.1 / 4)).card : ℝ) := by
+        have hcard_union : ((Finset.univ \ W ∪ hQ.badCoordFinset ρ φ.val (ε.val / 4)).card : ℝ) ≤
+            ((Finset.univ \ W).card : ℝ) + ((hQ.badCoordFinset ρ φ.val (ε.val / 4)).card : ℝ) := by
           exact_mod_cast Finset.card_union_le _ _
         linarith [hbad_card φ]
       let Ψ : ↥(soficMapSet G ρ F τ (σ i)) → P_prod × SparseCone (d i) L_i N rQ hQ_ne :=
-        fun φ ↦ Prod.mk (fun t ↦ fP (idx t) (φ.1 (c t)))
-          ⟨fun v ↦ conePt N rQ (gQ (φ.1 v)) (w_fn φ v), h_in_sparse φ⟩
+        fun φ ↦ Prod.mk (fun t ↦ fP (idx t) (φ.val (c t)))
+          ⟨fun v ↦ conePt N rQ (gQ (φ.val v)) (w_fn φ v), h_in_sparse φ⟩
       have hΨ_cont : Continuous Ψ :=
         (continuous_pi fun t ↦ (hfP (idx t)).1.comp
-          ((continuous_apply (c t)).comp continuous_subtype_val)).prodMk
+          ((continuous_apply (c t)).comp continuous_subtypeVal)).prodMk
           ((continuous_pi fun v ↦ (continuous_conePt N rQ).comp
-            (((hgQ.1.comp ((continuous_apply v).comp continuous_subtype_val))).prodMk
+            (((hgQ.1.comp ((continuous_apply v).comp continuous_subtypeVal))).prodMk
               (hw_cont v))).subtype_mk _)
       have hΨ_eps : IsEpsEmbeddingWith
-          (fun a b : ↥(soficMapSet G ρ F τ (σ i)) ↦ prodDistInfty ρ a.1 b.1) ε.1 Ψ := by
+          (fun a b : ↥(soficMapSet G ρ F τ (σ i)) ↦ prodDistInfty ρ a.val b.val) ε.val Ψ := by
         refine ⟨hΨ_cont, fun a b hab ↦ ?_⟩
         rw [prodDistInfty_lt_iff (hσ.pos i)]
         intro v
-        have hcone_eq : conePt N rQ (gQ (a.1 v)) (w_fn a v) =
-            conePt N rQ (gQ (b.1 v)) (w_fn b v) :=
+        have hcone_eq : conePt N rQ (gQ (a.val v)) (w_fn a v) =
+            conePt N rQ (gQ (b.val v)) (w_fn b v) :=
           congr_fun (congr_arg Subtype.val (congr_arg Prod.snd hab)) v
         obtain ⟨hw_eq, hq_eq⟩ := conePt_eq_iff N rQ _ _ _ _ hcone_eq
-        by_cases hw_pos : 0 < (w_fn a v).1
-        · have hg_eq : gQ (a.1 v) = gQ (b.1 v) := hq_eq hw_pos
-          exact (hgQ.2 (a.1 v) (b.1 v) hg_eq).trans (half_lt_self hε_pos)
-        · have hw0 : (w_fn a v).1 = 0 := le_antisymm (not_lt.mp hw_pos) (w_fn a v).2.1
-          have hw0b : (w_fn b v).1 = 0 := (congr_arg Subtype.val hw_eq).symm.trans hw0
+        by_cases hw_pos : 0 < (w_fn a v).val
+        · have hg_eq : gQ (a.val v) = gQ (b.val v) := hq_eq hw_pos
+          exact (hgQ.2 (a.val v) (b.val v) hg_eq).trans (half_lt_self hε_pos)
+        · have hw0 : (w_fn a v).val = 0 := le_antisymm (not_lt.mp hw_pos) (w_fn a v).property.1
+          have hw0b : (w_fn b v).val = 0 := (congr_arg Subtype.val hw_eq).symm.trans hw0
           have hv_ex : ∃ (t : Fin m) (s : G), s ∈ D' t ∧ σ i s (c t) = v := by
             by_contra hnot
-            have h1 : (w_fn a v).1 = 1 := congrArg Subtype.val (dite_eq_right hnot)
+            have h1 : (w_fn a v).val = 1 := congrArg Subtype.val (dite_eq_right hnot)
             linarith
           rcases hv_ex with ⟨t, s, hsD, rfl⟩
           have hex_v : ∃ (t' : Fin m) (s' : G), s' ∈ D' t' ∧ σ i s' (c t') = σ i s (c t) :=
             ⟨t, s, hsD, rfl⟩
           have heq_ts := hQ.eq_and_eq_of_tile_eq hex_v.choose_spec.choose_spec.1 hsD
             hex_v.choose_spec.choose_spec.2
-          have ha_val : min 1 (max 0 (ρ (a.1 (σ i s (c t))) (s • a.1 (c t)) - ε.1 / 4)) = 0 := by
-            have hd : (w_fn a (σ i s (c t))).1 =
-                min 1 (max 0 (ρ (a.1 (σ i s (c t))) (s • a.1 (c t)) - ε.1 / 4)) := by
+          have ha_val : min 1 (max 0 (ρ (a.val (σ i s (c t))) (s • a.val (c t)) - ε.val / 4)) =
+              0 := by
+            have hd : (w_fn a (σ i s (c t))).val =
+                min 1 (max 0 (ρ (a.val (σ i s (c t))) (s • a.val (c t)) - ε.val / 4)) := by
               dsimp [w_fn]; rw [dite_eq_left hex_v, heq_ts.2, heq_ts.1]
             exact hd.symm.trans hw0
-          have hb_val : min 1 (max 0 (ρ (b.1 (σ i s (c t))) (s • b.1 (c t)) - ε.1 / 4)) = 0 := by
-            have hd : (w_fn b (σ i s (c t))).1 =
-                min 1 (max 0 (ρ (b.1 (σ i s (c t))) (s • b.1 (c t)) - ε.1 / 4)) := by
+          have hb_val : min 1 (max 0 (ρ (b.val (σ i s (c t))) (s • b.val (c t)) - ε.val / 4)) =
+              0 := by
+            have hd : (w_fn b (σ i s (c t))).val =
+                min 1 (max 0 (ρ (b.val (σ i s (c t))) (s • b.val (c t)) - ε.val / 4)) := by
               dsimp [w_fn]; rw [dite_eq_left hex_v, heq_ts.2, heq_ts.1]
             exact hd.symm.trans hw0b
-          have ha_close : ρ (a.1 (σ i s (c t))) (s • a.1 (c t)) ≤ ε.1 / 4 := by
+          have ha_close : ρ (a.val (σ i s (c t))) (s • a.val (c t)) ≤ ε.val / 4 := by
             rw [min_eq_iff] at ha_val
             rcases ha_val with ⟨h1, _⟩ | ⟨h2, _⟩
             · linarith
             · rw [max_eq_iff] at h2
               rcases h2 with ⟨_, hle⟩ | ⟨h3, _⟩ <;> linarith
-          have hb_close : ρ (b.1 (σ i s (c t))) (s • b.1 (c t)) ≤ ε.1 / 4 := by
+          have hb_close : ρ (b.val (σ i s (c t))) (s • b.val (c t)) ≤ ε.val / 4 := by
             rw [min_eq_iff] at hb_val
             rcases hb_val with ⟨h1, _⟩ | ⟨h2, _⟩
             · linarith
             · rw [max_eq_iff] at h2
               rcases h2 with ⟨_, hle⟩ | ⟨h3, _⟩ <;> linarith
-          have hf_eq : fP (idx t) (a.1 (c t)) = fP (idx t) (b.1 (c t)) :=
+          have hf_eq : fP (idx t) (a.val (c t)) = fP (idx t) (b.val (c t)) :=
             congr_fun (congr_arg Prod.fst hab) t
-          have hdyn_lt : groupDynDist G ρ (E (idx t)) (a.1 (c t)) (b.1 (c t)) < ε.1 / 2 :=
+          have hdyn_lt : groupDynDist G ρ (E (idx t)) (a.val (c t)) (b.val (c t)) < ε.val / 2 :=
             (hfP (idx t)).2 _ _ hf_eq
-          have hs_lt : ρ (s • a.1 (c t)) (s • b.1 (c t)) < ε.1 / 2 :=
+          have hs_lt : ρ (s • a.val (c t)) (s • b.val (c t)) < ε.val / 2 :=
             (le_groupDynDist_of_mem ρ (hQ.2.2.1 t hsD) _ _).trans_lt hdyn_lt
-          have hb_comm : ρ (s • b.1 (c t)) (b.1 (σ i s (c t))) ≤ ε.1 / 4 := by
+          have hb_comm : ρ (s • b.val (c t)) (b.val (σ i s (c t))) ≤ ε.val / 4 := by
             rwa [hρ.dist_comm]
-          have htri1 := hρ.dist_triangle (a.1 (σ i s (c t))) (s • a.1 (c t)) (b.1 (σ i s (c t)))
-          have htri2 := hρ.dist_triangle (s • a.1 (c t)) (s • b.1 (c t)) (b.1 (σ i s (c t)))
+          have htri1 := hρ.dist_triangle (a.val (σ i s (c t))) (s • a.val (c t)) (b.val (σ i s
+              (c t)))
+          have htri2 := hρ.dist_triangle (s • a.val (c t)) (s • b.val (c t)) (b.val (σ i s (c t)))
           linarith
       have htot_dim : HasCoveringDimLE (P_prod × SparseCone (d i) L_i N rQ hQ_ne)
           (D_i + L_i * (N + 1)) :=
         hasCoveringDimLE_prod_sparseCone hP_prod_dim (d i) L_i N rQ hQ_ne
       have hwidim_bot_le :
-          widimWithBot (fun a b : ↥(soficMapSet G ρ F τ (σ i)) ↦ prodDistInfty ρ a.1 b.1) ε.1 ≤
+          widimWithBot (fun a b : ↥(soficMapSet G ρ F τ
+              (σ i)) ↦ prodDistInfty ρ a.val b.val) ε.val ≤
             ((D_i + L_i * (N + 1) : ℕ) : WithBot ℕ∞) := by
         have hcomp_pi : CompactSpace (∀ t : Fin m, PolyhedralSkeleton (d_r (idx t)) (rP (idx t))) :=
           Pi.compactSpace
@@ -488,7 +500,7 @@ private lemma soficMeanDimWith_le_ofReal_of_hasMeanDimLT {G X : Type*} [Group G]
               {dimP : WithBot ℕ∞ | ∃ (P : Type) (_ : TopologicalSpace P) (_ : CompactSpace P)
                 (_ : TopologicalSpace.MetrizableSpace P) (f : ↥(soficMapSet G ρ F τ (σ i)) → P),
                 IsEpsEmbeddingWith
-                  (fun a b : ↥(soficMapSet G ρ F τ (σ i)) ↦ prodDistInfty ρ a.1 b.1) ε.1 f ∧
+                  (fun a b : ↥(soficMapSet G ρ F τ (σ i)) ↦ prodDistInfty ρ a.val b.val) ε.val f ∧
                   coveringDim P = dimP} :=
             ⟨P_prod × SparseCone (d i) L_i N rQ hQ_ne, inferInstance, hcomp_prod,
               hmetr_prod, Ψ, hΨ_eps, hcov⟩

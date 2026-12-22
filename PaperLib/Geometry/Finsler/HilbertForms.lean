@@ -3,7 +3,9 @@ module
 public import PaperLib.Geometry.Finsler.SCurvature
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
-public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Esymm
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Trace
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
@@ -29,6 +31,11 @@ relation `Ω'_F = -F^(n - 1) • (dF ∧ Ω_F)` and contraction `Ω_F = -F^(-n) 
 `n`.
 
 All results are proved from standard Lean axioms.
+
+## References
+
+* Ioan Bucataru, Oana Constantinescu, Georgeta Cretu, *First integrals for Finsler metrics with
+  vanishing $\chi$-curvature*, arXiv:2204.05678 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,14 +186,12 @@ noncomputable def adaptedTwoForm (F : 𝔼 n → 𝔼 n → ℝ) (B : 𝔼 n →
 /-- Additivity of `adaptedTwoForm` in the bilinear form argument. -/
 theorem adaptedTwoForm_add (F : 𝔼 n → 𝔼 n → ℝ) (B₁ B₂ : 𝔼 n →L[ℝ] 𝔼 n →L[ℝ] ℝ) (x y : 𝔼 n) :
     adaptedTwoForm F (B₁ + B₂) x y = adaptedTwoForm F B₁ x y + adaptedTwoForm F B₂ x y := by
-  ext v; rw [fin2_eq v, adaptedTwoForm_apply, ContinuousAlternatingMap.add_apply,
-    adaptedTwoForm_apply, adaptedTwoForm_apply]; simp only [add_apply]; ring
+  ext v; rw [fin2_eq v]; simp only [adaptedTwoForm_apply, add_apply]; ring
 
 /-- Scalar homogeneity of `adaptedTwoForm` in the bilinear form argument. -/
 theorem adaptedTwoForm_smul (F : 𝔼 n → 𝔼 n → ℝ) (c : ℝ) (B : 𝔼 n →L[ℝ] 𝔼 n →L[ℝ] ℝ) (x y : 𝔼 n) :
     adaptedTwoForm F (c • B) x y = c • adaptedTwoForm F B x y := by
-  ext v; rw [fin2_eq v, adaptedTwoForm_apply, ContinuousAlternatingMap.smul_apply,
-    adaptedTwoForm_apply]; simp only [smul_apply, smul_eq_mul]; ring
+  ext v; rw [fin2_eq v]; simp only [adaptedTwoForm_apply, smul_apply, smul_eq_mul]; ring
 
 /-- Reindexing a continuous alternating map along an equality of degrees. -/
 @[expose] def castDeg {a b : ℕ} (h : a = b) (φ : V [⋀^Fin a]→L[ℝ] ℝ) : V [⋀^Fin b]→L[ℝ] ℝ := h ▸ φ
@@ -236,19 +241,6 @@ private lemma extDeriv_constOfIsEmpty_apply (f : V → ℝ) (x v : V) :
     show ![v] = fun _ ↦ v from funext fun i ↦ by fin_cases i; rfl,
       TauCeti.differentialOneForm_apply]
 
-private lemma wedge_sum_left {ι : Type*} {k l : ℕ} (s : Finset ι) (f : ι → V [⋀^Fin k]→L[ℝ] ℝ)
-    (ψ : V [⋀^Fin l]→L[ℝ] ℝ) : (∑ i ∈ s, f i).wedge ψ = ∑ i ∈ s, (f i).wedge ψ := by
-  classical induction s using Finset.induction_on with
-  | empty => ext v; simp [wedge_def]
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, wedge_add_left, ih]
-
-/-- Distributivity of wedge product over finite sums on the right. -/
-theorem wedge_sum_right {ι : Type*} {k l : ℕ} (s : Finset ι) (φ : V [⋀^Fin k]→L[ℝ] ℝ)
-    (g : ι → V [⋀^Fin l]→L[ℝ] ℝ) : φ.wedge (∑ i ∈ s, g i) = ∑ i ∈ s, φ.wedge (g i) := by
-  classical induction s using Finset.induction_on with
-  | empty => ext v; simp [wedge_def]
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, wedge_add_right, ih]
-
 /-- Interior product of `α ∧ ψ` with `v` when `i_v ψ = 0`. -/
 theorem curryLeft_wedge_one {l : ℕ} (α : V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V [⋀^Fin l]→L[ℝ] ℝ)
     (v : V) (hψ : ∀ m (hm : l = m + 1), (castDeg hm ψ).curryLeft v = 0) :
@@ -256,11 +248,11 @@ theorem curryLeft_wedge_one {l : ℕ} (α : V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V 
   cases l with
   | zero =>
     ext w; rw [curryLeft_apply_apply, castDeg_apply, wedge_def, pairedWedge_apply_zero_right,
-      ContinuousAlternatingMap.smul_apply]; simp only [ContinuousLinearMap.mul_apply', smul_eq_mul]
+      smul_apply]; simp only [ContinuousLinearMap.mul_apply', smul_eq_mul]
     exact congrArg₂ (· * ·) (congrArg α (funext fun i ↦ by fin_cases i; rfl))
       (congrArg ψ (Subsingleton.elim _ _))
   | succ m =>
-    ext w; rw [curryLeft_apply_apply, castDeg_apply, ContinuousAlternatingMap.smul_apply]
+    ext w; rw [curryLeft_apply_apply, castDeg_apply, smul_apply]
     have hcur : (α.wedge ψ) (vecCons v w ∘ Fin.cast (by omega : 1 + (m + 1) = m + 1 + 1)) =
         ((α.wedge ψ).curryLeft v) (w ∘ Fin.cast (by omega : 1 + m = m + 1)) := by
       rw [curryLeft_apply_apply]; congr 1; funext i
@@ -268,7 +260,7 @@ theorem curryLeft_wedge_one {l : ℕ} (α : V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V 
     have h0 : ψ.curryLeft v = 0 := by simpa [castDeg] using hψ m rfl
     rw [hcur, wedge_def, curryLeft_pairedWedge (ContinuousLinearMap.mul ℝ ℝ), h0,
       pairedWedge_zero_right]
-    simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply, pairedWedge_apply_zero_left,
+    simp only [FunLike.coe_zero, Pi.zero_apply, pairedWedge_apply_zero_left,
       ContinuousLinearMap.mul_apply', curryLeft_apply_apply, smul_eq_mul, mul_zero, add_zero]
     exact congrArg₂ (· * ·) (congrArg α (funext fun i ↦ by fin_cases i; rfl))
       (congrArg ψ (funext fun _ ↦ rfl))
@@ -350,7 +342,8 @@ theorem wedgePow_add (η₁ η₂ : V [⋀^Fin 2]→L[ℝ] ℝ) (k : ℕ) :
       ext v; rw [wedge_castDeg_left, wedge_assoc, ← wedgePow_succ_eq_wedge,
         (castDeg_wedgePow (by omega : m + 1 - a.val = m - a.val + 1) η₂).symm,
         wedge_castDeg_right, castDeg_apply]; rfl
-    rw [wedgePow_succ_eq_wedge, ih, wedge_add_right, wedge_sum_left, wedge_sum_left]
+    rw [wedgePow_succ_eq_wedge, ih, wedge_add_right, ContinuousAlternatingMap.wedge_sum_left,
+      ContinuousAlternatingMap.wedge_sum_left]
     simp_rw [wedge_smul_left, hmul1, hmul2]
     let term : ∀ (r : ℕ), r ≤ m + 1 → V [⋀^Fin (2 * (m + 1))]→L[ℝ] ℝ := fun r hr ↦
       castDeg (by omega) ((η₁.wedgePow r).wedge (η₂.wedgePow (m + 1 - r)))
@@ -386,7 +379,7 @@ theorem wedgePow_wedge_one_one_eq_zero (α β : V [⋀^Fin 1]→L[ℝ] ℝ) {k :
     have hba : β.wedge (α.wedge β) = 0 := by
       have hcomm : β.wedge α = -(α.wedge β) := by
         ext w; rw [fin2_eq w, ContinuousAlternatingMap.wedge_apply_one_one,
-          ContinuousAlternatingMap.neg_apply, ContinuousAlternatingMap.wedge_apply_one_one]; ring
+          neg_apply, ContinuousAlternatingMap.wedge_apply_one_one]; ring
       have h0 : (α.wedge β).wedge β = 0 := by
         ext w; rw [wedge_assoc, hbb, wedge_def, pairedWedge_zero_right]; rfl
       ext u
@@ -410,9 +403,9 @@ theorem wedgePow_add_rankOne_eq {m : ℕ} (hm : 1 ≤ m) (η : V [⋀^Fin 2]→L
       rw [← castDeg_wedgePow (by omega : 1 = m - (m - 1)), wedgePow_one, castDeg_castDeg]
     rw [show m.choose (m - 1) = m by cases m with | zero => omega | succ _ => simp, hpow1]
     ext v
-    rw [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply,
-      ContinuousAlternatingMap.smul_apply, castDeg_apply, castDeg_apply, wedge_castDeg_right,
-      wedge_smul_right, ContinuousAlternatingMap.smul_apply, wedge_comm,
+    rw [smul_apply, smul_apply,
+      smul_apply, castDeg_apply, castDeg_apply, wedge_castDeg_right,
+      wedge_smul_right, smul_apply, wedge_comm,
       show (-1 : ℝ) ^ (2 * (m - 1) * 2) = 1 by rw [mul_comm, pow_mul]; norm_num, one_smul]
     rfl
   · intro a _ hne; by_cases ha : a.val = m
@@ -521,7 +514,7 @@ theorem topForm_eq_zero_of_curryLeft_liouville_eq_zero {n : ℕ} (hn : 1 ≤ n)
       ext i j; by_cases hj : j = idx
       · subst hj; simp [Module.Basis.toMatrix_apply, updateCol_self]
       · simp [Module.Basis.toMatrix_apply, Function.update_of_ne hj, updateCol_ne hj,
-          Matrix.one_apply, Finsupp.single_apply, eq_comm]
+          Matrix.one_apply, Finsupp.single_apply]
     rw [hupd, ← cramer_apply, cramer_eq_adjugate_mulVec, adjugate_one, one_mulVec] at hval
     let e : Fin n ⊕ Fin n ≃ Fin (2 * n) :=
       (finSumFinEquiv (m := n) (n := n)).trans (finCongr (by omega))
@@ -680,7 +673,7 @@ theorem wedgePow_adaptedTwoForm_eq_det_smul (F : 𝔼 n → 𝔼 n → ℝ) (B :
       (-1 : ℝ) ^ (n * (n + 1) / 2) * (n.factorial : ℝ) *
         (of fun i j : Fin n ↦ B (stdVec i) (stdVec j)).det := by
     have h := congrArg (fun φ ↦ φ b_adapt) htop
-    rw [heval, ContinuousAlternatingMap.smul_apply, coordVolumeForm,
+    rw [heval, smul_apply, coordVolumeForm,
       Module.Basis.continuousDet_apply, hdet_adapt, smul_eq_mul, mul_one] at h; exact h.symm
   rw [htop, hcoeff, smul_smul]; congr 1
   have hfac : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
@@ -817,14 +810,14 @@ theorem symplecticTwoForm_eq (hU : IsOpen U) (hF : IsSmoothFinslerMetricOn F U)
   rw [symplecticTwoForm, hsm, TauCeti.extDeriv_function_smul
     ((contDiffAt_uncurry_F hU hF hx hy).differentiableAt (by simp))
     ((contDiffAt_hilbertOneForm hU hF hx hy).differentiableAt (by simp))]
-  ext v; rw [fin2_eq v, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+  ext v; rw [fin2_eq v, add_apply, add_apply,
+    smul_apply, smul_apply,
     ContinuousAlternatingMap.alternatizeUncurryFin_apply_pair,
     ContinuousAlternatingMap.wedge_apply_one_one,
     extDeriv_constOfIsEmpty_apply (fun p : T𝔼 n ↦ F p.1 p.2),
     extDeriv_constOfIsEmpty_apply (fun p : T𝔼 n ↦ F p.1 p.2)]
   simp only [hilbertTwoForm, ContinuousLinearMap.smulRight_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, Function.uncurry]
+    smul_apply, smul_eq_mul, Function.uncurry]
   rw [show (fun _ : Fin 1 ↦ v 1) = ![v 1] from funext fun i ↦ by fin_cases i; rfl,
     show (fun _ : Fin 1 ↦ v 0) = ![v 0] from funext fun i ↦ by fin_cases i; rfl]; rfl
 
@@ -946,15 +939,15 @@ theorem hilbertTwoForm_eq_adaptedTwoForm (hU : IsOpen U) (hF : IsSmoothFinslerMe
   apply smul_right_injective _ hFne; dsimp only
   rw [adaptedTwoForm_smul, smul_smul, mul_inv_cancel₀ hFne, one_smul]
   ext v; have hv := fin2_eq v; have hev := congrArg (fun φ ↦ φ v) hsym
-  rw [hv, adaptedTwoForm_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.wedge_apply_one_one,
+  rw [hv, adaptedTwoForm_apply, add_apply,
+    smul_apply, ContinuousAlternatingMap.wedge_apply_one_one,
     extDeriv_constOfIsEmpty_apply (fun p : T𝔼 n ↦ F p.1 p.2),
     extDeriv_constOfIsEmpty_apply (fun p : T𝔼 n ↦ F p.1 p.2)] at hev
   change _ = F x y • hilbertTwoForm F x y ![v 0, v 1] +
     (fderiv ℝ (Function.uncurry F) (x, y) (v 0) * hilbertOneForm F x y ![v 1] -
       fderiv ℝ (Function.uncurry F) (x, y) (v 1) * hilbertOneForm F x y ![v 0]) at hev
   simp only [hilbertOneForm_apply, hdF_val, smul_eq_mul] at hev
-  rw [hv, ContinuousAlternatingMap.smul_apply, adaptedTwoForm_apply,
+  rw [hv, smul_apply, adaptedTwoForm_apply,
     angularTensor_apply, angularTensor_apply, smul_eq_mul]
   have hself : ∀ u, fundamentalTensor (F x) y y u = F x y * fderiv ℝ (F x) y u := fun u ↦ by
     rw [(hF.2 x hx).fundamentalTensor_apply_self_left hy,
@@ -1057,9 +1050,9 @@ theorem contactVolumeForm_dim_three_sign_counterexample :
   rw [show F x y = 1 by simp [F, y]] at hexact hbad
   simp only [one_pow, mul_one, show (-1 : ℝ) ^ (3 - 1) = 1 by norm_num, one_smul] at hexact hbad
   have hzero : (2 : ℝ) • symplecticVolumeForm F x y = 0 := by
-    ext v; rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, two_mul]
+    ext v; rw [smul_apply, smul_eq_mul, two_mul]
     have h1 := congrArg (fun φ ↦ φ v) hexact; have h2 := congrArg (fun φ ↦ φ v) hbad
-    rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h1
+    rw [smul_apply, smul_eq_mul] at h1
     change symplecticVolumeForm F x y v + symplecticVolumeForm F x y v = 0; linarith
   rw [hdet] at hzero
   exact coordVolumeForm_ne_zero 3 ((smul_eq_zero.mp hzero).resolve_left (by norm_num))

@@ -87,6 +87,8 @@ nontriviality, exact order $2$, and mutual distinctness of all flat and virtual 
   doi:10.1142/s0218216515500637.
 - C. Kassel and V. Turaev, *Braid Groups*, Graduate Texts in Mathematics, Springer (2008),
   doi:10.1007/978-0-387-68548-9.
+* Andrey Egorov, *Virtual Braids and Cluster Algebras*, arXiv:2408.12684 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -123,14 +125,14 @@ def relSet (n : ℕ) : Set (FreeGroup (FlatVirtualBraidGen n)) :=
   let s : Fin (n - 1) → FreeGroup (FlatVirtualBraidGen n) := fun i ↦ FreeGroup.of (.sigma i)
   let r : Fin (n - 1) → FreeGroup (FlatVirtualBraidGen n) := fun i ↦ FreeGroup.of (.rho i)
   { x | (∃ (i : Fin (n - 1)), x = s i * s i) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 < j.1 ∧ x = s i * s j * (s j * s i)⁻¹) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 = j.1 ∧ x = s i * s j * s i * (s j * s i * s j)⁻¹) ∨
+        (∃ (i j : Fin (n - 1)), i.val + 1 < j.val ∧ x = s i * s j * (s j * s i)⁻¹) ∨
+        (∃ (i j : Fin (n - 1)), i.val + 1 = j.val ∧ x = s i * s j * s i * (s j * s i * s j)⁻¹) ∨
         (∃ (i : Fin (n - 1)), x = r i * r i) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 < j.1 ∧ x = r i * r j * (r j * r i)⁻¹) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 = j.1 ∧ x = r i * r j * r i * (r j * r i * r j)⁻¹) ∨
-        (∃ (i j : Fin (n - 1)), (i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) ∧
+        (∃ (i j : Fin (n - 1)), i.val + 1 < j.val ∧ x = r i * r j * (r j * r i)⁻¹) ∨
+        (∃ (i j : Fin (n - 1)), i.val + 1 = j.val ∧ x = r i * r j * r i * (r j * r i * r j)⁻¹) ∨
+        (∃ (i j : Fin (n - 1)), (i.val + 1 < j.val ∨ j.val + 1 < i.val) ∧
           x = s i * r j * (r j * s i)⁻¹) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 = j.1 ∧ x = r i * r j * s i * (s j * r i * r j)⁻¹) }
+        (∃ (i j : Fin (n - 1)), i.val + 1 = j.val ∧ x = r i * r j * s i * (s j * r i * r j)⁻¹) }
 
 /-- Normal closure of `relSet n` in `FreeGroup (FlatVirtualBraidGen n)`. -/
 def relNormal (n : ℕ) : Subgroup (FreeGroup (FlatVirtualBraidGen n)) :=
@@ -174,7 +176,7 @@ theorem mk_eq_one_iff {n : ℕ} {x : FreeGroup (FlatVirtualBraidGen n)} :
 /-- Quotient induction principle for `FlatVirtualBraidGroup n` via `mk n`. -/
 @[induction_eliminator]
 theorem induction_on {n : ℕ} {P : FlatVirtualBraidGroup n → Prop} (w : FlatVirtualBraidGroup n)
-    (h : ∀ x : FreeGroup (FlatVirtualBraidGen n), P (mk n x)) : P w := Quotient.inductionOn' w h
+    (h : ∀ x : FreeGroup (FlatVirtualBraidGen n), P (mk n x)) : P w := Quotient.inductionOn w h
 
 /-- The `i`-th flat crossing generator $\sigma_i \in FVB_n$. -/
 def sigma {n : ℕ} (i : Fin (n - 1)) : FlatVirtualBraidGroup n :=
@@ -209,13 +211,15 @@ satisfying the flat braid, virtual symmetric, and mixed relations induce a uniqu
 homomorphism `FlatVirtualBraidGroup n →* G`. -/
 def lift {n : ℕ} {G : Type*} [Group G] (fs fr : Fin (n - 1) → G)
     (hss_self : ∀ i : Fin (n - 1), fs i * fs i = 1)
-    (hss_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 → fs i * fs j = fs j * fs i)
-    (hss_braid : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fs i * fs j * fs i = fs j * fs i * fs j)
+    (hss_comm : ∀ {i j : Fin (n - 1)}, i.val + 1 < j.val → fs i * fs j = fs j * fs i)
+    (hss_braid : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fs i * fs j * fs i = fs j * fs i * fs j)
     (hrr_self : ∀ i : Fin (n - 1), fr i * fr i = 1)
-    (hrr_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 → fr i * fr j = fr j * fr i)
-    (hrr_braid : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fr i * fr j * fr i = fr j * fr i * fr j)
-    (hsr_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → fs i * fr j = fr j * fs i)
-    (hmixed : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fr i * fr j * fs i = fs j * fr i * fr j) :
+    (hrr_comm : ∀ {i j : Fin (n - 1)}, i.val + 1 < j.val → fr i * fr j = fr j * fr i)
+    (hrr_braid : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fr i * fr j * fr i = fr j * fr i * fr j)
+    (hsr_comm : ∀ {i j : Fin (n - 1)},
+      i.val + 1 < j.val ∨ j.val + 1 < i.val → fs i * fr j = fr j * fs i)
+    (hmixed : ∀ {i j : Fin (n - 1)},
+      i.val + 1 = j.val → fr i * fr j * fs i = fs j * fr i * fr j) :
     FlatVirtualBraidGroup n →* G :=
   let φ : FreeGroup (FlatVirtualBraidGen n) →* G :=
     FreeGroup.lift fun g ↦ match g with | .sigma i => fs i | .rho i => fr i
@@ -357,7 +361,8 @@ private lemma subsingleton_of_le_one {n : ℕ} (hn : n ≤ 1) :
   refine ⟨fun a b ↦ ?_⟩
   have h1 : ∀ w : FlatVirtualBraidGroup n, w = 1 := fun w ↦ by
     induction w using gen_induction_on with
-    | one => rfl | sigma i => exact absurd i.2 (by omega) | rho i => exact absurd i.2 (by omega)
+    | one => rfl | sigma i => exact absurd i.isLt (by omega)
+    | rho i => exact absurd i.isLt (by omega)
     | mul x y hx hy => rw [hx, hy, mul_one] | inv x hx => rw [hx, inv_one]
   rw [h1 a, h1 b]
 
@@ -582,38 +587,39 @@ instance instNormalPureSubgroup (n : ℕ) : (pureSubgroup n).Normal :=
 noncomputable def permConjAct (n : ℕ) :
     Equiv.Perm (Fin n) →* MulAut (pureSubgroup n) where
   toFun π :=
-    { toFun := fun p ↦ ⟨ofPerm n π * p.1 * (ofPerm n π)⁻¹,
-        (instNormalPureSubgroup n).conj_mem p.1 p.2 (ofPerm n π)⟩
-      invFun := fun p ↦ ⟨(ofPerm n π)⁻¹ * p.1 * ofPerm n π, by
-        simpa only [inv_inv] using (instNormalPureSubgroup n).conj_mem p.1 p.2 (ofPerm n π)⁻¹⟩
+    { toFun := fun p ↦ ⟨ofPerm n π * p.val * (ofPerm n π)⁻¹,
+        (instNormalPureSubgroup n).conj_mem p.val p.property (ofPerm n π)⟩
+      invFun := fun p ↦ ⟨(ofPerm n π)⁻¹ * p.val * ofPerm n π, by
+        simpa only [inv_inv] using
+          (instNormalPureSubgroup n).conj_mem p.val p.property (ofPerm n π)⁻¹⟩
       left_inv := fun p ↦ Subtype.ext (by group)
       right_inv := fun p ↦ Subtype.ext (by group)
       map_mul' := fun p q ↦ Subtype.ext (by simp [mul_assoc]) }
   map_one' := MulEquiv.toMonoidHom_injective <| MonoidHom.ext fun p ↦ Subtype.ext (by simp)
   map_mul' := fun π₁ π₂ ↦ MulEquiv.toMonoidHom_injective <| MonoidHom.ext fun p ↦
     Subtype.ext <| by
-      change ofPerm n (π₁ * π₂) * p.1 * (ofPerm n (π₁ * π₂))⁻¹ =
-        ofPerm n π₁ * (ofPerm n π₂ * p.1 * (ofPerm n π₂)⁻¹) * (ofPerm n π₁)⁻¹
+      change ofPerm n (π₁ * π₂) * p.val * (ofPerm n (π₁ * π₂))⁻¹ =
+        ofPerm n π₁ * (ofPerm n π₂ * p.val * (ofPerm n π₂)⁻¹) * (ofPerm n π₁)⁻¹
       simp only [map_mul, mul_inv_rev]; group
 
 /-- Evaluation of `permConjAct n` coerced to `FlatVirtualBraidGroup n`. -/
 @[simp, grind =] theorem coe_permConjAct_apply {n : ℕ} (π : Equiv.Perm (Fin n))
     (p : pureSubgroup n) :
-    (permConjAct n π p : FlatVirtualBraidGroup n) = ofPerm n π * p.1 * (ofPerm n π)⁻¹ := (rfl)
+    (permConjAct n π p : FlatVirtualBraidGroup n) = ofPerm n π * p.val * (ofPerm n π)⁻¹ := (rfl)
 
 /-- Canonical semidirect product isomorphism
 `FlatVirtualBraidGroup n ≃* pureSubgroup n ⋊[permConjAct n] Equiv.Perm (Fin n)`. -/
 noncomputable def semidirectEquiv (n : ℕ) :
     FlatVirtualBraidGroup n ≃* pureSubgroup n ⋊[permConjAct n] Equiv.Perm (Fin n) where
   toFun w := ⟨⟨w * (ofPerm n (permHom n w))⁻¹, by simp⟩, permHom n w⟩
-  invFun x := x.left.1 * ofPerm n x.right
+  invFun x := x.left.val * ofPerm n x.right
   left_inv w := by simp
   right_inv x := by
     ext
-    · have hp : permHom n (x.left.1 * ofPerm n x.right) = x.right := by
-        simp [mem_pureSubgroup_iff.mp x.left.2]
+    · have hp : permHom n (x.left.val * ofPerm n x.right) = x.right := by
+        simp [mem_pureSubgroup_iff.mp x.left.property]
       simp [hp]
-    · simp [mem_pureSubgroup_iff.mp x.left.2]
+    · simp [mem_pureSubgroup_iff.mp x.left.property]
   map_mul' a b := by
     ext
     · simp only [map_mul, mul_inv_rev, SemidirectProduct.mul_left, Subgroup.coe_mul,
@@ -629,7 +635,7 @@ noncomputable def semidirectEquiv (n : ℕ) :
 /-- Inverse evaluation of `semidirectEquiv n`. -/
 @[simp, grind =] theorem semidirectEquiv_symm_apply {n : ℕ}
     (x : pureSubgroup n ⋊[permConjAct n] Equiv.Perm (Fin n)) :
-    (semidirectEquiv n).symm x = x.left.1 * ofPerm n x.right := (rfl)
+    (semidirectEquiv n).symm x = x.left.val * ofPerm n x.right := (rfl)
 
 /-- The virtual pure kernel subgroup $\ker(\pi_n^{\mathrm{virt}}) \trianglelefteq FVB_n$. -/
 def virtPureSubgroup (n : ℕ) : Subgroup (FlatVirtualBraidGroup n) := (virtPermHom n).ker
@@ -649,40 +655,40 @@ instance instNormalVirtPureSubgroup (n : ℕ) : (virtPureSubgroup n).Normal :=
 noncomputable def virtPermConjAct (n : ℕ) :
     Equiv.Perm (Fin n) →* MulAut (virtPureSubgroup n) where
   toFun π :=
-    { toFun := fun p ↦ ⟨ofPerm n π * p.1 * (ofPerm n π)⁻¹,
-        (instNormalVirtPureSubgroup n).conj_mem p.1 p.2 (ofPerm n π)⟩
-      invFun := fun p ↦ ⟨(ofPerm n π)⁻¹ * p.1 * ofPerm n π, by
+    { toFun := fun p ↦ ⟨ofPerm n π * p.val * (ofPerm n π)⁻¹,
+        (instNormalVirtPureSubgroup n).conj_mem p.val p.property (ofPerm n π)⟩
+      invFun := fun p ↦ ⟨(ofPerm n π)⁻¹ * p.val * ofPerm n π, by
         simpa only [inv_inv] using
-          (instNormalVirtPureSubgroup n).conj_mem p.1 p.2 (ofPerm n π)⁻¹⟩
+          (instNormalVirtPureSubgroup n).conj_mem p.val p.property (ofPerm n π)⁻¹⟩
       left_inv := fun p ↦ Subtype.ext (by group)
       right_inv := fun p ↦ Subtype.ext (by group)
       map_mul' := fun p q ↦ Subtype.ext (by simp [mul_assoc]) }
   map_one' := MulEquiv.toMonoidHom_injective <| MonoidHom.ext fun p ↦ Subtype.ext (by simp)
   map_mul' := fun π₁ π₂ ↦ MulEquiv.toMonoidHom_injective <| MonoidHom.ext fun p ↦
     Subtype.ext <| by
-      change ofPerm n (π₁ * π₂) * p.1 * (ofPerm n (π₁ * π₂))⁻¹ =
-        ofPerm n π₁ * (ofPerm n π₂ * p.1 * (ofPerm n π₂)⁻¹) * (ofPerm n π₁)⁻¹
+      change ofPerm n (π₁ * π₂) * p.val * (ofPerm n (π₁ * π₂))⁻¹ =
+        ofPerm n π₁ * (ofPerm n π₂ * p.val * (ofPerm n π₂)⁻¹) * (ofPerm n π₁)⁻¹
       simp only [map_mul, mul_inv_rev]; group
 
 /-- Evaluation of `virtPermConjAct n` coerced to `FlatVirtualBraidGroup n`. -/
 @[simp, grind =] theorem coe_virtPermConjAct_apply {n : ℕ} (π : Equiv.Perm (Fin n))
     (p : virtPureSubgroup n) :
     (virtPermConjAct n π p : FlatVirtualBraidGroup n) =
-      ofPerm n π * p.1 * (ofPerm n π)⁻¹ := (rfl)
+      ofPerm n π * p.val * (ofPerm n π)⁻¹ := (rfl)
 
 /-- Canonical semidirect product isomorphism
 `FlatVirtualBraidGroup n ≃* virtPureSubgroup n ⋊[virtPermConjAct n] Equiv.Perm (Fin n)`. -/
 noncomputable def virtSemidirectEquiv (n : ℕ) :
     FlatVirtualBraidGroup n ≃* virtPureSubgroup n ⋊[virtPermConjAct n] Equiv.Perm (Fin n) where
   toFun w := ⟨⟨w * (ofPerm n (virtPermHom n w))⁻¹, by simp⟩, virtPermHom n w⟩
-  invFun x := x.left.1 * ofPerm n x.right
+  invFun x := x.left.val * ofPerm n x.right
   left_inv w := by simp
   right_inv x := by
     ext
-    · have hp : virtPermHom n (x.left.1 * ofPerm n x.right) = x.right := by
-        simp [mem_virtPureSubgroup_iff.mp x.left.2]
+    · have hp : virtPermHom n (x.left.val * ofPerm n x.right) = x.right := by
+        simp [mem_virtPureSubgroup_iff.mp x.left.property]
       simp [hp]
-    · simp [mem_virtPureSubgroup_iff.mp x.left.2]
+    · simp [mem_virtPureSubgroup_iff.mp x.left.property]
   map_mul' a b := by
     ext
     · simp only [map_mul, mul_inv_rev, SemidirectProduct.mul_left, Subgroup.coe_mul,
@@ -699,7 +705,7 @@ noncomputable def virtSemidirectEquiv (n : ℕ) :
 /-- Inverse evaluation of `virtSemidirectEquiv n`. -/
 @[simp, grind =] theorem virtSemidirectEquiv_symm_apply {n : ℕ}
     (x : virtPureSubgroup n ⋊[virtPermConjAct n] Equiv.Perm (Fin n)) :
-    (virtSemidirectEquiv n).symm x = x.left.1 * ofPerm n x.right := (rfl)
+    (virtSemidirectEquiv n).symm x = x.left.val * ofPerm n x.right := (rfl)
 
 end Homomorphisms
 

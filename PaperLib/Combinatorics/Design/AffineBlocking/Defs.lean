@@ -59,6 +59,8 @@ fields and prime powers.
 - J. W. P. Hirschfeld, *Projective Geometries over Finite Fields*, Oxford Univ. Press, 1998,
   `doi:10.1093/oso/9780198502951.001.0001`.
 - P. Dembowski, *Finite Geometries*, Springer, 1968, `doi:10.1007/978-3-642-62012-6`.
+* Benedek Kovács, *A superlinear improvement on line-free sets in $\mathbb{F}_p^3$*,
+  arXiv:2605.23437 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -746,7 +748,7 @@ private theorem finrank_mapSubmoduleRingEquiv {F₁ F₂ : Type*} [Field F₁] [
     Module.finrank F₂ (mapSubmoduleRingEquiv e U) = Module.finrank F₁ U := by
   let b := Module.finBasis F₁ U
   let g : Fin (Module.finrank F₁ U) → mapSubmoduleRingEquiv e U := fun j ↦
-    ⟨ringEquivPi e n (b j : Fin n → F₁), ⟨(b j : Fin n → F₁), (b j).2, rfl⟩⟩
+    ⟨ringEquivPi e n (b j : Fin n → F₁), ⟨(b j : Fin n → F₁), (b j).property, rfl⟩⟩
   have hli : LinearIndependent F₂ g := by
     rw [Fintype.linearIndependent_iff]
     intro c hc j

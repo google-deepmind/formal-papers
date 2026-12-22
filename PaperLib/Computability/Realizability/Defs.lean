@@ -55,6 +55,11 @@ witnesses.
 - `Realizability.PartialCombinatoryAlgebra.instPartialCombinatoryAlgebraPUnit`,
   `CombinatoryAlgebra.toPartialCombinatoryAlgebra`, `EngelerBasis.instPartialCombinatoryAlgebraSet`,
   `Realizability.PartialCombinatoryAlgebra.exists_nontrivial_strict_papp`: PCA witnesses.
+
+## References
+
+* Andrej Bauer, *Instance reducibility and Weihrauch degrees*, arXiv:2106.01734 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

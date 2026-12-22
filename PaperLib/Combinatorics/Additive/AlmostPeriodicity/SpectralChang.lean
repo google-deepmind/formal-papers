@@ -54,6 +54,8 @@ and `AddChar.MultiBohr` under standard Lean axioms:
   sparse sets*, Forum Math. Sigma 4 (2016), e5.
 * T. F. Bloom and O. Sisask, *The Kelley–Meka bounds for sets free of three-term arithmetic
   progressions*, Essential Number Theory 2 (2023), no. 1, 15–44.
+* Michael Jaber, Shachar Lovett, Anthony Ostuni, *Strong Bounds for Skew-Corner-Free Sets*,
+  arXiv:2404.07380 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,36 +76,36 @@ variable {G : Type*} [AddCommGroup G]
 combination. -/
 def DissociatedRel (S Λ : Finset (AddChar G ℂ)) : Prop :=
   ∀ c : Λ → ℤ, (∀ γ, c γ ∈ ({-1, 0, 1} : Finset ℤ)) →
-    (∑ γ : Λ, c γ • γ.1) ∈ S → ∀ γ, c γ = 0
+    (∑ γ : Λ, c γ • γ.val) ∈ S → ∀ γ, c γ = 0
 
 /-- Definitional unfolding of `PaperLib.AddChar.DissociatedRel`. -/
 theorem dissociatedRel_def (S Λ : Finset (AddChar G ℂ)) :
     DissociatedRel S Λ ↔
       ∀ c : Λ → ℤ, (∀ γ, c γ ∈ ({-1, 0, 1} : Finset ℤ)) →
-        (∑ γ : Λ, c γ • γ.1) ∈ S → ∀ γ, c γ = 0 := Iff.rfl
+        (∑ γ : Λ, c γ • γ.val) ∈ S → ∀ γ, c γ = 0 := Iff.rfl
 
 /-- The empty character set is dissociated relative to any finset `S`. -/
 @[simp]
 theorem dissociatedRel_empty (S : Finset (AddChar G ℂ)) : DissociatedRel S ∅ :=
-  fun _ _ _ γ ↦ False.elim (Finset.notMem_empty γ.1 γ.2)
+  fun _ _ _ γ ↦ False.elim (Finset.notMem_empty γ.val γ.property)
 
 /-- Any subset of a set dissociated relative to `S` is dissociated relative to `S`. -/
 theorem DissociatedRel.subset {S Λ₁ Λ₂ : Finset (AddChar G ℂ)} (hsub : Λ₁ ⊆ Λ₂)
     (h : DissociatedRel S Λ₂) : DissociatedRel S Λ₁ := by
   classical
   intro c hc hsum γ
-  let c' : Λ₂ → ℤ := fun μ ↦ if hμ : μ.1 ∈ Λ₁ then c ⟨μ.1, hμ⟩ else 0
+  let c' : Λ₂ → ℤ := fun μ ↦ if hμ : μ.val ∈ Λ₁ then c ⟨μ.val, hμ⟩ else 0
   have hc' : ∀ μ, c' μ ∈ ({-1, 0, 1} : Finset ℤ) := fun μ ↦ by
     dsimp [c']; split_ifs <;> [exact hc _; decide]
   let f : AddChar G ℂ → AddChar G ℂ := fun ψ ↦ if hψ : ψ ∈ Λ₁ then c ⟨ψ, hψ⟩ • ψ else 0
-  have hsum_eq : ∑ μ : Λ₂, c' μ • μ.1 = ∑ γ' : Λ₁, c γ' • γ'.1 := by
-    have h1 : ∑ μ : Λ₂, c' μ • μ.1 = ∑ μ : Λ₂, f μ.1 :=
+  have hsum_eq : ∑ μ : Λ₂, c' μ • μ.val = ∑ γ' : Λ₁, c γ' • γ'.val := by
+    have h1 : ∑ μ : Λ₂, c' μ • μ.val = ∑ μ : Λ₂, f μ.val :=
       Finset.sum_congr rfl fun μ _ ↦ by dsimp [c', f]; split_ifs <;> simp
-    have h2 : ∑ γ' : Λ₁, c γ' • γ'.1 = ∑ γ' : Λ₁, f γ'.1 :=
-      Finset.sum_congr rfl fun γ' _ ↦ by dsimp [f]; simp [γ'.2]
+    have h2 : ∑ γ' : Λ₁, c γ' • γ'.val = ∑ γ' : Λ₁, f γ'.val :=
+      Finset.sum_congr rfl fun γ' _ ↦ by dsimp [f]; simp [γ'.property]
     rw [h1, h2, Finset.sum_coe_sort Λ₂ f, Finset.sum_coe_sort Λ₁ f]
     exact (Finset.sum_subset hsub fun ψ _ hψ ↦ by simp [f, hψ]).symm
-  simpa [c', γ.2] using h c' hc' (hsum_eq ▸ hsum) ⟨γ.1, hsub γ.2⟩
+  simpa [c', γ.property] using h c' hc' (hsum_eq ▸ hsum) ⟨γ.val, hsub γ.property⟩
 
 /-- Dissociation relative to `S₂` implies dissociation relative to any subset `S₁ ⊆ S₂`. -/
 theorem DissociatedRel.mono_rel {S₁ S₂ Λ : Finset (AddChar G ℂ)} (hS : S₁ ⊆ S₂)
@@ -115,29 +117,30 @@ theorem DissociatedRel.notMem_of_mem {S Λ : Finset (AddChar G ℂ)} (h : Dissoc
     {γ : AddChar G ℂ} (hγ : γ ∈ Λ) : γ ∉ S := by
   classical
   intro hγS
-  let c : Λ → ℤ := fun μ ↦ if μ.1 = γ then 1 else 0
+  let c : Λ → ℤ := fun μ ↦ if μ.val = γ then 1 else 0
   have hc : ∀ μ, c μ ∈ ({-1, 0, 1} : Finset ℤ) := fun μ ↦ by dsimp [c]; split_ifs <;> decide
-  have hsum : ∑ μ : Λ, c μ • μ.1 = γ := by
+  have hsum : ∑ μ : Λ, c μ • μ.val = γ := by
     rw [Fintype.sum_eq_single (⟨γ, hγ⟩ : Λ)]
     · simp [c]
     · intro μ hne
-      have hne' : μ.1 ≠ γ := fun heq ↦ hne (Subtype.ext heq)
+      have hne' : μ.val ≠ γ := fun heq ↦ hne (Subtype.ext heq)
       simp [c, hne']
   have hzero := h c hc (hsum ▸ hγS) ⟨γ, hγ⟩
   simp [c] at hzero
 
 private lemma sum_attach_insert_zsmul {γ : AddChar G ℂ} {Λ : Finset (AddChar G ℂ)}
     (hγ : γ ∉ Λ) (c₀ : ↥(insert γ Λ) → ℤ) :
-    ∑ μ : ↥(insert γ Λ), c₀ μ • μ.1 =
-      c₀ ⟨γ, mem_insert_self γ Λ⟩ • γ + ∑ μ : Λ, c₀ ⟨μ.1, mem_insert_of_mem μ.2⟩ • μ.1 := by
+    ∑ μ : ↥(insert γ Λ), c₀ μ • μ.val =
+      c₀ ⟨γ, mem_insert_self γ Λ⟩ • γ +
+          ∑ μ : Λ, c₀ ⟨μ.val, mem_insert_of_mem μ.property⟩ • μ.val := by
   classical
   let f : AddChar G ℂ → AddChar G ℂ := fun ψ ↦
     if hψ : ψ ∈ insert γ Λ then c₀ ⟨ψ, hψ⟩ • ψ else 0
-  have hlhs : ∑ μ : ↥(insert γ Λ), c₀ μ • μ.1 = ∑ ψ ∈ insert γ Λ, f ψ :=
-    (Finset.sum_congr rfl fun μ _ ↦ by dsimp [f]; simp [μ.2]).trans
+  have hlhs : ∑ μ : ↥(insert γ Λ), c₀ μ • μ.val = ∑ ψ ∈ insert γ Λ, f ψ :=
+    (Finset.sum_congr rfl fun μ _ ↦ by dsimp [f]; simp [μ.property]).trans
       (Finset.sum_coe_sort (insert γ Λ) f)
-  have hrhs : ∑ μ : Λ, c₀ ⟨μ.1, mem_insert_of_mem μ.2⟩ • μ.1 = ∑ ψ ∈ Λ, f ψ :=
-    (Finset.sum_congr rfl fun μ _ ↦ by dsimp [f]; simp [mem_insert_of_mem μ.2]).trans
+  have hrhs : ∑ μ : Λ, c₀ ⟨μ.val, mem_insert_of_mem μ.property⟩ • μ.val = ∑ ψ ∈ Λ, f ψ :=
+    (Finset.sum_congr rfl fun μ _ ↦ by dsimp [f]; simp [mem_insert_of_mem μ.property]).trans
       (Finset.sum_coe_sort Λ f)
   rw [hlhs, hrhs, Finset.sum_insert hγ]; simp [f]
 
@@ -164,32 +167,33 @@ theorem exists_coeff_sub_sum_mem_of_maximal_dissociatedRel
     (h0 : (0 : AddChar G ℂ) ∈ S) (hneg : ∀ ψ ∈ S, -ψ ∈ S)
     {γ : AddChar G ℂ} (hγ : γ ∈ Γ) :
     ∃ c : Λ → ℤ, (∀ μ, c μ ∈ ({-1, 0, 1} : Finset ℤ)) ∧
-      γ - ∑ μ : Λ, c μ • μ.1 ∈ S := by
+      γ - ∑ μ : Λ, c μ • μ.val ∈ S := by
   classical
   by_cases hγΛ : γ ∈ Λ
-  · let c : Λ → ℤ := fun μ ↦ if μ.1 = γ then 1 else 0
+  · let c : Λ → ℤ := fun μ ↦ if μ.val = γ then 1 else 0
     refine ⟨c, fun μ ↦ by dsimp [c]; split_ifs <;> decide, ?_⟩
-    have hsum : ∑ μ : Λ, c μ • μ.1 = γ := by
+    have hsum : ∑ μ : Λ, c μ • μ.val = γ := by
       rw [Fintype.sum_eq_single (⟨γ, hγΛ⟩ : Λ)]
       · simp [c]
       · intro μ hne
-        have hne' : μ.1 ≠ γ := fun heq ↦ hne (Subtype.ext heq)
+        have hne' : μ.val ≠ γ := fun heq ↦ hne (Subtype.ext heq)
         simp [c, hne']
     rwa [hsum, sub_self]
   · have hnot := hmax γ (mem_sdiff.mpr ⟨hγ, hγΛ⟩)
     rw [dissociatedRel_def] at hnot; push Not at hnot
     obtain ⟨c₀, hc₀, hsumS, μ₀, hμ₀⟩ := hnot
     let k : ℤ := c₀ ⟨γ, mem_insert_self γ Λ⟩
-    let c : Λ → ℤ := fun μ ↦ c₀ ⟨μ.1, mem_insert_of_mem μ.2⟩
+    let c : Λ → ℤ := fun μ ↦ c₀ ⟨μ.val, mem_insert_of_mem μ.property⟩
     have hc : ∀ μ, c μ ∈ ({-1, 0, 1} : Finset ℤ) := fun μ ↦ hc₀ _
     rw [sum_attach_insert_zsmul hγΛ c₀] at hsumS
-    change k • γ + ∑ μ : Λ, c μ • μ.1 ∈ S at hsumS
+    change k • γ + ∑ μ : Λ, c μ • μ.val ∈ S at hsumS
     have hk_ne : k ≠ 0 := by
       intro hk0; rw [hk0, zero_zsmul, zero_add] at hsumS
       have hc0 := hΛ c hc hsumS
       rcases eq_or_ne μ₀ ⟨γ, mem_insert_self γ Λ⟩ with rfl | hne
       · exact hμ₀ hk0
-      · exact hμ₀ (hc0 ⟨μ₀.1, (mem_insert.mp μ₀.2).resolve_left fun heq ↦ hne (Subtype.ext heq)⟩)
+      · exact hμ₀ (hc0 ⟨μ₀.val, (mem_insert.mp μ₀.property).resolve_left fun heq ↦ hne
+          (Subtype.ext heq)⟩)
     have hk_pm : k = -1 ∨ k = 1 := by
       have hmem := hc₀ ⟨γ, mem_insert_self γ Λ⟩
       simp only [mem_insert, mem_singleton] at hmem
@@ -513,17 +517,17 @@ private lemma expectInner_expectConv_rudinPoly_le {G : Type*} [AddCommGroup G] [
     push_cast; rw [hre]; ring
   let PiSet : Finset (Λ' → ℤ) := Fintype.piFinset fun _ : Λ' ↦ S_int
   have hP_exp : ∀ x : G, (P x : ℂ) =
-      ∑ c ∈ PiSet, (∏ γ : Λ', coeff γ.1 (c γ)) * (∑ γ : Λ', c γ • γ.1) x := fun x ↦ by
+      ∑ c ∈ PiSet, (∏ γ : Λ', coeff γ.val (c γ)) * (∑ γ : Λ', c γ • γ.val) x := fun x ↦ by
     dsimp [P]; rw [Complex.ofReal_prod, ← Finset.prod_coe_sort Λ']
-    rw [Finset.prod_congr rfl fun γ _ ↦ hfactor γ.1 γ.2 x, Finset.prod_univ_sum]
+    rw [Finset.prod_congr rfl fun γ _ ↦ hfactor γ.val γ.property x, Finset.prod_univ_sum]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     rw [Finset.prod_mul_distrib, prod_univ_addChar_zsmul_apply]; simp only [Finset.univ_eq_attach]
   have hinner_eq : ((expectInner F P : ℝ) : ℂ) =
-      ∑ c ∈ PiSet, (∏ γ : Λ', coeff γ.1 (c γ)) *
+      ∑ c ∈ PiSet, (∏ γ : Λ', coeff γ.val (c γ)) *
         fourierTransform (fun x : G ↦ (normalizedIndicator B₀_plus.toFinset x : ℂ))
-          (-(∑ γ : Λ', c γ • γ.1)) *
+          (-(∑ γ : Λ', c γ • γ.val)) *
         (fourierTransform (fun x : G ↦ (normalizedIndicator B₁.toFinset x : ℂ))
-          (-(∑ γ : Λ', c γ • γ.1))) ^ r := by
+          (-(∑ γ : Λ', c γ • γ.val))) ^ r := by
     rw [expectInner_def, Fintype.expect_eq_sum_div_card, Complex.ofReal_div, Complex.ofReal_sum,
       Complex.ofReal_natCast, div_eq_inv_mul, Finset.mul_sum]
     have hsum_x : ∑ x : G, (Fintype.card G : ℂ)⁻¹ * (F x * P x : ℝ) =
@@ -532,49 +536,49 @@ private lemma expectInner_expectConv_rudinPoly_le {G : Type*} [AddCommGroup G] [
       exact Finset.sum_congr rfl fun x _ ↦ by push_cast; ring
     rw [hsum_x]; simp_rw [hP_exp, Finset.mul_sum]; rw [Finset.expect_sum_comm]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    let χ : AddChar G ℂ := ∑ γ : Λ', c γ • γ.1
-    have hχ_exp : 𝔼 x : G, (F x : ℂ) * ((∏ γ : Λ', coeff γ.1 (c γ)) * χ x) =
-        (∏ γ : Λ', coeff γ.1 (c γ)) * fourierTransform (fun x : G ↦ (F x : ℂ)) (-χ) := by
-      have hterm : ∀ x : G, (F x : ℂ) * ((∏ γ : Λ', coeff γ.1 (c γ)) * χ x) =
-          (∏ γ : Λ', coeff γ.1 (c γ)) * ((F x : ℂ) * (-χ) (-x)) := fun x ↦ by
+    let χ : AddChar G ℂ := ∑ γ : Λ', c γ • γ.val
+    have hχ_exp : 𝔼 x : G, (F x : ℂ) * ((∏ γ : Λ', coeff γ.val (c γ)) * χ x) =
+        (∏ γ : Λ', coeff γ.val (c γ)) * fourierTransform (fun x : G ↦ (F x : ℂ)) (-χ) := by
+      have hterm : ∀ x : G, (F x : ℂ) * ((∏ γ : Λ', coeff γ.val (c γ)) * χ x) =
+          (∏ γ : Λ', coeff γ.val (c γ)) * ((F x : ℂ) * (-χ) (-x)) := fun x ↦ by
         rw [AddChar.neg_apply, neg_neg]; ring
       simp_rw [hterm, ← Finset.mul_expect, fourierTransform_apply]
     rw [hχ_exp]; dsimp only [F]
     rw [fourierTransform_expectConv, fourierTransform_iterExpectConv _ hr, mul_assoc]
   have h0_mem : (0 : Λ' → ℤ) ∈ PiSet := Fintype.mem_piFinset.mpr fun _ ↦ by simp [S_int]
   have h0_term :
-      (∏ γ : Λ', coeff γ.1 ((0 : Λ' → ℤ) γ)) *
+      (∏ γ : Λ', coeff γ.val ((0 : Λ' → ℤ) γ)) *
         fourierTransform (fun x : G ↦ (normalizedIndicator B₀_plus.toFinset x : ℂ))
-          (-(∑ γ : Λ', (0 : Λ' → ℤ) γ • γ.1)) *
+          (-(∑ γ : Λ', (0 : Λ' → ℤ) γ • γ.val)) *
         (fourierTransform (fun x : G ↦ (normalizedIndicator B₁.toFinset x : ℂ))
-          (-(∑ γ : Λ', (0 : Λ' → ℤ) γ • γ.1))) ^ r = 1 := by
-    have hcoeff0 : ∏ γ : Λ', coeff γ.1 (0 : ℤ) = 1 := Finset.prod_eq_one fun γ _ ↦ by simp [coeff]
-    have hχ0 : -(∑ γ : Λ', (0 : Λ' → ℤ) γ • γ.1) = 0 := by simp
+          (-(∑ γ : Λ', (0 : Λ' → ℤ) γ • γ.val))) ^ r = 1 := by
+    have hcoeff0 : ∏ γ : Λ', coeff γ.val (0 : ℤ) = 1 := Finset.prod_eq_one fun γ _ ↦ by simp [coeff]
+    have hχ0 : -(∑ γ : Λ', (0 : Λ' → ℤ) γ • γ.val) = 0 := by simp
     simp only [Pi.zero_apply] at hcoeff0 hχ0 ⊢
     rw [hcoeff0, hχ0, one_mul, fourierTransform_normalizedIndicator_zero hB₀_plus_ne,
       fourierTransform_normalizedIndicator_zero hB₁_ne, one_pow, mul_one]
   have hother_term : ∀ c ∈ PiSet.erase 0,
-      ‖(∏ γ : Λ', coeff γ.1 (c γ)) *
+      ‖(∏ γ : Λ', coeff γ.val (c γ)) *
         fourierTransform (fun x : G ↦ (normalizedIndicator B₀_plus.toFinset x : ℂ))
-          (-(∑ γ : Λ', c γ • γ.1)) *
+          (-(∑ γ : Λ', c γ • γ.val)) *
         (fourierTransform (fun x : G ↦ (normalizedIndicator B₁.toFinset x : ℂ))
-          (-(∑ γ : Λ', c γ • γ.1))) ^ r‖ ≤ (1 / 2 : ℝ) ^ r := by
+          (-(∑ γ : Λ', c γ • γ.val))) ^ r‖ ≤ (1 / 2 : ℝ) ^ r := by
     intro c hc
     obtain ⟨hc_ne, hcPi⟩ := Finset.mem_erase.mp hc
     have hcS : ∀ γ : Λ', c γ ∈ S_int := Fintype.mem_piFinset.mp hcPi
-    have hnotS : ∑ γ : Λ', c γ • γ.1 ∉ largeSpectrum B₁.toFinset (1 / 2) :=
+    have hnotS : ∑ γ : Λ', c γ • γ.val ∉ largeSpectrum B₁.toFinset (1 / 2) :=
       fun hmem ↦ hc_ne (funext (hΛ'_diss c hcS hmem))
     have hft₁ : ‖fourierTransform (fun x : G ↦ (normalizedIndicator B₁.toFinset x : ℂ))
-        (-(∑ γ : Λ', c γ • γ.1))‖ ≤ 1 / 2 := by
+        (-(∑ γ : Λ', c γ • γ.val))‖ ≤ 1 / 2 := by
       rw [norm_fourierTransform_normalizedIndicator_neg_char hB₁_ne]
       rw [mem_largeSpectrum_iff] at hnotS; push Not at hnotS
       exact (div_le_iff₀ (Nat.cast_pos.mpr hB₁_ne.card_pos)).mpr hnotS.le
     have hft₀ := norm_fourierTransform_normalizedIndicator_le_one hB₀_plus_ne
-      (-(∑ γ : Λ', c γ • γ.1))
-    have hprod_bd : ‖∏ γ : Λ', coeff γ.1 (c γ)‖ ≤ 1 := by
+      (-(∑ γ : Λ', c γ • γ.val))
+    have hprod_bd : ‖∏ γ : Λ', coeff γ.val (c γ)‖ ≤ 1 := by
       rw [norm_prod]
       exact (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun γ _ ↦
-        hcoeff_norm γ.1 γ.2 (c γ) (hcS γ)).trans_eq Finset.prod_const_one
+        hcoeff_norm γ.val γ.property (c γ) (hcS γ)).trans_eq Finset.prod_const_one
     rw [norm_mul, norm_mul, norm_pow]
     calc _ ≤ 1 * 1 * (1 / 2 : ℝ) ^ r :=
           mul_le_mul (mul_le_mul hprod_bd hft₀ (norm_nonneg _) zero_le_one)
@@ -820,7 +824,7 @@ theorem exists_dissociated_span_largeSpectrum {G : Type*} [AddCommGroup G] [Fint
       rw [Finset.mem_singleton] at hψ ⊢; rw [hψ, neg_zero]) hγ
   rw [sub_eq_zero.mp (Finset.mem_singleton.mp hsub)]
   exact AddSubgroup.sum_mem _ fun μ _ ↦
-    AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure μ.2) (c μ)
+    AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure μ.property) (c μ)
 
 end RudinMoment
 
@@ -1028,7 +1032,7 @@ private lemma multiBohr_chang_card_bound {G : Type*} [AddCommGroup G] [Fintype G
     have hexp_eq : (16000 * Q) ^ (4 * (B₀.rank + k₀)) =
         Real.exp (4 * (B₀.rank + k₀ : ℝ) * Real.log (16000 * Q)) := by
       conv_lhs => rw [← Real.exp_log (by positivity : 0 < 16000 * Q)]
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     exact hpow_le.trans_eq (hpow_eq.trans hexp_eq)
   calc Real.exp (-4 * (B₀.rank + k₀ : ℝ) * Real.log (16000 * Q)) * (#B₀.toFinset : ℝ)
       ≤ Real.exp (-4 * (B₀.rank + k₀ : ℝ) * Real.log (16000 * Q)) *
@@ -1190,8 +1194,8 @@ theorem multiBohr_spectral_chang {G : Type*} [AddCommGroup G] [Fintype G]
   obtain ⟨c, hc, hψS⟩ := exists_coeff_sub_sum_mem_of_maximal_dissociatedRel
     hΛ_diss hΛ_max (zero_mem_largeSpectrum (by norm_num))
     (fun ψ hψ ↦ neg_mem_largeSpectrum_iff.mpr hψ) hγ
-  let ψ : AddChar G ℂ := γ - ∑ μ : Λ, c μ • μ.1
-  have hγ_eq : γ = ψ + ∑ μ : Λ, c μ • μ.1 := by dsimp [ψ]; abel
+  let ψ : AddChar G ℂ := γ - ∑ μ : Λ, c μ • μ.val
+  have hγ_eq : γ = ψ + ∑ μ : Λ, c μ • μ.val := by dsimp [ψ]; abel
   have hB₁_rank : (max B₁.rank 1 : ℝ) = (D : ℝ) := by
     rw [B₀.dilate_rank]; dsimp [D]; push_cast; rfl
   have hκ_le : κ ≤ 1 / (100 * (max B₁.rank 1 : ℝ)) := by
@@ -1203,12 +1207,12 @@ theorem multiBohr_spectral_chang {G : Type*} [AddCommGroup G] [Fintype G]
       (by norm_num : (0 : ℝ) < 1 / 2) hψS hκ_pos.le hκ_le (hB'''_sub_dil ht)
     rw [hB₁_rank] at hnorm
     exact hnorm.trans_eq (by dsimp [κ]; field_simp [hD_pos.ne']; norm_num)
-  have hΛ_bd : ‖(∑ μ : Λ, c μ • μ.1) t - 1‖ ≤ θ / 2 := by
-    have hsum := norm_sum_zsmul_sub_one_le Finset.univ (fun μ : Λ ↦ μ.1) c (fun μ _ ↦ hc μ) t
-    have hterm : ∀ μ : Λ, ‖μ.1 t - 1‖ ≤ θ / (2 * k₀ : ℝ) := fun μ ↦
-      ((MultiBohr.mem_toFinset_iff.mp ht) μ.1 (Finset.mem_union_right B₀.freq μ.2)).trans
-        (hw_ub μ.1 (Finset.mem_union_right B₀.freq μ.2))
-    calc ‖(∑ μ : Λ, c μ • μ.1) t - 1‖ ≤ ∑ _μ : Λ, (θ / (2 * k₀ : ℝ)) :=
+  have hΛ_bd : ‖(∑ μ : Λ, c μ • μ.val) t - 1‖ ≤ θ / 2 := by
+    have hsum := norm_sum_zsmul_sub_one_le Finset.univ (fun μ : Λ ↦ μ.val) c (fun μ _ ↦ hc μ) t
+    have hterm : ∀ μ : Λ, ‖μ.val t - 1‖ ≤ θ / (2 * k₀ : ℝ) := fun μ ↦
+      ((MultiBohr.mem_toFinset_iff.mp ht) μ.val (Finset.mem_union_right B₀.freq μ.property)).trans
+        (hw_ub μ.val (Finset.mem_union_right B₀.freq μ.property))
+    calc ‖(∑ μ : Λ, c μ • μ.val) t - 1‖ ≤ ∑ _μ : Λ, (θ / (2 * k₀ : ℝ)) :=
           hsum.trans (Finset.sum_le_sum fun μ _ ↦ hterm μ)
       _ = (#Λ : ℝ) * (θ / (2 * k₀ : ℝ)) := by simp
       _ ≤ (k₀ : ℝ) * (θ / (2 * k₀ : ℝ)) := by
@@ -1216,11 +1220,11 @@ theorem multiBohr_spectral_chang {G : Type*} [AddCommGroup G] [Fintype G]
           gcongr
       _ = θ / 2 := by field_simp [hk₀_pos.ne']
   rw [hγ_eq, AddChar.add_apply]
-  have hsplit : ψ t * (∑ μ : Λ, c μ • μ.1) t - 1 =
-      ψ t * ((∑ μ : Λ, c μ • μ.1) t - 1) + (ψ t - 1) := by ring
+  have hsplit : ψ t * (∑ μ : Λ, c μ • μ.val) t - 1 =
+      ψ t * ((∑ μ : Λ, c μ • μ.val) t - 1) + (ψ t - 1) := by ring
   rw [hsplit]
-  calc _ ≤ ‖ψ t * ((∑ μ : Λ, c μ • μ.1) t - 1)‖ + ‖ψ t - 1‖ := norm_add_le _ _
-    _ = ‖(∑ μ : Λ, c μ • μ.1) t - 1‖ + ‖ψ t - 1‖ := by rw [norm_mul, ψ.norm_apply t, one_mul]
+  calc _ ≤ ‖ψ t * ((∑ μ : Λ, c μ • μ.val) t - 1)‖ + ‖ψ t - 1‖ := norm_add_le _ _
+    _ = ‖(∑ μ : Λ, c μ • μ.val) t - 1‖ + ‖ψ t - 1‖ := by rw [norm_mul, ψ.norm_apply t, one_mul]
     _ ≤ θ / 2 + θ / 2 := add_le_add hΛ_bd hψ_bd
     _ = θ := by ring
 
@@ -1338,12 +1342,12 @@ private theorem exists_spectral_chang_witness_zmod_four :
     linarith [hsqrt2_gt]
   have hdiss1 : DissociatedRel {0} ({zmod4CharS} : Finset (AddChar (ZMod 4) ℂ)) := by
     intro c hc hsum μ
-    have hμ_eq : μ = ⟨zmod4CharS, mem_singleton_self _⟩ := Subtype.ext (mem_singleton.mp μ.2)
+    have hμ_eq : μ = ⟨zmod4CharS, mem_singleton_self _⟩ := Subtype.ext (mem_singleton.mp μ.property)
     subst hμ_eq
-    have hsum_eq : ∑ ν : ({zmod4CharS} : Finset _), c ν • ν.1 =
+    have hsum_eq : ∑ ν : ({zmod4CharS} : Finset _), c ν • ν.val =
         c ⟨zmod4CharS, mem_singleton_self _⟩ • zmod4CharS := by
       rw [Fintype.sum_eq_single (⟨zmod4CharS, mem_singleton_self _⟩ : ({zmod4CharS} : Finset _))]
-      intro ν hne; exfalso; exact hne (Subtype.ext (mem_singleton.mp ν.2))
+      intro ν hne; exfalso; exact hne (Subtype.ext (mem_singleton.mp ν.property))
     rw [hsum_eq, mem_singleton] at hsum
     have hmem := hc ⟨zmod4CharS, mem_singleton_self _⟩
     simp only [mem_insert, mem_singleton] at hmem
@@ -1356,17 +1360,17 @@ private theorem exists_spectral_chang_witness_zmod_four :
     intro hdiss
     let Λ₂ : Finset (AddChar (ZMod 4) ℂ) := {zmod4CharS, -zmod4CharS}
     let c : Λ₂ → ℤ := fun _ ↦ 1
-    have hsum : ∑ μ : Λ₂, c μ • μ.1 = 0 := by
+    have hsum : ∑ μ : Λ₂, c μ • μ.val = 0 := by
       have hsplit := sum_attach_insert_zsmul
         (show zmod4CharS ∉ ({-zmod4CharS} : Finset _) by simpa [mem_singleton] using h1_ne_n1) c
-      change ∑ μ : ↥(insert zmod4CharS ({-zmod4CharS} : Finset _)), c μ • μ.1 = 0
+      change ∑ μ : ↥(insert zmod4CharS ({-zmod4CharS} : Finset _)), c μ • μ.val = 0
       rw [hsplit]
       have htail : ∑ μ : ({-zmod4CharS} : Finset _),
-          c ⟨μ.1, mem_insert_of_mem μ.2⟩ • μ.1 = -zmod4CharS := by
+          c ⟨μ.val, mem_insert_of_mem μ.property⟩ • μ.val = -zmod4CharS := by
         rw [Fintype.sum_eq_single (⟨-zmod4CharS, mem_singleton_self _⟩ :
             ({-zmod4CharS} : Finset _))]
         · simp [c]
-        · intro μ hne; exfalso; exact hne (Subtype.ext (mem_singleton.mp μ.2))
+        · intro μ hne; exfalso; exact hne (Subtype.ext (mem_singleton.mp μ.property))
       rw [htail]; simp [c]
     have hzero := hdiss c (fun _ ↦ by decide) (by rw [hsum]; exact Finset.mem_singleton_self 0)
       ⟨zmod4CharS, mem_insert_self _ _⟩

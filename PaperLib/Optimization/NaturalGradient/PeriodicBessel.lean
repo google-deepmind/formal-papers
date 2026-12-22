@@ -35,6 +35,11 @@ This module constructs the full real-order periodic Sobolev Hilbert spaces
   H^s_{\mathrm{per}}([0, L]^d) ≃ₗᵢ[ℝ] H^{s - 2r}_{\mathrm{per}}([0, L]^d)` with inverse
   `periodicBesselEquiv d L (s - 2 * r) (-r)`, and `periodicBesselEquiv_one_eq_id_sub_laplacian`
   identifying `(I - Δ)^1` with `id - periodicLaplacianL`.
+
+## References
+
+* Jeongbin Jo, *Fourier-Diagonalized Natural Gradients and Sobolev Mirror Descent*,
+  arXiv:2607.01634 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -460,7 +465,7 @@ private theorem isClosed_range_toSeq :
     refine ⟨fun k ↦ tendsto_nhds_unique ((hcos_tend (-k)).congr fun n ↦ (u n).cosCoeff_neg k)
       (hcos_tend k), fun k ↦ tendsto_nhds_unique ((hsin_tend (-k)).congr fun n ↦
       (u n).sinCoeff_neg k) (hsin_tend k).neg, ?_⟩
-    have hy_sum := (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 y.2
+    have hy_sum := (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 y.memℓp
     have hpos : L ^ d ≠ 0 := (pow_pos hL.out d).ne'
     have hms_ne (k : Fin d → ℤ) : modeScale d L s k ≠ 0 := (modeScale_pos hL.out s k).ne'
     refine (hy_sum.mul_left (L ^ d)⁻¹).congr fun k ↦ ?_

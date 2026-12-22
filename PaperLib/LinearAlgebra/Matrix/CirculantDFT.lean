@@ -47,15 +47,18 @@ non-vacuity and sharpness witnesses.
    - `Matrix.exp_smul_rowCirculant_mulVec`: DFT action formula for
      `NormedSpace.exp (z • rowCirculant c)`.
    - `Matrix.exp_smul_rowCirculant_apply`: entrywise inverse-DFT formula.
-4. **Non-vacuity and sharpness witnesses**:
-   - `Matrix.dftCirculantEigenvalue_cycleThree_witness`: positive `N = 3` adjacency witness on `C_3`
-     (`![0, 1, 1]`) with exact eigenvalues `2, -1, -1`, CDT diagonalization, and exponential.
-   - `Matrix.dftMatrix_not_diagonalize_pathThree_witness`: negative `N = 3` sharpness witness on
-     the symmetric non-circulant path adjacency matrix `P_3`, proving
-     `((dftMatrix 3)ᴴ * A_P3 * dftMatrix 3) 0 1 ≠ 0`.
+
+## References
+
+- R. M. Gray, *Toeplitz and Circulant Matrices: A Review*, Foundations and Trends in
+  Communications and Information Theory, 2006, DOI `10.1561/0100000006`.
+- G. H. Golub and C. F. Van Loan, *Matrix Computations*, 4th ed., Johns Hopkins University Press,
+  2012, ISBN `9781421408590`, DOI `10.56021/9781421407944`.
+* Lyle Muller, Ján Mináč, Tung T. Nguyen, *An algebraic approach to the Kuramoto model*,
+  arXiv:2105.04923 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Matrix
 
@@ -67,7 +70,7 @@ section CirculantEigenvalue
 
 /-- The `r`-th discrete Fourier eigenvalue of a complex `N × N` row-circulant matrix with first
 row `c : Fin N → ℂ`, given by `∑ j : Fin N, c j * Complex.exp (-2 * π * I * r * j / N)`. -/
-noncomputable def dftCirculantEigenvalue {N : ℕ} (c : Fin N → ℂ) (r : Fin N) : ℂ :=
+@[expose] noncomputable def dftCirculantEigenvalue {N : ℕ} (c : Fin N → ℂ) (r : Fin N) : ℂ :=
   ∑ j : Fin N, c j * Complex.exp (-2 * Real.pi * Complex.I * (r : ℂ) * (j : ℂ) / (N : ℂ))
 
 theorem dftCirculantEigenvalue_def {N : ℕ} (c : Fin N → ℂ) (r : Fin N) :
@@ -82,7 +85,7 @@ theorem dftCirculantEigenvalue_eq_eval_circulantPoly {N : ℕ} (c : Fin N → �
       (circulantPoly c).eval (Complex.exp (-2 * Real.pi * Complex.I * (r : ℂ) / (N : ℂ))) := by
   rw [dftCirculantEigenvalue_def, eval_circulantPoly]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   congr 2
   ring
 
@@ -155,7 +158,7 @@ theorem dftCirculantEigenvalue_const_one {N : ℕ} [NeZero N] (r : Fin N) :
     simp [dftCirculantEigenvalue_apply_zero]
   · set ω : ℂ := Complex.exp (-2 * Real.pi * Complex.I * (r : ℂ) / (N : ℂ))
     have hω_pow : ω ^ N = 1 := by
-      rw [← Complex.exp_nat_mul,
+      rw [← Complex.exp_natCast_mul,
         show (N : ℂ) * (-2 * Real.pi * Complex.I * (r : ℂ) / (N : ℂ)) =
           ((-(r : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by
           push_cast; field_simp [hNne],
@@ -180,7 +183,7 @@ theorem dftCirculantEigenvalue_const_one {N : ℕ} [NeZero N] (r : Fin N) :
           Complex.exp (-2 * Real.pi * Complex.I * (r : ℂ) * (j : ℂ) / (N : ℂ))
         = ∑ j : Fin N, ω ^ (j : ℕ) := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [one_mul, ← Complex.exp_nat_mul]
+          rw [one_mul, ← Complex.exp_natCast_mul]
           congr 2
           ring
       _ = ∑ j ∈ Finset.range N, ω ^ j := Fin.sum_univ_eq_sum_range (fun j ↦ ω ^ j) N
@@ -389,7 +392,7 @@ theorem rowCirculant_mul_dftMatrix {N : ℕ} [NeZero N] (c : Fin N → ℂ) :
   rw [Matrix.mul_apply, Matrix.mul_diagonal, dftMatrix_apply]
   set ω : ℂ := Complex.exp (-2 * Real.pi * Complex.I * (r : ℂ) / (N : ℂ))
   have hω_pow : ω ^ N = 1 := by
-    rw [← Complex.exp_nat_mul,
+    rw [← Complex.exp_natCast_mul,
       show (N : ℂ) * (-2 * Real.pi * Complex.I * (r : ℂ) / (N : ℂ)) =
         ((-(r : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; field_simp [hNne],
       Complex.exp_int_mul_two_pi_mul_I]
@@ -399,14 +402,14 @@ theorem rowCirculant_mul_dftMatrix {N : ℕ} [NeZero N] (c : Fin N → ℂ) :
     (dftCirculantEigenvalue_eq_eval_circulantPoly c r).symm
   have hωi : ω ^ (i : ℕ) =
       Complex.exp (-2 * Real.pi * Complex.I * (i : ℂ) * (r : ℂ) / (N : ℂ)) := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     ring
   calc ∑ j : Fin N, rowCirculant c i j * dftMatrix N j r
       = (Real.sqrt N : ℂ)⁻¹ * ∑ j : Fin N, rowCirculant c i j * ω ^ (j : ℕ) := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [dftMatrix_apply, ← Complex.exp_nat_mul]
+        rw [dftMatrix_apply, ← Complex.exp_natCast_mul]
         have harg : (j : ℕ) * (-2 * Real.pi * Complex.I * (r : ℂ) / (N : ℂ)) =
             -2 * Real.pi * Complex.I * (j : ℂ) * (r : ℂ) / (N : ℂ) := by ring
         rw [harg]
@@ -524,10 +527,10 @@ end CirculantExp
 
 section Witnesses
 
-/-- **Positive `N = 3` non-vacuity witness** on the adjacency matrix of the `3`-cycle `C_3` with
+/- **Positive `N = 3` non-vacuity witness** on the adjacency matrix of the `3`-cycle `C_3` with
 first row `![0, 1, 1]`: computes the exact eigenvalues `2, -1, -1`, unitary CDT diagonalization,
 and closed-form matrix exponential. -/
-theorem dftCirculantEigenvalue_cycleThree_witness (z : ℂ) :
+private theorem dftCirculantEigenvalue_cycleThree_witness (z : ℂ) :
     let c : Fin 3 → ℂ := ![0, 1, 1]
     dftCirculantEigenvalue c 0 = 2 ∧
     dftCirculantEigenvalue c 1 = -1 ∧
@@ -570,10 +573,10 @@ theorem dftCirculantEigenvalue_cycleThree_witness (z : ℂ) :
     exact exp_smul_rowCirculant z c
   exact ⟨h0, h1, h2, hdiag, hconj, hexp⟩
 
-/-- **Negative `N = 3` sharpness witness**: the adjacency matrix `A_P3` of the path graph
+/- **Negative `N = 3` sharpness witness**: the adjacency matrix `A_P3` of the path graph
 `0 - 1 - 2` is symmetric yet non-circulant, and `((dftMatrix 3)ᴴ * A_P3 * dftMatrix 3) 0 1 ≠ 0`,
 showing that `dftMatrix 3` does not diagonalize general symmetric non-circulant matrices. -/
-theorem dftMatrix_not_diagonalize_pathThree_witness :
+private theorem dftMatrix_not_diagonalize_pathThree_witness :
     let A : Matrix (Fin 3) (Fin 3) ℂ :=
       Matrix.of fun | 0, 1 => 1 | 1, 0 => 1 | 1, 2 => 1 | 2, 1 => 1 | _, _ => 0
     A.IsSymm ∧
@@ -603,7 +606,7 @@ theorem dftMatrix_not_diagonalize_pathThree_witness :
       Nat.cast_ofNat, mul_zero, zero_div, Complex.exp_zero, mul_one, one_mul] at h1
     have hω1 : Complex.exp (-2 * Real.pi * Complex.I / 3) = ω := rfl
     have hω2 : Complex.exp (-2 * Real.pi * Complex.I * 2 / 3) = ω ^ 2 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1
       ring
     rw [hω1, hω2] at h1
@@ -626,7 +629,7 @@ theorem dftMatrix_not_diagonalize_pathThree_witness :
     have hA22 : A 2 2 = 0 := rfl
     have hω1 : Complex.exp (-2 * Real.pi * Complex.I / 3) = ω := rfl
     have hω2 : Complex.exp (-2 * Real.pi * Complex.I * 2 / 3) = ω ^ 2 := by
-      rw [← Complex.exp_nat_mul]; congr 1; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; ring
     rw [hA00, hA01, hA02, hA10, hA11, hA12, hA20, hA21, hA22, hω1, hω2]
     calc ((Real.sqrt 3 : ℂ)⁻¹ * 0 + (Real.sqrt 3 : ℂ)⁻¹ * 1 + (Real.sqrt 3 : ℂ)⁻¹ * 0) *
             (Real.sqrt 3 : ℂ)⁻¹ +

@@ -645,11 +645,11 @@ theorem binomial_real_singleton_mul_le_sq (n k : ℕ) (p : unitInterval) :
   · rw [binomial_real_singleton n (k + 2) p, Nat.choose_eq_zero_of_lt hlt]
     simp only [Nat.cast_zero, zero_mul, mul_zero]
     exact sq_nonneg _
-  · rcases eq_or_lt_of_le p.2.1 with hp0 | hp0
+  · rcases eq_or_lt_of_le p.property.1 with hp0 | hp0
     · rw [binomial_real_singleton n (k + 2) p, ← hp0, zero_pow (by positivity)]
       simp only [mul_zero, zero_mul]
       exact sq_nonneg _
-    · rcases eq_or_lt_of_le p.2.2 with hp1 | hp1
+    · rcases eq_or_lt_of_le p.property.2 with hp1 | hp1
       · have hsub : n - k ≠ 0 := by omega
         rw [binomial_real_singleton n k p, hp1, sub_self, zero_pow hsub]
         simp only [mul_zero, zero_mul]

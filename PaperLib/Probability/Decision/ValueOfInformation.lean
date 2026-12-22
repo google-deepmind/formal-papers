@@ -3,7 +3,7 @@ module
 public import PaperLib.Probability.ProbabilityMassFunction.Basic
 public import Mathlib.Probability.Decision.Risk.RiskIncrease
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Topology.PL.Map
 
 import Mathlib.Analysis.Convex.Jensen
@@ -103,6 +103,11 @@ observation, and action spaces:
   `PaperLib.ProbabilityTheory.valueOfInfo_binarySignal_pos`,
   `PaperLib.ProbabilityTheory.exists_valueOfInfo_pos_fin_two`,
   `PaperLib.ProbabilityTheory.valueOfInfo_uninformative_eq_zero`.
+
+## References
+
+* Nidhish Shah, Shaurjya Mandal, Asfandyar Azhar, *All Substitution Is Local*, arXiv:2604.01443
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

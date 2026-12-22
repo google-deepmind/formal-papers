@@ -17,6 +17,11 @@ pencil kernel chains `(A + λ B)(∑_{n=0}^d λ^n c_n) = 0` (`IsPencilPolyKernel
 `pencilPolyKernelSubmodule`), proving vanishing on Jordan blocks, support/degree bounds on
 Kronecker blocks, the Bolsinov-Zhang degree-matching theorem, uniqueness of `kroneckerSizes`
 under `SkewPencilEquiv`, and concrete non-equivalence witnesses under standard Lean axioms.
+
+## References
+
+* I. K. Kozlov, *A note on Jordan-Kronecker invariants of semi-direct sums of sl(n) with a
+  commutative ideal*, arXiv:2409.04454 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,7 +210,7 @@ private lemma blockPolyKernel_zero_eq_smul_and_le {K : Type u} [CommRing K]
     (b : SkewPencilBlock K) {d m : ℕ} (hb : b = .kronecker m) {g : ℕ → Fin b.dim → K}
     (hdeg : ∀ n, d < n → g n = 0) (h0 : b.matA *ᵥ g 0 = 0)
     (hstep : ∀ n, b.matA *ᵥ g (n + 1) + b.matB *ᵥ g n = 0) :
-    (∀ j : Fin b.dim, j.1 ≠ m → g 0 j = 0) ∧
+    (∀ j : Fin b.dim, j.val ≠ m → g 0 j = 0) ∧
       (g 0 ⟨m, by subst hb; simp; omega⟩ ≠ 0 → m ≤ d) := by
   subst hb; rcases blockPolyKernel_kronecker_props h0 hstep with ⟨hlast, hz0, hpow⟩
   refine ⟨fun ⟨j, hj⟩ hne ↦ ?_, fun hne ↦ ?_⟩
@@ -225,7 +230,7 @@ theorem IsPencilPolyKernel.kronecker_zero_eq_smul_and_le {K : Type u} [CommRing 
     {blocks : List (SkewPencilBlock K)} {d m : ℕ} {c : ℕ → SkewPencilCarrier K blocks}
     (hc : IsPencilPolyKernel (canonicalPencilA blocks) (canonicalPencilB blocks) d c)
     (i : Fin blocks.length) (hbi : blocks.get i = .kronecker m) :
-    (∀ j : Fin (blocks.get i).dim, j.1 ≠ m → c 0 i j = 0) ∧
+    (∀ j : Fin (blocks.get i).dim, j.val ≠ m → c 0 i j = 0) ∧
       (c 0 i ⟨m, by rw [hbi]; simp; omega⟩ ≠ 0 → m ≤ d) := by
   rcases (canonicalPencil_polyKernel_iff blocks d c).mp hc i with ⟨hdeg, h0, hstep⟩
   exact blockPolyKernel_zero_eq_smul_and_le (blocks.get i) hbi hdeg h0 hstep
@@ -245,7 +250,7 @@ theorem exists_equiv_halfIndex_le_of_isPencilPolyKernel {K V : Type*} [Field K]
     ∃ σ : Fin q ≃ Fin blocks.length, ∀ j : Fin q, (blocks.get (σ j)).halfIndex ≤ deg j := by
   subst hq
   rcases Nat.eq_zero_or_pos blocks.length with hlen | hlen
-  · exact ⟨Equiv.refl _, fun j ↦ absurd j.2 (by omega)⟩
+  · exact ⟨Equiv.refl _, fun j ↦ absurd j.isLt (by omega)⟩
   · have hne_fin : Nonempty (Fin blocks.length) := ⟨⟨0, hlen⟩⟩
     let idx (i : Fin blocks.length) : Fin (blocks.get i).dim :=
       ⟨(blocks.get i).halfIndex, by
@@ -411,21 +416,21 @@ theorem SkewPencilEquiv.finrank_pencilPolyKernelSubmodule_eq {K V V' : Type*} [F
     Module.finrank K (pencilPolyKernelSubmodule A B d) =
       Module.finrank K (pencilPolyKernelSubmodule A' B' d) := by
   let φ : pencilPolyKernelSubmodule A B d ≃ₗ[K] pencilPolyKernelSubmodule A' B' d :=
-    { toFun := fun c ↦ ⟨fun k ↦ e (c.1 k), by
+    { toFun := fun c ↦ ⟨fun k ↦ e (c.val k), by
         rw [mem_pencilPolyKernelSubmodule_iff]
-        have hfun : (fun n ↦ if h : n < d + 1 then e (c.1 ⟨n, h⟩) else 0) =
-            fun n ↦ e (if h : n < d + 1 then c.1 ⟨n, h⟩ else 0) := by ext n; split_ifs <;> simp
-        rw [hfun, e.isPencilPolyKernel_comp_iff]; exact c.2⟩
-      invFun := fun c' ↦ ⟨fun k ↦ e.symm (c'.1 k), by
+        have hfun : (fun n ↦ if h : n < d + 1 then e (c.val ⟨n, h⟩) else 0) =
+            fun n ↦ e (if h : n < d + 1 then c.val ⟨n, h⟩ else 0) := by ext n; split_ifs <;> simp
+        rw [hfun, e.isPencilPolyKernel_comp_iff]; exact c.property⟩
+      invFun := fun c' ↦ ⟨fun k ↦ e.symm (c'.val k), by
         rw [mem_pencilPolyKernelSubmodule_iff]
-        have hfun : (fun n ↦ if h : n < d + 1 then e.symm (c'.1 ⟨n, h⟩) else 0) =
-            fun n ↦ e.symm (if h : n < d + 1 then c'.1 ⟨n, h⟩ else 0) := by
+        have hfun : (fun n ↦ if h : n < d + 1 then e.symm (c'.val ⟨n, h⟩) else 0) =
+            fun n ↦ e.symm (if h : n < d + 1 then c'.val ⟨n, h⟩ else 0) := by
           ext n; split_ifs <;> simp
-        rw [hfun, e.symm.isPencilPolyKernel_comp_iff]; exact c'.2⟩
+        rw [hfun, e.symm.isPencilPolyKernel_comp_iff]; exact c'.property⟩
       left_inv := fun c ↦ by ext k; simp
       right_inv := fun c' ↦ by ext k; simp
-      map_add' := fun c₁ c₂ ↦ by ext k; exact map_add e.toLinearEquiv (c₁.1 k) (c₂.1 k)
-      map_smul' := fun a c ↦ by ext k; exact map_smul e.toLinearEquiv a (c.1 k) }
+      map_add' := fun c₁ c₂ ↦ by ext k; exact map_add e.toLinearEquiv (c₁.val k) (c₂.val k)
+      map_smul' := fun a c ↦ by ext k; exact map_smul e.toLinearEquiv a (c.val k) }
   exact φ.finrank_eq
 
 private def blockPolySubmodule {K : Type u} [CommRing K] (b : SkewPencilBlock K) (d : ℕ) :
@@ -444,8 +449,9 @@ private def blockPolySubmodule {K : Type u} [CommRing K] (b : SkewPencilBlock K)
 
 private def mkKroneckerChain {K : Type u} [CommRing K] (m d : ℕ) (f : Fin (d + 1 - m) → K)
     (k : Fin (d + 1)) : Fin (kronecker m : SkewPencilBlock K).dim → K :=
-  fun r ↦ if r.1 ≤ m then
-    if ht : m ≤ k.1 + r.1 ∧ k.1 + r.1 ≤ d then (-1 : K) ^ r.1 * f ⟨k.1 + r.1 - m, by omega⟩
+  fun r ↦ if r.val ≤ m then
+    if ht : m ≤ k.val + r.val ∧
+        k.val + r.val ≤ d then (-1 : K) ^ r.val * f ⟨k.val + r.val - m, by omega⟩
     else 0 else 0
 
 private lemma mkKroneckerChain_mem {K : Type u} [CommRing K] (m d : ℕ)
@@ -453,8 +459,9 @@ private lemma mkKroneckerChain_mem {K : Type u} [CommRing K] (m d : ℕ)
     mkKroneckerChain m d f ∈ blockPolySubmodule (.kronecker m) d := by
   let g := extendZero d (mkKroneckerChain m d f)
   have hg_val : ∀ (n : ℕ) (r : Fin (kronecker m : SkewPencilBlock K).dim),
-      g n r = if r.1 ≤ m then
-        if ht : m ≤ n + r.1 ∧ n + r.1 ≤ d then (-1 : K) ^ r.1 * f ⟨n + r.1 - m, by omega⟩ else 0
+      g n r = if r.val ≤ m then
+        if ht : m ≤ n + r.val ∧
+            n + r.val ≤ d then (-1 : K) ^ r.val * f ⟨n + r.val - m, by omega⟩ else 0
       else 0 := fun n r ↦ by
     by_cases hn : n < d + 1
     · change extendZero d (mkKroneckerChain m d f) n r = _; rw [extendZero_lt _ hn]; rfl
@@ -505,8 +512,8 @@ private lemma blockPolySubmodule_eq_bot_of_not_isKronecker {K : Type u} [CommRin
     blockPolySubmodule b d = ⊥ := by
   rw [Submodule.eq_bot_iff]; intro c hc; ext k r
   have h0 := blockPolyKernel_eq_zero_of_not_isKronecker hnb d (g := extendZero d c)
-    (fun n hn ↦ extendZero_not_lt c (by omega)) hc.1 hc.2 k.1
-  simpa [extendZero_lt c k.2] using congrFun h0 r
+    (fun n hn ↦ extendZero_not_lt c (by omega)) hc.1 hc.2 k.val
+  simpa [extendZero_lt c k.isLt] using congrFun h0 r
 
 private lemma finrank_blockPolySubmodule {K : Type u} [Field K] (b : SkewPencilBlock K) (d : ℕ) :
     Module.finrank K (blockPolySubmodule b d) =
@@ -514,34 +521,34 @@ private lemma finrank_blockPolySubmodule {K : Type u} [Field K] (b : SkewPencilB
   cases b with
   | kronecker m =>
     let ψ : blockPolySubmodule (.kronecker m : SkewPencilBlock K) d ≃ₗ[K] (Fin (d + 1 - m) → K) :=
-      { toFun := fun c s ↦ c.1 ⟨m + s.1, by have := s.2; omega⟩ ⟨0, by simp⟩
+      { toFun := fun c s ↦ c.val ⟨m + s.val, by have := s.isLt; omega⟩ ⟨0, by simp⟩
         invFun := fun f ↦ ⟨mkKroneckerChain m d f, mkKroneckerChain_mem m d f⟩
         left_inv := fun c ↦ by
-          rcases blockPolyKernel_kronecker_props c.2.1 c.2.2 with ⟨hlast, hz0, hpow⟩
+          rcases blockPolyKernel_kronecker_props c.property.1 c.property.2 with ⟨hlast, hz0, hpow⟩
           ext k ⟨r, hr⟩; have hr' : r < 2 * m + 1 := by simpa using hr
           dsimp only [mkKroneckerChain]
           by_cases hrm : r ≤ m
           · simp only [hrm, ↓reduceIte]
-            have hkr := hpow k.1 r hrm; rw [extendZero_lt c.1 k.2] at hkr
+            have hkr := hpow k.val r hrm; rw [extendZero_lt c.val k.isLt] at hkr
             split_ifs with ht
-            · have hlt_kr : k.1 + r < d + 1 := by omega
-              rw [hkr, extendZero_lt c.1 hlt_kr, show (⟨m + (k.1 + r - m), by omega⟩ :
-                Fin (d + 1)) = ⟨k.1 + r, hlt_kr⟩ by ext; dsimp; omega]
-            · by_cases hlt_m : k.1 + r < m
-              · have h0_kr := hpow 0 (k.1 + r) (by omega)
-                rw [hz0 (k.1 + r) hlt_m, zero_add] at h0_kr
-                have hg_kr : extendZero d c.1 (k.1 + r) ⟨0, by simp⟩ = 0 := by
-                  simpa [← mul_assoc, ← pow_add, show k.1 + r + (k.1 + r) = 2 * (k.1 + r) by
-                    omega, pow_mul] using congr_arg ((-1 : K) ^ (k.1 + r) * ·) h0_kr.symm
+            · have hlt_kr : k.val + r < d + 1 := by omega
+              rw [hkr, extendZero_lt c.val hlt_kr, show (⟨m + (k.val + r - m), by omega⟩ :
+                Fin (d + 1)) = ⟨k.val + r, hlt_kr⟩ by ext; dsimp; omega]
+            · by_cases hlt_m : k.val + r < m
+              · have h0_kr := hpow 0 (k.val + r) (by omega)
+                rw [hz0 (k.val + r) hlt_m, zero_add] at h0_kr
+                have hg_kr : extendZero d c.val (k.val + r) ⟨0, by simp⟩ = 0 := by
+                  simpa [← mul_assoc, ← pow_add, show k.val + r + (k.val + r) = 2 * (k.val + r) by
+                    omega, pow_mul] using congr_arg ((-1 : K) ^ (k.val + r) * ·) h0_kr.symm
                 rw [hkr, hg_kr, mul_zero]
-              · rw [hkr, extendZero_not_lt c.1 (by omega), Pi.zero_apply, mul_zero]
+              · rw [hkr, extendZero_not_lt c.val (by omega), Pi.zero_apply, mul_zero]
           · simp only [hrm, ↓reduceIte]
-            have hl := hlast k.1 (r - (m + 1)) (by omega); rw [extendZero_lt c.1 k.2] at hl
+            have hl := hlast k.val (r - (m + 1)) (by omega); rw [extendZero_lt c.val k.isLt] at hl
             rw [show (⟨r, hr⟩ : Fin (kronecker m : SkewPencilBlock K).dim) =
               ⟨m + 1 + (r - (m + 1)), by simp; omega⟩ by ext; dsimp; omega, hl]
         right_inv := fun f ↦ by
           ext s
-          have ht : m ≤ (m + s.1) + 0 ∧ (m + s.1) + 0 ≤ d := by have := s.2; omega
+          have ht : m ≤ (m + s.val) + 0 ∧ (m + s.val) + 0 ≤ d := by have := s.isLt; omega
           simp only [mkKroneckerChain]
           split_ifs <;> first
             | (exfalso; omega)
@@ -566,16 +573,16 @@ theorem finrank_pencilPolyKernelSubmodule_canonicalPencil {K : Type u} [Field K]
     dsimp [extendZero]; split_ifs <;> rfl
   let φ : pencilPolyKernelSubmodule (canonicalPencilA blocks) (canonicalPencilB blocks) d ≃ₗ[K]
       ∀ i : Fin blocks.length, blockPolySubmodule (blocks.get i) d :=
-    { toFun := fun c i ↦ ⟨fun k ↦ c.1 k i, by
-        have hc := (canonicalPencil_polyKernel_iff blocks d (extendZero d c.1)).mp c.2 i
+    { toFun := fun c i ↦ ⟨fun k ↦ c.val k i, by
+        have hc := (canonicalPencil_polyKernel_iff blocks d (extendZero d c.val)).mp c.property i
         exact ⟨by rw [← hext_i]; exact hc.2.1,
           fun n ↦ by rw [← hext_i, ← hext_i]; exact hc.2.2 n⟩⟩
-      invFun := fun f ↦ ⟨fun k i ↦ (f i).1 k, by
-        change IsPencilPolyKernel _ _ d (extendZero d fun k i ↦ (f i).1 k)
+      invFun := fun f ↦ ⟨fun k i ↦ (f i).val k, by
+        change IsPencilPolyKernel _ _ d (extendZero d fun k i ↦ (f i).val k)
         rw [canonicalPencil_polyKernel_iff]; intro i
         refine ⟨fun n hn ↦ by rw [hext_i, extendZero_not_lt _ (by omega)], ?_, fun n ↦ ?_⟩
-        · rw [hext_i]; exact (f i).2.1
-        · rw [hext_i, hext_i]; exact (f i).2.2 n⟩
+        · rw [hext_i]; exact (f i).property.1
+        · rw [hext_i, hext_i]; exact (f i).property.2 n⟩
       left_inv := fun _ ↦ (by ext; rfl), right_inv := fun _ ↦ (by ext; rfl)
       map_add' := fun _ _ ↦ (by ext; rfl), map_smul' := fun _ _ ↦ (by ext; rfl) }
   rw [φ.finrank_eq, Module.finrank_pi_fintype, jordanKroneckerInvariantsOfBlocks_kroneckerSizes]

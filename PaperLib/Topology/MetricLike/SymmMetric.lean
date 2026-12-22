@@ -65,6 +65,12 @@ equivalence, and canonical real-interval examples.
   `PaperLib.Metric.not_isMetric_closedIntervalPartialDist`,
   `PaperLib.Metric.partialSymmDist_closedIntervalPartialDist`,
   `PaperLib.Metric.not_tendsto_partialSymm_of_tendsto_partialMetricTopology_maxNonneg`.
+
+## References
+
+* Talat Nazir, Sergei Silvestrov, *Unique common fixed points of four generalized contractive
+  mappings in ordered partial metric spaces*, arXiv:2308.02523 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

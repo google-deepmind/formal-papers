@@ -189,7 +189,7 @@ theorem IsFace.disjoint_of_ne {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} {F₁ F₂
 def Face (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) : Type _ := {F : Set V // IsFace A F}
 
 @[ext]
-theorem Face.ext {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} {F₁ F₂ : Face A} (h : F₁.1 = F₂.1) : F₁ = F₂ :=
+theorem Face.ext {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} {F₁ F₂ : Face A} (h : F₁.val = F₂.val) : F₁ = F₂ :=
   Subtype.ext h
 
 /-- The face of `A` containing a point `x : V`, bundled as an element of `Face A`. -/
@@ -200,31 +200,32 @@ lemma faceAt_def (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (x : V) :
     faceAt A x = ⟨faceOfPoint A x, isFace_faceOfPoint A x⟩ := rfl
 
 @[simp, grind =]
-lemma coe_faceAt (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (x : V) : (faceAt A x).1 = faceOfPoint A x := rfl
+lemma coe_faceAt (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (x : V) : (faceAt A x).val = faceOfPoint A x := rfl
 
 lemma faceAt_eq_iff (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (x y : V) :
     faceAt A x = faceAt A y ↔ signVector A x = signVector A y := by
   rw [Face.ext_iff, coe_faceAt, coe_faceAt, faceOfPoint_eq_iff]
 
-lemma faceAt_eq_of_mem {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} {F : Face A} {x : V} (hx : x ∈ F.1) :
+lemma faceAt_eq_of_mem {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} {F : Face A} {x : V} (hx : x ∈ F.val) :
     faceAt A x = F := by
-  obtain ⟨_, σ, hσ⟩ := F.2
+  obtain ⟨_, σ, hσ⟩ := F.property
   exact Face.ext (by rw [coe_faceAt, hσ]; exact (eq_faceOfPoint_of_mem (hσ ▸ hx)).symm)
 
 /-- The unique sign vector associated with a face `F : Face A`. -/
 noncomputable def signOfFace (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (F : Face A) : ι → SignType :=
-  signVector A F.2.1.choose
+  signVector A F.property.1.choose
 
 lemma signOfFace_def (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (F : Face A) :
-    signOfFace A F = signVector A F.2.1.choose := rfl
+    signOfFace A F = signVector A F.property.1.choose := rfl
 
-lemma signOfFace_eq_signVector {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} {F : Face A} {x : V} (hx : x ∈ F.1) :
+lemma signOfFace_eq_signVector {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} {F : Face A} {x : V} (hx : x ∈ F.val) :
     signOfFace A F = signVector A x :=
-  (faceAt_eq_iff A _ _).mp ((faceAt_eq_of_mem F.2.1.choose_spec).trans (faceAt_eq_of_mem hx).symm)
+  (faceAt_eq_iff A _ _).mp ((faceAt_eq_of_mem F.property.1.choose_spec).trans
+      (faceAt_eq_of_mem hx).symm)
 
 lemma faceOfSign_signOfFace (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (F : Face A) :
-    faceOfSign A (signOfFace A F) = F.1 := by
-  rw [signOfFace_def, ← faceOfPoint_def, ← coe_faceAt, faceAt_eq_of_mem F.2.1.choose_spec]
+    faceOfSign A (signOfFace A F) = F.val := by
+  rw [signOfFace_def, ← faceOfPoint_def, ← coe_faceAt, faceAt_eq_of_mem F.property.1.choose_spec]
 
 @[simp, grind =]
 lemma signOfFace_faceAt (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (x : V) :
@@ -252,11 +253,11 @@ lemma faceDim_le_finrank [FiniteDimensional ℝ V] (F : Set V) :
   Submodule.finrank_le (vectorSpan ℝ F)
 
 /-- The type of `k`-dimensional faces of an affine hyperplane arrangement `A`. -/
-def FaceOfDim (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (k : ℕ) : Type _ := {F : Face A // faceDim F.1 = k}
+def FaceOfDim (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (k : ℕ) : Type _ := {F : Face A // faceDim F.val = k}
 
 @[ext]
 theorem FaceOfDim.ext {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} {k : ℕ} {F₁ F₂ : FaceOfDim A k}
-    (h : F₁.1 = F₂.1) : F₁ = F₂ :=
+    (h : F₁.val = F₂.val) : F₁ = F₂ :=
   Subtype.ext h
 
 /-- A finite hyperplane arrangement has finitely many `k`-dimensional faces. -/
@@ -337,9 +338,9 @@ theorem exists_pos_add_smul_mem_faceOfSign [Finite ι] (A : ι → (V →ₗ[ℝ
 
 /-- Relative openness stated for a bundled face `F : Face A` of a finite arrangement `A`. -/
 theorem exists_pos_add_smul_mem_face [Finite ι] {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} (F : Face A)
-    {x : V} (hx : x ∈ F.1) {v : V} (hv : v ∈ vectorSpan ℝ F.1) :
-    ∃ ε > 0, ∀ t : ℝ, |t| < ε → x + t • v ∈ F.1 := by
-  have hF : F.1 = faceOfSign A (signOfFace A F) := (faceOfSign_signOfFace A F).symm
+    {x : V} (hx : x ∈ F.val) {v : V} (hv : v ∈ vectorSpan ℝ F.val) :
+    ∃ ε > 0, ∀ t : ℝ, |t| < ε → x + t • v ∈ F.val := by
+  have hF : F.val = faceOfSign A (signOfFace A F) := (faceOfSign_signOfFace A F).symm
   rw [hF] at hx hv ⊢
   exact exists_pos_add_smul_mem_faceOfSign A (signOfFace A F) hx hv
 
@@ -347,26 +348,26 @@ theorem exists_pos_add_smul_mem_face [Finite ι] {A : ι → (V →ₗ[ℝ] ℝ)
 injective on a face `F` of a finite arrangement `A`, then `faceDim F.1 ≤ Module.finrank ℝ W`. -/
 theorem faceDim_le_finrank_of_injOn_linearMap [Finite ι]
     {W : Type*} [AddCommGroup W] [Module ℝ W] [FiniteDimensional ℝ W]
-    {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} (F : Face A) {π : V →ₗ[ℝ] W} (hπ : Set.InjOn π F.1) :
-    faceDim F.1 ≤ Module.finrank ℝ W := by
-  obtain ⟨x, hx⟩ := F.2.1
-  refine LinearMap.finrank_le_finrank_of_injective (f := π.comp (vectorSpan ℝ F.1).subtype) ?_
+    {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} (F : Face A) {π : V →ₗ[ℝ] W} (hπ : Set.InjOn π F.val) :
+    faceDim F.val ≤ Module.finrank ℝ W := by
+  obtain ⟨x, hx⟩ := F.property.1
+  refine LinearMap.finrank_le_finrank_of_injective (f := π.comp (vectorSpan ℝ F.val).subtype) ?_
   rw [injective_iff_map_eq_zero]
   intro v hv
-  obtain ⟨ε, hε, hmem⟩ := exists_pos_add_smul_mem_face F hx v.2
-  have hpt : x + (ε / 2) • v.1 ∈ F.1 :=
+  obtain ⟨ε, hε, hmem⟩ := exists_pos_add_smul_mem_face F hx v.property
+  have hpt : x + (ε / 2) • v.val ∈ F.val :=
     hmem (ε / 2) (by rw [abs_of_pos (half_pos hε)]; linarith)
-  have heq : x + (ε / 2) • v.1 = x :=
-    hπ hpt hx (by have hv0 : π v.1 = 0 := hv; simp [map_add, map_smul, hv0])
-  have hsmul : (ε / 2) • v.1 = 0 := by simpa using congrArg (· - x) heq
+  have heq : x + (ε / 2) • v.val = x :=
+    hπ hpt hx (by have hv0 : π v.val = 0 := hv; simp [map_add, map_smul, hv0])
+  have hsmul : (ε / 2) • v.val = 0 := by simpa using congrArg (· - x) heq
   exact Subtype.ext ((smul_eq_zero.mp hsmul).resolve_left (ne_of_gt (half_pos hε)))
 
 /-- Coordinate upper dimension bound: if `π : V →ₗ[ℝ] (Fin k → ℝ)` is injective on a face `F` of
 a finite arrangement `A`, then `faceDim F.1 ≤ k`. -/
 theorem faceDim_le_of_injOn_linearMap [Finite ι]
     {A : ι → (V →ₗ[ℝ] ℝ) × ℝ} (F : Face A) {k : ℕ}
-    {π : V →ₗ[ℝ] (Fin k → ℝ)} (hπ : Set.InjOn π F.1) :
-    faceDim F.1 ≤ k := by
+    {π : V →ₗ[ℝ] (Fin k → ℝ)} (hπ : Set.InjOn π F.val) :
+    faceDim F.val ≤ k := by
   simpa [Module.finrank_fin_fun] using faceDim_le_finrank_of_injOn_linearMap F hπ
 
 /-- Lower dimension bound from independent step directions: if `L : (Fin k → ℝ) →ₗ[ℝ] V` is
@@ -435,14 +436,14 @@ variable {ι ι' : Type*} {V : Type*} [AddCommGroup V] [Module ℝ V]
 
 /-- The unique face of the sub-arrangement `A ∘ f` containing a face `F : Face A`. -/
 noncomputable def coarsenFace (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (f : ι' → ι) (F : Face A) :
-    Face (A ∘ f) := faceAt (A ∘ f) F.2.1.choose
+    Face (A ∘ f) := faceAt (A ∘ f) F.property.1.choose
 
 lemma coarsenFace_def (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (f : ι' → ι) (F : Face A) :
-    coarsenFace A f F = faceAt (A ∘ f) F.2.1.choose := rfl
+    coarsenFace A f F = faceAt (A ∘ f) F.property.1.choose := rfl
 
 /-- Every face `F` of `A` is contained in its coarsening `coarsenFace A f F`. -/
 theorem subset_coarsenFace (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (f : ι' → ι) (F : Face A) :
-    F.1 ⊆ (coarsenFace A f F).1 := fun y hy ↦ by
+    F.val ⊆ (coarsenFace A f F).val := fun y hy ↦ by
   rw [coarsenFace_def, coe_faceAt, mem_faceOfPoint_iff, signVector_comp, signVector_comp,
     ← signOfFace_eq_signVector hy, signOfFace_def]
 
@@ -453,22 +454,22 @@ lemma coarsenFace_faceAt (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (f : ι' → ι
 
 /-- Coarsening sends `F` to `G` if and only if `F.1 ⊆ G.1`. -/
 theorem coarsenFace_eq_iff_subset (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (f : ι' → ι)
-    (F : Face A) (G : Face (A ∘ f)) : coarsenFace A f F = G ↔ F.1 ⊆ G.1 := by
+    (F : Face A) (G : Face (A ∘ f)) : coarsenFace A f F = G ↔ F.val ⊆ G.val := by
   refine ⟨fun h ↦ h ▸ subset_coarsenFace A f F, fun hsub ↦ ?_⟩
-  obtain ⟨x, hx⟩ := F.2.1
+  obtain ⟨x, hx⟩ := F.property.1
   exact (faceAt_eq_of_mem (subset_coarsenFace A f F hx)).symm.trans (faceAt_eq_of_mem (hsub hx))
 
 /-- Every face `F` of `A` is either contained in or disjoint from a face `G` of `A ∘ f`. -/
 theorem subset_or_disjoint_of_comp (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (f : ι' → ι)
-    (F : Face A) (G : Face (A ∘ f)) : F.1 ⊆ G.1 ∨ Disjoint F.1 G.1 := by
+    (F : Face A) (G : Face (A ∘ f)) : F.val ⊆ G.val ∨ Disjoint F.val G.val := by
   by_cases h : coarsenFace A f F = G
   · exact Or.inl ((coarsenFace_eq_iff_subset A f F G).mp h)
-  · exact Or.inr (((coarsenFace A f F).2.disjoint_of_ne G.2
+  · exact Or.inr (((coarsenFace A f F).property.disjoint_of_ne G.property
       (fun heq ↦ h (Face.ext heq))).mono_left (subset_coarsenFace A f F))
 
 /-- Every face `G` of `A ∘ f` is the union of all faces of `A` contained in `G`. -/
 theorem face_eq_biUnion_subfaces (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (f : ι' → ι) (G : Face (A ∘ f)) :
-    G.1 = ⋃ (F : Face A) (_ : F.1 ⊆ G.1), F.1 := by
+    G.val = ⋃ (F : Face A) (_ : F.val ⊆ G.val), F.val := by
   refine Set.Subset.antisymm (fun x hx ↦ ?_) (Set.iUnion₂_subset fun _ h ↦ h)
   refine Set.mem_iUnion₂.mpr ⟨faceAt A x, ?_, self_mem_faceOfPoint A x⟩
   rw [← coarsenFace_eq_iff_subset, coarsenFace_faceAt]
@@ -476,8 +477,8 @@ theorem face_eq_biUnion_subfaces (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (f : ι
 
 /-- Distinct faces of `A` are pairwise disjoint. -/
 theorem pairwiseDisjoint_subfaces (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) :
-    Set.PairwiseDisjoint (Set.univ : Set (Face A)) (fun F ↦ F.1) :=
-  fun F₁ _ F₂ _ hne ↦ F₁.2.disjoint_of_ne F₂.2 (fun h ↦ hne (Face.ext h))
+    Set.PairwiseDisjoint (Set.univ : Set (Face A)) (fun F ↦ F.val) :=
+  fun F₁ _ F₂ _ hne ↦ F₁.property.disjoint_of_ne F₂.property (fun h ↦ hne (Face.ext h))
 
 private lemma exists_forall_ne_zero_of_finite_linearMap {S : Type*} [AddCommGroup S] [Module ℝ S]
     {α : Type*} (s : Finset α) (φ : α → (S →ₗ[ℝ] ℝ)) (hφ : ∀ a ∈ s, φ a ≠ 0) :
@@ -505,29 +506,29 @@ private lemma exists_forall_ne_zero_of_finite_linearMap {S : Type*} [AddCommGrou
 every face `G` of `A ∘ f` contains a subface `F` of `A` of the exact same affine dimension. -/
 theorem exists_subface_faceDim_eq [Finite ι]
     (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (f : ι' → ι) (G : Face (A ∘ f)) :
-    ∃ F : Face A, F.1 ⊆ G.1 ∧ faceDim F.1 = faceDim G.1 := by
+    ∃ F : Face A, F.val ⊆ G.val ∧ faceDim F.val = faceDim G.val := by
   classical
   by_contra hno; push Not at hno
-  obtain ⟨x₀, hx₀⟩ := G.2.1
-  let S := vectorSpan ℝ G.1
-  have hsub : ∀ {y}, y ∈ G.1 → y - x₀ ∈ S := fun hy ↦ by
+  obtain ⟨x₀, hx₀⟩ := G.property.1
+  let S := vectorSpan ℝ G.val
+  have hsub : ∀ {y}, y ∈ G.val → y - x₀ ∈ S := fun hy ↦ by
     simpa [vsub_eq_sub] using vsub_mem_vectorSpan ℝ hy hx₀
-  let subfaces : Finset (Face A) := Finset.univ.filter (fun F : Face A ↦ F.1 ⊆ G.1)
+  let subfaces : Finset (Face A) := Finset.univ.filter (fun F : Face A ↦ F.val ⊆ G.val)
   have hex_fun : ∀ F (hF : F ∈ subfaces),
       ∃ (φ : S →ₗ[ℝ] ℝ) (c : ℝ), φ ≠ 0 ∧
-        ∀ (y : V) (hy : y ∈ F.1), φ ⟨y - x₀, hsub ((Finset.mem_filter.mp hF).2 hy)⟩ = c := by
+        ∀ (y : V) (hy : y ∈ F.val), φ ⟨y - x₀, hsub ((Finset.mem_filter.mp hF).2 hy)⟩ = c := by
     intro F hF
-    have hFG : F.1 ⊆ G.1 := (Finset.mem_filter.mp hF).2
-    have hlt : (vectorSpan ℝ F.1).comap S.subtype < (⊤ : Submodule ℝ S) := by
+    have hFG : F.val ⊆ G.val := (Finset.mem_filter.mp hF).2
+    have hlt : (vectorSpan ℝ F.val).comap S.subtype < (⊤ : Submodule ℝ S) := by
       rw [lt_top_iff_ne_top]; intro htop
-      have heq : vectorSpan ℝ F.1 = S := le_antisymm (vectorSpan_mono ℝ hFG) fun v hv ↦ by
+      have heq : vectorSpan ℝ F.val = S := le_antisymm (vectorSpan_mono ℝ hFG) fun v hv ↦ by
         have hv' : (⟨v, hv⟩ : S) ∈ (⊤ : Submodule ℝ S) := trivial
         rw [← htop, Submodule.mem_comap] at hv'; exact hv'
       exact hno F hFG (by rw [faceDim_def, faceDim_def, heq])
     obtain ⟨φ, hφ_ne, hker⟩ := Submodule.exists_le_ker_of_lt_top _ hlt
-    obtain ⟨y₀, hy₀⟩ := F.2.1
+    obtain ⟨y₀, hy₀⟩ := F.property.1
     refine ⟨φ, φ ⟨y₀ - x₀, hsub (hFG hy₀)⟩, hφ_ne, fun y hy ↦ ?_⟩
-    have hdiff : y - y₀ ∈ vectorSpan ℝ F.1 := by
+    have hdiff : y - y₀ ∈ vectorSpan ℝ F.val := by
       simpa [vsub_eq_sub] using vsub_mem_vectorSpan ℝ hy hy₀
     have hsum : (⟨y - x₀, hsub (hFG hy)⟩ : S) =
         ⟨y - y₀, vectorSpan_mono ℝ hFG hdiff⟩ + ⟨y₀ - x₀, hsub (hFG hy₀)⟩ := by
@@ -539,27 +540,27 @@ theorem exists_subface_faceDim_eq [Finite ι]
   have hφ_ne : ∀ F ∈ subfaces, φ F ≠ 0 := fun F hF ↦ by
     simp only [φ, hF, ↓reduceDIte]; exact (hex_fun F hF).choose_spec.choose_spec.1
   obtain ⟨v, hv⟩ := exists_forall_ne_zero_of_finite_linearMap subfaces φ hφ_ne
-  let B : Set.range f → (V →ₗ[ℝ] ℝ) × ℝ := fun i ↦ A i.1
-  have hG_eq : G.1 = faceOfPoint B x₀ := by
-    rw [show G.1 = faceOfPoint (A ∘ f) x₀ by rw [← coe_faceAt, faceAt_eq_of_mem hx₀]]
+  let B : Set.range f → (V →ₗ[ℝ] ℝ) × ℝ := fun i ↦ A i.val
+  have hG_eq : G.val = faceOfPoint B x₀ := by
+    rw [show G.val = faceOfPoint (A ∘ f) x₀ by rw [← coe_faceAt, faceAt_eq_of_mem hx₀]]
     ext y
     simp only [mem_faceOfPoint_iff, funext_iff, signVector_apply, Function.comp_apply, B,
       Subtype.forall, Set.mem_range]
     exact ⟨fun h _ ⟨i', hi'⟩ ↦ hi' ▸ h i', fun h i' ↦ h (f i') ⟨i', rfl⟩⟩
-  have hv_mem : v.1 ∈ vectorSpan ℝ (faceOfSign B (signVector B x₀)) := by
-    rw [← faceOfPoint_def, ← hG_eq]; exact v.2
+  have hv_mem : v.val ∈ vectorSpan ℝ (faceOfSign B (signVector B x₀)) := by
+    rw [← faceOfPoint_def, ← hG_eq]; exact v.property
   obtain ⟨ε, hε, hrel⟩ := exists_pos_add_smul_mem_faceOfSign B (signVector B x₀)
     (self_mem_faceOfPoint B x₀) hv_mem
   let roots : Finset ℝ := subfaces.image (fun F ↦ c F / φ F v)
   have hIoo_sub : Set.Ioo (-ε) ε ⊆ (roots : Set ℝ) := fun t ht ↦ by
-    have hxt : x₀ + t • v.1 ∈ G.1 := by rw [hG_eq]; exact hrel t (abs_lt.mpr ht)
+    have hxt : x₀ + t • v.val ∈ G.val := by rw [hG_eq]; exact hrel t (abs_lt.mpr ht)
     rw [face_eq_biUnion_subfaces A f G, Set.mem_iUnion₂] at hxt
     obtain ⟨F, hFG, hmemF⟩ := hxt
     have hF_in : F ∈ subfaces := Finset.mem_filter.mpr ⟨Finset.mem_univ F, hFG⟩
     have heq : φ F (t • v) = c F := by
-      have hvec : (⟨(x₀ + t • v.1) - x₀, hsub (hFG hmemF)⟩ : S) = t • v := by ext; simp
+      have hvec : (⟨(x₀ + t • v.val) - x₀, hsub (hFG hmemF)⟩ : S) = t • v := by ext; simp
       rw [← hvec]; simp only [φ, c, hF_in, ↓reduceDIte]
-      exact (hex_fun F hF_in).choose_spec.choose_spec.2 (x₀ + t • v.1) hmemF
+      exact (hex_fun F hF_in).choose_spec.choose_spec.2 (x₀ + t • v.val) hmemF
     rw [map_smul, smul_eq_mul] at heq; rw [Finset.mem_coe]
     exact Finset.mem_image.mpr ⟨F, hF_in, ((eq_div_iff (hv F hF_in)).mpr heq).symm⟩
   exact (Set.Ioo_infinite (by linarith)) (roots.finite_toSet.subset hIoo_sub)
@@ -568,8 +569,8 @@ theorem exists_subface_faceDim_eq [Finite ι]
 all subfaces of `A` contained in `G`, then `faceDim G.1 = faceDim F₀.1`. -/
 theorem faceDim_eq_of_subface_max [Finite ι] [FiniteDimensional ℝ V]
     (A : ι → (V →ₗ[ℝ] ℝ) × ℝ) (f : ι' → ι) (G : Face (A ∘ f)) (F₀ : Face A)
-    (hF₀ : F₀.1 ⊆ G.1) (hmax : ∀ F : Face A, F.1 ⊆ G.1 → faceDim F.1 ≤ faceDim F₀.1) :
-    faceDim G.1 = faceDim F₀.1 := by
+    (hF₀ : F₀.val ⊆ G.val) (hmax : ∀ F : Face A, F.val ⊆ G.val → faceDim F.val ≤ faceDim F₀.val) :
+    faceDim G.val = faceDim F₀.val := by
   obtain ⟨F, hFG, hdim⟩ := exists_subface_faceDim_eq A f G
   exact le_antisymm (hdim ▸ hmax F hFG) (faceDim_mono hF₀)
 
@@ -583,16 +584,17 @@ section Braid
 `x_i - x_j = 0` indexed by pairs `(i, j)` with `i < j`. -/
 def braidArrangement (n : ℕ) :
     {p : Fin n × Fin n // p.1 < p.2} → ((Fin n → ℝ) →ₗ[ℝ] ℝ) × ℝ :=
-  fun p ↦ (LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) p.1.1 -
-    LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) p.1.2, 0)
+  fun p ↦ (LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) p.val.1 -
+    LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) p.val.2, 0)
 
 lemma braidArrangement_def (n : ℕ) :
-    braidArrangement n = fun p ↦ (LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) p.1.1 -
-      LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) p.1.2, 0) := rfl
+    braidArrangement n = fun p ↦ (LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) p.val.1 -
+      LinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) p.val.2, 0) := rfl
 
 @[simp, grind =]
 lemma eval_braidArrangement (n : ℕ) (p : {p : Fin n × Fin n // p.1 < p.2}) (x : Fin n → ℝ) :
-    eval (braidArrangement n p) x = x p.1.1 - x p.1.2 := by simp [braidArrangement_def, eval_def]
+    eval (braidArrangement n p) x = x p.val.1 - x p.val.2 := by
+        simp [braidArrangement_def, eval_def]
 
 /-- Two points in `Fin n → ℝ` have the same braid-arrangement sign vector if and only if they
 induce the same strict coordinate order on `Fin n`. -/
@@ -736,11 +738,13 @@ private lemma coordRank_surjective {n : ℕ} (x : Fin n → ℝ) :
     Function.Surjective (coordRank x) := by
   let S := Finset.univ.image x
   let rk : S → Fin #S := fun a ↦
-    ⟨#{v ∈ S | v < a.1}, Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+    ⟨#{v ∈ S | v < a.val}, Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
       ⟨Finset.filter_subset _ _, fun h ↦
-        lt_irrefl a.1 (Finset.mem_filter.mp (by rw [h]; exact a.2 : a.1 ∈ {v ∈ S | v < a.1})).2⟩)⟩
+        lt_irrefl a.val (Finset.mem_filter.mp
+            (by rw [h]; exact a.property : a.val ∈ {v ∈ S | v < a.val})).2⟩)⟩
   have hrk_inj : Function.Injective rk := fun a b hab ↦ by
-    obtain ⟨i, -, hi⟩ := Finset.mem_image.mp a.2; obtain ⟨j, -, hj⟩ := Finset.mem_image.mp b.2
+    obtain ⟨i, -, hi⟩ := Finset.mem_image.mp a.property; obtain ⟨j, -, hj⟩ :=
+        Finset.mem_image.mp b.property
     have hcr : coordRank x i = coordRank x j :=
       Fin.ext (by simpa [coordRank, rk, S, hi, hj] using congrArg Fin.val hab)
     have h1 : ¬ x i < x j := fun h ↦ lt_irrefl _ (hcr ▸ (coordRank_lt_iff x i j).mpr h)
@@ -765,54 +769,57 @@ and surjective functions `Fin n → Fin k`. -/
 noncomputable def braidFaceOfDimEquivSurjection (n k : ℕ) :
     FaceOfDim (braidArrangement n) k ≃ {f : Fin n → Fin k // Function.Surjective f} where
   toFun F :=
-    let x := F.1.2.1.choose
+    let x := F.val.property.1.choose
     have hcard : #(Finset.univ.image x) = k := by
-      rw [card_image_eq_faceDim_braid x, ← coe_faceAt, faceAt_eq_of_mem F.1.2.1.choose_spec, F.2]
+      rw [card_image_eq_faceDim_braid x, ← coe_faceAt, faceAt_eq_of_mem
+          F.val.property.1.choose_spec, F.property]
     ⟨fun i ↦ Fin.cast hcard (coordRank x i),
       (finCongr hcard).surjective.comp (coordRank_surjective x)⟩
   invFun f :=
-    ⟨faceAt (braidArrangement n) (fun i ↦ (f.1 i : ℝ)),
-      faceDim_faceOfPoint_braidArrangement_surj f.2⟩
+    ⟨faceAt (braidArrangement n) (fun i ↦ (f.val i : ℝ)),
+      faceDim_faceOfPoint_braidArrangement_surj f.property⟩
   left_inv F := by
     apply FaceOfDim.ext; dsimp only
-    refine Eq.trans ?_ (faceAt_eq_of_mem F.1.2.1.choose_spec)
+    refine Eq.trans ?_ (faceAt_eq_of_mem F.val.property.1.choose_spec)
     rw [faceAt_eq_iff, signVector_braidArrangement_eq_iff]
     intro i j
     simp only [Fin.val_cast, Nat.cast_lt, Fin.val_fin_lt]
-    exact coordRank_lt_iff F.1.2.1.choose i j
+    exact coordRank_lt_iff F.val.property.1.choose i j
   right_inv f := by
     apply Subtype.ext; funext i; apply Fin.ext; dsimp only [Fin.val_cast]
-    let x : Fin n → ℝ := (faceAt (braidArrangement n) (fun j ↦ (f.1 j : ℝ))).2.1.choose
-    have hx : x ∈ faceOfPoint (braidArrangement n) (fun j ↦ (f.1 j : ℝ)) :=
-      (faceAt (braidArrangement n) (fun j ↦ (f.1 j : ℝ))).2.1.choose_spec
-    rw [faceOfPoint_braidArrangement_surj_eq f.2] at hx
+    let x : Fin n → ℝ := (faceAt (braidArrangement n) (fun j ↦ (f.val j : ℝ))).property.1.choose
+    have hx : x ∈ faceOfPoint (braidArrangement n) (fun j ↦ (f.val j : ℝ)) :=
+      (faceAt (braidArrangement n) (fun j ↦ (f.val j : ℝ))).property.1.choose_spec
+    rw [faceOfPoint_braidArrangement_surj_eq f.property] at hx
     obtain ⟨w, hw, hx_eq⟩ := hx
     have himg : Finset.univ.image x = Finset.univ.image w := by
       ext v; simp only [Finset.mem_image, Finset.mem_univ, true_and, hx_eq, Function.comp_apply]
-      exact ⟨fun ⟨a, ha⟩ ↦ ⟨f.1 a, ha⟩, fun ⟨j, hj⟩ ↦ let ⟨a, ha⟩ := f.2 j; ⟨a, ha ▸ hj⟩⟩
-    change #{v ∈ Finset.univ.image x | v < x i} = (f.1 i : ℕ)
+      exact ⟨fun ⟨a, ha⟩ ↦ ⟨f.val a, ha⟩, fun ⟨j, hj⟩ ↦ let ⟨a, ha⟩ := f.property j; ⟨a, ha ▸ hj⟩⟩
+    change #{v ∈ Finset.univ.image x | v < x i} = (f.val i : ℕ)
     rw [himg, hx_eq, Function.comp_apply, Finset.filter_image,
       Finset.card_image_of_injective _ hw.injective]
     simp_rw [hw.lt_iff_lt]
-    rw [← Finset.card_range (f.1 i : ℕ)]
+    rw [← Finset.card_range (f.val i : ℕ)]
     refine Finset.card_bij (fun j _ ↦ (j : ℕ))
       (fun _ hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
-      (fun _ _ _ _ h ↦ Fin.ext h) (fun m hm ↦ ⟨⟨m, lt_trans (Finset.mem_range.mp hm) (f.1 i).2⟩,
+      (fun _ _ _ _ h ↦ Fin.ext h) (fun m hm ↦ ⟨⟨m, lt_trans (Finset.mem_range.mp hm)
+          (f.val i).isLt⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hm⟩, rfl⟩)
 
 @[simp]
 lemma braidFaceOfDimEquivSurjection_symm_apply (n k : ℕ)
     (f : {f : Fin n → Fin k // Function.Surjective f}) :
-    ((braidFaceOfDimEquivSurjection n k).symm f).1 =
-      faceAt (braidArrangement n) (fun i ↦ (f.1 i : ℝ)) := by rfl
+    ((braidFaceOfDimEquivSurjection n k).symm f).val =
+      faceAt (braidArrangement n) (fun i ↦ (f.val i : ℝ)) := by rfl
 
 /-- The surjection associated with a `k`-dimensional braid face `F` preserves the strict
 coordinate order of every point `x ∈ F.1.1`. -/
 theorem braidFaceOfDimEquivSurjection_lt_iff {n k : ℕ} (F : FaceOfDim (braidArrangement n) k)
-    {x : Fin n → ℝ} (hx : x ∈ F.1.1) (i j : Fin n) :
-    (braidFaceOfDimEquivSurjection n k F).1 i < (braidFaceOfDimEquivSurjection n k F).1 j ↔
+    {x : Fin n → ℝ} (hx : x ∈ F.val.val) (i j : Fin n) :
+    (braidFaceOfDimEquivSurjection n k F).val i < (braidFaceOfDimEquivSurjection n k F).val j ↔
       x i < x j := by
-  have hEq : faceAt (braidArrangement n) (fun m ↦ ((braidFaceOfDimEquivSurjection n k F).1 m : ℝ)) =
+  have hEq : faceAt (braidArrangement n) (fun m ↦
+      ((braidFaceOfDimEquivSurjection n k F).val m : ℝ)) =
       faceAt (braidArrangement n) x := by
     have h1 := congrArg Subtype.val ((braidFaceOfDimEquivSurjection n k).symm_apply_apply F)
     rw [braidFaceOfDimEquivSurjection_symm_apply] at h1

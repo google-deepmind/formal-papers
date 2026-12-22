@@ -61,6 +61,12 @@ arbitrary normed field `𝕜` (in the sense of Dinda, Ghosh, and Samanta, *New M
   `IntuitionisticFuzzyPseudoNorm.mem_eq_sSup_alphaPseudoNorm`,
   `IntuitionisticFuzzyPseudoNorm.nonMem_eq_sInf_coAlphaPseudoNorm`.
 - `IntuitionisticFuzzyPseudoNorm.ofPseudoNormPair`, `IntuitionisticFuzzyPseudoNorm.ofPseudoNorm`.
+
+## References
+
+* Bivas Dinda, Santanu Kumar Ghosh, T. K. Samanta, *Relations on continuities and boundedness in
+  intuitionistic fuzzy pseudo normed linear spaces*, arXiv:2102.06519 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

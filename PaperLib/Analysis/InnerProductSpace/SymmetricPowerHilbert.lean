@@ -56,6 +56,12 @@ its exact bridge `ContinuousLinearMap.schattenNorm_eq_tauCeti_schatten` to
   `ContinuousLinearMap.schattenNorm_add_le`: Schatten `p`-quasinorm on finite-dimensional
   `RCLike` Hilbert spaces, trace-power convexity, comparison with
   `TauCeti.UnitarilyInvariantSeminorm.schatten`, and the triangle inequality for `1 ≤ p`.
+
+## References
+
+* H. A. Issa, B. Mourad, H. Abbas, *New applications to combinatorics and invariant matrix norms
+  of an integral representation of natural powers of the numerical values*, arXiv:2106.03810
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,7 +194,7 @@ private lemma toFinsuppAuxFintype_reindex {R ι : Type u} [CommSemiring R] [Fint
         (PiTensorProduct.reindex R (fun _ : ι ↦ M) e).toLinearMap =
       toFinsuppAuxFintype (ι := ι) b := by
   refine (Basis.piTensorProduct fun _ : ι ↦ b).ext fun f ↦ ?_
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, Basis.piTensorProduct_apply,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Basis.piTensorProduct_apply,
     PiTensorProduct.reindex_tprod, toFinsuppAuxFintype_tprod_basis b fun i ↦ f (e.symm i),
     toFinsuppAuxFintype_tprod_basis b f]
   exact congrArg (Finsupp.single · (1 : R)) (Sym.ofFintype_comp_perm e.symm f)
@@ -206,7 +212,7 @@ private lemma toFinsuppMultilinearFintype_domDomCongr {R ι : Type u} [CommSemir
   refine MultilinearMap.ext fun m ↦ ?_
   have h := congrFun (congrArg DFunLike.coe (toFinsuppAuxFintype_reindex (ι := ι) b e.symm))
     (⨂ₜ[R] i, m i)
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, PiTensorProduct.reindex_tprod] at h
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, PiTensorProduct.reindex_tprod] at h
   simpa [toFinsuppMultilinearFintype] using h
 
 private def toFinsuppFintype {R ι : Type u} [CommSemiring R] [Fintype ι]
@@ -272,7 +278,7 @@ private lemma basisOf_repr_tprod_smul_basis {R : Type u} [CommSemiring R] {M : T
     rw [basisOf_apply, tprodOfSymFintype_ofFintype]
   rw [(tprod R).map_smul_univ c fun i ↦ b (p i), hbasis, map_smul, Module.Basis.repr_self,
     Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply]
-  simp only [RingHom.id_apply]
+  simp only [RingHom.id_apply, eq_comm (a := s)]
 
 /-- Coordinate formula for a pure symmetric tensor `⨂ₛ[R] i, v i` in
 `SymmetricPower.basisOf b ι`. -/
@@ -290,7 +296,7 @@ theorem basisOf_repr_tprod_apply {R : Type u} [CommSemiring R] {M : Type v}
     simpa only [Finsupp.linearCombination_apply, Finsupp.sum] using
       (b.linearCombination_repr (v i)).symm
   rw [hv, (tprod R).map_sum_finset (fun (i : ι) (j : κ) ↦ b.repr (v i) j • b j)
-      fun i ↦ (b.repr (v i)).support, map_sum, Finsupp.finsetSum_apply]
+      fun i ↦ (b.repr (v i)).support, map_sum, sum_apply]
   simp_rw [basisOf_repr_tprod_smul_basis]
   rw [finsum_mem_def]
   simp only [Set.indicator_apply, Set.mem_ofPred_eq]
@@ -369,7 +375,7 @@ private lemma symInner_add_left (𝕜 ι : Type u) [RCLike 𝕜] [Fintype ι] (E
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
     (x y z : Sym[𝕜] ι E) :
     symInner 𝕜 ι E (x + y) z = symInner 𝕜 ι E x z + symInner 𝕜 ι E y z := by
-  simp only [symInner, map_add, Finsupp.coe_add, Pi.add_apply, ← Finset.sum_add_distrib]
+  simp only [symInner, map_add, FunLike.coe_add, Pi.add_apply, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   ring
 
@@ -377,7 +383,7 @@ private lemma symInner_smul_left (𝕜 ι : Type u) [RCLike 𝕜] [Fintype ι] (
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
     (x y : Sym[𝕜] ι E) (r : 𝕜) :
     symInner 𝕜 ι E (r • x) y = starRingEnd 𝕜 r * symInner 𝕜 ι E x y := by
-  simp only [symInner, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, map_mul,
+  simp only [symInner, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, map_mul,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   ring
@@ -646,14 +652,14 @@ private lemma orthonormal_unitsSMul_aux {𝕜 ι : Type u} [RCLike 𝕜] [Fintyp
     · subst hst
       rw [ite_eq_left_iff.mpr (fun h ↦ absurd rfl h), Finset.sum_eq_single (s.map eqv)]
       · simp [symWeight, Sym.multiplicityFactorial_map_of_injective eqv.injective]
-      · intro r _ hrs; simp [Ne.symm hrs]
+      · intro r _ hrs; simp [hrs]
       · intro hr; exact absurd (Finset.mem_univ _) hr
     · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hst)]
       refine Finset.sum_eq_zero fun r _ ↦ ?_
-      by_cases hsr : s.map eqv = r
+      by_cases hsr : r = s.map eqv
       · subst hsr
-        have hne : t.map eqv ≠ s.map eqv :=
-          fun h ↦ hst (Sym.map_injective eqv.injective _ h).symm
+        have hne : s.map eqv ≠ t.map eqv :=
+          fun h ↦ hst (Sym.map_injective eqv.injective _ h)
         simp [hne]
       · simp [hsr]
   rw [hinner_B]

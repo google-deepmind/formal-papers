@@ -45,6 +45,12 @@ derivatives of `PaperLib.Analysis.SpecialFunctions.FractionalDerivative`:
   polynomial, constant, and midpoint quadratic evaluations.
 - `MeasureTheory.fourierIntegral_riesz_twoSided`, `MeasureTheory.fourierIntegral_rieszDeriv`:
   Fourier multiplier symbol $-|\xi|^\alpha$ on $\mathbb{R}$ and interval-restricted identity.
+
+## References
+
+* Pui Ho Lam, Hing Cheung So, Cheung Fat Chan, *Arbitrary order of convergence for Riesz
+  fractional derivative via central difference method*, arXiv:2108.03772 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

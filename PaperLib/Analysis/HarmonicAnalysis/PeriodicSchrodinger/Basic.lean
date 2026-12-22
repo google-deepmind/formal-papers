@@ -49,6 +49,11 @@ Foundational theory for 1D periodic linear Schrödinger evolutions and maximal e
   `AddCircle.schrodingerMaximalConjectureAt_iff_symm`,
   `AddCircle.schrodingerMaximalConjectureAt_single_mode`,
   `AddCircle.not_schrodingerMaximalConjectureAt_of_gt_four`.
+
+## References
+
+* Alex Barron, *An $L^4$ maximal estimate for quadratic Weyl sums*, arXiv:2011.09885 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -341,9 +346,9 @@ theorem toContinuousMap_periodicSchrodingerOp_sum {s : ℝ} (hs : 1 / 2 < s) (a 
     TauCeti.CircleSobolev.toContinuousMap (1 : ℝ) hs
         (periodicSchrodingerOp s t (∑ n ∈ S, TauCeti.CircleSobolev.single n (a n))) x =
       periodicSchrodingerCircle a S x t := by
-  rw [map_sum, map_sum, ContinuousMap.coe_sum, Finset.sum_apply]
+  rw [map_sum, map_sum, FunLike.coe_sum, Finset.sum_apply]
   simp only [periodicSchrodingerOp_single, TauCeti.CircleSobolev.toContinuousMap_single,
-    smul_eq_mul, ContinuousMap.mul_apply, ContinuousMap.const_apply, periodicSchrodingerCircle_def]
+    smul_eq_mul, mul_apply, ContinuousMap.const_apply, periodicSchrodingerCircle_def]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-! ### Part 3: Periodic Linear Schrödinger Maximal Functions -/

@@ -29,6 +29,11 @@ sequential product over defined partial multiples in a sequential effect algebra
   `QuantumLogic.EffectAlgebra.nsmulOpt_two_half_icc_rat`,
   `QuantumLogic.SequentialEffectAlgebra.sprod_nsmul_icc_rat`: Boolean and rational unit-interval
   witnesses.
+
+## References
+
+* Shen Jun, Wu Junde, *Remarks on the sequential effect algebras*, arXiv:0903.5116 (2009)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

@@ -37,6 +37,11 @@ rising $q$-Pochhammer products and shifted $q$-integer products.
   $c_X(n, k) \in \mathbb{Z}[X]$.
 - `PaperLib.QAnalogue.qUnsignedStirlingFirst_three_two`: concrete evaluation
   $c_q(3, 2) = q + 2 q^2$.
+
+## References
+
+* Takao Komatsu, Rusen Li, *Summation formulas of $q$-hyperharmonic numbers*, arXiv:2102.12688
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section

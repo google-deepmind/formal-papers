@@ -19,7 +19,7 @@ concrete hyperbolic/identity witnesses on `(Bool, uniformBoolMeasure)`.
 - `MeasureTheory.planarProduct`, `MeasureTheory.tendsto_log_norm_symm_step_div_zero`,
   `MeasureTheory.existsUnique_planar_oseledets_line`,
   `MeasureTheory.eq_of_tendsto_log_norm_planarProduct_bot`: deterministic 2D Ruelle–Oseledets
-  filtration (`\label{lem:erg-deterministic-planar-oseledets}`).
+  filtration.
 - `MeasureTheory.oseledetsStableDir`, `MeasureTheory.oseledetsUnstableDir`,
   `MeasureTheory.oseledetsStableDir_congr_orbit`, `MeasureTheory.oseledetsStableDir_semiconj`,
   `MeasureTheory.oseledetsStableDir_bilateralShift`, `MeasureTheory.measurable_oseledetsStableDir`,
@@ -30,10 +30,15 @@ concrete hyperbolic/identity witnesses on `(Bool, uniformBoolMeasure)`.
   `MeasureTheory.ae_oseledetsStableDir_ne_oseledetsUnstableDir`,
   `MeasureTheory.ae_isCompl_oseledets_submodules`, `MeasureTheory.ae_tendsto_oseledets_forward`,
   `MeasureTheory.ae_tendsto_oseledets_backward`, `MeasureTheory.ae_tendsto_oseledets_bidirectional`:
-  measurable Oseledets splitting (`\label{thm:erg-two-dim-oseledets}`).
+  measurable Oseledets splitting.
 - `MeasureTheory.boolNotMeasurableEquiv`, `MeasureTheory.hyperbolicBoolCocycle`,
   `MeasureTheory.exists_nontrivial_two_dim_oseledets_witnesses`: nontrivial hyperbolic and identity
-  witnesses (`\label{prop:erg-two-dim-oseledets-witnesses}`).
+  witnesses.
+
+## References
+
+* Martin Andersson, Pablo D. Carrasco, Radu Saghin, *Non-uniformly hyperbolic endomorphisms*,
+  arXiv:2206.08295 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,7 +235,7 @@ theorem existsUnique_planar_oseledets_line
     have hM_pos := (M k).norm_pos; have hPs_pos := (P k).symm.norm_pos
     have hexp : ‖(M k : E2 →L[ℝ] E2)‖ * ‖((P k).symm : E2 →L[ℝ] E2)‖⁻¹ /
         ‖(P (k + 1) : E2 →L[ℝ] E2)‖ ≤ (Real.exp (lamBot - lamTop + 3 * ε)) ^ k := by
-      rw [← Real.exp_nat_mul, mul_comm (k : ℝ)]
+      rw [← Real.exp_natCast_mul, mul_comm (k : ℝ)]
       refine (Real.exp_log (div_pos (mul_pos hM_pos (inv_pos.mpr hPs_pos)) hsTop_pos)).symm.trans_le
         (Real.exp_le_exp.mpr ?_)
       rw [Real.log_div (mul_pos hM_pos (inv_pos.mpr hPs_pos)).ne' hsTop_pos.ne',
@@ -327,7 +332,7 @@ theorem existsUnique_planar_oseledets_line
       have hterm2 : ‖(P n : E2 →L[ℝ] E2)‖ * |⟪uStar, Projectivization.e2Rot90 (u n)⟫_ℝ| ≤
           C * Real.exp ((lamBot + 4 * ε) * (n : ℝ)) :=
         (mul_le_mul hsTop_le hrot_le (abs_nonneg _) (Real.exp_pos _).le).trans_eq (by
-          dsimp only [r]; rw [← Real.exp_nat_mul, mul_left_comm, ← Real.exp_add]; congr 2; ring)
+          dsimp only [r]; rw [← Real.exp_natCast_mul, mul_left_comm, ← Real.exp_add]; congr 2; ring)
       have hsq_bound : ‖P n uStar‖ ^ 2 ≤
           (1 + C ^ 2) * (Real.exp ((lamBot + 4 * ε) * (n : ℝ))) ^ 2 := by
         rw [hpyth_n uStar]

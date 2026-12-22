@@ -818,7 +818,7 @@ theorem linearMatrixSDE_L2_and_tendsto (D : Matrix ι ι ℝ) (N : κ → Matrix
     have heLp_le : eLpNorm (fun ω ↦ linearMatrixSDE D N t ω i j) 2 P ≤ ENNReal.ofReal S := by
       rw [hneg, eLpNorm_neg] at h0; exact h0
     have hmem : MemLp (fun ω ↦ linearMatrixSDE D N t ω i j) 2 P :=
-      heLp_le.trans_lt ENNReal.ofReal_lt_top
+      memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (heLp_le.trans_lt ENNReal.ofReal_lt_top)
     refine ⟨hmem, ?_⟩
     have hsqrt_le : Real.sqrt (∫ ω, (linearMatrixSDE D N t ω i j) ^ 2 ∂P) ≤ S := by
       rw [← eLpNorm_two_toReal_eq_sqrt hmem, ← ENNReal.toReal_ofReal hS_nn]

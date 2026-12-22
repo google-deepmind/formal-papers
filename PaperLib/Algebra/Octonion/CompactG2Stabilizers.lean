@@ -34,6 +34,11 @@ $G_2 = \mathrm{Aut}(\mathbb{O})$ in `namespace DivisionOctonionReal`:
   `stabUnit`, `stdPerp`, `octOfC1C3`, `stdPerpEquivC3`, `su3ToStabStdI`,
   `exists_su3_mulEquiv_stabUnit`, `su2BlockDiag`, `sp1ToSu2`,
   `mem_stabPair_iff_mem_range_su2BlockDiag`, `su3ToStabStdI_su2BlockDiag_sp1ToSu2`.
+
+## References
+
+* Sergey Grigorian, *The two-step spectral locus of the octonionic structure operator*,
+  arXiv:2610.26613 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,23 +69,23 @@ def stabPair (u v : DivisionOctonionReal) : Subgroup (RingAut DivisionOctonionRe
     {g : RingAut DivisionOctonionReal} : g ∈ stabPair u v ↔ g u = u ∧ g v = v := by rfl
 
 private def sp1Aut (q : unitary ℍ[ℝ]) : RingAut DivisionOctonionReal where
-  toFun x := ⟨x.fst, q.1 * x.snd⟩
-  invFun x := ⟨x.fst, star q.1 * x.snd⟩
+  toFun x := ⟨x.fst, q.val * x.snd⟩
+  invFun x := ⟨x.fst, star q.val * x.snd⟩
   left_inv x := CayleyDickson.ext rfl (by simp [← mul_assoc])
   right_inv x := CayleyDickson.ext rfl (by simp [← mul_assoc])
   map_mul' x y := CayleyDickson.ext
     (by simp only [mul_fst, star_mul, ← mul_assoc]
-        rw [mul_assoc (star y.snd) (star q.1) q.1, (Unitary.mem_iff.mp q.2).1, mul_one])
+        rw [mul_assoc (star y.snd) (star q.val) q.val, (Unitary.mem_iff.mp q.property).1, mul_one])
     (by simp [mul_add, mul_assoc])
   map_add' x y := CayleyDickson.ext rfl (by simp [mul_add])
 
-private theorem stabPair_std_fst_zero (g : stabPair stdI stdJ) : (g.1 stdL).fst = 0 := by
-  have hinl : ∀ a : ℍ[ℝ], g.1 (CayleyDickson.inl a) = CayleyDickson.inl a := fun a ↦ by
-    have hK : g.1 stdK = stdK := by rw [← stdI_mul_stdJ, map_mul, g.2.1, g.2.2]
-    rw [inl_eq_sum]; simp only [map_add, map_smul_real, map_one, g.2.1, g.2.2, hK]
-  have horth : ∀ a : ℍ[ℝ], ⟪CayleyDickson.inl a, g.1 stdL⟫_ℝ = 0 := fun a ↦ by
+private theorem stabPair_std_fst_zero (g : stabPair stdI stdJ) : (g.val stdL).fst = 0 := by
+  have hinl : ∀ a : ℍ[ℝ], g.val (CayleyDickson.inl a) = CayleyDickson.inl a := fun a ↦ by
+    have hK : g.val stdK = stdK := by rw [← stdI_mul_stdJ, map_mul, g.property.1, g.property.2]
+    rw [inl_eq_sum]; simp only [map_add, map_smul_real, map_one, g.property.1, g.property.2, hK]
+  have horth : ∀ a : ℍ[ℝ], ⟪CayleyDickson.inl a, g.val stdL⟫_ℝ = 0 := fun a ↦ by
     rw [← hinl a, map_inner, CayleyDickson.inner_def]; simp [stdL_def]
-  have hre : (g.1 stdL).fst.re = 0 := by rw [map_re]; simp [stdL_def]
+  have hre : (g.val stdL).fst.re = 0 := by rw [map_re]; simp [stdL_def]
   have hi := horth ⟨0, 1, 0, 0⟩; have hj := horth ⟨0, 0, 1, 0⟩; have hk := horth ⟨0, 0, 0, 1⟩
   simp [CayleyDickson.inner_def, Quaternion.inner_def] at hi hj hk
   ext <;> simp [hre, hi, hj, hk]
@@ -89,10 +94,10 @@ private theorem stabPair_std_fst_zero (g : stabPair stdI stdJ) : (g.1 stdL).fst 
 $\mathrm{Sp}(1) \simeq \mathrm{Stab}_{G_2}(i, j)$ via `⟨a, b⟩ ↦ ⟨a, q * b⟩`. -/
 def sp1ToStabPair : unitary ℍ[ℝ] ≃* stabPair stdI stdJ where
   toFun q := ⟨sp1Aut q, by ext <;> simp [sp1Aut, stdI_def], by ext <;> simp [sp1Aut, stdJ_def]⟩
-  invFun g := ⟨(g.1 stdL).snd, by
+  invFun g := ⟨(g.val stdL).snd, by
     have hfst := stabPair_std_fst_zero g
-    have hnm : Quaternion.normSq (g.1 stdL).snd = 1 := by
-      have h := map_normSq g.1 stdL
+    have hnm : Quaternion.normSq (g.val stdL).snd = 1 := by
+      have h := map_normSq g.val stdL
       rw [CayleyDickson.normSq_def, hfst, map_zero, zero_add] at h
       simpa [CayleyDickson.normSq_def, stdL_def] using h
     rw [Unitary.mem_iff]
@@ -102,26 +107,28 @@ def sp1ToStabPair : unitary ℍ[ℝ] ≃* stabPair stdI stdJ where
   right_inv g := by
     have hfst := stabPair_std_fst_zero g
     ext1; refine eq_of_map_stdTriple ?_ ?_ ?_
-    · change sp1Aut _ stdI = g.1 stdI; rw [g.2.1]; ext <;> simp [sp1Aut, stdI_def]
-    · change sp1Aut _ stdJ = g.1 stdJ; rw [g.2.2]; ext <;> simp [sp1Aut, stdJ_def]
-    · change sp1Aut _ stdL = g.1 stdL
+    · change sp1Aut _ stdI = g.val stdI; rw [g.property.1]; ext <;> simp [sp1Aut, stdI_def]
+    · change sp1Aut _ stdJ = g.val stdJ; rw [g.property.2]; ext <;> simp [sp1Aut, stdJ_def]
+    · change sp1Aut _ stdL = g.val stdL
       exact CayleyDickson.ext (by rw [hfst]; simp [sp1Aut, stdL_def]) (by simp [sp1Aut, stdL_def])
   map_mul' q₁ q₂ := by
     ext1; ext1 x; exact CayleyDickson.ext rfl (by simp [sp1Aut, mul_assoc])
 
 /-- Pointwise evaluation of `sp1ToStabPair`. -/
 @[simp, grind =] theorem sp1ToStabPair_apply (q : unitary ℍ[ℝ]) (x : DivisionOctonionReal) :
-    (sp1ToStabPair q : RingAut DivisionOctonionReal) x = ⟨x.fst, q.1 * x.snd⟩ := by rfl
+    (sp1ToStabPair q : RingAut DivisionOctonionReal) x = ⟨x.fst, q.val * x.snd⟩ := by rfl
 
 /-- Evaluation of `sp1ToStabPair.symm`. -/
 @[simp, grind =] theorem sp1ToStabPair_symm_apply (g : stabPair stdI stdJ) :
-    (sp1ToStabPair.symm g).1 = (g.1 stdL).snd := by rfl
+    (sp1ToStabPair.symm g).val = (g.val stdL).snd := by rfl
 
 /-- Conjugation by `frameEquiv h` gives `stabPair stdI stdJ ≃* stabPair u v`. -/
 noncomputable def stabPairEquivOfTriple {u v l : DivisionOctonionReal}
     (h : IsCayleyDicksonTriple u v l) : stabPair stdI stdJ ≃* stabPair u v where
-  toFun g := ⟨frameEquiv h * g.1 * (frameEquiv h)⁻¹, ⟨by simp [g.2.1], by simp [g.2.2]⟩⟩
-  invFun g := ⟨(frameEquiv h)⁻¹ * g.1 * frameEquiv h, ⟨by simp [g.2.1], by simp [g.2.2]⟩⟩
+  toFun g :=
+    ⟨frameEquiv h * g.val * (frameEquiv h)⁻¹, ⟨by simp [g.property.1], by simp [g.property.2]⟩⟩
+  invFun g :=
+    ⟨(frameEquiv h)⁻¹ * g.val * frameEquiv h, ⟨by simp [g.property.1], by simp [g.property.2]⟩⟩
   left_inv g := by ext1; simp [mul_assoc]
   right_inv g := by ext1; simp [mul_assoc]
   map_mul' g₁ g₂ := by ext1; simp [mul_assoc]
@@ -171,13 +178,13 @@ def pairStabDer (u v : DivisionOctonionReal) :
     D ∈ pairStabDer u v ↔ (∀ x y, D (x * y) = D x * y + x * D y) ∧ D u = 0 ∧ D v = 0 := by rfl
 
 private def imQuatDerEnd (x : imQuat) : Module.End ℝ DivisionOctonionReal where
-  toFun w := ⟨0, x.1 * w.snd⟩
+  toFun w := ⟨0, x.val * w.snd⟩
   map_add' w₁ w₂ := CayleyDickson.ext (by simp) (by simp [mul_add])
   map_smul' r w := CayleyDickson.ext (by simp) (by simp)
 
 private theorem imQuatDerEnd_mem (x : imQuat) : imQuatDerEnd x ∈ pairStabDer stdI stdJ := by
-  have hxre : x.1.re = 0 := x.2
-  have hsx : star x.1 = -x.1 := by ext <;> simp [hxre]
+  have hxre : x.val.re = 0 := x.property
+  have hsx : star x.val = -x.val := by ext <;> simp [hxre]
   refine ⟨fun w₁ w₂ ↦ CayleyDickson.ext
       (by simp [imQuatDerEnd, star_mul, hsx, ← mul_assoc])
       (by simp [imQuatDerEnd, mul_add, mul_assoc, add_comm]),
@@ -187,11 +194,11 @@ private theorem imQuatDerEnd_mem (x : imQuat) : imQuatDerEnd x ∈ pairStabDer s
 `pairStabDer stdI stdJ` via `x ↦ (⟨a, b⟩ ↦ ⟨0, x * b⟩)`. -/
 def imQuatToDer : ↥imQuat ≃ₗ[ℝ] ↥(pairStabDer stdI stdJ) where
   toFun x := ⟨imQuatDerEnd x, imQuatDerEnd_mem x⟩
-  invFun D := ⟨(D.1 stdL).snd, by
-    have h1 : D.1 1 = 0 := by
-      have h := D.2.1 1 1; simp only [mul_one, one_mul] at h
-      simpa using (congrArg (· - D.1 1) h).symm
-    have hsum := D.2.1 stdL stdL
+  invFun D := ⟨(D.val stdL).snd, by
+    have h1 : D.val 1 = 0 := by
+      have h := D.property.1 1 1; simp only [mul_one, one_mul] at h
+      simpa using (congrArg (· - D.val 1) h).symm
+    have hsum := D.property.1 stdL stdL
     rw [show stdL * stdL = -1 by rw [stdL_def]; exact CayleyDickson.doublingUnit_mul_self,
       map_neg, h1, neg_zero] at hsum
     have hre := congrArg (fun w : DivisionOctonionReal ↦ w.fst.re) hsum
@@ -207,19 +214,21 @@ def imQuatToDer : ↥imQuat ≃ₗ[ℝ] ↥(pairStabDer stdI stdJ) where
     ext1; ext1 w; exact CayleyDickson.ext (by simp [imQuatDerEnd]) (by simp [imQuatDerEnd])
   left_inv x := by ext1; simp [imQuatDerEnd, stdL_def]
   right_inv D := by
-    have h1 : D.1 1 = 0 := by
-      have h := D.2.1 1 1; simp only [mul_one, one_mul] at h
-      simpa using (congrArg (· - D.1 1) h).symm
-    have hK : D.1 stdK = 0 := by
-      rw [← stdI_mul_stdJ, D.2.1, D.2.2.1, D.2.2.2, zero_mul, mul_zero, add_zero]
-    have hinl : ∀ a : ℍ[ℝ], D.1 (CayleyDickson.inl a) = 0 := fun a ↦ by
-      rw [inl_eq_sum]; simp [h1, D.2.2.1, D.2.2.2, hK]
-    have hfst : (D.1 stdL).fst = 0 := by
-      have hcomm : ∀ a : ℍ[ℝ], (D.1 stdL).fst * a = star a * (D.1 stdL).fst := fun a ↦ by
+    have h1 : D.val 1 = 0 := by
+      have h := D.property.1 1 1; simp only [mul_one, one_mul] at h
+      simpa using (congrArg (· - D.val 1) h).symm
+    have hK : D.val stdK = 0 := by
+      rw [← stdI_mul_stdJ, D.property.1, D.property.2.1, D.property.2.2, zero_mul, mul_zero,
+        add_zero]
+    have hinl : ∀ a : ℍ[ℝ], D.val (CayleyDickson.inl a) = 0 := fun a ↦ by
+      rw [inl_eq_sum]; simp [h1, D.property.2.1, D.property.2.2, hK]
+    have hfst : (D.val stdL).fst = 0 := by
+      have hcomm : ∀ a : ℍ[ℝ], (D.val stdL).fst * a = star a * (D.val stdL).fst := fun a ↦ by
         have heq : stdL * CayleyDickson.inl a = CayleyDickson.inl (star a) * stdL := by
           ext <;> simp [stdL_def]
-        have hD := congrArg D.1 heq
-        rw [D.2.1, D.2.1, hinl a, hinl (star a), mul_zero, zero_mul, add_zero, zero_add] at hD
+        have hD := congrArg D.val heq
+        rw [D.property.1, D.property.1, hinl a, hinl (star a), mul_zero, zero_mul, add_zero,
+          zero_add] at hD
         simpa [stdL_def] using congrArg CayleyDickson.fst hD
       have hi := hcomm ⟨0, 1, 0, 0⟩; have hj := hcomm ⟨0, 0, 1, 0⟩; have hk := hcomm ⟨0, 0, 0, 1⟩
       have h0 := congrArg (fun q : ℍ[ℝ] ↦ q.re) hi
@@ -230,25 +239,25 @@ def imQuatToDer : ↥imQuat ≃ₗ[ℝ] ↥(pairStabDer stdI stdJ) where
     ext1; ext1 w
     have hw : w = CayleyDickson.inl w.fst + CayleyDickson.inl w.snd * stdL := by
       rw [stdL_def]; exact CayleyDickson.decomp_inl_doublingUnit w
-    have hDw : D.1 w = CayleyDickson.inl w.snd * D.1 stdL := by
+    have hDw : D.val w = CayleyDickson.inl w.snd * D.val stdL := by
       conv_lhs => rw [hw]
-      rw [map_add, D.2.1, hinl w.fst, hinl w.snd, zero_add, zero_mul, zero_add]
-    change imQuatDerEnd ⟨(D.1 stdL).snd, _⟩ w = D.1 w
+      rw [map_add, D.property.1, hinl w.fst, hinl w.snd, zero_add, zero_mul, zero_add]
+    change imQuatDerEnd ⟨(D.val stdL).snd, _⟩ w = D.val w
     rw [hDw]
     exact CayleyDickson.ext (by simp [imQuatDerEnd, hfst]) (by simp [imQuatDerEnd])
 
 /-- Pointwise evaluation of `imQuatToDer`. -/
 @[simp, grind =] theorem imQuatToDer_apply (x : imQuat) (w : DivisionOctonionReal) :
-    (imQuatToDer x : Module.End ℝ DivisionOctonionReal) w = ⟨0, x.1 * w.snd⟩ := by rfl
+    (imQuatToDer x : Module.End ℝ DivisionOctonionReal) w = ⟨0, x.val * w.snd⟩ := by rfl
 
 /-- Evaluation of `imQuatToDer.symm`. -/
 @[simp, grind =] theorem imQuatToDer_symm_apply (D : pairStabDer stdI stdJ) :
-    (imQuatToDer.symm D).1 = (D.1 stdL).snd := by rfl
+    (imQuatToDer.symm D).val = (D.val stdL).snd := by rfl
 
 /-- `imQuatToDer` intertwines quaternion commutators with the Lie bracket of derivations. -/
 theorem imQuatToDer_lie (x y : imQuat) :
     ⁅imQuatToDer x, imQuatToDer y⁆ =
-      imQuatToDer ⟨x.1 * y.1 - y.1 * x.1, by simp [mul_comm]⟩ := by
+      imQuatToDer ⟨x.val * y.val - y.val * x.val, by simp [mul_comm]⟩ := by
   ext1; ext1 w
   exact CayleyDickson.ext (by simp [LieRing.of_associative_ring_bracket])
     (by simp [LieRing.of_associative_ring_bracket, sub_mul, mul_assoc])
@@ -258,16 +267,16 @@ corresponds to quaternion conjugation `g * x * star g`. -/
 theorem imQuatToDer_ad_equivariant (g : unitary ℍ[ℝ]) (x : imQuat) :
     (toLinearIsometryEquiv (sp1ToStabPair g : RingAut DivisionOctonionReal)).toLinearEquiv.conj
         (imQuatToDer x : Module.End ℝ DivisionOctonionReal) =
-      (imQuatToDer ⟨g.1 * x.1 * star g.1, by
-        have hxre : x.1.re = 0 := x.2
+      (imQuatToDer ⟨g.val * x.val * star g.val, by
+        have hxre : x.val.re = 0 := x.property
         rw [mem_imQuat_iff]; simp [hxre]; ring⟩ : Module.End ℝ DivisionOctonionReal) := by
   ext1 w
   refine CayleyDickson.ext (by simp [LinearEquiv.conj_apply]) ?_
-  simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
-    LinearIsometryEquiv.coe_toLinearEquiv, toLinearIsometryEquiv_apply,
+  simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.comp_apply, LinearIsometryEquiv.coe_toLinearEquiv, toLinearIsometryEquiv_apply,
     toLinearIsometryEquiv_toLinearEquiv_symm, imQuatToDer_apply, sp1ToStabPair_apply]
   have hinv : ((sp1ToStabPair g : RingAut DivisionOctonionReal).symm w).snd =
-      star g.1 * w.snd := by rfl
+      star g.val * w.snd := by rfl
   rw [hinv, mul_assoc, mul_assoc]
 
 /-- Conjugation by `frameEquiv h` yields a Lie algebra isomorphism
@@ -275,29 +284,30 @@ theorem imQuatToDer_ad_equivariant (g : unitary ℍ[ℝ]) (x : imQuat) :
 noncomputable def pairStabDerEquivOfTriple {u v l : DivisionOctonionReal}
     (h : IsCayleyDicksonTriple u v l) :
     ↥(pairStabDer stdI stdJ) ≃ₗ⁅ℝ⁆ ↥(pairStabDer u v) where
-  toFun D := ⟨(toLinearIsometryEquiv (frameEquiv h)).toLinearEquiv.lieConj D.1,
+  toFun D := ⟨(toLinearIsometryEquiv (frameEquiv h)).toLinearEquiv.lieConj D.val,
     ⟨fun x y ↦ by
       simp only [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, LinearMap.coe_comp,
-        LinearEquiv.coe_coe, Function.comp_apply, LinearIsometryEquiv.coe_toLinearEquiv,
-        toLinearIsometryEquiv_apply, toLinearIsometryEquiv_toLinearEquiv_symm, map_mul, D.2.1,
-        map_add, (frameEquiv h).apply_symm_apply],
-     by simp [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, D.2.2.1],
-     by simp [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, D.2.2.2]⟩⟩
-  invFun D := ⟨(toLinearIsometryEquiv (frameEquiv h)).toLinearEquiv.symm.lieConj D.1,
+        LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearIsometryEquiv.coe_toLinearEquiv,
+        toLinearIsometryEquiv_apply, toLinearIsometryEquiv_toLinearEquiv_symm, map_mul,
+        D.property.1, map_add, (frameEquiv h).apply_symm_apply],
+     by simp [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, D.property.2.1],
+     by simp [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, D.property.2.2]⟩⟩
+  invFun D := ⟨(toLinearIsometryEquiv (frameEquiv h)).toLinearEquiv.symm.lieConj D.val,
     ⟨fun x y ↦ by
       simp only [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, LinearMap.coe_comp,
-        LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.symm_symm,
+        LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.symm_symm,
         LinearIsometryEquiv.coe_toLinearEquiv, toLinearIsometryEquiv_apply,
-        toLinearIsometryEquiv_toLinearEquiv_symm, map_mul, D.2.1, map_add,
+        toLinearIsometryEquiv_toLinearEquiv_symm, map_mul, D.property.1, map_add,
         (frameEquiv h).symm_apply_apply],
-     by simp [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, D.2.2.1],
-     by simp [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, D.2.2.2]⟩⟩
+     by simp [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, D.property.2.1],
+     by simp [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply, D.property.2.2]⟩⟩
   left_inv D := by ext1; simp [LinearEquiv.lieConj_apply]
   right_inv D := by ext1; simp [LinearEquiv.lieConj_apply]
   map_add' D₁ D₂ := by ext1; simp [map_add]
   map_smul' r D := by ext1; simp [map_smul]
   map_lie' {D₁ D₂} := by
-    ext1; exact (toLinearIsometryEquiv (frameEquiv h)).toLinearEquiv.lieConj.map_lie D₁.1 D₂.1
+    ext1
+    exact (toLinearIsometryEquiv (frameEquiv h)).toLinearEquiv.lieConj.map_lie D₁.val D₂.val
 
 /-- Linear isomorphism `imQuat ≃ₗ[ℝ] pairStabDer u v` associated to a Cayley--Dickson triple. -/
 noncomputable def imQuatToDerOfTriple {u v l : DivisionOctonionReal}
@@ -384,10 +394,10 @@ private theorem octOfC1C3_decomp (x : DivisionOctonionReal) :
 `J_{stdI}(x) = cross stdI x` with scalar multiplication by `Complex.I`, sending the
 `ℂ`-basis `(stdJ, stdL, stdK * stdL)` to the standard basis of `ℂ³`. -/
 def stdPerpEquivC3 : ↥stdPerp ≃ₗ[ℝ] (Fin 3 → ℂ) where
-  toFun x := octC3 x.1
+  toFun x := octC3 x.val
   invFun z := ⟨octOfC1C3 0 z, mem_stdPerp_iff_coords.mpr ⟨rfl, rfl⟩⟩
   left_inv x := by
-    obtain ⟨hre, him⟩ := mem_stdPerp_iff_coords.mp x.2
+    obtain ⟨hre, him⟩ := mem_stdPerp_iff_coords.mp x.property
     ext1; ext <;> simp [octOfC1C3_def, octC3, hre, him]
   right_inv z := octC3_octOfC1C3 0 z
   map_add' x y := by ext i; fin_cases i <;> (apply Complex.ext <;> simp [octC3])
@@ -396,12 +406,13 @@ def stdPerpEquivC3 : ↥stdPerp ≃ₗ[ℝ] (Fin 3 → ℂ) where
 /-- Pointwise formula for `stdPerpEquivC3`. -/
 @[grind =] theorem stdPerpEquivC3_apply (x : stdPerp) :
     stdPerpEquivC3 x =
-      ![⟨x.1.fst.imJ, x.1.fst.imK⟩, ⟨x.1.snd.re, x.1.snd.imI⟩, ⟨x.1.snd.imK, x.1.snd.imJ⟩] :=
+      ![⟨x.val.fst.imJ, x.val.fst.imK⟩, ⟨x.val.snd.re, x.val.snd.imI⟩,
+        ⟨x.val.snd.imK, x.val.snd.imJ⟩] :=
   by rfl
 
 /-- Pointwise formula for `stdPerpEquivC3.symm`. -/
 @[simp, grind =] theorem stdPerpEquivC3_symm_apply (z : Fin 3 → ℂ) :
-    (stdPerpEquivC3.symm z).1 = octOfC1C3 0 z := by rfl
+    (stdPerpEquivC3.symm z).val = octOfC1C3 0 z := by rfl
 
 /-- `stdJ` maps to `![1, 0, 0]` under `stdPerpEquivC3`. -/
 @[simp, grind =] theorem stdPerpEquivC3_stdJ :
@@ -426,25 +437,25 @@ theorem cross_stdI_mem_stdPerp {x : DivisionOctonionReal} (hx : x ∈ stdPerp) :
 
 /-- `stdPerpEquivC3` intertwines `x ↦ cross stdI x` with `Complex.I • ·` on `Fin 3 → ℂ`. -/
 @[simp, grind =] theorem stdPerpEquivC3_cross_stdI (x : stdPerp) :
-    stdPerpEquivC3 ⟨CayleyDickson.cross stdI x.1, cross_stdI_mem_stdPerp x.2⟩ =
+    stdPerpEquivC3 ⟨CayleyDickson.cross stdI x.val, cross_stdI_mem_stdPerp x.property⟩ =
       Complex.I • stdPerpEquivC3 x := by
-  obtain ⟨hre, him⟩ := mem_stdPerp_iff_coords.mp x.2
+  obtain ⟨hre, him⟩ := mem_stdPerp_iff_coords.mp x.property
   ext i; fin_cases i <;> (apply Complex.ext <;>
     simp [stdPerpEquivC3_apply, CayleyDickson.cross_apply, stdI_def, hre, him, invOf_eq_inv] <;>
     ring)
 
 /-- `stdPerpEquivC3` preserves the real part of the standard Hermitian inner product on `ℂ³`. -/
 theorem stdPerpEquivC3_inner (x y : stdPerp) :
-    ⟪x.1, y.1⟫_ℝ = ∑ k : Fin 3, (stdPerpEquivC3 x k * star (stdPerpEquivC3 y k)).re := by
-  obtain ⟨hxre, hxim⟩ := mem_stdPerp_iff_coords.mp x.2
-  obtain ⟨hyre, hyim⟩ := mem_stdPerp_iff_coords.mp y.2
+    ⟪x.val, y.val⟫_ℝ = ∑ k : Fin 3, (stdPerpEquivC3 x k * star (stdPerpEquivC3 y k)).re := by
+  obtain ⟨hxre, hxim⟩ := mem_stdPerp_iff_coords.mp x.property
+  obtain ⟨hyre, hyim⟩ := mem_stdPerp_iff_coords.mp y.property
   rw [CayleyDickson.inner_def, Quaternion.inner_def, Quaternion.inner_def, Fin.sum_univ_three]
   simp [stdPerpEquivC3_apply, hxre, hxim, hyre, hyim]; ring
 
 /-- `stdPerpEquivC3` preserves the Euclidean norm squared. -/
 theorem stdPerpEquivC3_norm_sq (x : stdPerp) :
-    ‖x.1‖ ^ 2 = ∑ k : Fin 3, ‖stdPerpEquivC3 x k‖ ^ 2 := by
-  obtain ⟨hxre, hxim⟩ := mem_stdPerp_iff_coords.mp x.2
+    ‖x.val‖ ^ 2 = ∑ k : Fin 3, ‖stdPerpEquivC3 x k‖ ^ 2 := by
+  obtain ⟨hxre, hxim⟩ := mem_stdPerp_iff_coords.mp x.property
   rw [DivisionOctonionReal.norm_sq_eq_sum, Fin.sum_univ_three]
   simp [stdPerpEquivC3_apply, Complex.sq_norm, Complex.normSq_apply, hxre, hxim]; ring
 
@@ -457,7 +468,7 @@ private theorem dotProduct_cCross (t u v : Fin 3 → ℂ) :
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring
 
 private theorem octOfC1C3_eq_add (α : ℂ) (z : Fin 3 → ℂ) :
-    octOfC1C3 α z = α.re • (1 : DivisionOctonionReal) + α.im • stdI + (stdPerpEquivC3.symm z).1 :=
+    octOfC1C3 α z = α.re • (1 : DivisionOctonionReal) + α.im • stdI + (stdPerpEquivC3.symm z).val :=
   by ext <;> simp [octOfC1C3_def, stdI_def]
 
 private theorem octOfC1C3_mul (α β : ℂ) (z w : Fin 3 → ℂ) :
@@ -479,59 +490,60 @@ private theorem mulVec_single (A : Matrix (Fin 3) (Fin 3) ℂ) (j : Fin 3) :
   ext i; simp [Matrix.mulVec, dotProduct, Pi.single_apply]
 
 private theorem cCross_map_su3 (A : Matrix.specialUnitaryGroup (Fin 3) ℂ) (z w : Fin 3 → ℂ) :
-    cCross (star (A.1 *ᵥ z)) (star (A.1 *ᵥ w)) = A.1 *ᵥ cCross (star z) (star w) := by
-  have hunitR : A.1 * A.1ᴴ = 1 :=
-    Matrix.mem_unitaryGroup_iff.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.2)
-  have hdet : A.1.det = 1 := (Matrix.mem_specialUnitaryGroup_iff.mp A.2).2
-  let B : Matrix (Fin 3) (Fin 3) ℂ := (starRingEnd ℂ).mapMatrix A.1
-  have hBmul : ∀ v : Fin 3 → ℂ, star (A.1 *ᵥ v) = B *ᵥ star v := fun v ↦ by
+    cCross (star (A.val *ᵥ z)) (star (A.val *ᵥ w)) = A.val *ᵥ cCross (star z) (star w) := by
+  have hunitR : A.val * A.valᴴ = 1 :=
+    Matrix.mem_unitaryGroup_iff.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.property)
+  have hdet : A.val.det = 1 := (Matrix.mem_specialUnitaryGroup_iff.mp A.property).2
+  let B : Matrix (Fin 3) (Fin 3) ℂ := (starRingEnd ℂ).mapMatrix A.val
+  have hBmul : ∀ v : Fin 3 → ℂ, star (A.val *ᵥ v) = B *ᵥ star v := fun v ↦ by
     ext i; simp [B, Matrix.mulVec, dotProduct]
   have hBdet : B.det = 1 := by
-    have h := RingHom.map_det (starRingEnd ℂ) A.1; rw [hdet, map_one] at h; exact h.symm
+    have h := RingHom.map_det (starRingEnd ℂ) A.val; rw [hdet, map_one] at h; exact h.symm
   have hdot : ∀ t : Fin 3 → ℂ,
-      t ⬝ᵥ (A.1ᴴ *ᵥ cCross (B *ᵥ star z) (B *ᵥ star w)) = t ⬝ᵥ cCross (star z) (star w) := by
+      t ⬝ᵥ (A.valᴴ *ᵥ cCross (B *ᵥ star z) (B *ᵥ star w)) = t ⬝ᵥ cCross (star z) (star w) := by
     intro t
     have hM : Matrix.of ![B *ᵥ t, B *ᵥ star z, B *ᵥ star w] =
         Matrix.of ![t, star z, star w] * Bᵀ := by
       ext i j; fin_cases i <;>
         simp [Matrix.mul_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three] <;> ring
-    calc t ⬝ᵥ (A.1ᴴ *ᵥ cCross (B *ᵥ star z) (B *ᵥ star w))
+    calc t ⬝ᵥ (A.valᴴ *ᵥ cCross (B *ᵥ star z) (B *ᵥ star w))
         = (B *ᵥ t) ⬝ᵥ cCross (B *ᵥ star z) (B *ᵥ star w) := by
-            rw [show A.1ᴴ = Bᵀ from rfl, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
+            rw [show A.valᴴ = Bᵀ from rfl, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
       _ = Matrix.det (Matrix.of ![B *ᵥ t, B *ᵥ star z, B *ᵥ star w]) := dotProduct_cCross _ _ _
       _ = Matrix.det (Matrix.of ![t, star z, star w]) * B.det := by
             rw [hM, Matrix.det_mul, Matrix.det_transpose]
       _ = t ⬝ᵥ cCross (star z) (star w) := by rw [hBdet, mul_one, dotProduct_cCross]
-  have hAh : A.1ᴴ *ᵥ cCross (B *ᵥ star z) (B *ᵥ star w) = cCross (star z) (star w) := by
+  have hAh : A.valᴴ *ᵥ cCross (B *ᵥ star z) (B *ᵥ star w) = cCross (star z) (star w) := by
     ext i; simpa [dotProduct, Pi.single_apply] using hdot (Pi.single i 1)
   rw [hBmul z, hBmul w]
   calc cCross (B *ᵥ star z) (B *ᵥ star w)
-      = (A.1 * A.1ᴴ) *ᵥ cCross (B *ᵥ star z) (B *ᵥ star w) := by rw [hunitR, Matrix.one_mulVec]
-    _ = A.1 *ᵥ cCross (star z) (star w) := by rw [← Matrix.mulVec_mulVec, hAh]
+      = (A.val * A.valᴴ) *ᵥ cCross (B *ᵥ star z) (B *ᵥ star w) := by
+          rw [hunitR, Matrix.one_mulVec]
+    _ = A.val *ᵥ cCross (star z) (star w) := by rw [← Matrix.mulVec_mulVec, hAh]
 
 private theorem hermitian_mulVec_su3 (A : Matrix.specialUnitaryGroup (Fin 3) ℂ) (z w : Fin 3 → ℂ) :
-    ∑ k : Fin 3, (A.1 *ᵥ z) k * star ((A.1 *ᵥ w) k) = ∑ k : Fin 3, z k * star (w k) := by
-  have hunit : A.1ᴴ * A.1 = 1 :=
-    Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.2)
-  have hstar : star (A.1 *ᵥ w) = star w ᵥ* A.1ᴴ := by
+    ∑ k : Fin 3, (A.val *ᵥ z) k * star ((A.val *ᵥ w) k) = ∑ k : Fin 3, z k * star (w k) := by
+  have hunit : A.valᴴ * A.val = 1 :=
+    Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.property)
+  have hstar : star (A.val *ᵥ w) = star w ᵥ* A.valᴴ := by
     ext j; simp [Matrix.mulVec, Matrix.vecMul, dotProduct, Matrix.conjTranspose_apply, mul_comm]
-  have hdot : star (A.1 *ᵥ w) ⬝ᵥ (A.1 *ᵥ z) = star w ⬝ᵥ z := by
+  have hdot : star (A.val *ᵥ w) ⬝ᵥ (A.val *ᵥ z) = star w ⬝ᵥ z := by
     rw [hstar, Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, hunit, Matrix.vecMul_one]
   simpa only [dotProduct, Pi.star_apply, mul_comm] using hdot
 
 private def su3Aut (A : Matrix.specialUnitaryGroup (Fin 3) ℂ) : RingAut DivisionOctonionReal where
-  toFun x := octOfC1C3 (octC1 x) (A.1 *ᵥ octC3 x)
-  invFun x := octOfC1C3 (octC1 x) (A.1ᴴ *ᵥ octC3 x)
+  toFun x := octOfC1C3 (octC1 x) (A.val *ᵥ octC3 x)
+  invFun x := octOfC1C3 (octC1 x) (A.valᴴ *ᵥ octC3 x)
   left_inv x := by
-    have hunit : A.1ᴴ * A.1 = 1 :=
-      Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.2)
-    change octOfC1C3 (octC1 (octOfC1C3 _ _)) (A.1ᴴ *ᵥ octC3 (octOfC1C3 _ _)) = x
+    have hunit : A.valᴴ * A.val = 1 :=
+      Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.property)
+    change octOfC1C3 (octC1 (octOfC1C3 _ _)) (A.valᴴ *ᵥ octC3 (octOfC1C3 _ _)) = x
     rw [octC1_octOfC1C3, octC3_octOfC1C3, Matrix.mulVec_mulVec, hunit, Matrix.one_mulVec,
       octOfC1C3_decomp]
   right_inv x := by
-    have hunit : A.1 * A.1ᴴ = 1 :=
-      Matrix.mem_unitaryGroup_iff.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.2)
-    change octOfC1C3 (octC1 (octOfC1C3 _ _)) (A.1 *ᵥ octC3 (octOfC1C3 _ _)) = x
+    have hunit : A.val * A.valᴴ = 1 :=
+      Matrix.mem_unitaryGroup_iff.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.property)
+    change octOfC1C3 (octC1 (octOfC1C3 _ _)) (A.val *ᵥ octC3 (octOfC1C3 _ _)) = x
     rw [octC1_octOfC1C3, octC3_octOfC1C3, Matrix.mulVec_mulVec, hunit, Matrix.one_mulVec,
       octOfC1C3_decomp]
   map_mul' x y := by
@@ -540,8 +552,8 @@ private def su3Aut (A : Matrix.specialUnitaryGroup (Fin 3) ℂ) : RingAut Divisi
           Complex.I • cCross (star (octC3 x)) (star (octC3 y))) := by
       conv_lhs => rw [← octOfC1C3_decomp x, ← octOfC1C3_decomp y]
       exact octOfC1C3_mul _ _ _ _
-    change octOfC1C3 (octC1 (x * y)) (A.1 *ᵥ octC3 (x * y)) =
-      octOfC1C3 (octC1 x) (A.1 *ᵥ octC3 x) * octOfC1C3 (octC1 y) (A.1 *ᵥ octC3 y)
+    change octOfC1C3 (octC1 (x * y)) (A.val *ᵥ octC3 (x * y)) =
+      octOfC1C3 (octC1 x) (A.val *ᵥ octC3 x) * octOfC1C3 (octC1 y) (A.val *ᵥ octC3 y)
     rw [hxy, octC1_octOfC1C3, octC3_octOfC1C3, octOfC1C3_mul, hermitian_mulVec_su3 A,
       cCross_map_su3 A, Matrix.mulVec_add, Matrix.mulVec_add, Matrix.mulVec_smul,
       Matrix.mulVec_smul, Matrix.mulVec_smul]
@@ -549,50 +561,52 @@ private def su3Aut (A : Matrix.specialUnitaryGroup (Fin 3) ℂ) : RingAut Divisi
     have h1 : octC1 (x + y) = octC1 x + octC1 y := by apply Complex.ext <;> rfl
     have h3 : octC3 (x + y) = octC3 x + octC3 y := by
       ext i; fin_cases i <;> (apply Complex.ext <;> simp [octC3])
-    change octOfC1C3 (octC1 (x + y)) (A.1 *ᵥ octC3 (x + y)) =
-      octOfC1C3 (octC1 x) (A.1 *ᵥ octC3 x) + octOfC1C3 (octC1 y) (A.1 *ᵥ octC3 y)
+    change octOfC1C3 (octC1 (x + y)) (A.val *ᵥ octC3 (x + y)) =
+      octOfC1C3 (octC1 x) (A.val *ᵥ octC3 x) + octOfC1C3 (octC1 y) (A.val *ᵥ octC3 y)
     rw [h1, h3, Matrix.mulVec_add]; ext <;> simp [octOfC1C3_def]
 
 private theorem su3Aut_apply_octOfC1C3 (A : Matrix.specialUnitaryGroup (Fin 3) ℂ)
-    (α : ℂ) (z : Fin 3 → ℂ) : su3Aut A (octOfC1C3 α z) = octOfC1C3 α (A.1 *ᵥ z) := by
-  change octOfC1C3 (octC1 (octOfC1C3 α z)) (A.1 *ᵥ octC3 (octOfC1C3 α z)) = _
+    (α : ℂ) (z : Fin 3 → ℂ) : su3Aut A (octOfC1C3 α z) = octOfC1C3 α (A.val *ᵥ z) := by
+  change octOfC1C3 (octC1 (octOfC1C3 α z)) (A.val *ᵥ octC3 (octOfC1C3 α z)) = _
   rw [octC1_octOfC1C3, octC3_octOfC1C3]
 
 private noncomputable def stabStdIMatrix (g : stabUnit stdI) : Matrix (Fin 3) (Fin 3) ℂ :=
   Matrix.of fun i j ↦
-    stdPerpEquivC3 ⟨g.1 (stdPerpEquivC3.symm (Pi.single j 1)).1,
-      map_stdPerp_of_mem_stabUnit g.2 (stdPerpEquivC3.symm (Pi.single j 1)).2⟩ i
+    stdPerpEquivC3 ⟨g.val (stdPerpEquivC3.symm (Pi.single j 1)).val,
+      map_stdPerp_of_mem_stabUnit g.property (stdPerpEquivC3.symm (Pi.single j 1)).property⟩ i
 
 private theorem stabStdIMatrix_mulVec (g : stabUnit stdI) (x : stdPerp) :
     stabStdIMatrix g *ᵥ stdPerpEquivC3 x =
-      stdPerpEquivC3 ⟨g.1 x.1, map_stdPerp_of_mem_stabUnit g.2 x.2⟩ := by
+      stdPerpEquivC3 ⟨g.val x.val, map_stdPerp_of_mem_stabUnit g.property x.property⟩ := by
   let L : (Fin 3 → ℂ) → (Fin 3 → ℂ) := fun z ↦
-    stdPerpEquivC3 ⟨g.1 (stdPerpEquivC3.symm z).1,
-      map_stdPerp_of_mem_stabUnit g.2 (stdPerpEquivC3.symm z).2⟩
+    stdPerpEquivC3 ⟨g.val (stdPerpEquivC3.symm z).val,
+      map_stdPerp_of_mem_stabUnit g.property (stdPerpEquivC3.symm z).property⟩
   have hL_add : ∀ z₁ z₂, L (z₁ + z₂) = L z₁ + L z₂ := fun z₁ z₂ ↦ by
-    have h2 : g.1 (stdPerpEquivC3.symm (z₁ + z₂)).1 =
-        g.1 (stdPerpEquivC3.symm z₁).1 + g.1 (stdPerpEquivC3.symm z₂).1 := by
+    have h2 : g.val (stdPerpEquivC3.symm (z₁ + z₂)).val =
+        g.val (stdPerpEquivC3.symm z₁).val + g.val (stdPerpEquivC3.symm z₂).val := by
       rw [map_add, Submodule.coe_add, map_add]
     simpa only [L, ← map_add] using congrArg stdPerpEquivC3 (Subtype.ext h2)
   have hL_rsmul : ∀ (r : ℝ) (z : Fin 3 → ℂ), L (r • z) = r • L z := fun r z ↦ by
-    have h1 : g.1 (stdPerpEquivC3.symm (r • z)).1 = r • g.1 (stdPerpEquivC3.symm z).1 := by
+    have h1 : g.val (stdPerpEquivC3.symm (r • z)).val = r • g.val (stdPerpEquivC3.symm z).val := by
       rw [map_smul, SetLike.val_smul, map_smul_real]
     simpa only [L, ← map_smul] using congrArg stdPerpEquivC3 (Subtype.ext h1)
   have hL_I : ∀ z : Fin 3 → ℂ, L (Complex.I • z) = Complex.I • L z := fun z ↦ by
     let y : stdPerp := stdPerpEquivC3.symm z
     have hIz : stdPerpEquivC3.symm (Complex.I • z) =
-        ⟨CayleyDickson.cross stdI y.1, cross_stdI_mem_stdPerp y.2⟩ := by
+        ⟨CayleyDickson.cross stdI y.val, cross_stdI_mem_stdPerp y.property⟩ := by
       apply stdPerpEquivC3.injective
       rw [stdPerpEquivC3.apply_symm_apply, stdPerpEquivC3_cross_stdI,
         stdPerpEquivC3.apply_symm_apply]
-    have hg : g.1 stdI = stdI := g.2
+    have hg : g.val stdI = stdI := g.property
     have hLHS : L (Complex.I • z) =
-        stdPerpEquivC3 ⟨CayleyDickson.cross stdI (g.1 y.1),
-          cross_stdI_mem_stdPerp (map_stdPerp_of_mem_stabUnit g.2 y.2)⟩ := by
+        stdPerpEquivC3 ⟨CayleyDickson.cross stdI (g.val y.val),
+          cross_stdI_mem_stdPerp (map_stdPerp_of_mem_stabUnit g.property y.property)⟩ := by
       refine congrArg stdPerpEquivC3 (Subtype.ext ?_)
-      change g.1 (stdPerpEquivC3.symm (Complex.I • z)).1 = CayleyDickson.cross stdI (g.1 y.1)
+      change g.val (stdPerpEquivC3.symm (Complex.I • z)).val =
+        CayleyDickson.cross stdI (g.val y.val)
       rw [hIz, map_cross, hg]
-    rw [hLHS, stdPerpEquivC3_cross_stdI ⟨g.1 y.1, map_stdPerp_of_mem_stabUnit g.2 y.2⟩]
+    rw [hLHS, stdPerpEquivC3_cross_stdI ⟨g.val y.val,
+      map_stdPerp_of_mem_stabUnit g.property y.property⟩]
   have hL_csmul : ∀ (c : ℂ) (z : Fin 3 → ℂ), L (c • z) = c • L z := fun c z ↦ by
     have split : ∀ v : Fin 3 → ℂ, c • v = c.re • v + c.im • (Complex.I • v) := fun v ↦ by
       ext i; simp only [Pi.smul_apply, Pi.add_apply, Complex.real_smul, smul_eq_mul]
@@ -606,7 +620,7 @@ private theorem stabStdIMatrix_mulVec (g : stabUnit stdI) (x : stdPerp) :
     conv_lhs => rw [hz]
     rw [Fin.sum_univ_three, hL_add, hL_add, hL_csmul, hL_csmul, hL_csmul, Fin.sum_univ_three]
   have hLx : L (stdPerpEquivC3 x) =
-      stdPerpEquivC3 ⟨g.1 x.1, map_stdPerp_of_mem_stabUnit g.2 x.2⟩ := by
+      stdPerpEquivC3 ⟨g.val x.val, map_stdPerp_of_mem_stabUnit g.property x.property⟩ := by
     simp only [L, stdPerpEquivC3.symm_apply_apply]
   rw [← hLx, hL_sum (stdPerpEquivC3 x)]
   ext i
@@ -616,18 +630,18 @@ private theorem stabStdIMatrix_mulVec (g : stabUnit stdI) (x : stdPerp) :
 private theorem stabStdIMatrix_mem_su3 (g : stabUnit stdI) :
     stabStdIMatrix g ∈ Matrix.specialUnitaryGroup (Fin 3) ℂ := by
   let A := stabStdIMatrix g
-  have hact : ∀ α z, g.1 (octOfC1C3 α z) = octOfC1C3 α (A *ᵥ z) := fun α z ↦ by
-    have hg : g.1 stdI = stdI := g.2
+  have hact : ∀ α z, g.val (octOfC1C3 α z) = octOfC1C3 α (A *ᵥ z) := fun α z ↦ by
+    have hg : g.val stdI = stdI := g.property
     rw [octOfC1C3_eq_add, octOfC1C3_eq_add, map_add, map_add, map_smul_one, map_smul_real, hg]
     congr 1
     have hmul := stabStdIMatrix_mulVec g (stdPerpEquivC3.symm z)
     rw [stdPerpEquivC3.apply_symm_apply] at hmul
-    have hsym := congrArg (fun v ↦ (stdPerpEquivC3.symm v).1) hmul
+    have hsym := congrArg (fun v ↦ (stdPerpEquivC3.symm v).val) hmul
     rw [stdPerpEquivC3.symm_apply_apply] at hsym; exact hsym.symm
   have hprod : ∀ z w : Fin 3 → ℂ,
       (∑ k : Fin 3, (A *ᵥ z) k * star ((A *ᵥ w) k) = ∑ k : Fin 3, z k * star (w k)) ∧
       cCross (star (A *ᵥ z)) (star (A *ᵥ w)) = A *ᵥ cCross (star z) (star w) := fun z w ↦ by
-    have hm := map_mul g.1 (octOfC1C3 0 z) (octOfC1C3 0 w)
+    have hm := map_mul g.val (octOfC1C3 0 z) (octOfC1C3 0 w)
     rw [hact, hact, octOfC1C3_mul, octOfC1C3_mul, hact] at hm
     simp only [zero_mul, zero_sub, zero_smul, star_zero, zero_add] at hm
     have h1 : -(∑ k : Fin 3, z k * star (w k)) =
@@ -687,18 +701,19 @@ noncomputable def su3ToStabStdI : Matrix.specialUnitaryGroup (Fin 3) ℂ ≃* st
   invFun g := ⟨stabStdIMatrix g, stabStdIMatrix_mem_su3 g⟩
   left_inv A := by
     ext i j
-    change octC3 (su3Aut A (octOfC1C3 0 (Pi.single j 1))) i = A.1 i j
+    change octC3 (su3Aut A (octOfC1C3 0 (Pi.single j 1))) i = A.val i j
     rw [su3Aut_apply_octOfC1C3, octC3_octOfC1C3, mulVec_single]
   right_inv g := by
     ext1; ext1 x; rw [← octOfC1C3_decomp x]
-    change su3Aut ⟨stabStdIMatrix g, stabStdIMatrix_mem_su3 g⟩ (octOfC1C3 _ _) = g.1 (octOfC1C3 _ _)
-    have hg : g.1 stdI = stdI := g.2
+    change su3Aut ⟨stabStdIMatrix g, stabStdIMatrix_mem_su3 g⟩ (octOfC1C3 _ _) =
+      g.val (octOfC1C3 _ _)
+    have hg : g.val stdI = stdI := g.property
     rw [su3Aut_apply_octOfC1C3, octOfC1C3_eq_add, octOfC1C3_eq_add, map_add, map_add,
       map_smul_one, map_smul_real, hg]
     congr 1
     have hmul := stabStdIMatrix_mulVec g (stdPerpEquivC3.symm (octC3 x))
     rw [stdPerpEquivC3.apply_symm_apply] at hmul
-    have hsym := congrArg (fun v ↦ (stdPerpEquivC3.symm v).1) hmul
+    have hsym := congrArg (fun v ↦ (stdPerpEquivC3.symm v).val) hmul
     rw [stdPerpEquivC3.symm_apply_apply] at hsym; exact hsym
   map_mul' A B := by
     ext1; ext1 x; rw [← octOfC1C3_decomp x]
@@ -709,18 +724,20 @@ noncomputable def su3ToStabStdI : Matrix.specialUnitaryGroup (Fin 3) ℂ ≃* st
 /-- Evaluation of `su3ToStabStdI` on `octOfC1C3 α z`. -/
 @[simp, grind =] theorem su3ToStabStdI_apply_octOfC1C3 (A : Matrix.specialUnitaryGroup (Fin 3) ℂ)
     (α : ℂ) (z : Fin 3 → ℂ) :
-    (su3ToStabStdI A : RingAut DivisionOctonionReal) (octOfC1C3 α z) = octOfC1C3 α (A.1 *ᵥ z) :=
+    (su3ToStabStdI A : RingAut DivisionOctonionReal) (octOfC1C3 α z) =
+      octOfC1C3 α (A.val *ᵥ z) :=
   su3Aut_apply_octOfC1C3 A α z
 
 /-- Evaluation of `su3ToStabStdI` on `stdPerp` in `ℂ³` coordinates. -/
 @[simp, grind =] theorem su3ToStabStdI_apply_stdPerp (A : Matrix.specialUnitaryGroup (Fin 3) ℂ)
     (x : stdPerp) :
-    stdPerpEquivC3 ⟨(su3ToStabStdI A : RingAut DivisionOctonionReal) x.1,
-      map_stdPerp_of_mem_stabUnit (su3ToStabStdI A).2 x.2⟩ = A.1 *ᵥ stdPerpEquivC3 x := by
-  have hx : x.1 = octOfC1C3 0 (stdPerpEquivC3 x) := by
-    obtain ⟨hre, him⟩ := mem_stdPerp_iff_coords.mp x.2
+    stdPerpEquivC3 ⟨(su3ToStabStdI A : RingAut DivisionOctonionReal) x.val,
+      map_stdPerp_of_mem_stabUnit (su3ToStabStdI A).property x.property⟩ =
+      A.val *ᵥ stdPerpEquivC3 x := by
+  have hx : x.val = octOfC1C3 0 (stdPerpEquivC3 x) := by
+    obtain ⟨hre, him⟩ := mem_stdPerp_iff_coords.mp x.property
     ext <;> simp [octOfC1C3_def, stdPerpEquivC3_apply, hre, him]
-  change octC3 ((su3ToStabStdI A : RingAut DivisionOctonionReal) x.1) = _
+  change octC3 ((su3ToStabStdI A : RingAut DivisionOctonionReal) x.val) = _
   rw [hx, su3ToStabStdI_apply_octOfC1C3, octC3_octOfC1C3]
 
 /-- For every unit imaginary octonion `n`, its stabilizer in $G_2$ is isomorphic to
@@ -731,12 +748,12 @@ theorem exists_su3_mulEquiv_stabUnit {n : DivisionOctonionReal}
   have hstd := (isCayleyDicksonTriple_def stdI stdJ stdL).mp isCayleyDicksonTriple_std
   obtain ⟨g, hg⟩ := exists_aut_map_unit_imaginary hstd.1 hstd.2.2.2.1 hn hnorm
   refine ⟨su3ToStabStdI.trans
-    { toFun := fun h ↦ ⟨g * h.1 * g⁻¹, by
-        have hh : h.1 stdI = stdI := h.2
-        change g (h.1 (g.symm n)) = n; rw [← hg, g.symm_apply_apply, hh]⟩
-      invFun := fun h ↦ ⟨g⁻¹ * h.1 * g, by
-        have hh : h.1 n = n := h.2
-        change g.symm (h.1 (g stdI)) = stdI; rw [hg, hh, ← hg, g.symm_apply_apply]⟩
+    { toFun := fun h ↦ ⟨g * h.val * g⁻¹, by
+        have hh : h.val stdI = stdI := h.property
+        change g (h.val (g.symm n)) = n; rw [← hg, g.symm_apply_apply, hh]⟩
+      invFun := fun h ↦ ⟨g⁻¹ * h.val * g, by
+        have hh : h.val n = n := h.property
+        change g.symm (h.val (g stdI)) = stdI; rw [hg, hh, ← hg, g.symm_apply_apply]⟩
       left_inv := fun h ↦ by ext1; simp [mul_assoc]
       right_inv := fun h ↦ by ext1; simp [mul_assoc]
       map_mul' := fun h₁ h₂ ↦ by ext1; simp [mul_assoc] }⟩
@@ -746,10 +763,10 @@ $B \mapsto \mathrm{diag}(1, B)$. -/
 def su2BlockDiag :
     Matrix.specialUnitaryGroup (Fin 2) ℂ →* Matrix.specialUnitaryGroup (Fin 3) ℂ where
   toFun B :=
-    ⟨Matrix.of ![![1, 0, 0], ![0, B.1 0 0, B.1 0 1], ![0, B.1 1 0, B.1 1 1]], by
-      have hunit : B.1ᴴ * B.1 = 1 :=
-        Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup B.2)
-      have hdet : B.1.det = 1 := (Matrix.mem_specialUnitaryGroup_iff.mp B.2).2
+    ⟨Matrix.of ![![1, 0, 0], ![0, B.val 0 0, B.val 0 1], ![0, B.val 1 0, B.val 1 1]], by
+      have hunit : B.valᴴ * B.val = 1 :=
+        Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup B.property)
+      have hdet : B.val.det = 1 := (Matrix.mem_specialUnitaryGroup_iff.mp B.property).2
       have h00 := congrFun (congrFun hunit 0) 0; have h01 := congrFun (congrFun hunit 0) 1
       have h10 := congrFun (congrFun hunit 1) 0; have h11 := congrFun (congrFun hunit 1) 1
       simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply, Fin.sum_univ_two,
@@ -768,8 +785,8 @@ def su2BlockDiag :
 
 /-- Pointwise matrix formula for `su2BlockDiag`. -/
 @[simp, grind =] theorem su2BlockDiag_coe (B : Matrix.specialUnitaryGroup (Fin 2) ℂ) :
-    (su2BlockDiag B).1 =
-      Matrix.of ![![1, 0, 0], ![0, B.1 0 0, B.1 0 1], ![0, B.1 1 0, B.1 1 1]] := by rfl
+    (su2BlockDiag B).val =
+      Matrix.of ![![1, 0, 0], ![0, B.val 0 0, B.val 0 1], ![0, B.val 1 0, B.val 1 1]] := by rfl
 
 /-- The block-diagonal embedding `su2BlockDiag : SU(2) →* SU(3)` is injective. -/
 theorem su2BlockDiag_injective : Function.Injective su2BlockDiag := by
@@ -787,31 +804,32 @@ theorem mem_stabPair_iff_mem_range_su2BlockDiag (A : Matrix.specialUnitaryGroup 
   constructor
   · intro hA
     have hstdJ : stdJ = octOfC1C3 0 ![1, 0, 0] := by ext <;> simp [stdJ_def, octOfC1C3_def]
-    have hcol0 : A.1 *ᵥ ![1, 0, 0] = ![1, 0, 0] := by
+    have hcol0 : A.val *ᵥ ![1, 0, 0] = ![1, 0, 0] := by
       have hJ := hA.2; rw [hstdJ, su3ToStabStdI_apply_octOfC1C3] at hJ
       simpa [octC3_octOfC1C3] using congrArg octC3 hJ
-    have hA00 : A.1 0 0 = 1 := by
+    have hA00 : A.val 0 0 = 1 := by
       simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using congrFun hcol0 0
-    have hA10 : A.1 1 0 = 0 := by
+    have hA10 : A.val 1 0 = 0 := by
       simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using congrFun hcol0 1
-    have hA20 : A.1 2 0 = 0 := by
+    have hA20 : A.val 2 0 = 0 := by
       simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using congrFun hcol0 2
-    have hunitR : A.1 * A.1ᴴ = 1 :=
-      Matrix.mem_unitaryGroup_iff.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.2)
-    have hunitL : A.1ᴴ * A.1 = 1 :=
-      Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.2)
-    have hrow0 : A.1 0 1 = 0 ∧ A.1 0 2 = 0 := by
+    have hunitR : A.val * A.valᴴ = 1 :=
+      Matrix.mem_unitaryGroup_iff.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.property)
+    have hunitL : A.valᴴ * A.val = 1 :=
+      Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup A.property)
+    have hrow0 : A.val 0 1 = 0 ∧ A.val 0 2 = 0 := by
       have h00 := congrFun (congrFun hunitR 0) 0
       simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply, Fin.sum_univ_three,
         Fin.isValue, ite_true, hA00, star_one, mul_one] at h00
       have hre := congrArg Complex.re h00
       simp only [Complex.add_re, Complex.one_re, Complex.mul_re, Complex.star_def, Complex.conj_re,
         Complex.conj_im, mul_neg, sub_neg_eq_add] at hre
-      have hsq : ((A.1 0 1).re ^ 2 + (A.1 0 1).im ^ 2) +
-          ((A.1 0 2).re ^ 2 + (A.1 0 2).im ^ 2) = 0 := by linarith
+      have hsq : ((A.val 0 1).re ^ 2 + (A.val 0 1).im ^ 2) +
+          ((A.val 0 2).re ^ 2 + (A.val 0 2).im ^ 2) = 0 := by linarith
       exact ⟨Complex.ext (by simp; nlinarith) (by simp; nlinarith),
         Complex.ext (by simp; nlinarith) (by simp; nlinarith)⟩
-    let Bmat : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of ![![A.1 1 1, A.1 1 2], ![A.1 2 1, A.1 2 2]]
+    let Bmat : Matrix (Fin 2) (Fin 2) ℂ :=
+      Matrix.of ![![A.val 1 1, A.val 1 2], ![A.val 2 1, A.val 2 2]]
     have hBmem : Bmat ∈ Matrix.specialUnitaryGroup (Fin 2) ℂ := by
       rw [Matrix.mem_specialUnitaryGroup_iff]
       refine ⟨Matrix.mem_unitaryGroup_iff'.mpr ?_, ?_⟩
@@ -820,13 +838,13 @@ theorem mem_stabPair_iff_mem_range_su2BlockDiag (A : Matrix.specialUnitaryGroup 
         fin_cases i <;> fin_cases j <;>
           simpa [Bmat, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_three,
             Fin.sum_univ_two, hrow0.1, hrow0.2] using hij
-      · have hdet := (Matrix.mem_specialUnitaryGroup_iff.mp A.2).2
+      · have hdet := (Matrix.mem_specialUnitaryGroup_iff.mp A.property).2
         rw [Matrix.det_fin_three, hA00, hA10, hA20, hrow0.1, hrow0.2] at hdet
         rw [Matrix.det_fin_two]; simpa [Bmat] using hdet
     refine ⟨⟨Bmat, hBmem⟩, ?_⟩
     ext i j; fin_cases i <;> fin_cases j <;> simp [Bmat, hA00, hA10, hA20, hrow0.1, hrow0.2]
   · rintro ⟨B, rfl⟩
-    refine ⟨(su3ToStabStdI (su2BlockDiag B)).2, ?_⟩
+    refine ⟨(su3ToStabStdI (su2BlockDiag B)).property, ?_⟩
     have hstdJ : stdJ = octOfC1C3 0 ![1, 0, 0] := by ext <;> simp [stdJ_def, octOfC1C3_def]
     rw [hstdJ, su3ToStabStdI_apply_octOfC1C3]
     congr 1; ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
@@ -835,10 +853,10 @@ theorem mem_stabPair_iff_mem_range_su2BlockDiag (A : Matrix.specialUnitaryGroup 
 `sp1ToStabPair`, `su2BlockDiag`, and `su3ToStabStdI`. -/
 def sp1ToSu2 : unitary ℍ[ℝ] ≃* Matrix.specialUnitaryGroup (Fin 2) ℂ where
   toFun q :=
-    ⟨Matrix.of ![![⟨q.1.re, q.1.imI⟩, -star ⟨q.1.imK, q.1.imJ⟩],
-       ![⟨q.1.imK, q.1.imJ⟩, star ⟨q.1.re, q.1.imI⟩]], by
-      have hq : q.1.re ^ 2 + q.1.imI ^ 2 + q.1.imJ ^ 2 + q.1.imK ^ 2 = 1 := by
-        have h := congrArg QuaternionAlgebra.re (Unitary.mem_iff.mp q.2).1
+    ⟨Matrix.of ![![⟨q.val.re, q.val.imI⟩, -star ⟨q.val.imK, q.val.imJ⟩],
+       ![⟨q.val.imK, q.val.imJ⟩, star ⟨q.val.re, q.val.imI⟩]], by
+      have hq : q.val.re ^ 2 + q.val.imI ^ 2 + q.val.imJ ^ 2 + q.val.imK ^ 2 = 1 := by
+        have h := congrArg QuaternionAlgebra.re (Unitary.mem_iff.mp q.property).1
         simp only [Quaternion.re_mul, Quaternion.re_star, Quaternion.imI_star, Quaternion.imJ_star,
           Quaternion.imK_star, Quaternion.re_one] at h; linarith
       rw [Matrix.mem_specialUnitaryGroup_iff]
@@ -847,9 +865,9 @@ def sp1ToSu2 : unitary ℍ[ℝ] ≃* Matrix.specialUnitaryGroup (Fin 2) ℂ wher
           (apply Complex.ext <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> linarith)
       · rw [Matrix.det_fin_two]; apply Complex.ext <;> simp <;> linarith⟩
   invFun B :=
-    ⟨⟨(B.1 0 0).re, (B.1 0 0).im, (B.1 1 0).im, (B.1 1 0).re⟩, by
-      have hunit : B.1ᴴ * B.1 = 1 :=
-        Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup B.2)
+    ⟨⟨(B.val 0 0).re, (B.val 0 0).im, (B.val 1 0).im, (B.val 1 0).re⟩, by
+      have hunit : B.valᴴ * B.val = 1 :=
+        Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup B.property)
       have h00 := congrArg Complex.re (congrFun (congrFun hunit 0) 0)
       simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply, Fin.sum_univ_two,
         Fin.isValue, ite_true, Complex.add_re, Complex.mul_re, Complex.star_def, Complex.conj_re,
@@ -857,19 +875,19 @@ def sp1ToSu2 : unitary ℍ[ℝ] ≃* Matrix.specialUnitaryGroup (Fin 2) ℂ wher
       rw [Unitary.mem_iff]; constructor <;> (ext <;> simp <;> linarith)⟩
   left_inv q := by ext <;> rfl
   right_inv B := by
-    have hunit : B.1ᴴ * B.1 = 1 :=
-      Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup B.2)
-    have hdet : B.1.det = 1 := (Matrix.mem_specialUnitaryGroup_iff.mp B.2).2
+    have hunit : B.valᴴ * B.val = 1 :=
+      Matrix.mem_unitaryGroup_iff'.mp (Matrix.specialUnitaryGroup_le_unitaryGroup B.property)
+    have hdet : B.val.det = 1 := (Matrix.mem_specialUnitaryGroup_iff.mp B.property).2
     rw [Matrix.det_fin_two] at hdet
     have h00 := congrFun (congrFun hunit 0) 0; have h01 := congrFun (congrFun hunit 0) 1
     simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply, Fin.sum_univ_two,
       Fin.isValue, ite_true, Fin.reduceEq, ite_false] at h00 h01
-    have h11 : B.1 1 1 = star (B.1 0 0) := by
-      have h := congrArg (· * B.1 1 1) h00; have h' := congrArg (· * B.1 1 0) h01
-      linear_combination -h + h' + star (B.1 0 0) * hdet
-    have h01' : B.1 0 1 = -star (B.1 1 0) := by
-      have h := congrArg (· * B.1 0 1) h00; have h' := congrArg (· * B.1 0 0) h01
-      linear_combination -h + h' - star (B.1 1 0) * hdet
+    have h11 : B.val 1 1 = star (B.val 0 0) := by
+      have h := congrArg (· * B.val 1 1) h00; have h' := congrArg (· * B.val 1 0) h01
+      linear_combination -h + h' + star (B.val 0 0) * hdet
+    have h01' : B.val 0 1 = -star (B.val 1 0) := by
+      have h := congrArg (· * B.val 0 1) h00; have h' := congrArg (· * B.val 0 0) h01
+      linear_combination -h + h' - star (B.val 1 0) * hdet
     ext i j; fin_cases i <;> fin_cases j <;> simp [h11, h01']
   map_mul' q₁ q₂ := by
     ext i j; simp only [Submonoid.coe_mul, Matrix.mul_apply, Fin.sum_univ_two]

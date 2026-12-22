@@ -54,6 +54,13 @@ positive and sharpness witnesses on the triangle vertex-edge incidence graph.
   `BipartiteGraph.isUniqueNeighborExpander_triangleIncidence`,
   `BipartiteGraph.isCodeExpanding_biadjMatrix_triangleIncidence`,
   `BipartiteGraph.not_isUniqueNeighborExpander_triangleIncidence_one`.
+
+## References
+
+* Benedikt Placke, Grace M. Sommers, Nikolas P. Breuckmann, Tibor Rakovszky, Vedika Khemani,
+  *Expansion creates spin-glass order in finite-connectivity models: a rigorous and intuitive
+  approach from the theory of LDPC codes*, arXiv:2507.13342 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

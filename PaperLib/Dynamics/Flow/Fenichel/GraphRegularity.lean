@@ -70,20 +70,20 @@ private lemma norm_le_on_closure' {E F : Type*} [NormedAddCommGroup E] [NormedAd
     {U : Set E} {f' : E → F} {C : ℝ} (hc : ContinuousOn f' (closure U))
     (hU : ∀ y ∈ U, ‖f' y‖ ≤ C) : ∀ y ∈ closure U, ‖f' y‖ ≤ C := by
   intro y hy
-  have hcont_sub : Continuous (fun z : closure U ↦ ‖f' z.1‖) :=
+  have hcont_sub : Continuous (fun z : closure U ↦ ‖f' z.val‖) :=
     continuous_norm.comp (continuousOn_iff_continuous_domRestrict.mp hc)
-  have hdense : Dense {z : closure U | z.1 ∈ U} := by
+  have hdense : Dense {z : closure U | z.val ∈ U} := by
     intro z
     rw [_root_.mem_closure_iff]
     intro o ho hzo
     rw [isOpen_induced_iff] at ho
     obtain ⟨V, hV, rfl⟩ := ho
-    obtain ⟨w, hwV, hwU⟩ := _root_.mem_closure_iff.mp z.2 V hV hzo
+    obtain ⟨w, hwV, hwU⟩ := _root_.mem_closure_iff.mp z.property V hV hzo
     exact ⟨⟨w, subset_closure hwU⟩, hwV, hwU⟩
-  have hclosed_sub : IsClosed {z : closure U | ‖f' z.1‖ ≤ C} :=
+  have hclosed_sub : IsClosed {z : closure U | ‖f' z.val‖ ≤ C} :=
     isClosed_le hcont_sub continuous_const
-  have hsub : {z : closure U | z.1 ∈ U} ⊆ {z : closure U | ‖f' z.1‖ ≤ C} :=
-    fun z hz ↦ hU z.1 hz
+  have hsub : {z : closure U | z.val ∈ U} ⊆ {z : closure U | ‖f' z.val‖ ≤ C} :=
+    fun z hz ↦ hU z.val hz
   have hcl_sub := closure_minimal hsub hclosed_sub
   rw [hdense.closure_eq] at hcl_sub
   exact hcl_sub (mem_univ ⟨y, hy⟩)

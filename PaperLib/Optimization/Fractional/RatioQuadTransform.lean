@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Optimization.Fractional.LagrangianDualTransform
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -20,8 +21,9 @@ import Mathlib.Tactic.Ring
 # Shen–Yu Quadratic Transform for Fractional Programming
 
 Reusable optimization infrastructure for the Shen–Yu quadratic transform across
-ratio-minimization, finite-sum ratio-minimization, ratio-maximization, and logarithmic
-signal-to-interference-plus-noise ratio (SINR) fractional programs:
+ratio-minimization, finite-sum ratio-minimization, ratio-maximization (factored onto
+`PaperLib.Optimization.quadTransformTerm` and `PaperLib.Optimization.quadTransformObj`), and
+logarithmic signal-to-interference-plus-noise ratio (SINR) fractional programs:
 
 1. **Scalar Minimization Quadratic Transform**: `Optimization.quadMinSurrogate` and
    `Optimization.quadMinAux`, with upper-bounding (`Optimization.div_le_quadMinSurrogate`,
@@ -76,6 +78,11 @@ signal-to-interference-plus-noise ratio (SINR) fractional programs:
   `Optimization.sumLogSinrSurrogate_apply`, `Optimization.sumLogSinrSurrogate_le`,
   `Optimization.sumLogSinrSurrogate_eq`,
   `Optimization.isMaxOn_sum_log_sinr_iff_exists_isMaxOn_sumLogSinrSurrogate`.
+
+## References
+
+* Sheyda Zarandi, Hina Tabassum, *Delay Minimization in Sliced Multi-Cell Mobile Edge Computing
+  (MEC) Systems*, arXiv:2101.03405 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -285,7 +292,8 @@ section QuadMaxAndLogSinr
 /-- Shen–Yu concave quadratic-transform surrogate `2 * z * √s - z ^ 2 * d` minorizing the
 signal-to-interference ratio `s / d` for `s ≥ 0` and `d > 0`. -/
 @[expose]
-noncomputable def quadMaxSurrogate (s d z : ℝ) : ℝ := 2 * z * Real.sqrt s - z ^ 2 * d
+noncomputable def quadMaxSurrogate (s d z : ℝ) : ℝ :=
+  PaperLib.Optimization.quadTransformTerm s d z
 
 /-- Definitional unfolding of `Optimization.quadMaxSurrogate`. -/
 theorem quadMaxSurrogate_def (s d z : ℝ) :
@@ -305,32 +313,25 @@ theorem quadMaxAux_nonneg {s d : ℝ} (hs : 0 ≤ s) (hd : 0 < d) : 0 ≤ quadMa
   · rw [quadMaxAux_def, Real.sqrt_zero, zero_div]
   · rw [quadMaxAux_def]; positivity
 
-private lemma div_sub_quadMaxSurrogate {s d z : ℝ} (hs : 0 ≤ s) (hd : d ≠ 0) :
-    s / d - quadMaxSurrogate s d z = d * (z - quadMaxAux s d) ^ 2 := by
-  rw [quadMaxSurrogate_def, quadMaxAux_def]
-  have hsq : Real.sqrt s ^ 2 = s := Real.sq_sqrt hs
-  field_simp; linear_combination -hsq
-
 /-- Exact attainment of `s / d` by `Optimization.quadMaxSurrogate s d` at
 `z = Optimization.quadMaxAux s d` for `0 ≤ s` and `0 < d`. -/
 @[simp, grind =]
 theorem quadMaxSurrogate_quadMaxAux {s d : ℝ} (hs : 0 ≤ s) (hd : 0 < d) :
-    quadMaxSurrogate s d (quadMaxAux s d) = s / d := by
-  have h := div_sub_quadMaxSurrogate hs hd.ne' (z := quadMaxAux s d)
-  rw [sub_self, sq, zero_mul, mul_zero, sub_eq_zero] at h; exact h.symm
+    quadMaxSurrogate s d (quadMaxAux s d) = s / d :=
+  (PaperLib.Optimization.quadTransformTerm_eq_div_iff hs hd _).mpr rfl
 
 /-- Global minorization property of `Optimization.quadMaxSurrogate`:
 `quadMaxSurrogate s d z ≤ s / d` for all `0 ≤ s`, `0 < d`, and `z : ℝ`. -/
 theorem quadMaxSurrogate_le_div {s d z : ℝ} (hs : 0 ≤ s) (hd : 0 < d) :
-    quadMaxSurrogate s d z ≤ s / d := by
-  rw [← sub_nonneg, div_sub_quadMaxSurrogate hs hd.ne']; positivity
+    quadMaxSurrogate s d z ≤ s / d :=
+  PaperLib.Optimization.quadTransformTerm_le_div hs hd z
 
 /-- Strict gap of `Optimization.quadMaxSurrogate` off `Optimization.quadMaxAux s d`:
 `quadMaxSurrogate s d z < s / d` whenever `0 ≤ s`, `0 < d`, and `z ≠ quadMaxAux s d`. -/
 theorem quadMaxSurrogate_lt_div {s d z : ℝ} (hs : 0 ≤ s) (hd : 0 < d)
-    (hne : z ≠ quadMaxAux s d) : quadMaxSurrogate s d z < s / d := by
-  have hsub : z - quadMaxAux s d ≠ 0 := sub_ne_zero.mpr hne
-  rw [← sub_pos, div_sub_quadMaxSurrogate hs hd.ne']; positivity
+    (hne : z ≠ quadMaxAux s d) : quadMaxSurrogate s d z < s / d :=
+  lt_of_le_of_ne (quadMaxSurrogate_le_div hs hd) fun h ↦
+    hne ((PaperLib.Optimization.quadTransformTerm_eq_div_iff hs hd z).mp h)
 
 /-- Global unconstrained maximization characterization for `Optimization.quadMaxSurrogate`:
 for `0 ≤ s` and `0 < d`, `IsMaxOn (quadMaxSurrogate s d) Set.univ z` holds if and only if
@@ -407,7 +408,7 @@ variable {ι α : Type*}
 @[expose]
 noncomputable def sumQuadMaxSurrogate (S D : ι → α → ℝ) (s : Finset ι) (x : α)
     (z : ι → ℝ) : ℝ :=
-  ∑ i ∈ s, quadMaxSurrogate (S i x) (D i x) (z i)
+  PaperLib.Optimization.quadTransformObj s S D x z
 
 /-- Functional definitional unfolding of `Optimization.sumQuadMaxSurrogate`. -/
 theorem sumQuadMaxSurrogate_def (S D : ι → α → ℝ) (s : Finset ι) (x : α) :
@@ -422,8 +423,9 @@ theorem sumQuadMaxSurrogate_apply (S D : ι → α → ℝ) (s : Finset ι) (x :
 theorem sumQuadMaxSurrogate_le_sum_div {S D : ι → α → ℝ} {s : Finset ι} {x : α} {z : ι → ℝ}
     (hS : ∀ i ∈ s, 0 ≤ S i x) (hD : ∀ i ∈ s, 0 < D i x) :
     sumQuadMaxSurrogate S D s x z ≤ ∑ i ∈ s, S i x / D i x := by
-  rw [sumQuadMaxSurrogate_apply]
-  exact Finset.sum_le_sum fun i hi ↦ quadMaxSurrogate_le_div (hS i hi) (hD i hi)
+  rw [sumQuadMaxSurrogate]
+  simpa only [PaperLib.Optimization.multiRatioObj_apply] using
+    PaperLib.Optimization.quadTransformObj_le_multiRatioObj hS hD z
 
 /-- Exact recovery of `∑ i ∈ s, S i x / D i x` by `Optimization.sumQuadMaxSurrogate` at
 `fun i ↦ quadMaxAux (S i x) (D i x)`. -/
@@ -431,8 +433,8 @@ theorem sumQuadMaxSurrogate_eq_sum_div {S D : ι → α → ℝ} {s : Finset ι}
     (hS : ∀ i ∈ s, 0 ≤ S i x) (hD : ∀ i ∈ s, 0 < D i x) :
     sumQuadMaxSurrogate S D s x (fun i ↦ quadMaxAux (S i x) (D i x)) =
       ∑ i ∈ s, S i x / D i x := by
-  rw [sumQuadMaxSurrogate_apply]
-  exact Finset.sum_congr rfl fun i hi ↦ quadMaxSurrogate_quadMaxAux (hS i hi) (hD i hi)
+  rw [← PaperLib.Optimization.multiRatioObj_apply]
+  exact (PaperLib.Optimization.quadTransformObj_eq_multiRatioObj_iff hS hD _).mpr fun _ _ ↦ rfl
 
 /-- Joint maximization equivalence for finite sums of nonnegative-numerator ratios: `xStar ∈ C`
 maximizes `∑ i ∈ s, S i x / D i x` over `C` if and only if there exists `zStar : ι → ℝ` such
@@ -445,20 +447,16 @@ theorem isMaxOn_sum_div_iff_exists_isMaxOn_sumQuadMaxSurrogate {S D : ι → α 
     IsMaxOn (fun x ↦ ∑ i ∈ s, S i x / D i x) C xStar ↔
       ∃ zStar : ι → ℝ, IsMaxOn (fun p : α × (ι → ℝ) ↦ sumQuadMaxSurrogate S D s p.1 p.2)
         (C ×ˢ (Set.univ : Set (ι → ℝ))) (xStar, zStar) := by
+  rw [← PaperLib.Optimization.multiRatioObj_def]
   constructor
   · intro hmax
     refine ⟨fun i ↦ quadMaxAux (S i xStar) (D i xStar), ?_⟩
-    rintro ⟨x, z⟩ ⟨hx, _⟩
-    change sumQuadMaxSurrogate S D s x z ≤
-      sumQuadMaxSurrogate S D s xStar (fun i ↦ quadMaxAux (S i xStar) (D i xStar))
-    rw [sumQuadMaxSurrogate_eq_sum_div (hS xStar hxStar) (hD xStar hxStar)]
-    exact (sumQuadMaxSurrogate_le_sum_div (hS x hx) (hD x hx)).trans (hmax hx)
-  · rintro ⟨zStar, hmax⟩ x hx
-    have hle := hmax (mk_mem_prod hx (mem_univ (fun i ↦ quadMaxAux (S i x) (D i x))))
-    change sumQuadMaxSurrogate S D s x (fun i ↦ quadMaxAux (S i x) (D i x)) ≤
-      sumQuadMaxSurrogate S D s xStar zStar at hle
-    rw [sumQuadMaxSurrogate_eq_sum_div (hS x hx) (hD x hx)] at hle
-    exact hle.trans (sumQuadMaxSurrogate_le_sum_div (hS xStar hxStar) (hD xStar hxStar))
+    exact ((PaperLib.Optimization.isMaxOn_quadTransformObj_iff hS hD
+      (xStar, fun i ↦ quadMaxAux (S i xStar) (D i xStar))).2
+      ⟨hxStar, hmax, fun _ _ ↦ rfl⟩).2
+  · rintro ⟨zStar, hmax⟩
+    exact ((PaperLib.Optimization.isMaxOn_quadTransformObj_iff hS hD
+      (xStar, zStar)).1 ⟨mk_mem_prod hxStar (mem_univ zStar), hmax⟩).2.1
 
 /-- Weighted finite-sum logarithmic SINR quadratic-transform surrogate
 `∑ i ∈ s, logSinrSurrogate (W i) (S i x) (D i x) (z i)`. -/
@@ -542,7 +540,7 @@ section Witnesses
 `C = {x : Fin 2 → ℝ | (∀ i, 0 < x i) ∧ x 0 + x 1 ≤ 3}` attains optimal value `3` at
 `xStar = ![1, 2]` with auxiliary variables `tStar = ![1 / 2, 1 / 16]`, jointly minimizing
 `sumQuadMinSurrogate B A Finset.univ` on `C ×ˢ {t | ∀ i, 0 < t i}`. -/
-theorem exists_sumQuadMinSurrogate_witness_fin2 :
+private theorem exists_sumQuadMinSurrogate_witness_fin2 :
     ∃ (B A : Fin 2 → (Fin 2 → ℝ) → ℝ) (C : Set (Fin 2 → ℝ)) (xStar tStar : Fin 2 → ℝ),
       (∀ x ∈ C, ∀ i : Fin 2, 0 < B i x) ∧
       (∀ x ∈ C, ∀ i : Fin 2, 0 < A i x) ∧
@@ -602,7 +600,7 @@ theorem exists_sumQuadMinSurrogate_witness_fin2 :
 `b = ![2, 1]`, `a = ![3, 2]`, and `t = ![1, 1]`, every coordinate satisfies `t i ≠ quadMinAux
 (b i) (a i)`, yielding strict gap `b i / a i < quadMinSurrogate (b i) (a i) (t i)` and failure
 of `IsMinOn (quadMinSurrogate (b i) (a i)) (Set.Ioi 0) (t i)`. -/
-theorem exists_div_lt_quadMinSurrogate_witness_fin2 :
+private theorem exists_div_lt_quadMinSurrogate_witness_fin2 :
     ∃ b a t : Fin 2 → ℝ,
       (∀ i : Fin 2, 0 < b i) ∧ (∀ i : Fin 2, 0 < a i) ∧ (∀ i : Fin 2, 0 < t i) ∧
       (∀ i : Fin 2, t i ≠ quadMinAux (b i) (a i)) ∧
@@ -623,7 +621,7 @@ theorem exists_div_lt_quadMinSurrogate_witness_fin2 :
 /-- Boundary sharpness witness for `Optimization.isMinOn_Ioi_quadMinSurrogate_iff`: at
 `b = 1`, `a = 1`, `t = 0`, `IsMinOn (quadMinSurrogate 1 1) (Set.Ioi 0) 0` holds without
 `0 ∈ Set.Ioi 0`, while `0 ≠ quadMinAux 1 1`. -/
-theorem not_pos_isMinOn_Ioi_quadMinSurrogate_zero_witness :
+private theorem not_pos_isMinOn_Ioi_quadMinSurrogate_zero_witness :
     ¬ (0 < (0 : ℝ)) ∧ (0 : ℝ) ≠ quadMinAux 1 1 ∧
       IsMinOn (quadMinSurrogate 1 1) (Set.Ioi 0) 0 := by
   refine ⟨lt_irrefl 0, by norm_num [quadMinAux_def], fun t ht ↦ ?_⟩
@@ -637,7 +635,7 @@ interference-plus-noise `d = ![1, 4]`, weights `B = ![1, 2]`, optimal auxiliary 
 `z = ![2, 3 / 4]`, and perturbed auxiliary variables `z' = ![1, 1]`, `z` attains exact equality
 for both `quadMaxSurrogate` and `logSinrSurrogate` while `z'` exhibits strict gap on both
 coordinates. -/
-theorem exists_quadMax_and_logSinr_witness_fin2 :
+private theorem exists_quadMax_and_logSinr_witness_fin2 :
     ∃ s d B z z' : Fin 2 → ℝ,
       (∀ i : Fin 2, 0 ≤ s i) ∧ (∀ i : Fin 2, 0 < d i) ∧ (∀ i : Fin 2, 0 < B i) ∧
       (∀ i : Fin 2, z i = quadMaxAux (s i) (d i)) ∧
@@ -680,7 +678,7 @@ theorem exists_quadMax_and_logSinr_witness_fin2 :
 `1 * Real.logb 2 (1 + 1 / 2) < logSinrSurrogate 1 1 2 3`, showing that
 `0 < 1 + quadMaxSurrogate s d z` cannot be omitted under Mathlib's even extension of
 `Real.logb`. -/
-theorem exists_not_logSinrSurrogate_le_without_pos_witness :
+private theorem exists_not_logSinrSurrogate_le_without_pos_witness :
     ∃ B s d z : ℝ, 0 ≤ B ∧ 0 ≤ s ∧ 0 < d ∧ 1 + quadMaxSurrogate s d z ≤ 0 ∧
       B * Real.logb 2 (1 + s / d) < logSinrSurrogate B s d z := by
   refine ⟨1, 1, 2, 3, zero_le_one, zero_le_one, by norm_num,

@@ -287,7 +287,7 @@ theorem greedy_approx_of_submodularityRatio {f : Finset E → ℝ} (h0 : f ∅ =
     · push Not at hrem
       let Ri := T \ seq i
       have hRi_ne : Ri.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hRi0
         have hTsub : T ⊆ seq i := Finset.sdiff_eq_empty_iff_subset.mp hRi0
         linarith [hf hTsub]

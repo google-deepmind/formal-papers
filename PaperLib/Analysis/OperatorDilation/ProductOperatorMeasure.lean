@@ -38,6 +38,11 @@ formula, uniqueness, coordinate marginals, and isometric compression.
   `OperatorDilation.PosOpValMeasure.prod_map_snd`: first and second coordinate pushforward marginals
   of `Q₁.prod Q₂`.
 * `OperatorDilation.PosOpValMeasure.compress`: isometric compression `V† ∘L Q(·) ∘L V` of a POVM.
+
+## References
+
+* Palle E. T. Jorgensen, James Tian, *From Classical to Quantum: Polymorphisms in
+  Non-Commutative Probability*, arXiv:2407.11846 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -324,8 +329,8 @@ private lemma finsetRectOp_isPositive_and_le_one
     · simp [P, Q₁.op_congr hE_empty (hE_meas ε) MeasurableSet.empty]
     · by_cases hF_empty : F δ = ∅
       · simp [P, Q₂.op_congr hF_empty (hF_meas δ) MeasurableSet.empty]
-      · obtain ⟨x₁, hx₁⟩ := Set.nonempty_iff_ne_empty.mpr hE_empty
-        obtain ⟨x₂, hx₂⟩ := Set.nonempty_iff_ne_empty.mpr hF_empty
+      · obtain ⟨x₁, hx₁⟩ := Set.ne_empty_iff_nonempty.mp hE_empty
+        obtain ⟨x₂, hx₂⟩ := Set.ne_empty_iff_nonempty.mp hF_empty
         have hcard : s.card ≤ 1 := Finset.card_le_one.mpr fun i₁ hi₁ i₂ hi₂ ↦ by
           by_contra hne; simp only [s, Finset.mem_filter, Finset.mem_univ, true_and] at hi₁ hi₂
           exact Set.disjoint_left.mp (hdisj hne)
@@ -385,16 +390,18 @@ private lemma exists_finsetRectOp_approx (Q₁ : PosOpValMeasure X₁ H₁) (Q�
   obtain ⟨I, hIrect, hIdisj, _, hIapprox⟩ :=
     TauCeti.MeasureTheory.exists_finset_prod_measure_symmDiff_lt ρ hS (ENNReal.ofReal_pos.mpr hε)
   let e : Fin I.card ≃ I := (Fintype.equivFinOfCardEq (Fintype.card_coe I)).symm
-  let A : Fin I.card → Set X₁ := fun i ↦ (hIrect (e i).1 (e i).2).choose
-  let B : Fin I.card → Set X₂ := fun i ↦ (hIrect (e i).1 (e i).2).choose_spec.2.choose
-  have hA : ∀ i, MeasurableSet (A i) := fun i ↦ (hIrect (e i).1 (e i).2).choose_spec.1
+  let A : Fin I.card → Set X₁ := fun i ↦ (hIrect (e i).val (e i).property).choose
+  let B : Fin I.card → Set X₂ :=
+    fun i ↦ (hIrect (e i).val (e i).property).choose_spec.2.choose
+  have hA : ∀ i, MeasurableSet (A i) :=
+    fun i ↦ (hIrect (e i).val (e i).property).choose_spec.1
   have hB : ∀ i, MeasurableSet (B i) :=
-    fun i ↦ (hIrect (e i).1 (e i).2).choose_spec.2.choose_spec.1
-  have hAB : ∀ i : Fin I.card, (e i).1 = A i ×ˢ B i :=
-    fun i ↦ (hIrect (e i).1 (e i).2).choose_spec.2.choose_spec.2
+    fun i ↦ (hIrect (e i).val (e i).property).choose_spec.2.choose_spec.1
+  have hAB : ∀ i : Fin I.card, (e i).val = A i ×ˢ B i :=
+    fun i ↦ (hIrect (e i).val (e i).property).choose_spec.2.choose_spec.2
   obtain ⟨hT_pos, hT_le⟩ := finsetRectOp_isPositive_and_le_one Q₁ Q₂ A hA B hB fun i j hij ↦ by
     change Disjoint (A i ×ˢ B i) (A j ×ˢ B j); rw [← hAB i, ← hAB j]
-    exact hIdisj (e i).2 (e j).2 (fun h ↦ hij (e.injective (Subtype.ext h)))
+    exact hIdisj (e i).property (e j).property (fun h ↦ hij (e.injective (Subtype.ext h)))
   let T := ∑ i : Fin I.card, (Q₁.op (A i) (hA i)).completionTensor (Q₂.op (B i) (hB i))
   have hbound : ∀ (x y : H₁ ⊗[ℂ] H₂), (prodComplexMeasure Q₁ Q₂ x y).variation ≤ ρ →
       ‖(prodComplexMeasure Q₁ Q₂ x y) S - ⟪(((x : H₁ ⊗[ℂ] H₂) : Completion (H₁ ⊗[ℂ] H₂))),

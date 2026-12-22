@@ -39,6 +39,11 @@ boundary curl trace inequality on `(σ, Q)`-conforming simplicial meshes:
   `FiniteElement.pressureGradNorm`.
 * `FiniteElement.boundaryCurlForm`, `FiniteElement.boundaryCurlForm_const_right`,
   `FiniteElement.boundaryCurlForm_d3_integrand_eq_cross`, `FiniteElement.abs_boundaryCurlForm_le`.
+
+## References
+
+* Douglas R. Q. Pacheco, *Consistent splitting SAV schemes for finite element approximations of
+  incompressible flows*, arXiv:2503.20474 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,8 +79,8 @@ variable {d : ℕ}
 theorem gradient_polyFun_add {k : ℕ} (p₁ p₂ : Module.polyFunSubmodule Euc[d] k) (x : Euc[d]) :
     gradient (((p₁ + p₂ : Module.polyFunSubmodule Euc[d] k) : Euc[d] → ℝ)) x =
       gradient (p₁ : Euc[d] → ℝ) x + gradient (p₂ : Euc[d] → ℝ) x := by
-  have hd₁ := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p₁.2).1 x
-  have hd₂ := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p₂.2).1 x
+  have hd₁ := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p₁.property).1 x
+  have hd₂ := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p₂.property).1 x
   apply ext_inner_right ℝ; intro v
   rw [inner_add_left, inner_gradient_left, inner_gradient_left, inner_gradient_left]
   change fderiv ℝ ((p₁ : Euc[d] → ℝ) + (p₂ : Euc[d] → ℝ)) x v = _
@@ -84,7 +89,7 @@ theorem gradient_polyFun_add {k : ℕ} (p₁ p₂ : Module.polyFunSubmodule Euc[
 theorem gradient_polyFun_smul {k : ℕ} (r : ℝ) (p : Module.polyFunSubmodule Euc[d] k)
     (x : Euc[d]) : gradient (((r • p : Module.polyFunSubmodule Euc[d] k) : Euc[d] → ℝ)) x =
       r • gradient (p : Euc[d] → ℝ) x := by
-  have hd := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.2).1 x
+  have hd := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.property).1 x
   apply ext_inner_right ℝ; intro v
   rw [real_inner_smul_left, inner_gradient_left, inner_gradient_left]
   change fderiv ℝ (r • (p : Euc[d] → ℝ)) x v = _
@@ -137,7 +142,7 @@ private lemma differentiableAt_and_fderiv_single_mvPolynomial (r : MvPolynomial 
 in `P_k(ℝ^d)`. -/
 theorem gradComp_mem_polyFunSubmodule {k : ℕ} (p : Module.polyFunSubmodule Euc[d] k) (l : Fin d) :
     (fun x : Euc[d] ↦ (gradient (p : Euc[d] → ℝ) x).ofLp l) ∈ Module.polyFunSubmodule Euc[d] k := by
-  obtain ⟨r, hr, hpr⟩ := Module.mem_polyFunSubmodule_euclidean_iff.mp p.2
+  obtain ⟨r, hr, hpr⟩ := Module.mem_polyFunSubmodule_euclidean_iff.mp p.property
   rw [MvPolynomial.mem_restrictTotalDegree] at hr
   refine Module.mem_polyFunSubmodule_euclidean_iff.mpr ⟨MvPolynomial.pderiv l r, ?_, fun x ↦ ?_⟩
   · rw [MvPolynomial.mem_restrictTotalDegree]
@@ -640,38 +645,38 @@ def boundaryCurlForm {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : �
     ConformingVecFE hmesh k_u →ₗ[ℝ] ConformingScalarFE hmesh k_p →ₗ[ℝ] ℝ where
   toFun u :=
     { toFun := fun q ↦ ∑ b ∈ Γ_D.attach,
-        let hT : b.1.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.2)).1
+        let hT : b.val.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.property)).1
         let pu : Fin d → Euc[d] → ℝ := fun c ↦
           (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c)) : Euc[d] → ℝ)
         let pq : Euc[d] → ℝ := (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ)
-        ∫ x in simplexFace b.1.1 b.1.2,
+        ∫ x in simplexFace b.val.1 b.val.2,
           ∑ m : Fin d, (∑ l : Fin d,
             ((gradient (pu m) x).ofLp l - (gradient (pu l) x).ofLp m) *
-              (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+              (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
             (gradient pq x).ofLp m ∂μHE[d - 1]
       map_add' := fun q₁ q₂ ↦ by
         dsimp only
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun b _ ↦ ?_
-        let hT : b.1.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.2)).1
+        let hT : b.val.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.property)).1
         have hcont_u : ∀ c : Fin d, Continuous (gradient
             (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c)) : Euc[d] → ℝ)) := fun c ↦
           (InnerProductSpace.toDual ℝ Euc[d]).symm.continuous.comp
             (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-              (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c))).2).2
+              (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c))).property).2
         have hcont_q : ∀ (r : ConformingScalarFE hmesh k_p), Continuous
             (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM r) : Euc[d] → ℝ)) := fun r ↦
           (InnerProductSpace.toDual ℝ Euc[d]).symm.continuous.comp
             (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-              (localPolyRep hT (ConformingFE.toSubmoduleLM r)).2).2
+              (localPolyRep hT (ConformingFE.toSubmoduleLM r)).property).2
         have hint : ∀ (r : ConformingScalarFE hmesh k_p), IntegrableOn (fun x ↦ ∑ m : Fin d,
             (∑ l : Fin d,
               ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord m)) : Euc[d] → ℝ)
                   x).ofLp l -
                 (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord l)) : Euc[d] → ℝ)
-                  x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+                  x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
               (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM r) : Euc[d] → ℝ) x).ofLp m)
-            (simplexFace b.1.1 b.1.2) μHE[d - 1] := fun r ↦ by
+            (simplexFace b.val.1 b.val.2) μHE[d - 1] := fun r ↦ by
           refine integrable_face_continuous (continuous_finsetSum Finset.univ fun m _ ↦ ?_)
           refine (continuous_finsetSum Finset.univ fun l _ ↦ ?_).mul
             ((PiLp.continuous_apply 2 _ m).comp (hcont_q r))
@@ -681,21 +686,21 @@ def boundaryCurlForm {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : �
               ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord m)) : Euc[d] → ℝ)
                   x).ofLp l -
                 (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord l)) : Euc[d] → ℝ)
-                  x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+                  x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
               (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (q₁ + q₂)) : Euc[d] → ℝ)
                 x).ofLp m) = fun x ↦
             (∑ m : Fin d, (∑ l : Fin d,
               ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord m)) : Euc[d] → ℝ)
                   x).ofLp l -
                 (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord l)) : Euc[d] → ℝ)
-                  x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+                  x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
               (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q₁) : Euc[d] → ℝ)
                 x).ofLp m) +
             ∑ m : Fin d, (∑ l : Fin d,
               ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord m)) : Euc[d] → ℝ)
                   x).ofLp l -
                 (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord l)) : Euc[d] → ℝ)
-                  x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+                  x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
               (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q₂) : Euc[d] → ℝ)
                 x).ofLp m := by
           ext x; rw [← Finset.sum_add_distrib]
@@ -706,19 +711,19 @@ def boundaryCurlForm {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : �
         dsimp only
         simp only [RingHom.id_apply, smul_eq_mul, Finset.mul_sum]
         refine Finset.sum_congr rfl fun b _ ↦ ?_
-        let hT : b.1.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.2)).1
+        let hT : b.val.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.property)).1
         have hpt : (fun x ↦ ∑ m : Fin d, (∑ l : Fin d,
               ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord m)) : Euc[d] → ℝ)
                 x).ofLp l -
                 (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord l)) : Euc[d] → ℝ)
-                x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+                x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
               (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (r • q)) : Euc[d] → ℝ)
                 x).ofLp m) = fun x ↦
             r * ∑ m : Fin d, (∑ l : Fin d,
               ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord m)) : Euc[d] → ℝ)
                 x).ofLp l -
                 (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord l)) : Euc[d] → ℝ)
-                x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+                x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
               (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ)
                 x).ofLp m := by
           ext x; rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -731,25 +736,25 @@ def boundaryCurlForm {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : �
     simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply]
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
-    let hT : b.1.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.2)).1
+    let hT : b.val.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.property)).1
     have hcont_u : ∀ (u' : ConformingVecFE hmesh k_u) (c : Fin d), Continuous
         (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u'.coord c)) : Euc[d] → ℝ)) :=
       fun u' c ↦ (InnerProductSpace.toDual ℝ Euc[d]).symm.continuous.comp
         (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-          (localPolyRep hT (ConformingFE.toSubmoduleLM (u'.coord c))).2).2
+          (localPolyRep hT (ConformingFE.toSubmoduleLM (u'.coord c))).property).2
     have hcont_q : Continuous
         (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ)) :=
       (InnerProductSpace.toDual ℝ Euc[d]).symm.continuous.comp
         (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-          (localPolyRep hT (ConformingFE.toSubmoduleLM q)).2).2
+          (localPolyRep hT (ConformingFE.toSubmoduleLM q)).property).2
     have hint : ∀ (u' : ConformingVecFE hmesh k_u), IntegrableOn (fun x ↦ ∑ m : Fin d,
         (∑ l : Fin d,
           ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u'.coord m)) : Euc[d] → ℝ)
             x).ofLp l -
             (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u'.coord l)) : Euc[d] → ℝ)
-            x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+            x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
           (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ) x).ofLp m)
-        (simplexFace b.1.1 b.1.2) μHE[d - 1] := fun u' ↦ by
+        (simplexFace b.val.1 b.val.2) μHE[d - 1] := fun u' ↦ by
       refine integrable_face_continuous (continuous_finsetSum Finset.univ fun m _ ↦ ?_)
       refine (continuous_finsetSum Finset.univ fun l _ ↦ ?_).mul
         ((PiLp.continuous_apply 2 _ m).comp hcont_q)
@@ -759,20 +764,20 @@ def boundaryCurlForm {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : �
           ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM ((u₁ + u₂).coord m)) : Euc[d] → ℝ)
             x).ofLp l -
             (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM ((u₁ + u₂).coord l)) :
-              Euc[d] → ℝ) x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+              Euc[d] → ℝ) x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
             (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ) x).ofLp m) =
         fun x ↦
         (∑ m : Fin d, (∑ l : Fin d,
           ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u₁.coord m)) : Euc[d] → ℝ)
             x).ofLp l -
             (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u₁.coord l)) : Euc[d] → ℝ)
-            x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+            x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
           (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ) x).ofLp m) +
         ∑ m : Fin d, (∑ l : Fin d,
           ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u₂.coord m)) : Euc[d] → ℝ)
             x).ofLp l -
             (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u₂.coord l)) : Euc[d] → ℝ)
-            x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+            x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
           (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ) x).ofLp m := by
       ext x; rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -790,19 +795,19 @@ def boundaryCurlForm {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : �
     simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply,
       smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
-    let hT : b.1.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.2)).1
+    let hT : b.val.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.property)).1
     have hpt : (fun x ↦ ∑ m : Fin d, (∑ l : Fin d,
           ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM ((r • u).coord m)) : Euc[d] → ℝ)
             x).ofLp l -
             (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM ((r • u).coord l)) : Euc[d] → ℝ)
-            x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+            x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
           (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ) x).ofLp m) =
         fun x ↦
         r * ∑ m : Fin d, (∑ l : Fin d,
           ((gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord m)) : Euc[d] → ℝ)
             x).ofLp l -
             (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord l)) : Euc[d] → ℝ)
-            x).ofLp m) * (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+            x).ofLp m) * (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
           (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ) x).ofLp m := by
       ext x
       have hcoord : ∀ (c j : Fin d),
@@ -824,14 +829,14 @@ theorem boundaryCurlForm_def {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {�
     (u : ConformingVecFE hmesh k_u) (q : ConformingScalarFE hmesh k_p) :
     boundaryCurlForm hmesh hΓ k_u k_p u q =
       ∑ b ∈ Γ_D.attach,
-        let hT : b.1.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.2)).1
+        let hT : b.val.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.property)).1
         let pu : Fin d → Euc[d] → ℝ := fun c ↦
           (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c)) : Euc[d] → ℝ)
         let pq : Euc[d] → ℝ := (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ)
-        ∫ x in simplexFace b.1.1 b.1.2,
+        ∫ x in simplexFace b.val.1 b.val.2,
           ∑ m : Fin d, (∑ l : Fin d,
             ((gradient (pu m) x).ofLp l - (gradient (pu l) x).ofLp m) *
-              (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+              (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
             (gradient pq x).ofLp m ∂μHE[d - 1] := rfl
 
 /-- Constant-in-`Ω` pressures annihilate `boundaryCurlForm`. -/
@@ -842,7 +847,7 @@ theorem boundaryCurlForm_const_right {Ω : Set Euc[d]} {mesh : Finset MeshSimple
     (hq : ∀ x ∈ Ω, q x = c) : boundaryCurlForm hmesh hΓ k_u k_p u q = 0 := by
   rw [boundaryCurlForm_def]
   refine Finset.sum_eq_zero fun b _ ↦ ?_
-  have hT : b.1.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.2)).1
+  have hT : b.val.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.property)).1
   let e := (Module.finBasis ℝ Euc[d]).equivFun
   have hconst_mem : (fun _ : Euc[d] ↦ c) ∈ Module.polyFunSubmodule Euc[d] k_p :=
     (Module.mem_polyFunSubmodule_iff_of_linearEquiv e).mpr ⟨MvPolynomial.C c,
@@ -855,7 +860,7 @@ theorem boundaryCurlForm_const_right {Ω : Set Euc[d]} {mesh : Finset MeshSimple
       ((q.continuousOn_closure y hy).mono_left (nhdsWithin_mono y subset_closure))
       (htc.congr' (eventuallyEq_nhdsWithin_iff.mpr (.of_forall fun _ hz ↦ (hq _ hz).symm)))
   have hclosure : EqOn (ConformingFE.toSubmoduleLM q : Euc[d] → ℝ) (fun _ ↦ c)
-      b.1.1.closedInterior := fun x hx ↦ hq_cl (hmesh.closedInterior_subset_closure hT hx)
+      b.val.1.closedInterior := fun x hx ↦ hq_cl (hmesh.closedInterior_subset_closure hT hx)
   have hrep := localPolyRep_eq_of_eqOn hT (p := ⟨fun _ ↦ c, hconst_mem⟩) hclosure
   have hgrad0 : ∀ x, gradient (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ) x =
       0 := fun x ↦ by
@@ -917,18 +922,18 @@ theorem abs_boundaryCurlForm_le {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]}
     rw [boundaryCurlForm_def]
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     have hattach : ∑ b ∈ Γ_D.attach,
-        |let hT : b.1.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.2)).1
+        |let hT : b.val.1 ∈ mesh := (mem_boundaryMeshFacets_iff.mp (hΓ b.property)).1
          let pu : Fin d → Euc[d] → ℝ := fun c ↦
            (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c)) : Euc[d] → ℝ)
          let pq : Euc[d] → ℝ := (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ)
-         ∫ x in simplexFace b.1.1 b.1.2,
+         ∫ x in simplexFace b.val.1 b.val.2,
            ∑ m : Fin d, (∑ l : Fin d,
              ((gradient (pu m) x).ofLp l - (gradient (pu l) x).ofLp m) *
-               (simplexOutwardNormal b.1.1 b.1.2).ofLp l) *
+               (simplexOutwardNormal b.val.1 b.val.2).ofLp l) *
              (gradient pq x).ofLp m ∂μHE[d - 1]| = ∑ b ∈ Γ_D, fTerm b := by
       rw [← Finset.sum_attach Γ_D fTerm]
       refine Finset.sum_congr rfl fun b _ ↦ ?_
-      dsimp only [fTerm]; rw [dite_eq_left b.2]
+      dsimp only [fTerm]; rw [dite_eq_left b.property]
     rw [hattach, ← Finset.sum_product']
     refine Finset.sum_le_sum_of_subset_of_nonneg (fun b hb ↦ ?_) (fun b _ _ ↦ by
       dsimp only [fTerm]; split_ifs; positivity)
@@ -968,11 +973,11 @@ theorem abs_boundaryCurlForm_le {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]}
       have hcont_pu : ∀ c : Fin d, Continuous (gradient (pu c)) := fun c ↦
         (InnerProductSpace.toDual ℝ Euc[d]).symm.continuous.comp
           (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-            (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c))).2).2
+            (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c))).property).2
       have hcont_gq : Continuous gq :=
         (InnerProductSpace.toDual ℝ Euc[d]).symm.continuous.comp
           (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-            (localPolyRep hT (ConformingFE.toSubmoduleLM q)).2).2
+            (localPolyRep hT (ConformingFE.toSubmoduleLM q)).property).2
       have hcont_z : Continuous z := (PiLp.continuous_toLp 2 _).comp (continuous_pi fun m ↦
         continuous_finsetSum Finset.univ fun l _ ↦
           (((PiLp.continuous_apply 2 _ l).comp (hcont_pu m)).sub
@@ -1000,7 +1005,7 @@ theorem abs_boundaryCurlForm_le {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]}
         have hgrad_n : ∀ c : Fin d, gradient (pu c) x =
             ⟪gradient (pu c) x, ν⟫ • ν := fun c ↦
           gradient_eq_proj_normal_on_openSimplexFace T i
-            (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c))).2 (hpu0 c) hx_open
+            (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c))).property (hpu0 c) hx_open
         let a : Euc[d] := WithLp.toLp 2 fun c : Fin d ↦ ⟪gradient (pu c) x, ν⟫
         have hν_norm : ‖ν‖ = 1 := norm_simplexOutwardNormal T i
         have hza : z x = a - ⟪a, ν⟫ • ν := by

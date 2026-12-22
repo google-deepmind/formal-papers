@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 import TauCeti.Analysis.Fourier.Kronecker
@@ -47,6 +49,11 @@ the Gathage–Mandrekar characterization of jointly reducing subspaces of $L^2(\
 ## Formalization Notes
 
 None.
+
+## References
+
+* A. Aguilera, C. Cabrelli, D. Carbajal, V. Paternostro, *Frames by orbits of two operators that
+  commute*, arXiv:2206.11660 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,8 +73,8 @@ variable {d : Type*}
 
 /-- The `k`-th Fourier character in the `i`-th coordinate on `UnitAddTorus d`. -/
 def coordCharPow (i : d) (k : ℤ) : C(UnitAddTorus d, ℂ) where
-  toFun z := fourier (T := (1 : ℝ)) k (z i)
-  continuous_toFun := (fourier (T := (1 : ℝ)) k).continuous.comp (continuous_apply i)
+  toFun z := AddCircle.fourier (T := (1 : ℝ)) k (z i)
+  continuous_toFun := (AddCircle.fourier (T := (1 : ℝ)) k).continuous.comp (continuous_apply i)
 
 /-- The fundamental coordinate character `z ↦ zᵢ` on `UnitAddTorus d`. -/
 def coordChar (i : d) : C(UnitAddTorus d, ℂ) :=
@@ -78,11 +85,11 @@ theorem coordChar_def (i : d) : coordChar i = coordCharPow i 1 := by rfl
 
 @[simp]
 theorem coordCharPow_apply (i : d) (k : ℤ) (z : UnitAddTorus d) :
-    coordCharPow i k z = fourier (T := (1 : ℝ)) k (z i) := by rfl
+    coordCharPow i k z = AddCircle.fourier (T := (1 : ℝ)) k (z i) := by rfl
 
 @[simp]
 theorem coordChar_apply (i : d) (z : UnitAddTorus d) :
-    coordChar i z = fourier (T := (1 : ℝ)) 1 (z i) := by rfl
+    coordChar i z = AddCircle.fourier (T := (1 : ℝ)) 1 (z i) := by rfl
 
 @[simp]
 theorem coordCharPow_zero (i : d) : coordCharPow i 0 = (1 : C(UnitAddTorus d, ℂ)) := by
@@ -104,7 +111,7 @@ theorem coordCharPow_neg (i : d) (k : ℤ) :
 /-- Pointwise unit modulus of `coordCharPow`. -/
 theorem norm_coordCharPow_apply (i : d) (k : ℤ) (z : UnitAddTorus d) :
     ‖coordCharPow i k z‖ = 1 := by
-  rw [coordCharPow_apply, fourier_apply, Circle.norm_coe]
+  rw [coordCharPow_apply, AddCircle.fourier_apply, Circle.norm_coe]
 
 /-- Identifying `coordChar i` with `mFourier (Pi.single i 1)`. -/
 theorem coordChar_eq_mFourier_single [Fintype d] [DecidableEq d] (i : d) :
@@ -143,7 +150,7 @@ theorem star_coordCharPowLp (i : d) (k : ℤ) :
   filter_upwards [Lp.coeFn_star (coordCharPowLp i k), coeFn_coordCharPowLp i k,
     coeFn_coordCharPowLp i (-k)] with z hstar hk hneg
   rw [hstar, Pi.star_apply, hk, hneg, coordCharPow_apply, coordCharPow_apply,
-    fourier_neg, RCLike.star_def]
+    AddCircle.fourier_neg, RCLike.star_def]
 
 @[simp]
 theorem coordCharPowLp_zero (i : d) :
@@ -152,7 +159,7 @@ theorem coordCharPowLp_zero (i : d) :
   filter_upwards [coeFn_coordCharPowLp i 0,
     Lp.coeFn_const (p := ∞) (μ := (volume : Measure (UnitAddTorus d))) (c := (1 : ℂ))]
     with z hz hc
-  rw [hz, hc, coordCharPow_zero, ContinuousMap.one_apply, Function.const_apply]
+  rw [hz, hc, coordCharPow_zero, one_apply, Function.const_apply]
 
 /-- Multiplicativity of `coordCharPowLp` in the integer exponent. -/
 theorem coordCharPowLp_mul (i : d) (m n : ℤ) :
@@ -162,7 +169,7 @@ theorem coordCharPowLp_mul (i : d) (m n : ℤ) :
     coeFn_coordCharPowLp i m, coeFn_coordCharPowLp i n, coeFn_coordCharPowLp i (m + n)]
     with z hmul hm hn hmn
   rw [hmul, Pi.mul_apply, hm, hn, hmn, coordCharPow_apply, coordCharPow_apply,
-    coordCharPow_apply, fourier_add]
+    coordCharPow_apply, AddCircle.fourier_add]
 
 variable [NormedAddCommGroup K] [NormedSpace ℂ K]
 
@@ -217,7 +224,7 @@ theorem torusShiftPow_natCast (i : d) (m : ℕ) :
 theorem torusShiftPow_ae (i : d) (k : ℤ)
     (f : Lp K 2 (volume : Measure (UnitAddTorus d))) :
     (torusShiftPow (K := K) i k f : UnitAddTorus d → K) =ᵐ[volume]
-      fun z ↦ fourier (T := (1 : ℝ)) k (z i) • f z := by
+      fun z ↦ AddCircle.fourier (T := (1 : ℝ)) k (z i) • f z := by
   filter_upwards [Lp.multiplicationOperator_ae (coordCharPowLp i k) f,
     coeFn_coordCharPowLp i k] with z hmul hc
   rw [torusShiftPow_def, hmul, hc, coordCharPow_apply]
@@ -225,7 +232,7 @@ theorem torusShiftPow_ae (i : d) (k : ℤ)
 /-- Almost-everywhere formula for `torusShift`. -/
 theorem torusShift_ae (i : d) (f : Lp K 2 (volume : Measure (UnitAddTorus d))) :
     (torusShift (K := K) i f : UnitAddTorus d → K) =ᵐ[volume]
-      fun z ↦ fourier (T := (1 : ℝ)) 1 (z i) • f z :=
+      fun z ↦ AddCircle.fourier (T := (1 : ℝ)) 1 (z i) • f z :=
   torusShiftPow_ae i 1 f
 
 @[simp]
@@ -484,7 +491,7 @@ private theorem eq_zero_of_orthogonal_torusLpMode {ι : Type*}
     refine b.repr.injective ?_
     rw [map_zero]
     ext i
-    rw [b.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [b.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
     by_cases hi : i ∈ I₀
     · exact hz i hi
     · exact h_out (f z) i (hDs ⟨z, rfl⟩) hi
@@ -540,7 +547,7 @@ section GathageMandrekar
 variable {d : Type*} [Fintype d]
 
 private def partialCoordProd (n : d → ℤ) (s : Finset d) : C(UnitAddTorus d, ℂ) where
-  toFun z := ∏ i ∈ s, fourier (T := (1 : ℝ)) (n i) (z i)
+  toFun z := ∏ i ∈ s, AddCircle.fourier (T := (1 : ℝ)) (n i) (z i)
   continuous_toFun := by fun_prop
 
 private theorem commute_torusShiftPow_of_commute {K : Type*} [NormedAddCommGroup K]
@@ -636,7 +643,7 @@ private theorem apply_mFourierVolLp_of_commute_torusShift
     filter_upwards [coeFn_mFourierVolLp (d := d) 2 n,
       Lp.multiplicationOperator_ae (E := ℂ) (mFourierVolLp ∞ n) (mFourierVolLp 2 0),
       coeFn_mFourierVolLp (d := d) ∞ n, coeFn_mFourierVolLp (d := d) 2 0] with z hn hmul hinf h0
-    rw [hn, hmul, hinf, h0, mFourier_zero, ContinuousMap.one_apply, smul_eq_mul, mul_one]
+    rw [hn, hmul, hinf, h0, mFourier_zero, one_apply, smul_eq_mul, mul_one]
   rw [hm0, ← mul_apply_eq_comp,
     (multiplicationOperator_mFourierVolLp_commute hW n).eq, mul_apply_eq_comp,
     Lp.multiplicationOperator_apply]
@@ -659,17 +666,17 @@ private theorem coeFn_apply_span_mFourier_of_commute
   | zero =>
       rw [map_zero, map_zero]
       filter_upwards [Lp.coeFn_zero ℂ 2 (volume : Measure (UnitAddTorus d))] with z hz
-      rw [hz, Pi.zero_apply, Pi.mul_apply, ContinuousMap.zero_apply, mul_zero]
+      rw [hz, Pi.zero_apply, Pi.mul_apply, zero_apply, mul_zero]
   | add q r _ _ hq hr =>
       rw [map_add, map_add]
       filter_upwards [Lp.coeFn_add (W (ContinuousMap.toLp 2 volume ℂ q))
           (W (ContinuousMap.toLp 2 volume ℂ r)), hq, hr] with z hadd hqz hrz
-      simp only [hadd, Pi.add_apply, hqz, hrz, Pi.mul_apply, ContinuousMap.add_apply]
+      simp only [hadd, Pi.add_apply, hqz, hrz, Pi.mul_apply, add_apply]
       ring
   | smul c q _ hq =>
       rw [map_smul, map_smul]
       filter_upwards [Lp.coeFn_smul c (W (ContinuousMap.toLp 2 volume ℂ q)), hq] with z hsm hqz
-      simp only [hsm, Pi.smul_apply, hqz, Pi.mul_apply, ContinuousMap.smul_apply, smul_eq_mul]
+      simp only [hsm, Pi.smul_apply, hqz, Pi.mul_apply, smul_apply, smul_eq_mul]
       ring
 
 /-- **Multivariate Laurent commutant theorem**: a bounded operator on `L²(𝕋ᵈ)` commutes with every
@@ -683,9 +690,8 @@ theorem commute_torusShift_iff_exists_multiplicationOperator
   refine ⟨fun hW ↦ ?_, fun ⟨a, ha⟩ i ↦ ha ▸ Lp.commute_multiplicationOperator a (coordCharLp i)⟩
   set b : Lp ℂ 2 (volume : Measure (UnitAddTorus d)) := W (mFourierVolLp 2 0)
   have hb_norm : eLpNorm (⇑b) ∞ (volume : Measure (UnitAddTorus d)) ≤ ‖W‖ₑ := by
-    refine eLpNorm_top_le_of_dense_of_eLpNorm_mul_le (p := 2) ENNReal.ofNat_ne_top
-      (Lp.aestronglyMeasurable b)
-      (D := Submodule.span ℂ (Set.range (mFourierVolLp (d := d) 2)))
+    refine eLpNorm_top_le_of_dense_of_eLpNorm_mul_le (p := 2)
+      (D := (Submodule.span ℂ (Set.range (mFourierVolLp (d := d) 2)) : Set _))
       (dense_iff_topologicalClosure_eq_top.mpr span_mFourierVolLp_closure_eq_top)
       fun f hf ↦ ?_
     have hmem : ∀ g ∈ Submodule.span ℂ (Set.range (mFourierVolLp (d := d) 2)),
@@ -720,7 +726,7 @@ theorem commute_torusShift_iff_exists_multiplicationOperator
       _ = ‖W‖ₑ * eLpNorm (⇑(ContinuousMap.toLp (E := ℂ) 2 volume ℂ q)) 2 volume := by
             rw [MeasureTheory.Lp.eNorm_def]
   have hb_mem : MemLp (⇑b) ∞ (volume : Measure (UnitAddTorus d)) :=
-    memLp_iff.mpr (hb_norm.trans_lt eNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).mpr (hb_norm.trans_lt eNorm_lt_top)
   refine ⟨hb_mem.toLp b, ContinuousLinearMap.ext_on
     (dense_iff_topologicalClosure_eq_top.mpr span_mFourierVolLp_closure_eq_top) ?_⟩
   rintro _ ⟨n, rfl⟩

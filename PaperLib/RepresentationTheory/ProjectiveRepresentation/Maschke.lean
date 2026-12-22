@@ -55,6 +55,11 @@ and the characteristic-`2` modular failure counterexample.
   `TauCeti.not_exists_isProjectiveSubmodule_isCompl_modularShearFixedLine`,
   `TauCeti.not_isSemisimpleRing_twistedMonoidAlgebra_zmod_two`,
   `TauCeti.exists_nontrivial_projectiveMaschke_split_and_nonsplit`.
+
+## References
+
+* B. V. Rajarama Bhat, Purbayan Chakraborty, Uwe Franz, *Error Basis and Quantum Channel*,
+  arXiv:2305.14274 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -345,7 +350,7 @@ are complementary in `V`. -/
 @[simp, grind =] theorem IsProjectiveSubmodule.isCompl_iff {k G V : Type*} [Semiring k]
     [AddCommMonoid V] [Module k V] {ρ : G → V ≃ₗ[k] V}
     {W₁ W₂ : {W : Submodule k V // IsProjectiveSubmodule ρ W}} :
-    IsCompl W₁ W₂ ↔ IsCompl W₁.1 W₂.1 := by
+    IsCompl W₁ W₂ ↔ IsCompl W₁.val W₂.val := by
   rw [_root_.isCompl_iff, _root_.isCompl_iff, disjoint_iff, disjoint_iff, codisjoint_iff,
     codisjoint_iff, ← Subtype.coe_inj, ← Subtype.coe_inj, coe_inf, coe_bot, coe_sup, coe_top]
 
@@ -440,7 +445,7 @@ theorem IsProjectiveRep.exists_isProjectiveSubmodule_isCompl_iff (hρ : IsProjec
   refine ⟨fun ⟨U, _, hCompl⟩ ↦ ⟨U, hCompl⟩, fun ⟨U₀, hCompl₀⟩ ↦ ?_⟩
   let π : Module.End k V := W.projection U₀ hCompl₀
   have hrange : LinearMap.range π ≤ W := by
-    rintro _ ⟨v, rfl⟩; exact (W.projectionOnto U₀ hCompl₀ v).2
+    rintro _ ⟨v, rfl⟩; exact (W.projectionOnto U₀ hCompl₀ v).property
   have hfix : ∀ w ∈ W, π w = w := fun w hw ↦ by
     change (W.projectionOnto U₀ hCompl₀ w : V) = w
     rw [Submodule.projectionOnto_apply_of_mem_left hCompl₀ hw]
@@ -492,10 +497,11 @@ noncomputable def idealOrderIso :
   toFun I := ⟨I.restrictScalars k, isProjectiveSubmodule_iff.mpr fun g x hx ↦ by
     simpa [projectiveRepOfAlgHom_apply] using I.smul_mem (of g) hx⟩
   invFun W :=
-    { toAddSubmonoid := W.1.toAddSubmonoid
+    { toAddSubmonoid := W.val.toAddSubmonoid
       smul_mem' a x hx := by
         have hmem := (isProjectiveRep_projectiveRepOfAlgHom
-          (Algebra.lmul k (twistedMonoidAlgebra k G α))).forall_toAlgHom_mem_iff.mpr W.2 a x hx
+          (Algebra.lmul k (twistedMonoidAlgebra k G α))).forall_toAlgHom_mem_iff.mpr W.property a
+              x hx
         simpa [toAlgHom_projectiveRepOfAlgHom, smul_eq_mul] using hmem }
   left_inv _ := SetLike.ext fun _ ↦ Iff.rfl
   right_inv _ := Subtype.ext (SetLike.ext fun _ ↦ Iff.rfl)

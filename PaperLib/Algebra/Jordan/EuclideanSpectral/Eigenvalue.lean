@@ -629,15 +629,15 @@ private lemma relIndex_lt_of_lt_of_eigvals_eq {x : J} {p q : Fin (jordanRank J)}
 private noncomputable def relIndexEquiv (x : J) (p : Fin (jordanRank J)) :
     Fin (eigvalBlock x p).card ≃ {i : Fin (jordanRank J) // i ∈ eigvalBlock x p} := by
   let f : {i : Fin (jordanRank J) // i ∈ eigvalBlock x p} → Fin (eigvalBlock x p).card :=
-    fun i ↦ ⟨relIndex x i.1, by
-      have hBi : eigvalBlock x i.1 = eigvalBlock x p := by
-        simp only [eigvalBlock_def, mem_eigvalBlock_iff.mp i.2]
-      have hlt := relIndex_lt_card x i.1; rwa [hBi] at hlt⟩
+    fun i ↦ ⟨relIndex x i.val, by
+      have hBi : eigvalBlock x i.val = eigvalBlock x p := by
+        simp only [eigvalBlock_def, mem_eigvalBlock_iff.mp i.property]
+      have hlt := relIndex_lt_card x i.val; rwa [hBi] at hlt⟩
   have hfinj : Function.Injective f := fun i₁ i₂ hfi ↦ by
-    have heq : (eigvals x).ofLp i₁.1 = (eigvals x).ofLp i₂.1 :=
-      (mem_eigvalBlock_iff.mp i₁.2).trans (mem_eigvalBlock_iff.mp i₂.2).symm
-    have hreq : relIndex x i₁.1 = relIndex x i₂.1 := congrArg Fin.val hfi
-    rcases lt_trichotomy i₁.1 i₂.1 with hlt | h | hgt
+    have heq : (eigvals x).ofLp i₁.val = (eigvals x).ofLp i₂.val :=
+      (mem_eigvalBlock_iff.mp i₁.property).trans (mem_eigvalBlock_iff.mp i₂.property).symm
+    have hreq : relIndex x i₁.val = relIndex x i₂.val := congrArg Fin.val hfi
+    rcases lt_trichotomy i₁.val i₂.val with hlt | h | hgt
     · exact absurd hreq (ne_of_lt (relIndex_lt_of_lt_of_eigvals_eq hlt heq))
     · exact Subtype.ext h
     · exact absurd hreq (ne_of_gt (relIndex_lt_of_lt_of_eigvals_eq hgt heq.symm))
@@ -648,12 +648,12 @@ private noncomputable def relIndexEquiv (x : J) (p : Fin (jordanRank J)) :
 
 private lemma relIndex_relIndexEquiv (x : J) (p : Fin (jordanRank J))
     (k : Fin (eigvalBlock x p).card) :
-    relIndex x (relIndexEquiv x p k).1 = k.val :=
+    relIndex x (relIndexEquiv x p k).val = k.val :=
   congrArg Fin.val ((relIndexEquiv x p).symm.apply_symm_apply k)
 
 private lemma relIndexEquiv_symm_val (x : J) (p : Fin (jordanRank J))
     (i : {i : Fin (jordanRank J) // i ∈ eigvalBlock x p}) :
-    ((relIndexEquiv x p).symm i).val = relIndex x i.1 := rfl
+    ((relIndexEquiv x p).symm i).val = relIndex x i.val := rfl
 
 /-- The **spectral idempotent** `e_p(x)` attached to the eigenvalue `(eigvals x).ofLp p`, defined
 as the sum of the primitive frame idempotents with eigenvalue `(eigvals x).ofLp p`. -/
@@ -719,14 +719,15 @@ private noncomputable def spectralBlockFrame {x : J} {F : JordanFrame J (jordanR
     · intro j _ hji; exact F.orthogonal hji
     · intro hi'; exact (hi' hi).elim
   refine
-    { idem := fun k ↦ ⟨F.idem (eB k).1, hmem (eB k).1 (eB k).2⟩
+    { idem := fun k ↦ ⟨F.idem (eB k).val, hmem (eB k).val (eB k).property⟩
       isPrimitive := fun k ↦
-        isPrimitiveIdempotent_peirceOne_of_mem (F.isPrimitive (eB k).1) (hmem (eB k).1 (eB k).2)
+        isPrimitiveIdempotent_peirceOne_of_mem (F.isPrimitive (eB k).val) (hmem (eB k).val
+            (eB k).property)
       orthogonal := fun k₁ k₂ hne ↦
         PeirceOne.ext (F.orthogonal fun h ↦ hne (eB.injective (Subtype.ext h)))
       sum_eq_one := PeirceOne.ext (by
         rw [peirceOne_sum_val, PeirceOne.one_val]
-        exact ((Equiv.sum_comp eB fun s ↦ F.idem s.1).trans
+        exact ((Equiv.sum_comp eB fun s ↦ F.idem s.val).trans
           (Finset.sum_coe_sort (eigvalBlock x p) F.idem)).trans
           (spectralIdem_eq_sum_of_mem_frames hF p).symm) }
 
@@ -1119,7 +1120,7 @@ private lemma exists_eigvals_add_blockDiag_eq (x : J) :
     intro α hα; obtain ⟨p₀, _, rfl⟩ := Finset.mem_image.mp hα
     let eqv := (finCongr (jordanRank_peirceOne_spectralIdem x p₀)).trans (relIndexEquiv x p₀)
     intro k
-    refine ⟨(eqv k).1, ⟨(eqv k).2, relIndex_relIndexEquiv x p₀ _⟩, fun q ⟨hq, hqrel⟩ ↦ ?_⟩
+    refine ⟨(eqv k).val, ⟨(eqv k).property, relIndex_relIndexEquiv x p₀ _⟩, fun q ⟨hq, hqrel⟩ ↦ ?_⟩
     have hq_symm : eqv.symm ⟨q, hq⟩ = k := Fin.ext (by
       change ((relIndexEquiv x p₀).symm ⟨q, hq⟩).val = k.val; rw [relIndexEquiv_symm_val, hqrel])
     exact congrArg Subtype.val (by rw [← hq_symm, eqv.apply_symm_apply] : (⟨q, hq⟩ : _) = eqv k)
@@ -1383,19 +1384,21 @@ theorem diag_mem_convexHull_stabPerm_eigvalsDirDeriv {x : J}
         sum_eq_one := (Equiv.sum_comp eRank Fp_raw.idem).trans Fp_raw.sum_eq_one }
     let zp := quadOpPeirceOne (spectralIdem_isIdempotent x p) z
     let eFin := finCongr hcard
-    have hu_eq : (fun j : Fin B.card ↦ (diag z F).ofLp (eB j).1) = (diag zp Fp).ofLp ∘ eFin := by
+    have hu_eq : (fun j : Fin B.card ↦ (diag z F).ofLp (eB j).val) = (diag zp Fp).ofLp ∘ eFin := by
       ext j
-      change ⟪z, F.idem (eB j).1⟫_ℝ = ⟪zp, Fp.idem (eFin j)⟫_ℝ
-      have hval : (Fp.idem (eFin j)).val = F.idem (eB j).1 := rfl
+      change ⟪z, F.idem (eB j).val⟫_ℝ = ⟪zp, Fp.idem (eFin j)⟫_ℝ
+      have hval : (Fp.idem (eFin j)).val = F.idem (eB j).val := rfl
       rw [PeirceOne.inner_eq, quadOpPeirceOne_val, hval,
-        EuclideanJordanAlgebra.isSymmetric_quadOp (spectralIdem x p) z (F.idem (eB j).1)]
-      have hmem1 : F.idem (eB j).1 ∈ peirceOne ℝ (spectralIdem x p) := hval ▸ (Fp.idem (eFin j)).mem
+        EuclideanJordanAlgebra.isSymmetric_quadOp (spectralIdem x p) z (F.idem (eB j).val)]
+      have hmem1 : F.idem (eB j).val ∈ peirceOne ℝ (spectralIdem x p) :=
+          hval ▸ (Fp.idem (eFin j)).mem
       rw [quadOp_apply, (spectralIdem_isIdempotent x p).eq, (mem_peirceOne_iff ℝ).mp hmem1,
         (mem_peirceOne_iff ℝ).mp hmem1, two_smul, add_sub_cancel_right]
-    have hv_eq : (fun j : Fin B.card ↦ (eigvalsDirDeriv x z).ofLp (eB j).1) =
+    have hv_eq : (fun j : Fin B.card ↦ (eigvalsDirDeriv x z).ofLp (eB j).val) =
         (eigvals zp).ofLp ∘ eFin := funext fun j ↦
       eigvals_quadOpPeirceOne_congr _ _
-        (spectralIdem_eq_of_eigvals_eq ((Finset.mem_filter.mp (eB j).2).2.trans hpα.symm)) z _ _
+        (spectralIdem_eq_of_eigvals_eq ((Finset.mem_filter.mp
+            (eB j).property).2.trans hpα.symm)) z _ _
         ((relIndex_relIndexEquiv x p (finCongr (congrArg Finset.card hBeq) j)).trans rfl)
     exact ⟨eB, by
       rw [hu_eq, hv_eq]
@@ -1404,8 +1407,8 @@ theorem diag_mem_convexHull_stabPerm_eigvalsDirDeriv {x : J}
     let eB := (Fintype.equivFinOfCardEq (Fintype.card_coe B)).symm
     have hemp : IsEmpty (Fin B.card) := by rw [hB, Finset.card_empty]; infer_instance
     refine ⟨eB, ?_⟩
-    rw [show (fun j : Fin B.card ↦ (diag z F).ofLp (eB j).1) =
-        (fun j ↦ (eigvalsDirDeriv x z).ofLp (eB j).1) from funext fun j ↦ (hemp.false j).elim]
+    rw [show (fun j : Fin B.card ↦ (diag z F).ofLp (eB j).val) =
+        (fun j ↦ (eigvalsDirDeriv x z).ofLp (eB j).val) from funext fun j ↦ (hemp.false j).elim]
     exact TauCeti.MajorizedBy.refl _
 
 end DerivationExponential

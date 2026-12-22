@@ -54,16 +54,16 @@ variable (Γ : SerreGraph.{u, v}) {G : Type w} [Group G]
 /-- Number of non-isolated (`E(C.1).Nonempty`) `ψ`-balanced components of `Γ.toGraph.restrict F`. -/
 noncomputable def activeBalancedComponentCount (ψ : Γ.E → G) (F : Set Γ.Edge) : ℕ :=
   Nat.card {C : (Γ.toGraph.restrict F).ConnectedComponent //
-    E(C.1).Nonempty ∧ Γ.IsBalancedComponent ψ F C}
+    E(C.val).Nonempty ∧ Γ.IsBalancedComponent ψ F C}
 
 /-- Definitional unfolding of `TauCeti.SerreGraph.activeBalancedComponentCount`. -/
 theorem activeBalancedComponentCount_def (ψ : Γ.E → G) (F : Set Γ.Edge) :
     Γ.activeBalancedComponentCount ψ F = Nat.card {C : (Γ.toGraph.restrict F).ConnectedComponent //
-      E(C.1).Nonempty ∧ Γ.IsBalancedComponent ψ F C} := rfl
+      E(C.val).Nonempty ∧ Γ.IsBalancedComponent ψ F C} := rfl
 
 private lemma isolated_component_vertexSet (F : Set Γ.Edge) {v : Γ.V}
     (hv : v ∉ Γ.toGraph.edgeVertexSpan F) :
-    V(((Γ.toGraph.restrict F).connectedComponentOf v (by simp)).1) = {v} := by
+    V(((Γ.toGraph.restrict F).connectedComponentOf v (by simp)).val) = {v} := by
   refine Set.ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ hw ▸
     Graph.mem_vertexSet_connectedComponentOf_self (by simp)⟩
   obtain ⟨-, ⟨p⟩⟩ := Graph.reachable_def.mp
@@ -75,7 +75,7 @@ private lemma isolated_component_vertexSet (F : Set Γ.Edge) {v : Γ.V}
 
 private lemma component_isolated_iff (F : Set Γ.Edge)
     (C : (Γ.toGraph.restrict F).ConnectedComponent) :
-    E(C.1) = ∅ ↔ ∃ v ∉ Γ.toGraph.edgeVertexSpan F, V(C.1) = {v} := by
+    E(C.val) = ∅ ↔ ∃ v ∉ Γ.toGraph.edgeVertexSpan F, V(C.val) = {v} := by
   refine ⟨fun hE ↦ ?_, fun ⟨v, hv, hV⟩ ↦ eq_empty_iff_forall_notMem.mpr fun q hq ↦ ?_⟩
   · obtain ⟨v, hv⟩ := C.property.nonempty
     refine ⟨v, fun hspan ↦ ?_, Set.ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ hw ▸ hv⟩⟩
@@ -88,12 +88,12 @@ private lemma component_isolated_iff (F : Set Γ.Edge)
       cases p with
       | nil => exact rfl
       | cons _ hq _ => have hm := hq.edge_mem; rw [hE] at hm; exact hm.elim
-  · obtain ⟨_, _, hxy⟩ := C.1.exists_isLink_of_mem_edgeSet hq
+  · obtain ⟨_, _, hxy⟩ := C.val.exists_isLink_of_mem_edgeSet hq
     exact hv (Graph.mem_edgeVertexSpan_iff_exists_inc.mpr ⟨q, (hxy.mono C.property.le).1,
       (mem_singleton_iff.mp (hV ▸ hxy.left_mem)) ▸ (hxy.mono C.property.le).2.inc_left⟩)
 
 private lemma isBalancedComponent_of_edgeSet_empty (ψ : Γ.E → G) (F : Set Γ.Edge)
-    (C : (Γ.toGraph.restrict F).ConnectedComponent) (hE : E(C.1) = ∅) :
+    (C : (Γ.toGraph.restrict F).ConnectedComponent) (hE : E(C.val) = ∅) :
     Γ.IsBalancedComponent ψ F C := by
   rw [isBalancedComponent_iff, ← Γ.edgePreimageDarts_edgeSet_component C, hE,
     edgePreimageDarts_empty]; exact Γ.isBalancedOn_empty ψ
@@ -113,20 +113,20 @@ theorem balancedComponentCount_eq_compl_add_active (ψ : Γ.E → G) (F : Set Γ
   classical
   have := Γ.finite_components F
   let e1 : {C : (Γ.toGraph.restrict F).ConnectedComponent // Γ.IsBalancedComponent ψ F C} ≃
-      {C // E(C.1) = ∅ ∧ Γ.IsBalancedComponent ψ F C} ⊕
-      {C // E(C.1).Nonempty ∧ Γ.IsBalancedComponent ψ F C} :=
-    ⟨fun ⟨C, h⟩ ↦ if hne : E(C.1).Nonempty then .inr ⟨C, hne, h⟩
+      {C // E(C.val) = ∅ ∧ Γ.IsBalancedComponent ψ F C} ⊕
+      {C // E(C.val).Nonempty ∧ Γ.IsBalancedComponent ψ F C} :=
+    ⟨fun ⟨C, h⟩ ↦ if hne : E(C.val).Nonempty then .inr ⟨C, hne, h⟩
         else .inl ⟨C, not_nonempty_iff_eq_empty.mp hne, h⟩,
       Sum.elim (fun ⟨C, _, h⟩ ↦ ⟨C, h⟩) (fun ⟨C, _, h⟩ ↦ ⟨C, h⟩),
-      fun ⟨C, _⟩ ↦ by by_cases hne : E(C.1).Nonempty <;> simp [hne],
+      fun ⟨C, _⟩ ↦ by by_cases hne : E(C.val).Nonempty <;> simp [hne],
       by rintro (⟨C, hE, _⟩ | ⟨C, hne, _⟩) <;> simp [*]⟩
   let f : ↑(Γ.toGraph.edgeVertexSpan F)ᶜ → {C : (Γ.toGraph.restrict F).ConnectedComponent //
-      E(C.1) = ∅ ∧ Γ.IsBalancedComponent ψ F C} := fun ⟨v, hv⟩ ↦
+      E(C.val) = ∅ ∧ Γ.IsBalancedComponent ψ F C} := fun ⟨v, hv⟩ ↦
     let Cv := (Γ.toGraph.restrict F).connectedComponentOf v (by simp)
     have hE := (Γ.component_isolated_iff F Cv).mpr ⟨v, hv, Γ.isolated_component_vertexSet F hv⟩
     ⟨Cv, hE, Γ.isBalancedComponent_of_edgeSet_empty ψ F Cv hE⟩
   have hf : Function.Bijective f := ⟨fun ⟨_, hv₁⟩ ⟨_, hv₂⟩ hEq ↦ Subtype.ext <| by
-      have hV := congrArg (fun x ↦ V(x.1.1)) hEq
+      have hV := congrArg (fun x ↦ V(x.val.val)) hEq
       rw [Γ.isolated_component_vertexSet F hv₁, Γ.isolated_component_vertexSet F hv₂] at hV
       exact singleton_eq_singleton_iff.mp hV,
     fun ⟨C, hE, _⟩ ↦ let ⟨v, hv, hV⟩ := (Γ.component_isolated_iff F C).mp hE
@@ -158,7 +158,7 @@ whenever `F` has a non-isolated `ψ`-balanced component. -/
 theorem frameRank_le_ncard_of_subset_vertexSet (ψ : Γ.E → G) {F : Set Γ.Edge} {S : Set Γ.V}
     (hS : Γ.toGraph.edgeVertexSpan F ⊆ S) :
     Γ.frameRank ψ F ≤ S.ncard ∧ ((∃ C : (Γ.toGraph.restrict F).ConnectedComponent,
-      E(C.1).Nonempty ∧ Γ.IsBalancedComponent ψ F C) → Γ.frameRank ψ F + 1 ≤ S.ncard) := by
+      E(C.val).Nonempty ∧ Γ.IsBalancedComponent ψ F C) → Γ.frameRank ψ F + 1 ≤ S.ncard) := by
   have := Set.ncard_le_ncard hS (toFinite S)
   have := Γ.frameRank_add_activeBalancedComponentCount ψ F
   refine ⟨by omega, fun ⟨C, hne, hbal⟩ ↦ ?_⟩
@@ -168,31 +168,31 @@ theorem frameRank_le_ncard_of_subset_vertexSet (ψ : Γ.E → G) {F : Set Γ.Edg
 
 private lemma component_cyclomatic_ident {F : Set Γ.Edge} (hF : F.Finite)
     (C : (Γ.toGraph.restrict F).ConnectedComponent) :
-    V(C.1).ncard + C.1.cyclomaticNumber = E(C.1).ncard + 1 ∧
-      (C.1.cyclomaticNumber = 0 ↔ C.1.IsForest) := by
-  have hV : Finite V(C.1) := ((toFinite (Set.univ : Set Γ.V)).subset (by simp)).to_subtype
-  have hE : Finite E(C.1) :=
+    V(C.val).ncard + C.val.cyclomaticNumber = E(C.val).ncard + 1 ∧
+      (C.val.cyclomaticNumber = 0 ↔ C.val.IsForest) := by
+  have hV : Finite V(C.val) := ((toFinite (Set.univ : Set Γ.V)).subset (by simp)).to_subtype
+  have hE : Finite E(C.val) :=
     (hF.subset fun _ hq ↦ by simpa using C.property.le.edgeSet_mono hq).to_subtype
-  have := @Graph.ncard_vertexSet_add_cyclomaticNumber _ _ C.1 hV hE
+  have := @Graph.ncard_vertexSet_add_cyclomaticNumber _ _ C.val hV hE
   have := Graph.componentCount_eq_one_iff.mpr C.property.connected
-  exact ⟨by omega, @Graph.cyclomaticNumber_eq_zero_iff_isForest _ _ C.1 hV hE⟩
+  exact ⟨by omega, @Graph.cyclomaticNumber_eq_zero_iff_isForest _ _ C.val hV hE⟩
 
 variable [Finite Γ.E]
 
 private lemma sum_ncard_components (F : Set Γ.Edge)
     [Fintype (Γ.toGraph.restrict F).ConnectedComponent] :
-    (∑ C : (Γ.toGraph.restrict F).ConnectedComponent, V(C.1).ncard = Nat.card Γ.V) ∧
-    (∑ C : (Γ.toGraph.restrict F).ConnectedComponent, E(C.1).ncard = F.ncard) := by
-  let fV : (Σ C : (Γ.toGraph.restrict F).ConnectedComponent, V(C.1)) → Γ.V := fun x ↦ x.2.1
+    (∑ C : (Γ.toGraph.restrict F).ConnectedComponent, V(C.val).ncard = Nat.card Γ.V) ∧
+    (∑ C : (Γ.toGraph.restrict F).ConnectedComponent, E(C.val).ncard = F.ncard) := by
+  let fV : (Σ C : (Γ.toGraph.restrict F).ConnectedComponent, V(C.val)) → Γ.V := fun x ↦ x.2.val
   have hfV : Function.Bijective fV := ⟨fun ⟨_, _, hv₁⟩ ⟨_, _, hv₂⟩ h ↦ by
       dsimp only [fV] at h; subst h; cases Graph.ConnectedComponent.eq_of_mem_of_mem hv₁ hv₂; rfl,
     fun v ↦ ⟨⟨(Γ.toGraph.restrict F).connectedComponentOf v (by simp), v,
       Graph.mem_vertexSet_connectedComponentOf_self (by simp)⟩, rfl⟩⟩
-  let fE : (Σ C : (Γ.toGraph.restrict F).ConnectedComponent, E(C.1)) → F :=
+  let fE : (Σ C : (Γ.toGraph.restrict F).ConnectedComponent, E(C.val)) → F :=
     fun ⟨C, q, hq⟩ ↦ ⟨q, by simpa using C.property.le.edgeSet_mono hq⟩
   have hfE : Function.Bijective fE := ⟨(fun ⟨C₁, _, hq₁⟩ ⟨C₂, _, hq₂⟩ h ↦ by
-      cases congrArg Subtype.val h; obtain ⟨_, _, h₁⟩ := C₁.1.exists_isLink_of_mem_edgeSet hq₁
-      obtain ⟨_, _, h₂⟩ := C₂.1.exists_isLink_of_mem_edgeSet hq₂
+      cases congrArg Subtype.val h; obtain ⟨_, _, h₁⟩ := C₁.val.exists_isLink_of_mem_edgeSet hq₁
+      obtain ⟨_, _, h₂⟩ := C₂.val.exists_isLink_of_mem_edgeSet hq₂
       cases ((h₁.mono C₁.property.le).2.inc_left.eq_or_eq_of_isLink
         (h₂.mono C₂.property.le).2).elim
         (fun hx ↦ Graph.ConnectedComponent.eq_of_mem_of_mem h₁.left_mem (hx ▸ h₂.left_mem))
@@ -225,22 +225,22 @@ theorem frameMatroid_indep_iff_forall_ncard_le_frameRank (ψ : Γ.E → G)
 theorem frameMatroid_indep_iff_forall_component (ψ : Γ.E → G) (hψ : Γ.IsGainAssignment ψ)
     (F : Set Γ.Edge) [DecidablePred (Γ.IsBalancedComponent ψ F)] :
     (Γ.frameMatroid ψ hψ).Indep F ↔ ∀ C : (Γ.toGraph.restrict F).ConnectedComponent,
-      E(C.1).ncard + (if Γ.IsBalancedComponent ψ F C then 1 else 0) ≤ V(C.1).ncard := by
+      E(C.val).ncard + (if Γ.IsBalancedComponent ψ F C then 1 else 0) ≤ V(C.val).ncard := by
   have := Γ.finite_components F
   let : Fintype (Γ.toGraph.restrict F).ConnectedComponent := Fintype.ofFinite _
   refine ⟨fun hF C ↦ ?_, fun hall ↦ ?_⟩
   · have hF' := (Γ.frameMatroid_indep_iff ψ hψ).mp hF
-    by_cases hE : E(C.1).Nonempty
-    · have hsub : E(C.1) ⊆ F := fun _ hq ↦ by simpa using C.property.le.edgeSet_mono hq
+    by_cases hE : E(C.val).Nonempty
+    · have hsub : E(C.val) ⊆ F := fun _ hq ↦ by simpa using C.property.le.edgeSet_mono hq
       have hspan := Γ.edgeVertexSpan_edgeSet_component C hE; split_ifs with hbal
       · exact hspan ▸ hF'.ncard_add_one_le_of_isBalancedOn hsub hE
           ((Γ.edgePreimageDarts_edgeSet_component C).symm ▸ hbal)
       · rw [← hspan, add_zero]; exact hF'.ncard_le hsub hE
     · have hE0 := not_nonempty_iff_eq_empty.mp hE
-      have hVp : 1 ≤ V(C.1).ncard := (Set.ncard_pos (toFinite _)).mpr C.property.nonempty
+      have hVp : 1 ≤ V(C.val).ncard := (Set.ncard_pos (toFinite _)).mpr C.property.nonempty
       simp [hE0, Γ.isBalancedComponent_of_edgeSet_empty ψ F C hE0, hVp]
-  · have heq : ∀ C, E(C.1).ncard + (if Γ.IsBalancedComponent ψ F C then 1 else 0) =
-        V(C.1).ncard := fun C ↦ by
+  · have heq : ∀ C, E(C.val).ncard + (if Γ.IsBalancedComponent ψ F C then 1 else 0) =
+        V(C.val).ncard := fun C ↦ by
       obtain ⟨_, hfor⟩ := Γ.component_cyclomatic_ident (toFinite F) C
       have hle := hall C; split_ifs at hle ⊢ with hbal
       · omega
@@ -268,9 +268,9 @@ theorem frameMatroid_indep_of_isForest (ψ : Γ.E → G) (hψ : Γ.IsGainAssignm
 theorem frameMatroid_indep_component_dichotomy (ψ : Γ.E → G) (hψ : Γ.IsGainAssignment ψ)
     {F : Set Γ.Edge} (hF : (Γ.frameMatroid ψ hψ).Indep F)
     (C : (Γ.toGraph.restrict F).ConnectedComponent) :
-    (C.1.IsForest ∧ Γ.IsBalancedComponent ψ F C ∧ E(C.1).ncard + 1 = V(C.1).ncard) ∨
-      (¬ Γ.IsBalancedComponent ψ F C ∧ E(C.1).ncard = V(C.1).ncard ∧
-        C.1.cyclomaticNumber = 1) := by
+    (C.val.IsForest ∧ Γ.IsBalancedComponent ψ F C ∧ E(C.val).ncard + 1 = V(C.val).ncard) ∨
+      (¬ Γ.IsBalancedComponent ψ F C ∧ E(C.val).ncard = V(C.val).ncard ∧
+        C.val.cyclomaticNumber = 1) := by
   classical have hle := (Γ.frameMatroid_indep_iff_forall_component ψ hψ F).mp hF C
   obtain ⟨_, hfor⟩ := Γ.component_cyclomatic_ident (toFinite F) C
   by_cases hbal : Γ.IsBalancedComponent ψ F C
@@ -744,17 +744,17 @@ theorem isCircuit_ncard_eq_frameRank_add_one (ψ : Γ.E → G) (hψ : Γ.IsGainA
 `Γ.toGraph.restrict C`. -/
 theorem isCircuit_exists_component_edgeSet_eq (ψ : Γ.E → G) (hψ : Γ.IsGainAssignment ψ)
     {C : Set Γ.Edge} (hC : (Γ.frameMatroid ψ hψ).IsCircuit C) :
-    ∃ D : (Γ.toGraph.restrict C).ConnectedComponent, E(D.1) = C := by
+    ∃ D : (Γ.toGraph.restrict C).ConnectedComponent, E(D.val) = C := by
   classical have hnot := hC.not_indep; rw [Γ.frameMatroid_indep_iff_forall_component ψ hψ C] at hnot
   push Not at hnot; obtain ⟨D, hD⟩ := hnot
-  have hsub : E(D.1) ⊆ C := fun _ hq ↦ by simpa using D.property.le.edgeSet_mono hq
-  have hne : E(D.1).Nonempty := by
+  have hsub : E(D.val) ⊆ C := fun _ hq ↦ by simpa using D.property.le.edgeSet_mono hq
+  have hne : E(D.val).Nonempty := by
     by_contra hE; have hE0 := not_nonempty_iff_eq_empty.mp hE
-    have := (Set.ncard_pos (toFinite V(D.1))).mpr D.property.nonempty
+    have := (Set.ncard_pos (toFinite V(D.val))).mpr D.property.nonempty
     simp only [hE0, ncard_empty, Γ.isBalancedComponent_of_edgeSet_empty ψ C D hE0, ↓reduceIte,
       zero_add] at hD; omega
   have hspan := Γ.edgeVertexSpan_edgeSet_component D hne
-  have hdep : (Γ.frameMatroid ψ hψ).Dep E(D.1) := by
+  have hdep : (Γ.frameMatroid ψ hψ).Dep E(D.val) := by
     rw [Matroid.dep_iff, frameMatroid_ground, and_iff_left (subset_univ _), frameMatroid_indep_iff]
     intro hind; by_cases hbal : Γ.IsBalancedComponent ψ C D
     · simp only [hbal, ↓reduceIte] at hD

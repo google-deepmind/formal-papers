@@ -41,6 +41,11 @@ derivatives blow up integrably at the endpoints, such as $x \mapsto \sqrt{x - 1}
 * `Asymptotics.not_euler_maclaurin_of_continuousOn_ae_deriv`:
   negative sharpness witness via `TauCeti.cantorFunction` showing that almost-everywhere
   differentiability on $(1, 2)$ does not suffice for the first-order Euler–Maclaurin identity.
+
+## References
+
+* Łukasz Płociniczak, *On a discrete composition of the fractional integral and Caputo
+  derivative*, arXiv:2107.10489 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,8 +220,7 @@ theorem sum_Ioc_eq_integral_first_order_of_continuousOn {f f' : ℝ → ℝ} {a 
       (∫ x in (a : ℝ)..(b : ℝ), f x) + (f b - f a) / 2 +
         ∫ x in (a : ℝ)..(b : ℝ), periodicBernoulli 1 x * f' x := by
   have h := sum_Ioc_floor_eq_integral_of_continuousOn (by exact_mod_cast hab) hcont hderiv hf'
-  simp only [Int.floor_intCast, periodicBernoulli_intCast, bernoulli_one, Rat.cast_div,
-    Rat.cast_neg, Rat.cast_one, Rat.cast_ofNat] at h
+  simp only [Int.floor_intCast, periodicBernoulli_intCast, bernoulli_one, Rat.cast_neg] at h
   linarith
 
 /-- **First-order closed integer-endpoint Euler–Maclaurin formula** ($a, b \in \mathbb{Z}$,

@@ -62,6 +62,11 @@ the half-cotangent kernel `Complex.cotHalfKernel τ z = Complex.cot ((τ - z) / 
   `Complex.periodicCauchyTransform_exp_I_mul_of_im_pos`,
   `Complex.periodicCauchyTransform_exp_I_mul_of_im_neg`,
   `Complex.stripBoundaryCauchy_exp_I_mul_of_abs_im_lt`.
+
+## References
+
+* Huili Han, Hua Liu, Yufeng Wang, *The Strong Asymptotic Analysis of the first kind Orthogonal
+  Trigonometric Polynomial*, arXiv:2103.03601 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -231,7 +236,7 @@ theorem hasSum_cotHalfKernel_sub_I_of_im_lt {τ z : ℂ} (h : τ.im < z.im) :
   have hgeom : HasSum (fun k : ℕ ↦ 2 * Complex.I * (q * q ^ k)) (2 * Complex.I * (q * (1 - q)⁻¹)) :=
     ((hasSum_geometric_of_norm_lt_one hq).mul_left q).mul_left (2 * Complex.I)
   refine hgeom.congr_fun (fun k ↦ ?_) |>.trans_eq ?_
-  · rw [← pow_succ', ← Complex.exp_nat_mul, ← Complex.exp_add]
+  · rw [← pow_succ', ← exp_natCast_mul, ← Complex.exp_add]
     congr 2; push_cast; ring
   · rw [cotHalfKernel_eq_I_mul_div]
     change 𝓝 (2 * Complex.I * (q * (1 - q)⁻¹)) = 𝓝 (Complex.I * (1 + q) / (1 - q) - Complex.I)
@@ -422,7 +427,7 @@ theorem intervalIntegral_cotHalfKernel_of_im_pos {z : ℂ} (hz : 0 < z.im) :
       simp only [F, bound, Complex.norm_mul, (by norm_num : ‖(2 : ℂ)‖ = 2), Complex.norm_I, mul_one]
       have hn1 : ‖Complex.exp (Complex.I * (k + 1 : ℕ) * z)‖ = r ^ (k + 1) := by
         rw [Complex.norm_exp, show (Complex.I * ((k + 1 : ℕ) : ℂ) * z).re =
-          ((k + 1 : ℕ) : ℝ) * (-z.im) by simp [Complex.mul_re], Real.exp_nat_mul]
+          ((k + 1 : ℕ) : ℝ) * (-z.im) by simp [Complex.mul_re], Real.exp_natCast_mul]
       have hn2 : ‖Complex.exp (-Complex.I * (k + 1 : ℕ) * (τ : ℂ))‖ = 1 := by
         rw [show -Complex.I * ((k + 1 : ℕ) : ℂ) * (τ : ℂ) =
           Complex.I * (-((k + 1 : ℕ) : ℝ) * τ : ℝ) by push_cast; ring]
@@ -812,7 +817,7 @@ private lemma hasSum_periodicCauchyTransform_aux {g : ℝ → E}
         (by norm_num : ‖(2 : ℂ)‖ = 2)]
       have hn1 : ‖Complex.exp (Complex.I * (s : ℂ) * (k + 1 : ℕ) * z)‖ = r ^ (k + 1) := by
         rw [Complex.norm_exp, show (Complex.I * (s : ℂ) * ((k + 1 : ℕ) : ℂ) * z).re =
-          ((k + 1 : ℕ) : ℝ) * (-(s * z.im)) by simp [Complex.mul_re]; ring, Real.exp_nat_mul]
+          ((k + 1 : ℕ) : ℝ) * (-(s * z.im)) by simp [Complex.mul_re]; ring, Real.exp_natCast_mul]
       have hn2 : ‖Complex.exp (-Complex.I * (s : ℂ) * (k + 1 : ℕ) * (τ : ℂ))‖ = 1 := by
         rw [show -Complex.I * (s : ℂ) * ((k + 1 : ℕ) : ℂ) * (τ : ℂ) =
           Complex.I * (-(s * ((k + 1 : ℕ) : ℝ) * τ) : ℝ) by push_cast; ring]

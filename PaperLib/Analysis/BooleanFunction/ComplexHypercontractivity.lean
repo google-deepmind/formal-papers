@@ -267,7 +267,7 @@ private lemma twoPointLpNorm_bonami_beckner_pos {p q a b : ℝ} (hp1 : 1 < p) (h
   have hPT : P T = q := by
     have h2T : Real.exp (2 * T) = (q - 1) / (p - 1) := by
       rw [show 2 * T = -(2 * Real.log r₀) by dsimp [T]; ring, Real.exp_neg,
-        show (2 : ℝ) * Real.log r₀ = (2 : ℕ) * Real.log r₀ by norm_num, Real.exp_nat_mul,
+        show (2 : ℝ) * Real.log r₀ = (2 : ℕ) * Real.log r₀ by norm_num, Real.exp_natCast_mul,
         Real.exp_log hr₀_pos, Real.sq_sqrt (div_pos hp_sub hq_sub).le, inv_div]
     dsimp [P]; rw [h2T, mul_div_cancel₀ _ hp_sub.ne']; ring
   have hval : ∀ t ∈ Ici (0 : ℝ), Real.exp (G t) = twoPointLpNorm (P t) (X t) (Y t) := fun t ht ↦ by

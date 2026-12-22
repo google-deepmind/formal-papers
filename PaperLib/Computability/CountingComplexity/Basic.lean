@@ -67,6 +67,12 @@ the polynomial-time combinator toolkit in `ArrayMachine` and the polynomial-hier
 - **Witnesses**: `Computability.inSharpP_length_bool`, `Computability.exists_inSharpP_witness`,
   `Computability.exists_inGapP_witness`, `Computability.exists_inCeqP_witness`,
   `Computability.exists_inPP_witness`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -327,9 +333,9 @@ private lemma nat_card_fixed_eq_finset_card (n : ℕ) (P : List Bool → Bool) :
       (Finset.univ.filter fun v : Fin n → Bool ↦ P (List.ofFn v) = true).card := by
   rw [← Nat.card_eq_finsetCard]
   refine Nat.card_congr
-    { toFun := fun ⟨w, hw, hP⟩ ↦ ⟨fun i ↦ w[i.1]'(hw.symm ▸ i.2), by
+    { toFun := fun ⟨w, hw, hP⟩ ↦ ⟨fun i ↦ w[i.val]'(hw.symm ▸ i.isLt), by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        have hof : List.ofFn (fun i : Fin n ↦ w[i.1]'(hw.symm ▸ i.2)) = w :=
+        have hof : List.ofFn (fun i : Fin n ↦ w[i.val]'(hw.symm ▸ i.isLt)) = w :=
           List.ext_getElem (by simp [hw]) fun i hi _ ↦ by simp
         rwa [hof]⟩
       invFun := fun ⟨v, hv⟩ ↦ ⟨List.ofFn v, List.length_ofFn, by
@@ -354,10 +360,11 @@ private lemma finite_list_bool_le (B : ℕ) (P : List Bool → Prop) :
     Finite {w : List Bool // w.length ≤ B ∧ P w} := by
   refine Finite.of_injective
     (f := fun s : {w : List Bool // w.length ≤ B ∧ P w} ↦
-      (⟨⟨s.1.length, Nat.lt_succ_of_le s.2.1⟩, fun i : Fin s.1.length ↦ s.1[i.1]'i.2⟩ :
-        Σ k : Fin (B + 1), Fin k.1 → Bool)) ?_
+      (⟨⟨s.val.length, Nat.lt_succ_of_le s.property.1⟩, fun i : Fin s.val.length ↦
+          s.val[i.val]'i.isLt⟩ :
+        Σ k : Fin (B + 1), Fin k.val → Bool)) ?_
   rintro ⟨w₁, _, _⟩ ⟨w₂, _, _⟩ h
-  have hlen : w₁.length = w₂.length := congrArg (fun p ↦ p.1.1) h
+  have hlen : w₁.length = w₂.length := congrArg (fun p ↦ p.1.val) h
   have hheq := (Sigma.mk.inj_iff.mp h).2
   refine Subtype.ext (List.ext_getElem hlen fun i hi _ ↦ ?_)
   have hget : ∀ (n m : ℕ) (f : Fin n → Bool) (g : Fin m → Bool) (hnm : n = m),
@@ -370,7 +377,7 @@ private lemma finite_list_bool_eq (B : ℕ) (P : List Bool → Prop) :
   have _ := finite_list_bool_le B P
   exact Finite.of_injective
     (f := fun s : {w : List Bool // w.length = B ∧ P w} ↦
-      (⟨s.1, s.2.1.le, s.2.2⟩ : {w : List Bool // w.length ≤ B ∧ P w}))
+      (⟨s.val, s.property.1.le, s.property.2⟩ : {w : List Bool // w.length ≤ B ∧ P w}))
     (fun a b h ↦ Subtype.ext (by simpa using congrArg Subtype.val h))
 
 private lemma list_getElem_cons_of_eq_succ {γ : Type*} (a : γ) (l : List γ) {n m : ℕ}
@@ -474,7 +481,7 @@ private lemma filter_count_ofFn_parity {k : ℕ} (s : Fin k → Bool) :
       (List.finRange k).filter (fun i : Fin k ↦ s i) :=
     List.filter_congr fun i _ ↦ by
       dsimp only [Function.comp_def]
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [i.2])]; simp
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [i.isLt])]; simp
   rw [hcongr, ← List.toFinset_card_of_nodup ((List.nodup_finRange k).filter _)]
   congr 1; ext i; simp
 
@@ -604,23 +611,25 @@ private lemma prod_sub_fin_eq_sum_bool (k : ℕ) (a b : Fin k → ℤ) :
 /-- Block-packing bijection between `T` bounded witnesses of lengths `qLen i ≤ Qm` and
 length-`T * Qm` bit-vectors with zero padding inside each block. -/
 private lemma card_piFinset_eq_block_packed (T Qm : ℕ) (qLen : ℕ → ℕ)
-    (hQle : ∀ i : Fin T, qLen i.1 ≤ Qm) (P : ℕ → List Bool → Bool) :
+    (hQle : ∀ i : Fin T, qLen i.val ≤ Qm) (P : ℕ → List Bool → Bool) :
     (Fintype.piFinset fun i : Fin T ↦
-      Finset.univ.filter fun u : Fin (qLen i.1) → Bool ↦ P i.1 (List.ofFn u) = true).card =
+      Finset.univ.filter fun u : Fin (qLen i.val) → Bool ↦ P i.val (List.ofFn u) = true).card =
     (Finset.univ.filter fun z : Fin (T * Qm) → Bool ↦
       ((List.range T).all fun i ↦
         P i (((List.ofFn z).drop (i * Qm)).take (qLen i)) &&
         (List.range Qm).all fun j ↦
           decide (j < qLen i) || !((List.ofFn z).getD (i * Qm + j) false)) = true).card := by
-  have hdiv_lt : ∀ k : Fin (T * Qm), k.1 / Qm < T := fun k ↦
-    Nat.div_lt_of_lt_mul (lt_of_lt_of_eq k.2 (mul_comm T Qm))
-  have hF_congr : ∀ (F : ∀ i : Fin T, Fin (qLen i.1) → Bool)
-      {a b : Fin T} (hab : a = b) {x : Fin (qLen a.1)} {y : Fin (qLen b.1)} (hxy : x.1 = y.1),
+  have hdiv_lt : ∀ k : Fin (T * Qm), k.val / Qm < T := fun k ↦
+    Nat.div_lt_of_lt_mul (lt_of_lt_of_eq k.isLt (mul_comm T Qm))
+  have hF_congr : ∀ (F : ∀ i : Fin T, Fin (qLen i.val) → Bool)
+      {a b : Fin T} (hab : a = b) {x : Fin (qLen a.val)} {y : Fin (qLen b.val)} (hxy : x.val =
+          y.val),
       F a x = F b y := by
     rintro F a _ rfl x y hxy; exact congrArg (F a) (Fin.ext hxy)
   refine Finset.card_bij
-    (fun (F : ∀ i : Fin T, Fin (qLen i.1) → Bool) _ (k : Fin (T * Qm)) ↦
-      if hj : k.1 % Qm < qLen (k.1 / Qm) then F ⟨k.1 / Qm, hdiv_lt k⟩ ⟨k.1 % Qm, hj⟩ else false)
+    (fun (F : ∀ i : Fin T, Fin (qLen i.val) → Bool) _ (k : Fin (T * Qm)) ↦
+      if hj : k.val % Qm < qLen
+          (k.val / Qm) then F ⟨k.val / Qm, hdiv_lt k⟩ ⟨k.val % Qm, hj⟩ else false)
     ?_ ?_ ?_
   · intro F hF
     simp only [Fintype.mem_piFinset, Finset.mem_filter, Finset.mem_univ, true_and] at hF ⊢
@@ -635,8 +644,8 @@ private lemma card_piFinset_eq_block_packed (T Qm : ℕ) (qLen : ℕ → ℕ)
       ⟨by rw [mul_comm, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hj, Nat.add_zero],
        by rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]⟩
     have hslice : ((List.ofFn fun k : Fin (T * Qm) ↦
-        if hj : k.1 % Qm < qLen (k.1 / Qm) then
-          F ⟨k.1 / Qm, hdiv_lt k⟩ ⟨k.1 % Qm, hj⟩
+        if hj : k.val % Qm < qLen (k.val / Qm) then
+          F ⟨k.val / Qm, hdiv_lt k⟩ ⟨k.val % Qm, hj⟩
         else false).drop (i * Qm)).take (qLen i) = List.ofFn (F ⟨i, hiT⟩) := by
       refine List.ext_getElem (by
         simp only [List.length_take, List.length_drop, List.length_ofFn]
@@ -656,48 +665,49 @@ private lemma card_piFinset_eq_block_packed (T Qm : ℕ) (qLen : ℕ → ℕ)
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [hidx j hjQm])]
       simp [hd, hm, hjQ]
   · intro F₁ _ F₂ _ heq; funext i j
-    have hjQm : j.1 < Qm := lt_of_lt_of_le j.2 (hQle i)
-    have hidx : i.1 * Qm + j.1 < T * Qm := by
-      have := Nat.mul_le_mul_right Qm (show i.1 + 1 ≤ T by omega)
+    have hjQm : j.val < Qm := lt_of_lt_of_le j.isLt (hQle i)
+    have hidx : i.val * Qm + j.val < T * Qm := by
+      have := Nat.mul_le_mul_right Qm (show i.val + 1 ≤ T by omega)
       rw [Nat.add_one_mul] at this; omega
-    have hd : (i.1 * Qm + j.1) / Qm = i.1 := by
+    have hd : (i.val * Qm + j.val) / Qm = i.val := by
       rw [mul_comm, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hjQm, Nat.add_zero]
-    have hm : (i.1 * Qm + j.1) % Qm = j.1 := by
+    have hm : (i.val * Qm + j.val) % Qm = j.val := by
       rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hjQm]
-    have h := congrFun heq ⟨i.1 * Qm + j.1, hidx⟩
-    have hcond : (i.1 * Qm + j.1) % Qm < qLen ((i.1 * Qm + j.1) / Qm) := by rw [hd, hm]; exact j.2
+    have h := congrFun heq ⟨i.val * Qm + j.val, hidx⟩
+    have hcond : (i.val * Qm + j.val) % Qm < qLen ((i.val * Qm + j.val) / Qm) := by
+        rw [hd, hm]; exact j.isLt
     rw [dite_eq_left hcond, dite_eq_left hcond] at h
     exact (hF_congr F₁ (Fin.ext hd) hm).symm.trans (h.trans (hF_congr F₂ (Fin.ext hd) hm))
   · intro z hz
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, List.all_eq_true, List.mem_range,
       Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hz
-    let F : ∀ i : Fin T, Fin (qLen i.1) → Bool := fun i j ↦
-      z ⟨i.1 * Qm + j.1, by
-        have hjQm : j.1 < Qm := lt_of_lt_of_le j.2 (hQle i)
-        have := Nat.mul_le_mul_right Qm (show i.1 + 1 ≤ T by omega)
+    let F : ∀ i : Fin T, Fin (qLen i.val) → Bool := fun i j ↦
+      z ⟨i.val * Qm + j.val, by
+        have hjQm : j.val < Qm := lt_of_lt_of_le j.isLt (hQle i)
+        have := Nat.mul_le_mul_right Qm (show i.val + 1 ≤ T by omega)
         rw [Nat.add_one_mul] at this; omega⟩
     refine ⟨F, ?_, funext fun k ↦ ?_⟩
     · simp only [Fintype.mem_piFinset, Finset.mem_filter, Finset.mem_univ, true_and]
       intro i; have hQi := hQle i
-      have hslice : ((List.ofFn z).drop (i.1 * Qm)).take (qLen i.1) = List.ofFn (F i) :=
+      have hslice : ((List.ofFn z).drop (i.val * Qm)).take (qLen i.val) = List.ofFn (F i) :=
         List.ext_getElem (by
           simp only [List.length_take, List.length_drop, List.length_ofFn]
-          have := Nat.mul_le_mul_right Qm (show i.1 + 1 ≤ T by omega)
+          have := Nat.mul_le_mul_right Qm (show i.val + 1 ≤ T by omega)
           rw [Nat.add_one_mul] at this; omega) fun j hj _ ↦ by
           simp only [List.length_take, List.length_drop, List.length_ofFn, lt_min_iff] at hj
           simp [F]
-      simpa [hslice] using (hz i.1 i.2).1
-    · have hQmpos : 0 < Qm := Nat.pos_of_ne_zero fun h0 ↦ by have hk := k.2; simp [h0] at hk
-      have hi : k.1 / Qm < T := hdiv_lt k
-      have hdivmod : (k.1 / Qm) * Qm + k.1 % Qm = k.1 := by
-        rw [mul_comm]; exact Nat.div_add_mod k.1 Qm
-      by_cases hj : k.1 % Qm < qLen (k.1 / Qm)
+      simpa [hslice] using (hz i.val i.isLt).1
+    · have hQmpos : 0 < Qm := Nat.pos_of_ne_zero fun h0 ↦ by have hk := k.isLt; simp [h0] at hk
+      have hi : k.val / Qm < T := hdiv_lt k
+      have hdivmod : (k.val / Qm) * Qm + k.val % Qm = k.val := by
+        rw [mul_comm]; exact Nat.div_add_mod k.val Qm
+      by_cases hj : k.val % Qm < qLen (k.val / Qm)
       · simp only [hj, ↓reduceDIte, F]; congr 1; exact Fin.ext hdivmod
       · simp only [hj, ↓reduceDIte]
-        rcases (hz (k.1 / Qm) hi).2 (k.1 % Qm) (Nat.mod_lt k.1 hQmpos) with hlt | hfalse
+        rcases (hz (k.val / Qm) hi).2 (k.val % Qm) (Nat.mod_lt k.val hQmpos) with hlt | hfalse
         · exact (hj hlt).elim
         · rw [hdivmod, List.getD_eq_getElem?_getD,
-            List.getElem?_eq_getElem (by simp [k.2])] at hfalse
+            List.getElem?_eq_getElem (by simp [k.isLt])] at hfalse
           simpa using hfalse.symm
 
 private def isOneHot (w : List Bool) (T : ℕ) : Bool :=
@@ -706,17 +716,17 @@ private def isOneHot (w : List Bool) (T : ℕ) : Bool :=
 
 private lemma list_ofFn_oneHot {T : ℕ} (k : Fin T) :
     List.ofFn (fun i : Fin T ↦ decide (i = k)) =
-      List.replicate k.1 false ++ true :: List.replicate (T - k.1 - 1) false := by
+      List.replicate k.val false ++ true :: List.replicate (T - k.val - 1) false := by
   refine List.ext_getElem (by simp; omega) fun i hi _ ↦ ?_
   simp only [List.length_ofFn] at hi
-  by_cases hik : i < k.1
+  by_cases hik : i < k.val
   · rw [List.getElem_append_left (by simp [hik]), List.getElem_replicate, List.getElem_ofFn]
     simp [Fin.ext_iff, Nat.ne_of_lt hik]
   · rw [List.getElem_append_right (by simp; omega)]
     simp only [List.length_replicate, List.getElem_ofFn]
-    by_cases hieq : i = k.1
+    by_cases hieq : i = k.val
     · subst hieq; simp
-    · rw [list_getElem_cons_of_eq_succ true _ _ (show i - k.1 = (i - k.1 - 1) + 1 by omega),
+    · rw [list_getElem_cons_of_eq_succ true _ _ (show i - k.val = (i - k.val - 1) + 1 by omega),
         List.getElem_replicate]; simp [Fin.ext_iff, hieq]
 
 private lemma isOneHot_ofFn_iff {T : ℕ} (w : Fin T → Bool) :
@@ -727,26 +737,26 @@ private lemma isOneHot_ofFn_iff {T : ℕ} (w : Fin T → Bool) :
   · rintro ⟨hlt, hall⟩
     set k := firstTrueIdx (List.ofFn w)
     refine ⟨⟨k, hlt⟩, funext fun i ↦ ?_⟩
-    by_cases hik : i.1 = k
+    by_cases hik : i.val = k
     · have hfi : i = ⟨k, hlt⟩ := Fin.ext hik; subst hfi
       have htk := firstTrueIdx_getElem_true (w := List.ofFn w) (by simp [k, hlt])
       simp only [List.getElem_ofFn] at htk
       simpa [k] using htk
     · simp only [show i ≠ ⟨k, hlt⟩ from fun h ↦ hik (congrArg Fin.val h), decide_false]
       rcases Nat.lt_or_gt_of_ne hik with hlti | hgti
-      · simpa using firstTrueIdx_getElem_false (w := List.ofFn w) hlti (by simp [i.2])
-      · rcases hall i.1 i.2 with hle | hfalse
+      · simpa using firstTrueIdx_getElem_false (w := List.ofFn w) hlti (by simp [i.isLt])
+      · rcases hall i.val i.isLt with hle | hfalse
         · omega
-        · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [i.2])] at hfalse
+        · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [i.isLt])] at hfalse
           simpa using hfalse
   · rintro ⟨k, rfl⟩
-    have hidx : firstTrueIdx (List.ofFn fun i : Fin T ↦ decide (i = k)) = k.1 := by
-      rw [list_ofFn_oneHot]; exact firstTrueIdx_replicate_false_cons_true k.1 _
-    refine ⟨by rw [hidx]; exact k.2, fun i hi ↦ ?_⟩
-    rw [hidx]; by_cases hik : i ≤ k.1
+    have hidx : firstTrueIdx (List.ofFn fun i : Fin T ↦ decide (i = k)) = k.val := by
+      rw [list_ofFn_oneHot]; exact firstTrueIdx_replicate_false_cons_true k.val _
+    refine ⟨by rw [hidx]; exact k.isLt, fun i hi ↦ ?_⟩
+    rw [hidx]; by_cases hik : i ≤ k.val
     · exact Or.inl hik
     · right; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [hi])]
-      simp [Fin.ext_iff, show i ≠ k.1 by omega]
+      simp [Fin.ext_iff, show i ≠ k.val by omega]
 
 end Helpers
 
@@ -1051,12 +1061,12 @@ theorem InExactSharpP.sum_bits {ea : α → List αΓ} {f : α × List Bool → 
         (fun u ↦ V ((x, List.ofFn w), u))
   simp_rw [hsub]; rw [← Finset.card_sigma]
   let e : (Σ _ : Fin M → Bool, Fin Q → Bool) ≃ (Fin (M + Q) → Bool) :=
-    { toFun := fun ⟨w, u⟩ i ↦ if hi : i.1 < M then w ⟨i.1, hi⟩ else u ⟨i.1 - M, by omega⟩
-      invFun := fun z ↦ ⟨fun i ↦ z ⟨i.1, by omega⟩, fun j ↦ z ⟨M + j.1, by omega⟩⟩
+    { toFun := fun ⟨w, u⟩ i ↦ if hi : i.val < M then w ⟨i.val, hi⟩ else u ⟨i.val - M, by omega⟩
+      invFun := fun z ↦ ⟨fun i ↦ z ⟨i.val, by omega⟩, fun j ↦ z ⟨M + j.val, by omega⟩⟩
       left_inv := fun ⟨w, u⟩ ↦
-        Sigma.ext (funext fun i ↦ by simp [i.2]) (heq_of_eq (funext fun j ↦ by simp))
+        Sigma.ext (funext fun i ↦ by simp [i.isLt]) (heq_of_eq (funext fun j ↦ by simp))
       right_inv := fun z ↦ funext fun i ↦ by
-        by_cases hi : i.1 < M
+        by_cases hi : i.val < M
         · simp [hi]
         · simp only [hi, ↓reduceDIte]; congr 1; apply Fin.ext; dsimp only; omega }
   refine Finset.card_bij (fun p _ ↦ e p) ?_ (fun _ _ _ _ h ↦ e.injective h) ?_
@@ -1127,8 +1137,8 @@ theorem InExactSharpP.sum_range {ea : α → List αΓ} {f : α × ℕ → ℕ}
     Finset.sum_image (fun _ _ _ _ h ↦ hinj h), ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have hoh : isOneHot (List.ofFn (oneHot k)) T = true := (isOneHot_ofFn_iff _).mpr ⟨k, rfl⟩
-  have hfi : firstTrueIdx (List.ofFn (oneHot k)) = k.1 := by
-    rw [list_ofFn_oneHot]; exact firstTrueIdx_replicate_false_cons_true k.1 _
+  have hfi : firstTrueIdx (List.ofFn (oneHot k)) = k.val := by
+    rw [list_ofFn_oneHot]; exact firstTrueIdx_replicate_false_cons_true k.val _
   simp [hoh, hfi]
 
 /-- Closure of `InExactSharpP` under polynomial-range products
@@ -1167,12 +1177,12 @@ theorem InExactSharpP.prod_range {ea : α → List αΓ} {f : α × ℕ → ℕ}
   set T := t.eval (ea x).length; set Qm := qMax.eval (ea x).length
   rw [finset_card_ofFn_congr (show (t * qMax).eval (ea x).length = T * Qm by simp [T, Qm])
     (fun w ↦ V' (x, w))]
-  have hQle : ∀ i : Fin T, q.eval ((ea x).length + i.1) ≤ Qm := fun i ↦ by
+  have hQle : ∀ i : Fin T, q.eval ((ea x).length + i.val) ≤ Qm := fun i ↦ by
     simp only [Qm, qMax, Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X]
     exact q.monotone_eval_nat (by omega)
   have hprod : ∏ i ∈ Finset.range T, f (x, i) =
-      ∏ i : Fin T, (Finset.univ.filter fun u : Fin (q.eval ((ea x).length + i.1)) → Bool ↦
-        V ((x, i.1), List.ofFn u) = true).card := by
+      ∏ i : Fin T, (Finset.univ.filter fun u : Fin (q.eval ((ea x).length + i.val)) → Bool ↦
+        V ((x, i.val), List.ofFn u) = true).card := by
     rw [Fin.prod_univ_eq_prod_range (fun i ↦
       (Finset.univ.filter fun u : Fin (q.eval ((ea x).length + i)) → Bool ↦
         V ((x, i), List.ofFn u) = true).card)]
@@ -1364,16 +1374,16 @@ theorem InExactGapP.prod_range {ea : α → List αΓ} {g : α × ℕ → ℤ}
   dsimp only
   set T := t.eval (ea x).length
   have hprod_fin : ∏ i ∈ Finset.range T, g (x, i) =
-      ∏ i : Fin T, ((f₁ (x, i.1) : ℤ) - (f₂ (x, i.1) : ℤ)) := by
+      ∏ i : Fin T, ((f₁ (x, i.val) : ℤ) - (f₂ (x, i.val) : ℤ)) := by
     rw [← Fin.prod_univ_eq_prod_range (fun i ↦ g (x, i))]
-    exact Finset.prod_congr rfl fun i _ ↦ hgeq (x, i.1)
+    exact Finset.prod_congr rfl fun i _ ↦ hgeq (x, i.val)
   have hFsel_ofFn : ∀ (s : Fin T → Bool),
       ∏ i ∈ Finset.range T, Fsel ((x, List.ofFn s), i) =
-        ∏ i : Fin T, if s i then f₂ (x, i.1) else f₁ (x, i.1) := fun s ↦ by
+        ∏ i : Fin T, if s i then f₂ (x, i.val) else f₁ (x, i.val) := fun s ↦ by
     rw [← Fin.prod_univ_eq_prod_range (fun i ↦ Fsel ((x, List.ofFn s), i))]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    have hget : (List.ofFn s).getD i.1 false = s i := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [i.2])]; simp
+    have hget : (List.ofFn s).getD i.val false = s i := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [i.isLt])]; simp
     dsimp only [Fsel]; rw [hget]
   rw [hprod_fin, prod_sub_fin_eq_sum_bool]
   simp_rw [Nat.cast_sum, ← Finset.sum_sub_distrib]
@@ -1382,8 +1392,8 @@ theorem InExactGapP.prod_range {ea : α → List αΓ} {g : α × ℕ → ℤ}
       decide ((Finset.univ.filter fun i : Fin T ↦ s i = true).card % 2 = 1) from by
         rw [parityPrefix, filter_count_ofFn_parity], hFsel_ofFn s]
   set cnt := (Finset.univ.filter fun i : Fin T ↦ s i = true).card
-  have hcast : ((∏ i : Fin T, if s i then f₂ (x, i.1) else f₁ (x, i.1) : ℕ) : ℤ) =
-      ∏ i : Fin T, if s i then (f₂ (x, i.1) : ℤ) else (f₁ (x, i.1) : ℤ) := by
+  have hcast : ((∏ i : Fin T, if s i then f₂ (x, i.val) else f₁ (x, i.val) : ℕ) : ℤ) =
+      ∏ i : Fin T, if s i then (f₂ (x, i.val) : ℤ) else (f₁ (x, i.val) : ℤ) := by
     rw [Nat.cast_prod]; exact Finset.prod_congr rfl fun i _ ↦ by cases s i <;> rfl
   rcases Nat.mod_two_eq_zero_or_one cnt with h0 | h1
   · have hp : (-1 : ℤ) ^ cnt = 1 := Even.neg_one_pow (Nat.even_iff.mpr h0)

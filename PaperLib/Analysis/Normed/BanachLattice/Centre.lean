@@ -52,6 +52,11 @@ modulus by a scalar multiple of the modulus map: $|Tz| \le \lambda |z|$ for all 
   `ComplexBanachLattice.inv_mem_centre_of_isUnit`,
   `ComplexBanachLattice.isUnit_coe_centre_iff`,
   `ComplexBanachLattice.spectrum_coe_centre`
+
+## References
+
+* Tobi David Olabiyi, *Multiplication Operator Semigroups on Banach lattice valued continuous
+  function spaces*, arXiv:2510.03607 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -304,7 +309,7 @@ private lemma orderUnitSpectrum_apply_isRealCentral {R : Type*} [NormedAddCommGr
     (hu : Order.IsStrongOrderUnit (⟨u, VectorLattice.mem_principalOrderIdeal_self u⟩ :
       VectorLattice.principalOrderIdeal u))
     (φ : VectorLattice.OrderUnitSpectrum hu) (x : VectorLattice.principalOrderIdeal u) :
-    φ ⟨A x, isRealCentral_mem_principalOrderIdeal hA hu0 x.2⟩ =
+    φ ⟨A x, isRealCentral_mem_principalOrderIdeal hA hu0 x.property⟩ =
       φ ⟨A u, isRealCentral_mem_principalOrderIdeal hA hu0
         (VectorLattice.mem_principalOrderIdeal_self u)⟩ * φ x := by
   have ⟨c, _, hAc⟩ := hA
@@ -314,7 +319,7 @@ private lemma orderUnitSpectrum_apply_isRealCentral {R : Type*} [NormedAddCommGr
     dsimp [y]
     rw [φ.map_sub, φ.map_smul, φ.map_unit, mul_one, sub_self]
   have hAy_mem : A y ∈ VectorLattice.principalOrderIdeal u :=
-    isRealCentral_mem_principalOrderIdeal hA hu0 y.2
+    isRealCentral_mem_principalOrderIdeal hA hu0 y.property
   let Ay : VectorLattice.principalOrderIdeal u := ⟨A y, hAy_mem⟩
   have hle : |Ay| ≤ c • |y| := by
     rw [← Subtype.coe_le_coe]
@@ -327,7 +332,7 @@ private lemma orderUnitSpectrum_apply_isRealCentral {R : Type*} [NormedAddCommGr
       _ = c * |φ y| := by rw [φ.map_abs y]
       _ = 0 := by rw [hφy, abs_zero, mul_zero]
   have hφAy0 : φ Ay = 0 := abs_eq_zero.mp (le_antisymm hφ_abs (abs_nonneg _))
-  have hAy_eq : Ay = ⟨A x, isRealCentral_mem_principalOrderIdeal hA hu0 x.2⟩ -
+  have hAy_eq : Ay = ⟨A x, isRealCentral_mem_principalOrderIdeal hA hu0 x.property⟩ -
       φ x • ⟨A u, isRealCentral_mem_principalOrderIdeal hA hu0
         (VectorLattice.mem_principalOrderIdeal_self u)⟩ := by
     ext
@@ -566,11 +571,11 @@ private lemma exists_localized_pos_of_orderUnitSpectrum {E : Type u} [NormedAddC
     rw [norm_abs_eq_norm, norm_smul, Real.norm_eq_abs, abs_of_pos hε] at hnorm
     exact hnorm
   have hRe_mem : realPartOp T (vI : RealPart E) ∈ VectorLattice.principalOrderIdeal u :=
-    isRealCentral_mem_principalOrderIdeal hRe hu0 vI.2
+    isRealCentral_mem_principalOrderIdeal hRe hu0 vI.property
   have hIm_mem : imagPartOp T (vI : RealPart E) ∈ VectorLattice.principalOrderIdeal u :=
-    isRealCentral_mem_principalOrderIdeal hIm hu0 vI.2
-  have hRe_bound := hv_pos_bound (realPartOp T) hRe Au.2 hRe_mem a (fun ψ hψ ↦ hψ.1)
-  have hIm_bound := hv_pos_bound (imagPartOp T) hIm Bu.2 hIm_mem b (fun ψ hψ ↦ hψ.2)
+    isRealCentral_mem_principalOrderIdeal hIm hu0 vI.property
+  have hRe_bound := hv_pos_bound (realPartOp T) hRe Au.property hRe_mem a (fun ψ hψ ↦ hψ.1)
+  have hIm_bound := hv_pos_bound (imagPartOp T) hIm Bu.property hIm_mem b (fun ψ hψ ↦ hψ.2)
   refine ⟨(vI : RealPart E), Subtype.coe_le_coe.mpr hvI_nonneg,
     fun h ↦ hvI_ne (Subtype.ext h), ?_⟩
   have hdecomp : T (ofReal (vI : RealPart E)) - spectralVal T hT hu0 hu φ •
@@ -947,7 +952,7 @@ theorem exp_mem_centre {T : E →L[ℂ] E} (hT : T ∈ Centre E) :
   let : CompleteSpace E := ComplexBanachLattice.completeSpace E
   let +nondep : NormedAlgebra ℚ (Centre E) := NormedAlgebra.restrictScalars ℚ ℂ _
   let +nondep : NormedAlgebra ℚ (E →L[ℂ] E) := NormedAlgebra.restrictScalars ℚ ℂ _
-  have hmap := NormedSpace.map_exp (Centre E).val continuous_subtype_val (⟨T, hT⟩ : Centre E)
+  have hmap := NormedSpace.map_exp (Centre E).val continuous_subtypeVal (⟨T, hT⟩ : Centre E)
   change ((NormedSpace.exp (⟨T, hT⟩ : Centre E) : Centre E) : E →L[ℂ] E) = NormedSpace.exp T at hmap
   rw [← hmap]
   exact (NormedSpace.exp (⟨T, hT⟩ : Centre E)).property
@@ -958,7 +963,7 @@ theorem Centre.exp_coe (T : Centre E) :
   let : CompleteSpace E := ComplexBanachLattice.completeSpace E
   let +nondep : NormedAlgebra ℚ (Centre E) := NormedAlgebra.restrictScalars ℚ ℂ _
   let +nondep : NormedAlgebra ℚ (E →L[ℂ] E) := NormedAlgebra.restrictScalars ℚ ℂ _
-  exact NormedSpace.map_exp (Centre E).val continuous_subtype_val T
+  exact NormedSpace.map_exp (Centre E).val continuous_subtypeVal T
 
 private lemma norm_exp_smul_rat_eq_rpow (T : Centre E) {t₀ : ℝ} (_ht₀ : 0 < t₀)
     {k m : ℕ} (hk : 0 < k) (hm : 0 < m) :

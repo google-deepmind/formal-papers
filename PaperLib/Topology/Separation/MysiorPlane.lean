@@ -856,7 +856,7 @@ private lemma not_countable_zero_shift_mysior {g : MysiorSpace → ℝ} (hg : Co
     field_simp
   have hE_fin (j : ℕ) : {x : ℝ | (x ∈ Set.Icc a (a + 1) ∧ g (toMysior (Sum.inl (x, 0))) = 0) ∧
       |g (toMysior (Sum.inl ((emb j : ℝ), (emb j : ℝ) - x)))| < δ}.Finite := by
-    have hzj_mem := (emb j).2
+    have hzj_mem := (emb j).property
     have hφ_inj : Function.Injective
         (fun x : ℝ ↦ (Sum.inl ((emb j : ℝ), (emb j : ℝ) - x) : (ℝ × ℝ) ⊕ Bool)) := fun _ _ h ↦ by
       simp only [Sum.inl.injEq, Prod.mk.injEq] at h
@@ -887,7 +887,7 @@ private lemma not_countable_zero_shift_mysior {g : MysiorSpace → ℝ} (hg : Co
   refine (Set.infinite_range_of_injective hψ_inj)
     ((finite_ray_dist_ge_mysior hg x₀ hδ_pos).subset ?_)
   rintro _ ⟨j, rfl⟩
-  have hzj_I := (emb j).2.1
+  have hzj_I := (emb j).property.1
   refine ⟨⟨(emb j : ℝ) - x₀, ⟨by linarith [hx₀K.1.2, hzj_I.1],
     by linarith [hx₀K.1.1, hzj_I.2]⟩, Or.inr (by simp)⟩, ?_⟩
   rw [hx₀K.2, sub_zero]

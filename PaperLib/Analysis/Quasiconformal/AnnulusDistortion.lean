@@ -35,6 +35,11 @@ non-vacuity witnesses.
   `Complex.exists_annulusSeparatesZeroInf_and_hundred_le_annulusModulus`,
   `Complex.not_isPlanarAnnulus_ball`, `Complex.not_annulusSeparatesZeroInf_ball`: positive and
   negative `[Nontrivial]` witnesses.
+
+## References
+
+* Song Dai, Tianqi Wu, *Rigidity of the Delaunay triangulations of the plane*, arXiv:2305.02609
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -441,7 +446,7 @@ theorem div_annulusModulusExt_le_image_of_piecewiseAffine {ι : Type*} [Countabl
     have h1_circ : 1 ≤ TauCeti.circleLIntegral g 0 σ := by
       rw [← curveELIntegral_concentricLoop hσ_pos]
       exact h1_le.trans hle_circ
-    simpa using pow_le_pow_left' h1_circ 2
+    simpa using pow_le_pow_left h1_circ 2
   have hg_sq : ∫⁻ z, g z ^ 2 ≤ ENNReal.ofReal K * ∫⁻ w, ρ_adm w ^ 2 := by
     have hpt_sq : ∀ z : ℂ, g z ^ 2 = ∑' i, (g_i i z) ^ 2 := fun z ↦ by
       by_cases hex : ∃ i, z ∈ S i

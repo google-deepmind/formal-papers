@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Normed.Module.Complemented
 
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 import TauCeti.LinearAlgebra.End.RangePow
 import TauCeti.Topology.Algebra.Module.Complement
 
@@ -63,6 +64,11 @@ convergence theorem in topological modules and Banach spaces:
   `ContinuousLinearMap.finTwo_noncommute_factorization_counterexample`,
   `ContinuousLinearMap.lpTwo_diag_strong_limit_nonclosed_range_witness`,
   `ContinuousLinearMap.lpTwo_diag_asymptoticallyRegular_nonnorm_witness`
+
+## References
+
+* Dimosthenis Drivaliaris, Nikos Yannakakis, *A geometric characterization of range-kernel
+  complementarity*, arXiv:2301.08471 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -233,7 +239,7 @@ theorem isClosed_range_sq_of_disjoint_of_isClosed_sup {𝕜 X : Type*} [Nontrivi
   let Φ₁ : (X ⧸ A.ker) →L[𝕜] ↥(A.range ⊔ A.ker) :=
     liftA.codRestrict (A.range ⊔ A.ker) fun q ↦ Submodule.mem_sup_left (hliftA_mem q)
   let Φ₂ : A.ker →L[𝕜] ↥(A.range ⊔ A.ker) :=
-    A.ker.subtypeL.codRestrict (A.range ⊔ A.ker) fun k ↦ Submodule.mem_sup_right k.2
+    A.ker.subtypeL.codRestrict (A.range ⊔ A.ker) fun k ↦ Submodule.mem_sup_right k.property
   let Φ : ((X ⧸ A.ker) × A.ker) →L[𝕜] ↥(A.range ⊔ A.ker) := Φ₁.coprod Φ₂
   have hΦ_apply : ∀ (q : X ⧸ A.ker) (k : A.ker), (Φ (q, k) : X) = liftA q + (k : X) :=
     fun _ _ ↦ rfl
@@ -246,7 +252,7 @@ theorem isClosed_range_sq_of_disjoint_of_isClosed_sup {𝕜 X : Type*} [Nontrivi
     have hdisj_elem : liftA q ∈ A.range ⊓ A.ker := by
       refine ⟨hliftA_mem q, ?_⟩
       rw [eq_neg_of_add_eq_zero_left hdiff]
-      exact A.ker.neg_mem k.2
+      exact A.ker.neg_mem k.property
     rw [hdisj.eq_bot, Submodule.mem_bot] at hdisj_elem
     rcases Submodule.Quotient.mk_surjective A.ker q with ⟨x, rfl⟩
     have hAx : A x = 0 := hdisj_elem
@@ -489,7 +495,7 @@ theorem eq_zero_of_isTopCompl_range_ker_of_tendsto_norm_pow_rpow_zero (A : X →
   have hR_ker : R.ker = ⊥ := by
     rw [LinearMap.ker_eq_bot, injective_iff_map_eq_zero]
     intro y hy
-    have hy_bot : (y : X) ∈ A.range ⊓ A.ker := ⟨y.2, congrArg Subtype.val hy⟩
+    have hy_bot : (y : X) ∈ A.range ⊓ A.ker := ⟨y.property, congrArg Subtype.val hy⟩
     rw [h.isCompl.disjoint.eq_bot, Submodule.mem_bot] at hy_bot
     exact Subtype.ext hy_bot
   have hR_range : R.range = ⊤ := by
@@ -844,7 +850,7 @@ theorem isClosed_range_one_sub_of_tendsto_pow_norm (T P : X →L[𝕜] X)
       rw [ih]
   have hnorm_le : ∀ n : ℕ, ‖T₀ ^ n‖ ≤ ‖T ^ n - P‖ := fun n ↦ by
     refine opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
-    have hxP : P (x : X) = 0 := x.2
+    have hxP : P (x : X) = 0 := x.property
     calc ‖(T₀ ^ n) x‖ = ‖((T₀ ^ n) x : X)‖ := rfl
       _ = ‖(T ^ n - P) (x : X)‖ := by rw [sub_apply, hT₀_pow, hxP, sub_zero]
       _ ≤ ‖T ^ n - P‖ * ‖(x : X)‖ := le_opNorm _ _
@@ -1063,71 +1069,31 @@ theorem finTwo_noncommute_factorization_counterexample :
   exact ⟨hS, hP, fun hcomm ↦ hnot_compl (isTopCompl_range_ker_of_eq_mul_of_commute hS hP hcomm rfl),
     hA2, hA_ne, hrange_ker, hnot_compl⟩
 
-private lemma lpTwoDiag_memℓp (w : ℕ → ℂ) {C : ℝ} (hC : 0 ≤ C) (hw : ∀ n : ℕ, ‖w n‖ ≤ C)
-    (x : lp (fun _ : ℕ ↦ ℂ) 2) : Memℓp (fun n : ℕ ↦ w n * x n) 2 := by
-  have hp2 : (0 : ℝ) < (2 : ENNReal).toReal := by norm_num
-  refine (memℓp_gen_iff hp2).mpr ?_
-  have hsumm : Summable fun n : ℕ ↦ C ^ (2 : ENNReal).toReal * ‖x n‖ ^ (2 : ENNReal).toReal :=
-    (x.prop.summable hp2).mul_left _
-  refine hsumm.of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
-  rw [← Real.mul_rpow hC (norm_nonneg (x n))]
-  refine Real.rpow_le_rpow (norm_nonneg _) ?_ hp2.le
-  rw [norm_mul]
-  exact mul_le_mul_of_nonneg_right (hw n) (norm_nonneg _)
-
-private noncomputable def lpTwoDiagCLM (w : ℕ → ℂ) {C : ℝ} (hC : 0 ≤ C)
-    (hw : ∀ n : ℕ, ‖w n‖ ≤ C) :
-    lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 :=
-  LinearMap.mkContinuous
-    { toFun x := ⟨fun n ↦ w n * x n, lpTwoDiag_memℓp w hC hw x⟩
-      map_add' x y := lp.ext (funext fun n ↦ mul_add (w n) (x n) (y n))
-      map_smul' c x := lp.ext (funext fun n ↦ mul_left_comm (w n) c (x n)) }
-    C fun x ↦ by
-      let y : lp (fun _ : ℕ ↦ ℂ) 2 := ⟨fun n ↦ w n * x n, lpTwoDiag_memℓp w hC hw x⟩
-      have hp2 : (0 : ℝ) < (2 : ENNReal).toReal := by norm_num
-      have hy_rpow : ‖y‖ ^ (2 : ENNReal).toReal = ∑' n : ℕ, ‖w n * x n‖ ^ (2 : ENNReal).toReal :=
-        lp.norm_rpow_eq_tsum hp2 y
-      have hx_rpow : ‖x‖ ^ (2 : ENNReal).toReal = ∑' n : ℕ, ‖x n‖ ^ (2 : ENNReal).toReal :=
-        lp.norm_rpow_eq_tsum hp2 x
-      have hsumm_y : Summable fun n : ℕ ↦ ‖w n * x n‖ ^ (2 : ENNReal).toReal :=
-        (lpTwoDiag_memℓp w hC hw x).summable hp2
-      have hsumm_x : Summable fun n : ℕ ↦ C ^ (2 : ENNReal).toReal * ‖x n‖ ^ (2 : ENNReal).toReal :=
-        (x.prop.summable hp2).mul_left _
-      have hle_rpow : ‖y‖ ^ (2 : ENNReal).toReal ≤ (C * ‖x‖) ^ (2 : ENNReal).toReal := by
-        rw [hy_rpow, Real.mul_rpow hC (norm_nonneg x), hx_rpow, ← tsum_mul_left]
-        refine Summable.tsum_le_tsum (fun n ↦ ?_) hsumm_y hsumm_x
-        rw [← Real.mul_rpow hC (norm_nonneg (x n))]
-        refine Real.rpow_le_rpow (norm_nonneg _) ?_ hp2.le
-        rw [norm_mul]
-        exact mul_le_mul_of_nonneg_right (hw n) (norm_nonneg _)
-      exact (Real.rpow_le_rpow_iff (norm_nonneg y) (mul_nonneg hC (norm_nonneg x)) hp2).mp hle_rpow
-
-private lemma lpTwoDiagCLM_pow_apply (w : ℕ → ℂ) {C : ℝ} (hC : 0 ≤ C)
-    (hw : ∀ n : ℕ, ‖w n‖ ≤ C) (k : ℕ) (x : lp (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
-    ((lpTwoDiagCLM w hC hw ^ k) x) n = w n ^ k * x n := by
+private lemma lpDiagonalCLM_pow_apply (d : lp (fun _ : ℕ ↦ ℂ) ⊤) (k : ℕ)
+    (x : lp (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
+    ((d.diagonalCLM (p := 2) ^ k) x) n = d n ^ k * x n := by
   induction k generalizing x with
   | zero => simp
   | succ k ih =>
     rw [pow_succ']
-    change ((lpTwoDiagCLM w hC hw) ((lpTwoDiagCLM w hC hw ^ k) x)) n = w n ^ (k + 1) * x n
-    change w n * ((lpTwoDiagCLM w hC hw ^ k) x) n = w n ^ (k + 1) * x n
-    rw [ih, pow_succ', mul_assoc]
+    change (d.diagonalCLM ((d.diagonalCLM ^ k) x)) n = d n ^ (k + 1) * x n
+    rw [lp.diagonalCLM_apply, ih, pow_succ', mul_assoc]
 
-private lemma lpTwoDiag_unit_decay_props (w : ℕ → ℂ)
-    (hw_norm : ∀ n : ℕ, ‖w n‖ = 1 - ((n : ℝ) + 2)⁻¹)
-    (hw_le : ∀ n : ℕ, ‖w n‖ ≤ 1) :
-    let T := lpTwoDiagCLM w zero_le_one hw_le
+private lemma lpTwoDiag_unit_decay_props (d : lp (fun _ : ℕ ↦ ℂ) ⊤)
+    (hd_norm : ∀ n : ℕ, ‖d n‖ = 1 - ((n : ℝ) + 2)⁻¹)
+    (hd_le : ∀ n : ℕ, ‖d n‖ ≤ 1) :
+    let T : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 := d.diagonalCLM
     T.IsAsymptoticallyRegular ∧
       (∀ x, Tendsto (fun k : ℕ ↦ (T ^ k) x) atTop (𝓝 0)) ∧
       (∀ k : ℕ, ‖T ^ k‖ = 1) ∧
       ¬ ∃ P, Tendsto (fun k : ℕ ↦ T ^ k) atTop (𝓝 P) := by
   intro T
-  have hw_lt : ∀ n : ℕ, ‖w n‖ < 1 := fun n ↦ by
-    rw [hw_norm n]
+  have hd_lt : ∀ n : ℕ, ‖d n‖ < 1 := fun n ↦ by
+    rw [hd_norm n]
     have hpos : (0 : ℝ) < ((n : ℝ) + 2)⁻¹ := by positivity
     linarith
-  have hw_lim : Tendsto (fun n : ℕ ↦ ‖w n‖) atTop (𝓝 1) := by
-    simp_rw [hw_norm]
+  have hd_lim : Tendsto (fun n : ℕ ↦ ‖d n‖) atTop (𝓝 1) := by
+    simp_rw [hd_norm]
     have hinv : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 2)⁻¹) atTop (𝓝 0) :=
       tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
     simpa only [sub_zero] using tendsto_const_nhds.sub hinv
@@ -1137,7 +1103,7 @@ private lemma lpTwoDiag_unit_decay_props (w : ℕ → ℂ)
     intro ε hε
     have hp2 : (0 : ℝ) < (2 : ENNReal).toReal := by norm_num
     have htoReal : (2 : ENNReal).toReal = 2 := by norm_num
-    have hsumm : Summable (fun n : ℕ ↦ ‖x n‖ ^ 2) := by simpa [htoReal] using x.prop.summable hp2
+    have hsumm : Summable (fun n : ℕ ↦ ‖x n‖ ^ 2) := by simpa [htoReal] using x.memℓp.summable hp2
     have htail_lim : Tendsto (fun N : ℕ ↦ ∑' n : ℕ, ‖x (n + N)‖ ^ 2) atTop (𝓝 0) := by
       have heq : (fun N : ℕ ↦ ∑' n : ℕ, ‖x (n + N)‖ ^ 2) =
           fun N : ℕ ↦ (∑' n : ℕ, ‖x n‖ ^ 2) - ∑ n ∈ Finset.range N, ‖x n‖ ^ 2 := funext fun N ↦
@@ -1149,19 +1115,19 @@ private lemma lpTwoDiag_unit_decay_props (w : ℕ → ℂ)
     obtain ⟨N, hN⟩ :=
       (htail_lim.eventually (gt_mem_nhds (by positivity : (0 : ℝ) < ε ^ 2 / 2))).exists
     have hhead_all : ∀ M : ℕ,
-        Tendsto (fun k : ℕ ↦ ∑ n ∈ Finset.range M, ‖w n ^ k * x n‖ ^ 2) atTop (𝓝 0) := by
+        Tendsto (fun k : ℕ ↦ ∑ n ∈ Finset.range M, ‖d n ^ k * x n‖ ^ 2) atTop (𝓝 0) := by
       intro M
       induction M with
       | zero => simp
       | succ m ih =>
         simp only [Finset.sum_range_succ]
-        have hm_term : Tendsto (fun k : ℕ ↦ ‖w m ^ k * x m‖ ^ 2) atTop (𝓝 0) := by
-          have hterm : (fun k : ℕ ↦ ‖w m ^ k * x m‖ ^ 2) =
-              fun k : ℕ ↦ (‖w m‖ ^ 2) ^ k * ‖x m‖ ^ 2 := by
+        have hm_term : Tendsto (fun k : ℕ ↦ ‖d m ^ k * x m‖ ^ 2) atTop (𝓝 0) := by
+          have hterm : (fun k : ℕ ↦ ‖d m ^ k * x m‖ ^ 2) =
+              fun k : ℕ ↦ (‖d m‖ ^ 2) ^ k * ‖x m‖ ^ 2 := by
             ext k; rw [norm_mul, norm_pow, mul_pow, ← pow_mul, ← pow_mul, mul_comm k 2]
           rw [hterm]
-          have hlt1 : ‖w m‖ ^ 2 < 1 := by
-            simpa using pow_lt_pow_left₀ (hw_lt m) (norm_nonneg _) (by norm_num : 2 ≠ 0)
+          have hlt1 : ‖d m‖ ^ 2 < 1 := by
+            simpa using pow_lt_pow_left₀ (hd_lt m) (norm_nonneg _) (by norm_num : 2 ≠ 0)
           simpa only [zero_mul] using
             (tendsto_pow_atTop_nhds_zero_of_lt_one (sq_nonneg _) hlt1).mul tendsto_const_nhds
         simpa only [add_zero] using ih.add hm_term
@@ -1169,47 +1135,49 @@ private lemma lpTwoDiag_unit_decay_props (w : ℕ → ℂ)
     filter_upwards [hhead_lim.eventually
       (gt_mem_nhds (by positivity : (0 : ℝ) < ε ^ 2 / 2))] with k hk
     rw [dist_zero_right]
-    have hsq_eq : ‖(T ^ k) x‖ ^ 2 = ∑' n : ℕ, ‖w n ^ k * x n‖ ^ 2 := by
-      simpa only [T, htoReal, Real.rpow_two, lpTwoDiagCLM_pow_apply] using
+    have hsq_eq : ‖(T ^ k) x‖ ^ 2 = ∑' n : ℕ, ‖d n ^ k * x n‖ ^ 2 := by
+      simpa only [T, htoReal, Real.rpow_two, lpDiagonalCLM_pow_apply] using
         lp.norm_rpow_eq_tsum hp2 ((T ^ k) x)
-    have hsumm_k : Summable (fun n : ℕ ↦ ‖w n ^ k * x n‖ ^ 2) := by
-      simpa only [T, htoReal, Real.rpow_two, lpTwoDiagCLM_pow_apply] using
-        ((T ^ k) x).prop.summable hp2
+    have hsumm_k : Summable (fun n : ℕ ↦ ‖d n ^ k * x n‖ ^ 2) := by
+      simpa only [T, htoReal, Real.rpow_two, lpDiagonalCLM_pow_apply] using
+        ((T ^ k) x).memℓp.summable hp2
     have hsplit : ‖(T ^ k) x‖ ^ 2 =
-        (∑ n ∈ Finset.range N, ‖w n ^ k * x n‖ ^ 2) +
-          ∑' n : ℕ, ‖w (n + N) ^ k * x (n + N)‖ ^ 2 := by
+        (∑ n ∈ Finset.range N, ‖d n ^ k * x n‖ ^ 2) +
+          ∑' n : ℕ, ‖d (n + N) ^ k * x (n + N)‖ ^ 2 := by
       rw [hsq_eq, ← hsumm_k.sum_add_tsum_nat_add N]
-    have htail_le : ∑' n : ℕ, ‖w (n + N) ^ k * x (n + N)‖ ^ 2 ≤
+    have htail_le : ∑' n : ℕ, ‖d (n + N) ^ k * x (n + N)‖ ^ 2 ≤
         ∑' n : ℕ, ‖x (n + N)‖ ^ 2 := by
       refine Summable.tsum_le_tsum (fun n ↦ ?_)
         ((summable_nat_add_iff N).mpr hsumm_k) ((summable_nat_add_iff N).mpr hsumm)
       rw [norm_mul, norm_pow, mul_pow]
-      have hw_pow_le : (‖w (n + N)‖ ^ k) ^ 2 ≤ 1 :=
-        pow_le_one₀ (pow_nonneg (norm_nonneg _) k) (pow_le_one₀ (norm_nonneg _) (hw_le _))
-      simpa using mul_le_of_le_one_left (sq_nonneg _) hw_pow_le
+      have hd_pow_le : (‖d (n + N)‖ ^ k) ^ 2 ≤ 1 :=
+        pow_le_one₀ (pow_nonneg (norm_nonneg _) k) (pow_le_one₀ (norm_nonneg _) (hd_le _))
+      simpa using mul_le_of_le_one_left (sq_nonneg _) hd_pow_le
     have hsq_lt : ‖(T ^ k) x‖ ^ 2 < ε ^ 2 := by linarith
     nlinarith [norm_nonneg ((T ^ k) x), hε]
   have hreg : T.IsAsymptoticallyRegular := fun x ↦ by
     have hshift := (tendsto_add_atTop_iff_nat 1).mpr (hstrong x)
     simpa only [sub_apply, sub_zero] using (hstrong x).sub hshift
   have hnorm : ∀ k : ℕ, ‖T ^ k‖ = 1 := fun k ↦ by
-    have hT_le : ‖T‖ ≤ 1 := LinearMap.mkContinuous_norm_le _ zero_le_one _
+    have hT_le : ‖T‖ ≤ 1 := by
+      rw [lp.norm_diagonalCLM]
+      exact lp.norm_le_of_forall_le zero_le_one hd_le
     have hTk_le : ‖T ^ k‖ ≤ 1 := by
       rcases eq_or_ne k 0 with rfl | hk
       · refine opNorm_le_bound _ zero_le_one fun x ↦ ?_
         simp
       · exact (norm_pow_le' T (Nat.pos_of_ne_zero hk)).trans (pow_le_one₀ (norm_nonneg _) hT_le)
-    refine le_antisymm hTk_le (le_of_tendsto (by simpa only [one_pow] using hw_lim.pow k)
+    refine le_antisymm hTk_le (le_of_tendsto (by simpa only [one_pow] using hd_lim.pow k)
       (Eventually.of_forall fun n ↦ ?_))
     let e : lp (fun _ : ℕ ↦ ℂ) 2 := lp.single 2 n (1 : ℂ)
     have he_norm : ‖e‖ = 1 := by simp [e]
-    have hTe_eq : (T ^ k) e = (w n ^ k) • e := by
+    have hTe_eq : (T ^ k) e = (d n ^ k) • e := by
       ext m
-      rw [lpTwoDiagCLM_pow_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [lpDiagonalCLM_pow_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       by_cases hm : m = n
       · subst hm; simp [e]
       · simp [e, hm]
-    have hTe_norm : ‖(T ^ k) e‖ = ‖w n‖ ^ k := by
+    have hTe_norm : ‖(T ^ k) e‖ = ‖d n‖ ^ k := by
       rw [hTe_eq, norm_smul, he_norm, mul_one, norm_pow]
     simpa [hTe_norm, he_norm, mul_one] using le_opNorm (T ^ k) e
   have hno_norm_lim : ¬ ∃ P, Tendsto (fun k : ℕ ↦ T ^ k) atTop (𝓝 P) := by
@@ -1241,8 +1209,9 @@ theorem lpTwo_diag_strong_limit_nonclosed_range_witness :
     rw [hw_norm n]
     have hpos : (0 : ℝ) < ((n : ℝ) + 2)⁻¹ := by positivity
     linarith
-  let D₁ := lpTwoDiagCLM w zero_le_one hw_le
-  obtain ⟨hreg, hstrong, hnorm, hno_norm_lim⟩ := lpTwoDiag_unit_decay_props w hw_norm hw_le
+  let d : lp (fun _ : ℕ ↦ ℂ) ⊤ := ⟨w, memℓp_infty ⟨1, Set.forall_mem_range.mpr hw_le⟩⟩
+  let D₁ : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 := d.diagonalCLM
+  obtain ⟨hreg, hstrong, hnorm, hno_norm_lim⟩ := lpTwoDiag_unit_decay_props d hw_norm hw_le
   have h1w : ∀ n : ℕ, 1 - w n = (((n : ℝ) + 2)⁻¹ : ℂ) := fun n ↦ by
     dsimp [w]; push_cast; ring
   have hker : (1 - D₁).ker = ⊥ := by
@@ -1251,8 +1220,9 @@ theorem lpTwo_diag_strong_limit_nonclosed_range_witness :
     ext n
     have hxn : (1 - w n) * x n = 0 := by
       have h' := congrArg (fun z : lp (fun _ : ℕ ↦ ℂ) 2 ↦ z n) hx
-      change x n - w n * x n = 0 at h'
-      calc (1 - w n) * x n = x n - w n * x n := by ring
+      change x n - (d.diagonalCLM x) n = 0 at h'
+      rw [lp.diagonalCLM_apply] at h'
+      calc (1 - w n) * x n = x n - d n * x n := by change (1 - w n) * x n = x n - w n * x n; ring
         _ = 0 := h'
     rw [h1w n] at hxn
     have hc_ne : (((n : ℝ) + 2)⁻¹ : ℂ) ≠ 0 := by
@@ -1275,9 +1245,10 @@ theorem lpTwo_diag_strong_limit_nonclosed_range_witness :
     have hnorm_ge : ∀ n : ℕ, 1 ≤ ‖x n‖ := fun n ↦ by
       have hxn : (((n : ℝ) + 2)⁻¹ : ℂ) * x n = (((n : ℝ) + 1)⁻¹ : ℂ) := by
         have h' := congrArg (fun z : lp (fun _ : ℕ ↦ ℂ) 2 ↦ z n) hx
-        change x n - w n * x n = (((n : ℝ) + 1)⁻¹ : ℂ) at h'
+        change x n - (d.diagonalCLM x) n = (((n : ℝ) + 1)⁻¹ : ℂ) at h'
+        rw [lp.diagonalCLM_apply] at h'
         calc (((n : ℝ) + 2)⁻¹ : ℂ) * x n = (1 - w n) * x n := by rw [h1w n]
-          _ = x n - w n * x n := by ring
+          _ = x n - d n * x n := by change (1 - w n) * x n = x n - w n * x n; ring
           _ = (((n : ℝ) + 1)⁻¹ : ℂ) := h'
       have hx_eq : x n = ((((n : ℝ) + 2) / ((n : ℝ) + 1) : ℝ) : ℂ) := by
         have h' := congrArg (fun z : ℂ ↦ (((n : ℝ) + 2 : ℝ) : ℂ) * z) hxn
@@ -1290,7 +1261,7 @@ theorem lpTwo_diag_strong_limit_nonclosed_range_witness :
       rw [hx_eq, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
       exact (one_le_div (by positivity)).mpr (by linarith)
     have hsumm : Summable fun n : ℕ ↦ ‖x n‖ ^ 2 := by
-      simpa using x.prop.summable (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)
+      simpa using x.memℓp.summable (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)
     obtain ⟨n, hn⟩ := (hsumm.tendsto_atTop_zero.eventually (gt_mem_nhds one_pos)).exists
     have hsq : 1 ≤ ‖x n‖ ^ 2 := by nlinarith [hnorm_ge n]
     linarith
@@ -1325,8 +1296,9 @@ theorem lpTwo_diag_asymptoticallyRegular_nonnorm_witness :
     rw [hw_norm n]
     have hpos : (0 : ℝ) < ((n : ℝ) + 2)⁻¹ := by positivity
     linarith
-  let D₂ := lpTwoDiagCLM w zero_le_one hw_le
-  obtain ⟨hreg, hstrong, hnorm, hno_norm_lim⟩ := lpTwoDiag_unit_decay_props w hw_norm hw_le
+  let d : lp (fun _ : ℕ ↦ ℂ) ⊤ := ⟨w, memℓp_infty ⟨1, Set.forall_mem_range.mpr hw_le⟩⟩
+  let D₂ : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 := d.diagonalCLM
+  obtain ⟨hreg, hstrong, hnorm, hno_norm_lim⟩ := lpTwoDiag_unit_decay_props d hw_norm hw_le
   let v : ℕ → ℂ := fun n ↦ (((2 - ((n : ℝ) + 2)⁻¹ : ℝ)⁻¹ : ℝ) : ℂ)
   have hv_le : ∀ n : ℕ, ‖v n‖ ≤ 1 := fun n ↦ by
     have hge1 : 1 ≤ 2 - ((n : ℝ) + 2)⁻¹ := by
@@ -1334,7 +1306,8 @@ theorem lpTwo_diag_asymptoticallyRegular_nonnorm_witness :
       linarith
     rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
     exact inv_le_one_of_one_le₀ hge1
-  let R₂ := lpTwoDiagCLM v zero_le_one hv_le
+  let r : lp (fun _ : ℕ ↦ ℂ) ⊤ := ⟨v, memℓp_infty ⟨1, Set.forall_mem_range.mpr hv_le⟩⟩
+  let R₂ : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 := r.diagonalCLM
   have hmul_eq : ∀ n : ℕ, (1 - w n) * v n = 1 := fun n ↦ by
     have hinv : ((n : ℝ) + 2)⁻¹ ≤ 2⁻¹ := inv_anti₀ (by positivity) (by linarith)
     have h1w : 1 - w n = ((2 - ((n : ℝ) + 2)⁻¹ : ℝ) : ℂ) := by dsimp [w]; push_cast; ring
@@ -1345,11 +1318,17 @@ theorem lpTwo_diag_asymptoticallyRegular_nonnorm_witness :
   have hunit : IsUnit (1 - D₂) := by
     refine ⟨⟨1 - D₂, R₂, ?_, ?_⟩, rfl⟩
     · ext x n
+      change (R₂ x) n - (D₂ (R₂ x)) n = x n
+      simp only [D₂, R₂, lp.diagonalCLM_apply]
       change v n * x n - w n * (v n * x n) = x n
       calc v n * x n - w n * (v n * x n) = ((1 - w n) * v n) * x n := by ring
         _ = 1 * x n := by rw [hmul_eq n]
         _ = x n := one_mul _
     · ext x n
+      change (R₂ ((1 - D₂) x)) n = x n
+      simp only [R₂, lp.diagonalCLM_apply]
+      change v n * (x n - (D₂ x) n) = x n
+      simp only [D₂, lp.diagonalCLM_apply]
       change v n * (x n - w n * x n) = x n
       calc v n * (x n - w n * x n) = ((1 - w n) * v n) * x n := by ring
         _ = 1 * x n := by rw [hmul_eq n]

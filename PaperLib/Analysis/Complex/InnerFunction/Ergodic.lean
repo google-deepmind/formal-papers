@@ -40,6 +40,11 @@ BFJK criteria, and unconditional recurrence-implies-ergodicity):
    inner-function
    witnesses
    (`z ↦ z ^ 2`, `id`, hyperbolic Möbius, simply parabolic Möbius).
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -499,7 +504,7 @@ private lemma complex_log_ofReal_mul_of_im_pos {l : ℝ} (hl : 0 < l) {w : ℂ} 
   · simp only [Complex.log_re, Complex.add_re, Complex.ofReal_re, norm_mul,
       Complex.norm_of_nonneg hl.le]
     exact Real.log_mul hl.ne' (norm_ne_zero_iff.mpr hw0)
-  · simp [Complex.log_im, Complex.arg_real_mul w hl]
+  · simp [Complex.log_im, Complex.arg_ofReal_mul hl w]
 
 /-- **Non-ergodicity of hyperbolic inner functions (under standard Lean axioms)**: every inner
 function of hyperbolic

@@ -8,6 +8,7 @@ import PaperLib.Analysis.Nevanlinna.LogDeriv
 import Mathlib.Analysis.Complex.ValueDistribution.Cartan
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
 import Mathlib.Analysis.Complex.ValueDistribution.SecondMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 
 /-!
 # Nevanlinna's Second Main Theorem and Milloux's Inequality
@@ -55,6 +56,11 @@ counting functions, together with the three-small-function variant and Milloux's
   `ValueDistribution.secondMainTheorem_zero_top_smallFun_isSmallError`
 * `ValueDistribution.milloux_inequality_volume_lt_top`,
   `ValueDistribution.milloux_inequality_isSmallError`
+
+## References
+
+* Ta Thi Hoai An, Nguyen Viet Phuong, *A note on Hayman's conjecture*, arXiv:2003.08846 (2020)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -205,7 +211,8 @@ private lemma not_deriv_eventuallyEq_zero_of_not_const {f : ℂ → ℂ} (hf : M
 theorem IsTranscendental.meromorphicOrderAt_ne_top {f : ℂ → ℂ} (hf : IsTranscendental f)
     (z : ℂ) : meromorphicOrderAt f z ≠ ⊤ := fun htop ↦
   hf.not_eventuallyEq_codiscrete_const
-    ⟨0, (hf.meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero).mp ⟨z, htop⟩⟩
+    ⟨0, (Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero
+      hf.meromorphic).mp ⟨z, htop⟩⟩
 
 /-- No iterated derivative of a transcendental meromorphic function is codiscretely constant. -/
 theorem IsTranscendental.not_iteratedDeriv_eventuallyEq_const {f : ℂ → ℂ} (hf : IsTranscendental f)
@@ -264,8 +271,8 @@ theorem IsTranscendental.meromorphicOrderAt_iteratedDeriv_ne_top {f : ℂ → �
     (hf : IsTranscendental f) (m : ℕ) (z : ℂ) :
     meromorphicOrderAt (iteratedDeriv m f) z ≠ ⊤ := fun htop ↦
   hf.not_iteratedDeriv_eventuallyEq_zero m (by
-    exact (meromorphic_iteratedDeriv hf.meromorphic m
-      |>.exists_meromorphicOrderAt_eq_top_iff_eventually_zero).mp ⟨z, htop⟩)
+    exact (Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero
+      (meromorphic_iteratedDeriv hf.meromorphic m)).mp ⟨z, htop⟩)
 
 end TranscendenceHelpers
 
@@ -441,7 +448,8 @@ private lemma secondMainTheorem_proximity_core {f : ℂ → ℂ} (hf : Meromorph
   classical
   have hderiv_nz : ¬ (deriv f =ᶠ[codiscrete ℂ] 0) := not_deriv_eventuallyEq_zero_of_not_const hf hne
   have hderiv_ntop : ∀ z, meromorphicOrderAt (deriv f) z ≠ ⊤ := fun z htop ↦
-    hderiv_nz ((hf.deriv.exists_meromorphicOrderAt_eq_top_iff_eventually_zero).mp ⟨z, htop⟩)
+    hderiv_nz ((Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero
+      hf.deriv).mp ⟨z, htop⟩)
   let F : ℂ → ℂ := fun z ↦ ∑ a ∈ S, (f z - a)⁻¹
   have hF : Meromorphic F := Meromorphic.fun_sum fun a _ ↦ (hf.fun_sub (Meromorphic.const a)).inv
   obtain ⟨C₁, hC₁⟩ := Real.exists_sum_posLog_inv_norm_sub_le (𝕜 := ℂ) S
@@ -463,7 +471,7 @@ private lemma secondMainTheorem_proximity_core {f : ℂ → ℂ} (hf : Meromorph
   have hlog_card_nn : 0 ≤ Real.log (#S : ℝ) := by
     by_cases hS : S = ∅
     · simp [hS]
-    · exact Real.log_nonneg (by exact_mod_cast Finset.nonempty_iff_ne_empty.mpr hS |>.card_pos)
+    · exact Real.log_nonneg (by exact_mod_cast (Finset.ne_empty_iff_nonempty.mp hS).card_pos)
   refine ⟨C₁' + C_df + Real.log (#S : ℝ),
     add_nonneg (add_nonneg hC₁'_nn hC_df_nn) hlog_card_nn, fun r hr1 ↦ ?_⟩
   have hr0 : r ≠ 0 := (zero_lt_one.trans_le hr1).ne'
@@ -893,7 +901,7 @@ private lemma truncated_posPart_divisor_div_le {u v : ℂ → ℂ} (hu : Meromor
     Function.locallyFinsuppWithin.negPart_apply]
   by_cases hutop : meromorphicOrderAt u z = ⊤
   · have hu0 : u =ᶠ[codiscrete ℂ] 0 :=
-      (hu.exists_meromorphicOrderAt_eq_top_iff_eventually_zero).mp ⟨z, hutop⟩
+      (Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero hu).mp ⟨z, hutop⟩
     have huv0 : (fun w ↦ u w / v w) =ᶠ[codiscrete ℂ] 0 := hu0.mono fun _ hw ↦ by simp [hw]
     have huv_top : meromorphicOrderAt (fun w ↦ u w / v w) z = ⊤ :=
       (meromorphicOrderAt_eq_top_iff).mpr (mem_codiscrete_iff_forall_mem_nhdsNE.mp huv0 z)
@@ -905,7 +913,8 @@ private lemma truncated_posPart_divisor_div_le {u v : ℂ → ℂ} (hu : Meromor
   · have huv_div : divisor (fun w ↦ u w / v w) univ = divisor u univ - divisor v univ := by
       have hmul : (fun w ↦ u w / v w) = u * v⁻¹ := by ext w; simp [div_eq_mul_inv]
       rw [hmul, divisor_mul hu.meromorphicOn hv.inv.meromorphicOn
-        (fun w _ htop ↦ hutop <| (hu.exists_meromorphicOrderAt_eq_top_iff_forall).mp ⟨w, htop⟩ z)
+        (fun w _ htop ↦
+          hutop <| (Meromorphic.exists_meromorphicOrderAt_eq_top_iff_forall hu).mp ⟨w, htop⟩ z)
         (fun w _ htop ↦ hv0 w (by simpa [meromorphicOrderAt_inv] using htop)), divisor_inv,
         sub_eq_add_neg]
     rw [huv_div, Function.locallyFinsuppWithin.coe_sub, Pi.sub_apply]
@@ -925,7 +934,7 @@ theorem secondMainTheorem_zero_top_smallFun_isSmallError {f α : ℂ → ℂ} (h
           truncatedLogCounting f ⊤ r + truncatedLogCounting f 0 r +
             truncatedLogCounting (fun z ↦ f z - α z) 0 r + R r := by
   have hα_ntop : ∀ z, meromorphicOrderAt α z ≠ ⊤ := fun z htop ↦
-    hα0 ((hα.exists_meromorphicOrderAt_eq_top_iff_eventually_zero).mp ⟨z, htop⟩)
+    hα0 ((Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero hα).mp ⟨z, htop⟩)
   have hf_ntop : ∀ z, meromorphicOrderAt f z ≠ ⊤ := hf.meromorphicOrderAt_ne_top
   let g : ℂ → ℂ := f / α
   have hg : Meromorphic g := hf.meromorphic.div hα
@@ -1065,8 +1074,8 @@ private lemma milloux_inequality_core {f : ℂ → ℂ} (hf : Meromorphic f)
   have hg'_eq : g' = deriv g := iteratedDeriv_succ
   have hntop_g1 : ∀ z, meromorphicOrderAt (fun w ↦ g w - 1) z ≠ ⊤ := fun z htop ↦ by
     have h1 : g =ᶠ[codiscrete ℂ] fun _ ↦ (1 : ℂ) :=
-      (((hg.fun_sub (Meromorphic.const 1)).exists_meromorphicOrderAt_eq_top_iff_eventually_zero).mp
-        ⟨z, htop⟩).mono fun _ hw ↦ sub_eq_zero.mp hw
+      ((Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero
+        (hg.fun_sub (Meromorphic.const 1))).mp ⟨z, htop⟩).mono fun _ hw ↦ sub_eq_zero.mp hw
     have hd0 : g' =ᶠ[codiscrete ℂ] 0 := by
       rw [hg'_eq]
       exact (iteratedDeriv_congr_codiscrete h1 1).mono fun w hw ↦ by
@@ -1244,10 +1253,10 @@ theorem milloux_inequality_volume_lt_top {f : ℂ → ℂ} (hf : Meromorphic f)
             logCounting (iteratedDeriv (k + 1) f) 0 r +
             C * (log⁺ (characteristic f ⊤ r) + Real.log r + 1) := by
   have hntop_f : ∀ z, meromorphicOrderAt f z ≠ ⊤ := fun z htop ↦
-    hf0 ((hf.exists_meromorphicOrderAt_eq_top_iff_eventually_zero).mp ⟨z, htop⟩)
+    hf0 ((Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero hf).mp ⟨z, htop⟩)
   have hntop_gp : ∀ z, meromorphicOrderAt (iteratedDeriv (k + 1) f) z ≠ ⊤ := fun z htop ↦
-    hgp ((meromorphic_iteratedDeriv hf (k + 1)
-      |>.exists_meromorphicOrderAt_eq_top_iff_eventually_zero).mp ⟨z, htop⟩)
+    hgp ((Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero
+      (meromorphic_iteratedDeriv hf (k + 1))).mp ⟨z, htop⟩)
   obtain ⟨C₀, hC₀, hcore⟩ := milloux_inequality_core hf hntop_f k hntop_gp
   obtain ⟨E₁, hEm₁, _, hEt₁, C₁, hC₁, hbd₁⟩ :=
     exists_measurableSet_volume_lt_top_proximity_iteratedDeriv_div_le hf k

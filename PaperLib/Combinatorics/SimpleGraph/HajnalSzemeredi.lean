@@ -40,6 +40,12 @@ proper `k`-coloring whose color classes differ in cardinality by at most `1`.
   `SimpleGraph.exists_equitable_indepSet_partition_of_maxDegree_lt`: the Hajnal–Szemerédi theorem
   and its equitable independent-set partition corollary.
 - Concrete `[Nontrivial]` positive and sharpness witnesses on `K₄` and `K₃,₃`.
+
+## References
+
+* Vasileios Nakos, Hung Q. Ngo, Charalampos E. Tsourakakis, *Targeted Least Cardinality
+  Candidate Key for Relational Databases*, arXiv:2408.13540 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -615,15 +621,17 @@ private lemma recolor_bVerts_erase [Fintype V] [DecidableEq V] [DecidableRel G.A
     exact Nat.add_sub_cancel _ 1
   have hSy_deg : ∀ u : (Sy : Set V), (G.induce (Sy : Set V)).degree u < #(nonReachSet G P i₀) :=
     fun u ↦ by
-      have hle : (G.induce (Sy : Set V)).degree u ≤ #(G.neighborFinset u.1 ∩ bVerts G P i₀ x₀) := by
+      have hle : (G.induce (Sy : Set V)).degree u ≤
+          #(G.neighborFinset u.val ∩ bVerts G P i₀ x₀) := by
         rw [← card_neighborFinset_eq_degree]
         exact Finset.card_le_card_of_injOn Subtype.val (fun w hw ↦ Finset.mem_coe.mpr
-          (Finset.mem_inter.mpr ⟨(mem_neighborFinset G u.1 w.1).mpr
+          (Finset.mem_inter.mpr ⟨(mem_neighborFinset G u.val w.val).mpr
             ((mem_neighborFinset (G.induce (Sy : Set V)) u w).mp hw),
-            Finset.mem_of_mem_erase w.2⟩)) fun _ _ _ _ h ↦ Subtype.ext h
-      have h1 := card_reachSet_le_inter_of_mem_bVerts hs hno hcfg (Finset.mem_of_mem_erase u.2)
-      have h2 := degree_split_bVerts_reachSet hcfg (v := u.1)
-      have h3 := card_reachSet_add_card_nonReachSet (G := G) P i₀; have h4 := hdeg u.1; omega
+            Finset.mem_of_mem_erase w.property⟩)) fun _ _ _ _ h ↦ Subtype.ext h
+      have h1 := card_reachSet_le_inter_of_mem_bVerts hs hno hcfg
+          (Finset.mem_of_mem_erase u.property)
+      have h2 := degree_split_bVerts_reachSet hcfg (v := u.val)
+      have h3 := card_reachSet_add_card_nonReachSet (G := G) P i₀; have h4 := hdeg u.val; omega
   obtain ⟨cB, hcB⟩ := ih_r _ hb_lt hb_pos s (G.induce (Sy : Set V)) hSy_card hSy_deg
   let eB : nonReachSet G P i₀ ≃ Fin #(nonReachSet G P i₀) :=
     Fintype.equivFinOfCardEq (Fintype.card_coe (nonReachSet G P i₀))
@@ -635,11 +643,11 @@ private lemma recolor_bVerts_erase [Fintype V] [DecidableEq V] [DecidableRel G.A
     change Disjoint (QB c₁) (QB c₂); simp only [QB, hc₁B, hc₂B, ↓reduceDIte, Finset.disjoint_map]
     exact cB.disjoint_fiber fun h ↦ hne (congrArg Subtype.val (eB.injective h))
   · intro v hv; obtain ⟨c, hc⟩ := eB.surjective (cB ⟨v, hv⟩)
-    exact ⟨c.1, c.2, by simp only [QB, c.2, ↓reduceDIte, Finset.mem_map,
+    exact ⟨c.val, c.property, by simp only [QB, c.property, ↓reduceDIte, Finset.mem_map,
       Function.Embedding.coeFn_mk]; exact ⟨⟨v, hv⟩, (cB.mem_fiber _ _).mpr hc.symm, rfl⟩⟩
   · intro c hc v hv
     simp only [QB, hc, ↓reduceDIte, Finset.mem_map, Function.Embedding.coeFn_mk] at hv
-    rcases hv with ⟨w, _, rfl⟩; exact w.2
+    rcases hv with ⟨w, _, rfl⟩; exact w.property
   · intro c hc a ha b' hb' hab hadj
     simp only [QB, hc, ↓reduceDIte, Finset.coe_map, Function.Embedding.coeFn_mk,
       Set.mem_image] at ha hb'

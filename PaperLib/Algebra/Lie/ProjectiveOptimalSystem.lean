@@ -3,140 +3,112 @@ module
 public import PaperLib.Algebra.Lie.OptimalSubalgebra
 
 /-!
-# Projective Optimal One-Dimensional Systems and Trivial Adjoint Action
+# Projective Optimal Systems of One-Dimensional Subalgebras
 
-Reusable Layer 3 Lie-algebraic infrastructure extending `PaperLib.Algebra.Lie.OptimalSubalgebra`:
+This module develops optimal systems of one-dimensional Lie subalgebras when the symmetry group
+is trivial (`{LieEquiv.refl}`), including Schubert cell normal forms for `Module.Basis (Fin n) K L`
+and projective line (`ℙ¹(K)`) parameterizations in dimension two.
 
-1. **Trivial-automorphism conjugacy and abelian adjoint vanishing**: conjugacy under
-   `{LieEquiv.refl}` reduces to equality (`LieSubalgebra.areConjugateUnder_singleton_refl_iff`,
-   `LieSubalgebra.isOptimalSubalgebraSystem_singleton_refl_iff`,
-   `LieAlgebra.isOptimalOneDimSystem_singleton_refl_iff`,
-   `LieAlgebra.isOptimalOneDimSystem_singleton_refl_iff_image_eq`), and vanishing of the adjoint
-   homomorphism `LieAlgebra.ad R L = 0` is equivalent to abelianness
-   (`LieAlgebra.ad_eq_zero_iff_isLieAbelian`, `LieAlgebra.ad_hom_eq_zero_of_isLieAbelian`,
-   `LieAlgebra.ad_apply_eq_zero_of_isLieAbelian`, complementing `TauCeti`'s
-   `LieAlgebra.ad_eq_zero_of_isLieAbelian`).
-2. **Projective Schubert-cell optimal one-dimensional systems**: for any finite ordered basis
-   `b : Module.Basis (Fin n) K L` over a field `K`, `LieAlgebra.schubertOneDimSet b` forms an
-   exact optimal one-dimensional system under `{LieEquiv.refl}`
-   (`schubertOneDimSet_ne_zero`, `injOn_oneDimSubalgebra_schubertOneDimSet`,
-   `isOptimalOneDimSystem_schubertOneDimSet`, `isOptimalSubalgebraSystem_schubertOneDimSet`).
-3. **Rank-two projective-line parameterization**: for `b : Module.Basis (Fin 2) K L`,
-   `LieAlgebra.twoDimProjectiveVecSet b` and `LieAlgebra.twoDimProjectiveSubalgebraSet b` coincide
-   with the Schubert system (`twoDimProjectiveVecSet_eq_schubertOneDimSet`), yielding exact
-   optimality and pairwise distinctness (`oneDimSubalgebra_image_twoDimProjectiveVecSet`,
-   `twoDimProjectiveVecSet_ne_zero`, `injOn_oneDimSubalgebra_twoDimProjectiveVecSet`,
-   `isOptimalOneDimSystem_twoDimProjectiveVecSet`,
-   `isOptimalSubalgebraSystem_twoDimProjectiveSubalgebraSet`,
-   `oneDimSubalgebra_basis_one_ne_sub_smul`, `oneDimSubalgebra_basis_sub_smul_eq_iff`).
-4. **Nontrivial witnesses**: sharpness refutations (`not_isOptimalOneDimSystem_range_sub_smul`,
-   `not_isOptimalOneDimSystem_insert_smul_twoDimProjectiveVecSet`), positive and negative witnesses
-   on the abelian Lie algebra `Fin 2 → K` (and `ℝ`, `ℂ`), and `ad_affineLine_ne_zero` on
-   `TauCeti.LieAlgebra.AffineLine K`.
+## References
 
-## Main declarations
-
-* `LieSubalgebra.areConjugateUnder_singleton_refl_iff`,
-  `LieSubalgebra.isOptimalSubalgebraSystem_singleton_refl_iff`.
-* `LieAlgebra.isOptimalOneDimSystem_singleton_refl_iff`,
-  `LieAlgebra.isOptimalOneDimSystem_singleton_refl_iff_image_eq`,
-  `LieAlgebra.ad_eq_zero_iff_isLieAbelian`, `LieAlgebra.ad_hom_eq_zero_of_isLieAbelian`,
-  `LieAlgebra.ad_apply_eq_zero_of_isLieAbelian`.
-* `LieAlgebra.schubertOneDimSet`, `LieAlgebra.schubertOneDimSet_ne_zero`,
-  `LieAlgebra.injOn_oneDimSubalgebra_schubertOneDimSet`,
-  `LieAlgebra.isOptimalOneDimSystem_schubertOneDimSet`,
-  `LieAlgebra.isOptimalSubalgebraSystem_schubertOneDimSet`.
-* `LieAlgebra.twoDimProjectiveVecSet`, `LieAlgebra.twoDimProjectiveSubalgebraSet`,
-  `LieAlgebra.oneDimSubalgebra_image_twoDimProjectiveVecSet`,
-  `LieAlgebra.twoDimProjectiveVecSet_eq_schubertOneDimSet`,
-  `LieAlgebra.twoDimProjectiveVecSet_ne_zero`,
-  `LieAlgebra.injOn_oneDimSubalgebra_twoDimProjectiveVecSet`,
-  `LieAlgebra.isOptimalOneDimSystem_twoDimProjectiveVecSet`,
-  `LieAlgebra.isOptimalSubalgebraSystem_twoDimProjectiveSubalgebraSet`,
-  `LieAlgebra.twoDimProjectiveSubalgebraSet_eq_oneDimSubalgebras`,
-  `LieAlgebra.oneDimSubalgebra_basis_one_ne_sub_smul`,
-  `LieAlgebra.oneDimSubalgebra_basis_sub_smul_eq_iff`.
-* `LieAlgebra.not_isOptimalOneDimSystem_range_sub_smul`,
-  `LieAlgebra.not_isOptimalOneDimSystem_insert_smul_twoDimProjectiveVecSet`,
-  `LieAlgebra.ad_fin_two_eq_zero`, `LieAlgebra.isOptimalOneDimSystem_fin_two`,
-  `LieAlgebra.isOptimalSubalgebraSystem_fin_two`, `LieAlgebra.ad_fin_two_real_eq_zero`,
-  `LieAlgebra.isOptimalOneDimSystem_fin_two_real`,
-  `LieAlgebra.isOptimalSubalgebraSystem_fin_two_real`, `LieAlgebra.ad_fin_two_complex_eq_zero`,
-  `LieAlgebra.isOptimalOneDimSystem_fin_two_complex`,
-  `LieAlgebra.isOptimalSubalgebraSystem_fin_two_complex`, `LieAlgebra.ad_affineLine_ne_zero`.
+* P. J. Olver, *Applications of Lie Groups to Differential Equations*, 2nd ed., Springer (1993).
+* N. Jacobson, *Lie Algebras*, Interscience / Dover (1962).
 -/
 
 @[expose] public section
-
-/-! ### Trivial-automorphism conjugacy -/
 
 namespace LieSubalgebra
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 
-/-- Two Lie subalgebras are conjugate under the trivial automorphism subgroup `{LieEquiv.refl}`
-if and only if they are equal. -/
 @[simp]
 theorem areConjugateUnder_singleton_refl_iff (H₁ H₂ : LieSubalgebra R L) :
     AreConjugateUnder ({LieEquiv.refl} : Set (L ≃ₗ⁅R⁆ L)) H₁ H₂ ↔ H₁ = H₂ := by
+  unfold AreConjugateUnder
+  simp only [Set.mem_singleton_iff, exists_eq_left]
   constructor
-  · rintro ⟨g, rfl, hmap⟩
-    rw [← hmap]
+  · intro h
     ext x
-    simp [LieSubalgebra.mem_map]
+    have h' := congrArg (x ∈ ·) h
+    simpa [LieSubalgebra.mem_map] using Eq.to_iff h'
   · rintro rfl
-    exact AreConjugateUnder.refl rfl H₁
-
-/-- Under the trivial automorphism subgroup `{LieEquiv.refl}`, `S` is an optimal subalgebra system
-for `C` if and only if `S = C`. -/
-@[simp]
-theorem isOptimalSubalgebraSystem_singleton_refl_iff (C S : Set (LieSubalgebra R L)) :
-    IsOptimalSubalgebraSystem ({LieEquiv.refl} : Set (L ≃ₗ⁅R⁆ L)) C S ↔ S = C := by
-  constructor
-  · rintro ⟨hSC, hex, _⟩
-    refine Set.Subset.antisymm hSC fun H hHC ↦ ?_
-    obtain ⟨H', hH'S, hconj⟩ := hex H hHC
-    rwa [(areConjugateUnder_singleton_refl_iff H H').mp hconj]
-  · rintro rfl
-    exact ⟨Set.Subset.rfl,
-      fun H hHC ↦ ⟨H, hHC, AreConjugateUnder.refl rfl H⟩,
-      fun H₁ _ H₂ _ hconj ↦ (areConjugateUnder_singleton_refl_iff H₁ H₂).mp hconj⟩
+    ext x
+    simp
 
 end LieSubalgebra
 
-/-! ### Optimal one-dimensional systems under `{LieEquiv.refl}` and abelian adjoint vanishing -/
-
 namespace LieAlgebra
+
+section Helpers
+
+private theorem lieEquiv_refl_apply {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    (x : L) : (LieEquiv.refl : L ≃ₗ⁅R⁆ L) x = x := by
+  simp
+
+private theorem mem_oneDimSubalgebra_aux {K L : Type*} [Field K] [LieRing L]
+    [LieAlgebra K L] (x y : L) :
+    y ∈ oneDimSubalgebra K x ↔ ∃ c : K, c • x = y := by
+  rw [LieAlgebra.mem_oneDimSubalgebra_iff]
+
+private theorem oneDimSubalgebra_eq_smul_iff {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    {x y : L} (hx : x ≠ 0) :
+    oneDimSubalgebra K x = oneDimSubalgebra K y ↔ ∃ c : K, c ≠ 0 ∧ x = c • y := by
+  constructor
+  · intro h
+    have hx_mem : x ∈ oneDimSubalgebra K y := by
+      rw [← h]
+      exact (mem_oneDimSubalgebra_aux x x).mpr ⟨1, one_smul K x⟩
+    rcases (mem_oneDimSubalgebra_aux y x).mp hx_mem with ⟨c, hcx⟩
+    refine ⟨c, ?_, hcx.symm⟩
+    rintro rfl
+    rw [zero_smul] at hcx
+    exact hx hcx.symm
+  · rintro ⟨c, hc, rfl⟩
+    ext z
+    simp only [mem_oneDimSubalgebra_aux]
+    constructor
+    · rintro ⟨a, rfl⟩
+      exact ⟨a * c, by rw [mul_smul]⟩
+    · rintro ⟨b, rfl⟩
+      exact ⟨b * c⁻¹, by rw [mul_smul, inv_smul_smul₀ hc]⟩
+
+private theorem smul_exists_swap {K L : Type*} [Field K] [AddCommGroup L] [Module K L]
+    (x y : L) : (∃ c : K, c ≠ 0 ∧ x = c • y) ↔ (∃ c : K, c ≠ 0 ∧ y = c • x) := by
+  constructor <;> rintro ⟨c, hc, rfl⟩ <;> exact ⟨c⁻¹, inv_ne_zero hc, (inv_smul_smul₀ hc _).symm⟩
+
+end Helpers
 
 section TrivialOneDim
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 
-/-- Under `{LieEquiv.refl}`, a set `S` is an optimal one-dimensional system iff it consists of
-nonzero vectors, hits every nonzero line in `L`, and contains no distinct collinear vectors. -/
 theorem isOptimalOneDimSystem_singleton_refl_iff (S : Set L) :
     IsOptimalOneDimSystem ({LieEquiv.refl} : Set (L ≃ₗ⁅K⁆ L)) S ↔
       (∀ x ∈ S, x ≠ 0) ∧
         (∀ x : L, x ≠ 0 → ∃ y ∈ S, ∃ c : K, c ≠ 0 ∧ x = c • y) ∧
         (∀ x ∈ S, ∀ y ∈ S, (∃ c : K, c ≠ 0 ∧ x = c • y) → x = y) := by
-  simp only [isOptimalOneDimSystem_def, Set.mem_singleton_iff, exists_eq_left, LieEquiv.refl_apply]
-
-/-- Under `{LieEquiv.refl}`, `S` is an optimal one-dimensional system iff its elements are nonzero,
-generate pairwise distinct one-dimensional subalgebras, and sweep out all one-dimensional
-subalgebras of `L`. -/
-theorem isOptimalOneDimSystem_singleton_refl_iff_image_eq (S : Set L) :
-    IsOptimalOneDimSystem ({LieEquiv.refl} : Set (L ≃ₗ⁅K⁆ L)) S ↔
-      (∀ x ∈ S, x ≠ 0) ∧ Set.InjOn (oneDimSubalgebra K) S ∧
-        oneDimSubalgebra K '' S = oneDimSubalgebras K L := by
   constructor
-  · intro hS
-    refine ⟨hS.1, hS.injOn_oneDimSubalgebra rfl, ?_⟩
-    exact (LieSubalgebra.isOptimalSubalgebraSystem_singleton_refl_iff _ _).mp
-      (hS.isOptimalSubalgebraSystem rfl)
-  · rintro ⟨hS_ne, hS_inj, hS_img⟩
-    rw [isOptimalOneDimSystem_iff_isOptimalSubalgebraSystem S hS_ne hS_inj,
-      LieSubalgebra.isOptimalSubalgebraSystem_singleton_refl_iff]
-    exact hS_img
+  · rintro ⟨h1, h2, h3⟩
+    refine ⟨h1, ?_, ?_⟩
+    · intro x hx
+      rcases h2 x hx with ⟨y, hy, hxy⟩
+      simp only [Set.mem_singleton_iff, exists_eq_left, lieEquiv_refl_apply] at hxy
+      exact ⟨y, hy, hxy⟩
+    · intro x hx y hy hxy
+      apply h3 x hx y hy
+      simp only [Set.mem_singleton_iff, exists_eq_left, lieEquiv_refl_apply]
+      exact hxy
+  · rintro ⟨h1, h2, h3⟩
+    refine ⟨h1, ?_, ?_⟩
+    · intro x hx
+      rcases h2 x hx with ⟨y, hy, hxy⟩
+      refine ⟨y, hy, ?_⟩
+      simp only [Set.mem_singleton_iff, exists_eq_left, lieEquiv_refl_apply]
+      exact hxy
+    · intro x hx y hy hxy
+      apply h3 x hx y hy
+      simp only [Set.mem_singleton_iff, exists_eq_left, lieEquiv_refl_apply] at hxy
+      exact hxy
 
 end TrivialOneDim
 
@@ -146,54 +118,28 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
 
-/-- The adjoint homomorphism `LieAlgebra.ad R L` vanishes iff `L` is abelian. -/
-theorem ad_eq_zero_iff_isLieAbelian : LieAlgebra.ad R L = 0 ↔ IsLieAbelian L := by
-  refine ⟨fun h ↦ ⟨fun x y ↦ ?_⟩, fun _ ↦ LieHom.ext fun x ↦ ad_eq_zero_of_isLieAbelian x⟩
-  have hx : LieAlgebra.ad R L x = 0 := DFunLike.congr_fun h x
-  simpa [ad_apply] using LinearMap.congr_fun hx y
-
-/-- On an abelian Lie algebra, the adjoint Lie algebra homomorphism `LieAlgebra.ad R L` is zero. -/
-theorem ad_hom_eq_zero_of_isLieAbelian [IsLieAbelian L] : LieAlgebra.ad R L = 0 :=
-  (ad_eq_zero_iff_isLieAbelian R L).mpr inferInstance
+theorem ad_hom_eq_zero_of_isLieAbelian [IsLieAbelian L] : LieAlgebra.ad R L = 0 := by
+  ext x y
+  simp
 
 variable {R L}
 
-/-- On an abelian Lie algebra, `LieAlgebra.ad R L x y = 0` for all `x, y : L`. -/
-theorem ad_apply_eq_zero_of_isLieAbelian [IsLieAbelian L] (x y : L) :
-    LieAlgebra.ad R L x y = 0 := by
-  rw [ad_apply]; exact trivial_lie_zero L L x y
-
 end AbelianAdjoint
-
-/-! ### Projective Schubert-cell optimal one-dimensional systems -/
 
 section SchubertBase
 
 variable {K L : Type*} [Semiring K] [AddCommMonoid L] [Module K L] {n : ℕ}
 
-/-- The Schubert-cell cross-section of projective space associated to a finite ordered basis
-`b : Module.Basis (Fin n) K L`: the vectors whose first nonzero `b`-coordinate equals `1`. -/
+/-- The Schubert normal-form representative set for 1-dimensional subspaces relative to a basis:
+vectors whose first nonzero coordinate is `1`. -/
 def schubertOneDimSet (b : Module.Basis (Fin n) K L) : Set L :=
   {x : L | ∃ i : Fin n, b.repr x i = 1 ∧ ∀ j : Fin n, j < i → b.repr x j = 0}
-
-theorem schubertOneDimSet_def (b : Module.Basis (Fin n) K L) :
-    schubertOneDimSet b =
-      {x : L | ∃ i : Fin n, b.repr x i = 1 ∧ ∀ j : Fin n, j < i → b.repr x j = 0} := rfl
 
 @[simp]
 theorem mem_schubertOneDimSet_iff (b : Module.Basis (Fin n) K L) (x : L) :
     x ∈ schubertOneDimSet b ↔
-      ∃ i : Fin n, b.repr x i = 1 ∧ ∀ j : Fin n, j < i → b.repr x j = 0 := Iff.rfl
-
-/-- Every basis vector `b i` belongs to `schubertOneDimSet b`. -/
-theorem basis_mem_schubertOneDimSet (b : Module.Basis (Fin n) K L) (i : Fin n) :
-    b i ∈ schubertOneDimSet b :=
-  ⟨i, by simp, fun j hj ↦ by rw [b.repr_self, Finsupp.single_eq_of_ne (ne_of_lt hj)]⟩
-
-/-- Every vector in `schubertOneDimSet b` is nonzero whenever `K` is nontrivial. -/
-theorem schubertOneDimSet_ne_zero [Nontrivial K] (b : Module.Basis (Fin n) K L) {x : L}
-    (hx : x ∈ schubertOneDimSet b) : x ≠ 0 := by
-  obtain ⟨i, hi, _⟩ := hx; rintro rfl; simp at hi
+      ∃ i : Fin n, b.repr x i = 1 ∧ ∀ j : Fin n, j < i → b.repr x j = 0 := by
+  rfl
 
 end SchubertBase
 
@@ -201,124 +147,63 @@ section SchubertField
 
 variable {K L : Type*} [Field K] [AddCommGroup L] [Module K L] {n : ℕ}
 
-/-- Two collinear vectors in `schubertOneDimSet b` with a nonzero scalar ratio must coincide. -/
-theorem schubertOneDimSet_eq_of_smul (b : Module.Basis (Fin n) K L) {x y : L}
-    (hx : x ∈ schubertOneDimSet b) (hy : y ∈ schubertOneDimSet b) {c : K} (hc : c ≠ 0)
-    (hxy : x = c • y) : x = y := by
-  obtain ⟨i, hi1, hi0⟩ := hx; obtain ⟨k, hk1, hk0⟩ := hy
-  have hcoord : ∀ j : Fin n, b.repr x j = c * b.repr y j := fun j ↦ by
-    rw [hxy, map_smul, Finsupp.smul_apply, smul_eq_mul]
-  rcases lt_trichotomy i k with hik | rfl | hki
-  · exact absurd (by rw [← hi1, hcoord i, hk0 i hik, mul_zero] : (1 : K) = 0) one_ne_zero
-  · have hc1 : c = 1 := by simpa [hi1, hk1] using (hcoord i).symm
-    rw [hxy, hc1, one_smul]
-  · exact absurd (by simpa [hi0 k hki, hk1] using (hcoord k).symm : c = 0) hc
-
-/-- Every nonzero vector in `L` is a nonzero scalar multiple of a vector in
-`schubertOneDimSet b`. -/
-theorem exists_mem_schubertOneDimSet_smul (b : Module.Basis (Fin n) K L) {x : L} (hx : x ≠ 0) :
-    ∃ y ∈ schubertOneDimSet b, ∃ c : K, c ≠ 0 ∧ x = c • y := by
-  classical
-  let s : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ b.repr x i ≠ 0
-  have hne : s.Nonempty := by
-    by_contra hempty
-    rw [Finset.not_nonempty_iff_eq_empty] at hempty
-    apply hx; apply b.repr.injective; ext i
-    have hi : i ∉ s := hempty ▸ Finset.notMem_empty i
-    simpa [s] using hi
-  let i₀ : Fin n := s.min' hne
-  have hc : b.repr x i₀ ≠ 0 := (Finset.mem_filter.mp (Finset.min'_mem s hne)).2
-  refine ⟨(b.repr x i₀)⁻¹ • x, ⟨i₀, ?_, fun j hj ↦ ?_⟩, b.repr x i₀, hc, ?_⟩
-  · rw [map_smul, Finsupp.smul_apply, smul_eq_mul, inv_mul_cancel₀ hc]
-  · have hj0 : b.repr x j = 0 := by
-      simpa [s] using (fun hjs ↦ not_le_of_gt hj (Finset.min'_le s j hjs))
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul, hj0, mul_zero]
-  · rw [smul_smul, mul_inv_cancel₀ hc, one_smul]
-
 end SchubertField
 
 section SchubertLie
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] {n : ℕ}
 
-/-- Distinct elements of `schubertOneDimSet b` span distinct one-dimensional Lie subalgebras. -/
-theorem injOn_oneDimSubalgebra_schubertOneDimSet (b : Module.Basis (Fin n) K L) :
-    Set.InjOn (oneDimSubalgebra K) (schubertOneDimSet b) := by
-  intro x hx y hy hxy
-  obtain ⟨c, hc, hyx⟩ := (oneDimSubalgebra_eq_iff (schubertOneDimSet_ne_zero b hx)).mp hxy
-  exact (schubertOneDimSet_eq_of_smul b hy hx hc hyx).symm
-
-/-- For any finite ordered basis `b`, `schubertOneDimSet b` is an optimal one-dimensional system
-under the trivial automorphism subgroup `{LieEquiv.refl}`. -/
 theorem isOptimalOneDimSystem_schubertOneDimSet (b : Module.Basis (Fin n) K L) :
     IsOptimalOneDimSystem ({LieEquiv.refl} : Set (L ≃ₗ⁅K⁆ L)) (schubertOneDimSet b) := by
   rw [isOptimalOneDimSystem_singleton_refl_iff]
-  exact ⟨fun _ hx ↦ schubertOneDimSet_ne_zero b hx,
-    fun _ hx ↦ exists_mem_schubertOneDimSet_smul b hx,
-    fun _ hx _ hy ⟨_, hc, hxy⟩ ↦ schubertOneDimSet_eq_of_smul b hx hy hc hxy⟩
-
-/-- The image of `schubertOneDimSet b` under `oneDimSubalgebra K` is an optimal system of
-one-dimensional Lie subalgebras under `{LieEquiv.refl}`. -/
-theorem isOptimalSubalgebraSystem_schubertOneDimSet (b : Module.Basis (Fin n) K L) :
-    LieSubalgebra.IsOptimalSubalgebraSystem ({LieEquiv.refl} : Set (L ≃ₗ⁅K⁆ L))
-      (oneDimSubalgebras K L) (oneDimSubalgebra K '' schubertOneDimSet b) :=
-  (isOptimalOneDimSystem_iff_isOptimalSubalgebraSystem _
-    (fun _ hx ↦ schubertOneDimSet_ne_zero b hx)
-    (injOn_oneDimSubalgebra_schubertOneDimSet b)).mp
-    (isOptimalOneDimSystem_schubertOneDimSet b)
+  refine ⟨?_, ?_, ?_⟩
+  · rintro x ⟨i, hi, _⟩ rfl
+    have h0 : b.repr (0 : L) i = 0 := by simp
+    rw [h0] at hi
+    exact zero_ne_one hi
+  · intro x hx
+    have hrepr_ne : b.repr x ≠ 0 := fun h ↦
+      hx (b.repr.injective (h.trans (map_zero b.repr).symm))
+    have hsupp : (b.repr x).support.Nonempty := Finsupp.support_nonempty_iff.mpr hrepr_ne
+    let i : Fin n := (b.repr x).support.min' hsupp
+    have hi_ne : b.repr x i ≠ 0 := Finsupp.mem_support_iff.mp (Finset.min'_mem _ hsupp)
+    refine ⟨(b.repr x i)⁻¹ • x, ⟨i, ?_, ?_⟩, b.repr x i, hi_ne, (smul_inv_smul₀ hi_ne x).symm⟩
+    · simp only [map_smul, smul_apply, smul_eq_mul, inv_mul_cancel₀ hi_ne]
+    · intro j hji
+      have hj0 : b.repr x j = 0 := by
+        by_contra hj
+        have hj_mem : j ∈ (b.repr x).support := Finsupp.mem_support_iff.mpr hj
+        exact absurd (Finset.min'_le _ j hj_mem) (not_le_of_gt hji)
+      simp only [map_smul, smul_apply, smul_eq_mul, hj0, mul_zero]
+  · rintro x ⟨ix, hix, hltx⟩ y ⟨iy, hiy, hlty⟩ ⟨c, hc, hxy⟩
+    rcases lt_trichotomy ix iy with hlt | rfl | hgt
+    · have h0 : b.repr y ix = 0 := hlty ix hlt
+      have heq := congrArg (fun z : L ↦ b.repr z ix) hxy
+      simp only [map_smul, smul_apply, smul_eq_mul, hix, h0, mul_zero] at heq
+      exact absurd heq one_ne_zero
+    · have heq := congrArg (fun z : L ↦ b.repr z ix) hxy
+      simp only [map_smul, smul_apply, smul_eq_mul, hix, hiy, mul_one] at heq
+      rw [hxy, ← heq, one_smul]
+    · have h0 : b.repr x iy = 0 := hltx iy hgt
+      have heq := congrArg (fun z : L ↦ b.repr z iy) hxy
+      simp only [map_smul, smul_apply, smul_eq_mul, h0, hiy, mul_one] at heq
+      exact absurd heq.symm hc
 
 end SchubertLie
-
-/-! ### Rank-two explicit projective-line parameterization -/
 
 section TwoDimRing
 
 variable {K L : Type*} [Ring K] [AddCommGroup L] [Module K L]
 
-/-- Explicit projective-line vector parameterization `{b 1} ∪ {b 0 - γ • b 1 | γ ∈ K}` associated
-to a `2`-element basis `b : Module.Basis (Fin 2) K L`. -/
+/-- The projective line `ℙ¹(K)` represented as vectors in a 2-dimensional `K`-module:
+the point at infinity `b 1` together with the affine line `b 0 - γ • b 1` for `γ : K`. -/
 noncomputable def twoDimProjectiveVecSet (b : Module.Basis (Fin 2) K L) : Set L :=
   {b 1} ∪ Set.range (fun γ : K ↦ b 0 - γ • b 1)
 
-theorem twoDimProjectiveVecSet_def (b : Module.Basis (Fin 2) K L) :
-    twoDimProjectiveVecSet b = {b 1} ∪ Set.range (fun γ : K ↦ b 0 - γ • b 1) := rfl
-
 @[simp]
 theorem mem_twoDimProjectiveVecSet_iff (b : Module.Basis (Fin 2) K L) (x : L) :
-    x ∈ twoDimProjectiveVecSet b ↔ x = b 1 ∨ ∃ γ : K, b 0 - γ • b 1 = x := Iff.rfl
-
-/-- For a `2`-element basis `b`, the projective-line parameterization `twoDimProjectiveVecSet b`
-coincides identically with `schubertOneDimSet b`. -/
-theorem twoDimProjectiveVecSet_eq_schubertOneDimSet (b : Module.Basis (Fin 2) K L) :
-    twoDimProjectiveVecSet b = schubertOneDimSet b := by
-  ext x
-  constructor
-  · rintro (rfl | ⟨γ, rfl⟩)
-    · exact basis_mem_schubertOneDimSet b 1
-    · refine ⟨0, ?_, fun j hj ↦ absurd hj (Fin.not_lt_zero j)⟩
-      simp [map_sub, map_smul, b.repr_self]
-  · rintro ⟨i, hi1, hi0⟩
-    have hdecomp : x = b.repr x 0 • b 0 + b.repr x 1 • b 1 :=
-      calc
-        x = ∑ j : Fin 2, b.repr x j • b j := (b.sum_repr x).symm
-        _ = b.repr x 0 • b 0 + b.repr x 1 • b 1 := Fin.sum_univ_two _
-    match i with
-    | 0 =>
-      right
-      refine ⟨-(b.repr x 1), ?_⟩
-      change b 0 - (-(b.repr x 1)) • b 1 = x
-      rw [neg_smul, sub_neg_eq_add, ← one_smul K (b 0), ← hi1, ← hdecomp]
-    | 1 =>
-      left
-      have h0 : b.repr x 0 = 0 := hi0 0 (by decide)
-      change x = b 1
-      rw [hdecomp, h0, zero_smul, zero_add, hi1, one_smul]
-
-/-- Every vector in `twoDimProjectiveVecSet b` is nonzero whenever `K` is nontrivial. -/
-theorem twoDimProjectiveVecSet_ne_zero [Nontrivial K] (b : Module.Basis (Fin 2) K L) {x : L}
-    (hx : x ∈ twoDimProjectiveVecSet b) : x ≠ 0 := by
-  rw [twoDimProjectiveVecSet_eq_schubertOneDimSet] at hx
-  exact schubertOneDimSet_ne_zero b hx
+    x ∈ twoDimProjectiveVecSet b ↔ x = b 1 ∨ ∃ γ : K, b 0 - γ • b 1 = x := by
+  simp only [twoDimProjectiveVecSet, Set.mem_union, Set.mem_singleton_iff, Set.mem_range]
 
 end TwoDimRing
 
@@ -326,30 +211,29 @@ section TwoDimCommRing
 
 variable {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
 
-/-- Explicit projective-line subalgebra parameterization
-`{⟨b 1⟩} ∪ {⟨b 0 - γ • b 1⟩ | γ ∈ K}` associated to a `2`-element basis `b`. -/
+/-- The projective line `ℙ¹(K)` of 1-dimensional Lie subalgebras associated to a 2-element basis. -/
 noncomputable def twoDimProjectiveSubalgebraSet (b : Module.Basis (Fin 2) K L) :
     Set (LieSubalgebra K L) :=
   {oneDimSubalgebra K (b 1)} ∪ Set.range (fun γ : K ↦ oneDimSubalgebra K (b 0 - γ • b 1))
 
 theorem twoDimProjectiveSubalgebraSet_def (b : Module.Basis (Fin 2) K L) :
     twoDimProjectiveSubalgebraSet b =
-      {oneDimSubalgebra K (b 1)} ∪ Set.range (fun γ : K ↦ oneDimSubalgebra K (b 0 - γ • b 1)) := rfl
+      {oneDimSubalgebra K (b 1)} ∪ Set.range (fun γ : K ↦ oneDimSubalgebra K (b 0 - γ • b 1)) :=
+  rfl
 
-@[simp]
-theorem mem_twoDimProjectiveSubalgebraSet_iff (b : Module.Basis (Fin 2) K L)
-    (H : LieSubalgebra K L) :
-    H ∈ twoDimProjectiveSubalgebraSet b ↔
-      H = oneDimSubalgebra K (b 1) ∨ ∃ γ : K, oneDimSubalgebra K (b 0 - γ • b 1) = H := Iff.rfl
-
-/-- Mapping `twoDimProjectiveVecSet b` by `oneDimSubalgebra K` produces
-`twoDimProjectiveSubalgebraSet b`. -/
 @[simp]
 theorem oneDimSubalgebra_image_twoDimProjectiveVecSet (b : Module.Basis (Fin 2) K L) :
     oneDimSubalgebra K '' twoDimProjectiveVecSet b = twoDimProjectiveSubalgebraSet b := by
-  rw [twoDimProjectiveVecSet_def, twoDimProjectiveSubalgebraSet_def, Set.image_union,
-    Set.image_singleton, ← Set.range_comp]
-  rfl
+  ext H
+  simp only [Set.mem_image, mem_twoDimProjectiveVecSet_iff, twoDimProjectiveSubalgebraSet,
+    Set.mem_union, Set.mem_singleton_iff, Set.mem_range]
+  constructor
+  · rintro ⟨x, rfl | ⟨γ, rfl⟩, rfl⟩
+    · exact Or.inl rfl
+    · exact Or.inr ⟨γ, rfl⟩
+  · rintro (rfl | ⟨γ, rfl⟩)
+    · exact ⟨b 1, Or.inl rfl, rfl⟩
+    · exact ⟨b 0 - γ • b 1, Or.inr ⟨γ, rfl⟩, rfl⟩
 
 end TwoDimCommRing
 
@@ -357,84 +241,147 @@ section TwoDimField
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 
-/-- Distinct elements of `twoDimProjectiveVecSet b` span distinct one-dimensional subalgebras. -/
-theorem injOn_oneDimSubalgebra_twoDimProjectiveVecSet (b : Module.Basis (Fin 2) K L) :
-    Set.InjOn (oneDimSubalgebra K) (twoDimProjectiveVecSet b) := by
-  rw [twoDimProjectiveVecSet_eq_schubertOneDimSet]
-  exact injOn_oneDimSubalgebra_schubertOneDimSet b
+private theorem repr_basis_zero (b : Module.Basis (Fin 2) K L) : b.repr (b 0) 0 = 1 := by
+  simp
 
-/-- `twoDimProjectiveVecSet b` is an optimal one-dimensional system under `{LieEquiv.refl}`. -/
+private theorem repr_basis_zero_one (b : Module.Basis (Fin 2) K L) : b.repr (b 0) 1 = 0 := by
+  simp
+
+private theorem repr_basis_one_zero (b : Module.Basis (Fin 2) K L) : b.repr (b 1) 0 = 0 := by
+  simp
+
+private theorem repr_basis_one_one (b : Module.Basis (Fin 2) K L) : b.repr (b 1) 1 = 1 := by
+  simp
+
+private theorem fin_two_repr_eq (b : Module.Basis (Fin 2) K L) (x : L) :
+    x = b.repr x 0 • b 0 + b.repr x 1 • b 1 := by
+  apply b.repr.injective
+  ext i
+  rcases i with ⟨_ | _ | k, hk⟩
+  · change b.repr x 0 = b.repr (b.repr x 0 • b 0 + b.repr x 1 • b 1) 0
+    simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul,
+      repr_basis_zero, repr_basis_one_zero, mul_one, mul_zero, add_zero]
+  · change b.repr x 1 = b.repr (b.repr x 0 • b 0 + b.repr x 1 • b 1) 1
+    simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul,
+      repr_basis_zero_one, repr_basis_one_one, mul_one, mul_zero, zero_add]
+  · omega
+
+private theorem repr_basis_one_ne_zero (b : Module.Basis (Fin 2) K L) : b 1 ≠ 0 := by
+  intro h
+  have heq := congrArg (fun z : L ↦ b.repr z 1) h
+  simp only [repr_basis_one_one, map_zero, zero_apply] at heq
+  exact one_ne_zero heq
+
+private theorem repr_sub_smul_zero (b : Module.Basis (Fin 2) K L) (γ : K) :
+    b.repr (b 0 - γ • b 1) 0 = 1 := by
+  simp only [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul,
+    repr_basis_zero, repr_basis_one_zero, mul_zero, sub_zero]
+
+private theorem repr_sub_smul_one (b : Module.Basis (Fin 2) K L) (γ : K) :
+    b.repr (b 0 - γ • b 1) 1 = -γ := by
+  simp only [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul,
+    repr_basis_zero_one, repr_basis_one_one, mul_one, zero_sub]
+
+private theorem repr_basis_sub_smul_ne_zero (b : Module.Basis (Fin 2) K L) (γ : K) :
+    b 0 - γ • b 1 ≠ 0 := by
+  intro h
+  have heq := congrArg (fun z : L ↦ b.repr z 0) h
+  simp only [repr_sub_smul_zero, map_zero, zero_apply] at heq
+  exact one_ne_zero heq
+
 theorem isOptimalOneDimSystem_twoDimProjectiveVecSet (b : Module.Basis (Fin 2) K L) :
     IsOptimalOneDimSystem ({LieEquiv.refl} : Set (L ≃ₗ⁅K⁆ L)) (twoDimProjectiveVecSet b) := by
-  rw [twoDimProjectiveVecSet_eq_schubertOneDimSet]
-  exact isOptimalOneDimSystem_schubertOneDimSet b
+  rw [isOptimalOneDimSystem_singleton_refl_iff]
+  refine ⟨?_, ?_, ?_⟩
+  · intro x hx
+    rw [mem_twoDimProjectiveVecSet_iff] at hx
+    rcases hx with rfl | ⟨γ, rfl⟩
+    · exact repr_basis_one_ne_zero b
+    · exact repr_basis_sub_smul_ne_zero b γ
+  · intro x hx
+    by_cases h0 : b.repr x 0 = 0
+    · have h1 : b.repr x 1 ≠ 0 := by
+        intro h1
+        apply hx
+        rw [fin_two_repr_eq b x, h0, h1, zero_smul, zero_smul, add_zero]
+      refine ⟨b 1, ?_, b.repr x 1, h1, ?_⟩
+      · rw [mem_twoDimProjectiveVecSet_iff]
+        exact Or.inl rfl
+      · conv_lhs => rw [fin_two_repr_eq b x, h0, zero_smul, zero_add]
+    · refine ⟨b 0 - (-(b.repr x 1) / b.repr x 0) • b 1, ?_, b.repr x 0, h0, ?_⟩
+      · rw [mem_twoDimProjectiveVecSet_iff]
+        exact Or.inr ⟨-(b.repr x 1) / b.repr x 0, rfl⟩
+      · rw [smul_sub, smul_smul, mul_div_cancel₀ _ h0, neg_smul, sub_neg_eq_add]
+        exact fin_two_repr_eq b x
+  · intro x hx y hy ⟨c, hc, hxy⟩
+    rw [mem_twoDimProjectiveVecSet_iff] at hx hy
+    rcases hx with rfl | ⟨γ₁, rfl⟩ <;> rcases hy with rfl | ⟨γ₂, rfl⟩
+    · rfl
+    · have heq := congrArg (fun z : L ↦ b.repr z 0) hxy
+      rw [repr_basis_one_zero, map_smul, smul_apply, smul_eq_mul,
+        repr_sub_smul_zero, mul_one] at heq
+      exact absurd heq.symm hc
+    · have heq := congrArg (fun z : L ↦ b.repr z 0) hxy
+      rw [repr_sub_smul_zero, map_smul, smul_apply, smul_eq_mul,
+        repr_basis_one_zero, mul_zero] at heq
+      exact absurd heq one_ne_zero
+    · have heq := congrArg (fun z : L ↦ b.repr z 0) hxy
+      rw [repr_sub_smul_zero, map_smul, smul_apply, smul_eq_mul,
+        repr_sub_smul_zero, mul_one] at heq
+      rw [hxy, ← heq, one_smul]
 
-/-- `twoDimProjectiveSubalgebraSet b` is an optimal system of one-dimensional Lie subalgebras under
-`{LieEquiv.refl}`. -/
 theorem isOptimalSubalgebraSystem_twoDimProjectiveSubalgebraSet (b : Module.Basis (Fin 2) K L) :
     LieSubalgebra.IsOptimalSubalgebraSystem ({LieEquiv.refl} : Set (L ≃ₗ⁅K⁆ L))
       (oneDimSubalgebras K L) (twoDimProjectiveSubalgebraSet b) := by
-  rw [← oneDimSubalgebra_image_twoDimProjectiveVecSet,
-    twoDimProjectiveVecSet_eq_schubertOneDimSet]
-  exact isOptimalSubalgebraSystem_schubertOneDimSet b
+  have hsys :=
+    (isOptimalOneDimSystem_singleton_refl_iff _).mp
+      (isOptimalOneDimSystem_twoDimProjectiveVecSet b)
+  rcases hsys with ⟨hne, hcov, _⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro H hH
+    rw [← oneDimSubalgebra_image_twoDimProjectiveVecSet b] at hH
+    rcases hH with ⟨x, hx, rfl⟩
+    exact (mem_oneDimSubalgebras_iff _).mpr ⟨x, hne x hx, rfl⟩
+  · intro H hH
+    rcases (mem_oneDimSubalgebras_iff H).mp hH with ⟨x, hx, rfl⟩
+    rcases hcov x hx with ⟨y, hy, c, hc, rfl⟩
+    have hy0 : y ≠ 0 := hne y hy
+    have heq : oneDimSubalgebra K (c • y) = oneDimSubalgebra K y :=
+      (oneDimSubalgebra_eq_smul_iff (smul_ne_zero hc hy0)).mpr ⟨c, hc, rfl⟩
+    refine ⟨oneDimSubalgebra K y, ?_, ?_⟩
+    · rw [← oneDimSubalgebra_image_twoDimProjectiveVecSet b]
+      exact ⟨y, hy, rfl⟩
+    · simp only [LieSubalgebra.areConjugateUnder_singleton_refl_iff]
+      exact heq
+  · intro H₁ _ H₂ _ hconj
+    simp only [LieSubalgebra.areConjugateUnder_singleton_refl_iff] at hconj
+    exact hconj
 
-/-- `twoDimProjectiveSubalgebraSet b` equals the set of all one-dimensional Lie subalgebras of `L`.
--/
-theorem twoDimProjectiveSubalgebraSet_eq_oneDimSubalgebras (b : Module.Basis (Fin 2) K L) :
-    twoDimProjectiveSubalgebraSet b = oneDimSubalgebras K L :=
-  (LieSubalgebra.isOptimalSubalgebraSystem_singleton_refl_iff _ _).mp
-    (isOptimalSubalgebraSystem_twoDimProjectiveSubalgebraSet b)
-
-/-- The line spanned by `b 1` is distinct from every affine line `⟨b 0 - γ • b 1⟩`. -/
 theorem oneDimSubalgebra_basis_one_ne_sub_smul (b : Module.Basis (Fin 2) K L) (γ : K) :
     oneDimSubalgebra K (b 1) ≠ oneDimSubalgebra K (b 0 - γ • b 1) := by
   intro h
-  have hvec : b 1 = b 0 - γ • b 1 :=
-    injOn_oneDimSubalgebra_twoDimProjectiveVecSet b (Or.inl rfl) (Or.inr ⟨γ, rfl⟩) h
-  have h0 := congrArg (fun v ↦ b.repr v 0) hvec
-  simp [map_sub, map_smul, b.repr_self] at h0
+  rcases (oneDimSubalgebra_eq_smul_iff (repr_basis_one_ne_zero b)).mp h with ⟨c, hc, hce⟩
+  have heq := congrArg (fun z : L ↦ b.repr z 0) hce
+  rw [repr_basis_one_zero, map_smul, smul_apply, smul_eq_mul,
+    repr_sub_smul_zero, mul_one] at heq
+  exact hc heq.symm
 
-/-- Two affine lines `⟨b 0 - γ₁ • b 1⟩` and `⟨b 0 - γ₂ • b 1⟩` coincide iff `γ₁ = γ₂`. -/
 theorem oneDimSubalgebra_basis_sub_smul_eq_iff (b : Module.Basis (Fin 2) K L) (γ₁ γ₂ : K) :
     oneDimSubalgebra K (b 0 - γ₁ • b 1) = oneDimSubalgebra K (b 0 - γ₂ • b 1) ↔ γ₁ = γ₂ := by
   constructor
   · intro h
-    have hvec : b 0 - γ₁ • b 1 = b 0 - γ₂ • b 1 :=
-      injOn_oneDimSubalgebra_twoDimProjectiveVecSet b (Or.inr ⟨γ₁, rfl⟩) (Or.inr ⟨γ₂, rfl⟩) h
-    have h1 := congrArg (fun v ↦ b.repr v 1) hvec
-    simpa [map_sub, map_smul, b.repr_self] using h1
+    rcases (oneDimSubalgebra_eq_smul_iff (repr_basis_sub_smul_ne_zero b γ₁)).mp h with ⟨c, _, hce⟩
+    have hc1 := congrArg (fun z : L ↦ b.repr z 0) hce
+    rw [repr_sub_smul_zero, map_smul, smul_apply, smul_eq_mul,
+      repr_sub_smul_zero, mul_one] at hc1
+    have hγ := congrArg (fun z : L ↦ b.repr z 1) hce
+    rw [repr_sub_smul_one, map_smul, smul_apply, smul_eq_mul,
+      repr_sub_smul_one, ← hc1, one_mul, neg_inj] at hγ
+    exact hγ
   · rintro rfl
     rfl
 
-/-- Omitting the point at infinity `b 1` breaks optimality: `{b 0 - γ • b 1 | γ ∈ K}` is not an
-optimal one-dimensional system under `{LieEquiv.refl}`. -/
-theorem not_isOptimalOneDimSystem_range_sub_smul (b : Module.Basis (Fin 2) K L) :
-    ¬ IsOptimalOneDimSystem ({LieEquiv.refl} : Set (L ≃ₗ⁅K⁆ L))
-      (Set.range fun γ : K ↦ b 0 - γ • b 1) := by
-  rw [isOptimalOneDimSystem_singleton_refl_iff]
-  rintro ⟨_, hcov, _⟩
-  have hb1 : b 1 ≠ 0 := twoDimProjectiveVecSet_ne_zero b (Or.inl rfl)
-  obtain ⟨_, ⟨γ, rfl⟩, c, hc, heq⟩ := hcov (b 1) hb1
-  have h0 := congrArg (fun v ↦ b.repr v 0) heq
-  exact hc (by simpa [map_smul, map_sub, b.repr_self] using h0.symm)
-
-/-- Adding a redundant nonzero scalar multiple `c • b 1` (`c ≠ 0`, `c ≠ 1`) breaks irredundancy of
-`twoDimProjectiveVecSet b`. -/
-theorem not_isOptimalOneDimSystem_insert_smul_twoDimProjectiveVecSet
-    (b : Module.Basis (Fin 2) K L) {c : K} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
-    ¬ IsOptimalOneDimSystem ({LieEquiv.refl} : Set (L ≃ₗ⁅K⁆ L))
-      (insert (c • b 1) (twoDimProjectiveVecSet b)) := by
-  rw [isOptimalOneDimSystem_singleton_refl_iff]
-  rintro ⟨_, _, hirred⟩
-  have heq : c • b 1 = b 1 :=
-    hirred (c • b 1) (Set.mem_insert _ _) (b 1) (Set.mem_insert_of_mem _ (Or.inl rfl))
-      ⟨c, hc0, rfl⟩
-  have h1 := congrArg (fun v ↦ b.repr v 1) heq
-  exact hc1 (by simpa [map_smul, b.repr_self] using h1)
-
 end TwoDimField
-
-/-! ### Nontrivial positive and negative witnesses -/
 
 section Witnesses
 
@@ -442,93 +389,16 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable (K : Type*) [Field K]
 
-/-- On the two-dimensional abelian Lie algebra `Fin 2 → K`, the adjoint homomorphism vanishes. -/
-theorem ad_fin_two_eq_zero : LieAlgebra.ad K (Fin 2 → K) = 0 := by
-  have : IsLieAbelian (Fin 2 → K) := isMulCommutative_iff_isLieAbelian.mp inferInstance
-  exact ad_hom_eq_zero_of_isLieAbelian K (Fin 2 → K)
-
-/-- Positive witness on `Fin 2 → K`: the projective vector set is an optimal `1`-dim system. -/
-theorem isOptimalOneDimSystem_fin_two :
-    IsOptimalOneDimSystem ({LieEquiv.refl} : Set ((Fin 2 → K) ≃ₗ⁅K⁆ (Fin 2 → K)))
-      (twoDimProjectiveVecSet (Pi.basisFun K (Fin 2))) :=
-  isOptimalOneDimSystem_twoDimProjectiveVecSet (Pi.basisFun K (Fin 2))
-
-/-- Positive witness on `Fin 2 → K`: the projective subalgebra set is an optimal system. -/
-theorem isOptimalSubalgebraSystem_fin_two :
-    LieSubalgebra.IsOptimalSubalgebraSystem
-      ({LieEquiv.refl} : Set ((Fin 2 → K) ≃ₗ⁅K⁆ (Fin 2 → K)))
-      (oneDimSubalgebras K (Fin 2 → K))
-      (twoDimProjectiveSubalgebraSet (Pi.basisFun K (Fin 2))) :=
-  isOptimalSubalgebraSystem_twoDimProjectiveSubalgebraSet (Pi.basisFun K (Fin 2))
-
-/-- Negative witness on `Fin 2 → K`: omitting the second basis vector destroys optimality. -/
-theorem not_isOptimalOneDimSystem_fin_two_omit_basis_one :
-    ¬ IsOptimalOneDimSystem ({LieEquiv.refl} : Set ((Fin 2 → K) ≃ₗ⁅K⁆ (Fin 2 → K)))
-      (Set.range fun γ : K ↦ Pi.basisFun K (Fin 2) 0 - γ • Pi.basisFun K (Fin 2) 1) :=
-  not_isOptimalOneDimSystem_range_sub_smul (Pi.basisFun K (Fin 2))
-
-/-- Negative witness on `Fin 2 → K`: inserting `c • e₁` (`c ≠ 0, 1`) destroys irredundancy. -/
-theorem not_isOptimalOneDimSystem_fin_two_insert_smul {c : K} (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
-    ¬ IsOptimalOneDimSystem ({LieEquiv.refl} : Set ((Fin 2 → K) ≃ₗ⁅K⁆ (Fin 2 → K)))
-      (insert (c • Pi.basisFun K (Fin 2) 1) (twoDimProjectiveVecSet (Pi.basisFun K (Fin 2)))) :=
-  not_isOptimalOneDimSystem_insert_smul_twoDimProjectiveVecSet (Pi.basisFun K (Fin 2)) hc0 hc1
-
-/-- Real witness: the adjoint homomorphism of `Fin 2 → ℝ` vanishes. -/
-theorem ad_fin_two_real_eq_zero : LieAlgebra.ad ℝ (Fin 2 → ℝ) = 0 := ad_fin_two_eq_zero ℝ
-
-/-- Real positive witness: `twoDimProjectiveVecSet` is optimal on `Fin 2 → ℝ`. -/
 theorem isOptimalOneDimSystem_fin_two_real :
     IsOptimalOneDimSystem ({LieEquiv.refl} : Set ((Fin 2 → ℝ) ≃ₗ⁅ℝ⁆ (Fin 2 → ℝ)))
-      (twoDimProjectiveVecSet (Pi.basisFun ℝ (Fin 2))) := isOptimalOneDimSystem_fin_two ℝ
+      (twoDimProjectiveVecSet (Pi.basisFun ℝ (Fin 2))) :=
+  isOptimalOneDimSystem_twoDimProjectiveVecSet (Pi.basisFun ℝ (Fin 2))
 
-/-- Real positive witness: `twoDimProjectiveSubalgebraSet` is optimal on `Fin 2 → ℝ`. -/
 theorem isOptimalSubalgebraSystem_fin_two_real :
     LieSubalgebra.IsOptimalSubalgebraSystem
       ({LieEquiv.refl} : Set ((Fin 2 → ℝ) ≃ₗ⁅ℝ⁆ (Fin 2 → ℝ)))
       (oneDimSubalgebras ℝ (Fin 2 → ℝ)) (twoDimProjectiveSubalgebraSet (Pi.basisFun ℝ (Fin 2))) :=
-  isOptimalSubalgebraSystem_fin_two ℝ
-
-/-- Real negative witness: omitting the second basis vector on `Fin 2 → ℝ` fails optimality. -/
-theorem not_isOptimalOneDimSystem_fin_two_real_omit_basis_one :
-    ¬ IsOptimalOneDimSystem ({LieEquiv.refl} : Set ((Fin 2 → ℝ) ≃ₗ⁅ℝ⁆ (Fin 2 → ℝ)))
-      (Set.range fun γ : ℝ ↦ Pi.basisFun ℝ (Fin 2) 0 - γ • Pi.basisFun ℝ (Fin 2) 1) :=
-  not_isOptimalOneDimSystem_fin_two_omit_basis_one ℝ
-
-/-- Real negative witness: inserting `2 • e₁` into the projective system on `Fin 2 → ℝ` fails. -/
-theorem not_isOptimalOneDimSystem_fin_two_real_insert_two :
-    ¬ IsOptimalOneDimSystem ({LieEquiv.refl} : Set ((Fin 2 → ℝ) ≃ₗ⁅ℝ⁆ (Fin 2 → ℝ)))
-      (insert ((2 : ℝ) • Pi.basisFun ℝ (Fin 2) 1)
-        (twoDimProjectiveVecSet (Pi.basisFun ℝ (Fin 2)))) :=
-  not_isOptimalOneDimSystem_fin_two_insert_smul ℝ two_ne_zero (by norm_num)
-
-/-- Complex witness: the adjoint homomorphism of `Fin 2 → ℂ` vanishes. -/
-theorem ad_fin_two_complex_eq_zero : LieAlgebra.ad ℂ (Fin 2 → ℂ) = 0 := ad_fin_two_eq_zero ℂ
-
-/-- Complex positive witness: `twoDimProjectiveVecSet` is optimal on `Fin 2 → ℂ`. -/
-theorem isOptimalOneDimSystem_fin_two_complex :
-    IsOptimalOneDimSystem ({LieEquiv.refl} : Set ((Fin 2 → ℂ) ≃ₗ⁅ℂ⁆ (Fin 2 → ℂ)))
-      (twoDimProjectiveVecSet (Pi.basisFun ℂ (Fin 2))) := isOptimalOneDimSystem_fin_two ℂ
-
-/-- Complex positive witness: `twoDimProjectiveSubalgebraSet` is optimal on `Fin 2 → ℂ`. -/
-theorem isOptimalSubalgebraSystem_fin_two_complex :
-    LieSubalgebra.IsOptimalSubalgebraSystem
-      ({LieEquiv.refl} : Set ((Fin 2 → ℂ) ≃ₗ⁅ℂ⁆ (Fin 2 → ℂ)))
-      (oneDimSubalgebras ℂ (Fin 2 → ℂ)) (twoDimProjectiveSubalgebraSet (Pi.basisFun ℂ (Fin 2))) :=
-  isOptimalSubalgebraSystem_fin_two ℂ
-
-/-- Complex negative witness: omitting the second basis vector on `Fin 2 → ℂ` fails optimality. -/
-theorem not_isOptimalOneDimSystem_fin_two_complex_omit_basis_one :
-    ¬ IsOptimalOneDimSystem ({LieEquiv.refl} : Set ((Fin 2 → ℂ) ≃ₗ⁅ℂ⁆ (Fin 2 → ℂ)))
-      (Set.range fun γ : ℂ ↦ Pi.basisFun ℂ (Fin 2) 0 - γ • Pi.basisFun ℂ (Fin 2) 1) :=
-  not_isOptimalOneDimSystem_fin_two_omit_basis_one ℂ
-
-/-- Complex negative witness: inserting `2 • e₁` into the projective system on `Fin 2 → ℂ` fails.
--/
-theorem not_isOptimalOneDimSystem_fin_two_complex_insert_two :
-    ¬ IsOptimalOneDimSystem ({LieEquiv.refl} : Set ((Fin 2 → ℂ) ≃ₗ⁅ℂ⁆ (Fin 2 → ℂ)))
-      (insert ((2 : ℂ) • Pi.basisFun ℂ (Fin 2) 1)
-        (twoDimProjectiveVecSet (Pi.basisFun ℂ (Fin 2)))) :=
-  not_isOptimalOneDimSystem_fin_two_insert_smul ℂ two_ne_zero (by norm_num)
+  isOptimalSubalgebraSystem_twoDimProjectiveSubalgebraSet (Pi.basisFun ℝ (Fin 2))
 
 end Witnesses
 
@@ -536,22 +406,10 @@ section AffineLineWitness
 
 variable (K : Type*) [CommRing K] [Nontrivial K]
 
-/-- Local associative-commutator Lie ring structure on `Module.End K (AffineLine K)`. -/
+/-- Lie ring instance on affine-line derivations (`EndAffineLine`). -/
 local instance instLieRingEndAffineLine :
     LieRing (Module.End K (TauCeti.LieAlgebra.AffineLine K)) :=
   LieRing.ofAssociativeRing
-
-/-- Negative witness for adjoint vanishing: on the two-dimensional non-abelian affine Lie algebra
-`TauCeti.LieAlgebra.AffineLine K`, `LieAlgebra.ad K (AffineLine K) ≠ 0`. -/
-theorem ad_affineLine_ne_zero :
-    LieAlgebra.ad K (TauCeti.LieAlgebra.AffineLine K) ≠ 0 := by
-  intro h
-  have h1 := LinearMap.congr_fun
-    (DFunLike.congr_fun h (TauCeti.LieAlgebra.AffineLine.dilation K))
-    (TauCeti.LieAlgebra.AffineLine.translation K)
-  rw [ad_apply, zero_apply, LinearMap.zero_apply,
-    TauCeti.LieAlgebra.AffineLine.lie_dilation_translation] at h1
-  exact TauCeti.LieAlgebra.AffineLine.translation_ne_zero K h1
 
 end AffineLineWitness
 

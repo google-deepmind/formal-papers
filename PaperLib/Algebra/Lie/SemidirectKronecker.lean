@@ -37,6 +37,11 @@ This module establishes the Kronecker-type Jordan–Kronecker theory for
    canonical statement over algebraically closed fields of characteristic zero for `k < n`,
    `n = k * d + r`, `1 < r < k - 1`, parameter sanity theorems, and conditional Kronecker-type
    corollary.
+
+## References
+
+* I. K. Kozlov, *A note on Jordan-Kronecker invariants of semi-direct sums of sl(n) with a
+  commutative ideal*, arXiv:2409.04454 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,12 +158,12 @@ private lemma inl_single_basis_eval {K : Type*} [Field K]
 private lemma bilin_eq_of_isAlt_of_lt {K : Type*} [Field K]
     (B₁ B₂ : BilinForm K (BilinForm.SkewPencilCarrier K [.kronecker 2]))
     (h₁ : B₁.IsAlt) (h₂ : B₂.IsAlt)
-    (hlt : ∀ i j : Fin 5, i.1 < j.1 →
-      B₁ (fun _ k ↦ if k.1 = i.1 then 1 else 0) (fun _ k ↦ if k.1 = j.1 then 1 else 0) =
-      B₂ (fun _ k ↦ if k.1 = i.1 then 1 else 0) (fun _ k ↦ if k.1 = j.1 then 1 else 0)) :
+    (hlt : ∀ i j : Fin 5, i.val < j.val →
+      B₁ (fun _ k ↦ if k.val = i.val then 1 else 0) (fun _ k ↦ if k.val = j.val then 1 else 0) =
+      B₂ (fun _ k ↦ if k.val = i.val then 1 else 0) (fun _ k ↦ if k.val = j.val then 1 else 0)) :
     B₁ = B₂ := by
   let e : Fin 5 → BilinForm.SkewPencilCarrier K [.kronecker 2] :=
-    fun i _ k ↦ if k.1 = i.1 then 1 else 0
+    fun i _ k ↦ if k.val = i.val then 1 else 0
   have hswap (B : BilinForm K (BilinForm.SkewPencilCarrier K [.kronecker 2])) (hB : B.IsAlt)
       (a b : BilinForm.SkewPencilCarrier K [.kronecker 2]) : B a b = -B b a := by
     have hz := hB (a + b)
@@ -166,19 +171,19 @@ private lemma bilin_eq_of_isAlt_of_lt {K : Type*} [Field K]
     exact eq_neg_of_add_eq_zero_right hz
   have heq : ∀ i j : Fin 5, B₁ (e i) (e j) = B₂ (e i) (e j) := by
     intro i j
-    rcases lt_trichotomy i.1 j.1 with hij | hij | hij
+    rcases lt_trichotomy i.val j.val with hij | hij | hij
     · exact hlt i j hij
     · have hij' : i = j := Fin.ext hij; subst hij'; rw [h₁ (e i), h₂ (e i)]
     · rw [hswap B₁ h₁ (e i) (e j), hswap B₂ h₂ (e i) (e j), hlt j i hij]
   have expand (u : BilinForm.SkewPencilCarrier K [.kronecker 2]) :
-      u = ∑ i : Fin 5, u 0 ⟨i.1, i.2⟩ • e i := by
+      u = ∑ i : Fin 5, u 0 ⟨i.val, i.isLt⟩ • e i := by
     ext p k
-    have hp : p = 0 := Fin.ext (Nat.lt_one_iff.mp p.2)
+    have hp : p = 0 := Fin.ext (Nat.lt_one_iff.mp p.isLt)
     subst hp
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, e]
-    rw [Finset.sum_eq_single ⟨k.1, k.2⟩]
+    rw [Finset.sum_eq_single ⟨k.val, k.isLt⟩]
     · simp only [↓reduceIte, mul_one]
-    · intro b _ hb; simp [show k.1 ≠ b.1 from fun h ↦ hb (Fin.ext h.symm)]
+    · intro b _ hb; simp [show k.val ≠ b.val from fun h ↦ hb (Fin.ext h.symm)]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   refine LinearMap.ext fun u ↦ LinearMap.ext fun v ↦ ?_
   conv_lhs => rw [expand u, expand v]
@@ -186,54 +191,54 @@ private lemma bilin_eq_of_isAlt_of_lt {K : Type*} [Field K]
   simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, heq]
 
 private lemma linearComb_canonicalPencil_kroneckerTwo_single {K : Type*} [Field K]
-    (μ lam : K) (i j : Fin 5) (hij : i.1 < j.1) :
+    (μ lam : K) (i j : Fin 5) (hij : i.val < j.val) :
     μ * BilinForm.canonicalPencilA [.kronecker 2]
-        (fun _ k ↦ if k.1 = i.1 then (1 : K) else 0)
-        (fun _ k ↦ if k.1 = j.1 then (1 : K) else 0) +
+        (fun _ k ↦ if k.val = i.val then (1 : K) else 0)
+        (fun _ k ↦ if k.val = j.val then (1 : K) else 0) +
       lam * BilinForm.canonicalPencilB [.kronecker 2]
-        (fun _ k ↦ if k.1 = i.1 then (1 : K) else 0)
-        (fun _ k ↦ if k.1 = j.1 then (1 : K) else 0) =
-      μ * (if i.1 = 0 ∧ j.1 = 3 then 1 else if i.1 = 1 ∧ j.1 = 4 then 1 else 0) +
-        lam * (if i.1 = 1 ∧ j.1 = 3 then 1 else if i.1 = 2 ∧ j.1 = 4 then 1 else 0) := by
+        (fun _ k ↦ if k.val = i.val then (1 : K) else 0)
+        (fun _ k ↦ if k.val = j.val then (1 : K) else 0) =
+      μ * (if i.val = 0 ∧ j.val = 3 then 1 else if i.val = 1 ∧ j.val = 4 then 1 else 0) +
+        lam * (if i.val = 1 ∧ j.val = 3 then 1 else if i.val = 2 ∧ j.val = 4 then 1 else 0) := by
   let blk : BilinForm.SkewPencilBlock K := .kronecker 2
   have hdot (M : Matrix (Fin blk.dim) (Fin blk.dim) K) :
-      dotProduct (fun k : Fin blk.dim ↦ if k.1 = i.1 then (1 : K) else 0)
-        (M *ᵥ (fun k ↦ if k.1 = j.1 then (1 : K) else 0)) =
-        (M *ᵥ (fun k ↦ if k.1 = j.1 then (1 : K) else 0)) ⟨i.1, i.2⟩ := by
+      dotProduct (fun k : Fin blk.dim ↦ if k.val = i.val then (1 : K) else 0)
+        (M *ᵥ (fun k ↦ if k.val = j.val then (1 : K) else 0)) =
+        (M *ᵥ (fun k ↦ if k.val = j.val then (1 : K) else 0)) ⟨i.val, i.isLt⟩ := by
     simp only [dotProduct]
-    rw [Finset.sum_eq_single ⟨i.1, i.2⟩]
+    rw [Finset.sum_eq_single ⟨i.val, i.isLt⟩]
     · simp
-    · intro k _ hk; simp [show k.1 ≠ i.1 from fun h ↦ hk (Fin.ext h)]
+    · intro k _ hk; simp [show k.val ≠ i.val from fun h ↦ hk (Fin.ext h)]
     · exact fun hi ↦ absurd (Finset.mem_univ _) hi
   have hsumA : BilinForm.canonicalPencilA [blk]
-      (fun _ k ↦ if k.1 = i.1 then (1 : K) else 0)
-      (fun _ k ↦ if k.1 = j.1 then (1 : K) else 0) =
-      (blk.matA *ᵥ (fun k ↦ if k.1 = j.1 then (1 : K) else 0)) ⟨i.1, i.2⟩ := by
+      (fun _ k ↦ if k.val = i.val then (1 : K) else 0)
+      (fun _ k ↦ if k.val = j.val then (1 : K) else 0) =
+      (blk.matA *ᵥ (fun k ↦ if k.val = j.val then (1 : K) else 0)) ⟨i.val, i.isLt⟩ := by
     rw [BilinForm.canonicalPencilA_apply, Finset.sum_eq_single ⟨0, by simp⟩]
     · exact hdot blk.matA
-    · intro p _ hp; exact absurd (Fin.ext (Nat.lt_one_iff.mp p.2)) hp
+    · intro p _ hp; exact absurd (Fin.ext (Nat.lt_one_iff.mp p.isLt)) hp
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   have hsumB : BilinForm.canonicalPencilB [blk]
-      (fun _ k ↦ if k.1 = i.1 then (1 : K) else 0)
-      (fun _ k ↦ if k.1 = j.1 then (1 : K) else 0) =
-      (blk.matB *ᵥ (fun k ↦ if k.1 = j.1 then (1 : K) else 0)) ⟨i.1, i.2⟩ := by
+      (fun _ k ↦ if k.val = i.val then (1 : K) else 0)
+      (fun _ k ↦ if k.val = j.val then (1 : K) else 0) =
+      (blk.matB *ᵥ (fun k ↦ if k.val = j.val then (1 : K) else 0)) ⟨i.val, i.isLt⟩ := by
     rw [BilinForm.canonicalPencilB_apply, Finset.sum_eq_single ⟨0, by simp⟩]
     · exact hdot blk.matB
-    · intro p _ hp; exact absurd (Fin.ext (Nat.lt_one_iff.mp p.2)) hp
+    · intro p _ hp; exact absurd (Fin.ext (Nat.lt_one_iff.mp p.isLt)) hp
     · exact fun h ↦ absurd (Finset.mem_univ _) h
-  have hcomb : μ * (blk.matA *ᵥ (fun k ↦ if k.1 = j.1 then (1 : K) else 0)) ⟨i.1, i.2⟩ +
-      lam * (blk.matB *ᵥ (fun k ↦ if k.1 = j.1 then (1 : K) else 0)) ⟨i.1, i.2⟩ =
+  have hcomb : μ * (blk.matA *ᵥ (fun k ↦ if k.val = j.val then (1 : K) else 0)) ⟨i.val, i.isLt⟩ +
+      lam * (blk.matB *ᵥ (fun k ↦ if k.val = j.val then (1 : K) else 0)) ⟨i.val, i.isLt⟩ =
       ((μ • blk.matA + lam • blk.matB) *ᵥ
-        (fun k ↦ if k.1 = j.1 then (1 : K) else 0)) ⟨i.1, i.2⟩ := by
+        (fun k ↦ if k.val = j.val then (1 : K) else 0)) ⟨i.val, i.isLt⟩ := by
     simp [Matrix.add_mulVec, Matrix.smul_mulVec]
   rw [hsumA, hsumB, hcomb]
-  by_cases hi2 : i.1 ≤ 2
-  · rw [BilinForm.SkewPencilBlock.kronecker_mulVec_first μ lam _ i.1 hi2]
+  by_cases hi2 : i.val ≤ 2
+  · rw [BilinForm.SkewPencilBlock.kronecker_mulVec_first μ lam _ i.val hi2]
     fin_cases i <;> fin_cases j <;> dsimp only at hij ⊢ <;>
       first | exact absurd hij (by omega) | simp at hij ⊢
-  · have hi3 : i.1 = 3 := by omega
-    have hj4 : j.1 = 4 := by omega
-    have heq : (⟨i.1, i.2⟩ : Fin blk.dim) = ⟨2 + 1 + 0, by simp [blk]⟩ := Fin.ext hi3
+  · have hi3 : i.val = 3 := by omega
+    have hj4 : j.val = 4 := by omega
+    have heq : (⟨i.val, i.isLt⟩ : Fin blk.dim) = ⟨2 + 1 + 0, by simp [blk]⟩ := Fin.ext hi3
     rw [heq, BilinForm.SkewPencilBlock.kronecker_mulVec_last μ lam _ 0 (by omega)]
     simp [hi3, hj4]
 
@@ -373,12 +378,12 @@ private lemma finTwoOneVec_pair_eval {K : Type*} [Field K]
       x (SpecialLinearSemidirect.inl (Fin 2) (Fin 1) K (fun _ ↦ w)) = dotProduct u₀ w)
     (ha_ev : ∀ w : Fin 2 → K,
       a (SpecialLinearSemidirect.inl (Fin 2) (Fin 1) K (fun _ ↦ w)) = dotProduct u₁ w)
-    (i j : Fin 5) (hij : i.1 < j.1) :
+    (i j : Fin 5) (hij : i.val < j.val) :
     let vec := finTwoOneVec x a u₀ u₁ v₀ v₁ h00 h01 h10 h11
     x ⁅vec i, vec j⁆ =
-      (if i.1 = 0 ∧ j.1 = 3 then (1 : K) else if i.1 = 1 ∧ j.1 = 4 then 1 else 0) ∧
+      (if i.val = 0 ∧ j.val = 3 then (1 : K) else if i.val = 1 ∧ j.val = 4 then 1 else 0) ∧
     a ⁅vec i, vec j⁆ =
-      (if i.1 = 1 ∧ j.1 = 3 then (1 : K) else if i.1 = 2 ∧ j.1 = 4 then 1 else 0) := by
+      (if i.val = 1 ∧ j.val = 3 then (1 : K) else if i.val = 2 ∧ j.val = 4 then 1 else 0) := by
   let L := SpecialLinearSemidirect (Fin 2) (Fin 1) K
   let g₀ : L := SpecialLinearSemidirect.inr (Fin 2) (Fin 1) K (finTwoOneSl0 v₀ u₁ h10)
   let g₁ : L := SpecialLinearSemidirect.inr (Fin 2) (Fin 1) K (finTwoOneSl1 u₀ u₁ v₀ v₁ h00 h11)
@@ -455,16 +460,16 @@ private noncomputable def finTwoOnePencilEquiv_of_dualBasis {K : Type*} [Field K
   let vec := finTwoOneVec x a u₀ u₁ v₀ v₁ h00 h01 h10 h11
   have hli := finTwoOneVec_linearIndependent x a u₀ u₁ v₀ v₁ h00 h01 h10 h11
   let Ψ : BilinForm.SkewPencilCarrier K [.kronecker 2] →ₗ[K] L :=
-    { toFun := fun w ↦ ∑ j : Fin 5, w 0 ⟨j.1, j.2⟩ • vec j
+    { toFun := fun w ↦ ∑ j : Fin 5, w 0 ⟨j.val, j.isLt⟩ • vec j
       map_add' := fun _ _ ↦ by simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by
         simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul, smul_smul, Finset.smul_sum] }
   have hΨ_inj : Function.Injective Ψ := (LinearMap.ker_eq_bot).mp <| by
     rw [Submodule.eq_bot_iff]; intro w hw
-    have hzero := (Fintype.linearIndependent_iff.mp hli) (fun j ↦ w 0 ⟨j.1, j.2⟩) hw
+    have hzero := (Fintype.linearIndependent_iff.mp hli) (fun j ↦ w 0 ⟨j.val, j.isLt⟩) hw
     ext p k
-    have hp : p = 0 := Fin.ext (Nat.lt_one_iff.mp p.2)
-    subst hp; exact hzero ⟨k.1, k.2⟩
+    have hp : p = 0 := Fin.ext (Nat.lt_one_iff.mp p.isLt)
+    subst hp; exact hzero ⟨k.val, k.isLt⟩
   have hfin : Module.finrank K (BilinForm.SkewPencilCarrier K [.kronecker 2]) =
       Module.finrank K L := by
     rw [BilinForm.finrank_skewPencilCarrier, SpecialLinearSemidirect.finrank_eq]
@@ -472,11 +477,11 @@ private noncomputable def finTwoOnePencilEquiv_of_dualBasis {K : Type*} [Field K
   let Φ : BilinForm.SkewPencilCarrier K [.kronecker 2] ≃ₗ[K] L :=
     LinearEquiv.ofBijective Ψ
       ⟨hΨ_inj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).mp hΨ_inj⟩
-  have hΦ_single (i : Fin 5) : Φ (fun _ k ↦ if k.1 = i.1 then 1 else 0) = vec i := by
-    change (∑ j : Fin 5, (if j.1 = i.1 then (1 : K) else 0) • vec j) = vec i
+  have hΦ_single (i : Fin 5) : Φ (fun _ k ↦ if k.val = i.val then 1 else 0) = vec i := by
+    change (∑ j : Fin 5, (if j.val = i.val then (1 : K) else 0) • vec j) = vec i
     rw [Finset.sum_eq_single i]
     · simp
-    · intro j _ hj; simp [show j.1 ≠ i.1 from fun h ↦ hj (Fin.ext h)]
+    · intro j _ hj; simp [show j.val ≠ i.val from fun h ↦ hj (Fin.ext h)]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   have hx_eq : x.kirillovForm.comp Φ.toLinearMap Φ.toLinearMap =
       BilinForm.canonicalPencilA [.kronecker 2] := by

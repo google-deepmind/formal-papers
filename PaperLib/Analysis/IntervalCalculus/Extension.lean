@@ -47,6 +47,11 @@ complex intervals with exact amplitude and argument ranges:
   `amplitudeInterval`, `coe_amplitudeInterval`, `argSet`, `minVertexArg`, `maxVertexArg`,
   `argSet_eq_Icc_vertices_iff`, `argSet_branchCut_eq`, `exists_amplitude_witness`,
   `exists_arg_branchCut_witness`.
+
+## References
+
+* Marco de Angelis, *Exact bounds on the amplitude and phase of the interval discrete Fourier
+  transform in polynomial time*, arXiv:2205.13978 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

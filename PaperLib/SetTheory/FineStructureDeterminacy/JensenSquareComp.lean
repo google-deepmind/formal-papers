@@ -428,14 +428,14 @@ theorem IsTowerD1.untagPair {β' : Ordinal.{u}} (hβ' : 0 < β') {k m : ℕ}
 /-- One-step extension of a set `V` by all values `{op a b | a, b ∈ V}`. -/
 @[expose] noncomputable def addOpSet (V : ZFSet.{u})
     (op : ZFSet.{u} → ZFSet.{u} → ZFSet.{u}) : ZFSet.{u} :=
-  V ∪ ⋃ a : V, ⋃ b : V, ({op a.1 b.1} : ZFSet.{u})
+  V ∪ ⋃ a : V, ⋃ b : V, ({op a.val b.val} : ZFSet.{u})
 
 theorem mem_addOpSet_iff {V : ZFSet.{u}} {op : ZFSet.{u} → ZFSet.{u} → ZFSet.{u}}
     {z : ZFSet.{u}} :
     z ∈ addOpSet V op ↔ z ∈ V ∨ ∃ a ∈ V, ∃ b ∈ V, z = op a b := by
   simp only [addOpSet, mem_union, mem_iUnion, mem_singleton]
   exact or_congr_right
-    ⟨fun ⟨a, b, h⟩ ↦ ⟨a.1, a.2, b.1, b.2, h⟩,
+    ⟨fun ⟨a, b, h⟩ ↦ ⟨a.val, a.property, b.val, b.property, h⟩,
       fun ⟨a, ha, b, hb, h⟩ ↦ ⟨⟨a, ha⟩, ⟨b, hb⟩, h⟩⟩
 
 theorem subset_addOpSet (V : ZFSet.{u}) (op : ZFSet.{u} → ZFSet.{u} → ZFSet.{u}) :
@@ -1255,27 +1255,27 @@ theorem exists_towerRep_of_mem_jensen_succ {β' : Ordinal.{u}} (hβ' : 0 < β')
   -- Inductively build the chain `chain : ℕ → StepType`
   let StepType := { W : ZFSet.{u} // W.IsTransitive ∧ Nonempty (TowerRep β' W) }
   let stepFn : StepType → StepType := fun S ↦
-    let hEx := exists_towerRep_rudStep hβ' S.2.1 (Classical.choice S.2.2)
+    let hEx := exists_towerRep_rudStep hβ' S.property.1 (Classical.choice S.property.2)
     ⟨Classical.choose hEx, (Classical.choose_spec hEx).1, (Classical.choose_spec hEx).2.2.2⟩
   let chain : ℕ → StepType := fun n ↦
     Nat.rec ⟨insert (jensen β') (jensen β'), hW0tr, hRep0⟩ (fun _ prev ↦ stepFn prev) n
-  have hStepSub : ∀ n, (chain n).1 ⊆ (chain (n + 1)).1 := fun n ↦
-    (Classical.choose_spec (exists_towerRep_rudStep hβ' (chain n).2.1
-      (Classical.choice (chain n).2.2))).2.1
+  have hStepSub : ∀ n, (chain n).val ⊆ (chain (n + 1)).val := fun n ↦
+    (Classical.choose_spec (exists_towerRep_rudStep hβ' (chain n).property.1
+      (Classical.choice (chain n).property.2))).2.1
   have hStepOp : ∀ n (i : Fin 17) (a b : ZFSet.{u}),
-      a ∈ (chain n).1 → b ∈ (chain n).1 → basisOp i a b ∈ (chain (n + 1)).1 := fun n ↦
-    (Classical.choose_spec (exists_towerRep_rudStep hβ' (chain n).2.1
-      (Classical.choice (chain n).2.2))).2.2.1
-  have hMono : ∀ {m n : ℕ}, m ≤ n → (chain m).1 ⊆ (chain n).1 := by
+      a ∈ (chain n).val → b ∈ (chain n).val → basisOp i a b ∈ (chain (n + 1)).val := fun n ↦
+    (Classical.choose_spec (exists_towerRep_rudStep hβ' (chain n).property.1
+      (Classical.choice (chain n).property.2))).2.2.1
+  have hMono : ∀ {m n : ℕ}, m ≤ n → (chain m).val ⊆ (chain n).val := by
     intro m n hmn
     induction hmn with
     | refl => exact subset_rfl
     | step _ ih => exact fun z hz ↦ hStepSub _ (ih hz)
-  let M : ZFSet.{u} := ⋃ n : ℕ, (chain n).1
+  let M : ZFSet.{u} := ⋃ n : ℕ, (chain n).val
   have hMtr : M.IsTransitive := by
     intro z hz y hy
     obtain ⟨n, hzn⟩ := mem_iUnion.mp hz
-    exact mem_iUnion.mpr ⟨n, (chain n).2.1.mem_trans hy hzn⟩
+    exact mem_iUnion.mpr ⟨n, (chain n).property.1.mem_trans hy hzn⟩
   have hMsub0 : insert (jensen β') (jensen β') ⊆ M :=
     fun z hz ↦ mem_iUnion.mpr ⟨0, hz⟩
   have hMempty : (∅ : ZFSet.{u}) ∈ M :=
@@ -1291,7 +1291,7 @@ theorem exists_towerRep_of_mem_jensen_succ {β' : Ordinal.{u}} (hβ' : 0 < β')
     rw [jensen_add_one]
     exact rudClosure_subset hMrc hMsub0
   obtain ⟨n, hxn⟩ := mem_iUnion.mp (hJsuccSub hx)
-  exact ⟨(chain n).1, hxn, (chain n).2.2⟩
+  exact ⟨(chain n).val, hxn, (chain n).property.2⟩
 
 /-- **Tower Comprehension for $J_{\beta'+1}$**: for every `0 < β'` and `x ∈ jensen (β' + 1)`,
 membership `y ∈ x` is an `IsTowerD1` predicate at some finite level `k` of `reductTower β'`. -/

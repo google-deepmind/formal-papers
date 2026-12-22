@@ -49,6 +49,11 @@ attainment via epigraph reduction, and equality-row splitting:
   `LinearProgramming.lassoAggrObj_eqRow_split_lt`.
 - `LinearProgramming.exists_isLeast_lassoAggrObj_zero_witness_fin32`,
   `LinearProgramming.exists_lassoAggrObj_unbounded_neg_weight_fin32`.
+
+## References
+
+* Liding Xu, Gioni Mexi, Ksenia Bestuzheva, *Sparsity-driven Aggregation of Mixed Integer
+  Programs*, arXiv:2502.01192 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

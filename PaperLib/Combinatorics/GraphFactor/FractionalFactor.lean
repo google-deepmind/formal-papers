@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Combinatorics.GraphFactor.FractionalMatching
 public import PaperLib.Combinatorics.SimpleGraph.FactorCritical
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.Real.Basic
@@ -37,15 +38,22 @@ characterization, and Tutte's fractional $1$-factor theorem on simple graphs.
   isomorphism invariance, and complete-graph sufficiency.
 - `SimpleGraph.hasFractionalGFFactor_iff_forall_disjoint_finset`,
   `SimpleGraph.hasFractionalABFactor_iff_forall_disjoint_finset`,
+  `SimpleGraph.hasFractionalABFactor_one_one_iff_hasFractionalPerfectMatching`,
+  `SimpleGraph.hasFractionalABFactor_one_one_iff_forall_isolatedVertsCard_le`,
   `SimpleGraph.hasFractionalABFactor_one_one_iff_forall_isolated_le`: Anstee's fractional
-  $(g, f)$-factor theorem via linear programming duality and Tutte's fractional $1$-factor
-  criterion.
+  $(g, f)$-factor theorem via linear programming duality and the `[1, 1]` specialization derived
+  directly from `SimpleGraph.HasFractionalPerfectMatching`.
 - Concrete positive and negative witnesses on `Fin 3`, `Fin 4`, and `SimpleGraph.pathGraph`:
   `SimpleGraph.hasFractionalABFactor_top_fin_three`,
   `SimpleGraph.not_hasFractionalABFactor_one_pathGraph_three`,
   `SimpleGraph.isIDFactorCritical_top_fin_four`,
   `SimpleGraph.not_isIDFactorCritical_pathGraph_four`,
   `SimpleGraph.isFractionalABDeleted_one_one_top_fin_four`.
+
+## References
+
+* Tingyan Ma, Ligong Wang, *Distance spectral conditions for $ID$-factor-critical and fractional
+  $[a, b]$-factor of graphs*, arXiv:2310.19259 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,8 +105,8 @@ theorem IsIDFactorCritical.mono {G G' : SimpleGraph V}
 private def induceComplSetIso {G : SimpleGraph V} {G' : SimpleGraph W} (e : G ≃g G') (I' : Set W) :
     G.induce (e ⁻¹' I')ᶜ ≃g G'.induce I'ᶜ where
   toEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (by simpa using h)⟩
+    { toFun := fun x ↦ ⟨e x.val, x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (by simpa using h)⟩
       left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (e.symm_apply_apply x)
       right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (e.apply_symm_apply y) }
   map_rel_iff' := e.map_rel_iff
@@ -130,30 +138,34 @@ theorem IsIDFactorCritical.isFactorCritical_of_odd_card {G : SimpleGraph V}
   simp [hnot]
 
 private def deleteVertsInduceComplIso (G : SimpleGraph V) (I S : Set V) :
-    ((⊤ : (G.induce Iᶜ).Subgraph).deleteVerts {x : (Iᶜ : Set V) | x.1 ∈ S}).coe ≃g
+    ((⊤ : (G.induce Iᶜ).Subgraph).deleteVerts {x : (Iᶜ : Set V) | x.val ∈ S}).coe ≃g
       ((⊤ : G.Subgraph).deleteVerts (I ∪ S)).coe where
   toEquiv :=
-    { toFun := fun x ↦ ⟨x.1.1, ⟨Set.mem_univ _, fun h ↦ h.elim x.1.2 (fun hs ↦ x.2.2 hs)⟩⟩
+    { toFun := fun x ↦ ⟨x.val.val, ⟨Set.mem_univ _, fun h ↦ h.elim x.val.property
+        (fun hs ↦ x.property.2 hs)⟩⟩
       invFun := fun y ↦
-        ⟨⟨y.1, fun hi ↦ y.2.2 (Or.inl hi)⟩, ⟨Set.mem_univ _, fun hs ↦ y.2.2 (Or.inr hs)⟩⟩
+        ⟨⟨y.val, fun hi ↦ y.property.2 (Or.inl hi)⟩, ⟨Set.mem_univ _, fun hs ↦ y.property.2
+            (Or.inr hs)⟩⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   map_rel_iff' := by
     intro a b
-    have h1 : ((⊤ : (G.induce Iᶜ).Subgraph).deleteVerts {x : (Iᶜ : Set V) | x.1 ∈ S}).coe.Adj
-        a b ↔ G.Adj a.1.1 b.1.1 := by
-      change ((⊤ : (G.induce Iᶜ).Subgraph).deleteVerts _).Adj a.1 b.1 ↔ G.Adj a.1.1 b.1.1
+    have h1 : ((⊤ : (G.induce Iᶜ).Subgraph).deleteVerts {x : (Iᶜ : Set V) | x.val ∈ S}).coe.Adj
+        a b ↔ G.Adj a.val.val b.val.val := by
+      change ((⊤ : (G.induce Iᶜ).Subgraph).deleteVerts _).Adj a.val b.val ↔
+          G.Adj a.val.val b.val.val
       rw [Subgraph.deleteVerts_adj]
-      exact ⟨fun ⟨_, _, _, _, h⟩ ↦ h, fun h ↦ ⟨Set.mem_univ _, a.2.2, Set.mem_univ _, b.2.2, h⟩⟩
+      exact ⟨fun ⟨_, _, _, _, h⟩ ↦ h, fun h ↦ ⟨Set.mem_univ _, a.property.2, Set.mem_univ _,
+          b.property.2, h⟩⟩
     have h2 : ((⊤ : G.Subgraph).deleteVerts (I ∪ S)).coe.Adj
-        ⟨a.1.1, ⟨Set.mem_univ _, fun h ↦ h.elim a.1.2 (fun hs ↦ a.2.2 hs)⟩⟩
-        ⟨b.1.1, ⟨Set.mem_univ _, fun h ↦ h.elim b.1.2 (fun hs ↦ b.2.2 hs)⟩⟩ ↔
-        G.Adj a.1.1 b.1.1 := by
-      change ((⊤ : G.Subgraph).deleteVerts (I ∪ S)).Adj _ _ ↔ G.Adj a.1.1 b.1.1
+        ⟨a.val.val, ⟨Set.mem_univ _, fun h ↦ h.elim a.val.property (fun hs ↦ a.property.2 hs)⟩⟩
+        ⟨b.val.val, ⟨Set.mem_univ _, fun h ↦ h.elim b.val.property (fun hs ↦ b.property.2 hs)⟩⟩ ↔
+        G.Adj a.val.val b.val.val := by
+      change ((⊤ : G.Subgraph).deleteVerts (I ∪ S)).Adj _ _ ↔ G.Adj a.val.val b.val.val
       rw [Subgraph.deleteVerts_adj]
       exact ⟨fun ⟨_, _, _, _, h⟩ ↦ h, fun h ↦ ⟨Set.mem_univ _,
-        fun hmem ↦ hmem.elim a.1.2 (fun hs ↦ a.2.2 hs),
-        Set.mem_univ _, fun hmem ↦ hmem.elim b.1.2 (fun hs ↦ b.2.2 hs), h⟩⟩
+        fun hmem ↦ hmem.elim a.val.property (fun hs ↦ a.property.2 hs),
+        Set.mem_univ _, fun hmem ↦ hmem.elim b.val.property (fun hs ↦ b.property.2 hs), h⟩⟩
     exact h2.trans h1.symm
 
 private theorem supp_connectedComponentEquiv {α β : Type*}
@@ -193,9 +205,9 @@ theorem isIDFactorCritical_iff_forall_indepSet_oddComponents_le [Finite V] (G : 
   constructor
   · intro hG I S hI hpar hdisj
     have hpm := hG I hI hpar
-    have hno := (SimpleGraph.tutte.mp hpm) {x : (Iᶜ : Set V) | x.1 ∈ S}
+    have hno := (SimpleGraph.tutte.mp hpm) {x : (Iᶜ : Set V) | x.val ∈ S}
     simp only [IsTutteViolator, not_lt] at hno
-    let S' : Set (Iᶜ : Set V) := {x | x.1 ∈ S}
+    let S' : Set (Iᶜ : Set V) := {x | x.val ∈ S}
     have hncS : S'.ncard = S.ncard := by
       have himg : Subtype.val '' S' = S := by
         ext v
@@ -207,8 +219,9 @@ theorem isIDFactorCritical_iff_forall_indepSet_oddComponents_le [Finite V] (G : 
   · intro hcond I hI hpar
     refine SimpleGraph.tutte.mpr fun U hviol ↦ ?_
     let S : Set V := Subtype.val '' U
-    have hdisj : Disjoint I S := Set.disjoint_left.mpr fun v hvI ⟨x, _, hxv⟩ ↦ x.2 (hxv ▸ hvI)
-    have hUeq : {x : (Iᶜ : Set V) | x.1 ∈ S} = U := by
+    have hdisj : Disjoint I S :=
+        Set.disjoint_left.mpr fun v hvI ⟨x, _, hxv⟩ ↦ x.property (hxv ▸ hvI)
+    have hUeq : {x : (Iᶜ : Set V) | x.val ∈ S} = U := by
       ext x
       exact ⟨fun ⟨y, hy, hyx⟩ ↦ Subtype.ext hyx ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
     have hncS : S.ncard = U.ncard := Set.ncard_image_of_injective U Subtype.val_injective
@@ -714,7 +727,7 @@ theorem hasFractionalGFFactor_iff_forall_disjoint_finset [Fintype V] [DecidableE
         dsimp only [h]
         split_ifs with hv hmem
         · rfl
-        · exact absurd e.2 hmem
+        · exact absurd e.property hmem
         · rfl
       have h1 := hx (.inr (.inr (.inl v)))
       have h2 := hx (.inr (.inr (.inr v)))
@@ -735,7 +748,7 @@ theorem hasFractionalGFFactor_iff_forall_disjoint_finset [Fintype V] [DecidableE
   let q : V → ℝ := fun v ↦ w (.inr (.inr (.inr v)))
   let r : V → ℝ := fun v ↦ p v - q v
   have hβ_ge : ∀ e : G.edgeFinset,
-      max (Sym2.lift ⟨fun u v ↦ r u + r v, fun u v ↦ add_comm _ _⟩ e.1) 0 ≤ β e := fun e ↦ by
+      max (Sym2.lift ⟨fun u v ↦ r u + r v, fun u v ↦ add_comm _ _⟩ e.val) 0 ≤ β e := fun e ↦ by
     have hrow := congrFun hDw e
     dsimp only [Row] at hrow
     simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, D, Matrix.of_apply,
@@ -743,8 +756,8 @@ theorem hasFractionalGFFactor_iff_forall_disjoint_finset [Fintype V] [DecidableE
       Finset.mem_univ, ↓reduceIte, Pi.zero_apply] at hrow
     have hα : 0 ≤ α e := hw0 (.inl e)
     have hβ : 0 ≤ β e := hw0 (.inr (.inl e))
-    have hrow' : -α e + (β e + ((∑ x : V, if x ∈ e.1 then -p x else 0) +
-        ∑ x : V, if x ∈ e.1 then q x else 0)) = 0 := hrow
+    have hrow' : -α e + (β e + ((∑ x : V, if x ∈ e.val then -p x else 0) +
+        ∑ x : V, if x ∈ e.val then q x else 0)) = 0 := hrow
     rcases e with ⟨e1, hemem⟩
     induction e1 using Sym2.ind with | _ u v =>
     have hne : u ≠ v := (G.mem_edgeFinset.mp hemem).ne
@@ -777,7 +790,7 @@ theorem hasFractionalGFFactor_iff_forall_disjoint_finset [Fintype V] [DecidableE
   let edgeSum : Sym2 V → (V → ℝ) → ℝ := fun e x ↦
     Sym2.lift ⟨fun u v ↦ x u + x v, fun u v ↦ add_comm _ _⟩ e
   let Ψ : (V → ℝ) → ℝ := fun x ↦
-    (∑ e : G.edgeFinset, max (edgeSum e.1 x) 0) +
+    (∑ e : G.edgeFinset, max (edgeSum e.val x) 0) +
       (∑ v : V, max (-x v) 0 * f v) - (∑ v : V, max (x v) 0 * g v)
   have hΨ_neg : Ψ r < 0 := by
     have hwd' : (∑ e : G.edgeFinset, β e) + ∑ v : V, (q v * f v - p v * g v) < 0 := by
@@ -791,7 +804,7 @@ theorem hasFractionalGFFactor_iff_forall_disjoint_finset [Fintype V] [DecidableE
       change (∑ e, α e * 0) + ((∑ e, β e * 1) + ((∑ v, p v * -g v) + ∑ v, q v * f v)) < 0 at hwd
       linarith
     have hbound : Ψ r ≤ (∑ e : G.edgeFinset, β e) + ∑ v : V, (q v * f v - p v * g v) := by
-      have hA : ∑ e : G.edgeFinset, max (edgeSum e.1 r) 0 ≤ ∑ e : G.edgeFinset, β e :=
+      have hA : ∑ e : G.edgeFinset, max (edgeSum e.val r) 0 ≤ ∑ e : G.edgeFinset, β e :=
         Finset.sum_le_sum fun e _ ↦ hβ_ge e
       have hB : (∑ v : V, max (-r v) 0 * f v) - (∑ v : V, max (r v) 0 * g v) ≤
           ∑ v : V, (q v * f v - p v * g v) := by
@@ -824,13 +837,13 @@ theorem hasFractionalGFFactor_iff_forall_disjoint_finset [Fintype V] [DecidableE
       have := pts.monotone (Fin.zero_le k.castSucc)
       have := pts.strictMono (Fin.castSucc_lt_succ (i := k))
       linarith
-    have hE : ∑ e : G.edgeFinset, max (edgeSum e.1 r) 0 =
+    have hE : ∑ e : G.edgeFinset, max (edgeSum e.val r) 0 =
         ∑ k : Fin m, (pts k.succ - pts k.castSucc) *
-          ∑ e : G.edgeFinset, max (edgeSum e.1
+          ∑ e : G.edgeFinset, max (edgeSum e.val
             (fun v ↦ threshSign ((pts k.castSucc + pts k.succ) / 2) (r v))) 0 := by
-      have h1 : ∀ e : G.edgeFinset, max (edgeSum e.1 r) 0 =
+      have h1 : ∀ e : G.edgeFinset, max (edgeSum e.val r) 0 =
           ∑ k : Fin m, (pts k.succ - pts k.castSucc) *
-            max (edgeSum e.1
+            max (edgeSum e.val
               (fun v ↦ threshSign ((pts k.castSucc + pts k.succ) / 2) (r v))) 0 := by
         rintro ⟨⟨u, v⟩, _⟩
         exact (max_pair_breakpoint pts h0 (hrange u) (hrange v)).symm
@@ -939,9 +952,9 @@ theorem hasFractionalGFFactor_iff_forall_disjoint_finset [Fintype V] [DecidableE
       by_cases hv1 : t < r v <;> by_cases hv2 : r v < -t <;>
       try linarith
     all_goals simp [hu1, hu2, hv1, hv2]
-  have hE_sum : ∑ e : G.edgeFinset, max (edgeSum e.1 xt) 0 =
+  have hE_sum : ∑ e : G.edgeFinset, max (edgeSum e.val xt) 0 =
       ∑ v ∈ T, ((G.neighborFinset v \ S).card : ℝ) := by
-    have h1 : ∑ e : G.edgeFinset, max (edgeSum e.1 xt) 0 =
+    have h1 : ∑ e : G.edgeFinset, max (edgeSum e.val xt) 0 =
         ∑ e ∈ G.edgeFinset, Sym2.lift ⟨F, hF_symm⟩ e := by
       rw [Finset.sum_coe_sort G.edgeFinset (fun e ↦ max (edgeSum e xt) 0)]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
@@ -1014,6 +1027,77 @@ theorem hasFractionalABFactor_iff_forall_disjoint_finset [Fintype V] [DecidableE
   rw [hL, hR]
   exact Nat.cast_le
 
+private lemma sum_edgeSet_ite_eq_finsum_incidenceSet (G : SimpleGraph V)
+    [Fintype G.edgeSet] (h : Sym2 V → ℝ) (v : V) :
+    (∑ e : G.edgeSet, @ite ℝ (v ∈ (e : Sym2 V)) (Classical.propDecidable _) (h e.val) 0) =
+      ∑ᶠ e ∈ G.incidenceSet v, h e := by
+  classical
+  have hfin : (G.incidenceSet v).Finite :=
+    (Set.toFinite G.edgeSet).subset (G.incidenceSet_subset v)
+  have hfilter :
+      (∑ e : G.edgeSet, @ite ℝ (v ∈ (e : Sym2 V)) (Classical.propDecidable _) (h e.val) 0) =
+        ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)), h e.val := by
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun e _ ↦ ?_
+    split_ifs <;> rfl
+  rw [hfilter, finsum_mem_eq_finite_toFinset_sum h hfin]
+  refine Finset.sum_bij (fun e _ ↦ (e : Sym2 V)) (fun e he ↦ ?_)
+    (fun _ _ _ _ heq ↦ Subtype.ext heq) (fun e he ↦ ?_) (fun _ _ ↦ rfl)
+  · exact hfin.mem_toFinset.mpr ⟨e.property, (Finset.mem_filter.mp he).2⟩
+  · have he' := hfin.mem_toFinset.mp he
+    exact ⟨⟨e, he'.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, he'.2⟩, rfl⟩
+
+/-- A finite simple graph admits a fractional `[1, 1]`-factor if and only if it admits a
+fractional perfect matching (`SimpleGraph.HasFractionalPerfectMatching`). -/
+theorem hasFractionalABFactor_one_one_iff_hasFractionalPerfectMatching [Fintype V]
+    (G : SimpleGraph V) :
+    G.HasFractionalABFactor 1 1 ↔ G.HasFractionalPerfectMatching := by
+  classical
+  rw [hasFractionalABFactor_iff, hasFractionalGFFactor_iff, hasFractionalPerfectMatching_iff]
+  constructor
+  · rintro ⟨h, hh_bounds, _, hh_inc⟩
+    refine ⟨fun e ↦ h e.val, (isFractionalPerfectMatching_iff).mpr ⟨fun e ↦ hh_bounds e.val, ?_⟩⟩
+    intro v
+    rw [sum_edgeSet_ite_eq_finsum_incidenceSet]
+    simpa using le_antisymm (hh_inc v).2 (hh_inc v).1
+  · rintro ⟨h, hh⟩
+    rw [isFractionalPerfectMatching_iff] at hh
+    let h' : Sym2 V → ℝ := fun e ↦ if he : e ∈ G.edgeSet then h ⟨e, he⟩ else 0
+    refine ⟨h', (isFractionalGFFactor_iff).mpr ⟨?_, ?_, ?_⟩⟩
+    · intro e
+      dsimp only [h']
+      split_ifs with he
+      · exact hh.1 ⟨e, he⟩
+      · exact ⟨le_rfl, zero_le_one⟩
+    · intro e he
+      simp [h', he]
+    · intro v
+      have hsum : ∑ᶠ e ∈ G.incidenceSet v, h' e = 1 := by
+        rw [← sum_edgeSet_ite_eq_finsum_incidenceSet]
+        have hcongr :
+            (∑ e : G.edgeSet,
+              @ite ℝ (v ∈ (e : Sym2 V)) (Classical.propDecidable _) (h' e.val) 0) =
+            ∑ e : G.edgeSet,
+              @ite ℝ (v ∈ (e : Sym2 V)) (Classical.propDecidable _) (h e) 0 := by
+          refine Finset.sum_congr rfl fun e _ ↦ ?_
+          split_ifs with hv
+          · simp [h', e.property]
+          · rfl
+        rw [hcongr]
+        exact hh.2 v
+      simp [hsum]
+
+/-- **Tutte's fractional `1`-factor theorem** in terms of `SimpleGraph.isolatedVertsCard`:
+a finite graph `G` has a fractional `[1, 1]`-factor if and only if
+`(G.induce (Sᶜ : Set V)).isolatedVertsCard ≤ S.card` for every `S : Finset V`. -/
+theorem hasFractionalABFactor_one_one_iff_forall_isolatedVertsCard_le [Finite V]
+    (G : SimpleGraph V) :
+    G.HasFractionalABFactor 1 1 ↔
+      ∀ S : Finset V, (G.induce (Sᶜ : Set V)).isolatedVertsCard ≤ S.card := by
+  let _ := Fintype.ofFinite V
+  exact G.hasFractionalABFactor_one_one_iff_hasFractionalPerfectMatching.trans
+    G.hasFractionalPerfectMatching_iff_forall_isolatedVertsCard_le
+
 /-- **Tutte's fractional `1`-factor theorem (1953)**: a finite graph `G` has a fractional
 `[1, 1]`-factor if and only if for every `S : Finset V`, the number of isolated vertices in `G - S`
 is at most `S.card`. -/
@@ -1022,35 +1106,8 @@ theorem hasFractionalABFactor_one_one_iff_forall_isolated_le [Fintype V] [Decida
     G.HasFractionalABFactor 1 1 ↔
       ∀ S : Finset V,
         (Finset.univ.filter fun v ↦ v ∉ S ∧ G.neighborFinset v \ S = ∅).card ≤ S.card := by
-  rw [G.hasFractionalABFactor_iff_forall_disjoint_finset (le_refl 1)]
-  constructor
-  · intro h S
-    let T : Finset V := Finset.univ.filter fun v ↦ v ∉ S ∧ G.neighborFinset v \ S = ∅
-    have hdisj : Disjoint S T := Finset.disjoint_left.mpr fun v hvS hvT ↦
-      (Finset.mem_filter.mp hvT).2.1 hvS
-    have hsum0 : ∑ v ∈ T, (G.neighborFinset v \ S).card = 0 :=
-      Finset.sum_eq_zero fun v hvT ↦ by simp [(Finset.mem_filter.mp hvT).2.2]
-    have hle := h S T hdisj
-    rw [hsum0, add_zero, one_mul, one_mul] at hle
-    exact hle
-  · intro h S T hdisj
-    let T₀ : Finset V := T.filter fun v ↦ G.neighborFinset v \ S = ∅
-    let T₁ : Finset V := T.filter fun v ↦ G.neighborFinset v \ S ≠ ∅
-    have hT₀_sub : T₀ ⊆ Finset.univ.filter fun v ↦ v ∉ S ∧ G.neighborFinset v \ S = ∅ :=
-      fun v hv ↦ by
-        obtain ⟨hvT, hnil⟩ := Finset.mem_filter.mp hv
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.disjoint_right.mp hdisj hvT, hnil⟩
-    have h0 : T₀.card ≤ S.card := (Finset.card_le_card hT₀_sub).trans (h S)
-    have h1 : T₁.card ≤ ∑ v ∈ T, (G.neighborFinset v \ S).card := by
-      have hpos : ∑ v ∈ T₁, 1 ≤ ∑ v ∈ T₁, (G.neighborFinset v \ S).card :=
-        Finset.sum_le_sum fun v hv ↦ Finset.card_pos.mpr
-          (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_filter.mp hv).2)
-      have hle : ∑ v ∈ T₁, (G.neighborFinset v \ S).card ≤
-          ∑ v ∈ T, (G.neighborFinset v \ S).card :=
-        Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-      simpa using hpos.trans hle
-    have hsplit : T.card = T₀.card + T₁.card := (Finset.card_filter_add_card_filter_not _).symm
-    omega
+  rw [G.hasFractionalABFactor_one_one_iff_forall_isolatedVertsCard_le]
+  exact forall_congr' fun S ↦ by rw [G.isolatedVertsCard_induce_compl_eq_card_filter S]
 
 end AnsteeCharacterization
 
@@ -1091,18 +1148,18 @@ theorem isIDFactorCritical_top_fin_four :
   have hI_empty : I = ∅ := (Set.ncard_eq_zero (Set.toFinite I)).mp hnc0
   subst hI_empty
   let M_graph : SimpleGraph ((∅ : Set (Fin 4))ᶜ : Set (Fin 4)) :=
-    { Adj := fun a b ↦ b.1 = Fin.rev a.1
+    { Adj := fun a b ↦ b.val = Fin.rev a.val
       symm := ⟨fun a b h ↦ by simp only [h, Fin.rev_rev]⟩
       loopless := ⟨fun a h ↦ by
         have hne : ∀ x : Fin 4, x ≠ Fin.rev x := by decide
-        exact hne a.1 h⟩ }
+        exact hne a.val h⟩ }
   let H := (⊤ : SimpleGraph (Fin 4)).induce (∅ : Set (Fin 4))ᶜ
   have hle : M_graph ≤ H := fun a b h ↦ by
     have hne : ∀ x : Fin 4, x ≠ Fin.rev x := by decide
-    have hab : a.1 ≠ b.1 := h ▸ hne a.1
+    have hab : a.val ≠ b.val := h ▸ hne a.val
     exact fun heq ↦ hab heq
   refine ⟨H.toSubgraph M_graph hle, fun {v} _ ↦ ?_, fun v ↦ Set.mem_univ v⟩
-  refine ⟨⟨Fin.rev v.1, Set.mem_compl_iff _ _ |>.mpr (Set.notMem_empty _)⟩, rfl, fun w hw ↦ ?_⟩
+  refine ⟨⟨Fin.rev v.val, Set.mem_compl_iff _ _ |>.mpr (Set.notMem_empty _)⟩, rfl, fun w hw ↦ ?_⟩
   exact Subtype.ext hw
 
 /-- Negative witness: the path graph `P₄` is not $ID$-factor-critical. -/

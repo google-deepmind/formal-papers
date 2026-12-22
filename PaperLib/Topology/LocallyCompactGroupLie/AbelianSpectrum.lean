@@ -8,6 +8,7 @@ public import Mathlib.MeasureTheory.Measure.Regular
 
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.Closed
 
 /-!
 # Spectral Direct-Integral Diagonalization of Abelian von Neumann Algebras
@@ -103,11 +104,12 @@ private lemma exists_cyclic_equiv_l2 {X : Type u} [TopologicalSpace X] [CompactS
       ∫ x, g x * ‖f x‖ ^ 2 ∂ν = ‖((Γ f : C) : V →L[ℂ] V) η‖ ^ 2) :
     ∃ Φ : cyclicSubmodule C η ≃ₗᵢ[ℂ] l2SupportSubmodule ν { x | 0 < g x },
       ∀ f : C(X, ℂ),
-        ((Φ ⟨((Γ f : C) : V →L[ℂ] V) η, mem_cyclicSubmodule_apply C η (Γ f)⟩).1 : X → ℂ) =ᵐ[ν]
+        ((Φ ⟨((Γ f : C) : V →L[ℂ] V) η, mem_cyclicSubmodule_apply C η (Γ f)⟩).val : X → ℂ) =ᵐ[ν]
           fun x ↦ (Real.sqrt (g x) : ℂ) * f x := by
   let S : Set X := { x | 0 < g x }
   have : CompleteSpace (cyclicSubmodule C η) := (isClosed_cyclicSubmodule C η).completeSpace_coe
-  have : CompleteSpace (l2SupportSubmodule ν S) := (isClosed_ae_vanish_L2 S ν).completeSpace_coe
+  have : CompleteSpace (l2SupportSubmodule ν S) :=
+    (TauCeti.isClosed_setOf_ae_imp_eq_zero 2 (· ∉ S)).completeSpace_coe
   have hmem (f : C(X, ℂ)) : MemLp (fun x : X ↦ (Real.sqrt (g x) : ℂ) * f x) 2 ν := by
     have hm : Measurable fun x : X ↦ (Real.sqrt (g x) : ℂ) * f x :=
       (Complex.continuous_ofReal.measurable.comp
@@ -183,17 +185,17 @@ private lemma exists_cyclic_equiv_l2 {X : Type u} [TopologicalSpace X] [CompactS
           rw [mul_sub])
     exact sub_eq_zero.mp (hsub.trans (norm_eq_zero.mp hdiff))
   let Φ0 : D0 →ₗᵢ[ℂ] l2SupportSubmodule ν S :=
-    { toFun := fun u ↦ toVal (Classical.choose u.2)
+    { toFun := fun u ↦ toVal (Classical.choose u.property)
       map_add' := fun u₁ u₂ ↦ by
-        let f₁ := Classical.choose u₁.2
-        let f₂ := Classical.choose u₂.2
-        let f₁₂ := Classical.choose (u₁ + u₂).2
-        have h1 : ((Γ f₁ : C) : V →L[ℂ] V) η = (u₁.1 : V) :=
-          congrArg Subtype.val (Classical.choose_spec u₁.2)
-        have h2 : ((Γ f₂ : C) : V →L[ℂ] V) η = (u₂.1 : V) :=
-          congrArg Subtype.val (Classical.choose_spec u₂.2)
-        have h12 : ((Γ f₁₂ : C) : V →L[ℂ] V) η = ((u₁ + u₂).1 : V) :=
-          congrArg Subtype.val (Classical.choose_spec (u₁ + u₂).2)
+        let f₁ := Classical.choose u₁.property
+        let f₂ := Classical.choose u₂.property
+        let f₁₂ := Classical.choose (u₁ + u₂).property
+        have h1 : ((Γ f₁ : C) : V →L[ℂ] V) η = (u₁.val : V) :=
+          congrArg Subtype.val (Classical.choose_spec u₁.property)
+        have h2 : ((Γ f₂ : C) : V →L[ℂ] V) η = (u₂.val : V) :=
+          congrArg Subtype.val (Classical.choose_spec u₂.property)
+        have h12 : ((Γ f₁₂ : C) : V →L[ℂ] V) η = ((u₁ + u₂).val : V) :=
+          congrArg Subtype.val (Classical.choose_spec (u₁ + u₂).property)
         have heq : ((Γ f₁₂ : C) : V →L[ℂ] V) η = ((Γ (f₁ + f₂) : C) : V →L[ℂ] V) η := by
           simp only [map_add, AddMemClass.coe_add, add_apply]
           exact h12.trans (congrArg₂ (· + ·) h1.symm h2.symm)
@@ -208,12 +210,12 @@ private lemma exists_cyclic_equiv_l2 {X : Type u} [TopologicalSpace X] [CompactS
               (Real.sqrt (g x) : ℂ) * f₁ x + (Real.sqrt (g x) : ℂ) * f₂ x
             rw [mul_add])
       map_smul' := fun c u ↦ by
-        let f₁ := Classical.choose u.2
-        let fc := Classical.choose (c • u).2
-        have h1 : ((Γ f₁ : C) : V →L[ℂ] V) η = (u.1 : V) :=
-          congrArg Subtype.val (Classical.choose_spec u.2)
-        have hc : ((Γ fc : C) : V →L[ℂ] V) η = ((c • u).1 : V) :=
-          congrArg Subtype.val (Classical.choose_spec (c • u).2)
+        let f₁ := Classical.choose u.property
+        let fc := Classical.choose (c • u).property
+        have h1 : ((Γ f₁ : C) : V →L[ℂ] V) η = (u.val : V) :=
+          congrArg Subtype.val (Classical.choose_spec u.property)
+        have hc : ((Γ fc : C) : V →L[ℂ] V) η = ((c • u).val : V) :=
+          congrArg Subtype.val (Classical.choose_spec (c • u).property)
         have heq : ((Γ fc : C) : V →L[ℂ] V) η = ((Γ (c • f₁) : C) : V →L[ℂ] V) η := by
           simp only [map_smul, SetLike.val_smul, _root_.smul_apply]
           exact hc.trans (congrArg (c • ·) h1.symm)
@@ -227,9 +229,9 @@ private lemma exists_cyclic_equiv_l2 {X : Type u} [TopologicalSpace X] [CompactS
             change (Real.sqrt (g x) : ℂ) * (c * f₁ x) = c * ((Real.sqrt (g x) : ℂ) * f₁ x)
             rw [mul_left_comm])
       norm_map' := fun u ↦ by
-        have hu : ((Γ (Classical.choose u.2) : C) : V →L[ℂ] V) η = (u.1 : V) :=
-          congrArg Subtype.val (Classical.choose_spec u.2)
-        change ‖(hmem _).toLp _‖ = ‖(u.1 : V)‖
+        have hu : ((Γ (Classical.choose u.property) : C) : V →L[ℂ] V) η = (u.val : V) :=
+          congrArg Subtype.val (Classical.choose_spec u.property)
+        change ‖(hmem _).toLp _‖ = ‖(u.val : V)‖
         rw [hnorm, hu] }
   have hD0_dr : DenseRange (D0.subtypeL : D0 → cyclicSubmodule C η) := by
     change Dense (Set.range (Subtype.val : D0 → cyclicSubmodule C η))
@@ -239,22 +241,22 @@ private lemma exists_cyclic_equiv_l2 {X : Type u} [TopologicalSpace X] [CompactS
     Isometry.isUniformInducing (f := (D0.subtypeL : D0 → cyclicSubmodule C η)) fun _ _ ↦ rfl
   let Φ_clm : cyclicSubmodule C η →L[ℂ] l2SupportSubmodule ν S :=
     (Φ0.toContinuousLinearMap).extend D0.subtypeL
-  have hΦ_ext (u : D0) : Φ_clm u.1 = Φ0 u :=
+  have hΦ_ext (u : D0) : Φ_clm u.val = Φ0 u :=
     ContinuousLinearMap.extend_eq Φ0.toContinuousLinearMap hD0_dr hD0_ui u
   let Φ_li : cyclicSubmodule C η →ₗᵢ[ℂ] l2SupportSubmodule ν S :=
     { toLinearMap := Φ_clm.toLinearMap
       norm_map' := fun u ↦ congrFun (hD0_dr.equalizer
         (continuous_norm.comp Φ_clm.continuous) continuous_norm
         (funext fun x ↦ by
-          change ‖Φ_clm x.1‖ = ‖x.1‖
+          change ‖Φ_clm x.val‖ = ‖x.val‖
           rw [hΦ_ext x]
           exact Φ0.norm_map x)) u }
   have hΦ_apply (f : C(X, ℂ)) :
       Φ_li ⟨((Γ f : C) : V →L[ℂ] V) η, mem_cyclicSubmodule_apply C η (Γ f)⟩ = toVal f := by
     let u : D0 := ⟨F f, ⟨f, rfl⟩⟩
-    change Φ_clm u.1 = toVal f
+    change Φ_clm u.val = toVal f
     rw [hΦ_ext u]
-    exact hwell _ _ (congrArg Subtype.val (Classical.choose_spec u.2))
+    exact hwell _ _ (congrArg Subtype.val (Classical.choose_spec u.property))
   have hΦ_surj : Function.Surjective Φ_li := by
     have hcl : IsClosed (LinearMap.range Φ_li.toLinearMap : Set (l2SupportSubmodule ν S)) :=
       ((completeSpace_iff_isComplete_range
@@ -263,12 +265,12 @@ private lemma exists_cyclic_equiv_l2 {X : Type u} [TopologicalSpace X] [CompactS
     have horth_bot : (LinearMap.range Φ_li.toLinearMap)ᗮ = ⊥ := by
       rw [Submodule.eq_bot_iff]
       intro ψ hψ
-      have hmem_h : MemLp (fun x : X ↦ (Real.sqrt (g x) : ℂ) * (ψ.1 x)) 2 ν := by
-        have hm : AEStronglyMeasurable (fun x : X ↦ (Real.sqrt (g x) : ℂ) * (ψ.1 x)) ν :=
+      have hmem_h : MemLp (fun x : X ↦ (Real.sqrt (g x) : ℂ) * (ψ.val x)) 2 ν := by
+        have hm : AEStronglyMeasurable (fun x : X ↦ (Real.sqrt (g x) : ℂ) * (ψ.val x)) ν :=
           (Complex.continuous_ofReal.measurable.comp
             (Real.continuous_sqrt.measurable.comp hg_meas)).aestronglyMeasurable.mul
-            (Lp.aestronglyMeasurable ψ.1)
-        refine (Lp.memLp ψ.1).norm.mono' hm ?_
+            (Lp.aestronglyMeasurable ψ.val)
+        refine (Lp.memLp ψ.val).norm.mono' hm ?_
         filter_upwards [hg_le_one] with x hxg
         rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
         exact mul_le_of_le_one_left (norm_nonneg _) (Real.sqrt_le_one.mpr hxg)
@@ -276,8 +278,8 @@ private lemma exists_cyclic_equiv_l2 {X : Type u} [TopologicalSpace X] [CompactS
       have hinner0 (f : C(X, ℂ)) : ⟪ContinuousMap.toLp 2 ν ℂ f, h⟫_ℂ = 0 := by
         have h0' := (Submodule.mem_orthogonal' _ _).mp hψ (toVal f)
           ⟨⟨((Γ f : C) : V →L[ℂ] V) η, mem_cyclicSubmodule_apply C η (Γ f)⟩, hΦ_apply f⟩
-        have h0 : ⟪(toVal f).1, ψ.1⟫_ℂ = 0 := by
-          have h1 : ⟪ψ.1, (toVal f).1⟫_ℂ = 0 := h0'
+        have h0 : ⟪(toVal f).val, ψ.val⟫_ℂ = 0 := by
+          have h1 : ⟪ψ.val, (toVal f).val⟫_ℂ = 0 := h0'
           rw [← inner_conj_symm, h1, map_zero]
         rw [L2.inner_def] at h0 ⊢
         rw [← h0]
@@ -291,12 +293,12 @@ private lemma exists_cyclic_equiv_l2 {X : Type u} [TopologicalSpace X] [CompactS
         exact inner_self_eq_zero.mp (congrFun (hdense.equalizer
           (continuous_id.inner continuous_const) continuous_const (funext hinner0)) h)
       refine Subtype.ext (Lp.ext ?_)
-      filter_upwards [hmem_h.coeFn_toLp, Lp.coeFn_zero ℂ 2 ν, ψ.2,
+      filter_upwards [hmem_h.coeFn_toLp, Lp.coeFn_zero ℂ 2 ν, ψ.property,
         show (h : X → ℂ) =ᵐ[ν] (0 : Lp ℂ 2 ν) from by rw [hh0]] with x hxh hx0 hxnot hxeq
-      change (ψ.1 : X → ℂ) x = ((0 : Lp ℂ 2 ν) : X → ℂ) x
+      change (ψ.val : X → ℂ) x = ((0 : Lp ℂ 2 ν) : X → ℂ) x
       rw [hx0, Pi.zero_apply]
       by_cases hxS : x ∈ S
-      · have hmul0 : (Real.sqrt (g x) : ℂ) * ψ.1 x = 0 := by rw [← hxh, hxeq, hx0, Pi.zero_apply]
+      · have hmul0 : (Real.sqrt (g x) : ℂ) * ψ.val x = 0 := by rw [← hxh, hxeq, hx0, Pi.zero_apply]
         exact (mul_eq_zero.mp hmul0).resolve_left
           (Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr hxS))
       · exact hxnot hxS
@@ -425,13 +427,13 @@ private lemma exists_directSum_equiv_fiberLp {X : Type u} [MeasurableSpace X] {�
     (Φ : ∀ n : ℕ, Vn n ≃ₗᵢ[ℂ] l2SupportSubmodule ν (E n)) :
     ∃ U_lp : V ≃ₗᵢ[ℂ] fiberLpSubspace E ν,
       ∀ (v : V) (n : ℕ),
-        (U_lp v).1 n =
+        (U_lp v).val n =
           (Φ n ⟨@Submodule.starProjection ℂ V _ _ _ (Vn n)
               (@Submodule.HasOrthogonalProjection.ofCompleteSpace ℂ V _ _ _ (Vn n)
                 (hclosed n).completeSpace_coe) v,
             by
               have : CompleteSpace (Vn n) := (hclosed n).completeSpace_coe
-              exact Submodule.starProjection_apply_mem (Vn n) v⟩).1 := by
+              exact Submodule.starProjection_apply_mem (Vn n) v⟩).val := by
   let P (n : ℕ) : V →L[ℂ] V :=
     @Submodule.starProjection ℂ V _ _ _ (Vn n)
       (@Submodule.HasOrthogonalProjection.ofCompleteSpace ℂ V _ _ _ (Vn n)
@@ -448,23 +450,23 @@ private lemma exists_directSum_equiv_fiberLp {X : Type u} [MeasurableSpace X] {�
     rw [hasSum_iff_tendsto_nat_of_nonneg (fun _ ↦ sq_nonneg _)]
     exact (((continuous_norm.pow 2).tendsto v).comp
       (hasSum_orthogonal_starProjection hclosed horth hdense v).tendsto_sum_nat).congr hnorm_sum
-  have hmem_ell2 (v : V) : Memℓp (fun n ↦ (Φ n (Pn n v)).1) 2 := by
+  have hmem_ell2 (v : V) : Memℓp (fun n ↦ (Φ n (Pn n v)).val) 2 := by
     rw [memℓp_gen_iff (by norm_num)]
     refine (hP_hasSum_sq v).summable.congr fun n ↦ ?_
     simp only [ENNReal.toReal_ofNat, Real.rpow_two]
     exact congrArg (· ^ 2) ((Φ n).norm_map (Pn n v)).symm
   let U_li : V →ₗᵢ[ℂ] fiberLpSubspace E ν :=
-    { toFun := fun v ↦ ⟨⟨fun n ↦ (Φ n (Pn n v)).1, hmem_ell2 v⟩, fun n ↦ (Φ n (Pn n v)).2⟩
+    { toFun := fun v ↦ ⟨⟨fun n ↦ (Φ n (Pn n v)).val, hmem_ell2 v⟩, fun n ↦ (Φ n (Pn n v)).property⟩
       map_add' := fun v₁ v₂ ↦ Subtype.ext (lp.ext (funext fun n ↦ by
         have h : Pn n (v₁ + v₂) = Pn n v₁ + Pn n v₂ := Subtype.ext (map_add (P n) v₁ v₂)
-        change (Φ n (Pn n (v₁ + v₂))).1 = (Φ n (Pn n v₁)).1 + (Φ n (Pn n v₂)).1
+        change (Φ n (Pn n (v₁ + v₂))).val = (Φ n (Pn n v₁)).val + (Φ n (Pn n v₂)).val
         rw [h, map_add]; rfl))
       map_smul' := fun c v ↦ Subtype.ext (lp.ext (funext fun n ↦ by
         have h : Pn n (c • v) = c • Pn n v := Subtype.ext (map_smul (P n) c v)
-        change (Φ n (Pn n (c • v))).1 = c • (Φ n (Pn n v)).1
+        change (Φ n (Pn n (c • v))).val = c • (Φ n (Pn n v)).val
         rw [h, map_smul]; rfl))
       norm_map' := fun v ↦ by
-        let x : lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2 := ⟨fun n ↦ (Φ n (Pn n v)).1, hmem_ell2 v⟩
+        let x : lp (fun _ : ℕ ↦ Lp ℂ 2 ν) 2 := ⟨fun n ↦ (Φ n (Pn n v)).val, hmem_ell2 v⟩
         change ‖x‖ = ‖v‖
         have hsq : ‖x‖ ^ 2 = ‖v‖ ^ 2 := by
           have h := lp.hasSum_norm (p := (2 : ℝ≥0∞)) (by norm_num) x
@@ -477,12 +479,12 @@ private lemma exists_directSum_equiv_fiberLp {X : Type u} [MeasurableSpace X] {�
         exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq }
   have hsurj : Function.Surjective U_li := by
     intro α
-    let u (n : ℕ) : V := ((Φ n).symm ⟨α.1 n, α.2 n⟩ : V)
-    have hu_mem (n : ℕ) : u n ∈ Vn n := ((Φ n).symm ⟨α.1 n, α.2 n⟩).2
+    let u (n : ℕ) : V := ((Φ n).symm ⟨α.val n, α.property n⟩ : V)
+    have hu_mem (n : ℕ) : u n ∈ Vn n := ((Φ n).symm ⟨α.val n, α.property n⟩).property
     have hsumm : Summable fun n : ℕ ↦ ‖u n‖ ^ 2 :=
-      (lp.hasSum_norm (p := (2 : ℝ≥0∞)) (by norm_num) α.1).summable.congr fun n ↦ by
+      (lp.hasSum_norm (p := (2 : ℝ≥0∞)) (by norm_num) α.val).summable.congr fun n ↦ by
         simp only [ENNReal.toReal_ofNat, Real.rpow_two]
-        exact congrArg (· ^ 2) ((Φ n).symm.norm_map ⟨α.1 n, α.2 n⟩).symm
+        exact congrArg (· ^ 2) ((Φ n).symm.norm_map ⟨α.val n, α.property n⟩).symm
     let S (N : ℕ) : V := ∑ n ∈ Finset.range N, u n
     have hS_cauchy : CauchySeq S := by
       rw [Metric.cauchySeq_iff]
@@ -528,11 +530,11 @@ private lemma exists_directSum_equiv_fiberLp {X : Type u} [MeasurableSpace X] {�
         · intro hk; exact absurd (Finset.mem_range.mpr hN) hk
       exact tendsto_nhds_unique htend_Pk
         (tendsto_const_nhds.congr' (hev.mono fun _ h ↦ h.symm))
-    have hPnk : Pn k v = (Φ k).symm ⟨α.1 k, α.2 k⟩ := Subtype.ext hPkv
-    change (Φ k (Pn k v)).1 = α.1 k
+    have hPnk : Pn k v = (Φ k).symm ⟨α.val k, α.property k⟩ := Subtype.ext hPkv
+    change (Φ k (Pn k v)).val = α.val k
     rw [hPnk, LinearIsometryEquiv.apply_symm_apply]
   refine ⟨LinearIsometryEquiv.ofSurjective U_li hsurj, fun v n ↦ ?_⟩
-  exact congrArg (fun α : fiberLpSubspace E ν ↦ α.1 n)
+  exact congrArg (fun α : fiberLpSubspace E ν ↦ α.val n)
     (congrFun (LinearIsometryEquiv.coe_ofSurjective U_li hsurj) v)
 
 private lemma diagMulOp_mem_of_continuous_intertwine {X : Type u} [TopologicalSpace X]
@@ -655,7 +657,7 @@ private lemma diagMulOp_mem_of_continuous_intertwine {X : Type u} [TopologicalSp
     PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.mpr hT_tend
   have hq_mem : q T_lim ∈ q '' (A : Set (V →L[ℂ] V)) :=
     A.isClosed_image_toPointwiseConvergenceCLM.mem_of_tendsto hq_tend
-      (Eventually.of_forall fun j ↦ ⟨T_seq j, hC_sub (Γ (gseq (ns j))).2, rfl⟩)
+      (Eventually.of_forall fun j ↦ ⟨T_seq j, hC_sub (Γ (gseq (ns j))).property, rfl⟩)
   exact (ContinuousLinearMap.toPointwiseConvergenceCLM_injective.mem_set_image).mp hq_mem
 
 /-- **Spectral Direct-Integral Diagonalization**: every commutative von Neumann algebra $A$ on a
@@ -712,14 +714,14 @@ theorem exists_spectral_directIntegral [SeparableSpace V] [Nontrivial V]
     have hrhs : ∫ x, (star f * f) x ∂(μ n) = ((∫ x, ‖f x‖ ^ 2 ∂(μ n) : ℝ) : ℂ) := by
       have hpt : (fun x : X ↦ (star f * f) x) = fun x : X ↦ ((‖f x‖ ^ 2 : ℝ) : ℂ) := by
         ext x
-        simp only [ContinuousMap.mul_apply, ContinuousMap.star_apply, Complex.star_def,
+        simp only [mul_apply, ContinuousMap.star_apply, Complex.star_def,
           Complex.conj_mul', Complex.ofReal_pow]
       rw [hpt, integral_complex_ofReal]
     rw [hlhs, hrhs] at hstar
     exact_mod_cast hstar.symm
   have hμ_univ (n : ℕ) : μ n Set.univ = ENNReal.ofReal (‖η n‖ ^ 2) := by
     have h1 := hμ_norm_sq n 1
-    simp only [ContinuousMap.one_apply, norm_one, one_pow, integral_const, smul_eq_mul, mul_one,
+    simp only [one_apply, norm_one, one_pow, integral_const, smul_eq_mul, mul_one,
       map_one, OneMemClass.coe_one, one_apply_eq_self] at h1
     rw [← ENNReal.ofReal_toReal (hμ_fin n).measure_univ_lt_top.ne]
     exact congrArg ENNReal.ofReal h1
@@ -808,15 +810,15 @@ theorem exists_spectral_directIntegral [SeparableSpace V] [Nontrivial V]
       rw [Submodule.starProjection_eq_self_iff.mpr h1,
         starProjection_eq_zero_of_mem_orthogonal h2, add_zero]
     have hPhi_mul (n : ℕ) (u : Vn n) :
-        (Φ n ⟨((Γ f : C) : V →L[ℂ] V) u.1,
-          invariant_cyclicSubmodule C (η n) (Γ f) u.2⟩).1 =ᵐ[ν]
-          fun x ↦ f x * (Φ n u).1 x := by
+        (Φ n ⟨((Γ f : C) : V →L[ℂ] V) u.val,
+          invariant_cyclicSubmodule C (η n) (Γ f) u.property⟩).val =ᵐ[ν]
+          fun x ↦ f x * (Φ n u).val x := by
       let Tf : Vn n →L[ℂ] Vn n := LinearMap.mkContinuous
-        { toFun := fun y ↦ ⟨((Γ f : C) : V →L[ℂ] V) y.1,
-            invariant_cyclicSubmodule C (η n) (Γ f) y.2⟩
+        { toFun := fun y ↦ ⟨((Γ f : C) : V →L[ℂ] V) y.val,
+            invariant_cyclicSubmodule C (η n) (Γ f) y.property⟩
           map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
           map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) }
-        ‖((Γ f : C) : V →L[ℂ] V)‖ fun y ↦ ((Γ f : C) : V →L[ℂ] V).le_opNorm y.1
+        ‖((Γ f : C) : V →L[ℂ] V)‖ fun y ↦ ((Γ f : C) : V →L[ℂ] V).le_opNorm y.val
       have hmem_mul (ψ : Lp ℂ 2 ν) : MemLp (fun x : X ↦ f x * ψ x) 2 ν :=
         ((Lp.memLp ψ).norm.const_mul ‖f‖).mono'
           (f.continuous.aestronglyMeasurable.mul (Lp.aestronglyMeasurable ψ))
@@ -874,10 +876,10 @@ theorem exists_spectral_directIntegral [SeparableSpace V] [Nontrivial V]
           · rintro ⟨a, rfl⟩; exact ⟨Γ.symm a, Subtype.ext (by simp)⟩
         rw [hEq]
         exact denseRange_apply_cyclicSubmodule C (η n)
-      have hEq_all : (fun y : Vn n ↦ (Φ n (Tf y)).1) = fun y : Vn n ↦ Mf (Φ n y).1 := by
+      have hEq_all : (fun y : Vn n ↦ (Φ n (Tf y)).val) = fun y : Vn n ↦ Mf (Φ n y).val := by
         refine hdense.equalizer
-          (continuous_subtype_val.comp ((Φ n).continuous.comp Tf.continuous))
-          (Mf.continuous.comp (continuous_subtype_val.comp (Φ n).continuous))
+          (continuous_subtypeVal.comp ((Φ n).continuous.comp Tf.continuous))
+          (Mf.continuous.comp (continuous_subtypeVal.comp (Φ n).continuous))
           (funext fun g0 ↦ ?_)
         let y0 : Vn n := ⟨((Γ g0 : C) : V →L[ℂ] V) (η n),
           mem_cyclicSubmodule_apply C (η n) (Γ g0)⟩
@@ -890,16 +892,16 @@ theorem exists_spectral_directIntegral [SeparableSpace V] [Nontrivial V]
           rw [map_mul, MulMemClass.coe_mul, ContinuousLinearMap.mul_def,
             ContinuousLinearMap.comp_apply]
         dsimp only [Function.comp_def]
-        change (Φ n (Tf y0)).1 = Mf (Φ n y0).1
+        change (Φ n (Tf y0)).val = Mf (Φ n y0).val
         rw [hTf]
         refine Lp.ext ?_
-        filter_upwards [hΦ n (f * g0), hΦ n g0, (hmem_mul (Φ n y0).1).coeFn_toLp] with
+        filter_upwards [hΦ n (f * g0), hΦ n g0, (hmem_mul (Φ n y0).val).coeFn_toLp] with
           x hx1 hx2 hx3
-        change _ = ((hmem_mul (Φ n y0).1).toLp _ : X → ℂ) x
+        change _ = ((hmem_mul (Φ n y0).val).toLp _ : X → ℂ) x
         rw [hx1, hx3, hx2]
-        simp only [ContinuousMap.mul_apply]; ring
-      filter_upwards [(hmem_mul (Φ n u).1).coeFn_toLp] with x hx
-      change (Φ n (Tf u)).1 x = f x * (Φ n u).1 x
+        simp only [mul_apply]; ring
+      filter_upwards [(hmem_mul (Φ n u).val).coeFn_toLp] with x hx
+      change (Φ n (Tf u)).val x = f x * (Φ n u).val x
       rw [congrFun hEq_all u]
       exact hx
     obtain ⟨s, hs, hs_eq⟩ := DirectIntegralL2.exists_mk (U v)
@@ -910,8 +912,8 @@ theorem exists_spectral_directIntegral [SeparableSpace V] [Nontrivial V]
       (directIntegralFiberEquivLp.{u, v} hE ν).apply_symm_apply _, hs_eq, diagMulOp_mk]
     refine Subtype.ext (lp.ext (funext fun n ↦ ?_))
     rw [directIntegralFiberEquivLp_mk_apply, hU_lp]
-    have hcoord_s : (U_lp v).1 n = (memLp_coord_of_sqInt hs n).toLp (fun x ↦ (s x).val n) := by
-      have := congrArg (fun α : fiberLpSubspace E ν ↦ α.1 n) (hUV.symm.trans (congrArg _ hs_eq))
+    have hcoord_s : (U_lp v).val n = (memLp_coord_of_sqInt hs n).toLp (fun x ↦ (s x).val n) := by
+      have := congrArg (fun α : fiberLpSubspace E ν ↦ α.val n) (hUV.symm.trans (congrArg _ hs_eq))
       simpa only [directIntegralFiberEquivLp_mk_apply] using this
     let pv : Vn n := ⟨@Submodule.starProjection ℂ V _ _ _ (Vn n)
       (@Submodule.HasOrthogonalProjection.ofCompleteSpace ℂ V _ _ _ (Vn n)
@@ -925,7 +927,7 @@ theorem exists_spectral_directIntegral [SeparableSpace V] [Nontrivial V]
           by
             have : CompleteSpace (Vn n) := (hVn_closed n).completeSpace_coe
             exact Submodule.starProjection_apply_mem (Vn n) _⟩ : Vn n) =
-        ⟨((Γ f : C) : V →L[ℂ] V) pv.1, invariant_cyclicSubmodule C (η n) (Γ f) pv.2⟩ :=
+        ⟨((Γ f : C) : V →L[ℂ] V) pv.val, invariant_cyclicSubmodule C (η n) (Γ f) pv.property⟩ :=
       Subtype.ext (hcomm_P n)
     rw [hSub]
     refine Lp.ext ?_
@@ -935,7 +937,7 @@ theorem exists_spectral_directIntegral [SeparableSpace V] [Nontrivial V]
           ⟨‖f‖, norm_nonneg f, Eventually.of_forall fun x ↦ ContinuousMap.norm_coe_le_norm f x⟩)
         n).coeFn_toLp,
       (memLp_coord_of_sqInt hs n).coeFn_toLp,
-      show ((Φ n pv).1 : X → ℂ) =ᵐ[ν]
+      show ((Φ n pv).val : X → ℂ) =ᵐ[ν]
           ((memLp_coord_of_sqInt hs n).toLp (fun x ↦ (s x).val n) : X → ℂ) from by
         rw [← hU_lp v n, hcoord_s]] with x hx1 hx2 hx3 hx4
     rw [hx1, hx2, hx4, hx3]; simp

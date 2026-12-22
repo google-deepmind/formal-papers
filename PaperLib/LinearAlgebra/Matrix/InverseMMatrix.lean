@@ -35,6 +35,11 @@ majorizing row-stochastic matrices, and concrete `2 × 2` comparison and sharpne
   `Matrix.isIrreducible_of_le_of_inv_one_sub_smul_pos_of_lt_one`.
 * `Matrix.exists_isNonsingularMMatrix_inv_strict_anti_twoByTwo`,
   `Matrix.exists_isNonsingularMMatrix_le_isPMatrix_not_inv_anti_twoByTwo`.
+
+## References
+
+* V Varagapriya, *Transition Uncertainties in Constrained Markov Decision Models: A Robust
+  Optimization Approach*, arXiv:2503.12238 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

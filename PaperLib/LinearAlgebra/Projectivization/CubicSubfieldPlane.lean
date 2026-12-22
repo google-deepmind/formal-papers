@@ -45,6 +45,8 @@ None.
   doi:10.1016/j.jcta.2022.105658.
 * A. Blokhuis, M. Lavrauw, *Scattered spaces with respect to a spread in $\mathrm{PG}(n, q)$*,
   Geom. Dedicata **81** (2000), 15–31, doi:10.1023/A:1005283806897.
+* Yang Xu, Haibin Kan, Guangyue Han, *$r$-Minimal Codes with Respect to Rank Metric*,
+  arXiv:2408.15592 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,17 +256,17 @@ private lemma finrank_span_frobeniusPow_eq_two {F E M : Type*}
       exact Submodule.smul_mem _ _ hmem
     · refine Submodule.span_mono ?_
       rintro _ ⟨i, rfl⟩
-      exact (b i).2
+      exact (b i).property
   have hf0_ne : f 0 ≠ 0 := by
     intro h0
     exact b.ne_zero 0 (Subtype.ext h0)
-  have hf0_mem : f 0 ∈ L := hWL (b 0).2
+  have hf0_mem : f 0 ∈ L := hWL (b 0).property
   have hL_eq : E ∙ f 0 = L := by
     apply Submodule.eq_of_le_of_finrank_eq
     · rw [Submodule.span_singleton_le_iff_mem]
       exact hf0_mem
     · rw [finrank_span_singleton hf0_ne, hL]
-  have hf1_mem : f 1 ∈ E ∙ f 0 := hL_eq.symm ▸ hWL (b 1).2
+  have hf1_mem : f 1 ∈ E ∙ f 0 := hL_eq.symm ▸ hWL (b 1).property
   obtain ⟨e, he⟩ := Submodule.mem_span_singleton.mp hf1_mem
   have he_not_F : ¬ ∃ a : F, algebraMap F E a = e := by
     rintro ⟨a, rfl⟩
@@ -301,7 +303,7 @@ private lemma finrank_span_frobeniusPow_eq_two {F E M : Type*}
         change algebraMap E M e = -((c 0 : M) / (c 1 : M))
         field_simp [hc1M]
         linear_combination hcoeff
-      have he_mem : algebraMap E M e ∈ K₃ := he_eq ▸ (-(c 0 / c 1) : K₃).2
+      have he_mem : algebraMap E M e ∈ K₃ := he_eq ▸ (-(c 0 / c 1) : K₃).property
       exact he_not_F (mem_range_algebraMap_of_mem_frobeniusPow_three hm_mod hME he_mem)
     have hc0 : c 0 = 0 := by
       rw [hc1] at hcoeff
@@ -532,7 +534,7 @@ private lemma card_image_span_frobeniusPow_mul_le {F E M : Type*}
           rw [hce, mul_comm ((c : K₃) : M), ← mul_assoc]
           have h1 : ((c₀ : K₃) : M) * (((c₀⁻¹ : K₃ˣ) : K₃) : M) = 1 := by simp
           rw [h1, one_mul]
-        have he_mem : algebraMap E M e ∈ K₃ := he_eq ▸ ((c * c₀⁻¹ : K₃ˣ) : K₃).2
+        have he_mem : algebraMap E M e ∈ K₃ := he_eq ▸ ((c * c₀⁻¹ : K₃ˣ) : K₃).property
         obtain ⟨a, ha⟩ := mem_range_algebraMap_of_mem_frobeniusPow_three hm_mod hME he_mem
         have ha_ne : a ≠ 0 := by
           intro ha0
@@ -731,9 +733,9 @@ private lemma span_eq_top_of_isScatteredLinearSet_of_finrank_eq_three {F E V : T
       rw [_root_.Projectivization.linearSetWeight_mk]
       let f : ↥(((E ∙ P.rep).restrictScalars F) ⊓ U') →ₗ[F]
           ↥(((E ∙ (P.rep : V)).restrictScalars F) ⊓ U) :=
-        { toFun := fun x ↦ ⟨(x.1 : V), by
-            refine ⟨?_, x.2.2⟩
-            obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.2.1
+        { toFun := fun x ↦ ⟨(x.val : V), by
+            refine ⟨?_, x.property.2⟩
+            obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property.1
             exact Submodule.mem_span_singleton.mpr ⟨c, congr_arg Subtype.val hc⟩⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }

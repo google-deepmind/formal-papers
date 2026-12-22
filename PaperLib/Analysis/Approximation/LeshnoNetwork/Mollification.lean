@@ -54,6 +54,12 @@ Leshno–Lin–Pinkus–Schocken universal approximation theorem:
   identically.
 * `ShallowNetwork.exists_eval_eLpNorm_sub_mollifier_ridge_lt`: $L^r(\mu)$ approximation of
   mollified ridge atoms by shallow networks with activation `σ`.
+
+## References
+
+* Oxana A. Manita, Mark A. Peletier, Jacobus W. Portegies, Jaron Sanders, Albert Senen-Cerda,
+  *Universal Approximation in Dropout Neural Networks*, arXiv:2012.10351 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -383,11 +389,11 @@ theorem exists_mollifierSeq_iteratedDeriv_ne_zero {σ : ℝ → ℝ}
   | succ k =>
     have hpoly_n (n : ℕ) (t : ℝ) :
         mollifierSeq σ n t = ∑ i : Fin (k + 1),
-          ((i.1.factorial : ℝ)⁻¹ * iteratedDeriv i.1 (mollifierSeq σ n) 0) * t ^ i.1 := by
+          ((i.val.factorial : ℝ)⁻¹ * iteratedDeriv i.val (mollifierSeq σ n) 0) * t ^ i.val := by
       have hcd := contDiff_mollifierSeq hσ_meas hσ_loc n
       rcases eq_or_ne (0 : ℝ) t with rfl | ht
       · rw [Finset.sum_eq_single 0 (fun i _ hi ↦ by
-          have hi0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h)
+          have hi0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h)
           simp [zero_pow hi0]) (fun h0 ↦ absurd (Finset.mem_univ 0) h0)]
         simp [iteratedDeriv_zero]
       · obtain ⟨x', _, hx'⟩ := taylor_mean_remainder_lagrange_iteratedDeriv ht
@@ -404,29 +410,29 @@ theorem exists_mollifierSeq_iteratedDeriv_ne_zero {σ : ℝ → ℝ}
       let μR : Measure ℝ := volume.restrict (Icc (-(R : ℝ)) R)
       have : IsFiniteMeasure μR :=
         ⟨by rw [Measure.restrict_apply_univ]; exact measure_Icc_lt_top⟩
-      have hmem_pow (i : Fin (k + 1)) : MemLp (fun t : ℝ ↦ t ^ i.1) 1 μR :=
-        memLp_of_measurable_bounded_Icc (measurable_id.pow_const i.1) R
-          (isCompact_Icc.exists_bound_of_continuousOn (continuous_id.pow i.1).continuousOn)
+      have hmem_pow (i : Fin (k + 1)) : MemLp (fun t : ℝ ↦ t ^ i.val) 1 μR :=
+        memLp_of_measurable_bounded_Icc (measurable_id.pow_const i.val) R
+          (isCompact_Icc.exists_bound_of_continuousOn (continuous_id.pow i.val).continuousOn)
       let T : (Fin (k + 1) → ℝ) →ₗ[ℝ] Lp ℝ 1 μR :=
-        { toFun := fun a ↦ ∑ i : Fin (k + 1), a i • (hmem_pow i).toLp (fun t : ℝ ↦ t ^ i.1)
+        { toFun := fun a ↦ ∑ i : Fin (k + 1), a i • (hmem_pow i).toLp (fun t : ℝ ↦ t ^ i.val)
           map_add' := fun a b ↦ by
             simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
           map_smul' := fun c a ↦ by
             simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul] }
       have hT_ae (a : Fin (k + 1) → ℝ) :
-          ⇑(T a) =ᵐ[μR] fun t : ℝ ↦ ∑ i : Fin (k + 1), a i * t ^ i.1 := by
+          ⇑(T a) =ᵐ[μR] fun t : ℝ ↦ ∑ i : Fin (k + 1), a i * t ^ i.val := by
         have hterm (i : Fin (k + 1)) :
-            ⇑(a i • (hmem_pow i).toLp (fun t : ℝ ↦ t ^ i.1)) =ᵐ[μR]
-              fun t : ℝ ↦ a i * t ^ i.1 := by
+            ⇑(a i • (hmem_pow i).toLp (fun t : ℝ ↦ t ^ i.val)) =ᵐ[μR]
+              fun t : ℝ ↦ a i * t ^ i.val := by
           filter_upwards [Lp.coeFn_smul (a i) ((hmem_pow i).toLp _),
             (hmem_pow i).coeFn_toLp] with t ht1 ht2
           rw [ht1, Pi.smul_apply, ht2, smul_eq_mul]
         classical
         have hsum_fn : ⇑(T a) =ᵐ[μR] fun t : ℝ ↦ ∑ i : Fin (k + 1),
-            ⇑(a i • (hmem_pow i).toLp (fun t : ℝ ↦ t ^ i.1)) t := by
+            ⇑(a i • (hmem_pow i).toLp (fun t : ℝ ↦ t ^ i.val)) t := by
           filter_upwards [Lp.coeFn_finsetSum (Finset.univ : Finset (Fin (k + 1)))
-            (fun i ↦ a i • (hmem_pow i).toLp (fun t : ℝ ↦ t ^ i.1))] with t ht
-          change ⇑(∑ i : Fin (k + 1), a i • (hmem_pow i).toLp (fun t : ℝ ↦ t ^ i.1)) t = _
+            (fun i ↦ a i • (hmem_pow i).toLp (fun t : ℝ ↦ t ^ i.val))] with t ht
+          change ⇑(∑ i : Fin (k + 1), a i • (hmem_pow i).toLp (fun t : ℝ ↦ t ^ i.val)) t = _
           rw [ht, Finset.sum_apply]
         refine hsum_fn.trans ?_
         filter_upwards [ae_all_iff.mpr hterm] with t ht
@@ -441,7 +447,7 @@ theorem exists_mollifierSeq_iteratedDeriv_ne_zero {σ : ℝ → ℝ}
       let fm (n : ℕ) : Lp ℝ 1 μR := (hmem_moll n).toLp (mollifierSeq σ n)
       have hfm_mem (n : ℕ) : fm n ∈ LinearMap.range T := by
         let a : Fin (k + 1) → ℝ := fun i ↦
-          (i.1.factorial : ℝ)⁻¹ * iteratedDeriv i.1 (mollifierSeq σ n) 0
+          (i.val.factorial : ℝ)⁻¹ * iteratedDeriv i.val (mollifierSeq σ n) 0
         refine ⟨a, Lp.ext ?_⟩
         filter_upwards [hT_ae a, (hmem_moll n).coeFn_toLp] with t ht1 ht2
         rw [ht1, ht2]; exact (hpoly_n n t).symm
@@ -462,10 +468,10 @@ theorem exists_mollifierSeq_iteratedDeriv_ne_zero {σ : ℝ → ℝ}
         have hlt := hN n hn
         rwa [Real.dist_eq, sub_zero, abs_of_nonneg (integral_nonneg fun _ ↦ abs_nonneg _)] at hlt
       obtain ⟨a, ha⟩ := hclosed.mem_of_tendsto htend (Eventually.of_forall hfm_mem)
-      refine ⟨∑ i : Fin (k + 1), Polynomial.C (a i) * Polynomial.X ^ i.1, ?_⟩
+      refine ⟨∑ i : Fin (k + 1), Polynomial.C (a i) * Polynomial.X ^ i.val, ?_⟩
       have hev : (fun t : ℝ ↦ (∑ i : Fin (k + 1),
-          Polynomial.C (a i) * Polynomial.X ^ i.1).eval t) =
-          fun t ↦ ∑ i : Fin (k + 1), a i * t ^ i.1 := by
+          Polynomial.C (a i) * Polynomial.X ^ i.val).eval t) =
+          fun t ↦ ∑ i : Fin (k + 1), a i * t ^ i.val := by
         funext t
         change Polynomial.evalRingHom t _ = _
         simp [map_sum, map_mul, map_pow]
@@ -674,26 +680,26 @@ private lemma exists_riemann_sum_L1_mollifierSeq {σ : ℝ → ℝ} (hσ_meas : 
   have hpt_sub (i : ℕ) : pt (i + 1) - pt i = h := by simp [pt, Nat.cast_add]; ring
   have hptM : pt M = r := by
     simp only [pt, h]; field_simp [Nat.cast_ne_zero.mpr hM_pos.ne']; ring
-  have hpt_mem {i : Fin M} {y : ℝ} (h1 : pt i.1 ≤ y) (h2 : y ≤ pt (i.1 + 1)) :
+  have hpt_mem {i : Fin M} {y : ℝ} (h1 : pt i.val ≤ y) (h2 : y ≤ pt (i.val + 1)) :
       y ∈ Icc (-r) r := by
-    have hiM : (i.1 + 1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast i.2
-    have hpt0 : -r ≤ pt i.1 := by simp only [pt]; nlinarith [Nat.cast_nonneg (α := ℝ) i.1]
-    have hpt1 : pt (i.1 + 1) ≤ r := by
-      calc pt (i.1 + 1) = -r + (i.1 + 1 : ℝ) * h := by simp [pt]
+    have hiM : (i.val + 1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast i.isLt
+    have hpt0 : -r ≤ pt i.val := by simp only [pt]; nlinarith [Nat.cast_nonneg (α := ℝ) i.val]
+    have hpt1 : pt (i.val + 1) ≤ r := by
+      calc pt (i.val + 1) = -r + (i.val + 1 : ℝ) * h := by simp [pt]
         _ ≤ -r + (M : ℝ) * h := by gcongr
         _ = r := by simpa [pt] using hptM
     exact ⟨hpt0.trans h1, h2.trans hpt1⟩
   have hS_bd (u : ℝ) (hu : u ∈ Icc (-R₀) R₀) :
-      |∑ i : Fin M, h * φ (pt i.1) * σ (u - pt i.1)| ≤ 2 * r * Cφ * Cσ := by
-    calc |∑ i : Fin M, h * φ (pt i.1) * σ (u - pt i.1)|
-        ≤ ∑ i : Fin M, |h * φ (pt i.1) * σ (u - pt i.1)| := Finset.abs_sum_le_sum_abs _ _
+      |∑ i : Fin M, h * φ (pt i.val) * σ (u - pt i.val)| ≤ 2 * r * Cφ * Cσ := by
+    calc |∑ i : Fin M, h * φ (pt i.val) * σ (u - pt i.val)|
+        ≤ ∑ i : Fin M, |h * φ (pt i.val) * σ (u - pt i.val)| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _i : Fin M, h * Cφ * Cσ := Finset.sum_le_sum fun i _ ↦ by
-          have hpti : pt i.1 ∈ Icc (-r) r := hpt_mem le_rfl (by linarith [hpt_sub i.1])
-          have hup : u - pt i.1 ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
+          have hpti : pt i.val ∈ Icc (-r) r := hpt_mem le_rfl (by linarith [hpt_sub i.val])
+          have hup : u - pt i.val ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
             ⟨by linarith [hu.1, hpti.2], by linarith [hu.2, hpti.1]⟩
           rw [abs_mul, abs_mul, abs_of_pos hh_pos, abs_of_nonneg (hφ_nonneg _)]
-          have hφ_i : φ (pt i.1) ≤ Cφ := by
-            simpa [Real.norm_eq_abs, abs_of_nonneg (hφ_nonneg _)] using hCφ (pt i.1) hpti
+          have hφ_i : φ (pt i.val) ≤ Cφ := by
+            simpa [Real.norm_eq_abs, abs_of_nonneg (hφ_nonneg _)] using hCφ (pt i.val) hpti
           exact mul_le_mul (mul_le_mul_of_nonneg_left hφ_i hh_pos.le) (hCσ _ hup)
             (abs_nonneg _) (mul_nonneg hh_pos.le hCφ_nn)
       _ = 2 * r * Cφ * Cσ := by
@@ -735,15 +741,15 @@ private lemma exists_riemann_sum_L1_mollifierSeq {σ : ℝ → ℝ} (hσ_meas : 
             (Eventually.of_forall hφ_nonneg)) hCσ_nn
       _ = Cσ := by rw [(mollifierBump n).integral_normed, one_mul]
   have hU_bd (u : ℝ) (hu : u ∈ Icc (-R₀) R₀) :
-      |(∑ i : Fin M, h * φ (pt i.1) * σ (u - pt i.1)) - mollifierSeq σ n u| ≤ U := by
-    calc |(∑ i : Fin M, h * φ (pt i.1) * σ (u - pt i.1)) - mollifierSeq σ n u|
-        ≤ |∑ i : Fin M, h * φ (pt i.1) * σ (u - pt i.1)| + |mollifierSeq σ n u| := abs_sub _ _
+      |(∑ i : Fin M, h * φ (pt i.val) * σ (u - pt i.val)) - mollifierSeq σ n u| ≤ U := by
+    calc |(∑ i : Fin M, h * φ (pt i.val) * σ (u - pt i.val)) - mollifierSeq σ n u|
+        ≤ |∑ i : Fin M, h * φ (pt i.val) * σ (u - pt i.val)| + |mollifierSeq σ n u| := abs_sub _ _
       _ ≤ 2 * r * Cφ * Cσ + Cσ := add_le_add (hS_bd u hu) (hmoll_bd u hu)
       _ ≤ U := by simp only [U]; linarith
-  refine ⟨M, fun i ↦ h * φ (pt i.1), fun i ↦ pt i.1, ?_, ?_⟩
+  refine ⟨M, fun i ↦ h * φ (pt i.val), fun i ↦ pt i.val, ?_, ?_⟩
   · intro u hu; simpa [mul_assoc] using hU_bd u hu
   · let F : Fin M → ℝ → ℝ → ℝ := fun i u y ↦
-      |φ (pt i.1) - φ y| * Cσ + Cφ * |σR (u - pt i.1) - σR (u - y)|
+      |φ (pt i.val) - φ y| * Cσ + Cφ * |σR (u - pt i.val) - σR (u - y)|
     have hF_meas (i : Fin M) : Measurable (Function.uncurry (F i)) :=
       ((continuous_abs.measurable.comp
           (continuous_const.sub (hφ_cont.comp continuous_snd)).measurable).mul
@@ -754,34 +760,34 @@ private lemma exists_riemann_sum_L1_mollifierSeq {σ : ℝ → ℝ} (hσ_meas : 
     have hF_int (i : Fin M) :
         Integrable (Function.uncurry (F i))
           ((volume.restrict (Icc (-R₀) R₀)).prod
-            (volume.restrict (Ioc (pt i.1) (pt (i.1 + 1))))) := by
+            (volume.restrict (Ioc (pt i.val) (pt (i.val + 1))))) := by
       have : IsFiniteMeasure (volume.restrict (Icc (-R₀) R₀)) :=
         ⟨by rw [Measure.restrict_apply_univ]; exact measure_Icc_lt_top⟩
-      have : IsFiniteMeasure (volume.restrict (Ioc (pt i.1) (pt (i.1 + 1)))) :=
+      have : IsFiniteMeasure (volume.restrict (Ioc (pt i.val) (pt (i.val + 1)))) :=
         ⟨by rw [Measure.restrict_apply_univ]; exact measure_Ioc_lt_top⟩
       refine Integrable.of_bound (hF_meas i).aestronglyMeasurable (2 * Cφ * Cσ + Cφ * (2 * Cσ)) ?_
       have hae : ∀ᵐ p ∂((volume.restrict (Icc (-R₀) R₀)).prod
-          (volume.restrict (Ioc (pt i.1) (pt (i.1 + 1))))),
-          p ∈ Icc (-R₀) R₀ ×ˢ Ioc (pt i.1) (pt (i.1 + 1)) := by
+          (volume.restrict (Ioc (pt i.val) (pt (i.val + 1))))),
+          p ∈ Icc (-R₀) R₀ ×ˢ Ioc (pt i.val) (pt (i.val + 1)) := by
         rw [Measure.ae_prod_mem_iff_ae_ae_mem (measurableSet_Icc.prod measurableSet_Ioc)]
         filter_upwards [ae_restrict_mem measurableSet_Icc] with u hu
         filter_upwards [ae_restrict_mem measurableSet_Ioc] with y hy
         exact ⟨hu, hy⟩
       filter_upwards [hae] with p hp
       rcases hp with ⟨hu, hy⟩
-      have hle : pt i.1 ≤ pt (i.1 + 1) := by linarith [hpt_sub i.1]
+      have hle : pt i.val ≤ pt (i.val + 1) := by linarith [hpt_sub i.val]
       have hpti := hpt_mem (i := i) le_rfl hle
       have hy_icc := hpt_mem (i := i) hy.1.le hy.2
-      have hup : p.1 - pt i.1 ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
+      have hup : p.1 - pt i.val ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
         ⟨by linarith [hu.1, hpti.2], by linarith [hu.2, hpti.1]⟩
       have huy : p.1 - p.2 ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
         ⟨by linarith [hu.1, hy_icc.2], by linarith [hu.2, hy_icc.1]⟩
-      have h1 : |φ (pt i.1) - φ p.2| ≤ 2 * Cφ := (abs_sub _ _).trans (by
-        have a1 := hCφ (pt i.1) hpti; have a2 := hCφ p.2 hy_icc
+      have h1 : |φ (pt i.val) - φ p.2| ≤ 2 * Cφ := (abs_sub _ _).trans (by
+        have a1 := hCφ (pt i.val) hpti; have a2 := hCφ p.2 hy_icc
         rw [Real.norm_eq_abs, abs_of_nonneg (hφ_nonneg _)] at a1 a2
         rw [abs_of_nonneg (hφ_nonneg _), abs_of_nonneg (hφ_nonneg _)]
         linarith)
-      have h2 : |σR (p.1 - pt i.1) - σR (p.1 - p.2)| ≤ 2 * Cσ := by
+      have h2 : |σR (p.1 - pt i.val) - σR (p.1 - p.2)| ≤ 2 * Cσ := by
         dsimp only [σR]
         rw [indicator_of_mem hup, indicator_of_mem huy]
         exact (abs_sub _ _).trans (by linarith [hCσ _ hup, hCσ _ huy])
@@ -791,8 +797,8 @@ private lemma exists_riemann_sum_L1_mollifierSeq {σ : ℝ → ℝ} (hσ_meas : 
         (add_nonneg (mul_nonneg (abs_nonneg _) hCσ_nn) (mul_nonneg hCφ_nn (abs_nonneg _)))]
       exact add_le_add (mul_le_mul_of_nonneg_right h1 hCσ_nn) (mul_le_mul_of_nonneg_left h2 hCφ_nn)
     have hdiff_eq (u : ℝ) (hu : u ∈ Icc (-R₀) R₀) :
-        |(∑ i : Fin M, h * φ (pt i.1) * σ (u - pt i.1)) - mollifierSeq σ n u| ≤
-          ∑ i : Fin M, ∫ y in Ioc (pt i.1) (pt (i.1 + 1)), F i u y := by
+        |(∑ i : Fin M, h * φ (pt i.val) * σ (u - pt i.val)) - mollifierSeq σ n u| ≤
+          ∑ i : Fin M, ∫ y in Ioc (pt i.val) (pt (i.val + 1)), F i u y := by
       have hint_piece (i : ℕ) (hi : i < M) :
           IntervalIntegrable (fun y ↦ φ y * σ (u - y)) volume (pt i) (pt (i + 1)) := by
         have hle : pt i ≤ pt (i + 1) := by linarith [hpt_sub i]
@@ -810,31 +816,31 @@ private lemma exists_riemann_sum_L1_mollifierSeq {σ : ℝ → ℝ} (hσ_meas : 
           (by simpa [Real.norm_eq_abs, abs_of_nonneg (hφ_nonneg _)] using hCφ y hy_icc)
           (hCσ _ huy) (abs_nonneg _) hCφ_nn
       have hsp : mollifierSeq σ n u =
-          ∑ i : Fin M, ∫ y in pt i.1..pt (i.1 + 1), φ y * σ (u - y) := by
+          ∑ i : Fin M, ∫ y in pt i.val..pt (i.val + 1), φ y * σ (u - y) := by
         rw [mollifierSeq_eq_intervalIntegral]
         change ∫ y in -r..r, φ y * σ (u - y) =
-          ∑ i : Fin M, ∫ y in pt i.1..pt (i.1 + 1), φ y * σ (u - y)
+          ∑ i : Fin M, ∫ y in pt i.val..pt (i.val + 1), φ y * σ (u - y)
         rw [Fin.sum_univ_eq_sum_range (fun i ↦ ∫ y in pt i..pt (i + 1), φ y * σ (u - y)),
           intervalIntegral.sum_integral_adjacent_intervals hint_piece,
           show pt 0 = -r by simp [pt], hptM]
       have hsum_sub :
-          (∑ i : Fin M, h * φ (pt i.1) * σ (u - pt i.1)) - mollifierSeq σ n u =
-            ∑ i : Fin M, ∫ y in pt i.1..pt (i.1 + 1),
-              (φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y)) := by
+          (∑ i : Fin M, h * φ (pt i.val) * σ (u - pt i.val)) - mollifierSeq σ n u =
+            ∑ i : Fin M, ∫ y in pt i.val..pt (i.val + 1),
+              (φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y)) := by
         rw [hsp, ← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hi := hint_piece i.1 i.2
+        have hi := hint_piece i.val i.isLt
         rw [intervalIntegral.integral_sub intervalIntegrable_const hi,
           intervalIntegral.integral_const, smul_eq_mul, hpt_sub]; ring
       rw [hsum_sub]
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-      have hle : pt i.1 ≤ pt (i.1 + 1) := by linarith [hpt_sub i.1]
+      have hle : pt i.val ≤ pt (i.val + 1) := by linarith [hpt_sub i.val]
       rw [intervalIntegral.integral_of_le hle]
       have hint_integrand :
-          IntegrableOn (fun y ↦ φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y))
-            (Ioc (pt i.1) (pt (i.1 + 1))) volume :=
-        (intervalIntegrable_const.sub (hint_piece i.1 i.2)).1
-      have hF_u_int : IntegrableOn (F i u) (Ioc (pt i.1) (pt (i.1 + 1))) volume := by
+          IntegrableOn (fun y ↦ φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y))
+            (Ioc (pt i.val) (pt (i.val + 1))) volume :=
+        (intervalIntegrable_const.sub (hint_piece i.val i.isLt)).1
+      have hF_u_int : IntegrableOn (F i u) (Ioc (pt i.val) (pt (i.val + 1))) volume := by
         refine IntegrableOn.of_bound measure_Ioc_lt_top ?_ (2 * Cφ * Cσ + Cφ * (2 * Cσ)) ?_
         · exact ((continuous_abs.measurable.comp
               (continuous_const.sub hφ_cont).measurable).mul measurable_const |>.add
@@ -844,16 +850,16 @@ private lemma exists_riemann_sum_L1_mollifierSeq {σ : ℝ → ℝ} (hσ_meas : 
         · filter_upwards [ae_restrict_mem measurableSet_Ioc] with y hy
           have hpti := hpt_mem (i := i) le_rfl hle
           have hy_icc := hpt_mem (i := i) hy.1.le hy.2
-          have hup : u - pt i.1 ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
+          have hup : u - pt i.val ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
             ⟨by linarith [hu.1, hpti.2], by linarith [hu.2, hpti.1]⟩
           have huy : u - y ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
             ⟨by linarith [hu.1, hy_icc.2], by linarith [hu.2, hy_icc.1]⟩
-          have h1 : |φ (pt i.1) - φ y| ≤ 2 * Cφ := (abs_sub _ _).trans (by
-            have a1 := hCφ (pt i.1) hpti; have a2 := hCφ y hy_icc
+          have h1 : |φ (pt i.val) - φ y| ≤ 2 * Cφ := (abs_sub _ _).trans (by
+            have a1 := hCφ (pt i.val) hpti; have a2 := hCφ y hy_icc
             rw [Real.norm_eq_abs, abs_of_nonneg (hφ_nonneg _)] at a1 a2
             rw [abs_of_nonneg (hφ_nonneg _), abs_of_nonneg (hφ_nonneg _)]
             linarith)
-          have h2 : |σR (u - pt i.1) - σR (u - y)| ≤ 2 * Cσ := by
+          have h2 : |σR (u - pt i.val) - σR (u - y)| ≤ 2 * Cσ := by
             dsimp only [σR]
             rw [indicator_of_mem hup, indicator_of_mem huy]
             exact (abs_sub _ _).trans (by linarith [hCσ _ hup, hCσ _ huy])
@@ -862,37 +868,38 @@ private lemma exists_riemann_sum_L1_mollifierSeq {σ : ℝ → ℝ} (hσ_meas : 
             (add_nonneg (mul_nonneg (abs_nonneg _) hCσ_nn) (mul_nonneg hCφ_nn (abs_nonneg _)))]
           exact add_le_add (mul_le_mul_of_nonneg_right h1 hCσ_nn)
             (mul_le_mul_of_nonneg_left h2 hCφ_nn)
-      calc |∫ y in Ioc (pt i.1) (pt (i.1 + 1)),
-              (φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y))|
-          ≤ ∫ y in Ioc (pt i.1) (pt (i.1 + 1)),
-              |φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y)| := by
+      calc |∫ y in Ioc (pt i.val) (pt (i.val + 1)),
+              (φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y))|
+          ≤ ∫ y in Ioc (pt i.val) (pt (i.val + 1)),
+              |φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y)| := by
             simpa only [Real.norm_eq_abs] using norm_integral_le_integral_norm
-              (fun y ↦ φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y))
-        _ ≤ ∫ y in Ioc (pt i.1) (pt (i.1 + 1)), F i u y := by
+              (fun y ↦ φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y))
+        _ ≤ ∫ y in Ioc (pt i.val) (pt (i.val + 1)), F i u y := by
             refine setIntegral_mono_on hint_integrand.abs hF_u_int measurableSet_Ioc fun y hy ↦ ?_
             have hpti := hpt_mem (i := i) le_rfl hle
             have hy_icc := hpt_mem (i := i) hy.1.le hy.2
-            have hup : u - pt i.1 ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
+            have hup : u - pt i.val ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
               ⟨by linarith [hu.1, hpti.2], by linarith [hu.2, hpti.1]⟩
             have huy : u - y ∈ Icc (-(R₀ + r + 1)) (R₀ + r + 1) :=
               ⟨by linarith [hu.1, hy_icc.2], by linarith [hu.2, hy_icc.1]⟩
-            have hsplit : φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y) =
-                (φ (pt i.1) - φ y) * σ (u - pt i.1) + φ y * (σR (u - pt i.1) - σR (u - y)) := by
+            have hsplit : φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y) =
+                (φ (pt i.val) - φ y) * σ (u - pt i.val) +
+                  φ y * (σR (u - pt i.val) - σR (u - y)) := by
               dsimp only [σR]
               rw [indicator_of_mem hup, indicator_of_mem huy]; ring
             rw [hsplit]
-            calc |(φ (pt i.1) - φ y) * σ (u - pt i.1) + φ y * (σR (u - pt i.1) - σR (u - y))|
-                ≤ |(φ (pt i.1) - φ y) * σ (u - pt i.1)| +
-                    |φ y * (σR (u - pt i.1) - σR (u - y))| := abs_add_le _ _
-              _ = |φ (pt i.1) - φ y| * |σ (u - pt i.1)| +
-                    φ y * |σR (u - pt i.1) - σR (u - y)| := by
+            calc |(φ (pt i.val) - φ y) * σ (u - pt i.val) + φ y * (σR (u - pt i.val) - σR (u - y))|
+                ≤ |(φ (pt i.val) - φ y) * σ (u - pt i.val)| +
+                    |φ y * (σR (u - pt i.val) - σR (u - y))| := abs_add_le _ _
+              _ = |φ (pt i.val) - φ y| * |σ (u - pt i.val)| +
+                    φ y * |σR (u - pt i.val) - σR (u - y)| := by
                   rw [abs_mul, abs_mul, abs_of_nonneg (hφ_nonneg y)]
-              _ ≤ |φ (pt i.1) - φ y| * Cσ + Cφ * |σR (u - pt i.1) - σR (u - y)| := by
+              _ ≤ |φ (pt i.val) - φ y| * Cσ + Cφ * |σR (u - pt i.val) - σR (u - y)| := by
                   refine add_le_add (mul_le_mul_of_nonneg_left (hCσ _ hup) (abs_nonneg _))
                     (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _))
                   simpa [Real.norm_eq_abs, abs_of_nonneg (hφ_nonneg _)] using hCφ y hy_icc
     have hlhs_int : IntegrableOn
-        (fun u ↦ |(∑ i : Fin M, h * φ (pt i.1) * σ (u - pt i.1)) - mollifierSeq σ n u|)
+        (fun u ↦ |(∑ i : Fin M, h * φ (pt i.val) * σ (u - pt i.val)) - mollifierSeq σ n u|)
         (Icc (-R₀) R₀) volume := by
       refine IntegrableOn.of_bound measure_Icc_lt_top ?_ U ?_
       · exact (continuous_abs.measurable.comp
@@ -902,7 +909,7 @@ private lemma exists_riemann_sum_L1_mollifierSeq {σ : ℝ → ℝ} (hσ_meas : 
       · filter_upwards [ae_restrict_mem measurableSet_Icc] with u hu
         rw [Real.norm_eq_abs, abs_abs]; exact hU_bd u hu
     have hrhs_i_int (i : Fin M) :
-        IntegrableOn (fun u ↦ ∫ y in Ioc (pt i.1) (pt (i.1 + 1)), F i u y)
+        IntegrableOn (fun u ↦ ∫ y in Ioc (pt i.val) (pt (i.val + 1)), F i u y)
           (Icc (-R₀) R₀) volume :=
       ((integrable_prod_iff (hF_int i).aestronglyMeasurable).mp (hF_int i)).2.congr
         (Eventually.of_forall fun u ↦ integral_congr_ae (Eventually.of_forall fun y ↦ by
@@ -910,85 +917,85 @@ private lemma exists_riemann_sum_L1_mollifierSeq {σ : ℝ → ℝ} (hσ_meas : 
           rw [Real.norm_eq_abs, abs_of_nonneg
             (add_nonneg (mul_nonneg (abs_nonneg _) hCσ_nn) (mul_nonneg hCφ_nn (abs_nonneg _)))]))
     have hpiece_bound (i : Fin M) :
-        ∫ y in Ioc (pt i.1) (pt (i.1 + 1)), ∫ u in Icc (-R₀) R₀, F i u y <
+        ∫ y in Ioc (pt i.val) (pt (i.val + 1)), ∫ u in Icc (-R₀) R₀, F i u y <
           h * (((2 * R₀) * Cσ + Cφ + 1) * η') := by
       let C_y : ℝ := ((2 * R₀) * Cσ + Cφ) * η'
-      have hinner_bd (y : ℝ) (hy : y ∈ Ioc (pt i.1) (pt (i.1 + 1))) :
+      have hinner_bd (y : ℝ) (hy : y ∈ Ioc (pt i.val) (pt (i.val + 1))) :
           ∫ u in Icc (-R₀) R₀, F i u y ≤ C_y := by
-        have hpti : pt i.1 ∈ Icc (-r) r := hpt_mem (i := i) le_rfl (by linarith [hpt_sub i.1])
+        have hpti : pt i.val ∈ Icc (-r) r := hpt_mem (i := i) le_rfl (by linarith [hpt_sub i.val])
         have hy_icc : y ∈ Icc (-r) r := hpt_mem (i := i) hy.1.le hy.2
-        have hdist1 : dist (pt i.1) y < δ₁ := by
+        have hdist1 : dist (pt i.val) y < δ₁ := by
           rw [Real.dist_eq, abs_of_neg (by linarith [hy.1]), neg_sub]
-          have hle1 : y - pt i.1 ≤ h := by linarith [hy.2, hpt_sub i.1]
+          have hle1 : y - pt i.val ≤ h := by linarith [hy.2, hpt_sub i.val]
           exact hle1.trans_lt (hh_lt.trans_le (min_le_left _ _))
-        have hφ_lt : |φ (pt i.1) - φ y| < η' := by
-          simpa [Real.dist_eq] using hδ₁ (pt i.1) hpti y hy_icc hdist1
-        have hdist2 : dist (y - pt i.1) 0 < δ₂ := by
+        have hφ_lt : |φ (pt i.val) - φ y| < η' := by
+          simpa [Real.dist_eq] using hδ₁ (pt i.val) hpti y hy_icc hdist1
+        have hdist2 : dist (y - pt i.val) 0 < δ₂ := by
           rw [Real.dist_eq, sub_zero, abs_of_pos (sub_pos.mpr hy.1)]
-          exact (show y - pt i.1 ≤ h by linarith [hy.2, hpt_sub i.1]).trans_lt
+          exact (show y - pt i.val ≤ h by linarith [hy.2, hpt_sub i.val]).trans_lt
             (hh_lt.trans_le (min_le_right _ _))
-        have hG_lt : G (y - pt i.1) < η' := by
+        have hG_lt : G (y - pt i.val) < η' := by
           simpa [Real.dist_eq, sub_zero, abs_of_nonneg (integral_nonneg fun _ ↦ abs_nonneg _), G]
             using hδ₂ hdist2
-        have hint_1 : IntegrableOn (fun _ : ℝ ↦ |φ (pt i.1) - φ y| * Cσ) (Icc (-R₀) R₀) volume :=
+        have hint_1 : IntegrableOn (fun _ : ℝ ↦ |φ (pt i.val) - φ y| * Cσ) (Icc (-R₀) R₀) volume :=
           integrableOn_const (hs := measure_Icc_lt_top.ne)
-        have hint_2 : Integrable (fun u : ℝ ↦ Cφ * |σR (u - pt i.1) - σR (u - y)|) volume :=
-          ((hσR_int.comp_sub_right (pt i.1)).sub (hσR_int.comp_sub_right y)).abs.const_mul Cφ
-        have hG_eq : ∫ u : ℝ, |σR (u - pt i.1) - σR (u - y)| = G (y - pt i.1) := by
+        have hint_2 : Integrable (fun u : ℝ ↦ Cφ * |σR (u - pt i.val) - σR (u - y)|) volume :=
+          ((hσR_int.comp_sub_right (pt i.val)).sub (hσR_int.comp_sub_right y)).abs.const_mul Cφ
+        have hG_eq : ∫ u : ℝ, |σR (u - pt i.val) - σR (u - y)| = G (y - pt i.val) := by
           have hshift := integral_sub_right_eq_self (μ := volume)
-            (fun z : ℝ ↦ |σR (z - (y - pt i.1)) - σR z|) (pt i.1)
-          calc ∫ u : ℝ, |σR (u - pt i.1) - σR (u - y)|
-              = ∫ u : ℝ, |σR ((u - pt i.1) - (y - pt i.1)) - σR (u - pt i.1)| := by
+            (fun z : ℝ ↦ |σR (z - (y - pt i.val)) - σR z|) (pt i.val)
+          calc ∫ u : ℝ, |σR (u - pt i.val) - σR (u - y)|
+              = ∫ u : ℝ, |σR ((u - pt i.val) - (y - pt i.val)) - σR (u - pt i.val)| := by
                   refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
                   dsimp only
-                  rw [abs_sub_comm, show u - y = u - pt i.1 - (y - pt i.1) by ring]
-            _ = G (y - pt i.1) := hshift
+                  rw [abs_sub_comm, show u - y = u - pt i.val - (y - pt i.val) by ring]
+            _ = G (y - pt i.val) := hshift
         calc ∫ u in Icc (-R₀) R₀, F i u y
-            = (∫ u in Icc (-R₀) R₀, |φ (pt i.1) - φ y| * Cσ) +
-                (∫ u in Icc (-R₀) R₀, Cφ * |σR (u - pt i.1) - σR (u - y)|) :=
+            = (∫ u in Icc (-R₀) R₀, |φ (pt i.val) - φ y| * Cσ) +
+                (∫ u in Icc (-R₀) R₀, Cφ * |σR (u - pt i.val) - σR (u - y)|) :=
               integral_add hint_1 hint_2.integrableOn
-          _ ≤ (|φ (pt i.1) - φ y| * Cσ) * (2 * R₀) +
-                Cφ * ∫ u : ℝ, |σR (u - pt i.1) - σR (u - y)| := by
+          _ ≤ (|φ (pt i.val) - φ y| * Cσ) * (2 * R₀) +
+                Cφ * ∫ u : ℝ, |σR (u - pt i.val) - σR (u - y)| := by
               refine add_le_add ?_ ?_
               · rw [setIntegral_const, smul_eq_mul, Real.volume_real_Icc_of_le (by linarith),
                   show R₀ - -R₀ = 2 * R₀ by ring, mul_comm]
               · rw [← integral_const_mul]
                 exact setIntegral_le_integral hint_2
                   (Eventually.of_forall fun _ ↦ mul_nonneg hCφ_nn (abs_nonneg _))
-          _ ≤ (η' * Cσ) * (2 * R₀) + Cφ * G (y - pt i.1) :=
+          _ ≤ (η' * Cσ) * (2 * R₀) + Cφ * G (y - pt i.val) :=
               add_le_add
                 (mul_le_mul_of_nonneg_right
                   (mul_le_mul_of_nonneg_right hφ_lt.le hCσ_nn) (by linarith))
                 (mul_le_mul_of_nonneg_left hG_eq.le hCφ_nn)
           _ ≤ C_y := by
-              have h2 : Cφ * G (y - pt i.1) ≤ Cφ * η' := mul_le_mul_of_nonneg_left hG_lt.le hCφ_nn
+              have h2 : Cφ * G (y - pt i.val) ≤ Cφ * η' := mul_le_mul_of_nonneg_left hG_lt.le hCφ_nn
               dsimp only [C_y]; linarith
       have houter_int : IntegrableOn (fun y ↦ ∫ u in Icc (-R₀) R₀, F i u y)
-          (Ioc (pt i.1) (pt (i.1 + 1))) volume :=
+          (Ioc (pt i.val) (pt (i.val + 1))) volume :=
         ((integrable_prod_iff' (hF_int i).aestronglyMeasurable).mp (hF_int i)).2.congr
           (Eventually.of_forall fun y ↦ integral_congr_ae (Eventually.of_forall fun u ↦ by
             dsimp only [Function.uncurry_apply_pair, F]
             rw [Real.norm_eq_abs, abs_of_nonneg
               (add_nonneg (mul_nonneg (abs_nonneg _) hCσ_nn) (mul_nonneg hCφ_nn (abs_nonneg _)))]))
-      calc ∫ y in Ioc (pt i.1) (pt (i.1 + 1)), ∫ u in Icc (-R₀) R₀, F i u y
-          ≤ ∫ _y in Ioc (pt i.1) (pt (i.1 + 1)), C_y :=
+      calc ∫ y in Ioc (pt i.val) (pt (i.val + 1)), ∫ u in Icc (-R₀) R₀, F i u y
+          ≤ ∫ _y in Ioc (pt i.val) (pt (i.val + 1)), C_y :=
             setIntegral_mono_on houter_int (integrableOn_const (hs := measure_Ioc_lt_top.ne))
               measurableSet_Ioc hinner_bd
         _ = h * C_y := by
             rw [setIntegral_const, smul_eq_mul,
-              Real.volume_real_Ioc_of_le (by linarith [hpt_sub i.1]), hpt_sub]
+              Real.volume_real_Ioc_of_le (by linarith [hpt_sub i.val]), hpt_sub]
         _ < h * (((2 * R₀) * Cσ + Cφ + 1) * η') := by
             refine mul_lt_mul_of_pos_left ?_ hh_pos
             dsimp only [C_y]; linarith
     calc ∫ u in Icc (-R₀) R₀,
-            |(∑ i : Fin M, (h * φ (pt i.1)) * σ (u - pt i.1)) - mollifierSeq σ n u|
-        ≤ ∫ u in Icc (-R₀) R₀, ∑ i : Fin M, ∫ y in Ioc (pt i.1) (pt (i.1 + 1)), F i u y :=
+            |(∑ i : Fin M, (h * φ (pt i.val)) * σ (u - pt i.val)) - mollifierSeq σ n u|
+        ≤ ∫ u in Icc (-R₀) R₀, ∑ i : Fin M, ∫ y in Ioc (pt i.val) (pt (i.val + 1)), F i u y :=
           setIntegral_mono_on hlhs_int
             (integrable_finsetSum Finset.univ fun i _ ↦ hrhs_i_int i)
             measurableSet_Icc fun u hu ↦ by simpa [mul_assoc] using hdiff_eq u hu
-      _ = ∑ i : Fin M, ∫ u in Icc (-R₀) R₀, ∫ y in Ioc (pt i.1) (pt (i.1 + 1)), F i u y :=
+      _ = ∑ i : Fin M, ∫ u in Icc (-R₀) R₀, ∫ y in Ioc (pt i.val) (pt (i.val + 1)), F i u y :=
           integral_finsetSum Finset.univ fun i _ ↦ hrhs_i_int i
-      _ = ∑ i : Fin M, ∫ y in Ioc (pt i.1) (pt (i.1 + 1)), ∫ u in Icc (-R₀) R₀, F i u y :=
+      _ = ∑ i : Fin M, ∫ y in Ioc (pt i.val) (pt (i.val + 1)), ∫ u in Icc (-R₀) R₀, F i u y :=
           Finset.sum_congr rfl fun i _ ↦ integral_integral_swap (hF_int i)
       _ < ∑ _i : Fin M, h * (((2 * R₀) * Cσ + Cφ + 1) * η') :=
           Finset.sum_lt_sum_of_nonempty (Finset.univ_nonempty_iff.mpr ⟨⟨0, hM_pos⟩⟩)

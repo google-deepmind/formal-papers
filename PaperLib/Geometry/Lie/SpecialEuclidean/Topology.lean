@@ -29,6 +29,11 @@ proves non-compactness of `Matrix.specialEuclideanSubgroup n` for `1 ≤ n`.
   `Matrix.connectedSpace_specialOrthogonalGroup_linftyOp`,
   `Matrix.pathConnectedSpace_specialEuclideanSubgroup_linftyOp`,
   `Matrix.connectedSpace_specialEuclideanSubgroup_linftyOp`.
+
+## References
+
+* A. Sanand Amita Dilip, Chirayu D. Athalye, *Structural Controllability of Bilinear Systems on
+  $\mathbb{SE(n)}$*, arXiv:2310.00589 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,11 +54,11 @@ private theorem subsingleton_specialOrthogonalGroup_one :
   fin_cases i
   fin_cases j
   have hA : (A : Matrix (Fin 1) (Fin 1) ℝ) 0 0 = 1 := by
-    rw [← Matrix.det_fin_one A.1]
-    exact A.2.2
+    rw [← Matrix.det_fin_one A.val]
+    exact A.property.2
   have hB : (B : Matrix (Fin 1) (Fin 1) ℝ) 0 0 = 1 := by
-    rw [← Matrix.det_fin_one B.1]
-    exact B.2.2
+    rw [← Matrix.det_fin_one B.val]
+    exact B.property.2
   exact hA.trans hB.symm
 
 /-- For every `n : ℕ`, the real special orthogonal group `SO(n)` is path-connected: for `n ≤ 1`

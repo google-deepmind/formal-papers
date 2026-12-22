@@ -33,6 +33,8 @@ Auxiliary case-split lemmas:
 ## References
 
 - Leskelä–Zhukov (2026), *Electronic Communications in Probability*, Theorem 1.1.
+* Tianyi Ma, Kabir A. Verchand, Chao Gao, Richard J. Samworth, *Adaptive confidence intervals
+  with missing data*, arXiv:2609.28336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

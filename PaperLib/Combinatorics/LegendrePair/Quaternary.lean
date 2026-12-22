@@ -49,6 +49,11 @@ Algebraic, Fourier-analytic, and combinatorial theory of quaternary Legendre pai
   `ZMod.isQuaternaryLegendrePair_normalized_iff_isSupplementaryDifferenceFamily`,
   `ZMod.sum_periodicAutocorr_halfCompress_eq_neg_div`, `ZMod.sum_sq_halfCompress_eq`,
   `ZMod.qlpTwoA`, `ZMod.qlpTwoB`, `ZMod.isQuaternaryLegendrePair_two`
+
+## References
+
+* Nikita Lebedev, *Quaternary Legendre Pairs of Lengths 42, 46, 52, 58, 66, 72, and 80*,
+  arXiv:2609.04589 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

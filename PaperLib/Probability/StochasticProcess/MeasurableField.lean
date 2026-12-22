@@ -59,6 +59,11 @@ joint measurability and uniform bounds for level-set indicator covariance functi
   `ProbabilityTheory.exists_measurable_modification_of_ae_continuous`,
   `ProbabilityTheory.exists_measurable_modification_of_continuous`,
   `ProbabilityTheory.exists_not_isContinuousInMeasure_step`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Vitaly Makogin, Evgeny Spodarev, *A short memory condition for infinitely divisible random
+  fields*, arXiv:2407.09205 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

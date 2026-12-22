@@ -26,6 +26,11 @@ strict monotonicity of the Lee variety chain (`strictMono_leeVarietyClass`).
   `FirstOrder.Language.not_leeAlgebra_holds_splittingQuasiIdentity`,
   `FirstOrder.Language.leeAlgebra_models_qb3_of_lt`,
   `FirstOrder.Language.strictMono_leeVarietyClass`, `FirstOrder.Language.leeVariety_strictMono`
+
+## References
+
+* Zalán Gyenis, *Two questions of Kowalski-Słomczyńska*, arXiv:2607.19414 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,7 +205,7 @@ theorem not_holds_splittingQuasiIdentity_iff_exists_embedding {n : ℕ} (hn : 1 
                 rw [finset_sup_inf_distrib]; refine Finset.sup_le fun j hj ↦ ?_
                 have hne : j ≠ i := fun h ↦ (Finset.mem_compl.mp hi) (h ▸ hj)
                 rw [hdisj_ne hne]
-              · obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+              · obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp hS
                 have hle_univ : (S.sup x)ᶜ ≤ (Finset.univ : Finset (Fin (k + 1))).sup x :=
                   (PaperLib.ComplPseudocomplementedLattice.compl_anti (Finset.le_sup hi₀)).trans
                     ((hcompl i₀).le.trans (Finset.sup_mono (Finset.erase_subset i₀ Finset.univ)))
@@ -325,7 +330,7 @@ theorem exists_finite_pi_embedding_of_models_quasivarietyOf {L : Language.{u, v}
     simp only [atomEq, Term.realize_func, Term.realize_var]; rw [b.apply_symm_apply]; rfl
   let I : Type w' := {p : B × B // p.1 ≠ p.2}; let _ : Fintype I := Fintype.ofFinite I
   have hsep : ∀ idx : I, ∃ A : Bundled.{w} L.Structure, A ∈ K ∧
-      ∃ φ : B →[L] A, φ idx.1.1 ≠ φ idx.1.2 := fun ⟨⟨u, v⟩, huv⟩ ↦ by
+      ∃ φ : B →[L] A, φ idx.val.1 ≠ φ idx.val.2 := fun ⟨⟨u, v⟩, huv⟩ ↦ by
     let q : L.QuasiIdentity := ⟨n, diagPremises, Term.var (b.symm u), Term.var (b.symm v)⟩
     have hq_not_mem : q ∉ (quasivarietyOf K).axioms := fun hqK ↦
       huv (by simpa [q, b] using hB q hqK b hb_sat)

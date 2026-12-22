@@ -28,6 +28,11 @@ calculus, and higher-order sesquilinear integration by parts on bounded open int
   `Sobolev.hasDerivAt_hkIterRepL`, `Sobolev.deriv_hkIterRepL_eq`,
   `Sobolev.hkIterEvalL_sub_eq_intervalIntegral`
 * `Sobolev.inner_hkIterDerivL_succ_left`, `Sobolev.inner_hkIterDerivL_succ_right`
+
+## References
+
+* Matteo Caggio, Filippo Dell'Oro, *Gevrey regularity for the Euler-Bernoulli beam equation with
+  localized structural damping*, arXiv:2212.07110 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,9 +172,9 @@ private def liftToContIccCLM {Ω : Opens ℝ} {k : ℕ}
         ext x; simp [map_add]; ring
       map_smul' := fun c f ↦ by
         ext x
-        simp only [RingHom.id_apply, ContinuousMap.coe_mk, ContinuousMap.smul_apply,
-          HkOpen1D.smul_re, HkOpen1D.smul_im, map_sub, map_add, map_smul, ContinuousMap.sub_apply,
-          ContinuousMap.add_apply, smul_eq_mul]
+        simp only [RingHom.id_apply, ContinuousMap.coe_mk, smul_apply,
+          HkOpen1D.smul_re, HkOpen1D.smul_im, map_sub, map_add, map_smul, sub_apply,
+          add_apply, smul_eq_mul]
         apply Complex.ext
         · simp
         · simp; ring }
@@ -236,7 +241,7 @@ theorem hkRepL_eq_iff (hab : a < b) {k : ℕ} (hk : 1 ≤ k)
     ((hkRepL hab hk f).continuous.comp continuous_projIcc).continuousOn
     (w.continuous.comp continuous_projIcc).continuousOn
   ext t
-  simpa only [Set.projIcc_of_mem hab.le t.2] using heq t.2
+  simpa only [Set.projIcc_of_mem hab.le t.property] using heq t.property
 
 /-- The bounded `ℂ`-linear continuous representative of the `j`-th spatial derivative
 `H^k((a, b); ℂ) →L[ℂ] C([a, b], ℂ)` for `j < k`. -/
@@ -302,24 +307,24 @@ theorem hkIterDerivL_ae_eq_hkIterRepL (hab : a < b) :
 theorem hkIterEvalL_sub_eq_intervalIntegral (hab : a < b) :
     ∀ {j k : ℕ} (hjk : j < k) (x y : Set.Icc a b) (f : HkOpen1D (intervalOpens a b) k),
       hkIterEvalL hab hjk y f - hkIterEvalL hab hjk x f =
-        ∫ s in x.1..y.1, hkIterDerivL (intervalOpens a b) (j + 1) k hjk f s
+        ∫ s in x.val..y.val, hkIterDerivL (intervalOpens a b) (j + 1) k hjk f s
   | 0, k, hk, x, y, f => by
     let uRe := wkpLowerOrderLe1L (intervalOpens a b) hk f.re
     let uIm := wkpLowerOrderLe1L (intervalOpens a b) hk f.im
     have hftcRe := W1p.integral_gradient_eq_intervalRepresentativeL_sub (p := 2) hab uRe x y
     have hftcIm := W1p.integral_gradient_eq_intervalRepresentativeL_sub (p := 2) hab uIm x y
-    change ∫ s in x.1..y.1, (W1p.gradient uRe : ℝ → ℝ) s = _ at hftcRe
-    change ∫ s in x.1..y.1, (W1p.gradient uIm : ℝ → ℝ) s = _ at hftcIm
+    change ∫ s in x.val..y.val, (W1p.gradient uRe : ℝ → ℝ) s = _ at hftcRe
+    change ∫ s in x.val..y.val, (W1p.gradient uIm : ℝ → ℝ) s = _ at hftcIm
     rw [gradient_wkpLowerOrderLe1L] at hftcRe hftcIm
-    have hsub_Icc : uIoc x.1 y.1 ⊆ Set.Icc a b := fun s hs ↦ by
-      rcases le_total x.1 y.1 with hxy | hyx
+    have hsub_Icc : uIoc x.val y.val ⊆ Set.Icc a b := fun s hs ↦ by
+      rcases le_total x.val y.val with hxy | hyx
       · rw [uIoc_of_le hxy] at hs
-        exact ⟨le_trans x.2.1 hs.1.le, le_trans hs.2 y.2.2⟩
+        exact ⟨le_trans x.property.1 hs.1.le, le_trans hs.2 y.property.2⟩
       · rw [uIoc_of_ge hyx] at hs
-        exact ⟨le_trans y.2.1 hs.1.le, le_trans hs.2 x.2.2⟩
+        exact ⟨le_trans y.property.1 hs.1.le, le_trans hs.2 x.property.2⟩
     have hae_raw := (ae_restrict_iff' measurableSet_Ioo).mp
       (hkIterDerivL_apply_ae (intervalOpens a b) 1 k hk f)
-    have hae : ∀ᵐ s ∂volume, s ∈ uIoc x.1 y.1 →
+    have hae : ∀ᵐ s ∂volume, s ∈ uIoc x.val y.val →
         hkIterDerivL (intervalOpens a b) 1 k hk f s =
           (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.re s : ℂ) +
             Complex.I * (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.im s : ℂ) := by
@@ -335,23 +340,24 @@ theorem hkIterEvalL_sub_eq_intervalIntegral (hab : a < b) :
         (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.im : ℝ → ℝ) volume a b :=
       (intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
         ((Lp.memLp _).integrable one_le_two)
-    have hxy_sub : uIcc x.1 y.1 ⊆ uIcc a b :=
-      uIcc_subset_uIcc (Set.mem_uIcc_of_le x.2.1 x.2.2) (Set.mem_uIcc_of_le y.2.1 y.2.2)
+    have hxy_sub : uIcc x.val y.val ⊆ uIcc a b :=
+      uIcc_subset_uIcc (Set.mem_uIcc_of_le x.property.1 x.property.2)
+          (Set.mem_uIcc_of_le y.property.1 y.property.2)
     have hIntRe : IntervalIntegrable
-        (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.re : ℝ → ℝ) volume x.1 y.1 :=
+        (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.re : ℝ → ℝ) volume x.val y.val :=
       hIntRe_all.mono_set hxy_sub
     have hIntIm : IntervalIntegrable
-        (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.im : ℝ → ℝ) volume x.1 y.1 :=
+        (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.im : ℝ → ℝ) volume x.val y.val :=
       hIntIm_all.mono_set hxy_sub
     have hIntReC : IntervalIntegrable
-        (fun s ↦ (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.re s : ℂ)) volume x.1 y.1 :=
+        (fun s ↦ (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.re s : ℂ)) volume x.val y.val :=
       ⟨hIntRe.1.ofReal, hIntRe.2.ofReal⟩
     have hIntImC_base : IntervalIntegrable
-        (fun s ↦ (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.im s : ℂ)) volume x.1 y.1 :=
+        (fun s ↦ (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.im s : ℂ)) volume x.val y.val :=
       ⟨hIntIm.1.ofReal, hIntIm.2.ofReal⟩
     have hIntImC : IntervalIntegrable
         (fun s ↦ Complex.I * (wkpOpenIterDeriv1D (intervalOpens a b) 1 k hk f.im s : ℂ))
-        volume x.1 y.1 :=
+        volume x.val y.val :=
       hIntImC_base.const_mul Complex.I
     rw [intervalIntegral.integral_congr_ae hae, intervalIntegral.integral_add hIntReC hIntImC,
       intervalIntegral.integral_ofReal, intervalIntegral.integral_const_mul,

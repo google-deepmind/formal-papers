@@ -70,6 +70,11 @@ $x(k + 1) = A(k)\,x(k) + B(k)\,u(k)$ indexed by $k \in \mathbb{Z}$ over finite i
 ## Formalization Notes
 
 None.
+
+## References
+
+* Bernd Kolar, Johannes Diwold, Conrad Gstöttner, Markus Schöberl, *Discrete-time Flatness and
+  Linearization along Trajectories*, arXiv:2210.09247 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -574,7 +579,8 @@ private lemma periodicAlt_fromCols_rank (k : ℤ) :
     obtain ⟨⟨x, u⟩, hxu⟩ := periodicAlt_surjective k y
     refine ⟨Sum.elim x u, ?_⟩
     simpa [Matrix.fromCols_mulVec_sumElim] using hxu
-  rw [Matrix.rank, LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_fin_fun]
+  rw [← Matrix.finrank_range_mulVecLin, LinearMap.range_eq_top.mpr hsurj, finrank_top,
+    Module.finrank_fin_fun]
 
 private lemma periodicAlt_steerable_two (k_i k_f : ℤ) (hkf : k_i + 2 ≤ k_f) :
     IsDiscreteLinearSteerableBetween periodicAltA periodicAltB k_i k_f := by

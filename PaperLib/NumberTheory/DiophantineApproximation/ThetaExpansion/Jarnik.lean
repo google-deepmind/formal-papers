@@ -32,6 +32,11 @@ $1$.
   `ThetaExpansion.dimH_allBoundedDigitsSet_eq_one`: Jarn\'ik-type lower and upper Hausdorff
   dimension bounds for bounded-digit sets and full Hausdorff dimension $1$ for the union over all
   upper digit bounds $M$.
+
+## References
+
+* Andreas Rusu, Gabriela Ileana Sebe, *Hausdorff Dimension of Growth Rate Level Sets in
+  $θ$-expansions*, arXiv:2604.00587 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -432,7 +437,7 @@ private lemma exp_neg_two_mul_le_one_sub {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 
   have hinv_le : Real.exp (-u) ≤ (1 + u)⁻¹ := by
     rw [Real.exp_neg]
     exact inv_anti₀ (by linarith) (by linarith [Real.add_one_le_exp u])
-  have hsq_exp : Real.exp (-2 * u) = Real.exp (-u) ^ 2 := by rw [← Real.exp_nat_mul]; ring_nf
+  have hsq_exp : Real.exp (-2 * u) = Real.exp (-u) ^ 2 := by rw [← Real.exp_natCast_mul]; ring_nf
   have hsq_le : Real.exp (-u) ^ 2 ≤ ((1 + u)⁻¹) ^ 2 :=
     pow_le_pow_left₀ (Real.exp_pos (-u)).le hinv_le 2
   have hpoly : ((1 + u)⁻¹) ^ 2 ≤ 1 - u := by
@@ -616,20 +621,20 @@ private def finSuccEquiv (α : Type*) (n : ℕ) : (Fin n → α) × α ≃ (Fin 
     | cast j => simp
 
 private def seqOfFin (m : ℕ) {N k : ℕ} (w : Fin k → Fin N) : ℕ → ℕ :=
-  fun i ↦ if h : 1 ≤ i ∧ i ≤ k then m + (w ⟨i - 1, by omega⟩).1 else m
+  fun i ↦ if h : 1 ≤ i ∧ i ≤ k then m + (w ⟨i - 1, by omega⟩).val else m
 
 private lemma seqOfFin_ge (m : ℕ) {N k : ℕ} (w : Fin k → Fin N) (i : ℕ) :
     m ≤ seqOfFin m w i := by simp only [seqOfFin]; split_ifs <;> omega
 
 private lemma seqOfFin_one_congr (m : ℕ) {N : ℕ} (y : Fin N) (i : ℕ) (hi1 : 1 ≤ i) (hi : i ≤ 1) :
-    seqOfFin m (fun _ : Fin 1 ↦ y) i = Function.update (fun _ ↦ m) 1 (m + y.1) i := by
+    seqOfFin m (fun _ : Fin 1 ↦ y) i = Function.update (fun _ ↦ m) 1 (m + y.val) i := by
   have hi_eq : i = 1 := by omega
   subst hi_eq
   simp [seqOfFin]
 
 private lemma seqOfFin_snoc_congr (m : ℕ) {N k : ℕ} (w : Fin k → Fin N) (y : Fin N)
     (i : ℕ) (hi1 : 1 ≤ i) (hik : i ≤ k + 1) :
-    seqOfFin m (Fin.snoc w y) i = Function.update (seqOfFin m w) (k + 1) (m + y.1) i := by
+    seqOfFin m (Fin.snoc w y) i = Function.update (seqOfFin m w) (k + 1) (m + y.val) i := by
   rcases eq_or_ne i (k + 1) with rfl | hne
   · rw [seqOfFin, dite_eq_left ⟨Nat.succ_pos k, le_rfl⟩, Function.update_self]
     have hlast : (⟨k + 1 - 1, by omega⟩ : Fin (k + 1)) = Fin.last k := Fin.ext (by simp)
@@ -641,7 +646,7 @@ private lemma seqOfFin_snoc_congr (m : ℕ) {N k : ℕ} (w : Fin k → Fin N) (y
     rw [hcast, Fin.snoc_castSucc]
 
 private lemma sum_fin_eq_Icc (m M : ℕ) (hmM : m ≤ M) (g : ℕ → ℝ) :
-    (∑ y : Fin (M - m + 1), g (m + y.1)) = ∑ d ∈ Finset.Icc m M, g d := by
+    (∑ y : Fin (M - m + 1), g (m + y.val)) = ∑ d ∈ Finset.Icc m M, g d := by
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ g (m + i)) (M - m + 1),
     ← Finset.Ico_succ_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
   simp only [Order.succ_eq_add_one]
@@ -725,8 +730,8 @@ theorem dimH_boundedDigitsSet_le {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1)
       rw [hnat, hd]
       exact ⟨rfl, hlow, hhigh⟩
     let w : Fin (n + 1) → Fin (M - m + 1) :=
-      fun i ↦ ⟨natDigit θ x (i.1 + 1) - m, by
-        have := (hfin (i.1 + 1) (Nat.succ_pos i.1)).2.2
+      fun i ↦ ⟨natDigit θ x (i.val + 1) - m, by
+        have := (hfin (i.val + 1) (Nat.succ_pos i.val)).2.2
         omega⟩
     refine Set.mem_iUnion.mpr ⟨w, ?_⟩
     dsimp only [T]
@@ -770,7 +775,7 @@ end UpperBound
 
 section LowerBound
 
-private def digitOf (m : ℕ) {N : ℕ} (y : Fin N) : ℕ := m + y.1
+private def digitOf (m : ℕ) {N : ℕ} (y : Fin N) : ℕ := m + y.val
 
 private def seqOfInf (m : ℕ) {N : ℕ} (w : ℕ → Fin N) : ℕ → ℕ :=
   fun i ↦ if i = 0 then m else digitOf m (w (i - 1))
@@ -783,7 +788,7 @@ private lemma seqOfInf_le (m M : ℕ) (hmM : m ≤ M) (w : ℕ → Fin (M - m + 
   simp only [seqOfInf, digitOf]
   split_ifs with h
   · exact hmM
-  · have hy := (w (i - 1)).2
+  · have hy := (w (i - 1)).isLt
     omega
 
 private def prefixSeq (m n : ℕ) {N : ℕ} (x : Π _ : Finset.Iic n, Fin N) : ℕ → ℕ :=
@@ -820,7 +825,7 @@ private noncomputable def initPMF (θ : ℝ) (hθ0 : 0 < θ) (m M : ℕ) (hm0 : 
     (s : ℝ) : PMF (Fin (M - m + 1)) :=
   normalizedPMF (fun y ↦ cylLen θ (fun _ ↦ digitOf m y) 1 ^ s)
     fun y ↦ Real.rpow_pos_of_pos
-      (cylLen_pos hθ0 (fun _ _ _ ↦ Nat.le_add_right m y.1 |>.trans' hm0)) s
+      (cylLen_pos hθ0 (fun _ _ _ ↦ Nat.le_add_right m y.val |>.trans' hm0)) s
 
 private noncomputable def stepKernel (θ : ℝ) (hθ0 : 0 < θ) (m M : ℕ) (hm0 : 0 < m)
     (s : ℝ) (n : ℕ) :
@@ -1115,24 +1120,24 @@ private lemma measure_closure_le_of_pos_diam {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : 
     exact hdiam_le.trans_lt (div_lt_div_of_pos_right hnum (by positivity))
   have hcomp_K : IsCompact (f ⁻¹' closure U) := (isClosed_closure.preimage hf_cont).isCompact
   have hcov_K : (f ⁻¹' closure U) ⊆
-      ⋃ w : f ⁻¹' closure U, symCyl (stopIdx hθ0 hm0 hθm hdiam_pos w.1) w.1 :=
+      ⋃ w : f ⁻¹' closure U, symCyl (stopIdx hθ0 hm0 hθm hdiam_pos w.val) w.val :=
     fun w hw ↦ Set.mem_iUnion.mpr ⟨⟨w, hw⟩, fun _ _ ↦ rfl⟩
   obtain ⟨t, ht_cov⟩ := hcomp_K.elim_finite_subcover
-    (fun w : f ⁻¹' closure U ↦ symCyl (stopIdx hθ0 hm0 hθm hdiam_pos w.1) w.1)
+    (fun w : f ⁻¹' closure U ↦ symCyl (stopIdx hθ0 hm0 hθm hdiam_pos w.val) w.val)
     (fun w ↦ isOpen_symCyl _ _) hcov_K
   let S : Finset (Set (ℕ → Fin (M - m + 1))) :=
-    t.image (fun w : f ⁻¹' closure U ↦ symCyl (stopIdx hθ0 hm0 hθm hdiam_pos w.1) w.1)
+    t.image (fun w : f ⁻¹' closure U ↦ symCyl (stopIdx hθ0 hm0 hθm hdiam_pos w.val) w.val)
   have hS_cov : (f ⁻¹' closure U) ⊆ ⋃ C ∈ S, C := by
     intro w hw
     obtain ⟨w', hw't, hww'⟩ := Set.mem_iUnion₂.mp (ht_cov hw)
     exact Set.mem_iUnion₂.mpr
-      ⟨symCyl (stopIdx hθ0 hm0 hθm hdiam_pos w'.1) w'.1,
+      ⟨symCyl (stopIdx hθ0 hm0 hθm hdiam_pos w'.val) w'.val,
         Finset.mem_image_of_mem _ hw't, hww'⟩
   have hS_rep : ∀ C ∈ S, ∃ w ∈ f ⁻¹' closure U,
       C = symCyl (stopIdx hθ0 hm0 hθm hdiam_pos w) w := by
     intro C hC
     obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp hC
-    exact ⟨w.1, w.2, rfl⟩
+    exact ⟨w.val, w.property, rfl⟩
   choose rep hrep_mem hrep_eq using hS_rep
   let kOf : ∀ C ∈ S, ℕ := fun C hC ↦ stopIdx hθ0 hm0 hθm hdiam_pos (rep C hC) + 1
   let endA : ∀ C ∈ S, ℝ := fun C hC ↦
@@ -1310,10 +1315,10 @@ theorem le_dimH_unrestrictedBoundedDigitsSet {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : 
   have hf_cont : Continuous f := by
     let phi : Fin (M - m + 1) → {d : ℕ // m ≤ d ∧ d ≤ M} :=
       fun y ↦ ⟨digitOf m y, Nat.le_add_right m _,
-        Nat.add_le_of_le_sub' (by omega) (Nat.le_pred_of_lt y.2)⟩
+        Nat.add_le_of_le_sub' (by omega) (Nat.le_pred_of_lt y.isLt)⟩
     have hcomp : f =
         (fun u : ℕ → {d : ℕ // m ≤ d ∧ d ≤ M} ↦
-          evalSeq θ (fun n ↦ if n = 0 then m else (u (n - 1)).1)) ∘
+          evalSeq θ (fun n ↦ if n = 0 then m else (u (n - 1)).val)) ∘
           (fun w n ↦ phi (w n)) := by
       ext w
       refine evalSeq_congr fun n hn ↦ ?_
@@ -1343,7 +1348,7 @@ theorem le_dimH_unrestrictedBoundedDigitsSet {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : 
   have hθs_pos : 0 < θ ^ (-s) := Real.rpow_pos_of_pos hθ0 (-s)
   have hC_pos : 0 < C_real := by positivity
   let C : ℝ≥0 := ⟨C_real, hC_pos.le⟩
-  have hC_ne : C ≠ 0 := Subtype.ext_iff.not.mpr hC_pos.ne'
+  have hC_ne : C ≠ 0 := NNReal.coe_ne_zero.mp hC_pos.ne'
   refine Dynamics.le_dimH_of_forall_ediam_le hs_pos.le μ hμ_supp
     hC_ne (ENNReal.ofReal_pos.mpr hε₀_pos) fun U hU ↦ ?_
   have hU_ne_top : Metric.ediam U ≠ ⊤ := (hU.trans_lt ENNReal.ofReal_lt_top).ne

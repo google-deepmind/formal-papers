@@ -649,31 +649,31 @@ private lemma mul_swapPermMat_apply {I : Type*} [Fintype I] [DecidableEq I]
 theorem mem_center_unitaryGroup_iff {I : Type*} [Fintype I] [DecidableEq I]
     (U : Matrix.unitaryGroup I ℂ) :
     U ∈ Subgroup.center (Matrix.unitaryGroup I ℂ) ↔
-      ∃ ζ : Circle, U.1 = (ζ : ℂ) • (1 : Matrix I I ℂ) := by
+      ∃ ζ : Circle, U.val = (ζ : ℂ) • (1 : Matrix I I ℂ) := by
   constructor
   · intro hU
     rw [Subgroup.mem_center_iff] at hU
     by_cases hI : Nonempty I
     · obtain ⟨i₀⟩ := hI
-      have hdiag : ∀ j i : I, j ≠ i → U.1 j i = 0 := by
+      have hdiag : ∀ j i : I, j ≠ i → U.val j i = 0 := by
         intro j i hji
         let D : Matrix.unitaryGroup I ℂ := ⟨diagReflectMat i, diagReflectMat_mem_unitaryGroup i⟩
-        have hcomm : D.1 * U.1 = U.1 * D.1 := congrArg Subtype.val (hU D)
+        have hcomm : D.val * U.val = U.val * D.val := congrArg Subtype.val (hU D)
         have hentry := congrFun₂ hcomm j i
         simp only [D, diagReflectMat, Matrix.diagonal_mul, Matrix.mul_diagonal, eq_false hji,
           ↓reduceIte, one_mul, mul_neg, mul_one] at hentry
         exact mul_left_cancel₀ (two_ne_zero (α := ℂ)) (by linear_combination hentry)
-      have hconst : ∀ i j : I, U.1 i i = U.1 j j := by
+      have hconst : ∀ i j : I, U.val i i = U.val j j := by
         intro i j
         by_cases hij : i = j
         · subst hij; rfl
         · let P : Matrix.unitaryGroup I ℂ := ⟨swapPermMat i j, swapPermMat_mem_unitaryGroup i j⟩
-          have hcomm : P.1 * U.1 = U.1 * P.1 := congrArg Subtype.val (hU P)
+          have hcomm : P.val * U.val = U.val * P.val := congrArg Subtype.val (hU P)
           have hentry := congrFun₂ hcomm i j
           rw [swapPermMat_mul_apply, mul_swapPermMat_apply, Equiv.swap_apply_left,
             Equiv.swap_apply_right] at hentry
           exact hentry.symm
-      have hmat : U.1 = (U.1 i₀ i₀) • (1 : Matrix I I ℂ) := by
+      have hmat : U.val = (U.val i₀ i₀) • (1 : Matrix I I ℂ) := by
         ext i j
         by_cases hij : i = j
         · subst hij
@@ -681,16 +681,16 @@ theorem mem_center_unitaryGroup_iff {I : Type*} [Fintype I] [DecidableEq I]
             hconst i i₀]
         · simp only [Matrix.smul_apply, Matrix.one_apply, hij, ↓reduceIte, smul_zero,
             hdiag i j hij]
-      have hunit : ‖U.1 i₀ i₀‖ = 1 := by
-        have hu := U.2
+      have hunit : ‖U.val i₀ i₀‖ = 1 := by
+        have hu := U.property
         rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, hmat,
           Matrix.conjTranspose_smul, Matrix.conjTranspose_one, smul_mul_smul_comm, mul_one] at hu
         have h00 := congrFun₂ hu i₀ i₀
         simp only [Matrix.smul_apply, Matrix.one_apply, ↓reduceIte, smul_eq_mul, mul_one,
           RCLike.star_def, Complex.mul_conj, Complex.ofReal_eq_one,
           Complex.normSq_eq_norm_sq] at h00
-        nlinarith [norm_nonneg (U.1 i₀ i₀)]
-      exact ⟨⟨U.1 i₀ i₀, mem_sphere_zero_iff_norm.mpr hunit⟩, hmat⟩
+        nlinarith [norm_nonneg (U.val i₀ i₀)]
+      exact ⟨⟨U.val i₀ i₀, mem_sphere_zero_iff_norm.mpr hunit⟩, hmat⟩
     · have hemp : IsEmpty I := not_nonempty_iff.mp hI
       refine ⟨1, ?_⟩
       ext i; exact (hemp.false i).elim
@@ -698,7 +698,7 @@ theorem mem_center_unitaryGroup_iff {I : Type*} [Fintype I] [DecidableEq I]
     rw [Subgroup.mem_center_iff]
     intro V
     ext i j
-    change (V.1 * U.1) i j = (U.1 * V.1) i j
+    change (V.val * U.val) i j = (U.val * V.val) i j
     rw [hζ, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, Matrix.one_mul]
 
 /-- Center of the unitary group $\mathrm{U}(I)$ over $\mathbb{C}$, parameterized by scalars
@@ -706,10 +706,10 @@ $\zeta \in \mathbb{C}$ with $\|\zeta\| = 1$. -/
 theorem mem_center_unitaryGroup_iff_norm {I : Type*} [Fintype I] [DecidableEq I]
     (U : Matrix.unitaryGroup I ℂ) :
     U ∈ Subgroup.center (Matrix.unitaryGroup I ℂ) ↔
-      ∃ ζ : ℂ, ‖ζ‖ = 1 ∧ U.1 = ζ • (1 : Matrix I I ℂ) := by
+      ∃ ζ : ℂ, ‖ζ‖ = 1 ∧ U.val = ζ • (1 : Matrix I I ℂ) := by
   rw [mem_center_unitaryGroup_iff]
   constructor
-  · rintro ⟨ζ, hζ⟩; exact ⟨(ζ : ℂ), mem_sphere_zero_iff_norm.mp ζ.2, hζ⟩
+  · rintro ⟨ζ, hζ⟩; exact ⟨(ζ : ℂ), mem_sphere_zero_iff_norm.mp ζ.property, hζ⟩
   · rintro ⟨ζ, hnorm, hζ⟩; exact ⟨⟨ζ, mem_sphere_zero_iff_norm.mpr hnorm⟩, hζ⟩
 
 end UnitaryGroupCenter
@@ -729,7 +729,7 @@ lemma pauliStringUnitary_def {n : ℕ} (u : Fin n → Fin 4) :
 
 @[simp, grind =]
 lemma coe_pauliStringUnitary {n : ℕ} (u : Fin n → Fin 4) :
-    (pauliStringUnitary u).1 = pauliStringMat u := by rfl
+    (pauliStringUnitary u).val = pauliStringMat u := by rfl
 
 /-- The $n$-qubit Pauli group $\hat{\mathcal{P}}_n \le \mathrm{U}(2^n)$, consisting of unitary
 operators of the form $c\,\sigma_{\mathbf{u}}$ with $c \in \{1, -1, i, -i\}$ and
@@ -738,20 +738,20 @@ $\mathbf{u} \in \{0, 1, 2, 3\}^n$. -/
   Bool) ℂ) where
   carrier :=
     {U | ∃ (c : ℂ) (u : Fin n → Fin 4),
-      c ∈ ({1, -1, Complex.I, -Complex.I} : Set ℂ) ∧ U.1 = c • pauliStringMat u}
+      c ∈ ({1, -1, Complex.I, -Complex.I} : Set ℂ) ∧ U.val = c • pauliStringMat u}
   one_mem' := ⟨1, 0, by simp, by simp⟩
   mul_mem' := by
     rintro U V ⟨c₁, u, hc₁, hU⟩ ⟨c₂, v, hc₂, hV⟩
     refine ⟨c₁ * c₂ * ∏ j, pauliCocycle (u j) (v j), fun j ↦ pauliXor (u j) (v j),
       mul_mem_pauliPhaseSet (mul_mem_pauliPhaseSet hc₁ hc₂) (prod_pauliCocycle_mem u v), ?_⟩
-    change U.1 * V.1 = _
+    change U.val * V.val = _
     rw [hU, hV, Matrix.smul_mul, Matrix.mul_smul, pauliStringMat_mul, smul_smul, smul_smul,
       mul_assoc]
   inv_mem' := by
     rintro U ⟨c, u, hc, hU⟩
     refine ⟨star c, u, star_mem_pauliPhaseSet hc, ?_⟩
-    have hinv : (U⁻¹).1 = (U.1)ᴴ := by
-      change star U.1 = (U.1)ᴴ
+    have hinv : (U⁻¹).val = (U.val)ᴴ := by
+      change star U.val = (U.val)ᴴ
       rw [Matrix.star_eq_conjTranspose]
     rw [hinv, hU, Matrix.conjTranspose_smul, pauliStringMat_conjTranspose]
 
@@ -759,7 +759,7 @@ $\mathbf{u} \in \{0, 1, 2, 3\}^n$. -/
 theorem mem_pauliGroup_iff {n : ℕ} (U : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
     U ∈ pauliGroup n ↔
       ∃ (c : ℂ) (u : Fin n → Fin 4),
-        c ∈ ({1, -1, Complex.I, -Complex.I} : Set ℂ) ∧ U.1 = c • pauliStringMat u := by
+        c ∈ ({1, -1, Complex.I, -Complex.I} : Set ℂ) ∧ U.val = c • pauliStringMat u := by
   rfl
 
 /-- Every Pauli string unitary `pauliStringUnitary u` belongs to `pauliGroup n`. -/
@@ -955,28 +955,28 @@ private lemma card_pauliPhaseSet :
 
 private noncomputable def pauliGroupParamToFun (n : ℕ)
     (p : ({1, -1, Complex.I, -Complex.I} : Set ℂ) × (Fin n → Fin 4)) : pauliGroup n :=
-  ⟨⟨p.1.1 • pauliStringMat p.2, by
+  ⟨⟨p.1.val • pauliStringMat p.2, by
     rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
       pauliStringMat_conjTranspose, smul_mul_smul_comm, pauliStringMat_mul_self]
-    have hnorm := norm_eq_one_of_mem_pauliPhaseSet p.1.2
-    have hmul : p.1.1 * star p.1.1 = 1 := by
+    have hnorm := norm_eq_one_of_mem_pauliPhaseSet p.1.property
+    have hmul : p.1.val * star p.1.val = 1 := by
       rw [RCLike.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hnorm, one_pow,
         Complex.ofReal_one]
     rw [hmul, one_smul]⟩,
-    ⟨p.1.1, p.2, p.1.2, rfl⟩⟩
+    ⟨p.1.val, p.2, p.1.property, rfl⟩⟩
 
 private noncomputable def pauliGroupParamEquiv (n : ℕ) :
     ({1, -1, Complex.I, -Complex.I} : Set ℂ) × (Fin n → Fin 4) ≃ pauliGroup n where
   toFun := pauliGroupParamToFun n
   invFun P :=
-    ⟨⟨Classical.choose P.2, (Classical.choose_spec (Classical.choose_spec P.2)).1⟩,
-      Classical.choose (Classical.choose_spec P.2)⟩
+    ⟨⟨Classical.choose P.property, (Classical.choose_spec (Classical.choose_spec P.property)).1⟩,
+      Classical.choose (Classical.choose_spec P.property)⟩
   left_inv p := by
     rcases p with ⟨⟨c, hc⟩, u⟩
     set P := pauliGroupParamToFun n (⟨c, hc⟩, u)
-    set c' := Classical.choose P.2
-    set u' := Classical.choose (Classical.choose_spec P.2)
-    have hspec := (Classical.choose_spec (Classical.choose_spec P.2)).2
+    set c' := Classical.choose P.property
+    set u' := Classical.choose (Classical.choose_spec P.property)
+    have hspec := (Classical.choose_spec (Classical.choose_spec P.property)).2
     have heq : c' • pauliStringMat u' = c • pauliStringMat u := hspec.symm
     have hlin := Fintype.linearIndependent_iff.mp (linearIndependent_pauliStringMat n)
       (fun w ↦ (if w = u' then c' else 0) - (if w = u then c else 0)) <| by
@@ -988,7 +988,8 @@ private noncomputable def pauliGroupParamEquiv (n : ℕ) :
       have h0 := hlin u'
       simp only [↓reduceIte, hne, sub_zero] at h0
       have hnorm : ‖c'‖ = 1 :=
-        norm_eq_one_of_mem_pauliPhaseSet (Classical.choose_spec (Classical.choose_spec P.2)).1
+        norm_eq_one_of_mem_pauliPhaseSet (Classical.choose_spec
+            (Classical.choose_spec P.property)).1
       rw [h0, norm_zero] at hnorm
       exact zero_ne_one hnorm
     have hc_eq : c' = c := by
@@ -1000,7 +1001,7 @@ private noncomputable def pauliGroupParamEquiv (n : ℕ) :
     · exact hu_eq
   right_inv P := by
     ext x y
-    exact (Classical.choose_spec (Classical.choose_spec P.2)).2.symm ▸ rfl
+    exact (Classical.choose_spec (Classical.choose_spec P.property)).2.symm ▸ rfl
 
 /-- The $n$-qubit Pauli group $\hat{\mathcal{P}}_n$ has cardinality $4^{n+1}$. -/
 theorem natCard_pauliGroup (n : ℕ) : Nat.card (pauliGroup n) = 4 ^ (n + 1) := by
@@ -1022,16 +1023,16 @@ private lemma scalar_mem_center_unitaryGroup {n : ℕ} {c : ℂ}
 
 private lemma projectiveUnitaryMk_smul_pauliStringUnitary {n : ℕ} {c : ℂ}
     (hc : c ∈ ({1, -1, Complex.I, -Complex.I} : Set ℂ)) (u : Fin n → Fin 4)
-    (U : Matrix.unitaryGroup (Fin n → Bool) ℂ) (hU : U.1 = c • pauliStringMat u) :
+    (U : Matrix.unitaryGroup (Fin n → Bool) ℂ) (hU : U.val = c • pauliStringMat u) :
     projectiveUnitaryMk n U = projectiveUnitaryMk n (pauliStringUnitary u) := by
   rw [projectiveUnitaryMk_def, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq]
   have hmem := scalar_mem_center_unitaryGroup (n := n) (star_mem_pauliPhaseSet hc)
   convert hmem using 1
   ext x y
-  have hinv : (U⁻¹).1 = star c • pauliStringMat u := by
-    change star U.1 = star c • pauliStringMat u
+  have hinv : (U⁻¹).val = star c • pauliStringMat u := by
+    change star U.val = star c • pauliStringMat u
     rw [Matrix.star_eq_conjTranspose, hU, Matrix.conjTranspose_smul, pauliStringMat_conjTranspose]
-  change ((U⁻¹).1 * (pauliStringUnitary u).1) x y = (star c • (1 : Matrix _ _ ℂ)) x y
+  change ((U⁻¹).val * (pauliStringUnitary u).val) x y = (star c • (1 : Matrix _ _ ℂ)) x y
   rw [hinv, coe_pauliStringUnitary, Matrix.smul_mul, pauliStringMat_mul_self]
 
 /-- Canonical bijection `(Fin n → Fin 4) ≃ quotientPauliGroup n` sending `u` to the projective
@@ -1041,19 +1042,19 @@ noncomputable def quotientPauliEquiv (n : ℕ) : (Fin n → Fin 4) ≃ quotientP
   toFun u :=
     ⟨projectiveUnitaryMk n (pauliStringUnitary u),
       Subgroup.mem_map_of_mem _ (pauliStringUnitary_mem_pauliGroup u)⟩
-  invFun q := Classical.choose (Classical.choose_spec (Classical.choose_spec q.2).1)
+  invFun q := Classical.choose (Classical.choose_spec (Classical.choose_spec q.property).1)
   left_inv u := by
     set q : quotientPauliGroup n :=
       ⟨projectiveUnitaryMk n (pauliStringUnitary u),
         Subgroup.mem_map_of_mem _ (pauliStringUnitary_mem_pauliGroup u)⟩
-    set P := Classical.choose q.2
-    have hP_mem : P ∈ pauliGroup n := (Classical.choose_spec q.2).1
-    have hP_mk : projectiveUnitaryMk n P = q.1 := (Classical.choose_spec q.2).2
+    set P := Classical.choose q.property
+    have hP_mem : P ∈ pauliGroup n := (Classical.choose_spec q.property).1
+    have hP_mk : projectiveUnitaryMk n P = q.val := (Classical.choose_spec q.property).2
     set c := Classical.choose hP_mem
     set v := Classical.choose (Classical.choose_spec hP_mem)
     have hc : c ∈ ({1, -1, Complex.I, -Complex.I} : Set ℂ) :=
       (Classical.choose_spec (Classical.choose_spec hP_mem)).1
-    have hP_eq : P.1 = c • pauliStringMat v :=
+    have hP_eq : P.val = c • pauliStringMat v :=
       (Classical.choose_spec (Classical.choose_spec hP_mem)).2
     have hmk : projectiveUnitaryMk n (pauliStringUnitary v) =
         projectiveUnitaryMk n (pauliStringUnitary u) := by
@@ -1062,14 +1063,14 @@ noncomputable def quotientPauliEquiv (n : ℕ) : (Fin n → Fin 4) ≃ quotientP
       QuotientGroup.eq] at hmk
     obtain ⟨ζ, hζ_norm, hζ_eq⟩ := (mem_center_unitaryGroup_iff_norm _).mp hmk
     have hmul : pauliStringMat v * pauliStringMat u = ζ • 1 := by
-      have hinv : ((pauliStringUnitary v)⁻¹).1 = pauliStringMat v := by
-        change star (pauliStringUnitary v).1 = pauliStringMat v
+      have hinv : ((pauliStringUnitary v)⁻¹).val = pauliStringMat v := by
+        change star (pauliStringUnitary v).val = pauliStringMat v
         rw [Matrix.star_eq_conjTranspose, coe_pauliStringUnitary, pauliStringMat_conjTranspose]
       calc
         pauliStringMat v * pauliStringMat u =
-            ((pauliStringUnitary v)⁻¹).1 * (pauliStringUnitary u).1 := by
+            ((pauliStringUnitary v)⁻¹).val * (pauliStringUnitary u).val := by
           rw [hinv, coe_pauliStringUnitary]
-        _ = ((pauliStringUnitary v)⁻¹ * pauliStringUnitary u).1 := rfl
+        _ = ((pauliStringUnitary v)⁻¹ * pauliStringUnitary u).val := rfl
         _ = ζ • 1 := hζ_eq
     have htr := congrArg Matrix.trace hmul
     rw [trace_pauliStringMat_mul, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fun,
@@ -1081,14 +1082,14 @@ noncomputable def quotientPauliEquiv (n : ℕ) : (Fin n → Fin 4) ≃ quotientP
       rw [htr, norm_zero] at hζ_norm
       exact absurd hζ_norm zero_ne_one
   right_inv q := by
-    set P := Classical.choose q.2
-    have hP_mem : P ∈ pauliGroup n := (Classical.choose_spec q.2).1
-    have hP_mk : projectiveUnitaryMk n P = q.1 := (Classical.choose_spec q.2).2
+    set P := Classical.choose q.property
+    have hP_mem : P ∈ pauliGroup n := (Classical.choose_spec q.property).1
+    have hP_mk : projectiveUnitaryMk n P = q.val := (Classical.choose_spec q.property).2
     set c := Classical.choose hP_mem
     set v := Classical.choose (Classical.choose_spec hP_mem)
     have hc : c ∈ ({1, -1, Complex.I, -Complex.I} : Set ℂ) :=
       (Classical.choose_spec (Classical.choose_spec hP_mem)).1
-    have hP_eq : P.1 = c • pauliStringMat v :=
+    have hP_eq : P.val = c • pauliStringMat v :=
       (Classical.choose_spec (Classical.choose_spec hP_mem)).2
     ext
     exact (projectiveUnitaryMk_smul_pauliStringUnitary hc v P hP_eq).symm.trans hP_mk
@@ -1096,7 +1097,7 @@ noncomputable def quotientPauliEquiv (n : ℕ) : (Fin n → Fin 4) ≃ quotientP
 /-- Evaluating `quotientPauliEquiv n` at `u`. -/
 @[simp]
 lemma quotientPauliEquiv_apply (n : ℕ) (u : Fin n → Fin 4) :
-    (quotientPauliEquiv n u).1 = projectiveUnitaryMk n (pauliStringUnitary u) := by rfl
+    (quotientPauliEquiv n u).val = projectiveUnitaryMk n (pauliStringUnitary u) := by rfl
 
 /-- `quotientPauliEquiv n` turns coordinatewise `pauliXor` into multiplication in
 `quotientPauliGroup n`. -/
@@ -1170,7 +1171,7 @@ private lemma pauliSingleMat_xz_mul (x z : ZMod 2) :
 `projectiveUnitaryMk n (pauliStringUnitary (pauliXString x) * pauliStringUnitary (pauliZString z))`.
 -/
 theorem quotientPauliMulEquiv_apply (n : ℕ) (x z : Fin n → ZMod 2) :
-    (quotientPauliMulEquiv n (Multiplicative.ofAdd (x, z))).1 =
+    (quotientPauliMulEquiv n (Multiplicative.ofAdd (x, z))).val =
       projectiveUnitaryMk n
         (pauliStringUnitary (pauliXString x) * pauliStringUnitary (pauliZString z)) := by
   have hc :
@@ -1239,7 +1240,7 @@ private noncomputable def quotientPauliZEquiv (n : ℕ) :
     (Fin n → ZMod 2) ≃ quotientPauliZSubgroup n where
   toFun z := ⟨quotientPauliMulEquiv n (Multiplicative.ofAdd (0, z)),
     (mem_quotientPauliZSubgroup_iff _).mpr ⟨z, rfl⟩⟩
-  invFun q := Classical.choose ((mem_quotientPauliZSubgroup_iff q.1).mp q.2)
+  invFun q := Classical.choose ((mem_quotientPauliZSubgroup_iff q.val).mp q.property)
   left_inv z := by
     have hspec := Classical.choose_spec
       ((mem_quotientPauliZSubgroup_iff (quotientPauliMulEquiv n (Multiplicative.ofAdd (0, z)))).mp
@@ -1249,13 +1250,13 @@ private noncomputable def quotientPauliZEquiv (n : ℕ) :
   right_inv q := by
     ext
     exact congrArg Subtype.val
-      (Classical.choose_spec ((mem_quotientPauliZSubgroup_iff q.1).mp q.2)).symm
+      (Classical.choose_spec ((mem_quotientPauliZSubgroup_iff q.val).mp q.property)).symm
 
 private noncomputable def quotientPauliXEquiv (n : ℕ) :
     (Fin n → ZMod 2) ≃ quotientPauliXSubgroup n where
   toFun x := ⟨quotientPauliMulEquiv n (Multiplicative.ofAdd (x, 0)),
     (mem_quotientPauliXSubgroup_iff _).mpr ⟨x, rfl⟩⟩
-  invFun q := Classical.choose ((mem_quotientPauliXSubgroup_iff q.1).mp q.2)
+  invFun q := Classical.choose ((mem_quotientPauliXSubgroup_iff q.val).mp q.property)
   left_inv x := by
     have hspec := Classical.choose_spec
       ((mem_quotientPauliXSubgroup_iff (quotientPauliMulEquiv n (Multiplicative.ofAdd (x, 0)))).mp
@@ -1265,7 +1266,7 @@ private noncomputable def quotientPauliXEquiv (n : ℕ) :
   right_inv q := by
     ext
     exact congrArg Subtype.val
-      (Classical.choose_spec ((mem_quotientPauliXSubgroup_iff q.1).mp q.2)).symm
+      (Classical.choose_spec ((mem_quotientPauliXSubgroup_iff q.val).mp q.property)).symm
 
 /-- The projective $Z$-type subgroup $\mathcal{P}_Z$ has cardinality $2^n$. -/
 theorem natCard_quotientPauliZSubgroup (n : ℕ) :

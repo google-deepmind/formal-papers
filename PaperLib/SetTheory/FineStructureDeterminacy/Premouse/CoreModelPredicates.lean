@@ -63,9 +63,9 @@ noncomputable def nameVal (G : Set ZFSet.{u}) : ZFSet.{u} → ZFSet.{u} :=
   WellFounded.fix (InvImage.wf ZFSet.rank (wellFounded_lt (α := Ordinal.{u}))) fun τ ih ↦
     ZFSet.iUnion fun z : τ ↦ by
       classical
-      exact if h : ∃ σ : ZFSet.{u}, ∃ p ∈ G, pair σ p = z.1 then
+      exact if h : ∃ σ : ZFSet.{u}, ∃ p ∈ G, pair σ p = z.val then
         {ih (Classical.choose h)
-          (rank_lt_of_pair_mem ((Classical.choose_spec h).choose_spec.2 ▸ z.2))}
+          (rank_lt_of_pair_mem ((Classical.choose_spec h).choose_spec.2 ▸ z.property))}
       else ∅
 
 /-- Unfolding characterization of membership in `ZFSet.nameVal G τ`. -/
@@ -92,7 +92,7 @@ theorem mem_nameVal_iff {G : Set ZFSet.{u}} {τ y : ZFSet.{u}} :
 embedding ground-model sets into $\mathbb{P}$-names. -/
 noncomputable def checkName (one : ZFSet.{u}) : ZFSet.{u} → ZFSet.{u} :=
   WellFounded.fix (InvImage.wf ZFSet.rank (wellFounded_lt (α := Ordinal.{u}))) fun x ih ↦
-    ZFSet.iUnion fun y : x ↦ {pair (ih y.1 (rank_lt_of_mem y.2)) one}
+    ZFSet.iUnion fun y : x ↦ {pair (ih y.val (rank_lt_of_mem y.property)) one}
 
 /-- Under standard Lean axioms, valuation identity: $\mathrm{val}_G(\check{x}) = x$ whenever
 $\mathbf{1} \in G$. -/
@@ -124,26 +124,26 @@ theorem card_vonNeumann_lt_of_isInaccessible {Ω : Cardinal.{u}} (hΩ : Ω.IsIna
     exact hΩ.isStrongLimit.isStrongPrelimit (ih ((lt_add_one β).trans hα))
   | limit o ho ih =>
     rw [vonNeumann_of_isSuccPrelimit ho.isSuccPrelimit]
-    let toO (a : o.ToType) : Ordinal.{u} := ((Ordinal.ToType.mk (o := o)).symm a).1
-    have htoO_lt (a : o.ToType) : toO a < o := ((Ordinal.ToType.mk (o := o)).symm a).2
+    let toO (a : o.ToType) : Ordinal.{u} := ((Ordinal.ToType.mk (o := o)).symm a).val
+    have htoO_lt (a : o.ToType) : toO a < o := ((Ordinal.ToType.mk (o := o)).symm a).property
     have hcard_o : #o.ToType < Ω := by
       rw [Cardinal.mk_toType]; exact Cardinal.lt_ord.mp hα
-    have hle : (ZFSet.iUnion fun a : Set.Iio o ↦ vonNeumann a.1).card ≤
+    have hle : (ZFSet.iUnion fun a : Set.Iio o ↦ vonNeumann a.val).card ≤
         Cardinal.sum fun a : o.ToType ↦ (vonNeumann (toO a)).card := by
       apply Cardinal.lift_le.{u + 1, u}.mp
       rw [← cardinalMk_coe_sort, Cardinal.lift_sum]
       let f : (Σ a : o.ToType, ULift.{u + 1} (Shrink.{u} (vonNeumann (toO a)))) →
-          (ZFSet.iUnion fun a : Set.Iio o ↦ vonNeumann a.1) :=
-        fun ⟨a, z⟩ ↦ ⟨((equivShrink.{u} (vonNeumann (toO a))).symm z.down).1,
+          (ZFSet.iUnion fun a : Set.Iio o ↦ vonNeumann a.val) :=
+        fun ⟨a, z⟩ ↦ ⟨((equivShrink.{u} (vonNeumann (toO a))).symm z.down).val,
           mem_iUnion.mpr ⟨⟨toO a, htoO_lt a⟩,
-            ((equivShrink.{u} (vonNeumann (toO a))).symm z.down).2⟩⟩
+            ((equivShrink.{u} (vonNeumann (toO a))).symm z.down).property⟩⟩
       have hsurj : Function.Surjective f := fun ⟨x, hx⟩ ↦ by
         obtain ⟨⟨β, hβ⟩, hxβ⟩ := mem_iUnion.mp hx
         let a : o.ToType := Ordinal.ToType.mk ⟨β, hβ⟩
         have hEq : toO a = β := by simp [toO, a]
         refine ⟨⟨a, ULift.up (equivShrink.{u} (vonNeumann (toO a)) ⟨x, hEq.symm ▸ hxβ⟩)⟩, ?_⟩
         ext; simp [f]
-      calc #(ZFSet.iUnion fun a : Set.Iio o ↦ vonNeumann a.1)
+      calc #(ZFSet.iUnion fun a : Set.Iio o ↦ vonNeumann a.val)
           ≤ #(Σ a : o.ToType, ULift.{u + 1} (Shrink.{u} (vonNeumann (toO a)))) :=
             Cardinal.mk_le_of_surjective hsurj
         _ = Cardinal.sum fun a : o.ToType ↦

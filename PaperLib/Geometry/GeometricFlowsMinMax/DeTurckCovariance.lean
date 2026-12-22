@@ -647,13 +647,13 @@ theorem Gext_transform {T : ℝ} (hT : 0 < T) (w : A.TensorX hT)
   have heval (m : Fin A.N) (hζm : A.ζ m (A.φ m y) = 1) (p q : Fin A.n) :
       A.Gext hT w m p q (slabMk (A.φ m y) t) =
         A.G₀ m (A.φ m y) p q + (t : ℝ) * A.H1 m (A.φ m y) p q +
-          A.recX hT w.1 m p q (slabMk (A.φ m y) t) := by
+          A.recX hT w.val m p q (slabMk (A.φ m y) t) := by
     rw [A.Gext_def, A.Gbase_def, ParabolicC2HolderSpace.add_apply,
       ParabolicC2HolderSpace.add_apply, A.G0CutC2_apply, A.linH1C2_apply]
     simp only [space_slabMk, time_slabMk, A.G0Cut_eq_G₀_of_ζ_eq_one hζm,
       A.H1Cut_eq_H1_of_ζ_eq_one hζm]
   rw [heval s hζs j k, A.G₀_transform hs hr j k, A.H1_transform hs hr j k,
-    A.recX_transform hT w.1 hs hr hζs hζr t j k]
+    A.recX_transform hT w.val hs hr hζs hζr t j k]
   simp_rw [heval r hζr]
   simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
@@ -692,8 +692,8 @@ theorem timeDerivL_Gext_transform {T : ℝ} (hT : 0 < T) (w : A.TensorX hT)
     funext τ
     exact A.Gext_transform hT w hs hr hζs hζr (projIcc 0 T hT.le τ) j k
   rw [hfun] at hd_lhs
-  have h1 := hd_lhs.derivWithin (uniqueDiffOn_Icc hT _ t.2)
-  have h2 := hd_rhs.derivWithin (uniqueDiffOn_Icc hT _ t.2)
+  have h1 := hd_lhs.derivWithin (uniqueDiffOn_Icc hT _ t.property)
+  have h2 := hd_rhs.derivWithin (uniqueDiffOn_Icc hT _ t.property)
   exact h1.symm.trans h2
 
 /-! ### 4. Coordinate Covariance of `Rgeom` and Residual Vanishing -/

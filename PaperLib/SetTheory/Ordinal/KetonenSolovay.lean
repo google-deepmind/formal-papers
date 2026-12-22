@@ -35,6 +35,11 @@ Ketonen–Solovay fundamental sequences below $\varepsilon_0$:
 - `Ordinal.ksFundSeq_of_cnfSeparated`: Ketonen–Solovay mesh evaluation
   $\{\beta + \alpha\}(x) = \beta + \{\alpha\}(x)$ for $\beta \gg \alpha > 0$.
 - `Ordinal.ksFundSeq_lt`: strict descent $\{\alpha\}(x) < \alpha$ for $0 < \alpha < \varepsilon_0$.
+
+## References
+
+* Quentin Le Houérou, Ludovic Patey, *Partition theorems for Ketonen-Solovay largeness:
+  Hardy-like version*, arXiv:2602.08778 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,7 +71,7 @@ lemma cnfDecAt_apply (f : Ordinal.{u} →₀ ℕ) (γ e : Ordinal.{u}) :
 private lemma cnfDecAt_add_single {f : Ordinal.{u} →₀ ℕ} {γ : Ordinal.{u}} (hγ : 1 ≤ f γ) :
     cnfDecAt f γ + Finsupp.single γ 1 = f := by
   ext e
-  simp only [Finsupp.add_apply, cnfDecAt_apply]
+  simp only [add_apply, cnfDecAt_apply]
   by_cases h : e = γ
   · subst h; simp; omega
   · simp [h, Finsupp.single_eq_of_ne h]
@@ -74,7 +79,7 @@ private lemma cnfDecAt_add_single {f : Ordinal.{u} →₀ ℕ} {γ : Ordinal.{u}
 private lemma cnfDecAt_add_single_right (f : Ordinal.{u} →₀ ℕ) (γ : Ordinal.{u}) :
     cnfDecAt (f + Finsupp.single γ 1) γ = f := by
   ext e
-  simp only [cnfDecAt_apply, Finsupp.add_apply]
+  simp only [cnfDecAt_apply, add_apply]
   by_cases h : e = γ
   · subst h; simp
   · simp [h, Finsupp.single_eq_of_ne h]
@@ -91,7 +96,7 @@ private lemma cnfEval_single_le_self (α e : Ordinal.{u}) :
             · rw [Finsupp.mem_support_iff]; simp only [hxe, ↓reduceIte, ne_eq] at hx; exact hx) =
         cnfCoeff α := by
       ext x
-      simp only [Finsupp.add_apply, Finsupp.onFinset_apply]
+      simp only [add_apply, Finsupp.onFinset_apply]
       by_cases hx : x = e
       · subst hx; simp
       · simp [hx, Finsupp.single_eq_of_ne hx]
@@ -174,7 +179,7 @@ theorem cnfSeparated_iff_add_eq_nadd {β α : Ordinal.{u}} :
           · rw [Finsupp.mem_support_iff]; simp only [h, ↓reduceIte, ne_eq] at he; exact he
     have hfβ : cnfCoeff β = fge + flt := by
       ext e
-      simp only [fge, flt, Finsupp.add_apply, Finsupp.onFinset_apply]
+      simp only [fge, flt, add_apply, Finsupp.onFinset_apply]
       split_ifs <;> omega
     have hsep_ge_lt : ∀ a ∈ fge.support, ∀ b ∈ flt.support, b ≤ a := by
       intro a ha b hb
@@ -190,7 +195,7 @@ theorem cnfSeparated_iff_add_eq_nadd {β α : Ordinal.{u}} :
       rw [pos_iff_ne_zero, ne_eq, cnfEval_eq_zero_iff]
       intro h0
       have hval := DFunLike.congr_fun h0 e₁
-      simp only [flt, Finsupp.onFinset_apply, not_le.mpr hlt, ↓reduceIte, Finsupp.zero_apply]
+      simp only [flt, Finsupp.onFinset_apply, not_le.mpr hlt, ↓reduceIte, zero_apply]
         at hval
       exact Finsupp.mem_support_iff.mp he₁ hval
     have hflt_lt : cnfEval flt < ω ^ e₂ := by
@@ -259,7 +264,7 @@ lemma shortCNFBase_zero : shortCNFBase (0 : Ordinal.{u}) = 0 := by
 lemma shortCNFExp_mem_support {α : Ordinal.{u}} (hα : 0 < α) :
     shortCNFExp α ∈ (cnfCoeff α).support := by
   have hne : (cnfCoeff α).support.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty, ne_eq, Finsupp.support_eq_empty, cnfCoeff_eq_zero_iff]
+    rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finsupp.support_eq_empty, cnfCoeff_eq_zero_iff]
     exact hα.ne'
   rw [shortCNFExp]
   split_ifs
@@ -332,7 +337,7 @@ theorem shortCNF_unique {α β γ : Ordinal.{u}}
       · rw [Finsupp.support_single γ Nat.one_ne_zero, Finset.mem_singleton] at heγ
         exact heγ.ge
     · apply shortCNFExp_le_of_mem_support
-      rw [hcoeff_α, Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_eq_same]
+      rw [hcoeff_α, Finsupp.mem_support_iff, add_apply, Finsupp.single_eq_same]
       omega
   subst hγ_eq
   refine ⟨?_, rfl⟩

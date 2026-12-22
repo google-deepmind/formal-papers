@@ -3,7 +3,10 @@ module
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 
 import TauCeti.Geometry.Manifold.DerivationBundle
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -19,10 +22,9 @@ abelian Lie algebroid, and the three-way characterization of zero-anchor Lie alg
   `Hom.id_comp`, `Hom.comp_id`, `Hom.comp_assoc`, `Hom.toLieHom`, `Hom.toLieRinehartHom`).
 * `TauCeti.LieAlgebroid.anchorHom` and `TauCeti.LieAlgebroid.Hom.eq_anchorHom`: canonical anchor
   morphism `A → TM` and terminality of the tangent Lie algebroid.
-* `TauCeti.LieAlgebroid.abelian`, `TauCeti.LieAlgebroid.bracket_swap`,
-  `TauCeti.LieAlgebroid.bracket_smul_left`, and
-  `TauCeti.LieAlgebroid.tfae_bracket_smul_eq_anchor_eq_zero`: the abelian Lie algebroid, bracket
-  skew-symmetry and left Leibniz rule, and three-way zero-anchor criterion.
+* `TauCeti.LieAlgebroid.abelian` and
+  `TauCeti.LieAlgebroid.tfae_bracket_smul_eq_anchor_eq_zero`: the abelian Lie algebroid and
+  three-way zero-anchor criterion.
 -/
 
 public section
@@ -280,21 +282,6 @@ def abelian : LieAlgebroid I F₁ V₁ where
 /-- The section bracket of `abelian I F₁ V₁` vanishes pointwise. -/
 @[simp] theorem abelian_bracket_apply (a b : Cₛ^∞⟮I; F₁, V₁⟯) (x : M) :
     (abelian I F₁ V₁).bracket a b x = 0 := (rfl)
-
-/-- Skew-symmetry of the section bracket of a Lie algebroid: `[a, b] = -[b, a]`. -/
-theorem bracket_swap (A : LieAlgebroid I F₁ V₁) (a b : Cₛ^∞⟮I; F₁, V₁⟯) :
-    A.bracket a b = -A.bracket b a := by
-  have h := A.bracket_self (a + b)
-  simp only [map_add, LinearMap.add_apply, A.bracket_self, zero_add, add_zero] at h
-  exact eq_neg_of_add_eq_zero_right h
-
-/-- Left Leibniz rule for the section bracket of a Lie algebroid:
-`[f • a, b] = f • [a, b] - (ρ(b) f) • a`. -/
-@[simp]
-theorem bracket_smul_left (A : LieAlgebroid I F₁ V₁) (f : C^∞⟮I, M; ℝ⟯) (a b : Cₛ^∞⟮I; F₁, V₁⟯) :
-    A.bracket (f • a) b = f • A.bracket a b - A.anchorDeriv b f • a := by
-  rw [A.bracket_swap (f • a) b, A.bracket_smul_right, neg_add, A.bracket_swap b a, smul_neg,
-    neg_neg, sub_eq_add_neg]
 
 section ZeroAnchorCriterion
 

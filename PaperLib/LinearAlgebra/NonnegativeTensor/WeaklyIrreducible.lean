@@ -58,6 +58,12 @@ order-`r` hypermatrices (`Hypermatrix r V ℝ`) built on
   `Hypermatrix.spectralRadius_cyclicFinThree`,
   `Hypermatrix.perronEigenvector_cyclicFinThree`,
   `Hypermatrix.exists_nonproportional_pos_eigenvectors_unitTensor_fin_two`.
+
+## References
+
+* Lizhu Sun, Baodong Zheng, Yimin Wei, Changjiang Bu, *Characterizations of the spectral radius
+  of nonnegative weakly irreducible tensors via digraph*, arXiv:1507.07460 (2015) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

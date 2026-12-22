@@ -22,6 +22,8 @@ inside an antipodal crosscut realization:
   (1993), 187–202, DOI `10.1007/BF02189318`.
 - L. M. Kelly and W. O. J. Moser, *On the number of ordinary lines determined by $n$ points*,
   Canad. J. Math. **10** (1958), 210–219, DOI `10.4153/CJM-1958-024-6`.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +142,7 @@ theorem exists_apexTriangle_boundary_bot
       rcases eq_or_lt_of_le hs₁1 with rfl | hs11
       · exfalso
         have hcur : R.C.arc ej s₂ ∈ R.C.curve := by
-          rw [hEq, (R.C.arc ei).target]; exact (R.C.param _).2
+          rw [hEq, (R.C.arc ei).target]; exact (R.C.param _).property
         rcases (R.C.arc_mem_curve_iff ej s₂).mp hcur with rfl | rfl
         · exact not_le_of_gt hsj_Ioo.1 hs₂
         · rw [(R.C.arc ei).target, (R.C.arc ej).target] at hEq
@@ -152,35 +154,35 @@ theorem exists_apexTriangle_boundary_bot
         · rcases eq_or_lt_of_le hs₂1 with rfl | hs21
           · exfalso
             have hcur : R.C.arc ei s₁ ∈ R.C.curve := by
-              rw [← hEq, (R.C.arc ej).target]; exact (R.C.param _).2
+              rw [← hEq, (R.C.arc ej).target]; exact (R.C.param _).property
             rcases (R.C.arc_mem_curve_iff ei s₁).mp hcur with rfl | rfl
             · exact not_le_of_gt hsi_Ioo.1 hs₁
             · exact hs11.ne rfl
           · exact False.elim (disjoint_left.mp (hmiss_i ej hne_ij.symm)
               ⟨s₁, ⟨hs1_gt, hs11⟩, rfl⟩ ⟨s₂, ⟨hsj_Ioo.1.trans_le hs₂, hs21⟩, hEq⟩)
     · rintro rfl
-      exact ⟨⟨si, ⟨le_rfl, si.2.2⟩, hsi_eq⟩, ⟨sj, ⟨le_rfl, sj.2.2⟩, hsj_eq⟩⟩
+      exact ⟨⟨si, ⟨le_rfl, si.property.2⟩, hsi_eq⟩, ⟨sj, ⟨le_rfl, sj.property.2⟩, hsj_eq⟩⟩
   have h₁₃ : range γ₁ ∩ range γ₃ = {R.C.arc ei 1} := by
     rw [hr₁, hr₃]; ext z; simp only [mem_inter_iff, mem_image, mem_Icc, mem_singleton_iff]
     constructor
     · rintro ⟨⟨s, ⟨hs, _⟩, rfl⟩, ⟨θ, _, hθ⟩⟩
-      have hcur : R.C.arc ei s ∈ R.C.curve := hθ ▸ (R.C.param _).2
+      have hcur : R.C.arc ei s ∈ R.C.curve := hθ ▸ (R.C.param _).property
       rcases (R.C.arc_mem_curve_iff ei s).mp hcur with rfl | rfl
       · exact False.elim (not_le_of_gt hsi_Ioo.1 hs)
       · rfl
     · rintro rfl
-      exact ⟨⟨1, ⟨si.2.2, le_rfl⟩, rfl⟩,
+      exact ⟨⟨1, ⟨si.property.2, le_rfl⟩, rfl⟩,
         ⟨α + Real.pi, ⟨le_rfl, by linarith⟩, htgt_ei.symm⟩⟩
   have h₂₃ : range γ₂ ∩ range γ₃ = {R.C.arc ej 1} := by
     rw [hr₂, hr₃]; ext z; simp only [mem_inter_iff, mem_image, mem_Icc, mem_singleton_iff]
     constructor
     · rintro ⟨⟨s, ⟨hs, _⟩, rfl⟩, ⟨θ, _, hθ⟩⟩
-      have hcur : R.C.arc ej s ∈ R.C.curve := hθ ▸ (R.C.param _).2
+      have hcur : R.C.arc ej s ∈ R.C.curve := hθ ▸ (R.C.param _).property
       rcases (R.C.arc_mem_curve_iff ej s).mp hcur with rfl | rfl
       · exact False.elim (not_le_of_gt hsj_Ioo.1 hs)
       · rfl
     · rintro rfl
-      exact ⟨⟨1, ⟨sj.2.2, le_rfl⟩, rfl⟩,
+      exact ⟨⟨1, ⟨sj.property.2, le_rfl⟩, rfl⟩,
         ⟨β + Real.pi, ⟨by linarith, le_rfl⟩, htgt_ej.symm⟩⟩
   let J : Set ℂ := range γ₁ ∪ range γ₂ ∪ range γ₃
   have hJ : IsJordanCurve J := isJordanCurve_triangle γ₁ γ₂ γ₃ hγ₁_inj hγ₂_inj hγ₃_inj h₁₂ h₁₃ h₂₃
@@ -188,16 +190,16 @@ theorem exists_apexTriangle_boundary_bot
     rintro z ((hz | hz) | hz)
     · rw [hr₁] at hz; obtain ⟨s, ⟨hs, hs1⟩, rfl⟩ := hz
       rcases eq_or_lt_of_le hs1 with rfl | hs1'
-      · rw [(R.C.arc ei).target]; exact subset_filledHull (R.C.param _).2
+      · rw [(R.C.arc ei).target]; exact subset_filledHull (R.C.param _).property
       · exact jordanInside_subset_filledHull _
           (R.C.arc_interior ei s ⟨hsi_Ioo.1.trans_le hs, hs1'⟩)
     · rw [hr₂] at hz; obtain ⟨s, ⟨hs, hs1⟩, rfl⟩ := hz
       rcases eq_or_lt_of_le hs1 with rfl | hs1'
-      · rw [(R.C.arc ej).target]; exact subset_filledHull (R.C.param _).2
+      · rw [(R.C.arc ej).target]; exact subset_filledHull (R.C.param _).property
       · exact jordanInside_subset_filledHull _
           (R.C.arc_interior ej s ⟨hsj_Ioo.1.trans_le hs, hs1'⟩)
     · rw [hr₃] at hz; obtain ⟨θ, -, rfl⟩ := hz
-      exact subset_filledHull (R.C.param _).2
+      exact subset_filledHull (R.C.param _).property
   have hT_sub : jordanInside J ⊆ jordanInside R.C.curve :=
     jordanInside_subset_of_subset_filledHull R.C.isJordanCurve_curve hJ hJ_sub
   have hJ_curve : J ∩ R.C.curve = range γ₃ := by
@@ -214,9 +216,9 @@ theorem exists_apexTriangle_boundary_bot
       · exact hz
     · intro hz
       refine ⟨Or.inr hz, ?_⟩
-      rw [hr₃] at hz; obtain ⟨θ, -, rfl⟩ := hz; exact (R.C.param _).2
+      rw [hr₃] at hz; obtain ⟨θ, -, rfl⟩ := hz; exact (R.C.param _).property
   have h_end0_not_fh : ∀ m : Fin n, R.C.arc m 0 ∉ filledHull J := fun m hm ↦ by
-    have hcur : R.C.arc m 0 ∈ R.C.curve := by rw [(R.C.arc m).source]; exact (R.C.param _).2
+    have hcur : R.C.arc m 0 ∈ R.C.curve := by rw [(R.C.arc m).source]; exact (R.C.param _).property
     have hnotT : R.C.arc m 0 ∉ jordanInside J := fun hT ↦
       disjoint_left.mp (disjoint_jordanInside_self R.C.curve) (hT_sub hT) hcur
     have hJmem : R.C.arc m 0 ∈ J ∩ R.C.curve := by
@@ -237,7 +239,8 @@ theorem exists_apexTriangle_boundary_bot
       refine disjoint_left.mpr fun z hzT ⟨s, hs, hsz⟩ ↦ ?_
       subst hsz
       by_cases hge : si ≤ s
-      · exact (mem_jordanInside_iff.mp hzT).2 (Or.inl (Or.inl (hr₁ ▸ ⟨s, ⟨hge, s.2.2⟩, rfl⟩)))
+      · exact (mem_jordanInside_iff.mp hzT).2 (Or.inl (Or.inl
+          (hr₁ ▸ ⟨s, ⟨hge, s.property.2⟩, rfl⟩)))
       · have hlt : s < si := lt_of_not_ge hge
         have hS_conn : IsPreconnected (R.C.arc ei '' Ico (0 : I) si) :=
           isPreconnected_Ico.image _ (R.C.arc ei).continuous.continuousOn
@@ -253,7 +256,7 @@ theorem exists_apexTriangle_boundary_bot
                 (hr₂ ▸ ⟨u', ⟨hu', hu'1⟩, huEq⟩))))
             · rcases eq_or_lt_of_le hu'1 with rfl | hu'1'
               · have hcur : R.C.arc ei u ∈ R.C.curve := by
-                  rw [← huEq, (R.C.arc ej).target]; exact (R.C.param _).2
+                  rw [← huEq, (R.C.arc ej).target]; exact (R.C.param _).property
                 exact disjoint_left.mp (disjoint_jordanInside_self R.C.curve)
                   (R.C.arc_interior ei u ⟨hu0, hu_lt.trans hsi_Ioo.2⟩) hcur
               · have heq_v : R.C.arc ei u = S.evtVert t := by
@@ -266,20 +269,21 @@ theorem exists_apexTriangle_boundary_bot
                   exact h1.trans h2.symm
                 exact hu_lt.ne (R.C.arc_injective ei (heq_v.trans hsi_eq.symm))
           · have hcur : R.C.arc ei u ∈ R.C.curve := by
-              rw [hr₃] at h3; obtain ⟨θ, -, hθ⟩ := h3; exact hθ ▸ (R.C.param _).2
+              rw [hr₃] at h3; obtain ⟨θ, -, hθ⟩ := h3; exact hθ ▸ (R.C.param _).property
             rcases (R.C.arc_mem_curve_iff ei u).mp hcur with rfl | rfl
             · exact h_end0_not_fh ei (subset_filledHull (Or.inr h3))
             · exact not_lt_of_ge hsi_Ioo.2.le hu_lt
         exact disjoint_left.mp
           (disjoint_jordanInside_of_connected_outside hJ hS_conn hS_disj
             ⟨0, ⟨le_rfl, hsi_Ioo.1⟩, rfl⟩ (h_end0_not_fh ei))
-          ⟨s, ⟨s.2.1, hlt⟩, rfl⟩ hzT
+          ⟨s, ⟨s.property.1, hlt⟩, rfl⟩ hzT
     · by_cases hmej : m = ej
       · subst hmej
         refine disjoint_left.mpr fun z hzT ⟨s, hs, hsz⟩ ↦ ?_
         subst hsz
         by_cases hge : sj ≤ s
-        · exact (mem_jordanInside_iff.mp hzT).2 (Or.inl (Or.inr (hr₂ ▸ ⟨s, ⟨hge, s.2.2⟩, rfl⟩)))
+        · exact (mem_jordanInside_iff.mp hzT).2 (Or.inl (Or.inr
+            (hr₂ ▸ ⟨s, ⟨hge, s.property.2⟩, rfl⟩)))
         · have hlt : s < sj := lt_of_not_ge hge
           have hS_conn : IsPreconnected (R.C.arc ej '' Ico (0 : I) sj) :=
             isPreconnected_Ico.image _ (R.C.arc ej).continuous.continuousOn
@@ -293,7 +297,7 @@ theorem exists_apexTriangle_boundary_bot
                   (hr₁ ▸ ⟨u', ⟨hu', hu'1⟩, huEq⟩))))
               · rcases eq_or_lt_of_le hu'1 with rfl | hu'1'
                 · have hcur : R.C.arc ej u ∈ R.C.curve := by
-                    rw [← huEq, (R.C.arc ei).target]; exact (R.C.param _).2
+                    rw [← huEq, (R.C.arc ei).target]; exact (R.C.param _).property
                   exact disjoint_left.mp (disjoint_jordanInside_self R.C.curve)
                     (R.C.arc_interior ej u ⟨hu0, hu_lt.trans hsj_Ioo.2⟩) hcur
                 · have heq_v : R.C.arc ej u = S.evtVert t := by
@@ -308,14 +312,14 @@ theorem exists_apexTriangle_boundary_bot
             · rw [hr₂] at h2; obtain ⟨u', ⟨hu', _⟩, huEq⟩ := h2
               have := R.C.arc_injective ej huEq; subst this; exact not_le_of_gt hu_lt hu'
             · have hcur : R.C.arc ej u ∈ R.C.curve := by
-                rw [hr₃] at h3; obtain ⟨θ, -, hθ⟩ := h3; exact hθ ▸ (R.C.param _).2
+                rw [hr₃] at h3; obtain ⟨θ, -, hθ⟩ := h3; exact hθ ▸ (R.C.param _).property
               rcases (R.C.arc_mem_curve_iff ej u).mp hcur with rfl | rfl
               · exact h_end0_not_fh ej (subset_filledHull (Or.inr h3))
               · exact not_lt_of_ge hsj_Ioo.2.le hu_lt
           exact disjoint_left.mp
             (disjoint_jordanInside_of_connected_outside hJ hS_conn hS_disj
               ⟨0, ⟨le_rfl, hsj_Ioo.1⟩, rfl⟩ (h_end0_not_fh ej))
-            ⟨s, ⟨s.2.1, hlt⟩, rfl⟩ hzT
+            ⟨s, ⟨s.property.1, hlt⟩, rfl⟩ hzT
       · have hm_not_v : S.evtVert t ∉ R.C.arc m '' Ioo (0 : I) 1 := by
           intro hmv
           have hmt : S.W.inEvent t (S.eSort.symm m) :=
@@ -348,7 +352,7 @@ theorem exists_apexTriangle_boundary_bot
             · rw [hr₁] at h1; obtain ⟨u', ⟨hu', hu'1⟩, huEq⟩ := h1
               rcases eq_or_lt_of_le hu'1 with rfl | hu'1'
               · have hcur : R.C.arc m u ∈ R.C.curve := by
-                  rw [← huEq, (R.C.arc ei).target]; exact (R.C.param _).2
+                  rw [← huEq, (R.C.arc ei).target]; exact (R.C.param _).property
                 exact disjoint_left.mp (disjoint_jordanInside_self R.C.curve)
                   (R.C.arc_interior m u ⟨hu0, hu1⟩) hcur
               · rcases eq_or_lt_of_le hu' with rfl | hu'_gt
@@ -358,7 +362,7 @@ theorem exists_apexTriangle_boundary_bot
             · rw [hr₂] at h2; obtain ⟨u', ⟨hu', hu'1⟩, huEq⟩ := h2
               rcases eq_or_lt_of_le hu'1 with rfl | hu'1'
               · have hcur : R.C.arc m u ∈ R.C.curve := by
-                  rw [← huEq, (R.C.arc ej).target]; exact (R.C.param _).2
+                  rw [← huEq, (R.C.arc ej).target]; exact (R.C.param _).property
                 exact disjoint_left.mp (disjoint_jordanInside_self R.C.curve)
                   (R.C.arc_interior m u ⟨hu0, hu1⟩) hcur
               · rcases eq_or_lt_of_le hu' with rfl | hu'_gt
@@ -366,7 +370,7 @@ theorem exists_apexTriangle_boundary_bot
                 · exact disjoint_left.mp (hmiss_j m hmej)
                     ⟨u', ⟨hu'_gt, hu'1'⟩, huEq⟩ ⟨u, ⟨hu0, hu1⟩, rfl⟩
             · have hcur : R.C.arc m u ∈ R.C.curve := by
-                rw [hr₃] at h3; obtain ⟨θ, -, hθ⟩ := h3; exact hθ ▸ (R.C.param _).2
+                rw [hr₃] at h3; obtain ⟨θ, -, hθ⟩ := h3; exact hθ ▸ (R.C.param _).property
               exact disjoint_left.mp (disjoint_jordanInside_self R.C.curve)
                 (R.C.arc_interior m u ⟨hu0, hu1⟩) hcur
         exact (disjoint_jordanInside_of_connected_outside hJ hS_conn hS_disj
@@ -378,24 +382,24 @@ theorem exists_apexTriangle_boundary_bot
   have hv_notL₀ : R.Φ (S.evtVert t) ∉ L₀ :=
     R.Φ_bij_inside.mapsTo (R.C.affineVertices_subset_jordanInside (S.evtVert_mem t))
   have hv_in_J : R.Φ (S.evtVert t) ∈ R.Φ '' J :=
-    ⟨S.evtVert t, Or.inl (Or.inl (hr₁ ▸ ⟨si, ⟨le_rfl, si.2.2⟩, hsi_eq⟩)), rfl⟩
-  have hv_ei : R.Φ (S.evtVert t) ∈ (R.eL ei.castSucc).1 :=
+    ⟨S.evtVert t, Or.inl (Or.inl (hr₁ ▸ ⟨si, ⟨le_rfl, si.property.2⟩, hsi_eq⟩)), rfl⟩
+  have hv_ei : R.Φ (S.evtVert t) ∈ (R.eL ei.castSucc).val :=
     ((R.Φ_arc_char ei (S.evtVert t)).mp ((S.inEvent_iff t i).mp hi)).2
-  have hv_ej : R.Φ (S.evtVert t) ∈ (R.eL ej.castSucc).1 :=
+  have hv_ej : R.Φ (S.evtVert t) ∈ (R.eL ej.castSucc).val :=
     ((R.Φ_arc_char ej (S.evtVert t)).mp ((S.inEvent_iff t j).mp hj)).2
   have hfr_sub : R.Φ '' J ⊆ L₀ ∪ (⋃ M ∈ {M ∈ 𝒜 | R.Φ (S.evtVert t) ∈ M}, M) := by
     rintro _ ⟨z, ((hz | hz) | hz), rfl⟩
     · rw [hr₁] at hz; obtain ⟨s, ⟨hs, hs1⟩, rfl⟩ := hz
       rcases eq_or_lt_of_le hs1 with rfl | hs1'
       · rw [(R.C.arc ei).target]; exact Or.inl (R.Φ_param_mem _)
-      · exact Or.inr (mem_iUnion₂.mpr ⟨(R.eL ei.castSucc).1,
-          ⟨(R.eL ei.castSucc).2, hv_ei⟩,
+      · exact Or.inr (mem_iUnion₂.mpr ⟨(R.eL ei.castSucc).val,
+          ⟨(R.eL ei.castSucc).property, hv_ei⟩,
           ((R.Φ_arc_char ei _).mp ⟨s, ⟨hsi_Ioo.1.trans_le hs, hs1'⟩, rfl⟩).2⟩)
     · rw [hr₂] at hz; obtain ⟨s, ⟨hs, hs1⟩, rfl⟩ := hz
       rcases eq_or_lt_of_le hs1 with rfl | hs1'
       · rw [(R.C.arc ej).target]; exact Or.inl (R.Φ_param_mem _)
-      · exact Or.inr (mem_iUnion₂.mpr ⟨(R.eL ej.castSucc).1,
-          ⟨(R.eL ej.castSucc).2, hv_ej⟩,
+      · exact Or.inr (mem_iUnion₂.mpr ⟨(R.eL ej.castSucc).val,
+          ⟨(R.eL ej.castSucc).property, hv_ej⟩,
           ((R.Φ_arc_char ej _).mp ⟨s, ⟨hsj_Ioo.1.trans_le hs, hs1'⟩, rfl⟩).2⟩)
     · rw [hr₃] at hz; obtain ⟨θ, -, rfl⟩ := hz
       exact Or.inl (R.Φ_param_mem _)
@@ -424,7 +428,7 @@ theorem exists_apexTriangle_boundary_bot
       have hM_not_θ : ∀ θ ∈ Ioo α β, R.Φ (R.C.param (Circle.exp (θ + Real.pi)) : ℂ) ∉ M := by
         intro θ hθ hmem
         let a : Fin (n + 1) := R.eL.symm ⟨M, hM⟩
-        have hMa : (R.eL a).1 = M := congrArg Subtype.val (R.eL.apply_symm_apply ⟨M, hM⟩)
+        have hMa : (R.eL a).val = M := congrArg Subtype.val (R.eL.apply_symm_apply ⟨M, hM⟩)
         revert hMa
         refine Fin.lastCases (fun hMa ↦ ?_) (fun m hMa ↦ ?_) a
         · exact hv_notL₀ (by rwa [← hMa, R.eL_last] at hvM)
@@ -512,7 +516,7 @@ theorem exists_apexTriangle_interior
     (hno_k : ∀ t' : Fin S.W.numEvents, min t_ik t_jk < t' → t' < max t_ik t_jk →
       ¬ S.W.inEvent t' k) :
     ∃ F : Set (ℙ ℝ (Fin 3 → ℝ)),
-      IsApexTriangle 𝒜 F (R.Φ (S.evtVert t_ij)) (R.eL (S.eSort k).castSucc).1 := by
+      IsApexTriangle 𝒜 F (R.Φ (S.evtVert t_ij)) (R.eL (S.eSort k).castSucc).val := by
   let ei := S.eSort i; let ej := S.eSort j; let ek := S.eSort k
   have hei_ej : ei ≠ ej := S.eSort.injective.ne hij_ne
   have hei_ek : ei ≠ ek := S.eSort.injective.ne hik_ne
@@ -671,10 +675,12 @@ theorem exists_apexTriangle_interior
     intro m
     constructor
     · intro h
-      have hcur : R.C.arc m 0 ∈ R.C.curve := by rw [(R.C.arc m).source]; exact (R.C.param _).2
+      have hcur : R.C.arc m 0 ∈ R.C.curve := by
+          rw [(R.C.arc m).source]; exact (R.C.param _).property
       exact disjoint_left.mp (disjoint_jordanInside_self R.C.curve) (hfh_in h) hcur
     · intro h
-      have hcur : R.C.arc m 1 ∈ R.C.curve := by rw [(R.C.arc m).target]; exact (R.C.param _).2
+      have hcur : R.C.arc m 1 ∈ R.C.curve := by
+          rw [(R.C.arc m).target]; exact (R.C.param _).property
       exact disjoint_left.mp (disjoint_jordanInside_self R.C.curve) (hfh_in h) hcur
   have hmiss_split : ∀ (m : Fin n) (a b : I), (0 : I) < a → a ≤ b → b < 1 →
       (∀ u ∈ Icc a b, R.C.arc m u ∈ J) →
@@ -689,13 +695,13 @@ theorem exists_apexTriangle_interior
         (disjoint_jordanInside_of_connected_outside hJ
           (isPreconnected_Ico.image _ (R.C.arc m).continuous.continuousOn) hdisjL
           ⟨0, ⟨le_rfl, ha⟩, rfl⟩ (h_ends_not_fh m).1)
-        ⟨s, ⟨s.2.1, h1⟩, rfl⟩ hzT
+        ⟨s, ⟨s.property.1, h1⟩, rfl⟩ hzT
     · by_cases h2 : b < s
       · exact disjoint_left.mp
           (disjoint_jordanInside_of_connected_outside hJ
             (isPreconnected_Ioc.image _ (R.C.arc m).continuous.continuousOn) hdisjR
             ⟨1, ⟨hb, le_rfl⟩, rfl⟩ (h_ends_not_fh m).2)
-          ⟨s, ⟨h2, s.2.2⟩, rfl⟩ hzT
+          ⟨s, ⟨h2, s.property.2⟩, rfl⟩ hzT
       · exact (mem_jordanInside_iff.mp hzT).2 (hmid s ⟨le_of_not_gt h1, le_of_not_gt h2⟩)
   have hmiss : ∀ m : Fin n, Disjoint (jordanInside J) (R.C.arc m '' Ioo (0 : I) 1) := by
     intro m
@@ -845,9 +851,9 @@ theorem exists_apexTriangle_interior
                 (R.C.arc m u = S.evtVert t_ik ∨ R.C.arc m u = S.evtVert t_jk) := by
             intro u huJ
             have huI : u ∈ Ioo (0 : I) 1 := by
-              rcases eq_or_lt_of_le (show (0 : I) ≤ u from u.2.1) with rfl | hu0
+              rcases eq_or_lt_of_le (show (0 : I) ≤ u from u.property.1) with rfl | hu0
               · exact False.elim ((h_ends_not_fh m).1 (subset_filledHull huJ))
-              · rcases eq_or_lt_of_le (show u ≤ (1 : I) from u.2.2) with rfl | hu1
+              · rcases eq_or_lt_of_le (show u ≤ (1 : I) from u.property.2) with rfl | hu1
                 · exact False.elim ((h_ends_not_fh m).2 (subset_filledHull huJ))
                 · exact ⟨hu0, hu1⟩
             refine ⟨huI, ?_⟩
@@ -935,7 +941,7 @@ theorem exists_apexTriangle_interior
   have hmult2 : multiplicity 𝒜 (R.Φ (S.evtVert t_ij)) = 2 := by
     rw [multiplicity_affine_eq_event_size R S t_ij, hsize]; omega
   have hv_mem : R.Φ (S.evtVert t_ij) ∈ vertices 𝒜 := mem_vertices_evtVert R S t_ij
-  have hv_notBase : R.Φ (S.evtVert t_ij) ∉ (R.eL ek.castSucc).1 := by
+  have hv_notBase : R.Φ (S.evtVert t_ij) ∉ (R.eL ek.castSucc).val := by
     intro hmem
     have hk_in : S.W.inEvent t_ij k := (S.inEvent_iff t_ij k).mpr
       ((R.Φ_arc_char ek (S.evtVert t_ij)).mpr
@@ -956,20 +962,20 @@ theorem exists_apexTriangle_interior
   have hv_in_J : R.Φ (S.evtVert t_ij) ∈ R.Φ '' J :=
     ⟨S.evtVert t_ij,
       Or.inl (Or.inl (hr₁ ▸ ⟨si1, ⟨min_le_left _ _, le_max_left _ _⟩, hsi1_eq⟩)), rfl⟩
-  have hv_ei : R.Φ (S.evtVert t_ij) ∈ (R.eL ei.castSucc).1 :=
+  have hv_ei : R.Φ (S.evtVert t_ij) ∈ (R.eL ei.castSucc).val :=
     ((R.Φ_arc_char ei (S.evtVert t_ij)).mp ((S.inEvent_iff t_ij i).mp ht_ij_i)).2
-  have hv_ej : R.Φ (S.evtVert t_ij) ∈ (R.eL ej.castSucc).1 :=
+  have hv_ej : R.Φ (S.evtVert t_ij) ∈ (R.eL ej.castSucc).val :=
     ((R.Φ_arc_char ej (S.evtVert t_ij)).mp ((S.inEvent_iff t_ij j).mp ht_ij_j)).2
-  have hfr_sub : R.Φ '' J ⊆ (R.eL ek.castSucc).1 ∪
+  have hfr_sub : R.Φ '' J ⊆ (R.eL ek.castSucc).val ∪
       (⋃ M ∈ {M ∈ 𝒜 | R.Φ (S.evtVert t_ij) ∈ M}, M) := by
     rintro _ ⟨z, ((hz | hz) | hz), rfl⟩
     · rw [hr₁] at hz; obtain ⟨s, hs, rfl⟩ := hz
-      exact Or.inr (mem_iUnion₂.mpr ⟨(R.eL ei.castSucc).1, ⟨(R.eL ei.castSucc).2, hv_ei⟩,
+      exact Or.inr (mem_iUnion₂.mpr ⟨(R.eL ei.castSucc).val, ⟨(R.eL ei.castSucc).property, hv_ei⟩,
         ((R.Φ_arc_char ei _).mp ⟨s, hIcc_i hs, rfl⟩).2⟩)
     · rw [hr₂] at hz; obtain ⟨s, hs, rfl⟩ := hz
       exact Or.inl ((R.Φ_arc_char ek _).mp ⟨s, hIcc_k hs, rfl⟩).2
     · rw [hr₃] at hz; obtain ⟨s, hs, rfl⟩ := hz
-      exact Or.inr (mem_iUnion₂.mpr ⟨(R.eL ej.castSucc).1, ⟨(R.eL ej.castSucc).2, hv_ej⟩,
+      exact Or.inr (mem_iUnion₂.mpr ⟨(R.eL ej.castSucc).val, ⟨(R.eL ej.castSucc).property, hv_ej⟩,
         ((R.Φ_arc_char ej _).mp ⟨s, hIcc_j hs, rfl⟩).2⟩)
   have hsk_lt : min sk1 sk2 < max sk1 sk2 := lt_of_le_of_ne min_le_max (by
     rcases lt_or_gt_of_ne hsk_ne with h | h
@@ -977,11 +983,11 @@ theorem exists_apexTriangle_interior
     · rw [min_eq_right h.le, max_eq_left h.le]; exact h.ne)
   have hsk_ltR : ((min sk1 sk2 : I) : ℝ) < ((max sk1 sk2 : I) : ℝ) := Subtype.mk_lt_mk.mp hsk_lt
   let u₁ : I := ⟨(2 * (min sk1 sk2 : I) + (max sk1 sk2 : I)) / 3,
-    ⟨by linarith [(min sk1 sk2).2.1, (max sk1 sk2).2.1],
-     by linarith [(min sk1 sk2).2.2, (max sk1 sk2).2.2]⟩⟩
+    ⟨by linarith [(min sk1 sk2).property.1, (max sk1 sk2).property.1],
+     by linarith [(min sk1 sk2).property.2, (max sk1 sk2).property.2]⟩⟩
   let u₂ : I := ⟨((min sk1 sk2 : I) + 2 * (max sk1 sk2 : I)) / 3,
-    ⟨by linarith [(min sk1 sk2).2.1, (max sk1 sk2).2.1],
-     by linarith [(min sk1 sk2).2.2, (max sk1 sk2).2.2]⟩⟩
+    ⟨by linarith [(min sk1 sk2).property.1, (max sk1 sk2).property.1],
+     by linarith [(min sk1 sk2).property.2, (max sk1 sk2).property.2]⟩⟩
   have hu₁_Ioo : u₁ ∈ Ioo (min sk1 sk2) (max sk1 sk2) :=
     ⟨Subtype.coe_lt_coe.mp (show ((min sk1 sk2 : I) : ℝ) < (2 * _ + _) / 3 by linarith),
      Subtype.coe_lt_coe.mp (show (2 * _ + _) / 3 < ((max sk1 sk2 : I) : ℝ) by linarith)⟩
@@ -991,7 +997,7 @@ theorem exists_apexTriangle_interior
   have hu₁_ne_u₂ : u₁ ≠ u₂ := fun h ↦ by
     have := congrArg Subtype.val h; change (2 * _ + _) / 3 = (_ + 2 * _) / 3 at this; linarith
   have hq : ∃ q₁ q₂ : ℙ ℝ (Fin 3 → ℝ),
-      q₁ ∈ R.Φ '' J ∩ (R.eL ek.castSucc).1 ∧ q₂ ∈ R.Φ '' J ∩ (R.eL ek.castSucc).1 ∧
+      q₁ ∈ R.Φ '' J ∩ (R.eL ek.castSucc).val ∧ q₂ ∈ R.Φ '' J ∩ (R.eL ek.castSucc).val ∧
       q₁ ≠ q₂ ∧ ∀ M ∈ 𝒜, R.Φ (S.evtVert t_ij) ∈ M → q₁ ∉ M ∧ q₂ ∉ M := by
     refine ⟨R.Φ (R.C.arc ek u₁), R.Φ (R.C.arc ek u₂),
       ⟨⟨_, Or.inl (Or.inr (hr₂ ▸ ⟨u₁, ⟨hu₁_Ioo.1.le, hu₁_Ioo.2.le⟩, rfl⟩)), rfl⟩,
@@ -1007,7 +1013,7 @@ theorem exists_apexTriangle_interior
       have hM_not : ∀ u ∈ Ioo (min sk1 sk2) (max sk1 sk2), R.Φ (R.C.arc ek u) ∉ M := by
         intro u hu hmem
         let a : Fin (n + 1) := R.eL.symm ⟨M, hM⟩
-        have hMa : (R.eL a).1 = M := congrArg Subtype.val (R.eL.apply_symm_apply ⟨M, hM⟩)
+        have hMa : (R.eL a).val = M := congrArg Subtype.val (R.eL.apply_symm_apply ⟨M, hM⟩)
         revert hMa
         refine Fin.lastCases (fun hMa ↦ ?_) (fun m hMa ↦ ?_) a
         · exact R.Φ_bij_inside.mapsTo (R.C.arc_interior ek u (hIcc_k ⟨hu.1.le, hu.2.le⟩))
@@ -1019,7 +1025,7 @@ theorem exists_apexTriangle_interior
           exact disjoint_left.mp (hmiss_k m hm_ne_ek) ⟨u, hu, rfl⟩ hz_arc
       exact ⟨hM_not u₁ hu₁_Ioo, hM_not u₂ hu₂_Ioo⟩
   exact ⟨R.Φ '' jordanInside J, (isApexTriangle_of_jordanTriangle R hJ hJ_sub hmiss
-    (R.eL ek.castSucc).2 hv_mem hmult2 hv_notBase hv_in_J hfr_sub hq).1⟩
+    (R.eL ek.castSucc).property hv_mem hmult2 hv_notBase hv_in_J hfr_sub hq).1⟩
 
 end BottomAndInteriorTriangles
 

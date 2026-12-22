@@ -37,6 +37,11 @@ deletion, and single-element contraction.
   `OrientedMatroid.Chirotope.deleteElem_toMatroid_isIso`,
   `OrientedMatroid.Chirotope.contractElem`, `OrientedMatroid.Chirotope.contractElem_apply`,
   `OrientedMatroid.Chirotope.contractElem_toMatroid_isIso`.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -539,15 +544,15 @@ def deleteElem (χ : Chirotope E r) {e : E} (he : ¬ χ.toMatroid.IsColoop e) :
     obtain ⟨k, hk⟩ := χ.grassmannPlucker_exchange (Subtype.val ∘ f) (Subtype.val ∘ g) i₀ hfg
     refine ⟨k, ?_⟩
     have h1 : Subtype.val ∘ Function.update f i₀ (g k) =
-        Function.update (Subtype.val ∘ f) i₀ (g k).1 :=
+        Function.update (Subtype.val ∘ f) i₀ (g k).val :=
       Function.comp_update Subtype.val f i₀ (g k)
     have h2 : Subtype.val ∘ Function.update g k (f i₀) =
-        Function.update (Subtype.val ∘ g) k (f i₀).1 :=
+        Function.update (Subtype.val ∘ g) k (f i₀).val :=
       Function.comp_update Subtype.val g k (f i₀)
     simpa [h1, h2] using hk
   grassmannPlucker hr a b c d γ h1 h2 := by
     simp only [comp_prependTwo hr Subtype.val] at h1 h2 ⊢
-    exact χ.grassmannPlucker hr a.1 b.1 c.1 d.1 (Subtype.val ∘ γ) h1 h2
+    exact χ.grassmannPlucker hr a.val b.val c.val d.val (Subtype.val ∘ γ) h1 h2
 
 /-- Evaluation of `χ.deleteElem he`. -/
 @[simp, grind =]
@@ -558,18 +563,18 @@ theorem deleteElem_apply (χ : Chirotope E r) {e : E} (he : ¬ χ.toMatroid.IsCo
 theorem deleteElem_toMatroid_isIso (χ : Chirotope E r) {e : E} (he : ¬ χ.toMatroid.IsColoop e) :
     (χ.deleteElem he).toMatroid.IsIso (χ.toMatroid ＼ {e}) := by
   let g : (χ.deleteElem he).toMatroid.E ≃ (χ.toMatroid ＼ {e}).E :=
-    { toFun := fun x ↦ ⟨x.1.1, Set.mem_univ _, x.1.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.2⟩, Set.mem_univ _⟩
+    { toFun := fun x ↦ ⟨x.val.val, Set.mem_univ _, x.val.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.2⟩, Set.mem_univ _⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   refine ⟨Matroid.Iso.ofForallIndep g fun I ↦ ?_⟩
   have himg : ((↑) '' (g '' I) : Set E) = Subtype.val '' ((↑) '' I : Set {a : E // a ≠ e}) := by
     ext y
     constructor
-    · rintro ⟨_, ⟨x, hxI, rfl⟩, rfl⟩; exact ⟨x.1, ⟨x, hxI, rfl⟩, rfl⟩
+    · rintro ⟨_, ⟨x, hxI, rfl⟩, rfl⟩; exact ⟨x.val, ⟨x, hxI, rfl⟩, rfl⟩
     · rintro ⟨_, ⟨x, hxI, rfl⟩, rfl⟩; exact ⟨g x, ⟨x, hxI, rfl⟩, rfl⟩
   have hnot : e ∉ Subtype.val '' ((↑) '' I : Set {a : E // a ≠ e}) := by
-    rintro ⟨_, ⟨x, -, rfl⟩, hx⟩; exact x.1.2 hx
+    rintro ⟨_, ⟨x, -, rfl⟩, hx⟩; exact x.val.property hx
   rw [Matroid.delete_indep_iff, himg, and_iff_left (Set.disjoint_singleton_right.mpr hnot),
     toMatroid_indep_iff, toMatroid_indep_iff]
   constructor
@@ -722,7 +727,7 @@ def contractElem (χ : Chirotope E (r + 1)) {e : E} (he : χ.toMatroid.IsNonloop
     simpa [h1, h2] using hk
   grassmannPlucker hr a b c d γ h1 h2 := by
     simp only [comp_prependTwo hr Subtype.val, snoc_prependTwo hr] at h1 h2 ⊢
-    exact χ.grassmannPlucker (by omega) a.1 b.1 c.1 d.1 _ h1 h2
+    exact χ.grassmannPlucker (by omega) a.val b.val c.val d.val _ h1 h2
 
 /-- Evaluation of `χ.contractElem he`. -/
 @[simp, grind =]
@@ -735,18 +740,18 @@ theorem contractElem_toMatroid_isIso (χ : Chirotope E (r + 1)) {e : E}
     (he : χ.toMatroid.IsNonloop e) :
     (χ.contractElem he).toMatroid.IsIso (χ.toMatroid ／ {e}) := by
   let g : (χ.contractElem he).toMatroid.E ≃ (χ.toMatroid ／ {e}).E :=
-    { toFun := fun x ↦ ⟨x.1.1, Set.mem_univ _, x.1.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.2⟩, Set.mem_univ _⟩
+    { toFun := fun x ↦ ⟨x.val.val, Set.mem_univ _, x.val.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.2⟩, Set.mem_univ _⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   refine ⟨Matroid.Iso.ofForallIndep g fun I ↦ ?_⟩
   have himg : ((↑) '' (g '' I) : Set E) = Subtype.val '' ((↑) '' I : Set {a : E // a ≠ e}) := by
     ext y
     constructor
-    · rintro ⟨_, ⟨x, hxI, rfl⟩, rfl⟩; exact ⟨x.1, ⟨x, hxI, rfl⟩, rfl⟩
+    · rintro ⟨_, ⟨x, hxI, rfl⟩, rfl⟩; exact ⟨x.val, ⟨x, hxI, rfl⟩, rfl⟩
     · rintro ⟨_, ⟨x, hxI, rfl⟩, rfl⟩; exact ⟨g x, ⟨x, hxI, rfl⟩, rfl⟩
   have hnot : e ∉ Subtype.val '' ((↑) '' I : Set {a : E // a ≠ e}) := by
-    rintro ⟨_, ⟨x, -, rfl⟩, hx⟩; exact x.1.2 hx
+    rintro ⟨_, ⟨x, -, rfl⟩, hx⟩; exact x.val.property hx
   rw [himg, he.contractElem_indep_iff, and_iff_right hnot, toMatroid_indep_iff, toMatroid_indep_iff]
   constructor
   · rintro ⟨f, hIf, hf⟩
@@ -776,7 +781,7 @@ theorem contractElem_toMatroid_isIso (χ : Chirotope E (r + 1)) {e : E}
       simpa [x', Set.range_comp, τ.range_eq_univ] using ha1
     obtain ⟨j, hj⟩ := ha_mem
     cases j using Fin.lastCases with
-    | last => exact absurd (hj.symm.trans hx'_last) a.2
+    | last => exact absurd (hj.symm.trans hx'_last) a.property
     | cast k => exact ⟨k, Subtype.ext hj⟩
 
 end Operations

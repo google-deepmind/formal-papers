@@ -57,6 +57,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Springer-Verlag, Berlin, 1996, doi:10.1007/bfb0093672.
 * K. Mahler, *Lectures on Transcendental Numbers*, Lecture Notes in Math. **546**,
   Springer-Verlag, Berlin, 1976, doi:10.1007/bfb0081107.
+* Bartosz Sobolewski, Maciej Ulas, *Solutions of certain meta-Fibonacci recurrences*,
+  arXiv:2204.04011 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -162,10 +164,10 @@ private theorem rootMultiplicity_expand_of_pow_eq {L : Type*} [Field L] [CharZer
 
 private theorem ordAt_expand {L : Type*} [Field L] [CharZero L] (d : ℕ+) {r : RatFunc L}
     (hr : r ≠ 0) {β γ : L} (hγ0 : γ ≠ 0) (hγ : γ ^ (d : ℕ) = β) :
-    ordAt (RatFunc.expand d r) γ = ordAt r β := by
+    ordAt (RatFunc.expand L d r) γ = ordAt r β := by
   have hnum_ne : r.num ≠ 0 := RatFunc.num_ne_zero hr
   have hden_ne : r.denom ≠ 0 := RatFunc.denom_ne_zero r
-  have hexp_frac : RatFunc.expand d r =
+  have hexp_frac : RatFunc.expand L d r =
       algebraMap L[X] (RatFunc L) (Polynomial.expand L (d : ℕ) r.num) /
         algebraMap L[X] (RatFunc L) (Polynomial.expand L (d : ℕ) r.denom) := by
     rw [RatFunc.expand_def, Polynomial.expand_eq_comp_X_pow, Polynomial.expand_eq_comp_X_pow]
@@ -217,7 +219,7 @@ private theorem coeff_comp_C_mul_X {R : Type*} [CommRing R] (p : R[X]) (a : R) (
 
 private theorem all_dvd_ordAt_of_expand_eq {L : Type*} [Field L] [IsAlgClosed L] [CharZero L]
     {d : ℕ+} (hd : 2 ≤ (d : ℕ)) {m : ℕ} {a d₀ : RatFunc L} (ha : a ≠ 0) (hd₀ : d₀ ≠ 0)
-    (heq : RatFunc.expand d d₀ = a ^ m * d₀) :
+    (heq : RatFunc.expand L d d₀ = a ^ m * d₀) :
     ∀ β : Lˣ, (m : ℤ) ∣ ordAt d₀ β := by
   classical
   have hroot : ∀ u : Lˣ, ∃ γ : Lˣ, γ ^ (d : ℕ) = u := fun u ↦ by
@@ -226,7 +228,7 @@ private theorem all_dvd_ordAt_of_expand_eq {L : Type*} [Field L] [IsAlgClosed L]
       Units.ext (by simpa using hx)⟩
   have hstep : ∀ β γ : Lˣ, γ ^ (d : ℕ) = β →
       ((m : ℤ) ∣ ordAt d₀ β ↔ (m : ℤ) ∣ ordAt d₀ γ) := fun β γ hγ ↦ by
-    have h1 : ordAt (RatFunc.expand d d₀) (γ : L) = ordAt d₀ (β : L) :=
+    have h1 : ordAt (RatFunc.expand L d d₀) (γ : L) = ordAt d₀ (β : L) :=
       ordAt_expand d hd₀ γ.ne_zero (congrArg Units.val hγ)
     have h2 : ordAt (a ^ m * d₀) (γ : L) = (m : ℤ) * ordAt a (γ : L) + ordAt d₀ (γ : L) := by
       rw [ordAt_mul (pow_ne_zero m ha) hd₀, ordAt_pow ha m]
@@ -603,9 +605,9 @@ private theorem mahler_minpoly_coeff_expand_eq {L : Type*} [Field L] [CharZero L
     (hQ_min : Q = minpoly (RatFunc L) g) (hQ_pred : Q.coeff (m - 1) = 0)
     (hg_eq : LaurentSeries.expand L d g =
       algebraMap (RatFunc L) L⸨X⸩ a * g + algebraMap (RatFunc L) L⸨X⸩ b') :
-    b' = 0 ∧ ∀ j ≤ m, RatFunc.expand d (Q.coeff j) = a ^ (m - j) * Q.coeff j := by
+    b' = 0 ∧ ∀ j ≤ m, RatFunc.expand L d (Q.coeff j) = a ^ (m - j) * Q.coeff j := by
   classical
-  let σ : RatFunc L →+* RatFunc L := RatFunc.expand d
+  let σ : RatFunc L →+* RatFunc L := (RatFunc.expand L d).toRingHom
   let R₀ : (RatFunc L)[X] := (Q.map σ).comp (Polynomial.C a * Polynomial.X + Polynomial.C b')
   let R : (RatFunc L)[X] := Polynomial.C (a ^ m)⁻¹ * R₀
   have hQmap_deg : (Q.map σ).natDegree = m := by
@@ -620,7 +622,8 @@ private theorem mahler_minpoly_coeff_expand_eq {L : Type*} [Field L] [CharZero L
       rw [Polynomial.aeval_eq_sum_range, hQ_deg, map_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [Algebra.smul_def, Algebra.smul_def, map_mul, map_pow, Polynomial.coeff_map,
-        ← LaurentSeries.algebraMap_ratFunc_expand]
+        TauCeti.LaurentSeries.expand_algebraMap_ratFunc]
+      rfl
     rw [hsum_exp, hQ_eval, map_zero]
   have hlin_a_deg : (Polynomial.C a * Polynomial.X + Polynomial.C b').natDegree = 1 := by
     have hCX : (Polynomial.C a * Polynomial.X).natDegree ≤ 1 :=
@@ -703,11 +706,11 @@ private theorem mem_range_ratFunc_of_isAlgebraic_expand_eq_of_isAlgClosed {L : T
     obtain ⟨hQ_mon, hQ_deg, hQ_eval, hQ_min, hQ_irr, hQ_pred⟩ :=
       monic_comp_X_sub_C_minpoly hP_int (rfl : P = _) (rfl : P.natDegree = m) hm2
         (rfl : c_shift = _) (rfl : g = _) (rfl : Q = _)
-    let b' : RatFunc L := b - a * c_shift + RatFunc.expand d c_shift
+    let b' : RatFunc L := b - a * c_shift + RatFunc.expand L d c_shift
     have hg_eq : LaurentSeries.expand L d g =
         algebraMap (RatFunc L) L⸨X⸩ a * g + algebraMap (RatFunc L) L⸨X⸩ b' := by
       dsimp only [g, b']
-      rw [map_add, heq, ← LaurentSeries.algebraMap_ratFunc_expand]
+      rw [map_add, heq, TauCeti.LaurentSeries.expand_algebraMap_ratFunc]
       simp only [map_add, map_sub, map_mul]
       ring
     obtain ⟨_, hσ_coeff⟩ := mahler_minpoly_coeff_expand_eq ha hm2 hQ_mon hQ_deg hQ_eval hQ_min
@@ -730,7 +733,7 @@ private theorem mem_range_ratFunc_of_isAlgebraic_expand_eq_of_isAlgClosed {L : T
     have hconst : ∀ j ≤ m, ∃ h : L, Q.coeff j ^ m / d₀ ^ (m - j) = RatFunc.C h := fun j hj ↦ by
       refine RatFunc.exists_eq_C_of_expand_eq hd ?_
       rw [map_div₀, map_pow, map_pow, hσ_coeff j hj,
-        show RatFunc.expand d d₀ = a ^ m * d₀ from by simpa using hσ_coeff 0 (Nat.zero_le m),
+        show RatFunc.expand L d d₀ = a ^ m * d₀ from by simpa using hσ_coeff 0 (Nat.zero_le m),
         mul_pow, mul_pow, ← pow_mul, ← pow_mul, mul_comm (m - j) m]
       have had : a ^ (m * (m - j)) ≠ 0 := pow_ne_zero _ ha
       have hd_pow : d₀ ^ (m - j) ≠ 0 := pow_ne_zero _ hd₀

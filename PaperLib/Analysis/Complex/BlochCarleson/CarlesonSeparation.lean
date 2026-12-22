@@ -42,6 +42,11 @@ counterexample.
   `Complex.not_isUniformlySeparatedSeq_harmonicRadialSeq`,
   `Complex.not_isHInftyInterpolatingSeq_harmonicRadialSeq`: sub-exponential harmonic radial
   sharpness witness $r_k = 1 - \frac{1}{k + 2}$.
+
+## References
+
+* Nabin Kumar Sahu, Vishesh Kumar, *Dynamical Representation of Frames in Tensor Product of
+  Hardy Spaces*, arXiv:2308.11330 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,8 +91,8 @@ then `z` satisfies `IsCarlesonSeqWith (2 * (8 + 232 * Real.log (1 / min δ 1))) 
 theorem IsUniformlySeparatedSeq.isCarlesonSeqWith {z : ℕ → ℂ} {δ : ℝ} (hδ : 0 < δ)
     (hz : ∀ k : ℕ, z k ∈ ball (0 : ℂ) 1)
     (hsep : ∀ k : ℕ,
-      (Multipliable fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ∧
-        δ ≤ ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) :
+      (Multipliable fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ∧
+        δ ≤ ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) :
     IsCarlesonSeqWith (2 * (8 + 232 * Real.log (1 / min δ 1))) z := by
   let δ₀ : ℝ := min δ 1
   have hδ₀_pos : 0 < δ₀ := lt_min hδ zero_lt_one
@@ -102,12 +107,13 @@ theorem IsUniformlySeparatedSeq.isCarlesonSeqWith {z : ℕ → ℂ} {δ : ℝ} (
   have hζ_norm : ∀ k : ℕ, ‖ζ k‖ = TauCeti.pseudoHyperbolicExpr w (z k) := fun k ↦ by
     rw [TauCeti.pseudoHyperbolicExpr_comm, TauCeti.pseudoHyperbolicExpr_def]
   have hζ_sep : ∀ k : ℕ,
-      (Multipliable fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (ζ j.1) (ζ k)) ∧
-        δ₀ ≤ ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (ζ j.1) (ζ k) := fun k ↦ by
-    have heq : (fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (ζ j.1) (ζ k)) =
-        (fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) := by
+      (Multipliable fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (ζ j.val) (ζ k)) ∧
+        δ₀ ≤ ∏' j : {j : ℕ // j ≠ k}, TauCeti.pseudoHyperbolicExpr (ζ j.val) (ζ k) := fun k ↦ by
+    have heq : (fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (ζ j.val) (ζ k)) =
+        (fun j : {j : ℕ // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) := by
       ext j
-      exact TauCeti.pseudoHyperbolicExpr_unitDiscMoebiusFormula_of_norm_lt_one hw_lt (hz j.1) (hz k)
+      exact TauCeti.pseudoHyperbolicExpr_unitDiscMoebiusFormula_of_norm_lt_one hw_lt (hz j.val)
+          (hz k)
     rw [heq]
     exact ⟨(hsep k).1, (min_le_left _ _).trans (hsep k).2⟩
   have hζ_bl : IsBlaschkeSeq ζ :=
@@ -192,16 +198,16 @@ private lemma norm_le_mul_finset_prod_pseudoHyperbolicExpr {z : ℕ → ℂ}
     {n : ℕ} (s : Finset {j : ℕ // j ≠ n}) {f : ℂ → ℂ} {M : ℝ}
     (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
     (hbound : ∀ w ∈ ball (0 : ℂ) 1, ‖f w‖ ≤ M)
-    (hzero : ∀ j ∈ s, f (z j.1) = 0) :
-    ‖f (z n)‖ ≤ M * ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.1) (z n) := by
+    (hzero : ∀ j ∈ s, f (z j.val) = 0) :
+    ‖f (z n)‖ ≤ M * ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.val) (z n) := by
   suffices hfac : ∃ q : ℂ → ℂ, DifferentiableOn ℂ q (ball (0 : ℂ) 1) ∧
       (∀ w ∈ ball (0 : ℂ) 1, ‖q w‖ ≤ M) ∧
       (∀ w ∈ ball (0 : ℂ) 1,
-        f w = (∏ j ∈ s, (w - z j.1) / (1 - starRingEnd ℂ (z j.1) * w)) * q w) by
+        f w = (∏ j ∈ s, (w - z j.val) / (1 - starRingEnd ℂ (z j.val) * w)) * q w) by
     obtain ⟨q, -, hq_le, hq_eq⟩ := hfac
     rw [hq_eq (z n) (hz n), norm_mul, Complex.norm_prod]
-    have hprod_eq : (∏ j ∈ s, ‖(z n - z j.1) / (1 - starRingEnd ℂ (z j.1) * z n)‖) =
-        ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.1) (z n) :=
+    have hprod_eq : (∏ j ∈ s, ‖(z n - z j.val) / (1 - starRingEnd ℂ (z j.val) * z n)‖) =
+        ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.val) (z n) :=
       Finset.prod_congr rfl fun j _ ↦ by
         rw [← TauCeti.pseudoHyperbolicExpr_def, TauCeti.pseudoHyperbolicExpr_comm]
     rw [hprod_eq, mul_comm]
@@ -213,16 +219,17 @@ private lemma norm_le_mul_finset_prod_pseudoHyperbolicExpr {z : ℕ → ℂ}
   | @insert j₀ s hj₀ ih =>
     obtain ⟨q₀, hq₀_diff, hq₀_le, hq₀_eq⟩ :=
       ih (fun j hj ↦ hzero j (Finset.mem_insert_of_mem hj))
-    have hq₀_zero : q₀ (z j₀.1) = 0 := by
-      have hf0 : f (z j₀.1) = 0 := hzero j₀ (Finset.mem_insert_self j₀ s)
-      rw [hq₀_eq (z j₀.1) (hz j₀.1)] at hf0
-      have hp_ne : (∏ j ∈ s, (z j₀.1 - z j.1) / (1 - starRingEnd ℂ (z j.1) * z j₀.1)) ≠ 0 := by
+    have hq₀_zero : q₀ (z j₀.val) = 0 := by
+      have hf0 : f (z j₀.val) = 0 := hzero j₀ (Finset.mem_insert_self j₀ s)
+      rw [hq₀_eq (z j₀.val) (hz j₀.val)] at hf0
+      have hp_ne : (∏ j ∈ s, (z j₀.val - z j.val) / (1 -
+          starRingEnd ℂ (z j.val) * z j₀.val)) ≠ 0 := by
         refine Finset.prod_ne_zero_iff.mpr fun j hj ↦ div_ne_zero ?_ ?_
         · exact sub_ne_zero.mpr fun heq ↦ hj₀ (Subtype.ext (hinj heq) ▸ hj)
-        · exact TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball (hz j₀.1) (hz j.1)
+        · exact TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball (hz j₀.val) (hz j.val)
       exact (mul_eq_zero.mp hf0).resolve_left hp_ne
     obtain ⟨q₁, hq₁_diff, hq₁_le, hq₁_eq⟩ :=
-      exists_holomorphic_quotient_moebiusFactor hq₀_diff hq₀_le (hz j₀.1) hq₀_zero
+      exists_holomorphic_quotient_moebiusFactor hq₀_diff hq₀_le (hz j₀.val) hq₀_zero
     refine ⟨q₁, hq₁_diff, hq₁_le, fun w hw ↦ ?_⟩
     rw [hq₀_eq w hw, hq₁_eq w hw, Finset.prod_insert hj₀]
     ring
@@ -237,15 +244,15 @@ theorem IsHInftyInterpolatingSeq.isUniformlySeparatedSeq {z : ℕ → ℂ}
   obtain ⟨hzb, hinterp⟩ := isHInftyInterpolatingSeq_iff.mp hz
   let resLM : HInftyBanachAlg (ball (0 : ℂ) 1) →ₗ[ℂ] BoundedContinuousFunction ℕ ℂ :=
     { toFun := fun F ↦ BoundedContinuousFunction.ofNormedAddCommGroup
-        (fun k : ℕ ↦ F.1 ⟨z k, hzb k⟩) continuous_of_discreteTopology ‖F‖
-        (fun k ↦ BoundedContinuousFunction.norm_coe_le_norm F.1 ⟨z k, hzb k⟩)
+        (fun k : ℕ ↦ F.val ⟨z k, hzb k⟩) continuous_of_discreteTopology ‖F‖
+        (fun k ↦ BoundedContinuousFunction.norm_coe_le_norm F.val ⟨z k, hzb k⟩)
       map_add' := fun _ _ ↦ by ext k; rfl
       map_smul' := fun _ _ ↦ by ext k; rfl }
   let R : HInftyBanachAlg (ball (0 : ℂ) 1) →L[ℂ] BoundedContinuousFunction ℕ ℂ :=
     resLM.mkContinuous 1 fun F ↦ by
       rw [one_mul]
       exact (BoundedContinuousFunction.norm_le (norm_nonneg F)).mpr fun k ↦
-        BoundedContinuousFunction.norm_coe_le_norm F.1 ⟨z k, hzb k⟩
+        BoundedContinuousFunction.norm_coe_le_norm F.val ⟨z k, hzb k⟩
   have hsurj : Function.Surjective R := fun y ↦ by
     obtain ⟨φ, hφ_bh, hφ_eq⟩ := hinterp y
       ⟨‖y‖, fun k ↦ BoundedContinuousFunction.norm_coe_le_norm y k⟩
@@ -262,17 +269,17 @@ theorem IsHInftyInterpolatingSeq.isUniformlySeparatedSeq {z : ℕ → ℂ}
     split_ifs <;> simp
   obtain ⟨Fn, hFn_eq, hFn_norm⟩ := hpre e_n
   have hFn_le : ‖Fn‖ ≤ C := hFn_norm.trans (by nlinarith)
-  have hFn_val : ∀ k : ℕ, bcfZeroExtend Fn.1 (z k) = if k = n then 1 else 0 := fun k ↦ by
-    rw [bcfZeroExtend_of_mem Fn.1 (hzb k)]
+  have hFn_val : ∀ k : ℕ, bcfZeroExtend Fn.val (z k) = if k = n then 1 else 0 := fun k ↦ by
+    rw [bcfZeroExtend_of_mem Fn.val (hzb k)]
     exact DFunLike.congr_fun hFn_eq k
   refine multipliable_and_le_tprod_of_forall_finset_prod_ge
-    (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb j.1) (hzb n)).le)
+    (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb j.val) (hzb n)).le)
     (inv_pos.mpr hC_pos) fun s ↦ ?_
-  have h1 : (1 : ℝ) ≤ C * ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.1) (z n) := by
+  have h1 : (1 : ℝ) ≤ C * ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.val) (z n) := by
     have hle := norm_le_mul_finset_prod_pseudoHyperbolicExpr hzb hinj s
       (isBoundedHolomorphicOn_bcfZeroExtend Fn).differentiableOn
       (fun w _ ↦ (norm_bcfZeroExtend_le_norm Fn w).trans hFn_le)
-      (fun j _ ↦ by simp [hFn_val j.1, j.2])
+      (fun j _ ↦ by simp [hFn_val j.val, j.property])
     simpa [hFn_val n] using hle
   rwa [inv_le_iff_one_le_mul₀' hC_pos]
 
@@ -447,21 +454,21 @@ theorem isUniformlySeparatedSeq_of_one_sub_norm_succ_div_le {z : ℕ → ℂ} {c
           Finset.prod_congr rfl fun N _ ↦ Real.exp_log (sq_pos_of_pos (hq_pos N))
   refine isUniformlySeparatedSeq_iff.mpr ⟨hz, δ_c, Real.exp_pos _, fun m ↦ ?_⟩
   refine multipliable_and_le_tprod_of_forall_finset_prod_ge
-    (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz j.1) (hz m)).le)
+    (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz j.val) (hz m)).le)
     (Real.exp_pos _) fun s ↦ ?_
   classical
   let φ : {j : ℕ // j ≠ m} → ℕ × Bool :=
-    fun j ↦ (Int.natAbs ((j.1 : ℤ) - (m : ℤ)) - 1, decide (m < j.1))
+    fun j ↦ (Int.natAbs ((j.val : ℤ) - (m : ℤ)) - 1, decide (m < j.val))
   have hφ_inj : Function.Injective φ := fun j₁ j₂ h ↦ by
     have h1 := congrArg Prod.fst h
     have h2 := congrArg Prod.snd h
     dsimp only [φ] at h1 h2
-    have hne₁ : j₁.1 ≠ m := j₁.2
-    have hne₂ : j₂.1 ≠ m := j₂.2
-    by_cases hlt₁ : m < j₁.1 <;> simp only [hlt₁, decide_true, decide_false] at h2
-    · have hlt₂ : m < j₂.1 := of_decide_eq_true h2.symm
+    have hne₁ : j₁.val ≠ m := j₁.property
+    have hne₂ : j₂.val ≠ m := j₂.property
+    by_cases hlt₁ : m < j₁.val <;> simp only [hlt₁, decide_true, decide_false] at h2
+    · have hlt₂ : m < j₂.val := of_decide_eq_true h2.symm
       exact Subtype.ext (by omega)
-    · have hlt₂ : ¬ m < j₂.1 := of_decide_eq_false h2.symm
+    · have hlt₂ : ¬ m < j₂.val := of_decide_eq_false h2.symm
       exact Subtype.ext (by omega)
   let S : Finset ℕ := s.image (fun j ↦ (φ j).1)
   have hsub : s.map ⟨φ, hφ_inj⟩ ⊆ S ×ˢ (Finset.univ : Finset Bool) := fun p hp ↦ by
@@ -476,15 +483,15 @@ theorem isUniformlySeparatedSeq_of_one_sub_norm_succ_div_le {z : ℕ → ℂ} {c
         Finset.prod_le_prod_of_subset_of_le_one₀ hsub
           (fun p _ ↦ (hq_pos p.1).le) (fun p _ _ ↦ (hq_lt_one p.1).le)
     _ = ∏ j ∈ s, q (φ j).1 := Finset.prod_map s ⟨φ, hφ_inj⟩ (fun p ↦ q p.1)
-    _ ≤ ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.1) (z m) := by
+    _ ≤ ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.val) (z m) := by
         refine Finset.prod_le_prod₀ (fun j _ ↦ (hq_pos (φ j).1).le) fun j _ ↦ ?_
-        have hd : (φ j).1 + 1 = Int.natAbs ((j.1 : ℤ) - (m : ℤ)) := by
+        have hd : (φ j).1 + 1 = Int.natAbs ((j.val : ℤ) - (m : ℤ)) := by
           dsimp only [φ]
-          have := j.2
+          have := j.property
           omega
         dsimp only [q]
         rw [hd]
-        exact one_sub_pow_div_one_add_pow_le_pseudoHyperbolicExpr hz hc hsep j.2
+        exact one_sub_pow_div_one_add_pow_le_pseudoHyperbolicExpr hz hc hsep j.property
 
 /-- Any sequence `z : ℕ → ℂ` in `Metric.ball (0 : ℂ) 1` satisfying exponential radial decay
 `(1 - ‖z (k + 1)‖) / (1 - ‖z k‖) ≤ c` for some `c ∈ Ioo (0 : ℝ) 1` is an

@@ -50,6 +50,11 @@ The proof combines:
   boundary API.
 - `PaperLib.DirichletCharacter.exists_familyPrimitiveZeroDensitySum_highSigma_le`: family log-power
   zero-density bound for $99/100 \le \sigma \le 1$.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,17 +71,17 @@ namespace PaperLib.DirichletCharacter
 conductor `1 ≤ q ≤ Q`. -/
 noncomputable def familyPrimitiveZeroDensitySum (Q : ℕ) (σ T : ℝ) : ℝ :=
   ∑ q ∈ (Icc 1 Q).attach,
-    ∑ χ ∈ @Finset.filter (DirichletCharacter ℂ q.1) (fun χ ↦ χ.IsPrimitive ∧ χ ≠ 1)
-        (Classical.decPred _) (univ : Finset (DirichletCharacter ℂ q.1)),
-      (@zeroDensityCount q.1 ⟨Nat.ne_of_gt (mem_Icc.mp q.2).1⟩ χ σ T : ℝ)
+    ∑ χ ∈ @Finset.filter (DirichletCharacter ℂ q.val) (fun χ ↦ χ.IsPrimitive ∧ χ ≠ 1)
+        (Classical.decPred _) (univ : Finset (DirichletCharacter ℂ q.val)),
+      (@zeroDensityCount q.val ⟨Nat.ne_of_gt (mem_Icc.mp q.property).1⟩ χ σ T : ℝ)
 
 /-- Definitional expansion of `PaperLib.DirichletCharacter.familyPrimitiveZeroDensitySum`. -/
 theorem familyPrimitiveZeroDensitySum_def (Q : ℕ) (σ T : ℝ) :
     familyPrimitiveZeroDensitySum Q σ T =
       ∑ q ∈ (Icc 1 Q).attach,
-        ∑ χ ∈ @Finset.filter (DirichletCharacter ℂ q.1) (fun χ ↦ χ.IsPrimitive ∧ χ ≠ 1)
-            (Classical.decPred _) (univ : Finset (DirichletCharacter ℂ q.1)),
-          (@zeroDensityCount q.1 ⟨Nat.ne_of_gt (mem_Icc.mp q.2).1⟩ χ σ T : ℝ) := by
+        ∑ χ ∈ @Finset.filter (DirichletCharacter ℂ q.val) (fun χ ↦ χ.IsPrimitive ∧ χ ≠ 1)
+            (Classical.decPred _) (univ : Finset (DirichletCharacter ℂ q.val)),
+          (@zeroDensityCount q.val ⟨Nat.ne_of_gt (mem_Icc.mp q.property).1⟩ χ σ T : ℝ) := by
   rfl
 
 /-- `PaperLib.DirichletCharacter.familyPrimitiveZeroDensitySum` is nonnegative. -/
@@ -92,7 +97,7 @@ theorem familyPrimitiveZeroDensitySum_eq_zero_of_one_le (Q : ℕ) {σ : ℝ} (h�
   classical
   rw [familyPrimitiveZeroDensitySum_def]
   refine sum_eq_zero fun q _ ↦ sum_eq_zero fun χ _ ↦ ?_
-  have : NeZero q.1 := ⟨Nat.ne_of_gt (mem_Icc.mp q.2).1⟩
+  have : NeZero q.val := ⟨Nat.ne_of_gt (mem_Icc.mp q.property).1⟩
   simp [zeroDensityCount_eq_zero_of_one_le χ hσ T]
 
 /-- `PaperLib.DirichletCharacter.familyPrimitiveZeroDensitySum` is antitone in `σ`. -/
@@ -101,7 +106,7 @@ theorem familyPrimitiveZeroDensitySum_anti_sigma (Q : ℕ) {σ₁ σ₂ : ℝ} (
   classical
   rw [familyPrimitiveZeroDensitySum_def, familyPrimitiveZeroDensitySum_def]
   refine sum_le_sum fun q _ ↦ sum_le_sum fun χ _ ↦ ?_
-  have : NeZero q.1 := ⟨Nat.ne_of_gt (mem_Icc.mp q.2).1⟩
+  have : NeZero q.val := ⟨Nat.ne_of_gt (mem_Icc.mp q.property).1⟩
   exact Nat.cast_le.mpr (zeroDensityCount_anti_sigma χ hσ)
 
 /-- `PaperLib.DirichletCharacter.familyPrimitiveZeroDensitySum` is monotone in `T`. -/
@@ -110,7 +115,7 @@ theorem familyPrimitiveZeroDensitySum_mono_T (Q : ℕ) (σ : ℝ) {T₁ T₂ : �
   classical
   rw [familyPrimitiveZeroDensitySum_def, familyPrimitiveZeroDensitySum_def]
   refine sum_le_sum fun q _ ↦ sum_le_sum fun χ _ ↦ ?_
-  have : NeZero q.1 := ⟨Nat.ne_of_gt (mem_Icc.mp q.2).1⟩
+  have : NeZero q.val := ⟨Nat.ne_of_gt (mem_Icc.mp q.property).1⟩
   exact Nat.cast_le.mpr (zeroDensityCount_mono_T χ hT)
 
 private lemma exists_familyPrimitiveZeroDensitySum_trivial_le :
@@ -126,24 +131,24 @@ private lemma exists_familyPrimitiveZeroDensitySum_trivial_le :
     rw [card_attach, Nat.card_Icc]; simp
   calc _ ≤ ∑ _q ∈ (Icc 1 Q).attach, C * (Q : ℝ) * T * Real.log ((Q : ℝ) * (T + 4)) := by
         refine sum_le_sum fun q _ ↦ ?_
-        have : NeZero q.1 := ⟨Nat.ne_of_gt (mem_Icc.mp q.2).1⟩
-        have hq_lo : 1 ≤ q.1 := (mem_Icc.mp q.2).1
-        have hq_hi : q.1 ≤ Q := (mem_Icc.mp q.2).2
-        have hsub : (∑ χ ∈ (univ : Finset (DirichletCharacter ℂ q.1)).filter
+        have : NeZero q.val := ⟨Nat.ne_of_gt (mem_Icc.mp q.property).1⟩
+        have hq_lo : 1 ≤ q.val := (mem_Icc.mp q.property).1
+        have hq_hi : q.val ≤ Q := (mem_Icc.mp q.property).2
+        have hsub : (∑ χ ∈ (univ : Finset (DirichletCharacter ℂ q.val)).filter
             (fun χ ↦ χ.IsPrimitive ∧ χ ≠ 1), (zeroDensityCount χ σ T : ℝ)) ≤
-            zeroDensitySum q.1 σ T := by
+            zeroDensitySum q.val σ T := by
           rw [zeroDensitySum_def]
           exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ Nat.cast_nonneg _
-        have hlog_mono : Real.log ((q.1 : ℝ) * (T + 4)) ≤ Real.log ((Q : ℝ) * (T + 4)) := by
+        have hlog_mono : Real.log ((q.val : ℝ) * (T + 4)) ≤ Real.log ((Q : ℝ) * (T + 4)) := by
           refine Real.log_le_log (by positivity) ?_
-          have hq_le : (q.1 : ℝ) ≤ (Q : ℝ) := Nat.cast_le.mpr hq_hi
+          have hq_le : (q.val : ℝ) ≤ (Q : ℝ) := Nat.cast_le.mpr hq_hi
           nlinarith
-        have hlog_nn : 0 ≤ Real.log ((q.1 : ℝ) * (T + 4)) := by
-          have hq1 : (1 : ℝ) ≤ (q.1 : ℝ) := Nat.one_le_cast.mpr hq_lo
+        have hlog_nn : 0 ≤ Real.log ((q.val : ℝ) * (T + 4)) := by
+          have hq1 : (1 : ℝ) ≤ (q.val : ℝ) := Nat.one_le_cast.mpr hq_lo
           exact Real.log_nonneg (by nlinarith)
-        have hq_le : (q.1 : ℝ) ≤ (Q : ℝ) := Nat.cast_le.mpr hq_hi
-        calc _ ≤ zeroDensitySum q.1 σ T := by convert hsub
-          _ ≤ C * (q.1 : ℝ) * T * Real.log ((q.1 : ℝ) * (T + 4)) := hbd q.1 σ T hσ hT
+        have hq_le : (q.val : ℝ) ≤ (Q : ℝ) := Nat.cast_le.mpr hq_hi
+        calc _ ≤ zeroDensitySum q.val σ T := by convert hsub
+          _ ≤ C * (q.val : ℝ) * T * Real.log ((q.val : ℝ) * (T + 4)) := hbd q.val σ T hσ hT
           _ ≤ C * (Q : ℝ) * T * Real.log ((Q : ℝ) * (T + 4)) := by gcongr
     _ = C * ((Q : ℝ) ^ 2 * T) * Real.log ((Q : ℝ) * (T + 4)) := by
         rw [sum_const, nsmul_eq_mul, hcard]; ring
@@ -1199,7 +1204,7 @@ theorem exists_familyPrimitiveZeroDensitySum_highSigma_le :
       refine (sum_congr (filter_congr_decidable ..) fun _ _ ↦ rfl).le.trans ?_
       refine sum_le_sum fun χ hχ ↦ ?_
       rcases (mem_filter.mp hχ).2 with ⟨hprim, hne⟩
-      exact (hspec q.1 χ q.2 hprim hne).2.2.2.2
+      exact (hspec q.val χ q.property hprim hne).2.2.2.2
     calc familyPrimitiveZeroDensitySum Q σ T
         ≤ C_u * Real.log ((Q : ℝ) * T + 2) *
             (C_sep * (Real.log ((Q : ℝ) * T + 2)) ^ 81 * R ^ ((5 : ℝ) * (1 - σ)) +

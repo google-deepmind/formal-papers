@@ -14,7 +14,10 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Hörmander's 1D Weighted `L²` `∂̄`-Existence Theorem for General Subharmonic Weights
@@ -37,6 +40,11 @@ monotone convergence, and smooth `C^∞` hypoelliptic regularity.
   `Complex.exists_contDiff_hormander_l2_subharmonic_log_norm_witness`: Hörmander's 1D weighted `L²`
   `∂̄`-existence theorem for general `EReal` and real-valued subharmonic weights, its smooth `C^∞`
   upgrade, and an active singular-weight witness `u(z) = log ‖z‖`.
+
+## References
+
+* Adi Glücksam, Shira Tanny, *On the (Dis)connection Between Growth and Primitive Periodic
+  Points*, arXiv:2503.20034 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

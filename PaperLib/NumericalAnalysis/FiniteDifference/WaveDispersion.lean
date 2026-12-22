@@ -59,6 +59,11 @@ quadrature:
   `NumericalAnalysis.sum_fractionalTrapWeight_eq_compositeTrapezoidal`,
   `NumericalAnalysis.abs_integral_sub_fractionalTrap_le_sharp`,
   `NumericalAnalysis.abs_integral_sub_fractionalTrap_le`.
+
+## References
+
+* Luciano Lopez, Sabrina Francesca Pellegrino, *A space-time discretization of a nonlinear
+  peridynamic model on a 2D lamina*, arXiv:2102.06485 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

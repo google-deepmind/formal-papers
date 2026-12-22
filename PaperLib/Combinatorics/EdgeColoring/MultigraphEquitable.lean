@@ -80,13 +80,13 @@ theorem edgeMultiplicity_le_one [G.Simple] (x y : α) : G.edgeMultiplicity x y �
 /-- On a multigraph with `Fintype E(G)`, the filtered count of edges incident to `x` equals
 `G.incidenceCount x`. -/
 theorem card_filter_inc_eq_incidenceCount (G : Graph α β) (x : α)
-    [Fintype E(G)] [DecidablePred (fun e : E(G) ↦ G.Inc e.1 x)] :
-    (Finset.univ.filter fun f : E(G) ↦ G.Inc f.1 x).card = G.incidenceCount x := by
+    [Fintype E(G)] [DecidablePred (fun e : E(G) ↦ G.Inc e.val x)] :
+    (Finset.univ.filter fun f : E(G) ↦ G.Inc f.val x).card = G.incidenceCount x := by
   classical
   rw [G.incidenceCount_def, ← Set.ncard_coe_finset]
-  have hbij : (Finset.univ.filter fun f : E(G) ↦ G.Inc f.1 x).card =
+  have hbij : (Finset.univ.filter fun f : E(G) ↦ G.Inc f.val x).card =
       (G.finite_incidenceSet x).toFinset.card :=
-    Finset.card_bij (fun f _ ↦ f.1)
+    Finset.card_bij (fun f _ ↦ f.val)
       (fun f hf ↦ (G.finite_incidenceSet x).mem_toFinset.mpr (Finset.mem_filter.mp hf).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun b hb ↦ have hinc := (G.finite_incidenceSet x).mem_toFinset.mp hb;
@@ -352,20 +352,21 @@ private theorem bipartite_maxDegree_le_two_component_balance {W : Type*} [Fintyp
     Fintype.card_eq_one_iff.mpr ⟨HC.connectedComponentMk x₀, fun L ↦ by
       rcases L.exists_rep with ⟨x, rfl⟩
       exact SimpleGraph.ConnectedComponent.sound (hreachC (SimpleGraph.ConnectedComponent.exact
-        ((Finset.mem_filter.mp x.2).2.trans (Finset.mem_filter.mp x₀.2).2.symm)) x.2 x₀.2)⟩
+        ((Finset.mem_filter.mp x.property).2.trans
+            (Finset.mem_filter.mp x₀.property).2.symm)) x.property x₀.property)⟩
   have hV_le_E : C.card ≤ 1 + HC.edgeFinset.card := by
     have h1 := card_le_card_connectedComponent_add_card_edgeFinset HC
     rwa [hcomp_one, Fintype.card_coe] at h1
-  have hdeg_eq : ∀ v : C, HC.degree v = H.degree v.1 := fun v ↦ by
+  have hdeg_eq : ∀ v : C, HC.degree v = H.degree v.val := fun v ↦ by
     rw [← SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree]
-    refine Finset.card_bij (fun w _ ↦ w.1)
-      (fun w hw ↦ (SimpleGraph.mem_neighborFinset H v.1 w.1).mpr
+    refine Finset.card_bij (fun w _ ↦ w.val)
+      (fun w hw ↦ (SimpleGraph.mem_neighborFinset H v.val w.val).mpr
         ((SimpleGraph.mem_neighborFinset HC v w).mp hw))
       (fun _ _ _ _ h ↦ Subtype.ext h) fun w hw ↦ by
-        have hadj := (SimpleGraph.mem_neighborFinset H v.1 w).mp hw
+        have hadj := (SimpleGraph.mem_neighborFinset H v.val w).mp hw
         have hwC : w ∈ C := Finset.mem_filter.mpr ⟨Finset.mem_univ w,
           (SimpleGraph.ConnectedComponent.sound hadj.reachable.symm).trans
-            (Finset.mem_filter.mp v.2).2⟩
+            (Finset.mem_filter.mp v.property).2⟩
         exact ⟨⟨w, hwC⟩, (SimpleGraph.mem_neighborFinset HC v ⟨w, hwC⟩).mpr hadj, rfl⟩
   have hflip : ∀ (b : Bool) (u v : W), H.Adj u v → H.connectedComponentMk u = K → p u = b →
       H.connectedComponentMk v = K ∧ p v = !b := fun b u v huv huK hup ↦
@@ -399,15 +400,16 @@ private theorem kempe_twoColor_degree_le_two (c : G.EdgeColoring ι) {i j : ι}
     (G.lineGraph.induce (S : Set E(G))).degree v ≤ 2 := by
   classical
   let H : SimpleGraph S := G.lineGraph.induce (S : Set E(G))
-  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet v.1.2
-  let opp : ι := if c v.1 = i then j else i
-  have h_opp : ∀ w : S, H.Adj v w → c w.1 = opp := fun w hvw ↦ by
+  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet v.val.property
+  let opp : ι := if c v.val = i then j else i
+  have h_opp : ∀ w : S, H.Adj v w → c w.val = opp := fun w hvw ↦ by
     have hne := c.valid hvw
-    rcases (hS v.1).mp v.2 with hvi | hvj
-    · simp only [opp, hvi, ↓reduceIte]; exact ((hS w.1).mp w.2).resolve_left (hvi ▸ hne.symm)
+    rcases (hS v.val).mp v.property with hvi | hvj
+    · simp only [opp, hvi, ↓reduceIte]; exact ((hS w.val).mp w.property).resolve_left
+        (hvi ▸ hne.symm)
     · simp only [opp, hvj, hij.symm, ↓reduceIte]
-      exact ((hS w.1).mp w.2).resolve_right (hvj ▸ hne.symm)
-  have hinc_le : ∀ z : α, ((H.neighborFinset v).filter fun w ↦ G.Inc w.1.1 z).card ≤ 1 :=
+      exact ((hS w.val).mp w.property).resolve_right (hvj ▸ hne.symm)
+  have hinc_le : ∀ z : α, ((H.neighborFinset v).filter fun w ↦ G.Inc w.val.val z).card ≤ 1 :=
     fun z ↦ Finset.card_le_one.mpr fun w₁ hw₁ w₂ hw₂ ↦ by
       have hc1 := h_opp w₁ ((SimpleGraph.mem_neighborFinset H v w₁).mp (Finset.mem_filter.mp hw₁).1)
       have hc2 := h_opp w₂ ((SimpleGraph.mem_neighborFinset H v w₂).mp (Finset.mem_filter.mp hw₂).1)
@@ -415,8 +417,8 @@ private theorem kempe_twoColor_degree_le_two (c : G.EdgeColoring ι) {i j : ι}
       exact c.ne_of_inc (fun h ↦ hne (Subtype.ext h)) (Finset.mem_filter.mp hw₁).2
         (Finset.mem_filter.mp hw₂).2 (hc1.trans hc2.symm)
   have hsub : H.neighborFinset v ⊆
-      ((H.neighborFinset v).filter fun w ↦ G.Inc w.1.1 x) ∪
-      ((H.neighborFinset v).filter fun w ↦ G.Inc w.1.1 y) := fun w hw ↦ by
+      ((H.neighborFinset v).filter fun w ↦ G.Inc w.val.val x) ∪
+      ((H.neighborFinset v).filter fun w ↦ G.Inc w.val.val y) := fun w hw ↦ by
     obtain ⟨_, z, hvz, hwz⟩ := Graph.lineGraph_adj.mp ((SimpleGraph.mem_neighborFinset H v w).mp hw)
     rcases hvz.eq_or_eq_of_isLink hxy with rfl | rfl
     exacts [Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hw, hwz⟩),
@@ -458,7 +460,7 @@ private theorem kempe_sum_part_eq_ncard [Finite E(G)] (c : G.EdgeColoring ι) {i
     {S : Finset E(G)} (hS : ∀ e, e ∈ S ↔ c e = i ∨ c e = j) (H : SimpleGraph S)
     [Fintype H.ConnectedComponent] [DecidableEq H.ConnectedComponent]
     (p : S → Bool) (b : Bool) (col0 : ι) (hcol0 : col0 = i ∨ col0 = j)
-    (hiff : ∀ v : S, p v = b ↔ c v.1 = col0) :
+    (hiff : ∀ v : S, p v = b ↔ c v.val = col0) :
     ∑ K : H.ConnectedComponent,
       (Finset.univ.filter fun v : S ↦ H.connectedComponentMk v = K ∧ p v = b).card =
       (c ⁻¹' {col0}).ncard := by
@@ -470,7 +472,7 @@ private theorem kempe_sum_part_eq_ncard [Finite E(G)] (c : G.EdgeColoring ι) {i
     rw [Finset.card_eq_sum_card_fiberwise (f := H.connectedComponentMk) (t := Finset.univ)
       (fun _ _ ↦ Finset.mem_univ _)]
     exact Finset.sum_congr rfl fun K _ ↦ by congr 1; ext v; simp [and_comm]]
-  refine Finset.card_bij (fun v _ ↦ v.1)
+  refine Finset.card_bij (fun v _ ↦ v.val)
     (fun v hv ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hiff v).mp (Finset.mem_filter.mp hv).2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) fun e he ↦ ?_
   have hce := (Finset.mem_filter.mp he).2
@@ -493,10 +495,11 @@ theorem exists_kempeBalanceStep_transfer [Finite E(G)]
   let S : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ c e = i ∨ c e = j
   have hS : ∀ e : E(G), e ∈ S ↔ c e = i ∨ c e = j := fun e ↦ by simp [S]
   let H : SimpleGraph S := G.lineGraph.induce (S : Set E(G))
-  let p : S → Bool := fun e ↦ decide (c e.1 = i)
+  let p : S → Bool := fun e ↦ decide (c e.val = i)
   have hbip : ∀ u v : S, H.Adj u v → p u ≠ p v := fun u v huv ↦ by
     have hne := c.valid huv
-    rcases (hS u.1).mp u.2 with hui | huj <;> rcases (hS v.1).mp v.2 with hvi | hvj
+    rcases (hS u.val).mp u.property with hui | huj <;> rcases
+        (hS v.val).mp v.property with hvi | hvj
     exacts [absurd (hui.trans hvi.symm) hne, by simp [p, hui, hvj, hij.symm],
       by simp [p, huj, hvi, hij.symm], absurd (huj.trans hvj.symm) hne]
   let CA (K : H.ConnectedComponent) :=
@@ -510,7 +513,7 @@ theorem exists_kempeBalanceStep_transfer [Finite E(G)]
   have hsumB : ∑ K : H.ConnectedComponent, (CB K).card = (c ⁻¹' {j}).ncard :=
     kempe_sum_part_eq_ncard c hS H p false j (Or.inr rfl) (fun v ↦ by
       simp only [p, decide_eq_false_iff_not]
-      exact ⟨fun h ↦ ((hS v.1).mp v.2).resolve_left h, fun h hci ↦ hij (hci.symm.trans h)⟩)
+      exact ⟨fun h ↦ ((hS v.val).mp v.property).resolve_left h, fun h hci ↦ hij (hci.symm.trans h)⟩)
   let D : Finset H.ConnectedComponent := Finset.univ.filter fun K ↦ (CA K).card = (CB K).card + 1
   have hr_le_D : r ≤ D.card := by
     have hsum_le := Finset.sum_le_sum fun K (_ : K ∈ Finset.univ) ↦ (by
@@ -545,20 +548,20 @@ theorem exists_kempeBalanceStep_transfer [Finite E(G)]
       Finset.card_bij (fun e he ↦ ⟨e, (hc'_mem e).mp (Or.inl (Finset.mem_filter.mp he).2)⟩)
         (fun e he ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp he).2⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun v hv ↦
-          ⟨v.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hv).2⟩, rfl⟩),
+          ⟨v.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hv).2⟩, rfl⟩),
       Finset.card_eq_sum_card_fiberwise (f := H.connectedComponentMk) (t := Finset.univ)
         (fun _ _ ↦ Finset.mem_univ _)]
     have hfib : ∀ K : H.ConnectedComponent,
-        ((Finset.univ.filter fun v : S ↦ c' v.1 = i).filter
+        ((Finset.univ.filter fun v : S ↦ c' v.val = i).filter
           fun v ↦ H.connectedComponentMk v = K).card =
         if K ∈ U then (CB K).card else (CA K).card := fun K ↦ by
       by_cases hKU : K ∈ U <;> (simp only [hKU, ↓reduceIte]; congr 1; ext v)
       · simp only [CB, Finset.mem_filter, Finset.mem_univ, true_and, p, decide_eq_false_iff_not,
-          hc'_def, swapFun, P, v.2, (hS v.1).mp v.2, true_and, ↓reduceDIte]
+          hc'_def, swapFun, P, v.property, (hS v.val).mp v.property, true_and, ↓reduceDIte]
         exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h2, fun hci ↦ hij (by simpa [h2, hKU, hci] using h1.symm)⟩,
           fun ⟨h2, hne⟩ ↦ ⟨by simp [h2, hKU, hne], h2⟩⟩
       · simp only [CA, Finset.mem_filter, Finset.mem_univ, true_and, p, decide_eq_true_eq,
-          hc'_def, swapFun, P, v.2, (hS v.1).mp v.2, true_and, ↓reduceDIte]
+          hc'_def, swapFun, P, v.property, (hS v.val).mp v.property, true_and, ↓reduceDIte]
         exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h2, by simpa [h2, hKU] using h1⟩,
           fun ⟨h2, hci⟩ ↦ ⟨by simp [h2, hKU, hci], h2⟩⟩
     simp_rw [hfib]
@@ -889,7 +892,7 @@ private theorem exists_simpleGraph_list_coloring_of_degree_lt {V : Type*} [Finty
       have hused_le : used.card ≤ H.degree a := Finset.card_image_le.trans <|
         (Finset.card_le_card fun w hw ↦ (SimpleGraph.mem_neighborFinset H a w).mpr
           (Finset.mem_filter.mp hw).2).trans_eq (SimpleGraph.card_neighborFinset_eq_degree H a)
-      obtain ⟨col, hcol⟩ : (L a \ used).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+      obtain ⟨col, hcol⟩ : (L a \ used).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
         have := (Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)).trans hused_le
         have := hL a; omega
       have ⟨hcolL, hcolU⟩ := Finset.mem_sdiff.mp hcol
@@ -915,9 +918,9 @@ theorem exists_lineGraph_induce_listColoring [Finite E(G)] (P : E(G) → Prop)
     (L : {e : E(G) // P e} → Finset γ)
     (hL : ∀ e : {e : E(G) // P e},
       ∃ S : Finset {e : E(G) // P e},
-        (∀ f : {e : E(G) // P e}, G.lineGraph.Adj e.1 f.1 → f ∈ S) ∧ S.card < (L e).card) :
+        (∀ f : {e : E(G) // P e}, G.lineGraph.Adj e.val f.val → f ∈ S) ∧ S.card < (L e).card) :
     ∃ c : {e : E(G) // P e} → γ,
-      (∀ e, c e ∈ L e) ∧ ∀ ⦃e₁ e₂⦄, G.lineGraph.Adj e₁.1 e₂.1 → c e₁ ≠ c e₂ := by
+      (∀ e, c e ∈ L e) ∧ ∀ ⦃e₁ e₂⦄, G.lineGraph.Adj e₁.val e₂.val → c e₁ ≠ c e₂ := by
   classical
   have : Fintype {e : E(G) // P e} := Fintype.ofFinite _
   let H : SimpleGraph {e : E(G) // P e} := G.lineGraph.induce {e : E(G) | P e}
@@ -931,15 +934,15 @@ theorem exists_lineGraph_induce_listColoring [Finite E(G)] (P : E(G) → Prop)
 then `G` admits a proper `L`-list edge coloring. -/
 theorem exists_isListEdgeColoring_greedy [Finite E(G)]
     (L : E(G) → Finset γ)
-    (hL : ∀ (e : E(G)) (x y : α), G.IsLink e.1 x y →
+    (hL : ∀ (e : E(G)) (x y : α), G.IsLink e.val x y →
       G.incidenceCount x + G.incidenceCount y - 1 ≤ (L e).card) :
     ∃ c : E(G) → γ, G.IsListEdgeColoring L c := by
   classical
   have : Fintype E(G) := Fintype.ofFinite E(G)
   refine exists_simpleGraph_list_coloring_of_degree_lt G.lineGraph L fun e ↦ ?_
-  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.2
-  let Nx : Finset E(G) := (Finset.univ.filter fun f : E(G) ↦ G.Inc f.1 x).erase e
-  let Ny : Finset E(G) := (Finset.univ.filter fun f : E(G) ↦ G.Inc f.1 y).erase e
+  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.property
+  let Nx : Finset E(G) := (Finset.univ.filter fun f : E(G) ↦ G.Inc f.val x).erase e
+  let Ny : Finset E(G) := (Finset.univ.filter fun f : E(G) ↦ G.Inc f.val y).erase e
   have hsub : G.lineGraph.neighborFinset e ⊆ Nx ∪ Ny := fun f hf ↦ by
     obtain ⟨hne, z, hez, hfz⟩ := Graph.lineGraph_adj.mp ((SimpleGraph.mem_neighborFinset ..).mp hf)
     rcases hez.eq_or_eq_of_isLink hxy with rfl | rfl
@@ -947,10 +950,10 @@ theorem exists_isListEdgeColoring_greedy [Finite E(G)]
         (Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfz⟩⟩),
       Finset.mem_union_right _
         (Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfz⟩⟩)]
-  have hcard : ∀ z : α, G.Inc e.1 z →
-      ((Finset.univ.filter fun f : E(G) ↦ G.Inc f.1 z).erase e).card = G.incidenceCount z - 1 ∧
+  have hcard : ∀ z : α, G.Inc e.val z →
+      ((Finset.univ.filter fun f : E(G) ↦ G.Inc f.val z).erase e).card = G.incidenceCount z - 1 ∧
       1 ≤ G.incidenceCount z := fun z hz ↦ by
-    have hmem : e ∈ Finset.univ.filter (fun f : E(G) ↦ G.Inc f.1 z) :=
+    have hmem : e ∈ Finset.univ.filter (fun f : E(G) ↦ G.Inc f.val z) :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz⟩
     exact ⟨by rw [Finset.card_erase_of_mem hmem, card_filter_inc_eq_incidenceCount G z],
       by rw [← card_filter_inc_eq_incidenceCount G z]; exact Finset.card_pos.mpr ⟨e, hmem⟩⟩
@@ -989,20 +992,20 @@ variable {α β γ : Type*} {G : Graph α β}
 private theorem maxCut_internal_incidence_le [G.Loopless] [Finite V(G)] [Finite E(G)]
     (Δ : ℕ) (hΔ : ∀ x ∈ V(G), G.incidenceCount x ≤ Δ) :
     ∃ (X : Finset V(G)) (cutEdges : Finset E(G)) (incCut incInt : V(G) → Finset E(G)),
-      (∀ e : E(G), e ∈ cutEdges ↔ ∃ u ∈ X, ∃ v : V(G), v ∉ X ∧ G.IsLink e.1 u.1 v.1) ∧
-      (∀ (x : V(G)) (e : E(G)), e ∈ incCut x ↔ e ∈ cutEdges ∧ G.Inc e.1 x.1) ∧
-      (∀ (x : V(G)) (e : E(G)), e ∈ incInt x ↔ e ∉ cutEdges ∧ G.Inc e.1 x.1) ∧
-      ∀ x : V(G), (incCut x).card + (incInt x).card = G.incidenceCount x.1 ∧
+      (∀ e : E(G), e ∈ cutEdges ↔ ∃ u ∈ X, ∃ v : V(G), v ∉ X ∧ G.IsLink e.val u.val v.val) ∧
+      (∀ (x : V(G)) (e : E(G)), e ∈ incCut x ↔ e ∈ cutEdges ∧ G.Inc e.val x.val) ∧
+      (∀ (x : V(G)) (e : E(G)), e ∈ incInt x ↔ e ∉ cutEdges ∧ G.Inc e.val x.val) ∧
+      ∀ x : V(G), (incCut x).card + (incInt x).card = G.incidenceCount x.val ∧
         (incInt x).card ≤ Δ / 2 := by
   classical
   have : Fintype V(G) := Fintype.ofFinite V(G); have : Fintype E(G) := Fintype.ofFinite E(G)
   let cutEdges : Finset V(G) → Finset E(G) := fun Y ↦
-    Finset.univ.filter fun e : E(G) ↦ ∃ u ∈ Y, ∃ v ∈ Yᶜ, G.IsLink e.1 u.1 v.1
+    Finset.univ.filter fun e : E(G) ↦ ∃ u ∈ Y, ∃ v ∈ Yᶜ, G.IsLink e.val u.val v.val
   obtain ⟨X, _, hXmax⟩ := Finset.exists_max_image (Finset.univ : Finset (Finset V(G)))
     (fun Y ↦ (cutEdges Y).card) Finset.univ_nonempty
-  let incCut : V(G) → Finset E(G) := fun x ↦ (cutEdges X).filter fun e ↦ G.Inc e.1 x.1
-  let incInt : V(G) → Finset E(G) := fun x ↦ (cutEdges X)ᶜ.filter fun e ↦ G.Inc e.1 x.1
-  have hmem_cut : ∀ (Y : Finset V(G)) (e : E(G)) (u v : V(G)), G.IsLink e.1 u.1 v.1 →
+  let incCut : V(G) → Finset E(G) := fun x ↦ (cutEdges X).filter fun e ↦ G.Inc e.val x.val
+  let incInt : V(G) → Finset E(G) := fun x ↦ (cutEdges X)ᶜ.filter fun e ↦ G.Inc e.val x.val
+  have hmem_cut : ∀ (Y : Finset V(G)) (e : E(G)) (u v : V(G)), G.IsLink e.val u.val v.val →
       (e ∈ cutEdges Y ↔ (u ∈ Y ∧ v ∉ Y) ∨ (v ∈ Y ∧ u ∉ Y)) := fun Y e u v huv ↦ by
     simp only [cutEdges, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_compl]
     refine ⟨fun ⟨a, ha, b, hb, hab⟩ ↦ ?_, fun h ↦
@@ -1012,10 +1015,10 @@ private theorem maxCut_internal_incidence_le [G.Loopless] [Finite V(G)] [Finite 
       Or.inr ⟨Subtype.ext h2 ▸ ha, Subtype.ext h1 ▸ hb⟩]
   refine ⟨X, cutEdges X, incCut, incInt, fun e ↦ by simp [cutEdges], fun x e ↦ by simp [incCut],
     fun x e ↦ by simp [incInt], fun x ↦ ?_⟩
-  have hinc_split : (incCut x).card + (incInt x).card = G.incidenceCount x.1 := by
+  have hinc_split : (incCut x).card + (incInt x).card = G.incidenceCount x.val := by
     rw [← Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun e h1 h2 ↦
         (Finset.mem_compl.mp (Finset.mem_filter.mp h2).1) (Finset.mem_filter.mp h1).1),
-      ← card_filter_inc_eq_incidenceCount G x.1]
+      ← card_filter_inc_eq_incidenceCount G x.val]
     congr 1; ext e
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_compl, Finset.mem_univ, true_and]
     tauto
@@ -1025,14 +1028,14 @@ private theorem maxCut_internal_incidence_le [G.Loopless] [Finite V(G)] [Finite 
   have hX'_ne : ∀ z : V(G), z ≠ x → (z ∈ X' ↔ z ∈ X) := fun z hz ↦ by
     by_cases hx : x ∈ X <;> simp [X', hx, hz]
   have hcut' : cutEdges X' = (cutEdges X \ incCut x) ∪ incInt x := by
-    ext e; obtain ⟨u, v, huv⟩ := G.exists_isLink_of_mem_edgeSet e.2
+    ext e; obtain ⟨u, v, huv⟩ := G.exists_isLink_of_mem_edgeSet e.property
     let u' : V(G) := ⟨u, huv.left_mem⟩; let v' : V(G) := ⟨v, huv.right_mem⟩
     have hne_uv : u' ≠ v' := fun h ↦ by
-      have h' : u = v := congrArg Subtype.val h; exact G.not_isLoopAt e.1 u (h' ▸ huv)
+      have h' : u = v := congrArg Subtype.val h; exact G.not_isLoopAt e.val u (h' ▸ huv)
     rw [hmem_cut X' e u' v' huv]
     simp only [incCut, incInt, Finset.mem_union, Finset.mem_sdiff, Finset.mem_filter,
       Finset.mem_compl, hmem_cut X e u' v' huv]
-    by_cases hinc : G.Inc e.1 x.1
+    by_cases hinc : G.Inc e.val x.val
     · rcases hinc.eq_or_eq_of_isLink huv with hxu | hxv
       · have hx : u' = x := Subtype.ext hxu.symm
         rw [hx, hX'_self, hX'_ne v' (hx ▸ hne_uv.symm)]; simp only [hinc, and_true]; tauto
@@ -1045,22 +1048,23 @@ private theorem maxCut_internal_incidence_le [G.Loopless] [Finite V(G)] [Finite 
     rw [hcut', Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun e h1 h2 ↦
         (Finset.mem_compl.mp (Finset.mem_filter.mp h2).1) (Finset.mem_sdiff.mp h1).1),
       add_right_comm, Finset.card_sdiff_add_card_eq_card (Finset.filter_subset _ _)]
-  have hmax := hXmax X' (Finset.mem_univ X'); have := hΔ x.1 x.2; omega
+  have hmax := hXmax X' (Finset.mem_univ X'); have := hΔ x.val x.property; omega
 
 private theorem exists_shannon_internal_coloring [Finite E(G)]
     (Δ : ℕ) (cutEdges : Finset E(G)) (incInt : V(G) → Finset E(G))
-    (hincInt_iff : ∀ (x : V(G)) (e : E(G)), e ∈ incInt x ↔ e ∉ cutEdges ∧ G.Inc e.1 x.1)
+    (hincInt_iff : ∀ (x : V(G)) (e : E(G)), e ∈ incInt x ↔ e ∉ cutEdges ∧ G.Inc e.val x.val)
     (hincInt_le : ∀ x : V(G), (incInt x).card ≤ Δ / 2)
     (L : E(G) → Finset γ) (hL : ∀ e : E(G), Δ + Δ / 2 ≤ (L e).card) :
-    ∃ cInt : {e : E(G) // e ∉ cutEdges} → γ, (∀ e, cInt e ∈ L e.1) ∧
-      ∀ ⦃e₁ e₂ : {e : E(G) // e ∉ cutEdges}⦄, G.lineGraph.Adj e₁.1 e₂.1 → cInt e₁ ≠ cInt e₂ := by
+    ∃ cInt : {e : E(G) // e ∉ cutEdges} → γ, (∀ e, cInt e ∈ L e.val) ∧
+      ∀ ⦃e₁ e₂ : {e : E(G) // e ∉ cutEdges}⦄, G.lineGraph.Adj e₁.val e₂.val →
+          cInt e₁ ≠ cInt e₂ := by
   classical
   have : Fintype E(G) := Fintype.ofFinite E(G)
-  refine G.exists_lineGraph_induce_listColoring (fun e ↦ e ∉ cutEdges) (fun e ↦ L e.1) fun e ↦ ?_
-  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.1.2
+  refine G.exists_lineGraph_induce_listColoring (fun e ↦ e ∉ cutEdges) (fun e ↦ L e.val) fun e ↦ ?_
+  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.val.property
   let x' : V(G) := ⟨x, hxy.left_mem⟩; let y' : V(G) := ⟨y, hxy.right_mem⟩
-  let Sx := (Finset.univ.filter fun f : {e : E(G) // e ∉ cutEdges} ↦ G.Inc f.1.1 x).erase e
-  let Sy := (Finset.univ.filter fun f : {e : E(G) // e ∉ cutEdges} ↦ G.Inc f.1.1 y).erase e
+  let Sx := (Finset.univ.filter fun f : {e : E(G) // e ∉ cutEdges} ↦ G.Inc f.val.val x).erase e
+  let Sy := (Finset.univ.filter fun f : {e : E(G) // e ∉ cutEdges} ↦ G.Inc f.val.val y).erase e
   refine ⟨Sx ∪ Sy, fun f hf ↦ ?_, ?_⟩
   · obtain ⟨hne, z, hez, hfz⟩ := Graph.lineGraph_adj.mp hf
     have hne' : f ≠ e := fun h ↦ hne (congrArg Subtype.val h.symm)
@@ -1069,20 +1073,21 @@ private theorem exists_shannon_internal_coloring [Finite E(G)]
         (Finset.mem_erase.mpr ⟨hne', Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfz⟩⟩),
       Finset.mem_union_right _
         (Finset.mem_erase.mpr ⟨hne', Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfz⟩⟩)]
-  · have hbound : ∀ (z : V(G)), G.Inc e.1.1 z.1 →
-        ((Finset.univ.filter fun f : {e : E(G) // e ∉ cutEdges} ↦ G.Inc f.1.1 z.1).erase e).card ≤
+  · have hbound : ∀ (z : V(G)), G.Inc e.val.val z.val →
+        ((Finset.univ.filter fun f : {e : E(G) // e ∉ cutEdges} ↦ G.Inc f.val.val z.val).erase
+            e).card ≤
           (incInt z).card - 1 ∧ 1 ≤ (incInt z).card := fun z hz ↦ by
-      have he_mem : e.1 ∈ incInt z := (hincInt_iff z e.1).mpr ⟨e.2, hz⟩
-      refine ⟨?_, Finset.card_pos.mpr ⟨e.1, he_mem⟩⟩
+      have he_mem : e.val ∈ incInt z := (hincInt_iff z e.val).mpr ⟨e.property, hz⟩
+      refine ⟨?_, Finset.card_pos.mpr ⟨e.val, he_mem⟩⟩
       rw [← Finset.card_image_of_injective _ Subtype.val_injective]
       refine (Finset.card_le_card fun f hf ↦ ?_).trans_eq (Finset.card_erase_of_mem he_mem)
       rcases Finset.mem_image.mp hf with ⟨f', hf', rfl⟩
       rcases Finset.mem_erase.mp hf' with ⟨hne, hfilt⟩
       exact Finset.mem_erase.mpr ⟨fun h ↦ hne (Subtype.ext h),
-        (hincInt_iff z f'.1).mpr ⟨f'.2, (Finset.mem_filter.mp hfilt).2⟩⟩
+        (hincInt_iff z f'.val).mpr ⟨f'.property, (Finset.mem_filter.mp hfilt).2⟩⟩
     have hx := hbound x' hxy.inc_left; have hy := hbound y' hxy.inc_right
     have h1 := (Finset.card_union_le Sx Sy).trans (Nat.add_le_add hx.1 hy.1)
-    have := hincInt_le x'; have := hincInt_le y'; have := hL e.1; omega
+    have := hincInt_le x'; have := hincInt_le y'; have := hL e.val; omega
 
 /-- **Borodin–Kostochka–Woodall List-Shannon Theorem**: every finite loopless multigraph `G` with
 maximum incidence count at most `Δ` admits a proper `L`-list edge coloring whenever every edge
@@ -1098,39 +1103,44 @@ theorem exists_isListEdgeColoring_shannon [G.Loopless] [Finite V(G)] [Finite E(G
   let EInt := {e : E(G) // e ∉ cutEdges}; let ECut := {e : E(G) // e ∈ cutEdges}
   obtain ⟨cInt, hcIntL, hcIntA⟩ :=
     exists_shannon_internal_coloring Δ cutEdges incInt hincInt_iff (fun x ↦ (hX x).2) L hL
-  have hex_pq : ∀ e : ECut, ∃ u : V(G), ∃ v : V(G), u ∈ X ∧ v ∉ X ∧ G.IsLink e.1.1 u.1 v.1 :=
-    fun e ↦ by obtain ⟨u, hu, v, hv, huv⟩ := (hcut_iff e.1).mp e.2; exact ⟨u, v, hu, hv, huv⟩
+  have hex_pq : ∀ e : ECut, ∃ u : V(G), ∃ v : V(G), u ∈ X ∧ v ∉ X ∧
+      G.IsLink e.val.val u.val v.val :=
+    fun e ↦ by obtain ⟨u, hu, v, hv, huv⟩ :=
+        (hcut_iff e.val).mp e.property; exact ⟨u, v, hu, hv, huv⟩
   let p : ECut → V(G) := fun e ↦ (hex_pq e).choose
   let q : ECut → V(G) := fun e ↦ (hex_pq e).choose_spec.choose
   have hp_mem : ∀ e : ECut, p e ∈ X := fun e ↦ (hex_pq e).choose_spec.choose_spec.1
   have hq_mem : ∀ e : ECut, q e ∉ X := fun e ↦ (hex_pq e).choose_spec.choose_spec.2.1
-  have hpq_link : ∀ e : ECut, G.IsLink e.1.1 (p e).1 (q e).1 :=
+  have hpq_link : ∀ e : ECut, G.IsLink e.val.val (p e).val (q e).val :=
     fun e ↦ (hex_pq e).choose_spec.choose_spec.2.2
   let forbid : ECut → Finset γ := fun e ↦
-    (Finset.univ.filter fun f : EInt ↦ G.Inc f.1.1 (p e).1 ∨ G.Inc f.1.1 (q e).1).image cInt
-  let L' : ECut → Finset γ := fun e ↦ L e.1 \ forbid e
+    (Finset.univ.filter fun f : EInt ↦ G.Inc f.val.val (p e).val ∨
+        G.Inc f.val.val (q e).val).image cInt
+  let L' : ECut → Finset γ := fun e ↦ L e.val \ forbid e
   have hforbid_le : ∀ e : ECut, (forbid e).card ≤ (incInt (p e)).card + (incInt (q e)).card :=
     fun e ↦ Finset.card_image_le.trans <| by
       rw [← Finset.card_image_of_injective _ Subtype.val_injective]
       refine (Finset.card_le_card fun f hf ↦ ?_).trans (Finset.card_union_le _ _)
       rcases Finset.mem_image.mp hf with ⟨f', hf', rfl⟩
       exact (Finset.mem_filter.mp hf').2.elim
-        (fun hp ↦ Finset.mem_union_left _ ((hincInt_iff (p e) f'.1).mpr ⟨f'.2, hp⟩))
-        (fun hq ↦ Finset.mem_union_right _ ((hincInt_iff (q e) f'.1).mpr ⟨f'.2, hq⟩))
-  have hfib : ∀ (endp : ECut → V(G)), (∀ f : ECut, G.Inc f.1.1 (endp f).1) →
+        (fun hp ↦ Finset.mem_union_left _ ((hincInt_iff (p e) f'.val).mpr ⟨f'.property, hp⟩))
+        (fun hq ↦ Finset.mem_union_right _ ((hincInt_iff (q e) f'.val).mpr ⟨f'.property, hq⟩))
+  have hfib : ∀ (endp : ECut → V(G)), (∀ f : ECut, G.Inc f.val.val (endp f).val) →
       ∀ e : ECut, (Digraph.fiber Finset.univ endp (endp e)).card ≤ (incCut (endp e)).card :=
     fun endp hinc e ↦ by
       rw [← Finset.card_image_of_injective _ Subtype.val_injective]
       refine Finset.card_le_card fun f hf ↦ ?_
       rcases Finset.mem_image.mp hf with ⟨f', hf', rfl⟩
-      exact (hincCut_iff (endp e) f'.1).mpr ⟨f'.2, (Digraph.mem_fiber_iff.mp hf').2 ▸ hinc f'⟩
+      exact (hincCut_iff (endp e) f'.val).mpr ⟨f'.property,
+          (Digraph.mem_fiber_iff.mp hf').2 ▸ hinc f'⟩
   obtain ⟨cCut, hcCutL, hcCutA⟩ := SimpleGraph.exists_bipartite_edge_list_coloring_univ p q L'
     fun e ↦ by
-      have := hforbid_le e; have := Finset.le_card_sdiff (forbid e) (L e.1)
+      have := hforbid_le e; have := Finset.le_card_sdiff (forbid e) (L e.val)
       have := hfib p (fun f ↦ (hpq_link f).inc_left) e
       have := hfib q (fun f ↦ (hpq_link f).inc_right) e
-      have := (hX (p e)).1; have := (hX (q e)).1; have := hΔ (p e).1 (p e).2
-      have := hΔ (q e).1 (q e).2; have := (hX (p e)).2; have := (hX (q e)).2; have := hL e.1
+      have := (hX (p e)).1; have := (hX (q e)).1; have := hΔ (p e).val (p e).property
+      have := hΔ (q e).val (q e).property; have := (hX (p e)).2; have := (hX (q e)).2; have :=
+          hL e.val
       dsimp only [L']; rw [max_le_iff]; omega
   refine ⟨fun e ↦ if he : e ∈ cutEdges then cCut ⟨e, he⟩ else cInt ⟨e, he⟩,
     fun e ↦ by by_cases he : e ∈ cutEdges <;> simp only [he, ↓reduceDIte]
@@ -1216,7 +1226,7 @@ private theorem twoMatchingFinFour_not_lineGraph_adj (e₁ e₂ : E(twoMatchingF
   exact (by decide : ∀ (a b : Fin 2), a ≠ b → ¬ ∃ z : Fin 4,
       (∃ w₁ : Fin 4, (a = 0 ∧ s(z, w₁) = s(0, 1)) ∨ (a = 1 ∧ s(z, w₁) = s(2, 3))) ∧
       (∃ w₂ : Fin 4, (b = 0 ∧ s(z, w₂) = s(0, 1)) ∨ (b = 1 ∧ s(z, w₂) = s(2, 3))))
-    e₁.1 e₂.1 (fun h ↦ hne (Subtype.ext h)) ⟨z, ⟨w₁, h1⟩, ⟨w₂, h2⟩⟩
+    e₁.val e₂.val (fun h ↦ hne (Subtype.ext h)) ⟨z, ⟨w₁, h1⟩, ⟨w₂, h2⟩⟩
 
 private def twoMatchingFinFourConstZero : twoMatchingFinFour.EdgeColoring (Fin 2) :=
   SimpleGraph.Coloring.mk (fun _ ↦ 0) fun h ↦ absurd h (twoMatchingFinFour_not_lineGraph_adj _ _)
@@ -1242,7 +1252,7 @@ theorem witness_isEquitableEdgeColoring_twoMatchingFinFour :
     (∃ c : twoMatchingFinFour.EdgeColoring (Fin 2),
       ¬ twoMatchingFinFour.IsEquitableEdgeColoring c) := by
   let cEq : twoMatchingFinFour.EdgeColoring (Fin 2) :=
-    SimpleGraph.Coloring.mk (fun e ↦ e.1)
+    SimpleGraph.Coloring.mk (fun e ↦ e.val)
       fun h ↦ absurd h (twoMatchingFinFour_not_lineGraph_adj _ _)
   refine ⟨⟨cEq, fun i j ↦ ?_⟩, ⟨twoMatchingFinFourConstZero, fun h ↦ ?_⟩⟩
   · have hc : ∀ k : Fin 2, (cEq ⁻¹' {k}).ncard = 1 := fun k ↦ by

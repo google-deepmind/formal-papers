@@ -53,6 +53,11 @@ Formalizes the spectral extremal theory of clique-free finite simple graphs:
   `SimpleGraph.CliqueFree.sum_sq_degree_eq_iff_dvd_card_and_iso_turanGraph`,
   `SimpleGraph.CliqueFree.card_edgeFinset_le_one_sub_inv_mul_card_sq_div_two`,
   `SimpleGraph.CliqueFree.card_edgeFinset_eq_one_sub_inv_mul_card_sq_div_two_iff`.
+
+## References
+
+* Diogo Kendy Matsumoto, *Travel groupoids on complete multipartite graphs*, arXiv:2412.05510
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,11 +120,11 @@ private noncomputable def isoCompleteEquipartiteOfParts {V : Type*}
   let idx : V → Fin r := fun v ↦ (hmem v).choose
   have hidx : ∀ v : V, v ∈ P (idx v) := fun v ↦ (hmem v).choose_spec
   let toF : V → Fin r × Fin t := fun v ↦ (idx v, ePart (idx v) ⟨v, hidx v⟩)
-  let invF : Fin r × Fin t → V := fun ⟨i, a⟩ ↦ ((ePart i).symm a).1
+  let invF : Fin r × Fin t → V := fun ⟨i, a⟩ ↦ ((ePart i).symm a).val
   refine { toFun := toF, invFun := invF, left_inv := fun v ↦ by simp [toF, invF],
            right_inv := fun ⟨i, a⟩ ↦ ?_, map_rel_iff' := fun {u v} ↦ ?_ }
   · have h : ∀ (j : Fin r) (hj : invF (i, a) ∈ P j), (j, ePart j ⟨invF (i, a), hj⟩) = (i, a) := by
-      intro j hj; cases huniq hj ((ePart i).symm a).2; simp [invF]
+      intro j hj; cases huniq hj ((ePart i).symm a).property; simp [invF]
     exact h (idx (invF (i, a))) (hidx _)
   · change idx u ≠ idx v ↔ G.Adj u v
     exact ⟨fun hne ↦ hcomp hne (hidx u) (hidx v),
@@ -229,12 +234,12 @@ theorem isCompleteBipartite_iff_exists_iso_completeBipartiteGraph {V : Type*} [F
         fun hvB hvA ↦ Finset.disjoint_left.mp hdisj hvA hvB⟩
     let toF : V → Fin #A ⊕ Fin #B := fun v ↦
       if hv : v ∈ A then Sum.inl (eA ⟨v, hv⟩) else Sum.inr (eB ⟨v, (hnotA v).mp hv⟩)
-    let invF : Fin #A ⊕ Fin #B → V := Sum.elim (fun x ↦ (eA.symm x).1) (fun y ↦ (eB.symm y).1)
+    let invF : Fin #A ⊕ Fin #B → V := Sum.elim (fun x ↦ (eA.symm x).val) (fun y ↦ (eB.symm y).val)
     refine ⟨#A, #B, Finset.card_pos.mpr hA, Finset.card_pos.mpr hB, ⟨{
       toFun := toF, invFun := invF
       left_inv := fun v ↦ by by_cases hv : v ∈ A <;> simp [toF, invF, hv]
-      right_inv := fun | Sum.inl x => by simp [toF, invF, (eA.symm x).2]
-                       | Sum.inr y => by simp [toF, invF, (hnotA _).mpr (eB.symm y).2]
+      right_inv := fun | Sum.inl x => by simp [toF, invF, (eA.symm x).property]
+                       | Sum.inr y => by simp [toF, invF, (hnotA _).mpr (eB.symm y).property]
       map_rel_iff' := fun {u v} ↦ by
         change (completeBipartiteGraph (Fin #A) (Fin #B)).Adj (toF u) (toF v) ↔ G.Adj u v
         rw [hadj u v]
@@ -475,7 +480,7 @@ private lemma simplex_supp_props {y : V → ℝ} [DecidablePred (0 < y ·)]
     le_antisymm (le_of_not_gt fun hp ↦ hv (Finset.mem_filter.mpr ⟨Finset.mem_univ v, hp⟩)) (hy v)
   have hsumS : ∑ v ∈ S, y v = 1 := by
     rw [Finset.sum_subset (Finset.subset_univ S) fun v _ hv ↦ hzero v hv, hysum]
-  exact ⟨hzero, hsumS, Finset.nonempty_iff_ne_empty.mpr fun he ↦ by simp [he] at hsumS⟩
+  exact ⟨hzero, hsumS, Finset.ne_empty_iff_nonempty.mp fun he ↦ by simp [he] at hsumS⟩
 
 private lemma simplex_mass_transfer [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     {y : V → ℝ} (hy : ∀ v, 0 ≤ y v) (hysum : ∑ v : V, y v = 1)
@@ -730,15 +735,16 @@ theorem CliqueFree.dotProduct_adjMatrix_mulVec_eq_iff_of_sum_eq_one {G : SimpleG
           rw [Finset.sum_congr rfl fun v hv ↦ hconst v hv u hu, Finset.sum_const, nsmul_eq_mul]
         rw [hsumS, hSr_real] at hs; exact (eq_div_iff hr_pos.ne').mpr (by linarith)
       let eS : Fin r ≃ {v : V // v ∈ S} := (Fintype.equivFinOfCardEq (by simp [hSr])).symm
-      refine ⟨fun i ↦ {(eS i).1}, fun _ ↦ Finset.singleton_nonempty _, fun i j hij ↦ ?_,
+      refine ⟨fun i ↦ {(eS i).val}, fun _ ↦ Finset.singleton_nonempty _, fun i j hij ↦ ?_,
         Set.ext fun v ↦ ?_, fun _ ↦ by simp [IsIndepSet, Set.pairwise_singleton],
-        fun i j hij u hu v hv ↦ ?_, fun i ↦ by rw [Finset.sum_singleton]; exact hy_val _ (eS i).2⟩
+        fun i j hij u hu v hv ↦ ?_, ?_⟩
       · simp only [Finset.disjoint_singleton]; exact fun hv ↦ hij (eS.injective (Subtype.ext hv))
       · simp only [Set.mem_iUnion, Finset.coe_singleton, Set.mem_singleton_iff]
-        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (Finset.mem_filter.mp (eS i).2).2,
+        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (Finset.mem_filter.mp (eS i).property).2,
           fun hv ↦ ⟨eS.symm ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv⟩⟩, by simp⟩⟩
       · rw [Finset.coe_singleton, Set.mem_singleton_iff] at hu hv; subst hu hv
-        exact hcliq (eS i).2 (eS j).2 fun hv ↦ hij (eS.injective (Subtype.ext hv))
+        exact hcliq (eS i).property (eS j).property fun hv ↦ hij (eS.injective (Subtype.ext hv))
+      · intro i; dsimp only; rw [Finset.sum_singleton]; exact hy_val _ (eS i).property
     · simp only [IsClique, Set.Pairwise, Finset.mem_coe, not_forall] at hcliq
       obtain ⟨u, hu, w, hw, hne, hnadj⟩ := hcliq
       obtain ⟨hkkt_eq, _⟩ := motzkin_straus_kkt hr hcf hy hysum hyeq
@@ -1080,7 +1086,7 @@ theorem CliqueFree.adjSpectralRadius_sq_eq_iff_dvd_card_and_iso_turanGraph {G : 
   let rep : Fin r → V := fun i ↦ (hP_ne i).choose
   have hrep : ∀ i, rep i ∈ P i := fun i ↦ (hP_ne i).choose_spec
   have hx_part : ∀ (i : Fin r) (u : V), u ∈ P i → x u = x (rep i) := fun i u hu ↦ by
-    let j : Fin r := if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+    let j : Fin r := if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
     have hij : i ≠ j := fun h ↦ by
       have hv := congrArg Fin.val h; dsimp only [j] at hv; split_ifs at hv <;> simp_all
     exact mul_right_cancel₀ (hx_pos (rep j)).ne'
@@ -1089,8 +1095,8 @@ theorem CliqueFree.adjSpectralRadius_sq_eq_iff_dvd_card_and_iso_turanGraph {G : 
   let i₀ : Fin r := ⟨0, by omega⟩
   have hx_rep : ∀ i : Fin r, x (rep i) = x (rep i₀) := fun i ↦ by
     by_cases hi : i = i₀; · rw [hi]
-    let k : Fin r := if i.1 = 1 then ⟨2, by omega⟩ else ⟨1, by omega⟩
-    have hi0 : i.1 ≠ 0 := fun hz ↦ hi (Fin.ext hz)
+    let k : Fin r := if i.val = 1 then ⟨2, by omega⟩ else ⟨1, by omega⟩
+    have hi0 : i.val ≠ 0 := fun hz ↦ hi (Fin.ext hz)
     have hki : i ≠ k := fun h ↦ by
       have hv := congrArg Fin.val h; dsimp only [k] at hv; split_ifs at hv <;> simp_all
     have hk0 : i₀ ≠ k := fun h ↦ by

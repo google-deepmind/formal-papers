@@ -31,6 +31,11 @@ extremal witness, and establishes the Ditzian–Tikhonov $L^2 \to L^q$ Ul'yanov 
   `Approximation.nikolskii_poly_eLpNorm_le`, `Approximation.nikolskii_uniform_sharp_witness`.
 * `Approximation.ulyanovExp`, `Approximation.ulyanovConst`, `Approximation.ulyanovConst_pos`,
   `Approximation.memLp_and_eLpNorm_le_of_bestL2ApproxIcc_summable`.
+
+## References
+
+* Maksym Kyselov, *Error Analysis of Truncation Legendre Method for Solving Numerical
+  Differentiation*, arXiv:2506.11529 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1170,7 +1175,7 @@ private lemma ulyanov_finite_case {q : ℝ≥0∞} (hq2 : 2 < q) (hqtop : q ≠ 
     rw [ENNReal.ofReal_rpow_of_nonneg hbase_nn (div_nonneg zero_le_one hr0.le),
       Real.mul_rpow (Real.rpow_nonneg hK_pos.le r) (add_nonneg hS_nn (Real.rpow_nonneg hL2_nn r)),
       ← Real.rpow_mul hK_pos.le, mul_one_div_cancel hr0.ne', Real.rpow_one]
-  refine ⟨he_le.trans_lt ENNReal.ofReal_lt_top, ?_⟩
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero hq0).mpr (he_le.trans_lt ENNReal.ofReal_lt_top), ?_⟩
   have hrpow_sum : (S + L2 ^ r) ^ (1 / r) ≤ S ^ (1 / r) + L2 := by
     refine (Real.rpow_add_le_add_rpow hS_nn (by positivity) (by positivity)
       (by rw [div_le_one hr0]; linarith)).trans_eq ?_

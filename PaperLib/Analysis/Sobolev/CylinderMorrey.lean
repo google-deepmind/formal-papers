@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Morrey
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
 # Supercritical Cylinder Sobolev–Morrey Compactness and Diagonal Uniform Convergence
@@ -47,6 +48,11 @@ $\Omega \times (-M, M) \subset \mathbb{R}^n \times \mathbb{R}$ in
   `MeasureTheory.exists_subseq_tendstoUniformlyOn_all_cylinders`,
   `MeasureTheory.exists_w1p_cylinder_of_contDiff`,
   `MeasureTheory.exists_compact_cylinderBoundedContCLM_ball3`.
+
+## References
+
+* Joshua M. Siktar, *Existence of Solutions for Fractional Optimal Control Problems with
+  Superlinear-subcritical Controls*, arXiv:2408.09586 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -603,7 +609,7 @@ private lemma exists_compact_cylinderBoundedContCLM_nnreal
       hp_gt hV_lip hV_bdd hβ
   let ι : C(↥(SetLike.coe U), ↥(closure (SetLike.coe V))) :=
     ⟨fun z ↦ ⟨cylinderSwapLIE n z.val, subset_closure (mem_image_of_mem _ z.property)⟩,
-      ((cylinderSwapLIE n).continuous.comp continuous_subtype_val).subtype_mk _⟩
+      ((cylinderSwapLIE n).continuous.comp continuous_subtypeVal).subtype_mk _⟩
   let P : HolderSpace 0 ↥(closure (SetLike.coe V)) ℝ →L[ℝ] (↥(SetLike.coe U) →ᵇ ℝ) :=
     (BoundedContinuousFunction.compContinuousCLM ℝ ℝ ι).comp
       (HolderSpace.toBoundedContinuousFunctionCLM (α := 0))
@@ -669,7 +675,7 @@ theorem cylinderBoundedCont_apply_eq_of_continuousOn
   let f₂ : ↥U → ℝ := fun p ↦ g (p.val.fst, p.val.snd)
   have hf₂_cont : Continuous f₂ :=
     hg.comp_continuous
-      ((WithLp.prod_continuous_ofLp 2 (EuclideanSpace ℝ (Fin n)) ℝ).comp continuous_subtype_val)
+      ((WithLp.prod_continuous_ofLp 2 (EuclideanSpace ℝ (Fin n)) ℝ).comp continuous_subtypeVal)
       fun p ↦ mem_cylinderOpen.mp p.property
   by_contra hne
   let p₀ : ↥U := ⟨WithLp.toLp 2 (x, t), toLp_mem_cylinderOpen hx ht⟩
@@ -741,7 +747,7 @@ private lemma exists_continuousOn_cylinder_ae_eq
       ext q; exact dite_eq_left (toLp_mem_cylinderOpen q.property.1 q.property.2)
     rw [hfn]
     exact (T w).continuous.comp (((WithLp.prodContinuousLinearEquiv 2 ℝ
-      (EuclideanSpace ℝ (Fin n)) ℝ).symm.continuous.comp continuous_subtype_val).subtype_mk _)
+      (EuclideanSpace ℝ (Fin n)) ℝ).symm.continuous.comp continuous_subtypeVal).subtype_mk _)
   · filter_upwards [hT_ae w, ae_restrict_mem (cylinderOpen Ω M).isOpen.measurableSet]
       with z hz hzU
     have hzp : WithLp.toLp 2 (z.fst, z.snd) = z := toLp_fst_snd_eq z
@@ -819,9 +825,9 @@ private lemma exists_subseq_forall_tendsto_toWeakSpace
       mem_closedBall_zero_iff.mpr (hu m k), rfl⟩ : Km m))
   have hex_w : ∀ m, ∃ wm : X m,
       Tendsto (fun j ↦ toWeakSpace ℝ (X m) (u m (φ j))) atTop (𝓝 (toWeakSpace ℝ (X m) wm)) := by
-    intro m; obtain ⟨wm, -, hwm_eq⟩ := (a_lim m).2
+    intro m; obtain ⟨wm, -, hwm_eq⟩ := (a_lim m).property
     exact ⟨wm, hwm_eq.symm ▸
-      (continuous_subtype_val.tendsto (a_lim m)).comp ((tendsto_pi_nhds.mp ha_lim) m)⟩
+      (continuous_subtypeVal.tendsto (a_lim m)).comp ((tendsto_pi_nhds.mp ha_lim) m)⟩
   choose w hw using hex_w; exact ⟨φ, w, hφ, hw⟩
 
 /-- **Simultaneous diagonal extraction across all finite cylinders $\Omega \times (-M, M)$.**

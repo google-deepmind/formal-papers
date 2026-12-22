@@ -7,17 +7,19 @@ public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 import PaperLib.Combinatorics.SimpleGraph.SmallInducedCycle
 import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.Index
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 
 /-!
 # Bipartite Connected Cayley Graphs and Pairwise Generation
 
 This module characterizes bipartiteness (`SimpleGraph.IsBipartite`) of connected Cayley graphs
 `SimpleGraph.mulCayley` and `SimpleGraph.addCayley` in terms of index-`2` subgroups disjoint from
-the non-identity generators (`\label{thm:sg_cayley_bipartite}`), establishes non-bipartiteness from
-pairwise product/sum generation (`\label{prop:sg_cayley_pairwise_not_bipartite}`), and provides
+the non-identity generators, establishes non-bipartiteness from
+pairwise product/sum generation, and provides
 concrete finite witnesses and hypothesis-sharpness counterexamples
-(`\label{prop:sg_cayley_bipartite_witnesses}`).
+.
 
 ## Main declarations
 
@@ -37,6 +39,11 @@ concrete finite witnesses and hypothesis-sharpness counterexamples
   non-bipartiteness whenever `1 ∉ s` (`0 ∉ s`) and every element is a product (sum) of two
   elements of `s`.
 * Concrete witnesses and sharpness counterexamples on `ZMod 4`, `ZMod 2`, `ZMod 1`, and `ZMod 3`.
+
+## References
+
+* Ján Mináč, Tung T. Nguyen, Nguyen Duy Tân, *A complete classification of perfect unitary
+  Cayley graphs*, arXiv:2409.01922 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

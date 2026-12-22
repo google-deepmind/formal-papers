@@ -45,6 +45,11 @@ bound is the exact infimum over all Gaussian states on `μ`.
 * `QuantumInformation.GaussianState.sInf_quadForm`: exact variational identity
   $\inf_{\rho \in \mathcal{GS}(\mu)} \mathrm{Re}(\mathbf{w}^{\dagger}\Gamma_\rho\mathbf{w}) =
   \|\mathbf{w}^{\dagger}\Omega_\mu\mathbf{w}\|$.
+
+## References
+
+* Ruifen Ma, Yanjing Sun, Xiaofei Qi, *Several kinds of Gaussian quantum channels related to
+  Einstein-Podolsky-Rosen steering*, arXiv:2511.05003 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -734,7 +739,7 @@ theorem GaussianState.sInf_quadForm (μ : Type*) [Fintype μ] [DecidableEq μ]
     sInf { r : ℝ | ∃ ρ : GaussianState μ,
       r = (star w ⬝ᵥ ρ.cov.map Complex.ofReal *ᵥ w).re } =
       ‖star w ⬝ᵥ (sympForm μ).map Complex.ofReal *ᵥ w‖ := by
-  refine IsGLB.csInf_eq ⟨?_, ?_⟩ ⟨_, ⟨GaussianState.vacuum μ, rfl⟩⟩
+  refine IsGLB.sInf_eq ⟨?_, ?_⟩
   · rintro r ⟨ρ, rfl⟩
     exact ρ.le_quadForm w
   · intro b hb

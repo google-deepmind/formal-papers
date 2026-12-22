@@ -28,6 +28,11 @@ sharpness counterexample.
 - Witnesses (`Gabor`): `tridiagMatrix`, `tridiagMatrix_def`, `tridiagMatrix_apply`,
   `exists_lower_bound_tridiagMatrix`, `fourAryTreeMatrix`, `fourAryTreeMatrix_def`,
   `fourAryTreeMatrix_apply`, `not_uniform_lower_bound_without_expDecay`.
+
+## References
+
+* Yurii Belov, Aleksei Kulikov, *Gabor frames for functions supported on a semi-axis*,
+  arXiv:2505.14207 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -116,8 +121,8 @@ def bilateralShiftLp : lp (fun _ : ℤ ↦ ℂ) 2 ≃ₗᵢ[ℂ] lp (fun _ : ℤ
   toFun v := ⟨fun k ↦ v (k + 1), shiftMemℓp (lp.memℓp v) 1⟩
   invFun v := ⟨fun k ↦ v (k - 1), show Memℓp (fun k ↦ v (k - 1)) 2 by
     simpa only [← sub_eq_add_neg] using shiftMemℓp (lp.memℓp v) (-1)⟩
-  left_inv v := lp.ext (funext fun k ↦ by dsimp only; ring_nf)
-  right_inv v := lp.ext (funext fun k ↦ by dsimp only; ring_nf)
+  left_inv v := lp.ext (funext fun k ↦ by simp only [lp.coe_mk, sub_add_cancel])
+  right_inv v := lp.ext (funext fun k ↦ by simp only [lp.coe_mk, add_sub_cancel_right])
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   norm_map' v := by
@@ -145,7 +150,7 @@ theorem bilateralShiftOp_def (q : ℂ) : bilateralShiftOp q =
 @[simp, grind =] theorem bilateralShiftOp_apply (q : ℂ) (v : lp (fun _ : ℤ ↦ ℂ) 2) (k : ℤ) :
     (bilateralShiftOp q v : ℤ → ℂ) k = v k - q * v (k + 1) := by
   rw [bilateralShiftOp_def]; change (⇑(v - q • bilateralShiftLp v)) k = v k - q * v (k + 1)
-  rw [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+  rw [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
     bilateralShiftLp_apply]
 
 /-- Upper operator norm bound `‖(I - q S) v‖ ≤ (1 + ‖q‖) * ‖v‖` on `ℓ²(ℤ, ℂ)`. -/
@@ -304,13 +309,13 @@ def schurMatrixCLM (d : ℤ → ℤ → ℂ) {R₁ R₂ : ℝ} (hR₁ : 0 ≤ R�
     { toFun := toLp
       map_add' := fun u v ↦ lp.ext (funext fun n ↦ by
         change matrixAction d (⇑(u + v)) n = matrixAction d (⇑u) n + matrixAction d (⇑v) n
-        rw [lp.coeFn_add, matrixAction_apply, matrixAction_apply, matrixAction_apply]
+        rw [FunLike.coe_add, matrixAction_apply, matrixAction_apply, matrixAction_apply]
         simp_rw [Pi.add_apply, mul_add]
         exact ((summable_matrixAction_sq_of_schur hR₁ hrow hcol (hsum u)).1 n).tsum_add
           ((summable_matrixAction_sq_of_schur hR₁ hrow hcol (hsum v)).1 n))
       map_smul' := fun c v ↦ lp.ext (funext fun n ↦ by
         change matrixAction d (⇑(c • v)) n = c * matrixAction d (⇑v) n
-        rw [lp.coeFn_smul, matrixAction_apply, matrixAction_apply]
+        rw [FunLike.coe_smul, matrixAction_apply, matrixAction_apply]
         simp_rw [Pi.smul_apply, smul_eq_mul, mul_left_comm (d n _) c _, ← smul_eq_mul c]
         exact ((summable_matrixAction_sq_of_schur hR₁ hrow hcol (hsum v)).1 n).tsum_const_smul c) }
     (Real.sqrt (R₁ * R₂)) fun v ↦ by

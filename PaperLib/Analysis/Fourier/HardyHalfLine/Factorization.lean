@@ -25,6 +25,11 @@ and the Fourier convolution formula for products in $\mathrm{PW}((0, \infty))$.
 * `MeasureTheory.Lp.fourier_prod_eq_integral_Ioo_of_pw_Ioi_zero`:
   for $u, v \in \mathrm{PW}((0, \infty))$ and $w = u \cdot v$ a.e.,
   $\mathcal{F}w(\xi) = \int_0^\xi \mathcal{F}u(\eta)\,\mathcal{F}v(\xi - \eta)\,\mathrm{d}\eta$.
+
+## References
+
+* Konstantinos Bampouras, *Nehari's Theorem and Hardy's inequality for Paley--Wiener spaces*,
+  arXiv:2504.05986 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,7 +313,7 @@ theorem exists_halfPlane_factorization_of_isRightHalfPlaneHardy
   have hH_sq_le : ∀ ω : ℝ, ‖H ((σ : ℂ) + (ω : ℂ) * I)‖ ^ 2 ≤
       ∫ t : ℝ, ‖f t‖ * Real.poissonKernelRight σ (t - ω) := fun ω ↦ by
     rw [show ‖H ((σ : ℂ) + (ω : ℂ) * I)‖ ^ 2 = Real.exp (2 * (L ((σ : ℂ) + (ω : ℂ) * I)).re) by
-        dsimp only [H]; rw [Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat],
+        dsimp only [H]; rw [Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat],
       hL_re ω, ← mul_assoc, show (2 : ℝ) * (1 / 2 : ℝ) = 1 by norm_num, one_mul]
     set μω : Measure ℝ :=
       volume.withDensity (fun t : ℝ ↦ ENNReal.ofReal (Real.poissonKernelRight σ (t - ω)))
@@ -386,7 +391,7 @@ theorem exists_halfPlane_factorization_of_isRightHalfPlaneHardy
           _ ≤ Real.exp (∫ t : ℝ, Real.log ‖f t‖ * Real.poissonKernelRight σ (t - ω)) :=
               Real.exp_le_exp.mpr hsz
           _ = ‖H s‖ ^ 2 := by
-              dsimp only [H]; rw [Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat, hL_re ω,
+              dsimp only [H]; rw [Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat, hL_re ω,
                 ← mul_assoc, show (2 : ℝ) * (1 / 2 : ℝ) = 1 by norm_num, one_mul]
       have hG_le : ‖G s‖ ≤ ‖H s‖ := by
         dsimp only [G]; rw [norm_div, div_le_iff₀ (norm_pos_iff.mpr (Complex.exp_ne_zero _)), ← sq]
@@ -737,7 +742,7 @@ theorem Lp.fourier_prod_eq_integral_Ioo_of_pw_Ioi_zero
       (𝓕 u : Lp ℂ 2 (volume : Measure ℝ)) η * (𝓕 v : Lp ℂ 2 (volume : Measure ℝ)) (ξ - η) := by
   let f₂ : ℝ → ℂ := fun t ↦ 𝐞 (t * ξ) • star ((v : ℝ → ℂ) t)
   have hf₂_meas : AEStronglyMeasurable f₂ volume :=
-    ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_id.mul continuous_const))).aestronglyMeasurable).mul
       (Lp.aestronglyMeasurable v).star
   have hf₂_mem : MemLp f₂ 2 volume :=
@@ -772,12 +777,12 @@ theorem Lp.fourier_prod_eq_integral_Ioo_of_pw_Ioi_zero
     rw [SchwartzMap.toLpCLM_apply] at hdist
     let gφ : ℝ → ℂ := fun t ↦ 𝐞 (t * ξ) • star ((φ : ℝ → ℂ) t)
     have hgφ_meas : AEStronglyMeasurable gφ volume :=
-      ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         (continuous_id.mul continuous_const))).aestronglyMeasurable).mul
         (φ.continuous.star).aestronglyMeasurable
     have hgφ_int : Integrable gφ volume := (φ.integrable (μ := volume)).mono hgφ_meas
       (.of_forall fun t ↦ by dsimp only [gφ]; rw [Circle.norm_smul, norm_star])
-    have hgφ_mem : MemLp gφ 2 volume := (φ.memLp 2 (μ := volume)).mono hgφ_meas
+    have hgφ_mem : MemLp gφ 2 volume := (φ.memLp 2 two_ne_zero (μ := volume)).mono hgφ_meas
       (.of_forall fun t ↦ by dsimp only [gφ]; rw [Circle.norm_smul, norm_star])
     let Tφ : Lp ℂ 2 (volume : Measure ℝ) := hgφ_mem.toLp gφ
     have hnorm_T : ‖Tφ - v₂‖ = ‖φ.toLp 2 volume - v‖ := by
@@ -785,12 +790,13 @@ theorem Lp.fourier_prod_eq_integral_Ioo_of_pw_Ioi_zero
       refine congrArg ENNReal.toReal (eLpNorm_congr_norm_ae
         (Lp.aestronglyMeasurable (Tφ - v₂)) (Lp.aestronglyMeasurable (φ.toLp 2 volume - v)) ?_)
       filter_upwards [Lp.coeFn_sub Tφ v₂, hgφ_mem.coeFn_toLp, hf₂_mem.coeFn_toLp,
-        Lp.coeFn_sub (φ.toLp 2 volume) v, φ.coeFn_toLp 2 volume] with t h1 h2 h3 h4 h5
+        Lp.coeFn_sub (φ.toLp 2 volume) v, φ.coeFn_toLp (p := 2) two_ne_zero volume]
+        with t h1 h2 h3 h4 h5
       rw [h1, Pi.sub_apply, h2, h3, h4, Pi.sub_apply, h5]
       dsimp only [gφ, f₂]; rw [← smul_sub, Circle.norm_smul, ← star_sub, norm_star]
     let rhs_φ_fn : ℝ → ℂ := fun η ↦ star (𝓕 (φ : ℝ → ℂ) (ξ - η))
     have hrhs_φ_mem : MemLp rhs_φ_fn 2 volume :=
-      (((𝓕 φ).memLp 2 (μ := volume)).comp_measurePreserving hmp).mono
+      (((𝓕 φ).memLp 2 two_ne_zero (μ := volume)).comp_measurePreserving hmp).mono
         ((φ.integrable (μ := volume)).continuous_fourier.star.comp
           (continuous_const.sub continuous_id)).aestronglyMeasurable
         (.of_forall fun η ↦ by
@@ -822,7 +828,7 @@ theorem Lp.fourier_prod_eq_integral_Ioo_of_pw_Ioi_zero
         hrhs_mem.coeFn_toLp, hmp.quasiMeasurePreserving.ae (Lp.coeFn_sub
           (𝓕 (φ.toLp 2 volume) : Lp ℂ 2 volume) (𝓕 v : Lp ℂ 2 volume)),
         hmp.quasiMeasurePreserving.ae (SchwartzMap.toLp_fourier_eq φ ▸
-          (𝓕 φ).coeFn_toLp 2 volume)] with η h1 h2 h3 h4 h5
+          (𝓕 φ).coeFn_toLp (p := 2) two_ne_zero volume)] with η h1 h2 h3 h4 h5
       rw [h1, Pi.sub_apply, h2, h3]
       change ‖rhs_φ_fn η - rhs_fn η‖ =
         ‖((𝓕 (φ.toLp 2 volume) - 𝓕 v : Lp ℂ 2 volume) : ℝ → ℂ) (ξ - η)‖

@@ -83,6 +83,8 @@ All results are proved under standard Lean axioms.
 - X. Chen, N. Kayal, and A. Wigderson, *Partial Derivatives in Arithmetic Complexity and Beyond*,
   Foundations and Trends in Theoretical Computer Science, Now Publishers, 2010,
   doi:10.1561/9781601984814.
+* Thi Xuan Vu, *Computing Polynomial Representation in Subrings of Multivariate Polynomial
+  Rings*, arXiv:2504.21708 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -551,7 +553,7 @@ private theorem exists_eq_add_single_of_degree_eq_succ {n k : ℕ} {s : Fin n �
   rcases hex with ⟨i, hi⟩
   have hsub : s - Finsupp.single i 1 + Finsupp.single i 1 = s := by
     ext j
-    simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
+    simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
     by_cases hij : j = i
     · subst hij; simp only [Finsupp.single_eq_same]; omega
     · simp [Finsupp.single_eq_of_ne hij]

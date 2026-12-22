@@ -500,19 +500,19 @@ theorem isStrictlyUpperConePreserving_fin3_collapse :
   intro x y hne
   ext z
   have hmax : (x = 1 ∨ x = 2) ∨ (y = 1 ∨ y = 2) := by
-    have hxy : x.1 ≠ y.1 := fun h ↦ hne (Fin.ext h)
+    have hxy : x.val ≠ y.val := fun h ↦ hne (Fin.ext h)
     omega
   constructor
   · rintro ⟨w, hw, rfl⟩ v hv
     have hw12 : w = 1 ∨ w = 2 := by
       rcases hmax with (rfl | rfl) | (rfl | rfl)
       · have hle : (1 : Fin 3) ≤ w := hw (Set.mem_insert _ _)
-        have : 1 ≤ w.1 := hle
+        have : 1 ≤ w.val := hle
         omega
       · have hle : (2 : Fin 3) ≤ w := hw (Set.mem_insert _ _)
         exact Or.inr (le_antisymm (Fin.le_last w) hle)
       · have hle : (1 : Fin 3) ≤ w := hw (Set.mem_insert_of_mem _ (Set.mem_singleton _))
-        have : 1 ≤ w.1 := hle
+        have : 1 ≤ w.val := hle
         omega
       · have hle : (2 : Fin 3) ≤ w := hw (Set.mem_insert_of_mem _ (Set.mem_singleton _))
         exact Or.inr (le_antisymm (Fin.le_last w) hle)

@@ -4,13 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import PaperLib.NumericalAnalysis.TimeIntegration.DiscreteGradient
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Gradient
 
 /-!
@@ -20,34 +17,27 @@ Structure-preserving discrete gradient calculus on real inner product spaces `H`
 `EuclideanSpace ℝ (Fin d)` for dissipative ($\dot{x} = B(x) \nabla E(x)$ with $B \le 0$) and
 conservative ($\langle \nabla I(x), B(x) \nabla E(x) \rangle = 0$) systems:
 
-1. `NumericalAnalysis.IsDiscreteGrad` and `NumericalAnalysis.IsConsistentDiscreteGrad`: algebraic
-   closure, continuity-implies-consistency, and 1D scalar uniqueness.
+1. `NumericalAnalysis.IsDiscreteGrad` and `NumericalAnalysis.IsConsistentDiscreteGrad` factored
+   onto `PaperLib.NumericalAnalysis.IsHilbertDiscreteGrad` and
+   `PaperLib.NumericalAnalysis.IsHilbertConsistentDiscreteGrad`.
 2. Average Vector Field (`NumericalAnalysis.avgVectorField`), Gonzalez midpoint
    (`NumericalAnalysis.gonzalezDiscreteGradient`), and Itoh–Abe coordinate
-   (`NumericalAnalysis.itohAbeDiscreteGradient`) discrete gradients, consistency, discrete chain
-   rule proofs, and exact evaluations on affine, quadratic-affine, and diagonal
-   quadratic-affine functionals.
+   (`NumericalAnalysis.itohAbeDiscreteGradient`) discrete gradients factored onto
+   `PaperLib.NumericalAnalysis.avfChord`,
+   `PaperLib.NumericalAnalysis.hilbertGonzalezDiscreteGrad`, and
+   `PaperLib.NumericalAnalysis.euclidItohAbeDiscreteGrad`.
 3. Continuous dissipative flow monotonicity and invariant conservation, discrete step predicate
    `NumericalAnalysis.IsDiscreteGradStep`, divided-difference equivalences, single-step and
    multi-step energy dissipation and invariant conservation, plus positive and sharpness witnesses.
 
-## Main declarations
+## References
 
-* `NumericalAnalysis.IsDiscreteGrad`, `NumericalAnalysis.IsConsistentDiscreteGrad`,
-  `NumericalAnalysis.IsDiscreteGrad.real_eq_div`, `NumericalAnalysis.isDiscreteGrad_real_unique`
-* `NumericalAnalysis.avgVectorField`, `NumericalAnalysis.isDiscreteGrad_avgVectorField`,
-  `NumericalAnalysis.gonzalezDiscreteGradient`,
-  `NumericalAnalysis.isDiscreteGrad_gonzalezDiscreteGradient`,
-  `NumericalAnalysis.itohAbeDiscreteGradient`,
-  `NumericalAnalysis.isDiscreteGrad_itohAbeDiscreteGradient`
-* `NumericalAnalysis.antitoneOn_of_dissipativeFlow`,
-  `NumericalAnalysis.invariant_eq_of_conservativeFlow`,
-  `NumericalAnalysis.IsDiscreteGradStep`,
-  `NumericalAnalysis.discrete_energy_le_of_isDiscreteGradStep`,
-  `NumericalAnalysis.discrete_conserved_eq_of_isDiscreteGradStep`
+* Jingwei Hu, Samuel Q. Van Fleet, Andy T. S. Wan, *Fully discrete energy-dissipative and
+  conservative discrete gradient particle methods for a class of continuity equations*,
+  arXiv:2407.00533 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace Gradient Topology
 
@@ -62,53 +52,57 @@ variable {H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
 /-- A map `g : H → H → H` is a *discrete gradient* of `E : H → ℝ` if it satisfies the discrete
 chain rule `⟪g y x, y - x⟫_ℝ = E y - E x` for every pair of states `y, x : H`. -/
 def IsDiscreteGrad (E : H → ℝ) (g : H → H → H) : Prop :=
-  ∀ y x : H, ⟪g y x, y - x⟫_ℝ = E y - E x
+  PaperLib.NumericalAnalysis.IsHilbertDiscreteGrad E (fun x y ↦ g y x)
 
 lemma isDiscreteGrad_def (E : H → ℝ) (g : H → H → H) :
-    IsDiscreteGrad E g = ∀ y x : H, ⟪g y x, y - x⟫_ℝ = E y - E x := rfl
+    IsDiscreteGrad E g = ∀ y x : H, ⟪g y x, y - x⟫_ℝ = E y - E x := by
+  dsimp only [IsDiscreteGrad, PaperLib.NumericalAnalysis.IsHilbertDiscreteGrad]
+  rw [forall_comm]
 
-@[simp, grind =] lemma isDiscreteGrad_iff {E : H → ℝ} {g : H → H → H} :
-    IsDiscreteGrad E g ↔ ∀ y x : H, ⟪g y x, y - x⟫_ℝ = E y - E x := Iff.rfl
+@[grind =] lemma isDiscreteGrad_iff {E : H → ℝ} {g : H → H → H} :
+    IsDiscreteGrad E g ↔ ∀ y x : H, ⟪g y x, y - x⟫_ℝ = E y - E x := by
+  rw [isDiscreteGrad_def]
 
 /-- Applying a discrete gradient to the increment `y - x` recovers `E y - E x`. -/
 lemma IsDiscreteGrad.inner_sub {E : H → ℝ} {g : H → H → H}
-    (hg : IsDiscreteGrad E g) (y x : H) : ⟪g y x, y - x⟫_ℝ = E y - E x := hg y x
+    (hg : IsDiscreteGrad E g) (y x : H) : ⟪g y x, y - x⟫_ℝ = E y - E x := hg x y
 
 /-- The zero map is a discrete gradient of every constant functional. -/
 theorem isDiscreteGrad_const (c : ℝ) :
-    IsDiscreteGrad (fun _ : H ↦ c) (fun _ _ ↦ 0) := by intro y x; simp
+    IsDiscreteGrad (fun _ : H ↦ c) (fun _ _ ↦ 0) :=
+  PaperLib.NumericalAnalysis.isHilbertDiscreteGrad_const c
 
 /-- Sum of discrete gradients is a discrete gradient of the sum of functionals. -/
 theorem IsDiscreteGrad.add {E₁ E₂ : H → ℝ} {g₁ g₂ : H → H → H}
     (h₁ : IsDiscreteGrad E₁ g₁) (h₂ : IsDiscreteGrad E₂ g₂) :
-    IsDiscreteGrad (fun z ↦ E₁ z + E₂ z) (fun y x ↦ g₁ y x + g₂ y x) := by
-  intro y x; rw [inner_add_left, h₁ y x, h₂ y x]; ring
+    IsDiscreteGrad (fun z ↦ E₁ z + E₂ z) (fun y x ↦ g₁ y x + g₂ y x) :=
+  PaperLib.NumericalAnalysis.IsHilbertDiscreteGrad.add h₁ h₂
 
 /-- Difference of discrete gradients is a discrete gradient of the difference of functionals. -/
 theorem IsDiscreteGrad.sub {E₁ E₂ : H → ℝ} {g₁ g₂ : H → H → H}
     (h₁ : IsDiscreteGrad E₁ g₁) (h₂ : IsDiscreteGrad E₂ g₂) :
-    IsDiscreteGrad (fun z ↦ E₁ z - E₂ z) (fun y x ↦ g₁ y x - g₂ y x) := by
-  intro y x; rw [inner_sub_left, h₁ y x, h₂ y x]; ring
+    IsDiscreteGrad (fun z ↦ E₁ z - E₂ z) (fun y x ↦ g₁ y x - g₂ y x) :=
+  PaperLib.NumericalAnalysis.IsHilbertDiscreteGrad.sub h₁ h₂
 
 /-- Scalar multiple of a discrete gradient is a discrete gradient of the scaled functional. -/
 theorem IsDiscreteGrad.smul (c : ℝ) {E : H → ℝ} {g : H → H → H} (h : IsDiscreteGrad E g) :
-    IsDiscreteGrad (fun z ↦ c * E z) (fun y x ↦ c • g y x) := by
-  intro y x; rw [real_inner_smul_left, h y x]; ring
+    IsDiscreteGrad (fun z ↦ c * E z) (fun y x ↦ c • g y x) :=
+  PaperLib.NumericalAnalysis.IsHilbertDiscreteGrad.smul c h
 
 /-- Negation of a discrete gradient is a discrete gradient of the negated functional. -/
 theorem IsDiscreteGrad.neg {E : H → ℝ} {g : H → H → H} (h : IsDiscreteGrad E g) :
-    IsDiscreteGrad (fun z ↦ -E z) (fun y x ↦ -g y x) := by
-  intro y x; rw [inner_neg_left, h y x]; ring
+    IsDiscreteGrad (fun z ↦ -E z) (fun y x ↦ -g y x) :=
+  PaperLib.NumericalAnalysis.IsHilbertDiscreteGrad.neg h
 
 /-- Adding a constant on the left preserves any discrete gradient. -/
 theorem IsDiscreteGrad.const_add (c : ℝ) {E : H → ℝ} {g : H → H → H}
-    (h : IsDiscreteGrad E g) : IsDiscreteGrad (fun z ↦ c + E z) g := by
-  intro y x; rw [h y x]; ring
+    (h : IsDiscreteGrad E g) : IsDiscreteGrad (fun z ↦ c + E z) g :=
+  PaperLib.NumericalAnalysis.IsHilbertDiscreteGrad.const_add c h
 
 /-- Adding a constant on the right preserves any discrete gradient. -/
 theorem IsDiscreteGrad.add_const (c : ℝ) {E : H → ℝ} {g : H → H → H}
-    (h : IsDiscreteGrad E g) : IsDiscreteGrad (fun z ↦ E z + c) g := by
-  intro y x; rw [h y x]; ring
+    (h : IsDiscreteGrad E g) : IsDiscreteGrad (fun z ↦ E z + c) g :=
+  PaperLib.NumericalAnalysis.IsHilbertDiscreteGrad.add_const c h
 
 end DiscreteGradDefs
 
@@ -117,13 +111,13 @@ section Consistency
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
 /-- A discrete gradient `g` of `E` is *consistent* if `g x x = gradient E x` at every `x : H`. -/
-def IsConsistentDiscreteGrad (E : H → ℝ) (g : H → H → H) : Prop :=
-  ∀ x : H, g x x = gradient E x
+@[expose] def IsConsistentDiscreteGrad (E : H → ℝ) (g : H → H → H) : Prop :=
+  PaperLib.NumericalAnalysis.IsHilbertConsistentDiscreteGrad E (fun x y ↦ g y x)
 
 lemma isConsistentDiscreteGrad_def (E : H → ℝ) (g : H → H → H) :
     IsConsistentDiscreteGrad E g = ∀ x : H, g x x = gradient E x := rfl
 
-@[simp, grind =] lemma isConsistentDiscreteGrad_iff {E : H → ℝ} {g : H → H → H} :
+@[grind =] lemma isConsistentDiscreteGrad_iff {E : H → ℝ} {g : H → H → H} :
     IsConsistentDiscreteGrad E g ↔ ∀ x : H, g x x = gradient E x := Iff.rfl
 
 /-- Specialization of consistency at a point `x : H`. -/
@@ -134,65 +128,55 @@ lemma IsConsistentDiscreteGrad.apply {E : H → ℝ} {g : H → H → H}
 `HasGradientAt E (g x x) x`. -/
 theorem hasGradientAt_of_isDiscreteGrad_continuousAt {E : H → ℝ} {g : H → H → H}
     (hg : IsDiscreteGrad E g) {x : H} (hcont : ContinuousAt (fun y ↦ g y x) x) :
-    HasGradientAt E (g x x) x := by
-  refine hasGradientAt_iff_isLittleO.mpr (Asymptotics.isLittleO_iff.mpr fun c hc ↦ ?_)
-  have hball : ∀ᶠ y in 𝓝 x, ‖g y x - g x x‖ ≤ c := by
-    filter_upwards [hcont.tendsto (Metric.closedBall_mem_nhds (g x x) hc)] with y hy
-    simpa [dist_eq_norm] using hy
-  filter_upwards [hball] with y hy
-  have hdiff : E y - E x - ⟪g x x, y - x⟫_ℝ = ⟪g y x - g x x, y - x⟫_ℝ := by
-    rw [inner_sub_left, hg y x]
-  rw [hdiff, Real.norm_eq_abs]
-  exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hy (norm_nonneg _))
+    HasGradientAt E (g x x) x :=
+  PaperLib.NumericalAnalysis.hasGradientAt_of_isHilbertDiscreteGrad_continuousAt hg hcont
 
 /-- Continuity along the diagonal implies consistency of a discrete gradient. -/
 theorem isConsistentDiscreteGrad_of_continuousAt {E : H → ℝ} {g : H → H → H}
     (hg : IsDiscreteGrad E g) (hcont : ∀ x : H, ContinuousAt (fun y ↦ g y x) x) :
     IsConsistentDiscreteGrad E g :=
-  fun x ↦ (hasGradientAt_of_isDiscreteGrad_continuousAt hg (hcont x)).gradient.symm
+  PaperLib.NumericalAnalysis.isHilbertConsistentDiscreteGrad_of_continuousAt hg hcont
 
 /-- Constant functionals have the zero map as a consistent discrete gradient. -/
 theorem isConsistentDiscreteGrad_const (c : ℝ) :
-    IsConsistentDiscreteGrad (fun _ : H ↦ c) (fun _ _ ↦ 0) := by intro x; simp
+    IsConsistentDiscreteGrad (fun _ : H ↦ c) (fun _ _ ↦ 0) :=
+  PaperLib.NumericalAnalysis.isHilbertConsistentDiscreteGrad_const c
 
 /-- Consistency is preserved by pointwise addition at differentiable functionals. -/
 theorem IsConsistentDiscreteGrad.add {E₁ E₂ : H → ℝ} {g₁ g₂ : H → H → H}
     (h₁ : IsConsistentDiscreteGrad E₁ g₁) (h₂ : IsConsistentDiscreteGrad E₂ g₂)
     (d₁ : Differentiable ℝ E₁) (d₂ : Differentiable ℝ E₂) :
-    IsConsistentDiscreteGrad (fun z ↦ E₁ z + E₂ z) (fun y x ↦ g₁ y x + g₂ y x) := by
-  intro x; change g₁ x x + g₂ x x = gradient (E₁ + E₂) x
-  rw [TauCeti.gradient_add (d₁ x) (d₂ x), h₁ x, h₂ x]
+    IsConsistentDiscreteGrad (fun z ↦ E₁ z + E₂ z) (fun y x ↦ g₁ y x + g₂ y x) :=
+  PaperLib.NumericalAnalysis.IsHilbertConsistentDiscreteGrad.add h₁ h₂ d₁ d₂
 
 /-- Consistency is preserved by pointwise subtraction at differentiable functionals. -/
 theorem IsConsistentDiscreteGrad.sub {E₁ E₂ : H → ℝ} {g₁ g₂ : H → H → H}
     (h₁ : IsConsistentDiscreteGrad E₁ g₁) (h₂ : IsConsistentDiscreteGrad E₂ g₂)
     (d₁ : Differentiable ℝ E₁) (d₂ : Differentiable ℝ E₂) :
-    IsConsistentDiscreteGrad (fun z ↦ E₁ z - E₂ z) (fun y x ↦ g₁ y x - g₂ y x) := by
-  intro x; change g₁ x x - g₂ x x = gradient (E₁ - E₂) x
-  rw [TauCeti.gradient_sub (d₁ x) (d₂ x), h₁ x, h₂ x]
+    IsConsistentDiscreteGrad (fun z ↦ E₁ z - E₂ z) (fun y x ↦ g₁ y x - g₂ y x) :=
+  PaperLib.NumericalAnalysis.IsHilbertConsistentDiscreteGrad.sub h₁ h₂ d₁ d₂
 
 /-- Consistency is preserved by scalar multiplication. -/
 theorem IsConsistentDiscreteGrad.smul (c : ℝ) {E : H → ℝ} {g : H → H → H}
     (h : IsConsistentDiscreteGrad E g) :
-    IsConsistentDiscreteGrad (fun z ↦ c * E z) (fun y x ↦ c • g y x) := by
-  intro x; change c • g x x = gradient (c • E) x
-  rw [TauCeti.gradient_const_smul, RCLike.conj_to_real, h x]
+    IsConsistentDiscreteGrad (fun z ↦ c * E z) (fun y x ↦ c • g y x) :=
+  PaperLib.NumericalAnalysis.IsHilbertConsistentDiscreteGrad.smul c h
 
 /-- Consistency is preserved by negation. -/
 theorem IsConsistentDiscreteGrad.neg {E : H → ℝ} {g : H → H → H}
     (h : IsConsistentDiscreteGrad E g) :
-    IsConsistentDiscreteGrad (fun z ↦ -E z) (fun y x ↦ -g y x) := by
-  intro x; change -g x x = gradient (-E) x; rw [TauCeti.gradient_neg, h x]
+    IsConsistentDiscreteGrad (fun z ↦ -E z) (fun y x ↦ -g y x) :=
+  PaperLib.NumericalAnalysis.IsHilbertConsistentDiscreteGrad.neg h
 
 /-- Adding a constant on the left preserves consistency. -/
 theorem IsConsistentDiscreteGrad.const_add (c : ℝ) {E : H → ℝ} {g : H → H → H}
-    (h : IsConsistentDiscreteGrad E g) : IsConsistentDiscreteGrad (fun z ↦ c + E z) g := by
-  intro x; rw [h x, gradient, gradient, fderiv_const_add c]
+    (h : IsConsistentDiscreteGrad E g) : IsConsistentDiscreteGrad (fun z ↦ c + E z) g :=
+  PaperLib.NumericalAnalysis.IsHilbertConsistentDiscreteGrad.const_add c h
 
 /-- Adding a constant on the right preserves consistency. -/
 theorem IsConsistentDiscreteGrad.add_const (c : ℝ) {E : H → ℝ} {g : H → H → H}
-    (h : IsConsistentDiscreteGrad E g) : IsConsistentDiscreteGrad (fun z ↦ E z + c) g := by
-  intro x; rw [h x, gradient, gradient, fderiv_add_const c]
+    (h : IsConsistentDiscreteGrad E g) : IsConsistentDiscreteGrad (fun z ↦ E z + c) g :=
+  PaperLib.NumericalAnalysis.IsHilbertConsistentDiscreteGrad.add_const c h
 
 end Consistency
 
@@ -201,23 +185,23 @@ section ScalarUniqueness
 /-- **1D scalar uniqueness**: any discrete gradient `g` of `E : ℝ → ℝ` equals
 `(E y - E x) / (y - x)` whenever `y ≠ x`. -/
 theorem IsDiscreteGrad.real_eq_div {E : ℝ → ℝ} {g : ℝ → ℝ → ℝ}
-    (hg : IsDiscreteGrad E g) {y x : ℝ} (hyx : y ≠ x) : g y x = (E y - E x) / (y - x) := by
-  have hinner := hg y x; rw [RCLike.inner_apply, RCLike.conj_to_real] at hinner
-  exact eq_div_of_mul_eq (sub_ne_zero.mpr hyx) (by linarith)
+    (hg : IsDiscreteGrad E g) {y x : ℝ} (hyx : y ≠ x) : g y x = (E y - E x) / (y - x) :=
+  PaperLib.NumericalAnalysis.IsHilbertDiscreteGrad.real_eq_div hg hyx
 
 /-- Characterization of discrete gradients on `ℝ`. -/
 theorem isDiscreteGrad_real_iff {E : ℝ → ℝ} {g : ℝ → ℝ → ℝ} :
     IsDiscreteGrad E g ↔ ∀ y x : ℝ, y ≠ x → g y x = (E y - E x) / (y - x) := by
-  refine ⟨fun hg _ _ hyx ↦ hg.real_eq_div hyx, fun h y x ↦ ?_⟩
-  by_cases hyx : y = x
-  · subst hyx; simp
-  · rw [h y x hyx, RCLike.inner_apply, RCLike.conj_to_real, mul_comm,
-      div_mul_cancel₀ _ (sub_ne_zero.mpr hyx)]
+  rw [isDiscreteGrad_iff,
+    show (∀ y x : ℝ, ⟪g y x, y - x⟫_ℝ = E y - E x) ↔ ∀ x y : ℝ, ⟪g y x, y - x⟫_ℝ = E y - E x from
+      forall_comm]
+  exact (PaperLib.NumericalAnalysis.isHilbertDiscreteGrad_real_iff
+    (E := E) (dg := fun x y ↦ g y x)).trans forall_comm
 
 /-- Off the diagonal `y ≠ x`, any two discrete gradients of `E : ℝ → ℝ` coincide. -/
 theorem isDiscreteGrad_real_unique {E : ℝ → ℝ} {g₁ g₂ : ℝ → ℝ → ℝ}
     (h₁ : IsDiscreteGrad E g₁) (h₂ : IsDiscreteGrad E g₂) {y x : ℝ} (hyx : y ≠ x) :
-    g₁ y x = g₂ y x := by rw [h₁.real_eq_div hyx, h₂.real_eq_div hyx]
+    g₁ y x = g₂ y x :=
+  PaperLib.NumericalAnalysis.isHilbertDiscreteGrad_real_unique h₁ h₂ hyx
 
 end ScalarUniqueness
 
@@ -227,60 +211,30 @@ section AverageVectorField
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
-/-- The **Average Vector Field (AVF)** discrete gradient of `E : H → ℝ`:
-$\bar{\nabla}_{\mathrm{AVF}} E(y, x) = \int_0^1 \nabla E(x + t(y - x)) \, dt$. -/
-noncomputable def avgVectorField (E : H → ℝ) (y x : H) : H :=
-  ∫ t in (0 : ℝ)..1, gradient E (x + t • (y - x))
+/-- The **Average Vector Field (AVF)** discrete gradient of `E : H → ℝ`, factored onto
+`PaperLib.NumericalAnalysis.avfChord`. -/
+@[expose] noncomputable def avgVectorField (E : H → ℝ) (y x : H) : H :=
+  PaperLib.NumericalAnalysis.avfChord (gradient E) x y
 
 lemma avgVectorField_def (E : H → ℝ) (y x : H) :
-    avgVectorField E y x = ∫ t in (0 : ℝ)..1, gradient E (x + t • (y - x)) := rfl
+    avgVectorField E y x = ∫ t in (0 : ℝ)..1, gradient E (x + t • (y - x)) :=
+  PaperLib.NumericalAnalysis.avfChord_eq_add_smul_sub (gradient E) x y
 
 @[simp, grind =] lemma avgVectorField_self (E : H → ℝ) (x : H) :
-    avgVectorField E x x = gradient E x := by simp [avgVectorField_def]
+    avgVectorField E x x = gradient E x :=
+  PaperLib.NumericalAnalysis.avfChord_self (gradient E) x
 
 /-- Symmetry of `avgVectorField` in its endpoints `y` and `x`. -/
 theorem avgVectorField_symm (E : H → ℝ) (y x : H) :
-    avgVectorField E y x = avgVectorField E x y := by
-  rw [avgVectorField_def, avgVectorField_def]
-  have hsub := intervalIntegral.integral_comp_sub_left
-    (fun t : ℝ ↦ gradient E (x + t • (y - x))) 1 (a := 0) (b := 1)
-  simp only [sub_zero, sub_self] at hsub
-  rw [← hsub]; refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  have hpt : x + (1 - t) • (y - x) = y + t • (x - y) := by
-    rw [sub_smul, one_smul, smul_sub, smul_sub]; abel
-  rw [hpt]
+    avgVectorField E y x = avgVectorField E x y :=
+  PaperLib.NumericalAnalysis.avfChord_comm (gradient E) y x
 
 /-- Pointwise discrete chain rule for `avgVectorField` along a differentiable segment `[x, y]`. -/
 theorem inner_avgVectorField_sub {E : H → ℝ} {y x : H}
     (hdiff : ∀ t ∈ Set.Icc (0 : ℝ) 1, DifferentiableAt ℝ E (x + t • (y - x)))
     (hcont : ContinuousOn (fun t : ℝ ↦ gradient E (x + t • (y - x))) (Set.Icc (0 : ℝ) 1)) :
-    ⟪avgVectorField E y x, y - x⟫_ℝ = E y - E x := by
-  let γ : ℝ → H := fun t ↦ x + t • (y - x)
-  have hint : IntervalIntegrable (fun t : ℝ ↦ gradient E (γ t)) MeasureTheory.volume 0 1 :=
-    hcont.intervalIntegrable_of_Icc zero_le_one
-  have hcomm : ⟪avgVectorField E y x, y - x⟫_ℝ =
-      ∫ t in (0 : ℝ)..1, ⟪gradient E (γ t), y - x⟫_ℝ := by
-    rw [avgVectorField_def, real_inner_comm]
-    change innerSL ℝ (y - x) (∫ t in (0 : ℝ)..1, gradient E (γ t)) = _
-    rw [← (innerSL ℝ (y - x)).intervalIntegral_comp_comm hint]
-    exact intervalIntegral.integral_congr fun t _ ↦ by rw [innerSL_apply_apply, real_inner_comm]
-  have hderiv : ∀ t ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt (fun s : ℝ ↦ E (γ s)) ⟪gradient E (γ t), y - x⟫_ℝ t := by
-    intro t ht
-    have ht01 : t ∈ Set.Icc (0 : ℝ) 1 := Set.uIcc_of_le (α := ℝ) zero_le_one ▸ ht
-    have hγ : HasDerivAt γ (y - x) t := by
-      dsimp only [γ]; simpa using ((hasDerivAt_id t).smul_const (y - x)).const_add x
-    have hcomp := (hasGradientAt_iff_hasFDerivAt.mp
-      (hdiff t ht01).hasGradientAt).comp_hasDerivAt t hγ
-    change HasDerivAt (fun s : ℝ ↦ E (γ s))
-      ((InnerProductSpace.toDual ℝ H (gradient E (γ t))) (y - x)) t at hcomp
-    rwa [InnerProductSpace.toDual_apply_apply] at hcomp
-  have hint_sc : IntervalIntegrable (fun t : ℝ ↦ ⟪gradient E (γ t), y - x⟫_ℝ)
-      MeasureTheory.volume 0 1 := by
-    refine ((innerSL ℝ (y - x)).continuous.comp_continuousOn hcont |>.congr fun t _ ↦ ?_)
-      |>.intervalIntegrable_of_Icc zero_le_one
-    rw [Function.comp_apply, innerSL_apply_apply, real_inner_comm]
-  rw [hcomm, intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint_sc]; simp [γ]
+    ⟪avgVectorField E y x, y - x⟫_ℝ = E y - E x :=
+  PaperLib.NumericalAnalysis.inner_avfChord_gradient_sub hdiff hcont
 
 /-- Local segment-differentiability version: `avgVectorField E` is a discrete gradient of `E`. -/
 theorem isDiscreteGrad_avgVectorField_of_differentiableOn {E : H → ℝ}
@@ -288,14 +242,12 @@ theorem isDiscreteGrad_avgVectorField_of_differentiableOn {E : H → ℝ}
     (hcont : ∀ y x : H,
       ContinuousOn (fun t : ℝ ↦ gradient E (x + t • (y - x))) (Set.Icc (0 : ℝ) 1)) :
     IsDiscreteGrad E (avgVectorField E) :=
-  fun y x ↦ inner_avgVectorField_sub (hdiff y x) (hcont y x)
+  fun x y ↦ inner_avgVectorField_sub (hdiff y x) (hcont y x)
 
 /-- Every `C¹` functional `E : H → ℝ` has `avgVectorField E` as a discrete gradient. -/
 theorem isDiscreteGrad_avgVectorField {E : H → ℝ} (hE : ContDiff ℝ 1 E) :
     IsDiscreteGrad E (avgVectorField E) :=
-  isDiscreteGrad_avgVectorField_of_differentiableOn
-    (fun y x t _ ↦ (hE.differentiable one_ne_zero) (x + t • (y - x)))
-    (fun _ _ ↦ ((hE.continuous_gradient one_ne_zero).comp (by fun_prop)).continuousOn)
+  fun x y ↦ PaperLib.NumericalAnalysis.isHilbertDiscreteGrad_avfChord_gradient hE x y
 
 /-- `avgVectorField E` is unconditionally consistent for every `E : H → ℝ`. -/
 theorem isConsistentDiscreteGrad_avgVectorField (E : H → ℝ) :
@@ -303,70 +255,33 @@ theorem isConsistentDiscreteGrad_avgVectorField (E : H → ℝ) :
 
 /-- Gradient of an affine functional `z ↦ ⟪a, z⟫_ℝ + c`. -/
 theorem gradient_inner_add_const (a : H) (c : ℝ) (z : H) :
-    gradient (fun u : H ↦ ⟪a, u⟫_ℝ + c) z = a := by
-  refine HasGradientAt.gradient (hasGradientAt_iff_hasFDerivAt.mpr ?_)
-  have hf : HasFDerivAt (fun u : H ↦ ⟪a, u⟫_ℝ + c) (innerSL ℝ a) z := by
-    simpa using (innerSL ℝ a).hasFDerivAt.add_const c
-  convert hf using 1; ext v; simp [InnerProductSpace.toDual_apply_apply]
+    gradient (fun u : H ↦ ⟪a, u⟫_ℝ + c) z = a :=
+  PaperLib.NumericalAnalysis.gradient_inner_add_const a c z
 
 /-- `avgVectorField` evaluates to `a` on the affine functional `z ↦ ⟪a, z⟫_ℝ + c`. -/
 theorem avgVectorField_affine (a : H) (c : ℝ) (y x : H) :
-    avgVectorField (fun u : H ↦ ⟪a, u⟫_ℝ + c) y x = a := by
-  rw [avgVectorField_def]; simp_rw [gradient_inner_add_const]; simp
+    avgVectorField (fun u : H ↦ ⟪a, u⟫_ℝ + c) y x = a :=
+  PaperLib.NumericalAnalysis.avfChord_gradient_inner_add_const a c x y
 
 /-- Gradient of a symmetric quadratic-affine functional
 `z ↦ (1 / 2) * ⟪z, M z⟫_ℝ + ⟪b, z⟫_ℝ + c`. -/
 theorem gradient_quadratic_affine {M : H →L[ℝ] H} (hM : (M : H →ₗ[ℝ] H).IsSymmetric)
     (b : H) (c : ℝ) (z : H) :
-    gradient (fun u : H ↦ (1 / 2 : ℝ) * ⟪u, M u⟫_ℝ + ⟪b, u⟫_ℝ + c) z = M z + b := by
-  refine HasGradientAt.gradient (hasGradientAt_iff_hasFDerivAt.mpr ?_)
-  have hq : HasFDerivAt (fun u : H ↦ ⟪u, M u⟫_ℝ) _ z :=
-    (hasFDerivAt_id z).inner ℝ M.hasFDerivAt
-  have hlin : HasFDerivAt (fun u : H ↦ ⟪b, u⟫_ℝ) (innerSL ℝ b) z := (innerSL ℝ b).hasFDerivAt
-  have htot : HasFDerivAt (fun u : H ↦ (1 / 2 : ℝ) * ⟪u, M u⟫_ℝ + ⟪b, u⟫_ℝ + c) _ z :=
-    ((hq.const_mul (1 / 2 : ℝ)).add hlin).add_const c
-  refine htot.congr_fderiv ?_
-  ext v
-  simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, fderivInnerCLM_apply,
-    ContinuousLinearMap.prod_apply, ContinuousLinearMap.id_apply, innerSL_apply_apply,
-    InnerProductSpace.toDual_apply_apply, smul_eq_mul, id_eq]
-  rw [inner_add_left, hM.apply_clm z v, real_inner_comm (M v) z, hM.apply_clm v z]; ring
-
-private lemma intervalIntegral_id_zero_one : ∫ t in (0 : ℝ)..1, t = 1 / 2 := by
-  have hd : ∀ t ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt (fun s : ℝ ↦ s ^ 2 / 2) t t :=
-    fun t _ ↦ by simpa using (hasDerivAt_pow 2 t).div_const 2
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (continuous_id.intervalIntegrable 0 1)]
-  norm_num
+    gradient (fun u : H ↦ (1 / 2 : ℝ) * ⟪u, M u⟫_ℝ + ⟪b, u⟫_ℝ + c) z = M z + b :=
+  PaperLib.NumericalAnalysis.gradient_quadratic_affine hM b c z
 
 /-- `avgVectorField` on `z ↦ (1 / 2) * ⟪z, M z⟫_ℝ + ⟪b, z⟫_ℝ + c` equals the midpoint gradient. -/
 theorem avgVectorField_quadratic_affine {M : H →L[ℝ] H} (hM : (M : H →ₗ[ℝ] H).IsSymmetric)
     (b : H) (c : ℝ) (y x : H) :
     avgVectorField (fun z : H ↦ (1 / 2 : ℝ) * ⟪z, M z⟫_ℝ + ⟪b, z⟫_ℝ + c) y x =
       gradient (fun z : H ↦ (1 / 2 : ℝ) * ⟪z, M z⟫_ℝ + ⟪b, z⟫_ℝ + c)
-        ((1 / 2 : ℝ) • (x + y)) := by
-  rw [gradient_quadratic_affine hM b c, avgVectorField_def]
-  simp_rw [gradient_quadratic_affine hM b c, map_add, map_smul]
-  have hi1 : IntervalIntegrable (fun _ : ℝ ↦ M x) MeasureTheory.volume 0 1 :=
-    intervalIntegrable_const
-  have hi2 : IntervalIntegrable (fun t : ℝ ↦ t • M (y - x)) MeasureTheory.volume 0 1 :=
-    (continuous_id.smul continuous_const).intervalIntegrable 0 1
-  have hi12 : IntervalIntegrable (fun t : ℝ ↦ M x + t • M (y - x)) MeasureTheory.volume 0 1 :=
-    hi1.add hi2
-  have hi3 : IntervalIntegrable (fun _ : ℝ ↦ b) MeasureTheory.volume 0 1 :=
-    intervalIntegrable_const
-  rw [intervalIntegral.integral_add hi12 hi3, intervalIntegral.integral_add hi1 hi2,
-    intervalIntegral.integral_const, intervalIntegral.integral_smul_const,
-    intervalIntegral.integral_const, intervalIntegral_id_zero_one, sub_zero, one_smul, one_smul,
-    map_sub, smul_sub, map_add, smul_add]
-  have hhalf : M x = (1 / 2 : ℝ) • M x + (1 / 2 : ℝ) • M x := by rw [← add_smul]; norm_num
-  nth_rw 1 [hhalf]; abel
+        ((1 / 2 : ℝ) • (x + y)) :=
+  PaperLib.NumericalAnalysis.avfChord_gradient_quadratic_affine hM b c x y
 
 /-- `avgVectorField` on `z ↦ (1 / 2) * ⟪z, M z⟫_ℝ` equals `M ((1 / 2) • (x + y))`. -/
 theorem avgVectorField_quadratic {M : H →L[ℝ] H} (hM : (M : H →ₗ[ℝ] H).IsSymmetric) (y x : H) :
-    avgVectorField (fun z : H ↦ (1 / 2 : ℝ) * ⟪z, M z⟫_ℝ) y x = M ((1 / 2 : ℝ) • (x + y)) := by
-  have h := avgVectorField_quadratic_affine hM 0 0 y x
-  rw [gradient_quadratic_affine hM 0 0] at h
-  simpa using h
+    avgVectorField (fun z : H ↦ (1 / 2 : ℝ) * ⟪z, M z⟫_ℝ) y x = M ((1 / 2 : ℝ) • (x + y)) :=
+  PaperLib.NumericalAnalysis.avfChord_gradient_quadratic hM x y
 
 end AverageVectorField
 
@@ -376,13 +291,10 @@ section Gonzalez
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
-/-- The **Gonzalez midpoint discrete gradient** of `E : H → ℝ`. -/
-noncomputable def gonzalezDiscreteGradient (E : H → ℝ) (y x : H) : H :=
-  have := Classical.propDecidable (y = x)
-  if y = x then gradient E x
-  else
-    let gm := gradient E ((1 / 2 : ℝ) • (x + y))
-    gm + ((E y - E x - ⟪gm, y - x⟫_ℝ) / ‖y - x‖ ^ 2) • (y - x)
+/-- The **Gonzalez midpoint discrete gradient** of `E : H → ℝ`, factored onto
+`PaperLib.NumericalAnalysis.hilbertGonzalezDiscreteGrad`. -/
+@[expose] noncomputable def gonzalezDiscreteGradient (E : H → ℝ) (y x : H) : H :=
+  PaperLib.NumericalAnalysis.hilbertGonzalezDiscreteGrad E x y
 
 lemma gonzalezDiscreteGradient_def (E : H → ℝ) (y x : H) :
     gonzalezDiscreteGradient E y x =
@@ -390,29 +302,27 @@ lemma gonzalezDiscreteGradient_def (E : H → ℝ) (y x : H) :
       if y = x then gradient E x
       else
         let gm := gradient E ((1 / 2 : ℝ) • (x + y))
-        gm + ((E y - E x - ⟪gm, y - x⟫_ℝ) / ‖y - x‖ ^ 2) • (y - x) := rfl
+        gm + ((E y - E x - ⟪gm, y - x⟫_ℝ) / ‖y - x‖ ^ 2) • (y - x) := by
+  classical
+  by_cases hyx : y = x
+  · subst hyx
+    simp [gonzalezDiscreteGradient, PaperLib.NumericalAnalysis.hilbertGonzalezDiscreteGrad_self]
+  · simp [hyx, gonzalezDiscreteGradient, PaperLib.NumericalAnalysis.hilbertGonzalezDiscreteGrad_def]
 
 @[simp, grind =] lemma gonzalezDiscreteGradient_self (E : H → ℝ) (x : H) :
-    gonzalezDiscreteGradient E x x = gradient E x := by
-  classical
-  rw [gonzalezDiscreteGradient_def]; simp
+    gonzalezDiscreteGradient E x x = gradient E x :=
+  PaperLib.NumericalAnalysis.hilbertGonzalezDiscreteGrad_self E x
 
-lemma gonzalezDiscreteGradient_of_ne (E : H → ℝ) {y x : H} (hyx : y ≠ x) :
+lemma gonzalezDiscreteGradient_of_ne (E : H → ℝ) {y x : H} (_hyx : y ≠ x) :
     gonzalezDiscreteGradient E y x =
       let gm := gradient E ((1 / 2 : ℝ) • (x + y))
-      gm + ((E y - E x - ⟪gm, y - x⟫_ℝ) / ‖y - x‖ ^ 2) • (y - x) := by
-  classical
-  rw [gonzalezDiscreteGradient_def]; simp [hyx]
+      gm + ((E y - E x - ⟪gm, y - x⟫_ℝ) / ‖y - x‖ ^ 2) • (y - x) :=
+  PaperLib.NumericalAnalysis.hilbertGonzalezDiscreteGrad_def E x y
 
 /-- `gonzalezDiscreteGradient E` is unconditionally a discrete gradient for every `E : H → ℝ`. -/
 theorem isDiscreteGrad_gonzalezDiscreteGradient (E : H → ℝ) :
-    IsDiscreteGrad E (gonzalezDiscreteGradient E) := by
-  intro y x; rcases eq_or_ne y x with rfl | hyx
-  · simp
-  · rw [gonzalezDiscreteGradient_of_ne E hyx]; dsimp only
-    rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
-      div_mul_cancel₀ _ (pow_ne_zero 2 (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hyx)))]
-    ring
+    IsDiscreteGrad E (gonzalezDiscreteGradient E) :=
+  fun x y ↦ PaperLib.NumericalAnalysis.inner_hilbertGonzalezDiscreteGrad_sub E x y
 
 /-- `gonzalezDiscreteGradient E` is unconditionally consistent for every `E : H → ℝ`. -/
 theorem isConsistentDiscreteGrad_gonzalezDiscreteGradient (E : H → ℝ) :
@@ -425,20 +335,8 @@ theorem gonzalezDiscreteGradient_quadratic_affine {M : H →L[ℝ] H}
     (hM : (M : H →ₗ[ℝ] H).IsSymmetric) (b : H) (c : ℝ) (y x : H) :
     gonzalezDiscreteGradient (fun z : H ↦ (1 / 2 : ℝ) * ⟪z, M z⟫_ℝ + ⟪b, z⟫_ℝ + c) y x =
       gradient (fun z : H ↦ (1 / 2 : ℝ) * ⟪z, M z⟫_ℝ + ⟪b, z⟫_ℝ + c)
-        ((1 / 2 : ℝ) • (x + y)) := by
-  let E : H → ℝ := fun z ↦ (1 / 2 : ℝ) * ⟪z, M z⟫_ℝ + ⟪b, z⟫_ℝ + c
-  rcases eq_or_ne y x with rfl | hyx
-  · rw [gonzalezDiscreteGradient_self]
-    have hmid : (1 / 2 : ℝ) • (y + y) = y := by rw [← two_smul ℝ y, smul_smul]; norm_num
-    rw [hmid]
-  · rw [gonzalezDiscreteGradient_of_ne E hyx]; dsimp only
-    have hgm := gradient_quadratic_affine hM b c ((1 / 2 : ℝ) • (x + y))
-    have hexact : ⟪gradient E ((1 / 2 : ℝ) • (x + y)), y - x⟫_ℝ = E y - E x := by
-      rw [hgm, map_smul, map_add, inner_add_left, real_inner_smul_left, inner_add_left,
-        inner_sub_right, inner_sub_right, inner_sub_right, hM.apply_clm x y,
-        real_inner_comm x (M y), real_inner_comm y (M y), real_inner_comm x (M x)]
-      dsimp only [E]; ring
-    rw [hexact, sub_self, zero_div, zero_smul, add_zero]
+        ((1 / 2 : ℝ) • (x + y)) :=
+  PaperLib.NumericalAnalysis.hilbertGonzalezDiscreteGrad_quadratic_affine hM b c x y
 
 end Gonzalez
 
@@ -446,10 +344,11 @@ end Gonzalez
 
 section ItohAbe
 
-/-- Progressive state vector just before updating coordinate `i : Fin d`. -/
-def itohAbeBefore {d : ℕ} (y x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
+/-- Progressive state vector just before updating coordinate `i : Fin d`, backed by
+`coordHybrid`. -/
+@[expose] def itohAbeBefore {d : ℕ} (y x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
     EuclideanSpace ℝ (Fin d) :=
-  WithLp.toLp 2 fun j ↦ if j < i then y j else x j
+  WithLp.toLp 2 (coordHybrid x.ofLp y.ofLp i.val)
 
 lemma itohAbeBefore_def {d : ℕ} (y x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
     itohAbeBefore y x i = WithLp.toLp 2 fun j ↦ if j < i then y j else x j := rfl
@@ -460,16 +359,19 @@ lemma itohAbeBefore_def {d : ℕ} (y x : EuclideanSpace ℝ (Fin d)) (i : Fin d)
 @[simp, grind =] lemma itohAbeBefore_self {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
     itohAbeBefore x x i = x := by ext j; simp [itohAbeBefore_apply]
 
-/-- Progressive state vector just after updating coordinate `i : Fin d`. -/
-def itohAbeAfter {d : ℕ} (y x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
+/-- Progressive state vector just after updating coordinate `i : Fin d`, backed by
+`coordHybrid`. -/
+@[expose] def itohAbeAfter {d : ℕ} (y x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
     EuclideanSpace ℝ (Fin d) :=
-  WithLp.toLp 2 fun j ↦ if j ≤ i then y j else x j
+  WithLp.toLp 2 (coordHybrid x.ofLp y.ofLp (i.val + 1))
 
 lemma itohAbeAfter_def {d : ℕ} (y x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
-    itohAbeAfter y x i = WithLp.toLp 2 fun j ↦ if j ≤ i then y j else x j := rfl
+    itohAbeAfter y x i = WithLp.toLp 2 fun j ↦ if j ≤ i then y j else x j := by
+  ext j; simp only [itohAbeAfter, coordHybrid, Nat.lt_succ_iff, Fin.le_def]
 
 @[simp, grind =] lemma itohAbeAfter_apply {d : ℕ} (y x : EuclideanSpace ℝ (Fin d))
-    (i j : Fin d) : itohAbeAfter y x i j = if j ≤ i then y j else x j := rfl
+    (i j : Fin d) : itohAbeAfter y x i j = if j ≤ i then y j else x j := by
+  rw [itohAbeAfter_def]
 
 @[simp, grind =] lemma itohAbeAfter_self {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
     itohAbeAfter x x i = x := by ext j; simp [itohAbeAfter_apply]
@@ -482,13 +384,11 @@ lemma itohAbeAfter_eq_before_of_eq {d : ℕ} (y x : EuclideanSpace ℝ (Fin d)) 
   · simp [hi]
   · simp [not_le_of_gt hgt, not_lt_of_gt hgt]
 
-/-- The **Itoh–Abe coordinate discrete gradient** on `EuclideanSpace ℝ (Fin d)`. -/
-noncomputable def itohAbeDiscreteGradient {d : ℕ} (E : EuclideanSpace ℝ (Fin d) → ℝ)
+/-- The **Itoh–Abe coordinate discrete gradient** on `EuclideanSpace ℝ (Fin d)`, factored onto
+`PaperLib.NumericalAnalysis.euclidItohAbeDiscreteGrad`. -/
+@[expose] noncomputable def itohAbeDiscreteGradient {d : ℕ} (E : EuclideanSpace ℝ (Fin d) → ℝ)
     (y x : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
-  WithLp.toLp 2 fun i ↦
-    have := Classical.propDecidable (y i = x i)
-    if y i = x i then gradient E (itohAbeBefore y x i) i
-    else (E (itohAbeAfter y x i) - E (itohAbeBefore y x i)) / (y i - x i)
+  PaperLib.NumericalAnalysis.euclidItohAbeDiscreteGrad E x y
 
 lemma itohAbeDiscreteGradient_def {d : ℕ} (E : EuclideanSpace ℝ (Fin d) → ℝ)
     (y x : EuclideanSpace ℝ (Fin d)) :
@@ -496,14 +396,32 @@ lemma itohAbeDiscreteGradient_def {d : ℕ} (E : EuclideanSpace ℝ (Fin d) → 
       WithLp.toLp 2 fun i ↦
         have := Classical.propDecidable (y i = x i)
         if y i = x i then gradient E (itohAbeBefore y x i) i
-        else (E (itohAbeAfter y x i) - E (itohAbeBefore y x i)) / (y i - x i) := rfl
+        else (E (itohAbeAfter y x i) - E (itohAbeBefore y x i)) / (y i - x i) := by
+  classical
+  ext i
+  change _ = if y i = x i then gradient E (itohAbeBefore y x i) i else _
+  split_ifs with hi
+  · simp only [itohAbeDiscreteGradient, PaperLib.NumericalAnalysis.euclidItohAbeDiscreteGrad]
+    change coordDiscreteGradient (E ∘ WithLp.toLp 2) x.ofLp y.ofLp i = _
+    rw [coordDiscreteGradient_apply_of_eq _ (by simpa using hi)]
+    have hgrad := PaperLib.NumericalAnalysis.euclid_gradient_comp_ofLp
+      (E ∘ WithLp.toLp 2) (coordHybrid x.ofLp y.ofLp i.val)
+    have hE : (fun u : EuclideanSpace ℝ (Fin d) ↦ (E ∘ WithLp.toLp 2) u.ofLp) = E := by
+      ext u; rfl
+    rw [hE] at hgrad
+    exact congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v i) hgrad.symm
+  · simp only [itohAbeDiscreteGradient, PaperLib.NumericalAnalysis.euclidItohAbeDiscreteGrad]
+    change coordDiscreteGradient (E ∘ WithLp.toLp 2) x.ofLp y.ofLp i = _
+    rw [coordDiscreteGradient_apply_of_ne _ (by simpa using hi)]
+    rfl
 
 @[simp, grind =] lemma itohAbeDiscreteGradient_apply {d : ℕ}
     (E : EuclideanSpace ℝ (Fin d) → ℝ) (y x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
     itohAbeDiscreteGradient E y x i =
       have := Classical.propDecidable (y i = x i)
       if y i = x i then gradient E (itohAbeBefore y x i) i
-      else (E (itohAbeAfter y x i) - E (itohAbeBefore y x i)) / (y i - x i) := rfl
+      else (E (itohAbeAfter y x i) - E (itohAbeBefore y x i)) / (y i - x i) := by
+  rw [itohAbeDiscreteGradient_def]
 
 lemma itohAbeDiscreteGradient_apply_of_eq {d : ℕ} (E : EuclideanSpace ℝ (Fin d) → ℝ)
     {y x : EuclideanSpace ℝ (Fin d)} {i : Fin d} (hi : y i = x i) :
@@ -526,32 +444,8 @@ lemma itohAbeDiscreteGradient_apply_of_ne {d : ℕ} (E : EuclideanSpace ℝ (Fin
 /-- `itohAbeDiscreteGradient E` is unconditionally a discrete gradient on
 `EuclideanSpace ℝ (Fin d)` by telescoping along coordinates. -/
 theorem isDiscreteGrad_itohAbeDiscreteGradient {d : ℕ} (E : EuclideanSpace ℝ (Fin d) → ℝ) :
-    IsDiscreteGrad E (itohAbeDiscreteGradient E) := by
-  intro y x; rw [PiLp.inner_apply]
-  let p : ℕ → EuclideanSpace ℝ (Fin d) :=
-    fun k ↦ WithLp.toLp 2 fun j : Fin d ↦ if j.1 < k then y j else x j
-  have hterm : ∀ i : Fin d,
-      ⟪itohAbeDiscreteGradient E y x i, (y - x) i⟫_ℝ = E (p (i.1 + 1)) - E (p i.1) := by
-    intro i
-    have hb : itohAbeBefore y x i = p i.1 := by
-      ext j; simp only [itohAbeBefore_apply, p, Fin.lt_def]
-    have ha : itohAbeAfter y x i = p (i.1 + 1) := by
-      ext j; simp only [itohAbeAfter_apply, p, Fin.le_def, Nat.lt_succ_iff]
-    rw [RCLike.inner_apply, RCLike.conj_to_real, PiLp.sub_apply]
-    by_cases hi : y i = x i
-    · have heq := itohAbeAfter_eq_before_of_eq y x hi; rw [hb, ha] at heq
-      rw [sub_eq_zero.mpr hi, zero_mul, heq, sub_self]
-    · rw [itohAbeDiscreteGradient_apply_of_ne E hi, hb, ha, mul_comm,
-        div_mul_cancel₀ _ (sub_ne_zero.mpr hi)]
-  calc ∑ i : Fin d, ⟪itohAbeDiscreteGradient E y x i, (y - x) i⟫_ℝ
-      = ∑ i : Fin d, (E (p (i.1 + 1)) - E (p i.1)) := Finset.sum_congr rfl fun i _ ↦ hterm i
-    _ = ∑ k ∈ Finset.range d, (E (p (k + 1)) - E (p k)) :=
-          Fin.sum_univ_eq_sum_range (fun k ↦ E (p (k + 1)) - E (p k)) d
-    _ = E (p d) - E (p 0) := Finset.sum_range_sub (fun k ↦ E (p k)) d
-    _ = E y - E x := by
-          have hp0 : p 0 = x := by ext j; simp [p]
-          have hpd : p d = y := by ext j; simp [p, j.isLt]
-          rw [hp0, hpd]
+    IsDiscreteGrad E (itohAbeDiscreteGradient E) :=
+  fun x y ↦ PaperLib.NumericalAnalysis.isHilbertDiscreteGrad_euclidItohAbeDiscreteGrad E x y
 
 /-- `itohAbeDiscreteGradient E` is unconditionally consistent on `EuclideanSpace ℝ (Fin d)`. -/
 theorem isConsistentDiscreteGrad_itohAbeDiscreteGradient {d : ℕ}
@@ -564,27 +458,8 @@ theorem gradient_diag_quadratic_affine {d : ℕ} (a b : Fin d → ℝ) (c : ℝ)
     (z : EuclideanSpace ℝ (Fin d)) :
     gradient (fun u : EuclideanSpace ℝ (Fin d) ↦
         (∑ j : Fin d, ((1 / 2 : ℝ) * a j * u j ^ 2 + b j * u j)) + c) z =
-      WithLp.toLp 2 fun i ↦ a i * z i + b i := by
-  let g : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 fun i ↦ a i * z i + b i
-  have hf : ∀ j : Fin d, HasDerivAt (fun t : ℝ ↦ (1 / 2 : ℝ) * a j * t ^ 2 + b j * t)
-      (a j * z j + b j) (z j) := fun j ↦ by
-    have h1 := ((hasDerivAt_pow 2 (z j)).const_mul ((1 / 2 : ℝ) * a j)).add
-      ((hasDerivAt_id (z j)).const_mul (b j))
-    exact h1.congr_deriv (by ring)
-  have hsum : HasFDerivAt (fun u : EuclideanSpace ℝ (Fin d) ↦
-      (∑ j : Fin d, ((1 / 2 : ℝ) * a j * u j ^ 2 + b j * u j)) + c)
-      (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d)) g) z := by
-    have hp : ∀ j : Fin d,
-        HasFDerivAt (fun u : EuclideanSpace ℝ (Fin d) ↦ u j)
-          (EuclideanSpace.proj j : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ) z := fun j ↦
-      (EuclideanSpace.proj j : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ).hasFDerivAt
-    have hterm := fun j : Fin d ↦ (hf j).hasFDerivAt.comp z (hp j)
-    refine ((HasFDerivAt.fun_sum fun j _ ↦ hterm j).add_const c).congr_fderiv ?_
-    ext v
-    simp only [InnerProductSpace.toDual_apply_apply, PiLp.inner_apply, RCLike.inner_apply,
-      RCLike.conj_to_real, sum_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.toSpanSingleton_apply, PiLp.proj_apply, smul_eq_mul, g]
-  exact (hasGradientAt_iff_hasFDerivAt.mpr hsum).gradient
+      WithLp.toLp 2 fun i ↦ a i * z i + b i :=
+  PaperLib.NumericalAnalysis.gradient_diag_quadratic_affine a b c z
 
 /-- On a diagonal quadratic-affine functional
 `E(z) = ∑ j, ((1 / 2) * a j * z j ^ 2 + b j * z j) + c`, `itohAbeDiscreteGradient` coincides with
@@ -595,31 +470,8 @@ theorem itohAbeDiscreteGradient_diag_quadratic_affine {d : ℕ} (a b : Fin d →
         (∑ j : Fin d, ((1 / 2 : ℝ) * a j * z j ^ 2 + b j * z j)) + c) y x =
       gradient (fun z : EuclideanSpace ℝ (Fin d) ↦
         (∑ j : Fin d, ((1 / 2 : ℝ) * a j * z j ^ 2 + b j * z j)) + c)
-        ((1 / 2 : ℝ) • (x + y)) := by
-  let E : EuclideanSpace ℝ (Fin d) → ℝ :=
-    fun z ↦ (∑ j : Fin d, ((1 / 2 : ℝ) * a j * z j ^ 2 + b j * z j)) + c
-  ext i
-  rw [gradient_diag_quadratic_affine a b c]
-  simp only [PiLp.smul_apply, PiLp.add_apply, smul_eq_mul]
-  by_cases hi : y i = x i
-  · rw [itohAbeDiscreteGradient_apply_of_eq E hi, gradient_diag_quadratic_affine a b c]
-    change a i * (itohAbeBefore y x i i) + b i = a i * (1 / 2 * (x i + y i)) + b i
-    rw [itohAbeBefore_apply]; simp only [lt_self_iff_false, ↓reduceIte, hi]; ring
-  · rw [itohAbeDiscreteGradient_apply_of_ne E hi]
-    have hsplit : E (itohAbeAfter y x i) - E (itohAbeBefore y x i) =
-        ((1 / 2 : ℝ) * a i * y i ^ 2 + b i * y i) -
-          ((1 / 2 : ℝ) * a i * x i ^ 2 + b i * x i) := by
-      dsimp only [E]; rw [add_sub_add_right_eq_sub, ← Finset.sum_sub_distrib]
-      refine (Finset.sum_eq_single i (fun j _ hj ↦ ?_)
-        fun h ↦ (h (Finset.mem_univ i)).elim).trans ?_
-      · have hlt : (j < i) ↔ (j ≤ i) := ⟨le_of_lt, fun hle ↦ lt_of_le_of_ne hle hj⟩
-        simp only [itohAbeAfter_apply, itohAbeBefore_apply, hlt, sub_self]
-      · simp [itohAbeAfter_apply, itohAbeBefore_apply]
-    rw [hsplit]
-    have hnum : ((1 / 2 : ℝ) * a i * y i ^ 2 + b i * y i) -
-        ((1 / 2 : ℝ) * a i * x i ^ 2 + b i * x i) =
-        (a i * ((1 / 2 : ℝ) * (x i + y i)) + b i) * (y i - x i) := by ring
-    rw [hnum, mul_div_cancel_right₀ _ (sub_ne_zero.mpr hi)]
+        ((1 / 2 : ℝ) • (x + y)) :=
+  PaperLib.NumericalAnalysis.euclidItohAbeDiscreteGrad_diag_quadratic_affine a b c x y
 
 end ItohAbe
 
@@ -696,7 +548,7 @@ section DiscreteSteps
 variable {H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- One step of a discrete gradient integrator: `x₁ - x₀ = Δt • B x₁ x₀ (g x₁ x₀)`. -/
-def IsDiscreteGradStep (B : H → H → H →L[ℝ] H) (g : H → H → H)
+@[expose] def IsDiscreteGradStep (B : H → H → H →L[ℝ] H) (g : H → H → H)
     (Δt : ℝ) (x₀ x₁ : H) : Prop :=
   x₁ - x₀ = Δt • B x₁ x₀ (g x₁ x₀)
 
@@ -859,8 +711,8 @@ theorem exists_concrete_dissipative_conservative_step :
   · intro u; rw [PiLp.inner_apply, Fin.sum_univ_two]; simp [RCLike.inner_apply]; ring
   · simp [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
 
-/-- Sharpness witnesses for discrete gradient factor, zero map, `0 ≤ Δt`, and `B ≤ 0`. -/
-theorem exists_discreteGrad_sharpness_witnesses :
+-- Sharpness witnesses for discrete gradient factor, zero map, `0 ≤ Δt`, and `B ≤ 0`.
+example :
     ¬ IsDiscreteGrad (fun z : ℝ ↦ (1 / 2 : ℝ) * z ^ 2) (fun y x : ℝ ↦ y + x) ∧
       ¬ IsDiscreteGrad (fun z : ℝ ↦ z) (fun _ _ : ℝ ↦ 0) ∧
       IsDiscreteGradStep (fun _ _ ↦ -ContinuousLinearMap.id ℝ ℝ)

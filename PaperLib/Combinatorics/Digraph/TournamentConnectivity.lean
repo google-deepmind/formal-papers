@@ -48,7 +48,7 @@ and tournaments (`Digraph V`, `Digraph.IsTournament`), building on
    `2`-vertex-strong) and `Fin 4` (adjoining a source or sink to `cycTournamentFinThree` fails
    `1`-vertex-strongness despite meeting the one-sided degree bound).
 
-### Boundary regimes (`\label{rem:digraph_tournament_connectivity_witnesses}`)
+### Boundary regimes
 When `k = 0`, `TauCeti.IsVertexStrong D.AdjHom 0` is equivalent to `Nonempty V`, which holds
 automatically for `D.induce (U ∪ Y)` whenever `D.induce U` is `0`-vertex-strong. For `k ≥ 1`,
 both outdegree and indegree thresholds on every `y ∈ Y \ U` are essential in
@@ -69,6 +69,11 @@ both outdegree and indegree thresholds on every `y ∈ Y \ U` are essential in
   `Digraph.IsTournament.exists_transitive_source_subset`
 - `Digraph.exists_fin_three_isVertexStrong_one_not_two`,
   `Digraph.exists_fin_four_one_sided_extension_not_isVertexStrong`
+
+## References
+
+* António Girão, Shoham Letzter, *Partitioning a tournament into sub-tournaments of high
+  connectivity*, arXiv:2210.17371 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -295,14 +300,14 @@ theorem IsVertexStrong.induce_union {D : Digraph V} {U Y : Finset V} {k : ℕ}
   · have hsub : (U : Set V) ⊆ ((U ∪ Y : Finset V) : Set V) := by
       intro x hx
       exact Finset.mem_coe.mpr (Finset.mem_union_left Y hx)
-    let ιV : ↥(U : Set V) → ↥((U ∪ Y : Finset V) : Set V) := fun x ↦ ⟨x.1, hsub x.2⟩
+    let ιV : ↥(U : Set V) → ↥((U ∪ Y : Finset V) : Set V) := fun x ↦ ⟨x.val, hsub x.property⟩
     have hinj : Function.Injective ιV := fun _ _ h ↦
       Subtype.ext (congrArg (Subtype.val : ↥((U ∪ Y : Finset V) : Set V) → V) h)
     exact lt_of_lt_of_le hU.1 (ENat.card_le_card_of_injective hinj)
   · rcases Nat.eq_zero_or_pos k with rfl | hk
     · exact absurd hZ (Nat.not_lt_zero _)
     · let ιV : ↥(U : Set V) → ↥((U ∪ Y : Finset V) : Set V) :=
-        fun u ↦ ⟨u.1, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp u.2))⟩
+        fun u ↦ ⟨u.val, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp u.property))⟩
       have hinj : Function.Injective ιV := fun _ _ h ↦
         Subtype.ext (congrArg (Subtype.val : ↥((U ∪ Y : Finset V) : Set V) → V) h)
       let ZU : Finset (U : Set V) := Finset.univ.filter fun u ↦ ιV u ∈ Z
@@ -316,22 +321,24 @@ theorem IsVertexStrong.induce_union {D : Digraph V} {U Y : Finset V} {k : ℕ}
       have hex_start : ∃ s' : (U : Set V), s' ∉ ZU ∧
           TauCeti.ReachableAvoiding (D.induce ((U ∪ Y : Finset V) : Set V)).AdjHom
             (Z : Set ((U ∪ Y : Finset V) : Set V)) s
-            ⟨s'.1, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp s'.2))⟩ := by
-        by_cases hsU : s.1 ∈ U
-        · refine ⟨⟨s.1, Finset.mem_coe.mpr hsU⟩, ?_, TauCeti.ReachableAvoiding.refl hs⟩
+            ⟨s'.val, Finset.mem_coe.mpr (Finset.mem_union_left Y
+                (Finset.mem_coe.mp s'.property))⟩ := by
+        by_cases hsU : s.val ∈ U
+        · refine ⟨⟨s.val, Finset.mem_coe.mpr hsU⟩, ?_, TauCeti.ReachableAvoiding.refl hs⟩
           simpa [ZU] using hs
-        · have hsY : s.1 ∈ Y := (Finset.mem_union.mp (Finset.mem_coe.mp s.2)).resolve_left hsU
-          let Nout : Finset (U : Set V) := Finset.univ.filter fun u ↦ D.Adj s.1 u.1
+        · have hsY : s.val ∈ Y :=
+            (Finset.mem_union.mp (Finset.mem_coe.mp s.property)).resolve_left hsU
+          let Nout : Finset (U : Set V) := Finset.univ.filter fun u ↦ D.Adj s.val u.val
           have hNout : k ≤ #Nout := by
-            have hbij : #Nout = #{u ∈ U | D.Adj s.1 u} := by
-              refine Finset.card_bij (fun u _ ↦ u.1)
-                (fun u hu ↦ Finset.mem_filter.mpr ⟨Finset.mem_coe.mp u.2,
+            have hbij : #Nout = #{u ∈ U | D.Adj s.val u} := by
+              refine Finset.card_bij (fun u _ ↦ u.val)
+                (fun u hu ↦ Finset.mem_filter.mpr ⟨Finset.mem_coe.mp u.property,
                   (Finset.mem_filter.mp hu).2⟩)
                 (fun _ _ _ _ h ↦ Subtype.ext h)
                 (fun u hu ↦ ⟨⟨u, Finset.mem_coe.mpr (Finset.mem_filter.mp hu).1⟩,
                   Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hu).2⟩, rfl⟩)
             rw [hbij]
-            exact hout s.1 hsY hsU
+            exact hout s.val hsY hsU
           have hdiff : (Nout \ ZU).Nonempty :=
             Finset.card_pos.mp (by
               have hcard := Finset.card_sdiff_add_card_inter Nout ZU
@@ -340,29 +347,31 @@ theorem IsVertexStrong.induce_union {D : Digraph V} {U Y : Finset V} {k : ℕ}
           obtain ⟨s', hs'⟩ := hdiff
           rw [Finset.mem_sdiff, Finset.mem_filter] at hs'
           let s'' : ((U ∪ Y : Finset V) : Set V) :=
-            ⟨s'.1, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp s'.2))⟩
+            ⟨s'.val, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp s'.property))⟩
           have hs''Z : s'' ∉ Z := fun hmem ↦ hs'.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmem⟩)
           refine ⟨s', hs'.2, (TauCeti.ReachableAvoiding.refl hs).tail ?_ hs''Z⟩
           exact ⟨induce_adj.mpr hs'.1.2⟩
       have hex_end : ∃ t' : (U : Set V), t' ∉ ZU ∧
           TauCeti.ReachableAvoiding (D.induce ((U ∪ Y : Finset V) : Set V)).AdjHom
             (Z : Set ((U ∪ Y : Finset V) : Set V))
-            ⟨t'.1, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp t'.2))⟩ t := by
-        by_cases htU : t.1 ∈ U
-        · refine ⟨⟨t.1, Finset.mem_coe.mpr htU⟩, ?_, TauCeti.ReachableAvoiding.refl ht⟩
+            ⟨t'.val, Finset.mem_coe.mpr (Finset.mem_union_left Y
+                (Finset.mem_coe.mp t'.property))⟩ t := by
+        by_cases htU : t.val ∈ U
+        · refine ⟨⟨t.val, Finset.mem_coe.mpr htU⟩, ?_, TauCeti.ReachableAvoiding.refl ht⟩
           simpa [ZU] using ht
-        · have htY : t.1 ∈ Y := (Finset.mem_union.mp (Finset.mem_coe.mp t.2)).resolve_left htU
-          let Nin : Finset (U : Set V) := Finset.univ.filter fun u ↦ D.Adj u.1 t.1
+        · have htY : t.val ∈ Y :=
+            (Finset.mem_union.mp (Finset.mem_coe.mp t.property)).resolve_left htU
+          let Nin : Finset (U : Set V) := Finset.univ.filter fun u ↦ D.Adj u.val t.val
           have hNin : k ≤ #Nin := by
-            have hbij : #Nin = #{u ∈ U | D.Adj u t.1} := by
-              refine Finset.card_bij (fun u _ ↦ u.1)
-                (fun u hu ↦ Finset.mem_filter.mpr ⟨Finset.mem_coe.mp u.2,
+            have hbij : #Nin = #{u ∈ U | D.Adj u t.val} := by
+              refine Finset.card_bij (fun u _ ↦ u.val)
+                (fun u hu ↦ Finset.mem_filter.mpr ⟨Finset.mem_coe.mp u.property,
                   (Finset.mem_filter.mp hu).2⟩)
                 (fun _ _ _ _ h ↦ Subtype.ext h)
                 (fun u hu ↦ ⟨⟨u, Finset.mem_coe.mpr (Finset.mem_filter.mp hu).1⟩,
                   Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hu).2⟩, rfl⟩)
             rw [hbij]
-            exact hin t.1 htY htU
+            exact hin t.val htY htU
           have hdiff : (Nin \ ZU).Nonempty :=
             Finset.card_pos.mp (by
               have hcard := Finset.card_sdiff_add_card_inter Nin ZU
@@ -371,7 +380,7 @@ theorem IsVertexStrong.induce_union {D : Digraph V} {U Y : Finset V} {k : ℕ}
           obtain ⟨t', ht'⟩ := hdiff
           rw [Finset.mem_sdiff, Finset.mem_filter] at ht'
           let t'' : ((U ∪ Y : Finset V) : Set V) :=
-            ⟨t'.1, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp t'.2))⟩
+            ⟨t'.val, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp t'.property))⟩
           have ht''Z : t'' ∉ Z := fun hmem ↦ ht'.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmem⟩)
           refine ⟨t', ht'.2, (TauCeti.ReachableAvoiding.refl ht''Z).tail ?_ ht⟩
           exact ⟨induce_adj.mpr ht'.1.2⟩
@@ -379,15 +388,17 @@ theorem IsVertexStrong.induce_union {D : Digraph V} {U Y : Finset V} {k : ℕ}
       obtain ⟨t', ht'ZU, ht_reach⟩ := hex_end
       obtain ⟨p, hp⟩ := TauCeti.reachableAvoiding_def.mp (hU.2 ZU hZUlt hs'ZU ht'ZU)
       let ι : (D.induce (U : Set V)).Hom (D.induce ((U ∪ Y : Finset V) : Set V)) :=
-        ⟨fun u ↦ ⟨u.1, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp u.2))⟩,
+        ⟨fun u ↦ ⟨u.val, Finset.mem_coe.mpr (Finset.mem_union_left Y
+            (Finset.mem_coe.mp u.property))⟩,
           fun {a b} hadj ↦ by
-            have hadj' : D.Adj a.1 b.1 :=
+            have hadj' : D.Adj a.val b.val :=
               (induce_adj (D := D) (S := (U : Set V))).mp hadj
             exact (induce_adj (D := D) (S := ((U ∪ Y : Finset V) : Set V))).mpr hadj'⟩
       have hmid : TauCeti.ReachableAvoiding (D.induce ((U ∪ Y : Finset V) : Set V)).AdjHom
           (Z : Set ((U ∪ Y : Finset V) : Set V))
-          ⟨s'.1, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp s'.2))⟩
-          ⟨t'.1, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp t'.2))⟩ := by
+          ⟨s'.val, Finset.mem_coe.mpr (Finset.mem_union_left Y (Finset.mem_coe.mp s'.property))⟩
+          ⟨t'.val, Finset.mem_coe.mpr (Finset.mem_union_left Y
+              (Finset.mem_coe.mp t'.property))⟩ := by
         refine TauCeti.reachableAvoiding_def.mpr ⟨ι.mapArrowWalk p, fun w hw hwZ ↦ ?_⟩
         have hw' : w ∈ (ι.mapArrowWalk p).vertices := hw
         rw [Hom.vertices_mapArrowWalk, List.mem_map] at hw'
@@ -461,18 +472,18 @@ theorem exists_disjoint_paths_avoiding_of_isVertexStrong [Finite V] [DecidableEq
   let Fc : Set V := (F : Set V)ᶜ
   let D' : Digraph Fc := D.induce Fc
   have hD' : TauCeti.IsVertexStrong D'.AdjHom m := IsVertexStrong.induce_compl_of_add_le h hFm
-  let A' : Finset Fc := Finset.univ.filter fun u ↦ u.1 ∈ A
-  let B' : Finset Fc := Finset.univ.filter fun u ↦ u.1 ∈ B
+  let A' : Finset Fc := Finset.univ.filter fun u ↦ u.val ∈ A
+  let B' : Finset Fc := Finset.univ.filter fun u ↦ u.val ∈ B
   have hA'card : #A' = #(A \ F) := by
-    refine Finset.card_bij (fun u _ ↦ u.1)
-      (fun u hu ↦ Finset.mem_sdiff.mpr ⟨(Finset.mem_filter.mp hu).2, u.2⟩)
+    refine Finset.card_bij (fun u _ ↦ u.val)
+      (fun u hu ↦ Finset.mem_sdiff.mpr ⟨(Finset.mem_filter.mp hu).2, u.property⟩)
       (fun _ _ _ _ heq ↦ Subtype.ext heq)
       (fun v hv ↦ by
         obtain ⟨hvA, hvF⟩ := Finset.mem_sdiff.mp hv
         exact ⟨⟨v, hvF⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvA⟩, rfl⟩)
   have hB'card : #B' = #(B \ F) := by
-    refine Finset.card_bij (fun u _ ↦ u.1)
-      (fun u hu ↦ Finset.mem_sdiff.mpr ⟨(Finset.mem_filter.mp hu).2, u.2⟩)
+    refine Finset.card_bij (fun u _ ↦ u.val)
+      (fun u hu ↦ Finset.mem_sdiff.mpr ⟨(Finset.mem_filter.mp hu).2, u.property⟩)
       (fun _ _ _ _ heq ↦ Subtype.ext heq)
       (fun v hv ↦ by
         obtain ⟨hvB, hvF⟩ := Finset.mem_sdiff.mp hv
@@ -496,12 +507,12 @@ theorem exists_disjoint_paths_avoiding_of_isVertexStrong [Finite V] [DecidableEq
     (TauCeti.forall_exists_reachableAvoiding_iff_exists_paths (Q := D'.AdjHom) A' B' m).mp hsep
   let ι : D'.Hom D := ⟨Subtype.val, fun {x y} hadj ↦
     (induce_adj (D := D) (S := Fc)).mp hadj⟩
-  refine ⟨fun i ↦ (a' i).1, fun i ↦ (b' i).1, fun i ↦ ι.mapArrowWalk (P' i),
+  refine ⟨fun i ↦ (a' i).val, fun i ↦ (b' i).val, fun i ↦ ι.mapArrowWalk (P' i),
     ?_, ?_, ?_, ?_, ?_⟩
   · intro i
-    exact Finset.mem_sdiff.mpr ⟨(Finset.mem_filter.mp (ha' i)).2, (a' i).2⟩
+    exact Finset.mem_sdiff.mpr ⟨(Finset.mem_filter.mp (ha' i)).2, (a' i).property⟩
   · intro i
-    exact Finset.mem_sdiff.mpr ⟨(Finset.mem_filter.mp (hb' i)).2, (b' i).2⟩
+    exact Finset.mem_sdiff.mpr ⟨(Finset.mem_filter.mp (hb' i)).2, (b' i).property⟩
   · intro i
     rw [TauCeti.ArrowWalk.isPath_def, Hom.vertices_mapArrowWalk]
     exact ((TauCeti.ArrowWalk.isPath_def _).mp (hP' i)).map Subtype.val_injective
@@ -509,7 +520,7 @@ theorem exists_disjoint_paths_avoiding_of_isVertexStrong [Finite V] [DecidableEq
     have hv' : v ∈ (ι.mapArrowWalk (P' i)).vertices := hv
     rw [Hom.vertices_mapArrowWalk, List.mem_map] at hv'
     obtain ⟨u, -, rfl⟩ := hv'
-    exact u.2
+    exact u.property
   · intro i j hij v hvi hvj
     have hvi' : v ∈ (ι.mapArrowWalk (P' i)).vertices := hvi
     have hvj' : v ∈ (ι.mapArrowWalk (P' j)).vertices := hvj
@@ -607,17 +618,17 @@ theorem IsTournament.exists_mem_not_adj_le [DecidableEq V] {D : Digraph V} [Deci
         _ ≤ 2 * (#U).choose 2 := Nat.mul_le_mul_left 2 hmul
         _ = #U * (#U - 1) := hchoose
     exact Nat.le_of_mul_le_mul_left hmul2 hcard_pos
-  have hbij : #{u ∈ U | u ≠ v'.1 ∧ ¬ D.Adj v'.1 u} = D'.inDegree v' := by
+  have hbij : #{u ∈ U | u ≠ v'.val ∧ ¬ D.Adj v'.val u} = D'.inDegree v' := by
     rw [D'.inDegree_eq_card_filter]
     refine Finset.card_bij (fun u hu ↦ ⟨u, Finset.mem_coe.mpr (Finset.mem_filter.mp hu).1⟩)
       (fun u hu ↦ ?_) (fun _ _ _ _ heq ↦ congrArg Subtype.val heq) (fun w hw ↦ ?_)
     · obtain ⟨_, huv, hnot⟩ := Finset.mem_filter.mp hu
       exact Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, induce_adj.mpr ((hD.adj_iff_not_adj huv).mpr hnot)⟩
-    · refine ⟨w.1, Finset.mem_filter.mpr ⟨Finset.mem_coe.mp w.2, ?_, ?_⟩, rfl⟩
+    · refine ⟨w.val, Finset.mem_filter.mpr ⟨Finset.mem_coe.mp w.property, ?_, ?_⟩, rfl⟩
       · exact fun heq ↦ hD'.isLoopless.ne_of_adj (Finset.mem_filter.mp hw).2 (Subtype.ext heq)
       · exact hD.isOriented.not_adj_symm (induce_adj.mp (Finset.mem_filter.mp hw).2)
-  exact ⟨v'.1, Finset.mem_coe.mp v'.2, by rw [hbij]; exact h2_le, by rw [hbij]; omega⟩
+  exact ⟨v'.val, Finset.mem_coe.mp v'.property, by rw [hbij]; exact h2_le, by rw [hbij]; omega⟩
 
 /-- Dual maximum-degree density lemma in a tournament `D`: in any finite nonempty vertex subset `U`,
 some vertex `v ∈ U` fails to be beaten by at most `|U| / 2` other vertices of `U`. -/
@@ -652,8 +663,8 @@ theorem IsTournament.exists_transitive_sink_subset [DecidableEq V] {D : Digraph 
       Finset.singleton_subset_iff.mpr (Finset.mem_insert_self a U), by simp, ?_, ?_, ?_, ?_⟩
     · refine ⟨fun x y z hxy _ ↦ ?_⟩
       exact absurd (induce_adj.mp hxy) (by
-        have hxa : x.1 = a := Finset.mem_singleton.mp (Finset.mem_coe.mp x.2)
-        have hya : y.1 = a := Finset.mem_singleton.mp (Finset.mem_coe.mp y.2)
+        have hxa : x.val = a := Finset.mem_singleton.mp (Finset.mem_coe.mp x.property)
+        have hya : y.val = a := Finset.mem_singleton.mp (Finset.mem_coe.mp y.property)
         rw [hxa, hya]
         exact hD.isLoopless.not_adj_self a)
     · intro x hx hxa
@@ -683,32 +694,32 @@ theorem IsTournament.exists_transitive_sink_subset [DecidableEq V] {D : Digraph 
       · rw [Finset.card_insert_of_notMem hvS]
         omega
       · refine ⟨fun x y z hxy hyz ↦ ?_⟩
-        have hxy' : D.Adj x.1 y.1 := induce_adj.mp hxy
-        have hyz' : D.Adj y.1 z.1 := induce_adj.mp hyz
-        have hx_mem : x.1 = v ∨ x.1 ∈ S := Finset.mem_insert.mp (Finset.mem_coe.mp x.2)
-        have hy_mem : y.1 = v ∨ y.1 ∈ S := Finset.mem_insert.mp (Finset.mem_coe.mp y.2)
-        have hz_mem : z.1 = v ∨ z.1 ∈ S := Finset.mem_insert.mp (Finset.mem_coe.mp z.2)
-        have hy_ne_v : y.1 ≠ v := by
+        have hxy' : D.Adj x.val y.val := induce_adj.mp hxy
+        have hyz' : D.Adj y.val z.val := induce_adj.mp hyz
+        have hx_mem : x.val = v ∨ x.val ∈ S := Finset.mem_insert.mp (Finset.mem_coe.mp x.property)
+        have hy_mem : y.val = v ∨ y.val ∈ S := Finset.mem_insert.mp (Finset.mem_coe.mp y.property)
+        have hz_mem : z.val = v ∨ z.val ∈ S := Finset.mem_insert.mp (Finset.mem_coe.mp z.property)
+        have hy_ne_v : y.val ≠ v := by
           intro hyv
           rw [hyv] at hxy'
           rcases hx_mem with hxv | hxS
           · rw [hxv] at hxy'
             exact hD.isLoopless.not_adj_self v hxy'
-          · exact hD.isOriented.not_adj_symm (hv_beats x.1 hxS) hxy'
-        have hyS : y.1 ∈ S := hy_mem.resolve_left hy_ne_v
-        have hz_ne_v : z.1 ≠ v := by
+          · exact hD.isOriented.not_adj_symm (hv_beats x.val hxS) hxy'
+        have hyS : y.val ∈ S := hy_mem.resolve_left hy_ne_v
+        have hz_ne_v : z.val ≠ v := by
           intro hzv
           rw [hzv] at hyz'
-          exact hD.isOriented.not_adj_symm (hv_beats y.1 hyS) hyz'
-        have hzS : z.1 ∈ S := hz_mem.resolve_left hz_ne_v
+          exact hD.isOriented.not_adj_symm (hv_beats y.val hyS) hyz'
+        have hzS : z.val ∈ S := hz_mem.resolve_left hz_ne_v
         rcases hx_mem with hxv | hxS
-        · exact induce_adj.mpr (by rw [hxv]; exact hv_beats z.1 hzS)
-        · have hxz' : D.Adj x.1 z.1 := by
-            have h1 : (D.induce (S : Set V)).Adj ⟨x.1, Finset.mem_coe.mpr hxS⟩
-                ⟨y.1, Finset.mem_coe.mpr hyS⟩ :=
+        · exact induce_adj.mpr (by rw [hxv]; exact hv_beats z.val hzS)
+        · have hxz' : D.Adj x.val z.val := by
+            have h1 : (D.induce (S : Set V)).Adj ⟨x.val, Finset.mem_coe.mpr hxS⟩
+                ⟨y.val, Finset.mem_coe.mpr hyS⟩ :=
               (induce_adj (D := D) (S := (S : Set V))).mpr hxy'
-            have h2 : (D.induce (S : Set V)).Adj ⟨y.1, Finset.mem_coe.mpr hyS⟩
-                ⟨z.1, Finset.mem_coe.mpr hzS⟩ :=
+            have h2 : (D.induce (S : Set V)).Adj ⟨y.val, Finset.mem_coe.mpr hyS⟩
+                ⟨z.val, Finset.mem_coe.mpr hzS⟩ :=
               (induce_adj (D := D) (S := (S : Set V))).mpr hyz'
             exact (induce_adj (D := D) (S := (S : Set V))).mp (hStrans.trans _ _ _ h1 h2)
           exact (induce_adj (D := D) (S := ((insert v S : Finset V) : Set V))).mpr hxz'
@@ -808,16 +819,16 @@ theorem exists_fin_four_one_sided_extension_not_isVertexStrong :
     fin_cases u <;> fin_cases v <;> simp_all [D]
   let U : Finset (Fin 4) := {0, 1, 2}
   let φ : cycTournamentFinThree.Iso (D.induce (U : Set (Fin 4))) :=
-    { toFun := fun i ↦ ⟨⟨i.1, by omega⟩, by
+    { toFun := fun i ↦ ⟨⟨i.val, by omega⟩, by
         fin_cases i <;> simp [U]⟩
-      invFun := fun x ↦ ⟨x.1.1, by
-        have hx : x.1 ∈ U := Finset.mem_coe.mp x.2
+      invFun := fun x ↦ ⟨x.val.val, by
+        have hx : x.val ∈ U := Finset.mem_coe.mp x.property
         simp only [U, Finset.mem_insert, Finset.mem_singleton] at hx
         rcases hx with h | h | h <;> simp [h]⟩
       left_inv := fun i ↦ by fin_cases i <;> rfl
       right_inv := fun x ↦ by
         apply Subtype.ext
-        have hx : x.1 ∈ U := Finset.mem_coe.mp x.2
+        have hx : x.val ∈ U := Finset.mem_coe.mp x.property
         simp only [U, Finset.mem_insert, Finset.mem_singleton] at hx
         rcases hx with h | h | h <;> simp [h]
       map_rel_iff' := by

@@ -37,6 +37,11 @@ standard Lean axioms.
 - `LatinTrade.intercalateFinThree`, `LatinTrade.hasIntercalatePartition_intercalateFinThree`,
   `LatinTrade.not_isIntercalateBlock_const_finThree`,
   `LatinTrade.not_existsHomogeneousLatinTrade_three_two_three`: finite witnesses.
+
+## References
+
+* Behrooz Bagheri Gh., Diane Donovan, E. S. Mahmoodian, *On the existence of 3-way k-homogeneous
+  Latin trades*, arXiv:1207.1969 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -466,29 +471,30 @@ theorem IsHomogeneousLatinTrade.existsHomogeneousLatinTrade {ι α : Type*} [Fin
 /-- Restriction of `T : ι → α → α → Option α` to `R × C` with symbols in `S`. -/
 @[expose] noncomputable def restrictBlock {ι α : Type*} (T : ι → α → α → Option α)
     (R C S : Finset α) : ι → R → C → Option S :=
-  fun r i j ↦ (T r i.1 j.1).bind fun s ↦
+  fun r i j ↦ (T r i.val j.val).bind fun s ↦
     @dite (Option S) (s ∈ S) (Classical.propDecidable _) (fun hs ↦ some ⟨s, hs⟩) (fun _ ↦ none)
 
 /-- Definitional unfolding of `restrictBlock`. -/
 lemma restrictBlock_def {ι α : Type*} (T : ι → α → α → Option α) (R C S : Finset α) :
-    restrictBlock T R C S = fun r i j ↦ (T r i.1 j.1).bind fun s ↦
+    restrictBlock T R C S = fun r i j ↦ (T r i.val j.val).bind fun s ↦
       @dite (Option S) (s ∈ S) (Classical.propDecidable _)
         (fun hs ↦ some ⟨s, hs⟩) (fun _ ↦ none) := rfl
 
 /-- Evaluating `restrictBlock T R C S r i j` yields `some s` iff `T r i.1 j.1 = some s.1`. -/
 @[simp, grind =] lemma restrictBlock_eq_some_iff {ι α : Type*} {T : ι → α → α → Option α}
     {R C S : Finset α} {r : ι} {i : R} {j : C} {s : S} :
-    restrictBlock T R C S r i j = some s ↔ T r i.1 j.1 = some s.1 := by
+    restrictBlock T R C S r i j = some s ↔ T r i.val j.val = some s.val := by
   dsimp only [restrictBlock_def]; rw [Option.bind_eq_some_iff]
-  refine ⟨fun ⟨x, hx, hd⟩ ↦ ?_, fun h ↦ ⟨s.1, h, dite_eq_left_of_eq_true (eq_true s.2)⟩⟩
-  split_ifs at hd with hmem; simp only [Option.some.injEq] at hd; exact congrArg (·.1) hd ▸ hx
+  refine ⟨fun ⟨x, hx, hd⟩ ↦ ?_, fun h ↦ ⟨s.val, h, dite_eq_left_of_eq_true (eq_true s.property)⟩⟩
+  split_ifs at hd with hmem; simp only [Option.some.injEq] at hd; exact congrArg (·.val) hd ▸ hx
 
 /-- A cell `(i, j) ∈ R × C` is filled in `restrictBlock T R C S r` iff `T r i.1 j.1 = some s` for
 some `s ∈ S`. -/
 @[simp, grind =] lemma restrictBlock_isSome_iff {ι α : Type*} {T : ι → α → α → Option α}
     {R C S : Finset α} {r : ι} {i : R} {j : C} :
-    (restrictBlock T R C S r i j).isSome ↔ ∃ s ∈ S, T r i.1 j.1 = some s := by
-  rw [Option.isSome_iff_exists]; exact ⟨fun ⟨s, hs⟩ ↦ ⟨s.1, s.2, restrictBlock_eq_some_iff.mp hs⟩,
+    (restrictBlock T R C S r i j).isSome ↔ ∃ s ∈ S, T r i.val j.val = some s := by
+  rw [Option.isSome_iff_exists]; exact ⟨fun ⟨s, hs⟩ ↦ ⟨s.val, s.property,
+      restrictBlock_eq_some_iff.mp hs⟩,
     fun ⟨s, hs, heq⟩ ↦ ⟨⟨s, hs⟩, restrictBlock_eq_some_iff.mpr heq⟩⟩
 
 /-- A triple `(R, C, S)` of `Finset α` is a `|ι|`-intercalate block for `T : ι → α → α → Option α`
@@ -547,12 +553,12 @@ theorem IsLatinTrade.isIntercalateBlock_of_card {ι α : Type*} [Fintype ι]
     (hR : R.card = Fintype.card ι) (hC : C.card = Fintype.card ι) (hS : S.card = Fintype.card ι)
     (hfill : ∀ r, ∀ i ∈ R, ∀ j ∈ C, ∃ s ∈ S, T r i j = some s) : IsIntercalateBlock T R C S := by
   have hpart : ∀ r, IsPartialLatinSquare (restrictBlock T R C S r) := fun r ↦
-    ⟨fun i j₁ j₂ s h₁ h₂ ↦ Subtype.ext ((hT.isPartialLatinSquare r).1 i.1 j₁.1 j₂.1 s.1
+    ⟨fun i j₁ j₂ s h₁ h₂ ↦ Subtype.ext ((hT.isPartialLatinSquare r).1 i.val j₁.val j₂.val s.val
         (restrictBlock_eq_some_iff.mp h₁) (restrictBlock_eq_some_iff.mp h₂)),
-      fun j i₁ i₂ s h₁ h₂ ↦ Subtype.ext ((hT.isPartialLatinSquare r).2 j.1 i₁.1 i₂.1 s.1
+      fun j i₁ i₂ s h₁ h₂ ↦ Subtype.ext ((hT.isPartialLatinSquare r).2 j.val i₁.val i₂.val s.val
         (restrictBlock_eq_some_iff.mp h₁) (restrictBlock_eq_some_iff.mp h₂))⟩
   have hsome : ∀ r (i : R) (j : C), (restrictBlock T R C S r i j).isSome := fun r i j ↦
-    restrictBlock_isSome_iff.mpr (hfill r i.1 i.2 j.1 j.2)
+    restrictBlock_isSome_iff.mpr (hfill r i.val i.property j.val j.property)
   have hrow : ∀ r i, partialRowSymbols (restrictBlock T R C S r) i = Set.univ := fun r i ↦
     partialRowSymbols_eq_univ_of_card (hpart r) (by simp [hC, hS]) i (hsome r i)
   have hcol : ∀ r j, partialColSymbols (restrictBlock T R C S r) j = Set.univ := fun r j ↦

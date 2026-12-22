@@ -179,8 +179,8 @@ for every `e ∈ T.darts`, `s (Γ.src e) * wt e = s (Γ.tgt e)`. -/
 private theorem treeWeight_src_mul_eq_tgt {Γ : SerreGraph.{u, v}} (T : Γ.SpanningTree)
     (a : Γ.V) (wt : Γ.E → ℚˣ) (hwt : ∀ e, wt (Γ.rev e) = (wt e)⁻¹)
     {e : Γ.E} (he : e ∈ T.darts) :
-    (T.path a (Γ.src e)).weight (fun {x y : Γ.V} (d : x ⟶ y) ↦ wt d.1) * wt e =
-      (T.path a (Γ.tgt e)).weight (fun {x y : Γ.V} (d : x ⟶ y) ↦ wt d.1) := by
+    (T.path a (Γ.src e)).weight (fun {x y : Γ.V} (d : x ⟶ y) ↦ wt d.val) * wt e =
+      (T.path a (Γ.tgt e)).weight (fun {x y : Γ.V} (d : x ⟶ y) ↦ wt d.val) := by
   let S := Γ.restrict T.darts T.rev_mem
   let j := Γ.restrictInclusion T.darts T.rev_mem
   have hmem_src : ∀ d ∈ SerreGraph.Path.darts Γ (T.path a (Γ.src e)), d ∈ T.darts :=
@@ -195,31 +195,31 @@ private theorem treeWeight_src_mul_eq_tgt {Γ : SerreGraph.{u, v}} (T : Γ.Spann
       (SerreGraph.Path.isReduced_reduce S p') (SerreGraph.Path.isReduced_reduce S q)
   have hhom : SerreGraph.Path.Homotopic S p' q :=
     (SerreGraph.Path.homotopic_iff_reduce_eq S).mpr hred
-  have hwtS : ∀ d : S.E, wt (S.rev d).1 = (wt d.1)⁻¹ := fun d ↦ hwt d.1
-  have hweq := hhom.weight_eq S (fun d ↦ wt d.1) hwtS
+  have hwtS : ∀ d : S.E, wt (S.rev d).val = (wt d.val)⁻¹ := fun d ↦ hwt d.val
+  have hweq := hhom.weight_eq S (fun d ↦ wt d.val) hwtS
   have hmap_weight : ∀ {x y : S.V} (r : S.Path x y),
       ((Γ.restrictInclusion T.darts T.rev_mem).toPrefunctor.mapPath r).weight
-          (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.1) =
-        r.weight (fun {u₁ u₂ : S.V} (d : u₁ ⟶ u₂) ↦ wt d.1) := by
+          (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.val) =
+        r.weight (fun {u₁ u₂ : S.V} (d : u₁ ⟶ u₂) ↦ wt d.val) := by
     intro x y r
     induction r with
     | nil => simp only [Prefunctor.mapPath_nil, Quiver.Path.weight_nil]
     | cons r d ih => simp only [Prefunctor.mapPath_cons, Quiver.Path.weight_cons, ih]; rfl
-  have hwp : (T.path a (Γ.src e)).weight (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.1) =
+  have hwp : (T.path a (Γ.src e)).weight (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.val) =
       ((Γ.restrictInclusion T.darts T.rev_mem).toPrefunctor.mapPath p).weight
-        (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.1) :=
-    congrArg (Quiver.Path.weight (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.1)) hp.symm
+        (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.val) :=
+    congrArg (Quiver.Path.weight (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.val)) hp.symm
   have hwq : ((Γ.restrictInclusion T.darts T.rev_mem).toPrefunctor.mapPath q).weight
-        (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.1) =
-      (T.path a (Γ.tgt e)).weight (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.1) :=
-    congrArg (Quiver.Path.weight (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.1)) hq
-  calc (T.path a (Γ.src e)).weight (fun {x y : Γ.V} (d : x ⟶ y) ↦ wt d.1) * wt e
-      = p.weight (fun {u₁ u₂ : S.V} (d : u₁ ⟶ u₂) ↦ wt d.1) * wt e := by
+        (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.val) =
+      (T.path a (Γ.tgt e)).weight (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.val) :=
+    congrArg (Quiver.Path.weight (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.val)) hq
+  calc (T.path a (Γ.src e)).weight (fun {x y : Γ.V} (d : x ⟶ y) ↦ wt d.val) * wt e
+      = p.weight (fun {u₁ u₂ : S.V} (d : u₁ ⟶ u₂) ↦ wt d.val) * wt e := by
         rw [hwp, hmap_weight p]
-    _ = p'.weight (fun {u₁ u₂ : S.V} (d : u₁ ⟶ u₂) ↦ wt d.1) := by
+    _ = p'.weight (fun {u₁ u₂ : S.V} (d : u₁ ⟶ u₂) ↦ wt d.val) := by
         simp only [p', Quiver.Path.weight_cons, SerreGraph.dart_val]
-    _ = q.weight (fun {u₁ u₂ : S.V} (d : u₁ ⟶ u₂) ↦ wt d.1) := hweq
-    _ = (T.path a (Γ.tgt e)).weight (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.1) := by
+    _ = q.weight (fun {u₁ u₂ : S.V} (d : u₁ ⟶ u₂) ↦ wt d.val) := hweq
+    _ = (T.path a (Γ.tgt e)).weight (fun {u₁ u₂ : Γ.V} (d : u₁ ⟶ u₂) ↦ wt d.val) := by
         rw [← hmap_weight q, hwq]
 
 private theorem cast_edgeGroup_symm_ofAdd_one {Γ : SerreGraph.{u, v}}
@@ -288,7 +288,7 @@ theorem exists_hom_affOneRat_injective_vertex {Γ : SerreGraph.{u, v}}
   have hwt : ∀ e : Γ.E, wt (Γ.rev e) = (wt e)⁻¹ := fun e ↦ Units.ext <| by
     simp only [wt, Units.val_inv_eq_inv_val, Units.val_mk0, hm_rev e, hn_rev e, inv_div]
   obtain ⟨a⟩ := (Γ.connected_iff.mp (Γ.nonempty_spanningTree_iff.mp ⟨T⟩)).1
-  let s : Γ.V → ℚˣ := fun v ↦ (T.path a v).weight (fun {x y : Γ.V} (d : x ⟶ y) ↦ wt d.1)
+  let s : Γ.V → ℚˣ := fun v ↦ (T.path a v).weight (fun {x y : Γ.V} (d : x ⟶ y) ↦ wt d.val)
   have hs_tree : ∀ {e : Γ.E}, e ∈ T.darts → s (Γ.src e) * wt e = s (Γ.tgt e) :=
     fun he ↦ treeWeight_src_mul_eq_tgt T a wt hwt he
   let φv : ∀ v : Γ.V, 𝔸.vertexGroup v →* Group.AffOneRat := fun v ↦
@@ -427,13 +427,13 @@ theorem IsGeneralizedBaumslagSolitar.exists_free_normal_metabelian_quotient
   let N : Subgroup G := ψ.ker
   have hN : N.Normal := inferInstance
   have hker_iso : φ.ker ≃* N :=
-    { toFun := fun x ↦ ⟨iso.symm x.1, by
-        change φ (iso (iso.symm x.1)) = 1
-        simpa only [MulEquiv.apply_symm_apply] using MonoidHom.mem_ker.mp x.2⟩
-      invFun := fun y ↦ ⟨iso y.1, y.2⟩
-      left_inv := fun x ↦ Subtype.ext (iso.apply_symm_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (iso.symm_apply_apply y.1)
-      map_mul' := fun x₁ x₂ ↦ Subtype.ext (map_mul iso.symm x₁.1 x₂.1) }
+    { toFun := fun x ↦ ⟨iso.symm x.val, by
+        change φ (iso (iso.symm x.val)) = 1
+        simpa only [MulEquiv.apply_symm_apply] using MonoidHom.mem_ker.mp x.property⟩
+      invFun := fun y ↦ ⟨iso y.val, y.property⟩
+      left_inv := fun x ↦ Subtype.ext (iso.apply_symm_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (iso.symm_apply_apply y.val)
+      map_mul' := fun x₁ x₂ ↦ Subtype.ext (map_mul iso.symm x₁.val x₂.val) }
   have hfreeN : IsFreeGroup N := IsFreeGroup.ofMulEquiv hker_iso
   let emb : G ⧸ N →* AffOneRat :=
     ψ.range.subtype.comp (QuotientGroup.quotientKerEquivRange ψ).toMonoidHom

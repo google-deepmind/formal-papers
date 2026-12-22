@@ -201,13 +201,6 @@ theorem isClassCJ (hθ : θ ∈ Ioo 0 1) :
 /-- For `θ ∈ (0, 1)` and `q ∈ [1, ∞]`, `(X₀, X₁)_{θ, q}` belongs to `𝒞(θ)`. -/
 theorem isClassC (hθ : θ ∈ Ioo 0 1) : C.IsClassC θ (toSum : C.KMethodSpace θ q →L[𝕜] C.SumSpace) :=
   ⟨isClassCK, isClassCJ hθ⟩
-
-/-- **Log-convexity intersection inequality for `(X₀, X₁)_{θ, q}`.** -/
-theorem norm_ofInter_le_rpow_mul_rpow (hθ : θ ∈ Ioo 0 1) (u : C.inter) :
-    ‖ofInter (C := C) θ q hθ u‖ ≤
-      (kMethodConst θ q).toReal * (‖C.interFst u‖ ^ (1 - θ) * ‖C.interSnd u‖ ^ θ) :=
-  (forall_norm_le_rpow_neg_mul_jFunctional_iff hθ ENNReal.toReal_nonneg (ofInter θ q hθ)).1
-    (fun _ ht v ↦ norm_ofInter_le_jFunctional hθ ht v) u
 end RealClasses
 end KMethodSpace
 end Classes
@@ -350,7 +343,7 @@ theorem not_isClassCJ_sndToSum_weightedLp :
       sumSpaceEmbed_toSumₗ_weightedLpKMethodEquiv_symm_apply zero_ne_one _ ek (2 * m)] at hs
     have hek : ek (2 * m) = 1 := by simp [ek]
     rw [hek, smul_eq_mul, mul_one, RCLike.ofReal_real_eq_id, id_eq] at hs
-    have hmul := congrArg ((2 : ℝ) ^ ((2 * m : ℕ) : ℝ) * ·) hs; dsimp only at hmul
+    have hmul := congrArg ((2 : ℝ) ^ ((2 * m : ℕ) : ℝ) * ·) hs
     rw [← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul, ← Real.rpow_neg two_pos.le,
       ← Real.rpow_add two_pos, show ((2 * m : ℕ) : ℝ) +
         -(((1 - 1 / 2 : ℝ) * 0 + (1 / 2 : ℝ) * 1) * (2 * m : ℕ)) = (m : ℝ) by push_cast; ring,

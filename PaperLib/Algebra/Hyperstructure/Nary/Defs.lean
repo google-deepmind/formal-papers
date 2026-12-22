@@ -45,6 +45,11 @@ $m$-ary hypergroups, and Krasner $(m,n)$-hyperrings inside `Hyperstructure.Nary`
 - `Hyperstructure.Nary.KrasnerMNHyperring`, `Hyperstructure.Nary.CommKrasnerMNHyperring`,
   `Hyperstructure.Nary.UnitalCommKrasnerMNHyperring`: Krasner $(m,n)$-hyperrings, commutative
   Krasner $(m,n)$-hyperrings, and unital commutative Krasner $(m,n)$-hyperrings with `1`.
+
+## References
+
+* M. Anbarloei, *Extensions of $n$-ary prime hyperideals via an $n$-ary multiplicative subset in
+  a Krasner $(m,n)$-hyperring*, arXiv:2205.15318 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,15 +90,15 @@ lemma constWith_apply {n : ℕ} {α : Type*} (e : α) (i j : Fin n) (x : α) :
 
 /-- The `n`-tuple equal to `a` at index `0`, `b` at index `1`, and `e` at all indices `≥ 2`. -/
 def pairConst (n : ℕ) {α : Type*} (a b e : α) : Fin n → α :=
-  fun k ↦ if k.1 = 0 then a else if k.1 = 1 then b else e
+  fun k ↦ if k.val = 0 then a else if k.val = 1 then b else e
 
 /-- Definitional unfolding of `Hyperstructure.Nary.pairConst`. -/
 lemma pairConst_def (n : ℕ) {α : Type*} (a b e : α) :
-    pairConst n a b e = fun k ↦ if k.1 = 0 then a else if k.1 = 1 then b else e := rfl
+    pairConst n a b e = fun k ↦ if k.val = 0 then a else if k.val = 1 then b else e := rfl
 
 /-- Evaluation of `Hyperstructure.Nary.pairConst` at index `k`. -/
 @[grind =] lemma pairConst_apply {n : ℕ} {α : Type*} (a b e : α) (k : Fin n) :
-    pairConst n a b e k = if k.1 = 0 then a else if k.1 = 1 then b else e := rfl
+    pairConst n a b e k = if k.val = 0 then a else if k.val = 1 then b else e := rfl
 
 /-- At `0`, `pairConst (n + 1) a b e` evaluates to `a`. -/
 @[simp] lemma pairConst_zero {n : ℕ} {α : Type*} (a b e : α) :
@@ -104,9 +109,9 @@ lemma pairConst_def (n : ℕ) {α : Type*} (a b e : α) :
     pairConst (n + 2) a b e 1 = b := rfl
 
 /-- At indices `k` with `2 ≤ k.1`, `pairConst n a b e` evaluates to `e`. -/
-@[simp] lemma pairConst_of_two_le {n : ℕ} {α : Type*} (a b e : α) {k : Fin n} (hk : 2 ≤ k.1) :
+@[simp] lemma pairConst_of_two_le {n : ℕ} {α : Type*} (a b e : α) {k : Fin n} (hk : 2 ≤ k.val) :
     pairConst n a b e k = e := by
-  simp [pairConst_apply, show k.1 ≠ 0 by omega, show k.1 ≠ 1 by omega]
+  simp [pairConst_apply, show k.val ≠ 0 by omega, show k.val ≠ 1 by omega]
 
 /-- `pairConst n a e e` coincides with `constWith n e ⟨0, hn⟩ a`. -/
 lemma pairConst_right_const {n : ℕ} (hn : 0 < n) {α : Type*} (a e : α) :
@@ -224,28 +229,28 @@ lemma hopAt_eq_hopSet (hop : (Fin n → H) → Set H) (x : Fin n → H) (i : Fin
 
 /-- Extracts the length-`n` window starting at index `k` from `v : Fin (n + (n - 1)) → H`. -/
 def slice (n : ℕ) (k : Fin n) (v : Fin (n + (n - 1)) → H) : Fin n → H :=
-  fun t ↦ v ⟨k.1 + t.1, by omega⟩
+  fun t ↦ v ⟨k.val + t.val, by omega⟩
 
 /-- Definitional unfolding of `NaryHyperop.slice`. -/
 lemma slice_def (n : ℕ) (k : Fin n) (v : Fin (n + (n - 1)) → H) :
-    slice n k v = fun t ↦ v ⟨k.1 + t.1, by omega⟩ := rfl
+    slice n k v = fun t ↦ v ⟨k.val + t.val, by omega⟩ := rfl
 
 /-- Evaluation of `NaryHyperop.slice`. -/
 @[simp, grind =] lemma slice_apply (n : ℕ) (k t : Fin n) (v : Fin (n + (n - 1)) → H) :
-    slice n k v t = v ⟨k.1 + t.1, by omega⟩ := rfl
+    slice n k v t = v ⟨k.val + t.val, by omega⟩ := rfl
 
 /-- Replaces the length-`n` window starting at `k` in `v : Fin (n + (n - 1)) → H`
 by the single element `y`, producing an `n`-tuple. -/
 def splice (n : ℕ) (k : Fin n) (v : Fin (n + (n - 1)) → H) (y : H) : Fin n → H :=
-  fun t ↦ if t.1 < k.1 then v ⟨t.1, by omega⟩
-    else if t.1 = k.1 then y
-    else v ⟨t.1 + (n - 1), by omega⟩
+  fun t ↦ if t.val < k.val then v ⟨t.val, by omega⟩
+    else if t.val = k.val then y
+    else v ⟨t.val + (n - 1), by omega⟩
 
 /-- Definitional unfolding of `NaryHyperop.splice`. -/
 lemma splice_def (n : ℕ) (k : Fin n) (v : Fin (n + (n - 1)) → H) (y : H) :
-    splice n k v y = fun t ↦ if t.1 < k.1 then v ⟨t.1, by omega⟩
-      else if t.1 = k.1 then y
-      else v ⟨t.1 + (n - 1), by omega⟩ := rfl
+    splice n k v y = fun t ↦ if t.val < k.val then v ⟨t.val, by omega⟩
+      else if t.val = k.val then y
+      else v ⟨t.val + (n - 1), by omega⟩ := rfl
 
 /-- Evaluation of `NaryHyperop.splice` at `k` returns `y`. -/
 @[simp, grind =] lemma splice_self (n : ℕ) (k : Fin n) (v : Fin (n + (n - 1)) → H) (y : H) :
@@ -255,11 +260,11 @@ lemma splice_def (n : ℕ) (k : Fin n) (v : Fin (n + (n - 1)) → H) (y : H) :
 /-- Nested $n$-ary hyperoperation evaluation at position `k`:
 `hop(v_0, ..., v_{k-1}, hop(v_k, ..., v_{k+n-1}), v_{k+n}, ..., v_{2n-2})`. -/
 def nestAt (hop : (Fin n → H) → Set H) (k : Fin n) (v : Fin (n + (n - 1)) → H) : Set H :=
-  hopAt hop (splice n k v (v ⟨k.1, by omega⟩)) k (hop (slice n k v))
+  hopAt hop (splice n k v (v ⟨k.val, by omega⟩)) k (hop (slice n k v))
 
 /-- Definitional unfolding of `NaryHyperop.nestAt`. -/
 lemma nestAt_def (hop : (Fin n → H) → Set H) (k : Fin n) (v : Fin (n + (n - 1)) → H) :
-    nestAt hop k v = hopAt hop (splice n k v (v ⟨k.1, by omega⟩)) k (hop (slice n k v)) := rfl
+    nestAt hop k v = hopAt hop (splice n k v (v ⟨k.val, by omega⟩)) k (hop (slice n k v)) := rfl
 
 /-- Membership characterization for `NaryHyperop.nestAt`. -/
 @[simp, grind =] lemma mem_nestAt_iff {hop : (Fin n → H) → Set H} {k : Fin n}

@@ -37,6 +37,11 @@ and their specializations to the complex exponential character $(\mathbb{C}, \ex
   `Complex.fourExponentialsConjecture_iff`, `Complex.SchanuelConjecture`,
   `Complex.schanuelConjecture_def`, `Complex.schanuelConjecture_iff`: complex exponential character,
   subspace identification with `TauCeti.algebraicLogs`, and complex specializations.
+
+## References
+
+* Ralph L. Childress, *Recursive Prime Factorizations: Dyck Words as Numbers*, arXiv:2102.02777
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

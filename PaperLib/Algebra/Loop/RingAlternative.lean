@@ -38,6 +38,11 @@ is not an RA loop.
   `Loop.CheinMoufangDouble.not_isRALoop_perm_fin3`,
   `Loop.exists_fintype_isMoufang_and_not_isRALoop`: Chein's Moufang double `M(G, 2)` and the
   `12`-element Moufang non-RA loop `M(S₃, 2)`.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -546,7 +546,7 @@ private lemma diskMode_polar (L : ℂ →L[ℝ] ℝ) (n : ℕ) (s r θ : ℝ) :
   rw [diskMode, ← complex_mk_eq_repr_symm, norm_sq_euclid_two]
   change (s / 2) ^ n * L ((⟨r * cos θ, r * sin θ⟩ : ℂ) ^ n) *
       besselJReduced n (s ^ 2 * ((r * cos θ) ^ 2 + (r * sin θ) ^ 2)) = _
-  rw [hz, mul_pow, ← Complex.exp_nat_mul,
+  rw [hz, mul_pow, ← Complex.exp_natCast_mul,
     show (n : ℂ) * ((θ : ℂ) * I) = (((n : ℝ) * θ : ℝ) : ℂ) * I by push_cast; ring,
     Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, ← Complex.ofReal_pow,
     ← Complex.real_smul, map_smul, smul_eq_mul, hsq, besselJ_natCast_eq_pow_mul_besselJReduced,
@@ -601,7 +601,7 @@ private lemma laplacian_diskMode (L : ℂ →L[ℝ] ℝ) (n : ℕ) (s : ℝ)
     rw [TauCeti.laplacian_comp_linearIsometryEquiv_right, Function.comp_apply]
     exact ((analyticAt_id.pow n).harmonicAt.comp_CLM L).2.eq_of_nhds
   have hΔrad : Δ rad p = 4 * ‖p‖ ^ 2 * deriv (deriv ρ) (‖p‖ ^ 2) + 4 * deriv ρ (‖p‖ ^ 2) := by
-    have h0 := (hρ_cd.of_le h2le).laplacian_comp_norm_sq p
+    have h0 := (hρ_cd.contDiffAt.of_le h2le).laplacian_comp_norm_sq (x := p)
     rw [finrank_euclideanSpace_fin] at h0; simpa [rad] using by linear_combination h0
   have hfderiv_h : fderiv ℝ h p p = (n : ℝ) * h p := by
     have hscale : (fun t : ℝ ↦ h (t • p)) = fun t : ℝ ↦ t ^ n * h p := funext fun t ↦ by

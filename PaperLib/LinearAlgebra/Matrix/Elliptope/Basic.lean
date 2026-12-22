@@ -601,7 +601,7 @@ theorem rank_padCols {m d k : ℕ} {K : Type*} [Field K]
       congr 1
       ext s
       simp
-  rw [Matrix.rank, Matrix.rank, hrange]
+  rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin, hrange]
 
 /-- **Orthogonal column compression**: every `d × m` unit-row matrix `A` of rank `k` can be
 right-multiplied by an `m × m` orthogonal matrix `Q` (`Q * Qᵀ = 1`) to yield `padCols m Ā`,

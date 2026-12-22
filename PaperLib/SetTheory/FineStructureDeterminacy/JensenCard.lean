@@ -207,27 +207,27 @@ theorem exists_ord_relIso_eps {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
   let R : ZFSet.{u} := (prod B B).sep (fun p ↦ ∃ a b, p = pair a b ∧ a ∈ b)
   have hRM : R ∈ M := hP.sep_mem_of_comprehension htr hM.isInnerModel.satisfiesComprehension
     (hrc.prod_mem hBM hBM) Fin.elim0
-  have hRiff : ∀ x y : B, pair x.1 y.1 ∈ R ↔ x.1 ∈ y.1 := fun x y ↦ by
+  have hRiff : ∀ x y : B, pair x.val y.val ∈ R ↔ x.val ∈ y.val := fun x y ↦ by
     simp only [R, mem_sep, pair_mem_prod]
     constructor
     · rintro ⟨_, a, b, hEq, hab⟩
       obtain ⟨rfl, rfl⟩ := pair_injective hEq
       exact hab
     · intro hxy
-      exact ⟨⟨x.2, y.2⟩, x.1, y.1, rfl, hxy⟩
-  have hlt : ∀ x y : B, x.1 ∈ y.1 ↔ x.1.rank < y.1.rank := fun x y ↦ by
-    have hx := (isOrdinal_toZFSet γ).mem (hBsub x.2)
-    have hy := (isOrdinal_toZFSet γ).mem (hBsub y.2)
+      exact ⟨⟨x.property, y.property⟩, x.val, y.val, rfl, hxy⟩
+  have hlt : ∀ x y : B, x.val ∈ y.val ↔ x.val.rank < y.val.rank := fun x y ↦ by
+    have hx := (isOrdinal_toZFSet γ).mem (hBsub x.property)
+    have hy := (isOrdinal_toZFSet γ).mem (hBsub y.property)
     rw [← Ordinal.toZFSet_mem_toZFSet_iff, hx.toZFSet_rank_eq, hy.toZFSet_rank_eq]
-  have hwo : IsWellOrder B (fun x y : B ↦ pair x.1 y.1 ∈ R) := by
+  have hwo : IsWellOrder B (fun x y : B ↦ pair x.val y.val ∈ R) := by
     refine @IsWellOrder.mk _ _ ⟨fun x y h1 h2 ↦ Subtype.ext ?_⟩
-      (Subrelation.wf (r := InvImage (· < ·) (fun z : B ↦ z.1.rank))
+      (Subrelation.wf (r := InvImage (· < ·) (fun z : B ↦ z.val.rank))
         (fun h ↦ (hlt _ _).mp ((hRiff _ _).mp h)) (InvImage.wf _ wellFounded_lt))
-    have hEq : x.1.rank = y.1.rank := le_antisymm
+    have hEq : x.val.rank = y.val.rank := le_antisymm
       (not_lt.mp fun h ↦ h2 ((hRiff y x).mpr ((hlt y x).mpr h)))
       (not_lt.mp fun h ↦ h1 ((hRiff x y).mpr ((hlt x y).mpr h)))
-    have hx := (isOrdinal_toZFSet γ).mem (hBsub x.2)
-    have hy := (isOrdinal_toZFSet γ).mem (hBsub y.2)
+    have hx := (isOrdinal_toZFSet γ).mem (hBsub x.property)
+    have hy := (isOrdinal_toZFSet γ).mem (hBsub y.property)
     rw [← hx.toZFSet_rank_eq, ← hy.toZFSet_rank_eq, hEq]
   obtain ⟨ξ, f, hfM, hf⟩ :=
     PaperLib.ZFClass.IsInnerModelZFC.exists_ord_relIso hM hBM hRM hwo
@@ -363,9 +363,9 @@ theorem exists_isZFInjection_prod_self {M : ZFClass.{u}} (hM : M.IsInnerModelZFC
       rw [← Ordinal.toZFSet_mem_toZFSet_iff,
         ((isOrdinal_toZFSet κ).mem hu).toZFSet_rank_eq,
         ((isOrdinal_toZFSet κ).mem hv).toZFSet_rank_eq]
-    have hRiff : ∀ p₁ p₂ : P, pair p₁.1 p₂.1 ∈ R ↔ key p₁.1 < key p₂.1 := fun p₁ p₂ ↦ by
-      obtain ⟨a₁, ha₁, b₁, hb₁, hp₁⟩ := mem_prod.mp p₁.2
-      obtain ⟨a₂, ha₂, b₂, hb₂, hp₂⟩ := mem_prod.mp p₂.2
+    have hRiff : ∀ p₁ p₂ : P, pair p₁.val p₂.val ∈ R ↔ key p₁.val < key p₂.val := fun p₁ p₂ ↦ by
+      obtain ⟨a₁, ha₁, b₁, hb₁, hp₁⟩ := mem_prod.mp p₁.property
+      obtain ⟨a₂, ha₂, b₂, hb₂, hp₂⟩ := mem_prod.mp p₂.property
       have hmlt_iff : ∀ x₁ y₁ x₂ y₂, x₁ ∈ κ.toZFSet → y₁ ∈ κ.toZFSet →
           x₂ ∈ κ.toZFSet → y₂ ∈ κ.toZFSet →
           (mlt x₁ y₁ x₂ y₂ ↔ max x₁.rank y₁.rank < max x₂.rank y₂.rank) := by
@@ -391,13 +391,13 @@ theorem exists_isZFInjection_prod_self {M : ZFClass.{u}} (hM : M.IsInnerModelZFC
         exact ea1 ▸ eb1 ▸ ea2 ▸ eb2 ▸ hg
       · intro hg
         exact ⟨⟨⟨ha₁, hb₁⟩, ⟨ha₂, hb₂⟩⟩, pair a₁ b₁, pair a₂ b₂, rfl, a₁, b₁, rfl, a₂, b₂, rfl, hg⟩
-    have hwo : IsWellOrder P (fun p₁ p₂ : P ↦ pair p₁.1 p₂.1 ∈ R) :=
+    have hwo : IsWellOrder P (fun p₁ p₂ : P ↦ pair p₁.val p₂.val ∈ R) :=
       @IsWellOrder.mk _ _ ⟨fun p₁ p₂ h1 h2 ↦ Subtype.ext <| by
-        have hEq : key p₁.1 = key p₂.1 := le_antisymm
+        have hEq : key p₁.val = key p₂.val := le_antisymm
           (not_lt.mp fun h ↦ h2 ((hRiff p₂ p₁).mpr h))
           (not_lt.mp fun h ↦ h1 ((hRiff p₁ p₂).mpr h))
-        obtain ⟨a₁, ha₁, b₁, hb₁, hp₁⟩ := mem_prod.mp p₁.2
-        obtain ⟨a₂, ha₂, b₂, hb₂, hp₂⟩ := mem_prod.mp p₂.2
+        obtain ⟨a₁, ha₁, b₁, hb₁, hp₁⟩ := mem_prod.mp p₁.property
+        obtain ⟨a₂, ha₂, b₂, hb₂, hp₂⟩ := mem_prod.mp p₂.property
         rw [hp₁, hp₂, hkey, hkey] at hEq
         have haEq : a₁.rank = a₂.rank := congrArg (fun t ↦ (ofLex (ofLex t).2).1) hEq
         have hbEq : b₁.rank = b₂.rank := congrArg (fun t ↦ (ofLex (ofLex t).2).2) hEq
@@ -405,7 +405,7 @@ theorem exists_isZFInjection_prod_self {M : ZFClass.{u}} (hM : M.IsInnerModelZFC
           ← ((isOrdinal_toZFSet κ).mem ha₂).toZFSet_rank_eq,
           ← ((isOrdinal_toZFSet κ).mem hb₁).toZFSet_rank_eq,
           ← ((isOrdinal_toZFSet κ).mem hb₂).toZFSet_rank_eq, haEq, hbEq]⟩
-        (Subrelation.wf (r := InvImage (· < ·) (fun p : P ↦ key p.1))
+        (Subrelation.wf (r := InvImage (· < ·) (fun p : P ↦ key p.val))
           (fun h ↦ (hRiff _ _).mp h) (InvImage.wf _ wellFounded_lt))
     obtain ⟨ξ, e, heM, he⟩ :=
       PaperLib.ZFClass.IsInnerModelZFC.exists_ord_relIso hM hPM hRM hwo
@@ -445,13 +445,16 @@ theorem exists_isZFInjection_prod_self {M : ZFClass.{u}} (hM : M.IsInnerModelZFC
           rw [← Cardinal.lift_le.{u + 1}, Cardinal.lift_mul, ← cardinalMk_coe_sort,
             ← cardinalMk_coe_sort]
           simpa only [Cardinal.mk_prod, Cardinal.lift_id] using Cardinal.mk_le_of_injective
-            (f := fun u : κ.toZFSet ↦ ((⟨(heDom u.1 u.2).choose, (heDom u.1 u.2).choose_spec.1⟩,
-              ⟨(heDom u.1 u.2).choose_spec.2.choose,
-                (heDom u.1 u.2).choose_spec.2.choose_spec.1⟩) : δ.toZFSet × δ.toZFSet))
-            fun u₁ u₂ hEq ↦ Subtype.ext <| he.isZFBijection.2.1 u₁.1 (htrξ u₁.2) u₂.1 (htrξ u₂.2)
-              _ (heDom u₁.1 u₁.2).choose_spec.2.choose_spec.2
-              ((congrArg₂ pair (congrArg (fun t ↦ t.1.1) hEq)
-                (congrArg (fun t ↦ t.2.1) hEq)) ▸ (heDom u₂.1 u₂.2).choose_spec.2.choose_spec.2)
+            (f := fun u : κ.toZFSet ↦ ((⟨(heDom u.val u.property).choose,
+                (heDom u.val u.property).choose_spec.1⟩,
+              ⟨(heDom u.val u.property).choose_spec.2.choose,
+                (heDom u.val u.property).choose_spec.2.choose_spec.1⟩) : δ.toZFSet × δ.toZFSet))
+            fun u₁ u₂ hEq ↦ Subtype.ext <| he.isZFBijection.2.1 u₁.val (htrξ u₁.property) u₂.val
+                (htrξ u₂.property)
+              _ (heDom u₁.val u₁.property).choose_spec.2.choose_spec.2
+              ((congrArg₂ pair (congrArg (fun t ↦ t.1.val) hEq)
+                (congrArg (fun t ↦ t.2.val) hEq)) ▸
+                    (heDom u₂.val u₂.property).choose_spec.2.choose_spec.2)
         exact (hle.trans_lt (Cardinal.mul_lt_aleph0 hδf hδf)).not_ge
           (by simpa using Ordinal.card_le_card hω : ℵ₀ ≤ κ.toZFSet.card)
       · obtain ⟨θ, hθδ, hθC, g, hgM, hg⟩ := exists_isInnerModelCardinal_bij hM δ
@@ -849,9 +852,9 @@ theorem exists_isZFInjection_finSeqs {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
     rw [hEq]; exact hsep
   have hfold_exists : ∀ (m : ℕ) (xs : Fin m → A),
       ∃ (ys : Fin (m + 1) → o.toZFSet),
-        (ys 0).1 = ∅ ∧
-        ∀ j : Fin m, ∃ v ∈ o.toZFSet, pair (xs j).1 v ∈ f ∧
-          pair (pair (ys j.castSucc).1 v) (ys j.succ).1 ∈ π := by
+        (ys 0).val = ∅ ∧
+        ∀ j : Fin m, ∃ v ∈ o.toZFSet, pair (xs j).val v ∈ f ∧
+          pair (pair (ys j.castSucc).val v) (ys j.succ).val ∈ π := by
     intro m
     induction m with
     | zero =>
@@ -861,16 +864,16 @@ theorem exists_isZFInjection_finSeqs {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
       intro xs
       obtain ⟨ys0, h0, hstep⟩ := ih (Fin.init xs)
       let aLast := xs (Fin.last m)
-      obtain ⟨vLast, hfv, _⟩ := hf.1.2 aLast.1 aLast.2
+      obtain ⟨vLast, hfv, _⟩ := hf.1.2 aLast.val aLast.property
       have hvLast : vLast ∈ o.toZFSet := (pair_mem_prod.mp (hf.1.1 hfv)).2
       let accLast := ys0 (Fin.last m)
       obtain ⟨nxt, hπnxt, _⟩ :=
-        hπ.1.2 (pair accLast.1 vLast) (pair_mem_prod.mpr ⟨accLast.2, hvLast⟩)
+        hπ.1.2 (pair accLast.val vLast) (pair_mem_prod.mpr ⟨accLast.property, hvLast⟩)
       have hnxt : nxt ∈ o.toZFSet := (pair_mem_prod.mp (hπ.1.1 hπnxt)).2
       let ys1 : Fin (m + 2) → o.toZFSet :=
         Fin.snoc (α := fun _ ↦ (o.toZFSet : ZFClass.{u})) ys0 ⟨nxt, hnxt⟩
       refine ⟨ys1, ?_, fun j ↦ ?_⟩
-      · change (ys1 (Fin.castSucc (0 : Fin (m + 1)))).1 = ∅
+      · change (ys1 (Fin.castSucc (0 : Fin (m + 1)))).val = ∅
         simp only [ys1, Fin.snoc_castSucc]; exact h0
       · cases j using Fin.lastCases with
         | last =>
@@ -879,11 +882,11 @@ theorem exists_isZFInjection_finSeqs {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
         | cast j =>
           obtain ⟨v, hv, hfj, hπj⟩ := hstep j
           refine ⟨v, hv, hfj, ?_⟩
-          have h1 : (ys1 j.castSucc.castSucc).1 = (ys0 j.castSucc).1 := by
+          have h1 : (ys1 j.castSucc.castSucc).val = (ys0 j.castSucc).val := by
             simp [ys1, Fin.snoc_castSucc]
-          have h2 : (ys1 j.castSucc.succ).1 = (ys0 j.succ).1 := by
+          have h2 : (ys1 j.castSucc.succ).val = (ys0 j.succ).val := by
             change (Fin.snoc (α := fun _ ↦ (o.toZFSet : ZFClass.{u})) ys0 ⟨nxt, hnxt⟩
-              j.succ.castSucc).1 = (ys0 j.succ).1
+              j.succ.castSucc).val = (ys0 j.succ).val
             rw [Fin.snoc_castSucc]
           rw [h1, h2]; exact hπj
   have hfold_unique : ∀ {m : ℕ} {xs : Fin m → A} {t₁ t₂ : ZFSet.{u}},
@@ -904,24 +907,24 @@ theorem exists_isZFInjection_finSeqs {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
       have hjlt : j < m := Nat.lt_of_succ_le hj
       have hexj : ∃ acc₁ ∈ o.toZFSet, pair (natZF j) acc₁ ∈ encodeTuple zs1 := by
         obtain ⟨h1lt, _⟩ := (pair_mem_encodeTuple_iff zs1).mp h1
-        exact ⟨(zs1 ⟨j, Nat.lt_of_succ_lt h1lt⟩).1, (zs1 ⟨j, Nat.lt_of_succ_lt h1lt⟩).2,
+        exact ⟨(zs1 ⟨j, Nat.lt_of_succ_lt h1lt⟩).val, (zs1 ⟨j, Nat.lt_of_succ_lt h1lt⟩).property,
           (pair_mem_encodeTuple_iff zs1).mpr ⟨Nat.lt_of_succ_lt h1lt, rfl⟩⟩
       have hexj2 : ∃ acc₂ ∈ o.toZFSet, pair (natZF j) acc₂ ∈ encodeTuple zs2 := by
         obtain ⟨h2lt, _⟩ := (pair_mem_encodeTuple_iff zs2).mp h2
-        exact ⟨(zs2 ⟨j, Nat.lt_of_succ_lt h2lt⟩).1, (zs2 ⟨j, Nat.lt_of_succ_lt h2lt⟩).2,
+        exact ⟨(zs2 ⟨j, Nat.lt_of_succ_lt h2lt⟩).val, (zs2 ⟨j, Nat.lt_of_succ_lt h2lt⟩).property,
           (pair_mem_encodeTuple_iff zs2).mpr ⟨Nat.lt_of_succ_lt h2lt, rfl⟩⟩
       obtain ⟨acc₁, hacc1o, hacc1⟩ := hexj
       obtain ⟨acc₂, hacc2o, hacc2⟩ := hexj2
       have haccEq : acc₁ = acc₂ := ih (Nat.le_of_lt hjlt) acc₁ acc₂ hacc1 hacc2
-      obtain ⟨v, hfv, _⟩ := hf.1.2 (xs ⟨j, hjlt⟩).1 (xs ⟨j, hjlt⟩).2
+      obtain ⟨v, hfv, _⟩ := hf.1.2 (xs ⟨j, hjlt⟩).val (xs ⟨j, hjlt⟩).property
       have hvo := (pair_mem_prod.mp (hf.1.1 hfv)).2
-      have hxsj : pair (natZF j) (xs ⟨j, hjlt⟩).1 ∈ encodeTuple xs :=
+      have hxsj : pair (natZF j) (xs ⟨j, hjlt⟩).val ∈ encodeTuple xs :=
         (pair_mem_encodeTuple_iff xs).mpr ⟨hjlt, rfl⟩
       obtain ⟨k1', _, hk1', nxt1, _, hnxt1, q1, _, hq1, hπ1⟩ :=
-        hst1.2 (natZF j) (natZF_mem_natZF_iff.mpr hjlt) _ (xs ⟨j, hjlt⟩).2 hxsj
+        hst1.2 (natZF j) (natZF_mem_natZF_iff.mpr hjlt) _ (xs ⟨j, hjlt⟩).property hxsj
           v hvo hfv acc₁ hacc1o hacc1
       obtain ⟨k2', _, hk2', nxt2, _, hnxt2, q2, _, hq2, hπ2⟩ :=
-        hst2.2 (natZF j) (natZF_mem_natZF_iff.mpr hjlt) _ (xs ⟨j, hjlt⟩).2 hxsj
+        hst2.2 (natZF j) (natZF_mem_natZF_iff.mpr hjlt) _ (xs ⟨j, hjlt⟩).property hxsj
           v hvo hfv acc₂ hacc2o hacc2
       have ha1Eq : a₁ = nxt1 := (isFinSeq_encodeTuple zs1).2.2.2 _ _ h1 _ _
         (by rw [natZF_succ j, ← hk1']; exact hnxt1) rfl
@@ -934,7 +937,7 @@ theorem exists_isZFInjection_finSeqs {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
       t₁ ∈ finSeqs o.toZFSet → t₂ ∈ finSeqs o.toZFSet →
       stepRel (encodeTuple xs₁) (natZF m) t₁ → stepRel (encodeTuple xs₂) (natZF m) t₂ →
       ∀ j ≤ m, ∀ acc, pair (natZF j) acc ∈ t₁ → pair (natZF j) acc ∈ t₂ →
-        ∀ i : Fin m, i.1 < j → xs₁ i = xs₂ i := by
+        ∀ i : Fin m, i.val < j → xs₁ i = xs₂ i := by
     intro m xs₁ xs₂ t₁ t₂ ht1 ht2 hst1 hst2 j
     obtain ⟨m1, zs1, rfl⟩ := mem_finSeqs_iff.mp ht1
     obtain ⟨m2, zs2, rfl⟩ := mem_finSeqs_iff.mp ht2
@@ -945,23 +948,23 @@ theorem exists_isZFInjection_finSeqs {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
       have hjlt : j < m := Nat.lt_of_succ_le hj
       obtain ⟨h1lt, _⟩ := (pair_mem_encodeTuple_iff zs1).mp h1
       obtain ⟨h2lt, _⟩ := (pair_mem_encodeTuple_iff zs2).mp h2
-      let acc₁ := (zs1 ⟨j, Nat.lt_of_succ_lt h1lt⟩).1
-      let acc₂ := (zs2 ⟨j, Nat.lt_of_succ_lt h2lt⟩).1
-      have hacc1o := (zs1 ⟨j, Nat.lt_of_succ_lt h1lt⟩).2
-      have hacc2o := (zs2 ⟨j, Nat.lt_of_succ_lt h2lt⟩).2
+      let acc₁ := (zs1 ⟨j, Nat.lt_of_succ_lt h1lt⟩).val
+      let acc₂ := (zs2 ⟨j, Nat.lt_of_succ_lt h2lt⟩).val
+      have hacc1o := (zs1 ⟨j, Nat.lt_of_succ_lt h1lt⟩).property
+      have hacc2o := (zs2 ⟨j, Nat.lt_of_succ_lt h2lt⟩).property
       have hacc1 : pair (natZF j) acc₁ ∈ encodeTuple zs1 :=
         (pair_mem_encodeTuple_iff zs1).mpr ⟨Nat.lt_of_succ_lt h1lt, rfl⟩
       have hacc2 : pair (natZF j) acc₂ ∈ encodeTuple zs2 :=
         (pair_mem_encodeTuple_iff zs2).mpr ⟨Nat.lt_of_succ_lt h2lt, rfl⟩
-      obtain ⟨v1, hfv1, _⟩ := hf.1.2 (xs₁ ⟨j, hjlt⟩).1 (xs₁ ⟨j, hjlt⟩).2
-      obtain ⟨v2, hfv2, _⟩ := hf.1.2 (xs₂ ⟨j, hjlt⟩).1 (xs₂ ⟨j, hjlt⟩).2
+      obtain ⟨v1, hfv1, _⟩ := hf.1.2 (xs₁ ⟨j, hjlt⟩).val (xs₁ ⟨j, hjlt⟩).property
+      obtain ⟨v2, hfv2, _⟩ := hf.1.2 (xs₂ ⟨j, hjlt⟩).val (xs₂ ⟨j, hjlt⟩).property
       have hv1o := (pair_mem_prod.mp (hf.1.1 hfv1)).2
       have hv2o := (pair_mem_prod.mp (hf.1.1 hfv2)).2
       obtain ⟨k1', _, hk1', nxt1, _, hnxt1, q1, hq1P, hq1, hπ1⟩ :=
-        hst1.2 (natZF j) (natZF_mem_natZF_iff.mpr hjlt) _ (xs₁ ⟨j, hjlt⟩).2
+        hst1.2 (natZF j) (natZF_mem_natZF_iff.mpr hjlt) _ (xs₁ ⟨j, hjlt⟩).property
           ((pair_mem_encodeTuple_iff xs₁).mpr ⟨hjlt, rfl⟩) v1 hv1o hfv1 acc₁ hacc1o hacc1
       obtain ⟨k2', _, hk2', nxt2, _, hnxt2, q2, hq2P, hq2, hπ2⟩ :=
-        hst2.2 (natZF j) (natZF_mem_natZF_iff.mpr hjlt) _ (xs₂ ⟨j, hjlt⟩).2
+        hst2.2 (natZF j) (natZF_mem_natZF_iff.mpr hjlt) _ (xs₂ ⟨j, hjlt⟩).property
           ((pair_mem_encodeTuple_iff xs₂).mpr ⟨hjlt, rfl⟩) v2 hv2o hfv2 acc₂ hacc2o hacc2
       have hnxt1Eq : nxt1 = acc := (isFinSeq_encodeTuple zs1).2.2.2 _ _
         (by rw [natZF_succ j, ← hk1']; exact hnxt1) _ _ h1 rfl
@@ -973,7 +976,8 @@ theorem exists_isZFInjection_finSeqs {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
       · exact ih (Nat.le_of_lt hjlt) acc₁ hacc1 (haccEq ▸ hacc2) i hilt
       · have hiFin : i = ⟨j, hjlt⟩ := Fin.ext hieq
         rw [hiFin]
-        exact Subtype.ext (hf.2 _ (xs₁ ⟨j, hjlt⟩).2 _ (xs₂ ⟨j, hjlt⟩).2 v2 (hvEq ▸ hfv1) hfv2)
+        exact Subtype.ext (hf.2 _ (xs₁ ⟨j, hjlt⟩).property _ (xs₂ ⟨j, hjlt⟩).property v2
+            (hvEq ▸ hfv1) hfv2)
   refine ⟨h, hhM, ⟨fun p hp ↦ (mem_sep.mp hp).1, fun s hs ↦ ?_⟩, fun s₁ _ s₂ _ w h1 h2 ↦ ?_⟩
   · obtain ⟨m, xs, rfl⟩ := mem_finSeqs_iff.mp hs
     obtain ⟨ys, hys0, hystep⟩ := hfold_exists m xs
@@ -981,7 +985,7 @@ theorem exists_isZFInjection_finSeqs {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
     have htM : t ∈ finSeqs o.toZFSet := encodeTuple_mem_finSeqs ys
     have hst : stepRel (encodeTuple xs) (natZF m) t := by
       have h0t : pair (∅ : ZFSet.{u}) ∅ ∈ t := by
-        have h0' : pair (natZF 0) (ys 0).1 ∈ t :=
+        have h0' : pair (natZF 0) (ys 0).val ∈ t :=
           (pair_mem_encodeTuple_iff ys).mpr ⟨Nat.zero_lt_succ m, rfl⟩
         rwa [natZF_zero, hys0] at h0'
       refine ⟨h0t, fun k hk a _ hka v _ hfv acc _ hacc ↦ ?_⟩
@@ -989,16 +993,18 @@ theorem exists_isZFInjection_finSeqs {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
       obtain ⟨_, haEq⟩ := (pair_mem_encodeTuple_iff xs).mp hka
       obtain ⟨_, haccEq⟩ := (pair_mem_encodeTuple_iff ys).mp hacc
       obtain ⟨v', hv'o, hfv', hπ'⟩ := hystep ⟨j, hjm⟩
-      have hvEq : v = v' := (hf.1.2 (xs ⟨j, hjm⟩).1 (xs ⟨j, hjm⟩).2).unique (haEq ▸ hfv) hfv'
+      have hvEq : v = v' :=
+          (hf.1.2 (xs ⟨j, hjm⟩).val (xs ⟨j, hjm⟩).property).unique (haEq ▸ hfv) hfv'
       refine ⟨natZF (j + 1), natZF_mem_omega (j + 1), natZF_succ j,
-        (ys ⟨j + 1, Nat.succ_lt_succ hjm⟩).1, (ys ⟨j + 1, Nat.succ_lt_succ hjm⟩).2,
+        (ys ⟨j + 1, Nat.succ_lt_succ hjm⟩).val, (ys ⟨j + 1, Nat.succ_lt_succ hjm⟩).property,
         (pair_mem_encodeTuple_iff ys).mpr ⟨Nat.succ_lt_succ hjm, rfl⟩,
-        pair acc v, pair_mem_prod.mpr ⟨haccEq ▸ (ys ⟨j, Nat.lt_succ_of_lt hjm⟩).2, hvEq ▸ hv'o⟩,
+        pair acc v, pair_mem_prod.mpr ⟨haccEq ▸
+            (ys ⟨j, Nat.lt_succ_of_lt hjm⟩).property, hvEq ▸ hv'o⟩,
         rfl, ?_⟩
       rw [haccEq, hvEq]; exact hπ'
     have hn_o : natZF m ∈ o.toZFSet := hom_sub (natZF_mem_omega m)
-    let accM := (ys (Fin.last m)).1
-    have haccMo := (ys (Fin.last m)).2
+    let accM := (ys (Fin.last m)).val
+    have haccMo := (ys (Fin.last m)).property
     have haccM : pair (natZF m) accM ∈ t :=
       (pair_mem_encodeTuple_iff ys).mpr ⟨Nat.lt_succ_self m, rfl⟩
     obtain ⟨w, hπw, hπwU⟩ := hπ.1.2 (pair (natZF m) accM) (pair_mem_prod.mpr ⟨hn_o, haccMo⟩)
@@ -1026,7 +1032,7 @@ theorem exists_isZFInjection_finSeqs {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
     obtain ⟨m2, rfl, xs2, rfl⟩ := isFinSeq_iff.mp hfin2
     obtain rfl : m1 = m2 := natZF_injective hnEq
     have hxs : xs1 = xs2 := funext fun i ↦
-      hfold_inj ht1 ht2 hst1 hst2 m1 le_rfl acc1 hacc1 (haccEq ▸ hacc2) i i.2
+      hfold_inj ht1 ht2 hst1 hst2 m1 le_rfl acc1 hacc1 (haccEq ▸ hacc2) i i.isLt
     rw [hxs]
 
 theorem exists_isZFInjection_sUnion_indexed {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
@@ -1279,14 +1285,14 @@ private lemma omega0_mul_lt_of_lt_innerModelOrdSucc {M : ZFClass.{u}} (hM : M.Is
             _ = γ₂ := Ordinal.div_add_mod γ₂ Ordinal.omega0
         · rw [← Ordinal.div_add_mod γ₁ Ordinal.omega0, ← Ordinal.div_add_mod γ₂ Ordinal.omega0, hEq]
           exact (add_lt_add_iff_left _).mpr hlt
-  have hwo : IsWellOrder P (fun p₁ p₂ : P ↦ pair p₁.1 p₂.1 ∈ R) := by
-    have hex : ∀ p : P, ∃ u, u ∈ (Ordinal.omega0 * β).toZFSet ∧ pair u p.1 ∈ gExt := fun p ↦
-      hgExtIso.2.2.1 p.1 p.2
+  have hwo : IsWellOrder P (fun p₁ p₂ : P ↦ pair p₁.val p₂.val ∈ R) := by
+    have hex : ∀ p : P, ∃ u, u ∈ (Ordinal.omega0 * β).toZFSet ∧ pair u p.val ∈ gExt := fun p ↦
+      hgExtIso.2.2.1 p.val p.property
     let φ : P → Ordinal.{u} := fun p ↦ (Classical.choose (hex p)).rank
-    have hRφ : ∀ p₁ p₂ : P, pair p₁.1 p₂.1 ∈ R ↔ φ p₁ < φ p₂ := fun p₁ p₂ ↦ by
+    have hRφ : ∀ p₁ p₂ : P, pair p₁.val p₂.val ∈ R ↔ φ p₁ < φ p₂ := fun p₁ p₂ ↦ by
       obtain ⟨hu1, hp1⟩ := Classical.choose_spec (hex p₁)
       obtain ⟨hu2, hp2⟩ := Classical.choose_spec (hex p₂)
-      rw [← hgExtIso.2.2.2 _ hu1 _ hu2 p₁.1 p₁.2 p₂.1 p₂.2 hp1 hp2,
+      rw [← hgExtIso.2.2.2 _ hu1 _ hu2 p₁.val p₁.property p₂.val p₂.property hp1 hp2,
         ← Ordinal.toZFSet_mem_toZFSet_iff,
         ((isOrdinal_toZFSet _).mem hu1).toZFSet_rank_eq,
         ((isOrdinal_toZFSet _).mem hu2).toZFSet_rank_eq]

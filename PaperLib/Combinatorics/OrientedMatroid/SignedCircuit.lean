@@ -53,6 +53,11 @@ on `Fin 3` ($U_{2,3}$).
   `OrientedMatroid.uniformTwoThreeSignedMatroid_anchoredFundCircuit_two`,
   `OrientedMatroid.uniformTwoThreeSignedMatroid_anchoredFundCircuit_one`: concrete rank-`2`
   signed-circuit oriented matroid witness on `Fin 3` ($U_{2,3}$).
+
+## References
+
+* Kristóf Bérczi, Benedek Nádor, *A note on embracing exchange sequences in oriented matroids*,
+  arXiv:2511.14526 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -147,7 +152,7 @@ theorem support_eq_empty_iff : S.support = ∅ ↔ S = empty := by
 
 /-- A signed set has nonempty support iff it is not `SignedSet.empty`. -/
 theorem support_nonempty_iff : S.support.Nonempty ↔ S ≠ empty := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, support_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, support_eq_empty_iff]
 
 /-- Sign reversal `-S = (S.neg, S.pos)` on signed sets. -/
 instance instNeg : Neg (SignedSet α) where
@@ -557,7 +562,7 @@ theorem anchoredFundCircuit_neg_eq_singleton_iff :
     have hdom : M.toMatroid.IsBase B ∧ e ∈ M.E \ B := by
       by_contra hnot
       rw [M.anchoredFundCircuit_eq_empty_of_not hnot, SignedSet.empty_neg] at hneg
-      exact Set.empty_ne_singleton e hneg
+      exact (Set.singleton_nonempty e).ne_empty hneg.symm
     refine ⟨hdom.1, hdom.2, fun x hx hxe ↦ ?_⟩
     rcases hx with hxpos | hxneg
     · exact hxpos

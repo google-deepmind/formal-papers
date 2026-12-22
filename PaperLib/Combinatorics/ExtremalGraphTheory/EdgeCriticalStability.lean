@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.MinDegreeThreshold.Removal
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Extremal.Turan
@@ -55,6 +56,9 @@ and **Simonovits's exact Turán theorem**:
   Theory of Graphs (Proc. Colloq., Tihany, 1966), Academic Press (1968), 279–319.
 - P. Erdős and M. Simonovits, *On a valence problem in extremal graph theory*, Discrete Math. **5**
   (1973), 323–334.
+* Jianfeng Hou, Heng Li, Xizhi Liu, Long-Tu Yuan, Yixiao Zhang, *A step towards a general
+  density Corr\'{a}di--Hajnal Theorem*, arXiv:2302.09849 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -70,7 +74,7 @@ section EdgeCritical
 /-- A simple graph `F` is **edge-critical** if deleting some edge strictly decreases its
 chromatic number. -/
 @[expose] def IsEdgeCritical {W : Type*} (F : SimpleGraph W) : Prop :=
-  ∃ e ∈ F.edgeSet, (F.deleteEdges {e}).chromaticNumber < F.chromaticNumber
+  ∃ e, F.IsCriticalEdge e
 
 /-- Definitional unfolding of `F.IsEdgeCritical`. -/
 lemma isEdgeCritical_def {W : Type*} (F : SimpleGraph W) :
@@ -130,11 +134,8 @@ lemma IsEdgeCritical.exists_adj {W : Type*} {F : SimpleGraph W} (hF : F.IsEdgeCr
   induction e using Sym2.ind with | _ u v => exact ⟨u, v, by simpa using he⟩
 
 /-- Positive witness: the triangle `⊤ : SimpleGraph (Fin 3)` is edge-critical. -/
-theorem isEdgeCritical_top_fin_three : (⊤ : SimpleGraph (Fin 3)).IsEdgeCritical := by
-  have hχ : (⊤ : SimpleGraph (Fin 3)).chromaticNumber = (2 + 1 : ℕ) := by simp
-  rw [isEdgeCritical_iff_exists_adj_colorable hχ]
-  refine ⟨0, 1, by decide, ⟨Coloring.mk (fun i ↦ if i = 0 ∨ i = 1 then 0 else 1) ?_⟩⟩
-  intro a b hab; fin_cases a <;> fin_cases b <;> simp_all [deleteEdges_adj]
+theorem isEdgeCritical_top_fin_three : (⊤ : SimpleGraph (Fin 3)).IsEdgeCritical :=
+  exists_isCriticalEdge_top_fin_three
 
 /-- Negative witness: the 4-cycle `cycleGraph 4` is not edge-critical. -/
 theorem not_isEdgeCritical_cycleGraph_four : ¬ (cycleGraph 4).IsEdgeCritical := by
@@ -151,22 +152,8 @@ theorem not_isEdgeCritical_cycleGraph_four : ¬ (cycleGraph 4).IsEdgeCritical :=
 /-- Negative witness with chromatic number `3`: the disjoint union `K_3 ⊕g K_3` is not
 edge-critical. -/
 theorem not_isEdgeCritical_sum_top_fin_three :
-    ¬ ((⊤ : SimpleGraph (Fin 3)) ⊕g (⊤ : SimpleGraph (Fin 3))).IsEdgeCritical := by
-  let K : SimpleGraph (Fin 3 ⊕ Fin 3) := (⊤ : SimpleGraph (Fin 3)) ⊕g (⊤ : SimpleGraph (Fin 3))
-  have hχ : K.chromaticNumber = (2 + 1 : ℕ) := by simp [K]
-  rw [isEdgeCritical_iff_exists_adj_colorable hχ]
-  rintro ⟨u, v, huv, hcol⟩
-  have hle : (3 : ℕ∞) ≤ (K.deleteEdges {s(u, v)}).chromaticNumber := by
-    rcases u with u | u <;> rcases v with v | v
-    · exact (by simpa using chromaticNumber_mono_of_hom (⟨Sum.inr, fun {a b} hab ↦ by
-        simp [K, deleteEdges_adj, hab]⟩ :
-        (⊤ : SimpleGraph (Fin 3)) →g K.deleteEdges {s(.inl u, .inl v)}))
-    · simp [K] at huv
-    · simp [K] at huv
-    · exact (by simpa using chromaticNumber_mono_of_hom (⟨Sum.inl, fun {a b} hab ↦ by
-        simp [K, deleteEdges_adj, hab]⟩ :
-        (⊤ : SimpleGraph (Fin 3)) →g K.deleteEdges {s(.inr u, .inr v)}))
-  exact lt_irrefl (3 : ℕ∞) (lt_of_le_of_lt hle (lt_of_le_of_lt hcol.chromaticNumber_le (by decide)))
+    ¬ ((⊤ : SimpleGraph (Fin 3)) ⊕g (⊤ : SimpleGraph (Fin 3))).IsEdgeCritical :=
+  not_exists_isCriticalEdge_top_sum_top
 
 private lemma isContained_of_coloring_completeBetween {W V : Type*} [Fintype W]
     {F : SimpleGraph W} {G : SimpleGraph V} {ℓ : ℕ} (C : F.Coloring (Fin ℓ))
@@ -180,7 +167,7 @@ private lemma isContained_of_coloring_completeBetween {W V : Type*} [Fintype W]
     exact (card_filter_le _ _).trans ((card_univ (α := W)).symm ▸ hcard i)
   let φ (i : Fin ℓ) : S i ↪ A i := Classical.arbitrary (S i ↪ A i)
   let f : W → V := fun w ↦ (φ (C w) ⟨w, mem_filter.mpr ⟨mem_univ w, rfl⟩⟩ : V)
-  have hf_mem (w : W) : f w ∈ A (C w) := (φ (C w) _).2
+  have hf_mem (w : W) : f w ∈ A (C w) := (φ (C w) _).property
   have h_inj_color : ∀ {i j : Fin ℓ}, i = j → ∀ (x : S i) (y : S j),
       (φ i x : V) = (φ j y : V) → (x : W) = (y : W) := by
     rintro i j rfl x y hEq; exact congrArg Subtype.val ((φ i).injective (Subtype.ext hEq))
@@ -246,7 +233,7 @@ theorem isContained_of_colorable_deleteEdges
     have hfu : f u = x := by simp [f]
     have hfv : f v = y := by simp [f, huv.ne.symm]
     have hf_S₀ {w : W} (h1 : w ≠ u) (h2 : w ≠ v) (h3 : C w = i₀) : f w ∈ A₀ := by
-      simp only [f, h1, h2, h3, ↓reduceDIte]; exact (φ₀ _).2
+      simp only [f, h1, h2, h3, ↓reduceDIte]; exact (φ₀ _).property
     have hf_mem (w : W) : f w ∈ A (C w) := by
       by_cases h1 : w = u
       · subst h1; rwa [hfu, hCu]
@@ -254,7 +241,7 @@ theorem isContained_of_colorable_deleteEdges
         · subst h2; rwa [hfv, hCv]
         · by_cases h3 : C w = i₀
           · exact h3 ▸ sdiff_subset (hf_S₀ h1 h2 h3)
-          · simp only [f, h1, h2, h3, ↓reduceDIte]; exact (φ (C w) _).2
+          · simp only [f, h1, h2, h3, ↓reduceDIte]; exact (φ (C w) _).property
     have hfu_iff (w : W) : f w = x ↔ w = u := by
       refine ⟨fun h ↦ ?_, fun h ↦ h ▸ hfu⟩
       by_contra hnu
@@ -361,7 +348,7 @@ private lemma labelledCopyCount_top_fin_eq {V : Type*} [Fintype V] [DecidableEq 
     G.labelledCopyCount (⊤ : SimpleGraph (Fin k)) = k.factorial * #(G.cliqueFinset k) := by
   classical
   let eEquiv : {f : (⊤ : SimpleGraph (Fin k)) →g G // Function.Injective f} ≃
-      Σ t : G.cliqueFinset k, (Fin k ≃ t.1) :=
+      Σ t : G.cliqueFinset k, (Fin k ≃ t.val) :=
     { toFun := fun ⟨f, hf⟩ ↦
         have hcl : univ.image f ∈ G.cliqueFinset k := by
           rw [SimpleGraph.mem_cliqueFinset_iff]
@@ -375,25 +362,25 @@ private lemma labelledCopyCount_top_fin_eq {V : Type*} [Fintype V] [DecidableEq 
             ⟨fun _ _ h ↦ hf (congrArg Subtype.val h),
              fun ⟨v, hv⟩ ↦ by rcases mem_image.mp hv with ⟨i, _, rfl⟩; exact ⟨i, rfl⟩⟩⟩
       invFun := fun ⟨⟨t, ht⟩, e⟩ ↦
-        ⟨⟨fun i ↦ (e i).1, fun {a b} hab ↦
-            (SimpleGraph.mem_cliqueFinset_iff.mp ht).1 (e a).2 (e b).2
+        ⟨⟨fun i ↦ (e i).val, fun {a b} hab ↦
+            (SimpleGraph.mem_cliqueFinset_iff.mp ht).isClique (e a).property (e b).property
               fun h ↦ hab (e.injective (Subtype.ext h))⟩,
           Subtype.val_injective.comp e.injective⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by ext i; rfl)
       right_inv := fun ⟨⟨t, ht⟩, e⟩ ↦ by
-        have himg : univ.image (fun i : Fin k ↦ (e i).1) = t := by
+        have himg : univ.image (fun i : Fin k ↦ (e i).val) = t := by
           ext v; simp only [mem_image, mem_univ, true_and]
-          exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
+          exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
         have hsig : ∀ (s : Finset V) (hs : s ∈ G.cliqueFinset k) (_ : s = t) (e' : Fin k ≃ s),
             (∀ i, (e' i : V) = (e i : V)) →
-              (⟨⟨s, hs⟩, e'⟩ : Σ u : G.cliqueFinset k, Fin k ≃ u.1) = ⟨⟨t, ht⟩, e⟩ := by
+              (⟨⟨s, hs⟩, e'⟩ : Σ u : G.cliqueFinset k, Fin k ≃ u.val) = ⟨⟨t, ht⟩, e⟩ := by
           rintro _ _ rfl e' h; congr 1; ext i; exact h i
         exact hsig _ _ himg _ fun _ ↦ rfl }
   rw [← SimpleGraph.card_injective_hom_eq_labelledCopyCount, Nat.card_congr eEquiv,
     Nat.card_eq_fintype_card, Fintype.card_sigma]
-  have hfiber : ∀ t : G.cliqueFinset k, Fintype.card (Fin k ≃ t.1) = k.factorial := fun t ↦ by
-    have ht : Fintype.card t.1 = k := by
-      rw [Fintype.card_coe, (SimpleGraph.mem_cliqueFinset_iff.mp t.2).card_eq]
+  have hfiber : ∀ t : G.cliqueFinset k, Fintype.card (Fin k ≃ t.val) = k.factorial := fun t ↦ by
+    have ht : Fintype.card t.val = k := by
+      rw [Fintype.card_coe, (SimpleGraph.mem_cliqueFinset_iff.mp t.property).card_eq]
     rw [Fintype.card_congr (Equiv.equivCongr (Equiv.refl (Fin k)) (Fintype.equivFinOfCardEq ht)),
       Fintype.card_perm, Fintype.card_fin]
   simp_rw [hfiber]; rw [sum_const, card_univ, Fintype.card_coe, smul_eq_mul, mul_comm]
@@ -416,7 +403,7 @@ private lemma not_embeds_completeMultipartite_cliqueHypergraph
   refine hfree ⟨⟨⟨φ, fun {p₁ p₂} hp ↦ ?_⟩, hφ_inj⟩⟩
   rw [completeEquipartiteGraph_adj] at hp
   let g : Fin r → Fin m := fun i ↦ if i = p₁.1 then p₁.2 else if i = p₂.1 then p₂.2 else ⟨0, hm⟩
-  exact (mem_cliqueFinset_iff.mp (hf_edges g)).1
+  exact (mem_cliqueFinset_iff.mp (hf_edges g)).isClique
     (mem_image.mpr ⟨p₁.1, mem_univ _, by simp [φ, g]⟩)
     (mem_image.mpr ⟨p₂.1, mem_univ _, by simp [φ, g, hp.symm]⟩)
     (hφ_inj.ne (fun h ↦ hp (congrArg Prod.fst h)))
@@ -625,7 +612,7 @@ theorem exists_completeBetween_subsets_of_card_ge_of_missing_le
         rw [Fintype.card_subtype]; congr 1; ext k; simp
       rw [hRest_eq, card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin,
         card_pair hij.ne]
-    let pack : ((k : Fin r) → V) → (V × V) × (Rest → V) := fun f ↦ ((f i, f j), fun k ↦ f k.1)
+    let pack : ((k : Fin r) → V) → (V × V) × (Rest → V) := fun f ↦ ((f i, f j), fun k ↦ f k.val)
     have hpack_inj : Set.InjOn pack (badForPair i j) := fun f₁ _ f₂ _ hEq ↦ by
       funext k; by_cases hki : k = i
       · subst hki; exact congrArg (fun p ↦ p.1.1) hEq
@@ -1275,8 +1262,8 @@ private lemma card_edgeFinset_turanGraph_succ (m ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
       (turanGraph m ℓ).edgeFinset.card + (m - m / ℓ) := by
   let T := turanGraph (m + 1) ℓ; let x : Fin (m + 1) := Fin.last m
   have hiso : T.induce {x}ᶜ ≃g turanGraph m ℓ :=
-    { toFun := fun v ↦ ⟨v.1.1, by
-        have hlt := v.1.2; have : v.1.1 ≠ m := fun h ↦ v.2 (Fin.ext h); omega⟩
+    { toFun := fun v ↦ ⟨v.val.val, by
+        have hlt := v.val.isLt; have : v.val.val ≠ m := fun h ↦ v.property (Fin.ext h); omega⟩
       invFun := fun v ↦ ⟨v.castSucc, fun h ↦ by have := congrArg Fin.val h; simp [x] at this; omega⟩
       left_inv := fun _ ↦ Subtype.ext (Fin.ext rfl), right_inv := fun _ ↦ Fin.ext rfl
       map_rel_iff' := by simp [T, turanGraph_adj] }
@@ -1286,38 +1273,38 @@ private lemma card_edgeFinset_turanGraph_succ (m ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
   have hdeg_eq : T.degree x = m - m / ℓ := by
     rw [← T.card_neighborFinset_eq_degree]
     have hcomp : (T.neighborFinset x).card +
-        (univ.filter (fun v : Fin (m + 1) ↦ v.1 % ℓ = m % ℓ)).card = m + 1 := by
-      have h1 : T.neighborFinset x = univ.filter (fun v : Fin (m + 1) ↦ ¬ v.1 % ℓ = m % ℓ) := by
+        (univ.filter (fun v : Fin (m + 1) ↦ v.val % ℓ = m % ℓ)).card = m + 1 := by
+      have h1 : T.neighborFinset x = univ.filter (fun v : Fin (m + 1) ↦ ¬ v.val % ℓ = m % ℓ) := by
         ext v; simp [T, turanGraph_adj, x, ne_comm]
       have hadd := card_filter_add_card_filter_not (s := (univ : Finset (Fin (m + 1))))
-        (p := fun v : Fin (m + 1) ↦ v.1 % ℓ = m % ℓ)
+        (p := fun v : Fin (m + 1) ↦ v.val % ℓ = m % ℓ)
       simp only [card_univ, Fintype.card_fin] at hadd; rw [h1]; omega
-    have hnon : (univ.filter (fun v : Fin (m + 1) ↦ v.1 % ℓ = m % ℓ)).card = m / ℓ + 1 := by
-      have hx_mem : x ∈ univ.filter (fun v : Fin (m + 1) ↦ v.1 % ℓ = m % ℓ) := by simp [x]
+    have hnon : (univ.filter (fun v : Fin (m + 1) ↦ v.val % ℓ = m % ℓ)).card = m / ℓ + 1 := by
+      have hx_mem : x ∈ univ.filter (fun v : Fin (m + 1) ↦ v.val % ℓ = m % ℓ) := by simp [x]
       rw [← insert_erase hx_mem, card_insert_of_notMem (notMem_erase _ _)]
       congr 1; rw [← Fintype.card_fin (m / ℓ), ← card_univ]
-      refine card_bij (fun (v : Fin (m + 1)) hv ↦ ⟨v.1 / ℓ, by
-        have hv_ne : v.1 ≠ m := fun h ↦ (mem_erase.mp hv).1 (Fin.ext h)
+      refine card_bij (fun (v : Fin (m + 1)) hv ↦ ⟨v.val / ℓ, by
+        have hv_ne : v.val ≠ m := fun h ↦ (mem_erase.mp hv).1 (Fin.ext h)
         have hv_mod := (mem_filter.mp (mem_erase.mp hv).2).2
-        have hv_lt : v.1 < m := by omega
-        have := Nat.div_add_mod v.1 ℓ; have := Nat.div_add_mod m ℓ; nlinarith⟩)
+        have hv_lt : v.val < m := by omega
+        have := Nat.div_add_mod v.val ℓ; have := Nat.div_add_mod m ℓ; nlinarith⟩)
         (fun _ _ ↦ mem_univ _) ?_ ?_
       · intro v₁ hv₁ v₂ hv₂ hEq
         have h1 := (mem_filter.mp (mem_erase.mp hv₁).2).2
         have h2 := (mem_filter.mp (mem_erase.mp hv₂).2).2
-        have hdiv : v₁.1 / ℓ = v₂.1 / ℓ := congrArg Fin.val hEq
-        exact Fin.ext (calc v₁.1 = ℓ * (v₁.1 / ℓ) + v₁.1 % ℓ := (Nat.div_add_mod _ _).symm
-          _ = ℓ * (v₂.1 / ℓ) + v₂.1 % ℓ := by rw [hdiv, h1, h2]
-          _ = v₂.1 := Nat.div_add_mod _ _)
-      · intro q _; let val := q.1 * ℓ + m % ℓ; have hmod : m % ℓ < ℓ := Nat.mod_lt m (by omega)
+        have hdiv : v₁.val / ℓ = v₂.val / ℓ := congrArg Fin.val hEq
+        exact Fin.ext (calc v₁.val = ℓ * (v₁.val / ℓ) + v₁.val % ℓ := (Nat.div_add_mod _ _).symm
+          _ = ℓ * (v₂.val / ℓ) + v₂.val % ℓ := by rw [hdiv, h1, h2]
+          _ = v₂.val := Nat.div_add_mod _ _)
+      · intro q _; let val := q.val * ℓ + m % ℓ; have hmod : m % ℓ < ℓ := Nat.mod_lt m (by omega)
         have hval_lt : val < m := by
-          have := Nat.mul_le_mul_right ℓ q.2; have := Nat.div_add_mod m ℓ
+          have := Nat.mul_le_mul_right ℓ q.isLt; have := Nat.div_add_mod m ℓ
           dsimp only [val]; nlinarith
         refine ⟨⟨val, by omega⟩, mem_erase.mpr ⟨fun h ↦ by
           have := congrArg Fin.val h; simp [x] at this; omega,
           mem_filter.mpr ⟨mem_univ _, by simp [val]⟩⟩, Fin.ext (by
             dsimp only [val]
-            rw [mul_comm q.1 ℓ, Nat.mul_add_div (by omega : 0 < ℓ), Nat.div_eq_of_lt hmod,
+            rw [mul_comm q.val ℓ, Nat.mul_add_div (by omega : 0 < ℓ), Nat.div_eq_of_lt hmod,
               add_zero])⟩
     omega
   have hdeg_le : T.degree x ≤ T.edgeFinset.card := by
@@ -1374,8 +1361,8 @@ theorem exists_isIso_turanGraph_of_isEdgeCritical
         ((G.induce (S : Set (Fin n))).minDegree : ℝ) := by
       by_contra hlt; push Not at hlt
       obtain ⟨x, hx⟩ := exists_minimal_degree_vertex (G.induce (S : Set (Fin n)))
-      rw [hx] at hlt; let S' := S.erase x.1
-      have hS'_card : S'.card = S.card - 1 := card_erase_of_mem x.2
+      rw [hx] at hlt; let S' := S.erase x.val
+      have hS'_card : S'.card = S.card - 1 := card_erase_of_mem x.property
       have hS_gt_M : M < S.card := by
         by_contra hle; have hS_eq_M : S.card = M := by omega
         have hG_le : ((G.induce (S : Set (Fin n))).edgeFinset.card : ℝ) ≤ (M.choose 2 : ℝ) := by
@@ -1399,9 +1386,10 @@ theorem exists_isIso_turanGraph_of_isEdgeCritical
           (G.induce (S : Set (Fin n))).edgeFinset.card - (G.induce (S : Set (Fin n))).degree x := by
         let H := G.induce (S : Set (Fin n))
         let e : G.induce (S' : Set (Fin n)) ≃g H.induce ({x}ᶜ : Set (S : Set (Fin n))) :=
-          { toFun := fun v ↦ ⟨⟨v.1, mem_of_mem_erase v.2⟩,
-              fun h ↦ (mem_erase.mp v.2).1 (congrArg Subtype.val h)⟩
-            invFun := fun v ↦ ⟨v.1.1, mem_erase.mpr ⟨fun h ↦ v.2 (Subtype.ext h), v.1.2⟩⟩
+          { toFun := fun v ↦ ⟨⟨v.val, mem_of_mem_erase v.property⟩,
+              fun h ↦ (mem_erase.mp v.property).1 (congrArg Subtype.val h)⟩
+            invFun := fun v ↦ ⟨v.val.val, mem_erase.mpr ⟨fun h ↦ v.property
+                (Subtype.ext h), v.val.property⟩⟩
             left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
         rw [e.card_edgeFinset_eq, H.card_edgeFinset_induce_compl_singleton x,
           H.card_edgeFinset_deleteIncidenceSet x]

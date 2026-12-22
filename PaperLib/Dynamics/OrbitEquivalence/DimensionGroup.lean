@@ -62,7 +62,7 @@ theorem DynamicallySubequiv.of_mem_topologicalFullGroup {A B : Clopens X} {g : X
   obtain ⟨c, hc⟩ := mem_topologicalFullGroup_iff.mp hg
   let F : Finset G := c.range_finite.toFinset
   let e : Fin F.card ≃ {γ // γ ∈ F} := F.equivFin.symm
-  let elem : Fin F.card → G := fun i ↦ (e i).1
+  let elem : Fin F.card → G := fun i ↦ (e i).val
   let piece : Fin F.card → Clopens X := fun i ↦ A ⊓ c.fiberClopens (elem i)
   have hpiece_coe (i : Fin F.card) :
       (piece i : Set X) = (A : Set X) ∩ (c.fiberClopens (elem i) : Set X) := rfl
@@ -334,9 +334,9 @@ private noncomputable def swapInvolution {G : Type*} [DecidableEq G] (S P Q : Fi
     (g : G) : G :=
   if h : P ⊆ S ∧ Q ⊆ S ∧ P.card < Q.card then
     if ha : g ∈ P \ Q then
-      (sdiffInjection h.2.2 ⟨g, ha⟩).1
-    else if hb : ∃ a : ↥(P \ Q), (sdiffInjection h.2.2 a).1 = g then
-      (Classical.choose hb).1
+      (sdiffInjection h.2.2 ⟨g, ha⟩).val
+    else if hb : ∃ a : ↥(P \ Q), (sdiffInjection h.2.2 a).val = g then
+      (Classical.choose hb).val
     else
       g
   else
@@ -347,23 +347,24 @@ private lemma swapInvolution_involutive {G : Type*} [DecidableEq G] (S P Q : Fin
   intro g
   by_cases h : P ⊆ S ∧ Q ⊆ S ∧ P.card < Q.card
   · by_cases ha : g ∈ P \ Q
-    · have h1 : swapInvolution S P Q g = (sdiffInjection h.2.2 ⟨g, ha⟩).1 := by
+    · have h1 : swapInvolution S P Q g = (sdiffInjection h.2.2 ⟨g, ha⟩).val := by
         simp only [swapInvolution, h, and_self, ha, dite_true]
-      let y := (sdiffInjection h.2.2 ⟨g, ha⟩).1
+      let y := (sdiffInjection h.2.2 ⟨g, ha⟩).val
       have hy_not : y ∉ P \ Q := fun hm ↦
-        (Finset.mem_sdiff.mp (sdiffInjection h.2.2 ⟨g, ha⟩).2).2 (Finset.mem_sdiff.mp hm).1
-      have hb : ∃ a : ↥(P \ Q), (sdiffInjection h.2.2 a).1 = y := ⟨⟨g, ha⟩, rfl⟩
-      have h2 : swapInvolution S P Q y = (Classical.choose hb).1 := by
+        (Finset.mem_sdiff.mp (sdiffInjection h.2.2 ⟨g, ha⟩).property).2 (Finset.mem_sdiff.mp hm).1
+      have hb : ∃ a : ↥(P \ Q), (sdiffInjection h.2.2 a).val = y := ⟨⟨g, ha⟩, rfl⟩
+      have h2 : swapInvolution S P Q y = (Classical.choose hb).val := by
         simp only [swapInvolution, h, and_self, hy_not, hb, dite_true, dite_false]
       rw [h1, h2]
       exact congrArg Subtype.val
         ((sdiffInjection h.2.2).injective (Subtype.ext (Classical.choose_spec hb)))
-    · by_cases hb : ∃ a : ↥(P \ Q), (sdiffInjection h.2.2 a).1 = g
-      · have h1 : swapInvolution S P Q g = (Classical.choose hb).1 := by
+    · by_cases hb : ∃ a : ↥(P \ Q), (sdiffInjection h.2.2 a).val = g
+      · have h1 : swapInvolution S P Q g = (Classical.choose hb).val := by
           simp only [swapInvolution, h, and_self, ha, hb, dite_true, dite_false]
         let a₀ := Classical.choose hb
-        have h2 : swapInvolution S P Q a₀.1 = (sdiffInjection h.2.2 ⟨a₀.1, a₀.2⟩).1 := by
-          simp only [swapInvolution, h, and_self, a₀.2, dite_true]
+        have h2 : swapInvolution S P Q a₀.val =
+            (sdiffInjection h.2.2 ⟨a₀.val, a₀.property⟩).val := by
+          simp only [swapInvolution, h, and_self, a₀.property, dite_true]
         rw [h1, h2]
         exact Classical.choose_spec hb
       · have h1 : swapInvolution S P Q g = g := by
@@ -375,8 +376,8 @@ private lemma swapInvolution_mem_of_mem {G : Type*} [DecidableEq G] (S P Q : Fin
     (hs : s ∈ S) : swapInvolution S P Q s ∈ S := by
   dsimp only [swapInvolution]
   split_ifs with h ha hb
-  · exact h.2.1 (Finset.sdiff_subset (sdiffInjection h.2.2 ⟨s, ha⟩).2)
-  · exact h.1 (Finset.sdiff_subset (Classical.choose hb).2)
+  · exact h.2.1 (Finset.sdiff_subset (sdiffInjection h.2.2 ⟨s, ha⟩).property)
+  · exact h.1 (Finset.sdiff_subset (Classical.choose hb).property)
   · exact hs
   · exact hs
 
@@ -385,16 +386,16 @@ private lemma swapInvolution_mem_right_of_card_lt {G : Type*} [DecidableEq G]
     {s : G} (hs : s ∈ P) : swapInvolution S P Q s ∈ Q := by
   dsimp only [swapInvolution]
   split_ifs with h ha hb
-  · exact Finset.sdiff_subset (sdiffInjection h.2.2 ⟨s, ha⟩).2
+  · exact Finset.sdiff_subset (sdiffInjection h.2.2 ⟨s, ha⟩).property
   · obtain ⟨a, ha_eq⟩ := hb
-    exact absurd hs (Finset.mem_sdiff.mp (ha_eq ▸ (sdiffInjection h.2.2 a).2)).2
+    exact absurd hs (Finset.mem_sdiff.mp (ha_eq ▸ (sdiffInjection h.2.2 a).property)).2
   · by_contra hsQ
     exact ha (Finset.mem_sdiff.mpr ⟨hs, hsQ⟩)
   · exact absurd ⟨hPS, hQS, hlt⟩ h
 
 private lemma sigma_shape_ext {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X]
     [ContinuousConstSMul G X] (C : ClopenCastle G X) {j₁ j₂ : Fin C.numTowers}
-    {s₁ : (C.tower j₁).shape} {s₂ : (C.tower j₂).shape} (hj : j₁ = j₂) (hs : s₁.1 = s₂.1) :
+    {s₁ : (C.tower j₁).shape} {s₂ : (C.tower j₂).shape} (hj : j₁ = j₂) (hs : s₁.val = s₂.val) :
     (⟨j₁, s₁⟩ : Σ j : Fin C.numTowers, (C.tower j).shape) = ⟨j₂, s₂⟩ := by
   subst hj
   exact congrArg (Sigma.mk j₁) (Subtype.ext hs)
@@ -437,7 +438,7 @@ private lemma castleCoord_smul_of_mem_base {G X : Type*} [Group G] [TopologicalS
 
 private lemma inv_smul_mem_base_castleCoord {G X : Type*} [Group G] [TopologicalSpace X]
     [MulAction G X] [ContinuousConstSMul G X] (C : ClopenCastle G X) (z : X) :
-    (castleCoord C z).2.1⁻¹ • z ∈ (C.tower (castleCoord C z).1).base := by
+    (castleCoord C z).2.val⁻¹ • z ∈ (C.tower (castleCoord C z).1).base := by
   have hs := (C.exists_mem_tower z).choose_spec
   obtain ⟨x, hx, hz_eq⟩ := hs.choose_spec.2
   have hx_eq : hs.choose⁻¹ • z = x := inv_smul_eq_iff.mpr hz_eq
@@ -481,10 +482,10 @@ theorem exists_involution_mem_topologicalFullGroup_of_measure_lt {G X : Type*} [
   let c : LocallyConstant X G :=
     (castleCoord C).bind fun p ↦
       let S := (C.tower p.1).shape
-      let s := p.2.1
+      let s := p.2.val
       ((hitProfileLC A S).bind fun P ↦
         (hitProfileLC B S).map fun Q ↦ swapInvolution S P Q s * s⁻¹).comap
-        (Homeomorph.smul (α := X) s⁻¹)
+        (Homeomorph.smul (α := X) s⁻¹).toContinuousMap
   let gFun : X → X := fun z ↦ c z • z
   have hg_cont : Continuous gFun := continuous_iff_continuousAt.mpr fun z ↦
     ((continuous_const_smul (c z)).continuousAt).congr_of_eventuallyEq <|
@@ -497,19 +498,19 @@ theorem exists_involution_mem_topologicalFullGroup_of_measure_lt {G X : Type*} [
     have hcoord := castleCoord_smul_of_mem_base C hs hx
     dsimp only [c]
     rw [LocallyConstant.bind_apply, hcoord]
-    simp only [LocallyConstant.coe_comap, Function.comp_apply, ContinuousMap.coe_ofClass,
+    simp only [LocallyConstant.coe_comap, Function.comp_apply, Homeomorph.coe_toContinuousMap,
       Homeomorph.smul_apply, inv_smul_smul, LocallyConstant.bind_apply, LocallyConstant.map_apply]
   have hg_invol : Function.Involutive gFun := fun z ↦ by
     let p := castleCoord C z
-    let s := p.2.1
+    let s := p.2.val
     let x := s⁻¹ • z
     have hx : x ∈ (C.tower p.1).base := inv_smul_mem_base_castleCoord C z
     have hz : z = s • x := (smul_inv_smul s z).symm
     let S := (C.tower p.1).shape
     let t := swapInvolution S (hitProfileLC A S x) (hitProfileLC B S x) s
-    have ht : t ∈ S := swapInvolution_mem_of_mem S _ _ p.2.2
+    have ht : t ∈ S := swapInvolution_mem_of_mem S _ _ p.2.property
     have hgz : gFun z = t • x := by
-      dsimp only [gFun]; rw [hz, hc_eval p.1 s p.2.2 x hx, mul_smul, inv_smul_smul]
+      dsimp only [gFun]; rw [hz, hc_eval p.1 s p.2.property x hx, mul_smul, inv_smul_smul]
     have hgt : gFun (t • x) = s • x := by
       dsimp only [gFun]
       rw [hc_eval p.1 t ht x hx, swapInvolution_involutive S _ _ s, mul_smul, inv_smul_smul]
@@ -522,17 +523,17 @@ theorem exists_involution_mem_topologicalFullGroup_of_measure_lt {G X : Type*} [
   refine ⟨⟨gHomeo, hg_mem⟩, Subtype.ext (Homeomorph.ext hg_invol), ?_⟩
   rintro _ ⟨z, hzA, rfl⟩
   let p := castleCoord C z
-  let s := p.2.1
+  let s := p.2.val
   let x := s⁻¹ • z
   have hx : x ∈ (C.tower p.1).base := inv_smul_mem_base_castleCoord C z
   have hz : z = s • x := (smul_inv_smul s z).symm
   let S := (C.tower p.1).shape
-  have hsP : s ∈ hitProfileLC A S x := mem_hitProfileLC_iff.mpr ⟨p.2.2, hz ▸ hzA⟩
+  have hsP : s ∈ hitProfileLC A S x := mem_hitProfileLC_iff.mpr ⟨p.2.property, hz ▸ hzA⟩
   have htQ := swapInvolution_mem_right_of_card_lt (hitProfileLC_subset A S x)
     (hitProfileLC_subset B S x) (hC p.1 x hx) hsP
   change gFun z ∈ (B : Set X)
   dsimp only [gFun]
-  rw [hz, hc_eval p.1 s p.2.2 x hx, mul_smul, inv_smul_smul]
+  rw [hz, hc_eval p.1 s p.2.property x hx, mul_smul, inv_smul_smul]
   exact (mem_hitProfileLC_iff.mp htQ).2
 
 /-- **Kerr's Dynamical Comparison Theorem (Part ii, dynamical subequivalence)**: under exact
@@ -545,7 +546,7 @@ theorem dynamicallySubequiv_of_measure_lt {G X : Type*} [Group G] [TopologicalSp
       μ (A : Set X) < μ (B : Set X)) :
     DynamicallySubequiv G A B := by
   obtain ⟨g, -, hgAB⟩ := exists_involution_mem_topologicalFullGroup_of_measure_lt hμ
-  exact DynamicallySubequiv.of_mem_topologicalFullGroup g.2 hgAB
+  exact DynamicallySubequiv.of_mem_topologicalFullGroup g.property hgAB
 
 open scoped MulAction in
 /-- Active `[Nontrivial]` witness for dynamical comparison on the two-point discrete space `Bool`
@@ -580,12 +581,13 @@ variable {X : Type*} [TopologicalSpace X] [MulAction (Multiplicative ℤ) X]
 locally constant integer function `h` to `x ↦ h x - h (Multiplicative.ofAdd (-1) • x)`. -/
 def coboundaryHom : LocallyConstant X ℤ →+ LocallyConstant X ℤ :=
   AddMonoidHom.id (LocallyConstant X ℤ) -
-    LocallyConstant.comapAddMonoidHom (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-1 : ℤ)))
+    LocallyConstant.comapAddMonoidHom
+      (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-1 : ℤ))).toContinuousMap
 
 /-- Point-free formula for `MulAction.coboundaryHom`. -/
 theorem coboundaryHom_def (h : LocallyConstant X ℤ) :
     coboundaryHom h =
-      h - h.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-1 : ℤ))) := by
+      h - h.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-1 : ℤ))).toContinuousMap := by
   rfl
 
 /-- Pointwise evaluation of `MulAction.coboundaryHom`. -/
@@ -652,33 +654,38 @@ theorem coinvariantMk_coboundaryHom (h : LocallyConstant X ℤ) :
 /-- Precomposing any locally constant integer function by the action of `Multiplicative.ofAdd n`
 leaves its class in `MulAction.CoinvariantGroup X` unchanged. -/
 theorem coinvariantMk_comap_smul (n : ℤ) (h : LocallyConstant X ℤ) :
-    coinvariantMk (h.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd n))) =
+    coinvariantMk (h.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd n)).toContinuousMap) =
       coinvariantMk h := by
   have hstep (f : LocallyConstant X ℤ) :
-      coinvariantMk (f.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-1 : ℤ)))) =
+      coinvariantMk
+        (f.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-1 : ℤ))).toContinuousMap) =
         coinvariantMk f := by
     symm; rw [coinvariantMk_eq_iff]; exact ⟨f, rfl⟩
   induction n using Int.induction_on with
   | zero =>
-    have hid : h.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (0 : ℤ))) = h := by
+    have hid :
+        h.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (0 : ℤ))).toContinuousMap =
+          h := by
       ext x; simp
     rw [hid]
   | succ k ih =>
     let f : LocallyConstant X ℤ :=
-      h.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd ((k : ℤ) + 1)))
-    have hf : f.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-1 : ℤ))) =
-        h.comap (X := X) (Homeomorph.smul (α := X) (Multiplicative.ofAdd (k : ℤ))) := by
+      h.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd ((k : ℤ) + 1))).toContinuousMap
+    have hf : f.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-1 : ℤ))).toContinuousMap =
+        h.comap (X := X)
+          (Homeomorph.smul (α := X) (Multiplicative.ofAdd (k : ℤ))).toContinuousMap := by
       ext x
-      simp only [f, LocallyConstant.coe_comap, Function.comp_apply, ContinuousMap.coe_ofClass,
+      simp only [f, LocallyConstant.coe_comap, Function.comp_apply, Homeomorph.coe_toContinuousMap,
         Homeomorph.smul_apply, ← mul_smul, ← ofAdd_add, add_neg_cancel_right]
     rw [show coinvariantMk f = _ from (hstep f).symm, hf, ih]
   | pred k ih =>
     let f : LocallyConstant X ℤ :=
-      h.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-(k : ℤ))))
-    have hf : f.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-1 : ℤ))) =
-        h.comap (X := X) (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-(k : ℤ) - 1))) := by
+      h.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-(k : ℤ)))).toContinuousMap
+    have hf : f.comap (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-1 : ℤ))).toContinuousMap =
+        h.comap (X := X)
+          (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-(k : ℤ) - 1))).toContinuousMap := by
       ext x
-      simp only [f, LocallyConstant.coe_comap, Function.comp_apply, ContinuousMap.coe_ofClass,
+      simp only [f, LocallyConstant.coe_comap, Function.comp_apply, Homeomorph.coe_toContinuousMap,
         Homeomorph.smul_apply, ← mul_smul, ← ofAdd_add]
       rfl
     rw [← hf, hstep f, ih]
@@ -706,7 +713,7 @@ theorem clopenClass_sup_of_disjoint {A B : Clopens X} (hAB : Disjoint A B) :
   have hadd : LocallyConstant.charFn ℤ (A ⊔ B).isClopen =
       LocallyConstant.charFn ℤ A.isClopen + LocallyConstant.charFn ℤ B.isClopen := by
     ext x
-    simp only [LocallyConstant.add_apply, LocallyConstant.coe_charFn, Clopens.coe_sup]
+    simp only [add_apply, LocallyConstant.coe_charFn, Clopens.coe_sup]
     exact congr($(Set.indicator_union_of_disjoint (Clopens.coe_disjoint.mpr hAB) 1) x)
   rw [clopenClass_def, clopenClass_def, clopenClass_def, hadd, map_add]
 
@@ -737,9 +744,9 @@ theorem clopenClass_smul (n : ℤ) (W : Clopens X)
     clopenClass ⟨Multiplicative.ofAdd n • (W : Set X), hW⟩ = clopenClass W := by
   have hchar : LocallyConstant.charFn ℤ hW =
       (LocallyConstant.charFn ℤ W.isClopen).comap
-        (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-n))) := by
+        (Homeomorph.smul (α := X) (Multiplicative.ofAdd (-n))).toContinuousMap := by
     ext x
-    simp only [LocallyConstant.coe_comap, Function.comp_apply, ContinuousMap.coe_ofClass,
+    simp only [LocallyConstant.coe_comap, Function.comp_apply, Homeomorph.coe_toContinuousMap,
       Homeomorph.smul_apply, LocallyConstant.coe_charFn]
     have hmem : x ∈ Multiplicative.ofAdd n • (W : Set X) ↔
         Multiplicative.ofAdd (-n) • x ∈ (W : Set X) := by
@@ -859,7 +866,7 @@ private lemma integral_coboundaryHom_eq_zero {X : Type*} [TopologicalSpace X] [C
     (IsOrbitCocycle.smul (Multiplicative.ofAdd (-1 : ℤ))).measurePreserving
   have hint1 : Integrable (fun x ↦ (h x : ℝ)) μ := integrable_cast_locallyConstant h μ
   have hint2 : Integrable (fun x ↦ (h (g x) : ℝ)) μ :=
-    integrable_cast_locallyConstant (h.comap (g : C(X, X))) μ
+    integrable_cast_locallyConstant (h.comap g.toContinuousMap) μ
   have hsub : (fun x ↦ ((coboundaryHom h x : ℤ) : ℝ)) =
       (fun x ↦ (h x : ℝ) - (h (g x) : ℝ)) := funext fun x ↦ by simp [coboundaryHom_apply, g]
   rw [hsub, integral_sub hint1 hint2,
@@ -901,9 +908,9 @@ theorem measure_lt_forall_iff_exists_clopenClass_sub_eq {X : Type*} [Topological
     have hclass : clopenClass B - clopenClass A = clopenClass C := by
       rw [clopenClass_sdiff_of_le hle]
       congr 1
-      exact (clopenClass_image_of_mem_topologicalFullGroup g.2 A).symm
+      exact (clopenClass_image_of_mem_topologicalFullGroup g.property A).symm
     have hCne : (C : Set X).Nonempty := by
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro hemp
       have hB_le_A : μ₀ (B : Set X) ≤ μ₀ (A : Set X) := by
         calc
@@ -911,7 +918,7 @@ theorem measure_lt_forall_iff_exists_clopenClass_sub_eq {X : Type*} [Topological
             measure_mono (sdiff_eq_empty.mp hemp)
           _ = μ₀ (A : Set X) := by
             let _ := hinv₀
-            exact measure_image_of_mem_topologicalFullGroup g.2 (A : Set X)
+            exact measure_image_of_mem_topologicalFullGroup g.property (A : Set X)
       exact (not_le_of_gt (hμ μ₀ hprob₀ hinv₀)) hB_le_A
     exact ⟨C, hCne, hclass⟩
   · rintro ⟨C, hCne, hclass⟩ μ hprob hinv
@@ -933,7 +940,7 @@ theorem measure_lt_forall_iff_exists_clopenClass_sub_eq {X : Type*} [Topological
     have hpt : (fun x ↦ ((coboundaryHom h x : ℤ) : ℝ)) =
         (fun x ↦ ((fB x : ℝ) - (fA x : ℝ)) - (fC x : ℝ)) := funext fun x ↦ by
       have hx := congr($hh x)
-      simp only [LocallyConstant.sub_apply] at hx
+      simp only [sub_apply] at hx
       rw [hx]; push_cast; ring
     have hint_eq : μ.real (B : Set X) - μ.real (A : Set X) - μ.real (C : Set X) = 0 := by
       have h0 := integral_coboundaryHom_eq_zero h μ

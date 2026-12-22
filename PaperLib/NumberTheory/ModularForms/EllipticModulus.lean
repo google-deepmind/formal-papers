@@ -94,6 +94,11 @@ level-$2$ forms along the elliptic period map $\tau(x) = i \mathcal{P}(x) / (2\p
 ## Formalization notes
 
 None.
+
+## References
+
+* Masato Kobayashi, *Applications of Ramanujan's work on Eisenstein series*, arXiv:2304.13978
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,7 +234,7 @@ theorem jacobiTheta_two_mul_eq_thetaPhi (τ : ℍ) :
   rw [jacobiTheta,
     ← (QSeries.hasSum_thetaPhi (Function.Periodic.norm_qParam_lt_one one_pos τ.im_pos)).tsum_eq]
   refine tsum_congr fun k ↦ ?_
-  rw [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_nat_mul]
+  rw [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← exp_natCast_mul]
   congr 1; rw [natAbs_sq_cast_complex]; ring
 
 /-- Alternating-sign bridge between Jacobi's $\theta$ and Ramanujan's $\varphi$: for every
@@ -246,7 +251,7 @@ theorem jacobiTheta_two_mul_add_one_eq_thetaPhi_neg (τ : ℍ) :
     rw [Complex.exp_add, Complex.exp_pi_mul_I, Function.Periodic.qParam, Complex.ofReal_one,
       div_one]
     ring
-  rw [hneg, ← Complex.exp_nat_mul]
+  rw [hneg, ← exp_natCast_mul]
   congr 1; rw [natAbs_sq_cast_complex]; ring
 
 end ModularForm
@@ -408,7 +413,7 @@ theorem jacobiTheta₃_eq_thetaPhi {t : ℝ} (ht : 0 < t) :
   have hq : ‖Real.exp (-Real.pi * t)‖ < 1 := by
     rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_lt_one_iff]; nlinarith [Real.pi_pos]
   refine (hasSum_jacobiTheta₃ ht).unique ((QSeries.hasSum_thetaPhi hq).congr_fun fun k ↦ ?_)
-  rw [← Real.exp_nat_mul]; congr 1; rw [natAbs_sq_cast_real]; ring
+  rw [← exp_natCast_mul]; congr 1; rw [natAbs_sq_cast_real]; ring
 
 /-- Bridge between `Real.jacobiTheta₄` and `QSeries.thetaPhi` at negative nome for $t > 0$:
 $\vartheta_4(t) = \varphi(-e^{-\pi t})$. -/
@@ -418,7 +423,7 @@ theorem jacobiTheta₄_eq_thetaPhi_neg {t : ℝ} (ht : 0 < t) :
     rw [norm_neg, Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_lt_one_iff]
     nlinarith [Real.pi_pos]
   refine (hasSum_jacobiTheta₄ ht).unique ((QSeries.hasSum_thetaPhi hq).congr_fun fun k ↦ ?_)
-  rw [neg_eq_neg_one_mul (Real.exp (-Real.pi * t)), mul_pow, ← Real.exp_nat_mul,
+  rw [neg_eq_neg_one_mul (Real.exp (-Real.pi * t)), mul_pow, ← exp_natCast_mul,
     neg_one_pow_natAbs_sq]
   congr 2; rw [natAbs_sq_cast_real]; ring
 

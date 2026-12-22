@@ -166,7 +166,7 @@ theorem betaSet_bot : (⊥ : YoungDiagram).betaSet = ∅ := by
 @[simp, grind =]
 theorem colLen_zero_eq_zero_iff {μ : YoungDiagram} : μ.colLen 0 = 0 ↔ μ = ⊥ := by
   refine ⟨fun h ↦ rowLen_injective (funext fun i ↦ ?_), fun h ↦ by simp [h]⟩
-  rw [rowLen_bot, rowLen_eq_zero_of_colLen_le (h.symm ▸ Nat.zero_le i)]
+  rw [rowLen_bot, rowLen_eq_zero_iff.mpr (h.symm ▸ Nat.zero_le i)]
 
 /-- The $\beta$-set of a Young diagram `μ` is empty if and only if $\mu = \bot$. -/
 @[simp, grind =]
@@ -264,7 +264,7 @@ theorem colLen_zero_ofBetaSet {B : Finset ℕ} (hB : ∀ x ∈ B, 0 < x) :
   have hlt' : (ofBetaSet B).colLen 0 < B.card := hlt
   have hpos := lt_betaDescElem_of_pos hB ⟨(ofBetaSet B).colLen 0, hlt'⟩
   have hzero : (ofBetaSet B).rowLen ((ofBetaSet B).colLen 0) = 0 :=
-    rowLen_eq_zero_of_colLen_le le_rfl
+    rowLen_eq_zero_iff.mpr le_rfl
   rw [rowLen_ofBetaSet_lt B hlt'] at hzero
   rw [Fin.val_mk] at hpos
   omega
@@ -295,7 +295,7 @@ theorem ofBetaSet_betaSet (μ : YoungDiagram) : ofBetaSet μ.betaSet = μ := by
   · have hr' : μ.colLen 0 ≤ r := by
       rw [← card_betaSet]
       exact not_lt.mp hr
-    rw [rowLen_ofBetaSet_ge μ.betaSet (not_lt.mp hr), rowLen_eq_zero_of_colLen_le hr']
+    rw [rowLen_ofBetaSet_ge μ.betaSet (not_lt.mp hr), rowLen_eq_zero_iff.mpr hr']
 
 /-- A Young diagram is uniquely determined by its $\beta$-set: if $\beta(\mu_1) = \beta(\mu_2)$,
 then $\mu_1 = \mu_2$. -/
@@ -328,9 +328,9 @@ theorem ofBetaSet_empty : ofBetaSet ∅ = ⊥ := by
 $\mu \mapsto \beta(\mu)$ and $B \mapsto \Phi(B)$. -/
 def equivBetaSet : YoungDiagram ≃ {B : Finset ℕ // ∀ x ∈ B, 0 < x} where
   toFun μ := ⟨μ.betaSet, fun _ hx ↦ pos_of_mem_betaSet hx⟩
-  invFun B := ofBetaSet B.1
+  invFun B := ofBetaSet B.val
   left_inv μ := ofBetaSet_betaSet μ
-  right_inv B := Subtype.ext (betaSet_ofBetaSet B.2)
+  right_inv B := Subtype.ext (betaSet_ofBetaSet B.property)
 
 /-- Forward evaluation of `YoungDiagram.equivBetaSet`: the underlying finite set of
 `equivBetaSet μ` is `μ.betaSet`. -/
@@ -342,7 +342,7 @@ theorem equivBetaSet_apply (μ : YoungDiagram) :
 diagram `YoungDiagram.ofBetaSet B.1`. -/
 @[simp, grind =]
 theorem equivBetaSet_symm_apply (B : {B : Finset ℕ // ∀ x ∈ B, 0 < x}) :
-    equivBetaSet.symm B = ofBetaSet B.1 := rfl
+    equivBetaSet.symm B = ofBetaSet B.val := rfl
 
 private theorem sum_range_sub_one_sub (M : ℕ) :
     ∑ i ∈ Finset.range M, (M - 1 - i) = M.choose 2 := by

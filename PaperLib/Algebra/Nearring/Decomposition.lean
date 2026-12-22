@@ -53,6 +53,10 @@ transformation nearrings on additive groups, and Cayley's embedding theorem:
   `Nearring.cayleyEmbedding_apply_of_ne_zero`, `Nearring.cayleyEmbedding_injective`,
   `Nearring.cayleyEquivRange`: Cayley embedding of an arbitrary right nearring into
   `Nearring.Transf (A × ℤ)`.
+
+## References
+
+* Stefan Veldsman, *Free nearrings*, arXiv:2608.08992 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -208,7 +212,7 @@ variable (N) in
 /-- The zero-symmetric subnearring `zeroSymmetricSubnearring N` is itself zero-symmetric. -/
 instance instIsZeroSymmetricZeroSymmetricSubnearring :
     IsZeroSymmetric (zeroSymmetricSubnearring N) where
-  mul_zero a := Subtype.ext a.2
+  mul_zero a := Subtype.ext a.property
 
 variable (N) in
 /-- The additive subgroup underlying `zeroSymmetricSubnearring N` is normal in `(N, +)` because

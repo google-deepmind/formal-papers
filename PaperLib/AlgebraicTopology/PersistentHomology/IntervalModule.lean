@@ -259,11 +259,11 @@ theorem not_isPosetConnected_antichainPairNat : ¬ IsPosetConnected antichainPai
       Relation.EqvGen (fun u v : antichainPairNat ↦ (u : ℕ × ℕ) ≤ v) a b → a = b := by
     intro a b hab
     induction hab with
-    | rel u v huv => exact Subtype.ext (isAntichain_antichainPairNat.eq u.2 v.2 huv)
+    | rel u v huv => exact Subtype.ext (isAntichain_antichainPairNat.eq u.property v.property huv)
     | refl u => rfl
     | symm u v _ ih => exact ih.symm
     | trans u v w _ _ ih₁ ih₂ => exact ih₁.trans ih₂
-  have h := congrArg (fun z : antichainPairNat ↦ z.1.1) (heq ⟨(1, 0), h10⟩ ⟨(0, 1), h01⟩ hrel)
+  have h := congrArg (fun z : antichainPairNat ↦ z.val.1) (heq ⟨(1, 0), h10⟩ ⟨(0, 1), h01⟩ hrel)
   exact one_ne_zero h
 
 /-- Positive non-vacuity witness: there exists a poset-connected subset of `ℕ × ℕ` containing
@@ -562,10 +562,10 @@ theorem intervalModuleEndScalar_eq_of_isPosetConnected (R : Type u) [Ring R] {I 
       intervalModule_map_symm_apply R (homOfLE hxy) hx hy,
       intervalModuleObjLinearEquiv_map_apply R (homOfLE hxy) hx hy] using hnat.symm
   have hind : ∀ a b : I, Relation.EqvGen (fun u v : I ↦ (u : P) ≤ v) a b →
-      intervalModuleEndScalar R a.2 η = intervalModuleEndScalar R b.2 η := by
+      intervalModuleEndScalar R a.property η = intervalModuleEndScalar R b.property η := by
     intro a b hab
     induction hab with
-    | rel u v huv => exact hstep u.2 v.2 huv
+    | rel u v huv => exact hstep u.property v.property huv
     | refl _ => rfl
     | symm _ _ _ ih => exact ih.symm
     | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
@@ -847,7 +847,7 @@ theorem isPosetConnected_of_indecomposable_intervalModule (R : Type u) [Ring R] 
     funext k
     exact Subsingleton.elim _ _
   have hne : I.Nonempty := by
-    rw [_root_.Set.nonempty_iff_ne_empty]
+    rw [← _root_.Set.ne_empty_iff_nonempty]
     intro hemp
     exact h.1 ((isZero_intervalModule_iff R I).mpr hemp)
   by_contra hnc

@@ -61,6 +61,11 @@ convergence in measure, and separation witnesses on `(ℝ, volume)`:
   `MeasureTheory.isEquiIntegrable_escapingBubbleSeq`,
   `MeasureTheory.not_isTailConcentrated_escapingBubbleSeq`, `MeasureTheory.spikeSeq`,
   `MeasureTheory.isTailConcentrated_spikeSeq`, `MeasureTheory.not_isEquiIntegrable_spikeSeq`.
+
+## References
+
+* Mahesh Godavarti, *Convergence of Differential Entropies -- II*, arXiv:2602.13493 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -241,7 +246,8 @@ theorem bddAbove_and_isEquiIntegrable_iff_uniformIntegrable :
     rw [eLpNorm_one_eq_lintegral_eNorm hi.aestronglyMeasurable,
       ← ofReal_integral_norm_eq_lintegral_eNorm hi]
     exact ENNReal.ofReal_le_ofReal (hC ⟨i, rfl⟩)
-  · have hg : ∀ i, Integrable (g i) μ := fun i ↦ memLp_one_iff_integrable.mp (hUI.memLp i)
+  · have hg : ∀ i, Integrable (g i) μ := fun i ↦
+      memLp_one_iff_integrable.mp (hUI.memLp one_ne_zero i)
     refine ⟨⟨(⨆ j, eLpNorm (g j) 1 μ).toReal, ?_⟩, hg, fun ε hε ↦ ?_⟩
     · rintro _ ⟨i, rfl⟩
       dsimp only
@@ -298,9 +304,9 @@ theorem isUIAndTight_iff_uniformIntegrable_and_unifTight :
     IsUIAndTight g μ ↔ UniformIntegrable g 1 μ ∧ UnifTight g 1 μ := by
   rw [isUIAndTight_iff, ← and_assoc, bddAbove_and_isEquiIntegrable_iff_uniformIntegrable]
   refine ⟨fun ⟨hUI, htc⟩ ↦ ⟨hUI, (isTailConcentrated_iff_unifTight
-      (fun i ↦ memLp_one_iff_integrable.mp (hUI.memLp i))).mp htc⟩,
+      (fun i ↦ memLp_one_iff_integrable.mp (hUI.memLp one_ne_zero i))).mp htc⟩,
     fun ⟨hUI, hut⟩ ↦ ⟨hUI, (isTailConcentrated_iff_unifTight
-      (fun i ↦ memLp_one_iff_integrable.mp (hUI.memLp i))).mpr hut⟩⟩
+      (fun i ↦ memLp_one_iff_integrable.mp (hUI.memLp one_ne_zero i))).mpr hut⟩⟩
 
 /-- On a finite measure space, every family of integrable functions is automatically
 tail-concentrated. -/

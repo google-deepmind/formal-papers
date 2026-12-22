@@ -47,6 +47,8 @@ General foundations of Turán `(k, r)`-covering systems on `TauCeti.UniformHyper
   (1995), no. 2, 179–199, DOI `10.1007/bf01929486`.
 - S. Jukna, *Extremal Combinatorics* (2nd ed.), Springer, 2011,
   DOI `10.1007/978-3-642-17364-6`.
+* Oleg Pikhurko, *Constructions of Tur\'an systems that are tight up to a multiplicative
+  constant*, arXiv:2406.07443 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +241,7 @@ theorem isTuranSystem_iff_not_embeds_compl [Fintype V] [DecidableEq V]
   · intro hnot S hS
     by_contra! hmiss
     let eS : Fin k ≃ ↥S := (S.equivFinOfCardEq hS).symm
-    let f : Fin k → V := fun i ↦ (eS i).1
+    let f : Fin k → V := fun i ↦ (eS i).val
     have hfinj : Function.Injective f := Subtype.val_injective.comp eS.injective
     refine hnot (embeds_iff.mpr ⟨f, isEmbed_iff.mpr ⟨hfinj, isHom_iff.mpr fun a ha ↦ ?_⟩⟩)
     have hcard : #(a.image f) = r := by
@@ -247,7 +249,7 @@ theorem isTuranSystem_iff_not_embeds_compl [Fintype V] [DecidableEq V]
       exact mem_edges_complete.mp ha
     have hsub : a.image f ⊆ S := fun v hv ↦ by
       rcases mem_image.mp hv with ⟨i, _, rfl⟩
-      exact (eS i).2
+      exact (eS i).property
     exact mem_edgeCompl_edges_iff.mpr ⟨hcard, fun hmem ↦ hmiss (a.image f) hmem hsub⟩
 
 /-- `IsTuranSystem H k` holds if and only if `H.edgeCompl` is `(complete r (Fin k))`-free. -/

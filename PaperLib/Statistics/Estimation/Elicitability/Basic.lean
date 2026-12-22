@@ -12,7 +12,9 @@ import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.PiSystem
-import TauCeti.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 
 /-!
 # Gaussian Benchmarks, Smooth Unimodal Approximants, and Interval-Integral Recovery
@@ -50,6 +52,8 @@ Reusable tools for scoring-rule elicitability and identifiability on `ℝ`:
   746–762, doi:10.1198/jasa.2011.r10138.
 - T. Fissler and J. F. Ziegel, *Higher order elicitability and Osband's principle*,
   Ann. Statist. 44 (2016), no. 4, 1680–1707, doi:10.1214/16-aos1439.
+* Claudio Heinrich-Mertsching, Tobias Fissler, *Is the mode elicitable relative to unimodal
+  distributions?*, arXiv:2109.00464 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -470,7 +474,7 @@ theorem gaussianPDFReal_integrable_mul (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
   have hid : Integrable id (gaussianReal μ v) :=
     memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
   rw [gaussianReal_of_var_ne_zero μ hv, gaussianPDF_def μ v,
-    TauCeti.Probability.integrable_withDensity_ofReal_iff
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
       (measurable_gaussianPDFReal μ v).aemeasurable
       (ae_of_all _ (gaussianPDFReal_nonneg μ v))] at hid
   simpa [smul_eq_mul, mul_comm] using hid
@@ -482,7 +486,7 @@ theorem gaussianPDFReal_integrable_sq_mul (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0
   have hsq : Integrable (fun y : ℝ ↦ y ^ 2) (gaussianReal μ v) :=
     (memLp_id_gaussianReal 2).integrable_sq
   rw [gaussianReal_of_var_ne_zero μ hv, gaussianPDF_def μ v,
-    TauCeti.Probability.integrable_withDensity_ofReal_iff
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
       (measurable_gaussianPDFReal μ v).aemeasurable
       (ae_of_all _ (gaussianPDFReal_nonneg μ v))] at hsq
   simpa [smul_eq_mul, mul_comm] using hsq
@@ -493,7 +497,7 @@ theorem gaussianPDFReal_meanSet (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     meanSet (gaussianPDFReal μ v) = {μ} := by
   have hm := integral_id_gaussianReal (μ := μ) (v := v)
   rw [gaussianReal_of_var_ne_zero μ hv, gaussianPDF_def μ v,
-    TauCeti.Probability.integral_withDensity_ofReal
+    TauCeti.MeasureTheory.integral_withDensity_ofReal
       (measurable_gaussianPDFReal μ v).aemeasurable
       (ae_of_all _ (gaussianPDFReal_nonneg μ v)) (fun y : ℝ ↦ y)] at hm
   have heq : (fun y : ℝ ↦ y * gaussianPDFReal μ v y) =

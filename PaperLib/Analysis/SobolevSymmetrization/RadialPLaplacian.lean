@@ -147,29 +147,29 @@ private lemma lintegral_fun_norm_euclidean {n : ℕ} (hn : 0 < n) {g : ℝ → �
   let μ : Measure (EuclideanSpace ℝ (Fin n)) := volume
   have h1 : ∫⁻ x : EuclideanSpace ℝ (Fin n), g ‖x‖ ∂μ =
       ∫⁻ x : ({(0 : EuclideanSpace ℝ (Fin n))}ᶜ : Set (EuclideanSpace ℝ (Fin n))),
-        g ‖x.1‖ ∂(μ.comap Subtype.val) := by
+        g ‖x.val‖ ∂(μ.comap Subtype.val) := by
     rw [lintegral_subtype_comap (measurableSet_singleton _).compl fun x ↦ g ‖x‖,
       restrict_compl_singleton]
   have h2 : ∫⁻ x : ({(0 : EuclideanSpace ℝ (Fin n))}ᶜ : Set (EuclideanSpace ℝ (Fin n))),
-        g ‖x.1‖ ∂(μ.comap Subtype.val) =
-      ∫⁻ p, g p.2.1 ∂(μ.toSphere.prod (Measure.volumeIoiPow (n - 1))) := by
+        g ‖x.val‖ ∂(μ.comap Subtype.val) =
+      ∫⁻ p, g p.2.val ∂(μ.toSphere.prod (Measure.volumeIoiPow (n - 1))) := by
     have hmp := μ.measurePreserving_homeomorphUnitSphereProd
     rw [finrank_euclideanSpace_fin] at hmp
     simpa [Function.comp_def] using
-      hmp.lintegral_comp_emb (Homeomorph.measurableEmbedding _) (fun p ↦ g p.2.1)
-  have h3 : ∫⁻ p, g p.2.1 ∂(μ.toSphere.prod (Measure.volumeIoiPow (n - 1))) =
-      μ.toSphere univ * ∫⁻ r : Ioi (0 : ℝ), g r.1 ∂(Measure.volumeIoiPow (n - 1)) := by
-    rw [lintegral_prod (fun p : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × Ioi (0 : ℝ) ↦ g p.2.1)
-      (hg.comp (measurable_subtype_coe.comp measurable_snd)).aemeasurable]
+      hmp.lintegral_comp_emb (Homeomorph.measurableEmbedding _) (fun p ↦ g p.2.val)
+  have h3 : ∫⁻ p, g p.2.val ∂(μ.toSphere.prod (Measure.volumeIoiPow (n - 1))) =
+      μ.toSphere univ * ∫⁻ r : Ioi (0 : ℝ), g r.val ∂(Measure.volumeIoiPow (n - 1)) := by
+    rw [lintegral_prod (fun p : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × Ioi (0 : ℝ) ↦ g p.2.val)
+      (hg.comp (measurable_subtypeVal.comp measurable_snd)).aemeasurable]
     simp_rw [lintegral_const, mul_comm]
-  have h4 : ∫⁻ r : Ioi (0 : ℝ), g r.1 ∂(Measure.volumeIoiPow (n - 1)) =
+  have h4 : ∫⁻ r : Ioi (0 : ℝ), g r.val ∂(Measure.volumeIoiPow (n - 1)) =
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (n - 1)) * g r := by
     rw [Measure.volumeIoiPow,
       lintegral_withDensity_eq_lintegral_mul (Measure.comap Subtype.val volume)
-        (f := fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.1 ^ (n - 1)))
-        (g := fun r : Ioi (0 : ℝ) ↦ g r.1)
-        (ENNReal.measurable_ofReal.comp (measurable_subtype_coe.pow_const _))
-        (hg.comp measurable_subtype_coe)]
+        (f := fun r : Ioi (0 : ℝ) ↦ ENNReal.ofReal (r.val ^ (n - 1)))
+        (g := fun r : Ioi (0 : ℝ) ↦ g r.val)
+        (ENNReal.measurable_ofReal.comp (measurable_subtypeVal.pow_const _))
+        (hg.comp measurable_subtypeVal)]
     simp only [Pi.mul_apply]
     exact lintegral_subtype_comap measurableSet_Ioi fun r ↦ ENNReal.ofReal (r ^ (n - 1)) * g r
   rw [h1, h2, h3, h4, μ.toSphere_apply_univ, finrank_euclideanSpace_fin]
@@ -257,13 +257,13 @@ theorem integral_eq_integral_toSphere_Ioi {n : ℕ} (hn : 0 < n)
   let μ : Measure E := volume
   have hmp := μ.measurePreserving_homeomorphUnitSphereProd
   rw [finrank_euclideanSpace_fin] at hmp
-  let g : sphere (0 : E) 1 × Ioi (0 : ℝ) → ℝ := fun p ↦ F (p.2.1 • p.1.1)
-  have hcomp : g ∘ homeomorphUnitSphereProd E = fun x : ({(0 : E)}ᶜ : Set E) ↦ F x.1 := by
+  let g : sphere (0 : E) 1 × Ioi (0 : ℝ) → ℝ := fun p ↦ F (p.2.val • p.1.val)
+  have hcomp : g ∘ homeomorphUnitSphereProd E = fun x : ({(0 : E)}ᶜ : Set E) ↦ F x.val := by
     funext x
     simp only [g, Function.comp_apply, homeomorphUnitSphereProd_apply_fst_coe,
       homeomorphUnitSphereProd_apply_snd_coe]
-    rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr x.2), one_smul]
-  have hF_comap : Integrable (fun x : ({(0 : E)}ᶜ : Set E) ↦ F x.1) (μ.comap Subtype.val) := by
+    rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr x.property), one_smul]
+  have hF_comap : Integrable (fun x : ({(0 : E)}ᶜ : Set E) ↦ F x.val) (μ.comap Subtype.val) := by
     change Integrable (F ∘ Subtype.val) (μ.comap Subtype.val)
     rw [← integrableOn_iff_comap_subtypeVal (measurableSet_singleton _).compl]
     exact hF.integrableOn
@@ -271,7 +271,7 @@ theorem integral_eq_integral_toSphere_Ioi {n : ℕ} (hn : 0 < n)
     rw [← hmp.integrable_comp_emb (Homeomorph.measurableEmbedding _), hcomp]
     exact hF_comap
   calc ∫ x, F x ∂μ
-      = ∫ x : ({(0 : E)}ᶜ : Set E), F x.1 ∂(μ.comap Subtype.val) := by
+      = ∫ x : ({(0 : E)}ᶜ : Set E), F x.val ∂(μ.comap Subtype.val) := by
           rw [integral_subtype_comap (measurableSet_singleton _).compl F, restrict_compl_singleton]
     _ = ∫ p, g p ∂(μ.toSphere.prod (Measure.volumeIoiPow (n - 1))) := by
           have h := hmp.integral_comp (Homeomorph.measurableEmbedding _) g
@@ -284,7 +284,7 @@ theorem integral_eq_integral_toSphere_Ioi {n : ℕ} (hn : 0 < n)
           refine integral_congr_ae (Eventually.of_forall fun θ ↦ ?_)
           simp only [g, Measure.volumeIoiPow, ENNReal.ofReal]
           rw [integral_withDensity_eq_integral_smul
-              ((measurable_subtype_coe.pow_const _).real_toNNReal),
+              ((measurable_subtypeVal.pow_const _).real_toNNReal),
             integral_subtype_comap measurableSet_Ioi
               fun r ↦ Real.toNNReal (r ^ (n - 1)) • F (r • (θ : E))]
           refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
@@ -816,7 +816,7 @@ theorem pLaplacePairing_ballGreenW1p0_ofTestFunctionₗ
   rw [hpair_eq, integral_eq_integral_toSphere_Ioi hn hF_int]
   have hinner : ∀ θ : sphere (0 : E) 1,
       ∫ r in Ioi (0 : ℝ), r ^ (n - 1) * F (r • (θ : E)) = C₀ * φ 0 := fun θ ↦ by
-    have hθ_norm : ‖(θ : E)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+    have hθ_norm : ‖(θ : E)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
     have hφ_R : (φ : E → ℝ) (R • (θ : E)) = 0 :=
       image_eq_zero_of_notMem_tsupport fun ht ↦ by
         have hlt : ‖R • (θ : E)‖ < R := mem_ball_zero_iff.mp (φ.tsupport_subset ht)

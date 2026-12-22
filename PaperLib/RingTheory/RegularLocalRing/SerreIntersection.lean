@@ -103,9 +103,9 @@ lemma Ideal.isCatenaryComplementary_iff (I : Ideal B) :
 dimension complementarity. -/
 theorem RingEquiv.isCatenaryComplementary_comap_iff {B' : Type*} [CommRing B'] (e : B ≃+* B')
     (I : Ideal B') :
-    (I.comap e).IsCatenaryComplementary ↔ I.IsCatenaryComplementary := by
-  have hquot : _root_.ringKrullDim (B ⧸ I.comap e) = _root_.ringKrullDim (B' ⧸ I) :=
-    ringKrullDim_eq_of_ringEquiv (Ideal.quotientEquiv (I.comap e) I e
+    (I.comap (e : B →+* B')).IsCatenaryComplementary ↔ I.IsCatenaryComplementary := by
+  have hquot : _root_.ringKrullDim (B ⧸ I.comap (e : B →+* B')) = _root_.ringKrullDim (B' ⧸ I) :=
+    ringKrullDim_eq_of_ringEquiv (Ideal.quotientEquiv (I.comap (e : B →+* B')) I e
       (Ideal.map_comap_of_surjective (e : B →+* B') e.surjective I).symm)
   rw [Ideal.isCatenaryComplementary_iff, Ideal.isCatenaryComplementary_iff, e.height_comap, hquot,
     ringKrullDim_eq_of_ringEquiv e]
@@ -114,7 +114,7 @@ theorem RingEquiv.isCatenaryComplementary_comap_iff {B' : Type*} [CommRing B'] (
 dimension complementarity. -/
 theorem RingEquiv.isCatenaryComplementary_map_iff {B' : Type*} [CommRing B'] (e : B ≃+* B')
     (I : Ideal B) :
-    (I.map e).IsCatenaryComplementary ↔ I.IsCatenaryComplementary := by
+    (I.map (e : B →+* B')).IsCatenaryComplementary ↔ I.IsCatenaryComplementary := by
   rw [← Ideal.comap_symm e, e.symm.isCatenaryComplementary_comap_iff]
 
 /-- Every prime ideal $\mathfrak{p}$ in a Cohen–Macaulay Noetherian local ring $B$ satisfies

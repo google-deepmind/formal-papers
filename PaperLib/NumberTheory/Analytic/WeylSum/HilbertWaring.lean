@@ -30,6 +30,13 @@ exact small-exponent evaluations for Waring's constant `Nat.waringNumber`.
 - `Nat.not_exists_bound_sum_pow_zero`, `Nat.waringNumber_zero`, `Nat.waringNumber_one`,
   `Nat.waringNumber_two`: $k = 0$ sharpness counterexample and exact values $g(0) = 0$,
   $g(1) = 1$, and $g(2) = 4$.
+
+## References
+
+* Vitaly Aksenov, Eve Bodnia, Michael H. Freedman, Michael Mulligan, *Compression is all you
+  need: Modeling Mathematics*, arXiv:2603.20396 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2603.20396):
+  https://github.com/Aksenov239/lean-fun/blob/toy-math-model/LeanFun/theorem1.lean.
 -/
 
 public section

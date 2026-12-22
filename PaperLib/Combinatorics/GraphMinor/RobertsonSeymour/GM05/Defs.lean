@@ -267,7 +267,7 @@ def Statement31 : Prop :=
       ∀ (V' : Set V), V' ⊆ G.verts → ∀ (r : ℕ),
         (∃ (J : Finset (Fin n)) (P : J → Path V),
           J.card = r ∧
-          (∀ j : J, (P j).IsFromTo G (B j.1).verts V') ∧
+          (∀ j : J, (P j).IsFromTo G (B j.val).verts V') ∧
           Pairwise (fun j j' : J ↦ Disjoint (P j).verts (P j').verts) ∧
           (∀ j : J, Disjoint (P j).internalVerts (V' ∪ ⋃ j' ∈ J, (B j').verts))) ∨
         (∃ (X : Set V) (J : Finset (Fin n)),

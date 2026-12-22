@@ -51,6 +51,11 @@ Coordinate-free and planar geometric-optics primitives built on `Mathlib`'s `Sta
   `EuclideanGeometry.exists_mem_reflectedVisibilityCone_euclideanSpace_fin_two`,
   `EuclideanGeometry.reflection_planarLine_zero_one_one`,
   `EuclideanGeometry.planarAngle_sub_reflection_planarLine_zero_witness`.
+
+## References
+
+* Alexei Yu. Uteshev, Elizaveta A. Semenova, *Length of a Full Steiner Tree as a Function of
+  Terminal Coordinates*, arXiv:2102.03303 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -511,7 +516,7 @@ theorem planarAngle_zero : planarAngle 0 = 0 := by
 /-- Scaling by a strictly positive real leaves `planarAngle` invariant. -/
 theorem planarAngle_smul_pos {c : ℝ} (hc : 0 < c) (v : EuclideanSpace ℝ (Fin 2)) :
     planarAngle (c • v) = planarAngle v := by
-  rw [planarAngle_def, planarAngle_def, map_smul, Complex.real_smul, Complex.arg_real_mul _ hc]
+  rw [planarAngle_def, planarAngle_def, map_smul, Complex.real_smul, Complex.arg_ofReal_mul hc _]
 
 /-- Negating a nonzero planar vector shifts its `planarAngle` by `π`. -/
 theorem planarAngle_neg {v : EuclideanSpace ℝ (Fin 2)} (hv : v ≠ 0) :

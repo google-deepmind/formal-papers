@@ -43,6 +43,11 @@ unawareness structures under standard Lean axioms.
   `Unawareness.mem_hmsLogic_iff_validOnAll`: the canonical unawareness frame and structure, the
   Truth Lemma, canonical satisfiability, and soundness and strong completeness of
   $\Lambda_{\mathrm{HMS}}$.
+
+## References
+
+* Gaia Belardinelli, Rasmus K. Rendsvig, *Awareness Logic: A Kripke-based Rendition of the
+  Heifetz-Meier-Schipper Model*, arXiv:2012.12982 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -859,13 +864,13 @@ theorem canWorld_def (Ag : Type u) (At : Type v) :
 
 /-- Canonical state space $S_X := \{(\Gamma, Y) \in \mathrm{CanWorld} \mid Y = X\}$ for
 vocabulary $X \subseteq \mathrm{At}$. -/
-def canSpace {Ag : Type u} {At : Type v} (X : Set At) : Set (CanWorld Ag At) := { u | u.1.2 = X }
+def canSpace {Ag : Type u} {At : Type v} (X : Set At) : Set (CanWorld Ag At) := { u | u.val.2 = X }
 
 theorem canSpace_def {Ag : Type u} {At : Type v} (X : Set At) :
-    (canSpace X : Set (CanWorld Ag At)) = { u | u.1.2 = X } := by rfl
+    (canSpace X : Set (CanWorld Ag At)) = { u | u.val.2 = X } := by rfl
 
 @[simp, grind =] theorem mem_canSpace_iff {Ag : Type u} {At : Type v} {X : Set At}
-    {u : CanWorld Ag At} : u ∈ canSpace X ↔ u.1.2 = X := by rfl
+    {u : CanWorld Ag At} : u ∈ canSpace X ↔ u.val.2 = X := by rfl
 
 /-- Every canonical state space `canSpace X` is nonempty. -/
 theorem canSpace_nonempty {Ag : Type u} {At : Type v} (X : Set At) :
@@ -896,10 +901,10 @@ theorem canSpaceElem_def {Ag : Type u} {At : Type v} (X : Set At) :
 
 /-- Atom vocabulary associated with a canonical state space `S`. -/
 def vocabOf {Ag : Type u} {At : Type v} (S : SpaceElem (canSpaces Ag At)) : Set At :=
-  { p : At | ∀ u ∈ (S : Set (CanWorld Ag At)), p ∈ u.1.2 }
+  { p : At | ∀ u ∈ (S : Set (CanWorld Ag At)), p ∈ u.val.2 }
 
 theorem vocabOf_def {Ag : Type u} {At : Type v} (S : SpaceElem (canSpaces Ag At)) :
-    vocabOf S = { p : At | ∀ u ∈ (S : Set (CanWorld Ag At)), p ∈ u.1.2 } := by rfl
+    vocabOf S = { p : At | ∀ u ∈ (S : Set (CanWorld Ag At)), p ∈ u.val.2 } := by rfl
 
 private lemma vocabOf_canSpaceElem {Ag : Type u} {At : Type v} (X : Set At) :
     vocabOf (canSpaceElem (Ag := Ag) X) = X := by
@@ -913,7 +918,7 @@ private lemma canSpaceElem_vocabOf {Ag : Type u} {At : Type v}
 
 private lemma mem_spaceElem_iff_vocabOf {Ag : Type u} {At : Type v}
     {S : SpaceElem (canSpaces Ag At)} {u : CanWorld Ag At} :
-    u ∈ (S : Set (CanWorld Ag At)) ↔ u.1.2 = vocabOf S := by
+    u ∈ (S : Set (CanWorld Ag At)) ↔ u.val.2 = vocabOf S := by
   conv_lhs => rw [← canSpaceElem_vocabOf S]
   simp [canSpaceElem_def]
 
@@ -934,36 +939,37 @@ private lemma canSpace_le_iff {Ag : Type u} {At : Type v}
 state spaces $S \le S'$. -/
 def canProj {Ag : Type u} {At : Type v} {S S' : SpaceElem (canSpaces Ag At)} (h : S ≤ S')
     (u : S') : S :=
-  ⟨⟨(u.1.1.1 ∩ subLang (vocabOf S), vocabOf S),
-      u.1.2.inter_subLang ((mem_spaceElem_iff_vocabOf.mp u.2).symm ▸ canSpace_le_iff.mp h)⟩,
+  ⟨⟨(u.val.val.1 ∩ subLang (vocabOf S), vocabOf S),
+      u.val.property.inter_subLang
+          ((mem_spaceElem_iff_vocabOf.mp u.property).symm ▸ canSpace_le_iff.mp h)⟩,
     mem_spaceElem_iff_vocabOf.mpr rfl⟩
 
 theorem canProj_def {Ag : Type u} {At : Type v} {S S' : SpaceElem (canSpaces Ag At)}
     (h : S ≤ S') (u : S') :
-    (canProj h u : CanWorld Ag At).1 = (u.1.1.1 ∩ subLang (vocabOf S), vocabOf S) := by rfl
+    (canProj h u : CanWorld Ag At).val = (u.val.val.1 ∩ subLang (vocabOf S), vocabOf S) := by rfl
 
 /-- Agent $a$'s canonical awareness vocabulary $\{p \in X \mid A_a p \in \Gamma\}$ at world
 $w = (\Gamma, X)$. -/
 def awareVocab {Ag : Type u} {At : Type v} (a : Ag) (w : CanWorld Ag At) : Set At :=
-  { p ∈ w.1.2 | (MultiModal.Formula.var p).aware a ∈ w.1.1 }
+  { p ∈ w.val.2 | (MultiModal.Formula.var p).aware a ∈ w.val.1 }
 
 theorem awareVocab_def {Ag : Type u} {At : Type v} (a : Ag) (w : CanWorld Ag At) :
-    awareVocab a w = { p ∈ w.1.2 | (MultiModal.Formula.var p).aware a ∈ w.1.1 } := by rfl
+    awareVocab a w = { p ∈ w.val.2 | (MultiModal.Formula.var p).aware a ∈ w.val.1 } := by rfl
 
 /-- Canonical possibility correspondence $\Pi_a(\Gamma, X)$ consisting of canonical worlds over
 `awareVocab a w` sharing the same $\Box_a$-formulas in `subLang (awareVocab a w)`. -/
 def canPoss {Ag : Type u} {At : Type v} (a : Ag) (w : CanWorld Ag At) : Set (CanWorld Ag At) :=
-  { u | u.1.2 = awareVocab a w ∧ ∀ φ ∈ subLang (awareVocab a w),
-      MultiModal.Formula.box a φ ∈ w.1.1 ↔ MultiModal.Formula.box a φ ∈ u.1.1 }
+  { u | u.val.2 = awareVocab a w ∧ ∀ φ ∈ subLang (awareVocab a w),
+      MultiModal.Formula.box a φ ∈ w.val.1 ↔ MultiModal.Formula.box a φ ∈ u.val.1 }
 
 theorem canPoss_def {Ag : Type u} {At : Type v} (a : Ag) (w : CanWorld Ag At) :
-    canPoss a w = { u | u.1.2 = awareVocab a w ∧ ∀ φ ∈ subLang (awareVocab a w),
-      MultiModal.Formula.box a φ ∈ w.1.1 ↔ MultiModal.Formula.box a φ ∈ u.1.1 } := by rfl
+    canPoss a w = { u | u.val.2 = awareVocab a w ∧ ∀ φ ∈ subLang (awareVocab a w),
+      MultiModal.Formula.box a φ ∈ w.val.1 ↔ MultiModal.Formula.box a φ ∈ u.val.1 } := by rfl
 
 @[simp, grind =] theorem mem_canPoss_iff {Ag : Type u} {At : Type v} {a : Ag}
     {w u : CanWorld Ag At} :
-    u ∈ canPoss a w ↔ u.1.2 = awareVocab a w ∧ ∀ φ ∈ subLang (awareVocab a w),
-      MultiModal.Formula.box a φ ∈ w.1.1 ↔ MultiModal.Formula.box a φ ∈ u.1.1 := by rfl
+    u ∈ canPoss a w ↔ u.val.2 = awareVocab a w ∧ ∀ φ ∈ subLang (awareVocab a w),
+      MultiModal.Formula.box a φ ∈ w.val.1 ↔ MultiModal.Formula.box a φ ∈ u.val.1 := by rfl
 
 section CanonicalFrameLemmas
 
@@ -997,11 +1003,11 @@ private lemma canProj_surjective {S S' : SpaceElem (canSpaces Ag At)} (h : S ≤
   exact Prod.ext (hΔ.eq_of_consistent_superset Set.inter_subset_right
     (hΓ.inter_subLang hXY).hmsConsistent (Set.subset_inter hΔΓ hΔ.subset_subLang)) rfl
 
-private lemma awareVocab_subset (a : Ag) (w : CanWorld Ag At) : awareVocab a w ⊆ w.1.2 :=
+private lemma awareVocab_subset (a : Ag) (w : CanWorld Ag At) : awareVocab a w ⊆ w.val.2 :=
   fun _ hp ↦ (by rw [awareVocab_def] at hp; exact hp.1)
 
 private lemma canSpaceElem_awareVocab_le (a : Ag) (w : CanWorld Ag At) :
-    canSpaceElem (Ag := Ag) (awareVocab a w) ≤ canSpaceElem (Ag := Ag) w.1.2 := by
+    canSpaceElem (Ag := Ag) (awareVocab a w) ≤ canSpaceElem (Ag := Ag) w.val.2 := by
   rw [canSpace_le_iff, vocabOf_canSpaceElem, vocabOf_canSpaceElem]
   exact awareVocab_subset a w
 
@@ -1021,16 +1027,16 @@ private lemma awareVocab_eq_of_mem_canPoss {a : Ag} {w u : CanWorld Ag At}
   have hu' := mem_canPoss_iff.mp hu
   refine Set.Subset.antisymm (hu'.1 ▸ awareVocab_subset a u) fun p hp ↦ ?_
   rw [awareVocab_def] at hp ⊢; refine ⟨hu'.1.symm ▸ hp, ?_⟩
-  have hpX : (Formula.var p : Formula Ag At) ∈ subLang w.1.2 := by simp [hp.1]
+  have hpX : (Formula.var p : Formula Ag At) ∈ subLang w.val.2 := by simp [hp.1]
   have hpY : (Formula.var p : Formula Ag At) ∈ subLang (awareVocab a w) := by
     rw [awareVocab_def]; simp [hp]
-  have hpU : (Formula.var p : Formula Ag At) ∈ subLang u.1.2 := hu'.1.symm ▸ hpY
-  have haw_mem : (Formula.var p).aware a ∈ w.1.1 := hp.2
+  have hpU : (Formula.var p : Formula Ag At) ∈ subLang u.val.2 := hu'.1.symm ▸ hpY
+  have haw_mem : (Formula.var p).aware a ∈ w.val.1 := hp.2
   rw [Formula.aware_def] at haw_mem ⊢
-  rcases (w.2.or_mem_iff (by simpa using hpX) (by simpa using hpX)).mp haw_mem with hb₁ | hb₂
-  · exact (u.2.or_mem_iff (by simpa using hpU) (by simpa using hpU)).mpr
+  rcases (w.property.or_mem_iff (by simpa using hpX) (by simpa using hpX)).mp haw_mem with hb₁ | hb₂
+  · exact (u.property.or_mem_iff (by simpa using hpU) (by simpa using hpU)).mpr
       (Or.inl ((hu'.2 (.var p) hpY).mp hb₁))
-  · exact (u.2.or_mem_iff (by simpa using hpU) (by simpa using hpU)).mpr
+  · exact (u.property.or_mem_iff (by simpa using hpU) (by simpa using hpU)).mpr
       (Or.inr ((hu'.2 (.neg (.box a (.var p))) (by simpa using hpY)).mp hb₂))
 
 private lemma canPoss_stationarity (a : Ag) {w u : CanWorld Ag At} (hu : u ∈ canPoss a w) :
@@ -1043,7 +1049,7 @@ private lemma canPoss_stationarity (a : Ag) {w u : CanWorld Ag At} (hu : u ∈ c
 private lemma awareVocab_canProj (a : Ag) {S S' : SpaceElem (canSpaces Ag At)}
     (h : S ≤ S') (w : S') : awareVocab a (canProj h w) = awareVocab a w ∩ vocabOf S := by
   ext p
-  have hwS' : w.1.1.2 = vocabOf S' := mem_spaceElem_iff_vocabOf.mp w.2
+  have hwS' : w.val.val.2 = vocabOf S' := mem_spaceElem_iff_vocabOf.mp w.property
   have hSS' : vocabOf S ⊆ vocabOf S' := canSpace_le_iff.mp h
   simp only [awareVocab_def, canProj_def, Set.mem_inter_iff, Set.mem_ofPred_eq, mem_subLang_iff,
     Formula.atoms_aware, Formula.atoms_var, Set.singleton_subset_iff]
@@ -1056,23 +1062,23 @@ private lemma conjList_mem_iff_forall {X : Set At} {Γ : Set (Formula Ag At)}
   induction l with | nil => simp [hΓ.top_mem] | cons _ _ ih => simp [hΓ.and_mem_iff, ih]
 
 private lemma aware_mem_of_subLang_awareVocab (a : Ag) (w : CanWorld Ag At) {φ : Formula Ag At}
-    (hφ : φ ∈ subLang (awareVocab a w)) : φ.aware a ∈ w.1.1 := by
-  have hφX : φ ∈ subLang w.1.2 := subLang_mono (awareVocab_subset a w) hφ
-  have hconj : Formula.conjList (φ.atomsList.map fun p ↦ (Formula.var p).aware a) ∈ w.1.1 :=
-    (conjList_mem_iff_forall w.2 _).mpr fun ψ hψ ↦ by
+    (hφ : φ ∈ subLang (awareVocab a w)) : φ.aware a ∈ w.val.1 := by
+  have hφX : φ ∈ subLang w.val.2 := subLang_mono (awareVocab_subset a w) hφ
+  have hconj : Formula.conjList (φ.atomsList.map fun p ↦ (Formula.var p).aware a) ∈ w.val.1 :=
+    (conjList_mem_iff_forall w.property _).mpr fun ψ hψ ↦ by
       rcases List.mem_map.mp hψ with ⟨p, hp, rfl⟩
       have hpY := hφ (Formula.mem_atomsList_iff.mp hp); rw [awareVocab_def] at hpY; exact hpY.2
-  have hiff := w.2.mem_of_mem_hmsLogic
+  have hiff := w.property.mem_of_mem_hmsLogic
     (by
       rw [mem_subLang_iff, Formula.atoms_imp, Formula.atoms_aware, Formula.atoms_conjList]
       refine Set.union_subset (Set.iUnion₂_subset fun ψ hψ ↦ ?_) hφX
       rcases List.mem_map.mp hψ with ⟨p, hp, rfl⟩
       simp [hφX (Formula.mem_atomsList_iff.mp hp)])
     (iff_right_mem (aware_iff_conjList_aware_var_mem_hmsLogic a φ))
-  exact w.2.mp hiff hconj
+  exact w.property.mp hiff hconj
 
 private def posBoxSet (a : Ag) (w : CanWorld Ag At) : Set (Formula Ag At) :=
-  { ψ | ∃ α ∈ subLang (awareVocab a w), Formula.box a α ∈ w.1.1 ∧ ψ = Formula.box a α }
+  { ψ | ∃ α ∈ subLang (awareVocab a w), Formula.box a α ∈ w.val.1 ∧ ψ = Formula.box a α }
 
 private lemma posBoxSet_subset_subLang (a : Ag) (w : CanWorld Ag At) :
     posBoxSet a w ⊆ subLang (awareVocab a w) := by rintro _ ⟨α, hα, _, rfl⟩; simpa using hα
@@ -1083,11 +1089,11 @@ private lemma mem_canPoss_of_posBoxSet_subset (a : Ag) (w : CanWorld Ag At)
   rw [mem_canPoss_iff]
   refine ⟨rfl, fun φ hφ ↦ ⟨fun hb ↦ hsub ⟨φ, hφ, hb, rfl⟩, fun hbΔ ↦ ?_⟩⟩
   by_contra hb_not
-  have haw : φ.aware a ∈ w.1.1 := aware_mem_of_subLang_awareVocab a w hφ
-  have hφX : φ ∈ subLang w.1.2 := subLang_mono (awareVocab_subset a w) hφ
+  have haw : φ.aware a ∈ w.val.1 := aware_mem_of_subLang_awareVocab a w hφ
+  have hφX : φ ∈ subLang w.val.2 := subLang_mono (awareVocab_subset a w) hφ
   rw [Formula.aware_def] at haw
-  have hb₂ : Formula.box a (.neg (.box a φ)) ∈ w.1.1 :=
-    ((w.2.or_mem_iff (by simpa using hφX) (by simpa using hφX)).mp haw).resolve_left hb_not
+  have hb₂ : Formula.box a (.neg (.box a φ)) ∈ w.val.1 :=
+    ((w.property.or_mem_iff (by simpa using hφX) (by simpa using hφX)).mp haw).resolve_left hb_not
   have hb₂Δ : Formula.box a (.neg (.box a φ)) ∈ Δ :=
     hsub ⟨.neg (.box a φ), by simpa using hφ, hb₂, rfl⟩
   have hT := hΔ.mem_of_mem_hmsLogic (by simpa using hφ) (HmsProof.axiomT a (.neg (.box a φ)))
@@ -1095,7 +1101,7 @@ private lemma mem_canPoss_of_posBoxSet_subset (a : Ag) (w : CanWorld Ag At)
 
 private lemma box_mem_of_posBoxSet_derives (a : Ag) (w : CanWorld Ag At) {χ : Formula Ag At}
     (hχ : χ ∈ subLang (awareVocab a w)) (hd : HmsDerives (posBoxSet a w) χ) :
-    Formula.box a χ ∈ w.1.1 := by
+    Formula.box a χ ∈ w.val.1 := by
   rcases hd with ⟨l, hl, himp⟩
   let pad : List (Formula Ag At) := χ.atomsList.map fun q ↦ (Formula.var q).or (.neg (.var q))
   let prem : List (Formula Ag At) := l ++ pad
@@ -1107,23 +1113,25 @@ private lemma box_mem_of_posBoxSet_derives (a : Ag) (w : CanWorld Ag At) {χ : F
       (taut_mem fun v ↦ by
         simp only [Formula.propEval_imp, Formula.propEval_and]; exact And.left)) himp
   have hrk := HmsProof.rk a prem χ hatoms hprem_imp
-  have hconj : Formula.conjList (prem.map (.box a)) ∈ w.1.1 := by
-    rw [conjList_mem_iff_forall w.2]; intro θ hθ
+  have hconj : Formula.conjList (prem.map (.box a)) ∈ w.val.1 := by
+    rw [conjList_mem_iff_forall w.property]; intro θ hθ
     rcases List.mem_map.mp hθ with ⟨ψ, hψ, rfl⟩
     rcases List.mem_append.mp hψ with hψl | hψpad
     · rcases hl ψ hψl with ⟨α, hα, hbα, rfl⟩
-      have hαX : α ∈ subLang w.1.2 := subLang_mono (awareVocab_subset a w) hα
-      exact w.2.mp (w.2.mem_of_mem_hmsLogic (by simpa using hαX) (HmsProof.axiomFour a α)) hbα
+      have hαX : α ∈ subLang w.val.2 := subLang_mono (awareVocab_subset a w) hα
+      exact w.property.mp (w.property.mem_of_mem_hmsLogic (by simpa using hαX)
+          (HmsProof.axiomFour a α)) hbα
     · rcases List.mem_map.mp hψpad with ⟨q, hq, rfl⟩
       have hqY : q ∈ awareVocab a w := hχ (Formula.mem_atomsList_iff.mp hq)
       rw [awareVocab_def] at hqY
-      exact w.2.mp (w.2.mem_of_mem_hmsLogic (by simp [hqY.1])
+      exact w.property.mp (w.property.mem_of_mem_hmsLogic (by simp [hqY.1])
         (aware_var_imp_box_em_mem_hmsLogic a q)) hqY.2
-  have hrk_mem : (Formula.conjList (prem.map (.box a))).imp (.box a χ) ∈ w.1.1 := by
-    refine w.2.mem_of_mem_hmsLogic ?_ hrk
+  have hrk_mem : (Formula.conjList (prem.map (.box a))).imp (.box a χ) ∈ w.val.1 := by
+    refine w.property.mem_of_mem_hmsLogic ?_ hrk
     rw [mem_subLang_iff, Formula.atoms_imp, Formula.atoms_box]
-    exact Set.union_subset (w.2.subset_subLang hconj) (subLang_mono (awareVocab_subset a w) hχ)
-  exact w.2.mp hrk_mem hconj
+    exact Set.union_subset (w.property.subset_subLang hconj) (subLang_mono
+        (awareVocab_subset a w) hχ)
+  exact w.property.mp hrk_mem hconj
 
 private lemma canPoss_ppi (a : Ag) {S S' : SpaceElem (canSpaces Ag At)} (h : S ≤ S') (w : S') :
     spaceUpClosure (canSpaces Ag At) canProj (canPoss a w) ⊆
@@ -1132,7 +1140,7 @@ private lemma canPoss_ppi (a : Ag) {S S' : SpaceElem (canSpaces Ag At)} (h : S �
   let u₁ : S₁ := canProj hle ⟨v, hvS₁'⟩
   have hu₁_poss := mem_canPoss_iff.mp (hproj₁ : (u₁ : CanWorld Ag At) ∈ canPoss a w)
   have hS₁_voc : vocabOf S₁ = awareVocab a w :=
-    (mem_spaceElem_iff_vocabOf.mp u₁.2).symm.trans hu₁_poss.1
+    (mem_spaceElem_iff_vocabOf.mp u₁.property).symm.trans hu₁_poss.1
   have haw_proj : awareVocab a (canProj h w) = awareVocab a w ∩ vocabOf S :=
     awareVocab_canProj a h w
   let S₀ : SpaceElem (canSpaces Ag At) := canSpaceElem (awareVocab a (canProj h w))
@@ -1155,7 +1163,7 @@ private lemma canPoss_ppk (a : Ag) {S S' S'' : SpaceElem (canSpaces Ag At)}
     (hsub : canPoss a w ⊆ (S' : Set (CanWorld Ag At))) :
     Subtype.val '' (canProj h₁ '' {x : S' | (x : CanWorld Ag At) ∈ canPoss a w}) =
       canPoss a (canProj (le_trans h₁ h₂) w) := by
-  have hu₀ := mem_canPoss_proj_self a w.1
+  have hu₀ := mem_canPoss_proj_self a w.val
   have hS'_voc : vocabOf S' = awareVocab a w :=
     (mem_spaceElem_iff_vocabOf.mp (hsub hu₀)).symm.trans (mem_canPoss_iff.mp hu₀).1
   have hZY : vocabOf S ⊆ awareVocab a w := hS'_voc ▸ canSpace_le_iff.mp h₁
@@ -1171,19 +1179,19 @@ private lemma canPoss_ppk (a : Ag) {S S' S'' : SpaceElem (canSpaces Ag At)}
       fun ⟨hb, hbS⟩ ↦ ⟨(hx'.2 φ hφY).mpr hb, hbS⟩⟩
   · intro hσ
     have hσ' := mem_canPoss_iff.mp hσ
-    have hσZ : σ.1.2 = vocabOf S := hσ'.1.trans haw_Z
-    let sSet : Set (Formula Ag At) := σ.1.1
-    have hs : IsRestrictedMCS (vocabOf S) sSet := hσZ ▸ σ.2
-    let Θ₀ : Set (Formula Ag At) := sSet ∪ posBoxSet a w.1
-    have hΘ₀_sub : Θ₀ ⊆ subLang (awareVocab a w.1) :=
+    have hσZ : σ.val.2 = vocabOf S := hσ'.1.trans haw_Z
+    let sSet : Set (Formula Ag At) := σ.val.1
+    have hs : IsRestrictedMCS (vocabOf S) sSet := hσZ ▸ σ.property
+    let Θ₀ : Set (Formula Ag At) := sSet ∪ posBoxSet a w.val
+    have hΘ₀_sub : Θ₀ ⊆ subLang (awareVocab a w.val) :=
       Set.union_subset (hs.subset_subLang.trans (subLang_mono hZY))
-        (posBoxSet_subset_subLang a w.1)
+        (posBoxSet_subset_subLang a w.val)
     have hΘ₀_con : HmsConsistent Θ₀ := by
       rintro ⟨l, hl, hbot⟩
       obtain ⟨lS, lP, hlS, hlP, hpart⟩ := exists_partition_union l hl
       let σ₀ := Formula.conjList lS
       have hσ₀_mem : σ₀ ∈ sSet := (conjList_mem_iff_forall hs lS).mpr hlS
-      have hd_neg : HmsDerives (posBoxSet a w.1) σ₀.neg := by
+      have hd_neg : HmsDerives (posBoxSet a w.val) σ₀.neg := by
         refine ⟨lP, hlP, ?_⟩
         have hcomb : (((σ₀.and (Formula.conjList lP)).imp (Formula.conjList l)).imp
             (((Formula.conjList l).imp .bot).imp ((Formula.conjList lP).imp σ₀.neg))) ∈
@@ -1193,18 +1201,18 @@ private lemma canPoss_ppk (a : Ag) {S S' S'' : SpaceElem (canSpaces Ag At)}
               Formula.propEval_bot]; exact fun ha hb hp hs₀ ↦ hb (ha ⟨hs₀, hp⟩)
         exact mp_mem (mp_mem hcomb (taut_mem hpart)) hbot
       have hσ₀Z : σ₀.neg ∈ subLang (vocabOf S) := by simpa using hs.subset_subLang hσ₀_mem
-      have hbox_w : Formula.box a σ₀.neg ∈ w.1.1.1 :=
-        box_mem_of_posBoxSet_derives a w.1 (subLang_mono hZY hσ₀Z) hd_neg
+      have hbox_w : Formula.box a σ₀.neg ∈ w.val.val.1 :=
+        box_mem_of_posBoxSet_derives a w.val (subLang_mono hZY hσ₀Z) hd_neg
       have hbox_wZ : Formula.box a σ₀.neg ∈
-          (canProj (le_trans h₁ h₂) w : CanWorld Ag At).1.1 := by
+          (canProj (le_trans h₁ h₂) w : CanWorld Ag At).val.1 := by
         rw [canProj_def]; exact ⟨hbox_w, by simpa using hσ₀Z⟩
       have hbox_s : Formula.box a σ₀.neg ∈ sSet := (hσ'.2 σ₀.neg (haw_Z.symm ▸ hσ₀Z)).mp hbox_wZ
       have hT := hs.mem_of_mem_hmsLogic (by simpa using hσ₀Z) (HmsProof.axiomT a σ₀.neg)
       exact ((hs.neg_mem_iff σ₀).mp (hs.mp hT hbox_s)).2 hσ₀_mem
     obtain ⟨Δ, hΘ₀Δ, hΔ⟩ := exists_isRestrictedMCS_superset hΘ₀_sub hΘ₀_con
-    let u : CanWorld Ag At := ⟨(Δ, awareVocab a w.1), hΔ⟩
-    have hu_poss : u ∈ canPoss a w.1 :=
-      mem_canPoss_of_posBoxSet_subset a w.1 hΔ (Set.subset_union_right.trans hΘ₀Δ)
+    let u : CanWorld Ag At := ⟨(Δ, awareVocab a w.val), hΔ⟩
+    have hu_poss : u ∈ canPoss a w.val :=
+      mem_canPoss_of_posBoxSet_subset a w.val hΔ (Set.subset_union_right.trans hΘ₀Δ)
     have huS' : u ∈ (S' : Set (CanWorld Ag At)) := mem_spaceElem_iff_vocabOf.mpr hS'_voc.symm
     refine ⟨canProj h₁ ⟨u, huS'⟩, ⟨⟨u, huS'⟩, hu_poss, rfl⟩, ?_⟩
     apply Subtype.ext; rw [canProj_def]
@@ -1224,7 +1232,7 @@ noncomputable abbrev canonicalFrame (Ag : Type u) (At : Type v) : Frame.{u, max 
     exact fun _ huX huY ↦ hne (congrArg canSpace (huX.symm.trans huY))
   sUnion_spaces := by
     ext u; simp only [canSpaces_def, Set.mem_sUnion, Set.mem_range, exists_exists_eq_and,
-      mem_canSpace_iff, Set.mem_univ, iff_true]; exact ⟨u.1.2, rfl⟩
+      mem_canSpace_iff, Set.mem_univ, iff_true]; exact ⟨u.val.2, rfl⟩
   card_le_of_le {_ _} h := by exact Cardinal.mk_le_of_surjective (canProj_surjective h)
   proj h := canProj h
   proj_surjective h := by exact canProj_surjective h
@@ -1237,7 +1245,7 @@ noncomputable abbrev canonicalFrame (Ag : Type u) (At : Type v) : Frame.{u, max 
     exact awareVocab_subset a w
   gen_refl a w := by
     exact mem_spaceUpClosure_iff.mpr
-      ⟨canSpaceElem (awareVocab a w), canSpaceElem w.1.2, canSpaceElem_awareVocab_le a w,
+      ⟨canSpaceElem (awareVocab a w), canSpaceElem w.val.2, canSpaceElem_awareVocab_le a w,
         by simp [canSpaceElem_def], canPoss_subset_canSpace a w, mem_canPoss_proj_self a w⟩
   stationarity a {_ _} hu := by exact canPoss_stationarity a hu
   proj_preserve_ignorance a {_ _} h w := by exact canPoss_ppi a h w
@@ -1247,12 +1255,12 @@ noncomputable abbrev canonicalFrame (Ag : Type u) (At : Type v) : Frame.{u, max 
 `{u ∈ canSpace {p} | var p ∈ u.1.1}` over base space `canSpaceElem {p}`. -/
 noncomputable def canVal {Ag : Type u} {At : Type v} (p : At) : Event (canonicalFrame Ag At) :=
   Event.ofSub (canonicalFrame Ag At) (canSpaceElem {p})
-    { u : CanWorld Ag At | u ∈ canSpace {p} ∧ MultiModal.Formula.var p ∈ u.1.1 }
+    { u : CanWorld Ag At | u ∈ canSpace {p} ∧ MultiModal.Formula.var p ∈ u.val.1 }
     (by intro _ hu; rw [canSpaceElem_def]; exact hu.1)
 
 theorem canVal_def {Ag : Type u} {At : Type v} (p : At) :
     canVal (Ag := Ag) p = Event.ofSub (canonicalFrame Ag At) (canSpaceElem {p})
-      { u : CanWorld Ag At | u ∈ canSpace {p} ∧ MultiModal.Formula.var p ∈ u.1.1 }
+      { u : CanWorld Ag At | u ∈ canSpace {p} ∧ MultiModal.Formula.var p ∈ u.val.1 }
       (by intro _ hu; rw [canSpaceElem_def]; exact hu.1) := by rfl
 
 /-- The Heifetz–Meier–Schipper canonical unawareness structure for $\Lambda_{\mathrm{HMS}}$. -/
@@ -1268,7 +1276,7 @@ open MultiModal
 variable {Ag : Type u} {At : Type v}
 
 private lemma canonicalStructure_spaceOf (u : (canonicalStructure Ag At).World) :
-    (canonicalStructure Ag At).spaceOf u = canSpaceElem u.1.2 :=
+    (canonicalStructure Ag At).spaceOf u = canSpaceElem u.val.2 :=
   (canonicalStructure Ag At).spaceOf_eq_iff.mpr (by rw [canSpaceElem_def]; exact rfl)
 
 private lemma canonicalStructure_definedAtoms_space (X : Set At) :
@@ -1280,14 +1288,14 @@ private lemma canonicalStructure_definedAtoms_space (X : Set At) :
     Set.singleton_subset_iff]
 
 private lemma canonical_box_iff (w : CanWorld Ag At) (a : Ag) (φ : Formula Ag At) :
-    (∀ u ∈ canPoss a w, φ ∈ u.1.1) ↔ Formula.box a φ ∈ w.1.1 := by
+    (∀ u ∈ canPoss a w, φ ∈ u.val.1) ↔ Formula.box a φ ∈ w.val.1 := by
   constructor
   · intro hall
     let u₀ : CanWorld Ag At :=
       canProj (canSpaceElem_awareVocab_le a w) ⟨w, by simp [canSpaceElem_def]⟩
     have hu₀ : u₀ ∈ canPoss a w := mem_canPoss_proj_self a w
     have hφY : φ ∈ subLang (awareVocab a w) :=
-      (mem_canPoss_iff.mp hu₀).1 ▸ u₀.2.subset_subLang (hall u₀ hu₀)
+      (mem_canPoss_iff.mp hu₀).1 ▸ u₀.property.subset_subLang (hall u₀ hu₀)
     by_contra hnot
     have hcon : HmsConsistent (insert φ.neg (posBoxSet a w)) := by
       by_contra hinc
@@ -1303,42 +1311,44 @@ private lemma canonical_box_iff (w : CanWorld Ag At) (a : Ag) (φ : Formula Ag A
     exact ((hΔ.neg_mem_iff φ).mp (hsubΔ (Set.mem_insert _ _))).2 (hall u hu_poss)
   · intro hbox u hu
     have hu' := mem_canPoss_iff.mp hu
-    have hφX : φ ∈ subLang w.1.2 := by simpa using w.2.subset_subLang hbox
-    have haw : φ.aware a ∈ w.1.1 := w.2.mp (w.2.mem_of_mem_hmsLogic (by simpa using hφX) (by
+    have hφX : φ ∈ subLang w.val.2 := by simpa using w.property.subset_subLang hbox
+    have haw : φ.aware a ∈ w.val.1 :=
+        w.property.mp (w.property.mem_of_mem_hmsLogic (by simpa using hφX) (by
       rw [Formula.aware_def]; exact taut_mem fun v ↦ by
         simp only [Formula.propEval_imp, Formula.propEval_or]; exact Or.inl)) hbox
-    have hconj : Formula.conjList (φ.atomsList.map fun q ↦ (Formula.var q).aware a) ∈ w.1.1 :=
-      w.2.mp (w.2.mem_of_mem_hmsLogic (by
+    have hconj : Formula.conjList (φ.atomsList.map fun q ↦ (Formula.var q).aware a) ∈ w.val.1 :=
+      w.property.mp (w.property.mem_of_mem_hmsLogic (by
         rw [mem_subLang_iff, Formula.atoms_imp, Formula.atoms_aware, Formula.atoms_conjList]
         refine Set.union_subset hφX (Set.iUnion₂_subset fun ψ hψ ↦ ?_)
         rcases List.mem_map.mp hψ with ⟨q, hq, rfl⟩
         simp [hφX (Formula.mem_atomsList_iff.mp hq)])
         (iff_left_mem (aware_iff_conjList_aware_var_mem_hmsLogic a φ))) haw
     have hφY : φ ∈ subLang (awareVocab a w) := fun p hp ↦ by
-      rw [awareVocab_def]; exact ⟨hφX hp, (conjList_mem_iff_forall w.2 _).mp hconj _
+      rw [awareVocab_def]; exact ⟨hφX hp, (conjList_mem_iff_forall w.property _).mp hconj _
         (List.mem_map.mpr ⟨p, Formula.mem_atomsList_iff.mpr hp, rfl⟩)⟩
-    exact u.2.mp (u.2.mem_of_mem_hmsLogic (hu'.1.symm ▸ by simpa using hφY) (HmsProof.axiomT a φ))
+    exact u.property.mp (u.property.mem_of_mem_hmsLogic (hu'.1.symm ▸ by simpa using hφY)
+        (HmsProof.axiomT a φ))
       ((hu'.2 φ hφY).mp hbox)
 
 /-- Truth Lemma for the HMS canonical unawareness structure: at every canonical world
 $u = (\Gamma, X)$, satisfaction agrees with formula membership in $\Gamma$. -/
 theorem canonicalStructure_satisfies_iff (u : (canonicalStructure Ag At).World)
-    (φ : Formula Ag At) : (canonicalStructure Ag At).Satisfies u φ ↔ φ ∈ u.1.1 := by
+    (φ : Formula Ag At) : (canonicalStructure Ag At).Satisfies u φ ↔ φ ∈ u.val.1 := by
   induction φ generalizing u with
-  | bot => simp only [Structure.satisfies_bot, false_iff]; exact u.2.bot_notMem
+  | bot => simp only [Structure.satisfies_bot, false_iff]; exact u.property.bot_notMem
   | var p =>
     rw [(canonicalStructure Ag At).satisfies_var]
-    change u ∈ canVal (Ag := Ag) p ↔ Formula.var p ∈ u.1.1
+    change u ∈ canVal (Ag := Ag) p ↔ Formula.var p ∈ u.val.1
     rw [canVal_def, Event.mem_ofSub_iff, Frame.upClosure_def, mem_spaceUpClosure_iff]
     refine ⟨fun ⟨S, S', hle, hu, _, hmem⟩ ↦ ?_, fun hp ↦ ?_⟩
     · have hfst := congrArg Prod.fst (canProj_def hle ⟨u, hu⟩)
       have h := hmem.2; rw [hfst] at h; exact h.1
-    · have hpX : {p} ⊆ u.1.2 := by simpa using u.2.subset_subLang hp
-      have hle : canSpaceElem (Ag := Ag) {p} ≤ canSpaceElem (Ag := Ag) u.1.2 := by
+    · have hpX : {p} ⊆ u.val.2 := by simpa using u.property.subset_subLang hp
+      have hle : canSpaceElem (Ag := Ag) {p} ≤ canSpaceElem (Ag := Ag) u.val.2 := by
         rw [canSpace_le_iff, vocabOf_canSpaceElem, vocabOf_canSpaceElem]; exact hpX
-      have hu : u ∈ (canSpaceElem (Ag := Ag) u.1.2 : Set (CanWorld Ag At)) := by
+      have hu : u ∈ (canSpaceElem (Ag := Ag) u.val.2 : Set (CanWorld Ag At)) := by
         rw [canSpaceElem_def]; exact rfl
-      refine ⟨canSpaceElem {p}, canSpaceElem u.1.2, hle, hu,
+      refine ⟨canSpaceElem {p}, canSpaceElem u.val.2, hle, hu,
         by intro _ hx; rw [canSpaceElem_def]; exact hx.1, ?_, ?_⟩
       · rw [mem_canSpace_iff]
         exact (congrArg Prod.snd (canProj_def hle ⟨u, hu⟩)).trans (vocabOf_canSpaceElem {p})
@@ -1346,9 +1356,9 @@ theorem canonicalStructure_satisfies_iff (u : (canonicalStructure Ag At).World)
         exact ⟨hp, by simp⟩
   | neg ψ ih =>
     rw [(canonicalStructure Ag At).satisfies_neg, canonicalStructure_spaceOf,
-      canonicalStructure_definedAtoms_space, ← mem_subLang_iff, ih u, u.2.neg_mem_iff]
+      canonicalStructure_definedAtoms_space, ← mem_subLang_iff, ih u, u.property.neg_mem_iff]
   | and ψ₁ ψ₂ ih₁ ih₂ =>
-    rw [(canonicalStructure Ag At).satisfies_and, ih₁ u, ih₂ u, u.2.and_mem_iff]
+    rw [(canonicalStructure Ag At).satisfies_and, ih₁ u, ih₂ u, u.property.and_mem_iff]
   | box a ψ ih =>
     rw [(canonicalStructure Ag At).satisfies_box]
     exact (forall₂_congr fun v _ ↦ ih v).trans (canonical_box_iff u a ψ)

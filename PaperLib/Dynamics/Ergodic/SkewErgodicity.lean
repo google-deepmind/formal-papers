@@ -66,6 +66,8 @@ ergodic/non-ergodic witnesses. All results are proved unconditionally under stan
   Vol. 50, American Mathematical Society, Providence, RI, 1997, §8.2. doi:10.1090/surv/050.
 * G. Atkinson, *Recurrence of co-cycles and random walks*, J. London Math. Soc. (2) 13 (1976),
   486–488. doi:10.1112/jlms/s2-13.3.486.
+* Przemysław Berk, Frank Trujillo, *On the ergodicity of infinite antisymmetric extensions of
+  symmetric IETs*, arXiv:2304.01868 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

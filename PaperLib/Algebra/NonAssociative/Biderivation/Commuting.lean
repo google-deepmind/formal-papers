@@ -90,6 +90,8 @@ and `PaperLib.Algebra.NonAssociative.Biderivation.LocalDerivation`.
   2007, DOI: 10.1007/978-3-7643-7796-0.
 - M. Brešar, *Introduction to Noncommutative Algebra*, Springer, Cham, 2014,
   DOI: 10.1007/978-3-319-08693-4.
+* Hassan Oubba, *Local, 2-local derivations and biderivations on 3-parameter generalized
+  quaternion*, arXiv:2511.18026 (2025) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -285,9 +287,9 @@ sending a commuting linear map `φ` on a (not necessarily unital) associative `R
 Brešar's skew-symmetric biderivation `commutingBideriv φ.1`. -/
 def commutingBiderivHom :
     commutingMapSubmodule R A →ₗ[R] skewBiderivationSubmodule R A where
-  toFun φ := ⟨commutingBideriv φ.1,
+  toFun φ := ⟨commutingBideriv φ.val,
     mem_skewBiderivationSubmodule_iff.mpr
-      (mem_commutingMapSubmodule_iff.mp φ.2).isSkewBiderivation_commutingBideriv⟩
+      (mem_commutingMapSubmodule_iff.mp φ.property).isSkewBiderivation_commutingBideriv⟩
   map_add' φ ψ := Subtype.ext <| LinearMap.ext₂ fun x y ↦ by
     simp only [commutingBideriv_apply, Submodule.coe_add, LinearMap.add_apply, add_mul, mul_add]
     abel
@@ -298,9 +300,10 @@ def commutingBiderivHom :
 /-- Unfolding definition of `PaperLib.NonAssocRing.commutingBiderivHom`. -/
 theorem commutingBiderivHom_def (φ : commutingMapSubmodule R A) :
     commutingBiderivHom R A φ =
-      ⟨commutingBideriv φ.1,
+      ⟨commutingBideriv φ.val,
         mem_skewBiderivationSubmodule_iff.mpr
-          (mem_commutingMapSubmodule_iff.mp φ.2).isSkewBiderivation_commutingBideriv⟩ := by rfl
+          (mem_commutingMapSubmodule_iff.mp φ.property).isSkewBiderivation_commutingBideriv⟩ :=
+  by rfl
 
 /-- Coercion of `commutingBiderivHom R A φ` to `A →ₗ[R] A →ₗ[R] A`. -/
 @[simp, grind =]
@@ -543,33 +546,30 @@ theorem quasiCentroidSubalgebra_eq_centroidSubalgebra :
 def quasiCentroidAlgEquivCenter :
     quasiCentroidSubalgebra R A ≃ₐ[R] Subalgebra.center R A where
   toFun φ := ⟨(φ : Module.End R A) 1, Subalgebra.mem_center_iff.mpr fun x ↦ by
-    rw [← φ.2.apply_eq_mul_map_one x, φ.2.apply_eq_map_one_mul x]⟩
+    rw [← φ.property.apply_eq_mul_map_one x, φ.property.apply_eq_map_one_mul x]⟩
   invFun z := ⟨LinearMap.mulLeft R (z : A),
     mem_quasiCentroidSubalgebra_iff.mpr fun x y ↦ by
-      have hz : ∀ u : A, u * (z : A) = (z : A) * u := Subalgebra.mem_center_iff.mp z.2
+      have hz : ∀ u : A, u * (z : A) = (z : A) * u := Subalgebra.mem_center_iff.mp z.property
       simp only [LinearMap.mulLeft_apply]
       rw [← hz x, mul_assoc x (z : A) y]⟩
-  left_inv φ := Subtype.ext φ.2.eq_mulLeft_map_one.symm
+  left_inv φ := Subtype.ext φ.property.eq_mulLeft_map_one.symm
   right_inv z := Subtype.ext (mul_one (z : A))
-  map_mul' φ ψ := Subtype.ext (φ.2.apply_eq_map_one_mul ((ψ : Module.End R A) 1))
+  map_mul' φ ψ := Subtype.ext (φ.property.apply_eq_map_one_mul ((ψ : Module.End R A) 1))
   map_add' _ _ := Subtype.ext rfl
-  commutes' r := Subtype.ext <| by
-    change (algebraMap R (Module.End R A) r) 1 = algebraMap R A r
-    rw [Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self,
-      Algebra.algebraMap_eq_smul_one]
+  map_smul' _ _ := Subtype.ext rfl
 
 /-- Canonical `R`-linear isomorphism $Q\Gamma_R(A) \simeq_R Z(A)$ for a unital associative
 `R`-algebra `A`, sending `φ` to `φ 1` with inverse `z ↦ LinearMap.mulLeft R z`. -/
 def quasiCentroidLinearEquivCenter :
     quasiCentroidSubmodule R A ≃ₗ[R] Subalgebra.center R A where
   toFun φ := ⟨(φ : Module.End R A) 1, Subalgebra.mem_center_iff.mpr fun x ↦ by
-    rw [← φ.2.apply_eq_mul_map_one x, φ.2.apply_eq_map_one_mul x]⟩
+    rw [← φ.property.apply_eq_mul_map_one x, φ.property.apply_eq_map_one_mul x]⟩
   invFun z := ⟨LinearMap.mulLeft R (z : A),
     mem_quasiCentroidSubmodule_iff.mpr fun x y ↦ by
-      have hz : ∀ u : A, u * (z : A) = (z : A) * u := Subalgebra.mem_center_iff.mp z.2
+      have hz : ∀ u : A, u * (z : A) = (z : A) * u := Subalgebra.mem_center_iff.mp z.property
       simp only [LinearMap.mulLeft_apply]
       rw [← hz x, mul_assoc x (z : A) y]⟩
-  left_inv φ := Subtype.ext φ.2.eq_mulLeft_map_one.symm
+  left_inv φ := Subtype.ext φ.property.eq_mulLeft_map_one.symm
   right_inv z := Subtype.ext (mul_one (z : A))
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
@@ -580,7 +580,7 @@ variable {R A}
 theorem quasiCentroidAlgEquivCenter_def (φ : quasiCentroidSubalgebra R A) :
     quasiCentroidAlgEquivCenter R A φ =
       ⟨(φ : Module.End R A) 1, Subalgebra.mem_center_iff.mpr fun x ↦ by
-        rw [← φ.2.apply_eq_mul_map_one x, φ.2.apply_eq_map_one_mul x]⟩ := by rfl
+        rw [← φ.property.apply_eq_mul_map_one x, φ.property.apply_eq_map_one_mul x]⟩ := by rfl
 
 /-- Forward evaluation of `quasiCentroidAlgEquivCenter R A` in `A`. -/
 @[simp, grind =]
@@ -601,7 +601,7 @@ theorem quasiCentroidAlgEquivCenter_symm_apply_apply (z : Subalgebra.center R A)
 theorem quasiCentroidLinearEquivCenter_def (φ : quasiCentroidSubmodule R A) :
     quasiCentroidLinearEquivCenter R A φ =
       ⟨(φ : Module.End R A) 1, Subalgebra.mem_center_iff.mpr fun x ↦ by
-        rw [← φ.2.apply_eq_mul_map_one x, φ.2.apply_eq_map_one_mul x]⟩ := by rfl
+        rw [← φ.property.apply_eq_mul_map_one x, φ.property.apply_eq_map_one_mul x]⟩ := by rfl
 
 /-- Forward evaluation of `quasiCentroidLinearEquivCenter R A` in `A`. -/
 @[simp, grind =]
@@ -773,8 +773,8 @@ theorem prodComm_notMem_quasiCentroidSubmodule_rat :
   rw [mem_quasiCentroidSubmodule_iff, isQuasiCentroidMap_iff]
   intro hqc
   have heval := congrArg Prod.fst (hqc (1, 0) (0, 1))
-  simp only [LinearEquiv.coe_coe, LinearEquiv.prodComm_apply, Prod.swap_prod_mk, Prod.mk_mul_mk,
-    mul_zero, mul_one] at heval
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.prodComm_apply, Prod.swap_prod_mk,
+    Prod.mk_mul_mk, mul_zero, mul_one] at heval
   exact zero_ne_one heval
 
 /-- Strict submodule separation on `ℚ × ℚ`: `quasiCentroidSubmodule ℚ (ℚ × ℚ) <

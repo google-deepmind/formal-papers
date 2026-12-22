@@ -27,6 +27,11 @@ the radial quadratic benchmark $y \mapsto \|y\|^2$.
 * `EllipticPDE.classicalPLaplacian_eq_norm_rpow_mul_add_normalized`,
   `EllipticPDE.tendsto_classicalPLaplacian_div`.
 * `EllipticPDE.normalizedInfinityLaplacian_norm_sq`.
+
+## References
+
+* Omar Lakkis, Tristan Pryer, *An adaptive finite element method for the infinity Laplacian*,
+  arXiv:1311.3930 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section

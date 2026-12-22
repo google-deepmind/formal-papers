@@ -593,8 +593,8 @@ theorem sqrt_covFormNormSq_evalRicciStar_le (hdim : finrank ℝ E = 3) :
     ∀ {p m : ℕ} (e : RicciStarExpr p m) (x : M),
       Real.sqrt (covFormNormSq I M p (evalRicciStar I M e x)) ≤
         e.const * ∑ i : Fin (m + 1),
-          Real.sqrt (covFormNormSq I M (1 + i.1) (iteratedRicci I M i.1 x)) *
-            Real.sqrt (covFormNormSq I M (1 + (m - i.1)) (iteratedRicci I M (m - i.1) x))
+          Real.sqrt (covFormNormSq I M (1 + i.val) (iteratedRicci I M i.val x)) *
+            Real.sqrt (covFormNormSq I M (1 + (m - i.val)) (iteratedRicci I M (m - i.val) x))
   | p, _, .zero _ _ => fun _ ↦ by
       simp [evalRicciStar, RicciStarExpr.const, covFormNormSq_def]
   | _, _, .base i j => fun x ↦ by
@@ -604,18 +604,18 @@ theorem sqrt_covFormNormSq_evalRicciStar_le (hdim : finrank ℝ E = 3) :
       have hterm :
           Real.sqrt (covFormNormSq I M (1 + i) (iteratedRicci I M i x)) *
             Real.sqrt (covFormNormSq I M (1 + j) (iteratedRicci I M j x)) =
-          Real.sqrt (covFormNormSq I M (1 + i0.1) (iteratedRicci I M i0.1 x)) *
-            Real.sqrt (covFormNormSq I M (1 + (i + j - i0.1))
-              (iteratedRicci I M (i + j - i0.1) x)) := by
-        have hsub : i + j - i0.1 = j := Nat.add_sub_cancel_left i j
-        have hi0 : i0.1 = i := rfl
-        generalize i + j - i0.1 = j' at hsub ⊢
+          Real.sqrt (covFormNormSq I M (1 + i0.val) (iteratedRicci I M i0.val x)) *
+            Real.sqrt (covFormNormSq I M (1 + (i + j - i0.val))
+              (iteratedRicci I M (i + j - i0.val) x)) := by
+        have hsub : i + j - i0.val = j := Nat.add_sub_cancel_left i j
+        have hi0 : i0.val = i := rfl
+        generalize i + j - i0.val = j' at hsub ⊢
         subst hsub; rw [hi0]
       rw [hterm]
       exact Finset.single_le_sum (f := fun k : Fin (i + j + 1) ↦
-          Real.sqrt (covFormNormSq I M (1 + k.1) (iteratedRicci I M k.1 x)) *
-            Real.sqrt (covFormNormSq I M (1 + (i + j - k.1))
-              (iteratedRicci I M (i + j - k.1) x)))
+          Real.sqrt (covFormNormSq I M (1 + k.val) (iteratedRicci I M k.val x)) *
+            Real.sqrt (covFormNormSq I M (1 + (i + j - k.val))
+              (iteratedRicci I M (i + j - k.val) x)))
         (fun k _ ↦ mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) (Finset.mem_univ i0)
   | _, _, .cast h e => fun x ↦ by
       subst h

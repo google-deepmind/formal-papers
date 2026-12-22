@@ -67,6 +67,11 @@ This module develops sequence `m`-compression (`PeriodicSeq.compress` and
   `PeriodicSeq.cubic_psd_all_ones_fin_three`.
 - `PeriodicSeq.compress_eq_cyclicPeriodize`, `PeriodicSeq.compressOfEq_eq_cyclicPeriodize`,
   `PeriodicSeq.psd_eq_zmod_psd_cyclicPeriodize`.
+
+## References
+
+* Ilias Kotsireas, Christoph Koutschan, *Legendre pairs of lengths $\ell \equiv 0$ (mod $3$)*,
+  arXiv:2101.03116 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -463,7 +468,7 @@ theorem IsLegendrePair.paf_compressOfEq_add_eq {ℓ n m : ℕ} {a b : Fin ℓ �
 
 private lemma primitiveRoot_mul_pow_eq {n m : ℕ} (hn : 0 < n) (hm : 0 < m) :
     primitiveRoot (n * m) ^ m = primitiveRoot n := by
-  rw [primitiveRoot_def, primitiveRoot_def, ← Complex.exp_nat_mul]
+  rw [primitiveRoot_def, primitiveRoot_def, ← Complex.exp_natCast_mul]
   congr 1
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'

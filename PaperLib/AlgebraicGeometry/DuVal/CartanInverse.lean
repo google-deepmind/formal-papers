@@ -272,13 +272,16 @@ theorem cartanMatrixD_apply (n : ℕ) (i j : Fin n) :
           (i.val + 3 = n ∧ (j.val + 2 = n ∨ j.val + 1 = n)) ∨
           (j.val + 3 = n ∧ (i.val + 2 = n ∨ i.val + 1 = n)) then -1 else 0 := rfl
 
-/-- `cartanMatrixD n` agrees with the standard Dynkin Cartan matrix of type `D n`. -/
-theorem cartanMatrixD_eq_dynkinType (n : ℕ) :
-    cartanMatrixD n = (TauCeti.DynkinType.D n).cartanMatrix := by
+/-- Reversing the node ordering of `cartanMatrixD n` yields the standard Dynkin Cartan matrix of
+type `D n` (since Mathlib's `CartanMatrix.D` numbers nodes in reverse Bourbaki order). -/
+theorem cartanMatrixD_eq_dynkinType_submatrix_rev (n : ℕ) :
+    (cartanMatrixD n).submatrix Fin.rev Fin.rev = (TauCeti.DynkinType.D n).cartanMatrix := by
   ext i j
-  simp only [cartanMatrixD_apply, TauCeti.DynkinType.cartanMatrix_D, CartanMatrix.D,
-    Matrix.of_apply]
-  grind
+  rw [Matrix.submatrix_apply, cartanMatrixD_apply, TauCeti.DynkinType.cartanMatrix_D,
+    CartanMatrix.D, Matrix.of_apply]
+  have hi := i.isLt; have hj := j.isLt
+  simp only [Fin.ext_iff, Fin.val_rev]
+  split_ifs <;> omega
 
 /-- `cartanMatrixD n` is symmetric. -/
 theorem isSymm_cartanMatrixD (n : ℕ) : (cartanMatrixD n).IsSymm := by
@@ -398,8 +401,12 @@ theorem invCartanD_mul_cartanMatrixD {n : ℕ} (hn : 4 ≤ n) :
 /-- The negated type-$D_n$ Cartan matrix is globally negative definite over `ℚ`. -/
 theorem isNegDefOn_neg_cartanMatrixD (n : ℕ) :
     (-(cartanMatrixD n).map (Int.cast : ℤ → ℚ)).IsNegDefOn Set.univ := by
-  rw [cartanMatrixD_eq_dynkinType, TauCeti.DynkinType.cartanMatrix_D]
-  exact isNegDefOn_neg_of_posDef (TauCeti.posDef_map_intCast_cartanMatrix_D n)
+  have hsub : cartanMatrixD n = (CartanMatrix.D n).submatrix Fin.rev Fin.rev := by
+    rw [← TauCeti.DynkinType.cartanMatrix_D, ← cartanMatrixD_eq_dynkinType_submatrix_rev]
+    ext i j; simp
+  rw [hsub, ← Matrix.submatrix_map]
+  exact isNegDefOn_neg_of_posDef
+    ((TauCeti.posDef_map_intCast_cartanMatrix_D n).submatrix Fin.rev_injective)
 
 end TypeD
 
@@ -827,9 +834,9 @@ private lemma exists_nef_of_graph_weight {r : ℕ} {M : Matrix (Fin r) (Fin r) �
 
 private lemma sum_filter_eq_sum_subtype {α β : Type*} [Fintype α] [AddCommMonoid β]
     (p : α → Prop) [DecidablePred p] (f : α → β) :
-    ∑ a ∈ Finset.univ.filter p, f a = ∑ a : {x : α // p x}, f a.1 :=
-  (Finset.sum_bij (fun (a : {x : α // p x}) _ ↦ a.1)
-    (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+    ∑ a ∈ Finset.univ.filter p, f a = ∑ a : {x : α // p x}, f a.val :=
+  (Finset.sum_bij (fun (a : {x : α // p x}) _ ↦ a.val)
+    (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun b hb ↦ ⟨⟨b, (Finset.mem_filter.mp hb).2⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)).symm
@@ -855,9 +862,9 @@ private lemma exists_component_not_posDef {r : ℕ} {A : Matrix (Fin r) (Fin r) 
     intro j _ hj; rw [Finset.mem_filter] at hj
     simp [hzero i j (fun h ↦ hj ⟨Finset.mem_univ j, h.symm⟩)]
   have hcomp_sum : star x ⬝ᵥ (A.map (Int.cast : ℤ → ℚ)) *ᵥ x =
-      ∑ C : G.ConnectedComponent, (fun v : ↑C.supp ↦ x v.1) ⬝ᵥ
+      ∑ C : G.ConnectedComponent, (fun v : ↑C.supp ↦ x v.val) ⬝ᵥ
         (((A.submatrix (Subtype.val : ↑C.supp → Fin r) Subtype.val).map
-          (Int.cast : ℤ → ℚ)) *ᵥ (fun v : ↑C.supp ↦ x v.1)) := by
+          (Int.cast : ℤ → ℚ)) *ᵥ (fun v : ↑C.supp ↦ x v.val)) := by
     simp only [dotProduct, Matrix.mulVec, Matrix.map_apply, star_trivial]
     trans ∑ C : G.ConnectedComponent,
         ∑ i ∈ Finset.univ.filter (fun i ↦ G.connectedComponentMk i = C),
@@ -868,16 +875,16 @@ private lemma exists_component_not_posDef {r : ℕ} {A : Matrix (Fin r) (Fin r) 
           Finset.univ.filter (fun i ↦ i ∈ C.supp) from Finset.filter_congr fun _ _ ↦ Iff.rfl,
         sum_filter_eq_sum_subtype (fun i ↦ i ∈ C.supp)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hiC : G.connectedComponentMk i.1 = C := i.2
-      rw [hfiber i.1, hiC, sum_filter_eq_sum_subtype (fun j ↦ j ∈ C.supp)]; rfl
+      have hiC : G.connectedComponentMk i.val = C := i.property
+      rw [hfiber i.val, hiC, sum_filter_eq_sum_subtype (fun j ↦ j ∈ C.supp)]; rfl
   rw [hcomp_sum]
   obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin r, x i₀ ≠ 0 := Function.ne_iff.mp hx
   let C₀ := G.connectedComponentMk i₀
   refine Finset.sum_pos' (fun C _ ↦ ?_) ⟨C₀, Finset.mem_univ C₀, ?_⟩
-  · by_cases hC : (fun v : ↑C.supp ↦ x v.1) = 0
+  · by_cases hC : (fun v : ↑C.supp ↦ x v.val) = 0
     · simp [hC]
     · exact le_of_lt (by simpa [star_trivial] using (hall C).dotProduct_mulVec_pos hC)
-  · have hC₀ : (fun v : ↑C₀.supp ↦ x v.1) ≠ 0 := fun h0 ↦ hi₀ (congrFun h0 ⟨i₀, rfl⟩)
+  · have hC₀ : (fun v : ↑C₀.supp ↦ x v.val) ≠ 0 := fun h0 ↦ hi₀ (congrFun h0 ⟨i₀, rfl⟩)
     simpa [star_trivial] using (hall C₀).dotProduct_mulVec_pos hC₀
 
 private lemma exists_weight_of_not_isAcyclic {V : Type*} [Fintype V]
@@ -952,7 +959,7 @@ private lemma exists_weight_of_two_degree_three {V : Type*} [Fintype V]
       ∀ x, 2 * γ x ≤ ∑ w ∈ H.neighborFinset x, γ w := by
   classical
   obtain ⟨w⟩ := hconn u v
-  let p : H.Walk u v := w.toPath.1; have hp : p.IsPath := w.toPath.2
+  let p : H.Walk u v := w.toPath.val; have hp : p.IsPath := w.toPath.property
   have hplen : 0 < p.length := by
     by_contra h0; exact huv (SimpleGraph.Walk.eq_of_length_eq_zero (p := p) (by omega))
   let γ : V → ℕ := fun x ↦
@@ -1185,9 +1192,9 @@ theorem exists_nef_weight_le_six_of_not_isNegDefOn {r : ℕ} {M : Matrix (Fin r)
       have := hOff i j hij; have := hmult i j hij; simp only [A, Matrix.neg_apply] at hAij; omega
     let AC : Matrix ↑C.supp ↑C.supp ℤ := A.submatrix Subtype.val Subtype.val
     let H : SimpleGraph ↑C.supp := TauCeti.diagramGraph AC
-    have hAC_diag (x : ↑C.supp) : AC x x = 2 := hAdiag x.1
+    have hAC_diag (x : ↑C.supp) : AC x x = 2 := hAdiag x.val
     have hAC_zero (x y : ↑C.supp) : AC x y = 0 ↔ AC y x = 0 := by
-      simp only [AC, Matrix.submatrix_apply]; rw [hAsymm.apply x.1 y.1]
+      simp only [AC, Matrix.submatrix_apply]; rw [hAsymm.apply x.val y.val]
     have hAC_sl : AC.IsSimplyLaced := fun x y hxy ↦ hAsl (Subtype.coe_ne_coe.mpr hxy)
     have hH_eq : H = C.toSimpleGraph := by
       ext x y; simp only [H, AC, TauCeti.diagramGraph_adj,
@@ -1203,7 +1210,7 @@ theorem exists_nef_weight_le_six_of_not_isNegDefOn {r : ℕ} {M : Matrix (Fin r)
       rintro ⟨γC, ⟨x₀, hx₀⟩, hleC, hsubC⟩
       let γ : Fin r → ℕ := fun i ↦ if hi : i ∈ C.supp then γC ⟨i, hi⟩ else 0
       refine exists_nef_of_graph_weight (γ := γ) hDiag hOff hG_eq
-        ⟨x₀.1, by dsimp only [γ]; rw [dite_eq_left x₀.2]; exact hx₀⟩
+        ⟨x₀.val, by dsimp only [γ]; rw [dite_eq_left x₀.property]; exact hx₀⟩
         (fun i ↦ by
           dsimp only [γ]; split_ifs with hi
           · exact hleC ⟨i, hi⟩
@@ -1218,7 +1225,8 @@ theorem exists_nef_weight_le_six_of_not_isNegDefOn {r : ℕ} {M : Matrix (Fin r)
             ∑ j ∈ (H.neighborFinset ⟨i, hi⟩).map emb, γ j := by
           rw [Finset.sum_map]
           exact Finset.sum_congr rfl fun y _ ↦ by
-            simp only [γ, emb, Function.Embedding.coeFn_mk, dite_eq_left y.2, Subtype.coe_eta]
+            simp only [γ, emb, Function.Embedding.coeFn_mk, dite_eq_left y.property,
+                Subtype.coe_eta]
         exact (hsubC ⟨i, hi⟩).trans (hsum.trans_le (Finset.sum_le_sum_of_subset hmap))
       · dsimp only [γ]; rw [dite_eq_right hi]; simp
     by_cases hacyc : H.IsAcyclic
@@ -1268,28 +1276,28 @@ theorem exists_nef_weight_le_six_of_not_isNegDefOn {r : ℕ} {M : Matrix (Fin r)
             have hrow (i : Fin r) : 0 ≤ ∑ j, M i j * (γ j : ℤ) := by
               by_cases hi : i ∈ C.supp
               · have hsplit : ∑ j : Fin r, M i j * (γ j : ℤ) =
-                    ∑ y : ↑C.supp, M i y.1 * (γS (eStar y) : ℤ) := by
+                    ∑ y : ↑C.supp, M i y.val * (γS (eStar y) : ℤ) := by
                   rw [← Finset.sum_subset (Finset.subset_univ
                     (Finset.univ.filter fun j ↦ j ∈ C.supp))]
                   · rw [sum_filter_eq_sum_subtype (fun j ↦ j ∈ C.supp)]
-                    exact Finset.sum_congr rfl fun y _ ↦ by simp only [γ, y.2, ↓reduceDIte]
+                    exact Finset.sum_congr rfl fun y _ ↦ by simp only [γ, y.property, ↓reduceDIte]
                   · intro j _ hj
                     have hj' : j ∉ C.supp := fun h ↦
                       hj (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
                     simp only [γ, hj', ↓reduceDIte, Nat.cast_zero, mul_zero]
-                rw [hsplit, show ∑ y : ↑C.supp, M i y.1 * (γS (eStar y) : ℤ) =
+                rw [hsplit, show ∑ y : ↑C.supp, M i y.val * (γS (eStar y) : ℤ) =
                     -(∑ w : TauCeti.StarIndex ![a, b, d],
                       TauCeti.starCartanMatrix ![a, b, d] (eStar ⟨i, hi⟩) w * (γS w : ℤ)) by
                   rw [← Equiv.sum_comp eStar, ← Finset.sum_neg_distrib]
                   refine Finset.sum_congr rfl fun y _ ↦ ?_
-                  rw [show M i y.1 = -AC ⟨i, hi⟩ y by simp [AC, A], hAC_eq ⟨i, hi⟩ y]; ring]
+                  rw [show M i y.val = -AC ⟨i, hi⟩ y by simp [AC, A], hAC_eq ⟨i, hi⟩ y]; ring]
                 linarith [hrowS (eStar ⟨i, hi⟩)]
               · refine Finset.sum_nonneg fun j _ ↦ ?_
                 by_cases hj : j ∈ C.supp
                 · exact mul_nonneg (hOff i j (fun h ↦ hi (h ▸ hj))) (Int.natCast_nonneg _)
                 · simp only [γ, hj, ↓reduceDIte, Nat.cast_zero, mul_zero, le_refl]
-            exact ⟨γ, ⟨(eStar.symm v₀).1, by
-                dsimp only [γ]; rw [dite_eq_left (eStar.symm v₀).2]; simpa using hv₀⟩,
+            exact ⟨γ, ⟨(eStar.symm v₀).val, by
+                dsimp only [γ]; rw [dite_eq_left (eStar.symm v₀).property]; simpa using hv₀⟩,
               fun i ↦ by
                 dsimp only [γ]; split_ifs with hi
                 · exact hleS _

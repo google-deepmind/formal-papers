@@ -31,6 +31,11 @@ supplies a concrete non-vacuity witness on `LineArrangement.triangleWiringDiagra
   `wiringSurfaceModel W` is a projective cellulation of `W.arrangement`.
 - `PaperLib.LineArrangement.hasProjectiveCellulation_triangleWiringDiagram`: concrete
   `3`-pseudoline non-vacuity witness on `triangleWiringDiagram`.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,32 +213,32 @@ theorem isProjectiveArrangementCellulation_wiringSurfaceModel {n : ℕ} (W : Wir
     rw [hdeg]
     exact ⟨by omega, ⟨W.rightIdx t - W.leftIdx t + 1, by omega⟩⟩
   · have hdeg := vertexDegree_wiringGraph_inr W s
-    obtain ⟨i, hi⟩ := s.2
-    have hpos : 0 < Nat.card {i : Fin n // W.slope i = s.1} := by
+    obtain ⟨i, hi⟩ := s.property
+    have hpos : 0 < Nat.card {i : Fin n // W.slope i = s.val} := by
       rw [Nat.card_pos_iff]
       exact ⟨⟨⟨i, hi⟩⟩, inferInstance⟩
     change 4 ≤ (wiringGraph W).vertexDegree (Sum.inr s) ∧
       Even ((wiringGraph W).vertexDegree (Sum.inr s))
     rw [hdeg]
-    exact ⟨by omega, ⟨1 + Nat.card {i : Fin n // W.slope i = s.1}, by omega⟩⟩
+    exact ⟨by omega, ⟨1 + Nat.card {i : Fin n // W.slope i = s.val}, by omega⟩⟩
 
 /-- Vertex line multiplicities of `wiringSurfaceModel W` match arrangement multiplicities of
 `W.arrangement` via `W.vertexEquiv`. -/
 theorem lineMultiplicity_wiringSurfaceModel_eq_multiplicity {n : ℕ} (W : WiringDiagram n)
     (v : (wiringSurfaceModel W).graph.V) :
     (wiringSurfaceModel W).lineMultiplicity v =
-      multiplicity W.arrangement (W.vertexEquiv v).1 := by
+      multiplicity W.arrangement (W.vertexEquiv v).val := by
   have hcell := isProjectiveArrangementCellulation_wiringSurfaceModel W
   have h2 := (wiringSurfaceModel W).two_mul_lineMultiplicity hcell v
-  have hmul : multiplicity W.arrangement (W.vertexEquiv v).1 =
-      Nat.card {a : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv a).1} := by
+  have hmul : multiplicity W.arrangement (W.vertexEquiv v).val =
+      Nat.card {a : Fin (n + 1) // (W.vertexEquiv v).val ∈ (W.lineEquiv a).val} := by
     rw [multiplicity_def, ← Nat.card_coe_set_eq]
-    let eqv : ↥{L ∈ W.arrangement | (W.vertexEquiv v).1 ∈ L} ≃
-        {a : Fin (n + 1) // (W.vertexEquiv v).1 ∈ (W.lineEquiv a).1} :=
+    let eqv : ↥{L ∈ W.arrangement | (W.vertexEquiv v).val ∈ L} ≃
+        {a : Fin (n + 1) // (W.vertexEquiv v).val ∈ (W.lineEquiv a).val} :=
       { toFun := fun ⟨L, hL, hx⟩ ↦
           ⟨W.lineEquiv.symm ⟨L, hL⟩, by simpa using hx⟩
         invFun := fun ⟨a, ha⟩ ↦
-          ⟨(W.lineEquiv a).1, (W.lineEquiv a).2, ha⟩
+          ⟨(W.lineEquiv a).val, (W.lineEquiv a).property, ha⟩
         left_inv := fun ⟨L, hL, hx⟩ ↦ Subtype.ext (by simp)
         right_inv := fun ⟨a, ha⟩ ↦ Subtype.ext (W.lineEquiv.symm_apply_apply a) }
     exact Nat.card_congr eqv
@@ -241,7 +246,7 @@ theorem lineMultiplicity_wiringSurfaceModel_eq_multiplicity {n : ℕ} (W : Wirin
   rcases v with t | s
   · have hdeg : (wiringSurfaceModel W).graph.vertexDegree (Sum.inl t) =
         2 * (W.rightIdx t - W.leftIdx t + 1) := vertexDegree_wiringGraph_inl W t
-    let eqv : {a : Fin (n + 1) // (W.vertexEquiv (Sum.inl t)).1 ∈ (W.lineEquiv a).1} ≃
+    let eqv : {a : Fin (n + 1) // (W.vertexEquiv (Sum.inl t)).val ∈ (W.lineEquiv a).val} ≃
         {i : Fin n // W.inEvent t i} :=
       { toFun := fun ⟨a, ha⟩ ↦
           if ha_last : a = Fin.last n then
@@ -270,15 +275,15 @@ theorem lineMultiplicity_wiringSurfaceModel_eq_multiplicity {n : ℕ} (W : Wirin
         right_inv := fun ⟨i, hi⟩ ↦ by
           simp [(Fin.castSucc_lt_last i).ne] }
     have hcard :
-        Nat.card {a : Fin (n + 1) // (W.vertexEquiv (Sum.inl t)).1 ∈ (W.lineEquiv a).1} =
+        Nat.card {a : Fin (n + 1) // (W.vertexEquiv (Sum.inl t)).val ∈ (W.lineEquiv a).val} =
           W.rightIdx t - W.leftIdx t + 1 := by
       rw [Nat.card_congr eqv, Nat.card_congr (inEventSlotEquiv W t),
         Nat.card_eq_fintype_card, Fintype.card_fin]
     omega
   · have hdeg : (wiringSurfaceModel W).graph.vertexDegree (Sum.inr s) =
-        2 * (1 + Nat.card {i : Fin n // W.slope i = s.1}) := vertexDegree_wiringGraph_inr W s
-    let eqv : {a : Fin (n + 1) // (W.vertexEquiv (Sum.inr s)).1 ∈ (W.lineEquiv a).1} ≃
-        Unit ⊕ {i : Fin n // W.slope i = s.1} :=
+        2 * (1 + Nat.card {i : Fin n // W.slope i = s.val}) := vertexDegree_wiringGraph_inr W s
+    let eqv : {a : Fin (n + 1) // (W.vertexEquiv (Sum.inr s)).val ∈ (W.lineEquiv a).val} ≃
+        Unit ⊕ {i : Fin n // W.slope i = s.val} :=
       { toFun := fun ⟨a, ha⟩ ↦
           if ha_last : a = Fin.last n then Sum.inl ()
           else
@@ -307,8 +312,8 @@ theorem lineMultiplicity_wiringSurfaceModel_eq_multiplicity {n : ℕ} (W : Wirin
           | Sum.inr ⟨i, hi⟩ => by
             simp [(Fin.castSucc_lt_last i).ne] }
     have hcard :
-        Nat.card {a : Fin (n + 1) // (W.vertexEquiv (Sum.inr s)).1 ∈ (W.lineEquiv a).1} =
-          1 + Nat.card {i : Fin n // W.slope i = s.1} := by
+        Nat.card {a : Fin (n + 1) // (W.vertexEquiv (Sum.inr s)).val ∈ (W.lineEquiv a).val} =
+          1 + Nat.card {i : Fin n // W.slope i = s.val} := by
       rw [Nat.card_congr eqv, Nat.card_sum, Nat.card_unique]
     omega
 
@@ -326,7 +331,7 @@ theorem hasProjectiveCellulation_wiringArrangement {n : ℕ} (W : WiringDiagram 
       isArrangementCellulationMap_iff.mpr ?_⟩
   refine ⟨fun _ ↦ rfl, wiringSrc_ne_wiringTgt W, fun d ↦ ?_, fun p L hpL ↦ ?_,
     fun L p q hpL hqL ↦ ?_, fun f i₁ i₂ h ↦ face_geomEdgeLine_inj W f (W.lineEquiv.injective h)⟩
-  · change (W.vertexEquiv ((wiringGraph W).src d)).1 ∈ (W.lineEquiv (geomEdgeLine W d.1)).1
+  · change (W.vertexEquiv ((wiringGraph W).src d)).val ∈ (W.lineEquiv (geomEdgeLine W d.1)).val
     exact mem_lineEquiv_of_incident W (incident_geomEdge_of_dart_src W (d := d) rfl)
   · obtain ⟨v, rfl⟩ := W.vertexEquiv.surjective p
     obtain ⟨a, rfl⟩ := W.lineEquiv.surjective L

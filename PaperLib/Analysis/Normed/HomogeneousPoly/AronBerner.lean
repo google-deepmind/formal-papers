@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.OperatorIdeal.SummingPolynomial
 
 import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.Fintype.CardEmbedding
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
 import TauCeti.LinearAlgebra.Multilinear.Polarization
 
@@ -25,6 +26,12 @@ homogeneous polynomials.
 - `PaperLib.ContinuousMultilinearMap`: `curryRightCLM`, `bidualStep`, `arensExtend`,
   `norm_arensExtend_eq`, `partialBidualEval`, `partialBidualEval_eq`, `partialBidualEval_top`,
   `partialBidualEval_step`, `partialBidualEval_zero`, `arensExtendVec`.
+
+## References
+
+* Vasudevarao Allu, Raju Biswas, Rajib Mandal, *Bohr inequalities for holomorphic mappings in
+  higher-dimensional complex Banach spaces*, arXiv:2511.18953 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -412,7 +419,7 @@ private def arensExtendPack : ∀ n : ℕ,
 defined recursively by extending the last variable first. -/
 def arensExtend {n : ℕ} (A : ContinuousMultilinearMap 𝕜 (fun _ : Fin n ↦ E) 𝕜) :
     ContinuousMultilinearMap 𝕜 (fun _ : Fin n ↦ StrongDual 𝕜 (StrongDual 𝕜 E)) 𝕜 :=
-  (arensExtendPack n).1 A
+  (arensExtendPack n).val A
 
 @[simp, grind =] theorem arensExtend_zero_apply
     (A : ContinuousMultilinearMap 𝕜 (fun _ : Fin 0 ↦ E) 𝕜)
@@ -431,13 +438,13 @@ theorem arensExtend_succ_apply {n : ℕ} (A : ContinuousMultilinearMap 𝕜 (fun
 
 /-- Norm contraction `‖arensExtend A‖ ≤ ‖A‖`. -/
 theorem norm_arensExtend_le {n : ℕ} (A : ContinuousMultilinearMap 𝕜 (fun _ : Fin n ↦ E) 𝕜) :
-    ‖arensExtend A‖ ≤ ‖A‖ := (arensExtendPack n).2.2.2 A
+    ‖arensExtend A‖ ≤ ‖A‖ := (arensExtendPack n).property.2.2 A
 
 theorem arensExtend_add {n : ℕ} (A B : ContinuousMultilinearMap 𝕜 (fun _ : Fin n ↦ E) 𝕜) :
-    arensExtend (A + B) = arensExtend A + arensExtend B := (arensExtendPack n).2.1 A B
+    arensExtend (A + B) = arensExtend A + arensExtend B := (arensExtendPack n).property.1 A B
 
 theorem arensExtend_smul {n : ℕ} (c : 𝕜) (A : ContinuousMultilinearMap 𝕜 (fun _ : Fin n ↦ E) 𝕜) :
-    arensExtend (c • A) = c • arensExtend A := (arensExtendPack n).2.2.1 c A
+    arensExtend (c • A) = c • arensExtend A := (arensExtendPack n).property.2.1 c A
 
 @[simp] theorem arensExtend_zero {n : ℕ} :
     arensExtend (0 : ContinuousMultilinearMap 𝕜 (fun _ : Fin n ↦ E) 𝕜) = 0 := by
@@ -551,7 +558,8 @@ private lemma exists_mem_closedBall_forall_norm_sub_lt
   let U : Set (WeakDual 𝕜 (StrongDual 𝕜 E)) :=
     ⋂ i : ι, {w : WeakDual 𝕜 (StrongDual 𝕜 E) | ‖z (φ i) - w (φ i)‖ < δ}
   have hU : IsOpen U := isOpen_iInter_of_finite fun i ↦
-    isOpen_lt ((continuous_const.sub (WeakDual.eval_continuous (φ i))).norm) continuous_const
+    isOpen_lt ((continuous_const.sub (WeakDual.continuous_eval continuous_id (φ i))).norm)
+      continuous_const
   have hzU : StrongDual.toWeakDual z ∈ U := by
     simp only [U, Set.mem_iInter, Set.mem_ofPred_eq, StrongDual.toWeakDual_apply, sub_self,
       norm_zero, hδ, implies_true]
@@ -575,15 +583,15 @@ private lemma exists_davieGamelin_seq (A : ContinuousMultilinearMap 𝕜 (fun _ 
   | 0 => ⟨Fin.elim0, fun k ↦ Fin.elim0 k, fun k ↦ Fin.elim0 k⟩
   | N + 1 => by
     obtain ⟨x, hx_ball, hx_approx⟩ := exists_davieGamelin_seq A z hz hδ N
-    let φ : (Σ r : Fin n, (Fin r.1 → Fin N)) → StrongDual 𝕜 E := fun ⟨r, j⟩ ↦
+    let φ : (Σ r : Fin n, (Fin r.val → Fin N)) → StrongDual 𝕜 E := fun ⟨r, j⟩ ↦
       ContinuousMultilinearMap.curryRightCLM
-        (ContinuousMultilinearMap.partialBidualEval A z (r.1 + 1) (Nat.succ_le_of_lt r.2))
+        (ContinuousMultilinearMap.partialBidualEval A z (r.val + 1) (Nat.succ_le_of_lt r.isLt))
         (x ∘ j)
     obtain ⟨y, hy_ball, hy_approx⟩ := exists_mem_closedBall_forall_norm_sub_lt z hz φ hδ
     refine ⟨Fin.snoc (α := fun _ : Fin (N + 1) ↦ E) x y,
       fun k ↦ Fin.lastCases (by simpa using hy_ball) (fun m ↦ by simpa using hx_ball m) k,
       fun k r hr j ↦ Fin.lastCases (fun hjk ↦ ?_) (fun m hjk ↦ ?_) k⟩
-    · let j' : Fin r → Fin N := fun i ↦ ⟨(j i).1, Fin.lt_def.1 (hjk i)⟩
+    · let j' : Fin r → Fin N := fun i ↦ ⟨(j i).val, Fin.lt_def.1 (hjk i)⟩
       have hcomp : Fin.snoc (α := fun _ : Fin (N + 1) ↦ E) x y ∘ j = x ∘ j' := funext fun i ↦ by
         change Fin.snoc (α := fun _ : Fin (N + 1) ↦ E) x y (j i) = x (j' i)
         rw [show j i = (j' i).castSucc from Fin.ext rfl, Fin.snoc_castSucc]
@@ -592,7 +600,7 @@ private lemma exists_davieGamelin_seq (A : ContinuousMultilinearMap 𝕜 (fun _ 
         ContinuousMultilinearMap.bidualStep_apply,
         ContinuousMultilinearMap.curryRightCLM_apply] using
           hy_approx ⟨⟨r, Nat.lt_of_succ_le hr⟩, j'⟩
-    · let j' : Fin r → Fin N := fun i ↦ ⟨(j i).1, (Fin.lt_def.1 (hjk i)).trans m.isLt⟩
+    · let j' : Fin r → Fin N := fun i ↦ ⟨(j i).val, (Fin.lt_def.1 (hjk i)).trans m.isLt⟩
       have hcomp : Fin.snoc (α := fun _ : Fin (N + 1) ↦ E) x y ∘ j = x ∘ j' := funext fun i ↦ by
         change Fin.snoc (α := fun _ : Fin (N + 1) ↦ E) x y (j i) = x (j' i)
         rw [show j i = (j' i).castSucc from Fin.ext rfl, Fin.snoc_castSucc]
@@ -1056,7 +1064,7 @@ theorem exists_not_isNormAttaining_lpOne :
   have hx_ne : x ≠ 0 := fun h0 ↦ by
     rw [h0, ContinuousLinearMap.map_zero, norm_zero] at hnorm; norm_num at hnorm
   obtain ⟨k₀, hk₀⟩ : ∃ k₀ : ℕ, x k₀ ≠ 0 := by
-    by_contra hall; push Not at hall; exact hx_ne (Subtype.ext (funext hall))
+    by_contra hall; push Not at hall; exact hx_ne (lp.ext (funext hall))
   have hstrict : ∑' k, ‖a k * x k‖ < ∑' k, ‖x k‖ :=
     (hsum_ax x).norm.tsum_lt_tsum (i := k₀) (hterm_le x) (by
       rw [norm_mul, Real.norm_eq_abs, abs_of_nonneg (ha0 k₀)]

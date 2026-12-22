@@ -49,6 +49,9 @@ results are proved unconditionally under standard Lean axioms.
   Series in Computational Mathematics 34, Springer-Verlag, Berlin, 2005.
 * Y. Saad, *Iterative Methods for Sparse Linear Systems* (2003), Society for Industrial and Applied
   Mathematics (SIAM), Philadelphia, PA, Chapter 14, ISBN 978-0-89871-534-7.
+* Héléna Schourick, Damien Tromeur-Dervout, Laurent Chedot, *Aitken-Schwarz heterogeneous Domain
+  Decomposition for EMT-TS Simulation*, arXiv:2102.02507 (2021) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -155,7 +158,7 @@ theorem indexRestrict_transpose_mulVec (S : Finset I) (y : {i // i ∈ S} → R)
     · simp
   · rw [dite_eq_right_of_eq_false (eq_false hj)]
     exact Finset.sum_eq_zero fun b _ ↦ by
-      have hne : (b : I) ≠ j := fun h ↦ hj (h ▸ b.2)
+      have hne : (b : I) ≠ j := fun h ↦ hj (h ▸ b.property)
       simp [hne]
 
 /-- Partition-of-unity restriction matrix `\widetilde{R}_{W, O} : Matrix {i // i ∈ W} I R` that
@@ -230,7 +233,7 @@ variable {I R : Type*} [Fintype I] [DecidableEq I] [CommRing R]
 
 @[simp, grind =]
 theorem indexRestrict_mulVec (S : Finset I) (x : I → R) (i : {i // i ∈ S}) :
-    ((indexRestrict S : Matrix {i // i ∈ S} I R) *ᵥ x) i = x i.1 := by
+    ((indexRestrict S : Matrix {i // i ∈ S} I R) *ᵥ x) i = x i.val := by
   simp [mulVec, dotProduct]
 
 @[simp, grind =]
@@ -269,7 +272,7 @@ theorem indexRestrict_mul_pouRestrict_transpose_eq_zero (E W O : Finset I) (hdis
   refine Finset.sum_eq_zero fun k _ ↦ ?_
   simp only [indexRestrict_apply, transpose_apply, pouRestrict_apply]
   by_cases hik : (i : I) = k
-  · have hkO : k ∉ O := Finset.disjoint_left.mp hdisj (hik ▸ i.2)
+  · have hkO : k ∉ O := Finset.disjoint_left.mp hdisj (hik ▸ i.property)
     simp [hkO]
   · simp [hik]
 
@@ -281,7 +284,7 @@ theorem indexRestrict_mul_coordProj_eq_zero (E O : Finset I) (hdisj : Disjoint E
   refine Finset.sum_eq_zero fun k _ ↦ ?_
   simp only [indexRestrict_apply, coordProj_def, diagonal_apply]
   by_cases hik : (i : I) = k
-  · have hkO : k ∉ O := Finset.disjoint_left.mp hdisj (hik ▸ i.2)
+  · have hkO : k ∉ O := Finset.disjoint_left.mp hdisj (hik ▸ i.property)
     by_cases hkj : k = j
     · subst hkj; simp [hkO]
     · simp [hkj]
@@ -307,19 +310,19 @@ theorem coordProj_add_coordProj_eq_one (O₁ O₂ : Finset I)
 private lemma indexRestrict_mul_mul_indexRestrict_transpose_apply
     (H : Matrix I I R) (W E : Finset I) (i : {i // i ∈ W}) (j : {j // j ∈ E}) :
     ((indexRestrict W : Matrix {i // i ∈ W} I R) * H *
-      (indexRestrict E : Matrix {j // j ∈ E} I R)ᵀ) i j = H i.1 j.1 := by
+      (indexRestrict E : Matrix {j // j ∈ E} I R)ᵀ) i j = H i.val j.val := by
   rw [Matrix.mul_apply]
-  trans ∑ l : I, H i.1 l * (if (j : I) = l then (1 : R) else 0)
+  trans ∑ l : I, H i.val l * (if (j : I) = l then (1 : R) else 0)
   · refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [Matrix.mul_apply, transpose_apply, indexRestrict_apply]
     congr 1
-    rw [Finset.sum_eq_single i.1]
+    rw [Finset.sum_eq_single i.val]
     · simp
     · intro k _ hki
       have hne : (i : I) ≠ k := fun h ↦ hki h.symm
       simp [hne]
     · simp
-  · rw [Finset.sum_eq_single j.1]
+  · rw [Finset.sum_eq_single j.val]
     · simp
     · intro l _ hlj
       have hne : (j : I) ≠ l := fun h ↦ hlj h.symm
@@ -338,7 +341,7 @@ theorem subdomainMatrix_def (H : Matrix I I R) (W : Finset I) :
 @[simp, grind =]
 theorem subdomainMatrix_apply (H : Matrix I I R) (W : Finset I)
     (i j : {i // i ∈ W}) :
-    subdomainMatrix H W i j = H i.1 j.1 :=
+    subdomainMatrix H W i j = H i.val j.val :=
   indexRestrict_mul_mul_indexRestrict_transpose_apply H W W i j
 
 /-- External-to-subdomain coupling matrix `C_{W, E} = R_W * H * R_Eᵀ`. -/
@@ -353,7 +356,7 @@ theorem couplingMatrix_def (H : Matrix I I R) (W E : Finset I) :
 @[simp, grind =]
 theorem couplingMatrix_apply (H : Matrix I I R) (W E : Finset I)
     (i : {i // i ∈ W}) (j : {j // j ∈ E}) :
-    couplingMatrix H W E i j = H i.1 j.1 :=
+    couplingMatrix H W E i j = H i.val j.val :=
   indexRestrict_mul_mul_indexRestrict_transpose_apply H W E i j
 
 /-- Restricted block-row identity: if `E` is disjoint from `W` and contains all external columns
@@ -804,8 +807,8 @@ variable {d R : Type*} [DecidableEq d] [CommRing R]
     Matrix (Fin (m + 1) × d) (Fin (m + 1) × d) R :=
   of fun p q ↦
     if p.1 = q.1 then
-      if p.1.1 = 0 then (1 : Matrix d d R) p.2 q.2 else H p.2 q.2
-    else if p.1.1 = q.1.1 + 1 then -Θ p.2 q.2
+      if p.1.val = 0 then (1 : Matrix d d R) p.2 q.2 else H p.2 q.2
+    else if p.1.val = q.1.val + 1 then -Θ p.2 q.2
     else 0
 
 /-- Definitional expansion of `Matrix.blockLowerBidiag`. -/
@@ -813,8 +816,8 @@ theorem blockLowerBidiag_def (m : ℕ) (H Θ : Matrix d d R) :
     blockLowerBidiag m H Θ =
       of fun p q ↦
         if p.1 = q.1 then
-          if p.1.1 = 0 then (1 : Matrix d d R) p.2 q.2 else H p.2 q.2
-        else if p.1.1 = q.1.1 + 1 then -Θ p.2 q.2
+          if p.1.val = 0 then (1 : Matrix d d R) p.2 q.2 else H p.2 q.2
+        else if p.1.val = q.1.val + 1 then -Θ p.2 q.2
         else 0 := rfl
 
 @[simp, grind =]
@@ -840,7 +843,7 @@ theorem blockLowerBidiag_blockTriangular (m : ℕ) (H Θ : Matrix d d R) :
   intro p q hpq
   have hlt : p.1 < q.1 := OrderDual.toDual_lt_toDual.mp hpq
   have hne : p.1 ≠ q.1 := ne_of_lt hlt
-  have hne2 : p.1.1 ≠ q.1.1 + 1 := by omega
+  have hne2 : p.1.val ≠ q.1.val + 1 := by omega
   simp [blockLowerBidiag_def, hne, hne2]
 
 end BlockLowerBidiagDefs
@@ -905,11 +908,11 @@ theorem det_blockLowerBidiag (m : ℕ) (H Θ : Matrix d d R) :
     have hprod : ∏ k : (Fin (m + 1))ᵒᵈ,
         ((blockLowerBidiag m H Θ).toSquareBlock
           (fun p : Fin (m + 1) × d ↦ OrderDual.toDual p.1) k).det =
-        ∏ k : Fin (m + 1), if k.1 = 0 then (1 : R) else H.det := by
+        ∏ k : Fin (m + 1), if k.val = 0 then (1 : R) else H.det := by
       refine Fintype.prod_equiv (OrderDual.ofDual) _ _ fun k ↦ ?_
       set j : Fin (m + 1) := OrderDual.ofDual k
       let e : {p : Fin (m + 1) × d // OrderDual.toDual p.1 = k} ≃ d :=
-        { toFun := fun p ↦ p.1.2
+        { toFun := fun p ↦ p.val.2
           invFun := fun i ↦ ⟨(j, i), rfl⟩
           left_inv := fun ⟨⟨p1, p2⟩, hp⟩ ↦ by
             apply Subtype.ext
@@ -917,15 +920,15 @@ theorem det_blockLowerBidiag (m : ℕ) (H Θ : Matrix d d R) :
           right_inv := fun _ ↦ rfl }
       have hmat : ((blockLowerBidiag m H Θ).toSquareBlock
           (fun p : Fin (m + 1) × d ↦ OrderDual.toDual p.1) k).reindex e e =
-          if j.1 = 0 then (1 : Matrix d d R) else H := by
+          if j.val = 0 then (1 : Matrix d d R) else H := by
         ext a b
         rw [reindex_apply, submatrix_apply, toSquareBlock_def]
         change blockLowerBidiag m H Θ (j, a) (j, b) =
-          (if j.1 = 0 then (1 : Matrix d d R) else H) a b
+          (if j.val = 0 then (1 : Matrix d d R) else H) a b
         rw [blockLowerBidiag_def, of_apply]
-        by_cases hj : j.1 = 0 <;> simp [hj]
+        by_cases hj : j.val = 0 <;> simp [hj]
       rw [← det_reindex_self e, hmat]
-      by_cases hj : j.1 = 0 <;> simp [hj]
+      by_cases hj : j.val = 0 <;> simp [hj]
     rw [hprod, Fin.prod_univ_succ]
     simp
   · have : IsEmpty d := not_nonempty_iff.mp hne
@@ -949,9 +952,9 @@ theorem blockLowerBidiag_duhamel (m : ℕ) (H Θ : Matrix d d R) (hH : IsUnit H)
     (w r : Fin (m + 1) × d → R) (heq : blockLowerBidiag m H Θ *ᵥ w = r) :
     ∀ k : Fin (m + 1),
       (fun i ↦ w (k, i)) =
-        (H⁻¹ * Θ) ^ k.1 *ᵥ (fun i ↦ r (0, i)) +
-        ∑ j : Fin k.1,
-          (H⁻¹ * Θ) ^ (k.1 - 1 - j.1) *ᵥ (H⁻¹ *ᵥ fun i ↦ r (⟨j.1 + 1, by omega⟩, i)) := by
+        (H⁻¹ * Θ) ^ k.val *ᵥ (fun i ↦ r (0, i)) +
+        ∑ j : Fin k.val,
+          (H⁻¹ * Θ) ^ (k.val - 1 - j.val) *ᵥ (H⁻¹ *ᵥ fun i ↦ r (⟨j.val + 1, by omega⟩, i)) := by
   -- Step 1: Extract the initial block `w₀ = r₀` and forward recurrence
   -- `w_{t+1} = M w_t + H⁻¹ r_{t+1}`.
   have hdet : IsUnit H.det := (isUnit_iff_isUnit_det _).mp hH
@@ -980,25 +983,25 @@ theorem blockLowerBidiag_duhamel (m : ℕ) (H Θ : Matrix d d R) (hH : IsUnit H)
   intro k
   induction k using Fin.induction with
   | zero =>
-    have hempty : (∑ j : Fin (0 : Fin (m + 1)).1,
-        (H⁻¹ * Θ) ^ ((0 : Fin (m + 1)).1 - 1 - j.1) *ᵥ
-          (H⁻¹ *ᵥ fun i ↦ r (⟨j.1 + 1, by omega⟩, i))) = 0 := by
+    have hempty : (∑ j : Fin (0 : Fin (m + 1)).val,
+        (H⁻¹ * Θ) ^ ((0 : Fin (m + 1)).val - 1 - j.val) *ᵥ
+          (H⁻¹ *ᵥ fun i ↦ r (⟨j.val + 1, by omega⟩, i))) = 0 := by
       exact Finset.sum_eq_zero fun j _ ↦ Fin.elim0 j
     rw [hempty, add_zero, Fin.val_zero, pow_zero, one_mulVec]
     exact h0
   | succ t ih =>
     rw [hstep t, ih, mulVec_add, mulVec_mulVec, ← pow_succ', mulVec_sum]
-    have hrhs : (∑ j : Fin (t.succ : Fin (m + 1)).1,
-        (H⁻¹ * Θ) ^ ((t.succ : Fin (m + 1)).1 - 1 - j.1) *ᵥ
-          (H⁻¹ *ᵥ fun i ↦ r (⟨j.1 + 1, by omega⟩, i))) =
-      (∑ j : Fin t.1,
-        (H⁻¹ * Θ) ^ (t.1 - j.1) *ᵥ (H⁻¹ *ᵥ fun i ↦ r (⟨j.1 + 1, by omega⟩, i))) +
+    have hrhs : (∑ j : Fin (t.succ : Fin (m + 1)).val,
+        (H⁻¹ * Θ) ^ ((t.succ : Fin (m + 1)).val - 1 - j.val) *ᵥ
+          (H⁻¹ *ᵥ fun i ↦ r (⟨j.val + 1, by omega⟩, i))) =
+      (∑ j : Fin t.val,
+        (H⁻¹ * Θ) ^ (t.val - j.val) *ᵥ (H⁻¹ *ᵥ fun i ↦ r (⟨j.val + 1, by omega⟩, i))) +
       H⁻¹ *ᵥ fun i ↦ r (t.succ, i) := by
-      have hcast : ∀ f : Fin (t.1 + 1) → d → R,
-          (∑ j : Fin (t.1 + 1), f j) = (∑ j : Fin t.1, f j.castSucc) + f (Fin.last t.1) :=
+      have hcast : ∀ f : Fin (t.val + 1) → d → R,
+          (∑ j : Fin (t.val + 1), f j) = (∑ j : Fin t.val, f j.castSucc) + f (Fin.last t.val) :=
         fun f ↦ Fin.sum_univ_castSucc f
-      convert hcast (fun j ↦ (H⁻¹ * Θ) ^ (t.1 - j.1) *ᵥ
-        (H⁻¹ *ᵥ fun i ↦ r (⟨j.1 + 1, by omega⟩, i))) using 1
+      convert hcast (fun j ↦ (H⁻¹ * Θ) ^ (t.val - j.val) *ᵥ
+        (H⁻¹ *ᵥ fun i ↦ r (⟨j.val + 1, by omega⟩, i))) using 1
       · simp
       · simp [Fin.succ]
     rw [hrhs, add_assoc]
@@ -1006,9 +1009,9 @@ theorem blockLowerBidiag_duhamel (m : ℕ) (H Θ : Matrix d d R) (hH : IsUnit H)
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [mulVec_mulVec, ← pow_succ']
-    have hjlt : j.1 < t.1 := j.2
-    have hval : t.castSucc.1 = t.1 := Fin.val_castSucc t
-    have hexp : t.castSucc.1 - 1 - j.1 + 1 = t.1 - j.1 := by omega
+    have hjlt : j.val < t.val := j.isLt
+    have hval : t.castSucc.val = t.val := Fin.val_castSucc t
+    have hexp : t.castSucc.val - 1 - j.val + 1 = t.val - j.val := by omega
     rw [hexp]
 
 end BlockLowerBidiagonal

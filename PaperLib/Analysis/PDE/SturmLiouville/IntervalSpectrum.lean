@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Analysis.PDE.SturmLiouville.LiouvilleGauge
 public import Mathlib.Data.PNat.Notation
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
+public import TauCeti.Analysis.PDE.Spectrum.Interval.SineBasis
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -74,6 +75,12 @@ dimensions for one-dimensional advection--diffusion operators $-d\varphi'' - b\v
   `SturmLiouville.eq_const_mul_neumannEigenfun1D`,
   `SturmLiouville.exists_pos_and_neg_neumannEigenfun1D_of_pos`,
   `SturmLiouville.isNeumannEigenvalue1D_zero_diffusion_iff`.
+
+## References
+
+* Yurij Salmaniw, Alexander P Browning, *Structural identifiability of linear-in-parameter
+  parabolic PDEs through auxiliary elliptic operators*, arXiv:2411.17553 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

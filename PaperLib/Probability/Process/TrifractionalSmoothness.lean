@@ -26,6 +26,11 @@ event via `ProbabilityTheory.ae_contDiffOn_Ioi_two_of_map_eq`.
 * `ProbabilityTheory.IsTrifractionalBrownianMotion.ae_contDiffOn_Ioi`:
   `P`-almost surely `C²` sample paths `t ↦ Z (Real.toNNReal t) ω` on `Set.Ioi 0` for any
   trifractional Brownian motion `Z` with `0 < H` and `0 < K < 1`.
+
+## References
+
+* Xiyue Han, *A Gladyshev theorem for trifractional Brownian motion and $n$-th order fractional
+  Brownian motion*, arXiv:2105.02385 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,10 +138,10 @@ private lemma sum_mul_integral_eq {α : Type*} (S : Finset α) (w : α → ℝ) 
 
 private lemma laplace_gram_quadForm_nonneg {α : Type*} {I : Finset α} (c : I → ℝ) {K : ℝ}
     (φ : α → ℝ → ℝ) (hint : ∀ i j : I,
-      IntegrableOn (fun u : ℝ ↦ φ i.1 u * φ j.1 u * u ^ (-(1 + K))) (Ioi (0 : ℝ))) :
+      IntegrableOn (fun u : ℝ ↦ φ i.val u * φ j.val u * u ^ (-(1 + K))) (Ioi (0 : ℝ))) :
     0 ≤ ∑ i : I, ∑ j : I,
-      c i * c j * ∫ u in Ioi (0 : ℝ), φ i.1 u * φ j.1 u * u ^ (-(1 + K)) := by
-  rw [sum_mul_integral_eq Finset.univ c (fun i : I ↦ φ i.1) hint]
+      c i * c j * ∫ u in Ioi (0 : ℝ), φ i.val u * φ j.val u * u ^ (-(1 + K)) := by
+  rw [sum_mul_integral_eq Finset.univ c (fun i : I ↦ φ i.val) hint]
   exact setIntegral_nonneg measurableSet_Ioi fun u hu ↦ mul_nonneg (sq_nonneg _)
     (Real.rpow_nonneg hu.le _)
 
@@ -283,27 +288,27 @@ private lemma measurable_trifbmJet (H : ℝ) (i : Fin 3) (t : ℝ) :
 
 private lemma integrableOn_trifbmJet_mul {H K : ℝ} (hH0 : 0 < H) (hK0 : 0 < K) (hK1 : K < 1)
     (α β : Ioi (0 : ℝ) × Fin 3) : IntegrableOn (fun u : ℝ ↦
-      trifbmJet H α.2 α.1.1 u * trifbmJet H β.2 β.1.1 u * u ^ (-(1 + K))) (Ioi (0 : ℝ)) := by
+      trifbmJet H α.2 α.1.val u * trifbmJet H β.2 β.1.val u * u ^ (-(1 + K))) (Ioi (0 : ℝ)) := by
   by_cases h00 : α.2 = 0 ∧ β.2 = 0
   · rw [h00.1, h00.2]; dsimp only [trifbmJet]
-    exact integrableOn_trifbmLaplaceFactor_mul H hK0 hK1 α.1.2.le β.1.2.le
+    exact integrableOn_trifbmLaplaceFactor_mul H hK0 hK1 α.1.property.le β.1.property.le
   · wlog hne : α.2 ≠ 0 generalizing α β
-    · rw [show (fun u ↦ trifbmJet H α.2 α.1.1 u * trifbmJet H β.2 β.1.1 u * u ^ (-(1 + K))) =
-          fun u ↦ trifbmJet H β.2 β.1.1 u * trifbmJet H α.2 α.1.1 u * u ^ (-(1 + K)) from
+    · rw [show (fun u ↦ trifbmJet H α.2 α.1.val u * trifbmJet H β.2 β.1.val u * u ^ (-(1 + K))) =
+          fun u ↦ trifbmJet H β.2 β.1.val u * trifbmJet H α.2 α.1.val u * u ^ (-(1 + K)) from
         funext fun _ ↦ by ring]
       exact this β α (fun h ↦ h00 ⟨h.2, h.1⟩) (fun hb ↦ h00 ⟨not_ne_iff.mp hne, hb⟩)
-    · set a : ℝ := min α.1.1 β.1.1; have ha : 0 < a := lt_min α.1.2 β.1.2
-      obtain ⟨M, _, hbd⟩ := abs_trifbmJet_le_one_add hH0 ha (min_le_max : a ≤ max α.1.1 β.1.1)
+    · set a : ℝ := min α.1.val β.1.val; have ha : 0 < a := lt_min α.1.property β.1.property
+      obtain ⟨M, _, hbd⟩ := abs_trifbmJet_le_one_add hH0 ha (min_le_max : a ≤ max α.1.val β.1.val)
       set c : ℝ := a ^ (2 * H); have hc : 0 < c := Real.rpow_pos_of_pos ha _
       have i (k : ℕ) (C : ℝ) := (integrableOn_rpow_mul_exp_neg_Ioi (p := (k : ℝ) - K)
         (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]) hc).const_mul C
       refine ((((i 0 M).add (i 1 (M * (1 + M)))).add (i 2 (M * (2 * M)))).add
-        (i 3 (M * M))).mono' ((((measurable_trifbmJet H α.2 α.1.1).mul
-        (measurable_trifbmJet H β.2 β.1.1)).mul (measurable_id.pow_const _)).aestronglyMeasurable)
+        (i 3 (M * M))).mono' ((((measurable_trifbmJet H α.2 α.1.val).mul
+        (measurable_trifbmJet H β.2 β.1.val)).mul (measurable_id.pow_const _)).aestronglyMeasurable)
         ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu; have hu0 : 0 < u := hu
-      have hα := (hbd α.2 α.1.1 ⟨min_le_left _ _, le_max_left _ _⟩ u hu0).2.1 hne
-      have hβ := (hbd β.2 β.1.1 ⟨min_le_right _ _, le_max_right _ _⟩ u hu0).1
+      have hα := (hbd α.2 α.1.val ⟨min_le_left _ _, le_max_left _ _⟩ u hu0).2.1 hne
+      have hβ := (hbd β.2 β.1.val ⟨min_le_right _ _, le_max_right _ _⟩ u hu0).1
       rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hu0 _)]
       refine (mul_le_mul_of_nonneg_right (mul_le_mul hα hβ (abs_nonneg _) (by positivity))
         (Real.rpow_nonneg hu0.le _)).trans_eq ?_
@@ -316,11 +321,11 @@ private lemma integrableOn_trifbmJet_mul {H K : ℝ} (hH0 : 0 < H) (hK0 : 0 < K)
 
 private lemma integrableOn_sq_sum_trifbmJet {H K : ℝ} (hH0 : 0 < H) (hK0 : 0 < K) (hK1 : K < 1)
     {ι : Type*} (S : Finset ι) (w : ι → ℝ) (α : ι → Ioi (0 : ℝ) × Fin 3) : IntegrableOn
-      (fun u : ℝ ↦ (∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.1 u) ^ 2 * u ^ (-(1 + K)))
+      (fun u : ℝ ↦ (∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.val u) ^ 2 * u ^ (-(1 + K)))
       (Ioi (0 : ℝ)) := by
   let g (k₁ k₂ : ι) (u : ℝ) : ℝ := w k₁ * w k₂ *
-    (trifbmJet H (α k₁).2 (α k₁).1.1 u * trifbmJet H (α k₂).2 (α k₂).1.1 u * u ^ (-(1 + K)))
-  rw [show (fun u ↦ (∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.1 u) ^ 2 * u ^ (-(1 + K))) =
+    (trifbmJet H (α k₁).2 (α k₁).1.val u * trifbmJet H (α k₂).2 (α k₂).1.val u * u ^ (-(1 + K)))
+  rw [show (fun u ↦ (∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.val u) ^ 2 * u ^ (-(1 + K))) =
       fun u ↦ ∑ k₁ ∈ S, ∑ k₂ ∈ S, g k₁ k₂ u from funext fun u ↦ by
     simp only [g, sq, Finset.sum_mul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun k₁ _ ↦ Finset.sum_congr rfl fun k₂ _ ↦ by ring]
@@ -329,7 +334,7 @@ private lemma integrableOn_sq_sum_trifbmJet {H K : ℝ} (hH0 : 0 < H) (hK0 : 0 <
 
 private noncomputable def trifbmJetCov (H K : ℝ) (α β : Ioi (0 : ℝ) × Fin 3) : ℝ :=
   (trifbmLaplaceWeight K)⁻¹ *
-    ∫ u in Ioi (0 : ℝ), trifbmJet H α.2 α.1.1 u * trifbmJet H β.2 β.1.1 u * u ^ (-(1 + K))
+    ∫ u in Ioi (0 : ℝ), trifbmJet H α.2 α.1.val u * trifbmJet H β.2 β.1.val u * u ^ (-(1 + K))
 
 private lemma trifbmJetCov_symm (H K : ℝ) (α β : Ioi (0 : ℝ) × Fin 3) :
     trifbmJetCov H K α β = trifbmJetCov H K β α := by simp only [trifbmJetCov]; congr 2; ext u; ring
@@ -338,12 +343,12 @@ private lemma isCovarianceKernel_trifbmJetCov {H K : ℝ} (hH0 : 0 < H) (hK0 : 0
     (hK1 : K < 1) : IsCovarianceKernel (trifbmJetCov H K) := by
   have hcK_pos := trifbmLaplaceWeight_pos hK0 hK1; intro I
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (Matrix.IsHermitian.ext fun i j ↦ by
-    simpa only [Matrix.of_apply, star_trivial] using trifbmJetCov_symm H K j.1 i.1) fun c ↦ ?_
-  have hq := laplace_gram_quadForm_nonneg c (fun α u ↦ trifbmJet H α.2 α.1.1 u) fun i j ↦
-    integrableOn_trifbmJet_mul hH0 hK0 hK1 i.1 j.1
+    simpa only [Matrix.of_apply, star_trivial] using trifbmJetCov_symm H K j.val i.val) fun c ↦ ?_
+  have hq := laplace_gram_quadForm_nonneg c (fun α u ↦ trifbmJet H α.2 α.1.val u) fun i j ↦
+    integrableOn_trifbmJet_mul hH0 hK0 hK1 i.val j.val
   have hsum : star c ⬝ᵥ ((Matrix.of fun i j : I ↦ trifbmJetCov H K i j) *ᵥ c) =
       (trifbmLaplaceWeight K)⁻¹ * ∑ i : I, ∑ j : I, c i * c j *
-        ∫ u in Ioi (0 : ℝ), trifbmJet H i.1.2 i.1.1.1 u * trifbmJet H j.1.2 j.1.1.1 u *
+        ∫ u in Ioi (0 : ℝ), trifbmJet H i.val.2 i.val.1.val u * trifbmJet H j.val.2 j.val.1.val u *
           u ^ (-(1 + K)) := by
     simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial,
       trifbmJetCov, Finset.mul_sum]
@@ -367,7 +372,7 @@ private lemma trifbmJet_linComb_integral_sq {H K : ℝ} (hH0 : 0 < H) (hK0 : 0 <
     {ι : Type*} (S : Finset ι) (w : ι → ℝ) (α : ι → Ioi (0 : ℝ) × Fin 3) :
     ∫ ω, (∑ k ∈ S, w k * ω (α k)) ^ 2 ∂trifbmJetLaw hH0 hK0 hK1 =
       (trifbmLaplaceWeight K)⁻¹ * ∫ u in Ioi (0 : ℝ),
-        (∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.1 u) ^ 2 * u ^ (-(1 + K)) := by
+        (∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.val u) ^ 2 * u ^ (-(1 + K)) := by
   let P3 := trifbmJetLaw hH0 hK0 hK1
   have : IsProbabilityMeasure P3 := isProb_trifbmJetLaw hH0 hK0 hK1
   have hgp : IsGaussianProcess (fun t ω ↦ ω t) P3 := by
@@ -387,7 +392,7 @@ private lemma trifbmJet_linComb_integral_sq {H K : ℝ} (hH0 : 0 < H) (hK0 : 0 <
       rw [covariance_const_mul_left, covariance_const_mul_right, covariance_eval_gaussianProcessLaw]
       ring)]
   simp only [trifbmJetCov]
-  rw [← sum_mul_integral_eq S w (fun k u ↦ trifbmJet H (α k).2 (α k).1.1 u) fun k₁ k₂ ↦
+  rw [← sum_mul_integral_eq S w (fun k u ↦ trifbmJet H (α k).2 (α k).1.val u) fun k₁ k₂ ↦
     integrableOn_trifbmJet_mul hH0 hK0 hK1 (α k₁) (α k₂), Finset.mul_sum]
   exact Finset.sum_congr rfl fun k₁ _ ↦ by
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k₂ _ ↦ by ring
@@ -413,7 +418,7 @@ private lemma integrableOn_poly_exp_neg_rpow {K c : ℝ} (hK1 : K < 1) (hc : 0 <
 private lemma trifbmJet_linComb_integral_sq_le {H K a : ℝ} (hH0 : 0 < H) (hK0 : 0 < K)
     (hK1 : K < 1) (ha : 0 < a) {ι : Type*} (S : Finset ι) (w : ι → ℝ)
     (α : ι → Ioi (0 : ℝ) × Fin 3) (R : ℝ)
-    (hbd : ∀ u : ℝ, 0 < u → |∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.1 u| ≤
+    (hbd : ∀ u : ℝ, 0 < u → |∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.val u| ≤
       R * (u + u ^ 2 + u ^ 3) * Real.exp (-(a ^ (2 * H)) * u)) :
     ∫ ω, (∑ k ∈ S, w k * ω (α k)) ^ 2 ∂trifbmJetLaw hH0 hK0 hK1 ≤
       (trifbmLaplaceWeight K)⁻¹ * (R ^ 2 *
@@ -424,7 +429,7 @@ private lemma trifbmJet_linComb_integral_sq_le {H K a : ℝ} (hH0 : 0 < H) (hK0 
     hK1 S w α) ((integrableOn_poly_exp_neg_rpow hK1 (Real.rpow_pos_of_pos ha _)).const_mul (R ^ 2))
     measurableSet_Ioi fun u hu ↦ ?_).trans_eq (integral_const_mul _ _))
     (inv_nonneg.mpr (trifbmLaplaceWeight_pos hK0 hK1).le)
-  rw [← sq_abs (∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.1 u)]
+  rw [← sq_abs (∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.val u)]
   refine (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hbd u hu) 2)
     (Real.rpow_nonneg hu.le _)).trans_eq ?_
   rw [mul_pow, mul_pow, exp_neg_mul_sq]; ring
@@ -432,8 +437,8 @@ private lemma trifbmJet_linComb_integral_sq_le {H K a : ℝ} (hH0 : 0 < H) (hK0 
 private lemma trifbmJet_sub_integral_sq_le {H K a b : ℝ} (hH0 : 0 < H) (hK0 : 0 < K)
     (hK1 : K < 1) (ha : 0 < a) (hab : a ≤ b) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (i : Fin 3) (s t : Icc a b),
-      ∫ ω, (ω (⟨t.1, ha.trans_le t.2.1⟩, i) - ω (⟨s.1, ha.trans_le s.2.1⟩, i)) ^ 2
-          ∂trifbmJetLaw hH0 hK0 hK1 ≤ C * |(t.1 : ℝ) - s.1| ^ 2 := by
+      ∫ ω, (ω (⟨t.val, ha.trans_le t.property.1⟩, i) - ω (⟨s.val, ha.trans_le s.property.1⟩, i)) ^ 2
+          ∂trifbmJetLaw hH0 hK0 hK1 ≤ C * |(t.val : ℝ) - s.val| ^ 2 := by
   obtain ⟨M, _, hbd⟩ := abs_trifbmJet_le_one_add hH0 ha hab
   set cKInv : ℝ := (trifbmLaplaceWeight K)⁻¹
   set B : ℝ := ∫ u in Ioi 0, (u + u ^ 2 + u ^ 3) ^ 2 * Real.exp (-2 * a ^ (2 * H) * u) *
@@ -444,18 +449,18 @@ private lemma trifbmJet_sub_integral_sq_le {H K a b : ℝ} (hH0 : 0 < H) (hK0 : 
     (mul_nonneg (sq_nonneg _) hB_nn), fun i s t ↦ ?_⟩
   let S : Finset (Fin 2) := Finset.univ; let w : Fin 2 → ℝ := ![1, -1]
   let α : Fin 2 → Ioi (0 : ℝ) × Fin 3 :=
-    ![⟨⟨t.1, ha.trans_le t.2.1⟩, i⟩, ⟨⟨s.1, ha.trans_le s.2.1⟩, i⟩]
-  rw [show (fun ω : Ioi (0 : ℝ) × Fin 3 → ℝ ↦ (ω (⟨t.1, ha.trans_le t.2.1⟩, i) -
-      ω (⟨s.1, ha.trans_le s.2.1⟩, i)) ^ 2) = fun ω ↦ (∑ k ∈ S, w k * ω (α k)) ^ 2 from
+    ![⟨⟨t.val, ha.trans_le t.property.1⟩, i⟩, ⟨⟨s.val, ha.trans_le s.property.1⟩, i⟩]
+  rw [show (fun ω : Ioi (0 : ℝ) × Fin 3 → ℝ ↦ (ω (⟨t.val, ha.trans_le t.property.1⟩, i) -
+      ω (⟨s.val, ha.trans_le s.property.1⟩, i)) ^ 2) = fun ω ↦ (∑ k ∈ S, w k * ω (α k)) ^ 2 from
     funext fun ω ↦ by simp [S, Fin.sum_univ_two, w, α]; ring]
-  refine (trifbmJet_linComb_integral_sq_le hH0 hK0 hK1 ha S w α (M * |(t.1 : ℝ) - s.1|)
+  refine (trifbmJet_linComb_integral_sq_le hH0 hK0 hK1 ha S w α (M * |(t.val : ℝ) - s.val|)
     fun u hu ↦ ?_).trans_eq (by ring)
   have hmvt := mvt_abs_sub_symm_le
     (fun x hx ↦ (hasDerivAt_trifbmJet H i (ha.trans_le hx.1) u).continuousAt.continuousWithinAt)
     (fun x hx ↦ hasDerivAt_trifbmJet H i (ha.trans_le hx.1.le) u)
-    (fun x hx ↦ (hbd i x (Ioo_subset_Icc_self hx) u hu).2.2) s.2 t.2
-  rw [show ∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.1 u =
-      trifbmJet H i t.1 u - trifbmJet H i s.1 u by simp [S, Fin.sum_univ_two, w, α]; ring]
+    (fun x hx ↦ (hbd i x (Ioo_subset_Icc_self hx) u hu).2.2) s.property t.property
+  rw [show ∑ k ∈ S, w k * trifbmJet H (α k).2 (α k).1.val u =
+      trifbmJet H i t.val u - trifbmJet H i s.val u by simp [S, Fin.sum_univ_two, w, α]; ring]
   exact hmvt.trans_eq (by ring)
 
 private noncomputable def uniformRiemannSum (g : ℝ → ℝ) (p q : ℝ) (N : ℕ) : ℝ :=
@@ -530,7 +535,7 @@ private lemma trifbmJet_riemannSum_ae_eq {H K a b : ℝ} (hH0 : 0 < H) (hK0 : 0 
     (ha : 0 < a) (hab : a ≤ b)
     (W : Fin 3 → Icc a b → (Ioi (0 : ℝ) × Fin 3 → ℝ) → ℝ)
     (hW_mod : ∀ i : Fin 3, IsModification (trifbmJetLaw hH0 hK0 hK1)
-      (fun t ω ↦ ω (⟨t.1, ha.trans_le t.2.1⟩, i)) (W i))
+      (fun t ω ↦ ω (⟨t.val, ha.trans_le t.property.1⟩, i)) (W i))
     (hW_cont : ∀ i ω, Continuous (W i · ω)) :
     ∀ j : Fin 2, ∀ (p q : ℚ) (hap : a ≤ (p : ℝ)) (hpq : (p : ℝ) < (q : ℝ)) (hqb : (q : ℝ) ≤ b),
       ∀ᵐ ω ∂trifbmJetLaw hH0 hK0 hK1,
@@ -592,7 +597,7 @@ private lemma trifbmJet_riemannSum_ae_eq {H K a b : ℝ} (hH0 : 0 < H) (hK0 : 0 
         ⟨hap.trans hy.1, hy.2.trans hqb⟩ ⟨hap.trans hx.1, hx.2.trans hqb⟩).trans
         (mul_le_mul_of_nonneg_left (abs_sub_comm x y ▸ hxy)
           (mul_nonneg (mul_nonneg hM (by positivity)) (Real.exp_pos _).le))
-    rw [show ∑ idx ∈ Finset.univ, w N idx * trifbmJet H (α N idx).2 (α N idx).1.1 u =
+    rw [show ∑ idx ∈ Finset.univ, w N idx * trifbmJet H (α N idx).2 (α N idx).1.val u =
         -(uniformRiemannSum gu (p : ℝ) (q : ℝ) N - ∫ t in (p : ℝ)..(q : ℝ), gu t) by
       rw [← hftc]; simp only [Fintype.sum_option, w, α, one_mul, neg_mul,
         Finset.sum_neg_distrib, ← Finset.mul_sum, uniformRiemannSum,
@@ -684,23 +689,24 @@ private lemma trifbmJet_stage {H K : ℝ} (hH0 : 0 < H) (hK0 : 0 < K) (hK1 : K <
     ∃ W : ∀ m : ℕ, Fin 3 → Icc (1 / ((m : ℝ) + 1)) ((m : ℝ) + 2) →
       (Ioi (0 : ℝ) × Fin 3 → ℝ) → ℝ,
       (∀ (m : ℕ) (i : Fin 3), IsModification (trifbmJetLaw hH0 hK0 hK1)
-        (fun t ω ↦ ω (⟨t.1, (by positivity : 0 < 1 / ((m : ℝ) + 1)).trans_le t.2.1⟩, i))
+        (fun t ω ↦ ω (⟨t.val, (by positivity : 0 < 1 / ((m : ℝ) + 1)).trans_le t.property.1⟩, i))
         (W m i)) ∧ (∀ m i ω, Continuous (W m i · ω)) := by
   have := isProb_trifbmJetLaw hH0 hK0 hK1
   have hgp3 : IsGaussianProcess (fun t ω ↦ ω t) (trifbmJetLaw hH0 hK0 hK1) := by
     unfold trifbmJetLaw; exact isGaussianProcess_eval_gaussianProcessLaw _ _ _
   have hstage (m : ℕ) (i : Fin 3) : ∃ Wi : Icc (1 / ((m : ℝ) + 1)) ((m : ℝ) + 2) →
       (Ioi (0 : ℝ) × Fin 3 → ℝ) → ℝ, IsModification (trifbmJetLaw hH0 hK0 hK1)
-        (fun t ω ↦ ω (⟨t.1, (by positivity : 0 < 1 / ((m : ℝ) + 1)).trans_le t.2.1⟩, i)) Wi ∧
+        (fun t ω ↦ ω (⟨t.val, (by positivity : 0 < 1 / ((m : ℝ) +
+            1)).trans_le t.property.1⟩, i)) Wi ∧
       ∀ ω, Continuous (Wi · ω) := by
     have ha : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
     have hab := (trifbmJet_lo_lt_hi m).le; obtain ⟨C_m, hC_m, hsq⟩ := trifbmJet_sub_integral_sq_le
       hH0 hK0 hK1 ha hab
     let Xm (t : Icc (1 / ((m : ℝ) + 1)) ((m : ℝ) + 2)) (ω : Ioi (0 : ℝ) × Fin 3 → ℝ) : ℝ :=
-      ω (⟨t.1, ha.trans_le t.2.1⟩, i)
+      ω (⟨t.val, ha.trans_le t.property.1⟩, i)
     have hXm_gp : IsGaussianProcess Xm (trifbmJetLaw hH0 hK0 hK1) :=
       hgp3.comp_right fun (t : Icc (1 / ((m : ℝ) + 1)) ((m : ℝ) + 2)) ↦
-        (⟨t.1, ha.trans_le t.2.1⟩, i)
+        (⟨t.val, ha.trans_le t.property.1⟩, i)
     have hXm_mean (t) : ∫ ω, Xm t ω ∂trifbmJetLaw hH0 hK0 hK1 = 0 := by
       dsimp [Xm, trifbmJetLaw]; rw [integral_eval_gaussianProcessLaw]; rfl
     have hXm_var (s t : Icc (1 / ((m : ℝ) + 1)) ((m : ℝ) + 2)) :
@@ -743,8 +749,8 @@ private def TrifbmJetCoh
       (Ioi (0 : ℝ) × Fin 3 → ℝ) → ℝ)
     (ω : Ioi (0 : ℝ) × Fin 3 → ℝ) : Prop :=
   ∀ m₁ m₂ : ℕ, (hm : m₁ ≤ m₂) → ∀ t : Icc (1 / ((m₁ : ℝ) + 1)) ((m₁ : ℝ) + 2),
-    W m₁ 0 t ω = W m₂ 0 ⟨t.1, (one_div_le_one_div_of_le (by positivity)
-      (by gcongr : (m₁ : ℝ) + 1 ≤ m₂ + 1)).trans t.2.1, t.2.2.trans (by gcongr)⟩ ω
+    W m₁ 0 t ω = W m₂ 0 ⟨t.val, (one_div_le_one_div_of_le (by positivity)
+      (by gcongr : (m₁ : ℝ) + 1 ≤ m₂ + 1)).trans t.property.1, t.property.2.trans (by gcongr)⟩ ω
 
 private def TrifbmJetInt
     (W : ∀ m : ℕ, Fin 3 → Icc (1 / ((m : ℝ) + 1)) ((m : ℝ) + 2) →
@@ -809,20 +815,22 @@ private lemma trifbmJet_ae_coh {P : Measure (Ioi (0 : ℝ) × Fin 3 → ℝ)}
     (W : ∀ m : ℕ, Fin 3 → Icc (1 / ((m : ℝ) + 1)) ((m : ℝ) + 2) →
       (Ioi (0 : ℝ) × Fin 3 → ℝ) → ℝ)
     (hW_mod : ∀ (m : ℕ) (i : Fin 3), IsModification P
-      (fun t ω ↦ ω (⟨t.1, (by positivity : 0 < 1 / ((m : ℝ) + 1)).trans_le t.2.1⟩, i)) (W m i))
+      (fun t ω ↦ ω (⟨t.val, (by positivity : 0 < 1 / ((m : ℝ) +
+          1)).trans_le t.property.1⟩, i)) (W m i))
     (hW_cont : ∀ m i ω, Continuous (W m i · ω)) : ∀ᵐ ω ∂P, TrifbmJetCoh W ω := by
   refine ae_all_iff.mpr fun m₁ ↦ ae_all_iff.mpr fun m₂ ↦ ?_
   by_cases hm : m₁ ≤ m₂
   · have hmod₂ : IsModification P
         (fun (t : Icc (1 / ((m₁ : ℝ) + 1)) ((m₁ : ℝ) + 2)) ω ↦
-          ω (⟨t.1, (by positivity : 0 < 1 / ((m₁ : ℝ) + 1)).trans_le t.2.1⟩, 0))
-        (fun t ω ↦ W m₂ 0 ⟨t.1, (one_div_le_one_div_of_le (by positivity)
-          (by gcongr : (m₁ : ℝ) + 1 ≤ m₂ + 1)).trans t.2.1, t.2.2.trans (by gcongr)⟩ ω) :=
-      fun t ↦ hW_mod m₂ 0 ⟨t.1, (one_div_le_one_div_of_le (by positivity)
-        (by gcongr : (m₁ : ℝ) + 1 ≤ m₂ + 1)).trans t.2.1, t.2.2.trans (by gcongr)⟩
+          ω (⟨t.val, (by positivity : 0 < 1 / ((m₁ : ℝ) + 1)).trans_le t.property.1⟩, 0))
+        (fun t ω ↦ W m₂ 0 ⟨t.val, (one_div_le_one_div_of_le (by positivity)
+          (by gcongr : (m₁ : ℝ) + 1 ≤
+              m₂ + 1)).trans t.property.1, t.property.2.trans (by gcongr)⟩ ω) :=
+      fun t ↦ hW_mod m₂ 0 ⟨t.val, (one_div_le_one_div_of_le (by positivity)
+        (by gcongr : (m₁ : ℝ) + 1 ≤ m₂ + 1)).trans t.property.1, t.property.2.trans (by gcongr)⟩
     exact (((hW_mod m₁ 0).symm.trans hmod₂).indistinguishable_of_continuous
       (.of_forall (hW_cont m₁ 0)) (.of_forall fun ω ↦
-        (hW_cont m₂ 0 ω).comp (Continuous.subtype_mk continuous_subtype_val _))).mono
+        (hW_cont m₂ 0 ω).comp (Continuous.subtype_mk continuous_subtypeVal _))).mono
       fun ω hω _ ↦ hω
   · exact .of_forall fun ω h ↦ absurd h hm
 
@@ -830,7 +838,8 @@ private lemma trifbmJet_ae_int {H K : ℝ} (hH0 : 0 < H) (hK0 : 0 < K) (hK1 : K 
     (W : ∀ m : ℕ, Fin 3 → Icc (1 / ((m : ℝ) + 1)) ((m : ℝ) + 2) →
       (Ioi (0 : ℝ) × Fin 3 → ℝ) → ℝ)
     (hW_mod : ∀ (m : ℕ) (i : Fin 3), IsModification (trifbmJetLaw hH0 hK0 hK1)
-      (fun t ω ↦ ω (⟨t.1, (by positivity : 0 < 1 / ((m : ℝ) + 1)).trans_le t.2.1⟩, i)) (W m i))
+      (fun t ω ↦ ω (⟨t.val, (by positivity : 0 < 1 / ((m : ℝ) +
+          1)).trans_le t.property.1⟩, i)) (W m i))
     (hW_cont : ∀ m i ω, Continuous (W m i · ω)) :
     ∀ᵐ ω ∂trifbmJetLaw hH0 hK0 hK1, TrifbmJetInt W ω := by
   refine ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun j ↦ ae_all_iff.mpr fun p ↦

@@ -25,7 +25,7 @@ import TauCeti.RingTheory.ClassGroup.Basic
 
 This module develops polynomial Dirichlet characters modulo a nonzero polynomial
 $F \in \mathbb{F}_q[X]$ over a finite field $\mathbb{F}_q$, quadratic residue characters
-$\chi_D$, Dirichlet $L$-polynomials, degree-sum vanishing (`\eqref{CharSum}`), and the idelic
+$\chi_D$, Dirichlet $L$-polynomials, degree-sum vanishing, and the idelic
 Hecke character bridge on $\mathbb{F}_q(X)$:
 
 1. **Polynomial Dirichlet characters (`Polynomial.DirichletChar`, `Polynomial.dirichletEval`,
@@ -43,6 +43,9 @@ Hecke character bridge on $\mathbb{F}_q(X)$:
 
 * M. Rosen, *Number Theory in Function Fields*, GTM 210, Springer, 2002, Chapter 4.
 * A. Weil, *Basic Number Theory*, 3rd ed., Springer, 1974.
+* Allysa Lumley, *Complex Moments and the distribution of Values of $L(1,\chi_D)$ over Function
+  Fields with Applications to Class Numbers*, arXiv:1804.09847 (2018) (source licensed under CC
+  BY 4.0).
 -/
 
 open TauCeti AlgebraicGeometry IsDedekindDomain
@@ -83,7 +86,7 @@ lemma isUnit_quotient_mk_span_iff_isCoprime {F f : Fq[X]} :
     IsUnit (Ideal.Quotient.mk (Ideal.span {F}) f) ↔ IsCoprime f F := by
   constructor
   · rintro ⟨u, hu⟩
-    obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective (u⁻¹ : (Fq[X] ⧸ Ideal.span {F})ˣ).1
+    obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective (u⁻¹ : (Fq[X] ⧸ Ideal.span {F})ˣ).val
     have hmul : Ideal.Quotient.mk (Ideal.span {F}) (f * g) = 1 := by
       rw [map_mul, ← hu, hg, Units.mul_inv]
     rw [← map_one (Ideal.Quotient.mk (Ideal.span {F})), Ideal.Quotient.eq,
@@ -108,7 +111,7 @@ lemma nontrivial_quotient_span_of_natDegree_pos {F : Fq[X]} (hF : 1 ≤ F.natDeg
   rw [dirichletEval_def, map_zero]; exact χ.map_zero
 
 /-- When `1 ≤ F.natDegree`, `dirichletEval χ` as a `MonoidWithZeroHom Fq[X] R`. -/
-noncomputable def dirichletEvalHom {F : Fq[X]} (hF : 1 ≤ F.natDegree)
+@[expose] noncomputable def dirichletEvalHom {F : Fq[X]} (hF : 1 ≤ F.natDegree)
     (χ : DirichletChar R F) : Fq[X] →*₀ R where
   toFun := dirichletEval χ; map_zero' := dirichletEval_zero hF χ
   map_one' := dirichletEval_one χ; map_mul' := dirichletEval_mul χ
@@ -576,7 +579,7 @@ end ComplexFinite
 
 end Characters
 
-/-! ### 2. Polynomial Dirichlet $L$-series, $L$-polynomials, and `\eqref{CharSum}` -/
+/-! ### 2. Polynomial Dirichlet $L$-series, $L$-polynomials, and Degree-Sum Vanishing -/
 
 section LPolynomials
 
@@ -617,7 +620,7 @@ private noncomputable def quotientSpanEquivDegreeLT {F : Fq[X]} (hF : F ≠ 0) :
               _ = g₂ + (C F.leadingCoeff⁻¹ * F) * (C F.leadingCoeff * q) := by ring
           rw [hsub, add_modByMonic,
             (modByMonic_eq_zero_iff_dvd hm_mon).mpr (dvd_mul_right _ _), add_zero])
-      invFun := fun r ↦ Ideal.Quotient.mk (Ideal.span {F}) r.1
+      invFun := fun r ↦ Ideal.Quotient.mk (Ideal.span {F}) r.val
       left_inv := fun x ↦ by
         obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective x
         change Ideal.Quotient.mk (Ideal.span {F}) (g %ₘ m) = _
@@ -627,8 +630,9 @@ private noncomputable def quotientSpanEquivDegreeLT {F : Fq[X]} (hF : F ≠ 0) :
         have h2 : m * (g /ₘ m) = F * (C F.leadingCoeff⁻¹ * (g /ₘ m)) := by dsimp [m]; ring
         linear_combination h1 + h2
       right_inv := fun r ↦ Subtype.ext (by
-        change r.1 %ₘ m = r.1
-        refine (modByMonic_eq_self_iff hm_mon).mpr (by rw [hm_bot]; exact mem_degreeLT.mp r.2)) }
+        change r.val %ₘ m = r.val
+        refine (modByMonic_eq_self_iff hm_mon).mpr
+            (by rw [hm_bot]; exact mem_degreeLT.mp r.property)) }
 
 /-- For `F ≠ 0` and `F.natDegree ≤ k`, summing `dirichletEval χ` over monic polynomials of
 degree `k` equals `|Fq| ^ (k - F.natDegree) * ∑ a : Fq[X] ⧸ Ideal.span {F}, χ a`. -/
@@ -646,40 +650,41 @@ theorem sum_monicPolysOfNatDegree_dirichletEval_of_le {F : Fq[X]} (hF : F ≠ 0)
     (Fin (k - F.natDegree) → Fq) (degreeLTEquiv Fq (k - F.natDegree)).symm.toEquiv
   let eQ := quotientSpanEquivDegreeLT hF
   let Φ : degreeLT Fq (k - F.natDegree) × (Fq[X] ⧸ Ideal.span {F}) → Fq[X] :=
-    fun p ↦ X ^ k + p.1.1 * F + (eQ p.2).1
+    fun p ↦ X ^ k + p.1.val * F + (eQ p.2).val
   have hdeg_lt : ∀ p : degreeLT Fq (k - F.natDegree) × (Fq[X] ⧸ Ideal.span {F}),
-      (p.1.1 * F + (eQ p.2).1).degree < (k : WithBot ℕ) := fun p ↦ by
+      (p.1.val * F + (eQ p.2).val).degree < (k : WithBot ℕ) := fun p ↦ by
     refine lt_of_le_of_lt (degree_add_le _ _) (max_lt ?_
-      ((mem_degreeLT.mp (eQ p.2).2).trans_le (WithBot.coe_le_coe.mpr hk)))
-    rcases eq_or_ne p.1.1 0 with h0 | h0
+      ((mem_degreeLT.mp (eQ p.2).property).trans_le (WithBot.coe_le_coe.mpr hk)))
+    rcases eq_or_ne p.1.val 0 with h0 | h0
     · rw [h0, zero_mul, degree_zero]; exact WithBot.bot_lt_coe k
     · rw [degree_mul, degree_eq_natDegree hF, degree_eq_natDegree h0]
-      have hlt : p.1.1.natDegree < k - F.natDegree := by
-        have hm := mem_degreeLT.mp p.1.2; rw [degree_eq_natDegree h0] at hm; exact_mod_cast hm
-      exact_mod_cast (by omega : p.1.1.natDegree + F.natDegree < k)
+      have hlt : p.1.val.natDegree < k - F.natDegree := by
+        have hm := mem_degreeLT.mp p.1.property; rw [degree_eq_natDegree h0] at hm; exact_mod_cast
+            hm
+      exact_mod_cast (by omega : p.1.val.natDegree + F.natDegree < k)
   have hΦ_mem : ∀ p ∈ (Finset.univ :
       Finset (degreeLT Fq (k - F.natDegree) × (Fq[X] ⧸ Ideal.span {F}))),
       Φ p ∈ monicPolysOfNatDegree Fq k := fun p _ ↦ by
     rw [mem_monicPolysOfNatDegree,
-      show Φ p = X ^ k + (p.1.1 * F + (eQ p.2).1) by dsimp [Φ]; ring]
+      show Φ p = X ^ k + (p.1.val * F + (eQ p.2).val) by dsimp [Φ]; ring]
     exact ⟨(monic_X_pow k).add_of_left ((hdeg_lt p).trans_le (by rw [degree_X_pow])),
       by rw [natDegree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact hdeg_lt p),
         natDegree_X_pow]⟩
   have hΦ_inj : ∀ p₁ ∈ Finset.univ, ∀ p₂ ∈ Finset.univ, Φ p₁ = Φ p₂ → p₁ = p₂ := by
     intro ⟨Q₁, a₁⟩ _ ⟨Q₂, a₂⟩ _ heq
-    have hdiff : (Q₁.1 - Q₂.1) * F = (eQ a₂).1 - (eQ a₁).1 := by
+    have hdiff : (Q₁.val - Q₂.val) * F = (eQ a₂).val - (eQ a₁).val := by
       dsimp [Φ] at heq; linear_combination heq
     have hQeq : Q₁ = Q₂ := by
       by_contra hne
-      have hdegL : F.natDegree ≤ ((Q₁.1 - Q₂.1) * F).natDegree := by
+      have hdegL : F.natDegree ≤ ((Q₁.val - Q₂.val) * F).natDegree := by
         rw [natDegree_mul (sub_ne_zero.mpr (fun h ↦ hne (Subtype.ext h))) hF]; omega
-      have hdegR : ((eQ a₂).1 - (eQ a₁).1).degree < (F.natDegree : WithBot ℕ) :=
+      have hdegR : ((eQ a₂).val - (eQ a₁).val).degree < (F.natDegree : WithBot ℕ) :=
         lt_of_le_of_lt (degree_sub_le _ _)
-          (max_lt (mem_degreeLT.mp (eQ a₂).2) (mem_degreeLT.mp (eQ a₁).2))
-      have hne_mul : (Q₁.1 - Q₂.1) * F ≠ 0 :=
+          (max_lt (mem_degreeLT.mp (eQ a₂).property) (mem_degreeLT.mp (eQ a₁).property))
+      have hne_mul : (Q₁.val - Q₂.val) * F ≠ 0 :=
         mul_ne_zero (sub_ne_zero.mpr fun h ↦ hne (Subtype.ext h)) hF
       rw [← hdiff, degree_eq_natDegree hne_mul] at hdegR
-      have hdegR' : ((Q₁.1 - Q₂.1) * F).natDegree < F.natDegree := by exact_mod_cast hdegR
+      have hdegR' : ((Q₁.val - Q₂.val) * F).natDegree < F.natDegree := by exact_mod_cast hdegR
       omega
     subst hQeq
     exact Prod.ext rfl (eQ.injective (Subtype.ext (sub_eq_zero.mp (by rw [← hdiff]; simp)).symm))
@@ -740,7 +745,7 @@ theorem sum_monicPolysOfNatDegree_dirichletEval_of_le {F : Fq[X]} (hF : F ≠ 0)
   rw [← Equiv.sum_comp (Equiv.addLeft (Ideal.Quotient.mk (Ideal.span {F}) (X ^ k))) (fun a ↦ χ a)]
   rfl
 
-/-- **Character degree-sum vanishing (`\eqref{CharSum}`)**: for `F ≠ 0` and `χ ≠ 1`,
+/-- **Character degree-sum vanishing**: for `F ≠ 0` and `χ ≠ 1`,
 $\sum_{\deg f = k,\, f\text{ monic}} \chi(f) = 0$ whenever $k \ge \deg F$. -/
 theorem dirichletLCoeff_eq_zero_of_ne_one {F : Fq[X]} (hF : F ≠ 0) {χ : DirichletChar ℂ F}
     (hχ : χ ≠ 1) {k : ℕ} (hk : F.natDegree ≤ k) : dirichletLCoeff χ k = 0 := by
@@ -767,7 +772,7 @@ lemma dirichletCharLPoly_def {F : Fq[X]} (χ : DirichletChar ℂ F) :
 @[simp, grind =] lemma coeff_dirichletCharLPoly {F : Fq[X]} (χ : DirichletChar ℂ F) (k : ℕ) :
     (dirichletCharLPoly χ).coeff k = if k < F.natDegree then dirichletLCoeff χ k else 0 := by
   rw [dirichletCharLPoly, finsetSum_coeff]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
 
 @[grind =] lemma coeff_zero_dirichletCharLPoly {F : Fq[X]} (hF : 1 ≤ F.natDegree)
     (χ : DirichletChar ℂ F) : (dirichletCharLPoly χ).coeff 0 = 1 := by
@@ -810,7 +815,7 @@ theorem dirichletL_eq_eval {F : Fq[X]} (hF : F ≠ 0) {χ : DirichletChar ℂ F}
     dirichletCharLPoly, ← Polynomial.coe_evalRingHom, map_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Polynomial.coe_evalRingHom, eval_monomial, Complex.cpow_def_of_ne_zero hq0,
-    Complex.cpow_def_of_ne_zero hq0, ← Complex.exp_nat_mul]; congr 2; ring
+    Complex.cpow_def_of_ne_zero hq0, ← Complex.exp_natCast_mul]; congr 2; ring
 
 /-- Reciprocal Dirichlet $L$-polynomial $P_{\mathrm{rev}}(T, \chi) = T^d L_{\mathrm{poly}}(T^{-1},
 \chi) \in \mathbb{C}[T]$. -/
@@ -947,7 +952,7 @@ private noncomputable def equivInftyRootsOfUnity (Fq : Type*) [Field Fq] [Finite
     ⟨((ζ : Pinf.Completionˣ) : Pinf.Completion), Multiset.mem_toFinset.mpr
       ((mem_roots (X_pow_sub_C_ne_zero hn_pos 1)).mpr (by
         rw [IsRoot.def, eval_sub, eval_pow, eval_X, ← Units.val_pow_eq_pow_val,
-          (mem_rootsOfUnity _ _).mp ζ.2, Units.val_one]; simp))⟩
+          (mem_rootsOfUnity _ _).mp ζ.property, Units.val_one]; simp))⟩
   have htoRoot_inj : Function.Injective toRoot :=
     fun _ _ h ↦ Subtype.ext (Units.ext (congrArg Subtype.val h))
   let _ : Fintype (rootsOfUnity n Pinf.Completion) := Fintype.ofInjective toRoot htoRoot_inj
@@ -983,7 +988,8 @@ private lemma inftyLocalChar_apply_const (Fq : Type*) [Field Fq] [Finite Fq]
   let ζ := equivInftyRootsOfUnity Fq c
   have hord0 := (mem_unitFiltration_zero_completion_iff_ord_eq_zero Pinf).mp
     (rootsOfUnity_le_unitFiltration_zero Pinf.Completion
-      (by rw [natCard_residueField_infty Fq]; have := Finite.one_lt_card (α := Fq); omega) ζ.2)
+      (by rw [natCard_residueField_infty Fq]; have := Finite.one_lt_card (α :=
+          Fq); omega) ζ.property)
   have hζ : (ζ : Pinf.Completionˣ) = Units.map Pinf.completionEmbedding.toMonoidHom
       (Units.map (algebraMap Fq (RatFunc Fq)).toMonoidHom c) := Units.ext rfl
   rw [← hζ]; dsimp only [inftyLocalChar]
@@ -1055,22 +1061,22 @@ private lemma localCharConductorExp_inftyLocalChar (Fq : Type*) [Field Fq] [Fini
   let _ := isNonarchimedeanLocalField_completion hK Pinf
   have hcont := continuous_inftyLocalChar Fq ψ
   have hle1 : localCharConductorExp hK Pinf (inftyLocalChar Fq ψ) ≤ 1 := by
-    rw [localCharConductorExp_le_iff hK Pinf hcont, IsConcreteLE.le_iff]; intro u hu
+    rw [localCharConductorExp_le_iff hK Pinf hcont, le_iff_mem_imp_mem]; intro u hu
     rw [MonoidHom.mem_ker]; dsimp only [inftyLocalChar]
     rw [localCharOfData_apply, localSign_unitFiltration_one Pinf (ϖInfty Fq) (ord_ϖInfty Fq)
       ⟨u, hu⟩, map_one, (mem_unitFiltration_zero_completion_iff_ord_eq_zero Pinf).mp
       (unitFiltration_antitone (Nat.zero_le 1) hu)]; simp
   by_cases hψ : ψ = 1
   · rw [ite_eq_left hψ, ← Nat.le_zero, localCharConductorExp_le_iff hK Pinf hcont,
-      IsConcreteLE.le_iff]
+      le_iff_mem_imp_mem]
     intro u hu; rw [MonoidHom.mem_ker]; dsimp only [inftyLocalChar]
     rw [localCharOfData_apply, hψ]; simp
   · rw [ite_eq_right hψ]; refine le_antisymm hle1 (Nat.pos_of_ne_zero fun hc0 ↦ ?_)
     obtain ⟨c, hc⟩ : ∃ c : Fqˣ, ψ c ≠ 1 := by by_contra h; push Not at h; exact hψ (MonoidHom.ext h)
-    have hker := (IsConcreteLE.le_iff.mp ((localCharConductorExp_le_iff hK Pinf hcont 0).mp hc0.le))
+    have hker := (le_iff_mem_imp_mem.mp ((localCharConductorExp_le_iff hK Pinf hcont 0).mp hc0.le))
       (rootsOfUnity_le_unitFiltration_zero Pinf.Completion
         (by rw [natCard_residueField_infty Fq]; have := Finite.one_lt_card (α := Fq); omega)
-        (equivInftyRootsOfUnity Fq c).2)
+        (equivInftyRootsOfUnity Fq c).property)
     have hval := inftyLocalChar_apply_const Fq ψ c
     change inftyLocalChar Fq ψ
       ((equivInftyRootsOfUnity Fq c : rootsOfUnity _ Pinf.Completion) : Pinf.Completionˣ) = ψ c
@@ -1079,7 +1085,7 @@ private lemma localCharConductorExp_inftyLocalChar (Fq : Type*) [Field Fq] [Fini
 
 private lemma isPrincipal_coprimeFracIdeal_ratFunc (Fq : Type*) [Field Fq]
     {f : Ideal Fq[X]} (hf : f ≠ ⊥) (I : coprimeFracIdeals Fq[X] (RatFunc Fq) f) :
-    I.1 ∈ principalCoprimeFracIdeals Fq[X] (RatFunc Fq) f := by
+    I.val ∈ principalCoprimeFracIdeals Fq[X] (RatFunc Fq) f := by
   have _ : Subsingleton (ClassGroup Fq[X]) :=
     (TauCeti.isPrincipalIdealRing_iff_subsingleton_classGroup (R := Fq[X])).mp inferInstance
   exact (QuotientGroup.eq_one_iff I).mp
@@ -1109,7 +1115,7 @@ private lemma continuous_bridgeChiInf {Fq : Type*} [Field Fq] [Finite Fq]
 private lemma prod_bridgeChiInf_eq {Fq : Type*} [Field Fq] [Finite Fq]
     {F : Fq[X]} (hF : F ≠ 0) (χ : DirichletChar ℂ F) (x : (RatFunc Fq)ˣ) :
     (∏ w : infinitePlacesFinset Fq (RatFunc Fq) Fq[X] (IsFunctionField.ratFunc Fq),
-      bridgeChiInf hF χ w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom x)) =
+      bridgeChiInf hF χ w.val w.property (Units.map w.val.completionEmbedding.toMonoidHom x)) =
       inftyLocalChar Fq (bridgePsi hF χ)
         (Units.map (Place.infty Fq).completionEmbedding.toMonoidHom x) := by
   let hK := IsFunctionField.ratFunc Fq; let Pinf := Place.infty Fq
@@ -1128,7 +1134,7 @@ private noncomputable def bridgePsiAll {Fq : Type*} [Field Fq] [Finite Fq]
     (dirichletToCircleUnitHom hF χ) *
     { toFun := fun α ↦ ∏ w : infinitePlacesFinset Fq (RatFunc Fq) Fq[X]
         (IsFunctionField.ratFunc Fq),
-        bridgeChiInf hF χ w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom α.1)
+        bridgeChiInf hF χ w.val w.property (Units.map w.val.completionEmbedding.toMonoidHom α.val)
       map_one' := Finset.prod_eq_one fun _ _ ↦ by simp
       map_mul' := fun α β ↦ by
         rw [← Finset.prod_mul_distrib]; exact Finset.prod_congr rfl fun _ _ ↦ by simp [map_mul] }
@@ -1156,8 +1162,8 @@ private lemma bridgePsiAll_units {Fq : Type*} [Field Fq] [Finite Fq]
     rw [← hc_eq, IsScalarTower.algebraMap_apply Fq Fq[X] (RatFunc Fq)]; rfl)
   change extendDirichletChar Fq[X] (RatFunc Fq) hf_ne _ ⟨uK, hu_mem⟩ * (∏ w, _) = 1
   have hprod_eq : (∏ w : infinitePlacesFinset Fq (RatFunc Fq) Fq[X] (IsFunctionField.ratFunc Fq),
-      bridgeChiInf hF χ w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom
-        (⟨uK, hu_mem⟩ : coprimeUnits Fq[X] (RatFunc Fq) f).1)) =
+      bridgeChiInf hF χ w.val w.property (Units.map w.val.completionEmbedding.toMonoidHom
+        (⟨uK, hu_mem⟩ : coprimeUnits Fq[X] (RatFunc Fq) f).val)) =
       inftyLocalChar Fq (bridgePsi hF χ)
         (Units.map (Place.infty Fq).completionEmbedding.toMonoidHom uK) :=
     prod_bridgeChiInf_eq hF χ uK
@@ -1166,10 +1172,10 @@ private lemma bridgePsiAll_units {Fq : Type*} [Field Fq] [Finite Fq]
 private lemma bridgePsiAll_well {Fq : Type*} [Field Fq] [Finite Fq]
     {F : Fq[X]} (hF : F ≠ 0) (χ : DirichletChar ℂ F)
     {α β : coprimeUnits Fq[X] (RatFunc Fq) (Ideal.span {F})}
-    (heq : toPrincipalIdeal Fq[X] (RatFunc Fq) α.1 =
-      toPrincipalIdeal Fq[X] (RatFunc Fq) β.1) : bridgePsiAll hF χ α = bridgePsiAll hF χ β := by
+    (heq : toPrincipalIdeal Fq[X] (RatFunc Fq) α.val =
+      toPrincipalIdeal Fq[X] (RatFunc Fq) β.val) : bridgePsiAll hF χ α = bridgePsiAll hF χ β := by
   obtain ⟨u, hu⟩ := exists_unit_of_toPrincipalIdeal_eq_one_ratFunc
-    (show toPrincipalIdeal Fq[X] (RatFunc Fq) (α.1 * β.1⁻¹) = 1 by
+    (show toPrincipalIdeal Fq[X] (RatFunc Fq) (α.val * β.val⁻¹) = 1 by
       rw [map_mul, map_inv, heq, mul_inv_cancel])
   have hmap := congrArg (bridgePsiAll hF χ) (show α * β⁻¹ =
     ⟨Units.map (algebraMap Fq[X] (RatFunc Fq)).toMonoidHom u,
@@ -1180,10 +1186,10 @@ private lemma bridgePsiAll_well {Fq : Type*} [Field Fq] [Finite Fq]
 private noncomputable def bridgeUnitOfIdeal {Fq : Type*} [Field Fq]
     {F : Fq[X]} (hF : F ≠ 0) (I : coprimeFracIdeals Fq[X] (RatFunc Fq) (Ideal.span {F})) :
     { α : coprimeUnits Fq[X] (RatFunc Fq) (Ideal.span {F}) //
-      toPrincipalIdeal Fq[X] (RatFunc Fq) α.1 = I.1 } :=
+      toPrincipalIdeal Fq[X] (RatFunc Fq) α.val = I.val } :=
   let h := isPrincipal_coprimeFracIdeal_ratFunc Fq (Ideal.span_singleton_eq_bot.not.mpr hF) I
   have hex : ∃ α : coprimeUnits Fq[X] (RatFunc Fq) (Ideal.span {F}),
-      toPrincipalIdeal Fq[X] (RatFunc Fq) α.1 = I.1 :=
+      toPrincipalIdeal Fq[X] (RatFunc Fq) α.val = I.val :=
     let ⟨α, hα_mem, hα_eq⟩ := (mem_principalCoprimeFracIdeals_iff Fq[X] (RatFunc Fq)).mp h
     ⟨⟨α, hα_mem⟩, hα_eq⟩
   ⟨hex.choose, hex.choose_spec⟩
@@ -1191,24 +1197,25 @@ private noncomputable def bridgeUnitOfIdeal {Fq : Type*} [Field Fq]
 private noncomputable def bridgeChiI {Fq : Type*} [Field Fq] [Finite Fq]
     {F : Fq[X]} (hF : F ≠ 0) (χ : DirichletChar ℂ F) :
     coprimeFracIdeals Fq[X] (RatFunc Fq) (Ideal.span {F}) →* Circle where
-  toFun I := bridgePsiAll hF χ (bridgeUnitOfIdeal hF I).1
-  map_one' := by rw [bridgePsiAll_well hF χ (β := 1) ((bridgeUnitOfIdeal hF 1).2.trans
+  toFun I := bridgePsiAll hF χ (bridgeUnitOfIdeal hF I).val
+  map_one' := by rw [bridgePsiAll_well hF χ (β := 1) ((bridgeUnitOfIdeal hF 1).property.trans
     (map_one (toPrincipalIdeal Fq[X] (RatFunc Fq))).symm), map_one]
   map_mul' I J := by
-    rw [bridgePsiAll_well hF χ (β := (bridgeUnitOfIdeal hF I).1 * (bridgeUnitOfIdeal hF J).1)
-      (by rw [(bridgeUnitOfIdeal hF (I * J)).2, Subgroup.coe_mul, Subgroup.coe_mul, map_mul,
-        (bridgeUnitOfIdeal hF I).2, (bridgeUnitOfIdeal hF J).2]), map_mul]
+    rw [bridgePsiAll_well hF χ (β := (bridgeUnitOfIdeal hF I).val * (bridgeUnitOfIdeal hF J).val)
+      (by rw [(bridgeUnitOfIdeal hF (I * J)).property, Subgroup.coe_mul, Subgroup.coe_mul, map_mul,
+        (bridgeUnitOfIdeal hF I).property, (bridgeUnitOfIdeal hF J).property]), map_mul]
 
 private lemma bridgeCompat {Fq : Type*} [Field Fq] [Finite Fq]
     {F : Fq[X]} (hF : F ≠ 0) (χ : DirichletChar ℂ F)
     (α : coprimeUnits Fq[X] (RatFunc Fq) (Ideal.span {F})) :
-    bridgeChiI hF χ ⟨toPrincipalIdeal Fq[X] (RatFunc Fq) α.1,
-        (toPrincipalIdeal_mem_coprimeFracIdeals_iff Fq[X] (RatFunc Fq)).mpr α.2⟩ =
+    bridgeChiI hF χ ⟨toPrincipalIdeal Fq[X] (RatFunc Fq) α.val,
+        (toPrincipalIdeal_mem_coprimeFracIdeals_iff Fq[X] (RatFunc Fq)).mpr α.property⟩ =
       extendDirichletChar Fq[X] (RatFunc Fq) (Ideal.span_singleton_eq_bot.not.mpr hF)
           (dirichletToCircleUnitHom hF χ) α *
         ∏ w : infinitePlacesFinset Fq (RatFunc Fq) Fq[X] (IsFunctionField.ratFunc Fq),
-          bridgeChiInf hF χ w.1 w.2 (Units.map w.1.completionEmbedding.toMonoidHom α.1) :=
-  bridgePsiAll_well hF χ (bridgeUnitOfIdeal hF _).2
+          bridgeChiInf hF χ w.val w.property
+              (Units.map w.val.completionEmbedding.toMonoidHom α.val) :=
+  bridgePsiAll_well hF χ (bridgeUnitOfIdeal hF _).property
 
 /-- The canonical finite-order idelic Hecke character
 $\xi_\chi : \mathbb{A}_{\mathbb{F}_q(X)}^\times \to^* \mathbb{T}$ associated to `χ`. -/
@@ -1339,13 +1346,13 @@ theorem heckePlaceValue_adicOfIrreducible_of_not_dvd {Fq : Type*} [Field Fq] [Fi
     (bridgeCompat hF χ) ip
   have hI_val : (heckeIdealCharOfIdelic hK Fq[X] (idelicHeckeCharOfDirichlet hF χ)
       ⟨Units.mk0 (p.asIdeal : FractionalIdeal Fq[X]⁰ (RatFunc Fq)) (by simp [p, hPi.ne_zero]),
-        fun q hq ↦ ip.2 q ((Ideal.dvd_iff_le.mp hdvd).trans hq)⟩ : ℂ) =
+        fun q hq ↦ ip.property q ((Ideal.dvd_iff_le.mp hdvd).trans hq)⟩ : ℂ) =
       (bridgeChiI hF χ ip : ℂ) := by
-    change ((heckeIdealCharOfIdelic hK Fq[X] _ ⟨ip.1, _⟩ : Circle) : ℂ) = _
+    change ((heckeIdealCharOfIdelic hK Fq[X] _ ⟨ip.val, _⟩ : Circle) : ℂ) = _
     exact congrArg (fun z : Circle ↦ (z : ℂ)) hI_eq
   rw [hI_val]
   have hcop : IsCoprime P F := hPi.coprime_iff_not_dvd.mpr hndvd
-  have hprinc : ip.1 = toPrincipalIdeal Fq[X] (RatFunc Fq) (ratFuncUnitOfPoly hPm.ne_zero) :=
+  have hprinc : ip.val = toPrincipalIdeal Fq[X] (RatFunc Fq) (ratFuncUnitOfPoly hPm.ne_zero) :=
     Units.ext (by
       dsimp only [ip, ratFuncUnitOfPoly]
       rw [coprimePrimeIdealAsUnit_def, coe_toPrincipalIdeal, Units.val_mk0, Units.val_mk0,
@@ -1362,11 +1369,11 @@ private lemma exists_monic_mk_eq {Fq : Type*} [Field Fq] {F : Fq[X]} (hF : F ≠
   classical
   let f : Ideal Fq[X] := Ideal.span {F}; let m : Fq[X] := C F.leadingCoeff⁻¹ * F
   have hm_mon : m.Monic := (monic_inv_lc_mul hF).1
-  let r : Fq[X] := ((quotientSpanEquivDegreeLT hF) (u : Fq[X] ⧸ f)).1
+  let r : Fq[X] := ((quotientSpanEquivDegreeLT hF) (u : Fq[X] ⧸ f)).val
   have hr_deg : r.degree < m.degree := by
     rw [degree_eq_natDegree hm_mon.ne_zero,
       natDegree_C_mul (inv_ne_zero (leadingCoeff_ne_zero.mpr hF))]
-    exact mem_degreeLT.mp ((quotientSpanEquivDegreeLT hF) (u : Fq[X] ⧸ f)).2
+    exact mem_degreeLT.mp ((quotientSpanEquivDegreeLT hF) (u : Fq[X] ⧸ f)).property
   have hmk : Ideal.Quotient.mk f (m + r) = (u : Fq[X] ⧸ f) := by
     rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_mem_left _ _ <|
       Ideal.subset_span rfl), zero_add]

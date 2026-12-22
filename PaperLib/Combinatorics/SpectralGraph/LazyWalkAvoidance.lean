@@ -71,6 +71,11 @@ Krivelevich–Nenadov spectral avoidance bound in terms of `SimpleGraph.edgeIsop
   `PaperLib.SimpleGraph.exists_connected_meet_card_le`,
   `PaperLib.SimpleGraph.exists_connected_meet_card_le_nat`,
   `PaperLib.SimpleGraph.exists_connected_meet_card_le_of_nat`.
+
+## References
+
+* Chengli Li, Leyou Xu, Bo Zhou, *Large Complete Minors from a Cheeger Condition*,
+  arXiv:2609.15414 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -447,12 +452,12 @@ theorem connected_image_of_lazyWalkPathProb_pos {t : ℕ} {x : Fin (t + 1) → V
           exact ih'.trans hadjG.reachable
   have hne : Nonempty ↑(S : Set V) := ⟨⟨x 0, hmem 0⟩⟩
   refine ⟨fun a b ↦ ?_⟩
-  obtain ⟨ia, _, hia⟩ := Finset.mem_image.mp (Finset.mem_coe.mp a.2)
-  obtain ⟨ib, _, hib⟩ := Finset.mem_image.mp (Finset.mem_coe.mp b.2)
-  have ha_eq : a = ⟨x ⟨ia.1, ia.isLt⟩, hmem ⟨ia.1, ia.isLt⟩⟩ := Subtype.ext hia.symm
-  have hb_eq : b = ⟨x ⟨ib.1, ib.isLt⟩, hmem ⟨ib.1, ib.isLt⟩⟩ := Subtype.ext hib.symm
+  obtain ⟨ia, _, hia⟩ := Finset.mem_image.mp (Finset.mem_coe.mp a.property)
+  obtain ⟨ib, _, hib⟩ := Finset.mem_image.mp (Finset.mem_coe.mp b.property)
+  have ha_eq : a = ⟨x ⟨ia.val, ia.isLt⟩, hmem ⟨ia.val, ia.isLt⟩⟩ := Subtype.ext hia.symm
+  have hb_eq : b = ⟨x ⟨ib.val, ib.isLt⟩, hmem ⟨ib.val, ib.isLt⟩⟩ := Subtype.ext hib.symm
   rw [ha_eq, hb_eq]
-  exact (hreach_nat ia.1 ia.isLt).symm.trans (hreach_nat ib.1 ib.isLt)
+  exact (hreach_nat ia.val ia.isLt).symm.trans (hreach_nat ib.val ib.isLt)
 
 /-- Probability that a stationary lazy random walk `(X_0, ..., X_t)` avoids `W : Finset V` at
 every step `j : Fin (t + 1)`. -/
@@ -582,7 +587,7 @@ theorem lazyWalkLaw_prefix_singleton [MeasurableSpace V] [DiscreteMeasurableSpac
     (t : ℕ) (x : Fin (t + 1) → V) :
     lazyWalkLaw H {ω : ℕ → V | ∀ j : Fin (t + 1), ω j = x j} =
       ENNReal.ofReal (lazyWalkPathProb H t x) := by
-  let π : (ℕ → V) → (Fin (t + 1) → V) := fun ω j ↦ ω j.1
+  let π : (ℕ → V) → (Fin (t + 1) → V) := fun ω j ↦ ω j.val
   have hπ : Measurable π := by fun_prop
   have hpre : {ω : ℕ → V | ∀ j : Fin (t + 1), ω j = x j} = π ⁻¹' {x} := by
     ext ω
@@ -607,7 +612,7 @@ theorem lazyWalkLaw_avoid_eq [MeasurableSpace V] [DiscreteMeasurableSpace V] [No
     (W : Finset V) (t : ℕ) :
     lazyWalkLaw H {ω : ℕ → V | ∀ j : Fin (t + 1), ω j ∉ W} =
       ENNReal.ofReal (lazyWalkAvoidProb H W t) := by
-  let π : (ℕ → V) → (Fin (t + 1) → V) := fun ω j ↦ ω j.1
+  let π : (ℕ → V) → (Fin (t + 1) → V) := fun ω j ↦ ω j.val
   have hπ : Measurable π := by fun_prop
   let F : Finset (Fin (t + 1) → V) := Finset.univ.filter fun x ↦ ∀ j : Fin (t + 1), x j ∉ W
   have hpre : {ω : ℕ → V | ∀ j : Fin (t + 1), ω j ∉ W} =
@@ -1135,12 +1140,12 @@ theorem lazyWalkAvoidProb_le {V : Type*} [Fintype V] [DecidableEq V]
         simpa [sub_eq_add_neg, add_comm] using Real.add_one_le_exp (-x)
       have h2 : (1 - x) ^ (m + 1) ≤ (Real.exp (-x)) ^ (m + 1) :=
         pow_le_pow_left₀ h1x_nn h1 (m + 1)
-      rwa [← Real.exp_nat_mul, mul_neg, ← neg_mul] at h2
+      rwa [← Real.exp_natCast_mul, mul_neg, ← neg_mul] at h2
     have hexp_sq :
         (Real.exp (-(H.edgeIsoperimetric ^ 3 * (W.card : ℝ) * ((m + 1 : ℕ) : ℝ)) /
           (8 * (H.maxDegree : ℝ) ^ 3 * (Fintype.card V : ℝ)))) ^ 2 =
           Real.exp (-((m + 1 : ℕ) : ℝ) * x) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       dsimp only [x]
       push_cast
@@ -1171,8 +1176,8 @@ theorem exists_connected_meet_card_le {V : Type*} [Fintype V] [DecidableEq V]
     · have : Nonempty ↑(({v₀} : Finset V) : Set V) := ⟨⟨v₀, by simp⟩⟩
       exact ⟨fun a b ↦ by
         obtain rfl : a = b := Subtype.ext (by
-          have ha := Finset.mem_singleton.mp (Finset.mem_coe.mp a.2)
-          have hb := Finset.mem_singleton.mp (Finset.mem_coe.mp b.2)
+          have ha := Finset.mem_singleton.mp (Finset.mem_coe.mp a.property)
+          have hb := Finset.mem_singleton.mp (Finset.mem_coe.mp b.property)
           exact ha.trans hb.symm)
         exact Reachable.refl a⟩
     · simp

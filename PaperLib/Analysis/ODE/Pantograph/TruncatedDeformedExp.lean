@@ -45,6 +45,11 @@ complex roots) whenever $k \ge 2$ and $p > 1 / 2$.
   `Pantograph.not_splits_truncDeformedExp_of_half_lt`,
   `Pantograph.exists_complex_root_im_ne_zero_truncDeformedExp_of_half_lt`: non-real roots for
   `k ≥ 2` and `p > 1 / 2`.
+
+## References
+
+* Asaf Shapira, Mykhaylo Tyomkyn, *Quasirandom Graphs and the Pantograph Equation*,
+  arXiv:2101.08173 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

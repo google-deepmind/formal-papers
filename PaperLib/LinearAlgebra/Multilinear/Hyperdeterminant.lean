@@ -55,6 +55,11 @@ develops its foundational algebraic properties under standard Lean axioms:
   `Hypermatrix.hyperdet_eq_multivariateResultant`, `Hypermatrix.map_hyperdet`.
 * `Hypermatrix.contract_congruenceTransform`, `Hypermatrix.contractionPoly_congruenceTransform`.
 * `Hypermatrix.hyperdet_two`, `Hypermatrix.hyperdet_one_dim`, `Hypermatrix.hyperdet_fin_two`.
+
+## References
+
+* Joshua Cooper, Zhibin Du, *Determinants of Steiner Distance Hypermatrices*, arXiv:2505.10501
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,7 +321,7 @@ theorem hyperdet_two {R : Type*} [CommRing R] {n : ℕ} (hn : 1 ≤ n)
   refine (Fintype.sum_eq_single (fun _ : Fin 1 ↦ j) fun m hne ↦ ?_).trans ?_
   · have hm0 : m 0 ≠ j := fun h ↦ hne (funext fun a ↦ Subsingleton.elim a 0 ▸ h)
     simp [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
-      Finsupp.single_left_inj Nat.one_ne_zero, hm0]
+      Finsupp.single_left_inj Nat.one_ne_zero, hm0.symm]
   · simp only [Fin.prod_univ_one, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X, ↓reduceIte,
       mul_one]
     congr 1
@@ -368,23 +373,23 @@ private lemma evalResultantCoeffs_X_pow_det_macaulayMatrix {n : ℕ} {d : Fin n 
 private lemma card_homogMonomial_fin_two (D : ℕ) :
     Fintype.card (PaperLib.MvPolynomial.HomogMonomial 2 D) = D + 1 := by
   let e : Fin (D + 1) ≃ PaperLib.MvPolynomial.HomogMonomial 2 D :=
-    { toFun := fun r ↦ ⟨Finsupp.single 0 (D - r.1) + Finsupp.single 1 r.1, by
-        have hr : r.1 ≤ D := Nat.lt_succ_iff.mp r.2
+    { toFun := fun r ↦ ⟨Finsupp.single 0 (D - r.val) + Finsupp.single 1 r.val, by
+        have hr : r.val ≤ D := Nat.lt_succ_iff.mp r.isLt
         simp only [map_add, Finsupp.degree_single]
         omega⟩
-      invFun := fun α ↦ ⟨α.1 1, Nat.lt_succ_of_le (α.apply_le 1)⟩
+      invFun := fun α ↦ ⟨α.val 1, Nat.lt_succ_of_le (α.apply_le 1)⟩
       left_inv := fun r ↦ Fin.ext (by
-        simp [Finsupp.add_apply, Finsupp.single_eq_same,
+        simp [add_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0)])
       right_inv := fun α ↦ by
-        have hsum : α.1 0 + α.1 1 = D := by simpa [Fin.sum_univ_two] using α.sum_apply
+        have hsum : α.val 0 + α.val 1 = D := by simpa [Fin.sum_univ_two] using α.sum_apply
         apply Subtype.ext
         ext ⟨k, hk⟩
         rcases k with _ | _ | k
-        · simp [Finsupp.add_apply, Finsupp.single_eq_same,
+        · simp [add_apply, Finsupp.single_eq_same,
             Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1)]
           omega
-        · simp [Finsupp.add_apply, Finsupp.single_eq_same,
+        · simp [add_apply, Finsupp.single_eq_same,
             Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0)]
         · omega }
   rw [← Fintype.card_congr e, Fintype.card_fin]

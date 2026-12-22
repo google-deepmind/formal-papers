@@ -10,6 +10,7 @@ import PaperLib.NumericalAnalysis.LinearAlgebra.NumericalRank
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
 /-!
 # Matrix Volume, Singular-Value Perturbation, Entry Max Norm, and Triangular Inverse Bounds
@@ -62,6 +63,11 @@ This module develops four reusable components for numerical linear algebra in `n
 * `Matrix.matrixVolume_witness_fin_two`, `Matrix.matrixVolume_transpose_mul_strict_witness`,
   `Matrix.entryMaxNorm_l2OpNorm_witness_fin_two`, `Matrix.faddeev_faddeeva_sharp_fin_three`,
   `Matrix.faddeev_faddeeva_offDiag_gt_one_witness_fin_three`.
+
+## References
+
+* Anil Damle, Silke Glas, Alex Townsend, Annan Yu, *How to reveal the rank of a matrix?*,
+  arXiv:2405.04330 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -275,13 +281,13 @@ theorem matrixSingularValue_transpose_mul_self {m n : ℕ} (A : Matrix (Fin m) (
   · let D := canonicalFullSVD A
     have hD : D.IsFullSVD A := isFullSVD_canonicalFullSVD A
     rcases hD with ⟨hU, hV, hs, hanti, hA⟩
-    let d : Fin n → ℝ := fun j ↦ if hj : j.1 < min m n then D.s ⟨j.1, hj⟩ ^ 2 else 0
+    let d : Fin n → ℝ := fun j ↦ if hj : j.val < min m n then D.s ⟨j.val, hj⟩ ^ 2 else 0
     have hd_nn : ∀ j : Fin n, 0 ≤ d j := fun j ↦ by
       dsimp [d]; split_ifs <;> [exact sq_nonneg _; exact le_rfl]
     have hd_anti : Antitone d := fun a b hab ↦ by
       dsimp [d]
-      by_cases hb : b.1 < min m n
-      · have ha : a.1 < min m n := lt_of_le_of_lt hab hb
+      by_cases hb : b.val < min m n
+      · have ha : a.val < min m n := lt_of_le_of_lt hab hb
         simp only [ha, hb, ↓reduceDIte]
         exact pow_le_pow_left₀ (hs _) (hanti (Fin.le_def.mpr hab)) 2
       · simp only [hb, ↓reduceDIte]; split_ifs <;> [exact sq_nonneg _; exact le_rfl]
@@ -289,24 +295,24 @@ theorem matrixSingularValue_transpose_mul_self {m n : ℕ} (A : Matrix (Fin m) (
       ext a b; rw [Matrix.mul_apply]
       by_cases hab : a = b
       · subst hab
-        by_cases ha : a.1 < m
-        · have ham : a.1 < min m n := lt_min ha a.2
-          rw [Finset.sum_eq_single ⟨a.1, ha⟩]
+        by_cases ha : a.val < m
+        · have ham : a.val < min m n := lt_min ha a.isLt
+          rw [Finset.sum_eq_single ⟨a.val, ha⟩]
           · simp only [diagonal_apply_eq, transpose_apply, FullSVD.sigmaMatrix_apply, ↓reduceDIte,
               d, ham, sq]
           · intro r _ hr
-            have hne : r.1 ≠ a.1 := fun h ↦ hr (Fin.ext h)
+            have hne : r.val ≠ a.val := fun h ↦ hr (Fin.ext h)
             simp [FullSVD.sigmaMatrix_apply, hne]
           · exact fun hmem ↦ False.elim (hmem (Finset.mem_univ _))
-        · have ham : ¬ a.1 < min m n := fun h ↦ ha (lt_of_lt_of_le h (min_le_left m n))
+        · have ham : ¬ a.val < min m n := fun h ↦ ha (lt_of_lt_of_le h (min_le_left m n))
           simp only [diagonal_apply_eq, d, ham, ↓reduceDIte]
           exact Finset.sum_eq_zero fun r _ ↦ by
-            have hne : r.1 ≠ a.1 := fun h ↦ ha (h ▸ r.2)
+            have hne : r.val ≠ a.val := fun h ↦ ha (h ▸ r.isLt)
             simp [FullSVD.sigmaMatrix_apply, hne]
       · rw [diagonal_apply_ne d hab]
         refine Finset.sum_eq_zero fun r _ ↦ ?_
-        by_cases hra : r.1 = a.1
-        · have hrb : r.1 ≠ b.1 := fun h ↦ hab (Fin.ext (hra.symm.trans h))
+        by_cases hra : r.val = a.val
+        · have hrb : r.val ≠ b.val := fun h ↦ hab (Fin.ext (hra.symm.trans h))
           simp [FullSVD.sigmaMatrix_apply, hrb]
         · simp [FullSVD.sigmaMatrix_apply, hra]
     have hgram : Aᵀ * A = D.V * diagonal d * D.Vᵀ := by
@@ -365,7 +371,7 @@ theorem matrixVolume_nonneg {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) : 0 ≤
 theorem matrixVolume_eq_one_of_min_eq_zero {m n : ℕ} (h : min m n = 0)
     (A : Matrix (Fin m) (Fin n) ℝ) : matrixVolume A = 1 := by
   rw [matrixVolume_def]
-  exact Finset.prod_eq_one fun j _ ↦ False.elim (Nat.not_lt_zero j.1 (by simpa [h] using j.2))
+  exact Finset.prod_eq_one fun j _ ↦ False.elim (Nat.not_lt_zero j.val (by simpa [h] using j.isLt))
 
 /-- For positive dimensions `[NeZero m] [NeZero n]`, the zero matrix has `matrixVolume 0 = 0`. -/
 @[simp, grind =]
@@ -408,13 +414,13 @@ theorem matrixVolume_pos_iff_rank {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
     0 < matrixVolume A ↔ A.rank = min m n := by
   let D := canonicalThinSVD A
   have hD : D.IsOrderedThinSVD A := isOrderedThinSVD_canonicalThinSVD A
-  have hsv : ∀ j : Fin (min m n), matrixSingularValue A j.1 = D.s j := fun j ↦ by
+  have hsv : ∀ j : Fin (min m n), matrixSingularValue A j.val = D.s j := fun j ↦ by
     rw [matrixSingularValue_eq_singularValues, hD.singularValues_eq j]
-  have hpos_iff : 0 < matrixVolume A ↔ ∀ j : Fin (min m n), 0 < matrixSingularValue A j.1 := by
+  have hpos_iff : 0 < matrixVolume A ↔ ∀ j : Fin (min m n), 0 < matrixSingularValue A j.val := by
     rw [matrixVolume_def]
     constructor
     · intro hprod j
-      refine lt_of_le_of_ne (matrixSingularValue_nonneg A j.1) fun h0 ↦ ?_
+      refine lt_of_le_of_ne (matrixSingularValue_nonneg A j.val) fun h0 ↦ ?_
       rw [Finset.prod_eq_zero (Finset.mem_univ j) h0.symm] at hprod
       exact lt_irrefl 0 hprod
     · exact fun hall ↦ Finset.prod_pos fun j _ ↦ hall j
@@ -432,7 +438,7 @@ theorem matrixVolume_pos_iff_rank {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
     exact lt_irrefl A.rank ((hD.singularValues_pos_iff_lt_rank ⟨A.rank, hlt⟩).mp h0)
   · intro hrank j
     rw [hsv j, hD.singularValues_pos_iff_lt_rank j, hrank]
-    exact j.2
+    exact j.isLt
 
 /-- `matrixVolume A = 0` if and only if `A` is rank-deficient (`A.rank < min m n`). -/
 theorem matrixVolume_eq_zero_iff {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
@@ -508,10 +514,7 @@ theorem matrixVolume_sq_eq_det_transpose_mul_self {p q : ℕ} (hqp : q ≤ p)
     (A : Matrix (Fin p) (Fin q) ℝ) :
     matrixVolume A ^ 2 = (Aᵀ * A).det := by
   have hdet_nn : 0 ≤ (Aᵀ * A).det := by
-    rw [det_mul_eq_sum_fin_orderEmb Aᵀ A]
-    refine Finset.sum_nonneg fun e _ ↦ ?_
-    rw [← transpose_submatrix, det_transpose, ← sq]
-    exact sq_nonneg _
+    simpa only [transpose_transpose] using Matrix.det_mul_transpose_nonneg Aᵀ
   rw [← matrixVolume_transpose_mul_self hqp A, matrixVolume_eq_abs_det, abs_of_nonneg hdet_nn]
 
 /-- **Cauchy–Binet volume submultiplicativity**: for `X Y : Matrix (Fin m) (Fin k) ℝ` with
@@ -521,20 +524,18 @@ theorem matrixVolume_transpose_mul_le {m k : ℕ} (hkm : k ≤ m)
     matrixVolume (Xᵀ * Y) ≤ matrixVolume X * matrixVolume Y := by
   have hsq : |(Xᵀ * Y).det| ^ 2 ≤ (matrixVolume X * matrixVolume Y) ^ 2 := by
     rw [sq_abs, mul_pow, matrixVolume_sq_eq_det_transpose_mul_self hkm X,
-      matrixVolume_sq_eq_det_transpose_mul_self hkm Y,
-      det_mul_eq_sum_fin_orderEmb Xᵀ Y, det_mul_eq_sum_fin_orderEmb Xᵀ X,
-      det_mul_eq_sum_fin_orderEmb Yᵀ Y]
-    have hcongr : ∀ Z W : Matrix (Fin m) (Fin k) ℝ,
-        (∑ e : Fin k ↪o Fin m, (Zᵀ.submatrix id e).det * (W.submatrix e id).det) =
-          ∑ e : Fin k ↪o Fin m, (Z.submatrix e id).det * (W.submatrix e id).det := by
-      intro Z W
-      refine Finset.sum_congr rfl fun e _ ↦ ?_
-      rw [← transpose_submatrix, det_transpose]
-    rw [hcongr X Y, hcongr X X, hcongr Y Y]
+      matrixVolume_sq_eq_det_transpose_mul_self hkm Y]
+    have hcb : ∀ Z W : Matrix (Fin m) (Fin k) ℝ,
+        (Zᵀ * W).det = ∑ s : Set.powersetCard (Fin m) k,
+          TauCeti.plucker Zᵀ s * TauCeti.plucker Wᵀ s := fun Z W ↦ by
+      have h : Zᵀ * W = Matrix.of Zᵀ * (Matrix.of Wᵀ)ᵀ := by ext i j; rfl
+      rw [h]
+      exact TauCeti.det_mul_transpose_eq_sum_plucker_mul Zᵀ Wᵀ
+    rw [hcb X Y, hcb X X, hcb Y Y]
     simp_rw [← sq]
     exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-      (fun e : Fin k ↪o Fin m ↦ (X.submatrix e id).det)
-      (fun e : Fin k ↪o Fin m ↦ (Y.submatrix e id).det)
+      (fun s ↦ TauCeti.plucker Xᵀ s)
+      (fun s ↦ TauCeti.plucker Yᵀ s)
   rw [matrixVolume_eq_abs_det]
   exact (sq_le_sq₀ (abs_nonneg _)
     (mul_nonneg (matrixVolume_nonneg X) (matrixVolume_nonneg Y))).mp hsq
@@ -637,7 +638,7 @@ private lemma three_mul_sum_range_four_pow_add_one :
 
 private lemma abs_inv_apply_lt_pow_aux {k : ℕ} {U : Matrix (Fin k) (Fin k) ℝ}
     (hU : U.IsUpperUnitriangular) (hbound : ∀ i j, |U i j| ≤ 1) :
-    ∀ d : ℕ, ∀ i j : Fin k, i < j → j.1 - i.1 = d → |U⁻¹ i j| ≤ (2 : ℝ) ^ (d - 1) := by
+    ∀ d : ℕ, ∀ i j : Fin k, i < j → j.val - i.val = d → |U⁻¹ i j| ≤ (2 : ℝ) ^ (d - 1) := by
   intro d
   induction d using Nat.strong_induction_on with
   | ind d ih =>
@@ -671,19 +672,20 @@ private lemma abs_inv_apply_lt_pow_aux {k : ℕ} {U : Matrix (Fin k) (Fin k) ℝ
       refine (abs_add_le _ _).trans (add_le_add (hbound i j) ?_)
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_)
       rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) (hbound i l)
-    let f : Fin k → ℕ := fun l ↦ j.1 - l.1 - 1
+    let f : Fin k → ℕ := fun l ↦ j.val - l.val - 1
     have hS_le : ∑ l ∈ S, |U⁻¹ l j| ≤ ∑ l ∈ S, (2 : ℝ) ^ (f l) :=
       Finset.sum_le_sum fun l hl ↦ by
         have hl' := (Finset.mem_filter.mp hl).2
-        have hijv : i.1 < j.1 := Fin.lt_def.mp hij; have hli : i.1 < l.1 := Fin.lt_def.mp hl'.1
-        exact ih (j.1 - l.1) (by omega) l j hl'.2 rfl
+        have hijv : i.val < j.val := Fin.lt_def.mp hij; have hli : i.val < l.val :=
+            Fin.lt_def.mp hl'.1
+        exact ih (j.val - l.val) (by omega) l j hl'.2 rfl
     have hfinj : Set.InjOn f (S : Set (Fin k)) := fun l₁ hl₁ l₂ hl₂ heq ↦ by
       have h1 := (Finset.mem_filter.mp hl₁).2; have h2 := (Finset.mem_filter.mp hl₂).2
       dsimp only [f] at heq; exact Fin.ext (by omega)
     have himage_sub : S.image f ⊆ Finset.range (d - 1) := by
       intro t ht; rcases Finset.mem_image.mp ht with ⟨l, hl, rfl⟩
-      have hli : i.1 < l.1 := Fin.lt_def.mp (Finset.mem_filter.mp hl).2.1
-      have hlj : l.1 < j.1 := Fin.lt_def.mp (Finset.mem_filter.mp hl).2.2
+      have hli : i.val < l.val := Fin.lt_def.mp (Finset.mem_filter.mp hl).2.1
+      have hlj : l.val < j.val := Fin.lt_def.mp (Finset.mem_filter.mp hl).2.2
       dsimp only [f]; exact Finset.mem_range.mpr (by omega)
     have hsum_range : ∑ l ∈ S, (2 : ℝ) ^ (f l) ≤ ∑ t ∈ Finset.range (d - 1), (2 : ℝ) ^ t := by
       rw [← Finset.sum_image (f := fun t ↦ (2 : ℝ) ^ t) hfinj]
@@ -698,43 +700,44 @@ private lemma abs_inv_apply_lt_pow_aux {k : ℕ} {U : Matrix (Fin k) (Fin k) ℝ
 theorem abs_inv_apply_le_of_isUpperUnitriangular {k : ℕ} {U : Matrix (Fin k) (Fin k) ℝ}
     (hU : U.IsUpperUnitriangular) (hbound : ∀ i j, |U i j| ≤ 1) (i j : Fin k) :
     (j < i → U⁻¹ i j = 0) ∧ (i = j → U⁻¹ i j = 1) ∧
-      (i < j → |U⁻¹ i j| ≤ (2 : ℝ) ^ (j.1 - i.1 - 1)) :=
+      (i < j → |U⁻¹ i j| ≤ (2 : ℝ) ^ (j.val - i.val - 1)) :=
   ⟨fun hji ↦ hU.inv.isUpperTriangular hji, fun hij ↦ hij ▸ hU.inv.apply_diag i,
-    fun hij ↦ abs_inv_apply_lt_pow_aux hU hbound (j.1 - i.1) i j hij rfl⟩
+    fun hij ↦ abs_inv_apply_lt_pow_aux hU hbound (j.val - i.val) i j hij rfl⟩
 
 private lemma sum_sq_upperBound_eq :
     ∀ k : ℕ,
       (∑ i : Fin k, ∑ j : Fin k,
-          (if i.1 = j.1 then (1 : ℝ)
-            else if i.1 < j.1 then (2 : ℝ) ^ (j.1 - i.1 - 1) else 0) ^ 2) =
+          (if i.val = j.val then (1 : ℝ)
+            else if i.val < j.val then (2 : ℝ) ^ (j.val - i.val - 1) else 0) ^ 2) =
         ((4 ^ k + 6 * k - 1 : ℕ) : ℝ) / 9
   | 0 => by norm_num
   | k + 1 => by
       let g : ℕ → ℕ → ℝ := fun i j ↦
         if i = j then 1 else if i < j then (2 : ℝ) ^ (j - i - 1) else 0
-      change (∑ i : Fin (k + 1), ∑ j : Fin (k + 1), g i.1 j.1 ^ 2) = _
+      change (∑ i : Fin (k + 1), ∑ j : Fin (k + 1), g i.val j.val ^ 2) = _
       rw [Fin.sum_univ_castSucc]
       simp_rw [Fin.sum_univ_castSucc, Fin.val_castSucc, Fin.val_last]
       rw [Finset.sum_add_distrib]
-      have hlast_row : (∑ j : Fin k, g k j.1 ^ 2) = 0 :=
-        Finset.sum_eq_zero fun j _ ↦ by simp [g, j.2.ne', not_lt_of_gt j.2]
+      have hlast_row : (∑ j : Fin k, g k j.val ^ 2) = 0 :=
+        Finset.sum_eq_zero fun j _ ↦ by simp [g, j.isLt.ne', not_lt_of_gt j.isLt]
       have hdiag : g k k ^ 2 = 1 := by simp [g]
-      have hlast_col : (∑ i : Fin k, g i.1 k ^ 2) = ((4 : ℝ) ^ k - 1) / 3 := by
-        have hterm : ∀ i : Fin k, g i.1 k ^ 2 = (4 : ℝ) ^ (k - 1 - i.1) := fun i ↦ by
-          have hi : i.1 < k := i.2
+      have hlast_col : (∑ i : Fin k, g i.val k ^ 2) = ((4 : ℝ) ^ k - 1) / 3 := by
+        have hterm : ∀ i : Fin k, g i.val k ^ 2 = (4 : ℝ) ^ (k - 1 - i.val) := fun i ↦ by
+          have hi : i.val < k := i.isLt
           simp only [g, hi.ne, hi, ↓reduceIte]
-          rw [← pow_mul, show (k - i.1 - 1) * 2 = 2 * (k - 1 - i.1) by omega, pow_mul]
+          rw [← pow_mul, show (k - i.val - 1) * 2 = 2 * (k - 1 - i.val) by omega, pow_mul]
           norm_num
         simp_rw [hterm]
-        have hrev : (∑ i : Fin k, (4 : ℝ) ^ (k - 1 - i.1)) = ∑ i : Fin k, (4 : ℝ) ^ i.1 := by
+        have hrev : (∑ i : Fin k, (4 : ℝ) ^ (k - 1 - i.val)) = ∑ i : Fin k, (4 : ℝ) ^ i.val := by
           rw [← Equiv.sum_comp Fin.revPerm]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [Fin.revPerm_apply, Fin.val_rev]
-          congr 1; have hi : i.1 < k := i.2; omega
+          congr 1; have hi : i.val < k := i.isLt; omega
         rw [hrev, Fin.sum_univ_eq_sum_range (fun t ↦ (4 : ℝ) ^ t)]
         linarith [three_mul_sum_range_four_pow_add_one k]
       have hih := sum_sq_upperBound_eq k
-      change (∑ i : Fin k, ∑ j : Fin k, g i.1 j.1 ^ 2) = ((4 ^ k + 6 * k - 1 : ℕ) : ℝ) / 9 at hih
+      change (∑ i : Fin k, ∑ j : Fin k, g i.val j.val ^ 2) =
+          ((4 ^ k + 6 * k - 1 : ℕ) : ℝ) / 9 at hih
       have hge1 : ∀ n : ℕ, 1 ≤ 4 ^ n + 6 * n := fun n ↦
         le_trans (Nat.one_le_pow n 4 (by decide)) (Nat.le_add_right _ _)
       rw [hih, hlast_col, hlast_row, hdiag, Nat.cast_sub (hge1 k), Nat.cast_sub (hge1 (k + 1))]
@@ -749,16 +752,16 @@ theorem sum_sq_inv_le_of_isUpperUnitriangular {k : ℕ} {U : Matrix (Fin k) (Fin
   let g : ℕ → ℕ → ℝ := fun i j ↦
     if i = j then 1 else if i < j then (2 : ℝ) ^ (j - i - 1) else 0
   have hle : ∑ i : Fin k, ∑ j : Fin k, (U⁻¹ i j) ^ 2 ≤
-      ∑ i : Fin k, ∑ j : Fin k, g i.1 j.1 ^ 2 := by
+      ∑ i : Fin k, ∑ j : Fin k, g i.val j.val ^ 2 := by
     refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
     obtain ⟨hlt, heq, hgt⟩ := abs_inv_apply_le_of_isUpperUnitriangular hU hbound i j
     rw [← sq_abs (U⁻¹ i j)]
     refine pow_le_pow_left₀ (abs_nonneg _) ?_ 2
     rcases lt_trichotomy i j with hij | rfl | hji
-    · have hijv : i.1 < j.1 := Fin.lt_def.mp hij
+    · have hijv : i.val < j.val := Fin.lt_def.mp hij
       simpa only [g, hijv.ne, hijv, ↓reduceIte] using hgt hij
     · simp only [g, ↓reduceIte, heq rfl, abs_one, le_rfl]
-    · have hjiv : j.1 < i.1 := Fin.lt_def.mp hji
+    · have hjiv : j.val < i.val := Fin.lt_def.mp hji
       simp only [g, hjiv.ne', not_lt_of_gt hjiv, ↓reduceIte, hlt hji, abs_zero, le_rfl]
   exact hle.trans_eq (sum_sq_upperBound_eq k)
 
@@ -799,7 +802,7 @@ private lemma isUpperUnitriangular_transpose_of_isUnitLowerTriangular {k : ℕ}
 theorem abs_inv_apply_le_of_isUnitLowerTriangular {k : ℕ} {L : Matrix (Fin k) (Fin k) ℝ}
     (hL : L.IsUnitLowerTriangular) (hbound : ∀ i j, |L i j| ≤ 1) (i j : Fin k) :
     (i < j → L⁻¹ i j = 0) ∧ (i = j → L⁻¹ i j = 1) ∧
-      (j < i → |L⁻¹ i j| ≤ (2 : ℝ) ^ (i.1 - j.1 - 1)) := by
+      (j < i → |L⁻¹ i j| ≤ (2 : ℝ) ^ (i.val - j.val - 1)) := by
   have hU := abs_inv_apply_le_of_isUpperUnitriangular
     (isUpperUnitriangular_transpose_of_isUnitLowerTriangular hL)
     (fun a b ↦ hbound b a) j i
@@ -864,9 +867,9 @@ for standard coordinate embeddings `X = [e₀, e₁]` and `Y = [e₀, e₂]` in 
 `matrixVolume X = 1` and `matrixVolume Y = 1`, while `matrixVolume (Xᵀ * Y) = 0 < 1`. -/
 theorem matrixVolume_transpose_mul_strict_witness :
     let X : Matrix (Fin 3) (Fin 2) ℝ :=
-      Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+      Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
     let Y : Matrix (Fin 3) (Fin 2) ℝ :=
-      Matrix.of fun i j ↦ if (i.1 = 0 ∧ j.1 = 0) ∨ (i.1 = 2 ∧ j.1 = 1) then 1 else 0
+      Matrix.of fun i j ↦ if (i.val = 0 ∧ j.val = 0) ∨ (i.val = 2 ∧ j.val = 1) then 1 else 0
     matrixVolume X = 1 ∧ matrixVolume Y = 1 ∧
       matrixVolume (Xᵀ * Y) = 0 ∧ matrixVolume (Xᵀ * Y) < matrixVolume X * matrixVolume Y := by
   intro X Y

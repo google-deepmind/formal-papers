@@ -36,6 +36,12 @@ including non-idempotent $\mathcal{H}$-classes with nontrivial Schützenberger g
   `Semigroup.schutzenbergerGroupProdEquivOfMul`, `Semigroup.schutzenbergerGroupProdEquiv`,
   `Semigroup.schutzenbergerGroupProdEquivOfRegular`,
   `Semigroup.isEmpty_schutzenbergerGroupProdEquiv_pnat_zmod2`.
+
+## References
+
+* Jonas Schmidt, Thomas Schwentick, Till Tantau, Nils Vortmeier, Thomas Zeume, *Work-sensitive
+  Dynamic Complexity of Formal Languages*, arXiv:2101.08735 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -87,9 +93,9 @@ theorem mem_schutzenbergerStab_iff_exists {a : S} {u : WithOne S} :
     ext y
     refine ⟨?_, fun hy ↦ ?_⟩
     · rintro ⟨z, hz, rfl⟩
-      exact hHxu ▸ (e ⟨z, hHx.symm ▸ hz⟩).2
-    · refine ⟨(e.symm ⟨y, hHxu.symm.subset hy⟩).1,
-        hHx.subset (e.symm ⟨y, hHxu.symm.subset hy⟩).2, ?_⟩
+      exact hHxu ▸ (e ⟨z, hHx.symm ▸ hz⟩).property
+    · refine ⟨(e.symm ⟨y, hHxu.symm.subset hy⟩).val,
+        hHx.subset (e.symm ⟨y, hHxu.symm.subset hy⟩).property, ?_⟩
       exact congrArg Subtype.val (e.apply_symm_apply ⟨y, hHxu.symm.subset hy⟩)
 
 /-- $u \in P(H_a)$ iff $a u \in H_a$. -/
@@ -131,28 +137,28 @@ variable {S : Type*} [Semigroup S]
 /-- Any stabilizer element $u \in P(H_a)$ admits a right return multiplier $v \in S^1$ with
 $a u v = a$. -/
 theorem exists_right_inv_of_mem_schutzenbergerStab {a : S} (u : schutzenbergerStab a) :
-    ∃ v : WithOne S, WithOne.coe (mulWithOneRight a u.1) * v = WithOne.coe a :=
-  (mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp u.2).greenR.2
+    ∃ v : WithOne S, WithOne.coe (mulWithOneRight a u.val) * v = WithOne.coe a :=
+  (mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp u.property).greenR.2
 
 /-- Right translation permutation $\rho_u \in \mathrm{Perm}(H_a)$ induced by $u \in P(H_a)$. -/
 noncomputable def schutzenbergerPerm (a : S) (u : schutzenbergerStab a) :
     Equiv.Perm (greenHClass a) :=
   let hv := (exists_right_inv_of_mem_schutzenbergerStab u).choose_spec
-  let e := greenHClassEquivOfRightMul (a := a) (b := mulWithOneRight a u.1)
-    (coe_mulWithOneRight a u.1).symm hv
-  have hEq : greenHClass (mulWithOneRight a u.1) = greenHClass a :=
-    greenHClass_eq_of_greenH (mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp u.2)
-  { toFun := fun x ↦ ⟨(e x).1, hEq.subset (e x).2⟩
-    invFun := fun y ↦ e.symm ⟨y.1, hEq.symm.subset y.2⟩
+  let e := greenHClassEquivOfRightMul (a := a) (b := mulWithOneRight a u.val)
+    (coe_mulWithOneRight a u.val).symm hv
+  have hEq : greenHClass (mulWithOneRight a u.val) = greenHClass a :=
+    greenHClass_eq_of_greenH (mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp u.property)
+  { toFun := fun x ↦ ⟨(e x).val, hEq.subset (e x).property⟩
+    invFun := fun y ↦ e.symm ⟨y.val, hEq.symm.subset y.property⟩
     left_inv := fun x ↦ e.left_inv x
     right_inv := fun y ↦ Subtype.ext
-      (show (e (e.symm ⟨y.1, hEq.symm.subset y.2⟩)).1 = y.1 from
-        congrArg Subtype.val (e.apply_symm_apply ⟨y.1, hEq.symm.subset y.2⟩)) }
+      (show (e (e.symm ⟨y.val, hEq.symm.subset y.property⟩)).val = y.val from
+        congrArg Subtype.val (e.apply_symm_apply ⟨y.val, hEq.symm.subset y.property⟩)) }
 
 /-- Evaluation of `Semigroup.schutzenbergerPerm` on `x : greenHClass a`. -/
 @[simp, grind =] theorem coe_schutzenbergerPerm_apply (a : S) (u : schutzenbergerStab a)
     (x : greenHClass a) :
-    ((schutzenbergerPerm a u x : greenHClass a) : S) = mulWithOneRight x.1 u.1 := rfl
+    ((schutzenbergerPerm a u x : greenHClass a) : S) = mulWithOneRight x.val u.val := rfl
 
 /-- `Semigroup.schutzenbergerPerm` sends `1` to the identity permutation. -/
 @[simp] theorem schutzenbergerPerm_one (a : S) :
@@ -163,8 +169,9 @@ noncomputable def schutzenbergerPerm (a : S) (u : schutzenbergerStab a) :
 /-- `Semigroup.schutzenbergerPerm` reverses multiplication into `Equiv.Perm`. -/
 @[simp] theorem schutzenbergerPerm_mul (a : S) (u v : schutzenbergerSubmonoid a) :
     schutzenbergerPerm a
-        ⟨(u : WithOne S) * (v : WithOne S), (schutzenbergerSubmonoid a).mul_mem u.2 v.2⟩ =
-      schutzenbergerPerm a ⟨v.1, v.2⟩ * schutzenbergerPerm a ⟨u.1, u.2⟩ :=
+        ⟨(u : WithOne S) * (v : WithOne S),
+            (schutzenbergerSubmonoid a).mul_mem u.property v.property⟩ =
+      schutzenbergerPerm a ⟨v.val, v.property⟩ * schutzenbergerPerm a ⟨u.val, u.property⟩ :=
   Equiv.ext fun x ↦ Subtype.ext (by
     rw [Equiv.Perm.mul_apply, coe_schutzenbergerPerm_apply, coe_schutzenbergerPerm_apply,
       coe_schutzenbergerPerm_apply, mulWithOneRight_mul])
@@ -172,7 +179,7 @@ noncomputable def schutzenbergerPerm (a : S) (u : schutzenbergerStab a) :
 /-- Right-multiplication recovery for the inverse of `Semigroup.schutzenbergerPerm`. -/
 @[simp] theorem mulWithOneRight_coe_schutzenbergerPerm_symm (a : S) (u : schutzenbergerStab a)
     (x : greenHClass a) :
-    mulWithOneRight ((schutzenbergerPerm a u).symm x).1 u.1 = x.1 := by
+    mulWithOneRight ((schutzenbergerPerm a u).symm x).val u.val = x.val := by
   simpa only [coe_schutzenbergerPerm_apply] using
     congrArg Subtype.val ((schutzenbergerPerm a u).apply_symm_apply x)
 
@@ -182,27 +189,27 @@ noncomputable def SchutzenbergerGroup (a : S) : Subgroup (Equiv.Perm (greenHClas
   carrier := {g | ∃ u : schutzenbergerStab a, MulOpposite.op (schutzenbergerPerm a u) = g}
   mul_mem' := by
     rintro _ _ ⟨u, rfl⟩ ⟨v, rfl⟩
-    refine ⟨⟨u.1 * v.1, (schutzenbergerSubmonoid a).mul_mem u.2 v.2⟩, ?_⟩
+    refine ⟨⟨u.val * v.val, (schutzenbergerSubmonoid a).mul_mem u.property v.property⟩, ?_⟩
     rw [← MulOpposite.op_mul]
-    exact congrArg MulOpposite.op (schutzenbergerPerm_mul a ⟨u.1, u.2⟩ ⟨v.1, v.2⟩)
+    exact congrArg MulOpposite.op (schutzenbergerPerm_mul a ⟨u.val, u.property⟩ ⟨v.val, v.property⟩)
   one_mem' := ⟨⟨1, (schutzenbergerSubmonoid a).one_mem⟩,
     congrArg MulOpposite.op (schutzenbergerPerm_one a)⟩
   inv_mem' := by
     rintro _ ⟨u, rfl⟩
     obtain ⟨v, hv⟩ := exists_right_inv_of_mem_schutzenbergerStab u
     have hv_mem : v ∈ schutzenbergerStab a := mem_schutzenbergerStab_iff_exists.mpr
-      ⟨mulWithOneRight a u.1, mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp u.2, by
-        have heq : mulWithOneRight (mulWithOneRight a u.1) v = a :=
+      ⟨mulWithOneRight a u.val, mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp u.property, by
+        have heq : mulWithOneRight (mulWithOneRight a u.val) v = a :=
           WithOne.coe_inj.mp ((coe_mulWithOneRight _ v).trans hv)
         rw [heq]; exact mem_greenHClass_self a⟩
     refine ⟨⟨v, hv_mem⟩, ?_⟩
     rw [← MulOpposite.op_inv]
     refine congrArg MulOpposite.op (eq_inv_of_mul_eq_one_left (Equiv.ext fun x ↦ Subtype.ext ?_))
-    obtain ⟨s, hs⟩ := x.2.greenL.1
+    obtain ⟨s, hs⟩ := x.property.greenL.1
     rw [Equiv.Perm.mul_apply, coe_schutzenbergerPerm_apply, coe_schutzenbergerPerm_apply]
     exact WithOne.coe_inj.mp (by
       rw [coe_mulWithOneRight, coe_mulWithOneRight, ← hs, mul_assoc s, mul_assoc s,
-        ← coe_mulWithOneRight a u.1, hv, hs]; rfl)
+        ← coe_mulWithOneRight a u.val, hv, hs]; rfl)
 
 /-- Simp characterization of membership in `Semigroup.SchutzenbergerGroup`. -/
 @[simp, grind =] theorem mem_schutzenbergerGroup_iff {a : S}
@@ -214,12 +221,12 @@ noncomputable def SchutzenbergerGroup (a : S) : Subgroup (Equiv.Perm (greenHClas
 /-- Canonical surjective monoid homomorphism $P(H_a) \to^* \Gamma(H_a)$. -/
 noncomputable def schutzenbergerPermOpHom (a : S) :
     schutzenbergerSubmonoid a →* SchutzenbergerGroup a where
-  toFun u := ⟨MulOpposite.op (schutzenbergerPerm a ⟨u.1, u.2⟩), ⟨⟨u.1, u.2⟩, rfl⟩⟩
+  toFun u := ⟨MulOpposite.op (schutzenbergerPerm a ⟨u.val, u.property⟩), ⟨⟨u.val, u.property⟩, rfl⟩⟩
   map_one' := Subtype.ext (congrArg MulOpposite.op (schutzenbergerPerm_one a))
   map_mul' u v := Subtype.ext (by
-    change MulOpposite.op (schutzenbergerPerm a ⟨(u * v).1, (u * v).2⟩) =
-      MulOpposite.op (schutzenbergerPerm a ⟨u.1, u.2⟩) *
-        MulOpposite.op (schutzenbergerPerm a ⟨v.1, v.2⟩)
+    change MulOpposite.op (schutzenbergerPerm a ⟨(u * v).val, (u * v).property⟩) =
+      MulOpposite.op (schutzenbergerPerm a ⟨u.val, u.property⟩) *
+        MulOpposite.op (schutzenbergerPerm a ⟨v.val, v.property⟩)
     rw [← MulOpposite.op_mul]
     exact congrArg MulOpposite.op
       (by simpa only [Submonoid.coe_mul] using schutzenbergerPerm_mul a u v))
@@ -227,12 +234,12 @@ noncomputable def schutzenbergerPermOpHom (a : S) :
 /-- Underlying element of `Semigroup.schutzenbergerPermOpHom`. -/
 @[simp, grind =] theorem coe_schutzenbergerPermOpHom (a : S) (u : schutzenbergerSubmonoid a) :
     (schutzenbergerPermOpHom a u : (Equiv.Perm (greenHClass a))ᵐᵒᵖ) =
-      MulOpposite.op (schutzenbergerPerm a ⟨u.1, u.2⟩) := rfl
+      MulOpposite.op (schutzenbergerPerm a ⟨u.val, u.property⟩) := rfl
 
 /-- `Semigroup.schutzenbergerPermOpHom` is surjective onto `Semigroup.SchutzenbergerGroup a`. -/
 theorem schutzenbergerPermOpHom_surjective (a : S) :
     Function.Surjective (schutzenbergerPermOpHom a) := by
-  rintro ⟨_, ⟨u, rfl⟩⟩; exact ⟨⟨u.1, u.2⟩, rfl⟩
+  rintro ⟨_, ⟨u, rfl⟩⟩; exact ⟨⟨u.val, u.property⟩, rfl⟩
 
 end SchutzenbergerGroupSection
 
@@ -242,36 +249,36 @@ variable {S : Type*} [Semigroup S]
 
 /-- Evaluation at any $x \in H_a$ is injective on $\Gamma(H_a)$. -/
 theorem schutzenbergerGroup_apply_injective {a : S} (x : greenHClass a) :
-    Function.Injective (fun g : SchutzenbergerGroup a ↦ g.1.unop x) := by
+    Function.Injective (fun g : SchutzenbergerGroup a ↦ g.val.unop x) := by
   intro g₁ g₂ hEq
-  obtain ⟨u, hu⟩ := g₁.2
-  obtain ⟨v, hv⟩ := g₂.2
+  obtain ⟨u, hu⟩ := g₁.property
+  obtain ⟨v, hv⟩ := g₂.property
   refine Subtype.ext
     (hu.symm.trans ((congrArg MulOpposite.op (Equiv.ext fun z ↦ Subtype.ext ?_)).trans hv))
-  have hxu : WithOne.coe x.1 * u.1 = WithOne.coe x.1 * v.1 := by
+  have hxu : WithOne.coe x.val * u.val = WithOne.coe x.val * v.val := by
     rw [← coe_mulWithOneRight, ← coe_mulWithOneRight, ← coe_schutzenbergerPerm_apply a u x,
       ← coe_schutzenbergerPerm_apply a v x]
     have h1 : (MulOpposite.unop (MulOpposite.op (schutzenbergerPerm a u))) x =
         (MulOpposite.unop (MulOpposite.op (schutzenbergerPerm a v))) x := by
       simpa only [hu, hv] using hEq
     exact congrArg (WithOne.coe ∘ Subtype.val) h1
-  obtain ⟨s, hs⟩ := (z.2.greenL.trans x.2.greenL.symm).1
+  obtain ⟨s, hs⟩ := (z.property.greenL.trans x.property.greenL.symm).1
   rw [coe_schutzenbergerPerm_apply, coe_schutzenbergerPerm_apply]
   exact WithOne.coe_inj.mp (by
     rw [coe_mulWithOneRight, coe_mulWithOneRight, ← hs, mul_assoc, mul_assoc, hxu])
 
 /-- $\Gamma(H_a)$ acts simply transitively on $H_a$. -/
 theorem existsUnique_schutzenbergerGroup_apply {a : S} (x y : greenHClass a) :
-    ∃! g : SchutzenbergerGroup a, g.1.unop x = y := by
-  obtain ⟨u, hu⟩ := (y.2.greenR.trans x.2.greenR.symm).1
+    ∃! g : SchutzenbergerGroup a, g.val.unop x = y := by
+  obtain ⟨u, hu⟩ := (y.property.greenR.trans x.property.greenR.symm).1
   have hu_mem : u ∈ schutzenbergerStab a := mem_schutzenbergerStab_iff_exists.mpr
-    ⟨x.1, x.2, WithOne.coe_inj.mp ((coe_mulWithOneRight x.1 u).trans hu) ▸ y.2⟩
+    ⟨x.val, x.property, WithOne.coe_inj.mp ((coe_mulWithOneRight x.val u).trans hu) ▸ y.property⟩
   let g : SchutzenbergerGroup a :=
     ⟨MulOpposite.op (schutzenbergerPerm a ⟨u, hu_mem⟩), ⟨⟨u, hu_mem⟩, rfl⟩⟩
-  have hxy : g.1.unop x = y := Subtype.ext (by
-    change ((schutzenbergerPerm a ⟨u, hu_mem⟩ x : greenHClass a) : S) = y.1
+  have hxy : g.val.unop x = y := Subtype.ext (by
+    change ((schutzenbergerPerm a ⟨u, hu_mem⟩ x : greenHClass a) : S) = y.val
     rw [coe_schutzenbergerPerm_apply]
-    exact WithOne.coe_inj.mp ((coe_mulWithOneRight x.1 u).trans hu))
+    exact WithOne.coe_inj.mp ((coe_mulWithOneRight x.val u).trans hu))
   exact ⟨g, hxy, fun g' hg' ↦ schutzenbergerGroup_apply_injective x (hg'.trans hxy.symm)⟩
 
 /-- Unique element $\sigma_{h, y} \in \Gamma(H_a)$ mapping $h$ to $y$. -/
@@ -280,12 +287,12 @@ noncomputable def schutzenbergerElt {a : S} (h y : greenHClass a) : Schutzenberg
 
 /-- Application property of `Semigroup.schutzenbergerElt`: $\sigma_{h,y}(h) = y$. -/
 @[simp, grind =] theorem schutzenbergerElt_apply {a : S} (h y : greenHClass a) :
-    (schutzenbergerElt h y).1.unop h = y :=
+    (schutzenbergerElt h y).val.unop h = y :=
   Classical.choose_spec (existsUnique_schutzenbergerGroup_apply h y).exists
 
 /-- Uniqueness characterization of `Semigroup.schutzenbergerElt`. -/
 theorem schutzenbergerElt_eq_of_apply_eq {a : S} {h y : greenHClass a}
-    {g : SchutzenbergerGroup a} (hg : g.1.unop h = y) : g = schutzenbergerElt h y :=
+    {g : SchutzenbergerGroup a} (hg : g.val.unop h = y) : g = schutzenbergerElt h y :=
   schutzenbergerGroup_apply_injective h (hg.trans (schutzenbergerElt_apply h y).symm)
 
 /-- At the basepoint $h$, $\sigma_{h, h} = 1$. -/
@@ -304,19 +311,19 @@ theorem schutzenbergerElt_injective {a : S} (h : greenHClass a) :
 /-- The Schützenberger multiplication $x \star_h y = x \sigma_{h,y}$ on $H_a$ with basepoint
 $h \in H_a$. -/
 noncomputable def schutzenbergerMul {a : S} (h x y : greenHClass a) : greenHClass a :=
-  (schutzenbergerElt h y).1.unop x
+  (schutzenbergerElt h y).val.unop x
 
 /-- Definitional unfolding of `Semigroup.schutzenbergerMul`. -/
 lemma schutzenbergerMul_def {a : S} (h x y : greenHClass a) :
-    schutzenbergerMul h x y = (schutzenbergerElt h y).1.unop x := rfl
+    schutzenbergerMul h x y = (schutzenbergerElt h y).val.unop x := rfl
 
 /-- $\sigma_{h, x \star_h y} = \sigma_{h, x} \sigma_{h, y}$. -/
 @[simp] theorem schutzenbergerElt_schutzenbergerMul {a : S} (h x y : greenHClass a) :
     schutzenbergerElt h (schutzenbergerMul h x y) =
       schutzenbergerElt h x * schutzenbergerElt h y := by
   refine (schutzenbergerElt_eq_of_apply_eq ?_).symm
-  change (MulOpposite.unop ((schutzenbergerElt h x).1 * (schutzenbergerElt h y).1)) h =
-    (schutzenbergerElt h y).1.unop x
+  change (MulOpposite.unop ((schutzenbergerElt h x).val * (schutzenbergerElt h y).val)) h =
+    (schutzenbergerElt h y).val.unop x
   rw [MulOpposite.unop_mul, Equiv.Perm.mul_apply, schutzenbergerElt_apply]
 
 /-- Left identity law for `Semigroup.schutzenbergerMul`. -/
@@ -340,9 +347,9 @@ noncomputable def schutzenbergerGroupOnH {a : S} (h : greenHClass a) : Group (gr
   one := h
   one_mul := schutzenbergerMul_left_id h
   mul_one := schutzenbergerMul_right_id h
-  inv x := (schutzenbergerElt h x)⁻¹.1.unop h
+  inv x := (schutzenbergerElt h x)⁻¹.val.unop h
   inv_mul_cancel x := schutzenbergerElt_injective h (by
-    change schutzenbergerElt h (schutzenbergerMul h ((schutzenbergerElt h x)⁻¹.1.unop h) x) =
+    change schutzenbergerElt h (schutzenbergerMul h ((schutzenbergerElt h x)⁻¹.val.unop h) x) =
       schutzenbergerElt h h
     rw [schutzenbergerElt_schutzenbergerMul,
       (schutzenbergerElt_eq_of_apply_eq (g := (schutzenbergerElt h x)⁻¹) rfl).symm,
@@ -355,7 +362,7 @@ noncomputable def schutzenbergerGroupOnHEquiv {a : S} (h : greenHClass a) :
   let _ := schutzenbergerGroupOnH h
   exact
     { toFun := schutzenbergerElt h
-      invFun := fun g ↦ g.1.unop h
+      invFun := fun g ↦ g.val.unop h
       left_inv := fun x ↦ schutzenbergerElt_apply h x
       right_inv := fun g ↦ (schutzenbergerElt_eq_of_apply_eq rfl).symm
       map_mul' := fun x y ↦ schutzenbergerElt_schutzenbergerMul h x y }
@@ -369,7 +376,7 @@ theorem schutzenbergerGroupOnHEquiv_apply {a : S} (h x : greenHClass a) :
 theorem schutzenbergerGroupOnHEquiv_symm_apply {a : S} (h : greenHClass a)
     (g : SchutzenbergerGroup a) :
     let _ := schutzenbergerGroupOnH h
-    (schutzenbergerGroupOnHEquiv h).symm g = g.1.unop h := rfl
+    (schutzenbergerGroupOnHEquiv h).symm g = g.val.unop h := rfl
 
 end SimpleTransitivityAndGroupOnH
 
@@ -387,71 +394,71 @@ noncomputable def schutzenbergerGroupEquivMaximalSubgroup (e : IdempotentPoset S
     mem_schutzenbergerStab_iff_mulWithOneRight_mem.mpr (by
       rw [mulWithOneRight_coe, e.isIdempotent.mul_eq_right_of_greenRLE x.mem.greenR.1]
       exact x.mem)
-  { toFun := fun g ↦ ⟨(g.1.unop h).1, (g.1.unop h).2⟩
+  { toFun := fun g ↦ ⟨(g.val.unop h).val, (g.val.unop h).property⟩
     invFun := fun x ↦ ⟨MulOpposite.op (schutzenbergerPerm e.val ⟨x.val, stabOfMem x⟩),
       ⟨⟨x.val, stabOfMem x⟩, rfl⟩⟩
     left_inv := fun g ↦ schutzenbergerGroup_apply_injective h (Subtype.ext (by
-      change ((schutzenbergerPerm e.val ⟨(g.1.unop h).1, _⟩ h : greenHClass e.val) : S) =
-        (g.1.unop h).1
+      change ((schutzenbergerPerm e.val ⟨(g.val.unop h).val, _⟩ h : greenHClass e.val) : S) =
+        (g.val.unop h).val
       rw [coe_schutzenbergerPerm_apply, mulWithOneRight_coe]
-      exact e.isIdempotent.mul_eq_right_of_greenRLE (g.1.unop h).2.greenR.1))
+      exact e.isIdempotent.mul_eq_right_of_greenRLE (g.val.unop h).property.greenR.1))
     right_inv := fun x ↦ IdempotentPoset.MaximalSubgroup.ext (by
       change ((schutzenbergerPerm e.val ⟨x.val, stabOfMem x⟩ h : greenHClass e.val) : S) = x.val
       rw [coe_schutzenbergerPerm_apply, mulWithOneRight_coe]
       exact e.isIdempotent.mul_eq_right_of_greenRLE x.mem.greenR.1)
     map_mul' := fun g₁ g₂ ↦ IdempotentPoset.MaximalSubgroup.ext (by
-      have hg₂ := g₂.2
+      have hg₂ := g₂.property
       let u₂ : schutzenbergerStab e.val := Classical.choose hg₂
-      have hu₂ : MulOpposite.op (schutzenbergerPerm e.val u₂) = g₂.1 := Classical.choose_spec hg₂
-      have hu2_val : mulWithOneRight e.val u₂.1 = (g₂.1.unop h).1 := by
+      have hu₂ : MulOpposite.op (schutzenbergerPerm e.val u₂) = g₂.val := Classical.choose_spec hg₂
+      have hu2_val : mulWithOneRight e.val u₂.val = (g₂.val.unop h).val := by
         rw [← hu₂, MulOpposite.unop_op, coe_schutzenbergerPerm_apply]
-      have h_mul : ((g₁ * g₂).1.unop h).1 = mulWithOneRight (g₁.1.unop h).1 u₂.1 := by
-        change ((g₂.1.unop (g₁.1.unop h)) : greenHClass e.val).1 = _
+      have h_mul : ((g₁ * g₂).val.unop h).val = mulWithOneRight (g₁.val.unop h).val u₂.val := by
+        change ((g₂.val.unop (g₁.val.unop h)) : greenHClass e.val).val = _
         rw [← hu₂, MulOpposite.unop_op, coe_schutzenbergerPerm_apply]
-      have hid_r : (g₁.1.unop h).1 * e.val = (g₁.1.unop h).1 :=
-        e.isIdempotent.mul_eq_left_of_greenLLE (g₁.1.unop h).2.greenL.1
-      change ((g₁ * g₂).1.unop h).1 = (g₁.1.unop h).1 * (g₂.1.unop h).1
+      have hid_r : (g₁.val.unop h).val * e.val = (g₁.val.unop h).val :=
+        e.isIdempotent.mul_eq_left_of_greenLLE (g₁.val.unop h).property.greenL.1
+      change ((g₁ * g₂).val.unop h).val = (g₁.val.unop h).val * (g₂.val.unop h).val
       rw [h_mul]
       exact WithOne.coe_inj.mp (by
-        calc WithOne.coe (mulWithOneRight (g₁.1.unop h).1 u₂.1)
-            = WithOne.coe ((g₁.1.unop h).1 * e.val) * u₂.1 := by
+        calc WithOne.coe (mulWithOneRight (g₁.val.unop h).val u₂.val)
+            = WithOne.coe ((g₁.val.unop h).val * e.val) * u₂.val := by
               rw [hid_r, coe_mulWithOneRight]
-          _ = WithOne.coe (g₁.1.unop h).1 * WithOne.coe (mulWithOneRight e.val u₂.1) := by
+          _ = WithOne.coe (g₁.val.unop h).val * WithOne.coe (mulWithOneRight e.val u₂.val) := by
               rw [WithOne.coe_mul, mul_assoc, coe_mulWithOneRight]
-          _ = WithOne.coe ((g₁.1.unop h).1 * (g₂.1.unop h).1) := by
+          _ = WithOne.coe ((g₁.val.unop h).val * (g₂.val.unop h).val) := by
               rw [hu2_val, WithOne.coe_mul])) }
 
 /-- Underlying value of `Semigroup.schutzenbergerGroupEquivMaximalSubgroup`. -/
 @[simp, grind =] theorem val_schutzenbergerGroupEquivMaximalSubgroup (e : IdempotentPoset S)
     (g : SchutzenbergerGroup e.val) :
     (schutzenbergerGroupEquivMaximalSubgroup e g).val =
-      (g.1.unop ⟨e.val, mem_greenHClass_self e.val⟩).1 := rfl
+      (g.val.unop ⟨e.val, mem_greenHClass_self e.val⟩).val := rfl
 
 /-- Inverse application of `Semigroup.schutzenbergerGroupEquivMaximalSubgroup` on `z`. -/
 @[simp, grind =] theorem schutzenbergerGroupEquivMaximalSubgroup_symm_unop_coe
     (e : IdempotentPoset S) (x : IdempotentPoset.MaximalSubgroup e) (z : greenHClass e.val) :
-    (((schutzenbergerGroupEquivMaximalSubgroup e).symm x).1.unop z : S) = z.1 * x.val := rfl
+    (((schutzenbergerGroupEquivMaximalSubgroup e).symm x).val.unop z : S) = z.val * x.val := rfl
 
 /-- Transport of `Semigroup.SchutzenbergerGroup` across a bijection of $\mathcal{H}$-classes
 compatible with membership. -/
 noncomputable def schutzenbergerGroupEquivOfPermEquiv {a b : S}
     (e : greenHClass a ≃ greenHClass b)
     (hmap : ∀ g : SchutzenbergerGroup a,
-      MulOpposite.op (e.permCongr g.1.unop) ∈ SchutzenbergerGroup b)
+      MulOpposite.op (e.permCongr g.val.unop) ∈ SchutzenbergerGroup b)
     (hinv : ∀ g : SchutzenbergerGroup b,
-      MulOpposite.op (e.symm.permCongr g.1.unop) ∈ SchutzenbergerGroup a) :
+      MulOpposite.op (e.symm.permCongr g.val.unop) ∈ SchutzenbergerGroup a) :
     SchutzenbergerGroup a ≃* SchutzenbergerGroup b where
-  toFun g := ⟨MulOpposite.op (e.permCongr g.1.unop), hmap g⟩
-  invFun g := ⟨MulOpposite.op (e.symm.permCongr g.1.unop), hinv g⟩
+  toFun g := ⟨MulOpposite.op (e.permCongr g.val.unop), hmap g⟩
+  invFun g := ⟨MulOpposite.op (e.symm.permCongr g.val.unop), hinv g⟩
   left_inv g := Subtype.ext (by
-    change MulOpposite.op (e.symm.permCongr (e.permCongr g.1.unop)) = g.1
+    change MulOpposite.op (e.symm.permCongr (e.permCongr g.val.unop)) = g.val
     rw [← Equiv.permCongr_symm, Equiv.symm_apply_apply, MulOpposite.op_unop])
   right_inv g := Subtype.ext (by
-    change MulOpposite.op (e.permCongr (e.symm.permCongr g.1.unop)) = g.1
+    change MulOpposite.op (e.permCongr (e.symm.permCongr g.val.unop)) = g.val
     rw [← Equiv.permCongr_symm, Equiv.apply_symm_apply, MulOpposite.op_unop])
   map_mul' g₁ g₂ := Subtype.ext (by
-    change MulOpposite.op (e.permCongr (g₂.1.unop * g₁.1.unop)) =
-      MulOpposite.op (e.permCongr g₁.1.unop) * MulOpposite.op (e.permCongr g₂.1.unop)
+    change MulOpposite.op (e.permCongr (g₂.val.unop * g₁.val.unop)) =
+      MulOpposite.op (e.permCongr g₁.val.unop) * MulOpposite.op (e.permCongr g₂.val.unop)
     rw [← MulOpposite.op_mul, Equiv.permCongr_mul])
 
 /-- $\mathcal{H}$-related elements have isomorphic Schützenberger groups:
@@ -460,8 +467,8 @@ noncomputable def schutzenbergerGroupEquivOfGreenH {a b : S} (h : GreenH a b) :
     SchutzenbergerGroup a ≃* SchutzenbergerGroup b :=
   let hEq : greenHClass a = greenHClass b := greenHClass_eq_of_greenH h
   let e : greenHClass a ≃ greenHClass b :=
-    { toFun := fun x ↦ ⟨x.1, hEq.subset x.2⟩
-      invFun := fun y ↦ ⟨y.1, hEq.symm.subset y.2⟩
+    { toFun := fun x ↦ ⟨x.val, hEq.subset x.property⟩
+      invFun := fun y ↦ ⟨y.val, hEq.symm.subset y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hStab : ∀ {x y : S}, greenHClass x = greenHClass y →
@@ -469,25 +476,25 @@ noncomputable def schutzenbergerGroupEquivOfGreenH {a b : S} (h : GreenH a b) :
     ext u; simp only [mem_schutzenbergerStab_iff, hxy]
   schutzenbergerGroupEquivOfPermEquiv e
     (fun g ↦ by
-      obtain ⟨u, hu⟩ := g.2
-      refine ⟨⟨u.1, (hStab hEq).subset u.2⟩,
+      obtain ⟨u, hu⟩ := g.property
+      refine ⟨⟨u.val, (hStab hEq).subset u.property⟩,
         congrArg MulOpposite.op (Equiv.ext fun y ↦ Subtype.ext ?_)⟩
       rw [coe_schutzenbergerPerm_apply, Equiv.permCongr_apply]
-      change mulWithOneRight y.1 u.1 = ((g.1.unop (e.symm y) : greenHClass a) : S)
+      change mulWithOneRight y.val u.val = ((g.val.unop (e.symm y) : greenHClass a) : S)
       rw [← hu, MulOpposite.unop_op, coe_schutzenbergerPerm_apply]; rfl)
     (fun g ↦ by
-      obtain ⟨u, hu⟩ := g.2
-      refine ⟨⟨u.1, (hStab hEq.symm).subset u.2⟩,
+      obtain ⟨u, hu⟩ := g.property
+      refine ⟨⟨u.val, (hStab hEq.symm).subset u.property⟩,
         congrArg MulOpposite.op (Equiv.ext fun x ↦ Subtype.ext ?_)⟩
       rw [coe_schutzenbergerPerm_apply, Equiv.permCongr_apply]
-      change mulWithOneRight x.1 u.1 = ((g.1.unop (e x) : greenHClass b) : S)
+      change mulWithOneRight x.val u.val = ((g.val.unop (e x) : greenHClass b) : S)
       rw [← hu, MulOpposite.unop_op, coe_schutzenbergerPerm_apply]; rfl)
 
 /-- Action of `Semigroup.schutzenbergerGroupEquivOfGreenH` on elements of $H_b$. -/
 @[simp, grind =] theorem schutzenbergerGroupEquivOfGreenH_apply_unop_coe {a b : S}
     (h : GreenH a b) (g : SchutzenbergerGroup a) (y : greenHClass b) :
-    ((schutzenbergerGroupEquivOfGreenH h g).1.unop y : S) =
-      (g.1.unop ⟨y.1, (greenHClass_eq_of_greenH h).symm.subset y.2⟩).1 := rfl
+    ((schutzenbergerGroupEquivOfGreenH h g).val.unop y : S) =
+      (g.val.unop ⟨y.val, (greenHClass_eq_of_greenH h).symm.subset y.property⟩).val := rfl
 
 /-- Explicit isomorphism $\Gamma(H_a) \simeq^* \Gamma(H_b)$ induced by left translation
 $p a = b$, $q b = a$. -/
@@ -500,32 +507,32 @@ noncomputable def schutzenbergerGroupEquivOfLeftMul {a b : S} {p q : WithOne S}
       have hba : mulWithOneLeft p a = b := WithOne.coe_inj.mp ((coe_mulWithOneLeft p a).trans hp)
       have ha_mem := mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp hu
       have hmem : mulWithOneLeft p (mulWithOneRight a u) ∈ greenHClass b :=
-        (e ⟨mulWithOneRight a u, ha_mem⟩).2
+        (e ⟨mulWithOneRight a u, ha_mem⟩).property
       rwa [← mulWithOneLeft_mulWithOneRight, hba] at hmem)
   have hStab_bwd : ∀ u ∈ schutzenbergerStab b, u ∈ schutzenbergerStab a := fun u hu ↦
     mem_schutzenbergerStab_iff_mulWithOneRight_mem.mpr (by
       have hab : mulWithOneLeft q b = a := WithOne.coe_inj.mp ((coe_mulWithOneLeft q b).trans hq)
       have hb_mem := mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp hu
       have hmem : mulWithOneLeft q (mulWithOneRight b u) ∈ greenHClass a :=
-        (e.symm ⟨mulWithOneRight b u, hb_mem⟩).2
+        (e.symm ⟨mulWithOneRight b u, hb_mem⟩).property
       rwa [← mulWithOneLeft_mulWithOneRight, hab] at hmem)
   schutzenbergerGroupEquivOfPermEquiv e
     (fun g ↦ by
-      obtain ⟨u, hu⟩ := g.2
-      refine ⟨⟨u.1, hStab_fwd u.1 u.2⟩,
+      obtain ⟨u, hu⟩ := g.property
+      refine ⟨⟨u.val, hStab_fwd u.val u.property⟩,
         congrArg MulOpposite.op (Equiv.ext fun y ↦ Subtype.ext ?_)⟩
       rw [coe_schutzenbergerPerm_apply, Equiv.permCongr_apply]
-      change mulWithOneRight y.1 u.1 = mulWithOneLeft p (g.1.unop (e.symm y)).1
+      change mulWithOneRight y.val u.val = mulWithOneLeft p (g.val.unop (e.symm y)).val
       rw [← hu, MulOpposite.unop_op, coe_schutzenbergerPerm_apply, ← mulWithOneLeft_mulWithOneRight]
-      exact congrArg (mulWithOneRight · u.1) (congrArg Subtype.val (e.apply_symm_apply y).symm))
+      exact congrArg (mulWithOneRight · u.val) (congrArg Subtype.val (e.apply_symm_apply y).symm))
     (fun g ↦ by
-      obtain ⟨u, hu⟩ := g.2
-      refine ⟨⟨u.1, hStab_bwd u.1 u.2⟩,
+      obtain ⟨u, hu⟩ := g.property
+      refine ⟨⟨u.val, hStab_bwd u.val u.property⟩,
         congrArg MulOpposite.op (Equiv.ext fun x ↦ Subtype.ext ?_)⟩
       rw [coe_schutzenbergerPerm_apply, Equiv.permCongr_apply]
-      change mulWithOneRight x.1 u.1 = mulWithOneLeft q (g.1.unop (e x)).1
+      change mulWithOneRight x.val u.val = mulWithOneLeft q (g.val.unop (e x)).val
       rw [← hu, MulOpposite.unop_op, coe_schutzenbergerPerm_apply, ← mulWithOneLeft_mulWithOneRight]
-      exact congrArg (mulWithOneRight · u.1) (congrArg Subtype.val (e.symm_apply_apply x).symm))
+      exact congrArg (mulWithOneRight · u.val) (congrArg Subtype.val (e.symm_apply_apply x).symm))
 
 /-- $\mathcal{L}$-related elements have isomorphic Schützenberger groups. -/
 theorem exists_mulEquiv_schutzenbergerGroup_of_greenL {a b : S} (h : GreenL a b) :
@@ -544,33 +551,33 @@ noncomputable def schutzenbergerGroupEquivOfRightMul {a b : S} {u v : WithOne S}
       have hba : mulWithOneRight b v = a := WithOne.coe_inj.mp ((coe_mulWithOneRight b v).trans hv)
       have ha_mem := mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp hw
       rw [← mulWithOneRight_mul, ← mulWithOneRight_mul, hba]
-      exact (e ⟨mulWithOneRight a w, ha_mem⟩).2)
+      exact (e ⟨mulWithOneRight a w, ha_mem⟩).property)
   have hStab_bwd : ∀ w ∈ schutzenbergerStab b, u * w * v ∈ schutzenbergerStab a := fun w hw ↦
     mem_schutzenbergerStab_iff_mulWithOneRight_mem.mpr (by
       have hab : mulWithOneRight a u = b := WithOne.coe_inj.mp ((coe_mulWithOneRight a u).trans hu)
       have hb_mem := mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp hw
       rw [← mulWithOneRight_mul, ← mulWithOneRight_mul, hab]
-      exact (e.symm ⟨mulWithOneRight b w, hb_mem⟩).2)
+      exact (e.symm ⟨mulWithOneRight b w, hb_mem⟩).property)
   schutzenbergerGroupEquivOfPermEquiv e
     (fun g ↦ by
-      obtain ⟨w, hw⟩ := g.2
-      refine ⟨⟨v * w.1 * u, hStab_fwd w.1 w.2⟩,
+      obtain ⟨w, hw⟩ := g.property
+      refine ⟨⟨v * w.val * u, hStab_fwd w.val w.property⟩,
         congrArg MulOpposite.op (Equiv.ext fun y ↦ Subtype.ext ?_)⟩
       rw [coe_schutzenbergerPerm_apply, Equiv.permCongr_apply]
-      change mulWithOneRight y.1 (v * w.1 * u) = mulWithOneRight (g.1.unop (e.symm y)).1 u
+      change mulWithOneRight y.val (v * w.val * u) = mulWithOneRight (g.val.unop (e.symm y)).val u
       rw [← hw, MulOpposite.unop_op, coe_schutzenbergerPerm_apply]
-      change mulWithOneRight y.1 (v * w.1 * u) =
-        mulWithOneRight (mulWithOneRight (mulWithOneRight y.1 v) w.1) u
+      change mulWithOneRight y.val (v * w.val * u) =
+        mulWithOneRight (mulWithOneRight (mulWithOneRight y.val v) w.val) u
       rw [mulWithOneRight_mul, mulWithOneRight_mul, mul_assoc])
     (fun g ↦ by
-      obtain ⟨w, hw⟩ := g.2
-      refine ⟨⟨u * w.1 * v, hStab_bwd w.1 w.2⟩,
+      obtain ⟨w, hw⟩ := g.property
+      refine ⟨⟨u * w.val * v, hStab_bwd w.val w.property⟩,
         congrArg MulOpposite.op (Equiv.ext fun x ↦ Subtype.ext ?_)⟩
       rw [coe_schutzenbergerPerm_apply, Equiv.permCongr_apply]
-      change mulWithOneRight x.1 (u * w.1 * v) = mulWithOneRight (g.1.unop (e x)).1 v
+      change mulWithOneRight x.val (u * w.val * v) = mulWithOneRight (g.val.unop (e x)).val v
       rw [← hw, MulOpposite.unop_op, coe_schutzenbergerPerm_apply]
-      change mulWithOneRight x.1 (u * w.1 * v) =
-        mulWithOneRight (mulWithOneRight (mulWithOneRight x.1 u) w.1) v
+      change mulWithOneRight x.val (u * w.val * v) =
+        mulWithOneRight (mulWithOneRight (mulWithOneRight x.val u) w.val) v
       rw [mulWithOneRight_mul, mulWithOneRight_mul, mul_assoc])
 
 /-- $\mathcal{R}$-related elements have isomorphic Schützenberger groups. -/
@@ -645,22 +652,22 @@ noncomputable def schutzenbergerGroupProdEquivOfMul {a : S} {b : T}
   let ha : greenHClass a := ⟨a, mem_greenHClass_self a⟩
   let hb : greenHClass b := ⟨b, mem_greenHClass_self b⟩
   let hab : greenHClass (a, b) := ⟨(a, b), mem_greenHClass_self (a, b)⟩
-  have hmem : ∀ z : greenHClass (a, b), z.1.1 ∈ greenHClass a ∧ z.1.2 ∈ greenHClass b := fun z ↦
-    (mem_greenHClass_prod_iff haL haR hbL hbR).mp z.2
+  have hmem : ∀ z : greenHClass (a, b), z.val.1 ∈ greenHClass a ∧ z.val.2 ∈ greenHClass b := fun z ↦
+    (mem_greenHClass_prod_iff haL haR hbL hbR).mp z.property
   let proj (g : SchutzenbergerGroup (a, b)) :
       SchutzenbergerGroup a × SchutzenbergerGroup b :=
-    (schutzenbergerElt ha ⟨(g.1.unop hab).1.1, (hmem (g.1.unop hab)).1⟩,
-      schutzenbergerElt hb ⟨(g.1.unop hab).1.2, (hmem (g.1.unop hab)).2⟩)
+    (schutzenbergerElt ha ⟨(g.val.unop hab).val.1, (hmem (g.val.unop hab)).1⟩,
+      schutzenbergerElt hb ⟨(g.val.unop hab).val.2, (hmem (g.val.unop hab)).2⟩)
   have hproj_act : ∀ (g : SchutzenbergerGroup (a, b)) (z : greenHClass (a, b)),
-      (g.1.unop z).1 = (((proj g).1.1.unop ⟨z.1.1, (hmem z).1⟩).1,
-        ((proj g).2.1.unop ⟨z.1.2, (hmem z).2⟩).1) := by
+      (g.val.unop z).val = (((proj g).1.val.unop ⟨z.val.1, (hmem z).1⟩).val,
+        ((proj g).2.val.unop ⟨z.val.2, (hmem z).2⟩).val) := by
     intro g z
-    obtain ⟨w, hw_op⟩ := g.2
+    obtain ⟨w, hw_op⟩ := g.property
     have hgw : g = ⟨MulOpposite.op (schutzenbergerPerm (a, b) w), ⟨w, rfl⟩⟩ :=
       Subtype.ext hw_op.symm
     subst hgw
-    have hcase : w.1 = 1 ∨ ∃ st : S × T, w.1 = ↑st :=
-      WithOne.cases_on w.1 (Or.inl rfl) (fun st ↦ Or.inr ⟨st, rfl⟩)
+    have hcase : w.val = 1 ∨ ∃ st : S × T, w.val = ↑st :=
+      WithOne.cases_on w.val (Or.inl rfl) (fun st ↦ Or.inr ⟨st, rfl⟩)
     rcases hcase with hw | ⟨⟨s, t⟩, hw⟩
     · have h1 : (⟨MulOpposite.op (schutzenbergerPerm (a, b) w), ⟨w, rfl⟩⟩ :
           SchutzenbergerGroup (a, b)) = 1 :=
@@ -671,7 +678,7 @@ noncomputable def schutzenbergerGroupProdEquivOfMul {a : S} {b : T}
       have hpb : (proj 1).2 = 1 := schutzenbergerElt_self hb
       rw [hpa, hpb]; rfl
     · have hst : (a * s, b * t) ∈ greenHClass (a, b) := by
-        have hm := mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp w.2
+        have hm := mem_schutzenbergerStab_iff_mulWithOneRight_mem.mp w.property
         rwa [hw, mulWithOneRight_coe] at hm
       have hs_mem : (s : WithOne S) ∈ schutzenbergerStab a :=
         mem_schutzenbergerStab_iff_mulWithOneRight_mem.mpr (hst.map (MulHom.fst S T))
@@ -691,13 +698,14 @@ noncomputable def schutzenbergerGroupProdEquivOfMul {a : S} {b : T}
           rw [coe_schutzenbergerPerm_apply, coe_schutzenbergerPerm_apply, hw]; rfl))).symm
       rw [hpa, hpb]
       change ((schutzenbergerPerm (a, b) w z : greenHClass (a, b)) : S × T) =
-        (((schutzenbergerPerm a ⟨s, hs_mem⟩ ⟨z.1.1, (hmem z).1⟩ : greenHClass a) : S),
-          ((schutzenbergerPerm b ⟨t, ht_mem⟩ ⟨z.1.2, (hmem z).2⟩ : greenHClass b) : T))
+        (((schutzenbergerPerm a ⟨s, hs_mem⟩ ⟨z.val.1, (hmem z).1⟩ : greenHClass a) : S),
+          ((schutzenbergerPerm b ⟨t, ht_mem⟩ ⟨z.val.2, (hmem z).2⟩ : greenHClass b) : T))
       rw [coe_schutzenbergerPerm_apply, coe_schutzenbergerPerm_apply,
         coe_schutzenbergerPerm_apply, hw]; rfl
   { toFun := proj
-    invFun := fun p ↦ schutzenbergerElt hab ⟨((p.1.1.unop ha).1, (p.2.1.unop hb).1),
-      (mem_greenHClass_prod_iff haL haR hbL hbR).mpr ⟨(p.1.1.unop ha).2, (p.2.1.unop hb).2⟩⟩
+    invFun := fun p ↦ schutzenbergerElt hab ⟨((p.1.val.unop ha).val, (p.2.val.unop hb).val),
+      (mem_greenHClass_prod_iff haL haR hbL hbR).mpr ⟨(p.1.val.unop ha).property,
+          (p.2.val.unop hb).property⟩⟩
     left_inv := fun g ↦ schutzenbergerGroup_apply_injective hab (by
       dsimp only
       rw [schutzenbergerElt_apply]
@@ -707,36 +715,36 @@ noncomputable def schutzenbergerGroupProdEquivOfMul {a : S} {b : T}
       (schutzenbergerGroup_apply_injective ha (Subtype.ext (by
         dsimp only [proj]
         have heq := congrArg (Prod.fst ∘ Subtype.val) (schutzenbergerElt_apply hab
-          ⟨((p.1.1.unop ha).1, (p.2.1.unop hb).1),
+          ⟨((p.1.val.unop ha).val, (p.2.val.unop hb).val),
             (mem_greenHClass_prod_iff haL haR hbL hbR).mpr
-              ⟨(p.1.1.unop ha).2, (p.2.1.unop hb).2⟩⟩)
-        change ((schutzenbergerElt ha _).1.unop ha).1 = (p.1.1.unop ha).1
+              ⟨(p.1.val.unop ha).property, (p.2.val.unop hb).property⟩⟩)
+        change ((schutzenbergerElt ha _).val.unop ha).val = (p.1.val.unop ha).val
         rw [schutzenbergerElt_apply]; exact heq)))
       (schutzenbergerGroup_apply_injective hb (Subtype.ext (by
         dsimp only [proj]
         have heq := congrArg (Prod.snd ∘ Subtype.val) (schutzenbergerElt_apply hab
-          ⟨((p.1.1.unop ha).1, (p.2.1.unop hb).1),
+          ⟨((p.1.val.unop ha).val, (p.2.val.unop hb).val),
             (mem_greenHClass_prod_iff haL haR hbL hbR).mpr
-              ⟨(p.1.1.unop ha).2, (p.2.1.unop hb).2⟩⟩)
-        change ((schutzenbergerElt hb _).1.unop hb).1 = (p.2.1.unop hb).1
+              ⟨(p.1.val.unop ha).property, (p.2.val.unop hb).property⟩⟩)
+        change ((schutzenbergerElt hb _).val.unop hb).val = (p.2.val.unop hb).val
         rw [schutzenbergerElt_apply]; exact heq)))
     map_mul' := fun g₁ g₂ ↦ Prod.ext
       (schutzenbergerElt_eq_of_apply_eq (Subtype.ext (by
         dsimp only [proj]
-        change ((proj g₂).1.1.unop ((proj g₁).1.1.unop ha)).1 = ((g₁ * g₂).1.unop hab).1.1
-        have h1 : (proj g₁).1.1.unop ha = ⟨(g₁.1.unop hab).1.1, (hmem (g₁.1.unop hab)).1⟩ :=
+        change ((proj g₂).1.val.unop ((proj g₁).1.val.unop ha)).val = ((g₁ * g₂).val.unop hab).val.1
+        have h1 : (proj g₁).1.val.unop ha = ⟨(g₁.val.unop hab).val.1, (hmem (g₁.val.unop hab)).1⟩ :=
           schutzenbergerElt_apply ha _
-        have hmul : (g₁ * g₂).1.unop hab = g₂.1.unop (g₁.1.unop hab) := rfl
+        have hmul : (g₁ * g₂).val.unop hab = g₂.val.unop (g₁.val.unop hab) := rfl
         rw [h1, hmul]
-        exact (congrArg Prod.fst (hproj_act g₂ (g₁.1.unop hab))).symm))).symm
+        exact (congrArg Prod.fst (hproj_act g₂ (g₁.val.unop hab))).symm))).symm
       (schutzenbergerElt_eq_of_apply_eq (Subtype.ext (by
         dsimp only [proj]
-        change ((proj g₂).2.1.unop ((proj g₁).2.1.unop hb)).1 = ((g₁ * g₂).1.unop hab).1.2
-        have h1 : (proj g₁).2.1.unop hb = ⟨(g₁.1.unop hab).1.2, (hmem (g₁.1.unop hab)).2⟩ :=
+        change ((proj g₂).2.val.unop ((proj g₁).2.val.unop hb)).val = ((g₁ * g₂).val.unop hab).val.2
+        have h1 : (proj g₁).2.val.unop hb = ⟨(g₁.val.unop hab).val.2, (hmem (g₁.val.unop hab)).2⟩ :=
           schutzenbergerElt_apply hb _
-        have hmul : (g₁ * g₂).1.unop hab = g₂.1.unop (g₁.1.unop hab) := rfl
+        have hmul : (g₁ * g₂).val.unop hab = g₂.val.unop (g₁.val.unop hab) := rfl
         rw [h1, hmul]
-        exact (congrArg Prod.snd (hproj_act g₂ (g₁.1.unop hab))).symm))).symm }
+        exact (congrArg Prod.snd (hproj_act g₂ (g₁.val.unop hab))).symm))).symm }
 
 /-- Direct product isomorphism $\Gamma(H_{(a, b)}) \simeq^* \Gamma(H_a) \times \Gamma(H_b)$ on
 monoids $M$ and $N$. -/
@@ -834,8 +842,10 @@ theorem subsingleton_schutzenbergerGroup_multiplicative_nat_one :
       ¬ IsIdempotentElem (ofAdd (1 : ℕ)) := by
   refine ⟨⟨fun g₁ g₂ ↦ schutzenbergerGroup_apply_injective
       ⟨ofAdd 1, mem_greenHClass_self _⟩ (Subtype.ext ?_)⟩, fun h ↦ ?_⟩
-  · exact (isCombinatorial_multiplicative_nat (g₁.1.unop ⟨ofAdd 1, mem_greenHClass_self _⟩).2).trans
-      (isCombinatorial_multiplicative_nat (g₂.1.unop ⟨ofAdd 1, mem_greenHClass_self _⟩).2).symm
+  · exact (isCombinatorial_multiplicative_nat
+      (g₁.val.unop ⟨ofAdd 1, mem_greenHClass_self _⟩).property).trans
+      (isCombinatorial_multiplicative_nat
+          (g₂.val.unop ⟨ofAdd 1, mem_greenHClass_self _⟩).property).symm
   · have h2 : (1 : ℕ) + 1 = 1 := congrArg toAdd h.eq
     omega
 

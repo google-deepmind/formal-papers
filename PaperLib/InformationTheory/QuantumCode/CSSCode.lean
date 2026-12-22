@@ -76,6 +76,9 @@ identifying them:
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes*, Cambridge Univ. Press, 2003.
 * M. A. Nielsen and I. L. Chuang, *Quantum Computation and Quantum Information*, Cambridge Univ.
   Press, 2010.
+* Jefrin Sharmitha Prabhu, Abhinav Vaishya, Shobhit Bhatnagar, Aryaman Manish Kolhe, V. Lalitha,
+  et al., *On the Efficacy of the Peeling Decoder for the Quantum Expander Code*,
+  arXiv:2504.21845 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -365,10 +368,11 @@ theorem natCard_cssStabilizerSubgroup {rX rZ ι : Type*} [Fintype rX] [Fintype r
       2 ^ (Module.finrank (ZMod 2) HX.generatedBy + Module.finrank (ZMod 2) HZ.generatedBy) := by
   classical
   let e : (HX.generatedBy × HZ.generatedBy) ≃ cssStabilizerSubgroup HX HZ :=
-    { toFun := fun p ↦ ⟨pauliOpUnitary p.1.1 p.2.1,
-        (mem_cssStabilizerSubgroup_iff hcss).mpr ⟨p.1.1, p.1.2, p.2.1, p.2.2, rfl⟩⟩
+    { toFun := fun p ↦ ⟨pauliOpUnitary p.1.val p.2.val,
+        (mem_cssStabilizerSubgroup_iff hcss).mpr ⟨p.1.val, p.1.property, p.2.val, p.2.property,
+            rfl⟩⟩
       invFun := fun U ↦
-        let h := (mem_cssStabilizerSubgroup_iff hcss).mp U.2
+        let h := (mem_cssStabilizerSubgroup_iff hcss).mp U.property
         ⟨⟨h.choose, h.choose_spec.1⟩, ⟨h.choose_spec.2.choose, h.choose_spec.2.choose_spec.1⟩⟩
       left_inv := fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ by
         ext1
@@ -388,7 +392,8 @@ theorem natCard_cssStabilizerSubgroup {rX rZ ι : Type*} [Fintype rX] [Fintype r
             (a₁ := (h.choose, h.choose_spec.2.choose)) (a₂ := (a, b)) hmat)).2
       right_inv := fun U ↦ by
         apply Subtype.ext
-        exact ((mem_cssStabilizerSubgroup_iff hcss).mp U.2).choose_spec.2.choose_spec.2.symm }
+        exact ((mem_cssStabilizerSubgroup_iff hcss).mp
+            U.property).choose_spec.2.choose_spec.2.symm }
   rw [← Nat.card_congr e, Nat.card_prod, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
     Module.card_eq_pow_finrank (K := ZMod 2) (V := ↥HX.generatedBy),
     Module.card_eq_pow_finrank (K := ZMod 2) (V := ↥HZ.generatedBy),

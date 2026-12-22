@@ -92,6 +92,12 @@ windows, and the Noor–Oettli unique-solvability theorem in `namespace Optimiza
   `Optimization.not_isQuasiVariationalInequalitySol_planarUnitShift`,
   `Optimization.qviSolSet_planarUnitShift`,
   `Optimization.exists_qviSolSet_eq_empty_at_threshold_one`.
+
+## References
+
+* Yonghong Yao, Lateef O. Jolaoso, Yekini Shehu, *Linear Convergence Results for Inertial Type
+  Projection Algorithm for Quasi-Variational Inequalities*, arXiv:2404.13912 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

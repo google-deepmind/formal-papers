@@ -46,6 +46,8 @@ are proved under standard Lean axioms.
   Wiley, 1971.
 * A. Iksanov and M. Möhle, *On the number of jumps of random walks with a barrier*, Advances in
   Applied Probability **40** (2008), 206–228.
+* Laura Eslava, Sergio I. López, Marco L. Ortiz, *A degree-biased cutting process for random
+  recursive trees*, arXiv:2408.05168 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -43,71 +43,71 @@ at `lam = 0` to `simplexBarycenter hσ` at `lam = 1`, bijecting
 `{t : StandardSimplex σ | t.1.support = σ ∧ t ≠ simplexBarycenter hσ}`. -/
 theorem exists_standardSimplex_coneMap {ι : Type*} {σ : Finset ι}
     (hσ : σ.Nonempty) :
-    ∃ c : unitInterval × {t : StandardSimplex σ // t.1.support ≠ σ} → StandardSimplex σ,
+    ∃ c : unitInterval × {t : StandardSimplex σ // t.val.support ≠ σ} → StandardSimplex σ,
       Continuous c ∧
-      (∀ s, c (0, s) = s.1) ∧
+      (∀ s, c (0, s) = s.val) ∧
       (∀ s, c (1, s) = simplexBarycenter hσ) ∧
       (∀ lam : unitInterval, 0 < (lam : ℝ) → (lam : ℝ) < 1 → ∀ s,
-        (c (lam, s)).1.support = σ ∧ c (lam, s) ≠ simplexBarycenter hσ) ∧
+        (c (lam, s)).val.support = σ ∧ c (lam, s) ≠ simplexBarycenter hσ) ∧
       (∀ lam₁ lam₂ : unitInterval, 0 < (lam₁ : ℝ) → (lam₁ : ℝ) < 1 →
         0 < (lam₂ : ℝ) → (lam₂ : ℝ) < 1 →
         ∀ s₁ s₂, c (lam₁, s₁) = c (lam₂, s₂) → lam₁ = lam₂ ∧ s₁ = s₂) ∧
-      (∀ t : StandardSimplex σ, t.1.support = σ → t ≠ simplexBarycenter hσ →
+      (∀ t : StandardSimplex σ, t.val.support = σ → t ≠ simplexBarycenter hσ →
         ∃ lam : unitInterval, 0 < (lam : ℝ) ∧ (lam : ℝ) < 1 ∧ ∃ s, c (lam, s) = t) := by
   classical
   let b := simplexBarycenter hσ
   have hcard_pos : (0 : ℝ) < (σ.card : ℝ) := Nat.cast_pos.mpr hσ.card_pos
-  let c : unitInterval × {t : StandardSimplex σ // t.1.support ≠ σ} → StandardSimplex σ :=
-    fun p ↦ StandardSimplex.lineMap p.2.1 b p.1
-  have hc_apply (lam : unitInterval) (s : {t : StandardSimplex σ // t.1.support ≠ σ}) (v : ι) :
-      (c (lam, s)).1 v = (1 - (lam : ℝ)) * s.1.1 v + (lam : ℝ) * b.1 v := by
+  let c : unitInterval × {t : StandardSimplex σ // t.val.support ≠ σ} → StandardSimplex σ :=
+    fun p ↦ StandardSimplex.lineMap p.2.val b p.1
+  have hc_apply (lam : unitInterval) (s : {t : StandardSimplex σ // t.val.support ≠ σ}) (v : ι) :
+      (c (lam, s)).val v = (1 - (lam : ℝ)) * s.val.val v + (lam : ℝ) * b.val v := by
     simp [c, StandardSimplex.coe_lineMap, AffineMap.lineMap_apply_module]
-  have hs_zero (s : {t : StandardSimplex σ // t.1.support ≠ σ}) :
-      ∃ v ∈ σ, s.1.1 v = 0 := by
+  have hs_zero (s : {t : StandardSimplex σ // t.val.support ≠ σ}) :
+      ∃ v ∈ σ, s.val.val v = 0 := by
     by_contra h
     push Not at h
-    apply s.2
-    refine Finset.Subset.antisymm (StandardSimplex.support_subset s.1) fun v hv ↦ ?_
+    apply s.property
+    refine Finset.Subset.antisymm (StandardSimplex.support_subset s.val) fun v hv ↦ ?_
     exact Finsupp.mem_support_iff.mpr (h v hv)
   refine ⟨c, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine continuous_to_standardSimplex fun v ↦ ?_
-    have heq : (fun p : unitInterval × {t : StandardSimplex σ // t.1.support ≠ σ} ↦ (c p).1 v) =
-        fun p ↦ (1 - (p.1 : ℝ)) * p.2.1.1 v + (p.1 : ℝ) * b.1 v := by
+    have heq : (fun p : unitInterval × {t : StandardSimplex σ // t.val.support ≠ σ} ↦ (c p).val v) =
+        fun p ↦ (1 - (p.1 : ℝ)) * p.2.val.val v + (p.1 : ℝ) * b.val v := by
       ext p; exact hc_apply p.1 p.2 v
     rw [heq]
-    have hsv : Continuous fun p : unitInterval × {t : StandardSimplex σ // t.1.support ≠ σ} ↦
-        p.2.1.1 v :=
-      (continuous_standardSimplex_coord σ v).comp (continuous_subtype_val.comp continuous_snd)
-    have hlam : Continuous fun p : unitInterval × {t : StandardSimplex σ // t.1.support ≠ σ} ↦
+    have hsv : Continuous fun p : unitInterval × {t : StandardSimplex σ // t.val.support ≠ σ} ↦
+        p.2.val.val v :=
+      (continuous_standardSimplex_coord σ v).comp (continuous_subtypeVal.comp continuous_snd)
+    have hlam : Continuous fun p : unitInterval × {t : StandardSimplex σ // t.val.support ≠ σ} ↦
         (p.1 : ℝ) :=
-      continuous_subtype_val.comp continuous_fst
+      continuous_subtypeVal.comp continuous_fst
     exact ((continuous_const.sub hlam).mul hsv).add (hlam.mul continuous_const)
-  · intro s; exact StandardSimplex.lineMap_zero s.1 b
-  · intro s; exact StandardSimplex.lineMap_one s.1 b
+  · intro s; exact StandardSimplex.lineMap_zero s.val b
+  · intro s; exact StandardSimplex.lineMap_one s.val b
   · intro lam hlam0 hlam1 s
     have h1lam : 0 < 1 - (lam : ℝ) := sub_pos.mpr hlam1
     constructor
     · refine Finset.Subset.antisymm (StandardSimplex.support_subset _) fun v hv ↦ ?_
       rw [Finsupp.mem_support_iff, hc_apply, simplexBarycenter_apply]
       simp only [hv, ↓reduceIte]
-      have hs0 : 0 ≤ s.1.1 v := StandardSimplex.nonneg s.1 v
+      have hs0 : 0 ≤ s.val.val v := StandardSimplex.nonneg s.val v
       exact (add_pos_of_nonneg_of_pos (mul_nonneg h1lam.le hs0)
         (mul_pos hlam0 (inv_pos.mpr hcard_pos))).ne'
     · intro heq
       obtain ⟨v, hvσ, hv0⟩ := hs_zero s
-      have hv := congrArg (fun x : StandardSimplex σ ↦ x.1 v) heq
+      have hv := congrArg (fun x : StandardSimplex σ ↦ x.val v) heq
       rw [hc_apply, hv0, mul_zero, zero_add, simplexBarycenter_apply] at hv
       simp only [hvσ, ↓reduceIte] at hv
       have hlam1' : (lam : ℝ) = 1 :=
         mul_right_cancel₀ (inv_ne_zero hcard_pos.ne') (by simpa using hv)
       exact hlam1.ne hlam1'
   · intro lam₁ lam₂ hlam₁0 hlam₁1 hlam₂0 hlam₂1 s₁ s₂ heq
-    have hmin (lam : unitInterval) (s : {t : StandardSimplex σ // t.1.support ≠ σ}) :
-        (σ.image fun v ↦ (c (lam, s)).1 v).min' (hσ.image _) = (lam : ℝ) * (σ.card : ℝ)⁻¹ := by
+    have hmin (lam : unitInterval) (s : {t : StandardSimplex σ // t.val.support ≠ σ}) :
+        (σ.image fun v ↦ (c (lam, s)).val v).min' (hσ.image _) = (lam : ℝ) * (σ.card : ℝ)⁻¹ := by
       refine le_antisymm ?_ ?_
       · obtain ⟨v, hvσ, hv0⟩ := hs_zero s
-        calc (σ.image fun w ↦ (c (lam, s)).1 w).min' (hσ.image _)
-            ≤ (c (lam, s)).1 v := Finset.min'_le _ _ (Finset.mem_image_of_mem _ hvσ)
+        calc (σ.image fun w ↦ (c (lam, s)).val w).min' (hσ.image _)
+            ≤ (c (lam, s)).val v := Finset.min'_le _ _ (Finset.mem_image_of_mem _ hvσ)
           _ = (lam : ℝ) * (σ.card : ℝ)⁻¹ := by
               rw [hc_apply, hv0, mul_zero, zero_add, simplexBarycenter_apply]
               simp only [hvσ, ↓reduceIte]
@@ -115,37 +115,37 @@ theorem exists_standardSimplex_coneMap {ι : Type*} {σ : Finset ι}
         obtain ⟨v, hvσ, rfl⟩ := Finset.mem_image.mp hy
         rw [hc_apply, simplexBarycenter_apply]
         simp only [hvσ, ↓reduceIte]
-        have : 0 ≤ (1 - (lam : ℝ)) * s.1.1 v :=
-          mul_nonneg (sub_nonneg.mpr lam.2.2) (StandardSimplex.nonneg s.1 v)
+        have : 0 ≤ (1 - (lam : ℝ)) * s.val.val v :=
+          mul_nonneg (sub_nonneg.mpr lam.property.2) (StandardSimplex.nonneg s.val v)
         linarith
     have hmeq : (lam₁ : ℝ) * (σ.card : ℝ)⁻¹ = (lam₂ : ℝ) * (σ.card : ℝ)⁻¹ := by
       rw [← hmin lam₁ s₁, ← hmin lam₂ s₂, heq]
     have hlameq : (lam₁ : ℝ) = (lam₂ : ℝ) := mul_right_cancel₀ (inv_ne_zero hcard_pos.ne') hmeq
     refine ⟨Subtype.ext hlameq, Subtype.ext (Subtype.ext (Finsupp.ext fun v ↦ ?_))⟩
-    have hv := congrArg (fun x : StandardSimplex σ ↦ x.1 v) heq
+    have hv := congrArg (fun x : StandardSimplex σ ↦ x.val v) heq
     rw [hc_apply, hc_apply, hlameq] at hv
     have h1lam : (1 - (lam₂ : ℝ)) ≠ 0 := (sub_pos.mpr hlam₂1).ne'
     exact mul_left_cancel₀ h1lam (add_right_cancel hv)
   · intro t htsupp htb
-    let m := (σ.image fun v ↦ t.1 v).min' (hσ.image _)
-    have hm_le (v : ι) (hv : v ∈ σ) : m ≤ t.1 v :=
+    let m := (σ.image fun v ↦ t.val v).min' (hσ.image _)
+    have hm_le (v : ι) (hv : v ∈ σ) : m ≤ t.val v :=
       Finset.min'_le _ _ (Finset.mem_image_of_mem _ hv)
-    obtain ⟨v₀, hv₀σ, hv₀eq⟩ : ∃ v ∈ σ, t.1 v = m := by
-      have hmem := Finset.min'_mem (σ.image fun v ↦ t.1 v) (hσ.image _)
+    obtain ⟨v₀, hv₀σ, hv₀eq⟩ : ∃ v ∈ σ, t.val v = m := by
+      have hmem := Finset.min'_mem (σ.image fun v ↦ t.val v) (hσ.image _)
       exact Finset.mem_image.mp hmem
     have hm_pos : 0 < m := by
       rw [← hv₀eq]
-      have hv₀_supp : v₀ ∈ t.1.support := by rw [htsupp]; exact hv₀σ
+      have hv₀_supp : v₀ ∈ t.val.support := by rw [htsupp]; exact hv₀σ
       exact (StandardSimplex.nonneg t v₀).lt_of_ne' (Finsupp.mem_support_iff.mp hv₀_supp)
     have hm_lt : m < (σ.card : ℝ)⁻¹ := by
       by_contra hge
       push Not at hge
-      have hsum : ∑ v ∈ σ, t.1 v = 1 := sum_standardSimplex_eq_one' t
-      have hall : ∀ v ∈ σ, t.1 v = (σ.card : ℝ)⁻¹ := by
+      have hsum : ∑ v ∈ σ, t.val v = 1 := sum_standardSimplex_eq_one' t
+      have hall : ∀ v ∈ σ, t.val v = (σ.card : ℝ)⁻¹ := by
         intro v hv
         by_contra hne
-        have hgt : (σ.card : ℝ)⁻¹ < t.1 v := lt_of_le_of_ne (hge.trans (hm_le v hv)) (Ne.symm hne)
-        have hlt : ∑ _w ∈ σ, (σ.card : ℝ)⁻¹ < ∑ w ∈ σ, t.1 w :=
+        have hgt : (σ.card : ℝ)⁻¹ < t.val v := lt_of_le_of_ne (hge.trans (hm_le v hv)) (Ne.symm hne)
+        have hlt : ∑ _w ∈ σ, (σ.card : ℝ)⁻¹ < ∑ w ∈ σ, t.val w :=
           Finset.sum_lt_sum (fun w hw ↦ hge.trans (hm_le w hw)) ⟨v, hv, hgt⟩
         rw [Finset.sum_const, nsmul_eq_mul, mul_inv_cancel₀ hcard_pos.ne', hsum] at hlt
         exact lt_irrefl 1 hlt
@@ -155,7 +155,7 @@ theorem exists_standardSimplex_coneMap {ι : Type*} {σ : Finset ι}
       by_cases hv : v ∈ σ
       · simp only [hv, ↓reduceIte]; exact hall v hv
       · simp only [hv, ↓reduceIte]
-        have hv_not : v ∉ t.1.support := by rw [htsupp]; exact hv
+        have hv_not : v ∉ t.val.support := by rw [htsupp]; exact hv
         exact Finsupp.notMem_support_iff.mp hv_not
     let tr : ℝ := (σ.card : ℝ) * m
     have hlam0 : 0 < tr := mul_pos hcard_pos hm_pos
@@ -165,9 +165,9 @@ theorem exists_standardSimplex_coneMap {ι : Type*} {σ : Finset ι}
         _ = 1 := mul_inv_cancel₀ hcard_pos.ne'
     let lam : unitInterval := ⟨tr, hlam0.le, hlam1.le⟩
     let sf : ι →₀ ℝ := Finsupp.onFinset σ
-      (fun v ↦ if v ∈ σ then (1 - tr)⁻¹ * (t.1 v - m) else 0)
+      (fun v ↦ if v ∈ σ then (1 - tr)⁻¹ * (t.val v - m) else 0)
       (fun v hv ↦ by by_contra h; exact hv (by simp [h]))
-    have hsf_apply (v : ι) : sf v = if v ∈ σ then (1 - tr)⁻¹ * (t.1 v - m) else 0 := rfl
+    have hsf_apply (v : ι) : sf v = if v ∈ σ then (1 - tr)⁻¹ * (t.val v - m) else 0 := rfl
     have hsf_sub : sf.support ⊆ σ := fun v hv ↦ by
       by_contra hnot
       exact (Finsupp.mem_support_iff.mp hv) (by simp [hsf_apply, hnot])
@@ -179,23 +179,23 @@ theorem exists_standardSimplex_coneMap {ι : Type*} {σ : Finset ι}
       (by
         rw [Finsupp.sum, Finset.sum_subset hsf_sub fun _ _ hv ↦ Finsupp.notMem_support_iff.mp hv]
         calc ∑ v ∈ σ, sf v
-            = ∑ v ∈ σ, (1 - tr)⁻¹ * (t.1 v - m) :=
+            = ∑ v ∈ σ, (1 - tr)⁻¹ * (t.val v - m) :=
               Finset.sum_congr rfl fun v hv ↦ by simp [hsf_apply, hv]
-          _ = (1 - tr)⁻¹ * ∑ v ∈ σ, (t.1 v - m) := (Finset.mul_sum _ _ _).symm
-          _ = (1 - tr)⁻¹ * (∑ v ∈ σ, t.1 v - ∑ _v ∈ σ, m) := by rw [Finset.sum_sub_distrib]
+          _ = (1 - tr)⁻¹ * ∑ v ∈ σ, (t.val v - m) := (Finset.mul_sum _ _ _).symm
+          _ = (1 - tr)⁻¹ * (∑ v ∈ σ, t.val v - ∑ _v ∈ σ, m) := by rw [Finset.sum_sub_distrib]
           _ = (1 - tr)⁻¹ * (1 - tr) := by
               rw [sum_standardSimplex_eq_one' t, Finset.sum_const, nsmul_eq_mul]
           _ = 1 := inv_mul_cancel₀ (sub_pos.mpr hlam1).ne')
       hsf_sub
-    have hsf_bdry : sPoint.1.support ≠ σ := by
+    have hsf_bdry : sPoint.val.support ≠ σ := by
       intro heq
-      have hv₀ : v₀ ∈ sf.support := by rw [show sf = sPoint.1 from rfl, heq]; exact hv₀σ
+      have hv₀ : v₀ ∈ sf.support := by rw [show sf = sPoint.val from rfl, heq]; exact hv₀σ
       rw [Finsupp.mem_support_iff, hsf_apply] at hv₀
       simp only [hv₀σ, ↓reduceIte, hv₀eq, sub_self, mul_zero] at hv₀
       exact hv₀ rfl
     refine ⟨lam, hlam0, hlam1, ⟨sPoint, hsf_bdry⟩, Subtype.ext (Finsupp.ext fun v ↦ ?_)⟩
     rw [hc_apply, simplexBarycenter_apply]
-    change (1 - tr) * sf v + tr * (if v ∈ σ then (σ.card : ℝ)⁻¹ else 0) = t.1 v
+    change (1 - tr) * sf v + tr * (if v ∈ σ then (σ.card : ℝ)⁻¹ else 0) = t.val v
     by_cases hv : v ∈ σ
     · rw [hsf_apply]
       simp only [hv, ↓reduceIte]
@@ -206,7 +206,7 @@ theorem exists_standardSimplex_coneMap {ι : Type*} {σ : Finset ι}
       rw [htrm]; ring
     · rw [hsf_apply]
       simp only [hv, ↓reduceIte, mul_zero, add_zero]
-      have hv_not : v ∉ t.1.support := by rw [htsupp]; exact hv
+      have hv_not : v ∉ t.val.support := by rw [htsupp]; exact hv
       exact (Finsupp.notMem_support_iff.mp hv_not).symm
 
 /-! ### Phase 2: Pinched-band convex rescaling and radial cone map -/
@@ -224,17 +224,17 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
     (FZ : Finset (Finset ι))
     (hFZ_sub : ∀ τ ∈ FZ, τ ⊆ σ ∧ τ ≠ σ)
     (hFZ_down : ∀ τ ∈ FZ, ∀ τ', τ' ⊆ τ → τ'.Nonempty → τ' ∈ FZ)
-    (hFZ_iff : ∀ t : StandardSimplex σ, g₀ t = g₁ t ↔ t.1.support ∈ FZ) :
+    (hFZ_iff : ∀ t : StandardSimplex σ, g₀ t = g₁ t ↔ t.val.support ∈ FZ) :
     let b := simplexBarycenter hσ
     let p₀ : StandardSimplex σ × ℝ := (b, (g₀ b + g₁ b) / 2)
     let B : Set (StandardSimplex σ × ℝ) := {p | g₀ p.1 ≤ p.2 ∧ p.2 ≤ g₁ p.1}
     let Bdry : Set (StandardSimplex σ × ℝ) :=
-      {p | p ∈ B ∧ (p.1.1.support ≠ σ ∨ p.2 = g₀ p.1 ∨ p.2 = g₁ p.1)}
+      {p | p ∈ B ∧ (p.1.val.support ≠ σ ∨ p.2 = g₀ p.1 ∨ p.2 = g₁ p.1)}
     let Bint : Set (StandardSimplex σ × ℝ) :=
-      {p | p.1.1.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1}
+      {p | p.1.val.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1}
     ∃ c : unitInterval × Bdry → StandardSimplex σ × ℝ,
       Continuous c ∧
-      (∀ p, c (0, p) = p.1) ∧
+      (∀ p, c (0, p) = p.val) ∧
       (∀ p, c (1, p) = p₀) ∧
       (∀ lam : unitInterval, 0 < (lam : ℝ) → (lam : ℝ) < 1 → ∀ p,
         c (lam, p) ∈ Bint ∧ c (lam, p) ≠ p₀) ∧
@@ -249,10 +249,10 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
   -- Piecewise-affine concave radius function `rNice : StandardSimplex σ → ℝ`.
   let rNice : StandardSimplex σ → ℝ := fun t ↦
     if h : FZ.Nonempty then
-      (FZ.image fun τ ↦ ∑ v ∈ σ \ τ, t.1 v).min' (h.image _)
+      (FZ.image fun τ ↦ ∑ v ∈ σ \ τ, t.val v).min' (h.image _)
     else 1
   have hrNice_cont : Continuous rNice := by
-    have hsum_cont (s : Finset ι) : Continuous (fun t : StandardSimplex σ ↦ ∑ v ∈ s, t.1 v) := by
+    have hsum_cont (s : Finset ι) : Continuous (fun t : StandardSimplex σ ↦ ∑ v ∈ s, t.val v) := by
       classical
       induction s using Finset.induction_on with
       | empty => simpa using continuous_const
@@ -261,24 +261,24 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
         exact (continuous_standardSimplex_coord σ a).add ih
     have hmin_cont (S : Finset (Finset ι)) (hS : S.Nonempty) :
         Continuous (fun t : StandardSimplex σ ↦
-          (S.image fun τ ↦ ∑ v ∈ σ \ τ, t.1 v).min' (hS.image _)) := by
+          (S.image fun τ ↦ ∑ v ∈ σ \ τ, t.val v).min' (hS.image _)) := by
       induction hS using Finset.Nonempty.cons_induction with
       | singleton τ =>
         simp only [Finset.image_singleton, Finset.min'_singleton]
         exact hsum_cont (σ \ τ)
       | cons τ s hτs hs ih =>
         have heq2 : (fun t : StandardSimplex σ ↦
-            ((Finset.cons τ s hτs).image fun ρ ↦ ∑ v ∈ σ \ ρ, t.1 v).min'
+            ((Finset.cons τ s hτs).image fun ρ ↦ ∑ v ∈ σ \ ρ, t.val v).min'
               ((Finset.cons_nonempty _).image _)) =
-            fun t ↦ min (∑ v ∈ σ \ τ, t.1 v)
-              ((s.image fun ρ ↦ ∑ v ∈ σ \ ρ, t.1 v).min' (hs.image _)) := by
+            fun t ↦ min (∑ v ∈ σ \ τ, t.val v)
+              ((s.image fun ρ ↦ ∑ v ∈ σ \ ρ, t.val v).min' (hs.image _)) := by
           ext t
           simp only [Finset.cons_eq_insert, Finset.image_insert]
           exact Finset.min'_insert _ _ (hs.image _)
         rw [heq2]
         exact (hsum_cont (σ \ τ)).min ih
     by_cases hne : FZ.Nonempty
-    · have heq : rNice = fun t ↦ (FZ.image fun τ ↦ ∑ v ∈ σ \ τ, t.1 v).min' (hne.image _) := by
+    · have heq : rNice = fun t ↦ (FZ.image fun τ ↦ ∑ v ∈ σ \ τ, t.val v).min' (hne.image _) := by
         ext t; simp [rNice, hne]
       rw [heq]
       exact hmin_cont FZ hne
@@ -291,33 +291,33 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
       obtain ⟨τ, _, rfl⟩ := Finset.mem_image.mp hy
       exact Finset.sum_nonneg fun v _ ↦ StandardSimplex.nonneg t v
     · exact zero_le_one
-  have hrNice_zero_iff (t : StandardSimplex σ) : rNice t = 0 ↔ t.1.support ∈ FZ := by
+  have hrNice_zero_iff (t : StandardSimplex σ) : rNice t = 0 ↔ t.val.support ∈ FZ := by
     dsimp only [rNice]
     split_ifs with hne
     · constructor
       · intro h0
-        have hmem := Finset.min'_mem (FZ.image fun τ ↦ ∑ v ∈ σ \ τ, t.1 v) (hne.image _)
+        have hmem := Finset.min'_mem (FZ.image fun τ ↦ ∑ v ∈ σ \ τ, t.val v) (hne.image _)
         rw [h0] at hmem
         obtain ⟨τ, hτ, hsum0⟩ := Finset.mem_image.mp hmem
-        have hsub : t.1.support ⊆ τ := by
+        have hsub : t.val.support ⊆ τ := by
           intro v hv
           have hvσ := StandardSimplex.support_subset t hv
           by_contra hvτ
           have hmem' : v ∈ σ \ τ := Finset.mem_sdiff.mpr ⟨hvσ, hvτ⟩
-          have hv0 : t.1 v = 0 :=
+          have hv0 : t.val v = 0 :=
             (Finset.sum_eq_zero_iff_of_nonneg fun w _ ↦ StandardSimplex.nonneg t w).mp
               hsum0 v hmem'
           exact (Finsupp.mem_support_iff.mp hv) hv0
-        have hsupp_ne : t.1.support.Nonempty := by
+        have hsupp_ne : t.val.support.Nonempty := by
           rw [Finsupp.support_nonempty_iff]
           intro h0'
           have hs := StandardSimplex.sum_eq_one t
           rw [h0'] at hs; simp at hs
-        exact hFZ_down τ hτ t.1.support hsub hsupp_ne
+        exact hFZ_down τ hτ t.val.support hsub hsupp_ne
       · intro htFZ
         refine le_antisymm ?_ ?_
-        · calc (FZ.image fun τ ↦ ∑ v ∈ σ \ τ, t.1 v).min' (hne.image _)
-              ≤ ∑ v ∈ σ \ t.1.support, t.1 v :=
+        · calc (FZ.image fun τ ↦ ∑ v ∈ σ \ τ, t.val v).min' (hne.image _)
+              ≤ ∑ v ∈ σ \ t.val.support, t.val v :=
                 Finset.min'_le _ _ (Finset.mem_image_of_mem _ htFZ)
             _ = 0 := Finset.sum_eq_zero fun v hv ↦
                 Finsupp.notMem_support_iff.mp (Finset.mem_sdiff.mp hv).2
@@ -326,7 +326,7 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
           exact Finset.sum_nonneg fun v _ ↦ StandardSimplex.nonneg t v
     · rw [Finset.not_nonempty_iff_eq_empty] at hne
       simp [hne]
-  have hrNice_pos_iff (t : StandardSimplex σ) : 0 < rNice t ↔ t.1.support ∉ FZ := by
+  have hrNice_pos_iff (t : StandardSimplex σ) : 0 < rNice t ↔ t.val.support ∉ FZ := by
     rw [← hrNice_zero_iff]
     exact ⟨fun h h0 ↦ h.ne' h0, fun h ↦ (hrNice_nonneg t).lt_of_ne' h⟩
   have hσ_notFZ : σ ∉ FZ := fun h ↦ (hFZ_sub σ h).2 rfl
@@ -338,11 +338,11 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
   have hrad_cont : Continuous rad := (hg₁.sub hg₀).div_const 2
   have hrad_nonneg (t : StandardSimplex σ) : 0 ≤ rad t := by
     dsimp only [rad]; linarith [hle t]
-  have hrad_zero_iff (t : StandardSimplex σ) : rad t = 0 ↔ t.1.support ∈ FZ := by
+  have hrad_zero_iff (t : StandardSimplex σ) : rad t = 0 ↔ t.val.support ∈ FZ := by
     rw [← hFZ_iff t]
     dsimp only [rad]
     constructor <;> intro h <;> linarith
-  have hrad_pos_iff (t : StandardSimplex σ) : 0 < rad t ↔ t.1.support ∉ FZ := by
+  have hrad_pos_iff (t : StandardSimplex σ) : 0 < rad t ↔ t.val.support ∉ FZ := by
     rw [← hrad_zero_iff]
     exact ⟨fun h h0 ↦ h.ne' h0, fun h ↦ (hrad_nonneg t).lt_of_ne' h⟩
   have hB_iff (p : StandardSimplex σ × ℝ) : p ∈ B ↔ |p.2 - mid p.1| ≤ rad p.1 := by
@@ -351,14 +351,14 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
     dsimp only [mid, rad]
     constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
   have hBint_iff (p : StandardSimplex σ × ℝ) :
-      p ∈ Bint ↔ p.1.1.support = σ ∧ |p.2 - mid p.1| < rad p.1 := by
+      p ∈ Bint ↔ p.1.val.support = σ ∧ |p.2 - mid p.1| < rad p.1 := by
     rw [abs_lt]
-    change (p.1.1.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1) ↔ _
+    change (p.1.val.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1) ↔ _
     dsimp only [mid, rad]
     constructor <;> rintro ⟨h0, h1, h2⟩ <;> refine ⟨h0, ?_, ?_⟩ <;> linarith
   have hBdry_iff (p : StandardSimplex σ × ℝ) :
-      p ∈ Bdry ↔ |p.2 - mid p.1| ≤ rad p.1 ∧ (p.1.1.support ≠ σ ∨ |p.2 - mid p.1| = rad p.1) := by
-    change (p ∈ B ∧ (p.1.1.support ≠ σ ∨ p.2 = g₀ p.1 ∨ p.2 = g₁ p.1)) ↔ _
+      p ∈ Bdry ↔ |p.2 - mid p.1| ≤ rad p.1 ∧ (p.1.val.support ≠ σ ∨ |p.2 - mid p.1| = rad p.1) := by
+    change (p ∈ B ∧ (p.1.val.support ≠ σ ∨ p.2 = g₀ p.1 ∨ p.2 = g₁ p.1)) ↔ _
     rw [hB_iff]
     refine and_congr_right fun _ ↦ or_congr_right ?_
     constructor
@@ -376,8 +376,8 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
   -- Model convex set `C = {(t, v) | |v| ≤ rNice t}` and its boundary / interior.
   let C : Set (StandardSimplex σ × ℝ) := {q | |q.2| ≤ rNice q.1}
   let Cdry : Set (StandardSimplex σ × ℝ) :=
-    {q | |q.2| ≤ rNice q.1 ∧ (q.1.1.support ≠ σ ∨ |q.2| = rNice q.1)}
-  let Cint : Set (StandardSimplex σ × ℝ) := {q | q.1.1.support = σ ∧ |q.2| < rNice q.1}
+    {q | |q.2| ≤ rNice q.1 ∧ (q.1.val.support ≠ σ ∨ |q.2| = rNice q.1)}
+  let Cint : Set (StandardSimplex σ × ℝ) := {q | q.1.val.support = σ ∧ |q.2| < rNice q.1}
   let q₀ : StandardSimplex σ × ℝ := (b, 0)
   -- Rescaling maps `Θ : B → C` and `Θinv : C → B`.
   let Θ : StandardSimplex σ × ℝ → StandardSimplex σ × ℝ := fun p ↦
@@ -546,23 +546,25 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
       exact hcongr.continuousWithinAt
   -- Coordinate formula and concavity of `rNice` along `StandardSimplex.lineMap`.
   have hlineMap_apply (s : StandardSimplex σ) (lam : unitInterval) (v : ι) :
-      (StandardSimplex.lineMap s b lam).1 v = (1 - (lam : ℝ)) * s.1 v + (lam : ℝ) * b.1 v := by
+      (StandardSimplex.lineMap s b lam).val v =
+          (1 - (lam : ℝ)) * s.val v + (lam : ℝ) * b.val v := by
     simp [StandardSimplex.coe_lineMap, AffineMap.lineMap_apply_module]
   have hrNice_lineMap (s : StandardSimplex σ) (lam : unitInterval) :
       (1 - (lam : ℝ)) * rNice s + (lam : ℝ) * rNice b ≤
         rNice (StandardSimplex.lineMap s b lam) := by
-    have h1lam : 0 ≤ 1 - (lam : ℝ) := sub_nonneg.mpr lam.2.2
+    have h1lam : 0 ≤ 1 - (lam : ℝ) := sub_nonneg.mpr lam.property.2
     dsimp only [rNice]
     split_ifs with hne
     · refine Finset.le_min' _ _ _ fun y hy ↦ ?_
       obtain ⟨τ, hτ, rfl⟩ := Finset.mem_image.mp hy
-      have hlin : ∑ v ∈ σ \ τ, (StandardSimplex.lineMap s b lam).1 v =
-          (1 - (lam : ℝ)) * (∑ v ∈ σ \ τ, s.1 v) + (lam : ℝ) * (∑ v ∈ σ \ τ, b.1 v) := by
+      have hlin : ∑ v ∈ σ \ τ, (StandardSimplex.lineMap s b lam).val v =
+          (1 - (lam : ℝ)) * (∑ v ∈ σ \ τ, s.val v) + (lam : ℝ) * (∑ v ∈ σ \ τ, b.val v) := by
         simp only [hlineMap_apply, Finset.sum_add_distrib, ← Finset.mul_sum]
       rw [hlin]
       exact add_le_add
         (mul_le_mul_of_nonneg_left (Finset.min'_le _ _ (Finset.mem_image_of_mem _ hτ)) h1lam)
-        (mul_le_mul_of_nonneg_left (Finset.min'_le _ _ (Finset.mem_image_of_mem _ hτ)) lam.2.1)
+        (mul_le_mul_of_nonneg_left (Finset.min'_le _ _
+            (Finset.mem_image_of_mem _ hτ)) lam.property.1)
     · linarith
   -- Radial map `U : [0, 1] × Cdry → C` on the convex model.
   let U : unitInterval × (StandardSimplex σ × ℝ) → StandardSimplex σ × ℝ := fun p ↦
@@ -571,26 +573,26 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
     refine Continuous.prodMk ?_ ?_
     · refine continuous_to_standardSimplex fun v ↦ ?_
       have heq : (fun p : unitInterval × (StandardSimplex σ × ℝ) ↦
-          (StandardSimplex.lineMap p.2.1 b p.1).1 v) =
-          fun p ↦ (1 - (p.1 : ℝ)) * p.2.1.1 v + (p.1 : ℝ) * b.1 v := by
+          (StandardSimplex.lineMap p.2.1 b p.1).val v) =
+          fun p ↦ (1 - (p.1 : ℝ)) * p.2.1.val v + (p.1 : ℝ) * b.val v := by
         ext p; exact hlineMap_apply p.2.1 p.1 v
       rw [heq]
-      have hsv : Continuous fun p : unitInterval × (StandardSimplex σ × ℝ) ↦ p.2.1.1 v :=
+      have hsv : Continuous fun p : unitInterval × (StandardSimplex σ × ℝ) ↦ p.2.1.val v :=
         (continuous_standardSimplex_coord σ v).comp (continuous_fst.comp continuous_snd)
       have hlam : Continuous fun p : unitInterval × (StandardSimplex σ × ℝ) ↦ (p.1 : ℝ) :=
-        continuous_subtype_val.comp continuous_fst
+        continuous_subtypeVal.comp continuous_fst
       exact ((continuous_const.sub hlam).mul hsv).add (hlam.mul continuous_const)
-    · exact (continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
+    · exact (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
         (continuous_snd.comp continuous_snd)
   have hU_mapsTo_C {lam : unitInterval} {q : StandardSimplex σ × ℝ} (hq : q ∈ C) :
       U (lam, q) ∈ C := by
-    have h1lam : 0 ≤ 1 - (lam : ℝ) := sub_nonneg.mpr lam.2.2
+    have h1lam : 0 ≤ 1 - (lam : ℝ) := sub_nonneg.mpr lam.property.2
     change |(1 - (lam : ℝ)) * q.2| ≤ rNice (StandardSimplex.lineMap q.1 b lam)
     rw [abs_mul, abs_of_nonneg h1lam]
     calc (1 - (lam : ℝ)) * |q.2|
         ≤ (1 - (lam : ℝ)) * rNice q.1 := mul_le_mul_of_nonneg_left hq h1lam
       _ ≤ (1 - (lam : ℝ)) * rNice q.1 + (lam : ℝ) * rNice b :=
-          le_add_of_nonneg_right (mul_nonneg lam.2.1 hrNice_b_pos.le)
+          le_add_of_nonneg_right (mul_nonneg lam.property.1 hrNice_b_pos.le)
       _ ≤ rNice (StandardSimplex.lineMap q.1 b lam) := hrNice_lineMap q.1 lam
   have hU_mapsTo_Cint {lam : unitInterval} (hlam0 : 0 < (lam : ℝ)) (hlam1 : (lam : ℝ) < 1)
       {q : StandardSimplex σ × ℝ} (hq : q ∈ Cdry) :
@@ -599,7 +601,7 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · refine Finset.Subset.antisymm (StandardSimplex.support_subset _) fun v hv ↦ ?_
       rw [Finsupp.mem_support_iff]
-      change (StandardSimplex.lineMap q.1 b lam).1 v ≠ 0
+      change (StandardSimplex.lineMap q.1 b lam).val v ≠ 0
       rw [hlineMap_apply, simplexBarycenter_apply]
       simp only [hv, ↓reduceIte]
       exact (add_pos_of_nonneg_of_pos (mul_nonneg h1lam.le (StandardSimplex.nonneg q.1 v))
@@ -616,10 +618,10 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
       have h2 := congrArg Prod.snd heq
       have hq1 : q.1 = b := by
         apply Subtype.ext; ext v
-        have hv := congrArg (fun x : StandardSimplex σ ↦ x.1 v) h1
-        change (StandardSimplex.lineMap q.1 b lam).1 v = b.1 v at hv
+        have hv := congrArg (fun x : StandardSimplex σ ↦ x.val v) h1
+        change (StandardSimplex.lineMap q.1 b lam).val v = b.val v at hv
         rw [hlineMap_apply] at hv
-        have : (1 - (lam : ℝ)) * (q.1.1 v - b.1 v) = 0 := by linarith
+        have : (1 - (lam : ℝ)) * (q.1.val v - b.val v) = 0 := by linarith
         rcases mul_eq_zero.mp this with h | h
         · exact absurd h h1lam.ne'
         · linarith
@@ -632,11 +634,11 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
         exact hrNice_b_pos.ne habs
   -- Explicit inverse parameter `tVal q` for `q ∈ Cint \ {q₀}`.
   let tVert (q : StandardSimplex σ × ℝ) : ℝ :=
-    (σ.image fun v ↦ (σ.card : ℝ) * q.1.1 v).min' (hσ.image _)
+    (σ.image fun v ↦ (σ.card : ℝ) * q.1.val v).min' (hσ.image _)
   let tRad (q : StandardSimplex σ × ℝ) : ℝ :=
     if h : FZ.Nonempty then
       (FZ.image fun τ ↦
-        ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) * ((∑ v ∈ σ \ τ, q.1.1 v) - |q.2|)).min' (h.image _)
+        ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) * ((∑ v ∈ σ \ τ, q.1.val v) - |q.2|)).min' (h.image _)
     else 1 - |q.2|
   let tVal (q : StandardSimplex σ × ℝ) : ℝ := min (tVert q) (tRad q)
   have hsdiff_pos (τ : Finset ι) (hτ : τ ∈ FZ) : (0 : ℝ) < ((σ \ τ).card : ℝ) := by
@@ -646,8 +648,8 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
       exact (hFZ_sub τ hτ).2 (Finset.Subset.antisymm (hFZ_sub τ hτ).1 hsub)
     exact Nat.cast_pos.mpr hne.card_pos
   have hb_sdiff_sum (τ : Finset ι) :
-      ∑ v ∈ σ \ τ, b.1 v = ((σ \ τ).card : ℝ) / (σ.card : ℝ) := by
-    calc ∑ v ∈ σ \ τ, b.1 v
+      ∑ v ∈ σ \ τ, b.val v = ((σ \ τ).card : ℝ) / (σ.card : ℝ) := by
+    calc ∑ v ∈ σ \ τ, b.val v
         = ∑ _v ∈ σ \ τ, (σ.card : ℝ)⁻¹ := Finset.sum_congr rfl fun v hv ↦ by
             rw [simplexBarycenter_apply]
             simp only [(Finset.mem_sdiff.mp hv).1, ↓reduceIte]
@@ -661,11 +663,11 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
     have hVert_ge : (lam : ℝ) ≤ tVert (U (lam, q)) := by
       refine Finset.le_min' _ _ _ fun y hy ↦ ?_
       obtain ⟨v, hvσ, rfl⟩ := Finset.mem_image.mp hy
-      change (lam : ℝ) ≤ (σ.card : ℝ) * (StandardSimplex.lineMap q.1 b lam).1 v
+      change (lam : ℝ) ≤ (σ.card : ℝ) * (StandardSimplex.lineMap q.1 b lam).val v
       rw [hlineMap_apply, simplexBarycenter_apply]
       simp only [hvσ, ↓reduceIte]
       have hcancel : (σ.card : ℝ) * ((lam : ℝ) * (σ.card : ℝ)⁻¹) = (lam : ℝ) := by field_simp
-      have hnn : 0 ≤ (σ.card : ℝ) * ((1 - (lam : ℝ)) * q.1.1 v) :=
+      have hnn : 0 ≤ (σ.card : ℝ) * ((1 - (lam : ℝ)) * q.1.val v) :=
         mul_nonneg hcard_pos.le (mul_nonneg h1lam.le (StandardSimplex.nonneg q.1 v))
       linarith
     have hRad_ge : (lam : ℝ) ≤ tRad (U (lam, q)) := by
@@ -674,28 +676,28 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
       · refine Finset.le_min' _ _ _ fun y hy ↦ ?_
         obtain ⟨τ, hτ, rfl⟩ := Finset.mem_image.mp hy
         have hsd : (0 : ℝ) < ((σ \ τ).card : ℝ) := hsdiff_pos τ hτ
-        have hlin : ∑ v ∈ σ \ τ, (StandardSimplex.lineMap q.1 b lam).1 v =
-            (1 - (lam : ℝ)) * (∑ v ∈ σ \ τ, q.1.1 v) +
+        have hlin : ∑ v ∈ σ \ τ, (StandardSimplex.lineMap q.1 b lam).val v =
+            (1 - (lam : ℝ)) * (∑ v ∈ σ \ τ, q.1.val v) +
               (lam : ℝ) * (((σ \ τ).card : ℝ) / (σ.card : ℝ)) := by
           simp only [hlineMap_apply, Finset.sum_add_distrib, ← Finset.mul_sum]
           rw [hb_sdiff_sum τ]
         change (lam : ℝ) ≤ ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) *
-          ((∑ v ∈ σ \ τ, (StandardSimplex.lineMap q.1 b lam).1 v) - |(1 - (lam : ℝ)) * q.2|)
+          ((∑ v ∈ σ \ τ, (StandardSimplex.lineMap q.1 b lam).val v) - |(1 - (lam : ℝ)) * q.2|)
         rw [hlin, abs_mul, abs_of_pos h1lam]
-        have hqle : |q.2| ≤ ∑ v ∈ σ \ τ, q.1.1 v := by
+        have hqle : |q.2| ≤ ∑ v ∈ σ \ τ, q.1.val v := by
           have := hq.1
           simp only [rNice, hne, ↓reduceDIte] at this
           exact this.trans (Finset.min'_le _ _ (Finset.mem_image_of_mem _ hτ))
         have hcoeff : ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) *
-            ((1 - (lam : ℝ)) * ((∑ v ∈ σ \ τ, q.1.1 v) - |q.2|)) ≥ 0 :=
+            ((1 - (lam : ℝ)) * ((∑ v ∈ σ \ τ, q.1.val v) - |q.2|)) ≥ 0 :=
           mul_nonneg (div_nonneg hcard_pos.le hsd.le)
             (mul_nonneg h1lam.le (sub_nonneg.mpr hqle))
         have hcalc : ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) *
-            ((1 - (lam : ℝ)) * (∑ v ∈ σ \ τ, q.1.1 v) +
+            ((1 - (lam : ℝ)) * (∑ v ∈ σ \ τ, q.1.val v) +
               (lam : ℝ) * (((σ \ τ).card : ℝ) / (σ.card : ℝ)) -
               (1 - (lam : ℝ)) * |q.2|) =
             (lam : ℝ) + ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) *
-              ((1 - (lam : ℝ)) * ((∑ v ∈ σ \ τ, q.1.1 v) - |q.2|)) := by
+              ((1 - (lam : ℝ)) * ((∑ v ∈ σ \ τ, q.1.val v) - |q.2|)) := by
           field_simp; ring
         rw [hcalc]
         linarith
@@ -705,14 +707,15 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
         nlinarith
     refine le_antisymm ?_ (le_min hVert_ge hRad_ge)
     rcases hq.2 with hsupp | habs
-    · obtain ⟨v, hvσ, hv0⟩ : ∃ v ∈ σ, q.1.1 v = 0 := by
+    · obtain ⟨v, hvσ, hv0⟩ : ∃ v ∈ σ, q.1.val v = 0 := by
         by_contra h; push Not at h
         exact hsupp (Finset.Subset.antisymm (StandardSimplex.support_subset q.1)
           fun v hv ↦ Finsupp.mem_support_iff.mpr (h v hv))
       refine (min_le_left _ _).trans ?_
       calc tVert (U (lam, q))
-          ≤ (σ.card : ℝ) * (U (lam, q)).1.1 v := Finset.min'_le _ _ (Finset.mem_image_of_mem _ hvσ)
-        _ = (σ.card : ℝ) * ((1 - (lam : ℝ)) * q.1.1 v + (lam : ℝ) * b.1 v) := by
+          ≤ (σ.card : ℝ) * (U (lam, q)).1.val v :=
+              Finset.min'_le _ _ (Finset.mem_image_of_mem _ hvσ)
+        _ = (σ.card : ℝ) * ((1 - (lam : ℝ)) * q.1.val v + (lam : ℝ) * b.val v) := by
             rw [hlineMap_apply]
         _ = (lam : ℝ) := by
             rw [hv0, mul_zero, zero_add, simplexBarycenter_apply]
@@ -721,25 +724,25 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
     · refine (min_le_right _ _).trans ?_
       dsimp only [tRad]
       split_ifs with hne
-      · have hmem := Finset.min'_mem (FZ.image fun τ ↦ ∑ v ∈ σ \ τ, q.1.1 v) (hne.image _)
+      · have hmem := Finset.min'_mem (FZ.image fun τ ↦ ∑ v ∈ σ \ τ, q.1.val v) (hne.image _)
         obtain ⟨τ, hτ, hτeq⟩ := Finset.mem_image.mp hmem
-        have hqeq : |q.2| = ∑ v ∈ σ \ τ, q.1.1 v := by
+        have hqeq : |q.2| = ∑ v ∈ σ \ τ, q.1.val v := by
           simpa [rNice, hne, hτeq] using habs
         have hsd : (0 : ℝ) < ((σ \ τ).card : ℝ) := hsdiff_pos τ hτ
-        have hlin : ∑ v ∈ σ \ τ, (StandardSimplex.lineMap q.1 b lam).1 v =
-            (1 - (lam : ℝ)) * (∑ v ∈ σ \ τ, q.1.1 v) +
+        have hlin : ∑ v ∈ σ \ τ, (StandardSimplex.lineMap q.1 b lam).val v =
+            (1 - (lam : ℝ)) * (∑ v ∈ σ \ τ, q.1.val v) +
               (lam : ℝ) * (((σ \ τ).card : ℝ) / (σ.card : ℝ)) := by
           simp only [hlineMap_apply, Finset.sum_add_distrib, ← Finset.mul_sum]
           rw [hb_sdiff_sum τ]
         calc (FZ.image fun ρ ↦
                 ((σ.card : ℝ) / ((σ \ ρ).card : ℝ)) *
-                  ((∑ v ∈ σ \ ρ, (U (lam, q)).1.1 v) - |(U (lam, q)).2|)).min' (hne.image _)
+                  ((∑ v ∈ σ \ ρ, (U (lam, q)).1.val v) - |(U (lam, q)).2|)).min' (hne.image _)
             ≤ ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) *
-                ((∑ v ∈ σ \ τ, (U (lam, q)).1.1 v) - |(U (lam, q)).2|) :=
+                ((∑ v ∈ σ \ τ, (U (lam, q)).1.val v) - |(U (lam, q)).2|) :=
               Finset.min'_le _ _ (Finset.mem_image_of_mem _ hτ)
           _ = (lam : ℝ) := by
               change ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) *
-                ((∑ v ∈ σ \ τ, (StandardSimplex.lineMap q.1 b lam).1 v) -
+                ((∑ v ∈ σ \ τ, (StandardSimplex.lineMap q.1 b lam).val v) -
                   |(1 - (lam : ℝ)) * q.2|) = _
               rw [hlin, abs_mul, abs_of_pos h1lam, hqeq]
               field_simp; ring
@@ -753,8 +756,8 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
     have htVert_pos : 0 < tVert q := by
       refine (Finset.lt_min'_iff _ _).mpr fun y hy ↦ ?_
       obtain ⟨v, hvσ, rfl⟩ := Finset.mem_image.mp hy
-      have hv_supp : v ∈ q.1.1.support := by rw [hq.1]; exact hvσ
-      have hvpos : 0 < q.1.1 v :=
+      have hv_supp : v ∈ q.1.val.support := by rw [hq.1]; exact hvσ
+      have hvpos : 0 < q.1.val v :=
         (StandardSimplex.nonneg q.1 v).lt_of_ne' (Finsupp.mem_support_iff.mp hv_supp)
       exact mul_pos hcard_pos hvpos
     have htRad_pos : 0 < tRad q := by
@@ -762,7 +765,7 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
       split_ifs with hne
       · refine (Finset.lt_min'_iff _ _).mpr fun y hy ↦ ?_
         obtain ⟨τ, hτ, rfl⟩ := Finset.mem_image.mp hy
-        have hlt : |q.2| < ∑ v ∈ σ \ τ, q.1.1 v := by
+        have hlt : |q.2| < ∑ v ∈ σ \ τ, q.1.val v := by
           have := hq.2
           simp only [rNice, hne, ↓reduceDIte] at this
           exact this.trans_le (Finset.min'_le _ _ (Finset.mem_image_of_mem _ hτ))
@@ -779,12 +782,12 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
         split_ifs with hne
         · have ⟨τ, hτ⟩ := hne
           have hsd : (0 : ℝ) < ((σ \ τ).card : ℝ) := hsdiff_pos τ hτ
-          have hbτ : ∑ v ∈ σ \ τ, q.1.1 v = ((σ \ τ).card : ℝ) / (σ.card : ℝ) := by
+          have hbτ : ∑ v ∈ σ \ τ, q.1.val v = ((σ \ τ).card : ℝ) / (σ.card : ℝ) := by
             rw [hqb]; exact hb_sdiff_sum τ
           calc (FZ.image fun ρ ↦
-                  ((σ.card : ℝ) / ((σ \ ρ).card : ℝ)) * ((∑ v ∈ σ \ ρ, q.1.1 v) - |q.2|)).min'
+                  ((σ.card : ℝ) / ((σ \ ρ).card : ℝ)) * ((∑ v ∈ σ \ ρ, q.1.val v) - |q.2|)).min'
                   (hne.image _)
-              ≤ ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) * ((∑ v ∈ σ \ τ, q.1.1 v) - |q.2|) :=
+              ≤ ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) * ((∑ v ∈ σ \ τ, q.1.val v) - |q.2|) :=
                 Finset.min'_le _ _ (Finset.mem_image_of_mem _ hτ)
             _ = 1 - ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) * |q.2| := by
                 rw [hbτ]; field_simp
@@ -794,7 +797,7 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
                 linarith
         · linarith
       · refine (min_le_left _ _).trans_lt ?_
-        obtain ⟨v, hvσ, hvlt⟩ : ∃ v ∈ σ, q.1.1 v < (σ.card : ℝ)⁻¹ := by
+        obtain ⟨v, hvσ, hvlt⟩ : ∃ v ∈ σ, q.1.val v < (σ.card : ℝ)⁻¹ := by
           by_contra h; push Not at h
           apply hqb
           apply Subtype.ext; ext v
@@ -802,32 +805,32 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
           by_cases hv : v ∈ σ
           · simp only [hv, ↓reduceIte]
             by_contra hne'
-            have hgt : (σ.card : ℝ)⁻¹ < q.1.1 v := lt_of_le_of_ne (h v hv) (Ne.symm hne')
+            have hgt : (σ.card : ℝ)⁻¹ < q.1.val v := lt_of_le_of_ne (h v hv) (Ne.symm hne')
             have hsum := Finset.sum_lt_sum (fun w hw ↦ h w hw) ⟨v, hv, hgt⟩
             rw [Finset.sum_const, nsmul_eq_mul, mul_inv_cancel₀ hcard_pos.ne',
               sum_standardSimplex_eq_one' q.1] at hsum
             exact lt_irrefl 1 hsum
           · simp only [hv, ↓reduceIte]
-            have hv_not : v ∉ q.1.1.support := by rw [hq.1]; exact hv
+            have hv_not : v ∉ q.1.val.support := by rw [hq.1]; exact hv
             exact Finsupp.notMem_support_iff.mp hv_not
         calc tVert q
-            ≤ (σ.card : ℝ) * q.1.1 v := Finset.min'_le _ _ (Finset.mem_image_of_mem _ hvσ)
+            ≤ (σ.card : ℝ) * q.1.val v := Finset.min'_le _ _ (Finset.mem_image_of_mem _ hvσ)
           _ < (σ.card : ℝ) * (σ.card : ℝ)⁻¹ := mul_lt_mul_of_pos_left hvlt hcard_pos
           _ = 1 := mul_inv_cancel₀ hcard_pos.ne'
     have h1lam : 0 < 1 - tr := sub_pos.mpr hlam1
     let lam : unitInterval := ⟨tr, hlam0.le, hlam1.le⟩
     let sf : ι →₀ ℝ := Finsupp.onFinset σ
-      (fun v ↦ if v ∈ σ then (1 - tr)⁻¹ * (q.1.1 v - tr * (σ.card : ℝ)⁻¹) else 0)
+      (fun v ↦ if v ∈ σ then (1 - tr)⁻¹ * (q.1.val v - tr * (σ.card : ℝ)⁻¹) else 0)
       (fun v hv ↦ by by_contra h; exact hv (by simp [h]))
     have hsf_apply (v : ι) :
-        sf v = if v ∈ σ then (1 - tr)⁻¹ * (q.1.1 v - tr * (σ.card : ℝ)⁻¹) else 0 := rfl
-    have htr_le_v (v : ι) (hv : v ∈ σ) : tr * (σ.card : ℝ)⁻¹ ≤ q.1.1 v := by
-      have h1 : tr ≤ (σ.card : ℝ) * q.1.1 v :=
+        sf v = if v ∈ σ then (1 - tr)⁻¹ * (q.1.val v - tr * (σ.card : ℝ)⁻¹) else 0 := rfl
+    have htr_le_v (v : ι) (hv : v ∈ σ) : tr * (σ.card : ℝ)⁻¹ ≤ q.1.val v := by
+      have h1 : tr ≤ (σ.card : ℝ) * q.1.val v :=
         (min_le_left _ _).trans (Finset.min'_le _ _ (Finset.mem_image_of_mem _ hv))
       calc tr * (σ.card : ℝ)⁻¹
-          ≤ ((σ.card : ℝ) * q.1.1 v) * (σ.card : ℝ)⁻¹ :=
+          ≤ ((σ.card : ℝ) * q.1.val v) * (σ.card : ℝ)⁻¹ :=
             mul_le_mul_of_nonneg_right h1 (inv_nonneg.mpr hcard_pos.le)
-        _ = q.1.1 v := by field_simp
+        _ = q.1.val v := by field_simp
     have hsf_sub : sf.support ⊆ σ := fun v hv ↦ by
       by_contra hnot
       exact (Finsupp.mem_support_iff.mp hv) (by simp [hsf_apply, hnot])
@@ -839,7 +842,7 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
       (by
         rw [Finsupp.sum, Finset.sum_subset hsf_sub fun _ _ hv ↦ Finsupp.notMem_support_iff.mp hv]
         calc ∑ v ∈ σ, sf v
-            = (1 - tr)⁻¹ * ∑ v ∈ σ, (q.1.1 v - tr * (σ.card : ℝ)⁻¹) := by
+            = (1 - tr)⁻¹ * ∑ v ∈ σ, (q.1.val v - tr * (σ.card : ℝ)⁻¹) := by
               rw [Finset.mul_sum]
               exact Finset.sum_congr rfl fun v hv ↦ by simp [hsf_apply, hv]
           _ = (1 - tr)⁻¹ * (1 - tr) := by
@@ -850,16 +853,17 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
       hsf_sub
     let w : ℝ := (1 - tr)⁻¹ * q.2
     have hsum_s (τ : Finset ι) :
-        ∑ v ∈ σ \ τ, s.1 v = (1 - tr)⁻¹ * ((∑ v ∈ σ \ τ, q.1.1 v) -
+        ∑ v ∈ σ \ τ, s.val v = (1 - tr)⁻¹ * ((∑ v ∈ σ \ τ, q.1.val v) -
           tr * (((σ \ τ).card : ℝ) / (σ.card : ℝ))) := by
-      calc ∑ v ∈ σ \ τ, s.1 v
-          = ∑ v ∈ σ \ τ, (1 - tr)⁻¹ * (q.1.1 v - tr * (σ.card : ℝ)⁻¹) :=
+      calc ∑ v ∈ σ \ τ, s.val v
+          = ∑ v ∈ σ \ τ, (1 - tr)⁻¹ * (q.1.val v - tr * (σ.card : ℝ)⁻¹) :=
             Finset.sum_congr rfl fun v hv ↦ by
               change sf v = _
               rw [hsf_apply]
               simp only [(Finset.mem_sdiff.mp hv).1, ↓reduceIte]
-        _ = (1 - tr)⁻¹ * ∑ v ∈ σ \ τ, (q.1.1 v - tr * (σ.card : ℝ)⁻¹) := (Finset.mul_sum _ _ _).symm
-        _ = (1 - tr)⁻¹ * ((∑ v ∈ σ \ τ, q.1.1 v) - tr * (((σ \ τ).card : ℝ) / (σ.card : ℝ))) := by
+        _ = (1 - tr)⁻¹ * ∑ v ∈ σ \ τ, (q.1.val v - tr * (σ.card : ℝ)⁻¹) :=
+            (Finset.mul_sum _ _ _).symm
+        _ = (1 - tr)⁻¹ * ((∑ v ∈ σ \ τ, q.1.val v) - tr * (((σ \ τ).card : ℝ) / (σ.card : ℝ))) := by
             rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
             congr 1; ring
     have hw_le : |w| ≤ rNice s := by
@@ -872,13 +876,13 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
         refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr h1lam.le)
         have hsd : (0 : ℝ) < ((σ \ τ).card : ℝ) := hsdiff_pos τ hτ
         have htrle : tr ≤ ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) *
-            ((∑ v ∈ σ \ τ, q.1.1 v) - |q.2|) := by
+            ((∑ v ∈ σ \ τ, q.1.val v) - |q.2|) := by
           refine (min_le_right _ _).trans ?_
           simpa [tRad, hne] using Finset.min'_le _ _ (Finset.mem_image_of_mem _ hτ)
         have hmul := mul_le_mul_of_nonneg_right htrle (div_nonneg hsd.le hcard_pos.le)
         have hcancel : (((σ.card : ℝ) / ((σ \ τ).card : ℝ)) *
-            ((∑ v ∈ σ \ τ, q.1.1 v) - |q.2|)) *
-            (((σ \ τ).card : ℝ) / (σ.card : ℝ)) = (∑ v ∈ σ \ τ, q.1.1 v) - |q.2| := by
+            ((∑ v ∈ σ \ τ, q.1.val v) - |q.2|)) *
+            (((σ \ τ).card : ℝ) / (σ.card : ℝ)) = (∑ v ∈ σ \ τ, q.1.val v) - |q.2| := by
           field_simp
         rw [hcancel] at hmul
         linarith
@@ -890,16 +894,16 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
       refine ⟨hw_le, ?_⟩
       rcases min_cases (tVert q) (tRad q) with ⟨hmin, _⟩ | ⟨hmin, _⟩
       · left
-        have hmem := Finset.min'_mem (σ.image fun v ↦ (σ.card : ℝ) * q.1.1 v) (hσ.image _)
+        have hmem := Finset.min'_mem (σ.image fun v ↦ (σ.card : ℝ) * q.1.val v) (hσ.image _)
         obtain ⟨v₀, hv₀σ, hv₀eq⟩ := Finset.mem_image.mp hmem
         intro hsupp
-        have hv₀ : v₀ ∈ s.1.support := by rw [hsupp]; exact hv₀σ
+        have hv₀ : v₀ ∈ s.val.support := by rw [hsupp]; exact hv₀σ
         rw [Finsupp.mem_support_iff] at hv₀
         change sf v₀ ≠ 0 at hv₀
         rw [hsf_apply] at hv₀
         simp only [hv₀σ, ↓reduceIte] at hv₀
-        have hqeq : tr * (σ.card : ℝ)⁻¹ = q.1.1 v₀ := by
-          have : tr = (σ.card : ℝ) * q.1.1 v₀ := by simpa [tr, tVal, tVert, hv₀eq] using hmin
+        have hqeq : tr * (σ.card : ℝ)⁻¹ = q.1.val v₀ := by
+          have : tr = (σ.card : ℝ) * q.1.val v₀ := by simpa [tr, tVal, tVert, hv₀eq] using hmin
           rw [this]; field_simp
         rw [hqeq, sub_self, mul_zero] at hv₀
         exact hv₀ rfl
@@ -909,14 +913,14 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
         dsimp only [rNice]
         split_ifs with hne
         · have hmem := Finset.min'_mem (FZ.image fun τ ↦
-            ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) * ((∑ v ∈ σ \ τ, q.1.1 v) - |q.2|)) (hne.image _)
+            ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) * ((∑ v ∈ σ \ τ, q.1.val v) - |q.2|)) (hne.image _)
           obtain ⟨τ, hτ, hτeq⟩ := Finset.mem_image.mp hmem
           have hsd : (0 : ℝ) < ((σ \ τ).card : ℝ) := hsdiff_pos τ hτ
           have htreq : tr = ((σ.card : ℝ) / ((σ \ τ).card : ℝ)) *
-              ((∑ v ∈ σ \ τ, q.1.1 v) - |q.2|) := by
+              ((∑ v ∈ σ \ τ, q.1.val v) - |q.2|) := by
             simpa [tr, tVal, tRad, hne, hτeq] using hmin
-          calc (FZ.image fun ρ ↦ ∑ v ∈ σ \ ρ, s.1 v).min' (hne.image _)
-              ≤ ∑ v ∈ σ \ τ, s.1 v := Finset.min'_le _ _ (Finset.mem_image_of_mem _ hτ)
+          calc (FZ.image fun ρ ↦ ∑ v ∈ σ \ ρ, s.val v).min' (hne.image _)
+              ≤ ∑ v ∈ σ \ τ, s.val v := Finset.min'_le _ _ (Finset.mem_image_of_mem _ hτ)
             _ = (1 - tr)⁻¹ * |q.2| := by
                 rw [hsum_s τ, htreq]
                 congr 1; field_simp; ring
@@ -926,77 +930,78 @@ theorem exists_pinchedBand_coneMap {ι : Type*} {σ : Finset ι}
           rw [inv_mul_cancel₀ this]
     refine ⟨lam, hlam0, hlam1, (s, w), hs_bdry, Prod.ext ?_ ?_⟩
     · apply Subtype.ext; ext v
-      change (StandardSimplex.lineMap s b lam).1 v = q.1.1 v
-      rw [hlineMap_apply, show (lam : ℝ) = tr from rfl, show s.1 = sf from rfl,
+      change (StandardSimplex.lineMap s b lam).val v = q.1.val v
+      rw [hlineMap_apply, show (lam : ℝ) = tr from rfl, show s.val = sf from rfl,
         hsf_apply, simplexBarycenter_apply]
       by_cases hv : v ∈ σ
       · simp only [hv, ↓reduceIte]
         rw [← mul_assoc, mul_inv_cancel₀ h1lam.ne', one_mul]; ring
       · simp only [hv, ↓reduceIte, mul_zero, add_zero]
-        have hv_not : v ∉ q.1.1.support := by rw [hq.1]; exact hv
+        have hv_not : v ∉ q.1.val.support := by rw [hq.1]; exact hv
         exact (Finsupp.notMem_support_iff.mp hv_not).symm
     · change (1 - tr) * ((1 - tr)⁻¹ * q.2) = q.2
       rw [← mul_assoc, mul_inv_cancel₀ h1lam.ne', one_mul]
   -- Assemble the cone map `c : unitInterval × Bdry → StandardSimplex σ × ℝ` by conjugating `U`.
   let c : unitInterval × Bdry → StandardSimplex σ × ℝ :=
-    fun p ↦ Θinv (U (p.1, Θ p.2.1))
+    fun p ↦ Θinv (U (p.1, Θ p.2.val))
   refine ⟨c, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have hΘ_sub : Continuous fun p : unitInterval × Bdry ↦ Θ p.2.1 :=
+  · have hΘ_sub : Continuous fun p : unitInterval × Bdry ↦ Θ p.2.val :=
       (continuousOn_iff_continuous_domRestrict.mp
         (hΘ_contOn.mono fun (p : StandardSimplex σ × ℝ) (hp : p ∈ Bdry) ↦ hp.1)).comp
         continuous_snd
-    have hU_sub : Continuous fun p : unitInterval × Bdry ↦ U (p.1, Θ p.2.1) :=
+    have hU_sub : Continuous fun p : unitInterval × Bdry ↦ U (p.1, Θ p.2.val) :=
       hU_cont.comp (continuous_fst.prodMk hΘ_sub)
-    exact hΘinv_contOn.comp_continuous hU_sub fun p ↦ hU_mapsTo_C (hΘ_mapsTo_C p.2.2.1)
+    exact hΘinv_contOn.comp_continuous hU_sub fun p ↦ hU_mapsTo_C (hΘ_mapsTo_C p.2.property.1)
   · intro p
     dsimp only [c, U]
     rw [StandardSimplex.lineMap_zero]
-    rw [show (1 - ((0 : unitInterval) : ℝ)) * (Θ p.1).2 = (Θ p.1).2 by simp, Prod.mk.eta]
-    exact hΘinv_leftInv p.2.1
+    rw [show (1 - ((0 : unitInterval) : ℝ)) * (Θ p.val).2 = (Θ p.val).2 by simp, Prod.mk.eta]
+    exact hΘinv_leftInv p.property.1
   · intro p
     dsimp only [c, U]
     rw [StandardSimplex.lineMap_one]
-    have h1 : (1 - ((1 : unitInterval) : ℝ)) * (Θ p.1).2 = 0 := by simp
-    change Θinv (b, (1 - ((1 : unitInterval) : ℝ)) * (Θ p.1).2) = p₀
+    have h1 : (1 - ((1 : unitInterval) : ℝ)) * (Θ p.val).2 = 0 := by simp
+    change Θinv (b, (1 - ((1 : unitInterval) : ℝ)) * (Θ p.val).2) = p₀
     rw [h1]
     dsimp only [Θinv, p₀, mid]
     simp only [hrNice_b_pos.ne', ↓reduceIte, mul_zero, add_zero]
   · intro lam hlam0 hlam1 p
-    have hU' := hU_mapsTo_Cint hlam0 hlam1 (hΘ_mapsTo_Cdry p.2)
+    have hU' := hU_mapsTo_Cint hlam0 hlam1 (hΘ_mapsTo_Cdry p.property)
     refine ⟨hΘinv_mapsTo_Bint hU'.1, fun heq ↦ hU'.2 ?_⟩
     have hΘp₀ : Θ p₀ = q₀ := by
       dsimp only [Θ, p₀, q₀, mid]
       refine Prod.ext rfl ?_
       simp
-    calc U (lam, Θ p.1) = Θ (Θinv (U (lam, Θ p.1))) :=
-          (hΘ_rightInv (hU_mapsTo_C (hΘ_mapsTo_C p.2.1))).symm
+    calc U (lam, Θ p.val) = Θ (Θinv (U (lam, Θ p.val))) :=
+          (hΘ_rightInv (hU_mapsTo_C (hΘ_mapsTo_C p.property.1))).symm
       _ = Θ p₀ := congrArg Θ heq
       _ = q₀ := hΘp₀
   · intro lam₁ lam₂ hlam₁0 hlam₁1 hlam₂0 hlam₂1 p₁ p₂ heq
-    have hUeq : U (lam₁, Θ p₁.1) = U (lam₂, Θ p₂.1) := by
-      calc U (lam₁, Θ p₁.1) = Θ (Θinv (U (lam₁, Θ p₁.1))) :=
-            (hΘ_rightInv (hU_mapsTo_C (hΘ_mapsTo_C p₁.2.1))).symm
-        _ = Θ (Θinv (U (lam₂, Θ p₂.1))) := congrArg Θ heq
-        _ = U (lam₂, Θ p₂.1) := hΘ_rightInv (hU_mapsTo_C (hΘ_mapsTo_C p₂.2.1))
+    have hUeq : U (lam₁, Θ p₁.val) = U (lam₂, Θ p₂.val) := by
+      calc U (lam₁, Θ p₁.val) = Θ (Θinv (U (lam₁, Θ p₁.val))) :=
+            (hΘ_rightInv (hU_mapsTo_C (hΘ_mapsTo_C p₁.property.1))).symm
+        _ = Θ (Θinv (U (lam₂, Θ p₂.val))) := congrArg Θ heq
+        _ = U (lam₂, Θ p₂.val) := hΘ_rightInv (hU_mapsTo_C (hΘ_mapsTo_C p₂.property.1))
     have hlameq : (lam₁ : ℝ) = (lam₂ : ℝ) := by
-      rw [← htVal_U hlam₁1 (hΘ_mapsTo_Cdry p₁.2), ← htVal_U hlam₂1 (hΘ_mapsTo_Cdry p₂.2), hUeq]
+      rw [← htVal_U hlam₁1 (hΘ_mapsTo_Cdry p₁.property), ← htVal_U hlam₂1
+          (hΘ_mapsTo_Cdry p₂.property), hUeq]
     refine ⟨Subtype.ext hlameq, Subtype.ext ?_⟩
     have h1lam : (1 - (lam₂ : ℝ)) ≠ 0 := (sub_pos.mpr hlam₂1).ne'
-    have hΘeq : Θ p₁.1 = Θ p₂.1 := by
+    have hΘeq : Θ p₁.val = Θ p₂.val := by
       apply Prod.ext
       · apply Subtype.ext; ext v
-        have hv := congrArg (fun x : StandardSimplex σ × ℝ ↦ x.1.1 v) hUeq
-        change (StandardSimplex.lineMap (Θ p₁.1).1 b lam₁).1 v =
-          (StandardSimplex.lineMap (Θ p₂.1).1 b lam₂).1 v at hv
+        have hv := congrArg (fun x : StandardSimplex σ × ℝ ↦ x.1.val v) hUeq
+        change (StandardSimplex.lineMap (Θ p₁.val).1 b lam₁).val v =
+          (StandardSimplex.lineMap (Θ p₂.val).1 b lam₂).val v at hv
         rw [hlineMap_apply, hlineMap_apply, hlameq] at hv
         exact mul_left_cancel₀ h1lam (add_right_cancel hv)
       · have h2 := congrArg Prod.snd hUeq
-        change (1 - (lam₁ : ℝ)) * (Θ p₁.1).2 = (1 - (lam₂ : ℝ)) * (Θ p₂.1).2 at h2
+        change (1 - (lam₁ : ℝ)) * (Θ p₁.val).2 = (1 - (lam₂ : ℝ)) * (Θ p₂.val).2 at h2
         rw [hlameq] at h2
         exact mul_left_cancel₀ h1lam h2
-    calc p₁.1 = Θinv (Θ p₁.1) := (hΘinv_leftInv p₁.2.1).symm
-      _ = Θinv (Θ p₂.1) := congrArg Θinv hΘeq
-      _ = p₂.1 := hΘinv_leftInv p₂.2.1
+    calc p₁.val = Θinv (Θ p₁.val) := (hΘinv_leftInv p₁.property.1).symm
+      _ = Θinv (Θ p₂.val) := congrArg Θinv hΘeq
+      _ = p₂.val := hΘinv_leftInv p₂.property.1
   · intro q hq hq0
     have hΘq_int : Θ q ∈ Cint := hΘ_mapsTo_Cint hq
     have hΘq_ne : Θ q ≠ q₀ := by

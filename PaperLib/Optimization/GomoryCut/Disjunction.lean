@@ -10,15 +10,15 @@ Reusable optimization infrastructure for mixed-integer linear programming (MILP)
 classical versus optimality-preserving cutting planes, polyhedral and split disjunctions,
 elementary fractional-coordinate splits, and Euclidean cut efficacy in `n → ℝ`:
 
-1. **MILP feasible sets, LP relaxations, and optimal values** (`\label{def:milp_cutting_planes}`,
-   `\label{prop:classical_vs_value_preserving_cut}`): `Optimization.lpRelaxSet`,
+1. **MILP feasible sets, LP relaxations, and optimal values** (
+ ): `Optimization.lpRelaxSet`,
    `Optimization.milpFeasibleSet`, `Optimization.milpOptValue`, `Optimization.IsLPOptimal`,
    `Optimization.IsMILPOptimal`, `Optimization.cutHalfspace`, `Optimization.cutHyperplane`,
    `Optimization.IsClassicalCut`, and `Optimization.IsValuePreservingCut`, proving objective
    preservation for classical cuts and exhibiting a planar symmetry-breaking cut on
    `[0, 1]² ∩ {x₀ + x₁ ≥ 1}` that preserves the optimal value without being a classical cut.
 2. **Polyhedral disjunctions, split disjunctions, and split cuts**
-   (`\label{def:polyhedral_and_split_cuts}`, `\label{thm:split_disjunction_validity}`):
+:
    `Optimization.IsPolyhedralDisjunction`, `Optimization.IsDisjunctiveCut`,
    `Optimization.IsSplitVector`, `Optimization.splitLeft`, `Optimization.splitRight`,
    `Optimization.splitOpenSet`, `Optimization.splitClosedSlab`, `Optimization.IsSplitCut`, and
@@ -26,7 +26,7 @@ elementary fractional-coordinate splits, and Euclidean cut efficacy in `n → �
    `interior (splitClosedSlab π π₀)` for `π ≠ 0`, split coverage of `P ∩ mixedIntPoints J`,
    inclusion of split cuts in disjunctive and classical cuts, and floor/ceiling elementary splits.
 3. **Euclidean cut efficacy and exact hyperplane / half-space distance**
-   (`\label{def:cut_efficacy}`, `\label{thm:cut_efficacy_infdist}`): `Optimization.cutEfficacy` and
+: `Optimization.cutEfficacy` and
    `Optimization.cutHyperplaneFoot`, proving strict positivity and positive-scaling invariance of
    `cutEfficacy` and identifying `|cutEfficacy α β x|` and `cutEfficacy α β x` with
    `Metric.infDist` in `EuclideanSpace ℝ n` to the cutting hyperplane and cutting half-space.
@@ -53,6 +53,12 @@ elementary fractional-coordinate splits, and Euclidean cut efficacy in `n → �
   `Optimization.dist_toLp_eq_infDist_hyperplane_iff`,
   `Optimization.cutEfficacy_eq_infDist_hyperplane`,
   `Optimization.cutEfficacy_eq_infDist_halfspace`.
+
+## References
+
+* Mark Turner, Timo Berthold, Mathieu Besançon, Thorsten Koch, *Branching via Cutting Plane
+  Selection: Improving Hybrid Branching*, arXiv:2306.06050 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

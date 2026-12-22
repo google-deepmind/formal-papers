@@ -9,47 +9,65 @@ public import PaperLib.Optimization.FirstOrder.RestartedFastGradient
 public import PaperLib.Optimization.FirstOrder.Smoothness
 
 import PaperLib.Optimization.Minimax.InexactDescent
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Topology.MetricSpace.Ekeland
 
 /-!
 # Polyak–Łojasiewicz Modulus Bounds, Bounded-Gradient Rigidity, and Quadratic Growth
 
 Coordinate-free geometric and regularity consequences of the Polyak–Łojasiewicz gradient dominance
-inequality (`TauCeti.IsPolyakLojasiewicz`) for `L`-smooth potentials (`TauCeti.HasLipschitzGrad`)
-on real inner product spaces, proved under standard Lean axioms:
+inequality (`TauCeti.IsPolyakLojasiewicz`) for Fréchet differentiable and `L`-smooth potentials
+(`TauCeti.HasLipschitzGrad`) on real inner product spaces, proved under standard Lean axioms:
 
-1. **Stationarity equivalence and modulus bound (`μ ≤ L`)**: critical points coincide with global
-   minimizers attaining `fStar` (`grad_eq_zero_iff_eq_of_isPolyakLojasiewicz`), and any nonconstant
-   `L`-smooth Polyak–Łojasiewicz potential attaining `fStar` satisfies `μ ≤ L`
-   (`le_of_isPolyakLojasiewicz_of_ne`).
+1. **Stationarity equivalence, self-bounding gradient, and modulus bound (`μ ≤ L`)**: critical
+   points coincide with global minimizers attaining `fStar`
+   (`apply_eq_iff_grad_eq_zero_of_hasFDerivAt`, `grad_eq_zero_iff_eq_of_isPolyakLojasiewicz`),
+   global lower bounds yield `‖g x‖ ^ 2 ≤ 2 * L * (f x - fStar)`
+   (`norm_grad_sq_le_two_mul_sub_of_lowerBound`), and any nonconstant `L`-smooth Polyak–Łojasiewicz
+   potential satisfies `μ ≤ L` (`le_of_isPolyakLojasiewicz_of_exists_ne`,
+   `le_of_isPolyakLojasiewicz_of_ne`).
 2. **Zero-smoothness and bounded-gradient rigidity**: if `L = 0` or `‖g x‖ ≤ B` uniformly on `E`,
    any `L`-smooth Polyak–Łojasiewicz function is identically equal to `fStar`
    (`eq_of_isPolyakLojasiewicz_of_lipschitz_zero`, `eq_of_isPolyakLojasiewicz_of_norm_grad_le`).
 3. **Hilbert quadratic distance growth and error bound (`Karimi–Nutini–Schmidt`)**: on complete
-   inner product spaces, discrete Łojasiewicz desingularization along explicit gradient descent
-   `u_{n+1} = u_n - η • g(u_n)` and the step-size limit `η → 0⁺` yield `{z | f z = fStar}.Nonempty`,
+   inner product spaces, Ekeland's variational principle applied to `√(f x - fStar)` on sublevel
+   sets `{z | f z ≤ c}` yields `{z | f z = fStar}.Nonempty`,
    `(μ / 2) * Metric.infDist x {z | f z = fStar} ^ 2 ≤ f x - fStar`, and
-   `Metric.infDist x {z | f z = fStar} ≤ ‖g x‖ / μ`. On proper spaces this gives
-   `HasQuadraticGrowthOn f Set.univ μ`, with convex converse modulus `μ / 4`.
-4. **Non-vacuity and sharpness witnesses**: `TauCeti.plNonconvexWitness` is `8`-smooth, nonconvex,
-   and `(1 / 32)`-quadratically growing on `ℝ`, whereas `x ↦ x ^ 4 / 4` fails
-   `IsPolyakLojasiewicz μ fStar` for all `μ, fStar : ℝ`.
+   `Metric.infDist x {z | f z = fStar} ≤ ‖g x‖ / μ` without requiring smoothness. On proper spaces
+   this gives `HasQuadraticGrowthOn f Set.univ μ`, with convex converse modulus `μ / 4`.
+4. **Sharpness counterexample**: `x ↦ x ^ 4 / 4` fails `IsPolyakLojasiewicz μ fStar` for all
+   `μ, fStar : ℝ`.
 
 ## Main declarations
 
-* `Optimization.grad_eq_zero_iff_eq_of_isPolyakLojasiewicz`,
+* `Optimization.apply_eq_iff_grad_eq_zero_of_hasFDerivAt`,
+  `Optimization.grad_eq_zero_iff_eq_of_isPolyakLojasiewicz`,
+  `Optimization.norm_grad_sq_le_two_mul_sub_of_lowerBound`,
+  `Optimization.le_of_isPolyakLojasiewicz_of_exists_ne`,
   `Optimization.le_of_isPolyakLojasiewicz_of_ne`,
   `Optimization.eq_of_isPolyakLojasiewicz_of_lipschitz_zero`,
   `Optimization.eq_of_isPolyakLojasiewicz_of_norm_grad_le`.
-* `Optimization.half_mul_infDist_minimizers_sq_le_of_isPolyakLojasiewicz`,
+* `Optimization.nonempty_minimizers_sublevel_of_hasFDerivAt`,
+  `Optimization.sqrt_mul_infDist_le_sqrt_sub_on_sublevel`,
+  `Optimization.half_mul_infDist_minimizers_sq_le_on_sublevel`,
+  `Optimization.nonempty_minimizers_of_hasFDerivAt`,
+  `Optimization.half_mul_infDist_minimizers_sq_le_of_hasFDerivAt`,
+  `Optimization.infDist_minimizers_le_of_hasFDerivAt`,
+  `Optimization.half_mul_infDist_minimizers_sq_le_of_isPolyakLojasiewicz`,
   `Optimization.infDist_minimizers_le_of_isPolyakLojasiewicz`,
   `Optimization.exists_isMinOn_norm_sub_sq_le_of_isPolyakLojasiewicz`,
   `Optimization.hasQuadraticGrowthOn_univ_of_isPolyakLojasiewicz`,
   `Optimization.isPolyakLojasiewicz_of_convexOn_of_hasQuadraticGrowthOn`.
-* `Optimization.hasLipschitzGrad_plNonconvexWitness`,
-  `Optimization.plNonconvexQuadraticGrowth_witness`,
-  `Optimization.not_isPolyakLojasiewicz_quartic`.
+* `Optimization.not_isPolyakLojasiewicz_quartic`.
+
+## References
+
+* Zhishuai Guo, Yan Yan, Zhuoning Yuan, Tianbao Yang, *Fast Objective & Duality Gap Convergence
+  for Non-Convex Strongly-Concave Min-Max Problems with PL Condition*, arXiv:2006.06889 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,12 +85,63 @@ section ModulusAndRigidity
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- Under `IsPolyakLojasiewicz μ fStar f g` and Fréchet differentiability of `f` with gradient
+field `g`, a point `x : E` achieves `f x = fStar` if and only if `g x = 0`. -/
+theorem apply_eq_iff_grad_eq_zero_of_hasFDerivAt {μ fStar : ℝ} {f : E → ℝ} {g : E → E}
+    (hpl : TauCeti.IsPolyakLojasiewicz μ fStar f g)
+    (hd : ∀ x : E, HasFDerivAt f (innerSL ℝ (g x)) x) (x : E) :
+    f x = fStar ↔ g x = 0 := by
+  refine ⟨fun hx ↦ ?_, hpl.apply_eq_of_eq_zero⟩
+  have hloc : IsLocalMin f x :=
+    Filter.Eventually.of_forall fun y ↦ hx.symm ▸ hpl.le_apply y
+  have hf0 := IsLocalMin.hasFDerivAt_eq_zero hloc (hd x)
+  exact innerSL_inj.mp (hf0.trans (map_zero (innerSL ℝ)).symm)
+
 /-- For an `L`-smooth function satisfying `IsPolyakLojasiewicz μ fStar f g`, a point `x : E` has
 vanishing gradient `g x = 0` if and only if it attains the optimal value `f x = fStar`. -/
 theorem grad_eq_zero_iff_eq_of_isPolyakLojasiewicz {L μ fStar : ℝ} {f : E → ℝ} {g : E → E}
     (hs : TauCeti.HasLipschitzGrad L f g) (hpl : TauCeti.IsPolyakLojasiewicz μ fStar f g)
     (x : E) : g x = 0 ↔ f x = fStar :=
-  ⟨hpl.apply_eq_of_eq_zero, fun hx ↦ hs.grad_eq_zero_of_isMin fun y _ ↦ hx ▸ hpl.le_apply y⟩
+  (apply_eq_iff_grad_eq_zero_of_hasFDerivAt hpl hs.hasFDerivAt x).symm
+
+/-- Self-bounding gradient inequality `‖g x‖ ^ 2 ≤ 2 * L * (f x - fStar)` for any `L`-smooth
+function bounded below by `fStar` on a real inner-product space (valid for all `L ≥ 0`). -/
+theorem norm_grad_sq_le_two_mul_sub_of_lowerBound {L fStar : ℝ} {f : E → ℝ} {g : E → E}
+    (hs : TauCeti.HasLipschitzGrad L f g) (hlb : ∀ y : E, fStar ≤ f y) (x : E) :
+    ‖g x‖ ^ 2 ≤ 2 * L * (f x - fStar) := by
+  rcases hs.nonneg.eq_or_lt with hL0 | hLpos
+  · have hg0 : ‖g x‖ = 0 := by
+      by_contra hne
+      have hpos : 0 < ‖g x‖ ^ 2 := sq_pos_of_ne_zero hne
+      let t : ℝ := (f x - fStar) / ‖g x‖ ^ 2 + 1
+      have hdesc := hs.apply_le_add_inner_add_div_norm_sq x (x - t • g x)
+      rw [sub_sub_cancel_left, ← hL0, zero_div, zero_mul, add_zero, inner_neg_right,
+        inner_smul_right, real_inner_self_eq_norm_sq] at hdesc
+      have hmul : t * ‖g x‖ ^ 2 = f x - fStar + ‖g x‖ ^ 2 := by
+        dsimp [t]; field_simp [hpos.ne']
+      linarith [hlb (x - t • g x)]
+    simp [hg0, ← hL0]
+  · have hdesc := hs.apply_le_add_inner_add_div_norm_sq x (x - L⁻¹ • g x)
+    rw [sub_sub_cancel_left, inner_neg_right, inner_smul_right, real_inner_self_eq_norm_sq,
+      norm_neg, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hLpos.le), mul_pow] at hdesc
+    have halg : -(L⁻¹ * ‖g x‖ ^ 2) + L / 2 * (L⁻¹ ^ 2 * ‖g x‖ ^ 2) =
+        -(‖g x‖ ^ 2 / (2 * L)) := by
+      field_simp [hLpos.ne']; ring
+    have hdiv : ‖g x‖ ^ 2 / (2 * L) ≤ f x - fStar := by linarith [hlb (x - L⁻¹ • g x)]
+    linarith [(div_le_iff₀ (by positivity : 0 < 2 * L)).mp hdiv]
+
+/-- **Polyak–Łojasiewicz modulus bound (`μ ≤ L`).** If `(f, g)` is `L`-smooth, satisfies
+`IsPolyakLojasiewicz μ fStar f g`, and is not identically equal to `fStar`, then `μ ≤ L`. -/
+theorem le_of_isPolyakLojasiewicz_of_exists_ne {L μ fStar : ℝ} {f : E → ℝ} {g : E → E}
+    (hs : TauCeti.HasLipschitzGrad L f g) (hpl : TauCeti.IsPolyakLojasiewicz μ fStar f g)
+    (hne : ∃ x : E, f x ≠ fStar) :
+    μ ≤ L := by
+  obtain ⟨x, hx⟩ := hne
+  have hpos : 0 < f x - fStar := sub_pos.2 (lt_of_le_of_ne (hpl.le_apply x) hx.symm)
+  have hlow : 2 * μ * (f x - fStar) ≤ ‖g x‖ ^ 2 := hpl.two_mul_sub_le_norm_sq x
+  have hupp : ‖g x‖ ^ 2 ≤ 2 * L * (f x - fStar) :=
+    norm_grad_sq_le_two_mul_sub_of_lowerBound hs hpl.le_apply x
+  linarith [le_of_mul_le_mul_right (hlow.trans hupp) hpos]
 
 /-- **Polyak–Łojasiewicz modulus bound (`μ ≤ L`).** If `(f, g)` is `L`-smooth, satisfies
 `IsPolyakLojasiewicz μ fStar f g`, attains `fStar` at some `xStar : E`, and is not identically
@@ -158,142 +227,222 @@ theorem eq_of_isPolyakLojasiewicz_of_norm_grad_le {L μ fStar B : ℝ} {f : E �
 
 end ModulusAndRigidity
 
-/-! ### Discrete Łojasiewicz trajectory length and Hilbert quadratic growth -/
+/-! ### Variational Łojasiewicz quadratic growth and metric error bound -/
 
 section HilbertErrorBound
 
-/-- One-step discrete Łojasiewicz square-root desingularization inequality along an explicit
-gradient descent step `u - η • g u` for `η ∈ (0, 2 / L)`. -/
-private lemma lojasiewicz_sqrt_step_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {L μ fStar η : ℝ} {f : E → ℝ} {g : E → E}
-    (hs : TauCeti.HasLipschitzGrad L f g) (hpl : TauCeti.IsPolyakLojasiewicz μ fStar f g)
-    (hL : 0 < L) (hη : η ∈ Ioo 0 (2 / L)) (u : E) :
-    (1 - η * L / 2) * Real.sqrt (μ / 2) * ‖(u - η • g u) - u‖ ≤
-      Real.sqrt (f u - fStar) - Real.sqrt (f (u - η • g u) - fStar) := by
-  have hη_pos : 0 < η := hη.1
-  have hηL : η * L < 2 := (lt_div_iff₀ hL).1 hη.2
-  have hfac : 0 < 1 - η * L / 2 := by linarith
-  have hμ : 0 < μ := hpl.pos
-  set uNext := u - η • g u
-  set a := f u - fStar
-  set b := f uNext - fStar
-  have ha_nonneg : 0 ≤ a := hpl.sub_nonneg u
-  have hb_nonneg : 0 ≤ b := hpl.sub_nonneg uNext
-  by_cases hg0 : g u = 0
-  · have hu_eq : uNext = u := by simp [uNext, hg0]
-    simp [hu_eq, a, b]
-  · have hgnorm : 0 < ‖g u‖ := norm_pos_iff.2 hg0
-    have hdesc : b ≤ a - η * (1 - η * L / 2) * ‖g u‖ ^ 2 := by
-      have hstep := exact_descent_step_le hs η u
-      rw [show η * (2 - η * L) / 2 = η * (1 - η * L / 2) by ring] at hstep
-      dsimp only [a, b, uNext]; linarith
-    have hdrop_pos : 0 < η * (1 - η * L / 2) * ‖g u‖ ^ 2 := by positivity
-    have ha_pos : 0 < a := by linarith
-    have hsqrt_le : Real.sqrt b ≤ Real.sqrt a := Real.sqrt_le_sqrt (by linarith)
-    have hdiff_ident : (Real.sqrt a - Real.sqrt b) * (Real.sqrt a + Real.sqrt b) = a - b := by
-      nlinarith [Real.sq_sqrt ha_nonneg, Real.sq_sqrt hb_nonneg]
-    have hpl_sqrt : Real.sqrt (2 * μ) * Real.sqrt a ≤ ‖g u‖ := by
-      have h2 := Real.sqrt_le_sqrt (hpl.two_mul_sub_le_norm_sq u)
-      rwa [Real.sqrt_mul (by positivity), Real.sqrt_sq (norm_nonneg _)] at h2
-    have hdisp : ‖uNext - u‖ = η * ‖g u‖ := by
-      dsimp only [uNext]
-      rw [sub_sub_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg hη_pos.le]
-    have hprod_sqrt : 2 * Real.sqrt (μ / 2) = Real.sqrt (2 * μ) := by
-      have hsq : (2 * Real.sqrt (μ / 2)) ^ 2 = 2 * μ := by
-        rw [mul_pow, Real.sq_sqrt (by positivity)]; ring
-      rw [← hsq, Real.sqrt_sq (by positivity)]
-    have hmul_pl : (2 * Real.sqrt a) * ((1 - η * L / 2) * Real.sqrt (μ / 2) * (η * ‖g u‖)) ≤
-        η * (1 - η * L / 2) * ‖g u‖ ^ 2 := by
-      have heq1 : (2 * Real.sqrt a) * ((1 - η * L / 2) * Real.sqrt (μ / 2) * (η * ‖g u‖)) =
-          η * (1 - η * L / 2) * ‖g u‖ * (Real.sqrt (2 * μ) * Real.sqrt a) := by
-        rw [← hprod_sqrt]; ring
-      rw [heq1, show η * (1 - η * L / 2) * ‖g u‖ ^ 2 =
-        η * (1 - η * L / 2) * ‖g u‖ * ‖g u‖ by ring]
-      exact mul_le_mul_of_nonneg_left hpl_sqrt (by positivity)
-    rw [hdisp]
-    have hsqrt_pos : 0 < Real.sqrt a := Real.sqrt_pos.2 ha_pos
-    refine le_of_mul_le_mul_left ?_ (by positivity : 0 < 2 * Real.sqrt a)
-    calc (2 * Real.sqrt a) * ((1 - η * L / 2) * Real.sqrt (μ / 2) * (η * ‖g u‖))
-        ≤ η * (1 - η * L / 2) * ‖g u‖ ^ 2 := hmul_pl
-      _ ≤ a - b := by linarith
-      _ = (Real.sqrt a - Real.sqrt b) * (Real.sqrt a + Real.sqrt b) := hdiff_ident.symm
-      _ ≤ (Real.sqrt a - Real.sqrt b) * (2 * Real.sqrt a) :=
-          mul_le_mul_of_nonneg_left (by linarith) (sub_nonneg.2 hsqrt_le)
-      _ = (2 * Real.sqrt a) * (Real.sqrt a - Real.sqrt b) := mul_comm _ _
-
-/-- Finite-step trajectory length bound and convergence to a global minimizer along explicit
-gradient descent `u n = (fun z ↦ z - η • g z)^[n] x` on a complete inner product space. -/
-private lemma exists_minimizer_norm_sub_le_of_step {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [CompleteSpace E] {L μ fStar η : ℝ} {f : E → ℝ} {g : E → E}
-    (hs : TauCeti.HasLipschitzGrad L f g) (hpl : TauCeti.IsPolyakLojasiewicz μ fStar f g)
-    (hL : 0 < L) (hη : η ∈ Ioo 0 (2 / L)) (x : E) :
-    ∃ xStar : E, f xStar = fStar ∧
-      ‖x - xStar‖ ≤ (1 - η * L / 2)⁻¹ * Real.sqrt (2 / μ * (f x - fStar)) := by
-  have hηL : η * L < 2 := (lt_div_iff₀ hL).1 hη.2
-  have hfac : 0 < 1 - η * L / 2 := by linarith
-  have hμ : 0 < μ := hpl.pos
-  have hc_pos : 0 < (1 - η * L / 2) * Real.sqrt (μ / 2) :=
-    mul_pos hfac (Real.sqrt_pos.2 (by positivity))
-  let u : ℕ → E := fun n ↦ (fun z ↦ z - η • g z)^[n] x
-  have hu0 : u 0 = x := rfl
-  have hu_succ : ∀ k : ℕ, u (k + 1) = u k - η • g (u k) := fun k ↦
-    Function.iterate_succ_apply' (fun z ↦ z - η • g z) k x
-  set B : ℝ := (1 - η * L / 2)⁻¹ * Real.sqrt (2 / μ * (f x - fStar))
-  have hB_eq : Real.sqrt (f x - fStar) / ((1 - η * L / 2) * Real.sqrt (μ / 2)) = B := by
-    have hsqrt_div : Real.sqrt (f x - fStar) / Real.sqrt (μ / 2) =
-        Real.sqrt (2 / μ * (f x - fStar)) := by
-      rw [← Real.sqrt_div (hpl.sub_nonneg x), show (f x - fStar) / (μ / 2) =
-        2 / μ * (f x - fStar) by ring]
-    rw [mul_comm (1 - η * L / 2), div_mul_eq_div_div, hsqrt_div, div_eq_inv_mul]
-  have hsum_bound : ∀ N : ℕ, ∑ k ∈ range N, dist (u k) (u (k + 1)) ≤ B := fun N ↦ by
-    have htel : ((1 - η * L / 2) * Real.sqrt (μ / 2)) *
-        ∑ k ∈ range N, dist (u k) (u (k + 1)) ≤ Real.sqrt (f x - fStar) := by
-      rw [mul_sum]
-      calc ∑ k ∈ range N, (1 - η * L / 2) * Real.sqrt (μ / 2) * dist (u k) (u (k + 1))
-          ≤ ∑ k ∈ range N,
-              (Real.sqrt (f (u k) - fStar) - Real.sqrt (f (u (k + 1)) - fStar)) := by
-                refine sum_le_sum fun k _ ↦ ?_
-                rw [dist_comm, dist_eq_norm, hu_succ k]
-                exact lojasiewicz_sqrt_step_le hs hpl hL hη (u k)
-        _ = Real.sqrt (f (u 0) - fStar) - Real.sqrt (f (u N) - fStar) :=
-              sum_range_sub' (fun k ↦ Real.sqrt (f (u k) - fStar)) N
-        _ ≤ Real.sqrt (f x - fStar) := by
-              rw [hu0]; linarith [Real.sqrt_nonneg (f (u N) - fStar)]
-    rwa [← hB_eq, le_div_iff₀ hc_pos, mul_comm]
-  obtain ⟨xStar, hxStar_lim⟩ := cauchySeq_tendsto_of_complete
-    (cauchySeq_of_summable_dist (summable_of_sum_range_le (fun _ ↦ dist_nonneg) hsum_bound))
-  have hdist_N : ∀ N : ℕ, dist x (u N) ≤ B := fun N ↦
-    (dist_le_range_sum_dist u N).trans (hsum_bound N)
-  have hnorm_le : ‖x - xStar‖ ≤ B := by
-    rw [← dist_eq_norm]
-    exact le_of_tendsto (tendsto_const_nhds.dist hxStar_lim) (Filter.Eventually.of_forall hdist_N)
-  have hrate := fun k ↦ TauCeti.sub_le_pow_mul_of_isPolyakLojasiewicz hL
-    hs.apply_le_add_inner_add_div_norm_sq hpl hη x k
-  set r := 1 - 2 * μ * η * (1 - η * L / 2)
-  have hr_lt_one : r < 1 := by dsimp only [r]; linarith [(hrate 0).1]
-  have hf_lim : Tendsto (fun k ↦ f (u k) - fStar) atTop (𝓝 (f xStar - fStar)) :=
-    ((hs.continuous.tendsto xStar).comp hxStar_lim).sub_const fStar
-  have hf_zero : f xStar = fStar := by
-    rcases (hpl.sub_nonneg x).eq_or_lt with hx0 | hx_pos
-    · have h0 : ∀ k : ℕ, f (u k) - fStar = 0 := fun k ↦ by
-        have hle := (hrate k).2.2
-        rw [← hx0, mul_zero] at hle
-        exact le_antisymm hle (hrate k).2.1
-      exact sub_eq_zero.1 (tendsto_nhds_unique hf_lim (by simpa only [h0] using tendsto_const_nhds))
-    · have hr_nonneg : 0 ≤ r := by
-        have h1 := (hrate 1).2.2
-        rw [pow_one] at h1
-        exact nonneg_of_mul_nonneg_left ((hrate 1).2.1.trans h1) hx_pos
-      have hpow0 : Tendsto (fun k : ℕ ↦ r ^ k * (f x - fStar)) atTop (𝓝 0) := by
-        simpa only [zero_mul] using
-          (tendsto_pow_atTop_nhds_zero_of_lt_one hr_nonneg hr_lt_one).mul_const (f x - fStar)
-      have hsqz : Tendsto (fun k ↦ f (u k) - fStar) atTop (𝓝 0) :=
-        tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hpow0
-          (fun k ↦ (hrate k).2.1) (fun k ↦ (hrate k).2.2)
-      exact sub_eq_zero.1 (tendsto_nhds_unique hf_lim hsqz)
-  exact ⟨xStar, hf_zero, hnorm_le⟩
+/-- Ekeland variational sublevel-set lemma: on a complete real inner product space `E`, if `f` has
+Riesz gradient `g` everywhere and satisfies the `μ`-Polyak–Łojasiewicz inequality on `{z | f z ≤ c}`
+relative to `fStar`, then for any `ε ∈ (0, √(μ / 2))` and `x` with `f x ≤ c`, there exists
+`y : E` with `f y = fStar` and `ε * dist x y ≤ √(f x - fStar)`. -/
+private lemma exists_apply_eq_and_mul_dist_le_sqrt_sublevel {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {μ fStar c : ℝ} {f : E → ℝ} {g : E → E}
+    (hμ : 0 < μ)
+    (hpl : ∀ z : E, f z ≤ c → fStar ≤ f z ∧ 2 * μ * (f z - fStar) ≤ ‖g z‖ ^ 2)
+    (hd : ∀ x : E, HasFDerivAt f (innerSL ℝ (g x)) x)
+    {ε : ℝ} (hε₀ : 0 < ε) (hε : ε < Real.sqrt (μ / 2)) {x : E} (hx : f x ≤ c) :
+    ∃ y : E, f y = fStar ∧ ε * dist x y ≤ Real.sqrt (f x - fStar) := by
+  let S : Set E := {z : E | f z ≤ c}
+  have hf_cont : Continuous f := Differentiable.continuous fun z ↦ (hd z).differentiableAt
+  have hS_closed : IsClosed S := isClosed_le hf_cont continuous_const
+  have : CompleteSpace S := hS_closed.completeSpace_coe
+  let φ : S → ℝ := fun z ↦ Real.sqrt (f z - fStar)
+  have hφ_lsc : LowerSemicontinuous φ :=
+    (Real.continuous_sqrt.comp
+      ((hf_cont.comp continuous_subtypeVal).sub continuous_const)).lowerSemicontinuous
+  have hφ_bdd : BddBelow (range φ) := ⟨0, by rintro _ ⟨z, rfl⟩; exact Real.sqrt_nonneg _⟩
+  obtain ⟨y, hle, hlt⟩ := hφ_lsc.exists_add_mul_dist_le_and_lt_add_mul_dist hφ_bdd hε₀ ⟨x, hx⟩
+  have hfy : f y.val = fStar := by
+    by_contra hne
+    have hyS : f y.val ≤ c := y.property
+    have hpos : 0 < f y.val - fStar :=
+      sub_pos.mpr (lt_of_le_of_ne (hpl y.val hyS).1 (Ne.symm hne))
+    have hdom : 2 * μ * (f y.val - fStar) ≤ ‖g y.val‖ ^ 2 := (hpl y.val hyS).2
+    have hgnz_sq : 0 < ‖g y.val‖ ^ 2 :=
+      lt_of_lt_of_le (mul_pos (mul_pos two_pos hμ) hpos) hdom
+    have hg_pos : 0 < ‖g y.val‖ := by nlinarith [norm_nonneg (g y.val)]
+    have hg_ne : ‖g y.val‖ ≠ 0 := hg_pos.ne'
+    let u : E := -((‖g y.val‖)⁻¹ • g y.val)
+    have hu_norm : ‖u‖ = 1 := by simp [u, norm_smul, inv_mul_cancel₀ hg_ne]
+    have hline : HasDerivAt (fun t : ℝ ↦ y.val + t • u) u 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const u).const_add y.val
+    have hf_comp : HasDerivAt (fun t : ℝ ↦ f (y.val + t • u)) (-‖g y.val‖) 0 := by
+      have hy0 : HasFDerivAt f (innerSL ℝ (g y.val)) (y.val + (0 : ℝ) • u) := by
+          simpa using hd y.val
+      have hcomp := hy0.comp_hasDerivAt 0 hline
+      have hinn : innerSL ℝ (g y.val) u = -‖g y.val‖ := by
+        simp only [u, innerSL_apply_apply, inner_neg_right, real_inner_smul_right,
+          real_inner_self_eq_norm_sq]
+        field_simp
+      exact hinn ▸ hcomp
+    have hf_line : HasDerivAt (fun t : ℝ ↦ f (y.val + t • u) - fStar) (-‖g y.val‖) 0 :=
+      hf_comp.sub_const fStar
+    have hφ_deriv : HasDerivAt (fun t : ℝ ↦ Real.sqrt (f (y.val + t • u) - fStar))
+        (-‖g y.val‖ / (2 * Real.sqrt (f y.val - fStar))) 0 := by
+      have hsub0 : f (y.val + (0 : ℝ) • u) - fStar ≠ 0 := by simpa using hpos.ne'
+      simpa using hf_line.sqrt hsub0
+    have hdenom_pos : 0 < 2 * Real.sqrt (f y.val - fStar) :=
+      mul_pos two_pos (Real.sqrt_pos.mpr hpos)
+    have hsqrt_le : Real.sqrt (μ / 2) * (2 * Real.sqrt (f y.val - fStar)) ≤ ‖g y.val‖ := by
+      have hsq_eq : (Real.sqrt (μ / 2) * (2 * Real.sqrt (f y.val - fStar))) ^ 2 =
+          2 * μ * (f y.val - fStar) := by
+        rw [mul_pow, mul_pow, Real.sq_sqrt (half_pos hμ).le, Real.sq_sqrt hpos.le]
+        ring
+      have hnonneg : 0 ≤ Real.sqrt (μ / 2) * (2 * Real.sqrt (f y.val - fStar)) :=
+        mul_nonneg (Real.sqrt_nonneg _) hdenom_pos.le
+      nlinarith [norm_nonneg (g y.val)]
+    have hderiv_lt : -‖g y.val‖ / (2 * Real.sqrt (f y.val - fStar)) < -ε := by
+      rw [div_lt_iff₀ hdenom_pos]
+      nlinarith
+    have hev_f : ∀ᶠ t in 𝓝[>] (0 : ℝ),
+        t⁻¹ • (f (y.val + (0 + t) • u) - f (y.val + (0 : ℝ) • u)) ∈ Iio (0 : ℝ) :=
+      hf_comp.tendsto_slope_zero_right.eventually (Iio_mem_nhds (neg_lt_zero.mpr hg_pos))
+    have hev_φ : ∀ᶠ t in 𝓝[>] (0 : ℝ),
+        t⁻¹ • (Real.sqrt (f (y.val + (0 + t) • u) - fStar) -
+          Real.sqrt (f (y.val + (0 : ℝ) • u) - fStar)) ∈ Iio (-ε) :=
+      hφ_deriv.tendsto_slope_zero_right.eventually (Iio_mem_nhds hderiv_lt)
+    have hev := hev_f.and hev_φ
+    rw [eventually_nhdsWithin_iff] at hev
+    obtain ⟨δ, hδ_pos, hδ⟩ := Metric.eventually_nhds_iff.mp hev
+    let t : ℝ := δ / 2
+    have ht_pos : 0 < t := half_pos hδ_pos
+    have ht_dist : dist t 0 < δ := by
+      rw [Real.dist_eq, sub_zero, abs_of_pos ht_pos]
+      exact half_lt_self hδ_pos
+    obtain ⟨hf_slope, hφ_slope⟩ := hδ ht_dist ht_pos
+    simp only [zero_add, zero_smul, add_zero, smul_eq_mul, Set.mem_Iio] at hf_slope hφ_slope
+    have hf_sub : f (y.val + t • u) < f y.val := by
+      have hm := mul_lt_mul_of_pos_left hf_slope ht_pos
+      rw [mul_inv_cancel_left₀ ht_pos.ne', mul_zero] at hm
+      linarith
+    let z : S := ⟨y.val + t • u, hf_sub.le.trans hyS⟩
+    have hstep_lt : φ z + ε * t < φ y := by
+      have hm := mul_lt_mul_of_pos_left hφ_slope ht_pos
+      rw [mul_inv_cancel_left₀ ht_pos.ne'] at hm
+      dsimp only [φ, z]
+      linarith
+    have hne_zy : z ≠ y := by
+      intro heq
+      have h1 : (y.val + t • u) - y.val = 0 := by
+        simpa [z] using congrArg (fun w : S ↦ w.val - y.val) heq
+      rw [add_sub_cancel_left] at h1
+      have hnorm0 : ‖t • u‖ = 0 := by rw [h1, norm_zero]
+      rw [norm_smul, Real.norm_of_nonneg ht_pos.le, hu_norm, mul_one] at hnorm0
+      exact ht_pos.ne' hnorm0
+    have hdist_zy : dist z y = t := by
+      change dist (y.val + t • u) y.val = t
+      rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht_pos.le, hu_norm,
+        mul_one]
+    have hek := hlt z hne_zy
+    rw [hdist_zy] at hek
+    linarith
+  refine ⟨y.val, hfy, ?_⟩
+  have hφy : φ y = 0 := by simp [φ, hfy]
+  change φ y + ε * dist y.val x ≤ φ ⟨x, hx⟩ at hle
+  rw [hφy, zero_add, dist_comm] at hle
+  exact hle
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- **Sublevel minimizer attainment** on a complete real inner product space `E`: if `f` is
+everywhere Fréchet differentiable with Riesz gradient `g`, satisfies the `μ`-Polyak–Łojasiewicz
+inequality on a nonempty sublevel set `{z | f z ≤ c}` relative to `fStar`, then `{z | f z = fStar}`
+is nonempty. -/
+theorem nonempty_minimizers_sublevel_of_hasFDerivAt [CompleteSpace E] {μ fStar c : ℝ}
+    {f : E → ℝ} {g : E → E} (hμ : 0 < μ)
+    (hpl : ∀ z : E, f z ≤ c → fStar ≤ f z ∧ 2 * μ * (f z - fStar) ≤ ‖g z‖ ^ 2)
+    (hd : ∀ x : E, HasFDerivAt f (innerSL ℝ (g x)) x) (hne : {z : E | f z ≤ c}.Nonempty) :
+    {z : E | f z = fStar}.Nonempty := by
+  obtain ⟨x, hx⟩ := hne
+  have hsqrt_pos : 0 < Real.sqrt (μ / 2) := Real.sqrt_pos.mpr (half_pos hμ)
+  obtain ⟨y, hy, -⟩ := exists_apply_eq_and_mul_dist_le_sqrt_sublevel hμ hpl hd
+    (half_pos hsqrt_pos) (half_lt_self hsqrt_pos) hx
+  exact ⟨y, hy⟩
+
+/-- **Sublevel square-root growth** `√(μ / 2) * infDist x {z | f z = fStar} ≤ √(f x - fStar)`
+for a Fréchet-differentiable function satisfying the `μ`-Polyak–Łojasiewicz inequality on
+`{z | f z ≤ c}` in a complete real inner product space `E`. -/
+theorem sqrt_mul_infDist_le_sqrt_sub_on_sublevel [CompleteSpace E] {μ fStar c : ℝ}
+    {f : E → ℝ} {g : E → E} (hμ : 0 < μ)
+    (hpl : ∀ z : E, f z ≤ c → fStar ≤ f z ∧ 2 * μ * (f z - fStar) ≤ ‖g z‖ ^ 2)
+    (hd : ∀ x : E, HasFDerivAt f (innerSL ℝ (g x)) x) {x : E} (hx : f x ≤ c) :
+    Real.sqrt (μ / 2) * Metric.infDist x {z : E | f z = fStar} ≤ Real.sqrt (f x - fStar) := by
+  set S : Set E := {z : E | f z = fStar}
+  set d : ℝ := Metric.infDist x S
+  have hd_nonneg : 0 ≤ d := Metric.infDist_nonneg
+  rcases eq_or_lt_of_le hd_nonneg with hd_zero | hd_pos
+  · rw [← hd_zero, mul_zero]
+    exact Real.sqrt_nonneg _
+  · by_contra hlt
+    push Not at hlt
+    let r : ℝ := Real.sqrt (f x - fStar) / d
+    have hr_nonneg : 0 ≤ r := div_nonneg (Real.sqrt_nonneg _) hd_pos.le
+    have hr_lt : r < Real.sqrt (μ / 2) := (div_lt_iff₀ hd_pos).mpr hlt
+    have hsqrt_pos : 0 < Real.sqrt (μ / 2) := Real.sqrt_pos.mpr (half_pos hμ)
+    have hε₀ : 0 < (r + Real.sqrt (μ / 2)) / 2 := by linarith
+    have hε_lt : (r + Real.sqrt (μ / 2)) / 2 < Real.sqrt (μ / 2) := by linarith
+    have hr_eps : r < (r + Real.sqrt (μ / 2)) / 2 := by linarith
+    obtain ⟨y, hy, hy_dist⟩ :=
+      exists_apply_eq_and_mul_dist_le_sqrt_sublevel hμ hpl hd hε₀ hε_lt hx
+    have hd_le : d ≤ dist x y := Metric.infDist_le_dist_of_mem hy
+    have hmul_le : (r + Real.sqrt (μ / 2)) / 2 * d ≤ Real.sqrt (f x - fStar) :=
+      (mul_le_mul_of_nonneg_left hd_le hε₀.le).trans hy_dist
+    have hrd : r * d = Real.sqrt (f x - fStar) := div_mul_cancel₀ _ hd_pos.ne'
+    nlinarith
+
+/-- **Sublevel quadratic growth** `(μ / 2) * infDist x {z | f z = fStar} ^ 2 ≤ f x - fStar`
+for a Fréchet-differentiable function satisfying the `μ`-Polyak–Łojasiewicz inequality on
+`{z | f z ≤ c}` in a complete real inner product space `E`. -/
+theorem half_mul_infDist_minimizers_sq_le_on_sublevel [CompleteSpace E] {μ fStar c : ℝ}
+    {f : E → ℝ} {g : E → E} (hμ : 0 < μ)
+    (hpl : ∀ z : E, f z ≤ c → fStar ≤ f z ∧ 2 * μ * (f z - fStar) ≤ ‖g z‖ ^ 2)
+    (hd : ∀ x : E, HasFDerivAt f (innerSL ℝ (g x)) x) {x : E} (hx : f x ≤ c) :
+    (μ / 2) * Metric.infDist x {z : E | f z = fStar} ^ 2 ≤ f x - fStar := by
+  have hsqrt := sqrt_mul_infDist_le_sqrt_sub_on_sublevel hμ hpl hd hx
+  have hnonneg : 0 ≤ Real.sqrt (μ / 2) * Metric.infDist x {z : E | f z = fStar} :=
+    mul_nonneg (Real.sqrt_nonneg _) Metric.infDist_nonneg
+  have hsq : (Real.sqrt (μ / 2) * Metric.infDist x {z : E | f z = fStar}) ^ 2 ≤
+      Real.sqrt (f x - fStar) ^ 2 :=
+    pow_le_pow_left₀ hnonneg hsqrt 2
+  rwa [mul_pow, Real.sq_sqrt (half_pos hμ).le,
+    Real.sq_sqrt (sub_nonneg.2 (hpl x hx).1)] at hsq
+
+/-- **Smoothness-free global minimizer attainment** on a complete real inner product space `E`:
+if `f` is everywhere Fréchet differentiable with Riesz gradient `g` and satisfies
+`IsPolyakLojasiewicz μ fStar f g`, then `{z : E | f z = fStar}` is nonempty. -/
+theorem nonempty_minimizers_of_hasFDerivAt [CompleteSpace E] {μ fStar : ℝ}
+    {f : E → ℝ} {g : E → E} (hpl : TauCeti.IsPolyakLojasiewicz μ fStar f g)
+    (hd : ∀ x : E, HasFDerivAt f (innerSL ℝ (g x)) x) :
+    {z : E | f z = fStar}.Nonempty :=
+  nonempty_minimizers_sublevel_of_hasFDerivAt (c := f 0) hpl.pos
+    (fun z _ ↦ ⟨hpl.le_apply z, hpl.two_mul_sub_le_norm_sq z⟩) hd ⟨0, (le_rfl : f 0 ≤ f 0)⟩
+
+/-- **Smoothness-free global quadratic growth** on a complete real inner product space `E`:
+if `f` is everywhere Fréchet differentiable with Riesz gradient `g` and satisfies
+`IsPolyakLojasiewicz μ fStar f g`, then
+`(μ / 2) * Metric.infDist x {z : E | f z = fStar} ^ 2 ≤ f x - fStar` for all `x : E`. -/
+theorem half_mul_infDist_minimizers_sq_le_of_hasFDerivAt [CompleteSpace E] {μ fStar : ℝ}
+    {f : E → ℝ} {g : E → E} (hpl : TauCeti.IsPolyakLojasiewicz μ fStar f g)
+    (hd : ∀ x : E, HasFDerivAt f (innerSL ℝ (g x)) x) (x : E) :
+    (μ / 2) * Metric.infDist x {z : E | f z = fStar} ^ 2 ≤ f x - fStar :=
+  half_mul_infDist_minimizers_sq_le_on_sublevel (c := f x) hpl.pos
+    (fun z _ ↦ ⟨hpl.le_apply z, hpl.two_mul_sub_le_norm_sq z⟩) hd (le_rfl : f x ≤ f x)
+
+/-- **Smoothness-free Polyak–Łojasiewicz metric error bound.** On a complete real inner product
+space `E`, every everywhere Fréchet differentiable pair `(f, g)` satisfying
+`IsPolyakLojasiewicz μ fStar f g` obeys `Metric.infDist x {z | f z = fStar} ≤ ‖g x‖ / μ`. -/
+theorem infDist_minimizers_le_of_hasFDerivAt [CompleteSpace E] {μ fStar : ℝ}
+    {f : E → ℝ} {g : E → E} (hpl : TauCeti.IsPolyakLojasiewicz μ fStar f g)
+    (hd : ∀ x : E, HasFDerivAt f (innerSL ℝ (g x)) x) (x : E) :
+    Metric.infDist x {z : E | f z = fStar} ≤ ‖g x‖ / μ := by
+  have hμ : 0 < μ := hpl.pos
+  have hqg := half_mul_infDist_minimizers_sq_le_of_hasFDerivAt hpl hd x
+  have hsq : μ ^ 2 * Metric.infDist x {z : E | f z = fStar} ^ 2 ≤ ‖g x‖ ^ 2 := by
+    nlinarith [hpl.two_mul_sub_le_norm_sq x]
+  have hsqrt := Real.sqrt_le_sqrt hsq
+  rw [Real.sqrt_mul (sq_nonneg μ), Real.sqrt_sq hμ.le,
+    Real.sqrt_sq Metric.infDist_nonneg, Real.sqrt_sq (norm_nonneg _)] at hsqrt
+  exact (le_div_iff₀ hμ).2 (by linarith)
 
 /-- **Minimizer existence and quadratic distance growth under Polyak–Łojasiewicz**
 (`Karimi–Nutini–Schmidt`). On a complete real inner product space `E`, if `(f, g)` is `L`-smooth
@@ -303,38 +452,9 @@ theorem half_mul_infDist_minimizers_sq_le_of_isPolyakLojasiewicz [CompleteSpace 
     {L μ fStar : ℝ} {f : E → ℝ} {g : E → E}
     (hs : TauCeti.HasLipschitzGrad L f g) (hpl : TauCeti.IsPolyakLojasiewicz μ fStar f g) :
     ({z : E | f z = fStar}).Nonempty ∧
-      ∀ x : E, (μ / 2) * Metric.infDist x {z : E | f z = fStar} ^ 2 ≤ f x - fStar := by
-  set S : Set E := {z : E | f z = fStar}
-  rcases hs.nonneg.eq_or_lt with hL0 | hL
-  · have hall : ∀ z : E, f z = fStar := eq_of_isPolyakLojasiewicz_of_lipschitz_zero (hL0 ▸ hs) hpl
-    refine ⟨⟨0, hall 0⟩, fun x ↦ ?_⟩
-    rw [Metric.infDist_zero_of_mem (hall x : x ∈ S), zero_pow two_ne_zero, mul_zero]
-    exact hpl.sub_nonneg x
-  · have hη_mid : 1 / L ∈ Ioo 0 (2 / L) := ⟨by positivity, div_lt_div_of_pos_right one_lt_two hL⟩
-    obtain ⟨x₀, hx₀, -⟩ := exists_minimizer_norm_sub_le_of_step hs hpl hL hη_mid 0
-    refine ⟨⟨x₀, hx₀⟩, fun x ↦ ?_⟩
-    set R := Real.sqrt (2 / μ * (f x - fStar))
-    have hev : ∀ᶠ η : ℝ in 𝓝[>] 0, Metric.infDist x S ≤ (1 - η * L / 2)⁻¹ * R := by
-      filter_upwards [Ioo_mem_nhdsGT (div_pos two_pos hL)] with η hη
-      obtain ⟨xStar, hxStar, hnorm⟩ := exists_minimizer_norm_sub_le_of_step hs hpl hL hη x
-      exact (Metric.infDist_le_dist_of_mem (hxStar : xStar ∈ S)).trans (by rwa [dist_eq_norm])
-    have hcont : ContinuousAt (fun η : ℝ ↦ (1 - η * L / 2)⁻¹ * R) 0 :=
-      (ContinuousAt.inv₀
-        (continuousAt_const.sub ((continuousAt_id.mul continuousAt_const).div_const 2))
-        (by norm_num)).mul continuousAt_const
-    have hlim : Tendsto (fun η : ℝ ↦ (1 - η * L / 2)⁻¹ * R) (𝓝[>] 0) (𝓝 R) := by
-      have hw : ContinuousWithinAt (fun η : ℝ ↦ (1 - η * L / 2)⁻¹ * R) (Ioi 0) 0 :=
-        hcont.continuousWithinAt
-      simpa using hw.tendsto
-    have hinf_le : Metric.infDist x S ≤ R := ge_of_tendsto hlim hev
-    have hμ : 0 < μ := hpl.pos
-    have hsq : Metric.infDist x S ^ 2 ≤ 2 / μ * (f x - fStar) := by
-      have h := pow_le_pow_left₀ Metric.infDist_nonneg hinf_le 2
-      rwa [Real.sq_sqrt (mul_nonneg (by positivity) (hpl.sub_nonneg x))] at h
-    have hmul := mul_le_mul_of_nonneg_left hsq (by positivity : 0 ≤ μ / 2)
-    have hrhs : (μ / 2) * (2 / μ * (f x - fStar)) = f x - fStar := by
-      have hμne : μ ≠ 0 := hμ.ne'; field_simp
-    rwa [hrhs] at hmul
+      ∀ x : E, (μ / 2) * Metric.infDist x {z : E | f z = fStar} ^ 2 ≤ f x - fStar :=
+  ⟨nonempty_minimizers_of_hasFDerivAt hpl hs.hasFDerivAt,
+    fun x ↦ half_mul_infDist_minimizers_sq_le_of_hasFDerivAt hpl hs.hasFDerivAt x⟩
 
 /-- **Polyak–Łojasiewicz metric error bound.** On a complete real inner product space `E`, every
 `L`-smooth pair `(f, g)` satisfying `IsPolyakLojasiewicz μ fStar f g` obeys the gradient error
@@ -343,15 +463,8 @@ theorem infDist_minimizers_le_of_isPolyakLojasiewicz [CompleteSpace E]
     {L μ fStar : ℝ} {f : E → ℝ} {g : E → E}
     (hs : TauCeti.HasLipschitzGrad L f g) (hpl : TauCeti.IsPolyakLojasiewicz μ fStar f g)
     (x : E) :
-    Metric.infDist x {z : E | f z = fStar} ≤ ‖g x‖ / μ := by
-  have hμ : 0 < μ := hpl.pos
-  have hqg := (half_mul_infDist_minimizers_sq_le_of_isPolyakLojasiewicz hs hpl).2 x
-  have hsq : μ ^ 2 * Metric.infDist x {z : E | f z = fStar} ^ 2 ≤ ‖g x‖ ^ 2 := by
-    nlinarith [hpl.two_mul_sub_le_norm_sq x]
-  have hsqrt := Real.sqrt_le_sqrt hsq
-  rw [Real.sqrt_mul (sq_nonneg μ), Real.sqrt_sq hμ.le,
-    Real.sqrt_sq Metric.infDist_nonneg, Real.sqrt_sq (norm_nonneg _)] at hsqrt
-  exact (le_div_iff₀ hμ).2 (by linarith)
+    Metric.infDist x {z : E | f z = fStar} ≤ ‖g x‖ / μ :=
+  infDist_minimizers_le_of_hasFDerivAt hpl hs.hasFDerivAt x
 
 /-- **Attained nearest-minimizer quadratic growth on proper inner product spaces.** When `E` is a
 proper real inner product space, every `L`-smooth function satisfying
@@ -422,7 +535,7 @@ private lemma hasFDerivAt_innerSL_of_hasDerivAt {f : ℝ → ℝ} {d x : ℝ} (h
 
 /-- The nonconvex Polyak–Łojasiewicz potential `TauCeti.plNonconvexWitness`
 (`t ↦ t ^ 2 + 3 * Real.sin t ^ 2`) has `8`-Lipschitz gradient `t ↦ 2 * t + 3 * Real.sin (2 * t)`. -/
-theorem hasLipschitzGrad_plNonconvexWitness :
+private theorem hasLipschitzGrad_plNonconvexWitness :
     TauCeti.HasLipschitzGrad 8 TauCeti.plNonconvexWitness
       (fun t : ℝ ↦ 2 * t + 3 * Real.sin (2 * t)) := by
   refine ⟨by norm_num,
@@ -442,10 +555,10 @@ theorem hasLipschitzGrad_plNonconvexWitness :
     linarith
   linarith
 
-/-- **Nonconvex quadratic-growth witness.** `TauCeti.plNonconvexWitness`
-(`t ↦ t ^ 2 + 3 * Real.sin t ^ 2`) satisfies `(1 / 32)`-quadratic growth on `Set.univ` yet is not
-convex on `Set.univ`. -/
-theorem plNonconvexQuadraticGrowth_witness :
+-- Nonconvex quadratic-growth witness: `TauCeti.plNonconvexWitness`
+-- (`t ↦ t ^ 2 + 3 * Real.sin t ^ 2`) satisfies `(1 / 32)`-quadratic growth on `Set.univ` yet is not
+-- convex on `Set.univ`.
+example :
     HasQuadraticGrowthOn TauCeti.plNonconvexWitness univ (1 / 32) ∧
       ¬ ConvexOn ℝ univ TauCeti.plNonconvexWitness :=
   ⟨hasQuadraticGrowthOn_univ_of_isPolyakLojasiewicz hasLipschitzGrad_plNonconvexWitness

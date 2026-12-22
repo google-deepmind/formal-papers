@@ -397,7 +397,7 @@ private theorem directional_exp_decay (hn : 0 < n) {lam Lam M₁ L_a L_b L_F c_w
         have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith only [Real.add_one_le_exp (1 : ℝ)]
         have h4e : (2 : ℝ) ≤ Real.exp 4 := by
           have hpow : (2 : ℝ) ^ 4 ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ (by norm_num) h2e 4
-          rw [← Real.exp_nat_mul] at hpow; norm_num at hpow; linarith only [hpow]
+          rw [← Real.exp_natCast_mul] at hpow; norm_num at hpow; linarith only [hpow]
         have he4 : Real.exp (-4 : ℝ) ≤ 1 / 2 := by
           rw [Real.exp_neg, inv_eq_one_div]
           exact one_div_le_one_div_of_le two_pos h4e

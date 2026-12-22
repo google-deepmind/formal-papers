@@ -35,13 +35,13 @@ abundant numbers to a lower bound of the same form for all sufficiently large in
   sufficiently large integers $n$.
 
 -, Section
-  (`\label{sec:af-ram-transfer}`):
-  - `\label{lem:af-ram-holder}`: `PaperLib.ArithmeticFunction.ramanujanOscR_holder_half`.
-  - `\label{lem:af-ram-gpf}`:
+:
+  - `PaperLib.ArithmeticFunction.ramanujanOscR_holder_half`.
+  -
     `PaperLib.ArithmeticFunction.exists_const_greatestPrimeFactor_le_log_of_isColossallyAbundant`.
-  - `\label{lem:af-ram-bracket}`:
+  -
     `PaperLib.ArithmeticFunction.exists_ca_bracket_mul_le_gpf_sq`.
-  - `\label{thm:af-ram-transfer}`:
+  -
     `PaperLib.ArithmeticFunction.eventually_ramanujanT_ge_sub_of_ca_asymptotic`.
 
 ## References

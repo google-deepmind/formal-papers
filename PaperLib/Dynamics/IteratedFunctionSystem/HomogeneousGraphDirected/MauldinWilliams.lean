@@ -352,26 +352,26 @@ theorem hasBoundedWalkHitMultiplicity_complex_gaussian_coDet [Finite A] [Finite 
         ∀ k : Fin (List.ofFn u).length,
           p k.succ ∈ B.step (p k.castSucc) ((List.ofFn u).get k)} := by
       refine ⟨by simpa [f₁, endQ] using heq, fun k ↦ ?_⟩
-      have hk := hp₁.2 ⟨k.1, by simpa using k.2⟩
+      have hk := hp₁.2 ⟨k.val, by simpa using k.isLt⟩
       dsimp only [f₁, Function.comp_apply]
       rw [show (Fin.cast (by simp : (List.ofFn u).length + 1 = m + 1) k.castSucc) =
-          (⟨k.1, by simpa using k.2⟩ : Fin m).castSucc from Fin.ext rfl,
-        show (List.ofFn u).get k = u ⟨k.1, by simpa using k.2⟩ by simp [List.get_eq_getElem],
+          (⟨k.val, by simpa using k.isLt⟩ : Fin m).castSucc from Fin.ext rfl,
+        show (List.ofFn u).get k = u ⟨k.val, by simpa using k.isLt⟩ by simp [List.get_eq_getElem],
         show (Fin.cast (by simp : (List.ofFn u).length + 1 = m + 1) k.succ) =
-          (⟨k.1, by simpa using k.2⟩ : Fin m).succ from Fin.ext rfl]
+          (⟨k.val, by simpa using k.isLt⟩ : Fin m).succ from Fin.ext rfl]
       exact hk
     have hf₂ : f₂ ∈ {p : Fin ((List.ofFn u).length + 1) → Q |
         p (Fin.last (List.ofFn u).length) = endQ p₂ ∧
         ∀ k : Fin (List.ofFn u).length,
           p k.succ ∈ B.step (p k.castSucc) ((List.ofFn u).get k)} := by
       refine ⟨by simp [f₂, endQ], fun k ↦ ?_⟩
-      have hk := hp₂.2 ⟨k.1, by simpa using k.2⟩
+      have hk := hp₂.2 ⟨k.val, by simpa using k.isLt⟩
       dsimp only [f₂, Function.comp_apply]
       rw [show (Fin.cast (by simp : (List.ofFn u).length + 1 = m + 1) k.castSucc) =
-          (⟨k.1, by simpa using k.2⟩ : Fin m).castSucc from Fin.ext rfl,
-        show (List.ofFn u).get k = u ⟨k.1, by simpa using k.2⟩ by simp [List.get_eq_getElem],
+          (⟨k.val, by simpa using k.isLt⟩ : Fin m).castSucc from Fin.ext rfl,
+        show (List.ofFn u).get k = u ⟨k.val, by simpa using k.isLt⟩ by simp [List.get_eq_getElem],
         show (Fin.cast (by simp : (List.ofFn u).length + 1 = m + 1) k.succ) =
-          (⟨k.1, by simpa using k.2⟩ : Fin m).succ from Fin.ext rfl]
+          (⟨k.val, by simpa using k.isLt⟩ : Fin m).succ from Fin.ext rfl]
       exact hk
     have hfeq := hsub hf₁ hf₂
     ext i
@@ -410,13 +410,13 @@ theorem hasBoundedWalkHitMultiplicity_complex_gaussian_det_prod_coDet {Q₁ Q₂
   have hsub : mapS '' S ⊆ T := by
     rintro _ ⟨p, hp, rfl⟩
     refine ⟨by simpa [mapS] using hp.1, fun k ↦ ?_⟩
-    have hk := hp.2 ⟨k.1, by simpa using k.2⟩
+    have hk := hp.2 ⟨k.val, by simpa using k.isLt⟩
     dsimp only [mapS]
     rw [show (Fin.cast (by simp : (List.ofFn u).length + 1 = m + 1) k.castSucc) =
-        (⟨k.1, by simpa using k.2⟩ : Fin m).castSucc from Fin.ext rfl,
-      show (List.ofFn u).get k = u ⟨k.1, by simpa using k.2⟩ by simp [List.get_eq_getElem],
+        (⟨k.val, by simpa using k.isLt⟩ : Fin m).castSucc from Fin.ext rfl,
+      show (List.ofFn u).get k = u ⟨k.val, by simpa using k.isLt⟩ by simp [List.get_eq_getElem],
       show (Fin.cast (by simp : (List.ofFn u).length + 1 = m + 1) k.succ) =
-        (⟨k.1, by simpa using k.2⟩ : Fin m).succ from Fin.ext rfl]
+        (⟨k.val, by simpa using k.isLt⟩ : Fin m).succ from Fin.ext rfl]
     exact hk
   have hinj_map : Function.Injective mapS := fun p₁ p₂ h ↦ by
     ext i
@@ -562,28 +562,28 @@ private lemma ofReal_le_hausdorffMeasure_of_isCompact_cover [MetricSpace X]
   refine le_iSup₂_of_le (ENNReal.ofReal r₀) (ENNReal.ofReal_pos.mpr hr₀_pos) <|
     le_iInf₂ fun t hcov ↦ le_iInf fun ht ↦ ENNReal.le_of_forall_pos_le_add fun ε hε_pos _ ↦ ?_
   let Idx : Type := {n : ℕ // (K ∩ t n).Nonempty}
-  have hediam_lt : ∀ i : Idx, Metric.ediam (t i.1) ≠ ⊤ :=
-    fun i ↦ ne_top_of_le_ne_top ENNReal.ofReal_ne_top (ht i.1)
-  have hex_η : ∀ i : Idx, ∃ η : ℝ, 0 < η ∧ Metric.diam (t i.1) + η < R₀ ∧
-      (Metric.diam (t i.1) + η) ^ d ≤
-        Metric.diam (t i.1) ^ d + (ε : ℝ) * (1 / 2 : ℝ) ^ (i.1 + 1) := fun i ↦ by
-    have hd_lt : Metric.diam (t i.1) < R₀ :=
-      (ENNReal.toReal_le_of_le_ofReal hr₀_pos.le (ht i.1)).trans_lt (half_lt_self hR₀)
-    have hδ_pos : 0 < (ε : ℝ) * (1 / 2 : ℝ) ^ (i.1 + 1) :=
-      mul_pos (NNReal.coe_pos.mpr hε_pos) (pow_pos (by norm_num) (i.1 + 1))
+  have hediam_lt : ∀ i : Idx, Metric.ediam (t i.val) ≠ ⊤ :=
+    fun i ↦ ne_top_of_le_ne_top ENNReal.ofReal_ne_top (ht i.val)
+  have hex_η : ∀ i : Idx, ∃ η : ℝ, 0 < η ∧ Metric.diam (t i.val) + η < R₀ ∧
+      (Metric.diam (t i.val) + η) ^ d ≤
+        Metric.diam (t i.val) ^ d + (ε : ℝ) * (1 / 2 : ℝ) ^ (i.val + 1) := fun i ↦ by
+    have hd_lt : Metric.diam (t i.val) < R₀ :=
+      (ENNReal.toReal_le_of_le_ofReal hr₀_pos.le (ht i.val)).trans_lt (half_lt_self hR₀)
+    have hδ_pos : 0 < (ε : ℝ) * (1 / 2 : ℝ) ^ (i.val + 1) :=
+      mul_pos (NNReal.coe_pos.mpr hε_pos) (pow_pos (by norm_num) (i.val + 1))
     obtain ⟨δ₁, hδ₁_pos, hball⟩ := Metric.continuousAt_iff.mp
-      (Real.continuousAt_rpow_const (Metric.diam (t i.1)) d (Or.inr hd.le)) _ hδ_pos
-    let η : ℝ := min (δ₁ / 2) ((R₀ - Metric.diam (t i.1)) / 2)
+      (Real.continuousAt_rpow_const (Metric.diam (t i.val)) d (Or.inr hd.le)) _ hδ_pos
+    let η : ℝ := min (δ₁ / 2) ((R₀ - Metric.diam (t i.val)) / 2)
     have hη_pos : 0 < η := lt_min (half_pos hδ₁_pos) (half_pos (sub_pos.mpr hd_lt))
     have hlt := hball <| by
       rw [Real.dist_eq, add_sub_cancel_left, abs_of_pos hη_pos]
       exact (min_le_left _ _).trans_lt (half_lt_self hδ₁_pos)
     rw [Real.dist_eq] at hlt
-    exact ⟨η, hη_pos, by linarith [min_le_right (δ₁ / 2) ((R₀ - Metric.diam (t i.1)) / 2)],
+    exact ⟨η, hη_pos, by linarith [min_le_right (δ₁ / 2) ((R₀ - Metric.diam (t i.val)) / 2)],
       by linarith [(abs_lt.mp hlt).2]⟩
   let η : Idx → ℝ := fun i ↦ (hex_η i).choose
-  let u : Idx → ℝ := fun i ↦ Metric.diam (t i.1) + η i
-  let U : Idx → Set X := fun i ↦ ⋃ x ∈ t i.1, Metric.ball x (η i / 2)
+  let u : Idx → ℝ := fun i ↦ Metric.diam (t i.val) + η i
+  let U : Idx → Set X := fun i ↦ ⋃ x ∈ t i.val, Metric.ball x (η i / 2)
   have hU_open : ∀ i : Idx, IsOpen (U i) := fun _ ↦ isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball
   have hU_dist : ∀ i : Idx, ∀ y₁ ∈ U i, ∀ y₂ ∈ U i, dist y₁ y₂ ≤ u i := fun i y₁ hy₁ y₂ hy₂ ↦ by
     rcases mem_iUnion₂.mp hy₁ with ⟨x₁, hx₁, hd₁⟩
@@ -608,10 +608,10 @@ private lemma ofReal_le_hausdorffMeasure_of_isCompact_cover [MetricSpace X]
     (fun i _ ↦ ⟨add_pos_of_nonneg_of_pos Metric.diam_nonneg (hex_η i).choose_spec.1,
       (hex_η i).choose_spec.2.1⟩) (fun i _ ↦ hU_dist i) hF_cov
   let Fnat : Finset ℕ := F.map ⟨Subtype.val, Subtype.val_injective⟩
-  have hgeom : ∑ i ∈ F, (1 / 2 : ℝ) ^ (i.1 + 1) ≤ 1 := by
+  have hgeom : ∑ i ∈ F, (1 / 2 : ℝ) ^ (i.val + 1) ≤ 1 := by
     have hsumm : Summable (fun n : ℕ ↦ (1 / 2 : ℝ) ^ (n + 1)) :=
       (summable_geometric_two.mul_right (1 / 2)).congr fun _ ↦ by ring
-    have hmap : ∑ i ∈ F, (1 / 2 : ℝ) ^ (i.1 + 1) = ∑ n ∈ Fnat, (1 / 2 : ℝ) ^ (n + 1) := by
+    have hmap : ∑ i ∈ F, (1 / 2 : ℝ) ^ (i.val + 1) = ∑ n ∈ Fnat, (1 / 2 : ℝ) ^ (n + 1) := by
       simp [Fnat]; rfl
     rw [hmap]
     exact (hsumm.sum_le_tsum Fnat fun _ _ ↦ by positivity).trans_eq <| by
@@ -619,14 +619,14 @@ private lemma ofReal_le_hausdorffMeasure_of_isCompact_cover [MetricSpace X]
         (tsum_mul_right.symm.trans (tsum_congr fun n ↦ pow_succ (1 / 2 : ℝ) n)).symm,
         tsum_geometric_two]
       norm_num
-  have hW₀_le : W₀ ≤ (∑ i ∈ F, Metric.diam (t i.1) ^ d) + (ε : ℝ) := by
+  have hW₀_le : W₀ ≤ (∑ i ∈ F, Metric.diam (t i.val) ^ d) + (ε : ℝ) := by
     have h1 := hmul.trans (Finset.sum_le_sum fun i _ ↦ (hex_η i).choose_spec.2.2)
     rw [Finset.sum_add_distrib, ← Finset.mul_sum] at h1
     nlinarith [ε.coe_nonneg]
   calc ENNReal.ofReal W₀
-      ≤ ENNReal.ofReal ((∑ i ∈ F, Metric.diam (t i.1) ^ d) + (ε : ℝ)) :=
+      ≤ ENNReal.ofReal ((∑ i ∈ F, Metric.diam (t i.val) ^ d) + (ε : ℝ)) :=
         ENNReal.ofReal_le_ofReal hW₀_le
-    _ = (∑ i ∈ F, ENNReal.ofReal (Metric.diam (t i.1) ^ d)) + (ε : ℝ≥0∞) := by
+    _ = (∑ i ∈ F, ENNReal.ofReal (Metric.diam (t i.val) ^ d)) + (ε : ℝ≥0∞) := by
         rw [ENNReal.ofReal_add (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg Metric.diam_nonneg _)
             ε.coe_nonneg,
           ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Real.rpow_nonneg Metric.diam_nonneg _,
@@ -636,7 +636,7 @@ private lemma ofReal_le_hausdorffMeasure_of_isCompact_cover [MetricSpace X]
           (Finset.sum_map F ⟨Subtype.val, Subtype.val_injective⟩
             (fun n ↦ ⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ d)).symm)
         dsimp only [Function.Embedding.coeFn_mk]
-        rw [ciSup_pos (i.2.mono inter_subset_right),
+        rw [ciSup_pos (i.property.mono inter_subset_right),
           ← ENNReal.ofReal_rpow_of_nonneg Metric.diam_nonneg hd.le,
           Metric.diam, ENNReal.ofReal_toReal (hediam_lt i)]
     _ ≤ (∑' n : ℕ, ⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ d) + (ε : ℝ≥0∞) := by
@@ -651,33 +651,34 @@ private lemma isIrreducible_submatrix_of_communicating {ι R : Type*} [Fintype �
   classical
   have _ : Fintype J := Fintype.ofFinite J
   have hpow : ∀ (k : ℕ) (i j : J),
-      ((A.submatrix (Subtype.val : J → ι) (Subtype.val : J → ι)) ^ k) i j = (A ^ k) i.1 j.1 := by
+      ((A.submatrix (Subtype.val : J → ι) (Subtype.val : J →
+          ι)) ^ k) i j = (A ^ k) i.val j.val := by
     intro k
     induction k with
     | zero =>
       intro i j; by_cases h : i = j
       · subst h; simp
-      · have h' : i.1 ≠ j.1 := fun heq ↦ h (Subtype.ext heq); simp [h, h']
+      · have h' : i.val ≠ j.val := fun heq ↦ h (Subtype.ext heq); simp [h, h']
     | succ k ih =>
       intro i j
       rw [pow_succ, pow_succ, Matrix.mul_apply, Matrix.mul_apply]
-      have hzero : ∀ l : ι, l ∉ J → (A ^ k) i.1 l * A l j.1 = 0 := fun l hl ↦ by
+      have hzero : ∀ l : ι, l ∉ J → (A ^ k) i.val l * A l j.val = 0 := fun l hl ↦ by
         by_contra hne
-        have hpos1 : 0 < (A ^ k) i.1 l := lt_of_le_of_ne (Matrix.pow_apply_nonneg hA k i.1 l)
+        have hpos1 : 0 < (A ^ k) i.val l := lt_of_le_of_ne (Matrix.pow_apply_nonneg hA k i.val l)
           fun h0 ↦ hne (by rw [← h0, zero_mul])
-        have hpos2 : 0 < A l j.1 := lt_of_le_of_ne (hA l j.1)
+        have hpos2 : 0 < A l j.val := lt_of_le_of_ne (hA l j.val)
           fun h0 ↦ hne (by rw [← h0, mul_zero])
         rcases Nat.eq_zero_or_pos k with rfl | hk
-        · by_cases heq : i.1 = l
-          · exact hl (heq ▸ i.2)
+        · by_cases heq : i.val = l
+          · exact hl (heq ▸ i.property)
           · simp [heq] at hpos1
-        · exact hJclosed i.1 i.2 l hl ⟨⟨k, hk, hpos1⟩,
-            (Matrix.hasAccess_of_pos hpos2).trans hA (hJcomm j.1 j.2 i.1 i.2).1⟩
+        · exact hJclosed i.val i.property l hl ⟨⟨k, hk, hpos1⟩,
+            (Matrix.hasAccess_of_pos hpos2).trans hA (hJcomm j.val j.property i.val i.property).1⟩
       have hmap :
           ∑ l : J, ((A.submatrix (Subtype.val : J → ι) (Subtype.val : J → ι)) ^ k) i l *
             (A.submatrix (Subtype.val : J → ι) (Subtype.val : J → ι)) l j =
           ∑ l ∈ (Finset.univ : Finset J).map ⟨Subtype.val, Subtype.coe_injective⟩,
-            (A ^ k) i.1 l * A l j.1 := by
+            (A ^ k) i.val l * A l j.val := by
         rw [Finset.sum_map]
         exact Finset.sum_congr rfl fun l _ ↦ by rw [ih i l, Matrix.submatrix_apply]; rfl
       rw [hmap]
@@ -685,8 +686,8 @@ private lemma isIrreducible_submatrix_of_communicating {ι R : Type*} [Fintype �
         hl (Finset.mem_map.mpr ⟨⟨l, hlJ⟩, Finset.mem_univ _, rfl⟩)
   refine (Matrix.isIrreducible_iff_forall_hasAccess
     (A := A.submatrix (Subtype.val : J → ι) (Subtype.val : J → ι))
-    fun i j ↦ hA i.1 j.1).mpr fun i j ↦ ?_
-  obtain ⟨m, hm1, hm⟩ := (hJcomm i.1 i.2 j.1 j.2).1
+    fun i j ↦ hA i.val j.val).mpr fun i j ↦ ?_
+  obtain ⟨m, hm1, hm⟩ := (hJcomm i.val i.property j.val j.property).1
   exact ⟨m, hm1, (hpow m i j).symm ▸ hm⟩
 
 private lemma le_spectralRadius_toReal_of_le_rowSum {ι : Type*} [Fintype ι] [Nonempty ι]
@@ -748,22 +749,23 @@ private lemma spectralRadius_toReal_submatrix_le {ι : Type*} [Fintype ι]
       ENNReal.ofReal_zero, ENNReal.toReal_zero]
     exact ENNReal.toReal_nonneg
   · obtain ⟨r, hr, hspecJ, v, hv, hv0, hMv⟩ :=
-      Matrix.exists_mulVec_eq_smul_of_nonneg (fun i j : J ↦ hA i.1 j.1)
+      Matrix.exists_mulVec_eq_smul_of_nonneg (fun i j : J ↦ hA i.val j.val)
     let v' : ι → ℝ := fun q ↦ if h : q ∈ J then v ⟨q, h⟩ else 0
     have hv' : 0 ≤ v' := fun q ↦ by dsimp [v']; split_ifs with h; exacts [hv ⟨q, h⟩, le_rfl]
-    have hv'0 : v' ≠ 0 := fun h ↦ hv0 (funext fun j ↦ by simpa [v', j.2] using congrFun h j.1)
+    have hv'0 : v' ≠ 0 :=
+        fun h ↦ hv0 (funext fun j ↦ by simpa [v', j.property] using congrFun h j.val)
     have hmul : r • v' ≤ A *ᵥ v' := fun q ↦ by
       dsimp only [v', Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct]
       split_ifs with hq
-      · have hsum : (∑ j : ι, A q j * v' j) = ∑ j : J, A q j.1 * v j := by
+      · have hsum : (∑ j : ι, A q j * v' j) = ∑ j : J, A q j.val * v j := by
           rw [← Finset.sum_subset (Finset.subset_univ
             (Finset.univ.map ⟨Subtype.val, Subtype.coe_injective⟩)) (fun j _ hj ↦ by
               have hj' : j ∉ J := fun hm ↦ hj (Finset.mem_map.mpr ⟨⟨j, hm⟩, Finset.mem_univ _, rfl⟩)
               simp [v', hj']), Finset.sum_map]
-          exact Finset.sum_congr rfl fun j _ ↦ by simp [v', j.2]
+          exact Finset.sum_congr rfl fun j _ ↦ by simp [v', j.property]
         rw [hsum]
         exact (by simpa [Matrix.mulVec, dotProduct] using congrFun hMv ⟨q, hq⟩ :
-          ∑ j : J, A q j.1 * v j = r * v ⟨q, hq⟩).ge
+          ∑ j : J, A q j.val * v j = r * v ⟨q, hq⟩).ge
       · rw [mul_zero]; exact Finset.sum_nonneg fun j _ ↦ mul_nonneg (hA q j) (hv' j)
     have hle := Matrix.ofReal_le_spectralRadius_of_smul_le_mulVec hA hv' hv'0 hmul
     let _ : NormedRing (Matrix ι ι ℂ) := Matrix.linftyOpNormedRing
@@ -792,7 +794,7 @@ private lemma exists_infiniteRun_of_classWalk [Finite A] [Fintype Q] [DecidableE
   have hMC_irr : MC.IsIrreducible :=
     isIrreducible_submatrix_of_communicating (fun i j ↦ B.adjacencyMatrix_nonneg i j)
       hCcomm hCclosed
-  have hstep : ∀ q : C, ∃ (a : A) (q' : C), q'.1 ∈ B.step q.1 a := fun q ↦ by
+  have hstep : ∀ q : C, ∃ (a : A) (q' : C), q'.val ∈ B.step q.val a := fun q ↦ by
     rcases subsingleton_or_nontrivial C with _ | _
     · obtain ⟨n, hn1, hnpos⟩ := hMC_irr.hasAccess q q
       have hpos : 0 < MC q q := by
@@ -803,10 +805,10 @@ private lemma exists_infiniteRun_of_classWalk [Finite A] [Fintype Q] [DecidableE
           rw [Subsingleton.elim a q, Subsingleton.elim b q, hMC0, Matrix.zero_apply]
         rw [hMC_eq0, zero_pow (by omega)] at hnpos
         simp at hnpos
-      obtain ⟨a, ha⟩ := (B.adjacencyMatrix_pos_iff q.1 q.1).mp hpos
+      obtain ⟨a, ha⟩ := (B.adjacencyMatrix_pos_iff q.val q.val).mp hpos
       exact ⟨a, q, ha⟩
     · obtain ⟨q', hqq'⟩ := hMC_irr.exists_pos q
-      obtain ⟨a, ha⟩ := (B.adjacencyMatrix_pos_iff q.1 q'.1).mp hqq'
+      obtain ⟨a, ha⟩ := (B.adjacencyMatrix_pos_iff q.val q'.val).mp hqq'
       exact ⟨a, q', ha⟩
   choose nextA nextQ hnext using hstep
   let tail : ℕ → Σ' (a : A), C := fun n ↦
@@ -816,7 +818,7 @@ private lemma exists_infiniteRun_of_classWalk [Finite A] [Fintype Q] [DecidableE
     if h : n ≤ m then p ⟨n, by omega⟩ else (tail (n - m - 1)).2
   let w : ℕ → A := fun n ↦
     if h : n < m then u ⟨n, h⟩ else (tail (n - m)).1
-  refine ⟨w, fun n ↦ (rC n).1, ?_, fun n ↦ (rC n).2, fun k ↦ ?_, fun k ↦ ?_⟩
+  refine ⟨w, fun n ↦ (rC n).val, ?_, fun n ↦ (rC n).property, fun k ↦ ?_, fun k ↦ ?_⟩
   · simp [rC]
   · by_cases hk : k < m
     · have hk1 : k + 1 ≤ m := by omega
@@ -843,7 +845,7 @@ private lemma exists_infiniteRun_of_classWalk [Finite A] [Fintype Q] [DecidableE
         change (rC (k + 1) : Q) ∈ B.step (rC k : Q) (w k)
         rw [hwk, hrk, hrk1, hkm]
         simpa [tail] using hnext (tail (k - m - 1)).2
-  · simp [w, k.2]
+  · simp [w, k.isLt]
 
 /-- **Mauldin–Williams Hausdorff dimension lower bound on a communicating class**:
 under `HasBoundedWalkHitMultiplicity Φ r B`, for any communicating class `C` of
@@ -872,7 +874,7 @@ theorem le_dimH_stateLimitSet_of_isCommunicatingClass [MetricSpace X] [CompleteS
     isIrreducible_submatrix_of_communicating (fun i j ↦ B.adjacencyMatrix_nonneg i j)
       hCcomm hCclosed
   have hM_nat : ∀ i j : C, ∃ n : ℕ, M i j = n := fun i j ↦
-    ⟨{a : A | j.1 ∈ B.step i.1 a}.ncard, B.adjacencyMatrix_apply i.1 j.1⟩
+    ⟨{a : A | j.val ∈ B.step i.val a}.ncard, B.adjacencyMatrix_apply i.val j.val⟩
   have hge1 : 1 ≤ (spectralRadius ℂ (M.map Complex.ofReal)).toReal :=
     one_le_spectralRadius_toReal_of_nat_isIrreducible hM_irr hM_nat
   have hlogr_pos : 0 < Real.log (1 / r) := Real.log_pos (one_lt_one_div hr₀ hr₁)
@@ -1030,7 +1032,7 @@ theorem le_dimH_stateLimitSet_of_isCommunicatingClass [MetricSpace X] [CompleteS
         have hupos : 0 ≤ u i ^ s := Real.rpow_nonneg (hu_pos i hiF).le s
         positivity
       let trunc : ((Fin (M₁ + 1) → C) × (Fin M₁ → A)) → ((Fin (m + 1) → C) × (Fin m → A)) :=
-        fun walk ↦ (fun j ↦ walk.1 ⟨j.1, by omega⟩, fun k ↦ walk.2 ⟨k.1, by omega⟩)
+        fun walk ↦ (fun j ↦ walk.1 ⟨j.val, by omega⟩, fun k ↦ walk.2 ⟨k.val, by omega⟩)
       let T_i := (W_M.filter (hit i)).image trunc
       obtain ⟨walk₀, hwalk₀⟩ := hne
       obtain ⟨_, w₀, _, hw₀U⟩ := (Finset.mem_filter.mp hwalk₀).2
@@ -1042,7 +1044,7 @@ theorem le_dimH_stateLimitSet_of_isCommunicatingClass [MetricSpace X] [CompleteS
           ∃ w : ℕ → A, (∀ k : Fin m, w k = walk.2 k) ∧
             dist (homCodingMap Φ w) x_i ≤ r ^ m / r}
         let liftQ : ((Fin (m + 1) → C) × (Fin m → A)) → ((Fin (m + 1) → Q) × (Fin m → A)) :=
-          fun walk ↦ (fun j ↦ (walk.1 j).1, walk.2)
+          fun walk ↦ (fun j ↦ (walk.1 j).val, walk.2)
         have hlift_inj : Function.Injective liftQ := fun a b h ↦ by
           ext j
           · exact congrFun (congrArg Prod.fst h) j
@@ -1056,8 +1058,8 @@ theorem le_dimH_stateLimitSet_of_isCommunicatingClass [MetricSpace X] [CompleteS
             simpa [W_M, W_M_set] using hwalkW
           obtain ⟨_, w, hw_walk, hwU⟩ := hhit
           refine ⟨congrArg Subtype.val hwm.1, fun k ↦ ?_, w, fun k ↦ ?_, ?_⟩
-          · exact hwm.2 ⟨k.1, by omega⟩
-          · exact hw_walk ⟨k.1, by omega⟩
+          · exact hwm.2 ⟨k.val, by omega⟩
+          · exact hw_walk ⟨k.val, by omega⟩
           · have hdist_U : dist (homCodingMap Φ w) x_i ≤ u i :=
               hU_dist i hiF (homCodingMap Φ w) hwU x_i hw₀U
             have hu_lt : u i ≤ r ^ (m - 1) := (hm_prev i hiF hm_pos).le
@@ -1084,7 +1086,7 @@ theorem le_dimH_stateLimitSet_of_isCommunicatingClass [MetricSpace X] [CompleteS
         let remWalks : Finset ((Fin (rem + 1) → C) × (Fin rem → A)) :=
           (Set.toFinite remWalks_set).toFinset
         let tailOf : ((Fin (M₁ + 1) → C) × (Fin M₁ → A)) → ((Fin (rem + 1) → C) × (Fin rem → A)) :=
-          fun walk ↦ (fun j ↦ walk.1 ⟨m + j.1, by omega⟩, fun k ↦ walk.2 ⟨m + k.1, by omega⟩)
+          fun walk ↦ (fun j ↦ walk.1 ⟨m + j.val, by omega⟩, fun k ↦ walk.2 ⟨m + k.val, by omega⟩)
         have htail_mem : ∀ walk ∈ (W_M.filter (hit i)).filter (fun walk ↦ trunc walk = tw),
             tailOf walk ∈ remWalks := by
           intro walk hwalk
@@ -1098,7 +1100,7 @@ theorem le_dimH_stateLimitSet_of_isCommunicatingClass [MetricSpace X] [CompleteS
           · have hlast : (trunc walk).1 (Fin.last m) = tw.1 (Fin.last m) :=
               congrFun (congrArg Prod.fst htr) (Fin.last m)
             simpa [tailOf, trunc, qend, Fin.last] using hlast
-          · exact hwm.2 ⟨m + k.1, by omega⟩
+          · exact hwm.2 ⟨m + k.val, by omega⟩
         have htail_inj :
             ∀ w₁ ∈ (W_M.filter (hit i)).filter (fun walk ↦ trunc walk = tw),
             ∀ w₂ ∈ (W_M.filter (hit i)).filter (fun walk ↦ trunc walk = tw),
@@ -1110,16 +1112,16 @@ theorem le_dimH_stateLimitSet_of_isCommunicatingClass [MetricSpace X] [CompleteS
           ext j
           · by_cases hj : (j : ℕ) ≤ m
             · exact congrArg Subtype.val
-                (congrFun (congrArg Prod.fst htr12) ⟨j.1, Nat.lt_succ_of_le hj⟩)
+                (congrFun (congrArg Prod.fst htr12) ⟨j.val, Nat.lt_succ_of_le hj⟩)
             · have hm_lt : m < (j : ℕ) := lt_of_not_ge hj
-              have hj' := congrFun (congrArg Prod.fst hEq) ⟨j.1 - m, by omega⟩
+              have hj' := congrFun (congrArg Prod.fst hEq) ⟨j.val - m, by omega⟩
               exact congrArg Subtype.val
-                (by simpa [tailOf, show m + (j.1 - m) = j.1 by omega] using hj')
+                (by simpa [tailOf, show m + (j.val - m) = j.val by omega] using hj')
           · by_cases hk : (j : ℕ) < m
-            · exact congrFun (congrArg Prod.snd htr12) ⟨j.1, hk⟩
+            · exact congrFun (congrArg Prod.snd htr12) ⟨j.val, hk⟩
             · have hm_le_k : m ≤ (j : ℕ) := not_lt.mp hk
-              have hj' := congrFun (congrArg Prod.snd hEq) ⟨j.1 - m, by omega⟩
-              simpa [tailOf, show m + (j.1 - m) = j.1 by omega] using hj'
+              have hj' := congrFun (congrArg Prod.snd hEq) ⟨j.val - m, by omega⟩
+              simpa [tailOf, show m + (j.val - m) = j.val by omega] using hj'
         have hrem_sum : ∑ rwk ∈ remWalks, v (rwk.1 (Fin.last rem)) = β ^ rem * v qend := by
           have hwalk_sum : ∑ rwk ∈ remWalks, v (rwk.1 (Fin.last rem)) =
               ∑ q : C, ((M ^ rem) qend q) * v q := by
@@ -1283,16 +1285,16 @@ theorem dimH_language_eq_of_isIrreducible [MetricSpace X] [CompleteSpace X] [Non
         Real.log (1 / r)) := by
     refine (dimH_language_le hr₀ hr₁ hΦ hacc).trans (iSup_le fun C ↦ ?_)
     have hlogr : 0 < Real.log (1 / r) := Real.log_pos (one_lt_one_div hr₀ hr₁)
-    let _ : Fintype C.1 := Fintype.ofFinite C.1
+    let _ : Fintype C.val := Fintype.ofFinite C.val
     refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ hlogr.le)
-    have hCirr : (B.adjacencyMatrix.submatrix (Subtype.val : C.1 → Q)
-        (Subtype.val : C.1 → Q)).IsIrreducible :=
+    have hCirr : (B.adjacencyMatrix.submatrix (Subtype.val : C.val → Q)
+        (Subtype.val : C.val → Q)).IsIrreducible :=
       isIrreducible_submatrix_of_communicating (fun i j ↦ B.adjacencyMatrix_nonneg i j)
-        C.2.2.1 C.2.2.2.1
-    obtain ⟨q₀, hq₀⟩ := C.2.1
-    have _ : Nonempty C.1 := ⟨⟨q₀, hq₀⟩⟩
+        C.property.2.1 C.property.2.2.1
+    obtain ⟨q₀, hq₀⟩ := C.property.1
+    have _ : Nonempty C.val := ⟨⟨q₀, hq₀⟩⟩
     exact Real.log_le_log (spectralRadius_toReal_pos_of_isIrreducible hCirr)
-      (spectralRadius_toReal_submatrix_le (fun i j ↦ B.adjacencyMatrix_nonneg i j) C.1)
+      (spectralRadius_toReal_submatrix_le (fun i j ↦ B.adjacencyMatrix_nonneg i j) C.val)
   have huniv_comm : ∀ i ∈ (Set.univ : Set Q), ∀ j ∈ (Set.univ : Set Q),
       Matrix.Communicates B.adjacencyMatrix i j := fun i _ j _ ↦ hirr.communicates i j
   have huniv_closed : ∀ i ∈ (Set.univ : Set Q), ∀ k, k ∉ (Set.univ : Set Q) →
@@ -1317,18 +1319,18 @@ theorem dimH_language_eq_of_isIrreducible [MetricSpace X] [CompleteSpace X] [Non
     obtain ⟨ρ, hρ, v, hv, hMv⟩ := hirr.exists_mulVec_eq_smul
     have h1 : (spectralRadius ℂ (B.adjacencyMatrix.map Complex.ofReal)).toReal = ρ := by
       rw [Matrix.spectralRadius_eq_perronRoot hirr hv hMv, ENNReal.toReal_ofReal hρ.le]
-    have hMv_sub : (B.adjacencyMatrix.submatrix valU valU) *ᵥ (fun x ↦ v x.1) =
-        ρ • (fun x ↦ v x.1) := by
+    have hMv_sub : (B.adjacencyMatrix.submatrix valU valU) *ᵥ (fun x ↦ v x.val) =
+        ρ • (fun x ↦ v x.val) := by
       ext y
-      have hy' : (∑ i : Q, B.adjacencyMatrix y.1 i * v i) = ρ * v y.1 := by
-        simpa [Matrix.mulVec, dotProduct] using congrFun hMv y.1
-      change (∑ x : ↥(Set.univ : Set Q), B.adjacencyMatrix y.1 x.1 * v x.1) = ρ * v y.1
+      have hy' : (∑ i : Q, B.adjacencyMatrix y.val i * v i) = ρ * v y.val := by
+        simpa [Matrix.mulVec, dotProduct] using congrFun hMv y.val
+      change (∑ x : ↥(Set.univ : Set Q), B.adjacencyMatrix y.val x.val * v x.val) = ρ * v y.val
       rw [← hy']
-      exact Fintype.sum_equiv (Equiv.Set.univ Q) _ (fun i ↦ B.adjacencyMatrix y.1 i * v i)
+      exact Fintype.sum_equiv (Equiv.Set.univ Q) _ (fun i ↦ B.adjacencyMatrix y.val i * v i)
         fun _ ↦ rfl
     have h2 : (spectralRadius ℂ ((B.adjacencyMatrix.submatrix valU valU).map
         Complex.ofReal)).toReal = ρ := by
-      rw [Matrix.spectralRadius_eq_perronRoot hMirr (fun x ↦ hv x.1) hMv_sub,
+      rw [Matrix.spectralRadius_eq_perronRoot hMirr (fun x ↦ hv x.val) hMv_sub,
         ENNReal.toReal_ofReal hρ.le]
     exact h2.trans h1.symm
   rw [hper_eq] at hle_state
@@ -1357,52 +1359,52 @@ theorem exists_isIntegral_dimH_language_eq [MetricSpace X] [CompleteSpace X] [No
     ∃ q₀ ∈ B.start, ∃ c ∈ C, ∃ w : List A, B.HasFiniteRun q₀ c w}
   by_cases hne : Nonempty Idx
   · have hIdx_fin : Finite Idx := by
-      let rep : Idx → Q := fun C ↦ C.2.1.some
+      let rep : Idx → Q := fun C ↦ C.property.1.some
       have hinj : Function.Injective rep := fun C₁ C₂ heq ↦ by
         apply Subtype.ext
-        have hm₁ : rep C₁ ∈ C₁.1 := C₁.2.1.some_mem
-        have hm₂ : rep C₂ ∈ C₂.1 := C₂.2.1.some_mem
+        have hm₁ : rep C₁ ∈ C₁.val := C₁.property.1.some_mem
+        have hm₂ : rep C₂ ∈ C₂.val := C₂.property.1.some_mem
         rw [← heq] at hm₂
         ext y
         constructor
         · intro hy; by_contra hy₂
-          exact C₂.2.2.2.1 _ hm₂ y hy₂ (C₁.2.2.1 _ hm₁ y hy)
+          exact C₂.property.2.2.1 _ hm₂ y hy₂ (C₁.property.2.1 _ hm₁ y hy)
         · intro hy; by_contra hy₁
-          exact C₁.2.2.2.1 _ hm₁ y hy₁ (C₂.2.2.1 _ hm₂ y hy)
+          exact C₁.property.2.2.1 _ hm₁ y hy₁ (C₂.property.2.1 _ hm₂ y hy)
       exact Finite.of_injective rep hinj
     have _ : Fintype Idx := Fintype.ofFinite Idx
     let _ : Nonempty Idx := hne
     let per : Idx → ℝ := fun C ↦
-      let _ : Fintype C.1 := Fintype.ofFinite C.1
-      (spectralRadius ℂ ((B.adjacencyMatrix.submatrix (Subtype.val : C.1 → Q)
-        (Subtype.val : C.1 → Q)).map Complex.ofReal)).toReal
+      let _ : Fintype C.val := Fintype.ofFinite C.val
+      (spectralRadius ℂ ((B.adjacencyMatrix.submatrix (Subtype.val : C.val → Q)
+        (Subtype.val : C.val → Q)).map Complex.ofReal)).toReal
     obtain ⟨C₀, _, hC₀_max⟩ := Finset.exists_max_image Finset.univ per Finset.univ_nonempty
-    let _ : Fintype C₀.1 := Fintype.ofFinite C₀.1
-    have hC₀_irr : (B.adjacencyMatrix.submatrix (Subtype.val : C₀.1 → Q)
-        (Subtype.val : C₀.1 → Q)).IsIrreducible :=
+    let _ : Fintype C₀.val := Fintype.ofFinite C₀.val
+    have hC₀_irr : (B.adjacencyMatrix.submatrix (Subtype.val : C₀.val → Q)
+        (Subtype.val : C₀.val → Q)).IsIrreducible :=
       isIrreducible_submatrix_of_communicating (fun i j ↦ B.adjacencyMatrix_nonneg i j)
-        C₀.2.2.1 C₀.2.2.2.1
-    obtain ⟨q₀_C, hq₀_C⟩ := C₀.2.1
-    have _ : Nonempty C₀.1 := ⟨⟨q₀_C, hq₀_C⟩⟩
+        C₀.property.2.1 C₀.property.2.2.1
+    obtain ⟨q₀_C, hq₀_C⟩ := C₀.property.1
+    have _ : Nonempty C₀.val := ⟨⟨q₀_C, hq₀_C⟩⟩
     obtain ⟨hge1, hint⟩ := one_le_and_isIntegral_perronRoot_of_isIrreducible hC₀_irr
-      (fun i j ↦ ⟨{a : A | j.1 ∈ B.step i.1 a}.ncard, B.adjacencyMatrix_apply i.1 j.1⟩)
+      (fun i j ↦ ⟨{a : A | j.val ∈ B.step i.val a}.ncard, B.adjacencyMatrix_apply i.val j.val⟩)
     refine ⟨per C₀, hge1, hint, ?_⟩
     have hlogr : 0 < Real.log (1 / r) := Real.log_pos (one_lt_one_div hr₀ hr₁)
     have hle : dimH (homCodingMap Φ '' B.language) ≤
         ENNReal.ofReal (Real.log (per C₀) / Real.log (1 / r)) := by
       refine (dimH_language_le hr₀ hr₁ hΦ hacc).trans (iSup_le fun C ↦ ?_)
-      let _ : Fintype C.1 := Fintype.ofFinite C.1
-      have hC_irr : (B.adjacencyMatrix.submatrix (Subtype.val : C.1 → Q)
-          (Subtype.val : C.1 → Q)).IsIrreducible :=
+      let _ : Fintype C.val := Fintype.ofFinite C.val
+      have hC_irr : (B.adjacencyMatrix.submatrix (Subtype.val : C.val → Q)
+          (Subtype.val : C.val → Q)).IsIrreducible :=
         isIrreducible_submatrix_of_communicating (fun i j ↦ B.adjacencyMatrix_nonneg i j)
-          C.2.2.1 C.2.2.2.1
-      obtain ⟨qC, hqC⟩ := C.2.1
-      have _ : Nonempty C.1 := ⟨⟨qC, hqC⟩⟩
+          C.property.2.1 C.property.2.2.1
+      obtain ⟨qC, hqC⟩ := C.property.1
+      have _ : Nonempty C.val := ⟨⟨qC, hqC⟩⟩
       have hposC : 0 < per C := spectralRadius_toReal_pos_of_isIrreducible hC_irr
       exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
         (Real.log_le_log hposC (hC₀_max C (Finset.mem_univ C))) hlogr.le)
-    obtain ⟨q_init, hq_init, c₀, hc₀, w₀, hpath₀⟩ := C₀.2.2.2.2
-    have hsub_set : wordMap Φ w₀ '' stateLimitSet Φ B C₀.1 c₀ ⊆
+    obtain ⟨q_init, hq_init, c₀, hc₀, w₀, hpath₀⟩ := C₀.property.2.2.2
+    have hsub_set : wordMap Φ w₀ '' stateLimitSet Φ B C₀.val c₀ ⊆
         homCodingMap Φ '' B.language := by
       rintro y ⟨x, ⟨w, ⟨p, hp0, _, hpath⟩, rfl⟩, rfl⟩
       let w' : ℕ → A := fun n ↦
@@ -1449,7 +1451,7 @@ theorem exists_isIntegral_dimH_language_eq [MetricSpace X] [CompleteSpace X] [No
     have hge_low : ENNReal.ofReal (Real.log (per C₀) / Real.log (1 / r)) ≤
         dimH (homCodingMap Φ '' B.language) := by
       have h1 := le_dimH_stateLimitSet_of_isCommunicatingClass hr₀ hr₁ hΦ hmult
-        C₀.2.2.1 C₀.2.2.2.1 hc₀
+        C₀.property.2.1 C₀.property.2.2.1 hc₀
       rw [← dimH_image_wordMap hr₀ hΦ w₀] at h1
       exact h1.trans (dimH_mono hsub_set)
     exact le_antisymm hle hge_low

@@ -29,6 +29,11 @@ polar and hyperbolic horospherical examples.
   `leviCivitaConnection_openDiagonalFrame_self`, `mgradient_openDiagonalRiemannianMetric`
 * `Bundle.ContMDiffRiemannianMetric.polarHalfPlaneMetric`, `leviCivitaConnection_polarRadialField`,
   `hyperbolicHorosphericalMetric`, `leviCivitaConnection_hyperbolicConcircularField`
+
+## References
+
+* Beldjilali Gherici, Benaoumeur Bayour, Habib Bouzir, *Torse-forming vector field with certain
+  deformations*, arXiv:2602.00112 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -596,7 +601,7 @@ private lemma contMDiff_openConstField (v : E[d]) : ContMDiff (𝓡 d) (𝓡 d).
       (fun y : U ↦ (⟨y, openConstField U v y⟩ : TangentBundle (𝓡 d) U)) := by
   rw [← mpullback_subtypeVal_const]
   exact ((contMDiff_vectorSpace_iff_contDiff (n := ∞)).2 (contDiff_const (c := v)))
-    |>.mpullback_vectorField (contMDiff_subtype_val (I := 𝓡 d) (U := U) (n := ∞))
+    |>.mpullback_vectorField (contMDiff_subtypeVal (I := 𝓡 d) (U := U) (n := ∞))
       (fun x ↦ by
         rw [TauCeti.Manifold.mfderiv_subtype_val]; exact ContinuousLinearMap.isInvertible_equiv)
       le_rfl
@@ -610,7 +615,7 @@ private lemma mlieBracket_openConstField (u v : E[d]) (x : U) :
       one_ne_zero)
     (((contMDiffAt_vectorSpace_iff_contDiffAt (n := 1)).2 contDiffAt_const).mdifferentiableAt
       one_ne_zero)
-    ((contMDiff_subtype_val (I := 𝓡 d) (U := U) (n := 2)) x) (by simp)
+    ((contMDiff_subtypeVal (I := 𝓡 d) (U := U) (n := 2)) x) (by simp)
   rw [← h]; simp only [mpullback, mlieBracket_const_model_space, map_zero]
 
 /-- Smooth diagonal Riemannian metric $\sum_{i=1}^d a_i(x)^2 (dx^i)^2$ on `U : Opens E[d]`. -/
@@ -724,18 +729,18 @@ theorem mvfderiv_openDiagonalFrame (a : Fin d → U → ℝ) (i : Fin d) (φ : U
   rw [openDiagonalFrame_def, map_smul, map_smul, smul_eq_mul, openCoordPartial_def]
 
 @[simp] theorem openCoordPartial_comp_subtypeVal (i : Fin d) (Φ : E[d] → ℝ) (x : U) :
-    openCoordPartial U i (fun y : U ↦ Φ y.1) x = coordPartial i Φ x.1 := by
-  by_cases hΦ : DifferentiableAt ℝ Φ x.1
-  · rw [openCoordPartial_def, show (fun y : U ↦ Φ y.1) = Φ ∘ Subtype.val from rfl,
+    openCoordPartial U i (fun y : U ↦ Φ y.val) x = coordPartial i Φ x.val := by
+  by_cases hΦ : DifferentiableAt ℝ Φ x.val
+  · rw [openCoordPartial_def, show (fun y : U ↦ Φ y.val) = Φ ∘ Subtype.val from rfl,
       mvfderiv_comp_apply x hΦ.mdifferentiableAt
-        (contMDiff_subtype_val.mdifferentiableAt one_ne_zero),
+        (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero),
       TauCeti.mvfderiv_eq_fderiv_apply, TauCeti.Manifold.mfderiv_subtype_val,
       ContinuousLinearEquiv.coe_coe, TauCeti.Manifold.tangentSpaceOpenEquiv_apply]; rfl
   · have hnot : ¬MDifferentiableAt (𝓡 d) 𝓘(ℝ) (Φ ∘ (Subtype.val : U → E[d])) x := fun hm ↦
       hΦ <| mdifferentiableAt_iff_differentiableAt.mp <|
         ((differentiableWithinAt_localInvariantProp (I := 𝓡 d) (I' := 𝓘(ℝ)))
-          |>.liftPropAt_iff_comp_subtype_val (U := U) Φ x).mpr hm
-    rw [openCoordPartial_def, show (fun y : U ↦ Φ y.1) = Φ ∘ Subtype.val from rfl,
+          |>.liftPropAt_iff_comp_subtypeVal (U := U) Φ x).mpr hm
+    rw [openCoordPartial_def, show (fun y : U ↦ Φ y.val) = Φ ∘ Subtype.val from rfl,
       mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hnot, ContinuousLinearMap.comp_zero,
       zero_apply, coordPartial_def, fderiv_zero_of_not_differentiableAt hΦ, zero_apply]
 
@@ -744,14 +749,14 @@ theorem mvfderiv_openDiagonalFrame (a : Fin d → U → ℝ) (i : Fin d) (φ : U
   rw [openCoordPartial_def, mvfderiv_const, zero_apply]
 
 @[simp] theorem openCoordPartial_coord (i j : Fin d) (x : U) :
-    openCoordPartial U i (fun y : U ↦ y.1 j) x = if i = j then 1 else 0 := by
+    openCoordPartial U i (fun y : U ↦ y.val j) x = if i = j then 1 else 0 := by
   rw [openCoordPartial_comp_subtypeVal U i (fun z ↦ z j) x, coordPartial_coord]
 
 section OpenCoordCalculus
 variable {i j : Fin d} {ψ : ℝ → ℝ} {φ θ : U → ℝ} {x : U}
 /-- Chain rule for `openCoordPartial` of `fun y ↦ ψ (y.1 j)`. -/
-theorem openCoordPartial_comp_coord_eq (hψ : DifferentiableAt ℝ ψ (x.1 j)) :
-    openCoordPartial U i (fun y : U ↦ ψ (y.1 j)) x = if i = j then deriv ψ (x.1 j) else 0 := by
+theorem openCoordPartial_comp_coord_eq (hψ : DifferentiableAt ℝ ψ (x.val j)) :
+    openCoordPartial U i (fun y : U ↦ ψ (y.val j)) x = if i = j then deriv ψ (x.val j) else 0 := by
   rw [openCoordPartial_comp_subtypeVal U i (fun z ↦ ψ (z j)) x, coordPartial_comp_coord_eq hψ]
 
 /-- Chain rule for `openCoordPartial` of `ψ ∘ φ` on `U`. -/
@@ -976,18 +981,18 @@ theorem nonempty_polarHalfPlaneOpens : (polarHalfPlaneOpens : Set E[2]).Nonempty
   ⟨EuclideanSpace.single 0 1, by simp [polarHalfPlaneOpens]⟩
 
 /-- Scale functions $(1, x_0)$ of the polar metric $dr^2 + r^2 d\theta^2$. -/
-def polarScale (i : Fin 2) (x : polarHalfPlaneOpens) : ℝ := if i = 0 then 1 else x.1 0
+def polarScale (i : Fin 2) (x : polarHalfPlaneOpens) : ℝ := if i = 0 then 1 else x.val 0
 
 private lemma contMDiff_polarScale (i : Fin 2) : ContMDiff (𝓡 2) 𝓘(ℝ) ∞ (polarScale i) := by
   fin_cases i
   · exact contMDiff_const
   · exact (EuclideanSpace.proj (0 : Fin 2) : E[2] →L[ℝ] ℝ).contDiff.contMDiff.comp
-      contMDiff_subtype_val
+      contMDiff_subtypeVal
 
 private lemma polarScale_ne_zero (i : Fin 2) (x : polarHalfPlaneOpens) : polarScale i x ≠ 0 := by
   fin_cases i
   · simp [polarScale]
-  · exact (show 0 < x.1 0 from x.2).ne'
+  · exact (show 0 < x.val 0 from x.property).ne'
 
 /-- Smooth polar Riemannian metric $dr^2 + r^2 d\theta^2$ on `polarHalfPlaneOpens`. -/
 def polarHalfPlaneMetric :
@@ -1002,7 +1007,7 @@ theorem leviCivitaConnection_polarRadialField (x : polarHalfPlaneOpens)
     (u : TangentSpace (𝓡 2) x) :
     (let _ : RiemannianBundle _ := ⟨polarHalfPlaneMetric.toRiemannianMetric⟩;
       leviCivitaConnection (𝓡 2) polarHalfPlaneOpens
-        (fun y ↦ y.1 0 • openDiagonalFrame polarHalfPlaneOpens polarScale 0 y) x u) = u := by
+        (fun y ↦ y.val 0 • openDiagonalFrame polarHalfPlaneOpens polarScale 0 y) x u) = u := by
   unfold polarHalfPlaneMetric
   let gP := openDiagonalRiemannianMetric polarHalfPlaneOpens polarScale
     contMDiff_polarScale polarScale_ne_zero
@@ -1010,11 +1015,11 @@ theorem leviCivitaConnection_polarRadialField (x : polarHalfPlaneOpens)
     (clm_ext_openDiagonalFrame polarHalfPlaneOpens contMDiff_polarScale polarScale_ne_zero
       (L₁ := (let _ : RiemannianBundle _ := ⟨gP.toRiemannianMetric⟩;
         leviCivitaConnection (𝓡 2) polarHalfPlaneOpens
-          (fun y ↦ y.1 0 • openDiagonalFrame polarHalfPlaneOpens polarScale 0 y) x))
+          (fun y ↦ y.val 0 • openDiagonalFrame polarHalfPlaneOpens polarScale 0 y) x))
       (L₂ := ContinuousLinearMap.id ℝ (TangentSpace (𝓡 2) x)) fun i ↦ ?_) u
-  have hc : MDiffAt (fun y : polarHalfPlaneOpens ↦ y.1 0) x :=
+  have hc : MDiffAt (fun y : polarHalfPlaneOpens ↦ y.val 0) x :=
     (((EuclideanSpace.proj (0 : Fin 2) : E[2] →L[ℝ] ℝ).contDiff.contMDiff.comp
-      (contMDiff_subtype_val (n := ∞))) x).mdifferentiableAt (by simp)
+      (contMDiff_subtypeVal (n := ∞))) x).mdifferentiableAt (by simp)
   fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, ContinuousLinearMap.id_apply]
   · rw [leviCivitaConnection_smul_openDiagonalFrame_self polarHalfPlaneOpens
       contMDiff_polarScale polarScale_ne_zero hc 0,
@@ -1022,8 +1027,8 @@ theorem leviCivitaConnection_polarRadialField (x : polarHalfPlaneOpens)
     have hp0 : polarScale 0 = fun _ ↦ 1 := rfl; simp [hp0, polarScale]
   · rw [leviCivitaConnection_smul_openDiagonalFrame_of_ne polarHalfPlaneOpens
       contMDiff_polarScale polarScale_ne_zero hc (by decide : (1 : Fin 2) ≠ 0)]
-    have hp1 : polarScale 1 = fun y : polarHalfPlaneOpens ↦ y.1 0 := rfl
-    have hx0 : x.1 0 ≠ 0 := (show 0 < x.1 0 from x.2).ne'
+    have hp1 : polarScale 1 = fun y : polarHalfPlaneOpens ↦ y.val 0 := rfl
+    have hx0 : x.val 0 ≠ 0 := (show 0 < x.val 0 from x.property).ne'
     rw [hp1, openCoordPartial_coord, openCoordPartial_coord]; simp [polarScale, hx0]
 
 /-- Scale functions $(1, e^{x_0}, e^{x_0})$ of hyperbolic 3-space in horospherical coordinates. -/

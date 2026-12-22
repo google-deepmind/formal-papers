@@ -50,6 +50,11 @@ standard Lean axioms:
   `Quadrature.pairChordalEnergy_le_of_isSharpConfiguration_one`,
   `Quadrature.exists_not_pairChordalEnergy_le_of_not_completelyMonotone`,
   `Quadrature.exists_not_pairChordalEnergy_le_of_not_isSharpConfiguration`.
+
+## References
+
+* Sergiy Borodachov, *Min-Max Polarization for Certain Classes of Sharp Configurations on the
+  Sphere*, arXiv:2203.13756 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,18 +214,19 @@ namespace Quadrature
 /-! ### 2. Pair Inner Products, Sharp Configurations, and Pair Chordal Energy -/
 
 private lemma norm_sub_sq_unitSphere {d : ℕ} (u v : UnitSphere d) :
-    ‖u.1 - v.1‖ ^ 2 = 2 - 2 * ⟪u.1, v.1⟫ := by
-  rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp u.2, mem_sphere_zero_iff_norm.mp v.2]
+    ‖u.val - v.val‖ ^ 2 = 2 - 2 * ⟪u.val, v.val⟫ := by
+  rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp u.property, mem_sphere_zero_iff_norm.mp
+      v.property]
   ring
 
 private lemma inner_mem_Ico_of_ne {d : ℕ} {u v : UnitSphere d} (huv : u ≠ v) :
-    ⟪u.1, v.1⟫ ∈ Set.Ico (-1 : ℝ) 1 := by
+    ⟪u.val, v.val⟫ ∈ Set.Ico (-1 : ℝ) 1 := by
   constructor
-  · have hadd : 0 ≤ ‖u.1 + v.1‖ ^ 2 := sq_nonneg _
-    rw [norm_add_sq_real, mem_sphere_zero_iff_norm.mp u.2,
-      mem_sphere_zero_iff_norm.mp v.2] at hadd
+  · have hadd : 0 ≤ ‖u.val + v.val‖ ^ 2 := sq_nonneg _
+    rw [norm_add_sq_real, mem_sphere_zero_iff_norm.mp u.property,
+      mem_sphere_zero_iff_norm.mp v.property] at hadd
     linarith
-  · have hsub_pos : 0 < ‖u.1 - v.1‖ ^ 2 :=
+  · have hsub_pos : 0 < ‖u.val - v.val‖ ^ 2 :=
       sq_pos_of_pos (norm_pos_iff.mpr (sub_ne_zero.mpr fun h ↦ huv (Subtype.ext h)))
     rw [norm_sub_sq_unitSphere] at hsub_pos
     linarith
@@ -350,7 +356,7 @@ private lemma finrank_harmonic_pos {D : ℕ} (hD : 2 ≤ D) (k : ℕ) :
 private lemma sum_sphericalGegenbauerPoly_eq_zero_iff_forall_harmonic {d N : ℕ} (hd : 1 ≤ d)
     (k : ℕ) (x : Fin N → UnitSphere d) :
     (∑ i : Fin N, ∑ j : Fin N,
-        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(x i).1, (x j).1⟫ = 0) ↔
+        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(x i).val, (x j).val⟫ = 0) ↔
       ∀ f ∈ MvPolynomial.sphericalHarmonicSubmodule (Fin (d + 1)) k,
         ∑ i : Fin N, f (x i) = 0 := by
   have hD : 2 ≤ d + 1 := by omega
@@ -363,12 +369,12 @@ private lemma sum_sphericalGegenbauerPoly_eq_zero_iff_forall_harmonic {d N : ℕ
     ⟨stdOrthonormalBasis ℝ _⟩
   let Y := fun r ↦ ((MvPolynomial.sphericalHarmonicEquivLp k).symm (b r) : C(UnitSphere d, ℝ))
   have hmul : m * (∑ i : Fin N, ∑ j : Fin N,
-        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(x i).1, (x j).1⟫) =
+        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(x i).val, (x j).val⟫) =
       ∑ r, (∑ i : Fin N, Y r (x i)) ^ 2 := by
     calc m * (∑ i : Fin N, ∑ j : Fin N,
-          (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(x i).1, (x j).1⟫)
+          (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(x i).val, (x j).val⟫)
         = ∑ i : Fin N, ∑ j : Fin N,
-            m * (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(x i).1, (x j).1⟫ := by
+            m * (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(x i).val, (x j).val⟫ := by
           simp_rw [Finset.mul_sum]
       _ = ∑ i : Fin N, ∑ j : Fin N, ∑ r, Y r (x i) * Y r (x j) := by
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -390,20 +396,20 @@ private lemma sum_sphericalGegenbauerPoly_eq_zero_iff_forall_harmonic {d N : ℕ
       sq_eq_zero_iff.mp ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hsq_zero r
         (Finset.mem_univ r))
     let Φ : MvPolynomial.sphericalHarmonicLpSubmodule (Fin (d + 1)) k → ℝ := fun w ↦
-      ∑ i : Fin N, ((MvPolynomial.sphericalHarmonicEquivLp k).symm w).1 (x i)
+      ∑ i : Fin N, ((MvPolynomial.sphericalHarmonicEquivLp k).symm w).val (x i)
     have hΦ_sum : ∀ (s : Finset (Fin (Module.finrank ℝ
           (MvPolynomial.sphericalHarmonicLpSubmodule (Fin (d + 1)) k)))) (c : _ → ℝ),
         Φ (∑ r ∈ s, c r • b r) = 0 := by
       intro s c
       induction s using Finset.induction_on with
       | empty =>
-        simp only [Φ, Finset.sum_empty, map_zero, Submodule.coe_zero, ContinuousMap.zero_apply,
+        simp only [Φ, Finset.sum_empty, map_zero, Submodule.coe_zero, zero_apply,
           Finset.sum_const_zero]
       | insert r s hr ih =>
         have hadd : Φ (c r • b r + ∑ j ∈ s, c j • b j) =
             c r * Φ (b r) + Φ (∑ j ∈ s, c j • b j) := by
           simp only [Φ, map_add, map_smul, Submodule.coe_add, SetLike.val_smul,
-            ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul,
+            add_apply, smul_apply, smul_eq_mul,
             Finset.sum_add_distrib, ← Finset.mul_sum]
         rw [Finset.sum_insert hr, hadd, ih, add_zero, show Φ (b r) = 0 from hY_zero r, mul_zero]
     let v := MvPolynomial.sphericalHarmonicEquivLp k ⟨f, hf⟩
@@ -418,7 +424,8 @@ private lemma sum_sphericalGegenbauerPoly_eq_zero_iff_forall_harmonic {d N : ℕ
   · intro hall
     have hsq_zero : ∑ r, (∑ i : Fin N, Y r (x i)) ^ 2 = 0 :=
       Finset.sum_eq_zero fun r _ ↦ by
-        rw [hall (Y r) ((MvPolynomial.sphericalHarmonicEquivLp k).symm (b r)).2, sq, mul_zero]
+        rw [hall (Y r) ((MvPolynomial.sphericalHarmonicEquivLp k).symm
+            (b r)).property, sq, mul_zero]
     exact (mul_eq_zero.mp (hmul.trans hsq_zero)).resolve_left hm_pos.ne'
 
 private lemma integral_sphericalHarmonic_eq_zero {d k : ℕ} (hk : 1 ≤ k)
@@ -491,29 +498,29 @@ theorem isSphericalDesign_iff_sum_sphericalGegenbauerPoly_eq_zero {d L N : ℕ} 
 private lemma sum_sphericalGegenbauerPoly_univ_nonneg {d N : ℕ} (hd : 1 ≤ d) (k : ℕ)
     (y : Fin N → UnitSphere d) :
     0 ≤ ∑ i : Fin N, ∑ j : Fin N,
-      (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(y i).1, (y j).1⟫ := by
+      (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(y i).val, (y j).val⟫ := by
   have hfin : Module.finrank ℝ (EuclideanSpace ℝ (Fin (d + 1))) = d + 1 :=
     finrank_euclideanSpace_fin
   have hD : 2 ≤ Module.finrank ℝ (EuclideanSpace ℝ (Fin (d + 1))) := by omega
   simpa [hfin] using InnerProductSpace.sum_sphericalGegenbauerPoly_nonneg hD k Finset.univ
-    (fun _ : Fin N ↦ (1 : ℝ)) (fun i : Fin N ↦ (y i).1)
-    (fun i _ ↦ mem_sphere_zero_iff_norm.mp (y i).2)
+    (fun _ : Fin N ↦ (1 : ℝ)) (fun i : Fin N ↦ (y i).val)
+    (fun i _ ↦ mem_sphere_zero_iff_norm.mp (y i).property)
 
 private lemma sum_offDiag_eval_inner_eq {d N : ℕ} (p : ℝ[X]) (z : Fin N → UnitSphere d) :
-    (∑ ij ∈ Finset.univ.offDiag, p.eval ⟪(z ij.1).1, (z ij.2).1⟫) =
-      (∑ i : Fin N, ∑ j : Fin N, p.eval ⟪(z i).1, (z j).1⟫) - (N : ℝ) * p.eval 1 := by
-  have hsplit : (∑ i : Fin N, ∑ j : Fin N, p.eval ⟪(z i).1, (z j).1⟫) =
-      (∑ ij ∈ (Finset.univ : Finset (Fin N)).diag, p.eval ⟪(z ij.1).1, (z ij.2).1⟫) +
-        ∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag, p.eval ⟪(z ij.1).1, (z ij.2).1⟫ := by
+    (∑ ij ∈ Finset.univ.offDiag, p.eval ⟪(z ij.1).val, (z ij.2).val⟫) =
+      (∑ i : Fin N, ∑ j : Fin N, p.eval ⟪(z i).val, (z j).val⟫) - (N : ℝ) * p.eval 1 := by
+  have hsplit : (∑ i : Fin N, ∑ j : Fin N, p.eval ⟪(z i).val, (z j).val⟫) =
+      (∑ ij ∈ (Finset.univ : Finset (Fin N)).diag, p.eval ⟪(z ij.1).val, (z ij.2).val⟫) +
+        ∑ ij ∈ (Finset.univ : Finset (Fin N)).offDiag, p.eval ⟪(z ij.1).val, (z ij.2).val⟫ := by
     symm
     rw [← Finset.sum_union (Finset.disjoint_diag_offDiag Finset.univ),
       Finset.diag_union_offDiag, Finset.sum_product]
-  have hdiag : (∑ ij ∈ (Finset.univ : Finset (Fin N)).diag, p.eval ⟪(z ij.1).1, (z ij.2).1⟫) =
+  have hdiag : (∑ ij ∈ (Finset.univ : Finset (Fin N)).diag, p.eval ⟪(z ij.1).val, (z ij.2).val⟫) =
       (N : ℝ) * p.eval 1 := by
     have hcongr : ∀ ij ∈ (Finset.univ : Finset (Fin N)).diag,
-        p.eval ⟪(z ij.1).1, (z ij.2).1⟫ = p.eval 1 := fun ij hij ↦ by
+        p.eval ⟪(z ij.1).val, (z ij.2).val⟫ = p.eval 1 := fun ij hij ↦ by
       rw [(Finset.mem_diag.mp hij).2, real_inner_self_eq_norm_sq,
-        mem_sphere_zero_iff_norm.mp (z ij.2).2, one_pow]
+        mem_sphere_zero_iff_norm.mp (z ij.2).property, one_pow]
     rw [Finset.sum_congr rfl hcongr, Finset.sum_const, Finset.diag_card, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul]
   linarith
@@ -521,19 +528,19 @@ private lemma sum_offDiag_eval_inner_eq {d N : ℕ} (p : ℝ[X]) (z : Fin N → 
 private lemma sum_offDiag_poly_sub_eq_sum_gegenbauer {d L N : ℕ} (hd : 1 ≤ d)
     {x : Fin N → UnitSphere d} (hx : IsSphericalDesign d L x) {p : ℝ[X]}
     (hp_deg : p.natDegree ≤ L) (y : Fin N → UnitSphere d) :
-    (∑ ij ∈ Finset.univ.offDiag, p.eval ⟪(y ij.1).1, (y ij.2).1⟫) -
-      (∑ ij ∈ Finset.univ.offDiag, p.eval ⟪(x ij.1).1, (x ij.2).1⟫) =
+    (∑ ij ∈ Finset.univ.offDiag, p.eval ⟪(y ij.1).val, (y ij.2).val⟫) -
+      (∑ ij ∈ Finset.univ.offDiag, p.eval ⟪(x ij.1).val, (x ij.2).val⟫) =
       ∑ k ∈ Finset.Icc 1 L, Polynomial.sphericalGegenbauerCoeff (d + 1) p k *
         ∑ i : Fin N, ∑ j : Fin N,
-          (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(y i).1, (y j).1⟫ := by
+          (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(y i).val, (y j).val⟫ := by
   have hD : 2 ≤ d + 1 := by omega
   have hexp := Polynomial.eq_sum_sphericalGegenbauerCoeff hD p hp_deg
   have hdouble : ∀ z : Fin N → UnitSphere d,
-      (∑ i : Fin N, ∑ j : Fin N, p.eval ⟪(z i).1, (z j).1⟫) =
+      (∑ i : Fin N, ∑ j : Fin N, p.eval ⟪(z i).val, (z j).val⟫) =
         Polynomial.sphericalGegenbauerCoeff (d + 1) p 0 * (N : ℝ) ^ 2 +
           ∑ k ∈ Finset.Icc 1 L, Polynomial.sphericalGegenbauerCoeff (d + 1) p k *
             ∑ i : Fin N, ∑ j : Fin N,
-              (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(z i).1, (z j).1⟫ := by
+              (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(z i).val, (z j).val⟫ := by
     intro z
     have hp_eval : ∀ t : ℝ, p.eval t = ∑ k ∈ Finset.range (L + 1),
         Polynomial.sphericalGegenbauerCoeff (d + 1) p k *
@@ -545,10 +552,10 @@ private lemma sum_offDiag_poly_sub_eq_sum_gegenbauer {d L N : ℕ} (hd : 1 ≤ d
     have hswap : ∀ i : Fin N,
         (∑ j : Fin N, ∑ k ∈ Finset.range (L + 1),
             Polynomial.sphericalGegenbauerCoeff (d + 1) p k *
-              (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(z i).1, (z j).1⟫) =
+              (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(z i).val, (z j).val⟫) =
           ∑ k ∈ Finset.range (L + 1), ∑ j : Fin N,
             Polynomial.sphericalGegenbauerCoeff (d + 1) p k *
-              (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(z i).1, (z j).1⟫ :=
+              (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(z i).val, (z j).val⟫ :=
       fun _ ↦ Finset.sum_comm
     simp_rw [hswap]
     rw [Finset.sum_comm]
@@ -561,7 +568,7 @@ private lemma sum_offDiag_poly_sub_eq_sum_gegenbauer {d L N : ℕ} (hd : 1 ≤ d
       Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one, sq]
   have hx_zero : ∑ k ∈ Finset.Icc 1 L, Polynomial.sphericalGegenbauerCoeff (d + 1) p k *
       ∑ i : Fin N, ∑ j : Fin N,
-        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(x i).1, (x j).1⟫ = 0 :=
+        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(x i).val, (x j).val⟫ = 0 :=
     Finset.sum_eq_zero fun k hk ↦ by
       obtain ⟨hk1, hkL⟩ := Finset.mem_Icc.mp hk
       rw [(isSphericalDesign_iff_sum_sphericalGegenbauerPoly_eq_zero hd hx.one_le_card x).mp
@@ -607,7 +614,7 @@ theorem isSphericalDesign_of_pairChordalEnergy_poly_eq {d L N : ℕ} (hd : 1 ≤
     IsSphericalDesign d L y := by
   have hsub0 : ∑ k ∈ Finset.Icc 1 L, Polynomial.sphericalGegenbauerCoeff (d + 1) p k *
       ∑ i : Fin N, ∑ j : Fin N,
-        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(y i).1, (y j).1⟫ = 0 := by
+        (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval ⟪(y i).val, (y j).val⟫ = 0 := by
     rw [← sum_offDiag_poly_sub_eq_sum_gegenbauer hd hx hp_deg y, heq, sub_self]
   have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg fun k hk ↦
     mul_nonneg (hp_pos k (Finset.mem_Icc.mp hk).1 (Finset.mem_Icc.mp hk).2).le
@@ -620,10 +627,10 @@ theorem isSphericalDesign_of_pairChordalEnergy_poly_eq {d L N : ℕ} (hd : 1 ≤
 /-! ### 4. Delsarte–Goethals–Seidel Distance Bound, Witnesses, $m = 1$ Base Case, and Sharpness -/
 
 private lemma exists_unit_ortho_on_sphere {d : ℕ} (hd : 1 ≤ d) (u : UnitSphere d) :
-    ∃ v : EuclideanSpace ℝ (Fin (d + 1)), ‖v‖ = 1 ∧ ⟪u.1, v⟫ = 0 := by
-  let W : Submodule ℝ (EuclideanSpace ℝ (Fin (d + 1))) := Submodule.span ℝ {u.1}
+    ∃ v : EuclideanSpace ℝ (Fin (d + 1)), ‖v‖ = 1 ∧ ⟪u.val, v⟫ = 0 := by
+  let W : Submodule ℝ (EuclideanSpace ℝ (Fin (d + 1))) := Submodule.span ℝ {u.val}
   have hW_le : Module.finrank ℝ W ≤ 1 := by
-    simpa using finrank_span_le_card ({u.1} : Set (EuclideanSpace ℝ (Fin (d + 1))))
+    simpa using finrank_span_le_card ({u.val} : Set (EuclideanSpace ℝ (Fin (d + 1))))
   have hsum := Submodule.finrank_add_finrank_orthogonal W
   rw [finrank_euclideanSpace_fin] at hsum
   have horth_pos : 0 < Module.finrank ℝ Wᗮ := by omega
@@ -682,27 +689,28 @@ theorem card_pairInnerProducts_ge_of_odd_design {d m N : ℕ} (hd : 1 ≤ d)
   let i₀ : Fin N := ⟨0, hdes.one_le_card⟩
   let y₀ : UnitSphere d := y i₀
   let L_poly : MvPolynomial (Fin (d + 1)) ℝ :=
-    ∑ r : Fin (d + 1), MvPolynomial.C (y₀.1 r) * MvPolynomial.X r
+    ∑ r : Fin (d + 1), MvPolynomial.C (y₀.val r) * MvPolynomial.X r
   have hL_deg : L_poly.totalDegree ≤ 1 :=
     mvPoly_totalDegree_sum_le _ _ _ fun r _ ↦
       (MvPolynomial.totalDegree_mul _ _).trans
         (by simp [MvPolynomial.totalDegree_C, MvPolynomial.totalDegree_X])
-  have hL_eval : ∀ u : UnitSphere d, MvPolynomial.sphereEval L_poly u = ⟪y₀.1, u.1⟫ := fun u ↦ by
-    simp only [L_poly, map_sum, map_mul, ContinuousMap.sum_apply, ContinuousMap.mul_apply,
+  have hL_eval : ∀ u : UnitSphere d, MvPolynomial.sphereEval L_poly u = ⟪y₀.val, u.val⟫ :=
+      fun u ↦ by
+    simp only [L_poly, map_sum, map_mul, sum_apply, mul_apply,
       MvPolynomial.sphereEval_apply, MvPolynomial.eval_C, MvPolynomial.eval_X,
       PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
     exact Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
   let P : MvPolynomial (Fin (d + 1)) ℝ := Polynomial.aeval L_poly R
   have hP_deg : P.totalDegree ≤ 2 * m - 1 :=
     (totalDegree_aeval_linear_le hL_deg R).trans hR_deg
-  have hP_eval : ∀ u : UnitSphere d, MvPolynomial.sphereEval P u = R.eval ⟪y₀.1, u.1⟫ :=
+  have hP_eval : ∀ u : UnitSphere d, MvPolynomial.sphereEval P u = R.eval ⟪y₀.val, u.val⟫ :=
     fun u ↦ by
-      change MvPolynomial.sphereEval (Polynomial.aeval L_poly R) u = R.eval ⟪y₀.1, u.1⟫
+      change MvPolynomial.sphereEval (Polynomial.aeval L_poly R) u = R.eval ⟪y₀.val, u.val⟫
       conv_lhs => rw [R.as_sum_range_C_mul_X_pow]
       conv_rhs => rw [R.as_sum_range_C_mul_X_pow, ← Polynomial.coe_evalRingHom]
       simp only [map_sum, map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X,
-        MvPolynomial.algebraMap_eq, ContinuousMap.sum_apply, ContinuousMap.mul_apply,
-        ContinuousMap.pow_apply, hL_eval u, Polynomial.coe_evalRingHom, Polynomial.eval_C,
+        MvPolynomial.algebraMap_eq, sum_apply, mul_apply,
+        pow_apply, hL_eval u, Polynomial.coe_evalRingHom, Polynomial.eval_C,
         Polynomial.eval_X]
       exact Finset.sum_congr rfl fun k _ ↦ by simp
   have hR_eval : ∀ t : ℝ, R.eval t = (1 - t) * ∏ s ∈ S, (t - s) ^ 2 := fun t ↦ by
@@ -714,24 +722,25 @@ theorem card_pairInnerProducts_ge_of_odd_design {d m N : ℕ} (hd : 1 ≤ d)
     rw [hP_eval (y j), hR_eval]
     by_cases hj : j = i₀
     · subst hj
-      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp y₀.2, one_pow, sub_self,
+      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp y₀.property, one_pow, sub_self,
         zero_mul]
-    · have hmem : ⟪y₀.1, (y j).1⟫ ∈ S :=
+    · have hmem : ⟪y₀.val, (y j).val⟫ ∈ S :=
         mem_pairInnerProducts_iff.mpr ⟨i₀, j, Ne.symm hj, hinj.ne (Ne.symm hj), rfl⟩
       rw [Finset.prod_eq_zero hmem (by simp), mul_zero]
-  have hint0 : ∫ u, R.eval ⟪y₀.1, u.1⟫ ∂(sphereProbMeasure d) = 0 := by
-    have hcongr : (fun u : UnitSphere d ↦ R.eval ⟪y₀.1, u.1⟫) = MvPolynomial.sphereEval P :=
+  have hint0 : ∫ u, R.eval ⟪y₀.val, u.val⟫ ∂(sphereProbMeasure d) = 0 := by
+    have hcongr : (fun u : UnitSphere d ↦ R.eval ⟪y₀.val, u.val⟫) = MvPolynomial.sphereEval P :=
       funext fun u ↦ (hP_eval u).symm
     rw [hcongr, ((isSphericalDesign_iff d (2 * m - 1) y).mp hdes).2 P hP_deg]
     simp [hP_nodes]
-  have hR_nonneg : ∀ u : UnitSphere d, 0 ≤ R.eval ⟪y₀.1, u.1⟫ := fun u ↦ by
+  have hR_nonneg : ∀ u : UnitSphere d, 0 ≤ R.eval ⟪y₀.val, u.val⟫ := fun u ↦ by
     rw [hR_eval]
-    have hcs : ⟪y₀.1, u.1⟫ ≤ 1 := by
-      have := real_inner_le_norm y₀.1 u.1
-      rwa [mem_sphere_zero_iff_norm.mp y₀.2, mem_sphere_zero_iff_norm.mp u.2, mul_one] at this
+    have hcs : ⟪y₀.val, u.val⟫ ≤ 1 := by
+      have := real_inner_le_norm y₀.val u.val
+      rwa [mem_sphere_zero_iff_norm.mp y₀.property, mem_sphere_zero_iff_norm.mp u.property,
+          mul_one] at this
     exact mul_nonneg (sub_nonneg.mpr hcs) (Finset.prod_nonneg fun _ _ ↦ sq_nonneg _)
-  have hcont : Continuous (fun u : UnitSphere d ↦ R.eval ⟪y₀.1, u.1⟫) := by
-    rw [show (fun u : UnitSphere d ↦ R.eval ⟪y₀.1, u.1⟫) = MvPolynomial.sphereEval P from
+  have hcont : Continuous (fun u : UnitSphere d ↦ R.eval ⟪y₀.val, u.val⟫) := by
+    rw [show (fun u : UnitSphere d ↦ R.eval ⟪y₀.val, u.val⟫) = MvPolynomial.sphereEval P from
       funext fun u ↦ (hP_eval u).symm]
     exact (MvPolynomial.sphereEval P).continuous
   have hae := (integral_eq_zero_iff_of_nonneg_ae (Filter.Eventually.of_forall hR_nonneg)
@@ -740,19 +749,19 @@ theorem card_pairInnerProducts_ge_of_odd_design {d m N : ℕ} (hd : 1 ≤ d)
   obtain ⟨v, hv_norm, hv_orth⟩ := exists_unit_ortho_on_sphere hd y₀
   have hall_Icc : ∀ t ∈ Set.Icc (-1 : ℝ) 1, R.eval t = 0 := fun t ht ↦ by
     have ht_sq : 0 ≤ 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
-    let w : EuclideanSpace ℝ (Fin (d + 1)) := t • y₀.1 + Real.sqrt (1 - t ^ 2) • v
+    let w : EuclideanSpace ℝ (Fin (d + 1)) := t • y₀.val + Real.sqrt (1 - t ^ 2) • v
     have hw_norm : ‖w‖ = 1 := by
       have hsq : ‖w‖ ^ 2 = 1 := by
         rw [norm_add_sq_real, norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-          mem_sphere_zero_iff_norm.mp y₀.2, hv_norm, mul_one, mul_one, inner_smul_left,
+          mem_sphere_zero_iff_norm.mp y₀.property, hv_norm, mul_one, mul_one, inner_smul_left,
           inner_smul_right, RCLike.conj_to_real, hv_orth, mul_zero, mul_zero, mul_zero, add_zero,
           sq_abs, sq_abs, Real.sq_sqrt ht_sq]
         ring
       nlinarith [norm_nonneg w]
     let u_t : UnitSphere d := ⟨w, mem_sphere_zero_iff_norm.mpr hw_norm⟩
-    have hinner : ⟪y₀.1, u_t.1⟫ = t := by
-      rw [show u_t.1 = w from rfl, inner_add_right, inner_smul_right, inner_smul_right,
-        real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp y₀.2, hv_orth]
+    have hinner : ⟪y₀.val, u_t.val⟫ = t := by
+      rw [show u_t.val = w from rfl, inner_add_right, inner_smul_right, inner_smul_right,
+        real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp y₀.property, hv_orth]
       ring
     simpa [hinner] using hall_u u_t
   have hR_ne : R ≠ 0 :=
@@ -776,19 +785,19 @@ theorem card_pairInnerProducts_ge_of_odd_design {d m N : ℕ} (hd : 1 ≤ d)
 /-- Canonical $2(d + 1)$-point regular cross-polytope configuration
 $(\pm e_0, \dots, \pm e_d)$ on $S^d$. -/
 noncomputable def crossPolytopeSphereConfig (d : ℕ) (i : Fin (2 * (d + 1))) : UnitSphere d :=
-  if h : i.1 < d + 1 then
-    ⟨EuclideanSpace.single ⟨i.1, h⟩ (1 : ℝ), mem_sphere_zero_iff_norm.mpr (by simp)⟩
+  if h : i.val < d + 1 then
+    ⟨EuclideanSpace.single ⟨i.val, h⟩ (1 : ℝ), mem_sphere_zero_iff_norm.mpr (by simp)⟩
   else
-    ⟨-EuclideanSpace.single ⟨i.1 - (d + 1), by omega⟩ (1 : ℝ),
+    ⟨-EuclideanSpace.single ⟨i.val - (d + 1), by omega⟩ (1 : ℝ),
       mem_sphere_zero_iff_norm.mpr (by simp)⟩
 
 /-- Unapplied definitional equality for `Quadrature.crossPolytopeSphereConfig`. -/
 theorem crossPolytopeSphereConfig_def (d : ℕ) :
     crossPolytopeSphereConfig d = fun i : Fin (2 * (d + 1)) ↦
-      if h : i.1 < d + 1 then
-        ⟨EuclideanSpace.single ⟨i.1, h⟩ (1 : ℝ), mem_sphere_zero_iff_norm.mpr (by simp)⟩
+      if h : i.val < d + 1 then
+        ⟨EuclideanSpace.single ⟨i.val, h⟩ (1 : ℝ), mem_sphere_zero_iff_norm.mpr (by simp)⟩
       else
-        ⟨-EuclideanSpace.single ⟨i.1 - (d + 1), by omega⟩ (1 : ℝ),
+        ⟨-EuclideanSpace.single ⟨i.val - (d + 1), by omega⟩ (1 : ℝ),
           mem_sphere_zero_iff_norm.mpr (by simp)⟩ := by
   rfl
 
@@ -798,23 +807,23 @@ private lemma injective_crossPolytopeSphereConfig (d : ℕ) :
   have hval := congrArg Subtype.val hij
   simp only [crossPolytopeSphereConfig] at hval
   split_ifs at hval with hi hj hj
-  · have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v ⟨i.1, hi⟩) hval
+  · have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v ⟨i.val, hi⟩) hval
     simp only [EuclideanSpace.single, PiLp.single_apply, ite_true] at hcoord
-    by_cases heq : (⟨i.1, hi⟩ : Fin (d + 1)) = ⟨j.1, hj⟩
+    by_cases heq : (⟨i.val, hi⟩ : Fin (d + 1)) = ⟨j.val, hj⟩
     · exact Fin.ext (Fin.mk.inj heq)
     · simp [heq] at hcoord
   · exfalso
-    have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v ⟨i.1, hi⟩) hval
+    have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v ⟨i.val, hi⟩) hval
     simp only [EuclideanSpace.single, PiLp.single_apply, PiLp.neg_apply, ite_true] at hcoord
     split_ifs at hcoord <;> linarith
   · exfalso
-    have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v ⟨j.1, hj⟩) hval
+    have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v ⟨j.val, hj⟩) hval
     simp only [EuclideanSpace.single, PiLp.single_apply, PiLp.neg_apply, ite_true] at hcoord
     split_ifs at hcoord <;> linarith
   · have hcoord := congrArg
-      (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v ⟨i.1 - (d + 1), by omega⟩) (neg_injective hval)
+      (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v ⟨i.val - (d + 1), by omega⟩) (neg_injective hval)
     simp only [EuclideanSpace.single, PiLp.single_apply, ite_true] at hcoord
-    by_cases heq : (⟨i.1 - (d + 1), by omega⟩ : Fin (d + 1)) = ⟨j.1 - (d + 1), by omega⟩
+    by_cases heq : (⟨i.val - (d + 1), by omega⟩ : Fin (d + 1)) = ⟨j.val - (d + 1), by omega⟩
     · have := Fin.mk.inj heq; exact Fin.ext (by omega)
     · simp [heq] at hcoord
 
@@ -827,13 +836,13 @@ private lemma sum_crossPolytopeSphereConfig (d : ℕ) (F : UnitSphere d → ℝ)
     finSumFinEquiv.trans (finCongr (Nat.two_mul (d + 1)).symm)
   rw [← φ.sum_comp, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  have hinl : (φ (Sum.inl r)).1 = r.1 := rfl
-  have hinr : (φ (Sum.inr r)).1 = d + 1 + r.1 := rfl
+  have hinl : (φ (Sum.inl r)).val = r.val := rfl
+  have hinr : (φ (Sum.inr r)).val = d + 1 + r.val := rfl
   congr 1
-  · congr 1; simp [crossPolytopeSphereConfig, hinl, r.2]
+  · congr 1; simp [crossPolytopeSphereConfig, hinl, r.isLt]
   · congr 1
-    have hnot : ¬ (φ (Sum.inr r)).1 < d + 1 := by rw [hinr]; omega
-    have hsub : (⟨(φ (Sum.inr r)).1 - (d + 1), by omega⟩ : Fin (d + 1)) = r := by
+    have hnot : ¬ (φ (Sum.inr r)).val < d + 1 := by rw [hinr]; omega
+    have hsub : (⟨(φ (Sum.inr r)).val - (d + 1), by omega⟩ : Fin (d + 1)) = r := by
       ext; simp [hinr]
     simp [crossPolytopeSphereConfig, hnot, hsub]
 
@@ -849,8 +858,8 @@ theorem isSharpConfiguration_two_crossPolytopeSphereConfig {d : ℕ} (hd : 1 ≤
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     rw [sum_crossPolytopeSphereConfig d (fun v ↦
       (Polynomial.sphericalGegenbauerPoly ℝ (d + 1) k).eval
-        ⟪(crossPolytopeSphereConfig d i).1, v.1⟫)]
-    set u := (crossPolytopeSphereConfig d i).1
+        ⟪(crossPolytopeSphereConfig d i).val, v.val⟫)]
+    set u := (crossPolytopeSphereConfig d i).val
     have hs1 : ∀ r : Fin (d + 1), ⟪u, EuclideanSpace.single r (1 : ℝ)⟫ = u r := fun r ↦ by
       rw [EuclideanSpace.inner_single_right]
       simp
@@ -865,7 +874,7 @@ theorem isSharpConfiguration_two_crossPolytopeSphereConfig {d : ℕ} (hd : 1 ≤
         Polynomial.eval_one, neg_sq, ← two_mul]
       have hnorm : ∑ r : Fin (d + 1), u r ^ 2 = 1 := by
         have hu : ‖u‖ ^ 2 = 1 := by
-          rw [mem_sphere_zero_iff_norm.mp (crossPolytopeSphereConfig d i).2, one_pow]
+          rw [mem_sphere_zero_iff_norm.mp (crossPolytopeSphereConfig d i).property, one_pow]
         rw [EuclideanSpace.norm_sq_eq] at hu
         simpa [Real.norm_eq_abs, sq_abs] using hu
       have hterm : ∀ r : Fin (d + 1),
@@ -890,19 +899,19 @@ theorem isSharpConfiguration_two_crossPolytopeSphereConfig {d : ℕ} (hd : 1 ≤
         simp only [crossPolytopeSphereConfig]
         split_ifs with hi hj hj
         · right
-          have hne : (⟨i.1, hi⟩ : Fin (d + 1)) ≠ ⟨j.1, hj⟩ := fun h ↦
+          have hne : (⟨i.val, hi⟩ : Fin (d + 1)) ≠ ⟨j.val, hj⟩ := fun h ↦
             hij (Fin.ext (Fin.mk.inj h))
           simp [EuclideanSpace.inner_single_right, EuclideanSpace.single, hne]
-        · by_cases heq : (⟨i.1, hi⟩ : Fin (d + 1)) = ⟨j.1 - (d + 1), by omega⟩
+        · by_cases heq : (⟨i.val, hi⟩ : Fin (d + 1)) = ⟨j.val - (d + 1), by omega⟩
           · left; simp [inner_neg_right, heq]
           · right
             simp [inner_neg_right, EuclideanSpace.inner_single_right, EuclideanSpace.single, heq]
-        · by_cases heq : (⟨i.1 - (d + 1), by omega⟩ : Fin (d + 1)) = ⟨j.1, hj⟩
+        · by_cases heq : (⟨i.val - (d + 1), by omega⟩ : Fin (d + 1)) = ⟨j.val, hj⟩
           · left; simp [inner_neg_left, heq]
           · right
             simp [inner_neg_left, EuclideanSpace.inner_single_right, EuclideanSpace.single, heq]
         · right
-          have hne : (⟨i.1 - (d + 1), by omega⟩ : Fin (d + 1)) ≠ ⟨j.1 - (d + 1), by omega⟩ :=
+          have hne : (⟨i.val - (d + 1), by omega⟩ : Fin (d + 1)) ≠ ⟨j.val - (d + 1), by omega⟩ :=
             fun h ↦ hij (Fin.ext (by have := Fin.mk.inj h; omega))
           simp [inner_neg_left, inner_neg_right, EuclideanSpace.inner_single_right,
             EuclideanSpace.single, hne]
@@ -911,14 +920,14 @@ theorem isSharpConfiguration_two_crossPolytopeSphereConfig {d : ℕ} (hd : 1 ≤
           let j₀ : Fin (2 * (d + 1)) := ⟨d + 1, by omega⟩
           have hij : i₀ ≠ j₀ := fun h ↦ by have := Fin.mk.inj h; omega
           refine ⟨i₀, j₀, hij, (injective_crossPolytopeSphereConfig d).ne hij, ?_⟩
-          have hi₀ : i₀.1 < d + 1 := by change 0 < d + 1; omega
+          have hi₀ : i₀.val < d + 1 := by change 0 < d + 1; omega
           simp [crossPolytopeSphereConfig, hi₀, i₀, j₀, inner_neg_right]
         · let i₀ : Fin (2 * (d + 1)) := ⟨0, by omega⟩
           let j₁ : Fin (2 * (d + 1)) := ⟨1, by omega⟩
           have hij : i₀ ≠ j₁ := fun h ↦ by have := Fin.mk.inj h; omega
           refine ⟨i₀, j₁, hij, (injective_crossPolytopeSphereConfig d).ne hij, ?_⟩
-          have hi₀ : i₀.1 < d + 1 := by change 0 < d + 1; omega
-          have hj₁ : j₁.1 < d + 1 := by change 1 < d + 1; omega
+          have hi₀ : i₀.val < d + 1 := by change 0 < d + 1; omega
+          have hj₁ : j₁.val < d + 1 := by change 1 < d + 1; omega
           simp [crossPolytopeSphereConfig, hi₀, hj₁, i₀, j₁, EuclideanSpace.inner_single_right,
             EuclideanSpace.single]
     rw [hpair_eq, Finset.card_pair (by norm_num)]
@@ -993,20 +1002,21 @@ theorem pairChordalEnergy_le_of_isSharpConfiguration_one {d N : ℕ} (hd : 1 ≤
     mem_Ico_of_mem_pairInnerProducts (ht₁_eq ▸ Finset.mem_singleton_self t₁)
   set r₁ : ℝ := 2 - 2 * t₁
   have hr₁_mem : r₁ ∈ Set.Ioc (0 : ℝ) 4 := ⟨by linarith [ht₁_mem.2], by linarith [ht₁_mem.1]⟩
-  have hx_inner : ∀ ij ∈ (Finset.univ : Finset (Fin N)).offDiag, ⟪(x ij.1).1, (x ij.2).1⟫ = t₁ :=
+  have hx_inner : ∀ ij ∈ (Finset.univ : Finset (Fin N)).offDiag, ⟪(x ij.1).val, (x ij.2).val⟫ =
+      t₁ :=
     fun ij hij ↦ by
       have hne : ij.1 ≠ ij.2 := (Finset.mem_offDiag.mp hij).2.2
-      have hmem : ⟪(x ij.1).1, (x ij.2).1⟫ ∈ pairInnerProducts x :=
+      have hmem : ⟪(x ij.1).val, (x ij.2).val⟫ ∈ pairInnerProducts x :=
         mem_pairInnerProducts_iff.mpr ⟨ij.1, ij.2, hne, hx.injective.ne hne, rfl⟩
       rwa [ht₁_eq, Finset.mem_singleton] at hmem
   by_cases hr₁4 : r₁ = 4
   · rw [pairChordalEnergy_eq_sum_inner, pairChordalEnergy_eq_sum_inner]
     refine Finset.sum_le_sum fun ij hij ↦ ?_
     have hy_mem := inner_mem_Ico_of_ne (hy.ne (Finset.mem_offDiag.mp hij).2.2)
-    have hry_mem : 2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫ ∈ Set.Ioc (0 : ℝ) 4 :=
+    have hry_mem : 2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫ ∈ Set.Ioc (0 : ℝ) 4 :=
       ⟨by linarith [hy_mem.2], by linarith [hy_mem.1]⟩
     rw [hx_inner ij hij]
-    change f r₁ ≤ f (2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫)
+    change f r₁ ≤ f (2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫)
     rw [hr₁4]
     exact hanti_f hry_mem ⟨by norm_num, le_rfl⟩ hry_mem.2
   · have hr₁_open : r₁ ∈ Set.Ioo (0 : ℝ) 4 := ⟨hr₁_mem.1, lt_of_le_of_ne hr₁_mem.2 hr₁4⟩
@@ -1036,14 +1046,14 @@ theorem pairChordalEnergy_le_of_isSharpConfiguration_one {d N : ℕ} (hd : 1 ≤
         Polynomial.eval_C, Polynomial.eval_one, Polynomial.eval_X]
       ring
     rw [pairChordalEnergy_eq_sum_inner, pairChordalEnergy_eq_sum_inner]
-    have hx_eq : (∑ ij ∈ Finset.univ.offDiag, f (2 - 2 * ⟪(x ij.1).1, (x ij.2).1⟫)) =
-        ∑ ij ∈ Finset.univ.offDiag, p.eval ⟪(x ij.1).1, (x ij.2).1⟫ :=
+    have hx_eq : (∑ ij ∈ Finset.univ.offDiag, f (2 - 2 * ⟪(x ij.1).val, (x ij.2).val⟫)) =
+        ∑ ij ∈ Finset.univ.offDiag, p.eval ⟪(x ij.1).val, (x ij.2).val⟫ :=
       Finset.sum_congr rfl fun ij hij ↦ by
         rw [hx_inner ij hij, hp_eval t₁]
         change f r₁ = f r₁ + deriv f r₁ * (r₁ - r₁)
         ring
-    have hy_le : (∑ ij ∈ Finset.univ.offDiag, p.eval ⟪(y ij.1).1, (y ij.2).1⟫) ≤
-        ∑ ij ∈ Finset.univ.offDiag, f (2 - 2 * ⟪(y ij.1).1, (y ij.2).1⟫) :=
+    have hy_le : (∑ ij ∈ Finset.univ.offDiag, p.eval ⟪(y ij.1).val, (y ij.2).val⟫) ≤
+        ∑ ij ∈ Finset.univ.offDiag, f (2 - 2 * ⟪(y ij.1).val, (y ij.2).val⟫) :=
       Finset.sum_le_sum fun ij hij ↦ by
         have hy_mem := inner_mem_Ico_of_ne (hy.ne (Finset.mem_offDiag.mp hij).2.2)
         rw [hp_eval]
@@ -1065,10 +1075,10 @@ private lemma injective_circleAntipodalConfig : Function.Injective circleAntipod
   fin_cases i <;> fin_cases j
   · rfl
   · exfalso
-    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.1 0) hij
+    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.val 0) hij
     simp [circleAntipodalConfig, EuclideanSpace.single] at h0; linarith
   · exfalso
-    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.1 0) hij
+    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.val 0) hij
     simp [circleAntipodalConfig, EuclideanSpace.single] at h0; linarith
   · rfl
 
@@ -1077,10 +1087,10 @@ private lemma injective_circleOrthogonalConfig : Function.Injective circleOrthog
   fin_cases i <;> fin_cases j
   · rfl
   · exfalso
-    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.1 0) hij
+    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.val 0) hij
     simp [circleOrthogonalConfig, EuclideanSpace.single] at h0
   · exfalso
-    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.1 0) hij
+    have h0 := congrArg (fun z : UnitSphere 1 ↦ z.val 0) hij
     simp [circleOrthogonalConfig, EuclideanSpace.single] at h0
   · rfl
 
@@ -1158,13 +1168,13 @@ theorem exists_not_pairChordalEnergy_le_of_not_isSharpConfiguration :
       fun n r hr ↦ hcm.isCompletelyMonotoneOnIoi.neg_one_pow_mul_iteratedDeriv_nonneg n hr.1
   · rw [pairChordalEnergy_eq_sum_inner, pairChordalEnergy_eq_sum_inner, offDiag_fin_two_sum,
       offDiag_fin_two_sum]
-    have horth : ⟪(circleOrthogonalConfig 0).1, (circleOrthogonalConfig 1).1⟫ = 0 := by
+    have horth : ⟪(circleOrthogonalConfig 0).val, (circleOrthogonalConfig 1).val⟫ = 0 := by
       simp [circleOrthogonalConfig, EuclideanSpace.inner_single_right, EuclideanSpace.single]
-    have horth' : ⟪(circleOrthogonalConfig 1).1, (circleOrthogonalConfig 0).1⟫ = 0 := by
+    have horth' : ⟪(circleOrthogonalConfig 1).val, (circleOrthogonalConfig 0).val⟫ = 0 := by
       rw [real_inner_comm, horth]
-    have hant : ⟪(circleAntipodalConfig 0).1, (circleAntipodalConfig 1).1⟫ = -1 := by
+    have hant : ⟪(circleAntipodalConfig 0).val, (circleAntipodalConfig 1).val⟫ = -1 := by
       simp [circleAntipodalConfig]
-    have hant' : ⟪(circleAntipodalConfig 1).1, (circleAntipodalConfig 0).1⟫ = -1 := by
+    have hant' : ⟪(circleAntipodalConfig 1).val, (circleAntipodalConfig 0).val⟫ = -1 := by
       rw [real_inner_comm, hant]
     rw [horth, horth', hant, hant']
     have hexp : Real.exp (-4 : ℝ) < Real.exp (-2 : ℝ) := Real.exp_lt_exp.mpr (by norm_num)

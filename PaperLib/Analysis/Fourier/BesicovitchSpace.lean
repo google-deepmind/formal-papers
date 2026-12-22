@@ -138,7 +138,7 @@ private theorem tendsto_realExpChar_average (alpha beta : ℝ) :
         convert ((Complex.hasDerivAt_exp (Complex.I * (delta : ℂ) * (x : ℂ))).comp x h1).const_mul
           (Complex.I * (delta : ℂ))⁻¹ using 1
         · rfl
-        · field_simp [hcid]; rw [div_self (Complex.ofReal_ne_zero.mpr hdelta)]
+        · field_simp [hcid]
       have hint : IntervalIntegrable
           (fun x : ℝ ↦ Complex.exp (Complex.I * (delta : ℂ) * (x : ℂ)))
           MeasureTheory.volume (-R) R :=
@@ -912,7 +912,7 @@ theorem meanValue_eq_integral (f : BesicovitchSpace) :
   refine integral_congr_ae ?_
   filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) bohrMeasure (bohrCharCts 0)]
     with xi hxi
-  rw [RCLike.inner_apply, hxi, bohrCharCts_zero, ContinuousMap.one_apply, map_one, mul_one]
+  rw [RCLike.inner_apply, hxi, bohrCharCts_zero, one_apply, map_one, mul_one]
 
 /-- Inner-product representation $\mathbf{m}(f) = \langle e_0, f \rangle_{AP^2}$. -/
 theorem meanValue_eq_inner_e0 (f : BesicovitchSpace) :
@@ -1054,9 +1054,9 @@ theorem bohrTransform_symm_apply (f : BesicovitchSpace) (lam : ℝ) :
     have hexp_sum : trigPolyToBesicovitch p =
         ∑ mu ∈ a.support, a mu • trigPolyToBesicovitch (TrigPoly.expChar mu) := by
       rw [hp_eq, map_sum]; simp_rw [map_smul]
-    rw [hexp_sum, map_sum, lp.coeFn_sum, Finset.sum_apply, map_sum, map_sum]
+    rw [hexp_sum, map_sum, FunLike.coe_sum, Finset.sum_apply, map_sum, map_sum]
     refine Finset.sum_congr rfl fun mu _ ↦ ?_
-    rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, map_smul, map_smul, smul_eq_mul]
+    rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, map_smul, map_smul, smul_eq_mul]
     congr 1
     rw [mulRealExpCharBesicovitch_expChar, meanValue_eq_inner_e0,
       ← besicovitchToL2Bohr.inner_map_map, besicovitchToL2Bohr_expChar,
@@ -1163,12 +1163,12 @@ private theorem mem_range_restrictRealStarAlgHom_of_mem_AP {f : ℝ →ᵇ ℂ}
 private def bohrToAPEquiv : C(BohrReal, ℂ) ≃⋆ₐ[ℂ] almostPeriodicSubalgebra where
   toFun g := mkAP (restrictRealStarAlgHom g)
     (restrictRealStarAlgHom_mem_almostPeriodicSubalgebra g)
-  invFun f := Classical.choose (mem_range_restrictRealStarAlgHom_of_mem_AP f.2)
+  invFun f := Classical.choose (mem_range_restrictRealStarAlgHom_of_mem_AP f.property)
   left_inv g := isometry_restrictRealStarAlgHom.injective
     (Classical.choose_spec (mem_range_restrictRealStarAlgHom_of_mem_AP
       (restrictRealStarAlgHom_mem_almostPeriodicSubalgebra g)))
   right_inv f := Subtype.ext
-    (Classical.choose_spec (mem_range_restrictRealStarAlgHom_of_mem_AP f.2))
+    (Classical.choose_spec (mem_range_restrictRealStarAlgHom_of_mem_AP f.property))
   map_mul' g1 g2 := Subtype.ext (map_mul restrictRealStarAlgHom g1 g2)
   map_add' g1 g2 := Subtype.ext (map_add restrictRealStarAlgHom g1 g2)
   map_smul' c g := Subtype.ext (map_smul restrictRealStarAlgHom c g)

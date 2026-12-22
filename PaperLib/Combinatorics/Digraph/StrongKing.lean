@@ -87,6 +87,8 @@ small-order witnesses under standard Lean axioms:
 - J. Bang-Jensen and G. Gutin, *Classes of Directed Graphs*, Springer, Cham, 2018,
   doi:10.1007/978-3-319-71840-8.
 - D. B. West, *Introduction to Graph Theory*, Prentice Hall, 2004.
+* Ziad Ismaili Alaoui, Nikhil S. Mande, *Hardness of Finding Kings and Strong Kings*,
+  arXiv:2504.19386 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -327,8 +329,8 @@ theorem IsTournament.existsUnique_isKing_iff_exists_inDegree_eq_zero {V : Type*}
   obtain ⟨u, huk⟩ := inDegree_pos_iff.mp (Nat.pos_of_ne_zero hne0)
   have hne : Nonempty (D.inNeighborSet k) := ⟨⟨u, huk⟩⟩
   obtain ⟨q, hq⟩ := (hD.induce (D.inNeighborSet k)).exists_isKing
-  have hqk : q.1 = k := huniq q.1 (hD.isKing_of_isKing_induce_inNeighborSet hq)
-  exact hD.isLoopless.not_adj_self k (Eq.ndrec (motive := fun z ↦ D.Adj z k) q.2 hqk)
+  have hqk : q.val = k := huniq q.val (hD.isKing_of_isKing_induce_inNeighborSet hq)
+  exact hD.isLoopless.not_adj_self k (Eq.ndrec (motive := fun z ↦ D.Adj z k) q.property hqk)
 
 /-- **Maurer's unique-king-is-source theorem (source form)**: a finite tournament `D` has a
 unique king if and only if some vertex beats every other vertex. -/

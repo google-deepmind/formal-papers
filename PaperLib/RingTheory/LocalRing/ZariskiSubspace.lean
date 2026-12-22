@@ -21,7 +21,7 @@ import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Polynomial
 import TauCeti.RingTheory.KrullDimension.Quotient
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 
 /-!
 # Analytic Irreducibility, Dimension Inequality, and Zariski's Subspace Theorem
@@ -58,6 +58,11 @@ and the nodal cubic localization).
   `IsLocalRing.isKrullSubspace_subring_of_ringKrullDim_add_eq`
 - `IsLocalRing.exists_nontrivial_isAnalyticallyIrreducible_and_isKrullSubspace_powerSeries_rat`,
   `IsLocalRing.exists_nontrivial_not_isAnalyticallyIrreducible_and_not_isKrullSubspace`
+
+## References
+
+* Osamu Fujino, *Log canonical inversion of adjunction*, arXiv:2308.03498 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,9 +84,9 @@ private lemma trdeg_eq_of_ringEquiv_left {R S A : Type*} [CommRing R] [CommRing 
       (RingHom.ext fun x ↦ RingHom.congr_fun hcomm x)).symm
   refine le_antisymm
     (ciSup_le' fun s ↦ le_ciSup_of_le Cardinal.bddAbove_of_small
-      ⟨s.1, (hiff s.1).mp s.2⟩ le_rfl)
+      ⟨s.val, (hiff s.val).mp s.property⟩ le_rfl)
     (ciSup_le' fun s ↦ le_ciSup_of_le Cardinal.bddAbove_of_small
-      ⟨s.1, (hiff s.1).mpr s.2⟩ le_rfl)
+      ⟨s.val, (hiff s.val).mpr s.property⟩ le_rfl)
 
 private lemma trdeg_toENat_eq_of_ringEquiv {R₁ R₂ S₁ S₂ : Type*} [CommRing R₁] [CommRing R₂]
     [CommRing S₁] [CommRing S₂] [Algebra R₁ R₂] [Algebra S₁ S₂] (e₁ : R₁ ≃+* S₁) (e₂ : R₂ ≃+* S₂)
@@ -91,10 +96,9 @@ private lemma trdeg_toENat_eq_of_ringEquiv {R₁ R₂ S₁ S₂ : Type*} [CommRi
   have h1 :
       Cardinal.toENat (Algebra.trdeg R₁ R₂) = Cardinal.toENat (Algebra.trdeg R₁ S₂) := by
     let e₂' : R₂ ≃ₐ[R₁] S₂ :=
-      { e₂ with
-        commutes' := fun r ↦ by
-          change e₂ (algebraMap R₁ R₂ r) = algebraMap S₁ S₂ (e₁ r)
-          exact (RingHom.congr_fun hcomm r).symm }
+      AlgEquiv.ofCommutes e₂ fun r ↦ by
+        change e₂ (algebraMap R₁ R₂ r) = algebraMap S₁ S₂ (e₁ r)
+        exact (RingHom.congr_fun hcomm r).symm
     rw [← Cardinal.toENat_lift, e₂'.lift_trdeg_eq, Cardinal.toENat_lift]
   rw [h1, trdeg_eq_of_ringEquiv_left e₁ rfl]
 
@@ -114,7 +118,7 @@ private lemma adjoin_finset_top {A B : Type*} [CommRing A] [CommRing B] [Algebra
       t.card = s.card ∧ Algebra.adjoin A (t : Set (Algebra.adjoin A (s : Set B))) = ⊤ := by
   classical
   let C := Algebra.adjoin A (s : Set B)
-  let f : {y : B // y ∈ s} → C := fun y ↦ ⟨y.1, Algebra.subset_adjoin y.2⟩
+  let f : {y : B // y ∈ s} → C := fun y ↦ ⟨y.val, Algebra.subset_adjoin y.property⟩
   have hf : Function.Injective f := fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : C → B) h)
   refine ⟨s.attach.image f, by rw [Finset.card_image_of_injective _ hf, Finset.card_attach], ?_⟩
   rw [eq_top_iff]
@@ -384,7 +388,7 @@ theorem fieldRange_residueField_map_subring (R₁ : Subring R₂) [IsLocalRing R
   constructor
   · rintro ⟨x, rfl⟩
     obtain ⟨a, rfl⟩ := residue_surjective x
-    exact ⟨a.1, a.2, (ResidueField.map_residue (algebraMap R₁ R₂) a).symm⟩
+    exact ⟨a.val, a.property, (ResidueField.map_residue (algebraMap R₁ R₂) a).symm⟩
   · rintro ⟨r, hr, rfl⟩
     exact ⟨residue R₁ ⟨r, hr⟩, ResidueField.map_residue (algebraMap R₁ R₂) ⟨r, hr⟩⟩
 
@@ -468,7 +472,7 @@ private lemma height_add_trdeg_quotient_le_of_surjective_aeval {A B : Type*}
       rw [Cardinal.toENat_lift, Cardinal.toENat_lift, Polynomial.trdeg_of_isDomain, map_one]
         at hmono
       exact hmono
-    · obtain ⟨f, hfP, hfQ⟩ := IsConcreteLE.exists_of_lt hQlt
+    · obtain ⟨f, hfP, hfQ⟩ := exists_mem_notMem_of_lt hQlt
       have hf_ne : f.map (Ideal.Quotient.mk p) ≠ 0 := fun h0 ↦ hfQ <| by
         rw [f.as_sum_range_C_mul_X_pow]
         refine Ideal.sum_mem _ fun n _ ↦ Ideal.mul_mem_right _ _ ?_
@@ -751,18 +755,20 @@ private lemma ringKrullDim_le_height_of_subring_generating_maximalIdeal {D : Typ
   let M : Ideal S := (maximalIdeal D).comap S.subtype
   have : M.IsPrime := Ideal.IsPrime.comap S.subtype
   let locMap : Localization.AtPrime M →+* D :=
-    IsLocalization.lift (M := M.primeCompl) (g := S.subtype) fun y ↦ notMem_maximalIdeal.mp y.2
-  have hlift_eq (x : S) : locMap (algebraMap S (Localization.AtPrime M) x) = x.1 :=
+    IsLocalization.lift (M := M.primeCompl) (g :=
+        S.subtype) fun y ↦ notMem_maximalIdeal.mp y.property
+  have hlift_eq (x : S) : locMap (algebraMap S (Localization.AtPrime M) x) = x.val :=
     IsLocalization.lift_eq (M := M.primeCompl) (S := Localization.AtPrime M)
-      (fun y ↦ notMem_maximalIdeal.mp y.2) x
+      (fun y ↦ notMem_maximalIdeal.mp y.property) x
   have hloc : IsLocalHom locMap := by
     refine ⟨fun x hx ↦ ?_⟩
     obtain ⟨a, s, rfl⟩ := IsLocalization.exists_mk'_eq M.primeCompl x
-    have ha_unit : IsUnit (a.1 : D) := by
-      have hspec : (s.1 : D) * locMap (IsLocalization.mk' (Localization.AtPrime M) a s) = a.1 := by
+    have ha_unit : IsUnit (a.val : D) := by
+      have hspec : (s.val : D) * locMap (IsLocalization.mk' (Localization.AtPrime M) a s) =
+          a.val := by
         rw [← hlift_eq s, ← hlift_eq a, ← map_mul, IsLocalization.mk'_spec']
       rw [← hspec]
-      exact (notMem_maximalIdeal.mp s.2).mul hx
+      exact (notMem_maximalIdeal.mp s.property).mul hx
     have haM : a ∈ M.primeCompl := fun ha ↦ notMem_maximalIdeal.mpr ha_unit ha
     have hs_inv : IsUnit (IsLocalization.mk' (Localization.AtPrime M) 1 s) :=
       ⟨⟨IsLocalization.mk' (Localization.AtPrime M) 1 s, algebraMap S _ s,
@@ -800,7 +806,7 @@ private lemma trdeg_adjoin_le_of_ringHom {R₁ R₂ A₀ D : Type*}
   let S : Subalgebra A₀ D := Algebra.adjoin A₀ (ψ '' E)
   have : FaithfulSMul A₀ S := (faithfulSMul_iff_algebraMap_injective A₀ S).mpr
     (Function.Injective.of_comp (f := S.val) hA₀D)
-  let u : Set S := {z : S | z.1 ∈ ψ '' E}
+  let u : Set S := {z : S | z.val ∈ ψ '' E}
   have hu_top : Algebra.adjoin A₀ u = ⊤ := by
     rw [eq_top_iff]
     rintro ⟨d, hd⟩ _
@@ -812,9 +818,9 @@ private lemma trdeg_adjoin_le_of_ringHom {R₁ R₂ A₀ D : Type*}
   have : Algebra.IsAlgebraic (Algebra.adjoin A₀ u) S :=
     ⟨fun z ↦ isAlgebraic_algebraMap (⟨z, hu_top.symm ▸ trivial⟩ : Algebra.adjoin A₀ u)⟩
   obtain ⟨U, hUu, hU_tb⟩ := exists_isTranscendenceBasis_subset (R := A₀) u
-  have hU_D : AlgebraicIndependent A₀ (fun z : U ↦ z.1.1) :=
+  have hU_D : AlgebraicIndependent A₀ (fun z : U ↦ z.val.val) :=
     hU_tb.1.map' (f := S.val) Subtype.val_injective
-  choose g hg using fun z : U ↦ hUu z.2
+  choose g hg using fun z : U ↦ hUu z.property
   have hU_R₁ : AlgebraicIndependent R₁ g := by
     refine AlgebraicIndependent.of_ringHom_of_comp_eq (H := ?_) i ψ hi hcomm.symm
     convert hU_D using 1; ext z; exact (hg z).2
@@ -861,7 +867,8 @@ private lemma enatResTrdeg_le_trdeg_quotient_adjoin {R₁ R₂ A₀ D : Type*}
     Ideal.Quotient.lift M ((residue D).comp S.val.toRingHom) fun _ hz ↦
       (residue_eq_zero_iff _).mpr hz
   let z : sfin → S ⧸ M := fun y ↦
-    Ideal.Quotient.mk M ⟨ψ (lift y.1), Algebra.subset_adjoin ⟨lift y.1, hE y.1 y.2, rfl⟩⟩
+    Ideal.Quotient.mk M ⟨ψ
+        (lift y.val), Algebra.subset_adjoin ⟨lift y.val, hE y.val y.property, rfl⟩⟩
   have hsq_res : (algebraMap (ResidueField A₀) (ResidueField D)).comp (ResidueField.map i) =
       (ResidueField.map ψ).comp (algebraMap (ResidueField R₁) (ResidueField R₂)) := by
     refine RingHom.ext fun x ↦ ?_
@@ -871,15 +878,15 @@ private lemma enatResTrdeg_le_trdeg_quotient_adjoin {R₁ R₂ A₀ D : Type*}
     rw [← hcomm, ResidueField.map_residue]
     rfl
   have hs_ind_fin : AlgebraicIndependent (ResidueField R₁) (Subtype.val : sfin → ResidueField R₂) :=
-    hs_tb.1.comp (fun y : sfin ↦ ⟨y.1, hs_fin.mem_toFinset.mp y.2⟩)
+    hs_tb.1.comp (fun y : sfin ↦ ⟨y.val, hs_fin.mem_toFinset.mp y.property⟩)
       (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : s → ResidueField R₂) h))
   have hD_ind : AlgebraicIndependent (ResidueField A₀)
       (ResidueField.map ψ ∘ (Subtype.val : sfin → ResidueField R₂)) :=
     hs_ind_fin.ringHom_of_comp_eq (ResidueField.map i) (ResidueField.map ψ) hi.2 hψ.1 hsq_res
   have hj_comp : j ∘ z = ResidueField.map ψ ∘ (Subtype.val : sfin → ResidueField R₂) := by
     ext y
-    change residue D (ψ (lift y.1)) = ResidueField.map ψ y.1
-    rw [← ResidueField.map_residue ψ (lift y.1), hlift y.1]
+    change residue D (ψ (lift y.val)) = ResidueField.map ψ y.val
+    rw [← ResidueField.map_residue ψ (lift y.val), hlift y.val]
   have hz_ind : AlgebraicIndependent (A₀ ⧸ maximalIdeal A₀) z := by
     have hj_alg : (algebraMap (ResidueField A₀) (ResidueField D)).comp
         (RingHom.id (A₀ ⧸ maximalIdeal A₀)) =
@@ -943,7 +950,7 @@ theorem isKrullSubspace_of_ringKrullDim_add_eq {R₁ R₂ : Type*}
   obtain ⟨d₁, hd₁⟩ := exists_nat_ringKrullDim_of_isLocalRing R₁
   obtain ⟨E₁, hE₁⟩ := IsNoetherian.noetherian (maximalIdeal R₂)
   obtain ⟨s, hs_tb⟩ := exists_isTranscendenceBasis (ResidueField R₁) (ResidueField R₂)
-  have hs_fin : s.Finite := Cardinal.lt_aleph0_iff_set_finite.mp
+  have hs_fin : s.Finite := Cardinal.mk_set_lt_aleph0_iff.mp
     (hs_tb.cardinalMk_eq_trdeg.symm ▸ resTrdeg_lt_aleph0_of_ringKrullDim_add_eq hfin heq)
   choose lift hlift using fun y : ResidueField R₂ ↦ residue_surjective y
   let E : Finset R₂ := E₁ ∪ hs_fin.toFinset.image lift
@@ -1284,18 +1291,18 @@ private lemma nodalCubic_not_isKrullSubspace
     rw [hm₂, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
     exact ⟨(Polynomial.X - 1) * (Polynomial.X + 1), by simp only [f, pow_succ]; ring⟩
   have hf_m₁2 : algebraMap A R₁ ⟨f, hfA⟩ ∈ maximalIdeal R₁ ^ 2 := hn hf_m₂
-  have hm₁_iff (a : A) : a ∈ m₁ ↔ a.1 ∈ Ideal.span {Polynomial.X - 1} := by
+  have hm₁_iff (a : A) : a ∈ m₁ ↔ a.val ∈ Ideal.span {Polynomial.X - 1} := by
     rw [hm₁, hm₂, Ideal.mem_comap]; rfl
-  have hm₁_dvd : ∀ a ∈ m₁, (Polynomial.X + 1 : Polynomial ℚ) ∣ a.1 := by
+  have hm₁_dvd : ∀ a ∈ m₁, (Polynomial.X + 1 : Polynomial ℚ) ∣ a.val := by
     intro a ha
-    have ha1 : a.1.eval 1 = 0 := by
-      have ha' : a.1 ∈ Ideal.span {Polynomial.X - 1} := (hm₁_iff a).mp ha
+    have ha1 : a.val.eval 1 = 0 := by
+      have ha' : a.val ∈ Ideal.span {Polynomial.X - 1} := (hm₁_iff a).mp ha
       rwa [Ideal.mem_span_singleton, ← Polynomial.C_1, Polynomial.dvd_iff_isRoot] at ha'
-    have ha_ev : a.1.eval 1 = a.1.eval (-1) := a.2
+    have ha_ev : a.val.eval 1 = a.val.eval (-1) := a.property
     rw [show (Polynomial.X + 1 : Polynomial ℚ) = Polynomial.X - Polynomial.C (-1) by
       simp [sub_neg_eq_add], Polynomial.dvd_iff_isRoot]
     exact ha_ev.symm.trans ha1
-  have hm₁2_dvd : ∀ b ∈ m₁ ^ 2, (Polynomial.X + 1 : Polynomial ℚ) ^ 2 ∣ b.1 := by
+  have hm₁2_dvd : ∀ b ∈ m₁ ^ 2, (Polynomial.X + 1 : Polynomial ℚ) ^ 2 ∣ b.val := by
     intro b hb
     rw [pow_two] at hb ⊢
     exact Submodule.mul_induction_on hb
@@ -1306,28 +1313,28 @@ private lemma nodalCubic_not_isKrullSubspace
     (IsLocalization.mem_map_algebraMap_iff m₁.primeCompl R₁).mp hf_m₁2
   have heq_A : (s : A) * ⟨f, hfA⟩ = b :=
     IsLocalization.injective R₁ m₁.primeCompl_le_nonZeroDivisors (by rw [map_mul, mul_comm, hsb])
-  have hdvd2 : (Polynomial.X + 1 : Polynomial ℚ) ^ 2 ∣ (s : A).1 * f := by
-    rw [show (s : A).1 * f = b.1 from congrArg Subtype.val heq_A]; exact hm₁2_dvd b b.2
+  have hdvd2 : (Polynomial.X + 1 : Polynomial ℚ) ^ 2 ∣ (s : A).val * f := by
+    rw [show (s : A).val * f = b.val from congrArg Subtype.val heq_A]; exact hm₁2_dvd b b.property
   have hX1_ne : (Polynomial.X + 1 : Polynomial ℚ) ≠ 0 := fun h0 ↦ by
     have := congrArg (Polynomial.eval 0) h0; norm_num at this
   obtain ⟨q, hq⟩ := hdvd2
-  have hq1 : (s : A).1 * (Polynomial.X - 1) ^ (n + 1) = (Polynomial.X + 1) * q :=
+  have hq1 : (s : A).val * (Polynomial.X - 1) ^ (n + 1) = (Polynomial.X + 1) * q :=
     mul_right_cancel₀ hX1_ne (by
-      calc (s : A).1 * (Polynomial.X - 1) ^ (n + 1) * (Polynomial.X + 1)
-          = (s : A).1 * f := by simp only [f]; ring
+      calc (s : A).val * (Polynomial.X - 1) ^ (n + 1) * (Polynomial.X + 1)
+          = (s : A).val * f := by simp only [f]; ring
         _ = (Polynomial.X + 1) ^ 2 * q := hq
         _ = (Polynomial.X + 1) * q * (Polynomial.X + 1) := by ring)
   have hev := congrArg (Polynomial.eval (-1)) hq1
   simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub,
     Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one] at hev
-  have hs_neg1 : (s : A).1.eval (-1) = 0 :=
+  have hs_neg1 : (s : A).val.eval (-1) = 0 :=
     (mul_eq_zero.mp (by linarith :
-      (s : A).1.eval (-1) * ((-1 : ℚ) - 1) ^ (n + 1) = 0)).resolve_right
+      (s : A).val.eval (-1) * ((-1 : ℚ) - 1) ^ (n + 1) = 0)).resolve_right
       (pow_ne_zero _ (by norm_num))
-  have hs_ev : (s : A).1.eval 1 = (s : A).1.eval (-1) := (s : A).2
-  have hs_dvd : (Polynomial.X - 1 : Polynomial ℚ) ∣ (s : A).1 := by
+  have hs_ev : (s : A).val.eval 1 = (s : A).val.eval (-1) := (s : A).property
+  have hs_dvd : (Polynomial.X - 1 : Polynomial ℚ) ∣ (s : A).val := by
     rw [← Polynomial.C_1, Polynomial.dvd_iff_isRoot]; exact hs_ev.trans hs_neg1
-  exact s.2 ((hm₁_iff s).mpr (Ideal.mem_span_singleton.mpr hs_dvd))
+  exact s.property ((hm₁_iff s).mpr (Ideal.mem_span_singleton.mpr hs_dvd))
 
 /-- Concrete `[Nontrivial]` sharpness witness for Zariski's subspace theorem on the nodal cubic
 `A = {f ∈ ℚ[X] | f(1) = f(-1)}` localized at `(X - 1) ∩ A` inside `ℚ[X]_{(X - 1)}`: domination,

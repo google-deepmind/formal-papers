@@ -79,6 +79,9 @@ tuple of real estimating-equation or pseudo-value observations `v : ι → ℝ`:
 * A. B. Owen, *Empirical likelihood ratio confidence intervals for a single functional*,
   Biometrika 75 (1988), 237–249.
 * A. B. Owen, *Empirical likelihood ratio confidence regions*, Ann. Statist. 18 (1990), 90–120.
+* Anjana S, Sudheesh Kattumannil, *Jackknife empirical likelihood ratio test for log symmetric
+  distribution using probability weighted moments*, arXiv:2410.04082 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -895,9 +898,9 @@ theorem tendstoInDistribution_empLikSelfNormSq {Ω' Ω'' : Type*} {Ω : ℕ → 
     rw [hfun, ← AEMeasurable.map_map_of_aemeasurable (continuous_pow 2).measurable.aemeasurable
       hZc_law.aemeasurable, hZc_law.map_eq, gaussianReal_map_sq]
   refine ⟨hdiv.forall_aemeasurable, hW.aemeasurable, ?_⟩
-  have hlim_eq : (⟨P'.map (fun ω' ↦ (Z ω') ^ 2 / σSq), inferInstance⟩ : ProbabilityMeasure ℝ) =
-      ⟨P''.map W, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hZsq_map.trans hW.map_eq.symm)
+  have hlim_eq : (P'.map (fun ω' ↦ (Z ω') ^ 2 / σSq)).toProbabilityMeasure =
+      (P''.map W).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hZsq_map.trans hW.map_eq.symm)
   exact hlim_eq ▸ hdiv.tendsto
 
 /-- **Asymptotic vanishing in probability of the empirical likelihood Wilks Taylor remainder**:

@@ -28,6 +28,11 @@ standard Lean axioms.
 - `QuantumQuery.boolOr`, `QuantumQuery.quantum_or_lower_bound`,
   `QuantumQuery.partialQueryComplexity_boolOr_zero`: $n$-bit Boolean disjunction $\Omega(\sqrt{n})$
   lower bound and $n = 0$ sharpness witness.
+
+## References
+
+* Nikhil S. Mande, Swagato Sanyal, Viktor Zamaraev, *Complexity of learning matchings and half
+  graphs via edge queries*, arXiv:2507.03151 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,15 +237,15 @@ private lemma general_weighted_adversary_alg_bound {D R O : Type*} [Finite D] [D
     (Γ : S → S → ℝ) (w : S → S → D → ℝ) (bL bR : S → ℝ)
     (hΓ_nonneg : ∀ x y : S, 0 ≤ Γ x y) (hΓ_disj : ∀ x y : S, f x = f y → Γ x y = 0)
     (hΓ_pos : ∃ x y : S, 0 < Γ x y)
-    (hw_pos : ∀ (x y : S) (d : D), 0 < Γ x y → x.1 d ≠ y.1 d → 0 < w x y d)
+    (hw_pos : ∀ (x y : S) (d : D), 0 < Γ x y → x.val d ≠ y.val d → 0 < w x y d)
     (hbL_nonneg : ∀ x : S, 0 ≤ bL x) (hbR_nonneg : ∀ y : S, 0 ≤ bR y)
     (hloadL : ∀ (x : S) (d : D),
-      (∑ y : S, if x.1 d ≠ y.1 d then Γ x y * w x y d else 0) ≤ bL x)
+      (∑ y : S, if x.val d ≠ y.val d then Γ x y * w x y d else 0) ≤ bL x)
     (hloadR : ∀ (y : S) (d : D),
-      (∑ x : S, if x.1 d ≠ y.1 d then Γ x y / w x y d else 0) ≤ bR y)
+      (∑ x : S, if x.val d ≠ y.val d then Γ x y / w x y d else 0) ≤ bR y)
     (hsumL : ∑ x : S, bL x ≤ Λ * ∑ x : S, ∑ y : S, Γ x y)
     (hsumR : ∑ y : S, bR y ≤ Λ * ∑ x : S, ∑ y : S, Γ x y)
-    (A : QuantumAlgorithm D R O) (hprob : ∀ x : S, 1 - θ ≤ A.prob x.1 {f x}) :
+    (A : QuantumAlgorithm D R O) (hprob : ∀ x : S, 1 - θ ≤ A.prob x.val {f x}) :
     (1 - 2 * Real.sqrt (θ * (1 - θ))) / (2 * Λ) ≤ (A.numQueries : ℝ) := by
   let _ : Fintype D := Fintype.ofFinite D
   let W : ℝ := ∑ x : S, ∑ y : S, Γ x y
@@ -256,20 +261,20 @@ private lemma general_weighted_adversary_alg_bound {D R O : Type*} [Finite D] [D
   have hv₀ : ‖v₀‖ = 1 := by simp [v₀, EuclideanSpace.single, PiLp.norm_single]
   have hprog : ∀ (t : ℕ) (U : Fin (t + 1) → (QubitHilbert A.query.m ≃ₗᵢ[ℂ] QubitHilbert A.query.m)),
       ∑ x : S, ∑ y : S, Γ x y *
-        ‖(1 : ℂ) - @inner ℂ _ _ (evalOpAux A.query x.1 t U v₀)
-          (evalOpAux A.query y.1 t U v₀)‖ ≤ 2 * Λ * (t : ℝ) * W := by
+        ‖(1 : ℂ) - @inner ℂ _ _ (evalOpAux A.query x.val t U v₀)
+          (evalOpAux A.query y.val t U v₀)‖ ≤ 2 * Λ * (t : ℝ) * W := by
     intro t; induction t with
     | zero =>
       intro U
-      have h0 : ∀ x y : S, ‖(1 : ℂ) - @inner ℂ _ _ (evalOpAux A.query x.1 0 U v₀)
-          (evalOpAux A.query y.1 0 U v₀)‖ = 0 := fun x y ↦ by
+      have h0 : ∀ x y : S, ‖(1 : ℂ) - @inner ℂ _ _ (evalOpAux A.query x.val 0 U v₀)
+          (evalOpAux A.query y.val 0 U v₀)‖ = 0 := fun x y ↦ by
         rw [evalOpAux_zero, evalOpAux_zero, LinearIsometryEquiv.inner_map_map,
           inner_self_eq_norm_sq_to_K, hv₀]; simp
       simp_rw [h0]; simp
     | succ t ih =>
       intro U
       let U' := fun j : Fin (t + 1) ↦ U j.castSucc
-      let ψ : S → QubitHilbert A.query.m := fun x ↦ evalOpAux A.query x.1 t U' v₀
+      let ψ : S → QubitHilbert A.query.m := fun x ↦ evalOpAux A.query x.val t U' v₀
       let α : S → D → ℝ := fun x d ↦ ∑ k ∈ coordSupport A.query d, ‖(ψ x).ofLp k‖ ^ 2
       have hψ_norm : ∀ x : S, ‖ψ x‖ = 1 := fun x ↦ by rw [LinearIsometryEquiv.norm_map, hv₀]
       have hα0 : ∀ x d, 0 ≤ α x d := fun x d ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
@@ -284,34 +289,34 @@ private lemma general_weighted_adversary_alg_bound {D R O : Type*} [Finite D] [D
               mul_le_mul_of_nonneg_left (sum_coordSupport_le_one A.query (ψ x) (hψ_norm x)) (hb0 x)
           _ ≤ Λ * W := by simpa using hsb
       have hstep : ∀ x y : S,
-          Γ x y * ‖(1 : ℂ) - @inner ℂ _ _ (evalOpAux A.query x.1 (t + 1) U v₀)
-              (evalOpAux A.query y.1 (t + 1) U v₀)‖ ≤
+          Γ x y * ‖(1 : ℂ) - @inner ℂ _ _ (evalOpAux A.query x.val (t + 1) U v₀)
+              (evalOpAux A.query y.val (t + 1) U v₀)‖ ≤
             Γ x y * ‖(1 : ℂ) - @inner ℂ _ _ (ψ x) (ψ y)‖ +
-              ∑ d : D, ((if x.1 d ≠ y.1 d then Γ x y * w x y d else 0) * α x d +
-                (if x.1 d ≠ y.1 d then Γ x y / w x y d else 0) * α y d) := by
+              ∑ d : D, ((if x.val d ≠ y.val d then Γ x y * w x y d else 0) * α x d +
+                (if x.val d ≠ y.val d then Γ x y / w x y d else 0) * α y d) := by
         intro x y
         by_cases hΓ0 : Γ x y = 0
         · simp [hΓ0]
         have hΓp : 0 < Γ x y := lt_of_le_of_ne (hΓ_nonneg x y) (Ne.symm hΓ0)
         rw [evalOpAux_succ, evalOpAux_succ]
         simp only [LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.inner_map_map]
-        have htri : ‖(1 : ℂ) - @inner ℂ _ _ (A.query.unitary x.1 (ψ x))
-              (A.query.unitary y.1 (ψ y))‖ ≤
+        have htri : ‖(1 : ℂ) - @inner ℂ _ _ (A.query.unitary x.val (ψ x))
+              (A.query.unitary y.val (ψ y))‖ ≤
             ‖(1 : ℂ) - @inner ℂ _ _ (ψ x) (ψ y)‖ +
-              ∑ d ∈ Finset.univ.filter (fun d : D ↦ x.1 d ≠ y.1 d),
+              ∑ d ∈ Finset.univ.filter (fun d : D ↦ x.val d ≠ y.val d),
                 2 * Real.sqrt (α x d) * Real.sqrt (α y d) := by
-          have hdec : (1 : ℂ) - @inner ℂ _ _ (A.query.unitary x.1 (ψ x))
-                (A.query.unitary y.1 (ψ y)) =
+          have hdec : (1 : ℂ) - @inner ℂ _ _ (A.query.unitary x.val (ψ x))
+                (A.query.unitary y.val (ψ y)) =
               ((1 : ℂ) - @inner ℂ _ _ (ψ x) (ψ y)) -
-                (@inner ℂ _ _ (A.query.unitary x.1 (ψ x)) (A.query.unitary y.1 (ψ y)) -
+                (@inner ℂ _ _ (A.query.unitary x.val (ψ x)) (A.query.unitary y.val (ψ y)) -
                   @inner ℂ _ _ (ψ x) (ψ y)) := by ring
           rw [hdec]
           exact (norm_sub_le _ _).trans (add_le_add le_rfl
-            (norm_inner_unitary_sub_le_sum_diff A.query x.1 y.1 (ψ x) (ψ y)))
+            (norm_inner_unitary_sub_le_sum_diff A.query x.val y.val (ψ x) (ψ y)))
         have hmul := mul_le_mul_of_nonneg_left htri hΓp.le
         rw [mul_add, Finset.mul_sum, Finset.sum_filter] at hmul
         refine hmul.trans (add_le_add le_rfl (Finset.sum_le_sum fun d _ ↦ ?_))
-        by_cases hne : x.1 d ≠ y.1 d
+        by_cases hne : x.val d ≠ y.val d
         · simp only [ne_eq, hne, not_false_eq_true, ↓reduceIte]
           have ham := two_mul_sqrt_mul_sqrt_le (hα0 x d) (hα0 y d) (hw_pos x y d hΓp hne)
           calc Γ x y * (2 * Real.sqrt (α x d) * Real.sqrt (α y d))
@@ -321,28 +326,30 @@ private lemma general_weighted_adversary_alg_bound {D R O : Type*} [Finite D] [D
               rw [div_eq_mul_inv]; ring
         · simp [hne]
       have hL_bound : ∑ x : S, ∑ y : S, ∑ d : D,
-          (if x.1 d ≠ y.1 d then Γ x y * w x y d else 0) * α x d ≤ Λ * W := by
+          (if x.val d ≠ y.val d then Γ x y * w x y d else 0) * α x d ≤ Λ * W := by
         rw [show (∑ x : S, ∑ y : S, ∑ d : D,
-              (if x.1 d ≠ y.1 d then Γ x y * w x y d else 0) * α x d) =
+              (if x.val d ≠ y.val d then Γ x y * w x y d else 0) * α x d) =
             ∑ x : S, ∑ d : D,
-              (∑ y : S, if x.1 d ≠ y.1 d then Γ x y * w x y d else 0) * α x d by
+              (∑ y : S, if x.val d ≠ y.val d then Γ x y * w x y d else 0) * α x d by
           refine Finset.sum_congr rfl fun x _ ↦ ?_; rw [Finset.sum_comm]; simp_rw [Finset.sum_mul]]
         exact hside _ bL hbL_nonneg hloadL hsumL
       have hR_bound : ∑ x : S, ∑ y : S, ∑ d : D,
-          (if x.1 d ≠ y.1 d then Γ x y / w x y d else 0) * α y d ≤ Λ * W := by
+          (if x.val d ≠ y.val d then Γ x y / w x y d else 0) * α y d ≤ Λ * W := by
         rw [show (∑ x : S, ∑ y : S, ∑ d : D,
-              (if x.1 d ≠ y.1 d then Γ x y / w x y d else 0) * α y d) =
+              (if x.val d ≠ y.val d then Γ x y / w x y d else 0) * α y d) =
             ∑ y : S, ∑ d : D,
-              (∑ x : S, if x.1 d ≠ y.1 d then Γ x y / w x y d else 0) * α y d by
+              (∑ x : S, if x.val d ≠ y.val d then Γ x y / w x y d else 0) * α y d by
           rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun y _ ↦ ?_
           rw [Finset.sum_comm]; simp_rw [Finset.sum_mul]]
         exact hside _ bR hbR_nonneg hloadR hsumR
       have hsum_step : ∑ x : S, ∑ y : S, Γ x y *
-            ‖(1 : ℂ) - @inner ℂ _ _ (evalOpAux A.query x.1 (t + 1) U v₀)
-              (evalOpAux A.query y.1 (t + 1) U v₀)‖ ≤
+            ‖(1 : ℂ) - @inner ℂ _ _ (evalOpAux A.query x.val (t + 1) U v₀)
+              (evalOpAux A.query y.val (t + 1) U v₀)‖ ≤
           (∑ x : S, ∑ y : S, Γ x y * ‖(1 : ℂ) - @inner ℂ _ _ (ψ x) (ψ y)‖) +
-            (∑ x : S, ∑ y : S, ∑ d : D, (if x.1 d ≠ y.1 d then Γ x y * w x y d else 0) * α x d) +
-            (∑ x : S, ∑ y : S, ∑ d : D, (if x.1 d ≠ y.1 d then Γ x y / w x y d else 0) * α y d) :=
+            (∑ x : S, ∑ y : S, ∑ d : D,
+                (if x.val d ≠ y.val d then Γ x y * w x y d else 0) * α x d) +
+            (∑ x : S, ∑ y : S, ∑ d : D,
+                (if x.val d ≠ y.val d then Γ x y / w x y d else 0) * α y d) :=
         (Finset.sum_le_sum fun x _ ↦ Finset.sum_le_sum fun y _ ↦ hstep x y).trans_eq
           (by simp_rw [Finset.sum_add_distrib]; ring)
       have hcast : 2 * Λ * (t : ℝ) * W + Λ * W + Λ * W = 2 * Λ * ((t + 1 : ℕ) : ℝ) * W := by
@@ -350,7 +357,7 @@ private lemma general_weighted_adversary_alg_bound {D R O : Type*} [Finite D] [D
       linarith [hsum_step, ih U', hL_bound, hR_bound, hcast]
   have hlb : (1 - 2 * Real.sqrt (θ * (1 - θ))) * W ≤
       ∑ x : S, ∑ y : S, Γ x y *
-        ‖(1 : ℂ) - @inner ℂ _ _ (A.finalState x.1) (A.finalState y.1)‖ := by
+        ‖(1 : ℂ) - @inner ℂ _ _ (A.finalState x.val) (A.finalState y.val)‖ := by
     rw [show (1 - 2 * Real.sqrt (θ * (1 - θ))) * W =
         ∑ x : S, ∑ y : S, Γ x y * (1 - 2 * Real.sqrt (θ * (1 - θ))) by
       simp [W, Finset.mul_sum, mul_comm]]
@@ -358,9 +365,9 @@ private lemma general_weighted_adversary_alg_bound {D R O : Type*} [Finite D] [D
     by_cases hΓ0 : Γ x y = 0
     · simp [hΓ0]
     have hne : f x ≠ f y := fun heq ↦ hΓ0 (hΓ_disj x y heq)
-    have hinner := norm_inner_finalState_le_of_disjoint_prob A x.1 y.1
+    have hinner := norm_inner_finalState_le_of_disjoint_prob A x.val y.val
       (Set.disjoint_singleton.mpr hne) hθ0 hθ (hprob x) (hprob y)
-    have hsub := norm_sub_norm_le (1 : ℂ) (@inner ℂ _ _ (A.finalState x.1) (A.finalState y.1))
+    have hsub := norm_sub_norm_le (1 : ℂ) (@inner ℂ _ _ (A.finalState x.val) (A.finalState y.val))
     simp only [norm_one] at hsub
     exact mul_le_mul_of_nonneg_left (by linarith) (hΓ_nonneg x y)
   have hcancel : 1 - 2 * Real.sqrt (θ * (1 - θ)) ≤ 2 * Λ * (A.numQueries : ℝ) :=
@@ -380,17 +387,17 @@ theorem le_partialQueryComplexity_of_weightedAdversary {D R O : Type*}
     (hΓ_nonneg : ∀ x y : S, 0 ≤ Γ x y)
     (hΓ_disj : ∀ x y : S, f x = f y → Γ x y = 0)
     (hΓ_pos : ∃ x y : S, 0 < Γ x y)
-    (hw_pos : ∀ (x y : S) (d : D), 0 < Γ x y → x.1 d ≠ y.1 d → 0 < w x y d)
+    (hw_pos : ∀ (x y : S) (d : D), 0 < Γ x y → x.val d ≠ y.val d → 0 < w x y d)
     (hload_left : ∀ (x : S) (d : D),
-      (∑ y : S, if x.1 d ≠ y.1 d then Γ x y * w x y d else 0) ≤ Λ * ∑ y : S, Γ x y)
+      (∑ y : S, if x.val d ≠ y.val d then Γ x y * w x y d else 0) ≤ Λ * ∑ y : S, Γ x y)
     (hload_right : ∀ (y : S) (d : D),
-      (∑ x : S, if x.1 d ≠ y.1 d then Γ x y / w x y d else 0) ≤ Λ * ∑ x : S, Γ x y) :
+      (∑ x : S, if x.val d ≠ y.val d then Γ x y / w x y d else 0) ≤ Λ * ∑ x : S, Γ x y) :
     (1 - 2 * Real.sqrt (θ * (1 - θ))) / (2 * Λ) ≤ (partialQueryComplexity θ S f : ℝ) := by
   let _ : Fintype D := Fintype.ofFinite D
   have _ : Finite S := Finite.of_fintype S
   rw [partialQueryComplexity_def]
   let T := {t : ℕ | ∃ A : QuantumAlgorithm D R O,
-    (∀ x : S, 1 - θ ≤ A.prob x.1 {f x}) ∧ A.numQueries ≤ t}
+    (∀ x : S, 1 - θ ≤ A.prob x.val {f x}) ∧ A.numQueries ≤ t}
   rcases exists_alg_of_finite_set S f with ⟨A₀, _, hp₀⟩
   rcases Nat.sInf_mem (s := T) ⟨A₀.numQueries, A₀, fun x ↦ by linarith [hp₀ x], le_rfl⟩ with
     ⟨A, hprob, ht⟩
@@ -415,17 +422,17 @@ theorem le_partialQueryComplexity_of_symmWeightedAdversary {D R O : Type*}
     (hΓ_symm : ∀ x y : S, Γ x y = Γ y x)
     (hΓ_disj : ∀ x y : S, f x = f y → Γ x y = 0)
     (hΓ_pos : ∃ x y : S, 0 < Γ x y)
-    (hw_pos : ∀ (x y : S) (d : D), 0 < Γ x y → x.1 d ≠ y.1 d → 0 < w x y d)
-    (hw_symm : ∀ (x y : S) (d : D), 0 < Γ x y → x.1 d ≠ y.1 d → w y x d = (w x y d)⁻¹)
+    (hw_pos : ∀ (x y : S) (d : D), 0 < Γ x y → x.val d ≠ y.val d → 0 < w x y d)
+    (hw_symm : ∀ (x y : S) (d : D), 0 < Γ x y → x.val d ≠ y.val d → w y x d = (w x y d)⁻¹)
     (hload : ∀ (x : S) (d : D),
-      (∑ y : S, if x.1 d ≠ y.1 d then Γ x y * w x y d else 0) ≤ Λ * ∑ y : S, Γ x y) :
+      (∑ y : S, if x.val d ≠ y.val d then Γ x y * w x y d else 0) ≤ Λ * ∑ y : S, Γ x y) :
     (1 - 2 * Real.sqrt (θ * (1 - θ))) / (2 * Λ) ≤ (partialQueryComplexity θ S f : ℝ) := by
   refine le_partialQueryComplexity_of_weightedAdversary hθ0 hθ hΛ Γ w
     hΓ_nonneg hΓ_disj hΓ_pos hw_pos hload fun y d ↦ ?_
-  have hL : (∑ x : S, if x.1 d ≠ y.1 d then Γ x y / w x y d else 0) =
-      ∑ x : S, if y.1 d ≠ x.1 d then Γ y x * w y x d else 0 := by
+  have hL : (∑ x : S, if x.val d ≠ y.val d then Γ x y / w x y d else 0) =
+      ∑ x : S, if y.val d ≠ x.val d then Γ y x * w y x d else 0 := by
     refine Finset.sum_congr rfl fun x _ ↦ ?_
-    by_cases hne : x.1 d ≠ y.1 d
+    by_cases hne : x.val d ≠ y.val d
     · simp only [ne_eq, hne, hne.symm, not_false_eq_true, ↓reduceIte]
       by_cases hΓ0 : Γ x y = 0
       · simp [hΓ0, ← hΓ_symm x y]
@@ -450,9 +457,9 @@ theorem le_partialQueryComplexity_of_bipartiteGeomAdversary {D R O : Type*}
     {m m' L : ℕ} (hL : 1 ≤ L)
     (hm : ∀ x ∈ X, m ≤ (Y.filter fun y ↦ (x, y) ∈ Rel).card)
     (hm' : ∀ y ∈ Y, m' ≤ (X.filter fun x ↦ (x, y) ∈ Rel).card)
-    (hprod : ∀ p ∈ Rel, ∀ d : D, p.1.1 d ≠ p.2.1 d →
-      (Y.filter fun y ↦ (p.1, y) ∈ Rel ∧ p.1.1 d ≠ y.1 d).card *
-        (X.filter fun x ↦ (x, p.2) ∈ Rel ∧ x.1 d ≠ p.2.1 d).card ≤ L) :
+    (hprod : ∀ p ∈ Rel, ∀ d : D, p.1.val d ≠ p.2.val d →
+      (Y.filter fun y ↦ (p.1, y) ∈ Rel ∧ p.1.val d ≠ y.val d).card *
+        (X.filter fun x ↦ (x, p.2) ∈ Rel ∧ x.val d ≠ p.2.val d).card ≤ L) :
     (1 - 2 * Real.sqrt (θ * (1 - θ))) / 2 * Real.sqrt ((m * m' : ℝ) / (L : ℝ)) ≤
       (partialQueryComplexity θ S f : ℝ) := by
   let _ : Fintype D := Fintype.ofFinite D
@@ -466,8 +473,8 @@ theorem le_partialQueryComplexity_of_bipartiteGeomAdversary {D R O : Type*}
   let Λ : ℝ := Real.sqrt ((L : ℝ) / ((m : ℝ) * (m' : ℝ)))
   have hΛ_pos : 0 < Λ := Real.sqrt_pos.mpr (div_pos hL_pos (mul_pos hm_pos hm'_pos))
   let Γ : S → S → ℝ := fun x y ↦ if (x, y) ∈ Rel then 1 else 0
-  let degX (x : S) (d : D) : ℕ := (Y.filter fun y ↦ (x, y) ∈ Rel ∧ x.1 d ≠ y.1 d).card
-  let degY (y : S) (d : D) : ℕ := (X.filter fun x ↦ (x, y) ∈ Rel ∧ x.1 d ≠ y.1 d).card
+  let degX (x : S) (d : D) : ℕ := (Y.filter fun y ↦ (x, y) ∈ Rel ∧ x.val d ≠ y.val d).card
+  let degY (y : S) (d : D) : ℕ := (X.filter fun x ↦ (x, y) ∈ Rel ∧ x.val d ≠ y.val d).card
   let w : S → S → D → ℝ := fun x _ d ↦ Real.sqrt ((L : ℝ) * (m : ℝ) / (m' : ℝ)) / (degX x d : ℝ)
   let bL : S → ℝ := fun x ↦ if x ∈ X then Real.sqrt ((L : ℝ) * (m : ℝ) / (m' : ℝ)) else 0
   let bR : S → ℝ := fun y ↦ if y ∈ Y then Real.sqrt ((L : ℝ) * (m' : ℝ) / (m : ℝ)) else 0
@@ -492,7 +499,7 @@ theorem le_partialQueryComplexity_of_bipartiteGeomAdversary {D R O : Type*}
     rw [Finset.sum_const, smul_eq_mul, hsum] at hle; exact_mod_cast hle
   rw [partialQueryComplexity_def]
   let T := {t : ℕ | ∃ A : QuantumAlgorithm D R O,
-    (∀ x : S, 1 - θ ≤ A.prob x.1 {f x}) ∧ A.numQueries ≤ t}
+    (∀ x : S, 1 - θ ≤ A.prob x.val {f x}) ∧ A.numQueries ≤ t}
   rcases exists_alg_of_finite_set S f with ⟨A₀, _, hp₀⟩
   rcases Nat.sInf_mem (s := T) ⟨A₀.numQueries, A₀, fun x ↦ by linarith [hp₀ x], le_rfl⟩ with
     ⟨A, hprob, ht⟩
@@ -512,15 +519,15 @@ theorem le_partialQueryComplexity_of_bipartiteGeomAdversary {D R O : Type*}
     (fun x ↦ by dsimp [bL]; split_ifs <;> positivity)
     (fun y ↦ by dsimp [bR]; split_ifs <;> positivity)
     (fun x d ↦ by
-      have hsum : (∑ y : S, if x.1 d ≠ y.1 d then Γ x y * w x y d else 0) =
-          ∑ y ∈ Y.filter (fun y ↦ (x, y) ∈ Rel ∧ x.1 d ≠ y.1 d),
+      have hsum : (∑ y : S, if x.val d ≠ y.val d then Γ x y * w x y d else 0) =
+          ∑ y ∈ Y.filter (fun y ↦ (x, y) ∈ Rel ∧ x.val d ≠ y.val d),
             Real.sqrt ((L : ℝ) * (m : ℝ) / (m' : ℝ)) / (degX x d : ℝ) := by
         rw [Finset.sum_filter]
         refine (Finset.sum_subset (Finset.subset_univ Y) fun y _ hy ↦ ?_).symm.trans
           (Finset.sum_congr rfl fun y _ ↦ ?_)
         · have hnot : (x, y) ∉ Rel := fun hr ↦ hy (hRel_sub _ hr).2
           simp [Γ, hnot]
-        · by_cases hr : (x, y) ∈ Rel <;> by_cases hne : x.1 d ≠ y.1 d <;> simp [Γ, w, hr, hne]
+        · by_cases hr : (x, y) ∈ Rel <;> by_cases hne : x.val d ≠ y.val d <;> simp [Γ, w, hr, hne]
       rw [hsum, Finset.sum_const, nsmul_eq_mul]
       by_cases h0 : degX x d = 0
       · simp only [degX] at h0; rw [h0]
@@ -530,16 +537,16 @@ theorem le_partialQueryComplexity_of_bipartiteGeomAdversary {D R O : Type*}
         dsimp only [bL]; simp only [hx, ↓reduceIte]
         exact le_of_eq (mul_div_cancel₀ _ (Nat.cast_pos.mpr (Nat.pos_of_ne_zero h0)).ne'))
     (fun y d ↦ by
-      have hsum : (∑ x : S, if x.1 d ≠ y.1 d then Γ x y / w x y d else 0) =
-          ∑ x ∈ X.filter (fun x ↦ (x, y) ∈ Rel ∧ x.1 d ≠ y.1 d), Γ x y / w x y d := by
+      have hsum : (∑ x : S, if x.val d ≠ y.val d then Γ x y / w x y d else 0) =
+          ∑ x ∈ X.filter (fun x ↦ (x, y) ∈ Rel ∧ x.val d ≠ y.val d), Γ x y / w x y d := by
         rw [Finset.sum_filter]
         refine (Finset.sum_subset (Finset.subset_univ X) fun x _ hx ↦ ?_).symm.trans
           (Finset.sum_congr rfl fun x _ ↦ ?_)
         · have hnot : (x, y) ∉ Rel := fun hr ↦ hx (hRel_sub _ hr).1
           simp [Γ, hnot]
-        · by_cases hr : (x, y) ∈ Rel <;> by_cases hne : x.1 d ≠ y.1 d <;> simp [Γ, hr, hne]
+        · by_cases hr : (x, y) ∈ Rel <;> by_cases hne : x.val d ≠ y.val d <;> simp [Γ, hr, hne]
       rw [hsum]
-      have hstepR : ∀ x ∈ X.filter (fun x ↦ (x, y) ∈ Rel ∧ x.1 d ≠ y.1 d),
+      have hstepR : ∀ x ∈ X.filter (fun x ↦ (x, y) ∈ Rel ∧ x.val d ≠ y.val d),
           Γ x y / w x y d ≤ Real.sqrt ((L : ℝ) * (m' : ℝ) / (m : ℝ)) / (degY y d : ℝ) := by
         intro x hx; rcases Finset.mem_filter.mp hx with ⟨hxX, hrel, hne⟩
         have hdegY_pos : (0 : ℝ) < (degY y d : ℝ) :=
@@ -603,8 +610,8 @@ theorem le_partialQueryComplexity_of_ambainisAdversary {D R O : Type*}
     {m m' ℓ ℓ' : ℕ} (hℓ : 1 ≤ ℓ) (hℓ' : 1 ≤ ℓ')
     (hm : ∀ x ∈ X, m ≤ (Y.filter fun y ↦ (x, y) ∈ Rel).card)
     (hm' : ∀ y ∈ Y, m' ≤ (X.filter fun x ↦ (x, y) ∈ Rel).card)
-    (hℓ_bd : ∀ x ∈ X, ∀ d : D, (Y.filter fun y ↦ (x, y) ∈ Rel ∧ x.1 d ≠ y.1 d).card ≤ ℓ)
-    (hℓ'_bd : ∀ y ∈ Y, ∀ d : D, (X.filter fun x ↦ (x, y) ∈ Rel ∧ x.1 d ≠ y.1 d).card ≤ ℓ') :
+    (hℓ_bd : ∀ x ∈ X, ∀ d : D, (Y.filter fun y ↦ (x, y) ∈ Rel ∧ x.val d ≠ y.val d).card ≤ ℓ)
+    (hℓ'_bd : ∀ y ∈ Y, ∀ d : D, (X.filter fun x ↦ (x, y) ∈ Rel ∧ x.val d ≠ y.val d).card ≤ ℓ') :
     (1 - 2 * Real.sqrt (θ * (1 - θ))) / 2 * Real.sqrt ((m * m' : ℝ) / ((ℓ * ℓ' : ℕ) : ℝ)) ≤
       (partialQueryComplexity θ S f : ℝ) :=
   le_partialQueryComplexity_of_bipartiteGeomAdversary hθ0 hθ X Y hXY Rel hRel_ne hRel_sub
@@ -628,7 +635,7 @@ theorem boolOr_eq_true_iff (n : ℕ) (x : Fin n → Bool) :
 Ambainis' unweighted adversary method (`le_partialQueryComplexity_of_ambainisAdversary`). -/
 theorem quantum_or_lower_bound {n : ℕ} (hn : 1 ≤ n) {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ : θ < 1 / 2) :
     (1 - 2 * Real.sqrt (θ * (1 - θ))) / 2 * Real.sqrt (n : ℝ) ≤
-      (partialQueryComplexity θ (Set.univ : Set (Fin n → Bool)) (fun x ↦ boolOr n x.1) : ℝ) := by
+      (partialQueryComplexity θ (Set.univ : Set (Fin n → Bool)) (fun x ↦ boolOr n x.val) : ℝ) := by
   classical
   have _ : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   let S : Set (Fin n → Bool) := Set.univ
@@ -642,13 +649,13 @@ theorem quantum_or_lower_bound {n : ℕ} (hn : 1 ≤ n) {θ : ℝ} (hθ0 : 0 ≤
   have hY_card : Y.card = n := by
     rw [Finset.card_image_of_injective _ he_inj, Finset.card_univ, Fintype.card_fin]
   have hadv := le_partialQueryComplexity_of_ambainisAdversary
-    (D := Fin n) (R := Bool) (O := Bool) (S := S) (f := fun x ↦ boolOr n x.1)
+    (D := Fin n) (R := Bool) (O := Bool) (S := S) (f := fun x ↦ boolOr n x.val)
     hθ0 hθ X Y
     (fun x hx y hy ↦ by
       rw [Finset.mem_singleton.mp hx]
       rcases Finset.mem_image.mp hy with ⟨i, _, rfl⟩
-      have hz : boolOr n z.1 = false := by simp [boolOr, z]
-      have hei : boolOr n (e i).1 = true := (boolOr_eq_true_iff n _).mpr ⟨i, by simp [e]⟩
+      have hz : boolOr n z.val = false := by simp [boolOr, z]
+      have hei : boolOr n (e i).val = true := (boolOr_eq_true_iff n _).mpr ⟨i, by simp [e]⟩
       rw [hz, hei]; decide)
     Rel
     ⟨(z, e ⟨0, by omega⟩), Finset.mem_product.mpr ⟨Finset.mem_singleton_self _,
@@ -664,7 +671,7 @@ theorem quantum_or_lower_bound {n : ℕ} (hn : 1 ≤ n) {θ : ℝ} (hθ0 : 0 ≤
       rw [this]; simp)
     (fun x hx d ↦ by
       rw [Finset.mem_singleton.mp hx]
-      have hsub : Y.filter (fun y ↦ (z, y) ∈ Rel ∧ z.1 d ≠ y.1 d) ⊆ {e d} := fun y hy ↦ by
+      have hsub : Y.filter (fun y ↦ (z, y) ∈ Rel ∧ z.val d ≠ y.val d) ⊆ {e d} := fun y hy ↦ by
         rcases Finset.mem_filter.mp hy with ⟨hyY, _, hne⟩
         rcases Finset.mem_image.mp hyY with ⟨i, _, rfl⟩
         have hdi : d = i := by simpa [z, e] using hne

@@ -65,6 +65,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 - Vincent Divol and Théo Lacour, *Understanding the topology and the geometry of the space of
   persistence diagrams via optimal partial transport*, Journal of Applied and Computational Topology
   4 (2020), 1–53, `doi:10.1007/s41468-020-00061-z`, `arXiv:1901.03048`.
+* Alejandro Cholaquidis, Emilien Joly, Leonardo Moreno, *GROS: A General Robust Aggregation
+  Strategy*, arXiv:2402.15442 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -149,18 +151,18 @@ private lemma sum_pequiv_symm_matched_le {α β : Type*} [Fintype α] [Fintype �
   classical
   let S : Finset β := Finset.univ.filter fun b : β ↦ (m.symm b).isSome
   rw [sum_eq_sum_filter_isSome m.symm f hf_none, ← Finset.sum_attach S f]
-  let φ : {b // b ∈ S} → α := fun b ↦ Option.get (m.symm b.1) (Finset.mem_filter.mp b.2).2
+  let φ : {b // b ∈ S} → α := fun b ↦ Option.get (m.symm b.val) (Finset.mem_filter.mp b.property).2
   have hφ_inj : Function.Injective φ := fun b₁ b₂ heq ↦ by
-    have hs₁ : m.symm b₁.1 = some (φ b₁) := (Option.some_get _).symm
-    have hs₂ : m.symm b₂.1 = some (φ b₂) := (Option.some_get _).symm
+    have hs₁ : m.symm b₁.val = some (φ b₁) := (Option.some_get _).symm
+    have hs₂ : m.symm b₂.val = some (φ b₂) := (Option.some_get _).symm
     rw [heq] at hs₁
     exact Subtype.ext
       (Option.some.inj (((m.eq_some_iff).mp hs₁).symm.trans ((m.eq_some_iff).mp hs₂)))
   calc
-    ∑ b ∈ S.attach, f b.1 = ∑ b ∈ S.attach, g (φ b) := by
+    ∑ b ∈ S.attach, f b.val = ∑ b ∈ S.attach, g (φ b) := by
       refine Finset.sum_congr rfl fun b _ ↦ ?_
-      have hs : m.symm b.1 = some (φ b) := (Option.some_get _).symm
-      exact hfg (φ b) b.1 ((m.eq_some_iff).mp hs)
+      have hs : m.symm b.val = some (φ b) := (Option.some_get _).symm
+      exact hfg (φ b) b.val ((m.eq_some_iff).mp hs)
     _ = ∑ a ∈ S.attach.image φ, g a := (Finset.sum_image fun _ _ _ _ h ↦ hφ_inj h).symm
     _ ≤ ∑ a : α, g a := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
       fun a _ _ ↦ hg_nonneg a

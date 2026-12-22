@@ -43,6 +43,11 @@ homeomorphisms, and Mathias–Simpson automatic continuity:
 - `Descriptive.infSubCubeMap`, `Descriptive.infSubCubeInvMap`, `Descriptive.infSubCubeHomeomorph`,
   `Measurable.exists_infSubCube_continuousOn`,
   `Measurable.exists_continuous_comp_infSubCubeHomeomorph`
+
+## References
+
+* Łukasz Mazurkiewicz, Szymon Żeberski, *Ideal Analytic sets*, arXiv:2310.07693 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -970,25 +975,25 @@ theorem continuous_infSubCubeMap (Y : InfSubNat) : Continuous (infSubCubeMap Y) 
     exact continuous_const
 
 lemma infinite_preimage_enum_of_mem_infSubCube {Y : InfSubNat} (Z : infSubCube Y) :
-    (Y.enum ⁻¹' (Z.1 : Set ℕ)).Infinite := by
-  have himg : Y.enum '' (Y.enum ⁻¹' (Z.1 : Set ℕ)) = (Z.1 : Set ℕ) := by
+    (Y.enum ⁻¹' (Z.val : Set ℕ)).Infinite := by
+  have himg : Y.enum '' (Y.enum ⁻¹' (Z.val : Set ℕ)) = (Z.val : Set ℕ) := by
     rw [Set.image_preimage_eq_inter_range, Y.range_enum,
-      Set.inter_eq_self_of_subset_left (mem_infSubCube_iff.mp Z.2)]
-  exact (himg.symm ▸ Z.1.infinite).of_image Y.enum
+      Set.inter_eq_self_of_subset_left (mem_infSubCube_iff.mp Z.property)]
+  exact (himg.symm ▸ Z.val.infinite).of_image Y.enum
 
 /-- Inverse order-pullback map `infSubCube Y → InfSubNat` sending `Z` to `Y.enum ⁻¹' Z`. -/
 noncomputable def infSubCubeInvMap (Y : InfSubNat) (Z : infSubCube Y) : InfSubNat :=
-  ⟨Y.enum ⁻¹' (Z.1 : Set ℕ), infinite_preimage_enum_of_mem_infSubCube Z⟩
+  ⟨Y.enum ⁻¹' (Z.val : Set ℕ), infinite_preimage_enum_of_mem_infSubCube Z⟩
 
 lemma infSubCubeInvMap_def (Y : InfSubNat) (Z : infSubCube Y) :
     infSubCubeInvMap Y Z =
-      ⟨Y.enum ⁻¹' (Z.1 : Set ℕ), infinite_preimage_enum_of_mem_infSubCube Z⟩ := rfl
+      ⟨Y.enum ⁻¹' (Z.val : Set ℕ), infinite_preimage_enum_of_mem_infSubCube Z⟩ := rfl
 
 @[simp, grind =] lemma coe_infSubCubeInvMap (Y : InfSubNat) (Z : infSubCube Y) :
-    ((infSubCubeInvMap Y Z : InfSubNat) : Set ℕ) = Y.enum ⁻¹' (Z.1 : Set ℕ) := rfl
+    ((infSubCubeInvMap Y Z : InfSubNat) : Set ℕ) = Y.enum ⁻¹' (Z.val : Set ℕ) := rfl
 
 @[simp, grind =] lemma mem_infSubCubeInvMap_iff {Y : InfSubNat} {Z : infSubCube Y} {i : ℕ} :
-    i ∈ infSubCubeInvMap Y Z ↔ Y.enum i ∈ Z.1 := Iff.rfl
+    i ∈ infSubCubeInvMap Y Z ↔ Y.enum i ∈ Z.val := Iff.rfl
 
 @[simp, grind =] lemma infSubCubeInvMap_infSubCubeMap (Y X : InfSubNat) :
     infSubCubeInvMap Y ⟨infSubCubeMap Y X, infSubCubeMap_mem_infSubCube Y X⟩ = X := by
@@ -996,20 +1001,20 @@ lemma infSubCubeInvMap_def (Y : InfSubNat) (Z : infSubCube Y) :
   rw [mem_infSubCubeInvMap_iff, enum_mem_infSubCubeMap_iff]
 
 @[simp, grind =] lemma infSubCubeMap_infSubCubeInvMap (Y : InfSubNat) (Z : infSubCube Y) :
-    infSubCubeMap Y (infSubCubeInvMap Y Z) = Z.1 := by
+    infSubCubeMap Y (infSubCubeInvMap Y Z) = Z.val := by
   refine SetLike.ext' ?_
   rw [coe_infSubCubeMap, coe_infSubCubeInvMap, Set.image_preimage_eq_inter_range, Y.range_enum,
-    Set.inter_eq_self_of_subset_left (mem_infSubCube_iff.mp Z.2)]
+    Set.inter_eq_self_of_subset_left (mem_infSubCube_iff.mp Z.property)]
 
 @[continuity, fun_prop]
 lemma continuous_infSubCubeInvMap (Y : InfSubNat) : Continuous (infSubCubeInvMap Y) := by
   rw [InfSubNat.continuous_iff_forall_continuous_toCantor]
   intro i
   have h : (fun Z : infSubCube Y ↦ (infSubCubeInvMap Y Z).toCantor i) =
-      fun Z : infSubCube Y ↦ Z.1.toCantor (Y.enum i) :=
+      fun Z : infSubCube Y ↦ Z.val.toCantor (Y.enum i) :=
     funext fun Z ↦ toCantor_eq_toCantor_of_iff mem_infSubCubeInvMap_iff
   rw [h]
-  exact (InfSubNat.continuous_toCantor_apply (Y.enum i)).comp continuous_subtype_val
+  exact (InfSubNat.continuous_toCantor_apply (Y.enum i)).comp continuous_subtypeVal
 
 /-- Canonical shift-equivariant homeomorphism `InfSubNat ≃ₜ infSubCube Y` sending `X` to
 `Y.enum '' X`. -/
@@ -1059,17 +1064,18 @@ theorem Measurable.exists_infSubCube_continuousOn {Z : Type*} [TopologicalSpace 
     rintro _ ⟨k, rfl⟩
     rw [isOpen_iff_forall_mem_open]
     intro X hX
-    let t : Finset ℕ := X.1.initialFinset k
+    let t : Finset ℕ := X.val.initialFinset k
     refine ⟨(Subtype.val : infSubCube W → InfSubNat) ⁻¹' infSubCylinder t, ?_,
-      (isOpen_infSubCylinder t).preimage continuous_subtype_val,
-      mem_infSubCylinder_iff.mpr (X.1.isNatInitialSegment_initialFinset k)⟩
+      (isOpen_infSubCylinder t).preimage continuous_subtypeVal,
+      mem_infSubCylinder_iff.mpr (X.val.isNatInitialSegment_initialFinset k)⟩
     intro X' hX'
-    have hX_ell : X.1 ∈ ellentuckSet ∅ W := by
+    have hX_ell : X.val ∈ ellentuckSet ∅ W := by
       rw [ellentuckSet_empty]
-      exact X.2
+      exact X.property
     obtain ⟨hst, htW, hXt, hcard⟩ := initialFinset_ellentuckSet_props hX_ell (Nat.zero_le k)
     rcases hPW t hst htW k hcard.ge with hsub | hdisj
-    · exact hsub (mem_ellentuckSet_dropFinset_of_mem_infSubCube_of_mem_infSubCylinder X'.2 hX')
+    · exact hsub (mem_ellentuckSet_dropFinset_of_mem_infSubCube_of_mem_infSubCylinder X'.property
+        hX')
     · exact False.elim (Set.disjoint_left.mp hdisj hXt hX)
   · have hb_empty : b = ∅ := Set.not_nonempty_iff_eq_empty.mp hb_ne
     refine ⟨Y, Set.Subset.rfl, ?_⟩

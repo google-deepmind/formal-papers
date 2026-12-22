@@ -145,25 +145,25 @@ theorem mem_strictBoolSignPatterns_iff (P : Fin m → MvPolynomial (Fin n) ℝ) 
 real polynomial family. -/
 @[expose] noncomputable def strictSignPatternsEquivBool (P : Fin m → MvPolynomial (Fin n) ℝ) :
     strictSignPatterns P ≃ strictBoolSignPatterns P where
-  toFun σ := ⟨fun i ↦ decide (0 < σ.1 i), by
-    obtain ⟨x, hx, hσ⟩ := σ.2
+  toFun σ := ⟨fun i ↦ decide (0 < σ.val i), by
+    obtain ⟨x, hx, hσ⟩ := σ.property
     refine ⟨x, hx, funext fun i ↦ ?_⟩
     rw [← hσ, strictSignVector_apply]
     by_cases h : 0 < eval x (P i) <;> simp [h]⟩
-  invFun τ := ⟨fun i ↦ if τ.1 i then 1 else -1, by
-    obtain ⟨x, hx, hτ⟩ := τ.2
+  invFun τ := ⟨fun i ↦ if τ.val i then 1 else -1, by
+    obtain ⟨x, hx, hτ⟩ := τ.property
     refine ⟨x, hx, funext fun i ↦ ?_⟩
     rw [← hτ, strictSignVector_apply]
     by_cases h : 0 < eval x (P i) <;> simp [h]⟩
   left_inv σ := Subtype.ext <| funext fun i ↦ by
-    obtain ⟨x, -, hσ⟩ := σ.2
-    have hi : σ.1 i = if 0 < eval x (P i) then 1 else -1 := by
+    obtain ⟨x, -, hσ⟩ := σ.property
+    have hi : σ.val i = if 0 < eval x (P i) then 1 else -1 := by
       rw [← hσ, strictSignVector_apply]
     by_cases h : 0 < eval x (P i)
     · simp [hi, h]
     · simp [hi, h]
   right_inv τ := Subtype.ext <| funext fun i ↦ by
-    cases h : τ.1 i
+    cases h : τ.val i
     · simp [h]
     · simp [h]
 
@@ -171,14 +171,14 @@ real polynomial family. -/
 @[simp]
 theorem strictSignPatternsEquivBool_apply (P : Fin m → MvPolynomial (Fin n) ℝ)
     (σ : strictSignPatterns P) (i : Fin m) :
-    (strictSignPatternsEquivBool P σ).1 i = decide (0 < σ.1 i) :=
+    (strictSignPatternsEquivBool P σ).val i = decide (0 < σ.val i) :=
   rfl
 
 /-- Inverse action of `strictSignPatternsEquivBool`. -/
 @[simp]
 theorem strictSignPatternsEquivBool_symm_apply (P : Fin m → MvPolynomial (Fin n) ℝ)
     (τ : strictBoolSignPatterns P) (i : Fin m) :
-    ((strictSignPatternsEquivBool P).symm τ).1 i = if τ.1 i then 1 else -1 :=
+    ((strictSignPatternsEquivBool P).symm τ).val i = if τ.val i then 1 else -1 :=
   rfl
 
 /-- Cardinality equality between Boolean-valued and `{-1, 1}`-valued strict sign patterns. -/
@@ -197,7 +197,7 @@ for every subset `S : Finset (Fin k)`, the Jacobian matrix of the subfamily `(Q 
 surjective at every common zero of that subfamily. -/
 @[expose] def IsInGeneralPosition {n k : ℕ} (Q : Fin k → MvPolynomial (Fin n) ℝ) : Prop :=
   ∀ S : Finset (Fin k),
-    let qS : S → MvPolynomial (Fin n) ℝ := fun i ↦ Q i.1
+    let qS : S → MvPolynomial (Fin n) ℝ := fun i ↦ Q i.val
     ∀ x ∈ TauCeti.affineZeroLocus qS, Function.Surjective (TauCeti.jacobiMatrixAt qS x).mulVec
 
 /-- Unfolding characterization of `IsInGeneralPosition`. -/
@@ -205,7 +205,7 @@ surjective at every common zero of that subfamily. -/
 theorem isInGeneralPosition_iff {n k : ℕ} (Q : Fin k → MvPolynomial (Fin n) ℝ) :
     IsInGeneralPosition Q ↔
       ∀ S : Finset (Fin k),
-        let qS : S → MvPolynomial (Fin n) ℝ := fun i ↦ Q i.1
+        let qS : S → MvPolynomial (Fin n) ℝ := fun i ↦ Q i.val
         ∀ x ∈ TauCeti.affineZeroLocus qS,
           Function.Surjective (TauCeti.jacobiMatrixAt qS x).mulVec :=
   Iff.rfl
@@ -214,8 +214,8 @@ theorem isInGeneralPosition_iff {n k : ℕ} (Q : Fin k → MvPolynomial (Fin n) 
 the Jacobian matrix at `x`. -/
 theorem IsInGeneralPosition.surjective {n k : ℕ} {Q : Fin k → MvPolynomial (Fin n) ℝ}
     (hQ : IsInGeneralPosition Q) (S : Finset (Fin k)) {x : Fin n → ℝ}
-    (hx : x ∈ TauCeti.affineZeroLocus (fun i : S ↦ Q i.1)) :
-    Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ Q i.1) x).mulVec :=
+    (hx : x ∈ TauCeti.affineZeroLocus (fun i : S ↦ Q i.val)) :
+    Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ Q i.val) x).mulVec :=
   hQ S x hx
 
 -- Non-vacuity check: `X 0 ^ 2 - 1` on `ℝ¹` has simple roots `±1`, hence is in general position.
@@ -266,11 +266,11 @@ Lebesgue measure) is a regular value of the subfamily `(P i)_{i ∈ S}`. -/
 private lemma ae_regularValue_subfamily {n m : ℕ} (P : Fin m → MvPolynomial (Fin n) ℝ)
     (S : Finset (Fin m)) :
     ∀ᵐ δ : Fin m → ℝ ∂volume,
-      ∀ x : Fin n → ℝ, (∀ i : S, eval x (P i.1) = δ i.1) →
-        Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ P i.1) x).mulVec := by
+      ∀ x : Fin n → ℝ, (∀ i : S, eval x (P i.val) = δ i.val) →
+        Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ P i.val) x).mulVec := by
   let p : Fin m → Prop := fun i ↦ i ∈ S
-  let fS : (Fin n → ℝ) → (Subtype p → ℝ) := fun x i ↦ eval x (P i.1)
-  have hfS : ContDiff ℝ (⊤ : ℕ∞ω) fS := contDiff_eval_family (fun i : Subtype p ↦ P i.1)
+  let fS : (Fin n → ℝ) → (Subtype p → ℝ) := fun x i ↦ eval x (P i.val)
+  have hfS : ContDiff ℝ (⊤ : ℕ∞ω) fS := contDiff_eval_family (fun i : Subtype p ↦ P i.val)
   have hmp := MeasureTheory.volume_preserving_piEquivPiSubtypeProd (fun _ : Fin m ↦ ℝ) p
   have hqmp := MeasureTheory.Measure.quasiMeasurePreserving_fst.comp hmp.quasiMeasurePreserving
   have hft_eq : (Finset.Subtype.fintype S : Fintype (Subtype p)) = Subtype.fintype p :=
@@ -282,7 +282,7 @@ private lemma ae_regularValue_subfamily {n m : ℕ} (P : Fin m → MvPolynomial 
     exact hfS.ae_forall_surjective_fderiv volume (by simp)
   filter_upwards [hqmp.ae haeS] with δ hδ x hx
   have hsurj : Function.Surjective (fderiv ℝ fS x) := hδ x (funext fun i ↦ hx i)
-  exact (TauCeti.surjective_fderiv_eval_family_iff (fun i : S ↦ P i.1) x).mp hsurj
+  exact (TauCeti.surjective_fderiv_eval_family_iff (fun i : S ↦ P i.val) x).mp hsurj
 
 /-- Given any finite family `P : Fin m → MvPolynomial (Fin n) ℝ` and any `η > 0`, there exists a
 constant shift `δ : Fin m → ℝ` with `|δ i| < η` for all `i` such that the shifted family
@@ -291,8 +291,8 @@ theorem exists_shift_isInGeneralPosition {n m : ℕ}
     (P : Fin m → MvPolynomial (Fin n) ℝ) {η : ℝ} (hη : 0 < η) :
     ∃ δ : Fin m → ℝ, (∀ i, |δ i| < η) ∧ IsInGeneralPosition (fun i ↦ P i - C (δ i)) := by
   have hae_all : ∀ᵐ δ : Fin m → ℝ ∂volume, ∀ S : Finset (Fin m),
-      ∀ x : Fin n → ℝ, (∀ i : S, eval x (P i.1) = δ i.1) →
-        Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ P i.1) x).mulVec :=
+      ∀ x : Fin n → ℝ, (∀ i : S, eval x (P i.val) = δ i.val) →
+        Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ P i.val) x).mulVec :=
     ae_all_iff.mpr fun S ↦ ae_regularValue_subfamily P S
   let box : Set (Fin m → ℝ) := Set.univ.pi fun _ ↦ Set.Ioo (-η) η
   have hbox_pos : volume box ≠ 0 := by
@@ -301,18 +301,18 @@ theorem exists_shift_isInGeneralPosition {n m : ℕ}
     rw [Real.volume_Ioo]
     exact (ENNReal.ofReal_pos.mpr (by linarith)).ne'
   have hnonempty : (box ∩ {δ | ∀ S : Finset (Fin m), ∀ x : Fin n → ℝ,
-      (∀ i : S, eval x (P i.1) = δ i.1) →
-        Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ P i.1) x).mulVec}).Nonempty := by
+      (∀ i : S, eval x (P i.val) = δ i.val) →
+        Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ P i.val) x).mulVec}).Nonempty := by
     by_contra h
     rw [Set.not_nonempty_iff_eq_empty] at h
     have hsub : box ⊆ {δ | ∀ S : Finset (Fin m), ∀ x : Fin n → ℝ,
-        (∀ i : S, eval x (P i.1) = δ i.1) →
-          Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ P i.1) x).mulVec}ᶜ :=
+        (∀ i : S, eval x (P i.val) = δ i.val) →
+          Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ P i.val) x).mulVec}ᶜ :=
       Set.subset_compl_iff_disjoint_right.mpr (Set.disjoint_iff_inter_eq_empty.mpr h)
     exact hbox_pos (measure_mono_null hsub (ae_iff.mp hae_all))
   obtain ⟨δ, hδ_box, hδ_reg⟩ := hnonempty
   refine ⟨δ, fun i ↦ abs_lt.mpr (hδ_box i (Set.mem_univ i)), fun S x hx ↦ ?_⟩
-  rw [jacobiMatrixAt_sub_C (fun i : S ↦ P i.1) (fun i : S ↦ δ i.1) x]
+  rw [jacobiMatrixAt_sub_C (fun i : S ↦ P i.val) (fun i : S ↦ δ i.val) x]
   refine hδ_reg S x fun i ↦ ?_
   have hi := (TauCeti.mem_affineZeroLocus.mp hx) i
   simp only [map_sub, eval_C, sub_eq_zero] at hi
@@ -331,8 +331,8 @@ private lemma card_strictSignPatterns_le_components_compl {n m : ℕ}
   let sigFin := hfin.toFinset
   -- Choose one point `x_σ` for each realized sign pattern `σ ∈ sigFin`.
   have hpick : ∀ σ : sigFin,
-      ∃ x : Fin n → ℝ, (∀ i, eval x (P i) ≠ 0) ∧ strictSignVector P x = σ.1 :=
-    fun σ ↦ (mem_strictSignPatterns_iff P σ.1).mp (hfin.mem_toFinset.mp σ.2)
+      ∃ x : Fin n → ℝ, (∀ i, eval x (P i) ≠ 0) ∧ strictSignVector P x = σ.val :=
+    fun σ ↦ (mem_strictSignPatterns_iff P σ.val).mp (hfin.mem_toFinset.mp σ.property)
   choose wit hwit_ne hwit_sig using hpick
   -- Choose `η > 0` strictly smaller than `|eval (wit σ) (P i)|` for all `σ ∈ sigFin` and `i`.
   have hη_exists :
@@ -461,13 +461,13 @@ private lemma card_le_card_quotient_edgeSetoid_add {V : Type*} [Fintype V]
     (E : Finset (V × V)) :
     let edgeSetoid : Finset (V × V) → Setoid V := fun F ↦
       Setoid.mk (Relation.EqvGen fun a b ↦ (a, b) ∈ F ∨ (b, a) ∈ F)
-        (Relation.EqvGen.is_equivalence _)
+        (Relation.EqvGen.equivalence _)
     Fintype.card V ≤ Nat.card (Quotient (edgeSetoid E)) + E.card := by
   classical
   dsimp only
   let edgeSetoid : Finset (V × V) → Setoid V := fun F ↦
     Setoid.mk (Relation.EqvGen fun a b ↦ (a, b) ∈ F ∨ (b, a) ∈ F)
-      (Relation.EqvGen.is_equivalence _)
+      (Relation.EqvGen.equivalence _)
   induction E using Finset.induction_on with
   | empty =>
     rw [Finset.card_empty, add_zero]
@@ -523,21 +523,21 @@ private lemma card_le_card_quotient_edgeSetoid_add {V : Type*} [Fintype V]
         · exact Or.inl (Relation.EqvGen.trans _ _ _ h1a h2b)
         · exact Or.inr (Or.inr ⟨h1a, h2b⟩)
     let q0 : Quotient S0 := Quotient.mk S0 e.1
-    have hπ_inj : ∀ q₁ q₂ : {q : Quotient S0 // q ≠ q0}, π q₁.1 = π q₂.1 → q₁ = q₂ := by
+    have hπ_inj : ∀ q₁ q₂ : {q : Quotient S0 // q ≠ q0}, π q₁.val = π q₂.val → q₁ = q₂ := by
       intro q₁ q₂ hEq
-      obtain ⟨a, ha⟩ := Quotient.exists_rep q₁.1
-      obtain ⟨b, hb⟩ := Quotient.exists_rep q₂.1
+      obtain ⟨a, ha⟩ := Quotient.exists_rep q₁.val
+      obtain ⟨b, hb⟩ := Quotient.exists_rep q₂.val
       have hrel : S1.r a b := Quotient.exact (by simpa [π, ← ha, ← hb] using hEq)
       apply Subtype.ext; rw [← ha, ← hb]
       rcases hmerge a b hrel with h | ⟨h1, -⟩ | ⟨-, h2⟩
       · exact Quotient.sound h
-      · exact absurd (ha.symm.trans (Quotient.sound h1)) q₁.2
-      · exact absurd (hb.symm.trans (Quotient.sound (Relation.EqvGen.symm _ _ h2))) q₂.2
+      · exact absurd (ha.symm.trans (Quotient.sound h1)) q₁.property
+      · exact absurd (hb.symm.trans (Quotient.sound (Relation.EqvGen.symm _ _ h2))) q₂.property
     have _ : Finite (Quotient S0) := Quotient.finite S0
     have _ : Finite (Quotient S1) := Quotient.finite S1
     have hdrop : Nat.card (Quotient S0) ≤ Nat.card (Quotient S1) + 1 := by
       have h1 : Nat.card {q : Quotient S0 // q ≠ q0} ≤ Nat.card (Quotient S1) :=
-        Nat.card_le_card_of_injective (fun q ↦ π q.1) hπ_inj
+        Nat.card_le_card_of_injective (fun q ↦ π q.val) hπ_inj
       have h2 : Nat.card (Quotient S0) = Nat.card {q : Quotient S0 // q ≠ q0} + 1 := by
         have : Fintype (Quotient S0) := Fintype.ofFinite _
         rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype_compl,
@@ -580,12 +580,12 @@ private lemma card_connectedComponents_compl_le {X : Type*} [TopologicalSpace X]
   choose V hV_open hpV hV_pos hV_neg hV_cl using hcollar
   let Cset : ConnectedComponents U → Set X := fun C ↦
     (Subtype.val : U → X) '' (ConnectedComponents.mk ⁻¹' {C})
-  have hCset_eq : ∀ u : U, Cset (ConnectedComponents.mk u) = connectedComponentIn U u.1 := by
+  have hCset_eq : ∀ u : U, Cset (ConnectedComponents.mk u) = connectedComponentIn U u.val := by
     intro u
-    rw [connectedComponentIn_eq_image u.2]; ext x
+    rw [connectedComponentIn_eq_image u.property]; ext x
     simp only [Cset, Set.mem_image, Set.mem_preimage, Set.mem_singleton_iff,
       ConnectedComponents.coe_eq_coe']
-  have hCset_sub : ∀ C, Cset C ⊆ U := by rintro C _ ⟨u, -, rfl⟩; exact u.2
+  have hCset_sub : ∀ C, Cset C ⊆ U := by rintro C _ ⟨u, -, rfl⟩; exact u.property
   have hCset_pre : ∀ C, IsPreconnected (Cset C) := fun C ↦ by
     obtain ⟨u, rfl⟩ := ConnectedComponents.surjective_coe C
     rw [hCset_eq]; exact isPreconnected_connectedComponentIn
@@ -598,8 +598,8 @@ private lemma card_connectedComponents_compl_le {X : Type*} [TopologicalSpace X]
       subst this; exact hne (hu₁.symm.trans hu₂)
   have hCset_sign : ∀ C, (∀ x ∈ Cset C, 0 < f x) ∨ (∀ x ∈ Cset C, f x < 0) := fun C ↦ by
     obtain ⟨u, rfl⟩ := ConnectedComponents.surjective_coe C
-    have hu_mem : u.1 ∈ Cset (ConnectedComponents.mk u) := ⟨u, rfl, rfl⟩
-    rcases lt_or_gt_of_ne (u.2 : f u.1 ≠ 0) with hlt | hgt
+    have hu_mem : u.val ∈ Cset (ConnectedComponents.mk u) := ⟨u, rfl, rfl⟩
+    rcases lt_or_gt_of_ne (u.property : f u.val ≠ 0) with hlt | hgt
     · refine Or.inr fun y hy ↦ by_contra fun hy' ↦ ?_
       have hy_ne : f y ≠ 0 := hCset_sub _ hy
       have hy_pos : 0 < f y := lt_of_le_of_ne (not_lt.mp hy') hy_ne.symm
@@ -613,41 +613,47 @@ private lemma card_connectedComponents_compl_le {X : Type*} [TopologicalSpace X]
         (hCset_pre _).intermediate_value hy hu_mem hf.continuousOn ⟨hy_neg.le, hgt.le⟩
       exact hCset_sub _ hz hz0
   have hV_sub_side : ∀ (C : ConnectedComponents U) (p : Z), (p : X) ∈ closure (Cset C) →
-      ((∀ x ∈ Cset C, 0 < f x) → V p.1 p.2 ∩ {x | 0 < f x} ⊆ Cset C) ∧
-      ((∀ x ∈ Cset C, f x < 0) → V p.1 p.2 ∩ {x | f x < 0} ⊆ Cset C) := by
+      ((∀ x ∈ Cset C, 0 < f x) → V p.val p.property ∩ {x | 0 < f x} ⊆ Cset C) ∧
+      ((∀ x ∈ Cset C, f x < 0) → V p.val p.property ∩ {x | f x < 0} ⊆ Cset C) := by
     intro C p hp
-    obtain ⟨y, hyV, hyC⟩ := mem_closure_iff.mp hp (V p.1 p.2) (hV_open p.1 p.2) (hpV p.1 p.2)
+    obtain ⟨y, hyV, hyC⟩ :=
+        mem_closure_iff.mp hp (V p.val p.property) (hV_open p.val p.property) (hpV p.val p.property)
     obtain ⟨u, huC, huy⟩ := hyC
     have hEq : Cset C = connectedComponentIn U y := by
       have hC_eq : C = ConnectedComponents.mk u := huC.symm
       subst hC_eq; subst huy; exact hCset_eq u
     refine ⟨fun hC ↦ ?_, fun hC ↦ ?_⟩
     · rw [hEq]
-      exact (hV_pos p.1 p.2).subset_connectedComponentIn ⟨hyV, hC y ⟨u, huC, huy⟩⟩
+      exact (hV_pos p.val p.property).subset_connectedComponentIn ⟨hyV, hC y ⟨u, huC, huy⟩⟩
         fun _ hz h0 ↦ (ne_of_gt hz.2) h0
     · rw [hEq]
-      exact (hV_neg p.1 p.2).subset_connectedComponentIn ⟨hyV, hC y ⟨u, huC, huy⟩⟩
+      exact (hV_neg p.val p.property).subset_connectedComponentIn ⟨hyV, hC y ⟨u, huC, huy⟩⟩
         fun _ hz h0 ↦ (ne_of_lt hz.2) h0
   have hclopen_Z : ∀ C : ConnectedComponents U,
       IsClopen ({p : Z | (p : X) ∈ closure (Cset C)} : Set Z) := fun C ↦ by
-    refine ⟨isClosed_closure.preimage continuous_subtype_val, isOpen_iff_mem_nhds.mpr fun p hp ↦ ?_⟩
+    refine ⟨isClosed_closure.preimage continuous_subtypeVal, isOpen_iff_mem_nhds.mpr fun p hp ↦ ?_⟩
     refine Filter.mem_of_superset
-      (((hV_open p.1 p.2).preimage continuous_subtype_val).mem_nhds (hpV p.1 p.2)) fun q hq ↦ ?_
+      (((hV_open p.val p.property).preimage continuous_subtypeVal).mem_nhds
+          (hpV p.val p.property)) fun q hq ↦ ?_
     rcases hCset_sign C with hpos | hneg
-    · exact closure_mono ((hV_sub_side C p hp).1 hpos) (hV_cl p.1 p.2 q.1 hq q.2).1
-    · exact closure_mono ((hV_sub_side C p hp).2 hneg) (hV_cl p.1 p.2 q.1 hq q.2).2
+    · exact closure_mono ((hV_sub_side C p hp).1 hpos)
+        (hV_cl p.val p.property q.val hq q.property).1
+    · exact closure_mono ((hV_sub_side C p hp).2 hneg)
+        (hV_cl p.val p.property q.val hq q.property).2
   have hside_unique : ∀ K : ConnectedComponents Z,
       ∃ cPos cNeg : ConnectedComponents U,
         ∀ (p : Z), ConnectedComponents.mk p = K →
-          V p.1 p.2 ∩ {x | 0 < f x} ⊆ Cset cPos ∧
-          V p.1 p.2 ∩ {x | f x < 0} ⊆ Cset cNeg ∧
+          V p.val p.property ∩ {x | 0 < f x} ⊆ Cset cPos ∧
+          V p.val p.property ∩ {x | f x < 0} ⊆ Cset cNeg ∧
           ∀ C : ConnectedComponents U, (p : X) ∈ closure (Cset C) → C = cPos ∨ C = cNeg := by
     intro K
     obtain ⟨p₀, hp₀K⟩ := ConnectedComponents.surjective_coe K
     obtain ⟨yPos, -, hyPos⟩ := mem_closure_iff.mp
-      (hV_cl p₀.1 p₀.2 p₀.1 (hpV p₀.1 p₀.2) p₀.2).1 Set.univ isOpen_univ (Set.mem_univ _)
+      (hV_cl p₀.val p₀.property p₀.val
+          (hpV p₀.val p₀.property) p₀.property).1 Set.univ isOpen_univ (Set.mem_univ _)
     obtain ⟨yNeg, -, hyNeg⟩ := mem_closure_iff.mp
-      (hV_cl p₀.1 p₀.2 p₀.1 (hpV p₀.1 p₀.2) p₀.2).2 Set.univ isOpen_univ (Set.mem_univ _)
+      (hV_cl p₀.val p₀.property p₀.val
+          (hpV p₀.val p₀.property) p₀.property).2 Set.univ isOpen_univ (Set.mem_univ _)
     let cPos : ConnectedComponents U :=
       ConnectedComponents.mk ⟨yPos, fun h0 ↦ (ne_of_gt hyPos.2) h0⟩
     let cNeg : ConnectedComponents U :=
@@ -656,29 +662,33 @@ private lemma card_connectedComponents_compl_le {X : Type*} [TopologicalSpace X]
       not_lt.mpr hyPos.2.le (h yPos ⟨⟨yPos, _⟩, rfl, rfl⟩)
     have hcNeg_sign : ∀ x ∈ Cset cNeg, f x < 0 := (hCset_sign cNeg).resolve_left fun h ↦
       not_lt.mpr hyNeg.2.le (h yNeg ⟨⟨yNeg, _⟩, rfl, rfl⟩)
-    have hsub_pos : V p₀.1 p₀.2 ∩ {x | 0 < f x} ⊆ Cset cPos := by
+    have hsub_pos : V p₀.val p₀.property ∩ {x | 0 < f x} ⊆ Cset cPos := by
       dsimp only [cPos]
       rw [hCset_eq]
-      exact (hV_pos p₀.1 p₀.2).subset_connectedComponentIn hyPos fun _ hz h0 ↦ (ne_of_gt hz.2) h0
+      exact (hV_pos p₀.val p₀.property).subset_connectedComponentIn hyPos fun _ hz h0 ↦
+          (ne_of_gt hz.2) h0
     have hp₀_cl_pos : (p₀ : X) ∈ closure (Cset cPos) :=
-      closure_mono hsub_pos (hV_cl p₀.1 p₀.2 p₀.1 (hpV p₀.1 p₀.2) p₀.2).1
-    have hsub_neg : V p₀.1 p₀.2 ∩ {x | f x < 0} ⊆ Cset cNeg := by
+      closure_mono hsub_pos (hV_cl p₀.val p₀.property p₀.val (hpV p₀.val p₀.property) p₀.property).1
+    have hsub_neg : V p₀.val p₀.property ∩ {x | f x < 0} ⊆ Cset cNeg := by
       dsimp only [cNeg]
       rw [hCset_eq]
-      exact (hV_neg p₀.1 p₀.2).subset_connectedComponentIn hyNeg fun _ hz h0 ↦ (ne_of_lt hz.2) h0
+      exact (hV_neg p₀.val p₀.property).subset_connectedComponentIn hyNeg fun _ hz h0 ↦
+          (ne_of_lt hz.2) h0
     have hp₀_cl_neg : (p₀ : X) ∈ closure (Cset cNeg) :=
-      closure_mono hsub_neg (hV_cl p₀.1 p₀.2 p₀.1 (hpV p₀.1 p₀.2) p₀.2).2
+      closure_mono hsub_neg (hV_cl p₀.val p₀.property p₀.val (hpV p₀.val p₀.property) p₀.property).2
     refine ⟨cPos, cNeg, fun p hpK ↦ ?_⟩
     have hp_cc : p ∈ connectedComponent p₀ :=
       ConnectedComponents.coe_eq_coe'.mp (hpK.trans hp₀K.symm)
-    have hVp_pos : V p.1 p.2 ∩ {x | 0 < f x} ⊆ Cset cPos :=
+    have hVp_pos : V p.val p.property ∩ {x | 0 < f x} ⊆ Cset cPos :=
       (hV_sub_side cPos p ((hclopen_Z cPos).connectedComponent_subset hp₀_cl_pos hp_cc)).1
         hcPos_sign
-    have hVp_neg : V p.1 p.2 ∩ {x | f x < 0} ⊆ Cset cNeg :=
+    have hVp_neg : V p.val p.property ∩ {x | f x < 0} ⊆ Cset cNeg :=
       (hV_sub_side cNeg p ((hclopen_Z cNeg).connectedComponent_subset hp₀_cl_neg hp_cc)).2
         hcNeg_sign
     refine ⟨hVp_pos, hVp_neg, fun C hpC ↦ ?_⟩
-    obtain ⟨y, hyV, hyC⟩ := mem_closure_iff.mp hpC (V p.1 p.2) (hV_open p.1 p.2) (hpV p.1 p.2)
+    obtain ⟨y, hyV, hyC⟩ :=
+        mem_closure_iff.mp hpC (V p.val p.property) (hV_open p.val p.property)
+            (hpV p.val p.property)
     rcases lt_or_gt_of_ne (hCset_sub C hyC) with hlt | hgt
     · exact Or.inr (by_contra fun hne ↦
         Set.disjoint_left.mp (hCset_disj hne) hyC (hVp_neg ⟨hyV, hlt⟩))
@@ -689,7 +699,7 @@ private lemma card_connectedComponents_compl_le {X : Type*} [TopologicalSpace X]
     Finset.univ.image fun K ↦ (cPos K, cNeg K)
   let S : Setoid (ConnectedComponents U) :=
     Setoid.mk (Relation.EqvGen fun a b ↦ (a, b) ∈ E ∨ (b, a) ∈ E)
-      (Relation.EqvGen.is_equivalence _)
+      (Relation.EqvGen.equivalence _)
   have hK_rel : ∀ K : ConnectedComponents Z, S.r (cPos K) (cNeg K) := fun K ↦
     Relation.EqvGen.rel _ _ (Or.inl (Finset.mem_image_of_mem _ (Finset.mem_univ K)))
   let W : Quotient S → Set X := fun α ↦
@@ -698,7 +708,7 @@ private lemma card_connectedComponents_compl_le {X : Type*} [TopologicalSpace X]
   have hW_ne : ∀ α : Quotient S, (W α).Nonempty := fun α ↦ by
     obtain ⟨C, rfl⟩ := Quotient.exists_rep α
     obtain ⟨u, rfl⟩ := ConnectedComponents.surjective_coe C
-    exact ⟨u.1, Or.inl (Set.mem_iUnion₂.mpr ⟨ConnectedComponents.mk u, rfl, ⟨u, rfl, rfl⟩⟩)⟩
+    exact ⟨u.val, Or.inl (Set.mem_iUnion₂.mpr ⟨ConnectedComponents.mk u, rfl, ⟨u, rfl, rfl⟩⟩)⟩
   have hW_disj : Pairwise (Function.onFun Disjoint W) := fun α β hne ↦
     Set.disjoint_left.mpr fun x hxα hxβ ↦ hne <| by
       rcases hxα with hxα | ⟨hxZ, hα⟩ <;> rcases hxβ with hxβ | ⟨hxZ', hβ⟩
@@ -905,15 +915,15 @@ private lemma card_components_sdiff_hypersurface_le {n m : ℕ}
     (S : Finset (Fin m)) (a : Fin m) (haS : a ∉ S)
     (W : Set (Fin n → ℝ)) (hW_open : IsOpen W) (hW_sa : TauCeti.IsSemialgebraic W) :
     Nat.card (ConnectedComponents
-      ((TauCeti.affineZeroLocus (fun i : S ↦ Q i.1) ∩ W ∩ {x | eval x (Q a) ≠ 0} :
+      ((TauCeti.affineZeroLocus (fun i : S ↦ Q i.val) ∩ W ∩ {x | eval x (Q a) ≠ 0} :
         Set (Fin n → ℝ)))) ≤
       Nat.card (ConnectedComponents
-        ((TauCeti.affineZeroLocus (fun i : S ↦ Q i.1) ∩ W : Set (Fin n → ℝ)))) +
+        ((TauCeti.affineZeroLocus (fun i : S ↦ Q i.val) ∩ W : Set (Fin n → ℝ)))) +
         Nat.card (ConnectedComponents
-          ((TauCeti.affineZeroLocus (fun i : S ↦ Q i.1) ∩ W ∩ {x | eval x (Q a) = 0} :
+          ((TauCeti.affineZeroLocus (fun i : S ↦ Q i.val) ∩ W ∩ {x | eval x (Q a) = 0} :
             Set (Fin n → ℝ)))) := by
   classical
-  let qS : S → MvPolynomial (Fin n) ℝ := fun i ↦ Q i.1
+  let qS : S → MvPolynomial (Fin n) ℝ := fun i ↦ Q i.val
   let MS : Set (Fin n → ℝ) := TauCeti.affineZeroLocus qS
   have hpS : ∀ x ∈ MS, Function.Surjective (TauCeti.jacobiMatrixAt qS x).mulVec := hQ S
   let _ := TauCeti.affineZeroLocusChartedSpace hpS
@@ -922,45 +932,45 @@ private lemma card_components_sdiff_hypersurface_le {n m : ℕ}
   have _ : LocallyConnectedSpace MS :=
     ChartedSpace.locallyConnectedSpace (Fin (Fintype.card (Fin n) - Fintype.card S) → ℝ) MS
   let Xset : Set MS := Subtype.val ⁻¹' W
-  have hXset_open : IsOpen Xset := hW_open.preimage continuous_subtype_val
+  have hXset_open : IsOpen Xset := hW_open.preimage continuous_subtypeVal
   have _ : LocallyConnectedSpace Xset := hXset_open.locallyConnectedSpace
-  let f : Xset → ℝ := fun x ↦ eval x.1.1 (Q a)
+  let f : Xset → ℝ := fun x ↦ eval x.val.val (Q a)
   have hf_cont : Continuous f :=
-    (continuous_eval (Q a)).comp (continuous_subtype_val.comp continuous_subtype_val)
+    (continuous_eval (Q a)).comp (continuous_subtypeVal.comp continuous_subtypeVal)
   let eX : Xset ≃ₜ (MS ∩ W : Set (Fin n → ℝ)) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, y.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
+        (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
       continuous_invFun :=
-        (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+        (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
   let eZ : (f ⁻¹' {0} : Set Xset) ≃ₜ (MS ∩ W ∩ {x | eval x (Q a) = 0} : Set (Fin n → ℝ)) :=
-    { toFun := fun x ↦ ⟨x.1.1.1, ⟨x.1.1.2, x.1.2⟩, x.2⟩
-      invFun := fun y ↦ ⟨⟨⟨y.1, y.2.1.1⟩, y.2.1.2⟩, y.2.2⟩
+    { toFun := fun x ↦ ⟨x.val.val.val, ⟨x.val.val.property, x.val.property⟩, x.property⟩
+      invFun := fun y ↦ ⟨⟨⟨y.val, y.property.1.1⟩, y.property.1.2⟩, y.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        ((continuous_subtype_val.comp continuous_subtype_val).comp
-          continuous_subtype_val).subtype_mk _
+        ((continuous_subtypeVal.comp continuous_subtypeVal).comp
+          continuous_subtypeVal).subtype_mk _
       continuous_invFun :=
-        ((continuous_subtype_val.subtype_mk _).subtype_mk _).subtype_mk _ }
+        ((continuous_subtypeVal.subtype_mk _).subtype_mk _).subtype_mk _ }
   let eU : ((f ⁻¹' {0})ᶜ : Set Xset) ≃ₜ (MS ∩ W ∩ {x | eval x (Q a) ≠ 0} : Set (Fin n → ℝ)) :=
-    { toFun := fun x ↦ ⟨x.1.1.1, ⟨x.1.1.2, x.1.2⟩, x.2⟩
-      invFun := fun y ↦ ⟨⟨⟨y.1, y.2.1.1⟩, y.2.1.2⟩, y.2.2⟩
+    { toFun := fun x ↦ ⟨x.val.val.val, ⟨x.val.val.property, x.val.property⟩, x.property⟩
+      invFun := fun y ↦ ⟨⟨⟨y.val, y.property.1.1⟩, y.property.1.2⟩, y.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        ((continuous_subtype_val.comp continuous_subtype_val).comp
-          continuous_subtype_val).subtype_mk _
+        ((continuous_subtypeVal.comp continuous_subtypeVal).comp
+          continuous_subtypeVal).subtype_mk _
       continuous_invFun :=
-        ((continuous_subtype_val.subtype_mk _).subtype_mk _).subtype_mk _ }
+        ((continuous_subtypeVal.subtype_mk _).subtype_mk _).subtype_mk _ }
   have hMS_sa : TauCeti.IsSemialgebraic MS := by
-    have hEq : MS = ⋂ i : S, {x : Fin n → ℝ | eval x (Q i.1) = 0} := by
+    have hEq : MS = ⋂ i : S, {x : Fin n → ℝ | eval x (Q i.val) = 0} := by
       ext x; simp [MS, qS, TauCeti.mem_affineZeroLocus]
     rw [hEq]
-    exact TauCeti.IsSemialgebraic.iInter fun i ↦ TauCeti.isSemialgebraic_eval_eq_zero (Q i.1)
+    exact TauCeti.IsSemialgebraic.iInter fun i ↦ TauCeti.isSemialgebraic_eval_eq_zero (Q i.val)
   have hX_fin : Finite (ConnectedComponents Xset) :=
     Finite.of_equiv _ (connectedComponentsEquivOfHomeomorph eX.symm)
       (h := finite_connectedComponents_of_isSemialgebraic (hMS_sa.inter hW_sa))
@@ -979,10 +989,10 @@ private lemma card_components_sdiff_hypersurface_le {n m : ℕ}
           q ∈ closure (V ∩ {x | 0 < f x}) ∧ q ∈ closure (V ∩ {x | f x < 0}) := by
     intro p hfp
     let d := Fintype.card (Fin n) - Fintype.card S
-    let φ := chartAt (Fin d → ℝ) p.1
-    let g : (Fin d → ℝ) → ℝ := fun u ↦ eval (φ.symm u).1 (Q a)
-    have hp_src : p.1 ∈ φ.source := mem_chart_source _ p.1
-    have hp_tgt : φ p.1 ∈ φ.target := φ.map_source hp_src
+    let φ := chartAt (Fin d → ℝ) p.val
+    let g : (Fin d → ℝ) → ℝ := fun u ↦ eval (φ.symm u).val (Q a)
+    have hp_src : p.val ∈ φ.source := mem_chart_source _ p.val
+    have hp_tgt : φ p.val ∈ φ.target := φ.map_source hp_src
     have hφ_inv_contMDiff :
         ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → ℝ) 2 (Subtype.val : MS → Fin n → ℝ) :=
       TauCeti.contMDiff_coe_affineZeroLocus hpS 2
@@ -991,51 +1001,51 @@ private lemma card_components_sdiff_hypersurface_le {n m : ℕ}
         ((TauCeti.analyticOnNhd_eval_family (fun _ : Unit ↦ Q a)).contDiff (n := (2 : ℕ)))
       exact (ContinuousLinearMap.proj (R := ℝ) ()).contDiff.comp hfam
     have hQa_contMDiff :
-        ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, ℝ) 2 (fun y : MS ↦ eval y.1 (Q a)) :=
+        ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, ℝ) 2 (fun y : MS ↦ eval y.val (Q a)) :=
       hQa_contDiff.contMDiff.comp hφ_inv_contMDiff
-    have hg_cd : ContDiffAt ℝ 1 g (φ p.1) := by
-      have h2 := (contMDiffAt_iff.mp (hQa_contMDiff p.1)).2
+    have hg_cd : ContDiffAt ℝ 1 g (φ p.val) := by
+      have h2 := (contMDiffAt_iff.mp (hQa_contMDiff p.val)).2
       rw [modelWithCornersSelf_coe, Set.range_id] at h2
       exact (h2.contDiffAt Filter.univ_mem).of_le one_le_two
-    have hdg_ne : fderiv ℝ g (φ p.1) ≠ 0 := by
+    have hdg_ne : fderiv ℝ g (φ p.val) ≠ 0 := by
       let S' : Finset (Fin m) := insert a S
-      let qS' : S' → MvPolynomial (Fin n) ℝ := fun i ↦ Q i.1
-      have hp_S' : p.1.1 ∈ TauCeti.affineZeroLocus qS' := by
+      let qS' : S' → MvPolynomial (Fin n) ℝ := fun i ↦ Q i.val
+      have hp_S' : p.val.val ∈ TauCeti.affineZeroLocus qS' := by
         rw [TauCeti.mem_affineZeroLocus]
         intro ⟨i, hi⟩
         rcases Finset.mem_insert.mp hi with rfl | hiS
         · exact hfp
-        · exact (TauCeti.mem_affineZeroLocus.mp p.1.2) ⟨i, hiS⟩
-      obtain ⟨w, hw⟩ := hQ S' p.1.1 hp_S' (fun i : S' ↦ if i.1 = a then 1 else 0)
-      have hw_ker : w ∈ LinearMap.ker (TauCeti.jacobiMatrixAt qS p.1.1).mulVecLin := by
+        · exact (TauCeti.mem_affineZeroLocus.mp p.val.property) ⟨i, hiS⟩
+      obtain ⟨w, hw⟩ := hQ S' p.val.val hp_S' (fun i : S' ↦ if i.val = a then 1 else 0)
+      have hw_ker : w ∈ LinearMap.ker (TauCeti.jacobiMatrixAt qS p.val.val).mulVecLin := by
         rw [LinearMap.mem_ker]
         ext ⟨i, hiS⟩
         have hi_ne : i ≠ a := fun h ↦ haS (h ▸ hiS)
         simpa [hi_ne, Matrix.mulVec, dotProduct, qS, qS', TauCeti.jacobiMatrixAt_apply] using
           congrFun hw ⟨i, Finset.mem_insert_of_mem hiS⟩
-      have hw_a : ∑ j : Fin n, eval p.1.1 (pderiv j (Q a)) * w j = 1 := by
+      have hw_a : ∑ j : Fin n, eval p.val.val (pderiv j (Q a)) * w j = 1 := by
         simpa [Matrix.mulVec, dotProduct, qS', TauCeti.jacobiMatrixAt_apply] using
           congrFun hw ⟨a, Finset.mem_insert_self a S⟩
       obtain ⟨v, hv⟩ : w ∈ (mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → ℝ)
-          (Subtype.val : MS → Fin n → ℝ) p.1).range :=
-        (TauCeti.range_mfderiv_coe_affineZeroLocus hpS p.1).symm ▸ hw_ker
+          (Subtype.val : MS → Fin n → ℝ) p.val).range :=
+        (TauCeti.range_mfderiv_coe_affineZeroLocus hpS p.val).symm ▸ hw_ker
       intro hzero
-      have hmf_eq : mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, ℝ) (fun y : MS ↦ eval y.1 (Q a)) p.1 = 0 := by
+      have hmf_eq : mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, ℝ) (fun y : MS ↦ eval y.val (Q a)) p.val = 0 := by
         rw [← TauCeti.mem_criticalPoints_iff_mfderiv_eq_zero,
           TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero]
         exact hzero
       have hcomp := mfderiv_comp (I := 𝓘(ℝ, Fin d → ℝ)) (I' := 𝓘(ℝ, Fin n → ℝ)) (I'' := 𝓘(ℝ, ℝ))
-        p.1 (((Q a).hasFDerivAt_eval p.1.1).differentiableAt.mdifferentiableAt)
-        ((hφ_inv_contMDiff p.1).mdifferentiableAt two_ne_zero)
-      have h1 := congrArg (fun L ↦ NormedSpace.fromTangentSpace (eval p.1.1 (Q a)) (L v)) hcomp
-      change NormedSpace.fromTangentSpace (eval p.1.1 (Q a))
-          ((mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, ℝ) (fun y : MS ↦ eval y.1 (Q a)) p.1) v) = _ at h1
+        p.val (((Q a).hasFDerivAt_eval p.val.val).differentiableAt.mdifferentiableAt)
+        ((hφ_inv_contMDiff p.val).mdifferentiableAt two_ne_zero)
+      have h1 := congrArg (fun L ↦ NormedSpace.fromTangentSpace (eval p.val.val (Q a)) (L v)) hcomp
+      change NormedSpace.fromTangentSpace (eval p.val.val (Q a))
+          ((mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, ℝ) (fun y : MS ↦ eval y.val (Q a)) p.val) v) = _ at h1
       rw [hmf_eq, zero_apply, map_zero, ContinuousLinearMap.comp_apply,
-        mfderiv_eq_fderiv, ((Q a).hasFDerivAt_eval p.1.1).fderiv] at h1
+        mfderiv_eq_fderiv, ((Q a).hasFDerivAt_eval p.val.val).fderiv] at h1
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
         ContinuousLinearEquiv.apply_symm_apply] at h1
-      have h2 : NormedSpace.fromTangentSpace p.1.1
-          ((mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → ℝ) (Subtype.val : MS → Fin n → ℝ) p.1) v) = w :=
+      have h2 : NormedSpace.fromTangentSpace p.val.val
+          ((mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → ℝ) (Subtype.val : MS → Fin n → ℝ) p.val) v) = w :=
         hv
       rw [h2] at h1
       simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
@@ -1044,50 +1054,52 @@ private lemma card_components_sdiff_hypersurface_le {n m : ℕ}
     let W_tgt : Set (Fin d → ℝ) := φ.target ∩ φ.symm ⁻¹' Xset
     have hW_tgt_open : IsOpen W_tgt :=
       φ.continuousOn_symm.isOpen_inter_preimage φ.open_target hXset_open
-    have hp_in_W_tgt : φ p.1 ∈ W_tgt := ⟨hp_tgt, by simp [φ.left_inv hp_src]⟩
-    have hga0 : g (φ p.1) = 0 := by simpa [g, φ.left_inv hp_src] using hfp
+    have hp_in_W_tgt : φ p.val ∈ W_tgt := ⟨hp_tgt, by simp [φ.left_inv hp_src]⟩
+    have hga0 : g (φ p.val) = 0 := by simpa [g, φ.left_inv hp_src] using hfp
     obtain ⟨V_tgt, hV_tgt_open, hp_V_tgt, hV_tgt_sub, hV_tgt_pos, hV_tgt_neg, hV_tgt_cl⟩ :=
       exists_collar_of_fderiv_ne_zero hW_tgt_open hp_in_W_tgt hg_cd hga0 hdg_ne
     let V : Set Xset := Subtype.val ⁻¹' (φ.source ∩ φ ⁻¹' V_tgt)
     have hV_open : IsOpen V :=
       (φ.continuousOn.isOpen_inter_preimage φ.open_source hV_tgt_open).preimage
-        continuous_subtype_val
+        continuous_subtypeVal
     have hpV : p ∈ V := ⟨hp_src, hp_V_tgt⟩
-    let ι : V_tgt → Xset := fun u ↦ ⟨φ.symm u.1, (hV_tgt_sub u.2).2⟩
+    let ι : V_tgt → Xset := fun u ↦ ⟨φ.symm u.val, (hV_tgt_sub u.property).2⟩
     have hι_cont : Continuous ι :=
-      (φ.continuousOn_symm.comp_continuous continuous_subtype_val
-        fun u ↦ (hV_tgt_sub u.2).1).subtype_mk _
+      (φ.continuousOn_symm.comp_continuous continuous_subtypeVal
+        fun u ↦ (hV_tgt_sub u.property).1).subtype_mk _
     have h_side_pre : ∀ (P : ℝ → Prop), IsPreconnected (V_tgt ∩ {u | P (g u)}) →
         IsPreconnected (V ∩ {x | P (f x)}) := fun P hP ↦ by
-      have himg : V ∩ {x | P (f x)} = ι '' {u : V_tgt | P (g u.1)} := by
+      have himg : V ∩ {x | P (f x)} = ι '' {u : V_tgt | P (g u.val)} := by
         ext x
         constructor
         · rintro ⟨⟨hx_src, hx_V⟩, hxP⟩
-          exact ⟨⟨φ x.1, hx_V⟩, by simpa [g, f, φ.left_inv hx_src] using hxP,
+          exact ⟨⟨φ x.val, hx_V⟩, by simpa [g, f, φ.left_inv hx_src] using hxP,
             Subtype.ext (φ.left_inv hx_src)⟩
         · rintro ⟨u, huP, rfl⟩
-          exact ⟨⟨φ.map_target (hV_tgt_sub u.2).1,
-            by change φ (φ.symm u.1) ∈ V_tgt; rw [φ.right_inv (hV_tgt_sub u.2).1]; exact u.2⟩, huP⟩
+          exact ⟨⟨φ.map_target (hV_tgt_sub u.property).1,
+            by change φ (φ.symm u.val) ∈ V_tgt; rw [φ.right_inv
+                (hV_tgt_sub u.property).1]; exact u.property⟩, huP⟩
       rw [himg]
       refine IsPreconnected.image ?_ _ hι_cont.continuousOn
-      exact (Topology.IsInducing.subtypeVal.isPreconnected_image (s := {u : V_tgt | P (g u.1)})).mp
+      exact (Topology.IsInducing.subtypeVal.isPreconnected_image (s :=
+          {u : V_tgt | P (g u.val)})).mp
         (by
-          have : Subtype.val '' {u : V_tgt | P (g u.1)} = V_tgt ∩ {u | P (g u)} := by
-            ext u; exact ⟨fun ⟨v, hv, h⟩ ↦ h ▸ ⟨v.2, hv⟩, fun ⟨h1, h2⟩ ↦ ⟨⟨u, h1⟩, h2, rfl⟩⟩
+          have : Subtype.val '' {u : V_tgt | P (g u.val)} = V_tgt ∩ {u | P (g u)} := by
+            ext u; exact ⟨fun ⟨v, hv, h⟩ ↦ h ▸ ⟨v.property, hv⟩, fun ⟨h1, h2⟩ ↦ ⟨⟨u, h1⟩, h2, rfl⟩⟩
           rw [this]; exact hP)
     refine ⟨V, hV_open, hpV, h_side_pre (0 < ·) hV_tgt_pos, h_side_pre (· < 0) hV_tgt_neg,
       fun q hqV hfq ↦ ?_⟩
-    have hq_src : q.1 ∈ φ.source := hqV.1
-    have hq_Vtgt : φ q.1 ∈ V_tgt := hqV.2
-    have hcl := hV_tgt_cl (φ q.1) hq_Vtgt (by simpa [g, φ.left_inv hq_src] using hfq)
-    have hcont_at : ContinuousAt (fun u : Fin d → ℝ ↦ φ.symm u) (φ q.1) :=
+    have hq_src : q.val ∈ φ.source := hqV.1
+    have hq_Vtgt : φ q.val ∈ V_tgt := hqV.2
+    have hcl := hV_tgt_cl (φ q.val) hq_Vtgt (by simpa [g, φ.left_inv hq_src] using hfq)
+    have hcont_at : ContinuousAt (fun u : Fin d → ℝ ↦ φ.symm u) (φ q.val) :=
       φ.continuousOn_symm.continuousAt (φ.open_target.mem_nhds (hV_tgt_sub hq_Vtgt).1)
-    have hlift_cl : ∀ (P : ℝ → Prop), φ q.1 ∈ closure (V_tgt ∩ {u | P (g u)}) →
+    have hlift_cl : ∀ (P : ℝ → Prop), φ q.val ∈ closure (V_tgt ∩ {u | P (g u)}) →
         q ∈ closure (V ∩ {x | P (f x)}) := fun P hP ↦ by
       rw [mem_closure_iff]
       intro O hO hqO
       obtain ⟨O_MS, hO_MS_open, hO_eq⟩ := isOpen_induced_iff.mp hO
-      have hq_OMS : φ.symm (φ q.1) ∈ O_MS := by
+      have hq_OMS : φ.symm (φ q.val) ∈ O_MS := by
         rw [φ.left_inv hq_src]
         have hq' : q ∈ Subtype.val ⁻¹' O_MS := by rwa [hO_eq]
         exact hq'
@@ -1111,19 +1123,19 @@ theorem card_components_sdiff_finset_le {n m : ℕ}
     {Q : Fin m → MvPolynomial (Fin n) ℝ} (hQ : IsInGeneralPosition Q) :
     ∀ (T S : Finset (Fin m)), Disjoint S T →
       Nat.card (ConnectedComponents
-        ((TauCeti.affineZeroLocus (fun i : S ↦ Q i.1) ∩
+        ((TauCeti.affineZeroLocus (fun i : S ↦ Q i.val) ∩
           ⋂ i ∈ T, {x : Fin n → ℝ | eval x (Q i) ≠ 0} : Set (Fin n → ℝ)))) ≤
         ∑ R ∈ T.powerset,
           Nat.card (ConnectedComponents
-            (TauCeti.affineZeroLocus (fun i : (S ∪ R : Finset (Fin m)) ↦ Q i.1))) := by
+            (TauCeti.affineZeroLocus (fun i : (S ∪ R : Finset (Fin m)) ↦ Q i.val))) := by
   intro T
   induction T using Finset.induction_on with
   | empty =>
     intro S _
     simp only [Finset.powerset_empty, Finset.sum_singleton]
-    have hset : TauCeti.affineZeroLocus (fun i : S ↦ Q i.1) ∩
+    have hset : TauCeti.affineZeroLocus (fun i : S ↦ Q i.val) ∩
         ⋂ i ∈ (∅ : Finset (Fin m)), {x : Fin n → ℝ | eval x (Q i) ≠ 0} =
-        TauCeti.affineZeroLocus (fun i : (S ∪ ∅ : Finset (Fin m)) ↦ Q i.1) := by
+        TauCeti.affineZeroLocus (fun i : (S ∪ ∅ : Finset (Fin m)) ↦ Q i.val) := by
       ext x; simp [TauCeti.mem_affineZeroLocus]
     rw [hset]
   | @insert a T haT ih =>
@@ -1139,15 +1151,15 @@ theorem card_components_sdiff_finset_le {n m : ℕ}
       TauCeti.IsSemialgebraic.biInter T.finite_toSet fun i _ ↦
         TauCeti.isSemialgebraic_eval_ne_zero (Q i)
     have hcut := card_components_sdiff_hypersurface_le hQ S a haS W hW_open hW_sa
-    have hlhs : TauCeti.affineZeroLocus (fun i : S ↦ Q i.1) ∩
+    have hlhs : TauCeti.affineZeroLocus (fun i : S ↦ Q i.val) ∩
         ⋂ i ∈ insert a T, {x : Fin n → ℝ | eval x (Q i) ≠ 0} =
-        TauCeti.affineZeroLocus (fun i : S ↦ Q i.1) ∩ W ∩ {x | eval x (Q a) ≠ 0} := by
+        TauCeti.affineZeroLocus (fun i : S ↦ Q i.val) ∩ W ∩ {x | eval x (Q a) ≠ 0} := by
       ext x
       simp only [W, Set.mem_inter_iff, Set.mem_iInter, Finset.mem_insert, Set.mem_ofPred_eq]
       exact ⟨fun ⟨hS, hall⟩ ↦ ⟨⟨hS, fun i hi ↦ hall i (Or.inr hi)⟩, hall a (Or.inl rfl)⟩,
         fun ⟨⟨hS, hT⟩, ha⟩ ↦ ⟨hS, fun i hi ↦ hi.elim (fun h ↦ h ▸ ha) (hT i)⟩⟩
-    have hcut_Z : TauCeti.affineZeroLocus (fun i : S ↦ Q i.1) ∩ W ∩ {x | eval x (Q a) = 0} =
-        TauCeti.affineZeroLocus (fun i : (insert a S : Finset (Fin m)) ↦ Q i.1) ∩ W := by
+    have hcut_Z : TauCeti.affineZeroLocus (fun i : S ↦ Q i.val) ∩ W ∩ {x | eval x (Q a) = 0} =
+        TauCeti.affineZeroLocus (fun i : (insert a S : Finset (Fin m)) ↦ Q i.val) ∩ W := by
       ext x
       simp only [Set.mem_inter_iff, TauCeti.mem_affineZeroLocus, Subtype.forall, Finset.mem_insert,
         Set.mem_ofPred_eq]
@@ -1159,13 +1171,13 @@ theorem card_components_sdiff_finset_le {n m : ℕ}
     have h2 := ih (insert a S) hdisj_ins
     have hsum_eq : ∑ R ∈ (insert a T).powerset,
           Nat.card (ConnectedComponents
-            (TauCeti.affineZeroLocus (fun i : (S ∪ R : Finset (Fin m)) ↦ Q i.1))) =
+            (TauCeti.affineZeroLocus (fun i : (S ∪ R : Finset (Fin m)) ↦ Q i.val))) =
         ∑ R ∈ T.powerset,
           Nat.card (ConnectedComponents
-            (TauCeti.affineZeroLocus (fun i : (S ∪ R : Finset (Fin m)) ↦ Q i.1))) +
+            (TauCeti.affineZeroLocus (fun i : (S ∪ R : Finset (Fin m)) ↦ Q i.val))) +
         ∑ R ∈ T.powerset,
           Nat.card (ConnectedComponents
-            (TauCeti.affineZeroLocus (fun i : (insert a S ∪ R : Finset (Fin m)) ↦ Q i.1))) := by
+            (TauCeti.affineZeroLocus (fun i : (insert a S ∪ R : Finset (Fin m)) ↦ Q i.val))) := by
       rw [Finset.powerset_insert, Finset.sum_union]
       · congr 1
         rw [Finset.sum_image]
@@ -1174,7 +1186,7 @@ theorem card_components_sdiff_finset_le {n m : ℕ}
             rw [Finset.union_insert, Finset.insert_union]
           congr 1
           exact congrArg (fun A : Finset (Fin m) ↦
-            ConnectedComponents (TauCeti.affineZeroLocus (fun i : A ↦ Q i.1))) hU
+            ConnectedComponents (TauCeti.affineZeroLocus (fun i : A ↦ Q i.val))) hU
         · intro R₁ hR₁ R₂ hR₂ heq
           have ha1 : a ∉ R₁ := fun h ↦ haT (Finset.mem_powerset.mp hR₁ h)
           have ha2 : a ∉ R₂ := fun h ↦ haT (Finset.mem_powerset.mp hR₂ h)
@@ -1194,9 +1206,9 @@ private lemma card_components_compl_le_sum_subfamilies {n m : ℕ}
     {Q : Fin m → MvPolynomial (Fin n) ℝ} (hQ : IsInGeneralPosition Q) :
     Nat.card (ConnectedComponents (⋂ i : Fin m, {x : Fin n → ℝ | eval x (Q i) ≠ 0})) ≤
       ∑ S ∈ (Finset.univ : Finset (Finset (Fin m))).filter (fun S ↦ S.card ≤ n),
-        Nat.card (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.1))) := by
+        Nat.card (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.val))) := by
   have h := card_components_sdiff_finset_le hQ Finset.univ ∅ (Finset.disjoint_empty_left _)
-  have hlhs : TauCeti.affineZeroLocus (fun i : (∅ : Finset (Fin m)) ↦ Q i.1) ∩
+  have hlhs : TauCeti.affineZeroLocus (fun i : (∅ : Finset (Fin m)) ↦ Q i.val) ∩
       ⋂ i ∈ (Finset.univ : Finset (Fin m)), {x : Fin n → ℝ | eval x (Q i) ≠ 0} =
       ⋂ i : Fin m, {x : Fin n → ℝ | eval x (Q i) ≠ 0} := by
     ext x
@@ -1206,26 +1218,26 @@ private lemma card_components_compl_le_sum_subfamilies {n m : ℕ}
   rw [hpow] at h
   have hsimp : ∀ S : Finset (Fin m),
       Nat.card (ConnectedComponents
-        (TauCeti.affineZeroLocus (fun i : (∅ ∪ S : Finset (Fin m)) ↦ Q i.1))) =
-      Nat.card (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.1))) := fun S ↦ by
+        (TauCeti.affineZeroLocus (fun i : (∅ ∪ S : Finset (Fin m)) ↦ Q i.val))) =
+      Nat.card (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.val))) := fun S ↦ by
     congr 1
     exact congrArg (fun A : Finset (Fin m) ↦
-      ConnectedComponents (TauCeti.affineZeroLocus (fun i : A ↦ Q i.1))) (Finset.empty_union S)
+      ConnectedComponents (TauCeti.affineZeroLocus (fun i : A ↦ Q i.val))) (Finset.empty_union S)
   simp_rw [hsimp] at h
   refine h.trans_eq ?_
   symm
   refine Finset.sum_subset (Finset.filter_subset (fun S : Finset (Fin m) ↦ S.card ≤ n) Finset.univ)
     fun S _ hS_gt ↦ ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hS_gt
-  have hempty : IsEmpty (TauCeti.affineZeroLocus (fun i : S ↦ Q i.1)) := by
+  have hempty : IsEmpty (TauCeti.affineZeroLocus (fun i : S ↦ Q i.val)) := by
     refine ⟨fun ⟨x, hx⟩ ↦ ?_⟩
-    have hsurj : Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ Q i.1) x).mulVecLin :=
+    have hsurj : Function.Surjective (TauCeti.jacobiMatrixAt (fun i : S ↦ Q i.val) x).mulVecLin :=
       hQ S x hx
     have hle : Module.finrank ℝ (S → ℝ) ≤ Module.finrank ℝ (Fin n → ℝ) :=
       LinearMap.finrank_le_finrank_of_surjective hsurj
     simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_coe, Fintype.card_fin] at hle
     omega
-  have _ : IsEmpty (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.1))) :=
+  have _ : IsEmpty (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.val))) :=
     ⟨fun C ↦ let ⟨x, _⟩ := ConnectedComponents.surjective_coe C; hempty.false x⟩
   exact Nat.card_eq_zero.mpr (Or.inl ‹_›)
 
@@ -1260,14 +1272,14 @@ private lemma sum_choose_le_exp_div {m n : ℕ} (hn : 1 ≤ n) (hnm : n ≤ m) :
   have hexp : (r + 1) ^ m ≤ Real.exp (n : ℝ) := by
     calc (r + 1) ^ m ≤ (Real.exp r) ^ m :=
           pow_le_pow_left₀ (by linarith) (Real.add_one_le_exp r) m
-      _ = Real.exp ((m : ℝ) * r) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((m : ℝ) * r) := by rw [← Real.exp_natCast_mul]
       _ = Real.exp (n : ℝ) := by
           congr 1
           simp [r, mul_div_cancel₀ _ hm_pos.ne']
   have hprod : r ^ n * ∑ j ∈ Finset.range (n + 1), (m.choose j : ℝ) ≤ Real.exp 1 ^ n := by
     calc r ^ n * ∑ j ∈ Finset.range (n + 1), (m.choose j : ℝ)
         ≤ Real.exp (n : ℝ) := h1.trans (hbinom ▸ hexp)
-      _ = Real.exp 1 ^ n := by rw [← Real.exp_nat_mul, mul_one]
+      _ = Real.exp 1 ^ n := by rw [← Real.exp_natCast_mul, mul_one]
   have hrn_pos : 0 < r ^ n := pow_pos hr_pos n
   have hdiv : (∑ j ∈ Finset.range (n + 1), (m.choose j : ℝ)) ≤ Real.exp 1 ^ n / r ^ n :=
     (le_div_iff₀' hrn_pos).mpr hprod
@@ -1292,12 +1304,12 @@ theorem card_strictSignPatterns_le_sum_choose {n m d : ℕ} (hd : 1 ≤ d)
     (totalDegree_sub _ _).trans (max_le (hdeg i) (by simp))
   have hcut := card_components_compl_le_sum_subfamilies hgp
   have hsub : ∀ S : Finset (Fin m), S.card ≤ n →
-      Nat.card (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.1))) ≤
+      Nat.card (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.val))) ≤
         d ^ (n + S.card) := by
     intro S _
     let e : S ≃ Fin S.card := (Fintype.equivFin S).trans (finCongr (Fintype.card_coe S))
-    let qS : Fin S.card → MvPolynomial (Fin n) ℝ := fun k ↦ Q (e.symm k).1
-    have hset : TauCeti.affineZeroLocus (fun i : S ↦ Q i.1) = TauCeti.affineZeroLocus qS := by
+    let qS : Fin S.card → MvPolynomial (Fin n) ℝ := fun k ↦ Q (e.symm k).val
+    have hset : TauCeti.affineZeroLocus (fun i : S ↦ Q i.val) = TauCeti.affineZeroLocus qS := by
       ext x
       simp only [TauCeti.mem_affineZeroLocus, qS]
       exact ⟨fun h k ↦ h (e.symm k), fun h i ↦ by simpa using h (e i)⟩
@@ -1309,15 +1321,15 @@ theorem card_strictSignPatterns_le_sum_choose {n m d : ℕ} (hd : 1 ≤ d)
       have h1 := congrFun hv (e.symm k)
       simpa [Matrix.mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply, qS, Q] using h1
     have hbound := card_connectedComponents_affineZeroLocus_le hd
-      (fun k ↦ hQ_deg (e.symm k).1) hjac
+      (fun k ↦ hQ_deg (e.symm k).val) hjac
     have hcard_eq :
-        Nat.card (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.1))) =
+        Nat.card (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.val))) =
           Nat.card (ConnectedComponents (TauCeti.affineZeroLocus qS)) :=
       Nat.card_congr (connectedComponentsEquivOfHomeomorph (Homeomorph.setCongr hset))
     rwa [hcard_eq]
   have hsum_le :
       ∑ S ∈ (Finset.univ : Finset (Finset (Fin m))).filter (fun S ↦ S.card ≤ n),
-        Nat.card (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.1))) ≤
+        Nat.card (ConnectedComponents (TauCeti.affineZeroLocus (fun i : S ↦ Q i.val))) ≤
       ∑ S ∈ (Finset.univ : Finset (Finset (Fin m))).filter (fun S ↦ S.card ≤ n),
         d ^ (n + S.card) :=
     Finset.sum_le_sum fun S hS ↦ hsub S (Finset.mem_filter.mp hS).2
@@ -1374,7 +1386,7 @@ theorem finset_card_strictSignPatterns_le_warren {n m d : ℕ} (hd : 1 ≤ d) (h
     (S.card : ℝ) ≤ (Real.exp 1 * (d : ℝ) ^ 2 * (m : ℝ) / (n : ℝ)) ^ n := by
   have hle : S.card ≤ Nat.card (strictSignPatterns P) := by
     have _ : Finite (strictSignPatterns P) := (strictSignPatterns_finite P).to_subtype
-    let f : S → strictSignPatterns P := fun σ ↦ ⟨σ.1, hS σ.2⟩
+    let f : S → strictSignPatterns P := fun σ ↦ ⟨σ.val, hS σ.property⟩
     have hf : Function.Injective f := fun a b h ↦
       Subtype.ext (congrArg (Subtype.val : strictSignPatterns P → Fin m → ℤ) h)
     have hc := Nat.card_le_card_of_injective f hf

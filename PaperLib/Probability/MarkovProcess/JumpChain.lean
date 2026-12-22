@@ -56,6 +56,12 @@ exponential renewal counts, exact two-state generator semigroups, and `[Nontrivi
 * `ProbabilityTheory.twoStateJumpMeasure`, `ProbabilityTheory.twoStateJumpProcess`,
   `ProbabilityTheory.isMarkovJumpProcess_twoStateJumpProcess`,
   `ProbabilityTheory.not_isMarkovJumpProcess_stepFinTwo`.
+
+## References
+
+* Guy Latouche, Giang T. Nguyen, Oscar Peralta, *Strong convergence to two-dimensional
+  alternating Brownian motion processes*, arXiv:1910.06495 (2019) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -448,8 +454,10 @@ theorem IsMarkovJumpProcess.prob_forall_mem_Icc_eq_exp_diag {i : S}
         tendsto_nhdsWithin_iff.mpr ⟨tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop,
           (eventually_ge_atTop 1).mono fun m hm ↦
             div_ne_zero ht_real.ne' (Nat.cast_pos.mpr hm).ne'⟩
+      have hderiv : HasDerivAt (fun u : ℝ ↦ NormedSpace.exp (u • Q) i i) (Q i i) 0 := by
+        simpa using Matrix.hasDerivAt_exp_smul_apply Q i i (0 : ℝ)
       refine ((tendsto_const_nhds (x := (t : ℝ))).mul
-        ((Matrix.hasDerivAt_exp_smul_apply_zero Q i i).tendsto_slope_zero.comp hu)).congr'
+        (hderiv.tendsto_slope_zero.comp hu)).congr'
           ((eventually_ge_atTop 1).mono fun m hm ↦ ?_)
       have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm
       simp only [Function.comp_apply, zero_add, zero_smul, NormedSpace.exp_zero,
@@ -542,17 +550,17 @@ private lemma markovChainLaw_prefix_inter_add_eq {S : Type*} [Finite S]
     {A : Set (Fin (K + 1) → S)} (hA : MeasurableSet A) (hAz : ∀ w ∈ A, w (Fin.last K) = z) :
     ∀ d : ℕ,
       TauCeti.Probability.markovChainLaw ν κ
-          {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A ∧ x (K + d) = y} =
+          {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A ∧ x (K + d) = y} =
         TauCeti.Probability.markovChainLaw ν κ
-            {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A} * (κ ^ d) z {y}
+            {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A} * (κ ^ d) z {y}
   | 0 => by
     by_cases hyz : y = z
     · subst hyz
-      have hset : {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A ∧ x K = y} =
-          {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A} :=
+      have hset : {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A ∧ x K = y} =
+          {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A} :=
         Set.ext fun x ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, hAz _ h⟩⟩
       simp only [Nat.add_zero]; rw [hset]; simp [Kernel.one_def, Kernel.id_apply]
-    · have hset : {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A ∧ x K = y} = ∅ := by
+    · have hset : {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A ∧ x K = y} = ∅ := by
         ext x; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
         exact fun hx hxy ↦ hyz (hxy.symm.trans (hAz _ hx))
       simp only [Nat.add_zero]; rw [hset]; simp [Kernel.one_def, Kernel.id_apply, Ne.symm hyz]
@@ -561,29 +569,29 @@ private lemma markovChainLaw_prefix_inter_add_eq {S : Type*} [Finite S]
     let _ : Fintype S := Fintype.ofFinite S
     let Pmc := TauCeti.Probability.markovChainLaw ν κ
     let slice (a : S) : Set (ℕ → S) :=
-      {x : ℕ → S | ((fun j : Fin (K + 1) ↦ x j.1) ∈ A ∧ x (K + d) = a) ∧ x (K + d + 1) = y}
-    have hsplit : {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A ∧ x (K + (d + 1)) = y} =
+      {x : ℕ → S | ((fun j : Fin (K + 1) ↦ x j.val) ∈ A ∧ x (K + d) = a) ∧ x (K + d + 1) = y}
+    have hsplit : {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A ∧ x (K + (d + 1)) = y} =
         ⋃ a ∈ (Finset.univ : Finset S), slice a := by ext x; simp [slice, Nat.add_assoc]
     have hdisj : Set.PairwiseDisjoint (Finset.univ : Finset S) slice := fun a _ b _ hab ↦
       Set.disjoint_left.mpr fun _ hxa hxb ↦ hab (hxa.1.2.symm.trans hxb.1.2)
     have hm_kd (a : S) :
-        MeasurableSet {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A ∧ x (K + d) = a} :=
-      (hA.preimage (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1)).inter
+        MeasurableSet {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A ∧ x (K + d) = a} :=
+      (hA.preimage (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val)).inter
         ((measurable_pi_apply (K + d) : Measurable fun x : ℕ → S ↦ x (K + d))
           (measurableSet_singleton a))
     rw [hsplit, measure_biUnion_finset hdisj fun a _ ↦ (hm_kd a).inter
       ((measurable_pi_apply (K + d + 1) : Measurable fun x : ℕ → S ↦ x (K + d + 1))
         (measurableSet_singleton y))]
     have hstep (a : S) : Pmc (slice a) =
-        Pmc {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A} * ((κ ^ d) z {a} * κ a {y}) := by
+        Pmc {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A} * ((κ ^ d) z {a} * κ a {y}) := by
       let A' : Set (Fin (K + d + 1) → S) :=
-        {w | (fun j : Fin (K + 1) ↦ w ⟨j.1, by omega⟩) ∈ A ∧ w (Fin.last (K + d)) = a}
+        {w | (fun j : Fin (K + 1) ↦ w ⟨j.val, by omega⟩) ∈ A ∧ w (Fin.last (K + d)) = a}
       have hA' : MeasurableSet A' := MeasurableSet.of_discrete
-      have hpre : (fun x (i : Fin (K + d + 1)) ↦ x i.1) ⁻¹' A' =
-          {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A ∧ x (K + d) = a} := by ext; simp [A']
+      have hpre : (fun x (i : Fin (K + d + 1)) ↦ x i.val) ⁻¹' A' =
+          {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A ∧ x (K + d) = a} := by ext; simp [A']
       have hprod_meas : Measurable
-          (fun x : ℕ → S ↦ ((fun i : Fin (K + d + 1) ↦ x i.1), x (K + d + 1))) :=
-        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).prodMk
+          (fun x : ℕ → S ↦ ((fun i : Fin (K + d + 1) ↦ x i.val), x (K + d + 1))) :=
+        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).prodMk
           (measurable_pi_apply (K + d + 1))
       have heval := congrArg (fun m : Measure ((Fin (K + d + 1) → S) × S) ↦ m (A' ×ˢ {y}))
         (TauCeti.Probability.markovChainLaw_map_prefix_succ_eq_compProd ν κ (K + d))
@@ -623,10 +631,10 @@ private lemma markovChainLaw_cylinder_eq {S : Type*} [Fintype S]
       Nat.lt_succ_of_le (hu (Fin.castSucc_le_castSucc_iff.mpr (Fin.le_last i)))⟩ = s i.castSucc}
     have hAz : ∀ w ∈ A, w (Fin.last K) = s (Fin.last m).castSucc := fun w hw ↦ hw (Fin.last m)
     have hsplit : {x : ℕ → S | ∀ i : Fin (m + 2), x (u i) = s i} =
-        {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A ∧ x (K + d) = s (Fin.last (m + 1))} := by
+        {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A ∧ x (K + d) = s (Fin.last (m + 1))} := by
       ext x; simp only [Set.mem_ofPred_eq, A, hd_eq]
       exact ⟨fun h ↦ ⟨fun i ↦ h i.castSucc, h _⟩, fun ⟨h1, h2⟩ i ↦ Fin.lastCases h2 h1 i⟩
-    have hbase : {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.1) ∈ A} =
+    have hbase : {x : ℕ → S | (fun j : Fin (K + 1) ↦ x j.val) ∈ A} =
         {x : ℕ → S | ∀ i : Fin (m + 1), x (u i.castSucc) = s i.castSucc} := by ext; simp [A]
     rw [hsplit, markovChainLaw_prefix_inter_add_eq ν κ K (s (Fin.last m).castSucc)
       (s (Fin.last (m + 1))) MeasurableSet.of_discrete hAz d, hbase,
@@ -1117,7 +1125,7 @@ theorem exp_smul_twoStateGenerator {α β : ℝ} (h : 0 < α + β) (t : ℝ) :
   have hE_deriv (u : ℝ) (k j : Fin 2) :
       HasDerivAt (fun x ↦ NormedSpace.exp ((-x) • twoStateGenerator α β) k j)
         (-(twoStateGenerator α β * NormedSpace.exp ((-u) • twoStateGenerator α β)) k j) u := by
-    have hd := (hasDerivAt_exp_smul_const_apply (twoStateGenerator α β) (-u) k j).scomp u
+    have hd := (Matrix.hasDerivAt_exp_smul_apply (twoStateGenerator α β) k j (-u)).scomp u
       (hasDerivAt_neg u)
     refine hd.congr_deriv ?_; rw [exp_smul_mul_self]; ring
   have hG_deriv (u : ℝ) (i j : Fin 2) :

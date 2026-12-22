@@ -8,6 +8,7 @@ module
 public import PaperLib.InformationTheory.Coding.CSSCode.Basic
 public import PaperLib.LinearAlgebra.QuantumInformation.Defs
 
+import PaperLib.InformationTheory.Coding.CSS
 import PaperLib.LinearAlgebra.QuantumInformation.Basic
 import PaperLib.LinearAlgebra.QuantumInformation.PauliGroup
 import Mathlib.Tactic.FinCases
@@ -22,13 +23,15 @@ product operators and stabilizer eigenspaces on `QubitSpace n`, and constructs t
 `[[7, 1, 3]]` CSS code together with non-commuting separation witnesses:
 
 1. **Multi-qubit Pauli product operators (`QuantumInformation.pauliXProd`,
-   `QuantumInformation.pauliZProd`)**: involutive, Hermitian, pairwise commuting within each
+   `QuantumInformation.pauliZProd`)**: factored onto `Coding.stdQuditPauli` via
+   `Coding.quditZModTwoEquiv`; involutive, Hermitian, pairwise commuting within each
    family, with exact commutation phase and equivalence
    `Commute (pauliXProd v) (pauliZProd w) ↔ v ⬝ᵥ w = 0`.
-2. **Stabilizer codespace (`QuantumCoding.CSSCode.cssCodespace`)**: common `+1`-eigenspace of all
+2. **Stabilizer codespace (`QuantumCoding.CSSCode.cssCodespace`)**: backed by
+   `Coding.cssStabilizerSubspace` via `Coding.quditZModTwoEquiv`; common `+1`-eigenspace of all
    `X`- and `Z`-check operators, pairwise commutativity of all `X`- and `Z`-stabilizer operators
    under `C.Commutes`, stabilization by every element of `xStabilizerCode` / `zStabilizerCode`,
-   and nontriviality (`C.cssCodespace ≠ ⊥`) via the uniform `xStabilizerCode` superposition state.
+   and nontriviality (`C.cssCodespace ≠ ⊥`) via `Coding.cssStabilizerSubspace_ne_bot`.
 3. **Steane `[[7, 1, 3]]` and negative witnesses**: `steaneParityCheckMatrix`, `steaneCode`,
    proofs of `steaneCode.Commutes`, `steaneCode.logicalDim = 1`, `steaneCode.zDistENat = 3`,
    `steaneCode.xDistENat = 3`, `steaneCode.cssCodespace ≠ ⊥`, weight-`4` checks, nonempty qubit
@@ -63,9 +66,14 @@ product operators and stabilizer eigenspaces on `QubitSpace n`, and constructs t
   `QuantumCoding.CSSCode.zChecksOf_steaneCode_nonempty`,
   `QuantumCoding.CSSCode.cssCodespace_steaneCode_ne_bot`,
   `QuantumCoding.CSSCode.exists_not_commutes`.
+
+## References
+
+* Shouzhen Gu, Mehdi Soleimanifar, *Power and Limitations of Linear Programming Decoder for
+  Quantum LDPC Codes*, arXiv:2508.04769 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset Matrix
 open scoped InnerProductSpace
@@ -76,40 +84,82 @@ namespace QuantumInformation
 
 section PauliProducts
 
-/-- Multi-qubit Pauli-`X` product operator `∏_{i : v_i ≠ 0} X_i` on `QubitSpace n` associated
-with a binary vector `v : Fin n → ZMod 2`. -/
-def pauliXProd {n : ℕ} (v : Fin n → ZMod 2) : QubitSpace n →ₗ[ℂ] QubitSpace n where
-  toFun ψ := WithLp.toLp 2 (fun x ↦ ψ.ofLp (fun i ↦ if v i ≠ 0 then !x i else x i))
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+private lemma zmodTwoEquivBool_symm_sub_eq_ite (b : Bool) (a : ZMod 2) :
+    Coding.zmodTwoEquivBool (Coding.zmodTwoEquivBool.symm b - a) = if a ≠ 0 then !b else b := by
+  cases b <;> revert a <;> decide
 
-/-- Definitional expansion of `QuantumInformation.pauliXProd`. -/
-theorem pauliXProd_def {n : ℕ} (v : Fin n → ZMod 2) (ψ : QubitSpace n) :
-    pauliXProd v ψ = WithLp.toLp 2 (fun x ↦ ψ.ofLp (fun i ↦ if v i ≠ 0 then !x i else x i)) :=
-  rfl
+private lemma neg_one_pow_val_zmodTwo_eq_bitSpin (w : ZMod 2) (b : Bool) :
+    ((-1 : ℂ) ^ (w * Coding.zmodTwoEquivBool.symm b).val) =
+      ((if w ≠ 0 then bitSpin b else 1 : ℝ) : ℂ) := by
+  rcases (by decide : ∀ t : ZMod 2, t = 0 ∨ t = 1) w with rfl | rfl <;>
+    cases b <;> simp [bitSpin, ZMod.val_one]
+
+private lemma primChar_sum_eq_prod {α : Type*} (s : Finset α) (f : α → ZMod 2)
+    (ψ : AddChar (ZMod 2) ℂ) :
+    ψ (∑ i ∈ s, f i) = ∏ i ∈ s, ψ (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [ψ.map_zero_eq_one]
+  | @insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.prod_insert hi, ψ.map_add_eq_mul, ih]
+
+private lemma primChar_zmodTwo_dot_eq_prod {n : ℕ} (w : Fin n → ZMod 2) (x : Fin n → Bool) :
+    AddChar.FiniteField.primitiveChar_to_Complex (ZMod 2)
+        (w ⬝ᵥ fun i ↦ Coding.zmodTwoEquivBool.symm (x i)) =
+      ((∏ i : Fin n, if w i ≠ 0 then bitSpin (x i) else 1 : ℝ) : ℂ) := by
+  rw [dotProduct, primChar_sum_eq_prod, Complex.ofReal_prod]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [Coding.primitiveChar_to_Complex_zmodTwo, neg_one_pow_val_zmodTwo_eq_bitSpin]
+
+/-- Multi-qubit Pauli-`X` product operator `∏_{i : v_i ≠ 0} X_i` on `QubitSpace n` associated
+with a binary vector `v : Fin n → ZMod 2`, backed by `Coding.stdQuditPauli v 0`. -/
+noncomputable def pauliXProd {n : ℕ} (v : Fin n → ZMod 2) : QubitSpace n →ₗ[ℂ] QubitSpace n :=
+  (Coding.quditZModTwoEquiv (Fin n)).toLinearMap.comp
+    ((Coding.stdQuditPauli v 0).comp
+      (Coding.quditZModTwoEquiv (Fin n)).symm.toLinearMap)
 
 /-- Coordinate evaluation of `QuantumInformation.pauliXProd`. -/
 @[simp, grind =]
 theorem pauliXProd_apply {n : ℕ} (v : Fin n → ZMod 2) (ψ : QubitSpace n) (x : Fin n → Bool) :
-    (pauliXProd v ψ).ofLp x = ψ.ofLp (fun i ↦ if v i ≠ 0 then !x i else x i) :=
-  rfl
+    (pauliXProd v ψ).ofLp x = ψ.ofLp (fun i ↦ if v i ≠ 0 then !x i else x i) := by
+  rw [pauliXProd, LinearMap.comp_apply, LinearMap.comp_apply]
+  change (Coding.quditZModTwoEquiv (Fin n)
+    (Coding.stdQuditPauli v 0 ((Coding.quditZModTwoEquiv (Fin n)).symm ψ))).ofLp x = _
+  rw [Coding.quditZModTwoEquiv_apply, Coding.stdQuditPauli_apply,
+    Coding.quditZModTwoEquiv_symm_apply]
+  simp [zmodTwoEquivBool_symm_sub_eq_ite]
+
+/-- Definitional expansion of `QuantumInformation.pauliXProd`. -/
+theorem pauliXProd_def {n : ℕ} (v : Fin n → ZMod 2) (ψ : QubitSpace n) :
+    pauliXProd v ψ = WithLp.toLp 2 (fun x ↦ ψ.ofLp (fun i ↦ if v i ≠ 0 then !x i else x i)) := by
+  ext x
+  exact pauliXProd_apply v ψ x
 
 /-- Multi-qubit Pauli-`Z` product operator `∏_{i : w_i ≠ 0} Z_i` on `QubitSpace n` associated
-with a binary vector `w : Fin n → ZMod 2`. -/
-def pauliZProd {n : ℕ} (w : Fin n → ZMod 2) : QubitSpace n →ₗ[ℂ] QubitSpace n :=
-  diagBasisOp (fun x ↦ ∏ i : Fin n, if w i ≠ 0 then bitSpin (x i) else 1)
-
-/-- Definitional expansion of `QuantumInformation.pauliZProd`. -/
-theorem pauliZProd_def {n : ℕ} (w : Fin n → ZMod 2) :
-    pauliZProd w = diagBasisOp (fun x ↦ ∏ i : Fin n, if w i ≠ 0 then bitSpin (x i) else 1) :=
-  rfl
+with a binary vector `w : Fin n → ZMod 2`, backed by `Coding.stdQuditPauli 0 w`. -/
+noncomputable def pauliZProd {n : ℕ} (w : Fin n → ZMod 2) : QubitSpace n →ₗ[ℂ] QubitSpace n :=
+  (Coding.quditZModTwoEquiv (Fin n)).toLinearMap.comp
+    ((Coding.stdQuditPauli 0 w).comp
+      (Coding.quditZModTwoEquiv (Fin n)).symm.toLinearMap)
 
 /-- Coordinate evaluation of `QuantumInformation.pauliZProd`. -/
 @[simp, grind =]
 theorem pauliZProd_apply {n : ℕ} (w : Fin n → ZMod 2) (ψ : QubitSpace n) (x : Fin n → Bool) :
     (pauliZProd w ψ).ofLp x =
       ((∏ i : Fin n, if w i ≠ 0 then bitSpin (x i) else 1 : ℝ) : ℂ) * ψ.ofLp x := by
-  rw [pauliZProd_def, diagBasisOp_apply]
+  rw [pauliZProd, LinearMap.comp_apply, LinearMap.comp_apply]
+  change (Coding.quditZModTwoEquiv (Fin n)
+    (Coding.stdQuditPauli 0 w ((Coding.quditZModTwoEquiv (Fin n)).symm ψ))).ofLp x = _
+  rw [Coding.quditZModTwoEquiv_apply, Coding.stdQuditPauli_apply,
+    Coding.quditZModTwoEquiv_symm_apply]
+  simp only [Pi.sub_apply, Pi.zero_apply, sub_zero, Equiv.apply_symm_apply]
+  rw [primChar_zmodTwo_dot_eq_prod]
+
+/-- Definitional expansion of `QuantumInformation.pauliZProd`. -/
+theorem pauliZProd_def {n : ℕ} (w : Fin n → ZMod 2) :
+    pauliZProd w = diagBasisOp (fun x ↦ ∏ i : Fin n, if w i ≠ 0 then bitSpin (x i) else 1) := by
+  ext ψ x
+  rw [pauliZProd_apply, diagBasisOp_apply]
 
 /-- The multi-qubit `pauliXProd` operator of `0` is the identity operator. -/
 @[simp]
@@ -220,8 +270,9 @@ theorem pauliZProd_comm {n : ℕ} (u v : Fin n → ZMod 2) :
   rw [← pauliZProd_add, ← pauliZProd_add, add_comm]
 
 /-- Every `pauliZProd w` is symmetric (Hermitian) on `QubitSpace n`. -/
-theorem isSymmetric_pauliZProd {n : ℕ} (w : Fin n → ZMod 2) : (pauliZProd w).IsSymmetric :=
-  isSymmetric_diagBasisOp _
+theorem isSymmetric_pauliZProd {n : ℕ} (w : Fin n → ZMod 2) : (pauliZProd w).IsSymmetric := by
+  rw [pauliZProd_def]
+  exact isSymmetric_diagBasisOp _
 
 /-- Every `pauliXProd v` is symmetric (Hermitian) on `QubitSpace n`. -/
 theorem isSymmetric_pauliXProd {n : ℕ} (v : Fin n → ZMod 2) : (pauliXProd v).IsSymmetric := by
@@ -239,35 +290,54 @@ theorem isSymmetric_pauliXProd {n : ℕ} (v : Fin n → ZMod 2) : (pauliXProd v)
   rw [hexx]
   rfl
 
-private lemma prod_bitSpin_flip {n : ℕ} (v w : Fin n → ZMod 2) (x : Fin n → Bool) :
-    (∏ i : Fin n, if w i ≠ 0 then bitSpin (if v i ≠ 0 then !x i else x i) else 1) =
-      (-1 : ℝ) ^ (QuantumCoding.CSSCode.support v ∩ QuantumCoding.CSSCode.support w).card *
-        (∏ i : Fin n, if w i ≠ 0 then bitSpin (x i) else 1) := by
-  have hpart : (∏ i : Fin n, if w i ≠ 0 then bitSpin (if v i ≠ 0 then !x i else x i) else 1) =
-      ∏ i : Fin n, (if v i ≠ 0 ∧ w i ≠ 0 then (-1 : ℝ) else 1) *
-        (if w i ≠ 0 then bitSpin (x i) else 1) := by
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    by_cases hv : v i ≠ 0 <;> by_cases hw : w i ≠ 0 <;> simp [hv, hw, bitSpin_not]
-  rw [hpart, Finset.prod_mul_distrib]
-  congr 1
-  have hfilt : (Finset.univ.filter fun i : Fin n ↦ v i ≠ 0 ∧ w i ≠ 0) =
-      QuantumCoding.CSSCode.support v ∩ QuantumCoding.CSSCode.support w := by
-    ext i
-    simp
-  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, mul_one, hfilt]
-
 /-- Exact commutation phase between `pauliXProd v` and `pauliZProd w`:
 `pauliXProd v ∘ₗ pauliZProd w = (-1)^|supp(v) ∩ supp(w)| • (pauliZProd w ∘ₗ pauliXProd v)`. -/
 theorem pauliXProd_comp_pauliZProd {n : ℕ} (v w : Fin n → ZMod 2) :
     pauliXProd v ∘ₗ pauliZProd w =
       ((-1 : ℂ) ^ (QuantumCoding.CSSCode.support v ∩ QuantumCoding.CSSCode.support w).card) •
         (pauliZProd w ∘ₗ pauliXProd v) := by
-  ext ψ x
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, PiLp.smul_apply, smul_eq_mul,
-    pauliXProd_apply, pauliZProd_apply]
-  rw [prod_bitSpin_flip v w x, Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_neg,
-    Complex.ofReal_one]
-  ring
+  let E : Coding.QuditSpace (ZMod 2) (Fin n) →ₗ[ℂ] QubitSpace n :=
+    (Coding.quditZModTwoEquiv (Fin n)).toLinearMap
+  let E' : QubitSpace n →ₗ[ℂ] Coding.QuditSpace (ZMod 2) (Fin n) :=
+    (Coding.quditZModTwoEquiv (Fin n)).symm.toLinearMap
+  have hE : E'.comp E = LinearMap.id := by
+    ext u y
+    simp [E, E']
+  have hcomp : pauliXProd v ∘ₗ pauliZProd w =
+      E.comp (((Coding.stdQuditPauli v 0).comp (Coding.stdQuditPauli 0 w)).comp E') := by
+    calc pauliXProd v ∘ₗ pauliZProd w
+        = E ∘ₗ (Coding.stdQuditPauli v 0 ∘ₗ (E' ∘ₗ E) ∘ₗ Coding.stdQuditPauli 0 w) ∘ₗ E' := by
+            simp only [pauliXProd, pauliZProd, E, E', LinearMap.comp_assoc]
+      _ = E ∘ₗ (Coding.stdQuditPauli v 0 ∘ₗ Coding.stdQuditPauli 0 w) ∘ₗ E' := by
+            rw [hE, LinearMap.id_comp]
+  have hcomp' : pauliZProd w ∘ₗ pauliXProd v =
+      E.comp (((Coding.stdQuditPauli 0 w).comp (Coding.stdQuditPauli v 0)).comp E') := by
+    calc pauliZProd w ∘ₗ pauliXProd v
+        = E ∘ₗ (Coding.stdQuditPauli 0 w ∘ₗ (E' ∘ₗ E) ∘ₗ Coding.stdQuditPauli v 0) ∘ₗ E' := by
+            simp only [pauliZProd, pauliXProd, E, E', LinearMap.comp_assoc]
+      _ = E ∘ₗ (Coding.stdQuditPauli 0 w ∘ₗ Coding.stdQuditPauli v 0) ∘ₗ E' := by
+            rw [hE, LinearMap.id_comp]
+  rw [hcomp, hcomp']
+  have hcomm := Coding.quditPauli_comm_quditPauli
+    (AddChar.FiniteField.primitiveChar_to_Complex (ZMod 2)) v 0 0 w
+  rw [← Coding.stdQuditPauli_def, ← Coding.stdQuditPauli_def] at hcomm
+  rw [hcomm, zero_dotProduct, zero_sub, LinearMap.smul_comp, LinearMap.comp_smul,
+    Coding.primitiveChar_to_Complex_zmodTwo]
+  congr 1
+  have hneg : -(w ⬝ᵥ v) = v ⬝ᵥ w := by
+    rw [dotProduct_comm]
+    exact (by decide : ∀ x : ZMod 2, -x = x) (v ⬝ᵥ w)
+  rw [hneg]
+  by_cases h0 : v ⬝ᵥ w = 0
+  · have heven : Even (QuantumCoding.CSSCode.support v ∩ QuantumCoding.CSSCode.support w).card :=
+      (QuantumCoding.CSSCode.dotProduct_eq_zero_iff_even_card_inter v w).mp h0
+    simp [h0, heven.neg_one_pow]
+  · have h1 : v ⬝ᵥ w = 1 :=
+      ((by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) (v ⬝ᵥ w)).resolve_left h0
+    have hodd : Odd (QuantumCoding.CSSCode.support v ∩ QuantumCoding.CSSCode.support w).card :=
+      Nat.not_even_iff_odd.mp fun hev ↦ h0
+        ((QuantumCoding.CSSCode.dotProduct_eq_zero_iff_even_card_inter v w).mpr hev)
+    simp [h1, ZMod.val_one, hodd.neg_one_pow]
 
 /-- `pauliXProd v` and `pauliZProd w` commute if and only if `v ⬝ᵥ w = 0` over `ZMod 2`. -/
 theorem commute_pauliXProd_pauliZProd_iff {n : ℕ} (v w : Fin n → ZMod 2) :
@@ -368,26 +438,92 @@ open QuantumInformation
 
 variable {n : ℕ} {C_X C_Z : Type*}
 
-/-- Stabilizer codespace of a CSS code `C : CSSCode (Fin n) C_X C_Z` in `QubitSpace n`: the
-common `+1`-eigenspace of all `X`-check operators `pauliXProd (C.hX.row j)` and all `Z`-check
-operators `pauliZProd (C.hZ.row k)`. -/
-def cssCodespace (C : CSSCode (Fin n) C_X C_Z) : Submodule ℂ (QubitSpace n) where
-  carrier := { ψ : QubitSpace n |
-    (∀ j : C_X, pauliXProd (C.hX.row j) ψ = ψ) ∧
-    (∀ k : C_Z, pauliZProd (C.hZ.row k) ψ = ψ) }
-  zero_mem' := ⟨fun _ ↦ map_zero _, fun _ ↦ map_zero _⟩
-  add_mem' hψ hφ := ⟨fun j ↦ by rw [map_add, hψ.1 j, hφ.1 j],
-    fun k ↦ by rw [map_add, hψ.2 k, hφ.2 k]⟩
-  smul_mem' c ψ hψ := ⟨fun j ↦ by rw [map_smul, hψ.1 j],
-    fun k ↦ by rw [map_smul, hψ.2 k]⟩
+/-- Stabilizer codespace of a CSS code `C : CSSCode (Fin n) C_X C_Z` in `QubitSpace n`, backed by
+`Coding.cssStabilizerSubspace` on the `X`- and `Z`-check row spans transported along
+`Coding.quditZModTwoEquiv (Fin n)`. -/
+noncomputable def cssCodespace (C : CSSCode (Fin n) C_X C_Z) : Submodule ℂ (QubitSpace n) :=
+  (Coding.cssStabilizerSubspace
+    (Submodule.span (ZMod 2) (Set.range C.hX.row))
+    (Submodule.span (ZMod 2) (Set.range C.hZ.row))).map
+    (Coding.quditZModTwoEquiv (Fin n)).toLinearMap
+
+private lemma pauliXProd_eq_self_iff_stdQuditPauli {v : Fin n → ZMod 2} {ψ : QubitSpace n} :
+    pauliXProd v ψ = ψ ↔
+      Coding.stdQuditPauli v 0 ((Coding.quditZModTwoEquiv (Fin n)).symm ψ) =
+        (Coding.quditZModTwoEquiv (Fin n)).symm ψ := by
+  have hdef : pauliXProd v ψ =
+      Coding.quditZModTwoEquiv (Fin n)
+        (Coding.stdQuditPauli v 0 ((Coding.quditZModTwoEquiv (Fin n)).symm ψ)) := rfl
+  rw [hdef]
+  exact ⟨fun h ↦ by simpa using congrArg (Coding.quditZModTwoEquiv (Fin n)).symm h,
+    fun h ↦ by simpa using congrArg (Coding.quditZModTwoEquiv (Fin n)) h⟩
+
+private lemma pauliZProd_eq_self_iff_stdQuditPauli {w : Fin n → ZMod 2} {ψ : QubitSpace n} :
+    pauliZProd w ψ = ψ ↔
+      Coding.stdQuditPauli 0 w ((Coding.quditZModTwoEquiv (Fin n)).symm ψ) =
+        (Coding.quditZModTwoEquiv (Fin n)).symm ψ := by
+  have hdef : pauliZProd w ψ =
+      Coding.quditZModTwoEquiv (Fin n)
+        (Coding.stdQuditPauli 0 w ((Coding.quditZModTwoEquiv (Fin n)).symm ψ)) := rfl
+  rw [hdef]
+  exact ⟨fun h ↦ by simpa using congrArg (Coding.quditZModTwoEquiv (Fin n)).symm h,
+    fun h ↦ by simpa using congrArg (Coding.quditZModTwoEquiv (Fin n)) h⟩
 
 /-- Membership characterization for `QuantumCoding.CSSCode.cssCodespace`. -/
 @[simp, grind =]
 theorem mem_cssCodespace_iff (C : CSSCode (Fin n) C_X C_Z) (ψ : QubitSpace n) :
     ψ ∈ C.cssCodespace ↔
       (∀ j : C_X, pauliXProd (C.hX.row j) ψ = ψ) ∧
-      (∀ k : C_Z, pauliZProd (C.hZ.row k) ψ = ψ) :=
-  Iff.rfl
+      (∀ k : C_Z, pauliZProd (C.hZ.row k) ψ = ψ) := by
+  have hmap : ψ ∈ C.cssCodespace ↔
+      (Coding.quditZModTwoEquiv (Fin n)).symm ψ ∈ Coding.cssStabilizerSubspace
+        (Submodule.span (ZMod 2) (Set.range C.hX.row))
+        (Submodule.span (ZMod 2) (Set.range C.hZ.row)) := by
+    constructor
+    · rintro ⟨u, hu, rfl⟩
+      simpa using hu
+    · intro h
+      exact ⟨(Coding.quditZModTwoEquiv (Fin n)).symm ψ, h, by simp⟩
+  rw [hmap, Coding.mem_cssStabilizerSubspace_iff]
+  constructor
+  · rintro ⟨hX, hZ⟩
+    refine ⟨fun j ↦ ?_, fun k ↦ ?_⟩
+    · exact pauliXProd_eq_self_iff_stdQuditPauli.mpr
+        (hX _ (Submodule.subset_span ⟨j, rfl⟩))
+    · exact pauliZProd_eq_self_iff_stdQuditPauli.mpr
+        (hZ _ (Submodule.subset_span ⟨k, rfl⟩))
+  · rintro ⟨hX, hZ⟩
+    refine ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+    · induction ha using Submodule.span_induction with
+      | mem _ hj =>
+        obtain ⟨j, rfl⟩ := hj
+        exact pauliXProd_eq_self_iff_stdQuditPauli.mp (hX j)
+      | zero => simp
+      | add a₁ a₂ _ _ ih₁ ih₂ =>
+        have hc := Coding.quditPauli_comp_quditPauli
+          (AddChar.FiniteField.primitiveChar_to_Complex (ZMod 2)) a₁ 0 a₂ 0
+        rw [zero_dotProduct, neg_zero, AddChar.map_zero_eq_one, one_smul, add_zero] at hc
+        rw [Coding.stdQuditPauli_def, ← hc, LinearMap.comp_apply,
+          ← Coding.stdQuditPauli_def, ← Coding.stdQuditPauli_def, ih₂, ih₁]
+      | smul c a _ ih =>
+        rcases (by decide : ∀ t : ZMod 2, t = 0 ∨ t = 1) c with rfl | rfl
+        · simp
+        · simpa using ih
+    · induction hb using Submodule.span_induction with
+      | mem _ hk =>
+        obtain ⟨k, rfl⟩ := hk
+        exact pauliZProd_eq_self_iff_stdQuditPauli.mp (hZ k)
+      | zero => simp
+      | add b₁ b₂ _ _ ih₁ ih₂ =>
+        have hc := Coding.quditPauli_comp_quditPauli
+          (AddChar.FiniteField.primitiveChar_to_Complex (ZMod 2)) 0 b₁ 0 b₂
+        rw [dotProduct_zero, neg_zero, AddChar.map_zero_eq_one, one_smul, add_zero] at hc
+        rw [Coding.stdQuditPauli_def, ← hc, LinearMap.comp_apply,
+          ← Coding.stdQuditPauli_def, ← Coding.stdQuditPauli_def, ih₂, ih₁]
+      | smul c b _ ih =>
+        rcases (by decide : ∀ t : ZMod 2, t = 0 ∨ t = 1) c with rfl | rfl
+        · simp
+        · simpa using ih
 
 /-- Under `C.Commutes`, every `X`-check operator and every `Z`-check operator pairwise commute. -/
 theorem Commutes.commute_pauliXProd_pauliZProd {C : CSSCode (Fin n) C_X C_Z}
@@ -452,71 +588,41 @@ theorem pauliZProd_eq_self_of_mem_cssCodespace [Fintype C_Z] (C : CSSCode (Fin n
       · simpa [hc] using ((mem_cssCodespace_iff C ψ).mp hψ).2 k
   exact hact Finset.univ
 
-/-- Under `C.Commutes`, the stabilizer codespace `C.cssCodespace` is nontrivial (`≠ ⊥`), witnessed
-by the uniform superposition over `C.xStabilizerCode`. -/
+/-- Under `C.Commutes`, the stabilizer codespace `C.cssCodespace` is nontrivial (`≠ ⊥`), backed by
+`Coding.cssStabilizerSubspace_ne_bot`. -/
 theorem Commutes.cssCodespace_ne_bot [Finite C_X] {C : CSSCode (Fin n) C_X C_Z}
     (hC : C.Commutes) : C.cssCodespace ≠ ⊥ := by
-  classical
   cases nonempty_fintype C_X
-  let S : Finset (Fin n → ZMod 2) := Finset.univ.filter fun u ↦ u ∈ C.xStabilizerCode
-  let ψ : QubitSpace n := ∑ u ∈ S, ket fun i ↦ decide (u i ≠ 0)
-  have hψ_mem : ψ ∈ C.cssCodespace := by
-    rw [mem_cssCodespace_iff]
-    refine ⟨fun j ↦ ?_, fun k ↦ ?_⟩
-    · simp only [ψ, map_sum, pauliXProd_ket_decide]
-      refine Finset.sum_bij (fun u _ ↦ u + C.hX.row j) (fun u hu ↦ ?_) (fun _ _ _ _ h ↦ ?_)
-        (fun u hu ↦ ?_) (fun _ _ ↦ rfl)
-      · simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
-        exact C.xStabilizerCode.add_mem hu
-          (C.xStabilizerCode_def ▸ C.hX.row_mem_generatedBy j)
-      · exact add_right_cancel h
-      · refine ⟨u + C.hX.row j, ?_, ?_⟩
-        · simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
-          exact C.xStabilizerCode.add_mem hu
-            (C.xStabilizerCode_def ▸ C.hX.row_mem_generatedBy j)
-        · ext i
-          have hz2 : ∀ a : ZMod 2, a = 0 ∨ a = 1 := by decide
-          have h11 : (1 : ZMod 2) + 1 = 0 := by decide
-          rcases hz2 (u i) with ha | ha <;> rcases hz2 (C.hX j i) with hb | hb <;>
-            simp [ha, hb, h11]
-    · simp only [ψ, map_sum]
-      refine Finset.sum_congr rfl fun u hu ↦ ?_
-      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hu
-      have hu_norm : u ∈ C.xNormalizerCode := hC.xStabilizerCode_le_xNormalizerCode hu
-      rw [mem_xNormalizerCode_iff] at hu_norm
-      have hdot : C.hZ.row k ⬝ᵥ u = 0 := by
-        simpa [Matrix.mulVec_apply] using congrFun hu_norm k
-      rw [pauliZProd_ket_decide, hdot]
-      simp
-  have hψ_ne : ψ ≠ 0 := by
-    intro h0
-    have hval := congrArg (fun φ : QubitSpace n ↦ φ.ofLp (fun _ ↦ false)) h0
-    have hsum : ψ.ofLp (fun _ ↦ false) = 1 := by
-      have h0mem : (0 : Fin n → ZMod 2) ∈ S := by
-        rw [Finset.mem_filter]
-        exact ⟨Finset.mem_univ _, C.xStabilizerCode.zero_mem⟩
-      simp only [ψ, WithLp.ofLp_sum, Finset.sum_apply]
-      rw [Finset.sum_eq_single (0 : Fin n → ZMod 2)]
-      · simp [ket_apply]
-      · intro u _ hu0
-        have hne : (fun _ : Fin n ↦ false) ≠ fun i ↦ decide (u i ≠ 0) := by
-          intro hfun
-          apply hu0
-          ext i
-          have hi := congrFun hfun i
-          have hz2 : ∀ a : ZMod 2, a = 0 ∨ a = 1 := by decide
-          rcases hz2 (u i) with ha | ha
-          · exact ha
-          · simp [ha] at hi
-        have hne' : (fun _ : Fin n ↦ false) ≠ fun i ↦ !decide (u i = 0) := by
-          simpa using hne
-        simp [hne']
-      · intro habs
-        exact absurd h0mem habs
-    simp [hsum] at hval
+  have hOrth :
+      Submodule.span (ZMod 2) (Set.range C.hX.row) ≤
+        (Submodule.span (ZMod 2) (Set.range C.hZ.row)).euclideanDual := by
+    rw [Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_euclideanDual_span]
+    rintro _ ⟨k, rfl⟩
+    have hj : C.hX.row j ∈ C.xStabilizerCode :=
+      C.xStabilizerCode_def ▸ C.hX.row_mem_generatedBy j
+    have hk : C.hZ.row k ∈ C.zNormalizerCode := by
+      rw [mem_zNormalizerCode_iff]
+      ext r
+      simpa [Matrix.mulVec_apply] using hC.dotProduct_row_eq_zero r k
+    rw [C.zNormalizerCode_eq_euclideanDual_xStabilizerCode, Submodule.mem_euclideanDual] at hk
+    rw [dotProduct_comm]
+    exact hk (C.hX.row j) hj
+  have hne := Coding.cssStabilizerSubspace_ne_bot hOrth
+  obtain ⟨u, hu, hu0⟩ : ∃ u ∈ Coding.cssStabilizerSubspace
+      (Submodule.span (ZMod 2) (Set.range C.hX.row))
+      (Submodule.span (ZMod 2) (Set.range C.hZ.row)), u ≠ 0 := by
+    by_contra hall
+    push Not at hall
+    exact hne (Submodule.ext fun v ↦ by
+      simp only [Submodule.mem_bot]
+      exact ⟨fun hv ↦ hall v hv, fun hv ↦ hv ▸ Submodule.zero_mem _⟩)
   intro hbot
-  rw [hbot, Submodule.mem_bot] at hψ_mem
-  exact hψ_ne hψ_mem
+  have hmem : Coding.quditZModTwoEquiv (Fin n) u ∈ C.cssCodespace :=
+    Submodule.mem_map_of_mem hu
+  rw [hbot, Submodule.mem_bot] at hmem
+  exact hu0 ((Coding.quditZModTwoEquiv (Fin n)).injective (by simpa using hmem))
 
 end Codespace
 
@@ -527,18 +633,18 @@ section Witnesses
 /-- Standard `3 × 7` binary Hamming parity-check matrix whose `(r, c)` entry is the `r`-th bit
 of `c + 1`. -/
 def steaneParityCheckMatrix : Matrix (Fin 3) (Fin 7) (ZMod 2) :=
-  Matrix.of fun r c ↦ if Nat.testBit (c.1 + 1) r.1 then 1 else 0
+  Matrix.of fun r c ↦ if Nat.testBit (c.val + 1) r.val then 1 else 0
 
 /-- Definitional expansion of `QuantumCoding.CSSCode.steaneParityCheckMatrix`. -/
 theorem steaneParityCheckMatrix_def :
     steaneParityCheckMatrix =
-      Matrix.of fun (r : Fin 3) (c : Fin 7) ↦ if Nat.testBit (c.1 + 1) r.1 then 1 else 0 :=
+      Matrix.of fun (r : Fin 3) (c : Fin 7) ↦ if Nat.testBit (c.val + 1) r.val then 1 else 0 := by
   rfl
 
 /-- Entrywise evaluation of `steaneParityCheckMatrix`. -/
 @[simp, grind =]
 theorem steaneParityCheckMatrix_apply (r : Fin 3) (c : Fin 7) :
-    steaneParityCheckMatrix r c = if Nat.testBit (c.1 + 1) r.1 then 1 else 0 :=
+    steaneParityCheckMatrix r c = if Nat.testBit (c.val + 1) r.val then 1 else 0 := by
   rfl
 
 /-- The Steane `[[7, 1, 3]]` CSS quantum error-correcting code built from the `[7, 4, 3]` binary
@@ -549,7 +655,7 @@ def steaneCode : CSSCode (Fin 7) (Fin 3) (Fin 3) where
 
 /-- Definitional expansion of `QuantumCoding.CSSCode.steaneCode`. -/
 theorem steaneCode_def :
-    steaneCode = ⟨steaneParityCheckMatrix, steaneParityCheckMatrix⟩ :=
+    steaneCode = ⟨steaneParityCheckMatrix, steaneParityCheckMatrix⟩ := by
   rfl
 
 /-- `steaneCode` satisfies CSS commutativity (`hX * hZᵀ = 0`). -/
@@ -582,7 +688,8 @@ theorem rank_steaneParityCheckMatrix : steaneParityCheckMatrix.rank = 3 := by
       Matrix.mulVec_smul, hcol0, hcol1, hcol3]
     ext r
     fin_cases r <;> simp
-  rw [Matrix.rank, LinearMap.range_eq_top.mpr hsurj, finrank_top,
+  rw [← Matrix.finrank_span_range_col, ← Matrix.range_mulVecLin,
+    LinearMap.range_eq_top.mpr hsurj, finrank_top,
     Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
 
 /-- `steaneCode` encodes `logicalDim = 1` logical qubit. -/

@@ -46,6 +46,11 @@ This module develops **weak `H`-saturation** on finite `q`-uniform hypergraphs
   `TauCeti.UniformHypergraph.wsatNumber_complete_two_le_of_minPosCodegree_of_le`,
   `TauCeti.UniformHypergraph.wsatNumber_complete_two_le_of_minPosCodegree`
 - `TauCeti.UniformHypergraph.exists_weakSaturation_witnesses`
+
+## References
+
+* Denys Bulavka, Martin Tancer, Mykhaylo Tyomkyn, *Weak Saturation of Multipartite Hypergraphs*,
+  arXiv:2109.03703 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -896,19 +901,19 @@ private lemma weakSaturatingList_tensorProd_step {G : UniformHypergraph q V}
         hs_not_Gp (mem_edges_tensorProd_iff.mpr ⟨hscard, hG, hssnd⟩)
     have he₀card : #e₀ = q := H.edge_card e₀ he₀
     have hcinj : Set.InjOn c (e₀ : Set W) := hc.injOn he₀
-    let φc : e₀ ≃ Fin q := Equiv.ofBijective (fun w : e₀ ↦ c w.1)
+    let φc : e₀ ≃ Fin q := Equiv.ofBijective (fun w : e₀ ↦ c w.val)
       ((Fintype.bijective_iff_injective_and_card _).mpr
-        ⟨fun w₁ w₂ hEq ↦ Subtype.ext (hcinj w₁.2 w₂.2 hEq), by simp [he₀card]⟩)
+        ⟨fun w₁ w₂ hEq ↦ Subtype.ext (hcinj w₁.property w₂.property hEq), by simp [he₀card]⟩)
     have hsnd_inj : Set.InjOn Prod.snd (s : Set (V × Fin q)) :=
       injOn_of_card_image_eq (by rw [mem_edges_complete.mp hssnd, hscard])
     have hex_pair : ∀ u ∈ e, ∃ i : Fin q, (u, i) ∈ s := fun u hu ↦ by
       rcases mem_image.mp (hsfst_eq.symm ▸ hu) with ⟨⟨u', i⟩, hp, hEq⟩
       dsimp only at hEq; subst hEq; exact ⟨i, hp⟩
-    let σ : e → Fin q := fun u ↦ (hex_pair u.1 u.2).choose
-    have hσ_mem : ∀ u : e, (u.1, σ u) ∈ s := fun u ↦ (hex_pair u.1 u.2).choose_spec
+    let σ : e → Fin q := fun u ↦ (hex_pair u.val u.property).choose
+    have hσ_mem : ∀ u : e, (u.val, σ u) ∈ s := fun u ↦ (hex_pair u.val u.property).choose_spec
     have hσ_inj : Function.Injective σ := fun u₁ u₂ hEq ↦ Subtype.ext
       (Prod.mk.inj (hsnd_inj (hσ_mem u₁) (hσ_mem u₂) hEq)).1
-    let fw : e₀ → e := fun w ↦ ⟨f w.1, hfe₀ ▸ mem_image_of_mem f w.2⟩
+    let fw : e₀ → e := fun w ↦ ⟨f w.val, hfe₀ ▸ mem_image_of_mem f w.property⟩
     have hfw_inj : Function.Injective fw := fun _ _ h ↦ Subtype.ext (hfinj (congrArg Subtype.val h))
     let π : Fin q → Fin q := fun j ↦ σ (fw (φc.symm j))
     have hπ_inj : Function.Injective π := hσ_inj.comp (hfw_inj.comp φc.symm.injective)
@@ -1022,17 +1027,17 @@ theorem wsatNumber_complete_one_le {W : Type*} [Fintype W]
     let φ₂ : (univ \ supp : Finset W) ≃ U :=
       ((univ \ supp).equivFinOfCardEq rfl).trans (U.equivFinOfCardEq hU_card).symm
     let f : W → Fin n := fun w ↦
-      if hw : w ∈ supp then (φ₁ ⟨w, hw⟩).1
-      else (φ₂ ⟨w, mem_sdiff.mpr ⟨mem_univ w, hw⟩⟩).1
+      if hw : w ∈ supp then (φ₁ ⟨w, hw⟩).val
+      else (φ₂ ⟨w, mem_sdiff.mpr ⟨mem_univ w, hw⟩⟩).val
     have hf_inj : Function.Injective f := by
       intro w₁ w₂ hEq
       by_cases h₁ : w₁ ∈ supp <;> by_cases h₂ : w₂ ∈ supp
       · simp only [f, h₁, ↓reduceDIte, h₂] at hEq
         exact congrArg Subtype.val (φ₁.injective (Subtype.ext hEq))
       · exfalso; simp only [f, h₁, ↓reduceDIte, h₂] at hEq
-        exact (mem_sdiff.mp (hU_sub (φ₂ _).2)).2 (hEq ▸ (φ₁ ⟨w₁, h₁⟩).2)
+        exact (mem_sdiff.mp (hU_sub (φ₂ _).property)).2 (hEq ▸ (φ₁ ⟨w₁, h₁⟩).property)
       · exfalso; simp only [f, h₁, ↓reduceDIte, h₂] at hEq
-        exact (mem_sdiff.mp (hU_sub (φ₂ _).2)).2 (hEq.symm ▸ (φ₁ ⟨w₂, h₂⟩).2)
+        exact (mem_sdiff.mp (hU_sub (φ₂ _).property)).2 (hEq.symm ▸ (φ₁ ⟨w₂, h₂⟩).property)
       · simp only [f, h₁, ↓reduceDIte, h₂] at hEq
         exact congrArg Subtype.val (φ₂.injective (Subtype.ext hEq))
     have hf_hom : H.IsHom ⟨insert ({y} : Finset (Fin n)) G₀.edges, fun f' hf' ↦
@@ -1046,12 +1051,13 @@ theorem wsatNumber_complete_one_le {W : Type*} [Fintype W]
       exact (mem_insert.mp hmemT).elim (fun h ↦ Or.inl (by rw [h]))
         fun hx ↦ Or.inr (mem_image_of_mem _ hx)
     let w₀ : supp := φ₁.symm ⟨y, mem_insert_self y S₀⟩
-    have hw₀_img : ({w₀.1} : Finset W).image f = {y} := by
-      have hfw₀ : f w₀.1 = y := by
-        simp only [f, w₀.2, ↓reduceDIte]
+    have hw₀_img : ({w₀.val} : Finset W).image f = {y} := by
+      have hfw₀ : f w₀.val = y := by
+        simp only [f, w₀.property, ↓reduceDIte]
         exact congrArg Subtype.val (φ₁.apply_symm_apply ⟨y, mem_insert_self y S₀⟩)
       rw [image_singleton, hfw₀]
-    exact ⟨hs_card, f, isEmbed_iff.mpr ⟨hf_inj, hf_hom⟩, {w₀.1}, (mem_filter.mp w₀.2).2, hw₀_img⟩
+    exact ⟨hs_card, f, isEmbed_iff.mpr ⟨hf_inj, hf_hom⟩, {w₀.val},
+      (mem_filter.mp w₀.property).2, hw₀_img⟩
   have hws := isWeaklySaturatedIn_of_weakSaturatingList
     (fun e he ↦ mem_edges_complete.mpr (G₀.edge_card e he))
     (fun s hs ↦ (mem_sdiff.mp (Finset.mem_toList.mp hs)).1)
@@ -1151,7 +1157,7 @@ private lemma weakSaturatingList_cone_lift {q n : ℕ} {W : Type*} [DecidableEq 
         rw [himg_eq]
         exact mem_union_right _ (mem_image.mpr ⟨e₁'.image f', himg₁', rfl⟩)
       · let s : Finset (Fin n) := e₁.attach.image fun w ↦
-          f' ⟨w.1, fun hEq ↦ hv₀ (hEq ▸ w.2)⟩
+          f' ⟨w.val, fun hEq ↦ hv₀ (hEq ▸ w.property)⟩
         have hs_map : s.map Fin.castSuccEmb = e₁.image f := by
           ext x; rw [mem_map, mem_image]
           constructor

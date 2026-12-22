@@ -61,6 +61,11 @@ Voigt (1980).
   `exists_generator_eq_vadd_essentialGrowthBound_eq`.
 * Domain-authentic positive, negative, and compact-perturbation separation witnesses on `ℝ` and
   `ℓ²(ℕ) = lp (fun _ : ℕ ↦ ℝ) 2`.
+
+## References
+
+* Pierre Magal, *A return-to-home model with commuting people and workers*, arXiv:2309.17030
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -419,7 +424,7 @@ theorem exists_hasEssentialGrowthBound_of_hausdorffNoncompactness_le_exp
         ← S.realOperator_coe t₀.toNNReal, Real.coe_toNNReal t₀ ht₀.le]
     rw [hS]
     exact (hausdorffNoncompactness_pow_le (S.realOperator t₀) h n).trans_eq
-      (by rw [← Real.exp_nat_mul]; congr 1; ring)
+      (by rw [← Real.exp_natCast_mul]; congr 1; ring)
   have hneg_omega : -ω * r ≤ max (-ω) 0 * t₀ :=
     (mul_le_mul_of_nonneg_right (le_max_left _ _) hr_nn).trans
       (mul_le_mul_of_nonneg_left hr_lt.le (le_max_right _ _))

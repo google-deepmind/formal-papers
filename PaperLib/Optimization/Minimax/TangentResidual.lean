@@ -81,6 +81,12 @@ and smooth convex--concave saddle-point problems, proved under standard Lean axi
 - **Witnesses**: `Optimization.dualityGapOn_diam_tangentResidual_sharp_witness`,
   `Optimization.bilinear_saddle_tangentResidual_witness`,
   `Optimization.bilinear_projectedGradStep_witness`.
+
+## References
+
+* Demyan Yarmoshik, Alexander Rogozin, Oleg. O. Khamisov, Pavel Dvurechensky, Alexander
+  Gasnikov, *Decentralized convex optimization under affine constraints for power systems
+  control*, arXiv:2203.16686 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -33,6 +33,11 @@ cosine nodal zero witnesses on `[0, 1]`.
   sine profiles.
 * `ODE.cos_nodalZeros_unitInterval`: exact nodal zeros `(j + 1 / 2) / n` of
   `x ↦ Real.cos (n * π * x)` on `(0, 1)` for `n ≥ 1`.
+
+## References
+
+* A. Sinan Ozkan, İbrahim Adalar, *Inverse nodal problems for Sturm-Liouville equation with
+  nonlocal boundary conditions*, arXiv:2202.03336 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -901,7 +906,7 @@ private lemma affineGrid_mem {n : ℕ} (hn : 1 ≤ n) {p q k : ℝ} (hp : 0 < p)
   have h2 : ((j : ℝ) + p) * Real.pi / k < ((j : ℝ) + q) * Real.pi / k :=
     div_lt_div_of_pos_right (mul_lt_mul_of_pos_right (by linarith) Real.pi_pos) hk
   have hj_le : (j : ℝ) ≤ (n : ℝ) - 1 := by
-    have : ((j : ℕ) : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := Nat.cast_le.2 (Nat.le_pred_of_lt j.2)
+    have : ((j : ℕ) : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := Nat.cast_le.2 (Nat.le_pred_of_lt j.isLt)
     rwa [Nat.cast_sub hn, Nat.cast_one] at this
   have h3 : ((j : ℝ) + q) * Real.pi / k < 1 := by
     rw [div_lt_one hk]

@@ -38,6 +38,11 @@ cycle quotient `TauCeti.SerreGraph.PrimeCycle` on universe-polymorphic Serre gra
 * `TauCeti.SerreGraph.roseUnitLoop`, `TauCeti.SerreGraph.roseUnitPrimeCycleEquiv`,
   `TauCeti.SerreGraph.rose_unit_primeCycle_witness`: explicit classification of primitive closed
   walks and prime cycles on the 1-loop bouquet `rose Unit`.
+
+## References
+
+* Mariia Vetluzhskikh, Dmitry Zakharov, *Critical groups in harmonic abelian quotients*,
+  arXiv:2409.04629 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +69,7 @@ structure RootedClosedWalk (Γ : SerreGraph.{u, v}) where
   darts : Fin len → Γ.E
   /-- Cyclic contiguity: target of step `i` equals source of step `(i + 1) mod len`. -/
   contiguous : ∀ i : Fin len,
-    Γ.tgt (darts i) = Γ.src (darts ⟨(i.1 + 1) % len, Nat.mod_lt _ len_pos⟩)
+    Γ.tgt (darts i) = Γ.src (darts ⟨(i.val + 1) % len, Nat.mod_lt _ len_pos⟩)
 
 /-- Two rooted closed walks of equal length with pointwise equal darts at every index `< len`
 are equal. -/
@@ -90,31 +95,31 @@ private lemma add_sub_mod_self_eq_zero {r n : ℕ} (hn : 0 < n) :
 
 /-- The cyclic successor index `(i + 1) mod C.len` along a rooted closed walk `C`. -/
 def RootedClosedWalk.nextIdx (C : Γ.RootedClosedWalk) (i : Fin C.len) : Fin C.len :=
-  ⟨(i.1 + 1) % C.len, Nat.mod_lt _ C.len_pos⟩
+  ⟨(i.val + 1) % C.len, Nat.mod_lt _ C.len_pos⟩
 
 /-- Definitional unfolding of `RootedClosedWalk.nextIdx`. -/
 theorem RootedClosedWalk.nextIdx_def (C : Γ.RootedClosedWalk) :
-    C.nextIdx = fun i ↦ ⟨(i.1 + 1) % C.len, Nat.mod_lt _ C.len_pos⟩ := by rfl
+    C.nextIdx = fun i ↦ ⟨(i.val + 1) % C.len, Nat.mod_lt _ C.len_pos⟩ := by rfl
 
 /-- Value of `RootedClosedWalk.nextIdx`. -/
 @[simp, grind =]
 theorem RootedClosedWalk.val_nextIdx (C : Γ.RootedClosedWalk) (i : Fin C.len) :
-    (C.nextIdx i).1 = (i.1 + 1) % C.len := by rfl
+    (C.nextIdx i).val = (i.val + 1) % C.len := by rfl
 
 private lemma nextIdx_shift_mod {n : ℕ} (i : Fin n) (r : ℕ) :
-    ((i.1 + 1) % n + r) % n = ((i.1 + r) % n + 1) % n := by
-  rw [Nat.add_mod ((i.1 + 1) % n) r n, Nat.mod_mod, ← Nat.add_mod,
-    Nat.add_mod ((i.1 + r) % n) 1 n, Nat.mod_mod, ← Nat.add_mod, Nat.add_right_comm]
+    ((i.val + 1) % n + r) % n = ((i.val + r) % n + 1) % n := by
+  rw [Nat.add_mod ((i.val + 1) % n) r n, Nat.mod_mod, ← Nat.add_mod,
+    Nat.add_mod ((i.val + r) % n) 1 n, Nat.mod_mod, ← Nat.add_mod, Nat.add_right_comm]
 
 /-- Cyclic rotation of a rooted closed walk `C` by `r` steps forward. -/
 def RootedClosedWalk.rotate (C : Γ.RootedClosedWalk) (r : ℕ) : Γ.RootedClosedWalk where
   len := C.len
   len_pos := C.len_pos
-  darts i := C.darts ⟨(i.1 + r) % C.len, Nat.mod_lt _ C.len_pos⟩
+  darts i := C.darts ⟨(i.val + r) % C.len, Nat.mod_lt _ C.len_pos⟩
   contiguous i := by
-    have hidx : (⟨((i.1 + 1) % C.len + r) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
-        C.nextIdx ⟨(i.1 + r) % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext (nextIdx_shift_mod i r)
-    rw [hidx]; exact C.contiguous ⟨(i.1 + r) % C.len, Nat.mod_lt _ C.len_pos⟩
+    have hidx : (⟨((i.val + 1) % C.len + r) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
+        C.nextIdx ⟨(i.val + r) % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext (nextIdx_shift_mod i r)
+    rw [hidx]; exact C.contiguous ⟨(i.val + r) % C.len, Nat.mod_lt _ C.len_pos⟩
 
 /-- Length of a rotated walk equals the original length. -/
 @[simp, grind =]
@@ -125,7 +130,7 @@ theorem RootedClosedWalk.len_rotate (C : Γ.RootedClosedWalk) (r : ℕ) :
 @[simp, grind =]
 theorem RootedClosedWalk.darts_rotate (C : Γ.RootedClosedWalk) (r : ℕ)
     (i : Fin (C.rotate r).len) :
-    (C.rotate r).darts i = C.darts ⟨(i.1 + r) % C.len, Nat.mod_lt _ C.len_pos⟩ := by rfl
+    (C.rotate r).darts i = C.darts ⟨(i.val + r) % C.len, Nat.mod_lt _ C.len_pos⟩ := by rfl
 
 /-- Rotating a rooted closed walk by `0` steps leaves it unchanged. -/
 @[simp, grind =]
@@ -158,14 +163,14 @@ def RootedClosedWalk.repeatWalk (C : Γ.RootedClosedWalk) (c : ℕ) (hc : 0 < c)
     Γ.RootedClosedWalk where
   len := c * C.len
   len_pos := Nat.mul_pos hc C.len_pos
-  darts j := C.darts ⟨j.1 % C.len, Nat.mod_lt _ C.len_pos⟩
+  darts j := C.darts ⟨j.val % C.len, Nat.mod_lt _ C.len_pos⟩
   contiguous j := by
-    have hidx : (⟨((j.1 + 1) % (c * C.len)) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
-        C.nextIdx ⟨j.1 % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext <| by
+    have hidx : (⟨((j.val + 1) % (c * C.len)) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
+        C.nextIdx ⟨j.val % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext <| by
       dsimp [nextIdx]
       rw [Nat.mod_mod_of_dvd _ (dvd_mul_left C.len c),
-        Nat.add_mod (j.1 % C.len) 1 C.len, Nat.mod_mod, ← Nat.add_mod]
-    rw [hidx]; exact C.contiguous ⟨j.1 % C.len, Nat.mod_lt _ C.len_pos⟩
+        Nat.add_mod (j.val % C.len) 1 C.len, Nat.mod_mod, ← Nat.add_mod]
+    rw [hidx]; exact C.contiguous ⟨j.val % C.len, Nat.mod_lt _ C.len_pos⟩
 
 /-- Length of a `c`-fold repeated walk is `c * C.len`. -/
 @[simp, grind =]
@@ -176,7 +181,7 @@ theorem RootedClosedWalk.len_repeatWalk (C : Γ.RootedClosedWalk) (c : ℕ) (hc 
 @[simp, grind =]
 theorem RootedClosedWalk.darts_repeatWalk (C : Γ.RootedClosedWalk) (c : ℕ) (hc : 0 < c)
     (j : Fin (C.repeatWalk c hc).len) :
-    (C.repeatWalk c hc).darts j = C.darts ⟨j.1 % C.len, Nat.mod_lt _ C.len_pos⟩ := by rfl
+    (C.repeatWalk c hc).darts j = C.darts ⟨j.val % C.len, Nat.mod_lt _ C.len_pos⟩ := by rfl
 
 /-- The `1`-fold repetition of a rooted closed walk equals itself. -/
 @[simp, grind =]
@@ -213,29 +218,29 @@ theorem isReducedClosedWalk_iff (C : Γ.RootedClosedWalk) :
 theorem RootedClosedWalk.IsReducedClosedWalk.rotate {C : Γ.RootedClosedWalk}
     (hC : C.IsReducedClosedWalk) (r : ℕ) : (C.rotate r).IsReducedClosedWalk := fun i ↦ by
   dsimp [RootedClosedWalk.rotate, RootedClosedWalk.nextIdx]
-  have hidx : (⟨((i.1 + 1) % C.len + r) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
-      C.nextIdx ⟨(i.1 + r) % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext (nextIdx_shift_mod i r)
-  rw [hidx]; exact hC ⟨(i.1 + r) % C.len, Nat.mod_lt _ C.len_pos⟩
+  have hidx : (⟨((i.val + 1) % C.len + r) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
+      C.nextIdx ⟨(i.val + r) % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext (nextIdx_shift_mod i r)
+  rw [hidx]; exact hC ⟨(i.val + r) % C.len, Nat.mod_lt _ C.len_pos⟩
 
 /-- A `c`-fold repetition (`0 < c`) is reduced if and only if the base walk is reduced. -/
 @[simp, grind =]
 theorem isReducedClosedWalk_repeatWalk_iff (C : Γ.RootedClosedWalk) {c : ℕ} (hc : 0 < c) :
     (C.repeatWalk c hc).IsReducedClosedWalk ↔ C.IsReducedClosedWalk := by
   refine ⟨fun h i ↦ ?_, fun h j ↦ ?_⟩
-  · have hstep := h ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_mul_of_pos_left C.len hc)⟩
+  · have hstep := h ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_mul_of_pos_left C.len hc)⟩
     dsimp [RootedClosedWalk.repeatWalk, RootedClosedWalk.nextIdx] at hstep
-    have h1 : (⟨((i.1 + 1) % (c * C.len)) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
+    have h1 : (⟨((i.val + 1) % (c * C.len)) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
         C.nextIdx i := Fin.ext (Nat.mod_mod_of_dvd _ (dvd_mul_left C.len c))
-    have h2 : (⟨i.1 % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) = i :=
-      Fin.ext (Nat.mod_eq_of_lt i.2)
+    have h2 : (⟨i.val % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) = i :=
+      Fin.ext (Nat.mod_eq_of_lt i.isLt)
     rwa [h1, h2] at hstep
   · dsimp [RootedClosedWalk.repeatWalk, RootedClosedWalk.nextIdx]
-    have h1 : (⟨((j.1 + 1) % (c * C.len)) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
-        C.nextIdx ⟨j.1 % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext <| by
+    have h1 : (⟨((j.val + 1) % (c * C.len)) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
+        C.nextIdx ⟨j.val % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext <| by
       dsimp [RootedClosedWalk.nextIdx]
       rw [Nat.mod_mod_of_dvd _ (dvd_mul_left C.len c),
-        Nat.add_mod (j.1 % C.len) 1 C.len, Nat.mod_mod, ← Nat.add_mod]
-    rw [h1]; exact h ⟨j.1 % C.len, Nat.mod_lt _ C.len_pos⟩
+        Nat.add_mod (j.val % C.len) 1 C.len, Nat.mod_mod, ← Nat.add_mod]
+    rw [h1]; exact h ⟨j.val % C.len, Nat.mod_lt _ C.len_pos⟩
 
 /-- A rooted closed walk is *primitive* if it is reduced and is not a `c`-fold repetition
 (`2 ≤ c`) of any shorter rooted closed walk. -/
@@ -260,23 +265,24 @@ private def prefixClosedWalk (C : Γ.RootedClosedWalk) (d : ℕ) (hd : 0 < d) (h
     (hper : C.rotate d = C) : Γ.RootedClosedWalk where
   len := d
   len_pos := hd
-  darts i := C.darts ⟨i.1, lt_of_lt_of_le i.2 hdle⟩
+  darts i := C.darts ⟨i.val, lt_of_lt_of_le i.isLt hdle⟩
   contiguous i := by
-    by_cases hi : i.1 + 1 < d
-    · have hdart : C.darts ⟨(i.1 + 1) % d, lt_of_lt_of_le (Nat.mod_lt _ hd) hdle⟩ =
-          C.darts (C.nextIdx ⟨i.1, lt_of_lt_of_le i.2 hdle⟩) := congrArg C.darts <| Fin.ext <| by
+    by_cases hi : i.val + 1 < d
+    · have hdart : C.darts ⟨(i.val + 1) % d, lt_of_lt_of_le (Nat.mod_lt _ hd) hdle⟩ =
+          C.darts (C.nextIdx ⟨i.val, lt_of_lt_of_le i.isLt hdle⟩) :=
+            congrArg C.darts <| Fin.ext <| by
         dsimp [RootedClosedWalk.nextIdx]
         rw [Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt (lt_of_lt_of_le hi hdle)]
-      rw [hdart]; exact C.contiguous ⟨i.1, lt_of_lt_of_le i.2 hdle⟩
-    · have hid : i.1 + 1 = d := by omega
+      rw [hdart]; exact C.contiguous ⟨i.val, lt_of_lt_of_le i.isLt hdle⟩
+    · have hid : i.val + 1 = d := by omega
       have h0 : C.darts ⟨0, C.len_pos⟩ = C.darts ⟨d % C.len, Nat.mod_lt _ C.len_pos⟩ := by
         simpa [RootedClosedWalk.rotate] using (darts_eq_of_walk_eq hper 0 C.len_pos C.len_pos).symm
-      have hidx : (⟨(i.1 + 1) % d, lt_of_lt_of_le (Nat.mod_lt _ hd) hdle⟩ : Fin C.len) =
+      have hidx : (⟨(i.val + 1) % d, lt_of_lt_of_le (Nat.mod_lt _ hd) hdle⟩ : Fin C.len) =
           ⟨0, C.len_pos⟩ := Fin.ext (by dsimp; rw [hid, Nat.mod_self])
-      have hidxC : C.nextIdx ⟨i.1, lt_of_lt_of_le i.2 hdle⟩ =
+      have hidxC : C.nextIdx ⟨i.val, lt_of_lt_of_le i.isLt hdle⟩ =
           ⟨d % C.len, Nat.mod_lt _ C.len_pos⟩ :=
         Fin.ext (by dsimp [RootedClosedWalk.nextIdx]; rw [hid])
-      rw [hidx, h0, ← hidxC]; exact C.contiguous ⟨i.1, lt_of_lt_of_le i.2 hdle⟩
+      rw [hidx, h0, ← hidxC]; exact C.contiguous ⟨i.val, lt_of_lt_of_le i.isLt hdle⟩
 
 private lemma rotate_mul_eq_self {C : Γ.RootedClosedWalk} {d : ℕ} (hper : C.rotate d = C)
     (k : ℕ) : C.rotate (k * d) = C := by
@@ -357,10 +363,11 @@ theorem RootedClosedWalk.IsPrimitiveClosedWalk.rotate {C : Γ.RootedClosedWalk}
 uniquely as `P₀.repeatWalk c hc` where `P₀` is primitive and `1 ≤ c`. -/
 theorem existsUnique_primitive_repeat {C : Γ.RootedClosedWalk} (hC : C.IsReducedClosedWalk) :
     ∃! p : {P₀ : Γ.RootedClosedWalk // P₀.IsPrimitiveClosedWalk} × {c : ℕ // 1 ≤ c},
-      C = p.1.1.repeatWalk p.2.1 (Nat.lt_of_lt_of_le Nat.zero_lt_one p.2.2) := by
+      C = p.1.val.repeatWalk p.2.val (Nat.lt_of_lt_of_le Nat.zero_lt_one p.2.property) := by
   have hex : ∀ (n : ℕ) (W : Γ.RootedClosedWalk), W.len = n → W.IsReducedClosedWalk →
       ∃ p : {P₀ : Γ.RootedClosedWalk // P₀.IsPrimitiveClosedWalk} × {c : ℕ // 1 ≤ c},
-        W = p.1.1.repeatWalk p.2.1 (Nat.lt_of_lt_of_le Nat.zero_lt_one p.2.2) := fun n ↦ by
+        W = p.1.val.repeatWalk p.2.val (Nat.lt_of_lt_of_le Nat.zero_lt_one p.2.property) :=
+          fun n ↦ by
     induction n using Nat.strong_induction_on with
     | ind n ih =>
       intro W hlen hW
@@ -441,13 +448,13 @@ abbrev PrimitiveClosedWalk (Γ : SerreGraph.{u, v}) : Type v :=
 
 /-- Cyclic-shift equivalence relation on primitive closed walks. -/
 def primitiveCycleSetoid (Γ : SerreGraph.{u, v}) : Setoid Γ.PrimitiveClosedWalk where
-  r C₁ C₂ := ∃ r : ℕ, C₁.1.rotate r = C₂.1
+  r C₁ C₂ := ∃ r : ℕ, C₁.val.rotate r = C₂.val
   iseqv :=
-    { refl C := ⟨0, C.1.rotate_zero⟩
-      symm {C₁ _} := fun ⟨r, hr⟩ ↦ ⟨C₁.1.len - r % C₁.1.len, by
-        rw [← hr, C₁.1.rotate_rotate, ← C₁.1.rotate_mod_len (r + (C₁.1.len - r % C₁.1.len)),
-          add_sub_mod_self_eq_zero C₁.1.len_pos, C₁.1.rotate_zero]⟩
-      trans {C₁ _ _} := fun ⟨r, hr⟩ ⟨s, hs⟩ ↦ ⟨r + s, by rw [← C₁.1.rotate_rotate, hr, hs]⟩ }
+    { refl C := ⟨0, C.val.rotate_zero⟩
+      symm {C₁ _} := fun ⟨r, hr⟩ ↦ ⟨C₁.val.len - r % C₁.val.len, by
+        rw [← hr, C₁.val.rotate_rotate, ← C₁.val.rotate_mod_len (r + (C₁.val.len - r % C₁.val.len)),
+          add_sub_mod_self_eq_zero C₁.val.len_pos, C₁.val.rotate_zero]⟩
+      trans {C₁ _ _} := fun ⟨r, hr⟩ ⟨s, hs⟩ ↦ ⟨r + s, by rw [← C₁.val.rotate_rotate, hr, hs]⟩ }
 
 /-- The type `𝔓(Γ)` of prime cycles of a Serre graph `Γ`: cyclic-shift equivalence classes of
 primitive non-backtracking tailless closed walks. -/
@@ -472,7 +479,7 @@ theorem PrimeCycle.mk_surjective : Function.Surjective (PrimeCycle.mk (Γ := Γ)
 rotation of the other. -/
 @[simp, grind =]
 theorem PrimeCycle.mk_eq_mk_iff (C₁ C₂ : Γ.PrimitiveClosedWalk) :
-    PrimeCycle.mk C₁ = PrimeCycle.mk C₂ ↔ ∃ r : ℕ, C₁.1.rotate r = C₂.1 := by
+    PrimeCycle.mk C₁ = PrimeCycle.mk C₂ ↔ ∃ r : ℕ, C₁.val.rotate r = C₂.val := by
   exact Quotient.eq
 
 /-- Multiplicative edge-transition weight `∏_{i} w(e_i, e_{i+1})` around a rooted closed walk. -/
@@ -486,16 +493,16 @@ theorem RootedClosedWalk.edgeNorm_def (C : Γ.RootedClosedWalk) {R : Type*} [Com
     C.edgeNorm w = ∏ i : Fin C.len, w (C.darts i) (C.darts (C.nextIdx i)) := by rfl
 
 private def shiftEquiv {n : ℕ} (hn : 0 < n) (r : ℕ) : Fin n ≃ Fin n where
-  toFun i := ⟨(i.1 + r) % n, Nat.mod_lt _ hn⟩
-  invFun j := ⟨(j.1 + (n - r % n)) % n, Nat.mod_lt _ hn⟩
+  toFun i := ⟨(i.val + r) % n, Nat.mod_lt _ hn⟩
+  invFun j := ⟨(j.val + (n - r % n)) % n, Nat.mod_lt _ hn⟩
   left_inv i := Fin.ext <| by
-    dsimp; rw [Nat.add_mod ((i.1 + r) % n) (n - r % n) n, Nat.mod_mod, ← Nat.add_mod,
-      Nat.add_assoc, Nat.add_mod i.1 (r + (n - r % n)) n, add_sub_mod_self_eq_zero hn,
-      add_zero, Nat.mod_mod, Nat.mod_eq_of_lt i.2]
+    dsimp; rw [Nat.add_mod ((i.val + r) % n) (n - r % n) n, Nat.mod_mod, ← Nat.add_mod,
+      Nat.add_assoc, Nat.add_mod i.val (r + (n - r % n)) n, add_sub_mod_self_eq_zero hn,
+      add_zero, Nat.mod_mod, Nat.mod_eq_of_lt i.isLt]
   right_inv j := Fin.ext <| by
-    dsimp; rw [Nat.add_mod ((j.1 + (n - r % n)) % n) r n, Nat.mod_mod, ← Nat.add_mod,
-      Nat.add_assoc, Nat.add_mod j.1 ((n - r % n) + r) n, Nat.add_comm (n - r % n) r,
-      add_sub_mod_self_eq_zero hn, add_zero, Nat.mod_mod, Nat.mod_eq_of_lt j.2]
+    dsimp; rw [Nat.add_mod ((j.val + (n - r % n)) % n) r n, Nat.mod_mod, ← Nat.add_mod,
+      Nat.add_assoc, Nat.add_mod j.val ((n - r % n) + r) n, Nat.add_comm (n - r % n) r,
+      add_sub_mod_self_eq_zero hn, add_zero, Nat.mod_mod, Nat.mod_eq_of_lt j.isLt]
 
 /-- Cyclic rotation preserves `RootedClosedWalk.edgeNorm`. -/
 @[simp, grind =]
@@ -503,8 +510,8 @@ theorem RootedClosedWalk.edgeNorm_rotate (C : Γ.RootedClosedWalk) {R : Type*} [
     (w : Γ.E → Γ.E → R) (r : ℕ) : (C.rotate r).edgeNorm w = C.edgeNorm w := by
   dsimp [RootedClosedWalk.edgeNorm, RootedClosedWalk.rotate, RootedClosedWalk.nextIdx]
   refine Fintype.prod_equiv (shiftEquiv C.len_pos r) _ _ fun i ↦ ?_
-  have hidx : (⟨((i.1 + 1) % C.len + r) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
-      ⟨((shiftEquiv C.len_pos r i).1 + 1) % C.len, Nat.mod_lt _ C.len_pos⟩ :=
+  have hidx : (⟨((i.val + 1) % C.len + r) % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
+      ⟨((shiftEquiv C.len_pos r i).val + 1) % C.len, Nat.mod_lt _ C.len_pos⟩ :=
     Fin.ext (nextIdx_shift_mod i r)
   rw [hidx]; rfl
 
@@ -521,21 +528,21 @@ theorem RootedClosedWalk.edgeNorm_repeatWalk (C : Γ.RootedClosedWalk) {R : Type
     · let eqv : Fin (c * C.len) ⊕ Fin C.len ≃ Fin ((c + 1) * C.len) :=
         finSumFinEquiv.trans (finCongr (Nat.succ_mul c C.len).symm)
       change (∏ j : Fin ((c + 1) * C.len),
-          w (C.darts ⟨j.1 % C.len, Nat.mod_lt _ C.len_pos⟩)
-            (C.darts ⟨((j.1 + 1) % ((c + 1) * C.len)) % C.len, Nat.mod_lt _ C.len_pos⟩)) =
+          w (C.darts ⟨j.val % C.len, Nat.mod_lt _ C.len_pos⟩)
+            (C.darts ⟨((j.val + 1) % ((c + 1) * C.len)) % C.len, Nat.mod_lt _ C.len_pos⟩)) =
         (C.edgeNorm w) ^ (c + 1)
       rw [← eqv.prod_comp, Fintype.prod_sum_type]
       have h1 : (∏ x : Fin (c * C.len),
-          w (C.darts ⟨(eqv (Sum.inl x)).1 % C.len, Nat.mod_lt _ C.len_pos⟩)
-            (C.darts ⟨(((eqv (Sum.inl x)).1 + 1) % ((c + 1) * C.len)) % C.len,
+          w (C.darts ⟨(eqv (Sum.inl x)).val % C.len, Nat.mod_lt _ C.len_pos⟩)
+            (C.darts ⟨(((eqv (Sum.inl x)).val + 1) % ((c + 1) * C.len)) % C.len,
               Nat.mod_lt _ C.len_pos⟩)) = (C.repeatWalk c hc').edgeNorm w :=
         Finset.prod_congr rfl fun x _ ↦ by
-          have hx : (eqv (Sum.inl x)).1 = x.1 := rfl
-          have hf1 : (⟨(eqv (Sum.inl x)).1 % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
-              ⟨x.1 % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext (by dsimp; rw [hx])
-          have hf2 : (⟨(((eqv (Sum.inl x)).1 + 1) % ((c + 1) * C.len)) % C.len,
+          have hx : (eqv (Sum.inl x)).val = x.val := rfl
+          have hf1 : (⟨(eqv (Sum.inl x)).val % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
+              ⟨x.val % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext (by dsimp; rw [hx])
+          have hf2 : (⟨(((eqv (Sum.inl x)).val + 1) % ((c + 1) * C.len)) % C.len,
               Nat.mod_lt _ C.len_pos⟩ : Fin C.len) =
-              ⟨((x.1 + 1) % (c * C.len)) % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext <| by
+              ⟨((x.val + 1) % (c * C.len)) % C.len, Nat.mod_lt _ C.len_pos⟩ := Fin.ext <| by
             dsimp
             rw [hx, Nat.mod_mod_of_dvd _ (dvd_mul_left C.len (c + 1)),
               Nat.mod_mod_of_dvd _ (dvd_mul_left C.len c)]
@@ -543,14 +550,14 @@ theorem RootedClosedWalk.edgeNorm_repeatWalk (C : Γ.RootedClosedWalk) {R : Type
             RootedClosedWalk.nextIdx]
           rw [hf1, hf2]
       have h2 : (∏ y : Fin C.len,
-          w (C.darts ⟨(eqv (Sum.inr y)).1 % C.len, Nat.mod_lt _ C.len_pos⟩)
-            (C.darts ⟨(((eqv (Sum.inr y)).1 + 1) % ((c + 1) * C.len)) % C.len,
+          w (C.darts ⟨(eqv (Sum.inr y)).val % C.len, Nat.mod_lt _ C.len_pos⟩)
+            (C.darts ⟨(((eqv (Sum.inr y)).val + 1) % ((c + 1) * C.len)) % C.len,
               Nat.mod_lt _ C.len_pos⟩)) = C.edgeNorm w :=
         Finset.prod_congr rfl fun y _ ↦ by
-          have hy : (eqv (Sum.inr y)).1 = c * C.len + y.1 := rfl
-          have hf1 : (⟨(eqv (Sum.inr y)).1 % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) = y :=
-            Fin.ext (by dsimp; rw [hy, mul_comm c C.len, Nat.mul_add_mod, Nat.mod_eq_of_lt y.2])
-          have hf2 : (⟨(((eqv (Sum.inr y)).1 + 1) % ((c + 1) * C.len)) % C.len,
+          have hy : (eqv (Sum.inr y)).val = c * C.len + y.val := rfl
+          have hf1 : (⟨(eqv (Sum.inr y)).val % C.len, Nat.mod_lt _ C.len_pos⟩ : Fin C.len) = y :=
+            Fin.ext (by dsimp; rw [hy, mul_comm c C.len, Nat.mul_add_mod, Nat.mod_eq_of_lt y.isLt])
+          have hf2 : (⟨(((eqv (Sum.inr y)).val + 1) % ((c + 1) * C.len)) % C.len,
               Nat.mod_lt _ C.len_pos⟩ : Fin C.len) = C.nextIdx y := Fin.ext <| by
             dsimp [RootedClosedWalk.nextIdx]
             rw [hy, Nat.mod_mod_of_dvd _ (dvd_mul_left C.len (c + 1)), Nat.add_assoc,
@@ -560,41 +567,41 @@ theorem RootedClosedWalk.edgeNorm_repeatWalk (C : Γ.RootedClosedWalk) {R : Type
 
 /-- The combinatorial length of a prime cycle `P : Γ.PrimeCycle`. -/
 def PrimeCycle.length (P : Γ.PrimeCycle) : ℕ :=
-  Quotient.lift (s := Γ.primitiveCycleSetoid) (fun C : Γ.PrimitiveClosedWalk ↦ C.1.len)
+  Quotient.lift (s := Γ.primitiveCycleSetoid) (fun C : Γ.PrimitiveClosedWalk ↦ C.val.len)
     (fun _ _ ⟨_, hr⟩ ↦ by simpa using congrArg RootedClosedWalk.len hr) P
 
 /-- Evaluation of `PrimeCycle.length` on `PrimeCycle.mk C`. -/
 @[simp, grind =]
 theorem PrimeCycle.length_mk (C : Γ.PrimitiveClosedWalk) :
-    (PrimeCycle.mk C).length = C.1.len := by rfl
+    (PrimeCycle.mk C).length = C.val.len := by rfl
 
 /-- Every prime cycle has strictly positive length. -/
 theorem PrimeCycle.length_pos (P : Γ.PrimeCycle) : 0 < P.length := by
-  induction P using PrimeCycle.ind with | _ C => exact C.1.len_pos
+  induction P using PrimeCycle.ind with | _ C => exact C.val.len_pos
 
 /-- The multiplicative edge-transition norm `∏_{i} w(e_i, e_{i+1})` around a prime cycle `P`. -/
 def PrimeCycle.edgeNorm (P : Γ.PrimeCycle) (w : Γ.E → Γ.E → ℂ) : ℂ :=
-  Quotient.lift (s := Γ.primitiveCycleSetoid) (fun C : Γ.PrimitiveClosedWalk ↦ C.1.edgeNorm w)
+  Quotient.lift (s := Γ.primitiveCycleSetoid) (fun C : Γ.PrimitiveClosedWalk ↦ C.val.edgeNorm w)
     (fun _ _ ⟨_, hr⟩ ↦ by rw [← hr, RootedClosedWalk.edgeNorm_rotate]) P
 
 /-- Evaluation of `PrimeCycle.edgeNorm` on `PrimeCycle.mk C`. -/
 @[simp, grind =]
 theorem PrimeCycle.edgeNorm_mk (C : Γ.PrimitiveClosedWalk) (w : Γ.E → Γ.E → ℂ) :
-    (PrimeCycle.mk C).edgeNorm w = C.1.edgeNorm w := by rfl
+    (PrimeCycle.mk C).edgeNorm w = C.val.edgeNorm w := by rfl
 
 /-- The metric length `∑_{i} x(edge(e_i))` of a prime cycle `P` with respect to undirected edge
 weights `x : Γ.Edge → ℂ`. -/
 def PrimeCycle.metricLength (P : Γ.PrimeCycle) (x : Γ.Edge → ℂ) : ℂ :=
   Quotient.lift (s := Γ.primitiveCycleSetoid)
-    (fun C : Γ.PrimitiveClosedWalk ↦ ∑ i : Fin C.1.len, x (Γ.edge (C.1.darts i)))
+    (fun C : Γ.PrimitiveClosedWalk ↦ ∑ i : Fin C.val.len, x (Γ.edge (C.val.darts i)))
     (fun C₁ _ ⟨r, hr⟩ ↦ by
       rw [← hr]; dsimp [RootedClosedWalk.rotate]
-      exact (Fintype.sum_equiv (shiftEquiv C₁.1.len_pos r) _ _ fun _ ↦ rfl).symm) P
+      exact (Fintype.sum_equiv (shiftEquiv C₁.val.len_pos r) _ _ fun _ ↦ rfl).symm) P
 
 /-- Evaluation of `PrimeCycle.metricLength` on `PrimeCycle.mk C`. -/
 @[simp, grind =]
 theorem PrimeCycle.metricLength_mk (C : Γ.PrimitiveClosedWalk) (x : Γ.Edge → ℂ) :
-    (PrimeCycle.mk C).metricLength x = ∑ i : Fin C.1.len, x (Γ.edge (C.1.darts i)) := by rfl
+    (PrimeCycle.mk C).metricLength x = ∑ i : Fin C.val.len, x (Γ.edge (C.val.darts i)) := by rfl
 
 end RootedClosedWalks
 
@@ -673,17 +680,18 @@ the unique loop of `rose Unit` to its length-`1` prime cycle. -/
 def roseUnitPrimeCycleEquiv : Bool ≃ (rose Unit).PrimeCycle where
   toFun b := PrimeCycle.mk ⟨roseUnitLoop b, isPrimitiveClosedWalk_roseUnitLoop b⟩
   invFun P := Quotient.lift (s := (rose Unit).primitiveCycleSetoid)
-    (fun C : (rose Unit).PrimitiveClosedWalk ↦ Prod.snd (C.1.darts ⟨0, C.1.len_pos⟩))
+    (fun C : (rose Unit).PrimitiveClosedWalk ↦ Prod.snd (C.val.darts ⟨0, C.val.len_pos⟩))
     (fun C₁ C₂ ⟨r, hr⟩ ↦ by
-      have hd := darts_eq_of_walk_eq hr 0 (C₁.1.rotate r).len_pos C₂.1.len_pos
-      rw [C₁.1.darts_rotate] at hd
-      rw [← hd, roseUnit_reduced_darts_const C₁.2.1 _ (Nat.mod_lt _ C₁.1.len_pos)]) P
+      have hd := darts_eq_of_walk_eq hr 0 (C₁.val.rotate r).len_pos C₂.val.len_pos
+      rw [C₁.val.darts_rotate] at hd
+      rw [← hd, roseUnit_reduced_darts_const C₁.property.1 _ (Nat.mod_lt _ C₁.val.len_pos)]) P
   left_inv b := rfl
   right_inv P := by
     induction P using PrimeCycle.ind with
     | _ C =>
       exact (PrimeCycle.mk_eq_mk_iff _ _).mpr
-        ⟨0, by rw [RootedClosedWalk.rotate_zero]; exact (roseUnit_primitive_eq_loop C.2).symm⟩
+        ⟨0, by rw [RootedClosedWalk.rotate_zero]; exact
+          (roseUnit_primitive_eq_loop C.property).symm⟩
 
 /-- Evaluation of `roseUnitPrimeCycleEquiv` on `b : Bool`. -/
 @[simp, grind =]

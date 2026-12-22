@@ -89,6 +89,9 @@ tangent.
 * D. Costarelli and R. Spigler, *Convergence of a family of neural network operators of the
   Kantorovich type*, Journal of Approximation Theory **185** (2014), 80–90, DOI
   `10.1016/j.jat.2014.06.004`.
+* Nitin Bartwal, A. Sathish Kumar, *Approximation by Neural Network operators in $L^p$ spaces
+  associated with an arbitrary measure*, arXiv:2509.09377 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

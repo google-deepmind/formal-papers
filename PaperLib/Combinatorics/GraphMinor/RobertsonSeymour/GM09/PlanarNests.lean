@@ -37,8 +37,8 @@ theorem move2_outer_detour {s r : ℕ} (hS : IsClosedSurface S)
     {C : Fin s → Drawing S} {P : Fin r → Drawing S}
     (hs : 0 < s) (hC : IsDiscNest H Δ_out C_in C_out C)
     (hP : IsDiscPaths H Δ_out C_in C_out P)
-    {j : Fin s} (hj0 : 0 < j.1) (hj1 : j.1 + 1 < s) {i : Fin r}
-    (hinf_next : IsDrawingPath (Drawing.inf H (C ⟨j.1 + 1, hj1⟩) (P i)))
+    {j : Fin s} (hj0 : 0 < j.val) (hj1 : j.val + 1 < s) {i : Fin r}
+    (hinf_next : IsDrawingPath (Drawing.inf H (C ⟨j.val + 1, hj1⟩) (P i)))
     {a_i b_i v v' : S} (hb_i : b_i ∈ C_out.V)
     {W : GraphWalk H.toGraph b_i a_i} (hWs : W.IsSimple) (hPi_eq : P i = walkDrawing H W)
     (hvC : v ∈ (C j).V) (hv'C : v' ∈ (C j).V) (hvv' : v ≠ v')
@@ -51,11 +51,11 @@ theorem move2_outer_detour {s r : ℕ} (hS : IsClosedSurface S)
       IsDiscNest H Δ_out C_in C_out C' ∧
       (∀ m : Fin s, GM14.discIns Δ_out (C m) ⊆ GM14.discIns Δ_out (C' m)) ∧
       totalDrawingEdges C' P < totalDrawingEdges C P := by
-  let j_prev : Fin s := ⟨j.1 - 1, by omega⟩
-  let j_next : Fin s := ⟨j.1 + 1, hj1⟩
+  let j_prev : Fin s := ⟨j.val - 1, by omega⟩
+  let j_next : Fin s := ⟨j.val + 1, hj1⟩
   let m_last : Fin s := ⟨s - 1, Nat.sub_lt hs zero_lt_one⟩
-  have hj_lt_next : j < j_next := by change j.1 < j.1 + 1; omega
-  have hprev_lt_j : j_prev < j := by change j.1 - 1 < j.1; omega
+  have hj_lt_next : j < j_next := by change j.val < j.val + 1; omega
+  have hprev_lt_j : j_prev < j := by change j.val - 1 < j.val; omega
   let P_sub := walkDrawing H W_sub
   have hsp1 := isSimple_of_append (hW_eq ▸ hWs)
   have hsp2 := isSimple_of_append hsp1.2
@@ -84,7 +84,7 @@ theorem move2_outer_detour {s r : ℕ} (hS : IsClosedSurface S)
     by_cases hnext_last : j_next = m_last
     · exact ⟨b_i, hb_W₁, hnext_last.symm ▸ hb_last⟩
     · have hnext_lt_last : j_next < m_last :=
-        lt_of_le_of_ne (by change j.1 + 1 ≤ s - 1; omega) hnext_last
+        lt_of_le_of_ne (by change j.val + 1 ≤ s - 1; omega) hnext_last
       have hdisj_last := (hC.discIns_subset_diff hS hΔ_out hnext_lt_last).1
       have hb_not_next : b_i ∉ GM14.discIns Δ_out (C j_next) :=
         fun hb_in => disjoint_left.mp hdisj_last hb_in hb_last
@@ -147,7 +147,7 @@ theorem move2_outer_detour {s r : ℕ} (hS : IsClosedSurface S)
         · exact hx_in_j.2 ((C j).V_subset_U hvC)
         · exact hx_in_j.2 ((C j).V_subset_U hv'C)
       exact disjoint_left.mp hP_sub_out_j ⟨P_sub.V_subset_U hx_sub, hx_not_vv'⟩ hx_in_j.1
-    · have hnext_le_m : j_next ≤ m := by change j.1 + 1 ≤ m.1; exact hgt
+    · have hnext_le_m : j_next ≤ m := by change j.val + 1 ≤ m.val; exact hgt
       refine disjoint_left.mpr fun x hx_sub hx_m => ?_
       have hx_next := hP_sub_in_next (P_sub.V_subset_U hx_sub)
       have hx_mU : x ∈ (C m).U := (C m).V_subset_U hx_m
@@ -254,7 +254,7 @@ theorem move2_outer_detour {s r : ℕ} (hS : IsClosedSurface S)
         · subst hm₂; rw [Function.update_self]
         · rw [Function.update_of_ne hm₂]
           have hnext_le_m₂ : j_next ≤ m₂ := by
-            change m₁.1 + 1 ≤ m₂.1
+            change m₁.val + 1 ≤ m₂.val
             have : m₁ < m₂ := lt_of_le_of_ne hm₁₂ (Ne.symm hm₂)
             exact this
           exact hsub_next.trans (hC.2.2.1 hnext_le_m₂)
@@ -329,8 +329,8 @@ theorem exists_inner_subpath_or_outer_detour {s r : ℕ}
     {C : Fin s → Drawing S} {P : Fin r → Drawing S}
     (hs : 0 < s) (hC : IsDiscNest H Δ_out C_in C_out C)
     (hP : IsDiscPaths H Δ_out C_in C_out P)
-    {j : Fin s} (hj0 : 0 < j.1) (hj1 : j.1 + 1 < s)
-    (hinf_next : ∀ i' : Fin r, IsDrawingPath (Drawing.inf H (C ⟨j.1 + 1, hj1⟩) (P i'))) :
+    {j : Fin s} (hj0 : 0 < j.val) (hj1 : j.val + 1 < s)
+    (hinf_next : ∀ i' : Fin r, IsDrawingPath (Drawing.inf H (C ⟨j.val + 1, hj1⟩) (P i'))) :
     (∃ C' : Fin s → Drawing S,
       IsDiscNest H Δ_out C_in C_out C' ∧
       (∀ m : Fin s, GM14.discIns Δ_out (C m) ⊆ GM14.discIns Δ_out (C' m)) ∧
@@ -446,7 +446,7 @@ private theorem not_arc_subset_chord_discIns (hS : IsClosedSurface S)
     rw [GM14.U_inter_of_disjoint hP_sub_H hCH hEC, hVC]
   obtain ⟨φ, hφ0, hφ1⟩ := GM14.isLine_of_isPathBetween hP_sub_path hvv'
   let t_mid : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
-  have hx_in : (φ t_mid).1 ∈ P_sub.U ∩ C.U := ⟨(φ t_mid).2, hP_sub_CU (φ t_mid).2⟩
+  have hx_in : (φ t_mid).val ∈ P_sub.U ∩ C.U := ⟨(φ t_mid).property, hP_sub_CU (φ t_mid).property⟩
   rw [hU_inter] at hx_in
   rcases hx_in with h_eq | h_eq
   · have ht : t_mid = 0 := φ.injective (Subtype.ext (h_eq.trans hφ0.symm))
@@ -465,9 +465,9 @@ theorem move2_or_move3_step {s r : ℕ}
     {C : Fin s → Drawing S} {P : Fin r → Drawing S}
     (hs : 0 < s) (hC : IsDiscNest H Δ_out C_in C_out C)
     (hP : IsDiscPaths H Δ_out C_in C_out P)
-    {j : Fin s} (hj0 : 0 < j.1) (hj1 : j.1 + 1 < s)
+    {j : Fin s} (hj0 : 0 < j.val) (hj1 : j.val + 1 < s)
     (hinf_in : ∀ i' : Fin r, IsDrawingPath (Drawing.inf H (C ⟨0, hs⟩) (P i')))
-    (hinf_next : ∀ i' : Fin r, IsDrawingPath (Drawing.inf H (C ⟨j.1 + 1, hj1⟩) (P i')))
+    (hinf_next : ∀ i' : Fin r, IsDrawingPath (Drawing.inf H (C ⟨j.val + 1, hj1⟩) (P i')))
     {i : Fin r} (hnot_path : ¬ IsDrawingPath (Drawing.inf H (C j) (P i))) :
     ∃ (C' : Fin s → Drawing S) (P' : Fin r → Drawing S),
       IsDiscNest H Δ_out C_in C_out C' ∧
@@ -482,7 +482,7 @@ theorem move2_or_move3_step {s r : ℕ}
   have hp_0 := hC.disc_props hS hΔ_out ⟨0, hs⟩
   let m_last : Fin s := ⟨s - 1, Nat.sub_lt hs zero_lt_one⟩
   have h0_lt_j : (⟨0, hs⟩ : Fin s) < j := hj0
-  have hj_lt_last : j < m_last := by change j.1 < s - 1; omega
+  have hj_lt_last : j < m_last := by change j.val < s - 1; omega
   have ha_0 : a_i ∈ (C ⟨0, hs⟩).U := (hC.2.2.2 hs).1.symm ▸ C_in.V_subset_U ha_i
   have ha_in_j : a_i ∈ GM14.discIns Δ_out (C j) \ (C j).U :=
     (hC.discIns_subset_diff hS hΔ_out h0_lt_j).2 (hp_0.2.2.2.2.2 ha_0)
@@ -622,9 +622,9 @@ theorem move2_or_move3_step {s r : ℕ}
       have h_eq : (C ⟨0, hs⟩).U = range (Subtype.val ∘ φ) := by
         ext x; constructor
         · intro hx; exact ⟨φ.symm ⟨x, hx⟩, congrArg Subtype.val (φ.apply_symm_apply ⟨x, hx⟩)⟩
-        · rintro ⟨t, rfl⟩; exact (φ t).2
+        · rintro ⟨t, rfl⟩; exact (φ t).property
       rw [h_eq]
-      exact isPreconnected_range (continuous_subtype_val.comp φ.continuous)
+      exact isPreconnected_range (continuous_subtypeVal.comp φ.continuous)
     have hCin_side : C_in.U ⊆ D₁ ∨ C_in.U ⊆ D₂ := by
       by_contra hnot_side
       rw [not_or, Set.not_subset, Set.not_subset] at hnot_side
@@ -759,7 +759,7 @@ theorem planar_nest_uncrossing_mono {s r : ℕ} (hS : IsClosedSurface S)
   by_contra hnot_all
   push Not at hnot_all
   obtain ⟨j_bad, i_bad, hbad⟩ := hnot_all
-  have hs : 0 < s := Nat.zero_lt_of_lt j_bad.2
+  have hs : 0 < s := Nat.zero_lt_of_lt j_bad.isLt
   by_cases h_end : ∃ i : Fin r,
       ¬ IsDrawingPath (Drawing.inf H (C ⟨0, hs⟩) (P i)) ∨
       ¬ IsDrawingPath (Drawing.inf H (C ⟨s - 1, Nat.sub_lt hs zero_lt_one⟩) (P i))
@@ -769,31 +769,31 @@ theorem planar_nest_uncrossing_mono {s r : ℕ} (hS : IsClosedSurface S)
   · push Not at h_end
     have hex_k : ∃ k : ℕ, ∃ (hk : k < s) (i : Fin r),
         ¬ IsDrawingPath (Drawing.inf H (C ⟨s - 1 - k, by omega⟩) (P i)) := by
-      refine ⟨s - 1 - j_bad.1, by omega, i_bad, ?_⟩
-      have hj_eq : (⟨s - 1 - (s - 1 - j_bad.1), by omega⟩ : Fin s) = j_bad :=
+      refine ⟨s - 1 - j_bad.val, by omega, i_bad, ?_⟩
+      have hj_eq : (⟨s - 1 - (s - 1 - j_bad.val), by omega⟩ : Fin s) = j_bad :=
         Fin.ext (by dsimp; omega)
       rwa [hj_eq]
     let k₀ := Nat.find hex_k
     obtain ⟨hk₀, i₀, hi₀⟩ := Nat.find_spec hex_k
     let j₀ : Fin s := ⟨s - 1 - k₀, by omega⟩
-    have hj₀_val : j₀.1 = s - 1 - k₀ := rfl
+    have hj₀_val : j₀.val = s - 1 - k₀ := rfl
     have hi₀' : ¬ IsDrawingPath (Drawing.inf H (C j₀) (P i₀)) := hi₀
-    have hj₀_0 : 0 < j₀.1 := by
+    have hj₀_0 : 0 < j₀.val := by
       refine Nat.pos_of_ne_zero fun h0 => ?_
       have hj_eq : j₀ = ⟨0, hs⟩ := Fin.ext h0
       exact (hj_eq ▸ hi₀') (h_end i₀).1
-    have hj₀_1 : j₀.1 + 1 < s := by
-      have hne : j₀.1 ≠ s - 1 := fun hlast => by
+    have hj₀_1 : j₀.val + 1 < s := by
+      have hne : j₀.val ≠ s - 1 := fun hlast => by
         have hj_eq : j₀ = ⟨s - 1, Nat.sub_lt hs zero_lt_one⟩ := Fin.ext hlast
         exact (hj_eq ▸ hi₀') (h_end i₀).2
       omega
     have hinf_next : ∀ i' : Fin r,
-        IsDrawingPath (Drawing.inf H (C ⟨j₀.1 + 1, hj₀_1⟩) (P i')) := by
+        IsDrawingPath (Drawing.inf H (C ⟨j₀.val + 1, hj₀_1⟩) (P i')) := by
       intro i'
       by_contra hnot_next
-      have hk_lt : s - 1 - (j₀.1 + 1) < k₀ := by omega
+      have hk_lt : s - 1 - (j₀.val + 1) < k₀ := by omega
       have hj_eq :
-          (⟨s - 1 - (s - 1 - (j₀.1 + 1)), by omega⟩ : Fin s) = ⟨j₀.1 + 1, hj₀_1⟩ :=
+          (⟨s - 1 - (s - 1 - (j₀.val + 1)), by omega⟩ : Fin s) = ⟨j₀.val + 1, hj₀_1⟩ :=
         Fin.ext (by dsimp; omega)
       exact Nat.find_min hex_k hk_lt ⟨by omega, i', hj_eq.symm ▸ hnot_next⟩
     obtain ⟨C', P', hC', hmono', hP', hlt⟩ :=

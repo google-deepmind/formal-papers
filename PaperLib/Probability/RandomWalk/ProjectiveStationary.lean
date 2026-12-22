@@ -27,6 +27,12 @@ proved under standard Lean axioms.
 * `ProbabilityTheory.hasUniqueActionStationaryProb_projective_of_absolutelyContinuous`: unique
   stationary probability measure on `ℙ ℝ (Fin d → ℝ)` for every Borel probability measure `μ` on
   `GL (Fin d) ℝ` (`[NeZero d]`) with `μ.map Units.val ≪ volume`.
+
+## References
+
+* Constantin Kogler, Tassilo Schwarz, Samuel Kittle, *Optimal Initialization in Depth: Lyapunov
+  Initialization and Limit Theorems for Deep Leaky ReLU Networks*, arXiv:2602.10949 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +72,7 @@ private lemma isClosed_projectiveSubspace {d : ℕ} (V : Submodule ℝ (Fin d �
       (Subtype.val : {v : Fin d → ℝ // v ≠ 0} → Fin d → ℝ) ⁻¹' (V : Set (Fin d → ℝ)) := by
     ext ⟨v, hv⟩; exact mem_submodule_rep_iff V hv
   rw [hpre]
-  exact V.isClosed_of_finiteDimensional.preimage continuous_subtype_val
+  exact V.isClosed_of_finiteDimensional.preimage continuous_subtypeVal
 
 /-! ### 1. Projective Quasi-Maps and Dirac Contraction on the Limit Range -/
 
@@ -135,16 +141,16 @@ private lemma measurable_projMap {d : ℕ} (M : Matrix (Fin d) (Fin d) ℝ) :
   have hZc_open : IsOpen Zᶜ := hZ_closed.isOpen_compl
   have hopen_inter (W : Set X) (hW : IsOpen W) : IsOpen ((projMap M ⁻¹' W) ∩ Zᶜ) := by
     rw [← Projectivization.isQuotientMap_mk'.isOpen_preimage]
-    let Uvec : Set {v : Fin d → ℝ // v ≠ 0} := {v | M *ᵥ v.1 ≠ 0}
+    let Uvec : Set {v : Fin d → ℝ // v ≠ 0} := {v | M *ᵥ v.val ≠ 0}
     have hUvec_open : IsOpen Uvec :=
-      isOpen_ne.preimage (continuous_const.matrix_mulVec continuous_subtype_val)
-    let ψ : Uvec → X := fun u ↦ Projectivization.mk ℝ (M *ᵥ u.1.1) u.2
+      isOpen_ne.preimage (continuous_const.matrix_mulVec continuous_subtypeVal)
+    let ψ : Uvec → X := fun u ↦ Projectivization.mk ℝ (M *ᵥ u.val.val) u.property
     have hψ_cont : Continuous ψ :=
       Projectivization.continuous_mk
-        (continuous_const.matrix_mulVec (continuous_subtype_val.comp continuous_subtype_val))
-        (fun u ↦ u.2)
+        (continuous_const.matrix_mulVec (continuous_subtypeVal.comp continuous_subtypeVal))
+        (fun u ↦ u.property)
     have himg_open : IsOpen ((Subtype.val : Uvec → {v : Fin d → ℝ // v ≠ 0}) '' (ψ ⁻¹' W)) :=
-      hUvec_open.isOpenMap_subtype_val _ (hW.preimage hψ_cont)
+      hUvec_open.isOpenMap_subtypeVal _ (hW.preimage hψ_cont)
     have heq_set : (Subtype.val : Uvec → {v : Fin d → ℝ // v ≠ 0}) '' (ψ ⁻¹' W) =
         (Projectivization.mk' ℝ) ⁻¹' ((projMap M ⁻¹' W) ∩ Zᶜ) := by
       ext ⟨v, hv⟩
@@ -165,11 +171,11 @@ private lemma measurable_projMap {d : ℕ} (M : Matrix (Fin d) (Fin d) ℝ) :
         change Projectivization.mk ℝ (M *ᵥ v) hvM ∈ W
         rwa [← projMap_mk_of_ne_zero M hv hvM]
     rwa [← heq_set]
-  let g_good : ↑(Zᶜ) → X := fun q ↦ projMap M q.1
+  let g_good : ↑(Zᶜ) → X := fun q ↦ projMap M q.val
   have hg_cont : Continuous g_good := continuous_def.mpr fun W hW ↦ by
     have hpre : g_good ⁻¹' W = (Subtype.val : ↑(Zᶜ) → X) ⁻¹' ((projMap M ⁻¹' W) ∩ Zᶜ) := by
       ext ⟨p, hp⟩; simp [g_good]
-    rw [hpre]; exact (hopen_inter W hW).preimage continuous_subtype_val
+    rw [hpre]; exact (hopen_inter W hW).preimage continuous_subtypeVal
   intro B hB
   have hpre_eq : projMap M ⁻¹' B = (B ∩ Z) ∪ (Subtype.val : ↑(Zᶜ) → X) '' (g_good ⁻¹' B) := by
     ext p
@@ -1033,10 +1039,10 @@ theorem hasUniqueActionStationaryProb_projective_of_absolutelyContinuous
   let Q : Measure ((ℕ → G) × (G × G)) := P.prod (μ.prod μ)
   obtain ⟨s_dense, hs_cnt, hs_dense⟩ := TopologicalSpace.exists_countable_dense C(X, ℝ)
   obtain ⟨e_enum, he_surj⟩ := (Set.countable_iff_exists_surjective hs_dense.nonempty).mp hs_cnt
-  let fseq : ℕ → C(X, ℝ) := fun k ↦ (e_enum k).1
+  let fseq : ℕ → C(X, ℝ) := fun k ↦ (e_enum k).val
   have hdense_fseq : DenseRange fseq := by
     have hrange : range fseq = s_dense := Set.ext fun f ↦
-      ⟨by rintro ⟨k, rfl⟩; exact (e_enum k).2,
+      ⟨by rintro ⟨k, rfl⟩; exact (e_enum k).property,
         fun hf ↦ let ⟨k, hk⟩ := he_surj ⟨f, hf⟩; ⟨k, congrArg Subtype.val hk⟩⟩
     rwa [DenseRange, hrange]
   have h0 := fun k ↦ @ae_martingale_and_twoStep_diff d μ _ ν₀ hν₀_prob hν₀_stat (fseq k)

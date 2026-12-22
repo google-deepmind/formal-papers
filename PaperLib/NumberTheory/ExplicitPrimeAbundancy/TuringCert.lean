@@ -536,18 +536,18 @@ theorem turingPts_last :
 /-- Certified reciprocal-ordinate upper bound `∑_{k=0}^{392} 2 / t_k ≤ 7 / 2`. -/
 theorem turingPts_sumInv :
     ∑ k : Fin 393,
-      (2 : ℝ) / ((turingPts[k.1]'(by rw [turingPts_length]; omega)).1 /
-        ((turingPts[k.1]'(by rw [turingPts_length]; omega)).2.1 : ℝ)) ≤ 7 / 2 := by
+      (2 : ℝ) / ((turingPts[k.val]'(by rw [turingPts_length]; omega)).1 /
+        ((turingPts[k.val]'(by rw [turingPts_length]; omega)).2.1 : ℝ)) ≤ 7 / 2 := by
   have hpos : ∀ (k : ℕ) (hk : k + 1 < turingPts.length),
       0 < turingPts[k].1 ∧ 0 < turingPts[k].2.1 := fun k hk =>
     ⟨(turingPts_step k hk).1, (turingPts_step k hk).2.1⟩
   have hbd := sumInvDropLast_sound turingPts hpos
   have hlen1 : turingPts.length - 1 = 393 := by rw [turingPts_length]
   have hcast : ∑ k : Fin (turingPts.length - 1),
-        (2 : ℝ) / ((turingPts[k.1]'(by omega)).1 / ((turingPts[k.1]'(by omega)).2.1 : ℝ)) =
+        (2 : ℝ) / ((turingPts[k.val]'(by omega)).1 / ((turingPts[k.val]'(by omega)).2.1 : ℝ)) =
       ∑ k : Fin 393,
-        (2 : ℝ) / ((turingPts[k.1]'(by rw [turingPts_length]; omega)).1 /
-          ((turingPts[k.1]'(by rw [turingPts_length]; omega)).2.1 : ℝ)) :=
+        (2 : ℝ) / ((turingPts[k.val]'(by rw [turingPts_length]; omega)).1 /
+          ((turingPts[k.val]'(by rw [turingPts_length]; omega)).2.1 : ℝ)) :=
     Finset.sum_equiv (finCongr hlen1) (fun _ => by simp) (fun _ _ => by simp)
   rw [hcast] at hbd
   have h1 : (sumInvDropLast turingPts : ℝ) ≤ 3500000000 := by

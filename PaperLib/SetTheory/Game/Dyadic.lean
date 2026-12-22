@@ -1,8 +1,10 @@
 module
 
 public import PaperLib.SetTheory.Game.Surreal
-public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Init
+public import Mathlib.Data.Dyadic.Basic
 
+import Mathlib.Algebra.Order.Ring.Cast
+import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Data.Finset.Max
 import Mathlib.SetTheory.Ordinal.Arithmetic
 import Mathlib.Tactic.Abel
@@ -37,6 +39,11 @@ Representation Theorem identifying short numeric pre-games up to Conway equivale
 - `SetTheory.PGame.IsShort.existsUnique_dyadic_equiv`, `SetTheory.PGame.IsShort.toDyadic`,
   `SetTheory.PGame.toPGame_toDyadic_equiv`, `SetTheory.PGame.toSurreal_toDyadic`,
   `SetTheory.PGame.IsShort.toDyadic_eq_iff`: Short Surreal Representation Theorem.
+
+## References
+
+* Matthew Roughan, *Evolutionary Generation of Random Surreal Numbers for Benchmarking*,
+  arXiv:2504.07152 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

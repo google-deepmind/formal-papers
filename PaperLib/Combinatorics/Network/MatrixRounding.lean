@@ -33,6 +33,11 @@ theorem for finite rational matrices via circulation rounding on a four-layer di
 * Rational matrix integer rounding & `Fin 2 × Fin 3` benchmark:
   `Matrix.exists_int_approxEq_row_col_sum`, `Matrix.exists_nat_le_approxEq_row_col_sum`,
   `Matrix.exists_fin_two_three_rounding_benchmark`.
+
+## References
+
+* Amin Bahmanian, Anna Johnsen-Yu, *The Andersen-Hoffman Theorem for Equitable Rectangles*,
+  arXiv:2606.28634 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -70,6 +70,8 @@ only standard Lean axioms:
   in *Linear Algebra for Signal Processing*, Springer, 1995, doi:10.1007/978-1-4612-4228-4_5.
 * R. M. Roth and A. Lempel, *On MDS codes via Cauchy matrices*, IEEE Transactions on Information
   Theory, 1989, doi:10.1109/18.45291.
+* Augusto Ferrante, *On the Positivity of a Class of Cauchy-Like Matrices*, arXiv:2606.11100
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,16 +252,16 @@ theorem linearIndependent_cauchyRectMatrix_union_single {m n : ℕ} {x : Fin m �
     (hxy : ∀ i j, x i - y j ≠ 0) {A : Finset (Fin m)} {J : Finset (Fin n)}
     (hcard : A.card + J.card = n) :
     LinearIndependent K
-      (Sum.elim (fun i : A ↦ cauchyRectMatrix x y i.1)
-        (fun j : J ↦ Pi.single j.1 (1 : K))) := by
+      (Sum.elim (fun i : A ↦ cauchyRectMatrix x y i.val)
+        (fun j : J ↦ Pi.single j.val (1 : K))) := by
   classical
   rw [Fintype.linearIndependent_iff]
   intro g hg
   let a : A → K := fun i ↦ g (Sum.inl i)
   let b : J → K := fun j ↦ g (Sum.inr j)
   have hsum :
-      (∑ i : A, a i • cauchyRectMatrix x y i.1) +
-        (∑ j : J, b j • Pi.single j.1 (1 : K)) = 0 := by
+      (∑ i : A, a i • cauchyRectMatrix x y i.val) +
+        (∑ j : J, b j • Pi.single j.val (1 : K)) = 0 := by
     simpa [a, b, Fintype.sum_sum_type] using hg
   let d : ℕ := A.card
   let Jc : Finset (Fin n) := Finset.univ \ J
@@ -268,46 +270,46 @@ theorem linearIndependent_cauchyRectMatrix_union_single {m n : ℕ} {x : Fin m �
     omega
   let eA : Fin d ≃ A := (Finset.equivFin A).symm
   let eJ : Fin d ≃ Jc := (Finset.equivFinOfCardEq hJc_card).symm
-  let xA : Fin d → K := fun r ↦ x (eA r).1
-  let yJ : Fin d → K := fun s ↦ y (eJ s).1
+  let xA : Fin d → K := fun r ↦ x (eA r).val
+  let yJ : Fin d → K := fun s ↦ y (eJ s).val
   let M : _root_.Matrix (Fin d) (Fin d) K := cauchySubMatrix xA yJ
   have hxA : Function.Injective xA := hx.comp (Subtype.val_injective.comp eA.injective)
   have hyJ : Function.Injective yJ := hy.comp (Subtype.val_injective.comp eJ.injective)
   have hM_det : M.det ≠ 0 :=
-    det_cauchySubMatrix_ne_zero (fun r s ↦ hxy (eA r).1 (eJ s).1) hxA hyJ
+    det_cauchySubMatrix_ne_zero (fun r s ↦ hxy (eA r).val (eJ s).val) hxA hyJ
   have hM_unit : IsUnit M :=
     (_root_.Matrix.isUnit_iff_isUnit_det M).2 (isUnit_iff_ne_zero.2 hM_det)
   have hM_inj : Function.Injective M.vecMul :=
     _root_.Matrix.vecMul_injective_of_isUnit hM_unit
   have hvecMul : _root_.Matrix.vecMul (fun r ↦ a (eA r)) M = 0 := by
     ext s
-    have hs_mem : (eJ s).1 ∈ Jc := (eJ s).2
-    have hs_not_J : (eJ s).1 ∉ J := (Finset.mem_sdiff.1 hs_mem).2
-    have hpt := congr_fun hsum (eJ s).1
+    have hs_mem : (eJ s).val ∈ Jc := (eJ s).property
+    have hs_not_J : (eJ s).val ∉ J := (Finset.mem_sdiff.1 hs_mem).2
+    have hpt := congr_fun hsum (eJ s).val
     simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       cauchyRectMatrix_apply, Pi.zero_apply] at hpt
     have hb_zero :
-        (∑ j : J, b j * (Pi.single j.1 (1 : K) : Fin n → K) (eJ s).1) = 0 := by
+        (∑ j : J, b j * (Pi.single j.val (1 : K) : Fin n → K) (eJ s).val) = 0 := by
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hne : j.1 ≠ (eJ s).1 := fun heq ↦ hs_not_J (heq ▸ j.2)
+      have hne : j.val ≠ (eJ s).val := fun heq ↦ hs_not_J (heq ▸ j.property)
       simp [hne]
     rw [hb_zero, add_zero] at hpt
     simpa [M, cauchySubMatrix_apply, xA, yJ, _root_.Matrix.vecMul, dotProduct] using
-      (eA.sum_comp fun i : A ↦ a i * (x i.1 - y (eJ s).1)⁻¹).trans hpt
+      (eA.sum_comp fun i : A ↦ a i * (x i.val - y (eJ s).val)⁻¹).trans hpt
   have ha_comp : (fun r ↦ a (eA r)) = 0 :=
     hM_inj (hvecMul.trans (_root_.Matrix.zero_vecMul M).symm)
   have ha : ∀ i : A, a i = 0 := fun i ↦ by
     have hi := congr_fun ha_comp (eA.symm i)
     simpa using hi
-  have hsum_b : (∑ j : J, b j • Pi.single j.1 (1 : K)) = 0 := by
+  have hsum_b : (∑ j : J, b j • Pi.single j.val (1 : K)) = 0 := by
     simpa [ha] using hsum
   have hb : ∀ j : J, b j = 0 := fun j₀ ↦ by
-    have hpt := congr_fun hsum_b j₀.1
+    have hpt := congr_fun hsum_b j₀.val
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hpt
     rw [Finset.sum_eq_single j₀] at hpt
     · simpa using hpt
     · intro j _ hj
-      have hne : j.1 ≠ j₀.1 := fun heq ↦ hj (Subtype.ext heq)
+      have hne : j.val ≠ j₀.val := fun heq ↦ hj (Subtype.ext heq)
       simp [hne]
     · simp
   intro z
@@ -349,8 +351,8 @@ theorem rank_cauchyRectMatrix_union_single {m n r : ℕ} {x : Fin m → K} {y : 
       (Sum.elim (fun i ↦ cauchyRectMatrix x y (f i)) (fun k ↦ Pi.single (g k) (1 : K)))
   have hrow_eq :
       M.row =
-        (Sum.elim (fun i : A ↦ cauchyRectMatrix x y i.1)
-          (fun j : J ↦ Pi.single j.1 (1 : K))) ∘ φ := by
+        (Sum.elim (fun i : A ↦ cauchyRectMatrix x y i.val)
+          (fun j : J ↦ Pi.single j.val (1 : K))) ∘ φ := by
     ext (i | k) j <;> rfl
   have hli : LinearIndependent K M.row := by
     rw [hrow_eq]

@@ -2,11 +2,13 @@ module
 
 public import PaperLib.AlgebraicGeometry.CalabiYau.ReflexivePolytope
 public import PaperLib.Combinatorics.LatticePolytope.Ehrhart
+public import PaperLib.Combinatorics.LatticePolytope.IntegralEquiv
 
 /-!
 # Ehrhart Polynomials, Reflexive Polarity, Hibi's Boundary Formula, and CL-Polytopes
 
-This module develops the Ehrhart polynomial predicate for subsets $P \subseteq \mathbb{R}^\iota$,
+This module develops the Ehrhart polynomial predicate for subsets $P \subseteq \mathbb{R}^\iota$
+linked to the canonical `PaperLib.LatticePolytope.ehrhartPoly`,
 bridges `EuclideanSpace ℝ (Fin d)` polytopes to `LatticePolytope.ehrCount` via `WithLp.ofLp`,
 relates upper one-sided polarity (`InnerProductSpace.oneSidedPolar`) to Batyrev lower polarity
 (`AlgebraicGeometry.batyrevPolar`) on reflexive lattice polytopes, proves Hibi's interior and
@@ -17,11 +19,14 @@ together with positive and negative reflexive witnesses.
 ## Main declarations
 
 - `LatticePolytope.IsEhrhartPoly`, `LatticePolytope.poly_eq_of_eval_nat_pos`,
-  `LatticePolytope.IsEhrhartPoly.unique`, `LatticePolytope.IsEhrhartPoly.eq_of_forall_nat_eval_eq`,
+  `LatticePolytope.IsEhrhartPoly.eq_ehrhartPoly`, `LatticePolytope.isEhrhartPoly_ehrhartPoly`,
+  `LatticePolytope.isEhrhartPoly_iff_eq_ehrhartPoly`, `LatticePolytope.IsEhrhartPoly.unique`,
+  `LatticePolytope.IsEhrhartPoly.eq_of_forall_nat_eval_eq`,
   `LatticePolytope.IsEhrhartPoly.hasEhrhartRationalSeries`,
   `LatticePolytope.hasEhrhartRationalSeries_iff_exists_isEhrhartPoly`,
-  `LatticePolytope.IsEhrhartPoly.eval_zero_eq_one`: Ehrhart polynomial predicate, uniqueness from
-  positive integer evaluations, and equivalence with `HasEhrhartRationalSeries`.
+  `LatticePolytope.IsEhrhartPoly.eval_zero_eq_one`: Ehrhart polynomial predicate, identification
+  with `PaperLib.LatticePolytope.ehrhartPoly`, uniqueness from positive integer evaluations, and
+  equivalence with `HasEhrhartRationalSeries`.
 - `LatticePolytope.mem_latticeSet_image_ofLp_iff`, `LatticePolytope.ehrCount_image_ofLp_eq`,
   `LatticePolytope.affineDim_image_ofLp_of_nonempty_interior`: Euclidean-to-coordinate-space bridges
   along `WithLp.ofLp`.
@@ -47,6 +52,11 @@ together with positive and negative reflexive witnesses.
   `LatticePolytope.not_isCLPolytope_mirrorSimplexPolytope_two`: the canonical line
   $\{z \in \mathbb{C} \mid \mathrm{Re}(z) = -1/2\}$, CL-polytopes, the positive $1$-dimensional
   hypercube witness, and the negative $2$-dimensional mirror Fermat simplex witness.
+
+## References
+
+* Akihiro Higashitani, Yumi Yamada, *The distribution of roots of Ehrhart polynomials for the
+  dual of root polytopes of type C*, arXiv:2105.11677 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,6 +94,35 @@ theorem poly_eq_of_eval_nat_pos {p₁ p₂ : ℝ[X]}
   rintro _ ⟨n, rfl⟩
   exact h (n + 1) (Nat.succ_pos n)
 
+/-- Any subset $P \subseteq \mathbb{R}^\iota$ admitting an Ehrhart polynomial satisfies
+`LatticePolytope.HasEhrhartRationalSeries`. -/
+theorem IsEhrhartPoly.hasEhrhartRationalSeries {ι : Type*} {P : Set (ι → ℝ)} {p : ℝ[X]}
+    (hp : IsEhrhartPoly P p) : HasEhrhartRationalSeries P :=
+  hasEhrhartRationalSeries_iff_exists_poly.mpr ⟨p, hp.1, hp.2⟩
+
+/-- Every Ehrhart polynomial of $P$ equals the canonical `PaperLib.LatticePolytope.ehrhartPoly P`.
+-/
+theorem IsEhrhartPoly.eq_ehrhartPoly {ι : Type*} {P : Set (ι → ℝ)} {p : ℝ[X]}
+    (hp : IsEhrhartPoly P p) : p = PaperLib.LatticePolytope.ehrhartPoly P :=
+  PaperLib.LatticePolytope.ehrhartPoly_unique hp.hasEhrhartRationalSeries
+    fun q ↦ (hp.2 q).symm
+
+/-- Whenever `HasEhrhartRationalSeries P` holds, `PaperLib.LatticePolytope.ehrhartPoly P` satisfies
+`LatticePolytope.IsEhrhartPoly P`. -/
+theorem isEhrhartPoly_ehrhartPoly {ι : Type*} {P : Set (ι → ℝ)}
+    (hP : HasEhrhartRationalSeries P) :
+    IsEhrhartPoly P (PaperLib.LatticePolytope.ehrhartPoly P) :=
+  ⟨PaperLib.LatticePolytope.natDegree_ehrhartPoly_le P,
+    fun q ↦ (PaperLib.LatticePolytope.eval_ehrhartPoly hP q).symm⟩
+
+/-- Characterization of `LatticePolytope.IsEhrhartPoly P p` via
+`LatticePolytope.HasEhrhartRationalSeries P` and `PaperLib.LatticePolytope.ehrhartPoly P`. -/
+theorem isEhrhartPoly_iff_eq_ehrhartPoly {ι : Type*} {P : Set (ι → ℝ)} {p : ℝ[X]} :
+    IsEhrhartPoly P p ↔
+      HasEhrhartRationalSeries P ∧ p = PaperLib.LatticePolytope.ehrhartPoly P :=
+  ⟨fun hp ↦ ⟨hp.hasEhrhartRationalSeries, hp.eq_ehrhartPoly⟩,
+    fun ⟨hrat, h⟩ ↦ h ▸ isEhrhartPoly_ehrhartPoly hrat⟩
+
 /-- Any real polynomial agreeing with `ehrCount P` at every natural number equals every Ehrhart
 polynomial of $P$. -/
 theorem IsEhrhartPoly.eq_of_forall_nat_eval_eq {ι : Type*} {P : Set (ι → ℝ)} {p q : ℝ[X]}
@@ -94,19 +133,14 @@ theorem IsEhrhartPoly.eq_of_forall_nat_eval_eq {ι : Type*} {P : Set (ι → ℝ
 /-- Uniqueness of the Ehrhart polynomial of any subset $P \subseteq \mathbb{R}^\iota$. -/
 theorem IsEhrhartPoly.unique {ι : Type*} {P : Set (ι → ℝ)} {p₁ p₂ : ℝ[X]}
     (hp₁ : IsEhrhartPoly P p₁) (hp₂ : IsEhrhartPoly P p₂) : p₁ = p₂ :=
-  hp₁.eq_of_forall_nat_eval_eq hp₂.2
-
-/-- Any subset $P \subseteq \mathbb{R}^\iota$ admitting an Ehrhart polynomial satisfies
-`LatticePolytope.HasEhrhartRationalSeries`. -/
-theorem IsEhrhartPoly.hasEhrhartRationalSeries {ι : Type*} {P : Set (ι → ℝ)} {p : ℝ[X]}
-    (hp : IsEhrhartPoly P p) : HasEhrhartRationalSeries P :=
-  hasEhrhartRationalSeries_iff_exists_poly.mpr ⟨p, hp.1, hp.2⟩
+  hp₁.eq_ehrhartPoly.trans hp₂.eq_ehrhartPoly.symm
 
 /-- Equivalence between `LatticePolytope.HasEhrhartRationalSeries P` and existence of an Ehrhart
 polynomial satisfying `LatticePolytope.IsEhrhartPoly P`. -/
 theorem hasEhrhartRationalSeries_iff_exists_isEhrhartPoly {ι : Type*} {P : Set (ι → ℝ)} :
     HasEhrhartRationalSeries P ↔ ∃ p : ℝ[X], IsEhrhartPoly P p :=
-  hasEhrhartRationalSeries_iff_exists_poly
+  ⟨fun hrat ↦ ⟨PaperLib.LatticePolytope.ehrhartPoly P, isEhrhartPoly_ehrhartPoly hrat⟩,
+    fun ⟨_, hp⟩ ↦ hp.hasEhrhartRationalSeries⟩
 
 /-- For any nonempty subset $P \subseteq \mathbb{R}^\iota$, every Ehrhart polynomial $p$ of $P$
 satisfies $p(0) = 1$. -/

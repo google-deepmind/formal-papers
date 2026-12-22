@@ -41,11 +41,12 @@ section P6C6Free
 
 private lemma walk_induce_of_subset {G : SimpleGraph V} {S T : Set V} (hST : S ⊆ T)
     {u v : S} (p : (G.induce S).Walk u v) :
-    (G.induce T).Reachable ⟨u.1, hST u.2⟩ ⟨v.1, hST v.2⟩ := by
+    (G.induce T).Reachable ⟨u.val, hST u.property⟩ ⟨v.val, hST v.property⟩ := by
   induction p with
   | nil => exact Reachable.refl _
   | @cons a b c hab _ ih =>
-    exact (Adj.reachable (show (G.induce T).Adj ⟨a.1, hST a.2⟩ ⟨b.1, hST b.2⟩ from hab)).trans ih
+    exact (Adj.reachable (show
+        (G.induce T).Adj ⟨a.val, hST a.property⟩ ⟨b.val, hST b.property⟩ from hab)).trans ih
 
 private lemma connected_induce_insert {G : SimpleGraph V} {S : Set V}
     (hS : (G.induce S).Connected) {z c : V} (hc : c ∈ S) (hzc : G.Adj z c) :
@@ -72,7 +73,7 @@ private lemma connected_induce_univ {G : SimpleGraph V} (hconn : G.Connected) :
     | @cons x y _ hxy _ ih =>
       exact (Adj.reachable
         (show (G.induce Set.univ).Adj ⟨x, trivial⟩ ⟨y, trivial⟩ from hxy)).trans ih
-  exact ⟨fun u v ↦ hwalk (hconn u.1 v.1).some⟩
+  exact ⟨fun u v ↦ hwalk (hconn u.val v.val).some⟩
 
 private lemma exists_outside_neighbor_of_min_connDom [Finite V] {G : SimpleGraph V} {D : Set V}
     (hconn : (G.induce D).Connected)
@@ -107,27 +108,27 @@ private lemma exists_outside_neighbor_of_min_connDom [Finite V] {G : SimpleGraph
       push Not at hall
       exact hD' ⟨fun u v ↦ (hall u).symm.trans (hall v)⟩
     obtain ⟨u, hu⟩ := hex
-    obtain ⟨p⟩ := hconn ⟨u.1, u.2.1⟩ ⟨d₀, hd₀⟩
-    have hwalk : ∀ {v w : D} (q : (G.induce D).Walk v w), w.1 = d₀ → (hv : v.1 ∈ D') →
-        ¬ H.Reachable ⟨d₁, hd₁'⟩ ⟨v.1, hv⟩ →
-        ∃ x : D', ¬ H.Reachable ⟨d₁, hd₁'⟩ x ∧ G.Adj x.1 d₀ := by
+    obtain ⟨p⟩ := hconn ⟨u.val, u.property.1⟩ ⟨d₀, hd₀⟩
+    have hwalk : ∀ {v w : D} (q : (G.induce D).Walk v w), w.val = d₀ → (hv : v.val ∈ D') →
+        ¬ H.Reachable ⟨d₁, hd₁'⟩ ⟨v.val, hv⟩ →
+        ∃ x : D', ¬ H.Reachable ⟨d₁, hd₁'⟩ x ∧ G.Adj x.val d₀ := by
       intro v w q
       induction q with
       | nil => intro hw hv _; exact False.elim (hv.2 hw)
       | @cons a b c hab q' ih =>
         intro hc ha hna
-        by_cases hbd : b.1 = d₀
-        · exact ⟨⟨a.1, ha⟩, hna, hbd ▸ hab⟩
-        · have hb' : b.1 ∈ D' := ⟨b.2, hbd⟩
-          have hnb : ¬ H.Reachable ⟨d₁, hd₁'⟩ ⟨b.1, hb'⟩ := fun hrb ↦
-            hna (hrb.trans (Adj.reachable (show H.Adj ⟨b.1, hb'⟩ ⟨a.1, ha⟩ from hab.symm)))
+        by_cases hbd : b.val = d₀
+        · exact ⟨⟨a.val, ha⟩, hna, hbd ▸ hab⟩
+        · have hb' : b.val ∈ D' := ⟨b.property, hbd⟩
+          have hnb : ¬ H.Reachable ⟨d₁, hd₁'⟩ ⟨b.val, hb'⟩ := fun hrb ↦
+            hna (hrb.trans (Adj.reachable (show H.Adj ⟨b.val, hb'⟩ ⟨a.val, ha⟩ from hab.symm)))
           exact ih hc hb' hnb
-    obtain ⟨x, hnx, hxd₀⟩ := hwalk p rfl u.2 hu
+    obtain ⟨x, hnx, hxd₀⟩ := hwalk p rfl u.property hu
     have hr12 : H.Reachable ⟨d₁, hd₁'⟩ ⟨d₂, hd₂'⟩ :=
       Adj.reachable (show H.Adj ⟨d₁, hd₁'⟩ ⟨d₂, hd₂'⟩ from h12)
     have hr13 : H.Reachable ⟨d₁, hd₁'⟩ ⟨d₃, hd₃'⟩ :=
       hr12.trans (Adj.reachable (show H.Adj ⟨d₂, hd₂'⟩ ⟨d₃, hd₃'⟩ from h23))
-    refine ⟨x.1, hxd₀, ?_, ?_, ?_⟩
+    refine ⟨x.val, hxd₀, ?_, ?_, ?_⟩
     · exact fun h ↦ hnx (Adj.reachable (show H.Adj ⟨d₁, hd₁'⟩ x from h.symm))
     · exact fun h ↦ hnx (hr12.trans (Adj.reachable (show H.Adj ⟨d₂, hd₂'⟩ x from h.symm)))
     · exact fun h ↦ hnx (hr13.trans (Adj.reachable (show H.Adj ⟨d₃, hd₃'⟩ x from h.symm)))
@@ -147,7 +148,7 @@ private lemma complete_on_min_connDom [Finite V] {G : SimpleGraph V} {A B D : Se
       G.Adj d₀ d₁ → G.Adj d₁ d₂ → G.Adj d₂ d₃ → ¬ G.Adj d₀ d₃ → False := by
     intro d₀ d₁ d₂ d₃ ha₀ ha₂ hb₁ hb₃ hd₀ hd₁ hd₂ hd₃ h01 h12 h23 hn03
     have hAB : ∀ x ∈ A, ∀ y ∈ B, x ≠ y := fun _ hx _ hy h ↦
-      Set.disjoint_left.mp hbip.1 hx (h ▸ hy)
+      Set.disjoint_left.mp hbip.disjoint hx (h ▸ hy)
     have h02 : d₀ ≠ d₂ := fun h ↦ hn03 (h ▸ h23)
     have h13 : d₁ ≠ d₃ := fun h ↦ hn03 (h ▸ h01)
     obtain ⟨x₀, hx₀0, hnx₀1, hnx₀2, hnx₀3⟩ :=
@@ -174,22 +175,23 @@ private lemma complete_on_min_connDom [Finite V] {G : SimpleGraph V} {A B D : Se
   have hpmin : ∀ q : (G.induce D).Walk ⟨a, haD⟩ ⟨b, hbD⟩, Nat.find hex ≤ q.length :=
     fun q ↦ Nat.find_min' hex ⟨q, rfl⟩
   cases p with
-  | nil => exact False.elim (Set.disjoint_left.mp hbip.1 haA hbB)
+  | nil => exact False.elim (Set.disjoint_left.mp hbip.disjoint haA hbB)
   | @cons _ v₁ _ h01 q₁ =>
     cases q₁ with
     | nil => exact h01
     | @cons _ v₂ _ h12 q₂ =>
-      have hv₁B : v₁.1 ∈ B := hbip.mem_right_of_adj haA h01
+      have hv₁B : v₁.val ∈ B := hbip.mem_right_of_adj haA h01
       cases q₂ with
       | nil => exact False.elim (hbip.not_adj_of_mem_right hv₁B hbB h12)
       | @cons _ v₃ _ h23 q₃ =>
-        have hv₂A : v₂.1 ∈ A := hbip.mem_left_of_adj hv₁B h12
-        have hv₃B : v₃.1 ∈ B := hbip.mem_right_of_adj hv₂A h23
-        have hn03 : ¬ G.Adj a v₃.1 := fun h03 ↦ by
+        have hv₂A : v₂.val ∈ A := hbip.mem_left_of_adj hv₁B h12
+        have hv₃B : v₃.val ∈ B := hbip.mem_right_of_adj hv₂A h23
+        have hn03 : ¬ G.Adj a v₃.val := fun h03 ↦ by
           have hle := hpmin (Walk.cons (show (G.induce D).Adj ⟨a, haD⟩ v₃ from h03) q₃)
           simp only [Walk.length_cons] at hp hle
           omega
-        exact False.elim (hnoP4 haA hv₂A hv₁B hv₃B haD v₁.2 v₂.2 v₃.2 h01 h12 h23 hn03)
+        exact False.elim (hnoP4 haA hv₂A hv₁B hv₃B haD v₁.property v₂.property v₃.property h01 h12
+            h23 hn03)
 
 private lemma nonempty_inter_left_of_dom {G : SimpleGraph V} {A B D : Set V}
     (hbip : G.IsBipartiteWith A B) (huniv : A ∪ B = Set.univ) (hcard : 5 ≤ Nat.card V)
@@ -208,7 +210,8 @@ private lemma nonempty_inter_left_of_dom {G : SimpleGraph V} {A B D : Set V}
     obtain ⟨p⟩ := hconn ⟨d, hd⟩ ⟨u, huD⟩
     cases p with
     | nil => rfl
-    | @cons _ v _ huv _ => exact False.elim (hbip.not_adj_of_mem_right (hDB hd) (hDB v.2) huv)
+    | @cons _ v _ huv _ => exact False.elim (hbip.not_adj_of_mem_right (hDB hd)
+        (hDB v.property) huv)
   obtain ⟨v, hvu⟩ : ∃ v : V, v ≠ u := by
     by_contra hall
     push Not at hall
@@ -280,7 +283,7 @@ theorem exists_biModule_of_p6Free_c6Free
   obtain ⟨⟨A_K, B_K⟩, ⟨hAK, hBK, hADK, hBDK, hKcomp⟩, hKmin_eq⟩ := Nat.find_spec hexK
   have hKsum_le : ∀ {X Y : Set V}, X ⊆ A → Y ⊆ B → X.ncard + Y.ncard ≤ Nat.card V :=
     fun {X Y} hX hY ↦ by
-      rw [← Set.ncard_union_eq (hbip.1.mono hX hY) (Set.toFinite X) (Set.toFinite Y),
+      rw [← Set.ncard_union_eq (hbip.disjoint.mono hX hY) (Set.toFinite X) (Set.toFinite Y),
         ← Set.ncard_univ]
       exact Set.ncard_le_ncard (Set.subset_univ _) (Set.toFinite _)
   have hKmax : ∀ {X Y : Set V}, ValidK X Y → X.ncard + Y.ncard ≤ A_K.ncard + B_K.ncard :=
@@ -332,7 +335,7 @@ theorem exists_biModule_of_p6Free_c6Free
     have hne₂ : ((A \ A₁) ∪ (B \ B₁)).Nonempty := by
       obtain ⟨y, hyBK⟩ := hBK_ne
       exact ⟨y, Or.inr ⟨hBK hyBK, fun hy ↦ hy.1.1.2 hyBK⟩⟩
-    refine exists_proper_nontrivial_biModule_of_bijoin hbip.1 huniv hcard
+    refine exists_proper_nontrivial_biModule_of_bijoin hbip.disjoint huniv hcard
       hA₁_sub hB₁_sub hne₁ hne₂ ?_ ?_
     · intro a ⟨haAK, hab₀⟩ b ⟨hbB, hbB₁⟩
       by_cases hbBK : b ∈ B_K
@@ -356,7 +359,7 @@ theorem exists_biModule_of_p6Free_c6Free
       by_cases haAK : a ∈ A_K
       · exact hbLo ⟨hb', a, ⟨haAK, haA₁⟩, hadj⟩
       · exact hbEdge ⟨hb', a, ⟨haA, haAK⟩, hadj⟩
-  · refine exists_proper_nontrivial_biModule_of_bijoin (B₁ := B') hbip.1 huniv hcard
+  · refine exists_proper_nontrivial_biModule_of_bijoin (B₁ := B') hbip.disjoint huniv hcard
       hAK Set.sdiff_subset (hAK_ne.mono Set.subset_union_left) ?_ ?_ ?_
     · obtain ⟨y, hyBK⟩ := hBK_ne
       exact ⟨y, Or.inr ⟨hBK hyBK, fun h ↦ h.2 hyBK⟩⟩
@@ -539,7 +542,7 @@ theorem hasSameSideSymmDiffLE_two_of_p6Free_of_c6
       (fun i ↦ by fin_cases i <;> dsimp [b] <;> assumption)
       (fun i j ↦ ?_)
     fin_cases i <;> fin_cases j <;> dsimp [a, b] <;> rw [hadj_c, hcyc] <;> decide
-  rcases hbip.2 h01 with ⟨h0A, _⟩ | ⟨h0B, _⟩
+  rcases hbip.mem_of_adj h01 with ⟨h0A, _⟩ | ⟨h0B, _⟩
   · exact hfrom hbip h0A
   · exact (hfrom hbip.symm h0B).symm
 
@@ -558,7 +561,7 @@ private lemma exists_adj_step_in_component {G : SimpleGraph V} {A B C₁ : Set V
       G.Adj z b₁' ∧ ¬ G.Adj z b₀' ∧ G.Adj a₁ b₁' ∧ G.Adj a₁ b₀' := by
   obtain ⟨p⟩ := hconn ⟨b₁, hb₁C⟩ ⟨b₀, hb₀C⟩
   have hwalk : ∀ n : ℕ, ∀ {u : C₁} (q : (G.induce C₁).Walk u ⟨b₀, hb₀C⟩),
-      q.length ≤ n → u.1 ∈ B → G.Adj z u.1 →
+      q.length ≤ n → u.val ∈ B → G.Adj z u.val →
       ∃ b₁' a₁ b₀' : V, b₁' ∈ B ∧ b₁' ∈ C₁ ∧ a₁ ∈ A ∧ a₁ ∈ C₁ ∧ b₀' ∈ B ∧ b₀' ∈ C₁ ∧
         G.Adj z b₁' ∧ ¬ G.Adj z b₀' ∧ G.Adj a₁ b₁' ∧ G.Adj a₁ b₀' := by
     intro n
@@ -576,11 +579,12 @@ private lemma exists_adj_step_in_component {G : SimpleGraph V} {A B C₁ : Set V
         cases q₁ with
         | nil => exact False.elim (hbip.not_adj_of_mem_right huB hb₀B hxy)
         | @cons _ w _ hyw q₂ =>
-          have hyA : y.1 ∈ A := hbip.mem_left_of_adj huB hxy
-          have hwB : w.1 ∈ B := hbip.mem_right_of_adj hyA hyw
-          by_cases hzw : G.Adj z w.1
+          have hyA : y.val ∈ A := hbip.mem_left_of_adj huB hxy
+          have hwB : w.val ∈ B := hbip.mem_right_of_adj hyA hyw
+          by_cases hzw : G.Adj z w.val
           · exact ih q₂ (by simp only [Walk.length_cons] at hlen; omega) hwB hzw
-          · exact ⟨u.1, y.1, w.1, huB, u.2, hyA, y.2, hwB, w.2, hzu, hzw, hxy.symm, hyw⟩
+          · exact ⟨u.val, y.val, w.val, huB, u.property, hyA, y.property, hwB, w.property, hzu,
+              hzw, hxy.symm, hyw⟩
   exact hwalk p.length p le_rfl hb₁B hzb₁
 
 private lemma uniform_left_of_maximal_p4PlusP2 {G : SimpleGraph V} {A B C₁ C₂ : Set V}
@@ -606,8 +610,8 @@ private lemma uniform_left_of_maximal_p4PlusP2 {G : SimpleGraph V} {A B C₁ C�
     obtain ⟨a', ha'C, hb'a'⟩ : ∃ a' ∈ C₂, G.Adj b' a' := by
       obtain ⟨p⟩ := hconn₂ ⟨b', hb'C⟩ ⟨u, huC⟩
       cases p with
-      | nil => exact False.elim (Set.disjoint_left.mp hbip.1 hu hb'B)
-      | @cons _ w _ hbw _ => exact ⟨w.1, w.2, hbw⟩
+      | nil => exact False.elim (Set.disjoint_left.mp hbip.disjoint hu hb'B)
+      | @cons _ w _ hbw _ => exact ⟨w.val, w.property, hbw⟩
     have ha'A : a' ∈ A := hbip.mem_left_of_adj hb'B hb'a'
     have hna' : ∀ p ∈ C₁, ¬ G.Adj a' p := fun p hp h ↦ hanti p hp a' ha'C h.symm
     have hnb' : ∀ p ∈ C₁, ¬ G.Adj b' p := fun p hp h ↦ hanti p hp b' hb'C h.symm
@@ -630,43 +634,43 @@ private lemma uniform_left_of_maximal_p4PlusP2 {G : SimpleGraph V} {A B C₁ C�
         classical
         let P4 : Set V := {x₁, x₂, y₁, y₂}
         have hexQ : ∃ n : ℕ, ∃ (s t : C₁) (q : (G.induce C₁).Walk s t),
-            G.Adj z s.1 ∧ t.1 ∈ P4 ∧ q.length = n := by
+            G.Adj z s.val ∧ t.val ∈ P4 ∧ q.length = n := by
           obtain ⟨q⟩ := hconn₁ ⟨b_init, hb_initC⟩ ⟨x₁, hx₁C⟩
           exact ⟨q.length, ⟨b_init, hb_initC⟩, ⟨x₁, hx₁C⟩, q, hzb_init, Or.inl rfl, rfl⟩
         obtain ⟨s, t, q, hzs, htP4, hqlen⟩ := Nat.find_spec hexQ
         have hqmin : ∀ (s' t' : C₁) (q' : (G.induce C₁).Walk s' t'),
-            G.Adj z s'.1 → t'.1 ∈ P4 → Nat.find hexQ ≤ q'.length :=
+            G.Adj z s'.val → t'.val ∈ P4 → Nat.find hexQ ≤ q'.length :=
           fun s' t' q' hs' ht' ↦ Nat.find_min' hexQ ⟨s', t', q', hs', ht', rfl⟩
-        have hsB : s.1 ∈ B := hbip.mem_right_of_adj hzA hzs
+        have hsB : s.val ∈ B := hbip.mem_right_of_adj hzA hzs
         cases q with
         | nil =>
           rcases htP4 with h | h | h | h
-          · exact Set.disjoint_left.mp hbip.1 (h ▸ hx₁) hsB
-          · exact Set.disjoint_left.mp hbip.1 (h ▸ hx₂) hsB
+          · exact Set.disjoint_left.mp hbip.disjoint (h ▸ hx₁) hsB
+          · exact Set.disjoint_left.mp hbip.disjoint (h ▸ hx₂) hsB
           · exact hzy₁ (h ▸ hzs)
           · exact hzy₂ (h ▸ hzs)
         | @cons _ u₁ _ h01 q₁ =>
-          have hu₁A : u₁.1 ∈ A := hbip.mem_left_of_adj hsB h01
+          have hu₁A : u₁.val ∈ A := hbip.mem_left_of_adj hsB h01
           cases q₁ with
           | nil =>
-            have hu₁_cases : t.1 = x₁ ∨ t.1 = x₂ := by
+            have hu₁_cases : t.val = x₁ ∨ t.val = x₂ := by
               rcases htP4 with h | h | h | h
               · exact Or.inl h
               · exact Or.inr h
-              · exact False.elim (Set.disjoint_left.mp hbip.1 hu₁A (h ▸ hy₁))
-              · exact False.elim (Set.disjoint_left.mp hbip.1 hu₁A (h ▸ hy₂))
-            have hsu : G.Adj s.1 x₁ ∨ G.Adj s.1 x₂ :=
+              · exact False.elim (Set.disjoint_left.mp hbip.disjoint hu₁A (h ▸ hy₁))
+              · exact False.elim (Set.disjoint_left.mp hbip.disjoint hu₁A (h ▸ hy₂))
+            have hsu : G.Adj s.val x₁ ∨ G.Adj s.val x₂ :=
               hu₁_cases.elim (fun h ↦ Or.inl (h ▸ h01)) (fun h ↦ Or.inr (h ▸ h01))
-            by_cases hsx₁ : G.Adj s.1 x₁ <;> by_cases hsx₂ : G.Adj s.1 x₂
+            by_cases hsx₁ : G.Adj s.val x₁ <;> by_cases hsx₂ : G.Adj s.val x₂
             · exact hno (hasSkewStar_of_bipartite_witness hbip.symm
                 hsB hy₂ hb'B hx₁ hx₂ hzA ha'A
                 hsx₁ hsx₂ hzs.symm hx₂y₂.symm hzb'.symm hb'a'
-                (mt G.adj_symm (hna' s.1 s.2)) (mt G.adj_symm hnx₁y₂) (mt G.adj_symm hzy₂)
+                (mt G.adj_symm (hna' s.val s.property)) (mt G.adj_symm hnx₁y₂) (mt G.adj_symm hzy₂)
                 (mt G.adj_symm (hna' y₂ hy₂C)) (hnb' x₁ hx₁C) (hnb' x₂ hx₂C))
             · exact not_isInducedSubgraphFree_pathSeven_of_bipartite_witness hbip
                 ha'A hzA hx₁ hx₂ hb'B hsB hy₁
                 hb'a'.symm hzb' hzs hsx₁.symm hxy₁ hx₂y₁
-                (hna' s.1 s.2) (hna' y₁ hy₁C) hzy₁
+                (hna' s.val s.property) (hna' y₁ hy₁C) hzy₁
                 (hnb'r x₁ hx₁C) (hnb'r x₂ hx₂C) (mt G.adj_symm hsx₂) hP7
             · exact hno (hasSkewStar_of_bipartite_witness hbip
                 hx₂ hx₁ hzA hy₂ hy₁ hsB hb'B
@@ -674,52 +678,52 @@ private lemma uniform_left_of_maximal_p4PlusP2 {G : SimpleGraph V} {A B C₁ C�
                 (hnb'r x₂ hx₂C) hnx₁y₂ (mt G.adj_symm hsx₁) (hnb'r x₁ hx₁C) hzy₂ hzy₁)
             · exact hsu.elim hsx₁ hsx₂
           | @cons _ u₂ _ h12 q₂ =>
-            have hu₂B : u₂.1 ∈ B := hbip.mem_right_of_adj hu₁A h12
+            have hu₂B : u₂.val ∈ B := hbip.mem_right_of_adj hu₁A h12
             cases q₂ with
             | nil =>
-              have hnsx₁ : ¬ G.Adj s.1 x₁ := fun h ↦ by
+              have hnsx₁ : ¬ G.Adj s.val x₁ := fun h ↦ by
                 have hle := hqmin s ⟨x₁, hx₁C⟩
                   (Walk.cons (show (G.induce C₁).Adj s ⟨x₁, hx₁C⟩ from h) Walk.nil)
                   hzs (Or.inl rfl)
                 simp only [Walk.length_cons, Walk.length_nil] at hqlen hle; omega
-              have hnsx₂ : ¬ G.Adj s.1 x₂ := fun h ↦ by
+              have hnsx₂ : ¬ G.Adj s.val x₂ := fun h ↦ by
                 have hle := hqmin s ⟨x₂, hx₂C⟩
                   (Walk.cons (show (G.induce C₁).Adj s ⟨x₂, hx₂C⟩ from h) Walk.nil)
                   hzs (Or.inr (Or.inl rfl))
                 simp only [Walk.length_cons, Walk.length_nil] at hqlen hle; omega
-              have hu₂_cases : t.1 = y₁ ∨ t.1 = y₂ := by
+              have hu₂_cases : t.val = y₁ ∨ t.val = y₂ := by
                 rcases htP4 with h | h | h | h
-                · exact False.elim (Set.disjoint_left.mp hbip.1 (h ▸ hx₁) hu₂B)
-                · exact False.elim (Set.disjoint_left.mp hbip.1 (h ▸ hx₂) hu₂B)
+                · exact False.elim (Set.disjoint_left.mp hbip.disjoint (h ▸ hx₁) hu₂B)
+                · exact False.elim (Set.disjoint_left.mp hbip.disjoint (h ▸ hx₂) hu₂B)
                 · exact Or.inl h
                 · exact Or.inr h
-              by_cases hu₁y₁ : G.Adj u₁.1 y₁
+              by_cases hu₁y₁ : G.Adj u₁.val y₁
               · exact not_isInducedSubgraphFree_pathSeven_of_bipartite_witness hbip
                   ha'A hzA hu₁A hx₁ hb'B hsB hy₁
                   hb'a'.symm hzb' hzs h01.symm hu₁y₁ hxy₁
-                  (hna' s.1 s.2) (hna' y₁ hy₁C) hzy₁
-                  (hnb'r u₁.1 u₁.2) (hnb'r x₁ hx₁C) (mt G.adj_symm hnsx₁) hP7
-              · have hu₁y₂ : G.Adj u₁.1 y₂ :=
+                  (hna' s.val s.property) (hna' y₁ hy₁C) hzy₁
+                  (hnb'r u₁.val u₁.property) (hnb'r x₁ hx₁C) (mt G.adj_symm hnsx₁) hP7
+              · have hu₁y₂ : G.Adj u₁.val y₂ :=
                   hu₂_cases.elim (fun h ↦ False.elim (hu₁y₁ (h ▸ h12))) (fun h ↦ h ▸ h12)
                 exact not_isInducedSubgraphFree_pathSeven_of_bipartite_witness hbip
                   ha'A hzA hu₁A hx₂ hb'B hsB hy₂
                   hb'a'.symm hzb' hzs h01.symm hu₁y₂ hx₂y₂
-                  (hna' s.1 s.2) (hna' y₂ hy₂C) hzy₂
-                  (hnb'r u₁.1 u₁.2) (hnb'r x₂ hx₂C) (mt G.adj_symm hnsx₂) hP7
+                  (hna' s.val s.property) (hna' y₂ hy₂C) hzy₂
+                  (hnb'r u₁.val u₁.property) (hnb'r x₂ hx₂C) (mt G.adj_symm hnsx₂) hP7
             | @cons _ u₃ _ h23 q₃ =>
-              have hu₃A : u₃.1 ∈ A := hbip.mem_left_of_adj hu₂B h23
-              have hnzu₂ : ¬ G.Adj z u₂.1 := fun h ↦ by
+              have hu₃A : u₃.val ∈ A := hbip.mem_left_of_adj hu₂B h23
+              have hnzu₂ : ¬ G.Adj z u₂.val := fun h ↦ by
                 have hle := hqmin u₂ t (Walk.cons h23 q₃) h htP4
                 simp only [Walk.length_cons] at hqlen hle; omega
-              have hnsu₃ : ¬ G.Adj s.1 u₃.1 := fun h ↦ by
+              have hnsu₃ : ¬ G.Adj s.val u₃.val := fun h ↦ by
                 have hle := hqmin s t
                   (Walk.cons (show (G.induce C₁).Adj s u₃ from h) q₃) hzs htP4
                 simp only [Walk.length_cons] at hqlen hle; omega
               exact not_isInducedSubgraphFree_pathSeven_of_bipartite_witness hbip
                 ha'A hzA hu₁A hu₃A hb'B hsB hu₂B
                 hb'a'.symm hzb' hzs h01.symm h12 h23.symm
-                (hna' s.1 s.2) (hna' u₂.1 u₂.2) hnzu₂
-                (hnb'r u₁.1 u₁.2) (hnb'r u₃.1 u₃.2) (mt G.adj_symm hnsu₃) hP7
+                (hna' s.val s.property) (hna' u₂.val u₂.property) hnzu₂
+                (hnb'r u₁.val u₁.property) (hnb'r u₃.val u₃.property) (mt G.adj_symm hnsu₃) hP7
     -- Step 3b: z is adjacent to every b ∈ B ∩ C₁.
     intro b ⟨hbB, hbC⟩
     by_contra hnzb
@@ -793,7 +797,7 @@ theorem exists_biModule_of_p7Free_skewStarFree_of_p4PlusP2
       · exact Adj.reachable (show G.Adj v u from huw.symm)
     exact ⟨fun a b ↦ (hreach a).trans (hreach b).symm⟩
   have hAB : ∀ a ∈ A, ∀ b ∈ B, a ≠ b := fun _ ha _ hb h ↦
-    Set.disjoint_left.mp hbip.1 ha (h ▸ hb)
+    Set.disjoint_left.mp hbip.disjoint ha (h ▸ hb)
   have hP4P2_disj : Disjoint P4 P2 := by
     rw [Set.disjoint_left]
     rintro v (rfl | rfl | rfl | rfl) (h | h)

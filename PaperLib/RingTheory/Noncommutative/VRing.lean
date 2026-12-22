@@ -72,6 +72,8 @@ Faith (1967), Goodearl (1991), and Lam (1999), this module develops:
 - K. R. Goodearl, *Von Neumann Regular Rings*, 2nd ed., Krieger Publishing, 1991.
 - T. Y. Lam, *Lectures on Modules and Rings*, Graduate Texts in Mathematics **189**,
   Springer, New York, 1999, `doi:10.1007/978-1-4612-0525-8`.
+* Frank Murphy-Hernandez, Francisco Raggi, José Ríos, *Matricial Closure*, arXiv:1805.03299
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,7 +182,7 @@ theorem ideal_jacobson_eq_self {R : Type u} [Ring R] (hR : IsLeftVRing R) (I : I
     · refine Or.inr (eq_top_iff.mpr fun z _ ↦ ?_)
       have hspan : S ≤ T.map S.subtype :=
         (Submodule.span_singleton_le_iff_mem y₀ (T.map S.subtype)).mpr ⟨⟨y₀, hy₀S⟩, hT, rfl⟩
-      rcases hspan z.2 with ⟨w, hwT, hwz⟩
+      rcases hspan z.property with ⟨w, hwT, hwz⟩
       exact Subtype.ext hwz ▸ hwT
     · refine Or.inl (eq_bot_iff.mpr fun z hzT ↦ ?_)
       let K' : Submodule R (R ⧸ I) := (T.map S.subtype).comap K₀.mkQ
@@ -188,8 +190,8 @@ theorem ideal_jacobson_eq_self {R : Type u} [Ring R] (hR : IsLeftVRing R) (I : I
       have hxK' : xbar ∉ K' := fun ⟨w, hwT, hwy⟩ ↦
         hT ((Subtype.ext hwy : w = ⟨y₀, hy₀S⟩) ▸ hwT)
       have hK'_eq : K' = K₀ := le_antisymm (hK₀_max.le_of_ge hxK' hK₀_le) hK₀_le
-      obtain ⟨u, hu⟩ := K₀.mkQ_surjective z.1
-      have hz0 : z.1 = 0 := by
+      obtain ⟨u, hu⟩ := K₀.mkQ_surjective z.val
+      have hz0 : z.val = 0 := by
         rw [← hu, Submodule.mkQ_apply]
         exact (Submodule.Quotient.mk_eq_zero K₀).mpr (hK'_eq ▸ ⟨z, hzT, hu.symm⟩)
       exact (Submodule.mem_bot R).mpr (Subtype.ext hz0)
@@ -485,38 +487,38 @@ instance Module.End.instIsLeftSelfInjectiveOp : Ring.IsLeftSelfInjective (Module
     have hsmul : ∀ (b : Module.End D V) (x : J),
         ((Φ (MulOpposite.op b • x)).unop : Module.End D V) = (Φ x).unop ∘ₗ b := fun b x ↦
       congrArg MulOpposite.unop (Φ.map_smul (MulOpposite.op b) x)
-    have hzero : ∀ x : J, x.1.unop v₀ = 0 → (Φ x).unop v₀ = 0 := fun x hx0 ↦ by
+    have hzero : ∀ x : J, x.val.unop v₀ = 0 → (Φ x).unop v₀ = 0 := fun x hx0 ↦ by
       have hxp : MulOpposite.op p • x = 0 := Subtype.ext <| MulOpposite.unop_injective <| by
-        ext z; change (x.1.unop (p z)) = 0; simp [p, hx0]
+        ext z; change (x.val.unop (p z)) = 0; simp [p, hx0]
       have hΦ0 : (Φ (MulOpposite.op p • x)).unop v₀ = 0 := by rw [hxp, map_zero]; rfl
       rwa [hsmul p x, LinearMap.comp_apply, hp_v₀] at hΦ0
-    have heq : ∀ x y : J, x.1.unop v₀ = y.1.unop v₀ → (Φ x).unop v₀ = (Φ y).unop v₀ :=
+    have heq : ∀ x y : J, x.val.unop v₀ = y.val.unop v₀ → (Φ x).unop v₀ = (Φ y).unop v₀ :=
       fun x y hxy ↦ sub_eq_zero.mp <| by
-        simpa using hzero (x - y) (sub_eq_zero.mpr hxy : (x - y).1.unop v₀ = 0)
+        simpa using hzero (x - y) (sub_eq_zero.mpr hxy : (x - y).val.unop v₀ = 0)
     let W : Submodule D V :=
-      { carrier := {v : V | ∃ x : J, x.1.unop v₀ = v}
+      { carrier := {v : V | ∃ x : J, x.val.unop v₀ = v}
         zero_mem' := ⟨0, rfl⟩
         add_mem' := by rintro _ _ ⟨x, rfl⟩ ⟨y, rfl⟩; exact ⟨x + y, rfl⟩
         smul_mem' := by
           rintro c _ ⟨x, rfl⟩
           exact ⟨MulOpposite.op (rankOneEnd π (c • v₀)) • x,
-            by change (x.1.unop ∘ₗ rankOneEnd π (c • v₀)) v₀ = c • x.1.unop v₀; simp [hπ]⟩ }
-    have hW_mem : ∀ u : W, ∃ x : J, x.1.unop v₀ = u.1 := fun u ↦ u.2
+            by change (x.val.unop ∘ₗ rankOneEnd π (c • v₀)) v₀ = c • x.val.unop v₀; simp [hπ]⟩ }
+    have hW_mem : ∀ u : W, ∃ x : J, x.val.unop v₀ = u.val := fun u ↦ u.property
     let h₀ : W →ₗ[D] V :=
       { toFun u := (Φ (hW_mem u).choose).unop v₀
         map_add' u₁ u₂ := by
-          have hsum : (hW_mem (u₁ + u₂)).choose.1.unop v₀ =
-              ((hW_mem u₁).choose + (hW_mem u₂).choose).1.unop v₀ := by
-            change (hW_mem (u₁ + u₂)).choose.1.unop v₀ =
-              (hW_mem u₁).choose.1.unop v₀ + (hW_mem u₂).choose.1.unop v₀
+          have hsum : (hW_mem (u₁ + u₂)).choose.val.unop v₀ =
+              ((hW_mem u₁).choose + (hW_mem u₂).choose).val.unop v₀ := by
+            change (hW_mem (u₁ + u₂)).choose.val.unop v₀ =
+              (hW_mem u₁).choose.val.unop v₀ + (hW_mem u₂).choose.val.unop v₀
             rw [(hW_mem (u₁ + u₂)).choose_spec, (hW_mem u₁).choose_spec, (hW_mem u₂).choose_spec]
             rfl
           exact (heq _ _ hsum).trans (by rw [map_add]; rfl)
         map_smul' c u := by
           let b : Module.End D V := rankOneEnd π (c • v₀)
-          have hsc : (hW_mem (c • u)).choose.1.unop v₀ =
-              (MulOpposite.op b • (hW_mem u).choose).1.unop v₀ := by
-            change (hW_mem (c • u)).choose.1.unop v₀ = (hW_mem u).choose.1.unop (b v₀)
+          have hsc : (hW_mem (c • u)).choose.val.unop v₀ =
+              (MulOpposite.op b • (hW_mem u).choose).val.unop v₀ := by
+            change (hW_mem (c • u)).choose.val.unop v₀ = (hW_mem u).choose.val.unop (b v₀)
             rw [(hW_mem (c • u)).choose_spec]; simp [b, hπ, (hW_mem u).choose_spec]
           calc (Φ (hW_mem (c • u)).choose).unop v₀
               = (Φ (MulOpposite.op b • (hW_mem u).choose)).unop v₀ := heq _ _ hsc
@@ -529,11 +531,11 @@ instance Module.End.instIsLeftSelfInjectiveOp : Ring.IsLeftSelfInjective (Module
     ext w
     let b : Module.End D V := rankOneEnd π w
     let xw : J := MulOpposite.op b • x
-    have hh_app : h (xw.1.unop v₀) = (Φ xw).unop v₀ :=
-      (LinearMap.congr_fun hh ⟨xw.1.unop v₀, ⟨xw, rfl⟩⟩).trans
-        (heq _ _ (hW_mem ⟨xw.1.unop v₀, ⟨xw, rfl⟩⟩).choose_spec)
-    calc (y * MulOpposite.op h).unop w = h (x.1.unop w) := rfl
-      _ = h (xw.1.unop v₀) := by change h (x.1.unop w) = h (x.1.unop (b v₀)); simp [b, hπ]
+    have hh_app : h (xw.val.unop v₀) = (Φ xw).unop v₀ :=
+      (LinearMap.congr_fun hh ⟨xw.val.unop v₀, ⟨xw, rfl⟩⟩).trans
+        (heq _ _ (hW_mem ⟨xw.val.unop v₀, ⟨xw, rfl⟩⟩).choose_spec)
+    calc (y * MulOpposite.op h).unop w = h (x.val.unop w) := rfl
+      _ = h (xw.val.unop v₀) := by change h (x.val.unop w) = h (x.val.unop (b v₀)); simp [b, hπ]
       _ = (Φ x).unop w := hh_app.trans (by rw [hsmul]; simp [b, hπ])
 
 /-- For any division ring `D` and left `D`-vector space `V`, `Module.End D V` is right
@@ -551,13 +553,13 @@ private lemma socle_self_ne_bot_of_left_inv {A : Type*} [Ring A] {e : A} (he : e
     · exact Or.inl rfl
     · refine Or.inr (eq_top_iff.mpr fun z _ ↦ ?_)
       obtain ⟨f, hfT, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hT_ne
-      obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp f.2
+      obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp f.property
       have hae0 : a * e ≠ 0 := fun h0 ↦ hf0 (Subtype.ext (ha.symm.trans h0))
       obtain ⟨b, hb⟩ := hinv a hae0
       have heT : ⟨e, Ideal.mem_span_singleton_self e⟩ ∈ T := by
         convert T.smul_mem b hfT using 1
-        exact Subtype.ext (by change e = b * f.1; rw [← ha, hb])
-      obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp z.2
+        exact Subtype.ext (by change e = b * f.val; rw [← ha, hb])
+      obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp z.property
       convert T.smul_mem r heT using 1
       exact Subtype.ext hr.symm
   exact fun hbot ↦ he ((Submodule.mem_bot _).mp

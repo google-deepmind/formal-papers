@@ -22,9 +22,9 @@ energy conservation `‖u ⊔ v‖^p + ‖u ⊓ v‖^p = ‖u‖^p + ‖v‖^p`,
   `TauCeti.realSign_mul_self_eq_abs`, `TauCeti.measurable_realSign`: three-valued Borel sign.
 * `TauCeti.W1p.jet_norm_le_of_value_gradient_le`, `TauCeti.W1p.norm_le_of_value_gradient_le`,
   `TauCeti.W1p.tendsto_jet_Lp_of_dominated`: jet-norm comparison and Vitali dominated convergence.
-* `TauCeti.W1p.posPart_zero`, `TauCeti.W1p.posPartAbove_zero_input`, `TauCeti.W1p.negPart`,
-  `TauCeti.W1p.abs`, `TauCeti.W1p.sup`, `TauCeti.W1p.inf`, and their algebraic, a.e. value, and
-  weak-gradient identities.
+* `TauCeti.W1p.posPartAbove_zero_input`, `TauCeti.W1p.negPart`, `TauCeti.W1p.abs`,
+  `TauCeti.W1p.sup`, `TauCeti.W1p.inf`, and their algebraic, a.e. value, and weak-gradient
+  identities.
 * `TauCeti.W1p.norm_gradient_abs_ae`, `TauCeti.W1p.norm_abs`,
   `TauCeti.W1p.norm_sup_rpow_add_norm_inf_rpow`: modulus isometry and `p`-th power lattice energy
   conservation.
@@ -32,6 +32,11 @@ energy conservation `‖u ⊔ v‖^p + ‖u ⊓ v‖^p = ‖u‖^p + ‖v‖^p`,
   `TauCeti.W1p.continuous_inf`, `TauCeti.W1p.negPart_mem_w1p0Submodule`,
   `TauCeti.W1p.abs_mem_w1p0Submodule`, `TauCeti.W1p.sup_mem_w1p0Submodule`,
   `TauCeti.W1p.inf_mem_w1p0Submodule`: norm continuity and `W^{1,p}_0` stability.
+
+## References
+
+* Emilia Anna Alfano, Luisa Fattorusso, Lubomira Softova, *Boundedness of the solutions of a
+  kind of nonlinear parabolic systems*, arXiv:2201.13166 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -172,20 +177,11 @@ private theorem ext_value_ae {u v : W1p mu Omega p}
     (h : ⇑(W1p.value u) =ᵐ[mu.restrict Omega] ⇑(W1p.value v)) : u = v :=
   W1p.ext_value (Lp.ext h)
 
-/-- The positive part of `0 ∈ W^{1,p}(Ω, μ)` is `0`. -/
-@[simp, grind =]
-theorem W1p.posPart_zero (hp : p ≠ ∞) : W1p.posPart hp (0 : W1p mu Omega p) = 0 := by
-  refine ext_value_ae ?_
-  have h0 : W1p.value (0 : W1p mu Omega p) = 0 := by rw [← W1p.valueL_apply, map_zero]
-  filter_upwards [value_posPart_ae hp (0 : W1p mu Omega p),
-    Lp.coeFn_zero ℝ p (mu.restrict Omega)] with x hx hz
-  rw [hx, h0, hz, Pi.zero_apply, max_self]
-
 /-- For `0 ≤ k`, the shifted positive part `(0 - k)⁺` of `0 ∈ W^{1,p}(Ω, μ)` is `0`. -/
 @[simp, grind =] theorem W1p.posPartAbove_zero_input (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k) :
     W1p.posPartAbove hp hk (0 : W1p mu Omega p) = 0 := by
   refine ext_value_ae ?_
-  have h0 : W1p.value (0 : W1p mu Omega p) = 0 := by rw [← W1p.valueL_apply, map_zero]
+  have h0 : W1p.value (0 : W1p mu Omega p) = 0 := map_zero W1p.value
   filter_upwards [W1p.value_posPartAbove_ae hp hk (0 : W1p mu Omega p),
     Lp.coeFn_zero ℝ p (mu.restrict Omega)] with x hx hz
   rw [hx, h0, hz, Pi.zero_apply, zero_sub, max_eq_right (neg_nonpos.mpr hk)]
@@ -232,7 +228,7 @@ theorem W1p.inf_def (hp : p ≠ ∞) (u v : W1p mu Omega p) :
       fun x ↦ -({y | W1p.value u y < 0}.indicator (⇑(W1p.gradient u)) x) := by
   rw [W1p.negPart_def]
   filter_upwards [W1p.gradient_posPart_ae hp (-u), W1p.value_neg_ae u,
-    W1p.gradient_neg u ▸ Lp.coeFn_neg (W1p.gradient u)] with x hx hv hg
+    map_neg W1p.gradient u ▸ Lp.coeFn_neg (W1p.gradient u)] with x hx hv hg
   rw [hx]
   by_cases hlt : W1p.value u x < 0
   · rw [indicator_of_mem (by rw [mem_ofPred_eq, hv, Pi.neg_apply]; exact neg_pos.mpr hlt), hg,
@@ -255,7 +251,7 @@ theorem W1p.inf_def (hp : p ≠ ∞) (u v : W1p mu Omega p) :
 @[simp] theorem W1p.gradient_abs_ae (hp : p ≠ ∞) (u : W1p mu Omega p) :
     ⇑(W1p.gradient (W1p.abs hp u)) =ᵐ[mu.restrict Omega]
       fun x ↦ realSign (W1p.value u x) • W1p.gradient u x := by
-  rw [W1p.abs_def, W1p.gradient_add]
+  rw [W1p.abs_def, map_add]
   filter_upwards [Lp.coeFn_add (W1p.gradient (W1p.posPart hp u))
       (W1p.gradient (W1p.negPart hp u)),
     W1p.gradient_posPart_ae hp u, W1p.gradient_negPart_ae hp u] with x hadd hpg hng
@@ -285,10 +281,10 @@ theorem W1p.inf_def (hp : p ≠ ∞) (u v : W1p mu Omega p) :
     ⇑(W1p.gradient (W1p.sup hp u v)) =ᵐ[mu.restrict Omega]
       fun x ↦ {y | W1p.value v y < W1p.value u y}.indicator (⇑(W1p.gradient u)) x +
         {y | W1p.value u y ≤ W1p.value v y}.indicator (⇑(W1p.gradient v)) x := by
-  rw [W1p.sup_def, W1p.gradient_add]
+  rw [W1p.sup_def, map_add]
   filter_upwards [Lp.coeFn_add (W1p.gradient v) (W1p.gradient (W1p.posPart hp (u - v))),
     W1p.gradient_posPart_ae hp (u - v), W1p.value_sub_ae u v,
-    W1p.gradient_sub u v ▸ Lp.coeFn_sub (W1p.gradient u) (W1p.gradient v)]
+    map_sub W1p.gradient u v ▸ Lp.coeFn_sub (W1p.gradient u) (W1p.gradient v)]
     with x hadd hpg hvsub hgs
   rw [hadd, Pi.add_apply, hpg]
   by_cases hlt : W1p.value v x < W1p.value u x
@@ -315,10 +311,10 @@ theorem W1p.inf_def (hp : p ≠ ∞) (u v : W1p mu Omega p) :
     ⇑(W1p.gradient (W1p.inf hp u v)) =ᵐ[mu.restrict Omega]
       fun x ↦ {y | W1p.value u y < W1p.value v y}.indicator (⇑(W1p.gradient u)) x +
         {y | W1p.value v y ≤ W1p.value u y}.indicator (⇑(W1p.gradient v)) x := by
-  rw [W1p.inf_def, W1p.gradient_sub]
+  rw [W1p.inf_def, map_sub]
   filter_upwards [Lp.coeFn_sub (W1p.gradient v) (W1p.gradient (W1p.posPart hp (v - u))),
     W1p.gradient_posPart_ae hp (v - u), W1p.value_sub_ae v u,
-    W1p.gradient_sub v u ▸ Lp.coeFn_sub (W1p.gradient v) (W1p.gradient u)]
+    map_sub W1p.gradient v u ▸ Lp.coeFn_sub (W1p.gradient v) (W1p.gradient u)]
     with x hsub hpg hvsub hgs
   rw [hsub, Pi.sub_apply, hpg]
   by_cases hlt : W1p.value u x < W1p.value v x

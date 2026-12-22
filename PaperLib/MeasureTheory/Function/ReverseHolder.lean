@@ -37,6 +37,11 @@ unconditionally under standard Lean axioms.
 - `MeasureTheory.reverseHolder_eq_witness_fin2`, `MeasureTheory.reverseHolder_lt_witness_fin2`,
   `MeasureTheory.reverseHolder_exponent_sharpness_fin2`: equality, strictness, and $p > 1$
   exponent-sharpness witnesses on `(Fin 2, Measure.count)`.
+
+## References
+
+* Tiantian Zhou, Yutian Lei, *Reversed inequality of the Herbst-type and the related
+  Euler-Lagrange system*, arXiv:2607.05928 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

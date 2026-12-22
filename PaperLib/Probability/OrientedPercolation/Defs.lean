@@ -53,6 +53,11 @@ $\widetilde{\mathbb{Z}}^2_+ = \{(x, n) \in \mathbb{Z} \times \mathbb{N} \mid x +
 - `ProbabilityTheory.stepTarget`, `ProbabilityTheory.HasInfiniteOrientedBondRay`,
   `ProbabilityTheory.geometricDefectPMF`, `ProbabilityTheory.geometricDefectMeasure`,
   `ProbabilityTheory.quenchedDefectBondMeasure`.
+
+## References
+
+* Lucas Leproult, Maria Eulália Vares, *Critical oriented percolation enhanced along random
+  supercritical horizontal lines*, arXiv:2610.18312 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,13 +87,14 @@ instance instCountableEvenLatticeSite : Countable EvenLatticeSite :=
 
 /-- Coordinate extensionality for `EvenLatticeSite`. -/
 @[ext]
-theorem EvenLatticeSite.ext {z w : EvenLatticeSite} (h1 : z.1.1 = w.1.1) (h2 : z.1.2 = w.1.2) :
+theorem EvenLatticeSite.ext {z w : EvenLatticeSite} (h1 : z.val.1 = w.val.1) (h2 : z.val.2 =
+    w.val.2) :
     z = w :=
   Subtype.ext (Prod.ext h1 h2)
 
 /-- Parity certificate `Even (z.1.1 + z.1.2)` of an `EvenLatticeSite`. -/
-theorem EvenLatticeSite.even_add (z : EvenLatticeSite) : Even (z.1.1 + (z.1.2 : ℤ)) :=
-  z.2
+theorem EvenLatticeSite.even_add (z : EvenLatticeSite) : Even (z.val.1 + (z.val.2 : ℤ)) :=
+  z.property
 
 /-- Space-time origin $(0, 0) \in \widetilde{\mathbb{Z}}^2_+$. -/
 def originEvenSite : EvenLatticeSite :=
@@ -99,36 +105,36 @@ theorem originEvenSite_def : originEvenSite = ⟨(0, 0), Even.zero⟩ := rfl
 
 /-- Underlying pair of `originEvenSite`. -/
 @[simp, grind =]
-theorem originEvenSite_val : originEvenSite.1 = (0, 0) := rfl
+theorem originEvenSite_val : originEvenSite.val = (0, 0) := rfl
 
 /-- Spatial coordinate of `originEvenSite`. -/
 @[simp, grind =]
-theorem originEvenSite_fst : originEvenSite.1.1 = 0 := rfl
+theorem originEvenSite_fst : originEvenSite.val.1 = 0 := rfl
 
 /-- Time coordinate of `originEvenSite`. -/
 @[simp, grind =]
-theorem originEvenSite_snd : originEvenSite.1.2 = 0 := rfl
+theorem originEvenSite_snd : originEvenSite.val.2 = 0 := rfl
 
 /-- Spatial reflection $(x, n) \mapsto (-x, n)$ on $\widetilde{\mathbb{Z}}^2_+$. -/
 def reflectEvenSite (z : EvenLatticeSite) : EvenLatticeSite :=
-  ⟨(-z.1.1, z.1.2), by
-    obtain ⟨k, hk⟩ := z.2
-    exact ⟨k - z.1.1, by omega⟩⟩
+  ⟨(-z.val.1, z.val.2), by
+    obtain ⟨k, hk⟩ := z.property
+    exact ⟨k - z.val.1, by omega⟩⟩
 
 /-- Definitional underlying pair of `reflectEvenSite`. -/
 @[simp, grind =]
 theorem reflectEvenSite_val (z : EvenLatticeSite) :
-    (reflectEvenSite z).1 = (-z.1.1, z.1.2) := rfl
+    (reflectEvenSite z).val = (-z.val.1, z.val.2) := rfl
 
 /-- Spatial coordinate of `reflectEvenSite z`. -/
 @[simp, grind =]
 theorem reflectEvenSite_fst (z : EvenLatticeSite) :
-    (reflectEvenSite z).1.1 = -z.1.1 := rfl
+    (reflectEvenSite z).val.1 = -z.val.1 := rfl
 
 /-- Time coordinate of `reflectEvenSite z`. -/
 @[simp, grind =]
 theorem reflectEvenSite_snd (z : EvenLatticeSite) :
-    (reflectEvenSite z).1.2 = z.1.2 := rfl
+    (reflectEvenSite z).val.2 = z.val.2 := rfl
 
 /-- `reflectEvenSite` is an involution on `EvenLatticeSite`. -/
 @[simp, grind =]
@@ -166,25 +172,25 @@ theorem reflectEvenSiteEquiv_symm :
 any shift $(b, m) \in \mathbb{Z} \times \mathbb{N}$ of even sum. -/
 def shiftEvenSite (b : ℤ) (m : ℕ) (hb : Even (b + (m : ℤ))) (z : EvenLatticeSite) :
     EvenLatticeSite :=
-  ⟨(z.1.1 + b, z.1.2 + m), by
-    obtain ⟨k₁, hk₁⟩ := z.2
+  ⟨(z.val.1 + b, z.val.2 + m), by
+    obtain ⟨k₁, hk₁⟩ := z.property
     obtain ⟨k₂, hk₂⟩ := hb
     exact ⟨k₁ + k₂, by push_cast; omega⟩⟩
 
 /-- Underlying pair of `shiftEvenSite`. -/
 @[simp, grind =]
 theorem shiftEvenSite_val (b : ℤ) (m : ℕ) (hb : Even (b + (m : ℤ))) (z : EvenLatticeSite) :
-    (shiftEvenSite b m hb z).1 = (z.1.1 + b, z.1.2 + m) := rfl
+    (shiftEvenSite b m hb z).val = (z.val.1 + b, z.val.2 + m) := rfl
 
 /-- Spatial coordinate of `shiftEvenSite`. -/
 @[simp, grind =]
 theorem shiftEvenSite_fst (b : ℤ) (m : ℕ) (hb : Even (b + (m : ℤ))) (z : EvenLatticeSite) :
-    (shiftEvenSite b m hb z).1.1 = z.1.1 + b := rfl
+    (shiftEvenSite b m hb z).val.1 = z.val.1 + b := rfl
 
 /-- Time coordinate of `shiftEvenSite`. -/
 @[simp, grind =]
 theorem shiftEvenSite_snd (b : ℤ) (m : ℕ) (hb : Even (b + (m : ℤ))) (z : EvenLatticeSite) :
-    (shiftEvenSite b m hb z).1.2 = z.1.2 + m := rfl
+    (shiftEvenSite b m hb z).val.2 = z.val.2 + m := rfl
 
 /-- Shifting `originEvenSite` by `(b, m)` produces `⟨(b, m), hb⟩`. -/
 @[simp]
@@ -196,29 +202,30 @@ theorem shiftEvenSite_origin (b : ℤ) (m : ℕ) (hb : Even (b + (m : ℤ))) :
 theorem shiftEvenSite_injective (b : ℤ) (m : ℕ) (hb : Even (b + (m : ℤ))) :
     Function.Injective (shiftEvenSite b m hb) := by
   intro z w h
-  have h1 := congrArg (fun u : EvenLatticeSite ↦ u.1.1) h
-  have h2 := congrArg (fun u : EvenLatticeSite ↦ u.1.2) h
+  have h1 := congrArg (fun u : EvenLatticeSite ↦ u.val.1) h
+  have h2 := congrArg (fun u : EvenLatticeSite ↦ u.val.2) h
   dsimp at h1 h2
   exact EvenLatticeSite.ext (by omega) (by omega)
 
 /-- Single oriented step $(x, n) \to (x \pm 1, n + 1)$ on $\widetilde{\mathbb{Z}}^2_+$. -/
 def EvenOrientedStep (z w : EvenLatticeSite) : Prop :=
-  w.1.2 = z.1.2 + 1 ∧ (w.1.1 = z.1.1 + 1 ∨ w.1.1 = z.1.1 - 1)
+  w.val.2 = z.val.2 + 1 ∧ (w.val.1 = z.val.1 + 1 ∨ w.val.1 = z.val.1 - 1)
 
 /-- Definitional characterization of `EvenOrientedStep`. -/
 @[simp, grind =]
 theorem evenOrientedStep_iff {z w : EvenLatticeSite} :
-    EvenOrientedStep z w ↔ w.1.2 = z.1.2 + 1 ∧ (w.1.1 = z.1.1 + 1 ∨ w.1.1 = z.1.1 - 1) :=
+    EvenOrientedStep z w ↔
+      w.val.2 = z.val.2 + 1 ∧ (w.val.1 = z.val.1 + 1 ∨ w.val.1 = z.val.1 - 1) :=
   Iff.rfl
 
 /-- Decidability of `EvenOrientedStep`. -/
 instance instDecidableRelEvenOrientedStep : DecidableRel EvenOrientedStep :=
   fun z w ↦ inferInstanceAs
-    (Decidable (w.1.2 = z.1.2 + 1 ∧ (w.1.1 = z.1.1 + 1 ∨ w.1.1 = z.1.1 - 1)))
+    (Decidable (w.val.2 = z.val.2 + 1 ∧ (w.val.1 = z.val.1 + 1 ∨ w.val.1 = z.val.1 - 1)))
 
 /-- Every oriented step increases the time coordinate by $1$. -/
 theorem EvenOrientedStep.snd_eq {z w : EvenLatticeSite} (h : EvenOrientedStep z w) :
-    w.1.2 = z.1.2 + 1 :=
+    w.val.2 = z.val.2 + 1 :=
   h.1
 
 /-- Spatial reflection preserves `EvenOrientedStep`. -/
@@ -273,14 +280,14 @@ theorem HasOrientedSitePath.mono {η η' : EvenLatticeSite → Bool} (hle : η �
 
 /-- Every oriented site path is nondecreasing in the time coordinate. -/
 theorem HasOrientedSitePath.snd_le {η : EvenLatticeSite → Bool} {z w : EvenLatticeSite}
-    (h : HasOrientedSitePath η z w) : z.1.2 ≤ w.1.2 := by
+    (h : HasOrientedSitePath η z w) : z.val.2 ≤ w.val.2 := by
   induction h with
   | refl _ => exact le_rfl
   | step hs _ _ ih => have := hs.snd_eq; omega
 
 /-- Forward-cone Lipschitz bound $|w_1 - z_1| \le w_2 - z_2$ along any oriented site path. -/
 theorem HasOrientedSitePath.abs_sub_fst_le {η : EvenLatticeSite → Bool} {z w : EvenLatticeSite}
-    (h : HasOrientedSitePath η z w) : |w.1.1 - z.1.1| ≤ (w.1.2 : ℤ) - (z.1.2 : ℤ) := by
+    (h : HasOrientedSitePath η z w) : |w.val.1 - z.val.1| ≤ (w.val.2 : ℤ) - (z.val.2 : ℤ) := by
   induction h with
   | refl _ => simp
   | step hs _ _ ih =>
@@ -416,31 +423,31 @@ $R(z, u, v) = \{w \in \widetilde{\mathbb{Z}}^2_+ \mid \exists s, t \in [0, 1),\;
 w_1 = z_1 + s u_1 + t v_1 \wedge w_2 = z_2 + t v_2\}$. -/
 def parallelogramBox (z u v : ℝ × ℝ) : Set EvenLatticeSite :=
   {w : EvenLatticeSite | ∃ s ∈ Set.Ico (0 : ℝ) 1, ∃ t ∈ Set.Ico (0 : ℝ) 1,
-    (w.1.1 : ℝ) = z.1 + s * u.1 + t * v.1 ∧ ((w.1.2 : ℕ) : ℝ) = z.2 + t * v.2}
+    (w.val.1 : ℝ) = z.1 + s * u.1 + t * v.1 ∧ ((w.val.2 : ℕ) : ℝ) = z.2 + t * v.2}
 
 /-- Definitional expansion of `parallelogramBox`. -/
 theorem parallelogramBox_def (z u v : ℝ × ℝ) :
     parallelogramBox z u v =
       {w : EvenLatticeSite | ∃ s ∈ Set.Ico (0 : ℝ) 1, ∃ t ∈ Set.Ico (0 : ℝ) 1,
-        (w.1.1 : ℝ) = z.1 + s * u.1 + t * v.1 ∧ ((w.1.2 : ℕ) : ℝ) = z.2 + t * v.2} := rfl
+        (w.val.1 : ℝ) = z.1 + s * u.1 + t * v.1 ∧ ((w.val.2 : ℕ) : ℝ) = z.2 + t * v.2} := rfl
 
 /-- Membership characterization for `parallelogramBox`. -/
 theorem mem_parallelogramBox_iff {z u v : ℝ × ℝ} {w : EvenLatticeSite} :
     w ∈ parallelogramBox z u v ↔
       ∃ s ∈ Set.Ico (0 : ℝ) 1, ∃ t ∈ Set.Ico (0 : ℝ) 1,
-        (w.1.1 : ℝ) = z.1 + s * u.1 + t * v.1 ∧ ((w.1.2 : ℕ) : ℝ) = z.2 + t * v.2 := Iff.rfl
+        (w.val.1 : ℝ) = z.1 + s * u.1 + t * v.1 ∧ ((w.val.2 : ℕ) : ℝ) = z.2 + t * v.2 := Iff.rfl
 
 /-- Bottom boundary $\partial_{\mathrm{bot}} R$: sites in $R$ of minimal time coordinate. -/
 def bottomBoundary (R : Set EvenLatticeSite) : Set EvenLatticeSite :=
-  {w ∈ R | ∀ w' ∈ R, w.1.2 ≤ w'.1.2}
+  {w ∈ R | ∀ w' ∈ R, w.val.2 ≤ w'.val.2}
 
 /-- Definitional expansion of `bottomBoundary`. -/
 theorem bottomBoundary_def (R : Set EvenLatticeSite) :
-    bottomBoundary R = {w ∈ R | ∀ w' ∈ R, w.1.2 ≤ w'.1.2} := rfl
+    bottomBoundary R = {w ∈ R | ∀ w' ∈ R, w.val.2 ≤ w'.val.2} := rfl
 
 /-- Membership characterization for `bottomBoundary`. -/
 theorem mem_bottomBoundary_iff {R : Set EvenLatticeSite} {w : EvenLatticeSite} :
-    w ∈ bottomBoundary R ↔ w ∈ R ∧ ∀ w' ∈ R, w.1.2 ≤ w'.1.2 := Iff.rfl
+    w ∈ bottomBoundary R ↔ w ∈ R ∧ ∀ w' ∈ R, w.val.2 ≤ w'.val.2 := Iff.rfl
 
 /-- `bottomBoundary R` is a subset of `R`. -/
 theorem bottomBoundary_subset (R : Set EvenLatticeSite) : bottomBoundary R ⊆ R :=
@@ -448,15 +455,15 @@ theorem bottomBoundary_subset (R : Set EvenLatticeSite) : bottomBoundary R ⊆ R
 
 /-- Top boundary $\partial_{\mathrm{top}} R$: sites in $R$ of maximal time coordinate. -/
 def topBoundary (R : Set EvenLatticeSite) : Set EvenLatticeSite :=
-  {w ∈ R | ∀ w' ∈ R, w'.1.2 ≤ w.1.2}
+  {w ∈ R | ∀ w' ∈ R, w'.val.2 ≤ w.val.2}
 
 /-- Definitional expansion of `topBoundary`. -/
 theorem topBoundary_def (R : Set EvenLatticeSite) :
-    topBoundary R = {w ∈ R | ∀ w' ∈ R, w'.1.2 ≤ w.1.2} := rfl
+    topBoundary R = {w ∈ R | ∀ w' ∈ R, w'.val.2 ≤ w.val.2} := rfl
 
 /-- Membership characterization for `topBoundary`. -/
 theorem mem_topBoundary_iff {R : Set EvenLatticeSite} {w : EvenLatticeSite} :
-    w ∈ topBoundary R ↔ w ∈ R ∧ ∀ w' ∈ R, w'.1.2 ≤ w.1.2 := Iff.rfl
+    w ∈ topBoundary R ↔ w ∈ R ∧ ∀ w' ∈ R, w'.val.2 ≤ w.val.2 := Iff.rfl
 
 /-- `topBoundary R` is a subset of `R`. -/
 theorem topBoundary_subset (R : Set EvenLatticeSite) : topBoundary R ⊆ R :=
@@ -465,15 +472,15 @@ theorem topBoundary_subset (R : Set EvenLatticeSite) : topBoundary R ⊆ R :=
 /-- Left boundary $\partial_{\mathrm{left}} R$: sites in $R$ of minimal spatial coordinate within
 their time layer. -/
 def leftBoundary (R : Set EvenLatticeSite) : Set EvenLatticeSite :=
-  {w ∈ R | ∀ w' ∈ R, w'.1.2 = w.1.2 → w.1.1 ≤ w'.1.1}
+  {w ∈ R | ∀ w' ∈ R, w'.val.2 = w.val.2 → w.val.1 ≤ w'.val.1}
 
 /-- Definitional expansion of `leftBoundary`. -/
 theorem leftBoundary_def (R : Set EvenLatticeSite) :
-    leftBoundary R = {w ∈ R | ∀ w' ∈ R, w'.1.2 = w.1.2 → w.1.1 ≤ w'.1.1} := rfl
+    leftBoundary R = {w ∈ R | ∀ w' ∈ R, w'.val.2 = w.val.2 → w.val.1 ≤ w'.val.1} := rfl
 
 /-- Membership characterization for `leftBoundary`. -/
 theorem mem_leftBoundary_iff {R : Set EvenLatticeSite} {w : EvenLatticeSite} :
-    w ∈ leftBoundary R ↔ w ∈ R ∧ ∀ w' ∈ R, w'.1.2 = w.1.2 → w.1.1 ≤ w'.1.1 := Iff.rfl
+    w ∈ leftBoundary R ↔ w ∈ R ∧ ∀ w' ∈ R, w'.val.2 = w.val.2 → w.val.1 ≤ w'.val.1 := Iff.rfl
 
 /-- `leftBoundary R` is a subset of `R`. -/
 theorem leftBoundary_subset (R : Set EvenLatticeSite) : leftBoundary R ⊆ R :=
@@ -482,15 +489,15 @@ theorem leftBoundary_subset (R : Set EvenLatticeSite) : leftBoundary R ⊆ R :=
 /-- Right boundary $\partial_{\mathrm{right}} R$: sites in $R$ of maximal spatial coordinate within
 their time layer. -/
 def rightBoundary (R : Set EvenLatticeSite) : Set EvenLatticeSite :=
-  {w ∈ R | ∀ w' ∈ R, w'.1.2 = w.1.2 → w'.1.1 ≤ w.1.1}
+  {w ∈ R | ∀ w' ∈ R, w'.val.2 = w.val.2 → w'.val.1 ≤ w.val.1}
 
 /-- Definitional expansion of `rightBoundary`. -/
 theorem rightBoundary_def (R : Set EvenLatticeSite) :
-    rightBoundary R = {w ∈ R | ∀ w' ∈ R, w'.1.2 = w.1.2 → w'.1.1 ≤ w.1.1} := rfl
+    rightBoundary R = {w ∈ R | ∀ w' ∈ R, w'.val.2 = w.val.2 → w'.val.1 ≤ w.val.1} := rfl
 
 /-- Membership characterization for `rightBoundary`. -/
 theorem mem_rightBoundary_iff {R : Set EvenLatticeSite} {w : EvenLatticeSite} :
-    w ∈ rightBoundary R ↔ w ∈ R ∧ ∀ w' ∈ R, w'.1.2 = w.1.2 → w'.1.1 ≤ w.1.1 := Iff.rfl
+    w ∈ rightBoundary R ↔ w ∈ R ∧ ∀ w' ∈ R, w'.val.2 = w.val.2 → w'.val.1 ≤ w.val.1 := Iff.rfl
 
 /-- `rightBoundary R` is a subset of `R`. -/
 theorem rightBoundary_subset (R : Set EvenLatticeSite) : rightBoundary R ⊆ R :=
@@ -561,28 +568,28 @@ section BondGeometricDefects
 $z = (x, n)$, sending `true` to $(x + 1, n + 1)$ and `false` to $(x - 1, n + 1)$. -/
 def stepTarget (z : EvenLatticeSite) (d : Bool) : EvenLatticeSite :=
   if d then
-    ⟨(z.1.1 + 1, z.1.2 + 1), by
-      obtain ⟨k, hk⟩ := z.2
+    ⟨(z.val.1 + 1, z.val.2 + 1), by
+      obtain ⟨k, hk⟩ := z.property
       exact ⟨k + 1, by push_cast; omega⟩⟩
   else
-    ⟨(z.1.1 - 1, z.1.2 + 1), by
-      obtain ⟨k, hk⟩ := z.2
+    ⟨(z.val.1 - 1, z.val.2 + 1), by
+      obtain ⟨k, hk⟩ := z.property
       exact ⟨k, by push_cast; omega⟩⟩
 
 /-- Evaluation of `stepTarget` in the rightward (`true`) direction. -/
 @[simp, grind =]
 theorem stepTarget_true_val (z : EvenLatticeSite) :
-    (stepTarget z true).1 = (z.1.1 + 1, z.1.2 + 1) := rfl
+    (stepTarget z true).val = (z.val.1 + 1, z.val.2 + 1) := rfl
 
 /-- Evaluation of `stepTarget` in the leftward (`false`) direction. -/
 @[simp, grind =]
 theorem stepTarget_false_val (z : EvenLatticeSite) :
-    (stepTarget z false).1 = (z.1.1 - 1, z.1.2 + 1) := rfl
+    (stepTarget z false).val = (z.val.1 - 1, z.val.2 + 1) := rfl
 
 /-- Time coordinate of `stepTarget z d`. -/
 @[simp, grind =]
 theorem stepTarget_snd (z : EvenLatticeSite) (d : Bool) :
-    (stepTarget z d).1.2 = z.1.2 + 1 := by
+    (stepTarget z d).val.2 = z.val.2 + 1 := by
   cases d <;> rfl
 
 /-- Every directed bond target `stepTarget z d` forms an `EvenOrientedStep` from `z`. -/
@@ -734,13 +741,14 @@ $n$ is open independently with probability $p^{1 + \zeta_n}$. -/
 noncomputable def quenchedDefectBondMeasure (p : unitInterval) (ζ : ℕ → ℕ) :
     Measure (EvenLatticeSite × Bool → Bool) :=
   bernoulliProdMeasure fun e ↦
-    ⟨(p : ℝ) ^ (1 + ζ e.1.1.2), pow_nonneg p.2.1 _, pow_le_one₀ p.2.1 p.2.2⟩
+    ⟨(p : ℝ) ^ (1 + ζ e.1.val.2), pow_nonneg p.property.1 _, pow_le_one₀ p.property.1 p.property.2⟩
 
 /-- Definitional expansion of `quenchedDefectBondMeasure`. -/
 theorem quenchedDefectBondMeasure_def (p : unitInterval) (ζ : ℕ → ℕ) :
     quenchedDefectBondMeasure p ζ =
       bernoulliProdMeasure fun e ↦
-        ⟨(p : ℝ) ^ (1 + ζ e.1.1.2), pow_nonneg p.2.1 _, pow_le_one₀ p.2.1 p.2.2⟩ := rfl
+        ⟨(p : ℝ) ^ (1 +
+          ζ e.1.val.2), pow_nonneg p.property.1 _, pow_le_one₀ p.property.1 p.property.2⟩ := rfl
 
 /-- `quenchedDefectBondMeasure p ζ` is a probability measure for every $p \in [0, 1]$ and
 $\zeta : \mathbb{N} \to \mathbb{N}$. -/
@@ -753,7 +761,7 @@ instance instIsProbabilityMeasureQuenchedDefectBondMeasure (p : unitInterval) (�
 @[simp]
 theorem quenchedDefectBondMeasure_real_eval_true (p : unitInterval) (ζ : ℕ → ℕ)
     (e : EvenLatticeSite × Bool) :
-    (quenchedDefectBondMeasure p ζ).real {ω | ω e = true} = (p : ℝ) ^ (1 + ζ e.1.1.2) := by
+    (quenchedDefectBondMeasure p ζ).real {ω | ω e = true} = (p : ℝ) ^ (1 + ζ e.1.val.2) := by
   rw [quenchedDefectBondMeasure_def, bernoulliProdMeasure_real_eval_true]
 
 /-- In the zero-defect environment $\zeta \equiv 0$, `quenchedDefectBondMeasure p (fun _ ↦ 0)`

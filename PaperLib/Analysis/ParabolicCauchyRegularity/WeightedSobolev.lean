@@ -437,8 +437,10 @@ theorem MemWholeSpaceSobolevH1.exists_w1p (hf : MemWholeSpaceSobolevH1 f) :
     (hf.hasWeakFDerivOn_wholeSpaceWeakGradient.congr_ae hf_res.coeFn_toLp.symm).congr_ae_deriv
       (hg_res.coeFn_toLp.mono fun _ hx ↦ by dsimp only; rw [hx])
   refine ⟨TauCeti.W1p.mk (hf_res.toLp f) (hg_res.toLp (wholeSpaceWeakGradient f)) hw, ?_, ?_⟩
-  · simpa [TauCeti.W1p.value_mk] using hf_res.coeFn_toLp
-  · simpa [TauCeti.W1p.gradient_mk] using hg_res.coeFn_toLp
+  · rw [TauCeti.W1p.value_mk]
+    simpa using hf_res.coeFn_toLp
+  · rw [TauCeti.W1p.gradient_mk]
+    simpa using hg_res.coeFn_toLp
 
 /-- Conversely, the value representative of every element $u \in W^{1,2}(\mathbb{R}^d)$
 (`TauCeti.W1p volume ⊤ 2`) satisfies `MemWholeSpaceSobolevH1`. -/
@@ -645,7 +647,8 @@ theorem memParabolicInitialSpace_iff_enorm_lt_top :
     refine ⟨fun hf ↦ ⟨hf.1.weightedSpaceLENorm_lt_top,
       hf.2.memLp_wholeSpaceWeakGradient.eLpNorm_lt_top⟩, fun ⟨hw, _⟩ ↦ ?_⟩
     rw [weightedSpaceLENorm_apply, ENNReal.add_lt_top] at hw
-    exact ⟨⟨memLp_one_iff_integrable.mp hw.1, hH1.memLp_two⟩, hH1⟩
+    exact ⟨⟨memLp_one_iff_integrable.mp ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).mpr hw.1),
+      hH1.memLp_two⟩, hH1⟩
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hH1]
     exact ⟨fun hf ↦ absurd hf.2 hH1, fun h ↦ absurd h (lt_irrefl ⊤)⟩
 
@@ -962,7 +965,7 @@ lemma memLp_two_wholeSpaceGaussian (c : ℝ) {b : ℝ} (hb : 0 < b) :
   have heq : (fun v : EuclideanSpace ℝ (Fin d) ↦ ‖wholeSpaceGaussian c b v‖ ^ 2) =
       wholeSpaceGaussian (c ^ 2) (2 * b) := by
     ext v; rw [wholeSpaceGaussian_apply, wholeSpaceGaussian_apply, Real.norm_eq_abs, sq_abs,
-      mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+      mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
   rw [heq]
   exact (memWeightedL1_wholeSpaceGaussian 0 (c ^ 2) (mul_pos two_pos hb)).integrable le_rfl
 
@@ -1011,7 +1014,7 @@ theorem memWholeSpaceSobolevH1_wholeSpaceGaussian (c : ℝ) {b : ℝ} (hb : 0 < 
     Real.norm_eq_abs, mul_pow, sq_abs, wholeSpaceGaussian_apply, wholeSpaceGaussian_apply,
     japaneseBracket_rpow_two]
   have hexp2 : Real.exp (-b * ‖v‖ ^ 2) ^ 2 = Real.exp (-(2 * b) * ‖v‖ ^ 2) := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   calc (-2 * b * (c * Real.exp (-b * ‖v‖ ^ 2))) ^ 2 * ‖v‖ ^ 2
       = (4 * b ^ 2 * c ^ 2) * (‖v‖ ^ 2 * Real.exp (-(2 * b) * ‖v‖ ^ 2)) := by rw [← hexp2]; ring
     _ ≤ (4 * b ^ 2 * c ^ 2) * ((1 + ‖v‖ ^ 2) * (1 * Real.exp (-(2 * b) * ‖v‖ ^ 2))) := by
@@ -1028,7 +1031,7 @@ theorem memParabolicInitialSpace_wholeSpaceGaussian (c : ℝ) {b : ℝ} (hb : 0 
 private lemma not_memLp_two_const_one [NeZero d] :
     ¬MemLp (fun _ : EuclideanSpace ℝ (Fin d) ↦ (1 : ℝ)) 2 volume := by
   intro hlp
-  rw [memLp_const_iff two_ne_zero ENNReal.ofNat_ne_top] at hlp
+  rw [memLp_const_iff ENNReal.ofNat_ne_top] at hlp
   rcases hlp with hzero | hfin
   · exact one_ne_zero hzero
   · have : Infinite (EuclideanSpace ℝ (Fin d)) :=

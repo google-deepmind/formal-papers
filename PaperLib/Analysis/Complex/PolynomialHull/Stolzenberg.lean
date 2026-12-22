@@ -58,6 +58,8 @@ clopenness along the connected ray $[s, \infty)$.
   `doi:10.1016/s0924-6509(08)x7016-3`.
 * J. Wermer, *Banach Algebras and Several Complex Variables*, 2nd ed., Springer, 1976,
   `doi:10.1007/978-1-4757-3878-0`, ISBN 978-1-4757-3880-3.
+* Marko Slapar, *Polynomial convexity with degree bounds*, arXiv:2403.14529 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -86,7 +88,7 @@ private noncomputable def polyEvalAlgHom {ι : Type*} [Finite ι] (K : Set (ι �
     MvPolynomial ι ℂ →ₐ[ℂ] C(K, ℂ) where
   toFun P :=
     have := Fintype.ofFinite ι
-    ⟨fun w ↦ eval w.1 P, (MvPolynomial.continuous_eval P).comp continuous_subtype_val⟩
+    ⟨fun w ↦ eval w.val P, (MvPolynomial.continuous_eval P).comp continuous_subtypeVal⟩
   map_one' := by ext; simp
   map_mul' _ _ := by ext; simp
   map_zero' := by ext; simp
@@ -101,7 +103,7 @@ theorem isCompact_polynomialHull {ι : Type*} [Finite ι] {K : Set (ι → ℂ)}
   refine (isCompact_closedBall (0 : ι → ℂ) R).of_isClosed_subset
     (TauCeti.isClosed_polynomialHull K) ?_
   calc TauCeti.polynomialHull K
-      ⊆ TauCeti.polynomialHull (closedBall 0 R) := TauCeti.polynomialHull_mono hR
+      ⊆ TauCeti.polynomialHull (closedBall 0 R) := TauCeti.polynomialHull.monotone hR
     _ ⊆ closedBall 0 R := TauCeti.isPolynomiallyConvex_iff.mp
         (TauCeti.isPolynomiallyConvex_closedBall 0 R)
 
@@ -149,7 +151,7 @@ private lemma exists_poly_approx_inv_of_nonvanishing {ι : Type*} [Finite ι]
         change ‖polyEvalAlgHom K P‖ ≤ c
         rw [ContinuousMap.norm_le _ hc0]
         intro x
-        exact hc x.1 x.2
+        exact hc x.val x.property
       rw [← hw₀_eval P]
       exact hnorm_le.trans hpA_le
     exact hQ_nz w₀ hw₀_hull (hw₀_eval Q ▸ hφ0)
@@ -157,12 +159,12 @@ private lemma exists_poly_approx_inv_of_nonvanishing {ι : Type*} [Finite ι]
   obtain ⟨u, hu⟩ := hqA_unit
   let gA : A := ↑u⁻¹
   have hmul_one : toA Q * gA = 1 := hu ▸ Units.mul_inv u
-  have hgC_eq : ∀ x : K, (gA : C(K, ℂ)) x = (eval x.1 Q)⁻¹ := fun x ↦ by
+  have hgC_eq : ∀ x : K, (gA : C(K, ℂ)) x = (eval x.val Q)⁻¹ := fun x ↦ by
     have hx1 : (polyEvalAlgHom K Q) x * (gA : C(K, ℂ)) x = 1 := by
       simpa [toA] using congrArg (fun f : A ↦ (f : C(K, ℂ)) x) hmul_one
     exact eq_inv_of_mul_eq_one_right hx1
   have hg_mem_cl : (gA : C(K, ℂ)) ∈ closure (Set.range (polyEvalAlgHom K)) := by
-    have hmem : (gA : C(K, ℂ)) ∈ (R₀.topologicalClosure : Set C(K, ℂ)) := gA.2
+    have hmem : (gA : C(K, ℂ)) ∈ (R₀.topologicalClosure : Set C(K, ℂ)) := gA.property
     rwa [Subalgebra.topologicalClosure_coe, AlgHom.coe_range] at hmem
   obtain ⟨fR, hfR, hdist⟩ := Metric.mem_closure_iff.mp hg_mem_cl θ hθ
   obtain ⟨R, rfl⟩ := hfR
@@ -251,22 +253,22 @@ private lemma exists_radius_uniform_approx_on_compact {ι : Type*} [Finite ι]
     {d : ℕ∞} {s : ℝ} {F : ℝ → (ι → ℂ) → ℂ}
     (hF : IsAlgebraicHypersurfaceCurve d s F) {L : Set (ι → ℂ)} (hL : IsCompact L)
     (hL_ne : L.Nonempty) (t : ↥(Set.Ici s)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r > 0, ∀ t' : ↥(Set.Ici s), dist t' t < r → ∀ w ∈ L, ‖F t'.1 w - F t.1 w‖ < ε := by
+    ∃ r > 0, ∀ t' : ↥(Set.Ici s), dist t' t < r → ∀ w ∈ L, ‖F t'.val w - F t.val w‖ < ε := by
   cases nonempty_fintype ι
   have hjoint : ∀ z : ↥L, ∃ rz > 0, ∀ t' : ↥(Set.Ici s), dist t' t < rz →
-      ∀ w ∈ Metric.ball z.1 rz, ‖F t'.1 w - F t.1 z.1‖ < ε / 2 := fun z ↦ by
+      ∀ w ∈ Metric.ball z.val rz, ‖F t'.val w - F t.val z.val‖ < ε / 2 := fun z ↦ by
     have hcont_at : ContinuousWithinAt (fun p : ℝ × (ι → ℂ) ↦ F p.1 p.2)
-        (Set.Ici s ×ˢ Set.univ) (t.1, z.1) := hF.1 (t.1, z.1) ⟨t.2, mem_univ z.1⟩
+        (Set.Ici s ×ˢ Set.univ) (t.val, z.val) := hF.1 (t.val, z.val) ⟨t.property, mem_univ z.val⟩
     obtain ⟨δz, hδz_pos, hδz⟩ := Metric.continuousWithinAt_iff.mp hcont_at (ε / 2) (by positivity)
     refine ⟨δz, hδz_pos, fun t' ht' w hw ↦ ?_⟩
-    have hdist_prod : dist (t'.1, w) (t.1, z.1) < δz := by
+    have hdist_prod : dist (t'.val, w) (t.val, z.val) < δz := by
       rw [Prod.dist_eq]
       exact max_lt ht' (mem_ball.mp hw)
-    simpa [dist_eq_norm] using hδz ⟨t'.2, mem_univ w⟩ hdist_prod
+    simpa [dist_eq_norm] using hδz ⟨t'.property, mem_univ w⟩ hdist_prod
   choose rz hrz_pos hbound_z using hjoint
-  have hcov : L ⊆ ⋃ z : ↥L, Metric.ball z.1 (rz z) := fun z hz ↦
+  have hcov : L ⊆ ⋃ z : ↥L, Metric.ball z.val (rz z) := fun z hz ↦
     mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (hrz_pos ⟨z, hz⟩)⟩
-  obtain ⟨fin, hfin_cov⟩ := hL.elim_finite_subcover (fun z : ↥L ↦ Metric.ball z.1 (rz z))
+  obtain ⟨fin, hfin_cov⟩ := hL.elim_finite_subcover (fun z : ↥L ↦ Metric.ball z.val (rz z))
     (fun _ ↦ isOpen_ball) hcov
   have hfin_ne : fin.Nonempty := by
     obtain ⟨z₁, hz₁⟩ := hL_ne
@@ -277,10 +279,11 @@ private lemma exists_radius_uniform_approx_on_compact {ι : Type*} [Finite ι]
   refine ⟨r, hr_pos, fun t' ht' w hw ↦ ?_⟩
   obtain ⟨z, hzfin, hw_ball⟩ := mem_iUnion₂.mp (hfin_cov hw)
   have ht'_rz : dist t' t < rz z := lt_of_lt_of_le ht' (Finset.inf'_le rz hzfin)
-  have h1 : ‖F t'.1 w - F t.1 z.1‖ < ε / 2 := hbound_z z t' ht'_rz w hw_ball
-  have h2 : ‖F t.1 w - F t.1 z.1‖ < ε / 2 := hbound_z z t (by simp [hrz_pos z]) w hw_ball
-  have hid : F t'.1 w - F t.1 w = (F t'.1 w - F t.1 z.1) - (F t.1 w - F t.1 z.1) := by ring
-  calc ‖F t'.1 w - F t.1 w‖ ≤ ‖F t'.1 w - F t.1 z.1‖ + ‖F t.1 w - F t.1 z.1‖ :=
+  have h1 : ‖F t'.val w - F t.val z.val‖ < ε / 2 := hbound_z z t' ht'_rz w hw_ball
+  have h2 : ‖F t.val w - F t.val z.val‖ < ε / 2 := hbound_z z t (by simp [hrz_pos z]) w hw_ball
+  have hid : F t'.val w - F t.val w =
+      (F t'.val w - F t.val z.val) - (F t.val w - F t.val z.val) := by ring
+  calc ‖F t'.val w - F t.val w‖ ≤ ‖F t'.val w - F t.val z.val‖ + ‖F t.val w - F t.val z.val‖ :=
         hid ▸ norm_sub_le _ _
     _ < ε / 2 + ε / 2 := add_lt_add h1 h2
     _ = ε := add_halves ε
@@ -314,56 +317,56 @@ theorem okaPolyHullDeg_top {K : Set (ι → ℂ)} (hK : IsCompact K) :
     · simp at hz₀
     let PK : Set (ι → ℂ) := TauCeti.polynomialHull K
     have hPK_compact : IsCompact PK := isCompact_polynomialHull hK
-    have hPK_ne : PK.Nonempty := hKne.mono (TauCeti.subset_polynomialHull K)
-    let U : Set ↥(Set.Ici s) := {t | ∀ z ∈ PK, F t.1 z ≠ 0}
+    have hPK_ne : PK.Nonempty := hKne.mono (TauCeti.polynomialHull.le_closure K)
+    let U : Set ↥(Set.Ici s) := {t | ∀ z ∈ PK, F t.val z ≠ 0}
     -- Step 1: `U` is open in `[s, ∞)` by compactness of `PK` and uniform continuity in `t`.
     have hU_open : IsOpen U := by
       rw [Metric.isOpen_iff]
       intro t ht
-      have hFt_cont := continuous_slice_of_isAlgebraicHypersurfaceCurve hF t.2
+      have hFt_cont := continuous_slice_of_isAlgebraicHypersurfaceCurve hF t.property
       obtain ⟨w_min, hw_min, hmin⟩ :=
         hPK_compact.exists_isMinOn hPK_ne hFt_cont.norm.continuousOn
-      set η : ℝ := ‖F t.1 w_min‖
+      set η : ℝ := ‖F t.val w_min‖
       have hη_pos : 0 < η := norm_pos_iff.mpr (ht w_min hw_min)
       obtain ⟨r, hr_pos, hr⟩ :=
         exists_radius_uniform_approx_on_compact hF hPK_compact hPK_ne t (half_pos hη_pos)
       refine ⟨r, hr_pos, fun t' ht' w hw hF0 ↦ ?_⟩
       have hdiff := hr t' (mem_ball.mp ht') w hw
       rw [hF0, zero_sub, norm_neg] at hdiff
-      have hge : η ≤ ‖F t.1 w‖ := hmin hw
+      have hge : η ≤ ‖F t.val w‖ := hmin hw
       linarith
     -- Step 2: `U` is closed in `[s, ∞)` using the uniform-algebra lower bound on `PK`.
     have hU_closed : IsClosed U := by
       rw [← closure_subset_iff_isClosed]
       intro t ht_cl
-      have hFt_cont := continuous_slice_of_isAlgebraicHypersurfaceCurve hF t.2
-      have hFt_nz_K : ∀ x ∈ K, F t.1 x ≠ 0 := fun x hx h0 ↦
-        Set.eq_empty_iff_forall_notMem.mp (hdisj t.1 t.2) x ⟨h0, hx⟩
+      have hFt_cont := continuous_slice_of_isAlgebraicHypersurfaceCurve hF t.property
+      have hFt_nz_K : ∀ x ∈ K, F t.val x ≠ 0 := fun x hx h0 ↦
+        Set.eq_empty_iff_forall_notMem.mp (hdisj t.val t.property) x ⟨h0, hx⟩
       obtain ⟨x_min, hx_min, hmin_K⟩ := hK.exists_isMinOn hKne hFt_cont.norm.continuousOn
-      set δ : ℝ := ‖F t.1 x_min‖
+      set δ : ℝ := ‖F t.val x_min‖
       have hδ_pos : 0 < δ := norm_pos_iff.mpr (hFt_nz_K x_min hx_min)
       obtain ⟨r, hr_pos, hr⟩ :=
         exists_radius_uniform_approx_on_compact hF hPK_compact hPK_ne t (by positivity : 0 < δ / 3)
       obtain ⟨t', ht'_U, ht'_dist⟩ := Metric.mem_closure_iff.mp ht_cl r hr_pos
       have ht'_dist' : dist t' t < r := by rwa [dist_comm]
-      obtain ⟨Qt', -, hQt'⟩ := hF.2 t'.1 t'.2
+      obtain ⟨Qt', -, hQt'⟩ := hF.2 t'.val t'.property
       have hQt'_nz : ∀ z ∈ PK, eval z Qt' ≠ 0 := fun z hz ↦ by
         have := ht'_U z hz
         rwa [hQt'] at this
       have hQt'_K : ∀ x ∈ K, 2 * δ / 3 ≤ ‖eval x Qt'‖ := fun x hx ↦ by
-        have hdiff := hr t' ht'_dist' x (TauCeti.subset_polynomialHull K hx)
-        have hge : δ ≤ ‖F t.1 x‖ := hmin_K hx
-        have htri : ‖F t.1 x‖ ≤ ‖F t'.1 x - F t.1 x‖ + ‖F t'.1 x‖ := by
-          have hid : F t.1 x = -(F t'.1 x - F t.1 x) + F t'.1 x := by ring
-          calc ‖F t.1 x‖ = ‖-(F t'.1 x - F t.1 x) + F t'.1 x‖ := by rw [← hid]
-            _ ≤ ‖-(F t'.1 x - F t.1 x)‖ + ‖F t'.1 x‖ := norm_add_le _ _
-            _ = ‖F t'.1 x - F t.1 x‖ + ‖F t'.1 x‖ := by rw [norm_neg]
-        have hge' : 2 * δ / 3 ≤ ‖F t'.1 x‖ := by linarith
+        have hdiff := hr t' ht'_dist' x (TauCeti.polynomialHull.le_closure K hx)
+        have hge : δ ≤ ‖F t.val x‖ := hmin_K hx
+        have htri : ‖F t.val x‖ ≤ ‖F t'.val x - F t.val x‖ + ‖F t'.val x‖ := by
+          have hid : F t.val x = -(F t'.val x - F t.val x) + F t'.val x := by ring
+          calc ‖F t.val x‖ = ‖-(F t'.val x - F t.val x) + F t'.val x‖ := by rw [← hid]
+            _ ≤ ‖-(F t'.val x - F t.val x)‖ + ‖F t'.val x‖ := norm_add_le _ _
+            _ = ‖F t'.val x - F t.val x‖ + ‖F t'.val x‖ := by rw [norm_neg]
+        have hge' : 2 * δ / 3 ≤ ‖F t'.val x‖ := by linarith
         rwa [hQt'] at hge'
       intro z hz hFz0
       have hQt'_z : 2 * δ / 3 ≤ ‖eval z Qt'‖ :=
         norm_eval_ge_on_polynomialHull_of_nonvanishing hK hQt'_nz (by positivity) hQt'_K hz
-      have hFt'_z : 2 * δ / 3 ≤ ‖F t'.1 z‖ := by rwa [hQt']
+      have hFt'_z : 2 * δ / 3 ≤ ‖F t'.val z‖ := by rwa [hQt']
       have hdiff := hr t' ht'_dist' z hz
       rw [hFz0, sub_zero] at hdiff
       linarith

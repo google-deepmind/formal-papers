@@ -27,6 +27,11 @@ Tardos–Kaiser transversal bound $\tau(\mathcal{F}) \le (d^2 - d) p$ under stan
   `SetFamily.piercingNumber_le_of_isSeparatedDInterval`,
   `SetFamily.natPiercingNumber_le_of_isSeparatedDInterval`,
   `SetFamily.piercingNumber_twoIntervalWitnessFamily`.
+
+## References
+
+* Shira Zerbib, *Bounds on piercing and line-piercing numbers in families of convex sets in the
+  plane*, arXiv:2303.16240 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -278,10 +283,10 @@ private lemma convex_dSimplexProd (d m : ℕ) : Convex ℝ (dSimplexProd d m) :=
   convex_pi fun _ _ ↦ convex_kkmSimplex (Fin (m + 1))
 
 private def lowerSum {d m : ℕ} (x : Fin d → Fin (m + 1) → ℝ) (j : Fin d) (r : Fin (m + 1)) : ℝ :=
-  ∑ s : Fin (m + 1), if s.1 < r.1 then x j s else 0
+  ∑ s : Fin (m + 1), if s.val < r.val then x j s else 0
 
 private def upperSum {d m : ℕ} (x : Fin d → Fin (m + 1) → ℝ) (j : Fin d) (r : Fin (m + 1)) : ℝ :=
-  ∑ s : Fin (m + 1), if s.1 ≤ r.1 then x j s else 0
+  ∑ s : Fin (m + 1), if s.val ≤ r.val then x j s else 0
 
 private def cutPt {d m : ℕ} (x : Fin d → Fin (m + 1) → ℝ) (j : Fin d) (k : Fin m) : ℝ :=
   upperSum x j k.castSucc
@@ -293,9 +298,9 @@ private lemma upperSum_sub_lowerSum {d m : ℕ} (x : Fin d → Fin (m + 1) → �
     (r : Fin (m + 1)) : upperSum x j r - lowerSum x j r = x j r := by
   dsimp only [upperSum, lowerSum]; rw [← Finset.sum_sub_distrib]
   have hterm : ∀ s : Fin (m + 1),
-      (if s.1 ≤ r.1 then x j s else 0) - (if s.1 < r.1 then x j s else 0) =
+      (if s.val ≤ r.val then x j s else 0) - (if s.val < r.val then x j s else 0) =
         if s = r then x j s else 0 := fun s ↦ by
-    rcases lt_trichotomy s.1 r.1 with hlt | heq | hgt
+    rcases lt_trichotomy s.val r.val with hlt | heq | hgt
     · simp [Fin.ne_of_val_ne hlt.ne, hlt, hlt.le]
     · cases Fin.ext heq; simp
     · simp [Fin.ne_of_val_ne hgt.ne', not_lt_of_gt hgt, not_le_of_gt hgt]
@@ -333,9 +338,10 @@ private lemma exists_slotIoo_subset_of_disjoint_cutPt {d m : ℕ}
   let r : Fin (m + 1) := A.max' hA_ne
   have hr_low : lowerSum x j r < a := (Finset.mem_filter.mp (A.max'_mem hA_ne)).2
   have hr_up : b < upperSum x j r := by
-    rcases Nat.lt_or_ge r.1 m with hr_lt | hr_ge
-    · let k : Fin m := ⟨r.1, hr_lt⟩
-      have hr_lt' : r < k.succ := by rw [Fin.lt_def, Fin.val_succ]; change r.1 < r.1 + 1; omega
+    rcases Nat.lt_or_ge r.val m with hr_lt | hr_ge
+    · let k : Fin m := ⟨r.val, hr_lt⟩
+      have hr_lt' : r < k.succ := by
+        rw [Fin.lt_def, Fin.val_succ]; change r.val < r.val + 1; omega
       have hle_a : a ≤ lowerSum x j k.succ := by
         simpa [A] using (fun hm ↦ not_le_of_gt hr_lt' (A.le_max' k.succ hm) : k.succ ∉ A)
       have hcut_eq : lowerSum x j k.succ = cutPt x j k := Finset.sum_congr rfl fun s _ ↦
@@ -343,19 +349,19 @@ private lemma exists_slotIoo_subset_of_disjoint_cutPt {d m : ℕ}
       have hnot_Icc := havoid k; rw [Set.mem_Icc, not_and] at hnot_Icc
       exact (show cutPt x j k = upperSum x j r from congrArg (upperSum x j) (Fin.ext rfl)) ▸
         lt_of_not_ge (hnot_Icc (hcut_eq ▸ hle_a))
-    · have hr_last : r = Fin.last m := Fin.ext (le_antisymm (Nat.lt_succ_iff.mp r.2) hr_ge)
+    · have hr_last : r = Fin.last m := Fin.ext (le_antisymm (Nat.lt_succ_iff.mp r.isLt) hr_ge)
       have hup_last : upperSum x j (Fin.last m) = 1 := by
-        rw [upperSum, Finset.sum_congr rfl fun s _ ↦ show (if s.1 ≤ (Fin.last m).1 then x j s
+        rw [upperSum, Finset.sum_congr rfl fun s _ ↦ show (if s.val ≤ (Fin.last m).val then x j s
           else 0) = x j s by
-            split_ifs with hs <;> [rfl; exact (hs (Nat.lt_succ_iff.mp s.2)).elim], hsum1]
+            split_ifs with hs <;> [rfl; exact (hs (Nat.lt_succ_iff.mp s.isLt)).elim], hsum1]
       rwa [hr_last, hup_last]
   exact ⟨r, fun _ ht ↦ ⟨lt_of_lt_of_le hr_low ht.1, lt_of_le_of_lt ht.2 hr_up⟩⟩
 
 private noncomputable def rawSlotWeight {d m : ℕ} {ℱ : Finset (Set (Fin d × ℝ))}
     (idx : ℱ × (Fin d → Fin (m + 1))) : (Fin d → Fin (m + 1) → ℝ) → ℝ := fun x ↦
-  ∏ j : Fin d, @ite ℝ (Prod.mk j ⁻¹' idx.1.1).Nonempty (Classical.propDecidable _)
-    (max 0 (min (sInf (Prod.mk j ⁻¹' idx.1.1) - lowerSum x j (idx.2 j))
-                (upperSum x j (idx.2 j) - sSup (Prod.mk j ⁻¹' idx.1.1)))) 1
+  ∏ j : Fin d, @ite ℝ (Prod.mk j ⁻¹' idx.1.val).Nonempty (Classical.propDecidable _)
+    (max 0 (min (sInf (Prod.mk j ⁻¹' idx.1.val) - lowerSum x j (idx.2 j))
+                (upperSum x j (idx.2 j) - sSup (Prod.mk j ⁻¹' idx.1.val)))) 1
 
 private lemma continuous_rawSlotWeight {d m : ℕ} {ℱ : Finset (Set (Fin d × ℝ))}
     (idx : ℱ × (Fin d → Fin (m + 1))) : Continuous (rawSlotWeight idx) :=
@@ -377,12 +383,12 @@ private lemma rawSlotWeight_nonneg {d m : ℕ} {ℱ : Finset (Set (Fin d × ℝ)
 private lemma rawSlotWeight_pos_iff {d m : ℕ} {ℱ : Finset (Set (Fin d × ℝ))}
     (hdint : ∀ S ∈ ℱ, IsSeparatedDInterval d S)
     (idx : ℱ × (Fin d → Fin (m + 1))) (x : Fin d → Fin (m + 1) → ℝ) :
-    0 < rawSlotWeight idx x ↔ ∀ j : Fin d, (Prod.mk j ⁻¹' idx.1.1).Nonempty →
-      Prod.mk j ⁻¹' idx.1.1 ⊆ slotIoo x j (idx.2 j) := by
+    0 < rawSlotWeight idx x ↔ ∀ j : Fin d, (Prod.mk j ⁻¹' idx.1.val).Nonempty →
+      Prod.mk j ⁻¹' idx.1.val ⊆ slotIoo x j (idx.2 j) := by
   let fac : Fin d → ℝ := fun j ↦
-    @ite ℝ (Prod.mk j ⁻¹' idx.1.1).Nonempty (Classical.propDecidable _)
-      (max 0 (min (sInf (Prod.mk j ⁻¹' idx.1.1) - lowerSum x j (idx.2 j))
-                  (upperSum x j (idx.2 j) - sSup (Prod.mk j ⁻¹' idx.1.1)))) 1
+    @ite ℝ (Prod.mk j ⁻¹' idx.1.val).Nonempty (Classical.propDecidable _)
+      (max 0 (min (sInf (Prod.mk j ⁻¹' idx.1.val) - lowerSum x j (idx.2 j))
+                  (upperSum x j (idx.2 j) - sSup (Prod.mk j ⁻¹' idx.1.val)))) 1
   have hfac_nn : ∀ j, 0 ≤ fac j := fun j ↦ by
     dsimp only [fac]; split_ifs; exacts [le_max_left _ _, zero_le_one]
   change (0 < ∏ j : Fin d, fac j) ↔ _
@@ -390,10 +396,10 @@ private lemma rawSlotWeight_pos_iff {d m : ℕ} {ℱ : Finset (Set (Fin d × ℝ
     ⟨fun h j ↦ lt_of_le_of_ne (hfac_nn j) (Finset.prod_ne_zero_iff.mp h.ne' j (by simp)).symm,
      fun h ↦ Finset.prod_pos fun j _ ↦ h j⟩]
   refine forall_congr' fun j ↦ ?_; dsimp only [fac]; split_ifs with hne
-  · obtain ⟨hle, hIcc⟩ := (hdint idx.1.1 idx.1.2).fiber_eq_Icc_of_nonempty hne
-    set a := sInf (Prod.mk j ⁻¹' idx.1.1); set b := sSup (Prod.mk j ⁻¹' idx.1.1)
+  · obtain ⟨hle, hIcc⟩ := (hdint idx.1.val idx.1.property).fiber_eq_Icc_of_nonempty hne
+    set a := sInf (Prod.mk j ⁻¹' idx.1.val); set b := sSup (Prod.mk j ⁻¹' idx.1.val)
     simp only [hne, true_imp_iff, lt_max_iff, lt_self_iff_false, false_or, lt_min_iff, sub_pos]
-    rw [show (Prod.mk j ⁻¹' idx.1.1 ⊆ slotIoo x j (idx.2 j)) ↔
+    rw [show (Prod.mk j ⁻¹' idx.1.val ⊆ slotIoo x j (idx.2 j)) ↔
       Set.Icc a b ⊆ slotIoo x j (idx.2 j) by rw [hIcc]]
     exact ⟨fun ⟨hlow, hup⟩ _ ht ↦ ⟨lt_of_lt_of_le hlow ht.1, lt_of_le_of_lt ht.2 hup⟩,
       fun hsub ↦ ⟨(hsub ⟨le_rfl, hle⟩).1, (hsub ⟨hle, le_rfl⟩).2⟩⟩
@@ -492,20 +498,21 @@ private lemma exists_slot_cover_of_active_weights {d p m : ℕ} (hd : 2 ≤ d)
     {ℱ : Finset (Set (Fin d × ℝ))} (hne : ∀ S ∈ ℱ, S.Nonempty) (hpq : HasPQProperty (p + 1) 2 ℱ)
     {xStar : Fin d → Fin (m + 1) → ℝ} (hxStar : xStar ∈ dSimplexProd d m)
     {Act : Finset (ℱ × (Fin d → Fin (m + 1)))}
-    (hAct_slot : ∀ idx ∈ Act, ∀ j : Fin d, (Prod.mk j ⁻¹' idx.1.1).Nonempty →
-      Prod.mk j ⁻¹' idx.1.1 ⊆ slotIoo xStar j (idx.2 j)) :
+    (hAct_slot : ∀ idx ∈ Act, ∀ j : Fin d, (Prod.mk j ⁻¹' idx.1.val).Nonempty →
+      Prod.mk j ⁻¹' idx.1.val ⊆ slotIoo xStar j (idx.2 j)) :
     ∃ y : Fin d × Fin (m + 1) → ℝ, (∀ v, 0 ≤ y v) ∧
       (∀ idx ∈ Act, 1 ≤ ∑ j : Fin d,
-        @ite ℝ (Prod.mk j ⁻¹' idx.1.1).Nonempty (Classical.propDecidable _)
+        @ite ℝ (Prod.mk j ⁻¹' idx.1.val).Nonempty (Classical.propDecidable _)
           (y (j, idx.2 j)) 0) ∧
       ∑ v : Fin d × Fin (m + 1), y v ≤ ((d - 1) * p : ℕ) := by
   classical
   let edgeOf : ℱ × (Fin d → Fin (m + 1)) → Finset (Fin d × Fin (m + 1)) := fun idx ↦
-    (Finset.univ.filter fun j : Fin d ↦ (Prod.mk j ⁻¹' idx.1.1).Nonempty).image
+    (Finset.univ.filter fun j : Fin d ↦ (Prod.mk j ⁻¹' idx.1.val).Nonempty).image
       fun j ↦ (j, idx.2 j)
   let E := Act.image edgeOf
   have hne_E : ∀ e ∈ E, e.Nonempty := fun e he ↦ by
-    obtain ⟨idx, -, rfl⟩ := Finset.mem_image.mp he; obtain ⟨⟨j, t⟩, hjt⟩ := hne idx.1.1 idx.1.2
+    obtain ⟨idx, -, rfl⟩ := Finset.mem_image.mp he
+    obtain ⟨⟨j, t⟩, hjt⟩ := hne idx.1.val idx.1.property
     exact ⟨(j, idx.2 j), Finset.mem_image.mpr
       ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, ⟨t, hjt⟩⟩, rfl⟩⟩
   have hpart_E : ∀ e ∈ E, ∀ j : Fin d, (e.filter fun v ↦ v.1 = j).card ≤ 1 := fun e he j ↦ by
@@ -518,28 +525,30 @@ private lemma exists_slot_cover_of_active_weights {d p m : ℕ} (hd : 2 ≤ d)
   have hmatch_E :
       ∀ M ⊆ E, (M : Set (Finset (Fin d × Fin (m + 1)))).Pairwise Disjoint → M.card ≤ p := by
     intro M hM_sub hM_disj
-    choose lift hlift_act hlift_eq using fun e : M ↦ Finset.mem_image.mp (hM_sub e.2)
-    let setOfEdge : M → Set (Fin d × ℝ) := fun e ↦ (lift e).1.1
+    choose lift hlift_act hlift_eq using fun e : M ↦ Finset.mem_image.mp (hM_sub e.property)
+    let setOfEdge : M → Set (Fin d × ℝ) := fun e ↦ (lift e).1.val
     have hdisj_sets : ∀ {e₁ e₂ : M}, e₁ ≠ e₂ → Disjoint (setOfEdge e₁) (setOfEdge e₂) :=
       fun {e₁ e₂} he₁₂ ↦ Set.disjoint_left.mpr fun ⟨j, t⟩ ht₁ ht₂ ↦ by
-        have hfib₁ : (Prod.mk j ⁻¹' (lift e₁).1.1).Nonempty := ⟨t, ht₁⟩
-        have hfib₂ : (Prod.mk j ⁻¹' (lift e₂).1.1).Nonempty := ⟨t, ht₂⟩
+        have hfib₁ : (Prod.mk j ⁻¹' (lift e₁).1.val).Nonempty := ⟨t, ht₁⟩
+        have hfib₂ : (Prod.mk j ⁻¹' (lift e₂).1.val).Nonempty := ⟨t, ht₂⟩
         have hr_eq : (lift e₁).2 j = (lift e₂).2 j := by
           by_contra hr_ne
           exact Set.disjoint_left.mp (disjoint_slotIoo hxStar j hr_ne)
             (hAct_slot (lift e₁) (hlift_act e₁) j hfib₁ ht₁)
             (hAct_slot (lift e₂) (hlift_act e₂) j hfib₂ ht₂)
-        have hmem₁ : (j, (lift e₁).2 j) ∈ e₁.1 := hlift_eq e₁ ▸
+        have hmem₁ : (j, (lift e₁).2 j) ∈ e₁.val := hlift_eq e₁ ▸
           Finset.mem_image.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hfib₁⟩, rfl⟩
-        have hmem₂ : (j, (lift e₁).2 j) ∈ e₂.1 := hr_eq ▸ hlift_eq e₂ ▸
+        have hmem₂ : (j, (lift e₁).2 j) ∈ e₂.val := hr_eq ▸ hlift_eq e₂ ▸
           Finset.mem_image.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hfib₂⟩, rfl⟩
         exact Finset.disjoint_left.mp
-          (hM_disj e₁.2 e₂.2 (Subtype.coe_ne_coe.mpr he₁₂)) hmem₁ hmem₂
+          (hM_disj e₁.property e₂.property (Subtype.coe_ne_coe.mpr he₁₂)) hmem₁ hmem₂
     have hinj_set : Function.Injective setOfEdge := fun e₁ e₂ hEq ↦ by
       by_contra he₁₂; have hd := hdisj_sets he₁₂; rw [hEq] at hd
-      exact (hne (setOfEdge e₂) (lift e₂).1.2).ne_empty (disjoint_self.mp hd)
+      exact (hne (setOfEdge e₂) (lift e₂).1.property).ne_empty (disjoint_self.mp hd)
     let ℳ : Finset (Set (Fin d × ℝ)) := Finset.univ.image setOfEdge
-    have hℳ_sub : ℳ ⊆ ℱ := fun S hS ↦ let ⟨e, _, he⟩ := Finset.mem_image.mp hS; he ▸ (lift e).1.2
+    have hℳ_sub : ℳ ⊆ ℱ := fun S hS ↦
+      let ⟨e, _, he⟩ := Finset.mem_image.mp hS
+      he ▸ (lift e).1.property
     have hℳ_disj : (ℳ : Set (Set (Fin d × ℝ))).Pairwise Disjoint := fun S₁ hS₁ S₂ hS₂ hneS ↦ by
       obtain ⟨e₁, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hS₁)
       obtain ⟨e₂, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hS₂)
@@ -552,7 +561,8 @@ private lemma exists_slot_cover_of_active_weights {d p m : ℕ} (hd : 2 ≤ d)
     Hypergraph.exists_nonneg_slot_cover_of_partite hd E hne_E hpart_E hmatch_E
   refine ⟨y, hy0, fun idx hidx ↦ ?_, hy_tot⟩
   have hedge_sum : ∑ v ∈ edgeOf idx, y v = ∑ j : Fin d,
-      @ite ℝ (Prod.mk j ⁻¹' idx.1.1).Nonempty (Classical.propDecidable _) (y (j, idx.2 j)) 0 := by
+      @ite ℝ (Prod.mk j ⁻¹' idx.1.val).Nonempty (Classical.propDecidable _)
+        (y (j, idx.2 j)) 0 := by
     dsimp only [edgeOf]
     rw [Finset.sum_image fun _ _ _ _ h ↦ congrArg Prod.fst h, Finset.sum_filter]
   exact hedge_sum ▸ hy_cov (edgeOf idx) (Finset.mem_image_of_mem edgeOf hidx)
@@ -575,14 +585,14 @@ private lemma piercingNumber_le_of_subset_Ioo {d p : ℕ} (hd : 2 ≤ d)
       (fun idx _ ↦ rawSlotWeight_nonneg idx x) (Finset.mem_univ (S, ρ)))
   let φ : Idx → (Fin d → Fin (m + 1) → ℝ) → ℝ := fun idx x ↦ rawSlotWeight idx x / Z x
   let W : (Fin d → Fin (m + 1) → ℝ) → Fin d → Fin (m + 1) → ℝ := fun x j r ↦
-    ∑ idx : Idx, if (Prod.mk j ⁻¹' idx.1.1).Nonempty ∧ idx.2 j = r then φ idx x else 0
+    ∑ idx : Idx, if (Prod.mk j ⁻¹' idx.1.val).Nonempty ∧ idx.2 j = r then φ idx x else 0
   have hφ_nn : ∀ idx, ∀ x ∈ dSimplexProd d m, 0 ≤ φ idx x := fun idx x hx ↦
     div_nonneg (rawSlotWeight_nonneg idx x) (hZ_pos x hx).le
   have hφ_sum : ∀ x ∈ dSimplexProd d m, ∑ idx : Idx, φ idx x = 1 := fun x hx ↦ by
     simp only [φ, ← Finset.sum_div]; exact div_self (hZ_pos x hx).ne'
   have hφ_pos_iff : ∀ idx, ∀ x ∈ dSimplexProd d m, 0 < φ idx x ↔
-      ∀ j : Fin d, (Prod.mk j ⁻¹' idx.1.1).Nonempty →
-        Prod.mk j ⁻¹' idx.1.1 ⊆ slotIoo x j (idx.2 j) := fun idx x hx ↦ by
+      ∀ j : Fin d, (Prod.mk j ⁻¹' idx.1.val).Nonempty →
+        Prod.mk j ⁻¹' idx.1.val ⊆ slotIoo x j (idx.2 j) := fun idx x hx ↦ by
     rw [div_pos_iff_of_pos_right (hZ_pos x hx), rawSlotWeight_pos_iff hdint idx x]
   have hZ_cont : Continuous Z := continuous_finsetSum _ fun idx _ ↦ continuous_rawSlotWeight idx
   have hφ_cont : ∀ idx, ContinuousOn (φ idx) (dSimplexProd d m) := fun idx ↦
@@ -595,7 +605,7 @@ private lemma piercingNumber_le_of_subset_Ioo {d p : ℕ} (hd : 2 ≤ d)
   have hW_sum : ∀ x ∈ dSimplexProd d m, ∀ j, ∑ r : Fin (m + 1), W x j r ≤ 1 := fun x hx j ↦ by
     dsimp only [W]; rw [Finset.sum_comm]
     refine (Finset.sum_le_sum fun idx _ ↦ ?_).trans_eq (hφ_sum x hx)
-    by_cases hfib : (Prod.mk j ⁻¹' idx.1.1).Nonempty <;> simp [hfib, hφ_nn idx x hx]
+    by_cases hfib : (Prod.mk j ⁻¹' idx.1.val).Nonempty <;> simp [hfib, hφ_nn idx x hx]
   have hW_supp : ∀ x ∈ dSimplexProd d m, ∀ j r, x j r = 0 → W x j r = 0 := fun x hx j r hx0 ↦
     Finset.sum_eq_zero fun idx _ ↦ by
       split_ifs with hcond
@@ -610,7 +620,7 @@ private lemma piercingNumber_le_of_subset_Ioo {d p : ℕ} (hd : 2 ≤ d)
   obtain ⟨y, hy0, hy_cov, hy_tot⟩ := exists_slot_cover_of_active_weights hd hne hpq hxStar
     fun idx hidx ↦ (hφ_pos_iff idx xStar hxStar).mp (Finset.mem_filter.mp hidx).2
   let rowSum : Idx → ℝ := fun idx ↦ ∑ j : Fin d,
-    @ite ℝ (Prod.mk j ⁻¹' idx.1.1).Nonempty (Classical.propDecidable _) (y (j, idx.2 j)) 0
+    @ite ℝ (Prod.mk j ⁻¹' idx.1.val).Nonempty (Classical.propDecidable _) (y (j, idx.2 j)) 0
   have hAct_sum1 : ∑ idx ∈ Act, φ idx xStar = 1 := by
     rw [← hφ_sum xStar hxStar, ← Finset.sum_subset (Finset.subset_univ Act)]
     exact fun idx _ hnot ↦ le_antisymm (not_lt.mp fun hp_pos ↦
@@ -624,10 +634,10 @@ private lemma piercingNumber_le_of_subset_Ioo {d p : ℕ} (hd : 2 ≤ d)
   have hswap_eq : (∑ idx : Idx, φ idx xStar * rowSum idx) =
       ∑ j : Fin d, ∑ r : Fin (m + 1), y (j, r) * W xStar j r := by
     have hmul_in : ∀ idx : Idx, φ idx xStar * rowSum idx = ∑ j : Fin d, ∑ r : Fin (m + 1),
-        if (Prod.mk j ⁻¹' idx.1.1).Nonempty ∧ idx.2 j = r then φ idx xStar * y (j, r) else 0 :=
+        if (Prod.mk j ⁻¹' idx.1.val).Nonempty ∧ idx.2 j = r then φ idx xStar * y (j, r) else 0 :=
       fun idx ↦ by
         dsimp only [rowSum]; rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hfib : (Prod.mk j ⁻¹' idx.1.1).Nonempty <;> simp [hfib, mul_comm]
+        by_cases hfib : (Prod.mk j ⁻¹' idx.1.val).Nonempty <;> simp [hfib, mul_comm]
     rw [Finset.sum_congr rfl fun idx _ ↦ hmul_in idx, Finset.sum_comm,
       Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun r _ ↦ ?_

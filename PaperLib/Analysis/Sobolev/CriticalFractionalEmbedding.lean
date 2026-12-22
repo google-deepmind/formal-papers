@@ -55,6 +55,11 @@ following Di Nezza–Palatucci–Valdinoci, *Bull. Sci. Math.* **136** (2012), �
   `MeasureTheory.exists_integral_abs_critExp_le_on_Icc`: uniform bounds on `[1, p₀]`.
 * `MeasureTheory.exists_pos_memLp_fracSobolevCritExp_ball_one`,
   `MeasureTheory.not_exists_sobolev_const_of_ne_critExp`: non-vacuity and scaling sharpness.
+
+## References
+
+* Dingding Li, Chao Zhang, *On the solutions of nonlocal 1-Laplacian equation with $L^1$-data*,
+  arXiv:2311.00218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -371,7 +376,7 @@ private lemma tsum_two_pow_le_two_mul {p : ℝ} (hp : 1 ≤ p) (k : ℤ) :
         ENNReal.ofReal ((2 : ℝ) ^ (p * (k : ℝ))) *
           ∑' m : ℕ, ((2 : ℝ≥0∞) ^ (-p)) ^ m := by
     rw [← ENNReal.tsum_mul_left]
-    refine tsum_eq_tsum_of_ne_zero_bij (fun m ↦ k - (m.1 : ℤ)) ?_ ?_ ?_
+    refine tsum_eq_tsum_of_ne_zero_bij (fun m ↦ k - (m.val : ℤ)) ?_ ?_ ?_
     · intro m₁ m₂ h; dsimp only at h; exact Subtype.ext (by omega)
     · intro i hi
       simp only [Function.mem_support, ne_eq, ite_eq_right_iff, Classical.not_imp] at hi
@@ -381,9 +386,9 @@ private lemma tsum_two_pow_le_two_mul {p : ℝ} (hp : 1 ≤ p) (k : ℤ) :
           (pow_ne_zero _ (ENNReal.rpow_pos (by positivity) ENNReal.ofNat_ne_top).ne')
       · dsimp only; omega
     · intro m
-      have hm : k - (m.1 : ℤ) ≤ k := by omega
+      have hm : k - (m.val : ℤ) ≤ k := by omega
       simp only [hm, ↓reduceIte, ← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_ofNat]
-      have hexp : p * ((k - (m.1 : ℤ) : ℤ) : ℝ) = p * (k : ℝ) + (-p) * (m.1 : ℝ) := by
+      have hexp : p * ((k - (m.val : ℤ) : ℤ) : ℝ) = p * (k : ℝ) + (-p) * (m.val : ℝ) := by
         push_cast; ring
       rw [hexp, ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top,
         ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
@@ -404,7 +409,7 @@ private lemma measure_dyadicSuperlevel_eq_tsum_dyadicLayer {w : E → ℝ} (hw :
     (i : ℤ) :
     (volume : Measure E) (dyadicSuperlevel w i) =
       ∑' k : ℤ, if i ≤ k then (volume : Measure E) (dyadicLayer w k) else 0 := by
-  have hset : dyadicSuperlevel w i = ⋃ k : Ici i, dyadicLayer w k.1 := by
+  have hset : dyadicSuperlevel w i = ⋃ k : Ici i, dyadicLayer w k.val := by
     ext x
     simp only [dyadicSuperlevel, dyadicLayer, mem_iUnion, Subtype.exists, Set.mem_ofPred_eq,
       mem_Ici]
@@ -885,8 +890,10 @@ theorem eLpNorm_critExp_le_gagliardoSeminorm {p s : ℝ} (hp : 1 ≤ p) (hs : 0 
 theorem memLp_critExp_of_memWsp {p s : ℝ} (hp : 1 ≤ p) (hs : 0 < s)
     (hsp : s * p < (Module.finrank ℝ E : ℝ)) {u : E → ℝ} (hu : MemWsp p s Set.univ u) :
     MemLp u (ENNReal.ofReal (fracSobolevCritExp (Module.finrank ℝ E) p s)) volume :=
-  (eLpNorm_critExp_le_gagliardoSeminorm hp hs hsp hu).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top)
+  (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr
+    (fracSobolevCritExp_pos (zero_lt_one.trans_le hp) hs hsp))).mpr
+    ((eLpNorm_critExp_le_gagliardoSeminorm hp hs hsp hu).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top))
 
 /-- **Critical fractional Sobolev embedding (`toReal` norm form on `W^{s,p}(E)`).** -/
 theorem eLpNorm_critExp_toReal_le_gagliardoSeminorm {p s : ℝ} (hp : 1 ≤ p) (hs : 0 < s)
@@ -995,9 +1002,9 @@ theorem memLp_of_memWsp_of_mem_Icc {p s q : ℝ} (hp : 1 ≤ p) (hs : 0 < s)
     (lintegral_mono hle_pt).trans_lt
       ((lintegral_add_left' (hu_aem.aemeasurable.eNorm.pow_const p) _).symm ▸
         ENNReal.add_lt_top.mpr ⟨h_p, h_pStar⟩)
-  rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hq_pos).ne'
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hq_pos).ne'
     ENNReal.ofReal_ne_top hu_aem, ENNReal.toReal_ofReal hq_pos.le]
-  exact ENNReal.rpow_lt_top_of_nonneg (one_div_pos.mpr hq_pos).le h_q.ne
+  exact h_q
 
 end CriticalEmbedding
 
@@ -1243,7 +1250,8 @@ theorem not_exists_sobolev_const_of_ne_critExp {p s : ℝ} (hp : 1 ≤ p) (hs0 :
       r ^ ((N : ℝ) / p - s - (N : ℝ) / q) ≤ (max C 0 * B) / A := by
     intro r hr
     have hu_r_lp : MemLp (fun x : E ↦ u₀ (r • x)) (ENNReal.ofReal p) volume := by
-      rw [MemLp, eLpNorm_comp_smul_eq hu₀_aem hp_pos hr]
+      rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp_pos),
+        eLpNorm_comp_smul_eq hu₀_aem hp_pos hr]
       exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (by simpa using hu₀_wsp.memLp.eLpNorm_lt_top)
     have hu_r_wsp : MemWsp p s Set.univ (fun x : E ↦ u₀ (r • x)) := by
       rw [memWsp_iff, Measure.restrict_univ]

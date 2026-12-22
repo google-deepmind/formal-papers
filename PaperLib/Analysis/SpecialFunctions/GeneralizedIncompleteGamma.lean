@@ -60,6 +60,12 @@ and truncated and tail Gaussian scale mixture identities for Gamma and inverse-G
   `Real.generalizedIncompleteGamma_zero_one_neg_pos`,
   `Real.generalizedIncompleteGamma_one_one_one_lt_zero`: concrete boundary, $K_{1/2}$, positivity,
   and strict antitonicity witnesses.
+
+## References
+
+* Alfredo Alegría, Fabián Ramírez, Emilio Porcu, *Hybrid Parametric Classes of Isotropic
+  Covariance Functions for Spatial Random Fields*, arXiv:2301.05602 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

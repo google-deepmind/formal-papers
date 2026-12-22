@@ -34,6 +34,11 @@ specializations:
   `SimpleGraph.haeuplerHershkowitzZuzic_partialEmbeddingDistrib_expected_walk_weight`,
   `SimpleGraph.haeuplerHershkowitzZuzic_partialTreeEmbedding_expected_walk_weight`,
   `SimpleGraph.haeuplerHershkowitzZuzic_partialEmbeddingDistrib_unit`.
+
+## References
+
+* Mohsen Ghaffari, Bernhard Haeupler, Goran Zuzic, *Hop-Constrained Oblivious Routing*,
+  arXiv:2011.10446 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -198,9 +203,9 @@ theorem exists_pure_hopPartialEmbeddingDistrib_completeGraph_fin_two
       by_cases huv : u = v
       · subst huv; simp
       · have hadj : T.tree.Adj u v := by
-          change (starGraph (0 : Fin 2)).Adj u.1 v.1
+          change (starGraph (0 : Fin 2)).Adj u.val v.val
           exact starGraph_adj.mpr
-            ⟨Subtype.coe_ne_coe.mpr huv, hfin2_zero u.1 v.1 (Subtype.coe_ne_coe.mpr huv)⟩
+            ⟨Subtype.coe_ne_coe.mpr huv, hfin2_zero u.val v.val (Subtype.coe_ne_coe.mpr huv)⟩
         rw [T.walk_adj hadj]
         have hel : (T.edgePath hadj).length = 1 := rfl
         omega
@@ -255,10 +260,10 @@ theorem exists_pure_hopPartialEmbeddingDistrib_completeGraph_unit
     have hex : ∃ q : T.tree.Walk a b, q.length ≤ 2 := by
       by_cases hab : a = b
       · subst hab; exact ⟨Walk.nil, Nat.zero_le 2⟩
-      · by_cases har : a.1 = r
+      · by_cases har : a.val = r
         · have hadj : T.tree.Adj a b := starGraph_adj.mpr ⟨Subtype.coe_ne_coe.mpr hab, Or.inl har⟩
           exact ⟨hadj.toWalk, by simp [Adj.toWalk]⟩
-        · by_cases hbr : b.1 = r
+        · by_cases hbr : b.val = r
           · have hadj : T.tree.Adj a b :=
               starGraph_adj.mpr ⟨Subtype.coe_ne_coe.mpr hab, Or.inr hbr⟩
             exact ⟨hadj.toWalk, by simp [Adj.toWalk]⟩
@@ -529,7 +534,7 @@ private lemma scaleRadius_le_two_mul_zpow (K M j : ℕ) (m : Fin M) :
     scaleRadius K M j m ≤ 2 * (2 : ℝ) ^ ((j : ℤ) - K) := by
   rw [scaleRadius_def]
   have hM : (0 : ℝ) < M := by exact_mod_cast Nat.lt_of_le_of_lt (Nat.zero_le _) m.isLt
-  have hdiv : (m.1 : ℝ) / M ≤ 1 := (div_le_one hM).mpr (by exact_mod_cast m.isLt.le)
+  have hdiv : (m.val : ℝ) / M ≤ 1 := (div_le_one hM).mpr (by exact_mod_cast m.isLt.le)
   have hpow : 0 ≤ (2 : ℝ) ^ ((j : ℤ) - K) := by positivity
   nlinarith
 
@@ -540,9 +545,9 @@ private noncomputable def sepScaleTerm {V : Type*} [Fintype V] (w : Sym2 V → �
   classical
   exact if u ∈ survivingSet w hw_nn K M L h π m t ∧
       v ∈ survivingSet w hw_nn K M L h π m t ∧
-      clusterCenter w hw_nn K M h π m t j.1 u ≠
-        clusterCenter w hw_nn K M h π m t j.1 v
-    then 16 * scaleRadius K M j.1 m else 0
+      clusterCenter w hw_nn K M h π m t j.val u ≠
+        clusterCenter w hw_nn K M h π m t j.val v
+    then 16 * scaleRadius K M j.val m else 0
 
 private lemma sepScaleTerm_nonneg {V : Type*} [Fintype V] (w : Sym2 V → ℝ)
     (hw_nn : ∀ ⦃x y : V⦄, (completeGraph V).Adj x y → 0 ≤ w s(x, y))
@@ -573,7 +578,7 @@ private lemma pairDist_paddedWeightedEmbedding_le_sum {V : Type*} [Fintype V] [N
     have hv : v ∈ survivingSet w hw_nn K M L h π m t := huv_mem.2
     rw [WeightedPartialTreeEmbedding.pairDist_of_mem E huv_mem.1 huv_mem.2]
     let D : Finset (Fin (2 * K)) := Finset.univ.filter fun j : Fin (2 * K) ↦
-      clusterCenter w hw_nn K M h π m t j.1 u ≠ clusterCenter w hw_nn K M h π m t j.1 v
+      clusterCenter w hw_nn K M h π m t j.val u ≠ clusterCenter w hw_nn K M h π m t j.val v
     have hD_ne : D.Nonempty := by
       have hnot := (sameCluster_zero_iff_eq hw_poly hw_nn hC hn hh hM π m t).not.mpr huv
       rw [sameCluster_iff] at hnot
@@ -589,7 +594,7 @@ private lemma pairDist_paddedWeightedEmbedding_le_sum {V : Type*} [Fintype V] [N
       exact ⟨⟨j, hj2K⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcc⟩⟩
     let jstar := D.max' hD_ne
     have hjstar_mem : jstar ∈ D := D.max'_mem hD_ne
-    have hsame : sameCluster hw_nn K M L h π m t (jstar.1 + 1) u v := by
+    have hsame : sameCluster hw_nn K M L h π m t (jstar.val + 1) u v := by
       intro k hk1 hkL
       dsimp only [L] at hkL
       rw [numScales_def] at hkL
@@ -601,16 +606,16 @@ private lemma pairDist_paddedWeightedEmbedding_le_sum {V : Type*} [Fintype V] [N
         by_contra hne
         have hle := Finset.le_max' D ⟨k, hk_lt⟩
           (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
-        change k ≤ jstar.1 at hle
+        change k ≤ jstar.val at hle
         omega
     have htd := treeDist_le_of_sameCluster hw_poly hw_nn hC hn hh π m t
-      ⟨u, huv_mem.1⟩ ⟨v, huv_mem.2⟩ (jstar.1 + 1) (by omega) hsame
-    have htd16 : E.treeDist ⟨u, huv_mem.1⟩ ⟨v, huv_mem.2⟩ ≤ 16 * scaleRadius K M jstar.1 m := by
+      ⟨u, huv_mem.1⟩ ⟨v, huv_mem.2⟩ (jstar.val + 1) (by omega) hsame
+    have htd16 : E.treeDist ⟨u, huv_mem.1⟩ ⟨v, huv_mem.2⟩ ≤ 16 * scaleRadius K M jstar.val m := by
       rw [scaleRadius_succ] at htd
       linarith
     refine htd16.trans ?_
     have hterm : sepScaleTerm w hw_nn K M L h π m t u v jstar =
-        16 * scaleRadius K M jstar.1 m := by
+        16 * scaleRadius K M jstar.val m := by
       dsimp only [sepScaleTerm]
       simp [hu, hv, (Finset.mem_filter.mp hjstar_mem).2]
     rw [← hterm]
@@ -632,38 +637,38 @@ private lemma clusterCenter_cut_mem {V : Type*} [Fintype V] [DecidableEq V]
       (numScales (Fintype.card V) C) h π m t)
     (hv : v ∈ survivingSet w hw_nn (scaleExp (Fintype.card V) C) M
       (numScales (Fintype.card V) C) h π m t)
-    (hne_cc : clusterCenter w hw_nn (scaleExp (Fintype.card V) C) M h π m t j.1 u ≠
-      clusterCenter w hw_nn (scaleExp (Fintype.card V) C) M h π m t j.1 v) :
+    (hne_cc : clusterCenter w hw_nn (scaleExp (Fintype.card V) C) M h π m t j.val u ≠
+      clusterCenter w hw_nn (scaleExp (Fintype.card V) C) M h π m t j.val v) :
     let K := scaleExp (Fintype.card V) C
-    let R := scaleRadius K M j.1 m
+    let R := scaleRadius K M j.val m
     let ℓ := largeHops h t
     let Buv := hopBall w ℓ R u ∪ hopBall w ℓ R v
     let hBuv : Buv.Nonempty :=
-      ⟨u, Finset.mem_union_left _ (self_mem_hopBall hw_nn ℓ (scaleRadius_nonneg K M j.1 m) u)⟩
+      ⟨u, Finset.mem_union_left _ (self_mem_hopBall hw_nn ℓ (scaleRadius_nonneg K M j.val m) u)⟩
     let z := finArgmin π Buv hBuv
     let b := max (completeHopDist w ℓ z u) (completeHopDist w ℓ z v)
     b - d ≤ R ∧ R < b := by
   intro K R ℓ Buv hBuv z b
   let Bu := hopBall w ℓ R u
   let Bv := hopBall w ℓ R v
-  have hBu : Bu.Nonempty := hopBall_nonempty hw_nn ℓ (scaleRadius_nonneg K M j.1 m) u
-  have hBv : Bv.Nonempty := hopBall_nonempty hw_nn ℓ (scaleRadius_nonneg K M j.1 m) v
+  have hBu : Bu.Nonempty := hopBall_nonempty hw_nn ℓ (scaleRadius_nonneg K M j.val m) u
+  have hBv : Bv.Nonempty := hopBall_nonempty hw_nn ℓ (scaleRadius_nonneg K M j.val m) v
   have hz_mem : z ∈ Buv := finArgmin_mem π Buv hBuv
   have hnot_both : ¬ (z ∈ Bu ∧ z ∈ Bv) := by
     rintro ⟨hzBu, hzBv⟩
     have h1 := finArgmin_subset π hBu hBuv Finset.subset_union_left hzBu
     have h2 := finArgmin_subset π hBv hBuv Finset.subset_union_right hzBv
     exact hne_cc (h1.symm.trans h2)
-  have hjL : j.1 < numScales (Fintype.card V) C := by
+  have hjL : j.val < numScales (Fintype.card V) C := by
     rw [numScales_def]; exact Nat.lt_succ_of_lt j.isLt
   have hs1 : 1 ≤ smallHops h t := one_le_smallHops hh t
   have hsle : smallHops h t ≤ ℓ := (Nat.le_add_right _ _).trans_eq (smallHops_add_eq_largeHops h t)
   rcases Finset.mem_union.mp hz_mem with hzBu | hzBv
   · have hzBv : z ∉ Bv := fun hmem ↦ hnot_both ⟨hzBu, hmem⟩
-    have hz_cc : z = clusterCenter w hw_nn K M h π m t j.1 u :=
+    have hz_cc : z = clusterCenter w hw_nn K M h π m t j.val u :=
       finArgmin_subset π hBu hBuv Finset.subset_union_left hzBu
     have hact : completeHopDist w (smallHops h t) z u ≤ R := by
-      simpa [isClusterActive_iff, hz_cc] using hu ⟨j.1, hjL⟩
+      simpa [isClusterActive_iff, hz_cc] using hu ⟨j.val, hjL⟩
     have hle_zu : completeHopDist w ℓ z u ≤ R :=
       (completeHopDist_anti hw_nn hs1 hsle z u).trans hact
     have hle_zv : completeHopDist w ℓ z v ≤ R + d := by
@@ -675,10 +680,10 @@ private lemma clusterCenter_cut_mem {V : Type*} [Fintype V] [DecidableEq V]
     have hmax : b = completeHopDist w ℓ z v := max_eq_right (hle_zu.trans hlt_zv.le)
     exact ⟨by linarith, by linarith⟩
   · have hzBu : z ∉ Bu := fun hmem ↦ hnot_both ⟨hmem, hzBv⟩
-    have hz_cc : z = clusterCenter w hw_nn K M h π m t j.1 v :=
+    have hz_cc : z = clusterCenter w hw_nn K M h π m t j.val v :=
       finArgmin_subset π hBv hBuv Finset.subset_union_right hzBv
     have hact : completeHopDist w (smallHops h t) z v ≤ R := by
-      simpa [isClusterActive_iff, hz_cc] using hv ⟨j.1, hjL⟩
+      simpa [isClusterActive_iff, hz_cc] using hv ⟨j.val, hjL⟩
     have hle_zv : completeHopDist w ℓ z v ≤ R :=
       (completeHopDist_anti hw_nn hs1 hsle z v).trans hact
     have hdv : completeHopDist w h v u = d := by
@@ -796,12 +801,12 @@ private lemma sum_perm_scale_pairDist_le {V : Type*} [Fintype V] [Nonempty V] [D
   have hstep1 :
       ∑ m : Fin M, ∑ π : (V ≃ Fin n),
         (paddedWeightedEmbedding hw_poly hw_nn hC hn hh π m t).pairDist u v ≤
-      ∑ j : Fin (2 * K), ∑ m : Fin M, 16 * scaleRadius K M j.1 m *
+      ∑ j : Fin (2 * K), ∑ m : Fin M, 16 * scaleRadius K M j.val m *
         (((Finset.univ : Finset (V ≃ Fin n)).filter fun π ↦
           u ∈ survivingSet w hw_nn K M L h π m t ∧
           v ∈ survivingSet w hw_nn K M L h π m t ∧
-          clusterCenter w hw_nn K M h π m t j.1 u ≠
-            clusterCenter w hw_nn K M h π m t j.1 v).card : ℝ) := by
+          clusterCenter w hw_nn K M h π m t j.val u ≠
+            clusterCenter w hw_nn K M h π m t j.val v).card : ℝ) := by
     calc
       ∑ m : Fin M, ∑ π : (V ≃ Fin n),
           (paddedWeightedEmbedding hw_poly hw_nn hC hn hh π m t).pairDist u v
@@ -812,48 +817,48 @@ private lemma sum_perm_scale_pairDist_le {V : Type*} [Fintype V] [Nonempty V] [D
       _ = ∑ m : Fin M, ∑ j : Fin (2 * K), ∑ π : (V ≃ Fin n),
               sepScaleTerm w hw_nn K M L h π m t u v j :=
             Finset.sum_congr rfl fun m _ ↦ Finset.sum_comm
-      _ = ∑ j : Fin (2 * K), ∑ m : Fin M, 16 * scaleRadius K M j.1 m *
+      _ = ∑ j : Fin (2 * K), ∑ m : Fin M, 16 * scaleRadius K M j.val m *
             (((Finset.univ : Finset (V ≃ Fin n)).filter fun π ↦
               u ∈ survivingSet w hw_nn K M L h π m t ∧
               v ∈ survivingSet w hw_nn K M L h π m t ∧
-              clusterCenter w hw_nn K M h π m t j.1 u ≠
-                clusterCenter w hw_nn K M h π m t j.1 v).card : ℝ) := by
+              clusterCenter w hw_nn K M h π m t j.val u ≠
+                clusterCenter w hw_nn K M h π m t j.val v).card : ℝ) := by
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun m _ ↦ ?_
             have hcongr : (∑ π : (V ≃ Fin n), sepScaleTerm w hw_nn K M L h π m t u v j) =
                 ∑ π : (V ≃ Fin n), if u ∈ survivingSet w hw_nn K M L h π m t ∧
                   v ∈ survivingSet w hw_nn K M L h π m t ∧
-                  clusterCenter w hw_nn K M h π m t j.1 u ≠
-                    clusterCenter w hw_nn K M h π m t j.1 v
-                then 16 * scaleRadius K M j.1 m else 0 :=
+                  clusterCenter w hw_nn K M h π m t j.val u ≠
+                    clusterCenter w hw_nn K M h π m t j.val v
+                then 16 * scaleRadius K M j.val m else 0 :=
               Finset.sum_congr rfl fun π _ ↦ by
                 dsimp only [sepScaleTerm]
                 split_ifs <;> rfl
             rw [hcongr, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const,
               nsmul_eq_mul, mul_comm]
   have hterm : ∀ (j : Fin (2 * K)) (m : Fin M),
-      16 * scaleRadius K M j.1 m *
+      16 * scaleRadius K M j.val m *
         (((Finset.univ : Finset (V ≃ Fin n)).filter fun π ↦
           u ∈ survivingSet w hw_nn K M L h π m t ∧
           v ∈ survivingSet w hw_nn K M L h π m t ∧
-          clusterCenter w hw_nn K M h π m t j.1 u ≠
-            clusterCenter w hw_nn K M h π m t j.1 v).card : ℝ) ≤
+          clusterCenter w hw_nn K M h π m t j.val u ≠
+            clusterCenter w hw_nn K M h π m t j.val v).card : ℝ) ≤
       ∑ z : V,
-        if b z - d ≤ scaleRadius K M j.1 m ∧ scaleRadius K M j.1 m < b z then
-          16 * scaleRadius K M j.1 m *
+        if b z - d ≤ scaleRadius K M j.val m ∧ scaleRadius K M j.val m < b z then
+          16 * scaleRadius K M j.val m *
             ((Fintype.card (V ≃ Fin n) : ℝ) / (hopRank a π₀ z : ℝ))
         else 0 := by
     intro j m
-    let R := scaleRadius K M j.1 m
+    let R := scaleRadius K M j.val m
     let Buv := hopBall w ℓ R u ∪ hopBall w ℓ R v
     have hBuv_ne : Buv.Nonempty :=
-      ⟨u, Finset.mem_union_left _ (self_mem_hopBall hw_nn ℓ (scaleRadius_nonneg K M j.1 m) u)⟩
+      ⟨u, Finset.mem_union_left _ (self_mem_hopBall hw_nn ℓ (scaleRadius_nonneg K M j.val m) u)⟩
     let F := Buv.filter fun z ↦ b z - d ≤ R ∧ R < b z
     have hsub_perm : ((Finset.univ : Finset (V ≃ Fin n)).filter fun π ↦
           u ∈ survivingSet w hw_nn K M L h π m t ∧
           v ∈ survivingSet w hw_nn K M L h π m t ∧
-          clusterCenter w hw_nn K M h π m t j.1 u ≠
-            clusterCenter w hw_nn K M h π m t j.1 v) ⊆
+          clusterCenter w hw_nn K M h π m t j.val u ≠
+            clusterCenter w hw_nn K M h π m t j.val v) ⊆
         F.biUnion fun z ↦ (Finset.univ : Finset (V ≃ Fin n)).filter fun π ↦
           finArgmin π Buv hBuv_ne = z := by
       intro π hπ
@@ -900,8 +905,8 @@ private lemma sum_perm_scale_pairDist_le {V : Type*} [Fintype V] [Nonempty V] [D
       16 * R * (((Finset.univ : Finset (V ≃ Fin n)).filter fun π ↦
             u ∈ survivingSet w hw_nn K M L h π m t ∧
             v ∈ survivingSet w hw_nn K M L h π m t ∧
-            clusterCenter w hw_nn K M h π m t j.1 u ≠
-              clusterCenter w hw_nn K M h π m t j.1 v).card : ℝ)
+            clusterCenter w hw_nn K M h π m t j.val u ≠
+              clusterCenter w hw_nn K M h π m t j.val v).card : ℝ)
           ≤ 16 * R * ∑ z ∈ F, (((Finset.univ : Finset (V ≃ Fin n)).filter fun π ↦
               finArgmin π Buv hBuv_ne = z).card : ℝ) := by
             refine mul_le_mul_of_nonneg_left ?_ h16R
@@ -932,8 +937,8 @@ private lemma sum_perm_scale_pairDist_le {V : Type*} [Fintype V] [Nonempty V] [D
     rw [hδ_succ]; linarith [hδ_pos i]
   have hz_sum : ∀ z : V,
       ∑ j : Fin (2 * K), ∑ m : Fin M,
-        (if b z - d ≤ scaleRadius K M j.1 m ∧ scaleRadius K M j.1 m < b z then
-          16 * scaleRadius K M j.1 m *
+        (if b z - d ≤ scaleRadius K M j.val m ∧ scaleRadius K M j.val m < b z then
+          16 * scaleRadius K M j.val m *
             ((Fintype.card (V ≃ Fin n) : ℝ) / (hopRank a π₀ z : ℝ))
         else 0) ≤
       (40 * (M : ℝ) * d) * ((Fintype.card (V ≃ Fin n) : ℝ) / (hopRank a π₀ z : ℝ)) := by
@@ -953,16 +958,16 @@ private lemma sum_perm_scale_pairDist_le {V : Type*} [Fintype V] [Nonempty V] [D
       have hscale : ∀ m : Fin M,
           (if b z - d ≤ scaleRadius K M j m ∧ scaleRadius K M j m < b z then
             16 * scaleRadius K M j m else 0) ≤
-          if b z - d ≤ (1 + (m.1 : ℝ) / M) * δ j ∧
-              (1 + (m.1 : ℝ) / M) * δ j < (b z - d) + d then
+          if b z - d ≤ (1 + (m.val : ℝ) / M) * δ j ∧
+              (1 + (m.val : ℝ) / M) * δ j < (b z - d) + d then
             32 * (M : ℝ) * (δ j / M) else 0 := fun m ↦ by
-        have hsr : scaleRadius K M j m = (1 + (m.1 : ℝ) / M) * δ j := scaleRadius_def K M j m
+        have hsr : scaleRadius K M j m = (1 + (m.val : ℝ) / M) * δ j := scaleRadius_def K M j m
         have hbz : (b z - d) + d = b z := sub_add_cancel _ _
         rw [hsr, hbz]
         split_ifs with hc
         · have hle := scaleRadius_le_two_mul_zpow K M j m
           rw [hsr] at hle
-          have h32 : 16 * ((1 + (m.1 : ℝ) / M) * δ j) ≤ 32 * δ j := by linarith
+          have h32 : 16 * ((1 + (m.val : ℝ) / M) * δ j) ≤ 32 * δ j := by linarith
           have hmul : 32 * (M : ℝ) * (δ j / M) = 32 * δ j := by field_simp
           linarith
         · exact le_rfl
@@ -972,14 +977,14 @@ private lemma sum_perm_scale_pairDist_le {V : Type*} [Fintype V] [Nonempty V] [D
       calc
         (∑ m : Fin M, if b z - d ≤ scaleRadius K M j m ∧ scaleRadius K M j m < b z then
               16 * scaleRadius K M j m else 0)
-            ≤ ∑ m : Fin M, if b z - d ≤ (1 + (m.1 : ℝ) / M) * δ j ∧
-                (1 + (m.1 : ℝ) / M) * δ j < (b z - d) + d then
+            ≤ ∑ m : Fin M, if b z - d ≤ (1 + (m.val : ℝ) / M) * δ j ∧
+                (1 + (m.val : ℝ) / M) * δ j < (b z - d) + d then
                 32 * (M : ℝ) * (δ j / M) else 0 :=
               Finset.sum_le_sum fun m _ ↦ hscale m
         _ = 32 * (M : ℝ) *
               ((((Finset.univ : Finset (Fin M)).filter fun m ↦
-                b z - d ≤ (1 + (m.1 : ℝ) / M) * δ j ∧
-                (1 + (m.1 : ℝ) / M) * δ j < (b z - d) + d).card : ℝ) * (δ j / M)) := by
+                b z - d ≤ (1 + (m.val : ℝ) / M) * δ j ∧
+                (1 + (m.val : ℝ) / M) * δ j < (b z - d) + d).card : ℝ) * (δ j / M)) := by
               rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
               ring
         _ ≤ 32 * (M : ℝ) *
@@ -987,16 +992,16 @@ private lemma sum_perm_scale_pairDist_le {V : Type*} [Fintype V] [Nonempty V] [D
               refine mul_le_mul_of_nonneg_left hcard (by positivity)
     have hsum_j :
         (∑ j : Fin (2 * K), ∑ m : Fin M,
-          if b z - d ≤ scaleRadius K M j.1 m ∧ scaleRadius K M j.1 m < b z then
-            16 * scaleRadius K M j.1 m else 0) ≤
+          if b z - d ≤ scaleRadius K M j.val m ∧ scaleRadius K M j.val m < b z then
+            16 * scaleRadius K M j.val m else 0) ≤
         40 * (M : ℝ) * d := by
       calc
         ∑ j : Fin (2 * K), ∑ m : Fin M,
-            (if b z - d ≤ scaleRadius K M j.1 m ∧ scaleRadius K M j.1 m < b z then
-              16 * scaleRadius K M j.1 m else 0)
+            (if b z - d ≤ scaleRadius K M j.val m ∧ scaleRadius K M j.val m < b z then
+              16 * scaleRadius K M j.val m else 0)
             ≤ ∑ j : Fin (2 * K), 32 * (M : ℝ) *
-                max 0 (min (b z + d / 4) (δ (j.1 + 1)) - max (b z - d) (δ j.1)) :=
-              Finset.sum_le_sum fun j _ ↦ hj_bound j.1 j.isLt
+                max 0 (min (b z + d / 4) (δ (j.val + 1)) - max (b z - d) (δ j.val)) :=
+              Finset.sum_le_sum fun j _ ↦ hj_bound j.val j.isLt
         _ = 32 * (M : ℝ) * ∑ j ∈ Finset.range (2 * K),
                 max 0 (min (b z + d / 4) (δ (j + 1)) - max (b z - d) (δ j)) := by
               rw [← Finset.mul_sum]
@@ -1009,11 +1014,11 @@ private lemma sum_perm_scale_pairDist_le {V : Type*} [Fintype V] [Nonempty V] [D
         _ = 40 * (M : ℝ) * d := by ring
     have hfactor :
         (∑ j : Fin (2 * K), ∑ m : Fin M,
-          if b z - d ≤ scaleRadius K M j.1 m ∧ scaleRadius K M j.1 m < b z then
-            16 * scaleRadius K M j.1 m * c_z else 0) =
+          if b z - d ≤ scaleRadius K M j.val m ∧ scaleRadius K M j.val m < b z then
+            16 * scaleRadius K M j.val m * c_z else 0) =
         (∑ j : Fin (2 * K), ∑ m : Fin M,
-          if b z - d ≤ scaleRadius K M j.1 m ∧ scaleRadius K M j.1 m < b z then
-            16 * scaleRadius K M j.1 m else 0) * c_z := by
+          if b z - d ≤ scaleRadius K M j.val m ∧ scaleRadius K M j.val m < b z then
+            16 * scaleRadius K M j.val m else 0) * c_z := by
       simp only [Finset.sum_mul]
       refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun m _ ↦ ?_
       split_ifs <;> simp
@@ -1022,26 +1027,26 @@ private lemma sum_perm_scale_pairDist_le {V : Type*} [Fintype V] [Nonempty V] [D
   calc
     ∑ m : Fin M, ∑ π : (V ≃ Fin n),
         (paddedWeightedEmbedding hw_poly hw_nn hC hn hh π m t).pairDist u v
-        ≤ ∑ j : Fin (2 * K), ∑ m : Fin M, 16 * scaleRadius K M j.1 m *
+        ≤ ∑ j : Fin (2 * K), ∑ m : Fin M, 16 * scaleRadius K M j.val m *
             (((Finset.univ : Finset (V ≃ Fin n)).filter fun π ↦
               u ∈ survivingSet w hw_nn K M L h π m t ∧
               v ∈ survivingSet w hw_nn K M L h π m t ∧
-              clusterCenter w hw_nn K M h π m t j.1 u ≠
-                clusterCenter w hw_nn K M h π m t j.1 v).card : ℝ) := hstep1
+              clusterCenter w hw_nn K M h π m t j.val u ≠
+                clusterCenter w hw_nn K M h π m t j.val v).card : ℝ) := hstep1
     _ ≤ ∑ j : Fin (2 * K), ∑ m : Fin M, ∑ z : V,
-          if b z - d ≤ scaleRadius K M j.1 m ∧ scaleRadius K M j.1 m < b z then
-            16 * scaleRadius K M j.1 m *
+          if b z - d ≤ scaleRadius K M j.val m ∧ scaleRadius K M j.val m < b z then
+            16 * scaleRadius K M j.val m *
               ((Fintype.card (V ≃ Fin n) : ℝ) / (hopRank a π₀ z : ℝ))
           else 0 := Finset.sum_le_sum fun j _ ↦ Finset.sum_le_sum fun m _ ↦ hterm j m
     _ = ∑ z : V, ∑ j : Fin (2 * K), ∑ m : Fin M,
-          if b z - d ≤ scaleRadius K M j.1 m ∧ scaleRadius K M j.1 m < b z then
-            16 * scaleRadius K M j.1 m *
+          if b z - d ≤ scaleRadius K M j.val m ∧ scaleRadius K M j.val m < b z then
+            16 * scaleRadius K M j.val m *
               ((Fintype.card (V ≃ Fin n) : ℝ) / (hopRank a π₀ z : ℝ))
           else 0 := by
         simp_rw [fun j : Fin (2 * K) ↦ Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
           (f := fun (m : Fin M) (z : V) ↦
-            if b z - d ≤ scaleRadius K M j.1 m ∧ scaleRadius K M j.1 m < b z then
-              16 * scaleRadius K M j.1 m *
+            if b z - d ≤ scaleRadius K M j.val m ∧ scaleRadius K M j.val m < b z then
+              16 * scaleRadius K M j.val m *
                 ((Fintype.card (V ≃ Fin n) : ℝ) / (hopRank a π₀ z : ℝ))
             else 0)]
         exact Finset.sum_comm
@@ -1115,7 +1120,7 @@ theorem haeuplerHershkowitzZuzic_partialEmbeddingDistrib (C : ℝ) :
         subst hT'
         refine ⟨WeightedPartialTreeEmbedding.ofWeightedSpanningTree_isDominating _ _ _ _,
           fun a b ↦ ?_⟩
-        have heq : a = b := Subtype.ext (Subsingleton.elim a.1 b.1)
+        have heq : a = b := Subtype.ext (Subsingleton.elim a.val b.val)
         subst heq
         simp only [PartialTreeEmbedding.walk_self, Walk.length_nil, Nat.cast_zero]
         exact mul_nonneg (zero_le_one.trans hβ1) (Nat.cast_nonneg h)
@@ -1144,16 +1149,16 @@ theorem haeuplerHershkowitzZuzic_partialEmbeddingDistrib (C : ℝ) :
       let Ω := (V ≃ Fin n) × Fin M × Fin T
       have hΩ : Nonempty Ω := ⟨(Fintype.equivFin V, ⟨0, hM⟩, ⟨0, hT⟩)⟩
       let φ : Ω → (completeGraph V).WeightedPartialTreeEmbedding := fun ω ↦
-        paddedWeightedEmbedding hw_poly hw_nn hC hn hh ω.1 ω.2.1 ω.2.2.1
+        paddedWeightedEmbedding hw_poly hw_nn hC hn hh ω.1 ω.2.1 ω.2.2.val
       let 𝒯 : PMF ((completeGraph V).WeightedPartialTreeEmbedding) := (uniformFintype Ω).map φ
       refine ⟨𝒯, hβ1, hε0, hα1, ?_, ?_, ?_⟩
       · intro E hE
         rw [PMF.mem_support_map_iff] at hE
         obtain ⟨⟨π, m, t⟩, _, rfl⟩ := hE
-        refine ⟨paddedWeightedEmbedding_isDominating hw_poly hw_nn hC hn hh π m t.1 T t.isLt,
+        refine ⟨paddedWeightedEmbedding_isDominating hw_poly hw_nn hC hn hh π m t.val T t.isLt,
           fun a b ↦ ?_⟩
         have hlen := paddedWeightedEmbedding_walk_length_le
-          hw_poly hw_nn hC hn hh π m t.1 T t.isLt a b
+          hw_poly hw_nn hC hn hh π m t.val T t.isLt a b
         have hL_le : (L : ℝ) ≤ (4 * C + 9) * Real.log ((n : ℝ) + 2) := numScales_le hn hC
         have hT_le : (T : ℝ) ≤ (8 * C + 19) * (Real.log ((n : ℝ) + 2)) ^ 2 / ε :=
           numHopShifts_le hn hC hε0 hε1
@@ -1179,9 +1184,9 @@ theorem haeuplerHershkowitzZuzic_partialEmbeddingDistrib (C : ℝ) :
                   dsimp only [c_hop]
                   rw [hC₀_eq]
                   linarith
-        have hlen_r : ((paddedWeightedEmbedding hw_poly hw_nn hC hn hh π m t.1).walk a b).length ≤
+        have hlen_r : ((paddedWeightedEmbedding hw_poly hw_nn hC hn hh π m t.val).walk a b).length ≤
             (4 * (L : ℝ) * ((T : ℝ) + 1)) * (h : ℝ) := by
-          have hcast : (((paddedWeightedEmbedding hw_poly hw_nn hC hn hh π m t.1).walk a b).length
+          have hcast : (((paddedWeightedEmbedding hw_poly hw_nn hC hn hh π m t.val).walk a b).length
               : ℝ) ≤ ((4 * L * (T + 1) * h : ℕ) : ℝ) := by exact_mod_cast hlen
           push_cast at hcast
           linarith [hcast]
@@ -1189,7 +1194,7 @@ theorem haeuplerHershkowitzZuzic_partialEmbeddingDistrib (C : ℝ) :
       · intro v
         rw [toReal_tsum_indicator_uniformFintype_map φ {E | v ∈ E.vertices}]
         have hnot_le : (Nat.card {ω : Ω //
-              v ∉ survivingSet w hw_nn K M L h ω.1 ω.2.1 ω.2.2.1} : ℝ) ≤
+              v ∉ survivingSet w hw_nn K M L h ω.1 ω.2.1 ω.2.2.val} : ℝ) ≤
             ε * Fintype.card Ω := card_filter_not_mem_survivingSet_le hw_nn hh hε0 v
         rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at hnot_le
         have hpart := Finset.card_filter_add_card_filter_not
@@ -1200,14 +1205,14 @@ theorem haeuplerHershkowitzZuzic_partialEmbeddingDistrib (C : ℝ) :
             ¬ φ ω ∈ ({E : (completeGraph V).WeightedPartialTreeEmbedding |
               v ∈ E.vertices} : Set _)) =
             (Finset.univ : Finset Ω).filter fun ω ↦
-              v ∉ survivingSet w hw_nn K M L h ω.1 ω.2.1 ω.2.2.1 := by
+              v ∉ survivingSet w hw_nn K M L h ω.1 ω.2.1 ω.2.2.val := by
           ext ω; dsimp only [φ, n, K, L]; simp [paddedWeightedEmbedding_vertices]
         rw [hnot_eq] at hpart
         have hpart_r : (((Finset.univ : Finset Ω).filter fun ω ↦
             φ ω ∈ ({E : (completeGraph V).WeightedPartialTreeEmbedding |
               v ∈ E.vertices} : Set _)).card : ℝ) +
             (((Finset.univ : Finset Ω).filter fun ω ↦
-              v ∉ survivingSet w hw_nn K M L h ω.1 ω.2.1 ω.2.2.1).card : ℝ) =
+              v ∉ survivingSet w hw_nn K M L h ω.1 ω.2.1 ω.2.2.val).card : ℝ) =
             Fintype.card Ω := by exact_mod_cast hpart
         have hΩ_pos : (0 : ℝ) < Fintype.card Ω := by exact_mod_cast Fintype.card_pos
         rw [le_div_iff₀ hΩ_pos]
@@ -1233,7 +1238,7 @@ theorem haeuplerHershkowitzZuzic_partialEmbeddingDistrib (C : ℝ) :
           have hsum_t : ∀ t : Fin T,
               ∑ m : Fin M, ∑ π : (V ≃ Fin n), (φ (π, m, t)).pairDist u v ≤
                 40 * (M : ℝ) * (Fintype.card (V ≃ Fin n) : ℝ) * (harmonic n : ℝ) * d :=
-            fun t ↦ sum_perm_scale_pairDist_le hw_poly hw_nn hC hn hh π₀ t.1 huv hd_eq
+            fun t ↦ sum_perm_scale_pairDist_le hw_poly hw_nn hC hn hh π₀ t.val huv hd_eq
           have hsum_Ω : ∑ ω : Ω, (φ ω).pairDist u v ≤
               (T : ℝ) * (40 * (M : ℝ) * (Fintype.card (V ≃ Fin n) : ℝ) *
                 (harmonic n : ℝ) * d) := by

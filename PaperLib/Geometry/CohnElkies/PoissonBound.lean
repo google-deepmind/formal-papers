@@ -6,7 +6,8 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Algebra.Module.ZLattice.Scaling
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
+import Mathlib.Analysis.Fourier.PoissonSummation
 import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
 /-!
@@ -47,6 +48,11 @@ every positive dimension.
   `EuclideanGeometry.cohnElkiesGaussianWitness_def`,
   `EuclideanGeometry.cohnElkiesGaussianWitness_apply`,
   `EuclideanGeometry.exists_cohnElkies_schwartz_witness`.
+
+## References
+
+* Nina Zubrilina, *Improved lattice-packing bounds in small dimensions*, arXiv:2610.35830 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,7 +275,7 @@ theorem covolume_inv_le_of_cohnElkies (L : Submodule ℤ E) [DiscreteTopology L]
   rw [tsum_real_schwartz_eq_add_tsum_ne_zero L h] at hlower
   have htail : (∑' ℓ : {x : L // x ≠ 0}, h ((ℓ : L) : E)) ≤ 0 :=
     tsum_nonpos fun ℓ ↦ h_nonpos ((ℓ : L) : E) <|
-      hL ((ℓ : L) : E) ℓ.1.2 (Submodule.coe_eq_zero.not.mpr ℓ.2)
+      hL ((ℓ : L) : E) ℓ.val.property (Submodule.coe_eq_zero.not.mpr ℓ.property)
   linarith
 
 end PoissonAndCohnElkies
@@ -584,7 +590,7 @@ private theorem two_rpow_half_lt_exp_nat {n : ℕ} (hn : 1 ≤ n) :
   have h3 : (2 : ℝ) ^ n < (Real.exp 1) ^ n :=
     pow_lt_pow_left₀ h2 zero_le_two (Nat.pos_iff_ne_zero.mp hn)
   rw [Real.rpow_natCast] at h1
-  rw [← Real.exp_nat_mul, mul_one] at h3
+  rw [← Real.exp_natCast_mul, mul_one] at h3
   exact h1.trans_lt h3
 
 private theorem fourier_cohnElkiesGaussianWitness_eq {n : ℕ} (hn : 1 ≤ n)

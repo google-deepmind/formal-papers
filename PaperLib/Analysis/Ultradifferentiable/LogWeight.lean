@@ -10,6 +10,7 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
 # Logarithmic Denjoy–Carleman Weights and Canonical Witnesses

@@ -22,6 +22,12 @@ invariance of deterministic capacity and fluctuation variance, exact rectangular
 invariance under `stdComplexGaussianMatrix`, and the `O(α)` ergodic mutual information (EMI)
 deterministic equivalent for Kronecker-structured complex Gaussian channels. All results are proved
 under standard Lean axioms.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Ergodic Mutual Information and Outage Probability for SIM-Assisted Holographic MIMO
+  Communications*, arXiv:2510.20307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

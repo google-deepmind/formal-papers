@@ -48,6 +48,12 @@ time-Lipschitz Condition `(S)`.
 * P. Bettiol and C. Mariconda, *A Du Bois--Reymond convex inclusion for non-autonomous problems of
   the Calculus of Variations and regularity of minimizers*, Appl. Math. Optim. 83 (2021),
   2083--2107.
+
+## References
+
+* Piernicola Bettiol, Carlo Mariconda, *Uniform boundedness for the optimal controls of a
+  discontinuous, non-convex Bolza problem*, arXiv:2201.06158 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

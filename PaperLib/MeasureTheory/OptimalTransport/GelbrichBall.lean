@@ -79,6 +79,12 @@ and `Matrix ι ι ℝ` (finite index type `ι`), built directly on
   `sum_sqrt_diag_sub_one_sq_le_gaussianWassersteinSq`, `gaussianWassersteinSq_fin_one`,
   `mem_gelbrichCovBall_fin_one_iff`, `gelbrichCovBall_one_fin_two_witness`,
   `gelbrichCovBall_linearMax_fin_two_witness`, `gelbrichCovBall_zero_nonunique_fin_two_witness`.
+
+## References
+
+* Alain Schöbi, Nicolas Lanzetti, Florian Dörfler, Raffaello D'Andrea, Antonio Terpin,
+  *Distributionally Robust Linear Quadratic Gaussian Regulator with Stationary Distributions*,
+  arXiv:2410.22826 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

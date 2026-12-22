@@ -43,6 +43,12 @@ Balinsky–Novikov (BN) superalgebras over a commutative ring `R`, on an interna
   `Superalgebra.IsBalinskyNovikovSuper.toLieSuperalgebra`,
   `Superalgebra.IsCompatibleBalinskyNovikov`, `Superalgebra.isBalinskyNovikovSuper_of_basis`.
 - `Superalgebra.novikovProdMul`, `Superalgebra.leftUnitProdMul`, `Superalgebra.bnOnlyProdMul`.
+
+## References
+
+* Sofiane Bouarroudj, Ana-Maria Radu, *Lagrangian extensions and left symmetric structures on
+  the four-dimensional real Lie superalgebras*, arXiv:2410.01520 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -81,19 +87,20 @@ variable (ℳ : ZMod 2 → Submodule R M)
 /-- Restriction of an even `R`-bilinear multiplication `mul` on `(M, ℳ)` to `ℳ 0`. -/
 def evenMul {mul : M →ₗ[R] M →ₗ[R] M} (hmul : IsHomogeneousBilinearMap ℳ 0 mul) :
     (ℳ 0) →ₗ[R] (ℳ 0) →ₗ[R] (ℳ 0) :=
-  LinearMap.mk₂ R (fun x y ↦ ⟨mul x.1 y.1, by simpa only [add_zero] using hmul x.2 y.2⟩)
+  LinearMap.mk₂ R
+    (fun x y ↦ ⟨mul x.val y.val, by simpa only [add_zero] using hmul x.property y.property⟩)
     (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
     (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
 
 theorem evenMul_def {mul : M →ₗ[R] M →ₗ[R] M} (hmul : IsHomogeneousBilinearMap ℳ 0 mul) :
     evenMul ℳ hmul = LinearMap.mk₂ R
-      (fun x y ↦ ⟨mul x.1 y.1, by simpa only [add_zero] using hmul x.2 y.2⟩)
+      (fun x y ↦ ⟨mul x.val y.val, by simpa only [add_zero] using hmul x.property y.property⟩)
       (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
       (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp)) := by rfl
 
 @[simp, grind =] theorem coe_evenMul {mul : M →ₗ[R] M →ₗ[R] M}
     (hmul : IsHomogeneousBilinearMap ℳ 0 mul) (x y : ℳ 0) :
-    ((evenMul ℳ hmul x y : ℳ 0) : M) = mul x.1 y.1 := by rfl
+    ((evenMul ℳ hmul x y : ℳ 0) : M) = mul x.val y.val := by rfl
 
 /-- An even `R`-bilinear multiplication `mul` on `(M, ℳ)` is a *left-symmetric superalgebra*
 (LSSA) if `(x, y, z) = (-1)^{ij} (y, x, z)` for `x ∈ ℳ i`, `y ∈ ℳ j`, `z : M`. -/
@@ -147,7 +154,7 @@ theorem IsLeftSymmetricSuper.isLeftSymmetric_even (hmul : IsLeftSymmetricSuper �
     LinearMap.IsLeftSymmetric (evenMul ℳ hmul.isHomogeneous) := fun x y z ↦
   Subtype.ext <| by
     simpa only [LinearMap.mulAssociator_apply, Submodule.coe_sub, coe_evenMul,
-      koszulSign_zero_left, one_smul] using hmul.associator_swap z.1 x.2 y.2
+      koszulSign_zero_left, one_smul] using hmul.associator_swap z.val x.property y.property
 
 end LSSAAccessors
 

@@ -754,8 +754,8 @@ theorem ae_uniform_tendsto_inv_mul_sum_Icc_zero {ℱ : Filtration ℕ m₀} {e :
     rw [ae_all_iff]
     intro m
     have hfin : ∀ᵐ ω ∂P, ∀ θ₀ : F m,
-        Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ i ∈ Finset.Icc 1 n, h (X_seq i ω) θ₀.1 * e i ω)
-          atTop (𝓝 0) := ae_all_iff.mpr fun θ₀ ↦ hpt_slln m θ₀.1
+        Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ i ∈ Finset.Icc 1 n, h (X_seq i ω) θ₀.val * e i ω)
+          atTop (𝓝 0) := ae_all_iff.mpr fun θ₀ ↦ hpt_slln m θ₀.val
     exact hfin.mono fun ω hω θ₀ hθ₀ ↦ hω ⟨θ₀, hθ₀⟩
   filter_upwards [hall_grid, ae_exists_eventually_inv_mul_sum_Icc_abs_le he_meas he_L2 he_bdd]
     with ω hgrid ⟨B, hB_nn, hB_ev⟩ ε hε
@@ -885,7 +885,7 @@ theorem exists_adaptiveStrongLaw_witness :
   let e : ℕ → ℝ → ℝ := fun i ω ↦ if i = 1 then ω else 0
   let x₁ : Set.Icc (0 : ℝ) 1 := ⟨1, ⟨zero_le_one, le_rfl⟩⟩
   let X_seq : ℕ → ℝ → Set.Icc (0 : ℝ) 1 := fun _ _ ↦ x₁
-  let h : Set.Icc (0 : ℝ) 1 → Set.Icc (0 : ℝ) 1 → ℝ := fun x θ ↦ x.1 * θ.1
+  let h : Set.Icc (0 : ℝ) 1 → Set.Icc (0 : ℝ) 1 → ℝ := fun x θ ↦ x.val * θ.val
   have he_meas : ∀ k : ℕ, StronglyMeasurable[ℱ (k + 1)] (e (k + 1)) := fun k ↦ by
     have hℱ : ℱ (k + 1) = (inferInstance : MeasurableSpace ℝ) := by simp [ℱ]
     rw [hℱ]; dsimp only [e]; split_ifs; exacts [stronglyMeasurable_id, stronglyMeasurable_const]
@@ -923,7 +923,7 @@ theorem exists_adaptiveStrongLaw_witness :
       rw [hsq0, condExp_zero]; exact zero_le_one
   have hX_meas : ∀ k : ℕ, Measurable[ℱ k] (X_seq (k + 1)) := fun _ ↦ measurable_const
   have hh_cont : Continuous (Function.uncurry h) :=
-    (continuous_subtype_val.comp continuous_fst).mul (continuous_subtype_val.comp continuous_snd)
+    (continuous_subtypeVal.comp continuous_fst).mul (continuous_subtypeVal.comp continuous_snd)
   exact ⟨inferInstance, P, ℱ, e, X_seq, h, inferInstance, ⟨1, -1, by norm_num [e]⟩,
     he_meas, he_L2, he_cond, he_bdd, hX_meas, hh_cont,
     ae_tendsto_sSup_inv_mul_sum_Icc_zero he_meas he_L2 he_cond he_bdd hX_meas hh_cont⟩

@@ -97,9 +97,9 @@ variable {α : Type*} [LinearOrder α]
 `I` as an `m`-element subset of the subtype `↥I''.val`. -/
 def subsetInSuperset {m n : ℕ} (I : Set.powersetCard α m) (I'' : Set.powersetCard α n)
     (hsub : I.val ⊆ I''.val) : Set.powersetCard ↥I''.val m :=
-  ⟨I''.val.attach.filter (fun x ↦ x.1 ∈ I.val), by
-    have hbij : (I''.val.attach.filter (fun x ↦ x.1 ∈ I.val)).card = I.val.card := by
-      refine Finset.card_bij (fun x _ ↦ x.1)
+  ⟨I''.val.attach.filter (fun x ↦ x.val ∈ I.val), by
+    have hbij : (I''.val.attach.filter (fun x ↦ x.val ∈ I.val)).card = I.val.card := by
+      refine Finset.card_bij (fun x _ ↦ x.val)
         (fun x hx ↦ (Finset.mem_filter.mp hx).2)
         (fun x₁ _ x₂ _ h ↦ Subtype.ext h)
         (fun y hy ↦ ⟨⟨y, hsub hy⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hy⟩, rfl⟩)
@@ -108,8 +108,8 @@ def subsetInSuperset {m n : ℕ} (I : Set.powersetCard α m) (I'' : Set.powerset
 @[simp]
 theorem mem_subsetInSuperset_iff {m n : ℕ} (I : Set.powersetCard α m)
     (I'' : Set.powersetCard α n) (hsub : I.val ⊆ I''.val) (x : ↥I''.val) :
-    x ∈ subsetInSuperset I I'' hsub ↔ x.1 ∈ I.val := by
-  change x ∈ I''.val.attach.filter (fun y ↦ y.1 ∈ I.val) ↔ x.1 ∈ I.val
+    x ∈ subsetInSuperset I I'' hsub ↔ x.val ∈ I.val := by
+  change x ∈ I''.val.attach.filter (fun y ↦ y.val ∈ I.val) ↔ x.val ∈ I.val
   simp
 
 /-- Given `I : Set.powersetCard α m` and `I'' : Set.powersetCard α (m + m')` with `I.val ⊆ I''.val`
@@ -117,15 +117,15 @@ inside a finite type `α`, views `I'' \ I` as an `m'`-element subset of `↥(I.v
 def sdiffInCompl [Fintype α] {m m' : ℕ} (I : Set.powersetCard α m)
     (I'' : Set.powersetCard α (m + m')) (hsub : I.val ⊆ I''.val) :
     Set.powersetCard ↥(I.valᶜ) m' :=
-  ⟨(I.valᶜ).attach.filter (fun x ↦ x.1 ∈ I''.val), by
+  ⟨(I.valᶜ).attach.filter (fun x ↦ x.val ∈ I''.val), by
     have hsdiff_card : (I''.val \ I.val).card = m' := by
       rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hsub, Set.powersetCard.card_eq I'',
         Set.powersetCard.card_eq I, Nat.add_sub_cancel_left]
-    have hbij : ((I.valᶜ).attach.filter (fun x ↦ x.1 ∈ I''.val)).card =
+    have hbij : ((I.valᶜ).attach.filter (fun x ↦ x.val ∈ I''.val)).card =
         (I''.val \ I.val).card := by
-      refine Finset.card_bij (fun x _ ↦ x.1)
+      refine Finset.card_bij (fun x _ ↦ x.val)
         (fun x hx ↦ Finset.mem_sdiff.mpr
-          ⟨(Finset.mem_filter.mp hx).2, Finset.mem_compl.mp x.2⟩)
+          ⟨(Finset.mem_filter.mp hx).2, Finset.mem_compl.mp x.property⟩)
         (fun x₁ _ x₂ _ h ↦ Subtype.ext h)
         (fun y hy ↦ ⟨⟨y, Finset.mem_compl.mpr (Finset.mem_sdiff.mp hy).2⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, (Finset.mem_sdiff.mp hy).1⟩, rfl⟩)
@@ -134,8 +134,8 @@ def sdiffInCompl [Fintype α] {m m' : ℕ} (I : Set.powersetCard α m)
 @[simp]
 theorem mem_sdiffInCompl_iff [Fintype α] {m m' : ℕ} (I : Set.powersetCard α m)
     (I'' : Set.powersetCard α (m + m')) (hsub : I.val ⊆ I''.val) (x : ↥(I.valᶜ)) :
-    x ∈ sdiffInCompl I I'' hsub ↔ x.1 ∈ I''.val := by
-  change x ∈ (I.valᶜ).attach.filter (fun y ↦ y.1 ∈ I''.val) ↔ x.1 ∈ I''.val
+    x ∈ sdiffInCompl I I'' hsub ↔ x.val ∈ I''.val := by
+  change x ∈ (I.valᶜ).attach.filter (fun y ↦ y.val ∈ I''.val) ↔ x.val ∈ I''.val
   simp
 
 private theorem orderEmbOfFin_same_eq {β : Type*} [LinearOrder β] {k : ℕ}
@@ -145,16 +145,16 @@ private theorem orderEmbOfFin_same_eq {β : Type*} [LinearOrder β] {k : ℕ}
   rfl
 
 private theorem val_orderEmbOfFin_attach_filter {S T : Finset α} {k : ℕ}
-    (_hsub : T ⊆ S) (hF : (S.attach.filter (fun x ↦ x.1 ∈ T)).card = k) (hT : T.card = k)
+    (_hsub : T ⊆ S) (hF : (S.attach.filter (fun x ↦ x.val ∈ T)).card = k) (hT : T.card = k)
     (i : Fin k) :
-    ((S.attach.filter (fun x ↦ x.1 ∈ T)).orderEmbOfFin hF i).1 = T.orderEmbOfFin hT i := by
+    ((S.attach.filter (fun x ↦ x.val ∈ T)).orderEmbOfFin hF i).val = T.orderEmbOfFin hT i := by
   let emb : Fin k ↪o α :=
-    ((S.attach.filter (fun x ↦ x.1 ∈ T)).orderEmbOfFin hF).trans
+    ((S.attach.filter (fun x ↦ x.val ∈ T)).orderEmbOfFin hF).trans
       (OrderEmbedding.subtype fun x ↦ x ∈ S)
   have huniq : emb = T.orderEmbOfFin hT :=
     Finset.orderEmbOfFin_unique' (f := emb) hT fun j ↦
       (Finset.mem_filter.mp
-        (Finset.orderEmbOfFin_mem (S.attach.filter (fun y ↦ y.1 ∈ T)) hF j)).2
+        (Finset.orderEmbOfFin_mem (S.attach.filter (fun y ↦ y.val ∈ T)) hF j)).2
   exact congrArg (fun f : Fin k ↪o α ↦ f i) huniq
 
 private theorem orderEmbOfFin_disjUnion_univ [Fintype α] {a b : ℕ} (hab : a + b = Fintype.card α)
@@ -165,12 +165,12 @@ private theorem orderEmbOfFin_disjUnion_univ [Fintype α] {a b : ℕ} (hab : a +
 
 private theorem val_orderEmbOfFin_univ_coe (S : Finset α) {N : ℕ} (hS : S.card = N)
     (hU : (Finset.univ : Finset ↥S).card = N) (j : Fin N) :
-    ((Finset.univ : Finset ↥S).orderEmbOfFin hU j).1 = S.orderEmbOfFin hS j := by
-  have hfilter : (Finset.univ : Finset ↥S) = S.attach.filter (fun x ↦ x.1 ∈ S) := by
+    ((Finset.univ : Finset ↥S).orderEmbOfFin hU j).val = S.orderEmbOfFin hS j := by
+  have hfilter : (Finset.univ : Finset ↥S) = S.attach.filter (fun x ↦ x.val ∈ S) := by
     ext x
     simp only [Finset.mem_univ, Finset.mem_filter, Finset.mem_attach, true_and, true_iff]
-    exact x.2
-  have hF : (S.attach.filter (fun x ↦ x.1 ∈ S)).card = N := hfilter ▸ hU
+    exact x.property
+  have hF : (S.attach.filter (fun x ↦ x.val ∈ S)).card = N := hfilter ▸ hU
   have heq := orderEmbOfFin_same_eq hfilter hU hF j
   exact (congrArg Subtype.val heq).trans (val_orderEmbOfFin_attach_filter Subset.rfl hF hS j)
 
@@ -259,18 +259,18 @@ theorem sign_mul_sign_sdiff [Fintype α] {m m' : ℕ} (I : Set.powersetCard α m
   have hsdiff_card : (I''.val \ I.val).card = m' := by
     rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hsub, Set.powersetCard.card_eq I'',
       Set.powersetCard.card_eq I, Nat.add_sub_cancel_left]
-  have hu₂_filter : u₂.val = I''.val.attach.filter (fun x ↦ x.1 ∈ I''.val \ I.val) := by
+  have hu₂_filter : u₂.val = I''.val.attach.filter (fun x ↦ x.val ∈ I''.val \ I.val) := by
     ext x
-    change x ∈ (u₁.val)ᶜ ↔ x ∈ I''.val.attach.filter (fun y ↦ y.1 ∈ I''.val \ I.val)
+    change x ∈ (u₁.val)ᶜ ↔ x ∈ I''.val.attach.filter (fun y ↦ y.val ∈ I''.val \ I.val)
     simp [u₁, subsetInSuperset, Finset.mem_sdiff]
-  have hv₁_filter : v₁.val = (I.valᶜ).attach.filter (fun x ↦ x.1 ∈ I''.val \ I.val) := by
+  have hv₁_filter : v₁.val = (I.valᶜ).attach.filter (fun x ↦ x.val ∈ I''.val \ I.val) := by
     ext x
-    change x ∈ (I.valᶜ).attach.filter (fun y ↦ y.1 ∈ I''.val) ↔
-      x ∈ (I.valᶜ).attach.filter (fun y ↦ y.1 ∈ I''.val \ I.val)
-    simp [Finset.mem_sdiff, Finset.mem_compl.mp x.2]
-  have hv₂_filter : v₂.val = (I.valᶜ).attach.filter (fun x ↦ x.1 ∈ I''c.val) := by
+    change x ∈ (I.valᶜ).attach.filter (fun y ↦ y.val ∈ I''.val) ↔
+      x ∈ (I.valᶜ).attach.filter (fun y ↦ y.val ∈ I''.val \ I.val)
+    simp [Finset.mem_sdiff, Finset.mem_compl.mp x.property]
+  have hv₂_filter : v₂.val = (I.valᶜ).attach.filter (fun x ↦ x.val ∈ I''c.val) := by
     ext x
-    change x ∈ (v₁.val)ᶜ ↔ x ∈ (I.valᶜ).attach.filter (fun y ↦ y.1 ∈ (I''.val)ᶜ)
+    change x ∈ (v₁.val)ᶜ ↔ x ∈ (I.valᶜ).attach.filter (fun y ↦ y.val ∈ (I''.val)ᶜ)
     simp [v₁, sdiffInCompl]
   let eR : Fin ((m + m') + k) ↪o α :=
     (Finset.univ : Finset α).orderEmbOfFin (Finset.card_univ.trans hN_R.symm)
@@ -304,7 +304,7 @@ theorem sign_mul_sign_sdiff [Fintype α] {m m' : ℕ} (I : Set.powersetCard α m
     rcases finSumFinEquiv.symm w with a | b
     · exact val_orderEmbOfFin_attach_filter hsub
         (Set.powersetCard.card_eq u₁) (Set.powersetCard.card_eq I) a
-    · have hF : (I''.val.attach.filter (fun x ↦ x.1 ∈ I''.val \ I.val)).card = m' :=
+    · have hF : (I''.val.attach.filter (fun x ↦ x.val ∈ I''.val \ I.val)).card = m' :=
         hu₂_filter ▸ Set.powersetCard.card_eq u₂
       have heq := orderEmbOfFin_same_eq hu₂_filter (Set.powersetCard.card_eq u₂) hF b
       exact (congrArg Subtype.val heq).trans
@@ -323,13 +323,13 @@ theorem sign_mul_sign_sdiff [Fintype α] {m m' : ℕ} (I : Set.powersetCard α m
       rcases finSumFinEquiv.symm w with b | c
       · have hsdiff_compl : I''.val \ I.val ⊆ I.valᶜ := fun x hx ↦
           Finset.mem_compl.mpr (Finset.mem_sdiff.mp hx).2
-        have hF : ((I.valᶜ).attach.filter (fun x ↦ x.1 ∈ I''.val \ I.val)).card = m' :=
+        have hF : ((I.valᶜ).attach.filter (fun x ↦ x.val ∈ I''.val \ I.val)).card = m' :=
           hv₁_filter ▸ Set.powersetCard.card_eq v₁
         have heq := orderEmbOfFin_same_eq hv₁_filter (Set.powersetCard.card_eq v₁) hF b
         exact (congrArg Subtype.val heq).trans
           (val_orderEmbOfFin_attach_filter hsdiff_compl hF hsdiff_card b)
       · have hI''c_compl : I''c.val ⊆ I.valᶜ := Finset.compl_subset_compl.mpr hsub
-        have hF : ((I.valᶜ).attach.filter (fun x ↦ x.1 ∈ I''c.val)).card = k :=
+        have hF : ((I.valᶜ).attach.filter (fun x ↦ x.val ∈ I''c.val)).card = k :=
           hv₂_filter ▸ Set.powersetCard.card_eq v₂
         have heq := orderEmbOfFin_same_eq hv₂_filter (Set.powersetCard.card_eq v₂) hF c
         exact (congrArg Subtype.val heq).trans
@@ -780,12 +780,13 @@ private noncomputable def powersetCardPermEquivInj {ι : Type*} [LinearOrder ι]
     ⟨Set.powersetCard.ofFinEmbEquiv.symm p.1 ∘ p.2,
       (Set.powersetCard.ofFinEmbEquiv.symm p.1).injective.comp p.2.injective⟩
   invFun v :=
-    let s : Set.powersetCard ι n := Set.powersetCard.ofFinEmb n ι ⟨v.1, v.2⟩
+    let s : Set.powersetCard ι n := Set.powersetCard.ofFinEmb n ι ⟨v.val, v.property⟩
     let f : Fin n → Fin n := fun i ↦
       (Set.powersetCard.orderIsoOfFin s).symm
-        ⟨v.1 i, (Set.powersetCard.mem_ofFinEmb_iff_mem_range n ι ⟨v.1, v.2⟩ (v.1 i)).mpr ⟨i, rfl⟩⟩
+        ⟨v.val i, (Set.powersetCard.mem_ofFinEmb_iff_mem_range n ι ⟨v.val, v.property⟩
+            (v.val i)).mpr ⟨i, rfl⟩⟩
     have hf : Function.Injective f := fun i₁ i₂ h ↦
-      v.2 (congrArg Subtype.val ((Set.powersetCard.orderIsoOfFin s).symm.injective h))
+      v.property (congrArg Subtype.val ((Set.powersetCard.orderIsoOfFin s).symm.injective h))
     (s, Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf))
   left_inv := fun ⟨s, τ⟩ ↦ by
     set v : Fin n → ι := Set.powersetCard.ofFinEmbEquiv.symm s ∘ τ
@@ -914,7 +915,7 @@ theorem hasSum_det_of_hasSum_mul_nonarchimedean {R ι : Type*} [CommRing R] [Uni
     exact hs.congr_fun fun v ↦ (det_mul_prod_eq_leibniz_sum A B v).symm
   have hinj : HasSum
       (fun v : {v : Fin n → ι // Function.Injective v} ↦
-        (A.submatrix id v.1).det * ∏ i : Fin n, B (v.1 i) i) M.det := by
+        (A.submatrix id v.val).det * ∏ i : Fin n, B (v.val i) i) M.det := by
     refine (Function.Injective.hasSum_iff Subtype.val_injective ?_).mpr htot
     intro v hv_not_mem
     have hnot_inj : ¬ Function.Injective v := fun hv ↦ hv_not_mem ⟨⟨v, hv⟩, rfl⟩
@@ -1070,7 +1071,7 @@ theorem hasSum_det_of_summable_norm {R ι : Type*} [NormedCommRing R] [CompleteS
     exact hs.congr_fun fun v ↦ (det_mul_prod_eq_leibniz_sum A B v).symm
   have hinj : HasSum
       (fun v : {v : Fin n → ι // Function.Injective v} ↦
-        (A.submatrix id v.1).det * ∏ i : Fin n, B (v.1 i) i) (infiniteMul A B).det := by
+        (A.submatrix id v.val).det * ∏ i : Fin n, B (v.val i) i) (infiniteMul A B).det := by
     refine (Function.Injective.hasSum_iff Subtype.val_injective ?_).mpr htot
     intro v hv_not_mem
     have hnot_inj : ¬ Function.Injective v := fun hv ↦ hv_not_mem ⟨⟨v, hv⟩, rfl⟩

@@ -65,6 +65,9 @@ structure. All results are proved unconditionally under standard Lean axioms (`p
   Ch. 16, doi:10.1007/978-1-4612-5350-1, ISBN 978-0-387-94268-1.
 * [N. Bourbaki, *Lie Groups and Lie Algebras. Chapters 1--3*][bourbaki1975] (1998), Elements of
   Mathematics, Ch. I--III, ISBN 3-540-64242-0, MR1728312.
+* Zhiqiang Li, Cunguang Cheng, Shiyuan Liu, Rencai Lu, Kaiming Zhao, et al., *Simple smooth
+  modules over the Lie algebras of polynomial vector fields*, arXiv:2506.18262 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -486,7 +489,7 @@ private lemma coeff_seriesHomogPoly [Finite σ] (k : ℤ) (f : MvPowerSeries σ 
     have hiff : α.degree = (k + 1).toNat ↔ (α.degree : ℤ) = k + 1 := by omega
     simp only [hiff]
   · simp only [seriesHomogPoly, ite_eq_right hk, LinearMap.zero_apply, AddMonoidAlgebra.coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply]
     rw [ite_eq_right (by omega)]
 
 /-- The `R`-linear projection extracting the degree-`k` polynomial homogeneous component `D_k` of a
@@ -534,7 +537,7 @@ theorem derivationHomogPart_eq_zero_of_mem_formalWittFiltration [Finite σ] {j k
     (hD : D ∈ formalWittFiltration R σ j) (hkj : k < j) :
     derivationHomogPart R σ k D = 0 := by
   ext i α
-  rw [coeff_derivationHomogPart_X, zero_apply, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+  rw [coeff_derivationHomogPart_X, zero_apply, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
     Pi.zero_apply]
   split_ifs with hdeg
   · exact hD i α (by omega)
@@ -561,7 +564,7 @@ theorem derivationHomogPart_toMvPowerSeries_of_mem_wittPiece_ne [Fintype σ] {k 
     derivationHomogPart R σ l (MvPolynomial.derivationToMvPowerSeries R σ D) = 0 := by
   ext i α
   rw [coeff_derivationHomogPart_X, MvPolynomial.derivationToMvPowerSeries_apply_X,
-    MvPolynomial.coeff_coe, zero_apply, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+    MvPolynomial.coeff_coe, zero_apply, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
     Pi.zero_apply]
   split_ifs with hdeg
   · exact hD i α (by omega)

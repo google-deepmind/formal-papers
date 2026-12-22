@@ -73,6 +73,12 @@ Hölder–McCarthy inequalities and a two-dimensional strict-inequality witness:
 * `ContinuousLinearMap.re_inner_rpow_le_of_neg`,
   `ContinuousLinearMap.re_inner_rpow_mul_norm_le_of_neg`,
   `ContinuousLinearMap.exists_re_inner_rpow_lt_of_neg_finTwo`
+
+## References
+
+* M. H. M Rashid, Feras Bani-Ahmad, *An estimate for the numerical radius of the Hilbert space
+  operators and a numerical radius inequality*, arXiv:2307.11135 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -47,6 +47,11 @@ bounds on infinite graphs:
   `SimpleGraph.mem_coreSet_of_four_cycle`, `SimpleGraph.Iso.coreIso`,
   `SimpleGraph.bddAbove_isNClique_of_cliqueNum_ne_zero`,
   `SimpleGraph.IsClique.card_le_cliqueNum_of_ne_zero`, `SimpleGraph.Iso.cliqueNum_eq`.
+
+## References
+
+* Anagha Khiste, Ganesh Tarte, Vinayak Joshi, *A Proof of the Conjecture on complemented
+  zero-divisor graphs of semigroups*, arXiv:2604.15535 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,7 +407,7 @@ theorem core_def (G : SimpleGraph V) : G.core = G.induce G.coreSet := rfl
 /-- Adjacency characterization for `SimpleGraph.core`. -/
 @[simp, grind =]
 theorem core_adj {G : SimpleGraph V} {u v : G.coreSet} :
-    G.core.Adj u v ↔ G.Adj u.1 v.1 :=
+    G.core.Adj u v ↔ G.Adj u.val v.val :=
   Iff.rfl
 
 /-- `G.coreSet` is empty iff `G` contains no simple cycles. -/
@@ -414,7 +419,7 @@ theorem coreSet_eq_empty_iff (G : SimpleGraph V) :
 /-- `G.coreSet` is nonempty iff `G` contains at least one simple cycle. -/
 theorem nonempty_coreSet_iff (G : SimpleGraph V) :
     G.coreSet.Nonempty ↔ ∃ (u : V) (w : G.Walk u u), w.IsCycle := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, coreSet_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, coreSet_eq_empty_iff]
   push Not
   rfl
 
@@ -464,10 +469,10 @@ theorem Iso.image_coreSet {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
 /-- A graph isomorphism `e : G ≃g H` restricts to a core isomorphism `G.core ≃g H.core`. -/
 def Iso.coreIso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     G.core ≃g H.core where
-  toFun v := ⟨e v.1, (e.mem_coreSet_iff).mpr v.2⟩
-  invFun w := ⟨e.symm w.1, (e.mem_coreSet_iff).mp (by rw [e.apply_symm_apply]; exact w.2)⟩
-  left_inv v := Subtype.ext (e.symm_apply_apply v.1)
-  right_inv w := Subtype.ext (e.apply_symm_apply w.1)
+  toFun v := ⟨e v.val, (e.mem_coreSet_iff).mpr v.property⟩
+  invFun w := ⟨e.symm w.val, (e.mem_coreSet_iff).mp (by rw [e.apply_symm_apply]; exact w.property)⟩
+  left_inv v := Subtype.ext (e.symm_apply_apply v.val)
+  right_inv w := Subtype.ext (e.apply_symm_apply w.val)
   map_rel_iff' := e.map_rel_iff'
 
 /-- On any graph (possibly infinite), `G.cliqueNum ≠ 0` implies that the set of clique sizes is

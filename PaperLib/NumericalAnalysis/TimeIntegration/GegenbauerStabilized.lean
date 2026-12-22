@@ -40,6 +40,12 @@ shifted ultraspherical polynomials $C_s^{(3/2)}(1 + w_1 z)$ of index `3 / 2`.
 * `NumericalAnalysis.rkg2StabilityLimit_two`,
   `NumericalAnalysis.rkg2_stiff_step_contraction_witness`:
   concrete `s = 2` and `s = 4` stiffness stability witnesses.
+
+## References
+
+* Zheng Tan, Weizhen Wang, Andrea L. Bertozzi, Ernest K. Ryu, *STORK: Faster Diffusion And Flow
+  Matching Sampling By Resolving Both Stiffness And Structure-Dependence*, arXiv:2505.24210
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -889,34 +895,34 @@ private lemma sum_rkg2MatrixRaw_mul_node_eq {s : ℕ} (hs : 2 ≤ s) (j : ℕ) :
 
 /-- Explicit `s`-stage Butcher tableau `(A, b, c)` realizing the `s`-stage RKG2 method. -/
 noncomputable def rkg2Tableau (s : ℕ) : ButcherTableau s where
-  matrix := Matrix.of fun i j ↦ rkg2MatrixRaw s i.1 j.1
-  weights := fun i ↦ rkg2MatrixRaw s s i.1
-  nodes := fun i ↦ rkg2Node s i.1
+  matrix := Matrix.of fun i j ↦ rkg2MatrixRaw s i.val j.val
+  weights := fun i ↦ rkg2MatrixRaw s s i.val
+  nodes := fun i ↦ rkg2Node s i.val
 
 /-- Definitional unfolding of `NumericalAnalysis.rkg2Tableau`. -/
 lemma rkg2Tableau_def (s : ℕ) :
     rkg2Tableau s =
-      ⟨Matrix.of fun i j ↦ rkg2MatrixRaw s i.1 j.1,
-        fun i ↦ rkg2MatrixRaw s s i.1, fun i ↦ rkg2Node s i.1⟩ := by rfl
+      ⟨Matrix.of fun i j ↦ rkg2MatrixRaw s i.val j.val,
+        fun i ↦ rkg2MatrixRaw s s i.val, fun i ↦ rkg2Node s i.val⟩ := by rfl
 
 @[simp, grind =]
 lemma rkg2Tableau_matrix_apply (s : ℕ) (i j : Fin s) :
-    (rkg2Tableau s).matrix i j = rkg2MatrixRaw s i.1 j.1 := by rfl
+    (rkg2Tableau s).matrix i j = rkg2MatrixRaw s i.val j.val := by rfl
 
 @[simp, grind =]
 lemma rkg2Tableau_weights_apply (s : ℕ) (i : Fin s) :
-    (rkg2Tableau s).weights i = rkg2MatrixRaw s s i.1 := by rfl
+    (rkg2Tableau s).weights i = rkg2MatrixRaw s s i.val := by rfl
 
 @[simp, grind =]
 lemma rkg2Tableau_nodes_apply (s : ℕ) (i : Fin s) :
-    (rkg2Tableau s).nodes i = rkg2Node s i.1 := by rfl
+    (rkg2Tableau s).nodes i = rkg2Node s i.val := by rfl
 
 /-- The RKG2 Butcher tableau is strictly lower-triangular (`IsExplicit`). -/
 theorem rkg2Tableau_isExplicit (s : ℕ) : (rkg2Tableau s).IsExplicit := by
   rw [ButcherTableau.isExplicit_iff]
   intro i j hij
   rw [rkg2Tableau_matrix_apply]
-  exact rkg2MatrixRaw_eq_zero_of_le s i.1 j.1 (Fin.le_def.mp hij)
+  exact rkg2MatrixRaw_eq_zero_of_le s i.val j.val (Fin.le_def.mp hij)
 
 /-- The RKG2 Butcher tableau is node-consistent (`IsNodeConsistent`) for every `s ≥ 2`. -/
 theorem rkg2Tableau_isNodeConsistent {s : ℕ} (hs : 2 ≤ s) :
@@ -925,15 +931,15 @@ theorem rkg2Tableau_isNodeConsistent {s : ℕ} (hs : 2 ≤ s) :
   intro i
   rw [rkg2Tableau_nodes_apply]
   have hsum : (∑ j : Fin s, (rkg2Tableau s).matrix i j) =
-      ∑ k ∈ Finset.range i.1, rkg2MatrixRaw s i.1 k := by
+      ∑ k ∈ Finset.range i.val, rkg2MatrixRaw s i.val k := by
     simp_rw [rkg2Tableau_matrix_apply]
-    rw [Fin.sum_univ_eq_sum_range (fun k ↦ rkg2MatrixRaw s i.1 k) s]
+    rw [Fin.sum_univ_eq_sum_range (fun k ↦ rkg2MatrixRaw s i.val k) s]
     symm
-    refine Finset.sum_subset (Finset.range_mono i.2.le) fun k hk hki ↦ ?_
+    refine Finset.sum_subset (Finset.range_mono i.isLt.le) fun k hk hki ↦ ?_
     rw [Finset.mem_range] at hk hki
-    exact rkg2MatrixRaw_eq_zero_of_le s i.1 k (Nat.le_of_not_lt hki)
+    exact rkg2MatrixRaw_eq_zero_of_le s i.val k (Nat.le_of_not_lt hki)
   rw [hsum]
-  exact (sum_rkg2MatrixRaw_eq_node hs i.1).symm
+  exact (sum_rkg2MatrixRaw_eq_node hs i.val).symm
 
 /-- Order-1 condition for `rkg2Tableau s` (`s ≥ 2`). -/
 theorem rkg2Tableau_isOrderOne {s : ℕ} (hs : 2 ≤ s) : (rkg2Tableau s).IsOrderOne := by
@@ -1028,10 +1034,10 @@ private lemma rkg2Stages_eq_sum_matrixRaw {E : Type*} [AddCommGroup E] [Module �
 every `s : ℕ` and stage `i : Fin s`. -/
 theorem rkg2Tableau_explicitStagesNonauto_eq {E : Type*} [AddCommGroup E] [Module ℝ E]
     (s : ℕ) (f : ℝ → E → E) (t₀ h : ℝ) (y₀ : E) (i : Fin s) :
-    (rkg2Tableau s).explicitStagesNonauto f t₀ h y₀ i = rkg2Stages s f t₀ h y₀ i.1 := by
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
-      (rkg2Tableau s).explicitStagesNonauto f t₀ h y₀ m = rkg2Stages s f t₀ h y₀ m.1 from
-    hrec i.1 i rfl
+    (rkg2Tableau s).explicitStagesNonauto f t₀ h y₀ i = rkg2Stages s f t₀ h y₀ i.val := by
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
+      (rkg2Tableau s).explicitStagesNonauto f t₀ h y₀ m = rkg2Stages s f t₀ h y₀ m.val from
+    hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -1040,16 +1046,16 @@ theorem rkg2Tableau_explicitStagesNonauto_eq {E : Type*} [AddCommGroup E] [Modul
     congr 2
     rw [Finset.sum_fin_eq_sum_range]
     symm
-    calc ∑ r ∈ Finset.range m.1, rkg2MatrixRaw s m.1 r •
+    calc ∑ r ∈ Finset.range m.val, rkg2MatrixRaw s m.val r •
           f (t₀ + h * rkg2Node s r) (rkg2Stages s f t₀ h y₀ r)
-        = ∑ r ∈ Finset.range s, if r < m.1 then
-            rkg2MatrixRaw s m.1 r •
+        = ∑ r ∈ Finset.range s, if r < m.val then
+            rkg2MatrixRaw s m.val r •
               f (t₀ + h * rkg2Node s r) (rkg2Stages s f t₀ h y₀ r) else 0 := by
           rw [← Finset.sum_filter]
           refine Finset.sum_congr ?_ (fun _ _ ↦ rfl)
           ext r; simp only [Finset.mem_filter, Finset.mem_range]; omega
       _ = ∑ r ∈ Finset.range s, if hr : r < s then
-            (if r < m.1 then (rkg2Tableau s).matrix m ⟨r, hr⟩ •
+            (if r < m.val then (rkg2Tableau s).matrix m ⟨r, hr⟩ •
               f (t₀ + h * (rkg2Tableau s).nodes ⟨r, hr⟩)
                 ((rkg2Tableau s).explicitStagesNonauto f t₀ h y₀ ⟨r, hr⟩) else 0) else 0 := by
           refine Finset.sum_congr rfl fun r hr ↦ ?_

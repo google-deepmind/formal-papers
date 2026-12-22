@@ -48,6 +48,11 @@ operator splitting on real Banach spaces with concrete active and non-commuting 
   `NumericalAnalysis.exists_strangRichardson_noncomm_twoByTwo_witness`,
   `NumericalAnalysis.exists_strangStep_vs_richardson_upperTriangular_witness`: active asymptotic
   cancellation witness and non-commuting $2 \times 2$ matrix separation witnesses.
+
+## References
+
+* Joshua C Chang, *Operator splitting for exploiting linear-rate closure in solving infinite ODE
+  hierarchies*, arXiv:2605.17186 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -838,7 +843,7 @@ private lemma norm_pow_sub_pow_le {𝔸 : Type*} [NormedRing 𝔸] (h_one : ‖(
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · simpa using h_one
     · refine (norm_pow_le' b hk).trans ((pow_le_pow_left₀ (norm_nonneg _) hb k).trans_eq ?_)
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
   induction n with
   | zero => simp
   | succ k ih =>
@@ -1393,8 +1398,8 @@ theorem exists_strangStep_vs_richardson_upperTriangular_witness {T : ℝ} (hT : 
     have hgeom : (Real.exp h - 1) * ∑ j ∈ Finset.range K, Real.exp ((j : ℝ) * h) =
         Real.exp T - 1 := by
       have hexp_j : ∀ j : ℕ, Real.exp ((j : ℝ) * h) = (Real.exp h) ^ j := fun j ↦ by
-        rw [← Real.exp_nat_mul, mul_comm]
-      simp_rw [hexp_j]; rw [mul_comm, geom_sum_mul (Real.exp h) K, ← Real.exp_nat_mul,
+        rw [← Real.exp_natCast_mul, mul_comm]
+      simp_rw [hexp_j]; rw [mul_comm, geom_sum_mul (Real.exp h) K, ← Real.exp_natCast_mul,
         show (K : ℝ) * h = T from mul_div_cancel₀ T hKpos.ne']
     have heh_pos : 0 < Real.exp h - 1 := sub_pos.mpr (Real.one_lt_exp_iff.mpr hh_pos)
     have hsum_eq : ∑ j ∈ Finset.range K, Real.exp ((j : ℝ) * h) =

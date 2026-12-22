@@ -33,6 +33,11 @@ in `L`.
   `Algebra.FilippovCohomology.skewCoboundary_comp_skewCoboundary`
 - `Algebra.FilippovCohomology.cocycles`, `Algebra.FilippovCohomology.coboundaries`,
   `Algebra.FilippovCohomology.cohomology`, `Algebra.FilippovCohomology.cocyclesOneAdjointEquiv`
+
+## References
+
+* Shuai Hou, Yunhe Sheng, *Reynolds $n$-Lie algebras and NS-$n$-Lie algebras*, arXiv:2108.04407
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +177,7 @@ variable (R : Type*) (L V : Type*)
 
 /-- Canonical `R`-linear isomorphism $C^1(L; V) \simeq_R \mathrm{Hom}_R(L, V)$. -/
 def cochainOneEquiv (n : ℕ) : SkewCochain R n L V 0 ≃ₗ[R] (L →ₗ[R] V) where
-  toFun f := f.1 ![]
+  toFun f := f.val ![]
   invFun g := ⟨{ toFun := fun _ ↦ g, map_update_add' := fun _ i _ _ ↦ i.elim0,
                  map_update_smul' := fun _ i _ _ ↦ i.elim0 }, Submodule.mem_top⟩
   left_inv f := Subtype.ext <| MultilinearMap.ext fun X ↦ by rw [Subsingleton.elim X ![]]; rfl
@@ -182,38 +187,38 @@ def cochainOneEquiv (n : ℕ) : SkewCochain R n L V 0 ≃ₗ[R] (L →ₗ[R] V) 
 
 @[simp, grind =]
 theorem cochainOneEquiv_apply (n : ℕ) (f : SkewCochain R n L V 0) (x : L) :
-    cochainOneEquiv R L V n f x = f.1 ![] x := by rfl
+    cochainOneEquiv R L V n f x = f.val ![] x := by rfl
 
 @[simp, grind =]
 theorem cochainOneEquiv_symm_apply (n : ℕ) (g : L →ₗ[R] V) (X : Fin 0 → ⋀[R]^(n - 1) L) (x : L) :
-    ((cochainOneEquiv R L V n).symm g).1 X x = g x := by rfl
+    ((cochainOneEquiv R L V n).symm g).val X x = g x := by rfl
 
 private def skewToAlternatingSucc {q r : ℕ} (f : SkewCochain R (q + 1) L V (r + 1)) :
     (Fin r → ⋀[R]^q L) →ₘₗ[R] (L [⋀^Fin (q + 1)]→ₗ[R] V) where
   toFun X :=
     let M : (Fin (q + 1) → L) →ₘₗ[R] V :=
-      ((f.1.curryRight X).compMultilinearMap
+      ((f.val.curryRight X).compMultilinearMap
         (exteriorPower.ιMulti R q).toMultilinearMap).uncurryRight
     { toMultilinearMap := M
       map_eq_zero_of_eq' := fun u a b hab hne ↦ by
         change M u = 0; rw [MultilinearMap.uncurryRight_apply, LinearMap.compMultilinearMap_apply,
-          MultilinearMap.curryRight_apply]; exact f.2 X u a b hab hne }
+          MultilinearMap.curryRight_apply]; exact f.property X u a b hab hne }
   map_update_add' X i A B := AlternatingMap.ext fun u ↦ by
-    change f.1 (snoc₀ (Function.update X i (A + B)) _) (u (Fin.last q)) =
-      f.1 (snoc₀ (Function.update X i A) _) _ + f.1 (snoc₀ (Function.update X i B) _) _
+    change f.val (snoc₀ (Function.update X i (A + B)) _) (u (Fin.last q)) =
+      f.val (snoc₀ (Function.update X i A) _) _ + f.val (snoc₀ (Function.update X i B) _) _
     rw [← snoc₀_update_castSucc, ← snoc₀_update_castSucc, ← snoc₀_update_castSucc,
-      f.1.map_update_add, LinearMap.add_apply]
+      f.val.map_update_add, LinearMap.add_apply]
   map_update_smul' X i c A := AlternatingMap.ext fun u ↦ by
-    change f.1 (snoc₀ (Function.update X i (c • A)) _) (u (Fin.last q)) =
-      c • f.1 (snoc₀ (Function.update X i A) _) (u (Fin.last q))
-    simp only [← snoc₀_update_castSucc, f.1.map_update_smul, RingHom.id_apply,
+    change f.val (snoc₀ (Function.update X i (c • A)) _) (u (Fin.last q)) =
+      c • f.val (snoc₀ (Function.update X i A) _) (u (Fin.last q))
+    simp only [← snoc₀_update_castSucc, f.val.map_update_smul, RingHom.id_apply,
       LinearMap.smul_apply]
 
 @[simp]
 private theorem skewToAlternatingSucc_apply {q r : ℕ} (f : SkewCochain R (q + 1) L V (r + 1))
     (X : Fin r → ⋀[R]^q L) (u : Fin (q + 1) → L) :
     skewToAlternatingSucc R L V f X u =
-      f.1 (snoc₀ X (exteriorPower.ιMulti R q (Fin.init u))) (u (Fin.last q)) := rfl
+      f.val (snoc₀ X (exteriorPower.ιMulti R q (Fin.init u))) (u (Fin.last q)) := rfl
 
 private def alternatingCurrySnoc {q : ℕ} (ω : L [⋀^Fin (q + 1)]→ₗ[R] V) (z : L) :
     L [⋀^Fin q]→ₗ[R] V where
@@ -276,7 +281,7 @@ private noncomputable def skewOfAlternatingSucc {q r : ℕ}
 private theorem skewOfAlternatingSucc_snoc_ιMulti {q r : ℕ}
     (g : (Fin r → ⋀[R]^q L) →ₘₗ[R] (L [⋀^Fin (q + 1)]→ₗ[R] V))
     (X : Fin r → ⋀[R]^q L) (w : Fin q → L) (z : L) :
-    (skewOfAlternatingSucc R L V g).1 (snoc₀ X (exteriorPower.ιMulti R q w)) z =
+    (skewOfAlternatingSucc R L V g).val (snoc₀ X (exteriorPower.ιMulti R q w)) z =
       g X (snoc₀ w z) := by simp [skewOfAlternatingSucc]
 
 /-- Identification of `SkewCochain R n L V (r + 1)` (`1 ≤ n`) with multilinear maps in `r` copies
@@ -328,10 +333,10 @@ noncomputable def cochainTwoEquiv {n : ℕ} (hn : 1 ≤ n) :
 @[simp, grind =]
 theorem cochainTwoEquiv_apply {n : ℕ} (hn : 1 ≤ n) (f : SkewCochain R n L V 1) (u : Fin n → L) :
     cochainTwoEquiv R L V hn f u =
-      f.1 ![exteriorPower.ιMulti R (n - 1) (initTuple hn u)] (lastElem hn u) := by
+      f.val ![exteriorPower.ιMulti R (n - 1) (initTuple hn u)] (lastElem hn u) := by
   rcases n with _ | q
   · omega
-  · exact congrArg (f.1 · (lastElem hn u)) (funext fun i ↦ by rw [Fin.eq_zero i]; rfl)
+  · exact congrArg (f.val · (lastElem hn u)) (funext fun i ↦ by rw [Fin.eq_zero i]; rfl)
 
 end CochainIsomorphisms
 
@@ -604,7 +609,7 @@ private theorem coboundary_zero_singleton (ρ : FilippovRepresentation R n L V)
     neg_one_smul, pow_zero, one_smul]
   have hfilt : (Finset.univ.filter ((0 : Fin (0 + 1)) < ·)) = ∅ := by ext r; simp [Fin.eq_zero r]
   have hrem : rem₀ (0 : Fin (0 + 1)) W = ![] := funext fun i ↦ i.elim0
-  simp [hfilt, hrem]
+  rw [hfilt]; simp [hrem]
 
 /-- Degree `1 → 2` formula (`k = 0`) for `coboundary ρ 0 f` on `u : Fin n → L` (`1 ≤ n`). -/
 theorem coboundary_zero_apply_ιMulti (hn : 1 ≤ n)
@@ -838,13 +843,13 @@ theorem mapsTo_skewCochain (ρ : FilippovRepresentation R n L V) (k : ℕ)
 skew-symmetric $n$-Lie cochains. -/
 noncomputable def skewCoboundary (ρ : FilippovRepresentation R n L V) (k : ℕ) :
     SkewCochain R n L V k →ₗ[R] SkewCochain R n L V (k + 1) where
-  toFun f := ⟨coboundary ρ k f.1, mapsTo_skewCochain ρ k f.2⟩
-  map_add' f₁ f₂ := Subtype.ext <| map_add (coboundary ρ k) f₁.1 f₂.1
-  map_smul' c f := Subtype.ext <| map_smul (coboundary ρ k) c f.1
+  toFun f := ⟨coboundary ρ k f.val, mapsTo_skewCochain ρ k f.property⟩
+  map_add' f₁ f₂ := Subtype.ext <| map_add (coboundary ρ k) f₁.val f₂.val
+  map_smul' c f := Subtype.ext <| map_smul (coboundary ρ k) c f.val
 
 @[simp, grind =]
 theorem coe_skewCoboundary (ρ : FilippovRepresentation R n L V) (k : ℕ)
-    (f : SkewCochain R n L V k) : (skewCoboundary ρ k f).1 = coboundary ρ k f.1 := by rfl
+    (f : SkewCochain R n L V k) : (skewCoboundary ρ k f).val = coboundary ρ k f.val := by rfl
 
 end Coboundary
 
@@ -1012,7 +1017,7 @@ private theorem lieDerivative_coboundaryA_comm (ρ : FilippovRepresentation R n 
   · refine MultilinearMap.ext fun X ↦ LinearMap.ext fun z ↦ ?_
     have hfilt (j : Fin 1) : (Finset.univ.filter (j < ·)) = ∅ := by
       ext r; simp [Fin.eq_zero j, Fin.eq_zero r]
-    simp [lieDerivative_apply, coboundaryA_apply, hfilt]
+    simp only [lieDerivative_apply, coboundaryA_apply, hfilt]; simp
   · refine MultilinearMap.ext fun X ↦ LinearMap.ext fun z ↦ ?_
     let μ := FilippovAlgebra.fundamentalMul R n L
     simp only [lieDerivative_apply, coboundaryA_apply, map_sum, map_smul, Finset.sum_sub_distrib,
@@ -1246,7 +1251,7 @@ theorem coboundary_lieDerivative_sub_contraction_zero
               congr($(ρ.toAlternatingMap.map_update_add (snoc₀ a 0) (Fin.last p) z₁ z₂) v)
           map_smul' := fun c z ↦ by
             simpa only [Fin.update_snoc_last, LinearMap.smul_apply, RingHom.id_apply] using
-              congr($(ρ.toAlternatingMap.map_update_smul (snoc₀ a 0) (Fin.last p) c z) v) }).1
+              congr($(ρ.toAlternatingMap.map_update_smul (snoc₀ a 0) (Fin.last p) c z) v) }).val
     have hh_zero (a : Fin p → L) (v : V) : coboundary ρ 0 (h_aux a v) = 0 := by
       refine ambientCochain_succ_ext_ιMulti fun X' w z ↦ ?_; rw [Subsingleton.elim X' ![]]
       change coboundary ρ 0 (h_aux a v) (snoc₀ ![] (exteriorPower.ιMulti R (p + 1) w)) z = 0
@@ -1318,7 +1323,7 @@ theorem coboundary_comp_coboundary (ρ : FilippovRepresentation R n L V) (k : �
 @[simp]
 theorem skewCoboundary_apply_skewCoboundary (ρ : FilippovRepresentation R n L V) (k : ℕ)
     (f : SkewCochain R n L V k) : skewCoboundary ρ (k + 1) (skewCoboundary ρ k f) = 0 :=
-  Subtype.ext <| coboundary_apply_coboundary ρ k f.1
+  Subtype.ext <| coboundary_apply_coboundary ρ k f.val
 
 @[simp]
 theorem skewCoboundary_comp_skewCoboundary (ρ : FilippovRepresentation R n L V) (k : ℕ) :
@@ -1376,21 +1381,22 @@ theorem one_cocycle_iff (hn : 1 ≤ n) (ρ : FilippovRepresentation R n L V)
         ∑ i : Fin n, (-1 : R) ^ (n - 1 - i.val) •
           ρ.toAlternatingMap (FilippovAlgebra.removeNth i u) (cochainOneEquiv R L V n f (u i)) := by
   rw [mem_cocycles_iff]; refine Iff.trans ⟨congrArg Subtype.val, Subtype.ext⟩ ?_
-  rw [coe_skewCoboundary]; change coboundary ρ 0 f.1 = 0 ↔ _; constructor
+  rw [coe_skewCoboundary]; change coboundary ρ 0 f.val = 0 ↔ _; constructor
   · intro h0 u
     have hu := congr(($h0) ![exteriorPower.ιMulti R (n - 1) (initTuple hn u)] (lastElem hn u))
-    change coboundary ρ 0 f.1 _ _ = 0 at hu; rw [coboundary_zero_apply_ιMulti hn ρ f.1 u] at hu
+    change coboundary ρ 0 f.val _ _ = 0 at hu
+    rw [coboundary_zero_apply_ιMulti hn ρ f.val u] at hu
     exact neg_add_eq_zero.mp hu
   · intro hu; rcases n with _ | q
     · omega
     · refine ambientCochain_succ_ext_ιMulti fun X' w z ↦ ?_; rw [Subsingleton.elim X' ![]]
-      change coboundary ρ 0 f.1 (snoc₀ ![] (exteriorPower.ιMulti R q w)) z = 0
+      change coboundary ρ 0 f.val (snoc₀ ![] (exteriorPower.ιMulti R q w)) z = 0
       let u : Fin (q + 1) → L := snoc₀ w z
       have hsnoc_u : snoc₀ ![] (exteriorPower.ιMulti R q w) =
           ![exteriorPower.ιMulti R (q + 1 - 1) (initTuple (Nat.succ_pos q) u)] := by
         ext j; rw [Fin.eq_zero j]; simp [u]
       have hz_u : z = lastElem (Nat.succ_pos q) u := by simp [u]
-      rw [hsnoc_u, hz_u, coboundary_zero_apply_ιMulti (Nat.succ_pos q) ρ f.1 u]
+      rw [hsnoc_u, hz_u, coboundary_zero_apply_ιMulti (Nat.succ_pos q) ρ f.val u]
       have hu' := hu u; simp only [cochainOneEquiv_apply] at hu'; rw [hu', neg_add_cancel]
 
 /-- A 1-cochain with coefficients in the adjoint representation `adjoint R n L` (`1 ≤ n`) is a
@@ -1411,11 +1417,12 @@ theorem one_cocycle_adjoint_iff_isDerivation (hn : 1 ≤ n) (f : SkewCochain R n
 noncomputable def cocyclesOneAdjointEquiv (hn : 1 ≤ n) :
     ↥(cocycles (FilippovRepresentation.adjoint R n L) 0) ≃ₗ[R]
       ↥(FilippovAlgebra.derivationSubmodule R n L) where
-  toFun f := ⟨cochainOneEquiv R L L n f.1, (one_cocycle_adjoint_iff_isDerivation hn f.1).mp f.2⟩
-  invFun D := ⟨(cochainOneEquiv R L L n).symm D.1,
-    (one_cocycle_adjoint_iff_isDerivation hn _).mpr D.2⟩
-  left_inv f := Subtype.ext <| (cochainOneEquiv R L L n).left_inv f.1
-  right_inv D := Subtype.ext <| (cochainOneEquiv R L L n).right_inv D.1
+  toFun f := ⟨cochainOneEquiv R L L n f.val,
+    (one_cocycle_adjoint_iff_isDerivation hn f.val).mp f.property⟩
+  invFun D := ⟨(cochainOneEquiv R L L n).symm D.val,
+    (one_cocycle_adjoint_iff_isDerivation hn _).mpr D.property⟩
+  left_inv f := Subtype.ext <| (cochainOneEquiv R L L n).left_inv f.val
+  right_inv D := Subtype.ext <| (cochainOneEquiv R L L n).right_inv D.val
   map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 end CohomologyModules

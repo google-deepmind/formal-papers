@@ -29,6 +29,11 @@ $n!_{a\mathbb{Z}+b} = a^n n!$ for $a \ge 1$).
   `Int.multiplicity_bhargavaFactorial`, `Int.bhargavaFactorial_div_eq_finprod`,
   `Int.bhargavaFactorial_univ`, `Int.bhargavaFactorial_affine`: rational-prime correspondence and
   the integer Bhargava factorial $n!_S$.
+
+## References
+
+* Brian Diaz, *Bhargava Gamma functions for determinant-admissible sets*, arXiv:2607.26321
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,8 +79,8 @@ private lemma dvd_of_forall_count_le {I J : Ideal R} (hI : I ≠ ⊥) (hJ : J �
   classical
   have hI0 : I ≠ 0 := by simpa [Ideal.zero_eq_bot] using hI
   have hJ0 : J ≠ 0 := by simpa [Ideal.zero_eq_bot] using hJ
-  have hIfin := Ideal.hasFiniteMulSupport hI0
-  have hJfin := Ideal.hasFiniteMulSupport hJ0
+  have hIfin := Ideal.hasFiniteMulSupport I
+  have hJfin := Ideal.hasFiniteMulSupport J
   let u : Finset (HeightOneSpectrum R) := hIfin.toFinset ∪ hJfin.toFinset
   rw [← Ideal.finprod_heightOneSpectrum_factorization hI0,
     finprod_eq_finsetProd_of_mulSupport_subset _ (s := u)
@@ -84,7 +89,8 @@ private lemma dvd_of_forall_count_le {I J : Ideal R} (hI : I ≠ ⊥) (hJ : J �
     rw [← Ideal.finprod_heightOneSpectrum_factorization hJ0,
       finprod_eq_finsetProd_of_mulSupport_subset _ (s := u)
         (fun p hp ↦ Finset.mem_coe.mpr (Finset.mem_union_right _ (hJfin.mem_toFinset.mpr hp)))]
-  exact Finset.prod_dvd_prod_of_dvd _ _ fun p _ ↦ pow_dvd_pow _ (h p)
+  exact Finset.prod_dvd_prod_of_dvd _ _ fun p _ ↦ pow_dvd_pow _
+    (by simpa only [← Ideal.count_associates_factors_eq_multiplicity] using h p)
 
 /-- For non-infinite sets `S`, `bhargavaFactorial R S n` equals `⊤`. -/
 theorem bhargavaFactorial_eq_top_of_not_infinite {S : Set R} (hS : ¬ S.Infinite) (n : ℕ) :
@@ -395,7 +401,8 @@ theorem bhargavaFactorial_image_affine {S : Set R} (hS : S.Infinite) {a : R} (ha
   refine finprod_congr fun p ↦ ?_
   simp only [HeightOneSpectrum.maxPowDividing]
   congr 1
-  rw [bhargavaVal_image_affine p hS ha b n, ← Associates.mk_mul_mk,
+  rw [← Ideal.count_associates_factors_eq_multiplicity, bhargavaVal_image_affine p hS ha b n,
+    ← Associates.mk_mul_mk,
     Associates.count_mul (Associates.mk_ne_zero.mpr ha0)
       (Associates.mk_ne_zero.mpr hbf0) p.associates_irreducible,
     ← Ideal.span_singleton_pow, Associates.mk_pow,
@@ -427,7 +434,7 @@ theorem heightOneSpectrum_asIdeal {p : ℕ} (hp : p.Prime) :
 
 /-- Equivalence between rational primes `Nat.Primes` and `HeightOneSpectrum ℤ`. -/
 noncomputable def primesEquivHeightOneSpectrum : Nat.Primes ≃ HeightOneSpectrum ℤ where
-  toFun p := heightOneSpectrum p.2
+  toFun p := heightOneSpectrum p.property
   invFun v := ⟨v.asIdeal.absNorm, by
     have hne : (v.asIdeal.absNorm : ℤ) ≠ 0 :=
       Int.natCast_ne_zero.mpr (mt Ideal.absNorm_eq_zero_iff.mp v.ne_bot)
@@ -436,14 +443,14 @@ noncomputable def primesEquivHeightOneSpectrum : Nat.Primes ≃ HeightOneSpectru
         (by simpa [Int.ideal_span_absNorm_eq_self] using v.isPrime)
     simpa using Int.prime_iff_natAbs_prime.mp hpr⟩
   left_inv p := Subtype.ext (by
-    change (heightOneSpectrum p.2).asIdeal.absNorm = p.1
+    change (heightOneSpectrum p.property).asIdeal.absNorm = p.val
     rw [heightOneSpectrum_asIdeal, Ideal.absNorm_span_natCast, Module.finrank_self, pow_one])
   right_inv v := by ext1; exact Int.ideal_span_absNorm_eq_self v.asIdeal
 
 /-- Forward evaluation of `Int.primesEquivHeightOneSpectrum`. -/
 @[simp, grind =]
 theorem primesEquivHeightOneSpectrum_apply (p : Nat.Primes) :
-    primesEquivHeightOneSpectrum p = heightOneSpectrum p.2 := by rfl
+    primesEquivHeightOneSpectrum p = heightOneSpectrum p.property := by rfl
 
 /-- Underlying natural prime of `primesEquivHeightOneSpectrum.symm`. -/
 @[simp, grind =]
@@ -512,7 +519,7 @@ theorem padicValNat_bhargavaFactorial (S : Set ℤ) (n : ℕ) {p : ℕ} (hp : p.
 private lemma prod_heightOneSpectrum_absNorm_pow_eq_finprod_primes (e : HeightOneSpectrum ℤ → ℕ)
     (hfin : Function.HasFiniteMulSupport fun v : HeightOneSpectrum ℤ ↦ v.asIdeal ^ e v) :
     (∏ᶠ v : HeightOneSpectrum ℤ, v.asIdeal ^ e v).absNorm =
-      ∏ᶠ p : Nat.Primes, (p : ℕ) ^ e (heightOneSpectrum p.2) := by
+      ∏ᶠ p : Nat.Primes, (p : ℕ) ^ e (heightOneSpectrum p.property) := by
   rw [map_finprod Ideal.absNorm hfin,
     show (fun v : HeightOneSpectrum ℤ ↦ (v.asIdeal ^ e v).absNorm) =
       fun v ↦ v.asIdeal.absNorm ^ e v from funext fun v ↦ map_pow Ideal.absNorm _ _,
@@ -524,7 +531,7 @@ private lemma prod_heightOneSpectrum_absNorm_pow_eq_finprod_primes (e : HeightOn
 /-- Prime-power product factorization of `Int.bhargavaFactorial S n`. -/
 theorem bhargavaFactorial_eq_finprod (S : Set ℤ) (n : ℕ) :
     bhargavaFactorial S n =
-      ∏ᶠ p : Nat.Primes, (p : ℕ) ^ bhargavaVal (heightOneSpectrum p.2) S n := by
+      ∏ᶠ p : Nat.Primes, (p : ℕ) ^ bhargavaVal (heightOneSpectrum p.property) S n := by
   rw [bhargavaFactorial_def, IsDedekindDomain.bhargavaFactorial_def]
   exact prod_heightOneSpectrum_absNorm_pow_eq_finprod_primes _
     (IsDedekindDomain.hasFiniteMulSupport_bhargavaVal ℤ S n)
@@ -555,7 +562,7 @@ theorem bhargavaFactorial_div_eq_absNorm (S : Set ℤ) {n : ℕ} (hn : 1 ≤ n) 
 `n!_S / (n - 1)!_S = ∏ᶠ p : Nat.Primes, p ^ bhargavaCocycle (heightOneSpectrum p.2) S n`. -/
 theorem bhargavaFactorial_div_eq_finprod (S : Set ℤ) {n : ℕ} (hn : 1 ≤ n) :
     bhargavaFactorial S n / bhargavaFactorial S (n - 1) =
-      ∏ᶠ p : Nat.Primes, (p : ℕ) ^ bhargavaCocycle (heightOneSpectrum p.2) S n := by
+      ∏ᶠ p : Nat.Primes, (p : ℕ) ^ bhargavaCocycle (heightOneSpectrum p.property) S n := by
   rw [bhargavaFactorial_div_eq_absNorm S hn, IsDedekindDomain.bhargavaRecurrenceIdeal_def]
   exact prod_heightOneSpectrum_absNorm_pow_eq_finprod_primes _
     (IsDedekindDomain.hasFiniteMulSupport_bhargavaCocycle ℤ S n)
@@ -608,7 +615,7 @@ theorem bhargavaFactorial_univ (n : ℕ) : bhargavaFactorial Set.univ n = n ! :=
         Int.natCast_ne_zero.mpr (Nat.factorial_ne_zero n)
     rw [← Ideal.finprod_heightOneSpectrum_factorization hn0, IsDedekindDomain.bhargavaFactorial_def]
     refine finprod_congr fun p ↦ ?_
-    simp [HeightOneSpectrum.maxPowDividing,
+    simp [HeightOneSpectrum.maxPowDividing, ← Ideal.count_associates_factors_eq_multiplicity,
       bhargavaVal_eq_of_isPOrdering Set.infinite_univ (isPOrdering_natCast_univ p) n,
       prod_range_natCast_sub n]
   rw [heq, Ideal.absNorm_span_natCast]; simp

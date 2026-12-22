@@ -184,72 +184,72 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 `S ∩ T`. -/
 def Set.subtypeInterHomeomorph (S T : Set X) :
     ↥((Subtype.val : S → X) ⁻¹' T) ≃ₜ ↥(S ∩ T) where
-  toFun x := ⟨x.1.1, x.1.2, x.2⟩
-  invFun y := ⟨⟨y.1, y.2.1⟩, y.2.2⟩
+  toFun x := ⟨x.val.val, x.val.property, x.property⟩
+  invFun y := ⟨⟨y.val, y.property.1⟩, y.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
 
 /-- Forward evaluation of `Set.subtypeInterHomeomorph`. -/
 @[simp, grind =]
 theorem Set.subtypeInterHomeomorph_apply (S T : Set X) (x : ↥((Subtype.val : S → X) ⁻¹' T)) :
-    Set.subtypeInterHomeomorph S T x = ⟨x.1.1, x.1.2, x.2⟩ := rfl
+    Set.subtypeInterHomeomorph S T x = ⟨x.val.val, x.val.property, x.property⟩ := rfl
 
 /-- Inverse evaluation of `Set.subtypeInterHomeomorph`. -/
 @[simp, grind =]
 theorem Set.subtypeInterHomeomorph_symm_apply (S T : Set X) (y : ↥(S ∩ T)) :
-    (Set.subtypeInterHomeomorph S T).symm y = ⟨⟨y.1, y.2.1⟩, y.2.2⟩ := rfl
+    (Set.subtypeInterHomeomorph S T).symm y = ⟨⟨y.val, y.property.1⟩, y.property.2⟩ := rfl
 
 /-- Canonical homeomorphism between `(Subtype.val : S → X) ⁻¹' T` and `T` when `T ⊆ S`. -/
 def Set.subtypePreimageHomeomorph {S T : Set X} (hTS : T ⊆ S) :
     ↥((Subtype.val : S → X) ⁻¹' T) ≃ₜ T where
-  toFun x := ⟨x.1.1, x.2⟩
-  invFun y := ⟨⟨y.1, hTS y.2⟩, y.2⟩
+  toFun x := ⟨x.val.val, x.property⟩
+  invFun y := ⟨⟨y.val, hTS y.property⟩, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
 
 /-- Forward evaluation of `Set.subtypePreimageHomeomorph`. -/
 @[simp, grind =]
 theorem Set.subtypePreimageHomeomorph_apply {S T : Set X} (hTS : T ⊆ S)
     (x : ↥((Subtype.val : S → X) ⁻¹' T)) :
-    Set.subtypePreimageHomeomorph hTS x = ⟨x.1.1, x.2⟩ := rfl
+    Set.subtypePreimageHomeomorph hTS x = ⟨x.val.val, x.property⟩ := rfl
 
 /-- Inverse evaluation of `Set.subtypePreimageHomeomorph`. -/
 @[simp, grind =]
 theorem Set.subtypePreimageHomeomorph_symm_apply {S T : Set X} (hTS : T ⊆ S) (y : T) :
-    (Set.subtypePreimageHomeomorph hTS).symm y = ⟨⟨y.1, hTS y.2⟩, y.2⟩ := rfl
+    (Set.subtypePreimageHomeomorph hTS).symm y = ⟨⟨y.val, hTS y.property⟩, y.property⟩ := rfl
 
 /-- Canonical homeomorphism between a subset `E : Set A` of a subspace `A : Set X` and its image
 `(Subtype.val : A → X) '' E` in `X`. -/
 def Set.subtypeImageHomeomorph {A : Set X} (E : Set A) :
     E ≃ₜ ((Subtype.val : A → X) '' E : Set X) where
-  toFun x := ⟨x.1.1, x.1, x.2, rfl⟩
-  invFun y := ⟨⟨y.1, let ⟨a, _, ha⟩ := y.2; ha ▸ a.2⟩,
-    let ⟨a, haE, ha⟩ := y.2; (Subtype.ext ha : a = ⟨y.1, _⟩) ▸ haE⟩
+  toFun x := ⟨x.val.val, x.val, x.property, rfl⟩
+  invFun y := ⟨⟨y.val, let ⟨a, _, ha⟩ := y.property; ha ▸ a.property⟩,
+    let ⟨a, haE, ha⟩ := y.property; (Subtype.ext ha : a = ⟨y.val, _⟩) ▸ haE⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
 
 /-- Coercion of `Set.subtypeImageHomeomorph E x` to `X`. -/
 @[simp, grind =]
 theorem Set.coe_subtypeImageHomeomorph_apply {A : Set X} (E : Set A) (x : E) :
-    ((Set.subtypeImageHomeomorph E x : ((Subtype.val : A → X) '' E : Set X)) : X) = x.1.1 := rfl
+    ((Set.subtypeImageHomeomorph E x : ((Subtype.val : A → X) '' E : Set X)) : X) = x.val.val := rfl
 
 /-- Coercion of `(Set.subtypeImageHomeomorph E).symm y` to `X`. -/
 @[simp, grind =]
 theorem Set.coe_subtypeImageHomeomorph_symm_apply {A : Set X} (E : Set A)
     (y : ((Subtype.val : A → X) '' E : Set X)) :
-    (((Set.subtypeImageHomeomorph E).symm y : E) : X) = y.1 := rfl
+    (((Set.subtypeImageHomeomorph E).symm y : E) : X) = y.val := rfl
 
 private lemma isClosedEmbedding_codRestrict {f : Y → X} (hf : IsClosedEmbedding f) (s : Set X)
     (hs : ∀ y, f y ∈ s) : IsClosedEmbedding (Set.codRestrict f s hs) :=
   ⟨hf.isEmbedding.codRestrict s hs,
     (show range (Set.codRestrict f s hs) = (Subtype.val : s → X) ⁻¹' range f by ext ⟨x, _⟩; simp) ▸
-      hf.isClosed_range.preimage continuous_subtype_val⟩
+      hf.isClosed_range.preimage continuous_subtypeVal⟩
 
 /-- Closed embeddings pull back `HasCoveringDimLT`. -/
 theorem Topology.IsClosedEmbedding.hasCoveringDimLT {f : Y → X} (hf : IsClosedEmbedding f)
@@ -326,7 +326,7 @@ theorem IsClosed.hasFiniteCoveringDim {s : Set X} (hs : IsClosed s)
 theorem IsClosed.hasCoveringDimLT_of_subset {F M : Set X} (hF : IsClosed F) (hFM : F ⊆ M) {m : ℕ}
     (hM : HasCoveringDimLT M m) : HasCoveringDimLT F m :=
   (isClosedEmbedding_codRestrict hF.isClosedEmbedding_subtypeVal M
-    fun x ↦ hFM x.2).hasCoveringDimLT hM
+    fun x ↦ hFM x.property).hasCoveringDimLT hM
 
 /-- Closed subsets $F \subseteq M \subseteq X$ inherit `HasCoveringDimLE` from $M$. -/
 theorem IsClosed.hasCoveringDimLE_of_subset {F M : Set X} (hF : IsClosed F) (hFM : F ⊆ M) {n : ℕ}
@@ -335,7 +335,8 @@ theorem IsClosed.hasCoveringDimLE_of_subset {F M : Set X} (hF : IsClosed F) (hFM
 /-- If $F \subseteq M \subseteq X$ with $F$ closed in $X$, then $\dim F \le \dim M$. -/
 theorem IsClosed.coveringDim_le_of_subset {F M : Set X} (hF : IsClosed F) (hFM : F ⊆ M) :
     coveringDim F ≤ coveringDim M :=
-  (isClosedEmbedding_codRestrict hF.isClosedEmbedding_subtypeVal M fun x ↦ hFM x.2).coveringDim_le
+  (isClosedEmbedding_codRestrict hF.isClosedEmbedding_subtypeVal M fun x ↦
+    hFM x.property).coveringDim_le
 
 variable (X) in
 /-- Every discrete topological space has covering dimension at most $0$. -/
@@ -412,7 +413,8 @@ variable (X) in
 /-- Every Hausdorff ($T_2$) topological space has topological Krull dimension at most $0$. -/
 theorem topologicalKrullDim_le_zero_of_t2Space [T2Space X] : topologicalKrullDim X ≤ 0 := by
   refine krullDim_nonpos_iff_forall_isMax.mpr fun Z Y h x hx ↦ ?_
-  obtain ⟨z, hz⟩ := Z.2.nonempty; rwa [Y.2.isPreirreducible.subsingleton hx (h hz)]
+  obtain ⟨z, hz⟩ :=
+    Z.isIrreducible'.nonempty; rwa [Y.isIrreducible'.isPreirreducible.subsingleton hx (h hz)]
 
 variable (X) in
 /-- Every Hausdorff ($T_2$) space satisfies `TauCeti.IsPureDimensional 0 X`. -/
@@ -576,12 +578,12 @@ theorem hasCoveringDimLE_iff_forall_isOpenCover_exists_refinement {X : Type*}
           IsOpenCover V ∧ (∀ j, ∃ i, V j ≤ U i) ∧ HasCoverOrderLE (fun j ↦ (V j : Set X)) n := by
   refine ⟨fun h k U hU ↦ ?_, fun h k U hU_open hU_cov ↦ ?_⟩
   · obtain ⟨W, hW_open, hW_sub, hW_cov, hW_card⟩ :=
-      h k (fun i ↦ (U i : Set X)) (fun i ↦ (U i).2) hU.iSup_set_eq_univ
+      h k (fun i ↦ (U i : Set X)) (fun i ↦ (U i).is_open') hU.iSup_set_eq_univ
     exact ⟨k, fun i ↦ ⟨W i, hW_open i⟩, IsOpenCover.of_sets hW_open hW_cov,
       fun i ↦ ⟨i, hW_sub i⟩, hasCoverOrderLE_iff_forall_ncard_le.mpr hW_card⟩
   · obtain ⟨r, V, hV_cov, href, hV_ord⟩ :=
       h k (fun i ↦ ⟨U i, hU_open i⟩) (IsOpenCover.of_sets hU_open hU_cov)
-    exact exists_open_shrinking_of_refinement (fun j ↦ (V j).2) href hV_cov.iSup_set_eq_univ
+    exact exists_open_shrinking_of_refinement (fun j ↦ (V j).is_open') href hV_cov.iSup_set_eq_univ
       (hasCoverOrderLE_iff_forall_ncard_le.mp hV_ord)
 
 /-- Dedicated carrier $\mathbb{N}$ with the zero-point topology ($U \neq \emptyset \implies
@@ -623,17 +625,17 @@ theorem not_hasCoveringDimLE_zeroPointNat (n : ℕ) : ¬ HasCoveringDimLE ZeroPo
   rw [hasCoveringDimLE_iff_forall_isOpenCover_exists_refinement]; intro hdim
   let k := n + 2; let toN : ZeroPointNat → ℕ := id; let ofN : ℕ → ZeroPointNat := id
   let U : Fin k → Opens ZeroPointNat := fun i ↦
-    ⟨{x : ZeroPointNat | x = 0 ∨ toN x % k = i.1}, fun _ ↦ Or.inl rfl⟩
-  obtain ⟨r, V, hV_cov, href, hV_ord⟩ := hdim k U <| IsOpenCover.of_sets (fun i ↦ (U i).2) <|
+    ⟨{x : ZeroPointNat | x = 0 ∨ toN x % k = i.val}, fun _ ↦ Or.inl rfl⟩
+  obtain ⟨r, V, hV_cov, href, hV_ord⟩ := hdim k U <| IsOpenCover.of_sets (fun i ↦ (U i).is_open') <|
     eq_univ_of_forall fun x ↦
       mem_iUnion.mpr ⟨⟨toN x % k, Nat.mod_lt _ (Nat.succ_pos _)⟩, Or.inr rfl⟩
-  let p (i : Fin k) : ZeroPointNat := ofN (i.1 + k)
+  let p (i : Fin k) : ZeroPointNat := ofN (i.val + k)
   choose f hf using fun i ↦ hV_cov.exists_mem (p i)
   have hp (i i' : Fin k) : p i ∈ U i' → i = i' := by
     rintro (h0 | hmod)
-    · change i.1 + k = 0 at h0; omega
-    · change (i.1 + k) % k = i'.1 at hmod
-      rw [Nat.add_mod_right, Nat.mod_eq_of_lt i.2] at hmod; exact Fin.ext hmod
+    · change i.val + k = 0 at h0; omega
+    · change (i.val + k) % k = i'.val at hmod
+      rw [Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt] at hmod; exact Fin.ext hmod
   have hf_sub (i : Fin k) : (V (f i) : Set ZeroPointNat) ⊆ U i := by
     obtain ⟨i', hi'⟩ := href (f i); rwa [← hp i i' (hi' (hf i))] at hi'
   have hf_inj : Function.Injective f := fun i₁ i₂ heq ↦ hp i₁ i₂ (hf_sub i₂ (heq ▸ hf i₁))
@@ -642,7 +644,7 @@ theorem not_hasCoveringDimLE_zeroPointNat (n : ℕ) : ¬ HasCoveringDimLE ZeroPo
     rw [Finset.card_image_of_injective _ hf_inj, Finset.card_fin]; dsimp [k]; omega
   have h0 : (0 : ZeroPointNat) ∈ ⋂ j ∈ S, (V j : Set ZeroPointNat) := by
     simp only [S, mem_iInter, Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index,
-      forall_apply_eq_imp_iff]; exact fun i ↦ (V (f i)).2 ⟨p i, hf i⟩
+      forall_apply_eq_imp_iff]; exact fun i ↦ (V (f i)).is_open' ⟨p i, hf i⟩
   rw [hV_ord S hS] at h0; exact h0
 
 /-- `ZeroPointNat` does not have finite Lebesgue covering dimension. -/
@@ -686,7 +688,7 @@ theorem IsClosed.exists_open_shrinking_on_subset {X : Type*} [TopologicalSpace X
     ∃ U' : Fin k → Set X, (∀ i, IsOpen (U' i)) ∧ (∀ i, U' i ⊆ U i) ∧ (⋃ i, U' i) = univ ∧
       (∀ y ∈ A, {i : Fin k | y ∈ U' i}.ncard ≤ m) ∧ ∀ y ∉ A, ∀ i, y ∈ U' i ↔ y ∈ U i := by
   obtain ⟨W, hW_open, hW_sub, hW_cov, hW_card⟩ := hAdim k _
-    (fun i ↦ (hU_open i).preimage continuous_subtype_val)
+    (fun i ↦ (hU_open i).preimage continuous_subtypeVal)
     (by rw [← preimage_iUnion, hU_cov, preimage_univ])
   choose W' hW'_open hW'_pre using fun i ↦ isOpen_induced_iff.mp (hW_open i)
   let U' : Fin k → Set X := fun i ↦ U i ∩ (W' i ∪ Aᶜ)
@@ -832,24 +834,27 @@ theorem hasCoveringDimLT_of_closed_shells {X : Type*} [TopologicalSpace X] {f : 
       ((hA_closed N).exists_open_shrinking_on_subset (h_shell N) W hWo hWc)
   let seq : ∀ N : ℕ, {W : Fin k → Set X // (∀ i, IsOpen (W i)) ∧ (⋃ i, W i) = univ} :=
     Nat.rec ⟨U, hU_open, hU_cov⟩ fun N prev ↦
-      let s := step N prev.1 prev.2.1 prev.2.2; ⟨s.1, s.2.1, s.2.2.2.1⟩
-  let V : Fin k → Set X := fun i ↦ ⋂ N : ℕ, (seq N).1 i
-  have hV_eq : ∀ i, V i = ⋃ N : ℕ, (seq N).1 i ∩ {x : X | f x < (N : ℝ)} := fun i ↦
-    iInter_eq_iUnion_of_stable_below (fun N ↦ (seq N).1 i)
-      (fun N ↦ (step N (seq N).1 (seq N).2.1 (seq N).2.2).2.2.1 i) fun N x hx ↦
-      (step N (seq N).1 (seq N).2.1 (seq N).2.2).2.2.2.2.2 x (fun hA ↦ not_le_of_gt hx hA.1) i
+      let s := step N prev.val prev.property.1 prev.property.2; ⟨s.val, s.property.1,
+        s.property.2.2.1⟩
+  let V : Fin k → Set X := fun i ↦ ⋂ N : ℕ, (seq N).val i
+  have hV_eq : ∀ i, V i = ⋃ N : ℕ, (seq N).val i ∩ {x : X | f x < (N : ℝ)} := fun i ↦
+    iInter_eq_iUnion_of_stable_below (fun N ↦ (seq N).val i)
+      (fun N ↦
+        (step N (seq N).val (seq N).property.1 (seq N).property.2).property.2.1 i) fun N x hx ↦
+      (step N (seq N).val (seq N).property.1 (seq N).property.2).property.2.2.2.2 x (fun hA ↦
+        not_le_of_gt hx hA.1) i
   refine ⟨V, fun i ↦ (hV_eq i) ▸ isOpen_iUnion fun N ↦
-    ((seq N).2.1 i).inter (isOpen_lt hf continuous_const),
-    fun i ↦ iInter_subset (fun N ↦ (seq N).1 i) 0, ?_, fun x ↦ ?_⟩
+    ((seq N).property.1 i).inter (isOpen_lt hf continuous_const),
+    fun i ↦ iInter_subset (fun N ↦ (seq N).val i) 0, ?_, fun x ↦ ?_⟩
   · ext x; simp only [mem_iUnion, mem_univ, iff_true]
     obtain ⟨N, hN⟩ := exists_nat_gt (f x)
-    obtain ⟨i, hxi⟩ := mem_iUnion.mp ((seq N).2.2 ▸ mem_univ x)
+    obtain ⟨i, hxi⟩ := mem_iUnion.mp ((seq N).property.2 ▸ mem_univ x)
     exact ⟨i, (hV_eq i) ▸ mem_iUnion.mpr ⟨N, hxi, hN⟩⟩
   · let N := Nat.floor (f x)
     have hxA : x ∈ A N := ⟨Nat.floor_le (hf_nonneg x), (Nat.lt_floor_add_one (f x)).le⟩
     exact (Set.ncard_le_ncard (s := {i : Fin k | x ∈ V i})
-      (fun i hi ↦ iInter_subset (fun M ↦ (seq M).1 i) (N + 1) hi)).trans
-      ((step N (seq N).1 (seq N).2.1 (seq N).2.2).2.2.2.2.1 x hxA)
+      (fun i hi ↦ iInter_subset (fun M ↦ (seq M).val i) (N + 1) hi)).trans
+      ((step N (seq N).val (seq N).property.1 (seq N).property.2).property.2.2.2.1 x hxA)
 
 /-- Continuous closed-shell upper bound (`HasCoveringDimLE` form). -/
 theorem hasCoveringDimLE_of_closed_shells {X : Type*} [TopologicalSpace X] {f : X → ℝ}
@@ -865,10 +870,10 @@ theorem hasCoveringDimLT_of_disjoint_isOpen_cover {X ι : Type*} [TopologicalSpa
   intro k U hU_open hU_cov
   choose W hW_open hW_sub hW_cov hW_card using fun i ↦
     hD_dim i k (fun a ↦ (Subtype.val : D i → X) ⁻¹' U a)
-      (fun a ↦ (hU_open a).preimage continuous_subtype_val)
+      (fun a ↦ (hU_open a).preimage continuous_subtypeVal)
       (by rw [← preimage_iUnion, hU_cov, preimage_univ])
   refine ⟨fun a ↦ ⋃ i, (Subtype.val : D i → X) '' W i a,
-    fun a ↦ isOpen_iUnion fun i ↦ (hD_open i).isOpenMap_subtype_val _ (hW_open i a),
+    fun a ↦ isOpen_iUnion fun i ↦ (hD_open i).isOpenMap_subtypeVal _ (hW_open i a),
     fun a x hx ↦ by rcases mem_iUnion.mp hx with ⟨i, y, hy, rfl⟩; exact hW_sub i a hy,
     eq_univ_of_forall fun x ↦ ?_, fun x ↦ ?_⟩
   · obtain ⟨i, hxi⟩ := mem_iUnion.mp (hD_cov ▸ mem_univ x)
@@ -892,7 +897,7 @@ private lemma hasCoveringDimLT_of_forall_isOpen {X : Type*} [TopologicalSpace X]
     exact mem_iUnion.mpr ⟨i, by simpa [← hU_pre i] using hxi⟩
   obtain ⟨VG, hVG_open, hVG_sub, hVG_cov, hVG_card⟩ :=
     h_open G (isOpen_iUnion hU_open) k (fun i ↦ (Subtype.val : G → X) ⁻¹' U i)
-      (fun i ↦ (hU_open i).preimage continuous_subtype_val)
+      (fun i ↦ (hU_open i).preimage continuous_subtypeVal)
       (by ext ⟨x, hxG⟩; simpa using mem_iUnion.mp hxG)
   let incl : M → G := Set.inclusion hMG
   exact ⟨fun i ↦ incl ⁻¹' VG i, fun i ↦ (hVG_open i).preimage (continuous_inclusion hMG),
@@ -908,6 +913,6 @@ theorem forall_set_coveringDim_le_iff_forall_isOpen {X : Type*} [TopologicalSpac
   refine ⟨fun h G _ ↦ h G, fun h M ↦ coveringDim_le_of_isEmpty_of_forall_nat (fun hb ↦ ?_)
     fun n hn ↦ hasCoveringDimLT_of_forall_isOpen (fun G hG ↦ coveringDim_le_iff.mp (hn ▸ h G hG)) M⟩
   have hu := coveringDim_eq_bot_iff.mp (le_bot_iff.mp (hb ▸ h univ isOpen_univ))
-  exact ⟨fun x ↦ hu.false ⟨x.1, trivial⟩⟩
+  exact ⟨fun x ↦ hu.false ⟨x.val, trivial⟩⟩
 
 end SumTheoremsWithoutNormality

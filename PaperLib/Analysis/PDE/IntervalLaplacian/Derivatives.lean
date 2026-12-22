@@ -53,6 +53,13 @@ bounds, variational elliptic recovery, and finite Fourier truncation convergence
   `IntervalLaplacian.inner_rpow_dirichletDeriv1D_eq_neg_inner_neumannZeroMeanDeriv1D`,
   `IntervalLaplacian.dirichletLaplacian1D_eq_neg_neumannZeroMeanDeriv1D`,
   `IntervalLaplacian.neumannZeroMeanLaplacian1D_eq_neg_dirichletDeriv1D`.
+
+## References
+
+* Fredy Maglorio Sobrado Suárez, Gilson Tumelero, Jackson Luchesi, Marieli Musial Tumelero,
+  Santos Richard Wieller Sanguino Bejarano, *Analyticity for Double Wall Carbon Nanotubes
+  Modeled as Timoshenko Beams with Kelvin-Voigt and Intermediate Damping*, arXiv:2510.09865
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,7 +207,7 @@ theorem rpow_neumann_dirichletNeumannBasisIso (a b : ℝ) (hab : a < b) (σ : �
         (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
         (isNonnegative_neumannZeroMeanLaplacian1D a b hab) σ
         ⟨dirichletNeumannBasisIso a b hab (u : intervalL2 a b),
-          (mem_rpow_neumann_domain_iff_dirichlet a b hab σ (u : intervalL2 a b)).2 u.2⟩ =
+          (mem_rpow_neumann_domain_iff_dirichlet a b hab σ (u : intervalL2 a b)).2 u.property⟩ =
       dirichletNeumannBasisIso a b hab
         ((dirichletLaplacian1D a b hab).rpow
           (isSelfAdjoint_dirichletLaplacian1D a b hab)
@@ -212,7 +219,7 @@ theorem rpow_neumann_dirichletNeumannBasisIso (a b : ℝ) (hab : a < b) (σ : �
         (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
         (isNonnegative_neumannZeroMeanLaplacian1D a b hab) σ
         ⟨dirichletNeumannBasisIso a b hab (u : intervalL2 a b),
-          (mem_rpow_neumann_domain_iff_dirichlet a b hab σ (u : intervalL2 a b)).2 u.2⟩) n =
+          (mem_rpow_neumann_domain_iff_dirichlet a b hab σ (u : intervalL2 a b)).2 u.property⟩) n =
       (((intervalEigenvalue a b n) ^ σ : ℝ) : ℂ) *
         (intervalSineBasis a b hab).repr (u : intervalL2 a b) n := by
     rw [(intervalCosineZeroMeanBasis a b hab).repr_apply_apply,
@@ -248,7 +255,7 @@ theorem rpow_dirichlet_dirichletNeumannBasisIso_symm (a b : ℝ) (hab : a < b) (
         (isNonnegative_dirichletLaplacian1D a b hab) σ
         ⟨(dirichletNeumannBasisIso a b hab).symm (v : intervalZeroMeanL2 a b hab),
           (mem_rpow_dirichlet_domain_iff_neumann a b hab σ
-            (v : intervalZeroMeanL2 a b hab)).2 v.2⟩ =
+            (v : intervalZeroMeanL2 a b hab)).2 v.property⟩ =
       (dirichletNeumannBasisIso a b hab).symm
         ((neumannZeroMeanLaplacian1D a b hab).rpow
           (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
@@ -257,7 +264,7 @@ theorem rpow_dirichlet_dirichletNeumannBasisIso_symm (a b : ℝ) (hab : a < b) (
     (rpow_neumann_dirichletNeumannBasisIso a b hab σ
       ⟨(dirichletNeumannBasisIso a b hab).symm (v : intervalZeroMeanL2 a b hab),
         (mem_rpow_dirichlet_domain_iff_neumann a b hab σ
-          (v : intervalZeroMeanL2 a b hab)).2 v.2⟩)
+          (v : intervalZeroMeanL2 a b hab)).2 v.property⟩)
   rw [LinearIsometryEquiv.symm_apply_apply] at h
   refine h.symm.trans ?_
   have hsub :
@@ -266,7 +273,7 @@ theorem rpow_dirichlet_dirichletNeumannBasisIso_symm (a b : ℝ) (hab : a < b) (
         (mem_rpow_neumann_domain_iff_dirichlet a b hab σ
           ((dirichletNeumannBasisIso a b hab).symm (v : intervalZeroMeanL2 a b hab))).2
           ((mem_rpow_dirichlet_domain_iff_neumann a b hab σ
-            (v : intervalZeroMeanL2 a b hab)).2 v.2)⟩ :
+            (v : intervalZeroMeanL2 a b hab)).2 v.property)⟩ :
         ((neumannZeroMeanLaplacian1D a b hab).rpow
           (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
           (isNonnegative_neumannZeroMeanLaplacian1D a b hab) σ).domain) = v :=
@@ -476,7 +483,7 @@ theorem intervalSineBasis_repr_neumannZeroMeanDeriv1D (a b : ℝ) (hab : a < b)
     (intervalSineBasis a b hab).repr (neumannZeroMeanDeriv1D a b hab v) n =
       -(intervalFreq a b n : ℂ) *
         (intervalCosineZeroMeanBasis a b hab).repr (v : intervalZeroMeanL2 a b hab) n := by
-  rw [neumannZeroMeanDeriv1D_def, map_neg, lp.coeFn_neg, Pi.neg_apply,
+  rw [neumannZeroMeanDeriv1D_def, map_neg, FunLike.coe_neg, Pi.neg_apply,
     sineBasis_repr_dirichletNeumannBasisIso_symm,
     (intervalCosineZeroMeanBasis a b hab).repr_apply_apply,
     _root_.LinearPMap.inner_eigenbasis_rpow_apply
@@ -662,10 +669,10 @@ theorem norm_rpow_dirichletDeriv1D_of_nonneg (a b : ℝ) (hab : a < b) {σ : ℝ
     (isSelfAdjoint_dirichletLaplacian1D a b hab)
     (isNonnegative_dirichletLaplacian1D a b hab)
     (spectralGap_const_pos hab) (spectralGap_dirichletLaplacian1D a b hab)
-    (le_add_of_nonneg_left hσ) u.2
+    (le_add_of_nonneg_left hσ) u.property
   exact ⟨hu_half,
-    (dirichletDeriv1D_mem_rpow_domain_iff a b hab σ ⟨(u : intervalL2 a b), hu_half⟩).2 u.2,
-    norm_rpow_dirichletDeriv1D a b hab σ ⟨(u : intervalL2 a b), hu_half⟩ u.2⟩
+    (dirichletDeriv1D_mem_rpow_domain_iff a b hab σ ⟨(u : intervalL2 a b), hu_half⟩).2 u.property,
+    norm_rpow_dirichletDeriv1D a b hab σ ⟨(u : intervalL2 a b), hu_half⟩ u.property⟩
 
 /-- Domain equivalence $\partial_x v \in \mathrm{dom}(A^\sigma) \iff v \in
 \mathrm{dom}(A_*^{\sigma + 1/2})$ for $v \in \mathrm{dom}(A_*^{1/2})$ and any
@@ -787,11 +794,12 @@ theorem norm_rpow_neumannZeroMeanDeriv1D_of_nonneg (a b : ℝ) (hab : a < b) {σ
     (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
     (isNonnegative_neumannZeroMeanLaplacian1D a b hab)
     (spectralGap_const_pos hab) (spectralGap_neumannZeroMeanLaplacian1D a b hab)
-    (le_add_of_nonneg_left hσ) v.2
+    (le_add_of_nonneg_left hσ) v.property
   exact ⟨hv_half,
     (neumannZeroMeanDeriv1D_mem_rpow_domain_iff a b hab σ
-      ⟨(v : intervalZeroMeanL2 a b hab), hv_half⟩).2 v.2,
-    norm_rpow_neumannZeroMeanDeriv1D a b hab σ ⟨(v : intervalZeroMeanL2 a b hab), hv_half⟩ v.2⟩
+      ⟨(v : intervalZeroMeanL2 a b hab), hv_half⟩).2 v.property,
+    norm_rpow_neumannZeroMeanDeriv1D a b hab σ ⟨(v : intervalZeroMeanL2 a b hab), hv_half⟩
+        v.property⟩
 
 /-- Fractional integration by parts on `dom(A^{1/2}) ∩ dom(A^σ)` and
 `dom(A_*^{1/2}) ∩ dom(A_*^σ)`: `⟪A_*^σ v, ∂_x u⟫_{L^2_*} = -⟪∂_x v, A^σ u⟫_{L^2}` for every
@@ -845,7 +853,7 @@ theorem inner_rpow_dirichletDeriv1D_eq_neg_inner_neumannZeroMeanDeriv1D (a b : �
     (p := σ) (q := 1 / 2) (r := 1 / 2) (s := σ) (add_comm σ (1 / 2))
     ⟨(dirichletNeumannBasisIso a b hab).symm (v : intervalZeroMeanL2 a b hab),
       (mem_rpow_dirichlet_domain_iff_neumann a b hab σ _).2 hvσ⟩
-    ((mem_rpow_dirichlet_domain_iff_neumann a b hab (1 / 2) _).2 v.2)
+    ((mem_rpow_dirichlet_domain_iff_neumann a b hab (1 / 2) _).2 v.property)
     u huσ
   rw [hL, (dirichletNeumannBasisIso a b hab).inner_map_map, hsplit, neumannZeroMeanDeriv1D_def,
     inner_neg_left, rpow_dirichlet_dirichletNeumannBasisIso_symm a b hab (1 / 2) v, neg_neg]
@@ -886,22 +894,22 @@ theorem inner_rpow_dirichletDeriv1D_eq_neg_of_max (a b : ℝ) (hab : a < b) (σ 
     (isSelfAdjoint_dirichletLaplacian1D a b hab)
     (isNonnegative_dirichletLaplacian1D a b hab)
     (spectralGap_const_pos hab) (spectralGap_dirichletLaplacian1D a b hab)
-    (le_max_right σ (1 / 2)) u.2
+    (le_max_right σ (1 / 2)) u.property
   have huσ := _root_.LinearPMap.rpow_domain_le_of_le_of_spectralGap
     (isSelfAdjoint_dirichletLaplacian1D a b hab)
     (isNonnegative_dirichletLaplacian1D a b hab)
     (spectralGap_const_pos hab) (spectralGap_dirichletLaplacian1D a b hab)
-    (le_max_left σ (1 / 2)) u.2
+    (le_max_left σ (1 / 2)) u.property
   have hv_half := _root_.LinearPMap.rpow_domain_le_of_le_of_spectralGap
     (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
     (isNonnegative_neumannZeroMeanLaplacian1D a b hab)
     (spectralGap_const_pos hab) (spectralGap_neumannZeroMeanLaplacian1D a b hab)
-    (le_max_right σ (1 / 2)) v.2
+    (le_max_right σ (1 / 2)) v.property
   have hvσ := _root_.LinearPMap.rpow_domain_le_of_le_of_spectralGap
     (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
     (isNonnegative_neumannZeroMeanLaplacian1D a b hab)
     (spectralGap_const_pos hab) (spectralGap_neumannZeroMeanLaplacian1D a b hab)
-    (le_max_left σ (1 / 2)) v.2
+    (le_max_left σ (1 / 2)) v.property
   exact ⟨hu_half, huσ, hv_half, hvσ,
     inner_rpow_dirichletDeriv1D_eq_neg_inner_neumannZeroMeanDeriv1D a b hab σ
       ⟨(u : intervalL2 a b), hu_half⟩ huσ
@@ -979,7 +987,7 @@ theorem dirichletLaplacian1D_eq_neg_neumannZeroMeanDeriv1D (a b : ℝ) (hab : a 
   have hu1 : (u : intervalL2 a b) ∈ ((dirichletLaplacian1D a b hab).rpow
       (isSelfAdjoint_dirichletLaplacian1D a b hab)
       (isNonnegative_dirichletLaplacian1D a b hab) 1).domain := by
-    rw [_root_.LinearPMap.rpow_one]; exact u.2
+    rw [_root_.LinearPMap.rpow_one]; exact u.property
   have hu_half := _root_.LinearPMap.rpow_domain_le_of_le_of_spectralGap
     (isSelfAdjoint_dirichletLaplacian1D a b hab)
     (isNonnegative_dirichletLaplacian1D a b hab)
@@ -998,7 +1006,7 @@ theorem dirichletLaplacian1D_eq_neg_neumannZeroMeanDeriv1D (a b : ℝ) (hab : a 
   have heq := (_root_.LinearPMap.ext_iff.mp (_root_.LinearPMap.rpow_one
     (isSelfAdjoint_dirichletLaplacian1D a b hab)
     (isNonnegative_dirichletLaplacian1D a b hab))).2
-    (hf := hu1) (hg := u.2)
+    (hf := hu1) (hg := u.property)
   have h12 : (1 / 2 : ℝ) + 1 / 2 = 1 := by norm_num
   have heq2 : (dirichletLaplacian1D a b hab).rpow
       (isSelfAdjoint_dirichletLaplacian1D a b hab)
@@ -1040,7 +1048,7 @@ theorem neumannZeroMeanLaplacian1D_eq_neg_dirichletDeriv1D (a b : ℝ) (hab : a 
   have hv1 : (v : intervalZeroMeanL2 a b hab) ∈ ((neumannZeroMeanLaplacian1D a b hab).rpow
       (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
       (isNonnegative_neumannZeroMeanLaplacian1D a b hab) 1).domain := by
-    rw [_root_.LinearPMap.rpow_one]; exact v.2
+    rw [_root_.LinearPMap.rpow_one]; exact v.property
   have hv_half := _root_.LinearPMap.rpow_domain_le_of_le_of_spectralGap
     (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
     (isNonnegative_neumannZeroMeanLaplacian1D a b hab)
@@ -1060,7 +1068,7 @@ theorem neumannZeroMeanLaplacian1D_eq_neg_dirichletDeriv1D (a b : ℝ) (hab : a 
   have heq := (_root_.LinearPMap.ext_iff.mp (_root_.LinearPMap.rpow_one
     (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
     (isNonnegative_neumannZeroMeanLaplacian1D a b hab))).2
-    (hf := hv1) (hg := v.2)
+    (hf := hv1) (hg := v.property)
   have h12 : (1 / 2 : ℝ) + 1 / 2 = 1 := by norm_num
   have heq2 : (neumannZeroMeanLaplacian1D a b hab).rpow
       (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)

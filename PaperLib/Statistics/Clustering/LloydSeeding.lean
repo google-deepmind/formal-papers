@@ -32,6 +32,11 @@ expectation (`pmfFinsetExpectation` / `pmfExpectation`), and Markov probability 
   `ProbabilityTheory.finite_support_kmeansPPCentersPMF`,
   `ProbabilityTheory.pmfFinsetExpectation`, `ProbabilityTheory.pmfExpectation`,
   `ProbabilityTheory.markov_recovery_of_pmfFinsetExpectation_lt`
+
+## References
+
+* Fabian Lenzen, Lena Weis, *Tropical $k$-means clustering for phylogenetic trees*,
+  arXiv:2602.24095 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -148,22 +153,22 @@ lemma mem_lloydCluster_iff (S : Finset V) {k : ℕ} (assign : {s // s ∈ S} →
     (x : V) : x ∈ lloydCluster S assign j ↔ ∃ hx : x ∈ S, assign ⟨x, hx⟩ = j := by
   simp only [lloydCluster_apply, Finset.mem_map, Finset.mem_filter, Finset.mem_attach, true_and,
     Function.Embedding.coeFn_mk]
-  exact ⟨fun ⟨s, hs, hval⟩ ↦ hval ▸ ⟨s.2, hs⟩, fun ⟨hx, ha⟩ ↦ ⟨⟨x, hx⟩, ha, rfl⟩⟩
+  exact ⟨fun ⟨s, hs, hval⟩ ↦ hval ▸ ⟨s.property, hs⟩, fun ⟨hx, ha⟩ ↦ ⟨⟨x, hx⟩, ha, rfl⟩⟩
 
 lemma lloydCluster_subset (S : Finset V) {k : ℕ} (assign : {s // s ∈ S} → Fin k) (j : Fin k) :
     lloydCluster S assign j ⊆ S := fun x hx ↦ ((mem_lloydCluster_iff S assign j x).mp hx).1
 
 lemma sum_lloydCluster {M : Type*} [AddCommMonoid M] (S : Finset V) {k : ℕ}
     (assign : {s // s ∈ S} → Fin k) (f : Fin k → V → M) :
-    ∑ j : Fin k, ∑ x ∈ lloydCluster S assign j, f j x = ∑ s ∈ S.attach, f (assign s) s.1 := calc
+    ∑ j : Fin k, ∑ x ∈ lloydCluster S assign j, f j x = ∑ s ∈ S.attach, f (assign s) s.val := calc
   ∑ j : Fin k, ∑ x ∈ lloydCluster S assign j, f j x
-      = ∑ j : Fin k, ∑ s ∈ S.attach, (if assign s = j then f (assign s) s.1 else 0) :=
+      = ∑ j : Fin k, ∑ s ∈ S.attach, (if assign s = j then f (assign s) s.val else 0) :=
         Finset.sum_congr rfl fun j _ ↦ by
           rw [lloydCluster_apply, Finset.sum_map, Finset.sum_filter]
           exact Finset.sum_congr rfl fun s _ ↦ by split_ifs with hs <;> simp [hs]
-  _ = ∑ s ∈ S.attach, ∑ j : Fin k, (if assign s = j then f (assign s) s.1 else 0) :=
+  _ = ∑ s ∈ S.attach, ∑ j : Fin k, (if assign s = j then f (assign s) s.val else 0) :=
       Finset.sum_comm
-  _ = ∑ s ∈ S.attach, f (assign s) s.1 := Finset.sum_congr rfl fun s _ ↦ by simp
+  _ = ∑ s ∈ S.attach, f (assign s) s.val := Finset.sum_congr rfl fun s _ ↦ by simp
 
 /-- M-step cluster centroids selected by `φ : Finset V → G` on each cluster of `assign`. -/
 def lloydCentroids (S : Finset V) (φ : Finset V → G) {k : ℕ}
@@ -180,33 +185,34 @@ lemma lloydCentroids_def (S : Finset V) (φ : Finset V → G) {k : ℕ} (assign 
 noncomputable def lloydClusterStep (d : V → G → ℝ) (S : Finset V) (φ : Finset V → G) {k : ℕ}
     [NeZero k] (assign : {s // s ∈ S} → Fin k) (s : {s // s ∈ S}) : Fin k := by
   classical let c : Fin k → G := lloydCentroids S φ assign
-  exact if (∀ j, d s.1 (c (assign s)) ≤ d s.1 (c j)) then assign s else genVoronoiAssign d c s.1
+  exact if (∀ j, d s.val (c (assign s)) ≤
+      d s.val (c j)) then assign s else genVoronoiAssign d c s.val
 
 lemma lloydClusterStep_def (d : V → G → ℝ) (S : Finset V) (φ : Finset V → G) {k : ℕ} [NeZero k]
     (assign : {s // s ∈ S} → Fin k) : lloydClusterStep d S φ assign = fun s ↦ by
-      classical exact if (∀ j, d s.1 (lloydCentroids S φ assign (assign s)) ≤
-          d s.1 (lloydCentroids S φ assign j))
-        then assign s else genVoronoiAssign d (lloydCentroids S φ assign) s.1 := rfl
+      classical exact if (∀ j, d s.val (lloydCentroids S φ assign (assign s)) ≤
+          d s.val (lloydCentroids S φ assign j))
+        then assign s else genVoronoiAssign d (lloydCentroids S φ assign) s.val := rfl
 
 @[simp, grind =] lemma lloydClusterStep_apply (d : V → G → ℝ) (S : Finset V) (φ : Finset V → G)
     {k : ℕ} [NeZero k] (assign : {s // s ∈ S} → Fin k) (s : {s // s ∈ S}) :
     lloydClusterStep d S φ assign s = by
-      classical exact if (∀ j, d s.1 (lloydCentroids S φ assign (assign s)) ≤
-          d s.1 (lloydCentroids S φ assign j))
-        then assign s else genVoronoiAssign d (lloydCentroids S φ assign) s.1 := rfl
+      classical exact if (∀ j, d s.val (lloydCentroids S φ assign (assign s)) ≤
+          d s.val (lloydCentroids S φ assign j))
+        then assign s else genVoronoiAssign d (lloydCentroids S φ assign) s.val := rfl
 
 /-- Total empirical clustering loss of `assign` under centroid selector `φ`. -/
 def lloydClusterLoss (S : Finset V) (d : V → G → ℝ) (φ : Finset V → G) {k : ℕ}
     (assign : {s // s ∈ S} → Fin k) : ℝ :=
-  ∑ s ∈ S.attach, d s.1 (lloydCentroids S φ assign (assign s))
+  ∑ s ∈ S.attach, d s.val (lloydCentroids S φ assign (assign s))
 
 lemma lloydClusterLoss_def (S : Finset V) (d : V → G → ℝ) (φ : Finset V → G) {k : ℕ}
     (assign : {s // s ∈ S} → Fin k) : lloydClusterLoss S d φ assign =
-      ∑ s ∈ S.attach, d s.1 (lloydCentroids S φ assign (assign s)) := rfl
+      ∑ s ∈ S.attach, d s.val (lloydCentroids S φ assign (assign s)) := rfl
 
 @[simp, grind =] lemma lloydClusterLoss_apply (S : Finset V) (d : V → G → ℝ) (φ : Finset V → G)
     {k : ℕ} (assign : {s // s ∈ S} → Fin k) : lloydClusterLoss S d φ assign =
-      ∑ s ∈ S.attach, d s.1 (lloydCentroids S φ assign (assign s)) := rfl
+      ∑ s ∈ S.attach, d s.val (lloydCentroids S φ assign (assign s)) := rfl
 
 lemma lloydClusterLoss_eq_sum_clusters (S : Finset V) (d : V → G → ℝ) (φ : Finset V → G)
     {k : ℕ} (assign : {s // s ∈ S} → Fin k) : lloydClusterLoss S d φ assign =
@@ -218,7 +224,7 @@ lemma lloydClusterLoss_eq_sum_clusters (S : Finset V) (d : V → G → ℝ) (φ 
 private lemma lloydClusterLoss_mstep_le (S : Finset V) (d : V → G → ℝ) (φ : Finset V → G) {k : ℕ}
     (hφ : ∀ C : Finset V, C.Nonempty → C ⊆ S → IsGenCentroid d Set.univ C (φ C))
     (assign' : {s // s ∈ S} → Fin k) (c : Fin k → G) :
-    lloydClusterLoss S d φ assign' ≤ ∑ s ∈ S.attach, d s.1 (c (assign' s)) := by
+    lloydClusterLoss S d φ assign' ≤ ∑ s ∈ S.attach, d s.val (c (assign' s)) := by
   rw [lloydClusterLoss_eq_sum_clusters, ← sum_lloydCluster S assign' (fun j x ↦ d x (c j))]
   refine Finset.sum_le_sum fun j _ ↦ ?_
   by_cases hne : (lloydCluster S assign' j).Nonempty
@@ -228,28 +234,28 @@ private lemma lloydClusterLoss_mstep_le (S : Finset V) (d : V → G → ℝ) (φ
 
 private lemma astep_pointwise_le {d : V → G → ℝ} {S : Finset V} {φ : Finset V → G} {k : ℕ}
     [NeZero k] (assign : {s // s ∈ S} → Fin k) (s : {s // s ∈ S}) :
-    d s.1 (lloydCentroids S φ assign (lloydClusterStep d S φ assign s)) ≤
-      d s.1 (lloydCentroids S φ assign (assign s)) := by
+    d s.val (lloydCentroids S φ assign (lloydClusterStep d S φ assign s)) ≤
+      d s.val (lloydCentroids S φ assign (assign s)) := by
   classical rw [lloydClusterStep_apply]; split_ifs
   · exact le_rfl
-  · rw [loss_genVoronoiAssign_eq_inf' d (lloydCentroids S φ assign) s.1]
-    exact Finset.inf'_le (fun j ↦ d s.1 (lloydCentroids S φ assign j)) (Finset.mem_univ _)
+  · rw [loss_genVoronoiAssign_eq_inf' d (lloydCentroids S φ assign) s.val]
+    exact Finset.inf'_le (fun j ↦ d s.val (lloydCentroids S φ assign j)) (Finset.mem_univ _)
 
 private lemma astep_pointwise_lt_of_ne {d : V → G → ℝ} {S : Finset V} {φ : Finset V → G} {k : ℕ}
     [NeZero k] {assign : {s // s ∈ S} → Fin k} {s : {s // s ∈ S}}
     (hne : lloydClusterStep d S φ assign s ≠ assign s) :
-    d s.1 (lloydCentroids S φ assign (lloydClusterStep d S φ assign s)) <
-      d s.1 (lloydCentroids S φ assign (assign s)) := by
+    d s.val (lloydCentroids S φ assign (lloydClusterStep d S φ assign s)) <
+      d s.val (lloydCentroids S φ assign (assign s)) := by
   classical
-  by_cases h : ∀ j, d s.1 (lloydCentroids S φ assign (assign s)) ≤
-      d s.1 (lloydCentroids S φ assign j)
+  by_cases h : ∀ j, d s.val (lloydCentroids S φ assign (assign s)) ≤
+      d s.val (lloydCentroids S φ assign j)
   · exfalso; apply hne; rw [lloydClusterStep_apply]; split_ifs; rfl
   · have step_eq : lloydClusterStep d S φ assign s =
-        genVoronoiAssign d (lloydCentroids S φ assign) s.1 := by
+        genVoronoiAssign d (lloydCentroids S φ assign) s.val := by
       rw [lloydClusterStep_apply]; split_ifs; rfl
     push Not at h; obtain ⟨j, hj⟩ := h
-    rw [step_eq, loss_genVoronoiAssign_eq_inf' d (lloydCentroids S φ assign) s.1]
-    exact (Finset.inf'_le (fun l ↦ d s.1 (lloydCentroids S φ assign l))
+    rw [step_eq, loss_genVoronoiAssign_eq_inf' d (lloydCentroids S φ assign) s.val]
+    exact (Finset.inf'_le (fun l ↦ d s.val (lloydCentroids S φ assign l))
       (Finset.mem_univ j)).trans_lt hj
 
 /-- **Monotone Lloyd descent**: `lloydClusterStep` never increases `lloydClusterLoss`. -/
@@ -276,9 +282,9 @@ theorem lloydClusterLoss_lloydClusterStep_lt (S : Finset V) (d : V → G → ℝ
 theorem lloydClusterLoss_init_le_multiCenterLoss (S : Finset V) (d : V → G → ℝ) (φ : Finset V → G)
     {k : ℕ} [NeZero k] (hφ : ∀ C : Finset V, C.Nonempty → C ⊆ S → IsGenCentroid d Set.univ C (φ C))
     (c₀ : Fin k → G) : lloydClusterLoss S d φ
-      (fun s : {s // s ∈ S} ↦ genVoronoiAssign d c₀ s.1) ≤ multiCenterLoss S d c₀ := by
+      (fun s : {s // s ∈ S} ↦ genVoronoiAssign d c₀ s.val) ≤ multiCenterLoss S d c₀ := by
   refine (lloydClusterLoss_mstep_le S d φ hφ _ c₀).trans_eq ?_
-  simp_rw [fun s : {s // s ∈ S} ↦ loss_genVoronoiAssign_eq_inf' d c₀ s.1]
+  simp_rw [fun s : {s // s ∈ S} ↦ loss_genVoronoiAssign_eq_inf' d c₀ s.val]
   exact Finset.sum_attach S (fun x ↦ Finset.univ.inf' Finset.univ_nonempty (fun j ↦ d x (c₀ j)))
 
 /-- Bounded-step Lloyd clustering runner stopping immediately at any fixed point. -/
@@ -338,7 +344,7 @@ theorem lloydClusterStep_lloydRun_eq (d : V → G → ℝ) (S : Finset V) (φ : 
     antitone_nat_of_succ_le fun m ↦ by
       change lloydClusterLoss S d φ (step^[m + 1] assign) ≤ _
       rw [Function.iterate_succ_apply']; exact lloydClusterLoss_lloydClusterStep_le S d φ hφ _
-  have hinj : Function.Injective fun i : Fin (N + 1) ↦ step^[i.1] assign := by
+  have hinj : Function.Injective fun i : Fin (N + 1) ↦ step^[i.val] assign := by
     have hlt : ∀ {a b : ℕ}, a < b → b ≤ N →
         lloydClusterLoss S d φ (step^[b] assign) < lloydClusterLoss S d φ (step^[a] assign) :=
       fun {a b} hab hb ↦ (hanti hab).trans_lt (by
@@ -347,10 +353,10 @@ theorem lloydClusterStep_lloydRun_eq (d : V → G → ℝ) (S : Finset V) (φ : 
         exact lloydClusterLoss_lloydClusterStep_lt S d φ hφ (hne a (hab.le.trans hb)))
     intro i j hij; rcases lt_trichotomy i j with h1 | rfl | h2
     · exact absurd (congrArg (lloydClusterLoss S d φ) hij)
-        (ne_of_lt (hlt h1 (Nat.lt_succ_iff.mp j.2))).symm
+        (ne_of_lt (hlt h1 (Nat.lt_succ_iff.mp j.isLt))).symm
     · rfl
     · exact absurd (congrArg (lloydClusterLoss S d φ) hij)
-        (ne_of_lt (hlt h2 (Nat.lt_succ_iff.mp i.2)))
+        (ne_of_lt (hlt h2 (Nat.lt_succ_iff.mp i.isLt)))
   have hcard := Fintype.card_le_of_injective _ hinj
   rw [Fintype.card_fin, Fintype.card_fun, Fintype.card_fin, Fintype.card_coe] at hcard; omega
 
@@ -358,7 +364,7 @@ theorem lloydClusterStep_lloydRun_eq (d : V → G → ℝ) (S : Finset V) (φ : 
 theorem lloydClusterLoss_lloydRun_init_le (S : Finset V) (d : V → G → ℝ) (φ : Finset V → G)
     {k : ℕ} [NeZero k] (hφ : ∀ C : Finset V, C.Nonempty → C ⊆ S → IsGenCentroid d Set.univ C (φ C))
     (c₀ : Fin k → G) : lloydClusterLoss S d φ (lloydRun d S φ (k ^ S.card)
-      (fun s : {s // s ∈ S} ↦ genVoronoiAssign d c₀ s.1)) ≤ multiCenterLoss S d c₀ :=
+      (fun s : {s // s ∈ S} ↦ genVoronoiAssign d c₀ s.val)) ≤ multiCenterLoss S d c₀ :=
   (lloydClusterLoss_lloydRun_le S d φ hφ _ _).trans
     (lloydClusterLoss_init_le_multiCenterLoss S d φ hφ c₀)
 
@@ -372,12 +378,12 @@ theorem isIndexedGenCVT_of_lloydClusterStep_eq (d : V → G → ℝ) (S : Finset
   · have hs : lloydClusterStep d S φ assign s = assign s := congrFun hfix s
     rw [lloydClusterStep_apply] at hs; split_ifs at hs with hvor
     · exact hvor j
-    · rw [← hs]; exact isInGenVoronoiCell_genVoronoiAssign d (lloydCentroids S φ assign) s.1 j
+    · rw [← hs]; exact isInGenVoronoiCell_genVoronoiAssign d (lloydCentroids S φ assign) s.val j
   · have hfib : (clusterFiber assign j).map ⟨Subtype.val, Subtype.val_injective⟩ =
         lloydCluster S assign j := by
       ext x; simp only [Finset.mem_map, mem_clusterFiber_iff, Function.Embedding.coeFn_mk,
         mem_lloydCluster_iff]
-      exact ⟨fun ⟨s, hs, hval⟩ ↦ hval ▸ ⟨s.2, hs⟩, fun ⟨hx, ha⟩ ↦ ⟨⟨x, hx⟩, ha, rfl⟩⟩
+      exact ⟨fun ⟨s, hs, hval⟩ ↦ hval ▸ ⟨s.property, hs⟩, fun ⟨hx, ha⟩ ↦ ⟨⟨x, hx⟩, ha, rfl⟩⟩
     have hsum : ∀ g : G, indexedGenClusterLoss d Subtype.val (clusterFiber assign j) g =
         genClusterLoss d (lloydCluster S assign j) g := fun g ↦ by
       rw [indexedGenClusterLoss_apply, genClusterLoss_apply, ← hfib, Finset.sum_map]; rfl

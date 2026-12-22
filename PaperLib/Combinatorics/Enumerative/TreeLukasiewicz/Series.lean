@@ -26,6 +26,11 @@ This module identifies outdegree-weighted finite rooted ordered Ulam–Harris tr
 - `PowerSeries.sum_orderedForestWeight_eq_coeff_pow_implicitTreeSeries`
 - `PowerSeries.sum_orderedForestWeight_eq_coeff_pow_lagrangeSeries`
 - `PowerSeries.sum_orderedTreeWeight_eq_coeff_lukasiewiczSeries`
+
+## References
+
+* Víctor J. Maciá, *Galton-Watson processes, simple varieties of trees and Khinchin families*,
+  arXiv:2506.18370 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

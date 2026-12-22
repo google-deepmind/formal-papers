@@ -35,6 +35,12 @@ perturbation bound, and a sharp `Fin 2` equality witness achieving operator norm
   (Fintype.card ι : ℝ) / 2 * ‖x - y‖` (with `‖x - y‖` the $\ell_\infty$ norm on `ι → ℝ`).
 - `Convexity.l2_norm_softmaxDerivCLM_finTwo_eq`: on `Fin 2`, at `s = 0` and `v = ![1, -1]`,
   the Euclidean norm ratio equals `1 / 2`, witnessing sharpness of the `1 / 2` bound.
+
+## References
+
+* David Troxell, Yulia Alexandr, Sofia Hunt, Stephanie Lei, Guido Montúfar, *Stress-Testing
+  Neural Network Verifiers with Provably Robust Instances*, arXiv:2605.17153 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

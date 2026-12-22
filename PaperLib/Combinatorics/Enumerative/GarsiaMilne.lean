@@ -67,6 +67,12 @@ and the two-involution **Garsia–Milne involution principle** (Garsia–Milne 1
   `Combinatorics.garsiaMilne_fin8_path_fourCycle_witness`,
   `Combinatorics.garsiaMilne_infinite_counterexample`,
   `Combinatorics.garsiaMilne_fixedPoint_counterexample`.
+
+## References
+
+* Edward E. Allen, Kyle Celano, Sarah K. Mason, *A new proof of an Eğecioğlu--Remmel inverse
+  Kostka matrix problem via a Garsia--Milne involution involving Sym and NSym*, arXiv:2511.18156
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -767,19 +773,19 @@ theorem sum_subtype_sign_mul_eq_zero_of_garsiaMilne {E R : Type*} [Finite E] [Ri
     (hψ_w : ∀ x, w (ψ x) = w x) (hθ_mem : ∀ x, x ∉ D → θ x ∉ D)
     (hθ_inv : ∀ x, x ∉ D → θ (θ x) = x) (hθ_sgn : ∀ x, x ∉ D → sgn (θ x) = -sgn x)
     (hθ_w : ∀ x, x ∉ D → w (θ x) = w x) :
-    ∑ x : D, ((sgn x.1 : ℤ) : R) * w x.1 = 0 := by
+    ∑ x : D, ((sgn x.val : ℤ) : R) * w x.val = 0 := by
   refine sum_univ_sign_mul_eq_zero_of_involutive
     (fun x : D ↦
-      ⟨garsiaMilneInvolution D ψ θ hψ_inv hθ_mem hθ_inv x.1,
-        garsiaMilneInvolution_mem hψ_inv hθ_mem hθ_inv x.2⟩)
+      ⟨garsiaMilneInvolution D ψ θ hψ_inv hθ_mem hθ_inv x.val,
+        garsiaMilneInvolution_mem hψ_inv hθ_mem hθ_inv x.property⟩)
     ?_ ?_ ?_
   · intro x
     ext
-    exact garsiaMilneInvolution_involutive hψ_inv hθ_mem hθ_inv x.1
+    exact garsiaMilneInvolution_involutive hψ_inv hθ_mem hθ_inv x.val
   · intro x
-    exact garsiaMilneInvolution_sgn_neg hψ_inv hψ_sgn hθ_mem hθ_inv hθ_sgn x.2
+    exact garsiaMilneInvolution_sgn_neg hψ_inv hψ_sgn hθ_mem hθ_inv hθ_sgn x.property
   · intro x
-    exact garsiaMilneInvolution_map_eq w hψ_inv hψ_w hθ_mem hθ_inv hθ_w x.1
+    exact garsiaMilneInvolution_map_eq w hψ_inv hψ_w hθ_mem hθ_inv hθ_w x.val
 
 /-- **Garsia–Milne sign-cancellation** on the subtype `D` over any `Ring R`. -/
 theorem sum_subtype_sign_eq_zero_of_garsiaMilne {E R : Type*} [Finite E] [Ring R]
@@ -787,7 +793,7 @@ theorem sum_subtype_sign_eq_zero_of_garsiaMilne {E R : Type*} [Finite E] [Ring R
     (ψ θ : E → E) (hψ_inv : Function.Involutive ψ) (hψ_sgn : ∀ x, sgn (ψ x) = -sgn x)
     (hθ_mem : ∀ x, x ∉ D → θ x ∉ D) (hθ_inv : ∀ x, x ∉ D → θ (θ x) = x)
     (hθ_sgn : ∀ x, x ∉ D → sgn (θ x) = -sgn x) :
-    ∑ x : D, ((sgn x.1 : ℤ) : R) = 0 := by
+    ∑ x : D, ((sgn x.val : ℤ) : R) = 0 := by
   simpa using sum_subtype_sign_mul_eq_zero_of_garsiaMilne (w := fun _ ↦ (1 : R))
     ψ θ hψ_inv hψ_sgn (fun _ ↦ rfl) hθ_mem hθ_inv hθ_sgn (fun _ _ ↦ rfl)
 
@@ -816,20 +822,22 @@ noncomputable def garsiaMilnePosNegEquiv [Finite E] (D : Set E) (ψ θ : E → E
     (hθ_sgn : ∀ x, x ∉ D → sgn (θ x) = -sgn x) :
     {x : E // x ∈ D ∧ sgn x = 1} ≃ {x : E // x ∈ D ∧ sgn x = -1} where
   toFun x :=
-    ⟨garsiaMilneInvolution D ψ θ hψ_inv hθ_mem hθ_inv x.1,
-      garsiaMilneInvolution_mem hψ_inv hθ_mem hθ_inv x.2.1,
-      by rw [garsiaMilneInvolution_sgn_neg hψ_inv hψ_sgn hθ_mem hθ_inv hθ_sgn x.2.1, x.2.2]⟩
+    ⟨garsiaMilneInvolution D ψ θ hψ_inv hθ_mem hθ_inv x.val,
+      garsiaMilneInvolution_mem hψ_inv hθ_mem hθ_inv x.property.1,
+      by rw [garsiaMilneInvolution_sgn_neg hψ_inv hψ_sgn hθ_mem hθ_inv hθ_sgn x.property.1,
+        x.property.2]⟩
   invFun y :=
-    ⟨garsiaMilneInvolution D ψ θ hψ_inv hθ_mem hθ_inv y.1,
-      garsiaMilneInvolution_mem hψ_inv hθ_mem hθ_inv y.2.1,
-      by rw [garsiaMilneInvolution_sgn_neg hψ_inv hψ_sgn hθ_mem hθ_inv hθ_sgn y.2.1, y.2.2,
+    ⟨garsiaMilneInvolution D ψ θ hψ_inv hθ_mem hθ_inv y.val,
+      garsiaMilneInvolution_mem hψ_inv hθ_mem hθ_inv y.property.1,
+      by rw [garsiaMilneInvolution_sgn_neg hψ_inv hψ_sgn hθ_mem hθ_inv hθ_sgn y.property.1,
+        y.property.2,
         neg_neg]⟩
   left_inv x := by
     ext
-    exact garsiaMilneInvolution_involutive hψ_inv hθ_mem hθ_inv x.1
+    exact garsiaMilneInvolution_involutive hψ_inv hθ_mem hθ_inv x.val
   right_inv y := by
     ext
-    exact garsiaMilneInvolution_involutive hψ_inv hθ_mem hθ_inv y.1
+    exact garsiaMilneInvolution_involutive hψ_inv hθ_mem hθ_inv y.val
 
 @[simp]
 theorem garsiaMilnePosNegEquiv_apply_val [Finite E] {D : Set E} {ψ θ : E → E} {sgn : E → ℤˣ}
@@ -837,8 +845,8 @@ theorem garsiaMilnePosNegEquiv_apply_val [Finite E] {D : Set E} {ψ θ : E → E
     (hθ_mem : ∀ x, x ∉ D → θ x ∉ D) (hθ_inv : ∀ x, x ∉ D → θ (θ x) = x)
     (hθ_sgn : ∀ x, x ∉ D → sgn (θ x) = -sgn x)
     (x : {x : E // x ∈ D ∧ sgn x = 1}) :
-    (garsiaMilnePosNegEquiv D ψ θ sgn hψ_inv hψ_sgn hθ_mem hθ_inv hθ_sgn x).1 =
-      garsiaMilneInvolution D ψ θ hψ_inv hθ_mem hθ_inv x.1 := by
+    (garsiaMilnePosNegEquiv D ψ θ sgn hψ_inv hψ_sgn hθ_mem hθ_inv hθ_sgn x).val =
+      garsiaMilneInvolution D ψ θ hψ_inv hθ_mem hθ_inv x.val := by
   rfl
 
 @[simp]
@@ -847,8 +855,8 @@ theorem garsiaMilnePosNegEquiv_symm_apply_val [Finite E] {D : Set E} {ψ θ : E 
     (hθ_mem : ∀ x, x ∉ D → θ x ∉ D) (hθ_inv : ∀ x, x ∉ D → θ (θ x) = x)
     (hθ_sgn : ∀ x, x ∉ D → sgn (θ x) = -sgn x)
     (y : {x : E // x ∈ D ∧ sgn x = -1}) :
-    ((garsiaMilnePosNegEquiv D ψ θ sgn hψ_inv hψ_sgn hθ_mem hθ_inv hθ_sgn).symm y).1 =
-      garsiaMilneInvolution D ψ θ hψ_inv hθ_mem hθ_inv y.1 := by
+    ((garsiaMilnePosNegEquiv D ψ θ sgn hψ_inv hψ_sgn hθ_mem hθ_inv hθ_sgn).symm y).val =
+      garsiaMilneInvolution D ψ θ hψ_inv hθ_mem hθ_inv y.val := by
   rfl
 
 end CancellationCorollaries
@@ -864,7 +872,7 @@ variable {α : Type*}
 /-- Restriction of an `E₀`-invariant map `f : α → α` to the subtype `E₀`. -/
 private def finsetSubInvolutive {E₀ : Finset α} (f : α → α)
     (hf_mem : ∀ x ∈ E₀, f x ∈ E₀) : E₀ → E₀ :=
-  fun x ↦ ⟨f x.1, hf_mem x.1 x.2⟩
+  fun x ↦ ⟨f x.val, hf_mem x.val x.property⟩
 
 /-- Involutivity of `finsetSubInvolutive` when `f` is an involution on `E₀`. -/
 private lemma finsetSubInvolutive_involutive {E₀ : Finset α} {f : α → α}
@@ -872,21 +880,21 @@ private lemma finsetSubInvolutive_involutive {E₀ : Finset α} {f : α → α}
     Function.Involutive (finsetSubInvolutive f hf_mem) := by
   intro x
   ext
-  exact hf_inv x.1 x.2
+  exact hf_inv x.val x.property
 
 /-- Piecewise extension of `θ : α → α` on `E₀` equal to the identity on `D₀` and `θ` on
 `E₀ \ D₀`. -/
 private noncomputable def finsetSubThetaFun {E₀ D₀ : Finset α} (θ : α → α)
     (hθ_mem_E : ∀ x ∈ E₀, x ∉ D₀ → θ x ∈ E₀) : E₀ → E₀ :=
-  fun y ↦ @dite E₀ (y.1 ∈ D₀) (Classical.propDecidable _) (fun _ ↦ y)
-    (fun hy ↦ ⟨θ y.1, hθ_mem_E y.1 y.2 hy⟩)
+  fun y ↦ @dite E₀ (y.val ∈ D₀) (Classical.propDecidable _) (fun _ ↦ y)
+    (fun hy ↦ ⟨θ y.val, hθ_mem_E y.val y.property hy⟩)
 
 /-- `finsetSubThetaFun` preserves the complement `{y : E₀ | y.1 ∈ D₀}ᶜ`. -/
 private lemma finsetSubTheta_mem {E₀ D₀ : Finset α} {θ : α → α}
     (hθ_mem_E : ∀ x ∈ E₀, x ∉ D₀ → θ x ∈ E₀)
     (hθ_notMem_D : ∀ x ∈ E₀, x ∉ D₀ → θ x ∉ D₀) :
-    ∀ x : E₀, x ∉ ({y : E₀ | y.1 ∈ D₀} : Set E₀) →
-      finsetSubThetaFun θ hθ_mem_E x ∉ ({y : E₀ | y.1 ∈ D₀} : Set E₀) := by
+    ∀ x : E₀, x ∉ ({y : E₀ | y.val ∈ D₀} : Set E₀) →
+      finsetSubThetaFun θ hθ_mem_E x ∉ ({y : E₀ | y.val ∈ D₀} : Set E₀) := by
   rintro ⟨x, hxE⟩ hxD
   simp only [Set.mem_ofPred_eq] at hxD ⊢
   rw [finsetSubThetaFun, dite_eq_right hxD]
@@ -897,7 +905,7 @@ private lemma finsetSubTheta_inv {E₀ D₀ : Finset α} {θ : α → α}
     (hθ_mem_E : ∀ x ∈ E₀, x ∉ D₀ → θ x ∈ E₀)
     (hθ_notMem_D : ∀ x ∈ E₀, x ∉ D₀ → θ x ∉ D₀)
     (hθ_inv : ∀ x ∈ E₀, x ∉ D₀ → θ (θ x) = x) :
-    ∀ x : E₀, x ∉ ({y : E₀ | y.1 ∈ D₀} : Set E₀) →
+    ∀ x : E₀, x ∉ ({y : E₀ | y.val ∈ D₀} : Set E₀) →
       finsetSubThetaFun θ hθ_mem_E (finsetSubThetaFun θ hθ_mem_E x) = x := by
   rintro ⟨x, hxE⟩ hxD
   simp only [Set.mem_ofPred_eq] at hxD
@@ -920,13 +928,13 @@ noncomputable def garsiaMilneFinsetAux (E₀ D₀ : Finset α) (ψ θ : α → �
     (hθ_inv : ∀ x ∈ E₀, x ∉ D₀ → θ (θ x) = x) (x : α) : α :=
   @dite α (x ∈ E₀) (Classical.propDecidable _)
     (fun hx ↦ (garsiaMilneAux
-      (D := ({y : E₀ | y.1 ∈ D₀} : Set E₀))
+      (D := ({y : E₀ | y.val ∈ D₀} : Set E₀))
       (ψ := finsetSubInvolutive ψ hψ_mem)
       (θ := finsetSubThetaFun θ hθ_mem_E)
       (finsetSubInvolutive_involutive hψ_mem hψ_inv)
       (finsetSubTheta_mem hθ_mem_E hθ_notMem_D)
       (finsetSubTheta_inv hθ_mem_E hθ_notMem_D hθ_inv)
-      ⟨x, hx⟩).1)
+      ⟨x, hx⟩).val)
     (fun _ ↦ x)
 
 /-- **Finset Garsia–Milne involution** on an ambient type `α`: applies the Garsia–Milne
@@ -938,13 +946,13 @@ noncomputable def garsiaMilneFinsetInvolution (E₀ D₀ : Finset α) (ψ θ : �
     (hθ_inv : ∀ x ∈ E₀, x ∉ D₀ → θ (θ x) = x) (x : α) : α :=
   @dite α (x ∈ E₀) (Classical.propDecidable _)
     (fun hx ↦ (garsiaMilneInvolution
-      ({y : E₀ | y.1 ∈ D₀} : Set E₀)
+      ({y : E₀ | y.val ∈ D₀} : Set E₀)
       (finsetSubInvolutive ψ hψ_mem)
       (finsetSubThetaFun θ hθ_mem_E)
       (finsetSubInvolutive_involutive hψ_mem hψ_inv)
       (finsetSubTheta_mem hθ_mem_E hθ_notMem_D)
       (finsetSubTheta_inv hθ_mem_E hθ_notMem_D hθ_inv)
-      ⟨x, hx⟩).1)
+      ⟨x, hx⟩).val)
     (fun _ ↦ x)
 
 /-- Definitional unfolding of `Combinatorics.garsiaMilneFinsetInvolution` on `x ∈ E₀`. -/
@@ -970,7 +978,7 @@ theorem garsiaMilneFinsetInvolution_of_notMem {E₀ D₀ : Finset α} {ψ θ : �
     garsiaMilneFinsetInvolution E₀ D₀ ψ θ hψ_mem hψ_inv hθ_mem_E hθ_notMem_D hθ_inv x = x := by
   by_cases hxE : x ∈ E₀
   · rw [garsiaMilneFinsetInvolution, dite_eq_left hxE]
-    have hx' : (⟨x, hxE⟩ : E₀) ∉ ({y : E₀ | y.1 ∈ D₀} : Set E₀) := hx
+    have hx' : (⟨x, hxE⟩ : E₀) ∉ ({y : E₀ | y.val ∈ D₀} : Set E₀) := hx
     rw [garsiaMilneInvolution_of_notMem _ _ _ hx']
   · rw [garsiaMilneFinsetInvolution, dite_eq_right hxE]
 
@@ -984,7 +992,7 @@ theorem garsiaMilneFinsetAux_of_mem_right {E₀ D₀ : Finset α} {ψ θ : α �
     {x : α} (hxE : x ∈ E₀) (hψx : ψ x ∈ D₀) :
     garsiaMilneFinsetAux E₀ D₀ ψ θ hψ_mem hψ_inv hθ_mem_E hθ_notMem_D hθ_inv x = ψ x := by
   rw [garsiaMilneFinsetAux, dite_eq_left hxE]
-  have hmem : finsetSubInvolutive ψ hψ_mem ⟨x, hxE⟩ ∈ ({y : E₀ | y.1 ∈ D₀} : Set E₀) :=
+  have hmem : finsetSubInvolutive ψ hψ_mem ⟨x, hxE⟩ ∈ ({y : E₀ | y.val ∈ D₀} : Set E₀) :=
     hψx
   have heq := garsiaMilneAux_of_mem_right
     (finsetSubInvolutive_involutive hψ_mem hψ_inv)
@@ -1005,7 +1013,7 @@ theorem garsiaMilneFinsetAux_of_notMem_right {E₀ D₀ : Finset α} {ψ θ : α
   have hθE : θ (ψ x) ∈ E₀ := hθ_mem_E (ψ x) (hψ_mem x hxE) hψx
   rw [garsiaMilneFinsetAux, dite_eq_left hxE,
     garsiaMilneFinsetAux, dite_eq_left hθE]
-  have hnot : finsetSubInvolutive ψ hψ_mem ⟨x, hxE⟩ ∉ ({y : E₀ | y.1 ∈ D₀} : Set E₀) :=
+  have hnot : finsetSubInvolutive ψ hψ_mem ⟨x, hxE⟩ ∉ ({y : E₀ | y.val ∈ D₀} : Set E₀) :=
     hψx
   have heq := garsiaMilneAux_of_notMem_right
     (finsetSubInvolutive_involutive hψ_mem hψ_inv)
@@ -1013,7 +1021,7 @@ theorem garsiaMilneFinsetAux_of_notMem_right {E₀ D₀ : Finset α} {ψ θ : α
     (finsetSubTheta_inv hθ_mem_E hθ_notMem_D hθ_inv) hnot
   have harg :
       finsetSubThetaFun θ hθ_mem_E (finsetSubInvolutive ψ hψ_mem ⟨x, hxE⟩) = ⟨θ (ψ x), hθE⟩ := by
-    have hnot' : (finsetSubInvolutive ψ hψ_mem ⟨x, hxE⟩).1 ∉ D₀ := hψx
+    have hnot' : (finsetSubInvolutive ψ hψ_mem ⟨x, hxE⟩).val ∉ D₀ := hψx
     rw [finsetSubThetaFun, dite_eq_right hnot']
     rfl
   rw [harg] at heq
@@ -1029,7 +1037,8 @@ theorem garsiaMilneFinsetInvolution_mem {E₀ D₀ : Finset α} {ψ θ : α → 
     garsiaMilneFinsetInvolution E₀ D₀ ψ θ hψ_mem hψ_inv hθ_mem_E hθ_notMem_D hθ_inv x ∈ D₀ := by
   have hxE : x ∈ E₀ := hsub hx
   rw [garsiaMilneFinsetInvolution, dite_eq_left hxE]
-  exact garsiaMilneInvolution_mem _ _ _ (show (⟨x, hxE⟩ : E₀) ∈ ({y : E₀ | y.1 ∈ D₀} : Set E₀) from
+  exact garsiaMilneInvolution_mem _ _ _ (show (⟨x,
+    hxE⟩ : E₀) ∈ ({y : E₀ | y.val ∈ D₀} : Set E₀) from
     hx)
 
 /-- `garsiaMilneFinsetInvolution` is an involution on all of `α`. -/
@@ -1045,23 +1054,23 @@ theorem garsiaMilneFinsetInvolution_involutive {E₀ D₀ : Finset α} {ψ θ : 
   · have h1 :
         garsiaMilneFinsetInvolution E₀ D₀ ψ θ hψ_mem hψ_inv hθ_mem_E hθ_notMem_D hθ_inv x =
           (garsiaMilneInvolution
-            ({y : E₀ | y.1 ∈ D₀} : Set E₀)
+            ({y : E₀ | y.val ∈ D₀} : Set E₀)
             (finsetSubInvolutive ψ hψ_mem)
             (finsetSubThetaFun θ hθ_mem_E)
             (finsetSubInvolutive_involutive hψ_mem hψ_inv)
             (finsetSubTheta_mem hθ_mem_E hθ_notMem_D)
             (finsetSubTheta_inv hθ_mem_E hθ_notMem_D hθ_inv)
-            ⟨x, hxE⟩).1 := by
+            ⟨x, hxE⟩).val := by
       rw [garsiaMilneFinsetInvolution, dite_eq_left hxE]
     have hmem1 :
         (garsiaMilneInvolution
-          ({y : E₀ | y.1 ∈ D₀} : Set E₀)
+          ({y : E₀ | y.val ∈ D₀} : Set E₀)
           (finsetSubInvolutive ψ hψ_mem)
           (finsetSubThetaFun θ hθ_mem_E)
           (finsetSubInvolutive_involutive hψ_mem hψ_inv)
           (finsetSubTheta_mem hθ_mem_E hθ_notMem_D)
           (finsetSubTheta_inv hθ_mem_E hθ_notMem_D hθ_inv)
-          ⟨x, hxE⟩).1 ∈ E₀ := Subtype.coe_prop _
+          ⟨x, hxE⟩).val ∈ E₀ := Subtype.coe_prop _
     rw [h1, garsiaMilneFinsetInvolution, dite_eq_left hmem1]
     simp only [Subtype.coe_eta]
     exact congrArg Subtype.val
@@ -1087,13 +1096,13 @@ theorem garsiaMilneFinsetInvolution_sgn_neg {E₀ D₀ : Finset α} {ψ θ : α 
       -sgn x := by
   have hxE : x ∈ E₀ := hsub hx
   rw [garsiaMilneFinsetInvolution, dite_eq_left hxE]
-  refine garsiaMilneInvolution_sgn_neg (sgn := fun y : E₀ ↦ sgn y.1)
+  refine garsiaMilneInvolution_sgn_neg (sgn := fun y : E₀ ↦ sgn y.val)
     (finsetSubInvolutive_involutive hψ_mem hψ_inv)
-    (fun y ↦ hψ_sgn y.1 y.2)
+    (fun y ↦ hψ_sgn y.val y.property)
     (finsetSubTheta_mem hθ_mem_E hθ_notMem_D)
     (finsetSubTheta_inv hθ_mem_E hθ_notMem_D hθ_inv)
     ?_
-    (show (⟨x, hxE⟩ : E₀) ∈ ({y : E₀ | y.1 ∈ D₀} : Set E₀) from hx)
+    (show (⟨x, hxE⟩ : E₀) ∈ ({y : E₀ | y.val ∈ D₀} : Set E₀) from hx)
   rintro ⟨y, hyE⟩ hyD
   simp only [Set.mem_ofPred_eq] at hyD
   rw [finsetSubThetaFun, dite_eq_right hyD]
@@ -1114,11 +1123,11 @@ theorem garsiaMilneFinsetInvolution_ne_self {E₀ D₀ : Finset α} {ψ θ : α 
   intro heq
   apply garsiaMilneInvolution_ne_self
     (finsetSubInvolutive_involutive hψ_mem hψ_inv)
-    (fun y h ↦ hψ_ne y.1 y.2 (congrArg Subtype.val h))
+    (fun y h ↦ hψ_ne y.val y.property (congrArg Subtype.val h))
     (finsetSubTheta_mem hθ_mem_E hθ_notMem_D)
     (finsetSubTheta_inv hθ_mem_E hθ_notMem_D hθ_inv)
     ?_
-    (show (⟨x, hxE⟩ : E₀) ∈ ({y : E₀ | y.1 ∈ D₀} : Set E₀) from hx)
+    (show (⟨x, hxE⟩ : E₀) ∈ ({y : E₀ | y.val ∈ D₀} : Set E₀) from hx)
     (Subtype.ext heq)
   rintro ⟨y, hyE⟩ hyD hfix
   simp only [Set.mem_ofPred_eq] at hyD
@@ -1137,9 +1146,9 @@ theorem garsiaMilneFinsetInvolution_map_eq {E₀ D₀ : Finset α} {β : Type*} 
       hψ_mem hψ_inv hθ_mem_E hθ_notMem_D hθ_inv x) = w x := by
   by_cases hxE : x ∈ E₀
   · rw [garsiaMilneFinsetInvolution, dite_eq_left hxE]
-    refine garsiaMilneInvolution_map_eq (fun y : E₀ ↦ w y.1)
+    refine garsiaMilneInvolution_map_eq (fun y : E₀ ↦ w y.val)
       (finsetSubInvolutive_involutive hψ_mem hψ_inv)
-      (fun y ↦ hψ_w y.1 y.2)
+      (fun y ↦ hψ_w y.val y.property)
       (finsetSubTheta_mem hθ_mem_E hθ_notMem_D)
       (finsetSubTheta_inv hθ_mem_E hθ_notMem_D hθ_inv)
       ?_

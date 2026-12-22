@@ -39,6 +39,12 @@ can escape any prescribed box `[0, M₁] × [0, M₂]` at every `t > 0`.
   time-continuity, and strict positivity.
 * `PDE.coupled_neumann_escape_without_barrier_counterexample`: sharpness witness showing escape
   from `[0, 1] × [0, 1]` when the upper boundary sign fails.
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

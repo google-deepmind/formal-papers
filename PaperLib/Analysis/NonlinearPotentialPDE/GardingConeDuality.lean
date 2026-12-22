@@ -559,21 +559,21 @@ private lemma forall_roots_mem_of_path {F : ℝ → Polynomial ℂ} {k : ℕ} {U
     (hF_no_bdry : ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ z ∈ (F s).roots, z ∉ frontier U)
     (hF_0 : ∀ z ∈ (F 0).roots, z ∈ U) :
     ∀ z ∈ (F 1).roots, z ∈ U := by
-  let T : Set (Set.Icc (0 : ℝ) 1) := {t | ∀ z ∈ (F t.1).roots, z ∈ U}
+  let T : Set (Set.Icc (0 : ℝ) 1) := {t | ∀ z ∈ (F t.val).roots, z ∈ U}
   have h0T : (⟨0, ⟨le_rfl, zero_le_one⟩⟩ : Set.Icc (0 : ℝ) 1) ∈ T := hF_0
-  let G : Set.Icc (0 : ℝ) 1 → Polynomial ℂ := fun t ↦ F t.1
+  let G : Set.Icc (0 : ℝ) 1 → Polynomial ℂ := fun t ↦ F t.val
   have hGne : ∀ t : Set.Icc (0 : ℝ) 1, G t ≠ 0 := fun t h0 ↦ by
-    have h := hF_deg t.1 t.2
-    rw [show F t.1 = G t from rfl, h0, Polynomial.degree_zero] at h
+    have h := hF_deg t.val t.property
+    rw [show F t.val = G t from rfl, h0, Polynomial.degree_zero] at h
     exact absurd h (by simp)
   have hT_open : ∀ t₀ : Set.Icc (0 : ℝ) 1,
       (t₀ ∈ T → ∀ᶠ t in 𝓝 t₀, t ∈ T) ∧
         (t₀ ∉ T → ∀ᶠ t in 𝓝 t₀, t ∉ T) := by
     intro t₀
     have hG_cont : ∀ i ≤ k, ContinuousAt (fun t : Set.Icc (0 : ℝ) 1 ↦ (G t).coeff i) t₀ :=
-      fun i hi ↦ ((hF_cont i hi).comp continuous_subtype_val).continuousAt
+      fun i hi ↦ ((hF_cont i hi).comp continuous_subtypeVal).continuousAt
     have hG_deg : ∀ᶠ t in 𝓝 t₀, (G t).degree = k :=
-      Eventually.of_forall fun t ↦ hF_deg t.1 t.2
+      Eventually.of_forall fun t ↦ hF_deg t.val t.property
     constructor
     · intro ht₀T
       have hex : ∃ ε > 0, ∀ z ∈ (G t₀).roots, Metric.ball z ε ⊆ U := by
@@ -621,7 +621,7 @@ private lemma forall_roots_mem_of_path {F : ℝ → Polynomial ℂ} {k : ℕ} {U
         by_contra hall; push Not at hall; exact ht₀nT hall
       obtain ⟨z₀, hz₀_root, hz₀_notU⟩ := hex
       have hz₀_notCl : z₀ ∉ closure U := fun hcl ↦
-        hF_no_bdry t₀.1 t₀.2 z₀ hz₀_root ⟨hcl, by rwa [hU_open.interior_eq]⟩
+        hF_no_bdry t₀.val t₀.property z₀ hz₀_root ⟨hcl, by rwa [hU_open.interior_eq]⟩
       obtain ⟨ε, hε, hball⟩ :=
         Metric.isOpen_iff.mp isClosed_closure.isOpen_compl z₀ hz₀_notCl
       have hev := Polynomial.eventually_exists_C_mul_prod_X_sub_C_norm_sub_lt hG_cont hG_deg hε

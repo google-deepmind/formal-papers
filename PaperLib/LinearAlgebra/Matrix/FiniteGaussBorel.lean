@@ -66,6 +66,11 @@ Lean axioms).
   `Matrix.PosDef.exists_isGaussBorel`.
 * `Matrix.isGaussBorel_nonsymm_fin_two_rat`, `Matrix.exists_nonsymm_isGaussBorel_fin_two_rat`,
   `Matrix.isUnit_and_not_exists_isGaussBorel_swap_fin_two_rat`.
+
+## References
+
+* Manuel Mañas, Miguel Rojas, JianWen Wu, *Bivariate multiple orthogonal polynomials of mixed
+  type on the step-line*, arXiv:2507.17694 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +169,7 @@ variable {m R S : Type*}
 semiring whose diagonal entries vanish. -/
 theorem pow_apply_eq_zero_of_isLowerTriangular_of_diag_eq_zero {n : ℕ} [Semiring S]
     {M : Matrix (Fin n) (Fin n) S} (htri : M.IsLowerTriangular) (hdiag : ∀ i, M i i = 0)
-    (k : ℕ) (i j : Fin n) (hij : i.1 < j.1 + k) : (M ^ k) i j = 0 := by
+    (k : ℕ) (i j : Fin n) (hij : i.val < j.val + k) : (M ^ k) i j = 0 := by
   induction k generalizing i j with
   | zero =>
     rw [pow_zero]
@@ -172,11 +177,11 @@ theorem pow_apply_eq_zero_of_isLowerTriangular_of_diag_eq_zero {n : ℕ} [Semiri
   | succ k ih =>
     rw [pow_succ, Matrix.mul_apply]
     refine Finset.sum_eq_zero fun r _ ↦ ?_
-    rcases lt_or_ge r.1 j.1 with hrj | hjr
+    rcases lt_or_ge r.val j.val with hrj | hjr
     · rw [htri (OrderDual.toDual_lt_toDual.mpr (Fin.lt_def.mpr hrj)), mul_zero]
     · rcases eq_or_lt_of_le (Fin.le_def.mpr hjr) with rfl | hjr'
       · rw [hdiag j, mul_zero]
-      · have hir : i.1 < r.1 + k := by omega
+      · have hir : i.val < r.val + k := by omega
         rw [ih i r hir, zero_mul]
 
 /-- Any lower-triangular matrix over a finite linearly ordered index set and a semiring with
@@ -194,7 +199,7 @@ theorem pow_card_eq_zero_of_isLowerTriangular_of_diag_eq_zero [Fintype m] [Linea
   have hpow0 : (φ M) ^ Fintype.card m = 0 := by
     ext i j
     exact pow_apply_eq_zero_of_isLowerTriangular_of_diag_eq_zero htri' hdiag' (Fintype.card m)
-      i j (lt_of_lt_of_le i.isLt (Nat.le_add_left (Fintype.card m) j.1))
+      i j (lt_of_lt_of_le i.isLt (Nat.le_add_left (Fintype.card m) j.val))
   exact φ.injective (by rw [map_pow, hpow0, map_zero])
 
 /-- Any lower-triangular matrix over a finite linearly ordered index set and a semiring with
@@ -284,7 +289,7 @@ theorem strict_upper_isUpperUnitriangular_one_add [AddZeroClass R] [One R]
 /-- For strictly upper-triangular `N : Matrix (Fin n) (Fin n) R` over a semiring, `(N ^ m) i j = 0`
 whenever `j < i + m`. -/
 theorem strict_upper_pow_apply_eq_zero [Semiring R] {N : Matrix (Fin n) (Fin n) R}
-    (hN : ∀ i j : Fin n, j ≤ i → N i j = 0) (m : ℕ) (i j : Fin n) (hji : j.1 < i.1 + m) :
+    (hN : ∀ i j : Fin n, j ≤ i → N i j = 0) (m : ℕ) (i j : Fin n) (hji : j.val < i.val + m) :
     (N ^ m) i j = 0 :=
   pow_apply_eq_zero_of_isUpperTriangular_of_diag_eq_zero (strict_upper_isUpperTriangular hN)
     (strict_upper_diag_eq_zero hN) m i j hji
@@ -293,7 +298,7 @@ theorem strict_upper_pow_apply_eq_zero [Semiring R] {N : Matrix (Fin n) (Fin n) 
 theorem strict_upper_pow_eq_zero [Semiring R] {N : Matrix (Fin n) (Fin n) R}
     (hN : ∀ i j : Fin n, j ≤ i → N i j = 0) : N ^ n = 0 := by
   ext i j
-  exact strict_upper_pow_apply_eq_zero hN n i j (lt_of_lt_of_le j.isLt (Nat.le_add_left n i.1))
+  exact strict_upper_pow_apply_eq_zero hN n i j (lt_of_lt_of_le j.isLt (Nat.le_add_left n i.val))
 
 /-- Any strictly upper-triangular `n × n` matrix over a semiring is nilpotent. -/
 theorem strict_upper_isNilpotent [Semiring R] {N : Matrix (Fin n) (Fin n) R}
@@ -307,9 +312,9 @@ variable [Ring R] {N : Matrix (Fin n) (Fin n) R}
 /-- Right Neumann-inverse identity `(1 + N) * (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1) = 1` for
 strictly upper-triangular `N` over a ring. -/
 theorem strict_upper_one_add_mul_neumann (hN : ∀ i j : Fin n, j ≤ i → N i j = 0) :
-    (1 + N) * (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1) = 1 := by
+    (1 + N) * (∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val) = 1 := by
   calc
-    (1 + N) * (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1)
+    (1 + N) * (∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val)
       = (1 - (-N)) * ∑ m ∈ Finset.range n, (-N) ^ m := by
           rw [Fin.sum_univ_eq_sum_range (fun m ↦ (-1 : ℤ) ^ m • N ^ m) n, sub_neg_eq_add]
           congr 1; exact Finset.sum_congr rfl fun m _ ↦ (neg_pow_eq_zsmul_pow N m).symm
@@ -319,9 +324,9 @@ theorem strict_upper_one_add_mul_neumann (hN : ∀ i j : Fin n, j ≤ i → N i 
 /-- Left Neumann-inverse identity `(∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1) * (1 + N) = 1` for
 strictly upper-triangular `N` over a ring. -/
 theorem strict_upper_neumann_mul_one_add (hN : ∀ i j : Fin n, j ≤ i → N i j = 0) :
-    (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1) * (1 + N) = 1 := by
+    (∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val) * (1 + N) = 1 := by
   calc
-    (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1) * (1 + N)
+    (∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val) * (1 + N)
       = (∑ m ∈ Finset.range n, (-N) ^ m) * (1 - (-N)) := by
           rw [Fin.sum_univ_eq_sum_range (fun m ↦ (-1 : ℤ) ^ m • N ^ m) n, sub_neg_eq_add]
           congr 1; exact Finset.sum_congr rfl fun m _ ↦ (neg_pow_eq_zsmul_pow N m).symm
@@ -331,19 +336,19 @@ theorem strict_upper_neumann_mul_one_add (hN : ∀ i j : Fin n, j ≤ i → N i 
 /-- The Neumann inverse `∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1` of `1 + N` is upper
 unitriangular whenever `N` is strictly upper triangular. -/
 theorem strict_upper_isUpperUnitriangular_neumann (hN : ∀ i j : Fin n, j ≤ i → N i j = 0) :
-    (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1).IsUpperUnitriangular := by
+    (∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val).IsUpperUnitriangular := by
   rw [isUpperUnitriangular_def]
   refine ⟨fun i j hji ↦ ?_, fun i ↦ ?_⟩
   · simp only [Matrix.sum_apply, Matrix.smul_apply]
     refine Finset.sum_eq_zero fun m _ ↦ ?_
-    rw [strict_upper_pow_apply_eq_zero hN m.1 i j (lt_of_lt_of_le hji (Nat.le_add_right _ _)),
+    rw [strict_upper_pow_apply_eq_zero hN m.val i j (lt_of_lt_of_le hji (Nat.le_add_right _ _)),
       smul_zero]
   · simp only [Matrix.sum_apply, Matrix.smul_apply]
     rw [Finset.sum_eq_single ⟨0, i.pos⟩ ?_ (fun h ↦ False.elim (h (Finset.mem_univ _)))]
     · simp
     · intro m _ hm
-      have hm0 : 0 < m.1 := Nat.pos_of_ne_zero fun h0 ↦ hm (Fin.ext h0)
-      rw [strict_upper_pow_apply_eq_zero hN m.1 i i (Nat.lt_add_of_pos_right hm0), smul_zero]
+      have hm0 : 0 < m.val := Nat.pos_of_ne_zero fun h0 ↦ hm (Fin.ext h0)
+      rw [strict_upper_pow_apply_eq_zero hN m.val i i (Nat.lt_add_of_pos_right hm0), smul_zero]
 
 /-- `1 + N` is a unit in `Matrix (Fin n) (Fin n) R` over any ring whenever `N` is strictly upper
 triangular. -/
@@ -355,7 +360,7 @@ theorem strict_upper_isUnit_one_add (hN : ∀ i j : Fin n, j ≤ i → N i j = 0
 /-- Explicit ring inverse `Ring.inverse (1 + N) = ∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1` for
 strictly upper-triangular `N` over any ring. -/
 theorem strict_upper_ringInverse_one_add (hN : ∀ i j : Fin n, j ≤ i → N i j = 0) :
-    Ring.inverse (1 + N) = ∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1 :=
+    Ring.inverse (1 + N) = ∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val :=
   (strict_upper_isUnit_one_add hN).mul_left_cancel
     ((Ring.mul_inverse_cancel (1 + N) (strict_upper_isUnit_one_add hN)).trans
       (strict_upper_one_add_mul_neumann hN).symm)
@@ -374,7 +379,7 @@ end Ring
 ring for strictly upper-triangular `N`. -/
 theorem strict_upper_inv_one_add [CommRing R] {N : Matrix (Fin n) (Fin n) R}
     (hN : ∀ i j : Fin n, j ≤ i → N i j = 0) :
-    (1 + N)⁻¹ = ∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1 :=
+    (1 + N)⁻¹ = ∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val :=
   inv_eq_right_inv (strict_upper_one_add_mul_neumann hN)
 
 end StrictlyUpper
@@ -407,7 +412,7 @@ theorem strict_lower_isUnitLowerTriangular_one_add [AddZeroClass R] [One R]
 /-- For strictly lower-triangular `N : Matrix (Fin n) (Fin n) R` over a semiring, `(N ^ m) i j = 0`
 whenever `i < j + m`. -/
 theorem strict_lower_pow_apply_eq_zero [Semiring R] {N : Matrix (Fin n) (Fin n) R}
-    (hN : ∀ i j : Fin n, i ≤ j → N i j = 0) (m : ℕ) (i j : Fin n) (hij : i.1 < j.1 + m) :
+    (hN : ∀ i j : Fin n, i ≤ j → N i j = 0) (m : ℕ) (i j : Fin n) (hij : i.val < j.val + m) :
     (N ^ m) i j = 0 :=
   pow_apply_eq_zero_of_isLowerTriangular_of_diag_eq_zero (strict_lower_isLowerTriangular hN)
     (strict_lower_diag_eq_zero hN) m i j hij
@@ -416,7 +421,7 @@ theorem strict_lower_pow_apply_eq_zero [Semiring R] {N : Matrix (Fin n) (Fin n) 
 theorem strict_lower_pow_eq_zero [Semiring R] {N : Matrix (Fin n) (Fin n) R}
     (hN : ∀ i j : Fin n, i ≤ j → N i j = 0) : N ^ n = 0 := by
   ext i j
-  exact strict_lower_pow_apply_eq_zero hN n i j (lt_of_lt_of_le i.isLt (Nat.le_add_left n j.1))
+  exact strict_lower_pow_apply_eq_zero hN n i j (lt_of_lt_of_le i.isLt (Nat.le_add_left n j.val))
 
 /-- Any strictly lower-triangular `n × n` matrix over a semiring is nilpotent. -/
 theorem strict_lower_isNilpotent [Semiring R] {N : Matrix (Fin n) (Fin n) R}
@@ -430,9 +435,9 @@ variable [Ring R] {N : Matrix (Fin n) (Fin n) R}
 /-- Right Neumann-inverse identity `(1 + N) * (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1) = 1` for
 strictly lower-triangular `N` over a ring. -/
 theorem strict_lower_one_add_mul_neumann (hN : ∀ i j : Fin n, i ≤ j → N i j = 0) :
-    (1 + N) * (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1) = 1 := by
+    (1 + N) * (∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val) = 1 := by
   calc
-    (1 + N) * (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1)
+    (1 + N) * (∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val)
       = (1 - (-N)) * ∑ m ∈ Finset.range n, (-N) ^ m := by
           rw [Fin.sum_univ_eq_sum_range (fun m ↦ (-1 : ℤ) ^ m • N ^ m) n, sub_neg_eq_add]
           congr 1; exact Finset.sum_congr rfl fun m _ ↦ (neg_pow_eq_zsmul_pow N m).symm
@@ -442,9 +447,9 @@ theorem strict_lower_one_add_mul_neumann (hN : ∀ i j : Fin n, i ≤ j → N i 
 /-- Left Neumann-inverse identity `(∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1) * (1 + N) = 1` for
 strictly lower-triangular `N` over a ring. -/
 theorem strict_lower_neumann_mul_one_add (hN : ∀ i j : Fin n, i ≤ j → N i j = 0) :
-    (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1) * (1 + N) = 1 := by
+    (∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val) * (1 + N) = 1 := by
   calc
-    (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1) * (1 + N)
+    (∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val) * (1 + N)
       = (∑ m ∈ Finset.range n, (-N) ^ m) * (1 - (-N)) := by
           rw [Fin.sum_univ_eq_sum_range (fun m ↦ (-1 : ℤ) ^ m • N ^ m) n, sub_neg_eq_add]
           congr 1; exact Finset.sum_congr rfl fun m _ ↦ (neg_pow_eq_zsmul_pow N m).symm
@@ -454,20 +459,20 @@ theorem strict_lower_neumann_mul_one_add (hN : ∀ i j : Fin n, i ≤ j → N i 
 /-- The Neumann inverse `∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1` of `1 + N` is unit lower
 triangular whenever `N` is strictly lower triangular. -/
 theorem strict_lower_isUnitLowerTriangular_neumann (hN : ∀ i j : Fin n, i ≤ j → N i j = 0) :
-    (∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1).IsUnitLowerTriangular := by
+    (∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val).IsUnitLowerTriangular := by
   rw [isUnitLowerTriangular_def]
   refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-  · have hij' : i.1 < j.1 := OrderDual.toDual_lt_toDual.mp hij
+  · have hij' : i.val < j.val := OrderDual.toDual_lt_toDual.mp hij
     simp only [Matrix.sum_apply, Matrix.smul_apply]
     refine Finset.sum_eq_zero fun m _ ↦ ?_
-    rw [strict_lower_pow_apply_eq_zero hN m.1 i j (lt_of_lt_of_le hij' (Nat.le_add_right _ _)),
+    rw [strict_lower_pow_apply_eq_zero hN m.val i j (lt_of_lt_of_le hij' (Nat.le_add_right _ _)),
       smul_zero]
   · simp only [Matrix.sum_apply, Matrix.smul_apply]
     rw [Finset.sum_eq_single ⟨0, i.pos⟩ ?_ (fun h ↦ False.elim (h (Finset.mem_univ _)))]
     · simp
     · intro m _ hm
-      have hm0 : 0 < m.1 := Nat.pos_of_ne_zero fun h0 ↦ hm (Fin.ext h0)
-      rw [strict_lower_pow_apply_eq_zero hN m.1 i i (Nat.lt_add_of_pos_right hm0), smul_zero]
+      have hm0 : 0 < m.val := Nat.pos_of_ne_zero fun h0 ↦ hm (Fin.ext h0)
+      rw [strict_lower_pow_apply_eq_zero hN m.val i i (Nat.lt_add_of_pos_right hm0), smul_zero]
 
 /-- `1 + N` is a unit in `Matrix (Fin n) (Fin n) R` over any ring whenever `N` is strictly lower
 triangular. -/
@@ -479,7 +484,7 @@ theorem strict_lower_isUnit_one_add (hN : ∀ i j : Fin n, i ≤ j → N i j = 0
 /-- Explicit ring inverse `Ring.inverse (1 + N) = ∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1` for
 strictly lower-triangular `N` over any ring. -/
 theorem strict_lower_ringInverse_one_add (hN : ∀ i j : Fin n, i ≤ j → N i j = 0) :
-    Ring.inverse (1 + N) = ∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1 :=
+    Ring.inverse (1 + N) = ∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val :=
   (strict_lower_isUnit_one_add hN).mul_left_cancel
     ((Ring.mul_inverse_cancel (1 + N) (strict_lower_isUnit_one_add hN)).trans
       (strict_lower_one_add_mul_neumann hN).symm)
@@ -498,7 +503,7 @@ end Ring
 ring for strictly lower-triangular `N`. -/
 theorem strict_lower_inv_one_add [CommRing R] {N : Matrix (Fin n) (Fin n) R}
     (hN : ∀ i j : Fin n, i ≤ j → N i j = 0) :
-    (1 + N)⁻¹ = ∑ m : Fin n, (-1 : ℤ) ^ m.1 • N ^ m.1 :=
+    (1 + N)⁻¹ = ∑ m : Fin n, (-1 : ℤ) ^ m.val • N ^ m.val :=
   inv_eq_right_inv (strict_lower_one_add_mul_neumann hN)
 
 end StrictlyLower
@@ -526,7 +531,7 @@ variable [Ring R] {U L : Matrix (Fin n) (Fin n) R}
 /-- Over any ring, the ring inverse of an upper-unitriangular matrix `U` equals the Neumann
 polynomial `∑ m : Fin n, (-1 : ℤ) ^ m.1 • (U - 1) ^ m.1`. -/
 theorem IsUpperUnitriangular.ringInverse_eq_neumann (hU : U.IsUpperUnitriangular) :
-    Ring.inverse U = ∑ m : Fin n, (-1 : ℤ) ^ m.1 • (U - 1) ^ m.1 := by
+    Ring.inverse U = ∑ m : Fin n, (-1 : ℤ) ^ m.val • (U - 1) ^ m.val := by
   simpa only [add_sub_cancel] using strict_upper_ringInverse_one_add (strict_upper_sub_one hU)
 
 /-- Every upper-unitriangular `n × n` matrix over a ring is a unit in `Matrix (Fin n) (Fin n) R`. -/
@@ -552,7 +557,7 @@ theorem IsUpperUnitriangular.ringInverse (hU : U.IsUpperUnitriangular) :
 /-- Over any ring, the ring inverse of a unit-lower-triangular matrix `L` equals the Neumann
 polynomial `∑ m : Fin n, (-1 : ℤ) ^ m.1 • (L - 1) ^ m.1`. -/
 theorem IsUnitLowerTriangular.ringInverse_eq_neumann (hL : L.IsUnitLowerTriangular) :
-    Ring.inverse L = ∑ m : Fin n, (-1 : ℤ) ^ m.1 • (L - 1) ^ m.1 := by
+    Ring.inverse L = ∑ m : Fin n, (-1 : ℤ) ^ m.val • (L - 1) ^ m.val := by
   simpa only [add_sub_cancel] using strict_lower_ringInverse_one_add (strict_lower_sub_one hL)
 
 /-- Every unit-lower-triangular `n × n` matrix over a ring is a unit in
@@ -582,7 +587,7 @@ end Ring
 commutative ring. -/
 theorem IsUpperUnitriangular.inv_eq_neumann [CommRing R] {U : Matrix (Fin n) (Fin n) R}
     (hU : U.IsUpperUnitriangular) :
-    U⁻¹ = ∑ m : Fin n, (-1 : ℤ) ^ m.1 • (U - 1) ^ m.1 := by
+    U⁻¹ = ∑ m : Fin n, (-1 : ℤ) ^ m.val • (U - 1) ^ m.val := by
   rw [← hU.ringInverse_eq_neumann]
   exact inv_eq_right_inv hU.mul_ringInverse
 
@@ -590,7 +595,7 @@ theorem IsUpperUnitriangular.inv_eq_neumann [CommRing R] {U : Matrix (Fin n) (Fi
 commutative ring. -/
 theorem IsUnitLowerTriangular.inv_eq_neumann [CommRing R] {L : Matrix (Fin n) (Fin n) R}
     (hL : L.IsUnitLowerTriangular) :
-    L⁻¹ = ∑ m : Fin n, (-1 : ℤ) ^ m.1 • (L - 1) ^ m.1 := by
+    L⁻¹ = ∑ m : Fin n, (-1 : ℤ) ^ m.val • (L - 1) ^ m.val := by
   rw [← hL.ringInverse_eq_neumann]
   exact inv_eq_right_inv hL.mul_ringInverse
 

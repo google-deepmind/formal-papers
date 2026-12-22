@@ -70,6 +70,12 @@ nondeterministic Markov decision processes (MDPs):
   `PaperLib.ProbabilityTheory.ndMinQLearning_ae_tendsto`,
   `PaperLib.ProbabilityTheory.exists_ndMaxAndMinQLearning_tendsto_fin_two`: upper and lower
   asynchronous Q-learning convergence for nondeterministic MDPs and two-state witness.
+
+## References
+
+* Sadek Belamfedel Alaoui, Adnane Saoud, *How to discretize continuous state-action spaces in
+  Q-learning: A symbolic control approach*, arXiv:2406.01548 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -102,7 +108,7 @@ private lemma contractingWith_lt_one {ι : Type*} [Fintype ι]
     {T : (ι → ℝ) → (ι → ℝ)} {γ : ℝ} (hγ₀ : 0 ≤ γ)
     (hT : ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) T) :
     γ < 1 :=
-  Subtype.mk_lt_mk.mp hT.1
+  NNReal.coe_lt_one.mpr hT.1
 
 /-- Deterministic asynchronous contraction iterates remain uniformly bounded in supremum norm: if
 $T : \mathbb{R}^\iota \to \mathbb{R}^\iota$ is a $\gamma$-contraction with $0 \le \gamma < 1$,
@@ -770,7 +776,7 @@ $S \times A \to \mathbb{R}$. -/
 theorem contractingWith_mdpQBellmanOp {S A : Type*} [Fintype S] [Fintype A] [Nonempty A]
     (P : S → A → PMF S) (r : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) :
     ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) (mdpQBellmanOp P r γ) := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun q₁ q₂ ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_one.mp hγ₁, LipschitzWith.of_dist_le_mul fun q₁ q₂ ↦ ?_⟩
   change dist (mdpQBellmanOp P r γ q₁) (mdpQBellmanOp P r γ q₂) ≤ γ * dist q₁ q₂
   simpa only [dist_eq_norm] using norm_mdpQBellmanOp_sub_le P r hγ₀ q₁ q₂
 
@@ -1336,17 +1342,17 @@ private lemma finTwo_inf'_eval (f : Fin 2 → ℝ) :
     · exact min_le_right _ _
 
 private lemma finTwo_attach_sup'_eval (g : Fin 2 → ℝ) :
-    (Finset.univ : Finset (Fin 2)).attach.sup' Finset.univ_nonempty.attach (fun b ↦ g b.1) =
+    (Finset.univ : Finset (Fin 2)).attach.sup' Finset.univ_nonempty.attach (fun b ↦ g b.val) =
       max (g 0) (g 1) := by
   refine le_antisymm ?_ ?_
-  · refine Finset.sup'_le Finset.univ_nonempty.attach (fun b ↦ g b.1) fun ⟨b, _⟩ _ ↦ ?_
+  · refine Finset.sup'_le Finset.univ_nonempty.attach (fun b ↦ g b.val) fun ⟨b, _⟩ _ ↦ ?_
     fin_cases b
     · exact le_max_left _ _
     · exact le_max_right _ _
   · exact max_le
-      (Finset.le_sup' (s := (Finset.univ : Finset (Fin 2)).attach) (fun b ↦ g b.1)
+      (Finset.le_sup' (s := (Finset.univ : Finset (Fin 2)).attach) (fun b ↦ g b.val)
         ((Finset.univ : Finset (Fin 2)).mem_attach ⟨(0 : Fin 2), Finset.mem_univ 0⟩))
-      (Finset.le_sup' (s := (Finset.univ : Finset (Fin 2)).attach) (fun b ↦ g b.1)
+      (Finset.le_sup' (s := (Finset.univ : Finset (Fin 2)).attach) (fun b ↦ g b.val)
         ((Finset.univ : Finset (Fin 2)).mem_attach ⟨(1 : Fin 2), Finset.mem_univ 1⟩))
 
 /-- Concrete two-state convergence and interval-separation witness on `Fin 2`: starting from zero
@@ -1406,8 +1412,8 @@ theorem exists_ndMaxAndMinQLearning_tendsto_fin_two :
   have hconvMin : Tendsto qMin atTop (𝓝 (ndMinOptQValue E hE Δ hΔ r hγ₀ hγ₁)) :=
     ndMinQLearning_det_tendsto E hE Δ hΔ r hγ₀ hγ₁ (fun n sa ↦ by simp [qMin])
       hα₀ hα₁ hα_ns (fun _ ↦ tendsto_const_nhds)
-  let qMaxStar : (Σ s : Fin 2, {a : Fin 2 // a ∈ E s}) → ℝ := fun sa ↦ r sa.1 sa.2.1 + 2
-  let qMinStar : (Σ s : Fin 2, {a : Fin 2 // a ∈ E s}) → ℝ := fun sa ↦ r sa.1 sa.2.1 + 1
+  let qMaxStar : (Σ s : Fin 2, {a : Fin 2 // a ∈ E s}) → ℝ := fun sa ↦ r sa.1 sa.2.val + 2
+  let qMinStar : (Σ s : Fin 2, {a : Fin 2 // a ∈ E s}) → ℝ := fun sa ↦ r sa.1 sa.2.val + 1
   have hqMax_eq : ndMaxOptQValue E hE Δ hΔ r hγ₀ hγ₁ = qMaxStar := by
     symm
     refine ndMaxOptQValue_unique E hE Δ hΔ r hγ₀ hγ₁ ?_

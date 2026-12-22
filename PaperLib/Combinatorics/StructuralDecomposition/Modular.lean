@@ -69,6 +69,11 @@ partitions and explicit primality / non-primality witnesses on `pathGraph 4` and
   `SimpleGraph.isPrimeGraph_cycleGraph_of_five_le`,
   `SimpleGraph.isModule_cycleGraph_four_pair`, `SimpleGraph.not_isPrimeGraph_cycleGraph_four`,
   `SimpleGraph.not_isModule_pathGraph_four_pair`
+
+## References
+
+* Marc Tedder, Derek Corneil, Michel Habib, Christophe Paul, *Simple, Linear-time Modular
+  Decomposition (Extended Abstract)*, arXiv:0710.3901 (2007) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -405,7 +410,7 @@ theorem IsModule.isModule_image_iff_induce {M : Set V} (hM : G.IsModule M) (N : 
   obtain ⟨u', hu', rfl⟩ := hu; obtain ⟨v', hv', rfl⟩ := hv
   by_cases hxM : x ∈ M
   · exact hN (fun hmem : (⟨x, hxM⟩ : M) ∈ N ↦ hx ⟨⟨x, hxM⟩, hmem, rfl⟩) hu' hv'
-  · exact hM hxM u'.2 v'.2
+  · exact hM hxM u'.property v'.property
 
 /-- Subset formulation of nested module transitivity: if `M` is a module of `G` and `N ⊆ M`, then
 `N` is a module of `G` if and only if `Subtype.val ⁻¹' N` is a module of `G.induce M`. -/
@@ -759,7 +764,7 @@ theorem isModule_subst_fiber (Q : SimpleGraph I) (H : ∀ i : I, SimpleGraph (W 
 substituting `G.induce (P i)` into `G.modularQuotient P` reconstructs `G` via `⟨i, u⟩ ↦ u.1`. -/
 noncomputable def IsModularPartition.substIso (hP : G.IsModularPartition P) :
     (G.modularQuotient P).subst (fun i ↦ G.induce (P i)) ≃g G where
-  toFun x := x.2.1
+  toFun x := x.2.val
   invFun v := ⟨(hP.exists_unique_mem v).exists.choose,
     ⟨v, (hP.exists_unique_mem v).exists.choose_spec⟩⟩
   left_inv := fun ⟨_, ⟨u, hu⟩⟩ ↦
@@ -774,7 +779,7 @@ noncomputable def IsModularPartition.substIso (hP : G.IsModularPartition P) :
         fun hq ↦ (hP.modularQuotient_adj_iff_forall hij).mp hq u hu v hv⟩
 
 @[simp] theorem IsModularPartition.substIso_apply (hP : G.IsModularPartition P)
-    (x : Σ i : I, P i) : hP.substIso x = x.2.1 := rfl
+    (x : Σ i : I, P i) : hP.substIso x = x.2.val := rfl
 
 @[simp] theorem IsModularPartition.substIso_symm_snd_coe (hP : G.IsModularPartition P) (v : V) :
     ((hP.substIso.symm v).2 : V) = v := rfl
@@ -782,7 +787,7 @@ noncomputable def IsModularPartition.substIso (hP : G.IsModularPartition P) :
 /-- The inverse of `IsModularPartition.substIso` sends `v` into the part indexed by its first
 coordinate. -/
 theorem IsModularPartition.substIso_symm_mem (hP : G.IsModularPartition P) (v : V) :
-    v ∈ P (hP.substIso.symm v).1 := (hP.substIso.symm v).2.2
+    v ∈ P (hP.substIso.symm v).1 := (hP.substIso.symm v).2.property
 
 end SubstitutionTheorem
 

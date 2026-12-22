@@ -34,6 +34,11 @@ $L^2(\mathbb{S}^2)$ inner-product corollary
   `SphericalHarmonic.gauntCoeff_neg`, `SphericalHarmonic.gauntCoeff_ne_zero_of_stretched`.
 * `SphericalHarmonic.integral_three_sphericalHarmonic_eq_gauntCoeff`,
   `SphericalHarmonic.sphericalInner_mul_sphericalHarmonic_eq_gauntCoeff`.
+
+## References
+
+* Henrik Garde, Markus Hirvensalo, *Linearised Calderón problem: Reconstruction of unbounded
+  perturbations in 3D*, arXiv:2403.16588 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1254,7 +1259,7 @@ private lemma integral_exp_I_int_two_pi (k : ℤ) :
     have hper : Complex.exp (Complex.I * (k : ℂ) * ((2 * π : ℝ) : ℂ)) = 1 := by
       rw [show Complex.I * (k : ℂ) * ((2 * π : ℝ) : ℂ) =
           (k : ℂ) * (2 * (π : ℂ) * Complex.I) by push_cast; ring,
-        Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
+        Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]
     rw [hper, Complex.ofReal_zero, mul_zero, Complex.exp_zero, sub_self]
 
 /-- **Gaunt's Spherical Harmonic Integral Theorem** (NIST DLMF 34.3.22): the surface integral over

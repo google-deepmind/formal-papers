@@ -533,7 +533,7 @@ private theorem not_hasMultiplicativeReduction_of_cm
     have hfix : σ ∈ L_ur.fixingSubgroup :=
       (inertiaSubgroup_le_fixingSubgroup_iff L_ur).2 hunram_L hσ
     have hcomp : σ.toAlgHom.comp L_ur.val = L_ur.val :=
-      AlgHom.ext fun x ↦ (IntermediateField.mem_fixingSubgroup_iff _ _).1 hfix x.1 x.2
+      AlgHom.ext fun x ↦ (IntermediateField.mem_fixingSubgroup_iff _ _).1 hfix x.val x.property
     change Affine.Point.map σ.toAlgHom (Affine.Point.map L_ur.val P₀) = _
     rw [Affine.Point.map_map, hcomp]
   -- Step B: Extend `e₁` to a `ZMod ℓ`-basis `b` of `E[ℓ]`.
@@ -588,7 +588,7 @@ private theorem not_hasMultiplicativeReduction_of_cm
     have h1 : (Φ ^ 2) x = Φ (Φ x) := rfl
     rw [h1, LinearMap.smul_apply, LinearMap.id_apply, Hom.torsionLinearMap_apply,
       Hom.torsionLinearMap_apply]
-    have hcomp : ψΩ.pointMap (ψΩ.pointMap x.1) = (ψΩ ^ 2).pointMap x.1 := by
+    have hcomp : ψΩ.pointMap (ψΩ.pointMap x.val) = (ψΩ ^ 2).pointMap x.val := by
       rw [sq, Hom.mul_def, Hom.comp_pointMap]
     rw [hcomp]
     have hψΩ_sq :
@@ -616,8 +616,8 @@ private theorem not_hasMultiplicativeReduction_of_cm
     let σ_add : T →+ T := σ_aut.toAddMonoidHom
     let σ_lin : Module.End (ZMod ℓ) T := AddMonoidHom.toZModLinearMap ℓ σ_add
     have hσ_apply : ∀ x : T, (σ_lin x : (W⁄(AlgebraicClosure K)).toAffine.Point) =
-        Affine.Point.map σe.toAlgHom x.1 := fun x ↦
-      (W.torsionGaloisAction_apply_coe ℓ σe x).trans (W.pointGaloisAction_apply σe x.1)
+        Affine.Point.map σe.toAlgHom x.val := fun x ↦
+      (W.torsionGaloisAction_apply_coe ℓ σe x).trans (W.pointGaloisAction_apply σe x.val)
     have hσ_det : LinearMap.det σ_lin = 1 := by
       refine det_eq_of_weilPairing_eq_smul hℓΩ fun S T' ↦ ?_
       rw [one_smul]
@@ -632,7 +632,7 @@ private theorem not_hasMultiplicativeReduction_of_cm
       have hroot :
           (((weilPairing (W⁄(AlgebraicClosure K)).toAffine ℓ hℓΩ S T').toMul :
             (AlgebraicClosure K)ˣ) : AlgebraicClosure K) ^ ℓ = 1 := by
-        have hm := ((weilPairing (W⁄(AlgebraicClosure K)).toAffine ℓ hℓΩ S T').toMul).2
+        have hm := ((weilPairing (W⁄(AlgebraicClosure K)).toAffine ℓ hℓΩ S T').toMul).property
         rw [mem_rootsOfUnity] at hm
         rw [← Units.val_pow_eq_pow_val, hm, Units.val_one]
       exact inertia_fixes_rootOfUnity hℓ hℓk hσ hroot
@@ -658,7 +658,7 @@ private theorem not_hasMultiplicativeReduction_of_cm
       rw [LinearMap.comp_apply, LinearMap.comp_apply, hσ_apply]
       dsimp only [Φ, T]
       rw [Hom.torsionLinearMap_apply, Hom.torsionLinearMap_apply, hσ_apply]
-      exact (Hom.pointMap_map_algebraMap_map ψ σe.toAlgHom x.1).symm
+      exact (Hom.pointMap_map_algebraMap_map ψ σe.toAlgHom x.val).symm
     have hcomm : !![1, M 0 1; 0, 1] * A = A * !![1, M 0 1; 0, 1] := by
       rw [← hMeq, ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul]
       exact congrArg (LinearMap.toMatrix b b) hcomm_lin

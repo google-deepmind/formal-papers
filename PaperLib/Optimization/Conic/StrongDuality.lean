@@ -1,13 +1,12 @@
 module
 
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.Copositive
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import PaperLib.LinearAlgebra.Matrix.CompletelyPositive
 
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace
 import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Data.Matrix.Mul
 import Mathlib.LinearAlgebra.Matrix.Trace
@@ -77,6 +76,16 @@ Under standard Lean axioms, this module proves:
 -/
 
 public section
+
+namespace Matrix
+
+/-- A real square matrix `A : Matrix ι ι ℝ` is **copositive** if `v ⬝ᵥ (A *ᵥ v) ≥ 0` for every
+entrywise nonnegative vector `v : ι → ℝ`. -/
+@[expose] def _root_.PaperLib.ConicOptimization.IsCopositive {ι : Type*} [Fintype ι] (A : Matrix ι
+  ι ℝ) : Prop :=
+  ∀ v : ι → ℝ, (∀ i, 0 ≤ v i) → 0 ≤ v ⬝ᵥ (A *ᵥ v)
+
+end Matrix
 
 namespace PaperLib.ConicOptimization
 
@@ -467,22 +476,22 @@ namespace SymmMat
 variable {n : ℕ}
 
 @[ext]
-theorem ext {X Y : SymmMat n} (h : X.1 = Y.1) : X = Y :=
+theorem ext {X Y : SymmMat n} (h : X.val = Y.val) : X = Y :=
   Subtype.ext h
 
 instance instAddCommGroup : AddCommGroup (SymmMat n) where
-  add X Y := ⟨X.1 + Y.1, X.2.add Y.2⟩
+  add X Y := ⟨X.val + Y.val, X.property.add Y.property⟩
   zero := ⟨0, Matrix.isSymm_zero⟩
-  neg X := ⟨-X.1, X.2.neg⟩
-  sub X Y := ⟨X.1 - Y.1, X.2.sub Y.2⟩
-  nsmul k X := ⟨k • X.1, by
+  neg X := ⟨-X.val, X.property.neg⟩
+  sub X Y := ⟨X.val - Y.val, X.property.sub Y.property⟩
+  nsmul k X := ⟨k • X.val, by
     ext i j
     rw [Matrix.transpose_apply, Matrix.smul_apply, Matrix.smul_apply,
-      Matrix.IsSymm.ext_iff.mp X.2 j i]⟩
-  zsmul k X := ⟨k • X.1, by
+      Matrix.IsSymm.ext_iff.mp X.property j i]⟩
+  zsmul k X := ⟨k • X.val, by
     ext i j
     rw [Matrix.transpose_apply, Matrix.smul_apply, Matrix.smul_apply,
-      Matrix.IsSymm.ext_iff.mp X.2 j i]⟩
+      Matrix.IsSymm.ext_iff.mp X.property j i]⟩
   add_assoc _ _ _ := Subtype.ext (add_assoc _ _ _)
   zero_add _ := Subtype.ext (zero_add _)
   add_zero _ := Subtype.ext (add_zero _)
@@ -496,7 +505,7 @@ instance instAddCommGroup : AddCommGroup (SymmMat n) where
   zsmul_neg' _ _ := Subtype.ext (SubNegMonoid.zsmul_neg' _ _)
 
 instance instModule : Module ℝ (SymmMat n) where
-  smul c X := ⟨c • X.1, X.2.smul c⟩
+  smul c X := ⟨c • X.val, X.property.smul c⟩
   one_smul _ := Subtype.ext (one_smul _ _)
   mul_smul _ _ _ := Subtype.ext (mul_smul _ _ _)
   smul_zero _ := Subtype.ext (smul_zero _)
@@ -504,18 +513,18 @@ instance instModule : Module ℝ (SymmMat n) where
   add_smul _ _ _ := Subtype.ext (add_smul _ _ _)
   zero_smul _ := Subtype.ext (zero_smul _ _)
 
-@[simp] theorem coe_zero : (0 : SymmMat n).1 = 0 := rfl
+@[simp] theorem coe_zero : (0 : SymmMat n).val = 0 := rfl
 
-@[simp] theorem coe_add (X Y : SymmMat n) : (X + Y).1 = X.1 + Y.1 := rfl
+@[simp] theorem coe_add (X Y : SymmMat n) : (X + Y).val = X.val + Y.val := rfl
 
-@[simp] theorem coe_sub (X Y : SymmMat n) : (X - Y).1 = X.1 - Y.1 := rfl
+@[simp] theorem coe_sub (X Y : SymmMat n) : (X - Y).val = X.val - Y.val := rfl
 
-@[simp] theorem coe_neg (X : SymmMat n) : (-X).1 = -X.1 := rfl
+@[simp] theorem coe_neg (X : SymmMat n) : (-X).val = -X.val := rfl
 
-@[simp] theorem coe_smul (c : ℝ) (X : SymmMat n) : (c • X).1 = c • X.1 := rfl
+@[simp] theorem coe_smul (c : ℝ) (X : SymmMat n) : (c • X).val = c • X.val := rfl
 
 @[simp] theorem coe_sum {ι : Type*} (s : Finset ι) (f : ι → SymmMat n) :
-    (∑ k ∈ s, f k).1 = ∑ k ∈ s, (f k).1 := by
+    (∑ k ∈ s, f k).val = ∑ k ∈ s, (f k).val := by
   classical
   induction s using Finset.induction_on with
   | empty => rfl
@@ -525,7 +534,7 @@ instance instModule : Module ℝ (SymmMat n) where
 induced Euclidean inner product equals `∑ i, ∑ j, X i j * Y i j = (X * Y).trace`. -/
 @[expose] noncomputable def toEuclid (n : ℕ)
   : SymmMat n →ₗ[ℝ] EuclideanSpace ℝ (Fin n × Fin n) where
-  toFun X := WithLp.toLp 2 (fun p : Fin n × Fin n ↦ X.1 p.1 p.2)
+  toFun X := WithLp.toLp 2 (fun p : Fin n × Fin n ↦ X.val p.1 p.2)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -545,21 +554,21 @@ instance instFiniteDimensional : FiniteDimensional ℝ (SymmMat n) :=
   FiniteDimensional.of_injective (toEuclid n) (toEuclid_injective n)
 
 theorem inner_eq_sum (X Y : SymmMat n) :
-    ⟪X, Y⟫ = ∑ i : Fin n, ∑ j : Fin n, X.1 i j * Y.1 i j := by
+    ⟪X, Y⟫ = ∑ i : Fin n, ∑ j : Fin n, X.val i j * Y.val i j := by
   rw [inner_induced_eq X Y (toEuclid n), PiLp.inner_apply, ← Finset.univ_product_univ,
     Finset.sum_product]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  change Y.1 i j * X.1 i j = X.1 i j * Y.1 i j
+  change Y.val i j * X.val i j = X.val i j * Y.val i j
   ring
 
 theorem inner_eq_trace_mul (X Y : SymmMat n) :
-    ⟪X, Y⟫ = (X.1 * Y.1).trace := by
+    ⟪X, Y⟫ = (X.val * Y.val).trace := by
   rw [inner_eq_sum]
   dsimp [Matrix.trace, Matrix.diag]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Matrix.mul_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hY : Y.1 j i = Y.1 i j := congrFun (congrFun Y.2 i) j
+  have hY : Y.val j i = Y.val i j := congrFun (congrFun Y.property i) j
   rw [hY]
 
 /-- Rank-one symmetric outer product `v vᵀ` in `SymmMat n`. -/
@@ -567,12 +576,12 @@ theorem inner_eq_trace_mul (X Y : SymmMat n) :
   ⟨Matrix.vecMulVec v v, by ext i j; simp [Matrix.vecMulVec_apply, mul_comm]⟩
 
 theorem inner_outerSelf (X : SymmMat n) (v : Fin n → ℝ) :
-    ⟪X, outerSelf v⟫ = v ⬝ᵥ (X.1 *ᵥ v) := by
+    ⟪X, outerSelf v⟫ = v ⬝ᵥ (X.val *ᵥ v) := by
   rw [inner_eq_sum]
   simp only [outerSelf, Matrix.vecMulVec_apply, dotProduct, Matrix.mulVec, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
-theorem continuous_entry (i j : Fin n) : Continuous (fun X : SymmMat n ↦ X.1 i j) := by
+theorem continuous_entry (i j : Fin n) : Continuous (fun X : SymmMat n ↦ X.val i j) := by
   have hcont : Continuous (toEuclid n) := by
     rw [continuous_iff_le_induced]
     exact le_rfl
@@ -580,20 +589,20 @@ theorem continuous_entry (i j : Fin n) : Continuous (fun X : SymmMat n ↦ X.1 i
 
 /-- The positive semidefinite cone `𝕊_+^n` in `SymmMat n`. -/
 @[expose] def psdCone (n : ℕ) : Set (SymmMat n) :=
-  {Z : SymmMat n | Z.1.PosSemidef}
+  {Z : SymmMat n | Z.val.PosSemidef}
 
 /-- The completely positive cone `CP_n` in `SymmMat n`. -/
 @[expose] def cpCone (n : ℕ) : Set (SymmMat n) :=
-  {Z : SymmMat n | Z.1.IsCompletelyPositiveMatrix}
+  {Z : SymmMat n | Z.val.IsCompletelyPositiveMatrix}
 
 /-- The copositive cone `COP_n` in `SymmMat n`. -/
 @[expose] def copCone (n : ℕ) : Set (SymmMat n) :=
-  {X : SymmMat n | X.1.IsCopositive}
+  {X : SymmMat n | (_root_.PaperLib.ConicOptimization.IsCopositive X.val)}
 
 theorem mem_psdCone_iff {X : SymmMat n} :
-    X ∈ psdCone n ↔ ∀ v : Fin n → ℝ, 0 ≤ v ⬝ᵥ (X.1 *ᵥ v) :=
+    X ∈ psdCone n ↔ ∀ v : Fin n → ℝ, 0 ≤ v ⬝ᵥ (X.val *ᵥ v) :=
   ⟨fun h v ↦ by simpa using h.dotProduct_mulVec_nonneg v,
-    fun h ↦ Matrix.PosSemidef.of_dotProduct_mulVec_nonneg X.2 fun v ↦ by simpa using h v⟩
+    fun h ↦ Matrix.PosSemidef.of_dotProduct_mulVec_nonneg X.property fun v ↦ by simpa using h v⟩
 
 /-- **`(CP_n)* = COP_n`**: the dual cone of `cpCone n` is `copCone n`. -/
 theorem dualCone_cpCone (n : ℕ) : dualCone (cpCone n) = copCone n := by
@@ -654,11 +663,11 @@ theorem isClosed_cpCone (n : ℕ) : IsClosed (cpCone n) := by
     exact (@PiLp.continuous_toLp 2 (Fin n × Fin n) (fun _ ↦ ℝ) _).comp hpi
   let H : Set (SymmMat n) := convexHull ℝ (outerSelf '' S_vec)
   have hH_compact : IsCompact H := (hS_compact.image houter_cont).convexHull
-  have htr_outer : ∀ u ∈ S_vec, (outerSelf u).1.trace = 1 := fun u ⟨_, husq⟩ ↦ by
+  have htr_outer : ∀ u ∈ S_vec, (outerSelf u).val.trace = 1 := fun u ⟨_, husq⟩ ↦ by
     simp [outerSelf, Matrix.trace, Matrix.diag, Matrix.vecMulVec_apply, ← sq, husq]
   -- Characterize cpCone n: Z ∈ cpCone n ↔ Z = 0 ∨ (0 < Z.1.trace ∧ (Z.1.trace)⁻¹ • Z ∈ H).
   have hcp_iff : ∀ Z : SymmMat n, Z ∈ cpCone n ↔
-      Z = 0 ∨ (0 < Z.1.trace ∧ (Z.1.trace)⁻¹ • Z ∈ H) := by
+      Z = 0 ∨ (0 < Z.val.trace ∧ (Z.val.trace)⁻¹ • Z ∈ H) := by
     intro Z
     constructor
     · intro hZ
@@ -667,11 +676,11 @@ theorem isClosed_cpCone (n : ℕ) : IsClosed (cpCone n) := by
       · right
         obtain ⟨m, z, hz, hZ_eq⟩ := Matrix.isCompletelyPositiveMatrix_iff_sum_vecMulVec.mp hZ
         let nrmSq : Fin m → ℝ := fun k ↦ ∑ i : Fin n, (z k i) ^ 2
-        have htr_Z : Z.1.trace = ∑ k : Fin m, nrmSq k := by
+        have htr_Z : Z.val.trace = ∑ k : Fin m, nrmSq k := by
           simp only [hZ_eq, Matrix.trace, Matrix.diag, Matrix.sum_apply, Matrix.vecMulVec_apply,
             ← sq, nrmSq]
           exact Finset.sum_comm
-        have htr_pos : 0 < Z.1.trace := by
+        have htr_pos : 0 < Z.val.trace := by
           refine lt_of_le_of_ne ?_ fun h0 ↦ hZ0 ?_
           · rw [htr_Z]; exact Finset.sum_nonneg fun k _ ↦ Finset.sum_nonneg fun i _ ↦ sq_nonneg _
           · have hsum0 : ∑ k : Fin m, ∑ i : Fin n, (z k i) ^ 2 = 0 := htr_Z.symm.trans h0.symm
@@ -691,14 +700,14 @@ theorem isClosed_cpCone (n : ℕ) : IsClosed (cpCone n) := by
         have hsupp_ne : supp.Nonempty := by
           by_contra hemp
           rw [Finset.not_nonempty_iff_eq_empty] at hemp
-          have h0 : Z.1.trace = 0 := by
+          have h0 : Z.val.trace = 0 := by
             rw [htr_Z]
             refine Finset.sum_eq_zero fun k _ ↦ ?_
             have hk_not : ¬ (0 < nrmSq k) := fun hp ↦
               Finset.notMem_empty k (hemp ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ k, hp⟩)
             exact le_antisymm (not_lt.mp hk_not) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
           exact htr_pos.ne' h0
-        let w : Fin m → ℝ := fun k ↦ nrmSq k / Z.1.trace
+        let w : Fin m → ℝ := fun k ↦ nrmSq k / Z.val.trace
         let pt : Fin m → SymmMat n := fun k ↦
           outerSelf (fun i ↦ z k i / Real.sqrt (nrmSq k))
         have hw_nn : ∀ k ∈ supp, 0 ≤ w k := fun k hk ↦
@@ -722,24 +731,25 @@ theorem isClosed_cpCone (n : ℕ) : IsClosed (cpCone n) := by
         have hcomb : supp.centerMass w pt ∈ H :=
           (convex_convexHull ℝ _).centerMass_mem hw_nn (by linarith)
             fun k hk ↦ subset_convexHull ℝ _ (hpt_mem k hk)
-        have hcm_eq : supp.centerMass w pt = (Z.1.trace)⁻¹ • Z := by
+        have hcm_eq : supp.centerMass w pt = (Z.val.trace)⁻¹ • Z := by
           dsimp [Finset.centerMass]
           rw [hw_sum, inv_one, one_smul]
           have hsum_eq : ∑ k ∈ supp, w k • pt k =
-              ∑ k ∈ supp, (Z.1.trace)⁻¹ • outerSelf (z k) := by
+              ∑ k ∈ supp, (Z.val.trace)⁻¹ • outerSelf (z k) := by
             refine Finset.sum_congr rfl fun k hk ↦ ?_
             have hk_pos : 0 < nrmSq k := (Finset.mem_filter.mp hk).2
             ext a b
-            change w k * (pt k).1 a b = (Z.1.trace)⁻¹ * (z k a * z k b)
+            change w k * (pt k).val a b = (Z.val.trace)⁻¹ * (z k a * z k b)
             dsimp only [w, pt, outerSelf, Matrix.vecMulVec_apply]
             have hsq : Real.sqrt (nrmSq k) * Real.sqrt (nrmSq k) = nrmSq k :=
               Real.mul_self_sqrt hk_pos.le
-            calc nrmSq k / Z.1.trace * (z k a / Real.sqrt (nrmSq k) * (z k b / Real.sqrt (nrmSq k)))
+            calc nrmSq k / Z.val.trace *
+                  (z k a / Real.sqrt (nrmSq k) * (z k b / Real.sqrt (nrmSq k)))
                 = (nrmSq k / (Real.sqrt (nrmSq k) * Real.sqrt (nrmSq k))) *
-                  ((Z.1.trace)⁻¹ * (z k a * z k b)) := by ring
-              _ = (Z.1.trace)⁻¹ * (z k a * z k b) := by rw [hsq, div_self hk_pos.ne', one_mul]
-          have hfull : ∑ k : Fin m, (Z.1.trace)⁻¹ • outerSelf (z k) =
-              ∑ k ∈ supp, (Z.1.trace)⁻¹ • outerSelf (z k) := by
+                  ((Z.val.trace)⁻¹ * (z k a * z k b)) := by ring
+              _ = (Z.val.trace)⁻¹ * (z k a * z k b) := by rw [hsq, div_self hk_pos.ne', one_mul]
+          have hfull : ∑ k : Fin m, (Z.val.trace)⁻¹ • outerSelf (z k) =
+              ∑ k ∈ supp, (Z.val.trace)⁻¹ • outerSelf (z k) := by
             refine (Finset.sum_subset (Finset.subset_univ supp) fun k _ hk ↦ ?_).symm
             have hnp : ¬ (0 < nrmSq k) := fun hp ↦
               hk (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hp⟩)
@@ -749,12 +759,12 @@ theorem isClosed_cpCone (n : ℕ) : IsClosed (cpCone n) := by
               ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hk0 a
                 (Finset.mem_univ a))
             ext a b
-            change (Z.1.trace)⁻¹ * (z k a * z k b) = 0
+            change (Z.val.trace)⁻¹ * (z k a * z k b) = 0
             simp [hz0]
           rw [hsum_eq, ← hfull]
           ext i j
           have hcoe_sum : ∀ s : Finset (Fin m), ∀ f : Fin m → SymmMat n,
-              (∑ k ∈ s, f k).1 i j = ∑ k ∈ s, (f k).1 i j := fun s f ↦ by
+              (∑ k ∈ s, f k).val i j = ∑ k ∈ s, (f k).val i j := fun s f ↦ by
             classical
             induction s using Finset.induction_on with
             | empty => rfl
@@ -762,7 +772,7 @@ theorem isClosed_cpCone (n : ℕ) : IsClosed (cpCone n) := by
               rw [Finset.sum_insert hx, Finset.sum_insert hx]
               exact congrArg₂ (· + ·) rfl ih
           rw [hcoe_sum]
-          change (∑ k : Fin m, (Z.1.trace)⁻¹ * (z k i * z k j)) = (Z.1.trace)⁻¹ * Z.1 i j
+          change (∑ k : Fin m, (Z.val.trace)⁻¹ * (z k i * z k j)) = (Z.val.trace)⁻¹ * Z.val i j
           simp [hZ_eq, Matrix.vecMulVec_apply, Finset.mul_sum]
         rwa [← hcm_eq]
     · rintro (rfl | ⟨htr_pos, hmemH⟩)
@@ -772,18 +782,18 @@ theorem isClosed_cpCone (n : ℕ) : IsClosed (cpCone n) := by
             rintro _ ⟨u, ⟨hu0, _⟩, rfl⟩
             exact Matrix.isCompletelyPositiveMatrix_vecMulVec_self hu0)
             (fun X₁ h₁ X₂ h₂ a b ha hb _ ↦ by
-              change (a • X₁.1 + b • X₂.1).IsCompletelyPositiveMatrix
+              change (a • X₁.val + b • X₂.val).IsCompletelyPositiveMatrix
               exact (h₁.smul ha).add (h₂.smul hb))
-        have hscaled : (Z.1.trace)⁻¹ • Z ∈ cpCone n := hH_sub hmemH
-        have hback : (Z.1.trace • ((Z.1.trace)⁻¹ • Z.1)).IsCompletelyPositiveMatrix :=
+        have hscaled : (Z.val.trace)⁻¹ • Z ∈ cpCone n := hH_sub hmemH
+        have hback : (Z.val.trace • ((Z.val.trace)⁻¹ • Z.val)).IsCompletelyPositiveMatrix :=
           hscaled.smul htr_pos.le
         rwa [smul_smul, mul_inv_cancel₀ htr_pos.ne', one_smul] at hback
   -- Express cpCone n as the image of [0, ∞) × H under (t, Y) ↦ t • Y via sequential compactness!
   rw [← isSeqClosed_iff_isClosed]
   intro seq Z hmem hlim
-  have htr_cont : Continuous (fun X : SymmMat n ↦ X.1.trace) :=
+  have htr_cont : Continuous (fun X : SymmMat n ↦ X.val.trace) :=
     hcont_sum _ fun i ↦ continuous_entry i i
-  have htr_lim : Filter.Tendsto (fun m ↦ (seq m).1.trace) Filter.atTop (nhds Z.1.trace) :=
+  have htr_lim : Filter.Tendsto (fun m ↦ (seq m).val.trace) Filter.atTop (nhds Z.val.trace) :=
     (htr_cont.tendsto Z).comp hlim
   by_cases hZ0 : Z = 0
   · rw [hZ0]; exact Matrix.isCompletelyPositiveMatrix_zero
@@ -801,28 +811,28 @@ theorem isClosed_cpCone (n : ℕ) : IsClosed (cpCone n) := by
       let Y₀ : SymmMat n := outerSelf u₀
       have hY₀_H : Y₀ ∈ H := subset_convexHull ℝ _ ⟨u₀, hu₀_S, rfl⟩
       let yseq : ℕ → SymmMat n := fun m ↦
-        if seq m = 0 then Y₀ else ((seq m).1.trace)⁻¹ • seq m
+        if seq m = 0 then Y₀ else ((seq m).val.trace)⁻¹ • seq m
       have hyseq_H : ∀ m, yseq m ∈ H := fun m ↦ by
         dsimp [yseq]
         split_ifs with hm0
         · exact hY₀_H
         · exact ((hcp_iff (seq m)).mp (hmem m)).resolve_left hm0 |>.2
       obtain ⟨Y_lim, hY_H, φ, hφ_mono, hφ_lim⟩ := hH_compact.tendsto_subseq hyseq_H
-      have hprod_eq : ∀ m, ((seq (φ m)).1.trace) • yseq (φ m) = seq (φ m) := fun m ↦ by
+      have hprod_eq : ∀ m, ((seq (φ m)).val.trace) • yseq (φ m) = seq (φ m) := fun m ↦ by
         dsimp [yseq]
         split_ifs with hm0
         · rw [hm0]; simp
         · have htr_p := ((hcp_iff (seq (φ m))).mp (hmem (φ m))).resolve_left hm0 |>.1
           rw [smul_smul, mul_inv_cancel₀ htr_p.ne', one_smul]
-      have hprod_lim1 : Filter.Tendsto (fun m ↦ ((seq (φ m)).1.trace) • yseq (φ m)) Filter.atTop
-          (nhds (Z.1.trace • Y_lim)) :=
+      have hprod_lim1 : Filter.Tendsto (fun m ↦ ((seq (φ m)).val.trace) • yseq (φ m)) Filter.atTop
+          (nhds (Z.val.trace • Y_lim)) :=
         (htr_lim.comp hφ_mono.tendsto_atTop).smul hφ_lim
-      have hprod_lim2 : Filter.Tendsto (fun m ↦ ((seq (φ m)).1.trace) • yseq (φ m)) Filter.atTop
+      have hprod_lim2 : Filter.Tendsto (fun m ↦ ((seq (φ m)).val.trace) • yseq (φ m)) Filter.atTop
           (nhds Z) := by
         simp_rw [hprod_eq]
         exact hlim.comp hφ_mono.tendsto_atTop
-      have hZ_eq_Y : Z = Z.1.trace • Y_lim := tendsto_nhds_unique hprod_lim2 hprod_lim1
-      have htr_nn : 0 ≤ Z.1.trace :=
+      have hZ_eq_Y : Z = Z.val.trace • Y_lim := tendsto_nhds_unique hprod_lim2 hprod_lim1
+      have htr_nn : 0 ≤ Z.val.trace :=
         ge_of_tendsto htr_lim <| Filter.Eventually.of_forall fun m ↦ by
           rcases (hcp_iff (seq m)).mp (hmem m) with hm0 | ⟨hp, _⟩
           · rw [hm0]; simp
@@ -832,20 +842,20 @@ theorem isClosed_cpCone (n : ℕ) : IsClosed (cpCone n) := by
           rintro _ ⟨u, ⟨hu0, _⟩, rfl⟩
           exact Matrix.isCompletelyPositiveMatrix_vecMulVec_self hu0)
           (fun X₁ h₁ X₂ h₂ a b ha hb _ ↦ by
-            change (a • X₁.1 + b • X₂.1).IsCompletelyPositiveMatrix
+            change (a • X₁.val + b • X₂.val).IsCompletelyPositiveMatrix
             exact (h₁.smul ha).add (h₂.smul hb))
       rw [hZ_eq_Y]
-      change (Z.1.trace • Y_lim.1).IsCompletelyPositiveMatrix
+      change (Z.val.trace • Y_lim.val).IsCompletelyPositiveMatrix
       exact (hH_sub hY_H).smul htr_nn
 
 theorem isClosedConvexCone_cpCone (n : ℕ) : IsClosedConvexCone (cpCone n) where
   isClosed := isClosed_cpCone n
   convex X₁ h₁ X₂ h₂ a b ha hb _ := by
-    change (a • X₁.1 + b • X₂.1).IsCompletelyPositiveMatrix
+    change (a • X₁.val + b • X₂.val).IsCompletelyPositiveMatrix
     exact (h₁.smul ha).add (h₂.smul hb)
   zero_mem := Matrix.isCompletelyPositiveMatrix_zero
   smul_mem ht X hx := by
-    change ( _ • X.1).IsCompletelyPositiveMatrix
+    change ( _ • X.val).IsCompletelyPositiveMatrix
     exact hx.smul ht
 
 /-- **`(COP_n)* = CP_n`**: the dual cone of `copCone n` is `cpCone n`. -/
@@ -873,7 +883,7 @@ theorem dualCone_psdCone (n : ℕ) : dualCone (psdCone n) = psdCone n := by
     rintro _ ⟨v, rfl⟩
     rw [mem_psdCone_iff]
     intro x
-    have hq : x ⬝ᵥ ((outerSelf v).1 *ᵥ x) = (x ⬝ᵥ v) ^ 2 := by
+    have hq : x ⬝ᵥ ((outerSelf v).val *ᵥ x) = (x ⬝ᵥ v) ^ 2 := by
       simp only [outerSelf, dotProduct, Matrix.mulVec, Matrix.vecMulVec_apply,
         Finset.mul_sum, Finset.sum_mul, sq]
       exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
@@ -886,7 +896,32 @@ theorem dualCone_psdCone (n : ℕ) : dualCone (psdCone n) = psdCone n := by
   have hsub2 : psdCone n ⊆ dualCone (psdCone n) := by
     intro Y hY X hX
     rw [inner_eq_trace_mul]
-    exact hY.trace_mul_nonneg hX
+    have hY_herm : Y.val.IsHermitian := hY.isHermitian
+    have hspec : Y.val = (hY_herm.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ) *
+        Matrix.diagonal hY_herm.eigenvalues *
+        (hY_herm.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)ᵀ := by
+      simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
+        hY_herm.spectral_theorem
+    set Q : Matrix (Fin n) (Fin n) ℝ := hY_herm.eigenvectorUnitary.val
+    set μ : Fin n → ℝ := hY_herm.eigenvalues
+    have htr : (Y.val * X.val).trace = ∑ i : Fin n, μ i * (Qᵀ * X.val * Q) i i := by
+      calc (Y.val * X.val).trace
+          = (Q * (Matrix.diagonal μ * (Qᵀ * X.val))).trace := by
+              rw [hspec, Matrix.mul_assoc, Matrix.mul_assoc]
+        _ = (Matrix.diagonal μ * (Qᵀ * X.val) * Q).trace := Matrix.trace_mul_comm _ _
+        _ = (Matrix.diagonal μ * (Qᵀ * X.val * Q)).trace := by rw [Matrix.mul_assoc]
+        _ = ∑ i : Fin n, μ i * (Qᵀ * X.val * Q) i i := by
+              simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.diagonal_apply,
+                ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+    rw [htr]
+    refine Finset.sum_nonneg fun i _ ↦ mul_nonneg (hY.eigenvalues_nonneg i) ?_
+    have hq : (Qᵀ * X.val * Q) i i = (fun j ↦ Q j i) ⬝ᵥ (X.val *ᵥ fun j ↦ Q j i) := by
+      simp only [Matrix.mul_apply, Matrix.transpose_apply, dotProduct, Matrix.mulVec,
+        Finset.sum_mul, Finset.mul_sum]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
+    rw [hq]
+    simpa using hX.dotProduct_mulVec_nonneg (fun j ↦ Q j i)
   exact Set.Subset.antisymm hsub1 hsub2
 
 theorem isClosedConvexCone_psdCone (n : ℕ) : IsClosedConvexCone (psdCone n) := by

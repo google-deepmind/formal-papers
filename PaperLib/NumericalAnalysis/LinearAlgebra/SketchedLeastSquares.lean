@@ -55,6 +55,11 @@ Rayleigh–Ritz perturbation bounds, and Hermitian symmetrization optimality ove
   `Matrix.exists_not_isMatrixLeastSquaresSol_fin_two`,
   `Matrix.sketchedLeastSquares_bound_sharp_fin_two`,
   `Matrix.exists_hermitian_symmPart_strict_lt_fin_two`.
+
+## References
+
+* Rajarshi Saha, Varun Srivastava, Mert Pilanci, *Matrix Compression via Randomized Low Rank and
+  Low Precision Factorization*, arXiv:2310.11028 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,17 +87,8 @@ variable {𝕜 n r : Type*} [RCLike 𝕜] [Fintype n] [Fintype r]
 /-- For a full-column-rank matrix `B : Matrix n r 𝕜` (`Function.Injective B.mulVec`), the Gram
 matrix `Bᴴ * B` is Hermitian positive definite. -/
 theorem posDef_conjTranspose_mul_self_of_mulVec_injective {B : Matrix n r 𝕜}
-    (hB : Function.Injective B.mulVec) : (Bᴴ * B).PosDef := by
-  refine PosDef.of_dotProduct_mulVec_pos (posSemidef_conjTranspose_mul_self B).isHermitian
-    fun x hx ↦ ?_
-  have hBx : B *ᵥ x ≠ 0 := fun h0 ↦ hx (hB (by simpa using h0))
-  have hquad : star x ⬝ᵥ ((Bᴴ * B) *ᵥ x) = star (B *ᵥ x) ⬝ᵥ (B *ᵥ x) := by
-    rw [← mulVec_mulVec, dotProduct_mulVec, vecMul_conjTranspose, star_star]
-  have hpos : (0 : ℝ) < ‖WithLp.toLp 2 (B *ᵥ x)‖ ^ 2 :=
-    pow_pos (norm_pos_iff.mpr fun h0 ↦ hBx (by simpa using congrArg WithLp.ofLp h0)) 2
-  have heq : star (B *ᵥ x) ⬝ᵥ (B *ᵥ x) = ((‖WithLp.toLp 2 (B *ᵥ x)‖ ^ 2 : ℝ) : 𝕜) := by
-    rw [EuclideanSpace.norm_sq_eq]; simp [dotProduct, RCLike.conj_mul]
-  rw [hquad, heq]; exact_mod_cast hpos
+    (hB : Function.Injective B.mulVec) : (Bᴴ * B).PosDef :=
+  PosDef.conjTranspose_mul_self B hB
 
 /-- **Thin polar factorization for full-column-rank matrices**: every `B : Matrix n r 𝕜` with
 `Function.Injective B.mulVec` factors as `B = U * H` where `U.IsUnitaryCols` (`Uᴴ * U = 1`) and
@@ -103,7 +99,7 @@ theorem exists_thin_polar_of_mulVec_injective [DecidableEq r] {B : Matrix n r �
     ∃ (U : Matrix n r 𝕜) (H : Matrix r r 𝕜),
       U.IsUnitaryCols ∧ H.PosDef ∧ IsUnit H ∧ B = U * H := by
   let G : Matrix r r 𝕜 := Bᴴ * B
-  have hG : G.PosDef := posDef_conjTranspose_mul_self_of_mulVec_injective hB
+  have hG : G.PosDef := PosDef.conjTranspose_mul_self B hB
   let H : Matrix r r 𝕜 := CFC.sqrt G
   have hH_psd : H.PosSemidef := Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg G)
   have hH_unit : IsUnit H := hG.isStrictlyPositive.isUnit_cfcSqrt G
@@ -188,10 +184,9 @@ open scoped Matrix.Norms.Frobenius in
 theorem IsUnitaryCols.frobenius_norm_mul_left [DecidableEq n] {Q : Matrix m n 𝕜}
     (hQ : Q.IsUnitaryCols) (M : Matrix n p 𝕜) : ‖Q * M‖ = ‖M‖ :=
   (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
-    rw [frobenius_norm_sq_eq_sum_col_norm_sq, frobenius_norm_sq_eq_sum_col_norm_sq]
+    rw [frobenius_norm_sq_eq_sum_norm_col_sq, frobenius_norm_sq_eq_sum_norm_col_sq]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [show WithLp.toLp 2 (fun i : m ↦ (Q * M) i j) =
-        Q.toEuclideanLin (WithLp.toLp 2 (fun k : n ↦ M k j)) from
+    rw [show WithLp.toLp 2 ((Q * M).col j) = Q.toEuclideanLin (WithLp.toLp 2 (M.col j)) from
       WithLp.ofLp_injective 2 col_mul_eq_mulVec_col, hQ.norm_toEuclideanLin]
 
 open scoped Matrix.Norms.Frobenius in
@@ -200,11 +195,11 @@ open scoped Matrix.Norms.Frobenius in
 theorem frobenius_norm_mul_le_opNorm_mul [DecidableEq n] (A : Matrix m n 𝕜) (B : Matrix n p 𝕜) :
     ‖A * B‖ ≤ ‖A.toEuclideanLin.toContinuousLinearMap‖ * ‖B‖ :=
   (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mp <| by
-    rw [mul_pow, frobenius_norm_sq_eq_sum_col_norm_sq, frobenius_norm_sq_eq_sum_col_norm_sq,
+    rw [mul_pow, frobenius_norm_sq_eq_sum_norm_col_sq, frobenius_norm_sq_eq_sum_norm_col_sq,
       Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
-    rw [show WithLp.toLp 2 (fun i : m ↦ (A * B) i j) =
-        A.toEuclideanLin.toContinuousLinearMap (WithLp.toLp 2 (fun k : n ↦ B k j)) from
+    rw [show WithLp.toLp 2 ((A * B).col j) =
+        A.toEuclideanLin.toContinuousLinearMap (WithLp.toLp 2 (B.col j)) from
       WithLp.ofLp_injective 2 col_mul_eq_mulVec_col, ← mul_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) (A.toEuclideanLin.toContinuousLinearMap.le_opNorm _) 2
 
@@ -281,7 +276,7 @@ open scoped Matrix.Norms.Frobenius
 
 private lemma toEuclideanLin_col_sub {𝕜 m n k : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
     (A : Matrix m n 𝕜) (B : Matrix m k 𝕜) (M : Matrix n k 𝕜) (j : k) :
-    WithLp.toLp 2 (fun i : m ↦ (A * M - B) i j) =
+    WithLp.toLp 2 ((A * M - B).col j) =
       A.toEuclideanLin (WithLp.toLp 2 (M.col j)) - WithLp.toLp 2 (B.col j) := by
   apply WithLp.ofLp_injective 2; ext i
   simpa [toLpLin_apply, Matrix.col_apply] using
@@ -301,27 +296,27 @@ theorem isMatrixLeastSquaresSol_iff_forall_col [DecidableEq n] {A : Matrix m n �
   · intro hM j y
     let N : Matrix n k 𝕜 := Matrix.of fun i j' ↦ if j' = j then y.ofLp i else M i j'
     have hle : ‖A * M - B‖ ^ 2 ≤ ‖A * N - B‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hM N) 2
-    rw [frobenius_norm_sq_eq_sum_col_norm_sq, frobenius_norm_sq_eq_sum_col_norm_sq] at hle
+    rw [frobenius_norm_sq_eq_sum_norm_col_sq, frobenius_norm_sq_eq_sum_norm_col_sq] at hle
     have hN_col (j' : k) :
         WithLp.toLp 2 (N.col j') = if j' = j then y else WithLp.toLp 2 (M.col j') := by
       split_ifs with hj <;> exact WithLp.ofLp_injective 2 (by ext i; simp [N, hj, Matrix.col_apply])
     have herase :
-        ∑ j' ∈ Finset.univ.erase j, ‖WithLp.toLp 2 (fun i : m ↦ (A * N - B) i j')‖ ^ 2 =
-          ∑ j' ∈ Finset.univ.erase j, ‖WithLp.toLp 2 (fun i : m ↦ (A * M - B) i j')‖ ^ 2 :=
+        ∑ j' ∈ Finset.univ.erase j, ‖WithLp.toLp 2 ((A * N - B).col j')‖ ^ 2 =
+          ∑ j' ∈ Finset.univ.erase j, ‖WithLp.toLp 2 ((A * M - B).col j')‖ ^ 2 :=
       Finset.sum_congr rfl fun j' hj' ↦ by
         rw [toEuclideanLin_col_sub, toEuclideanLin_col_sub, hN_col j',
           ite_eq_right_iff.mpr fun h ↦ False.elim (Finset.ne_of_mem_erase hj' h)]
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j),
-      ← Finset.add_sum_erase _ (fun j' ↦ ‖WithLp.toLp 2 (fun i : m ↦ (A * N - B) i j')‖ ^ 2)
+      ← Finset.add_sum_erase _ (fun j' ↦ ‖WithLp.toLp 2 ((A * N - B).col j')‖ ^ 2)
         (Finset.mem_univ j), herase] at hle
-    have hsq : ‖WithLp.toLp 2 (fun i : m ↦ (A * M - B) i j)‖ ^ 2 ≤
-        ‖WithLp.toLp 2 (fun i : m ↦ (A * N - B) i j)‖ ^ 2 := by linarith
+    have hsq : ‖WithLp.toLp 2 ((A * M - B).col j)‖ ^ 2 ≤
+        ‖WithLp.toLp 2 ((A * N - B).col j)‖ ^ 2 := by linarith
     rw [toEuclideanLin_col_sub, toEuclideanLin_col_sub, hN_col j,
       ite_eq_left_iff.mpr fun h ↦ False.elim (h rfl)] at hsq
     exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
   · intro hcol N
     refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-    rw [frobenius_norm_sq_eq_sum_col_norm_sq, frobenius_norm_sq_eq_sum_col_norm_sq]
+    rw [frobenius_norm_sq_eq_sum_norm_col_sq, frobenius_norm_sq_eq_sum_norm_col_sq]
     refine Finset.sum_le_sum fun j _ ↦ ?_
     rw [toEuclideanLin_col_sub, toEuclideanLin_col_sub]
     exact pow_le_pow_left₀ (norm_nonneg _) (hcol j (WithLp.toLp 2 (N.col j))) 2
@@ -690,16 +685,6 @@ open scoped Matrix.Norms.Frobenius
 
 variable {𝕜 n r s k : Type*} [RCLike 𝕜] [Fintype n] [Fintype r] [Fintype s] [Fintype k]
 
-private lemma frobenius_norm_le_of_col_bound {C : ℝ} (hC : 0 ≤ C) {A₁ A₂ : Matrix n k 𝕜}
-    (hcol : ∀ j : k, ‖WithLp.toLp 2 (fun i : n ↦ A₁ i j)‖ ≤
-      C * ‖WithLp.toLp 2 (fun i : n ↦ A₂ i j)‖) :
-    ‖A₁‖ ≤ C * ‖A₂‖ := by
-  refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hC (norm_nonneg _))).mp ?_
-  rw [mul_pow, frobenius_norm_sq_eq_sum_col_norm_sq, frobenius_norm_sq_eq_sum_col_norm_sq,
-    Finset.mul_sum]
-  refine Finset.sum_le_sum fun j _ ↦ ?_
-  rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hcol j) 2
-
 /-- **Sketched Frobenius matrix least-squares residual bound (Bessel form)**: column-by-column
 Frobenius lift of `Matrix.norm_sketchedLeastSquares_sub_le_div_minSingularValue`. -/
 theorem frobenius_norm_sketchedMatrixLeastSquares_sub_le_div_minSingularValue
@@ -713,7 +698,7 @@ theorem frobenius_norm_sketchedMatrixLeastSquares_sub_le_div_minSingularValue
       (‖S.toEuclideanLin.toContinuousLinearMap‖ / (S * U).minSingularValue) * ‖B * M_opt - Y‖ := by
   have hcol_opt := isMatrixLeastSquaresSol_iff_forall_col.mp hM_opt
   have hcol_hat := isMatrixLeastSquaresSol_iff_forall_col.mp hM_hat
-  refine frobenius_norm_le_of_col_bound (div_nonneg (norm_nonneg _) hσ.le) fun j ↦ ?_
+  refine frobenius_norm_le_of_forall_norm_col_le fun j ↦ ?_
   rw [toEuclideanLin_col_sub, toEuclideanLin_col_sub]
   have hSY_col : WithLp.toLp 2 ((S * Y).col j) = S.toEuclideanLin (WithLp.toLp 2 (Y.col j)) :=
     WithLp.ofLp_injective 2 (col_mul_eq_mulVec_col (M := S) (N := Y) (i := j))
@@ -735,7 +720,7 @@ theorem frobenius_norm_sketchedMatrixLeastSquares_sub_le_of_range_le {q : Type*}
         ‖B * M_opt - Y‖ := by
   classical
   have hcol_hat := isMatrixLeastSquaresSol_iff_forall_col.mp hM_hat
-  refine frobenius_norm_le_of_col_bound (div_nonneg (norm_nonneg _) hσ.le) fun j ↦ ?_
+  refine frobenius_norm_le_of_forall_norm_col_le fun j ↦ ?_
   rw [toEuclideanLin_col_sub, toEuclideanLin_col_sub]
   have hY_mem : WithLp.toLp 2 (Y.col j) ∈ LinearMap.range Utilde.toEuclideanLin :=
     hY_range ⟨EuclideanSpace.single j 1, WithLp.ofLp_injective 2 <| by

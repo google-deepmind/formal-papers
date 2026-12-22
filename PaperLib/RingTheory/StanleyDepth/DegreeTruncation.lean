@@ -22,6 +22,11 @@ inclusion-matching into the degree-`(k + 1)` layer.
   of squarefree monomial subquotients `I / (I ⊓ J)` and layer-size inequality `|P_k| ≤ |P_{k + 1}|`.
 - `MvPolynomial.exists_matching_and_not_finThree_rat`: concrete `[Nontrivial]` positive and
   negative matching witnesses on `ℚ[X₀, X₁, X₂]`.
+
+## References
+
+* Dorin Popescu, Andrei Zarojanu, *Depth of some special monomial ideals*, arXiv:1301.5171
+  (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -123,12 +128,12 @@ theorem isIntervalPartition_of_forall_card_ge_of_injOn [Finite σ]
     finSumFinEquiv.symm.trans (Equiv.sumCongr Pk.equivFin.symm Prem.equivFin.symm)
   let u : Fin (Pk.card + Prem.card) → Finset σ := fun i ↦
     match sumEquiv i with
-    | Sum.inl w => w.1
-    | Sum.inr t => t.1
+    | Sum.inl w => w.val
+    | Sum.inr t => t.val
   let v : Fin (Pk.card + Prem.card) → Finset σ := fun i ↦
     match sumEquiv i with
-    | Sum.inl w => φ w.1
-    | Sum.inr t => t.1
+    | Sum.inl w => φ w.val
+    | Sum.inr t => t.val
   have h_in_pair : ∀ w ∈ Pk, ∀ t : Finset σ, w ⊆ t → t ⊆ φ w → t = w ∨ t = φ w := by
     intro w hw t hwt htφ
     obtain ⟨hwP, hwk⟩ := hPk_sub w hw
@@ -143,16 +148,16 @@ theorem isIntervalPartition_of_forall_card_ge_of_injOn [Finite σ]
     refine ⟨fun i ↦ ?_, fun t htP ↦ ?_⟩
     · cases hs : sumEquiv i with
       | inl w =>
-        obtain ⟨hwP, hwk⟩ := hPk_sub w.1 w.2
-        obtain ⟨hφP, hwφ, _⟩ := hφ_mem w.1 hwP hwk
+        obtain ⟨hwP, hwk⟩ := hPk_sub w.val w.property
+        obtain ⟨hφP, hwφ, _⟩ := hφ_mem w.val hwP hwk
         refine ⟨by simp [u, v, hs, hwφ], fun t hwt htφ ↦ ?_⟩
         simp only [u, v, hs] at hwt htφ
-        rcases h_in_pair w.1 w.2 t hwt htφ with rfl | rfl
+        rcases h_in_pair w.val w.property t hwt htφ with rfl | rfl
         · exact hwP
         · exact hφP
       | inr z =>
-        have hzP : z.1 ∈ P := by
-          have hz := z.2
+        have hzP : z.val ∈ P := by
+          have hz := z.property
           simp only [Prem, Pfin, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ,
             true_and] at hz
           exact hz.1.1
@@ -169,18 +174,18 @@ theorem isIntervalPartition_of_forall_card_ge_of_injOn [Finite σ]
         · cases hs : sumEquiv i with
           | inl w =>
             simp only [u, v, hs] at hi
-            rcases h_in_pair w.1 w.2 t hi.1 hi.2 with rfl | hteq
+            rcases h_in_pair w.val w.property t hi.1 hi.2 with rfl | hteq
             · exact sumEquiv.injective (hs.trans (Equiv.apply_symm_apply _ _).symm)
             · exfalso
-              obtain ⟨hwP, hwk⟩ := hPk_sub w.1 w.2
-              have hφc := (hφ_mem w.1 hwP hwk).2.2
+              obtain ⟨hwP, hwk⟩ := hPk_sub w.val w.property
+              have hφc := (hφ_mem w.val hwP hwk).2.2
               rw [hteq] at htk
               omega
           | inr z =>
             simp only [u, v, hs] at hi
-            have htz : t = z.1 := Finset.Subset.antisymm hi.2 hi.1
+            have htz : t = z.val := Finset.Subset.antisymm hi.2 hi.1
             exfalso
-            have hz := z.2
+            have hz := z.property
             simp only [Prem, Finset.mem_sdiff] at hz
             exact hz.1.2 (htz ▸ htPk)
       · by_cases htm : t ∈ matched
@@ -193,17 +198,17 @@ theorem isIntervalPartition_of_forall_card_ge_of_injOn [Finite σ]
           · cases hs : sumEquiv i with
             | inl w' =>
               simp only [u, v, hs] at hi
-              rcases h_in_pair w'.1 w'.2 t hi.1 hi.2 with rfl | hw't
-              · exact absurd (hPk_sub w'.1 w'.2).2 htk
-              · have hweq : w'.1 = w := hφ_inj (hPk_sub w'.1 w'.2) (hPk_sub w hwPk)
+              rcases h_in_pair w'.val w'.property t hi.1 hi.2 with rfl | hw't
+              · exact absurd (hPk_sub w'.val w'.property).2 htk
+              · have hweq : w'.val = w := hφ_inj (hPk_sub w'.val w'.property) (hPk_sub w hwPk)
                   (hw't.symm.trans hwφ.symm)
                 exact sumEquiv.injective (hs.trans
                   (by rw [Equiv.apply_symm_apply]; exact congrArg Sum.inl (Subtype.ext hweq)))
             | inr z =>
               simp only [u, v, hs] at hi
-              have htz : t = z.1 := Finset.Subset.antisymm hi.2 hi.1
+              have htz : t = z.val := Finset.Subset.antisymm hi.2 hi.1
               exfalso
-              have hz := z.2
+              have hz := z.property
               simp only [Prem, Finset.mem_sdiff] at hz
               exact hz.2 (htz ▸ htm)
         · have htPrem : t ∈ Prem := by
@@ -215,25 +220,25 @@ theorem isIntervalPartition_of_forall_card_ge_of_injOn [Finite σ]
           · cases hs : sumEquiv i with
             | inl w =>
               simp only [u, v, hs] at hi
-              rcases h_in_pair w.1 w.2 t hi.1 hi.2 with rfl | hteq
-              · exact absurd (hPk_sub w.1 w.2).2 htk
+              rcases h_in_pair w.val w.property t hi.1 hi.2 with rfl | hteq
+              · exact absurd (hPk_sub w.val w.property).2 htk
               · exfalso
-                exact htm (hteq ▸ Finset.mem_image_of_mem φ w.2)
+                exact htm (hteq ▸ Finset.mem_image_of_mem φ w.property)
             | inr z =>
               simp only [u, v, hs] at hi
-              have htz : z.1 = t := Finset.Subset.antisymm hi.1 hi.2
+              have htz : z.val = t := Finset.Subset.antisymm hi.1 hi.2
               exact sumEquiv.injective (hs.trans
                 (by rw [Equiv.apply_symm_apply]; exact congrArg Sum.inr (Subtype.ext htz)))
   · cases hs : sumEquiv i with
     | inl w =>
-      obtain ⟨hwP, hwk⟩ := hPk_sub w.1 w.2
-      simp only [v, hs, (hφ_mem w.1 hwP hwk).2.2, le_refl]
+      obtain ⟨hwP, hwk⟩ := hPk_sub w.val w.property
+      simp only [v, hs, (hφ_mem w.val hwP hwk).2.2, le_refl]
     | inr z =>
-      have hz := z.2
+      have hz := z.property
       simp only [Prem, Finset.mem_sdiff] at hz
       have hzPfin := Finset.mem_filter.mp hz.1.1
-      have hz_ge : k ≤ z.1.card := hk z.1 hzPfin.2
-      have hz_ne : z.1.card ≠ k := fun h ↦ hz.1.2 (Finset.mem_filter.mpr ⟨hz.1.1, h⟩)
+      have hz_ge : k ≤ z.val.card := hk z.val hzPfin.2
+      have hz_ne : z.val.card ≠ k := fun h ↦ hz.1.2 (Finset.mem_filter.mpr ⟨hz.1.1, h⟩)
       simp only [v, hs, Nat.cast_le]
       omega
 

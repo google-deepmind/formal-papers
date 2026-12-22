@@ -68,6 +68,12 @@ processes with higher-order derivative covariance formulas, and concrete `[Nontr
   `ProbabilityTheory.exists_nontrivial_isWeaklyStationaryReal_isMSContDiff`,
   `ProbabilityTheory.IsPreBrownianReal.not_hasMSDeriv`,
   `ProbabilityTheory.not_hasMSDeriv_brownianCanonicalLaw`.
+
+## References
+
+* Dionissios T. Hristopulos, *Non-Separable Covariance Kernels for Spatiotemporal Gaussian
+  Processes Based on a Hybrid Spectral Method and the Harmonic Oscillator*, arXiv:2302.09580
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

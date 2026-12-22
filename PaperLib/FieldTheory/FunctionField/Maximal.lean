@@ -61,6 +61,12 @@ constant fields:
   `FunctionField.rationalPlaceCard_weierstrassCurve`,
   `FunctionField.isMaximal_curveX3SubX_of_natCard_eq_nine`,
   `FunctionField.isMaximal_curveX3SubX_galoisField`.
+
+## References
+
+* Xubin Hu, Liming Ma, *The automorphism groups of a maximal function field with the second
+  largest genus and its algebraic geometry codes*, arXiv:2511.21292 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -110,18 +116,18 @@ theorem isMaximal_iff_of_algEquiv {F₁ F₂ : Type*} [Field F₁] [Field F₂] 
     let φ := TauCeti.Place.equivOfRingEquiv (RingEquiv.refl k) e.toRingEquiv hcomm
     have hbij : {P : TauCeti.Place k F₁ | P.degree = 1} ≃
         {Q : TauCeti.Place k F₂ | Q.degree = 1} :=
-      { toFun := fun P ↦ ⟨φ P.1, by
+      { toFun := fun P ↦ ⟨φ P.val, by
           change (TauCeti.Place.equivOfRingEquiv
-            (RingEquiv.refl k) e.toRingEquiv hcomm P.1).degree = 1
-          rw [TauCeti.Place.degree_equivOfRingEquiv, P.2]⟩
-        invFun := fun Q ↦ ⟨φ.symm Q.1, by
+            (RingEquiv.refl k) e.toRingEquiv hcomm P.val).degree = 1
+          rw [TauCeti.Place.degree_equivOfRingEquiv, P.property]⟩
+        invFun := fun Q ↦ ⟨φ.symm Q.val, by
           have hdeg := TauCeti.Place.degree_equivOfRingEquiv
-            (RingEquiv.refl k) e.toRingEquiv hcomm (φ.symm Q.1)
-          change (φ (φ.symm Q.1)).degree = (φ.symm Q.1).degree at hdeg
+            (RingEquiv.refl k) e.toRingEquiv hcomm (φ.symm Q.val)
+          change (φ (φ.symm Q.val)).degree = (φ.symm Q.val).degree at hdeg
           rw [φ.apply_symm_apply] at hdeg
-          exact hdeg.symm.trans Q.2⟩
-        left_inv := fun P ↦ Subtype.ext (φ.symm_apply_apply P.1)
-        right_inv := fun Q ↦ Subtype.ext (φ.apply_symm_apply Q.1) }
+          exact hdeg.symm.trans Q.property⟩
+        left_inv := fun P ↦ Subtype.ext (φ.symm_apply_apply P.val)
+        right_inv := fun Q ↦ Subtype.ext (φ.apply_symm_apply Q.val) }
     rw [TauCeti.rationalPlaceCard_def, TauCeti.rationalPlaceCard_def,
       ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
     exact Nat.card_congr hbij

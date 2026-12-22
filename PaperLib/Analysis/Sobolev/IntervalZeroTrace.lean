@@ -52,6 +52,11 @@ Reusable one-dimensional zero-boundary Sobolev infrastructure on bounded open in
   `TauCeti.W1p.integral_value_sq_mul_gradient_intervalHatW1p0`
 * `TauCeti.W1p.integral_intervalHat_sq_unit`,
   `TauCeti.W1p.exists_w1p0_quadratic_pairing_unit`
+
+## References
+
+* Marius Tucsnak, Zhuo Xu, *Global Exponential Stabilization for a Simplified Fluid-Particle
+  Interaction System*, arXiv:2501.11446 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

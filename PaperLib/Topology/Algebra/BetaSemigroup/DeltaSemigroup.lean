@@ -182,43 +182,43 @@ theorem mem_extensionDomain_iff {pq : Ultrafilter S × Ultrafilter S} :
 
 /-- The canonical partial operation extension `extensionDomain S → Ultrafilter S`. -/
 @[expose] def extendOp (pq : extensionDomain S) : Ultrafilter S :=
-  let hpq : {x : S | phi x ∈ pq.1.2} ∈ pq.1.1 := by
-    rcases mem_extensionDomain_iff.mp pq.2 with ⟨x, h1, h2⟩ | hdelta
+  let hpq : {x : S | phi x ∈ pq.val.2} ∈ pq.val.1 := by
+    rcases mem_extensionDomain_iff.mp pq.property with ⟨x, h1, h2⟩ | hdelta
     · rw [h1]; exact Ultrafilter.mem_pure.mpr h2
     · exact Filter.mem_of_superset Filter.univ_mem fun x _ ↦ hdelta x
   let f : Filter S :=
-    { sets := {A : Set S | {x : S | leftPreimage x A ∈ pq.1.2} ∈ pq.1.1}
+    { sets := {A : Set S | {x : S | leftPreimage x A ∈ pq.val.2} ∈ pq.val.1}
       univ_sets := by simpa only [Set.mem_ofPred_eq, leftPreimage_univ] using hpq
       sets_of_superset := fun {A B} hA hAB ↦
         Filter.mem_of_superset hA fun x hx ↦ Filter.mem_of_superset hx (leftPreimage_mono x hAB)
       inter_sets := fun {A B} hA hB ↦ by
-        have hinter : {x : S | leftPreimage x (A ∩ B) ∈ pq.1.2} =
-            {x : S | leftPreimage x A ∈ pq.1.2} ∩ {x : S | leftPreimage x B ∈ pq.1.2} := by
+        have hinter : {x : S | leftPreimage x (A ∩ B) ∈ pq.val.2} =
+            {x : S | leftPreimage x A ∈ pq.val.2} ∩ {x : S | leftPreimage x B ∈ pq.val.2} := by
           ext x
           simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, leftPreimage_inter]
           exact Filter.inter_mem_iff
-        change {x : S | leftPreimage x (A ∩ B) ∈ pq.1.2} ∈ pq.1.1
+        change {x : S | leftPreimage x (A ∩ B) ∈ pq.val.2} ∈ pq.val.1
         rw [hinter]
         exact Filter.inter_mem hA hB }
   have _ : f.NeBot := Filter.neBot_iff.mpr fun hbot ↦ by
     have hempty : ∅ ∈ f := hbot ▸ Filter.mem_bot
-    change {x : S | leftPreimage x ∅ ∈ pq.1.2} ∈ pq.1.1 at hempty
-    have hset : {x : S | leftPreimage x ∅ ∈ pq.1.2} = ∅ := by
+    change {x : S | leftPreimage x ∅ ∈ pq.val.2} ∈ pq.val.1 at hempty
+    have hset : {x : S | leftPreimage x ∅ ∈ pq.val.2} = ∅ := by
       ext x
       simp only [Set.mem_ofPred_eq, leftPreimage_empty, Set.mem_empty_iff_false, iff_false]
       exact Ultrafilter.empty_notMem
     rw [hset] at hempty
     exact Ultrafilter.empty_notMem hempty
   Ultrafilter.ofComplNotMemIff f fun A ↦ by
-    change {x : S | leftPreimage x Aᶜ ∈ pq.1.2} ∉ pq.1.1 ↔
-      {x : S | leftPreimage x A ∈ pq.1.2} ∈ pq.1.1
+    change {x : S | leftPreimage x Aᶜ ∈ pq.val.2} ∉ pq.val.1 ↔
+      {x : S | leftPreimage x A ∈ pq.val.2} ∈ pq.val.1
     rw [← Ultrafilter.compl_mem_iff_notMem]
-    have heq : {x : S | leftPreimage x Aᶜ ∈ pq.1.2}ᶜ ∩ {x : S | phi x ∈ pq.1.2} =
-        {x : S | leftPreimage x A ∈ pq.1.2} ∩ {x : S | phi x ∈ pq.1.2} := by
+    have heq : {x : S | leftPreimage x Aᶜ ∈ pq.val.2}ᶜ ∩ {x : S | phi x ∈ pq.val.2} =
+        {x : S | leftPreimage x A ∈ pq.val.2} ∩ {x : S | phi x ∈ pq.val.2} := by
       ext x
       simp only [Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_ofPred_eq, leftPreimage_compl]
       refine and_congr_left fun hphi ↦ ?_
-      have hdiff : phi x \ leftPreimage x A ∈ pq.1.2 ↔ leftPreimage x A ∉ pq.1.2 := by
+      have hdiff : phi x \ leftPreimage x A ∈ pq.val.2 ↔ leftPreimage x A ∉ pq.val.2 := by
         rw [Set.sdiff_eq]
         exact ⟨fun h hA ↦ Ultrafilter.empty_notMem ((Set.compl_inter_self (leftPreimage x A)) ▸
             Filter.inter_mem (Filter.mem_of_superset h Set.inter_subset_right) hA),
@@ -231,7 +231,7 @@ theorem mem_extensionDomain_iff {pq : Ultrafilter S × Ultrafilter S} :
 /-- Membership characterization for `PaperLib.PartialSemigroup.extendOp`. -/
 @[simp]
 theorem mem_extendOp_iff {pq : extensionDomain S} {A : Set S} :
-    A ∈ extendOp pq ↔ {x : S | leftPreimage x A ∈ pq.1.2} ∈ pq.1.1 := Iff.rfl
+    A ∈ extendOp pq ↔ {x : S | leftPreimage x A ∈ pq.val.2} ∈ pq.val.1 := Iff.rfl
 
 /-- `extendOp` agrees with `pmulOfMemPhi` on principal pairs `(pure x, pure y)` with `y ∈ phi x`.
 -/
@@ -258,23 +258,23 @@ theorem mem_smulUltrafilter_iff {x : S} {q : Ultrafilter S} (hq : phi x ∈ q) {
 /-- Left action by `x : S` is continuous on `{q : Ultrafilter S | phi x ∈ q}`. -/
 @[continuity, fun_prop]
 theorem continuous_smulUltrafilter (x : S) :
-    Continuous (fun q : {q : Ultrafilter S | phi x ∈ q} ↦ smulUltrafilter x q.1 q.2) := by
+    Continuous (fun q : {q : Ultrafilter S | phi x ∈ q} ↦ smulUltrafilter x q.val q.property) := by
   refine ultrafilterBasis_is_basis.continuous_iff.mpr <| Set.forall_mem_range.mpr fun A ↦ ?_
-  have hpre : (fun q : {q : Ultrafilter S | phi x ∈ q} ↦ smulUltrafilter x q.1 q.2) ⁻¹'
+  have hpre : (fun q : {q : Ultrafilter S | phi x ∈ q} ↦ smulUltrafilter x q.val q.property) ⁻¹'
       {u : Ultrafilter S | A ∈ u} =
       Subtype.val ⁻¹' {q : Ultrafilter S | leftPreimage x A ∈ q} := by
     ext q; simp only [Set.mem_preimage, Set.mem_ofPred_eq, mem_smulUltrafilter_iff]
   rw [hpre]
-  exact (ultrafilter_isOpen_basic (leftPreimage x A)).preimage continuous_subtype_val
+  exact (ultrafilter_isOpen_basic (leftPreimage x A)).preimage continuous_subtypeVal
 
 /-- Product `p ⋆ q` of any ultrafilter `p : Ultrafilter S` with `q : delta S`. -/
 @[expose] def betaMulDelta (p : Ultrafilter S) (q : delta S) : Ultrafilter S :=
-  extendOp ⟨(p, q.1), mem_extensionDomain_iff.mpr (Or.inr q.2)⟩
+  extendOp ⟨(p, q.val), mem_extensionDomain_iff.mpr (Or.inr q.property)⟩
 
 /-- Membership characterization for `PaperLib.PartialSemigroup.betaMulDelta`. -/
 @[simp, grind =]
 theorem mem_betaMulDelta_iff {p : Ultrafilter S} {q : delta S} {A : Set S} :
-    A ∈ betaMulDelta p q ↔ {x : S | leftPreimage x A ∈ q.1} ∈ p := Iff.rfl
+    A ∈ betaMulDelta p q ↔ {x : S | leftPreimage x A ∈ q.val} ∈ p := Iff.rfl
 
 /-- Right multiplication `p ↦ betaMulDelta p q` is continuous on `Ultrafilter S` for every
 `q : delta S`. -/
@@ -282,13 +282,13 @@ theorem mem_betaMulDelta_iff {p : Ultrafilter S} {q : delta S} {A : Set S} :
 theorem continuous_betaMulDelta_left (q : delta S) :
     Continuous (fun p : Ultrafilter S ↦ betaMulDelta p q) := by
   refine ultrafilterBasis_is_basis.continuous_iff.mpr <| Set.forall_mem_range.mpr fun A ↦ ?_
-  change IsOpen {p : Ultrafilter S | {x : S | leftPreimage x A ∈ q.1} ∈ p}
+  change IsOpen {p : Ultrafilter S | {x : S | leftPreimage x A ∈ q.val} ∈ p}
   exact ultrafilter_isOpen_basic _
 
 /-- Evaluating `betaMulDelta (pure x) q` yields `smulUltrafilter x q.1 (q.2 x)`. -/
 @[simp]
 theorem pure_betaMulDelta (x : S) (q : delta S) :
-    betaMulDelta (pure x) q = smulUltrafilter x q.1 (q.2 x) := by
+    betaMulDelta (pure x) q = smulUltrafilter x q.val (q.property x) := by
   ext A; simp only [mem_betaMulDelta_iff, mem_smulUltrafilter_iff]; exact Ultrafilter.mem_pure
 
 /-- Whenever `p ∈ delta S` and `q : delta S`, `betaMulDelta p q` belongs to `delta S`. -/
@@ -298,57 +298,57 @@ theorem betaMulDelta_mem_delta {p : Ultrafilter S} (hp : p ∈ delta S) (q : del
   rw [mem_betaMulDelta_iff]
   refine Filter.mem_of_superset (hp s) fun x hx ↦ ?_
   rw [Set.mem_ofPred_eq, leftPreimage_phi hx]
-  exact q.2 (pmulOfMemPhi hx)
+  exact q.property (pmulOfMemPhi hx)
 
 /-- Associativity of `betaMulDelta` for `p : Ultrafilter S` and `q r : delta S`. -/
 theorem betaMulDelta_assoc (p : Ultrafilter S) (q r : delta S) :
     betaMulDelta (betaMulDelta p q) r =
-      betaMulDelta p ⟨betaMulDelta q.1 r, betaMulDelta_mem_delta q.2 r⟩ := by
+      betaMulDelta p ⟨betaMulDelta q.val r, betaMulDelta_mem_delta q.property r⟩ := by
   ext A
-  change {x : S | leftPreimage x A ∈ r.1} ∈ betaMulDelta p q ↔
-    {x : S | leftPreimage x A ∈ betaMulDelta q.1 r} ∈ p
+  change {x : S | leftPreimage x A ∈ r.val} ∈ betaMulDelta p q ↔
+    {x : S | leftPreimage x A ∈ betaMulDelta q.val r} ∈ p
   rw [mem_betaMulDelta_iff]
-  have heq : {x : S | {y : S | leftPreimage y (leftPreimage x A) ∈ r.1} ∈ q.1} =
-      {x : S | leftPreimage x {y : S | leftPreimage y A ∈ r.1} ∈ q.1} := by
+  have heq : {x : S | {y : S | leftPreimage y (leftPreimage x A) ∈ r.val} ∈ q.val} =
+      {x : S | leftPreimage x {y : S | leftPreimage y A ∈ r.val} ∈ q.val} := by
     ext x
     simp only [Set.mem_ofPred_eq]
     have hleft :
-        {y : S | leftPreimage y (leftPreimage x A) ∈ r.1} ∈ q.1 ↔
-          {y ∈ phi x | leftPreimage y (leftPreimage x A) ∈ r.1} ∈ q.1 := by
-      refine ⟨fun h ↦ Filter.mem_of_superset (Filter.inter_mem h (q.2 x))
+        {y : S | leftPreimage y (leftPreimage x A) ∈ r.val} ∈ q.val ↔
+          {y ∈ phi x | leftPreimage y (leftPreimage x A) ∈ r.val} ∈ q.val := by
+      refine ⟨fun h ↦ Filter.mem_of_superset (Filter.inter_mem h (q.property x))
           fun _ ⟨h1, h2⟩ ↦ ⟨h2, h1⟩,
         fun h ↦ Filter.mem_of_superset h fun _ h1 ↦ h1.2⟩
-    have hset : {y ∈ phi x | leftPreimage y (leftPreimage x A) ∈ r.1} =
-        leftPreimage x {y : S | leftPreimage y A ∈ r.1} := by
+    have hset : {y ∈ phi x | leftPreimage y (leftPreimage x A) ∈ r.val} =
+        leftPreimage x {y : S | leftPreimage y A ∈ r.val} := by
       ext y
       simp only [Set.mem_ofPred_eq, mem_leftPreimage_iff]
       exact ⟨fun ⟨hy, hyr⟩ ↦ ⟨hy, by rwa [← leftPreimage_leftPreimage hy A]⟩,
         fun ⟨hy, hyr⟩ ↦ ⟨hy, by rwa [leftPreimage_leftPreimage hy A]⟩⟩
     rw [hleft, hset]
-  change {x : S | leftPreimage x {y : S | leftPreimage y A ∈ r.1} ∈ q.1} ∈ p ↔
-    {x : S | {y : S | leftPreimage y (leftPreimage x A) ∈ r.1} ∈ q.1} ∈ p
+  change {x : S | leftPreimage x {y : S | leftPreimage y A ∈ r.val} ∈ q.val} ∈ p ↔
+    {x : S | {y : S | leftPreimage y (leftPreimage x A) ∈ r.val} ∈ q.val} ∈ p
   rw [heq]
 
 /-- Semigroup structure on `delta S` induced by `betaMulDelta`. -/
 instance instSemigroupDelta : Semigroup (delta S) where
-  mul p q := ⟨betaMulDelta p.1 q, betaMulDelta_mem_delta p.2 q⟩
-  mul_assoc p q r := Subtype.ext (betaMulDelta_assoc p.1 q r)
+  mul p q := ⟨betaMulDelta p.val q, betaMulDelta_mem_delta p.property q⟩
+  mul_assoc p q r := Subtype.ext (betaMulDelta_assoc p.val q r)
 
 /-- Coercion of `p * q : delta S` to `Ultrafilter S` equals `betaMulDelta p.1 q`. -/
 @[simp, grind =]
 theorem coe_mul_delta (p q : delta S) :
-    ((p * q : delta S) : Ultrafilter S) = betaMulDelta p.1 q := rfl
+    ((p * q : delta S) : Ultrafilter S) = betaMulDelta p.val q := rfl
 
 /-- Membership characterization for multiplication in `delta S`. -/
 @[grind =]
 theorem mem_mul_delta_iff {p q : delta S} {A : Set S} :
-    A ∈ (p * q : delta S).1 ↔ {x : S | leftPreimage x A ∈ q.1} ∈ p.1 := Iff.rfl
+    A ∈ (p * q : delta S).val ↔ {x : S | leftPreimage x A ∈ q.val} ∈ p.val := Iff.rfl
 
 /-- `delta S` is a compact Hausdorff right topological semigroup. -/
 instance instIsRightTopologicalSemigroupDelta : IsRightTopologicalSemigroup (delta S) where
   continuous_mul_right q :=
     Topology.IsInducing.subtypeVal.continuous_iff.mpr <|
-      (continuous_betaMulDelta_left q).comp continuous_subtype_val
+      (continuous_betaMulDelta_left q).comp continuous_subtypeVal
 
 /-- On `(pure x, q)` with `phi x ∈ q`, `extendOp` reduces to `smulUltrafilter x q`. -/
 theorem extendOp_pure_left {x : S} {q : Ultrafilter S} (hq : phi x ∈ q)
@@ -359,20 +359,20 @@ theorem extendOp_pure_left {x : S} {q : Ultrafilter S} (hq : phi x ∈ q)
 /-- On `(p, q.1)` with `q : delta S`, `extendOp` reduces to `betaMulDelta p q`. -/
 @[simp]
 theorem extendOp_delta_right (p : Ultrafilter S) (q : delta S)
-    (hmem : (p, q.1) ∈ extensionDomain S := mem_extensionDomain_iff.mpr (Or.inr q.2)) :
-    extendOp ⟨(p, q.1), hmem⟩ = betaMulDelta p q := rfl
+    (hmem : (p, q.val) ∈ extensionDomain S := mem_extensionDomain_iff.mpr (Or.inr q.property)) :
+    extendOp ⟨(p, q.val), hmem⟩ = betaMulDelta p q := rfl
 
 /-- Left translation `q ↦ extendOp (pure x, q)` is continuous on `{q : Ultrafilter S | phi x ∈ q}`.
 -/
 theorem continuous_extendOp_pure_left (x : S) :
     Continuous (fun q : {q : Ultrafilter S | phi x ∈ q} ↦
-      extendOp ⟨(pure x, q.1), mem_extensionDomain_iff.mpr (Or.inl ⟨x, rfl, q.2⟩)⟩) :=
+      extendOp ⟨(pure x, q.val), mem_extensionDomain_iff.mpr (Or.inl ⟨x, rfl, q.property⟩)⟩) :=
   continuous_smulUltrafilter x
 
 /-- Right translation `p ↦ extendOp (p, q.1)` is continuous on `Ultrafilter S` for `q : delta S`. -/
 theorem continuous_extendOp_delta_right (q : delta S) :
     Continuous (fun p : Ultrafilter S ↦
-      extendOp ⟨(p, q.1), mem_extensionDomain_iff.mpr (Or.inr q.2)⟩) :=
+      extendOp ⟨(p, q.val), mem_extensionDomain_iff.mpr (Or.inr q.property)⟩) :=
   continuous_betaMulDelta_left q
 
 /-- **Unique partial operation extension theorem**: `extendOp` is the unique map
@@ -385,9 +385,9 @@ theorem existsUnique_extendOp :
         g ⟨(pure x, pure y), mem_extensionDomain_iff.mpr
           (Or.inl ⟨x, rfl, Ultrafilter.mem_pure.mpr hy⟩)⟩ = pure (pmulOfMemPhi hy)) ∧
       (∀ x : S, Continuous (fun q : {q : Ultrafilter S | phi x ∈ q} ↦
-        g ⟨(pure x, q.1), mem_extensionDomain_iff.mpr (Or.inl ⟨x, rfl, q.2⟩)⟩)) ∧
+        g ⟨(pure x, q.val), mem_extensionDomain_iff.mpr (Or.inl ⟨x, rfl, q.property⟩)⟩)) ∧
       (∀ q : delta S, Continuous (fun p : Ultrafilter S ↦
-        g ⟨(p, q.1), mem_extensionDomain_iff.mpr (Or.inr q.2)⟩)) := by
+        g ⟨(p, q.val), mem_extensionDomain_iff.mpr (Or.inr q.property)⟩)) := by
   refine ⟨extendOp, ⟨fun x y hy ↦ extendOp_pure_pure hy, continuous_extendOp_pure_left,
       continuous_extendOp_delta_right⟩, fun g ⟨hg_pure, hg_left, hg_right⟩ ↦ ?_⟩
   have hpure_left : ∀ (x : S) (q : Ultrafilter S) (hq : phi x ∈ q),
@@ -433,7 +433,7 @@ theorem delta_eq_univ (S : Type*) [Semigroup S] : delta S = Set.univ := by
 
 /-- For a total semigroup `S`, topological semigroup isomorphism `delta S ≃* Ultrafilter S`. -/
 @[expose] def deltaMulEquiv (S : Type*) [Semigroup S] : delta S ≃* Ultrafilter S where
-  toFun p := p.1
+  toFun p := p.val
   invFun p := ⟨p, by rw [delta_eq_univ]; trivial⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -445,7 +445,7 @@ theorem delta_eq_univ (S : Type*) [Semigroup S] : delta S = Set.univ := by
 /-- Evaluation of `PaperLib.PartialSemigroup.deltaMulEquiv`. -/
 @[simp, grind =]
 theorem deltaMulEquiv_apply {S : Type*} [Semigroup S] (p : delta S) :
-    deltaMulEquiv S p = p.1 := rfl
+    deltaMulEquiv S p = p.val := rfl
 
 /-- Evaluation of `(PaperLib.PartialSemigroup.deltaMulEquiv S).symm`. -/
 @[simp, grind =]
@@ -455,13 +455,13 @@ theorem deltaMulEquiv_symm_apply {S : Type*} [Semigroup S] (p : Ultrafilter S) :
 /-- For a total semigroup `S`, canonical homeomorphism `delta S ≃ₜ Ultrafilter S`. -/
 @[expose] def deltaHomeomorph (S : Type*) [Semigroup S] : delta S ≃ₜ Ultrafilter S where
   toEquiv := (deltaMulEquiv S).toEquiv
-  continuous_toFun := continuous_subtype_val
+  continuous_toFun := continuous_subtypeVal
   continuous_invFun := continuous_id.subtype_mk _
 
 /-- Evaluation of `PaperLib.PartialSemigroup.deltaHomeomorph`. -/
 @[simp, grind =]
 theorem deltaHomeomorph_apply {S : Type*} [Semigroup S] (p : delta S) :
-    deltaHomeomorph S p = p.1 := rfl
+    deltaHomeomorph S p = p.val := rfl
 
 /-- Evaluation of `(PaperLib.PartialSemigroup.deltaHomeomorph S).symm`. -/
 @[simp, grind =]
@@ -483,22 +483,22 @@ variable {S : Type*} [PartialSemigroup S]
 /-- A subset `A : Set S` of a partial semigroup `S` is *central* if there exists a minimal
 idempotent `p : delta S` such that `A ∈ p.1`. -/
 @[expose] def IsCentral (A : Set S) : Prop :=
-  ∃ p : delta S, Semigroup.IsMinimalIdempotentElem p ∧ A ∈ p.1
+  ∃ p : delta S, Semigroup.IsMinimalIdempotentElem p ∧ A ∈ p.val
 
 /-- Definitional unfolding of `PaperLib.PartialSemigroup.IsCentral`. -/
 theorem isCentral_def (A : Set S) :
-    IsCentral A = (∃ p : delta S, Semigroup.IsMinimalIdempotentElem p ∧ A ∈ p.1) := rfl
+    IsCentral A = (∃ p : delta S, Semigroup.IsMinimalIdempotentElem p ∧ A ∈ p.val) := rfl
 
 /-- Equivalence characterization of `PaperLib.PartialSemigroup.IsCentral`. -/
 @[grind =]
 theorem isCentral_iff {A : Set S} :
-    IsCentral A ↔ ∃ p : delta S, Semigroup.IsMinimalIdempotentElem p ∧ A ∈ p.1 := Iff.rfl
+    IsCentral A ↔ ∃ p : delta S, Semigroup.IsMinimalIdempotentElem p ∧ A ∈ p.val := Iff.rfl
 
 /-- In any partial semigroup `S`, `A` is central iff there exists an idempotent
 `p ∈ Semigroup.minimalIdeal (delta S)` with `A ∈ p.1`. -/
 theorem isCentral_iff_exists_mem_minimalIdeal_idempotent {A : Set S} :
     IsCentral A ↔
-      ∃ p ∈ Semigroup.minimalIdeal (delta S), IsIdempotentElem p ∧ A ∈ p.1 := by
+      ∃ p ∈ Semigroup.minimalIdeal (delta S), IsIdempotentElem p ∧ A ∈ p.val := by
   simp only [isCentral_iff, Semigroup.isMinimalIdempotentElem_iff_mem_minimalIdempotents,
     Semigroup.mem_minimalIdempotents_iff]
   exact ⟨fun ⟨p, ⟨hpK, hpid⟩, hpA⟩ ↦ ⟨p, hpK, hpid, hpA⟩,
@@ -572,27 +572,27 @@ theorem isCSyndetic_iff_delta_subset [IsAdequate S] {A : Set S} :
 /-- A subset `A : Set S` of a partial semigroup `S` is *(algebraically) syndetic* if for every
 left ideal `L` of `delta S`, `L ∩ {p : delta S | A ∈ p.1}` is nonempty. -/
 @[expose] def IsSyndetic (A : Set S) : Prop :=
-  ∀ L : Set (delta S), Semigroup.IsLeftIdeal (delta S) L → (L ∩ {p : delta S | A ∈ p.1}).Nonempty
+  ∀ L : Set (delta S), Semigroup.IsLeftIdeal (delta S) L → (L ∩ {p : delta S | A ∈ p.val}).Nonempty
 
 /-- Definitional unfolding of `PaperLib.PartialSemigroup.IsSyndetic`. -/
 theorem isSyndetic_def (A : Set S) :
     IsSyndetic A =
       (∀ L : Set (delta S), Semigroup.IsLeftIdeal (delta S) L →
-        (L ∩ {p : delta S | A ∈ p.1}).Nonempty) := rfl
+        (L ∩ {p : delta S | A ∈ p.val}).Nonempty) := rfl
 
 /-- Equivalence characterization of `PaperLib.PartialSemigroup.IsSyndetic`. -/
 @[grind =]
 theorem isSyndetic_iff {A : Set S} :
     IsSyndetic A ↔
       ∀ L : Set (delta S), Semigroup.IsLeftIdeal (delta S) L →
-        (L ∩ {p : delta S | A ∈ p.1}).Nonempty := Iff.rfl
+        (L ∩ {p : delta S | A ∈ p.val}).Nonempty := Iff.rfl
 
 /-- In any partial semigroup `S`, `A` is syndetic iff `L ∩ {p | A ∈ p.1}` is nonempty for
 every minimal left ideal `L` of `delta S`. -/
 theorem isSyndetic_iff_forall_isMinimalLeftIdeal {A : Set S} :
     IsSyndetic A ↔
       ∀ L : Set (delta S), Semigroup.IsMinimalLeftIdeal (delta S) L →
-        (L ∩ {p : delta S | A ∈ p.1}).Nonempty := by
+        (L ∩ {p : delta S | A ∈ p.val}).Nonempty := by
   refine ⟨fun h L hL ↦ h L hL.isLeftIdeal, fun h L hL ↦ ?_⟩
   obtain ⟨J, hJL, hJmin⟩ := Semigroup.exists_isMinimalLeftIdeal_subset hL
   obtain ⟨p, hpJ, hpA⟩ := h J hJmin
@@ -607,7 +607,7 @@ theorem isSyndetic_iff_closure_inter_nonempty {A : Set S} :
   simp only [isSyndetic_iff, Ultrafilter.closure_image_pure_eq]
   constructor <;> intro h L hL
   · obtain ⟨p, hpL, hpA⟩ := h L hL
-    exact ⟨p.1, ⟨p, hpL, rfl⟩, hpA⟩
+    exact ⟨p.val, ⟨p, hpL, rfl⟩, hpA⟩
   · obtain ⟨_, ⟨p, hpL, rfl⟩, hpA⟩ := h L hL
     exact ⟨p, hpL, hpA⟩
 
@@ -664,7 +664,7 @@ theorem IsSyndetic.isCSyndetic [IsAdequate S] {A : Set S} (hA : IsSyndetic A) : 
   obtain ⟨_, ⟨p, rfl⟩, hpqA⟩ := hA L hL
   rw [Set.mem_ofPred_eq, mem_mul_delta_iff] at hpqA
   obtain ⟨t, ht⟩ := Ultrafilter.nonempty_of_mem hpqA
-  have hcompl : (leftPreimage t A)ᶜ ∈ q.1 := hq₀ _ (Or.inr ⟨t, rfl⟩)
+  have hcompl : (leftPreimage t A)ᶜ ∈ q.val := hq₀ _ (Or.inr ⟨t, rfl⟩)
   exact (Ultrafilter.compl_mem_iff_notMem.mp hcompl) ht
 
 section TotalSemigroupBridges
@@ -724,12 +724,12 @@ theorem isSyndetic_iff_isSyndeticSet {S : Type*} [Semigroup S] [Nonempty S] {A :
   · intro hA L hL
     obtain ⟨F, hF⟩ := Set.isSyndeticSet_iff_iUnion_eq_univ.mp hA
     obtain ⟨q, hqL⟩ := hL.nonempty
-    have huniv : (⋃ t ∈ F, Set.leftPreimageSet t A) ∈ q.1 := hF ▸ Filter.univ_mem
+    have huniv : (⋃ t ∈ F, Set.leftPreimageSet t A) ∈ q.val := hF ▸ Filter.univ_mem
     obtain ⟨t, _, htq⟩ := (Ultrafilter.finite_biUnion_mem_iff F.finite_toSet).mp huniv
     let pt : delta S := (deltaMulEquiv S).symm (pure t)
     refine ⟨pt * q, hL.mul_mem pt hqL, ?_⟩
     rw [Set.mem_ofPred_eq, mem_mul_delta_iff]
-    change {x : S | leftPreimage x A ∈ q.1} ∈ (pure t : Ultrafilter S)
+    change {x : S | leftPreimage x A ∈ q.val} ∈ (pure t : Ultrafilter S)
     rw [Ultrafilter.mem_pure, Set.mem_ofPred_eq, leftPreimage_eq_leftPreimageSet]
     exact htq
 
@@ -754,7 +754,7 @@ theorem not_isSyndetic_one_mem_nonemptyFinset_pnat :
     ¬ IsSyndetic {F : NonemptyFinset ℕ+ | (1 : ℕ+) ∈ F.finset} := by
   intro hsyn
   obtain ⟨p, -, hpA⟩ := hsyn Set.univ Semigroup.isLeftIdeal_univ
-  have hphi : phi oneSingletonPnat ∈ p.1 := p.2 oneSingletonPnat
+  have hphi : phi oneSingletonPnat ∈ p.val := p.property oneSingletonPnat
   have hdisj : phi oneSingletonPnat ⊆ ({F : NonemptyFinset ℕ+ | (1 : ℕ+) ∈ F.finset})ᶜ := by
     intro G hG hGA
     rw [NonemptyFinset.mem_phi_iff] at hG
@@ -762,7 +762,7 @@ theorem not_isSyndetic_one_mem_nonemptyFinset_pnat :
     rw [hmax] at hG
     have hle : G.min' ≤ 1 := G.min'_le hGA
     exact absurd hG (not_lt_of_ge hle)
-  have hcompl : ({F : NonemptyFinset ℕ+ | (1 : ℕ+) ∈ F.finset})ᶜ ∈ p.1 :=
+  have hcompl : ({F : NonemptyFinset ℕ+ | (1 : ℕ+) ∈ F.finset})ᶜ ∈ p.val :=
     Filter.mem_of_superset hphi hdisj
   exact (Ultrafilter.compl_mem_iff_notMem.mp hcompl) hpA
 

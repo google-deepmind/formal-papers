@@ -9,6 +9,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Metrizable.Basic
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.GroupTheory.Amenable.Abelian
 import TauCeti.GroupTheory.Amenable.FreeGroup
@@ -28,7 +29,7 @@ with subsingleton and nontrivial boundary characterizations for amenable and non
    proof combines extreme-point rigidity for compact-convex state barycenters, Hahn–Banach
    extension on a shift orbit closure, Zorn's lemma for minimal invariant closed convex sets of
    probability states, and Milman's converse
-   (`Convex.extremePoints_closure_convexHull_subset_closure`).
+   (`TauCeti.extremePoints_closure_convexHull_subset_closure`).
 2. **Universal Furstenberg Boundary and Furman's Kernel Theorem** (`Group.FurstenbergBoundary`,
    `Group.isBoundaryAction_furstenbergBoundary`,
    `Group.FurstenbergBoundary.exists_continuous_equivariant_surjective`,
@@ -64,6 +65,11 @@ with subsingleton and nontrivial boundary characterizations for amenable and non
   `Group.subsingleton_furstenbergBoundary_multiplicative_int`,
   `Group.nontrivial_furstenbergBoundary_of_not_hasFoelnerSets`,
   `Group.nontrivial_furstenbergBoundary_freeGroup_two`
+
+## References
+
+* Tattwamasi Amrutam, Yair Hartman, Hanna Oppelmayer, *On the amenable subalgebras of group von
+  Neumann algebras*, arXiv:2309.10494 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,13 +91,13 @@ private theorem probState_eq_diracState_of_stateBarycenter_mem_extremePoints
     [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] [T2Space E]
     {K : Set E} [CompactSpace K] (hKne : K.Nonempty) (hKcomp : IsCompact K) (hKconv : Convex ℝ K)
     {e : E} (he : e ∈ K.extremePoints ℝ) (ν : ContinuousMap.ProbState K)
-    (hbar : ν.toPositiveLinearMap.stateBarycenter hKne hKcomp hKconv ν.2.2 = e) :
+    (hbar : ν.toPositiveLinearMap.stateBarycenter hKne hKcomp hKconv ν.property.2 = e) :
     ν = ContinuousMap.diracState ⟨e, extremePoints_subset he⟩ := by
-  have hbar_apply : ∀ ℓ : StrongDual ℝ E, ℓ e = ν.1 (ℓ.restrictContinuousMap K) := fun ℓ ↦ by
+  have hbar_apply : ∀ ℓ : StrongDual ℝ E, ℓ e = ν.val (ℓ.restrictContinuousMap K) := fun ℓ ↦ by
     rw [← hbar]
-    exact ν.toPositiveLinearMap.apply_stateBarycenter hKne hKcomp hKconv ν.2.2 ℓ
+    exact ν.toPositiveLinearMap.apply_stateBarycenter hKne hKcomp hKconv ν.property.2 ℓ
   have hzero_outside_halfspace : ∀ (ℓ : StrongDual ℝ E) (u : ℝ), u < ℓ e →
-      ∀ g : C(K, ℝ), 0 ≤ g → (∀ y : K, u < ℓ y.1 → g y = 0) → ν.1 g = 0 := by
+      ∀ g : C(K, ℝ), 0 ≤ g → (∀ y : K, u < ℓ y.val → g y = 0) → ν.val g = 0 := by
     intro ℓ u hu g hg0 hgsupp
     let M : ℝ := ‖g‖ + 1
     have hMpos : 0 < M := by positivity
@@ -102,23 +108,23 @@ private theorem probState_eq_diracState_of_stateBarycenter_mem_extremePoints
       have hgy : g y ≤ ‖g‖ := (le_abs_self _).trans
         (by simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm g y)
       rw [inv_mul_le_iff₀ hMpos, mul_one]; linarith
-    have hhsupp : ∀ y : K, u < ℓ y.1 → h y = 0 := fun y hy ↦ by
+    have hhsupp : ∀ y : K, u < ℓ y.val → h y = 0 := fun y hy ↦ by
       change M⁻¹ * g y = 0; rw [hgsupp y hy, mul_zero]
-    have hνh_nonneg : 0 ≤ ν.1 h := ν.2.1 h hh0
-    have hνh_le_one : ν.1 h ≤ 1 := by
-      simpa [ν.2.2] using ContinuousMap.probStateSet_monotone ν.2 hh1
-    suffices hνh0 : ν.1 h = 0 by
-      have hval : ν.1 h = M⁻¹ * ν.1 g := map_smul ν.1 M⁻¹ g
+    have hνh_nonneg : 0 ≤ ν.val h := ν.property.1 h hh0
+    have hνh_le_one : ν.val h ≤ 1 := by
+      simpa [ν.property.2] using ContinuousMap.probStateSet_monotone ν.property hh1
+    suffices hνh0 : ν.val h = 0 by
+      have hval : ν.val h = M⁻¹ * ν.val g := map_smul ν.val M⁻¹ g
       rw [hνh0] at hval
       exact (mul_eq_zero.1 hval.symm).resolve_left (inv_ne_zero hMpos.ne')
     by_contra hνh_ne
-    have hνh_pos : 0 < ν.1 h := lt_of_le_of_ne hνh_nonneg (Ne.symm hνh_ne)
-    by_cases hνh_eq1 : ν.1 h = 1
-    · have hℓ_bound : ∀ y : K, ℓ y.1 ≤ u + (‖ℓ.restrictContinuousMap K‖ + |u|) * (1 - h y) := by
+    have hνh_pos : 0 < ν.val h := lt_of_le_of_ne hνh_nonneg (Ne.symm hνh_ne)
+    by_cases hνh_eq1 : ν.val h = 1
+    · have hℓ_bound : ∀ y : K, ℓ y.val ≤ u + (‖ℓ.restrictContinuousMap K‖ + |u|) * (1 - h y) := by
         intro y
-        by_cases hy : u < ℓ y.1
+        by_cases hy : u < ℓ y.val
         · rw [hhsupp y hy, sub_zero, mul_one]
-          have h1 : ℓ y.1 ≤ ‖ℓ.restrictContinuousMap K‖ := by
+          have h1 : ℓ y.val ≤ ‖ℓ.restrictContinuousMap K‖ := by
             have := ContinuousMap.norm_coe_le_norm (ℓ.restrictContinuousMap K) y
             rw [Real.norm_eq_abs, ContinuousLinearMap.restrictContinuousMap_apply] at this
             exact (le_abs_self _).trans this
@@ -134,36 +140,36 @@ private theorem probState_eq_diracState_of_stateBarycenter_mem_extremePoints
           u * 1 + (‖ℓ.restrictContinuousMap K‖ + |u|) * (1 - h y)
         rw [ContinuousLinearMap.restrictContinuousMap_apply, mul_one]
         exact hℓ_bound y
-      have hνle := ContinuousMap.probStateSet_monotone ν.2 hle
-      have hrhs : ν.1 rhs = u := by simp [rhs, map_add, map_sub, map_smul, ν.2.2, hνh_eq1]
+      have hνle := ContinuousMap.probStateSet_monotone ν.property hle
+      have hrhs : ν.val rhs = u := by simp [rhs, map_add, map_sub, map_smul, ν.property.2, hνh_eq1]
       rw [← hbar_apply ℓ, hrhs] at hνle
       linarith
-    · set t : ℝ := ν.1 h
+    · set t : ℝ := ν.val h
       have ht0 : 0 < t := hνh_pos
       have ht1 : 0 < 1 - t := sub_pos.2 (lt_of_le_of_ne hνh_le_one hνh_eq1)
       let Λ₁ : C(K, ℝ) →ₚ[ℝ] ℝ :=
-        { toFun f := t⁻¹ * ν.1 (h * f)
+        { toFun f := t⁻¹ * ν.val (h * f)
           map_add' f₁ f₂ := by rw [mul_add, map_add, mul_add]
           map_smul' c f := by
-            change t⁻¹ * ν.1 (h * (c • f)) = c * (t⁻¹ * ν.1 (h * f))
+            change t⁻¹ * ν.val (h * (c • f)) = c * (t⁻¹ * ν.val (h * f))
             rw [mul_smul_comm, map_smul, smul_eq_mul]; ring
           monotone' f₁ f₂ hle := mul_le_mul_of_nonneg_left
-            (ContinuousMap.probStateSet_monotone ν.2 fun y ↦
+            (ContinuousMap.probStateSet_monotone ν.property fun y ↦
               mul_le_mul_of_nonneg_left (hle y) (hh0 y)) (inv_nonneg.2 ht0.le) }
       let Λ₂ : C(K, ℝ) →ₚ[ℝ] ℝ :=
-        { toFun f := (1 - t)⁻¹ * ν.1 ((1 - h) * f)
+        { toFun f := (1 - t)⁻¹ * ν.val ((1 - h) * f)
           map_add' f₁ f₂ := by rw [mul_add, map_add, mul_add]
           map_smul' c f := by
-            change (1 - t)⁻¹ * ν.1 ((1 - h) * (c • f)) = c * ((1 - t)⁻¹ * ν.1 ((1 - h) * f))
+            change (1 - t)⁻¹ * ν.val ((1 - h) * (c • f)) = c * ((1 - t)⁻¹ * ν.val ((1 - h) * f))
             rw [mul_smul_comm, map_smul, smul_eq_mul]; ring
           monotone' f₁ f₂ hle := mul_le_mul_of_nonneg_left
-            (ContinuousMap.probStateSet_monotone ν.2 fun y ↦
+            (ContinuousMap.probStateSet_monotone ν.property fun y ↦
               mul_le_mul_of_nonneg_left (hle y) (sub_nonneg.2 (hh1 y))) (inv_nonneg.2 ht1.le) }
       have hΛ₁1 : Λ₁ 1 = 1 := by
-        change t⁻¹ * ν.1 (h * 1) = 1; rw [mul_one]; exact inv_mul_cancel₀ ht0.ne'
+        change t⁻¹ * ν.val (h * 1) = 1; rw [mul_one]; exact inv_mul_cancel₀ ht0.ne'
       have hΛ₂1 : Λ₂ 1 = 1 := by
-        change (1 - t)⁻¹ * ν.1 ((1 - h) * 1) = 1
-        rw [mul_one, map_sub, ν.2.2]; exact inv_mul_cancel₀ ht1.ne'
+        change (1 - t)⁻¹ * ν.val ((1 - h) * 1) = 1
+        rw [mul_one, map_sub, ν.property.2]; exact inv_mul_cancel₀ ht1.ne'
       let x₁ : E := Λ₁.stateBarycenter hKne hKcomp hKconv hΛ₁1
       let x₂ : E := Λ₂.stateBarycenter hKne hKcomp hKconv hΛ₂1
       have hcomb : t • x₁ + (1 - t) • x₂ = e := by
@@ -171,31 +177,31 @@ private theorem probState_eq_diracState_of_stateBarycenter_mem_extremePoints
         rw [map_add, map_smul, map_smul,
           Λ₁.apply_stateBarycenter hKne hKcomp hKconv hΛ₁1 φ,
           Λ₂.apply_stateBarycenter hKne hKcomp hKconv hΛ₂1 φ, hbar_apply φ]
-        change t * (t⁻¹ * ν.1 (h * φ.restrictContinuousMap K)) +
-          (1 - t) * ((1 - t)⁻¹ * ν.1 ((1 - h) * φ.restrictContinuousMap K)) =
-            ν.1 (φ.restrictContinuousMap K)
+        change t * (t⁻¹ * ν.val (h * φ.restrictContinuousMap K)) +
+          (1 - t) * ((1 - t)⁻¹ * ν.val ((1 - h) * φ.restrictContinuousMap K)) =
+            ν.val (φ.restrictContinuousMap K)
         rw [mul_inv_cancel_left₀ ht0.ne', mul_inv_cancel_left₀ ht1.ne', ← map_add, ← add_mul,
           add_sub_cancel, one_mul]
       have hx₁_eq : x₁ = e := he.2 (Λ₁.stateBarycenter_mem hKne hKcomp hKconv hΛ₁1)
         (Λ₂.stateBarycenter_mem hKne hKcomp hKconv hΛ₂1) ⟨t, 1 - t, ht0, ht1, by ring, hcomb⟩
       have hℓx₁ : ℓ x₁ ≤ u := by
         rw [Λ₁.apply_stateBarycenter hKne hKcomp hKconv hΛ₁1 ℓ]
-        change t⁻¹ * ν.1 (h * ℓ.restrictContinuousMap K) ≤ u
+        change t⁻¹ * ν.val (h * ℓ.restrictContinuousMap K) ≤ u
         have hpt : h * ℓ.restrictContinuousMap K ≤ u • h := fun y ↦ by
           change h y * (ℓ.restrictContinuousMap K) y ≤ u * h y
           rw [ContinuousLinearMap.restrictContinuousMap_apply]
-          by_cases hy : u < ℓ y.1
+          by_cases hy : u < ℓ y.val
           · rw [hhsupp y hy, zero_mul, mul_zero]
           · push Not at hy; rw [mul_comm]; exact mul_le_mul_of_nonneg_right hy (hh0 y)
-        have hmon := ContinuousMap.probStateSet_monotone ν.2 hpt
+        have hmon := ContinuousMap.probStateSet_monotone ν.property hpt
         rw [map_smul, smul_eq_mul] at hmon
-        calc t⁻¹ * ν.1 (h * ℓ.restrictContinuousMap K)
+        calc t⁻¹ * ν.val (h * ℓ.restrictContinuousMap K)
             ≤ t⁻¹ * (u * t) := mul_le_mul_of_nonneg_left hmon (inv_nonneg.2 ht0.le)
           _ = u := by field_simp [ht0.ne']
       rw [hx₁_eq] at hℓx₁; linarith
   refine Subtype.ext (DFunLike.ext _ _ fun f ↦ ?_)
-  suffices hε : ∀ ε > 0, |ν.1 f - f ⟨e, extremePoints_subset he⟩| ≤ ε by
-    have h0 : |ν.1 f - f ⟨e, extremePoints_subset he⟩| = 0 :=
+  suffices hε : ∀ ε > 0, |ν.val f - f ⟨e, extremePoints_subset he⟩| ≤ ε by
+    have h0 : |ν.val f - f ⟨e, extremePoints_subset he⟩| = 0 :=
       le_antisymm (le_of_forall_pos_le_add fun ε hε' ↦ by simpa using hε ε hε') (abs_nonneg _)
     exact sub_eq_zero.1 (abs_eq_zero.1 h0)
   intro ε hε
@@ -205,28 +211,29 @@ private theorem probState_eq_diracState_of_stateBarycenter_mem_extremePoints
   have hS_comp : IsCompact S :=
     (isClosed_le continuous_const (f.continuous.sub continuous_const).abs).isCompact
   have he_not_S : ⟨e, extremePoints_subset he⟩ ∉ S := by simp [S, hε]
-  have hcover : ∀ y ∈ S, ∃ (ℓ : StrongDual ℝ E) (u : ℝ), u < ℓ e ∧ ℓ y.1 < u := by
+  have hcover : ∀ y ∈ S, ∃ (ℓ : StrongDual ℝ E) (u : ℝ), u < ℓ e ∧ ℓ y.val < u := by
     intro y hy
-    have hne : y.1 ≠ e := fun h ↦ he_not_S (by rwa [show y = ⟨e, extremePoints_subset he⟩ from
+    have hne : y.val ≠ e := fun h ↦ he_not_S (by rwa [show y = ⟨e, extremePoints_subset he⟩ from
       Subtype.ext h] at hy)
     obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_ne_zero (R := ℝ) (sub_ne_zero.2 hne.symm)
     rw [map_sub] at hℓ
     rcases lt_or_gt_of_ne (sub_ne_zero.1 hℓ) with hlt | hgt
-    · refine ⟨-ℓ, (-ℓ e + -ℓ y.1) / 2, ?_, ?_⟩ <;> simp <;> linarith
-    · refine ⟨ℓ, (ℓ e + ℓ y.1) / 2, ?_, ?_⟩ <;> linarith
+    · refine ⟨-ℓ, (-ℓ e + -ℓ y.val) / 2, ?_, ?_⟩ <;> simp <;> linarith
+    · refine ⟨ℓ, (ℓ e + ℓ y.val) / 2, ?_, ?_⟩ <;> linarith
   choose ℓ u hu_e hu_y using hcover
   obtain ⟨F, hF⟩ := hS_comp.elim_finite_subcover
-    (fun y : S ↦ {z : K | ℓ y.1 y.2 z.1 < u y.1 y.2})
-    (fun y ↦ isOpen_lt ((ℓ y.1 y.2).continuous.comp continuous_subtype_val) continuous_const)
+    (fun y : S ↦ {z : K | ℓ y.val y.property z.val < u y.val y.property})
+    (fun y ↦ isOpen_lt ((ℓ y.val y.property).continuous.comp continuous_subtypeVal)
+        continuous_const)
     (fun y hy ↦ Set.mem_iUnion.2 ⟨⟨y, hy⟩, hu_y y hy⟩)
   let φ : S → C(K, ℝ) := fun i ↦
-    ⟨fun z ↦ max (u i.1 i.2 - ℓ i.1 i.2 z.1) 0,
-      (continuous_const.sub ((ℓ i.1 i.2).continuous.comp continuous_subtype_val)).max
+    ⟨fun z ↦ max (u i.val i.property - ℓ i.val i.property z.val) 0,
+      (continuous_const.sub ((ℓ i.val i.property).continuous.comp continuous_subtypeVal)).max
         continuous_const⟩
   have hφ_pos : ∀ z ∈ S, 0 < ∑ i ∈ F, φ i z := fun z hz ↦ by
     obtain ⟨i, hiF, hzi⟩ := Set.mem_iUnion₂.1 (hF hz)
     exact Finset.sum_pos' (fun j _ ↦ le_max_right _ _) ⟨i, hiF, lt_max_of_lt_left (sub_pos.2 hzi)⟩
-  have hνg : ν.1 g = 0 := by
+  have hνg : ν.val g = 0 := by
     by_cases hSne : S.Nonempty
     · have hsum_cont : Continuous (fun z : K ↦ ∑ i ∈ F, φ i z) :=
         (∑ i ∈ F, φ i).continuous.congr fun z ↦ by simp
@@ -248,13 +255,14 @@ private theorem probState_eq_diracState_of_stateBarycenter_mem_extremePoints
             (by linarith [not_le.1 (show ¬ ε ≤ |f z - f ⟨e, extremePoints_subset he⟩| from hzS)])]
           exact mul_nonneg (div_nonneg (norm_nonneg g) hδpos.le)
             (Finset.sum_nonneg fun i _ ↦ le_max_right _ _)
-      have hνφ : ∀ i ∈ F, ν.1 (φ i) = 0 := fun i _ ↦
-        hzero_outside_halfspace (ℓ i.1 i.2) (u i.1 i.2) (hu_e i.1 i.2) (φ i)
+      have hνφ : ∀ i ∈ F, ν.val (φ i) = 0 := fun i _ ↦
+        hzero_outside_halfspace (ℓ i.val i.property) (u i.val i.property) (hu_e i.val i.property)
+            (φ i)
           (fun z ↦ le_max_right _ _) fun z hz ↦ max_eq_right (by linarith)
-      have hsum0 : ν.1 ((‖g‖ / δ) • ∑ i ∈ F, φ i) = 0 := by
+      have hsum0 : ν.val ((‖g‖ / δ) • ∑ i ∈ F, φ i) = 0 := by
         rw [map_smul, map_sum, Finset.sum_eq_zero hνφ, smul_zero]
-      exact le_antisymm (hsum0 ▸ ContinuousMap.probStateSet_monotone ν.2 hdom)
-        (ν.2.1 g fun y ↦ le_max_right _ _)
+      exact le_antisymm (hsum0 ▸ ContinuousMap.probStateSet_monotone ν.property hdom)
+        (ν.property.1 g fun y ↦ le_max_right _ _)
     · have hg_zero : g = 0 := by
         ext z
         have hz : ¬ ε ≤ |f z - f ⟨e, extremePoints_subset he⟩| := fun h ↦ hSne ⟨z, h⟩
@@ -272,9 +280,9 @@ private theorem probState_eq_diracState_of_stateBarycenter_mem_extremePoints
       f y - f ⟨e, extremePoints_subset he⟩ * 1
     linarith [neg_abs_le (f y - f ⟨e, extremePoints_subset he⟩),
       le_max_left (|f y - f ⟨e, extremePoints_subset he⟩| - ε) 0]
-  have hhi := ContinuousMap.probStateSet_monotone ν.2 hbound_hi
-  have hlo := ContinuousMap.probStateSet_monotone ν.2 hbound_lo
-  simp only [map_sub, map_add, map_neg, map_smul, smul_eq_mul, ν.2.2, mul_one, hνg, zero_add]
+  have hhi := ContinuousMap.probStateSet_monotone ν.property hbound_hi
+  have hlo := ContinuousMap.probStateSet_monotone ν.property hbound_lo
+  simp only [map_sub, map_add, map_neg, map_smul, smul_eq_mul, ν.property.2, mul_one, hνg, zero_add]
     at hhi hlo
   exact abs_le.2 ⟨hlo, hhi⟩
 
@@ -315,10 +323,10 @@ private theorem isBoundaryAction_closure_extremePoints_of_minimal_convex
       (∀ g : G, ContinuousMap.weakDualSMul g '' L ⊆ L) → L = K₀) :
     let X : Type _ := closure (K₀.extremePoints ℝ)
     let actX : MulAction G X :=
-      { smul g x := ⟨ContinuousMap.weakDualSMul g x.1,
-          weakDualSMul_mem_closure_extremePoints hK₀inv g x.2⟩
-        one_smul x := Subtype.ext (ContinuousMap.weakDualSMul_one x.1)
-        mul_smul g h x := Subtype.ext (ContinuousMap.weakDualSMul_mul g h x.1) }
+      { smul g x := ⟨ContinuousMap.weakDualSMul g x.val,
+          weakDualSMul_mem_closure_extremePoints hK₀inv g x.property⟩
+        one_smul x := Subtype.ext (ContinuousMap.weakDualSMul_one x.val)
+        mul_smul g h x := Subtype.ext (ContinuousMap.weakDualSMul_mul g h x.val) }
     have hK₀comp : IsCompact K₀ :=
       ContinuousMap.isCompact_probStateSet.of_isClosed_subset hK₀cl hK₀sub
     have hXsub : closure (K₀.extremePoints ℝ) ⊆ K₀ := closure_minimal extremePoints_subset hK₀cl
@@ -326,7 +334,7 @@ private theorem isBoundaryAction_closure_extremePoints_of_minimal_convex
       isCompact_iff_compactSpace.mp (hK₀comp.of_isClosed_subset isClosed_closure hXsub)
     have _ : @ContinuousConstSMul G X _ actX.toSMul :=
       ⟨fun g ↦ continuous_induced_rng.2
-        ((ContinuousMap.continuous_weakDualSMul g).comp continuous_subtype_val)⟩
+        ((ContinuousMap.continuous_weakDualSMul g).comp continuous_subtypeVal)⟩
     @MulAction.IsBoundaryAction G X _ _ _ actX _ := by
   intro X actX hK₀comp hXsub _ _
   let _ : MulAction G X := actX
@@ -334,30 +342,31 @@ private theorem isBoundaryAction_closure_extremePoints_of_minimal_convex
     obtain ⟨e, he⟩ := hK₀comp.extremePoints_nonempty hK₀ne
     exact ⟨⟨e, subset_closure he⟩⟩
   refine ⟨hXne, fun ν y ↦ ?_⟩
-  let ι : C(X, K₀) := ⟨fun x ↦ ⟨x.1, hXsub x.2⟩, continuous_induced_rng.2 continuous_subtype_val⟩
+  let ι : C(X, K₀) :=
+      ⟨fun x ↦ ⟨x.val, hXsub x.property⟩, continuous_induced_rng.2 continuous_subtypeVal⟩
   have hι_inj : Function.Injective ι := fun x₁ x₂ h ↦
     Subtype.ext (congrArg (Subtype.val : K₀ → _) h)
   have _ : CompactSpace K₀ := isCompact_iff_compactSpace.mp hK₀comp
   let β : ContinuousMap.ProbState X → WeakDual ℝ C(Z, ℝ) := fun μ ↦
     (ContinuousMap.ProbState.map ι μ).toPositiveLinearMap.stateBarycenter hK₀ne hK₀comp hK₀conv
-      (ContinuousMap.ProbState.map ι μ).2.2
+      (ContinuousMap.ProbState.map ι μ).property.2
   have hβ_mem : ∀ μ : ContinuousMap.ProbState X, β μ ∈ K₀ := fun μ ↦
     (ContinuousMap.ProbState.map ι μ).toPositiveLinearMap.stateBarycenter_mem hK₀ne hK₀comp
-      hK₀conv (ContinuousMap.ProbState.map ι μ).2.2
+      hK₀conv (ContinuousMap.ProbState.map ι μ).property.2
   have hβ_eval : ∀ (μ : ContinuousMap.ProbState X) (ℓ : StrongDual ℝ (WeakDual ℝ C(Z, ℝ))),
-      ℓ (β μ) = μ.1 ((ℓ.restrictContinuousMap K₀).comp ι) := fun μ ℓ ↦
+      ℓ (β μ) = μ.val ((ℓ.restrictContinuousMap K₀).comp ι) := fun μ ℓ ↦
     (ContinuousMap.ProbState.map ι μ).toPositiveLinearMap.apply_stateBarycenter hK₀ne hK₀comp
-      hK₀conv (ContinuousMap.ProbState.map ι μ).2.2 ℓ
+      hK₀conv (ContinuousMap.ProbState.map ι μ).property.2 ℓ
   have hβ_cont : Continuous β := by
     refine WeakDual.continuous_of_continuous_eval fun f ↦ ?_
     let ℓ : StrongDual ℝ (WeakDual ℝ C(Z, ℝ)) :=
       { toFun := fun φ ↦ φ f, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
-        cont := WeakDual.eval_continuous (𝕜 := ℝ) f }
-    have heq : (fun μ ↦ β μ f) = fun μ ↦ μ.1 ((ℓ.restrictContinuousMap K₀).comp ι) := by
+        cont := WeakDual.continuous_eval (𝕜 := ℝ) continuous_id f }
+    have heq : (fun μ ↦ β μ f) = fun μ ↦ μ.val ((ℓ.restrictContinuousMap K₀).comp ι) := by
       ext μ; exact hβ_eval μ ℓ
     rw [heq]
-    exact (WeakDual.eval_continuous (𝕜 := ℝ) ((ℓ.restrictContinuousMap K₀).comp ι)).comp
-      continuous_subtype_val
+    exact WeakDual.continuous_eval (𝕜 := ℝ) continuous_subtypeVal
+      ((ℓ.restrictContinuousMap K₀).comp ι)
   have hβ_smul : ∀ (g : G) (μ : ContinuousMap.ProbState X),
       β (g • μ) = ContinuousMap.weakDualSMul g (β μ) := fun g μ ↦ by
     refine SeparatingDual.eq_iff_forall_dual_eq (R := ℝ).2 fun ℓ ↦ ?_
@@ -396,7 +405,7 @@ private theorem isBoundaryAction_closure_extremePoints_of_minimal_convex
   have hext_sub : K₀.extremePoints ℝ ⊆ β '' O := by
     have hC_comp : IsCompact C := hK₀comp.of_isClosed_subset isClosed_closure hC_sub
     have hsubC : C.extremePoints ℝ ⊆ β '' O :=
-      (Convex.extremePoints_closure_convexHull_subset_closure hC_comp).trans hβO_cl.closure_eq.le
+      (TauCeti.extremePoints_closure_convexHull_subset_closure hC_comp).trans hβO_cl.closure_eq.le
     intro e he
     exact hsubC (hC_eq.symm ▸ he)
   have hdirac_ext : ∀ e : WeakDual ℝ C(Z, ℝ), (he : e ∈ K₀.extremePoints ℝ) →
@@ -409,16 +418,16 @@ private theorem isBoundaryAction_closure_extremePoints_of_minimal_convex
     rwa [← ContinuousMap.ProbState.eq_diracState_of_map_eq_diracState hι_inj hmap_eq]
   have hpre : IsClosed ((ContinuousMap.diracState (X := X)) ⁻¹' O) :=
     isClosed_closure.preimage ContinuousMap.continuous_diracState
-  have hdense : Dense {x : X | x.1 ∈ K₀.extremePoints ℝ} := by
+  have hdense : Dense {x : X | x.val ∈ K₀.extremePoints ℝ} := by
     rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
     intro x; rw [mem_closure_iff]; intro U hUo hxU
     obtain ⟨V, hVo, hVU⟩ := isOpen_induced_iff.1 hUo
     subst hVU
-    obtain ⟨e, heV, heExt⟩ := mem_closure_iff.1 x.2 V hVo hxU
+    obtain ⟨e, heV, heExt⟩ := mem_closure_iff.1 x.property V hVo hxU
     exact ⟨⟨e, subset_closure heExt⟩, heV, heExt⟩
   have hall : (Set.univ : Set X) ⊆ (ContinuousMap.diracState (X := X)) ⁻¹' O := by
     rw [← hdense.closure_eq]
-    exact closure_minimal (fun x hx ↦ hdirac_ext x.1 hx) hpre
+    exact closure_minimal (fun x hx ↦ hdirac_ext x.val hx) hpre
   exact hall (Set.mem_univ y)
 
 /-- Existence of a minimal nonempty weak-$*$ closed convex `G`-invariant subset of `probStateSet Z`
@@ -447,10 +456,10 @@ private theorem exists_minimal_closed_convex_invariant_probStateSet
       · exact ⟨⟨s₂, hs₂⟩, h21, Set.Subset.rfl⟩
     have hne : (⋂ s : c, (s : Set (WeakDual ℝ C(Z, ℝ)))).Nonempty :=
       IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-        (fun s : c ↦ s.1) hdir (fun s ↦ (hcS s.2).2.1)
+        (fun s : c ↦ s.val) hdir (fun s ↦ (hcS s.property).2.1)
         (fun s ↦ ContinuousMap.isCompact_probStateSet.of_isClosed_subset
-          (hcS s.2).2.2.1 (hcS s.2).1)
-        (fun s ↦ (hcS s.2).2.2.1)
+          (hcS s.property).2.2.1 (hcS s.property).1)
+        (fun s ↦ (hcS s.property).2.2.1)
     rcases hcne with ⟨s₀, hs₀⟩
     refine ⟨⋂ s ∈ c, s, ⟨(Set.biInter_subset_of_mem hs₀).trans (hcS hs₀).1,
       by rwa [Set.biInter_eq_iInter], isClosed_biInter fun s hs ↦ (hcS hs).2.2.1,
@@ -483,7 +492,7 @@ private theorem exists_finset_no_mean_invariant_of_not_hasFoelnerSets
     obtain ⟨T, hT, -⟩ := N.exists_isComplement_right 1
     let r : G → N := fun x ↦ (hT.equiv x).1
     have hr : ∀ (a : N) (x : G), r ((a : G) * x) = a * r x := fun a x ↦ by
-      simp [r, hT.equiv_mul_left_of_mem a.2]
+      simp [r, hT.equiv_mul_left_of_mem a.property]
     have hinv : (m.mapOfDiscrete r).IsLeftInvariant := by
       rw [TauCeti.Mean.isLeftInvariant_iff]
       intro a f
@@ -505,14 +514,14 @@ private theorem exists_finset_no_mean_invariant_of_not_hasFoelnerSets
   rcases hfin with ⟨s, hs⟩
   classical
   let e : Fin (Fintype.card s) ≃ s := (Fintype.equivFin s).symm
-  refine ⟨Fintype.card s, fun i ↦ (e i).1.1,
-    fun i ↦ TauCeti.UCB.discreteAlgEquiv G (e i).1.2, fun m ↦ ?_⟩
+  refine ⟨Fintype.card s, fun i ↦ (e i).val.1,
+    fun i ↦ TauCeti.UCB.discreteAlgEquiv G (e i).val.2, fun m ↦ ?_⟩
   obtain ⟨p, hps, hne⟩ := hs m
   refine ⟨e.symm ⟨p, hps⟩, ?_⟩
   have hsymm : (TauCeti.UCB.discreteAlgEquiv G).symm
-      (TauCeti.UCB.discreteAlgEquiv G (e (e.symm ⟨p, hps⟩)).1.2) = p.2 := by
+      (TauCeti.UCB.discreteAlgEquiv G (e (e.symm ⟨p, hps⟩)).val.2) = p.2 := by
     rw [e.apply_symm_apply, AlgEquiv.symm_apply_apply]
-  have hfst : ((e (e.symm ⟨p, hps⟩)).1.1 : G) = (p.1 : G) := by rw [e.apply_symm_apply]
+  have hfst : ((e (e.symm ⟨p, hps⟩)).val.1 : G) = (p.1 : G) := by rw [e.apply_symm_apply]
   rw [hsymm, hfst]
   exact hne
 
@@ -555,13 +564,13 @@ private theorem exists_boundary_core {G : Type u} [Group G] {s : G}
   have _ : CompactSpace Z := isCompact_iff_compactSpace.mp isClosed_closure.isCompact
   have _ : Nonempty Z := ⟨⟨Φ 1, subset_closure ⟨1, rfl⟩⟩⟩
   let actZ : MulAction G Z :=
-    { smul h z := ⟨shift h z.1, hZinv h ⟨z.1, z.2, rfl⟩⟩
-      one_smul z := Subtype.ext (hshift_one z.1)
-      mul_smul g h z := Subtype.ext (hshift_mul g h z.1) }
+    { smul h z := ⟨shift h z.val, hZinv h ⟨z.val, z.property, rfl⟩⟩
+      one_smul z := Subtype.ext (hshift_one z.val)
+      mul_smul g h z := Subtype.ext (hshift_mul g h z.val) }
   have _ : @ContinuousConstSMul G Z _ actZ.toSMul :=
-    ⟨fun h ↦ continuous_induced_rng.2 ((hshift_cont h).comp continuous_subtype_val)⟩
+    ⟨fun h ↦ continuous_induced_rng.2 ((hshift_cont h).comp continuous_subtypeVal)⟩
   have hno_state : ∀ ν : ContinuousMap.ProbState Z,
-      ∃ a : N, ContinuousMap.weakDualSMul (G := G) (a : G) ν.1 ≠ ν.1 := by
+      ∃ a : N, ContinuousMap.weakDualSMul (G := G) (a : G) ν.val ≠ ν.val := by
     intro ν
     by_contra hall
     push Not at hall
@@ -582,7 +591,7 @@ private theorem exists_boundary_core {G : Type u} [Group G] {s : G}
           refine Set.eq_univ_of_forall fun w ↦ mem_closure_iff.2 fun U hUo hwU ↦ ?_
           obtain ⟨V, hVo, hVU⟩ := isOpen_induced_iff.1 hUo
           subst hVU
-          obtain ⟨_, hV, ⟨x, rfl⟩⟩ := mem_closure_iff.1 w.2 V hVo hwU
+          obtain ⟨_, hV, ⟨x, rfl⟩⟩ := mem_closure_iff.1 w.property V hVo hwU
           exact ⟨ΦZ x, hV, ⟨x, rfl⟩⟩
         have hcl : IsClosed {w : Z | ‖ψ w‖ ≤ ‖ι ψ‖} :=
           isClosed_le (continuous_norm.comp ψ.continuous) continuous_const
@@ -594,19 +603,20 @@ private theorem exists_boundary_core {G : Type u} [Group G] {s : G}
     let p : Submodule ℝ (G →ᵇ ℝ) := LinearMap.range ι
     let eι : C(Z, ℝ) ≃ₗ[ℝ] p := LinearEquiv.ofInjective ι hι_inj
     let Λ₀ : (G →ᵇ ℝ) →ₗ.[ℝ] ℝ :=
-      ⟨p, (WeakDual.toStrongDual ν.1).toLinearMap.comp eι.symm.toLinearMap⟩
+      ⟨p, (WeakDual.toStrongDual ν.val).toLinearMap.comp eι.symm.toLinearMap⟩
     have hΛ₀_le : ∀ u : Λ₀.domain, Λ₀ u ≤ ‖(u : G →ᵇ ℝ)‖ := fun u ↦ by
-      have hu : ι (eι.symm u) = u.1 := congrArg Subtype.val (eι.apply_symm_apply u)
+      have hu : ι (eι.symm u) = u.val := congrArg Subtype.val (eι.apply_symm_apply u)
       have hnorm_u : ‖(u : G →ᵇ ℝ)‖ = ‖eι.symm u‖ := by rw [← hu, hι_norm]
       rw [hnorm_u]
-      exact (le_abs_self _).trans (ContinuousMap.probStateSet_abs_apply_le_norm ν.2 (eι.symm u))
+      exact (le_abs_self _).trans (ContinuousMap.probStateSet_abs_apply_le_norm ν.property
+          (eι.symm u))
     obtain ⟨Λ, hΛext, hΛle⟩ := exists_extension_of_le_sublinear Λ₀ (fun u : G →ᵇ ℝ ↦ ‖u‖)
       (fun c hc u ↦ by rw [norm_smul, Real.norm_of_nonneg hc.le]) norm_add_le hΛ₀_le
     have hΛ1 : Λ 1 = 1 := by
       have h1mem : (1 : G →ᵇ ℝ) ∈ p := ⟨1, by ext x; rfl⟩
       have h1eq : eι.symm ⟨1, h1mem⟩ = (1 : C(Z, ℝ)) :=
         eι.injective (by rw [eι.apply_symm_apply]; exact Subtype.ext (by ext x; rfl))
-      simpa [Λ₀, h1eq, ν.2.2] using hΛext ⟨1, h1mem⟩
+      simpa [Λ₀, h1eq, ν.property.2] using hΛext ⟨1, h1mem⟩
     have hΛpos : ∀ u : G →ᵇ ℝ, 0 ≤ u → 0 ≤ Λ u := fun u hu ↦ by
       let c : ℝ := ‖u‖
       have hnorm_sub : ‖c • (1 : G →ᵇ ℝ) - u‖ ≤ c := by
@@ -625,8 +635,8 @@ private theorem exists_boundary_core {G : Type u} [Group G] {s : G}
     let m : TauCeti.Mean G := (TauCeti.Mean.boundedContinuousFunctionEquiv G).symm
       ⟨PositiveLinearMap.mk₀ Λ hΛpos, hΛ1⟩
     obtain ⟨i, hi⟩ := hno_mean m
-    let ev_i : C(Z, ℝ) := ⟨fun z ↦ (z.1 (1, i) : ℝ),
-      continuous_subtype_val.comp ((continuous_apply (1, i)).comp continuous_subtype_val)⟩
+    let ev_i : C(Z, ℝ) := ⟨fun z ↦ (z.val (1, i) : ℝ),
+      continuous_subtypeVal.comp ((continuous_apply (1, i)).comp continuous_subtypeVal)⟩
     have hι_ev : ι ev_i = f i := by ext x; simp [ι, ev_i, ΦZ, Φ]
     have hι_shift : ι (ev_i.comp ⟨((n i : G)⁻¹ • ·), continuous_const_smul (n i : G)⁻¹⟩) =
         (TauCeti.UCB.leftTranslation (n i : G)
@@ -635,7 +645,7 @@ private theorem exists_boundary_core {G : Type u} [Group G] {s : G}
       rw [TauCeti.UCB.leftTranslation_apply, TauCeti.UCB.coe_discreteAlgEquiv_symm]
       change ((shift (n i : G)⁻¹ (Φ x)) (1, i) : ℝ) = f i ((n i : G)⁻¹ * x)
       simp [shift, Φ]
-    have hm_apply_ι : ∀ ψ : C(Z, ℝ), Λ (ι ψ) = ν.1 ψ := fun ψ ↦ by
+    have hm_apply_ι : ∀ ψ : C(Z, ℝ), Λ (ι ψ) = ν.val ψ := fun ψ ↦ by
       have h1 : Λ (eι ψ : G →ᵇ ℝ) = Λ₀ (eι ψ) := hΛext (eι ψ)
       have h2 : (eι ψ : G →ᵇ ℝ) = ι ψ := rfl
       rw [h2] at h1
@@ -660,16 +670,16 @@ private theorem exists_boundary_core {G : Type u} [Group G] {s : G}
   have hXsub : closure (K₀.extremePoints ℝ) ⊆ K₀ := closure_minimal extremePoints_subset hK₀cl
   let X : Type u := closure (K₀.extremePoints ℝ)
   let actX : MulAction G X :=
-    { smul g x := ⟨ContinuousMap.weakDualSMul g x.1,
-        weakDualSMul_mem_closure_extremePoints hK₀inv g x.2⟩
-      one_smul x := Subtype.ext (ContinuousMap.weakDualSMul_one x.1)
-      mul_smul g h x := Subtype.ext (ContinuousMap.weakDualSMul_mul g h x.1) }
+    { smul g x := ⟨ContinuousMap.weakDualSMul g x.val,
+        weakDualSMul_mem_closure_extremePoints hK₀inv g x.property⟩
+      one_smul x := Subtype.ext (ContinuousMap.weakDualSMul_one x.val)
+      mul_smul g h x := Subtype.ext (ContinuousMap.weakDualSMul_mul g h x.val) }
   have hXcomp : IsCompact (closure (K₀.extremePoints ℝ)) :=
     hK₀comp.of_isClosed_subset isClosed_closure hXsub
   have _ : CompactSpace X := isCompact_iff_compactSpace.mp hXcomp
   have _ : @ContinuousConstSMul G X _ actX.toSMul :=
     ⟨fun g ↦ continuous_induced_rng.2
-      ((ContinuousMap.continuous_weakDualSMul g).comp continuous_subtype_val)⟩
+      ((ContinuousMap.continuous_weakDualSMul g).comp continuous_subtypeVal)⟩
   have hbd : @MulAction.IsBoundaryAction G X _ _ _ actX _ :=
     isBoundaryAction_closure_extremePoints_of_minimal_convex
       hK₀sub hK₀ne hK₀cl hK₀conv hK₀inv hK₀min
@@ -690,9 +700,9 @@ private theorem exists_boundary_core {G : Type u} [Group G] {s : G}
     have hN_le : N ≤ kerX := Subgroup.normalClosure_le_normal fun y hy ↦ by
       rw [Set.mem_singleton_iff.1 hy]; exact htriv
     obtain ⟨x₀⟩ := hbd.1
-    let ν₀ : ContinuousMap.ProbState Z := ⟨x₀.1, hK₀sub (hXsub x₀.2)⟩
+    let ν₀ : ContinuousMap.ProbState Z := ⟨x₀.val, hK₀sub (hXsub x₀.property)⟩
     obtain ⟨a, ha⟩ := hno_state ν₀
-    exact ha (congrArg Subtype.val (hN_le a.2 x₀))
+    exact ha (congrArg Subtype.val (hN_le a.property x₀))
   · intro _
     have _ : SecondCountableTopology Z := inferInstance
     exact WeakDual.metrizable_of_isCompact ℝ C(Z, ℝ) (closure (K₀.extremePoints ℝ)) hXcomp
@@ -782,8 +792,8 @@ theorem MulAction.isStronglyProximal_pi {G ι : Type*} [Group G] {X : ι → Typ
   -- Prove `ρ = diracState x` by Urysohn on finite coordinate neighborhoods of `x`.
   suffices hρ_eq : ρ = ContinuousMap.diracState x by rwa [← hρ_eq]
   refine Subtype.ext (DFunLike.ext _ _ fun f ↦ ?_)
-  suffices hε : ∀ ε > 0, |ρ.1 f - f x| ≤ ε by
-    have h0 : |ρ.1 f - f x| = 0 :=
+  suffices hε : ∀ ε > 0, |ρ.val f - f x| ≤ ε by
+    have h0 : |ρ.val f - f x| = 0 :=
       le_antisymm (le_of_forall_pos_le_add fun ε hε' ↦ by simpa using hε ε hε') (abs_nonneg _)
     exact sub_eq_zero.1 (abs_eq_zero.1 h0)
   intro ε hε
@@ -802,10 +812,10 @@ theorem MulAction.isStronglyProximal_pi {G ι : Type*} [Group G] {X : ι → Typ
   choose g hg0 hg1 hgIcc using hg_ex
   let π : ∀ i, C(P, X i) := fun i ↦ ⟨fun p ↦ p i, continuous_apply i⟩
   let H : C(P, ℝ) := ∑ i ∈ F, (g i).comp (π i)
-  have hρH : ρ.1 H = 0 := by
+  have hρH : ρ.val H = 0 := by
     rw [map_sum]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have h1 := congrArg (fun μ : ContinuousMap.ProbState (X i) ↦ μ.1 (g i)) (hx i)
+    have h1 := congrArg (fun μ : ContinuousMap.ProbState (X i) ↦ μ.val (g i)) (hx i)
     have h2 : g i (x i) = 0 := hg0 i (Set.mem_singleton (x i))
     simpa [ContinuousMap.ProbState.map_apply, h2] using h1
   let C₁ : ℝ := 2 * ‖f‖ + 1
@@ -833,9 +843,9 @@ theorem MulAction.isStronglyProximal_pi {G ι : Type*} [Group G] {X : ι → Typ
   have hlo : -(C₁ • H + ε • (1 : C(P, ℝ))) ≤ f - f x • (1 : C(P, ℝ)) := fun y ↦ by
     change -(C₁ * H y + ε * 1) ≤ f y - f x * 1
     linarith [neg_abs_le (f y - f x), hbound y]
-  have h1 := ContinuousMap.probStateSet_monotone ρ.2 hhi
-  have h2 := ContinuousMap.probStateSet_monotone ρ.2 hlo
-  simp only [map_sub, map_add, map_neg, map_smul, smul_eq_mul, ρ.2.2, mul_one, hρH,
+  have h1 := ContinuousMap.probStateSet_monotone ρ.property hhi
+  have h2 := ContinuousMap.probStateSet_monotone ρ.property hlo
+  simp only [map_sub, map_add, map_neg, map_smul, smul_eq_mul, ρ.property.2, mul_one, hρH,
     mul_zero, zero_add] at h1 h2
   exact abs_le.2 ⟨h2, h1⟩
 
@@ -969,18 +979,18 @@ instance instNonempty : Nonempty (Group.FurstenbergBoundary G) :=
   (isMinimalSet_minimalSet G).nonempty.to_subtype
 
 instance instMulAction : MulAction G (Group.FurstenbergBoundary G) where
-  smul g x := ⟨g • x.1, (isMinimalSet_minimalSet G).smul_mem g x.2⟩
-  one_smul x := Subtype.ext (one_smul G x.1)
-  mul_smul g h x := Subtype.ext (mul_smul g h x.1)
+  smul g x := ⟨g • x.val, (isMinimalSet_minimalSet G).smul_mem g x.property⟩
+  one_smul x := Subtype.ext (one_smul G x.val)
+  mul_smul g h x := Subtype.ext (mul_smul g h x.val)
 
 /-- The `G`-action on `Group.FurstenbergBoundary G` is the restriction of the coordinatewise
 action on `BoundaryProd G`. -/
 @[simp, grind =]
-lemma smul_val (g : G) (x : Group.FurstenbergBoundary G) : (g • x).1 = g • x.1 := rfl
+lemma smul_val (g : G) (x : Group.FurstenbergBoundary G) : (g • x).val = g • x.val := rfl
 
 instance instContinuousConstSMul : ContinuousConstSMul G (Group.FurstenbergBoundary G) where
   continuous_const_smul g :=
-    continuous_induced_rng.2 ((continuous_const_smul g).comp continuous_subtype_val)
+    continuous_induced_rng.2 ((continuous_const_smul g).comp continuous_subtypeVal)
 
 end Group.FurstenbergBoundary
 
@@ -990,9 +1000,9 @@ theorem Group.isBoundaryAction_furstenbergBoundary (G : Type u) [Group G] :
   rw [MulAction.isBoundaryAction_iff_isMinimal_and_isStronglyProximal]
   refine ⟨inferInstance, ?_, ?_⟩
   · refine ⟨fun x ↦ dense_iff_closure_eq.2 (Set.eq_univ_of_forall fun y ↦ ?_)⟩
-    have hy : y.1 ∈ closure (MulAction.orbit G x.1) := by
-      rw [(Group.FurstenbergBoundary.isMinimalSet_minimalSet G).closure_orbit_eq x.2]
-      exact y.2
+    have hy : y.val ∈ closure (MulAction.orbit G x.val) := by
+      rw [(Group.FurstenbergBoundary.isMinimalSet_minimalSet G).closure_orbit_eq x.property]
+      exact y.property
     rw [mem_closure_iff]
     intro U hUo hyU
     obtain ⟨V, hVo, hVU⟩ := isOpen_induced_iff.1 hUo
@@ -1001,7 +1011,7 @@ theorem Group.isBoundaryAction_furstenbergBoundary (G : Type u) [Group G] :
     exact ⟨g • x, hV, ⟨g, rfl⟩⟩
   · intro ν
     let ι : C(Group.FurstenbergBoundary G, Group.FurstenbergBoundary.BoundaryProd G) :=
-      ⟨Subtype.val, continuous_subtype_val⟩
+      ⟨Subtype.val, continuous_subtypeVal⟩
     have hsp_prod : MulAction.IsStronglyProximal G (Group.FurstenbergBoundary.BoundaryProd G) :=
       MulAction.isStronglyProximal_pi fun i ↦ i.boundary.isStronglyProximal
     obtain ⟨x, hx⟩ := hsp_prod (ContinuousMap.ProbState.map ι ν)
@@ -1018,9 +1028,9 @@ theorem Group.isBoundaryAction_furstenbergBoundary (G : Type u) [Group G] :
       obtain ⟨g, hg0, hg1, -⟩ := exists_continuous_zero_one_of_isClosed
         (Group.FurstenbergBoundary.isMinimalSet_minimalSet G).isClosed (isClosed_singleton (x := x))
         (Set.disjoint_singleton_right.2 hnot)
-      have hcomp0 : g.comp ι = 0 := by ext z; exact hg0 z.2
+      have hcomp0 : g.comp ι = 0 := by ext z; exact hg0 z.property
       have hval := congrArg (fun μ : ContinuousMap.ProbState
-        (Group.FurstenbergBoundary.BoundaryProd G) ↦ μ.1 g) hρmap
+        (Group.FurstenbergBoundary.BoundaryProd G) ↦ μ.val g) hρmap
       rw [ContinuousMap.ProbState.map_apply, hcomp0, map_zero, ContinuousMap.diracState_apply,
         hg1 (Set.mem_singleton x)] at hval
       exact zero_ne_one hval
@@ -1079,11 +1089,11 @@ theorem Group.FurstenbergBoundary.exists_continuous_equivariant_surjective
   have hQ_bd : MulAction.IsBoundaryAction G (Quotient s) :=
     isBoundaryAction_of_homeomorph he_homeo.symm he_symm_equiv hY
   let i₀ : BoundaryQuotient G := ⟨s, inferInstance, hs_compat, hQ_bd⟩
-  let φ : Group.FurstenbergBoundary G → Y := fun x ↦ he_homeo (x.1 i₀)
+  let φ : Group.FurstenbergBoundary G → Y := fun x ↦ he_homeo (x.val i₀)
   have hφ_cont : Continuous φ :=
-    he_homeo.continuous.comp ((continuous_apply i₀).comp continuous_subtype_val)
+    he_homeo.continuous.comp ((continuous_apply i₀).comp continuous_subtypeVal)
   have hφ_equiv : ∀ (g : G) (x : Group.FurstenbergBoundary G), φ (g • x) = g • φ x := fun g x ↦
-    he_equiv g (x.1 i₀)
+    he_equiv g (x.val i₀)
   have hφ_surj : Function.Surjective φ := by
     rw [← Set.range_eq_univ]
     have hmin_univ : MulAction.IsMinimalSet G (Set.univ : Set Y) :=
@@ -1235,8 +1245,8 @@ theorem MulAction.IsBoundaryAction.ae_eq_probStateSet_of_invariant_measure
     {Λ ∈ ContinuousMap.probStateSet X | ∀ f : C(X, ℝ), Λ f ≤ p f}
   have hKbar_ne : Kbar.Nonempty := by
     let Λ₀ : C(X, ℝ) →ₗ.[ℝ] ℝ := ⟨⊥, 0⟩
-    have hΛ₀_le : ∀ u : Λ₀.domain, Λ₀ u ≤ p u.1 := fun u ↦ by
-      have hu : u.1 = 0 := (Submodule.mem_bot ℝ).1 u.2
+    have hΛ₀_le : ∀ u : Λ₀.domain, Λ₀ u ≤ p u.val := fun u ↦ by
+      have hu : u.val = 0 := (Submodule.mem_bot ℝ).1 u.property
       have hp0 : p 0 = 0 := by
         have h1 : p 0 ≤ 0 := hp_nonpos 0 le_rfl
         have h2 : p 0 ≤ p 0 + p 0 := by simpa using hp_add 0 0
@@ -1265,7 +1275,7 @@ theorem MulAction.IsBoundaryAction.ae_eq_probStateSet_of_invariant_measure
         ⋂ f : C(X, ℝ), {Λ : WeakDual ℝ C(X, ℝ) | Λ f ≤ p f} := by ext Λ; simp [Kbar]
     rw [heq]
     exact ContinuousMap.isClosed_probStateSet.inter <| isClosed_iInter fun f ↦
-      isClosed_le (WeakDual.eval_continuous (𝕜 := ℝ) f) continuous_const
+      isClosed_le (WeakDual.continuous_eval (𝕜 := ℝ) continuous_id f) continuous_const
   have hKbar_conv : Convex ℝ Kbar := by
     rintro Λ₁ ⟨h₁, hp₁⟩ Λ₂ ⟨h₂, hp₂⟩ a b ha hb hab
     refine ⟨ContinuousMap.convex_probStateSet h₁ h₂ ha hb hab, fun f ↦ ?_⟩
@@ -1295,8 +1305,8 @@ theorem MulAction.IsBoundaryAction.ae_eq_probStateSet_of_invariant_measure
       have hfle : f ≤ f x₀ • (1 : C(X, ℝ)) := fun x ↦ by simpa using hx₀_max (Set.mem_univ x)
       simpa [map_smul, (hsub hΛ).2] using ContinuousMap.probStateSet_monotone (hsub hΛ) hfle
     have hge_int : f x₀ ≤ p f := by
-      have hxK : (ContinuousMap.diracState x₀).1 ∈ Kbar := by
-        rw [hKbar_eq]; exact (ContinuousMap.diracState x₀).2
+      have hxK : (ContinuousMap.diracState x₀).val ∈ Kbar := by
+        rw [hKbar_eq]; exact (ContinuousMap.diracState x₀).property
       simpa using hxK.2 f
     have hdiff_nn : 0 ≤ᵐ[μ] fun ω ↦ f x₀ - h f ω := by
       filter_upwards [hle_ae] with ω hω; exact sub_nonneg.2 hω
@@ -1322,7 +1332,7 @@ theorem MulAction.IsBoundaryAction.ae_eq_probStateSet_of_invariant_measure
   obtain ⟨f, hf⟩ := WeakDual.exists_forall_apply_eq_apply ℓ
   have hKcomp : IsCompact (K ω) := ContinuousMap.isCompact_probStateSet.of_isClosed_subset hcl hsub
   obtain ⟨Λ₀, hΛ₀K, hΛ₀max⟩ := hKcomp.exists_isMaxOn hne
-    (WeakDual.eval_continuous (𝕜 := ℝ) f).continuousOn
+    (WeakDual.continuous_eval (𝕜 := ℝ) continuous_id f).continuousOn
   have hh_lt : h f ω < u := by
     have hheq : h f ω = Λ₀ f := le_antisymm
       (csSup_le (hne.image _) (by rintro _ ⟨φ, hφ, rfl⟩; exact hΛ₀max hφ))

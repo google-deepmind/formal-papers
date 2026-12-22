@@ -32,6 +32,12 @@ inequality, weighted entropy-chain induction, and Zhao's bipartite double cover 
   `SimpleGraph.merrifieldSimmonsIndex_eq_prod_edge_completeBipartiteGraph_two_four`,
   `SimpleGraph.merrifieldSimmonsIndex_lt_prod_edge_top_fin_three`,
   `SimpleGraph.not_merrifieldSimmonsIndex_le_prod_edge_bot_fin_two`.
+
+## References
+
+* Yuval Amit, Lucas Chen, Christopher Housholder, Joshua Im, Joshua Khan, et al., *Product and
+  Quotient Set Dominance in Finite Groups*, arXiv:2610.12912 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -369,9 +375,9 @@ private lemma finPrefixCondEnt_eq_sub_subsetEntropyReal {k : ℕ}
   let Slt : Finset (Fin k) := Finset.univ.filter (· < j)
   let eLe : Bool × (Fin j.val → Bool) ≃ᵐ (↥Sle → Bool) :=
     { toEquiv :=
-        { toFun := fun ⟨b, f⟩ r ↦ if h : r.1.val < j.val then f ⟨r.1.val, h⟩ else b
+        { toFun := fun ⟨b, f⟩ r ↦ if h : r.val.val < j.val then f ⟨r.val.val, h⟩ else b
           invFun := fun g ↦ (g ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, le_rfl⟩⟩,
-            fun i ↦ g ⟨⟨i.1, i.isLt.trans j.isLt⟩,
+            fun i ↦ g ⟨⟨i.val, i.isLt.trans j.isLt⟩,
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.le_def.mpr i.isLt.le⟩⟩)
           left_inv := fun ⟨b, f⟩ ↦ by ext1 <;> [simp; (ext ⟨i, hi⟩; simp [hi])]
           right_inv := fun g ↦ by
@@ -386,8 +392,8 @@ private lemma finPrefixCondEnt_eq_sub_subsetEntropyReal {k : ℕ}
         (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _) }
   let eLt : (Fin j.val → Bool) ≃ᵐ (↥Slt → Bool) :=
     { toEquiv :=
-        { toFun := fun f r ↦ f ⟨r.1.val, (Finset.mem_filter.mp r.2).2⟩
-          invFun := fun g i ↦ g ⟨⟨i.1, i.isLt.trans j.isLt⟩,
+        { toFun := fun f r ↦ f ⟨r.val.val, (Finset.mem_filter.mp r.property).2⟩
+          invFun := fun g i ↦ g ⟨⟨i.val, i.isLt.trans j.isLt⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       measurable_toFun := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
@@ -420,20 +426,20 @@ private lemma subsetEntropyReal_pmf_map_insert_zero {k : ℕ}
         else 0 := by
   intro π₀ tail; let S' : Finset (Fin (k + 1)) := insert 0 (S.image Fin.succ)
   have hmeasS' : Measurable (S'.restrict : (Fin (k + 1) → Bool) → (↥S' → Bool)) :=
-    measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.1
+    measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.val
   have hmeasS : Measurable (S.restrict : (Fin k → Bool) → (↥S → Bool)) :=
-    measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.1
+    measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.val
   rw [subsetEntropyReal_eq_shannonEntropyReal, PMF.toMeasure_map _ p hmeasS',
     shannonEntropyReal_toMeasure]
   let eS : (↥S' → Bool) ≃ Bool × (↥S → Bool) :=
     { toFun := fun f ↦ (f ⟨0, Finset.mem_insert_self 0 _⟩,
-        fun i ↦ f ⟨i.1.succ, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ i.2)⟩)
-      invFun := fun ⟨c, g⟩ r ↦ if h : r.1 = 0 then c else
-        g ⟨⟨r.1.val - 1, by have := r.1.isLt; omega⟩, by
-          have hrS : r.1 ∈ S.image Fin.succ := (Finset.mem_insert.mp r.2).resolve_left h
+        fun i ↦ f ⟨i.val.succ, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ i.property)⟩)
+      invFun := fun ⟨c, g⟩ r ↦ if h : r.val = 0 then c else
+        g ⟨⟨r.val.val - 1, by have := r.val.isLt; omega⟩, by
+          have hrS : r.val ∈ S.image Fin.succ := (Finset.mem_insert.mp r.property).resolve_left h
           rcases Finset.mem_image.mp hrS with ⟨i', hi', hii'⟩
           have hr_pos := Nat.pos_of_ne_zero (Fin.val_ne_of_ne h)
-          have heq : (⟨r.1.val - 1, by have := r.1.isLt; omega⟩ : Fin k) = i' := by
+          have heq : (⟨r.val.val - 1, by have := r.val.isLt; omega⟩ : Fin k) = i' := by
             ext; simp [← hii']
           exact heq ▸ hi'⟩
       left_inv := fun f ↦ by
@@ -526,7 +532,7 @@ private lemma finPrefixCondEnt_zero_succ {k : ℕ} (p : PMF (Fin (k + 1) → Boo
   have hmap0 : p.toMeasure.map ({0} : Finset (Fin (k + 1))).restrict =
       ((p.map π₀).map (fun c (_ : ↥({0} : Finset (Fin (k + 1)))) ↦ c)).toMeasure := by
     rw [PMF.toMeasure_map ({0} : Finset (Fin (k + 1))).restrict p
-        (measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.1), PMF.map_comp]
+        (measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.val), PMF.map_comp]
     congr 2; funext x; ext ⟨r, hr⟩
     have hr0 : r = 0 := Finset.mem_singleton.mp hr; subst hr0; rfl
   rw [hle, hlt, subsetEntropyReal_empty, sub_zero, subsetEntropyReal_eq_shannonEntropyReal,
@@ -761,7 +767,7 @@ section BipartiteEdgeBound
 private noncomputable def indepFinsetUniformPMF {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) : PMF (V → Bool) :=
   have _ : Nonempty ↥G.indepFinsets := ⟨⟨∅, G.empty_mem_indepFinsets⟩⟩
-  (PMF.uniformFintype ↥G.indepFinsets).map fun S v ↦ decide (v ∈ S.1)
+  (PMF.uniformFintype ↥G.indepFinsets).map fun S v ↦ decide (v ∈ S.val)
 
 private lemma polymatroid_union_sub_le_sum_insert_sub {W : Type*} [DecidableEq W]
     {f : Finset W → ℝ} (hf : IsPolymatroidRank f) (A B : Finset W) (N : W → Finset W)
@@ -785,7 +791,7 @@ private lemma indepFinsetUniformPMF_local_cond_bound {V : Type*} [Fintype V] [De
   let p : PMF (V → Bool) := indepFinsetUniformPMF G
   let S : Finset V := G.neighborFinset b; let y₀ : ↥S → Bool := fun _ ↦ false
   have hmeas : ∀ T : Finset V, Measurable (T.restrict : (V → Bool) → (↥T → Bool)) :=
-    fun T ↦ measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    fun T ↦ measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   let qSb : PMF (↥(insert b S) → Bool) := p.map (insert b S).restrict
   let qS : PMF (↥S → Bool) := p.map S.restrict
   let π : (↥(insert b S) → Bool) → (↥S → Bool) :=
@@ -829,15 +835,16 @@ private lemma indepFinsetUniformPMF_local_cond_bound {V : Type*} [Fintype V] [De
         obtain ⟨hπz, hzq⟩ := hz
         have _ : Nonempty ↥G.indepFinsets := ⟨⟨∅, G.empty_mem_indepFinsets⟩⟩
         have hzq' : z ∈ ((PMF.uniformFintype ↥G.indepFinsets).map
-            ((insert b S).restrict ∘ fun I w ↦ decide (w ∈ I.1))).support := by
+            ((insert b S).restrict ∘ fun I w ↦ decide (w ∈ I.val))).support := by
           dsimp only [qSb, p, indepFinsetUniformPMF] at hzq; rwa [PMF.map_comp] at hzq
         obtain ⟨I, _, hIz⟩ := (PMF.mem_support_map_iff _ _ z).mp hzq'
-        have hvI : v.1 ∈ I.1 := by
-          have h1 : decide (v.1 ∈ I.1) = y v := by
+        have hvI : v.val ∈ I.val := by
+          have h1 : decide (v.val ∈ I.val) = y v := by
             have := congrFun hπz v; rw [← hIz] at this; simpa [π] using this
           exact of_decide_eq_true (hv ▸ h1)
-        have hbv : G.Adj b v.1 := (mem_neighborFinset G b v.1).mp v.2
-        have hbI : b ∉ I.1 := fun hbI ↦ ((G.mem_indepFinsets I.1).mp I.2) hbI hvI hbv.ne hbv
+        have hbv : G.Adj b v.val := (mem_neighborFinset G b v.val).mp v.property
+        have hbI : b ∉ I.val :=
+            fun hbI ↦ ((G.mem_indepFinsets I.val).mp I.property) hbI hvI hbv.ne hbv
         rw [← hIz]; simp [hbI]
       have hinj : Set.InjOn (fun _ : ↥(insert b S) → Bool ↦ ()) c.support := by
         intro z₁ hz₁ z₂ hz₂ _
@@ -876,18 +883,19 @@ private lemma subsetEntropyReal_map_comp_embedding {α V : Type*}
       subsetEntropyReal (p.map fun x j ↦ x (g j)).toMeasure T := by
   classical
   have hmeas_img : Measurable ((T.image g).restrict : (V → Bool) → (↥(T.image g) → Bool)) :=
-    measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.1
+    measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.val
   have hmeas_T : Measurable (T.restrict : (α → Bool) → (↥T → Bool)) :=
-    measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.1
+    measurable_pi_iff.mpr fun r ↦ measurable_pi_apply r.val
   rw [subsetEntropyReal_eq_shannonEntropyReal, subsetEntropyReal_eq_shannonEntropyReal,
     PMF.toMeasure_map _ p hmeas_img, PMF.toMeasure_map _ (p.map fun x j ↦ x (g j)) hmeas_T,
     shannonEntropyReal_toMeasure, shannonEntropyReal_toMeasure, PMF.map_comp]
   let equivT : ↥T ≃ ↥(T.image g) :=
-    { toFun := fun j ↦ ⟨g j.1, Finset.mem_image_of_mem g j.2⟩
-      invFun := fun r ↦ ⟨(Finset.mem_image.mp r.2).choose, (Finset.mem_image.mp r.2).choose_spec.1⟩
+    { toFun := fun j ↦ ⟨g j.val, Finset.mem_image_of_mem g j.property⟩
+      invFun := fun r ↦ ⟨(Finset.mem_image.mp r.property).choose,
+          (Finset.mem_image.mp r.property).choose_spec.1⟩
       left_inv := fun j ↦ Subtype.ext <| hg (Finset.mem_image.mp
-        (Finset.mem_image_of_mem g j.2)).choose_spec.2
-      right_inv := fun r ↦ Subtype.ext (Finset.mem_image.mp r.2).choose_spec.2 }
+        (Finset.mem_image_of_mem g j.property)).choose_spec.2
+      right_inv := fun r ↦ Subtype.ext (Finset.mem_image.mp r.property).choose_spec.2 }
   let e : (↥(T.image g) → Bool) ≃ (↥T → Bool) :=
     { toFun := fun f j ↦ f (equivT j), invFun := fun h r ↦ h (equivT.symm r)
       left_inv := fun f ↦ by ext r; simp
@@ -921,7 +929,7 @@ theorem merrifieldSimmonsIndex_le_prod_edge_of_isBipartiteWith {V : Type*} [Fint
   classical
   have hunion : A ∪ B = Finset.univ := Finset.coe_injective (by simpa using hcov)
   have _ : Nonempty ↥G.indepFinsets := ⟨⟨∅, G.empty_mem_indepFinsets⟩⟩
-  let ind : ↥G.indepFinsets → (V → Bool) := fun S v ↦ decide (v ∈ S.1)
+  let ind : ↥G.indepFinsets → (V → Bool) := fun S v ↦ decide (v ∈ S.val)
   have hind_inj : Function.Injective ind := fun S₁ S₂ h ↦ Subtype.ext <| by
     ext v; simpa [ind] using congrFun h v
   let p : PMF (V → Bool) := indepFinsetUniformPMF G
@@ -943,13 +951,13 @@ theorem merrifieldSimmonsIndex_le_prod_edge_of_isBipartiteWith {V : Type*} [Fint
       _ ≤ ∑ b ∈ B, (((p.map (G.neighborFinset b).restrict) (fun _ ↦ false)).toReal * Real.log 2) :=
             Finset.sum_le_sum fun b _ ↦ indepFinsetUniformPMF_local_cond_bound G b
   let m : ℕ := A.card; let e₀ : Fin m ≃ ↥A := A.equivFin.symm
-  let d₀ : Fin m → ℕ := fun i ↦ G.degree (e₀ i).1
-  let eA : Fin m ≃ ↥A := (Tuple.sortDesc d₀).trans e₀; let a : Fin m → V := fun i ↦ (eA i).1
+  let d₀ : Fin m → ℕ := fun i ↦ G.degree (e₀ i).val
+  let eA : Fin m ≃ ↥A := (Tuple.sortDesc d₀).trans e₀; let a : Fin m → V := fun i ↦ (eA i).val
   have ha_inj : Function.Injective a := fun _ _ h ↦ eA.injective (Subtype.ext h)
   have ha_anti : Antitone (fun i ↦ G.degree (a i)) := Tuple.antitone_sortDesc d₀
   have ha_img : (Finset.univ : Finset (Fin m)).image a = A := by
     ext v; simp only [Finset.mem_image, Finset.mem_univ, true_and, a]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eA i).2, fun hv ↦ ⟨eA.symm ⟨v, hv⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eA i).property, fun hv ↦ ⟨eA.symm ⟨v, hv⟩, by simp⟩⟩
   let A_le : Fin m → Finset V := fun i ↦ (Finset.univ.filter (· ≤ i)).image a
   let A_lt : Fin m → Finset V := fun i ↦ (Finset.univ.filter (· < i)).image a
   have hfA_swap :
@@ -970,7 +978,7 @@ theorem merrifieldSimmonsIndex_le_prod_edge_of_isBipartiteWith {V : Type*} [Fint
     rw [Finset.sum_sigma', Finset.sum_sigma']
     refine Finset.sum_bij (fun (z : Σ _ : Fin m, V) _ ↦ ⟨z.2, z.1⟩) ?_ ?_ ?_ ?_
     · rintro ⟨i, b⟩ hz; rw [Finset.mem_sigma] at hz ⊢
-      exact ⟨isBipartiteWith_neighborFinset_subset hAB (eA i).2 hz.2,
+      exact ⟨isBipartiteWith_neighborFinset_subset hAB (eA i).property hz.2,
         Finset.mem_filter.mpr ⟨Finset.mem_univ i,
           (mem_neighborFinset G b (a i)).mpr ((mem_neighborFinset G (a i) b).mp hz.2).symm⟩⟩
     · rintro ⟨i₁, b₁⟩ _ ⟨i₂, b₂⟩ _ heq; cases heq; rfl
@@ -993,7 +1001,7 @@ theorem merrifieldSimmonsIndex_le_prod_edge_of_isBipartiteWith {V : Type*} [Fint
     have hSb_card : (S_b b).card = G.degree b := by
       rw [← G.card_neighborFinset_eq_degree, ← hSb_img, Finset.card_image_of_injective _ ha_inj]
     let ι_b : Fin (G.degree b) ≃o S_b b := (S_b b).orderIsoOfFin hSb_card
-    let u_b : Fin (G.degree b) → Fin m := fun j ↦ (ι_b j).1
+    let u_b : Fin (G.degree b) → Fin m := fun j ↦ (ι_b j).val
     let g_b : Fin (G.degree b) → V := a ∘ u_b
     have hu_b_strict : StrictMono u_b := fun _ _ hj ↦ ι_b.strictMono hj
     have hg_b_inj : Function.Injective g_b := ha_inj.comp hu_b_strict.injective
@@ -1011,10 +1019,11 @@ theorem merrifieldSimmonsIndex_le_prod_edge_of_isBipartiteWith {V : Type*} [Fint
       have hgb_img : (Finset.univ : Finset (Fin (G.degree b))).image g_b = G.neighborFinset b := by
         rw [← hSb_img]; ext v
         simp only [Finset.mem_image, Finset.mem_univ, true_and, g_b, u_b, Function.comp_apply]
-        exact ⟨fun ⟨j, hj⟩ ↦ ⟨(ι_b j).1, (ι_b j).2, hj⟩,
+        exact ⟨fun ⟨j, hj⟩ ↦ ⟨(ι_b j).val, (ι_b j).property, hj⟩,
           fun ⟨i, hi, hiv⟩ ↦ ⟨ι_b.symm ⟨i, hi⟩, by simpa using hiv⟩⟩
       have hv_img : ∀ v : ↥(G.neighborFinset b),
-          v.1 ∈ (Finset.univ : Finset (Fin (G.degree b))).image g_b := fun v ↦ hgb_img.symm ▸ v.2
+          v.val ∈ (Finset.univ : Finset (Fin (G.degree b))).image g_b :=
+              fun v ↦ hgb_img.symm ▸ v.property
       let eqNb : Fin (G.degree b) ≃ ↥(G.neighborFinset b) :=
         { toFun := fun j ↦ ⟨g_b j, hgb_img ▸ Finset.mem_image_of_mem g_b (Finset.mem_univ j)⟩
           invFun := fun v ↦ (Finset.mem_image.mp (hv_img v)).choose
@@ -1028,8 +1037,8 @@ theorem merrifieldSimmonsIndex_le_prod_edge_of_isBipartiteWith {V : Type*} [Fint
             (fun j ↦ x (g_b j)) = (fun _ ↦ false) :=
           ⟨fun h ↦ funext fun j ↦ congrFun h (eqNb j), fun h ↦ funext fun v ↦ by
             have hv := congrFun h (eqNb.symm v)
-            have hv_eq : g_b (eqNb.symm v) = v.1 := congrArg Subtype.val (eqNb.apply_symm_apply v)
-            change x v.1 = false; rw [← hv_eq]; exact hv⟩
+            have hv_eq : g_b (eqNb.symm v) = v.val := congrArg Subtype.val (eqNb.apply_symm_apply v)
+            change x v.val = false; rw [← hv_eq]; exact hv⟩
         split_ifs with h1 h2 h2
         · rfl
         · exact False.elim (h2 (hiff.mp h1.symm).symm)
@@ -1042,7 +1051,7 @@ theorem merrifieldSimmonsIndex_le_prod_edge_of_isBipartiteWith {V : Type*} [Fint
       have hsum_Sb :
           ∑ i ∈ S_b b, (1 / (G.degree (a i) : ℝ)) * (f (A_le i) - f (A_lt i)) =
             ∑ j : Fin (G.degree b), w_b j * (f (A_le (u_b j)) - f (A_lt (u_b j))) :=
-        (Finset.sum_bij (fun (j : Fin (G.degree b)) _ ↦ (ι_b j).1) (fun j _ ↦ (ι_b j).2)
+        (Finset.sum_bij (fun (j : Fin (G.degree b)) _ ↦ (ι_b j).val) (fun j _ ↦ (ι_b j).property)
           (fun _ _ _ _ h ↦ ι_b.injective (Subtype.ext h))
           (fun i hi ↦ ⟨ι_b.symm ⟨i, hi⟩, Finset.mem_univ _, by simp⟩) (fun _ _ ↦ rfl)).symm
       rw [hsum_Sb]; refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left ?_ (hw_pos j).le
@@ -1076,7 +1085,7 @@ theorem merrifieldSimmonsIndex_le_prod_edge_of_isBipartiteWith {V : Type*} [Fint
         have h2 : 1 ≤ 2 ^ G.degree b := Nat.one_le_two_pow
         rw [hw_inv, Real.rpow_natCast, Nat.cast_sub (by omega)]; push_cast; rfl
       simp_rw [hterm_eq]; rw [← hSb_img, Finset.sum_image (fun _ _ _ _ h ↦ ha_inj h)]
-      exact Finset.sum_bij (fun (j : Fin (G.degree b)) _ ↦ (ι_b j).1) (fun j _ ↦ (ι_b j).2)
+      exact Finset.sum_bij (fun (j : Fin (G.degree b)) _ ↦ (ι_b j).val) (fun j _ ↦ (ι_b j).property)
         (fun _ _ _ _ h ↦ ι_b.injective (Subtype.ext h))
         (fun i hi ↦ ⟨ι_b.symm ⟨i, hi⟩, Finset.mem_univ _, by simp⟩) (fun _ _ ↦ rfl)
     rw [hp0_eq, ← hrhs_eq]; linarith

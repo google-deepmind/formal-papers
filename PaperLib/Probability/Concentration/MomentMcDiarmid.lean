@@ -26,6 +26,11 @@ witnesses.
 * `ProbabilityTheory.not_forall_moment_efronStein_boundedDiff_without_q`: sharpness witness
   showing the `√q` scaling in the $L^q$ McDiarmid bound cannot be replaced by a constant
   independent of `q` and `n`.
+
+## References
+
+* Nikita Puchkin, Nikita Zhivotovskiy, *Exploring Local Norms in Exp-concave Statistical
+  Learning*, arXiv:2302.10726 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

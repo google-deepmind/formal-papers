@@ -50,6 +50,11 @@ squared-$b$-metric on spaces of continuous real-valued functions over compact sp
   `BMetric.sq_sub_le_continuousMapSqDist`, `BMetric.continuousMapSqDist_le_iff`,
   `BMetric.convergesTo_continuousMapSqDist_iff`, `BMetric.isClosedSet_nonneg_continuousMapSqDist`,
   `BMetric.isComplete_nonneg_continuousMapSqDist`.
+
+## References
+
+* Faouzi Haddouchi, *Existence results for a generalized fractional boundary value problem in
+  $b$-metric space*, arXiv:2106.00045 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -731,7 +736,7 @@ theorem isClosedSet_nonneg_continuousMapSqDist :
 /-- The nonnegative cone $\{u \in C(K, \mathbb{R}) \mid \forall t \in K,\; 0 \le u(t)\}$ equipped
 with the restricted supremum squared-$b$-metric is complete. -/
 theorem isComplete_nonneg_continuousMapSqDist :
-    IsComplete (fun u v : {u : C(K, ℝ) // ∀ t, 0 ≤ u t} ↦ continuousMapSqDist u.1 v.1) :=
+    IsComplete (fun u v : {u : C(K, ℝ) // ∀ t, 0 ≤ u t} ↦ continuousMapSqDist u.val v.val) :=
   isComplete_continuousMapSqDist.subtype isBMetric_two_continuousMapSqDist
     isClosedSet_nonneg_continuousMapSqDist
 
@@ -741,38 +746,39 @@ nonnegative continuous functions on $[0, 1]$ admits a fixed point via
 `BMetric.exists_fixedPt_of_isGenGammaPsiGeraghty`. -/
 theorem exists_fixedPt_continuousMapSqDist_nonneg :
     ∃ u : {u : C(Set.Icc (0 : ℝ) 1, ℝ) // ∀ t, 0 ≤ u t},
-      ∀ t, u.1 t = u.1 t / (16 * (1 + u.1 t ^ 2)) + 1 / 4 := by
+      ∀ t, u.val t = u.val t / (16 * (1 + u.val t ^ 2)) + 1 / 4 := by
   let K := Set.Icc (0 : ℝ) 1
   let d : {u : C(K, ℝ) // ∀ t, 0 ≤ u t} → {u : C(K, ℝ) // ∀ t, 0 ≤ u t} → ℝ :=
-    fun u v ↦ continuousMapSqDist u.1 v.1
+    fun u v ↦ continuousMapSqDist u.val v.val
   let γ : {u : C(K, ℝ) // ∀ t, 0 ≤ u t} → {u : C(K, ℝ) // ∀ t, 0 ≤ u t} → ℝ := fun _ _ ↦ 1
   let θ : ℝ → ℝ := fun t ↦ (1 + t ^ 2) / (6 + 4 * t ^ 2)
   let A : {u : C(K, ℝ) // ∀ t, 0 ≤ u t} → {u : C(K, ℝ) // ∀ t, 0 ≤ u t} := fun u ↦
-    ⟨⟨fun t ↦ u.1 t / (16 * (1 + u.1 t ^ 2)) + 1 / 4,
-      (u.1.continuous.div (continuous_const.mul (continuous_const.add (u.1.continuous.pow 2)))
-        fun t ↦ ne_of_gt (by dsimp; nlinarith [sq_nonneg (u.1 t)])).add continuous_const⟩,
-      fun t ↦ add_nonneg (div_nonneg (u.2 t) (by nlinarith [sq_nonneg (u.1 t)])) (by norm_num)⟩
+    ⟨⟨fun t ↦ u.val t / (16 * (1 + u.val t ^ 2)) + 1 / 4,
+      (u.val.continuous.div (continuous_const.mul (continuous_const.add (u.val.continuous.pow 2)))
+        fun t ↦ ne_of_gt (by dsimp; nlinarith [sq_nonneg (u.val t)])).add continuous_const⟩,
+      fun t ↦ add_nonneg (div_nonneg (u.property t) (by nlinarith [sq_nonneg (u.val t)]))
+          (by norm_num)⟩
   have hd : IsBMetric 2 d := isBMetric_two_continuousMapSqDist.subtype {u : C(K, ℝ) | ∀ t, 0 ≤ u t}
   have hc : IsComplete d := isComplete_nonneg_continuousMapSqDist
   have hA : IsGenGammaPsiGeraghty 2 d γ id θ A := by
     refine isGenGammaPsiGeraghty_iff.mpr ⟨isGeraghtyPsi_id, isGeraghtyTheta_rat_two, fun u v ↦ ?_⟩
     rw [one_mul, id_eq, id_eq]
-    have hpt : ∀ t : K, (A u).1 t - (A v).1 t =
-        (u.1 t - v.1 t) * (1 - u.1 t * v.1 t) /
-          (16 * (1 + u.1 t ^ 2) * (1 + v.1 t ^ 2)) := by
+    have hpt : ∀ t : K, (A u).val t - (A v).val t =
+        (u.val t - v.val t) * (1 - u.val t * v.val t) /
+          (16 * (1 + u.val t ^ 2) * (1 + v.val t ^ 2)) := by
       intro t
       dsimp only [A, ContinuousMap.coe_mk]
-      have ha : 0 < 1 + u.1 t ^ 2 := by positivity
-      have hb : 0 < 1 + v.1 t ^ 2 := by positivity
+      have ha : 0 < 1 + u.val t ^ 2 := by positivity
+      have hb : 0 < 1 + v.val t ^ 2 := by positivity
       field_simp [ha.ne', hb.ne']
       ring
-    have hsq_le : ∀ t : K, ((A u).1 t - (A v).1 t) ^ 2 ≤ (1 / 256) * d u v := by
+    have hsq_le : ∀ t : K, ((A u).val t - (A v).val t) ^ 2 ≤ (1 / 256) * d u v := by
       intro t
       rw [hpt t]
-      let a := u.1 t
-      let b := v.1 t
-      have ha0 : 0 ≤ a := u.2 t
-      have hb0 : 0 ≤ b := v.2 t
+      let a := u.val t
+      let b := v.val t
+      have ha0 : 0 ≤ a := u.property t
+      have hb0 : 0 ≤ b := v.property t
       have ha1 : 0 < 1 + a ^ 2 := by positivity
       have hb1 : 0 < 1 + b ^ 2 := by positivity
       have hden_pos : 0 < (1 + a ^ 2) * (1 + b ^ 2) := mul_pos ha1 hb1
@@ -797,7 +803,7 @@ theorem exists_fixedPt_continuousMapSqDist_nonneg :
           ((1 - a * b) / ((1 + a ^ 2) * (1 + b ^ 2))) ^ 2 ≤ (1 / 256 : ℝ) * (a - b) ^ 2 :=
         mul_le_of_le_one_right (mul_nonneg (by norm_num) (sq_nonneg _)) hfrac_sq
       have hmul2 : (1 / 256 : ℝ) * (a - b) ^ 2 ≤ (1 / 256 : ℝ) * d u v :=
-        mul_le_mul_of_nonneg_left (sq_sub_le_continuousMapSqDist u.1 v.1 t) (by norm_num)
+        mul_le_mul_of_nonneg_left (sq_sub_le_continuousMapSqDist u.val v.val t) (by norm_num)
       exact hmul1.trans hmul2
     have hd_le : d (A u) (A v) ≤ (1 / 256) * d u v := by
       dsimp only [d]
@@ -819,7 +825,7 @@ theorem exists_fixedPt_continuousMapSqDist_nonneg :
     fun _ _ _ _ _ ↦ le_rfl
   obtain ⟨u, hu⟩ := exists_fixedPt_of_isGenGammaPsiGeraghty hd hc hA hadm hx₀ hlim
   refine ⟨u, fun t ↦ ?_⟩
-  have ht := congrArg (fun f : {u : C(K, ℝ) // ∀ t, 0 ≤ u t} ↦ f.1 t) hu.eq.symm
+  have ht := congrArg (fun f : {u : C(K, ℝ) // ∀ t, 0 ≤ u t} ↦ f.val t) hu.eq.symm
   simpa [A] using ht
 
 end ContinuousMapSqDist

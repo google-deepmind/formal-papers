@@ -9,6 +9,7 @@ public import PaperLib.Analysis.Matrix.RealSchur
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Sparsity.Subspaces
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Matrix.Normed
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 
 import Mathlib.LinearAlgebra.Matrix.Basis
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -70,6 +71,11 @@ off-diagonal ε-compression preserving the diagonal `1 × 1` and `2 × 2` confor
 - `Matrix.conformalBlock2_one_one_isRealBlockSchur`,
   `Matrix.exists_isUnit_realBlockSchur_shear_witness`,
   `Matrix.not_exists_orthogonalGroup_realBlockSchur_shear_witness`.
+
+## References
+
+* D. Krachun, F. Petrov, *Tight lower bound on $|A+\lambda A|$ for algebraic integer $\lambda$*,
+  arXiv:2311.09399 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -587,7 +593,7 @@ theorem IsRealBlockSchur.pos_im_of_inr_mem :
 `fun i : Fin n ↦ blockIndex bs i.1`. -/
 theorem IsRealBlockSchur.blockTriangular :
     ∀ {bs : List (ℝ ⊕ ℝ × ℝ)} {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ},
-      A.IsRealBlockSchur bs → A.BlockTriangular (fun i : Fin n ↦ blockIndex bs i.1)
+      A.IsRealBlockSchur bs → A.BlockTriangular (fun i : Fin n ↦ blockIndex bs i.val)
   | [], 0, _, _, i => Fin.elim0 i
   | [], _ + 1, _, h, _ => False.elim h
   | Sum.inl _ :: _, 0, _, h, _ => False.elim h
@@ -603,7 +609,7 @@ theorem IsRealBlockSchur.blockTriangular :
       | zero =>
         simp at hij
       | succ i' =>
-        have hij' : blockIndex bs' j'.1 < blockIndex bs' i'.1 := by
+        have hij' : blockIndex bs' j'.val < blockIndex bs' i'.val := by
           simpa using hij
         exact h.2.2.blockTriangular hij'
   | Sum.inr _ :: _, 0, _, h, _ => False.elim h
@@ -634,14 +640,14 @@ theorem IsRealBlockSchur.blockTriangular :
           cases i1 using Fin.cases with
           | zero => simp at hij
           | succ i2 =>
-            have hij' : blockIndex bs' j2.1 < blockIndex bs' i2.1 := by
+            have hij' : blockIndex bs' j2.val < blockIndex bs' i2.val := by
               simpa using hij
             exact h.2.2.2.2.2.2.blockTriangular hij'
 
 /-- A matrix in real conformal block-Schur form has vanishing strictly block-lower part. -/
 theorem IsRealBlockSchur.blockLowerPart_eq_zero {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     {bs : List (ℝ ⊕ ℝ × ℝ)} (hA : A.IsRealBlockSchur bs) :
-    blockLowerPart (fun i : Fin n ↦ blockIndex bs i.1) A = 0 := by
+    blockLowerPart (fun i : Fin n ↦ blockIndex bs i.val) A = 0 := by
   ext i j
   rw [blockLowerPart_apply, Matrix.zero_apply]
   split_ifs with hij
@@ -760,14 +766,14 @@ block-diagonal part. -/
 theorem IsRealBlockSchur.diagonal_conj {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     {bs : List (ℝ ⊕ ℝ × ℝ)} (hA : A.IsRealBlockSchur bs)
     {d : Fin n → ℝ} (hd : ∀ i, d i ≠ 0)
-    (hconst : ∀ i j : Fin n, blockIndex bs i.1 = blockIndex bs j.1 → d i = d j) :
+    (hconst : ∀ i j : Fin n, blockIndex bs i.val = blockIndex bs j.val → d i = d j) :
     ((diagonal d)⁻¹ * A * diagonal d).IsRealBlockSchur bs ∧
-      blockDiagPart (fun i : Fin n ↦ blockIndex bs i.1) ((diagonal d)⁻¹ * A * diagonal d) =
-        blockDiagPart (fun i : Fin n ↦ blockIndex bs i.1) A := by
+      blockDiagonalPart ((diagonal d)⁻¹ * A * diagonal d) (fun i : Fin n ↦ blockIndex bs i.val) =
+        blockDiagonalPart A (fun i : Fin n ↦ blockIndex bs i.val) := by
   have hdiag_aux : ∀ (bs' : List (ℝ ⊕ ℝ × ℝ)) {m : ℕ} (B : Matrix (Fin m) (Fin m) ℝ)
       (f : Fin m → ℝ),
       B.IsRealBlockSchur bs' → (∀ i, f i ≠ 0) →
-      (∀ i j : Fin m, blockIndex bs' i.1 = blockIndex bs' j.1 → f i = f j) →
+      (∀ i j : Fin m, blockIndex bs' i.val = blockIndex bs' j.val → f i = f j) →
       ((diagonal f)⁻¹ * B * diagonal f).IsRealBlockSchur bs' := by
     intro bs'
     induction bs' with
@@ -839,7 +845,7 @@ theorem IsRealBlockSchur.diagonal_conj {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ
   refine ⟨hdiag_aux bs A d hA hd hconst, ?_⟩
   obtain ⟨_, _, hent⟩ := diagonal_inv_mul_diagonal_mul d hd A
   ext i j
-  simp only [blockDiagPart_apply]
+  simp only [blockDiagonalPart_apply]
   split_ifs with hij
   · rw [hent, Matrix.of_apply, ← hconst i j hij]
     calc (d i)⁻¹ * A i j * d i = (d i)⁻¹ * d i * A i j := by ring
@@ -855,7 +861,7 @@ section Existence
 private lemma basis_extend_fin {k d : ℕ} {w : Fin k → (Fin (d + k) → ℝ)}
     (hw : LinearIndependent ℝ w) :
     ∃ b : Module.Basis (Fin (d + k)) ℝ (Fin (d + k) → ℝ),
-      ∀ i : Fin k, b ⟨i.1, by omega⟩ = w i := by
+      ∀ i : Fin k, b ⟨i.val, by omega⟩ = w i := by
   let bExt := Module.Basis.sumExtend hw
   let _ : Fintype (Fin k ⊕ Module.Basis.sumExtendIndex hw) :=
     FiniteDimensional.fintypeBasisIndex bExt
@@ -875,7 +881,7 @@ private lemma basis_extend_fin {k d : ℕ} {w : Fin k → (Fin (d + k) → ℝ)}
     (Equiv.sumCongr (Equiv.refl (Fin k)) eRest).trans
       (finSumFinEquiv.trans (finCongr (Nat.add_comm k d)))
   refine ⟨bExt.reindex e, fun i ↦ ?_⟩
-  have he : e (Sum.inl i) = ⟨i.1, by omega⟩ := by
+  have he : e (Sum.inl i) = ⟨i.val, by omega⟩ := by
     ext
     simp [e, finSumFinEquiv_apply_left]
   rw [← he, Module.Basis.reindex_apply, Equiv.symm_apply_apply, Module.Basis.sumExtend_apply_inl]
@@ -887,25 +893,25 @@ private def liftBlockMatrix {k d : ℕ} (P : Matrix (Fin d) (Fin d) ℝ) :
 
 private lemma liftBlockMatrix_conj {k d : ℕ} (B : Matrix (Fin (d + k)) (Fin (d + k)) ℝ)
     {P : Matrix (Fin d) (Fin d) ℝ} (hP : IsUnit P)
-    (hB_zero : ∀ (i : Fin d) (j : Fin k), B ⟨k + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0) :
+    (hB_zero : ∀ (i : Fin d) (j : Fin k), B ⟨k + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0) :
     IsUnit (liftBlockMatrix (k := k) P) ∧
       (∀ (i j : Fin k),
         ((liftBlockMatrix (k := k) P)⁻¹ * B * liftBlockMatrix (k := k) P)
-          ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ =
-          B ⟨i.1, by omega⟩ ⟨j.1, by omega⟩) ∧
+          ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ =
+          B ⟨i.val, by omega⟩ ⟨j.val, by omega⟩) ∧
       (∀ (i : Fin d) (j : Fin k),
         ((liftBlockMatrix (k := k) P)⁻¹ * B * liftBlockMatrix (k := k) P)
-          ⟨k + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0) ∧
+          ⟨k + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0) ∧
       (((liftBlockMatrix (k := k) P)⁻¹ * B * liftBlockMatrix (k := k) P).submatrix
-          (fun i : Fin d ↦ (⟨k + i.1, by omega⟩ : Fin (d + k)))
-          (fun j : Fin d ↦ (⟨k + j.1, by omega⟩ : Fin (d + k))) =
+          (fun i : Fin d ↦ (⟨k + i.val, by omega⟩ : Fin (d + k)))
+          (fun j : Fin d ↦ (⟨k + j.val, by omega⟩ : Fin (d + k))) =
         P⁻¹ * (B.submatrix
-          (fun i : Fin d ↦ (⟨k + i.1, by omega⟩ : Fin (d + k)))
-          (fun j : Fin d ↦ (⟨k + j.1, by omega⟩ : Fin (d + k)))) * P) := by
+          (fun i : Fin d ↦ (⟨k + i.val, by omega⟩ : Fin (d + k)))
+          (fun j : Fin d ↦ (⟨k + j.val, by omega⟩ : Fin (d + k)))) * P) := by
   let e : Fin k ⊕ Fin d ≃ Fin (d + k) := finSumFinEquiv.trans (finCongr (Nat.add_comm k d))
-  have he_inl (i : Fin k) : e (Sum.inl i) = ⟨i.1, by omega⟩ := by
+  have he_inl (i : Fin k) : e (Sum.inl i) = ⟨i.val, by omega⟩ := by
     ext; simp [e, finSumFinEquiv_apply_left]
-  have he_inr (i : Fin d) : e (Sum.inr i) = ⟨k + i.1, by omega⟩ := by
+  have he_inr (i : Fin d) : e (Sum.inr i) = ⟨k + i.val, by omega⟩ := by
     ext; simp [e, finSumFinEquiv_apply_right, Nat.add_comm]
   have hPdet : IsUnit P.det := (Matrix.isUnit_iff_isUnit_det P).mp hP
   have hPPinv : P * P⁻¹ = 1 := mul_nonsing_inv P hPdet
@@ -925,8 +931,8 @@ private lemma liftBlockMatrix_conj {k d : ℕ} (B : Matrix (Fin (d + k)) (Fin (d
       simp [Bsub, toBlocks₂₁, he_inl, he_inr, hB_zero i j]
     rw [← h21, fromBlocks_toBlocks]
   have hB22 : Bsub.toBlocks₂₂ = B.submatrix
-      (fun i : Fin d ↦ (⟨k + i.1, by omega⟩ : Fin (d + k)))
-      (fun j : Fin d ↦ (⟨k + j.1, by omega⟩ : Fin (d + k))) := by
+      (fun i : Fin d ↦ (⟨k + i.val, by omega⟩ : Fin (d + k)))
+      (fun j : Fin d ↦ (⟨k + j.val, by omega⟩ : Fin (d + k))) := by
     ext i j
     simp [Bsub, toBlocks₂₂, he_inr]
   have hconj : (L⁻¹ * B * L).submatrix e e =
@@ -971,33 +977,33 @@ private lemma basis_change_conj_toMatrix {n : ℕ}
   have hP_unit : IsUnit P := IsUnit.of_mul_eq_one Q hPQ
   have hP_inv : P⁻¹ = Q := inv_eq_right_inv hPQ
   refine ⟨hP_unit, fun i j ↦ ?_⟩
-  have hM : M = LinearMap.toMatrix e0 e0 (Matrix.toLin' M) := by
-    rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin']
-  have hconj : P⁻¹ * M * P = LinearMap.toMatrix b b (Matrix.toLin' M) := by
+  have hM : M = LinearMap.toMatrix e0 e0 M.mulVecLin := by
+    rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin]
+  have hconj : P⁻¹ * M * P = LinearMap.toMatrix b b M.mulVecLin := by
     rw [hP_inv]
     conv_lhs => rw [hM]
-    exact basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix b e0 b e0 (Matrix.toLin' M)
-  rw [hconj, LinearMap.toMatrix_apply, Matrix.toLin'_apply]
+    exact basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix b e0 b e0 M.mulVecLin
+  rw [hconj, LinearMap.toMatrix_apply, Matrix.mulVecLin_apply]
 
 private lemma conj_comp_liftBlockMatrix {k d : ℕ}
     (M P1 : Matrix (Fin (d + k)) (Fin (d + k)) ℝ) (hP1 : IsUnit P1)
     {P2 : Matrix (Fin d) (Fin d) ℝ} (hP2 : IsUnit P2)
     (hB_zero : ∀ (i : Fin d) (j : Fin k),
-      (P1⁻¹ * M * P1) ⟨k + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0) :
+      (P1⁻¹ * M * P1) ⟨k + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0) :
     IsUnit (P1 * liftBlockMatrix (k := k) P2) ∧
       (∀ i j : Fin k,
         ((P1 * liftBlockMatrix (k := k) P2)⁻¹ * M * (P1 * liftBlockMatrix (k := k) P2))
-          ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ =
-        (P1⁻¹ * M * P1) ⟨i.1, by omega⟩ ⟨j.1, by omega⟩) ∧
+          ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ =
+        (P1⁻¹ * M * P1) ⟨i.val, by omega⟩ ⟨j.val, by omega⟩) ∧
       (∀ (i : Fin d) (j : Fin k),
         ((P1 * liftBlockMatrix (k := k) P2)⁻¹ * M * (P1 * liftBlockMatrix (k := k) P2))
-          ⟨k + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0) ∧
+          ⟨k + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0) ∧
       (((P1 * liftBlockMatrix (k := k) P2)⁻¹ * M * (P1 * liftBlockMatrix (k := k) P2)).submatrix
-          (fun i : Fin d ↦ (⟨k + i.1, by omega⟩ : Fin (d + k)))
-          (fun j : Fin d ↦ (⟨k + j.1, by omega⟩ : Fin (d + k))) =
+          (fun i : Fin d ↦ (⟨k + i.val, by omega⟩ : Fin (d + k)))
+          (fun j : Fin d ↦ (⟨k + j.val, by omega⟩ : Fin (d + k))) =
         P2⁻¹ * ((P1⁻¹ * M * P1).submatrix
-          (fun i : Fin d ↦ (⟨k + i.1, by omega⟩ : Fin (d + k)))
-          (fun j : Fin d ↦ (⟨k + j.1, by omega⟩ : Fin (d + k)))) * P2) := by
+          (fun i : Fin d ↦ (⟨k + i.val, by omega⟩ : Fin (d + k)))
+          (fun j : Fin d ↦ (⟨k + j.val, by omega⟩ : Fin (d + k)))) * P2) := by
   obtain ⟨hPext, h_top, h_left, h_trail⟩ :=
     liftBlockMatrix_conj (k := k) (P1⁻¹ * M * P1) hP2 hB_zero
   have hP : IsUnit (P1 * liftBlockMatrix (k := k) P2) := hP1.mul hPext
@@ -1053,12 +1059,12 @@ theorem exists_isUnit_realBlockSchur :
         let M1 := (P1⁻¹ * M * P1).submatrix Fin.succ Fin.succ
         obtain ⟨bs', P2, hP2, hdim', hschur', _⟩ := ih d (Nat.lt_succ_self d) M1
         have hfun : (Fin.succ : Fin d → Fin (d + 1)) =
-            fun i : Fin d ↦ (⟨1 + i.1, by omega⟩ : Fin (d + 1)) :=
+            fun i : Fin d ↦ (⟨1 + i.val, by omega⟩ : Fin (d + 1)) :=
           funext fun i ↦ Fin.ext (by simp [Nat.add_comm])
         have hB_zero_block : ∀ (i : Fin d) (j : Fin 1),
-            (P1⁻¹ * M * P1) ⟨1 + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0 := fun i j ↦ by
+            (P1⁻¹ * M * P1) ⟨1 + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0 := fun i j ↦ by
           obtain rfl : j = 0 := Subsingleton.elim j 0
-          have heq : (⟨1 + i.1, by omega⟩ : Fin (d + 1)) = i.succ := (congrFun hfun i).symm
+          have heq : (⟨1 + i.val, by omega⟩ : Fin (d + 1)) = i.succ := (congrFun hfun i).symm
           rw [heq]
           exact hB_col0 i
         obtain ⟨hP, h_top, h_left, h_trail⟩ :=
@@ -1118,11 +1124,11 @@ theorem exists_isUnit_realBlockSchur :
         let M2 := (P1⁻¹ * M * P1).submatrix (Fin.succ ∘ Fin.succ) (Fin.succ ∘ Fin.succ)
         obtain ⟨bs', P2, hP2, hdim', hschur', _⟩ := ih d' (by omega) M2
         have hfun : (Fin.succ ∘ Fin.succ : Fin d' → Fin (d' + 2)) =
-            fun i : Fin d' ↦ (⟨2 + i.1, by omega⟩ : Fin (d' + 2)) :=
+            fun i : Fin d' ↦ (⟨2 + i.val, by omega⟩ : Fin (d' + 2)) :=
           funext fun i ↦ Fin.ext (by simp [Fin.val_succ]; omega)
         have hB_zero_block : ∀ (i : Fin d') (j : Fin 2),
-            (P1⁻¹ * M * P1) ⟨2 + i.1, by omega⟩ ⟨j.1, by omega⟩ = 0 := fun i j ↦ by
-          have heq : (⟨2 + i.1, by omega⟩ : Fin (d' + 2)) = i.succ.succ :=
+            (P1⁻¹ * M * P1) ⟨2 + i.val, by omega⟩ ⟨j.val, by omega⟩ = 0 := fun i j ↦ by
+          have heq : (⟨2 + i.val, by omega⟩ : Fin (d' + 2)) = i.succ.succ :=
             congrFun hfun i |>.symm
           rw [heq]
           fin_cases j
@@ -1139,7 +1145,7 @@ theorem exists_isUnit_realBlockSchur :
           · rw [← hB10]; exact h_top 1 0
           · rw [← hB11]; exact h_top 1 1
           · intro i
-            have heq : i.succ.succ = ⟨2 + i.1, by omega⟩ := congrFun hfun i
+            have heq : i.succ.succ = ⟨2 + i.val, by omega⟩ := congrFun hfun i
             rw [heq]
             exact ⟨h_left i 0, h_left i 1⟩
           · have hsub : (P⁻¹ * M * P).submatrix (Fin.succ ∘ Fin.succ) (Fin.succ ∘ Fin.succ) =
@@ -1164,22 +1170,22 @@ section OffDiagScaling
 `A : Matrix (Fin n) (Fin n) ℝ` satisfying `A.IsRealBlockSchur bs` and any `ε > 0`, there exists a
 strictly positive diagonal scaling vector `d : Fin n → ℝ`, constant on each block of `bs`, such
 that `A' := (diagonal d)⁻¹ * A * diagonal d` still satisfies `A'.IsRealBlockSchur bs` with the
-exact same diagonal blocks (`blockDiagPart (fun i ↦ blockIndex bs i.1) A' = blockDiagPart ... A`),
+exact same diagonal blocks (`blockDiagonalPart A' (fun i ↦ blockIndex bs i.1) = ...`),
 while every off-block entry has `|A' i j| < ε` and the Euclidean off-block norm is `< ε`. -/
 theorem IsRealBlockSchur.exists_offDiag_scale_lt {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     {bs : List (ℝ ⊕ ℝ × ℝ)} (hA : A.IsRealBlockSchur bs) {ε : ℝ} (hε : 0 < ε) :
     ∃ d : Fin n → ℝ,
       (∀ i, 0 < d i) ∧
-      (∀ i j : Fin n, blockIndex bs i.1 = blockIndex bs j.1 → d i = d j) ∧
+      (∀ i j : Fin n, blockIndex bs i.val = blockIndex bs j.val → d i = d j) ∧
       let D := diagonal d
       let A' := D⁻¹ * A * D
       IsUnit D ∧
       A'.IsRealBlockSchur bs ∧
-      blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) A' =
-        blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) A ∧
-      (∀ i j : Fin n, blockIndex bs i.1 ≠ blockIndex bs j.1 → |A' i j| < ε) ∧
+      blockDiagonalPart A' (fun k : Fin n ↦ blockIndex bs k.val) =
+        blockDiagonalPart A (fun k : Fin n ↦ blockIndex bs k.val) ∧
+      (∀ i j : Fin n, blockIndex bs i.val ≠ blockIndex bs j.val → |A' i j| < ε) ∧
       Real.sqrt (∑ i : Fin n, ∑ j : Fin n,
-        (A' i j - blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) A' i j) ^ 2) < ε := by
+        (A' i j - blockDiagonalPart A' (fun k : Fin n ↦ blockIndex bs k.val) i j) ^ 2) < ε := by
   let S : ℝ := 1 + ∑ p : Fin n, ∑ q : Fin n, |A p q|
   let N : ℝ := ((n * n : ℕ) + 1 : ℝ)
   let M₀ : ℝ := N * S
@@ -1193,22 +1199,22 @@ theorem IsRealBlockSchur.exists_offDiag_scale_lt {n : ℕ} {A : Matrix (Fin n) (
   have hδ_pos : 0 < δ := lt_min one_pos (div_pos hε hM₀_pos)
   have hδ_le_one : δ ≤ 1 := min_le_left _ _
   have hδ_le_ratio : δ ≤ ε / M₀ := min_le_right _ _
-  let d : Fin n → ℝ := fun i ↦ δ ^ (blockIndex bs i.1)
+  let d : Fin n → ℝ := fun i ↦ δ ^ (blockIndex bs i.val)
   have hd_pos : ∀ i, 0 < d i := fun i ↦ pow_pos hδ_pos _
   have hd_ne : ∀ i, d i ≠ 0 := fun i ↦ (hd_pos i).ne'
-  have hd_const : ∀ i j : Fin n, blockIndex bs i.1 = blockIndex bs j.1 → d i = d j :=
+  have hd_const : ∀ i j : Fin n, blockIndex bs i.val = blockIndex bs j.val → d i = d j :=
     fun i j hij ↦ by simp [d, hij]
   obtain ⟨hD_unit, _, hent⟩ := diagonal_inv_mul_diagonal_mul d hd_ne A
   obtain ⟨hA'_schur, hA'_diag⟩ := hA.diagonal_conj hd_ne hd_const
   let A' := (diagonal d)⁻¹ * A * diagonal d
-  have hA'_entry_bound : ∀ i j : Fin n, blockIndex bs i.1 ≠ blockIndex bs j.1 →
+  have hA'_entry_bound : ∀ i j : Fin n, blockIndex bs i.val ≠ blockIndex bs j.val →
       |A' i j| ≤ ε / N := by
     intro i j hij
     rcases lt_or_gt_of_ne hij with hlt | hgt
-    · have hsub : 1 ≤ blockIndex bs j.1 - blockIndex bs i.1 := Nat.sub_pos_of_lt hlt
-      have hpow_le : δ ^ (blockIndex bs j.1 - blockIndex bs i.1) ≤ δ := by
+    · have hsub : 1 ≤ blockIndex bs j.val - blockIndex bs i.val := Nat.sub_pos_of_lt hlt
+      have hpow_le : δ ^ (blockIndex bs j.val - blockIndex bs i.val) ≤ δ := by
         simpa using pow_le_pow_of_le_one hδ_pos.le hδ_le_one hsub
-      have hratio : (d i)⁻¹ * d j = δ ^ (blockIndex bs j.1 - blockIndex bs i.1) := by
+      have hratio : (d i)⁻¹ * d j = δ ^ (blockIndex bs j.val - blockIndex bs i.val) := by
         simp only [d]
         rw [mul_comm, ← pow_sub₀ δ hδ_pos.ne' hlt.le]
       have hA_le : |A i j| ≤ S := by
@@ -1222,7 +1228,7 @@ theorem IsRealBlockSchur.exists_offDiag_scale_lt {n : ℕ} {A : Matrix (Fin n) (
         change ((diagonal d)⁻¹ * A * diagonal d) i j = _
         rw [hent, Matrix.of_apply]; ring
       rw [hA'ij, hratio, abs_mul, abs_of_pos (pow_pos hδ_pos _)]
-      calc δ ^ (blockIndex bs j.1 - blockIndex bs i.1) * |A i j|
+      calc δ ^ (blockIndex bs j.val - blockIndex bs i.val) * |A i j|
           ≤ δ * S := mul_le_mul hpow_le hA_le (abs_nonneg _) hδ_pos.le
         _ ≤ (ε / M₀) * S := mul_le_mul_of_nonneg_right hδ_le_ratio hS_pos.le
         _ = ε / N := by
@@ -1231,7 +1237,7 @@ theorem IsRealBlockSchur.exists_offDiag_scale_lt {n : ℕ} {A : Matrix (Fin n) (
     · have hzero : A' i j = 0 := hA'_schur.blockTriangular hgt
       rw [hzero, abs_zero]
       exact (div_pos hε hN_pos).le
-  have hA'_lt : ∀ i j : Fin n, blockIndex bs i.1 ≠ blockIndex bs j.1 → |A' i j| < ε := by
+  have hA'_lt : ∀ i j : Fin n, blockIndex bs i.val ≠ blockIndex bs j.val → |A' i j| < ε := by
     intro i j hij
     have hle := hA'_entry_bound i j hij
     by_cases hn0 : n = 0
@@ -1241,19 +1247,20 @@ theorem IsRealBlockSchur.exists_offDiag_scale_lt {n : ℕ} {A : Matrix (Fin n) (
         linarith
       exact hle.trans_lt (div_lt_self hε hN_gt_one)
   have hdiff_bound : ∀ i j : Fin n,
-      (A' i j - blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) A' i j) ^ 2 ≤
+      (A' i j - blockDiagonalPart A' (fun k : Fin n ↦ blockIndex bs k.val) i j) ^ 2 ≤
         (ε / N) ^ 2 := fun i j ↦ by
-    rw [blockDiagPart_apply]
+    rw [blockDiagonalPart_apply]
     split_ifs with heq
     · simp [sq_nonneg]
     · rw [sub_zero, ← sq_abs]
       exact pow_le_pow_left₀ (abs_nonneg _) (hA'_entry_bound i j heq) 2
   have hsum_lt :
       ∑ i : Fin n, ∑ j : Fin n,
-        (A' i j - blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) A' i j) ^ 2 < ε ^ 2 := by
+        (A' i j - blockDiagonalPart A' (fun k : Fin n ↦ blockIndex bs k.val) i j) ^ 2 <
+          ε ^ 2 := by
     have hsum_le :
         ∑ i : Fin n, ∑ j : Fin n,
-          (A' i j - blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) A' i j) ^ 2 ≤
+          (A' i j - blockDiagonalPart A' (fun k : Fin n ↦ blockIndex bs k.val) i j) ^ 2 ≤
           ((n * n : ℕ) : ℝ) * (ε / N) ^ 2 := by
       refine (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hdiff_bound i j).trans_eq ?_
       simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_assoc]
@@ -1262,7 +1269,7 @@ theorem IsRealBlockSchur.exists_offDiag_scale_lt {n : ℕ} {A : Matrix (Fin n) (
       nlinarith
     have hfrac_pos : 0 < (ε / N) ^ 2 := sq_pos_of_pos (div_pos hε hN_pos)
     calc ∑ i : Fin n, ∑ j : Fin n,
-          (A' i j - blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) A' i j) ^ 2
+          (A' i j - blockDiagonalPart A' (fun k : Fin n ↦ blockIndex bs k.val) i j) ^ 2
         ≤ ((n * n : ℕ) : ℝ) * (ε / N) ^ 2 := hsum_le
       _ < N ^ 2 * (ε / N) ^ 2 := mul_lt_mul_of_pos_right hnat_lt hfrac_pos
       _ = ε ^ 2 := by field_simp [hN_pos.ne']
@@ -1274,15 +1281,15 @@ theorem IsRealBlockSchur.exists_offDiag_scale_frobenius_lt {n : ℕ} {A : Matrix
     {bs : List (ℝ ⊕ ℝ × ℝ)} (hA : A.IsRealBlockSchur bs) {ε : ℝ} (hε : 0 < ε) :
     ∃ d : Fin n → ℝ,
       (∀ i, 0 < d i) ∧
-      (∀ i j : Fin n, blockIndex bs i.1 = blockIndex bs j.1 → d i = d j) ∧
+      (∀ i j : Fin n, blockIndex bs i.val = blockIndex bs j.val → d i = d j) ∧
       let D := diagonal d
       let A' := D⁻¹ * A * D
       IsUnit D ∧
       A'.IsRealBlockSchur bs ∧
-      blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) A' =
-        blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) A ∧
+      blockDiagonalPart A' (fun k : Fin n ↦ blockIndex bs k.val) =
+        blockDiagonalPart A (fun k : Fin n ↦ blockIndex bs k.val) ∧
       open scoped Matrix.Norms.Frobenius in
-      ‖A' - blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) A'‖ < ε := by
+      ‖A' - blockDiagonalPart A' (fun k : Fin n ↦ blockIndex bs k.val)‖ < ε := by
   obtain ⟨d, hd_pos, hd_const, hD_unit, hA'_schur, hA'_diag, _, hsqrt_lt⟩ :=
     hA.exists_offDiag_scale_lt hε
   refine ⟨d, hd_pos, hd_const, hD_unit, hA'_schur, hA'_diag, ?_⟩
@@ -1302,10 +1309,11 @@ theorem exists_isUnit_realBlockSchur_offDiag_lt {n : ℕ} (M : Matrix (Fin n) (F
       blockSumDim bs = n ∧
       (P⁻¹ * M * P).IsRealBlockSchur bs ∧
       (M.charpoly.map (algebraMap ℝ ℂ)).roots = blockRoots bs ∧
-      (∀ i j : Fin n, blockIndex bs i.1 ≠ blockIndex bs j.1 → |(P⁻¹ * M * P) i j| < ε) ∧
+      (∀ i j : Fin n, blockIndex bs i.val ≠ blockIndex bs j.val → |(P⁻¹ * M * P) i j| < ε) ∧
       Real.sqrt (∑ i : Fin n, ∑ j : Fin n,
         ((P⁻¹ * M * P) i j -
-          blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) (P⁻¹ * M * P) i j) ^ 2) < ε := by
+          blockDiagonalPart (P⁻¹ * M * P)
+            (fun k : Fin n ↦ blockIndex bs k.val) i j) ^ 2) < ε := by
   obtain ⟨bs, P0, hP0, hdim, hschur0, hroots⟩ := exists_isUnit_realBlockSchur M
   obtain ⟨d, _, _, hD_unit, hschur', _, hoff, hsqrt⟩ :=
     hschur0.exists_offDiag_scale_lt hε
@@ -1333,7 +1341,8 @@ theorem exists_isUnit_realBlockSchur_offDiag_frobenius_lt {n : ℕ}
       (P⁻¹ * M * P).IsRealBlockSchur bs ∧
       (M.charpoly.map (algebraMap ℝ ℂ)).roots = blockRoots bs ∧
       open scoped Matrix.Norms.Frobenius in
-      ‖P⁻¹ * M * P - blockDiagPart (fun k : Fin n ↦ blockIndex bs k.1) (P⁻¹ * M * P)‖ < ε := by
+      ‖P⁻¹ * M * P -
+        blockDiagonalPart (P⁻¹ * M * P) (fun k : Fin n ↦ blockIndex bs k.val)‖ < ε := by
   obtain ⟨bs, P, hP, hdim, hschur, hroots, _, hsqrt⟩ :=
     exists_isUnit_realBlockSchur_offDiag_lt M hε
   refine ⟨bs, P, hP, hdim, hschur, hroots, ?_⟩

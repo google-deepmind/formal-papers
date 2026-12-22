@@ -499,8 +499,8 @@ theorem subgroupCommutativityDegree_subgroup_mul_le [Finite G] (H : Subgroup G) 
   refine div_le_div_of_nonneg_right ?_ hG_pos.le
   have hinj : Function.Injective
       (fun p : {p : Subgroup H × Subgroup H // Subgroup.ArePermutable p.1 p.2} ↦
-        (⟨(p.1.1.map H.subtype, p.1.2.map H.subtype),
-          (Subgroup.arePermutable_map_subtype_iff p.1.1 p.1.2).mpr p.2⟩ :
+        (⟨(p.val.1.map H.subtype, p.val.2.map H.subtype),
+          (Subgroup.arePermutable_map_subtype_iff p.val.1 p.val.2).mpr p.property⟩ :
           {p : Subgroup G × Subgroup G // Subgroup.ArePermutable p.1 p.2})) := by
     rintro ⟨⟨_, _⟩, _⟩ ⟨⟨_, _⟩, _⟩ heq
     rcases Prod.mk.inj (congrArg Subtype.val heq) with ⟨hX, hY⟩
@@ -537,13 +537,13 @@ private lemma card_permutablePairs_ge_of_normal [Finite G] (N : Subgroup G) [N.N
   have hB1_card : B1.card = Nat.card (Subgroup (G ⧸ N)) := by
     rw [← Fintype.card_coe, Nat.card_eq_fintype_card]
     refine (Fintype.card_congr ((QuotientGroup.comapMk'OrderIso N).toEquiv.trans
-      ⟨fun X ↦ ⟨X.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, X.2⟩⟩,
-        fun X ↦ ⟨X.1, (Finset.mem_filter.mp X.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩)).symm
+      ⟨fun X ↦ ⟨X.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, X.property⟩⟩,
+        fun X ↦ ⟨X.val, (Finset.mem_filter.mp X.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩)).symm
   have hIicN_card : IicN.card = Nat.card (Subgroup N) := by
     rw [← Fintype.card_coe, Nat.card_eq_fintype_card]
     exact (Fintype.card_congr ((Subgroup.MapSubtype.orderIso N).toEquiv.trans
-      { toFun := fun X ↦ ⟨X.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, X.2⟩⟩
-        invFun := fun X : IicN ↦ ⟨X.1, (Finset.mem_filter.mp X.2).2⟩
+      { toFun := fun X ↦ ⟨X.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, X.property⟩⟩
+        invFun := fun X : IicN ↦ ⟨X.val, (Finset.mem_filter.mp X.property).2⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl })).symm
   have hIicN_eq : IicN = insert N B2 := by
     ext X; simp only [IicN, B2, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,

@@ -13,7 +13,8 @@ import Mathlib.Algebra.Lie.Weights.Cartan
 import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 import TauCeti.Algebra.Lie.Basis.Root
 import TauCeti.Algebra.Lie.SpecialLinear.Root.Brackets
-import TauCeti.LinearAlgebra.RootSystem.Isomorphism
+import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
+import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Pairing
 import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.RootSystem.Weyl.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
@@ -72,6 +73,11 @@ Specifically:
 * `LieAlgebra.SpecialLinear.specialLinearKillingRootEquiv_simpleIndex`:
   `specialLinearKillingRootEquiv` sends the `k`-th Bourbaki simple root of `A_r` to
   `ε_k - ε_{k+1}`.
+
+## References
+
+* Matt McClinton, *On the $q$-multiplicity of sums of distinct simple roots of
+  $\mathfrak{sl}_{r+1}(\mathbb{C})$*, arXiv:2603.20053 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,17 +154,17 @@ private lemma specialLinearSignedRoot_ne_zero (i j : Fin (r + 1)) (hij : i ≠ j
 private noncomputable def pairWeight
     (p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) :
     Weight K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K) :=
-  ⟨⇑(specialLinearEpsilon r K p.1.1 - specialLinearEpsilon r K p.1.2), fun hbot ↦ by
-    have hmem := specialLinearSignedRoot_mem_rootSpace r K p.1.1 p.1.2 p.2
+  ⟨⇑(specialLinearEpsilon r K p.val.1 - specialLinearEpsilon r K p.val.2), fun hbot ↦ by
+    have hmem := specialLinearSignedRoot_mem_rootSpace r K p.val.1 p.val.2 p.property
     rw [rootSpace] at hmem
     rw [hbot, LieSubmodule.mem_bot] at hmem
-    exact specialLinearSignedRoot_ne_zero r K p.1.1 p.1.2 p.2 hmem⟩
+    exact specialLinearSignedRoot_ne_zero r K p.val.1 p.val.2 p.property hmem⟩
 
 private lemma pairWeight_isNonZero
     (p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) :
     (pairWeight r K p).IsNonZero := by
   intro h0
-  apply epsilon_sub_epsilon_ne_zero r K p.1.1 p.1.2 p.2
+  apply epsilon_sub_epsilon_ne_zero r K p.val.1 p.val.2 p.property
   ext x
   exact congrFun h0 x
 
@@ -168,14 +174,14 @@ private lemma existsUnique_pair_of_root (α : (specialLinearDiagonalCartan r K).
     ∃! p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2},
       ((α : Weight K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K)) :
           specialLinearDiagonalCartan r K → K) =
-        ⇑(specialLinearEpsilon r K p.1.1 - specialLinearEpsilon r K p.1.2) := by
+        ⇑(specialLinearEpsilon r K p.val.1 - specialLinearEpsilon r K p.val.2) := by
   let H := specialLinearDiagonalCartan r K
   let L := sl (Fin (r + 1)) K
   obtain ⟨v, hv_mem, hv_ne⟩ := (α : Weight K H L).exists_ne_zero
   have hne0 : (α : Weight K H L).IsNonZero := LieSubalgebra.isNonZero_coe_root α
   have hnot_all : ¬ ∀ p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2},
       ((α : Weight K H L) : H → K) ≠
-        ⇑(specialLinearEpsilon r K p.1.1 - specialLinearEpsilon r K p.1.2) := by
+        ⇑(specialLinearEpsilon r K p.val.1 - specialLinearEpsilon r K p.val.2) := by
     intro hne
     let S : Set (H → K) := Set.range (fun p ↦ ⇑(specialLinearRootBasisWeight (A := K) p))
     have hnot_mem : ((α : Weight K H L) : H → K) ∉ S := by
@@ -209,33 +215,33 @@ private lemma existsUnique_pair_of_root (α : (specialLinearDiagonalCartan r K).
   push Not at hnot_all
   obtain ⟨p, hp⟩ := hnot_all
   refine ⟨p, hp, fun q hq ↦ ?_⟩
-  have heq : specialLinearEpsilon r K q.1.1 - specialLinearEpsilon r K q.1.2 =
-      specialLinearEpsilon r K p.1.1 - specialLinearEpsilon r K p.1.2 :=
+  have heq : specialLinearEpsilon r K q.val.1 - specialLinearEpsilon r K q.val.2 =
+      specialLinearEpsilon r K p.val.1 - specialLinearEpsilon r K p.val.2 :=
     DFunLike.coe_injective (hq.symm.trans hp)
   have hval (a b : Fin (r + 1)) :
       (specialLinearEpsilon r K a - specialLinearEpsilon r K b)
-        ⟨singleSubSingle p.1.1 p.1.2 1,
-          singleSubSingle_mem_specialLinearDiagonalCartan r K p.1.1 p.1.2 1⟩ =
-      ((if a = p.1.1 then (1 : K) else 0) - (if a = p.1.2 then 1 else 0)) -
-        ((if b = p.1.1 then 1 else 0) - (if b = p.1.2 then 1 else 0)) := by
+        ⟨singleSubSingle p.val.1 p.val.2 1,
+          singleSubSingle_mem_specialLinearDiagonalCartan r K p.val.1 p.val.2 1⟩ =
+      ((if a = p.val.1 then (1 : K) else 0) - (if a = p.val.2 then 1 else 0)) -
+        ((if b = p.val.1 then 1 else 0) - (if b = p.val.2 then 1 else 0)) := by
     simp only [LinearMap.sub_apply, specialLinearEpsilon_apply, val_singleSubSingle,
       Matrix.sub_apply, Matrix.single_apply, and_self]
-    simp only [eq_comm (a := p.1.1), eq_comm (a := p.1.2)]
-  have h1 := (hval q.1.1 q.1.2).symm.trans
+    simp only [eq_comm (a := p.val.1), eq_comm (a := p.val.2)]
+  have h1 := (hval q.val.1 q.val.2).symm.trans
     ((DFunLike.congr_fun heq
-      ⟨singleSubSingle p.1.1 p.1.2 1,
-        singleSubSingle_mem_specialLinearDiagonalCartan r K p.1.1 p.1.2 1⟩).trans
-      (hval p.1.1 p.1.2))
-  simp only [↓reduceIte, p.2, Ne.symm p.2, sub_zero, zero_sub, sub_neg_eq_add] at h1
-  have h11 : q.1.1 = p.1.1 := by
+      ⟨singleSubSingle p.val.1 p.val.2 1,
+        singleSubSingle_mem_specialLinearDiagonalCartan r K p.val.1 p.val.2 1⟩).trans
+      (hval p.val.1 p.val.2))
+  simp only [↓reduceIte, p.property, Ne.symm p.property, sub_zero, zero_sub, sub_neg_eq_add] at h1
+  have h11 : q.val.1 = p.val.1 := by
     by_contra hq1
-    by_cases h12 : q.1.1 = p.1.2 <;> by_cases h21 : q.1.2 = p.1.1 <;>
-      by_cases h22 : q.1.2 = p.1.2 <;>
-      simp [hq1, h12, h21, h22, p.2, Ne.symm p.2] at h1 <;> norm_num at h1
-  have h12 : q.1.2 = p.1.2 := by
+    by_cases h12 : q.val.1 = p.val.2 <;> by_cases h21 : q.val.2 = p.val.1 <;>
+      by_cases h22 : q.val.2 = p.val.2 <;>
+      simp [hq1, h12, h21, h22, p.property, Ne.symm p.property] at h1 <;> norm_num at h1
+  have h12 : q.val.2 = p.val.2 := by
     by_contra hq2
-    have h21 : q.1.2 ≠ p.1.1 := fun h ↦ q.2 (h11.trans h.symm)
-    simp [h11, hq2, h21, p.2] at h1
+    have h21 : q.val.2 ≠ p.val.1 := fun h ↦ q.property (h11.trans h.symm)
+    simp [h11, hq2, h21, p.property] at h1
   exact Subtype.ext (Prod.ext h11 h12)
 
 /-- **Explicit bijection from off-diagonal matrix index pairs to Killing roots of
@@ -255,7 +261,7 @@ theorem coe_specialLinearRootEquivPairs_apply
     (p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) :
     ((specialLinearRootEquivPairs r K p : (specialLinearDiagonalCartan r K).root) :
         Dual K (specialLinearDiagonalCartan r K)) =
-      specialLinearEpsilon r K p.1.1 - specialLinearEpsilon r K p.1.2 := by
+      specialLinearEpsilon r K p.val.1 - specialLinearEpsilon r K p.val.2 := by
   rw [specialLinearRootEquivPairs]
   ext x
   rfl
@@ -265,32 +271,35 @@ theorem coroot_specialLinearRootEquivPairs
     (p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) :
     (IsKilling.rootSystem (specialLinearDiagonalCartan r K)).coroot
         (specialLinearRootEquivPairs r K p) =
-      ⟨singleSubSingle p.1.1 p.1.2 1,
-        singleSubSingle_mem_specialLinearDiagonalCartan r K p.1.1 p.1.2 1⟩ := by
+      ⟨singleSubSingle p.val.1 p.val.2 1,
+        singleSubSingle_mem_specialLinearDiagonalCartan r K p.val.1 p.val.2 1⟩ := by
   let H := specialLinearDiagonalCartan r K
   let α : H.root := specialLinearRootEquivPairs r K p
-  let wα : Weight K H (sl (Fin (r + 1)) K) := α.1
-  let h : H := ⟨singleSubSingle p.1.1 p.1.2 1,
-    singleSubSingle_mem_specialLinearDiagonalCartan r K p.1.1 p.1.2 1⟩
+  let wα : Weight K H (sl (Fin (r + 1)) K) := α.val
+  let h : H := ⟨singleSubSingle p.val.1 p.val.2 1,
+    singleSubSingle_mem_specialLinearDiagonalCartan r K p.val.1 p.val.2 1⟩
   have hmem : h ∈ LieAlgebra.corootSpace wα := by
-    have hx := specialLinearSignedRoot_mem_rootSpace r K p.1.1 p.1.2 p.2
-    have hy : specialLinearSignedRoot r K p.1.2 p.1.1 p.2.symm ∈
+    have hx := specialLinearSignedRoot_mem_rootSpace r K p.val.1 p.val.2 p.property
+    have hy : specialLinearSignedRoot r K p.val.2 p.val.1 p.property.symm ∈
         LieAlgebra.rootSpace H (-⇑wα) := by
       have hneg : (-⇑wα : H → K) =
-          ⇑(specialLinearEpsilon r K p.1.2 - specialLinearEpsilon r K p.1.1) := by
+          ⇑(specialLinearEpsilon r K p.val.2 - specialLinearEpsilon r K p.val.1) := by
         ext z
         simp [wα, α, specialLinearRootEquivPairs, pairWeight, sub_eq_add_neg, add_comm]
       rw [hneg]
-      exact specialLinearSignedRoot_mem_rootSpace r K p.1.2 p.1.1 p.2.symm
-    let s : K := specialLinearRootSign r K p.1.1 p.1.2 * specialLinearRootSign r K p.1.2 p.1.1
+      exact specialLinearSignedRoot_mem_rootSpace r K p.val.2 p.val.1 p.property.symm
+    let s : K :=
+      specialLinearRootSign r K p.val.1 p.val.2 * specialLinearRootSign r K p.val.2 p.val.1
     have hs : s * s = 1 := by
       simp only [s]
       rw [mul_mul_mul_comm, specialLinearRootSign_mul_self, specialLinearRootSign_mul_self,
         one_mul]
-    have hbr : ⁅s • specialLinearSignedRoot r K p.1.1 p.1.2 p.2,
-        specialLinearSignedRoot r K p.1.2 p.1.1 p.2.symm⁆ = (h : sl (Fin (r + 1)) K) := by
+    have hbr : ⁅s • specialLinearSignedRoot r K p.val.1 p.val.2 p.property,
+        specialLinearSignedRoot r K p.val.2 p.val.1 p.property.symm⁆ =
+          (h : sl (Fin (r + 1)) K) := by
       rw [smul_lie, lie_specialLinearSignedRoot_reverse]
-      change s • (s • singleSubSingle p.1.1 p.1.2 (1 : K)) = singleSubSingle p.1.1 p.1.2 (1 : K)
+      change s • (s • singleSubSingle p.val.1 p.val.2 (1 : K)) =
+        singleSubSingle p.val.1 p.val.2 (1 : K)
       rw [← mul_smul, hs, one_smul]
     rw [LieAlgebra.mem_corootSpace]
     exact Submodule.subset_span
@@ -298,12 +307,12 @@ theorem coroot_specialLinearRootEquivPairs
   have hh2 : wα h = 2 := by
     change ((α : H.root) : Dual K H) h = 2
     rw [coe_specialLinearRootEquivPairs_apply]
-    change (specialLinearEpsilon r K p.1.1 - specialLinearEpsilon r K p.1.2) h = 2
+    change (specialLinearEpsilon r K p.val.1 - specialLinearEpsilon r K p.val.2) h = 2
     rw [LinearMap.sub_apply, specialLinearEpsilon_apply, specialLinearEpsilon_apply]
-    change (singleSubSingle p.1.1 p.1.2 (1 : K)).val p.1.1 p.1.1 -
-      (singleSubSingle p.1.1 p.1.2 (1 : K)).val p.1.2 p.1.2 = 2
+    change (singleSubSingle p.val.1 p.val.2 (1 : K)).val p.val.1 p.val.1 -
+      (singleSubSingle p.val.1 p.val.2 (1 : K)).val p.val.2 p.val.2 = 2
     rw [val_singleSubSingle]
-    simp [p.2, Ne.symm p.2]
+    simp [p.property, Ne.symm p.property]
     norm_num
   exact (IsKilling.eq_coroot_of_mem_corootSpace_of_two wα hmem hh2).symm
 
@@ -312,24 +321,24 @@ theorem pairing_specialLinearRootEquivPairs
     (p q : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) :
     (IsKilling.rootSystem (specialLinearDiagonalCartan r K)).pairing
         (specialLinearRootEquivPairs r K p) (specialLinearRootEquivPairs r K q) =
-      ((if p.1.1 = q.1.1 then (1 : K) else 0) - (if p.1.1 = q.1.2 then 1 else 0)) -
-        ((if p.1.2 = q.1.1 then 1 else 0) - (if p.1.2 = q.1.2 then 1 else 0)) := by
+      ((if p.val.1 = q.val.1 then (1 : K) else 0) - (if p.val.1 = q.val.2 then 1 else 0)) -
+        ((if p.val.2 = q.val.1 then 1 else 0) - (if p.val.2 = q.val.2 then 1 else 0)) := by
   rw [IsKilling.rootSystem_pairing_apply,
     ← IsKilling.rootSystem_coroot_apply (H := specialLinearDiagonalCartan r K),
     coroot_specialLinearRootEquivPairs]
   have h1 := DFunLike.congr_fun (coe_specialLinearRootEquivPairs_apply r K p)
-    ⟨singleSubSingle q.1.1 q.1.2 1,
-      singleSubSingle_mem_specialLinearDiagonalCartan r K q.1.1 q.1.2 1⟩
+    ⟨singleSubSingle q.val.1 q.val.2 1,
+      singleSubSingle_mem_specialLinearDiagonalCartan r K q.val.1 q.val.2 1⟩
   change ((specialLinearRootEquivPairs r K p : (specialLinearDiagonalCartan r K).root) :
       Dual K (specialLinearDiagonalCartan r K))
-    ⟨singleSubSingle q.1.1 q.1.2 1,
-      singleSubSingle_mem_specialLinearDiagonalCartan r K q.1.1 q.1.2 1⟩ = _
+    ⟨singleSubSingle q.val.1 q.val.2 1,
+      singleSubSingle_mem_specialLinearDiagonalCartan r K q.val.1 q.val.2 1⟩ = _
   rw [h1, LinearMap.sub_apply, specialLinearEpsilon_apply, specialLinearEpsilon_apply]
-  change ((singleSubSingle q.1.1 q.1.2 (1 : K)).val p.1.1 p.1.1 -
-      (singleSubSingle q.1.1 q.1.2 (1 : K)).val p.1.2 p.1.2) = _
+  change ((singleSubSingle q.val.1 q.val.2 (1 : K)).val p.val.1 p.val.1 -
+      (singleSubSingle q.val.1 q.val.2 (1 : K)).val p.val.2 p.val.2) = _
   rw [val_singleSubSingle]
   simp only [Matrix.sub_apply, Matrix.single_apply, and_self]
-  simp only [eq_comm (a := q.1.1), eq_comm (a := q.1.2)]
+  simp only [eq_comm (a := q.val.1), eq_comm (a := q.val.2)]
 
 /-- Simple root pair `(k, k + 1)` in `Fin (r + 1)`. -/
 def specialLinearSimplePair (k : Fin r) : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2} :=
@@ -344,7 +353,7 @@ theorem specialLinearSimpleIndex_injective :
     Function.Injective (specialLinearSimpleIndex r K) := by
   intro k m hkm
   have h := (specialLinearRootEquivPairs r K).injective hkm
-  exact Fin.castSucc_injective r (congrArg (fun x ↦ x.1.1) h)
+  exact Fin.castSucc_injective r (congrArg (fun x ↦ x.val.1) h)
 
 private lemma sum_Ico_sub {M : Type*} [AddCommGroup M]
     (f : Fin (r + 1) → M) {a b : ℕ} (hab : a ≤ b) (hb : b ≤ r) :
@@ -522,9 +531,9 @@ private lemma coroot_mem_span_specialLinearSimpleIndex
     simp [g, val_singleSubSingle]
   change P.coroot (specialLinearRootEquivPairs r K p) ∈ Submodule.span ℤ (P.coroot '' s)
   rw [coroot_specialLinearRootEquivPairs]
-  rcases lt_trichotomy p.1.1 p.1.2 with hlt | heq | hgt
-  · rw [← hg_sub p.1.1 p.1.2,
-      ← sum_Ico_sub r g (le_of_lt hlt) (Nat.lt_succ_iff.mp p.1.2.isLt)]
+  rcases lt_trichotomy p.val.1 p.val.2 with hlt | heq | hgt
+  · rw [← hg_sub p.val.1 p.val.2,
+      ← sum_Ico_sub r g (le_of_lt hlt) (Nat.lt_succ_iff.mp p.val.2.isLt)]
     refine Submodule.sum_mem _ fun k _ ↦ ?_
     split_ifs with hk
     · refine Submodule.subset_span ⟨specialLinearSimpleIndex r K ⟨k, hk⟩,
@@ -532,16 +541,16 @@ private lemma coroot_mem_span_specialLinearSimpleIndex
       rw [specialLinearSimpleIndex, coroot_specialLinearRootEquivPairs, ← hg_sub]
       simp [specialLinearSimplePair]
     · exact Submodule.zero_mem _
-  · exact absurd heq p.2
+  · exact absurd heq p.property
   · have hneg :
-        (⟨singleSubSingle p.1.1 p.1.2 1,
-          singleSubSingle_mem_specialLinearDiagonalCartan r K p.1.1 p.1.2 1⟩ :
-            specialLinearDiagonalCartan r K) = -(g p.1.2 - g p.1.1) := by
+        (⟨singleSubSingle p.val.1 p.val.2 1,
+          singleSubSingle_mem_specialLinearDiagonalCartan r K p.val.1 p.val.2 1⟩ :
+            specialLinearDiagonalCartan r K) = -(g p.val.2 - g p.val.1) := by
       rw [hg_sub]
       apply Subtype.ext
       ext a b
       simp [val_singleSubSingle]
-    rw [hneg, ← sum_Ico_sub r g (le_of_lt hgt) (Nat.lt_succ_iff.mp p.1.1.isLt)]
+    rw [hneg, ← sum_Ico_sub r g (le_of_lt hgt) (Nat.lt_succ_iff.mp p.val.1.isLt)]
     refine Submodule.neg_mem _ (Submodule.sum_mem _ fun k _ ↦ ?_)
     split_ifs with hk
     · refine Submodule.subset_span ⟨specialLinearSimpleIndex r K ⟨k, hk⟩,
@@ -561,9 +570,9 @@ private lemma root_mem_span_specialLinearSimpleIndex
   obtain ⟨p, rfl⟩ := (specialLinearRootEquivPairs r K).surjective α
   change P.root (specialLinearRootEquivPairs r K p) ∈ Submodule.span ℤ (P.root '' s)
   rw [IsKilling.rootSystem_root_apply, coe_specialLinearRootEquivPairs_apply]
-  rcases lt_trichotomy p.1.1 p.1.2 with hlt | heq | hgt
+  rcases lt_trichotomy p.val.1 p.val.2 with hlt | heq | hgt
   · rw [← sum_Ico_sub r (specialLinearEpsilon r K) (le_of_lt hlt)
-      (Nat.lt_succ_iff.mp p.1.2.isLt)]
+      (Nat.lt_succ_iff.mp p.val.2.isLt)]
     refine Submodule.sum_mem _ fun k _ ↦ ?_
     split_ifs with hk
     · refine Submodule.subset_span ⟨specialLinearSimpleIndex r K ⟨k, hk⟩,
@@ -572,12 +581,12 @@ private lemma root_mem_span_specialLinearSimpleIndex
         coe_specialLinearRootEquivPairs_apply]
       simp [specialLinearSimplePair]
     · exact Submodule.zero_mem _
-  · exact absurd heq p.2
+  · exact absurd heq p.property
   · have hneg :
-        specialLinearEpsilon r K p.1.1 - specialLinearEpsilon r K p.1.2 =
-          -(specialLinearEpsilon r K p.1.2 - specialLinearEpsilon r K p.1.1) := by abel
+        specialLinearEpsilon r K p.val.1 - specialLinearEpsilon r K p.val.2 =
+          -(specialLinearEpsilon r K p.val.2 - specialLinearEpsilon r K p.val.1) := by abel
     rw [hneg, ← sum_Ico_sub r (specialLinearEpsilon r K) (le_of_lt hgt)
-      (Nat.lt_succ_iff.mp p.1.1.isLt)]
+      (Nat.lt_succ_iff.mp p.val.1.isLt)]
     refine Submodule.neg_mem _ (Submodule.sum_mem _ fun k _ ↦ ?_)
     split_ifs with hk
     · refine Submodule.subset_span ⟨specialLinearSimpleIndex r K ⟨k, hk⟩,
@@ -692,15 +701,15 @@ theorem specialLinearRootSubset_Icc {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) (
     rfl
 
 private theorem height_specialLinearRootEquivPairs_lt
-    (p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) (hlt : p.1.1 < p.1.2) :
+    (p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) (hlt : p.val.1 < p.val.2) :
     (specialLinearKillingBase r K).height (specialLinearRootEquivPairs r K p) =
-      (p.1.2 : ℤ) - (p.1.1 : ℤ) := by
+      (p.val.2 : ℤ) - (p.val.1 : ℤ) := by
   classical
-  let a : ℕ := (p.1.1 : ℕ) + 1
-  let b : ℕ := (p.1.2 : ℕ)
+  let a : ℕ := (p.val.1 : ℕ) + 1
+  let b : ℕ := (p.val.2 : ℕ)
   have ha1 : 1 ≤ a := Nat.succ_pos _
   have hab : a ≤ b := hlt
-  have hbr : b ≤ r := Nat.lt_succ_iff.mp p.1.2.isLt
+  have hbr : b ≤ r := Nat.lt_succ_iff.mp p.val.2.isLt
   have hp_eq : (IsKilling.rootSystem (specialLinearDiagonalCartan r K)).root
       (specialLinearRootEquivPairs r K p) =
       specialLinearRootSubset r K (Finset.Icc a b) := by
@@ -783,30 +792,30 @@ private theorem height_specialLinearRootEquivPairs_lt
             Finset.sum_congr rfl fun k _ ↦ hf_eq k
       _ = ((Finset.univ.filter fun k : Fin r ↦ (k : ℕ) + 1 ∈ Finset.Icc a b).card : ℤ) := by
             simp [Finset.sum_boole]
-  change (∑ k : Fin r, f (specialLinearSimpleIndex r K k)) = (p.1.2 : ℤ) - (p.1.1 : ℤ)
+  change (∑ k : Fin r, f (specialLinearSimpleIndex r K k)) = (p.val.2 : ℤ) - (p.val.1 : ℤ)
   rw [hsum_eq, hcard]
   omega
 
 theorem height_specialLinearRootEquivPairs
     (p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) :
     (specialLinearKillingBase r K).height (specialLinearRootEquivPairs r K p) =
-      (p.1.2 : ℤ) - (p.1.1 : ℤ) := by
+      (p.val.2 : ℤ) - (p.val.1 : ℤ) := by
   classical
-  rcases lt_trichotomy p.1.1 p.1.2 with hlt | heq | hgt
+  rcases lt_trichotomy p.val.1 p.val.2 with hlt | heq | hgt
   · exact height_specialLinearRootEquivPairs_lt r K p hlt
-  · exact absurd heq p.2
-  · let q : {q : Fin (r + 1) × Fin (r + 1) // q.1 ≠ q.2} := ⟨(p.1.2, p.1.1), p.2.symm⟩
+  · exact absurd heq p.property
+  · let q : {q : Fin (r + 1) × Fin (r + 1) // q.1 ≠ q.2} := ⟨(p.val.2, p.val.1), p.property.symm⟩
     have hq_root : (IsKilling.rootSystem (specialLinearDiagonalCartan r K)).root
         (specialLinearRootEquivPairs r K p) =
         -((IsKilling.rootSystem (specialLinearDiagonalCartan r K)).root
           (specialLinearRootEquivPairs r K q)) := by
       simp only [IsKilling.rootSystem_root_apply, coe_specialLinearRootEquivPairs_apply, q]
       abel
-    let a : ℕ := (q.1.1 : ℕ) + 1
-    let b : ℕ := (q.1.2 : ℕ)
+    let a : ℕ := (q.val.1 : ℕ) + 1
+    let b : ℕ := (q.val.2 : ℕ)
     have ha1 : 1 ≤ a := Nat.succ_pos _
     have hab : a ≤ b := hgt
-    have hbr : b ≤ r := Nat.lt_succ_iff.mp q.1.2.isLt
+    have hbr : b ≤ r := Nat.lt_succ_iff.mp q.val.2.isLt
     have hq_eq : (IsKilling.rootSystem (specialLinearDiagonalCartan r K)).root
         (specialLinearRootEquivPairs r K q) =
         specialLinearRootSubset r K (Finset.Icc a b) := by
@@ -891,11 +900,11 @@ theorem height_specialLinearRootEquivPairs
               rw [Finset.sum_filter]
         _ = -((Finset.univ.filter fun k : Fin r ↦ (k : ℕ) + 1 ∈ Finset.Icc a b).card : ℤ) := by
               simp
-    change (∑ k : Fin r, f (specialLinearSimpleIndex r K k)) = (p.1.2 : ℤ) - (p.1.1 : ℤ)
+    change (∑ k : Fin r, f (specialLinearSimpleIndex r K k)) = (p.val.2 : ℤ) - (p.val.1 : ℤ)
     rw [hsum_eq, hcard]
     have hab' : a ≤ b := hab
-    have ha_eq : (a : ℤ) = (p.1.2 : ℤ) + 1 := rfl
-    have hb_eq : (b : ℤ) = (p.1.1 : ℤ) := rfl
+    have ha_eq : (a : ℤ) = (p.val.2 : ℤ) + 1 := rfl
+    have hb_eq : (b : ℤ) = (p.val.1 : ℤ) := rfl
     omega
 
 /-- A Killing root `ε_i - ε_j` is positive relative to `specialLinearKillingBase r K`
@@ -903,7 +912,8 @@ iff `i < j`. -/
 @[simp]
 theorem isPos_specialLinearRootEquivPairs_iff
     (p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) :
-    (specialLinearKillingBase r K).IsPos (specialLinearRootEquivPairs r K p) ↔ p.1.1 < p.1.2 := by
+    (specialLinearKillingBase r K).IsPos (specialLinearRootEquivPairs r K p) ↔
+      p.val.1 < p.val.2 := by
   rw [RootPairing.Base.isPos_iff, height_specialLinearRootEquivPairs]
   exact ⟨fun h ↦ Fin.lt_def.mpr (by omega), fun h ↦ by have := Fin.lt_def.mp h; omega⟩
 
@@ -1063,7 +1073,7 @@ theorem specialLinearKillingRootEquiv_simpleIndex (k : Fin r) :
       change (DynkinType.A r).simpleIndex ht (Fin.cast rfl k) = DynkinType.typeASimpleIndex r k
       apply Fin.ext
       rw [DynkinType.typeASimpleIndex_val]
-      exact DynkinType.simpleIndex_val (DynkinType.A r) ht (Fin.cast rfl k)
+      exact DynkinType.val_simpleIndex (DynkinType.A r) ht (Fin.cast rfl k)
     exact h1.trans (h2.trans h3)
   have h := equivOfCartanMatrixEq_indexEquiv_apply
     ((DynkinType.A r).baseChangeBase ht K) (specialLinearKillingBase r K)
@@ -1090,7 +1100,7 @@ theorem specialLinearKillingRootEquiv_simpleIndex (k : Fin r) :
     rw [hc]
     apply Fin.ext
     rw [DynkinType.typeASimpleIndex_val]
-    exact (DynkinType.simpleIndex_val (DynkinType.A r) ht _).symm
+    exact (DynkinType.val_simpleIndex (DynkinType.A r) ht _).symm
   have hsymm : ((DynkinType.A r).simpleSupportEquiv ht).symm
       (supportEquivRootPairingBaseChangeBase K ((DynkinType.A r).rationalRootSystem ht)
         ((DynkinType.A r).toLinearMap_rationalRootSystem ht)
@@ -1153,9 +1163,9 @@ theorem root_highestRoot_specialLinearKillingBase [NeZero r] :
     intro β
     obtain ⟨p, rfl⟩ := (specialLinearRootEquivPairs r K).surjective β
     rw [height_specialLinearRootEquivPairs, height_specialLinearRootEquivPairs]
-    have hp1 : 0 ≤ (p.1.1 : ℕ) := Nat.zero_le _
-    have hp2 : (p.1.2 : ℕ) ≤ r := Nat.lt_succ_iff.mp p.1.2.isLt
-    change (p.1.2 : ℤ) - (p.1.1 : ℤ) ≤ ((r : ℕ) : ℤ) - ((0 : ℕ) : ℤ)
+    have hp1 : 0 ≤ (p.val.1 : ℕ) := Nat.zero_le _
+    have hp2 : (p.val.2 : ℕ) ≤ r := Nat.lt_succ_iff.mp p.val.2.isLt
+    change (p.val.2 : ℤ) - (p.val.1 : ℤ) ≤ ((r : ℕ) : ℤ) - ((0 : ℕ) : ℤ)
     omega
   have hθ_eq : (specialLinearKillingBase r K).highestRoot = θ₀ := by
     by_contra hne

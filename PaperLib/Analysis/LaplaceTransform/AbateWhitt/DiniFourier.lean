@@ -32,6 +32,11 @@ convergence theorem for unit-periodic Fourier partial sums via the Riemann–Leb
   `FourierSeries.fourierPartialSum_symmFreqBox_eq_integral_zero_one`,
   `FourierSeries.tendsto_fourierPartialSum_symmFreqBox_of_satisfiesSymmetricDini`: symmetric
   Dirichlet kernel identities and symmetric Dini Fourier convergence.
+
+## References
+
+* Shehu Maitama, Weidong Zhao, *New Laplace-type integral transform for solving steady
+  heat-transfer problem*, arXiv:1905.06157 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

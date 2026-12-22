@@ -7,7 +7,7 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Convex.Hessian
 import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -76,6 +76,12 @@ Gorbunov et al.; Rudomanov–Fomin–Gasnikov–Stonyakin):
   `Optimization.isL0L1Smooth_half_mul_norm_sq`,
   `Optimization.exists_radialExpFun_tightness_witness`,
   `Optimization.not_isL0L1Smooth_exp_norm_sq`.
+
+## References
+
+* Mikhail Rudomanov, Ivan Fomin, Alexander V. Gasnikov, Fedor S. Stonyakin, *Descending Everest,
+  Part I: Oracle Complexity of Convex Optimization under $(L_0,L_1)$-Smoothness*,
+  arXiv:2610.21461 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -196,16 +202,14 @@ theorem continuous_gradient_of_convexOn {f : E → ℝ} (hconv : ConvexOn ℝ un
     simpa only [EReal.toReal_coe] using hgrad
   rw [continuous_iff_continuousAt]
   intro x
-  rw [Metric.continuousAt_iff]
-  intro ε hε
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 <|
-    TauCeti.eventually_forall_mem_subdifferential_norm_sub_le
-      (f := fun w ↦ (f w : EReal)) (x := x) (y := gradient f x)
-      (Eventually.of_forall fun w ↦ EReal.coe_ne_top (f w))
-      (by simpa only [EReal.toReal_coe] using (hdiff x).hasGradientAt) (half_pos hε)
-  exact ⟨δ, hδ, fun y hy ↦ by
-    rw [dist_eq_norm]
-    exact (hball hy (gradient f y) (hmem y)).trans_lt (half_lt_self hε)⟩
+  rw [ContinuousAt, Filter.tendsto_def]
+  intro s hs
+  have htend := TauCeti.tendsto_snd_subdifferentialNhds
+    (f := fun w ↦ (f w : EReal)) (x := x) (y := gradient f x)
+    (Eventually.of_forall fun w ↦ EReal.coe_ne_top (f w))
+    (by simpa only [EReal.toReal_coe] using (hdiff x).hasGradientAt)
+  filter_upwards [TauCeti.mem_subdifferentialNhds_iff.mp (htend hs)] with y hy
+  exact hy (gradient f y) (hmem y)
 
 /-- The image of a line segment under `u ↦ ‖gradient f u‖` is nonempty. -/
 theorem nonempty_norm_gradient_segment (f : E → ℝ) (x y : E) :
@@ -718,8 +722,10 @@ theorem localSmoothness_le_mul_exp {L₀ L₁ : ℝ} {f : E → ℝ} (hf : IsL0L
         exact hs (hsub (uIcc_of_le ht.1 ▸ hsI)))
     rw [(hφ_ac.mono hsub).integral_deriv_eq_sub, intervalIntegral.integral_const_mul] at hle_int
     linarith
-  simpa [φ, g] using TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont (by positivity) hint_ineq 1
-    (right_mem_Icc.2 zero_le_one)
+  simpa [φ, g] using TauCeti.le_mul_exp_of_le_add_mul_integral
+    hφ_cont.integrableOn_Icc (by positivity)
+    ((ae_restrict_iff' measurableSet_Icc).mpr (Eventually.of_forall hint_ineq))
+    (right_mem_Icc.2 zero_le_one) (hint_ineq 1 (right_mem_Icc.2 zero_le_one))
 
 /-- **Grönwall bound on gradient increments.** For an `(L₀, L₁)`-smooth function with
 `L₀, L₁ > 0`, `‖∇ f z - ∇ f y‖ ≤ (L₀ + L₁ * ‖∇ f y‖) * ((exp (L₁ * ‖z - y‖) - 1) / L₁)`. -/

@@ -34,6 +34,12 @@ uniqueness and terminal-inequality sharpness witnesses.
   `Dynamics.backwardReachableSet_eq_sublevel_controlMayerValue`.
 - **Sec. 3**: `Dynamics.eq_controlMayerValue_scalarIntegrator_witness`,
   `Dynamics.not_le_of_terminal_violated_witness`.
+
+## References
+
+* Vincent Liu, Chris Manzie, Peter M. Dower, *A Hamilton-Jacobi-Bellman Approach to Ellipsoidal
+  Approximations of Reachable Sets for Linear Time-Varying Systems*, arXiv:2401.06352 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -445,9 +451,9 @@ private lemma exists_delta_time_uniform_norm_sub_lt_on_compact {H U₀ : Type*}
   have hS_comp : IsCompact S := (isCompact_Icc.prod hK).prod hU
   have hS_ne : S.Nonempty := Set.Nonempty.prod
     (Set.Nonempty.prod ⟨a, left_mem_Icc.mpr hf.le⟩ hKne) hUne
-  have hloc : ∀ q : S, ∃ (δq : ℝ) (Wq : Set U₀), 0 < δq ∧ IsOpen Wq ∧ q.1.2 ∈ Wq ∧
-      ∀ r ∈ Icc a T, ∀ z : H, |r - q.1.1.1| < δq → ‖z - q.1.1.2‖ < δq → ∀ v ∈ Wq ∩ U,
-        ‖f r z v - f q.1.1.1 q.1.1.2 q.1.2‖ < α / 2 := by
+  have hloc : ∀ q : S, ∃ (δq : ℝ) (Wq : Set U₀), 0 < δq ∧ IsOpen Wq ∧ q.val.2 ∈ Wq ∧
+      ∀ r ∈ Icc a T, ∀ z : H, |r - q.val.1.1| < δq → ‖z - q.val.1.2‖ < δq → ∀ v ∈ Wq ∩ U,
+        ‖f r z v - f q.val.1.1 q.val.1.2 q.val.2‖ < α / 2 := by
     rintro ⟨⟨⟨t₀, x₀⟩, u₀⟩, ⟨⟨ht₀, _⟩, hu₀⟩⟩
     have hc := (hf.continuousOn ((t₀, x₀), u₀) ⟨⟨ht₀, mem_univ x₀⟩, hu₀⟩).eventually
       (Metric.ball_mem_nhds (f t₀ x₀ u₀) (half_pos hα))
@@ -468,7 +474,7 @@ private lemma exists_delta_time_uniform_norm_sub_lt_on_compact {H U₀ : Type*}
     simpa only [mem_ofPred_eq, dist_eq_norm] using hmem
   choose δq Wq hδq_pos hWq_open hqWq hbound using hloc
   let V : S → Set ((ℝ × H) × U₀) := fun q ↦
-    (Metric.ball q.1.1.1 (δq q / 2) ×ˢ Metric.ball q.1.1.2 (δq q)) ×ˢ Wq q
+    (Metric.ball q.val.1.1 (δq q / 2) ×ˢ Metric.ball q.val.1.2 (δq q)) ×ˢ Wq q
   have hV_open : ∀ q : S, IsOpen (V q) := fun q ↦
     (Metric.isOpen_ball.prod Metric.isOpen_ball).prod (hWq_open q)
   have hV_cov : S ⊆ ⋃ q : S, V q := fun q hq ↦
@@ -484,21 +490,22 @@ private lemma exists_delta_time_uniform_norm_sub_lt_on_compact {H U₀ : Type*}
   intro t ht s hs hst x hx u hu
   obtain ⟨q, hqF, hqV⟩ := mem_iUnion₂.mp (hF (show ((t, x), u) ∈ S from ⟨⟨ht, hx⟩, hu⟩))
   have hδ_le : F.inf' hF_ne (fun q ↦ δq q / 2) ≤ δq q / 2 := Finset.inf'_le _ hqF
-  have ht_ball : |t - q.1.1.1| < δq q / 2 := by
+  have ht_ball : |t - q.val.1.1| < δq q / 2 := by
     simpa [V, Metric.mem_ball, Real.dist_eq] using hqV.1.1
-  have hx_ball : ‖x - q.1.1.2‖ < δq q := by
+  have hx_ball : ‖x - q.val.1.2‖ < δq q := by
     simpa [V, Metric.mem_ball, dist_eq_norm] using hqV.1.2
   have hu_Wq : u ∈ Wq q := hqV.2
-  have hs_ball : |s - q.1.1.1| < δq q := by
-    have htri : |s - q.1.1.1| ≤ |s - t| + |t - q.1.1.1| := by
-      simpa [sub_add_sub_cancel] using abs_add_le (s - t) (t - q.1.1.1)
+  have hs_ball : |s - q.val.1.1| < δq q := by
+    have htri : |s - q.val.1.1| ≤ |s - t| + |t - q.val.1.1| := by
+      simpa [sub_add_sub_cancel] using abs_add_le (s - t) (t - q.val.1.1)
     linarith [hst.trans_le hδ_le]
   have h1 := hbound q s hs x hs_ball hx_ball u ⟨hu_Wq, hu⟩
   have h2 := hbound q t ht x (ht_ball.trans (half_lt_self (hδq_pos q))) hx_ball u ⟨hu_Wq, hu⟩
   calc ‖f s x u - f t x u‖
-    _ = ‖(f s x u - f q.1.1.1 q.1.1.2 q.1.2) - (f t x u - f q.1.1.1 q.1.1.2 q.1.2)‖ := by
+    _ = ‖(f s x u - f q.val.1.1 q.val.1.2 q.val.2) - (f t x u -
+        f q.val.1.1 q.val.1.2 q.val.2)‖ := by
         abel_nf
-    _ ≤ ‖f s x u - f q.1.1.1 q.1.1.2 q.1.2‖ + ‖f t x u - f q.1.1.1 q.1.1.2 q.1.2‖ :=
+    _ ≤ ‖f s x u - f q.val.1.1 q.val.1.2 q.val.2‖ + ‖f t x u - f q.val.1.1 q.val.1.2 q.val.2‖ :=
         norm_sub_le _ _
     _ < α / 2 + α / 2 := add_lt_add h1 h2
     _ = α := add_halves α

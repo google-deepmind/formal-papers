@@ -3,7 +3,27 @@ module
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Bialgebra.Quotient
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Finiteness
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.FixedPointIdeal
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Connected
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.IntegrallyClosed
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Localization
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.MvPolynomial
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Polynomial
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynolds
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SmashProduct
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 public import TauCeti.QuantumGroups.QuantumPlane.Basic
 
 import TauCeti.Algebra.Bialgebra.Quotient
@@ -29,6 +49,11 @@ $\det_q = a d - q b c$, Laplace cofactor identities, and $\mathrm{SL}_q(2; R)$ (
   `QuantumMatrixTwo.genMatrix_mul_adjugateMatrix`, `QuantumMatrixTwo.adjugateMatrix_mul_genMatrix`,
   `QuantumMatrixTwo.detIdeal`, `QuantumSL2`, `QuantumSL2.instHopfAlgebra`,
   `QuantumSL2.antipodeSqAlgEquiv`, `QuantumSL2.antipode_comp_antipode_ne_id`.
+
+## References
+
+* Gabriel Wong, *Topological subregions in Chern Simons theory and topological string theory*,
+  arXiv:2511.08746 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,7 +237,8 @@ private noncomputable def deltaDLinear (q : Rˣ) : StepOne R q →ₗ[R] StepOne
 private lemma deltaDLinear_monomial (q : Rˣ) (m : ℕ) (p : BasePoly R) :
     deltaDLinear q (OreExtension.monomial m p) = deltaDTerm q m p := by
   simp only [deltaDLinear, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_coe, OreExtension.leftCoeffLinearEquiv_apply, OreExtension.toFinsupp_monomial,
+    LinearEquiv.coe_toLinearMap, OreExtension.leftCoeffLinearEquiv_apply,
+      OreExtension.toFinsupp_monomial,
     Finsupp.lsum_single]
 
 private lemma deltaDLinear_zero (q : Rˣ) (p : BasePoly R) :
@@ -681,7 +707,8 @@ theorem comm_comul_b_ne_comul_b [Nontrivial R] :
   rw [comul_b, show a q = basis q (0, 0, 1, 0) by simp, show b q = basis q (1, 0, 0, 0) by simp,
     show d q = basis q (0, 0, 0, 1) by simp] at hφ
   simp only [map_add, LinearMap.comp_apply, TensorProduct.comm_tmul, TensorProduct.map_tmul,
-    LinearEquiv.coe_coe, TensorProduct.lid_tmul, Module.Basis.coord_apply, Module.Basis.repr_self,
+    LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, Module.Basis.coord_apply,
+      Module.Basis.repr_self,
     Finsupp.single_apply, Prod.mk.injEq, one_ne_zero, zero_ne_one, and_false, false_and,
     ↓reduceIte, zero_smul, one_smul, add_zero] at hφ
 end Bialgebra
@@ -1076,7 +1103,7 @@ noncomputable instance instHopfAlgebra : HopfAlgebra R (QuantumSL2 R q) :=
           simp only [comul_a, comul_b, comul_c, comul_d, counit_a, counit_b, counit_c, counit_d,
             map_add, LinearMap.rTensor_tmul, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
             antipodeAlgHomOp_a, antipodeAlgHomOp_b, antipodeAlgHomOp_c, antipodeAlgHomOp_d,
-            LinearEquiv.coe_coe, MulOpposite.coe_opLinearEquiv_symm, MulOpposite.unop_op,
+            LinearEquiv.coe_toLinearMap, MulOpposite.coe_opLinearEquiv_symm, MulOpposite.unop_op,
             LinearMap.mul'_apply, Algebra.linearMap_apply, map_one, map_zero, neg_mul,
             smul_mul_assoc]
         · rw [← sub_eq_add_neg, d_mul_a_sub_qInv_b_mul_c]
@@ -1088,7 +1115,7 @@ noncomputable instance instHopfAlgebra : HopfAlgebra R (QuantumSL2 R q) :=
           simp only [comul_a, comul_b, comul_c, comul_d, counit_a, counit_b, counit_c, counit_d,
             map_add, LinearMap.lTensor_tmul, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
             antipodeAlgHomOp_a, antipodeAlgHomOp_b, antipodeAlgHomOp_c, antipodeAlgHomOp_d,
-            LinearEquiv.coe_coe, MulOpposite.coe_opLinearEquiv_symm, MulOpposite.unop_op,
+            LinearEquiv.coe_toLinearMap, MulOpposite.coe_opLinearEquiv_symm, MulOpposite.unop_op,
             LinearMap.mul'_apply, Algebra.linearMap_apply, map_one, map_zero, mul_neg,
             mul_smul_comm]
         · rw [← sub_eq_add_neg, a_mul_d_sub_q_b_mul_c]

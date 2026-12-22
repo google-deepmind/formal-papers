@@ -42,6 +42,11 @@ $\mathrm{NP}$-hardness and $\mathrm{NP}$-completeness of binary `Partition`
 - **Collapse & non-vacuity witnesses**:
   `Computability.inP_threeSATLanguage_iff_eq`,
   `Computability.threeSAT_partition_witness_separation`.
+
+## References
+
+* Zahed Shahmoradi, Taewoo Lee, *Quantile Inverse Optimization: Improving Stability in Inverse
+  Linear Programming*, arXiv:1908.02376 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

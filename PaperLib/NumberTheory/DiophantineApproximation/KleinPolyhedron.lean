@@ -24,7 +24,7 @@ This module develops the geometric theory of multidimensional continued fraction
 introduced by Klein (1895) and studied by Korkina (1995), German (2007), and Karpenkov (2013),
 verified under standard Lean axioms.
 
-For a line frame `l : ι → Submodule ℝ (ι → ℝ)`, its coordinate hyperfaces
+For a line frame `l: ι → Submodule ℝ (ι → ℝ)`, its coordinate hyperfaces
 `hyperfaceSpan l i = ⨆ j ≠ i, l j` partition the complement of `⋃ i, hyperfaceSpan l i` into the
 interiors of `2 ^ |ι|` simplicial cones `simplicialCones l`. For each cone `C`,
 `kleinPolyhedron C` is the convex hull of `(C ∩ integerLattice ι) \ {0}`, its frontier
@@ -57,8 +57,13 @@ is the multidimensional continued fraction. Under irrationality (`IsIrrationalCo
 * References: F. Klein (1895), Nachr. Ges. Wiss. Göttingen Math.-Phys. Kl., 357–359;
   E. I. Korkina (1995), Proc. Steklov Inst. Math. 209, 124–144; O. N. German (2007), J. Théor.
   Nombres Bordeaux 19, 175–190; O. Karpenkov (2013), *Geometry of Continued Fractions*, Springer.
-* Companion exposition anchors: `\label{sec:klein-polyhedron}`,
-  `\label{def:kp-integer-lattice}` through `\label{thm:kp-sqrt-two-frame}`.
+* Companion exposition anchors:
+ through.
+
+## References
+
+* Ibragim A. Tlyustangelov, *On symmetries of 3-dimensional algebraic continued fractions*,
+  arXiv:2212.04758 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -554,8 +559,8 @@ theorem closure_kleinPolyhedron_subset_interior {ι : Type*} [Fintype ι] {C : S
     rcases hxK with ⟨κ, t, w, z, hw0, hw1, hzS, rfl⟩
     have hx_eq : t.centerMass w z = ∑ m : t, w m • z m := by
       rw [Finset.centerMass_eq_of_sum_1 _ _ hw1, ← t.sum_attach]; rfl
-    refine ⟨t, inferInstance, fun m ↦ w m, fun m ↦ z m, fun m ↦ hw0 m m.2,
-      fun m ↦ hzS m m.2, hx_eq, ?_⟩
+    refine ⟨t, inferInstance, fun m ↦ w m, fun m ↦ z m, fun m ↦ hw0 m m.property,
+      fun m ↦ hzS m m.property, hx_eq, ?_⟩
     have hxφ_lt : φ (t.centerMass w z) < L₀ := hxU
     let good : Finset t := Finset.univ.filter (fun m : t ↦ ‖z m‖ ≤ R)
     let bad : Finset t := Finset.univ.filter (fun m : t ↦ ¬ ‖z m‖ ≤ R)
@@ -567,14 +572,15 @@ theorem closure_kleinPolyhedron_subset_interior {ι : Type*} [Fintype ι] {C : S
         (∑ m ∈ bad, w m) * (2 * L₀) = ∑ m ∈ bad, w m * (2 * L₀) := Finset.sum_mul _ _ _
         _ ≤ ∑ m ∈ bad, w m * φ (z m) := Finset.sum_le_sum fun m hm ↦ by
           have hmR : R < ‖z m‖ := not_le.mp (Finset.mem_filter.mp hm).2
-          have hleM : 2 * M * L₀ < M * φ (z m) := hmR.trans_le (hnorm_le (z m) (hzS m m.2).1.1)
+          have hleM : 2 * M * L₀ < M * φ (z m) :=
+            hmR.trans_le (hnorm_le (z m) (hzS m m.property).1.1)
           exact mul_le_mul_of_nonneg_left
-            (lt_of_mul_lt_mul_left (by linarith) hM_pos.le).le (hw0 m m.2)
+            (lt_of_mul_lt_mul_left (by linarith) hM_pos.le).le (hw0 m m.property)
         _ ≤ ∑ m : t, w m * φ (z m) := Finset.sum_le_univ_sum_of_nonneg fun m ↦
-          mul_nonneg (hw0 m m.2) (by
+          mul_nonneg (hw0 m m.property) (by
             rw [hφ_apply]
             exact Finset.sum_nonneg fun j _ ↦
-              (mem_coneOfRays_basis_iff v (z m)).mp (hzS m m.2).1.1 j)
+              (mem_coneOfRays_basis_iff v (z m)).mp (hzS m m.property).1.1 j)
         _ = φ (t.centerMass w z) := by rw [hx_eq, map_sum]; simp [map_smul]
     have hL₀_pos : 0 < L₀ := by positivity
     have h1 : (∑ m ∈ bad, w m) * (2 * L₀) ≤ L₀ := hbad_le.trans hxφ_lt.le
@@ -810,7 +816,7 @@ noncomputable def glZLinearEquiv {ι : Type*} [Fintype ι] [DecidableEq ι]
 @[simp]
 theorem glZLinearEquiv_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
     (G : Matrix.GeneralLinearGroup ι ℤ) (x : ι → ℝ) :
-    glZLinearEquiv G x = (G.1.map (Int.cast : ℤ → ℝ)).mulVec x := by simp [glZLinearEquiv]
+    glZLinearEquiv G x = (G.val.map (Int.cast : ℤ → ℝ)).mulVec x := by simp [glZLinearEquiv]
 
 @[simp]
 theorem glZLinearEquiv_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
@@ -821,8 +827,8 @@ theorem glZLinearEquiv_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
 theorem glZLinearEquiv_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
     (G₁ G₂ : Matrix.GeneralLinearGroup ι ℤ) :
     glZLinearEquiv (G₁ * G₂) = (glZLinearEquiv G₂).trans (glZLinearEquiv G₁) := by
-  have hmap : (G₁.1 * G₂.1).map (Int.cast : ℤ → ℝ) =
-      (G₁.1.map Int.cast) * (G₂.1.map Int.cast) := by ext r s; simp [Matrix.mul_apply]
+  have hmap : (G₁.val * G₂.val).map (Int.cast : ℤ → ℝ) =
+      (G₁.val.map Int.cast) * (G₂.val.map Int.cast) := by ext r s; simp [Matrix.mul_apply]
   ext x i; simp [ContinuousLinearEquiv.trans_apply, Matrix.mulVec_mulVec, hmap]
 
 @[simp]
@@ -842,7 +848,7 @@ theorem glZLinearEquiv_image_integerLattice {ι : Type*} [Fintype ι] [Decidable
   have hsub : ∀ H : Matrix.GeneralLinearGroup ι ℤ,
       glZLinearEquiv H '' integerLattice ι ⊆ integerLattice ι := by
     rintro H _ ⟨_, ⟨z, rfl⟩, rfl⟩
-    exact ⟨H.1.mulVec z, by ext i; simp [Matrix.mulVec, dotProduct]⟩
+    exact ⟨H.val.mulVec z, by ext i; simp [Matrix.mulVec, dotProduct]⟩
   refine Set.Subset.antisymm (hsub G) fun y hy ↦
     ⟨glZLinearEquiv G⁻¹ y, hsub G⁻¹ ⟨y, hy, rfl⟩, ?_⟩
   rw [← glZLinearEquiv_symm, ContinuousLinearEquiv.apply_symm_apply]
@@ -945,7 +951,7 @@ private theorem exists_submodule_le_of_subset_biUnion {ι E : Type*} [AddCommGro
       hk_ne (Fin.ext (Nat.cast_injective (R := ℝ) (by dsimp [c] at h0; linarith)))
     have hxj : x ∈ W (f k₁) := by
       simpa [smul_smul, inv_mul_cancel₀ hsub_ne] using (W (f k₁)).smul_mem (c k₁ - c k₂)⁻¹ hdiff
-    exact hynot (f k₁).1 (f k₁).2
+    exact hynot (f k₁).val (f k₁).property
       (by simpa using (W (f k₁)).sub_mem hm₁ ((W (f k₁)).smul_mem (c k₁) hxj))
 
 private theorem finrank_hyperfaceSpan {ι : Type*} [Fintype ι] {l : ι → Submodule ℝ (ι → ℝ)}

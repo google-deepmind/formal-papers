@@ -37,6 +37,11 @@ $\mathrm{SO}(3) \ltimes \mathbb{R}^3$, and Bishop-type adapted normal frames.
   `InnerProductGeometry.exists_isFramedCurveOn_singular`,
   `InnerProductGeometry.not_isFramedCurveOn_unitFrame_nonorth`,
   `InnerProductGeometry.not_isFramedCurveOn_zero`
+
+## References
+
+* Nozomi Nakatsuyama, Masatomo Takahashi, *Bertrand types of regular curves and Bertrand framed
+  curves in the Euclidean 3-space*, arXiv:2403.19138 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -290,7 +295,7 @@ theorem symm {I : Set ℝ} {γ ν₁ ν₂ γ' ν₁' ν₂' : ℝ → ℝ³}
   let Ainv : Matrix.specialOrthogonalGroup (Fin 3) ℝ := (⟨A, hA⟩ : _)⁻¹
   have hAinv : (Ainv : Matrix (Fin 3) (Fin 3) ℝ) * A = 1 :=
     (Matrix.mem_orthogonalGroup_iff' (Fin 3) ℝ).mp hA.1
-  refine ⟨Ainv, Ainv.2, -toLp 2 ((Ainv : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ ofLp b), fun t ht ↦ ?_⟩
+  refine ⟨Ainv, Ainv.property, -toLp 2 ((Ainv : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ ofLp b), fun t ht ↦ ?_⟩
   rcases hEq t ht with ⟨hg, h1, h2⟩
   have hm : ∀ v : ℝ³, toLp 2 ((Ainv : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ
       ofLp (toLp 2 (A *ᵥ ofLp v))) = v := fun v ↦ by

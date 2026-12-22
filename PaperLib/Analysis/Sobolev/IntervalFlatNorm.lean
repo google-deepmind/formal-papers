@@ -38,6 +38,12 @@ supported mollification, and elementary `L¹` and `BV`-derivative flat-norm boun
   `MeasureTheory.flatNormIoo_eq_zero_iff`, `MeasureTheory.flatNormIoo_withDensityᵥ_le_integral_abs`,
   `MeasureTheory.signedIntegralIoo_bvDeriv_testFunction`,
   `MeasureTheory.flatNormIoo_bvDeriv_le_integral_abs`.
+
+## References
+
+* Veronika Auer-Volkmann, Lisa Beck, Bernd Schmidt, *Eigendamage: an Eigendeformation model for
+  the variational approximation of cohesive fracture -- a one-dimensional case study*,
+  arXiv:2106.06470 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,13 +63,13 @@ variable {a b : ℝ}
 
 /-- Integral of `φ : ℝ → ℝ` against `μ : SignedMeasure (Set.Ioo a b)` via `μ = μ⁺ - μ⁻`. -/
 def signedIntegralIoo (μ : SignedMeasure (Set.Ioo a b)) (φ : ℝ → ℝ) : ℝ :=
-  ∫ x : Set.Ioo a b, φ x.1 ∂μ.toJordanDecomposition.posPart -
-    ∫ x : Set.Ioo a b, φ x.1 ∂μ.toJordanDecomposition.negPart
+  ∫ x : Set.Ioo a b, φ x.val ∂μ.toJordanDecomposition.posPart -
+    ∫ x : Set.Ioo a b, φ x.val ∂μ.toJordanDecomposition.negPart
 
 /-- Unfolding identity for `MeasureTheory.signedIntegralIoo`. -/
 theorem signedIntegralIoo_def (μ : SignedMeasure (Set.Ioo a b)) (φ : ℝ → ℝ) :
-    signedIntegralIoo μ φ = ∫ x : Set.Ioo a b, φ x.1 ∂μ.toJordanDecomposition.posPart -
-      ∫ x : Set.Ioo a b, φ x.1 ∂μ.toJordanDecomposition.negPart := rfl
+    signedIntegralIoo μ φ = ∫ x : Set.Ioo a b, φ x.val ∂μ.toJordanDecomposition.posPart -
+      ∫ x : Set.Ioo a b, φ x.val ∂μ.toJordanDecomposition.negPart := rfl
 
 /-- Zero-extension of `φ ∈ C₀((a, b), ℝ)` to `ℝ`. -/
 def extendZeroIoo (a b : ℝ) (φ : C₀(Set.Ioo a b, ℝ)) (x : ℝ) : ℝ :=
@@ -81,9 +87,9 @@ theorem extendZeroIoo_apply_of_notMem (φ : C₀(Set.Ioo a b, ℝ)) {x : ℝ} (h
 def c0OfContinuousMapIcc (hab : a < b) (f : C(Set.Icc a b, ℝ))
     (ha : f ⟨a, left_mem_Icc.2 hab.le⟩ = 0) (hb : f ⟨b, right_mem_Icc.2 hab.le⟩ = 0) :
     C₀(Set.Ioo a b, ℝ) where
-  toFun x := f ⟨x.1, Ioo_subset_Icc_self x.2⟩
+  toFun x := f ⟨x.val, Ioo_subset_Icc_self x.property⟩
   continuous_toFun :=
-    f.continuous.comp (continuous_subtype_val.subtype_mk fun x ↦ Ioo_subset_Icc_self x.2)
+    f.continuous.comp (continuous_subtypeVal.subtype_mk fun x ↦ Ioo_subset_Icc_self x.property)
   zero_at_infty' := by
     rw [Metric.tendsto_nhds]; intro ε hε
     obtain ⟨δ₁, hδ₁, hfa⟩ := Metric.continuousAt_iff.mp f.continuous.continuousAt ε hε
@@ -94,23 +100,26 @@ def c0OfContinuousMapIcc (hab : a < b) (f : C(Set.Icc a b, ℝ))
       refine isOpen_Ioo.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' isCompact_Icc ?_
       rw [Subtype.range_coe]; exact fun x hx ↦ ⟨by linarith [hx.1], by linarith [hx.2]⟩
     refine Filter.mem_of_superset hK_comp.compl_mem_cocompact fun x hx ↦ ?_
-    have hnot : x.1 ∉ Set.Icc (a + δ) (b - δ) := hx
+    have hnot : x.val ∉ Set.Icc (a + δ) (b - δ) := hx
     rw [Set.mem_Icc, not_and_or, not_le, not_le] at hnot
     rcases hnot with hxa | hxb
-    · have hd : dist (⟨x.1, Ioo_subset_Icc_self x.2⟩ : Set.Icc a b) ⟨a, left_mem_Icc.2 hab.le⟩ <
+    · have hd : dist (⟨x.val, Ioo_subset_Icc_self x.property⟩ : Set.Icc a b) ⟨a, left_mem_Icc.2
+        hab.le⟩ <
           δ₁ := by
-        rw [Subtype.dist_eq, Real.dist_eq, abs_of_pos (sub_pos.mpr x.2.1)]
+        rw [Subtype.dist_eq, Real.dist_eq, abs_of_pos (sub_pos.mpr x.property.1)]
         linarith [(min_le_left (min δ₁ δ₂) ((b - a) / 3)).trans (min_le_left δ₁ δ₂)]
       simpa [ha] using hfa hd
-    · have hd : dist (⟨x.1, Ioo_subset_Icc_self x.2⟩ : Set.Icc a b) ⟨b, right_mem_Icc.2 hab.le⟩ <
+    · have hd : dist (⟨x.val, Ioo_subset_Icc_self x.property⟩ : Set.Icc a b) ⟨b, right_mem_Icc.2
+        hab.le⟩ <
           δ₂ := by
-        rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm, abs_of_pos (sub_pos.mpr x.2.2)]
+        rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm, abs_of_pos (sub_pos.mpr x.property.2)]
         linarith [(min_le_left (min δ₁ δ₂) ((b - a) / 3)).trans (min_le_right δ₁ δ₂)]
       simpa [hb] using hfb hd
 
 @[simp] theorem c0OfContinuousMapIcc_apply (hab : a < b) (f : C(Set.Icc a b, ℝ))
     (ha : f ⟨a, left_mem_Icc.2 hab.le⟩ = 0) (hb : f ⟨b, right_mem_Icc.2 hab.le⟩ = 0)
-    (x : Set.Ioo a b) : c0OfContinuousMapIcc hab f ha hb x = f ⟨x.1, Ioo_subset_Icc_self x.2⟩ := rfl
+    (x : Set.Ioo a b) : c0OfContinuousMapIcc hab f ha hb x =
+        f ⟨x.val, Ioo_subset_Icc_self x.property⟩ := rfl
 
 @[simp] theorem signedIntegralIoo_zero_fun (μ : SignedMeasure (Set.Ioo a b)) :
     signedIntegralIoo μ 0 = 0 := by simp [signedIntegralIoo_def]
@@ -129,39 +138,40 @@ def c0OfContinuousMapIcc (hab : a < b) (f : C(Set.Icc a b, ℝ))
 theorem signedIntegralIoo_congr (μ : SignedMeasure (Set.Ioo a b)) {φ ψ : ℝ → ℝ}
     (h : ∀ x ∈ Set.Ioo a b, φ x = ψ x) : signedIntegralIoo μ φ = signedIntegralIoo μ ψ := by
   simp only [signedIntegralIoo_def]
-  congr 1 <;> exact integral_congr_ae (ae_of_all _ fun x ↦ h x.1 x.2)
+  congr 1 <;> exact integral_congr_ae (ae_of_all _ fun x ↦ h x.val x.property)
 
 /-- Pairing `μ.toC0DualCLM φ` equals `signedIntegralIoo μ (extendZeroIoo a b φ)`. -/
 theorem toC0DualCLM_eq_signedIntegralIoo_extendZeroIoo (μ : SignedMeasure (Set.Ioo a b))
     (φ : C₀(Set.Ioo a b, ℝ)) : μ.toC0DualCLM φ = signedIntegralIoo μ (extendZeroIoo a b φ) := by
   simp only [SignedMeasure.toC0DualCLM_apply, signedIntegralIoo_def]
-  congr 1 <;> exact integral_congr_ae (ae_of_all _ fun x ↦ (extendZeroIoo_apply_of_mem φ x.2).symm)
+  congr 1 <;> exact integral_congr_ae (ae_of_all _ fun x ↦
+      (extendZeroIoo_apply_of_mem φ x.property).symm)
 
 private lemma integrable_posPart_of_totalVariation {μ : SignedMeasure (Set.Ioo a b)} {φ : ℝ → ℝ}
-    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.totalVariation) :
-    Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.toJordanDecomposition.posPart :=
+    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.totalVariation) :
+    Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.toJordanDecomposition.posPart :=
   hφ.mono_measure (by rw [SignedMeasure.totalVariation]; exact Measure.le_add_right le_rfl)
 
 private lemma integrable_negPart_of_totalVariation {μ : SignedMeasure (Set.Ioo a b)} {φ : ℝ → ℝ}
-    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.totalVariation) :
-    Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.toJordanDecomposition.negPart :=
+    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.totalVariation) :
+    Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.toJordanDecomposition.negPart :=
   hφ.mono_measure (by rw [SignedMeasure.totalVariation]; exact Measure.le_add_left le_rfl)
 
 /-- Every bounded continuous function on `(a, b)` is integrable against any finite measure. -/
 theorem integrable_of_continuousOn_bounded {ρ : Measure (Set.Ioo a b)} [IsFiniteMeasure ρ]
     {φ : ℝ → ℝ} (hcont : ContinuousOn φ (Set.Ioo a b)) {M : ℝ}
-    (hM : ∀ x ∈ Set.Ioo a b, |φ x| ≤ M) : Integrable (fun x : Set.Ioo a b ↦ φ x.1) ρ :=
+    (hM : ∀ x ∈ Set.Ioo a b, |φ x| ≤ M) : Integrable (fun x : Set.Ioo a b ↦ φ x.val) ρ :=
   Integrable.of_bound
-    (hcont.comp_continuous continuous_subtype_val Subtype.prop).aestronglyMeasurable M
-    (ae_of_all _ fun x ↦ by simpa [Real.norm_eq_abs] using hM x.1 x.2)
+    (hcont.comp_continuous continuous_subtypeVal Subtype.prop).aestronglyMeasurable M
+    (ae_of_all _ fun x ↦ by simpa [Real.norm_eq_abs] using hM x.val x.property)
 
 /-- For any `f ∈ C₀((a, b), ℝ)`, `extendZeroIoo a b f` is integrable against any finite measure on
 `(a, b)`. -/
 theorem integrable_extendZeroIoo {ρ : Measure (Set.Ioo a b)} [IsFiniteMeasure ρ]
-    (f : C₀(Set.Ioo a b, ℝ)) : Integrable (fun x : Set.Ioo a b ↦ extendZeroIoo a b f x.1) ρ :=
+    (f : C₀(Set.Ioo a b, ℝ)) : Integrable (fun x : Set.Ioo a b ↦ extendZeroIoo a b f x.val) ρ :=
   integrable_of_continuousOn_bounded (M := ‖f‖)
     (continuousOn_iff_continuous_domRestrict.mpr <|
-      f.continuous.congr fun y ↦ (extendZeroIoo_apply_of_mem f y.2).symm)
+      f.continuous.congr fun y ↦ (extendZeroIoo_apply_of_mem f y.property).symm)
     fun x hx ↦ by
       rw [extendZeroIoo_apply_of_mem f hx]
       simpa [Real.norm_eq_abs, ZeroAtInftyContinuousMap.toBCF_apply] using
@@ -170,15 +180,15 @@ theorem integrable_extendZeroIoo {ρ : Measure (Set.Ioo a b)} [IsFiniteMeasure �
 /-- Expresses `signedIntegralIoo μ φ` as a scalar vector-measure integral when `φ` is
 `|μ|`-integrable. -/
 theorem signedIntegralIoo_eq_integral_mul {μ : SignedMeasure (Set.Ioo a b)} {φ : ℝ → ℝ}
-    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.totalVariation) :
-    signedIntegralIoo μ φ = ∫ᵛ x : Set.Ioo a b, φ x.1 ∂[ContinuousLinearMap.mul ℝ ℝ; μ] := by
+    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.totalVariation) :
+    signedIntegralIoo μ φ = ∫ᵛ x : Set.Ioo a b, φ x.val ∂[ContinuousLinearMap.mul ℝ ℝ; μ] := by
   rw [signedIntegralIoo_def, ← VectorMeasure.integral_mul_eq_integral_posPart_sub_integral_negPart]
   rwa [VectorMeasure.Integrable, ← SignedMeasure.totalVariation_eq_variation]
 
 /-- Additivity of `signedIntegralIoo` in the integrand. -/
 theorem signedIntegralIoo_add (μ : SignedMeasure (Set.Ioo a b)) {φ ψ : ℝ → ℝ}
-    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.totalVariation)
-    (hψ : Integrable (fun x : Set.Ioo a b ↦ ψ x.1) μ.totalVariation) :
+    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.totalVariation)
+    (hψ : Integrable (fun x : Set.Ioo a b ↦ ψ x.val) μ.totalVariation) :
     signedIntegralIoo μ (φ + ψ) = signedIntegralIoo μ φ + signedIntegralIoo μ ψ := by
   simp only [signedIntegralIoo_def, Pi.add_apply]
   rw [integral_add (integrable_posPart_of_totalVariation hφ)
@@ -192,8 +202,8 @@ theorem signedIntegralIoo_add (μ : SignedMeasure (Set.Ioo a b)) {φ ψ : ℝ �
 
 /-- Subtractivity of `signedIntegralIoo` in the integrand. -/
 theorem signedIntegralIoo_sub (μ : SignedMeasure (Set.Ioo a b)) {φ ψ : ℝ → ℝ}
-    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.totalVariation)
-    (hψ : Integrable (fun x : Set.Ioo a b ↦ ψ x.1) μ.totalVariation) :
+    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.totalVariation)
+    (hψ : Integrable (fun x : Set.Ioo a b ↦ ψ x.val) μ.totalVariation) :
     signedIntegralIoo μ (φ - ψ) = signedIntegralIoo μ φ - signedIntegralIoo μ ψ := by
   rw [sub_eq_add_neg, signedIntegralIoo_add μ hφ hψ.neg, signedIntegralIoo_neg, sub_eq_add_neg]
 
@@ -203,8 +213,8 @@ theorem signedIntegralIoo_sub (μ : SignedMeasure (Set.Ioo a b)) {φ ψ : ℝ �
 
 /-- Additivity of `signedIntegralIoo` in the signed measure. -/
 theorem signedIntegralIoo_measure_add {μ ν : SignedMeasure (Set.Ioo a b)} {φ : ℝ → ℝ}
-    (hφμ : Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.totalVariation)
-    (hφν : Integrable (fun x : Set.Ioo a b ↦ φ x.1) ν.totalVariation) :
+    (hφμ : Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.totalVariation)
+    (hφν : Integrable (fun x : Set.Ioo a b ↦ φ x.val) ν.totalVariation) :
     signedIntegralIoo (μ + ν) φ = signedIntegralIoo μ φ + signedIntegralIoo ν φ := by
   have hle : (μ + ν).totalVariation ≤ μ.totalVariation + ν.totalVariation := fun s ↦ by
     rw [SignedMeasure.totalVariation_eq_variation, add_apply,
@@ -219,13 +229,13 @@ theorem signedIntegralIoo_measure_add {μ ν : SignedMeasure (Set.Ioo a b)} {φ 
 @[simp] theorem signedIntegralIoo_measure_neg (μ : SignedMeasure (Set.Ioo a b)) (φ : ℝ → ℝ) :
     signedIntegralIoo (-μ) φ = -signedIntegralIoo μ φ := by
   simp only [signedIntegralIoo_def, SignedMeasure.toJordanDecomposition_neg]
-  change ∫ x : Set.Ioo a b, φ x.1 ∂μ.toJordanDecomposition.negPart -
-      ∫ x : Set.Ioo a b, φ x.1 ∂μ.toJordanDecomposition.posPart = _; ring
+  change ∫ x : Set.Ioo a b, φ x.val ∂μ.toJordanDecomposition.negPart -
+      ∫ x : Set.Ioo a b, φ x.val ∂μ.toJordanDecomposition.posPart = _; ring
 
 /-- Subtractivity of `signedIntegralIoo` in the signed measure. -/
 theorem signedIntegralIoo_measure_sub {μ ν : SignedMeasure (Set.Ioo a b)} {φ : ℝ → ℝ}
-    (hφμ : Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.totalVariation)
-    (hφν : Integrable (fun x : Set.Ioo a b ↦ φ x.1) ν.totalVariation) :
+    (hφμ : Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.totalVariation)
+    (hφν : Integrable (fun x : Set.Ioo a b ↦ φ x.val) ν.totalVariation) :
     signedIntegralIoo (μ - ν) φ = signedIntegralIoo μ φ - signedIntegralIoo ν φ := by
   rw [sub_eq_add_neg,
     signedIntegralIoo_measure_add hφμ (by simpa [SignedMeasure.totalVariation_neg] using hφν),
@@ -233,9 +243,9 @@ theorem signedIntegralIoo_measure_sub {μ ν : SignedMeasure (Set.Ioo a b)} {φ 
 
 /-- Scalar homogeneity of `signedIntegralIoo` in the signed measure. -/
 theorem signedIntegralIoo_measure_smul (c : ℝ) {μ : SignedMeasure (Set.Ioo a b)} {φ : ℝ → ℝ}
-    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.totalVariation) :
+    (hφ : Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.totalVariation) :
     signedIntegralIoo (c • μ) φ = c * signedIntegralIoo μ φ := by
-  have hφc : Integrable (fun x : Set.Ioo a b ↦ φ x.1) (c • μ).totalVariation := by
+  have hφc : Integrable (fun x : Set.Ioo a b ↦ φ x.val) (c • μ).totalVariation := by
     rw [SignedMeasure.totalVariation_eq_variation, VectorMeasure.variation_smul,
       ← SignedMeasure.totalVariation_eq_variation]
     exact hφ.smul_measure ENNReal.coe_ne_top
@@ -246,9 +256,9 @@ theorem signedIntegralIoo_measure_smul (c : ℝ) {μ : SignedMeasure (Set.Ioo a 
 theorem abs_signedIntegralIoo_le_radonNorm_mul (μ : SignedMeasure (Set.Ioo a b)) {φ : ℝ → ℝ}
     {M : ℝ} (hM : ∀ x ∈ Set.Ioo a b, |φ x| ≤ M) : |signedIntegralIoo μ φ| ≤ μ.radonNorm * M := by
   have hbd (ρ : Measure (Set.Ioo a b)) [IsFiniteMeasure ρ] :
-      ‖∫ x : Set.Ioo a b, φ x.1 ∂ρ‖ ≤ M * ρ.real univ :=
+      ‖∫ x : Set.Ioo a b, φ x.val ∂ρ‖ ≤ M * ρ.real univ :=
     norm_integral_le_of_norm_le_const (ae_of_all _ fun x ↦ by
-      simpa [Real.norm_eq_abs] using hM x.1 x.2)
+      simpa [Real.norm_eq_abs] using hM x.val x.property)
   have hsum : μ.toJordanDecomposition.posPart.real univ +
       μ.toJordanDecomposition.negPart.real univ = μ.radonNorm := by
     rw [← measureReal_add_apply, ← SignedMeasure.totalVariation, SignedMeasure.radonNorm_def]
@@ -259,7 +269,7 @@ theorem abs_signedIntegralIoo_le_radonNorm_mul (μ : SignedMeasure (Set.Ioo a b)
 /-- Signed integral against a Dirac point mass `(Measure.dirac x).toSignedMeasure` evaluates at `x`.
 -/
 @[simp] theorem signedIntegralIoo_dirac (x : Set.Ioo a b) (φ : ℝ → ℝ) :
-    signedIntegralIoo (Measure.dirac x).toSignedMeasure φ = φ x.1 := by
+    signedIntegralIoo (Measure.dirac x).toSignedMeasure φ = φ x.val := by
   have hjd : (Measure.dirac x).toSignedMeasure.toJordanDecomposition =
       ⟨Measure.dirac x, 0, Measure.MutuallySingular.zero_right⟩ :=
     SignedMeasure.toJordanDecomposition_eq (by simp [JordanDecomposition.toSignedMeasure])
@@ -269,11 +279,11 @@ theorem abs_signedIntegralIoo_le_radonNorm_mul (μ : SignedMeasure (Set.Ioo a b)
 `signedIntegralIoo (ρ.withDensityᵥ g) φ = ∫ x, φ x.1 * g x ∂ρ`. -/
 theorem signedIntegralIoo_withDensityᵥ {ρ : Measure (Set.Ioo a b)} {g : Set.Ioo a b → ℝ}
     (hg : Integrable g ρ) {φ : ℝ → ℝ}
-    (hφm : AEStronglyMeasurable (fun x : Set.Ioo a b ↦ φ x.1) ρ) {M : ℝ}
+    (hφm : AEStronglyMeasurable (fun x : Set.Ioo a b ↦ φ x.val) ρ) {M : ℝ}
     (hM : ∀ x ∈ Set.Ioo a b, |φ x| ≤ M) :
-    signedIntegralIoo (ρ.withDensityᵥ g) φ = ∫ x : Set.Ioo a b, φ x.1 * g x ∂ρ := by
+    signedIntegralIoo (ρ.withDensityᵥ g) φ = ∫ x : Set.Ioo a b, φ x.val * g x ∂ρ := by
   let σ : SignedMeasure (Set.Ioo a b) := ρ.withDensityᵥ g
-  have hφ_int : Integrable (fun x : Set.Ioo a b ↦ φ x.1) σ.totalVariation := by
+  have hφ_int : Integrable (fun x : Set.Ioo a b ↦ φ x.val) σ.totalVariation := by
     rw [SignedMeasure.totalVariation_eq_variation, Measure.variation_withDensityᵥ hg,
       integrable_withDensity_iff_integrable_smul₀' hg.aestronglyMeasurable.eNorm
         (ae_of_all _ fun _ ↦ eNorm_lt_top)]
@@ -281,20 +291,20 @@ theorem signedIntegralIoo_withDensityᵥ {ρ : Measure (Set.Ioo a b)} {g : Set.I
     refine (hg.norm.const_mul (max M 0)).mono' (hg.norm.aestronglyMeasurable.smul hφm)
       (ae_of_all _ fun x ↦ ?_)
     rw [smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_of_nonneg (norm_nonneg _), mul_comm]
-    exact mul_le_mul_of_nonneg_right ((hM x.1 x.2).trans (le_max_left M 0)) (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_right ((hM x.val x.property).trans (le_max_left M 0)) (norm_nonneg _)
   exact (signedIntegralIoo_eq_integral_mul hφ_int).trans
     (VectorMeasure.integral_mul_withDensityᵥ hg)
 
 /-- Signed integral against an `L¹(a, b)` density `w` with respect to Lebesgue measure. -/
 theorem signedIntegralIoo_withDensityᵥ_volume {w : ℝ → ℝ}
     (hw : IntegrableOn w (Set.Ioo a b) volume) {φ : ℝ → ℝ}
-    (hφm : AEStronglyMeasurable (fun x : Set.Ioo a b ↦ φ x.1)
+    (hφm : AEStronglyMeasurable (fun x : Set.Ioo a b ↦ φ x.val)
       (volume.comap (Subtype.val : Set.Ioo a b → ℝ)))
     {M : ℝ} (hM : ∀ x ∈ Set.Ioo a b, |φ x| ≤ M) :
     signedIntegralIoo
-        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ w x.1)) φ =
+        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ w x.val)) φ =
       ∫ x in Set.Ioo a b, φ x * w x := by
-  have hw_sub : Integrable (fun x : Set.Ioo a b ↦ w x.1)
+  have hw_sub : Integrable (fun x : Set.Ioo a b ↦ w x.val)
       (volume.comap (Subtype.val : Set.Ioo a b → ℝ)) :=
     (integrableOn_iff_comap_subtypeVal measurableSet_Ioo).mp hw
   rw [signedIntegralIoo_withDensityᵥ hw_sub hφm hM]
@@ -379,7 +389,7 @@ theorem flatNormIoo_le_iff {μ : SignedMeasure (Set.Ioo a b)} {M : ℝ} :
 @[simp] theorem flatNormIoo_smul (c : ℝ) (μ : SignedMeasure (Set.Ioo a b)) :
     flatNormIoo a b (c • μ) = |c| * flatNormIoo a b μ := by
   have hint (φ : ℝ → ℝ) (hφ : IsFlatTestFunIoo a b φ) :
-      Integrable (fun x : Set.Ioo a b ↦ φ x.1) μ.totalVariation :=
+      Integrable (fun x : Set.Ioo a b ↦ φ x.val) μ.totalVariation :=
     integrable_of_continuousOn_bounded hφ.continuous.continuousOn (fun x _ ↦ hφ.2.1 x)
   rcases eq_or_ne c 0 with rfl | hc
   · simp
@@ -429,11 +439,11 @@ theorem exists_cc_approx_c0 (f : C₀(Set.Ioo a b, ℝ)) {ε : ℝ} (hε : 0 < �
 /-- Uniform approximation of `f ∈ C₀((a, b), ℝ)` by a positive multiple of a flat test function. -/
 theorem exists_flatTestFunIoo_approx_c0 (f : C₀(Set.Ioo a b, ℝ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ (c : ℝ) (φ : ℝ → ℝ), 0 < c ∧ IsFlatTestFunIoo a b φ ∧
-      ∀ x : Set.Ioo a b, |f x - c * φ x.1| ≤ ε := by
+      ∀ x : Set.Ioo a b, |f x - c * φ x.val| ≤ ε := by
   obtain ⟨g₀, hg₀⟩ := exists_cc_approx_c0 f (half_pos hε)
   let g : ℝ → ℝ := fun x ↦ if hx : x ∈ Set.Ioo a b then g₀ ⟨x, hx⟩ else 0
   let K₁ : Set ℝ := Subtype.val '' tsupport (g₀ : Set.Ioo a b → ℝ)
-  have hK₁_comp : IsCompact K₁ := g₀.hasCompactSupport.image continuous_subtype_val
+  have hK₁_comp : IsCompact K₁ := g₀.hasCompactSupport.image continuous_subtypeVal
   have hK₁_sub : K₁ ⊆ Set.Ioo a b := Subtype.coe_image_subset (Set.Ioo a b) _
   have hg_supp : tsupport g ⊆ K₁ := by
     refine closure_minimal (fun x hx ↦ ?_) hK₁_comp.isClosed
@@ -443,7 +453,7 @@ theorem exists_flatTestFunIoo_approx_c0 (f : C₀(Set.Ioo a b, ℝ)) {ε : ℝ} 
   have hg_cont : Continuous g := by
     have hcont_on : ContinuousOn g (Set.Ioo a b) :=
       continuousOn_iff_continuous_domRestrict.mpr <|
-        g₀.continuous.congr fun y ↦ by dsimp [g]; rw [dite_eq_left y.2]
+        g₀.continuous.congr fun y ↦ by dsimp [g]; rw [dite_eq_left y.property]
     refine continuous_iff_continuousAt.mpr fun x ↦ ?_
     by_cases hx : x ∈ Set.Ioo a b
     · exact hcont_on.continuousAt (isOpen_Ioo.mem_nhds hx)
@@ -476,11 +486,11 @@ theorem exists_flatTestFunIoo_approx_c0 (f : C₀(Set.Ioo a b, ℝ)) {ε : ℝ} 
       exact (hM_all x).trans ((le_max_right _ _).trans (le_max_left _ _))
     · simp [φ, ψ.zero_on_compl hx]
   refine ⟨c, φ, hc_pos, hφ_flat, fun x ↦ ?_⟩
-  rw [show c * φ x.1 = ψ x.1 from mul_inv_cancel_left₀ hc_pos.ne' (ψ x.1)]
-  have hfg : |f x - g x.1| ≤ ε / 2 := by dsimp [g]; rw [dite_eq_left x.2]; exact hg₀ x
-  have hgψ : |g x.1 - ψ x.1| ≤ ε / 2 := by simpa [Real.dist_eq, abs_sub_comm] using hψdist x.1
-  calc |f x - ψ x.1| = |(f x - g x.1) + (g x.1 - ψ x.1)| := by ring_nf
-    _ ≤ |f x - g x.1| + |g x.1 - ψ x.1| := abs_add_le _ _
+  rw [show c * φ x.val = ψ x.val from mul_inv_cancel_left₀ hc_pos.ne' (ψ x.val)]
+  have hfg : |f x - g x.val| ≤ ε / 2 := by dsimp [g]; rw [dite_eq_left x.property]; exact hg₀ x
+  have hgψ : |g x.val - ψ x.val| ≤ ε / 2 := by simpa [Real.dist_eq, abs_sub_comm] using hψdist x.val
+  calc |f x - ψ x.val| = |(f x - g x.val) + (g x.val - ψ x.val)| := by ring_nf
+    _ ≤ |f x - g x.val| + |g x.val - ψ x.val| := abs_add_le _ _
     _ ≤ ε := by linarith
 
 /-- Definiteness of `flatNormIoo`: `flatNormIoo a b μ = 0 ↔ μ = 0`. -/
@@ -497,7 +507,7 @@ theorem exists_flatTestFunIoo_approx_c0 (f : C₀(Set.Ioo a b, ℝ)) {ε : ℝ} 
   obtain ⟨c, φ, hc, hφ, happrox⟩ := exists_flatTestFunIoo_approx_c0 f hδ
   have hφ0 : signedIntegralIoo μ φ = 0 :=
     abs_nonpos_iff.mp (h0 ▸ abs_signedIntegralIoo_le_flatNormIoo μ hφ)
-  have hφ_int : Integrable (fun x : Set.Ioo a b ↦ (c • φ) x.1) μ.totalVariation :=
+  have hφ_int : Integrable (fun x : Set.Ioo a b ↦ (c • φ) x.val) μ.totalVariation :=
     integrable_of_continuousOn_bounded (hφ.continuous.const_smul c).continuousOn (M := c)
       fun x _ ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos hc]
@@ -517,9 +527,9 @@ theorem exists_flatTestFunIoo_approx_c0 (f : C₀(Set.Ioo a b, ℝ)) {ε : ℝ} 
 theorem flatNormIoo_withDensityᵥ_le_integral_abs {w : ℝ → ℝ}
     (hw : IntegrableOn w (Set.Ioo a b) volume) :
     flatNormIoo a b
-        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ w x.1)) ≤
+        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ w x.val)) ≤
       ∫ x in Set.Ioo a b, |w x| := by
-  have hw_sub : Integrable (fun x : Set.Ioo a b ↦ w x.1)
+  have hw_sub : Integrable (fun x : Set.Ioo a b ↦ w x.val)
       (volume.comap (Subtype.val : Set.Ioo a b → ℝ)) :=
     (integrableOn_iff_comap_subtypeVal measurableSet_Ioo).mp hw
   refine (flatNormIoo_le_radonNorm _).trans_eq ?_
@@ -651,7 +661,7 @@ theorem signedIntegralIoo_bvDeriv_testFunction {v : ℝ → ℝ}
       exact hMx.trans (le_max_left Mψ 0)
     · simp [image_eq_zero_of_notMem_tsupport hx]
   have h1 := signedIntegralIoo_withDensityᵥ hσ_int
-    (ψ.continuous.comp continuous_subtype_val).aestronglyMeasurable hMψ_all
+    (ψ.continuous.comp continuous_subtypeVal).aestronglyMeasurable hMψ_all
   have h2 := integral_divergenceCLM_mul_eq_neg_integral_inner_polarDensity hloc hfin ψ
   simp only [TestFunction.divergenceCLM_apply_eq_deriv, RCLike.inner_apply, conj_trivial] at h2
   have h3 : ∫ x, deriv ψ x * v x = ∫ x in Set.Ioo a b, deriv ψ x * v x := by

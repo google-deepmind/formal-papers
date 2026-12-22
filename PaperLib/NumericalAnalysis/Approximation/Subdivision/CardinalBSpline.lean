@@ -83,6 +83,8 @@ $\mathbb{Z}$:
 * L. L. Schumaker, *Spline Functions: Basic Theory*, 3rd ed., Cambridge Univ. Press, 2007.
 
 All results are proved under standard Lean axioms.
+* Sergio López-Ureña, *Activation functions enabling the addition of neurons and layers without
+  altering outcomes*, arXiv:2410.12625 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

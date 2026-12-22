@@ -43,6 +43,11 @@ finite-dimensional real inner product spaces, building on `MeasureTheory.slicedW
   orthogonally equivariant radial-quantile embedding realizing `SW_2` in `L^2(volume)`.
 - `MeasureTheory.euclideanFinThree_dirac_sphericalSliced_vs_wasserstein`,
   `MeasureTheory.euclideanFinThree_radialQuantileHelper_dirac_witness`: concrete `ℝ^3` witnesses.
+
+## References
+
+* Robert Beinert, Jonas Bresch, Michael Quellmalz, *A Discrete Radon Transform Based on the Area
+  of Cube-Plane Intersection*, arXiv:2603.13503 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +62,7 @@ namespace MeasureTheory
 private lemma measurable_uncurry_inner_sphere {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] :
     Measurable (Function.uncurry fun (u : sphere (0 : E) 1) (x : E) ↦ ⟪(u : E), x⟫_ℝ) :=
-  (continuous_inner.comp (continuous_subtype_val.prodMap continuous_id)).measurable
+  (continuous_inner.comp (continuous_subtypeVal.prodMap continuous_id)).measurable
 
 section SphericalSlicedDefinitions
 
@@ -211,7 +216,7 @@ theorem sphericalSlicedWassersteinEDist_eq_zero_iff {p : ℝ≥0∞} (hp : p ≠
       simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr ht)]⟩
     have hcont (m : Measure E) [IsFiniteMeasure m] :
         Continuous fun u : sphere (0 : E) 1 ↦ charFun m (‖t‖ • (u : E)) :=
-      continuous_charFun.comp (continuous_const.smul continuous_subtype_val)
+      continuous_charFun.comp (continuous_const.smul continuous_subtypeVal)
     have heq_on : ∀ u ∈ S, charFun μ (‖t‖ • (u : E)) = charFun ν (‖t‖ • (u : E)) := fun u hu ↦ by
       have hcf (m : Measure E) :
           charFun m (‖t‖ • (u : E)) = charFun (m.map fun x ↦ ⟪(u : E), x⟫_ℝ) ‖t‖ := by
@@ -576,7 +581,7 @@ theorem sphericalSlicedWassersteinEDist_le_const_mul_wassersteinEDist
         _ = ∫⁻ z : E × E, (∫⁻ u : sphere (0 : E) 1, ‖⟪(u : E), z.1 - z.2⟫_ℝ‖ₑ ^ p
               ∂TauCeti.Probability.uniformSphereMeasure E) ∂π := by
             refine lintegral_lintegral_swap ((continuous_eNorm.measurable.comp
-              (continuous_inner.measurable.comp (measurable_subtype_coe.prodMap
+              (continuous_inner.measurable.comp (measurable_subtypeVal.prodMap
                 (measurable_fst.sub measurable_snd)))).pow_const p).aemeasurable
         _ = ENNReal.ofReal (sphericalMomentConst (Module.finrank ℝ E) p) *
               ∫⁻ z : E × E, edist z.1 z.2 ^ p ∂π := by
@@ -773,24 +778,23 @@ theorem measurable_radialQuantileHelper (μ : Measure E) [IsProbabilityMeasure �
     Measure.measurable_of_measurable_coe _ fun s hs ↦ by
       simp_rw [Measure.map_apply hΦ.of_uncurry_left hs]
       exact measurable_measure_prodMk_left (hΦ hs)
-  have hQ : Measurable fun q : E × Ioo (0 : ℝ) 1 ↦ (μ.map (Φ q.1)).quantile q.2 :=
+  have hQ : Measurable fun q : E × ℝ ↦ (μ.map (Φ q.1)).quantile q.2 :=
     Measure.measurable_quantile_cdf_family _ hM fun _ ↦
       (Measure.isProbabilityMeasure_map_iff hΦ.of_uncurry_left.aemeasurable).2 inferInstance
   let rclamp : A → Ioo (0 : ℝ) 1 := fun x ↦
-    ⟨‖(x : E)‖, norm_pos_iff.mpr (by simpa using x.2.2), mem_ball_zero_iff.mp x.2.1⟩
+    ⟨‖(x : E)‖, norm_pos_iff.mpr (by simpa using x.property.2), mem_ball_zero_iff.mp x.property.1⟩
   have hgA : Measurable (fun x : A ↦ ‖(x : E)‖ ^ (-(((Module.finrank ℝ E : ℝ) - 1) / 2)) *
       (μ.map (Φ (x : E))).quantile (rclamp x)) :=
-    ((measurable_norm.comp measurable_subtype_coe).pow_const _).mul
-      (hQ.comp (measurable_subtype_coe.prodMk
-        (measurable_norm.comp measurable_subtype_coe).subtype_mk))
+    ((measurable_norm.comp measurable_subtypeVal).pow_const _).mul
+      (hQ.comp (measurable_subtypeVal.prodMk (measurable_norm.comp measurable_subtypeVal)))
   refine measurable_of_restrict_of_restrict_compl hA ?_ ?_
   · rw [show A.domRestrict (radialQuantileHelper μ) = _ from funext fun x ↦ by
       change radialQuantileHelper μ x = _
-      rw [radialQuantileHelper_def, indicator_of_mem x.2]]
+      rw [radialQuantileHelper_def, indicator_of_mem x.property]]
     exact hgA
   · rw [show Aᶜ.domRestrict (radialQuantileHelper μ) = fun _ ↦ 0 from funext fun x ↦ by
       change radialQuantileHelper μ x = 0
-      rw [radialQuantileHelper_def, indicator_of_notMem x.2]]
+      rw [radialQuantileHelper_def, indicator_of_notMem x.property]]
     exact measurable_const
 
 /-- **Polar-coordinate `L^2` unit-ball isometry (squared integral form).** On any nontrivial

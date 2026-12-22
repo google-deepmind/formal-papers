@@ -53,6 +53,11 @@ This module develops the Chartrand--Okamoto--Zhang theory of $k$-rainbow edge co
   `SimpleGraph.rainbowIndex_bot_fin_three_three`,
   `SimpleGraph.exists_nontrivial_isRainbowSteinerTree_separation`,
   `SimpleGraph.exists_nontrivial_isRainbowColoring_separation`.
+
+## References
+
+* Tingting Liu, Yumei Hu, *A note on the 3-rainbow index of $K_{2,t}$*, arXiv:1310.2353 (2013)
+  (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -109,7 +114,7 @@ private lemma nonempty_of_one_le_enatCard {V : Type*} (h : (1 : ℕ∞) ≤ ENat
 
 private def subgraphCoeIsoOfSimpleGraph {V : Type*} {G H : SimpleGraph V} (h : H ≤ G) :
     (SimpleGraph.toSubgraph H h).coe ≃g H where
-  toFun v := v.1
+  toFun v := v.val
   invFun v := ⟨v, Set.mem_univ v⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := rfl
@@ -221,7 +226,7 @@ theorem IsRainbowColoring.exists_of_le (h : G ≤ H) {k : ℕ} {c : G.EdgeLabeli
     ∃ c' : H.EdgeLabeling α, H.IsRainbowColoring k c' := by
   classical
   obtain ⟨a₀⟩ := (inferInstance : Nonempty α)
-  let c' : H.EdgeLabeling α := fun e ↦ if he : e.1 ∈ G.edgeSet then c ⟨e.1, he⟩ else a₀
+  let c' : H.EdgeLabeling α := fun e ↦ if he : e.val ∈ G.edgeSet then c ⟨e.val, he⟩ else a₀
   refine ⟨c', IsRainbowColoring.mono_graph h ?_⟩
   have hpb : c'.pullback (.ofLE h) = c := by
     funext ⟨e, he⟩
@@ -657,7 +662,7 @@ theorem Connected.isRainbowColorable_natCard_sub_one [Finite V] (hG : G.Connecte
       (Fintype.equivFin T₀.edgeSet).trans (finCongr hcard_eq)
     classical
     let c : G.EdgeLabeling (Fin (Nat.card V - 1)) :=
-      fun e ↦ if he : e.1 ∈ T₀.edgeSet then eT ⟨e.1, he⟩ else ⟨0, hpos⟩
+      fun e ↦ if he : e.val ∈ T₀.edgeSet then eT ⟨e.val, he⟩ else ⟨0, hpos⟩
     refine ⟨c, fun S _ ↦ ⟨SimpleGraph.toSubgraph T₀ hle, ⟨?_, Set.subset_univ _⟩, ?_⟩⟩
     · exact ((subgraphCoeIsoOfSimpleGraph hle).isTree_iff).mpr hT₀
     · intro e₁ he₁ e₂ he₂ hc
@@ -730,23 +735,23 @@ and receive pairwise distinct colors under `c`. -/
 theorem IsRainbowSteinerTree.exists_inj_adj_of_isIndepSet {c : G.EdgeLabeling α} {S : Set V}
     {T : G.Subgraph} (hT : G.IsRainbowSteinerTree c S T) (hS : S.Nontrivial)
     (hind : G.IsIndepSet S) :
-    ∃ u : S → V, ∃ h : ∀ w : S, T.Adj w.1 (u w),
+    ∃ u : S → V, ∃ h : ∀ w : S, T.Adj w.val (u w),
       (∀ w : S, u w ∉ S) ∧
-      Function.Injective (fun w : S ↦ s(w.1, u w)) ∧
-      Function.Injective (fun w : S ↦ c ⟨s(w.1, u w), T.adj_sub (h w)⟩) := by
+      Function.Injective (fun w : S ↦ s(w.val, u w)) ∧
+      Function.Injective (fun w : S ↦ c ⟨s(w.val, u w), T.adj_sub (h w)⟩) := by
   have hTV : T.verts.Nontrivial := hS.mono hT.subset_verts
   have : Nontrivial T.verts := hTV.coe_sort
-  have hex : ∀ w : S, ∃ v : V, T.Adj w.1 v := fun w ↦
-    hT.connected.preconnected.exists_adj_of_nontrivial ⟨w.1, hT.subset_verts w.2⟩
+  have hex : ∀ w : S, ∃ v : V, T.Adj w.val v := fun w ↦
+    hT.connected.preconnected.exists_adj_of_nontrivial ⟨w.val, hT.subset_verts w.property⟩
   let u : S → V := fun w ↦ Classical.choose (hex w)
-  have hu_adj : ∀ w : S, T.Adj w.1 (u w) := fun w ↦ Classical.choose_spec (hex w)
+  have hu_adj : ∀ w : S, T.Adj w.val (u w) := fun w ↦ Classical.choose_spec (hex w)
   have hu_not_mem : ∀ w : S, u w ∉ S := fun w hwS ↦
-    hind w.2 hwS (G.ne_of_adj (T.adj_sub (hu_adj w))) (T.adj_sub (hu_adj w))
-  have hinj_edge : Function.Injective (fun w : S ↦ s(w.1, u w)) := by
+    hind w.property hwS (G.ne_of_adj (T.adj_sub (hu_adj w))) (T.adj_sub (hu_adj w))
+  have hinj_edge : Function.Injective (fun w : S ↦ s(w.val, u w)) := by
     intro w₁ w₂ heq
     rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨h1, _⟩
     · exact Subtype.ext h1
-    · exact False.elim (hu_not_mem w₂ (h1 ▸ w₁.2))
+    · exact False.elim (hu_not_mem w₂ (h1 ▸ w₁.property))
   refine ⟨u, hu_adj, hu_not_mem, hinj_edge, fun w₁ w₂ hcol ↦ ?_⟩
   exact hinj_edge (hT.isRainbow (T.mem_edgeSet.mpr (hu_adj w₁))
     (T.mem_edgeSet.mpr (hu_adj w₂)) hcol)
@@ -782,7 +787,7 @@ theorem IsRainbowSteinerTree.encard_le_of_isIndepSet {c : G.EdgeLabeling α} {S 
     S.encard ≤ B.encard := by
   obtain ⟨u, hadj, _, _, hinj_col⟩ := hT.exists_inj_adj_of_isIndepSet hS hind
   let g : S → B := fun w ↦
-    ⟨c ⟨s(w.1, u w), T.adj_sub (hadj w)⟩, hB w.2 (T.adj_sub (hadj w))⟩
+    ⟨c ⟨s(w.val, u w), T.adj_sub (hadj w)⟩, hB w.property (T.adj_sub (hadj w))⟩
   have hg : Function.Injective g := fun w₁ w₂ h ↦ hinj_col (congrArg Subtype.val h)
   rw [← ENat.card_coe_set_eq S, ← ENat.card_coe_set_eq B]
   exact ENat.card_le_card_of_injective hg

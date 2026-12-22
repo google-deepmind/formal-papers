@@ -34,6 +34,11 @@ on equal-rank free factors.
 
 All results in this module rely only on standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Shrinit Singh, *Subgroup measures and profinite rigidity in free groups*, arXiv:2602.12815
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,18 +145,18 @@ private lemma lift_comp_of_injective {ι κ : Type*} (M : ι → Type*)
 private noncomputable def coprodEquivSingleErase {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
     (i₀ : ι) :
     Monoid.CoprodI G ≃*
-      Monoid.Coprod (G i₀) (Monoid.CoprodI (fun j : {j : ι // j ≠ i₀} ↦ G j.1)) := by
+      Monoid.Coprod (G i₀) (Monoid.CoprodI (fun j : {j : ι // j ≠ i₀} ↦ G j.val)) := by
   classical
   let toFunHom : Monoid.CoprodI G →*
-      Monoid.Coprod (G i₀) (Monoid.CoprodI (fun j : {j : ι // j ≠ i₀} ↦ G j.1)) :=
+      Monoid.Coprod (G i₀) (Monoid.CoprodI (fun j : {j : ι // j ≠ i₀} ↦ G j.val)) :=
     Monoid.CoprodI.lift fun i ↦
       if h : i = i₀ then Monoid.Coprod.inl.comp (h ▸ MonoidHom.id (G i₀))
       else Monoid.Coprod.inr.comp
-        (Monoid.CoprodI.of (M := fun j : {j : ι // j ≠ i₀} ↦ G j.1) (i := ⟨i, h⟩))
-  let invFunHom : Monoid.Coprod (G i₀) (Monoid.CoprodI (fun j : {j : ι // j ≠ i₀} ↦ G j.1)) →*
+        (Monoid.CoprodI.of (M := fun j : {j : ι // j ≠ i₀} ↦ G j.val) (i := ⟨i, h⟩))
+  let invFunHom : Monoid.Coprod (G i₀) (Monoid.CoprodI (fun j : {j : ι // j ≠ i₀} ↦ G j.val)) →*
       Monoid.CoprodI G :=
     Monoid.Coprod.lift (Monoid.CoprodI.of (M := G) (i := i₀))
-      (Monoid.CoprodI.lift fun j : {j : ι // j ≠ i₀} ↦ Monoid.CoprodI.of (M := G) (i := j.1))
+      (Monoid.CoprodI.lift fun j : {j : ι // j ≠ i₀} ↦ Monoid.CoprodI.of (M := G) (i := j.val))
   refine MonoidHom.toMulEquiv toFunHom invFunHom ?_ ?_
   · refine Monoid.CoprodI.ext_hom _ _ fun i ↦ MonoidHom.ext fun x ↦ ?_
     change invFunHom (toFunHom (Monoid.CoprodI.of x)) = Monoid.CoprodI.of x
@@ -159,7 +164,8 @@ private noncomputable def coprodEquivSingleErase {ι : Type*} {G : ι → Type*}
     · subst h; simp [toFunHom, invFunHom]
     · simp [toFunHom, invFunHom, h]
   · refine Monoid.Coprod.hom_ext (by ext x; simp [toFunHom, invFunHom])
-      (Monoid.CoprodI.ext_hom _ _ fun j ↦ MonoidHom.ext fun x ↦ by simp [toFunHom, invFunHom, j.2])
+      (Monoid.CoprodI.ext_hom _ _ fun j ↦ MonoidHom.ext fun x ↦ by simp [toFunHom, invFunHom,
+          j.property])
 
 private def coprodEquivSigma {ι : Type*} {J : ι → Type*} (M : (i : ι) → J i → Type*)
     [∀ i j, Group (M i j)] :
@@ -300,11 +306,11 @@ theorem bijective_subgroupOf_iSup {κ : Type*} (h : Function.Bijective (lift fun
 /-- Splitting off a single factor `A i₀` from an indexed internal free product. -/
 theorem bijective_splitSingle (h : Function.Bijective (lift fun i ↦ (A i).subtype)) (i₀ : ι) :
     Function.Bijective
-      (Monoid.Coprod.lift (A i₀).subtype (⨆ j : {j : ι // j ≠ i₀}, A j.1).subtype) := by
-  let H : Subgroup G := ⨆ j : {j : ι // j ≠ i₀}, A j.1
-  let eFac : ∀ j : {j : ι // j ≠ i₀}, ↥(A j.1) ≃* ↥((A j.1).subgroupOf H) := fun j ↦
-    (Subgroup.subgroupOfEquivOfLe (le_iSup (fun k : {k : ι // k ≠ i₀} ↦ A k.1) j)).symm
-  let eRest : CoprodI (fun j : {j : ι // j ≠ i₀} ↦ ↥(A j.1)) ≃* H :=
+      (Monoid.Coprod.lift (A i₀).subtype (⨆ j : {j : ι // j ≠ i₀}, A j.val).subtype) := by
+  let H : Subgroup G := ⨆ j : {j : ι // j ≠ i₀}, A j.val
+  let eFac : ∀ j : {j : ι // j ≠ i₀}, ↥(A j.val) ≃* ↥((A j.val).subgroupOf H) := fun j ↦
+    (Subgroup.subgroupOfEquivOfLe (le_iSup (fun k : {k : ι // k ≠ i₀} ↦ A k.val) j)).symm
+  let eRest : CoprodI (fun j : {j : ι // j ≠ i₀} ↦ ↥(A j.val)) ≃* H :=
     (MulEquiv.coprodICongr eFac).trans
       (MulEquiv.ofBijective _ (bijective_subgroupOf_iSup h Subtype.coe_injective))
   let eA := MulEquiv.ofBijective _ h
@@ -326,7 +332,7 @@ theorem bijective_splitSingle (h : Function.Bijective (lift fun i ↦ (A i).subt
           eA ((coprodEquivSingleErase i₀).symm (Monoid.Coprod.inr (of (i := j) x))) := by
         simp [e]
       rw [h1]
-      change eA (lift (fun k : {k : ι // k ≠ i₀} ↦ of (M := fun t ↦ ↥(A t)) (i := k.1))
+      change eA (lift (fun k : {k : ι // k ≠ i₀} ↦ of (M := fun t ↦ ↥(A t)) (i := k.val))
         (of (i := j) x)) = (eRest (of (i := j) x) : G)
       rw [lift_of]
       simp [eA, eRest, eFac]
@@ -505,7 +511,7 @@ theorem IsFreeFactor.of_coprodI_bijective {ι : Type*} {A : ι → Subgroup G}
     (hA : Function.Bijective (Monoid.CoprodI.lift fun i ↦ (A i).subtype)) (i : ι) :
     Group.IsFreeFactor G (A i) :=
   Group.isFreeFactor_iff.mpr
-    ⟨⨆ j : {j : ι // j ≠ i}, A j.1, Monoid.CoprodI.bijective_splitSingle hA i⟩
+    ⟨⨆ j : {j : ι // j ≠ i}, A j.val, Monoid.CoprodI.bijective_splitSingle hA i⟩
 
 /-- For any subset `S` of indices in an indexed internal free product, the subgroup `⨆ i ∈ S, A i`
 is a free factor of `G`. -/
@@ -516,15 +522,15 @@ theorem IsFreeFactor.iSup_mem_of_coprodI_bijective {ι : Type*} {A : ι → Subg
   let J : Bool → Type _ := fun b ↦ if b then ↥S else ↥(Sᶜ)
   let eIdx : (Σ b : Bool, J b) ≃ ι :=
     { toFun := fun p ↦ match p with
-        | ⟨true, x⟩ => x.1
-        | ⟨false, x⟩ => x.1
+        | ⟨true, x⟩ => x.val
+        | ⟨false, x⟩ => x.val
       invFun := fun i ↦ if hi : i ∈ S then ⟨true, ⟨i, hi⟩⟩ else ⟨false, ⟨i, hi⟩⟩
       left_inv := fun p ↦ by
         rcases p with ⟨b, x⟩
         cases b with
-        | true => simp [J, x.2]
+        | true => simp [J, x.property]
         | false =>
-          have hx : x.1 ∉ S := x.2
+          have hx : x.val ∉ S := x.property
           simp [J, hx]
       right_inv := fun i ↦ by by_cases hi : i ∈ S <;> simp [hi] }
   have hSig : Function.Bijective
@@ -695,9 +701,9 @@ theorem exists_mulAut_map_eq_of_isFreeFactor {G : Type u} [Group G] [IsFreeGroup
         Monoid.Coprod.inl (eAB ⟨a, ha⟩) := by simp
     rw [hcomp]
     change (eAB ⟨a, ha⟩ : G) ∈ B
-    exact (eAB ⟨a, ha⟩).2
+    exact (eAB ⟨a, ha⟩).property
   · intro hx
-    refine ⟨(eAB.symm ⟨x, hx⟩ : G), (eAB.symm ⟨x, hx⟩).2, ?_⟩
+    refine ⟨(eAB.symm ⟨x, hx⟩ : G), (eAB.symm ⟨x, hx⟩).property, ?_⟩
     have hsym : eAK.symm ((eAB.symm ⟨x, hx⟩ : A) : G) =
         Monoid.Coprod.inl (eAB.symm ⟨x, hx⟩) := by
       apply eAK.injective; simp [eAK]

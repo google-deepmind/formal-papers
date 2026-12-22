@@ -3,9 +3,13 @@ module
 public import PaperLib.RingTheory.Azumaya.Progenerator
 public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.RingTheory.Morita.Matrix
+public import TauCeti.Algebra.Category.ModuleCat.Generator
 public import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 public import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
-public import TauCeti.RingTheory.Morita.Corner
+public import TauCeti.RingTheory.Morita.Corner.Basic
+public import TauCeti.RingTheory.Morita.Corner.Exact
+public import TauCeti.RingTheory.Morita.Corner.Induction
+public import TauCeti.RingTheory.Morita.Corner.Simple
 
 import PaperLib.Algebra.BrauerGroup.Morita
 import TauCeti.Algebra.Category.ModuleCat.Equivalence
@@ -14,8 +18,7 @@ import TauCeti.RingTheory.Idempotents.Matrix
 /-!
 # Progenerators, Full Matrix Corners, and Universe-Polymorphic Morita Theory
 
-This module establishes the equivalence between generators and categorical separators in
-`ModuleCat`, proves invariance of progenerators under equivalences of module categories and
+This module proves invariance of progenerators under equivalences of module categories and
 explicit universe lowering for finitely generated projective modules, proves the four-way
 progenerator and full-matrix-corner characterization of `R`-Morita equivalence over any
 `[CommSemiring R]`, and deduces unrestricted universe-polymorphic transitivity and
@@ -23,13 +26,13 @@ opposite-algebra symmetry together with cross-universe and non-full idempotent w
 
 ## Main declarations
 
-* `CategoryTheory.Equivalence.isSeparator_functor_obj_iff`, `ModuleCat.isSeparator_iff_isGenerator`,
+* `CategoryTheory.Equivalence.isSeparator_functor_obj_iff`,
   `CategoryTheory.Equivalence.isGenerator_functor_obj_iff`,
   `CategoryTheory.Equivalence.isProgenerator_functor_obj_iff`
 * `Module.Projective.ringUniverseModel`, `Module.Projective.ringUniverseModelEquiv`,
   `Module.Projective.ringUniverseModelEndAlgEquiv`
 * `ModuleCat.instLinearToMatrixModCat`, `MoritaEquivalence.matrix`,
-  `IsIdempotentElem.cornerAlgEquiv`, `LinearMap.endAlgEquivCorner`
+  `LinearMap.endAlgEquivCorner`
 * `MoritaEquivalence.ofMatrixCorner`, `MoritaEquivalence.ofProgeneratorEndOp`,
   `isMoritaEquivalent_tfae`, `isMoritaEquivalent_iff_exists_progenerator_endOp`,
   `isMoritaEquivalent_iff_exists_full_matrix_corner`
@@ -62,59 +65,6 @@ theorem Equivalence.isSeparator_functor_obj_iff (E : C ≌ D) (G : C) :
   ⟨fun h ↦ (h.of_equivalence E.symm).of_iso (E.unitIso.app G).symm, fun h ↦ h.of_equivalence E⟩
 end SeparatorInvariance
 end CategoryTheory
-
-namespace ModuleCat
-section SeparatorGenerator
-variable {A : Type u₁} [Ring A]
-
-/-- Every module generator `G : ModuleCat.{v} A` (`TauCeti.Module.IsGenerator A G`) is a
-categorical separator in `ModuleCat.{v} A` (with no universe restriction on `A` and `v`). -/
-theorem isSeparator_of_isGenerator (G : ModuleCat.{v} A) [TauCeti.Module.IsGenerator A G] :
-    IsSeparator G := by
-  obtain ⟨n, φ, g, hsum⟩ := TauCeti.Module.IsGenerator.exists_sum_eq_one (R := A) (M := G)
-  rw [isSeparator_def]
-  intro X Y f₁ f₂ hf
-  refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-  have hx : ∀ j : Fin n, f₁.hom (φ j (g j) • x) = f₂.hom (φ j (g j) • x) := fun j ↦
-    congrArg (fun k : G ⟶ Y ↦ k.hom (g j)) (hf (ModuleCat.ofHom ((φ j).smulRight x)))
-  calc f₁.hom x
-    _ = ∑ j : Fin n, f₁.hom (φ j (g j) • x) := by rw [← map_sum, ← Finset.sum_smul, hsum, one_smul]
-    _ = ∑ j : Fin n, f₂.hom (φ j (g j) • x) := Finset.sum_congr rfl fun j _ ↦ hx j
-    _ = f₂.hom x := by rw [← map_sum, ← Finset.sum_smul, hsum, one_smul]
-
-/-- When `A` fits in universe `v` (`[Small.{v} A]`), every categorical separator
-`G : ModuleCat.{v} A` is a generator of `A`-modules (`TauCeti.Module.IsGenerator A G`). -/
-theorem isGenerator_of_isSeparator [Small.{v} A] {G : ModuleCat.{v} A} (hG : IsSeparator G) :
-    TauCeti.Module.IsGenerator A G := by
-  let I : Submodule A A := ⨆ φ : G →ₗ[A] A, LinearMap.range φ
-  have _ : Small.{v} (A ⧸ I) := small_of_surjective I.mkQ_surjective
-  let X : ModuleCat.{v} A := ModuleCat.of A (Shrink.{v} A)
-  let Y : ModuleCat.{v} A := ModuleCat.of A (Shrink.{v} (A ⧸ I))
-  let α : Shrink.{v} A ≃ₗ[A] A := Shrink.linearEquiv A A
-  let β : Shrink.{v} (A ⧸ I) ≃ₗ[A] A ⧸ I := Shrink.linearEquiv A (A ⧸ I)
-  let π : X ⟶ Y := ModuleCat.ofHom (β.symm.toLinearMap ∘ₗ I.mkQ ∘ₗ α.toLinearMap)
-  have hπ0 : π = 0 := by
-    refine hG.def π 0 fun h ↦ ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_)
-    have hq : I.mkQ (α (h.hom m)) = 0 :=
-      (Submodule.Quotient.mk_eq_zero I).mpr
-        (Submodule.mem_iSup_of_mem (α.toLinearMap ∘ₗ h.hom) ⟨m, rfl⟩)
-    change β.symm (I.mkQ (α (h.hom m))) = (h ≫ (0 : X ⟶ Y)).hom m
-    rw [hq, map_zero, Limits.comp_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
-  have h1 : I.mkQ (1 : A) = 0 := by
-    simpa [π] using (show β (π.hom (α.symm 1)) = 0 by rw [hπ0]; simp)
-  have hI : I = ⊤ := eq_top_iff.mpr fun a _ ↦ by
-    simpa using I.smul_mem a ((Submodule.Quotient.mk_eq_zero I).mp h1)
-  exact (TauCeti.Module.isGenerator_iff_iSup_range_eq_top (R := A) (M := G)).mpr hI
-
-/-- **Categorical separator characterization of module generators.** Over any ring `A` with
-`[Small.{v} A]`, an object `G : ModuleCat.{v} A` is a categorical separator if and only if `G` is
-a module generator (`TauCeti.Module.IsGenerator A G`). -/
-@[simp, grind =]
-theorem isSeparator_iff_isGenerator [Small.{v} A] (G : ModuleCat.{v} A) :
-    IsSeparator G ↔ TauCeti.Module.IsGenerator A G :=
-  ⟨isGenerator_of_isSeparator, fun _ ↦ isSeparator_of_isGenerator G⟩
-end SeparatorGenerator
-end ModuleCat
 
 namespace CategoryTheory.Equivalence
 section ModuleCatInvariance
@@ -283,33 +233,6 @@ theorem matrixOfCommSemiring (R : Type u₀) [CommSemiring R] (B : Type u₂) [R
 end IsMoritaEquivalent
 
 namespace IsIdempotentElem
-section CornerAlgEquiv
-variable (R : Type u₀) [CommSemiring R]
-variable {A : Type u₁} [Semiring A] [Algebra R A] {B : Type u₂} [Semiring B] [Algebra R B]
-
-/-- An `R`-algebra isomorphism `f : A ≃ₐ[R] B` restricts to an `R`-algebra isomorphism
-`he.Corner ≃ₐ[R] (he.map f).Corner` between idempotent corners. -/
-def cornerAlgEquiv {e : A} (he : IsIdempotentElem e) (f : A ≃ₐ[R] B) :
-    he.Corner ≃ₐ[R] (he.map f).Corner :=
-  AlgEquiv.ofRingEquiv (f := he.cornerEquiv f.toRingEquiv) fun r ↦ Subtype.ext <| by
-    rw [he.val_cornerEquiv_apply, Corner.val_algebraMap, Corner.val_algebraMap]
-    exact map_smul f r e
-
-/-- Underlying element of `he.cornerAlgEquiv R f x` is `f x.1`. -/
-@[simp, grind =]
-theorem val_cornerAlgEquiv_apply {e : A} (he : IsIdempotentElem e) (f : A ≃ₐ[R] B)
-    (x : he.Corner) :
-    (he.cornerAlgEquiv R f x).1 = f x.1 :=
-  he.val_cornerEquiv_apply f.toRingEquiv x
-
-/-- Underlying element of `(he.cornerAlgEquiv R f).symm y` is `f.symm y.1`. -/
-@[simp, grind =]
-theorem val_cornerAlgEquiv_symm_apply {e : A} (he : IsIdempotentElem e) (f : A ≃ₐ[R] B)
-    (y : (he.map f).Corner) :
-    ((he.cornerAlgEquiv R f).symm y).1 = f.symm y.1 :=
-  he.val_cornerEquiv_symm_apply f.toRingEquiv y
-end CornerAlgEquiv
-
 section OppositeFullness
 
 /-- If `e` generates `S` as a two-sided ideal, then `MulOpposite.op e` generates `Sᵐᵒᵖ` as a
@@ -327,17 +250,17 @@ identifying the opposite of an idempotent corner with the corner of the opposite
 def cornerMulOppositeAlgEquiv (R : Type u₀) [CommSemiring R] {S : Type*} [Semiring S]
     [Algebra R S] {e : S} (he : IsIdempotentElem e) :
     (he.Corner)ᵐᵒᵖ ≃ₐ[R] he.op.Corner where
-  toFun x := ⟨MulOpposite.op x.unop.1, (Subsemigroup.mem_corner_iff he.op).mpr
+  toFun x := ⟨MulOpposite.op x.unop.val, (Subsemigroup.mem_corner_iff he.op).mpr
     ⟨MulOpposite.unop_injective (he.corner_val_mul x.unop),
       MulOpposite.unop_injective (he.mul_corner_val x.unop)⟩⟩
-  invFun y := MulOpposite.op ⟨y.1.unop, (Subsemigroup.mem_corner_iff he).mpr
-    ⟨congrArg MulOpposite.unop ((Subsemigroup.mem_corner_iff he.op).mp y.2).2,
-      congrArg MulOpposite.unop ((Subsemigroup.mem_corner_iff he.op).mp y.2).1⟩⟩
+  invFun y := MulOpposite.op ⟨y.val.unop, (Subsemigroup.mem_corner_iff he).mpr
+    ⟨congrArg MulOpposite.unop ((Subsemigroup.mem_corner_iff he.op).mp y.property).2,
+      congrArg MulOpposite.unop ((Subsemigroup.mem_corner_iff he.op).mp y.property).1⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 end OppositeFullness
 end IsIdempotentElem
 
@@ -365,14 +288,14 @@ def endAlgEquivCorner {u : Module.End B X} (hu : IsIdempotentElem u)
           simpa using congrArg (i ∘ₗ g) (LinearMap.congr_fun hpi (p x))⟩
   have h1 : ∀ y, p (i y) = y := LinearMap.congr_fun hpi
   let fFun : Module.End B P → hu.Corner := fun g ↦ ⟨i ∘ₗ g ∘ₗ p, hmem g⟩
-  let gFun : hu.Corner → Module.End B P := fun c ↦ p ∘ₗ c.1 ∘ₗ i
+  let gFun : hu.Corner → Module.End B P := fun c ↦ p ∘ₗ c.val ∘ₗ i
   { toFun := fFun, invFun := gFun
     left_inv g := by ext x; change p ((i ∘ₗ g ∘ₗ p) (i x)) = g x; simp [h1]
     right_inv c := Subtype.ext <| by
-      have hl : u ∘ₗ c.1 = c.1 := hu.mul_corner_val c
-      have hr : c.1 ∘ₗ u = c.1 := hu.corner_val_mul c
-      calc i ∘ₗ (p ∘ₗ c.1 ∘ₗ i) ∘ₗ p = (i ∘ₗ p) ∘ₗ (c.1 ∘ₗ (i ∘ₗ p)) := by ext; rfl
-        _ = c.1 := by rw [hip, hr, hl]
+      have hl : u ∘ₗ c.val = c.val := hu.mul_corner_val c
+      have hr : c.val ∘ₗ u = c.val := hu.corner_val_mul c
+      calc i ∘ₗ (p ∘ₗ c.val ∘ₗ i) ∘ₗ p = (i ∘ₗ p) ∘ₗ (c.val ∘ₗ (i ∘ₗ p)) := by ext; rfl
+        _ = c.val := by rw [hip, hr, hl]
     map_mul' g h := Subtype.ext <| by
       rw [IsIdempotentElem.Corner.val_mul]
       ext x; change i (g (h (p x))) = i (g (p (i (h (p x))))); simp [h1]
@@ -380,10 +303,10 @@ def endAlgEquivCorner {u : Module.End B X} (hu : IsIdempotentElem u)
       rw [IsIdempotentElem.Corner.val_add]
       change i ∘ₗ (g + h) ∘ₗ p = (i ∘ₗ g ∘ₗ p) + (i ∘ₗ h ∘ₗ p)
       ext x; simp
-    commutes' r := Subtype.ext <| by
-      rw [IsIdempotentElem.Corner.val_algebraMap]; ext x
-      change i (r • p x) = r • u x
-      rw [LinearMap.map_smul_of_tower i r (p x), ← LinearMap.comp_apply, hip] }
+    map_smul' r g := Subtype.ext <| by
+      rw [IsIdempotentElem.Corner.val_smul]; ext x
+      change i (r • g (p x)) = r • i (g (p x))
+      exact LinearMap.map_smul_of_tower i r (g (p x)) }
 
 /-- Underlying endomorphism of `LinearMap.endAlgEquivCorner R hu i p hpi hip g` is
 `i ∘ₗ g ∘ₗ p`. -/
@@ -391,7 +314,7 @@ def endAlgEquivCorner {u : Module.End B X} (hu : IsIdempotentElem u)
 theorem val_endAlgEquivCorner_apply {u : Module.End B X} (hu : IsIdempotentElem u)
     (i : P →ₗ[B] X) (p : X →ₗ[B] P) (hpi : p ∘ₗ i = LinearMap.id) (hip : i ∘ₗ p = u)
     (g : Module.End B P) :
-    (endAlgEquivCorner R hu i p hpi hip g).1 = i ∘ₗ g ∘ₗ p :=
+    (endAlgEquivCorner R hu i p hpi hip g).val = i ∘ₗ g ∘ₗ p :=
   (rfl)
 
 /-- Evaluation of `(LinearMap.endAlgEquivCorner R hu i p hpi hip).symm c` is `p ∘ₗ c.1 ∘ₗ i`. -/
@@ -399,7 +322,7 @@ theorem val_endAlgEquivCorner_apply {u : Module.End B X} (hu : IsIdempotentElem 
 theorem endAlgEquivCorner_symm_apply {u : Module.End B X} (hu : IsIdempotentElem u)
     (i : P →ₗ[B] X) (p : X →ₗ[B] P) (hpi : p ∘ₗ i = LinearMap.id) (hip : i ∘ₗ p = u)
     (c : hu.Corner) :
-    (endAlgEquivCorner R hu i p hpi hip).symm c = p ∘ₗ c.1 ∘ₗ i :=
+    (endAlgEquivCorner R hu i p hpi hip).symm c = p ∘ₗ c.val ∘ₗ i :=
   (rfl)
 end SplitCorner
 end LinearMap
@@ -499,7 +422,7 @@ theorem _root_.Module.IsProgenerator.exists_full_matrix_corner
   have hE : IsIdempotentElem E := hu.op.map Φ.symm.toRingEquiv.toMonoidHom
   let eEndOp : (Module.End B P)ᵐᵒᵖ ≃ₐ[R] hE.Corner :=
     (AlgEquiv.op (LinearMap.endAlgEquivCorner R hu i p hpi rfl)).trans
-      ((hu.cornerMulOppositeAlgEquiv R).trans (hu.op.cornerAlgEquiv R Φ.symm))
+      ((hu.cornerMulOppositeAlgEquiv R).trans (hu.op.cornerAlgEquiv hE Φ.symm rfl))
   obtain ⟨r, φ, x, hgen⟩ := TauCeti.Module.IsGenerator.exists_sum_eq_one (R := B) (M := P)
   have huFull : TwoSidedIdeal.span {u} = ⊤ := by
     refine (TwoSidedIdeal.one_mem_iff _).mp ?_
@@ -702,7 +625,7 @@ private noncomputable def transViaIntermediate {R : Type u₀} [CommSemiring R]
   have hE' : IsIdempotentElem (fMat E) := hE.map fMat.toRingEquiv.toMonoidHom
   have hE'full : TwoSidedIdeal.span {fMat E} = ⊤ := by
     simpa using TwoSidedIdeal.span_image_eq_top fMat hEfull
-  let fA' : A ≃ₐ[R] hE'.Corner := fA.trans (hE.cornerAlgEquiv R fMat)
+  let fA' : A ≃ₐ[R] hE'.Corner := fA.trans (hE.cornerAlgEquiv hE' fMat rfl)
   let eqvAD := matrixCornerEquivalence.{u₀, u₁, u₃, u₁} hE' hE'full fA'
   let eqvDC := matrixCornerEquivalence.{u₀, u₃, u₃, u₁} hF hFfull fD
   have _ : eqvAD.functor.Linear R :=
@@ -776,7 +699,7 @@ noncomputable def op {R : Type u₀} [CommSemiring R]
       TwoSidedIdeal.span_image_eq_top ψ (IsIdempotentElem.twoSidedIdeal_span_op_eq_top hfull)
   let fOp : Aᵐᵒᵖ ≃ₐ[R] hEStar.Corner :=
     (AlgEquiv.op f).trans
-      ((hE.cornerMulOppositeAlgEquiv R).trans (hE.op.cornerAlgEquiv R ψ))
+      ((hE.cornerMulOppositeAlgEquiv R).trans (hE.op.cornerAlgEquiv hEStar ψ rfl))
   ofMatrixCorner hEStar hEStarFull fOp
 end MoritaEquivalence
 
@@ -815,7 +738,7 @@ theorem IsMoritaEquivalent.ulift_int_matrix_two :
   have hU : IsMoritaEquivalent ℤ (ULift.{1} ℤ) ℤ :=
     IsMoritaEquivalent.of_algEquiv ℤ
       { toFun x := x.down, invFun z := ULift.up z, left_inv _ := rfl, right_inv _ := rfl,
-        map_mul' _ _ := rfl, map_add' _ _ := rfl, commutes' _ := rfl }
+        map_mul' _ _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   exact hU.trans_univ (IsMoritaEquivalent.matrixOfCommSemiring ℤ ℤ (Fin 2))
 
 /-- Active full-idempotent witness: `Matrix.single (0 : Fin 2) 0 (1 : ℤ)` is an idempotent in the
@@ -853,11 +776,11 @@ theorem Int.not_full_fst_idempotent_prod :
 /-- The corner ring of the non-full idempotent `(1, 0) : ℤ × ℤ` is canonically isomorphic to `ℤ` via
 first-coordinate projection. -/
 def Int.cornerFstProdRingEquiv : Int.isIdempotentElem_fst_prod.Corner ≃+* ℤ where
-  toFun x := x.1.1
+  toFun x := x.val.1
   invFun z := ⟨(z, 0), (Subsemigroup.mem_corner_iff Int.isIdempotentElem_fst_prod).mpr
     ⟨by ext <;> simp, by ext <;> simp⟩⟩
   left_inv x := Subtype.ext <| by
-    have h2 : (0 : ℤ) * x.1.2 = x.1.2 :=
+    have h2 : (0 : ℤ) * x.val.2 = x.val.2 :=
       congrArg Prod.snd (Int.isIdempotentElem_fst_prod.mul_corner_val x)
     rw [zero_mul] at h2
     ext <;> [rfl; exact h2]
@@ -872,29 +795,33 @@ def Int.cornerFstProdRingEquiv : Int.isIdempotentElem_fst_prod.Corner ≃+* ℤ 
 theorem Int.not_isMoritaEquivalent_prod_self :
     ¬ IsMoritaEquivalent ℤ ℤ (ℤ × ℤ) := by
   rintro ⟨⟨e⟩⟩
-  obtain ⟨P, hPAdd, hPR, hPB, _, hPProg, ⟨g⟩⟩ := (e.symm ℤ).exists_progenerator_endOp
+  obtain ⟨P, hPAdd, hPR, hPB, _, hPProg, ⟨⟨gE, hadd, hmul, _⟩⟩⟩ :=
+    (e.symm ℤ).exists_progenerator_endOp
   let _ : AddCommGroup P := hPAdd
   let _ : Module ℤ P := hPB
   have _ : Module.IsProgenerator ℤ P := hPProg
   have hEqMod : hPR = hPB := Subsingleton.elim _ _
   subst hEqMod
   have hCentral : Algebra.IsCentral ℤ (Module.End ℤ P) := inferInstance
-  let u : Module.End ℤ P := (g ((1 : ℤ), (0 : ℤ))).unop
+  let gR : (ℤ × ℤ) ≃+* (Module.End ℤ P)ᵐᵒᵖ := { gE with map_mul' := hmul, map_add' := hadd }
+  let u : Module.End ℤ P := (gR ((1 : ℤ), (0 : ℤ))).unop
   have hu_center : u ∈ Subalgebra.center ℤ (Module.End ℤ P) := by
     rw [Subalgebra.mem_center_iff]
     intro h
-    obtain ⟨x, hx⟩ := g.surjective (MulOpposite.op h)
+    obtain ⟨x, hx⟩ := gR.surjective (MulOpposite.op h)
     have hcomm : ((1 : ℤ), (0 : ℤ)) * x = x * ((1 : ℤ), (0 : ℤ)) := mul_comm _ _
-    simpa [u, hx] using congrArg (fun y ↦ (g y).unop) hcomm
+    simpa [u, hx] using congrArg (fun y ↦ (gR y).unop) hcomm
   obtain ⟨z, hz⟩ := Algebra.mem_bot.mp (hCentral.out hu_center)
   have hpair : ((1 : ℤ), (0 : ℤ)) = algebraMap ℤ (ℤ × ℤ) z :=
-    g.injective ((MulOpposite.unop_injective hz.symm).trans (g.commutes z).symm)
+    gR.injective ((MulOpposite.unop_injective hz.symm).trans (by
+      change MulOpposite.op (algebraMap ℤ (Module.End ℤ P) z) = gR (algebraMap ℤ (ℤ × ℤ) z)
+      simp [eq_intCast]))
   exact one_ne_zero ((congrArg Prod.fst hpair).trans (congrArg Prod.snd hpair).symm)
 
 /-- Evaluation of `Int.cornerFstProdRingEquiv` extracts the first coordinate `x.1.1`. -/
 @[simp, grind =]
 theorem Int.cornerFstProdRingEquiv_apply (x : Int.isIdempotentElem_fst_prod.Corner) :
-    Int.cornerFstProdRingEquiv x = x.1.1 :=
+    Int.cornerFstProdRingEquiv x = x.val.1 :=
   (rfl)
 
 /-- Negative corner-Morita witness: the corner `Int.isIdempotentElem_fst_prod.Corner` (`≃+* ℤ`) of
@@ -903,7 +830,7 @@ theorem Int.not_isMoritaEquivalent_corner_fst_prod :
     ¬ IsMoritaEquivalent ℤ Int.isIdempotentElem_fst_prod.Corner (ℤ × ℤ) := fun h ↦
   Int.not_isMoritaEquivalent_prod_self
     ((IsMoritaEquivalent.of_algEquiv ℤ
-      (AlgEquiv.ofRingEquiv (f := Int.cornerFstProdRingEquiv.symm) fun _ ↦
+      (AlgEquiv.ofCommutes Int.cornerFstProdRingEquiv.symm fun _ ↦
         Subtype.ext (Prod.ext (by simp) (by simp)))).trans ℤ h)
 end Witnesses
 

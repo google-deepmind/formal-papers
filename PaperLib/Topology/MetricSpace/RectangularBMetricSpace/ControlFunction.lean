@@ -52,6 +52,12 @@ semicontinuous gauges, and Ansari's piecewise square-root/quadratic benchmark tr
   `half_sq_le_ansariSqrtSqGauge`: Ansari's piecewise gauge $\psi(x) = \sqrt{x}$ on $[0, 1]$ and
   $x^2$ on $(1, \infty)$, establishing monotonicity for $\varphi(x) = \sqrt{x}$ and refuting
   monotonicity for both $\varphi(x) = x^2$ and the strictly dominated $\varphi(x) = x^2 / 2$.
+
+## References
+
+* Mohamed Rossafi, Abdelkarim Kari, Arsalan Hojjat Ansari, *C-class functions and fixed points
+  for weakly contractive mappings in rectangular b-metric spaces*, arXiv:2305.11925 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

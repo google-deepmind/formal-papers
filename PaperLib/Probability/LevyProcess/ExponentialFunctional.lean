@@ -25,6 +25,11 @@ shifted tail $J_\xi(T) = \int_T^\infty e^{-\xi_t}\,\mathrm{d}t$ for a real càdl
 $\xi$, establishing measurability, Markov shift independence and stationarity, almost-sure
 finiteness and strict positivity under positive drift, and integrability of negative moments under
 standard Lean axioms.
+
+## References
+
+* Martin Minchev, *On a moment determinacy conjecture of Bertoin and Yor*, arXiv:2607.00132
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -369,7 +374,7 @@ theorem measurable_expFunctionalTail [MeasurableSpace Ω] {P : Measure Ω} {ξ :
 /-- Independence between the path on `[0, T]` and the post-`T` shifted exponential functional. -/
 theorem indepFun_past_expFunctional_future [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℝ → Ω → ℝ}
     (hξ : IsLevyProcess P ξ) {T : ℝ} (hT : 0 ≤ T) :
-    IndepFun (fun ω (s : Set.Icc (0 : ℝ) T) ↦ ξ s.1 ω)
+    IndepFun (fun ω (s : Set.Icc (0 : ℝ) T) ↦ ξ s.val ω)
       (expFunctional (fun u ω ↦ ξ (T + u) ω - ξ T ω)) P := by
   rw [show expFunctional (fun u ω ↦ ξ (T + u) ω - ξ T ω) =
       (expFunctionalSkeleton ∘ fun (f : ℝ≥0 → ℝ) (q : ℚ≥0) ↦ f (q : ℝ≥0)) ∘
@@ -405,12 +410,12 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℝ → Ω →
 
 private def sSupAbsSkeleton (g : ℚ≥0 → ℝ) : ℝ :=
   (⨆ m : ℕ, ENNReal.ofReal (Finset.univ.sup' Finset.univ_nonempty
-    fun k : Fin (2 ^ m + 1) ↦ |g ((k.1 : ℚ≥0) / ((2 : ℚ≥0) ^ m))|)).toReal
+    fun k : Fin (2 ^ m + 1) ↦ |g ((k.val : ℚ≥0) / ((2 : ℚ≥0) ^ m))|)).toReal
 
 private lemma measurable_sSupAbsSkeleton : Measurable sSupAbsSkeleton := by
   refine Measurable.ennreal_toReal (Measurable.iSup fun m ↦ ENNReal.measurable_ofReal.comp ?_)
   have h := Finset.measurable_sup' (s := Finset.univ) Finset.univ_nonempty
-    (f := fun (k : Fin (2 ^ m + 1)) (g : ℚ≥0 → ℝ) ↦ |g ((k.1 : ℚ≥0) / ((2 : ℚ≥0) ^ m))|)
+    (f := fun (k : Fin (2 ^ m + 1)) (g : ℚ≥0 → ℝ) ↦ |g ((k.val : ℚ≥0) / ((2 : ℚ≥0) ^ m))|)
     fun k _ ↦ continuous_abs.measurable.comp (measurable_pi_apply _)
   convert h using 1; ext g; simp only [Finset.sup'_apply]
 
@@ -418,7 +423,7 @@ private lemma lt_sSup_Icc_zero_one_of_dyadic {f : ℝ → ℝ}
     (hf : IsCadlag (fun s : ℝ≥0 ↦ f (s : ℝ))) {c : ℝ}
     (hlt : c < sSup ((fun s ↦ f s) '' Set.Icc 0 1)) :
     ∃ m : ℕ, c < Finset.univ.sup' Finset.univ_nonempty
-      (fun k : Fin (2 ^ m + 1) ↦ f ((k.1 : ℝ) / (2 : ℝ) ^ m)) := by
+      (fun k : Fin (2 ^ m + 1) ↦ f ((k.val : ℝ) / (2 : ℝ) ^ m)) := by
   have hne : ((fun s ↦ f s) '' Set.Icc 0 1).Nonempty :=
     ⟨f 0, 0, ⟨le_rfl, zero_le_one⟩, rfl⟩
   obtain ⟨_, ⟨s, hs, rfl⟩, hls⟩ := exists_lt_of_lt_csSup hne hlt
@@ -455,9 +460,9 @@ private lemma lt_sSup_Icc_zero_one_of_dyadic {f : ℝ → ℝ}
 
 private lemma sSup_abs_eq_skeleton {f : ℝ → ℝ} (hf : IsCadlag (fun s : ℝ≥0 ↦ f (s : ℝ))) :
     sSup ((fun s ↦ |f s|) '' Set.Icc 0 1) = sSupAbsSkeleton (fun q ↦ f (q : ℝ)) := by
-  let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.1 : ℝ) / (2 : ℝ) ^ m
+  let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.val : ℝ) / (2 : ℝ) ^ m
   have hg_mem (m : ℕ) (k : Fin (2 ^ m + 1)) : g m k ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast Nat.lt_succ_iff.mp k.2) (by positivity)⟩
+    ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast Nat.lt_succ_iff.mp k.isLt) (by positivity)⟩
   let M (m : ℕ) : ℝ := Finset.univ.sup' Finset.univ_nonempty fun k : Fin (2 ^ m + 1) ↦ |f (g m k)|
   have hM_nn (m : ℕ) : 0 ≤ M m := le_trans (abs_nonneg _) (Finset.le_sup' (fun k ↦ |f (g m k)|)
     (Finset.mem_univ (0 : Fin (2 ^ m + 1))))
@@ -482,7 +487,7 @@ private lemma sSup_abs_eq_skeleton {f : ℝ → ℝ} (hf : IsCadlag (fun s : ℝ
         rw [← ENNReal.ofReal_toReal hct.ne]
         exact (ENNReal.ofReal_lt_ofReal_iff (lt_of_le_of_lt ENNReal.toReal_nonneg hm)).mpr hm⟩
   rw [sSupAbsSkeleton, show (fun m : ℕ ↦ ENNReal.ofReal (Finset.univ.sup' Finset.univ_nonempty
-      fun k : Fin (2 ^ m + 1) ↦ |f (((k.1 : ℚ≥0) / ((2 : ℚ≥0) ^ m) : ℚ≥0) : ℝ)|)) =
+      fun k : Fin (2 ^ m + 1) ↦ |f (((k.val : ℚ≥0) / ((2 : ℚ≥0) ^ m) : ℚ≥0) : ℝ)|)) =
       fun m ↦ ENNReal.ofReal (M m) from by ext m; congr 1; simp [M, g],
     hsup, ENNReal.toReal_ofReal ((hM_nn 0).trans (hM_le 0))]
 

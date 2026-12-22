@@ -69,6 +69,11 @@ Kowalski–Słomczyńska (2025), Lemma 2.5:
   `ComplPseudocomplementedLattice.FreePAlgebraPoset.exists_maxAbove_eq`,
   `ComplPseudocomplementedLattice.FreePAlgebraPoset.exists_maxAboveFinset_eq_of_le_max`,
   `ComplPseudocomplementedLattice.FreePAlgebraPoset.exists_maxAbove_eq_pair`
+
+## References
+
+* Zalán Gyenis, *Two questions of Kowalski-Słomczyńska*, arXiv:2607.19414 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

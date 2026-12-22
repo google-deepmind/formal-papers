@@ -139,7 +139,7 @@ pairwise `meetDepth` matrix `d` on `S`. -/
 noncomputable def leafBlockWeight {k : ℕ} {V : Type*} [DecidableEq V] (m : Fin k → ℝ)
     (B : Fin k → ℕ) (ωW : RuelleWeightState k B) (S : Finset V) (d : V → V → Fin (k + 1)) : ℝ :=
   ∑ α : S → RuelleLeaf k B,
-    if ∀ u v : S, meetDepth (α u) (α v) = d u.1 v.1 then
+    if ∀ u v : S, meetDepth (α u) (α v) = d u.val v.val then
       ∏ u : S, leafWeight m B ωW (α u)
     else 0
 
@@ -149,7 +149,7 @@ lemma measurable_leafBlockWeight {k : ℕ} {V : Type*} [DecidableEq V] (m : Fin 
     Measurable (fun ωW : RuelleWeightState k B ↦ leafBlockWeight m B ωW S d) := by
   classical
   refine Finset.measurable_sum Finset.univ fun α _ ↦ ?_
-  by_cases h : ∀ u v : S, meetDepth (α u) (α v) = d u.1 v.1
+  by_cases h : ∀ u v : S, meetDepth (α u) (α v) = d u.val v.val
   · simp_rw [ite_eq_left_of_eq_true _ _ (eq_true h)]
     exact Finset.measurable_prod Finset.univ fun u _ ↦ measurable_leafWeight m B (α u)
   · simp_rw [ite_eq_right_of_eq_false _ _ (eq_false h)]; exact measurable_const
@@ -160,9 +160,9 @@ lemma leafBlockWeight_zero {V : Type*} [DecidableEq V] (m : Fin 0 → ℝ) (B : 
     leafBlockWeight m B ωW S d = 1 := by
   dsimp only [leafBlockWeight]
   have hite (α : S → RuelleLeaf 0 B) :
-      (if ∀ u v : S, meetDepth (α u) (α v) = d u.1 v.1 then
+      (if ∀ u v : S, meetDepth (α u) (α v) = d u.val v.val then
         ∏ u : S, leafWeight m B ωW (α u) else 0) = 1 := by
-    have hcond : ∀ u v : S, meetDepth (α u) (α v) = d u.1 v.1 :=
+    have hcond : ∀ u v : S, meetDepth (α u) (α v) = d u.val v.val :=
       fun u v ↦ (Fin.eq_zero _).trans (Fin.eq_zero _).symm
     rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
     simp [leafWeight_zero]
@@ -222,18 +222,18 @@ lemma sum_leafBlockWeight_univ {k : ℕ} {V : Type*} [Fintype V] [DecidableEq V]
   rw [Finset.sum_comm]
   have hterm (α : ↥(Finset.univ : Finset V) → RuelleLeaf k B) :
       (∑ d : V → V → Fin (k + 1),
-        if ∀ u v : ↥(Finset.univ : Finset V), meetDepth (α u) (α v) = d u.1 v.1 then
+        if ∀ u v : ↥(Finset.univ : Finset V), meetDepth (α u) (α v) = d u.val v.val then
           ∏ u : ↥(Finset.univ : Finset V), leafWeight m B ωW (α u)
         else 0) =
       ∏ u : ↥(Finset.univ : Finset V), leafWeight m B ωW (α u) := by
     let d₀ : V → V → Fin (k + 1) :=
       fun u v ↦ meetDepth (α ⟨u, Finset.mem_univ u⟩) (α ⟨v, Finset.mem_univ v⟩)
     rw [Finset.sum_eq_single d₀]
-    · have hok : ∀ u v : ↥(Finset.univ : Finset V), meetDepth (α u) (α v) = d₀ u.1 v.1 :=
+    · have hok : ∀ u v : ↥(Finset.univ : Finset V), meetDepth (α u) (α v) = d₀ u.val v.val :=
         fun _ _ ↦ rfl
       rw [ite_eq_left_of_eq_true _ _ (eq_true hok)]
     · intro d _ hd
-      have hne : ¬ ∀ u v : ↥(Finset.univ : Finset V), meetDepth (α u) (α v) = d u.1 v.1 := by
+      have hne : ¬ ∀ u v : ↥(Finset.univ : Finset V), meetDepth (α u) (α v) = d u.val v.val := by
         intro h
         apply hd
         funext u v
@@ -249,11 +249,11 @@ lemma sum_leafBlockWeight_univ {k : ℕ} {V : Type*} [Fintype V] [DecidableEq V]
 
 private lemma sum_filter_subtype_eq {α : Type*} [Fintype α] (P : α → Prop) [DecidablePred P]
     (f : α → ℝ) :
-    (∑ x : {a : α // P a}, f x.1) = ∑ x : α, if P x then f x else 0 := by
+    (∑ x : {a : α // P a}, f x.val) = ∑ x : α, if P x then f x else 0 := by
   let e_sub : {a : α // P a} ≃ ↥(Finset.univ.filter P) :=
     Equiv.subtypeEquivRight fun x ↦
       (Finset.mem_filter.trans (and_iff_right (Finset.mem_univ x))).symm
-  exact (Fintype.sum_equiv e_sub (fun x ↦ f x.1) (fun y ↦ f y.1) (fun _ ↦ rfl)).trans
+  exact (Fintype.sum_equiv e_sub (fun x ↦ f x.val) (fun y ↦ f y.val) (fun _ ↦ rfl)).trans
     ((Finset.sum_coe_sort (Finset.univ.filter P) f).trans (Finset.sum_filter P f))
 
 lemma leafBlockWeight_succ_eq_sum_embedding {k : ℕ} {V : Type*} [DecidableEq V]
@@ -262,130 +262,133 @@ lemma leafBlockWeight_succ_eq_sum_embedding {k : ℕ} {V : Type*} [DecidableEq V
     leafBlockWeight m B ωW S d =
       ∑ ι : ↥(level0Blocks S d) ↪ Fin (B 0),
         ∏ T : ↥(level0Blocks S d),
-          paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-            leafBlockWeight (fun r ↦ m r.succ) (B ∘ Fin.succ) (ωW (ι T)).2 T.1
+          paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+            leafBlockWeight (fun r ↦ m r.succ) (B ∘ Fin.succ) (ωW (ι T)).2 T.val
               (depthDrop d) := by
   classical
   let blocks := level0Blocks S d
   let m' : Fin k → ℝ := fun r ↦ m r.succ
   let B' : Fin k → ℕ := B ∘ Fin.succ
   let ValidAlpha :=
-    {α : S → RuelleLeaf (k + 1) B // ∀ u v : S, meetDepth (α u) (α v) = d u.1 v.1}
+    {α : S → RuelleLeaf (k + 1) B // ∀ u v : S, meetDepth (α u) (α v) = d u.val v.val}
   let ValidSub (T : blocks) :=
-    {β : T.1 → RuelleLeaf k B' // ∀ u v : T.1, meetDepth (β u) (β v) = depthDrop d u.1 v.1}
+    {β : T.val → RuelleLeaf k B' // ∀ u v : T.val, meetDepth (β u) (β v) = depthDrop d u.val v.val}
   let ValidBeta := (blocks ↪ Fin (B 0)) × ((T : blocks) → ValidSub T)
-  let blockOf (u : S) : blocks := ⟨level0Class S d u.1, Finset.mem_image_of_mem _ u.2⟩
-  have hmem_blockOf (u : S) : u.1 ∈ (blockOf u).1 := mem_level0Class_self hd u.2
-  have hblockOf_eq (u v : S) : blockOf u = blockOf v ↔ 1 ≤ (d u.1 v.1 : ℕ) := by
+  let blockOf (u : S) : blocks := ⟨level0Class S d u.val, Finset.mem_image_of_mem _ u.property⟩
+  have hmem_blockOf (u : S) : u.val ∈ (blockOf u).val := mem_level0Class_self hd u.property
+  have hblockOf_eq (u v : S) : blockOf u = blockOf v ↔ 1 ≤ (d u.val v.val : ℕ) := by
     constructor
     · intro h
-      have heq : level0Class S d u.1 = level0Class S d v.1 := congrArg Subtype.val h
-      exact (level0Class_eq_iff hd u.2 v.2).mp heq
+      have heq : level0Class S d u.val = level0Class S d v.val := congrArg Subtype.val h
+      exact (level0Class_eq_iff hd u.property v.property).mp heq
     · intro h
-      exact Subtype.ext ((level0Class_eq_iff hd u.2 v.2).mpr h)
+      exact Subtype.ext ((level0Class_eq_iff hd u.property v.property).mpr h)
   let repOf (T : blocks) : S :=
-    let u₀ := Classical.choose (mem_level0Blocks_nonempty hd T.2)
-    ⟨u₀, mem_level0Blocks_subset T.2 (Classical.choose_spec (mem_level0Blocks_nonempty hd T.2))⟩
-  have hrep_mem (T : blocks) : (repOf T).1 ∈ T.1 :=
-    Classical.choose_spec (mem_level0Blocks_nonempty hd T.2)
+    let u₀ := Classical.choose (mem_level0Blocks_nonempty hd T.property)
+    ⟨u₀, mem_level0Blocks_subset T.property (Classical.choose_spec
+        (mem_level0Blocks_nonempty hd T.property))⟩
+  have hrep_mem (T : blocks) : (repOf T).val ∈ T.val :=
+    Classical.choose_spec (mem_level0Blocks_nonempty hd T.property)
   have hblockOf_rep (T : blocks) : blockOf (repOf T) = T := by
-    obtain ⟨a, ha, hTa⟩ := Finset.mem_image.mp T.2
-    have hrep : (repOf T).1 ∈ level0Class S d a := hTa.symm ▸ hrep_mem T
-    have heq := (level0Class_eq_iff hd ha (repOf T).2).mpr (Finset.mem_filter.mp hrep).2
+    obtain ⟨a, ha, hTa⟩ := Finset.mem_image.mp T.property
+    have hrep : (repOf T).val ∈ level0Class S d a := hTa.symm ▸ hrep_mem T
+    have heq := (level0Class_eq_iff hd ha (repOf T).property).mpr (Finset.mem_filter.mp hrep).2
     exact Subtype.ext (heq.symm.trans hTa)
   have htoFun_inj (α : ValidAlpha) :
-      Function.Injective (fun T : blocks ↦ (α.1 (repOf T)).1) := by
+      Function.Injective (fun T : blocks ↦ (α.val (repOf T)).1) := by
     intro T₁ T₂ heq
-    have hmeet : meetDepth (α.1 (repOf T₁)) (α.1 (repOf T₂)) =
-        (meetDepth (α.1 (repOf T₁)).2 (α.1 (repOf T₂)).2).succ := by
-      change (if (α.1 (repOf T₁)).1 = (α.1 (repOf T₂)).1 then _ else 0) = _
+    have hmeet : meetDepth (α.val (repOf T₁)) (α.val (repOf T₂)) =
+        (meetDepth (α.val (repOf T₁)).2 (α.val (repOf T₂)).2).succ := by
+      change (if (α.val (repOf T₁)).1 = (α.val (repOf T₂)).1 then _ else 0) = _
       simp only [heq, ↓reduceIte]
-    have hd_pos : 1 ≤ (d (repOf T₁).1 (repOf T₂).1 : ℕ) := by
-      rw [← α.2 (repOf T₁) (repOf T₂), hmeet, Fin.val_succ]
+    have hd_pos : 1 ≤ (d (repOf T₁).val (repOf T₂).val : ℕ) := by
+      rw [← α.property (repOf T₁) (repOf T₂), hmeet, Fin.val_succ]
       omega
     rw [← hblockOf_rep T₁, ← hblockOf_rep T₂]
     exact (hblockOf_eq (repOf T₁) (repOf T₂)).mpr hd_pos
   have halpha_fst (α : ValidAlpha) (u : S) :
-      (α.1 u).1 = (α.1 (repOf (blockOf u))).1 := by
-    have h1 : 1 ≤ (d u.1 (repOf (blockOf u)).1 : ℕ) := by
+      (α.val u).1 = (α.val (repOf (blockOf u))).1 := by
+    have h1 : 1 ≤ (d u.val (repOf (blockOf u)).val : ℕ) := by
       rw [← hblockOf_eq u (repOf (blockOf u)), hblockOf_rep]
-    rw [← α.2 u (repOf (blockOf u))] at h1
+    rw [← α.property u (repOf (blockOf u))] at h1
     by_contra hne
-    have hm0 : meetDepth (α.1 u) (α.1 (repOf (blockOf u))) = 0 := by
-      change (if (α.1 u).1 = (α.1 (repOf (blockOf u))).1 then _ else 0) = 0
+    have hm0 : meetDepth (α.val u) (α.val (repOf (blockOf u))) = 0 := by
+      change (if (α.val u).1 = (α.val (repOf (blockOf u))).1 then _ else 0) = 0
       simp only [hne, ↓reduceIte]
     rw [hm0, Fin.val_zero] at h1
     omega
-  have hblockOf_mem {T : blocks} {u : V} (hu : u ∈ T.1) :
-      blockOf ⟨u, mem_level0Blocks_subset T.2 hu⟩ = T := by
-    obtain ⟨a, ha, hTa⟩ := Finset.mem_image.mp T.2
+  have hblockOf_mem {T : blocks} {u : V} (hu : u ∈ T.val) :
+      blockOf ⟨u, mem_level0Blocks_subset T.property hu⟩ = T := by
+    obtain ⟨a, ha, hTa⟩ := Finset.mem_image.mp T.property
     have hu' : u ∈ level0Class S d a := hTa.symm ▸ hu
-    have hr' : (repOf T).1 ∈ level0Class S d a := hTa.symm ▸ hrep_mem T
-    have heq1 := (level0Class_eq_iff hd ha (mem_level0Blocks_subset T.2 hu)).mpr
+    have hr' : (repOf T).val ∈ level0Class S d a := hTa.symm ▸ hrep_mem T
+    have heq1 := (level0Class_eq_iff hd ha (mem_level0Blocks_subset T.property hu)).mpr
       (Finset.mem_filter.mp hu').2
     exact Subtype.ext (heq1.symm.trans hTa)
-  have hsub_cond (α : ValidAlpha) (T : blocks) (u v : T.1) :
-      meetDepth (α.1 ⟨u.1, mem_level0Blocks_subset T.2 u.2⟩).2
-          (α.1 ⟨v.1, mem_level0Blocks_subset T.2 v.2⟩).2 = depthDrop d u.1 v.1 := by
-    let uS : S := ⟨u.1, mem_level0Blocks_subset T.2 u.2⟩
-    let vS : S := ⟨v.1, mem_level0Blocks_subset T.2 v.2⟩
-    have hf : (α.1 uS).1 = (α.1 vS).1 := by
-      rw [halpha_fst α uS, halpha_fst α vS, hblockOf_mem u.2, hblockOf_mem v.2]
-    have hmeet : meetDepth (α.1 uS) (α.1 vS) =
-        (meetDepth (α.1 uS).2 (α.1 vS).2).succ := by
-      change (if (α.1 uS).1 = (α.1 vS).1 then _ else 0) = _
+  have hsub_cond (α : ValidAlpha) (T : blocks) (u v : T.val) :
+      meetDepth (α.val ⟨u.val, mem_level0Blocks_subset T.property u.property⟩).2
+          (α.val ⟨v.val, mem_level0Blocks_subset T.property v.property⟩).2 =
+              depthDrop d u.val v.val := by
+    let uS : S := ⟨u.val, mem_level0Blocks_subset T.property u.property⟩
+    let vS : S := ⟨v.val, mem_level0Blocks_subset T.property v.property⟩
+    have hf : (α.val uS).1 = (α.val vS).1 := by
+      rw [halpha_fst α uS, halpha_fst α vS, hblockOf_mem u.property, hblockOf_mem v.property]
+    have hmeet : meetDepth (α.val uS) (α.val vS) =
+        (meetDepth (α.val uS).2 (α.val vS).2).succ := by
+      change (if (α.val uS).1 = (α.val vS).1 then _ else 0) = _
       simp only [hf, ↓reduceIte]
-    have hd_succ := d_eq_succ_depthDrop_of_mem_block hd T.2 u.2 v.2
+    have hd_succ := d_eq_succ_depthDrop_of_mem_block hd T.property u.property v.property
     apply Fin.succ_injective
-    rw [← hmeet, α.2 uS vS, hd_succ]
-  have hsub_cast (β : (T : blocks) → ValidSub T) (a b : blocks) (hab : a = b) (x : b.1) :
-      (β b).1 x = (β a).1 ⟨x.1, hab ▸ x.2⟩ := by
+    rw [← hmeet, α.property uS vS, hd_succ]
+  have hsub_cast (β : (T : blocks) → ValidSub T) (a b : blocks) (hab : a = b) (x : b.val) :
+      (β b).val x = (β a).val ⟨x.val, hab ▸ x.property⟩ := by
     subst hab; rfl
-  have hheq_sub (a b : blocks) (hab : a = b) (x : a.1) (y : b.1) (hxy : x.1 = y.1) :
+  have hheq_sub (a b : blocks) (hab : a = b) (x : a.val) (y : b.val) (hxy : x.val = y.val) :
       HEq x y := by
     subst hab; exact heq_of_eq (Subtype.ext hxy)
   let e : ValidAlpha ≃ ValidBeta :=
     { toFun α :=
-        (⟨fun T ↦ (α.1 (repOf T)).1, htoFun_inj α⟩,
-         fun T ↦ ⟨fun u ↦ (α.1 ⟨u.1, mem_level0Blocks_subset T.2 u.2⟩).2, hsub_cond α T⟩)
+        (⟨fun T ↦ (α.val (repOf T)).1, htoFun_inj α⟩,
+         fun T ↦ ⟨fun u ↦ (α.val ⟨u.val, mem_level0Blocks_subset T.property u.property⟩).2,
+             hsub_cond α T⟩)
       invFun p :=
-        ⟨fun u ↦ ((p.1 (blockOf u), (p.2 (blockOf u)).1 ⟨u.1, hmem_blockOf u⟩) :
+        ⟨fun u ↦ ((p.1 (blockOf u), (p.2 (blockOf u)).val ⟨u.val, hmem_blockOf u⟩) :
             RuelleLeaf (k + 1) B),
           fun u v ↦ by
             by_cases hbuv : blockOf u = blockOf v
-            · have hv_mem : v.1 ∈ (blockOf u).1 := hbuv ▸ hmem_blockOf v
+            · have hv_mem : v.val ∈ (blockOf u).val := hbuv ▸ hmem_blockOf v
               let a1 : RuelleLeaf (k + 1) B :=
-                (p.1 (blockOf u), (p.2 (blockOf u)).1 ⟨u.1, hmem_blockOf u⟩)
+                (p.1 (blockOf u), (p.2 (blockOf u)).val ⟨u.val, hmem_blockOf u⟩)
               let a2 : RuelleLeaf (k + 1) B :=
-                (p.1 (blockOf v), (p.2 (blockOf v)).1 ⟨v.1, hmem_blockOf v⟩)
+                (p.1 (blockOf v), (p.2 (blockOf v)).val ⟨v.val, hmem_blockOf v⟩)
               have hmeet : meetDepth a1 a2 =
-                  (meetDepth ((p.2 (blockOf u)).1 ⟨u.1, hmem_blockOf u⟩)
-                    ((p.2 (blockOf u)).1 ⟨v.1, hv_mem⟩)).succ := by
+                  (meetDepth ((p.2 (blockOf u)).val ⟨u.val, hmem_blockOf u⟩)
+                    ((p.2 (blockOf u)).val ⟨v.val, hv_mem⟩)).succ := by
                 have heq_i : p.1 (blockOf u) = p.1 (blockOf v) := congrArg p.1 hbuv
                 change (if p.1 (blockOf u) = p.1 (blockOf v) then _ else 0) = _
                 simp only [heq_i, ↓reduceIte]
                 have h_rhs :
-                    ((p.2 (blockOf v)).1 ⟨v.1, hmem_blockOf v⟩ : RuelleLeaf k B') =
-                      (p.2 (blockOf u)).1 ⟨v.1, hv_mem⟩ :=
-                  hsub_cast p.2 (blockOf u) (blockOf v) hbuv ⟨v.1, hmem_blockOf v⟩
-                change (meetDepth ((p.2 (blockOf u)).1 ⟨u.1, hmem_blockOf u⟩)
-                    ((p.2 (blockOf v)).1 ⟨v.1, hmem_blockOf v⟩)).succ = _
+                    ((p.2 (blockOf v)).val ⟨v.val, hmem_blockOf v⟩ : RuelleLeaf k B') =
+                      (p.2 (blockOf u)).val ⟨v.val, hv_mem⟩ :=
+                  hsub_cast p.2 (blockOf u) (blockOf v) hbuv ⟨v.val, hmem_blockOf v⟩
+                change (meetDepth ((p.2 (blockOf u)).val ⟨u.val, hmem_blockOf u⟩)
+                    ((p.2 (blockOf v)).val ⟨v.val, hmem_blockOf v⟩)).succ = _
                 rw [h_rhs]
-              change meetDepth a1 a2 = d u.1 v.1
-              rw [hmeet, (p.2 (blockOf u)).2 ⟨u.1, hmem_blockOf u⟩ ⟨v.1, hv_mem⟩]
-              exact (d_eq_succ_depthDrop_of_mem_block hd (blockOf u).2 (hmem_blockOf u)
+              change meetDepth a1 a2 = d u.val v.val
+              rw [hmeet, (p.2 (blockOf u)).property ⟨u.val, hmem_blockOf u⟩ ⟨v.val, hv_mem⟩]
+              exact (d_eq_succ_depthDrop_of_mem_block hd (blockOf u).property (hmem_blockOf u)
                 hv_mem).symm
             · have hne_i : p.1 (blockOf u) ≠ p.1 (blockOf v) := fun h ↦ hbuv (p.1.injective h)
               let a1 : RuelleLeaf (k + 1) B :=
-                (p.1 (blockOf u), (p.2 (blockOf u)).1 ⟨u.1, hmem_blockOf u⟩)
+                (p.1 (blockOf u), (p.2 (blockOf u)).val ⟨u.val, hmem_blockOf u⟩)
               let a2 : RuelleLeaf (k + 1) B :=
-                (p.1 (blockOf v), (p.2 (blockOf v)).1 ⟨v.1, hmem_blockOf v⟩)
+                (p.1 (blockOf v), (p.2 (blockOf v)).val ⟨v.val, hmem_blockOf v⟩)
               have hmeet : meetDepth a1 a2 = 0 := by
                 change (if p.1 (blockOf u) = p.1 (blockOf v) then _ else 0) = 0
                 simp only [hne_i, ↓reduceIte]
-              have hd0 := d_eq_zero_of_ne_block hd (blockOf u).2 (blockOf v).2
+              have hd0 := d_eq_zero_of_ne_block hd (blockOf u).property (blockOf v).property
                 (fun h ↦ hbuv (Subtype.ext h)) (hmem_blockOf u) (hmem_blockOf v)
-              change meetDepth a1 a2 = d u.1 v.1
+              change meetDepth a1 a2 = d u.val v.val
               rw [hmeet, hd0]⟩
       left_inv α := by
         ext u
@@ -396,46 +399,47 @@ lemma leafBlockWeight_succ_eq_sum_embedding {k : ℕ} {V : Type*} [DecidableEq V
           (funext fun T ↦ Subtype.ext (funext fun u ↦ ?_))
         · change ι (blockOf (repOf T)) = ι T
           rw [hblockOf_rep T]
-        · exact (hsub_cast β (blockOf ⟨u.1, mem_level0Blocks_subset T.2 u.2⟩) T
-            (hblockOf_mem u.2) u).symm }
-  let eS : (Σ T : blocks, T.1) ≃ S :=
-    { toFun p := ⟨p.2.1, mem_level0Blocks_subset p.1.2 p.2.2⟩
-      invFun u := ⟨blockOf u, ⟨u.1, hmem_blockOf u⟩⟩
+        · exact (hsub_cast β (blockOf ⟨u.val, mem_level0Blocks_subset T.property u.property⟩) T
+            (hblockOf_mem u.property) u).symm }
+  let eS : (Σ T : blocks, T.val) ≃ S :=
+    { toFun p := ⟨p.2.val, mem_level0Blocks_subset p.1.property p.2.property⟩
+      invFun u := ⟨blockOf u, ⟨u.val, hmem_blockOf u⟩⟩
       left_inv p := by
         rcases p with ⟨T, u⟩
-        have hb := hblockOf_mem u.2
+        have hb := hblockOf_mem u.property
         exact Sigma.ext hb (hheq_sub _ T hb _ u rfl)
       right_inv u := rfl }
   have hsum_val :
-      leafBlockWeight m B ωW S d = ∑ α : ValidAlpha, ∏ u : S, leafWeight m B ωW (α.1 u) :=
+      leafBlockWeight m B ωW S d = ∑ α : ValidAlpha, ∏ u : S, leafWeight m B ωW (α.val u) :=
     (sum_filter_subtype_eq (fun α : S → RuelleLeaf (k + 1) B ↦
-        ∀ u v : S, meetDepth (α u) (α v) = d u.1 v.1)
+        ∀ u v : S, meetDepth (α u) (α v) = d u.val v.val)
       (fun α ↦ ∏ u : S, leafWeight m B ωW (α u))).symm
   rw [hsum_val, Fintype.sum_equiv e _ (fun p ↦ ∏ T : blocks,
-      paretoWeight (m 0) (B 0) (ωW (p.1 T)).1 ^ T.1.card *
-        ∏ u : T.1, leafWeight m' B' (ωW (p.1 T)).2 ((p.2 T).1 u)) (fun α ↦ ?_)]
+      paretoWeight (m 0) (B 0) (ωW (p.1 T)).1 ^ T.val.card *
+        ∏ u : T.val, leafWeight m' B' (ωW (p.1 T)).2 ((p.2 T).val u)) (fun α ↦ ?_)]
   · rw [Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun ι _ ↦ ?_
     rw [← Fintype.prod_sum fun T (β : ValidSub T) ↦
-      paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-        ∏ u : T.1, leafWeight m' B' (ωW (ι T)).2 (β.1 u)]
+      paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+        ∏ u : T.val, leafWeight m' B' (ωW (ι T)).2 (β.val u)]
     refine Finset.prod_congr rfl fun T _ ↦ ?_
     rw [← Finset.mul_sum]
     congr 1
-    exact sum_filter_subtype_eq (fun β : T.1 → RuelleLeaf k B' ↦
-        ∀ u v : T.1, meetDepth (β u) (β v) = depthDrop d u.1 v.1)
-      (fun β ↦ ∏ u : T.1, leafWeight m' B' (ωW (ι T)).2 (β u))
+    exact sum_filter_subtype_eq (fun β : T.val → RuelleLeaf k B' ↦
+        ∀ u v : T.val, meetDepth (β u) (β v) = depthDrop d u.val v.val)
+      (fun β ↦ ∏ u : T.val, leafWeight m' B' (ωW (ι T)).2 (β u))
   · rw [← eS.prod_comp, Fintype.prod_sigma]
     refine Finset.prod_congr rfl fun T _ ↦ ?_
-    have hT_wt (u : T.1) : leafWeight m B ωW (α.1 (eS ⟨T, u⟩)) =
+    have hT_wt (u : T.val) : leafWeight m B ωW (α.val (eS ⟨T, u⟩)) =
         paretoWeight (m 0) (B 0) (ωW ((e α).1 T)).1 *
-          leafWeight m' B' (ωW ((e α).1 T)).2 (((e α).2 T).1 u) := by
+          leafWeight m' B' (ωW ((e α).1 T)).2 (((e α).2 T).val u) := by
       rw [leafWeight_succ]
-      have hf : (α.1 (eS ⟨T, u⟩)).1 = ((e α).1 T) := by
-        calc (α.1 (eS ⟨T, u⟩)).1
-            = (α.1 (repOf (blockOf (eS ⟨T, u⟩)))).1 := halpha_fst α (eS ⟨T, u⟩)
-          _ = (α.1 (repOf (blockOf ⟨u.1, mem_level0Blocks_subset T.2 u.2⟩))).1 := rfl
-          _ = (α.1 (repOf T)).1 := by rw [hblockOf_mem u.2]
+      have hf : (α.val (eS ⟨T, u⟩)).1 = ((e α).1 T) := by
+        calc (α.val (eS ⟨T, u⟩)).1
+            = (α.val (repOf (blockOf (eS ⟨T, u⟩)))).1 := halpha_fst α (eS ⟨T, u⟩)
+          _ = (α.val (repOf
+                (blockOf ⟨u.val, mem_level0Blocks_subset T.property u.property⟩))).1 := rfl
+          _ = (α.val (repOf T)).1 := by rw [hblockOf_mem u.property]
           _ = ((e α).1 T) := rfl
       rw [hf]
       rfl
@@ -599,49 +603,49 @@ lemma ruelleSchwingerLaplace_succ_eq {k : ℕ} {V : Type*} [DecidableEq V]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     congr 1; ring
   let term : (↥blocks ↪ Fin (B 0)) → RuelleWeightState (k + 1) B → ℝ := fun ι ωW ↦
-    (∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-      leafBlockWeight m' B' (ωW (ι T)).2 T.1 (depthDrop d)) *
+    (∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+      leafBlockWeight m' B' (ωW (ι T)).2 T.val (depthDrop d)) *
       Real.exp (-t * ruelleTotalZ m B ωW)
   have hterm_int (ι : ↥blocks ↪ Fin (B 0)) :
       Integrable (term ι) (ruelleWeightMeasure (k + 1) B) := by
     have hmeas : Measurable (term ι) := by
       have hp1 : Measurable (fun ωW : RuelleWeightState (k + 1) B ↦
-          ∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-            leafBlockWeight m' B' (ωW (ι T)).2 T.1 (depthDrop d)) := by
+          ∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+            leafBlockWeight m' B' (ωW (ι T)).2 T.val (depthDrop d)) := by
         refine Finset.measurable_prod Finset.univ fun T _ ↦ Measurable.mul ?_ ?_
         · exact (((measurable_const.mul (measurable_fst.comp
             (measurable_pi_apply (ι T)))).pow_const (-1 / m 0)).pow_const _)
-        · exact (measurable_leafBlockWeight m' B' T.1 (depthDrop d)).comp
+        · exact (measurable_leafBlockWeight m' B' T.val (depthDrop d)).comp
             (measurable_snd.comp (measurable_pi_apply (ι T)))
       exact hp1.mul (Real.measurable_exp.comp
         (measurable_const.mul (measurable_ruelleTotalZ m B)))
     refine integrable_of_bound_ruelleWeight B hmeas.aestronglyMeasurable
       ((S.card.factorial : ℝ) * t ^ (-(S.card : ℝ))) ?_
     filter_upwards [ae_ruelleWeightGood B] with ωW hωW
-    have hw_nn (T : ↥blocks) : 0 ≤ paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-        leafBlockWeight m' B' (ωW (ι T)).2 T.1 (depthDrop d) :=
+    have hw_nn (T : ↥blocks) : 0 ≤ paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+        leafBlockWeight m' B' (ωW (ι T)).2 T.val (depthDrop d) :=
       mul_nonneg (pow_nonneg (paretoWeight_pos (hB 0) (hωW (ι T)).1.1).le _)
         (leafBlockWeight_nonneg_of_good m' B' (posBranching_succ hB) (hωW (ι T)).2 _ _)
     have hnn : 0 ≤ term ι ωW :=
       mul_nonneg (Finset.prod_nonneg fun T _ ↦ hw_nn T)
         (Real.exp_pos (-t * ruelleTotalZ m B ωW)).le
     rw [Real.norm_eq_abs, abs_of_nonneg hnn]
-    have hle_prod : (∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-        leafBlockWeight m' B' (ωW (ι T)).2 T.1 (depthDrop d)) ≤
+    have hle_prod : (∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+        leafBlockWeight m' B' (ωW (ι T)).2 T.val (depthDrop d)) ≤
         (ruelleTotalZ m B ωW) ^ S.card := by
       have hterm_le (T : ↥blocks) :
-          paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-            leafBlockWeight m' B' (ωW (ι T)).2 T.1 (depthDrop d) ≤
-            (ruelleTotalZ m B ωW) ^ T.1.card := by
+          paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+            leafBlockWeight m' B' (ωW (ι T)).2 T.val (depthDrop d) ≤
+            (ruelleTotalZ m B ωW) ^ T.val.card := by
         have hsub_le := leafBlockWeight_le_totalZ_pow_of_good m' B' (posBranching_succ hB)
-          (hωW (ι T)).2 T.1 (depthDrop d)
+          (hωW (ι T)).2 T.val (depthDrop d)
         have hmul := mul_le_mul_of_nonneg_left hsub_le
-          (pow_nonneg (paretoWeight_pos (α := m 0) (hB 0) (hωW (ι T)).1.1).le T.1.card)
+          (pow_nonneg (paretoWeight_pos (α := m 0) (hB 0) (hωW (ι T)).1.1).le T.val.card)
         rw [← mul_pow] at hmul
         refine hmul.trans (pow_le_pow_left₀ (mul_nonneg
             (paretoWeight_pos (α := m 0) (hB 0) (hωW (ι T)).1.1).le
             (ruelleTotalZ_pos_of_good m' B' (posBranching_succ hB) (hωW (ι T)).2).le)
-          ?_ T.1.card)
+          ?_ T.val.card)
         rw [ruelleTotalZ_succ]
         refine Finset.single_le_sum (f := fun j ↦ paretoWeight (m 0) (B 0) (ωW j).1 *
             ruelleTotalZ (fun r ↦ m r.succ) (B ∘ Fin.succ) (ωW j).2)
@@ -649,9 +653,9 @@ lemma ruelleSchwingerLaplace_succ_eq {k : ℕ} {V : Type*} [DecidableEq V]
             (ruelleTotalZ_pos_of_good m' B' (posBranching_succ hB) (hωW j).2).le)
           (Finset.mem_univ (ι T))
       have hprod_le : ∀ s : Finset ↥blocks,
-          (∏ T ∈ s, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-            leafBlockWeight m' B' (ωW (ι T)).2 T.1 (depthDrop d)) ≤
-            ∏ T ∈ s, (ruelleTotalZ m B ωW) ^ T.1.card := by
+          (∏ T ∈ s, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+            leafBlockWeight m' B' (ωW (ι T)).2 T.val (depthDrop d)) ≤
+            ∏ T ∈ s, (ruelleTotalZ m B ωW) ^ T.val.card := by
         intro s
         induction s using Finset.induction_on with
         | empty => simp
@@ -659,10 +663,10 @@ lemma ruelleSchwingerLaplace_succ_eq {k : ℕ} {V : Type*} [DecidableEq V]
           rw [Finset.prod_insert hTs, Finset.prod_insert hTs]
           exact mul_le_mul (hterm_le T) ih (Finset.prod_nonneg fun U _ ↦ hw_nn U)
             (pow_nonneg (ruelleTotalZ_pos_of_good m B hB hωW).le _)
-      calc (∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-            leafBlockWeight m' B' (ωW (ι T)).2 T.1 (depthDrop d))
-          ≤ ∏ T : ↥blocks, (ruelleTotalZ m B ωW) ^ T.1.card := hprod_le Finset.univ
-        _ = (ruelleTotalZ m B ωW) ^ (∑ T : ↥blocks, T.1.card) := by
+      calc (∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+            leafBlockWeight m' B' (ωW (ι T)).2 T.val (depthDrop d))
+          ≤ ∏ T : ↥blocks, (ruelleTotalZ m B ωW) ^ T.val.card := hprod_le Finset.univ
+        _ = (ruelleTotalZ m B ωW) ^ (∑ T : ↥blocks, T.val.card) := by
             rw [Finset.prod_pow_eq_pow_sum]
         _ = (ruelleTotalZ m B ωW) ^ S.card := by
             congr 1
@@ -681,8 +685,8 @@ lemma ruelleSchwingerLaplace_succ_eq {k : ℕ} {V : Type*} [DecidableEq V]
       ∫ ωW, term ι ωW ∂ruelleWeightMeasure (k + 1) B =
         I₀ ^ (B 0 - K₀) * ∏ T ∈ blocks, J T := by
     let g_in (T : ↥blocks) (p : ℝ × RuelleWeightState k B') : ℝ :=
-      paretoWeight (m 0) (B 0) p.1 ^ T.1.card *
-        leafBlockWeight m' B' p.2 T.1 (depthDrop d) *
+      paretoWeight (m 0) (B 0) p.1 ^ T.val.card *
+        leafBlockWeight m' B' p.2 T.val (depthDrop d) *
         Real.exp (-t * paretoWeight (m 0) (B 0) p.1 * ruelleTotalZ m' B' p.2)
     let g_out (p : ℝ × RuelleWeightState k B') : ℝ :=
       Real.exp (-t * paretoWeight (m 0) (B 0) p.1 * ruelleTotalZ m' B' p.2)
@@ -694,8 +698,8 @@ lemma ruelleSchwingerLaplace_succ_eq {k : ℕ} {V : Type*} [DecidableEq V]
       rw [hexp_prod]
       let s_img : Finset (Fin (B 0)) := Finset.univ.image ι
       have hprod_blocks :
-          (∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-              leafBlockWeight m' B' (ωW (ι T)).2 T.1 (depthDrop d)) *
+          (∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+              leafBlockWeight m' B' (ωW (ι T)).2 T.val (depthDrop d)) *
             (∏ i ∈ s_img, Real.exp (-t * paretoWeight (m 0) (B 0) (ωW i).1 *
               ruelleTotalZ m' B' (ωW i).2)) =
           ∏ i ∈ s_img, f_i i (ωW i) := by
@@ -725,8 +729,8 @@ lemma ruelleSchwingerLaplace_succ_eq {k : ℕ} {V : Type*} [DecidableEq V]
       have hsplit_fi := (Finset.prod_sdiff (Finset.subset_univ s_img)
         (f := fun i ↦ f_i i (ωW i))).symm
       rw [hsplit_exp, hsplit_fi]
-      calc _ = ((∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.1.card *
-              leafBlockWeight m' B' (ωW (ι T)).2 T.1 (depthDrop d)) *
+      calc _ = ((∏ T : ↥blocks, paretoWeight (m 0) (B 0) (ωW (ι T)).1 ^ T.val.card *
+              leafBlockWeight m' B' (ωW (ι T)).2 T.val (depthDrop d)) *
             ∏ i ∈ s_img, Real.exp (-t * paretoWeight (m 0) (B 0) (ωW i).1 *
               ruelleTotalZ m' B' (ωW i).2)) *
             ∏ i ∈ Finset.univ \ s_img, Real.exp (-t * paretoWeight (m 0) (B 0) (ωW i).1 *
@@ -765,7 +769,7 @@ lemma ruelleSchwingerLaplace_succ_eq {k : ℕ} {V : Type*} [DecidableEq V]
         rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff]
         nlinarith [mul_pos hw hp2]
       exact integral_prod _ hg_int
-    have h_in : ∀ T : ↥blocks, ∫ p, f_i (ι T) p ∂μ₀ = J T.1 := by
+    have h_in : ∀ T : ↥blocks, ∫ p, f_i (ι T) p ∂μ₀ = J T.val := by
       intro T
       have hex : ∃ T' : ↥blocks, ι T' = ι T := ⟨T, rfl⟩
       have hch : Classical.choose hex = T := ι.injective (Classical.choose_spec hex)
@@ -776,12 +780,12 @@ lemma ruelleSchwingerLaplace_succ_eq {k : ℕ} {V : Type*} [DecidableEq V]
       have hg_int : Integrable (g_in T) μ₀ := by
         have hmeas : Measurable (g_in T) :=
           (((measurable_const.mul measurable_fst).pow_const (-1 / m 0)).pow_const _).mul
-            ((measurable_leafBlockWeight m' B' T.1 (depthDrop d)).comp measurable_snd) |>.mul
+            ((measurable_leafBlockWeight m' B' T.val (depthDrop d)).comp measurable_snd) |>.mul
             (Real.measurable_exp.comp ((measurable_const.mul ((measurable_const.mul
               measurable_fst).pow_const (-1 / m 0))).mul
               ((measurable_ruelleTotalZ m' B').comp measurable_snd)))
         refine Integrable.of_bound hmeas.aestronglyMeasurable
-          ((T.1.card.factorial : ℝ) * t ^ (-(T.1.card : ℝ))) ?_
+          ((T.val.card.factorial : ℝ) * t ^ (-(T.val.card : ℝ))) ?_
         have h1 : ∀ᵐ p ∂μ₀, p.1 ∈ Set.Ioo (0 : ℝ) 1 :=
           Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioo)
         have h2 : ∀ᵐ p ∂μ₀, RuelleWeightGood p.2 :=
@@ -790,22 +794,22 @@ lemma ruelleSchwingerLaplace_succ_eq {k : ℕ} {V : Type*} [DecidableEq V]
         have hw := paretoWeight_pos (α := m 0) (hB 0) hp1.1
         have hz := ruelleTotalZ_pos_of_good m' B' (posBranching_succ hB) hp2
         have hlb_nn := leafBlockWeight_nonneg_of_good m' B' (posBranching_succ hB) hp2
-          T.1 (depthDrop d)
+          T.val (depthDrop d)
         have hlb_le := leafBlockWeight_le_totalZ_pow_of_good m' B' (posBranching_succ hB) hp2
-          T.1 (depthDrop d)
+          T.val (depthDrop d)
         have hnn : 0 ≤ g_in T p := mul_nonneg (mul_nonneg (pow_nonneg hw.le _) hlb_nn)
           (Real.exp_pos (-t * paretoWeight (m 0) (B 0) p.1 * ruelleTotalZ m' B' p.2)).le
         rw [Real.norm_eq_abs, abs_of_nonneg hnn]
         calc g_in T p
-            ≤ (paretoWeight (m 0) (B 0) p.1 ^ T.1.card * ruelleTotalZ m' B' p.2 ^ T.1.card) *
+            ≤ (paretoWeight (m 0) (B 0) p.1 ^ T.val.card * ruelleTotalZ m' B' p.2 ^ T.val.card) *
                 Real.exp (-t * paretoWeight (m 0) (B 0) p.1 * ruelleTotalZ m' B' p.2) :=
               mul_le_mul_of_nonneg_right
                 (mul_le_mul_of_nonneg_left hlb_le (pow_nonneg hw.le _))
                 (Real.exp_pos (-t * paretoWeight (m 0) (B 0) p.1 * ruelleTotalZ m' B' p.2)).le
-          _ = (paretoWeight (m 0) (B 0) p.1 * ruelleTotalZ m' B' p.2) ^ T.1.card *
+          _ = (paretoWeight (m 0) (B 0) p.1 * ruelleTotalZ m' B' p.2) ^ T.val.card *
                 Real.exp (-t * (paretoWeight (m 0) (B 0) p.1 * ruelleTotalZ m' B' p.2)) := by
               rw [mul_pow]; congr 1; ring_nf
-          _ ≤ (T.1.card.factorial : ℝ) * t ^ (-(T.1.card : ℝ)) :=
+          _ ≤ (T.val.card.factorial : ℝ) * t ^ (-(T.val.card : ℝ)) :=
               pow_mul_exp_neg_mul_le ht (mul_pos hw hz).le
       rw [integral_prod _ hg_int]
       refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)

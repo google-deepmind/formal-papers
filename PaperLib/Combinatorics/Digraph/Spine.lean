@@ -49,7 +49,7 @@ reusing `PaperLib.Combinatorics.Digraph.{Components, OutForest, RootedForest, Co
    `Digraph.cycleFinThree` and `Digraph.twoCycleWithTailFinThree` establishing non-vacuity and
    independence of the spine axioms.
 
-### Boundary regimes (`\label{rem:digraph_spine_boundary}`)
+### Boundary regimes
 On an empty vertex type, `D.sinkSCCCarriers = ∅`, `D.sinkSCCCount = 0`, and `D.IsSpine ⊥` holds
 vacuously. Because `Digraph V` permits self-loops and antiparallel 2-cycles while
 `toSimpleGraphInclusive` forgets both, `IsSpine` requires `H.IsOrientedForest` (which under
@@ -89,6 +89,11 @@ out-degree `≤ 1` is equivalent to `H.IsAcyclic` and to `H.reverse.IsOutForest`
   `Digraph.not_isSpine_cycleFinThree_self`, `Digraph.not_isSpine_twoCycleWithTailFinThree_self`,
   `Digraph.not_isSpine_cycleFinThree_bot`,
   `Digraph.not_isSpine_twoCycleWithTailFinThree_missingTail`
+
+## References
+
+* Micha Christoph, Anders Martinsson, Raphael Steiner, Yuval Wigderson, *Resolution of the
+  Kohayakawa-Kreuter conjecture*, arXiv:2402.03045 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -287,12 +292,12 @@ its number of sink strongly connected components. -/
 theorem sinkSCCCount_le_of_le [Finite V] {D₁ D₂ : Digraph V} (hle : D₁ ≤ D₂) :
     D₂.sinkSCCCount ≤ D₁.sinkSCCCount := by
   have hch : ∀ C₂ : {C : D₂.SCC // C.IsSink},
-      ∃ C₁ : {C : D₁.SCC // C.IsSink}, C₁.1.carrier ⊆ C₂.1.carrier := fun C₂ ↦ by
-    obtain ⟨C₁, hC₁, hsub⟩ := exists_isSink_carrier_subset_of_le hle C₂.2
+      ∃ C₁ : {C : D₁.SCC // C.IsSink}, C₁.val.carrier ⊆ C₂.val.carrier := fun C₂ ↦ by
+    obtain ⟨C₁, hC₁, hsub⟩ := exists_isSink_carrier_subset_of_le hle C₂.property
     exact ⟨⟨C₁, hC₁⟩, hsub⟩
   choose f hf using hch
   have hinj : Injective f := fun C₂ C₂' heq ↦ by
-    obtain ⟨x, hx⟩ := (f C₂).1.carrier_nonempty
+    obtain ⟨x, hx⟩ := (f C₂).val.carrier_nonempty
     exact Subtype.ext ((hf C₂ hx).symm.trans (hf C₂' (heq ▸ hx)))
   rw [sinkSCCCount_def, sinkSCCCount_def]
   exact Nat.card_le_card_of_injective f hinj
@@ -305,18 +310,19 @@ theorem sinkSCCCount_lt_of_le_of_reachable [Finite V] {D₁ D₂ : Digraph V} (h
     {u w : V} (hu : u ∈ U.carrier) (hw : w ∈ W.carrier) (hreach : ReflTransGen D₂.Adj u w) :
     D₂.sinkSCCCount < D₁.sinkSCCCount := by
   have hch : ∀ C₂ : {C : D₂.SCC // C.IsSink},
-      ∃ C₁ : {C : D₁.SCC // C.IsSink}, C₁.1.carrier ⊆ C₂.1.carrier := fun C₂ ↦ by
-    obtain ⟨C₁, hC₁, hsub⟩ := exists_isSink_carrier_subset_of_le hle C₂.2
+      ∃ C₁ : {C : D₁.SCC // C.IsSink}, C₁.val.carrier ⊆ C₂.val.carrier := fun C₂ ↦ by
+    obtain ⟨C₁, hC₁, hsub⟩ := exists_isSink_carrier_subset_of_le hle C₂.property
     exact ⟨⟨C₁, hC₁⟩, hsub⟩
   choose f hf using hch
   have hinj : Injective f := fun C₂ C₂' heq ↦ by
-    obtain ⟨x, hx⟩ := (f C₂).1.carrier_nonempty
+    obtain ⟨x, hx⟩ := (f C₂).val.carrier_nonempty
     exact Subtype.ext ((hf C₂ hx).symm.trans (hf C₂' (heq ▸ hx)))
   have hnot_surj : ¬ Surjective f := by
     intro hsurj
     obtain ⟨CU, hCU⟩ := hsurj ⟨U, hU⟩
     obtain ⟨CW, hCW⟩ := hsurj ⟨W, hW⟩
-    have hwCU : w ∈ CU.1.carrier := CU.2.mem_carrier_of_reflTransGen (hf CU (hCU.symm ▸ hu)) hreach
+    have hwCU : w ∈ CU.val.carrier :=
+        CU.property.mem_carrier_of_reflTransGen (hf CU (hCU.symm ▸ hu)) hreach
     have hEqC : CU = CW := Subtype.ext (hwCU.symm.trans (hf CW (hCW.symm ▸ hw)))
     exact hne (congrArg Subtype.val (hCU.symm.trans ((congrArg f hEqC).trans hCW)))
   rw [sinkSCCCount_def, sinkSCCCount_def]

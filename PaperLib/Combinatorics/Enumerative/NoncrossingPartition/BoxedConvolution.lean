@@ -41,6 +41,11 @@ Fuss–Catalan generating functions and Edelman's enumeration of multichains in 
   `PaperLib.PowerSeries.fussCatalanSeries_eq_one_add_X_mul_pow`,
   `PaperLib.PowerSeries.fussCatalanSeries_subst`, `PaperLib.PowerSeries.boxedPow_mk_one_succ`,
   `PaperLib.NoncrossingPartition.card_orderHom_fin_eq_fussCatalan`.
+
+## References
+
+* Christian Krattenthaler, Thomas W. Müller, *A method for determining the mod-$p^k$ behaviour
+  of recursive sequences*, arXiv:1508.02580 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,7 +119,7 @@ private lemma constantCoeff_rescale_eq (r : R) (f : R⟦X⟧) :
     have hne : (univ : Finset (Fin n)).Nonempty :=
       univ_nonempty_iff.2 ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
     refine sum_eq_zero fun π _ ↦ ?_
-    obtain ⟨C, hC⟩ := (kreweras π).1.parts_nonempty hne.ne_empty
+    obtain ⟨C, hC⟩ := (kreweras π).val.parts_nonempty hne.ne_empty
     rw [prod_eq_zero hC (by simp), mul_zero]
 
 /-- Zero is a left annihilator for boxed convolution on `R⟦X⟧`. -/
@@ -128,10 +133,10 @@ theorem rescale_boxedConvolution_left (r : R) (f g : R⟦X⟧) :
   · simp [constantCoeff_rescale_eq]
   · rw [coeff_boxedConvolution hn, coeff_rescale, coeff_boxedConvolution hn, mul_sum]
     refine sum_congr rfl fun π _ ↦ ?_
-    have hprod : ∏ B ∈ π.1.parts, coeff #B (rescale r f) =
-        r ^ n * ∏ B ∈ π.1.parts, coeff #B f := by
+    have hprod : ∏ B ∈ π.val.parts, coeff #B (rescale r f) =
+        r ^ n * ∏ B ∈ π.val.parts, coeff #B f := by
       simp_rw [coeff_rescale]
-      rw [prod_mul_distrib, prod_pow_eq_pow_sum, π.1.sum_card_parts, card_univ, Fintype.card_fin]
+      rw [prod_mul_distrib, prod_pow_eq_pow_sum, π.val.sum_card_parts, card_univ, Fintype.card_fin]
     rw [hprod, mul_assoc]
 
 /-- Radial dilation `PowerSeries.rescale r` in the right factor pulls out of boxed convolution. -/
@@ -203,13 +208,13 @@ r^{|π|} s^{|K(π)|}`. -/
 theorem coeff_boxedConvolution_weightedZeta {n : ℕ} (hn : n ≠ 0) (r s : R) :
     coeff n ((weightedZeta r).boxedConvolution (weightedZeta s)) =
       ∑ π : NoncrossingPartition (univ : Finset (Fin n)),
-        r ^ #π.1.parts * s ^ #(kreweras π).1.parts := by
+        r ^ #π.val.parts * s ^ #(kreweras π).val.parts := by
   rw [coeff_boxedConvolution hn]
   refine sum_congr rfl fun π _ ↦ congrArg₂ (· * ·) ?_ ?_
   · rw [prod_congr rfl fun B hB ↦ coeff_weightedZeta_of_ne_zero r
-      (π.1.nonempty_of_mem_parts hB).card_pos.ne', prod_const]
+      (π.val.nonempty_of_mem_parts hB).card_pos.ne', prod_const]
   · rw [prod_congr rfl fun C hC ↦ coeff_weightedZeta_of_ne_zero s
-      ((kreweras π).1.nonempty_of_mem_parts hC).card_pos.ne', prod_const]
+      ((kreweras π).val.nonempty_of_mem_parts hC).card_pos.ne', prod_const]
 
 /-- For `n ≠ 0`, `[X^n]((weightedZeta r).boxedConvolution (weightedZeta r)) = C_n r^{n + 1}`. -/
 theorem coeff_boxedConvolution_weightedZeta_self {n : ℕ} (hn : n ≠ 0) (r : R) :
@@ -219,7 +224,7 @@ theorem coeff_boxedConvolution_weightedZeta_self {n : ℕ} (hn : n ≠ 0) (r : R
     univ_nonempty_iff.2 ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
   rw [coeff_boxedConvolution_weightedZeta hn]
   have hterm (π : NoncrossingPartition (univ : Finset (Fin n))) :
-      r ^ #π.1.parts * r ^ #(kreweras π).1.parts = r ^ (n + 1) := by
+      r ^ #π.val.parts * r ^ #(kreweras π).val.parts = r ^ (n + 1) := by
     rw [← pow_add, π.card_parts_add_card_parts_kreweras hne, card_univ, Fintype.card_fin]
   simp only [hterm, sum_const, card_univ, card_fin_eq_catalan, nsmul_eq_mul]
 
@@ -230,9 +235,9 @@ end Scaling
 /-- Every block of `kreweras π` for `π ≠ ⊥` in `NC(n)` has cardinality strictly less than `n`. -/
 theorem card_mem_parts_kreweras_lt_of_ne_bot {n : ℕ}
     {π : NoncrossingPartition (univ : Finset (Fin n))} (hπ : π ≠ ⊥)
-    {C : Finset (Fin n)} (hC : C ∈ (kreweras π).1.parts) : #C < n := by
+    {C : Finset (Fin n)} (hC : C ∈ (kreweras π).val.parts) : #C < n := by
   by_contra! hle
-  have hCu : C = univ := eq_of_subset_of_card_le ((kreweras π).1.le hC) (by simpa using hle)
+  have hCu : C = univ := eq_of_subset_of_card_le ((kreweras π).val.le hC) (by simpa using hle)
   have htop : kreweras π = ⊤ := Subtype.ext (Finpartition.eq_top_of_mem_parts (hCu ▸ hC))
   rw [← kreweras_bot, kreweras_inj] at htop; exact hπ htop
 
@@ -289,18 +294,18 @@ theorem coeff_boxedConvolution_eq_add_sum_erase_bot {n : ℕ} (hn : 2 ≤ n) (f 
     coeff n (f.boxedConvolution g) =
       coeff 1 f ^ n * coeff n g +
         ∑ π ∈ (univ : Finset (NoncrossingPartition (univ : Finset (Fin n)))).erase ⊥,
-          (∏ B ∈ π.1.parts, coeff #B f) * ∏ C ∈ (kreweras π).1.parts, coeff #C g := by
+          (∏ B ∈ π.val.parts, coeff #B f) * ∏ C ∈ (kreweras π).val.parts, coeff #C g := by
   have hn0 : n ≠ 0 := by omega
   have hne : (univ : Finset (Fin n)) ≠ ∅ := (univ_nonempty_iff.2 ⟨⟨0, by omega⟩⟩).ne_empty
   rw [coeff_boxedConvolution hn0, ← add_sum_erase _ _ (mem_univ (⊥ : NoncrossingPartition _))]
   congr 1
-  have hbot : ∏ B ∈ (⊥ : NoncrossingPartition (univ : Finset (Fin n))).1.parts, coeff #B f =
+  have hbot : ∏ B ∈ (⊥ : NoncrossingPartition (univ : Finset (Fin n))).val.parts, coeff #B f =
       coeff 1 f ^ n := by
     have hcard : ∀ B ∈ (⊥ : Finpartition (univ : Finset (Fin n))).parts, #B = 1 := fun B hB ↦ by
       obtain ⟨i, -, rfl⟩ := Finpartition.mem_bot_iff.1 hB; exact card_singleton i
     rw [coe_bot, prod_congr rfl fun B hB ↦ by rw [hcard B hB], prod_const,
       Finpartition.card_bot, card_univ, Fintype.card_fin]
-  have htop : ∏ C ∈ (kreweras (⊥ : NoncrossingPartition (univ : Finset (Fin n)))).1.parts,
+  have htop : ∏ C ∈ (kreweras (⊥ : NoncrossingPartition (univ : Finset (Fin n)))).val.parts,
       coeff #C g = coeff n g := by
     rw [kreweras_bot, coe_top, Finpartition.parts_top hne, prod_singleton, card_univ,
       Fintype.card_fin]
@@ -334,7 +339,7 @@ variable {R : Type*} [CommRing R]
 private noncomputable def boxedInvStep (f : R⟦X⟧) (u₀ u₁ : R) (g : R⟦X⟧) : R⟦X⟧ :=
   mk fun n ↦ if n = 0 then u₀ else if n = 1 then u₁ else
     -u₁ ^ n * ∑ π ∈ (univ : Finset (NoncrossingPartition (univ : Finset (Fin n)))).erase ⊥,
-      (∏ B ∈ π.1.parts, coeff #B f) * ∏ C ∈ (kreweras π).1.parts, coeff #C g
+      (∏ B ∈ π.val.parts, coeff #B f) * ∏ C ∈ (kreweras π).val.parts, coeff #C g
 
 private lemma coeff_boxedInvStep_congr (f : R⟦X⟧) (u₀ u₁ : R) :
     ∀ g₁ g₂ n, (∀ m < n, coeff m g₁ = coeff m g₂) →
@@ -359,8 +364,8 @@ private lemma boxedConvolution_boxedInvOfUnits {f : R⟦X⟧} {u₀ u₁ : Rˣ}
     have hgn : coeff (m + 2) (boxedInvOfUnits f u₀ u₁) =
         -(↑u₁⁻¹ : R) ^ (m + 2) *
           ∑ π ∈ (univ : Finset (NoncrossingPartition (univ : Finset (Fin (m + 2))))).erase ⊥,
-            (∏ B ∈ π.1.parts, coeff #B f) *
-              ∏ C ∈ (kreweras π).1.parts, coeff #C (boxedInvOfUnits f u₀ u₁) := by
+            (∏ B ∈ π.val.parts, coeff #B f) *
+              ∏ C ∈ (kreweras π).val.parts, coeff #C (boxedInvOfUnits f u₀ u₁) := by
       conv_lhs => rw [← hfp]
       simp [boxedInvStep]
     have hmul : coeff 1 f ^ (m + 2) * -(↑u₁⁻¹ : R) ^ (m + 2) = -1 := by
@@ -432,8 +437,8 @@ theorem coeff_boxedInv_of_two_le {f : R⟦X⟧} (hf : IsBoxedUnit f) {n : ℕ} (
     coeff n (boxedInv f) =
       -(↑hf.isUnit_coeff_one.unit⁻¹ : R) ^ n *
         ∑ π ∈ (univ : Finset (NoncrossingPartition (univ : Finset (Fin n)))).erase ⊥,
-          (∏ B ∈ π.1.parts, coeff #B f) *
-            ∏ C ∈ (kreweras π).1.parts, coeff #C (boxedInv f) := by
+          (∏ B ∈ π.val.parts, coeff #B f) *
+            ∏ C ∈ (kreweras π).val.parts, coeff #C (boxedInv f) := by
   have h := congrArg (coeff n) (boxedConvolution_boxedInv hf)
   have hrhs : coeff n (1 + X : R⟦X⟧) = 0 := by
     simp [coeff_one, coeff_X, show n ≠ 0 by omega, show n ≠ 1 by omega]
@@ -445,8 +450,8 @@ theorem coeff_boxedInv_of_two_le {f : R⟦X⟧} (hf : IsBoxedUnit f) {n : ℕ} (
       rw [← mul_assoc, ← mul_pow, hf.isUnit_coeff_one.val_inv_mul, one_pow, one_mul]
     _ = -(↑hf.isUnit_coeff_one.unit⁻¹ : R) ^ n *
           ∑ π ∈ (univ : Finset (NoncrossingPartition (univ : Finset (Fin n)))).erase ⊥,
-            (∏ B ∈ π.1.parts, coeff #B f) *
-              ∏ C ∈ (kreweras π).1.parts, coeff #C (boxedInv f) := by
+            (∏ B ∈ π.val.parts, coeff #B f) *
+              ∏ C ∈ (kreweras π).val.parts, coeff #C (boxedInv f) := by
       rw [hsum, mul_neg, neg_mul]
 
 /-- The boxed-convolution inverse of a boxed-convolution unit is itself a boxed-convolution unit. -/
@@ -834,11 +839,12 @@ variable {α : Type*} [LinearOrder α]
 private def orderHomFinSuccFiberEquiv {β : Type*} [PartialOrder β] (k : ℕ) (π : β) :
     {c : Fin (k + 1) →o β // c (Fin.last k) = π} ≃ (Fin k →o Set.Iic π) where
   toFun c :=
-    { toFun := fun i ↦ ⟨c.1 i.castSucc, (c.1.monotone (Fin.le_last i.castSucc)).trans_eq c.2⟩
+    { toFun := fun i ↦ ⟨c.val i.castSucc,
+      (c.val.monotone (Fin.le_last i.castSucc)).trans_eq c.property⟩
       monotone' := fun _ _ hij ↦
-        Subtype.mk_le_mk.2 (c.1.monotone (Fin.castSucc_le_castSucc_iff.2 hij)) }
+        Subtype.mk_le_mk.2 (c.val.monotone (Fin.castSucc_le_castSucc_iff.2 hij)) }
   invFun g :=
-    ⟨{ toFun := Fin.lastCases π fun i ↦ (g i).1
+    ⟨{ toFun := Fin.lastCases π fun i ↦ (g i).val
        monotone' := fun x y hxy ↦ by
          induction x using Fin.lastCases with
          | last =>
@@ -847,21 +853,23 @@ private def orderHomFinSuccFiberEquiv {β : Type*} [PartialOrder β] (k : ℕ) (
            | cast j => exact absurd hxy (Fin.castSucc_lt_last j).not_ge
          | cast i =>
            induction y using Fin.lastCases with
-           | last => simpa [Fin.lastCases_last, Fin.lastCases_castSucc] using Set.mem_Iic.1 (g i).2
+           | last => simpa [Fin.lastCases_last,
+             Fin.lastCases_castSucc] using Set.mem_Iic.1 (g i).property
            | cast j =>
              simpa [Fin.lastCases_castSucc] using
                Subtype.mk_le_mk.1 (g.monotone (Fin.castSucc_le_castSucc_iff.1 hxy)) },
-     by change Fin.lastCases π (fun i ↦ (g i).1) (Fin.last k) = π; exact Fin.lastCases_last⟩
+     by change Fin.lastCases π (fun i ↦ (g i).val) (Fin.last k) = π; exact Fin.lastCases_last⟩
   left_inv c := Subtype.ext <| DFunLike.ext _ _ fun x ↦ by
     induction x using Fin.lastCases with
     | last =>
-      change Fin.lastCases π (fun i ↦ c.1 i.castSucc) (Fin.last k) = c.1 (Fin.last k)
-      exact Fin.lastCases_last.trans c.2.symm
+      change Fin.lastCases π (fun i ↦ c.val i.castSucc) (Fin.last k) = c.val (Fin.last k)
+      exact Fin.lastCases_last.trans c.property.symm
     | cast i =>
-      change Fin.lastCases π (fun j ↦ c.1 j.castSucc) i.castSucc = c.1 i.castSucc
+      change Fin.lastCases π (fun j ↦ c.val j.castSucc) i.castSucc = c.val i.castSucc
       exact Fin.lastCases_castSucc i
   right_inv g := DFunLike.ext _ _ fun i ↦ Subtype.ext <| by
-    change Fin.lastCases π (fun j ↦ (g j).1) i.castSucc = (g i).1; exact Fin.lastCases_castSucc i
+    change Fin.lastCases π (fun j ↦ (g j).val) i.castSucc =
+      (g i).val; exact Fin.lastCases_castSucc i
 
 /-- **Top-element decomposition of multichains in `NC(s)`**: a monotone `(k + 1)`-tuple `c : Fin
 (k + 1) →o NoncrossingPartition s` corresponds bijectively to its top element `π = c (Fin.last k)`
@@ -869,7 +877,7 @@ paired with a family of `k`-element multichains in `NC(B)` over the blocks `B �
 obtained by restricting `c ∘ Fin.castSucc` along `π.iicOrderIso`. -/
 noncomputable def multichainSuccEquiv (k : ℕ) (s : Finset α) :
     (Fin (k + 1) →o NoncrossingPartition s) ≃
-      Σ π : NoncrossingPartition s, ((B : π.1.parts) → (Fin k →o NoncrossingPartition B.1)) :=
+      Σ π : NoncrossingPartition s, ((B : π.val.parts) → (Fin k →o NoncrossingPartition B.val)) :=
   (Equiv.sigmaFiberEquiv fun c : Fin (k + 1) →o NoncrossingPartition s ↦ c (Fin.last k)).symm.trans
     (Equiv.sigmaCongrRight fun π ↦
       (orderHomFinSuccFiberEquiv k π).trans
@@ -884,27 +892,27 @@ noncomputable def multichainSuccEquiv (k : ℕ) (s : Finset α) :
 /-- Blockwise restriction formula for the second component of `multichainSuccEquiv k s c`. -/
 @[simp] theorem coe_multichainSuccEquiv_apply_snd (k : ℕ) (s : Finset α)
     (c : Fin (k + 1) →o NoncrossingPartition s)
-    (B : (multichainSuccEquiv k s c).1.1.parts) (i : Fin k) :
-    (((multichainSuccEquiv k s c).2 B i : NoncrossingPartition B.1) : Finpartition B.1) =
-      (c i.castSucc : Finpartition s).restrict ((multichainSuccEquiv k s c).1.1.le B.2) :=
+    (B : (multichainSuccEquiv k s c).1.val.parts) (i : Fin k) :
+    (((multichainSuccEquiv k s c).2 B i : NoncrossingPartition B.val) : Finpartition B.val) =
+      (c i.castSucc : Finpartition s).restrict ((multichainSuccEquiv k s c).1.val.le B.property) :=
   coe_iicOrderIso_apply (c (Fin.last k)) ⟨c i.castSucc, c.monotone (Fin.le_last i.castSucc)⟩ B
 
 /-- Evaluating `(multichainSuccEquiv k s).symm ⟨π, f⟩` at `Fin.last k` recovers `π`. -/
 @[simp]
 theorem multichainSuccEquiv_symm_apply_last (k : ℕ) (s : Finset α) (π : NoncrossingPartition s)
-    (f : (B : π.1.parts) → (Fin k →o NoncrossingPartition B.1)) :
+    (f : (B : π.val.parts) → (Fin k →o NoncrossingPartition B.val)) :
     (multichainSuccEquiv k s).symm ⟨π, f⟩ (Fin.last k) = π := by
-  change Fin.lastCases π (fun i ↦ (π.iicOrderIso.symm fun B ↦ f B i).1) (Fin.last k) = π
+  change Fin.lastCases π (fun i ↦ (π.iicOrderIso.symm fun B ↦ f B i).val) (Fin.last k) = π
   exact Fin.lastCases_last
 
 /-- Evaluating `(multichainSuccEquiv k s).symm ⟨π, f⟩` at `i.castSucc` reassembles `f · i`. -/
 @[simp]
 theorem multichainSuccEquiv_symm_apply_castSucc (k : ℕ) (s : Finset α) (π : NoncrossingPartition s)
-    (f : (B : π.1.parts) → (Fin k →o NoncrossingPartition B.1)) (i : Fin k) :
+    (f : (B : π.val.parts) → (Fin k →o NoncrossingPartition B.val)) (i : Fin k) :
     (multichainSuccEquiv k s).symm ⟨π, f⟩ i.castSucc =
-      (π.iicOrderIso.symm fun B ↦ f B i).1 := by
-  change Fin.lastCases π (fun j ↦ (π.iicOrderIso.symm fun B ↦ f B j).1) i.castSucc =
-    (π.iicOrderIso.symm fun B ↦ f B i).1
+      (π.iicOrderIso.symm fun B ↦ f B i).val := by
+  change Fin.lastCases π (fun j ↦ (π.iicOrderIso.symm fun B ↦ f B j).val) i.castSucc =
+    (π.iicOrderIso.symm fun B ↦ f B i).val
   exact Fin.lastCases_castSucc i
 
 open scoped PaperLib.OrderHom in
@@ -920,10 +928,10 @@ theorem card_orderHom_fin_eq_fussCatalan (k : ℕ) (s : Finset α) :
   | succ k ih =>
     rw [Fintype.card_congr (multichainSuccEquiv k s), Fintype.card_sigma]
     have hprod (π : NoncrossingPartition s) :
-        Fintype.card ((B : π.1.parts) → (Fin k →o NoncrossingPartition B.1)) =
-          ∏ B ∈ π.1.parts, PaperLib.Nat.fussCatalan k #B := by
+        Fintype.card ((B : π.val.parts) → (Fin k →o NoncrossingPartition B.val)) =
+          ∏ B ∈ π.val.parts, PaperLib.Nat.fussCatalan k #B := by
       rw [Fintype.card_pi]; simp_rw [ih]
-      exact prod_coe_sort π.1.parts fun B ↦ PaperLib.Nat.fussCatalan k #B
+      exact prod_coe_sort π.val.parts fun B ↦ PaperLib.Nat.fussCatalan k #B
     simp_rw [hprod]
     have hZ := sum_prod_coeff_eq_coeff_of_subst_eq
       (C := (PaperLib.PowerSeries.fussCatalanSeries k : ℤ⟦X⟧))

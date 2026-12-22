@@ -23,6 +23,11 @@ coefficient boundedness, requiring no initial `L²` moment assumption on the ini
 ## Main declarations
 
 * `ProbabilityTheory.exists_isMultiBrownianDelaySDESolution_of_lipschitzBound`
+
+## References
+
+* Guangqiang Lan, Qi Liu, *Mean square exponential stability of numerical methods for stochastic
+  differential delay equations*, arXiv:2306.12116 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ private lemma brownianIntegrable_of_isStronglyPredictable_bdd {Ω : Type*} {mΩ 
     (hφ : IsStronglyPredictable ℱ φ) (M : ℝ) (hbd : ∀ s ω, ‖φ s ω‖ ≤ M) :
     BrownianIntegrable ℱ P φ := by
   refine ⟨hφ, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   exact MemLp.of_bound (hφ.mono ℱ.predictable_le_prod).aestronglyMeasurable M
     (.of_forall fun p ↦ hbd p.1 p.2)
 

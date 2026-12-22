@@ -48,6 +48,11 @@ conjugate-reciprocal (self-inversive) polynomials in `ℂ[X]`:
 - `Polynomial.X_mul_derivative_add_conjReverse_derivative`,
   `Polynomial.all_roots_norm_eq_one_iff_derivative_norm_le_one`,
   and positive/negative witnesses (`X^2 + 1`, `X^3 + X^2 + X + 1`, `X^2 + 3*X + 1`, `X - 2`, `X`).
+
+## References
+
+* Hua-Lin Huang, Yiming Liu, Yilun Tang, *On the Real Waring Rank of a Biharmonic Form*,
+  arXiv:2610.17565 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

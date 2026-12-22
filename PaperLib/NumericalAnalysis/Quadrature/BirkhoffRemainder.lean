@@ -35,6 +35,11 @@ normed space `E`:
   `(s + 1)`-st derivative remainder bound.
 * `Quadrature.norm_iteratedDerivWithin_sub_twoPointHermite_le`: Rolle intermediate-derivative
   remainder bound for all `j ≤ 2 * s + 2`.
+
+## References
+
+* Spencer Lee, Daniel Appelö, *Filon Methods for Highly Oscillatory Controlled Quantum Systems*,
+  arXiv:2607.13580 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

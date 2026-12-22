@@ -27,6 +27,11 @@ non-vacuity, exponent-sharpness, and totalized-division pole-guard witnesses.
 - **Totalized-division pole guards for Möbius incidences**:
   `Real.not_isMobiusIncident_pole`,
   `Real.exists_pole_div_eq_not_isMobiusIncident`.
+
+## References
+
+* Giorgis Petridis, Oliver Roche-Newton, Misha Rudnev, Audie Warren, *An Energy Bound in the
+  Affine Group*, arXiv:1911.03401 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -166,7 +171,7 @@ theorem sum_mul_le_of_biexponent_sum_subset_le {ι : Type*} (H : Finset ι)
     rw [hLHS]
     have hsup_nn : (0 : ℝ) ≤ ((H.sup w : ℕ) : ℝ) := Nat.cast_nonneg _
     positivity
-  · obtain ⟨u₀, hu₀⟩ := nonempty_iff_ne_empty.mpr hHpos
+  · obtain ⟨u₀, hu₀⟩ := ne_empty_iff_nonempty.mp hHpos
     have hsup_pos : 0 < H.sup w :=
       lt_of_lt_of_le (mem_filter.mp hu₀).2 (le_sup (mem_filter.mp hu₀).1)
     set J : ℕ := Nat.log 2 (H.sup w)
@@ -343,7 +348,7 @@ theorem exists_dyadicWeightBound_witness :
           (∑ u ∈ H, (w u : ℝ) ^ 2) ^ (1 - (2 : ℝ) / 3) *
           (∑ u ∈ H, (w u : ℝ)) ^ (2 * ((2 : ℝ) / 3) - 1) := by
   let P : Finset (Fin 3) := univ
-  let w : Fin 3 → ℕ := fun u ↦ u.1 + 1
+  let w : Fin 3 → ℕ := fun u ↦ u.val + 1
   have hsub : ∀ H' ⊆ P, H'.Nonempty →
       (((P ×ˢ H').filter fun pu ↦ pu.1 = pu.2).card : ℝ) ≤
         (3 : ℝ) * (#H' : ℝ) ^ ((2 : ℝ) / 3) := fun H' _ hne ↦ by
@@ -370,7 +375,7 @@ theorem exists_dyadicWeightBound_witness :
       _ ≤ 3 * (#H' : ℝ) ^ ((2 : ℝ) / 3) :=
           mul_le_mul_of_nonneg_right hpow (by positivity)
   have hsum6 : ∑ u ∈ P, ((P.filter fun p ↦ p = u).card : ℝ) * (w u : ℝ) = 6 := by
-    have h1 : ∀ u ∈ P, ((P.filter fun p ↦ p = u).card : ℝ) * (w u : ℝ) = (u.1 + 1 : ℝ) := by
+    have h1 : ∀ u ∈ P, ((P.filter fun p ↦ p = u).card : ℝ) * (w u : ℝ) = (u.val + 1 : ℝ) := by
       intro u _
       have hfilt : P.filter (fun p ↦ p = u) = {u} := by ext p; simp [P]
       rw [hfilt, card_singleton, Nat.cast_one, one_mul]

@@ -42,6 +42,11 @@ type and strict $p$-negative type on pseudometric and metric spaces:
 * `Metric.supremalPNegativeType`, `Metric.bddAbove_isPNegativeType_iff_ne_top`,
   `Metric.toReal_supremalPNegativeType_eq_sSup`, `Metric.supremalPNegativeType_fin_two`,
   `Metric.supremalPNegativeType_of_card_le_two`.
+
+## References
+
+* Ian Doust, Anthony Weston, *Polygonal equalities and $p$-negative type*, arXiv:2404.06658
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,7 +203,7 @@ theorem sum_extendZero {α : Type*} [Fintype α] (s : Finset α) (ξ : Euclidean
   have hsub : ∑ x ∈ s, (extendZero s ξ).ofLp x = ∑ x : α, (extendZero s ξ).ofLp x :=
     Finset.sum_subset s.subset_univ fun x _ hx ↦ ofLp_extendZero_of_notMem ξ hx
   rw [← hsub, ← Finset.sum_attach s, Finset.sum_coe_sort_eq_attach]
-  exact Finset.sum_congr rfl fun x _ ↦ ofLp_extendZero_of_mem ξ x.2
+  exact Finset.sum_congr rfl fun x _ ↦ ofLp_extendZero_of_mem ξ x.property
 
 /-- Zero-extension preserves membership in `EuclideanSpace.zeroSumSubmodule`. -/
 @[grind =]
@@ -217,7 +222,7 @@ theorem norm_extendZero {α : Type*} [Fintype α] (s : Finset α) (ξ : Euclidea
   have hsub : ∑ x ∈ s, ((extendZero s ξ).ofLp x) ^ 2 = ∑ x : α, ((extendZero s ξ).ofLp x) ^ 2 :=
     Finset.sum_subset s.subset_univ fun x _ hx ↦ by simp [ofLp_extendZero_of_notMem ξ hx]
   rw [← hsub, ← Finset.sum_attach s, Finset.sum_coe_sort_eq_attach]
-  exact Finset.sum_congr rfl fun x _ ↦ by rw [ofLp_extendZero_of_mem ξ x.2]
+  exact Finset.sum_congr rfl fun x _ ↦ by rw [ofLp_extendZero_of_mem ξ x.property]
 
 end ExtendZero
 
@@ -456,14 +461,14 @@ theorem inner_pDistLin_extendZero (s : Finset X) (p : ℝ) (ξ : EuclideanSpace 
       simp [extξ, EuclideanSpace.ofLp_extendZero_of_notMem ξ hx]
   rw [← hsub₁, ← Finset.sum_attach s, Finset.sum_coe_sort_eq_attach]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  have hsub₂ : (∑ y ∈ s, distPow p x.1 y * extξ.ofLp x.1 * extξ.ofLp y) =
-      ∑ y : X, distPow p x.1 y * extξ.ofLp x.1 * extξ.ofLp y :=
+  have hsub₂ : (∑ y ∈ s, distPow p x.val y * extξ.ofLp x.val * extξ.ofLp y) =
+      ∑ y : X, distPow p x.val y * extξ.ofLp x.val * extξ.ofLp y :=
     Finset.sum_subset s.subset_univ fun y _ hy ↦ by
       simp [extξ, EuclideanSpace.ofLp_extendZero_of_notMem ξ hy]
   rw [← hsub₂, ← Finset.sum_attach s, Finset.sum_coe_sort_eq_attach]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  simp only [extξ, EuclideanSpace.ofLp_extendZero_of_mem ξ x.2,
-    EuclideanSpace.ofLp_extendZero_of_mem ξ y.2]; rfl
+  simp only [extξ, EuclideanSpace.ofLp_extendZero_of_mem ξ x.property,
+    EuclideanSpace.ofLp_extendZero_of_mem ξ y.property]; rfl
 
 end Fintype
 
@@ -537,7 +542,7 @@ theorem isPNegativeType_fintype_iff {p : ℝ} {X : Type*} [PseudoMetricSpace X] 
     IsPNegativeType p X ↔
       ∀ ξ ∈ EuclideanSpace.zeroSumSubmodule X, ⟪pDistLin p X ξ, ξ⟫_ℝ ≤ 0 := by
   refine ⟨fun h ξ hξ ↦ ?_, fun h s ξ hξ ↦ ?_⟩
-  · let ξ' : EuclideanSpace ℝ (Finset.univ : Finset X) := WithLp.toLp 2 fun x ↦ ξ.ofLp x.1
+  · let ξ' : EuclideanSpace ℝ (Finset.univ : Finset X) := WithLp.toLp 2 fun x ↦ ξ.ofLp x.val
     have hext : EuclideanSpace.extendZero Finset.univ ξ' = ξ := by
       ext x; exact EuclideanSpace.ofLp_extendZero_of_mem ξ' (Finset.mem_univ x)
     have hξ' : ξ' ∈ EuclideanSpace.zeroSumSubmodule (Finset.univ : Finset X) := by
@@ -552,7 +557,7 @@ theorem isStrictPNegativeType_fintype_iff {p : ℝ} {X : Type*} [PseudoMetricSpa
     IsStrictPNegativeType p X ↔
       ∀ ξ ∈ EuclideanSpace.zeroSumSubmodule X, ξ ≠ 0 → ⟪pDistLin p X ξ, ξ⟫_ℝ < 0 := by
   refine ⟨fun h ξ hξ hne ↦ ?_, fun h s ξ hξ hne ↦ ?_⟩
-  · let ξ' : EuclideanSpace ℝ (Finset.univ : Finset X) := WithLp.toLp 2 fun x ↦ ξ.ofLp x.1
+  · let ξ' : EuclideanSpace ℝ (Finset.univ : Finset X) := WithLp.toLp 2 fun x ↦ ξ.ofLp x.val
     have hext : EuclideanSpace.extendZero Finset.univ ξ' = ξ := by
       ext x; exact EuclideanSpace.ofLp_extendZero_of_mem ξ' (Finset.mem_univ x)
     have hξ' : ξ' ∈ EuclideanSpace.zeroSumSubmodule (Finset.univ : Finset X) := by
@@ -574,29 +579,31 @@ theorem isPNegativeType_iff_isConditionallyNegDef {p : ℝ} {X : Type*} [PseudoM
   · classical
     let s : Finset X := Finset.univ.image x
     let g : X → ℝ := fun z ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ x i = z), c i
-    let ξ : EuclideanSpace ℝ s := WithLp.toLp 2 fun u : s ↦ g u.1
+    let ξ : EuclideanSpace ℝ s := WithLp.toLp 2 fun u : s ↦ g u.val
     have hmaps : ∀ i ∈ (Finset.univ : Finset (Fin n)), x i ∈ s := fun i _ ↦
       Finset.mem_image_of_mem x (Finset.mem_univ i)
     have hξ : ξ ∈ EuclideanSpace.zeroSumSubmodule s := by
-      rw [EuclideanSpace.mem_zeroSumSubmodule_iff]; change ∑ u : s, g u.1 = 0
+      rw [EuclideanSpace.mem_zeroSumSubmodule_iff]; change ∑ u : s, g u.val = 0
       rw [s.sum_coe_sort g, Finset.sum_fiberwise_of_maps_to hmaps c, hc]
     have hquad : ⟪pDistLin p s ξ, ξ⟫_ℝ = ∑ i, ∑ j, c i * c j * distPow p (x i) (x j) := by
       rw [inner_pDistLin_self]
       have hstep : ∀ u : s, (∑ v : s, distPow p u v * ξ.ofLp u * ξ.ofLp v) =
-          ∑ i ∈ Finset.univ.filter (fun i ↦ x i = u.1),
+          ∑ i ∈ Finset.univ.filter (fun i ↦ x i = u.val),
             ∑ j : Fin n, c i * c j * distPow p (x i) (x j) := fun u ↦ by
         have hv : (∑ v : s, distPow p u v * ξ.ofLp u * ξ.ofLp v) =
-            g u.1 * ∑ z ∈ s, distPow p u.1 z * g z := by
-          change (∑ v : s, distPow p u.1 v.1 * g u.1 * g v.1) = _
-          rw [s.sum_coe_sort (fun z ↦ distPow p u.1 z * g u.1 * g z), Finset.mul_sum]
+            g u.val * ∑ z ∈ s, distPow p u.val z * g z := by
+          change (∑ v : s, distPow p u.val v.val * g u.val * g v.val) = _
+          rw [s.sum_coe_sort (fun z ↦ distPow p u.val z * g u.val * g z), Finset.mul_sum]
           exact Finset.sum_congr rfl fun z _ ↦ by ring
-        have hz : (∑ z ∈ s, distPow p u.1 z * g z) = ∑ j : Fin n, c j * distPow p u.1 (x j) := by
-          have hcongr : ∀ z ∈ s, distPow p u.1 z * g z =
-              ∑ j ∈ Finset.univ.filter (fun j ↦ x j = z), c j * distPow p u.1 (x j) := fun z _ ↦ by
+        have hz : (∑ z ∈ s, distPow p u.val z * g z) =
+            ∑ j : Fin n, c j * distPow p u.val (x j) := by
+          have hcongr : ∀ z ∈ s, distPow p u.val z * g z =
+              ∑ j ∈ Finset.univ.filter (fun j ↦ x j = z), c j * distPow p u.val (x j) :=
+                  fun z _ ↦ by
             rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j hj ↦ ?_
             rw [(Finset.mem_filter.mp hj).2]; ring
           rw [Finset.sum_congr rfl hcongr]
-          exact Finset.sum_fiberwise_of_maps_to hmaps fun j ↦ c j * distPow p u.1 (x j)
+          exact Finset.sum_fiberwise_of_maps_to hmaps fun j ↦ c j * distPow p u.val (x j)
         rw [hv, hz, Finset.sum_mul]; refine Finset.sum_congr rfl fun i hi ↦ ?_
         rw [Finset.mul_sum, ← (Finset.mem_filter.mp hi).2]
         exact Finset.sum_congr rfl fun j _ ↦ by ring
@@ -609,7 +616,8 @@ theorem isPNegativeType_iff_isConditionallyNegDef {p : ℝ} {X : Type*} [PseudoM
   · rw [inner_pDistLin_self]
     refine (Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_).trans_le
       (hK.sum_nonpos Subtype.val (EuclideanSpace.mem_zeroSumSubmodule_iff.mp hξ))
-    change distPow p x.1 y.1 * ξ.ofLp x * ξ.ofLp y = ξ.ofLp x * ξ.ofLp y * distPow p x.1 y.1; ring
+    change distPow p x.val y.val * ξ.ofLp x * ξ.ofLp y =
+        ξ.ofLp x * ξ.ofLp y * distPow p x.val y.val; ring
 
 /-- Pullback of $p$-negative type along an isometry between pseudometric spaces. -/
 theorem _root_.Isometry.isPNegativeType {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
@@ -622,9 +630,9 @@ private lemma isStrictPNegativeType_of_isometry_injective {X Y : Type*} [PseudoM
     (hY : IsStrictPNegativeType p Y) : IsStrictPNegativeType p X := by
   intro s ξ hξ hne
   let emb : X ↪ Y := ⟨f, hinj⟩; let t : Finset Y := s.map emb
-  let e : s ≃ t := Equiv.ofBijective (fun x ↦ ⟨f x.1, Finset.mem_map_of_mem emb x.2⟩)
+  let e : s ≃ t := Equiv.ofBijective (fun x ↦ ⟨f x.val, Finset.mem_map_of_mem emb x.property⟩)
     ⟨fun a b hab ↦ Subtype.ext <| hinj <| Subtype.ext_iff.mp hab, fun y ↦ by
-      rcases Finset.mem_map.mp y.2 with ⟨x, hx, hfx⟩; exact ⟨⟨x, hx⟩, Subtype.ext hfx⟩⟩
+      rcases Finset.mem_map.mp y.property with ⟨x, hx, hfx⟩; exact ⟨⟨x, hx⟩, Subtype.ext hfx⟩⟩
   let η : EuclideanSpace ℝ t := WithLp.toLp 2 (ξ.ofLp ∘ e.symm)
   have hη : η ∈ EuclideanSpace.zeroSumSubmodule t := by
     rw [EuclideanSpace.mem_zeroSumSubmodule_iff]
@@ -637,10 +645,10 @@ private lemma isStrictPNegativeType_of_isometry_injective {X Y : Type*} [PseudoM
     refine Fintype.sum_equiv e _ (fun y₁ ↦ ∑ y₂ : t, distPow p y₁ y₂ * η.ofLp y₁ * η.ofLp y₂)
       fun x₁ ↦ Fintype.sum_equiv e _
         (fun y₂ ↦ distPow p (e x₁) y₂ * η.ofLp (e x₁) * η.ofLp y₂) fun x₂ ↦ ?_
-    have he₁ : (e x₁ : Y) = f x₁.1 := rfl; have he₂ : (e x₂ : Y) = f x₂.1 := rfl
-    change distPow p x₁.1 x₂.1 * ξ.ofLp x₁ * ξ.ofLp x₂ =
+    have he₁ : (e x₁ : Y) = f x₁.val := rfl; have he₂ : (e x₂ : Y) = f x₂.val := rfl
+    change distPow p x₁.val x₂.val * ξ.ofLp x₁ * ξ.ofLp x₂ =
       distPow p (e x₁ : Y) (e x₂ : Y) * ξ.ofLp (e.symm (e x₁)) * ξ.ofLp (e.symm (e x₂))
-    rw [he₁, he₂, hf.distPow_comp p x₁.1 x₂.1, e.symm_apply_apply, e.symm_apply_apply]
+    rw [he₁, he₂, hf.distPow_comp p x₁.val x₂.val, e.symm_apply_apply, e.symm_apply_apply]
   exact hquad.trans_lt (hY t η hη hη_ne)
 
 /-- Pullback of strict $p$-negative type along an isometry from a metric space into a pseudometric

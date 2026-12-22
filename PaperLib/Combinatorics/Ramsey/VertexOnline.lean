@@ -29,6 +29,12 @@ Foundational theory of the $q$-color $k$-uniform vertex online Ramsey game on `F
   `Finset.vertexOnlineRamsey_le_of_builderWinsWithin`,
   `Finset.vertexOnlineRamsey₂_le_of_builderWinsWithin`: bounded-resource winning predicate,
   vertex online Ramsey numbers, and offline/online upper-bound bridges.
+
+## References
+
+* Dániel Dobák, Eion Mulrenin, *Recursive upper bounds for the vertex online Ramsey game with
+  applications to hypergraph Ramsey numbers*, arXiv:2605.16607 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -157,7 +163,7 @@ def OnlinePainter.ofColoring {V : ℕ} (k : ℕ) {κ : Type*} (defaultColor : κ
   fun _ e ↦
     if h : e ⊆ range V ∧ e.card = k then
       let e' : Finset (Fin V) :=
-        e.attach.map ⟨fun x ↦ ⟨x.1, mem_range.mp (h.1 x.2)⟩,
+        e.attach.map ⟨fun x ↦ ⟨x.val, mem_range.mp (h.1 x.property)⟩,
           fun _ _ hxy ↦ Subtype.ext (Fin.mk.inj hxy)⟩
       c ⟨e', (card_map _).trans (card_attach.trans h.2)⟩
     else defaultColor
@@ -167,7 +173,7 @@ lemma OnlinePainter.ofColoring_def {V : ℕ} (k : ℕ) {κ : Type*} (defaultColo
     (c : {e : Finset (Fin V) // e.card = k} → κ) :
     OnlinePainter.ofColoring k defaultColor c = fun _ e ↦
       if h : e ⊆ range V ∧ e.card = k then
-        c ⟨e.attach.map ⟨fun x ↦ ⟨x.1, mem_range.mp (h.1 x.2)⟩,
+        c ⟨e.attach.map ⟨fun x ↦ ⟨x.val, mem_range.mp (h.1 x.property)⟩,
           fun _ _ hxy ↦ Subtype.ext (Fin.mk.inj hxy)⟩, (card_map _).trans (card_attach.trans h.2)⟩
       else defaultColor := by rfl
 
@@ -176,7 +182,7 @@ lemma OnlinePainter.ofColoring_apply {V k : ℕ} {κ : Type*} (defaultColor : κ
     (c : {e : Finset (Fin V) // e.card = k} → κ) (edges : List (Finset ℕ × κ))
     {e : Finset ℕ} (he : e ⊆ range V) (hk : e.card = k) :
     OnlinePainter.ofColoring k defaultColor c edges e =
-      c ⟨e.attach.map ⟨fun x ↦ ⟨x.1, mem_range.mp (he x.2)⟩,
+      c ⟨e.attach.map ⟨fun x ↦ ⟨x.val, mem_range.mp (he x.property)⟩,
         fun _ _ hxy ↦ Subtype.ext (Fin.mk.inj hxy)⟩,
         (card_map _).trans (card_attach.trans hk)⟩ := by simp [OnlinePainter.ofColoring, he, hk]
 
@@ -189,12 +195,12 @@ lemma OnlinePainter.ofColoring_map_val {V k : ℕ} {κ : Type*} (defaultColor : 
     OnlinePainter.ofColoring k defaultColor c edges (e'.map ⟨Fin.val, Fin.val_injective⟩) =
       c ⟨e', he'⟩ := by
   have hsub : e'.map ⟨Fin.val, Fin.val_injective⟩ ⊆ range V := fun x hx ↦ by
-    rcases mem_map.mp hx with ⟨y, _, rfl⟩; exact mem_range.mpr y.2
+    rcases mem_map.mp hx with ⟨y, _, rfl⟩; exact mem_range.mpr y.isLt
   rw [OnlinePainter.ofColoring_apply defaultColor c edges hsub ((card_map _).trans he')]
   congr 1; ext x
   simp only [mem_map, mem_attach, true_and, Subtype.exists, Function.Embedding.coeFn_mk]
   exact ⟨fun ⟨_, ⟨y, hy, rfl⟩, hax⟩ ↦ (Fin.ext (congrArg Fin.val hax)) ▸ hy,
-    fun hx ↦ ⟨x.1, ⟨x, hx, rfl⟩, Fin.ext rfl⟩⟩
+    fun hx ↦ ⟨x.val, ⟨x, hx, rfl⟩, Fin.ext rfl⟩⟩
 
 /-- Outside `Finset.range V` or away from cardinality `k`, `OnlinePainter.ofColoring` returns
 `defaultColor`. -/
@@ -692,12 +698,12 @@ theorem playVertexOnlineGame_ofColoring_of_verts_le {k V V' : ℕ} {κ : Type*} 
     hasMonoClique_iff.mp (playVertexOnlineGame_won_hasMonoClique hwon)
   have hS₀V : S₀ ⊆ range V' := hS₀sub.trans (range_mono hverts)
   let S : Finset (Fin V') := S₀.attach.map
-    ⟨fun x ↦ ⟨x.1, mem_range.mp (hS₀V x.2)⟩, fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩
+    ⟨fun x ↦ ⟨x.val, mem_range.mp (hS₀V x.property)⟩, fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩
   refine ⟨i, S, by rw [card_map, card_attach, hS₀card], isUniformMono_iff.mpr fun e hek heS ↦ ?_⟩
   let e₀ : Finset ℕ := e.map ⟨Fin.val, Fin.val_injective⟩
   have he₀_S₀ : e₀ ⊆ S₀ := fun x hx ↦ by
     rcases mem_map.mp hx with ⟨y, hy, rfl⟩; rcases mem_map.mp (heS hy) with ⟨z, _, hzy⟩
-    change y.1 ∈ S₀; rw [congrArg Fin.val hzy.symm]; exact z.2
+    change y.val ∈ S₀; rw [congrArg Fin.val hzy.symm]; exact z.property
   obtain ⟨edges₀, _, hcol⟩ :=
     playVertexOnlineGame_edges_mem_color (hS₀edges e₀ ((card_map _).trans hek) he₀_S₀)
   rw [OnlinePainter.ofColoring_map_val defaultColor c edges₀ hek] at hcol; exact hcol.symm

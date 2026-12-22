@@ -274,27 +274,14 @@ theorem concaveOn_log_stdNormalPDF :
 /-- The standard normal density vanishes at infinity along `cocompact ℝ`. -/
 theorem tendsto_stdNormalPDF_cocompact :
     Tendsto stdNormalPDF (cocompact ℝ) (𝓝 0) := by
-  have hfun : stdNormalPDF =
-      fun x : ℝ ↦ (Real.sqrt (2 * Real.pi))⁻¹ * Real.exp (-x ^ 2 / 2) :=
-    funext stdNormalPDF_eq
+  have hfun : stdNormalPDF = gaussianPDFReal 0 1 := funext stdNormalPDF_def
   rw [hfun]
-  have hsq : Tendsto (fun x : ℝ ↦ -(x ^ 2 / 2)) (cocompact ℝ) atBot := by
-    have hnorm : Tendsto (fun x : ℝ ↦ ‖x‖ ^ 2) (cocompact ℝ) atTop :=
-      (tendsto_pow_atTop two_ne_zero).comp tendsto_norm_cocompact_atTop
-    have hdiv : Tendsto (fun x : ℝ ↦ x ^ 2 / 2) (cocompact ℝ) atTop := by
-      simpa [Real.norm_eq_abs, sq_abs] using hnorm.atTop_div_const (by positivity : (0 : ℝ) < 2)
-    exact tendsto_neg_atTop_atBot.comp hdiv
-  have hexp : Tendsto (fun x : ℝ ↦ Real.exp (-x ^ 2 / 2)) (cocompact ℝ) (𝓝 0) := by
-    have hcomp : Tendsto (fun x : ℝ ↦ Real.exp (-(x ^ 2 / 2))) (cocompact ℝ) (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp hsq
-    refine hcomp.congr fun x ↦ ?_
-    rw [neg_div]
-  simpa using hexp.const_mul (Real.sqrt (2 * Real.pi))⁻¹
+  exact TauCeti.Probability.tendsto_gaussianPDFReal_cocompact 0 1
 
 /-- Cocompact decay of the first moment integrand: $x\,\phi(x) \to 0$ as $|x| \to \infty$. -/
 theorem tendsto_mul_stdNormalPDF_cocompact :
     Tendsto (fun x ↦ x * stdNormalPDF x) (cocompact ℝ) (𝓝 0) := by
-  simpa [stdNormalPDF_def] using TauCeti.Probability.tendsto_mul_gaussianPDFReal_zero_one_cocompact
+  simpa [stdNormalPDF_def] using TauCeti.Probability.tendsto_mul_gaussianPDFReal_cocompact 0 1
 
 /-! ### Standard normal cumulative distribution function -/
 

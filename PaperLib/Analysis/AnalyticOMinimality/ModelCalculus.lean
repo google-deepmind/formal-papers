@@ -390,13 +390,13 @@ theorem anBot_exists_open_interval_of_notMem {N : Type*} [anPowerBotLang.Structu
     {n : ℕ} (φ : anPowerBotLang.Formula (Fin n ⊕ Fin 1)) (a : Fin n → A)
     (hb_mem : φ.Realize (Sum.elim (Subtype.val ∘ a) ![b])) :
     ∃ (code : Fin 5) (c d : A),
-      b ∈ anBotIntervalSet c.1 d.1 code ∧
-      (∀ y ∈ anBotIntervalSet c.1 d.1 code, φ.Realize (Sum.elim (Subtype.val ∘ a) ![y])) := by
+      b ∈ anBotIntervalSet c.val d.val code ∧
+      (∀ y ∈ anBotIntervalSet c.val d.val code, φ.Realize (Sum.elim (Subtype.val ∘ a) ![y])) := by
   obtain ⟨r, k, p, c, d, τ, hsub, _⟩ :=
     anBot_definable_decomp_over_substructure.{_, 0} A φ a
-  have hnot_pt : ¬ ∃ i : Fin r, b = (p i).1 := by
+  have hnot_pt : ¬ ∃ i : Fin r, b = (p i).val := by
     rintro ⟨i, hi⟩
-    exact hb (hi ▸ (p i).2)
+    exact hb (hi ▸ (p i).property)
   obtain ⟨j, hbj⟩ := ((hsub b).mp hb_mem).resolve_left hnot_pt
   exact ⟨τ j, c j, d j, hbj, fun y hy ↦ (hsub y).mpr (Or.inr ⟨j, hy⟩)⟩
 
@@ -425,19 +425,19 @@ theorem anBot_exists_hasModelDerivAt_of_notMem {N : Type*} [anPowerBotLang.Struc
   obtain ⟨code, c, d, hbc, hall⟩ :=
     anBot_exists_open_interval_of_notMem A hb φ u ((hφ_iff b).mpr hno)
   have hsubIoo : ∃ a' c' : N, mLt a' c' ∧
-      ∀ y : N, mLt a' y → mLt y c' → y ∈ anBotIntervalSet c.1 d.1 code := by
+      ∀ y : N, mLt a' y → mLt y c' → y ∈ anBotIntervalSet c.val d.val code := by
     have h1pos : (0 : N) < mConst 1 := (mConst_lt_iff 0 1).mpr zero_lt_one
     fin_cases code
     · exact hbc.elim
     · exact ⟨b - mConst 1, b + mConst 1, by change b - mConst 1 < b + mConst 1; linarith,
         fun _ _ _ ↦ trivial⟩
-    · have hbd : b < d.1 := hbc
-      exact ⟨b - mConst 1, d.1, by change b - mConst 1 < d.1; linarith, fun _ _ h2 ↦ h2⟩
-    · have hcb : c.1 < b := hbc
-      exact ⟨c.1, b + mConst 1, by change c.1 < b + mConst 1; linarith, fun _ h1 _ ↦ h1⟩
-    · have h1 : c.1 < b := hbc.1
-      have h2 : b < d.1 := hbc.2
-      exact ⟨c.1, d.1, h1.trans h2, fun _ h1' h2' ↦ ⟨h1', h2'⟩⟩
+    · have hbd : b < d.val := hbc
+      exact ⟨b - mConst 1, d.val, by change b - mConst 1 < d.val; linarith, fun _ _ h2 ↦ h2⟩
+    · have hcb : c.val < b := hbc
+      exact ⟨c.val, b + mConst 1, by change c.val < b + mConst 1; linarith, fun _ h1 _ ↦ h1⟩
+    · have h1 : c.val < b := hbc.1
+      have h2 : b < d.val := hbc.2
+      exact ⟨c.val, d.val, h1.trans h2, fun _ h1' h2' ↦ ⟨h1', h2'⟩⟩
   obtain ⟨a', c', hac', hsub⟩ := hsubIoo
   obtain ⟨y, hay, hyc, dy, hdy⟩ := anBot_exists_hasModelDerivAt_on_Ioo t (Subtype.val ∘ u) hac'
   exact (hφ_iff y).mp (hall y (hsub y hay hyc)) ⟨dy, hdy⟩

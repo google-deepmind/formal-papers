@@ -661,7 +661,7 @@ private noncomputable def parityShiftBiprodIso {w : S} (X Y : MatrixFactorizatio
   inv_hom_id := by
     apply CategoryTheory.Limits.biprod.hom_ext' <;>
       apply CategoryTheory.Limits.biprod.hom_ext <;>
-      simp [← CategoryTheory.Functor.map_comp]
+      simp
 
 /-- The direct-sum factorization `rankOneSum a b` is invariant under parity shift. -/
 noncomputable def parityShiftRankOneSumIso (a b : S) :

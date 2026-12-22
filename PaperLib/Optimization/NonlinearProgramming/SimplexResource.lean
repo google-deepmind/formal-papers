@@ -81,6 +81,12 @@ under standard Lean axioms:
   `Optimization.eqOn_of_isMinOn_ennreal_harmonicSimplex`.
 - `Optimization.exists_harmonicSimplex_witness_fin2`,
   `Optimization.exists_ennreal_harmonicSimplex_boundary_top_fin2`.
+
+## References
+
+* Mingyao Cui, Qunsong Zeng, Minze Chen, Zhanwei Wang, Tianqi Mao, et al., *Rydberg Atomic
+  Receivers for Multi-Band Communications and Sensing*, arXiv:2505.24168 (2025) (source licensed
+  under CC0 1.0).
 -/
 
 public section

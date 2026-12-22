@@ -170,34 +170,34 @@ section BorsukAntipodalUnitCube
 
 /-- Extracts the first $d$ coordinates $(y_0, \dots, y_{d-1}) \in \mathbb{R}^d$ of a point $y$ on
 `AntipodalSphere (d + 1)`. -/
-def sphereInit {d : ℕ} (y : AntipodalSphere (d + 1)) : Fin d → ℝ := fun i ↦ y.1 i.castSucc
+def sphereInit {d : ℕ} (y : AntipodalSphere (d + 1)) : Fin d → ℝ := fun i ↦ y.val i.castSucc
 
 lemma sphereInit_def {d : ℕ} (y : AntipodalSphere (d + 1)) :
-    sphereInit y = fun i ↦ y.1 i.castSucc := rfl
+    sphereInit y = fun i ↦ y.val i.castSucc := rfl
 
 @[simp, grind =]
 lemma sphereInit_apply {d : ℕ} (y : AntipodalSphere (d + 1)) (i : Fin d) :
-    sphereInit y i = y.1 i.castSucc := rfl
+    sphereInit y i = y.val i.castSucc := rfl
 
 /-- The positive radial denominator $\max(|y_d|, \|\pi_{\mathrm{init}}(y)\|_\infty)$ on
 `AntipodalSphere (d + 1)` used to project hemispheres onto $[-1, 1]^d$. -/
 noncomputable def sphereRadius {d : ℕ} (y : AntipodalSphere (d + 1)) : ℝ :=
-  max |y.1 (Fin.last d)| ‖sphereInit y‖
+  max |y.val (Fin.last d)| ‖sphereInit y‖
 
 lemma sphereRadius_def {d : ℕ} (y : AntipodalSphere (d + 1)) :
-    sphereRadius y = max |y.1 (Fin.last d)| ‖sphereInit y‖ := rfl
+    sphereRadius y = max |y.val (Fin.last d)| ‖sphereInit y‖ := rfl
 
 /-- For every $y : \mathrm{AntipodalSphere}\;(d + 1)$, `sphereRadius y` is strictly positive. -/
 lemma sphereRadius_pos {d : ℕ} (y : AntipodalSphere (d + 1)) : 0 < sphereRadius y := by
   by_contra! hle
-  have hlast : y.1 (Fin.last d) = 0 :=
+  have hlast : y.val (Fin.last d) = 0 :=
     abs_eq_zero.mp (le_antisymm ((le_max_left _ _).trans hle) (abs_nonneg _))
   have hinit : sphereInit y = 0 := norm_le_zero_iff.mp ((le_max_right _ _).trans hle)
   have hsum := AntipodalSphere.sum_sq_val y
   rw [Fin.sum_univ_castSucc, hlast, zero_pow two_ne_zero, add_zero] at hsum
-  have hzero : ∑ i : Fin d, (y.1 i.castSucc) ^ 2 = 0 :=
+  have hzero : ∑ i : Fin d, (y.val i.castSucc) ^ 2 = 0 :=
     Finset.sum_eq_zero fun i _ ↦ by
-      have hi : y.1 i.castSucc = 0 := congrFun hinit i
+      have hi : y.val i.castSucc = 0 := congrFun hinit i
       simp [hi]
   linarith
 
@@ -215,7 +215,7 @@ lemma continuous_sphereToUnitCube (d : ℕ) :
   have hinit : Continuous (sphereInit : AntipodalSphere (d + 1) → Fin d → ℝ) :=
     continuous_pi fun i ↦ (EuclideanSpace.proj i.castSucc).continuous.comp
       AntipodalSphere.continuous_val
-  have hlast : Continuous fun y : AntipodalSphere (d + 1) ↦ |y.1 (Fin.last d)| :=
+  have hlast : Continuous fun y : AntipodalSphere (d + 1) ↦ |y.val (Fin.last d)| :=
     continuous_abs.comp ((EuclideanSpace.proj (Fin.last d)).continuous.comp
       AntipodalSphere.continuous_val)
   have hrad : Continuous (sphereRadius : AntipodalSphere (d + 1) → ℝ) :=
@@ -240,7 +240,7 @@ lemma sphereToUnitCube_mem_unitCube {d : ℕ} (y : AntipodalSphere (d + 1)) :
 
 /-- Along the equator $y_d = 0$, `sphereToUnitCube` lands in `symmUnitCubeBoundary d`. -/
 lemma sphereToUnitCube_mem_symmUnitCubeBoundary {d : ℕ} {y : AntipodalSphere (d + 1)}
-    (hy : y.1 (Fin.last d) = 0) : sphereToUnitCube y ∈ symmUnitCubeBoundary d := by
+    (hy : y.val (Fin.last d) = 0) : sphereToUnitCube y ∈ symmUnitCubeBoundary d := by
   rw [mem_symmUnitCubeBoundary_iff_norm_eq_one, sphereToUnitCube, norm_smul, Real.norm_eq_abs,
     abs_inv, abs_of_pos (sphereRadius_pos y)]
   have hr : sphereRadius y = ‖sphereInit y‖ := by simp [sphereRadius, hy]
@@ -275,14 +275,14 @@ noncomputable def unitCubeHemisphereNorth {d : ℕ} {G : (Fin d → ℝ) → (Fi
 @[simp, grind =]
 lemma unitCubeHemisphereNorth_apply {d : ℕ} {G : (Fin d → ℝ) → (Fin d → ℝ)}
     (hG0 : ∀ x ∈ unitCube d, G x ≠ 0) (y : AntipodalSphere (d + 1)) (i : Fin d) :
-    (unitCubeHemisphereNorth hG0 y).1 i = normalizeToSphere (G (sphereToUnitCube y)) i := rfl
+    (unitCubeHemisphereNorth hG0 y).val i = normalizeToSphere (G (sphereToUnitCube y)) i := rfl
 
 /-- Along the equator $y_d = 0$, if $G$ is antipodal on `symmUnitCubeBoundary d`, then
 `unitCubeHemisphereNorth` intertwines the antipodal generator action. -/
 lemma unitCubeHemisphereNorth_equator_eq {d : ℕ} {G : (Fin d → ℝ) → (Fin d → ℝ)}
     (hG0 : ∀ x ∈ unitCube d, G x ≠ 0)
     (hanti : ∀ x ∈ unitCube d, (∃ i : Fin d, |x i| = 1) → G (-x) = -G x)
-    {y : AntipodalSphere (d + 1)} (hy : y.1 (Fin.last d) = 0) :
+    {y : AntipodalSphere (d + 1)} (hy : y.val (Fin.last d) = 0) :
     unitCubeHemisphereNorth hG0 y =
       Multiplicative.ofAdd (1 : ZMod 2) •
         unitCubeHemisphereNorth hG0 (Multiplicative.ofAdd (1 : ZMod 2) • y) := by
@@ -293,14 +293,14 @@ lemma unitCubeHemisphereNorth_equator_eq {d : ℕ} {G : (Fin d → ℝ) → (Fin
 `AntipodalSphere d` induced by a nowhere-zero map $G$ on `unitCube d`. -/
 noncomputable def unitCubeHemisphereMap {d : ℕ} {G : (Fin d → ℝ) → (Fin d → ℝ)}
     (hG0 : ∀ x ∈ unitCube d, G x ≠ 0) (y : AntipodalSphere (d + 1)) : AntipodalSphere d :=
-  if 0 ≤ y.1 (Fin.last d) then unitCubeHemisphereNorth hG0 y
+  if 0 ≤ y.val (Fin.last d) then unitCubeHemisphereNorth hG0 y
   else Multiplicative.ofAdd (1 : ZMod 2) •
     unitCubeHemisphereNorth hG0 (Multiplicative.ofAdd (1 : ZMod 2) • y)
 
 lemma unitCubeHemisphereMap_def {d : ℕ} {G : (Fin d → ℝ) → (Fin d → ℝ)}
     (hG0 : ∀ x ∈ unitCube d, G x ≠ 0) (y : AntipodalSphere (d + 1)) :
     unitCubeHemisphereMap hG0 y =
-      if 0 ≤ y.1 (Fin.last d) then unitCubeHemisphereNorth hG0 y
+      if 0 ≤ y.val (Fin.last d) then unitCubeHemisphereNorth hG0 y
       else Multiplicative.ofAdd (1 : ZMod 2) •
         unitCubeHemisphereNorth hG0 (Multiplicative.ofAdd (1 : ZMod 2) • y) := rfl
 
@@ -340,16 +340,17 @@ lemma unitCubeHemisphereMap_smul {d : ℕ} {G : (Fin d → ℝ) → (Fin d → �
     have hdouble : ∀ {n : ℕ} (z : AntipodalSphere n),
         Multiplicative.ofAdd (1 : ZMod 2) • (Multiplicative.ofAdd (1 : ZMod 2) • z) = z :=
       fun z ↦ by ext i; simp
-    have hlast : (Multiplicative.ofAdd (1 : ZMod 2) • y).1 (Fin.last d) = -y.1 (Fin.last d) := by
+    have hlast : (Multiplicative.ofAdd (1 : ZMod 2) • y).val (Fin.last d) =
+        -y.val (Fin.last d) := by
       simp
-    rcases lt_trichotomy 0 (y.1 (Fin.last d)) with hpos | hzero | hneg
-    · have h1 : ¬ 0 ≤ (Multiplicative.ofAdd (1 : ZMod 2) • y).1 (Fin.last d) := by linarith
+    rcases lt_trichotomy 0 (y.val (Fin.last d)) with hpos | hzero | hneg
+    · have h1 : ¬ 0 ≤ (Multiplicative.ofAdd (1 : ZMod 2) • y).val (Fin.last d) := by linarith
       rw [unitCubeHemisphereMap, ite_eq_right h1, unitCubeHemisphereMap, ite_eq_left hpos.le,
         hdouble]
-    · have h1 : 0 ≤ (Multiplicative.ofAdd (1 : ZMod 2) • y).1 (Fin.last d) := by linarith
+    · have h1 : 0 ≤ (Multiplicative.ofAdd (1 : ZMod 2) • y).val (Fin.last d) := by linarith
       rw [unitCubeHemisphereMap, ite_eq_left h1, unitCubeHemisphereMap, ite_eq_left hzero.le,
         unitCubeHemisphereNorth_equator_eq hG0 hanti hzero.symm, hdouble]
-    · have h1 : 0 ≤ (Multiplicative.ofAdd (1 : ZMod 2) • y).1 (Fin.last d) := by linarith
+    · have h1 : 0 ≤ (Multiplicative.ofAdd (1 : ZMod 2) • y).val (Fin.last d) := by linarith
       rw [unitCubeHemisphereMap, ite_eq_left h1, unitCubeHemisphereMap,
         ite_eq_right (not_le_of_gt hneg), hdouble]
 

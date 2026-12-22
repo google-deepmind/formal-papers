@@ -35,6 +35,12 @@ isomorphisms, and scalar extension along commutative `R`-algebras:
 - `GradedAlgEquiv`, `GradedAlgEquiv.ofBijective`, `GradedAlgEquiv.gradedLinearEquiv`,
   `GradedAlgEquiv.gradedZeroAlgEquiv`, `GradedAlgEquiv.baseChange`: bundled graded `R`-algebra
   equivalences, component isomorphisms, and scalar extension.
+
+## References
+
+* Laia Amorós, Oleksandra Gasanova, Laura Jakobsson, *A machine learning approach to commutative
+  algebra: Distinguishing table vs non-table ideals*, arXiv:2109.11417 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,8 +364,8 @@ def gradedAddEquiv [AddSubmonoidClass σ A] [AddSubmonoidClass τ B]
     (e : 𝒜 ≃+*ᵍ ℬ) (i : ι) : ↥(𝒜 i) ≃+ ↥(ℬ i) where
   __ := e.toGradedRingHom.gradedAddHom i
   invFun := (GradedRingEquiv.symm e).toGradedRingHom.gradedAddHom i
-  left_inv x := Subtype.ext (symm_apply_apply e x.1)
-  right_inv y := Subtype.ext (apply_symm_apply e y.1)
+  left_inv x := Subtype.ext (symm_apply_apply e x.val)
+  right_inv y := Subtype.ext (apply_symm_apply e y.val)
 
 /-- Unfolding lemma for `GradedRingEquiv.gradedAddEquiv`. -/
 theorem gradedAddEquiv_def [AddSubmonoidClass σ A] [AddSubmonoidClass τ B]
@@ -367,8 +373,8 @@ theorem gradedAddEquiv_def [AddSubmonoidClass σ A] [AddSubmonoidClass τ B]
     e.gradedAddEquiv i =
       { e.toGradedRingHom.gradedAddHom i with
         invFun := (GradedRingEquiv.symm e).toGradedRingHom.gradedAddHom i
-        left_inv := fun x ↦ Subtype.ext (symm_apply_apply e x.1)
-        right_inv := fun y ↦ Subtype.ext (apply_symm_apply e y.1) } := rfl
+        left_inv := fun x ↦ Subtype.ext (symm_apply_apply e x.val)
+        right_inv := fun y ↦ Subtype.ext (apply_symm_apply e y.val) } := rfl
 
 /-- Coercing `e.gradedAddEquiv i x` to `B` agrees with applying `e` to `x`. -/
 @[simp, grind =] theorem coe_gradedAddEquiv_apply [AddSubmonoidClass σ A] [AddSubmonoidClass τ B]
@@ -580,7 +586,7 @@ instance instFunLike : FunLike (𝒜 ≃ₐᵍ[R] ℬ) A B where
 instance instAlgEquivClass : AlgEquivClass (𝒜 ≃ₐᵍ[R] ℬ) R A B where
   map_add e := e.map_add'
   map_mul e := e.map_mul'
-  commutes e := e.commutes'
+  map_smulₛₗ e := e.map_smul'
 
 /-- Graded equivalence class instance on `𝒜 ≃ₐᵍ[R] ℬ` (which also supplies `GradedFunLike`). -/
 instance instGradedEquivLike : GradedEquivLike (𝒜 ≃ₐᵍ[R] ℬ) 𝒜 ℬ where
@@ -846,13 +852,13 @@ theorem ofBijective_def (f : 𝒜 →ₐᵍ[R] ℬ) (hf : Function.Bijective f) 
 `e : 𝒜 ≃ₐᵍ[R] ℬ`. -/
 def gradedLinearEquiv (e : 𝒜 ≃ₐᵍ[R] ℬ) (i : ι) : ↥(𝒜 i) ≃ₗ[R] ↥(ℬ i) where
   __ := e.toGradedRingEquiv.gradedAddEquiv i
-  map_smul' r x := Subtype.ext (map_smul e.toAlgEquiv r x.1)
+  map_smul' r x := Subtype.ext (map_smul e.toAlgEquiv r x.val)
 
 /-- Unfolding lemma for `GradedAlgEquiv.gradedLinearEquiv`. -/
 theorem gradedLinearEquiv_def (e : 𝒜 ≃ₐᵍ[R] ℬ) (i : ι) :
     e.gradedLinearEquiv i =
       { e.toGradedRingEquiv.gradedAddEquiv i with
-        map_smul' := fun r x ↦ Subtype.ext (map_smul e.toAlgEquiv r x.1) } := rfl
+        map_smul' := fun r x ↦ Subtype.ext (map_smul e.toAlgEquiv r x.val) } := rfl
 
 /-- Coercing `e.gradedLinearEquiv i x` to `B` agrees with applying `e` to `x`. -/
 @[simp, grind =] theorem coe_gradedLinearEquiv_apply (e : 𝒜 ≃ₐᵍ[R] ℬ) (i : ι) (x : ↥(𝒜 i)) :
@@ -961,7 +967,7 @@ theorem decomposeAlgEquiv_apply (e : 𝒜 ≃ₐᵍ[R] ℬ) (x : A) :
         (DirectSum.decomposeAlgEquiv 𝒜 x) := by
   ext i
   rw [DirectSum.decomposeAlgEquiv_apply, DirectSum.decomposeAlgEquiv_apply, DirectSum.lmap_apply,
-    LinearEquiv.coe_coe, coe_gradedLinearEquiv_apply, map_directSumDecompose]
+    LinearEquiv.coe_toLinearMap, coe_gradedLinearEquiv_apply, map_directSumDecompose]
 
 end Basic
 

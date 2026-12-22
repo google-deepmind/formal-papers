@@ -53,6 +53,8 @@ maximal planar arcs and extremal `maxProjectiveArcSize F 3 s` (`m^s(3, q)`) boun
   `doi:10.4153/cjm-1955-045-x`.
 * R. H. F. Denniston, *Some maximal arcs in finite projective planes*, J. Combin. Theory **6**
   (1969), 317–319, `doi:10.1016/s0021-9800(69)80095-5`.
+* Tim L. Alderson, *When Arcs Extend Uniquely: A Higher-Dimensional Generalization of Barlotti's
+  Result*, arXiv:2511.06193 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -29,6 +29,11 @@ bounds in `PaperLib.Combinatorics.SetFamily.CrossIntersectingSum`.
   `Finset.card_le_of_diversity_ge`, `Finset.card_le_of_diversity_ge_nat`, and `[Nontrivial]`
   witnesses `Finset.exists_diversity_extremal_fin_seven`,
   `Finset.exists_diversity_counterexample_fin_six`.
+
+## References
+
+* Andrey Kupavskii, *Intersecting families with covering number $3$*, arXiv:2405.02621 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

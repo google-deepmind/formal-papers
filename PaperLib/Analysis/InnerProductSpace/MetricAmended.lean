@@ -59,6 +59,11 @@ $\Omega_1.\mathrm{trans}\;\Omega_2$.
   `InnerProductSpace.dysonMetric_trans`, `InnerProductSpace.pullbackMetric_trans`,
   `InnerProductSpace.dysonUnitary_trans`, `InnerProductSpace.pullbackUnitary_trans`: induced
   metrics, strict positivity, unitary equivalences, and composition laws.
+
+## References
+
+* Miloslav Znojil, *Hybrid form of quantum theory with non-Hermitian Hamiltonians*,
+  arXiv:2211.10633 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

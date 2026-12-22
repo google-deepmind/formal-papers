@@ -3,12 +3,14 @@ module
 public import PaperLib.Probability.LogSobolev.Hypercontractivity
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 
+import PaperLib.Analysis.SpecialFunctions.Mehler
 import PaperLib.Probability.Malliavin.IsonormalChaos.Basic
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.SpecialFunctions.Hermite.Orthogonality
 import TauCeti.Probability.Distributions.Gaussian.Hermite.Basis
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
-import TauCeti.RingTheory.Polynomial.Hermite.Real
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Janson Moment Hypercontractivity for Multivariate Gaussian Polynomials
@@ -16,8 +18,9 @@ import TauCeti.RingTheory.Polynomial.Hermite.Real
 This module establishes Janson's moment equivalence (hypercontractivity) theorem for finite-degree
 multivariate polynomials in independent standard normal random variables:
 
-1. **Mehler semigroup action on Hermite polynomials**: `ProbabilityTheory.mehler_aeval_hermite`
-   and multivariate tensor Hermite polynomials `ProbabilityTheory.mvHermite`, showing
+1. **Mehler semigroup action on Hermite polynomials**: `ProbabilityTheory.mehler_aeval_hermite`,
+   `ProbabilityTheory.stdGaussianMehler_hermite_inner`, and multivariate tensor Hermite polynomials
+   `ProbabilityTheory.mvHermite`, showing
    `stdGaussianMehler t (eval ·.ofLp (mvHermite a)) x = exp (-((∑ i, a i : ℕ) : ℝ) * t) * ...`.
 2. **Hermite polynomial chaos decomposition and orthogonality**:
    `ProbabilityTheory.exists_mvHermite_expansion` and
@@ -31,11 +34,13 @@ multivariate polynomials in independent standard normal random variables:
 
 ## Main declarations
 
-* `ProbabilityTheory.mehler_aeval_hermite`, `ProbabilityTheory.mvHermite`,
-  `ProbabilityTheory.mvHermite_def`, `ProbabilityTheory.eval_mvHermite`,
-  `ProbabilityTheory.totalDegree_mvHermite_le`, `ProbabilityTheory.exists_mvHermite_expansion`,
+* `ProbabilityTheory.mehler_aeval_hermite`, `ProbabilityTheory.stdGaussianMehler_hermite_inner`,
+  `ProbabilityTheory.mvHermite`, `ProbabilityTheory.mvHermite_def`,
+  `ProbabilityTheory.eval_mvHermite`, `ProbabilityTheory.totalDegree_mvHermite_le`,
+  `ProbabilityTheory.exists_mvHermite_expansion`,
   `ProbabilityTheory.stdGaussianMehler_eval_mvHermite`,
-  `ProbabilityTheory.integral_eval_mvHermite_mul_stdGaussian`.
+  `ProbabilityTheory.integral_eval_mvHermite_mul_stdGaussian`,
+  `ProbabilityTheory.eval_mvPolynomial_memLp_stdGaussian`.
 * `ProbabilityTheory.hypercontractivity_rpow_le_of_totalDegree_le`,
   `ProbabilityTheory.integral_abs_eval_rpow_le_of_totalDegree_le`,
   `ProbabilityTheory.pi_gaussianReal_hypercontractivity_of_totalDegree_le`,
@@ -46,6 +51,12 @@ multivariate polynomials in independent standard normal random variables:
 ## Source correspondence
 
 * S. Janson (1997), *Gaussian Hilbert Spaces*, Cambridge Tracts in Mathematics 129, Theorem 5.10.
+
+## References
+
+* Sissi Xiaoxiao Wu, Sherry Xue-Ying Ni, Jiaying Li, Anthony Man-Cho So, *Quartic
+  Perturbation-based Outage-constrained Robust Design in Two-hop One-way Relay Networks*,
+  arXiv:2101.06907 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,94 +70,52 @@ namespace ProbabilityTheory
 
 section MehlerHermite
 
-private lemma mehler_aeval_hermite_pair (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
-    (∀ x : ℝ, TauCeti.Probability.mehler t (fun y ↦ aeval y (hermite n)) x =
-        Real.exp (-(n : ℝ) * t) * aeval x (hermite n)) ∧
-      (∀ x : ℝ, TauCeti.Probability.mehler t (fun y ↦ aeval y (hermite (n + 1))) x =
-        Real.exp (-((n + 1 : ℕ) : ℝ) * t) * aeval x (hermite (n + 1))) := by
-  induction n with
-  | zero =>
-    refine ⟨fun x ↦ by simp, fun x ↦ ?_⟩
-    rw [show (fun y : ℝ ↦ aeval y (hermite (0 + 1))) = id from funext fun y ↦ by simp,
-      TauCeti.Probability.mehler_id]
-    simp
-  | succ n ih =>
-    refine ⟨ih.2, fun x ↦ ?_⟩
-    set a : ℝ := Real.exp (-t)
-    set b : ℝ := Real.sqrt (1 - Real.exp (-2 * t))
-    have ht1 : 0 ≤ 1 - Real.exp (-2 * t) := by
-      linarith [Real.exp_le_one_iff.mpr (by linarith : -2 * t ≤ 0)]
-    have hab : a ^ 2 + b ^ 2 = 1 := by
-      have ha2 : a ^ 2 = Real.exp (-2 * t) := by
-        dsimp only [a]; rw [sq, ← Real.exp_add]; congr 1; ring
-      linarith [Real.sq_sqrt ht1]
-    let P_aff (m : ℕ) : ℝ[X] :=
-      (TauCeti.hermiteℝ m).comp (Polynomial.C (a * x) + Polynomial.C b * Polynomial.X)
-    have hq_int : ∀ m : ℕ,
-        Integrable (fun y ↦ aeval (a * x + b * y) (hermite m)) (gaussianReal 0 1) := fun m ↦
-      (TauCeti.integrable_eval_of_forall_integrable_pow
-        (fun k ↦ TauCeti.integrable_pow_gaussianReal 0 1 k) (P_aff m)).congr
-        (Filter.Eventually.of_forall fun y ↦ by simp [P_aff, TauCeti.eval_hermiteℝ])
-    let q : ℝ → ℝ := fun y ↦ aeval (a * x + b * y) (hermite (n + 1))
-    have hyq_int : Integrable (fun y ↦ y * q y) (gaussianReal 0 1) :=
-      (TauCeti.integrable_eval_of_forall_integrable_pow
-        (fun k ↦ TauCeti.integrable_pow_gaussianReal 0 1 k) (Polynomial.X * P_aff (n + 1))).congr
-        (Filter.Eventually.of_forall fun y ↦ by simp [P_aff, q, TauCeti.eval_hermiteℝ])
-    have hq_deriv : ∀ y : ℝ, HasDerivAt q
-        (((n + 1 : ℕ) : ℝ) * b * aeval (a * x + b * y) (hermite n)) y := fun y ↦ by
-      have haff : HasDerivAt (fun y : ℝ ↦ a * x + b * y) b y := by
-        simpa using ((hasDerivAt_id y).const_mul b).const_add (a * x)
-      refine (((hermite (n + 1)).hasDerivAt_aeval (a * x + b * y)).comp y haff).congr_deriv ?_
-      rw [Polynomial.derivative_hermite_succ]
-      simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one, map_add, map_mul, map_natCast, map_one]
-      ring
-    have hderiv_eq : deriv q = fun y ↦ ((n + 1 : ℕ) : ℝ) * b * aeval (a * x + b * y) (hermite n) :=
-      funext fun y ↦ (hq_deriv y).deriv
-    have hibp : ∫ y, y * q y ∂(gaussianReal 0 1) =
-        ((n + 1 : ℕ) : ℝ) * b * TauCeti.Probability.mehler t (fun z ↦ aeval z (hermite n)) x := by
-      rw [TauCeti.Probability.integral_mul_eq_integral_deriv_gaussianReal q
-        (fun y ↦ (hq_deriv y).differentiableAt) hyq_int
-        (by rw [hderiv_eq]; exact (hq_int n).const_mul _),
-        hderiv_eq, integral_const_mul, TauCeti.Probability.mehler_def]
-    have hrec_fn : (fun y ↦ aeval (a * x + b * y) (hermite (n + 1 + 1))) = fun y ↦
-        (a * x) * q y + b * (y * q y) - ((n + 1 : ℕ) : ℝ) * aeval (a * x + b * y) (hermite n) :=
-      funext fun y ↦ by
-        rw [show n + 1 + 1 = n + 2 from rfl, Polynomial.hermite_add_two]
-        simp only [q, map_sub, map_mul, Polynomial.aeval_X, map_nsmul, Nat.cast_add, Nat.cast_one]
-        ring_nf
-    have h12 : Integrable (fun y ↦ (a * x) * q y + b * (y * q y)) (gaussianReal 0 1) :=
-      ((hq_int (n + 1)).const_mul (a * x)).add (hyq_int.const_mul b)
-    rw [TauCeti.Probability.mehler_def, hrec_fn, integral_sub h12 ((hq_int n).const_mul _),
-      integral_add ((hq_int (n + 1)).const_mul (a * x)) (hyq_int.const_mul b),
-      integral_const_mul, integral_const_mul, integral_const_mul, hibp,
-      show ∫ y, q y ∂(gaussianReal 0 1) =
-        TauCeti.Probability.mehler t (fun z ↦ aeval z (hermite (n + 1))) x by
-        dsimp only [q, a, b]; rw [TauCeti.Probability.mehler_def],
-      show ∫ y, aeval (a * x + b * y) (hermite n) ∂(gaussianReal 0 1) =
-        TauCeti.Probability.mehler t (fun z ↦ aeval z (hermite n)) x by
-        dsimp only [a, b]; rw [TauCeti.Probability.mehler_def],
-      ih.2 x, ih.1 x]
-    have hexp1 : Real.exp (-((n + 1 + 1 : ℕ) : ℝ) * t) = a * Real.exp (-((n + 1 : ℕ) : ℝ) * t) := by
-      dsimp only [a]; rw [← Real.exp_add]; congr 1; push_cast; ring
-    have hexp2 : Real.exp (-((n + 1 + 1 : ℕ) : ℝ) * t) = a ^ 2 * Real.exp (-(n : ℝ) * t) := by
-      dsimp only [a]; rw [sq, ← Real.exp_add, ← Real.exp_add]; congr 1; push_cast; ring
-    have hx_rec : aeval x (hermite (n + 1 + 1)) =
-        x * aeval x (hermite (n + 1)) - ((n + 1 : ℕ) : ℝ) * aeval x (hermite n) := by
-      rw [show n + 1 + 1 = n + 2 from rfl, Polynomial.hermite_add_two]
-      simp only [map_sub, map_mul, Polynomial.aeval_X, map_nsmul, Nat.cast_add, Nat.cast_one]
-      ring_nf
-    rw [hx_rec]
-    linear_combination
-      (x * aeval x (hermite (n + 1))) * hexp1.symm +
-        ((n + 1 : ℕ) : ℝ) * aeval x (hermite n) * Real.exp (-(n : ℝ) * t) * hab +
-        ((n + 1 : ℕ) : ℝ) * aeval x (hermite n) * hexp2
-
 /-- Eigenfunction action of the 1D Mehler semigroup `TauCeti.Probability.mehler t` (`0 ≤ t`) on
 probabilists' Hermite polynomials `Polynomial.hermite n`. -/
 theorem mehler_aeval_hermite (n : ℕ) {t : ℝ} (ht : 0 ≤ t) (x : ℝ) :
     TauCeti.Probability.mehler t (fun y ↦ aeval y (hermite n)) x =
       Real.exp (-(n : ℝ) * t) * aeval x (hermite n) :=
-  (mehler_aeval_hermite_pair n ht).1 x
+  TauCeti.Probability.mehler_aeval_hermite n ht x
+
+/-- Eigenfunction identity for the multivariate Mehler semigroup `stdGaussianMehler t` (`0 ≤ t`) on
+a one-dimensional Hermite polynomial along a unit direction `v : EuclideanSpace ℝ σ` (`‖v‖ = 1`). -/
+theorem stdGaussianMehler_hermite_inner {σ : Type*} [Fintype σ]
+    {v : EuclideanSpace ℝ σ} (hv : ‖v‖ = 1) (q : ℕ) {t : ℝ} (ht : 0 ≤ t)
+    (x : EuclideanSpace ℝ σ) :
+    stdGaussianMehler t (fun z : EuclideanSpace ℝ σ ↦ aeval (inner ℝ v z) (hermite q)) x =
+      Real.exp (-(q : ℝ) * t) * aeval (inner ℝ v x) (hermite q) := by
+  have hlaw_raw := (isIsonormalProcess_stdGaussian (EuclideanSpace ℝ σ)).hasLaw v
+  have hv_nn : ‖v‖₊ ^ 2 = 1 := by
+    ext
+    simp [hv]
+  have hlaw : HasLaw (fun y : EuclideanSpace ℝ σ ↦ inner ℝ v y) (gaussianReal 0 1)
+      (stdGaussian (EuclideanSpace ℝ σ)) := by
+    simpa only [stdGaussianLinearObservable_def, hv_nn] using hlaw_raw
+  let g : ℝ → ℝ := fun u ↦
+    aeval (Real.exp (-t) * inner ℝ v x + Real.sqrt (1 - Real.exp (-2 * t)) * u) (hermite q)
+  have hg_cont : Continuous g := by
+    have hpoly : Continuous (fun r : ℝ ↦ aeval r (hermite q)) := by
+      have heq : (fun r : ℝ ↦ aeval r (hermite q)) =
+          fun r : ℝ ↦ ((hermite q).map (Int.castRingHom ℝ)).eval r := by
+        ext r
+        rw [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map]
+        rfl
+      rw [heq]
+      exact ((hermite q).map (Int.castRingHom ℝ)).continuous
+    exact hpoly.comp (by fun_prop)
+  rw [stdGaussianMehler_def]
+  have harg : (fun y : EuclideanSpace ℝ σ ↦
+      aeval (inner ℝ v (Real.exp (-t) • x + Real.sqrt (1 - Real.exp (-2 * t)) • y))
+        (hermite q)) = fun y ↦ g (inner ℝ v y) := by
+    ext y
+    simp only [g, inner_add_right, real_inner_smul_right]
+  rw [harg,
+    ← integral_map hlaw.aemeasurable
+      (by rw [hlaw.map_eq]; exact hg_cont.aestronglyMeasurable),
+    hlaw.map_eq]
+  dsimp only [g]
+  rw [← TauCeti.Probability.mehler_def (f := fun u : ℝ ↦ aeval u (hermite q))]
+  exact mehler_aeval_hermite q ht (inner ℝ v x)
 
 end MehlerHermite
 
@@ -277,22 +246,23 @@ private lemma exists_hermite_expansion_int_X_pow (n : ℕ) :
               rw [Polynomial.smul_eq_C_mul, Polynomial.C_mul_X_pow_eq_monomial]
       choose b hb using fun k (hk : k ∈ Finset.range (m + 1)) ↦ ih k (Finset.mem_range.mp hk)
       refine ⟨fun j ↦ if j = m + 1 then 1 else
-          ∑ k : ↥(Finset.range (m + 1)), if j ≤ (k : ℕ) then q.coeff k * b k k.2 j else 0, ?_⟩
+          ∑ k : ↥(Finset.range (m + 1)), if j ≤
+              (k : ℕ) then q.coeff k * b k k.property j else 0, ?_⟩
       rw [Finset.sum_range_succ]
       simp only [↓reduceIte, one_smul]
       have hsub : (∑ x ∈ Finset.range (m + 1),
           (if x = m + 1 then (1 : ℤ) else
             ∑ k : ↥(Finset.range (m + 1)),
-              if x ≤ (k : ℕ) then q.coeff k * b k k.2 x else 0) •
+              if x ≤ (k : ℕ) then q.coeff k * b k k.property x else 0) •
             Polynomial.hermite x) = q := by
         have hdrop : (∑ x ∈ Finset.range (m + 1),
             (if x = m + 1 then (1 : ℤ) else
               ∑ k : ↥(Finset.range (m + 1)),
-                if x ≤ (k : ℕ) then q.coeff k * b k k.2 x else 0) •
+                if x ≤ (k : ℕ) then q.coeff k * b k k.property x else 0) •
               Polynomial.hermite x) =
             ∑ x ∈ Finset.range (m + 1),
               (∑ k : ↥(Finset.range (m + 1)),
-                if x ≤ (k : ℕ) then q.coeff k * b k k.2 x else 0) •
+                if x ≤ (k : ℕ) then q.coeff k * b k k.property x else 0) •
                 Polynomial.hermite x := by
           refine Finset.sum_congr rfl fun j hj ↦ ?_
           have hne : j ≠ m + 1 := (Finset.mem_range.mp hj).ne
@@ -305,17 +275,17 @@ private lemma exists_hermite_expansion_int_X_pow (n : ℕ) :
                   (fun k ↦ q.coeff k • Polynomial.X ^ k)).symm
           _ = ∑ k : ↥(Finset.range (m + 1)),
                 q.coeff k • ∑ j ∈ Finset.range ((k : ℕ) + 1),
-                  b k k.2 j • Polynomial.hermite j := by
+                  b k k.property j • Polynomial.hermite j := by
                 refine Finset.sum_congr rfl fun k _ ↦ ?_
-                rw [hb k k.2]
+                rw [hb k k.property]
           _ = ∑ k : ↥(Finset.range (m + 1)),
                 ∑ j ∈ Finset.range (m + 1),
-                  (if j ≤ (k : ℕ) then q.coeff k * b k k.2 j else 0) •
+                  (if j ≤ (k : ℕ) then q.coeff k * b k k.property j else 0) •
                     Polynomial.hermite j := by
                 refine Finset.sum_congr rfl fun k _ ↦ ?_
                 rw [Finset.smul_sum]
                 have hk_sub : Finset.range ((k : ℕ) + 1) ⊆ Finset.range (m + 1) :=
-                  Finset.range_mono (Nat.succ_le_of_lt (Finset.mem_range.mp k.2))
+                  Finset.range_mono (Nat.succ_le_of_lt (Finset.mem_range.mp k.property))
                 rw [← Finset.sum_subset hk_sub]
                 · refine Finset.sum_congr rfl fun j hj ↦ ?_
                   have hjk : j ≤ (k : ℕ) := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
@@ -326,7 +296,8 @@ private lemma exists_hermite_expansion_int_X_pow (n : ℕ) :
                   simp [hjk]
           _ = ∑ j ∈ Finset.range (m + 1),
                 (∑ k : ↥(Finset.range (m + 1)),
-                  if j ≤ (k : ℕ) then q.coeff k * b k k.2 j else 0) • Polynomial.hermite j := by
+                  if j ≤ (k : ℕ) then q.coeff k * b k k.property j else 0) •
+                  Polynomial.hermite j := by
                 rw [Finset.sum_comm]
                 refine Finset.sum_congr rfl fun j _ ↦ ?_
                 rw [Finset.sum_smul]
@@ -358,7 +329,7 @@ private lemma exists_mvHermite_expansion_monomial (s : ι →₀ ℕ) (r : ℝ) 
   refine ⟨box.image toIdx, fun a ↦ r * ∏ i, ci i (a i), fun a ha ↦ ?_, ?_⟩
   · rcases Finset.mem_image.mp ha with ⟨f, _, rfl⟩
     have hle : ∀ i, toIdx f i ≤ s i := fun i ↦
-      Nat.lt_succ_iff.mp (Finset.mem_range.mp (f i).2)
+      Nat.lt_succ_iff.mp (Finset.mem_range.mp (f i).property)
     have hsum_s : (∑ i, s i) = s.sum fun _ n ↦ n := by
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
     exact (Finset.sum_le_sum fun i _ ↦ hle i).trans_eq hsum_s
@@ -404,7 +375,7 @@ theorem exists_mvHermite_expansion (P : MvPolynomial ι ℝ) :
   let S : Finset (ι → ℕ) := Finset.univ.biUnion T
   refine ⟨S, fun a ↦ ∑ s : ↥P.support, if a ∈ T s then cM s a else 0, fun a ha ↦ ?_, ?_⟩
   · rcases Finset.mem_biUnion.mp ha with ⟨s, _, has⟩
-    exact (hT_deg s a has).trans (MvPolynomial.le_totalDegree s.2)
+    exact (hT_deg s a has).trans (MvPolynomial.le_totalDegree s.property)
   · conv_lhs => rw [P.as_sum]
     calc ∑ s ∈ P.support, MvPolynomial.monomial s (P.coeff s)
         = ∑ s : ↥P.support, MvPolynomial.monomial (s : ι →₀ ℕ) (P.coeff s) :=
@@ -512,34 +483,65 @@ section JansonHypercontractivity
 
 variable {ι : Type*} [Fintype ι]
 
-private lemma integrable_eval_mvPolynomial_stdGaussian (P : MvPolynomial ι ℝ) :
-    Integrable (fun x : EuclideanSpace ℝ ι ↦ MvPolynomial.eval x.ofLp P)
+private lemma memLp_eval_pow_pi_gaussianReal (i : ι) (n : ℕ) {r : ℝ≥0∞} (hr : r ≠ ∞) :
+    MemLp (fun x : ι → ℝ ↦ x i ^ n) r
+      (Measure.pi fun _ : ι ↦ (gaussianReal 0 1 : Measure ℝ)) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using memLp_const (1 : ℝ)
+  have h1d : MemLp (fun y : ℝ ↦ y ^ n) r (gaussianReal 0 1) := by
+    rcases eq_or_ne r 0 with rfl | hr0
+    · exact memLp_zero_iff.mpr ⟨by fun_prop, measure_lt_top _ _⟩
+    have hdiv := (memLp_id_gaussianReal' (μ := (0 : ℝ)) (v := (1 : ℝ≥0)) ((n : ℝ≥0∞) * r)
+      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top n) hr)).norm_rpow_div
+      (q := (n : ℝ≥0∞)) (Or.inr (Nat.cast_ne_zero.mpr hn)) (ENNReal.natCast_ne_top n)
+    have hexp : ((n : ℝ≥0∞) * r) / (n : ℝ≥0∞) = r := by
+      rw [mul_comm, mul_div_assoc, ENNReal.div_self (Nat.cast_ne_zero.mpr hn)
+        (ENNReal.natCast_ne_top n), mul_one]
+    rw [hexp, ENNReal.toReal_natCast] at hdiv
+    exact hdiv.congr_norm (by fun_prop) (Filter.Eventually.of_forall fun y ↦ by simp)
+  exact h1d.comp_measurePreserving (measurePreserving_eval (fun _ ↦ gaussianReal 0 1) i)
+
+/-- Every multivariate polynomial evaluation `x ↦ MvPolynomial.eval x.ofLp P` belongs to
+`L^r(stdGaussian (EuclideanSpace ℝ ι))` for every finite exponent `r ≠ ∞`. -/
+theorem eval_mvPolynomial_memLp_stdGaussian (P : MvPolynomial ι ℝ) {r : ℝ≥0∞} (hr : r ≠ ∞) :
+    MemLp (fun x : EuclideanSpace ℝ ι ↦ MvPolynomial.eval x.ofLp P) r
       (stdGaussian (EuclideanSpace ℝ ι)) := by
-  rw [← map_pi_eq_stdGaussian (ι := ι)]
+  have hpi : MemLp (fun x : ι → ℝ ↦ MvPolynomial.eval x P) r
+      (Measure.pi fun _ : ι ↦ (gaussianReal 0 1 : Measure ℝ)) := by
+    induction P using MvPolynomial.induction_on' with
+    | monomial s c =>
+      rw [show (fun x : ι → ℝ ↦ MvPolynomial.eval x (MvPolynomial.monomial s c)) =
+          fun x ↦ c * ∏ i ∈ s.support, x i ^ s i by
+        ext x; rw [MvPolynomial.eval_monomial, Finsupp.prod]]
+      rcases eq_or_ne s.support.card 0 with hcard | hcard
+      · simp [Finset.card_eq_zero.mp hcard, memLp_const]
+      · have hmem := MeasureTheory.MemLp.fun_prod (s := s.support)
+          (f := fun i (x : ι → ℝ) ↦ x i ^ s i) (p := fun _ ↦ (s.support.card : ℝ≥0∞) * r)
+          fun i _ ↦ memLp_eval_pow_pi_gaussianReal i (s i)
+            (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hr)
+        have hexp : (∑ _i ∈ s.support, ((s.support.card : ℝ≥0∞) * r)⁻¹)⁻¹ = r := by
+          have hinner : (s.support.card : ℝ≥0∞) * ((s.support.card : ℝ≥0∞) * r)⁻¹ = r⁻¹ := by
+            rw [ENNReal.mul_inv (Or.inl (Nat.cast_ne_zero.mpr hcard))
+              (Or.inl (ENNReal.natCast_ne_top _)), ← mul_assoc,
+              ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr hcard) (ENNReal.natCast_ne_top _),
+              one_mul]
+          rw [Finset.sum_const, nsmul_eq_mul, hinner, inv_inv]
+        exact (hexp ▸ hmem).const_mul c
+    | add P Q hP hQ =>
+      have hsum : (fun x : ι → ℝ ↦ MvPolynomial.eval x (P + Q)) =
+          (fun x ↦ MvPolynomial.eval x P) + fun x ↦ MvPolynomial.eval x Q := by
+        ext x; simp
+      rw [hsum]; exact hP.add hQ
   have hcont : Continuous (fun x : EuclideanSpace ℝ ι ↦ MvPolynomial.eval x.ofLp P) :=
     (continuous_eval_pi P).comp (EuclideanSpace.equiv ι ℝ).continuous
-  rw [integrable_map_measure hcont.aestronglyMeasurable
-    (WithLp.measurable_toLp 2 (ι → ℝ)).aemeasurable]
-  change Integrable (fun x : ι → ℝ ↦ MvPolynomial.eval x P)
-    (Measure.pi fun _ : ι ↦ (gaussianReal 0 1 : Measure ℝ))
-  have hrew : (fun x : ι → ℝ ↦ MvPolynomial.eval x P) =
-      fun x : ι → ℝ ↦ ∑ s ∈ P.support, P.coeff s * ∏ i : ι, (x i) ^ (s i) := by
-    ext x
-    conv_lhs => rw [P.as_sum]
-    simp only [map_sum, MvPolynomial.eval_monomial, Finsupp.prod]
-    refine Finset.sum_congr rfl fun s _ ↦ ?_
-    congr 1
-    have hsub : ∏ i ∈ s.support, (x i) ^ (s i) = ∏ i : ι, (x i) ^ (s i) :=
-      Finset.prod_subset (Finset.subset_univ s.support) fun i _ hi ↦ by
-        rw [Finsupp.notMem_support_iff.mp hi, pow_zero]
-    exact hsub
-  rw [hrew]
-  refine integrable_finsetSum P.support fun s _ ↦ ?_
-  have hint_prod : Integrable (fun x : ι → ℝ ↦ ∏ i : ι, (x i) ^ (s i))
-      (Measure.pi fun _ : ι ↦ (gaussianReal 0 1 : Measure ℝ)) :=
-    Integrable.fintype_prod (f := fun (i : ι) (y : ℝ) ↦ y ^ (s i)) fun i ↦
-      TauCeti.integrable_pow_gaussianReal 0 1 (s i)
-  exact hint_prod.const_mul (P.coeff s)
+  rw [← map_pi_eq_stdGaussian (ι := ι)]
+  exact (memLp_map_measure_iff hcont.aestronglyMeasurable
+    (WithLp.measurable_toLp 2 (ι → ℝ)).aemeasurable).mpr hpi
+
+private lemma integrable_eval_mvPolynomial_stdGaussian (P : MvPolynomial ι ℝ) :
+    Integrable (fun x : EuclideanSpace ℝ ι ↦ MvPolynomial.eval x.ofLp P)
+      (stdGaussian (EuclideanSpace ℝ ι)) :=
+  (eval_mvPolynomial_memLp_stdGaussian P (by simp)).integrable one_le_two
 
 private lemma integrable_eval_shift_stdGaussian (t : ℝ) (P : MvPolynomial ι ℝ)
     (x : EuclideanSpace ℝ ι) :

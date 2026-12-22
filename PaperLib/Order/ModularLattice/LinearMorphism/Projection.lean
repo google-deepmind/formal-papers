@@ -48,6 +48,8 @@ elements via inclusions and join projections, and complement transitivity and st
   NJ, 1973.
 - F. Maeda and S. Maeda, *Theory of Symmetric Lattices*, Springer-Verlag, Berlin, 1970,
   doi:10.1007/978-3-642-46248-1.
+* Mauricio Medina-Bárcenas, Hugo Rincón Mejía, *$\mathfrak{m}$-Baer and $\mathfrak{m}$-Rickart
+  lattices*, arXiv:2204.11800 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,20 +69,20 @@ def projOrderIso (x x' : L) (h : IsCompl x x') : Set.Ici x' ≃o Set.Iic x where
   toFun b := ⟨(b : L) ⊓ x, inf_le_right⟩
   invFun c := ⟨(c : L) ⊔ x', le_sup_right⟩
   left_inv b := Subtype.ext <| by
-    have hb : x' ≤ (b : L) := b.2
+    have hb : x' ≤ (b : L) := b.property
     calc
       ((b : L) ⊓ x) ⊔ x' = x' ⊔ (x ⊓ (b : L)) := by rw [sup_comm, inf_comm]
       _ = (x' ⊔ x) ⊓ (b : L) := (sup_inf_assoc_of_le x hb).symm
       _ = (b : L) := by rw [sup_comm, h.sup_eq_top, top_inf_eq]
   right_inv c := Subtype.ext <| by
-    have hc : (c : L) ≤ x := c.2
+    have hc : (c : L) ≤ x := c.property
     calc
       ((c : L) ⊔ x') ⊓ x = (c : L) ⊔ (x' ⊓ x) := sup_inf_assoc_of_le x' hc
       _ = (c : L) := by rw [h.symm.inf_eq_bot, sup_bot_eq]
   map_rel_iff' {b₁ b₂} := by
     refine ⟨fun hle ↦ ?_, fun hle ↦ Subtype.mk_le_mk.mpr (inf_le_inf_right x hle)⟩
-    have hb₁ : x' ≤ (b₁ : L) := b₁.2
-    have hb₂ : x' ≤ (b₂ : L) := b₂.2
+    have hb₁ : x' ≤ (b₁ : L) := b₁.property
+    have hb₂ : x' ≤ (b₂ : L) := b₂.property
     have hsup : ((b₁ : L) ⊓ x) ⊔ x' ≤ ((b₂ : L) ⊓ x) ⊔ x' :=
       sup_le_sup_right (Subtype.coe_le_coe.mpr hle) x'
     calc
@@ -107,7 +109,7 @@ def proj (x x' : L) (h : IsCompl x x') : LinearMorphism L L :=
   mk' (fun a ↦ (a ⊔ x') ⊓ x) x' x
     (fun a ↦ by simp)
     (projOrderIso x x' h)
-    (fun a ↦ by simp [sup_eq_left.mpr a.2])
+    (fun a ↦ by simp [sup_eq_left.mpr a.property])
 
 /-- Evaluation formula for `PaperLib.Order.LinearMorphism.proj`. -/
 @[simp, grind =]
@@ -238,14 +240,16 @@ def corestrictIic (x : L') (φ : LinearMorphism L L') (hx : φ ⊤ ≤ x) :
     refine (isLinearMorphism_iff _).mpr
       ⟨φ.ker, ⟨φ ⊤, hx⟩, fun a ↦ Subtype.ext (φ.map_sup_ker a), ?_, ?_⟩
     · exact
-        { toFun := fun u ↦ ⟨⟨φ u.1, (φ.map_le_apply_top u.1).trans hx⟩, φ.map_le_apply_top u.1⟩
-          invFun := fun v ↦ φ.overline.symm ⟨v.1.1, v.2⟩
+        { toFun := fun u ↦ ⟨⟨φ u.val,
+            (φ.map_le_apply_top u.val).trans hx⟩, φ.map_le_apply_top u.val⟩
+          invFun := fun v ↦ φ.overline.symm ⟨v.val.val, v.property⟩
           left_inv := fun u ↦ by
-            have hu : (⟨φ u.1, φ.map_le_apply_top u.1⟩ : Set.Iic (φ ⊤)) = φ.overline u :=
+            have hu : (⟨φ u.val, φ.map_le_apply_top u.val⟩ : Set.Iic (φ ⊤)) = φ.overline u :=
               Subtype.ext (φ.coe_overline_apply u).symm
-            change φ.overline.symm ⟨φ u.1, φ.map_le_apply_top u.1⟩ = u
+            change φ.overline.symm ⟨φ u.val, φ.map_le_apply_top u.val⟩ = u
             rw [hu, φ.overline.symm_apply_apply]
-          right_inv := fun v ↦ Subtype.ext (Subtype.ext (φ.apply_overline_symm ⟨v.1.1, v.2⟩))
+          right_inv := fun v ↦ Subtype.ext (Subtype.ext
+              (φ.apply_overline_symm ⟨v.val.val, v.property⟩))
           map_rel_iff' := fun {u₁ u₂} ↦ by
             change φ (u₁ : L) ≤ φ (u₂ : L) ↔ u₁ ≤ u₂
             rw [← φ.coe_overline_apply u₁, ← φ.coe_overline_apply u₂, Subtype.coe_le_coe,
@@ -279,21 +283,22 @@ whenever `a ≤ φ.ker`, obtaining a linear morphism with kernel `⟨φ.ker, ha�
 @[expose]
 def restrictIci (a : L) (φ : LinearMorphism L L') (ha : a ≤ φ.ker) :
     LinearMorphism (Set.Ici a) L' where
-  toFun u := φ u.1
+  toFun u := φ u.val
   isLinearMorphism' := by
     refine (isLinearMorphism_iff _).mpr
-      ⟨⟨φ.ker, ha⟩, φ ⊤, fun u ↦ φ.map_sup_ker u.1, ?_, ?_⟩
+      ⟨⟨φ.ker, ha⟩, φ ⊤, fun u ↦ φ.map_sup_ker u.val, ?_, ?_⟩
     · exact
-        { toFun := fun v ↦ φ.overline ⟨v.1.1, v.2⟩
+        { toFun := fun v ↦ φ.overline ⟨v.val.val, v.property⟩
           invFun := fun w ↦
             ⟨⟨(φ.overline.symm w : L), ha.trans (φ.overline_symm_mem w)⟩, φ.overline_symm_mem w⟩
           left_inv := fun v ↦ by
             refine Subtype.ext (Subtype.ext ?_)
-            change (φ.overline.symm (φ.overline ⟨v.1.1, v.2⟩) : L) = v.1.1
+            change (φ.overline.symm (φ.overline ⟨v.val.val, v.property⟩) : L) = v.val.val
             rw [φ.overline.symm_apply_apply]
           right_inv := fun w ↦ Subtype.ext (φ.apply_overline_symm w)
           map_rel_iff' := fun {v₁ v₂} ↦ by
-            change φ.overline ⟨v₁.1.1, v₁.2⟩ ≤ φ.overline ⟨v₂.1.1, v₂.2⟩ ↔ v₁ ≤ v₂
+            change φ.overline ⟨v₁.val.val, v₁.property⟩ ≤ φ.overline ⟨v₂.val.val, v₂.property⟩ ↔
+                v₁ ≤ v₂
             rw [φ.overline.map_rel_iff]
             rfl }
     · exact fun _ ↦ rfl
@@ -325,40 +330,43 @@ an invariant initial interval `Set.Iic x` (`φ x ≤ x`), with kernel `⟨φ.ker
 @[expose]
 def restrictIic (x : L) (φ : LinearMorphism L L) (hx : φ x ≤ x) :
     LinearMorphism (Set.Iic x) (Set.Iic x) where
-  toFun u := ⟨φ u.1, (φ.monotone u.2).trans hx⟩
+  toFun u := ⟨φ u.val, (φ.monotone u.property).trans hx⟩
   isLinearMorphism' := by
     refine (isLinearMorphism_iff _).mpr
       ⟨⟨φ.ker ⊓ x, inf_le_right⟩, ⟨φ x, hx⟩, fun u ↦ Subtype.ext ?_, ?_, ?_⟩
-    · change φ (u.1 ⊔ (φ.ker ⊓ x)) = φ u.1
+    · change φ (u.val ⊔ (φ.ker ⊓ x)) = φ u.val
       rw [φ.map_sup, φ.apply_eq_bot_iff.mpr inf_le_left, sup_bot_eq]
     · exact
-        { toFun := fun u ↦ ⟨⟨φ u.1.1, (φ.monotone u.1.2).trans hx⟩, φ.monotone u.1.2⟩
+        { toFun := fun u ↦ ⟨⟨φ u.val.val,
+            (φ.monotone u.val.property).trans hx⟩, φ.monotone u.val.property⟩
           invFun := fun v ↦
-            ⟨⟨(φ.overline.symm ⟨v.1.1, v.2.trans (φ.map_le_apply_top x)⟩ : L) ⊓ x, inf_le_right⟩,
+            ⟨⟨(φ.overline.symm ⟨v.val.val, v.property.trans
+                (φ.map_le_apply_top x)⟩ : L) ⊓ x, inf_le_right⟩,
               inf_le_inf_right x (φ.overline_symm_mem _)⟩
           left_inv := fun u ↦ by
             refine Subtype.ext (Subtype.ext ?_)
-            change (φ.overline.symm ⟨φ u.1.1, (φ.monotone u.1.2).trans (φ.map_le_apply_top x)⟩ :
-              L) ⊓ x = u.1.1
-            have hu : (⟨φ u.1.1, (φ.monotone u.1.2).trans (φ.map_le_apply_top x)⟩ :
-                Set.Iic (φ ⊤)) = φ.overline ⟨u.1.1 ⊔ φ.ker, le_sup_right⟩ := by
+            change (φ.overline.symm ⟨φ u.val.val, (φ.monotone u.val.property).trans
+                (φ.map_le_apply_top x)⟩ :
+              L) ⊓ x = u.val.val
+            have hu : (⟨φ u.val.val, (φ.monotone u.val.property).trans (φ.map_le_apply_top x)⟩ :
+                Set.Iic (φ ⊤)) = φ.overline ⟨u.val.val ⊔ φ.ker, le_sup_right⟩ := by
               refine Subtype.ext ?_
               rw [φ.coe_overline_apply, φ.map_sup_ker]
             rw [hu, φ.overline.symm_apply_apply]
-            change (u.1.1 ⊔ φ.ker) ⊓ x = u.1.1
-            rw [sup_inf_assoc_of_le φ.ker u.1.2]
-            exact sup_eq_left.mpr u.2
+            change (u.val.val ⊔ φ.ker) ⊓ x = u.val.val
+            rw [sup_inf_assoc_of_le φ.ker u.val.property]
+            exact sup_eq_left.mpr u.property
           right_inv := fun v ↦ by
             refine Subtype.ext (Subtype.ext ?_)
-            let w : L := (φ.overline.symm ⟨v.1.1, v.2.trans (φ.map_le_apply_top x)⟩ : L)
-            change φ (w ⊓ x) = v.1.1
+            let w : L := (φ.overline.symm ⟨v.val.val, v.property.trans (φ.map_le_apply_top x)⟩ : L)
+            change φ (w ⊓ x) = v.val.val
             have hw_mem : φ.ker ≤ w := φ.overline_symm_mem _
             have hw_le : w ≤ φ.ker ⊔ x := by
               have hbar : φ.overline ⟨w, hw_mem⟩ ≤ φ.overline ⟨x ⊔ φ.ker, le_sup_right⟩ := by
                 refine Subtype.mk_le_mk.mpr ?_
                 change φ w ≤ φ (x ⊔ φ.ker)
                 rw [φ.apply_overline_symm, φ.map_sup_ker]
-                exact v.2
+                exact v.property
               exact (Subtype.coe_le_coe.mpr (φ.overline.map_rel_iff.mp hbar)).trans_eq
                 (sup_comm x φ.ker)
             have hw_eq : (w ⊓ x) ⊔ φ.ker = w := by
@@ -369,25 +377,28 @@ def restrictIic (x : L) (φ : LinearMorphism L L) (hx : φ x ≤ x) :
             calc
               φ (w ⊓ x) = φ ((w ⊓ x) ⊔ φ.ker) := (φ.map_sup_ker (w ⊓ x)).symm
               _ = φ w := by rw [hw_eq]
-              _ = v.1.1 := φ.apply_overline_symm ⟨v.1.1, v.2.trans (φ.map_le_apply_top x)⟩
+              _ = v.val.val :=
+                  φ.apply_overline_symm ⟨v.val.val, v.property.trans (φ.map_le_apply_top x)⟩
           map_rel_iff' := fun {u₁ u₂} ↦ by
             refine ⟨fun hle ↦ ?_, fun hle ↦ φ.monotone hle⟩
-            have hbar : φ.overline ⟨u₁.1.1 ⊔ φ.ker, le_sup_right⟩ ≤
-                φ.overline ⟨u₂.1.1 ⊔ φ.ker, le_sup_right⟩ := by
+            have hbar : φ.overline ⟨u₁.val.val ⊔ φ.ker, le_sup_right⟩ ≤
+                φ.overline ⟨u₂.val.val ⊔ φ.ker, le_sup_right⟩ := by
               refine Subtype.mk_le_mk.mpr ?_
-              change φ (u₁.1.1 ⊔ φ.ker) ≤ φ (u₂.1.1 ⊔ φ.ker)
+              change φ (u₁.val.val ⊔ φ.ker) ≤ φ (u₂.val.val ⊔ φ.ker)
               rw [φ.map_sup_ker, φ.map_sup_ker]
               exact hle
-            have hsup : u₁.1.1 ⊔ φ.ker ≤ u₂.1.1 ⊔ φ.ker := φ.overline.map_rel_iff.mp hbar
-            have hinf : (u₁.1.1 ⊔ φ.ker) ⊓ x ≤ (u₂.1.1 ⊔ φ.ker) ⊓ x := inf_le_inf_right x hsup
-            rw [sup_inf_assoc_of_le φ.ker u₁.1.2, sup_inf_assoc_of_le φ.ker u₂.1.2,
-              sup_eq_left.mpr u₁.2, sup_eq_left.mpr u₂.2] at hinf
+            have hsup : u₁.val.val ⊔ φ.ker ≤ u₂.val.val ⊔ φ.ker := φ.overline.map_rel_iff.mp hbar
+            have hinf : (u₁.val.val ⊔ φ.ker) ⊓ x ≤ (u₂.val.val ⊔ φ.ker) ⊓ x :=
+                inf_le_inf_right x hsup
+            rw [sup_inf_assoc_of_le φ.ker u₁.val.property, sup_inf_assoc_of_le φ.ker
+                u₂.val.property,
+              sup_eq_left.mpr u₁.property, sup_eq_left.mpr u₂.property] at hinf
             exact hinf }
     · exact fun _ ↦ rfl
 
 @[simp, grind =]
 theorem restrictIic_apply (x : L) (φ : LinearMorphism L L) (hx : φ x ≤ x) (u : Set.Iic x) :
-    restrictIic x φ hx u = ⟨φ u, (φ.monotone u.2).trans hx⟩ :=
+    restrictIic x φ hx u = ⟨φ u, (φ.monotone u.property).trans hx⟩ :=
   (congrFun (toFun_eq_coe (restrictIic x φ hx)).symm u)
 
 @[simp, grind =]
@@ -396,7 +407,7 @@ theorem ker_restrictIic (x : L) (φ : LinearMorphism L L) (hx : φ x ≤ x) :
   refine (eq_ker_of_iff (restrictIic x φ hx) fun u ↦ ?_).symm
   rw [restrictIic_apply, Subtype.ext_iff, Set.Iic.coe_bot, φ.apply_eq_bot_iff,
     ← Subtype.coe_le_coe]
-  exact ⟨fun h ↦ le_inf h u.2, fun h ↦ h.trans inf_le_left⟩
+  exact ⟨fun h ↦ le_inf h u.property, fun h ↦ h.trans inf_le_left⟩
 
 @[grind =]
 theorem restrictIic_apply_top (x : L) (φ : LinearMorphism L L) (hx : φ x ≤ x) :
@@ -441,7 +452,7 @@ theorem ker_extend (x x' y : L) (h : IsCompl x x')
   refine (eq_ker_of_iff (extend x x' y h φ) fun a ↦ ?_).symm
   rw [extend_apply, ← Set.Iic.coe_bot y, Subtype.coe_inj, φ.apply_eq_bot_iff,
     ← Subtype.coe_le_coe]
-  exact proj_le_iff x x' h φ.ker.2 a
+  exact proj_le_iff x x' h φ.ker.property a
 
 /-- Applying `PaperLib.Order.LinearMorphism.extend x x' y h φ` to `⊤` yields `(φ ⊤ : L)`. -/
 @[grind =]
@@ -468,7 +479,7 @@ theorem isCompl_iff_exists_splitting_inclusion (a : L) :
   · rintro ⟨a', ha⟩
     refine ⟨corestrictIic a (proj a a' ha) (proj_apply_top a a' ha).le, ext fun u ↦ ?_⟩
     rw [comp_apply, inclusion_apply, corestrictIic_apply, id_apply]
-    exact Subtype.ext (proj_apply_of_le a a' ha u.2)
+    exact Subtype.ext (proj_apply_of_le a a' ha u.property)
   · rintro ⟨φ, hφ⟩
     refine ⟨φ.ker, disjoint_iff.mpr ?_, codisjoint_iff.mpr ?_⟩
     · have hle : φ.ker ⊓ a ≤ φ.ker := inf_le_left
@@ -500,8 +511,9 @@ theorem isCompl_iff_exists_splitting_joinProj (a : L) :
     refine ⟨restrictIci a (proj a' a ha.symm) (ker_proj a' a ha.symm).ge, ext fun z ↦ ?_⟩
     rw [comp_apply, restrictIci_apply, proj_apply, joinProj_apply, id_apply]
     refine Subtype.ext ?_
-    change a ⊔ ((z.1 ⊔ a) ⊓ a') = z.1
-    rw [sup_eq_left.mpr z.2, inf_comm z.1 a', ← sup_inf_assoc_of_le a' z.2, ha.sup_eq_top,
+    change a ⊔ ((z.val ⊔ a) ⊓ a') = z.val
+    rw [sup_eq_left.mpr z.property, inf_comm z.val a', ← sup_inf_assoc_of_le a' z.property,
+        ha.sup_eq_top,
       top_inf_eq]
   · rintro ⟨φ, hφ⟩
     refine ⟨φ ⊤, disjoint_iff.mpr ?_, codisjoint_iff.mpr ?_⟩

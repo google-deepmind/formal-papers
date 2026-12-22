@@ -539,12 +539,12 @@ def IsDeg3Slice {D' D : Type} [Fintype D'] [Fintype D]
     (∀ (x : N.Vert) (y : N'.Face),
       N.Incident x (eF.symm (some y)) ↔
         match eV x with
-        | Sum.inl z => N'.Incident z.1 y
-        | Sum.inr i => ∃ j : Fin 3, j ≠ i.1 ∧ y = U j) ∧
+        | Sum.inl z => N'.Incident z.val y
+        | Sum.inr i => ∃ j : Fin 3, j ≠ i.val ∧ y = U j) ∧
     (∀ (x : N.Vert),
       N.Incident x (eF.symm none) ↔
         match eV x with
-        | Sum.inl z => ∃ i : Fin 3, cut i = false ∧ z.1 = g i
+        | Sum.inl z => ∃ i : Fin 3, cut i = false ∧ z.val = g i
         | Sum.inr _ => True)
 
 /-- Definitional unfolding of `SimpleGraph.IsDeg3Slice`. -/
@@ -562,12 +562,12 @@ theorem isDeg3Slice_def {D' D : Type} [Fintype D'] [Fintype D]
         (∀ (x : N.Vert) (y : N'.Face),
           N.Incident x (eF.symm (some y)) ↔
             match eV x with
-            | Sum.inl z => N'.Incident z.1 y
-            | Sum.inr i => ∃ j : Fin 3, j ≠ i.1 ∧ y = U j) ∧
+            | Sum.inl z => N'.Incident z.val y
+            | Sum.inr i => ∃ j : Fin 3, j ≠ i.val ∧ y = U j) ∧
         (∀ (x : N.Vert),
           N.Incident x (eF.symm none) ↔
             match eV x with
-            | Sum.inl z => ∃ i : Fin 3, cut i = false ∧ z.1 = g i
+            | Sum.inl z => ∃ i : Fin 3, cut i = false ∧ z.val = g i
             | Sum.inr _ => True) := rfl
 
 /-- **Unified Vertex-Slicing Lift**: any dual-symmetric realization of `N'` lifts across an
@@ -770,8 +770,8 @@ theorem realizesMap_of_isDeg3Slice {D' D : Type} [Fintype D'] [Fintype D]
   -- Vertex and face assignments (before recentering)
   let v₀ : N.Vert → E3 := fun x ↦
     match eV x with
-    | Sum.inl z => v' z.1
-    | Sum.inr i => q i.1
+    | Sum.inl z => v' z.val
+    | Sum.inr i => q i.val
   let a₀ : N.Face → E3 := fun F ↦
     match eF F with
     | some y => f' y
@@ -811,14 +811,14 @@ theorem realizesMap_of_isDeg3Slice {D' D : Type} [Fintype D'] [Fintype D]
       cases hx : eV x with
       | inl z =>
         simp only [hx] at hmatch
-        simpa [v₀, hx] using hinc' z.1 y hmatch
+        simpa [v₀, hx] using hinc' z.val y hmatch
       | inr i =>
         simp only [hx] at hmatch
         obtain ⟨j, hji, rfl⟩ := hmatch
         simp only [v₀, hx]
-        rw [hq_true i.1 i.2, inner_add_left, real_inner_smul_left, real_inner_smul_left,
+        rw [hq_true i.val i.property, inner_add_left, real_inner_smul_left, real_inner_smul_left,
           hinc' w (U j) ((hw_inc (U j)).mpr ⟨j, rfl⟩),
-          hinc' (g i.1) (U j) ((hgU_inc i.1 j).mpr (Ne.symm hji))]
+          hinc' (g i.val) (U j) ((hgU_inc i.val j).mpr (Ne.symm hji))]
         ring
     | none =>
       have hFeq : F = eF.symm none := eF.injective (by simp [hF])
@@ -832,7 +832,7 @@ theorem realizesMap_of_isDeg3Slice {D' D : Type} [Fintype D'] [Fintype D]
           obtain ⟨i, hci, hzg⟩ := hmatch
           simp only [v₀, hx, hzg, ← hq_false i hci, hℓ_q i]
         | inr i =>
-          simp only [v₀, hx, hℓ_q i.1]
+          simp only [v₀, hx, hℓ_q i.val]
       linarith [hℓ_inner (v₀ x)]
   have hninc₀ : ∀ (x : N.Vert) (F : N.Face),
       ¬ N.Incident x F → ⟪v₀ x, a₀ F⟫ < b₀ F := by
@@ -842,30 +842,30 @@ theorem realizesMap_of_isDeg3Slice {D' D : Type} [Fintype D'] [Fintype D]
       have hFeq : F = eF.symm (some y) := eF.injective (by simp [hF])
       rw [hFeq] at hnI
       have hmatch : ¬ (match eV x with
-          | Sum.inl z => N'.Incident z.1 y
-          | Sum.inr i => ∃ j : Fin 3, j ≠ i.1 ∧ y = U j) :=
+          | Sum.inl z => N'.Incident z.val y
+          | Sum.inr i => ∃ j : Fin 3, j ≠ i.val ∧ y = U j) :=
         fun h ↦ hnI ((hinc_some x y).mpr h)
       simp only [a₀, b₀, hF]
       cases hx : eV x with
       | inl z =>
         simp only [hx] at hmatch
-        simpa [v₀, hx] using hninc' z.1 y hmatch
+        simpa [v₀, hx] using hninc' z.val y hmatch
       | inr i =>
         simp only [hx] at hmatch
         simp only [v₀, hx]
-        rw [hq_true i.1 i.2, inner_add_left, real_inner_smul_left, real_inner_smul_left]
+        rw [hq_true i.val i.property, inner_add_left, real_inner_smul_left, real_inner_smul_left]
         by_cases hyw : N'.Incident w y
         · obtain ⟨j, rfl⟩ := (hw_inc y).mp hyw
-          have hji : j = i.1 := by by_contra hne; exact hmatch ⟨j, hne, rfl⟩
+          have hji : j = i.val := by by_contra hne; exact hmatch ⟨j, hne, rfl⟩
           rw [hji]
-          have h1 : ⟪v' w, f' (U i.1)⟫ = 1 :=
-            hinc' w (U i.1) ((hw_inc (U i.1)).mpr ⟨i.1, rfl⟩)
-          have h2 : ⟪v' (g i.1), f' (U i.1)⟫ < 1 :=
-            hninc' (g i.1) (U i.1) (by rw [hgU_inc]; exact fun h ↦ h rfl)
+          have h1 : ⟪v' w, f' (U i.val)⟫ = 1 :=
+            hinc' w (U i.val) ((hw_inc (U i.val)).mpr ⟨i.val, rfl⟩)
+          have h2 : ⟪v' (g i.val), f' (U i.val)⟫ < 1 :=
+            hninc' (g i.val) (U i.val) (by rw [hgU_inc]; exact fun h ↦ h rfl)
           linarith
         · have h1 : ⟪v' w, f' y⟫ < 1 := hninc' w y hyw
-          have h2 : ⟪v' (g i.1), f' y⟫ ≤ 1 := by
-            by_cases hI : N'.Incident (g i.1) y
+          have h2 : ⟪v' (g i.val), f' y⟫ ≤ 1 := by
+            by_cases hI : N'.Incident (g i.val) y
             · exact (hinc' _ _ hI).le
             · exact (hninc' _ _ hI).le
           linarith
@@ -873,7 +873,7 @@ theorem realizesMap_of_isDeg3Slice {D' D : Type} [Fintype D'] [Fintype D]
       have hFeq : F = eF.symm none := eF.injective (by simp [hF])
       rw [hFeq] at hnI
       have hmatch : ¬ (match eV x with
-          | Sum.inl z => ∃ i : Fin 3, cut i = false ∧ z.1 = g i
+          | Sum.inl z => ∃ i : Fin 3, cut i = false ∧ z.val = g i
           | Sum.inr _ => True) :=
         fun h ↦ hnI ((hinc_none x).mpr h)
       simp only [a₀, b₀, hF]
@@ -882,7 +882,7 @@ theorem realizesMap_of_isDeg3Slice {D' D : Type} [Fintype D'] [Fintype D]
         | inl z =>
           simp only [hx] at hmatch
           simp only [v₀, hx]
-          by_cases hzg : ∃ i : Fin 3, z.1 = g i
+          by_cases hzg : ∃ i : Fin 3, z.val = g i
           · obtain ⟨i, hzi⟩ := hzg
             have hct : cut i = true := by
               cases hci : cut i
@@ -894,11 +894,11 @@ theorem realizesMap_of_isDeg3Slice {D' D : Type} [Fintype D'] [Fintype D]
               Finset.mem_univ, ↓reduceIte, c, hct]
             norm_num
           · push Not at hzg
-            have h1 := hsum_gt_one z.1 z.2 hzg
-            have h2 : ∑ i : Fin 3, α i (v' z.1) ≤ ∑ i : Fin 3, c i * α i (v' z.1) :=
+            have h1 := hsum_gt_one z.val z.property hzg
+            have h2 : ∑ i : Fin 3, α i (v' z.val) ≤ ∑ i : Fin 3, c i * α i (v' z.val) :=
               Finset.sum_le_sum fun i _ ↦
                 le_mul_of_one_le_left
-                  (hα_nonneg (subset_convexHull ℝ _ ⟨z.1, rfl⟩) i) (hc_ge1 i)
+                  (hα_nonneg (subset_convexHull ℝ _ ⟨z.val, rfl⟩) i) (hc_ge1 i)
             linarith
         | inr i =>
           simp only [hx] at hmatch

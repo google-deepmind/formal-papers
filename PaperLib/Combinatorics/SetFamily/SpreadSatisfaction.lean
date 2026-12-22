@@ -39,6 +39,11 @@ product measures, pairwise disjointness, and spread set families on a finite gro
 - `BooleanFunction.isSpreadMeasure_of_weighted_spread`
 - `BooleanFunction.rao_weighted_spread_satisfaction`
 - `BooleanFunction.rao_spread_family_satisfaction`
+
+## References
+
+* Jeremy Chizewer, *On Restricted Intersections and the Sunflower Problem*, arXiv:2307.01374
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,28 +63,28 @@ private lemma card_colorings_fiber_eq {X : Type*} [Fintype X] [DecidableEq X] {r
     ((Finset.univ : Finset (X → Fin r)).filter fun c ↦ colorFiber c i = A).card =
       (r - 1) ^ (Fintype.card X - A.card) := by
   let e : {c : X → Fin r // colorFiber c i = A} ≃ ({x : X // x ∉ A} → {j : Fin r // j ≠ i}) :=
-    { toFun := fun c x ↦ ⟨c.1 x.1, fun hEq ↦ by
-        have hxF : x.1 ∈ colorFiber c.1 i := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hEq⟩
-        rw [c.2] at hxF
-        exact x.2 hxF⟩
-      invFun := fun g ↦ ⟨fun x ↦ if hx : x ∈ A then i else (g ⟨x, hx⟩).1, by
+    { toFun := fun c x ↦ ⟨c.val x.val, fun hEq ↦ by
+        have hxF : x.val ∈ colorFiber c.val i := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hEq⟩
+        rw [c.property] at hxF
+        exact x.property hxF⟩
+      invFun := fun g ↦ ⟨fun x ↦ if hx : x ∈ A then i else (g ⟨x, hx⟩).val, by
         ext x
         simp only [colorFiber, Finset.mem_filter, Finset.mem_univ, true_and]
         by_cases hx : x ∈ A
         · simp [hx]
-        · simp [hx, (g ⟨x, hx⟩).2]⟩
+        · simp [hx, (g ⟨x, hx⟩).property]⟩
       left_inv := fun c ↦ by
         apply Subtype.ext
         funext x
         by_cases hx : x ∈ A
         · simp only [hx, ↓reduceDIte]
-          have hMem : x ∈ colorFiber c.1 i := c.2.symm ▸ hx
+          have hMem : x ∈ colorFiber c.val i := c.property.symm ▸ hx
           exact (Finset.mem_filter.mp hMem).2.symm
         · simp [hx]
       right_inv := fun g ↦ by
         funext x
         apply Subtype.ext
-        simp [x.2] }
+        simp [x.property] }
   have hL : ((Finset.univ : Finset (X → Fin r)).filter fun c ↦ colorFiber c i = A).card =
       Fintype.card {c : X → Fin r // colorFiber c i = A} := by rw [Fintype.card_subtype]
   have hCardJ : Fintype.card {j : Fin r // j ≠ i} = r - 1 := by
@@ -778,7 +783,7 @@ private lemma half_pow_mul_rSeq_le {β : ℝ} (hβPos : 0 < β) (k : ℕ) :
     linarith
   have hHalfExp : ∀ m : ℕ, (1 / 2 : ℝ) ^ m = Real.exp (- (m : ℝ) * Real.log 2) := fun m ↦ by
     rw [show - (m : ℝ) * Real.log 2 = (m : ℝ) * (- Real.log 2) by ring,
-      Real.exp_nat_mul, Real.exp_neg, Real.exp_log zero_lt_two, one_div]
+      Real.exp_natCast_mul, Real.exp_neg, Real.exp_log zero_lt_two, one_div]
   rw [← pow_mul, hHalfExp (2 ^ k * rSeq β k)]
   have hRHS : β * (1 / 2 : ℝ) ^ (k + 2) =
       Real.exp (- ((k : ℝ) + 2 + Real.log (1 / β) / Real.log 2) * Real.log 2) := by
@@ -872,7 +877,7 @@ private lemma exists_conditioned_family {X : Type*} [Fintype X] [DecidableEq X]
       simp only [Finset.empty_subset, Finset.filter_true, Finset.card_empty, pow_zero]
       exact hTot'.le
     · have hCardPos : 1 ≤ T.card := Nat.one_le_iff_ne_zero.mpr (Finset.card_ne_zero.mpr
-        (Finset.nonempty_iff_ne_empty.mpr hTEmpty))
+        (Finset.ne_empty_iff_nonempty.mp hTEmpty))
       have hLHS : (∑ U : Finset X with T ⊆ U, ν' U) =
           (∑ S ∈ G, if T ⊆ shrinkSet ℋ k W S then ν S else 0) / Z := by
         rw [Finset.sum_filter]

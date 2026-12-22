@@ -398,24 +398,24 @@ variable {V : Type*}
 /-- The canonical `P₅`-free extremal graph on `Fin n`, consisting of `n / 4` vertex-disjoint copies
 of `K₄` together with a remainder clique `K_{n % 4}`. -/
 def p5ExtremalGraph (n : ℕ) : SimpleGraph (Fin n) where
-  Adj u v := u ≠ v ∧ u.1 / 4 = v.1 / 4
+  Adj u v := u ≠ v ∧ u.val / 4 = v.val / 4
   symm.symm _ _ h := ⟨h.1.symm, h.2.symm⟩
   loopless.irrefl _ h := h.1 rfl
 
 /-- Definitional unfolding of adjacency in `SimpleGraph.p5ExtremalGraph`. -/
 theorem p5ExtremalGraph_def (n : ℕ) :
-    (p5ExtremalGraph n).Adj = fun u v ↦ u ≠ v ∧ u.1 / 4 = v.1 / 4 :=
+    (p5ExtremalGraph n).Adj = fun u v ↦ u ≠ v ∧ u.val / 4 = v.val / 4 :=
   rfl
 
 @[simp, grind =]
 theorem p5ExtremalGraph_adj {n : ℕ} {u v : Fin n} :
-    (p5ExtremalGraph n).Adj u v ↔ u ≠ v ∧ u.1 / 4 = v.1 / 4 :=
+    (p5ExtremalGraph n).Adj u v ↔ u ≠ v ∧ u.val / 4 = v.val / 4 :=
   Iff.rfl
 
 /-- Decidability of adjacency in `SimpleGraph.p5ExtremalGraph`. -/
 instance instDecidableRelP5ExtremalGraphAdj (n : ℕ) :
     DecidableRel (p5ExtremalGraph n).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ u.1 / 4 = v.1 / 4))
+  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ u.val / 4 = v.val / 4))
 
 /-- Canonical isomorphism identifying `p5ExtremalGraph n` with the disjoint union of `n / 4`
 copies of `K₄` and a remainder clique `K_{n % 4}`. -/
@@ -423,20 +423,20 @@ def p5ExtremalGraphIsoCliqueUnion (n : ℕ) :
     p5ExtremalGraph n ≃g
       cliqueUnion (fun _ : Fin (n / 4) ↦ 4) ⊕g (⊤ : SimpleGraph (Fin (n % 4))) where
   toFun u :=
-    if h : u.1 / 4 < n / 4 then
-      .inl ⟨⟨u.1 / 4, h⟩, ⟨u.1 % 4, Nat.mod_lt _ (by omega)⟩⟩
+    if h : u.val / 4 < n / 4 then
+      .inl ⟨⟨u.val / 4, h⟩, ⟨u.val % 4, Nat.mod_lt _ (by omega)⟩⟩
     else
-      .inr ⟨u.1 % 4, by omega⟩
+      .inr ⟨u.val % 4, by omega⟩
   invFun
-    | .inl ⟨q, r⟩ => ⟨4 * q.1 + r.1, by omega⟩
-    | .inr r => ⟨4 * (n / 4) + r.1, by omega⟩
+    | .inl ⟨q, r⟩ => ⟨4 * q.val + r.val, by omega⟩
+    | .inr r => ⟨4 * (n / 4) + r.val, by omega⟩
   left_inv u := by dsimp only; split_ifs <;> (apply Fin.ext; dsimp only; omega)
   right_inv x := by
     rcases x with ⟨q, r⟩ | r
-    · simp only [show (4 * q.1 + r.1) / 4 < n / 4 by omega, ↓reduceDIte, Sum.inl.injEq,
+    · simp only [show (4 * q.val + r.val) / 4 < n / 4 by omega, ↓reduceDIte, Sum.inl.injEq,
         Sigma.mk.inj_iff, heq_eq_eq]
       exact ⟨Fin.ext (by dsimp only; omega), Fin.ext (by dsimp only; omega)⟩
-    · simp only [show ¬ (4 * (n / 4) + r.1) / 4 < n / 4 by omega, ↓reduceDIte, Sum.inr.injEq]
+    · simp only [show ¬ (4 * (n / 4) + r.val) / 4 < n / 4 by omega, ↓reduceDIte, Sum.inr.injEq]
       exact Fin.ext (by dsimp only; omega)
   map_rel_iff' := by
     intro u v; dsimp only [Equiv.coe_fn_mk]
@@ -454,19 +454,20 @@ def p5ExtremalGraphIsoCliqueUnion (n : ℕ) :
 theorem free_pathGraph_five_p5ExtremalGraph (n : ℕ) :
     (pathGraph 5).Free (p5ExtremalGraph n) := by
   rintro ⟨f⟩
-  have hadj : ∀ i : Fin 4, (f ⟨i.1, by omega⟩).1 / 4 = (f ⟨i.1 + 1, by omega⟩).1 / 4 := fun i ↦
+  have hadj : ∀ i : Fin 4, (f ⟨i.val, by omega⟩).val / 4 = (f ⟨i.val + 1, by omega⟩).val / 4 :=
+      fun i ↦
     ((p5ExtremalGraph_adj).mp (f.toHom.map_rel (by simp [pathGraph_adj]))).2
-  have hsame : ∀ i : Fin 5, (f i).1 / 4 = (f 0).1 / 4 := fun i ↦ by
-    induction hi : i.1 generalizing i with
-    | zero => exact congrArg (fun x : Fin 5 ↦ (f x).1 / 4) (Fin.ext hi)
+  have hsame : ∀ i : Fin 5, (f i).val / 4 = (f 0).val / 4 := fun i ↦ by
+    induction hi : i.val generalizing i with
+    | zero => exact congrArg (fun x : Fin 5 ↦ (f x).val / 4) (Fin.ext hi)
     | succ k ih =>
       have hk : k < 4 := by omega
       rw [← show (⟨k + 1, by omega⟩ : Fin 5) = i from Fin.ext hi.symm, ← hadj ⟨k, hk⟩]
       exact ih ⟨k, by omega⟩ rfl
   have hcard := Fintype.card_le_of_injective
-    (fun i : Fin 5 ↦ (⟨(f i).1 % 4, Nat.mod_lt _ (by omega)⟩ : Fin 4)) fun i j hij ↦ by
-      have hmod : (f i).1 % 4 = (f j).1 % 4 := congrArg Fin.val hij
-      have hdiv : (f i).1 / 4 = (f j).1 / 4 := (hsame i).trans (hsame j).symm
+    (fun i : Fin 5 ↦ (⟨(f i).val % 4, Nat.mod_lt _ (by omega)⟩ : Fin 4)) fun i j hij ↦ by
+      have hmod : (f i).val % 4 = (f j).val % 4 := congrArg Fin.val hij
+      have hdiv : (f i).val / 4 = (f j).val / 4 := (hsame i).trans (hsame j).symm
       exact f.injective (show f i = f j from Fin.ext (by omega))
   simp at hcard
 
@@ -497,8 +498,9 @@ private lemma exists_isPath_of_length_le {G : SimpleGraph V} {u v : V} {p : G.Wa
 private lemma not_free_pathGraph_five_of_five {G : SimpleGraph V} {v₀ v₁ v₂ v₃ v₄ : V}
     (h01 : G.Adj v₀ v₁) (h12 : G.Adj v₁ v₂) (h23 : G.Adj v₂ v₃) (h34 : G.Adj v₃ v₄)
     (hnd : [v₀, v₁, v₂, v₃, v₄].Nodup) : ¬ (pathGraph 5).Free G := by
-  rw [Free, not_not, pathGraph_isContained_iff (by omega)]
-  exact ⟨v₀, v₄, .cons h01 (.cons h12 (.cons h23 (.cons h34 .nil))), Walk.IsPath.mk' hnd, rfl⟩
+  rw [Free, not_not]
+  exact (Walk.IsPath.mk' (p := .cons h01 (.cons h12 (.cons h23 (.cons h34 .nil))))
+    hnd).isContained_pathGraph
 
 private lemma exists_adj_out_in_of_connected {G : SimpleGraph V} (hconn : G.Connected)
     {S : Finset V} (hSne : S.Nonempty) (hSc : ∃ x : V, x ∉ S) :
@@ -527,7 +529,7 @@ private lemma cycle_length_eq_three_of_connected_of_free_pathGraph_five [Fintype
     by_cases hge5 : 5 ≤ (Walk.cons h01 rest).length
     · obtain ⟨a, b, q, hq, hqlen⟩ := exists_isPath_of_length_le (Walk.IsPath.mk' hc.support_nodup)
         (k := 4) (by simp only [Walk.length_cons] at hge5; omega)
-      exact hfree ((pathGraph_isContained_iff (by omega)).mpr ⟨a, b, q, hq, hqlen⟩)
+      exact hfree (by have h := hq.isContained_pathGraph; rwa [hqlen] at h)
     · have hlen3 : rest.length = 3 := by simp only [Walk.length_cons] at hge3 hne3 hge5; omega
       cases rest with | nil => simp at hlen3 | @cons _ v₂ _ h12 r2 =>
       cases r2 with | nil => simp at hlen3 | @cons _ v₃ _ h23 r3 =>
@@ -572,15 +574,16 @@ private lemma is3Clique_eq_of_connected_of_free_pathGraph_five [Fintype V]
   by_contra hne
   have hle2 : (T₁ ∩ T₂).card ≤ 2 := by_contra fun hge3 ↦ by
     have hc : (T₁ ∩ T₂).card = 3 := by
-      have := card_le_card (inter_subset_left (s₁ := T₁) (s₂ := T₂)); rw [hT₁.2] at this; omega
-    exact hne ((eq_of_subset_of_card_le inter_subset_left (by rw [hc, hT₁.2])).symm.trans
-      (eq_of_subset_of_card_le inter_subset_right (by rw [hc, hT₂.2])))
+      have := card_le_card (inter_subset_left (s₁ := T₁) (s₂ :=
+          T₂)); rw [hT₁.card_eq] at this; omega
+    exact hne ((eq_of_subset_of_card_le inter_subset_left (by rw [hc, hT₁.card_eq])).symm.trans
+      (eq_of_subset_of_card_le inter_subset_right (by rw [hc, hT₂.card_eq])))
   by_cases h2 : (T₁ ∩ T₂).card = 2
   · obtain ⟨u, v, huv, hIeq⟩ := card_eq_two.mp h2
     obtain ⟨x, hxEq⟩ := card_eq_one.mp
-      (by rw [card_sdiff_of_subset (inter_subset_left (s₁ := T₁) (s₂ := T₂)), hT₁.2, h2])
+      (by rw [card_sdiff_of_subset (inter_subset_left (s₁ := T₁) (s₂ := T₂)), hT₁.card_eq, h2])
     obtain ⟨y, hyEq⟩ := card_eq_one.mp
-      (by rw [card_sdiff_of_subset (inter_subset_right (s₁ := T₁) (s₂ := T₂)), hT₂.2, h2])
+      (by rw [card_sdiff_of_subset (inter_subset_right (s₁ := T₁) (s₂ := T₂)), hT₂.card_eq, h2])
     have hx := mem_sdiff.mp (hxEq ▸ mem_singleton_self x)
     have hy := mem_sdiff.mp (hyEq ▸ mem_singleton_self y)
     have huI : u ∈ T₁ ∩ T₂ := hIeq ▸ by simp
@@ -588,10 +591,10 @@ private lemma is3Clique_eq_of_connected_of_free_pathGraph_five [Fintype V]
     have hxu : x ≠ u := fun h ↦ hx.2 (h ▸ huI); have hxv : x ≠ v := fun h ↦ hx.2 (h ▸ hvI)
     have hyu : y ≠ u := fun h ↦ hy.2 (h ▸ huI); have hyv : y ≠ v := fun h ↦ hy.2 (h ▸ hvI)
     have hxy : x ≠ y := fun h ↦ hx.2 (mem_inter.mpr ⟨hx.1, h ▸ hy.1⟩)
-    let c : G.Walk u u := .cons (hT₁.1 (mem_inter.mp huI).1 hx.1 hxu.symm)
-      (.cons (hT₁.1 hx.1 (mem_inter.mp hvI).1 hxv)
-        (.cons (hT₂.1 (mem_inter.mp hvI).2 hy.1 hyv.symm)
-          (.cons (hT₂.1 hy.1 (mem_inter.mp huI).2 hyu) .nil)))
+    let c : G.Walk u u := .cons (hT₁.isClique (mem_inter.mp huI).1 hx.1 hxu.symm)
+      (.cons (hT₁.isClique hx.1 (mem_inter.mp hvI).1 hxv)
+        (.cons (hT₂.isClique (mem_inter.mp hvI).2 hy.1 hyv.symm)
+          (.cons (hT₂.isClique hy.1 (mem_inter.mp huI).2 hyu) .nil)))
     have hc : c.IsCycle :=
       ⟨⟨⟨by simp only [c, Walk.edges_cons, Walk.edges_nil, List.nodup_cons, List.mem_cons,
             List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true, Sym2.eq_iff]; tauto⟩,
@@ -602,9 +605,9 @@ private lemma is3Clique_eq_of_connected_of_free_pathGraph_five [Fintype V]
     · obtain ⟨v, hvEq⟩ := card_eq_one.mp h1
       have hvI : v ∈ T₁ ∩ T₂ := hvEq ▸ mem_singleton_self v
       obtain ⟨a, b, hab, h1eq⟩ := card_eq_two.mp
-        (by rw [card_erase_of_mem (mem_inter.mp hvI).1, hT₁.2])
+        (by rw [card_erase_of_mem (mem_inter.mp hvI).1, hT₁.card_eq])
       obtain ⟨c, d, hcd, h2eq⟩ := card_eq_two.mp
-        (by rw [card_erase_of_mem (mem_inter.mp hvI).2, hT₂.2])
+        (by rw [card_erase_of_mem (mem_inter.mp hvI).2, hT₂.card_eq])
       have ha1 : a ∈ T₁.erase v := by simp [h1eq]
       have hb1 : b ∈ T₁.erase v := by simp [h1eq]
       have hc2 : c ∈ T₂.erase v := by simp [h2eq]
@@ -613,20 +616,20 @@ private lemma is3Clique_eq_of_connected_of_free_pathGraph_five [Fintype V]
         (mem_erase.mp hx).1 <| mem_singleton.mp <|
           hvEq ▸ mem_inter.mpr ⟨mem_of_mem_erase hx, hxy ▸ mem_of_mem_erase hy⟩
       exact not_free_pathGraph_five_of_five
-        (hT₁.1 (mem_of_mem_erase ha1) (mem_of_mem_erase hb1) hab)
-        (hT₁.1 (mem_of_mem_erase hb1) (mem_inter.mp hvI).1 (mem_erase.mp hb1).1)
-        (hT₂.1 (mem_inter.mp hvI).2 (mem_of_mem_erase hc2) (mem_erase.mp hc2).1.symm)
-        (hT₂.1 (mem_of_mem_erase hc2) (mem_of_mem_erase hd2) hcd)
+        (hT₁.isClique (mem_of_mem_erase ha1) (mem_of_mem_erase hb1) hab)
+        (hT₁.isClique (mem_of_mem_erase hb1) (mem_inter.mp hvI).1 (mem_erase.mp hb1).1)
+        (hT₂.isClique (mem_inter.mp hvI).2 (mem_of_mem_erase hc2) (mem_erase.mp hc2).1.symm)
+        (hT₂.isClique (mem_of_mem_erase hc2) (mem_of_mem_erase hd2) hcd)
         (by simp [hab, (mem_erase.mp ha1).1, (mem_erase.mp hb1).1, (mem_erase.mp hc2).1.symm,
           (mem_erase.mp hd2).1.symm, hcd,
           hdisj a ha1 c hc2, hdisj a ha1 d hd2, hdisj b hb1 c hc2, hdisj b hb1 d hd2]) hfree
     · have hdisj : Disjoint T₁ T₂ := Finset.disjoint_iff_inter_eq_empty.mpr
         (card_eq_zero.mp (by omega))
       have hexL : ∃ ℓ, ∃ u ∈ T₁, ∃ v ∈ T₂, ∃ p : G.Walk u v, p.IsPath ∧ p.length = ℓ := by
-        obtain ⟨u, hu⟩ := card_pos.mp (by rw [hT₁.2]; omega)
-        obtain ⟨v, hv⟩ := card_pos.mp (by rw [hT₂.2]; omega)
+        obtain ⟨u, hu⟩ := card_pos.mp (by rw [hT₁.card_eq]; omega)
+        obtain ⟨v, hv⟩ := card_pos.mp (by rw [hT₂.card_eq]; omega)
         obtain ⟨p⟩ := hconn u v
-        exact ⟨p.toPath.1.length, u, hu, v, hv, p.toPath.1, p.toPath.2, rfl⟩
+        exact ⟨p.toPath.val.length, u, hu, v, hv, p.toPath.val, p.toPath.property, rfl⟩
       set ℓ := Nat.find hexL
       obtain ⟨u, huT₁, v, hvT₂, p, hp, hplen⟩ := Nat.find_spec hexL
       have hnoT₁ : ∀ x ∈ p.support, x ∈ T₁ → x = u := fun x hxp hxT₁ ↦ by_contra fun hxu ↦ by
@@ -643,8 +646,8 @@ private lemma is3Clique_eq_of_connected_of_free_pathGraph_five [Fintype V]
           hyv ((p.dropUntil y hyp).eq_of_length_eq_zero (by omega))
         exact Nat.find_min hexL (by omega : (p.takeUntil y hyp).length < ℓ)
           ⟨u, huT₁, y, hyT₂, p.takeUntil y hyp, hp.takeUntil hyp, rfl⟩
-      obtain ⟨a, b, hab, h1eq⟩ := card_eq_two.mp (by rw [card_erase_of_mem huT₁, hT₁.2])
-      obtain ⟨c, _, _, h2eq⟩ := card_eq_two.mp (by rw [card_erase_of_mem hvT₂, hT₂.2])
+      obtain ⟨a, b, hab, h1eq⟩ := card_eq_two.mp (by rw [card_erase_of_mem huT₁, hT₁.card_eq])
+      obtain ⟨c, _, _, h2eq⟩ := card_eq_two.mp (by rw [card_erase_of_mem hvT₂, hT₂.card_eq])
       have ha1 : a ∈ T₁.erase u := by simp [h1eq]
       have hb1 : b ∈ T₁.erase u := by simp [h1eq]
       have hc2 : c ∈ T₂.erase v := by simp [h2eq]
@@ -658,15 +661,15 @@ private lemma is3Clique_eq_of_connected_of_free_pathGraph_five [Fintype V]
       have hp_pos : 1 ≤ p.length := by_contra fun h0' ↦
         Finset.disjoint_left.mp hdisj huT₁ ((p.eq_of_length_eq_zero (by omega)) ▸ hvT₂)
       let q : G.Walk a c :=
-        .cons (hT₁.1 (mem_of_mem_erase ha1) (mem_of_mem_erase hb1) hab)
-          (.cons (hT₁.1 (mem_of_mem_erase hb1) huT₁ (mem_erase.mp hb1).1)
-            (p.concat (hT₂.1 hvT₂ (mem_of_mem_erase hc2) (mem_erase.mp hc2).1.symm)))
+        .cons (hT₁.isClique (mem_of_mem_erase ha1) (mem_of_mem_erase hb1) hab)
+          (.cons (hT₁.isClique (mem_of_mem_erase hb1) huT₁ (mem_erase.mp hb1).1)
+            (p.concat (hT₂.isClique hvT₂ (mem_of_mem_erase hc2) (mem_erase.mp hc2).1.symm)))
       have hqpath : q.IsPath := ((hp.concat hc_not _).cons
         (by simp [Walk.support_concat, hb_not, hbc])).cons
         (by simp [Walk.support_cons, Walk.support_concat, ha_not, hab, hac])
       obtain ⟨x₀, y₀, r, hr, hrlen⟩ := exists_isPath_of_length_le hqpath (k := 4)
         (by simp [q]; omega)
-      exact hfree ((pathGraph_isContained_iff (by omega)).mpr ⟨x₀, y₀, r, hr, hrlen⟩)
+      exact hfree (by have h := hr.isContained_pathGraph; rwa [hrlen] at h)
 
 /-- Every connected finite `P₅`-free graph on `m ≥ 5` vertices has at most `m` edges. -/
 theorem card_edgeFinset_le_card_of_connected_of_free_pathGraph_five [Fintype V]
@@ -698,7 +701,7 @@ theorem card_edgeFinset_le_card_of_connected_of_free_pathGraph_five [Fintype V]
       have heq := is3Clique_eq_of_connected_of_free_pathGraph_five hconn hm hfree
         (is3Clique_triple_iff.mpr ⟨hle ha01, hle ha20.symm, hle ha12⟩) hT
       exact ((deleteEdges_adj (G := G) (s := {s(v₀, v₁)})).mp
-        (hT'G'.1 (heq ▸ by simp) (heq ▸ by simp) h01.ne)).2 rfl
+        (hT'G'.isClique (heq ▸ by simp) (heq ▸ by simp) h01.ne)).2 rfl
     have h1 := hG'acyc.ncard_edgeSet_add_one_le_card
     rw [← coe_edgeFinset, Set.ncard_coe_finset, Nat.card_eq_fintype_card] at h1
     have hsub : G.edgeFinset ⊆ insert s(v₀, v₁) (G.deleteEdges {s(v₀, v₁)}).edgeFinset :=
@@ -754,7 +757,7 @@ private lemma card_filter_mod_ne_zero_le_one_of_sum_p5Bound_eq {ι : Type*}
     · have hsum_mod : (∑ i ∈ s, g i) % 4 = 0 := by_contra fun hne ↦ by
         have := p5Bound_add_lt_of_mod_ne_zero hga hne; omega
       have hall_zero : (s.filter fun i ↦ g i % 4 ≠ 0) = ∅ := by_contra fun hne ↦ by
-        obtain ⟨b, hb⟩ := nonempty_iff_ne_empty.mpr hne
+        obtain ⟨b, hb⟩ := ne_empty_iff_nonempty.mp hne
         have hsing : s.filter (fun i ↦ g i % 4 ≠ 0) = {b} :=
           (eq_of_subset_of_card_le (singleton_subset_iff.mpr hb) (by simpa using hih)).symm
         have hdiv : 4 ∣ ∑ i ∈ s.erase b, g i := dvd_sum fun i hi ↦
@@ -905,14 +908,14 @@ theorem card_edgeFinset_eq_iff_nonempty_iso_p5ExtremalGraph [Fintype V] {G : Sim
     Fintype.equivFinOfCardEq (by simp [hfour_card])
   let eComp : ∀ c : G.ConnectedComponent, c ≃ Fin (Fintype.card c) := fun c ↦ Fintype.equivFin c
   let idxOf : G.ConnectedComponent → ℕ := fun c ↦
-    if h : c ∈ fourSet then (eFour ⟨c, h⟩).1 else Fintype.card V / 4
+    if h : c ∈ fourSet then (eFour ⟨c, h⟩).val else Fintype.card V / 4
   have hidx_inj : Function.Injective idxOf := fun c₁ c₂ hEq ↦ by
     dsimp only [idxOf] at hEq
     by_cases hc1 : c₁ ∈ fourSet <;> by_cases hc2 : c₂ ∈ fourSet
     · simp only [hc1, hc2, ↓reduceDIte] at hEq
       exact congrArg Subtype.val (eFour.injective (Fin.ext hEq))
-    · simp only [hc1, hc2, ↓reduceDIte] at hEq; have := (eFour ⟨c₁, hc1⟩).2; omega
-    · simp only [hc1, hc2, ↓reduceDIte] at hEq; have := (eFour ⟨c₂, hc2⟩).2; omega
+    · simp only [hc1, hc2, ↓reduceDIte] at hEq; have := (eFour ⟨c₁, hc1⟩).isLt; omega
+    · simp only [hc1, hc2, ↓reduceDIte] at hEq; have := (eFour ⟨c₂, hc2⟩).isLt; omega
     · have hm1 : c₁ ∈ remSet :=
         (mem_union.mp (hunion_rf.symm ▸ mem_univ c₁)).resolve_left hc1
       have hm2 : c₂ ∈ remSet :=
@@ -922,32 +925,32 @@ theorem card_edgeFinset_eq_iff_nonempty_iso_p5ExtremalGraph [Fintype V] {G : Sim
       exact (mem_singleton.mp (hsing ▸ hm2)).symm
   let f : V → Fin (Fintype.card V) := fun u ↦
     let c := G.connectedComponentMk u
-    ⟨4 * idxOf c + (eComp c ⟨u, rfl⟩).1, by
+    ⟨4 * idxOf c + (eComp c ⟨u, rfl⟩).val, by
       dsimp only [idxOf]
       split_ifs with hc
       · have h4 := (mem_filter.mp hc).2
-        have hlt := (eFour ⟨c, hc⟩).2; have hlu := (eComp c ⟨u, rfl⟩).2; omega
+        have hlt := (eFour ⟨c, hc⟩).isLt; have hlu := (eComp c ⟨u, rfl⟩).isLt; omega
       · have hcr : c ∈ remSet := (mem_union.mp (hunion_rf.symm ▸ mem_univ c)).resolve_left hc
-        have hr := hrem_eq c hcr; have hlu := (eComp c ⟨u, rfl⟩).2; omega⟩
-  have hf_div : ∀ u : V, (f u).1 / 4 = idxOf (G.connectedComponentMk u) := fun u ↦ by
-    have hlt : (eComp (G.connectedComponentMk u) ⟨u, rfl⟩).1 < 4 :=
-      lt_of_lt_of_le (eComp _ _).2 (hle4 _)
+        have hr := hrem_eq c hcr; have hlu := (eComp c ⟨u, rfl⟩).isLt; omega⟩
+  have hf_div : ∀ u : V, (f u).val / 4 = idxOf (G.connectedComponentMk u) := fun u ↦ by
+    have hlt : (eComp (G.connectedComponentMk u) ⟨u, rfl⟩).val < 4 :=
+      lt_of_lt_of_le (eComp _ _).isLt (hle4 _)
     dsimp only [f]; omega
   have hf_inj : Function.Injective f := fun u v huv ↦ by
     have hc : G.connectedComponentMk u = G.connectedComponentMk v :=
-      hidx_inj ((hf_div u).symm.trans ((congrArg (fun x : Fin _ ↦ x.1 / 4) huv).trans (hf_div v)))
+      hidx_inj ((hf_div u).symm.trans ((congrArg (fun x : Fin _ ↦ x.val / 4) huv).trans (hf_div v)))
     have haux : ∀ (c : G.ConnectedComponent) (hu : u ∈ c) (hv : v ∈ c),
-        4 * idxOf c + (eComp c ⟨u, hu⟩).1 = 4 * idxOf c + (eComp c ⟨v, hv⟩).1 → u = v := by
+        4 * idxOf c + (eComp c ⟨u, hu⟩).val = 4 * idxOf c + (eComp c ⟨v, hv⟩).val → u = v := by
       intro c hu hv hsum
       have hfin : eComp c ⟨u, hu⟩ = eComp c ⟨v, hv⟩ := Fin.ext (by omega)
       exact congrArg Subtype.val ((eComp c).injective hfin)
     have hval : 4 * idxOf (G.connectedComponentMk u) +
-        (eComp (G.connectedComponentMk u) ⟨u, rfl⟩).1 =
-        4 * idxOf (G.connectedComponentMk v) + (eComp (G.connectedComponentMk v) ⟨v, rfl⟩).1 :=
+        (eComp (G.connectedComponentMk u) ⟨u, rfl⟩).val =
+        4 * idxOf (G.connectedComponentMk v) + (eComp (G.connectedComponentMk v) ⟨v, rfl⟩).val :=
       congrArg Fin.val huv
     have hvmem : v ∈ G.connectedComponentMk u := hc.symm
-    have hsame : (eComp (G.connectedComponentMk v) ⟨v, rfl⟩).1 =
-        (eComp (G.connectedComponentMk u) ⟨v, hvmem⟩).1 := by
+    have hsame : (eComp (G.connectedComponentMk v) ⟨v, rfl⟩).val =
+        (eComp (G.connectedComponentMk u) ⟨v, hvmem⟩).val := by
       revert hvmem; rw [hc]; intro _; rfl
     rw [hsame, ← hc] at hval
     exact haux (G.connectedComponentMk u) rfl hvmem hval
@@ -981,9 +984,10 @@ section HararyAndYuanStarPath
 whenever `Even (d * m)`). -/
 def hararyGraph (d m : ℕ) : SimpleGraph (Fin m) where
   Adj u v :=
-    (1 ≤ min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ∧
-      min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ≤ d / 2) ∨
-      (d % 2 = 1 ∧ ((u.1 < m / 2 ∧ v.1 = u.1 + m / 2) ∨ (v.1 < m / 2 ∧ u.1 = v.1 + m / 2)))
+    (1 ≤ min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ∧
+      min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ≤ d / 2) ∨
+      (d % 2 = 1 ∧ ((u.val < m / 2 ∧ v.val = u.val + m / 2) ∨ (v.val < m / 2 ∧
+          u.val = v.val + m / 2)))
   symm.symm u v h := by
     rcases h with ⟨h1, h2⟩ | ⟨hd, hmatch⟩
     · exact Or.inl ⟨by rwa [min_comm], by rwa [min_comm]⟩
@@ -997,26 +1001,29 @@ def hararyGraph (d m : ℕ) : SimpleGraph (Fin m) where
 /-- Definitional unfolding of adjacency in `SimpleGraph.hararyGraph`. -/
 theorem hararyGraph_def (d m : ℕ) :
     (hararyGraph d m).Adj = fun u v ↦
-      (1 ≤ min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ∧
-        min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ≤ d / 2) ∨
-        (d % 2 = 1 ∧ ((u.1 < m / 2 ∧ v.1 = u.1 + m / 2) ∨ (v.1 < m / 2 ∧ u.1 = v.1 + m / 2))) :=
+      (1 ≤ min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ∧
+        min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ≤ d / 2) ∨
+        (d % 2 = 1 ∧ ((u.val < m / 2 ∧ v.val = u.val + m / 2) ∨ (v.val < m / 2 ∧
+            u.val = v.val + m / 2))) :=
   rfl
 
 @[simp, grind =]
 theorem hararyGraph_adj {d m : ℕ} {u v : Fin m} :
     (hararyGraph d m).Adj u v ↔
-      (1 ≤ min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ∧
-        min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ≤ d / 2) ∨
-      (d % 2 = 1 ∧ ((u.1 < m / 2 ∧ v.1 = u.1 + m / 2) ∨ (v.1 < m / 2 ∧ u.1 = v.1 + m / 2))) :=
+      (1 ≤ min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ∧
+        min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ≤ d / 2) ∨
+      (d % 2 = 1 ∧ ((u.val < m / 2 ∧ v.val = u.val + m / 2) ∨ (v.val < m / 2 ∧
+          u.val = v.val + m / 2))) :=
   Iff.rfl
 
 /-- Decidability of adjacency in `SimpleGraph.hararyGraph`. -/
 instance instDecidableRelHararyGraphAdj (d m : ℕ) :
     DecidableRel (hararyGraph d m).Adj :=
   fun u v ↦ inferInstanceAs (Decidable
-    ((1 ≤ min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ∧
-      min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ≤ d / 2) ∨
-      (d % 2 = 1 ∧ ((u.1 < m / 2 ∧ v.1 = u.1 + m / 2) ∨ (v.1 < m / 2 ∧ u.1 = v.1 + m / 2)))))
+    ((1 ≤ min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ∧
+      min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ≤ d / 2) ∨
+      (d % 2 = 1 ∧ ((u.val < m / 2 ∧ v.val = u.val + m / 2) ∨ (v.val < m / 2 ∧
+          u.val = v.val + m / 2)))))
 
 private lemma add_mod_sub_mod_eq {m u d : ℕ} (hu : u < m) (hd : d < m) :
     ((u + d) % m + m - u) % m = d := by
@@ -1047,94 +1054,96 @@ private lemma add_sub_mod_eq {m a b : ℕ} (ha : a < m) (hb : b < m) :
 
 private lemma card_circDist_filter {m r : ℕ} (hr : 2 * r < m) (u : Fin m) :
     (Finset.univ.filter fun v : Fin m ↦
-      1 ≤ min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ∧
-        min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ≤ r).card = 2 * r := by
+      1 ≤ min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ∧
+        min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ≤ r).card = 2 * r := by
   have hm : 0 < m := by omega
-  have hu := u.2
+  have hu := u.isLt
   let fwd : Fin r ↪ Fin m :=
-    ⟨fun t ↦ ⟨(u.1 + (t.1 + 1)) % m, Nat.mod_lt _ hm⟩, fun t₁ t₂ h ↦ by
-      have h1 := add_mod_sub_mod_eq hu (d := t₁.1 + 1) (by omega)
-      have h2 := add_mod_sub_mod_eq hu (d := t₂.1 + 1) (by omega)
-      have hv : (u.1 + (t₁.1 + 1)) % m = (u.1 + (t₂.1 + 1)) % m := congrArg Fin.val h
+    ⟨fun t ↦ ⟨(u.val + (t.val + 1)) % m, Nat.mod_lt _ hm⟩, fun t₁ t₂ h ↦ by
+      have h1 := add_mod_sub_mod_eq hu (d := t₁.val + 1) (by omega)
+      have h2 := add_mod_sub_mod_eq hu (d := t₂.val + 1) (by omega)
+      have hv : (u.val + (t₁.val + 1)) % m = (u.val + (t₂.val + 1)) % m := congrArg Fin.val h
       rw [hv] at h1; exact Fin.ext (by omega)⟩
   let bwd : Fin r ↪ Fin m :=
-    ⟨fun t ↦ ⟨(u.1 + (m - (t.1 + 1))) % m, Nat.mod_lt _ hm⟩, fun t₁ t₂ h ↦ by
-      have h1 := add_mod_sub_mod_eq hu (d := m - (t₁.1 + 1)) (by omega)
-      have h2 := add_mod_sub_mod_eq hu (d := m - (t₂.1 + 1)) (by omega)
-      have hv : (u.1 + (m - (t₁.1 + 1))) % m = (u.1 + (m - (t₂.1 + 1))) % m := congrArg Fin.val h
-      rw [hv] at h1; have := t₁.2; have := t₂.2; exact Fin.ext (by omega)⟩
+    ⟨fun t ↦ ⟨(u.val + (m - (t.val + 1))) % m, Nat.mod_lt _ hm⟩, fun t₁ t₂ h ↦ by
+      have h1 := add_mod_sub_mod_eq hu (d := m - (t₁.val + 1)) (by omega)
+      have h2 := add_mod_sub_mod_eq hu (d := m - (t₂.val + 1)) (by omega)
+      have hv : (u.val + (m - (t₁.val + 1))) % m = (u.val + (m - (t₂.val + 1))) % m :=
+          congrArg Fin.val h
+      rw [hv] at h1; have := t₁.isLt; have := t₂.isLt; exact Fin.ext (by omega)⟩
   have hdisj : Disjoint (Finset.univ.map fwd) (Finset.univ.map bwd) :=
     Finset.disjoint_left.mpr fun v hvF hvB ↦ by
       obtain ⟨t₁, _, rfl⟩ := mem_map.mp hvF; obtain ⟨t₂, _, hEq⟩ := mem_map.mp hvB
-      have h1 := add_mod_sub_mod_eq hu (d := t₁.1 + 1) (by omega)
-      have h2 := add_mod_sub_mod_eq hu (d := m - (t₂.1 + 1)) (by omega)
-      have hv : (u.1 + (m - (t₂.1 + 1))) % m = (u.1 + (t₁.1 + 1)) % m := congrArg Fin.val hEq
-      rw [hv] at h2; have := t₁.2; have := t₂.2; omega
+      have h1 := add_mod_sub_mod_eq hu (d := t₁.val + 1) (by omega)
+      have h2 := add_mod_sub_mod_eq hu (d := m - (t₂.val + 1)) (by omega)
+      have hv : (u.val + (m - (t₂.val + 1))) % m = (u.val + (t₁.val + 1)) % m :=
+          congrArg Fin.val hEq
+      rw [hv] at h2; have := t₁.isLt; have := t₂.isLt; omega
   have heq : (Finset.univ.filter fun v : Fin m ↦
-      1 ≤ min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ∧
-        min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ≤ r) =
+      1 ≤ min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ∧
+        min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ≤ r) =
       Finset.univ.map fwd ∪ Finset.univ.map bwd := by
-    ext v; have hv := v.2
+    ext v; have hv := v.isLt
     simp only [mem_filter, mem_univ, true_and, mem_union, mem_map]
     constructor
     · rintro ⟨h1, h2⟩
-      by_cases hle : (v.1 + m - u.1) % m ≤ (u.1 + m - v.1) % m
-      · have hdr : 1 ≤ (v.1 + m - u.1) % m ∧ (v.1 + m - u.1) % m ≤ r := ⟨by omega, by omega⟩
-        refine Or.inl ⟨⟨(v.1 + m - u.1) % m - 1, by omega⟩, Fin.ext ?_⟩
-        change (u.1 + ((v.1 + m - u.1) % m - 1 + 1)) % m = v.1
-        rw [show (v.1 + m - u.1) % m - 1 + 1 = (v.1 + m - u.1) % m by omega]
+      by_cases hle : (v.val + m - u.val) % m ≤ (u.val + m - v.val) % m
+      · have hdr : 1 ≤ (v.val + m - u.val) % m ∧ (v.val + m - u.val) % m ≤ r := ⟨by omega, by omega⟩
+        refine Or.inl ⟨⟨(v.val + m - u.val) % m - 1, by omega⟩, Fin.ext ?_⟩
+        change (u.val + ((v.val + m - u.val) % m - 1 + 1)) % m = v.val
+        rw [show (v.val + m - u.val) % m - 1 + 1 = (v.val + m - u.val) % m by omega]
         exact add_sub_mod_eq hu hv
-      · have hdr : 1 ≤ (u.1 + m - v.1) % m ∧ (u.1 + m - v.1) % m ≤ r := ⟨by omega, by omega⟩
-        refine Or.inr ⟨⟨(u.1 + m - v.1) % m - 1, by omega⟩, Fin.ext ?_⟩
-        change (u.1 + (m - ((u.1 + m - v.1) % m - 1 + 1))) % m = v.1
-        have hd_eq : (v.1 + m - u.1) % m = m - (u.1 + m - v.1) % m := by
-          have hs := sub_add_mod_eq hv hdr.1 (show (u.1 + m - v.1) % m < m by omega)
+      · have hdr : 1 ≤ (u.val + m - v.val) % m ∧ (u.val + m - v.val) % m ≤ r := ⟨by omega, by omega⟩
+        refine Or.inr ⟨⟨(u.val + m - v.val) % m - 1, by omega⟩, Fin.ext ?_⟩
+        change (u.val + (m - ((u.val + m - v.val) % m - 1 + 1))) % m = v.val
+        have hd_eq : (v.val + m - u.val) % m = m - (u.val + m - v.val) % m := by
+          have hs := sub_add_mod_eq hv hdr.1 (show (u.val + m - v.val) % m < m by omega)
           rwa [add_sub_mod_eq hv hu] at hs
-        rw [show m - ((u.1 + m - v.1) % m - 1 + 1) = (v.1 + m - u.1) % m by omega]
+        rw [show m - ((u.val + m - v.val) % m - 1 + 1) = (v.val + m - u.val) % m by omega]
         exact add_sub_mod_eq hu hv
     · rintro (⟨t, rfl⟩ | ⟨t, rfl⟩)
-      · have hvf : (fwd t).1 = (u.1 + (t.1 + 1)) % m := rfl
+      · have hvf : (fwd t).val = (u.val + (t.val + 1)) % m := rfl
         rw [hvf, add_mod_sub_mod_eq hu (by omega), sub_add_mod_eq hu (by omega) (by omega)]
-        have := t.2; omega
-      · have hvb : (bwd t).1 = (u.1 + (m - (t.1 + 1))) % m := rfl
+        have := t.isLt; omega
+      · have hvb : (bwd t).val = (u.val + (m - (t.val + 1))) % m := rfl
         rw [hvb, add_mod_sub_mod_eq hu (by omega), sub_add_mod_eq hu (by omega) (by omega)]
-        have := t.2; omega
+        have := t.isLt; omega
   rw [heq, card_union_of_disjoint hdisj, card_map, card_map, card_univ, Fintype.card_fin]; omega
 
 private lemma degree_hararyGraph {d m : ℕ} (hd : d + 1 ≤ m) (u : Fin m) :
     (hararyGraph d m).degree u =
-      2 * (d / 2) + if d % 2 = 1 ∧ u.1 < 2 * (m / 2) then 1 else 0 := by
+      2 * (d / 2) + if d % 2 = 1 ∧ u.val < 2 * (m / 2) then 1 else 0 := by
   let S₁ : Finset (Fin m) := Finset.univ.filter fun v ↦
-    1 ≤ min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ∧
-      min ((u.1 + m - v.1) % m) ((v.1 + m - u.1) % m) ≤ d / 2
+    1 ≤ min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ∧
+      min ((u.val + m - v.val) % m) ((v.val + m - u.val) % m) ≤ d / 2
   let S₂ : Finset (Fin m) := Finset.univ.filter fun v ↦
-    d % 2 = 1 ∧ ((u.1 < m / 2 ∧ v.1 = u.1 + m / 2) ∨ (v.1 < m / 2 ∧ u.1 = v.1 + m / 2))
+    d % 2 = 1 ∧ ((u.val < m / 2 ∧ v.val = u.val + m / 2) ∨ (v.val < m / 2 ∧ u.val = v.val + m / 2))
   have hnb : (hararyGraph d m).neighborFinset u = S₁ ∪ S₂ := by
     ext v; simp only [mem_neighborFinset, hararyGraph_adj, mem_union, S₁, S₂, mem_filter,
       mem_univ, true_and]
   have hdisj : Disjoint S₁ S₂ := Finset.disjoint_left.mpr fun v hv1 hv2 ↦ by
     have h1 := (mem_filter.mp hv1).2; have h2 := (mem_filter.mp hv2).2
-    have hu := u.2; have hv := v.2
+    have hu := u.isLt; have hv := v.isLt
     rcases h2 with ⟨hodd, ⟨hlu, hvu⟩ | ⟨hlv, huv⟩⟩
-    · rw [show (v.1 + m - u.1) % m = m / 2 by
-          rw [show v.1 + m - u.1 = m + m / 2 by omega, Nat.add_mod_left]
+    · rw [show (v.val + m - u.val) % m = m / 2 by
+          rw [show v.val + m - u.val = m + m / 2 by omega, Nat.add_mod_left]
           exact Nat.mod_eq_of_lt (by omega),
-        show (u.1 + m - v.1) % m = m - m / 2 by
-          rw [show u.1 + m - v.1 = m - m / 2 by omega]; exact Nat.mod_eq_of_lt (by omega)] at h1
+        show (u.val + m - v.val) % m = m - m / 2 by
+          rw [show u.val + m - v.val = m - m / 2 by omega]; exact Nat.mod_eq_of_lt (by omega)] at h1
       omega
-    · rw [show (u.1 + m - v.1) % m = m / 2 by
-          rw [show u.1 + m - v.1 = m + m / 2 by omega, Nat.add_mod_left]
+    · rw [show (u.val + m - v.val) % m = m / 2 by
+          rw [show u.val + m - v.val = m + m / 2 by omega, Nat.add_mod_left]
           exact Nat.mod_eq_of_lt (by omega),
-        show (v.1 + m - u.1) % m = m - m / 2 by
-          rw [show v.1 + m - u.1 = m - m / 2 by omega]; exact Nat.mod_eq_of_lt (by omega)] at h1
+        show (v.val + m - u.val) % m = m - m / 2 by
+          rw [show v.val + m - u.val = m - m / 2 by omega]; exact Nat.mod_eq_of_lt (by omega)] at h1
       omega
-  have hS₂ : S₂.card = if d % 2 = 1 ∧ u.1 < 2 * (m / 2) then 1 else 0 := by
+  have hS₂ : S₂.card = if d % 2 = 1 ∧ u.val < 2 * (m / 2) then 1 else 0 := by
     split_ifs with hcond
-    · by_cases hlow : u.1 < m / 2
-      · rw [show S₂ = {⟨u.1 + m / 2, by omega⟩} by
+    · by_cases hlow : u.val < m / 2
+      · rw [show S₂ = {⟨u.val + m / 2, by omega⟩} by
           ext v; simp only [S₂, mem_filter, mem_univ, true_and, mem_singleton, Fin.ext_iff,
             hcond.1]; omega]; simp
-      · rw [show S₂ = {⟨u.1 - m / 2, by omega⟩} by
+      · rw [show S₂ = {⟨u.val - m / 2, by omega⟩} by
           ext v; simp only [S₂, mem_filter, mem_univ, true_and, mem_singleton, Fin.ext_iff,
             hcond.1]; omega]; simp
     · rw [show S₂ = ∅ by
@@ -1168,7 +1177,7 @@ private lemma free_pathGraph_sum {V W : Type*} {G : SimpleGraph V} {H : SimpleGr
     (pathGraph r).Free (G ⊕g H) := by
   rintro ⟨f⟩
   have hsame : ∀ i : Fin r, (∃ u, f i = .inl u) ↔ (∃ u, f ⟨0, by omega⟩ = .inl u) := fun i ↦ by
-    induction hi : i.1 generalizing i with
+    induction hi : i.val generalizing i with
     | zero => rw [show i = ⟨0, by omega⟩ from Fin.ext hi]
     | succ k ih =>
       have hk : k < r := by omega
@@ -1194,7 +1203,7 @@ private lemma free_pathGraph_cliqueUnion_const {q k r : ℕ} (hr : 1 ≤ r) (hkr
     (pathGraph r).Free (cliqueUnion (fun _ : Fin q ↦ k)) := by
   rintro ⟨f⟩
   have hsame : ∀ i : Fin r, (f i).1 = (f ⟨0, by omega⟩).1 := fun i ↦ by
-    induction hi : i.1 generalizing i with
+    induction hi : i.val generalizing i with
     | zero => exact congrArg (fun x ↦ (f x).1) (Fin.ext hi)
     | succ j ih =>
       exact (f.toHom.map_rel (by simp [pathGraph_adj, hi])).2.symm.trans
@@ -1300,20 +1309,20 @@ theorem free_starGraph_iff_forall_degree_lt [Fintype V] {G : SimpleGraph V} [Dec
   · obtain ⟨S, hSsub, hScard⟩ := exists_subset_card_eq
       (show r - 1 ≤ (G.neighborFinset v).card by rw [card_neighborFinset_eq_degree]; omega)
     let eS : Fin (r - 1) ≃ S := (Fintype.equivFinOfCardEq (by simp [hScard])).symm
-    let f : Fin r → V := fun i ↦ if h : i.1 = 0 then v else (eS ⟨i.1 - 1, by omega⟩).1
+    let f : Fin r → V := fun i ↦ if h : i.val = 0 then v else (eS ⟨i.val - 1, by omega⟩).val
     have hfinj : Function.Injective f := fun a b hab ↦ by
       dsimp only [f] at hab; split_ifs at hab with ha hb
       · exact Fin.ext (ha.trans hb.symm)
-      · exact (G.irrefl ((mem_neighborFinset _ _ _).mp (hab ▸ hSsub (eS _).2))).elim
-      · exact (G.irrefl ((mem_neighborFinset _ _ _).mp (hab.symm ▸ hSsub (eS _).2))).elim
-      · have hval : a.1 - 1 = b.1 - 1 := congrArg Fin.val (eS.injective (Subtype.ext hab))
+      · exact (G.irrefl ((mem_neighborFinset _ _ _).mp (hab ▸ hSsub (eS _).property))).elim
+      · exact (G.irrefl ((mem_neighborFinset _ _ _).mp (hab.symm ▸ hSsub (eS _).property))).elim
+      · have hval : a.val - 1 = b.val - 1 := congrArg Fin.val (eS.injective (Subtype.ext hab))
         exact Fin.ext (by omega)
     refine hfree ⟨⟨⟨f, fun {a b} hab ↦ ?_⟩, hfinj⟩⟩
     rcases (starGraph_adj).mp hab with ⟨hne, rfl | rfl⟩
-    · simp only [f, ↓reduceDIte, show b.1 ≠ 0 from fun h ↦ hne (Fin.ext h.symm)]
-      exact (mem_neighborFinset _ _ _).mp (hSsub (eS _).2)
-    · simp only [f, ↓reduceDIte, show a.1 ≠ 0 from fun h ↦ hne (Fin.ext h)]
-      exact ((mem_neighborFinset _ _ _).mp (hSsub (eS _).2)).symm
+    · simp only [f, ↓reduceDIte, show b.val ≠ 0 from fun h ↦ hne (Fin.ext h.symm)]
+      exact (mem_neighborFinset _ _ _).mp (hSsub (eS _).property)
+    · simp only [f, ↓reduceDIte, show a.val ≠ 0 from fun h ↦ hne (Fin.ext h)]
+      exact ((mem_neighborFinset _ _ _).mp (hSsub (eS _).property)).symm
   · have hle : (starGraph (⟨0, by omega⟩ : Fin r)).degree ⟨0, by omega⟩ ≤
         G.degree (f ⟨0, by omega⟩) := by
       rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
@@ -1342,13 +1351,13 @@ private lemma exists_sigmaGraph_copy_of_induce_isContained
             (Nat.mul_lt_mul_of_pos_right (by omega) (by omega))
         obtain ⟨g⟩ := hstep U hUcard
         let f' : (Σ _ : Fin (t + 1), Fin m) → V := fun x ↦
-          if h : x.1.1 < t then f ⟨⟨x.1.1, h⟩, x.2⟩ else (g x.2).1
+          if h : x.1.val < t then f ⟨⟨x.1.val, h⟩, x.2⟩ else (g x.2).val
         have hfinj : Function.Injective f' := fun a b hab ↦ by
           dsimp only [f'] at hab; split_ifs at hab with ha hb
           · rcases Sigma.mk.inj_iff.mp (f.injective hab) with ⟨h1, h2⟩
-            exact Sigma.ext (Fin.ext (congrArg (fun z : Fin t ↦ z.1) h1)) h2
-          · exact ((g b.2).2 (hab ▸ mem_image_of_mem f (mem_univ _))).elim
-          · exact ((g a.2).2 (hab.symm ▸ mem_image_of_mem f (mem_univ _))).elim
+            exact Sigma.ext (Fin.ext (congrArg (fun z : Fin t ↦ z.val) h1)) h2
+          · exact ((g b.2).property (hab ▸ mem_image_of_mem f (mem_univ _))).elim
+          · exact ((g a.2).property (hab.symm ▸ mem_image_of_mem f (mem_univ _))).elim
           · exact Sigma.ext (Fin.ext (by omega)) (heq_of_eq (g.injective (Subtype.ext hab)))
         refine ⟨⟨⟨f', ?_⟩, hfinj⟩⟩
         rintro ⟨ia, xa⟩ ⟨ib, xb⟩ ⟨hEq, hadj⟩

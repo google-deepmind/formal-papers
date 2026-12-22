@@ -6,7 +6,7 @@ public import PaperLib.InformationTheory.QuantumEntropy.Gibbs
 
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
@@ -53,6 +53,11 @@ channels, and continuity and local Lipschitz regularity of von Neumann entropy:
   `Matrix.exists_lipschitz_vonNeumannEntropy_inv_card_smul_one_frobenius`,
   `QuantumInformation.exists_lipschitz_vonNeumannEntropy_inv_card_smul_one`,
   `Matrix.exists_pure_offDiag_vonNeumannEntropy_blockDephase_pos_fin_two`.
+
+## References
+
+* Alessandro Foligno, Bruno Bertini, *Entanglement of Disjoint Intervals in Dual-Unitary
+  Circuits: Exact Results*, arXiv:2408.16750 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

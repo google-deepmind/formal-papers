@@ -17,6 +17,7 @@ import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -64,6 +65,11 @@ affine algebraic sets under standard Lean axioms:
 - `MvPolynomial.IsNonsingular.exists_dist_lt_homotopic_of_compactSpace`
 - `MvPolynomial.IsNonsingular.exists_analyticOnNhd_approx`
 - `MvPolynomial.exists_analytic_tubular_retraction_and_approx_unitSphereLocus_one`
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -374,29 +380,29 @@ private lemma exists_euclidDist_minimizer {σ : Type*} [Fintype σ] {Y : Set (σ
 
 private lemma exists_local_lagrange_chart {σ : Type*} [Fintype σ] {k : ℕ}
     {Y : Set (σ → ℝ)} (y₀ : Y) (f : Fin k → MvPolynomial σ ℝ) (g : MvPolynomial σ ℝ)
-    (hf_van : ∀ y ∈ Y, ∀ i, eval y (f i) = 0) (hg₀ : eval y₀.1 g ≠ 0)
-    (hJ_surj : Function.Surjective (TauCeti.jacobiMatrixAt f y₀.1).mulVec)
+    (hf_van : ∀ y ∈ Y, ∀ i, eval y (f i) = 0) (hg₀ : eval y₀.val g ≠ 0)
+    (hJ_surj : Function.Surjective (TauCeti.jacobiMatrixAt f y₀.val).mulVec)
     (hlocY : ∀ z : σ → ℝ, eval z g ≠ 0 → (z ∈ Y ↔ ∀ i, eval z (f i) = 0)) :
     ∃ (φ : OpenPartialHomeomorph ((σ → ℝ) × (Fin k → ℝ)) ((σ → ℝ) × (Fin k → ℝ)))
       (W₀ : Set ((σ → ℝ) × (Fin k → ℝ))) (U₂ : Set (σ → ℝ)) (r₀ : ℝ),
       (φ : ((σ → ℝ) × (Fin k → ℝ)) → ((σ → ℝ) × (Fin k → ℝ))) = lagrangeNormalMap f ∧
       IsOpen W₀ ∧ W₀ ⊆ φ.target ∧ AnalyticOnNhd ℝ φ.symm W₀ ∧
       IsOpen U₂ ∧ 0 < r₀ ∧
-      (∀ u, euclidDist u y₀.1 < 3 * r₀ → u ∈ U₂) ∧
+      (∀ u, euclidDist u y₀.val < 3 * r₀ → u ∈ U₂) ∧
       (∀ u ∈ U₂, (u, (0 : Fin k → ℝ)) ∈ W₀ ∧ (u, (0 : Fin k → ℝ)) ∈ φ.source ∧
         (φ.symm (u, 0)).1 ∈ Y) ∧
-      (∀ y z : σ → ℝ, euclidDist y y₀.1 < 3 * r₀ → euclidDist z y₀.1 < 3 * r₀ →
+      (∀ y z : σ → ℝ, euclidDist y y₀.val < 3 * r₀ → euclidDist z y₀.val < 3 * r₀ →
         (y, (fderiv ℝ φ.symm (y, 0) (z - y, 0)).2) ∈ φ.source) := by
-  let p₀ : (σ → ℝ) × (Fin k → ℝ) := (y₀.1, 0)
+  let p₀ : (σ → ℝ) × (Fin k → ℝ) := (y₀.val, 0)
   have hH_base : lagrangeNormalMap f p₀ = p₀ :=
     Prod.ext (by simp [p₀, lagrangeNormalMap])
-      (by ext i; simp [p₀, lagrangeNormalMap, hf_van y₀.1 y₀.2])
+      (by ext i; simp [p₀, lagrangeNormalMap, hf_van y₀.val y₀.property])
   have hH_cd : ContDiffAt ℝ ω (lagrangeNormalMap f) p₀ :=
     (analyticAt_lagrangeNormalMap f p₀).contDiffAt
   have hH_fderiv : HasFDerivAt (lagrangeNormalMap f)
       (lagrangeDerivEquiv hJ_surj : ((σ → ℝ) × _) →L[ℝ] ((σ → ℝ) × _)) p₀ := by
     rw [coe_lagrangeDerivEquiv]
-    exact hasFDerivAt_lagrangeNormalMap_zero f y₀.1
+    exact hasFDerivAt_lagrangeNormalMap_zero f y₀.val
   have hn : (ω : ℕ∞ω) ≠ 0 := by simp
   let φ := hH_cd.toOpenPartialHomeomorph (lagrangeNormalMap f) hH_fderiv hn
   have hφ_coe : (φ : ((σ → ℝ) × (Fin k → ℝ)) → ((σ → ℝ) × (Fin k → ℝ))) =
@@ -423,11 +429,11 @@ private lemma exists_local_lagrange_chart {σ : Type*} [Fintype σ] {k : ℕ}
   have hU₁_open : IsOpen U₁ :=
     (hW₀_open.preimage (continuous_id.prodMk continuous_const)).inter
       (φ.open_source.preimage (continuous_id.prodMk continuous_const))
-  have hy₀_U₁ : y₀.1 ∈ U₁ := ⟨hmem_W₀, hmem_src⟩
+  have hy₀_U₁ : y₀.val ∈ U₁ := ⟨hmem_W₀, hmem_src⟩
   have hπ₀_cont : ContinuousOn (fun z : σ → ℝ ↦ (φ.symm (z, 0)).1) U₁ :=
     (continuous_fst.comp_continuousOn hφ_an.continuousOn).comp
       (continuous_id.prodMk continuous_const).continuousOn (fun _ hu ↦ hu.1)
-  have hπ₀_y₀ : (φ.symm p₀).1 = y₀.1 := congrArg Prod.fst hsymm_base
+  have hπ₀_y₀ : (φ.symm p₀).1 = y₀.val := congrArg Prod.fst hsymm_base
   obtain ⟨U₂, hU₂_sub, hU₂_open, hy₀_U₂⟩ := mem_nhds_iff.mp <|
     Filter.inter_mem (hU₁_open.mem_nhds hy₀_U₁)
       ((hπ₀_cont.continuousAt (hU₁_open.mem_nhds hy₀_U₁)).preimage_mem_nhds
@@ -435,26 +441,26 @@ private lemma exists_local_lagrange_chart {σ : Type*} [Fintype σ] {k : ℕ}
   obtain ⟨hU₂_U₁, hU₂_g⟩ := Set.subset_inter_iff.mp hU₂_sub
   let μMap : (σ → ℝ) × (σ → ℝ) → (σ → ℝ) × (Fin k → ℝ) :=
     fun q ↦ (q.1, (fderiv ℝ φ.symm (q.1, 0) (q.2 - q.1, 0)).2)
-  have hμ_cont : ContinuousAt μMap (y₀.1, y₀.1) := by
-    have hq1 : ContinuousAt (fun q : (σ → ℝ) × (σ → ℝ) ↦ (q.1, (0 : Fin k → ℝ))) (y₀.1, y₀.1) :=
+  have hμ_cont : ContinuousAt μMap (y₀.val, y₀.val) := by
+    have hq1 : ContinuousAt (fun q : (σ → ℝ) × (σ → ℝ) ↦ (q.1, (0 : Fin k → ℝ))) (y₀.val, y₀.val) :=
       (continuous_fst.prodMk continuous_const).continuousAt
     have hfd_at : ContinuousAt (fderiv ℝ φ.symm) p₀ :=
       hfderiv_cont.continuousAt (hW₀_open.mem_nhds hmem_W₀)
     have hfd : ContinuousAt (fun q : (σ → ℝ) × (σ → ℝ) ↦ fderiv ℝ φ.symm (q.1, 0))
-        (y₀.1, y₀.1) := ContinuousAt.comp hfd_at hq1
+        (y₀.val, y₀.val) := ContinuousAt.comp hfd_at hq1
     have hvec : ContinuousAt (fun q : (σ → ℝ) × (σ → ℝ) ↦ (q.2 - q.1, (0 : Fin k → ℝ)))
-        (y₀.1, y₀.1) :=
+        (y₀.val, y₀.val) :=
       ((continuous_snd.sub continuous_fst).prodMk continuous_const).continuousAt
     have happ : ContinuousAt
-        (fun q : (σ → ℝ) × (σ → ℝ) ↦ fderiv ℝ φ.symm (q.1, 0) (q.2 - q.1, 0)) (y₀.1, y₀.1) :=
+        (fun q : (σ → ℝ) × (σ → ℝ) ↦ fderiv ℝ φ.symm (q.1, 0) (q.2 - q.1, 0)) (y₀.val, y₀.val) :=
       hfd.clm_apply hvec
     exact continuous_fst.continuousAt.prodMk (ContinuousAt.comp continuous_snd.continuousAt happ)
-  have hμ_base : μMap (y₀.1, y₀.1) = p₀ := by
+  have hμ_base : μMap (y₀.val, y₀.val) = p₀ := by
     refine Prod.ext rfl ?_
-    change ((fderiv ℝ φ.symm p₀) ((y₀.1 - y₀.1, 0))).2 = 0
+    change ((fderiv ℝ φ.symm p₀) ((y₀.val - y₀.val, 0))).2 = 0
     rw [sub_self, show ((0 : σ → ℝ), (0 : Fin k → ℝ)) = 0 from rfl, map_zero]
     rfl
-  have hμ_nhds : μMap ⁻¹' φ.source ∈ 𝓝 (y₀.1, y₀.1) :=
+  have hμ_nhds : μMap ⁻¹' φ.source ∈ 𝓝 (y₀.val, y₀.val) :=
     hμ_cont.preimage_mem_nhds (hμ_base.symm ▸ φ.open_source.mem_nhds hmem_src)
   rw [nhds_prod_eq] at hμ_nhds
   obtain ⟨V₁, hV₁, V₂, hV₂, hVV⟩ := Filter.mem_prod_iff.mp hμ_nhds
@@ -462,21 +468,21 @@ private lemma exists_local_lagrange_chart {σ : Type*} [Fintype σ] {k : ℕ}
     (Filter.inter_mem (Filter.inter_mem (hU₂_open.mem_nhds hy₀_U₂) hV₁) hV₂)
   let r₀ : ℝ := R₀ / 3
   have hr₀_pos : 0 < r₀ := by positivity
-  have hball_euclid : ∀ u : σ → ℝ, euclidDist u y₀.1 < 3 * r₀ → u ∈ U₂ ∩ V₁ ∩ V₂ := by
+  have hball_euclid : ∀ u : σ → ℝ, euclidDist u y₀.val < 3 * r₀ → u ∈ U₂ ∩ V₁ ∩ V₂ := by
     intro u hu
-    have huR : euclidDist u y₀.1 < R₀ := by linarith [show 3 * r₀ = R₀ by ring]
+    have huR : euclidDist u y₀.val < R₀ := by linarith [show 3 * r₀ = R₀ by ring]
     refine hball_sub (Metric.mem_ball.mpr ?_)
     rw [dist_pi_lt_iff hR₀_pos]
     intro j
-    have hj_sq : (u j - y₀.1 j) ^ 2 ≤ euclidDist u y₀.1 ^ 2 := by
+    have hj_sq : (u j - y₀.val j) ^ 2 ≤ euclidDist u y₀.val ^ 2 := by
       rw [euclidDist_sq]
-      exact Finset.single_le_sum (f := fun i : σ ↦ (u i - y₀.1 i) ^ 2)
+      exact Finset.single_le_sum (f := fun i : σ ↦ (u i - y₀.val i) ^ 2)
         (fun i _ ↦ sq_nonneg _) (Finset.mem_univ j)
     rw [Real.dist_eq]
     calc
-      |u j - y₀.1 j| = Real.sqrt ((u j - y₀.1 j) ^ 2) := (Real.sqrt_sq_eq_abs _).symm
-      _ ≤ Real.sqrt (euclidDist u y₀.1 ^ 2) := Real.sqrt_le_sqrt hj_sq
-      _ = euclidDist u y₀.1 := Real.sqrt_sq (euclidDist_nonneg u y₀.1)
+      |u j - y₀.val j| = Real.sqrt ((u j - y₀.val j) ^ 2) := (Real.sqrt_sq_eq_abs _).symm
+      _ ≤ Real.sqrt (euclidDist u y₀.val ^ 2) := Real.sqrt_le_sqrt hj_sq
+      _ = euclidDist u y₀.val := Real.sqrt_sq (euclidDist_nonneg u y₀.val)
       _ < R₀ := huR
   refine ⟨φ, W₀, U₂, r₀, hφ_coe, hW₀_open, hW₀_tgt, hφ_an, hU₂_open, hr₀_pos,
     fun u hu ↦ (hball_euclid u hu).1.1, fun u hu ↦ ?_,
@@ -588,14 +594,14 @@ private lemma exists_local_analytic_closest_point_ball {σ : Type*} [Fintype σ]
     {Y : Set (σ → ℝ)} (hY : IsAlgebraicSet ℝ Y) (hYns : IsNonsingular ℝ Y) (y₀ : Y) :
     ∃ (r₀ : ℝ) (π₀ : (σ → ℝ) → (σ → ℝ)),
       0 < r₀ ∧
-      AnalyticOnNhd ℝ π₀ {z | euclidDist z y₀.1 < r₀} ∧
-      (∀ z, euclidDist z y₀.1 < r₀ → π₀ z ∈ Y) ∧
-      (∀ z, euclidDist z y₀.1 < r₀ → ∀ y ∈ Y,
+      AnalyticOnNhd ℝ π₀ {z | euclidDist z y₀.val < r₀} ∧
+      (∀ z, euclidDist z y₀.val < r₀ → π₀ z ∈ Y) ∧
+      (∀ z, euclidDist z y₀.val < r₀ → ∀ y ∈ Y,
         (∀ y' ∈ Y, euclidDist z y ≤ euclidDist z y') ↔ y = π₀ z) := by
   obtain ⟨k, f, g, hfI, hg₀, hJ_surj, hlocY⟩ :
       ∃ (k : ℕ) (f : Fin k → MvPolynomial σ ℝ) (g : MvPolynomial σ ℝ),
-        (∀ i, f i ∈ vanishingIdeal ℝ Y) ∧ eval y₀.1 g ≠ 0 ∧
-        Function.Surjective (TauCeti.jacobiMatrixAt f y₀.1).mulVec ∧
+        (∀ i, f i ∈ vanishingIdeal ℝ Y) ∧ eval y₀.val g ≠ 0 ∧
+        Function.Surjective (TauCeti.jacobiMatrixAt f y₀.val).mulVec ∧
         (∀ z : σ → ℝ, eval z g ≠ 0 → (z ∈ Y ↔ ∀ i, eval z (f i) = 0)) := by
     obtain ⟨f, g, hfI, hg₀, hJ_surj, hlocY, -⟩ :=
       IsNonsingularAt.exists_local_defining_eqs hY (hYns y₀)
@@ -606,8 +612,8 @@ private lemma exists_local_analytic_closest_point_ball {σ : Type*} [Fintype σ]
       hball_U₂, hU₂_mem, hμ_src⟩ :=
     exists_local_lagrange_chart y₀ f g hf_van hg₀ hJ_surj hlocY
   let π₀ : (σ → ℝ) → (σ → ℝ) := fun z ↦ (φ.symm (z, 0)).1
-  have hπ₀_an : AnalyticOnNhd ℝ π₀ {z | euclidDist z y₀.1 < r₀} := fun z hz ↦ by
-    have hz' : euclidDist z y₀.1 < r₀ := hz
+  have hπ₀_an : AnalyticOnNhd ℝ π₀ {z | euclidDist z y₀.val < r₀} := fun z hz ↦ by
+    have hz' : euclidDist z y₀.val < r₀ := hz
     have hzW₀ : (z, (0 : Fin k → ℝ)) ∈ W₀ := (hU₂_mem z (hball_U₂ z (by linarith))).1
     have h_inl : AnalyticAt ℝ (fun w : σ → ℝ ↦ (w, (0 : Fin k → ℝ))) z :=
       (ContinuousLinearMap.inl ℝ (σ → ℝ) (Fin k → ℝ)).analyticAt z
@@ -618,15 +624,15 @@ private lemma exists_local_analytic_closest_point_ball {σ : Type*} [Fintype σ]
     fun z hz ↦ (hU₂_mem z (hball_U₂ z (by linarith))).2.2, fun z hz ↦ ?_⟩
   have huniq : ∀ y ∈ Y, (∀ y' ∈ Y, euclidDist z y ≤ euclidDist z y') → y = π₀ z := by
     intro y hyY hy_min
-    have hzy : euclidDist z y < r₀ := (hy_min y₀.1 y₀.2).trans_lt hz
-    have hy_ball : euclidDist y y₀.1 < 3 * r₀ := by
-      have htri := euclidDist_triangle y z y₀.1
+    have hzy : euclidDist z y < r₀ := (hy_min y₀.val y₀.property).trans_lt hz
+    have hy_ball : euclidDist y y₀.val < 3 * r₀ := by
+      have htri := euclidDist_triangle y z y₀.val
       rw [euclidDist_comm y z] at htri
       linarith
-    have hz_ball : euclidDist z y₀.1 < 3 * r₀ := by linarith
+    have hz_ball : euclidDist z y₀.val < 3 * r₀ := by linarith
     exact eq_symm_fst_of_isMin_euclidDist hf_van hφ_coe hW₀_tgt hφ_an hU₂_open hU₂_mem
       hyY (hball_U₂ y hy_ball) (hball_U₂ z hz_ball) (hμ_src y z hy_ball hz_ball) hy_min
-  obtain ⟨y_min, hy_min_Y, hy_min_le⟩ := exists_euclidDist_minimizer hY.isClosed y₀.2 z
+  obtain ⟨y_min, hy_min_Y, hy_min_le⟩ := exists_euclidDist_minimizer hY.isClosed y₀.property z
   have hy_eq : y_min = π₀ z := huniq y_min hy_min_Y hy_min_le
   exact fun y hyY ↦ ⟨huniq y hyY, fun h ↦ h ▸ hy_eq ▸ hy_min_le⟩
 
@@ -636,11 +642,11 @@ private lemma exists_uniform_ball_subset_open {ι : Type*} [PseudoMetricSpace ι
   classical
   rcases K.eq_empty_or_nonempty with rfl | hKne
   · exact ⟨1, zero_lt_one, fun _ hy ↦ hy.elim⟩
-  have hrad : ∀ y : K, ∃ r : ℝ, 0 < r ∧ Metric.ball y.1 (2 * r) ⊆ Ω := fun y ↦ by
-    obtain ⟨R, hR, hsub⟩ := Metric.isOpen_iff.mp hΩ y.1 (hKΩ y.2)
+  have hrad : ∀ y : K, ∃ r : ℝ, 0 < r ∧ Metric.ball y.val (2 * r) ⊆ Ω := fun y ↦ by
+    obtain ⟨R, hR, hsub⟩ := Metric.isOpen_iff.mp hΩ y.val (hKΩ y.property)
     exact ⟨R / 2, half_pos hR, by simpa [mul_div_cancel₀ _ (two_ne_zero' ℝ)] using hsub⟩
   choose r hr_pos hball using hrad
-  obtain ⟨s, hs_cov⟩ := hK.elim_finite_subcover (fun y : K ↦ Metric.ball y.1 (r y))
+  obtain ⟨s, hs_cov⟩ := hK.elim_finite_subcover (fun y : K ↦ Metric.ball y.val (r y))
     (fun _ ↦ Metric.isOpen_ball)
     (fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (hr_pos _)⟩)
   have hs_ne : s.Nonempty := by
@@ -652,8 +658,8 @@ private lemma exists_uniform_ball_subset_open {ι : Type*} [PseudoMetricSpace ι
   obtain ⟨i, hi_s, hy_ball⟩ := mem_iUnion₂.mp (hs_cov hyK)
   refine hball i (Metric.mem_ball.mpr ?_)
   have h1 : dist z y < r i := hzy.trans_le (hi_min_le i hi_s)
-  have h2 : dist y i.1 < r i := Metric.mem_ball.mp hy_ball
-  linarith [dist_triangle z y i.1]
+  have h2 : dist y i.val < r i := Metric.mem_ball.mp hy_ball
+  linarith [dist_triangle z y i.val]
 
 /-- **Real-analytic closest-point tubular retraction**: for any nonsingular real algebraic set
 `Y ⊆ σ → ℝ` and any subset `K ⊆ Y` (in particular any compact subset `K ⊆ Y`), there exist an open
@@ -670,10 +676,10 @@ theorem IsNonsingular.exists_analytic_closest_point_tubular_retraction {σ : Typ
   classical
   choose r₀ π₀ hr₀_pos hπ₀_an hπ₀_Y hπ₀_uniq using
     fun y₀ : Y ↦ exists_local_analytic_closest_point_ball hY hYns y₀
-  let B : Y → Set (σ → ℝ) := fun y₀ ↦ {z : σ → ℝ | euclidDist z y₀.1 < r₀ y₀}
+  let B : Y → Set (σ → ℝ) := fun y₀ ↦ {z : σ → ℝ | euclidDist z y₀.val < r₀ y₀}
   have hB_open : ∀ y₀ : Y, IsOpen (B y₀) := fun y₀ ↦
-    isOpen_lt (continuous_euclidDist_left y₀.1) continuous_const
-  let Ω : Set (σ → ℝ) := ⋃ (y₀ : Y) (_ : y₀.1 ∈ K), B y₀
+    isOpen_lt (continuous_euclidDist_left y₀.val) continuous_const
+  let Ω : Set (σ → ℝ) := ⋃ (y₀ : Y) (_ : y₀.val ∈ K), B y₀
   have hΩ_open : IsOpen Ω := isOpen_iUnion fun y₀ ↦ isOpen_iUnion fun _ ↦ hB_open y₀
   have hKΩ : K ⊆ Ω := fun y hyK ↦
     mem_iUnion₂.mpr ⟨⟨y, hKY hyK⟩, hyK,
@@ -747,28 +753,28 @@ theorem IsNonsingular.exists_dist_lt_homotopicRel {α τ : Type*} [TopologicalSp
       (∀ a : α, dist (g a) (f a) < δ) → (∀ a ∈ S, g a = f a) → f.HomotopicRel g S := by
   let K : Set (τ → ℝ) := closure (Subtype.val '' Set.range f)
   have hKY : K ⊆ Y := closure_minimal
-    (by rintro _ ⟨y, _, rfl⟩; exact y.2) hY.isClosed
+    (by rintro _ ⟨y, _, rfl⟩; exact y.property) hY.isClosed
   obtain ⟨Ω, πY, hΩ_open, hKΩ, hπY_an, hπY_mem, hπY_id⟩ :=
     IsNonsingular.exists_analytic_tubular_retraction hY hYns hcomp hKY
   obtain ⟨δ, hδ_pos, hδ_tube⟩ := exists_uniform_ball_subset_open hcomp hΩ_open hKΩ
   refine ⟨δ, hδ_pos, fun g hg_dist hg_eq ↦ ?_⟩
   let seg : unitInterval × α → (τ → ℝ) :=
-    fun p ↦ (1 - (p.1 : ℝ)) • (f p.2).1 + (p.1 : ℝ) • (g p.2).1
+    fun p ↦ (1 - (p.1 : ℝ)) • (f p.2).val + (p.1 : ℝ) • (g p.2).val
   have hseg_cont : Continuous seg :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-      (continuous_subtype_val.comp (f.continuous.comp continuous_snd))).add
-      ((continuous_subtype_val.comp continuous_fst).smul
-        (continuous_subtype_val.comp (g.continuous.comp continuous_snd)))
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+      (continuous_subtypeVal.comp (f.continuous.comp continuous_snd))).add
+      ((continuous_subtypeVal.comp continuous_fst).smul
+        (continuous_subtypeVal.comp (g.continuous.comp continuous_snd)))
   have hseg_Ω : ∀ p : unitInterval × α, seg p ∈ Ω := by
     intro ⟨t, a⟩
-    have hfa_K : (f a).1 ∈ K := subset_closure ⟨f a, mem_range_self a, rfl⟩
-    refine hδ_tube (f a).1 hfa_K (seg (t, a)) ?_
-    have hdiff : seg (t, a) - (f a).1 = (t : ℝ) • ((g a).1 - (f a).1) := by
+    have hfa_K : (f a).val ∈ K := subset_closure ⟨f a, mem_range_self a, rfl⟩
+    refine hδ_tube (f a).val hfa_K (seg (t, a)) ?_
+    have hdiff : seg (t, a) - (f a).val = (t : ℝ) • ((g a).val - (f a).val) := by
       ext j; simp [seg]; ring
-    rw [dist_eq_norm, hdiff, norm_smul, Real.norm_eq_abs, abs_of_nonneg t.2.1]
+    rw [dist_eq_norm, hdiff, norm_smul, Real.norm_eq_abs, abs_of_nonneg t.property.1]
     calc
-      (t : ℝ) * ‖(g a).1 - (f a).1‖ ≤ 1 * ‖(g a).1 - (f a).1‖ :=
-        mul_le_mul_of_nonneg_right t.2.2 (norm_nonneg _)
+      (t : ℝ) * ‖(g a).val - (f a).val‖ ≤ 1 * ‖(g a).val - (f a).val‖ :=
+        mul_le_mul_of_nonneg_right t.property.2 (norm_nonneg _)
       _ = dist (g a) (f a) := by rw [one_mul, Subtype.dist_eq, dist_eq_norm]
       _ < δ := hg_dist a
   have hH_cont : Continuous (fun p : unitInterval × α ↦
@@ -778,17 +784,17 @@ theorem IsNonsingular.exists_dist_lt_homotopicRel {α τ : Type*} [TopologicalSp
     toHomotopy := {
       toContinuousMap := ⟨_, hH_cont⟩
       map_zero_left := fun a ↦ Subtype.ext <| by
-        have h0 : seg (0, a) = (f a).1 := by simp [seg]
-        simpa [h0] using hπY_id (f a).1 ⟨h0 ▸ hseg_Ω (0, a), (f a).2⟩
+        have h0 : seg (0, a) = (f a).val := by simp [seg]
+        simpa [h0] using hπY_id (f a).val ⟨h0 ▸ hseg_Ω (0, a), (f a).property⟩
       map_one_left := fun a ↦ Subtype.ext <| by
-        have h1 : seg (1, a) = (g a).1 := by simp [seg]
-        simpa [h1] using hπY_id (g a).1 ⟨h1 ▸ hseg_Ω (1, a), (g a).2⟩ }
+        have h1 : seg (1, a) = (g a).val := by simp [seg]
+        simpa [h1] using hπY_id (g a).val ⟨h1 ▸ hseg_Ω (1, a), (g a).property⟩ }
     prop' := fun t a haS ↦ Subtype.ext <| by
-      have ht : seg (t, a) = (f a).1 := by
+      have ht : seg (t, a) = (f a).val := by
         ext j
-        have hgj : (g a).1 j = (f a).1 j := congrFun (congrArg Subtype.val (hg_eq a haS)) j
+        have hgj : (g a).val j = (f a).val j := congrFun (congrArg Subtype.val (hg_eq a haS)) j
         simp [seg, hgj]; ring
-      simpa [ht] using hπY_id (f a).1 ⟨ht ▸ hseg_Ω (t, a), (f a).2⟩ }⟩
+      simpa [ht] using hπY_id (f a).val ⟨ht ▸ hseg_Ω (t, a), (f a).property⟩ }⟩
 
 /-- **Relative homotopy stability on compact domains**: if `α` is compact and `Y ⊆ τ → ℝ` is a
 nonsingular real algebraic set, then every `f : C(α, Y)` and `S ⊆ α` admit `δ > 0` such that any
@@ -799,7 +805,7 @@ theorem IsNonsingular.exists_dist_lt_homotopicRel_of_compactSpace {α τ : Type*
     ∃ δ : ℝ, 0 < δ ∧ ∀ g : C(α, Y),
       (∀ a : α, dist (g a) (f a) < δ) → (∀ a ∈ S, g a = f a) → f.HomotopicRel g S := by
   have hK : IsCompact (Subtype.val '' Set.range f) :=
-    (isCompact_range f.continuous).image continuous_subtype_val
+    (isCompact_range f.continuous).image continuous_subtypeVal
   refine IsNonsingular.exists_dist_lt_homotopicRel hY hYns S f ?_
   rwa [hK.isClosed.closure_eq]
 
@@ -823,19 +829,19 @@ theorem IsNonsingular.exists_dist_lt_homotopic_of_compactSpace {α τ : Type*}
 
 private lemma exists_mvPolynomial_approx_on_compact {σ : Type*} {X : Set (σ → ℝ)}
     (hX : IsCompact X) (g : C(X, ℝ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ P : MvPolynomial σ ℝ, ∀ x : X, |eval x.1 P - g x| < ε := by
+    ∃ P : MvPolynomial σ ℝ, ∀ x : X, |eval x.val P - g x| < ε := by
   have : CompactSpace X := isCompact_iff_compactSpace.mp hX
   let evalAlgHom : MvPolynomial σ ℝ →ₐ[ℝ] C(X, ℝ) :=
-    { toFun := fun P ↦ ⟨fun x : X ↦ eval x.1 P, (continuous_eval P).comp continuous_subtype_val⟩
+    { toFun := fun P ↦ ⟨fun x : X ↦ eval x.val P, (continuous_eval P).comp continuous_subtypeVal⟩
       map_one' := by ext; simp
       map_mul' := fun _ _ ↦ by ext; simp
       map_zero' := by ext; simp
       map_add' := fun _ _ ↦ by ext; simp
       commutes' := fun _ ↦ by ext; simp }
   have hsep : evalAlgHom.range.SeparatesPoints := fun x y hxy ↦ by
-    obtain ⟨i, hi⟩ : ∃ i : σ, x.1 i ≠ y.1 i := by
+    obtain ⟨i, hi⟩ : ∃ i : σ, x.val i ≠ y.val i := by
       by_contra hall; push Not at hall; exact hxy (Subtype.ext (funext hall))
-    exact ⟨fun z : X ↦ z.1 i, ⟨evalAlgHom (MvPolynomial.X i), ⟨MvPolynomial.X i, rfl⟩,
+    exact ⟨fun z : X ↦ z.val i, ⟨evalAlgHom (MvPolynomial.X i), ⟨MvPolynomial.X i, rfl⟩,
       by ext z; simp [evalAlgHom]⟩, hi⟩
   have hdense := ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints
     evalAlgHom.range hsep
@@ -858,11 +864,12 @@ theorem IsNonsingular.exists_analyticOnNhd_approx {σ τ : Type*} [Fintype σ] [
     (hYns : IsNonsingular ℝ Ybar) (f : C(X, Ybar)) {ε : ℝ} (hε : 0 < ε) :
     ∃ (W : Set (σ → ℝ)) (h : (σ → ℝ) → (τ → ℝ)),
       IsOpen W ∧ X ⊆ W ∧ AnalyticOnNhd ℝ h W ∧ (∀ w ∈ W, h w ∈ Ybar) ∧
-        ∀ x : X, dist (h x.1) (f x).1 < ε := by
+        ∀ x : X, dist (h x.val) (f x).val < ε := by
   rcases Ybar.eq_empty_or_nonempty with rfl | hYne
-  · have hXempty : X = ∅ := eq_empty_iff_forall_notMem.mpr fun x hx ↦ (f ⟨x, hx⟩).2
+  · have hXempty : X = ∅ := eq_empty_iff_forall_notMem.mpr fun x hx ↦ (f ⟨x, hx⟩).property
     subst hXempty
-    exact ⟨∅, 0, isOpen_empty, Subset.rfl, fun _ h ↦ h.elim, fun _ h ↦ h.elim, fun x ↦ x.2.elim⟩
+    exact ⟨∅, 0, isOpen_empty, Subset.rfl, fun _ h ↦ h.elim, fun _ h ↦ h.elim, fun x ↦
+        x.property.elim⟩
   obtain ⟨Ω, πY, hΩ_open, hYΩ, hπY_an, hπY_mem, hπY_id⟩ :=
     IsNonsingular.exists_analytic_tubular_retraction hYbar hYns hYcomp Subset.rfl
   obtain ⟨δ₀, hδ₀_pos, hδ₀_tube⟩ := exists_uniform_ball_subset_open hYcomp hΩ_open hYΩ
@@ -895,7 +902,7 @@ theorem IsNonsingular.exists_analyticOnNhd_approx {σ τ : Type*} [Fintype σ] [
   let η : ℝ := min r η₀
   have hη_pos : 0 < η := lt_min hr_pos hη₀_pos
   choose P hP using fun j : τ ↦ exists_mvPolynomial_approx_on_compact hXcomp
-    ⟨fun x : X ↦ (f x).1 j, (continuous_apply j).comp (continuous_subtype_val.comp f.continuous)⟩
+    ⟨fun x : X ↦ (f x).val j, (continuous_apply j).comp (continuous_subtypeVal.comp f.continuous)⟩
     hη_pos
   let Pmap : (σ → ℝ) → (τ → ℝ) := fun w j ↦ eval w (P j)
   have hP_an : AnalyticOnNhd ℝ Pmap univ := fun w _ ↦
@@ -903,23 +910,23 @@ theorem IsNonsingular.exists_analyticOnNhd_approx {σ τ : Type*} [Fintype σ] [
   let W : Set (σ → ℝ) := Pmap ⁻¹' Ur
   have hP_cont : Continuous Pmap := continuous_pi fun j ↦ continuous_eval (P j)
   have hW_open : IsOpen W := hUr_open.preimage hP_cont
-  have hP_dist : ∀ x : X, dist (Pmap x.1) (f x).1 < η := fun x ↦ by
+  have hP_dist : ∀ x : X, dist (Pmap x.val) (f x).val < η := fun x ↦ by
     rw [dist_pi_lt_iff hη_pos]
     intro j
     simpa [Pmap, Real.dist_eq] using hP j x
   have hXW : X ⊆ W := fun x hx ↦
-    mem_biUnion (f ⟨x, hx⟩).2
+    mem_biUnion (f ⟨x, hx⟩).property
       (Metric.mem_ball.mpr ((hP_dist ⟨x, hx⟩).trans_le (min_le_left r η₀)))
   have hW_Ω : ∀ w ∈ W, Pmap w ∈ Ω := fun w hw ↦ hT_Ω (hUr_T hw)
   have hh_an : AnalyticOnNhd ℝ (fun w ↦ πY (Pmap w)) W := fun w hw ↦
     (hπY_an (Pmap w) (hW_Ω w hw)).comp (hP_an w (mem_univ w))
   refine ⟨W, fun w ↦ πY (Pmap w), hW_open, hXW, hh_an,
     fun w hw ↦ hπY_mem (Pmap w) (hW_Ω w hw), fun x ↦ ?_⟩
-  have hPx_T : Pmap x.1 ∈ T := hUr_T (hXW x.2)
-  have hfx_T : (f x).1 ∈ T := hY_T (f x).2
-  have hfx_id : πY (f x).1 = (f x).1 := hπY_id (f x).1 ⟨hYΩ (f x).2, (f x).2⟩
+  have hPx_T : Pmap x.val ∈ T := hUr_T (hXW x.property)
+  have hfx_T : (f x).val ∈ T := hY_T (f x).property
+  have hfx_id : πY (f x).val = (f x).val := hπY_id (f x).val ⟨hYΩ (f x).property, (f x).property⟩
   rw [← hfx_id]
-  exact hη₀_uc (Pmap x.1) hPx_T (f x).1 hfx_T ((hP_dist x).trans_le (min_le_right r η₀))
+  exact hη₀_uc (Pmap x.val) hPx_T (f x).val hfx_T ((hP_dist x).trans_le (min_le_right r η₀))
 
 private lemma isCompact_unitSphereLocus (n : ℕ) : IsCompact (TauCeti.unitSphereLocus n) := by
   have hclosed : IsClosed (TauCeti.unitSphereLocus n) :=
@@ -947,7 +954,7 @@ theorem exists_analytic_tubular_retraction_and_approx_unitSphereLocus_one
     (∃ (W : Set (Fin 2 → ℝ)) (h : (Fin 2 → ℝ) → (Fin 2 → ℝ)),
       IsOpen W ∧ TauCeti.unitSphereLocus 1 ⊆ W ∧ AnalyticOnNhd ℝ h W ∧
       (∀ w ∈ W, h w ∈ TauCeti.unitSphereLocus 1) ∧
-      ∀ x : TauCeti.unitSphereLocus 1, dist (h x.1) (f x).1 < ε) :=
+      ∀ x : TauCeti.unitSphereLocus 1, dist (h x.val) (f x).val < ε) :=
   ⟨IsNonsingular.exists_analytic_tubular_retraction
       (isUniformlyRetractRational_unitSphereLocus 1).isAlgebraicSet
       (isNonsingular_unitSphereLocus 1) (isCompact_unitSphereLocus 1) Subset.rfl,

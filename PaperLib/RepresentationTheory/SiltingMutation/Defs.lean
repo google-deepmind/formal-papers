@@ -495,7 +495,7 @@ theorem isClassicalGenerator_singleton_fullSubcategory_iff
     have : (ObjectProperty.singleton T).Nonempty := ⟨T, (ObjectProperty.singleton_iff _ _).mpr rfl⟩
     have : (S.map P.ι).IsStableUnderRetracts :=
       { of_retract := fun {X Y} r ⟨y, hy, ⟨ey⟩⟩ ↦
-          let x : P.FullSubcategory := ⟨X, P.prop_of_retract r (P.prop_of_iso ey y.2)⟩
+          let x : P.FullSubcategory := ⟨X, P.prop_of_retract r (P.prop_of_iso ey y.property)⟩
           ⟨x, S.prop_of_retract (retractOfFullyFaithful P.ι (r.trans ey.symm.retract)) hy,
             ⟨Iso.refl X⟩⟩ }
     have hEnv : (ObjectProperty.singleton (P.ι.obj T)).triangEnvelope ≤ S.map P.ι :=
@@ -505,7 +505,7 @@ theorem isClassicalGenerator_singleton_fullSubcategory_iff
           ((ObjectProperty.singleton_iff _ _).mpr rfl), ⟨Iso.refl _⟩⟩
     rw [ObjectProperty.isClassicalTriangulatedGenerator_iff, eq_top_iff]
     intro x _
-    rcases hEnv _ (hLe _ x.2) with ⟨y, hy, ⟨ey⟩⟩
+    rcases hEnv _ (hLe _ x.property) with ⟨y, hy, ⟨ey⟩⟩
     exact S.prop_of_iso (P.fullyFaithfulι.preimageIso ey) hy
 
 /-- Characterization of `CategoryTheory.Triangulated.IsSilting` in a retract-stable triangulated

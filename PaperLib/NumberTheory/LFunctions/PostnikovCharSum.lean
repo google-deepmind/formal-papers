@@ -613,7 +613,7 @@ private lemma one_sub_inv_pow_le_exp {x : ℝ} (hx : 1 ≤ x) (m : ℕ) :
     have := Real.add_one_le_exp (-(1 / x))
     linarith
   calc (1 - 1 / x) ^ m ≤ (Real.exp (-(1 / x))) ^ m := pow_le_pow_left₀ h1 h2 m
-    _ = Real.exp ((m : ℝ) * (-(1 / x))) := (Real.exp_nat_mul _ m).symm
+    _ = Real.exp ((m : ℝ) * (-(1 / x))) := (Real.exp_natCast_mul m _).symm
     _ = Real.exp (-(m : ℝ) / x) := by congr 1; ring
 
 /-- Auxiliary extraction: from a good coordinate set `J ⊆ Fin K` with `c₁ * K ≤ J.card` and
@@ -771,7 +771,7 @@ theorem norm_bilinearWeylSum_le_of_good_set_exp
     have hexp_mul :
         (Real.exp (-(c₁ * α / (16 * s_coeff ^ 2)) * Real.log XY / (K : ℝ) ^ 2)) ^ (4 * s ^ 2) =
         Real.exp (-(c₁ * α / 4) * (K : ℝ) ^ 2 * Real.log XY) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       push_cast
       rw [hs_eq]

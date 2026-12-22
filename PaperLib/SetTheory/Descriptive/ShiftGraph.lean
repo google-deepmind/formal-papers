@@ -524,10 +524,10 @@ theorem borelChromaticNumber_shiftGraphInf_induce_le_four_of_exists_measurableSe
         simp [P, hk]
       rw [hEq]
       exact MeasurableSet.empty
-  have hex : ∀ x : F, ∃ k : ℕ, P x.1 k := by
+  have hex : ∀ x : F, ∃ k : ℕ, P x.val k := by
     intro x
-    obtain ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ := hBF x.1 x.2
-    by_cases hxB : x.1 ∈ B
+    obtain ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ := hBF x.val x.property
+    by_cases hxB : x.val ∈ B
     · refine ⟨n, ?_, ?_⟩
       · by_contra! hn0
         rw [Nat.le_zero.mp hn0] at hn
@@ -548,16 +548,16 @@ theorem borelChromaticNumber_shiftGraphInf_induce_le_four_of_exists_measurableSe
       simp only [kFn, Set.mem_preimage, Set.mem_singleton_iff, Nat.find_eq_iff,
         Set.mem_inter_iff, Set.mem_iInter, Set.mem_compl_iff, Set.mem_ofPred_eq]
     rw [hEq]
-    refine measurable_subtype_coe ?_
+    refine measurable_subtypeVal ?_
     exact (hP_meas m).inter
       (MeasurableSet.biInter (Set.finite_lt_nat m).countable fun j _ ↦ (hP_meas j).compl)
-  let cBool : F → Bool × Bool := fun x ↦ (decide (x.1 ∈ B), decide (kFn x % 2 = 1))
+  let cBool : F → Bool × Bool := fun x ↦ (decide (x.val ∈ B), decide (kFn x % 2 = 1))
   have hcBool_meas : Measurable cBool := by
     refine Measurable.prodMk ?_ ?_
-    · have hpre : (fun x : F ↦ decide (x.1 ∈ B)) =
+    · have hpre : (fun x : F ↦ decide (x.val ∈ B)) =
           (fun X : InfSubNat ↦ decide (X ∈ B)) ∘ Subtype.val := rfl
       rw [hpre]
-      refine (measurable_to_countable' fun b ↦ ?_).comp measurable_subtype_coe
+      refine (measurable_to_countable' fun b ↦ ?_).comp measurable_subtypeVal
       cases b
       · have hEq : (fun X : InfSubNat ↦ decide (X ∈ B)) ⁻¹' {false} = Bᶜ := by ext; simp
         rw [hEq]
@@ -573,23 +573,23 @@ theorem borelChromaticNumber_shiftGraphInf_induce_le_four_of_exists_measurableSe
     intro x y hadj
     rw [RelDigraph.adj_induce_iff, ← shiftDigraphInf_def, adj_shiftDigraphInf_iff] at hadj
     intro hEq
-    have hEq1 : decide (x.1 ∈ B) = decide (y.1 ∈ B) := congr_arg Prod.fst hEq
+    have hEq1 : decide (x.val ∈ B) = decide (y.val ∈ B) := congr_arg Prod.fst hEq
     have hEq2 : decide (kFn x % 2 = 1) = decide (kFn y % 2 = 1) := congr_arg Prod.snd hEq
-    have hB_iff : x.1 ∈ B ↔ y.1 ∈ B := by
+    have hB_iff : x.val ∈ B ↔ y.val ∈ B := by
       simpa only [decide_eq_decide] using hEq1
-    have hPy_iff : ∀ j : ℕ, P y.1 j ↔ 0 < j ∧ P x.1 (j + 1) := by
+    have hPy_iff : ∀ j : ℕ, P y.val j ↔ 0 < j ∧ P x.val (j + 1) := by
       intro j
       dsimp only [P]
       rw [← hB_iff, ← hadj, ← Function.iterate_succ_apply]
       exact ⟨fun ⟨hj, h⟩ ↦ ⟨hj, Nat.succ_pos j, h⟩, fun ⟨hj, _, h⟩ ↦ ⟨hj, h⟩⟩
-    have hk_spec_x : P x.1 (kFn x) := Nat.find_spec (hex x)
-    have hk_min_x : ∀ j < kFn x, ¬ P x.1 j := fun j hj ↦ Nat.find_min (hex x) hj
+    have hk_spec_x : P x.val (kFn x) := Nat.find_spec (hex x)
+    have hk_min_x : ∀ j < kFn x, ¬ P x.val j := fun j hj ↦ Nat.find_min (hex x) hj
     have hk_gt_one : 1 < kFn x := by
       by_contra! hle
       have hk_pos : 0 < kFn x := hk_spec_x.1
       have hk1 : kFn x = 1 := by omega
-      have hP1 : P x.1 1 := hk1 ▸ hk_spec_x
-      have hyB : y.1 ∈ B ↔ x.1 ∉ B := by simpa [P, hadj] using hP1.2
+      have hP1 : P x.val 1 := hk1 ▸ hk_spec_x
+      have hyB : y.val ∈ B ↔ x.val ∉ B := by simpa [P, hadj] using hP1.2
       tauto
     have hk_eq : kFn y = kFn x - 1 := by
       rw [Nat.find_eq_iff]
@@ -633,18 +633,18 @@ theorem exists_measurableSet_of_isBorelColoring_shiftGraphInf_induce_fin (k : �
     have hS : MeasurableSet (c ⁻¹' {Fin.last k}) :=
       hc.measurable (MeasurableSet.singleton (Fin.last k))
     obtain ⟨M, hM_meas, hM_eq⟩ := MeasurableSpace.measurableSet_comap.mp hS
-    have hM_iff : ∀ x : F, x.1 ∈ M ↔ c x = Fin.last k := fun x ↦ by
+    have hM_iff : ∀ x : F, x.val ∈ M ↔ c x = Fin.last k := fun x ↦ by
       have hx := Set.ext_iff.mp hM_eq x
       simpa only [Set.mem_preimage, Set.mem_singleton_iff] using hx
     let A : Set InfSubNat := M \ (shiftMap ⁻¹' M)
     have hA_meas : MeasurableSet A := hM_meas.diff (measurable_shiftMap hM_meas)
-    have hA_iff : ∀ x : F, x.1 ∈ A ↔ c x = Fin.last k := by
+    have hA_iff : ∀ x : F, x.val ∈ A ↔ c x = Fin.last k := by
       intro x
-      have hxF' : shiftMap x.1 ∈ F := InfSubNat.isShiftInvariant_iff.mp hF x.2
+      have hxF' : shiftMap x.val ∈ F := InfSubNat.isShiftInvariant_iff.mp hF x.property
       simp only [A, Set.mem_sdiff, Set.mem_preimage, hM_iff x,
-        hM_iff ⟨shiftMap x.1, hxF'⟩, and_iff_left_iff_imp]
+        hM_iff ⟨shiftMap x.val, hxF'⟩, and_iff_left_iff_imp]
       intro hcx hcsx
-      have hadj : (shiftGraphInf.induce F).Adj x ⟨shiftMap x.1, hxF'⟩ := by
+      have hadj : (shiftGraphInf.induce F).Adj x ⟨shiftMap x.val, hxF'⟩ := by
         rw [RelDigraph.adj_induce_iff, adj_shiftGraphInf_iff]
         exact Or.inl rfl
       exact RelDigraph.isColoring_iff.mp hc.isColoring hadj (hcx.trans hcsx.symm)
@@ -661,12 +661,12 @@ theorem exists_measurableSet_of_isBorelColoring_shiftGraphInf_induce_fin (k : �
       obtain ⟨m, hm⟩ := Set.mem_iUnion.mp hSXD
       refine Set.mem_iUnion.mpr ⟨m + 1, ?_⟩
       simpa only [Set.mem_preimage, Function.iterate_succ_apply] using hm
-    let incl : F' → F := fun y ↦ ⟨y.1, y.2.1⟩
-    have hincl_meas : Measurable incl := measurable_subtype_coe.subtype_mk
+    let incl : F' → F := fun y ↦ ⟨y.val, y.property.1⟩
+    have hincl_meas : Measurable incl := measurable_subtypeVal.subtype_mk
     have hc_ne_last : ∀ y : F', c (incl y) ≠ Fin.last k := by
       intro y hEq
-      have hyA : y.1 ∈ A := (hA_iff (incl y)).mpr hEq
-      exact y.2.2 (Set.mem_iUnion.mpr ⟨0, hyA⟩)
+      have hyA : y.val ∈ A := (hA_iff (incl y)).mpr hEq
+      exact y.property.2 (Set.mem_iUnion.mpr ⟨0, hyA⟩)
     let c' : F' → Fin k := fun y ↦ ⟨(c (incl y)).val, Fin.val_lt_last (hc_ne_last y)⟩
     have hc'_borel : (shiftGraphInf.induce F').IsBorelColoring c' := by
       rw [RelDigraph.isBorelColoring_iff, RelDigraph.isColoring_iff]

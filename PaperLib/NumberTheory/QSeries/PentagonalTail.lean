@@ -53,6 +53,11 @@ the truncated pentagonal tail series `T_k(X)`, and the `(1, 4, 5)`-quotient seri
   `PowerSeries.coeff_pentagonalTailQuot145_eq_zero_of_lt`,
   `PowerSeries.coeff_pentagonalTailQuot145_add_of_lt`,
   `PowerSeries.coeff_pentagonalTailQuot145_one_eight`.
+
+## References
+
+* Manjil P. Saikia, Abhishek Sarma, *On the positivity of truncated pentagonal number series and
+  some conjectures of Merca*, arXiv:2609.25739 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

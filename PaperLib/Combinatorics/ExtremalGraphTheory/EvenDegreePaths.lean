@@ -34,6 +34,8 @@ finite vertex types.
 
 * K. Chen and J. Ma, *A problem of Erdős and Hajnal on paths with equal-degree endpoints*,
   J. Combin. Theory Ser. B **179** (2026), 1–18.
+* Xiamiao Zhao, Yichen Wang, Mei Lu, *A generalization of Erdős-Hajnal problem on paths with
+  equal-degree endpoints*, arXiv:2605.03825 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

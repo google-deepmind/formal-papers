@@ -43,6 +43,12 @@ for finite cost invariants), proved under standard Lean axioms.
   `SimpleGraph.BroadcastDominates.of_broadcastMaskSub_sdiff`,
   `SimpleGraph.BroadcastDominates.broadcastSup_union`,
   `SimpleGraph.broadcastCost_broadcastInduce_le_of_optimal`.
+
+## References
+
+* Aaron Slobodin, Gary MacGillivray, Wendy Myrvold, *Proving exact values for the $2$-limited
+  broadcast domination number on grid graphs*, arXiv:2110.08943 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

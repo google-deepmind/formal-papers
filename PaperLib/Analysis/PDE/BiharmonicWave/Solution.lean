@@ -38,6 +38,11 @@ space $E$:
   `TauCeti.PDE.plateSolution_isPlateEnergySolution`,
   `TauCeti.PDE.eq_plateSolution_of_isPlateEnergySolution`,
   `TauCeti.PDE.existsUnique_isPlateEnergySolution`.
+
+## References
+
+* Ryo Ikehata, *L^{2}-blowup estimates of the plate equation*, arXiv:2112.07142 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

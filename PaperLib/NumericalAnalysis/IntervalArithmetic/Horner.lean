@@ -57,6 +57,11 @@ degree amplification on the unit circle.
   `NumericalAnalysis.ComplexDiscInterval.horner_rad_le`,
   `NumericalAnalysis.ComplexDiscInterval.horner_rad_le_of_rad_zero`,
   `NumericalAnalysis.ComplexDiscInterval.horner_unit_circle_witness`.
+
+## References
+
+* Jared L. Aurentz, Behnam Hashemi, *The Laurent-Horner method for validated evaluation of
+  Chebyshev expansions*, arXiv:2409.14952 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -6,7 +6,7 @@ public import PaperLib.Analysis.SpecialFunctions.RiemannLiouville
 
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Kilbas–Saigo Mittag-Leffler Reductions, Complex Entireness, and Fractional ODE Kernels
@@ -41,6 +41,12 @@ Extends `PaperLib.Analysis.SpecialFunctions.KilbasSaigo.Basic` with:
   `Real.differentiableAt_riemannLiouvilleIntegral_kilbasSaigoHomKernel`,
   `Real.differentiableAt_riemannLiouvilleIntegral_kilbasSaigoInhomKernel`: exact
   fractional-derivative identities and initial boundary limits on $(0, \infty)$.
+
+## References
+
+* Ravshan Ashurov, Yusuf Fayziev, Muattar Khudoykulova, *Forward and Inverse Problems for
+  Subdiffusion Equation with Time-Dependent Coefficients*, arXiv:2304.00998 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,24 +267,24 @@ private lemma tendsto_norm_gamma_ratio_zero {α m l : ℂ} (hα : 0 < α.re) (h�
       rw [Real.log_mul (by positivity) h1sub_pos.ne'] at h1
       have h2 := log_one_sub_ge_neg_two_mul (by positivity) hratio_le
       linarith
-    have hcos : 1 - Real.cos (π / 2) = 1 := by simp [Real.cos_pi_div_two]
+    have hsin : 12 * Real.sin (π / 2 / 2) ^ 2 = 6 := by
+      rw [show π / 2 / 2 = π / 4 by ring, Real.sin_pi_div_four, div_pow, Real.sq_sqrt zero_le_two]
+      norm_num
     have hs0 : s j ≠ 0 := fun h ↦ by simp [h] at hj_re; linarith
     have hsa0 : s j + α ≠ 0 := fun h ↦ by simp [h] at hsa_re; linarith
-    have hst1 := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := s j) (δ := π / 2)
-      Real.pi_div_two_pos (by linarith [Real.pi_pos])
-      (abs_arg_le_pi_div_two_of_re_pos (by linarith)) hs0
-    have hst2 := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := s j + α) (δ := π / 2)
-      Real.pi_div_two_pos (by linarith [Real.pi_pos])
-      (abs_arg_le_pi_div_two_of_re_pos (by linarith)) hsa0
-    rw [hcos, one_pow, one_mul] at hst1 hst2
+    have hst1 := (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (s := s j) (δ := π / 2)
+      Real.pi_div_two_pos (abs_arg_le_pi_div_two_of_re_pos (by linarith)) hs0).le
+    have hst2 := (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (s := s j + α) (δ := π / 2)
+      Real.pi_div_two_pos (abs_arg_le_pi_div_two_of_re_pos (by linarith)) hsa0).le
+    rw [hsin] at hst1 hst2
     have hup1 : Real.log ‖Complex.Gamma (s j)‖ ≤
         ((s j).re - 1 / 2) * Real.log ‖s j‖ - (s j).im * (s j).arg - (s j).re +
           Real.log (2 * π) / 2 + 2 := by
-      have : 2 / ‖s j‖ ≤ 2 := div_le_self zero_le_two hsn1
+      have : 1 / (6 * ‖s j‖) ≤ 2 := by rw [div_le_iff₀ (by positivity)]; linarith
       linarith [(abs_le.mp hst1).2]
     have hlo2 : ((s j + α).re - 1 / 2) * Real.log ‖s j + α‖ - (s j + α).im * (s j + α).arg -
         (s j + α).re + Real.log (2 * π) / 2 - 2 ≤ Real.log ‖Complex.Gamma (s j + α)‖ := by
-      have : 2 / ‖s j + α‖ ≤ 2 := div_le_self zero_le_two hsan1
+      have : 1 / (6 * ‖s j + α‖) ≤ 2 := by rw [div_le_iff₀ (by positivity)]; linarith
       linarith [(abs_le.mp hst2).1]
     have harg_diff := abs_arg_sub_arg_le_of_re_pos (by linarith) (by linarith) hj_na
     have him_diff : (s j + α).im * (s j + α).arg - (s j).im * (s j).arg ≤ 3 * π * ‖α‖ := by
@@ -412,10 +418,10 @@ theorem analyticOnNhd_kilbasSaigo_complex {α m l : ℂ} (hα : 0 < α.re) (hαm
   have hrad : p.radius = ⊤ := by
     refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ p.le_radius_of_summable_norm ?_
     refine (summable_norm_kilbasSaigo_term_complex (l := l) hα hαm
-      (Complex.ofReal r.1)).congr fun k ↦ ?_
+      (Complex.ofReal r.val)).congr fun k ↦ ?_
     dsimp only [p]
     rw [FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow, Complex.norm_real,
-      Real.norm_of_nonneg r.2]
+      Real.norm_of_nonneg r.val_nonneg]
     rfl
   have hp : HasFPowerSeriesOnBall (kilbasSaigo α m l) p 0 ⊤ := by
     have h0 := p.hasFPowerSeriesOnBall (by simp [hrad])

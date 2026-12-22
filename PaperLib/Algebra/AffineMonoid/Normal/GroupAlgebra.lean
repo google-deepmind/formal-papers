@@ -49,6 +49,11 @@ integral closure for commutative monoid algebras:
   `AddMonoidAlgebra.isIntegralElem_grothendieckOf_iff_support_subset_normalization`,
   `AddMonoidAlgebra.isIntegralElem_grothendieckOf_iff_mem_range_normalization`: monomial support
   characterization of the integral closure of `R[M]` inside `R[GrothendieckAddGroup M]`.
+
+## References
+
+* Magdalena Jankowska, Lukasz Matysiak, *A polynomial composites and monoid domains as algebraic
+  structures and their applications*, arXiv:2105.15145 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -140,9 +145,9 @@ namespace Algebra.GrothendieckAddGroup
 /-- `GrothendieckAddGroup M` inherits `HasUniqueDiv` from `[IsCancelAdd M] [HasUniqueDiv M]`. -/
 instance (priority := low) instHasUniqueDivOfIsCancelAdd {M : Type*}
     [AddCommMonoid M] [IsCancelAdd M] [HasUniqueDiv M] : HasUniqueDiv (GrothendieckAddGroup M) :=
-  let _ : AddCancelCommMonoid M :=
+  let inst : AddCancelCommMonoid M :=
     { ‹AddCommMonoid M› with add_left_cancel := fun _ _ _ ↦ add_left_cancel }
-  (Algebra.GrothendieckAddGroup.hasUniqueDiv_iff (M := M)).mpr inferInstance
+  (@Algebra.GrothendieckAddGroup.hasUniqueDiv_iff M inst).mpr ‹HasUniqueDiv M›
 
 end Algebra.GrothendieckAddGroup
 
@@ -176,7 +181,7 @@ theorem mem_range_mapDomainRingHom_subtype_iff {R M : Type*} [Ring R] [AddCommMo
   rw [RingHom.mem_range]
   refine ⟨fun ⟨g, hg⟩ x hx ↦ ?_, fun hf ↦ ?_⟩
   · subst hg; rw [mapDomainRingHom_apply, coeff_mapDomain] at hx
-    obtain ⟨s, -, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hx); exact s.2
+    obtain ⟨s, -, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hx); exact s.property
   · have hrange : (f.coeff.support : Set M) ⊆ Set.range S.subtype := by
       rwa [AddSubmonoid.coe_subtype, Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq]
     exact ⟨comapDomain S.subtype S.subtype_injective f,
@@ -268,7 +273,7 @@ theorem nonneg_of_mem_support_of_isIntegralElem_nonnegHalfspace (ℓ : M →+ �
     rw [coeff_ofCoeff, Finsupp.support_filter, Finset.mem_filter] at hg
     have hle := hm_le_all g hg.1; omega
   have hfMin_ne : fMin ≠ 0 := fun h0 ↦ by
-    have hc : fMin.coeff g_min = 0 := by rw [h0, coeff_zero, Finsupp.zero_apply]
+    have hc : fMin.coeff g_min = 0 := by rw [h0, coeff_zero, zero_apply]
     have hgm : ℓ g_min = m := hg_min_eq
     simp only [fMin, Finsupp.filter_apply, hgm, ↓reduceIte] at hc
     exact (Finsupp.mem_support_iff.mp hg_min_mem) hc
@@ -317,7 +322,7 @@ theorem nonneg_of_mem_support_of_isIntegralElem_nonnegHalfspace (ℓ : M →+ �
       (Finsupp.mem_support_iff.mpr hnz)
     omega
   have h0 := congrArg (fun x : AddMonoidAlgebra R M ↦ x.coeff z) heq
-  rw [coeff_add, coeff_zero, Finsupp.add_apply, Finsupp.zero_apply, hrest_zero, zero_add] at h0
+  rw [coeff_add, coeff_zero, add_apply, zero_apply, hrest_zero, zero_add] at h0
   exact (Finsupp.mem_support_iff.mp hz_mem) h0
 
 /-- If `f : AddMonoidAlgebra R M` is integral over `R[ℓ.nonnegHalfspace]`, then `f` lies in the
@@ -549,14 +554,14 @@ theorem isIntegralElem_grothendieckOf_of_support_subset_normalization {R M : Typ
   | single_add g r x hg hr ih =>
     have hg_mem : g ∈ AddCommMonoid.normalization M := by
       refine hf (Finset.mem_coe.mpr (Finsupp.mem_support_iff.mpr ?_))
-      rw [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+      rw [coeff_add, coeff_single, add_apply, Finsupp.single_eq_same,
         Finsupp.notMem_support_iff.mp hg, add_zero]
       exact hr
     have hx_sub : (x.coeff.support : Set (GrothendieckAddGroup M)) ⊆
         AddCommMonoid.normalization M := fun y hy ↦ by
       have hy_ne : y ≠ g := fun h ↦ hg (h ▸ hy)
       refine hf (Finset.mem_coe.mpr (Finsupp.mem_support_iff.mpr ?_))
-      rw [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_of_ne hy_ne, zero_add]
+      rw [coeff_add, coeff_single, add_apply, Finsupp.single_eq_of_ne hy_ne, zero_add]
       exact Finsupp.mem_support_iff.mp hy
     exact ((GrothendieckAddGroup.of (M := M)).isIntegralElem_mapDomainRingHom_single hg_mem r).add
       _ (ih hx_sub)
@@ -586,8 +591,8 @@ theorem isIntegralElem_grothendieckOf_iff_support_subset_normalization
   have hN₀_div : HasUniqueDiv N₀ :=
     Function.Injective.hasUniqueDiv N₀.subtype N₀.subtype_injective
   let σ : S₀ → N₀ := fun s ↦
-    ⟨GrothendieckAddGroup.of s.1, AddSubgroup.subset_closure
-      (Finset.mem_union_left _ (Finset.mem_image_of_mem _ s.2))⟩
+    ⟨GrothendieckAddGroup.of s.val, AddSubgroup.subset_closure
+      (Finset.mem_union_left _ (Finset.mem_image_of_mem _ s.property))⟩
   let P₀ : AddSubmonoid N₀ := AddSubmonoid.closure (Set.range σ)
   have hP₀_fg : P₀.FG := (AddSubmonoid.fg_iff P₀).mpr ⟨Set.range σ, rfl, Set.finite_range σ⟩
   let jP₀ : P₀ →+ GrothendieckAddGroup M := N₀.subtype.comp P₀.subtype
@@ -645,7 +650,7 @@ theorem isIntegralElem_grothendieckOf_iff_support_subset_normalization
   have hP₀_le_mrange : P₀.map N₀.subtype ≤
       AddMonoidHom.mrange (GrothendieckAddGroup.of (M := M)) := by
     rw [AddSubmonoid.map_le_iff_le_comap]
-    exact AddSubmonoid.closure_le.mpr fun _ ⟨s, hs⟩ ↦ hs ▸ ⟨s.1, rfl⟩
+    exact AddSubmonoid.closure_le.mpr fun _ ⟨s, hs⟩ ↦ hs ▸ ⟨s.val, rfl⟩
   intro g hg
   have hg_N₀ : g ∈ N₀ := AddSubgroup.subset_closure (Finset.mem_union_right _ hg)
   have hg_f₀ : (⟨g, hg_N₀⟩ : N₀) ∈ f₀.coeff.support := by

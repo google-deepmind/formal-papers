@@ -104,7 +104,7 @@ theorem circleConstOneForm_mem_harmonicForms :
 /-- The constant `0`-form `1` on `Circle` is nonzero. -/
 theorem circleConstOneForm_ne_zero : circleConstOneForm ≠ 0 := by
   intro h
-  have h1 : circleConstOneForm.1 (1 : Circle) 0 = 0 := by simp [h]
+  have h1 : circleConstOneForm.val (1 : Circle) 0 = 0 := by simp [h]
   simp [coe_circleConstOneForm] at h1
 
 /-- The de Rham class of the constant `0`-form `1` in `H^0_dR(S¹)` is nonzero. -/
@@ -431,17 +431,18 @@ theorem isCompl_harmonicSelfDualForms_submoduleOf
 def harmonicSelfDualDecompEquiv (o : Manifold.Orientation I M (Fin (k + k))) (hk : Even k) :
     harmonicForms o rfl ≃ₗ[ℝ] harmonicSelfDualForms o × harmonicAntiSelfDualForms o where
   toFun α :=
-    (⟨SmoothForm.selfDualPart o α.1, SmoothForm.selfDualPart_mem_harmonicSelfDualForms o hk α.2⟩,
-     ⟨SmoothForm.antiSelfDualPart o α.1,
-        SmoothForm.antiSelfDualPart_mem_harmonicAntiSelfDualForms o hk α.2⟩)
-  invFun p := ⟨p.1.1 + p.2.1, add_mem p.1.2.1 p.2.2.1⟩
+    (⟨SmoothForm.selfDualPart o α.val, SmoothForm.selfDualPart_mem_harmonicSelfDualForms o hk
+        α.property⟩,
+     ⟨SmoothForm.antiSelfDualPart o α.val,
+        SmoothForm.antiSelfDualPart_mem_harmonicAntiSelfDualForms o hk α.property⟩)
+  invFun p := ⟨p.1.val + p.2.val, add_mem p.1.property.1 p.2.property.1⟩
   map_add' α₁ α₂ := Prod.ext
-    (Subtype.ext (map_add (SmoothForm.selfDualPart o) α₁.1 α₂.1))
-    (Subtype.ext (map_add (SmoothForm.antiSelfDualPart o) α₁.1 α₂.1))
+    (Subtype.ext (map_add (SmoothForm.selfDualPart o) α₁.val α₂.val))
+    (Subtype.ext (map_add (SmoothForm.antiSelfDualPart o) α₁.val α₂.val))
   map_smul' c α := Prod.ext
-    (Subtype.ext (map_smul (SmoothForm.selfDualPart o) c α.1))
-    (Subtype.ext (map_smul (SmoothForm.antiSelfDualPart o) c α.1))
-  left_inv α := Subtype.ext (SmoothForm.selfDualPart_add_antiSelfDualPart o α.1)
+    (Subtype.ext (map_smul (SmoothForm.selfDualPart o) c α.val))
+    (Subtype.ext (map_smul (SmoothForm.antiSelfDualPart o) c α.val))
+  left_inv α := Subtype.ext (SmoothForm.selfDualPart_add_antiSelfDualPart o α.val)
   right_inv p := by
     rcases p with ⟨⟨βp, hβp⟩, ⟨βm, hβm⟩⟩
     have hp_id : SmoothForm.selfDualPart o βp = βp :=
@@ -461,30 +462,30 @@ def harmonicSelfDualDecompEquiv (o : Manifold.Orientation I M (Fin (k + k))) (hk
 theorem harmonicSelfDualDecompEquiv_def (o : Manifold.Orientation I M (Fin (k + k))) (hk : Even k)
     (α : harmonicForms o rfl) :
     harmonicSelfDualDecompEquiv o hk α =
-      (⟨SmoothForm.selfDualPart o α.1,
-          SmoothForm.selfDualPart_mem_harmonicSelfDualForms o hk α.2⟩,
-       ⟨SmoothForm.antiSelfDualPart o α.1,
-          SmoothForm.antiSelfDualPart_mem_harmonicAntiSelfDualForms o hk α.2⟩) := by
+      (⟨SmoothForm.selfDualPart o α.val,
+          SmoothForm.selfDualPart_mem_harmonicSelfDualForms o hk α.property⟩,
+       ⟨SmoothForm.antiSelfDualPart o α.val,
+          SmoothForm.antiSelfDualPart_mem_harmonicAntiSelfDualForms o hk α.property⟩) := by
   rfl
 
 @[simp, grind =]
 theorem coe_fst_harmonicSelfDualDecompEquiv (o : Manifold.Orientation I M (Fin (k + k)))
     (hk : Even k) (α : harmonicForms o rfl) :
     ((harmonicSelfDualDecompEquiv o hk α).1 : SmoothForm I M ℝ k) =
-      SmoothForm.selfDualPart o α.1 := by
+      SmoothForm.selfDualPart o α.val := by
   rfl
 
 @[simp, grind =]
 theorem coe_snd_harmonicSelfDualDecompEquiv (o : Manifold.Orientation I M (Fin (k + k)))
     (hk : Even k) (α : harmonicForms o rfl) :
     ((harmonicSelfDualDecompEquiv o hk α).2 : SmoothForm I M ℝ k) =
-      SmoothForm.antiSelfDualPart o α.1 := by
+      SmoothForm.antiSelfDualPart o α.val := by
   rfl
 
 @[simp, grind =]
 theorem coe_harmonicSelfDualDecompEquiv_symm (o : Manifold.Orientation I M (Fin (k + k)))
     (hk : Even k) (p : harmonicSelfDualForms o × harmonicAntiSelfDualForms o) :
-    ((harmonicSelfDualDecompEquiv o hk).symm p : SmoothForm I M ℝ k) = p.1.1 + p.2.1 := by
+    ((harmonicSelfDualDecompEquiv o hk).symm p : SmoothForm I M ℝ k) = p.1.val + p.2.val := by
   rfl
 
 /-- Whenever `harmonicForms o rfl` is finite-dimensional over `ℝ` (`k` even), its dimension is the
@@ -540,20 +541,20 @@ omit [BoundarylessManifold I M] [T2Space M] [CompactSpace M] in
 theorem integralTopForm_wedge_selfDual_antiSelfDual_eq_zero
     (o : Manifold.Orientation I M (Fin (k + k))) {αp αm : SmoothForm I M ℝ k}
     (hαp : αp ∈ harmonicSelfDualForms o) (hαm : αm ∈ harmonicAntiSelfDualForms o) :
-    integralTopForm o (SmoothForm.wedge αp αm).1 = 0 := by
-  have hzero : (SmoothForm.wedge αp αm).1 = 0 := by
+    integralTopForm o (SmoothForm.wedge αp αm).val = 0 := by
+  have hzero : (SmoothForm.wedge αp αm).val = 0 := by
     funext x
     ext v
     have hstar : SmoothForm.hodgeStar o rfl αm = -αm := SmoothForm.mem_antiSelfDualForms.1 hαm.2
     have hneg : αm = -SmoothForm.hodgeStar o rfl αm := by rw [hstar, neg_neg]
     have hw :=
       congrFun (SmoothForm.inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o rfl αp αm) x
-    have horth : alternatingFormInner (TangentSpace I x) k (αp.1 x) (αm.1 x) = 0 :=
+    have horth : alternatingFormInner (TangentSpace I x) k (αp.val x) (αm.val x) = 0 :=
       RoughForm.alternatingFormInner_eq_zero_of_mem_selfDualForms o
         (SmoothForm.coe_mem_selfDualForms_iff.2 hαp.2)
         (SmoothForm.coe_mem_antiSelfDualForms_iff.2 hαm.2) x
-    rw [hneg, map_neg, Submodule.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
-    have hv : (SmoothForm.wedge αp (SmoothForm.hodgeStar o rfl αm)).1 x v = 0 := by
+    rw [hneg, map_neg, Submodule.coe_neg, Pi.neg_apply, neg_apply]
+    have hv : (SmoothForm.wedge αp (SmoothForm.hodgeStar o rfl αm)).val x v = 0 := by
       have hcast := congrArg (fun A : TangentSpace I x [⋀^Fin (k + k)]→L[ℝ] ℝ ↦ A v) hw
       simpa [horth] using hcast.symm
     rw [hv, neg_zero]
@@ -565,8 +566,8 @@ omit [BoundarylessManifold I M] [T2Space M] [CompactSpace M] in
 theorem integralTopForm_wedge_self_of_mem_harmonicSelfDualForms
     (o : Manifold.Orientation I M (Fin (k + k))) {αp : SmoothForm I M ℝ k}
     (hαp : αp ∈ harmonicSelfDualForms o) :
-    integralTopForm o (SmoothForm.wedge αp αp).1 =
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (αp.1 x) (αp.1 x) •
+    integralTopForm o (SmoothForm.wedge αp αp).val =
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (αp.val x) (αp.val x) •
         riemannianVolumeForm o x) := by
   congr 1
   rw [SmoothForm.inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o rfl αp αp,
@@ -577,7 +578,7 @@ theorem integralTopForm_wedge_self_of_mem_harmonicSelfDualForms
 theorem integralTopForm_wedge_self_nonneg_of_mem_harmonicSelfDualForms
     (o : Manifold.Orientation I M (Fin (k + k))) {αp : SmoothForm I M ℝ k}
     (hαp : αp ∈ harmonicSelfDualForms o) :
-    0 ≤ integralTopForm o (SmoothForm.wedge αp αp).1 := by
+    0 ≤ integralTopForm o (SmoothForm.wedge αp αp).val := by
   rw [integralTopForm_wedge_self_of_mem_harmonicSelfDualForms o hαp,
     ← harmonicForms.poincarePairing_hodgeStar_eq_integralTopForm o rfl ⟨αp, hαp.1⟩ ⟨αp, hαp.1⟩]
   exact harmonicForms.poincarePairing_hodgeStar_self_nonneg o rfl ⟨αp, hαp.1⟩
@@ -586,7 +587,7 @@ theorem integralTopForm_wedge_self_nonneg_of_mem_harmonicSelfDualForms
 theorem integralTopForm_wedge_self_pos_of_mem_harmonicSelfDualForms
     (o : Manifold.Orientation I M (Fin (k + k))) (hk₀ : 0 < k) {αp : SmoothForm I M ℝ k}
     (hαp : αp ∈ harmonicSelfDualForms o) (hne : αp ≠ 0) :
-    0 < integralTopForm o (SmoothForm.wedge αp αp).1 := by
+    0 < integralTopForm o (SmoothForm.wedge αp αp).val := by
   have _ : NeZero (k + k) := ⟨by omega⟩
   rw [integralTopForm_wedge_self_of_mem_harmonicSelfDualForms o hαp,
     ← harmonicForms.poincarePairing_hodgeStar_eq_integralTopForm o rfl ⟨αp, hαp.1⟩ ⟨αp, hαp.1⟩]
@@ -597,11 +598,11 @@ omit [BoundarylessManifold I M] [T2Space M] [CompactSpace M] in
 theorem integralTopForm_wedge_self_of_mem_harmonicAntiSelfDualForms
     (o : Manifold.Orientation I M (Fin (k + k))) {αm : SmoothForm I M ℝ k}
     (hαm : αm ∈ harmonicAntiSelfDualForms o) :
-    integralTopForm o (SmoothForm.wedge αm αm).1 =
-      -integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (αm.1 x) (αm.1 x) •
+    integralTopForm o (SmoothForm.wedge αm αm).val =
+      -integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (αm.val x) (αm.val x) •
         riemannianVolumeForm o x) := by
-  have hneg : (SmoothForm.wedge αm αm).1 =
-      -(fun x ↦ alternatingFormInner (TangentSpace I x) k (αm.1 x) (αm.1 x) •
+  have hneg : (SmoothForm.wedge αm αm).val =
+      -(fun x ↦ alternatingFormInner (TangentSpace I x) k (αm.val x) (αm.val x) •
         riemannianVolumeForm o x) := by
     have hcast : ∀ φ : SmoothForm I M ℝ (k + k),
         LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q) rfl φ = φ :=
@@ -614,7 +615,7 @@ theorem integralTopForm_wedge_self_of_mem_harmonicAntiSelfDualForms
 theorem integralTopForm_wedge_self_nonpos_of_mem_harmonicAntiSelfDualForms
     (o : Manifold.Orientation I M (Fin (k + k))) {αm : SmoothForm I M ℝ k}
     (hαm : αm ∈ harmonicAntiSelfDualForms o) :
-    integralTopForm o (SmoothForm.wedge αm αm).1 ≤ 0 := by
+    integralTopForm o (SmoothForm.wedge αm αm).val ≤ 0 := by
   rw [integralTopForm_wedge_self_of_mem_harmonicAntiSelfDualForms o hαm, neg_nonpos,
     ← harmonicForms.poincarePairing_hodgeStar_eq_integralTopForm o rfl ⟨αm, hαm.1⟩ ⟨αm, hαm.1⟩]
   exact harmonicForms.poincarePairing_hodgeStar_self_nonneg o rfl ⟨αm, hαm.1⟩
@@ -623,7 +624,7 @@ theorem integralTopForm_wedge_self_nonpos_of_mem_harmonicAntiSelfDualForms
 theorem integralTopForm_wedge_self_neg_of_mem_harmonicAntiSelfDualForms
     (o : Manifold.Orientation I M (Fin (k + k))) (hk₀ : 0 < k) {αm : SmoothForm I M ℝ k}
     (hαm : αm ∈ harmonicAntiSelfDualForms o) (hne : αm ≠ 0) :
-    integralTopForm o (SmoothForm.wedge αm αm).1 < 0 := by
+    integralTopForm o (SmoothForm.wedge αm αm).val < 0 := by
   have _ : NeZero (k + k) := ⟨by omega⟩
   rw [integralTopForm_wedge_self_of_mem_harmonicAntiSelfDualForms o hαm, neg_lt_zero,
     ← harmonicForms.poincarePairing_hodgeStar_eq_integralTopForm o rfl ⟨αm, hαm.1⟩ ⟨αm, hαm.1⟩]

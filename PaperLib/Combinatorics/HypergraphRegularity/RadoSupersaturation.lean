@@ -65,16 +65,16 @@ private lemma overcount {d n₀ M B N : ℕ} (u : Fin d → Fin n₀ → ℤ)
       (β : Fin M → Fin M → ℤ) (x : Fin n₀ → ↥(Icc 1 N)),
       Function.Injective κ ∧ (∀ k, 1 ≤ α k ∧ α k ≤ B) ∧
       (∀ k j, j ≤ k → β k j = 0) ∧ (∀ k j, (β k j).natAbs ≤ B) ∧
-      (∀ j, ((x j).1 : ℤ) = ∑ r, u r j * ((α (κ r) : ℤ) * a.1 (κ r) +
-        ∑ i, β (κ r) i * (a.1 i : ℤ))) ∧ univ.image x ∈ E) :
+      (∀ j, ((x j).val : ℤ) = ∑ r, u r j * ((α (κ r) : ℤ) * a.val (κ r) +
+        ∑ i, β (κ r) i * (a.val i : ℤ))) ∧ univ.image x ∈ E) :
     #G ≤ #E * (M ^ d * (B + 1) ^ M * (2 * B + 1) ^ (M * M) * n₀ ^ n₀ * N ^ (M - d)) := by
   classical
   let C := M ^ d * (B + 1) ^ M * (2 * B + 1) ^ (M * M) * n₀ ^ n₀
   choose κ α β x hκi hα hβ0 hβb hx he using hW
   let Ω := (Fin d → Fin M) × (Fin M → Fin (B + 1)) ×
-    (Fin M → Fin M → Icc (-(B : ℤ)) B) × (Σ e : E, Fin n₀ → e.1)
+    (Fin M → Fin M → Icc (-(B : ℤ)) B) × (Σ e : E, Fin n₀ → e.val)
   have hΩ : Fintype.card Ω = #E * C := by
-    have hm' (e : E) := hmc e.1 e.2
+    have hm' (e : E) := hmc e.val e.property
     dsimp only [Ω, C]
     simp only [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, Fintype.card_sigma,
       Fintype.card_coe, Int.card_Icc, hm', sum_const, card_univ, smul_eq_mul]
@@ -93,7 +93,7 @@ private lemma overcount {d n₀ M B N : ℕ} (u : Fin d → Fin n₀ → ℤ)
     have hW : #W = M - d := by
       rw [card_sdiff_of_subset (subset_univ _), card_fin,
         card_image_of_injective _ (hκi a₀), card_fin]
-    let π (a : G) (j : W) : ℕ := a.1 j.1
+    let π (a : G) (j : W) : ℕ := a.val j.val
     have hinj : Set.InjOn π (T : Set _) := by
       intro a₁ h1 a₂ h2 hπ
       have h10 := (mem_filter.mp h1).2; have h20 := (mem_filter.mp h2).2
@@ -103,8 +103,8 @@ private lemma overcount {d n₀ M B N : ℕ} (u : Fin d → Fin n₀ → ℤ)
       have hαe k : α a₁ k = α a₂ k := congrArg Fin.val (congrFun (congrArg (·.2.1) h12) k)
       have hβe k j : β a₁ k j = β a₂ k j :=
         congrArg Subtype.val (congrFun (congrFun (congrArg (·.2.2.1) h12) k) j)
-      have hxe j : (x a₁ j).1 = (x a₂ j).1 := congrArg (fun z : Ω ↦ (z.2.2.2.2 j).1.1) h12
-      let g (a : G) k : ℤ := (α a₁ k : ℤ) * a.1 k + ∑ i, β a₁ k i * (a.1 i : ℤ)
+      have hxe j : (x a₁ j).val = (x a₂ j).val := congrArg (fun z : Ω ↦ (z.2.2.2.2 j).val.val) h12
+      let g (a : G) k : ℤ := (α a₁ k : ℤ) * a.val k + ∑ i, β a₁ k i * (a.val i : ℤ)
       have hg r : g a₁ (κ₀ r) = g a₂ (κ₀ r) := by
         refine sub_eq_zero.mp (Int.cast_eq_zero.mp <| (Fintype.linearIndependent_iff.mp hu)
           (fun r ↦ ((g a₁ (κ₀ r) - g a₂ (κ₀ r) : ℤ) : ℚ)) ?_ r)
@@ -117,27 +117,27 @@ private lemma overcount {d n₀ M B N : ℕ} (u : Fin d → Fin n₀ → ℤ)
           exact_mod_cast h1.symm.trans ((congrArg (Nat.cast : ℕ → ℤ) (hxe j)).trans h2)
         push_cast; simp_rw [sub_mul, mul_comm _ (u _ j : ℚ)]
         rw [sum_sub_distrib, h3, sub_self]
-      have hd : ∀ m (j : Fin M), M - 1 - j.1 = m → a₁.1 j = a₂.1 j := fun m ↦
+      have hd : ∀ m (j : Fin M), M - 1 - j.val = m → a₁.val j = a₂.val j := fun m ↦
         Nat.strongRecOn m fun m ih j hm ↦ by
           by_cases hj : j ∈ univ.image κ₀
           · rcases mem_image.mp hj with ⟨r, -, rfl⟩
-            have hs : ∑ i, β a₁ (κ₀ r) i * (a₁.1 i : ℤ) =
-                ∑ i, β a₁ (κ₀ r) i * (a₂.1 i : ℤ) :=
+            have hs : ∑ i, β a₁ (κ₀ r) i * (a₁.val i : ℤ) =
+                ∑ i, β a₁ (κ₀ r) i * (a₂.val i : ℤ) :=
               sum_congr rfl fun i _ ↦ if hik : i ≤ κ₀ r then by
                 rw [hβ0 a₁ _ _ hik, zero_mul, zero_mul]
-              else by rw [ih (M - 1 - i.1) (by omega) i rfl]
+              else by rw [ih (M - 1 - i.val) (by omega) i rfl]
             have h1 := hg r
             exact Nat.cast_inj.mp <| mul_left_cancel₀
               (by have := (hα a₁ (κ₀ r)).1; omega : (α a₁ (κ₀ r) : ℤ) ≠ 0)
               (by dsimp only [g] at h1; linarith)
           · exact congrFun hπ ⟨j, mem_sdiff.mpr ⟨mem_univ _, hj⟩⟩
-      exact Subtype.ext (funext fun j ↦ hd (M - 1 - j.1) j rfl)
+      exact Subtype.ext (funext fun j ↦ hd (M - 1 - j.val) j rfl)
     calc #T = #(T.image π) := (card_image_of_injOn hinj).symm
-      _ ≤ ∏ j : W, (L j.1 + 1) := (card_le_card fun y hy ↦ by
+      _ ≤ ∏ j : W, (L j.val + 1) := (card_le_card fun y hy ↦ by
           rcases mem_image.mp hy with ⟨a, _, rfl⟩
-          exact Fintype.mem_piFinset.mpr fun j ↦ Fintype.mem_piFinset.mp (hG a.2) j.1
+          exact Fintype.mem_piFinset.mpr fun j ↦ Fintype.mem_piFinset.mp (hG a.property) j.val
         ).trans_eq (card_rBox _)
-      _ ≤ ∏ _j : W, N := prod_le_prod fun j _ ↦ hLN j.1
+      _ ≤ ∏ _j : W, N := prod_le_prod fun j _ ↦ hLN j.val
       _ = N ^ (M - d) := by rw [prod_const, card_univ, Fintype.card_coe, hW]
   calc #G = #G.attach := card_attach.symm
     _ ≤ N ^ (M - d) * #(G.attach.image D) := card_le_mul_card_image G.attach _ hf
@@ -191,31 +191,31 @@ theorem radoHypergraph_robust_supersaturation {m₀ n₀ : ℕ}
   have hKM : (0 : ℝ) < K M := Nat.cast_pos.mpr (hK M)
   refine ⟨δ, c_sup, K M, by positivity, by positivity, hK M, fun N hN U χ hU ↦ ?_⟩
   have hN1 : 1 ≤ N := (hK M).trans hN
-  let L (k : Fin M) := N / K k.1
-  have hL k : 1 ≤ L k := Nat.div_pos ((lacunaryScale_mono hQ1 k.2.le).trans hN) (hK k.1)
+  let L (k : Fin M) := N / K k.val
+  have hL k : 1 ≤ L k := Nat.div_pos ((lacunaryScale_mono hQ1 k.isLt.le).trans hN) (hK k.val)
   have hbK k : b ≤ K k :=
     (lacunaryScale_zero b Q).symm.trans_le (lacunaryScale_mono hQ1 (Nat.zero_le _))
   have hLN k : L k + 1 ≤ N := by
-    have := (Nat.mul_le_mul_right (L k) ((by omega : 2 ≤ b).trans (hbK k.1))).trans
+    have := (Nat.mul_le_mul_right (L k) ((by omega : 2 ≤ b).trans (hbK k.val))).trans
       (Nat.mul_div_le N _)
     have := hL k; omega
   have hNK (k : Fin M) : N ≤ K M * (L k + 1) :=
-    (Nat.lt_mul_div_succ N (hK k.1)).le.trans (by gcongr; exact lacunaryScale_mono hQ1 k.2.le)
+    (Nat.lt_mul_div_succ N (hK k.val)).le.trans (by gcongr; exact lacunaryScale_mono hQ1 k.isLt.le)
   have hstep {k₁ k₂ : Fin M} (h : k₁ < k₂) : Q * L k₂ ≤ L k₁ := by
     have h1 := Nat.div_le_div_left (a := N) (lacunaryScale_step_le (base := b) hQ1 h)
-      (Nat.mul_pos hQ1 (hK k₁.1))
+      (Nat.mul_pos hQ1 (hK k₁.val))
     rw [mul_comm, ← Nat.div_div_eq_div_mul] at h1
     exact (Nat.mul_le_mul_left Q h1).trans (Nat.mul_div_le _ _)
   let Box := rBox L
-  let G := Box.filter fun a ↦ ∀ p ∈ Pat, ∃ v ∈ U, (v.1 : ℤ) = ev a p
+  let G := Box.filter fun a ↦ ∀ p ∈ Pat, ∃ v ∈ U, (v.val : ℤ) = ev a p
   let E := ((radoHypergraph A N).induce U).edges.filter fun e ↦ ∃ γ, ∀ v ∈ e, χ v = γ
   have hGge : (1 / 2 : ℝ) * #Box ≤ #G := by
     let Bad := Box \ G
-    let F p (v : ↥(Icc 1 N)) := Box.filter fun a ↦ ev a p = (v.1 : ℤ)
+    let F p (v : ↥(Icc 1 N)) := Box.filter fun a ↦ ev a p = (v.val : ℤ)
     have hsub : Bad ⊆ Pat.biUnion fun p ↦ (univ \ U).biUnion (F p) := by
       intro a ha
       rcases mem_sdiff.mp ha with ⟨haB, hng⟩
-      obtain ⟨p, hp, hbad⟩ : ∃ p ∈ Pat, ∀ v ∈ U, (v.1 : ℤ) ≠ ev a p := by
+      obtain ⟨p, hp, hbad⟩ : ∃ p ∈ Pat, ∀ v ∈ U, (v.val : ℤ) ≠ ev a p := by
         by_contra! h; exact hng (mem_filter.mpr ⟨haB, h⟩)
       rcases mem_filter.mp hp with ⟨hp', hp0⟩
       simp only [mem_product, mem_univ, true_and, mem_Icc, Fintype.mem_piFinset] at hp'
@@ -229,11 +229,11 @@ theorem radoHypergraph_robust_supersaturation {m₀ n₀ : ℕ}
       have : (c₀ : ℤ) * p.2.1 * a p.1 + L p.1 ≤ N := by
         have h2 := Nat.mul_le_mul (Nat.mul_le_mul_left c₀ hP) (ha' p.1).2
         have h3 := (Nat.mul_le_mul_right (L p.1)
-          ((by omega : 2 * c₀ * P + 1 ≤ b).trans (hbK p.1.1))).trans (Nat.mul_div_le N _)
+          ((by omega : 2 * c₀ * P + 1 ≤ b).trans (hbK p.1.val))).trans (Nat.mul_div_le N _)
         exact_mod_cast (by linarith : c₀ * p.2.1 * a p.1 + L p.1 ≤ N)
       have hev : 1 ≤ ev a p ∧ ev a p ≤ (N : ℤ) := by dsimp only [ev]; omega
       let v : ↥(Icc 1 N) := ⟨(ev a p).toNat, mem_Icc.mpr (by omega)⟩
-      have hv : (v.1 : ℤ) = ev a p := by dsimp only [v]; omega
+      have hv : (v.val : ℤ) = ev a p := by dsimp only [v]; omega
       exact mem_biUnion.mpr ⟨p, hp, mem_biUnion.mpr ⟨v,
         mem_sdiff.mpr ⟨mem_univ _, fun h ↦ hbad v h hv⟩,
         mem_filter.mpr ⟨haB, hv.symm⟩⟩⟩
@@ -242,7 +242,7 @@ theorem radoHypergraph_robust_supersaturation {m₀ n₀ : ℕ}
       rcases mem_filter.mp hp with ⟨hp, hp0⟩
       have hμ1 : 1 ≤ p.2.1 := (mem_Icc.mp (mem_product.mp (mem_product.mp hp).2).1).1
       let S : Finset (Fin M) := univ.erase p.1
-      have hinj : Set.InjOn (fun (a : Fin M → ℕ) (i : S) ↦ a i.1) (F p v : Set _) := by
+      have hinj : Set.InjOn (fun (a : Fin M → ℕ) (i : S) ↦ a i.val) (F p v : Set _) := by
         intro a₁ h1 a₂ h2 hπ
         have ho i (hi : i ≠ p.1) : a₁ i = a₂ i :=
           congrFun hπ ⟨i, mem_erase.mpr ⟨hi, mem_univ _⟩⟩
@@ -259,8 +259,8 @@ theorem radoHypergraph_robust_supersaturation {m₀ n₀ : ℕ}
         (card_le_card fun y hy ↦ by
           rcases mem_image.mp hy with ⟨a, ha, rfl⟩
           exact Fintype.mem_piFinset.mpr fun i ↦
-            Fintype.mem_piFinset.mp (mem_filter.mp ha).1 i.1).trans_eq
-        ((card_rBox (fun i : S ↦ L i.1)).trans (prod_coe_sort S fun i ↦ L i + 1))).trans_eq
+            Fintype.mem_piFinset.mp (mem_filter.mp ha).1 i.val).trans_eq
+        ((card_rBox (fun i : S ↦ L i.val)).trans (prod_coe_sort S fun i ↦ L i + 1))).trans_eq
         ((mul_prod_erase univ (fun i ↦ L i + 1) (mem_univ p.1)).trans (card_rBox L).symm)
     have hBad : N * #Bad ≤ #Pat * #(univ \ U) * (K M * #Box) := by
       calc N * #Bad ≤ ∑ p ∈ Pat, ∑ v ∈ univ \ U, N * #(F p v) := by
@@ -289,9 +289,9 @@ theorem radoHypergraph_robust_supersaturation {m₀ n₀ : ℕ}
     · rw [hdg j, Int.natAbs_natCast]; exact le_max_left _ _
     · exact (hgt j r h).trans (le_max_right _ _)
   let χZ (z : ℤ) : Fin q :=
-    if h : ∃ v : ↥(Icc 1 N), (v.1 : ℤ) = z then χ h.choose else ⟨0, hq⟩
-  have hχZ (v : ↥(Icc 1 N)) : χZ (v.1 : ℤ) = χ v := by
-    have h : ∃ w : ↥(Icc 1 N), (w.1 : ℤ) = v.1 := ⟨v, rfl⟩
+    if h : ∃ v : ↥(Icc 1 N), (v.val : ℤ) = z then χ h.choose else ⟨0, hq⟩
+  have hχZ (v : ↥(Icc 1 N)) : χZ (v.val : ℤ) = χ v := by
+    have h : ∃ w : ↥(Icc 1 N), (w.val : ℤ) = v.val := ⟨v, rfl⟩
     simp only [χZ, h, ↓reduceDIte]
     exact congrArg χ (Subtype.ext (Int.ofNat.inj h.choose_spec))
   have hGle : #G ≤ #E * (C * N ^ (M - d)) :=
@@ -309,7 +309,7 @@ theorem radoHypergraph_robust_supersaturation {m₀ n₀ : ℕ}
     let S := univ.filter fun k : Fin M ↦ γ k = c0
     let κ : Fin d ↪o Fin M := (Fin.castLEOrderEmb hc0').trans (S.orderEmbOfFin rfl)
     have hκc r : γ (κ r) = c0 :=
-      (mem_filter.mp (S.orderEmbOfFin_mem rfl ⟨r.1, r.2.trans_le hc0'⟩)).2
+      (mem_filter.mp (S.orderEmbOfFin_mem rfl ⟨r.val, r.isLt.trans_le hc0'⟩)).2
     let g (k : Fin M) : ℤ := (α k : ℤ) * a k + ∑ i, β k i * (a i : ℤ)
     let h (r : Fin d) : ℤ := g (κ r)
     have hg k : (L k : ℤ) < 2 * g k ∧ g k ≤ 3 * (B : ℤ) * L k := by
@@ -345,7 +345,7 @@ theorem radoHypergraph_robust_supersaturation {m₀ n₀ : ℕ}
       exact lt_of_mul_lt_mul_left (by dsimp only [h] at *; linarith :
         (2 * (Q : ℤ)) * (2 * Mu * ∑ s ∈ F, h s) < 2 * Q * h r) (by positivity)
     let xZ (j : Fin n₀) : ℤ := ∑ r, u r j * h r
-    have hxP j : ∃ v, v ∈ U ∧ (v.1 : ℤ) = xZ j ∧ χ v = c0 := by
+    have hxP j : ∃ v, v ∈ U ∧ (v.val : ℤ) = xZ j ∧ χ v = c0 := by
       let f (t : Fin M) : ℤ := if ht : ∃ r, blk j < r ∧ κ r = t then u ht.choose j else 0
       have hf0 t (ht : t ≤ κ (blk j)) : f t = 0 := by
         dsimp only [f]; split_ifs with hex
@@ -373,11 +373,11 @@ theorem radoHypergraph_robust_supersaturation {m₀ n₀ : ℕ}
         ⟨mem_product.mpr ⟨mem_univ _, mem_product.mpr ⟨mem_Icc.mpr ⟨hμ1, hμP⟩,
           Fintype.mem_piFinset.mpr fun i ↦ mem_Icc.mpr
             (by dsimp only; have := hμb i; omega)⟩⟩, hμ0⟩
-      have hvx : (v.1 : ℤ) = xZ j := hvv.trans hv.symm
+      have hvx : (v.val : ℤ) = xZ j := hvv.trans hv.symm
       exact ⟨v, hvU, hvx, (hχZ v).symm.trans (hvx ▸ hcol.trans (hκc (blk j)))⟩
     choose x hx using hxP
     have hxv j := (hx j).2.1
-    have hxs : A.mulVec (fun j ↦ ((x j).1 : ℤ)) = 0 := by
+    have hxs : A.mulVec (fun j ↦ ((x j).val : ℤ)) = 0 := by
       ext i
       simp only [mulVec, dotProduct, Pi.zero_apply, hxv, xZ, mul_sum]
       rw [sum_comm]
@@ -446,9 +446,9 @@ theorem radoHypergraph_container_package {m₀ n₀ : ℕ}
     let m1 : ℝ := sSup ((fun W : Finset (Fin n₀) ↦
       ((#W : ℝ) - 1) / ((#W : ℝ) - 1 -
         ((AQ.rank : ℝ) -
-          ((AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.1).rank : ℝ)))) ''
+          ((AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.val).rank : ℝ)))) ''
       {W : Finset (Fin n₀) | 2 ≤ #W ∧ AQ.rank + 1 <
-        #W + (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.1).rank})
+        #W + (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.val).rank})
     ∃ (K ε δ : ℝ) (N₀ : ℕ), 0 < K ∧ 0 < ε ∧ ε < 1 ∧ 0 < δ ∧ 1 ≤ N₀ ∧
       ∀ N : ℕ, N₀ ≤ N →
         (radoHypergraph A N).edges.Nonempty ∧
@@ -487,11 +487,11 @@ theorem radoHypergraph_container_package {m₀ n₀ : ℕ}
     have hJ : #J ≤ n₀ ^ n₀ := (card_filter_le _ _).trans <| by
       rw [card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_coe, hT]; gcongr
     have hex (e : ET) : ∃ (x : Fin n₀ → ↥(Icc 1 N)) (φ : T → Fin n₀),
-        univ.image x = e.1 ∧ A.mulVec (fun j ↦ ((x j).1 : ℤ)) = 0 ∧
-        Function.Injective φ ∧ ∀ v : T, x (φ v) = v.1 := by
-      obtain ⟨_, x, -, him, hsol⟩ := (mem_radoHypergraph_edges A N).mp (mem_filter.mp e.2).1
-      have hp (v : T) : ∃ j, x j = v.1 :=
-        let ⟨j, _, hj⟩ := mem_image.mp (him.symm ▸ (mem_filter.mp e.2).2 v.2); ⟨j, hj⟩
+        univ.image x = e.val ∧ A.mulVec (fun j ↦ ((x j).val : ℤ)) = 0 ∧
+        Function.Injective φ ∧ ∀ v : T, x (φ v) = v.val := by
+      obtain ⟨_, x, -, him, hsol⟩ := (mem_radoHypergraph_edges A N).mp (mem_filter.mp e.property).1
+      have hp (v : T) : ∃ j, x j = v.val :=
+        let ⟨j, _, hj⟩ := mem_image.mp (him.symm ▸ (mem_filter.mp e.property).2 v.property); ⟨j, hj⟩
       choose φ hφ using hp
       exact ⟨x, φ, him, hsol,
         fun _ _ h ↦ Subtype.ext ((hφ _).symm.trans (h ▸ hφ _)), hφ⟩
@@ -502,10 +502,10 @@ theorem radoHypergraph_container_package {m₀ n₀ : ℕ}
       let W : Finset (Fin n₀) := univ.image f
       have hW : #W = ℓ := by
         rw [card_image_of_injective _ (mem_filter.mp hf).2, card_univ, Fintype.card_coe, hT]
-      let val (j : W) : ℕ := ((mem_image.mp j.2).choose : ↥(Icc 1 N)).1
+      let val (j : W) : ℕ := ((mem_image.mp j.property).choose : ↥(Icc 1 N)).val
       let S := ET.attach.filter fun e ↦ φ e = f
-      let g (e : ET) (j : Fin n₀) : ℕ := (x e j).1
-      set rW := (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.1).rank
+      let g (e : ET) (j : Fin n₀) : ℕ := (x e j).val
+      set rW := (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.val).rank
       set dW := #W + rW - m₀
       have hSc : #S ≤ N ^ (d - dW) :=
         ((card_image_of_injOn (f := g) fun e₁ _ e₂ _ h ↦
@@ -513,17 +513,17 @@ theorem radoHypergraph_container_package {m₀ n₀ : ℕ}
             (funext fun j ↦ Subtype.ext (congrFun h j) : x e₁ = x e₂) ▸
               him e₂).symm.trans_le <| card_le_card fun y hy ↦ by
             rcases mem_image.mp hy with ⟨e, he, rfl⟩
-            refine mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun j ↦ (x e j).2,
+            refine mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun j ↦ (x e j).property,
               hsol e, fun j ↦ ?_⟩
             have hfe : φ e = f := (mem_filter.mp he).2
-            have hv := (mem_image.mp j.2).choose_spec.2
-            exact (congrArg (fun k ↦ (x e k).1) hv.symm).trans
-              (congrArg Subtype.val (hfe ▸ hxv e (mem_image.mp j.2).choose))).trans
+            have hv := (mem_image.mp j.property).choose_spec.2
+            exact (congrArg (fun k ↦ (x e k).val) hv.symm).trans
+              (congrArg Subtype.val (hfe ▸ hxv e (mem_image.mp j.property).choose))).trans
           (coord_fiber_card_le A hrank W N val)
       have hS : (#S : ℝ) * N ≤ (N : ℝ) ^ (d - dW) * N := by gcongr; exact_mod_cast hSc
       have hdW : dW ≤ d := by
         have := Matrix.rank_le_card_width
-          (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.1)
+          (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.val)
         have : Fintype.card {j : Fin n₀ // j ∉ W} = n₀ - #W := by
           rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe]
         have : #W ≤ n₀ := (card_le_univ W).trans_eq (card_fin n₀)

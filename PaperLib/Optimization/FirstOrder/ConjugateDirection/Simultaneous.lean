@@ -79,6 +79,11 @@ $(P + \sigma I) + a (A^\top \mathrm{diag}(\rho) A)$:
   `PaperLib.Matrix.not_exists_isSimultaneousConjugate_one_skewSymm_fin2`,
   `PaperLib.Matrix.exists_not_isSimultaneousConjugate_of_not_isSymm_fin2`,
   `PaperLib.Matrix.exists_not_isSimultaneousConjugate_of_isSymm_indefinite_fin2`.
+
+## References
+
+* Avinash Kumar, *Choosing Augmentation Parameters in OSQP- A New Approach based on Conjugate
+  Directions*, arXiv:2503.05941 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

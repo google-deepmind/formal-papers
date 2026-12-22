@@ -45,6 +45,11 @@ sharpness witnesses.
   `Metric.exists_normed_directional_one_no_fixedPt`,
   `Metric.exists_incomplete_Ioo_directionalContraction_no_fixedPt`: positive non-Lipschitz
   witness and sharpness counterexamples for `k = 1` and without completeness.
+
+## References
+
+* Rémi Lassalle, *Contraction criteria for Brownian filtrations samplings*, arXiv:2103.12093
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,11 +160,11 @@ theorem IsDirectionalContractionOn.restrict {X : Type*} [PseudoMetricSpace X]
     {s : Set X} {k : ℝ} {f : X → X} (hk : IsDirectionalContractionOn s k f)
     (hf : Set.MapsTo f s s) :
     IsDirectionalContraction k (hf.restrict f s s) := by
-  have hcoe (z : s) : (hf.restrict f s s z : X) = f z.1 :=
+  have hcoe (z : s) : (hf.restrict f s s z : X) = f z.val :=
     congrFun (hf.restrict_commutes f s s) z
   refine isDirectionalContraction_iff.mpr ⟨hk.nonneg, hk.lt_one, fun x hx ↦ ?_⟩
-  have hfx_ne : f x.1 ≠ x.1 := fun heq ↦ hx (Subtype.ext ((hcoe x).trans heq))
-  obtain ⟨y, hys, hyx, hseg, hdist⟩ := hk.2.2 x.1 x.2 hfx_ne
+  have hfx_ne : f x.val ≠ x.val := fun heq ↦ hx (Subtype.ext ((hcoe x).trans heq))
+  obtain ⟨y, hys, hyx, hseg, hdist⟩ := hk.2.2 x.val x.property hfx_ne
   refine ⟨⟨y, hys⟩, Subtype.coe_ne_coe.mp hyx, ?_, ?_⟩
   · simpa only [Subtype.dist_eq, hcoe] using hseg
   · simpa only [Subtype.dist_eq, hcoe] using hdist
@@ -169,7 +174,7 @@ subtype if and only if the ambient map is a Clarke directional contraction on th
 theorem isDirectionalContraction_restrict_iff {X : Type*} [PseudoMetricSpace X]
     {s : Set X} {k : ℝ} {f : X → X} (hf : Set.MapsTo f s s) :
     IsDirectionalContraction k (hf.restrict f s s) ↔ IsDirectionalContractionOn s k f := by
-  have hcoe (z : s) : (hf.restrict f s s z : X) = f z.1 :=
+  have hcoe (z : s) : (hf.restrict f s s z : X) = f z.val :=
     congrFun (hf.restrict_commutes f s s) z
   refine ⟨fun hk ↦ isDirectionalContractionOn_iff.mpr ⟨hk.nonneg, hk.lt_one, ?_⟩,
     fun hk ↦ hk.restrict hf⟩
@@ -396,7 +401,7 @@ theorem exists_isFixedPt_subtype_of_convex_directional {E : Type*} [NormedAddCom
   refine isDirectionalContraction_iff.mpr ⟨hk0, hk1, fun x hx ↦ ?_⟩
   obtain ⟨ε, hε, hle⟩ := hdir x
   have hmem : (1 - ε) • (x : E) + ε • (f x : E) ∈ C :=
-    convex_combination_mem_of_Ioc hC_conv x.2 (f x).2 hε
+    convex_combination_mem_of_Ioc hC_conv x.property (f x).property hε
   have hfx_ne : (f x : E) ≠ (x : E) := fun heq ↦ hx (Subtype.ext heq)
   refine ⟨⟨_, hmem⟩, Subtype.coe_ne_coe.mp (one_sub_smul_add_smul_ne_left hfx_ne hε.1.ne'), ?_, ?_⟩
   · simpa only [Subtype.dist_eq] using

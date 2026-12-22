@@ -66,6 +66,11 @@ square matrices `Matrix n n R` over commutative rings and fields:
   `PaperLib.Matrix.isSymm_and_sq_eq_zero_nilpotent_symm_fin_two_complex`,
   `PaperLib.Matrix.isDiagonalizable_ones_fin_two_rat`,
   `PaperLib.Matrix.not_isDiag_ones_fin_two_rat`: concrete `2 × 2` witnesses over `ℚ` and `ℂ`.
+
+## References
+
+* Jacqueline Doan, Jan Minac, Lyle Muller, Tung T. Nguyen, Federico W. Pasini, *Joins of
+  circulant matrices*, arXiv:2111.10059 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -376,12 +381,12 @@ theorem isDiagonalizable_iff_iSup_eigenspace_eq_top (A : Matrix n n K) :
     have hspan_v : ⊤ ≤ Submodule.span K (Set.range fun i : n ↦ (e i : n → K)) := by
       have hrange : (Set.range fun i : n ↦ (e i : n → K)) = (t : Set (n → K)) := by
         ext x
-        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
       rw [hrange, ht_span]
     let b : Module.Basis n K (n → K) := Module.Basis.mk hli_v hspan_v
     have hmem : ∀ i : n, ∃ μ : K, A *ᵥ b i = μ • b i := by
       intro i
-      have hi : (e i : n → K) ∈ s := hts (e i).2
+      have hi : (e i : n → K) ∈ s := hts (e i).property
       obtain ⟨μ, hμ⟩ := Set.mem_iUnion.mp hi
       exact ⟨μ, by simpa [b, Module.End.mem_eigenspace_iff] using hμ⟩
     choose d hd using hmem

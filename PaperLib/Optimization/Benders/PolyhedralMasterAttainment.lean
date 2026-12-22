@@ -13,6 +13,12 @@ master-cut sets, compact intersections with closed constraints, and Benders lowe
 budget-constrained cutting-plane master relaxations, with non-vacuity and sharpness witnesses.
 
 All proofs use only standard Lean axioms.
+
+## References
+
+* Michael Lau, Filippo Pecci, Jesse D. Jenkins, *A Parallelized Cutting-Plane Algorithm for
+  Computationally Efficient Modelling to Generate Alternatives*, arXiv:2510.26029 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

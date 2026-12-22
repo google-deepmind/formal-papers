@@ -37,6 +37,12 @@ star-Lindelöf, and absolutely strongly star-Lindelöf spaces under standard Lea
   `Topology.countablyCompactSpace_iff_isStronglyStarCompactSpace`,
   `Topology.isStronglyStarCompactSpace_firstUncountableOrdinal`: Fleischman's theorem on Hausdorff
   spaces and strictness on $\Omega_0$.
+
+## References
+
+* Javier Casas-de la Rosa, William Chen-Mertens, Sergio Garcia-Balan, *Iterations and unions of
+  star selection properties on topological spaces*, arXiv:2210.16638 (2022) (source licensed
+  under CC BY 4.0).
 -/
 public section
 open Filter Function Set Topology
@@ -206,7 +212,7 @@ theorem coverStar_subtype_subset {Y : Set X} (A : Set Y) (𝒰 : Set (Set X)) :
     Subtype.val '' coverStar A ((fun U : Set X ↦ (Subtype.val ⁻¹' U : Set Y)) '' 𝒰) ⊆
       coverStar (Subtype.val '' A) 𝒰 := by
   rintro _ ⟨y, hy, rfl⟩; obtain ⟨_, ⟨U, hU, rfl⟩, hyU, z, hzU, hzA⟩ := mem_coverStar_iff.mp hy
-  exact mem_coverStar_iff.mpr ⟨U, hU, hyU, z.1, hzU, mem_image_of_mem Subtype.val hzA⟩
+  exact mem_coverStar_iff.mpr ⟨U, hU, hyU, z.val, hzU, mem_image_of_mem Subtype.val hzA⟩
 
 /-- Subspace iterated-star inclusion for $A \subseteq Y$ under $\{U \cap Y : U \in \mathcal{U}\}$.
 -/
@@ -349,11 +355,11 @@ theorem MetaLindelofSpace.exists_open_pointCountable_refinement [MetaLindelofSpa
     {𝒰 : Set (Set X)} (h𝒰 : Set.IsOpenCover 𝒰) : ∃ 𝒱 : Set (Set X),
       Set.IsOpenCover 𝒱 ∧ (∀ x : X, {V ∈ 𝒱 | x ∈ V}.Countable) ∧ Topology.IsRefinement 𝒱 𝒰 := by
   obtain ⟨β, t, hto, htc, htpc, href⟩ := MetaLindelofSpace.pointCountable_refinement 𝒰 Subtype.val
-    (fun a ↦ h𝒰.isOpen a.2) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
+    (fun a ↦ h𝒰.isOpen a.property) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
   refine ⟨range t, ⟨by rintro _ ⟨b, rfl⟩; exact hto b, by rw [sUnion_range, htc]⟩,
     fun x ↦ ((htpc x).image t).mono (by rintro _ ⟨⟨b, rfl⟩, hxb⟩; exact ⟨b, hxb, rfl⟩),
     isRefinement_iff.mpr ?_⟩
-  rintro _ ⟨b, rfl⟩; obtain ⟨a, ha⟩ := href b; exact ⟨a.1, a.2, ha⟩
+  rintro _ ⟨b, rfl⟩; obtain ⟨a, ha⟩ := href b; exact ⟨a.val, a.property, ha⟩
 
 /-- Every open cover $(u_i)_{i \in \iota}$ of a paraLindelöf space $X$ admits a *precise* locally
 countable open refinement $(v_i)_{i \in \iota}$ with $v_i \subseteq u_i$. -/
@@ -380,13 +386,13 @@ theorem ParaLindelofSpace.exists_open_locallyCountable_refinement [ParaLindelofS
       (∀ x : X, ∃ W, IsOpen W ∧ x ∈ W ∧ {V ∈ 𝒱 | (V ∩ W).Nonempty}.Countable) ∧
       Topology.IsRefinement 𝒱 𝒰 := by
   obtain ⟨β, t, hto, htc, htlc, href⟩ := ParaLindelofSpace.locallyCountable_refinement 𝒰 Subtype.val
-    (fun a ↦ h𝒰.isOpen a.2) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
+    (fun a ↦ h𝒰.isOpen a.property) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
   refine ⟨range t, ⟨by rintro _ ⟨b, rfl⟩; exact hto b, by rw [sUnion_range, htc]⟩, fun x ↦ ?_,
     isRefinement_iff.mpr ?_⟩
   · obtain ⟨W₀, hW₀, hcnt⟩ := htlc x; obtain ⟨W, hWW₀, hWo, hxW⟩ := mem_nhds_iff.mp hW₀
     refine ⟨W, hWo, hxW, (hcnt.image t).mono ?_⟩
     rintro _ ⟨⟨b, rfl⟩, hne⟩; exact ⟨b, hne.mono (inter_subset_inter_right _ hWW₀), rfl⟩
-  · rintro _ ⟨b, rfl⟩; obtain ⟨a, ha⟩ := href b; exact ⟨a.1, a.2, ha⟩
+  · rintro _ ⟨b, rfl⟩; obtain ⟨a, ha⟩ := href b; exact ⟨a.val, a.property, ha⟩
 
 /-- Every paracompact space is paraLindelöf. -/
 instance (priority := 100) ParacompactSpace.toParaLindelofSpace [ParacompactSpace X] :
@@ -415,9 +421,9 @@ instance (priority := 100) LindelofSpace.toParaLindelofSpace [LindelofSpace X] :
   locallyCountable_refinement _ s ho hu := by
     obtain ⟨r, hrcnt, hrcov⟩ := isLindelof_univ.elim_countable_subcover s ho hu.ge
     have : Countable r := hrcnt.to_subtype
-    exact ⟨r, fun b ↦ s b.1, fun b ↦ ho b.1,
+    exact ⟨r, fun b ↦ s b.val, fun b ↦ ho b.val,
       univ_subset_iff.mp (hrcov.trans (by rw [biUnion_eq_iUnion])),
-      locallyCountable_of_countable _, fun b ↦ ⟨b.1, Subset.rfl⟩⟩
+      locallyCountable_of_countable _, fun b ↦ ⟨b.val, Subset.rfl⟩⟩
 end MetaParaRefinements
 /-! ### Barycentric refinements, star refinements, and Stone's theorem -/
 namespace Topology
@@ -429,7 +435,8 @@ variable {X : Type*} [TopologicalSpace X] [R1Space X] [ParacompactSpace X]
 theorem exists_open_isBarycentricRefinement {𝒰 : Set (Set X)} (h𝒰 : Set.IsOpenCover 𝒰) :
     ∃ 𝒱 : Set (Set X),
       Set.IsOpenCover 𝒱 ∧ PaperLib.CoveringUniformity.IsBarycentricRefinement 𝒱 𝒰 := by
-  obtain ⟨v, hvo, hvc, hvlf, hvu⟩ := precise_refinement (fun i : 𝒰 ↦ i.1) (fun i ↦ h𝒰.isOpen i.2)
+  obtain ⟨v, hvo, hvc, hvlf, hvu⟩ :=
+      precise_refinement (fun i : 𝒰 ↦ i.val) (fun i ↦ h𝒰.isOpen i.property)
     (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
   obtain ⟨w, hwc, _, hwcl⟩ := exists_iUnion_eq_closure_subset hvo hvlf.point_finite hvc
   let F : 𝒰 → Set X := fun i ↦ closure (w i)
@@ -440,7 +447,7 @@ theorem exists_open_isBarycentricRefinement {𝒰 : Set (Set X)} (h𝒰 : Set.Is
     (⋂ (i : 𝒰) (_ : y ∈ F i), v i) ∩ (⋂ (i : 𝒰) (_ : y ∉ F i), (F i)ᶜ)
   have hVo : ∀ y : X, IsOpen (V y) := fun y ↦ by
     refine IsOpen.inter ((hFlf.point_finite y).isOpen_biInter fun i _ ↦ hvo i) ?_
-    have hcl : IsClosed (⋃ i : {i : 𝒰 // y ∉ F i}, F i.1) :=
+    have hcl : IsClosed (⋃ i : {i : 𝒰 // y ∉ F i}, F i.val) :=
       (hFlf.comp_injective Subtype.val_injective).isClosed_iUnion fun _ ↦ isClosed_closure
     simpa only [compl_iUnion, iInter_subtype] using hcl.isOpen_compl
   have hyV : ∀ y : X, y ∈ V y := fun y ↦
@@ -448,7 +455,7 @@ theorem exists_open_isBarycentricRefinement {𝒰 : Set (Set X)} (h𝒰 : Set.Is
   refine ⟨range V, ⟨by rintro _ ⟨y, rfl⟩; exact hVo y,
     eq_univ_iff_forall.mpr fun x ↦ mem_sUnion.mpr ⟨V x, ⟨x, rfl⟩, hyV x⟩⟩, fun x ↦ ?_⟩
   obtain ⟨i₀, hxi₀⟩ := mem_iUnion.mp (hFcov ▸ mem_univ x)
-  refine ⟨i₀.1, i₀.2, fun z hz ↦ hvu i₀ ?_⟩
+  refine ⟨i₀.val, i₀.property, fun z hz ↦ hvu i₀ ?_⟩
   obtain ⟨_, ⟨y, rfl⟩, hxVy, hzVy⟩ := PaperLib.CoveringUniformity.mem_coverPointStar_iff.mp hz
   exact mem_iInter₂.mp hzVy.1 i₀ (by_contra fun hnyF ↦ mem_iInter₂.mp hxVy.2 i₀ hnyF hxi₀)
 
@@ -504,7 +511,7 @@ private lemma mem_one_of_generateOpen_fin3 {W : Set (Fin 3)}
   | sUnion S _ ih =>
     by_cases hemp : ⋃₀ S = ∅
     · exact Or.inl hemp
-    · obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.mpr hemp; obtain ⟨U, hUS, hxU⟩ := mem_sUnion.mp hx
+    · obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.mp hemp; obtain ⟨U, hUS, hxU⟩ := mem_sUnion.mp hx
       rcases ih U hUS with rfl | h1U
       · exact False.elim hxU
       · exact Or.inr (mem_sUnion.mpr ⟨U, hUS, h1U⟩)
@@ -535,9 +542,9 @@ theorem exists_paracompactSpace_not_exists_open_isStarRefinement :
     obtain ⟨V₀, hV₀, h0V₀⟩ := h𝒱.exists_mem (0 : Fin 3)
     obtain ⟨V₂, hV₂, h2V₂⟩ := h𝒱.exists_mem (2 : Fin 3)
     have h1V₀ := (mem_one_of_generateOpen_fin3 (h𝒱.isOpen hV₀)).resolve_left
-      (nonempty_iff_ne_empty.mp ⟨0, h0V₀⟩)
+      (ne_empty_iff_nonempty.mpr ⟨0, h0V₀⟩)
     have h1V₂ := (mem_one_of_generateOpen_fin3 (h𝒱.isOpen hV₂)).resolve_left
-      (nonempty_iff_ne_empty.mp ⟨2, h2V₂⟩)
+      (ne_empty_iff_nonempty.mpr ⟨2, h2V₂⟩)
     obtain ⟨U, hU, hsub⟩ := hbary 1
     have h0U := hsub (PaperLib.CoveringUniformity.mem_coverPointStar_iff.mpr ⟨V₀, hV₀, h1V₀, h0V₀⟩)
     have h2U := hsub (PaperLib.CoveringUniformity.mem_coverPointStar_iff.mpr ⟨V₂, hV₂, h1V₂, h2V₂⟩)
@@ -613,16 +620,17 @@ theorem isStronglyStarCompactSpace_iff {X : Type*} [TopologicalSpace X] :
     fun _ ↦ ⟨fun 𝒰 h𝒰 ↦ ?_⟩⟩
   · obtain ⟨𝒱, h𝒱sub, h𝒱fin, h𝒱univ⟩ := h.exists_finite_subset_iteratedCoverStar (range U)
       ⟨by rintro _ ⟨i, rfl⟩; exact hUo i, by rw [sUnion_range, univ_subset_iff.mp hUcov]⟩
-    simp only [iteratedCoverStar_zero] at h𝒱univ; choose g hg using fun V : 𝒱 ↦ h𝒱sub V.2
+    simp only [iteratedCoverStar_zero] at h𝒱univ; choose g hg using fun V : 𝒱 ↦ h𝒱sub V.property
     classical
-    refine ⟨h𝒱fin.toFinset.attach.image fun V ↦ g ⟨V.1, h𝒱fin.mem_toFinset.mp V.2⟩, fun x _ ↦ ?_⟩
+    refine ⟨h𝒱fin.toFinset.attach.image fun V ↦ g ⟨V.val, h𝒱fin.mem_toFinset.mp V.property⟩, fun x
+        _ ↦ ?_⟩
     obtain ⟨V, hV, hxV⟩ := mem_sUnion.mp (h𝒱univ.symm ▸ mem_univ x)
     exact mem_iUnion₂.mpr ⟨g ⟨V, hV⟩,
       Finset.mem_image.mpr ⟨⟨V, h𝒱fin.mem_toFinset.mpr hV⟩, Finset.mem_attach _ _, rfl⟩,
       (hg ⟨V, hV⟩).symm ▸ hxV⟩
-  · obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun V : 𝒰 ↦ V.1)
-      (fun V ↦ h𝒰.isOpen V.2) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
-    refine ⟨Subtype.val '' (t : Set 𝒰), by rintro _ ⟨V, _, rfl⟩; exact V.2,
+  · obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun V : 𝒰 ↦ V.val)
+      (fun V ↦ h𝒰.isOpen V.property) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
+    refine ⟨Subtype.val '' (t : Set 𝒰), by rintro _ ⟨V, _, rfl⟩; exact V.property,
       t.finite_toSet.image Subtype.val, ?_⟩
     rw [iteratedCoverStar_zero, sUnion_image]; exact univ_subset_iff.mp ht
 
@@ -688,13 +696,14 @@ theorem isStronglyStarLindelofSpace_iff {X : Type*} [TopologicalSpace X] :
   · obtain ⟨𝒱, h𝒱sub, h𝒱cnt, h𝒱univ⟩ := h.exists_countable_subset_iteratedCoverStar (range U)
       ⟨by rintro _ ⟨i, rfl⟩; exact hUo i, by rw [sUnion_range, univ_subset_iff.mp hUcov]⟩
     simp only [iteratedCoverStar_zero] at h𝒱univ
-    have : Countable 𝒱 := h𝒱cnt.to_subtype; choose g hg using fun V : 𝒱 ↦ h𝒱sub V.2
+    have : Countable 𝒱 := h𝒱cnt.to_subtype; choose g hg using fun V : 𝒱 ↦ h𝒱sub V.property
     exact ⟨range g, countable_range g, fun x _ ↦
       let ⟨V, hV, hxV⟩ := mem_sUnion.mp (h𝒱univ.symm ▸ mem_univ x)
       mem_iUnion₂.mpr ⟨g ⟨V, hV⟩, ⟨⟨V, hV⟩, rfl⟩, (hg ⟨V, hV⟩).symm ▸ hxV⟩⟩
-  · obtain ⟨r, hrcnt, hrcov⟩ := isLindelof_univ.elim_countable_subcover (fun V : 𝒰 ↦ V.1)
-      (fun V ↦ h𝒰.isOpen V.2) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
-    refine ⟨Subtype.val '' r, by rintro _ ⟨V, _, rfl⟩; exact V.2, hrcnt.image Subtype.val, ?_⟩
+  · obtain ⟨r, hrcnt, hrcov⟩ := isLindelof_univ.elim_countable_subcover (fun V : 𝒰 ↦ V.val)
+      (fun V ↦ h𝒰.isOpen V.property) (by rw [← sUnion_eq_iUnion, h𝒰.sUnion_eq_univ])
+    refine ⟨Subtype.val '' r, by rintro _ ⟨V, _, rfl⟩; exact V.property, hrcnt.image Subtype.val,
+        ?_⟩
     rw [iteratedCoverStar_zero, sUnion_image]; exact univ_subset_iff.mp hrcov
 
 /-- A space $X$ is **absolutely strongly star-Lindelöf** if for every open cover $\mathcal{U}$ of
@@ -719,7 +728,7 @@ instance (priority := 100) IsStronglyNStarCompactSpace.isNStarCompactSpace {n : 
   exists_finite_subset_iteratedCoverStar 𝒰 h𝒰 := by
     obtain ⟨F, hFfin, hFuniv⟩ :=
       IsStronglyNStarCompactSpace.exists_finite_set_iteratedCoverStar (n := n) 𝒰 h𝒰
-    have : Finite F := hFfin.to_subtype; choose U hU𝒰 hxU using fun x : F ↦ h𝒰.exists_mem x.1
+    have : Finite F := hFfin.to_subtype; choose U hU𝒰 hxU using fun x : F ↦ h𝒰.exists_mem x.val
     exact ⟨range U, by rintro _ ⟨x, rfl⟩; exact hU𝒰 x, finite_range U, univ_subset_iff.mp
       (hFuniv ▸ iteratedCoverStar_mono_left fun x hx ↦ mem_sUnion.mpr ⟨U ⟨x, hx⟩, ⟨⟨x, hx⟩, rfl⟩,
         hxU _⟩)⟩
@@ -732,7 +741,7 @@ theorem IsNStarCompactSpace.isStronglyNStarCompactSpace_succ {n : ℕ} [IsNStarC
       IsNStarCompactSpace.exists_finite_subset_iteratedCoverStar (n := n) 𝒰 h𝒰
     let 𝒱' : Set (Set X) := {V ∈ 𝒱 | V.Nonempty}
     have : Finite 𝒱' := (h𝒱fin.subset (sep_subset _ _)).to_subtype
-    choose f hf using fun V : 𝒱' ↦ V.2.2
+    choose f hf using fun V : 𝒱' ↦ V.property.2
     refine ⟨range f, finite_range f, univ_subset_iff.mp ?_⟩
     rw [← iteratedCoverStar_succ_right, ← h𝒱univ]
     exact iteratedCoverStar_mono_left fun x hx ↦ let ⟨V, hV, hxV⟩ := mem_sUnion.mp hx
@@ -763,7 +772,7 @@ instance (priority := 100) IsStronglyNStarLindelofSpace.isNStarLindelofSpace {n 
   exists_countable_subset_iteratedCoverStar 𝒰 h𝒰 := by
     obtain ⟨C, hCcnt, hCuniv⟩ :=
       IsStronglyNStarLindelofSpace.exists_countable_set_iteratedCoverStar (n := n) 𝒰 h𝒰
-    have : Countable C := hCcnt.to_subtype; choose U hU𝒰 hxU using fun x : C ↦ h𝒰.exists_mem x.1
+    have : Countable C := hCcnt.to_subtype; choose U hU𝒰 hxU using fun x : C ↦ h𝒰.exists_mem x.val
     exact ⟨range U, by rintro _ ⟨x, rfl⟩; exact hU𝒰 x, countable_range U, univ_subset_iff.mp
       (hCuniv ▸ iteratedCoverStar_mono_left fun x hx ↦ mem_sUnion.mpr ⟨U ⟨x, hx⟩, ⟨⟨x, hx⟩, rfl⟩,
         hxU _⟩)⟩
@@ -776,7 +785,7 @@ theorem IsNStarLindelofSpace.isStronglyNStarLindelofSpace_succ {n : ℕ}
       IsNStarLindelofSpace.exists_countable_subset_iteratedCoverStar (n := n) 𝒰 h𝒰
     let 𝒱' : Set (Set X) := {V ∈ 𝒱 | V.Nonempty}
     have : Countable 𝒱' := (h𝒱cnt.mono (sep_subset _ _)).to_subtype
-    choose f hf using fun V : 𝒱' ↦ V.2.2
+    choose f hf using fun V : 𝒱' ↦ V.property.2
     refine ⟨range f, countable_range f, univ_subset_iff.mp ?_⟩
     rw [← iteratedCoverStar_succ_right, ← h𝒱univ]
     exact iteratedCoverStar_mono_left fun x hx ↦ let ⟨V, hV, hxV⟩ := mem_sUnion.mp hx
@@ -826,7 +835,8 @@ instance (priority := 100) _root_.LindelofSpace.toIsAbsStronglyStarLindelofSpace
     simp only [iteratedCoverStar_zero] at h𝒱univ
     let 𝒱' : Set (Set X) := {V ∈ 𝒱 | V.Nonempty}
     have : Countable 𝒱' := (h𝒱cnt.mono (sep_subset _ _)).to_subtype
-    choose f hfV hfD using fun V : 𝒱' ↦ hD.inter_open_nonempty V.1 (h𝒰.isOpen (h𝒱sub V.2.1)) V.2.2
+    choose f hfV hfD using fun V : 𝒱' ↦ hD.inter_open_nonempty V.val (h𝒰.isOpen
+        (h𝒱sub V.property.1)) V.property.2
     refine ⟨range f, by rintro _ ⟨V, rfl⟩; exact hfD V, countable_range f,
       eq_univ_iff_forall.mpr fun x ↦ ?_⟩
     obtain ⟨V, hV, hxV⟩ := mem_sUnion.mp (h𝒱univ.symm ▸ mem_univ x)
@@ -926,7 +936,7 @@ theorem countablyCompactSpace_iff_isStronglyStarCompactSpace [T2Space X] :
   let x : ℕ → X := Subtype.val ∘ e
   have hx_inj : Injective x := Subtype.val_injective.comp e.injective
   let S : Set X := range x
-  have hS_sub : S ⊆ B := by rintro _ ⟨n, rfl⟩; exact (e n).2
+  have hS_sub : S ⊆ B := by rintro _ ⟨n, rfl⟩; exact (e n).property
   have hS_no_acc : ∀ z : X, z ∉ closure (S \ {z}) := fun z hz ↦
     hno_acc z (mem_univ z) (accPt_iff_clusterPt.mpr <| (mem_closure_iff_clusterPt.mp hz).mono <|
       le_inf (principal_mono.mpr fun _ h ↦ h.2) (principal_mono.mpr fun _ h ↦ hS_sub h.1))
@@ -939,7 +949,7 @@ theorem countablyCompactSpace_iff_isStronglyStarCompactSpace [T2Space X] :
   have hGS : ∀ n, G n ∩ S ⊆ {x n} := fun n z ⟨hzG, hzS⟩ ↦
     by_contra fun hzne ↦ hzG (subset_closure ⟨hzS, hzne⟩)
   choose A_set B_set hAo hBo hxA hxB hAB_disj using fun (p : {p : ℕ × ℕ // p.1 < p.2}) ↦
-    t2_separation (hx_inj.ne p.2.ne)
+    t2_separation (hx_inj.ne p.property.ne)
   let W : ℕ → Set X := fun n ↦ G n ∩
     (⋂ (m : ℕ) (_ : m ≤ 2 * n) (h : n < m), A_set ⟨(n, m), h⟩) ∩
     (⋂ (m : ℕ) (_ : m ≤ n) (h : m < n), B_set ⟨(m, n), h⟩)
@@ -968,7 +978,7 @@ theorem countablyCompactSpace_iff_isStronglyStarCompactSpace [T2Space X] :
   let F₀ : Finset X := hFfin.toFinset
   let r : ℕ := F₀.card
   let I : Finset ℕ := Finset.Icc r (2 * r)
-  have hhit : ∀ j : I, ∃ p : F₀, p.1 ∈ W j.1 := fun ⟨j, _⟩ ↦ by
+  have hhit : ∀ j : I, ∃ p : F₀, p.val ∈ W j.val := fun ⟨j, _⟩ ↦ by
     obtain ⟨U, hU, hxjU, y, hyU, hyF⟩ := mem_coverStar_iff.mp (hFuniv.symm ▸ mem_univ (x j))
     rcases hU with rfl | ⟨k, rfl⟩
     · exact False.elim (hxjU ⟨j, rfl⟩)
@@ -977,8 +987,9 @@ theorem countablyCompactSpace_iff_isStronglyStarCompactSpace [T2Space X] :
   choose p hp using hhit
   have hp_inj : Injective p := fun j₁ j₂ hpeq ↦ by
     by_contra hjne
-    obtain ⟨hj₁l, hj₁u⟩ := Finset.mem_Icc.mp j₁.2; obtain ⟨hj₂l, hj₂u⟩ := Finset.mem_Icc.mp j₂.2
-    rcases lt_or_gt_of_ne (fun h ↦ hjne (Subtype.ext h) : j₁.1 ≠ j₂.1) with hlt | hgt
+    obtain ⟨hj₁l, hj₁u⟩ := Finset.mem_Icc.mp j₁.property; obtain ⟨hj₂l, hj₂u⟩ :=
+        Finset.mem_Icc.mp j₂.property
+    rcases lt_or_gt_of_ne (fun h ↦ hjne (Subtype.ext h) : j₁.val ≠ j₂.val) with hlt | hgt
     · exact disjoint_left.mp (hW_sep hj₁l hj₂u hlt) (hp j₁) (congrArg Subtype.val hpeq ▸ hp j₂)
     · exact disjoint_left.mp (hW_sep hj₂l hj₁u hgt) (congrArg Subtype.val hpeq ▸ hp j₂) (hp j₁)
   have hcard : I.card ≤ F₀.card := by
@@ -994,7 +1005,7 @@ theorem compactSpace_iff_isNStarCompactSpace [R1Space X] [ParacompactSpace X] (m
   obtain ⟨ℬ, hℬ, href⟩ := exists_open_iteratedCoverStar_refinement m h𝒰
   obtain ⟨𝒲, h𝒲sub, h𝒲fin, h𝒲univ⟩ := hSC.exists_finite_subset_iteratedCoverStar ℬ hℬ
   have : Finite 𝒲 := h𝒲fin.to_subtype
-  choose U hU𝒰 hWU using fun W : 𝒲 ↦ href W.1 (h𝒲sub W.2)
+  choose U hU𝒰 hWU using fun W : 𝒲 ↦ href W.val (h𝒲sub W.property)
   exact ⟨range U, by rintro _ ⟨W, rfl⟩; exact hU𝒰 W, finite_range U, univ_subset_iff.mp <| by
     rw [iteratedCoverStar_zero, ← h𝒲univ, iteratedCoverStar_sUnion_left]
     exact iUnion₂_subset fun W hW _ hx ↦ mem_sUnion.mpr ⟨U ⟨W, hW⟩, ⟨⟨W, hW⟩, rfl⟩, hWU ⟨W, hW⟩ hx⟩⟩
@@ -1008,7 +1019,7 @@ theorem lindelofSpace_iff_isNStarLindelofSpace [R1Space X] [ParacompactSpace X] 
   obtain ⟨ℬ, hℬ, href⟩ := exists_open_iteratedCoverStar_refinement m h𝒰
   obtain ⟨𝒲, h𝒲sub, h𝒲cnt, h𝒲univ⟩ := hSL.exists_countable_subset_iteratedCoverStar ℬ hℬ
   have : Countable 𝒲 := h𝒲cnt.to_subtype
-  choose U hU𝒰 hWU using fun W : 𝒲 ↦ href W.1 (h𝒲sub W.2)
+  choose U hU𝒰 hWU using fun W : 𝒲 ↦ href W.val (h𝒲sub W.property)
   exact ⟨range U, by rintro _ ⟨W, rfl⟩; exact hU𝒰 W, countable_range U, univ_subset_iff.mp <| by
     rw [iteratedCoverStar_zero, ← h𝒲univ, iteratedCoverStar_sUnion_left]
     exact iUnion₂_subset fun W hW _ hx ↦ mem_sUnion.mpr ⟨U ⟨W, hW⟩, ⟨⟨W, hW⟩, rfl⟩, hWU ⟨W, hW⟩ hx⟩⟩

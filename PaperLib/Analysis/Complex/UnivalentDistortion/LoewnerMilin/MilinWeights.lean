@@ -207,7 +207,7 @@ theorem deBrangesWeight_self {r : ℕ} (hr : 1 ≤ r) (t : ℝ) :
     push_cast
     rfl
   have hr_ne : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [hr_den, mul_div_cancel₀ _ hr_ne, ← Real.exp_nat_mul]
+  rw [hr_den, mul_div_cancel₀ _ hr_ne, ← exp_natCast_mul]
   congr 1
   ring
 
@@ -243,7 +243,7 @@ theorem hasDerivAt_deBrangesWeight {r k : ℕ} (hk1 : 1 ≤ k) (hkr : k ≤ r) (
   refine hcomp.congr_deriv ?_
   dsimp only [g]
   have hexp_pow : (Real.exp (-t)) ^ (k - 1) * Real.exp (-t) = Real.exp (-(k : ℝ) * t) := by
-    rw [← pow_succ, show k - 1 + 1 = k by omega, ← Real.exp_nat_mul]
+    rw [← pow_succ, show k - 1 + 1 = k by omega, ← exp_natCast_mul]
     congr 1
     ring
   linear_combination
@@ -305,12 +305,12 @@ theorem deBrangesWeight_sub_succ {r k : ℕ} (hk1 : 1 ≤ k) (hkr : k ≤ r) (t 
     set u : ℝ := Real.exp (-t)
     have hexp_k : Real.exp (-(k : ℝ) * t) = u ^ k := by
       dsimp only [u]
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       congr 1
       ring
     have hexp_k1 : Real.exp (-(((k + 1 : ℕ) : ℝ)) * t) = u ^ (k + 1) := by
       dsimp only [u]
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       congr 1
       ring
     have hcast_k1 : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by

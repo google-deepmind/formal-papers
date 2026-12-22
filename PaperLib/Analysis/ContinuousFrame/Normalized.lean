@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Analysis.ContinuousFrame.Defs
+public import PaperLib.Analysis.ContinuousFrame.Measurable
 public import PaperLib.Analysis.InnerProductSpace.FiniteFrame
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -47,9 +47,14 @@ normalized families, synthesis Bochner integrability, discrete counting-measure 
 * Explicit continuous-measure witnesses (`InnerProductSpace`):
   `circleContinuousFrame`, `parsevalCircleContinuousFrame`, `ellipticContinuousFrame`,
   `rankOneContinuousBessel`.
+
+## References
+
+* K. Mahesh Krishna, *Continuous Welch bounds with Applications*, arXiv:2109.09296 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open MeasureTheory Set
@@ -65,22 +70,27 @@ variable (𝕜 : Type*) [RCLike 𝕜] {H Ω : Type*} [NormedAddCommGroup H] [Inn
   [MeasurableSpace Ω]
 
 /-- An `Ω`-indexed family `τ : Ω → H` over `𝕜` is a continuous Bessel family with bound `b` on
-`(Ω, μ)` if `0 < b` and, for every `h : H`, `α ↦ ⟪τ α, h⟫_𝕜` is measurable and square-integrable
-with `∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2`. -/
+`(Ω, μ)` if `0 < b` and `τ` is a measurable continuous `b`-Bessel family
+(`PaperLib.InnerProductSpace.IsMeasurableContinuousBesselWithBound 𝕜 τ μ b`). -/
+@[expose]
 def IsContinuousBesselWith (μ : Measure Ω) (b : ℝ) (τ : Ω → H) : Prop :=
-  0 < b ∧ (∀ h : H, Measurable fun α ↦ ⟪τ α, h⟫_𝕜) ∧
-    (∀ h : H, Integrable (fun α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2) μ) ∧
-    (∀ h : H, ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2)
+  0 < b ∧ PaperLib.InnerProductSpace.IsMeasurableContinuousBesselWithBound 𝕜 τ μ b
 
 /-- Definitional equation for `InnerProductSpace.IsContinuousBesselWith`. -/
 theorem isContinuousBesselWith_def (μ : Measure Ω) (b : ℝ) (τ : Ω → H) :
     IsContinuousBesselWith 𝕜 μ b τ =
       (0 < b ∧ (∀ h : H, Measurable fun α ↦ ⟪τ α, h⟫_𝕜) ∧
         (∀ h : H, Integrable (fun α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2) μ) ∧
-        (∀ h : H, ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2)) := rfl
+        (∀ h : H, ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2)) := by
+  refine propext ?_
+  rw [IsContinuousBesselWith,
+    PaperLib.InnerProductSpace.isMeasurableContinuousBesselWithBound_iff]
+  exact ⟨fun ⟨hb, _, hmeas, hv⟩ ↦ ⟨hb, hmeas, fun h ↦ (hv h).1, fun h ↦ (hv h).2⟩,
+    fun ⟨hb, hmeas, hint, hle⟩ ↦ ⟨hb, hb.le, hmeas, fun h ↦ ⟨hint h, hle h⟩⟩⟩
 
 /-- An `Ω`-indexed family `τ : Ω → H` is a continuous Bessel family over `𝕜` on `(Ω, μ)` if it
 admits some positive Bessel bound `b`. -/
+@[expose]
 def IsContinuousBesselFamily (μ : Measure Ω) (τ : Ω → H) : Prop :=
   ∃ b, IsContinuousBesselWith 𝕜 μ b τ
 
@@ -89,13 +99,11 @@ theorem isContinuousBesselFamily_def (μ : Measure Ω) (τ : Ω → H) :
     IsContinuousBesselFamily 𝕜 μ τ = (∃ b, IsContinuousBesselWith 𝕜 μ b τ) := rfl
 
 /-- An `Ω`-indexed family `τ : Ω → H` over `𝕜` is a continuous frame with bounds `(a, b)` on
-`(Ω, μ)` if `0 < a ≤ b` and, for every `h : H`, `α ↦ ⟪τ α, h⟫_𝕜` is measurable and
-square-integrable with `a * ‖h‖ ^ 2 ≤ ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2`. -/
+`(Ω, μ)` if it is a measurable continuous `(a, b)`-frame
+(`PaperLib.InnerProductSpace.IsMeasurableContinuousFrameWithBounds 𝕜 τ μ a b`). -/
+@[expose]
 def IsContinuousFrameWith (μ : Measure Ω) (a b : ℝ) (τ : Ω → H) : Prop :=
-  0 < a ∧ a ≤ b ∧ (∀ h : H, Measurable fun α ↦ ⟪τ α, h⟫_𝕜) ∧
-    (∀ h : H, Integrable (fun α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2) μ) ∧
-    (∀ h : H, a * ‖h‖ ^ 2 ≤ ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ∧
-      ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2)
+  PaperLib.InnerProductSpace.IsMeasurableContinuousFrameWithBounds 𝕜 τ μ a b
 
 /-- Definitional equation for `InnerProductSpace.IsContinuousFrameWith`. -/
 theorem isContinuousFrameWith_def (μ : Measure Ω) (a b : ℝ) (τ : Ω → H) :
@@ -103,10 +111,18 @@ theorem isContinuousFrameWith_def (μ : Measure Ω) (a b : ℝ) (τ : Ω → H) 
       (0 < a ∧ a ≤ b ∧ (∀ h : H, Measurable fun α ↦ ⟪τ α, h⟫_𝕜) ∧
         (∀ h : H, Integrable (fun α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2) μ) ∧
         (∀ h : H, a * ‖h‖ ^ 2 ≤ ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ∧
-          ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2)) := rfl
+          ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2)) := by
+  refine propext ?_
+  rw [IsContinuousFrameWith,
+    PaperLib.InnerProductSpace.isMeasurableContinuousFrameWithBounds_iff]
+  exact ⟨fun ⟨ha, hab, hmeas, hv⟩ ↦
+      ⟨ha, hab, hmeas, fun h ↦ (hv h).1, fun h ↦ (hv h).2⟩,
+    fun ⟨ha, hab, hmeas, hint, hbd⟩ ↦
+      ⟨ha, hab, hmeas, fun h ↦ ⟨hint h, hbd h⟩⟩⟩
 
 /-- An `Ω`-indexed family `τ : Ω → H` is a continuous frame over `𝕜` on `(Ω, μ)` if it admits
 frame bounds `(a, b)` with `0 < a ≤ b`. -/
+@[expose]
 def IsWeaklyMeasurableContinuousFrame (μ : Measure Ω) (τ : Ω → H) : Prop :=
   ∃ a b, IsContinuousFrameWith 𝕜 μ a b τ
 
@@ -116,6 +132,7 @@ theorem isWeaklyMeasurableContinuousFrame_def (μ : Measure Ω) (τ : Ω → H) 
 
 /-- An `Ω`-indexed family `τ : Ω → H` is an `a`-tight continuous frame over `𝕜` on `(Ω, μ)` if it
 is a continuous frame with equal bounds `(a, a)`. -/
+@[expose]
 def IsTightContinuousFrameWith (μ : Measure Ω) (a : ℝ) (τ : Ω → H) : Prop :=
   IsContinuousFrameWith 𝕜 μ a a τ
 
@@ -125,6 +142,7 @@ theorem isTightContinuousFrameWith_def (μ : Measure Ω) (a : ℝ) (τ : Ω → 
 
 /-- An `Ω`-indexed family `τ : Ω → H` is a tight continuous frame over `𝕜` on `(Ω, μ)` if it is an
 `a`-tight continuous frame for some `a > 0`. -/
+@[expose]
 def IsWeaklyMeasurableTightContinuousFrame (μ : Measure Ω) (τ : Ω → H) : Prop :=
   ∃ a, IsTightContinuousFrameWith 𝕜 μ a τ
 
@@ -134,6 +152,7 @@ theorem isWeaklyMeasurableTightContinuousFrame_def (μ : Measure Ω) (τ : Ω �
 
 /-- An `Ω`-indexed family `τ : Ω → H` is a Parseval continuous frame over `𝕜` on `(Ω, μ)` if it is
 a `1`-tight continuous frame. -/
+@[expose]
 def IsWeaklyMeasurableParsevalContinuousFrame (μ : Measure Ω) (τ : Ω → H) : Prop :=
   IsTightContinuousFrameWith 𝕜 μ 1 τ
 
@@ -145,6 +164,7 @@ end Defs
 
 /-- An `Ω`-indexed family `τ : Ω → H` in a normed group is normalized if `‖τ α‖ = 1` for all
 `α : Ω`. -/
+@[expose]
 def IsNormalizedFamily {H Ω : Type*} [NormedAddCommGroup H] (τ : Ω → H) : Prop :=
   ∀ α, ‖τ α‖ = 1
 
@@ -162,7 +182,8 @@ theorem isContinuousBesselWith_iff {b : ℝ} {τ : Ω → H} :
     IsContinuousBesselWith 𝕜 μ b τ ↔
       0 < b ∧ (∀ h : H, Measurable fun α ↦ ⟪τ α, h⟫_𝕜) ∧
         (∀ h : H, Integrable (fun α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2) μ) ∧
-        (∀ h : H, ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2) := Iff.rfl
+        (∀ h : H, ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2) :=
+  iff_of_eq (isContinuousBesselWith_def 𝕜 μ b τ)
 
 @[simp, grind =]
 theorem isContinuousBesselFamily_iff {τ : Ω → H} :
@@ -174,7 +195,8 @@ theorem isContinuousFrameWith_iff {a b : ℝ} {τ : Ω → H} :
       0 < a ∧ a ≤ b ∧ (∀ h : H, Measurable fun α ↦ ⟪τ α, h⟫_𝕜) ∧
         (∀ h : H, Integrable (fun α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2) μ) ∧
         (∀ h : H, a * ‖h‖ ^ 2 ≤ ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ∧
-          ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2) := Iff.rfl
+          ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2) :=
+  iff_of_eq (isContinuousFrameWith_def 𝕜 μ a b τ)
 
 @[simp, grind =]
 theorem isWeaklyMeasurableContinuousFrame_iff {τ : Ω → H} :
@@ -199,23 +221,22 @@ theorem IsContinuousBesselWith.pos {b : ℝ} {τ : Ω → H} (hb : IsContinuousB
 
 /-- Nonnegativity `0 ≤ b` of the Bessel bound. -/
 theorem IsContinuousBesselWith.nonneg {b : ℝ} {τ : Ω → H} (hb : IsContinuousBesselWith 𝕜 μ b τ) :
-    0 ≤ b := hb.1.le
+    0 ≤ b := hb.2.nonneg
 
 /-- Measurability of `α ↦ ⟪τ α, h⟫_𝕜` for a continuous Bessel family. -/
 theorem IsContinuousBesselWith.measurable_inner {b : ℝ} {τ : Ω → H}
-    (hb : IsContinuousBesselWith 𝕜 μ b τ) (h : H) : Measurable fun α ↦ ⟪τ α, h⟫_𝕜 := hb.2.1 h
+    (hb : IsContinuousBesselWith 𝕜 μ b τ) (h : H) : Measurable fun α ↦ ⟪τ α, h⟫_𝕜 :=
+  hb.2.measurable h
 
 /-- Measurability of `α ↦ ⟪h, τ α⟫_𝕜` for a continuous Bessel family. -/
 theorem IsContinuousBesselWith.measurable_inner_symm {b : ℝ} {τ : Ω → H}
-    (hb : IsContinuousBesselWith 𝕜 μ b τ) (h : H) : Measurable fun α ↦ ⟪h, τ α⟫_𝕜 := by
-  have hconj : (fun α ↦ ⟪h, τ α⟫_𝕜) = star ∘ fun α ↦ ⟪τ α, h⟫_𝕜 := by
-    ext α; exact (inner_conj_symm h (τ α)).symm
-  exact hconj ▸ continuous_star.measurable.comp (hb.measurable_inner h)
+    (hb : IsContinuousBesselWith 𝕜 μ b τ) (h : H) : Measurable fun α ↦ ⟪h, τ α⟫_𝕜 :=
+  hb.2.1 h
 
 /-- Integrability of `α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2` for a continuous Bessel family. -/
 theorem IsContinuousBesselWith.integrable_norm_inner_sq {b : ℝ} {τ : Ω → H}
     (hb : IsContinuousBesselWith 𝕜 μ b τ) (h : H) : Integrable (fun α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2) μ :=
-  hb.2.2.1 h
+  hb.2.integrable h
 
 /-- Integrability of `α ↦ ‖⟪h, τ α⟫_𝕜‖ ^ 2` for a continuous Bessel family. -/
 theorem IsContinuousBesselWith.integrable_norm_inner_symm_sq {b : ℝ} {τ : Ω → H}
@@ -225,7 +246,7 @@ theorem IsContinuousBesselWith.integrable_norm_inner_symm_sq {b : ℝ} {τ : Ω 
 /-- Upper integral bound `∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2`. -/
 theorem IsContinuousBesselWith.integral_norm_inner_sq_le {b : ℝ} {τ : Ω → H}
     (hb : IsContinuousBesselWith 𝕜 μ b τ) (h : H) :
-    ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2 := hb.2.2.2 h
+    ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2 := hb.2.integral_le h
 
 /-- Symmetric upper integral bound `∫ α, ‖⟪h, τ α⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2`. -/
 theorem IsContinuousBesselWith.integral_norm_inner_symm_sq_le {b : ℝ} {τ : Ω → H}
@@ -236,8 +257,7 @@ theorem IsContinuousBesselWith.integral_norm_inner_symm_sq_le {b : ℝ} {τ : Ω
 /-- Membership of `α ↦ ⟪τ α, h⟫_𝕜` in `L²(Ω, μ)` for a continuous Bessel family. -/
 theorem IsContinuousBesselWith.memLp_inner {b : ℝ} {τ : Ω → H}
     (hb : IsContinuousBesselWith 𝕜 μ b τ) (h : H) : MemLp (fun α ↦ ⟪τ α, h⟫_𝕜) 2 μ :=
-  (memLp_two_iff_integrable_sq_norm (hb.measurable_inner h).aestronglyMeasurable).mpr
-    (hb.integrable_norm_inner_sq h)
+  hb.2.memLp h
 
 /-- Membership of `α ↦ ⟪h, τ α⟫_𝕜` in `L²(Ω, μ)` for a continuous Bessel family. -/
 theorem IsContinuousBesselWith.memLp_inner_symm {b : ℝ} {τ : Ω → H}
@@ -248,8 +268,7 @@ theorem IsContinuousBesselWith.memLp_inner_symm {b : ℝ} {τ : Ω → H}
 /-- Monotonicity of `IsContinuousBesselWith` in the upper Bessel bound `b ≤ b'`. -/
 theorem IsContinuousBesselWith.mono {b b' : ℝ} {τ : Ω → H}
     (hb : IsContinuousBesselWith 𝕜 μ b τ) (hbb' : b ≤ b') : IsContinuousBesselWith 𝕜 μ b' τ :=
-  ⟨hb.pos.trans_le hbb', hb.measurable_inner, hb.integrable_norm_inner_sq, fun h ↦
-    (hb.integral_norm_inner_sq_le h).trans (mul_le_mul_of_nonneg_right hbb' (sq_nonneg ‖h‖))⟩
+  ⟨hb.pos.trans_le hbb', hb.2.mono hbb'⟩
 
 /-- Every family with Bessel bound `b` is a continuous Bessel family. -/
 theorem IsContinuousBesselWith.isContinuousBesselFamily {b : ℝ} {τ : Ω → H}
@@ -275,18 +294,11 @@ theorem isContinuousBesselWith_iff_lintegral {b : ℝ} {τ : Ω → H} :
     IsContinuousBesselWith 𝕜 μ b τ ↔
       0 < b ∧ (∀ h : H, Measurable fun α ↦ ⟪τ α, h⟫_𝕜) ∧
         (∀ h : H, ∫⁻ α, ENNReal.ofReal (‖⟪τ α, h⟫_𝕜‖ ^ 2) ∂μ ≤ ENNReal.ofReal (b * ‖h‖ ^ 2)) := by
-  refine ⟨fun hb ↦ ⟨hb.pos, hb.measurable_inner, fun h ↦ ?_⟩,
-    fun ⟨hb, hmeas, hlint⟩ ↦ ⟨hb, hmeas, fun h ↦ ?_, fun h ↦ ?_⟩⟩
-  · rw [← ofReal_integral_eq_lintegral_ofReal (hb.integrable_norm_inner_sq h)
-      (ae_of_all _ fun _ ↦ sq_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal (hb.integral_norm_inner_sq_le h)
-  · refine ⟨((hmeas h).norm.pow_const 2).aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ sq_nonneg _)]
-    exact (hlint h).trans_lt ENNReal.ofReal_lt_top
-  · rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ sq_nonneg _)
-      ((hmeas h).norm.pow_const 2).aestronglyMeasurable]
-    exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top (hlint h)).trans_eq
-      (ENNReal.toReal_ofReal (mul_nonneg hb.le (sq_nonneg ‖h‖)))
+  rw [IsContinuousBesselWith,
+    PaperLib.InnerProductSpace.isMeasurableContinuousBesselWithBound_iff_lintegral]
+  simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  exact ⟨fun ⟨hb, _, hmeas, hle⟩ ↦ ⟨hb, hmeas, hle⟩,
+    fun ⟨hb, hmeas, hle⟩ ↦ ⟨hb, hb.le, hmeas, hle⟩⟩
 
 /-- Characterization of `IsContinuousBesselWith` via `MemLp` `L²(Ω, μ)` membership. -/
 theorem isContinuousBesselWith_iff_memLp {b : ℝ} {τ : Ω → H} :
@@ -295,53 +307,51 @@ theorem isContinuousBesselWith_iff_memLp {b : ℝ} {τ : Ω → H} :
         (∀ h : H, MemLp (fun α ↦ ⟪τ α, h⟫_𝕜) 2 μ) ∧
         (∀ h : H, ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2) :=
   ⟨fun hb ↦ ⟨hb.pos, hb.measurable_inner, hb.memLp_inner, hb.integral_norm_inner_sq_le⟩,
-    fun ⟨hb, hmeas, hlp, hle⟩ ↦ ⟨hb, hmeas, fun h ↦
+    fun ⟨hb, hmeas, hlp, hle⟩ ↦ isContinuousBesselWith_iff.mpr ⟨hb, hmeas, fun h ↦
       (memLp_two_iff_integrable_sq_norm (hmeas h).aestronglyMeasurable).mp (hlp h), hle⟩⟩
 
 /-- Strict positivity `0 < a` of the lower continuous frame bound. -/
 theorem IsContinuousFrameWith.pos_lower {a b : ℝ} {τ : Ω → H}
-    (hf : IsContinuousFrameWith 𝕜 μ a b τ) : 0 < a := hf.1
+    (hf : IsContinuousFrameWith 𝕜 μ a b τ) : 0 < a := hf.2.lower_pos
 
 /-- Ordering `a ≤ b` of the continuous frame bounds. -/
 theorem IsContinuousFrameWith.lower_le_upper {a b : ℝ} {τ : Ω → H}
-    (hf : IsContinuousFrameWith 𝕜 μ a b τ) : a ≤ b := hf.2.1
+    (hf : IsContinuousFrameWith 𝕜 μ a b τ) : a ≤ b := hf.2.le
 
 /-- Strict positivity `0 < b` of the upper continuous frame bound. -/
 theorem IsContinuousFrameWith.pos_upper {a b : ℝ} {τ : Ω → H}
-    (hf : IsContinuousFrameWith 𝕜 μ a b τ) : 0 < b := hf.1.trans_le hf.2.1
+    (hf : IsContinuousFrameWith 𝕜 μ a b τ) : 0 < b := hf.2.upper_pos
 
 /-- Measurability of `α ↦ ⟪τ α, h⟫_𝕜` for a continuous frame. -/
 theorem IsContinuousFrameWith.measurable_inner {a b : ℝ} {τ : Ω → H}
-    (hf : IsContinuousFrameWith 𝕜 μ a b τ) (h : H) : Measurable fun α ↦ ⟪τ α, h⟫_𝕜 := hf.2.2.1 h
+    (hf : IsContinuousFrameWith 𝕜 μ a b τ) (h : H) : Measurable fun α ↦ ⟪τ α, h⟫_𝕜 :=
+  isWeaklyMeasurableInner_iff_inner_left.mp hf.1 h
 
 /-- Integrability of `α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2` for a continuous frame. -/
 theorem IsContinuousFrameWith.integrable_norm_inner_sq {a b : ℝ} {τ : Ω → H}
     (hf : IsContinuousFrameWith 𝕜 μ a b τ) (h : H) : Integrable (fun α ↦ ‖⟪τ α, h⟫_𝕜‖ ^ 2) μ :=
-  hf.2.2.2.1 h
+  hf.2.integrable h
 
 /-- Lower continuous frame inequality `a * ‖h‖ ^ 2 ≤ ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ`. -/
 theorem IsContinuousFrameWith.le_integral_norm_inner_sq {a b : ℝ} {τ : Ω → H}
     (hf : IsContinuousFrameWith 𝕜 μ a b τ) (h : H) :
-    a * ‖h‖ ^ 2 ≤ ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ := (hf.2.2.2.2 h).1
+    a * ‖h‖ ^ 2 ≤ ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ := hf.2.lower_le h
 
 /-- Upper continuous frame inequality `∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2`. -/
 theorem IsContinuousFrameWith.integral_norm_inner_sq_le {a b : ℝ} {τ : Ω → H}
     (hf : IsContinuousFrameWith 𝕜 μ a b τ) (h : H) :
-    ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2 := (hf.2.2.2.2 h).2
+    ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ ≤ b * ‖h‖ ^ 2 := hf.2.le_upper h
 
 /-- Every continuous frame with bounds `(a, b)` is a continuous Bessel family with bound `b`. -/
 theorem IsContinuousFrameWith.toIsContinuousBesselWith {a b : ℝ} {τ : Ω → H}
     (hf : IsContinuousFrameWith 𝕜 μ a b τ) : IsContinuousBesselWith 𝕜 μ b τ :=
-  ⟨hf.pos_upper, hf.measurable_inner, hf.integrable_norm_inner_sq, hf.integral_norm_inner_sq_le⟩
+  ⟨hf.pos_upper, hf.1, hf.2.isContinuousBesselWithBound⟩
 
 /-- Monotonicity of continuous frame bounds under widening `[a, b] ⊆ [a', b']` with `0 < a'`. -/
 theorem IsContinuousFrameWith.mono {a b a' b' : ℝ} {τ : Ω → H}
     (hf : IsContinuousFrameWith 𝕜 μ a b τ) (ha' : 0 < a') (haa' : a' ≤ a) (hbb' : b ≤ b') :
     IsContinuousFrameWith 𝕜 μ a' b' τ :=
-  ⟨ha', haa'.trans (hf.lower_le_upper.trans hbb'), hf.measurable_inner,
-    hf.integrable_norm_inner_sq, fun h ↦
-      ⟨(mul_le_mul_of_nonneg_right haa' (sq_nonneg ‖h‖)).trans (hf.le_integral_norm_inner_sq h),
-        (hf.integral_norm_inner_sq_le h).trans (mul_le_mul_of_nonneg_right hbb' (sq_nonneg ‖h‖))⟩⟩
+  ⟨hf.1, hf.2.mono ha' haa' hbb'⟩
 
 /-- Every continuous frame with bounds `(a, b)` is a continuous frame. -/
 theorem IsContinuousFrameWith.isWeaklyMeasurableContinuousFrame {a b : ℝ} {τ : Ω → H}
@@ -355,13 +365,8 @@ theorem IsWeaklyMeasurableContinuousFrame.isContinuousBesselFamily {τ : Ω → 
 /-- Totality of a continuous frame: if `⟪τ α, h⟫_𝕜 = 0` `μ`-almost everywhere, then `h = 0`. -/
 theorem IsContinuousFrameWith.eq_zero_of_ae_inner_eq_zero {a b : ℝ} {τ : Ω → H}
     (hf : IsContinuousFrameWith 𝕜 μ a b τ) {h : H} (hzero : ∀ᵐ α ∂μ, ⟪τ α, h⟫_𝕜 = 0) :
-    h = 0 := by
-  have hint : ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ = 0 := by
-    rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) (hf.integrable_norm_inner_sq h)]
-    filter_upwards [hzero] with α hα; simp [hα]
-  have hle : a * ‖h‖ ^ 2 ≤ 0 := hint ▸ hf.le_integral_norm_inner_sq h
-  exact norm_eq_zero.mp
-    (sq_eq_zero_iff.mp (le_antisymm (nonpos_of_mul_nonpos_right hle hf.pos_lower) (sq_nonneg ‖h‖)))
+    h = 0 :=
+  hf.2.eq_zero_of_ae_inner_eq_zero hzero
 
 /-- Totality of a continuous frame under `μ`-almost everywhere vanishing inner products. -/
 theorem IsWeaklyMeasurableContinuousFrame.eq_zero_of_ae_inner_eq_zero {τ : Ω → H}
@@ -381,8 +386,9 @@ theorem isContinuousFrameWith_iff_bessel {a b : ℝ} {τ : Ω → H} :
         ∀ h : H, a * ‖h‖ ^ 2 ≤ ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ :=
   ⟨fun hf ↦ ⟨hf.pos_lower, hf.lower_le_upper, hf.toIsContinuousBesselWith,
     hf.le_integral_norm_inner_sq⟩,
-   fun ⟨ha, hab, hb, hlow⟩ ↦ ⟨ha, hab, hb.measurable_inner, hb.integrable_norm_inner_sq,
-    fun h ↦ ⟨hlow h, hb.integral_norm_inner_sq_le h⟩⟩⟩
+   fun ⟨ha, hab, hb, hlow⟩ ↦ isContinuousFrameWith_iff.mpr
+    ⟨ha, hab, hb.measurable_inner, hb.integrable_norm_inner_sq,
+      fun h ↦ ⟨hlow h, hb.integral_norm_inner_sq_le h⟩⟩⟩
 
 /-- Characterization of `IsContinuousFrameWith` via extended `[0, ∞]` Lebesgue integrals. -/
 theorem isContinuousFrameWith_iff_lintegral {a b : ℝ} {τ : Ω → H} :
@@ -391,19 +397,9 @@ theorem isContinuousFrameWith_iff_lintegral {a b : ℝ} {τ : Ω → H} :
         (∀ h : H,
           ENNReal.ofReal (a * ‖h‖ ^ 2) ≤ ∫⁻ α, ENNReal.ofReal (‖⟪τ α, h⟫_𝕜‖ ^ 2) ∂μ ∧
           ∫⁻ α, ENNReal.ofReal (‖⟪τ α, h⟫_𝕜‖ ^ 2) ∂μ ≤ ENNReal.ofReal (b * ‖h‖ ^ 2)) := by
-  rw [isContinuousFrameWith_iff_bessel, isContinuousBesselWith_iff_lintegral]
-  refine ⟨fun ⟨ha, hab, ⟨_, hmeas, hup⟩, hlow⟩ ↦ ⟨ha, hab, hmeas, fun h ↦ ⟨?_, hup h⟩⟩,
-    fun ⟨ha, hab, hmeas, hlu⟩ ↦ ⟨ha, hab, ⟨ha.trans_le hab, hmeas, fun h ↦ (hlu h).2⟩, fun h ↦ ?_⟩⟩
-  · have hb := isContinuousBesselWith_iff_lintegral.mpr ⟨ha.trans_le hab, hmeas, hup⟩
-    rw [← ofReal_integral_eq_lintegral_ofReal (hb.integrable_norm_inner_sq h)
-      (ae_of_all _ fun _ ↦ sq_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal (hlow h)
-  · have hb := isContinuousBesselWith_iff_lintegral.mpr
-      ⟨ha.trans_le hab, hmeas, fun h ↦ (hlu h).2⟩
-    have hle := (hlu h).1
-    rw [← ofReal_integral_eq_lintegral_ofReal (hb.integrable_norm_inner_sq h)
-      (ae_of_all _ fun _ ↦ sq_nonneg _)] at hle
-    exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ sq_nonneg _)).mp hle
+  rw [IsContinuousFrameWith,
+    PaperLib.InnerProductSpace.isMeasurableContinuousFrameWithBounds_iff_lintegral]
+  simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
 /-- Characterization of `IsContinuousFrameWith` via `MemLp` `L²(Ω, μ)` membership. -/
 theorem isContinuousFrameWith_iff_memLp {a b : ℝ} {τ : Ω → H} :
@@ -415,7 +411,7 @@ theorem isContinuousFrameWith_iff_memLp {a b : ℝ} {τ : Ω → H} :
   ⟨fun hf ↦ ⟨hf.pos_lower, hf.lower_le_upper, hf.measurable_inner,
     hf.toIsContinuousBesselWith.memLp_inner,
     fun h ↦ ⟨hf.le_integral_norm_inner_sq h, hf.integral_norm_inner_sq_le h⟩⟩,
-   fun ⟨ha, hab, hmeas, hlp, hlu⟩ ↦ ⟨ha, hab, hmeas, fun h ↦
+   fun ⟨ha, hab, hmeas, hlp, hlu⟩ ↦ isContinuousFrameWith_iff.mpr ⟨ha, hab, hmeas, fun h ↦
     (memLp_two_iff_integrable_sq_norm (hmeas h).aestronglyMeasurable).mp (hlp h), hlu⟩⟩
 
 /-- Equality characterization of an `a`-tight continuous frame. -/
@@ -426,7 +422,8 @@ theorem isTightContinuousFrameWith_iff_eq {a : ℝ} {τ : Ω → H} :
         (∀ h : H, ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ = a * ‖h‖ ^ 2) :=
   ⟨fun ht ↦ ⟨ht.pos_lower, ht.measurable_inner, ht.integrable_norm_inner_sq, fun h ↦
     le_antisymm (ht.integral_norm_inner_sq_le h) (ht.le_integral_norm_inner_sq h)⟩,
-   fun ⟨ha, hmeas, hint, heq⟩ ↦ ⟨ha, le_rfl, hmeas, hint, fun h ↦ ⟨(heq h).ge, (heq h).le⟩⟩⟩
+   fun ⟨ha, hmeas, hint, heq⟩ ↦ isContinuousFrameWith_iff.mpr
+    ⟨ha, le_rfl, hmeas, hint, fun h ↦ ⟨(heq h).ge, (heq h).le⟩⟩⟩
 
 /-- Strict positivity `0 < a` of the tight continuous frame bound. -/
 theorem IsTightContinuousFrameWith.pos {a : ℝ} {τ : Ω → H}
@@ -444,7 +441,8 @@ theorem IsTightContinuousFrameWith.toIsContinuousBesselWith {a : ℝ} {τ : Ω �
 /-- Quadratic integral identity `∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ = a * ‖h‖ ^ 2` for an `a`-tight frame. -/
 theorem IsTightContinuousFrameWith.integral_norm_inner_sq {a : ℝ} {τ : Ω → H}
     (ht : IsTightContinuousFrameWith 𝕜 μ a τ) (h : H) :
-    ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ = a * ‖h‖ ^ 2 := (isTightContinuousFrameWith_iff_eq.mp ht).2.2.2 h
+    ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ = a * ‖h‖ ^ 2 :=
+  IsTightContinuousFrameWithBound.integral_eq ht.2 h
 
 /-- Every `a`-tight continuous frame is a tight continuous frame. -/
 theorem IsTightContinuousFrameWith.isWeaklyMeasurableTightContinuousFrame {a : ℝ} {τ : Ω → H}
@@ -494,7 +492,7 @@ theorem IsWeaklyMeasurableParsevalContinuousFrame.toIsContinuousBesselWith {τ :
 theorem IsWeaklyMeasurableParsevalContinuousFrame.integral_norm_inner_sq {τ : Ω → H}
     (hp : IsWeaklyMeasurableParsevalContinuousFrame 𝕜 μ τ) (h : H)
       : ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ = ‖h‖ ^ 2 :=
-  (isWeaklyMeasurableParsevalContinuousFrame_iff_eq.mp hp).2.2 h
+  IsParsevalContinuousFrame.integral_eq hp.2 h
 
 end ProjectionsAndEquivalences
 
@@ -558,7 +556,8 @@ variable {𝕜 H H' Ω Ω' : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerP
 /-- The identically zero family is a continuous Bessel family for every positive bound `b > 0`. -/
 theorem isContinuousBesselWith_zero (μ : Measure Ω) {b : ℝ} (hb : 0 < b) :
     IsContinuousBesselWith 𝕜 μ b (0 : Ω → H) := by
-  refine ⟨hb, fun _ ↦ by simp [measurable_const], fun _ ↦ by simp, fun h ↦ ?_⟩
+  refine isContinuousBesselWith_iff.mpr ⟨hb, fun _ ↦ by simp [measurable_const], fun _ ↦ by simp,
+    fun h ↦ ?_⟩
   simp only [Pi.zero_apply, inner_zero_left, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow, integral_zero]
   exact mul_nonneg hb.le (sq_nonneg ‖h‖)
@@ -570,7 +569,7 @@ theorem IsContinuousBesselWith.smul {μ : Measure Ω} {b : ℝ} {τ : Ω → H}
   have hc2 : 0 < ‖c‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hc)
   have hnorm : ∀ (h : H) (α : Ω), ‖⟪c • τ α, h⟫_𝕜‖ ^ 2 = ‖c‖ ^ 2 * ‖⟪τ α, h⟫_𝕜‖ ^ 2 := fun h α ↦ by
     rw [inner_smul_left, norm_mul, RCLike.norm_conj, mul_pow]
-  refine ⟨mul_pos hc2 hb.pos, fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_⟩
+  refine isContinuousBesselWith_iff.mpr ⟨mul_pos hc2 hb.pos, fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa only [inner_smul_left] using (hb.measurable_inner h).const_mul _
   · simpa only [hnorm h] using (hb.integrable_norm_inner_sq h).const_mul (‖c‖ ^ 2)
   · simp_rw [hnorm h, integral_const_mul, mul_assoc]
@@ -604,7 +603,7 @@ theorem IsContinuousBesselWith.add {μ : Measure Ω} {b₁ b₂ : ℝ} {τ₁ τ
       ((h₂.integrable_norm_inner_sq h).const_mul 2)).mono'
       ((hmeas h).norm.pow_const 2).aestronglyMeasurable ?_
     filter_upwards with α; rw [Real.norm_of_nonneg (sq_nonneg _)]; exact hpoint h α
-  refine ⟨by linarith [h₁.pos, h₂.pos], hmeas, hint, fun h ↦ ?_⟩
+  refine isContinuousBesselWith_iff.mpr ⟨by linarith [h₁.pos, h₂.pos], hmeas, hint, fun h ↦ ?_⟩
   calc ∫ α, ‖⟪τ₁ α + τ₂ α, h⟫_𝕜‖ ^ 2 ∂μ
       ≤ ∫ α, (2 * ‖⟪τ₁ α, h⟫_𝕜‖ ^ 2 + 2 * ‖⟪τ₂ α, h⟫_𝕜‖ ^ 2) ∂μ :=
         integral_mono (hint h) (((h₁.integrable_norm_inner_sq h).const_mul 2).add
@@ -638,7 +637,8 @@ theorem IsContinuousBesselWith.map_continuousLinearMap [CompleteSpace H] [Comple
     IsContinuousBesselWith 𝕜 μ (max (b * ‖T‖ ^ 2) 1) (fun α ↦ T (τ α)) := by
   have hadj : ∀ (y : H') (α : Ω), ⟪T (τ α), y⟫_𝕜 = ⟪τ α, T.adjoint y⟫_𝕜 := fun y α ↦
     (ContinuousLinearMap.adjoint_inner_right T (τ α) y).symm
-  refine ⟨lt_of_lt_of_le zero_lt_one (le_max_right _ _), fun y ↦ ?_, fun y ↦ ?_, fun y ↦ ?_⟩
+  refine isContinuousBesselWith_iff.mpr
+    ⟨lt_of_lt_of_le zero_lt_one (le_max_right _ _), fun y ↦ ?_, fun y ↦ ?_, fun y ↦ ?_⟩
   · simpa only [hadj y] using hb.measurable_inner (T.adjoint y)
   · simpa only [hadj y] using hb.integrable_norm_inner_sq (T.adjoint y)
   · simp_rw [hadj y]
@@ -714,7 +714,7 @@ theorem IsContinuousBesselWith.map_linearIsometryEquiv {μ : Measure Ω} {b : �
     IsContinuousBesselWith 𝕜 μ b (fun α ↦ U (τ α)) := by
   have hadj : ∀ (y : H') (α : Ω), ⟪U (τ α), y⟫_𝕜 = ⟪τ α, U.symm y⟫_𝕜 := fun y α ↦ by
     rw [← U.inner_map_map (τ α) (U.symm y), U.apply_symm_apply]
-  refine ⟨hb.pos, fun y ↦ ?_, fun y ↦ ?_, fun y ↦ ?_⟩
+  refine isContinuousBesselWith_iff.mpr ⟨hb.pos, fun y ↦ ?_, fun y ↦ ?_, fun y ↦ ?_⟩
   · simpa only [hadj y] using hb.measurable_inner (U.symm y)
   · simpa only [hadj y] using hb.integrable_norm_inner_sq (U.symm y)
   · simpa only [hadj y, U.symm.norm_map] using hb.integral_norm_inner_sq_le (U.symm y)
@@ -1076,7 +1076,8 @@ theorem isContinuousBesselWith_count_iff {b : ℝ} {τ : ι → H} :
     IsContinuousBesselWith 𝕜 (Measure.count : Measure ι) b τ ↔
       0 < b ∧ ∀ h : H, ∑ i, ‖⟪τ i, h⟫_𝕜‖ ^ 2 ≤ b * ‖h‖ ^ 2 := by
   refine ⟨fun hb ↦ ⟨hb.pos, fun h ↦ ?_⟩, fun ⟨hb, hsum⟩ ↦
-    ⟨hb, fun _ ↦ measurable_of_countable _, fun _ ↦ Integrable.of_finite, fun h ↦ ?_⟩⟩
+    isContinuousBesselWith_iff.mpr
+      ⟨hb, fun _ ↦ measurable_of_countable _, fun _ ↦ Integrable.of_finite, fun h ↦ ?_⟩⟩
   · simpa only [integral_fintype Integrable.of_finite, Measure.real_def,
       Measure.count_singleton, ENNReal.toReal_one, one_smul] using hb.integral_norm_inner_sq_le h
   · simpa only [integral_fintype Integrable.of_finite, Measure.real_def,
@@ -1130,20 +1131,21 @@ attribute [local instance] Measure.Subtype.measureSpace
 
 /-- The normalized circle continuous frame `α ↦ (cos α, sin α)` on `[0, 2π]` in
 `EuclideanSpace ℝ (Fin 2)`. -/
+@[expose]
 def circleContinuousFrame (α : Set.Icc (0 : ℝ) (2 * Real.pi)) : EuclideanSpace ℝ (Fin 2) :=
-  WithLp.toLp 2 ![Real.cos α.1, Real.sin α.1]
+  WithLp.toLp 2 ![Real.cos α.val, Real.sin α.val]
 
 /-- Definitional equation for `InnerProductSpace.circleContinuousFrame`. -/
 theorem circleContinuousFrame_def (α : Set.Icc (0 : ℝ) (2 * Real.pi)) :
-    circleContinuousFrame α = WithLp.toLp 2 ![Real.cos α.1, Real.sin α.1] := rfl
+    circleContinuousFrame α = WithLp.toLp 2 ![Real.cos α.val, Real.sin α.val] := rfl
 
 @[simp, grind =]
 theorem circleContinuousFrame_apply (α : Set.Icc (0 : ℝ) (2 * Real.pi)) (i : Fin 2) :
-    circleContinuousFrame α i = (![Real.cos α.1, Real.sin α.1] : Fin 2 → ℝ) i := rfl
+    circleContinuousFrame α i = (![Real.cos α.val, Real.sin α.val] : Fin 2 → ℝ) i := rfl
 
 private lemma inner_circleContinuousFrame (α : Set.Icc (0 : ℝ) (2 * Real.pi))
     (x : EuclideanSpace ℝ (Fin 2)) :
-    ⟪circleContinuousFrame α, x⟫_ℝ = x 0 * Real.cos α.1 + x 1 * Real.sin α.1 := by
+    ⟪circleContinuousFrame α, x⟫_ℝ = x 0 * Real.cos α.val + x 1 * Real.sin α.val := by
   rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_two]
   simp [circleContinuousFrame_apply, mul_comm]
 
@@ -1170,7 +1172,7 @@ theorem integral_norm_inner_circleContinuousFrame_sq (x : EuclideanSpace ℝ (Fi
     (fun t : ℝ ↦ (x 0 * Real.cos t + x 1 * Real.sin t) ^ 2)
   have hlhs :
       (∫ α : Set.Icc (0 : ℝ) (2 * Real.pi), ‖⟪circleContinuousFrame α, x⟫_ℝ‖ ^ 2) =
-      ∫ α : Set.Icc (0 : ℝ) (2 * Real.pi), (x 0 * Real.cos α.1 + x 1 * Real.sin α.1) ^ 2 := by
+      ∫ α : Set.Icc (0 : ℝ) (2 * Real.pi), (x 0 * Real.cos α.val + x 1 * Real.sin α.val) ^ 2 := by
     refine integral_congr_ae (ae_of_all _ fun α ↦ ?_)
     dsimp only; rw [Real.norm_eq_abs, sq_abs, inner_circleContinuousFrame]
   rw [hlhs, hsub, MeasureTheory.integral_Icc_eq_integral_Ioc,
@@ -1235,6 +1237,7 @@ theorem not_isParsevalContinuousFrame_circleContinuousFrame :
   linarith [Real.two_le_pi]
 
 /-- Rescaled circle family `α ↦ (1 / √π) • circleContinuousFrame α` on `[0, 2π]`. -/
+@[expose]
 def parsevalCircleContinuousFrame (α : Set.Icc (0 : ℝ) (2 * Real.pi)) :
     EuclideanSpace ℝ (Fin 2) :=
   (1 / √Real.pi) • circleContinuousFrame α
@@ -1255,16 +1258,17 @@ theorem isWeaklyMeasurableParsevalContinuousFrame_parsevalCircleContinuousFrame 
 
 /-- Anisotropic elliptic continuous frame `α ↦ (2 cos α, sin α)` on `[0, 2π]` in `ℝ²`, separating
 `IsWeaklyMeasurableContinuousFrame` from `IsWeaklyMeasurableTightContinuousFrame`. -/
+@[expose]
 def ellipticContinuousFrame (α : Set.Icc (0 : ℝ) (2 * Real.pi)) : EuclideanSpace ℝ (Fin 2) :=
-  WithLp.toLp 2 ![2 * Real.cos α.1, Real.sin α.1]
+  WithLp.toLp 2 ![2 * Real.cos α.val, Real.sin α.val]
 
 /-- Definitional equation for `InnerProductSpace.ellipticContinuousFrame`. -/
 theorem ellipticContinuousFrame_def (α : Set.Icc (0 : ℝ) (2 * Real.pi)) :
-    ellipticContinuousFrame α = WithLp.toLp 2 ![2 * Real.cos α.1, Real.sin α.1] := rfl
+    ellipticContinuousFrame α = WithLp.toLp 2 ![2 * Real.cos α.val, Real.sin α.val] := rfl
 
 @[simp, grind =]
 theorem ellipticContinuousFrame_apply (α : Set.Icc (0 : ℝ) (2 * Real.pi)) (i : Fin 2) :
-    ellipticContinuousFrame α i = (![2 * Real.cos α.1, Real.sin α.1] : Fin 2 → ℝ) i := rfl
+    ellipticContinuousFrame α i = (![2 * Real.cos α.val, Real.sin α.val] : Fin 2 → ℝ) i := rfl
 
 private lemma inner_ellipticContinuousFrame_eq (α : Set.Icc (0 : ℝ) (2 * Real.pi))
     (x : EuclideanSpace ℝ (Fin 2)) :
@@ -1290,7 +1294,8 @@ theorem isContinuousFrameWith_ellipticContinuousFrame :
     IsContinuousFrameWith ℝ (volume : Measure (Set.Icc (0 : ℝ) (2 * Real.pi)))
       Real.pi (4 * Real.pi) ellipticContinuousFrame := by
   have hc := isTightContinuousFrameWith_circleContinuousFrame
-  refine ⟨Real.pi_pos, by linarith [Real.pi_pos], fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+  refine isContinuousFrameWith_iff.mpr
+    ⟨Real.pi_pos, by linarith [Real.pi_pos], fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
   · simp_rw [inner_ellipticContinuousFrame_eq]; exact hc.measurable_inner _
   · simp_rw [inner_ellipticContinuousFrame_eq]; exact hc.integrable_norm_inner_sq _
   · rw [integral_norm_inner_ellipticContinuousFrame_sq, norm_sq_fin_two]
@@ -1317,6 +1322,7 @@ theorem not_isTightContinuousFrame_ellipticContinuousFrame :
 
 /-- Constant rank-one normalized family `α ↦ (1, 0)` on `[0, 2π]` in `ℝ²`, separating
 `IsContinuousBesselFamily` (even when normalized) from `IsWeaklyMeasurableContinuousFrame`. -/
+@[expose]
 def rankOneContinuousBessel : Set.Icc (0 : ℝ) (2 * Real.pi) → EuclideanSpace ℝ (Fin 2) :=
   fun _ ↦ WithLp.toLp 2 ![1, 0]
 
@@ -1349,7 +1355,7 @@ theorem isContinuousBesselWith_rankOneContinuousBessel :
   have hinner : ∀ (x : EuclideanSpace ℝ (Fin 2)) (α : Set.Icc (0 : ℝ) (2 * Real.pi)),
       ⟪rankOneContinuousBessel α, x⟫_ℝ = x 0 := fun x α ↦ by
     rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_two]; simp
-  refine ⟨by positivity, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+  refine isContinuousBesselWith_iff.mpr ⟨by positivity, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
   · simp_rw [hinner x]; exact measurable_const
   · simp_rw [hinner x]; exact integrable_const _
   · simp_rw [hinner x, Real.norm_eq_abs, sq_abs, integral_const, smul_eq_mul,
@@ -1386,18 +1392,14 @@ variable {𝕜 H Ω : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductS
 theorem isContinuousBesselWith_iff_isContinuousBesselWithBound {b : ℝ} {τ : Ω → H} :
     IsContinuousBesselWith 𝕜 μ b τ ↔
       0 < b ∧ (∀ h : H, Measurable fun α ↦ ⟪τ α, h⟫_𝕜) ∧
-        IsContinuousBesselWithBound 𝕜 μ τ b := by
-  rw [isContinuousBesselWith_iff, isContinuousBesselWithBound_iff]
-  constructor
-  · rintro ⟨hb, hmeas, hint, hle⟩
-    exact ⟨hb, hmeas, hb.le, fun h ↦ ⟨hint h, hle h⟩⟩
-  · rintro ⟨hb, hmeas, _, h⟩
-    exact ⟨hb, hmeas, fun h₀ ↦ (h h₀).1, fun h₀ ↦ (h h₀).2⟩
+        IsContinuousBesselWithBound 𝕜 μ τ b :=
+  ⟨fun ⟨hb, hm, hB⟩ ↦ ⟨hb, isWeaklyMeasurableInner_iff_inner_left.mp hm, hB⟩,
+    fun ⟨hb, hm, hB⟩ ↦ ⟨hb, isWeaklyMeasurableInner_iff_inner_left.mpr hm, hB⟩⟩
 
 /-- Projection from `IsContinuousBesselWith` to `IsContinuousBesselWithBound`. -/
 theorem IsContinuousBesselWith.isContinuousBesselWithBound {b : ℝ} {τ : Ω → H}
     (hb : IsContinuousBesselWith 𝕜 μ b τ) : IsContinuousBesselWithBound 𝕜 μ τ b :=
-  (isContinuousBesselWith_iff_isContinuousBesselWithBound.mp hb).2.2
+  hb.2.2
 
 /-- Projection from `IsContinuousBesselFamily` to `IsContinuousBessel`. -/
 theorem IsContinuousBesselFamily.isContinuousBessel {τ : Ω → H}
@@ -1410,18 +1412,14 @@ theorem IsContinuousBesselFamily.isContinuousBessel {τ : Ω → H}
 theorem isContinuousFrameWith_iff_isContinuousFrameWithBounds {a b : ℝ} {τ : Ω → H} :
     IsContinuousFrameWith 𝕜 μ a b τ ↔
       (∀ h : H, Measurable fun α ↦ ⟪τ α, h⟫_𝕜) ∧
-        IsContinuousFrameWithBounds 𝕜 μ τ a b := by
-  rw [isContinuousFrameWith_iff, isContinuousFrameWithBounds_iff]
-  constructor
-  · rintro ⟨ha, hab, hmeas, hint, hbd⟩
-    exact ⟨hmeas, ha, hab, fun h ↦ ⟨hint h, (hbd h).1, (hbd h).2⟩⟩
-  · rintro ⟨hmeas, ha, hab, h⟩
-    exact ⟨ha, hab, hmeas, fun h₀ ↦ (h h₀).1, fun h₀ ↦ ⟨(h h₀).2.1, (h h₀).2.2⟩⟩
+        IsContinuousFrameWithBounds 𝕜 μ τ a b :=
+  ⟨fun ⟨hm, hF⟩ ↦ ⟨isWeaklyMeasurableInner_iff_inner_left.mp hm, hF⟩,
+    fun ⟨hm, hF⟩ ↦ ⟨isWeaklyMeasurableInner_iff_inner_left.mpr hm, hF⟩⟩
 
 /-- Projection from `IsContinuousFrameWith` to `IsContinuousFrameWithBounds`. -/
 theorem IsContinuousFrameWith.isContinuousFrameWithBounds {a b : ℝ} {τ : Ω → H}
     (hf : IsContinuousFrameWith 𝕜 μ a b τ) : IsContinuousFrameWithBounds 𝕜 μ τ a b :=
-  (isContinuousFrameWith_iff_isContinuousFrameWithBounds.mp hf).2
+  hf.2
 
 /-- Projection from `IsWeaklyMeasurableContinuousFrame` to `IsContinuousFrame`. -/
 theorem IsWeaklyMeasurableContinuousFrame.isContinuousFrame {τ : Ω → H}

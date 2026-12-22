@@ -41,6 +41,11 @@ evaluations `asdim ℝ = 1` and `asdim ℤ = 1` for the Euclidean metric coarse 
   `CoarseSpace.asymptoticDim_ofPseudoMetricSpace_eq_zero_iff_boundedSpace_of_isLengthSpace`.
 - `CoarseSpace.hasAsymptoticDimLE_one_real`, `CoarseSpace.asymptoticDim_ofPseudoMetricSpace_real`,
   `CoarseSpace.hasAsymptoticDimLE_one_int`, `CoarseSpace.asymptoticDim_ofPseudoMetricSpace_int`.
+
+## References
+
+* Najmeh Khajoei, *Unified dynamical systems on coarse spaces*, arXiv:2105.02729 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -342,7 +347,8 @@ theorem asymptoticDim_eq_one_iff :
 
 @[simp] theorem asymptoticDimSet_empty : asymptoticDimSet (∅ : Set X) = 0 := by
   rw [asymptoticDimSet_eq_zero_iff]
-  refine fun _ _ ↦ ⟨∅, ?_, fun _ ↦ Set.encard_le_one_iff.mpr fun a ↦ a.2.elim, empty_subset _⟩
+  refine fun _ _ ↦ ⟨∅, ?_, fun _ ↦ Set.encard_le_one_iff.mpr fun a ↦ a.property.elim, empty_subset
+      _⟩
   rw [isUniformlyBoundedFamily_iff, iUnion_of_empty]; exact isControlled_empty
 
 end GaloisAndMonotonicity
@@ -504,12 +510,12 @@ theorem hasAsymptoticDimLESet_iff_subtype {n : ℕ} {A : Set X} :
       rcases mem_iUnion.mp hmem with ⟨s, ha₁, ha₂⟩; exact mem_iUnion.mpr ⟨s, ha₁, ha₂⟩
     have hMultU : HasCoarseMultiplicityLE E (n + 1) U := fun a ↦
       (Set.encard_mono (show {s : 𝒞 | (E.image {a} ∩ U s).Nonempty} ⊆
-          {s : 𝒞 | (E'.image {a.1} ∩ (s : Set X)).Nonempty} from fun _ ⟨b, hbE, hbs⟩ ↦
-        ⟨b.1, mem_image_singleton_iff.mpr ⟨(a, b), mem_image_singleton_iff.mp hbE, rfl⟩,
+          {s : 𝒞 | (E'.image {a.val} ∩ (s : Set X)).Nonempty} from fun _ ⟨b, hbE, hbs⟩ ↦
+        ⟨b.val, mem_image_singleton_iff.mpr ⟨(a, b), mem_image_singleton_iff.mp hbE, rfl⟩,
           hbs⟩)).trans
-        (hMult a.1)
+        (hMult a.val)
     exact exists_set_cover_of_indexed U hBddU hMultU fun a _ ↦
-      let ⟨s, hs⟩ := mem_iUnion.mp (hCov a.2); mem_iUnion.mpr ⟨s, hs⟩
+      let ⟨s, hs⟩ := mem_iUnion.mp (hCov a.property); mem_iUnion.mpr ⟨s, hs⟩
   · let F_A : SetRel A A := Prod.map (Subtype.val : A → X) Subtype.val ⁻¹' (E.inv ○ E)
     obtain ⟨𝒞, hBdd, hMult, hCov⟩ := hSub F_A (isControlled_comap_preimage (hE.inv.comp hE))
     let U : 𝒞 → Set X := fun t ↦ (Subtype.val : A → X) '' (t : Set A)
@@ -528,7 +534,7 @@ theorem hasAsymptoticDimLESet_iff_subtype {n : ℕ} {A : Set X} :
         exact (Set.encard_mono hsub).trans (hMult ⟨y₀, hy₀A⟩)
       · have hemp : {t : 𝒞 | (E.image {x} ∩ U t).Nonempty} = ∅ := by
           refine eq_empty_iff_forall_notMem.mpr ?_
-          rintro _ ⟨_, hyE, ⟨b, _, rfl⟩⟩; exact hne ⟨b.1, hyE, b.2⟩
+          rintro _ ⟨_, hyE, ⟨b, _, rfl⟩⟩; exact hne ⟨b.val, hyE, b.property⟩
         rw [hemp, Set.encard_empty]; exact bot_le
     exact exists_set_cover_of_indexed U hBddU hMultU fun x hx ↦
       let ⟨t, ht⟩ := mem_iUnion.mp (hCov (mem_univ (⟨x, hx⟩ : A)))
@@ -561,17 +567,17 @@ theorem HasAsymptoticDimLESet.union {n : ℕ} {A B : Set X}
   obtain ⟨𝒞B, hBddB, hMultB, hCovB⟩ := hB W (hV.comp (hDA.comp hV₂))
   obtain ⟨DB, hDB, _, _, hB_DB⟩ := hBddB.exists_symm_refl_gauge
   let P : 𝒞A → Prop := fun i ↦ ∃ j : 𝒞B, (V₂.image (i : Set X) ∩ (j : Set X)).Nonempty
-  let pickJ : {i : 𝒞A // P i} → 𝒞B := fun i ↦ Classical.choose i.2
+  let pickJ : {i : 𝒞A // P i} → 𝒞B := fun i ↦ Classical.choose i.property
   let Btilde : 𝒞B → Set X := fun j ↦
-    (j : Set X) ∪ ⋃ (i : {i : 𝒞A // P i}) (_ : pickJ i = j), (i.1 : Set X)
+    (j : Set X) ∪ ⋃ (i : {i : 𝒞A // P i}) (_ : pickJ i = j), (i.val : Set X)
   have hBridge : ∀ (j : 𝒞B) {z : X}, z ∈ Btilde j → ∃ b ∈ (j : Set X), (z, b) ∈ DA ○ V₂ := by
     rintro j z (hzj | hzu)
     · exact ⟨z, hzj, z, hDA_refl.refl z, z, hV_refl.refl z, hV_refl.refl z⟩
     · rcases mem_iUnion₂.mp hzu with ⟨i, rfl, hzi⟩
-      rcases Classical.choose_spec i.2 with ⟨b, ⟨u', hu'i, hu'b⟩, hbj⟩
-      exact ⟨b, hbj, u', hU_DA i.1 ⟨hzi, hu'i⟩, hu'b⟩
+      rcases Classical.choose_spec i.property with ⟨b, ⟨u', hu'i, hu'b⟩, hbj⟩
+      exact ⟨b, hbj, u', hU_DA i.val ⟨hzi, hu'i⟩, hu'b⟩
   let K := {i : 𝒞A // ¬ P i} ⊕ 𝒞B
-  let C : K → Set X := Sum.elim (fun i ↦ (i.1 : Set X)) Btilde
+  let C : K → Set X := Sum.elim (fun i ↦ (i.val : Set X)) Btilde
   have hBdd_tilde : IsUniformlyBoundedFamily Btilde := by
     refine (((hDA.comp hV₂).comp hDB).comp (hV₂.comp hDA)).mono (iUnion_subset fun j ↦ ?_)
     rintro ⟨z₁, z₂⟩ ⟨hz₁, hz₂⟩
@@ -589,17 +595,18 @@ theorem HasAsymptoticDimLESet.union {n : ℕ} {A B : Set X}
     (fun x hx ↦ let ⟨j, hxj⟩ := mem_iUnion.mp (hCovB hx); mem_iUnion.mpr ⟨Sum.inr j, Or.inl hxj⟩)
   have hMultV : HasCoarseMultiplicityLE V (n + 1) C := fun x ↦ by
     let SK : Set K := {k | (V.image {x} ∩ C k).Nonempty}
-    by_cases hOut : ∃ i₀ : {i : 𝒞A // ¬ P i}, (V.image {x} ∩ (i₀.1 : Set X)).Nonempty
+    by_cases hOut : ∃ i₀ : {i : 𝒞A // ¬ P i}, (V.image {x} ∩ (i₀.val : Set X)).Nonempty
     · obtain ⟨i₀, u₀, hu₀V, hu₀i⟩ := hOut
       have hinr : ∀ {j : 𝒞B}, Sum.inr j ∈ SK →
-          ∃ i : {i : 𝒞A // P i}, pickJ i = j ∧ (V.image {x} ∩ (i.1 : Set X)).Nonempty := by
+          ∃ i : {i : 𝒞A // P i}, pickJ i = j ∧ (V.image {x} ∩ (i.val : Set X)).Nonempty := by
         rintro j ⟨y, hyV, hyj | hyu⟩
-        · exact (i₀.2 ⟨j, y, ⟨u₀, hu₀i, x, hV_symm.symm x u₀ (mem_image_singleton_iff.mp hu₀V),
+        · exact (i₀.property ⟨j, y, ⟨u₀, hu₀i, x, hV_symm.symm x u₀
+            (mem_image_singleton_iff.mp hu₀V),
             mem_image_singleton_iff.mp hyV⟩, hyj⟩).elim
         · rcases mem_iUnion₂.mp hyu with ⟨i, hij, hyi⟩; exact ⟨i, hij, y, hyV, hyi⟩
       let f : K → 𝒞A := fun
-        | Sum.inl i => i.1
-        | Sum.inr j => if hj : Sum.inr j ∈ SK then (Classical.choose (hinr hj)).1 else i₀.1
+        | Sum.inl i => i.val
+        | Sum.inr j => if hj : Sum.inr j ∈ SK then (Classical.choose (hinr hj)).val else i₀.val
       have hf_sub : f '' SK ⊆ {i : 𝒞A | (V.image {x} ∩ (i : Set X)).Nonempty} := by
         rintro _ ⟨i | j, hk, rfl⟩
         · exact hk
@@ -608,9 +615,9 @@ theorem HasAsymptoticDimLESet.union {n : ℕ} {A B : Set X}
         rintro (i₁ | j₁) h₁ (i₂ | j₂) h₂ hEq
         · exact congrArg Sum.inl (Subtype.ext hEq)
         · simp only [f, h₂, ↓reduceDIte] at hEq
-          exact (i₁.2 (hEq.symm ▸ (Classical.choose (hinr h₂)).2)).elim
+          exact (i₁.property (hEq.symm ▸ (Classical.choose (hinr h₂)).property)).elim
         · simp only [f, h₁, ↓reduceDIte] at hEq
-          exact (i₂.2 (hEq ▸ (Classical.choose (hinr h₁)).2)).elim
+          exact (i₂.property (hEq ▸ (Classical.choose (hinr h₁)).property)).elim
         · simp only [f, h₁, h₂, ↓reduceDIte] at hEq
           have hj₁ := (Classical.choose_spec (hinr h₁)).1
           have hj₂ := (Classical.choose_spec (hinr h₂)).1
@@ -793,7 +800,7 @@ end ZeroDimAndLengthSpaces
 section IntAndRealDimension
 
 private def realColoringInterval (R : ℝ) (c : Fin 2) (k : ℤ) : Set ℝ :=
-  Ico ((2 * (k : ℝ) + (c.1 : ℝ)) * (R + 1)) ((2 * (k : ℝ) + (c.1 : ℝ) + 1) * (R + 1))
+  Ico ((2 * (k : ℝ) + (c.val : ℝ)) * (R + 1)) ((2 * (k : ℝ) + (c.val : ℝ) + 1) * (R + 1))
 
 private lemma dist_le_of_mem_realColoringInterval {R : ℝ} {c : Fin 2} {k : ℤ} {x y : ℝ}
     (hx : x ∈ realColoringInterval R c k) (hy : y ∈ realColoringInterval R c k) :

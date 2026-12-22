@@ -35,6 +35,11 @@ on `Ψ(E)` and logarithmic Laplacian `log(-Δ)` on `𝒵(E)` and `𝒵'(E)`.
 * `SchwartzMap.logNormSqMulFun`, `SchwartzMap.logNormSqMulCLM`,
   `SchwartzMap.logLaplacianLizorkinCLM`, `TemperedDistribution.logNormSqMulPsi`,
   `TemperedDistribution.logLaplacianLizorkin`: `log(‖·‖²)` on `Ψ(E)` and `log(-Δ)` on `𝒵`/`𝒵'`.
+
+## References
+
+* Cyril Belardinelli, *Generalized Fourier transform applied to fractional derivatives and
+  Quantum Statistics Distributions*, arXiv:1912.11614 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -169,8 +174,9 @@ theorem integral_fourierPhysInvCLM (g : 𝓢(E, F)) :
 
 /-- Continuous `ℂ`-linear equivalence `𝓢(E, F) ≃L[ℂ] 𝓢(E, F)` via `fourierPhysCLM`. -/
 def fourierPhysCLE : 𝓢(E, F) ≃L[ℂ] 𝓢(E, F) :=
-  ContinuousLinearEquiv.equivOfInverse (fourierPhysCLM E F) (fourierPhysInvCLM E F)
-    (fourierPhysInvCLM_fourierPhysCLM E F) (fourierPhysCLM_fourierPhysInvCLM E F)
+  ContinuousLinearEquiv.ofContinuousLinearMap (fourierPhysCLM E F) (fourierPhysInvCLM E F)
+    (ContinuousLinearMap.ext (fourierPhysCLM_fourierPhysInvCLM E F))
+    (ContinuousLinearMap.ext (fourierPhysInvCLM_fourierPhysCLM E F))
 
 @[simp, grind =]
 theorem fourierPhysCLE_apply (f : 𝓢(E, F)) : fourierPhysCLE E F f = fourierPhysCLM E F f := rfl
@@ -619,15 +625,16 @@ theorem isClosed_lizorkinSubmodule : IsClosed (lizorkinSubmodule E : Set 𝓢(E,
 variable (E) in
 /-- Topological `ℂ`-linear equivalence `𝒵(E) ≃L[ℂ] Ψ(E)` induced by `𝓕` and `𝓕⁻`. -/
 def lizorkinFourierCLE : lizorkinSubmodule E ≃L[ℂ] psiSubmodule E where
-  toFun φ := ⟨𝓕 (φ : 𝓢(E, ℂ)), mem_lizorkinSubmodule_iff_fourier_mem_psiSubmodule.mp φ.2⟩
-  invFun ψ := ⟨𝓕⁻ (ψ : 𝓢(E, ℂ)), mem_psiSubmodule_iff_fourierInv_mem_lizorkinSubmodule.mp ψ.2⟩
+  toFun φ := ⟨𝓕 (φ : 𝓢(E, ℂ)), mem_lizorkinSubmodule_iff_fourier_mem_psiSubmodule.mp φ.property⟩
+  invFun ψ := ⟨𝓕⁻ (ψ : 𝓢(E, ℂ)), mem_psiSubmodule_iff_fourierInv_mem_lizorkinSubmodule.mp
+      ψ.property⟩
   map_add' _ _ := by ext; simp [FourierTransform.fourier_add]
   map_smul' _ _ := by ext; simp [FourierTransform.fourier_smul]
   left_inv _ := by ext; simp [FourierTransform.fourierInv_fourier_eq]
   right_inv _ := by ext; simp [FourierTransform.fourier_fourierInv_eq]
-  continuous_toFun := ((fourierCLM ℂ 𝓢(E, ℂ)).continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := ((fourierCLM ℂ 𝓢(E, ℂ)).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((fourierInvCLM ℂ 𝓢(E, ℂ)).continuous.comp continuous_subtype_val).subtype_mk _
+    ((fourierInvCLM ℂ 𝓢(E, ℂ)).continuous.comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =]
 theorem lizorkinFourierCLE_apply_coe (φ : lizorkinSubmodule E) :
@@ -641,16 +648,16 @@ variable (E) in
 /-- Topological `ℂ`-linear equivalence `𝒵(E) ≃L[ℂ] Ψ(E)` induced by `fourierPhysCLM`. -/
 def lizorkinFourierPhysCLE : lizorkinSubmodule E ≃L[ℂ] psiSubmodule E where
   toFun φ := ⟨fourierPhysCLM E ℂ (φ : 𝓢(E, ℂ)),
-    mem_lizorkinSubmodule_iff_fourierPhysCLM_mem_psiSubmodule.mp φ.2⟩
+    mem_lizorkinSubmodule_iff_fourierPhysCLM_mem_psiSubmodule.mp φ.property⟩
   invFun ψ := ⟨fourierPhysInvCLM E ℂ (ψ : 𝓢(E, ℂ)),
-    mem_psiSubmodule_iff_fourierPhysInvCLM_mem_lizorkinSubmodule.mp ψ.2⟩
+    mem_psiSubmodule_iff_fourierPhysInvCLM_mem_lizorkinSubmodule.mp ψ.property⟩
   map_add' _ _ := by ext; simp [map_add]
   map_smul' _ _ := by ext; simp [map_smul]
   left_inv _ := by ext; simp
   right_inv _ := by ext; simp
-  continuous_toFun := ((fourierPhysCLM E ℂ).continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := ((fourierPhysCLM E ℂ).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((fourierPhysInvCLM E ℂ).continuous.comp continuous_subtype_val).subtype_mk _
+    ((fourierPhysInvCLM E ℂ).continuous.comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =]
 theorem lizorkinFourierPhysCLE_apply_coe (φ : lizorkinSubmodule E) :
@@ -666,16 +673,16 @@ variable (E) in
 /-- Topological `ℂ`-linear equivalence `Ψ(E) ≃L[ℂ] 𝒵(E)` sending `ψ ↦ fourierPhysCLM E ℂ ψ`. -/
 def psiToLizorkinPhysCLE : psiSubmodule E ≃L[ℂ] lizorkinSubmodule E where
   toFun ψ := ⟨fourierPhysCLM E ℂ (ψ : 𝓢(E, ℂ)),
-    mem_psiSubmodule_iff_fourierPhysCLM_mem_lizorkinSubmodule.mp ψ.2⟩
+    mem_psiSubmodule_iff_fourierPhysCLM_mem_lizorkinSubmodule.mp ψ.property⟩
   invFun φ := ⟨fourierPhysInvCLM E ℂ (φ : 𝓢(E, ℂ)),
-    mem_lizorkinSubmodule_iff_fourierPhysInvCLM_mem_psiSubmodule.mp φ.2⟩
+    mem_lizorkinSubmodule_iff_fourierPhysInvCLM_mem_psiSubmodule.mp φ.property⟩
   map_add' _ _ := by ext; simp [map_add]
   map_smul' _ _ := by ext; simp [map_smul]
   left_inv _ := by ext; simp
   right_inv _ := by ext; simp
-  continuous_toFun := ((fourierPhysCLM E ℂ).continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := ((fourierPhysCLM E ℂ).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((fourierPhysInvCLM E ℂ).continuous.comp continuous_subtype_val).subtype_mk _
+    ((fourierPhysInvCLM E ℂ).continuous.comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =]
 theorem psiToLizorkinPhysCLE_apply_coe (ψ : psiSubmodule E) :
@@ -709,8 +716,9 @@ variable {E F} [IsTopologicalAddGroup F] [ContinuousConstSMul ℂ F]
 
 /-- Canonical restriction map `𝓢'(E, F) →ₗ[ℂ] 𝒵'(E, F)`. -/
 def toLizorkin : 𝓢'(E, F) →ₗ[ℂ] LizorkinDistribution E F where
-  toFun u := { toFun φ := u φ.1, map_add' φ ψ := u.map_add φ.1 ψ.1,
-               map_smul' c φ := u.map_smul c φ.1, cont := u.continuous.comp continuous_subtype_val }
+  toFun u := { toFun φ := u φ.val, map_add' φ ψ := u.map_add φ.val ψ.val,
+               map_smul' c φ := u.map_smul c φ.val, cont :=
+                   u.continuous.comp continuous_subtypeVal }
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -721,8 +729,9 @@ theorem toLizorkin_apply (u : 𝓢'(E, F)) (φ : SchwartzMap.lizorkinSubmodule E
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Canonical restriction map `𝓢'(E, F) →ₗ[ℂ] Ψ'(E, F)`. -/
 def toPsi : 𝓢'(E, F) →ₗ[ℂ] PsiDistribution E F where
-  toFun u := { toFun ψ := u ψ.1, map_add' ψ₁ ψ₂ := u.map_add ψ₁.1 ψ₂.1,
-               map_smul' c ψ := u.map_smul c ψ.1, cont := u.continuous.comp continuous_subtype_val }
+  toFun u := { toFun ψ := u ψ.val, map_add' ψ₁ ψ₂ := u.map_add ψ₁.val ψ₂.val,
+               map_smul' c ψ := u.map_smul c ψ.val, cont :=
+                   u.continuous.comp continuous_subtypeVal }
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -770,14 +779,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- Any polynomial product `x ↦ ∏ i, ⟪x, v i⟫` restricts to zero in `𝒵'(E)`. -/
 theorem toLizorkin_prod_inner_eq_zero {n : ℕ} (v : Fin n → E) :
     toLizorkin ((SchwartzMap.hasTemperateGrowth_prod_inner v).toTemperedDistribution volume) =
-      0 := by ext φ; simpa [mul_comm] using φ.2 n v
+      0 := by ext φ; simpa [mul_comm] using φ.property n v
 
 /-- On `EuclideanSpace ℝ (Fin d)`, any monomial `x ↦ ∏ i, (x i) ^ α i` restricts to zero in
 `𝒵(ℝ^d)`. -/
 theorem toLizorkin_monomial_euclidean_eq_zero {d : ℕ} (α : Fin d → ℕ) :
     toLizorkin ((SchwartzMap.hasTemperateGrowth_monomial_euclidean α).toTemperedDistribution
       volume) = 0 := by
-  ext φ; simpa [mul_comm] using SchwartzMap.mem_lizorkinSubmodule_euclidean_iff.mp φ.2 α
+  ext φ; simpa [mul_comm] using SchwartzMap.mem_lizorkinSubmodule_euclidean_iff.mp φ.property α
 
 end Polynomials
 
@@ -866,7 +875,7 @@ theorem eq_of_eqOn_psiSubmodule_of_locallyIntegrableAt_zero [Nontrivial E]
     ⟨ball 0 r, hT_van_ball, isOpen_ball, mem_ball_self hr⟩
   have hdsupp_empty : Distribution.dsupport T = ∅ := eq_empty_iff_forall_notMem.mpr fun x hx ↦
     h0_notMem (mem_singleton_iff.mp (hdsupp_sub hx) ▸ hx)
-  exact sub_eq_zero.mp ((dsupport_eq_empty_iff T).mp hdsupp_empty)
+  exact sub_eq_zero.mp (Distribution.TemperedDistribution.dsupport_eq_empty_iff.mp hdsupp_empty)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Sharpness: `delta 0` vanishes on `Ψ(E)`. -/
@@ -1209,18 +1218,18 @@ variable (E) in
 /-- Multiplication by `log(‖·‖²)` as a continuous `ℂ`-linear operator `Ψ(E) →L[ℂ] Ψ(E)`. -/
 def logNormSqMulCLM : psiSubmodule E →L[ℂ] psiSubmodule E := by
   have hspec (ψ : psiSubmodule E) :
-      ((logNormSqMulFun_mem_psiSubmodule ψ.2).choose : E → ℂ) = logNormSqMulFun ψ.1 :=
-    (logNormSqMulFun_mem_psiSubmodule ψ.2).choose_spec.2
+      ((logNormSqMulFun_mem_psiSubmodule ψ.property).choose : E → ℂ) = logNormSqMulFun ψ.val :=
+    (logNormSqMulFun_mem_psiSubmodule ψ.property).choose_spec.2
   let L : psiSubmodule E →ₗ[ℂ] 𝓢(E, ℂ) :=
-    { toFun ψ := (logNormSqMulFun_mem_psiSubmodule ψ.2).choose
+    { toFun ψ := (logNormSqMulFun_mem_psiSubmodule ψ.property).choose
       map_add' ψ₁ ψ₂ := by
-        ext x; change ((logNormSqMulFun_mem_psiSubmodule (ψ₁ + ψ₂).2).choose : E → ℂ) x =
-          ((logNormSqMulFun_mem_psiSubmodule ψ₁.2).choose : E → ℂ) x +
-            ((logNormSqMulFun_mem_psiSubmodule ψ₂.2).choose : E → ℂ) x
+        ext x; change ((logNormSqMulFun_mem_psiSubmodule (ψ₁ + ψ₂).property).choose : E → ℂ) x =
+          ((logNormSqMulFun_mem_psiSubmodule ψ₁.property).choose : E → ℂ) x +
+            ((logNormSqMulFun_mem_psiSubmodule ψ₂.property).choose : E → ℂ) x
         rw [hspec (ψ₁ + ψ₂), hspec ψ₁, hspec ψ₂]; simp [logNormSqMulFun, mul_add]
       map_smul' c ψ := by
-        ext x; change ((logNormSqMulFun_mem_psiSubmodule (c • ψ).2).choose : E → ℂ) x =
-          c * ((logNormSqMulFun_mem_psiSubmodule ψ.2).choose : E → ℂ) x
+        ext x; change ((logNormSqMulFun_mem_psiSubmodule (c • ψ).property).choose : E → ℂ) x =
+          c * ((logNormSqMulFun_mem_psiSubmodule ψ.property).choose : E → ℂ) x
         rw [hspec (c • ψ), hspec ψ]; simp [logNormSqMulFun, mul_left_comm] }
   have hcont : Continuous L := by
     refine WithSeminorms.continuous_of_isBounded
@@ -1232,9 +1241,9 @@ def logNormSqMulCLM : psiSubmodule E →L[ℂ] psiSubmodule E := by
     simp only [Seminorm.comp_apply, schwartzSeminormFamily_apply, ← SeminormFamily.finset_sup_comp]
     refine seminorm_le_bound ℂ k n (L ψ) (mul_nonneg hC0 (apply_nonneg _ _)) fun x ↦ ?_
     change ‖x‖ ^ k *
-      ‖iteratedFDeriv ℝ n ((logNormSqMulFun_mem_psiSubmodule ψ.2).choose : E → ℂ) x‖ ≤ _
-    rw [hspec ψ]; exact hC (ψ : 𝓢(E, ℂ)) ψ.2 x
-  exact { toFun ψ := ⟨L ψ, (logNormSqMulFun_mem_psiSubmodule ψ.2).choose_spec.1⟩
+      ‖iteratedFDeriv ℝ n ((logNormSqMulFun_mem_psiSubmodule ψ.property).choose : E → ℂ) x‖ ≤ _
+    rw [hspec ψ]; exact hC (ψ : 𝓢(E, ℂ)) ψ.property x
+  exact { toFun ψ := ⟨L ψ, (logNormSqMulFun_mem_psiSubmodule ψ.property).choose_spec.1⟩
           map_add' ψ₁ ψ₂ := Subtype.ext (L.map_add ψ₁ ψ₂)
           map_smul' c ψ := Subtype.ext (L.map_smul c ψ)
           cont := hcont.subtype_mk _ }
@@ -1243,8 +1252,8 @@ def logNormSqMulCLM : psiSubmodule E →L[ℂ] psiSubmodule E := by
 theorem logNormSqMulCLM_apply_coe (ψ : psiSubmodule E) (ξ : E) :
     ((logNormSqMulCLM E ψ : psiSubmodule E) : 𝓢(E, ℂ)) ξ =
       logNormSqMulFun (ψ : 𝓢(E, ℂ)) ξ := by
-  change (logNormSqMulFun_mem_psiSubmodule ψ.2).choose ξ = logNormSqMulFun (ψ : 𝓢(E, ℂ)) ξ
-  rw [(logNormSqMulFun_mem_psiSubmodule ψ.2).choose_spec.2]
+  change (logNormSqMulFun_mem_psiSubmodule ψ.property).choose ξ = logNormSqMulFun (ψ : 𝓢(E, ℂ)) ξ
+  rw [(logNormSqMulFun_mem_psiSubmodule ψ.property).choose_spec.2]
 
 section LogLaplacianTest
 variable [MeasurableSpace E] [BorelSpace E]

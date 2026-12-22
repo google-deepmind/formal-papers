@@ -914,16 +914,16 @@ theorem exists_quotGleasonNorm_list_eval_comm_le {L : List (FreeGroup (Fin 2))}
     apply FreeGroup.ext_hom
     intro i; fin_cases i <;> rfl
   have hcomp_val : (gleasonBallSubgroup B ρ).subtype.comp (FreeGroup.lift ![a₀, b₀]) =
-      FreeGroup.lift ![a₀.1, b₀.1] := by
+      FreeGroup.lift ![a₀.val, b₀.val] := by
     apply FreeGroup.ext_hom
     intro i; fin_cases i <;> rfl
   have heq : FreeGroup.lift ![(QuotientGroup.mk a₀ : Q), (QuotientGroup.mk b₀ : Q)] w =
       QuotientGroup.mk (FreeGroup.lift ![a₀, b₀] w) := by
     rw [hcomp_π]; rfl
-  have hval : (FreeGroup.lift ![a₀, b₀] w).1 = FreeGroup.lift ![a₀.1, b₀.1] w :=
+  have hval : (FreeGroup.lift ![a₀, b₀] w).val = FreeGroup.lift ![a₀.val, b₀.val] w :=
     congrArg (fun f : FreeGroup (Fin 2) →* G ↦ f w) hcomp_val
   rw [heq, quotGleasonNorm_mk, hval, quotGleasonNorm_mk, quotGleasonNorm_mk]
-  exact hbd G hBinv hcConj hcComm hδ hconj hcomm a₀.1 b₀.1 hsm w hw
+  exact hbd G hBinv hcConj hcComm hδ hconj hcomm a₀.val b₀.val hsm w hw
 
 end CommutatorGleasonBounds
 

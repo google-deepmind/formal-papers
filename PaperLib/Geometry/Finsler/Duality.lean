@@ -54,6 +54,11 @@ regularity witnesses.
   `genAlphaBetaDualProfile_randers`, `isRegularGenAlphaBetaProfile_one_add_sq`,
   `isMinkowskiNorm_alphaBetaNorm_one_add_sq_two`,
   `not_isRegularGenAlphaBetaProfile_one_add_at_one`, `not_isRegularGenAlphaBetaProfile_neg`.
+
+## References
+
+* Yali Chen, *Hypersurface and Foliation Isoparametric Transfer for Generalized
+  $(α,β)$-Metrics*, arXiv:2610.40128 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

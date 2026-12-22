@@ -71,6 +71,8 @@ plus translation) pullbacks on `W^{1,p}(E)`.
   Soc. **352** (2000), 1759–1796, Theorem 8.2 and Corollary 8.2.
 * E. H. Lieb and M. Loss, *Analysis*, 2nd ed., Graduate Studies in Mathematics **14**, AMS, 2001,
   Chapter 3.
+* Trí Minh Lê, *Power-law asymptotics of fractional $L^p$ polar projection bodies*,
+  arXiv:2601.05153 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -333,17 +335,62 @@ theorem eLpNorm_schwarzFun_eq (u : W1p (volume : Measure E) ⊤ ∞)
   rw [h1, TauCeti.eLpNorm_schwarzRearrangement volume hFm.aemeasurable p, h2,
     eLpNorm_congr_ae (continuousRep_ae_eq u)]
 
+private theorem volume_support_eNorm_schwarzFun (u : W1p (volume : Measure E) ⊤ ∞) :
+    volume (Function.support fun x : E ↦ ‖schwarzFun u x‖ₑ) =
+      volume {x : E | 0 < continuousRep u x} := by
+  have hsupp : (Function.support fun x : E ↦ ‖schwarzFun u x‖ₑ) =
+      {x : E | 0 < schwarzFun u x} := by
+    ext x
+    rw [Function.mem_support, ne_eq, Real.eNorm_of_nonneg (schwarzFun_nonneg u x),
+      ENNReal.ofReal_eq_zero, not_le, mem_ofPred_eq]
+  rw [hsupp]
+  exact TauCeti.addHaar_setOf_lt_toReal_schwarzRearrangement
+    (.of_forall (schwarzRearrangement_continuousRep_ne_top u)) le_rfl
+
 /-- If `W1p.value u ∈ Lᵖ(E)`, then `schwarzFun u ∈ Lᵖ(E)` (with no sign assumption on `u`). -/
 theorem memLp_schwarzFun_of_memLp (u : W1p (volume : Measure E) ⊤ ∞) {p : ℝ≥0∞}
     (hvp : MemLp (W1p.value u : E → ℝ) p volume) :
-    MemLp (schwarzFun u) p volume :=
-  (eLpNorm_schwarzFun_le u p).trans_lt hvp
+    MemLp (schwarzFun u) p volume := by
+  by_cases hp : p = 0
+  · subst hp
+    rw [memLp_zero_iff] at hvp ⊢
+    refine ⟨(continuous_schwarzFun u).aestronglyMeasurable, ?_⟩
+    rw [volume_support_eNorm_schwarzFun u]
+    have hsub : {x : E | 0 < continuousRep u x} ⊆
+        Function.support fun x : E ↦ ‖continuousRep u x‖ₑ := fun x hx ↦ by
+      rw [Function.mem_support, ne_eq, Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_eq_zero, not_le]
+      exact abs_pos.mpr hx.ne'
+    have hsupp_ae : (Function.support fun x : E ↦ ‖continuousRep u x‖ₑ) =ᵐ[volume]
+        Function.support fun x : E ↦ ‖(W1p.value u : E → ℝ) x‖ₑ := by
+      filter_upwards [continuousRep_ae_eq u] with x hx
+      simp [hx]
+    exact ((measure_mono hsub).trans_eq (measure_congr hsupp_ae)).trans_lt hvp.2
+  · rw [memLp_iff_eLpNorm_of_ne_zero hp] at hvp ⊢
+    exact (eLpNorm_schwarzFun_le u p).trans_lt hvp
 
 /-- When `0 ≤ᵐ[volume] W1p.value u`, `schwarzFun u ∈ Lᵖ(E)` if and only if `W1p.value u ∈ Lᵖ(E)`. -/
 theorem memLp_schwarzFun_iff (u : W1p (volume : Measure E) ⊤ ∞)
     (hnn : 0 ≤ᵐ[volume] (W1p.value u : E → ℝ)) {p : ℝ≥0∞} :
     MemLp (schwarzFun u) p volume ↔ MemLp (W1p.value u : E → ℝ) p volume := by
-  rw [memLp_iff, memLp_iff, eLpNorm_schwarzFun_eq u hnn p]
+  by_cases hp : p = 0
+  · subst hp
+    rw [memLp_zero_iff, memLp_zero_iff, volume_support_eNorm_schwarzFun u]
+    have hnn_pt := continuousRep_nonneg_of_ae u hnn
+    have hsupp_eq : {x : E | 0 < continuousRep u x} =
+        Function.support fun x : E ↦ ‖continuousRep u x‖ₑ := by
+      ext x
+      rw [Function.mem_support, ne_eq, Real.eNorm_of_nonneg (hnn_pt x), ENNReal.ofReal_eq_zero,
+        not_le, mem_ofPred_eq]
+    have hsupp_ae : (Function.support fun x : E ↦ ‖continuousRep u x‖ₑ) =ᵐ[volume]
+        Function.support fun x : E ↦ ‖(W1p.value u : E → ℝ) x‖ₑ := by
+      filter_upwards [continuousRep_ae_eq u] with x hx
+      simp [hx]
+    rw [hsupp_eq, measure_congr hsupp_ae]
+    exact ⟨fun ⟨_, h⟩ ↦ ⟨(continuous_continuousRep u).aestronglyMeasurable.congr
+        (continuousRep_ae_eq u), h⟩,
+      fun ⟨_, h⟩ ↦ ⟨(continuous_schwarzFun u).aestronglyMeasurable, h⟩⟩
+  · rw [memLp_iff_eLpNorm_of_ne_zero hp, memLp_iff_eLpNorm_of_ne_zero hp,
+      eLpNorm_schwarzFun_eq u hnn p]
 
 end SchwarzFun
 
@@ -504,7 +551,8 @@ theorem memLp_one_gradient_schwarzFun (u : W1p (volume : Measure E) ⊤ ∞)
     dsimp only [φ]
     rw [max_eq_left (norm_nonneg x), schwarzProfile_norm]
   have hmeas_g : Measurable (∇ (schwarzFun u)) := TauCeti.measurable_gradient (schwarzFun u)
-  rw [memLp_iff, eLpNorm_one_eq_lintegral_eNorm hmeas_g.aestronglyMeasurable]
+  rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
+    eLpNorm_one_eq_lintegral_eNorm hmeas_g.aestronglyMeasurable]
   change (∫⁻ x : E, ‖∇ (schwarzFun u) x‖ₑ) < ⊤
   rw [TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hmeas_g.eNorm]
   set n := Module.finrank ℝ E
@@ -723,7 +771,7 @@ def compAffineSL {p : ℝ≥0∞} [Fact (1 ≤ p)] (φ : E ≃ₗ[ℝ] E)
   W1p.compMeasurePreservingL (MeasureTheory.measurePreserving_linearEquiv_add φ hdet b) rfl
     ((LipschitzWith.of_dist_le_mul (K := ‖φ.toContinuousLinearMap‖₊) fun x y ↦ by
       simpa only [dist_eq_norm, add_sub_add_right_eq_sub, LinearMap.coe_toContinuousLinearMap',
-        LinearEquiv.coe_coe] using φ.toContinuousLinearMap.lipschitzWith.dist_le_mul x y
+        LinearEquiv.coe_toLinearMap] using φ.toContinuousLinearMap.lipschitzWith.dist_le_mul x y
       ).locallyLipschitz.locallyLipschitzOn)
     (fun x _ ↦ le_of_eq (congrArg norm (φ.toContinuousLinearMap.hasFDerivAt.add_const b).fderiv))
 
@@ -764,7 +812,7 @@ theorem gradient_compAffineSL_ae {p : ℝ≥0∞} [Fact (1 ≤ p)] (φ : E ≃�
     (MeasureTheory.measurePreserving_linearEquiv_add φ hdet b) rfl
     ((LipschitzWith.of_dist_le_mul (K := ‖φ.toContinuousLinearMap‖₊) fun x y ↦ by
       simpa only [dist_eq_norm, add_sub_add_right_eq_sub, LinearMap.coe_toContinuousLinearMap',
-        LinearEquiv.coe_coe] using φ.toContinuousLinearMap.lipschitzWith.dist_le_mul x y
+        LinearEquiv.coe_toLinearMap] using φ.toContinuousLinearMap.lipschitzWith.dist_le_mul x y
       ).locallyLipschitz.locallyLipschitzOn)
     (fun x _ ↦ le_of_eq (congrArg norm (φ.toContinuousLinearMap.hasFDerivAt.add_const b).fderiv))
     u).filter_mono (ae_mono le_restrict_top_volume)

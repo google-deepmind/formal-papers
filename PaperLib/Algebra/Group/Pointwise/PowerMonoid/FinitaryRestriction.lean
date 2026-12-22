@@ -121,9 +121,9 @@ namespace ReducedPowerMonoid
 private def complOneSubSet {H : Type*} [Monoid H] (A : ReducedPowerMonoid H) (n : ℕ)
     (B : Set ↥((A : Set H) \ {1})) : ReducedPowerMonoid H :=
   ⟨((A ^ (n - 1) : ReducedPowerMonoid H) : Set H) \ (Subtype.val '' B),
-    ⟨(A ^ (n - 1)).2, by
+    ⟨(A ^ (n - 1)).property, by
       rintro ⟨x, _, hx1⟩
-      exact x.2.2 (Set.mem_singleton_iff.mpr hx1)⟩⟩
+      exact x.property.2 (Set.mem_singleton_iff.mpr hx1)⟩⟩
 
 @[to_additive]
 private lemma complOneSubSet_mul_eq {H : Type*} [Monoid H] (A : ReducedPowerMonoid H)
@@ -164,7 +164,7 @@ private lemma complOneSubSet_injective {H : Type*} [Monoid H] (A : ReducedPowerM
   have himg (B : Set ↥((A : Set H) \ {1})) :
       Subtype.val '' B ⊆ ((A ^ (n - 1) : ReducedPowerMonoid H) : Set H) := by
     rintro _ ⟨x, _, rfl⟩
-    exact subset_pow_of_ne_zero A (by omega : n - 1 ≠ 0) x.2.1
+    exact subset_pow_of_ne_zero A (by omega : n - 1 ≠ 0) x.property.1
   have himg_eq : Subtype.val '' B₁ = Subtype.val '' B₂ := by
     rw [← Set.sdiff_sdiff_cancel_left (himg B₁), ← Set.sdiff_sdiff_cancel_left (himg B₂), hset]
   exact Subtype.val_injective.image_injective himg_eq
@@ -361,12 +361,12 @@ private noncomputable def optionToMulEqPow {H : Type*} [CommSemigroup H] [IsCanc
     Option ↥((A : Set H) \ {x₁}) → PowerSemigroup H
   | none => A ^ n
   | some x =>
-    ⟨((A ^ n : PowerSemigroup H) : Set H) \ {semigroupPow x₁ (n - 1) * x.1},
+    ⟨((A ^ n : PowerSemigroup H) : Set H) \ {semigroupPow x₁ (n - 1) * x.val},
       ⟨semigroupPow x₁ n, semigroupPow_mem_ppow hx₁ n, fun hmem ↦ by
-        have heq : semigroupPow x₁ n = semigroupPow x₁ (n - 1) * x.1 :=
+        have heq : semigroupPow x₁ n = semigroupPow x₁ (n - 1) * x.val :=
           Set.mem_singleton_iff.mp hmem
         rw [← PNat.sub_add_of_lt hn, semigroupPow_succ] at heq
-        exact x.2.2 (Set.mem_singleton_iff.mpr (mul_left_cancel heq).symm)⟩⟩
+        exact x.property.2 (Set.mem_singleton_iff.mpr (mul_left_cancel heq).symm)⟩⟩
 
 @[to_additive]
 private lemma optionToMulEqPow_spec {H : Type*} [CommSemigroup H] [IsCancelMul H]
@@ -377,7 +377,7 @@ private lemma optionToMulEqPow_spec {H : Type*} [CommSemigroup H] [IsCancelMul H
   | none => exact ppow_two_mul A n
   | some x =>
     have hn1 : (n - 1) + 1 = n := PNat.sub_add_of_lt hn
-    let w := semigroupPow x₁ (n - 1) * x.1
+    let w := semigroupPow x₁ (n - 1) * x.val
     rw [ppow_two_mul]
     -- Step 1: Inclusion `A ^ n * Y_x ⊆ A ^ n * A ^ n` is immediate from `Y_x ⊆ A ^ n`.
     apply le_antisymm _
@@ -390,11 +390,11 @@ private lemma optionToMulEqPow_spec {H : Type*} [CommSemigroup H] [IsCancelMul H
       · subst haw hbw
         have hv_mem : semigroupPow x₁ n ∈ optionToMulEqPow A x₁ hx₁ n hn (some x) := by
           refine ⟨semigroupPow_mem_ppow hx₁ n, fun hmem ↦ ?_⟩
-          have heq : semigroupPow x₁ (n - 1) * x₁ = semigroupPow x₁ (n - 1) * x.1 := by
+          have heq : semigroupPow x₁ (n - 1) * x₁ = semigroupPow x₁ (n - 1) * x.val := by
             rw [← semigroupPow_succ, hn1]
             exact Set.mem_singleton_iff.mp hmem
-          exact x.2.2 (Set.mem_singleton_iff.mpr (mul_left_cancel heq).symm)
-        obtain ⟨u, hu, heq_ww⟩ := exists_mem_ppow_mul_semigroupPow_eq_sq hx₁ x.2.1 hn
+          exact x.property.2 (Set.mem_singleton_iff.mpr (mul_left_cancel heq).symm)
+        obtain ⟨u, hu, heq_ww⟩ := exists_mem_ppow_mul_semigroupPow_eq_sq hx₁ x.property.1 hn
         rw [show w * w = u * semigroupPow x₁ n from heq_ww]
         exact mem_mul.mpr ⟨u, hu, semigroupPow x₁ n, hv_mem, rfl⟩
       · rw [mul_comm]
@@ -411,30 +411,31 @@ private lemma optionToMulEqPow_injective {H : Type*} [CommSemigroup H] [IsCancel
     Function.Injective (optionToMulEqPow A x₁ hx₁ n hn) := by
   have hn1 : (n - 1) + 1 = n := PNat.sub_add_of_lt hn
   have hw_mem (x : ↥((A : Set H) \ {x₁})) :
-      semigroupPow x₁ (n - 1) * x.1 ∈ ((A ^ n : PowerSemigroup H) : Set H) := by
+      semigroupPow x₁ (n - 1) * x.val ∈ ((A ^ n : PowerSemigroup H) : Set H) := by
     rw [← hn1, ppow_succ]
-    exact mem_mul.mpr ⟨semigroupPow x₁ (n - 1), semigroupPow_mem_ppow hx₁ (n - 1), x.1, x.2.1, rfl⟩
+    exact mem_mul.mpr ⟨semigroupPow x₁ (n - 1), semigroupPow_mem_ppow hx₁ (n -
+        1), x.val, x.property.1, rfl⟩
   intro u v h
   cases u with
   | none =>
     cases v with
     | none => rfl
     | some y =>
-      have hy : semigroupPow x₁ (n - 1) * y.1 ∈ optionToMulEqPow A x₁ hx₁ n hn (some y) :=
+      have hy : semigroupPow x₁ (n - 1) * y.val ∈ optionToMulEqPow A x₁ hx₁ n hn (some y) :=
         h ▸ hw_mem y
       exact False.elim (hy.2 (Set.mem_singleton_iff.mpr rfl))
   | some x =>
     cases v with
     | none =>
-      have hx : semigroupPow x₁ (n - 1) * x.1 ∈ optionToMulEqPow A x₁ hx₁ n hn (some x) :=
+      have hx : semigroupPow x₁ (n - 1) * x.val ∈ optionToMulEqPow A x₁ hx₁ n hn (some x) :=
         h.symm ▸ hw_mem x
       exact False.elim (hx.2 (Set.mem_singleton_iff.mpr rfl))
     | some y =>
-      have hset : ((A ^ n : PowerSemigroup H) : Set H) \ {semigroupPow x₁ (n - 1) * x.1} =
-          ((A ^ n : PowerSemigroup H) : Set H) \ {semigroupPow x₁ (n - 1) * y.1} :=
+      have hset : ((A ^ n : PowerSemigroup H) : Set H) \ {semigroupPow x₁ (n - 1) * x.val} =
+          ((A ^ n : PowerSemigroup H) : Set H) \ {semigroupPow x₁ (n - 1) * y.val} :=
         congrArg SetLike.coe h
-      have hsing : ({semigroupPow x₁ (n - 1) * x.1} : Set H) =
-          {semigroupPow x₁ (n - 1) * y.1} := by
+      have hsing : ({semigroupPow x₁ (n - 1) * x.val} : Set H) =
+          {semigroupPow x₁ (n - 1) * y.val} := by
         rw [← Set.sdiff_sdiff_cancel_left (Set.singleton_subset_iff.mpr (hw_mem x)),
           ← Set.sdiff_sdiff_cancel_left (Set.singleton_subset_iff.mpr (hw_mem y)), hset]
       exact congrArg some (Subtype.ext (mul_left_cancel (Set.singleton_eq_singleton_iff.mp hsing)))

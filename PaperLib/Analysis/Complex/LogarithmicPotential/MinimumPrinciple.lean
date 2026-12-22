@@ -54,6 +54,11 @@ strict minimum principle for `U^\mu - U^\nu` outside closed proper contact sets 
   Lebesgue density.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Arno B. J. Kuijlaars, *Extremal polynomials on the $n$-grid*, arXiv:2301.01591 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 open Filter InnerProductSpace Laplacian MeasureTheory Metric Set TauCeti TauCeti.Probability
@@ -640,18 +645,18 @@ theorem isPreconnected_compl_ofReal_image {F : Set ℝ} (hF : F ≠ Set.univ) :
     simp only [Complex.add_re, Complex.real_smul, Complex.mul_re, Complex.ofReal_re,
       Complex.ofReal_im, zero_mul, sub_zero, Complex.add_im, Complex.mul_im, add_zero]
     exact ⟨by rw [ha.1, hb.1]; linear_combination z.re * huv, by nlinarith [ha.2, hb.2]⟩
-  let T : Ω → Set ℂ := fun z ↦ if z.1.im = 0 then C₀ ∪ ray z.1 else C₀
+  let T : Ω → Set ℂ := fun z ↦ if z.val.im = 0 then C₀ ∪ ray z.val else C₀
   have hT_conn (z : Ω) : IsPreconnected (T z) := by
-    by_cases him : z.1.im = 0
+    by_cases him : z.val.im = 0
     · simp only [T, him, ↓reduceIte]
-      refine hC₀_conn.union' ⟨z.1 + Complex.I, Or.inl (Or.inl (by simp [H_pos, him])), ?_⟩
-        (hray_conv z.1).isPreconnected
+      refine hC₀_conn.union' ⟨z.val + Complex.I, Or.inl (Or.inl (by simp [H_pos, him])), ?_⟩
+        (hray_conv z.val).isPreconnected
       simp [ray, him]
     · simp only [T, him, ↓reduceIte]; exact hC₀_conn
   have h_inter : ((x₀ : ℂ) + Complex.I) ∈ ⋂ z : Ω, T z := by
     rw [Set.mem_iInter]
     intro z
-    by_cases him : z.1.im = 0
+    by_cases him : z.val.im = 0
     · simp only [T, him, ↓reduceIte]; exact Or.inl (Or.inl (Or.inl (by simp [H_pos])))
     · simp only [T, him, ↓reduceIte]; exact Or.inl (Or.inl (by simp [H_pos]))
   have h_eq : Ω = ⋃ z : Ω, T z := by
@@ -664,11 +669,11 @@ theorem isPreconnected_compl_ofReal_image {F : Set ℝ} (hF : F ≠ Set.univ) :
           exact Or.inr ⟨rfl, le_of_eq heq.symm⟩⟩
       · have him : w.im ≠ 0 := hgt.ne'
         exact ⟨⟨w, hw⟩, by simp [T, him, C₀, H_pos, hgt]⟩
-    · by_cases him : z.1.im = 0
+    · by_cases him : z.val.im = 0
       · simp only [T, him, ↓reduceIte]
         refine Set.union_subset hC₀_sub fun w ⟨hre, him_w⟩ hmem ↦ ?_
         rcases eq_or_lt_of_le him_w with h0 | hpos
-        · exact z.2 (by rwa [show z.1 = w from Complex.ext hre.symm (him.trans h0)])
+        · exact z.property (by rwa [show z.val = w from Complex.ext hre.symm (him.trans h0)])
         · rcases hmem with ⟨t, _, heq⟩; rw [← heq] at hpos; simp at hpos
       · simp only [T, him, ↓reduceIte]; exact hC₀_sub
   change IsPreconnected Ω

@@ -42,6 +42,11 @@ The proof proceeds under standard Lean axioms via `Nat.prime_composite_induction
 - `Multiset.exists_extremal_prodOne_free_zmod4`,
   `Multiset.exists_extremal_two_mul_prodOne_free_zmod4`: non-vacuity witnesses on the composite
   cyclic carrier `Multiplicative (ZMod 4)`.
+
+## References
+
+* Jun Seok Oh, Sávio Ribas, Kevin Zhao, Qinghai Zhong, *On zero-sum problems over metacyclic
+  groups $C_n \rtimes_s C_2$*, arXiv:2511.18246 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,7 +257,7 @@ private lemma cauchy_davenport_subset_sums {p : ℕ} [Fact p.Prime] {U : Multise
   | cons t U' ih =>
     rcases ih (fun z hz ↦ hU0 z (Multiset.mem_cons_of_mem hz)) with ⟨B', hB'card, hB'mem⟩
     have hB'ne : B'.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; rintro rfl
+      rw [← Finset.ne_empty_iff_nonempty]; rintro rfl
       have := hp.two_le; have := hA.card_pos
       simp only [Finset.card_empty] at hB'card; omega
     let D : Finset (ZMod p) := {0, t}
@@ -454,7 +459,7 @@ private lemma cauchy_davenport_pairs {p : ℕ} [Fact p.Prime] {P₁₂ : Multise
   | cons pq tl ih =>
     rcases ih (fun rs hrs ↦ hLne rs (List.mem_cons_of_mem pq hrs)) with ⟨B', hB'card, hB'sub⟩
     have hB'ne : B'.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; rintro rfl
+      rw [← Finset.ne_empty_iff_nonempty]; rintro rfl
       have := hp.two_le; have := hA₄.card_pos
       simp only [Finset.card_empty] at hB'card; omega
     let D : Finset (ZMod p) := {pq.1, pq.2}

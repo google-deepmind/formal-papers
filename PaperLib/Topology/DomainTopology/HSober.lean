@@ -132,17 +132,17 @@ lemma le_def {H₁ H₂ : SubsetSelection.{u}} :
 /-- The covariant functor `T0TopCat.{u} ⥤ Type u` associated with a subset system $H$. -/
 def toFunctor (H : SubsetSelection.{u}) : T0TopCat.{u} ⥤ Type u where
   obj X := {A : Set X.obj // A ∈ H.sets X.obj}
-  map f := TypeCat.ofHom fun A ↦ ⟨f.hom '' A.1, H.image_mem f.hom.hom.continuous A.2⟩
-  map_id _ := ConcreteCategory.hom_ext _ _ fun A ↦ Subtype.ext (Set.image_id A.1)
+  map f := TypeCat.ofHom fun A ↦ ⟨f.hom '' A.val, H.image_mem f.hom.hom.continuous A.property⟩
+  map_id _ := ConcreteCategory.hom_ext _ _ fun A ↦ Subtype.ext (Set.image_id A.val)
   map_comp f g := ConcreteCategory.hom_ext _ _ fun A ↦ Subtype.ext (by
-    dsimp; exact Set.image_comp g.hom f.hom A.1)
+    dsimp; exact Set.image_comp g.hom f.hom A.val)
 
 @[simp, grind =] lemma toFunctor_obj (H : SubsetSelection.{u}) (X : T0TopCat.{u}) :
     H.toFunctor.obj X = {A : Set X.obj // A ∈ H.sets X.obj} := rfl
 
 @[grind =] lemma toFunctor_map_val (H : SubsetSelection.{u}) {X Y : T0TopCat.{u}}
     (f : X ⟶ Y) (A : {A : Set X.obj // A ∈ H.sets X.obj}) :
-    (H.toFunctor.map f A).1 = f.hom '' A.1 := rfl
+    (H.toFunctor.map f A).val = f.hom '' A.val := rfl
 
 /-- A subset system $H$ is an *irreducible subset system* ($R$-subset system) if every selected
 subset of every $T_0$ space is topologically irreducible. -/
@@ -280,7 +280,7 @@ theorem isHSober_irreducible_iff_quasiSober : irreducible.IsHSober X ↔ QuasiSo
 theorem IsHSober.isClosed_subtype {H : SubsetSelection.{u}} (hX : H.IsHSober X) {F : Set X}
     (hF : IsClosed F) : H.IsHSober F := by
   intro A hA
-  obtain ⟨x, hx⟩ := hX (H.image_mem continuous_subtype_val hA)
+  obtain ⟨x, hx⟩ := hX (H.image_mem continuous_subtypeVal hA)
   refine ⟨⟨x, hF.closure_eq ▸ closure_mono (Subtype.coe_image_subset F A) hx.mem⟩, ?_⟩
   rw [isGenericPoint_def, Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image,
     Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.image_singleton, hx.def]
@@ -289,12 +289,12 @@ theorem IsHSober.isClosed_subtype {H : SubsetSelection.{u}} (hX : H.IsHSober X) 
 theorem IsHSober.stableUnderGeneralization_subtype {H : SubsetSelection.{u}} (hX : H.IsHSober X)
     {S : Set X} (hS : StableUnderGeneralization S) : H.IsHSober S := by
   intro A hA
-  obtain ⟨x, hx⟩ := hX (H.image_mem continuous_subtype_val hA)
+  obtain ⟨x, hx⟩ := hX (H.image_mem continuous_subtypeVal hA)
   have hne : (Subtype.val '' A).Nonempty := by
     by_contra hemp; rw [Set.not_nonempty_iff_eq_empty] at hemp
     have hmem := hx.mem; rw [hemp, closure_empty] at hmem; exact hmem
   obtain ⟨_, ⟨a, haA, rfl⟩⟩ := hne
-  refine ⟨⟨x, hS (hx.specializes (subset_closure (Set.mem_image_of_mem _ haA))) a.2⟩, ?_⟩
+  refine ⟨⟨x, hS (hx.specializes (subset_closure (Set.mem_image_of_mem _ haA))) a.property⟩, ?_⟩
   rw [isGenericPoint_def, Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image,
     Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.image_singleton, hx.def]
 
@@ -352,26 +352,26 @@ private lemma isGenericPoint_closure_of_eq_iInf_induced
   · rw [isClosed_closure.closure_subset_iff, Set.singleton_subset_iff, mem_closure_iff_nhds]
     intro U hU; rw [hnhds x] at hU
     obtain ⟨I, hI_fin, V, hV, rfl⟩ := Filter.mem_iInf.mp hU
-    have hW_ex : ∀ i : I, ∃ W : Set (Y i.1), IsOpen W ∧ p i.1 x ∈ W ∧ p i.1 ⁻¹' W ⊆ V i := by
+    have hW_ex : ∀ i : I, ∃ W : Set (Y i.val), IsOpen W ∧ p i.val x ∈ W ∧ p i.val ⁻¹' W ⊆ V i := by
       intro i; obtain ⟨T, hT_nhds, hTV⟩ := Filter.mem_comap.mp (hV i)
       obtain ⟨W, hWT, hW_open, hxW⟩ := mem_nhds_iff.mp hT_nhds
       exact ⟨W, hW_open, hxW, fun a ha ↦ hTV (hWT ha)⟩
     choose W hW_open hxW hWV using hW_ex
     have : Fintype I := hI_fin.fintype
-    have h_inter : (A ∩ ⋂ i : I, p i.1 ⁻¹' W i).Nonempty := by
+    have h_inter : (A ∩ ⋂ i : I, p i.val ⁻¹' W i).Nonempty := by
       classical
-      suffices ∀ (S : Finset I), (A ∩ ⋂ i ∈ S, p i.1 ⁻¹' W i).Nonempty by
+      suffices ∀ (S : Finset I), (A ∩ ⋂ i ∈ S, p i.val ⁻¹' W i).Nonempty by
         obtain ⟨a, haA, haW⟩ := this Finset.univ
         exact ⟨a, haA, Set.mem_iInter.mpr fun i ↦ (Set.mem_iInter₂.mp haW) i (Finset.mem_univ i)⟩
       intro S; induction S using Finset.induction_on with
       | empty => simpa using hA.nonempty
       | insert j S _ ih =>
-        have hOpen_j : IsOpen (p j.1 ⁻¹' W j) := (hW_open j).preimage (hp_cont j.1)
-        have hOpen_S : IsOpen (⋂ i ∈ S, p i.1 ⁻¹' W i) :=
-          isOpen_biInter_finset fun i _ ↦ (hW_open i).preimage (hp_cont i.1)
-        have hne_j : (A ∩ (p j.1 ⁻¹' W j)).Nonempty := by
+        have hOpen_j : IsOpen (p j.val ⁻¹' W j) := (hW_open j).preimage (hp_cont j.val)
+        have hOpen_S : IsOpen (⋂ i ∈ S, p i.val ⁻¹' W i) :=
+          isOpen_biInter_finset fun i _ ↦ (hW_open i).preimage (hp_cont i.val)
+        have hne_j : (A ∩ (p j.val ⁻¹' W j)).Nonempty := by
           obtain ⟨_, ⟨a, haA, rfl⟩, haW⟩ := (closure_inter_open_nonempty_iff (hW_open j)).mp
-            (((hx j.1).mem_open_set_iff (hW_open j)).mp (hxW j))
+            (((hx j.val).mem_open_set_iff (hW_open j)).mp (hxW j))
           exact ⟨a, haA, haW⟩
         obtain ⟨a, haA, haJ, haS⟩ := hA.isPreirreducible _ _ hOpen_j hOpen_S hne_j ih
         exact ⟨a, haA, Set.mem_iInter₂.mpr fun k hk ↦
@@ -679,7 +679,7 @@ theorem isOpen_iff_exists_isOpen (hH : H.IsIrreducible) {S : Set (H.Completion X
           hAU hAV, fun ⟨x, hxA, hxU, hxV⟩ ↦ ⟨⟨x, hxA, hxU⟩, ⟨x, hxA, hxV⟩⟩⟩
       isOpen_sUnion := by
         intro 𝔖 h𝔖
-        choose U hU_open hU_eq using fun s : 𝔖 ↦ h𝔖 s.1 s.2
+        choose U hU_open hU_eq using fun s : 𝔖 ↦ h𝔖 s.val s.property
         refine ⟨⋃ s : 𝔖, U s, isOpen_iUnion hU_open, ?_⟩
         ext A; simp only [Set.mem_sUnion, mem_diamond_iff, Set.Nonempty, Set.mem_inter_iff,
           Set.mem_iUnion]
@@ -688,7 +688,7 @@ theorem isOpen_iff_exists_isOpen (hH : H.IsIrreducible) {S : Set (H.Completion X
           obtain ⟨x, hxA, hxU⟩ : A ∈ diamond H (U ⟨S, hS⟩) := hU_eq ⟨S, hS⟩ ▸ hAS
           exact ⟨x, hxA, ⟨S, hS⟩, hxU⟩
         · rintro ⟨x, hxA, ⟨s, hxU⟩⟩
-          exact ⟨s.1, s.2, hU_eq s ▸ (⟨x, hxA, hxU⟩ : A ∈ diamond H (U s))⟩ }
+          exact ⟨s.val, s.property, hU_eq s ▸ (⟨x, hxA, hxU⟩ : A ∈ diamond H (U s))⟩ }
   have hEq : (instTopologicalSpace (H := H) (X := X)) = t₀ :=
     le_antisymm (fun _ ⟨_, hU, hSU⟩ ↦ hSU ▸ isOpen_diamond hU)
       (le_generateFrom_iff_subset_isOpen.mpr fun _ hS ↦ hS)

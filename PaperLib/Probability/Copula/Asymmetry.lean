@@ -47,6 +47,12 @@ reflection, and full-range attainment `Set.Icc 0 (1 / 3)` for both `μ_T` and `�
   `ProbabilityTheory.Copula.range_nonExchangeability`,
   `ProbabilityTheory.Copula.range_radialAsymmetry`: sharp global `1 / 3` bounds, canonical ordinal
   witnesses, and exact `[0, 1 / 3]` ranges.
+
+## References
+
+* Damjana Kokol Bukovšek, Tomaž Košir, Blaž Mojškerc, Matjaž Omladič, *The relation between
+  non-exchangeability and radial asymmetry of copulas*, arXiv:2610.16631 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

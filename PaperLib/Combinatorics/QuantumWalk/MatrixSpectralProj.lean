@@ -29,6 +29,11 @@ twin projection criteria, and bridges to `SimpleGraph.spectralProj`.
   `Matrix.weightedK2`, `Matrix.areStronglyCospectral_weightedK2`,
   `Matrix.not_areStronglyCospectral_adjMatrix_pathGraph_three_zero_one`,
   `Matrix.areStronglyCospectral_adjMatrix_pathGraph_three_zero_two`.
+
+## References
+
+* Stephen Kirkland, Hermie Monterde, Sarah Plosker, *Quantum state transfer between twins in
+  weighted graphs*, arXiv:2201.02720 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

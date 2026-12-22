@@ -70,6 +70,8 @@ monoid valued in a real non-unital normed ring `R`, via pushforward of the produ
   doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
 * [D. L. Cohn, *Measure Theory*][cohn2013measure] (2013), 2nd ed., Birkhäuser Advanced Texts,
   Springer New York, doi:10.1007/978-1-4614-6956-8, ISBN 9781461469551.
+* Elliott Tammaro, Hunter Angle, Edmund Mbadu, *Considering a superposition of classical
+  reference frames*, arXiv:2312.13540 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

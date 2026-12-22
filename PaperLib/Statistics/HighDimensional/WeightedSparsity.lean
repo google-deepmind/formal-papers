@@ -49,6 +49,12 @@ measure and probability spaces under standard Lean axioms:
   `MeasureTheory.IsBoundedOrthonormalSystem.prob_heavy_col_norm_le`.
 - `MeasureTheory.isBoundedOrthonormalSystem_twoPoint_walsh`,
   `MeasureTheory.not_isWeightedRestrictedIsometry_const_ones`.
+
+## References
+
+* Ben Adcock, Simone Brugiapaglia, Nick Dexter, Sebastian Moraga, *Learning smooth functions in
+  high dimensions: from sparse polynomials to deep neural networks*, arXiv:2404.03761 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +184,7 @@ theorem isWeightedRestrictedIsometry_of_lt_min_sq (A : Matrix m J ℝ) (w : J �
   refine ⟨hδ, fun S hS v hv ↦ ?_⟩
   have hSempty : S = ∅ := by
     by_contra hne
-    obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.mp hne
     have hle := weightedSupportCard_mono w (Finset.singleton_subset_iff.mpr hj)
     rw [weightedSupportCard_singleton] at hle; linarith [hw j]
   have hv0 : v = 0 := by ext j; exact hv j (by simp [hSempty])
@@ -519,7 +525,7 @@ private lemma single_heavy_col_tail_le {Ω : Type u} [MeasurableSpace Ω] {μ : 
     calc (∫ x, Real.exp (Z x * Real.log 2) ∂μ) ^ m
       _ ≤ (Real.exp (1 / (36 * k))) ^ m := pow_le_pow_left₀
           (integral_nonneg fun _ ↦ (Real.exp_pos _).le) (single_coord_mgf_le h hk hj) m
-      _ = Real.exp ((m : ℝ) / (36 * k)) := by rw [← Real.exp_nat_mul, mul_one_div]
+      _ = Real.exp ((m : ℝ) / (36 * k)) := by rw [← Real.exp_natCast_mul, mul_one_div]
   set τ : ℝ := Real.exp (Real.log 2 * ((m : ℝ) / (16 * k)))
   have hsub : {y : Fin m → Ω | (1 / 4) * (w j / Real.sqrt k) <
       Real.sqrt (∑ i : Fin m, (Matrix.normalizedSamplingMatrix m ψ y i j) ^ 2)} ⊆

@@ -4,6 +4,7 @@ public import PaperLib.Analysis.PDE.BacksteppingKernel.Regularity
 public import PaperLib.Analysis.IntegralEquation.Volterra.Resolvent
 
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -28,6 +29,12 @@ $C^1$ preservation under the inverse backstepping transform.
   `BacksteppingKernel.backsteppingTransform_backsteppingInverseTransform`,
   `BacksteppingKernel.contDiffOn_backsteppingInverseTransform_Icc`,
   `BacksteppingKernel.contDiffOn_backsteppingInverseTransform`.
+
+## References
+
+* Mohamed Camil Belhadjoudja, *Backstepping Control of First-Order Hyperbolic Equations in
+  Arbitrary Dimensions with Non-Trapping Characteristics*, arXiv:2605.25217 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,8 +71,8 @@ private lemma continuous_extTri {f : ℝ × ℝ → ℝ} (hf : ContinuousOn f ba
 
 private lemma continuous_extIcc01 {g : ℝ → ℝ} (hg : ContinuousOn g (Icc 0 1)) :
     Continuous (extIcc01 g) :=
-  hg.comp_continuous (continuous_subtype_val.comp (continuous_projIcc (h := zero_le_one)))
-    fun x ↦ (projIcc 0 1 zero_le_one x).2
+  hg.comp_continuous (continuous_subtypeVal.comp (continuous_projIcc (h := zero_le_one)))
+    fun x ↦ (projIcc 0 1 zero_le_one x).property
 
 private lemma continuous_parametric_intervalIntegral_both {X : Type*} [TopologicalSpace X]
     {a b : X → ℝ} {Ψ : X → ℝ → ℝ} (ha : Continuous a) (hb : Continuous b)
@@ -1357,10 +1364,10 @@ private lemma contDiffOn_backsteppingInverseTransform_rect {r : ℝ × ℝ → �
     g (projIcc 0 1 zero_le_one p.1, projIcc 0 T hT.le p.2)
   have hextR_cont : ∀ {g : ℝ × ℝ → ℝ}, ContinuousOn g R → Continuous (extR g) := fun hg ↦
     hg.comp_continuous
-      ((continuous_subtype_val.comp (continuous_projIcc (h := zero_le_one))).comp continuous_fst
+      ((continuous_subtypeVal.comp (continuous_projIcc (h := zero_le_one))).comp continuous_fst
         |>.prodMk
-        ((continuous_subtype_val.comp (continuous_projIcc (h := hT.le))).comp continuous_snd))
-      fun p ↦ ⟨(projIcc 0 1 zero_le_one p.1).2, (projIcc 0 T hT.le p.2).2⟩
+        ((continuous_subtypeVal.comp (continuous_projIcc (h := hT.le))).comp continuous_snd))
+      fun p ↦ ⟨(projIcc 0 1 zero_le_one p.1).property, (projIcc 0 T hT.le p.2).property⟩
   let re := extTri r; have hre : Continuous re := continuous_extTri hr.continuousOn
   let rσe := extTri rσ; have hrσe : Continuous rσe := continuous_extTri hrσ_cont
   let we := extR (Function.uncurry w); have hwe : Continuous we := hextR_cont hw.continuousOn

@@ -35,6 +35,11 @@ assumptions.
   `not_isJleliSametTheta_minPhiExpansiveCounterexamplePhi`,
   `not_compactSpace_minPhiExpansiveCounterexampleSet`, `exists_min_phi_expansive_fixedPt_free`:
   verified properties of the counterexample and existential fixed-point-free witness.
+
+## References
+
+* Ovidiu Popescu, Cristina Maria Pacurar, *Some remarks on expansive mappings in metric spaces*,
+  arXiv:2307.04524 (2023) (source licensed under CC BY 4.0).
 -/
 
 section MinPhiExpansiveTheorems
@@ -396,12 +401,12 @@ public theorem not_compactSpace_minPhiExpansiveCounterexampleSet :
 /-- Left-shift map $a_k \mapsto a_{k-1}$ on `minPhiExpansiveCounterexampleSet`. -/
 @[expose] public noncomputable def minPhiExpansiveCounterexampleMap
     (x : minPhiExpansiveCounterexampleSet) : minPhiExpansiveCounterexampleSet :=
-  ⟨minPhiExpansiveCounterexampleSeq (x.2.choose - 1), mem_range_self _⟩
+  ⟨minPhiExpansiveCounterexampleSeq (x.property.choose - 1), mem_range_self _⟩
 
 /-- Unfolding identity for `minPhiExpansiveCounterexampleMap`. -/
 public lemma minPhiExpansiveCounterexampleMap_def :
     minPhiExpansiveCounterexampleMap = fun x : minPhiExpansiveCounterexampleSet ↦
-      ⟨minPhiExpansiveCounterexampleSeq (x.2.choose - 1), mem_range_self _⟩ := rfl
+      ⟨minPhiExpansiveCounterexampleSeq (x.property.choose - 1), mem_range_self _⟩ := rfl
 
 private noncomputable def cePt (k : ℤ) : minPhiExpansiveCounterexampleSet :=
   ⟨minPhiExpansiveCounterexampleSeq k, mem_range_self k⟩
@@ -439,7 +444,7 @@ public theorem discreteTopology_minPhiExpansiveCounterexampleSet :
         strictMono_minPhiExpansiveCounterexampleSeq (by omega)⟩
   change IsOpen ({cePt k} : Set minPhiExpansiveCounterexampleSet)
   rw [← hpre]
-  exact isOpen_Ioo.preimage continuous_subtype_val
+  exact isOpen_Ioo.preimage continuous_subtypeVal
 
 /-- `minPhiExpansiveCounterexampleMap` is continuous on `minPhiExpansiveCounterexampleSet`. -/
 theorem continuous_minPhiExpansiveCounterexampleMap :

@@ -44,6 +44,12 @@ componentwise.
 * `TauCeti.IsPiecewiseAffineOn.eval`, `TauCeti.IsPLOn.eval`, `TauCeti.IsPLWithinAt.eval`,
   `TauCeti.isPiecewiseAffineOn_pi_iff`, `TauCeti.isPLOn_pi_iff`, `TauCeti.isPLWithinAt_pi_iff`:
   coordinate projections and componentwise characterizations into dependent finite products.
+
+## References
+
+* Gerlind Plonka, Yannick Riebe, Yurii Kolomoitsev, *Spline Representation and Redundancies of
+  One-Dimensional ReLU Neural Network Models*, arXiv:2207.14609 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

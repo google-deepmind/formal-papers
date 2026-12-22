@@ -66,57 +66,57 @@ theorem isProperStage_of_exists_lowerBound_nat {a : α} (hmix : I.HasStageAntich
     I.IsProperStage a := fun x₀ ↦ by
   have hstep : ∀ (E : DenseOpenSet (I.InitialLe a)) (y : Q a),
       ∃ yNext : Q a, I.StageLeLt a ⊤ yNext y ∧
-        ∀ s₀ : I.InitialLt a, ∃ s₁ ≤ s₀, I.upd s₁ yNext ∈ E.1 := fun E y ↦ by
+        ∀ s₀ : I.InitialLt a, ∃ s₁ ≤ s₀, I.upd s₁ yNext ∈ E.val := fun E y ↦ by
     let D : Set (I.InitialLt a) :=
-      {s : I.InitialLt a | ∃ z : Q a, I.StageLeLt a s z y ∧ I.upd s z ∈ E.1}
+      {s : I.InitialLt a | ∃ z : Q a, I.StageLeLt a s z y ∧ I.upd s z ∈ E.val}
     have hD_dense : IsDenseBelow (⊤ : I.InitialLt a) D := isDenseBelow_iff.mpr fun s₀ _ ↦ by
-      obtain ⟨t, htu, htE⟩ := isDense_iff.mp E.2.1 (I.upd s₀ y)
-      have hts₀ : t.1.truncLt a ≤ s₀ :=
+      obtain ⟨t, htu, htE⟩ := isDense_iff.mp E.property.1 (I.upd s₀ y)
+      have hts₀ : t.val.truncLt a ≤ s₀ :=
         (CountableSupportPoset.truncLt_mono a (Subtype.coe_le_coe.mpr htu)).trans_eq
           (I.truncLt_upd s₀ y)
-      have hty : I.StageLeLt a (t.1.truncLt a) (t.1 a) y := by
+      have hty : I.StageLeLt a (t.val.truncLt a) (t.val a) y := by
         have h := Subtype.coe_le_coe.mpr htu a
         rwa [I.upd_apply_self] at h
-      exact ⟨t.1.truncLt a, hts₀, t.1 a, hty, by rwa [I.upd_truncLt_self t]⟩
+      exact ⟨t.val.truncLt a, hts₀, t.val a, hty, by rwa [I.upd_truncLt_self t]⟩
     obtain ⟨M, hMD, hM_anti, hM_pre⟩ := hD_dense.exists_antichain_isPredenseBelow
-    choose zWit hzWit_le hzWit_E using fun u : M ↦ hMD u.2
+    choose zWit hzWit_le hzWit_E using fun u : M ↦ hMD u.property
     obtain ⟨yNext, hyNext_le, hyNext_eq⟩ := hmix y M hM_anti zWit hzWit_le
     refine ⟨yNext, hyNext_le ⊤, fun s₀ ↦ ?_⟩
     obtain ⟨u, huM, hs₀u⟩ := isPredenseBelow_iff.mp hM_pre s₀ le_top
     obtain ⟨s₁, hs₁s₀, hs₁u⟩ := compat_iff.mp hs₀u
     have hupd_le : I.upd s₁ yNext ≤ I.upd u (zWit ⟨u, huM⟩) :=
       I.upd_le_upd hs₁u (I.stageLeLt_mono hs₁u (hyNext_eq ⟨u, huM⟩).1)
-    exact ⟨s₁, hs₁s₀, E.2.2 hupd_le (hzWit_E ⟨u, huM⟩)⟩
+    exact ⟨s₁, hs₁s₀, E.property.2 hupd_le (hzWit_E ⟨u, huM⟩)⟩
   choose nextY hnextY_le hnextY_dense using hstep
   let runSeq : ∀ n : ℕ, (Fin (n + 1) → DenseOpenSet (I.InitialLe a)) → Q a :=
     Nat.rec (fun hist ↦ nextY (hist 0) x₀) fun m prev hist ↦
       nextY (hist (Fin.last (m + 1))) (prev (fun j ↦ hist j.castSucc))
   let σ : I.StageProperStrategy a :=
     { move := fun n hist k ↦
-        if k.1 = n then Set.CountableSubset.singleton (runSeq n hist) else ⊥ }
+        if k.val = n then Set.CountableSubset.singleton (runSeq n hist) else ⊥ }
   refine ⟨σ, fun E ↦ ?_⟩
   let ySeq : ℕ → Q a := Nat.rec x₀ fun n yn ↦ nextY (E n) yn
-  have hySeq_eq : ∀ n : ℕ, runSeq n (fun j : Fin (n + 1) ↦ E j.1) = ySeq (n + 1) := by
+  have hySeq_eq : ∀ n : ℕ, runSeq n (fun j : Fin (n + 1) ↦ E j.val) = ySeq (n + 1) := by
     intro n; induction n with
     | zero => rfl
     | succ m ihm =>
-      change nextY (E (Fin.last (m + 1)).1) (runSeq m (fun j ↦ E j.castSucc.1)) = ySeq (m + 2)
+      change nextY (E (Fin.last (m + 1)).val) (runSeq m (fun j ↦ E j.castSucc.val)) = ySeq (m + 2)
       simp only [Fin.val_last, Fin.val_castSucc]
       rw [ihm]
   have hySeq_step : ∀ n : ℕ, I.StageLeLt a ⊤ (ySeq (n + 1)) (ySeq n) :=
     fun n ↦ hnextY_le (E n) (ySeq n)
   obtain ⟨yStar, hyStar⟩ := hclosed ySeq hySeq_step
   refine ⟨yStar, hyStar 0, fun k t ht ↦ ?_⟩
-  obtain ⟨s₁, hs₁, hs₁E⟩ := hnextY_dense (E k) (ySeq k) (t.1.truncLt a)
+  obtain ⟨s₁, hs₁, hs₁E⟩ := hnextY_dense (E k) (ySeq k) (t.val.truncLt a)
   let t' : I.InitialLe a := I.spliceLe s₁ t
   have ht't : t' ≤ t := Subtype.mk_le_mk.mpr (CountableSupportPoset.splice_le_right <| by
     rw [CountableSupportPoset.trunc_eq_self_of_initialLt s₁]
     exact Subtype.coe_le_coe.mpr hs₁)
-  have ht'_b : I.StageLeLt a (t'.1.truncLt a) (t'.1 a) (ySeq (k + 1)) := by
+  have ht'_b : I.StageLeLt a (t'.val.truncLt a) (t'.val a) (ySeq (k + 1)) := by
     rw [I.truncLt_spliceLe, I.spliceLe_apply_self]
     exact I.stageLeLt_trans (I.stageLeLt_mono hs₁ ht) (I.stageLeLt_mono le_top (hyStar (k + 1)))
   have hmem : ySeq (k + 1) ∈ ⋃ (n : ℕ) (hnk : k ≤ n),
-      (σ.move n (fun j : Fin (n + 1) ↦ E j.1) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q a)) := by
+      (σ.move n (fun j : Fin (n + 1) ↦ E j.val) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q a)) := by
     refine Set.mem_iUnion₂.mpr ⟨k, le_rfl, ?_⟩
     dsimp only [σ]
     rw [ite_eq_left rfl, hySeq_eq k]
@@ -132,31 +132,31 @@ theorem isProperStage_of_isBot_of_hasWinningProperStrategy {a : α} (ha : IsBot 
     I.IsProperStage a := by
   let instP₀ : Preorder (Q a) := I.stagePreorder a (⊤ : I.InitialLt a).toInitialSegCond
   have hsub : ∀ r : I.InitialLt a, r = ⊤ := fun r ↦
-    Subtype.ext (CountableSupportPoset.ext fun d ↦ r.2 d (ha d))
-  have heq_le : ∀ {t₁ t₂ : I.InitialLe a}, t₁ ≤ t₂ ↔ I.StageLeLt a ⊤ (t₁.1 a) (t₂.1 a) := by
+    Subtype.ext (CountableSupportPoset.ext fun d ↦ r.property d (ha d))
+  have heq_le : ∀ {t₁ t₂ : I.InitialLe a}, t₁ ≤ t₂ ↔ I.StageLeLt a ⊤ (t₁.val a) (t₂.val a) := by
     intro t₁ t₂
     refine ⟨fun h ↦ ?_, fun h ↦ Subtype.mk_le_mk.mpr fun d ↦ ?_⟩
     · have ha_le := Subtype.coe_le_coe.mpr h a
-      have hseg : t₁.1.truncLt a = ⊤ := hsub _
+      have hseg : t₁.val.truncLt a = ⊤ := hsub _
       rw [← CountableSupportPoset.toInitialSegCond_truncLt, hseg] at ha_le
       exact ha_le
     · rcases eq_or_lt_of_le (ha d) with rfl | hac
-      · have hseg : t₁.1.truncLt a = ⊤ := hsub _
+      · have hseg : t₁.val.truncLt a = ⊤ := hsub _
         rw [← CountableSupportPoset.toInitialSegCond_truncLt, hseg]
         exact h
-      · rw [t₂.2 d hac]; exact I.stageLe_top d _ _
+      · rw [t₂.property d hac]; exact I.stageLe_top d _ _
   let toLe : Q a → I.InitialLe a := fun y ↦ I.upd ⊤ y
   let pullDO : DenseOpenSet (I.InitialLe a) → @DenseOpenSet (Q a) instP₀ := fun E ↦
-    ⟨toLe ⁻¹' E.1,
+    ⟨toLe ⁻¹' E.val,
       (@isDense_iff (Q a) instP₀ _).mpr fun y ↦ by
-        obtain ⟨t', ht', ht'E⟩ := isDense_iff.mp E.2.1 (toLe y)
-        have hy' : I.StageLeLt a ⊤ (t'.1 a) y := by
+        obtain ⟨t', ht', ht'E⟩ := isDense_iff.mp E.property.1 (toLe y)
+        have hy' : I.StageLeLt a ⊤ (t'.val a) y := by
           have h := heq_le.mp ht'; rwa [I.upd_apply_self] at h
-        have ht'_eq : toLe (t'.1 a) = t' := by
-          change I.upd ⊤ (t'.1 a) = t'
-          rw [← hsub (t'.1.truncLt a), I.upd_truncLt_self t']
-        exact ⟨t'.1 a, hy', by change toLe (t'.1 a) ∈ E.1; rwa [ht'_eq]⟩,
-      fun y₁ y₂ hy hmem ↦ E.2.2 (heq_le.mpr (by
+        have ht'_eq : toLe (t'.val a) = t' := by
+          change I.upd ⊤ (t'.val a) = t'
+          rw [← hsub (t'.val.truncLt a), I.upd_truncLt_self t']
+        exact ⟨t'.val a, hy', by change toLe (t'.val a) ∈ E.val; rwa [ht'_eq]⟩,
+      fun y₁ y₂ hy hmem ↦ E.property.2 (heq_le.mpr (by
         rw [I.upd_apply_self, I.upd_apply_self]; exact hy)) hmem⟩
   intro x₀
   obtain ⟨σ, hσ⟩ := hwin x₀
@@ -165,18 +165,18 @@ theorem isProperStage_of_isBot_of_hasWinningProperStrategy {a : α} (ha : IsBot 
   obtain ⟨yStar, hyStar_x₀, hyStar_win⟩ :=
     (@ProperStrategy.isWinningFrom_iff (Q a) instP₀ σ x₀).mp hσ (fun m ↦ pullDO (E m))
   refine ⟨yStar, hyStar_x₀, fun k t ht ↦ ?_⟩
-  rw [hsub (t.1.truncLt a)] at ht
+  rw [hsub (t.val.truncLt a)] at ht
   obtain ⟨b, hbU, htb⟩ :=
-    (@isPredenseBelow_iff (Q a) instP₀ yStar _).mp (hyStar_win k) (t.1 a) ht
+    (@isPredenseBelow_iff (Q a) instP₀ yStar _).mp (hyStar_win k) (t.val a) ht
   obtain ⟨z, hzt, hzb⟩ := (@compat_iff (Q a) instP₀ _ _).mp htb
   obtain ⟨n, hkn, hb_move⟩ := Set.mem_iUnion₂.mp hbU
-  have hb_E : I.upd ⊤ b ∈ (E k).1 :=
-    σ.move_subset n (fun j ↦ pullDO (E j.1)) ⟨k, Nat.lt_succ_of_le hkn⟩ hb_move
+  have hb_E : I.upd ⊤ b ∈ (E k).val :=
+    σ.move_subset n (fun j ↦ pullDO (E j.val)) ⟨k, Nat.lt_succ_of_le hkn⟩ hb_move
   let t' : I.InitialLe a := I.upd ⊤ z
   have ht't : t' ≤ t := heq_le.mpr (by rw [I.upd_apply_self]; exact hzt)
-  have ht'b : I.StageLeLt a (t'.1.truncLt a) (t'.1 a) b := by
-    rw [hsub (t'.1.truncLt a), I.upd_apply_self]; exact hzb
-  exact ⟨t', ht't, b, hbU, ht'b, by rwa [hsub (t'.1.truncLt a)]⟩
+  have ht'b : I.StageLeLt a (t'.val.truncLt a) (t'.val a) b := by
+    rw [hsub (t'.val.truncLt a), I.upd_apply_self]; exact hzb
+  exact ⟨t', ht't, b, hbU, ht'b, by rwa [hsub (t'.val.truncLt a)]⟩
 
 end CountableSupportIter
 
@@ -202,7 +202,7 @@ theorem hasStageAntichainMixingAt_of_equiv_maxAntichainName {a : α} {R : Type*}
   let F := MaxAntichainName.fiberedForcing (I.InitialLt a) R
   obtain ⟨z, hz_le, hz_eq⟩ := MaxAntichainName.hasAntichainMixing (I.InitialLt a) R ⊤ (e x)
     A (fun _ _ ↦ le_top) hanti (fun u ↦ F.res le_top (e (y u)))
-    (fun u ↦ (he_le u.1 (y u) x).mp (hy u))
+    (fun u ↦ (he_le u.val (y u) x).mp (hy u))
   refine ⟨e.symm z, fun r ↦ ?_, fun u ↦ ?_⟩
   · rw [he_le, e.apply_symm_apply]
     exact (F.res le_top).monotone hz_le
@@ -223,10 +223,10 @@ theorem isProperStage_of_equiv_maxAntichainName {a : α} {R : Type*} [Preorder R
   let constSet : Set.CountableSubset (Q a) :=
     ⟨Set.range fun c : R ↦ e.symm (MaxAntichainName.const ⊤ c), Set.countable_range _⟩
   refine ⟨⟨fun _ _ _ ↦ constSet⟩, fun E ↦ ⟨x₀, I.stageLeLt_refl a ⊤ x₀, fun k t _ ↦ ?_⟩⟩
-  obtain ⟨t₁, ht₁t, ht₁E⟩ := isDense_iff.mp (E k).2.1 t
+  obtain ⟨t₁, ht₁t, ht₁E⟩ := isDense_iff.mp (E k).property.1 t
   obtain ⟨r, hr, c, hc⟩ :=
-    MaxAntichainName.exists_const_eq_res (F.res (le_top : t₁.1.truncLt a ≤ ⊤) (e (t₁.1 a)))
-  have hres_r : F.res (le_top : r ≤ ⊤) (e (t₁.1 a)) = MaxAntichainName.const r c := by
+    MaxAntichainName.exists_const_eq_res (F.res (le_top : t₁.val.truncLt a ≤ ⊤) (e (t₁.val a)))
+  have hres_r : F.res (le_top : r ≤ ⊤) (e (t₁.val a)) = MaxAntichainName.const r c := by
     rw [← F.res_trans hr le_top]; exact hc
   let b : Q a := e.symm (MaxAntichainName.const ⊤ c)
   have hres_b : F.res (le_top : r ≤ ⊤) (e b) = MaxAntichainName.const r c := by
@@ -235,18 +235,18 @@ theorem isProperStage_of_equiv_maxAntichainName {a : α} {R : Type*} [Preorder R
   have ht't₁ : t' ≤ t₁ := Subtype.mk_le_mk.mpr (CountableSupportPoset.splice_le_right <| by
     rw [CountableSupportPoset.trunc_eq_self_of_initialLt r]
     exact Subtype.coe_le_coe.mpr hr)
-  have ht'_tr : t'.1.truncLt a = r := I.truncLt_spliceLe r t₁
-  have ht'_b : I.StageLeLt a (t'.1.truncLt a) (t'.1 a) b := by
+  have ht'_tr : t'.val.truncLt a = r := I.truncLt_spliceLe r t₁
+  have ht'_b : I.StageLeLt a (t'.val.truncLt a) (t'.val a) b := by
     rw [ht'_tr, I.spliceLe_apply_self, he_le, hres_r, hres_b]
-  have hb_t' : I.StageLeLt a (t'.1.truncLt a) b (t'.1 a) := by
+  have hb_t' : I.StageLeLt a (t'.val.truncLt a) b (t'.val a) := by
     rw [ht'_tr, I.spliceLe_apply_self, he_le, hres_b, hres_r]
-  have hupd_le : I.upd (t'.1.truncLt a) b ≤ t₁ := by
+  have hupd_le : I.upd (t'.val.truncLt a) b ≤ t₁ := by
     refine (I.upd_le_upd le_rfl hb_t').trans ?_
     rw [I.upd_truncLt_self t']
     exact ht't₁
   exact ⟨t', ht't₁.trans ht₁t, b,
     Set.mem_iUnion₂.mpr ⟨k, le_rfl, Set.mem_range_self c⟩,
-    ht'_b, (E k).2.2 hupd_le ht₁E⟩
+    ht'_b, (E k).property.2 hupd_le ht₁E⟩
 
 end MaxAntichainStage
 
@@ -281,8 +281,8 @@ def FiberProperStrategy.IsWinningFrom {F : FiberedForcing P Q} (σ : F.FiberProp
     ∃ yStar : Q ⊤, yStar ≤ x₀ ∧
       ∀ (k : ℕ) (t : TwoStep F), t.snd ≤ F.res le_top yStar →
         ∃ t' ≤ t, ∃ b ∈ ⋃ (n : ℕ) (hnk : k ≤ n),
-          (σ.move n (fun j : Fin (n + 1) ↦ E j.1) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q ⊤)),
-          t'.snd ≤ F.res le_top b ∧ (⟨t'.fst, F.res le_top b⟩ : TwoStep F) ∈ (E k).1
+          (σ.move n (fun j : Fin (n + 1) ↦ E j.val) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q ⊤)),
+          t'.snd ≤ F.res le_top b ∧ (⟨t'.fst, F.res le_top b⟩ : TwoStep F) ∈ (E k).val
 
 theorem FiberProperStrategy.isWinningFrom_def {F : FiberedForcing P Q} (σ : F.FiberProperStrategy)
     (x₀ : Q ⊤) :
@@ -291,8 +291,8 @@ theorem FiberProperStrategy.isWinningFrom_def {F : FiberedForcing P Q} (σ : F.F
         ∃ yStar : Q ⊤, yStar ≤ x₀ ∧
           ∀ (k : ℕ) (t : TwoStep F), t.snd ≤ F.res le_top yStar →
             ∃ t' ≤ t, ∃ b ∈ ⋃ (n : ℕ) (hnk : k ≤ n),
-              (σ.move n (fun j : Fin (n + 1) ↦ E j.1) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q ⊤)),
-              t'.snd ≤ F.res le_top b ∧ (⟨t'.fst, F.res le_top b⟩ : TwoStep F) ∈ (E k).1 := rfl
+              (σ.move n (fun j : Fin (n + 1) ↦ E j.val) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q ⊤)),
+              t'.snd ≤ F.res le_top b ∧ (⟨t'.fst, F.res le_top b⟩ : TwoStep F) ∈ (E k).val := rfl
 
 @[simp, grind =]
 theorem FiberProperStrategy.isWinningFrom_iff {F : FiberedForcing P Q} {σ : F.FiberProperStrategy}
@@ -302,8 +302,8 @@ theorem FiberProperStrategy.isWinningFrom_iff {F : FiberedForcing P Q} {σ : F.F
         ∃ yStar : Q ⊤, yStar ≤ x₀ ∧
           ∀ (k : ℕ) (t : TwoStep F), t.snd ≤ F.res le_top yStar →
             ∃ t' ≤ t, ∃ b ∈ ⋃ (n : ℕ) (hnk : k ≤ n),
-              (σ.move n (fun j : Fin (n + 1) ↦ E j.1) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q ⊤)),
-              t'.snd ≤ F.res le_top b ∧ (⟨t'.fst, F.res le_top b⟩ : TwoStep F) ∈ (E k).1 :=
+              (σ.move n (fun j : Fin (n + 1) ↦ E j.val) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q ⊤)),
+              t'.snd ≤ F.res le_top b ∧ (⟨t'.fst, F.res le_top b⟩ : TwoStep F) ∈ (E k).val :=
   Iff.rfl
 
 /-- Stage properness of `F : FiberedForcing P Q` over `P`: every `x₀ : Q ⊤` admits a winning
@@ -335,7 +335,7 @@ instance instTopTwoStageCoord (b : Bool) : Top (TwoStageCoord P (Q ⊤) b) :=
 def twoStageIter : CountableSupportIter Bool (TwoStageCoord P (Q ⊤)) where
   stagePreorder b r := match b, r with
     | false, _ => Preorder.lift ULift.down
-    | true, r => Preorder.lift (fun y ↦ F.res (le_top : (r.1 false).down ≤ ⊤) y.down)
+    | true, r => Preorder.lift (fun y ↦ F.res (le_top : (r.val false).down ≤ ⊤) y.down)
   stage_le_top b r x := match b, r, x with
     | false, _, _ => le_top
     | true, r, x => by
@@ -344,7 +344,7 @@ def twoStageIter : CountableSupportIter Bool (TwoStageCoord P (Q ⊤)) where
   stage_le_mono {b r' r} hr {y x} hyx := match b, r', r, hr, y, x, hyx with
     | false, _, _, _, _, _, hyx => hyx
     | true, r', r, hr, y, x, hyx => by
-      have hf : (r'.1 false).down ≤ (r.1 false).down := hr false Bool.false_lt_true
+      have hf : (r'.val false).down ≤ (r.val false).down := hr false Bool.false_lt_true
       change F.res le_top y.down ≤ F.res le_top x.down
       rw [← F.res_trans hf le_top y.down, ← F.res_trans hf le_top x.down]
       exact (F.res hf).monotone hyx
@@ -387,11 +387,11 @@ theorem toTwoStep_le_iff {c' c : CountableSupportPoset F.twoStageIter} :
   · cases b with
     | false => exact hf
     | true =>
-      have htr : ((c'.toCond.truncSeg true).1 false).down = (c' false).down := by
+      have htr : ((c'.toCond.truncSeg true).val false).down = (c' false).down := by
         rw [CountableSupportCond.coe_truncSeg,
           CountableSupportCond.trunc_apply_of_lt Bool.false_lt_true]
         rfl
-      change F.res (le_top : ((c'.toCond.truncSeg true).1 false).down ≤ ⊤) (c' true).down ≤
+      change F.res (le_top : ((c'.toCond.truncSeg true).val false).down ≤ ⊤) (c' true).down ≤
         F.res le_top (c true).down
       have hEq : ∀ (p₀ : P) (hp₀ : p₀ = (c' false).down),
           F.res (le_top : p₀ ≤ ⊤) (c' true).down ≤ F.res (le_top : p₀ ≤ ⊤) (c true).down := by
@@ -402,7 +402,7 @@ theorem toTwoStep_le_iff {c' c : CountableSupportPoset F.twoStageIter} :
   · have hf : (c' false).down ≤ (c false).down := h false
     refine ⟨hf, ?_⟩
     have ht := h true
-    have htr : ((c'.toCond.truncSeg true).1 false).down = (c' false).down := by
+    have htr : ((c'.toCond.truncSeg true).val false).down = (c' false).down := by
       rw [CountableSupportCond.coe_truncSeg,
         CountableSupportCond.trunc_apply_of_lt Bool.false_lt_true]
       rfl
@@ -421,13 +421,13 @@ theorem isDenseEmbedding_toTwoStep (hmix : F.HasAntichainMixing) :
   refine ⟨fun _ _ h ↦ F.toTwoStep_le_iff.mpr h, fun c₁ c₂ hc ↦ ?_, isDense_iff.mpr fun q ↦ ?_⟩
   · obtain ⟨w, hw₁, hw₂⟩ := compat_iff.mp hc
     obtain ⟨z, -, hz_eq⟩ := hmix ⊤ ⊤ {w.fst} (fun _ _ ↦ le_top) (IsAntichain.singleton)
-      (fun a ↦ (Set.mem_singleton_iff.mp a.2).symm ▸ w.snd) (fun _ ↦ by simp)
+      (fun a ↦ (Set.mem_singleton_iff.mp a.property).symm ▸ w.snd) (fun _ ↦ by simp)
     have hzw : F.toTwoStep (F.ofPair w.fst z) ≤ w :=
       ⟨le_rfl, (hz_eq ⟨w.fst, rfl⟩).1.trans_eq (F.res_refl w.fst w.snd).symm⟩
     exact compat_iff.mpr ⟨F.ofPair w.fst z,
       F.toTwoStep_le_iff.mp (hzw.trans hw₁), F.toTwoStep_le_iff.mp (hzw.trans hw₂)⟩
   · obtain ⟨z, -, hz_eq⟩ := hmix ⊤ ⊤ {q.fst} (fun _ _ ↦ le_top) (IsAntichain.singleton)
-      (fun a ↦ (Set.mem_singleton_iff.mp a.2).symm ▸ q.snd) (fun _ ↦ by simp)
+      (fun a ↦ (Set.mem_singleton_iff.mp a.property).symm ▸ q.snd) (fun _ ↦ by simp)
     exact ⟨F.toTwoStep (F.ofPair q.fst z),
       ⟨le_rfl, (hz_eq ⟨q.fst, rfl⟩).1.trans_eq (F.res_refl q.fst q.snd).symm⟩,
       Set.mem_range_self _⟩
@@ -441,12 +441,12 @@ theorem hasStageAntichainMixing_twoStageIter (hmix : F.HasAntichainMixing) :
     let eLt : P ≃o F.twoStageIter.InitialLt true :=
       { toFun := fun p ↦ ⟨F.ofPair p ⊤, fun c hc ↦ by
           cases c <;> [exact False.elim (not_lt_of_ge hc Bool.false_lt_true); rfl]⟩
-        invFun := fun u ↦ (u.1 false).down
+        invFun := fun u ↦ (u.val false).down
         left_inv := fun _ ↦ rfl
         right_inv := fun u ↦ Subtype.ext (CountableSupportPoset.ext fun b ↦ by
           cases b with
           | false => rfl
-          | true => exact (u.2 true le_rfl).symm)
+          | true => exact (u.property true le_rfl).symm)
         map_rel_iff' := ⟨fun h ↦ Subtype.coe_le_coe.mpr h false,
           fun h ↦ Subtype.mk_le_mk.mpr fun b ↦ by
             cases b <;> [exact h; exact F.twoStageIter.stageLe_top true _ _]⟩ }
@@ -457,15 +457,15 @@ theorem hasStageAntichainMixing_twoStageIter (hmix : F.HasAntichainMixing) :
       exact isAntichain_compat_iff.mp hanti hp₁ hp₂ (fun h ↦ hne (eLt.injective h))
         (compat_iff.mpr ⟨eLt r, eLt.monotone hr₁, eLt.monotone hr₂⟩)
     obtain ⟨z, hz_le, hz_eq⟩ := hmix ⊤ x.down AP (fun _ _ ↦ le_top) hAP_anti
-      (fun a ↦ F.res le_top (y ⟨eLt a.1, a.2⟩).down)
-      (fun a ↦ hy ⟨eLt a.1, a.2⟩)
+      (fun a ↦ F.res le_top (y ⟨eLt a.val, a.property⟩).down)
+      (fun a ↦ hy ⟨eLt a.val, a.property⟩)
     refine ⟨ULift.up z, fun r ↦ ?_, fun u ↦ ?_⟩
     · change F.res le_top z ≤ F.res le_top x.down
       exact (F.res le_top).monotone hz_le
-    · have hu_AP : eLt.symm u.1 ∈ AP := by
-        change eLt (eLt.symm u.1) ∈ A; rw [eLt.apply_symm_apply]; exact u.2
-      have h := hz_eq ⟨eLt.symm u.1, hu_AP⟩
-      have heu : (⟨eLt (eLt.symm u.1), hu_AP⟩ : A) = u := Subtype.ext (eLt.apply_symm_apply u.1)
+    · have hu_AP : eLt.symm u.val ∈ AP := by
+        change eLt (eLt.symm u.val) ∈ A; rw [eLt.apply_symm_apply]; exact u.property
+      have h := hz_eq ⟨eLt.symm u.val, hu_AP⟩
+      have heu : (⟨eLt (eLt.symm u.val), hu_AP⟩ : A) = u := Subtype.ext (eLt.apply_symm_apply u.val)
       rw [heu] at h
       exact h
 
@@ -484,12 +484,12 @@ theorem isProperStage_twoStageIter_true (hmix : F.HasAntichainMixing)
   let hd := F.isDenseEmbedding_toTwoStep hmix
   let pushDO : DenseOpenSet (F.twoStageIter.InitialLe true) → DenseOpenSet (TwoStep F) :=
     fun E ↦ ⟨{q : TwoStep F | ∀ c : CountableSupportPoset F.twoStageIter,
-        F.toTwoStep c ≤ q → eLe c ∈ E.1},
+        F.toTwoStep c ≤ q → eLe c ∈ E.val},
       isDense_iff.mpr fun q₀ ↦ by
         obtain ⟨c₀, hc₀⟩ := hd.exists_le q₀
-        obtain ⟨t₁, ht₁, ht₁E⟩ := isDense_iff.mp E.2.1 (eLe c₀)
-        exact ⟨F.toTwoStep t₁.1, (hd.mono ht₁).trans hc₀, fun c hc ↦
-          E.2.2 (Subtype.mk_le_mk.mpr (F.toTwoStep_le_iff.mp hc)) ht₁E⟩,
+        obtain ⟨t₁, ht₁, ht₁E⟩ := isDense_iff.mp E.property.1 (eLe c₀)
+        exact ⟨F.toTwoStep t₁.val, (hd.mono ht₁).trans hc₀, fun c hc ↦
+          E.property.2 (Subtype.mk_le_mk.mpr (F.toTwoStep_le_iff.mp hc)) ht₁E⟩,
       fun q₁ q₂ hq hmem c hc ↦ hmem c (hc.trans hq)⟩
   refine ⟨⟨fun n hist k ↦
       Set.CountableSubset.map ULift.up (σ.move n (fun j ↦ pushDO (hist j)) k)⟩, fun E ↦ ?_⟩
@@ -498,28 +498,28 @@ theorem isProperStage_twoStageIter_true (hmix : F.HasAntichainMixing)
     change F.res le_top yStar ≤ F.res le_top x₀.down
     exact (F.res le_top).monotone hyStar_x₀
   refine ⟨ULift.up yStar, hyStar_top, fun k t ht ↦ ?_⟩
-  have ht_ts : (F.toTwoStep t.1).snd ≤ F.res le_top yStar := by
-    have htr : ((t.1.truncLt true).1 false).down = (t.1 false).down := by
-      change (t.1.trunc true false).down = (t.1 false).down
+  have ht_ts : (F.toTwoStep t.val).snd ≤ F.res le_top yStar := by
+    have htr : ((t.val.truncLt true).val false).down = (t.val false).down := by
+      change (t.val.trunc true false).down = (t.val false).down
       rw [CountableSupportPoset.trunc_apply_of_lt Bool.false_lt_true]
-    change F.res (le_top : ((t.1.truncLt true).1 false).down ≤ ⊤) (t.1 true).down ≤
+    change F.res (le_top : ((t.val.truncLt true).val false).down ≤ ⊤) (t.val true).down ≤
       F.res le_top yStar at ht
-    have hEq : ∀ (p₀ : P), p₀ = (t.1 false).down →
-        (F.res (le_top : p₀ ≤ ⊤) (t.1 true).down ≤ F.res le_top yStar) →
-        F.res (le_top : (t.1 false).down ≤ ⊤) (t.1 true).down ≤ F.res le_top yStar := by
+    have hEq : ∀ (p₀ : P), p₀ = (t.val false).down →
+        (F.res (le_top : p₀ ≤ ⊤) (t.val true).down ≤ F.res le_top yStar) →
+        F.res (le_top : (t.val false).down ≤ ⊤) (t.val true).down ≤ F.res le_top yStar := by
       rintro _ rfl h; exact h
     exact hEq _ htr ht
-  obtain ⟨q', hq't, b, hbU, hq'_b, hupd_Ek⟩ := hyStar_win k (F.toTwoStep t.1) ht_ts
+  obtain ⟨q', hq't, b, hbU, hq'_b, hupd_Ek⟩ := hyStar_win k (F.toTwoStep t.val) ht_ts
   obtain ⟨c', hc'q'⟩ := hd.exists_le q'
   have hc't : eLe c' ≤ t := Subtype.mk_le_mk.mpr (F.toTwoStep_le_iff.mp (hc'q'.trans hq't))
   obtain ⟨n, hkn, hb_move⟩ := Set.mem_iUnion₂.mp hbU
   have hbU' : ULift.up b ∈ ⋃ (m : ℕ) (hkm : k ≤ m),
       (Set.CountableSubset.map ULift.up
-        (σ.move m (fun j ↦ pushDO (E j.1)) ⟨k, Nat.lt_succ_of_le hkm⟩) :
+        (σ.move m (fun j ↦ pushDO (E j.val)) ⟨k, Nat.lt_succ_of_le hkm⟩) :
         Set (ULift.{u} (Q ⊤))) :=
     Set.mem_iUnion₂.mpr ⟨n, hkn, Set.CountableSubset.mem_map_iff.mpr ⟨b, hb_move, rfl⟩⟩
   have hc'_b : F.twoStageIter.StageLeLt true (c'.truncLt true) (c' true) (ULift.up b) := by
-    have htr : ((c'.truncLt true).1 false).down = (c' false).down := by
+    have htr : ((c'.truncLt true).val false).down = (c' false).down := by
       change (c'.trunc true false).down = (c' false).down
       rw [CountableSupportPoset.trunc_apply_of_lt Bool.false_lt_true]
     have hqb : F.res (le_top : (c' false).down ≤ ⊤) (c' true).down ≤
@@ -528,7 +528,7 @@ theorem isProperStage_twoStageIter_true (hmix : F.HasAntichainMixing)
       calc F.res le_top (c' true).down ≤ F.res hf q'.snd := hs
         _ ≤ F.res hf (F.res le_top b) := (F.res hf).monotone hq'_b
         _ = F.res le_top b := F.res_trans hf le_top b
-    change F.res (le_top : ((c'.truncLt true).1 false).down ≤ ⊤) (c' true).down ≤
+    change F.res (le_top : ((c'.truncLt true).val false).down ≤ ⊤) (c' true).down ≤
       F.res le_top b
     have hEq : ∀ (p₀ : P), (c' false).down = p₀ →
         (F.res (le_top : (c' false).down ≤ ⊤) (c' true).down ≤
@@ -536,16 +536,16 @@ theorem isProperStage_twoStageIter_true (hmix : F.HasAntichainMixing)
         F.res (le_top : p₀ ≤ ⊤) (c' true).down ≤ F.res (le_top : p₀ ≤ ⊤) b := by
       rintro _ rfl h; exact h
     exact hEq _ htr.symm hqb
-  have hupd_mem : F.twoStageIter.upd (c'.truncLt true) (ULift.up b) ∈ (E k).1 := by
-    let uCond := (F.twoStageIter.upd (c'.truncLt true) (ULift.up b)).1
+  have hupd_mem : F.twoStageIter.upd (c'.truncLt true) (ULift.up b) ∈ (E k).val := by
+    let uCond := (F.twoStageIter.upd (c'.truncLt true) (ULift.up b)).val
     suffices F.toTwoStep uCond ≤ ⟨q'.fst, F.res le_top b⟩ from hupd_Ek uCond this
     have huf : (uCond false).down = (c' false).down := by
-      change ((F.twoStageIter.upd (c'.truncLt true) (ULift.up b)).1 false).down = _
+      change ((F.twoStageIter.upd (c'.truncLt true) (ULift.up b)).val false).down = _
       rw [F.twoStageIter.upd_apply_of_lt Bool.false_lt_true]
       change (c'.trunc true false).down = _
       rw [CountableSupportPoset.trunc_apply_of_lt Bool.false_lt_true]
     have hut : (uCond true).down = b := by
-      change ((F.twoStageIter.upd (c'.truncLt true) (ULift.up b)).1 true).down = b
+      change ((F.twoStageIter.upd (c'.truncLt true) (ULift.up b)).val true).down = b
       rw [F.twoStageIter.upd_apply_self]
     refine ⟨huf.trans_le hc'q'.1, ?_⟩
     change F.res le_top (uCond true).down ≤ F.res _ (F.res le_top b)
@@ -617,7 +617,7 @@ theorem MaxAntichainName.hasProperFiber (P : Type u) [Preorder P] [OrderTop P]
   let constSet : Set.CountableSubset (MaxAntichainName P R ⊤) :=
     ⟨Set.range fun c : R ↦ MaxAntichainName.const ⊤ c, Set.countable_range _⟩
   refine ⟨⟨fun _ _ _ ↦ constSet⟩, fun E ↦ ⟨x₀, le_rfl, fun k t _ ↦ ?_⟩⟩
-  obtain ⟨t₁, ht₁t, ht₁E⟩ := isDense_iff.mp (E k).2.1 t
+  obtain ⟨t₁, ht₁t, ht₁E⟩ := isDense_iff.mp (E k).property.1 t
   obtain ⟨r, hr, c, hc⟩ := MaxAntichainName.exists_const_eq_res t₁.snd
   let b := MaxAntichainName.const (⊤ : P) c
   have hres_b : F.res (le_top : r ≤ ⊤) b = MaxAntichainName.const r c :=
@@ -629,7 +629,7 @@ theorem MaxAntichainName.hasProperFiber (P : Type u) [Preorder P] [OrderTop P]
     rw [hres_b]
   exact ⟨t', ht't₁.trans ht₁t, b,
     Set.mem_iUnion₂.mpr ⟨k, le_rfl, Set.mem_range_self c⟩,
-    hres_b.symm.le, hupd_eq.symm ▸ (E k).2.2 ht't₁ ht₁E⟩
+    hres_b.symm.le, hupd_eq.symm ▸ (E k).property.2 ht't₁ ht₁E⟩
 
 end TwoStepProperness
 
@@ -755,14 +755,14 @@ theorem nontrivial_isProper_not_hasCCC_not_isOmegaClosed_separationPoset :
       ⟨fun p₁ p₂ h ↦ Subtype.mk_le_mk.mpr
           (SeparationFiber.toTwoStep_le_iff.mp ⟨h, le_top⟩),
         fun p₁ p₂ ⟨z, hz₁, hz₂⟩ ↦
-          compat_iff.mpr ⟨(z.1 false).down, Subtype.coe_le_coe.mpr hz₁ false,
+          compat_iff.mpr ⟨(z.val false).down, Subtype.coe_le_coe.mpr hz₁ false,
             Subtype.coe_le_coe.mpr hz₂ false⟩,
-        fun u ↦ ⟨(u.1 false).down, isReduct_iff.mpr fun p' hp' ↦ by
-          have heq_u : eLt (u.1 false).down = u :=
+        fun u ↦ ⟨(u.val false).down, isReduct_iff.mpr fun p' hp' ↦ by
+          have heq_u : eLt (u.val false).down = u :=
             Subtype.ext (CountableSupportPoset.ext fun b ↦ by
               cases b with
               | false => rfl
-              | true => exact (u.2 true le_rfl).symm)
+              | true => exact (u.property true le_rfl).symm)
           exact compat_iff.mpr ⟨eLt p', le_rfl,
             heq_u ▸ Subtype.mk_le_mk.mpr (SeparationFiber.toTwoStep_le_iff.mp
               ⟨hp', le_top⟩)⟩⟩⟩

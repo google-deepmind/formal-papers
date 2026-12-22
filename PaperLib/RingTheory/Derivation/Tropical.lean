@@ -48,6 +48,13 @@ differential algebraic geometry (J. M. Aroca, C. Garay-López, and Z. Toghani, *
   `MvPolynomial.isTropDiffSol_iff_forall_erase`,
   `MvPolynomial.isTropDiffSol_suppSet_of_diffEval_eq_zero`,
   `MvPolynomial.suppSet_image_diffIdealSolSet_subset`.
+
+## References
+
+* Carla Valencia-Negrete, Cristhian Garay-Lopez, Marco Favela-Rodriguez, Alonso Andapia-Viveros,
+  *Tropical Geometry as a Restricted Architecture for Physics-Informed Neural Networks:
+  Applications in Nonlinear Fluid-Structure Examples*, arXiv:2607.00237 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -410,7 +417,7 @@ theorem suppSet_eq_empty_iff {R : Type*} [Semiring R] {Φ : PowerSeries R} :
 
 /-- A formal power series has nonempty support if and only if it is nonzero. -/
 theorem suppSet_nonempty_iff {R : Type*} [Semiring R] {Φ : PowerSeries R} :
-    Φ.suppSet.Nonempty ↔ Φ ≠ 0 := Set.nonempty_iff_ne_empty.trans suppSet_eq_empty_iff.not
+    Φ.suppSet.Nonempty ↔ Φ ≠ 0 := Set.ne_empty_iff_nonempty.symm.trans suppSet_eq_empty_iff.not
 
 /-- Support of `PowerSeries.monomial n a`. -/
 theorem suppSet_monomial {R : Type*} [Semiring R] (n : ℕ) (a : R) [Decidable (a = 0)] :
@@ -542,11 +549,11 @@ theorem coeff_tropPoly {σ R : Type*} [CommSemiring R] (F : MvPolynomial σ R) (
   by_cases hd : d ∈ F.support
   · rw [Finset.sum_eq_single d]
     · simp
-    · intro e _ hed; rw [coeff_monomial, ite_eq_right hed]
+    · intro e _ hed; rw [coeff_monomial, ite_eq_right hed.symm]
     · exact fun h ↦ absurd hd h
   · rw [Finset.sum_eq_zero]
     · rw [notMem_support_iff.mp hd, BoolSemifield.trivialVal_zero]
-    · intro e he; rw [coeff_monomial, ite_eq_right (fun h : e = d ↦ hd (h ▸ he))]
+    · intro e he; rw [coeff_monomial, ite_eq_right fun h : d = e ↦ hd (h ▸ he)]
 
 @[simp, grind =]
 theorem support_tropPoly {σ R : Type*} [CommSemiring R] (F : MvPolynomial σ R) :

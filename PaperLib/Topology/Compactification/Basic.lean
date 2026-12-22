@@ -321,20 +321,21 @@ theorem image_compactificationRemainder_eq (hι₁ : IsHausdorffCompactification
 def remainderRestrict (hι₁ : IsHausdorffCompactification ι₁)
     (hι₂ : IsHausdorffCompactification ι₂) {q : Y₁ → Y₂} (hq : Continuous q) (hcomm : q ∘ ι₁ = ι₂)
     (y : compactificationRemainder ι₁) : compactificationRemainder ι₂ :=
-  ⟨q y.1, Set.mem_preimage.mp
-    ((preimage_compactificationRemainder_eq hι₁ hι₂ hq hcomm).symm ▸ y.2)⟩
+  ⟨q y.val, Set.mem_preimage.mp
+    ((preimage_compactificationRemainder_eq hι₁ hι₂ hq hcomm).symm ▸ y.property)⟩
 
 @[simp, grind =]
 theorem coe_remainderRestrict (hι₁ : IsHausdorffCompactification ι₁)
     (hι₂ : IsHausdorffCompactification ι₂) {q : Y₁ → Y₂} (hq : Continuous q) (hcomm : q ∘ ι₁ = ι₂)
-    (y : compactificationRemainder ι₁) : (remainderRestrict hι₁ hι₂ hq hcomm y : Y₂) = q y.1 := rfl
+    (y : compactificationRemainder ι₁) : (remainderRestrict hι₁ hι₂ hq hcomm y : Y₂) = q y.val :=
+      rfl
 
 /-- Continuity of the restricted remainder map
 $\partial q : \partial_{\iota_1} Y_1 \to \partial_{\iota_2} Y_2$. -/
 theorem continuous_remainderRestrict (hι₁ : IsHausdorffCompactification ι₁)
     (hι₂ : IsHausdorffCompactification ι₂) {q : Y₁ → Y₂}
     (hq : Continuous q) (hcomm : q ∘ ι₁ = ι₂) : Continuous (remainderRestrict hι₁ hι₂ hq hcomm) :=
-  (hq.comp continuous_subtype_val).subtype_mk _
+  (hq.comp continuous_subtypeVal).subtype_mk _
 
 /-- Surjectivity of the restricted remainder map $\partial q$. -/
 theorem surjective_remainderRestrict (hι₁ : IsHausdorffCompactification ι₁)
@@ -349,7 +350,7 @@ theorem isProperMap_remainderRestrict (hι₁ : IsHausdorffCompactification ι�
     (hι₂ : IsHausdorffCompactification ι₂) {q : Y₁ → Y₂}
     (hq : Continuous q) (hcomm : q ∘ ι₁ = ι₂) : IsProperMap (remainderRestrict hι₁ hι₂ hq hcomm) :=
   (isProperMap_of_continuous_comp_eq hι₁ hι₂ hq hcomm).of_isEmbedding_of_range_eq
-    IsEmbedding.subtypeVal IsEmbedding.subtypeVal rfl (by
+    IsInducing.subtypeVal IsEmbedding.subtypeVal rfl (by
       rw [Subtype.range_coe, Subtype.range_coe,
         preimage_compactificationRemainder_eq hι₁ hι₂ hq hcomm])
 
@@ -461,7 +462,7 @@ def remainderMap (f : Hom C₁ C₂) : C(C₁.remainder, C₂.remainder) :=
     C₂.isHausdorffCompactification_emb f.continuous f.comp_emb⟩
 
 @[simp, grind =] theorem coe_remainderMap_apply (f : Hom C₁ C₂) (y : C₁.remainder) :
-    (f.remainderMap y : C₂) = f y.1 := rfl
+    (f.remainderMap y : C₂) = f y.val := rfl
 
 /-- The induced remainder map `f.remainderMap` of a compactification morphism is surjective. -/
 theorem surjective_remainderMap (f : Hom C₁ C₂) : Function.Surjective f.remainderMap :=
@@ -511,7 +512,7 @@ instance instHomeomorphClass : HomeomorphClass (Equiv C₁ C₂) C₁ C₂ where
   e.map_emb' x
 
 /-- Forgetful conversion of an equivalence of Hausdorff compactifications to a morphism. -/
-def toHom (e : Equiv C₁ C₂) : Hom C₁ C₂ := ⟨e.toHomeomorph, e.map_emb'⟩
+def toHom (e : Equiv C₁ C₂) : Hom C₁ C₂ := ⟨e.toHomeomorph.toContinuousMap, e.map_emb'⟩
 
 @[simp] theorem coe_toHom (e : Equiv C₁ C₂) : (e.toHom : C₁ → C₂) = e := rfl
 
@@ -604,8 +605,8 @@ theorem trans_assoc {C₄ : HausdorffCompactification X}
 def remainderHomeomorph (e : Equiv C₁ C₂) : C₁.remainder ≃ₜ C₂.remainder where
   toFun := e.toHom.remainderMap
   invFun := e.symm.toHom.remainderMap
-  left_inv y := Subtype.ext (e.symm_apply_apply y.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  left_inv y := Subtype.ext (e.symm_apply_apply y.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   continuous_toFun := e.toHom.remainderMap.continuous
   continuous_invFun := e.symm.toHom.remainderMap.continuous
 
@@ -614,10 +615,10 @@ theorem remainderHomeomorph_def (e : Equiv C₁ C₂) (y : C₁.remainder) :
     e.remainderHomeomorph y = e.toHom.remainderMap y := rfl
 
 @[simp, grind =] theorem coe_remainderHomeomorph_apply (e : Equiv C₁ C₂) (y : C₁.remainder) :
-    (e.remainderHomeomorph y : C₂) = e y.1 := rfl
+    (e.remainderHomeomorph y : C₂) = e y.val := rfl
 
 @[simp, grind =] theorem coe_remainderHomeomorph_symm_apply (e : Equiv C₁ C₂)
-    (y : C₂.remainder) : (e.remainderHomeomorph.symm y : C₁) = e.symm y.1 := rfl
+    (y : C₂.remainder) : (e.remainderHomeomorph.symm y : C₁) = e.symm y.val := rfl
 
 @[simp] theorem remainderHomeomorph_refl (C : HausdorffCompactification X) :
     (Equiv.refl C).remainderHomeomorph = Homeomorph.refl C.remainder :=
@@ -891,20 +892,21 @@ abbrev RatUnitInterval : Type := {x : Set.Icc (0 : ℝ) 1 // ∃ q : ℚ, (q : �
 /-- `RatUnitInterval` is `[Nontrivial]`, witnessed by $0$ and $1$. -/
 instance instNontrivialRatUnitInterval : Nontrivial RatUnitInterval :=
   ⟨⟨⟨0, by norm_num⟩, ⟨0, by norm_num⟩⟩, ⟨⟨1, by norm_num⟩, ⟨1, by norm_num⟩⟩,
-    fun h ↦ zero_ne_one (congrArg (fun z : RatUnitInterval ↦ z.1.1) h)⟩
+    fun h ↦ zero_ne_one (congrArg (fun z : RatUnitInterval ↦ z.val.val) h)⟩
 
 private lemma exists_subinterval_mem_ball_unitInterval {x : Set.Icc (0 : ℝ) 1}
     {U : Set (Set.Icc (0 : ℝ) 1)} (hU : IsOpen U) (hxU : x ∈ U) :
     ∃ a b : ℝ, a < b ∧ ∀ r : ℝ, a < r → r < b →
       ∃ hr : r ∈ Set.Icc (0 : ℝ) 1, (⟨r, hr⟩ : Set.Icc (0 : ℝ) 1) ∈ U := by
   rcases isOpen_induced_iff.mp hU with ⟨V, hV, rfl⟩
-  rcases Metric.isOpen_iff.mp hV x.1 hxU with ⟨ε, hε, hball⟩
-  have h0 : (0 : ℝ) ≤ x.1 := x.2.1; have h1 : x.1 ≤ 1 := x.2.2
-  refine ⟨max 0 (x.1 - ε / 2), min 1 (x.1 + ε / 2), ?_, fun r har hrb ↦ ?_⟩
+  rcases Metric.isOpen_iff.mp hV x.val hxU with ⟨ε, hε, hball⟩
+  have h0 : (0 : ℝ) ≤ x.val := x.property.1; have h1 : x.val ≤ 1 := x.property.2
+  refine ⟨max 0 (x.val - ε / 2), min 1 (x.val + ε / 2), ?_, fun r har hrb ↦ ?_⟩
   · simp only [lt_min_iff, max_lt_iff]; refine ⟨⟨by norm_num, ?_⟩, ⟨?_, ?_⟩⟩ <;> linarith
   · refine ⟨⟨le_trans (le_max_left _ _) har.le, le_trans hrb.le (min_le_left _ _)⟩, hball ?_⟩
     rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-    exact ⟨by linarith [le_max_right 0 (x.1 - ε / 2)], by linarith [min_le_right 1 (x.1 + ε / 2)]⟩
+    exact ⟨by linarith [le_max_right 0 (x.val - ε / 2)], by linarith [min_le_right 1 (x.val +
+      ε / 2)]⟩
 
 /-- Subspace inclusion `RatUnitInterval → Set.Icc (0 : ℝ) 1` is a Hausdorff compactification. -/
 theorem isHausdorffCompactification_ratUnitInterval :

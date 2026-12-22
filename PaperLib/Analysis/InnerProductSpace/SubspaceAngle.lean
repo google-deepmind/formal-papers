@@ -68,6 +68,11 @@ This module extends `TauCeti.Analysis.InnerProductSpace.Projection.Gap`,
 * `Submodule.maxPrincipalAngle_finTwo_zero_witness`,
   `Submodule.maxPrincipalAngle_finTwo_pi_div_four_witness`,
   `Submodule.maxPrincipalAngle_finTwo_pi_div_two_witness`.
+
+## References
+
+* Mohammad Sababheh, Hamid Reza Moradi, *Numerical Radius Bounds via the Euclidean Operator
+  Radius and Norm*, arXiv:2310.03966 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -399,35 +404,13 @@ section MatrixDistortion
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- The continuous linear equivalence on `EuclideanSpace 𝕜 n` induced by an invertible matrix
-`U : Matrix n n 𝕜`. -/
-private def toEuclideanCLE {U : Matrix n n 𝕜} (hU : IsUnit U) :
-    EuclideanSpace 𝕜 n ≃L[𝕜] EuclideanSpace 𝕜 n :=
-  let hdet : IsUnit U.det := (Matrix.isUnit_iff_isUnit_det U).1 hU
-  { toLinearMap := (Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U :
-      EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n)
-    invFun := Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U⁻¹
-    left_inv := fun x ↦ by
-      change (Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U⁻¹ *
-        Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U) x = x
-      rw [← map_mul, Matrix.nonsing_inv_mul U hdet, map_one]; rfl
-    right_inv := fun x ↦ by
-      change (Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U *
-        Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U⁻¹) x = x
-      rw [← map_mul, Matrix.mul_nonsing_inv U hdet, map_one]; rfl
-    continuous_toFun := (Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U).continuous
-    continuous_invFun := (Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U⁻¹).continuous }
-
-private lemma opNorm_toEuclideanCLE {U : Matrix n n 𝕜} (hU : IsUnit U) :
-    ‖(toEuclideanCLE hU : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n)‖ = ‖U‖ := by
-  rw [show (toEuclideanCLE hU : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n) =
-      Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U from ContinuousLinearMap.ext fun _ ↦ rfl,
-    Matrix.l2_opNorm_toEuclideanCLM]
-
-private lemma opNorm_toEuclideanCLE_symm {U : Matrix n n 𝕜} (hU : IsUnit U) :
-    ‖((toEuclideanCLE hU).symm : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n)‖ = ‖U⁻¹‖ := by
-  rw [show ((toEuclideanCLE hU).symm : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n) =
-      Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U⁻¹ from ContinuousLinearMap.ext fun _ ↦ rfl,
+private lemma opNorm_toEuclideanCLE_symm {U : Matrix n n 𝕜} (hU : U.det ≠ 0) :
+    ‖((U.toEuclideanCLE hU).symm : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n)‖ = ‖U⁻¹‖ := by
+  rw [show ((U.toEuclideanCLE hU).symm : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n) =
+      Matrix.toEuclideanCLM (n := n) (𝕜 := 𝕜) U⁻¹ from
+        ContinuousLinearMap.ext fun y ↦ by
+          rw [ContinuousLinearEquiv.coe_coe, Matrix.toEuclideanCLE_symm_apply,
+            Matrix.toEuclideanCLM_apply],
     Matrix.l2_opNorm_toEuclideanCLM]
 
 /-- **Condition-number distortion of largest principal angles**: for any invertible square matrix
@@ -438,8 +421,13 @@ theorem sin_maxPrincipalAngle_map_toEuclideanLin_le {A : Matrix n n 𝕜} (hA : 
     Real.sin ((U.map (Matrix.toEuclideanLin A)).maxPrincipalAngle
         (V.map (Matrix.toEuclideanLin A))) ≤
       A.l2CondNumber * Real.sin (U.maxPrincipalAngle V) := by
-  have h := Submodule.sin_maxPrincipalAngle_map_le (toEuclideanCLE hA) U V hdim
-  rwa [opNorm_toEuclideanCLE hA, opNorm_toEuclideanCLE_symm hA, ← Matrix.l2CondNumber_def] at h
+  have hdet : A.det ≠ 0 := ((Matrix.isUnit_iff_isUnit_det A).1 hA).ne_zero
+  have hlin : (A.toEuclideanCLE hdet : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) =
+      Matrix.toEuclideanLin A :=
+    LinearMap.ext (A.toEuclideanCLE_apply hdet)
+  have h := Submodule.sin_maxPrincipalAngle_map_le (A.toEuclideanCLE hdet) U V hdim
+  rwa [hlin, Matrix.coe_toEuclideanCLE, Matrix.l2_opNorm_toEuclideanCLM,
+    opNorm_toEuclideanCLE_symm hdet, ← Matrix.l2CondNumber_def] at h
 
 /-- **Condition-number distortion of one-dimensional vector angles**: for any invertible square
 matrix `A : Matrix n n 𝕜` and nonzero vectors `x, u : EuclideanSpace 𝕜 n`,
@@ -448,8 +436,11 @@ theorem sin_vecAngle_toEuclideanLin_le {A : Matrix n n 𝕜} (hA : IsUnit A)
     {x u : EuclideanSpace 𝕜 n} (hx : x ≠ 0) (hu : u ≠ 0) :
     Real.sin (Submodule.vecAngle 𝕜 (Matrix.toEuclideanLin A x) (Matrix.toEuclideanLin A u)) ≤
       A.l2CondNumber * Real.sin (Submodule.vecAngle 𝕜 x u) := by
-  have h := Submodule.sin_vecAngle_map_le (toEuclideanCLE hA) hx hu
-  rwa [opNorm_toEuclideanCLE hA, opNorm_toEuclideanCLE_symm hA, ← Matrix.l2CondNumber_def] at h
+  have hdet : A.det ≠ 0 := ((Matrix.isUnit_iff_isUnit_det A).1 hA).ne_zero
+  have h := Submodule.sin_vecAngle_map_le (A.toEuclideanCLE hdet) hx hu
+  rwa [Matrix.toEuclideanCLE_apply, Matrix.toEuclideanCLE_apply, Matrix.coe_toEuclideanCLE,
+    Matrix.l2_opNorm_toEuclideanCLM, opNorm_toEuclideanCLE_symm hdet,
+    ← Matrix.l2CondNumber_def] at h
 
 /-- **Tangent formula for an oblique coordinate decomposition**: if `A⁻¹ x = e_i + w` where
 `e_i = EuclideanSpace.single i (1 : 𝕜)` and `⟪e_i, w⟫_𝕜 = 0`, then

@@ -49,6 +49,12 @@ on canonical Mathlib `SimpleGraph` carriers (`SimpleGraph.IsIndepSet` and `Simpl
   `SimpleGraph.exists_isIntegralColoring_one_lt_vertexWeight_bot_fin_two`, and positive/negative
   witnesses for `SimpleGraph.IsFractionalColoring`, `SimpleGraph.IsIntegralColoring`, and
   `SimpleGraph.IsSupportedOnIndepSets`.
+
+## References
+
+* Yucheng Liu, Lawrence Ong, Phee Lep Yeoh, Parastoo Sadeghi, Joerg Kliewer, et al.,
+  *Information Leakage in Index Coding With Sensitive and Non-Sensitive Messages*,
+  arXiv:2205.10827 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -724,7 +730,7 @@ theorem IsIntegralColoring.toColoring_eq_iff_mem {γ : Finset V → ℝ}
     hγ.toColoring hvw v = c ↔ v ∈ (c : Finset V) :=
   ⟨fun h ↦ h ▸ hγ.toColoring_mem hvw v, fun hv ↦ Subtype.ext <|
     (hγ.existsUnique_activeIndepSet hvw v).unique
-      (hγ.existsUnique_activeIndepSet hvw v).choose_spec.1 ⟨c.2, hv⟩⟩
+      (hγ.existsUnique_activeIndepSet hvw v).choose_spec.1 ⟨c.property, hv⟩⟩
 
 /-- Two vertices receive the same color under `hγ.toColoring hvw` if and only if they belong to a
 common active independent set of `γ`. -/
@@ -732,7 +738,7 @@ theorem IsIntegralColoring.toColoring_eq_iff {γ : Finset V → ℝ} (hγ : G.Is
     (hvw : ∀ v : V, G.vertexWeight γ v = 1) (x y : V) :
     hγ.toColoring hvw x = hγ.toColoring hvw y ↔
       ∃ S ∈ G.activeIndepSets γ, x ∈ S ∧ y ∈ S := by
-  refine ⟨fun hxy ↦ ⟨(hγ.toColoring hvw x : Finset V), (hγ.toColoring hvw x).2,
+  refine ⟨fun hxy ↦ ⟨(hγ.toColoring hvw x : Finset V), (hγ.toColoring hvw x).property,
     hγ.toColoring_mem hvw x, hxy ▸ hγ.toColoring_mem hvw y⟩, fun ⟨S, hS, hx, hy⟩ ↦ ?_⟩
   let c : G.activeIndepSets γ := ⟨S, hS⟩
   rw [(hγ.toColoring_eq_iff_mem hvw x c).mpr hx, (hγ.toColoring_eq_iff_mem hvw y c).mpr hy]
@@ -755,7 +761,7 @@ theorem IsIntegralColoring.subsetContainerWeight_of_nonempty {γ : Finset V → 
       simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_singleton]
       refine ⟨fun ⟨hZ, hSZ⟩ ↦ congrArg Subtype.val
         (((hγ.toColoring_eq_iff_mem hvw v₀ ⟨Z, hZ⟩).mpr (hSZ hv₀)).symm.trans (hc v₀ hv₀)),
-        fun hZ ↦ hZ ▸ ⟨c.2, fun v hv ↦ (hγ.toColoring_eq_iff_mem hvw v c).mp (hc v hv)⟩⟩
+        fun hZ ↦ hZ ▸ ⟨c.property, fun v hv ↦ (hγ.toColoring_eq_iff_mem hvw v c).mp (hc v hv)⟩⟩
     rw [hset]
     simp
   · have hset : (Set.toFinite {Z : Finset V | Z ∈ G.activeIndepSets γ ∧ S ⊆ Z}).toFinset = ∅ := by

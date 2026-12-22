@@ -303,7 +303,7 @@ instance transvectionSubgroup_comap_normal (hB : B.IsAlt) :
     (p := fun x _ ↦ (g : M ≃ₗ[R] M) * x * (g : M ≃ₗ[R] M)⁻¹ ∈ hB.transvectionSubgroup)
     ?_ ?_ ?_ ?_ hn
   · rintro _ ⟨v, c, rfl⟩
-    rw [mul_symplecticTransvection_inv_of_mem_isometryGroup hB g.2 v c]
+    rw [mul_symplecticTransvection_inv_of_mem_isometryGroup hB g.property v c]
     exact symplecticTransvection_mem_transvectionSubgroup hB ((g : M ≃ₗ[R] M) v) c
   · simp
   · intro x y _ _ hx hy
@@ -342,7 +342,7 @@ theorem symplecticTransvection_self (hB : B.IsAlt) (v : M) (c : R) :
 theorem orthogonal_span_singleton_le_fixedSubmodule_symplecticTransvection
     (hB : B.IsAlt) (v : M) (c : R) :
     B.orthogonal (R ∙ v) ≤ LinearMap.fixedSubmodule (hB.symplecticTransvection v c) := by
-  intro x hx; rw [LinearMap.mem_fixedSubmodule_iff, LinearEquiv.coe_coe]
+  intro x hx; rw [LinearMap.mem_fixedSubmodule_iff, LinearEquiv.coe_toLinearMap]
   exact symplecticTransvection_apply_eq_self_of_mem_orthogonal hB c hx
 
 /-- Every symplectic transvection has `LinearEquiv.det` equal to `1`. -/
@@ -652,9 +652,9 @@ private lemma liftOrthogonalAut_apply_left {V : Type*} [AddCommGroup V] [Module 
 
 private lemma liftOrthogonalAut_apply_right {V : Type*} [AddCommGroup V] [Module K V]
     {P Z : Submodule K V} (hc : IsCompl P Z) (g : Z ≃ₗ[K] Z) (z : Z) :
-    liftOrthogonalAut hc g z.1 = (g z).1 := by
+    liftOrthogonalAut hc g z.val = (g z).val := by
   let E := Submodule.prodEquivOfIsCompl P Z hc
-  have hsymm : E.symm z.1 = (0, z) := E.symm_apply_eq.mpr (by simp [E])
+  have hsymm : E.symm z.val = (0, z) := E.symm_apply_eq.mpr (by simp [E])
   simp [liftOrthogonalAut, E, hsymm]
 
 private lemma liftOrthogonalAut_symplecticTransvection {V : Type*} [AddCommGroup V] [Module K V]
@@ -663,12 +663,12 @@ private lemma liftOrthogonalAut_symplecticTransvection {V : Type*} [AddCommGroup
     (hZ_alt : (B.restrict (B.orthogonal P)).IsAlt)
     (w : B.orthogonal P) (c : K) :
     liftOrthogonalAut hc (hZ_alt.symplecticTransvection w c) =
-      hB.symplecticTransvection w.1 c := by
+      hB.symplecticTransvection w.val c := by
   ext x
   obtain ⟨p, hp, z, hz, rfl⟩ := Submodule.mem_sup.mp (hc.sup_eq_top ▸ Submodule.mem_top (x := x))
   rw [map_add, map_add, liftOrthogonalAut_apply_left hc _ hp,
     liftOrthogonalAut_apply_right hc _ ⟨z, hz⟩]
-  have hwp : B w.1 p = 0 := hB.isRefl p w.1 (mem_orthogonal_iff.mp w.2 p hp)
+  have hwp : B w.val p = 0 := hB.isRefl p w.val (mem_orthogonal_iff.mp w.property p hp)
   rw [symplecticTransvection_apply_eq_self hB c hwp]; simp
 
 private theorem transvectionSubgroup_eq_isometryGroup_aux (n : ℕ) :
@@ -709,25 +709,22 @@ private theorem transvectionSubgroup_eq_isometryGroup_aux (n : ℕ) :
     rw [← mem_isometryGroup_iff.mp hu_iso p (u.symm z), huP p hp, u.apply_symm_apply]
     exact hz p hp
   let uZ : Z ≃ₗ[K] Z :=
-    { toFun := fun z ↦ ⟨u z.1, huZ z.1 z.2⟩
-      invFun := fun z ↦ ⟨u.symm z.1, huZ_symm z.1 z.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add u x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul u r x.1)
-      left_inv := fun x ↦ Subtype.ext (u.symm_apply_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (u.apply_symm_apply x.1) }
-  have hZ_alt : (B.restrict Z).IsAlt := fun z ↦ hB.self_eq_zero z.1
+    { toFun := fun z ↦ ⟨u z.val, huZ z.val z.property⟩
+      invFun := fun z ↦ ⟨u.symm z.val, huZ_symm z.val z.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add u x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_smul u r x.val)
+      left_inv := fun x ↦ Subtype.ext (u.symm_apply_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (u.apply_symm_apply x.val) }
+  have hZ_alt : (B.restrict Z).IsAlt := fun z ↦ hB.self_eq_zero z.val
   have hZ_nd : (B.restrict Z).Nondegenerate :=
     hB.restrict_nondegenerate_orthogonal_span_pair hfe hnd
   have huZ_iso : uZ ∈ (B.restrict Z).isometryGroup := by
-    rw [mem_isometryGroup_iff]; intro x y; exact mem_isometryGroup_iff.mp hu_iso x.1 y.1
-  have hZ_dim : finrank K Z + 2 = n := hn ▸ hB.finrank_orthogonal_span_pair_add_two hfe
+    rw [mem_isometryGroup_iff]; intro x y; exact mem_isometryGroup_iff.mp hu_iso x.val y.val
+  have hef : B e f ≠ 0 := fun h ↦ one_ne_zero (hfe.symm.trans (hB.isRefl e f h))
+  have hZ_dim : finrank K Z + 2 = n := hn ▸ hB.finrank_orthogonal_span_pair_add_two hef
   have hZ_eq := ih (finrank K Z) (by omega) Z rfl (B.restrict Z) hZ_alt hZ_nd
   rw [← hZ_eq] at huZ_iso
-  have hP_nd : (B.restrict P).Nondegenerate :=
-    B.nondegenerate_restrict_of_disjoint_orthogonal hB.isRefl
-      ((disjoint_orthogonal_of_restrict_nondegenerate hZ_nd).symm.mono_left
-        (le_orthogonal_orthogonal hB.isRefl))
-  have hc : IsCompl P Z := B.isCompl_orthogonal_of_restrict_nondegenerate hB.isRefl hP_nd
+  have hc : IsCompl P Z := hB.isCompl_span_pair_orthogonal hfe
   have hu_lift : liftOrthogonalAut hc uZ = u := by
     ext x
     obtain ⟨p, hp, z, hz, rfl⟩ := Submodule.mem_sup.mp (hc.sup_eq_top ▸ Submodule.mem_top (x := x))
@@ -741,7 +738,7 @@ private theorem transvectionSubgroup_eq_isometryGroup_aux (n : ℕ) :
     rintro _ ⟨w', c, rfl⟩
     change liftOrthogonalAut hc (hZ_alt.symplecticTransvection w' c) ∈ hB.transvectionSubgroup
     rw [liftOrthogonalAut_symplecticTransvection hB hc hZ_alt w' c]
-    exact symplecticTransvection_mem_transvectionSubgroup hB w'.1 c
+    exact symplecticTransvection_mem_transvectionSubgroup hB w'.val c
   have hu_mem : u ∈ hB.transvectionSubgroup := hmap_le ⟨uZ, huZ_iso, hu_lift⟩
   have hgu : g = h * u := by simp [u]
   rw [hgu]; exact mul_mem hh_mem hu_mem

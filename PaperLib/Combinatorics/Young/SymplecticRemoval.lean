@@ -1,13 +1,15 @@
 module
 
 public import PaperLib.Combinatorics.Young.SymplecticColumn
+import PaperLib.Combinatorics.Young.SymplecticReduction
 
 /-!
 # Watanabe's Removal Subword on Single-Column Tableaux
 
 This module implements Watanabe's removal subword (`Young.remCol`, `TauCeti.BoundedSSYT.rem`)
 on single-column tableaux over `{1, …, 2n}`, establishing its recursive, containment, entrywise,
-parity-swap symmetry, lower-bound, and initial-interval properties.
+parity-swap symmetry, lower-bound, and initial-interval properties, factored onto the canonical
+0-indexed removal operators in `PaperLib.Combinatorics.Young.SymplecticReduction`.
 
 ## Main declarations
 
@@ -35,34 +37,15 @@ parity-swap symmetry, lower-bound, and initial-interval properties.
   `TauCeti.BoundedSSYT.rem_sublist`, `TauCeti.BoundedSSYT.even_length_rem`,
   `TauCeti.BoundedSSYT.mem_rem_iff_paritySwap_mem`.
 
-Literature correspondence with Watanabe (2025, *J. Comb. Algebra*, DOI 10.4171/JCA/113,
-Sections 2.5 and 4.2); textbook exposition
-(`\label{sec:young-symplectic-removal}`):
-- `\label{def:young-remcol}`: `Young.remColRev`, `Young.remColRev_nil`,
-  `Young.remColRev_singleton`, `Young.remColRev_cons_cons`, `Young.remCol`, `Young.remCol_def`,
-  `Young.remCol_nil`, `Young.remCol_singleton`, `Young.remCol_append_pair`, `Young.remCol_sublist`,
-  `Young.length_remCol_le`, `Young.even_length_remCol`, `Young.pairwise_lt_remCol`,
-  `Young.mem_remCol_bounds`, `Young.remCol_nodup`, `TauCeti.BoundedSSYT.rem`,
-  `TauCeti.BoundedSSYT.rem_def`, `TauCeti.BoundedSSYT.rem_sublist`,
-  `TauCeti.BoundedSSYT.even_length_rem`.
-- `\label{prop:young-remcol-containment}`: `Young.even_of_append_singleton_mem_remCol`,
-  `Young.even_last_of_last_mem_remCol`, `Young.remCol_append_singleton_of_not_mem`,
-  `Young.remCol_append_singleton_eq_of_odd`, `Young.remCol_append_singleton_of_odd`,
-  `Young.remCol_append_pair_of_mem`, `Young.remCol_append_singleton_sublist`,
-  `Young.remCol_take_sublist`.
-- `\label{prop:young-remcol-char}`: `Young.remCol_eq_take_of_forall_not_mem`,
-  `Young.mem_remCol_iff_mem_remCol_take_add_two`, `Young.getElem_mem_remCol_iff`,
-  `Young.mem_remCol_iff_paritySwap_mem`, `Young.getElem_mem_remCol_iff_paritySwap_mem`,
-  `TauCeti.BoundedSSYT.mem_rem_iff_paritySwap_mem`,
-  `Young.two_mul_le_add_length_remCol_take_of_odd`,
-  `Young.two_mul_sub_le_length_remCol_take_of_odd`,
-  `Young.two_mul_le_add_length_remCol_take_succ_of_even`,
-  `Young.two_mul_sub_le_length_remCol_take_succ_of_even`.
-- `\label{cor:young-remcol-range}`: `Young.remCol_range'_one_even`,
-  `Young.remCol_range'_one_odd`, `Young.remCol_eq_self_iff`.
+## References
+
+* H. Watanabe, *Crystal bases of modified quantum affine algebras of type $C_n$*, J. Comb. Algebra
+  (2025), doi:10.4171/JCA/113, Sections 2.5 and 4.2.
+* Olga Azenhas, *The inverse reduction map in the quantum Littlewood-Richardson bijection*,
+  arXiv:2606.24840 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Young
 
@@ -97,7 +80,7 @@ private theorem range'_one_add (n m : ℕ) :
 
 /-- Auxiliary reversed-order recursion implementing Watanabe's removal subword from the right end
 of a column list. -/
-def remColRev : List ℕ → List ℕ
+@[expose] def remColRev : List ℕ → List ℕ
   | [] => []
   | [_] => []
   | y :: x :: r =>
@@ -123,7 +106,7 @@ theorem remColRev_cons_cons (y x : ℕ) (r : List ℕ) :
         remColRev (x :: r) := rfl
 
 /-- **Watanabe's removal subword** `remCol a` of a 1-based column list `a : List ℕ`. -/
-def remCol (a : List ℕ) : List ℕ :=
+@[expose] def remCol (a : List ℕ) : List ℕ :=
   (remColRev a.reverse).reverse
 
 /-- Definitional formula for `Young.remCol`. -/
@@ -490,63 +473,166 @@ theorem getElem_mem_remCol_iff_paritySwap_mem {a : List ℕ} {i : ℕ} (hi : i <
     a[i] ∈ remCol a ↔ Nat.paritySwap a[i] ∈ remCol a :=
   mem_remCol_iff_paritySwap_mem a a[i]
 
+private theorem map_sub_one_nodup {xs : List ℕ} (hnd : xs.Nodup) (hpos : ∀ x ∈ xs, 1 ≤ x) :
+    (xs.map (· - 1)).Nodup := by
+  refine List.Nodup.map_on ?_ hnd
+  intro x hx y hy hxy
+  have hx1 := hpos x hx
+  have hy1 := hpos y hy
+  omega
+
+private theorem map_sub_one_pairwise_gt {xs : List ℕ} (hpw : xs.Pairwise (· > ·))
+    (hpos : ∀ x ∈ xs, 1 ≤ x) : (xs.map (· - 1)).Pairwise (· > ·) := by
+  rw [List.pairwise_map]
+  refine hpw.imp_of_mem fun {x y} hx hy hxy ↦ ?_
+  have hx1 := hpos x hx
+  have hy1 := hpos y hy
+  omega
+
+private theorem map_sub_one_pairwise_lt {xs : List ℕ} (hpw : xs.Pairwise (· < ·))
+    (hpos : ∀ x ∈ xs, 1 ≤ x) : (xs.map (· - 1)).Pairwise (· < ·) := by
+  rw [List.pairwise_map]
+  refine hpw.imp_of_mem fun {x y} hx hy hxy ↦ ?_
+  have hx1 := hpos x hx
+  have hy1 := hpos y hy
+  omega
+
+private theorem toFinset_remColRev_map_sub_one :
+    ∀ (xs : List ℕ), xs.Nodup → (∀ x ∈ xs, 1 ≤ x) →
+      (remColRev xs).toFinset = (SymplecticTableau.remRevList (xs.map (· - 1))).image (· + 1) ∧
+        (remColRev xs).length = (SymplecticTableau.remRevList (xs.map (· - 1))).card
+  | [], _, _ => by simp
+  | [_], _, _ => by simp
+  | y :: x :: r, hnd, hpos => by
+    have hnd1 : (x :: r).Nodup := (List.nodup_cons.mp hnd).2
+    have hnd2 : r.Nodup := (List.nodup_cons.mp hnd1).2
+    have hpos1 : ∀ z ∈ x :: r, 1 ≤ z := fun z hz ↦ hpos z (List.mem_cons_of_mem _ hz)
+    have hpos2 : ∀ z ∈ r, 1 ≤ z := fun z hz ↦ hpos1 z (List.mem_cons_of_mem _ hz)
+    have ihr := toFinset_remColRev_map_sub_one r hnd2 hpos2
+    have ih1 := toFinset_remColRev_map_sub_one (x :: r) hnd1 hpos1
+    have hy1 : 1 ≤ y := hpos y List.mem_cons_self
+    have hx1 : 1 ≤ x := hpos1 x List.mem_cons_self
+    have hlen_le : (SymplecticTableau.remRevList (r.map (· - 1))).card ≤ r.length := by
+      rw [← ihr.2]; exact (remColRev_sublist r).length_le
+    have hcond_iff :
+        (Even y ∧ x + 1 = y ∧ y < 2 * (r.length + 2) - (remColRev r).length - 1) ↔
+        (¬ Even (y - 1) ∧ (x - 1) + 1 = y - 1 ∧
+          y - 1 < 2 * ((r.map (· - 1)).length + 1) -
+            (SymplecticTableau.remRevList (r.map (· - 1))).card) := by
+      have hev : Even y ↔ ¬ Even (y - 1) := by
+        rw [Nat.even_iff, Nat.even_iff]
+        constructor <;> intro <;> omega
+      rw [ihr.2, List.length_map]
+      exact and_congr hev (and_congr (by constructor <;> intro <;> omega)
+        (by constructor <;> intro <;> omega))
+    rw [remColRev_cons_cons, List.map_cons, List.map_cons,
+      SymplecticTableau.remRevList_cons_cons]
+    by_cases h1 : Even y ∧ x + 1 = y ∧ y < 2 * (r.length + 2) - (remColRev r).length - 1
+    · have h2 := hcond_iff.mp h1
+      rw [ite_eq_left_iff.mpr (fun hn ↦ absurd h1 hn),
+        ite_eq_left_iff.mpr (fun hn ↦ absurd h2 hn)]
+      have htoF :
+          (y :: x :: remColRev r).toFinset =
+            (insert (x - 1) (insert (y - 1)
+              (SymplecticTableau.remRevList (r.map (· - 1))))).image (· + 1) := by
+        ext z
+        simp only [List.toFinset_cons, Finset.mem_insert, Finset.mem_image, ihr.1]
+        constructor
+        · rintro (hzy | hzx | hz)
+          · exact ⟨y - 1, Or.inr (Or.inl rfl), by omega⟩
+          · exact ⟨x - 1, Or.inl rfl, by omega⟩
+          · rcases hz with ⟨w, hw, rfl⟩
+            exact ⟨w, Or.inr (Or.inr hw), rfl⟩
+        · rintro ⟨w, (rfl | rfl | hw), rfl⟩
+          · right; left; omega
+          · left; omega
+          · right; right; exact ⟨w, hw, rfl⟩
+      have hnd_rem : (y :: x :: remColRev r).Nodup :=
+        hnd.sublist (((remColRev_sublist r).cons_cons x).cons_cons y)
+      refine ⟨htoF, ?_⟩
+      rw [← List.toFinset_card_of_nodup hnd_rem, htoF,
+        Finset.card_image_of_injective _ (fun _ _ h ↦ by omega)]
+    · have h2 : ¬ (¬ Even (y - 1) ∧ (x - 1) + 1 = y - 1 ∧
+          y - 1 < 2 * ((r.map (· - 1)).length + 1) -
+            (SymplecticTableau.remRevList (r.map (· - 1))).card) :=
+        mt hcond_iff.mpr h1
+      rw [ite_eq_right_iff.mpr (fun hp ↦ absurd hp h1),
+        ite_eq_right_iff.mpr (fun hp ↦ absurd hp h2)]
+      exact ih1
+termination_by xs => xs.length
+
+private theorem eq_of_pairwise_gt_of_toFinset_eq {xs ys : List ℕ}
+    (hx : xs.Pairwise (· > ·)) (hy : ys.Pairwise (· > ·)) (heq : xs.toFinset = ys.toFinset) :
+    xs = ys :=
+  (List.perm_of_nodup_nodup_toFinset_eq hx.nodup hy.nodup heq).eq_of_pairwise
+    (fun _ _ _ _ h1 h2 ↦ absurd h1 (lt_asymm h2)) hx hy
+
+private theorem sort_ge_map_sub_one {a : List ℕ} (ha : a.Pairwise (· < ·))
+    (hpos : ∀ x ∈ a, 1 ≤ x) :
+    ((a.map (· - 1)).toFinset).sort (· ≥ ·) = a.reverse.map (· - 1) := by
+  have hpw_sort : (((a.map (· - 1)).toFinset).sort (· ≥ ·)).Pairwise (· > ·) :=
+    ((Finset.pairwise_sort _ (· ≥ ·)).and (Finset.sort_nodup _ _)).imp fun h ↦
+      lt_of_le_of_ne h.1 h.2.symm
+  have hpw_rev : (a.reverse.map (· - 1)).Pairwise (· > ·) := by
+    have hrev : a.reverse.Pairwise (· > ·) := List.pairwise_reverse.mpr ha
+    exact map_sub_one_pairwise_gt hrev fun x hx ↦ hpos x (List.mem_reverse.mp hx)
+  refine eq_of_pairwise_gt_of_toFinset_eq hpw_sort hpw_rev ?_
+  ext z
+  simp
+
+private theorem toFinset_remCol_eq {a : List ℕ} (ha : a.Pairwise (· < ·))
+    (hpos : ∀ x ∈ a, 1 ≤ x) :
+    (remCol a).toFinset =
+      (SymplecticTableau.remFinset (a.map (· - 1)).toFinset).image (· + 1) := by
+  rw [remCol_def, SymplecticTableau.remFinset_def, sort_ge_map_sub_one ha hpos,
+    List.toFinset_reverse]
+  have hnd : a.reverse.Nodup := List.nodup_reverse.mpr ha.nodup
+  have hpos_rev : ∀ x ∈ a.reverse, 1 ≤ x := fun x hx ↦ hpos x (List.mem_reverse.mp hx)
+  exact (toFinset_remColRev_map_sub_one a.reverse hnd hpos_rev).1
+
+private theorem length_remCol_eq_card_remFinset {a : List ℕ} (ha : a.Pairwise (· < ·))
+    (hpos : ∀ x ∈ a, 1 ≤ x) :
+    (remCol a).length = (SymplecticTableau.remFinset (a.map (· - 1)).toFinset).card := by
+  rw [← List.toFinset_card_of_nodup (remCol_nodup ha.nodup), toFinset_remCol_eq ha hpos,
+    Finset.card_image_of_injective _ (fun _ _ h ↦ by omega)]
+
 private theorem two_mul_le_remCol_combined {a : List ℕ} (ha : a.Pairwise (· < ·))
     (hpos : ∀ x ∈ a, 1 ≤ x) :
     ∀ i : ℕ, (hi : i < a.length) →
       (¬ Even a[i] → 2 * (i + 1) ≤ a[i] + 1 + (remCol (a.take i)).length) ∧
       (Even a[i] → 2 * (i + 1) ≤ a[i] + (remCol (a.take (i + 1))).length) := by
   intro i hi
-  induction i with
-  | zero =>
-    have ha0_pos : 1 ≤ a[0] := hpos a[0] (List.getElem_mem hi)
-    refine ⟨fun _ ↦ by omega, fun heven ↦ ?_⟩
-    rcases heven with ⟨k, hk⟩; omega
-  | succ i ih =>
-    have hi' : i < a.length := Nat.lt_of_succ_lt hi
-    have ih' := ih hi'
-    have hlt_prev : a[i] < a[i + 1] :=
-      (List.pairwise_iff_getElem.mp ha) i (i + 1) hi' hi (Nat.lt_succ_self i)
-    refine ⟨fun hodd ↦ ?_, fun heven ↦ ?_⟩
-    · by_cases he_prev : Even a[i]
-      · have h2 := ih'.2 he_prev; omega
-      · have h1 := ih'.1 he_prev
-        have hdiff : a[i] + 2 ≤ a[i + 1] := by
-          rcases Nat.even_or_odd a[i] with h | ⟨m, hm⟩
-          · exact absurd h he_prev
-          · rcases Nat.even_or_odd a[i + 1] with h' | ⟨k, hk⟩
-            · exact absurd h' hodd
-            · omega
-        have hsub : (remCol (a.take i)).length ≤ (remCol (a.take (i + 1))).length := by
-          rw [take_succ_eq_append hi']
-          exact (remCol_append_singleton_sublist (a.take i) a[i]).length_le
-        omega
-    · have hlen_i : (a.take i).length = i := List.length_take_of_le hi'.le
-      rw [show i + 1 + 1 = i + 2 from rfl, take_add_two_eq_append hi, remCol_append_pair, hlen_i]
-      split_ifs with hcond
-      · have hodd_prev : ¬ Even a[i] := by
-          have h1 : Even (a[i] + 1) := hcond.2.1 ▸ heven
-          rwa [Nat.even_add_one] at h1
-        have h1 := ih'.1 hodd_prev
-        have hlen_app : (remCol (a.take i) ++ [a[i], a[i + 1]]).length =
-            (remCol (a.take i)).length + 2 := by simp
-        rw [hlen_app]; omega
-      · have hlen_sub : (remCol (a.take i)).length ≤ (remCol (a.take i ++ [a[i]])).length :=
-          (remCol_append_singleton_sublist (a.take i) a[i]).length_le
-        by_cases hsucc : a[i] + 1 = a[i + 1]
-        · have heven_r : Even (remCol (a.take i)).length := even_length_remCol (a.take i)
-          have hr_le : (remCol (a.take i)).length ≤ i := by
-            simpa [hlen_i] using length_remCol_le (a.take i)
-          have hnot_lt : ¬ a[i + 1] < 2 * (i + 2) - (remCol (a.take i)).length - 1 :=
-            fun hlt ↦ hcond ⟨heven, hsucc, hlt⟩
-          rcases heven_r with ⟨m, hm⟩; rcases heven with ⟨k, hk⟩; omega
-        · by_cases he_prev : Even a[i]
-          · have h2 := ih'.2 he_prev; rw [take_succ_eq_append hi'] at h2; omega
-          · have h1 := ih'.1 he_prev
-            have hdiff : a[i] + 3 ≤ a[i + 1] := by
-              rcases Nat.even_or_odd a[i] with h | ⟨m, hm⟩
-              · exact absurd h he_prev
-              · rcases heven with ⟨k, hk⟩; omega
-            omega
+  have ha1 : (a.take (i + 1)).Pairwise (· < ·) := ha.take
+  have hpos1 : ∀ x ∈ a.take (i + 1), 1 ≤ x := fun x hx ↦ hpos x (List.mem_of_mem_take hx)
+  have hrev_pw : (a.take (i + 1)).reverse.Pairwise (· > ·) := List.pairwise_reverse.mpr ha1
+  have hpos_rev : ∀ x ∈ (a.take (i + 1)).reverse, 1 ≤ x :=
+    fun x hx ↦ hpos1 x (List.mem_reverse.mp hx)
+  have hxs_pw : ((a.take (i + 1)).reverse.map (· - 1)).Pairwise (· > ·) :=
+    map_sub_one_pairwise_gt hrev_pw hpos_rev
+  have htake_eq : a.take (i + 1) = a.take i ++ [a[i]] := take_succ_eq_append hi
+  have hxs_eq : (a.take (i + 1)).reverse.map (· - 1) =
+      (a[i] - 1) :: ((a.take i).reverse.map (· - 1)) := by
+    rw [htake_eq, List.reverse_append]; simp
+  rw [hxs_eq] at hxs_pw
+  have ⟨hb1, hb2⟩ := SymplecticTableau.two_mul_pred_length_le_add_card_remRevList
+    (a[i] - 1) ((a.take i).reverse.map (· - 1)) hxs_pw
+  have hcard_eq : (SymplecticTableau.remRevList
+      ((a[i] - 1) :: ((a.take i).reverse.map (· - 1)))).card =
+      (remCol (a.take (i + 1))).length := by
+    rw [← hxs_eq, remCol_def, List.length_reverse]
+    exact (toFinset_remColRev_map_sub_one (a.take (i + 1)).reverse
+      (List.nodup_reverse.mpr ha1.nodup) hpos_rev).2.symm
+  have hlen_pref : ((a.take i).reverse.map (· - 1)).length = i := by
+    rw [List.length_map, List.length_reverse, List.length_take_of_le hi.le]
+  have ha_pos : 1 ≤ a[i] := hpos a[i] (List.getElem_mem hi)
+  rw [hcard_eq, hlen_pref] at hb1 hb2
+  refine ⟨fun hodd ↦ ?_, fun heven ↦ ?_⟩
+  · have hrem_eq : remCol (a.take (i + 1)) = remCol (a.take i) := by
+      rw [htake_eq]; exact remCol_append_singleton_eq_of_odd hodd
+    rw [hrem_eq] at hb1; omega
+  · have hodd_sub : ¬ Even (a[i] - 1) := by rw [Nat.even_iff] at heven ⊢; omega
+    have h2 := hb2 hodd_sub
+    omega
 
 /-- Lower bound on `(remCol (a.take i)).length` at an odd entry `a[i]`. -/
 theorem two_mul_le_add_length_remCol_take_of_odd {a : List ℕ} (ha : a.Pairwise (· < ·))
@@ -574,97 +660,70 @@ theorem two_mul_sub_le_length_remCol_take_succ_of_even {a : List ℕ} (ha : a.Pa
 
 /-! ### 4. Initial intervals and full-removal characterization -/
 
+private theorem range'_one_pairwise_lt (l : ℕ) : (List.range' 1 l).Pairwise (· < ·) :=
+  List.pairwise_iff_getElem.mpr fun i j _ hj hij ↦ by simp; omega
+
+private theorem range'_one_pos (l : ℕ) : ∀ x ∈ List.range' 1 l, 1 ≤ x := by
+  intro x hx; rw [List.mem_range'] at hx; omega
+
+private theorem range'_one_map_sub_one_toFinset (l : ℕ) :
+    ((List.range' 1 l).map (· - 1)).toFinset = Finset.range l := by
+  ext z
+  simp only [List.mem_toFinset, List.mem_map, List.mem_range', Finset.mem_range]
+  constructor
+  · rintro ⟨w, ⟨i, hi, rfl⟩, rfl⟩; omega
+  · intro hz; exact ⟨z + 1, ⟨z, hz, by omega⟩, by omega⟩
+
 /-- For even `l`, `remCol (List.range' 1 l) = List.range' 1 l`. -/
 theorem remCol_range'_one_even {l : ℕ} (hl : Even l) :
     remCol (List.range' 1 l) = List.range' 1 l := by
-  rcases hl with ⟨k, rfl⟩
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have heq : List.range' 1 (k + 1 + (k + 1)) =
-        List.range' 1 (k + k) ++ [k + k + 1, k + k + 2] := by
-      rw [show k + 1 + (k + 1) = (k + k) + 2 by omega, range'_one_add]
-      congr 1; simp only [List.range', List.cons.injEq, and_true]; exact ⟨by omega, by omega⟩
-    rw [heq, remCol_append_pair]
-    have hlen : (List.range' 1 (k + k)).length = k + k := List.length_range'
-    have hcond : Even (k + k + 2) ∧ (k + k + 1) + 1 = k + k + 2 ∧
-        k + k + 2 < 2 * ((List.range' 1 (k + k)).length + 2) -
-          (remCol (List.range' 1 (k + k))).length - 1 := by
-      refine ⟨⟨k + 1, by omega⟩, by omega, ?_⟩; rw [ih, hlen]; omega
-    rw [ite_eq_left_iff.mpr (fun hnot ↦ absurd hcond hnot), ih]
+  have hlen : (remCol (List.range' 1 l)).length = (List.range' 1 l).length := by
+    rw [length_remCol_eq_card_remFinset (range'_one_pairwise_lt l) (range'_one_pos l),
+      range'_one_map_sub_one_toFinset, SymplecticTableau.remFinset_range_of_even hl,
+      Finset.card_range, List.length_range']
+  exact (remCol_sublist (List.range' 1 l)).eq_of_length hlen
 
 /-- For odd `l`, `remCol (List.range' 1 l) = List.range' 1 (l - 1)`. -/
 theorem remCol_range'_one_odd {l : ℕ} (hl : ¬ Even l) :
     remCol (List.range' 1 l) = List.range' 1 (l - 1) := by
-  have hl1 : 1 ≤ l := by
-    rcases Nat.eq_zero_or_pos l with rfl | hpos
-    · exact absurd Even.zero hl
-    · exact hpos
+  have hl1 : 1 ≤ l := Nat.pos_of_ne_zero fun h0 ↦ hl (h0 ▸ Even.zero)
   have heq : List.range' 1 l = List.range' 1 (l - 1) ++ [l] := by
     conv_lhs => rw [show l = (l - 1) + 1 by omega, range'_one_add]
     simp [List.range', show 1 + (l - 1) = l by omega]
-  have heven_prev : Even (l - 1) := by
-    rcases Nat.even_or_odd l with h | ⟨m, hm⟩
-    · exact absurd h hl
-    · exact ⟨m, by omega⟩
+  have heven_prev : Even (l - 1) := by rw [Nat.even_iff] at hl ⊢; omega
   rw [heq, remCol_append_singleton_eq_of_odd hl, remCol_range'_one_even heven_prev]
-
-private theorem add_sub_le_getElem_of_pairwise_lt {a : List ℕ} (ha : a.Pairwise (· < ·))
-    {i j : ℕ} (hij : i ≤ j) (hj : j < a.length) :
-    a[i]'(Nat.lt_of_le_of_lt hij hj) + (j - i) ≤ a[j] := by
-  induction j with
-  | zero =>
-    have hi0 : i = 0 := by omega
-    simp [hi0]
-  | succ j ih =>
-    rcases eq_or_lt_of_le hij with rfl | hlt
-    · simp
-    · have hij' : i ≤ j := by omega
-      have hj' : j < a.length := by omega
-      have hstep : a[j] < a[j + 1] :=
-        (List.pairwise_iff_getElem.mp ha) j (j + 1) hj' hj (Nat.lt_succ_self j)
-      have hih := ih hij' hj'
-      omega
 
 /-- `remCol a = a` if and only if `a` has even length and `a = List.range' 1 a.length`. -/
 theorem remCol_eq_self_iff {a : List ℕ} (ha : a.Pairwise (· < ·)) (hpos : ∀ x ∈ a, 1 ≤ x) :
     remCol a = a ↔ Even a.length ∧ a = List.range' 1 a.length := by
   constructor
   · intro heq
-    have heven : Even a.length := heq ▸ even_length_remCol a
-    refine ⟨heven, ?_⟩
-    rcases List.eq_nil_or_concat a with rfl | ⟨pref, y, rfl⟩
-    · simp
-    · rcases List.eq_nil_or_concat pref with rfl | ⟨pref₀, x, rfl⟩
-      · simp at heven
-      · simp only [List.concat_eq_append, List.append_assoc, List.singleton_append]
-          at ha hpos heq ⊢
-        rw [remCol_append_pair] at heq
-        split_ifs at heq with hcond
-        · have heq_pref : remCol pref₀ = pref₀ := by
-            have hlen_eq : (remCol pref₀ ++ [x, y]).length = (pref₀ ++ [x, y]).length :=
-              congrArg List.length heq
-            have hlen_rem : (remCol pref₀).length = pref₀.length := by
-              simp only [List.length_append, List.length_cons, List.length_nil] at hlen_eq; omega
-            exact (remCol_sublist pref₀).eq_of_length hlen_rem
-          have hy_le : y ≤ pref₀.length + 2 := by
-            have hlt := hcond.2.2; rw [heq_pref] at hlt; omega
-          have hlen_full : (pref₀ ++ [x, y]).length = pref₀.length + 2 := by simp
-          refine List.ext_getElem (by simp) fun i hi₁ hi₂ ↦ ?_
-          rw [List.getElem_range']; rw [hlen_full] at hi₁
-          have ha0 : 1 ≤ (pref₀ ++ [x, y])[0]'(by simp) := hpos _ (List.getElem_mem (by simp))
-          have hlow := add_sub_le_getElem_of_pairwise_lt ha (Nat.zero_le i) (by simp; omega)
-          simp only [Nat.sub_zero] at hlow
-          have hhi := add_sub_le_getElem_of_pairwise_lt ha (show i ≤ pref₀.length + 1 by omega)
-            (show pref₀.length + 1 < (pref₀ ++ [x, y]).length by simp)
-          have hlast : (pref₀ ++ [x, y])[pref₀.length + 1]'(by simp) = y := by
-            simp [List.getElem_append_right]
-          rw [hlast] at hhi; omega
-        · have hle := length_remCol_le (pref₀ ++ [x])
-          have hlen_eq : (remCol (pref₀ ++ [x])).length = (pref₀ ++ [x, y]).length :=
-            congrArg List.length heq
-          simp only [List.length_append, List.length_cons, List.length_nil] at hle hlen_eq
-          omega
+    let s := (a.map (· - 1)).toFinset
+    have hnd_map : (a.map (· - 1)).Nodup := map_sub_one_nodup ha.nodup hpos
+    have hcard_s : s.card = a.length := by
+      simp [s, List.toFinset_card_of_nodup hnd_map]
+    have hcard_rem : (SymplecticTableau.remFinset s).card = s.card := by
+      rw [← length_remCol_eq_card_remFinset ha hpos, heq, hcard_s]
+    have hrem_eq : SymplecticTableau.remFinset s = s :=
+      Finset.eq_of_subset_of_card_le (SymplecticTableau.remFinset_subset s) hcard_rem.ge
+    obtain ⟨hev, hrange⟩ := (SymplecticTableau.remFinset_eq_self_iff s).mp hrem_eq
+    rw [hcard_s] at hev hrange
+    refine ⟨hev, ?_⟩
+    have hmap_eq : a.map (· - 1) = List.range a.length := by
+      have hpw1 := map_sub_one_pairwise_lt ha hpos
+      have hpw2 : (List.range a.length).Pairwise (· < ·) := List.pairwise_lt_range
+      refine (List.perm_of_nodup_nodup_toFinset_eq hpw1.nodup hpw2.nodup ?_).eq_of_pairwise
+        (fun _ _ _ _ h1 h2 ↦ absurd h1 (lt_asymm h2)) hpw1 hpw2
+      ext z
+      simpa [s] using Finset.ext_iff.mp hrange z
+    have hmap2 : (a.map (· - 1)).map (· + 1) = a := by
+      rw [List.map_map, List.map_congr_left (g := id) fun x hx ↦ by
+        have := hpos x hx; dsimp only [Function.comp_apply, id_eq]; omega]
+      simp
+    rw [← hmap2, hmap_eq]
+    refine List.ext_getElem (by simp) fun i hi₁ hi₂ ↦ ?_
+    simp only [List.getElem_map, List.getElem_range, List.getElem_range']
+    omega
   · rintro ⟨heven, hr⟩
     conv_lhs => rw [hr]
     rw [remCol_range'_one_even heven, ← hr]
@@ -678,7 +737,7 @@ namespace TauCeti.BoundedSSYT
 open Young
 
 /-- The removal subword `T.rem` of a single-column bounded semistandard tableau `T`. -/
-def rem {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) : List ℕ :=
+@[expose] def rem {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) : List ℕ :=
   remCol T.colList
 
 /-- Definitional formula for `TauCeti.BoundedSSYT.rem`. -/

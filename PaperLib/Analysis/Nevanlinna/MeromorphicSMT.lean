@@ -9,9 +9,11 @@ import PaperLib.Analysis.MeromorphicDifference.Valiron
 import PaperLib.Analysis.Nevanlinna.LogDeriv
 import PaperLib.Analysis.Nevanlinna.Milloux
 import PaperLib.Analysis.Nevanlinna.SecondMainTheorem
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
 import Mathlib.Analysis.Complex.ValueDistribution.SecondMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 
 /-!
@@ -64,6 +66,11 @@ meromorphic functions and non-constant rational functions:
   `ValueDistribution.card_le_one_of_nonpos_meromorphicOrderAt_of_no_poles`,
   `ValueDistribution.not_eventuallyEq_codiscrete_const_tan`,
   `ValueDistribution.tan_ne_I`, `ValueDistribution.tan_ne_neg_I`
+
+## References
+
+* Molla Basir Ahamed, *On uniqueness of two meromorphic functions sharing three sets with finite
+  weights*, arXiv:2005.05780 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,7 +96,7 @@ private lemma poly_eval_ne_zero_codiscrete' {p : ℂ[X]} (hp : p ≠ 0) :
 
 private lemma meromorphicOrderAt_ne_top_of_not_codiscrete_zero' {f : ℂ → ℂ} (hf : Meromorphic f)
     (hne : ¬ (f =ᶠ[codiscrete ℂ] 0)) (z : ℂ) : meromorphicOrderAt f z ≠ ⊤ := fun htop ↦
-  hne (hf.exists_meromorphicOrderAt_eq_top_iff_eventually_zero.mp ⟨z, htop⟩)
+  hne ((Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero hf).mp ⟨z, htop⟩)
 
 private lemma deriv_congr_codiscrete {f g : ℂ → ℂ} (hfg : f =ᶠ[codiscrete ℂ] g) :
     deriv f =ᶠ[codiscrete ℂ] deriv g := by
@@ -222,7 +229,7 @@ theorem exists_evalRatFunc_of_not_isTranscendental {f : ℂ → ℂ} (hf : Merom
       pow_ne_zero _ (Polynomial.X_sub_C_ne_zero w)
     let g₀ : ℂ → ℂ := fun u ↦ Q.eval u * f u
     have hg₀_mero : Meromorphic g₀ :=
-      fun z ↦ (Q.differentiable.analyticAt z).meromorphicAt.fun_mul (hf z)
+      fun z ↦ ((Polynomial.differentiable Q).analyticAt z).meromorphicAt.fun_mul (hf z)
     have hQ_ord : ∀ z : ℂ, meromorphicOrderAt (fun u ↦ Q.eval u) z =
         (poleMultiplicity f z : WithTop ℤ) := fun z ↦ by
       have hQ_eq : (fun u ↦ Q.eval u) =
@@ -248,7 +255,8 @@ theorem exists_evalRatFunc_of_not_isTranscendental {f : ℂ → ℂ} (hf : Merom
           exact hzp (hpoles_fin.mem_toFinset.mpr (Nat.pos_of_ne_zero hne0))
         simp [hpm0]
     have hg₀_ord_nn : ∀ z : ℂ, 0 ≤ meromorphicOrderAt g₀ z := fun z ↦ by
-      have hmul := meromorphicOrderAt_mul (Q.differentiable.analyticAt z).meromorphicAt (hf z)
+      have hmul := meromorphicOrderAt_mul
+        ((Polynomial.differentiable Q).analyticAt z).meromorphicAt (hf z)
       change meromorphicOrderAt g₀ z =
         meromorphicOrderAt (fun u ↦ Q.eval u) z + meromorphicOrderAt f z at hmul
       rw [hmul, hQ_ord z]
@@ -295,7 +303,7 @@ theorem exists_evalRatFunc_of_not_isTranscendental {f : ℂ → ℂ} (hf : Merom
       have hTg_le : characteristic g ⊤ R ≤ (CQ + M) * log R := by
         rw [characteristic_congr_codiscrete hg_eq.symm (by linarith)]
         have hmul := characteristic_mul_top_le hR1
-          (fun z ↦ (Q.differentiable.analyticAt z).meromorphicAt) hQ_ntop hf hf_ntop
+          (fun z ↦ ((Polynomial.differentiable Q).analyticAt z).meromorphicAt) hQ_ntop hf hf_ntop
         change characteristic g₀ ⊤ R ≤ characteristic (fun u ↦ Q.eval u) ⊤ R +
           characteristic f ⊤ R at hmul
         nlinarith
@@ -601,7 +609,7 @@ private lemma deriv_ne_zero_codiscrete_of_not_const {f : ℂ → ℂ} (hf : Mero
     ∀ᶠ z in codiscrete ℂ, deriv f z ≠ 0 := by
   have hntop : ∀ z : ℂ, meromorphicOrderAt (deriv f) z ≠ ⊤ := fun z htop ↦ by
     have hcod0 : deriv f =ᶠ[codiscrete ℂ] 0 :=
-      hf.deriv.exists_meromorphicOrderAt_eq_top_iff_eventually_zero.mp ⟨z, htop⟩
+      (Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero hf.deriv).mp ⟨z, htop⟩
     let f₀ := toMeromorphicNFOn f univ
     have hf₀_eq : f =ᶠ[codiscrete ℂ] f₀ := toMeromorphicNFOn_eqOn_codiscrete hf.meromorphicOn
     have hf₀_nf : MeromorphicNFOn f₀ univ := meromorphicNFOn_toMeromorphicNFOn f univ
@@ -1039,13 +1047,6 @@ theorem card_le_one_of_nonpos_meromorphicOrderAt_of_no_poles {f : ℂ → ℂ} (
         simp [posPart_eq_zero.mpr hz]
       rw [truncatedLogCounting_coe, hdiv_zero, map_zero, Pi.zero_apply]
   omega
-
-/-- `Complex.tan` is meromorphic on `ℂ`. -/
-theorem meromorphic_tan : Meromorphic Complex.tan := by
-  rw [show Complex.tan = fun z ↦ Complex.sin z / Complex.cos z from
-    funext Complex.tan_eq_sin_div_cos]
-  exact fun z ↦ (Complex.differentiable_sin.analyticAt z).meromorphicAt.div
-    (Complex.differentiable_cos.analyticAt z).meromorphicAt
 
 /-- `Complex.tan` is not codiscretely constant on `ℂ`. -/
 theorem not_eventuallyEq_codiscrete_const_tan :

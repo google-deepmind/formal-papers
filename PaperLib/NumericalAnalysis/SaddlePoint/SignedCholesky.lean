@@ -55,6 +55,11 @@ systems and rank-revealing factorizations over `ℝ`:
   `Matrix.eqConQP_unique_of_kktMatrix`, `Matrix.eqConQP_min_val_eq`,
   `Matrix.exists_isUnit_mul_eq_fromRows_zero`, `Matrix.exists_signedChol_witness`,
   `Matrix.exists_rankRevealing_fin_two_witness`.
+
+## References
+
+* Alberto Zaupa, Samuel Erickson, Mikael Johansson, *DAOCP: a dual active set solver for optimal
+  control problems*, arXiv:2609.33451 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -304,25 +309,25 @@ def toPosDefMatrix {p : ℕ} {A : Matrix (Fin p) (Fin p) ℝ} (hA : A.PosDef) :
 
 /-- Definitional coercion of `toPosDefMatrix hA` back to `Matrix (Fin p) (Fin p) ℝ`. -/
 @[simp] theorem coe_toPosDefMatrix {p : ℕ} {A : Matrix (Fin p) (Fin p) ℝ} (hA : A.PosDef) :
-    ((toPosDefMatrix hA).1 : Matrix (Fin p) (Fin p) ℝ) = A := rfl
+    ((toPosDefMatrix hA).val : Matrix (Fin p) (Fin p) ℝ) = A := rfl
 
 /-- Canonical lower-triangular Cholesky factor of a positive-definite `Fin p × Fin p` matrix. -/
 noncomputable def choleskyFactorOfPosDef {p : ℕ} {A : Matrix (Fin p) (Fin p) ℝ} (hA : A.PosDef) :
-    Matrix (Fin p) (Fin p) ℝ := (TauCeti.cholesky (toPosDefMatrix hA)).1
+    Matrix (Fin p) (Fin p) ℝ := (TauCeti.cholesky (toPosDefMatrix hA)).val
 
 /-- Definitional unfolding of `Matrix.choleskyFactorOfPosDef`. -/
 theorem choleskyFactorOfPosDef_def {p : ℕ} {A : Matrix (Fin p) (Fin p) ℝ} (hA : A.PosDef) :
-    choleskyFactorOfPosDef hA = (TauCeti.cholesky (toPosDefMatrix hA)).1 := by rfl
+    choleskyFactorOfPosDef hA = (TauCeti.cholesky (toPosDefMatrix hA)).val := by rfl
 
 /-- The canonical Cholesky factor `choleskyFactorOfPosDef hA` is lower triangular. -/
 theorem isLowerTriangular_choleskyFactorOfPosDef {p : ℕ} {A : Matrix (Fin p) (Fin p) ℝ}
     (hA : A.PosDef) : (choleskyFactorOfPosDef hA).IsLowerTriangular :=
-  (TauCeti.cholesky (toPosDefMatrix hA)).2.1
+  (TauCeti.cholesky (toPosDefMatrix hA)).property.1
 
 /-- Every diagonal entry of `choleskyFactorOfPosDef hA` is strictly positive. -/
 theorem choleskyFactorOfPosDef_diag_pos {p : ℕ} {A : Matrix (Fin p) (Fin p) ℝ}
     (hA : A.PosDef) (i : Fin p) : 0 < choleskyFactorOfPosDef hA i i :=
-  (TauCeti.cholesky (toPosDefMatrix hA)).2.2 i
+  (TauCeti.cholesky (toPosDefMatrix hA)).property.2 i
 
 /-- The canonical Cholesky factor `choleskyFactorOfPosDef hA` is invertible. -/
 theorem isUnit_choleskyFactorOfPosDef {p : ℕ} {A : Matrix (Fin p) (Fin p) ℝ} (hA : A.PosDef) :
@@ -713,9 +718,9 @@ theorem exists_isUnit_mul_eq_fromRows_zero {p q : ℕ} (F : Matrix (Fin p) (Fin 
   let J : Matrix (Fin pbar ⊕ Fin σ) (Fin p) ℝ := fromRows J₁ J₂
   let Dbar : Matrix (Fin pbar) (Fin q) ℝ := J₁ * F
   have hW_mem : ∀ c : Fin pbar → ℝ, (∑ i : Fin pbar, c i • (bW i : Fin p → ℝ)) ∈ W :=
-    fun c ↦ W.sum_mem fun i _ ↦ W.smul_mem (c i) (bW i).2
+    fun c ↦ W.sum_mem fun i _ ↦ W.smul_mem (c i) (bW i).property
   have hK_mem : ∀ c : Fin σ → ℝ, (∑ i : Fin σ, c i • (bK i : Fin p → ℝ)) ∈ K :=
-    fun c ↦ K.sum_mem fun i _ ↦ K.smul_mem (c i) (bK i).2
+    fun c ↦ K.sum_mem fun i _ ↦ K.smul_mem (c i) (bK i).property
   have hW_indep : ∀ c : Fin pbar → ℝ,
       (∑ i : Fin pbar, c i • (bW i : Fin p → ℝ)) = 0 → c = 0 := fun c hc ↦
     funext ((Fintype.linearIndependent_iff.mp bW.linearIndependent) c (Subtype.ext (by
@@ -776,7 +781,7 @@ theorem exists_isUnit_mul_eq_fromRows_zero {p q : ℕ} (F : Matrix (Fin p) (Fin 
     exact sub_eq_zero.mp (hker (c₁ - c₂) (by rw [mulVec_sub, hcc, sub_self]))
   have hJF : J * F = fromRows Dbar 0 := by
     rw [fromRows_mul]; congr 1; ext i j
-    have hmem : Fᵀ *ᵥ (bK i : Fin p → ℝ) = 0 := (bK i).2
+    have hmem : Fᵀ *ᵥ (bK i : Fin p → ℝ) = 0 := (bK i).property
     simpa only [J₂, Matrix.mul_apply, Matrix.of_apply, mulVec, dotProduct, Matrix.transpose_apply,
       Matrix.zero_apply, Pi.zero_apply, mul_comm] using congr_fun hmem j
   exact ⟨pbar, σ, hdim, J, Dbar, hJ_bij, hDbar_rank, hJF⟩

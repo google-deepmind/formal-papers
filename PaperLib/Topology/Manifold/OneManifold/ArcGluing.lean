@@ -21,6 +21,11 @@ homeomorphic to `Circle`.
 * `PaperLib.TopologicalSpace.two_openArc_union_dichotomy`: overlapping open embeddings `ℝ → M`
   into a Hausdorff space have union equal either to the range of an open embedding `ℝ → M` or
   homeomorphic to `Circle`.
+
+## References
+
+* Igor Vlasenko, Sergiy Maksymenko, *One-dimensional non-Hausdorff manifolds and CW complexes*,
+  arXiv:2604.21868 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,16 +60,16 @@ private lemma continuousOn_piecewise_Ioi {X : Type*} [TopologicalSpace X]
   rw [continuousOn_iff_continuous_domRestrict, ← continuousOn_univ]
   let s₁ : Set (Ioi a) := {t | (t : ℝ) ≤ c}
   let s₂ : Set (Ioi a) := {t | c ≤ (t : ℝ)}
-  have hs1 : IsClosed s₁ := isClosed_Iic.preimage continuous_subtype_val
-  have hs2 : IsClosed s₂ := isClosed_Ici.preimage continuous_subtype_val
+  have hs1 : IsClosed s₁ := isClosed_Iic.preimage continuous_subtypeVal
+  have hs2 : IsClosed s₂ := isClosed_Ici.preimage continuous_subtypeVal
   have huniv : s₁ ∪ s₂ = Set.univ := by
     ext t
     simpa [s₁, s₂] using le_total (t : ℝ) c
   have hc1 : ContinuousOn ((Ioi a).domRestrict fun t ↦ if t ≤ c then f₁ t else f₂ t) s₁ :=
-    (h₁.comp continuous_subtype_val.continuousOn fun t ht ↦ ⟨t.2, ht⟩).congr
+    (h₁.comp continuous_subtypeVal.continuousOn fun t ht ↦ ⟨t.property, ht⟩).congr
       fun _ (ht : (_ : ℝ) ≤ c) ↦ ite_eq_left ht
   have hc2 : ContinuousOn ((Ioi a).domRestrict fun t ↦ if t ≤ c then f₁ t else f₂ t) s₂ := by
-    refine (h₂.comp continuous_subtype_val.continuousOn fun _ ht ↦ ht).congr fun t ht ↦ ?_
+    refine (h₂.comp continuous_subtypeVal.continuousOn fun _ ht ↦ ht).congr fun t ht ↦ ?_
     rcases eq_or_lt_of_le (show c ≤ (t : ℝ) from ht) with hct | hct
     · simp [Set.domRestrict_apply, ← hct, heq]
     · exact ite_eq_right fun hp ↦ absurd hp (not_le_of_gt hct)
@@ -642,11 +647,13 @@ private lemma nonempty_circle_homeomorph_union_of_two_arcs {M : Type u} [Topolog
     intro z₁ z₂ hz
     obtain ⟨x₁, hx₁, rfl⟩ : ∃ x₁ ∈ Ico (0 : ℝ) 1, (x₁ : AddCircle (1 : ℝ)) = z₁ :=
       ⟨AddCircle.equivIco 1 0 z₁,
-        ⟨(AddCircle.equivIco 1 0 z₁).2.1, by simpa using (AddCircle.equivIco 1 0 z₁).2.2⟩,
+        ⟨(AddCircle.equivIco 1 0 z₁).property.1,
+          by simpa using (AddCircle.equivIco 1 0 z₁).property.2⟩,
         (AddCircle.equivIco 1 0).symm_apply_apply z₁⟩
     obtain ⟨x₂, hx₂, rfl⟩ : ∃ x₂ ∈ Ico (0 : ℝ) 1, (x₂ : AddCircle (1 : ℝ)) = z₂ :=
       ⟨AddCircle.equivIco 1 0 z₂,
-        ⟨(AddCircle.equivIco 1 0 z₂).2.1, by simpa using (AddCircle.equivIco 1 0 z₂).2.2⟩,
+        ⟨(AddCircle.equivIco 1 0 z₂).property.1,
+          by simpa using (AddCircle.equivIco 1 0 z₂).property.2⟩,
         (AddCircle.equivIco 1 0).symm_apply_apply z₂⟩
     dsimp [g] at hz
     rw [AddCircle.liftIco_zero_coe_apply hx₁, AddCircle.liftIco_zero_coe_apply hx₂] at hz
@@ -692,7 +699,8 @@ private lemma nonempty_circle_homeomorph_union_of_two_arcs {M : Type u} [Topolog
     · rintro ⟨z, rfl⟩
       obtain ⟨x, hx, rfl⟩ : ∃ x ∈ Ico (0 : ℝ) 1, (x : AddCircle (1 : ℝ)) = z :=
         ⟨AddCircle.equivIco 1 0 z,
-          ⟨(AddCircle.equivIco 1 0 z).2.1, by simpa using (AddCircle.equivIco 1 0 z).2.2⟩,
+          ⟨(AddCircle.equivIco 1 0 z).property.1,
+            by simpa using (AddCircle.equivIco 1 0 z).property.2⟩,
           (AddCircle.equivIco 1 0).symm_apply_apply z⟩
       dsimp [g]
       rw [AddCircle.liftIco_zero_coe_apply hx]

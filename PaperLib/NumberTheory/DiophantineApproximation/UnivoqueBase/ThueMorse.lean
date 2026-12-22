@@ -23,6 +23,11 @@ predicate `IsAdmissibleBlock`, and the core prefix/shift inequalities (`lem:univ
   `PaperLib.Real.BetaExpansion.exists_mem_univoqueBases_quasiGreedyExp_eq_gtmLimit`:
   finite-block and infinite-shift inequalities for $\Theta(t)$ and unique associated univoque base
   $q_0^* \in \mathcal{U}(M)$ (`lem:univoque-gtm`).
+
+## References
+
+* Derong Kong, Wenxia Li, Fan Lü, Martijn de Vries, *Univoque bases and Hausdorff dimensions*,
+  arXiv:1606.03791 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -36,7 +41,7 @@ namespace PaperLib.Real.BetaExpansion
 section WordHelpers
 
 private lemma fin_val_add_one {M : ℕ} {a : Fin (M + 1)} (ha : a < Fin.last M) :
-    (a + 1 : Fin (M + 1)).1 = a.1 + 1 := by
+    (a + 1 : Fin (M + 1)).val = a.val + 1 := by
   rw [Fin.lt_def, Fin.val_last] at ha
   have h1 : ((1 : Fin (M + 1)) : ℕ) = 1 := Nat.mod_eq_of_lt (Nat.succ_lt_succ (by omega))
   rw [Fin.val_add, h1]; exact Nat.mod_eq_of_lt (Nat.succ_lt_succ ha)
@@ -218,7 +223,7 @@ lemma wordSucc_le_iff_wordLt {M : ℕ} {u v : List (Fin (M + 1))} (hu : u ≠ []
         have hnot : ¬ u.length - 1 + 1 < u.length := by omega
         simp only [wordSucc_getElem, hnot, ↓reduceIte, hu_last]
         rw [Fin.le_def, fin_val_add_one hu_last]
-        have hlt_val : (u[u.length - 1]).1 < (v[u.length - 1]'(by omega)).1 := hlt_i
+        have hlt_val : (u[u.length - 1]).val < (v[u.length - 1]'(by omega)).val := hlt_i
         omega
       rcases lt_or_eq_of_le hv_ge with hlt' | heq'
       · right
@@ -247,7 +252,7 @@ lemma wordLe_wordPred_iff_wordLt {M : ℕ} {u v : List (Fin (M + 1))} (hv : v �
     have hpos := List.length_pos_of_ne_nil hv
     simp only [List.getLast_eq_getElem, reflectWord_length, reflectWord_getElem]
     rw [Fin.lt_def, Fin.val_rev, Fin.val_last]
-    have h0 : 0 < (v[v.length - 1]'(Nat.sub_lt hpos zero_lt_one)).1 := by
+    have h0 : 0 < (v[v.length - 1]'(Nat.sub_lt hpos zero_lt_one)).val := by
       simpa [List.getLast_eq_getElem] using hlast
     omega
   rw [← wordLe_reflectWord_iff (by simpa using hlen.symm), reflectWord_wordPred,
@@ -311,7 +316,7 @@ lemma gtmStep_getLast {M : ℕ} {c : List (Fin (M + 1))} (hc : c ≠ [])
     simpa [List.getLast_eq_getElem] using hlast
   simp only [hnot, ↓reduceIte, hlast']
   rw [Fin.lt_def, Fin.val_rev, Fin.val_last]
-  have h0 : 0 < (c[c.length - 1]'(Nat.sub_lt hpos zero_lt_one) + 1 : Fin (M + 1)).1 := by
+  have h0 : 0 < (c[c.length - 1]'(Nat.sub_lt hpos zero_lt_one) + 1 : Fin (M + 1)).val := by
     rw [fin_val_add_one hlast']; omega
   omega
 
@@ -493,7 +498,7 @@ lemma gtmLimit_eq_prependWord_gtmPrefix {M : ℕ} {t : List (Fin (M + 1))} (ht :
     rw [prependWord_of_le _ _ hge, shiftSeq_iterate]
     have hidx : i - (gtmPrefix t n).length + 2 ^ n * t.length = i := by
       rw [gtmPrefix_length]; omega
-    exact congrArg (fun j ↦ (gtmLimit t j).1) hidx.symm
+    exact congrArg (fun j ↦ (gtmLimit t j).val) hidx.symm
 
 end GtmSeq
 
@@ -984,7 +989,7 @@ theorem gtmLimit_shift_lt {M : ℕ} {t : List (Fin (M + 1))} (ht : IsAdmissibleB
         exact congrArg Fin.val heq_j
       · have hge : u.length ≤ j := by rw [hu_len]; exact Nat.le_of_not_lt hj
         rw [prependWord_of_le _ _ hge, shiftSeq_iterate, shiftSeq_iterate, hu_len]
-        exact congrArg (fun k ↦ (gtmLimit t k).1) (by omega)
+        exact congrArg (fun k ↦ (gtmLimit t k).val) (by omega)
     have hrhs_seq : prependWord v (shiftSeq^[N - i] (gtmLimit t)) = gtmLimit t := by
       ext j
       by_cases hj : j < N - i
@@ -995,7 +1000,7 @@ theorem gtmLimit_shift_lt {M : ℕ} {t : List (Fin (M + 1))} (ht : IsAdmissibleB
         exact congrArg Fin.val heq_j
       · have hge : v.length ≤ j := by rw [hv_len]; exact Nat.le_of_not_lt hj
         rw [prependWord_of_le _ _ hge, shiftSeq_iterate, hv_len]
-        exact congrArg (fun k ↦ (gtmLimit t k).1) (by omega)
+        exact congrArg (fun k ↦ (gtmLimit t k).val) (by omega)
     rwa [hlhs_seq, hrhs_seq] at hu_lt
 
 lemma isInfiniteSeq_gtmLimit {M : ℕ} {t : List (Fin (M + 1))} (ht : IsAdmissibleBlock t) :
@@ -1020,7 +1025,7 @@ lemma isInfiniteSeq_gtmLimit {M : ℕ} {t : List (Fin (M + 1))} (ht : IsAdmissib
     have hM_pos : 0 < M := by
       have hlast := ht.getLast_lt
       rw [List.getLast_eq_getElem] at hlast
-      have h1 : (t[t.length - 1]'(Nat.sub_lt hp zero_lt_one)).1 < M := hlast
+      have h1 : (t[t.length - 1]'(Nat.sub_lt hp zero_lt_one)).val < M := hlast
       omega
     rcases h0_le with hlt' | heq'
     · rw [Fin.lt_def, Fin.val_rev] at hlt'
@@ -1098,7 +1103,7 @@ theorem exists_mem_univoqueBases_quasiGreedyExp_eq_gtmLimit {M : ℕ} (hM : 0 < 
   obtain ⟨q, hq_Icc, hq_eq_lex⟩ := hbij.2.2 hmem_qg
   have hq_eq : quasiGreedyExp M q = gtmLimit t := by
     ext i
-    exact congrArg (fun x ↦ (ofLex x i).1) hq_eq_lex
+    exact congrArg (fun x ↦ (ofLex x i).val) hq_eq_lex
   have hq1 : 1 < q := by
     rcases eq_or_lt_of_le (Set.mem_Icc.mp hq_Icc).1 with rfl | hlt
     · exfalso

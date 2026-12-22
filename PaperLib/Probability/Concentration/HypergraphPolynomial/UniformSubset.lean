@@ -47,6 +47,8 @@ all proved unconditionally under standard Lean axioms.
 - S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
   Independence*, Oxford University Press (2013), ISBN 978-0-19-953525-5,
   `doi:10.1093/acprof:oso/9780199535255.001.0001`.
+* Jop Briët, Davi Castro-Silva, *On the threshold for Szemer\'edi's theorem with random
+  differences*, arXiv:2304.03234 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -485,7 +487,7 @@ theorem uniformSubset_hypergraphPoly_tail :
       push_cast; ring
     have hrpow : Real.exp ((-4 : ℤ) * Real.log (n : ℝ)) = 1 / (n : ℝ) ^ 4 := by
       rw [show (-4 : ℤ) * Real.log (n : ℝ) = -((4 : ℕ) * Real.log (n : ℝ)) by push_cast; ring,
-        Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by positivity), inv_eq_one_div]
+        Real.exp_neg, Real.exp_natCast_mul, Real.exp_log (by positivity), inv_eq_one_div]
     rw [hexp_eq] at htail
     change P.real _ ≤ Ckv' * Real.exp ((-4 : ℤ) * Real.log (n : ℝ)) at htail
     rw [hrpow, mul_one_div] at htail
@@ -586,7 +588,7 @@ private lemma completePairHypergraph_partialExp_le_three {r : ℕ} (hr : 0 < r)
   · subst hA0
     exact (completePairHypergraph_partialExp_empty_le hr).trans (by norm_num)
   · rw [hypergraphPolyPartialExp_def]
-    have hAne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr hA0
+    have hAne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp hA0
     rcases Nat.lt_trichotomy #A 2 with h1 | h2 | h3
     · have hcard1 : #A = 1 := by have := Finset.card_pos.mpr hAne; omega
       obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp hcard1

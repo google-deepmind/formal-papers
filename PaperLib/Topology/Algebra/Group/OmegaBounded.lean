@@ -198,14 +198,14 @@ theorem exists_finset_subset_range_of_isPseudocompact {X G : Type*} [Topological
   let seq : ∀ n : ℕ, Fin n → X := Nat.rec Fin.elim0 fun n xs ↦
     Fin.snoc (α := fun _ ↦ X) xs (hstep n xs).choose
   let x : ℕ → X := fun n ↦ seq (n + 1) (Fin.last n)
-  have hseq_eq : ∀ (n : ℕ) (i : Fin n), seq n i = x i.1 := by
+  have hseq_eq : ∀ (n : ℕ) (i : Fin n), seq n i = x i.val := by
     intro n
     induction n with
     | zero => intro i; exact i.elim0
     | succ n ih =>
       intro i
       refine Fin.lastCases rfl (fun j ↦ ?_) i
-      change Fin.snoc (α := fun _ ↦ X) (seq n) (hstep n (seq n)).choose j.castSucc = x j.1
+      change Fin.snoc (α := fun _ ↦ X) (seq n) (hstep n (seq n)).choose j.castSucc = x j.val
       rw [Fin.snoc_castSucc, ih j]
   have hx_sep : ∀ m n : ℕ, m < n → f (x n) ∉ f (x m) • U := by
     intro m n hmn
@@ -238,7 +238,7 @@ theorem exists_finset_subset_range_of_isPseudocompact {X G : Type*} [Topological
   obtain ⟨g, hg_cont, hg1, hg_compl⟩ :=
     CompletelyRegularSpace.completely_regular_isOpen (1 : G) V hVo h1V
   let ψ : G → ℝ := fun y ↦ 1 - (g y : ℝ)
-  have hψ_cont : Continuous ψ := continuous_const.sub (continuous_subtype_val.comp hg_cont)
+  have hψ_cont : Continuous ψ := continuous_const.sub (continuous_subtypeVal.comp hg_cont)
   have hψ1 : ψ 1 = 1 := by simp [ψ, hg1]
   have hψ_out : ∀ y : G, y ∉ V → ψ y = 0 := fun y hy ↦ by
     have hgy : g y = 1 := hg_compl hy; simp [ψ, hgy]
@@ -288,7 +288,7 @@ theorem exists_finset_subset_mul_of_isPseudocompact {G : Type*} [Group G] [Topol
     ∃ F : Finset G, (F : Set G) ⊆ A ∧ A ⊆ ⋃ g ∈ F, g • U := by
   simpa [Subtype.range_coe] using
     exists_finset_subset_range_of_isPseudocompact (f := ((↑) : A → G))
-      continuous_subtype_val hUo h1U
+      continuous_subtypeVal hUo h1U
 
 end PseudocompactPrecompact
 
@@ -345,13 +345,13 @@ private lemma isOmegaBounded_subgroup_of_forall_cover {G : Type*} [Group G] [Top
   obtain ⟨V, hVo, h1V, hVsymm, hVV⟩ := exists_symm_open_nhds_one_mul_subset hU'o h1U'
   obtain ⟨S, hSc, hScov⟩ := hcov V hVo h1V
   let P : Set G := {g : G | g ∈ S ∧ ∃ h : H, (h : G) ∈ g • V}
-  let pick : P → H := fun p ↦ p.2.2.choose
+  let pick : P → H := fun p ↦ p.property.2.choose
   have _ : Countable P := (hSc.mono (s₁ := P) fun _ h ↦ h.1).to_subtype
   refine ⟨Set.range pick, Set.countable_range pick, Set.eq_univ_iff_forall.mpr fun x ↦ ?_⟩
-  rcases Set.mem_iUnion₂.mp (hScov x.2) with ⟨g, hgS, hxv⟩
+  rcases Set.mem_iUnion₂.mp (hScov x.property) with ⟨g, hgS, hxv⟩
   let p : P := ⟨g, hgS, x, hxv⟩
   rcases hxv with ⟨v₁, hv₁, hv₁_eq⟩
-  rcases p.2.2.choose_spec with ⟨v₂, hv₂, hv₂_eq⟩
+  rcases p.property.2.choose_spec with ⟨v₂, hv₂, hv₂_eq⟩
   have hv₁' : g * v₁ = (x : G) := hv₁_eq
   have hv₂' : g * v₂ = (pick p : G) := hv₂_eq
   refine Set.mem_iUnion₂.mpr ⟨pick p, ⟨p, rfl⟩, (pick p)⁻¹ * x, ?_, mul_inv_cancel_left _ _⟩
@@ -416,13 +416,13 @@ theorem IsOmegaBounded.pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
   intro U hUo h1U
   obtain ⟨I, V, hVo, hsub⟩ := isOpen_pi_iff.mp hUo 1 h1U
   choose S hSc hScov using fun i : {i : ι // i ∈ I} ↦
-    hG i.1 (V i.1) (hVo i.1 i.2).1 (hVo i.1 i.2).2
+    hG i.val (V i.val) (hVo i.val i.property).1 (hVo i.val i.property).2
   have _ : ∀ i : {i : ι // i ∈ I}, Countable (S i) := fun i ↦ (hSc i).to_subtype
   let embed : (∀ i : {i : ι // i ∈ I}, S i) → (∀ i : ι, G i) :=
-    fun f i ↦ if hi : i ∈ I then (f ⟨i, hi⟩).1 else 1
+    fun f i ↦ if hi : i ∈ I then (f ⟨i, hi⟩).val else 1
   refine ⟨Set.range embed, Set.countable_range embed, Set.eq_univ_iff_forall.mpr fun x ↦ ?_⟩
-  have hchoose : ∀ i : {i : ι // i ∈ I}, ∃ g ∈ S i, x i.1 ∈ g • V i.1 := fun i ↦ by
-    rcases Set.mem_iUnion₂.mp ((hScov i).symm ▸ Set.mem_univ (x i.1)) with ⟨g, hgS, hgx⟩
+  have hchoose : ∀ i : {i : ι // i ∈ I}, ∃ g ∈ S i, x i.val ∈ g • V i.val := fun i ↦ by
+    rcases Set.mem_iUnion₂.mp ((hScov i).symm ▸ Set.mem_univ (x i.val)) with ⟨g, hgS, hgx⟩
     exact ⟨g, hgS, hgx⟩
   choose g hgS hgx using hchoose
   let f : ∀ i : {i : ι // i ∈ I}, S i := fun i ↦ ⟨g i, hgS i⟩
@@ -443,7 +443,7 @@ theorem IsOmegaBounded.topologicalClosure {G : Type*} [Group G] [TopologicalSpac
     IsOmegaBounded H.topologicalClosure :=
   isOmegaBounded_subgroup_of_forall_cover H.topologicalClosure fun V hVo h1V ↦ by
     obtain ⟨W, hWo, h1W, hWsymm, hWW⟩ := exists_symm_open_nhds_one_mul_subset hVo h1V
-    obtain ⟨S, hSc, hScov⟩ := hH (((↑) : H → G) ⁻¹' W) (hWo.preimage continuous_subtype_val) h1W
+    obtain ⟨S, hSc, hScov⟩ := hH (((↑) : H → G) ⁻¹' W) (hWo.preimage continuous_subtypeVal) h1W
     refine ⟨((↑) : H → G) '' S, hSc.image _, fun x hx ↦ ?_⟩
     obtain ⟨y, ⟨w₁, hw₁, hxw₁⟩, hyH⟩ :=
       mem_closure_iff.mp hx (x • W) (hWo.smul x) ⟨1, h1W, mul_one x⟩
@@ -463,7 +463,7 @@ theorem IsOmegaBounded.of_dense_subgroup {G : Type*} [Group G] [TopologicalSpace
     [IsTopologicalGroup G] {H : Subgroup G} (hHdense : Dense (H : Set G))
     (hH : IsOmegaBounded H) : IsOmegaBounded G :=
   hH.topologicalClosure.of_continuous_surjective (f := H.topologicalClosure.subtype)
-    continuous_subtype_val fun x ↦ ⟨⟨x, hHdense x⟩, rfl⟩
+    continuous_subtypeVal fun x ↦ ⟨⟨x, hHdense x⟩, rfl⟩
 
 @[to_additive]
 private lemma isLeftPrecompact_mul {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -594,7 +594,7 @@ theorem IsOmegaBounded.topologicalClosure_closure_iUnion_of_isPseudocompact {G :
   have heq : (⋃ i, Set.range ((↑) : S i → G)) = ⋃ i, S i := by simp
   rw [← heq]
   exact IsOmegaBounded.topologicalClosure_closure_iUnion_range_of_isPseudocompact
-    (f := fun i : ι ↦ (⟨Subtype.val, continuous_subtype_val⟩ : C(S i, G)))
+    (f := fun i : ι ↦ (⟨Subtype.val, continuous_subtypeVal⟩ : C(S i, G)))
 
 /-- Every first-countable $\omega$-bounded topological group is separable. -/
 @[to_additive /-- Every first-countable $\omega$-bounded additive topological group is
@@ -844,7 +844,8 @@ theorem exists_isEmbedding_pi_metrizable_of_isOmegaBounded
       Topology.IsEmbedding Φ := by
   let ι : Type u := { U : Set G // IsOpen U ∧ (1 : G) ∈ U }
   choose H hGrp hTop hTopGrp hT2 hMetr hSep q V hq_cont _ hVo h1V hpre using
-    fun i : ι ↦ exists_continuous_hom_metrizable_separable_of_isOmegaBounded hG i.2.1 i.2.2
+    fun i : ι ↦ exists_continuous_hom_metrizable_separable_of_isOmegaBounded hG i.property.1
+        i.property.2
   let Φ : G →* ∀ i : ι, H i := MonoidHom.pi q
   have hΦ_cont : Continuous Φ := continuous_pi hq_cont
   have hΦ_ind : Topology.IsInducing Φ := Topology.isInducing_iff_nhds.mpr fun x ↦ by

@@ -97,7 +97,7 @@ theorem mem_center_iff {D : Type*} [DivisionRing D] {z : D} :
 `Subfield.toDivisionRing` instance without diamonds. -/
 instance instFieldCenter (D : Type*) [DivisionRing D] : Field (center D) where
   __ := (center D).toDivisionRing
-  mul_comm a b := Subtype.ext <| mem_center_iff.mp b.2 a
+  mul_comm a b := Subtype.ext <| mem_center_iff.mp b.property a
 
 /-- The center of a commutative field is the whole field `⊤`. -/
 @[simp]

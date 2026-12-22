@@ -1,15 +1,18 @@
 module
 
-public import PaperLib.Analysis.SpecialFunctions.HyperbolicCotangent
 public import PaperLib.Analysis.SpecialFunctions.HyperbolicSecant
+public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Addition
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanhSeries
 
 /-!
@@ -47,6 +50,11 @@ all four reciprocal and ratio hyperbolic functions:
 * `Real.not_summable_sech_term`, `Real.not_tendsto_coth_nhdsNE_zero`: sharpness witnesses showing
   failure of ungrouped absolute summability for `Real.sech` and pole divergence of `Real.coth` at
   `0`.
+
+## References
+
+* Paavo Salminen, Christophe Vignat, *Probabilistic aspects of Jacobi theta functions*,
+  arXiv:2303.05942 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,8 +152,7 @@ theorem hasSum_coth_sub_inv {x : ℝ} (hx : x ≠ 0) :
   have harg : (Real.pi : ℂ) * ((y : ℂ) * I) = (x : ℂ) * I := by
     simp only [y, Complex.ofReal_div]
     field_simp [hpiC]
-  rw [harg, Complex.cot_mul_I (x : ℂ), ← Complex.ofReal_cosh, ← Complex.ofReal_sinh,
-    ← Complex.ofReal_div, ← Real.coth_def]
+  rw [harg, Complex.cot_mul_I (x : ℂ), ← Complex.ofReal_coth]
   simp only [y, Complex.ofReal_sub, Complex.ofReal_div, Complex.ofReal_one]
   field_simp [hpiC, hxC, Complex.I_ne_zero]
   ring_nf
@@ -209,7 +216,7 @@ theorem coth_div_two_sub_coth {x : ℝ} (hx : x ≠ 0) :
   have hs2 : Real.sinh (x / 2) ≠ 0 := Real.sinh_ne_zero.mpr (div_ne_zero hx two_ne_zero)
   have hc2 : Real.cosh (x / 2) ≠ 0 := (Real.cosh_pos (x / 2)).ne'
   have hs : Real.sinh x ≠ 0 := Real.sinh_ne_zero.mpr hx
-  rw [Real.coth_def, Real.coth_def, Real.csch_def]
+  rw [Real.coth_eq_cosh_div_sinh, Real.coth_eq_cosh_div_sinh, Real.csch_def]
   have hx_two : x = 2 * (x / 2) := by ring
   conv_lhs => rw [hx_two, Real.cosh_two_mul, Real.sinh_two_mul]
   conv_rhs => rw [hx_two, Real.sinh_two_mul]
@@ -684,7 +691,7 @@ theorem not_tendsto_coth_nhdsNE_zero : ¬ Tendsto Real.coth (𝓝[≠] 0) (𝓝 
   have hright : Tendsto Real.coth (𝓝[>] (0 : ℝ)) (𝓝 0) :=
     h.mono_left (nhdsWithin_mono 0 fun x (hx : 0 < x) ↦ hx.ne')
   have hge : ∀ᶠ x in 𝓝[>] (0 : ℝ), (1 : ℝ) ≤ Real.coth x :=
-    eventually_nhdsWithin_of_forall fun x (hx : 0 < x) ↦ (Real.one_lt_coth_of_pos hx).le
+    eventually_nhdsWithin_of_forall fun x (hx : 0 < x) ↦ (Real.coth_gt_one hx).le
   have hle : (1 : ℝ) ≤ 0 := ge_of_tendsto hright hge
   linarith
 

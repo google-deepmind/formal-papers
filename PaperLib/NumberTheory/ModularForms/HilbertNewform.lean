@@ -3,7 +3,10 @@ module
 public import PaperLib.NumberTheory.ModularForms.HilbertCuspForm
 public import PaperLib.NumberTheory.ModularityLifting.EllipticModularity.Basic
 public import PaperLib.RepresentationTheory.GaloisDeformation.Modularity
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.RationalDescent
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Representation
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Trace
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Reduction.Conductor
@@ -76,6 +79,11 @@ actions on elliptic-curve torsion points:
   `WeierstrassCurve.AreModPTorsionIso.of_isogeny_not_dvd_degree`,
   `WeierstrassCurve.AreModPTorsionIso.of_variableChange`,
   `WeierstrassCurve.not_isModPIrreducible_ofJ0_three`
+
+## References
+
+* Narasimha Kumar, Satyabrat Sahoo, *On the solutions of $x^2= By^p+Cz^p$ and $2x^2= By^p+Cz^p$
+  over totally real fields*, arXiv:2301.09263 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -111,7 +119,7 @@ structure Newform (K : Type u) [Field K] [NumberField K] [NumberField.IsTotallyR
     ∀ S : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 K)), S.Finite →
       coeffField = IntermediateField.adjoin ℚ (Set.range fun v :
         {v : IsDedekindDomain.HeightOneSpectrum (𝓞 K) // ¬ v.asIdeal ∣ n ∧ v ∉ S} ↦
-        ((heckeEigenvalue v.1 : coeffField) : ℂ))
+        ((heckeEigenvalue v.val : coeffField) : ℂ))
   /-- Archimedean Ramanujan–Petersson bound at primes not dividing the level. -/
   heckeEigenvalue_bound :
     ∀ v : IsDedekindDomain.HeightOneSpectrum (𝓞 K), ¬ v.asIdeal ∣ n →
@@ -134,7 +142,7 @@ structure Newform (K : Type u) [Field K] [NumberField K] [NumberField.IsTotallyR
           ¬ v.asIdeal ∣ n → ∀ (hvm : ¬ v.asIdeal ∣ m),
             IsHeckeEigenformAt v hvm ((heckeEigenvalue v : coeffField) : ℂ) g
   /-- At primes dividing `n`, `a_v(f) = 0` when `v ^ 2 ∣ n` and `a_v(f) ∈ {1, -1}` when `v ∥ n`.
-  -/
+-/
   badPrimeEigenvalue :
     ∀ v : IsDedekindDomain.HeightOneSpectrum (𝓞 K), v.asIdeal ∣ n →
       (v.asIdeal ^ 2 ∣ n → heckeEigenvalue v = 0) ∧
@@ -180,7 +188,7 @@ theorem Newform.exists_int_eq_of_coeffField_eq_bot {K : Type u} [Field K] [Numbe
     ∃ m : ℤ, (f.heckeEigenvalue v : f.coeffField) = (m : f.coeffField) := by
   have hmem : ((f.heckeEigenvalue v : f.coeffField) : ℂ) ∈ (⊥ : IntermediateField ℚ ℂ) := by
     rw [← hbot]
-    exact (f.heckeEigenvalue v : f.coeffField).2
+    exact (f.heckeEigenvalue v : f.coeffField).property
   rw [IntermediateField.mem_bot] at hmem
   obtain ⟨q, hq⟩ := hmem
   have hintC : IsIntegral ℤ (algebraMap ℚ ℂ q) := by
@@ -719,14 +727,14 @@ noncomputable def modPGaloisRep (K : Type u) [Field K] [DecidableEq (AlgebraicCl
     apply Multiplicative.toAdd.injective
     ext P
     rw [toAdd_ofAdd, AddEquiv.torsionByCongr_apply_coe, toAdd_one, AddAut.zero_apply]
-    exact DFunLike.congr_fun (Affine.Point.mapEquiv_refl W) P.1
+    exact DFunLike.congr_fun (Affine.Point.mapEquiv_refl W) P.val
   map_mul' σ τ := by
     apply Multiplicative.toAdd.injective
     ext P
     rw [toAdd_mul, toAdd_ofAdd, toAdd_ofAdd, toAdd_ofAdd, AddAut.add_apply,
       AddEquiv.torsionByCongr_apply_coe, AddEquiv.torsionByCongr_apply_coe,
       AddEquiv.torsionByCongr_apply_coe]
-    exact DFunLike.congr_fun (Affine.Point.mapEquiv_trans W τ σ) P.1
+    exact DFunLike.congr_fun (Affine.Point.mapEquiv_trans W τ σ) P.val
 
 /-- Definitional formula for `WeierstrassCurve.modPGaloisRep`. -/
 theorem modPGaloisRep_def (K : Type u) [Field K] [DecidableEq (AlgebraicClosure K)]
@@ -746,7 +754,7 @@ theorem coe_modPGaloisRep_apply (K : Type u) [Field K] [DecidableEq (AlgebraicCl
       (W⁄(AlgebraicClosure K)).toAffine.Point) =
       Affine.Point.map σ.toAlgHom (P : (W⁄(AlgebraicClosure K)).toAffine.Point) := by
   rw [modPGaloisRep_def, toAdd_ofAdd, AddEquiv.torsionByCongr_apply_coe]
-  exact Affine.Point.mapEquiv_apply W (σ : Gal(AlgebraicClosure K/K)) P.1
+  exact Affine.Point.mapEquiv_apply W (σ : Gal(AlgebraicClosure K/K)) P.val
 
 /-- The mod-`p` Galois representation of `W` over `K` is irreducible if `E(K^{alg})[p]` has no
 nontrivial proper `Gal(K^{alg}/K)`-invariant additive subgroup. -/
@@ -799,7 +807,7 @@ theorem restrictInertiaHom_commutes (K : Type u) [Field K] [NumberField K]
     IsAlgClosed.lift (R := K) (S := AlgebraicClosure K)
       (M := AlgebraicClosure (v.adicCompletion K))
       (DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (restrictInertiaHom K v σ) x) =
-      DFunLike.coe (F := Gal(AlgebraicClosure (v.adicCompletion K)/v.adicCompletion K)) σ.1
+      DFunLike.coe (F := Gal(AlgebraicClosure (v.adicCompletion K)/v.adicCompletion K)) σ.val
         (IsAlgClosed.lift (R := K) (S := AlgebraicClosure K)
           (M := AlgebraicClosure (v.adicCompletion K)) x) := by
   let ι : AlgebraicClosure K →ₐ[K] AlgebraicClosure (v.adicCompletion K) := IsAlgClosed.lift
@@ -807,7 +815,7 @@ theorem restrictInertiaHom_commutes (K : Type u) [Field K] [NumberField K]
   have _ : IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure (v.adicCompletion K)) :=
     IsScalarTower.of_algebraMap_eq' ι.comp_algebraMap.symm
   dsimp only [restrictInertiaHom]
-  exact ((σ.1 : Gal(AlgebraicClosure (v.adicCompletion K)/v.adicCompletion K)).restrictScalarsHom
+  exact ((σ.val : Gal(AlgebraicClosure (v.adicCompletion K)/v.adicCompletion K)).restrictScalarsHom
     K).restrictNormal_commutes (AlgebraicClosure K) x
 
 /-- The image of the local inertia group at `v` under the mod-`p` Galois representation of `W`. -/
@@ -969,17 +977,17 @@ theorem AreModPTorsionIso.of_isogeny_not_dvd_degree {K : Type u} [Field K] [Char
   let hbar : TauCeti.Isogeny.Hom (W₁.toAffine.baseChange Kbar) (W₂.toAffine.baseChange Kbar) :=
     h.map (algebraMap K Kbar)
   let hmap_add : AddMonoidHom (W₁.torsionPoints K p) (W₂.torsionPoints K p) :=
-    { toFun := fun P ↦ ⟨hbar.pointMap P.1, AddSubgroup.torsionBy.nsmul_iff.mpr (by
+    { toFun := fun P ↦ ⟨hbar.pointMap P.val, AddSubgroup.torsionBy.nsmul_iff.mpr (by
         rw [← hbar.pointMapHom_apply, ← map_nsmul,
-          AddSubgroup.torsionBy.nsmul_iff.mp P.2, map_zero])⟩
+          AddSubgroup.torsionBy.nsmul_iff.mp P.property, map_zero])⟩
       map_zero' := Subtype.ext (TauCeti.Isogeny.Hom.pointMap_zero hbar)
-      map_add' := fun P Q ↦ Subtype.ext (hbar.pointMap_add P.1 Q.1) }
+      map_add' := fun P Q ↦ Subtype.ext (hbar.pointMap_add P.val Q.val) }
   have hinj : Function.Injective hmap_add := by
     rw [injective_iff_map_eq_zero]
     intro P hP
-    have hP0 : hbar.pointMap P.1 = 0 := congrArg Subtype.val hP
-    have hdegP : hbar.degree • P.1 = 0 := by
-      rw [← hbar.dual_pointMap_pointMap P.1, hP0, TauCeti.Isogeny.Hom.pointMap_zero]
+    have hP0 : hbar.pointMap P.val = 0 := congrArg Subtype.val hP
+    have hdegP : hbar.degree • P.val = 0 := by
+      rw [← hbar.dual_pointMap_pointMap P.val, hP0, TauCeti.Isogeny.Hom.pointMap_zero]
     have hdeg_eq : hbar.degree = h.degree := TauCeti.Isogeny.Hom.degree_map h (algebraMap K Kbar)
     rw [hdeg_eq] at hdegP
     have hdeg' : ¬ p ∣ h.degree := by
@@ -990,17 +998,17 @@ theorem AreModPTorsionIso.of_isogeny_not_dvd_degree {K : Type u} [Field K] [Char
         (h.degree : ℤ) * Int.gcdB (p : ℤ) (h.degree : ℤ) := by
       have hg := Int.gcd_eq_gcd_ab (p : ℤ) (h.degree : ℤ)
       rwa [hcop, Nat.cast_one] at hg
-    have hpP : (p : ℤ) • P.1 = 0 := by
+    have hpP : (p : ℤ) • P.val = 0 := by
       rw [natCast_zsmul]
-      exact AddSubgroup.torsionBy.nsmul_iff.mp P.2
-    have hdegPz : (h.degree : ℤ) • P.1 = 0 := by simpa using hdegP
+      exact AddSubgroup.torsionBy.nsmul_iff.mp P.property
+    have hdegPz : (h.degree : ℤ) • P.val = 0 := by simpa using hdegP
     apply Subtype.ext
-    calc P.1 = (1 : ℤ) • P.1 := (one_zsmul P.1).symm
+    calc P.val = (1 : ℤ) • P.val := (one_zsmul P.val).symm
       _ = (Int.gcdA (p : ℤ) (h.degree : ℤ) * (p : ℤ) +
-            Int.gcdB (p : ℤ) (h.degree : ℤ) * (h.degree : ℤ)) • P.1 := by
+            Int.gcdB (p : ℤ) (h.degree : ℤ) * (h.degree : ℤ)) • P.val := by
             rw [hab]; ring_nf
-      _ = Int.gcdA (p : ℤ) (h.degree : ℤ) • ((p : ℤ) • P.1) +
-            Int.gcdB (p : ℤ) (h.degree : ℤ) • ((h.degree : ℤ) • P.1) := by
+      _ = Int.gcdA (p : ℤ) (h.degree : ℤ) • ((p : ℤ) • P.val) +
+            Int.gcdB (p : ℤ) (h.degree : ℤ) • ((h.degree : ℤ) • P.val) := by
             rw [add_zsmul, mul_zsmul, mul_zsmul]
       _ = 0 := by rw [hpP, hdegPz, zsmul_zero, zsmul_zero, add_zero]
   have hpKbar : ((p : ℤ) : Kbar) ≠ 0 := by
@@ -1026,12 +1034,12 @@ theorem AreModPTorsionIso.of_isogeny_not_dvd_degree {K : Type u} [Field K] [Char
   have hrhs : ((Multiplicative.toAdd (W₂.modPGaloisRep K p σ)
       (AddEquiv.ofBijective hmap_add hbij P) : W₂.torsionPoints K p) :
       (W₂⁄Kbar).toAffine.Point) =
-      Affine.Point.map (σ : Gal(AlgebraicClosure K/K)).toAlgHom (hbar.pointMap P.1) := by
+      Affine.Point.map (σ : Gal(AlgebraicClosure K/K)).toAlgHom (hbar.pointMap P.val) := by
     rw [coe_modPGaloisRep_apply K W₂ p σ (AddEquiv.ofBijective hmap_add hbij P)]
     rfl
   rw [hlhs, hrhs, coe_modPGaloisRep_apply K W₁ p σ P]
   exact TauCeti.Isogeny.Hom.pointMap_map_algebraMap_map h
-    (σ : Gal(AlgebraicClosure K/K)).toAlgHom P.1
+    (σ : Gal(AlgebraicClosure K/K)).toAlgHom P.val
 
 /-- An admissible change of variables induces a Galois-equivariant isomorphism of mod-`p` torsion
 representations. -/
@@ -1043,7 +1051,7 @@ theorem AreModPTorsionIso.of_variableChange {K : Type u} [Field K]
   refine ⟨AddEquiv.torsionByCongr e0 (p : ℤ), fun σ P ↦ Subtype.ext ?_⟩
   rw [AddEquiv.torsionByCongr_apply_coe, coe_modPGaloisRep_apply, coe_modPGaloisRep_apply,
     AddEquiv.torsionByCongr_apply_coe]
-  exact (W.map_pointEquivVariableChange_symm (AlgebraicClosure K) D σ.toAlgHom P.1).symm
+  exact (W.map_pointEquivVariableChange_symm (AlgebraicClosure K) D σ.toAlgHom P.val).symm
 
 /-- Non-vacuity and sharpness witness for `WeierstrassCurve.IsModPIrreducible`: over any field `K`
 of characteristic zero, `Y² + Y = X³` (`WeierstrassCurve.ofJ0 K`) has a `K`-rational 3-torsion
@@ -1128,7 +1136,7 @@ theorem not_isModPIrreducible_ofJ0_three (K : Type u) [Field K] [CharZero K]
         refine ⟨⟨(k % 3).toNat, by omega⟩, Subtype.ext ?_⟩
         have h3P : (3 : ℤ) • P = 0 := by
           change (3 : ℕ) • P = 0
-          exact Subtype.ext (AddSubgroup.torsionBy.nsmul_iff.mp P.2)
+          exact Subtype.ext (AddSubgroup.torsionBy.nsmul_iff.mp P.property)
         have hmod : (((⟨(k % 3).toNat, by omega⟩ : Fin 3) : ℕ) : ℤ) = k % 3 :=
           Int.toNat_of_nonneg (Int.emod_nonneg _ (by norm_num))
         dsimp only

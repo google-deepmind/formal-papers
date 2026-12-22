@@ -48,6 +48,8 @@ polynomials (`DirichletMeanValue`), and the fourth-power moment of `riemannZeta`
   ISBN 978-0-521-84903-6.
 * E. C. Titchmarsh, *The Theory of the Riemann Zeta-Function* (1986), 2nd ed.,
   Oxford University Press, Oxford, Ch. 9, ISBN 0-19-853369-1.
+* Juan Manzur, Waleed Noor, *A Hardy-space operator acting on $ζ$-zeros*, arXiv:2610.03568
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -179,7 +181,7 @@ private lemma log_two_mul_cube_le {T M : ℝ} (hT : Real.exp 200 ≤ T)
       have hpow6 : (Real.log T / 18) ^ 6 ≤ T ^ (1 / 3 : ℝ) := by
         have h1' := pow_le_pow_left₀ (by positivity) hstep 6
         have h2' : (Real.exp (Real.log T / 18)) ^ 6 = T ^ (1 / 3 : ℝ) := by
-          rw [← Real.exp_nat_mul, Real.rpow_def_of_pos hT_pos]; congr 1; push_cast; ring
+          rw [← Real.exp_natCast_mul, Real.rpow_def_of_pos hT_pos]; congr 1; push_cast; ring
         linarith
       have hL4 : (18 : ℝ) ^ 6 ≤ (Real.log T) ^ 4 := by
         have h1' : (200 : ℝ) ^ 4 ≤ (Real.log T) ^ 4 := pow_le_pow_left₀ (by norm_num) hlogT_ge 4

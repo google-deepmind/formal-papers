@@ -5,6 +5,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Rank-Metric Sets, Constant Rank-Distance Sets, and Partial Spread Sets
@@ -70,7 +71,7 @@ namespace RankMetric
 
 section Definitions
 
-variable {F : Type*} [Field F] {m n : Type*} [Fintype n]
+variable {F : Type*} [Field F] {m n : Type*}
 
 /-- A set $U \subseteq M_{m \times n}(F)$ satisfies the *constant rank-distance $k$ difference
 property* if $\mathrm{rank}(A - B) = k$ for all distinct $A, B \in U$. -/
@@ -94,11 +95,11 @@ def IsConstantRankDistSet (k : ℕ) (U : Set (Matrix m n F)) : Prop :=
 
 /-- A *partial spread set* in $M_n(F)$ is a constant rank-distance $n$ set of $n \times n$
 matrices. -/
-def IsPartialSpreadSet (U : Set (Matrix n n F)) : Prop :=
+def IsPartialSpreadSet [Fintype n] (U : Set (Matrix n n F)) : Prop :=
   IsConstantRankDistSet (Fintype.card n) U
 
 /-- Unfolding characterization of `RankMetric.IsPartialSpreadSet`. -/
-@[simp, grind =] lemma isPartialSpreadSet_iff {U : Set (Matrix n n F)} :
+@[simp, grind =] lemma isPartialSpreadSet_iff [Fintype n] {U : Set (Matrix n n F)} :
     IsPartialSpreadSet U ↔ IsConstantRankDistSet (Fintype.card n) U := Iff.rfl
 
 /-- A constant rank-distance $k$ set $U \subseteq S$ is *maximal within $S$* if $U \subseteq S$ and
@@ -115,11 +116,11 @@ def IsMaximalConstantRankDistSetWithin (k : ℕ) (S U : Set (Matrix m n F)) : Pr
 
 /-- A partial spread set $U \subseteq S$ is *maximal within $S$* if it is a maximal constant
 rank-distance $n$ set within $S$. -/
-def IsMaximalPartialSpreadSetWithin (S U : Set (Matrix n n F)) : Prop :=
+def IsMaximalPartialSpreadSetWithin [Fintype n] (S U : Set (Matrix n n F)) : Prop :=
   IsMaximalConstantRankDistSetWithin (Fintype.card n) S U
 
 /-- Unfolding characterization of `RankMetric.IsMaximalPartialSpreadSetWithin`. -/
-@[simp, grind =] lemma isMaximalPartialSpreadSetWithin_iff {S U : Set (Matrix n n F)} :
+@[simp, grind =] lemma isMaximalPartialSpreadSetWithin_iff [Fintype n] {S U : Set (Matrix n n F)} :
     IsMaximalPartialSpreadSetWithin S U ↔
       IsMaximalConstantRankDistSetWithin (Fintype.card n) S U := Iff.rfl
 
@@ -139,7 +140,7 @@ end Definitions
 
 section StructuralAPI
 
-variable {F : Type*} [Field F] {m n : Type*} [Fintype n]
+variable {F : Type*} [Field F] {m n : Type*}
 
 /-- Every constant rank-distance $k$ set satisfies the difference property. -/
 lemma IsConstantRankDistSet.toDiffSet {k : ℕ} {U : Set (Matrix m n F)}
@@ -154,15 +155,12 @@ lemma isConstantRankDistSet_iff_diffSet_of_zero_mem {k : ℕ} {U : Set (Matrix m
   simpa using h A hA 0 h0 hne
 
 /-- Adding `0` to a constant rank-distance $k$ set preserves `IsConstantRankDistSet k`. -/
-lemma IsConstantRankDistSet.insert_zero {k : ℕ} {U : Set (Matrix m n F)}
+lemma IsConstantRankDistSet.insert_zero [Finite n] {k : ℕ} {U : Set (Matrix m n F)}
     (hU : IsConstantRankDistSet k U) : IsConstantRankDistSet k (insert 0 U) := by
   refine ⟨fun A hA B hB hAB ↦ ?_, fun A hA hne ↦ ?_⟩
   · rcases hA with rfl | hA <;> rcases hB with rfl | hB
     · exact (hAB rfl).elim
-    · have hneg : (-B).rank = B.rank := by
-        simpa using Matrix.rank_smul_of_mem_nonZeroDivisors B
-          (mem_nonZeroDivisors_of_ne_zero (neg_ne_zero.mpr (one_ne_zero (α := F))))
-      rw [zero_sub, hneg]; exact hU.2 B hB (Ne.symm hAB)
+    · rw [zero_sub, Matrix.rank_neg]; exact hU.2 B hB (Ne.symm hAB)
     · rw [sub_zero]; exact hU.2 A hA hAB
     · exact hU.1 A hA B hB hAB
   · rcases hA with rfl | hA
@@ -200,7 +198,6 @@ theorem isConstantRankDistSet_translate_sub {k : ℕ} {U' : Set (Matrix m n F)}
   rw [hsub]
   exact hU' B₂ hB₂ B₁ hB₁ hBne
 
-omit [Fintype n] in
 /-- Translation $B \mapsto A - B$ preserves cardinality (`Set.ncard`). -/
 lemma ncard_translate_sub (U' : Set (Matrix m n F)) (A : Matrix m n F) :
     ((fun B ↦ A - B) '' U').ncard = U'.ncard :=
@@ -238,7 +235,7 @@ theorem isLinearConstantRankDistSet_iff_forall_ne_zero {F' : Type*} [Field F'] [
 /-- Determinant characterization of `IsPartialSpreadSet` on $n \times n$ matrices:
 a set $U \subseteq M_n(F)$ is a partial spread set iff $\det(A - B) \ne 0$ for all distinct
 $A, B \in U$ and $\det A \ne 0$ for all nonzero $A \in U$. -/
-theorem isPartialSpreadSet_iff_det_ne_zero [DecidableEq n] {U : Set (Matrix n n F)} :
+theorem isPartialSpreadSet_iff_det_ne_zero [Fintype n] [DecidableEq n] {U : Set (Matrix n n F)} :
     IsPartialSpreadSet U ↔
       (∀ A ∈ U, ∀ B ∈ U, A ≠ B → (A - B).det ≠ 0) ∧ (∀ A ∈ U, A ≠ 0 → A.det ≠ 0) := by
   have hrank : ∀ M : Matrix n n F, M.rank = Fintype.card n ↔ M.det ≠ 0 := fun M ↦ by
@@ -268,104 +265,23 @@ theorem isMaximalConstantRankDistSetWithin_iff_no_insert {k : ℕ} {S U : Set (M
     by_contra hAU
     exact hno A (hVS hAV) hAU (hV.mono (Set.insert_subset hAV hUV))
 
-private lemma rank_fromBlocks_zero_left {R : Type*} [Field R] [Fintype m] (A : Matrix m n R) :
-    (Matrix.fromBlocks (0 : Matrix m m R) A (0 : Matrix n m R) (0 : Matrix n n R)).rank =
-      A.rank := by
-  classical
-  let B : Matrix (m ⊕ n) (m ⊕ n) R := Matrix.fromBlocks 0 A 0 0
-  let W : Submodule R (m → R) := Submodule.span R (Set.range A.col)
-  let e : (m → R) →ₗ[R] (m ⊕ n → R) :=
-    { toFun := fun v ↦ Sum.elim v 0
-      map_add' := fun u v ↦ by ext x; cases x <;> simp
-      map_smul' := fun c v ↦ by ext x; cases x <;> simp }
-  let p : (m ⊕ n → R) →ₗ[R] (m → R) :=
-    { toFun := fun v i ↦ v (Sum.inl i)
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  apply le_antisymm
-  · rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols]
-    have hsub : Submodule.span R (Set.range B.col) ≤ W.map e := by
-      rw [Submodule.span_le]
-      rintro _ ⟨j, rfl⟩
-      rcases j with i | j
-      · refine ⟨0, W.zero_mem, ?_⟩
-        ext x; cases x <;> simp [e, B, Matrix.col]
-      · refine ⟨A.col j, Submodule.subset_span ⟨j, rfl⟩, ?_⟩
-        ext x; cases x <;> simp [e, B, Matrix.col]
-    exact (Submodule.finrank_mono hsub).trans (Submodule.finrank_map_le e W)
-  · rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols]
-    have hsub : W ≤ (Submodule.span R (Set.range B.col)).map p := by
-      rw [Submodule.span_le]
-      rintro _ ⟨j, rfl⟩
-      refine ⟨B.col (Sum.inr j), Submodule.subset_span ⟨Sum.inr j, rfl⟩, ?_⟩
-      ext i; simp [p, B, Matrix.col]
-    exact (Submodule.finrank_mono hsub).trans (Submodule.finrank_map_le p _)
-
-/-- Scalar-extension invariance of matrix rank along a ring homomorphism `f : F →+* K` between
-fields. -/
-lemma rank_map_ringHom [Finite m] {K : Type*} [Field K] (f : F →+* K) (M : Matrix m n F) :
-    (M.map f).rank = M.rank := by
-  classical
-  have : Fintype m := Fintype.ofFinite m
-  set S : Matrix (m ⊕ n) (m ⊕ n) F := Matrix.fromBlocks 0 M 0 0
-  have hSmap : S.map f = Matrix.fromBlocks (0 : Matrix m m K) (M.map f) 0 0 := by
-    ext i j; cases i <;> cases j <;> simp [S]
-  rw [← rank_fromBlocks_zero_left M, ← rank_fromBlocks_zero_left (M.map f), ← hSmap]
-  obtain ⟨V, U, e, hV, hU, hVU⟩ := Matrix.exists_rank_normal_form S
-  have hVf : IsUnit (V.map f) := by
-    rw [Matrix.isUnit_iff_isUnit_det] at hV ⊢
-    change IsUnit (f.mapMatrix V).det
-    rw [← RingHom.map_det]; exact hV.map f
-  have hUf : IsUnit (U.map f) := by
-    rw [Matrix.isUnit_iff_isUnit_det] at hU ⊢
-    change IsUnit (f.mapMatrix U).det
-    rw [← RingHom.map_det]; exact hU.map f
-  have hVUf : V.map f * S.map f * U.map f =
-      (Matrix.fromBlocks (1 : Matrix (Fin S.rank) (Fin S.rank) K) 0 0 0).submatrix e e := by
-    have hmul : V.map f * S.map f * U.map f = (V * S * U).map f := by
-      simp [Matrix.map_mul]
-    rw [hmul, hVU]
-    ext i j
-    simp only [Matrix.map_apply, Matrix.submatrix_apply]
-    cases e i <;> cases e j <;> simp [Matrix.one_apply]
-  have hrank_left : (V.map f * S.map f * U.map f).rank = (S.map f).rank := by
-    rw [Matrix.rank_mul_eq_left_of_isUnit_det (U.map f) (V.map f * S.map f)
-          ((Matrix.isUnit_iff_isUnit_det _).mp hUf),
-      Matrix.rank_mul_eq_right_of_isUnit_det (V.map f) (S.map f)
-          ((Matrix.isUnit_iff_isUnit_det _).mp hVf)]
-  rw [← hrank_left, hVUf, Matrix.rank_submatrix, ← Matrix.diagonal_one, ← Matrix.diagonal_zero,
-    Matrix.fromBlocks_diagonal, Matrix.rank_diagonal]
-  have hcard : Fintype.card
-      {x : Fin S.rank ⊕ Fin (Fintype.card (m ⊕ n) - S.rank) //
-        Sum.elim (fun _ ↦ (1 : K)) (fun _ ↦ (0 : K)) x ≠ 0} = Fintype.card (Fin S.rank) :=
-    Fintype.card_congr
-      { toFun := fun ⟨x, hx⟩ ↦ match x, hx with
-          | Sum.inl i, _ => i
-          | Sum.inr _, hx => (hx rfl).elim
-        invFun := fun i ↦ ⟨Sum.inl i, one_ne_zero⟩
-        left_inv := fun ⟨x, hx⟩ ↦ by cases x with
-          | inl i => rfl
-          | inr j => exact (hx rfl).elim
-        right_inv := fun _ ↦ rfl }
-  exact hcard.trans (Fintype.card_fin S.rank)
-
 /-- Mapping entries along a field homomorphism preserves `IsConstantRankDistSet k`. -/
-theorem IsConstantRankDistSet.map_ringHom [Finite m] {K : Type*} [Field K] (f : F →+* K) {k : ℕ}
-    {U : Set (Matrix m n F)} (hU : IsConstantRankDistSet k U) :
+theorem IsConstantRankDistSet.map_ringHom [Finite m] [Finite n] {K : Type*} [Field K]
+    (f : F →+* K) {k : ℕ} {U : Set (Matrix m n F)} (hU : IsConstantRankDistSet k U) :
     IsConstantRankDistSet k ((Matrix.map · f) '' U) := by
   refine ⟨?_, ?_⟩
   · rintro _ ⟨A, hA, rfl⟩ _ ⟨B, hB, rfl⟩ hne
     have hAB : A ≠ B := fun h ↦ hne (congrArg (fun M : Matrix m n F ↦ M.map f) h)
     have hsub : A.map f - B.map f = (A - B).map f := by ext i j; simp
-    rw [hsub, rank_map_ringHom]
+    rw [hsub, Matrix.rank_map]
     exact hU.1 A hA B hB hAB
   · rintro _ ⟨A, hA, rfl⟩ hne
     have hA0 : A ≠ 0 := fun h ↦ hne (by simp [h])
-    rw [rank_map_ringHom]
+    rw [Matrix.rank_map]
     exact hU.2 A hA hA0
 
 /-- Mapping entries along a field homomorphism preserves `IsPartialSpreadSet`. -/
-theorem IsPartialSpreadSet.map_ringHom {K : Type*} [Field K] (f : F →+* K)
+theorem IsPartialSpreadSet.map_ringHom [Fintype n] {K : Type*} [Field K] (f : F →+* K)
     {U : Set (Matrix n n F)} (hU : IsPartialSpreadSet U) :
     IsPartialSpreadSet ((Matrix.map · f) '' U) :=
   IsConstantRankDistSet.map_ringHom f hU

@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
-public import TauCeti.NumberTheory.MulChar.GaloisOrbit
+public import TauCeti.NumberTheory.MulChar.Galois.Orbit
 
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
@@ -53,6 +53,11 @@ arbitrary integral domains without fixing an ambient cyclotomic field:
   `MulChar.sum_norm_galoisTrace_sq`,
   `MulChar.zmodFiveQuarticChar`, `MulChar.exists_zmod_five_intGaloisTrace_pos_neg_zero`: inversion
   symmetry, row sums, second-moment orbit orthogonality, and `ZMod 5` quartic character witness.
+
+## References
+
+* Shai Haran, *Meditations on the Farey Fractal*, arXiv:2105.14537 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

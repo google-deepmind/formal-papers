@@ -453,7 +453,7 @@ theorem exists_geom_bound_integralOp_pow_sub_integral {κ : Kernel E E} [IsMarko
       ∫ y, f y ∂((κ ^ n) x) - ∫ z, f z ∂π := by
     rw [integralOp_apply, integral_sub (integrable_of_bounded hf hf_bdd) (integrable_const _)]
     simp [probReal_univ]
-  rw [hsub, ← Real.exp_nat_mul, mul_comm (n : ℝ), mul_assoc]
+  rw [hsub, ← Real.exp_natCast_mul, mul_comm (n : ℝ), mul_assoc]
   exact (abs_integral_sub_integral_le_mul_tvDist hf fun y ↦ (hf_bdd y).trans
     (le_max_left M 0)).trans (mul_le_mul_of_nonneg_left (htv n x) hM0)
 

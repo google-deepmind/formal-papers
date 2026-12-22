@@ -39,6 +39,12 @@ real-valued functions `G : H → ℝ` on a real inner product space `H`, togethe
 * `Optimization.regularSubdifferential_eq_singleton_of_hasGradientAt` and
   `Optimization.moreauEnvelope_abs_smul`: Fréchet-differentiable singleton characterization of
   $\hat{\partial} G(x)$ and closed-form Huber formula for $G(x) = c |x|$ on $\mathbb{R}$.
+
+## References
+
+* Andreas Habring, Alexander Falk, Thomas Pock, *Diffusion at Absolute Zero: Langevin Sampling
+  Using Successive Moreau Envelopes [conference paper]*, arXiv:2502.01358 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -336,11 +342,11 @@ theorem continuousOn_proximalMap_time [ProperSpace H] {G : H → ℝ} (hcont : C
   have hm' : ∀ y : H, m ≤ G y := fun y ↦ hm ⟨y, rfl⟩
   rw [continuousOn_iff_continuous_domRestrict]
   refine continuous_iff_seqContinuous.2 fun u lim hu ↦ ?_
-  let t : ℝ := lim.1
-  have ht_pos : 0 < t := lim.2.1
-  have ht_lt : t < t_max := lim.2.2
-  have hu_val : Tendsto (fun n ↦ (u n).1) atTop (𝓝 t) :=
-    (continuous_subtype_val.tendsto lim).comp hu
+  let t : ℝ := lim.val
+  have ht_pos : 0 < t := lim.property.1
+  have ht_lt : t < t_max := lim.property.2
+  have hu_val : Tendsto (fun n ↦ (u n).val) atTop (𝓝 t) :=
+    (continuous_subtypeVal.tendsto lim).comp hu
   let p : ℝ → H := fun s ↦ TauCeti.proximalMap (fun y ↦ (G y : EReal)) (Real.toNNReal s) x
   have hp_mem : ∀ s ∈ Set.Ioo 0 t_max,
       p s ∈ TauCeti.moreauYosidaResolvent (fun y ↦ (G y : EReal)) (Real.toNNReal s) x := by
@@ -349,18 +355,19 @@ theorem continuousOn_proximalMap_time [ProperSpace H] {G : H → ℝ} (hcont : C
       (nonempty_moreauYosidaResolvent_of_coercive hcont hcoer (Real.toNNReal_pos.2 hs.1) x)
   have hGx_ge : m ≤ G x := hm' x
   let R : ℝ := Real.sqrt (2 * t_max * (G x - m))
-  have hball : ∀ n : ℕ, p (u n).1 ∈ Metric.closedBall x R := by
+  have hball : ∀ n : ℕ, p (u n).val ∈ Metric.closedBall x R := by
     intro n
-    have hun_pos : 0 < (u n).1 := (u n).2.1
-    have hun_lt : (u n).1 < t_max := (u n).2.2
-    have hτn : 0 < Real.toNNReal (u n).1 := Real.toNNReal_pos.2 hun_pos
-    have hsq := norm_sub_proximalMap_sq_le_of_bounded hm' hτn (hp_mem (u n).1 (u n).2)
+    have hun_pos : 0 < (u n).val := (u n).property.1
+    have hun_lt : (u n).val < t_max := (u n).property.2
+    have hτn : 0 < Real.toNNReal (u n).val := Real.toNNReal_pos.2 hun_pos
+    have hsq := norm_sub_proximalMap_sq_le_of_bounded hm' hτn (hp_mem (u n).val (u n).property)
     rw [Real.coe_toNNReal _ hun_pos.le] at hsq
     rw [Metric.mem_closedBall, dist_eq_norm, norm_sub_rev]
-    have hle_max : ‖x - p (u n).1‖ ^ 2 ≤ 2 * t_max * (G x - m) := by
+    have hle_max : ‖x - p (u n).val‖ ^ 2 ≤ 2 * t_max * (G x - m) := by
       have h0 : 0 ≤ 2 * (G x - m) := by linarith
       nlinarith
-    calc ‖x - p (u n).1‖ = Real.sqrt (‖x - p (u n).1‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
+    calc ‖x - p (u n).val‖ = Real.sqrt (‖x - p (u n).val‖ ^ 2) :=
+      (Real.sqrt_sq (norm_nonneg _)).symm
       _ ≤ Real.sqrt (2 * t_max * (G x - m)) := Real.sqrt_le_sqrt hle_max
   rw [Metric.tendsto_nhds]
   intro ε hε
@@ -378,35 +385,35 @@ theorem continuousOn_proximalMap_time [ProperSpace H] {G : H → ℝ} (hcont : C
       ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff, Real.coe_toNNReal _ ht_pos.le]
     let idx : ℕ → ℕ := φ ∘ ψ
     have hidx_mono : StrictMono idx := hφ.comp hψ
-    have hu_sub : Tendsto (fun n ↦ (u (idx n)).1) atTop (𝓝 t) :=
+    have hu_sub : Tendsto (fun n ↦ (u (idx n)).val) atTop (𝓝 t) :=
       hu_val.comp hidx_mono.tendsto_atTop
-    have hp_sub : Tendsto (fun n ↦ p (u (idx n)).1) atTop (𝓝 q) := hlim
+    have hp_sub : Tendsto (fun n ↦ p (u (idx n)).val) atTop (𝓝 q) := hlim
     have hstep : ∀ n : ℕ,
-        G (p (u (idx n)).1) + ‖x - p (u (idx n)).1‖ ^ 2 / (2 * (u (idx n)).1) ≤
-          G z + ‖x - z‖ ^ 2 / (2 * (u (idx n)).1) := by
+        G (p (u (idx n)).val) + ‖x - p (u (idx n)).val‖ ^ 2 / (2 * (u (idx n)).val) ≤
+          G z + ‖x - z‖ ^ 2 / (2 * (u (idx n)).val) := by
       intro n
-      have hpos_n : 0 < (u (idx n)).1 := (u (idx n)).2.1
-      have hτn : 0 < Real.toNNReal (u (idx n)).1 := Real.toNNReal_pos.2 hpos_n
+      have hpos_n : 0 < (u (idx n)).val := (u (idx n)).property.1
+      have hτn : 0 < Real.toNNReal (u (idx n)).val := Real.toNNReal_pos.2 hpos_n
       have hmin := TauCeti.apply_add_le_apply_add_of_mem_moreauYosidaResolvent hτn
-        (hp_mem (u (idx n)).1 (u (idx n)).2) z
+        (hp_mem (u (idx n)).val (u (idx n)).property) z
       rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff, dist_eq_norm, dist_eq_norm,
         Real.coe_toNNReal _ hpos_n.le] at hmin
       exact hmin
     have hlhs : Tendsto
-        (fun n ↦ G (p (u (idx n)).1) + ‖x - p (u (idx n)).1‖ ^ 2 / (2 * (u (idx n)).1))
+        (fun n ↦ G (p (u (idx n)).val) + ‖x - p (u (idx n)).val‖ ^ 2 / (2 * (u (idx n)).val))
         atTop (𝓝 (G q + ‖x - q‖ ^ 2 / (2 * t))) := by
       refine (hcont.continuousAt.tendsto.comp hp_sub).add ?_
       refine (((continuous_const.sub continuous_id).norm.pow 2).continuousAt.tendsto.comp
         hp_sub).div ?_ (by positivity)
       exact tendsto_const_nhds.mul hu_sub
     have hrhs : Tendsto
-        (fun n ↦ G z + ‖x - z‖ ^ 2 / (2 * (u (idx n)).1))
+        (fun n ↦ G z + ‖x - z‖ ^ 2 / (2 * (u (idx n)).val))
         atTop (𝓝 (G z + ‖x - z‖ ^ 2 / (2 * t))) := by
       refine tendsto_const_nhds.add (tendsto_const_nhds.div ?_ (by positivity))
       exact tendsto_const_nhds.mul hu_sub
     exact le_of_tendsto_of_tendsto hlhs hrhs (Eventually.of_forall hstep)
   have hq_eq : q = p t := hsingle t ⟨ht_pos, ht_lt⟩ x hq_mem (hp_mem t ⟨ht_pos, ht_lt⟩)
-  have hlim' : Tendsto (fun n ↦ p (u (φ (ψ n))).1) atTop (𝓝 (p t)) := hq_eq ▸ hlim
+  have hlim' : Tendsto (fun n ↦ p (u (φ (ψ n))).val) atTop (𝓝 (p t)) := hq_eq ▸ hlim
   have hclose := (Metric.tendsto_nhds.1 hlim' ε hε).exists
   obtain ⟨k, hk⟩ := hclose
   exact hfar (ψ k) hk

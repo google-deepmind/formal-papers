@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.LinearAlgebra.Charpoly.Roots
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -51,7 +53,8 @@ extensions:
   `Module.End.genEigenspaceBaseChangeEquiv`, `Module.End.eigenspaceBaseChangeEquiv`,
   `Module.End.maxGenEigenspaceBaseChangeEquiv`: flat base change at arbitrary index `k : ℕ∞`.
 - `Module.End.one_tmul_mem_genEigenspace_baseChange_iff`,
-  `Module.End.hasUnifEigenvalue_baseChange_iff`, `Module.End.hasEigenvalue_baseChange_iff`,
+  `Module.End.hasUnifEigenvalue_baseChange_iff`,
+  `Module.End.hasEigenvalue_baseChange_algebraMap_iff`,
   `Module.End.hasGenEigenvalue_baseChange_iff`, `Module.End.genEigenspace_baseChange_le_iff`,
   `Module.End.genEigenspace_baseChange_eq_iff`, `Module.End.maxUnifEigenspaceIndex_baseChange`,
   `Module.End.biSup_genEigenspace_baseChange_eq_top_iff`,
@@ -199,8 +202,8 @@ unconditionally with scalar extension along any commutative `R`-algebra `A`. -/
 theorem genEigenrange_nat_baseChange (f : End R M) (μ : R) (k : ℕ) :
     genEigenrange (f.baseChange A) (algebraMap R A μ) k =
       (f.genEigenrange μ k).baseChange A := by
-  rw [genEigenrange_nat, genEigenrange_nat, LinearMap.baseChange_range,
-    baseChange_sub_smul_one_pow]
+  rw [genEigenrange_nat, genEigenrange_nat, ← baseChange_sub_smul_one_pow,
+    LinearMap.range_baseChange]
 
 /-- Unconditionally over any commutative `R`-algebra `A`, `(f.genEigenrange μ k).baseChange A` is
 contained in `genEigenrange (f.baseChange A) (algebraMap R A μ) k` for every `k : ℕ∞`. -/
@@ -347,7 +350,7 @@ theorem coe_genEigenspaceBaseChangeEquiv_tmul
 theorem genEigenspaceBaseChangeEquiv_symm_tmul
     (f : End R M) (μ : R) (k : ℕ∞) (a : A) (x : f.genEigenspace μ k) :
     (genEigenspaceBaseChangeEquiv f μ k).symm
-      ⟨a ⊗ₜ[R] (x : M), tmul_mem_genEigenspace_baseChange x.2 a⟩ = a ⊗ₜ[R] x := by
+      ⟨a ⊗ₜ[R] (x : M), tmul_mem_genEigenspace_baseChange x.property a⟩ = a ⊗ₜ[R] x := by
   apply (genEigenspaceBaseChangeEquiv f μ k).injective
   ext
   simp
@@ -375,7 +378,7 @@ theorem coe_eigenspaceBaseChangeEquiv_tmul
 theorem eigenspaceBaseChangeEquiv_symm_tmul
     (f : End R M) (μ : R) (a : A) (x : f.eigenspace μ) :
     (eigenspaceBaseChangeEquiv f μ).symm
-      ⟨a ⊗ₜ[R] (x : M), tmul_mem_eigenspace_baseChange x.2 a⟩ = a ⊗ₜ[R] x :=
+      ⟨a ⊗ₜ[R] (x : M), tmul_mem_eigenspace_baseChange x.property a⟩ = a ⊗ₜ[R] x :=
   genEigenspaceBaseChangeEquiv_symm_tmul f μ 1 a x
 
 /-- Over a flat commutative `R`-algebra `A`, the canonical `A`-linear isomorphism
@@ -403,7 +406,7 @@ theorem coe_maxGenEigenspaceBaseChangeEquiv_tmul
 theorem maxGenEigenspaceBaseChangeEquiv_symm_tmul
     (f : End R M) (μ : R) (a : A) (x : f.maxGenEigenspace μ) :
     (maxGenEigenspaceBaseChangeEquiv f μ).symm
-      ⟨a ⊗ₜ[R] (x : M), tmul_mem_maxGenEigenspace_baseChange x.2 a⟩ = a ⊗ₜ[R] x :=
+      ⟨a ⊗ₜ[R] (x : M), tmul_mem_maxGenEigenspace_baseChange x.property a⟩ = a ⊗ₜ[R] x :=
   genEigenspaceBaseChangeEquiv_symm_tmul f μ ⊤ a x
 
 end Flat
@@ -471,7 +474,7 @@ theorem hasUnifEigenvalue_baseChange_iff (f : End R M) (μ : R) (k : ℕ∞) :
 
 /-- Over a faithfully flat commutative `R`-algebra `A`, `algebraMap R A μ` is an eigenvalue of
 `f.baseChange A` if and only if `μ` is an eigenvalue of `f`. -/
-theorem hasEigenvalue_baseChange_iff (f : End R M) (μ : R) :
+theorem hasEigenvalue_baseChange_algebraMap_iff (f : End R M) (μ : R) :
     HasEigenvalue (f.baseChange A) (algebraMap R A μ) ↔ f.HasEigenvalue μ :=
   hasUnifEigenvalue_baseChange_iff f μ 1
 
@@ -697,7 +700,7 @@ theorem eigenspace_fstProjEndo_baseChange_zmod_two_ne_top :
 on `ℤ × ℤ`: `0` is an eigenvalue of `fstProjEndo.baseChange (Polynomial ℤ)`. -/
 theorem hasEigenvalue_fstProjEndo_baseChange_polynomial_zero :
     HasEigenvalue (fstProjEndo.baseChange (Polynomial ℤ)) 0 := by
-  simpa using (hasEigenvalue_baseChange_iff (A := Polynomial ℤ) fstProjEndo 0).mpr <|
+  simpa using (hasEigenvalue_baseChange_algebraMap_iff (A := Polynomial ℤ) fstProjEndo 0).mpr <|
     hasEigenvalue_of_hasEigenvector (x := (0, 1)) ⟨by simp, by decide⟩
 
 /-- Negative nontrivial witness for faithfully flat eigenvalue reflection along `ℤ → Polynomial ℤ`
@@ -705,7 +708,7 @@ on `ℤ × ℤ`: `2` is not an eigenvalue of `fstProjEndo.baseChange (Polynomial
 theorem not_hasEigenvalue_fstProjEndo_baseChange_polynomial_two :
     ¬ HasEigenvalue (fstProjEndo.baseChange (Polynomial ℤ)) 2 := by
   have h2 : (2 : Polynomial ℤ) = algebraMap ℤ (Polynomial ℤ) 2 := by simp
-  rw [h2, hasEigenvalue_baseChange_iff]
+  rw [h2, hasEigenvalue_baseChange_algebraMap_iff]
   intro h
   obtain ⟨⟨x, y⟩, hmem, hne⟩ := h.exists_hasEigenvector
   rw [mem_eigenspace_iff, fstProjEndo_apply, Prod.smul_mk, smul_eq_mul, smul_eq_mul,

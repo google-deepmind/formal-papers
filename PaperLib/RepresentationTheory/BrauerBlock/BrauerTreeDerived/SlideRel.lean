@@ -16,6 +16,11 @@ with modified Brauer tree `Γ' := leafSlideConfig Γ h₀ hd` and two-term tilti
 every unpruned special cycle `fullSpecialCycleElem K x` to `leafSlideEndOpSpecialCycle` of
 `Γ.polygonOf x`, annihilates `fullBC1Set` and `fullBC2Set`, and descends to the `K`-algebra
 homomorphism `leafSlideToEndOpAlgHom : Γ'.FullBrauerAlgebra K →ₐ[K] (End T)ᵐᵒᵖ`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -33,14 +38,14 @@ section CornerPowerHelpers
 
 theorem corner_pow_mem (K : Type w) [Field K] {H : Type u} [Finite H] (Γ : BrauerConfiguration H)
     {X : Γ.Polygon} (a : Γ.projCorner K X X) :
-    ∀ (m : ℕ), 1 ≤ m → a.1 ^ m ∈ Γ.projCorner K X X
+    ∀ (m : ℕ), 1 ≤ m → a.val ^ m ∈ Γ.projCorner K X X
   | 0, hm => absurd hm (by omega)
   | 1, _ => by
     rw [pow_one]
-    exact a.2
+    exact a.property
   | n + 2, _ => by
     rw [pow_succ]
-    exact Γ.mul_mem_projCorner K (corner_pow_mem K Γ a (n + 1) (by omega)) a.2
+    exact Γ.mul_mem_projCorner K (corner_pow_mem K Γ a (n + 1) (by omega)) a.property
 
 variable (K : Type w) [Field K] {H : Type u} [Fintype H]
   (Γ : BrauerConfiguration H) [Γ.IsBrauerTree] (h₀ : H) (hd : IsLeafSlideAngle Γ h₀)
@@ -52,20 +57,20 @@ theorem pivot_comp_corner_pow_eq_zero
     (m : ℕ) (hm : 1 ≤ m) :
     leafSlidePivotHom K Γ h₀ hd ≫
       projCornerHom K Γ (Γ.polygonOf h₀) (Γ.polygonOf h₀)
-        ⟨a.1 ^ m, corner_pow_mem K Γ a m hm⟩ = 0 := by
+        ⟨a.val ^ m, corner_pow_mem K Γ a m hm⟩ = 0 := by
   obtain ⟨d, rfl⟩ : ∃ d, m = d + 1 := ⟨m - 1, by omega⟩
   cases d with
   | zero =>
-    have ha1 : (⟨a.1 ^ 1, corner_pow_mem K Γ a 1 hm⟩ : Γ.projCorner K _ _) = a :=
-      Subtype.ext (pow_one a.1)
+    have ha1 : (⟨a.val ^ 1, corner_pow_mem K Γ a 1 hm⟩ : Γ.projCorner K _ _) = a :=
+      Subtype.ext (pow_one a.val)
     rw [ha1, ha]
   | succ d =>
-    have hpow : (⟨a.1 ^ (d + 2), corner_pow_mem K Γ a (d + 2) hm⟩ : Γ.projCorner K _ _) =
-        ⟨a.1 * a.1 ^ (d + 1),
-          Γ.mul_mem_projCorner K a.2 (corner_pow_mem K Γ a (d + 1) (by omega))⟩ :=
-      Subtype.ext (pow_succ' a.1 (d + 1))
+    have hpow : (⟨a.val ^ (d + 2), corner_pow_mem K Γ a (d + 2) hm⟩ : Γ.projCorner K _ _) =
+        ⟨a.val * a.val ^ (d + 1),
+          Γ.mul_mem_projCorner K a.property (corner_pow_mem K Γ a (d + 1) (by omega))⟩ :=
+      Subtype.ext (pow_succ' a.val (d + 1))
     rw [hpow,
-      ← projCornerHom_comp K Γ _ _ _ a ⟨a.1 ^ (d + 1), corner_pow_mem K Γ a (d + 1) (by omega)⟩,
+      ← projCornerHom_comp K Γ _ _ _ a ⟨a.val ^ (d + 1), corner_pow_mem K Γ a (d + 1) (by omega)⟩,
       ← Category.assoc, ha, zero_comp]
 
 theorem endOp_W_pow (a : Γ.projCorner K (Γ.polygonOf h₀) (Γ.polygonOf h₀))
@@ -77,7 +82,7 @@ theorem endOp_W_pow (a : Γ.projCorner K (Γ.polygonOf h₀) (Γ.polygonOf h₀)
         ha, zero_comp])) ^ m =
     leafSlideEndOpOf K Γ h₀ hd 0
       (fstLeafSlideW K Γ h₀ ≫
-        projCornerHom K Γ _ _ ⟨a.1 ^ m, corner_pow_mem K Γ a m hm⟩ ≫
+        projCornerHom K Γ _ _ ⟨a.val ^ m, corner_pow_mem K Γ a m hm⟩ ≫
         inlLeafSlideW K Γ h₀)
       (by rw [zero_comp, ← Category.assoc, leafSlideDiff_fstLeafSlideW, ← Category.assoc,
         pivot_comp_corner_pow_eq_zero K Γ h₀ hd a ha m hm, zero_comp]) := by
@@ -89,8 +94,8 @@ theorem endOp_W_pow (a : Γ.projCorner K (Γ.polygonOf h₀) (Γ.polygonOf h₀)
     intro hm
     rw [pow_one]
     refine leafSlideEndOpOf_congr K Γ h₀ hd _ _ rfl ?_
-    have h1 : a = ⟨a.1 ^ 1, corner_pow_mem K Γ a 1 hm⟩ :=
-      Subtype.ext (pow_one a.1).symm
+    have h1 : a = ⟨a.val ^ 1, corner_pow_mem K Γ a 1 hm⟩ :=
+      Subtype.ext (pow_one a.val).symm
     rw [← h1]
   | succ d ih =>
     rw [pow_succ, ih (by omega), leafSlideEndOpOf_mul]
@@ -98,12 +103,12 @@ theorem endOp_W_pow (a : Γ.projCorner K (Γ.polygonOf h₀) (Γ.polygonOf h₀)
     simp only [Category.assoc]
     rw [← Category.assoc (inlLeafSlideW K Γ h₀), inlLeafSlideW_fstLeafSlideW, Category.id_comp,
       ← Category.assoc
-        (projCornerHom K Γ _ _ ⟨a.1 ^ (d + 1), corner_pow_mem K Γ a (d + 1) (by omega)⟩),
+        (projCornerHom K Γ _ _ ⟨a.val ^ (d + 1), corner_pow_mem K Γ a (d + 1) (by omega)⟩),
       projCornerHom_comp]
-    have hsucc : (⟨a.1 ^ (d + 1) * a.1,
-        Γ.mul_mem_projCorner K (corner_pow_mem K Γ a (d + 1) (by omega)) a.2⟩ :
-        Γ.projCorner K _ _) = ⟨a.1 ^ (d + 2), corner_pow_mem K Γ a (d + 2) (by omega)⟩ :=
-      Subtype.ext (pow_succ a.1 (d + 1)).symm
+    have hsucc : (⟨a.val ^ (d + 1) * a.val,
+        Γ.mul_mem_projCorner K (corner_pow_mem K Γ a (d + 1) (by omega)) a.property⟩ :
+        Γ.projCorner K _ _) = ⟨a.val ^ (d + 2), corner_pow_mem K Γ a (d + 2) (by omega)⟩ :=
+      Subtype.ext (pow_succ a.val (d + 1)).symm
     rw [hsucc]
 
 theorem endOp_rest_pow {X : Γ.Polygon} (hX : X ≠ Γ.polygonOf (Γ.σ h₀))
@@ -113,7 +118,7 @@ theorem endOp_rest_pow {X : Γ.Polygon} (hX : X ≠ Γ.polygonOf (Γ.σ h₀))
       (by rw [zero_comp, ← Category.assoc, leafSlideDiff_πLeafSlideRest, zero_comp])) ^ m =
     leafSlideEndOpOf K Γ h₀ hd 0
       (πLeafSlideRest K Γ h₀ X hX ≫
-        projCornerHom K Γ _ _ ⟨a.1 ^ m, corner_pow_mem K Γ a m hm⟩ ≫
+        projCornerHom K Γ _ _ ⟨a.val ^ m, corner_pow_mem K Γ a m hm⟩ ≫
         ιLeafSlideRest K Γ h₀ X hX)
       (by rw [zero_comp, ← Category.assoc, leafSlideDiff_πLeafSlideRest, zero_comp]) := by
   obtain ⟨d, rfl⟩ : ∃ d, m = d + 1 := ⟨m - 1, by omega⟩
@@ -124,8 +129,8 @@ theorem endOp_rest_pow {X : Γ.Polygon} (hX : X ≠ Γ.polygonOf (Γ.σ h₀))
     intro hm
     rw [pow_one]
     refine leafSlideEndOpOf_congr K Γ h₀ hd _ _ rfl ?_
-    have h1 : a = ⟨a.1 ^ 1, corner_pow_mem K Γ a 1 hm⟩ :=
-      Subtype.ext (pow_one a.1).symm
+    have h1 : a = ⟨a.val ^ 1, corner_pow_mem K Γ a 1 hm⟩ :=
+      Subtype.ext (pow_one a.val).symm
     rw [← h1]
   | succ d ih =>
     rw [pow_succ, ih (by omega), leafSlideEndOpOf_mul]
@@ -134,12 +139,12 @@ theorem endOp_rest_pow {X : Γ.Polygon} (hX : X ≠ Γ.polygonOf (Γ.σ h₀))
     rw [← Category.assoc (ιLeafSlideRest K Γ h₀ X hX), ιLeafSlideRest_πLeafSlideRest_self,
       Category.id_comp,
       ← Category.assoc
-        (projCornerHom K Γ _ _ ⟨a.1 ^ (d + 1), corner_pow_mem K Γ a (d + 1) (by omega)⟩),
+        (projCornerHom K Γ _ _ ⟨a.val ^ (d + 1), corner_pow_mem K Γ a (d + 1) (by omega)⟩),
       projCornerHom_comp]
-    have hsucc : (⟨a.1 ^ (d + 1) * a.1,
-        Γ.mul_mem_projCorner K (corner_pow_mem K Γ a (d + 1) (by omega)) a.2⟩ :
-        Γ.projCorner K X X) = ⟨a.1 ^ (d + 2), corner_pow_mem K Γ a (d + 2) (by omega)⟩ :=
-      Subtype.ext (pow_succ a.1 (d + 1)).symm
+    have hsucc : (⟨a.val ^ (d + 1) * a.val,
+        Γ.mul_mem_projCorner K (corner_pow_mem K Γ a (d + 1) (by omega)) a.property⟩ :
+        Γ.projCorner K X X) = ⟨a.val ^ (d + 2), corner_pow_mem K Γ a (d + 2) (by omega)⟩ :=
+      Subtype.ext (pow_succ a.val (d + 1)).symm
     rw [hsucc]
 
 theorem pivotHom_comp_orbitCorner_to_hp0 (x : H) (hsx : Γ.s x = Γ.s (Γ.partner h₀))
@@ -187,9 +192,9 @@ theorem pivotHom_comp_orbitCorner_to_hp0 (x : H) (hsx : Γ.s x = Γ.s (Γ.partne
       let _ : Γ.IsNondegenerate := hd.isNondegenerate
       rw [projCornerHom_comp]
       refine congrArg (projCornerHom K Γ _ Y) (Subtype.ext ?_)
-      change (orbitCorner K Γ h₀ hd _ Y x r _ hY).1 =
-        (orbitCorner K Γ h₀ hd _ _ (Γ.σ.symm (Γ.partner h₀)) 1 _ rfl).1 *
-          (orbitCorner K Γ h₀ hd _ Y x (r - 1) _ hY).1
+      change (orbitCorner K Γ h₀ hd _ Y x r _ hY).val =
+        (orbitCorner K Γ h₀ hd _ _ (Γ.σ.symm (Γ.partner h₀)) 1 _ rfl).val *
+          (orbitCorner K Γ h₀ hd _ Y x (r - 1) _ hY).val
       rw [orbitCorner_coe, orbitCorner_coe, orbitCorner_coe]
       dsimp only
       rw [← hqp, ← map_mul, ← Γ.ofPath_fullOrbitTotalPath_add K x (r - 1) 1, ← hr_split]
@@ -204,7 +209,7 @@ private theorem restWrap_congr (K : Type w) [Field K] {H : Type u} [Fintype H]
     (hX₁ : X₁ ≠ Γ.polygonOf (Γ.σ h₀)) (hX₂ : X₂ ≠ Γ.polygonOf (Γ.σ h₀))
     (hY₁ : Y₁ ≠ Γ.polygonOf (Γ.σ h₀)) (hY₂ : Y₂ ≠ Γ.polygonOf (Γ.σ h₀))
     (c₁ : Γ.projCorner K X₁ Y₁) (c₂ : Γ.projCorner K X₂ Y₂)
-    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hc : c₁.1 = c₂.1) :
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hc : c₁.val = c₂.val) :
     πLeafSlideRest K Γ h₀ X₁ hX₁ ≫ projCornerHom K Γ X₁ Y₁ c₁ ≫ ιLeafSlideRest K Γ h₀ Y₁ hY₁ =
       πLeafSlideRest K Γ h₀ X₂ hX₂ ≫ projCornerHom K Γ X₂ Y₂ c₂ ≫ ιLeafSlideRest K Γ h₀ Y₂ hY₂ := by
   subst hX
@@ -216,7 +221,7 @@ private theorem fstWrap_congr (K : Type w) [Field K] {H : Type u} [Fintype H]
     (Γ : BrauerConfiguration H) (h₀ : H) {Y₁ Y₂ : Γ.Polygon}
     (hY₁ : Y₁ ≠ Γ.polygonOf (Γ.σ h₀)) (hY₂ : Y₂ ≠ Γ.polygonOf (Γ.σ h₀))
     (c₁ : Γ.projCorner K (Γ.polygonOf h₀) Y₁) (c₂ : Γ.projCorner K (Γ.polygonOf h₀) Y₂)
-    (hY : Y₁ = Y₂) (hc : c₁.1 = c₂.1) :
+    (hY : Y₁ = Y₂) (hc : c₁.val = c₂.val) :
     fstLeafSlideW K Γ h₀ ≫ projCornerHom K Γ (Γ.polygonOf h₀) Y₁ c₁ ≫
         ιLeafSlideRest K Γ h₀ Y₁ hY₁ =
       fstLeafSlideW K Γ h₀ ≫ projCornerHom K Γ (Γ.polygonOf h₀) Y₂ c₂ ≫
@@ -496,21 +501,21 @@ theorem leafSlidePathToEndOpAlgHom_fullOrbit_to_qp (x : H)
       projCornerHom_comp]
     have horb_mul : (⟨(orbitCorner K Γ h₀ hd (Γ.polygonOf h₀)
         (Γ.polygonOf (Γ.σ.symm (Γ.partner h₀))) (Γ.σ.symm (Γ.partner h₀)) 1
-        (by rw [pow_one, Equiv.apply_symm_apply, Γ.polygonOf_partner]) rfl).1 *
+        (by rw [pow_one, Equiv.apply_symm_apply, Γ.polygonOf_partner]) rfl).val *
         (orbitCorner K Γ h₀ hd (Γ.polygonOf (Γ.σ.symm (Γ.partner h₀))) Y x k
-          (congrArg Γ.polygonOf hqp.symm) hY).1,
+          (congrArg Γ.polygonOf hqp.symm) hY).val,
         Γ.mul_mem_projCorner K
           (orbitCorner K Γ h₀ hd (Γ.polygonOf h₀)
-            (Γ.polygonOf (Γ.σ.symm (Γ.partner h₀))) (Γ.σ.symm (Γ.partner h₀)) 1 _ rfl).2
-          (orbitCorner K Γ h₀ hd (Γ.polygonOf (Γ.σ.symm (Γ.partner h₀))) Y x k _ hY).2⟩ :
+            (Γ.polygonOf (Γ.σ.symm (Γ.partner h₀))) (Γ.σ.symm (Γ.partner h₀)) 1 _ rfl).property
+          (orbitCorner K Γ h₀ hd (Γ.polygonOf (Γ.σ.symm (Γ.partner h₀))) Y x k _ hY).property⟩ :
         Γ.projCorner K (Γ.polygonOf h₀) Y) =
         orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) Y x r
           (by rw [hr_end, Γ.polygonOf_partner]) hY := by
       let _ : Γ.IsNondegenerate := hd.isNondegenerate
       apply Subtype.ext
-      change (orbitCorner K Γ h₀ hd _ _ (Γ.σ.symm (Γ.partner h₀)) 1 _ rfl).1 *
-        (orbitCorner K Γ h₀ hd _ Y x k _ hY).1 =
-        (orbitCorner K Γ h₀ hd _ Y x r _ hY).1
+      change (orbitCorner K Γ h₀ hd _ _ (Γ.σ.symm (Γ.partner h₀)) 1 _ rfl).val *
+        (orbitCorner K Γ h₀ hd _ Y x k _ hY).val =
+        (orbitCorner K Γ h₀ hd _ Y x r _ hY).val
       rw [orbitCorner_coe, orbitCorner_coe, orbitCorner_coe]
       dsimp only
       rw [← hqp, ← map_mul, ← Γ.ofPath_fullOrbitTotalPath_add K x k 1, ← hr_split]
@@ -739,16 +744,16 @@ theorem leafSlidePathToEndOpAlgHom_fullOrbit_p_turn (x : H)
       ← Category.assoc (projCornerHom K Γ (Γ.polygonOf x) (Γ.polygonOf h₀) _),
       projCornerHom_comp]
     have hprod_aX : (⟨(orbitCorner K Γ h₀ hd (Γ.polygonOf x) (Γ.polygonOf h₀) hp0 rem
-        (congrArg Γ.polygonOf hrem_end.symm) (Γ.polygonOf_partner h₀).symm).1 *
+        (congrArg Γ.polygonOf hrem_end.symm) (Γ.polygonOf_partner h₀).symm).val *
         (orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) (Γ.polygonOf x) x r
-          (by rw [hr_end, Γ.polygonOf_partner]) rfl).1,
+          (by rw [hr_end, Γ.polygonOf_partner]) rfl).val,
         Γ.mul_mem_projCorner K
-          (orbitCorner K Γ h₀ hd (Γ.polygonOf x) (Γ.polygonOf h₀) hp0 rem _ _).2
-          (orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) (Γ.polygonOf x) x r _ rfl).2⟩ :
+          (orbitCorner K Γ h₀ hd (Γ.polygonOf x) (Γ.polygonOf h₀) hp0 rem _ _).property
+          (orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) (Γ.polygonOf x) x r _ rfl).property⟩ :
         Γ.projCorner K (Γ.polygonOf x) (Γ.polygonOf x)) = aX := by
       apply Subtype.ext
-      change (orbitCorner K Γ h₀ hd _ _ hp0 rem _ _).1 *
-        (orbitCorner K Γ h₀ hd _ _ x r _ rfl).1 = aX.1
+      change (orbitCorner K Γ h₀ hd _ _ hp0 rem _ _).val *
+        (orbitCorner K Γ h₀ hd _ _ x r _ rfl).val = aX.val
       dsimp only [aX]
       rw [orbitCorner_coe, orbitCorner_coe, orbitCorner_coe]
       dsimp only
@@ -787,12 +792,13 @@ theorem leafSlidePathToEndOpAlgHom_fullSpecialCycleElem (x : H) :
       let aW := orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) (Γ.polygonOf h₀) (Γ.partner h₀)
         (Γ.valency (Γ.s (Γ.partner h₀)))
         (by rw [Γ.σ_pow_valency_apply, Γ.polygonOf_partner]) (Γ.polygonOf_partner h₀).symm
-      have hpow_cyc : (⟨aW.1 ^ Γ.m (Γ.s (Γ.partner h₀)),
+      have hpow_cyc : (⟨aW.val ^ Γ.m (Γ.s (Γ.partner h₀)),
           corner_pow_mem K Γ aW (Γ.m (Γ.s (Γ.partner h₀))) (Γ.one_le_m _)⟩ :
           Γ.projCorner K (Γ.polygonOf h₀) (Γ.polygonOf h₀)) =
           specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀) := by
         apply Subtype.ext
-        change aW.1 ^ Γ.m (Γ.s (Γ.partner h₀)) = (specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).1
+        change aW.val ^ Γ.m (Γ.s (Γ.partner h₀)) =
+            (specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).val
         dsimp only [aW]
         rw [orbitCorner_coe, specialCycleCorner_coe]
         dsimp only
@@ -903,18 +909,18 @@ theorem leafSlidePathToEndOpAlgHom_fullSpecialCycleElem (x : H) :
             ← Category.assoc (projCornerHom K Γ (Γ.polygonOf x) (Γ.polygonOf h₀) _),
             projCornerHom_comp]
           have hprod_cyc : (⟨(orbitCorner K Γ h₀ hd (Γ.polygonOf x) (Γ.polygonOf h₀) h₀ (rem + 1)
-              (congrArg Γ.polygonOf hpow_rem_x.symm) rfl).1 *
+              (congrArg Γ.polygonOf hpow_rem_x.symm) rfl).val *
               (orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) (Γ.polygonOf x) x r
-                (congrArg Γ.polygonOf hpow_r_h₀.symm) rfl).1,
+                (congrArg Γ.polygonOf hpow_r_h₀.symm) rfl).val,
               Γ.mul_mem_projCorner K
-                (orbitCorner K Γ h₀ hd (Γ.polygonOf x) (Γ.polygonOf h₀) h₀ (rem + 1) _ rfl).2
-                (orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) (Γ.polygonOf x) x r _ rfl).2⟩ :
+                (orbitCorner K Γ h₀ hd (Γ.polygonOf x) (Γ.polygonOf h₀) h₀ (rem + 1) _ rfl).property
+                (orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) (Γ.polygonOf x) x r _ rfl).property⟩ :
               Γ.projCorner K (Γ.polygonOf x) (Γ.polygonOf x)) =
               specialCycleCorner K Γ h₀ hd (Γ.polygonOf x) := by
             apply Subtype.ext
-            change (orbitCorner K Γ h₀ hd _ _ h₀ (rem + 1) _ rfl).1 *
-              (orbitCorner K Γ h₀ hd _ _ x r _ rfl).1 =
-              (specialCycleCorner K Γ h₀ hd (Γ.polygonOf x)).1
+            change (orbitCorner K Γ h₀ hd _ _ h₀ (rem + 1) _ rfl).val *
+              (orbitCorner K Γ h₀ hd _ _ x r _ rfl).val =
+              (specialCycleCorner K Γ h₀ hd (Γ.polygonOf x)).val
             rw [orbitCorner_coe, orbitCorner_coe, specialCycleCorner_coe]
             dsimp only
             have hsum_len : r + (rem + 1) = Γ.specialCycleLength x := by
@@ -942,12 +948,12 @@ theorem leafSlidePathToEndOpAlgHom_fullSpecialCycleElem (x : H) :
           let aX := orbitCorner K Γ h₀ hd (Γ.polygonOf x) (Γ.polygonOf x) x
             (Γ.valency (Γ.s (Γ.partner h₀)))
             (by rw [← hsp, Γ.σ_pow_valency_apply x]) rfl
-          have hpow_cyc : (⟨aX.1 ^ Γ.m (Γ.s x),
+          have hpow_cyc : (⟨aX.val ^ Γ.m (Γ.s x),
               corner_pow_mem K Γ aX (Γ.m (Γ.s x)) (Γ.one_le_m _)⟩ :
               Γ.projCorner K (Γ.polygonOf x) (Γ.polygonOf x)) =
               specialCycleCorner K Γ h₀ hd (Γ.polygonOf x) := by
             apply Subtype.ext
-            change aX.1 ^ Γ.m (Γ.s x) = (specialCycleCorner K Γ h₀ hd (Γ.polygonOf x)).1
+            change aX.val ^ Γ.m (Γ.s x) = (specialCycleCorner K Γ h₀ hd (Γ.polygonOf x)).val
             dsimp only [aX]
             rw [orbitCorner_coe, specialCycleCorner_coe]
             dsimp only
@@ -1036,11 +1042,12 @@ theorem leafSlidePathToEndOpAlgHom_eq_zero_of_mem_fullBC2Set
           (by rw [pow_one, Equiv.apply_symm_apply, Γ.polygonOf_partner]) rfl
         have hzero : projCornerHom K Γ (Γ.polygonOf h₀)
             (Γ.polygonOf (Γ.σ.symm (Γ.partner h₀)))
-            ⟨(specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).1 * cqp.1,
-              Γ.mul_mem_projCorner K (specialCycleCorner K Γ h₀ hd _).2 cqp.2⟩ = 0 := by
+            ⟨(specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).val * cqp.val,
+              Γ.mul_mem_projCorner K (specialCycleCorner K Γ h₀ hd _).property cqp.property⟩ =
+                  0 := by
           rw [← projCornerHom_zero K Γ _ _]
           refine congrArg (projCornerHom K Γ _ _) (Subtype.ext ?_)
-          change (specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).1 * cqp.1 = 0
+          change (specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).val * cqp.val = 0
           dsimp only [cqp]
           rw [specialCycleCorner_coe, orbitCorner_one_val]
           dsimp only
@@ -1063,7 +1070,7 @@ theorem leafSlidePathToEndOpAlgHom_eq_zero_of_mem_fullBC2Set
         let cH : Γ.projCorner K (Γ.polygonOf h₀) (Γ.polygonOf (Γ.σ h₀)) :=
           ⟨Γ.orbitElem K (Γ.σ h₀) hnt₁ (kv - 1), by
             have hmem := (orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) (Γ.polygonOf (Γ.σ h₀))
-              (Γ.σ h₀) (kv - 1) (congrArg Γ.polygonOf horb_end.symm) rfl).2
+              (Γ.σ h₀) (kv - 1) (congrArg Γ.polygonOf horb_end.symm) rfl).property
             rw [orbitCorner_coe] at hmem
             dsimp only at hmem
             rwa [Γ.fromFullPathAlgHom_fullOrbitTotalPath_of_not_isTruncated K (Γ.σ h₀) hnt₁]
@@ -1077,8 +1084,8 @@ theorem leafSlidePathToEndOpAlgHom_eq_zero_of_mem_fullBC2Set
           rw [← Category.assoc (inlLeafSlideW K Γ h₀), inlLeafSlideW_fstLeafSlideW,
             Category.id_comp, ← Category.assoc (projCornerHom K Γ _ _ cH), projCornerHom_comp]
           have hcyc_eq : specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀) =
-              ⟨cH.1 * Γ.arrowElem K h₀ hd.not_isTruncated_s,
-                Γ.mul_mem_projCorner K cH.2 (arrowElem_h₀_mem_projCorner K Γ h₀ hd)⟩ := by
+              ⟨cH.val * Γ.arrowElem K h₀ hd.not_isTruncated_s,
+                Γ.mul_mem_projCorner K cH.property (arrowElem_h₀_mem_projCorner K Γ h₀ hd)⟩ := by
             apply Subtype.ext
             rw [specialCycleCorner_coe]
             change Γ.polygonSpecialCycle K (Γ.polygonOf h₀) =
@@ -1101,14 +1108,14 @@ theorem leafSlidePathToEndOpAlgHom_eq_zero_of_mem_fullBC2Set
           ← Category.assoc (projCornerHom K Γ _ _ (specialCycleCorner K Γ h₀ hd _)),
           projCornerHom_comp]
         have hzero : projCornerHom K Γ (Γ.polygonOf h₀) (Γ.polygonOf h₀)
-            ⟨(specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).1 *
-              (specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).1,
-              Γ.mul_mem_projCorner K (specialCycleCorner K Γ h₀ hd _).2
-                (specialCycleCorner K Γ h₀ hd _).2⟩ = 0 := by
+            ⟨(specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).val *
+              (specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).val,
+              Γ.mul_mem_projCorner K (specialCycleCorner K Γ h₀ hd _).property
+                (specialCycleCorner K Γ h₀ hd _).property⟩ = 0 := by
           rw [← projCornerHom_zero K Γ (Γ.polygonOf h₀) (Γ.polygonOf h₀)]
           refine congrArg (projCornerHom K Γ _ _) (Subtype.ext ?_)
-          change (specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).1 *
-            (specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).1 = 0
+          change (specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).val *
+            (specialCycleCorner K Γ h₀ hd (Γ.polygonOf h₀)).val = 0
           rw [specialCycleCorner_coe]
           exact Γ.polygonSpecialCycle_mul_polygonSpecialCycle K _ _
         rw [hzero, zero_comp, comp_zero]
@@ -1130,7 +1137,7 @@ theorem leafSlidePathToEndOpAlgHom_eq_zero_of_mem_fullBC2Set
         let cH₁ : Γ.projCorner K (Γ.polygonOf (Γ.σ (Γ.σ h₀))) (Γ.polygonOf (Γ.σ h₀)) :=
           ⟨Γ.arrowElem K (Γ.σ h₀) hnt₁, by
             have hm1 := (orbitCorner K Γ h₀ hd (Γ.polygonOf (Γ.σ (Γ.σ h₀)))
-              (Γ.polygonOf (Γ.σ h₀)) (Γ.σ h₀) 1 (by rw [pow_one]) rfl).2
+              (Γ.polygonOf (Γ.σ h₀)) (Γ.σ h₀) 1 (by rw [pow_one]) rfl).property
             rw [orbitCorner_coe] at hm1
             dsimp only at hm1
             rwa [Γ.ofPath_fullOrbitTotalPath_one K,
@@ -1146,8 +1153,8 @@ theorem leafSlidePathToEndOpAlgHom_eq_zero_of_mem_fullBC2Set
             ← Category.assoc (projCornerHom K Γ _ _ cH₁), projCornerHom_comp]
           have horb2 : orbitCorner K Γ h₀ hd (Γ.polygonOf (Γ.σ (Γ.σ h₀))) (Γ.polygonOf h₀) h₀ 2
               (by rw [pow_two, Equiv.Perm.mul_apply]) rfl =
-              ⟨cH₁.1 * Γ.arrowElem K h₀ hd.not_isTruncated_s,
-                Γ.mul_mem_projCorner K cH₁.2 (arrowElem_h₀_mem_projCorner K Γ h₀ hd)⟩ := by
+              ⟨cH₁.val * Γ.arrowElem K h₀ hd.not_isTruncated_s,
+                Γ.mul_mem_projCorner K cH₁.property (arrowElem_h₀_mem_projCorner K Γ h₀ hd)⟩ := by
             apply Subtype.ext
             exact orbitCorner_two_h₀_val K Γ h₀ hd _ _ _ rfl
           rw [horb2]
@@ -1306,7 +1313,7 @@ theorem leafSlidePathToEndOpAlgHom_eq_zero_of_mem_fullBC2Set
                         exact hta ht'_a
                 exact Γ.arrowElem_mul_arrowElem_eq_zero_of_ne K hta htb hne_ab
       have hα_form : ∃ (cα : Γ.projCorner K M (Γ.polygonOf α.angle)),
-          cα.1 = valOf α.angle ∧
+          cα.val = valOf α.angle ∧
           leafSlideAngleZeroHom K Γ h₀ hd α.angle =
             πLeafSlideRest K Γ h₀ M hmU ≫ projCornerHom K Γ M (Γ.polygonOf α.angle) cα ≫
               ιLeafSlideRest K Γ h₀ (Γ.polygonOf α.angle)
@@ -1339,7 +1346,7 @@ theorem leafSlidePathToEndOpAlgHom_eq_zero_of_mem_fullBC2Set
         have hM_qp : M = Γ.polygonOf (Γ.σ.symm (Γ.partner h₀)) := congrArg Γ.polygonOf hbq
         let cβ := orbitCorner K Γ h₀ hd (Γ.polygonOf h₀) M (Γ.σ.symm (Γ.partner h₀)) 1
           (by rw [pow_one, Equiv.apply_symm_apply, Γ.polygonOf_partner]) hM_qp
-        have hcβ_val : cβ.1 = valOf β.angle := by
+        have hcβ_val : cβ.val = valOf β.angle := by
           dsimp only [cβ, valOf]
           rw [orbitCorner_coe, ite_eq_right hb0, hbq]
         have hβ_eq : leafSlideAngleZeroHom K Γ h₀ hd β.angle =
@@ -1353,15 +1360,15 @@ theorem leafSlidePathToEndOpAlgHom_eq_zero_of_mem_fullBC2Set
         rw [← Category.assoc (ιLeafSlideRest K Γ h₀ M hmU), ιLeafSlideRest_πLeafSlideRest_self,
           Category.id_comp, ← Category.assoc (projCornerHom K Γ _ _ cβ), projCornerHom_comp]
         have hzero : projCornerHom K Γ (Γ.polygonOf h₀) (Γ.polygonOf α.angle)
-            ⟨cβ.1 * cα.1, Γ.mul_mem_projCorner K cβ.2 cα.2⟩ = 0 := by
+            ⟨cβ.val * cα.val, Γ.mul_mem_projCorner K cβ.property cα.property⟩ = 0 := by
           rw [← projCornerHom_zero K Γ _ _]
           refine congrArg (projCornerHom K Γ _ _) (Subtype.ext ?_)
-          change cβ.1 * cα.1 = 0
+          change cβ.val * cα.val = 0
           rw [hcβ_val, hcα]
           exact hprod_zero
         rw [hzero, zero_comp, comp_zero]
       · have hβ_rest : ∃ (Z : Γ.Polygon) (hZU : Z ≠ Γ.polygonOf (Γ.σ h₀))
-            (cβ : Γ.projCorner K Z M), cβ.1 = valOf β.angle ∧
+            (cβ : Γ.projCorner K Z M), cβ.val = valOf β.angle ∧
             leafSlideAngleZeroHom K Γ h₀ hd β.angle =
               πLeafSlideRest K Γ h₀ Z hZU ≫ projCornerHom K Γ Z M cβ ≫
                 ιLeafSlideRest K Γ h₀ M hmU := by
@@ -1389,10 +1396,10 @@ theorem leafSlidePathToEndOpAlgHom_eq_zero_of_mem_fullBC2Set
           ιLeafSlideRest_πLeafSlideRest_self, Category.id_comp,
           ← Category.assoc (projCornerHom K Γ Z M cβ), projCornerHom_comp]
         have hzero : projCornerHom K Γ Z (Γ.polygonOf α.angle)
-            ⟨cβ.1 * cα.1, Γ.mul_mem_projCorner K cβ.2 cα.2⟩ = 0 := by
+            ⟨cβ.val * cα.val, Γ.mul_mem_projCorner K cβ.property cα.property⟩ = 0 := by
           rw [← projCornerHom_zero K Γ _ _]
           refine congrArg (projCornerHom K Γ _ _) (Subtype.ext ?_)
-          change cβ.1 * cα.1 = 0
+          change cβ.val * cα.val = 0
           rw [hcβ_val, hcα]
           exact hprod_zero
         rw [hzero, zero_comp, comp_zero]

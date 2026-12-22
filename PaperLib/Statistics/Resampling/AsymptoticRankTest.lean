@@ -66,6 +66,12 @@ exchangeable reference coordinates $(X_1, \dots, X_{w-1})$ via the upper order-s
   `ProbabilityTheory.tendsto_measureReal_rankTestCutoff_lt_eq_of_tendstoInDistribution_pi`.
 - `ProbabilityTheory.nullSingletonClass_sup'_abs_multivariateGaussian`,
   `ProbabilityTheory.rankTest_gaussianReal_fin3_witness`.
+
+## References
+
+* Riccardo De Santis, Jelle J. Goeman, Samuel Davenport, Jesse Hemerik, Livio Finos,
+  *Permutation-based multiple testing when fitting many generalized linear models*,
+  arXiv:2403.02065 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,11 +194,11 @@ theorem continuous_orderStatistic {α : Type*} [TopologicalSpace α] [LinearOrde
       exact k.isLt
     have hp : p.Nonempty := Finset.powersetCard_nonempty.mpr hkle
     have hpa : p.attach.Nonempty := by simpa using hp
-    have hs : ∀ s : p, s.1.Nonempty := fun s ↦ Finset.card_pos.mp (by
-      rw [(Finset.mem_powersetCard.mp s.2).2]
+    have hs : ∀ s : p, s.val.Nonempty := fun s ↦ Finset.card_pos.mp (by
+      rw [(Finset.mem_powersetCard.mp s.property).2]
       omega)
     have hrepr : (TauCeti.orderStatistic k : (Fin (n + 1) → α) → α) =
-        p.attach.inf' hpa fun s ↦ s.1.sup' (hs s) fun i (x : Fin (n + 1) → α) ↦ x i := by
+        p.attach.inf' hpa fun s ↦ s.val.sup' (hs s) fun i (x : Fin (n + 1) → α) ↦ x i := by
       funext x
       simp only [Finset.inf'_apply, Finset.sup'_apply]
       refine eq_of_forall_ge_iff fun t ↦ ?_
@@ -205,7 +211,7 @@ theorem continuous_orderStatistic {α : Type*} [TopologicalSpace α] [LinearOrde
         refine ⟨⟨s, hsp⟩, by simp, fun i hi ↦ ?_⟩
         exact (Finset.mem_filter.mp (hsub hi)).2
       · rintro ⟨s, -, hsle⟩
-        rw [← (Finset.mem_powersetCard.mp s.2).2]
+        rw [← (Finset.mem_powersetCard.mp s.property).2]
         exact Finset.card_le_card fun i hi ↦
           Finset.mem_filter.mpr ⟨Finset.mem_univ i, hsle i hi⟩
     rw [hrepr]
@@ -621,7 +627,7 @@ theorem tendsto_measureReal_orderStatistic_lt_of_tendstoInDistribution
       rw [Measure.map_apply_of_aemeasurable hT.aemeasurable_limit hmeas]
       exact hnotie j hj
   have htend := ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto hT.tendsto
-    (by simpa [ProbabilityMeasure.toMeasure_map] using congrArg ENNReal.toNNReal hfront)
+    (by simpa [ProbabilityMeasure.toMeasure_map] using hfront)
   have htend_real := NNReal.tendsto_coe.mpr htend
   refine htend_real.congr' (Filter.Eventually.of_forall fun n ↦ ?_) |>.trans ?_
   · rw [Measure.real, show {ω | TauCeti.orderStatistic k (T n ω) < T n ω 0} =

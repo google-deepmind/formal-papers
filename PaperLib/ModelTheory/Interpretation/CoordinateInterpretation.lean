@@ -69,22 +69,22 @@ lemma isSurjectiveOnDomain_iff :
     I.IsSurjectiveOnDomain ↔ ∀ b : N, ∃ x ∈ I.domain, I.interpFun x = b := Iff.rfl
 
 /-- The kernel `Setoid` induced on `I.domain` by the coordinate map `I.interpFun`. -/
-def kernelSetoid : Setoid I.domain := Setoid.ker (fun x : I.domain ↦ I.interpFun x.1)
+def kernelSetoid : Setoid I.domain := Setoid.ker (fun x : I.domain ↦ I.interpFun x.val)
 
 /-- Definitional unfolding of `I.kernelSetoid`. -/
-lemma kernelSetoid_def : I.kernelSetoid = Setoid.ker (fun x : I.domain ↦ I.interpFun x.1) := rfl
+lemma kernelSetoid_def : I.kernelSetoid = Setoid.ker (fun x : I.domain ↦ I.interpFun x.val) := rfl
 
 /-- Two domain tuples are related by `CoordinateInterpretation.kernelSetoid` if and only if they
 have the same `interpFun` image. -/
 @[simp, grind =]
 lemma kernelSetoid_rel_iff (x y : I.domain) :
-    I.kernelSetoid.r x y ↔ I.interpFun x.1 = I.interpFun y.1 := Iff.rfl
+    I.kernelSetoid.r x y ↔ I.interpFun x.val = I.interpFun y.val := Iff.rfl
 
 /-- The canonical bijection between `Quotient I.kernelSetoid` and $N$ induced by `I.interpFun`
 when `I.IsSurjectiveOnDomain` holds. -/
 noncomputable def quotientEquiv (hsurj : I.IsSurjectiveOnDomain) :
     Quotient I.kernelSetoid ≃ N :=
-  Equiv.ofBijective (Quotient.lift (fun x : I.domain ↦ I.interpFun x.1) (fun _ _ hxy ↦ hxy))
+  Equiv.ofBijective (Quotient.lift (fun x : I.domain ↦ I.interpFun x.val) (fun _ _ hxy ↦ hxy))
     ⟨Quotient.ind₂ fun _ _ hxy ↦ Quotient.sound hxy,
      fun b ↦ by obtain ⟨x, hx, rfl⟩ := hsurj b; exact ⟨Quotient.mk I.kernelSetoid ⟨x, hx⟩, rfl⟩⟩
 
@@ -92,20 +92,20 @@ noncomputable def quotientEquiv (hsurj : I.IsSurjectiveOnDomain) :
 `I.interpFun x.1`. -/
 @[simp, grind =]
 lemma quotientEquiv_apply (hsurj : I.IsSurjectiveOnDomain) (x : I.domain) :
-    I.quotientEquiv hsurj (Quotient.mk I.kernelSetoid x) = I.interpFun x.1 := rfl
+    I.quotientEquiv hsurj (Quotient.mk I.kernelSetoid x) = I.interpFun x.val := rfl
 
 /-- The inverse of `CoordinateInterpretation.quotientEquiv` maps `I.interpFun x.1` to the
 equivalence class of `x`. -/
 @[simp, grind =]
 lemma quotientEquiv_symm_apply (hsurj : I.IsSurjectiveOnDomain) (x : I.domain) :
-    (I.quotientEquiv hsurj).symm (I.interpFun x.1) = Quotient.mk I.kernelSetoid x :=
+    (I.quotientEquiv hsurj).symm (I.interpFun x.val) = Quotient.mk I.kernelSetoid x :=
   (I.quotientEquiv hsurj).symm_apply_eq.mpr rfl
 
 /-- Lifting `I.interpFun` along `I.kernelSetoid` is left-inverse to
 `(I.quotientEquiv hsurj).symm`. -/
 @[simp, grind =]
 lemma lift_quotientEquiv_symm_apply (hsurj : I.IsSurjectiveOnDomain) (b : N) :
-    Quotient.lift (fun x : I.domain ↦ I.interpFun x.1) (fun _ _ hxy ↦ hxy)
+    Quotient.lift (fun x : I.domain ↦ I.interpFun x.val) (fun _ _ hxy ↦ hxy)
       ((I.quotientEquiv hsurj).symm b) = b := (I.quotientEquiv hsurj).apply_symm_apply b
 
 /-- The canonical $1$-dimensional identity coordinate interpretation of an $L$-structure $M$. -/

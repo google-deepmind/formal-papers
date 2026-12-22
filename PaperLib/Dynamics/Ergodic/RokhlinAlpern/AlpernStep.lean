@@ -42,6 +42,8 @@ of `m ≥ 1` towers capturing `> 3/4` of the total mass with setwise-coprime hei
   University Press, 2001, `doi:10.1017/cbo9780511543180`.
 - D. J. Rudolph, *Fundamentals of Measurable Dynamics: Ergodic Theory on Lebesgue Spaces*,
   Clarendon Press, Oxford, 1990.
+* Valery V. Ryzhikov, *Slow convergences of ergodic averages*, arXiv:2211.06599 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,24 +88,24 @@ private lemma measurePreserving_image_iterate {Y : Type*} [MeasurableSpace Y] {T
     ((hT.symm T).iterate n).measure_preimage hB.nullMeasurableSet]
 
 private lemma add_sub_mod_cancel {B : ℕ} (hB : 0 < B) (v : ℕ) (x : Fin B) :
-    (v + B - (v + B - x.1) % B) % B = x.1 := by
-  have hxlt : x.1 < B := x.2
+    (v + B - (v + B - x.val) % B) % B = x.val := by
+  have hxlt : x.val < B := x.isLt
   have hdiv : (v / B) * B + v % B = v := by rw [mul_comm, Nat.div_add_mod]
   have hmod : v % B < B := Nat.mod_lt v hB
-  rcases lt_or_ge (v % B) x.1 with hlt | hle
-  · have h1 : v + B - x.1 = (v / B) * B + (v % B + B - x.1) := by omega
-    have hmod1 : (v + B - x.1) % B = v % B + B - x.1 := by
+  rcases lt_or_ge (v % B) x.val with hlt | hle
+  · have h1 : v + B - x.val = (v / B) * B + (v % B + B - x.val) := by omega
+    have hmod1 : (v + B - x.val) % B = v % B + B - x.val := by
       rw [h1, mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-    have h2 : v + B - (v + B - x.1) % B = (v / B) * B + x.1 := by
+    have h2 : v + B - (v + B - x.val) % B = (v / B) * B + x.val := by
       rw [hmod1]
       omega
     rw [h2, mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hxlt]
-  · have h1 : v + B - x.1 = (v / B + 1) * B + (v % B - x.1) := by
+  · have h1 : v + B - x.val = (v / B + 1) * B + (v % B - x.val) := by
       rw [Nat.succ_mul]
       omega
-    have hmod1 : (v + B - x.1) % B = v % B - x.1 := by
+    have hmod1 : (v + B - x.val) % B = v % B - x.val := by
       rw [h1, mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-    have h2 : v + B - (v + B - x.1) % B = (v / B + 1) * B + x.1 := by
+    have h2 : v + B - (v + B - x.val) % B = (v / B + 1) * B + x.val := by
       rw [Nat.succ_mul, hmod1]
       omega
     rw [h2, mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hxlt]
@@ -201,28 +203,28 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
   let ι := Σ q : ℕ, Fin q → Fin m
   let Aamb := dec.Aamb
   let As := dec.As
-  let σNat : ∀ u : ι, Fin u.1 → ℕ := fun u t ↦ (u.2 t).1
+  let σNat : ∀ u : ι, Fin u.1 → ℕ := fun u t ↦ (u.2 t).val
   let Hcol : ι → ℕ := fun u ↦ prefixHeight h (σNat u) u.1
   have hAs_sub : ∀ u b, As u b ⊆ Aamb u := fun u b ↦ by
     change dec.As u b ⊆ dec.Aamb u
     rw [← dec.As_union u]
     exact subset_iUnion (dec.As u) b
   let isActiveWin : Fin Bsp → Fin Bsp → Prop := fun b v ↦
-    (v.1 + Bsp - b.1) % Bsp < psp
+    (v.val + Bsp - b.val) % Bsp < psp
   let isRetiledBlock : ∀ (q : ℕ), Fin Bsp → Fin q → Prop := fun q b t ↦
-    t.1 < Bsp * (q / Bsp) ∧ (t.1 / (q / Bsp) + Bsp - b.1) % Bsp < psp
+    t.val < Bsp * (q / Bsp) ∧ (t.val / (q / Bsp) + Bsp - b.val) % Bsp < psp
   let Dkeep : ℕ → Set X := fun j ↦
-    ⋃ u : ι, ⋃ b : Fin Bsp, ⋃ (t : Fin u.1) (_ : ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j),
-      (T : X → X)^[prefixHeight h (σNat u) t.1] '' As u b
+    ⋃ u : ι, ⋃ b : Fin Bsp, ⋃ (t : Fin u.1) (_ : ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j),
+      (T : X → X)^[prefixHeight h (σNat u) t.val] '' As u b
   have hDkeep_m : ∀ j, MeasurableSet (Dkeep j) := fun j ↦
     MeasurableSet.iUnion fun u ↦ MeasurableSet.iUnion fun b ↦
       MeasurableSet.iUnion fun t ↦ MeasurableSet.iUnion fun _ ↦
-        measurableSet_image_iterate T (prefixHeight h (σNat u) t.1) (dec.As_m u b)
+        measurableSet_image_iterate T (prefixHeight h (σNat u) t.val) (dec.As_m u b)
   have hDkeep_empty_ge : ∀ j, m ≤ j → Dkeep j = ∅ := fun j hj ↦ by
     ext y
     simp only [Dkeep, mem_iUnion, mem_empty_iff_false, iff_false, not_exists]
     intro u b t ⟨_, htj⟩ _
-    have ht_lt : (u.2 t).1 < m := (u.2 t).2
+    have ht_lt : (u.2 t).val < m := (u.2 t).isLt
     omega
   have hDkeep_sub : ∀ j < m, Dkeep j ⊆ cur.B j := fun j _ y hy ↦ by
     simp only [Dkeep, mem_iUnion, exists_prop] at hy
@@ -251,42 +253,42 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
           (Set.image_mono (hAs_sub u₁ b₁)) (Set.image_mono (hAs_sub u₁ b₂))
       · exact (dec.col_disj u₁ u₂ r₁ hr₁ r₂ hr₂ (Or.inl hu)).mono
           (Set.image_mono (hAs_sub u₁ b₁)) (Set.image_mono (hAs_sub u₂ b₂))
-  have hprefix_lt_Hcol : ∀ (u : ι) (t : Fin u.1), prefixHeight h (σNat u) t.1 < Hcol u := by
+  have hprefix_lt_Hcol : ∀ (u : ι) (t : Fin u.1), prefixHeight h (σNat u) t.val < Hcol u := by
     intro u t
-    have hmono : prefixHeight h (σNat u) (t.1 + 1) ≤ Hcol u :=
-      prefixHeight_mono h (σNat u) t.2
-    rw [prefixHeight_succ_lt h (σNat u) t.2] at hmono
+    have hmono : prefixHeight h (σNat u) (t.val + 1) ≤ Hcol u :=
+      prefixHeight_mono h (σNat u) t.isLt
+    rw [prefixHeight_succ_lt h (σNat u) t.isLt] at hmono
     have hh_pos := hh (σNat u t)
-    change prefixHeight h (σNat u) t.1 + h (σNat u ⟨t.1, t.2⟩) ≤ Hcol u at hmono
-    have hfin : (⟨t.1, t.2⟩ : Fin u.1) = t := rfl
+    change prefixHeight h (σNat u) t.val + h (σNat u ⟨t.val, t.isLt⟩) ≤ Hcol u at hmono
+    have hfin : (⟨t.val, t.isLt⟩ : Fin u.1) = t := rfl
     rw [hfin] at hmono
     omega
   have hprefix_inj : ∀ (u : ι) {t₁ t₂ : Fin u.1},
-      prefixHeight h (σNat u) t₁.1 = prefixHeight h (σNat u) t₂.1 → t₁ = t₂ := by
+      prefixHeight h (σNat u) t₁.val = prefixHeight h (σNat u) t₂.val → t₁ = t₂ := by
     intro u t₁ t₂ hEq
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-    · have hmono : prefixHeight h (σNat u) (t₁.1 + 1) ≤ prefixHeight h (σNat u) t₂.1 :=
+    · have hmono : prefixHeight h (σNat u) (t₁.val + 1) ≤ prefixHeight h (σNat u) t₂.val :=
         prefixHeight_mono h (σNat u) hlt
-      rw [prefixHeight_succ_lt h (σNat u) t₁.2] at hmono
+      rw [prefixHeight_succ_lt h (σNat u) t₁.isLt] at hmono
       have hh_pos := hh (σNat u t₁)
-      have hfin : (⟨t₁.1, t₁.2⟩ : Fin u.1) = t₁ := rfl
+      have hfin : (⟨t₁.val, t₁.isLt⟩ : Fin u.1) = t₁ := rfl
       rw [hfin] at hmono
       omega
-    · have hmono : prefixHeight h (σNat u) (t₂.1 + 1) ≤ prefixHeight h (σNat u) t₁.1 :=
+    · have hmono : prefixHeight h (σNat u) (t₂.val + 1) ≤ prefixHeight h (σNat u) t₁.val :=
         prefixHeight_mono h (σNat u) hlt
-      rw [prefixHeight_succ_lt h (σNat u) t₂.2] at hmono
+      rw [prefixHeight_succ_lt h (σNat u) t₂.isLt] at hmono
       have hh_pos := hh (σNat u t₂)
-      have hfin : (⟨t₂.1, t₂.2⟩ : Fin u.1) = t₂ := rfl
+      have hfin : (⟨t₂.val, t₂.isLt⟩ : Fin u.1) = t₂ := rfl
       rw [hfin] at hmono
       omega
   have hDkeep_meas_eq : ∀ j, μ (Dkeep j) = ∑' u : ι, ∑ b : Fin Bsp,
       ((Finset.univ.filter fun t : Fin u.1 ↦
-        ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j).card : ℝ≥0∞) * μ (As u b) := by
+        ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j).card : ℝ≥0∞) * μ (As u b) := by
     intro j
     have hcell_m : ∀ u b (t : Fin u.1),
-        MeasurableSet ((T : X → X)^[prefixHeight h (σNat u) t.1] '' As u b) := fun u b t ↦
-      measurableSet_image_iterate T (prefixHeight h (σNat u) t.1) (dec.As_m u b)
+        MeasurableSet ((T : X → X)^[prefixHeight h (σNat u) t.val] '' As u b) := fun u b t ↦
+      measurableSet_image_iterate T (prefixHeight h (σNat u) t.val) (dec.As_m u b)
     rw [measure_iUnion
       (fun u₁ u₂ hu ↦
         Set.disjoint_iUnion_left.mpr fun b₁ ↦ Set.disjoint_iUnion_left.mpr fun t₁ ↦
@@ -305,44 +307,44 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
       tsum_fintype]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
     let s_bt : Finset (Fin u.1) :=
-      Finset.univ.filter fun t : Fin u.1 ↦ ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j
-    have hunion_eq : (⋃ (t : Fin u.1) (_ : ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j),
-        (T : X → X)^[prefixHeight h (σNat u) t.1] '' As u b) =
-        ⋃ t ∈ s_bt, (T : X → X)^[prefixHeight h (σNat u) t.1] '' As u b := by
+      Finset.univ.filter fun t : Fin u.1 ↦ ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j
+    have hunion_eq : (⋃ (t : Fin u.1) (_ : ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j),
+        (T : X → X)^[prefixHeight h (σNat u) t.val] '' As u b) =
+        ⋃ t ∈ s_bt, (T : X → X)^[prefixHeight h (σNat u) t.val] '' As u b := by
       ext x; simp [s_bt]
     rw [hunion_eq, measure_biUnion_finset
       (fun t₁ _ t₂ _ hne ↦ hslice_cell_disj (hprefix_lt_Hcol u t₁) (hprefix_lt_Hcol u t₂)
         (Or.inr (Or.inr fun hEq ↦ hne (hprefix_inj u hEq))))
       (fun t _ ↦ hcell_m u b t)]
-    have hsum_bt : ∑ t ∈ s_bt, μ ((T : X → X)^[prefixHeight h (σNat u) t.1] '' As u b) =
+    have hsum_bt : ∑ t ∈ s_bt, μ ((T : X → X)^[prefixHeight h (σNat u) t.val] '' As u b) =
         ∑ _t ∈ s_bt, μ (As u b) :=
       Finset.sum_congr rfl fun t _ ↦ measurePreserving_image_iterate hT (dec.As_m u b) _
     rw [hsum_bt, Finset.sum_const, nsmul_eq_mul]
   have hkeep_count : ∀ (q : ℕ) (t : Fin q),
       (Finset.univ.filter fun b : Fin Bsp ↦ ¬ isRetiledBlock q b t).card =
-        if t.1 < Bsp * (q / Bsp) then Bsp - psp else Bsp := by
+        if t.val < Bsp * (q / Bsp) then Bsp - psp else Bsp := by
     intro q t
-    by_cases ht_lt : t.1 < Bsp * (q / Bsp)
+    by_cases ht_lt : t.val < Bsp * (q / Bsp)
     · simp only [ht_lt, reduceIte, isRetiledBlock, true_and, not_lt]
-      set v : ℕ := t.1 / (q / Bsp)
+      set v : ℕ := t.val / (q / Bsp)
       let e : Fin Bsp ≃ Fin Bsp :=
-        { toFun := fun b ↦ ⟨(v + Bsp - b.1) % Bsp, Nat.mod_lt _ hBsp_pos⟩
-          invFun := fun r ↦ ⟨(v + Bsp - r.1) % Bsp, Nat.mod_lt _ hBsp_pos⟩
+        { toFun := fun b ↦ ⟨(v + Bsp - b.val) % Bsp, Nat.mod_lt _ hBsp_pos⟩
+          invFun := fun r ↦ ⟨(v + Bsp - r.val) % Bsp, Nat.mod_lt _ hBsp_pos⟩
           left_inv := fun b ↦ Fin.ext (add_sub_mod_cancel hBsp_pos v b)
           right_inv := fun r ↦ Fin.ext (add_sub_mod_cancel hBsp_pos v r) }
-      have hcard_eq : (Finset.univ.filter fun b : Fin Bsp ↦ psp ≤ (v + Bsp - b.1) % Bsp).card =
-          (Finset.univ.filter fun r : Fin Bsp ↦ psp ≤ r.1).card := by
+      have hcard_eq : (Finset.univ.filter fun b : Fin Bsp ↦ psp ≤ (v + Bsp - b.val) % Bsp).card =
+          (Finset.univ.filter fun r : Fin Bsp ↦ psp ≤ r.val).card := by
         refine Finset.card_bij (fun b _ ↦ e b) (fun b hb ↦ ?_)
           (fun _ _ _ _ hEq ↦ e.injective hEq) (fun r hr ↦ ?_)
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
           exact hb
         · refine ⟨e.symm r, ?_, e.apply_symm_apply r⟩
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
-          change psp ≤ (e (e.symm r)).1
+          change psp ≤ (e (e.symm r)).val
           rw [e.apply_symm_apply r]
           exact hr
       rw [hcard_eq]
-      have hset : (Finset.univ.filter fun r : Fin Bsp ↦ psp ≤ r.1) =
+      have hset : (Finset.univ.filter fun r : Fin Bsp ↦ psp ≤ r.val) =
           (Finset.Ico psp Bsp).attachFin fun r hr ↦ (Finset.mem_Ico.mp hr).2 := by
         ext r; simp [Finset.mem_Ico]
       rw [hset, Finset.card_attachFin, Nat.card_Ico]
@@ -380,59 +382,59 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
         ((Bsp * Hmax : ℕ) : ℝ) / (Q : ℝ) := by
     intro j hj
     let nKeep : ι → ℕ := fun u ↦ ∑ b : Fin Bsp,
-      (Finset.univ.filter fun t : Fin u.1 ↦ ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j).card
-    let nAll : ι → ℕ := fun u ↦ (Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).1 = j).card
+      (Finset.univ.filter fun t : Fin u.1 ↦ ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j).card
+    let nAll : ι → ℕ := fun u ↦ (Finset.univ.filter fun t : Fin u.1 ↦ (u.2 t).val = j).card
     have hnKeep_eq : ∀ u : ι, nKeep u =
-        ∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).1 = j),
-          (if t.1 < Bsp * (u.1 / Bsp) then Bsp - psp else Bsp) := fun u ↦ by
+        ∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).val = j),
+          (if t.val < Bsp * (u.1 / Bsp) then Bsp - psp else Bsp) := fun u ↦ by
       dsimp [nKeep]
       simp_rw [Finset.card_filter]
       rw [Finset.sum_comm]
       have hterm_eq : ∀ t : Fin u.1,
-          (∑ b : Fin Bsp, if ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j then 1 else 0) =
-            if (u.2 t).1 = j then
-              if t.1 < Bsp * (u.1 / Bsp) then Bsp - psp else Bsp else 0 := fun t ↦ by
-        by_cases htj : (u.2 t).1 = j
+          (∑ b : Fin Bsp, if ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j then 1 else 0) =
+            if (u.2 t).val = j then
+              if t.val < Bsp * (u.1 / Bsp) then Bsp - psp else Bsp else 0 := fun t ↦ by
+        by_cases htj : (u.2 t).val = j
         · simp only [htj, and_true, reduceIte, ← Finset.card_filter]
           exact hkeep_count u.1 t
         · simp [htj]
       simp_rw [hterm_eq, ← Finset.sum_filter]
     have hnKeep_ge : ∀ u : ι, (Bsp - psp) * nAll u ≤ nKeep u := fun u ↦ by
       rw [hnKeep_eq u]
-      have hle : ∑ _t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).1 = j), (Bsp - psp) ≤
-          ∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).1 = j),
-            (if t.1 < Bsp * (u.1 / Bsp) then Bsp - psp else Bsp) :=
+      have hle : ∑ _t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).val = j), (Bsp - psp) ≤
+          ∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).val = j),
+            (if t.val < Bsp * (u.1 / Bsp) then Bsp - psp else Bsp) :=
         Finset.sum_le_sum fun t _ ↦ by split_ifs <;> omega
       simpa [nAll, mul_comm] using hle
     have hnKeep_le : ∀ u : ι, nKeep u ≤ (Bsp - psp) * nAll u + Bsp * Bsp := fun u ↦ by
       rw [hnKeep_eq u]
-      have h1 : ∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).1 = j),
-            (if t.1 < Bsp * (u.1 / Bsp) then Bsp - psp else Bsp) ≤
-          ∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).1 = j),
-            ((Bsp - psp) + if Bsp * (u.1 / Bsp) ≤ t.1 then Bsp else 0) :=
+      have h1 : ∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).val = j),
+            (if t.val < Bsp * (u.1 / Bsp) then Bsp - psp else Bsp) ≤
+          ∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).val = j),
+            ((Bsp - psp) + if Bsp * (u.1 / Bsp) ≤ t.val then Bsp else 0) :=
         Finset.sum_le_sum fun t _ ↦ by split_ifs <;> omega
       rw [Finset.sum_add_distrib] at h1
-      have hfirst : (∑ _t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).1 = j),
+      have hfirst : (∑ _t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).val = j),
           (Bsp - psp)) = (Bsp - psp) * nAll u := by simp [nAll, mul_comm]
-      have hsec_le : (∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).1 = j),
-          if Bsp * (u.1 / Bsp) ≤ t.1 then Bsp else 0) ≤ Bsp * Bsp := by
-        have hsub : Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).1 = j) ⊆ Finset.univ :=
+      have hsec_le : (∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).val = j),
+          if Bsp * (u.1 / Bsp) ≤ t.val then Bsp else 0) ≤ Bsp * Bsp := by
+        have hsub : Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).val = j) ⊆ Finset.univ :=
           Finset.filter_subset _ _
-        have hle2 : (∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).1 = j),
-              if Bsp * (u.1 / Bsp) ≤ t.1 then Bsp else 0) ≤
-            ∑ t : Fin u.1, if Bsp * (u.1 / Bsp) ≤ t.1 then Bsp else 0 :=
+        have hle2 : (∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ (u.2 t).val = j),
+              if Bsp * (u.1 / Bsp) ≤ t.val then Bsp else 0) ≤
+            ∑ t : Fin u.1, if Bsp * (u.1 / Bsp) ≤ t.val then Bsp else 0 :=
           Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ Nat.zero_le _
-        have htail : (Finset.univ.filter fun t : Fin u.1 ↦ Bsp * (u.1 / Bsp) ≤ t.1).card ≤
+        have htail : (Finset.univ.filter fun t : Fin u.1 ↦ Bsp * (u.1 / Bsp) ≤ t.val).card ≤
             Bsp := by
           have hinj : Finset.card
-              (Finset.univ.filter fun t : Fin u.1 ↦ Bsp * (u.1 / Bsp) ≤ t.1) ≤
+              (Finset.univ.filter fun t : Fin u.1 ↦ Bsp * (u.1 / Bsp) ≤ t.val) ≤
               (Finset.range Bsp).card := by
-            refine Finset.card_le_card_of_injOn (fun t : Fin u.1 ↦ t.1 - Bsp * (u.1 / Bsp))
+            refine Finset.card_le_card_of_injOn (fun t : Fin u.1 ↦ t.val - Bsp * (u.1 / Bsp))
               (fun t ht ↦ Finset.mem_range.mpr ?_) (fun t₁ ht₁ t₂ ht₂ hEq ↦ Fin.ext ?_)
             · have hdm : Bsp * (u.1 / Bsp) + u.1 % Bsp = u.1 := by
                 simpa [mul_comm] using Nat.div_add_mod' u.1 Bsp
               have hmod : u.1 % Bsp < Bsp := Nat.mod_lt u.1 hBsp_pos
-              have ht2 := t.2
+              have ht2 := t.isLt
               simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at ht
               dsimp only
               omega
@@ -440,8 +442,8 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
               dsimp only at hEq
               omega
           simpa using hinj
-        have hsum_tail : (∑ t : Fin u.1, if Bsp * (u.1 / Bsp) ≤ t.1 then Bsp else 0) =
-            (Finset.univ.filter fun t : Fin u.1 ↦ Bsp * (u.1 / Bsp) ≤ t.1).card * Bsp := by
+        have hsum_tail : (∑ t : Fin u.1, if Bsp * (u.1 / Bsp) ≤ t.val then Bsp else 0) =
+            (Finset.univ.filter fun t : Fin u.1 ↦ Bsp * (u.1 / Bsp) ≤ t.val).card * Bsp := by
           rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
         exact hle2.trans (hsum_tail ▸ Nat.mul_le_mul_right Bsp htail)
       omega
@@ -640,21 +642,21 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
     simp_rw [b_til, ← Finset.sum_div]
     exact div_self hW_share_pos.ne'
   let winStart : ι → ℕ → ℕ := fun u v ↦ prefixHeight h (σNat u) (v * (u.1 / Bsp))
-  let winLen : ι → Fin Bsp → ℕ := fun u v ↦ winStart u (v.1 + 1) - winStart u v.1
+  let winLen : ι → Fin Bsp → ℕ := fun u v ↦ winStart u (v.val + 1) - winStart u v.val
   have hwin_bounds : ∀ (u : ι), (Aamb u).Nonempty → ∀ v : Fin Bsp,
-      winStart u v.1 ≤ winStart u (v.1 + 1) ∧ winStart u (v.1 + 1) ≤ Hcol u ∧
+      winStart u v.val ≤ winStart u (v.val + 1) ∧ winStart u (v.val + 1) ≤ Hcol u ∧
       M_til ≤ winLen u v := by
     intro u hu v
     have hQu : Q ≤ u.1 := dec.Aamb_ge_Q hu
     have hKu_ge : M_til ≤ u.1 / Bsp := (Nat.le_div_iff_mul_le hBsp_pos).mpr
       (by simpa [mul_comm] using hBspM_le_Q.trans hQu)
-    have hv1 : v.1 * (u.1 / Bsp) ≤ (v.1 + 1) * (u.1 / Bsp) :=
-      Nat.mul_le_mul_right _ (Nat.le_succ v.1)
-    have hv2 : (v.1 + 1) * (u.1 / Bsp) ≤ u.1 :=
-      (Nat.mul_le_mul_right _ v.2).trans (Nat.mul_div_le u.1 Bsp)
+    have hv1 : v.val * (u.1 / Bsp) ≤ (v.val + 1) * (u.1 / Bsp) :=
+      Nat.mul_le_mul_right _ (Nat.le_succ v.val)
+    have hv2 : (v.val + 1) * (u.1 / Bsp) ≤ u.1 :=
+      (Nat.mul_le_mul_right _ v.isLt).trans (Nat.mul_div_le u.1 Bsp)
     refine ⟨prefixHeight_mono h (σNat u) hv1, prefixHeight_mono h (σNat u) hv2, ?_⟩
     have hsub := prefixHeight_sub_ge h hh (σNat u) hv1 hv2
-    have hdiff : (v.1 + 1) * (u.1 / Bsp) - v.1 * (u.1 / Bsp) = u.1 / Bsp := by
+    have hdiff : (v.val + 1) * (u.1 / Bsp) - v.val * (u.1 / Bsp) = u.1 / Bsp := by
       rw [Nat.succ_mul, Nat.add_sub_cancel_left]
     dsimp [winLen, winStart]
     omega
@@ -727,11 +729,11 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
   let Dretile : ℕ → Set X := fun j ↦
     if _ : j < m + 1 then
       ⋃ u : ι, ⋃ b : Fin Bsp, ⋃ v : Fin Bsp, ⋃ r : Fin (plan u b v).R,
-        ⋃ a ∈ (plan u b v).J r j, (T : X → X)^[winStart u v.1 + a] '' (plan u b v).P r
+        ⋃ a ∈ (plan u b v).J r j, (T : X → X)^[winStart u v.val + a] '' (plan u b v).P r
     else ∅
   have hret_cell_m : ∀ u b v (r : Fin (plan u b v).R) (a : ℕ),
-      MeasurableSet ((T : X → X)^[winStart u v.1 + a] '' (plan u b v).P r) :=
-    fun u b v r a ↦ measurableSet_image_iterate T (winStart u v.1 + a) ((hplan_spec u b v).1 r)
+      MeasurableSet ((T : X → X)^[winStart u v.val + a] '' (plan u b v).P r) :=
+    fun u b v r a ↦ measurableSet_image_iterate T (winStart u v.val + a) ((hplan_spec u b v).1 r)
   have hDretile_m : ∀ j, MeasurableSet (Dretile j) := fun j ↦ by
     by_cases hj : j < m + 1
     · simp only [Dretile, hj, reduceDIte]
@@ -753,36 +755,36 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
     rw [Set.disjoint_iUnion_right]; intro t₂
     rw [Set.disjoint_iUnion_right]; intro hkt₂
     simp only [← image_comp, ← iterate_add, add_comm k₁, add_comm k₂]
-    have ht₁_lt : prefixHeight h (σNat u₁) t₁.1 + k₁ < Hcol u₁ := by
-      have h1 : prefixHeight h (σNat u₁) (t₁.1 + 1) ≤ Hcol u₁ :=
-        prefixHeight_mono h (σNat u₁) t₁.2
-      rw [prefixHeight_succ_lt h (σNat u₁) t₁.2] at h1
-      change prefixHeight h (σNat u₁) t₁.1 + h (u₁.2 t₁).1 ≤ Hcol u₁ at h1
+    have ht₁_lt : prefixHeight h (σNat u₁) t₁.val + k₁ < Hcol u₁ := by
+      have h1 : prefixHeight h (σNat u₁) (t₁.val + 1) ≤ Hcol u₁ :=
+        prefixHeight_mono h (σNat u₁) t₁.isLt
+      rw [prefixHeight_succ_lt h (σNat u₁) t₁.isLt] at h1
+      change prefixHeight h (σNat u₁) t₁.val + h (u₁.2 t₁).val ≤ Hcol u₁ at h1
       rw [hkt₁.2] at h1
       omega
-    have ht₂_lt : prefixHeight h (σNat u₂) t₂.1 + k₂ < Hcol u₂ := by
-      have h2 : prefixHeight h (σNat u₂) (t₂.1 + 1) ≤ Hcol u₂ :=
-        prefixHeight_mono h (σNat u₂) t₂.2
-      rw [prefixHeight_succ_lt h (σNat u₂) t₂.2] at h2
-      change prefixHeight h (σNat u₂) t₂.1 + h (u₂.2 t₂).1 ≤ Hcol u₂ at h2
+    have ht₂_lt : prefixHeight h (σNat u₂) t₂.val + k₂ < Hcol u₂ := by
+      have h2 : prefixHeight h (σNat u₂) (t₂.val + 1) ≤ Hcol u₂ :=
+        prefixHeight_mono h (σNat u₂) t₂.isLt
+      rw [prefixHeight_succ_lt h (σNat u₂) t₂.isLt] at h2
+      change prefixHeight h (σNat u₂) t₂.val + h (u₂.2 t₂).val ≤ Hcol u₂ at h2
       rw [hkt₂.2] at h2
       omega
     rw [Set.disjoint_left]
     intro y hy₁ hy₂
     have heq_ub : u₁ = u₂ ∧ b₁ = b₂ ∧
-        prefixHeight h (σNat u₁) t₁.1 + k₁ = prefixHeight h (σNat u₂) t₂.1 + k₂ := by
+        prefixHeight h (σNat u₁) t₁.val + k₁ = prefixHeight h (σNat u₂) t₂.val + k₂ := by
       by_contra hnot
       rw [not_and_or, not_and_or] at hnot
       exact Set.disjoint_left.mp (hslice_cell_disj ht₁_lt ht₂_lt hnot) hy₁ hy₂
     obtain ⟨rfl, rfl, hht_eq⟩ := heq_ub
     obtain ⟨_, _, huniq⟩ := exists_unique_block_of_lt_prefixHeight h (σNat u₁) ht₁_lt
-    have hp1 : (t₁.1, k₁) = (t₂.1, k₂) :=
-      (huniq (t₁.1, k₁) ⟨t₁.2, by dsimp [σNat]; simpa [hkt₁.2] using hk₁, rfl⟩).trans
-        (huniq (t₂.1, k₂) ⟨t₂.2, by dsimp [σNat]; simpa [hkt₂.2] using hk₂, hht_eq.symm⟩).symm
+    have hp1 : (t₁.val, k₁) = (t₂.val, k₂) :=
+      (huniq (t₁.val, k₁) ⟨t₁.isLt, by dsimp [σNat]; simpa [hkt₁.2] using hk₁, rfl⟩).trans
+        (huniq (t₂.val, k₂) ⟨t₂.isLt, by dsimp [σNat]; simpa [hkt₂.2] using hk₂, hht_eq.symm⟩).symm
     have ht_eq : t₁ = t₂ := Fin.ext (congrArg Prod.fst hp1)
     have hk_eq : k₁ = k₂ := congrArg Prod.snd hp1
     rcases hne with hne | hne
-    · exact hne (hkt₁.2.symm.trans ((congrArg (fun t ↦ (u₁.2 t).1) ht_eq).trans hkt₂.2))
+    · exact hne (hkt₁.2.symm.trans ((congrArg (fun t ↦ (u₁.2 t).val) ht_eq).trans hkt₂.2))
     · exact hne hk_eq
   have hret_cell_inj : ∀ {u₁ u₂ : ι} {b₁ b₂ v₁ v₂ : Fin Bsp}
       {r₁ : Fin (plan u₁ b₁ v₁).R} {r₂ : Fin (plan u₂ b₂ v₂).R}
@@ -790,9 +792,9 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
       j₁ < m + 1 → j₂ < m + 1 →
       a₁ ∈ (plan u₁ b₁ v₁).J r₁ j₁ → a₂ ∈ (plan u₂ b₂ v₂).J r₂ j₂ →
       k₁ < h j₁ → k₂ < h j₂ →
-      ¬ Disjoint ((T : X → X)^[winStart u₁ v₁.1 + a₁ + k₁] '' (plan u₁ b₁ v₁).P r₁)
-                 ((T : X → X)^[winStart u₂ v₂.1 + a₂ + k₂] '' (plan u₂ b₂ v₂).P r₂) →
-      u₁ = u₂ ∧ b₁ = b₂ ∧ v₁ = v₂ ∧ r₁.1 = r₂.1 ∧ j₁ = j₂ ∧ a₁ = a₂ ∧ k₁ = k₂ := by
+      ¬ Disjoint ((T : X → X)^[winStart u₁ v₁.val + a₁ + k₁] '' (plan u₁ b₁ v₁).P r₁)
+                 ((T : X → X)^[winStart u₂ v₂.val + a₂ + k₂] '' (plan u₂ b₂ v₂).P r₂) →
+      u₁ = u₂ ∧ b₁ = b₂ ∧ v₁ = v₂ ∧ r₁.val = r₂.val ∧ j₁ = j₂ ∧ a₁ = a₂ ∧ k₁ = k₂ := by
     intro u₁ u₂ b₁ b₂ v₁ v₂ r₁ r₂ j₁ j₂ a₁ a₂ k₁ k₂ hj₁ hj₂ ha₁ ha₂ hk₁ hk₂ hndisj
     obtain ⟨y, hy₁, hy₂⟩ := Set.not_disjoint_iff.mp hndisj
     have hu₁_ne : (Aamb u₁).Nonempty := ((hplan_spec u₁ b₁ v₁).2.2.2.2.2 r₁).1
@@ -807,48 +809,48 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
     have ha₂_lt : a₂ + k₂ < winLen u₂ v₂ :=
       Nat.add_lt_of_lt_sub' (lt_of_lt_of_le hk₂ (Nat.le_sub_of_add_le'
         (hJt₂.2.2.1 j₂ (Finset.mem_range.mpr hj₂) a₂ ha₂)))
-    have ht₁_lt : winStart u₁ v₁.1 + a₁ + k₁ < Hcol u₁ := by
+    have ht₁_lt : winStart u₁ v₁.val + a₁ + k₁ < Hcol u₁ := by
       dsimp [winLen] at ha₁_lt
       omega
-    have ht₂_lt : winStart u₂ v₂.1 + a₂ + k₂ < Hcol u₂ := by
+    have ht₂_lt : winStart u₂ v₂.val + a₂ + k₂ < Hcol u₂ := by
       dsimp [winLen] at ha₂_lt
       omega
-    have hy₁_As : y ∈ (T : X → X)^[winStart u₁ v₁.1 + a₁ + k₁] '' As u₁ b₁ :=
+    have hy₁_As : y ∈ (T : X → X)^[winStart u₁ v₁.val + a₁ + k₁] '' As u₁ b₁ :=
       Set.image_mono ((hplan_spec u₁ b₁ v₁).2.2.1 r₁) hy₁
-    have hy₂_As : y ∈ (T : X → X)^[winStart u₂ v₂.1 + a₂ + k₂] '' As u₂ b₂ :=
+    have hy₂_As : y ∈ (T : X → X)^[winStart u₂ v₂.val + a₂ + k₂] '' As u₂ b₂ :=
       Set.image_mono ((hplan_spec u₂ b₂ v₂).2.2.1 r₂) hy₂
     have heq_ub : u₁ = u₂ ∧ b₁ = b₂ ∧
-        winStart u₁ v₁.1 + a₁ + k₁ = winStart u₂ v₂.1 + a₂ + k₂ := by
+        winStart u₁ v₁.val + a₁ + k₁ = winStart u₂ v₂.val + a₂ + k₂ := by
       by_contra hnot
       rw [not_and_or, not_and_or] at hnot
       exact Set.disjoint_left.mp (hslice_cell_disj ht₁_lt ht₂_lt hnot) hy₁_As hy₂_As
     obtain ⟨rfl, rfl, hht_eq⟩ := heq_ub
     have hv_eq : v₁ = v₂ := by
       dsimp [winStart, winLen] at hht_eq ha₁_lt ha₂_lt
-      rcases lt_trichotomy v₁.1 v₂.1 with hvlt | hvEq | hvgt
+      rcases lt_trichotomy v₁.val v₂.val with hvlt | hvEq | hvgt
       · exfalso
-        have h1 : (v₁.1 + 1) * (u₁.1 / Bsp) ≤ v₂.1 * (u₁.1 / Bsp) :=
+        have h1 : (v₁.val + 1) * (u₁.1 / Bsp) ≤ v₂.val * (u₁.1 / Bsp) :=
           Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hvlt)
-        have hmono : prefixHeight h (σNat u₁) ((v₁.1 + 1) * (u₁.1 / Bsp)) ≤
-            prefixHeight h (σNat u₁) (v₂.1 * (u₁.1 / Bsp)) :=
+        have hmono : prefixHeight h (σNat u₁) ((v₁.val + 1) * (u₁.1 / Bsp)) ≤
+            prefixHeight h (σNat u₁) (v₂.val * (u₁.1 / Bsp)) :=
           prefixHeight_mono h (σNat u₁) h1
         omega
       · exact Fin.ext hvEq
       · exfalso
-        have h1 : (v₂.1 + 1) * (u₁.1 / Bsp) ≤ v₁.1 * (u₁.1 / Bsp) :=
+        have h1 : (v₂.val + 1) * (u₁.1 / Bsp) ≤ v₁.val * (u₁.1 / Bsp) :=
           Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hvgt)
-        have hmono : prefixHeight h (σNat u₁) ((v₂.1 + 1) * (u₁.1 / Bsp)) ≤
-            prefixHeight h (σNat u₁) (v₁.1 * (u₁.1 / Bsp)) :=
+        have hmono : prefixHeight h (σNat u₁) ((v₂.val + 1) * (u₁.1 / Bsp)) ≤
+            prefixHeight h (σNat u₁) (v₁.val * (u₁.1 / Bsp)) :=
           prefixHeight_mono h (σNat u₁) h1
         omega
     subst hv_eq
     have hak_eq : a₁ + k₁ = a₂ + k₂ := by omega
     have hr_eq : r₁ = r₂ := by
       by_contra hrne
-      have hy₂' : y ∈ (T : X → X)^[winStart u₁ v₁.1 + a₁ + k₁] '' (plan u₁ b₁ v₁).P r₂ := by
+      have hy₂' : y ∈ (T : X → X)^[winStart u₁ v₁.val + a₁ + k₁] '' (plan u₁ b₁ v₁).P r₂ := by
         simpa [add_assoc, hak_eq] using hy₂
       exact Set.disjoint_left.mp
-        (Set.disjoint_image_of_injective (T.injective.iterate (winStart u₁ v₁.1 + a₁ + k₁))
+        (Set.disjoint_image_of_injective (T.injective.iterate (winStart u₁ v₁.val + a₁ + k₁))
           ((hplan_spec u₁ b₁ v₁).2.1 hrne)) hy₁ hy₂'
     subst hr_eq
     obtain ⟨_, _, huniq⟩ := hJt₁.2.2.2 (a₁ + k₁) ha₁_lt
@@ -880,11 +882,11 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
     rw [Set.disjoint_iUnion_right]; intro a₂
     rw [Set.disjoint_iUnion_right]; intro ha₂
     simp only [← image_comp, ← iterate_add, add_comm k₁, add_comm k₂]
-    have ht₁_lt : prefixHeight h (σNat u₁) t₁.1 + k₁ < Hcol u₁ := by
-      have h1 : prefixHeight h (σNat u₁) (t₁.1 + 1) ≤ Hcol u₁ :=
-        prefixHeight_mono h (σNat u₁) t₁.2
-      rw [prefixHeight_succ_lt h (σNat u₁) t₁.2] at h1
-      change prefixHeight h (σNat u₁) t₁.1 + h (u₁.2 t₁).1 ≤ Hcol u₁ at h1
+    have ht₁_lt : prefixHeight h (σNat u₁) t₁.val + k₁ < Hcol u₁ := by
+      have h1 : prefixHeight h (σNat u₁) (t₁.val + 1) ≤ Hcol u₁ :=
+        prefixHeight_mono h (σNat u₁) t₁.isLt
+      rw [prefixHeight_succ_lt h (σNat u₁) t₁.isLt] at h1
+      change prefixHeight h (σNat u₁) t₁.val + h (u₁.2 t₁).val ≤ Hcol u₁ at h1
       rw [hkt₁.2] at h1
       omega
     obtain ⟨hu₂_ne, hact_v₂⟩ := (hplan_spec u₂ b₂ v₂).2.2.2.2.2 r₂
@@ -893,15 +895,15 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
     have ha₂_lt : a₂ + k₂ < winLen u₂ v₂ :=
       Nat.add_lt_of_lt_sub' (lt_of_lt_of_le hk₂ (Nat.le_sub_of_add_le'
         (hJt₂.2.2.1 j₂ (Finset.mem_range.mpr hj₂) a₂ ha₂)))
-    have ht₂_lt : winStart u₂ v₂.1 + a₂ + k₂ < Hcol u₂ := by
+    have ht₂_lt : winStart u₂ v₂.val + a₂ + k₂ < Hcol u₂ := by
       dsimp [winLen] at ha₂_lt
       omega
     rw [Set.disjoint_left]
     intro y hy₁ hy₂
-    have hy₂_As : y ∈ (T : X → X)^[winStart u₂ v₂.1 + a₂ + k₂] '' As u₂ b₂ :=
+    have hy₂_As : y ∈ (T : X → X)^[winStart u₂ v₂.val + a₂ + k₂] '' As u₂ b₂ :=
       Set.image_mono ((hplan_spec u₂ b₂ v₂).2.2.1 r₂) hy₂
     have heq_ub : u₁ = u₂ ∧ b₁ = b₂ ∧
-        prefixHeight h (σNat u₁) t₁.1 + k₁ = winStart u₂ v₂.1 + a₂ + k₂ := by
+        prefixHeight h (σNat u₁) t₁.val + k₁ = winStart u₂ v₂.val + a₂ + k₂ := by
       by_contra hne
       rw [not_and_or, not_and_or] at hne
       exact Set.disjoint_left.mp (hslice_cell_disj ht₁_lt ht₂_lt hne) hy₁ hy₂_As
@@ -909,28 +911,28 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
     have hQu : Q ≤ u₁.1 := dec.Aamb_ge_Q hu₂_ne
     have hKu_pos : 0 < u₁.1 / Bsp := lt_of_lt_of_le hM_til_pos
       ((Nat.le_div_iff_mul_le hBsp_pos).mpr (by simpa [mul_comm] using hBspM_le_Q.trans hQu))
-    have ht₁_ge : v₂.1 * (u₁.1 / Bsp) ≤ t₁.1 := by
+    have ht₁_ge : v₂.val * (u₁.1 / Bsp) ≤ t₁.val := by
       by_contra hlt
-      have hlt' : t₁.1 + 1 ≤ v₂.1 * (u₁.1 / Bsp) := by omega
+      have hlt' : t₁.val + 1 ≤ v₂.val * (u₁.1 / Bsp) := by omega
       have hmono := prefixHeight_mono h (σNat u₁) hlt'
-      rw [prefixHeight_succ_lt h (σNat u₁) t₁.2] at hmono
-      change prefixHeight h (σNat u₁) t₁.1 + h (u₁.2 t₁).1 ≤
-        prefixHeight h (σNat u₁) (v₂.1 * (u₁.1 / Bsp)) at hmono
+      rw [prefixHeight_succ_lt h (σNat u₁) t₁.isLt] at hmono
+      change prefixHeight h (σNat u₁) t₁.val + h (u₁.2 t₁).val ≤
+        prefixHeight h (σNat u₁) (v₂.val * (u₁.1 / Bsp)) at hmono
       rw [hkt₁.2] at hmono
-      change prefixHeight h (σNat u₁) t₁.1 + k₁ =
-        prefixHeight h (σNat u₁) (v₂.1 * (u₁.1 / Bsp)) + a₂ + k₂ at hht_eq
+      change prefixHeight h (σNat u₁) t₁.val + k₁ =
+        prefixHeight h (σNat u₁) (v₂.val * (u₁.1 / Bsp)) + a₂ + k₂ at hht_eq
       omega
-    have ht₁_lt_v : t₁.1 < (v₂.1 + 1) * (u₁.1 / Bsp) := by
+    have ht₁_lt_v : t₁.val < (v₂.val + 1) * (u₁.1 / Bsp) := by
       by_contra hge
-      have hge' : (v₂.1 + 1) * (u₁.1 / Bsp) ≤ t₁.1 := by omega
-      have hle_ws : winStart u₁ (v₂.1 + 1) ≤ prefixHeight h (σNat u₁) t₁.1 :=
+      have hge' : (v₂.val + 1) * (u₁.1 / Bsp) ≤ t₁.val := by omega
+      have hle_ws : winStart u₁ (v₂.val + 1) ≤ prefixHeight h (σNat u₁) t₁.val :=
         prefixHeight_mono h (σNat u₁) hge'
-      have hlt_ws : prefixHeight h (σNat u₁) t₁.1 < winStart u₁ v₂.1 + winLen u₁ v₂ := by omega
+      have hlt_ws : prefixHeight h (σNat u₁) t₁.val < winStart u₁ v₂.val + winLen u₁ v₂ := by omega
       dsimp [winLen] at hlt_ws
       omega
-    have ht₁_Bsp : t₁.1 < Bsp * (u₁.1 / Bsp) :=
-      lt_of_lt_of_le ht₁_lt_v (Nat.mul_le_mul_right _ v₂.2)
-    have hdiv_eq : t₁.1 / (u₁.1 / Bsp) = v₂.1 := Nat.div_eq_of_lt_le
+    have ht₁_Bsp : t₁.val < Bsp * (u₁.1 / Bsp) :=
+      lt_of_lt_of_le ht₁_lt_v (Nat.mul_le_mul_right _ v₂.isLt)
+    have hdiv_eq : t₁.val / (u₁.1 / Bsp) = v₂.val := Nat.div_eq_of_lt_le
       (by simpa [mul_comm] using ht₁_ge) (by simpa [Nat.succ_mul, mul_comm] using ht₁_lt_v)
     exact hkt₁.1 ⟨ht₁_Bsp, hdiv_eq ▸ hact_v₂⟩
   have hret_ret_disj : ∀ j₁ < m + 1, ∀ j₂ < m + 1, ∀ k₁ < h j₁, ∀ k₂ < h j₂,
@@ -979,8 +981,8 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
         rw [Set.disjoint_iUnion_right]; intro ha₂
         by_contra hndisj
         have hnd0 : ¬ Disjoint
-            ((T : X → X)^[winStart u₁ v₁.1 + a₁ + 0] '' (plan u₁ b₁ v₁).P r₁)
-            ((T : X → X)^[winStart u₂ v₂.1 + a₂ + 0] '' (plan u₂ b₂ v₂).P r₂) := by
+            ((T : X → X)^[winStart u₁ v₁.val + a₁ + 0] '' (plan u₁ b₁ v₁).P r₁)
+            ((T : X → X)^[winStart u₂ v₂.val + a₂ + 0] '' (plan u₂ b₂ v₂).P r₂) := by
           simpa only [add_zero] using hndisj
         obtain ⟨hu_eq, _⟩ := hret_cell_inj hj hj ha₁ ha₂ (hh j) (hh j) hnd0
         exact hu hu_eq)
@@ -1003,8 +1005,8 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
         rw [Set.disjoint_iUnion_right]; intro ha₂
         by_contra hndisj
         have hnd0 : ¬ Disjoint
-            ((T : X → X)^[winStart u v₁.1 + a₁ + 0] '' (plan u b₁ v₁).P r₁)
-            ((T : X → X)^[winStart u v₂.1 + a₂ + 0] '' (plan u b₂ v₂).P r₂) := by
+            ((T : X → X)^[winStart u v₁.val + a₁ + 0] '' (plan u b₁ v₁).P r₁)
+            ((T : X → X)^[winStart u v₂.val + a₂ + 0] '' (plan u b₂ v₂).P r₂) := by
           simpa only [add_zero] using hndisj
         obtain ⟨_, hb_eq, _⟩ := hret_cell_inj hj hj ha₁ ha₂ (hh j) (hh j) hnd0
         exact hb hb_eq)
@@ -1023,8 +1025,8 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
         rw [Set.disjoint_iUnion_right]; intro ha₂
         by_contra hndisj
         have hnd0 : ¬ Disjoint
-            ((T : X → X)^[winStart u v₁.1 + a₁ + 0] '' (plan u b v₁).P r₁)
-            ((T : X → X)^[winStart u v₂.1 + a₂ + 0] '' (plan u b v₂).P r₂) := by
+            ((T : X → X)^[winStart u v₁.val + a₁ + 0] '' (plan u b v₁).P r₁)
+            ((T : X → X)^[winStart u v₂.val + a₂ + 0] '' (plan u b v₂).P r₂) := by
           simpa only [add_zero] using hndisj
         obtain ⟨_, _, hv_eq, _⟩ := hret_cell_inj hj hj ha₁ ha₂ (hh j) (hh j) hnd0
         exact hv hv_eq)
@@ -1033,15 +1035,15 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
       tsum_fintype, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
     have hinner_r : ∑ r : Fin (plan u b v).R,
-        μ (⋃ a ∈ (plan u b v).J r j, (T : X → X)^[winStart u v.1 + a] '' (plan u b v).P r) =
+        μ (⋃ a ∈ (plan u b v).J r j, (T : X → X)^[winStart u v.val + a] '' (plan u b v).P r) =
         ∑ r : Fin (plan u b v).R, (((plan u b v).J r j).card : ℝ≥0∞) * μ ((plan u b v).P r) := by
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [measure_biUnion_finset
         (fun a₁ ha₁ a₂ ha₂ ha ↦ by
           by_contra hndisj
           have hnd0 : ¬ Disjoint
-              ((T : X → X)^[winStart u v.1 + a₁ + 0] '' (plan u b v).P r)
-              ((T : X → X)^[winStart u v.1 + a₂ + 0] '' (plan u b v).P r) := by
+              ((T : X → X)^[winStart u v.val + a₁ + 0] '' (plan u b v).P r)
+              ((T : X → X)^[winStart u v.val + a₂ + 0] '' (plan u b v).P r) := by
             simpa only [add_zero] using hndisj
           obtain ⟨_, _, _, _, _, ha_eq, _⟩ := hret_cell_inj hj hj ha₁ ha₂ (hh j) (hh j) hnd0
           exact ha ha_eq)
@@ -1056,8 +1058,8 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
         rw [Set.disjoint_iUnion_right]; intro ha₂
         by_contra hndisj
         have hnd0 : ¬ Disjoint
-            ((T : X → X)^[winStart u v.1 + a₁ + 0] '' (plan u b v).P r₁)
-            ((T : X → X)^[winStart u v.1 + a₂ + 0] '' (plan u b v).P r₂) := by
+            ((T : X → X)^[winStart u v.val + a₁ + 0] '' (plan u b v).P r₁)
+            ((T : X → X)^[winStart u v.val + a₂ + 0] '' (plan u b v).P r₂) := by
           simpa only [add_zero] using hndisj
         obtain ⟨_, _, _, hr_eq, _⟩ := hret_cell_inj hj hj ha₁ ha₂ (hh j) (hh j) hnd0
         exact hr (Fin.ext hr_eq))
@@ -1072,18 +1074,18 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
     · simp [hbv]
   have hW_retile_eq : W_retile = ENNReal.ofReal W_share * μ Set.univ := by
     have hprefix_sub : ∀ (u : ι) (A B : ℕ), A ≤ B → B ≤ u.1 →
-        (∑ t ∈ Finset.Ico A B, if ht : t < u.1 then h (u.2 ⟨t, ht⟩).1 else 0) =
+        (∑ t ∈ Finset.Ico A B, if ht : t < u.1 then h (u.2 ⟨t, ht⟩).val else 0) =
           prefixHeight h (σNat u) B - prefixHeight h (σNat u) A := by
       intro u A B hAB hBu
       have h1 : prefixHeight h (σNat u) B = prefixHeight h (σNat u) A +
-          ∑ t ∈ Finset.Ico A B, if ht : t < u.1 then h (u.2 ⟨t, ht⟩).1 else 0 :=
+          ∑ t ∈ Finset.Ico A B, if ht : t < u.1 then h (u.2 ⟨t, ht⟩).val else 0 :=
         (Finset.sum_range_add_sum_Ico
-          (fun t ↦ if ht : t < u.1 then h (u.2 ⟨t, ht⟩).1 else 0) hAB).symm
+          (fun t ↦ if ht : t < u.1 then h (u.2 ⟨t, ht⟩).val else 0) hAB).symm
       omega
     have hub_eq : ∀ (u : ι) (b : Fin Bsp),
         ((∑ j ∈ Finset.range m,
             ((Finset.univ.filter fun t : Fin u.1 ↦
-              ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j).card : ℝ≥0∞) * (h j : ℝ≥0∞)) +
+              ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j).card : ℝ≥0∞) * (h j : ℝ≥0∞)) +
           (∑ v : Fin Bsp, if isActiveWin b v then (winLen u v : ℝ≥0∞) else 0)) * μ (As u b) =
         (Hcol u : ℝ≥0∞) * μ (As u b) := by
       intro u b
@@ -1094,77 +1096,79 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
           ((Nat.le_div_iff_mul_le hBsp_pos).mpr (by simpa [mul_comm] using hBspM_le_Q.trans hQu))
         have hKeep_nat : ∑ j ∈ Finset.range m,
             (Finset.univ.filter fun t : Fin u.1 ↦
-              ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j).card * h j =
+              ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j).card * h j =
             ∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ ¬ isRetiledBlock u.1 b t),
-              h (u.2 t).1 := by
+              h (u.2 t).val := by
           have hpart : (Finset.univ.filter fun t : Fin u.1 ↦ ¬ isRetiledBlock u.1 b t) =
               (Finset.range m).biUnion fun j ↦
-                Finset.univ.filter fun t : Fin u.1 ↦ ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j := by
+                Finset.univ.filter fun t : Fin u.1 ↦ ¬ isRetiledBlock u.1 b t ∧
+                    (u.2 t).val = j := by
             ext t
             simp
           have hcard_eq : ∀ j,
               (Finset.univ.filter fun t : Fin u.1 ↦
-                ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j).card * h j =
+                ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j).card * h j =
               ∑ _t ∈ Finset.univ.filter (fun t : Fin u.1 ↦
-                ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j), h j := fun j ↦ by
-            simp [Finset.sum_const, smul_eq_mul]
+                ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j), h j := fun j ↦ by
+            simp [Finset.sum_const]
           rw [Finset.sum_congr rfl fun j _ ↦ hcard_eq j, hpart,
             Finset.sum_biUnion (fun j₁ _ j₂ _ hne ↦ Finset.disjoint_left.mpr fun t h1 h2 ↦
               hne ((Finset.mem_filter.mp h1).2.2.symm.trans (Finset.mem_filter.mp h2).2.2))]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           have hterm : (∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦
-              ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j), h (u.2 t).1) =
+              ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j), h (u.2 t).val) =
               ∑ _t ∈ Finset.univ.filter (fun t : Fin u.1 ↦
-                ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j), h j :=
+                ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j), h j :=
             Finset.sum_congr rfl fun t ht ↦ by rw [(Finset.mem_filter.mp ht).2.2]
           rw [hterm]
         have hRet_nat : (∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦ isRetiledBlock u.1 b t),
-              h (u.2 t).1) =
+              h (u.2 t).val) =
             ∑ v : Fin Bsp, if isActiveWin b v then winLen u v else 0 := by
           have hpart : (Finset.univ.filter fun t : Fin u.1 ↦ isRetiledBlock u.1 b t) =
               (Finset.univ : Finset (Fin Bsp)).biUnion fun v ↦
-                Finset.univ.filter fun t : Fin u.1 ↦ isRetiledBlock u.1 b t ∧ t.1 / K_u = v.1 := by
+                Finset.univ.filter fun t : Fin u.1 ↦ isRetiledBlock u.1 b t ∧
+                    t.val / K_u = v.val := by
             ext t
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
               exists_and_left]
-            refine ⟨fun ht ↦ ⟨ht, ⟨t.1 / K_u, ?_⟩, rfl⟩, fun ⟨ht, _⟩ ↦ ht⟩
-            have hlt1 : t.1 < Bsp * K_u := ht.1
+            refine ⟨fun ht ↦ ⟨ht, ⟨t.val / K_u, ?_⟩, rfl⟩, fun ⟨ht, _⟩ ↦ ht⟩
+            have hlt1 : t.val < Bsp * K_u := ht.1
             exact (Nat.div_lt_iff_lt_mul hKu_pos).mpr (mul_comm Bsp K_u ▸ hlt1)
           rw [hpart, Finset.sum_biUnion (fun v₁ _ v₂ _ hne ↦ Finset.disjoint_left.mpr fun t h1 h2 ↦
             hne (Fin.ext ((Finset.mem_filter.mp h1).2.2.symm.trans (Finset.mem_filter.mp h2).2.2)))]
           refine Finset.sum_congr rfl fun v _ ↦ ?_
           by_cases hbv : isActiveWin b v
           · simp only [hbv, reduceIte]
-            have hv1 : v.1 * K_u ≤ (v.1 + 1) * K_u := Nat.mul_le_mul_right _ (Nat.le_succ v.1)
-            have hv2 : (v.1 + 1) * K_u ≤ u.1 :=
-              (Nat.mul_le_mul_right _ v.2).trans (Nat.mul_div_le u.1 Bsp)
+            have hv1 : v.val * K_u ≤ (v.val + 1) * K_u := Nat.mul_le_mul_right _ (Nat.le_succ v.val)
+            have hv2 : (v.val + 1) * K_u ≤ u.1 :=
+              (Nat.mul_le_mul_right _ v.isLt).trans (Nat.mul_div_le u.1 Bsp)
             have hbij : (∑ t ∈ Finset.univ.filter (fun t : Fin u.1 ↦
-                  isRetiledBlock u.1 b t ∧ t.1 / K_u = v.1), h (u.2 t).1) =
-                ∑ t ∈ Finset.Ico (v.1 * K_u) ((v.1 + 1) * K_u),
-                  if ht : t < u.1 then h (u.2 ⟨t, ht⟩).1 else 0 := by
-              refine Finset.sum_bij (fun t _ ↦ t.1) (fun t ht ↦ ?_)
+                  isRetiledBlock u.1 b t ∧ t.val / K_u = v.val), h (u.2 t).val) =
+                ∑ t ∈ Finset.Ico (v.val * K_u) ((v.val + 1) * K_u),
+                  if ht : t < u.1 then h (u.2 ⟨t, ht⟩).val else 0 := by
+              refine Finset.sum_bij (fun t _ ↦ t.val) (fun t ht ↦ ?_)
                 (fun _ _ _ _ hEq ↦ Fin.ext hEq) (fun t ht ↦ ?_) (fun t _ ↦ ?_)
               · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
                 rw [Finset.mem_Ico]
-                have hdm := Nat.div_add_mod t.1 K_u
-                have hmod := Nat.mod_lt t.1 hKu_pos
-                rw [ht.2, mul_comm K_u v.1] at hdm
+                have hdm := Nat.div_add_mod t.val K_u
+                have hmod := Nat.mod_lt t.val hKu_pos
+                rw [ht.2, mul_comm K_u v.val] at hdm
                 rw [Nat.succ_mul]
                 exact ⟨by omega, by omega⟩
               · rw [Finset.mem_Ico] at ht
                 have htu : t < u.1 := lt_of_lt_of_le ht.2 hv2
                 refine ⟨⟨t, htu⟩, ?_, rfl⟩
                 simp only [Finset.mem_filter, Finset.mem_univ, true_and, isRetiledBlock]
-                have hdiv_v : t / K_u = v.1 := Nat.div_eq_of_lt_le
+                have hdiv_v : t / K_u = v.val := Nat.div_eq_of_lt_le
                   (by simpa [mul_comm] using ht.1) (by simpa [Nat.succ_mul, mul_comm] using ht.2)
                 have ht_Bsp : t < Bsp * K_u :=
-                  lt_of_lt_of_le ht.2 (Nat.mul_le_mul_right _ v.2)
+                  lt_of_lt_of_le ht.2 (Nat.mul_le_mul_right _ v.isLt)
                 exact ⟨⟨ht_Bsp, by simpa [K_u, hdiv_v] using hbv⟩, hdiv_v⟩
-              · simp [t.2]
-            rw [hbij, hprefix_sub u (v.1 * K_u) ((v.1 + 1) * K_u) hv1 hv2]
+              · simp [t.isLt]
+            rw [hbij, hprefix_sub u (v.val * K_u) ((v.val + 1) * K_u) hv1 hv2]
           · simp only [hbv, reduceIte]
             have hempty : (Finset.univ.filter fun t : Fin u.1 ↦
-                isRetiledBlock u.1 b t ∧ t.1 / K_u = v.1) = ∅ := by
+                isRetiledBlock u.1 b t ∧ t.val / K_u = v.val) = ∅ := by
               ext t
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
                 iff_false, not_and]
@@ -1173,14 +1177,14 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
             simp [hempty]
         have htot_nat : Hcol u = (∑ j ∈ Finset.range m,
             (Finset.univ.filter fun t : Fin u.1 ↦
-              ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j).card * h j) +
+              ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j).card * h j) +
             ∑ v : Fin Bsp, if isActiveWin b v then winLen u v else 0 := by
           rw [hKeep_nat, ← hRet_nat, Finset.sum_filter_not_add_sum_filter]
           dsimp [Hcol]
           rw [prefixHeight_def,
-            Finset.sum_range fun t : ℕ ↦ if ht : t < u.1 then h (u.2 ⟨t, ht⟩).1 else 0]
+            Finset.sum_range fun t : ℕ ↦ if ht : t < u.1 then h (u.2 ⟨t, ht⟩).val else 0]
           refine Finset.sum_congr rfl fun t _ ↦ ?_
-          simp [t.2]
+          simp [t.isLt]
         have htot_cast := congrArg (Nat.cast : ℕ → ℝ≥0∞) htot_nat
         push_cast at htot_cast
         rw [← htot_cast]
@@ -1193,12 +1197,12 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
       have hkeep_re : (∑ j ∈ Finset.range m, (h j : ℝ≥0∞) * μ (Dkeep j)) =
           ∑' u : ι, ∑ b : Fin Bsp, ∑ j ∈ Finset.range m,
             ((Finset.univ.filter fun t : Fin u.1 ↦
-              ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j).card : ℝ≥0∞) *
+              ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j).card : ℝ≥0∞) *
               (h j : ℝ≥0∞) * μ (As u b) := by
         have h1 : ∀ j, (h j : ℝ≥0∞) * μ (Dkeep j) =
             ∑' u : ι, ∑ b : Fin Bsp,
               ((Finset.univ.filter fun t : Fin u.1 ↦
-                ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j).card : ℝ≥0∞) *
+                ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j).card : ℝ≥0∞) *
                 (h j : ℝ≥0∞) * μ (As u b) := fun j ↦ by
           rw [hDkeep_meas_eq j, ← ENNReal.tsum_mul_left]
           refine tsum_congr fun u ↦ ?_
@@ -1226,7 +1230,7 @@ theorem exists_next_alpernStage {X : Type*} [MeasurableSpace X]
       have hsum_b : ∑ b : Fin Bsp,
           ((∑ j ∈ Finset.range m,
               ((Finset.univ.filter fun t : Fin u.1 ↦
-                ¬ isRetiledBlock u.1 b t ∧ (u.2 t).1 = j).card : ℝ≥0∞) *
+                ¬ isRetiledBlock u.1 b t ∧ (u.2 t).val = j).card : ℝ≥0∞) *
                 (h j : ℝ≥0∞) * μ (As u b)) +
             (∑ v : Fin Bsp, if isActiveWin b v then (winLen u v : ℝ≥0∞) else 0) * μ (As u b)) =
           ∑ b : Fin Bsp, (Hcol u : ℝ≥0∞) * μ (As u b) := by

@@ -49,6 +49,11 @@ Under standard Lean axioms, this module develops:
   `BoundedContinuousFunction.compactSpace_bernsteinSpace_of_isCompact`,
   `BoundedContinuousFunction.compactSpace_realBernsteinSpace_of_isCompact`,
   `BoundedContinuousFunction.bernsteinShift`, `BoundedContinuousFunction.realBernsteinShift`
+
+## References
+
+* Jianjie Zhao, *Minimal subsystems of given mean dimension in Bernstein spaces*,
+  arXiv:2204.03902 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -942,11 +947,11 @@ def RealBernsteinSpace (I : Set ℝ) : Type :=
   {f : ℝ →ᵇ ℝ // ‖f‖ ≤ 1 ∧ f.IsRealBandLimitedOn I}
 
 @[ext]
-theorem BernsteinSpace.ext {I : Set ℝ} {f g : BernsteinSpace I} (h : f.1 = g.1) : f = g :=
+theorem BernsteinSpace.ext {I : Set ℝ} {f g : BernsteinSpace I} (h : f.val = g.val) : f = g :=
   Subtype.ext h
 
 @[ext]
-theorem RealBernsteinSpace.ext {I : Set ℝ} {f g : RealBernsteinSpace I} (h : f.1 = g.1) :
+theorem RealBernsteinSpace.ext {I : Set ℝ} {f g : RealBernsteinSpace I} (h : f.val = g.val) :
     f = g := Subtype.ext h
 
 /-- Zero element of `BernsteinSpace I`. -/
@@ -957,7 +962,7 @@ instance instZeroBernsteinSpace (I : Set ℝ) : Zero (BernsteinSpace I) :=
 instance instInhabitedBernsteinSpace (I : Set ℝ) : Inhabited (BernsteinSpace I) := ⟨0⟩
 
 @[simp]
-theorem BernsteinSpace.coe_zero (I : Set ℝ) : ((0 : BernsteinSpace I).1 : ℝ →ᵇ ℂ) = 0 := by rfl
+theorem BernsteinSpace.coe_zero (I : Set ℝ) : ((0 : BernsteinSpace I).val : ℝ →ᵇ ℂ) = 0 := by rfl
 
 /-- Zero element of `RealBernsteinSpace I`. -/
 instance instZeroRealBernsteinSpace (I : Set ℝ) : Zero (RealBernsteinSpace I) :=
@@ -967,72 +972,74 @@ instance instZeroRealBernsteinSpace (I : Set ℝ) : Zero (RealBernsteinSpace I) 
 instance instInhabitedRealBernsteinSpace (I : Set ℝ) : Inhabited (RealBernsteinSpace I) := ⟨0⟩
 
 @[simp]
-theorem RealBernsteinSpace.coe_zero (I : Set ℝ) : ((0 : RealBernsteinSpace I).1 : ℝ →ᵇ ℝ) = 0 := by
+theorem RealBernsteinSpace.coe_zero (I : Set ℝ) : ((0 : RealBernsteinSpace I).val : ℝ →ᵇ ℝ) =
+    0 := by
   rfl
 
 /-- Metric space structure on `BernsteinSpace I` induced by `bernsteinDist`. -/
 instance instMetricSpaceBernsteinSpace (I : Set ℝ) : MetricSpace (BernsteinSpace I) where
-  dist f g := bernsteinDist f.1 g.1
-  dist_self f := bernsteinDist_self f.1
-  dist_comm f g := bernsteinDist_comm f.1 g.1
-  dist_triangle f g h := bernsteinDist_triangle f.1 g.1 h.1
+  dist f g := bernsteinDist f.val g.val
+  dist_self f := bernsteinDist_self f.val
+  dist_comm f g := bernsteinDist_comm f.val g.val
+  dist_triangle f g h := bernsteinDist_triangle f.val g.val h.val
   eq_of_dist_eq_zero h := BernsteinSpace.ext (bernsteinDist_eq_zero_iff.mp h)
 
 /-- Formula for the metric on `BernsteinSpace I` via `bernsteinDist`. -/
 theorem BernsteinSpace.dist_eq {I : Set ℝ} (f g : BernsteinSpace I) :
-    dist f g = bernsteinDist f.1 g.1 := by rfl
+    dist f g = bernsteinDist f.val g.val := by rfl
 
 /-- Every element of `BernsteinSpace I` has uniform norm at most `1`. -/
-theorem BernsteinSpace.norm_le_one {I : Set ℝ} (f : BernsteinSpace I) : ‖f.1‖ ≤ 1 := f.2.1
+theorem BernsteinSpace.norm_le_one {I : Set ℝ} (f : BernsteinSpace I) : ‖f.val‖ ≤ 1 := f.property.1
 
 /-- Pointwise modulus bound `‖f.1 x‖ ≤ 1` for `f : BernsteinSpace I`. -/
 theorem BernsteinSpace.apply_norm_le_one {I : Set ℝ} (f : BernsteinSpace I) (x : ℝ) :
-    ‖f.1 x‖ ≤ 1 := (norm_coe_le_norm f.1 x).trans f.2.1
+    ‖f.val x‖ ≤ 1 := (norm_coe_le_norm f.val x).trans f.property.1
 
 /-- Spectral support property of `f : BernsteinSpace I`. -/
 theorem BernsteinSpace.isBandLimitedOn {I : Set ℝ} (f : BernsteinSpace I) :
-    f.1.IsBandLimitedOn I := f.2.2
+    f.val.IsBandLimitedOn I := f.property.2
 
 /-- Diameter bound `dist f g ≤ 2` on `BernsteinSpace I`. -/
 theorem BernsteinSpace.dist_le_two {I : Set ℝ} (f g : BernsteinSpace I) : dist f g ≤ 2 :=
-  bernsteinDist_le_two_of_norm_le_one f.2.1 g.2.1
+  bernsteinDist_le_two_of_norm_le_one f.property.1 g.property.1
 
 /-- Metric space structure on `RealBernsteinSpace I` induced by `bernsteinDist` via `ofReal`. -/
 instance instMetricSpaceRealBernsteinSpace (I : Set ℝ) : MetricSpace (RealBernsteinSpace I) where
-  dist f g := bernsteinDist (ofReal f.1) (ofReal g.1)
-  dist_self f := bernsteinDist_self (ofReal f.1)
-  dist_comm f g := bernsteinDist_comm (ofReal f.1) (ofReal g.1)
-  dist_triangle f g h := bernsteinDist_triangle (ofReal f.1) (ofReal g.1) (ofReal h.1)
+  dist f g := bernsteinDist (ofReal f.val) (ofReal g.val)
+  dist_self f := bernsteinDist_self (ofReal f.val)
+  dist_comm f g := bernsteinDist_comm (ofReal f.val) (ofReal g.val)
+  dist_triangle f g h := bernsteinDist_triangle (ofReal f.val) (ofReal g.val) (ofReal h.val)
   eq_of_dist_eq_zero h := RealBernsteinSpace.ext (ofReal_injective (bernsteinDist_eq_zero_iff.mp h))
 
 /-- Formula for the metric on `RealBernsteinSpace I` via `bernsteinDist`. -/
 theorem RealBernsteinSpace.dist_eq {I : Set ℝ} (f g : RealBernsteinSpace I) :
-    dist f g = bernsteinDist (ofReal f.1) (ofReal g.1) := by rfl
+    dist f g = bernsteinDist (ofReal f.val) (ofReal g.val) := by rfl
 
 /-- Every element of `RealBernsteinSpace I` has uniform norm at most `1`. -/
-theorem RealBernsteinSpace.norm_le_one {I : Set ℝ} (f : RealBernsteinSpace I) : ‖f.1‖ ≤ 1 := f.2.1
+theorem RealBernsteinSpace.norm_le_one {I : Set ℝ} (f : RealBernsteinSpace I) : ‖f.val‖ ≤ 1 :=
+    f.property.1
 
 /-- Pointwise range `f.1 x ∈ [-1, 1]` for `f : RealBernsteinSpace I`. -/
 theorem RealBernsteinSpace.apply_mem_Icc {I : Set ℝ} (f : RealBernsteinSpace I) (x : ℝ) :
-    f.1 x ∈ Set.Icc (-1 : ℝ) 1 :=
-  abs_le.mp (by simpa [Real.norm_eq_abs] using (norm_coe_le_norm f.1 x).trans f.2.1)
+    f.val x ∈ Set.Icc (-1 : ℝ) 1 :=
+  abs_le.mp (by simpa [Real.norm_eq_abs] using (norm_coe_le_norm f.val x).trans f.property.1)
 
 /-- Spectral support property of `f : RealBernsteinSpace I`. -/
 theorem RealBernsteinSpace.isRealBandLimitedOn {I : Set ℝ} (f : RealBernsteinSpace I) :
-    f.1.IsRealBandLimitedOn I := f.2.2
+    f.val.IsRealBandLimitedOn I := f.property.2
 
 /-- Diameter bound `dist f g ≤ 2` on `RealBernsteinSpace I`. -/
 theorem RealBernsteinSpace.dist_le_two {I : Set ℝ} (f g : RealBernsteinSpace I) : dist f g ≤ 2 :=
-  bernsteinDist_le_two_of_norm_le_one (by simpa using f.2.1) (by simpa using g.2.1)
+  bernsteinDist_le_two_of_norm_le_one (by simpa using f.property.1) (by simpa using g.property.1)
 
 /-- Canonical isometric embedding of `RealBernsteinSpace I` into `BernsteinSpace I`. -/
 def RealBernsteinSpace.toBernsteinSpace {I : Set ℝ} (f : RealBernsteinSpace I) :
     BernsteinSpace I :=
-  ⟨ofReal f.1, by simpa using f.2.1, f.2.2⟩
+  ⟨ofReal f.val, by simpa using f.property.1, f.property.2⟩
 
 @[simp]
 theorem RealBernsteinSpace.coe_toBernsteinSpace {I : Set ℝ} (f : RealBernsteinSpace I) :
-    (f.toBernsteinSpace.1 : ℝ →ᵇ ℂ) = ofReal f.1 := by rfl
+    (f.toBernsteinSpace.val : ℝ →ᵇ ℂ) = ofReal f.val := by rfl
 
 /-- `RealBernsteinSpace.toBernsteinSpace` is an isometry. -/
 theorem RealBernsteinSpace.isometry_toBernsteinSpace (I : Set ℝ) :
@@ -1264,14 +1271,15 @@ private theorem bandLimited_eq_convolution {I : Set ℝ} {ψ₀ : ℝ → ℝ}
 /-- Every element of `BernsteinSpace I` for a compact spectral set `I` satisfies a uniform
 Lipschitz bound depending only on `I`. -/
 theorem exists_lipschitzWith_bernsteinSpace {I : Set ℝ} (hI : IsCompact I) :
-    ∃ L : ℝ≥0, ∀ f : BernsteinSpace I, LipschitzWith L (f.1 : ℝ → ℂ) := by
+    ∃ L : ℝ≥0, ∀ f : BernsteinSpace I, LipschitzWith L (f.val : ℝ → ℂ) := by
   obtain ⟨ψ₀, hψ₀_smooth, _, hψ₀_one, hψ₀_cpt, _⟩ :=
     hI.exists_contDiff_cutoff isOpen_univ (Set.subset_univ I)
   have hsm : ContDiff ℝ (⊤ : ℕ∞) ψ₀ := by simpa using hψ₀_smooth
   let K : 𝓢(ℝ, ℂ) := 𝓕⁻ (schwartzRealCutoff hsm hψ₀_cpt)
   obtain ⟨L, hL⟩ := convolution_kernel_lipschitz K
   refine ⟨L, fun f ↦ ?_⟩
-  rw [funext (bandLimited_eq_convolution hsm hψ₀_cpt hψ₀_one f.2.2)]; exact hL f.1 f.2.1
+  rw [funext
+    (bandLimited_eq_convolution hsm hψ₀_cpt hψ₀_one f.property.2)]; exact hL f.val f.property.1
 
 /-- For a compact spectral set `I ⊆ ℝ`, `BernsteinSpace I` is compact in the local-uniform metric
 `bernsteinDist`. -/
@@ -1280,13 +1288,13 @@ theorem compactSpace_bernsteinSpace_of_isCompact {I : Set ℝ} (hI : IsCompact I
   rw [compactSpace_iff_seqCompactSpace]; refine ⟨fun u _ ↦ ?_⟩
   obtain ⟨L, hL⟩ := exists_lipschitzWith_bernsteinSpace hI
   let v : ℕ → ℚ → Metric.closedBall (0 : ℂ) 1 := fun k q ↦
-    ⟨(u k).1 (q : ℝ), by simp [BernsteinSpace.apply_norm_le_one (u k) (q : ℝ)]⟩
+    ⟨(u k).val (q : ℝ), by simp [BernsteinSpace.apply_norm_le_one (u k) (q : ℝ)]⟩
   obtain ⟨gQ, _, φ, hφ_mono, hv_tend⟩ :=
     isSeqCompact_univ.subseq_of_frequently_in (x := v) (Filter.Frequently.of_forall fun _ ↦ trivial)
   have hQ_conv : ∀ q : ℚ,
-      Filter.Tendsto (fun k ↦ (u (φ k)).1 (q : ℝ)) Filter.atTop (𝓝 (gQ q).1) := fun q ↦
-    (continuous_subtype_val.tendsto _).comp ((tendsto_pi_nhds.mp hv_tend) q)
-  have hcauchy : ∀ x : ℝ, CauchySeq (fun k ↦ (u (φ k)).1 x) := fun x ↦ by
+      Filter.Tendsto (fun k ↦ (u (φ k)).val (q : ℝ)) Filter.atTop (𝓝 (gQ q).val) := fun q ↦
+    (continuous_subtypeVal.tendsto _).comp ((tendsto_pi_nhds.mp hv_tend) q)
+  have hcauchy : ∀ x : ℝ, CauchySeq (fun k ↦ (u (φ k)).val x) := fun x ↦ by
     rw [Metric.cauchySeq_iff]; intro ε hε
     have hden : (0 : ℝ) < 3 * ((L : ℝ) + 1) := by positivity
     obtain ⟨q, hq⟩ := Metric.denseRange_iff.mp Rat.denseRange_cast x (ε / (3 * ((L : ℝ) + 1)))
@@ -1297,11 +1305,11 @@ theorem compactSpace_bernsteinSpace_of_isCompact {I : Set ℝ} (hI : IsCompact I
       calc (L : ℝ) * dist x (q : ℝ) ≤ ((L : ℝ) + 1) * (ε / (3 * ((L : ℝ) + 1))) :=
             mul_le_mul (by linarith [NNReal.coe_nonneg L]) hq.le dist_nonneg (by positivity)
         _ = ε / 3 := by field_simp [hden.ne']
-    have h1 : dist ((u (φ j)).1 x) ((u (φ j)).1 (q : ℝ)) ≤ ε / 3 :=
+    have h1 : dist ((u (φ j)).val x) ((u (φ j)).val (q : ℝ)) ≤ ε / 3 :=
       ((hL (u (φ j))).dist_le_mul x (q : ℝ)).trans hL_bound
-    have h2 : dist ((u (φ k)).1 (q : ℝ)) ((u (φ k)).1 x) ≤ ε / 3 :=
+    have h2 : dist ((u (φ k)).val (q : ℝ)) ((u (φ k)).val x) ≤ ε / 3 :=
       (((hL (u (φ k))).dist_le_mul (q : ℝ) x).trans_eq (by rw [dist_comm])).trans hL_bound
-    exact (dist_triangle4 _ ((u (φ j)).1 (q : ℝ)) ((u (φ k)).1 (q : ℝ)) _).trans_lt
+    exact (dist_triangle4 _ ((u (φ j)).val (q : ℝ)) ((u (φ k)).val (q : ℝ)) _).trans_lt
       (by linarith [hN j hj k hk])
   choose f₀ hf₀_tend using fun x : ℝ ↦ cauchySeq_tendsto_of_complete (hcauchy x)
   have hf₀_lip : LipschitzWith L f₀ := LipschitzWith.of_dist_le_mul fun x y ↦
@@ -1313,10 +1321,10 @@ theorem compactSpace_bernsteinSpace_of_isCompact {I : Set ℝ} (hI : IsCompact I
   let f : ℝ →ᵇ ℂ := ofNormedAddCommGroup f₀ hf₀_lip.continuous 1 hf₀_norm
   have hf_norm_le : ‖f‖ ≤ 1 := (norm_le zero_le_one).mpr hf₀_norm
   have hf_bl : f.IsBandLimitedOn I :=
-    isBandLimitedOn_of_tendsto (F := fun k ↦ (u (φ k)).1) (M := 1)
-      (fun k ↦ (u (φ k)).2.1) (fun k ↦ (u (φ k)).2.2) hf₀_tend
+    isBandLimitedOn_of_tendsto (F := fun k ↦ (u (φ k)).val) (M := 1)
+      (fun k ↦ (u (φ k)).property.1) (fun k ↦ (u (φ k)).property.2) hf₀_tend
   refine ⟨⟨f, hf_norm_le, hf_bl⟩, trivial, φ, hφ_mono, ?_⟩
-  have hunif : ∀ N : ℕ, TendstoUniformlyOn (fun k x ↦ (u (φ k)).1 x) f Filter.atTop
+  have hunif : ∀ N : ℕ, TendstoUniformlyOn (fun k x ↦ (u (φ k)).val x) f Filter.atTop
       (Set.Icc (-((N : ℝ) + 1)) ((N : ℝ) + 1)) := fun N ↦ by
     rw [Metric.tendstoUniformlyOn_iff]; intro ε hε
     have hden : (0 : ℝ) < 2 * ((L : ℝ) + 1) := by positivity
@@ -1324,7 +1332,7 @@ theorem compactSpace_bernsteinSpace_of_isCompact {I : Set ℝ} (hI : IsCompact I
     obtain ⟨t, ht_fin, ht_cov⟩ := Metric.totallyBounded_iff.mp
       (isCompact_Icc (a := -((N : ℝ) + 1)) (b := (N : ℝ) + 1)).totallyBounded δ
       (div_pos (half_pos hε) hden)
-    have ht_ev : ∀ᶠ k in Filter.atTop, ∀ y ∈ t, dist (f y) ((u (φ k)).1 y) < ε / 2 := by
+    have ht_ev : ∀ᶠ k in Filter.atTop, ∀ y ∈ t, dist (f y) ((u (φ k)).val y) < ε / 2 := by
       rw [ht_fin.eventually_all]
       exact fun y _ ↦ ((Metric.tendsto_nhds.mp (hf₀_tend y)) (ε / 2) (half_pos hε)).mono
         fun k hk ↦ by simpa [f, dist_comm] using hk
@@ -1335,13 +1343,13 @@ theorem compactSpace_bernsteinSpace_of_isCompact {I : Set ℝ} (hI : IsCompact I
             mul_le_mul (by linarith [NNReal.coe_nonneg L]) (Metric.mem_ball.mp hxy).le dist_nonneg
               (by positivity)
         _ = ε / 2 := by dsimp [δ]; field_simp [hden.ne']
-    have hfk : dist ((u (φ k)).1 y) ((u (φ k)).1 x) ≤ (L : ℝ) * dist x y :=
+    have hfk : dist ((u (φ k)).val y) ((u (φ k)).val x) ≤ (L : ℝ) * dist x y :=
       ((hL (u (φ k))).dist_le_mul y x).trans_eq (by rw [dist_comm])
     have hff : dist (f x) (f y) ≤ (L : ℝ) * dist x y := hf₀_lip.dist_le_mul x y
-    exact (dist_triangle4 _ (f y) ((u (φ k)).1 y) _).trans_lt (by linarith [hk y hy_t])
+    exact (dist_triangle4 _ (f y) ((u (φ k)).val y) _).trans_lt (by linarith [hk y hy_t])
   exact tendsto_iff_dist_tendsto_zero.mpr
-    ((tendsto_bernsteinDist_zero_iff (F := fun k ↦ (u (φ k)).1) (f := f) (M := 1)
-      (fun k ↦ (u (φ k)).2.1) hf_norm_le).mpr hunif)
+    ((tendsto_bernsteinDist_zero_iff (F := fun k ↦ (u (φ k)).val) (f := f) (M := 1)
+      (fun k ↦ (u (φ k)).property.1) hf_norm_le).mpr hunif)
 
 /-- Automatic compactness of `BernsteinSpace (Set.Icc a b)`. -/
 instance instCompactSpaceBernsteinSpaceIcc (a b : ℝ) :
@@ -1355,12 +1363,12 @@ theorem compactSpace_realBernsteinSpace_of_isCompact {I : Set ℝ} (hI : IsCompa
   have : CompactSpace (BernsteinSpace I) := compactSpace_bernsteinSpace_of_isCompact hI
   have hclosed : IsClosed (Set.range (RealBernsteinSpace.toBernsteinSpace (I := I))) := by
     have hrange_eq : Set.range (RealBernsteinSpace.toBernsteinSpace (I := I)) =
-        ⋂ x : ℝ, {g : BernsteinSpace I | (g.1 x).im = 0} := by
+        ⋂ x : ℝ, {g : BernsteinSpace I | (g.val x).im = 0} := by
       ext g; simp only [Set.mem_range, Set.mem_iInter, Set.mem_ofPred_eq]
       refine ⟨fun ⟨f, hf⟩ x ↦ by simp [← hf, RealBernsteinSpace.coe_toBernsteinSpace], fun him ↦ ?_⟩
-      have h_ofReal : ofReal g.1.re = g.1 := by ext x; apply Complex.ext <;> simp [him x]
-      refine ⟨⟨g.1.re, (norm_re_le g.1).trans g.2.1, ?_⟩, BernsteinSpace.ext h_ofReal⟩
-      rw [isRealBandLimitedOn_iff, h_ofReal]; exact g.2.2
+      have h_ofReal : ofReal g.val.re = g.val := by ext x; apply Complex.ext <;> simp [him x]
+      refine ⟨⟨g.val.re, (norm_re_le g.val).trans g.property.1, ?_⟩, BernsteinSpace.ext h_ofReal⟩
+      rw [isRealBandLimitedOn_iff, h_ofReal]; exact g.property.2
     rw [hrange_eq]; refine isClosed_iInter fun x ↦ isClosed_eq ?_ continuous_const
     obtain ⟨n, hn⟩ := exists_nat_ge |x|
     have hx : x ∈ Set.Icc (-((n : ℝ) + 1)) ((n : ℝ) + 1) :=
@@ -1408,68 +1416,69 @@ private theorem bernsteinDist_translate_le_two_mul {τ : ℝ} (hτ : |τ| ≤ 1)
 /-- Unit spatial translation `(bernsteinShift I f) x = f (x + 1)` as a homeomorphism on
 `BernsteinSpace I`. -/
 def bernsteinShift (I : Set ℝ) : BernsteinSpace I ≃ₜ BernsteinSpace I where
-  toFun g := ⟨g.1.translate 1, by simpa using g.2.1, g.2.2.translate 1⟩
-  invFun g := ⟨g.1.translate (-1), by simpa using g.2.1, g.2.2.translate (-1)⟩
+  toFun g := ⟨g.val.translate 1, by simpa using g.property.1, g.property.2.translate 1⟩
+  invFun g := ⟨g.val.translate (-1), by simpa using g.property.1, g.property.2.translate (-1)⟩
   left_inv g := BernsteinSpace.ext (by ext x; simp [translate_add])
   right_inv g := BernsteinSpace.ext (by ext x; simp [translate_add])
   continuous_toFun := (LipschitzWith.of_dist_le_mul (K := 2) fun g₁ g₂ ↦
-    bernsteinDist_translate_le_two_mul (by simp) g₁.1 g₂.1).continuous
+    bernsteinDist_translate_le_two_mul (by simp) g₁.val g₂.val).continuous
   continuous_invFun := (LipschitzWith.of_dist_le_mul (K := 2) fun g₁ g₂ ↦
-    bernsteinDist_translate_le_two_mul (by simp) g₁.1 g₂.1).continuous
+    bernsteinDist_translate_le_two_mul (by simp) g₁.val g₂.val).continuous
 
 @[simp, grind =]
 theorem bernsteinShift_coe_apply {I : Set ℝ} (g : BernsteinSpace I) (x : ℝ) :
-    (bernsteinShift I g).1 x = g.1 (x + 1) := by rfl
+    (bernsteinShift I g).val x = g.val (x + 1) := by rfl
 
 @[simp, grind =]
 theorem bernsteinShift_symm_coe_apply {I : Set ℝ} (g : BernsteinSpace I) (x : ℝ) :
-    ((bernsteinShift I).symm g).1 x = g.1 (x - 1) := by
-  change (g.1.translate (-1)) x = g.1 (x - 1); simp [sub_eq_add_neg]
+    ((bernsteinShift I).symm g).val x = g.val (x - 1) := by
+  change (g.val.translate (-1)) x = g.val (x - 1); simp [sub_eq_add_neg]
 
 @[simp]
 theorem bernsteinShift_iterate_coe_apply {I : Set ℝ} (n : ℕ) (g : BernsteinSpace I) (x : ℝ) :
-    ((bernsteinShift I)^[n] g).1 x = g.1 (x + (n : ℝ)) := by
+    ((bernsteinShift I)^[n] g).val x = g.val (x + (n : ℝ)) := by
   induction n generalizing x with
   | zero => simp
   | succ n ih =>
-      exact (congrArg (fun h : BernsteinSpace I ↦ h.1 x)
+      exact (congrArg (fun h : BernsteinSpace I ↦ h.val x)
         (Function.iterate_succ_apply' (bernsteinShift I) n g)).trans
         ((ih (x + 1)).trans (by congr 1; push_cast; ring))
 
 /-- Unit spatial translation `(realBernsteinShift I f) x = f (x + 1)` as a homeomorphism on
 `RealBernsteinSpace I`. -/
 def realBernsteinShift (I : Set ℝ) : RealBernsteinSpace I ≃ₜ RealBernsteinSpace I where
-  toFun g := ⟨g.1.realTranslate 1, by simpa using g.2.1, g.2.2.realTranslate 1⟩
-  invFun g := ⟨g.1.realTranslate (-1), by simpa using g.2.1, g.2.2.realTranslate (-1)⟩
+  toFun g := ⟨g.val.realTranslate 1, by simpa using g.property.1, g.property.2.realTranslate 1⟩
+  invFun g := ⟨g.val.realTranslate (-1), by simpa using g.property.1,
+    g.property.2.realTranslate (-1)⟩
   left_inv g := RealBernsteinSpace.ext (by ext x; simp [realTranslate_add])
   right_inv g := RealBernsteinSpace.ext (by ext x; simp [realTranslate_add])
   continuous_toFun := (LipschitzWith.of_dist_le_mul (K := 2) fun g₁ g₂ ↦ by
-    change bernsteinDist (ofReal (g₁.1.realTranslate 1)) (ofReal (g₂.1.realTranslate 1)) ≤
-      2 * bernsteinDist (ofReal g₁.1) (ofReal g₂.1)
+    change bernsteinDist (ofReal (g₁.val.realTranslate 1)) (ofReal (g₂.val.realTranslate 1)) ≤
+      2 * bernsteinDist (ofReal g₁.val) (ofReal g₂.val)
     rw [ofReal_realTranslate, ofReal_realTranslate]
-    exact bernsteinDist_translate_le_two_mul (by simp) (ofReal g₁.1) (ofReal g₂.1)).continuous
+    exact bernsteinDist_translate_le_two_mul (by simp) (ofReal g₁.val) (ofReal g₂.val)).continuous
   continuous_invFun := (LipschitzWith.of_dist_le_mul (K := 2) fun g₁ g₂ ↦ by
-    change bernsteinDist (ofReal (g₁.1.realTranslate (-1))) (ofReal (g₂.1.realTranslate (-1))) ≤
-      2 * bernsteinDist (ofReal g₁.1) (ofReal g₂.1)
+    change bernsteinDist (ofReal (g₁.val.realTranslate (-1))) (ofReal (g₂.val.realTranslate (-1))) ≤
+      2 * bernsteinDist (ofReal g₁.val) (ofReal g₂.val)
     rw [ofReal_realTranslate, ofReal_realTranslate]
-    exact bernsteinDist_translate_le_two_mul (by simp) (ofReal g₁.1) (ofReal g₂.1)).continuous
+    exact bernsteinDist_translate_le_two_mul (by simp) (ofReal g₁.val) (ofReal g₂.val)).continuous
 
 @[simp, grind =]
 theorem realBernsteinShift_coe_apply {I : Set ℝ} (g : RealBernsteinSpace I) (x : ℝ) :
-    (realBernsteinShift I g).1 x = g.1 (x + 1) := by rfl
+    (realBernsteinShift I g).val x = g.val (x + 1) := by rfl
 
 @[simp, grind =]
 theorem realBernsteinShift_symm_coe_apply {I : Set ℝ} (g : RealBernsteinSpace I) (x : ℝ) :
-    ((realBernsteinShift I).symm g).1 x = g.1 (x - 1) := by
-  change (g.1.realTranslate (-1)) x = g.1 (x - 1); simp [sub_eq_add_neg]
+    ((realBernsteinShift I).symm g).val x = g.val (x - 1) := by
+  change (g.val.realTranslate (-1)) x = g.val (x - 1); simp [sub_eq_add_neg]
 
 @[simp]
 theorem realBernsteinShift_iterate_coe_apply {I : Set ℝ} (n : ℕ) (g : RealBernsteinSpace I)
-    (x : ℝ) : ((realBernsteinShift I)^[n] g).1 x = g.1 (x + (n : ℝ)) := by
+    (x : ℝ) : ((realBernsteinShift I)^[n] g).val x = g.val (x + (n : ℝ)) := by
   induction n generalizing x with
   | zero => simp
   | succ n ih =>
-      exact (congrArg (fun h : RealBernsteinSpace I ↦ h.1 x)
+      exact (congrArg (fun h : RealBernsteinSpace I ↦ h.val x)
         (Function.iterate_succ_apply' (realBernsteinShift I) n g)).trans
         ((ih (x + 1)).trans (by congr 1; push_cast; ring))
 

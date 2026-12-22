@@ -60,6 +60,11 @@ diagonal-plus-rank-one precision matrices:
   `Matrix.mulVec_inv_diagAddRankOne`, `Matrix.dotProduct_inv_diagAddRankOne`,
   `Matrix.one_sub_inv_mul_dotProduct_inv_diagAddRankOne`: diagonal-plus-rank-one precision matrix
   positivity and Sherman-Morrison quadratic forms.
+
+## References
+
+* Dipankar Das, *A Model of Competitive Assortment Planning Algorithm*, arXiv:2307.09479 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

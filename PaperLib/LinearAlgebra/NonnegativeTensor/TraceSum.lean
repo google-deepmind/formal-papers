@@ -59,6 +59,11 @@ axioms) for order-`r` hypermatrices `Hypermatrix r V R`:
   `Hypermatrix.spectralMoment_eq_shaoQiHuTraceSum_of_unique`,
   `Hypermatrix.spectralMoment_ofMatrix_zero_ne_shaoQiHuTraceSum`,
   `Hypermatrix.spectralMoment_zero_ne_shaoQiHuTraceSum_of_unique`.
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *Spectra of power hypergraphs and signed graphs
+  via parity-closed walks*, arXiv:2302.10496 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,18 +80,18 @@ theorem Finset.eq_of_forall_sum_mul_pow_eq {R : Type*} [CommRing R] [IsDomain R]
     (hpow : ∀ d : ℕ, 1 ≤ d → d ≤ #S → ∑ s ∈ S, u s * s ^ d = ∑ s ∈ S, v s * s ^ d) :
     ∀ s ∈ S, u s = v s := by
   let e : Fin #S ≃ S := S.equivFin.symm
-  let f : Fin #S → R := fun j ↦ (e j).1
+  let f : Fin #S → R := fun j ↦ (e j).val
   have hf_inj : Function.Injective f := fun i j hij ↦ e.injective (Subtype.ext hij)
   let w : Fin #S → R := fun j ↦ (u (f j) - v (f j)) * f j
   have hw0 : w = 0 := by
     refine Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hf_inj fun i ↦ ?_
-    have hsum : ∑ j : Fin #S, w j * f j ^ i.1 =
-        (∑ s ∈ S, u s * s ^ (i.1 + 1)) - ∑ s ∈ S, v s * s ^ (i.1 + 1) := by
+    have hsum : ∑ j : Fin #S, w j * f j ^ i.val =
+        (∑ s ∈ S, u s * s ^ (i.val + 1)) - ∑ s ∈ S, v s * s ^ (i.val + 1) := by
       rw [← Finset.sum_sub_distrib, ← S.sum_attach, ← Finset.univ_eq_attach,
-        ← e.sum_comp (fun s : S ↦ u s.1 * s.1 ^ (i.1 + 1) - v s.1 * s.1 ^ (i.1 + 1))]
+        ← e.sum_comp (fun s : S ↦ u s.val * s.val ^ (i.val + 1) - v s.val * s.val ^ (i.val + 1))]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       simp only [w, f, pow_succ', sub_mul]; ring
-    rw [hsum, hpow (i.1 + 1) (Nat.succ_pos _) i.2, sub_self]
+    rw [hsum, hpow (i.val + 1) (Nat.succ_pos _) i.isLt, sub_self]
   intro s hs
   let j : Fin #S := e.symm ⟨s, hs⟩
   have hfj : f j = s := by simp [f, j]
@@ -185,13 +190,13 @@ variable {r : ℕ} {V W : Type*}
 /-- Form an order-`r` multi-index `Fin r → V` from a root coordinate `i : V` and tail
 `tail : Fin (r - 1) → V` (vacuous when `r = 0`). -/
 def rootedIdx (i : V) (tail : Fin (r - 1) → V) : Fin r → V :=
-  fun k ↦ if hk : k.1 = 0 then i else tail ⟨k.1 - 1, by omega⟩
+  fun k ↦ if hk : k.val = 0 then i else tail ⟨k.val - 1, by omega⟩
 
 theorem rootedIdx_def (i : V) (tail : Fin (r - 1) → V) :
-    rootedIdx i tail = fun k ↦ if hk : k.1 = 0 then i else tail ⟨k.1 - 1, by omega⟩ := rfl
+    rootedIdx i tail = fun k ↦ if hk : k.val = 0 then i else tail ⟨k.val - 1, by omega⟩ := rfl
 
 @[simp, grind =] theorem rootedIdx_apply (i : V) (tail : Fin (r - 1) → V) (k : Fin r) :
-    rootedIdx i tail k = if hk : k.1 = 0 then i else tail ⟨k.1 - 1, by omega⟩ := rfl
+    rootedIdx i tail k = if hk : k.val = 0 then i else tail ⟨k.val - 1, by omega⟩ := rfl
 
 @[simp, grind =] theorem rootedIdx_succ {s : ℕ} (i : V) (tail : Fin s → V) :
     rootedIdx (r := s + 1) i tail = Fin.cons i tail :=
@@ -301,16 +306,16 @@ private lemma walkCountAux_congr {V W : Type*} [Fintype V] [DecidableEq V]
         ∀ u v : V, #{t : Fin LV | w t.castSucc = u ∧ w t.succ = v} = m u v } := by
   subst hL
   refine Fintype.card_congr
-    { toFun := fun w ↦ ⟨e ∘ w.1, ?_⟩
-      invFun := fun w ↦ ⟨e.symm ∘ w.1, ?_⟩
-      left_inv := fun w ↦ Subtype.ext (funext fun i ↦ e.symm_apply_apply (w.1 i))
-      right_inv := fun w ↦ Subtype.ext (funext fun i ↦ e.apply_symm_apply (w.1 i)) }
-  · refine ⟨congrArg e w.2.1, fun u v ↦ ?_⟩
-    simpa [Function.comp_apply, e.eq_symm_apply] using w.2.2 (e.symm u) (e.symm v)
-  · refine ⟨congrArg e.symm w.2.1, fun u v ↦ ?_⟩
-    have heq : ∀ t : Fin LW, (e.symm (w.1 t.castSucc) = u ∧ e.symm (w.1 t.succ) = v) ↔
-        (w.1 t.castSucc = e u ∧ w.1 t.succ = e v) := fun t ↦ by simp [e.symm_apply_eq]
-    simpa [heq] using w.2.2 (e u) (e v)
+    { toFun := fun w ↦ ⟨e ∘ w.val, ?_⟩
+      invFun := fun w ↦ ⟨e.symm ∘ w.val, ?_⟩
+      left_inv := fun w ↦ Subtype.ext (funext fun i ↦ e.symm_apply_apply (w.val i))
+      right_inv := fun w ↦ Subtype.ext (funext fun i ↦ e.apply_symm_apply (w.val i)) }
+  · refine ⟨congrArg e w.property.1, fun u v ↦ ?_⟩
+    simpa [Function.comp_apply, e.eq_symm_apply] using w.property.2 (e.symm u) (e.symm v)
+  · refine ⟨congrArg e.symm w.property.1, fun u v ↦ ?_⟩
+    have heq : ∀ t : Fin LW, (e.symm (w.val t.castSucc) = u ∧ e.symm (w.val t.succ) = v) ↔
+        (w.val t.castSucc = e u ∧ w.val t.succ = e v) := fun t ↦ by simp [e.symm_apply_eq]
+    simpa [heq] using w.property.2 (e u) (e v)
 
 /-- Invariance of `multiArcClosedWalkCount` under vertex reindexing `e : W ≃ V`. -/
 theorem multiArcClosedWalkCount_comp {V W : Type*} [Fintype V] [DecidableEq V]
@@ -336,19 +341,19 @@ abbrev OrderedTupleFamily (n r d : ℕ) : Type :=
 /-- Entry product `π_f(A) = ∏_{j=0}^{d-1} A(i_j, α_j)` of `f : OrderedTupleFamily n r d`. -/
 def orderedTupleEntryProd {n r d : ℕ} {R : Type*} [CommMonoid R]
     (A : Hypermatrix r (Fin n) R) (f : OrderedTupleFamily n r d) : R :=
-  ∏ j : Fin d, A (rootedIdx (f.1 j).1 (f.1 j).2)
+  ∏ j : Fin d, A (rootedIdx (f.val j).1 (f.val j).2)
 
 theorem orderedTupleEntryProd_def {n r d : ℕ} {R : Type*} [CommMonoid R]
     (A : Hypermatrix r (Fin n) R) (f : OrderedTupleFamily n r d) :
-    orderedTupleEntryProd A f = ∏ j : Fin d, A (rootedIdx (f.1 j).1 (f.1 j).2) := rfl
+    orderedTupleEntryProd A f = ∏ j : Fin d, A (rootedIdx (f.val j).1 (f.val j).2) := rfl
 
 /-- Multiplicity of arc `(u, v)` in the arc multiset `Θ(f)` of `f : OrderedTupleFamily n r d`. -/
 def orderedTupleArcMult {n r d : ℕ} (f : OrderedTupleFamily n r d) (u v : Fin n) : ℕ :=
-  ∑ j : Fin d, if (f.1 j).1 = u then #{t : Fin (r - 1) | (f.1 j).2 t = v} else 0
+  ∑ j : Fin d, if (f.val j).1 = u then #{t : Fin (r - 1) | (f.val j).2 t = v} else 0
 
 theorem orderedTupleArcMult_def {n r d : ℕ} (f : OrderedTupleFamily n r d) (u v : Fin n) :
     orderedTupleArcMult f u v =
-      ∑ j : Fin d, if (f.1 j).1 = u then #{t : Fin (r - 1) | (f.1 j).2 t = v} else 0 := rfl
+      ∑ j : Fin d, if (f.val j).1 = u then #{t : Fin (r - 1) | (f.val j).2 t = v} else 0 := rfl
 
 /-- Arc-multiplicity factorial product `b(f) = ∏_{u, v} m_f(u, v)!`. -/
 def orderedTupleArcFactProd {n r d : ℕ} (f : OrderedTupleFamily n r d) : ℕ :=
@@ -401,23 +406,23 @@ abbrev RootedTupleFamily (V : Type*) [Fintype V] (r d : ℕ) : Type _ :=
 /-- Equivalence between `RootedTupleFamily V r d` and length-bounded dependent functions. -/
 def rootedTupleBoundEquiv (V : Type*) [Fintype V] (r d : ℕ) :
     RootedTupleFamily V r d ≃
-      { g : V → Σ k : Fin (d + 1), (Fin k.1 → Fin (r - 1) → V) // ∑ v : V, (g v).1.1 = d } where
+      { g : V → Σ k : Fin (d + 1), (Fin k.val → Fin (r - 1) → V) // ∑ v : V, (g v).1.val = d } where
   toFun L :=
     ⟨fun v ↦
-      ⟨⟨(L.1 v).length, Nat.lt_succ_of_le
-        ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ v)).trans_eq L.2)⟩,
-       fun i ↦ (L.1 v)[i.1]'i.2⟩,
-     L.2⟩
-  invFun g := ⟨fun v ↦ List.ofFn (g.1 v).2, by simpa [List.length_ofFn] using g.2⟩
+      ⟨⟨(L.val v).length, Nat.lt_succ_of_le
+        ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ v)).trans_eq L.property)⟩,
+       fun i ↦ (L.val v)[i.val]'i.isLt⟩,
+     L.property⟩
+  invFun g := ⟨fun v ↦ List.ofFn (g.val v).2, by simpa [List.length_ofFn] using g.property⟩
   left_inv L := Subtype.ext (funext fun v ↦ by simp)
   right_inv g := Subtype.ext (funext fun v ↦ by
-    have H : ∀ {k₁ k₂ : Fin (d + 1)} {f₁ : Fin k₁.1 → Fin (r - 1) → V}
-        {f₂ : Fin k₂.1 → Fin (r - 1) → V} (hk : k₁.1 = k₂.1),
+    have H : ∀ {k₁ k₂ : Fin (d + 1)} {f₁ : Fin k₁.val → Fin (r - 1) → V}
+        {f₂ : Fin k₂.val → Fin (r - 1) → V} (hk : k₁.val = k₂.val),
         (∀ i h₁ h₂, f₁ ⟨i, h₁⟩ = f₂ ⟨i, h₂⟩) →
-        (⟨k₁, f₁⟩ : Σ k : Fin (d + 1), (Fin k.1 → Fin (r - 1) → V)) = ⟨k₂, f₂⟩ := by
+        (⟨k₁, f₁⟩ : Σ k : Fin (d + 1), (Fin k.val → Fin (r - 1) → V)) = ⟨k₂, f₂⟩ := by
       intro k₁ k₂ f₁ f₂ hk hf
       have hk' : k₁ = k₂ := Fin.ext hk
-      subst hk'; congr; funext i; exact hf i.1 i.2 i.2
+      subst hk'; congr; funext i; exact hf i.val i.isLt i.isLt
     exact H List.length_ofFn fun i _ _ ↦ by simp)
 
 /-- Finite enumeration of `RootedTupleFamily V r d`. -/
@@ -429,22 +434,22 @@ noncomputable instance instFintypeRootedTupleFamily (V : Type*) [Fintype V] (r d
 /-- Entry product `∏_{v : V} ∏_{α ∈ L v} A(v, α)` of `L : RootedTupleFamily V r d`. -/
 def rootedTupleEntryProd {V : Type*} [Fintype V] {r d : ℕ} {R : Type*} [CommMonoid R]
     (A : Hypermatrix r V R) (L : RootedTupleFamily V r d) : R :=
-  ∏ v : V, ((L.1 v).map fun α ↦ A (rootedIdx v α)).prod
+  ∏ v : V, ((L.val v).map fun α ↦ A (rootedIdx v α)).prod
 
 theorem rootedTupleEntryProd_def {V : Type*} [Fintype V] {r d : ℕ} {R : Type*} [CommMonoid R]
     (A : Hypermatrix r V R) (L : RootedTupleFamily V r d) :
-    rootedTupleEntryProd A L = ∏ v : V, ((L.1 v).map fun α ↦ A (rootedIdx v α)).prod := rfl
+    rootedTupleEntryProd A L = ∏ v : V, ((L.val v).map fun α ↦ A (rootedIdx v α)).prod := rfl
 
 /-- Multiplicity of arc `(u, v)` in `L : RootedTupleFamily V r d`. -/
 noncomputable def rootedTupleArcMult {V : Type*} [Fintype V] {r d : ℕ}
     (L : RootedTupleFamily V r d) (u v : V) : ℕ := by
   classical
-  exact ((L.1 u).map fun α ↦ #{t : Fin (r - 1) | α t = v}).sum
+  exact ((L.val u).map fun α ↦ #{t : Fin (r - 1) | α t = v}).sum
 
 theorem rootedTupleArcMult_def {V : Type*} [Fintype V] {r d : ℕ}
     (L : RootedTupleFamily V r d) (u v : V) :
     rootedTupleArcMult L u v =
-      by classical exact ((L.1 u).map fun α ↦ #{t : Fin (r - 1) | α t = v}).sum := rfl
+      by classical exact ((L.val u).map fun α ↦ #{t : Fin (r - 1) | α t = v}).sum := rfl
 
 /-- Arc-multiplicity factorial product `b(L) = ∏_{u, v} m_L(u, v)!`. -/
 noncomputable def rootedTupleArcFactProd {V : Type*} [Fintype V] {r d : ℕ}
@@ -497,10 +502,10 @@ theorem shaoQiHuTraceSum_def {r : ℕ} {V : Type*} [Fintype V] {K : Type*} [Semi
 
 private def reindexRootedTupleFamily {V W : Type*} [Fintype V] [Fintype W] {r d : ℕ}
     (e : W ≃ V) : RootedTupleFamily V r d ≃ RootedTupleFamily W r d where
-  toFun L := ⟨fun w ↦ (L.1 (e w)).map (e.symm ∘ ·), by
-    simpa [List.length_map] using (e.sum_comp (fun v ↦ (L.1 v).length)).trans L.2⟩
-  invFun L := ⟨fun v ↦ (L.1 (e.symm v)).map (e ∘ ·), by
-    simpa [List.length_map] using (e.symm.sum_comp (fun w ↦ (L.1 w).length)).trans L.2⟩
+  toFun L := ⟨fun w ↦ (L.val (e w)).map (e.symm ∘ ·), by
+    simpa [List.length_map] using (e.sum_comp (fun v ↦ (L.val v).length)).trans L.property⟩
+  invFun L := ⟨fun v ↦ (L.val (e.symm v)).map (e ∘ ·), by
+    simpa [List.length_map] using (e.symm.sum_comp (fun w ↦ (L.val w).length)).trans L.property⟩
   left_inv L := Subtype.ext (funext fun v ↦ by simp [List.map_map, Function.comp_def])
   right_inv L := Subtype.ext (funext fun w ↦ by simp [List.map_map, Function.comp_def])
 
@@ -516,7 +521,7 @@ theorem shaoQiHuTraceSum_reindex {r : ℕ} {V W : Type*} [Fintype V] [Fintype W]
   set L' := φ L
   have hentry : rootedTupleEntryProd (A.reindex e) L' = rootedTupleEntryProd A L := by
     rw [rootedTupleEntryProd_def, rootedTupleEntryProd_def,
-      ← e.prod_comp (fun v ↦ ((L.1 v).map fun α ↦ A (rootedIdx v α)).prod)]
+      ← e.prod_comp (fun v ↦ ((L.val v).map fun α ↦ A (rootedIdx v α)).prod)]
     refine Finset.prod_congr rfl fun w _ ↦ ?_
     simp only [L', φ, reindexRootedTupleFamily, Equiv.coe_fn_mk, List.map_map]
     congr 1; refine List.map_congr_left fun α _ ↦ ?_
@@ -672,27 +677,29 @@ private lemma sum_toSortedList {Y : Type*} :
 
 private def orderedTupleEquivRooted (n r d : ℕ) :
     OrderedTupleFamily n r d ≃ RootedTupleFamily (Fin n) r d where
-  toFun f := ⟨ofSortedList (List.ofFn f.1), by
-    have hpw : (List.ofFn f.1).Pairwise (fun a b ↦ a.1 ≤ b.1) :=
-      List.pairwise_ofFn.mpr fun i j hij ↦ f.2 hij.le
+  toFun f := ⟨ofSortedList (List.ofFn f.val), by
+    have hpw : (List.ofFn f.val).Pairwise (fun a b ↦ a.1 ≤ b.1) :=
+      List.pairwise_ofFn.mpr fun i j hij ↦ f.property hij.le
     rw [← length_toSortedList, toSortedList_ofSortedList hpw, List.length_ofFn]⟩
-  invFun L := ⟨fun j ↦ (toSortedList L.1)[j.1]'(by rw [length_toSortedList, L.2]; exact j.2), by
+  invFun L := ⟨fun j ↦
+      (toSortedList L.val)[j.val]'(by rw [length_toSortedList, L.property]; exact j.isLt), by
     intro i j hij
     rcases hij.eq_or_lt with rfl | hlt
     · exact le_rfl
-    · exact List.pairwise_iff_getElem.mp (pairwise_toSortedList L.1) i.1 j.1 _ _ hlt⟩
+    · exact List.pairwise_iff_getElem.mp (pairwise_toSortedList L.val) i.val j.val _ _ hlt⟩
   left_inv f := Subtype.ext (funext fun j ↦ by
-    have hpw : (List.ofFn f.1).Pairwise (fun a b ↦ a.1 ≤ b.1) :=
-      List.pairwise_ofFn.mpr fun i k hik ↦ f.2 hik.le
-    have heq : toSortedList (ofSortedList (List.ofFn f.1)) = List.ofFn f.1 :=
+    have hpw : (List.ofFn f.val).Pairwise (fun a b ↦ a.1 ≤ b.1) :=
+      List.pairwise_ofFn.mpr fun i k hik ↦ f.property hik.le
+    have heq : toSortedList (ofSortedList (List.ofFn f.val)) = List.ofFn f.val :=
       toSortedList_ofSortedList hpw
-    exact (getElem_eq_of_eq heq j.1 _ (by simp)).trans (List.getElem_ofFn _))
+    exact (getElem_eq_of_eq heq j.val _ (by simp)).trans (List.getElem_ofFn _))
   right_inv L := Subtype.ext (by
     dsimp only
     have hfn : (List.ofFn fun j : Fin d ↦
-        (toSortedList L.1)[j.1]'(by rw [length_toSortedList, L.2]; exact j.2)) =
-        toSortedList L.1 :=
-      List.ext_getElem (by rw [List.length_ofFn, length_toSortedList, L.2]) fun i _ _ ↦ by simp
+        (toSortedList L.val)[j.val]'(by rw [length_toSortedList, L.property]; exact j.isLt)) =
+        toSortedList L.val :=
+      List.ext_getElem (by rw [List.length_ofFn, length_toSortedList, L.property]) fun i _ _ ↦ by
+          simp
     rw [hfn, ofSortedList_toSortedList])
 
 /-- On `Fin n`, `shaoQiHuTraceSum` coincides identically with `orderedShaoQiHuSum`. -/
@@ -702,22 +709,22 @@ theorem shaoQiHuTraceSum_fin_eq_orderedShaoQiHuSum {n r : ℕ} {K : Type*} [Semi
   rw [shaoQiHuTraceSum_def, orderedShaoQiHuSum_def, ← (orderedTupleEquivRooted n r d).sum_comp]
   refine Finset.sum_congr rfl fun f _ ↦ ?_
   set L := orderedTupleEquivRooted n r d f
-  have hpw : (List.ofFn f.1).Pairwise (fun a b ↦ a.1 ≤ b.1) :=
-    List.pairwise_ofFn.mpr fun i j hij ↦ f.2 hij.le
-  have htoL : toSortedList L.1 = List.ofFn f.1 := toSortedList_ofSortedList hpw
+  have hpw : (List.ofFn f.val).Pairwise (fun a b ↦ a.1 ≤ b.1) :=
+    List.pairwise_ofFn.mpr fun i j hij ↦ f.property hij.le
+  have htoL : toSortedList L.val = List.ofFn f.val := toSortedList_ofSortedList hpw
   have hentry : rootedTupleEntryProd A L = orderedTupleEntryProd A f := by
-    rw [rootedTupleEntryProd_def, ← prod_toSortedList L.1 (fun v α ↦ A (rootedIdx v α)), htoL,
+    rw [rootedTupleEntryProd_def, ← prod_toSortedList L.val (fun v α ↦ A (rootedIdx v α)), htoL,
       List.map_ofFn, List.prod_ofFn]
     rfl
   have hmult : rootedTupleArcMult L = orderedTupleArcMult f := by
     funext u v
     have hdec : rootedTupleArcMult L u v =
-        ((L.1 u).map fun α ↦ #{t : Fin (r - 1) | α t = v}).sum := by
+        ((L.val u).map fun α ↦ #{t : Fin (r - 1) | α t = v}).sum := by
       rw [rootedTupleArcMult_def]
       congr 1; refine List.map_congr_left fun α _ ↦ ?_
       exact congrArg Finset.card (Finset.ext fun t ↦ by simp)
     rw [hdec, orderedTupleArcMult_def]
-    have hsum := sum_toSortedList L.1
+    have hsum := sum_toSortedList L.val
       (fun u' α ↦ if u' = u then #{t : Fin (r - 1) | α t = v} else 0)
     rw [htoL, List.map_ofFn, List.sum_ofFn] at hsum
     symm
@@ -902,7 +909,8 @@ theorem spectralMoment_eq_shaoQiHuTraceSum_of_unique {r : ℕ} {V : Type*} [Fint
   · intro L _ hne; exfalso
     refine hne (Subtype.ext (funext fun v ↦ ?_))
     rw [Subsingleton.elim v default]
-    exact List.eq_replicate_iff.mpr ⟨by simpa using L.2, fun α _ ↦ Subsingleton.elim α default⟩
+    exact List.eq_replicate_iff.mpr ⟨by simpa using L.property, fun α _ ↦ Subsingleton.elim α
+        default⟩
   · exact fun h ↦ absurd (Finset.mem_univ L₀) h
 
 /-- **Sharpness of `1 ≤ d` at order `r = 2`** (under standard Lean axioms): for any nonempty finite

@@ -52,6 +52,11 @@ finite generation of `I`, prove the five-way characterization of `IsIdealCoreduc
   `Module.not_isIdealReduced_span_two_quotient_four_int`,
   `Module.isIdealReduced_span_three_zmod_six`, `Module.isIdealCoreduced_span_three_zmod_six`:
   concrete separating witnesses over `ℤ`, `ℤ ⧸ Ideal.span {(4 : ℤ)}`, and `ZMod 6`.
+
+## References
+
+* Sholastica Luambano, David Ssevviiri, *Locally prime modules*, arXiv:2602.18804 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,7 +181,7 @@ theorem IsIdealReduced.smul_eq_zero [IsIdealReduced I M] {m : M} (hm : ∀ a ∈
 /-- `Module.IsIdealReduced I M` holds if and only if `(0 :_M I ^ 2) ≤ (0 :_M I)`. -/
 theorem isIdealReduced_iff_torsionBySet_le :
     IsIdealReduced I M ↔ Submodule.torsionBySet R M ↑(I ^ 2) ≤ Submodule.torsionBySet R M I := by
-  rw [isIdealReduced_iff, IsConcreteLE.le_iff]
+  rw [isIdealReduced_iff, le_iff_mem_imp_mem]
   simp only [Submodule.mem_torsionBySet_iff, Subtype.forall, SetLike.mem_coe]
 
 /-- `Module.IsIdealReduced I M` holds if and only if `(0 :_M I) = (0 :_M I ^ 2)`. -/

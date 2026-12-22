@@ -36,6 +36,11 @@ All declarations in this file are proved under standard Lean axioms.
   fixed-point theorem.
 * `PaperLib.SemilinearParabolicODE.mild_concat`: concatenation of mild solutions across a
   left-limit point.
+
+## References
+
+* Sergey Dashkovskiy, Vitalii Slynko, *Dwell-time stability conditions for infinite dimensional
+  impulsive systems*, arXiv:2106.11224 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -358,13 +363,13 @@ theorem local_mild_existence
       ((continuous_fst.comp (p.continuous.comp continuous_projIcc)).continuousOn)
       ((continuous_snd.comp (p.continuous.comp continuous_projIcc)).continuousOn)
   let Φ : C(I, DirichletH10Space l × ℝ) → C(I, DirichletH10Space l × ℝ) := fun p ↦
-    ⟨fun t ↦ (dirichletDuhamel hl a t₀ x₀ (fun s ↦ f₁ s (extX p s) (extY p s)) t.1,
-      Real.exp (c ^ 2 * (t.1 - t₀)) * y₀ +
-        ∫ s in t₀..t.1, Real.exp (c ^ 2 * (t.1 - s)) * f₂ s (extX p s) (extY p s)),
+    ⟨fun t ↦ (dirichletDuhamel hl a t₀ x₀ (fun s ↦ f₁ s (extX p s) (extY p s)) t.val,
+      Real.exp (c ^ 2 * (t.val - t₀)) * y₀ +
+        ∫ s in t₀..t.val, Real.exp (c ^ 2 * (t.val - s)) * f₂ s (extX p s) (extY p s)),
       ((continuousOn_dirichletDuhamel hl a t₀ (t₀ + δ) hδ_le x₀
-        (hext_cont p).1).comp_continuous continuous_subtype_val (fun t ↦ t.2)).prodMk
+        (hext_cont p).1).comp_continuous continuous_subtypeVal (fun t ↦ t.property)).prodMk
       ((continuousOn_scalarDuhamel c t₀ (t₀ + δ) y₀ hδ_le
-        (hext_cont p).2).comp_continuous continuous_subtype_val (fun t ↦ t.2))⟩
+        (hext_cont p).2).comp_continuous continuous_subtypeVal (fun t ↦ t.property))⟩
   let S : Set C(I, DirichletH10Space l × ℝ) :=
     {p | ∀ t : I, ‖(p t).1 - x₀‖ ≤ ρ / 2 ∧ |(p t).2 - y₀| ≤ ρ / 2}
   have hS_closed : IsClosed S := by
@@ -379,40 +384,42 @@ theorem local_mild_existence
     fun ht hs _ ↦ Real.exp_le_exp.mpr (by nlinarith [sq_nonneg c, ht.2, hs.1])
   have hmaps : MapsTo Φ S S := by
     intro p hp t
-    have ht_len : |t.1 - t₀| ≤ δ := by rw [abs_of_nonneg (sub_nonneg.mpr t.2.1)]; linarith [t.2.2]
-    have ht_d1 : dist t.1 t₀ < δ₁ := by rw [Real.dist_eq]; linarith
-    have ht_d2 : dist t.1 t₀ < δ₂ := by rw [Real.dist_eq]; linarith
-    have hs_mem : ∀ s ∈ uIoc t₀ t.1, ‖f₁ s (extX p s) (extY p s)‖ +
+    have ht_len : |t.val - t₀| ≤ δ := by
+        rw [abs_of_nonneg (sub_nonneg.mpr t.property.1)]; linarith [t.property.2]
+    have ht_d1 : dist t.val t₀ < δ₁ := by rw [Real.dist_eq]; linarith
+    have ht_d2 : dist t.val t₀ < δ₂ := by rw [Real.dist_eq]; linarith
+    have hs_mem : ∀ s ∈ uIoc t₀ t.val, ‖f₁ s (extX p s) (extY p s)‖ +
         |f₂ s (extX p s) (extY p s)| ≤ M := fun s hs ↦ by
-      rw [uIoc_of_le t.2.1] at hs
-      exact hf_bd s ⟨hs.1.le, by linarith [hs.2, t.2.2]⟩ _ _
+      rw [uIoc_of_le t.property.1] at hs
+      exact hf_bd s ⟨hs.1.le, by linarith [hs.2, t.property.2]⟩ _ _
         (hp (Set.projIcc t₀ (t₀ + δ) hδ_le s)).1 (hp (Set.projIcc t₀ (t₀ + δ) hδ_le s)).2
     constructor
-    · change ‖dirichletDuhamel hl a t₀ x₀ (fun s ↦ f₁ s (extX p s) (extY p s)) t.1 - x₀‖ ≤ ρ / 2
+    · change ‖dirichletDuhamel hl a t₀ x₀ (fun s ↦ f₁ s (extX p s) (extY p s)) t.val - x₀‖ ≤ ρ / 2
       rw [dirichletDuhamel_def, add_sub_right_comm]
-      have h1 : ‖∫ s in t₀..t.1,
-          dirichletHeatOp hl a (t.1 - s) (f₁ s (extX p s) (extY p s))‖ ≤ M * |t.1 - t₀| :=
+      have h1 : ‖∫ s in t₀..t.val,
+          dirichletHeatOp hl a (t.val - s) (f₁ s (extX p s) (extY p s))‖ ≤ M * |t.val - t₀| :=
         intervalIntegral.norm_integral_le_of_norm_le_const fun s hs ↦ by
-          linarith [norm_dirichletHeatOp_apply_le hl a (t.1 - s) (f₁ s (extX p s) (extY p s)),
+          linarith [norm_dirichletHeatOp_apply_le hl a (t.val - s) (f₁ s (extX p s) (extY p s)),
             hs_mem s hs, abs_nonneg (f₂ s (extX p s) (extY p s))]
-      have h2 := norm_add_le (dirichletHeatOp hl a (t.1 - t₀) x₀ - x₀)
-        (∫ s in t₀..t.1, dirichletHeatOp hl a (t.1 - s) (f₁ s (extX p s) (extY p s)))
+      have h2 := norm_add_le (dirichletHeatOp hl a (t.val - t₀) x₀ - x₀)
+        (∫ s in t₀..t.val, dirichletHeatOp hl a (t.val - s) (f₁ s (extX p s) (extY p s)))
       have h3 := (hδ₁_bd ht_d1).le
       nlinarith [mul_le_mul_of_nonneg_left ht_len hM_pos.le]
-    · change |Real.exp (c ^ 2 * (t.1 - t₀)) * y₀ +
-        (∫ s in t₀..t.1, Real.exp (c ^ 2 * (t.1 - s)) * f₂ s (extX p s) (extY p s)) - y₀| ≤ ρ / 2
+    · change |Real.exp (c ^ 2 * (t.val - t₀)) * y₀ +
+        (∫ s in t₀..t.val, Real.exp (c ^ 2 * (t.val - s)) * f₂ s (extX p s) (extY p s)) - y₀| ≤
+            ρ / 2
       rw [add_sub_right_comm]
-      have h1 : |∫ s in t₀..t.1,
-          Real.exp (c ^ 2 * (t.1 - s)) * f₂ s (extX p s) (extY p s)| ≤ E₁ * M * |t.1 - t₀| := by
+      have h1 : |∫ s in t₀..t.val,
+          Real.exp (c ^ 2 * (t.val - s)) * f₂ s (extX p s) (extY p s)| ≤ E₁ * M * |t.val - t₀| := by
         rw [← Real.norm_eq_abs]
         refine intervalIntegral.norm_integral_le_of_norm_le_const fun s hs ↦ ?_
         rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-        have hs' : s ∈ Set.Ioc t₀ t.1 := uIoc_of_le t.2.1 ▸ hs
-        exact mul_le_mul (hexp_le_E₁ t.2 ⟨hs'.1.le, hs'.2.trans t.2.2⟩ hs'.2)
+        have hs' : s ∈ Set.Ioc t₀ t.val := uIoc_of_le t.property.1 ▸ hs
+        exact mul_le_mul (hexp_le_E₁ t.property ⟨hs'.1.le, hs'.2.trans t.property.2⟩ hs'.2)
           (by linarith [hs_mem s hs, norm_nonneg (f₁ s (extX p s) (extY p s))])
           (abs_nonneg _) hE₁_pos.le
-      have h2 := abs_add_le (Real.exp (c ^ 2 * (t.1 - t₀)) * y₀ - y₀)
-        (∫ s in t₀..t.1, Real.exp (c ^ 2 * (t.1 - s)) * f₂ s (extX p s) (extY p s))
+      have h2 := abs_add_le (Real.exp (c ^ 2 * (t.val - t₀)) * y₀ - y₀)
+        (∫ s in t₀..t.val, Real.exp (c ^ 2 * (t.val - s)) * f₂ s (extX p s) (extY p s))
       have h3 := (hδ₂_bd ht_d2).le
       nlinarith [mul_le_mul_of_nonneg_left ht_len (show 0 ≤ E₁ * M by positivity)]
   have hcontr : ContractingWith (1 / 2 : ℝ≥0) (hmaps.restrict Φ S S) := by
@@ -420,14 +427,15 @@ theorem local_mild_existence
     change dist (Φ p) (Φ q) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist p q
     rw [dist_eq_norm, dist_eq_norm, NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat]
     refine (ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦ ?_
-    have ht_len : |t.1 - t₀| ≤ δ := by rw [abs_of_nonneg (sub_nonneg.mpr t.2.1)]; linarith [t.2.2]
-    have hdiff_bd : ∀ s ∈ uIoc t₀ t.1,
+    have ht_len : |t.val - t₀| ≤ δ := by
+        rw [abs_of_nonneg (sub_nonneg.mpr t.property.1)]; linarith [t.property.2]
+    have hdiff_bd : ∀ s ∈ uIoc t₀ t.val,
         ‖f₁ s (extX p s) (extY p s) - f₁ s (extX q s) (extY q s)‖ +
           |f₂ s (extX p s) (extY p s) - f₂ s (extX q s) (extY q s)| ≤ 2 * L * ‖p - q‖ := by
-      intro s hs; rw [uIoc_of_le t.2.1] at hs
+      intro s hs; rw [uIoc_of_le t.property.1] at hs
       let sI : I := Set.projIcc t₀ (t₀ + δ) hδ_le s
       have hs_dist : |s - t₀| < ρ := by
-        rw [abs_of_nonneg (sub_nonneg.mpr hs.1.le)]; linarith [hs.2, t.2.2]
+        rw [abs_of_nonneg (sub_nonneg.mpr hs.1.le)]; linarith [hs.2, t.property.2]
       have hlip := hbd s hs.1.le s hs.1.le (extX p s) (extX q s) (extY p s) (extY q s)
         hs_dist (by linarith [(hp sI).1]) (by linarith [(hp sI).2])
         hs_dist (by linarith [(hq sI).1]) (by linarith [(hq sI).2])
@@ -446,42 +454,43 @@ theorem local_mild_existence
     change ‖((Φ p t).1 - (Φ q t).1, (Φ p t).2 - (Φ q t).2)‖ ≤ (1 / 2) * ‖p - q‖
     rw [Prod.norm_def]; refine max_le ?_ ?_
     · have hint1 : ∀ r : C(I, DirichletH10Space l × ℝ), IntervalIntegrable
-          (fun s ↦ dirichletHeatOp hl a (t.1 - s) (f₁ s (extX r s) (extY r s))) volume t₀ t.1 :=
+          (fun s ↦ dirichletHeatOp hl a (t.val - s) (f₁ s (extX r s) (extY r s))) volume t₀ t.val :=
         fun r ↦ ((continuous_dirichletHeatOp_apply hl a).continuousOn.comp
           ((continuousOn_const.sub continuousOn_id).prodMk
-            ((hext_cont r).1.mono (Icc_subset_Icc_right t.2.2)))
-          (mapsTo_univ _ _)).intervalIntegrable_of_Icc t.2.1
-      have hsub_eq : (Φ p t).1 - (Φ q t).1 = ∫ s in t₀..t.1, dirichletHeatOp hl a (t.1 - s)
+            ((hext_cont r).1.mono (Icc_subset_Icc_right t.property.2)))
+          (mapsTo_univ _ _)).intervalIntegrable_of_Icc t.property.1
+      have hsub_eq : (Φ p t).1 - (Φ q t).1 = ∫ s in t₀..t.val, dirichletHeatOp hl a (t.val - s)
             (f₁ s (extX p s) (extY p s) - f₁ s (extX q s) (extY q s)) := by
-        change dirichletDuhamel hl a t₀ x₀ (fun s ↦ f₁ s (extX p s) (extY p s)) t.1 -
-          dirichletDuhamel hl a t₀ x₀ (fun s ↦ f₁ s (extX q s) (extY q s)) t.1 = _
+        change dirichletDuhamel hl a t₀ x₀ (fun s ↦ f₁ s (extX p s) (extY p s)) t.val -
+          dirichletDuhamel hl a t₀ x₀ (fun s ↦ f₁ s (extX q s) (extY q s)) t.val = _
         rw [dirichletDuhamel_def, dirichletDuhamel_def, add_sub_add_left_eq_sub,
           ← intervalIntegral.integral_sub (hint1 p) (hint1 q)]
         exact intervalIntegral.integral_congr fun _ _ ↦ (map_sub _ _ _).symm
       rw [hsub_eq]
-      calc _ ≤ (2 * L * ‖p - q‖) * |t.1 - t₀| :=
+      calc _ ≤ (2 * L * ‖p - q‖) * |t.val - t₀| :=
             intervalIntegral.norm_integral_le_of_norm_le_const fun s hs ↦ by
-              linarith [norm_dirichletHeatOp_apply_le hl a (t.1 - s)
+              linarith [norm_dirichletHeatOp_apply_le hl a (t.val - s)
                 (f₁ s (extX p s) (extY p s) - f₁ s (extX q s) (extY q s)), hdiff_bd s hs,
                 abs_nonneg (f₂ s (extX p s) (extY p s) - f₂ s (extX q s) (extY q s))]
         _ ≤ (2 * L * ‖p - q‖) * δ := mul_le_mul_of_nonneg_left ht_len (by positivity)
         _ ≤ (1 / 2) * ‖p - q‖ := by nlinarith [norm_nonneg (p - q)]
     · have hint2 : ∀ r : C(I, DirichletH10Space l × ℝ), IntervalIntegrable
-          (fun s ↦ Real.exp (c ^ 2 * (t.1 - s)) * f₂ s (extX r s) (extY r s)) volume t₀ t.1 :=
+          (fun s ↦ Real.exp (c ^ 2 * (t.val - s)) * f₂ s (extX r s) (extY r s)) volume t₀ t.val :=
         fun r ↦ ((Real.continuous_exp.comp
           (continuous_const.mul (continuous_const.sub continuous_id))).continuousOn.mul
-          ((hext_cont r).2.mono (Icc_subset_Icc_right t.2.2))).intervalIntegrable_of_Icc t.2.1
-      have hsub_eq : (Φ p t).2 - (Φ q t).2 = ∫ s in t₀..t.1, Real.exp (c ^ 2 * (t.1 - s)) *
+          ((hext_cont r).2.mono
+              (Icc_subset_Icc_right t.property.2))).intervalIntegrable_of_Icc t.property.1
+      have hsub_eq : (Φ p t).2 - (Φ q t).2 = ∫ s in t₀..t.val, Real.exp (c ^ 2 * (t.val - s)) *
             (f₂ s (extX p s) (extY p s) - f₂ s (extX q s) (extY q s)) := by
         dsimp only [Φ, ContinuousMap.coe_mk]
         rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub (hint2 p) (hint2 q)]
         exact intervalIntegral.integral_congr fun _ _ ↦ (mul_sub _ _ _).symm
       rw [hsub_eq]
-      calc _ ≤ (E₁ * (2 * L * ‖p - q‖)) * |t.1 - t₀| :=
+      calc _ ≤ (E₁ * (2 * L * ‖p - q‖)) * |t.val - t₀| :=
             intervalIntegral.norm_integral_le_of_norm_le_const fun s hs ↦ by
               rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-              have hs' : s ∈ Set.Ioc t₀ t.1 := uIoc_of_le t.2.1 ▸ hs
-              exact mul_le_mul (hexp_le_E₁ t.2 ⟨hs'.1.le, hs'.2.trans t.2.2⟩ hs'.2)
+              have hs' : s ∈ Set.Ioc t₀ t.val := uIoc_of_le t.property.1 ▸ hs
+              exact mul_le_mul (hexp_le_E₁ t.property ⟨hs'.1.le, hs'.2.trans t.property.2⟩ hs'.2)
                 (by linarith [hdiff_bd s hs,
                   norm_nonneg (f₁ s (extX p s) (extY p s) - f₁ s (extX q s) (extY q s))])
                 (abs_nonneg _) hE₁_pos.le

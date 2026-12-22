@@ -96,14 +96,14 @@ theorem integrable_localSchwartz_normalizedFiniteAddHaar
 /-- The local factor at a finite place `v` of an elementary finite-place product `finitePlaceProd`:
 `φ ⟨v, hv⟩` for `v ∈ S`, and the indicator function of `𝒪_v` for `v ∉ S`. -/
 def finitePlaceFactor (S : Finset (HeightOneSpectrum (𝓞 F)))
-    (φ : ∀ v : S, v.1.adicCompletion F → ℂ) (v : HeightOneSpectrum (𝓞 F))
+    (φ : ∀ v : S, v.val.adicCompletion F → ℂ) (v : HeightOneSpectrum (𝓞 F))
     (y : v.adicCompletion F) : ℂ :=
   if hv : v ∈ S then φ ⟨v, hv⟩ y
   else (v.adicCompletionIntegers F : Set (v.adicCompletion F)).indicator (fun _ ↦ (1 : ℂ)) y
 
 /-- Definitional expansion of `finitePlaceFactor`. -/
 theorem finitePlaceFactor_def (S : Finset (HeightOneSpectrum (𝓞 F)))
-    (φ : ∀ v : S, v.1.adicCompletion F → ℂ) (v : HeightOneSpectrum (𝓞 F))
+    (φ : ∀ v : S, v.val.adicCompletion F → ℂ) (v : HeightOneSpectrum (𝓞 F))
     (y : v.adicCompletion F) :
     finitePlaceFactor F S φ v y =
       if hv : v ∈ S then φ ⟨v, hv⟩ y
@@ -113,14 +113,14 @@ theorem finitePlaceFactor_def (S : Finset (HeightOneSpectrum (𝓞 F)))
 /-- On a place `v ∈ S`, `finitePlaceFactor F S φ v` equals `φ ⟨v, hv⟩`. -/
 @[simp, grind =]
 theorem finitePlaceFactor_of_mem {S : Finset (HeightOneSpectrum (𝓞 F))}
-    {φ : ∀ v : S, v.1.adicCompletion F → ℂ} {v : HeightOneSpectrum (𝓞 F)} (hv : v ∈ S)
+    {φ : ∀ v : S, v.val.adicCompletion F → ℂ} {v : HeightOneSpectrum (𝓞 F)} (hv : v ∈ S)
     (y : v.adicCompletion F) : finitePlaceFactor F S φ v y = φ ⟨v, hv⟩ y := by
   rw [finitePlaceFactor_def, dite_eq_left_of_eq_true (eq_true hv)]
 
 /-- On a place `v ∉ S`, `finitePlaceFactor F S φ v` is the indicator of `𝒪_v`. -/
 @[simp, grind =]
 theorem finitePlaceFactor_of_notMem {S : Finset (HeightOneSpectrum (𝓞 F))}
-    {φ : ∀ v : S, v.1.adicCompletion F → ℂ} {v : HeightOneSpectrum (𝓞 F)} (hv : v ∉ S)
+    {φ : ∀ v : S, v.val.adicCompletion F → ℂ} {v : HeightOneSpectrum (𝓞 F)} (hv : v ∉ S)
     (y : v.adicCompletion F) :
     finitePlaceFactor F S φ v y =
       (v.adicCompletionIntegers F : Set (v.adicCompletion F)).indicator (fun _ ↦ (1 : ℂ)) y := by
@@ -133,7 +133,7 @@ theorem integral_finitePlaceProd_mul_finiteStdAddChar
     [∀ v : HeightOneSpectrum (𝓞 F), MeasurableSpace (v.adicCompletion F)]
     [∀ v : HeightOneSpectrum (𝓞 F), BorelSpace (v.adicCompletion F)]
     (S : Finset (HeightOneSpectrum (𝓞 F)))
-    (φ : ∀ v : S, v.1.adicCompletion F → ℂ) (x : FiniteAdeleRing (𝓞 F) F) :
+    (φ : ∀ v : S, v.val.adicCompletion F → ℂ) (x : FiniteAdeleRing (𝓞 F) F) :
     ∫ y, finitePlaceProd F S φ y * finiteStdAddChar F (x * y) ∂(normalizedFiniteAddHaar F) =
       ∏ᶠ v : HeightOneSpectrum (𝓞 F),
         ∫ y_v, finitePlaceFactor F S φ v y_v * localPlaceAddChar F v (x v * y_v)
@@ -149,7 +149,7 @@ theorem integral_finitePlaceProd_mul_finiteStdAddChar
       finitePlaceProd F S φ y * finiteStdAddChar F (x * y) =
         if ∀ v ∉ S', y v ∈ v.adicCompletionIntegers F then
           ∏ v : S',
-            finitePlaceFactor F S φ v.1 (y v.1) * localPlaceAddChar F v.1 (x v.1 * y v.1)
+            finitePlaceFactor F S φ v.val (y v.val) * localPlaceAddChar F v.val (x v.val * y v.val)
         else 0 := fun y ↦ by
     by_cases hy' : ∀ v ∉ S', y v ∈ v.adicCompletionIntegers F
     · rw [ite_eq_left_iff.mpr fun h ↦ (h hy').elim, finiteStdAddChar_eq_finprod_localPlaceAddChar,
@@ -168,7 +168,7 @@ theorem integral_finitePlaceProd_mul_finiteStdAddChar
           ← Finset.prod_subset hS_sub fun v _ hvS ↦ by
             rw [finitePlaceFactor_of_notMem F hvS, Set.indicator_of_mem (hy v hvS)],
           ← Finset.prod_coe_sort S (fun v ↦ finitePlaceFactor F S φ v (y v))]
-        exact Finset.prod_congr rfl fun v _ ↦ (finitePlaceFactor_of_mem F v.2 _).symm
+        exact Finset.prod_congr rfl fun v _ ↦ (finitePlaceFactor_of_mem F v.property _).symm
       · rw [finitePlaceProd_apply_of_notMem F hy]
         push Not at hy; obtain ⟨v₀, hv₀S, hv₀y⟩ := hy
         have hv₀S' : v₀ ∈ S' := by by_contra hnot; exact hv₀y (hy' v₀ hnot)
@@ -179,7 +179,7 @@ theorem integral_finitePlaceProd_mul_finiteStdAddChar
         fun h ↦ hy' fun v hv ↦ h v fun hvS ↦ hv (hS_sub hvS), zero_mul]
   simp_rw [hintegrand]
   rw [integral_finiteAdele_awayDecomposition F S'
-      (fun v y_v ↦ finitePlaceFactor F S φ v.1 y_v * localPlaceAddChar F v.1 (x v.1 * y_v)),
+      (fun v y_v ↦ finitePlaceFactor F S φ v.val y_v * localPlaceAddChar F v.val (x v.val * y_v)),
     Finset.prod_coe_sort S' (fun v ↦ ∫ y_v,
       finitePlaceFactor F S φ v y_v * localPlaceAddChar F v (x v * y_v) ∂(localAddHaar F v))]
   symm
@@ -282,7 +282,7 @@ theorem adelicFourier_pureTensor_finitePlaceProd
     [∀ v : HeightOneSpectrum (𝓞 F), MeasurableSpace (v.adicCompletion F)]
     [∀ v : HeightOneSpectrum (𝓞 F), BorelSpace (v.adicCompletion F)]
     (f_inf : 𝓢(mixedEmbedding.mixedSpace F, ℂ)) (S : Finset (HeightOneSpectrum (𝓞 F)))
-    (φ : ∀ v : S, v.1.adicCompletion F → ℂ) (x : AdeleRing (𝓞 F) F) :
+    (φ : ∀ v : S, v.val.adicCompletion F → ℂ) (x : AdeleRing (𝓞 F) F) :
     adelicFourier F (pureTensor F f_inf (finitePlaceProd F S φ)) x =
       (((2 : ℝ) ^ nrComplexPlaces F * (Real.sqrt |(discr F : ℝ)|)⁻¹ : ℝ) : ℂ) *
         (∫ u : mixedEmbedding.mixedSpace F,
@@ -298,8 +298,8 @@ theorem adelicFourier_dirDeriv_pureTensor_finitePlaceProd
     [∀ v : HeightOneSpectrum (𝓞 F), MeasurableSpace (v.adicCompletion F)]
     [∀ v : HeightOneSpectrum (𝓞 F), BorelSpace (v.adicCompletion F)]
     (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F) (f_inf : 𝓢(mixedEmbedding.mixedSpace F, ℂ))
-    (S : Finset (HeightOneSpectrum (𝓞 F))) (φ : ∀ v : S, v.1.adicCompletion F → ℂ)
-    (hφ : ∀ v : S, φ v ∈ TauCeti.localSchwartz (v.1.adicCompletion F)) (x : AdeleRing (𝓞 F) F) :
+    (S : Finset (HeightOneSpectrum (𝓞 F))) (φ : ∀ v : S, v.val.adicCompletion F → ℂ)
+    (hφ : ∀ v : S, φ v ∈ TauCeti.localSchwartz (v.val.adicCompletion F)) (x : AdeleRing (𝓞 F) F) :
     adelicFourier F
         (dirDeriv F γ
           ⟨pureTensor F f_inf (finitePlaceProd F S φ),
@@ -367,8 +367,8 @@ variable (F : Type*) [Field F] [NumberField F]
 def evalFourierZero : AdelicSchwartz F →ₗ[ℂ] ℂ where
   toFun f := adelicFourier F (f : AdeleRing (𝓞 F) F → ℂ) 0
   map_add' f₁ f₂ :=
-    adelicFourier_add F (integrable_of_mem_adelicSchwartz F f₁.2)
-      (integrable_of_mem_adelicSchwartz F f₂.2) 0
+    adelicFourier_add F (integrable_of_mem_adelicSchwartz F f₁.property)
+      (integrable_of_mem_adelicSchwartz F f₂.property) 0
   map_smul' c f := by
     simpa [RingHom.id_apply, smul_eq_mul] using
       adelicFourier_smul F c (f : AdeleRing (𝓞 F) F → ℂ) 0
@@ -658,7 +658,7 @@ theorem hasDerivAt_adelicFourier_dirDeriv
         adelicFourier F (f : AdeleRing (𝓞 F) F → ℂ)
           ((((γ (mkPos r hr))⁻¹ : IdeleGroup (𝓞 F) F) : AdeleRing (𝓞 F) F) * x) else 0)
       (adelicFourier F (dirDeriv F γ f : AdeleRing (𝓞 F) F → ℂ) x) 1 := by
-  obtain ⟨n, f_inf, f_f, hf_f, hf_eq⟩ := exists_finset_sum_pureTensor F f.2
+  obtain ⟨n, f_inf, f_f, hf_f, hf_eq⟩ := exists_finset_sum_pureTensor F f.property
   let p : Fin n → AdelicSchwartz F := fun i ↦
     ⟨pureTensor F (f_inf i) (f_f i), pureTensor_mem_adelicSchwartz F (f_inf i) (hf_f i)⟩
   have hf_sum : f = ∑ i : Fin n, p i := Subtype.ext (by rw [Submodule.coe_sum]; exact hf_eq)

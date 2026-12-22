@@ -50,6 +50,11 @@ normalization invariance and greatest-common-divisor extraction in univariate po
 * `Polynomial.natDegree_radical_congr`
 * `Polynomial.exists_mul_ideal_span_eq_top`
 * `Polynomial.ideal_span_range_eq_top_iff_forall_isUnit_of_dvd`
+
+## References
+
+* Alexandru Crăciun, *Linear independence of powers for polynomials*, arXiv:2507.10163 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

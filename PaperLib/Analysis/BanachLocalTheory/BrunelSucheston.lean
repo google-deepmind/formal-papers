@@ -123,28 +123,28 @@ def diffEmbed (a : ℕ →₀ 𝕜) : ℕ →₀ 𝕜 :=
 carries `-a i`. -/
 lemma diffEmbed_apply (a : ℕ →₀ 𝕜) (k : ℕ) :
     diffEmbed a k = if k % 2 = 0 then a (k / 2) else -a (k / 2) := by
-  simp only [diffEmbed, Finset.sum_apply', Finsupp.smul_apply, Finsupp.sub_apply,
+  simp only [diffEmbed, sum_apply, smul_apply, sub_apply,
     Finsupp.single_apply, smul_eq_mul]
   by_cases hmem : k / 2 ∈ a.support
   · rw [Finset.sum_eq_single (k / 2)]
     · by_cases hev : k % 2 = 0
       · have h1 : 2 * (k / 2) = k := by omega
         simp [hev, h1]
-      · have h1 : 2 * (k / 2) ≠ k := by omega
+      · have h1 : k ≠ 2 * (k / 2) := by omega
         have h2 : 2 * (k / 2) + 1 = k := by omega
         simp [hev, h1, h2]
     · intro i _ hne
-      have h1 : 2 * i ≠ k := by omega
-      have h2 : 2 * i + 1 ≠ k := by omega
+      have h1 : k ≠ 2 * i := by omega
+      have h2 : k ≠ 2 * i + 1 := by omega
       simp [h1, h2]
     · intro h; exact absurd hmem h
   · have ha0 : a (k / 2) = 0 := Finsupp.notMem_support_iff.1 hmem
     have hsum0 : ∑ i ∈ a.support,
-        a i * ((if 2 * i = k then (1 : 𝕜) else 0) - if 2 * i + 1 = k then 1 else 0) = 0 := by
+        a i * ((if k = 2 * i then (1 : 𝕜) else 0) - if k = 2 * i + 1 then 1 else 0) = 0 := by
       refine Finset.sum_eq_zero fun i hi ↦ ?_
       have hne : i ≠ k / 2 := fun h ↦ hmem (h ▸ hi)
-      have h1 : 2 * i ≠ k := by omega
-      have h2 : 2 * i + 1 ≠ k := by omega
+      have h1 : k ≠ 2 * i := by omega
+      have h2 : k ≠ 2 * i + 1 := by omega
       simp [h1, h2]
     rw [hsum0, ha0]
     simp
@@ -156,34 +156,34 @@ lemma diffEmbed_zero : diffEmbed (0 : ℕ →₀ 𝕜) = 0 := by
 /-- `diffEmbed` is additive. -/
 lemma diffEmbed_add (a b : ℕ →₀ 𝕜) :
     diffEmbed (a + b) = diffEmbed a + diffEmbed b := by
-  ext k; simp only [diffEmbed_apply, Finsupp.add_apply]; split_ifs <;> ring
+  ext k; simp only [diffEmbed_apply, add_apply]; split_ifs <;> ring
 
 /-- `diffEmbed` is `𝕜`-homogeneous. -/
 lemma diffEmbed_smul (c : 𝕜) (a : ℕ →₀ 𝕜) :
     diffEmbed (c • a) = c • diffEmbed a := by
-  ext k; simp only [diffEmbed_apply, Finsupp.smul_apply, smul_eq_mul]; split_ifs <;> ring
+  ext k; simp only [diffEmbed_apply, smul_apply, smul_eq_mul]; split_ifs <;> ring
 
 /-- Value of `diffEmbed` on a standard basis vector `e_i`: `e_{2i} - e_{2i+1}`. -/
 lemma diffEmbed_single (i : ℕ) :
     diffEmbed (Finsupp.single i (1 : 𝕜)) =
       Finsupp.single (2 * i) (1 : 𝕜) - Finsupp.single (2 * i + 1) (1 : 𝕜) := by
   ext k
-  simp only [diffEmbed_apply, Finsupp.sub_apply, Finsupp.single_apply]
+  simp only [diffEmbed_apply, sub_apply, Finsupp.single_apply]
   by_cases hev : k % 2 = 0
-  · by_cases hi : i = k / 2
+  · by_cases hi : k / 2 = i
     · subst hi
       have h1 : 2 * (k / 2) = k := by omega
       simp [hev, h1]
-    · have h1 : 2 * i ≠ k := by omega
-      have h2 : 2 * i + 1 ≠ k := by omega
+    · have h1 : k ≠ 2 * i := by omega
+      have h2 : k ≠ 2 * i + 1 := by omega
       simp [hev, hi, h1, h2]
-  · by_cases hi : i = k / 2
+  · by_cases hi : k / 2 = i
     · subst hi
-      have h1 : 2 * (k / 2) ≠ k := by omega
+      have h1 : k ≠ 2 * (k / 2) := by omega
       have h2 : 2 * (k / 2) + 1 = k := by omega
       simp [hev, h1, h2]
-    · have h1 : 2 * i ≠ k := by omega
-      have h2 : 2 * i + 1 ≠ k := by omega
+    · have h1 : k ≠ 2 * i := by omega
+      have h2 : k ≠ 2 * i + 1 := by omega
       simp [hev, hi, h1, h2]
 
 /-- Support bound for `diffEmbed`: if `a.support ⊆ range n`, then
@@ -231,26 +231,26 @@ theorem exists_approx_spreading_tuple {C₀ δ : ℝ} (hC₀ : 0 ≤ C₀) (hδ 
   let f_raw : Finset (Fin N) → ColType := fun s b ↦
     if hs : s.card = m then
       let e := s.orderEmbOfFin hs
-      ⟨min (Q - 1) ⌊‖∑ r : Fin m, b.1 r • x (e r)‖ / step⌋₊, by omega⟩
+      ⟨min (Q - 1) ⌊‖∑ r : Fin m, b.val r • x (e r)‖ / step⌋₊, by omega⟩
     else ⟨0, by omega⟩
   obtain ⟨H, col, hH_card, hH_mono⟩ := hN (fun s ↦ eCol (f_raw s))
   let eH : Fin (2 * m) ↪o Fin N := H.orderEmbOfFin hH_card
   let e : Fin m ↪o Fin N :=
-    OrderEmbedding.ofStrictMono (fun i ↦ eH ⟨i.1, by omega⟩) (fun _ _ h ↦ eH.strictMono h)
+    OrderEmbedding.ofStrictMono (fun i ↦ eH ⟨i.val, by omega⟩) (fun _ _ h ↦ eH.strictMono h)
   let y : Fin m → X := fun i ↦ x (e i)
   refine ⟨e, fun k hk a ha φ ψ ↦ ?_⟩
   have hpad (θ : Fin k ↪o Fin m) :
       ∃ (S : Finset (Fin N)) (hS : S.card = m), S ⊆ H ∧
-        ∀ r : Fin k, S.orderEmbOfFin hS ⟨r.1, by omega⟩ = eH ⟨(θ r).1, by omega⟩ := by
+        ∀ r : Fin k, S.orderEmbOfFin hS ⟨r.val, by omega⟩ = eH ⟨(θ r).val, by omega⟩ := by
     let gfun : Fin m → Fin N :=
-      fun i ↦ if hi : i.1 < k then eH ⟨(θ ⟨i.1, hi⟩).1, by omega⟩
-        else eH ⟨m + (i.1 - k), by omega⟩
+      fun i ↦ if hi : i.val < k then eH ⟨(θ ⟨i.val, hi⟩).val, by omega⟩
+        else eH ⟨m + (i.val - k), by omega⟩
     have hg_mono : StrictMono gfun := fun i₁ i₂ hlt ↦ by
       dsimp [gfun]
       split_ifs with h1 h2 h2
       · exact eH.strictMono (Fin.mk_lt_mk.2 (θ.strictMono (Fin.mk_lt_mk.2 hlt)))
       · exact eH.strictMono (Fin.mk_lt_mk.2 (by
-          have := (θ ⟨i₁.1, h1⟩).isLt; omega))
+          have := (θ ⟨i₁.val, h1⟩).isLt; omega))
       · omega
       · exact eH.strictMono (Fin.mk_lt_mk.2 (by omega))
     let g : Fin m ↪o Fin N := OrderEmbedding.ofStrictMono gfun hg_mono
@@ -266,13 +266,13 @@ theorem exists_approx_spreading_tuple {C₀ δ : ℝ} (hC₀ : 0 ≤ C₀) (hδ 
       (Finset.orderEmbOfFin_unique hS_card
         (fun i ↦ Finset.mem_map.2 ⟨i, mem_univ i, rfl⟩) g.strictMono).symm
     refine ⟨S, hS_card, hS_sub, fun r ↦ ?_⟩
-    have hval := congrFun heq_emb ⟨r.1, by omega⟩
+    have hval := congrFun heq_emb ⟨r.val, by omega⟩
     rw [hval]
-    change gfun ⟨r.1, by omega⟩ = _
+    change gfun ⟨r.val, by omega⟩ = _
     simp [gfun, r.isLt]
   obtain ⟨S₁, hS₁, hS₁H, hS₁_emb⟩ := hpad φ
   obtain ⟨S₂, hS₂, hS₂H, hS₂_emb⟩ := hpad ψ
-  let apad : Fin m → 𝕜 := fun i ↦ if hi : i.1 < k then a ⟨i.1, hi⟩ else 0
+  let apad : Fin m → 𝕜 := fun i ↦ if hi : i.val < k then a ⟨i.val, hi⟩ else 0
   have hapad_mem : apad ∈ K := by
     intro i _
     simp only [Metric.mem_closedBall, dist_zero_right, apad]
@@ -342,22 +342,22 @@ theorem exists_approx_spreading_tuple {C₀ δ : ℝ} (hC₀ : 0 ≤ C₀) (hδ 
     rw [← sub_div, abs_div, abs_of_pos hstep_pos, div_le_one hstep_pos] at habs
     exact habs
   have hsum_eq (θ : Fin k ↪o Fin m) (S : Finset (Fin N)) (hS : S.card = m)
-      (hemb : ∀ r : Fin k, S.orderEmbOfFin hS ⟨r.1, by omega⟩ = eH ⟨(θ r).1, by omega⟩) :
+      (hemb : ∀ r : Fin k, S.orderEmbOfFin hS ⟨r.val, by omega⟩ = eH ⟨(θ r).val, by omega⟩) :
       ∑ r : Fin k, a r • y (θ r) = ∑ r : Fin m, apad r • x (S.orderEmbOfFin hS r) := by
     have hsplit : ∑ r : Fin m, apad r • x (S.orderEmbOfFin hS r) =
-        ∑ r ∈ univ.filter (fun r : Fin m ↦ r.1 < k),
+        ∑ r ∈ univ.filter (fun r : Fin m ↦ r.val < k),
           apad r • x (S.orderEmbOfFin hS r) := by
       symm
       refine Finset.sum_subset (filter_subset _ _) fun r _ hr ↦ ?_
-      have hnot : ¬r.1 < k := fun hlt ↦ hr (mem_filter.2 ⟨mem_univ _, hlt⟩)
+      have hnot : ¬r.val < k := fun hlt ↦ hr (mem_filter.2 ⟨mem_univ _, hlt⟩)
       simp [apad, hnot]
     rw [hsplit]
-    refine Finset.sum_bij (fun r _ ↦ (⟨r.1, by omega⟩ : Fin m)) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun r _ ↦ (⟨r.val, by omega⟩ : Fin m)) ?_ ?_ ?_ ?_
     · intro r _; exact mem_filter.2 ⟨mem_univ _, r.isLt⟩
     · intro r₁ _ r₂ _ h; exact Fin.ext (Fin.mk.inj h)
     · intro i hi
-      have hik : i.1 < k := (mem_filter.1 hi).2
-      exact ⟨⟨i.1, hik⟩, mem_univ _, Fin.ext rfl⟩
+      have hik : i.val < k := (mem_filter.1 hi).2
+      exact ⟨⟨i.val, hik⟩, mem_univ _, Fin.ext rfl⟩
     · intro r _
       simp only [apad, r.isLt, ↓reduceDIte, hemb r, y, e]
       rfl
@@ -458,7 +458,7 @@ theorem diff_seminorm_pos_of_rademacher_lt {ν₀ : (ℕ →₀ 𝕜) → ℝ}
         have hz : ∑ i : Fin n,
             ν₀ (rademacherChar 𝕜 (δ i) •
               (Finsupp.single (i : ℕ) (1 : 𝕜) - Finsupp.single 0 (1 : 𝕜))) = 0 :=
-          Finset.sum_eq_zero fun i _ ↦ by rw [hν_smul, hdiff0 i.1, mul_zero]
+          Finset.sum_eq_zero fun i _ ↦ by rw [hν_smul, hdiff0 i.val, mul_zero]
         exact hz.le
       exact le_antisymm hle (hν_nonneg _)
     have huv : ν₀ u = ν₀ v := by
@@ -595,14 +595,14 @@ theorem diff_suppression_uncond {ν₀ : (ℕ →₀ 𝕜) → ℝ}
                 Finsupp.single (2 * k₀ + r + 1) (1 : 𝕜)) := by
         have hsplit_b : b = b.erase k₀ + b k₀ • Finsupp.single k₀ (1 : 𝕜) := by
           ext i
-          simp only [Finsupp.add_apply, Finsupp.erase_apply, Finsupp.smul_apply,
+          simp only [add_apply, Finsupp.erase_apply, smul_apply,
             Finsupp.single_apply, smul_eq_mul]
           by_cases h : i = k₀
           · subst h; simp
-          · simp [h, Ne.symm h]
+          · simp [h]
         have hagree : (diffEmbed (b.erase k₀)).mapDomain (ψ r) =
             (diffEmbed (b.erase k₀)).mapDomain (ψ 0) := by
-          refine Finsupp.mapDomain_congr fun j hj ↦ ?_
+          refine Finsupp.mapDomain_congr rfl fun j hj ↦ ?_
           rw [Finsupp.mem_support_iff, diffEmbed_apply] at hj
           have hne : j / 2 ≠ k₀ := fun heq ↦ by
             have h0 : (b.erase k₀) (j / 2) = 0 := by rw [heq]; simp
@@ -726,7 +726,7 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
   have hy_ex : ∀ m : ℕ, ∃ y : Fin (m + 1) → X,
       (∀ i, (1 / 2 : ℝ) ≤ ‖y i‖ ∧ ‖y i‖ ≤ C₀) ∧
       (∀ j : ℕ, 2 ^ j ≤ m + 1 → ∀ S : Finset (Fin (m + 1)), S.card = 2 ^ j →
-        rademacherSecondMoment (fun i : S ↦ y i.1) ≤
+        rademacherSecondMoment (fun i : S ↦ y i.val) ≤
           C₁ * ((2 ^ j : ℕ) : ℝ) ^ (1 / q₀ + 2 * ε)) ∧
       (∀ (k : ℕ), k ≤ m + 1 → ∀ (a : Fin k → 𝕜), (∀ r, ‖a r‖ ≤ 1) →
         ∀ (φ ψ : Fin k ↪o Fin (m + 1)),
@@ -745,34 +745,34 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
     let S' : Finset (Fin N) := S.map e.toEmbedding
     have hS'_card : S'.card = 2 ^ j := by rw [card_map, hScard]
     let eS : S ≃ S' :=
-      { toFun := fun i ↦ ⟨e i.1, Finset.mem_map.2 ⟨i.1, i.2, rfl⟩⟩
-        invFun := fun i ↦ ⟨Classical.choose (Finset.mem_map.1 i.2),
-          (Classical.choose_spec (Finset.mem_map.1 i.2)).1⟩
+      { toFun := fun i ↦ ⟨e i.val, Finset.mem_map.2 ⟨i.val, i.property, rfl⟩⟩
+        invFun := fun i ↦ ⟨Classical.choose (Finset.mem_map.1 i.property),
+          (Classical.choose_spec (Finset.mem_map.1 i.property)).1⟩
         left_inv := fun i ↦ Subtype.ext (e.injective
-          (Classical.choose_spec (Finset.mem_map.1 (Finset.mem_map.2 ⟨i.1, i.2, rfl⟩))).2)
-        right_inv := fun i ↦ Subtype.ext (Classical.choose_spec (Finset.mem_map.1 i.2)).2 }
-    have hrad_eq : rademacherSecondMoment (fun i : S ↦ x (e i.1)) =
-        rademacherSecondMoment (fun i : S' ↦ x i.1) := by
+          (Classical.choose_spec (Finset.mem_map.1 (Finset.mem_map.2 ⟨i.val, i.property, rfl⟩))).2)
+        right_inv := fun i ↦ Subtype.ext (Classical.choose_spec (Finset.mem_map.1 i.property)).2 }
+    have hrad_eq : rademacherSecondMoment (fun i : S ↦ x (e i.val)) =
+        rademacherSecondMoment (fun i : S' ↦ x i.val) := by
       rw [← steinhausSecondMoment_rademacherChar (𝕜 := ℝ),
         ← steinhausSecondMoment_rademacherChar (𝕜 := ℝ)]
-      exact steinhausSecondMoment_comp_equiv (rademacherChar ℝ) eS (fun i : S' ↦ x i.1)
+      exact steinhausSecondMoment_comp_equiv (rademacherChar ℝ) eS (fun i : S' ↦ x i.val)
     rw [hrad_eq]
     exact hx_rad j hj_lt S' hS'_card
   choose y hy_norm hy_rad hy_spread using hy_ex
   let F' : ℕ → (ℕ →₀ 𝕜) → ℝ := fun m a ↦
-    ‖∑ i : Fin (m + 1), a i.1 • y m i‖
+    ‖∑ i : Fin (m + 1), a i.val • y m i‖
   have hF'_bound (m : ℕ) (a : ℕ →₀ 𝕜) :
       F' m a ∈ Set.Icc 0 (C₀ * ∑ i ∈ a.support, ‖a i‖) := by
     refine ⟨norm_nonneg _, ?_⟩
-    calc ‖∑ i : Fin (m + 1), a i.1 • y m i‖
-        ≤ ∑ i : Fin (m + 1), ‖a i.1 • y m i‖ := norm_sum_le _ _
-      _ ≤ ∑ i : Fin (m + 1), C₀ * ‖a i.1‖ := sum_le_sum fun i _ ↦ by
+    calc ‖∑ i : Fin (m + 1), a i.val • y m i‖
+        ≤ ∑ i : Fin (m + 1), ‖a i.val • y m i‖ := norm_sum_le _ _
+      _ ≤ ∑ i : Fin (m + 1), C₀ * ‖a i.val‖ := sum_le_sum fun i _ ↦ by
             rw [norm_smul, mul_comm]
             exact mul_le_mul_of_nonneg_right (hy_norm m i).2 (norm_nonneg _)
-      _ = C₀ * ∑ i : Fin (m + 1), ‖a i.1‖ := (mul_sum _ _ _).symm
+      _ = C₀ * ∑ i : Fin (m + 1), ‖a i.val‖ := (mul_sum _ _ _).symm
       _ ≤ C₀ * ∑ i ∈ a.support, ‖a i‖ := by
             refine mul_le_mul_of_nonneg_left ?_ hC₀.le
-            have hsum_eq : ∑ i : Fin (m + 1), ‖a i.1‖ = ∑ k ∈ range (m + 1), ‖a k‖ :=
+            have hsum_eq : ∑ i : Fin (m + 1), ‖a i.val‖ = ∑ k ∈ range (m + 1), ‖a k‖ :=
               Fin.sum_univ_eq_sum_range (fun k ↦ ‖a k‖) (m + 1)
             rw [hsum_eq]
             have h1 : ∑ k ∈ range (m + 1), ‖a k‖ =
@@ -794,8 +794,8 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
   have hν_tri (a b : ℕ →₀ 𝕜) : ν₀ (a + b) ≤ ν₀ a + ν₀ b :=
     le_of_tendsto_of_tendsto' (hν_tendsto (a + b)) ((hν_tendsto a).add (hν_tendsto b)) fun m ↦ by
       dsimp [F']
-      have hsum : ∑ i : Fin (m + 1), (a i.1 + b i.1) • y m i =
-          (∑ i : Fin (m + 1), a i.1 • y m i) + ∑ i : Fin (m + 1), b i.1 • y m i := by
+      have hsum : ∑ i : Fin (m + 1), (a + b) i.val • y m i =
+          (∑ i : Fin (m + 1), a i.val • y m i) + ∑ i : Fin (m + 1), b i.val • y m i := by
         rw [← Finset.sum_add_distrib]
         exact sum_congr rfl fun i _ ↦ by simp [add_smul]
       rw [hsum]; exact norm_add_le _ _
@@ -803,8 +803,8 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
     tendsto_nhds_unique (hν_tendsto (c • a)) (by
       have hEq : (fun m ↦ F' m (c • a)) = (fun m ↦ ‖c‖ * F' m a) := by
         ext m; dsimp [F']
-        have hsum : ∑ i : Fin (m + 1), (c * a i.1) • y m i =
-            c • ∑ i : Fin (m + 1), a i.1 • y m i := by
+        have hsum : ∑ i : Fin (m + 1), (c • a) i.val • y m i =
+            c • ∑ i : Fin (m + 1), a i.val • y m i := by
           rw [smul_sum]
           exact sum_congr rfl fun i _ ↦ by simp [smul_smul]
         rw [hsum, norm_smul]
@@ -817,12 +817,12 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
     refine ge_of_tendsto (hν_tendsto (Finsupp.single k 1)) ?_
     refine h𝒰_le (eventually_atTop.2 ⟨k, fun m hm ↦ ?_⟩)
     dsimp [F']
-    have hsum : ∑ i : Fin (m + 1), (Finsupp.single k (1 : 𝕜)) i.1 • y m i =
+    have hsum : ∑ i : Fin (m + 1), (Finsupp.single k (1 : 𝕜)) i.val • y m i =
         y m ⟨k, by omega⟩ := by
       rw [Finset.sum_eq_single ⟨k, by omega⟩]
       · simp
       · intro i _ hi
-        have hne : k ≠ i.1 := fun h ↦ hi (Fin.ext h.symm)
+        have hne : k ≠ i.val := fun h ↦ hi (Fin.ext h.symm)
         simp [hne]
       · intro h; exact absurd (mem_univ _) h
     rw [hsum]
@@ -846,32 +846,32 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
       rw [Real.norm_eq_abs, abs_abs]
       have hn_le : n ≤ m + 1 := by have : n ≤ N₀ := le_max_left _ _; omega
       have hφn_le : φ n < m + 1 := by have : φ n + 1 ≤ N₀ := le_max_right _ _; omega
-      let c : Fin n → 𝕜 := fun r ↦ ((M⁻¹ : ℝ) : 𝕜) * a r.1
+      let c : Fin n → 𝕜 := fun r ↦ ((M⁻¹ : ℝ) : 𝕜) * a r.val
       have hc_le : ∀ r : Fin n, ‖c r‖ ≤ 1 := fun r ↦ by
         dsimp [c]
         rw [norm_mul, RCLike.norm_ofReal, abs_of_pos (inv_pos.2 hM_pos),
           inv_mul_le_iff₀ hM_pos, mul_one]
-        by_cases hr : r.1 ∈ a.support
-        · have hle : ‖a r.1‖ ≤ ∑ i ∈ a.support, ‖a i‖ :=
+        by_cases hr : r.val ∈ a.support
+        · have hle : ‖a r.val‖ ≤ ∑ i ∈ a.support, ‖a i‖ :=
             single_le_sum (fun _ _ ↦ norm_nonneg _) hr
           linarith
         · rw [Finsupp.notMem_support_iff.1 hr, norm_zero]; linarith
       let θ₁ : Fin n ↪o Fin (m + 1) :=
-        OrderEmbedding.ofStrictMono (fun r ↦ ⟨r.1, by omega⟩) (fun _ _ h ↦ h)
+        OrderEmbedding.ofStrictMono (fun r ↦ ⟨r.val, by omega⟩) (fun _ _ h ↦ h)
       let θ₂ : Fin n ↪o Fin (m + 1) :=
-        OrderEmbedding.ofStrictMono (fun r ↦ ⟨φ r.1, (hφ r.isLt).trans hφn_le⟩)
+        OrderEmbedding.ofStrictMono (fun r ↦ ⟨φ r.val, (hφ r.isLt).trans hφn_le⟩)
           (fun _ _ h ↦ hφ h)
       have hsp := hy_spread m n hn_le c hc_le θ₂ θ₁
       have hsum1 : ∑ r : Fin n, c r • y m (θ₁ r) =
-          ((M⁻¹ : ℝ) : 𝕜) • ∑ i : Fin (m + 1), a i.1 • y m i := by
+          ((M⁻¹ : ℝ) : 𝕜) • ∑ i : Fin (m + 1), a i.val • y m i := by
         rw [smul_sum]
-        have hfilt : ∑ i : Fin (m + 1), ((M⁻¹ : ℝ) : 𝕜) • (a i.1 • y m i) =
-            ∑ i ∈ univ.filter (fun i : Fin (m + 1) ↦ i.1 < n),
-              ((M⁻¹ : ℝ) : 𝕜) • (a i.1 • y m i) := by
+        have hfilt : ∑ i : Fin (m + 1), ((M⁻¹ : ℝ) : 𝕜) • (a i.val • y m i) =
+            ∑ i ∈ univ.filter (fun i : Fin (m + 1) ↦ i.val < n),
+              ((M⁻¹ : ℝ) : 𝕜) • (a i.val • y m i) := by
           symm
           refine Finset.sum_subset (filter_subset _ _) fun i _ hi ↦ ?_
-          have hnot : ¬i.1 < n := fun hlt ↦ hi (mem_filter.2 ⟨mem_univ _, hlt⟩)
-          have ha0 : a i.1 = 0 :=
+          have hnot : ¬i.val < n := fun hlt ↦ hi (mem_filter.2 ⟨mem_univ _, hlt⟩)
+          have ha0 : a i.val = 0 :=
             Finsupp.notMem_support_iff.1 fun hm' ↦ hnot (mem_range.1 (ha_supp hm'))
           simp [ha0]
         rw [hfilt]
@@ -879,20 +879,20 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
         · intro r _; exact mem_filter.2 ⟨mem_univ _, r.isLt⟩
         · intro r₁ _ r₂ _ h; exact θ₁.injective h
         · intro i hi
-          exact ⟨⟨i.1, (mem_filter.1 hi).2⟩, mem_univ _, Fin.ext rfl⟩
+          exact ⟨⟨i.val, (mem_filter.1 hi).2⟩, mem_univ _, Fin.ext rfl⟩
         · intro r _
-          have hval : (θ₁ r).1 = r.1 := rfl
+          have hval : (θ₁ r).val = r.val := rfl
           rw [hval, smul_smul]
       have hsum2 : ∑ r : Fin n, c r • y m (θ₂ r) =
-          ((M⁻¹ : ℝ) : 𝕜) • ∑ i : Fin (m + 1), (a.mapDomain φ) i.1 • y m i := by
+          ((M⁻¹ : ℝ) : 𝕜) • ∑ i : Fin (m + 1), (a.mapDomain φ) i.val • y m i := by
         rw [smul_sum]
-        have hfilt : ∑ i : Fin (m + 1), ((M⁻¹ : ℝ) : 𝕜) • ((a.mapDomain φ) i.1 • y m i) =
+        have hfilt : ∑ i : Fin (m + 1), ((M⁻¹ : ℝ) : 𝕜) • ((a.mapDomain φ) i.val • y m i) =
             ∑ i ∈ (univ : Finset (Fin n)).image θ₂,
-              ((M⁻¹ : ℝ) : 𝕜) • ((a.mapDomain φ) i.1 • y m i) := by
+              ((M⁻¹ : ℝ) : 𝕜) • ((a.mapDomain φ) i.val • y m i) := by
           symm
           refine Finset.sum_subset (subset_univ _) fun i _ hi ↦ ?_
-          have h0 : (a.mapDomain φ) i.1 = 0 := by
-            by_cases hrg : i.1 ∈ Set.range φ
+          have h0 : (a.mapDomain φ) i.val = 0 := by
+            by_cases hrg : i.val ∈ Set.range φ
             · obtain ⟨j, hj⟩ := hrg
               rw [← hj, Finsupp.mapDomain_apply_of_injective hφ.injective]
               by_cases hjlt : j < n
@@ -903,7 +903,7 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
           simp [h0]
         rw [hfilt, Finset.sum_image (fun r₁ _ r₂ _ h ↦ θ₂.injective h)]
         refine sum_congr rfl fun r _ ↦ ?_
-        have hval : (θ₂ r).1 = φ r.1 := rfl
+        have hval : (θ₂ r).val = φ r.val := rfl
         rw [hval, Finsupp.mapDomain_apply_of_injective hφ.injective, smul_smul]
       rw [hsum1, hsum2, norm_smul, norm_smul, RCLike.norm_ofReal, abs_of_pos (inv_pos.2 hM_pos),
         ← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hM_pos)] at hsp
@@ -953,36 +953,36 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
       have hrad_m := hy_rad m j h2j_le S hScard
       let eS : Fin (2 ^ j) ≃ S :=
         { toFun := fun i ↦ ⟨Fin.castLE h2j_le i, Finset.mem_map.2 ⟨i, mem_univ i, rfl⟩⟩
-          invFun := fun i ↦ ⟨i.1.1, by
-            obtain ⟨r, _, hr⟩ := Finset.mem_map.1 i.2
-            have : i.1.1 = r.1 := congrArg Fin.val hr.symm
+          invFun := fun i ↦ ⟨i.val.val, by
+            obtain ⟨r, _, hr⟩ := Finset.mem_map.1 i.property
+            have : i.val.val = r.val := congrArg Fin.val hr.symm
             omega⟩
           left_inv := fun i ↦ Fin.ext rfl
           right_inv := fun i ↦ Subtype.ext (Fin.ext rfl) }
       have hrad_eq : rademacherSecondMoment (fun i : Fin (2 ^ j) ↦ y m (Fin.castLE h2j_le i)) =
-          rademacherSecondMoment (fun i : S ↦ y m i.1) := by
+          rademacherSecondMoment (fun i : S ↦ y m i.val) := by
         rw [← steinhausSecondMoment_rademacherChar (𝕜 := ℝ),
           ← steinhausSecondMoment_rademacherChar (𝕜 := ℝ)]
-        exact steinhausSecondMoment_comp_equiv (rademacherChar ℝ) eS (fun i : S ↦ y m i.1)
+        exact steinhausSecondMoment_comp_equiv (rademacherChar ℝ) eS (fun i : S ↦ y m i.val)
       have hF'_eq (δ : Fin (2 ^ j) → ZMod 2) :
           F' m (∑ i : Fin (2 ^ j), rademacherChar 𝕜 (δ i) • Finsupp.single (i : ℕ) (1 : 𝕜)) =
             ‖∑ i : Fin (2 ^ j), rademacherChar ℝ (δ i) • y m (Fin.castLE h2j_le i)‖ := by
         dsimp [F']
         congr 1
         have hfilt : ∑ k : Fin (m + 1),
-            (∑ i : Fin (2 ^ j), rademacherChar 𝕜 (δ i) • Finsupp.single (i : ℕ) (1 : 𝕜)) k.1 •
+            (∑ i : Fin (2 ^ j), rademacherChar 𝕜 (δ i) • Finsupp.single (i : ℕ) (1 : 𝕜)) k.val •
               y m k =
-            ∑ k ∈ univ.filter (fun k : Fin (m + 1) ↦ k.1 < 2 ^ j),
-              (∑ i : Fin (2 ^ j), rademacherChar 𝕜 (δ i) • Finsupp.single (i : ℕ) (1 : 𝕜)) k.1 •
+            ∑ k ∈ univ.filter (fun k : Fin (m + 1) ↦ k.val < 2 ^ j),
+              (∑ i : Fin (2 ^ j), rademacherChar 𝕜 (δ i) • Finsupp.single (i : ℕ) (1 : 𝕜)) k.val •
                 y m k := by
           symm
           refine Finset.sum_subset (filter_subset _ _) fun k _ hk ↦ ?_
-          have hnot : ¬k.1 < 2 ^ j := fun hlt ↦ hk (mem_filter.2 ⟨mem_univ _, hlt⟩)
+          have hnot : ¬k.val < 2 ^ j := fun hlt ↦ hk (mem_filter.2 ⟨mem_univ _, hlt⟩)
           have h0 : (∑ i : Fin (2 ^ j),
-              rademacherChar 𝕜 (δ i) • Finsupp.single (i : ℕ) (1 : 𝕜)) k.1 = 0 := by
-            rw [Finset.sum_apply']
+              rademacherChar 𝕜 (δ i) • Finsupp.single (i : ℕ) (1 : 𝕜)) k.val = 0 := by
+            rw [sum_apply]
             refine Finset.sum_eq_zero fun i _ ↦ ?_
-            have hne : (i : ℕ) ≠ k.1 := by omega
+            have hne : (i : ℕ) ≠ k.val := by omega
             simp [hne]
           rw [h0, zero_smul]
         rw [hfilt]
@@ -990,12 +990,12 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
         refine Finset.sum_bij (fun i _ ↦ Fin.castLE h2j_le i) ?_ ?_ ?_ ?_
         · intro i _; exact mem_filter.2 ⟨mem_univ _, i.isLt⟩
         · intro i₁ _ i₂ _ h; exact Fin.castLE_injective h2j_le h
-        · intro k hk; exact ⟨⟨k.1, (mem_filter.1 hk).2⟩, mem_univ _, Fin.ext rfl⟩
+        · intro k hk; exact ⟨⟨k.val, (mem_filter.1 hk).2⟩, mem_univ _, Fin.ext rfl⟩
         · intro i _
           have hcoeff : (∑ r : Fin (2 ^ j),
-              rademacherChar 𝕜 (δ r) • Finsupp.single (r : ℕ) (1 : 𝕜)) i.1 =
+              rademacherChar 𝕜 (δ r) • Finsupp.single (r : ℕ) (1 : 𝕜)) i.val =
               rademacherChar 𝕜 (δ i) := by
-            rw [Finset.sum_apply']
+            rw [sum_apply]
             rw [Finset.sum_eq_single i]
             · simp
             · intro r _ hne
@@ -1003,7 +1003,7 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
             · intro h; exact absurd (mem_univ _) h
           change rademacherChar ℝ (δ i) • y m (Fin.castLE h2j_le i) =
             (∑ r : Fin (2 ^ j),
-              rademacherChar 𝕜 (δ r) • Finsupp.single (r : ℕ) (1 : 𝕜)) i.1 •
+              rademacherChar 𝕜 (δ r) • Finsupp.single (r : ℕ) (1 : 𝕜)) i.val •
               y m (Fin.castLE h2j_le i)
           rw [hcoeff, rademacherChar_apply, rademacherChar_apply]
           split_ifs <;> simp
@@ -1101,39 +1101,40 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
       exact Filter.inter_mem hmem_m h1
     obtain ⟨m, hm_ge, hm_net⟩ := Filter.nonempty_of_mem hall
     let z : Fin n → X := fun i ↦
-      ((c₀⁻¹ : ℝ) : 𝕜) • (y m ⟨2 * i.1, by omega⟩ - y m ⟨2 * i.1 + 1, by omega⟩)
+      ((c₀⁻¹ : ℝ) : 𝕜) • (y m ⟨2 * i.val, by omega⟩ - y m ⟨2 * i.val + 1, by omega⟩)
     have hz_norm (i : Fin n) : ‖z i‖ ≤ 2 * c₀⁻¹ * C₀ := by
       dsimp [z]
       rw [norm_smul, RCLike.norm_ofReal, abs_of_pos (inv_pos.2 hc₀_pos)]
-      have h1 := norm_sub_le (y m ⟨2 * i.1, by omega⟩) (y m ⟨2 * i.1 + 1, by omega⟩)
-      have h2 := (hy_norm m ⟨2 * i.1, by omega⟩).2
-      have h3 := (hy_norm m ⟨2 * i.1 + 1, by omega⟩).2
+      have h1 := norm_sub_le (y m ⟨2 * i.val, by omega⟩) (y m ⟨2 * i.val + 1, by omega⟩)
+      have h2 := (hy_norm m ⟨2 * i.val, by omega⟩).2
+      have h3 := (hy_norm m ⟨2 * i.val + 1, by omega⟩).2
       nlinarith [inv_pos.2 hc₀_pos]
     have hsum_z (b : Fin n → 𝕜) :
         ‖∑ i : Fin n, b i • z i‖ = c₀⁻¹ * F' m (diffEmbed (finToFinsupp b)) := by
       dsimp [z, F']
       have hrew : ∑ i : Fin n, b i • (((c₀⁻¹ : ℝ) : 𝕜) •
-          (y m ⟨2 * i.1, by omega⟩ - y m ⟨2 * i.1 + 1, by omega⟩)) =
-          ((c₀⁻¹ : ℝ) : 𝕜) • ∑ k : Fin (m + 1), (diffEmbed (finToFinsupp b)) k.1 • y m k := by
+          (y m ⟨2 * i.val, by omega⟩ - y m ⟨2 * i.val + 1, by omega⟩)) =
+          ((c₀⁻¹ : ℝ) : 𝕜) • ∑ k : Fin (m + 1), (diffEmbed (finToFinsupp b)) k.val • y m k := by
         rw [smul_sum]
         have hfilt : ∑ k : Fin (m + 1),
-            ((c₀⁻¹ : ℝ) : 𝕜) • ((diffEmbed (finToFinsupp b)) k.1 • y m k) =
-            ∑ k ∈ univ.filter (fun k : Fin (m + 1) ↦ k.1 < 2 * n),
-              ((c₀⁻¹ : ℝ) : 𝕜) • ((diffEmbed (finToFinsupp b)) k.1 • y m k) := by
+            ((c₀⁻¹ : ℝ) : 𝕜) • ((diffEmbed (finToFinsupp b)) k.val • y m k) =
+            ∑ k ∈ univ.filter (fun k : Fin (m + 1) ↦ k.val < 2 * n),
+              ((c₀⁻¹ : ℝ) : 𝕜) • ((diffEmbed (finToFinsupp b)) k.val • y m k) := by
           symm
           refine Finset.sum_subset (filter_subset _ _) fun k _ hk ↦ ?_
-          have hnot : ¬k.1 < 2 * n := fun hlt ↦ hk (mem_filter.2 ⟨mem_univ _, hlt⟩)
-          have h0 : (diffEmbed (finToFinsupp b)) k.1 = 0 :=
+          have hnot : ¬k.val < 2 * n := fun hlt ↦ hk (mem_filter.2 ⟨mem_univ _, hlt⟩)
+          have h0 : (diffEmbed (finToFinsupp b)) k.val = 0 :=
             Finsupp.notMem_support_iff.1 fun hmem' ↦
               hnot (mem_range.1 (diffEmbed_support_subset (finToFinsupp_support_subset b) hmem'))
           simp [h0]
         rw [hfilt]
         let f_pair : Fin n × Fin 2 → Fin (m + 1) :=
-          fun p ↦ ⟨2 * p.1.1 + p.2.1, by omega⟩
-        have hbij : ∑ k ∈ univ.filter (fun k : Fin (m + 1) ↦ k.1 < 2 * n),
-            ((c₀⁻¹ : ℝ) : 𝕜) • ((diffEmbed (finToFinsupp b)) k.1 • y m k) =
+          fun p ↦ ⟨2 * p.1.val + p.2.val, by omega⟩
+        have hbij : ∑ k ∈ univ.filter (fun k : Fin (m + 1) ↦ k.val < 2 * n),
+            ((c₀⁻¹ : ℝ) : 𝕜) • ((diffEmbed (finToFinsupp b)) k.val • y m k) =
             ∑ p : Fin n × Fin 2,
-              ((c₀⁻¹ : ℝ) : 𝕜) • ((diffEmbed (finToFinsupp b)) (f_pair p).1 • y m (f_pair p)) := by
+              ((c₀⁻¹ : ℝ) : 𝕜) • ((diffEmbed (finToFinsupp b)) (f_pair p).val • y m
+                  (f_pair p)) := by
           symm
           refine Finset.sum_bij (fun p _ ↦ f_pair p) ?_ ?_ ?_ ?_
           · intro p _; exact mem_filter.2 ⟨mem_univ _, by dsimp [f_pair]; omega⟩
@@ -1142,8 +1143,8 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
             dsimp [f_pair] at hv
             exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
           · intro k hk
-            have hklt : k.1 < 2 * n := (mem_filter.1 hk).2
-            exact ⟨(⟨k.1 / 2, by omega⟩, ⟨k.1 % 2, Nat.mod_lt _ two_pos⟩), mem_univ _,
+            have hklt : k.val < 2 * n := (mem_filter.1 hk).2
+            exact ⟨(⟨k.val / 2, by omega⟩, ⟨k.val % 2, Nat.mod_lt _ two_pos⟩), mem_univ _,
               Fin.ext (by dsimp [f_pair]; omega)⟩
           · intro _ _; rfl
         rw [hbij, Fintype.sum_prod_type]
@@ -1151,11 +1152,11 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
         rw [Fin.sum_univ_two]
         dsimp [f_pair]
         simp only [diffEmbed_apply, finToFinsupp_apply]
-        have hev1 : (2 * i.1 + 1) % 2 ≠ 0 := by omega
-        have hdiv1 : (2 * i.1 + 1) / 2 = i.1 := by omega
+        have hev1 : (2 * i.val + 1) % 2 ≠ 0 := by omega
+        have hdiv1 : (2 * i.val + 1) / 2 = i.val := by omega
         simp only [hev1, hdiv1, i.isLt, ↓reduceIte, ↓reduceDIte]
-        have hev0 : (2 * i.1) % 2 = 0 := by omega
-        have hdiv0 : (2 * i.1) / 2 = i.1 := by omega
+        have hev0 : (2 * i.val) % 2 = 0 := by omega
+        have hdiv0 : (2 * i.val) / 2 = i.val := by omega
         simp only [hev0, hdiv0, i.isLt, ↓reduceIte, ↓reduceDIte]
         rw [smul_sub, smul_sub, smul_comm (b i) ((c₀⁻¹ : ℝ) : 𝕜), smul_comm (b i) ((c₀⁻¹ : ℝ) : 𝕜),
           neg_smul, smul_neg, sub_eq_add_neg]
@@ -1174,7 +1175,7 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
       obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup univ hne (fun i : Fin n ↦ ‖u i‖₊)
       have hnorm_eq : ‖u‖ = ‖u i₀‖ := by
         rw [Pi.norm_def, hi₀]; rfl
-      have hle := μ₀.norm_apply_le (finToFinsupp u) i₀.1
+      have hle := μ₀.norm_apply_le (finToFinsupp u) i₀.val
       rw [finToFinsupp_apply] at hle
       simp only [i₀.isLt, ↓reduceDIte] at hle
       linarith [hnorm_eq, hu_norm]
@@ -1282,14 +1283,14 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
       let v := ∑ i : Fin (2 ^ (j + 1)), rademacherChar 𝕜 (δ i) • Finsupp.single (i : ℕ) (1 : 𝕜)
       have hv_apply (k : ℕ) :
           v k = if hk : k < 2 ^ (j + 1) then rademacherChar 𝕜 (δ ⟨k, hk⟩) else 0 := by
-        simp only [v, Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+        simp only [v, sum_apply, smul_apply, Finsupp.single_apply, smul_eq_mul]
         split_ifs with hk
         · rw [Finset.sum_eq_single ⟨k, hk⟩]
           · simp
-          · intro i _ hne; simp [Fin.ext_iff.not.1 hne]
+          · intro i _ hne; simp [Ne.symm (Fin.ext_iff.not.1 hne)]
           · intro h; exact absurd (mem_univ _) h
         · refine Finset.sum_eq_zero fun i _ ↦ ?_
-          simp [show (i : ℕ) ≠ k by omega]
+          simp [show k ≠ (i : ℕ) by omega]
       rcases h2j with h0 | h1
       · obtain ⟨T, hTS, hTcard⟩ := exists_subset_card_eq h0
         let Tnat : Finset ℕ := T.image Fin.val
@@ -1311,7 +1312,7 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
           rw [card_image_of_injective _ Fin.val_injective, hTcard]
         have hfilt : v.filter (· ∈ Tnat) = -(indicatorVec 𝕜 Tnat) := by
           ext k
-          rw [Finsupp.filter_apply, hv_apply, Finsupp.neg_apply, indicatorVec_apply]
+          rw [Finsupp.filter_apply, hv_apply, neg_apply, indicatorVec_apply]
           by_cases hk : k ∈ Tnat
           · obtain ⟨i, hiT, rfl⟩ := mem_image.1 hk
             have hδi : δ i ≠ 0 := (mem_filter.1 (hTS hiT)).2
@@ -1328,7 +1329,7 @@ theorem exists_spreadingNorm_of_no_cotype [Nontrivial X]
       have hdecomp : diffEmbed u =
           u.mapDomain (fun n : ℕ ↦ 2 * n) - u.mapDomain (fun n : ℕ ↦ 2 * n + 1) := by
         ext k
-        rw [diffEmbed_apply, Finsupp.sub_apply]
+        rw [diffEmbed_apply, sub_apply]
         by_cases hev : k % 2 = 0
         · have hk0 : 2 * (k / 2) = k := by omega
           have hnot1 : k ∉ Set.range (fun n : ℕ ↦ 2 * n + 1) := by

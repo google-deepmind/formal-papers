@@ -294,7 +294,7 @@ lemma zmodChar_add (N : ℕ) [NeZero N] (a b : ZMod N) :
             ((q : ℂ) + ((((a + b).val : ℝ) / (N : ℝ)) : ℂ)) := by rw [h1]
       _ = 2 * Real.pi * Complex.I * (((a + b).val : ℝ) / (N : ℝ)) +
             (q : ℂ) * (2 * Real.pi * Complex.I) := by ring
-  rw [hexp_eq, Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
+  rw [hexp_eq, Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
 
 lemma zmodChar_norm (N : ℕ) (k : ZMod N) : ‖zmodChar N k‖ = 1 := by
   have h : 2 * Real.pi * Complex.I * ((k.val : ℝ) / (N : ℝ)) =

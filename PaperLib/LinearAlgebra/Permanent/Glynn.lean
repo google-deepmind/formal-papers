@@ -38,6 +38,12 @@ determinant and permanent polynomials `Matrix.detPoly` and `Matrix.permPoly` in
 * `Matrix.glynn_fin_two_rat_witness`, `Matrix.not_mem_glynnIndexSet_fin_two_neg_one`,
   `Matrix.permanent_fin_two_zmod_two_sharpness`: non-vacuity and characteristic-two sharpness
   witnesses.
+
+## References
+
+* Robin Houston, Adam P. Goucher, Nathaniel Johnston, *A New Formula for the Determinant and
+  Bounds on Its Tensor and Waring Ranks*, arXiv:2301.06586 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -492,7 +498,7 @@ formula. -/
 theorem glynn_fin_two_rat_witness :
     let M : Matrix (Fin 2) (Fin 2) ℚ :=
       Matrix.of fun i j ↦
-        match i.1, j.1 with
+        match i.val, j.val with
         | 0, 0 => 1
         | 0, 1 => 2
         | 1, 0 => 3

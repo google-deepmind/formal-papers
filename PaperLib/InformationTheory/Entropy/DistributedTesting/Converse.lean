@@ -23,6 +23,11 @@ Stein-regime converse upper bound:
 
 - `PaperLib.InformationTheory.klDiv_iidBlockPMF`
 - `PaperLib.InformationTheory.maxExponent_le_klDiv`
+
+## References
+
+* Shun Watanabe, *On Sub-optimality of Random Binning for Distributed Hypothesis Testing*,
+  arXiv:2201.13005 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

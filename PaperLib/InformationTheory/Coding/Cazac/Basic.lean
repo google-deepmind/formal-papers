@@ -56,6 +56,11 @@ non-zero cyclic lag $d \neq 0$. Building on `Mathlib.Analysis.Fourier.ZMod` (`ZM
 * `PaperLib.ZMod.biphaseFour`, `PaperLib.ZMod.isCazac_biphaseFour`,
   `PaperLib.ZMod.isConstantAmplitude_const_one`, `PaperLib.ZMod.not_isCazac_const_one`: concrete
   positive and negative witnesses on `ZMod 4`.
+
+## References
+
+* Fredrik Berggren, Branislav M. Popovic, *Permutation Polynomial Interleaved Zadoff-Chu
+  Sequences*, arXiv:2306.15945 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

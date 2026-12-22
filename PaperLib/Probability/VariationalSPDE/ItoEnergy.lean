@@ -891,7 +891,7 @@ private lemma satisfiesMeanVariationalEnergy_exp_single (γ : ℝ) :
       ‖Real.exp (-γ * t) • EuclideanSpace.single (0 : Fin 2) (1 : ℝ)‖ ^ 2 =
         Real.exp (-2 * γ * t) := by
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), hnorm_e, mul_one,
-      ← Real.exp_nat_mul]; congr 1; ring
+      ← Real.exp_natCast_mul]; congr 1; ring
   have hpair (t : ℝ) :
       2 * (innerSL ℝ ((-γ) • (Real.exp (-γ * t) • EuclideanSpace.single (0 : Fin 2) (1 : ℝ))))
           (Real.exp (-γ * t) • EuclideanSpace.single (0 : Fin 2) (1 : ℝ)) +

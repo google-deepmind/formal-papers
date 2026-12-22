@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Data.Int.Interval
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -61,6 +62,11 @@ norm-Euclidean division, and right greatest common divisors with left Bézout id
   `EisensteinQuaternion.exists_normSq_sub_mul_lt`, `EisensteinQuaternion.exists_right_gcd_bezout`:
   finite norm shells, unit and dyadic shell cardinalities, two-sided unit criterion, right
   norm-Euclidean division, and right greatest common divisors with left Bézout identities.
+
+## References
+
+* Dandan Chen, Rong Chen, *Congruence modulo 4 for Andrews' integer partition with even parts
+  below odd parts*, arXiv:2110.12682 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

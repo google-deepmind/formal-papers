@@ -264,9 +264,9 @@ lemma projSupFamily_trace_eq_sSup {D : M → ℝ≥0∞} (hT : StarProjection.Is
       linarith
   refine hsum_q.tsum_le_of_sum_range_le fun N ↦ ?_
   let G := (Finset.range N).filter fun n ↦ ∃ x : S, f x = n
-  let F : Finset S := G.attach.image fun n ↦ (Finset.mem_filter.mp n.2).2.choose
-  have hsum_F : ∑ n ∈ G.attach, (τ (p (Finset.mem_filter.mp n.2).2.choose)).re =
-      ∑ n ∈ G.attach, (τ (q n.1)).re := by
+  let F : Finset S := G.attach.image fun n ↦ (Finset.mem_filter.mp n.property).2.choose
+  have hsum_F : ∑ n ∈ G.attach, (τ (p (Finset.mem_filter.mp n.property).2.choose)).re =
+      ∑ n ∈ G.attach, (τ (q n.val)).re := by
     refine Finset.sum_congr rfl fun ⟨n, hn⟩ _ ↦ ?_
     have hex : ∃ x : S, f x = n := (Finset.mem_filter.mp hn).2
     dsimp only [q]
@@ -278,8 +278,8 @@ lemma projSupFamily_trace_eq_sSup {D : M → ℝ≥0∞} (hT : StarProjection.Is
           by_cases h : ∃ x : S, f x = n
           · simp only [h, ↓reduceIte]
           · simp only [h, ↓reduceIte, q, ↓reduceDIte, map_zero, Complex.zero_re]
-      _ = ∑ n ∈ G.attach, (τ (q n.1)).re := (Finset.sum_attach G _).symm
-      _ = ∑ n ∈ G.attach, (τ (p (Finset.mem_filter.mp n.2).2.choose)).re := hsum_F.symm
+      _ = ∑ n ∈ G.attach, (τ (q n.val)).re := (Finset.sum_attach G _).symm
+      _ = ∑ n ∈ G.attach, (τ (p (Finset.mem_filter.mp n.property).2.choose)).re := hsum_F.symm
       _ = ∑ x ∈ F, (τ (p x)).re := by
           symm
           refine Finset.sum_image ?_
@@ -299,11 +299,11 @@ private lemma popaBlock_offDiag_sum_le {D : M → ℝ≥0∞}
     {m : ℕ} (u : Fin m → M) (hu : ∀ j, star (u j) * u j = 1 ∧ u j * star (u j) = 1)
     {α t : ℝ} (S : Set (PopaBlock M m))
     (hS_orth : S.Pairwise fun β₁ β₂ ↦ β₁.p * β₂.p = 0)
-    (ht_def : t = sSup { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.1.p).re })
+    (ht_def : t = sSup { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.val.p).re })
     (ht_le1 : t ≤ 1)
     (hS_err : ∀ F : Finset S,
-      ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 ≤ popaBarrier α t)
-    {P : M} (hP_def : P = projSupFamily (fun β : S ↦ β.1.p))
+      ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 ≤ popaBarrier α t)
+    {P : M} (hP_def : P = projSupFamily (fun β : S ↦ β.val.p))
     (hPp : IsStarProjection P) (hP_τ : (τ P).re = t) :
     ∑ j : Fin m, ‖τ.toGNS (P * u j * (1 - P))‖ ^ 2 ≤ popaBarrier α t := by
   let Q : M := 1 - P
@@ -314,31 +314,31 @@ private lemma popaBlock_offDiag_sum_le {D : M → ℝ≥0∞}
     refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
     let δ₀ : ℝ := min 1 (δ / (3 * ((m : ℝ) + 1)))
     have hδ₀_pos : 0 < δ₀ := lt_min one_pos (by positivity)
-    have hF_ex : ∃ F : Finset S, t - δ₀ ^ 2 < ∑ β ∈ F, (τ β.1.p).re := by
-      have hne : { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.1.p).re }.Nonempty := ⟨0, ∅, by simp⟩
-      have hlt : t - δ₀ ^ 2 < sSup { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.1.p).re } := by
+    have hF_ex : ∃ F : Finset S, t - δ₀ ^ 2 < ∑ β ∈ F, (τ β.val.p).re := by
+      have hne : { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.val.p).re }.Nonempty := ⟨0, ∅, by simp⟩
+      have hlt : t - δ₀ ^ 2 < sSup { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.val.p).re } := by
         rw [← ht_def]; nlinarith [sq_pos_of_pos hδ₀_pos]
       obtain ⟨_, ⟨F, rfl⟩, hr⟩ := exists_lt_of_lt_csSup hne hlt
       exact ⟨F, hr⟩
     obtain ⟨F, hF_gt⟩ := hF_ex
-    let P_F : M := ∑ β ∈ F, β.1.p
+    let P_F : M := ∑ β ∈ F, β.val.p
     have hPFp : IsStarProjection P_F :=
-      isStarProjection_finset_sum F (fun β : S ↦ β.1.p) (fun β _ ↦ β.1.hp)
-        (fun β₁ _ β₂ _ hne ↦ hS_orth β₁.2 β₂.2 (Subtype.coe_ne_coe.mpr hne))
+      isStarProjection_finset_sum F (fun β : S ↦ β.val.p) (fun β _ ↦ β.val.hp)
+        (fun β₁ _ β₂ _ hne ↦ hS_orth β₁.property β₂.property (Subtype.coe_ne_coe.mpr hne))
     have hPFle : StarProjection.ProjLe P_F P := by
       rw [StarProjection.projLe_iff, Finset.sum_mul, hP_def]
-      exact Finset.sum_congr rfl fun β _ ↦ (projLe_projSupFamily _ (fun b : S ↦ b.1.hp) β).mul_eq
+      exact Finset.sum_congr rfl fun β _ ↦ (projLe_projSupFamily _ (fun b : S ↦ b.val.hp) β).mul_eq
     have hdiffp := projLe_isStarProjection_sub hPp hPFp hPFle
     have hdiff_norm : ‖τ.toGNS (P - P_F)‖ ≤ δ₀ := by
       have hsq : ‖τ.toGNS (P - P_F)‖ ^ 2 ≤ δ₀ ^ 2 := by
         rw [norm_toGNS_proj_sq τ hdiffp, map_sub, map_sum, Complex.sub_re, Complex.re_sum, hP_τ]
         linarith
       nlinarith [norm_nonneg (τ.toGNS (P - P_F)), hδ₀_pos]
-    have hQp0 : ∀ β ∈ F, Q * β.1.p = 0 := fun β _ ↦ by
-      have hle : StarProjection.ProjLe β.1.p P :=
-        hP_def ▸ projLe_projSupFamily (fun b : S ↦ b.1.p) (fun b ↦ b.1.hp) β
-      calc Q * β.1.p = Q * (P * β.1.p) := by rw [hle.mul_eq_right β.1.hp hPp]
-        _ = (Q * P) * β.1.p := by rw [mul_assoc]
+    have hQp0 : ∀ β ∈ F, Q * β.val.p = 0 := fun β _ ↦ by
+      have hle : StarProjection.ProjLe β.val.p P :=
+        hP_def ▸ projLe_projSupFamily (fun b : S ↦ b.val.p) (fun b ↦ b.val.hp) β
+      calc Q * β.val.p = Q * (P * β.val.p) := by rw [hle.mul_eq_right β.val.hp hPp]
+        _ = (Q * P) * β.val.p := by rw [mul_assoc]
         _ = 0 := by rw [hQP, zero_mul]
     have hPF_le1 : (τ P_F).re ≤ 1 := by
       have hdiff_nn : 0 ≤ (τ (P - P_F)).re := by
@@ -442,17 +442,17 @@ private lemma popaBlock_extension_step {D : M → ℝ≥0∞} (hM : M.IsInjectiv
     (S : Set (PopaBlock M m))
     (hS_pos : ∀ β ∈ S, 0 < (τ β.p).re)
     (hS_orth : S.Pairwise fun β₁ β₂ ↦ β₁.p * β₂.p = 0)
-    (t : ℝ) (ht_def : t = sSup { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.1.p).re })
+    (t : ℝ) (ht_def : t = sSup { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.val.p).re })
     (ht_lt : t < 1 - γ)
     (hS_err : ∀ F : Finset S,
-      ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 ≤ popaBarrier α t) :
+      ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 ≤ popaBarrier α t) :
     ∃ β₀ : PopaBlock M m,
       0 < (τ β₀.p).re ∧
       (∀ β ∈ S, β.p * β₀.p = 0 ∧ β₀.p * β.p = 0) ∧
       t + (τ β₀.p).re ≤ 1 - γ ∧
       ∑ j : Fin m, ‖τ.toGNS (u j * β₀.p - β₀.b j)‖ ^ 2 ≤
         popaBarrier α (t + (τ β₀.p).re) - popaBarrier α t := by
-  let P : M := projSupFamily (fun β : S ↦ β.1.p)
+  let P : M := projSupFamily (fun β : S ↦ β.val.p)
   have hPp : IsStarProjection P := isStarProjection_projSupFamily _
   let Q : M := 1 - P
   have hQp : IsStarProjection Q := hPp.one_sub
@@ -463,8 +463,9 @@ private lemma popaBlock_extension_step {D : M → ℝ≥0∞} (hM : M.IsInjectiv
   have hPQ1 : P + Q = 1 := by dsimp only [Q]; abel
   have hP_τ : (τ P).re = t := by
     rw [ht_def]
-    exact projSupFamily_trace_eq_sSup hT hτ hτ_proj (fun β : S ↦ β.1.p) (fun β ↦ β.1.hp)
-      (fun β₁ β₂ hne ↦ hS_orth β₁.2 β₂.2 (Subtype.coe_ne_coe.mpr hne)) (fun β ↦ hS_pos β.1 β.2)
+    exact projSupFamily_trace_eq_sSup hT hτ hτ_proj (fun β : S ↦ β.val.p) (fun β ↦ β.val.hp)
+      (fun β₁ β₂ hne ↦ hS_orth β₁.property β₂.property (Subtype.coe_ne_coe.mpr hne))
+          (fun β ↦ hS_pos β.val β.property)
   have ht_nn : 0 ≤ t := by
     rw [← hP_τ, hτ_proj P hPp, Complex.ofReal_re]; exact ENNReal.toReal_nonneg
   have hQ_τ : (τ Q).re = 1 - t := by
@@ -473,33 +474,35 @@ private lemma popaBlock_extension_step {D : M → ℝ≥0∞} (hM : M.IsInjectiv
   have h_PuQ_le : ∑ j : Fin m, ‖τ.toGNS (P * u j * Q)‖ ^ 2 ≤ popaBarrier α t :=
     popaBlock_offDiag_sum_le hτ hτ_proj u hu S hS_orth ht_def (by linarith) hS_err rfl hPp hP_τ
   let hQp' := isStarProjection_coe hQp
-  let N := cornerVonNeumannAlgebra M Q.2 hQp'
-  let ι := cornerEmbed M Q.2 hQp'
+  let N := cornerVonNeumannAlgebra M Q.property hQp'
+  let ι := cornerEmbed M Q.property hQp'
   let X : Fin m → N := fun j ↦
-    ⟨compressOp Q.1 (u j).1, compressOp_mem_cornerVonNeumannAlgebra Q.2 hQp' (u j).2⟩
+    ⟨compressOp Q.val (u j).val, compressOp_mem_cornerVonNeumannAlgebra Q.property hQp'
+        (u j).property⟩
   have hX_norm : ∀ j, ‖X j‖ ≤ 1 := fun j ↦ by
-    have hQ1 : ‖Q.1‖ ≤ 1 := by change ‖Q‖ ≤ 1; exact norm_le_one_of_isStarProjection hQp
-    have hu1 : ‖(u j).1‖ ≤ 1 := by
+    have hQ1 : ‖Q.val‖ ≤ 1 := by change ‖Q‖ ≤ 1; exact norm_le_one_of_isStarProjection hQp
+    have hu1 : ‖(u j).val‖ ≤ 1 := by
       change ‖u j‖ ≤ 1; exact norm_le_one_of_star_mul_self_eq_one (hu j).1
-    change ‖compressOp Q.1 (u j).1‖ ≤ 1
+    change ‖compressOp Q.val (u j).val‖ ≤ 1
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ ?_
-    calc ‖compressOp Q.1 (u j).1 x‖
-        = ‖(cornerSubspace Q.1).starProjection ((u j).1 x.1)‖ := rfl
-      _ = ‖Q.1 ((u j).1 x.1)‖ := by rw [starProjection_cornerSubspace_eq hQp']
-      _ ≤ ‖Q.1‖ * ‖(u j).1 x.1‖ := Q.1.le_opNorm _
-      _ ≤ 1 * (‖(u j).1‖ * ‖x.1‖) :=
-          mul_le_mul hQ1 ((u j).1.le_opNorm x.1) (norm_nonneg _) zero_le_one
+    calc ‖compressOp Q.val (u j).val x‖
+        = ‖(cornerSubspace Q.val).starProjection ((u j).val x.val)‖ := rfl
+      _ = ‖Q.val ((u j).val x.val)‖ := by rw [starProjection_cornerSubspace_eq hQp']
+      _ ≤ ‖Q.val‖ * ‖(u j).val x.val‖ := Q.val.le_opNorm _
+      _ ≤ 1 * (‖(u j).val‖ * ‖x.val‖) :=
+          mul_le_mul hQ1 ((u j).val.le_opNorm x.val) (norm_nonneg _) zero_le_one
       _ ≤ 1 * (1 * ‖x‖) :=
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hu1 (norm_nonneg _)) zero_le_one
       _ = 1 * ‖x‖ := by ring
   obtain ⟨β₀, hp_pos, hPp0, hpP0, hts_le, herr⟩ := popaBlock_from_corner
-    (hM.cornerVonNeumannAlgebra Q.2 hQp') (isTypeII1Factor_cornerVonNeumannAlgebra hT hQp hQ_ne0)
+    (hM.cornerVonNeumannAlgebra Q.property hQp')
+        (isTypeII1Factor_cornerVonNeumannAlgebra hT hQp hQ_ne0)
     hτ hτ_proj ι hPp hQp hPQ hQP hPQ1 (Subtype.ext (liftCornerOp_one hQp'))
     (fun r ↦ cornerDimension_def D hQp r) u hu X
-    (fun j ↦ Subtype.ext (liftCornerOp_compressOp hQp' (u j).1)) hX_norm
+    (fun j ↦ Subtype.ext (liftCornerOp_compressOp hQp' (u j).val)) hX_norm
     hα hγ ht_nn ht_lt hQ_τ h_PuQ_le
   refine ⟨β₀, hp_pos, fun β hβ ↦ ?_, hts_le, herr⟩
-  have hle := projLe_projSupFamily (fun b : S ↦ b.1.p) (fun b ↦ b.1.hp) ⟨β, hβ⟩
+  have hle := projLe_projSupFamily (fun b : S ↦ b.val.p) (fun b ↦ b.val.hp) ⟨β, hβ⟩
   refine ⟨?_, ?_⟩
   · calc β.p * β₀.p = (β.p * P) * β₀.p := by rw [hle.mul_eq]
       _ = β.p * (P * β₀.p) := by rw [mul_assoc]
@@ -518,17 +521,18 @@ private lemma popaBlock_zorn_exhaustion {D : M → ℝ≥0∞} (hM : M.IsInjecti
     ∃ (S : Set (PopaBlock M m)) (F₀ : Finset S),
       (∀ β ∈ S, 0 < (τ β.p).re) ∧
       (S.Pairwise fun β₁ β₂ ↦ β₁.p * β₂.p = 0) ∧
-      1 - 2 * γ < ∑ β ∈ F₀, (τ β.1.p).re ∧
-      ∑ β ∈ F₀, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 ≤
+      1 - 2 * γ < ∑ β ∈ F₀, (τ β.val.p).re ∧
+      ∑ β ∈ F₀, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 ≤
         popaBarrier α (1 - γ) := by
   let tot : Set (PopaBlock M m) → ℝ :=
-    fun S ↦ sSup { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.1.p).re }
+    fun S ↦ sSup { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.val.p).re }
   let 𝔓 : Set (Set (PopaBlock M m)) :=
     { S | (∀ β ∈ S, 0 < (τ β.p).re) ∧
           (S.Pairwise fun β₁ β₂ ↦ β₁.p * β₂.p = 0) ∧
-          (∀ F : Finset S, ∑ β ∈ F, (τ β.1.p).re ≤ 1 - γ) ∧
+          (∀ F : Finset S, ∑ β ∈ F, (τ β.val.p).re ≤ 1 - γ) ∧
           (∀ F : Finset S,
-            ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 ≤ popaBarrier α (tot S)) }
+            ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 ≤
+                popaBarrier α (tot S)) }
   have htot_nonneg : ∀ S ∈ 𝔓, 0 ≤ tot S := fun S hS ↦
     le_csSup ⟨1 - γ, fun _ ⟨F, hF⟩ ↦ hF ▸ hS.2.2.1 F⟩ ⟨∅, by simp⟩
   have htot_le : ∀ S ∈ 𝔓, tot S ≤ 1 - γ := fun S hS ↦
@@ -541,20 +545,20 @@ private lemma popaBlock_zorn_exhaustion {D : M → ℝ≥0∞} (hM : M.IsInjecti
         fun β₁ ⟨T₁, hT₁, h1⟩ β₂ ⟨T₂, hT₂, h2⟩ hne ↦
           (hch.total hT₁ hT₂).elim (fun h ↦ (hc hT₂).2.1 (h h1) h2 hne)
             (fun h ↦ (hc hT₁).2.1 h1 (h h2) hne)
-      have hU_tr : ∀ F : Finset U, ∑ β ∈ F, (τ β.1.p).re ≤ 1 - γ := fun F ↦ by
+      have hU_tr : ∀ F : Finset U, ∑ β ∈ F, (τ β.val.p).re ≤ 1 - γ := fun F ↦ by
         obtain ⟨T, hTc, FT, hsum⟩ := exists_finset_mem_chain_of_sUnion hc_ne hch F
         rw [hsum fun β ↦ (τ β.p).re]; exact (hc hTc).2.2.1 FT
       have hU_err : ∀ F : Finset U,
-          ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 ≤ popaBarrier α (tot U) :=
+          ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 ≤ popaBarrier α (tot U) :=
         fun F ↦ by
           obtain ⟨T, hTc, FT, hsum⟩ := exists_finset_mem_chain_of_sUnion hc_ne hch F
           rw [hsum fun β ↦ ∑ j : Fin m, ‖τ.toGNS (u j * β.p - β.b j)‖ ^ 2]
           have hT_le_U : tot T ≤ tot U := by
             refine csSup_le ⟨0, ∅, by simp⟩ fun _ ⟨G, hG⟩ ↦ ?_
             rw [hG]
-            let GU : Finset U := G.map ⟨fun β ↦ ⟨β.1, Set.subset_sUnion_of_mem hTc β.2⟩,
+            let GU : Finset U := G.map ⟨fun β ↦ ⟨β.val, Set.subset_sUnion_of_mem hTc β.property⟩,
               fun a b h ↦ Subtype.ext (by simpa using h)⟩
-            have hsum' : ∑ β ∈ G, (τ β.1.p).re = ∑ β ∈ GU, (τ β.1.p).re := by
+            have hsum' : ∑ β ∈ G, (τ β.val.p).re = ∑ β ∈ GU, (τ β.val.p).re := by
               rw [Finset.sum_map]; rfl
             rw [hsum']
             exact le_csSup ⟨1 - γ, fun _ ⟨H, hH⟩ ↦ hH ▸ hU_tr H⟩ ⟨GU, rfl⟩
@@ -567,7 +571,7 @@ private lemma popaBlock_zorn_exhaustion {D : M → ℝ≥0∞} (hM : M.IsInjecti
       · have htot0 : tot ∅ = 0 := by
           dsimp only [tot]
           have hset : { r : ℝ | ∃ G : Finset (∅ : Set (PopaBlock M m)),
-              r = ∑ β ∈ G, (τ β.1.p).re } = {0} := by
+              r = ∑ β ∈ G, (τ β.val.p).re } = {0} := by
             ext r; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
             exact ⟨fun ⟨G, hG⟩ ↦ by rw [Finset.eq_empty_of_isEmpty G] at hG; simpa using hG,
               fun hr ↦ ⟨∅, by simpa using hr⟩⟩
@@ -597,43 +601,43 @@ private lemma popaBlock_zorn_exhaustion {D : M → ℝ≥0∞} (hM : M.IsInjecti
       · exact (hβ₀_orth β₂ h2).2
       · exact (hβ₀_orth β₁ h1).1
       · exact hSP.2.1 h1 h2 hne
-    have hS'_tr : ∀ F' : Finset S', ∑ β ∈ F', (τ β.1.p).re ≤ 1 - γ := fun F' ↦ by
+    have hS'_tr : ∀ F' : Finset S', ∑ β ∈ F', (τ β.val.p).re ≤ 1 - γ := fun F' ↦ by
       obtain ⟨F, hsplit⟩ := finset_insert_split_sum S β₀ F'
       have h1 := hsplit (fun β ↦ (τ β.p).re) hβ₀_pos.le
-      have hF_le : ∑ β ∈ F, (τ β.1.p).re ≤ tot S :=
+      have hF_le : ∑ β ∈ F, (τ β.val.p).re ≤ tot S :=
         le_csSup ⟨1 - γ, fun _ ⟨G, hG⟩ ↦ hG ▸ hSP.2.2.1 G⟩ ⟨F, rfl⟩
       linarith
     have htot_S'_ge : tot S + (τ β₀.p).re ≤ tot S' := by
-      have hbdd : BddAbove { r : ℝ | ∃ F' : Finset S', r = ∑ β ∈ F', (τ β.1.p).re } :=
+      have hbdd : BddAbove { r : ℝ | ∃ F' : Finset S', r = ∑ β ∈ F', (τ β.val.p).re } :=
         ⟨1 - γ, fun _ ⟨F', hF'⟩ ↦ hF' ▸ hS'_tr F'⟩
       have hsub : tot S ≤ tot S' - (τ β₀.p).re := by
         refine csSup_le ⟨0, ∅, by simp⟩ fun _ ⟨F, hF⟩ ↦ ?_
         rw [hF]
         let β₀' : S' := ⟨β₀, Set.mem_insert β₀ S⟩
         let F_in : Finset S' := F.map
-          ⟨fun β ↦ ⟨β.1, Set.mem_insert_of_mem β₀ β.2⟩,
+          ⟨fun β ↦ ⟨β.val, Set.mem_insert_of_mem β₀ β.property⟩,
             fun a b h ↦ Subtype.ext (by simpa using h)⟩
         have hnot : β₀' ∉ F_in := fun hm ↦ by
           obtain ⟨β, _, hβ⟩ := Finset.mem_map.mp hm
-          have heq : β.1 = β₀ := congrArg Subtype.val hβ
-          exact hβ₀_not_mem (heq ▸ β.2)
+          have heq : β.val = β₀ := congrArg Subtype.val hβ
+          exact hβ₀_not_mem (heq ▸ β.property)
         classical
         let F' : Finset S' := insert β₀' F_in
-        have hsum : ∑ β ∈ F', (τ β.1.p).re = (τ β₀.p).re + ∑ β ∈ F, (τ β.1.p).re := by
+        have hsum : ∑ β ∈ F', (τ β.val.p).re = (τ β₀.p).re + ∑ β ∈ F, (τ β.val.p).re := by
           rw [Finset.sum_insert hnot, Finset.sum_map]; rfl
         have hle := le_csSup hbdd ⟨F', rfl⟩
         linarith
       linarith
     have hS'_err : ∀ F' : Finset S',
-        ∑ β ∈ F', ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 ≤ popaBarrier α (tot S') :=
+        ∑ β ∈ F', ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 ≤ popaBarrier α (tot S') :=
       fun F' ↦ by
         obtain ⟨F, hsplit⟩ := finset_insert_split_sum S β₀ F'
         have h2 := hsplit (fun β ↦ ∑ j : Fin m, ‖τ.toGNS (u j * β.p - β.b j)‖ ^ 2)
           (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
         have htot_S'_le : tot S' ≤ 1 - γ :=
           csSup_le ⟨0, ∅, by simp⟩ fun _ ⟨G, hG⟩ ↦ hG ▸ hS'_tr G
-        calc ∑ β ∈ F', ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2
-            ≤ (∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2) +
+        calc ∑ β ∈ F', ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2
+            ≤ (∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2) +
                 ∑ j : Fin m, ‖τ.toGNS (u j * β₀.p - β₀.b j)‖ ^ 2 := h2
           _ ≤ popaBarrier α (tot S) +
                 (popaBarrier α (tot S + (τ β₀.p).re) - popaBarrier α (tot S)) :=
@@ -644,8 +648,8 @@ private lemma popaBlock_zorn_exhaustion {D : M → ℝ≥0∞} (hM : M.IsInjecti
     have hS'_mem : S' ∈ 𝔓 := ⟨hS'_pos, hS'_orth, hS'_tr, hS'_err⟩
     have heq := hSmax.eq_of_le hS'_mem (Set.subset_insert β₀ S)
     exact hβ₀_not_mem (heq ▸ Set.mem_insert β₀ S)
-  have hne : { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.1.p).re }.Nonempty := ⟨0, ∅, by simp⟩
-  have hlt : 1 - 2 * γ < sSup { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.1.p).re } := by
+  have hne : { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.val.p).re }.Nonempty := ⟨0, ∅, by simp⟩
+  have hlt : 1 - 2 * γ < sSup { r : ℝ | ∃ F : Finset S, r = ∑ β ∈ F, (τ β.val.p).re } := by
     change 1 - 2 * γ < tot S; linarith
   obtain ⟨_, ⟨F₀, rfl⟩, hr⟩ := exists_lt_of_lt_csSup hne hlt
   exact ⟨S, F₀, hSP.1, hSP.2.1, hr, htot_eq ▸ hSP.2.2.2 F₀⟩
@@ -681,39 +685,39 @@ theorem exists_finDim_matrixSum_approx_unitaries {D : M → ℝ≥0∞} (hM : M.
   have hα_pos : 0 < α := by positivity
   obtain ⟨S, F₀, hS_pos, hS_orth, hF₀_gt, hF₀_err⟩ :=
     popaBlock_zorn_exhaustion hM hT hτ hτ_proj u hu hα_pos hγ_pos hγ_le
-  let P₀ : M := ∑ β ∈ F₀, β.1.p
+  let P₀ : M := ∑ β ∈ F₀, β.val.p
   have hP₀p : IsStarProjection P₀ :=
-    isStarProjection_finset_sum F₀ (fun β : S ↦ β.1.p) (fun β _ ↦ β.1.hp)
-      (fun β₁ _ β₂ _ hne ↦ hS_orth β₁.2 β₂.2 (Subtype.coe_ne_coe.mpr hne))
+    isStarProjection_finset_sum F₀ (fun β : S ↦ β.val.p) (fun β _ ↦ β.val.hp)
+      (fun β₁ _ β₂ _ hne ↦ hS_orth β₁.property β₂.property (Subtype.coe_ne_coe.mpr hne))
   let q₀ : M := 1 - P₀
   have hq₀p : IsStarProjection q₀ := hP₀p.one_sub
-  have hB_err : ∑ j : Fin m, ‖τ.toGNS (u j - ∑ β ∈ F₀, β.1.b j)‖ ^ 2 < ε :=
+  have hB_err : ∑ j : Fin m, ‖τ.toGNS (u j - ∑ β ∈ F₀, β.val.b j)‖ ^ 2 < ε :=
     popaBlock_finset_approx_err_lt hτ u hu F₀ hS_orth hγ_pos rfl hγ_eps hε hF₀_gt hF₀_err
   by_cases hq₀_zero : q₀ = 0
   · have hP₀_one : P₀ = 1 := by dsimp only [q₀] at hq₀_zero; exact (sub_eq_zero.mp hq₀_zero).symm
     let L : ℕ := F₀.card
     let eqL : Fin L ≃ F₀ := (Fintype.equivFinOfCardEq (Fintype.card_coe F₀)).symm
-    let k : Fin L → ℕ := fun l ↦ (eqL l).1.1.k
-    let e : (l : Fin L) → Fin (k l) → Fin (k l) → M := fun l ↦ (eqL l).1.1.e
-    choose c_fn hc_fn using fun (l : Fin L) (j : Fin m) ↦ (eqL l).1.1.hb_span j
-    refine ⟨L, k, e, fun j l ↦ c_fn l j, fun l ↦ (eqL l).1.1.hk,
-      fun l ↦ (eqL l).1.1.he_star, fun l ↦ (eqL l).1.1.he_mul,
-      fun l₁ l₂ hne ↦ PopaBlock.e_mul_e_eq_zero (hS_orth (eqL l₁).1.2 (eqL l₂).1.2
+    let k : Fin L → ℕ := fun l ↦ (eqL l).val.val.k
+    let e : (l : Fin L) → Fin (k l) → Fin (k l) → M := fun l ↦ (eqL l).val.val.e
+    choose c_fn hc_fn using fun (l : Fin L) (j : Fin m) ↦ (eqL l).val.val.hb_span j
+    refine ⟨L, k, e, fun j l ↦ c_fn l j, fun l ↦ (eqL l).val.val.hk,
+      fun l ↦ (eqL l).val.val.he_star, fun l ↦ (eqL l).val.val.he_mul,
+      fun l₁ l₂ hne ↦ PopaBlock.e_mul_e_eq_zero (hS_orth (eqL l₁).val.property (eqL l₂).val.property
         (fun h ↦ hne (eqL.injective (Subtype.ext (Subtype.ext h))))), ?_,
-      fun l r ↦ PopaBlock.diag_pos hτ _ (hS_pos _ (eqL l).1.2) r, ?_⟩
+      fun l r ↦ PopaBlock.diag_pos hτ _ (hS_pos _ (eqL l).val.property) r, ?_⟩
     · calc ∑ l : Fin L, ∑ r : Fin (k l), e l r r
-          = ∑ l : Fin L, (eqL l).1.1.p := Finset.sum_congr rfl fun l _ ↦ (eqL l).1.1.he_sum
-        _ = ∑ β : F₀, β.1.1.p := Equiv.sum_comp eqL (fun β : F₀ ↦ β.1.1.p)
-        _ = P₀ := Finset.sum_coe_sort F₀ (fun β : S ↦ β.1.p)
+          = ∑ l : Fin L, (eqL l).val.val.p := Finset.sum_congr rfl fun l _ ↦ (eqL l).val.val.he_sum
+        _ = ∑ β : F₀, β.val.val.p := Equiv.sum_comp eqL (fun β : F₀ ↦ β.val.val.p)
+        _ = P₀ := Finset.sum_coe_sort F₀ (fun β : S ↦ β.val.p)
         _ = 1 := hP₀_one
     · have hB_eq : ∀ j : Fin m,
           ∑ l : Fin L, ∑ r : Fin (k l), ∑ s : Fin (k l), c_fn l j r s • e l r s =
-            ∑ β ∈ F₀, β.1.b j := fun j ↦ by
+            ∑ β ∈ F₀, β.val.b j := fun j ↦ by
         calc ∑ l : Fin L, ∑ r : Fin (k l), ∑ s : Fin (k l), c_fn l j r s • e l r s
-            = ∑ l : Fin L, (eqL l).1.1.b j :=
+            = ∑ l : Fin L, (eqL l).val.val.b j :=
               Finset.sum_congr rfl fun l _ ↦ (hc_fn l j).symm
-          _ = ∑ β : F₀, β.1.1.b j := Equiv.sum_comp eqL (fun β : F₀ ↦ β.1.1.b j)
-          _ = ∑ β ∈ F₀, β.1.b j := Finset.sum_coe_sort F₀ (fun β : S ↦ β.1.b j)
+          _ = ∑ β : F₀, β.val.val.b j := Equiv.sum_comp eqL (fun β : F₀ ↦ β.val.val.b j)
+          _ = ∑ β ∈ F₀, β.val.b j := Finset.sum_coe_sort F₀ (fun β : S ↦ β.val.b j)
       simpa only [hB_eq] using hB_err
   · have hq₀_pos : 0 < (τ q₀).re := by
       rw [hτ_proj q₀ hq₀p, Complex.ofReal_re]
@@ -739,29 +743,29 @@ theorem exists_finDim_matrixSum_approx_unitaries {D : M → ℝ≥0∞} (hM : M.
         hb_span := fun _ ↦ ⟨fun _ _ ↦ 0, by simp⟩ }
     let L : ℕ := F₀.card + 1
     let eqF : Fin F₀.card ≃ F₀ := (Fintype.equivFinOfCardEq (Fintype.card_coe F₀)).symm
-    let blk : Fin L → PopaBlock M m := Fin.lastCases β_extra (fun l ↦ (eqF l).1.1)
+    let blk : Fin L → PopaBlock M m := Fin.lastCases β_extra (fun l ↦ (eqF l).val.val)
     have hblk_pos : ∀ l : Fin L, 0 < (τ (blk l).p).re := fun l ↦
       Fin.lastCases (by simpa [blk, β_extra] using hq₀_pos)
-        (fun i ↦ by simpa [blk] using hS_pos _ (eqF i).1.2) l
+        (fun i ↦ by simpa [blk] using hS_pos _ (eqF i).val.property) l
     have hblk_orth : ∀ l₁ l₂ : Fin L, l₁ ≠ l₂ → (blk l₁).p * (blk l₂).p = 0 := by
-      have hβq : ∀ β ∈ F₀, β.1.p * q₀ = 0 := fun β hβ ↦ by
-        have hle : StarProjection.ProjLe β.1.p P₀ :=
-          projLe_finset_sum (fun b _ ↦ b.1.hp)
-            (fun b₁ _ b₂ _ hne ↦ hS_orth b₁.2 b₂.2 (Subtype.coe_ne_coe.mpr hne)) hβ
+      have hβq : ∀ β ∈ F₀, β.val.p * q₀ = 0 := fun β hβ ↦ by
+        have hle : StarProjection.ProjLe β.val.p P₀ :=
+          projLe_finset_sum (fun b _ ↦ b.val.hp)
+            (fun b₁ _ b₂ _ hne ↦ hS_orth b₁.property b₂.property (Subtype.coe_ne_coe.mpr hne)) hβ
         dsimp only [q₀]; rw [mul_sub, mul_one, hle.mul_eq, sub_self]
       intro l₁
       refine Fin.lastCases ?_ (fun i₁ ↦ ?_) l₁
       · intro l₂
         refine Fin.lastCases (fun h ↦ absurd rfl h) (fun i₂ _ ↦ ?_) l₂
         simp only [blk, Fin.lastCases_last, Fin.lastCases_castSucc, β_extra]
-        exact StarProjection.mul_eq_zero_symm_of_isStarProjection (eqF i₂).1.1.hp hq₀p
-          (hβq (eqF i₂).1 (eqF i₂).2)
+        exact StarProjection.mul_eq_zero_symm_of_isStarProjection (eqF i₂).val.val.hp hq₀p
+          (hβq (eqF i₂).val (eqF i₂).property)
       · intro l₂
         refine Fin.lastCases (fun _ ↦ ?_) (fun i₂ h ↦ ?_) l₂
         · simp only [blk, Fin.lastCases_last, Fin.lastCases_castSucc, β_extra]
-          exact hβq (eqF i₁).1 (eqF i₁).2
+          exact hβq (eqF i₁).val (eqF i₁).property
         · simp only [blk, Fin.lastCases_castSucc]
-          exact hS_orth (eqF i₁).1.2 (eqF i₂).1.2 (fun heq ↦
+          exact hS_orth (eqF i₁).val.property (eqF i₂).val.property (fun heq ↦
             h (congrArg Fin.castSucc (eqF.injective (Subtype.ext (Subtype.ext heq)))))
     choose c_fn hc_fn using fun (l : Fin L) (j : Fin m) ↦ (blk l).hb_span j
     refine ⟨L, fun l ↦ (blk l).k, fun l ↦ (blk l).e, fun j l ↦ c_fn l j,
@@ -770,23 +774,23 @@ theorem exists_finDim_matrixSum_approx_unitaries {D : M → ℝ≥0∞} (hM : M.
       fun l r ↦ PopaBlock.diag_pos hτ _ (hblk_pos l) r, ?_⟩
     · calc ∑ l : Fin L, ∑ r : Fin (blk l).k, (blk l).e r r
           = ∑ l : Fin L, (blk l).p := Finset.sum_congr rfl fun l _ ↦ (blk l).he_sum
-        _ = (∑ l : Fin F₀.card, (eqF l).1.1.p) + q₀ := by
+        _ = (∑ l : Fin F₀.card, (eqF l).val.val.p) + q₀ := by
             rw [Fin.sum_univ_castSucc]; simp [blk, β_extra]
         _ = P₀ + q₀ := by
-            rw [Equiv.sum_comp eqF (fun β : F₀ ↦ β.1.1.p),
-              Finset.sum_coe_sort F₀ (fun β : S ↦ β.1.p)]
+            rw [Equiv.sum_comp eqF (fun β : F₀ ↦ β.val.val.p),
+              Finset.sum_coe_sort F₀ (fun β : S ↦ β.val.p)]
         _ = 1 := by dsimp only [q₀]; abel
     · have hB_eq : ∀ j : Fin m,
           ∑ l : Fin L, ∑ r : Fin (blk l).k, ∑ s : Fin (blk l).k, c_fn l j r s • (blk l).e r s =
-            ∑ β ∈ F₀, β.1.b j := fun j ↦ by
+            ∑ β ∈ F₀, β.val.b j := fun j ↦ by
         calc ∑ l : Fin L, ∑ r : Fin (blk l).k, ∑ s : Fin (blk l).k,
                 c_fn l j r s • (blk l).e r s
             = ∑ l : Fin L, (blk l).b j := Finset.sum_congr rfl fun l _ ↦ (hc_fn l j).symm
-          _ = (∑ l : Fin F₀.card, (eqF l).1.1.b j) + 0 := by
+          _ = (∑ l : Fin F₀.card, (eqF l).val.val.b j) + 0 := by
               rw [Fin.sum_univ_castSucc]; simp [blk, β_extra]
-          _ = ∑ β ∈ F₀, β.1.b j := by
-              rw [add_zero, Equiv.sum_comp eqF (fun β : F₀ ↦ β.1.1.b j),
-                Finset.sum_coe_sort F₀ (fun β : S ↦ β.1.b j)]
+          _ = ∑ β ∈ F₀, β.val.b j := by
+              rw [add_zero, Equiv.sum_comp eqF (fun β : F₀ ↦ β.val.val.b j),
+                Finset.sum_coe_sort F₀ (fun β : S ↦ β.val.b j)]
       simpa only [hB_eq] using hB_err
 
 /-- **Popa's algebraic exhaustion theorem**: in an injective concrete Type $\mathrm{II}_1$ factor

@@ -67,6 +67,8 @@ Within `PaperLib.Semigroups`:
   1996, DOI `10.1007/978-3-0348-9206-3`.
 * Wolfgang Arendt, Charles J. K. Batty, Matthias Hieber, and Frank Neubrander, *Vector-valued
   Laplace Transforms and Cauchy Problems*, Springer, 2001, DOI `10.1007/978-3-0348-5075-9`.
+* Loris Arnold, *Behavior of Kreiss bounded $C_0$-semigroups on a Hilbert space*,
+  arXiv:2206.10426 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +160,7 @@ private lemma bochnerFourier_dampedHalfLine_sq_props (S : StronglyContinuousSemi
   have hpt2 : ∀ t ∈ Set.Ioi (0 : ℝ), ‖Real.exp (-(b * t)) • S.realOperator t x‖ ^ 2 ≤
       (M₁ * ‖x‖) ^ 2 * Real.exp (-2 * (b - ω₁) * t) := fun t ht ↦ by
     have hexp : Real.exp (-((b - ω₁) * t)) ^ 2 = Real.exp (-2 * (b - ω₁) * t) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     calc ‖Real.exp (-(b * t)) • S.realOperator t x‖ ^ 2
         ≤ (M₁ * ‖x‖ * Real.exp (-((b - ω₁) * t))) ^ 2 :=
           pow_le_pow_left₀ (norm_nonneg _) (norm_exp_neg_mul_realOperator_le hb ht.le x) 2
@@ -314,14 +316,14 @@ private lemma integrable_pairing_vert_majorant (S : StronglyContinuousSemigroup 
   have hcont_x : Continuous (fun s : ℝ ↦ A.resolvent ((b : ℂ) + (s : ℂ) * Complex.I) x) :=
     (ContinuousLinearMap.apply ℂ H x).continuous.comp <| continuousOn_univ.mp <|
       (LinearPMap.analyticOnNhd_resolvent A).continuousOn.comp (by fun_prop) fun s _ ↦
-        S.mem_resolventSet_complexGenerator hS hb (by simp [hb_gt])
+        S.mem_continuousResolventSet_complexGenerator hS hb (by simp [hb_gt])
   have hcont_y : Continuous (fun s : ℝ ↦ A.adjoint.resolvent ((b : ℂ) - (s : ℂ) * Complex.I) y) :=
     (ContinuousLinearMap.apply ℂ H y).continuous.comp <| continuousOn_univ.mp <|
       (LinearPMap.analyticOnNhd_resolvent A.adjoint).continuousOn.comp (by fun_prop) fun s _ ↦ by
         simpa [sub_eq_add_neg] using PaperLib.LinearPMap.conj_mem_resolventSet_adjoint
           (dense_complexGenerator_domain S hS)
-          (S.mem_resolventSet_complexGenerator hS hb (lambda := (b : ℂ) + (s : ℂ) * Complex.I)
-            (by simp [hb_gt]))
+          (S.mem_continuousResolventSet_complexGenerator hS hb
+            (lambda := (b : ℂ) + (s : ℂ) * Complex.I) (by simp [hb_gt]))
   have hm_meas : AEStronglyMeasurable m volume :=
     (hcont_y.norm.mul hcont_x.norm).aestronglyMeasurable
   by_cases hx0 : x = 0
@@ -360,7 +362,8 @@ private lemma integrable_pairing_vert_majorant (S : StronglyContinuousSemigroup 
 
 omit [CompleteSpace H] in
 private lemma norm_resolvent_strip_le {B : H →ₗ.[ℂ] H} {δ K b u s : ℝ}
-    (hδ : 0 < δ) (hu : u ∈ Set.Icc (0 : ℝ) b) (hmem : {z : ℂ | -δ < z.re} ⊆ B.resolventSet)
+    (hδ : 0 < δ) (hu : u ∈ Set.Icc (0 : ℝ) b)
+    (hmem : {z : ℂ | -δ < z.re} ⊆ B.continuousResolventSet)
     (hbound : ∀ z : ℂ, -δ < z.re → ‖B.resolvent z‖ ≤ K) (w : H) :
     ‖B.resolvent ((u : ℂ) + (s : ℂ) * Complex.I) w‖ ≤
       (1 + b * K) * ‖B.resolvent ((b : ℂ) + (s : ℂ) * Complex.I) w‖ := by
@@ -396,7 +399,7 @@ private lemma norm_resolvent_strip_le {B : H →ₗ.[ℂ] H} {δ K b u s : ℝ}
 private lemma norm_pairing_resolvent_sq_vert_le (S : StronglyContinuousSemigroup H)
     (hS : S.IsComplexLinear) {δ K b u s : ℝ} (hδ : 0 < δ) (hK : 0 ≤ K)
     (hu : u ∈ Set.Icc (0 : ℝ) b)
-    (hmem : {z : ℂ | -δ < z.re} ⊆ (S.complexGenerator hS).resolventSet)
+    (hmem : {z : ℂ | -δ < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ z : ℂ, -δ < z.re → ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K)
     (x y : H) :
     ‖⟪y, (LinearPMap.resolvent (S.complexGenerator hS)
@@ -405,7 +408,7 @@ private lemma norm_pairing_resolvent_sq_vert_le (S : StronglyContinuousSemigroup
         (‖((S.complexGenerator hS).adjoint.resolvent ((b : ℂ) - (s : ℂ) * Complex.I)) y‖ *
           ‖((S.complexGenerator hS).resolvent ((b : ℂ) + (s : ℂ) * Complex.I)) x‖) := by
   set A := S.complexGenerator hS
-  have hadj_mem : {z : ℂ | -δ < z.re} ⊆ A.adjoint.resolventSet := fun z hz ↦ by
+  have hadj_mem : {z : ℂ | -δ < z.re} ⊆ A.adjoint.continuousResolventSet := fun z hz ↦ by
     simpa only [starRingEnd_self_apply] using PaperLib.LinearPMap.conj_mem_resolventSet_adjoint
       (dense_complexGenerator_domain S hS) (hmem (by simpa using hz : -δ < (starRingEnd ℂ z).re))
   have hadj_bound : ∀ z : ℂ, -δ < z.re → ‖A.adjoint.resolvent z‖ ≤ K := fun z hz ↦ by
@@ -418,7 +421,7 @@ private lemma norm_pairing_resolvent_sq_vert_le (S : StronglyContinuousSemigroup
   have hrew : ∀ r : ℝ, (r : ℂ) + ((-s : ℝ) : ℂ) * Complex.I = (r : ℂ) - (s : ℂ) * Complex.I :=
     fun r ↦ by push_cast; ring
   rw [hrew u, hrew b] at hRy
-  have hu_mem : (u : ℂ) + (s : ℂ) * Complex.I ∈ A.resolventSet :=
+  have hu_mem : (u : ℂ) + (s : ℂ) * Complex.I ∈ A.continuousResolventSet :=
     hmem (by simp; linarith [hu.1])
   have hadj_eq := PaperLib.LinearPMap.adjoint_resolvent_eq_resolvent_adjoint
     (dense_complexGenerator_domain S hS) hu_mem
@@ -516,7 +519,7 @@ private lemma fourier_inversion_resolvent_sq_vert (S : StronglyContinuousSemigro
     refine hm_scaled.mono' hcont.aestronglyMeasurable (.of_forall fun v ↦ ?_)
     rw [hFφ_eq v]
     have hadj_res := PaperLib.LinearPMap.adjoint_resolvent_eq_resolvent_adjoint
-      (dense_complexGenerator_domain S hS) (S.mem_resolventSet_complexGenerator hS hb
+      (dense_complexGenerator_domain S hS) (S.mem_continuousResolventSet_complexGenerator hS hb
         (lambda := (b : ℂ) + ((2 * Real.pi * v : ℝ) : ℂ) * Complex.I) (by simp [hb_gt]))
     rw [show starRingEnd ℂ ((b : ℂ) + ((2 * Real.pi * v : ℝ) : ℂ) * Complex.I) =
         (b : ℂ) - ((2 * Real.pi * v : ℝ) : ℂ) * Complex.I by apply Complex.ext <;> simp]
@@ -562,7 +565,7 @@ private lemma exists_gt_norm_add_neg_lt {f : ℝ → ℝ} (hf : Integrable f) (N
 
 private lemma contour_shift_resolvent_sq_vert (S : StronglyContinuousSemigroup H)
     (hS : S.IsComplexLinear) {δ K ω₁ M₁ b : ℝ} (hδ : 0 < δ) (hK : 0 ≤ K)
-    (hmem : {z : ℂ | -δ < z.re} ⊆ (S.complexGenerator hS).resolventSet)
+    (hmem : {z : ℂ | -δ < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ z : ℂ, -δ < z.re → ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K)
     (hb : S.HasGrowthBound ω₁ M₁) (hb_gt : ω₁ < b) (hb_pos : 0 < b) {t : ℝ} (ht : 0 < t)
     (x y : H) :
@@ -575,13 +578,15 @@ private lemma contour_shift_resolvent_sq_vert (S : StronglyContinuousSemigroup H
   set A := S.complexGenerator hS
   let g : ℂ → ℂ := fun z ↦ Complex.exp (z * (t : ℂ)) * ⟪y, (A.resolvent z ^ 2) x⟫_ℂ
   have hg_diff : DifferentiableOn ℂ g {z : ℂ | -δ < z.re} := by
-    have hres_diff : DifferentiableOn ℂ A.resolvent A.resolventSet :=
+    have hres_diff : DifferentiableOn ℂ A.resolvent A.continuousResolventSet :=
       (LinearPMap.analyticOnNhd_resolvent A).differentiableOn
-    have happ1 : DifferentiableOn ℂ (fun z ↦ A.resolvent z x) A.resolventSet :=
+    have happ1 : DifferentiableOn ℂ (fun z ↦ A.resolvent z x) A.continuousResolventSet :=
       fun z hz ↦ (hres_diff z hz).clm_apply (differentiableWithinAt_const x)
-    have happ2 : DifferentiableOn ℂ (fun z ↦ A.resolvent z (A.resolvent z x)) A.resolventSet :=
+    have happ2 :
+        DifferentiableOn ℂ (fun z ↦ A.resolvent z (A.resolvent z x)) A.continuousResolventSet :=
       fun z hz ↦ (hres_diff z hz).clm_apply (happ1 z hz)
-    have hinner : DifferentiableOn ℂ (fun z ↦ ⟪y, (A.resolvent z ^ 2) x⟫_ℂ) A.resolventSet :=
+    have hinner :
+        DifferentiableOn ℂ (fun z ↦ ⟪y, (A.resolvent z ^ 2) x⟫_ℂ) A.continuousResolventSet :=
       ((innerSL ℂ y).differentiable.comp_differentiableOn happ2).congr fun z _ ↦ by simp [sq]
     exact ((Complex.differentiable_exp.comp
       (differentiable_id.mul_const _)).differentiableOn.mul (hinner.mono hmem))
@@ -680,12 +685,12 @@ private lemma contour_shift_resolvent_sq_vert (S : StronglyContinuousSemigroup H
   exact sub_eq_zero.mp (tendsto_nhds_unique (hVb.sub hV0) hhoriz_zero)
 
 /-- **Linear-in-time decay estimate from a bounded resolvent on `{z | -δ < z.re}`**:
-if `δ > 0`, `{z : ℂ | -δ < z.re} ⊆ (S.complexGenerator hS).resolventSet`, and `‖R(z, A)‖ ≤ K` on
-that half-plane, then there exists `C₀ > 0` such that `t * ‖S.realOperator t x‖ ≤ C₀ * ‖x‖` for
-all `t > 0` and `x : H`. -/
+if `δ > 0`, `{z : ℂ | -δ < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet`, and
+`‖R(z, A)‖ ≤ K` on that half-plane, then there exists `C₀ > 0` such that
+`t * ‖S.realOperator t x‖ ≤ C₀ * ‖x‖` for all `t > 0` and `x : H`. -/
 theorem exists_mul_norm_realOperator_le_of_resolvent_bounded_halfPlane_neg
     (S : StronglyContinuousSemigroup H) (hS : S.IsComplexLinear) {δ K : ℝ} (hδ : 0 < δ)
-    (hmem : {z : ℂ | -δ < z.re} ⊆ (S.complexGenerator hS).resolventSet)
+    (hmem : {z : ℂ | -δ < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ z : ℂ, -δ < z.re → ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K) :
     ∃ C₀ > 0, ∀ t > 0, ∀ x : H, t * ‖S.realOperator t x‖ ≤ C₀ * ‖x‖ := by
   let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
@@ -754,7 +759,7 @@ such that `{z : ℂ | -δ < z.re} ⊆ ρ(A)` for some `δ > 0` and `‖R(z, A)�
 `{z : ℂ | -δ < z.re}`, then `S` is uniformly bounded: `∃ M : ℝ, S.HasGrowthBound 0 M`. -/
 theorem hasGrowthBound_zero_of_resolvent_bounded_halfPlane_neg
     (S : StronglyContinuousSemigroup H) (hS : S.IsComplexLinear) {δ : ℝ} (hδ : 0 < δ)
-    (hmem : {z : ℂ | -δ < z.re} ⊆ (S.complexGenerator hS).resolventSet)
+    (hmem : {z : ℂ | -δ < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∃ K : ℝ, ∀ z : ℂ, -δ < z.re →
       ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K) :
     ∃ M : ℝ, S.HasGrowthBound 0 M := by
@@ -799,7 +804,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 `S.HasGrowthBound r M` for every `r > ω₀`. -/
 theorem hasGrowthBound_of_resolvent_bounded_halfPlane (S : StronglyContinuousSemigroup H)
     (hS : S.IsComplexLinear) {ω₀ : ℝ}
-    (hmem : {z : ℂ | ω₀ < z.re} ⊆ (S.complexGenerator hS).resolventSet)
+    (hmem : {z : ℂ | ω₀ < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∃ K : ℝ, ∀ z : ℂ, ω₀ < z.re →
       ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K) :
     ∀ r : ℝ, ω₀ < r → ∃ M : ℝ, S.HasGrowthBound r M := by
@@ -812,8 +817,10 @@ theorem hasGrowthBound_of_resolvent_bounded_halfPlane (S : StronglyContinuousSem
   have hδ : 0 < δ := by dsimp only [δ]; linarith
   have hadd : ∀ z : ℂ, -δ < z.re → ω₀ < (z + (r : ℂ)).re := fun z hz ↦ by
     simp only [Complex.add_re, Complex.ofReal_re]; dsimp only [δ] at hz; linarith
-  have hmemT : {z : ℂ | -δ < z.re} ⊆ (T.complexGenerator hT).resolventSet := fun z hz ↦ by
-    rw [hgenT, TauCeti.LinearPMap.mem_resolventSet_subScalar_iff]; exact hmem (hadd z hz)
+  have hmemT : {z : ℂ | -δ < z.re} ⊆ (T.complexGenerator hT).continuousResolventSet :=
+    fun z hz ↦ by
+      rw [hgenT, TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff]
+      exact hmem (hadd z hz)
   have hboundT : ∃ K' : ℝ, ∀ z : ℂ, -δ < z.re →
       ‖LinearPMap.resolvent (T.complexGenerator hT) z‖ ≤ K' := ⟨K, fun z hz ↦ by
     rw [hgenT, TauCeti.LinearPMap.resolvent_subScalar (hmem (hadd z hz))]
@@ -831,7 +838,7 @@ theorem hasGrowthBound_of_resolvent_bounded_halfPlane (S : StronglyContinuousSem
 `‖R(z, A)‖` is uniformly bounded on `{z : ℂ | ω₀ < z.re}`, then `S.growthBound ≤ ω₀`. -/
 theorem growthBound_le_of_resolvent_bounded_halfPlane (S : StronglyContinuousSemigroup H)
     (hS : S.IsComplexLinear) {ω₀ : ℝ}
-    (hmem : {z : ℂ | ω₀ < z.re} ⊆ (S.complexGenerator hS).resolventSet)
+    (hmem : {z : ℂ | ω₀ < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∃ K : ℝ, ∀ z : ℂ, ω₀ < z.re →
       ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K) :
     S.growthBound ≤ (ω₀ : EReal) :=
@@ -845,7 +852,7 @@ theorem growthBound_le_of_resolvent_bounded_halfPlane (S : StronglyContinuousSem
 theorem growthBound_le_of_resolvent_bounded_halfPlanes (S : StronglyContinuousSemigroup H)
     (hS : S.IsComplexLinear) {ω₀ : ℝ}
     (h : ∀ ω : ℝ, ω₀ < ω →
-      {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).resolventSet ∧
+      {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet ∧
         ∃ K : ℝ, ∀ z : ℂ, ω < z.re → ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K) :
     S.growthBound ≤ (ω₀ : EReal) :=
   ereal_le_of_forall_gt S.growthBound_lt_top fun r hr ↦
@@ -858,7 +865,7 @@ theorem growthBound_le_of_resolvent_bounded_halfPlanes (S : StronglyContinuousSe
 theorem hasGrowthBound_of_resolvent_bounded_halfPlanes (S : StronglyContinuousSemigroup H)
     (hS : S.IsComplexLinear) {ω₀ : ℝ}
     (h : ∀ ω : ℝ, ω₀ < ω →
-      {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).resolventSet ∧
+      {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet ∧
         ∃ K : ℝ, ∀ z : ℂ, ω < z.re → ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K) :
     ∀ r : ℝ, ω₀ < r → ∃ M : ℝ, S.HasGrowthBound r M := fun _ hr ↦
   S.exists_hasGrowthBound_of_growthBound_lt
@@ -872,11 +879,11 @@ theorem growthBound_eq_sInf_resolvent_bounded (S : StronglyContinuousSemigroup H
     (hS : S.IsComplexLinear) :
     S.growthBound =
       sInf ((fun ω : ℝ ↦ (ω : EReal)) ''
-        {ω : ℝ | {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).resolventSet ∧
+        {ω : ℝ | {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet ∧
           ∃ K : ℝ, ∀ z : ℂ, ω < z.re →
             ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K}) := by
   let S_res : EReal := sInf ((fun ω : ℝ ↦ (ω : EReal)) ''
-    {ω : ℝ | {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).resolventSet ∧
+    {ω : ℝ | {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet ∧
       ∃ K : ℝ, ∀ z : ℂ, ω < z.re → ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ K})
   change S.growthBound = S_res
   refine le_antisymm ?_ ?_
@@ -887,7 +894,8 @@ theorem growthBound_eq_sInf_resolvent_bounded (S : StronglyContinuousSemigroup H
     refine le_sInf ?_
     rintro _ ⟨ω₀, ⟨M, hb⟩, rfl⟩
     have hlt_forall : ∀ ω : ℝ, ω₀ < ω → S_res ≤ (ω : EReal) := fun ω hω ↦
-      sInf_le ⟨ω, ⟨S.setOf_lt_re_subset_resolventSet_complexGenerator hS (hb.mono_omega hω.le),
+      sInf_le ⟨ω,
+        ⟨S.setOf_lt_re_subset_continuousResolventSet_complexGenerator hS (hb.mono_omega hω.le),
         M / (ω - ω₀), fun z hz ↦
           (S.norm_resolvent_complexGenerator_le hS hb (hω.trans hz)).trans
             (div_le_div_of_nonneg_left (zero_le_one.trans hb.one_le) (sub_pos.mpr hω)
@@ -932,7 +940,7 @@ example :
         ring
     S.growthBound = 1 ∧
       (∀ ω : ℝ, 1 < ω →
-        {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).resolventSet ∧
+        {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet ∧
           ∀ z : ℂ, ω < z.re →
             ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ (ω - 1)⁻¹) ∧
       (1 : ℂ) ∈ (S.complexGenerator hS).spectrum := by
@@ -946,12 +954,12 @@ example :
     simp
   have hb1 : S.HasGrowthBound 1 1 := by
     simpa using (StronglyContinuousSemigroup.id_hasGrowthBound (X := ℂ)).expShift (lambda := -1)
-  refine ⟨hgb, fun ω hω ↦ ⟨S.setOf_lt_re_subset_resolventSet_complexGenerator hS
+  refine ⟨hgb, fun ω hω ↦ ⟨S.setOf_lt_re_subset_continuousResolventSet_complexGenerator hS
     (hb1.mono_omega hω.le), fun z hz ↦ ?_⟩, ?_⟩
   · rw [← one_div]
     exact (S.norm_resolvent_complexGenerator_le hS hb1 (hω.trans hz)).trans
       (one_div_le_one_div_of_le (sub_pos.mpr hω) (by linarith))
-  · rw [LinearPMap.mem_spectrum_iff, LinearPMap.mem_resolventSet_iff]
+  · rw [LinearPMap.mem_spectrum_iff, LinearPMap.mem_continuousResolventSet_iff]
     rintro ⟨R, hR⟩
     have hgen_eq : S.complexGenerator hS = LinearPMap.subScalar (0 : ℂ →ₗ.[ℂ] ℂ) (-1 : ℂ) := by
       rw [hS_eq, StronglyContinuousSemigroup.complexGenerator_expShift_eq
@@ -980,7 +988,7 @@ example :
             rw [LinearPMap.restrictScalars_apply]; rfl)
     S.growthBound = (-1 : EReal) ∧
       ∀ ω : ℝ, -1 < ω →
-        {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).resolventSet ∧
+        {z : ℂ | ω < z.re} ⊆ (S.complexGenerator hS).continuousResolventSet ∧
           ∀ z : ℂ, ω < z.re →
             ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ (ω + 1)⁻¹ := by
   intro B S hS
@@ -998,7 +1006,7 @@ example :
   have hb_neg1 : S.HasGrowthBound (-1) 1 := by
     rw [heq]
     simpa using (StronglyContinuousSemigroup.id_hasGrowthBound (X := ℂ)).expShift (lambda := 1)
-  refine ⟨hgb, fun ω hω ↦ ⟨S.setOf_lt_re_subset_resolventSet_complexGenerator hS
+  refine ⟨hgb, fun ω hω ↦ ⟨S.setOf_lt_re_subset_continuousResolventSet_complexGenerator hS
     (hb_neg1.mono_omega hω.le), fun z hz ↦ ?_⟩⟩
   have hle := S.norm_resolvent_complexGenerator_le hS hb_neg1 (hω.trans hz)
   rw [sub_neg_eq_add] at hle; rw [← one_div]

@@ -29,6 +29,11 @@ exact-width conjunctive terms.
 * `BooleanFunction.Term.orderedVars`, `BooleanFunction.Term.orderedPolarities`: the strictly
   increasing order embedding `Fin W ↪o Fin k` and polarity tuple `Fin W → Bool` of an exact-width
   conjunctive term with distinct variables.
+
+## References
+
+* Fred Tyrrell, *New Lower Bounds for Cap Sets*, arXiv:2209.10045 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

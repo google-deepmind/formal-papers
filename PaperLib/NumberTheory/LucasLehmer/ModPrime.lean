@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Algebra.LinearRecurrence.Lucas
+public import PaperLib.NumberTheory.LehmerSequence.LucasBridge
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
 
 import Mathlib.Data.Nat.Choose.Dvd
@@ -51,6 +52,11 @@ $(V_n(P, Q))$ modulo odd primes $p \nmid Q$ without coprimality or non-degenerac
 * `PaperLib.LucasSequence.lucasRank_one_one_five`, `PaperLib.LucasSequence.lucasRank_two_two_five`,
   `PaperLib.LucasSequence.not_two_dvd_sub_legendreSym_div_lucasRank_two_one_five`,
   `PaperLib.LucasSequence.lucasRank_one_five_five_eq_zero`.
+
+## References
+
+* Futa Matsumoto, *Relationship between Vieta-Lucas polynomials and Lucas sequences*,
+  arXiv:2212.07690 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -345,15 +351,11 @@ end PrimeIndexCongruences
 
 section RankAndCarmichael
 
-private lemma prime_coprime_natAbs_of_not_dvd {p : ℕ} {Q : ℤ} (hp : p.Prime)
-    (hQ : ¬ (p : ℤ) ∣ Q) : Nat.Coprime p Q.natAbs :=
-  hp.coprime_iff_not_dvd.mpr fun h ↦ hQ (Int.dvd_natAbs.mp (Int.natCast_dvd_natCast.mpr h))
-
-private lemma zmod_lucasU_eq_zero_iff_dvd_lucasSeqInt (p : ℕ) (P Q : ℤ) (m : ℕ) :
-    lucasU (P : ZMod p) (Q : ZMod p) m = 0 ↔ (p : ℤ) ∣ lucasSeqInt P Q m := by
+private lemma zmod_lucasU_eq_zero_iff_int_dvd (p : ℕ) (P Q : ℤ) (m : ℕ) :
+    lucasU (P : ZMod p) (Q : ZMod p) m = 0 ↔ (p : ℤ) ∣ lucasU P Q m := by
   have hmap := map_lucasU (Int.castRingHom (ZMod p)) P Q m
   simp only [eq_intCast] at hmap
-  rw [← lucasU_int_eq_lucasSeqInt P Q m, ← hmap, ZMod.intCast_zmod_eq_zero_iff_dvd]
+  rw [← hmap, ZMod.intCast_zmod_eq_zero_iff_dvd]
 
 /-- Vanishing of $U_{p - \varepsilon}(P, Q)$ in $\mathrm{ZMod}\, p$ when $p$ is an odd prime and
 $Q \ne 0$, where $\varepsilon = \mathrm{quadraticChar}(\mathrm{ZMod}\, p)(P^2 - 4 Q)$. -/
@@ -405,53 +407,22 @@ theorem int_dvd_lucasU_sub_legendreSym {p : ℕ} [Fact p.Prime] (hp_odd : p ≠ 
 
 /-- Lower bound $r(p) \ge 2$ on `lucasRank P Q p` whenever $p$ is prime and $p \nmid Q$. -/
 theorem two_le_lucasRank_of_prime_not_dvd_Q {p : ℕ} (hp : p.Prime) {P Q : ℤ}
-    (hQ : ¬ (p : ℤ) ∣ Q) : 2 ≤ lucasRank P Q p := by
-  have hpos := lucasRank_pos_of_not_dvd_Q P hp hQ
-  have hne1 : lucasRank P Q p ≠ 1 := by
-    intro h1
-    have hdvd := dvd_lucasSeqInt_lucasRank P hp.one_lt.le
-      (prime_coprime_natAbs_of_not_dvd hp hQ)
-    rw [h1, lucasSeqInt_one] at hdvd
-    exact hp.not_dvd_one (Int.natCast_dvd_natCast.mp hdvd)
-  omega
+    (hQ : ¬ (p : ℤ) ∣ Q) : 2 ≤ lucasRank P Q p :=
+  _root_.two_le_lucasRank_of_not_dvd_Q P hp hQ
 
 /-- Divisibility characterization in $\mathrm{ZMod}\, p$ without coprimality or non-degeneracy:
 for an odd prime $p$ and $P, Q \in \mathbb{Z}$ with $p \nmid Q$,
 $U_m(P, Q) = 0$ in $\mathrm{ZMod}\, p$ if and only if $\mathrm{lucasRank}(P, Q, p) \mid m$. -/
-theorem zmod_lucasU_eq_zero_iff_lucasRank_dvd {p : ℕ} (hp : p.Prime) (hp_odd : p ≠ 2)
+theorem zmod_lucasU_eq_zero_iff_lucasRank_dvd {p : ℕ} (hp : p.Prime) (_hp_odd : p ≠ 2)
     {P Q : ℤ} (hQ : ¬ (p : ℤ) ∣ Q) (m : ℕ) :
     lucasU (P : ZMod p) (Q : ZMod p) m = 0 ↔ lucasRank P Q p ∣ m := by
   have : Fact p.Prime := ⟨hp⟩
   set r : ℕ := lucasRank P Q p
-  have hcop := prime_coprime_natAbs_of_not_dvd hp hQ
-  let m₀ : ℕ := ((p : ℤ) - legendreSym p (P ^ 2 - 4 * Q)).natAbs
-  have hm₀_pos : 1 ≤ m₀ := by
-    have hp2 : 2 ≤ p := hp.two_le
-    have hp3 : 3 ≤ p := by omega
-    have hleg : legendreSym p (P ^ 2 - 4 * Q) ≤ 1 := by
-      rcases eq_or_ne (((P ^ 2 - 4 * Q : ℤ) : ZMod p)) 0 with h0 | hne
-      · rw [(legendreSym.eq_zero_iff p _).mpr h0]; omega
-      · rcases legendreSym.eq_one_or_neg_one p hne with h1 | hm1 <;> omega
-    dsimp [m₀]
-    omega
-  have hm₀_dvd : (p : ℤ) ∣ lucasSeqInt P Q m₀ := by
-    rw [← lucasU_int_eq_lucasSeqInt]
-    exact int_dvd_lucasU_sub_legendreSym hp_odd hQ
-  have hr_spec : 1 ≤ r ∧ (p : ℤ) ∣ lucasSeqInt P Q r := by
-    have hdef : r = sInf {k : ℕ | 1 ≤ k ∧ (p : ℤ) ∣ lucasSeqInt P Q k} := by
-      dsimp [r]
-      rw [lucasRank_def, ite_eq_left_iff.mpr fun h ↦ absurd ⟨hp.one_lt.le, hcop⟩ h]
-    rw [hdef]
-    exact Nat.sInf_mem
-      (⟨m₀, hm₀_pos, hm₀_dvd⟩ : {k : ℕ | 1 ≤ k ∧ (p : ℤ) ∣ lucasSeqInt P Q k}.Nonempty)
-  have hr2 : 2 ≤ r := by
-    by_contra! hlt
-    have hr1 : r = 1 := by omega
-    have h1 : (p : ℤ) ∣ lucasSeqInt P Q 1 := hr1 ▸ hr_spec.2
-    rw [lucasSeqInt_one] at h1
-    exact hp.not_dvd_one (Int.natCast_dvd_natCast.mp h1)
+  have hcop : Nat.Coprime p Q.natAbs :=
+    hp.coprime_iff_not_dvd.mpr fun h ↦ hQ (Int.dvd_natAbs.mp (Int.natCast_dvd_natCast.mpr h))
+  have hr2 : 2 ≤ r := two_le_lucasRank_of_prime_not_dvd_Q hp hQ
   have hur : lucasU (P : ZMod p) (Q : ZMod p) r = 0 :=
-    (zmod_lucasU_eq_zero_iff_dvd_lucasSeqInt p P Q r).mpr hr_spec.2
+    (zmod_lucasU_eq_zero_iff_int_dvd p P Q r).mpr (dvd_lucasSeqInt_lucasRank P hp.one_lt.le hcop)
   refine ⟨fun hm ↦ ?_, fun hrm ↦ ?_⟩
   · have hdiv := Nat.div_add_mod m r
     set q : ℕ := m / r
@@ -476,11 +447,20 @@ theorem zmod_lucasU_eq_zero_iff_lucasRank_dvd {p : ℕ} (hp : p.Prime) (hp_odd :
         exact pow_ne_zero (r * q) hQ_ne hcass.symm
       have huk : lucasU (P : ZMod p) (Q : ZMod p) k = 0 :=
         (mul_eq_zero.mp hadd.symm).resolve_left hsucc_ne
-      have hdvd_k : (p : ℤ) ∣ lucasSeqInt P Q k :=
-        (zmod_lucasU_eq_zero_iff_dvd_lucasSeqInt p P Q k).mp huk
+      have hdvd_k : (p : ℤ) ∣ lucasU P Q k :=
+        (zmod_lucasU_eq_zero_iff_int_dvd p P Q k).mp huk
       have hle := lucasRank_le_of_dvd hp.one_lt.le hcop hkpos hdvd_k
       omega
   · exact zero_dvd_iff.mp (hur ▸ lucasU_dvd_of_dvd (P : ZMod p) (Q : ZMod p) hrm)
+
+/-- Divisibility characterization for `LinearRecurrence.lucasU` over $\mathbb{Z}$ without
+coprimality or non-degeneracy: for an odd prime $p \nmid Q$,
+$(p : \mathbb{Z}) \mid U_m(P, Q) \iff \mathrm{lucasRank}(P, Q, p) \mid m$. -/
+theorem int_dvd_lucasU_iff_lucasRank_dvd {p : ℕ} (hp : p.Prime) (hp_odd : p ≠ 2)
+    {P Q : ℤ} (hQ : ¬ (p : ℤ) ∣ Q) (m : ℕ) :
+    (p : ℤ) ∣ lucasU P Q m ↔ lucasRank P Q p ∣ m :=
+  (zmod_lucasU_eq_zero_iff_int_dvd p P Q m).symm.trans
+    (zmod_lucasU_eq_zero_iff_lucasRank_dvd hp hp_odd hQ m)
 
 /-- Divisibility characterization for `lucasSeqInt` without coprimality or non-degeneracy:
 for an odd prime $p$ and $P, Q \in \mathbb{Z}$ with $p \nmid Q$,
@@ -488,17 +468,7 @@ $(p : \mathbb{Z}) \mid L_m(P, Q) \iff \mathrm{lucasRank}(P, Q, p) \mid m$. -/
 theorem dvd_lucasSeqInt_iff_lucasRank_dvd {p : ℕ} (hp : p.Prime) (hp_odd : p ≠ 2)
     {P Q : ℤ} (hQ : ¬ (p : ℤ) ∣ Q) (m : ℕ) :
     (p : ℤ) ∣ lucasSeqInt P Q m ↔ lucasRank P Q p ∣ m :=
-  (zmod_lucasU_eq_zero_iff_dvd_lucasSeqInt p P Q m).symm.trans
-    (zmod_lucasU_eq_zero_iff_lucasRank_dvd hp hp_odd hQ m)
-
-/-- Divisibility characterization for `LinearRecurrence.lucasU` over $\mathbb{Z}$ without
-coprimality or non-degeneracy: for an odd prime $p \nmid Q$,
-$(p : \mathbb{Z}) \mid U_m(P, Q) \iff \mathrm{lucasRank}(P, Q, p) \mid m$. -/
-theorem int_dvd_lucasU_iff_lucasRank_dvd {p : ℕ} (hp : p.Prime) (hp_odd : p ≠ 2)
-    {P Q : ℤ} (hQ : ¬ (p : ℤ) ∣ Q) (m : ℕ) :
-    (p : ℤ) ∣ lucasU P Q m ↔ lucasRank P Q p ∣ m := by
-  rw [lucasU_int_eq_lucasSeqInt]
-  exact dvd_lucasSeqInt_iff_lucasRank_dvd hp hp_odd hQ m
+  int_dvd_lucasU_iff_lucasRank_dvd hp hp_odd hQ m
 
 /-- Rank divisibility without coprimality: for an odd prime $p \nmid Q$,
 $\mathrm{lucasRank}(P, Q, p) \mid |p - \left(\frac{P^2 - 4 Q}{p}\right)|$. -/
@@ -524,13 +494,10 @@ theorem lucasRank_eq_self_of_dvd_disc {p : ℕ} (hp : p.Prime) (hp_odd : p ≠ 2
 
 /-- Even-rank case without coprimality: for an odd prime $p \nmid Q$ with $(p : \mathbb{Z}) \mid P$,
 $\mathrm{lucasRank}(P, Q, p) = 2$. -/
-theorem lucasRank_eq_two_of_dvd_P {p : ℕ} (hp : p.Prime) (hp_odd : p ≠ 2)
+theorem lucasRank_eq_two_of_dvd_P {p : ℕ} (hp : p.Prime) (_hp_odd : p ≠ 2)
     {P Q : ℤ} (hQ : ¬ (p : ℤ) ∣ Q) (hP : (p : ℤ) ∣ P) :
-    lucasRank P Q p = 2 := by
-  have hdvd2 : lucasRank P Q p ∣ 2 :=
-    (dvd_lucasSeqInt_iff_lucasRank_dvd hp hp_odd hQ 2).mp (by simpa [lucasSeqInt_two] using hP)
-  have hr2 := two_le_lucasRank_of_prime_not_dvd_Q (P := P) hp hQ
-  exact le_antisymm (Nat.le_of_dvd zero_lt_two hdvd2) hr2
+    lucasRank P Q p = 2 :=
+  _root_.lucasRank_eq_two_of_dvd_P hp hP hQ
 
 end RankAndCarmichael
 

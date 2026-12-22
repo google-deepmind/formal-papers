@@ -9,7 +9,11 @@ public import PaperLib.Analysis.ReproducingKernel.Multipliers
 
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Inertia
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Complete Pick Kernels, Shimorin's Condition, and Canonical Irreducible Splitting
@@ -44,6 +48,11 @@ Foundational theory of complete Nevanlinna–Pick kernels and complete Pick pair
 * `RKHS.ne_zero_trans_of_isCompletePickKernel`,
   `RKHS.ne_zero_of_isIrreducible_isCompletePickKernel`,
   `RKHS.existsUnique_partition_of_isCompletePickKernel`.
+
+## References
+
+* Scott McCullough, Georgios Tsikalas, *The complete Pick property for pairs of kernels and
+  Shimorin's factorization*, arXiv:2405.16319 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,7 +269,7 @@ private lemma zeroKernel_empty {k : X → X → ℂ} (hk : Matrix.PosSemidef k) 
   let : Fact (TauCeti.positiveDefiniteKernelOperator k).PosSemidef :=
     ⟨TauCeti.posSemidef_positiveDefiniteKernelOperator hk⟩
   let e : zeroSubmodule hk.KolmogorovSpace ∅ ≃ₗᵢ[ℂ] hk.KolmogorovSpace :=
-    { toFun := fun f ↦ f.1,
+    { toFun := fun f ↦ f.val,
       invFun := fun f ↦ ⟨f, mem_zeroSubmodule_iff.mpr fun _ h ↦ h.elim⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, norm_map' := fun _ ↦ rfl }
@@ -294,16 +303,17 @@ private lemma exists_fin_posSemidef_mul_of_isCompletePickPair {k ℓ : X → X �
     obtain ⟨gm, hgm_psd, hgm_eq⟩ := ih (z ∘ Fin.castSucc)
     obtain ⟨V, hV⟩ := Matrix.posSemidef_iff_eq_conjTranspose_mul_self.mp hgm_psd
     let W : Fin m → Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ := fun i ↦ Matrix.of fun a r ↦
-      if a = 0 then if h : r.1 < m then star (V ⟨r.1, h⟩ i) else 0 else 0
+      if a = 0 then if h : r.val < m then star (V ⟨r.val, h⟩ i) else 0 else 0
     have hWW (i j : Fin m) (a b : Fin (m + 1)) :
         (W i * (W j)ᴴ) a b = if a = 0 ∧ b = 0 then gm i j else 0 := by
       by_cases hab : a = 0 ∧ b = 0
       · rcases hab with ⟨rfl, rfl⟩
         simp only [and_self, ↓reduceIte, Matrix.mul_apply, Matrix.conjTranspose_apply, W,
           Matrix.of_apply, ↓reduceIte, Fin.sum_univ_castSucc]
-        have hlast : (if h : (Fin.last m).1 < m then star (V ⟨(Fin.last m).1, h⟩ i) else 0) *
-            star (if h : (Fin.last m).1 < m then
-              star (V ⟨(Fin.last m).1, h⟩ j) else 0) = 0 := by
+        have hlast :
+            (if h : (Fin.last m).val < m then star (V ⟨(Fin.last m).val, h⟩ i) else 0) *
+              star (if h : (Fin.last m).val < m then
+                star (V ⟨(Fin.last m).val, h⟩ j) else 0) = 0 := by
           simp
         rw [hlast, add_zero, hV, Matrix.mul_apply]
         exact Finset.sum_congr rfl fun r _ ↦ by
@@ -346,9 +356,9 @@ private lemma exists_fin_posSemidef_mul_of_isCompletePickPair {k ℓ : X → X �
     have hM_zero (i j : Fin (m + 1)) (h : i ≠ Fin.last m ∨ j ≠ Fin.last m) : M i j = 0 := by
       rcases h with hi | hj
       · obtain ⟨i₀, rfl⟩ := Fin.exists_castSucc_eq.mpr hi
-        exact (posSemidef_eq_zero_of_diag_eq_zero hM_psd (hM_diag_cast i₀) j).1
+        exact hM_psd.eq_zero_of_apply_self_eq_zero_left (hM_diag_cast i₀)
       · obtain ⟨j₀, rfl⟩ := Fin.exists_castSucc_eq.mpr hj
-        exact (posSemidef_eq_zero_of_diag_eq_zero hM_psd (hM_diag_cast j₀) i).2
+        exact hM_psd.eq_zero_of_apply_self_eq_zero_right (hM_diag_cast j₀)
     let U : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ := Matrix.of fun r j ↦ star (Φ (z j) 0 r)
     let c : ℂ := M (Fin.last m) (Fin.last m) / k (z (Fin.last m)) (z (Fin.last m))
     have hc_nonneg : 0 ≤ c := by
@@ -391,19 +401,20 @@ theorem exists_posSemidef_mul_of_isCompletePickPair {k ℓ : X → X → ℂ}
   have hfin (F : Finset X) :
       ∃ G : X × X → ℂ,
         (∀ x ∈ F, ∀ y ∈ F, ℓ x y = k x y * G (x, y)) ∧
-        (Matrix.of fun i j : F ↦ G (i.1, j.1)).PosSemidef ∧
+        (Matrix.of fun i j : F ↦ G (i.val, j.val)).PosSemidef ∧
         (∀ p : X × X,
           ‖G p‖ ≤ √((ℓ p.1 p.1).re / (k p.1 p.1).re) * √((ℓ p.2 p.2).re / (k p.2 p.2).re)) := by
     let e : Fin (Fintype.card F) ≃ F := (Fintype.equivFin F).symm
     obtain ⟨g, hg_psd, hg_eq⟩ :=
-      exists_fin_posSemidef_mul_of_isCompletePickPair hcp hk_diag (Fintype.card F) (fun i ↦ (e i).1)
+      exists_fin_posSemidef_mul_of_isCompletePickPair hcp hk_diag
+        (Fintype.card F) (fun i ↦ (e i).val)
     let G : X × X → ℂ := fun p ↦
       if h : p.1 ∈ F ∧ p.2 ∈ F then g (e.symm ⟨p.1, h.1⟩) (e.symm ⟨p.2, h.2⟩) else 0
     have hG_eq (x : X) (hx : x ∈ F) (y : X) (hy : y ∈ F) : ℓ x y = k x y * G (x, y) := by
       have h := hg_eq (e.symm ⟨x, hx⟩) (e.symm ⟨y, hy⟩)
       simp only [Equiv.apply_symm_apply] at h; simpa only [G, hx, hy, and_self, ↓reduceDIte] using h
-    have hG_psd : (Matrix.of fun i j : F ↦ G (i.1, j.1)).PosSemidef := by
-      have heq : (Matrix.of fun i j : F ↦ G (i.1, j.1)) = g.submatrix e.symm e.symm := by
+    have hG_psd : (Matrix.of fun i j : F ↦ G (i.val, j.val)).PosSemidef := by
+      have heq : (Matrix.of fun i j : F ↦ G (i.val, j.val)) = g.submatrix e.symm e.symm := by
         ext i j; simp [G]
       exact heq ▸ hg_psd.submatrix e.symm
     have hG_diag (x : X) (hx : x ∈ F) : (G (x, x)).re = (ℓ x x).re / (k x x).re := by
@@ -589,21 +600,11 @@ private lemma posSemidef_matrixMultiplierDefect_schurKernel {k ℓ : X → X →
     (matrixMultiplierDefect k (schurKernel ℓ w) Φ).PosSemidef := by
   classical
   have hconj (a b : X) : conj (ℓ a b) = ℓ b a := posSemidef_conj_apply hℓ a b
-  have hHerm : (matrixMultiplierDefect k (schurKernel ℓ w) Φ).IsHermitian := by
-    ext ⟨z, a⟩ ⟨v, b⟩
-    have h0 := hΦ.isHermitian.apply (z, a) (v, b)
-    simp only [Matrix.conjTranspose_apply, matrixMultiplierDefect_apply, schurKernel_apply,
-      RCLike.star_def] at h0 ⊢
-    have hschur : conj (ℓ v w * ℓ w z / ℓ w w * (1 : Matrix (Fin N) (Fin N) ℂ) b a) =
-        ℓ z w * ℓ w v / ℓ w w * (1 : Matrix (Fin N) (Fin N) ℂ) a b := by
-      rw [map_mul, map_div₀, map_mul, hconj, hconj, hconj, conj_matrix_one_apply,
-        mul_comm (ℓ w v) (ℓ z w)]
-    rw [sub_mul, sub_right_comm, map_sub, h0, hschur, sub_mul, sub_right_comm]
-  refine TauCeti.posSemidef_of_support_posSemidef _ hHerm fun c ↦ ?_
-  let S : Finset X := c.support.image Prod.fst
+  refine Matrix.posSemidef_iff_submatrix_finset.mpr fun s ↦ ?_
+  let S : Finset X := s.image Prod.fst
   let n := Fintype.card S
   let e : Fin n ≃ S := (Fintype.equivFin S).symm
-  let z : Fin n → X := fun i ↦ (e i).1
+  let z : Fin n → X := fun i ↦ (e i).val
   let B : Matrix (Fin n × Fin N) (Fin N) ℂ :=
     Matrix.of fun p b ↦ ℓ (z p.1) w * (1 : Matrix (Fin N) (Fin N) ℂ) p.2 b
   let D : Matrix (Fin N) (Fin N) ℂ := ℓ w w • (1 : Matrix (Fin N) (Fin N) ℂ)
@@ -656,14 +657,13 @@ private lemma posSemidef_matrixMultiplierDefect_schurKernel {k ℓ : X → X →
     simp only [A, Matrix.of_apply, matrixMultiplierDefect_apply, schurKernel_apply]; ring
   rw [hschur_eq] at hschur_psd
   have hsub :
-      (Matrix.of fun i j : c.support ↦
-          matrixMultiplierDefect k (schurKernel ℓ w) Φ i.1 j.1) =
+      (matrixMultiplierDefect k (schurKernel ℓ w) Φ).submatrix (↑) (↑) =
         (Matrix.of fun p q : Fin n × Fin N ↦
             matrixMultiplierDefect k (schurKernel ℓ w) Φ (z p.1, p.2) (z q.1, q.2)).submatrix
-          (fun p : c.support ↦
-            (e.symm ⟨p.1.1, Finset.mem_image.mpr ⟨p.1, p.2, rfl⟩⟩, p.1.2))
-          (fun p : c.support ↦
-            (e.symm ⟨p.1.1, Finset.mem_image.mpr ⟨p.1, p.2, rfl⟩⟩, p.1.2)) := by
+          (fun p : s ↦
+            (e.symm ⟨p.val.1, Finset.mem_image.mpr ⟨p.val, p.property, rfl⟩⟩, p.val.2))
+          (fun p : s ↦
+            (e.symm ⟨p.val.1, Finset.mem_image.mpr ⟨p.val, p.property, rfl⟩⟩, p.val.2)) := by
     ext ⟨⟨x, a⟩, hx⟩ ⟨⟨y, b⟩, hy⟩; simp [z]
   exact hsub ▸ hschur_psd.submatrix _
 
@@ -681,14 +681,14 @@ private lemma isCompletePickPair_schurKernel {k ℓ : X → X → ℂ} (hcp : Is
   let I : Finset (Fin n) := Finset.univ.filter fun i ↦ z i ≠ w
   let m := Fintype.card I
   let e : Fin m ≃ I := (Fintype.equivFin I).symm
-  let zI : Fin m → X := fun j ↦ z (e j).1
-  let WI : Fin m → Matrix (Fin N) (Fin N) ℂ := fun j ↦ W (e j).1
+  let zI : Fin m → X := fun j ↦ z (e j).val
+  let WI : Fin m → Matrix (Fin N) (Fin N) ℂ := fun j ↦ W (e j).val
   have hPI : (pickMatrix k (schurKernel ℓ w) zI WI).PosSemidef := by
     have heq :
         pickMatrix k (schurKernel ℓ w) zI WI =
           (pickMatrix k (schurKernel ℓ w) z W).submatrix
-            (fun p : Fin m × Fin N ↦ ((e p.1).1, p.2))
-            (fun p : Fin m × Fin N ↦ ((e p.1).1, p.2)) := by ext ⟨i, a⟩ ⟨j, b⟩; rfl
+            (fun p : Fin m × Fin N ↦ ((e p.1).val, p.2))
+            (fun p : Fin m × Fin N ↦ ((e p.1).val, p.2)) := by ext ⟨i, a⟩ ⟨j, b⟩; rfl
     exact heq ▸ hP.submatrix _
   obtain ⟨Φ, hΦ_psd, hΦ_int⟩ := hcp.2.2 (m + 1) N (Fin.cons w zI) (Fin.cons 0 WI)
     (posSemidef_schur_block_of_pickMatrix hcp.2.1 hw hPI)
@@ -810,19 +810,19 @@ private lemma zero_restrictions_of_isCompletePickPair {k ℓ : X → X → ℂ}
   obtain ⟨φ₁, hφ₁z, hφ₁w, hφ₁_psd⟩ := hsolve 1 (Or.inl rfl)
   obtain ⟨φ₂, hφ₂z, hφ₂w, hφ₂_psd⟩ := hsolve (-1) (Or.inr rfl)
   have h1z : ℓ z v = k z v * (α * conj (φ₁ v)) := sub_eq_zero.mp (by
-    simpa [hφ₁z] using (posSemidef_eq_zero_of_diag_eq_zero hφ₁_psd
-      (show ℓ z z - k z z * (φ₁ z * conj (φ₁ z)) = 0 by rw [hφ₁z, hα_sq, sub_self]) v).1)
+    simpa [hφ₁z] using hφ₁_psd.eq_zero_of_apply_self_eq_zero_left (b := v)
+      (show ℓ z z - k z z * (φ₁ z * conj (φ₁ z)) = 0 by rw [hφ₁z, hα_sq, sub_self]))
   have h1w : ℓ w v = k w v * (β * conj (φ₁ v)) := sub_eq_zero.mp (by
-    simpa [hφ₁w, one_mul] using (posSemidef_eq_zero_of_diag_eq_zero hφ₁_psd
+    simpa [hφ₁w, one_mul] using hφ₁_psd.eq_zero_of_apply_self_eq_zero_left (b := v)
       (show ℓ w w - k w w * (φ₁ w * conj (φ₁ w)) = 0 by
-        rw [hφ₁w, one_mul]; exact sub_eq_zero.mpr (by simpa using hβ_sq.symm)) v).1)
+        rw [hφ₁w, one_mul]; exact sub_eq_zero.mpr (by simpa using hβ_sq.symm)))
   have h2z : ℓ z v = k z v * (α * conj (φ₂ v)) := sub_eq_zero.mp (by
-    simpa [hφ₂z] using (posSemidef_eq_zero_of_diag_eq_zero hφ₂_psd
-      (show ℓ z z - k z z * (φ₂ z * conj (φ₂ z)) = 0 by rw [hφ₂z, hα_sq, sub_self]) v).1)
+    simpa [hφ₂z] using hφ₂_psd.eq_zero_of_apply_self_eq_zero_left (b := v)
+      (show ℓ z z - k z z * (φ₂ z * conj (φ₂ z)) = 0 by rw [hφ₂z, hα_sq, sub_self]))
   have h2w : ℓ w v = k w v * ((-β) * conj (φ₂ v)) := sub_eq_zero.mp (by
-    simpa [hφ₂w, neg_one_mul] using (posSemidef_eq_zero_of_diag_eq_zero hφ₂_psd
+    simpa [hφ₂w, neg_one_mul] using hφ₂_psd.eq_zero_of_apply_self_eq_zero_left (b := v)
       (show ℓ w w - k w w * (φ₂ w * conj (φ₂ w)) = 0 by
-        rw [hφ₂w, neg_one_mul, hβ_sq, sub_self]) v).1)
+        rw [hφ₂w, neg_one_mul, hβ_sq, sub_self]))
   have hφ_eq : conj (φ₁ v) = conj (φ₂ v) := mul_left_cancel₀ (mul_ne_zero hkzv hα_ne) <| by
     calc (k z v * α) * conj (φ₁ v) = ℓ z v := by rw [mul_assoc, ← h1z]
       _ = (k z v * α) * conj (φ₂ v) := by rw [mul_assoc, ← h2z]

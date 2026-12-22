@@ -5,7 +5,10 @@ public import PaperLib.Optimization.MonotoneOperator.ResolventCalculus
 
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Non-Stationary Douglas–Rachford Splitting for Maximally Monotone Operators
@@ -61,6 +64,12 @@ Unless prefixed by a root namespace, declarations live in namespace `MonotoneOpe
 - `exists_nontrivial_nonstationary_drs_witness`,
   `not_nonstationary_drs_tendsto_of_empty_zeroSet`,
   `exists_nonstationary_drs_limit_notMem_zeroSet`.
+
+## References
+
+* Yinjun Wang, Haixiang Lan, Yinyu Ye, *A Tuning-Free Primal-Dual Splitting Algorithm for
+  Large-Scale Semidefinite Programming*, arXiv:2402.00311 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

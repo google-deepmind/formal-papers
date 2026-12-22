@@ -523,7 +523,7 @@ theorem SetSetRule.disjLift_of_empty_conclusions (C : L.Term (Fin 2)) (p₀ : P)
   split_ifs with h1 h2
   · rcases h1.2 with ⟨δ, hδ⟩
     rw [hconc] at hδ
-    exact False.elim (Set.singleton_ne_empty δ hδ.symm)
+    exact False.elim ((Set.singleton_nonempty δ).ne_empty hδ.symm)
   · obtain ⟨x, hx⟩ := h2.2
     rw [hconc] at hx
     exact False.elim (Set.notMem_empty x hx)

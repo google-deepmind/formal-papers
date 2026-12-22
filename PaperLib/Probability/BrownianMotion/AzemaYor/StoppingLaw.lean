@@ -78,12 +78,8 @@ private lemma rpow_le_rpow_add_of_mem_Icc {a b y q : ℝ} (ha : 0 < a) (hy : y �
 
 private lemma le_of_le_levelPassageTime {Ω : Type*} {X : ℝ≥0 → Ω → ℝ} {a : ℝ} {ω : Ω}
     (hc : Continuous (X · ω)) (h0 : X 0 ω ≤ a) {t : ℝ≥0}
-    (ht : (t : WithTop ℝ≥0) ≤ levelPassageTime X a ω) : X t ω ≤ a := by
-  cases h : levelPassageTime X a ω with
-  | top =>
-    rw [levelPassageTime_def, ← NNReal.bot_eq_zero] at h
-    exact (not_le.mp (hittingAfter_eq_top_iff.mp h t bot_le)).le
-  | coe u => exact (levelPassageTime_spec_of_lt_top hc h0 (h ▸ WithTop.coe_lt_top u)).2 t ht
+    (ht : (t : WithTop ℝ≥0) ≤ levelPassageTime X a ω) : X t ω ≤ a :=
+  hc.le_of_le_hittingAfter_Ici bot_le h0 ht
 
 namespace ProbabilityTheory
 
@@ -157,8 +153,7 @@ theorem azemaYorStoppingTime_def (W : ℝ≥0 → Ω → ℝ) (x₀ α : ℝ) :
 theorem azemaYorStoppingTime_one (W : ℝ≥0 → Ω → ℝ) (x₀ : ℝ) (ω : Ω) :
     azemaYorStoppingTime W x₀ 1 ω = 0 := by
   rw [azemaYorStoppingTime_def, levelPassageTime_def]
-  exact le_antisymm (hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ 0)
-    (by simp [processRunningMax_zero])) bot_le
+  exact Function.hittingAfter_eq_start (by simp [processRunningMax_zero])
 
 private lemma continuous_azemaYorGap {W : ℝ≥0 → Ω → ℝ} {ω : Ω} (hcont : Continuous (W · ω))
     (x₀ α : ℝ) :
@@ -207,7 +202,7 @@ theorem azemaYorStoppingTime_le_levelPassageTime_neg {W : ℝ≥0 → Ω → ℝ
       simpa [h0] using le_processRunningMax_of_mem_Icc (X := fun s ω' ↦ x₀ + W s ω')
         (continuous_const.add hcont) (t := 0) (T := u) ⟨le_rfl, bot_le⟩
     rw [azemaYorStoppingTime_def, levelPassageTime_def]
-    exact hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ u)
+    exact Function.hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ u)
       (mem_Ici.mpr (by rw [hBu, sub_nonneg]; exact div_le_div_of_nonneg_right hM_ge hα0.le))
 
 private lemma azemaYorGap_zero_nonpos {W : ℝ≥0 → Ω → ℝ} {ω : Ω} (h0 : W 0 ω = 0)
@@ -399,13 +394,8 @@ private lemma abs_azemaYorHarmonic_sub_le {r x a b y₁ y₂ δ : ℝ} (ha : 0 <
 
 private lemma martingale_const_add [IsProbabilityMeasure P]
     (hW : IsFilteredPreBrownianReal ℱ W P) (x₀ : ℝ) :
-    Martingale (fun t ω ↦ x₀ + W t ω) ℱ P := by
-  have hWm := hW.martingale
-  refine ⟨fun t ↦ (hWm.stronglyAdapted t).const_add x₀, fun s t hst ↦ ?_⟩
-  filter_upwards [MeasureTheory.condExp_add (m := ℱ s) (integrable_const x₀) (hWm.integrable t),
-    hWm.condExp_ae_eq hst] with ω ha hc
-  change (P[(fun _ ↦ x₀) + W t | ℱ s]) ω = x₀ + W s ω
-  rw [ha, Pi.add_apply, MeasureTheory.condExp_const (ℱ.le s), hc]
+    Martingale (fun t ω ↦ x₀ + W t ω) ℱ P :=
+  (martingale_const ℱ P x₀).add hW.martingale
 
 private lemma stoppedProcess_eq_min {X : ℝ≥0 → Ω → ℝ} {τ : Ω → WithTop ℝ≥0} {ω : Ω} {u : ℝ≥0}
     (hτ : τ ω = u) (t : ℝ≥0) : stoppedProcess X τ t ω = X (min t u) ω := by

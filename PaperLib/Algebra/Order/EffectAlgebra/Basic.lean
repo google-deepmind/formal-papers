@@ -50,6 +50,11 @@ This module develops the foundational theory of effect algebras:
   `PaperLib.EffectAlgebra.optPadd`, `PaperLib.EffectAlgebra.finsetOrthSum`,
   `PaperLib.EffectAlgebra.finsuppOrthSum`
 - `PaperLib.EffectAlgebra.EffectAlgHom`, `PaperLib.EffectAlgebra.EffectAlgIso`
+
+## References
+
+* Grzegorz Binczak, Joanna Kaleta, Andrzej Zembrzuski, *Joins and meets in effect algebras*,
+  arXiv:2107.14141 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -841,15 +846,15 @@ theorem paddNSMul_eq_none_of_finite [Finite E] {x : E} (hx : x ≠ 0) :
   push Not at h
   have hval : ∀ n : ℕ, ∃ y : E, paddNSMul n x = some y := fun n ↦
     Option.isSome_iff_exists.mp (Option.ne_none_iff_isSome.mp (h n))
-  let f : Fin (Fintype.card E + 1) → E := fun i ↦ (hval i.1).choose
-  have hf_spec : ∀ i : Fin (Fintype.card E + 1), paddNSMul i.1 x = some (f i) :=
-    fun i ↦ (hval i.1).choose_spec
+  let f : Fin (Fintype.card E + 1) → E := fun i ↦ (hval i.val).choose
+  have hf_spec : ∀ i : Fin (Fintype.card E + 1), paddNSMul i.val x = some (f i) :=
+    fun i ↦ (hval i.val).choose_spec
   obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt f (by simp)
-  wlog hlt : i.1 < j.1 generalizing i j
+  wlog hlt : i.val < j.val generalizing i j
   · exact this j i hij.symm heq.symm ((Nat.lt_or_gt.mp (Fin.val_ne_of_ne hij)).resolve_left hlt)
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hlt.le
   have hk_pos : 0 < k := by omega
-  have hbind : paddNSMul j.1 x = optPadd (paddNSMul i.1 x) (paddNSMul k x) := by
+  have hbind : paddNSMul j.val x = optPadd (paddNSMul i.val x) (paddNSMul k x) := by
     rw [hk, paddNSMul_add]
   rw [hf_spec i, hf_spec j, heq] at hbind
   obtain ⟨_, z, hfi, hkz, hsum⟩ := some_eq_of_optPadd_eq_some hbind.symm
@@ -1065,7 +1070,7 @@ theorem finsuppOrthSum_add (f g : E →₀ ℕ) :
   | empty => simp
   | insert a t hat ih =>
     rw [Finset.fold_insert hat, Finset.fold_insert hat, Finset.fold_insert hat, ih,
-      Finsupp.coe_add, Pi.add_apply, paddNSMul_add]
+      FunLike.coe_add, Pi.add_apply, paddNSMul_add]
     simp only [optPadd_assoc]
     congr 1
     rw [← optPadd_assoc, optPadd_comm (paddNSMul (g a) a), optPadd_assoc]
@@ -1082,7 +1087,7 @@ theorem finsuppOrthSum_single (x : E) (n : ℕ) :
       simp only [Finsupp.mem_support_iff, Finset.mem_singleton, Finsupp.single_apply]
       split_ifs with h
       · subst h; exact ⟨fun _ ↦ rfl, fun _ ↦ hn⟩
-      · exact ⟨fun h0 ↦ absurd rfl h0, fun hy ↦ absurd hy.symm h⟩
+      · exact ⟨fun h0 ↦ absurd rfl h0, fun hy ↦ absurd hy h⟩
     rw [finsuppOrthSum, hsupp, Finset.fold_singleton, Finsupp.single_eq_same, optPadd_some_zero]
 
 /-- `finsuppOrthSum f` is `some 0` if and only if every `x ∈ f.support` equals `0`. -/
@@ -1101,12 +1106,11 @@ theorem finsuppOrthSum_eq_some_zero_iff {f : E →₀ ℕ} :
         · exact ⟨fun h1 ↦ h1.2, fun h1 ↦ ⟨h1, h1⟩⟩⟩
     have hg : f = Finsupp.single x 1 + g := by
       ext y
-      simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply]
-      change f y = (if x = y then 1 else 0) + (if y = x then f x - 1 else f y)
+      simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply]
+      change f y = (if y = x then 1 else 0) + (if y = x then f x - 1 else f y)
       by_cases hyx : y = x
       · subst hyx; simp only [↓reduceIte]; omega
-      · have hxy : x ≠ y := fun h ↦ hyx h.symm
-        simp only [hyx, hxy, ↓reduceIte, Nat.zero_add]
+      · simp only [hyx, ↓reduceIte, Nat.zero_add]
     rw [hg, finsuppOrthSum_add, finsuppOrthSum_single, paddNSMul_one] at h
     obtain ⟨_, z, h1, _, hsum⟩ := some_eq_of_optPadd_eq_some h
     obtain rfl := Option.some.inj h1

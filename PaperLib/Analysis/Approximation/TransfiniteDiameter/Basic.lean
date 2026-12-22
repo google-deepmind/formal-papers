@@ -31,6 +31,11 @@ diameter `τ(K)` on any compact set `K : Set ℝ`.
   equality `τ_n(K)^{1/n} → transfiniteDiameter K` for compact `K : Set ℝ`.
 * Concrete witnesses: `Real.transfiniteDiameter_empty`, `Real.transfiniteDiameter_singleton`,
   `Real.transfiniteDiameter_Icc_neg_one_one`, `Real.transfiniteDiameter_Icc`.
+
+## References
+
+* John M. Campbell, *Pinch's conjecture on $a$-convexity*, arXiv:2609.30771 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -540,8 +545,8 @@ private lemma nthDiameter_antitone_of_isBounded {K : Set ℝ} (hK : Bornology.Is
 private lemma exists_inj_of_infinite {α : Type*} {S : Set α} (hS : S.Infinite) (m : ℕ) :
     ∃ z : Fin m → α, Function.Injective z ∧ ∀ j, z j ∈ S := by
   obtain ⟨Z, hZ_sub, hZ_card⟩ := hS.exists_subset_card_eq m
-  refine ⟨fun j ↦ (Z.equivFin.symm ⟨j.1, hZ_card ▸ j.2⟩ : α),
-    fun _ _ eq ↦ ?_, fun j ↦ hZ_sub (Z.equivFin.symm _).2⟩
+  refine ⟨fun j ↦ (Z.equivFin.symm ⟨j.val, hZ_card ▸ j.isLt⟩ : α),
+    fun _ _ eq ↦ ?_, fun j ↦ hZ_sub (Z.equivFin.symm _).property⟩
   exact Fin.ext (by simpa using congrArg Fin.val (Z.equivFin.symm.injective (Subtype.ext eq)))
 
 private lemma nthDiameter_eq_zero_of_not_isBounded {K : Set ℝ} (hK : ¬ Bornology.IsBounded K)
@@ -793,13 +798,13 @@ private lemma exists_inj_of_not_finite_lt_local {α : Type*} {S : Set α} (m : �
   by_cases hfin : S.Finite
   · have hm : m ≤ hfin.toFinset.card := by
       by_contra hlt; exact h ⟨hfin, Nat.lt_of_not_le hlt⟩
-    refine ⟨fun j ↦ (hfin.toFinset.equivFin.symm ⟨j.1, lt_of_lt_of_le j.2 hm⟩ : α),
-      fun _ _ eq ↦ ?_, fun j ↦ hfin.mem_toFinset.mp (hfin.toFinset.equivFin.symm _).2⟩
+    refine ⟨fun j ↦ (hfin.toFinset.equivFin.symm ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ : α),
+      fun _ _ eq ↦ ?_, fun j ↦ hfin.mem_toFinset.mp (hfin.toFinset.equivFin.symm _).property⟩
     have hval := congrArg Fin.val (hfin.toFinset.equivFin.symm.injective (Subtype.ext eq))
     exact Fin.ext (by simpa using hval)
   · obtain ⟨Z, hZ_sub, hZ_card⟩ := (Set.not_finite.mp hfin).exists_subset_card_eq m
-    refine ⟨fun j ↦ (Z.equivFin.symm ⟨j.1, hZ_card ▸ j.2⟩ : α),
-      fun _ _ eq ↦ ?_, fun j ↦ hZ_sub (Z.equivFin.symm _).2⟩
+    refine ⟨fun j ↦ (Z.equivFin.symm ⟨j.val, hZ_card ▸ j.isLt⟩ : α),
+      fun _ _ eq ↦ ?_, fun j ↦ hZ_sub (Z.equivFin.symm _).property⟩
     have hval := congrArg Fin.val (Z.equivFin.symm.injective (Subtype.ext eq))
     exact Fin.ext (by simpa using hval)
 
@@ -934,7 +939,7 @@ theorem nthDiameter_pow_le_factorial_mul_prod_weightedChebyshevNorm {K : Set ℝ
     (nthDiameter K n) ^ ((n : ℝ) * ((n : ℝ) - 1) / 2) ≤
       (Nat.factorial n : ℝ) *
         ∏ k ∈ Finset.range n, Polynomial.weightedChebyshevNorm (fun _ ↦ 1) K k := by
-  let q : Fin n → ℝ[X] := fun j ↦ Polynomial.weightedChebyshev (fun _ ↦ 1) K j.1
+  let q : Fin n → ℝ[X] := fun j ↦ Polynomial.weightedChebyshev (fun _ ↦ 1) K j.val
   have hq_deg : ∀ j : Fin n, (q j).natDegree = (j : ℕ) := fun j ↦
     Polynomial.weightedChebyshev_natDegree _ _ _
   have hq_mon : ∀ j : Fin n, (q j).Monic := fun j ↦
@@ -964,14 +969,14 @@ theorem nthDiameter_pow_le_factorial_mul_prod_weightedChebyshevNorm {K : Set ℝ
           ∏ k ∈ Finset.range n, Polynomial.weightedChebyshevNorm (fun _ ↦ 1) K k := by
       intro σ
       have hterm : ∀ i : Fin n,
-          |M (σ i) i| ≤ Polynomial.weightedChebyshevNorm (fun _ ↦ 1) K i.1 := fun i ↦ by
+          |M (σ i) i| ≤ Polynomial.weightedChebyshevNorm (fun _ ↦ 1) K i.val := fun i ↦ by
         have hev := Polynomial.le_weightedSupNorm_of_continuousOn hK
           (continuousOn_const : ContinuousOn (fun _ : ℝ ↦ (1 : ℝ)) K) (q i) (hx (σ i))
         rw [Polynomial.weightedSupNorm_weightedChebyshev hK
-          (continuousOn_const : ContinuousOn (fun _ : ℝ ↦ (1 : ℝ)) K) i.1] at hev
+          (continuousOn_const : ContinuousOn (fun _ : ℝ ↦ (1 : ℝ)) K) i.val] at hev
         simpa [M, q] using hev
       calc ∏ i : Fin n, |M (σ i) i|
-          ≤ ∏ i : Fin n, Polynomial.weightedChebyshevNorm (fun _ ↦ 1) K i.1 :=
+          ≤ ∏ i : Fin n, Polynomial.weightedChebyshevNorm (fun _ ↦ 1) K i.val :=
             Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ hterm i
         _ = ∏ k ∈ Finset.range n, Polynomial.weightedChebyshevNorm (fun _ ↦ 1) K k :=
             Fin.prod_univ_eq_prod_range

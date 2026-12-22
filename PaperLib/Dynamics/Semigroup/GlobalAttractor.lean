@@ -58,6 +58,12 @@ normed spaces:
   `Dynamics.Semigroup.not_isUltimatelyDissipative_expContractionFlow_neg`,
   `Dynamics.Semigroup.not_hasCompactAttractingSet_expContractionFlow_zero`: concrete witnesses and
   non-tautology counterexamples for `PaperLib.Dynamics.Semigroup.expContractionFlow`.
+
+## References
+
+* Dirk Hennig, Nikos I. Karachalios, *Dynamics of nonlocal and local discrete Ginzburg-Landau
+  equations: global attractors and their congruence*, arXiv:2104.00338 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

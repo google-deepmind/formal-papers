@@ -4,8 +4,19 @@ public import PaperLib.Analysis.PDE.Biharmonic
 public import PaperLib.Analysis.PDE.RectangleSpectrum
 
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 
 /-!
 # Zero-Trace Sobolev Divergence Pairing and Parabolic Energy Coercivity
@@ -77,6 +88,11 @@ geometric boundary regularity assumptions on the open set $\Omega$:
   `PDE.not_exists_poincare_const_one_openBox`,
   `PDE.setIntegral_const_one_mul_spatialDiv_id_ne_neg_inner_openBox`: positive Dirichlet
   sine-mode witnesses and boundary-vanishing sharpness counterexamples on $(0, 1)$.
+
+## References
+
+* Nathan Gaby, Xiaojing Ye, Haomin Zhou, *Neural Control of Parametric Solutions for
+  High-dimensional Evolution PDEs*, arXiv:2302.00045 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -162,12 +178,12 @@ theorem w1p_setIntegral_value_mul_trace_eq_neg_setIntegral_inner_gradient
     (ContinuousLinearMap.mul ℝ ℝ).lpPairing (mu.restrict Omega) q p (hdiv.toLp _)
   let B : Lp E p (mu.restrict Omega) →L[ℝ] ℝ :=
     (innerSL ℝ (E := E)).lpPairing (mu.restrict Omega) q p (hg.toLp _)
-  let Φ : W1p mu Omega p →L[ℝ] ℝ := D.comp W1p.valueL + B.comp W1p.gradientL
+  let Φ : W1p mu Omega p →L[ℝ] ℝ := D.comp W1p.value + B.comp W1p.gradient
   have hΦ : ∀ w : W1p mu Omega p,
       Φ w = (∫ x in Omega, W1p.value w x * LinearMap.trace ℝ E (G x) ∂mu) +
         ∫ x in Omega, ⟪W1p.gradient w x, g x⟫_ℝ ∂mu := fun w ↦ by
     simp only [Φ, D, B, add_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.lpPairing_eq_integral, W1p.valueL_apply, W1p.gradientL_apply]
+      ContinuousLinearMap.lpPairing_eq_integral]
     congr 1
     · refine integral_congr_ae ?_
       filter_upwards [hdiv.coeFn_toLp] with x hx

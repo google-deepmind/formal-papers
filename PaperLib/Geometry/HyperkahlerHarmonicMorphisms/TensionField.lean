@@ -48,14 +48,9 @@ private lemma hessian_congr_of_eventuallyEq {f g : M → ℝ} {x : M}
     hessian I f x v w = hessian I g x v w := by
   let _ : IsManifold I (1 + 1) M := by
     simpa only [one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
-  have hm : (fun y ↦ (mgradient I f y : E)) =ᶠ[𝓝 x] fun y ↦ (mgradient I g y : E) :=
-    hfg.eventuallyEq_nhds.mono fun y hy ↦ by
-      change (mgradient I f y : E) = (mgradient I g y : E)
-      rw [mgradient_def, mgradient_def, hy.mvfderiv_eq]
-  rw [hessian_def, hessian_def, (leviCivitaConnection I M).isCovariantDerivativeOnUniv
-    |>.congr_of_eventuallyEq ((contMDiffAt_mgradient (n := 1) hf).mdifferentiableAt (by simp))
-      ((contMDiffAt_mgradient (n := 1) (hf.congr_of_eventuallyEq hfg.symm)).mdifferentiableAt
-        (by simp)) Filter.univ_mem hm]
+  rw [← I.hessianForm_apply, ← I.hessianForm_apply,
+    I.hessianForm_congr_of_eventuallyEq ((contMDiffAt_mgradient (n := 1) hf).mdifferentiableAt
+      (by simp)) hfg]
 
 private lemma hessian_add_const_at {f : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (c : ℝ)
     (v w : TangentSpace I x) : hessian I (f + fun _ ↦ c) x v w = hessian I f x v w := by
@@ -333,13 +328,12 @@ theorem tensionField_of_not_contMDiffAt {φ : M → N} {x : M} (hφ : ¬ ContMDi
 theorem tensionField_eq_sum {φ : M → N} {x : M} {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     tensionField I J φ x = ∑ i, mapSecondFundamentalForm I J φ x (b i) (b i) := by
-  refine ext_inner_left ℝ fun w ↦ ?_
-  rw [tensionField_def, inner_sum, inner_sum]
-  let B : LinearMap.BilinForm ℝ (TangentSpace I x) :=
-    (ContinuousLinearMap.toLinearMap₁₂ (mapSecondFundamentalForm I J φ x)).compr₂
-      (innerₗ (TangentSpace J (φ x)) w)
-  exact (TauCeti.bilinFormTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x))).symm.trans
-    (TauCeti.bilinFormTrace_eq_sum B b)
+  rw [tensionField_def]
+  let B : LinearMap.BilinMap ℝ (TangentSpace I x) (TangentSpace J (φ x)) :=
+    ContinuousLinearMap.toLinearMap₁₂ (mapSecondFundamentalForm I J φ x)
+  exact (LinearMap.BilinMap.metricTrace_eq_sum B
+      (stdOrthonormalBasis ℝ (TangentSpace I x))).symm.trans
+    (LinearMap.BilinMap.metricTrace_eq_sum B b)
 
 /-- **Second-order Laplace–Beltrami chain rule** for `u ∘ φ` on Riemannian manifolds. -/
 theorem laplaceBeltrami_comp_manifold [J.Boundaryless] {φ : M → N} {x : M}
@@ -587,7 +581,8 @@ theorem tangentSpaceCastModel_tensionField_extChartAt {F H' N : Type*} [NormedAd
       have hmv_sub : mvfderiv J (⇑ψ - fun _ : N ↦ ψ (φ x)) y (FiberBundle.extend F w y) =
           tangentSpaceCastModel J (φ x) w := by
         rw [mvfderiv_sub (mdifferentiableAt_extChartAt hy) mdifferentiableAt_const,
-          mvfderiv_const, sub_zero, mvfderiv_apply_eq_mfderiv_apply]
+          mvfderiv_const, sub_zero, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          NormedSpace.fromTangentSpace_apply]
         exact mfderiv_extChartAt_extend w hy
       exact hc.trans (congrArg (bF.coord α) hmv_sub)
     have hmv_w : tangentSpaceCastModel J (φ x) w = mvfderiv I (ψ ∘ φ) x (b i) := by

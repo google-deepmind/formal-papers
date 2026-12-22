@@ -47,6 +47,11 @@ cohomology class is nonzero over every nontrivial commutative ring `R` (includin
   `FormalWitt.exists_linearMap_gelfandFuksForm_eq_neg_lie_iff`,
   `FormalWitt.gelfandFuksTwoCocycle_notMem_range_d₁₂`: universal non-coboundary theorem in all
   characteristics (with `ℤ`, `ZMod 2`, and `ZMod 3` specializations).
+
+## References
+
+* Majidkhan Azizov, *Anti-Rota-Baxter operators on Witt and Virasoro algebras*, arXiv:2411.14731
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -468,8 +473,8 @@ def continuousDerivationsLieEquiv :
   map_lie' {f g} := Subtype.ext (LieHom.map_lie (toDerivation K) f g)
   left_inv f := by ext1; simp
   right_inv δ := Subtype.ext
-    (δ.1.eq_smul_laurentSeriesDerivation
-      (TauCeti.mem_continuousDerivationsLieSubalgebra.mp δ.2)).symm
+    (δ.val.eq_smul_laurentSeriesDerivation
+      (TauCeti.mem_continuousDerivationsLieSubalgebra.mp δ.property)).symm
 
 /-- Coercing `continuousDerivationsLieEquiv K f` to a derivation recovers `toDerivation K f`. -/
 @[simp, grind =]

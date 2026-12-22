@@ -27,6 +27,11 @@ steps at height~$0$.
 - `Combinatorics.motzkin_horizOne_not_mem_riordan`, `Combinatorics.RiordanPath.nestHorizOne`:
   separation and non-vacuity witnesses showing `(0) ∈ MotzkinPath 1 \ RiordanPath 1` and
   `(1, 0, -1) ∈ RiordanPath 3`.
+
+## References
+
+* Sen-Peng Eu, Tung-Shan Fu, Hsiang-Chun Hsu, *Meanders and Dyck-Path Billiards*,
+  arXiv:2509.18981 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -165,53 +170,53 @@ namespace Combinatorics
 /-- A **Riordan path** of length `ℓ` is a Motzkin path of length `ℓ` having no horizontal step
 `(1, 0)` starting at height `0`. -/
 abbrev RiordanPath (ℓ : ℕ) : Type :=
-  { p : MotzkinPath ℓ // p.1.horizCountAt 0 = 0 }
+  { p : MotzkinPath ℓ // p.val.horizCountAt 0 = 0 }
 
 namespace RiordanPath
 
 /-- Extensionality for `RiordanPath` via the underlying `MotzkinPath`. -/
 @[ext]
-theorem ext {ℓ : ℕ} {p q : RiordanPath ℓ} (h : p.1 = q.1) : p = q :=
+theorem ext {ℓ : ℕ} {p q : RiordanPath ℓ} (h : p.val = q.val) : p = q :=
   Subtype.ext h
 
 /-- A Riordan path has zero horizontal steps starting at height `0`. -/
 @[simp, grind =]
-theorem horizCountAt_zero {ℓ : ℕ} (r : RiordanPath ℓ) : r.1.1.horizCountAt 0 = 0 :=
-  r.2
+theorem horizCountAt_zero {ℓ : ℕ} (r : RiordanPath ℓ) : r.val.val.horizCountAt 0 = 0 :=
+  r.property
 
 /-- There is a unique Riordan path of length `0`, namely the empty path. -/
 instance instUniqueZero : Unique (RiordanPath 0) :=
   ⟨⟨⟨⟨LukasiewiczPath.empty, fun i ↦ Fin.elim0 i⟩, LukasiewiczPath.horizCountAt_empty 0⟩⟩,
-    fun r ↦ RiordanPath.ext (MotzkinPath.ext (Subsingleton.elim r.1.1 _))⟩
+    fun r ↦ RiordanPath.ext (MotzkinPath.ext (Subsingleton.elim r.val.val _))⟩
 
 /-- There are no Riordan paths of length `1`, since the unique length-`1` Motzkin path `(0)` has a
 horizontal step at height `0`. -/
 instance instIsEmptyOne : IsEmpty (RiordanPath 1) :=
   ⟨fun r ↦ by
-    have h1 : r.1.1 = LukasiewiczPath.horizOne := Subsingleton.elim r.1.1 _
+    have h1 : r.val.val = LukasiewiczPath.horizOne := Subsingleton.elim r.val.val _
     have h2 := r.horizCountAt_zero
     rw [h1, LukasiewiczPath.horizCountAt_horizOne] at h2
     simp at h2⟩
 
 /-- Every Riordan path of length `n + 2` has nonzero initial step. -/
-theorem steps_zero_ne_zero {n : ℕ} (r : RiordanPath (n + 2)) : r.1.1.steps 0 ≠ 0 := by
+theorem steps_zero_ne_zero {n : ℕ} (r : RiordanPath (n + 2)) : r.val.val.steps 0 ≠ 0 := by
   intro h0
   have hcard := r.horizCountAt_zero
   rw [LukasiewiczPath.horizCountAt_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff] at hcard
   exact hcard (Finset.mem_univ (0 : Fin (n + 2))) ⟨by simp, h0⟩
 
 /-- Every Riordan path of length `n + 2` begins with an up step `+1`. -/
-theorem steps_zero_eq_one {n : ℕ} (r : RiordanPath (n + 2)) : r.1.1.steps 0 = 1 := by
-  have hpref := r.1.1.prefix_nonneg 1 (by omega)
+theorem steps_zero_eq_one {n : ℕ} (r : RiordanPath (n + 2)) : r.val.val.steps 0 = 1 := by
+  have hpref := r.val.val.prefix_nonneg 1 (by omega)
   rw [Fin.sum_univ_succ] at hpref
   have htail : (∑ i : Fin (n + 1),
-      if (i.succ : ℕ) < 1 then r.1.1.steps i.succ else 0) = 0 :=
+      if (i.succ : ℕ) < 1 then r.val.val.steps i.succ else 0) = 0 :=
     Finset.sum_eq_zero fun i _ ↦ ite_eq_right_iff.mpr fun h ↦ by
       rw [Fin.val_succ] at h; omega
   rw [Fin.val_zero, ite_eq_left_iff.mpr (fun h ↦ absurd Nat.zero_lt_one h), htail,
     add_zero] at hpref
-  have hle : r.1.1.steps 0 ≤ 1 := r.1.2 0
-  have hne : r.1.1.steps 0 ≠ 0 := r.steps_zero_ne_zero
+  have hle : r.val.val.steps 0 ≤ 1 := r.val.property 0
+  have hne : r.val.val.steps 0 ≠ 0 := r.steps_zero_ne_zero
   omega
 
 private theorem horizCountAt_nest_zero_eq {k : ℕ} (q : LukasiewiczPath k) :
@@ -222,21 +227,21 @@ private theorem horizCountAt_nest_zero_eq {k : ℕ} (q : LukasiewiczPath k) :
   · rw [show i = 0 from Fin.ext hi0, LukasiewiczPath.steps_nest_zero] at hst
     omega
   · by_cases hik : (i : ℕ) ≤ k
-    · have hp := q.prefixHeight_nest_succ (m := i.1 - 1) (by omega)
-      rw [show (i : ℕ) - 1 + 1 = i.1 by omega] at hp
+    · have hp := q.prefixHeight_nest_succ (m := i.val - 1) (by omega)
+      rw [show (i : ℕ) - 1 + 1 = i.val by omega] at hp
       omega
     · rw [show i = Fin.last (k + 1) from Fin.ext (by have := i.isLt; simp; omega),
         LukasiewiczPath.steps_nest_last] at hst
       omega
 
 private theorem steps_nest_le_one {k : ℕ} (q : MotzkinPath k) (i : Fin (k + 2)) :
-    q.1.nest.steps i ≤ 1 := by
+    q.val.nest.steps i ≤ 1 := by
   rcases Nat.eq_zero_or_pos (i : ℕ) with hi0 | hipos
   · rw [show i = 0 from Fin.ext hi0, LukasiewiczPath.steps_nest_zero]
   · by_cases hik : (i : ℕ) ≤ k
-    · rw [show i = (⟨i.1 - 1, by omega⟩ : Fin k).castSucc.succ from
+    · rw [show i = (⟨i.val - 1, by omega⟩ : Fin k).castSucc.succ from
           Fin.ext (by simp; omega), LukasiewiczPath.steps_nest_succ_castSucc]
-      exact q.2 _
+      exact q.property _
     · rw [show i = Fin.last (k + 1) from Fin.ext (by have := i.isLt; simp; omega),
         LukasiewiczPath.steps_nest_last]
       omega
@@ -244,24 +249,24 @@ private theorem steps_nest_le_one {k : ℕ} (q : MotzkinPath k) (i : Fin (k + 2)
 /-- Nest a Motzkin path `q` of length `k` inside an initial `+1` step and a final `-1` step,
 producing a Riordan path of length `k + 2`. -/
 def nest {k : ℕ} (q : MotzkinPath k) : RiordanPath (k + 2) :=
-  ⟨⟨q.1.nest, by exact steps_nest_le_one q⟩, by exact horizCountAt_nest_zero_eq q.1⟩
+  ⟨⟨q.val.nest, by exact steps_nest_le_one q⟩, by exact horizCountAt_nest_zero_eq q.val⟩
 
 /-- The underlying Łukasiewicz path of `RiordanPath.nest q` is `q.1.nest`. -/
 @[simp]
-theorem nest_val {k : ℕ} (q : MotzkinPath k) : (nest q).1.1 = q.1.nest := rfl
+theorem nest_val {k : ℕ} (q : MotzkinPath k) : (nest q).val.val = q.val.nest := rfl
 
 private theorem cast_steps_append_left {ℓ₁ ℓ₂ ℓ : ℕ} (heq : ℓ₁ + ℓ₂ = ℓ)
     (p : LukasiewiczPath ℓ₁) (q : LukasiewiczPath ℓ₂) (i : Fin ℓ) (hi : (i : ℕ) < ℓ₁) :
-    ((p.append q).cast heq).steps i = p.steps ⟨i.1, hi⟩ := by
+    ((p.append q).cast heq).steps i = p.steps ⟨i.val, hi⟩ := by
   rw [LukasiewiczPath.cast_steps,
-    show i.cast heq.symm = Fin.castAdd ℓ₂ ⟨i.1, hi⟩ from rfl,
+    show i.cast heq.symm = Fin.castAdd ℓ₂ ⟨i.val, hi⟩ from rfl,
     LukasiewiczPath.steps_append_castAdd]
 
 private theorem cast_steps_append_right {ℓ₁ ℓ₂ ℓ : ℕ} (heq : ℓ₁ + ℓ₂ = ℓ)
     (p : LukasiewiczPath ℓ₁) (q : LukasiewiczPath ℓ₂) (i : Fin ℓ) (hi : ℓ₁ ≤ (i : ℕ)) :
-    ((p.append q).cast heq).steps i = q.steps ⟨i.1 - ℓ₁, by omega⟩ := by
+    ((p.append q).cast heq).steps i = q.steps ⟨i.val - ℓ₁, by omega⟩ := by
   rw [LukasiewiczPath.cast_steps,
-    show i.cast heq.symm = Fin.natAdd ℓ₁ ⟨i.1 - ℓ₁, by omega⟩ from
+    show i.cast heq.symm = Fin.natAdd ℓ₁ ⟨i.val - ℓ₁, by omega⟩ from
       Fin.ext (by simp; omega), LukasiewiczPath.steps_append_natAdd]
 
 /-- First-return decomposition equivalence for Riordan paths of length `n + 2`: every Riordan path
@@ -271,24 +276,25 @@ path of length `n - k`. -/
 noncomputable def decompEquiv (n : ℕ) :
     RiordanPath (n + 2) ≃ Σ k : Fin (n + 1), MotzkinPath k × RiordanPath (n - k) where
   toFun r :=
-    let p := r.1.1
+    let p := r.val.val
     let k := MotzkinPath.firstReturn p
     have hk_ret := MotzkinPath.firstReturn_spec p
-    let pt := p.take (k.1 + 2) (by omega) hk_ret
+    let pt := p.take (k.val + 2) (by omega) hk_ret
     have hstep0 : p.steps 0 = 1 := r.steps_zero_eq_one
-    have htake_pos : ∀ m, 1 ≤ m → m ≤ k.1 + 1 → 1 ≤ pt.prefixHeight m := fun m h1 h2 ↦ by
+    have htake_pos : ∀ m, 1 ≤ m → m ≤ k.val + 1 → 1 ≤ pt.prefixHeight m := fun m h1 h2 ↦ by
       rw [LukasiewiczPath.prefixHeight_take _ _ _ _ (by omega)]
       exact MotzkinPath.firstReturn_pos p hstep0 h1 h2
     have htake0 : pt.steps 0 = 1 := by simpa [pt, LukasiewiczPath.steps_take] using hstep0
-    have htake_last : pt.steps (Fin.last (k.1 + 1)) = -1 := by
-      have hsucc := pt.intCast_prefixHeight_succ (k := k.1 + 1) (by omega)
-      have h1 : pt.prefixHeight (k.1 + 2) = 0 := LukasiewiczPath.prefixHeight_self _
-      have h2 := htake_pos (k.1 + 1) (by omega) le_rfl
-      have hge := pt.step_ge (Fin.last (k.1 + 1))
+    have htake_last : pt.steps (Fin.last (k.val + 1)) = -1 := by
+      have hsucc := pt.intCast_prefixHeight_succ (k := k.val + 1) (by omega)
+      have h1 : pt.prefixHeight (k.val + 2) = 0 := LukasiewiczPath.prefixHeight_self _
+      have h2 := htake_pos (k.val + 1) (by omega) le_rfl
+      have hge := pt.step_ge (Fin.last (k.val + 1))
       rw [h1, Nat.cast_zero,
-        show (⟨k.1 + 1, by omega⟩ : Fin (k.1 + 2)) = Fin.last (k.1 + 1) from rfl] at hsucc
+        show (⟨k.val + 1, by omega⟩ : Fin (k.val + 2)) = Fin.last (k.val + 1) from rfl] at hsucc
       omega
-    have hq2_horiz : ((p.drop (k.1 + 2) (by omega) hk_ret).cast (by omega)).horizCountAt 0 = 0 := by
+    have hq2_horiz : ((p.drop (k.val + 2) (by omega) hk_ret).cast (by omega)).horizCountAt 0 =
+        0 := by
       rw [LukasiewiczPath.horizCountAt_cast, LukasiewiczPath.horizCountAt_def,
         Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       intro i _ ⟨hht, hst⟩
@@ -297,20 +303,21 @@ noncomputable def decompEquiv (n : ℕ) :
       have hcard := r.horizCountAt_zero
       rw [LukasiewiczPath.horizCountAt_def, Finset.card_eq_zero,
         Finset.filter_eq_empty_iff] at hcard
-      exact hcard (Finset.mem_univ ⟨k.1 + 2 + i.1, by omega⟩) ⟨hht, hst⟩
-    ⟨k, ⟨pt.denest htake0 htake_last htake_pos, fun _ ↦ r.1.2 _⟩,
-      ⟨⟨(p.drop (k.1 + 2) (by omega) hk_ret).cast (by omega), fun _ ↦ r.1.2 _⟩, hq2_horiz⟩⟩
+      exact hcard (Finset.mem_univ ⟨k.val + 2 + i.val, by omega⟩) ⟨hht, hst⟩
+    ⟨k, ⟨pt.denest htake0 htake_last htake_pos, fun _ ↦ r.val.property _⟩,
+      ⟨⟨(p.drop (k.val +
+          2) (by omega) hk_ret).cast (by omega), fun _ ↦ r.val.property _⟩, hq2_horiz⟩⟩
   invFun := fun ⟨k, q₁, q₂⟩ ↦
-    ⟨⟨((q₁.1.nest).append q₂.1.1).cast (by omega), fun i ↦ by
-      by_cases hlt : (i : ℕ) < k.1 + 2
+    ⟨⟨((q₁.val.nest).append q₂.val.val).cast (by omega), fun i ↦ by
+      by_cases hlt : (i : ℕ) < k.val + 2
       · rw [cast_steps_append_left _ _ _ i hlt]
         exact steps_nest_le_one q₁ _
       · rw [cast_steps_append_right _ _ _ i (not_lt.mp hlt)]
-        exact q₂.1.2 _⟩,
+        exact q₂.val.property _⟩,
      by simp [horizCountAt_nest_zero_eq]⟩
   left_inv r := RiordanPath.ext (MotzkinPath.ext (by
     ext i
-    by_cases hlt : (i : ℕ) < (MotzkinPath.firstReturn r.1.1).1 + 2
+    by_cases hlt : (i : ℕ) < (MotzkinPath.firstReturn r.val.val).val + 2
     · rw [cast_steps_append_left _ _ _ i hlt, LukasiewiczPath.nest_denest,
         LukasiewiczPath.steps_take]
       rfl
@@ -322,33 +329,33 @@ noncomputable def decompEquiv (n : ℕ) :
       omega))
   right_inv := fun ⟨k, q₁, q₂⟩ ↦ by
     dsimp only
-    have heq : (k.1 + 2) + (n - k.1) = n + 2 := by omega
-    let p := ((q₁.1.nest).append q₂.1.1).cast heq
+    have heq : (k.val + 2) + (n - k.val) = n + 2 := by omega
+    let p := ((q₁.val.nest).append q₂.val.val).cast heq
     have hk_min : MotzkinPath.firstReturn p = k := by
       refine le_antisymm (MotzkinPath.firstReturn_le p ?_) ?_
       · simp only [p, LukasiewiczPath.prefixHeight_cast]
         rw [LukasiewiczPath.prefixHeight_append_of_le _ _ le_rfl]
-        exact q₁.1.nest.prefixHeight_self
+        exact q₁.val.nest.prefixHeight_self
       · by_contra hlt
         let r := MotzkinPath.firstReturn p
-        have hlt' : r.1 < k.1 := not_le.mp hlt
-        have hmem : p.prefixHeight (r.1 + 2) = 0 := MotzkinPath.firstReturn_spec p
+        have hlt' : r.val < k.val := not_le.mp hlt
+        have hmem : p.prefixHeight (r.val + 2) = 0 := MotzkinPath.firstReturn_spec p
         simp only [p, LukasiewiczPath.prefixHeight_cast] at hmem
         rw [LukasiewiczPath.prefixHeight_append_of_le _ _ (by omega),
-          show r.1 + 2 = (r.1 + 1) + 1 by omega,
-          LukasiewiczPath.prefixHeight_nest_succ q₁.1 (by omega)] at hmem
+          show r.val + 2 = (r.val + 1) + 1 by omega,
+          LukasiewiczPath.prefixHeight_nest_succ q₁.val (by omega)] at hmem
         omega
-    suffices ∀ (k' : Fin (n + 1)) (hk' : k' = k) (hret : p.prefixHeight (k'.1 + 2) = 0)
-        (h0' : (p.take (k'.1 + 2) (by omega) hret).steps 0 = 1)
-        (hlast : (p.take (k'.1 + 2) (by omega) hret).steps (Fin.last (k'.1 + 1)) = -1)
-        (hpos : ∀ m, 1 ≤ m → m ≤ k'.1 + 1 →
-          1 ≤ (p.take (k'.1 + 2) (by omega) hret).prefixHeight m)
+    suffices ∀ (k' : Fin (n + 1)) (hk' : k' = k) (hret : p.prefixHeight (k'.val + 2) = 0)
+        (h0' : (p.take (k'.val + 2) (by omega) hret).steps 0 = 1)
+        (hlast : (p.take (k'.val + 2) (by omega) hret).steps (Fin.last (k'.val + 1)) = -1)
+        (hpos : ∀ m, 1 ≤ m → m ≤ k'.val + 1 →
+          1 ≤ (p.take (k'.val + 2) (by omega) hret).prefixHeight m)
         (hq₁ : ∀ i,
-          ((p.take (k'.1 + 2) (by omega) hret).denest h0' hlast hpos).steps i ≤ 1)
-        (hq₂ : ∀ i, ((p.drop (k'.1 + 2) (by omega) hret).cast (by omega)).steps i ≤ 1)
-        (hr₂ : ((p.drop (k'.1 + 2) (by omega) hret).cast (by omega)).horizCountAt 0 = 0),
-        (⟨k', (⟨(p.take (k'.1 + 2) (by omega) hret).denest h0' hlast hpos, hq₁⟩,
-          ⟨⟨(p.drop (k'.1 + 2) (by omega) hret).cast (by omega), hq₂⟩, hr₂⟩)⟩ :
+          ((p.take (k'.val + 2) (by omega) hret).denest h0' hlast hpos).steps i ≤ 1)
+        (hq₂ : ∀ i, ((p.drop (k'.val + 2) (by omega) hret).cast (by omega)).steps i ≤ 1)
+        (hr₂ : ((p.drop (k'.val + 2) (by omega) hret).cast (by omega)).horizCountAt 0 = 0),
+        (⟨k', (⟨(p.take (k'.val + 2) (by omega) hret).denest h0' hlast hpos, hq₁⟩,
+          ⟨⟨(p.drop (k'.val + 2) (by omega) hret).cast (by omega), hq₂⟩, hr₂⟩)⟩ :
           Σ j : Fin (n + 1), MotzkinPath j × RiordanPath (n - j)) = ⟨k, (q₁, q₂)⟩ from
       this (MotzkinPath.firstReturn p) hk_min _ _ _ _ _ _ _
     rintro k' rfl _ _ _ _ _ _ _
@@ -357,7 +364,7 @@ noncomputable def decompEquiv (n : ℕ) :
     · ext i
       rw [LukasiewiczPath.steps_denest, LukasiewiczPath.steps_take,
         cast_steps_append_left heq _ _ _ (by simp)]
-      exact q₁.1.steps_nest_succ_castSucc i
+      exact q₁.val.steps_nest_succ_castSucc i
     · ext i
       rw [LukasiewiczPath.cast_steps, LukasiewiczPath.steps_drop,
         cast_steps_append_right heq _ _ _ (by dsimp; omega)]

@@ -3,6 +3,8 @@ module
 public import PaperLib.Algebra.Module.AscentDescent
 public import PaperLib.RingTheory.GeneralizedInverse.SpectralIdempotent
 
+import Mathlib.RingTheory.Artinian.Module
+
 /-!
 # Operator Ascent, Descent, Taylor's Equality Theorem, and Drazin Splittings
 
@@ -127,7 +129,7 @@ $f \in \mathrm{End}_R(M)$ over a semiring $R$ and any $k \in \mathbb{N}$ with
 $(k : \mathbb{N}_\infty) < \mathrm{asc}(f)$, $\ker(f^k) < \ker(f^{k+1})$. -/
 theorem lt_ker_pow_succ_of_lt_ascent {f : Module.End R M} {k : ℕ} (hk : (k : ℕ∞) < f.ascent) :
     LinearMap.ker (f ^ k) < LinearMap.ker (f ^ (k + 1)) :=
-  lt_of_le_of_ne (LinearMap.ker_pow_le_succ f k) fun heq ↦
+  lt_of_le_of_ne (f.iterateKer.monotone (Nat.le_succ k)) fun heq ↦
     hk.not_ge ((ascent_le_natCast_iff f k).mpr heq)
 
 /-- When an endomorphism $f \in \mathrm{End}_R(M)$ over a semiring $R$ has finite descent, casting
@@ -170,7 +172,7 @@ $f \in \mathrm{End}_R(M)$ over a semiring $R$ and any $k \in \mathbb{N}$ with
 $(k : \mathbb{N}_\infty) < \mathrm{dsc}(f)$, $\mathrm{im}(f^{k+1}) < \mathrm{im}(f^k)$. -/
 theorem range_pow_succ_lt_of_lt_descent {f : Module.End R M} {k : ℕ} (hk : (k : ℕ∞) < f.descent) :
     LinearMap.range (f ^ (k + 1)) < LinearMap.range (f ^ k) :=
-  lt_of_le_of_ne (LinearMap.range_pow_succ_le f k) fun heq ↦
+  lt_of_le_of_ne (f.iterateRange.monotone (Nat.le_succ k)) fun heq ↦
     hk.not_ge ((descent_le_natCast_iff f k).mpr heq.symm)
 
 /-- An endomorphism $f \in \mathrm{End}_R(M)$ over a semiring $R$ is surjective if and only if
@@ -363,7 +365,7 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 has ascent at $k$. -/
 theorem hasAscentAt_of_isDrazinInverseOf {f g : Module.End R M} {k : ℕ}
     (h : IsDrazinInverseOf f g k) : f.HasAscentAt k := by
-  refine le_antisymm (LinearMap.ker_pow_le_succ f k) fun x hx ↦ LinearMap.mem_ker.mpr ?_
+  refine le_antisymm (f.iterateKer.monotone (Nat.le_succ k)) fun x hx ↦ LinearMap.mem_ker.mpr ?_
   have hmul : g * f ^ (k + 1) = f ^ k := h.mul_pow_succ_eq_pow le_rfl
   rw [← hmul, _root_.mul_apply_eq_comp, LinearMap.mem_ker.mp hx, map_zero]
 
@@ -371,7 +373,7 @@ theorem hasAscentAt_of_isDrazinInverseOf {f g : Module.End R M} {k : ℕ}
 has descent at $k$. -/
 theorem hasDescentAt_of_isDrazinInverseOf {f g : Module.End R M} {k : ℕ}
     (h : IsDrazinInverseOf f g k) : f.HasDescentAt k := by
-  refine le_antisymm ?_ (LinearMap.range_pow_succ_le f k)
+  refine le_antisymm ?_ (f.iterateRange.monotone (Nat.le_succ k))
   rintro _ ⟨x, rfl⟩
   exact ⟨g x, by rw [← _root_.mul_apply_eq_comp, h.pow_succ_mul_eq_pow le_rfl]⟩
 
@@ -424,7 +426,7 @@ private lemma fittingDrazinInverse_apply_of_mem_range {f : Module.End R M}
   rw [fittingDrazinInverse_def, LinearMap.comp_apply, LinearMap.comp_apply,
     Submodule.projectionOnto_apply_left
       (isCompl_ker_pow_toNat_ascent_range_pow_toNat_ascent ha hd).symm v,
-    LinearEquiv.coe_coe, Submodule.coe_subtype]
+    LinearEquiv.coe_toLinearMap, Submodule.coe_subtype]
 
 /-- For $f \in \mathrm{End}_R(M)$ over a ring $R$ with finite ascent and finite descent,
 `fittingDrazinInverse ha hd` is a Drazin inverse of $f$ of index `f.ascent.toNat`. -/
@@ -562,7 +564,7 @@ theorem range_drazinInverse {f : Module.End R M} (hf : IsDrazinInvertible f) :
   constructor
   · rintro ⟨x, rfl⟩
     rw [fittingDrazinInverse_def, LinearMap.comp_apply, LinearMap.comp_apply]
-    exact ((restrictRangePowAscentEquiv ha hd).symm _).2
+    exact ((restrictRangePowAscentEquiv ha hd).symm _).property
   · intro hy
     refine ⟨(restrictRangePowAscentEquiv ha hd ⟨y, hy⟩ : M), ?_⟩
     exact (fittingDrazinInverse_apply_of_mem_range ha hd
@@ -577,7 +579,7 @@ theorem ker_drazinInverse {f : Module.End R M} (hf : IsDrazinInvertible f) :
     fittingDrazinInverse_def]
   ext x
   rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.comp_apply, Submodule.coe_subtype,
-    Submodule.coe_eq_zero, LinearEquiv.coe_coe, LinearEquiv.map_eq_zero_iff,
+    Submodule.coe_eq_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff,
     Submodule.projectionOnto_apply_eq_zero_iff]
 
 /-- For a Drazin-invertible endomorphism $f \in \mathrm{End}_R(M)$ over a ring $R$, the Drazin
@@ -664,8 +666,12 @@ theorem isGroupInvertible_iff_isCompl_ker_range {f : Module.End R M} :
         exact LinearMap.mem_ker.mp hx
       exact LinearMap.mem_ker.mpr
         (Submodule.disjoint_def.mp hcompl.disjoint _ hfx_ker (LinearMap.mem_range_self f x))
-    · simpa only [pow_one] using LinearMap.ker_pow_le_succ f 1
-    · simpa only [pow_one] using LinearMap.range_pow_succ_le f 1
+    · have h : LinearMap.ker (f ^ 1) ≤ LinearMap.ker (f ^ 2) :=
+        f.iterateKer.monotone (Nat.le_succ 1)
+      simpa only [pow_one] using h
+    · have h : LinearMap.range (f ^ 2) ≤ LinearMap.range (f ^ 1) :=
+        f.iterateRange.monotone (Nat.le_succ 1)
+      simpa only [pow_one] using h
     · rintro _ ⟨x, rfl⟩
       have hx : x ∈ LinearMap.ker f ⊔ LinearMap.range f := by rw [hcompl.sup_eq_top]; trivial
       obtain ⟨u, hu, _, ⟨w, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hx

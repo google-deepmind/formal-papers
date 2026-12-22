@@ -88,10 +88,10 @@ theorem extensionTransfer_def [Fintype Γ] [CommGroup M] (S : GroupExtension M E
 
 /-- On kernel elements `S.inl m`, `extensionTransfer S` evaluates to `∏ g : Γ, g • m`. -/
 theorem extensionTransfer_inl [Fintype Γ] [CommGroup M] [MulDistribMulAction Γ M]
-    (S : GroupExtension M E Γ) (hact : TauCeti.GroupExtension.InducesAction S) (m : M) :
+    (S : GroupExtension M E Γ) (hact : GroupExtension.InducesAction S) (m : M) :
     extensionTransfer S (S.inl m) = ∏ g : Γ, g • m := by
   let σ := TauCeti.GroupExtension.normalizeSection S.surjInvRightHom
-  have hact' := (TauCeti.GroupExtension.inducesAction_iff (S := S)).mp hact
+  have hact' := (GroupExtension.inducesAction_iff (S := S)).mp hact
   have hπ (g : Γ) : (σ g : E ⧸ S.inl.range) = ((S.inl m * σ g : E) : E ⧸ S.inl.range) := by
     rw [QuotientGroup.eq]; refine ⟨g⁻¹ • m, ?_⟩
     have hconj := S.inl_conjAct_comm (e := (σ g)⁻¹) (n := m)
@@ -106,7 +106,7 @@ theorem extensionTransfer_inl [Fintype Γ] [CommGroup M] [MulDistribMulAction Γ
 
 /-- On a normalized section `σ g`, `extensionTransfer S` equals the factor-set column product. -/
 theorem extensionTransfer_section [Fintype Γ] [CommGroup M] [MulDistribMulAction Γ M]
-    (S : GroupExtension M E Γ) (hact : TauCeti.GroupExtension.InducesAction S)
+    (S : GroupExtension M E Γ) (hact : GroupExtension.InducesAction S)
     (σ : S.Section) (hσ : σ 1 = 1) (g : Γ) :
     extensionTransfer S (σ g) = ∏ γ : Γ, TauCeti.GroupExtension.factorSet σ hσ hact (γ, g) := by
   have hb := bijective_mk_section S σ
@@ -129,11 +129,11 @@ theorem extensionTransfer_section [Fintype Γ] [CommGroup M] [MulDistribMulActio
 
 /-- Conjugation equivariance of `extensionTransfer` on a finite normal subgroup `N ◁ Γ`. -/
 theorem extensionTransfer_restrict_conj [CommGroup M] [MulDistribMulAction Γ M]
-    (S : GroupExtension M E Γ) (hact : TauCeti.GroupExtension.InducesAction S)
+    (S : GroupExtension M E Γ) (hact : GroupExtension.InducesAction S)
     (N : Subgroup Γ) [N.Normal] [Fintype N] (w : E) (x : N.comap S.rightHom) :
     extensionTransfer (S.restrict N) (MulAut.conjNormal w x) =
       S.rightHom w • extensionTransfer (S.restrict N) x := by
-  have hact' := (TauCeti.GroupExtension.inducesAction_iff (S := S)).mp hact
+  have hact' := (GroupExtension.inducesAction_iff (S := S)).mp hact
   let e : N.comap S.rightHom ≃* N.comap S.rightHom := MulAut.conjNormal w
   have he : (S.restrict N).inl.range.map (e : N.comap S.rightHom →* N.comap S.rightHom) =
       (S.restrict N).inl.range := by
@@ -157,7 +157,7 @@ theorem extensionTransfer_restrict_conj [CommGroup M] [MulDistribMulAction Γ M]
   exact MonoidHom.transfer_apply_of_mulEquiv
     (smulHom.comp (extensionKerEquiv (S.restrict N)).toMonoidHom) e he
     (extensionKerEquiv (S.restrict N)).toMonoidHom (fun h ↦ S.inl_injective <| by
-      let h' : (S.restrict N).inl.range := ⟨e h, he.le (Subgroup.mem_map_of_mem _ h.2)⟩
+      let h' : (S.restrict N).inl.range := ⟨e h, he.le (Subgroup.mem_map_of_mem _ h.property)⟩
       have hinl1 := (S.restrict_inl N _).symm.trans
         (congrArg Subtype.val (inl_extensionKerEquiv (S.restrict N) h'))
       have hinl2 := (S.restrict_inl N _).symm.trans
@@ -327,14 +327,14 @@ private theorem char_eq_zero_of_mem_ker_norm (cf : ClassFormation F) (L : Normal
 the `L.Gal`-action and its normalized factor sets represent `cf.fundamentalClass L`. -/
 def IsWeilExtension (cf : ClassFormation F) (L : NormalLayer G) {E : Type} [Group E]
     (S : GroupExtension (Multiplicative (F.level L.top)) E L.Gal) : Prop :=
-  ∃ hact : TauCeti.GroupExtension.InducesAction S, ∀ (σ : S.Section) (hσ : σ 1 = 1),
+  ∃ hact : GroupExtension.InducesAction S, ∀ (σ : S.Section) (hσ : σ 1 = 1),
     (L.multiplicativeLevelTopH2Iso F).hom
       (TauCeti.GroupExtension.factorSet σ hσ hact).cohomologyClass = cf.fundamentalClass L
 
 /-- Unfolded formula for `IsWeilExtension`. -/
 theorem isWeilExtension_def (cf : ClassFormation F) (L : NormalLayer G) {E : Type} [Group E]
     (S : GroupExtension (Multiplicative (F.level L.top)) E L.Gal) :
-    cf.IsWeilExtension L S = ∃ hact : TauCeti.GroupExtension.InducesAction S,
+    cf.IsWeilExtension L S = ∃ hact : GroupExtension.InducesAction S,
       ∀ (σ : S.Section) (hσ : σ 1 = 1), (L.multiplicativeLevelTopH2Iso F).hom
         (TauCeti.GroupExtension.factorSet σ hσ hact).cohomologyClass = cf.fundamentalClass L :=
   (rfl)
@@ -342,7 +342,7 @@ theorem isWeilExtension_def (cf : ClassFormation F) (L : NormalLayer G) {E : Typ
 /-- Conjugation in a Weil extension induces the canonical `L.Gal`-action. -/
 theorem IsWeilExtension.inducesAction {cf : ClassFormation F} {L : NormalLayer G} {E : Type}
     [Group E] {S : GroupExtension (Multiplicative (F.level L.top)) E L.Gal}
-    (hS : cf.IsWeilExtension L S) : TauCeti.GroupExtension.InducesAction S :=
+    (hS : cf.IsWeilExtension L S) : GroupExtension.InducesAction S :=
   let ⟨hact, _⟩ := hS; hact
 
 /-- Every normalized section of a Weil extension has class `cf.fundamentalClass L`. -/
@@ -356,7 +356,7 @@ theorem IsWeilExtension.cohomologyClass_eq {cf : ClassFormation F} {L : NormalLa
 /-- Constructor for `IsWeilExtension` from an induced-action witness and the section-class law. -/
 theorem IsWeilExtension.mk {cf : ClassFormation F} {L : NormalLayer G} {E : Type} [Group E]
     {S : GroupExtension (Multiplicative (F.level L.top)) E L.Gal}
-    (hact : TauCeti.GroupExtension.InducesAction S) (hcls : ∀ (σ : S.Section) (hσ : σ 1 = 1),
+    (hact : GroupExtension.InducesAction S) (hcls : ∀ (σ : S.Section) (hσ : σ 1 = 1),
       (L.multiplicativeLevelTopH2Iso F).hom
         (TauCeti.GroupExtension.factorSet σ hσ hact).cohomologyClass = cf.fundamentalClass L) :
     cf.IsWeilExtension L S := ⟨hact, hcls⟩
@@ -364,7 +364,7 @@ theorem IsWeilExtension.mk {cf : ClassFormation F} {L : NormalLayer G} {E : Type
 /-- Characterization of `IsWeilExtension` via a single normalized section. -/
 theorem isWeilExtension_iff (cf : ClassFormation F) (L : NormalLayer G) {E : Type} [Group E]
     (S : GroupExtension (Multiplicative (F.level L.top)) E L.Gal) :
-    cf.IsWeilExtension L S ↔ ∃ hact : TauCeti.GroupExtension.InducesAction S,
+    cf.IsWeilExtension L S ↔ ∃ hact : GroupExtension.InducesAction S,
       ∃ (σ : S.Section) (hσ : σ 1 = 1), (L.multiplicativeLevelTopH2Iso F).hom
         (TauCeti.GroupExtension.factorSet σ hσ hact).cohomologyClass = cf.fundamentalClass L :=
   ⟨fun h ↦ ⟨h.inducesAction, TauCeti.GroupExtension.normalizeSection S.surjInvRightHom,
@@ -418,7 +418,7 @@ theorem fundamentalWeilExtension_def (cf : ClassFormation F) (L : NormalLayer G)
 /-- The canonical factor-set extension `cf.fundamentalWeilExtension L` is a Weil extension. -/
 theorem isWeilExtension_fundamentalWeilExtension (cf : ClassFormation F) (L : NormalLayer G) :
     cf.IsWeilExtension L (cf.fundamentalWeilExtension L) :=
-  (cf.isWeilExtension_iff L _).mpr ⟨TauCeti.GroupExtension.inducesAction_groupExtension _,
+  (cf.isWeilExtension_iff L _).mpr ⟨TauCeti.FactorSet.inducesAction_groupExtension _,
     (cf.fundamentalWeilFactorSet L).canonicalSection,
     (cf.fundamentalWeilFactorSet L).canonicalSection_one, by
       rw [TauCeti.GroupExtension.factorSet_canonicalSection,
@@ -447,12 +447,12 @@ theorem isWeilExtension_subgroupRestriction (cf : ClassFormation F) (L : NormalL
     cf.IsWeilExtension (L.subgroupLayer H) ((S.restrict H).relabel
       (subgroupRestrictionKernelEquiv F L H) (L.subgroupGalEquiv H).symm) := by
   let eM := subgroupRestrictionKernelEquiv F L H
-  have hactR : TauCeti.GroupExtension.InducesAction (S.restrict H) := by
-    rw [TauCeti.GroupExtension.inducesAction_iff]; intro w m
+  have hactR : GroupExtension.InducesAction (S.restrict H) := by
+    rw [GroupExtension.inducesAction_iff]; intro w m
     rw [GroupExtension.restrict_conjAct,
-      (TauCeti.GroupExtension.inducesAction_iff (S := S)).mp hS.inducesAction,
+      (GroupExtension.inducesAction_iff (S := S)).mp hS.inducesAction,
       ← GroupExtension.restrict_rightHom]; rfl
-  have hactH : TauCeti.GroupExtension.InducesAction
+  have hactH : GroupExtension.InducesAction
       ((S.restrict H).relabel eM (L.subgroupGalEquiv H).symm) := by
     refine hactR.relabel eM (L.subgroupGalEquiv H).symm fun g m ↦
       Multiplicative.toAdd.injective <| Subtype.ext ?_
@@ -517,7 +517,7 @@ theorem extensionTransfer_subgroupRestriction_coe {L : NormalLayer G} {E : Type}
       (eM.toMonoidHom.comp (extensionKerEquiv S_H).toMonoidHom) (MulEquiv.refl _) hrange
       (extensionKerEquiv (S.restrict H)).toMonoidHom (fun h ↦ S.inl_injective ?_) x
     let h' : (S.restrict H).inl.range :=
-      ⟨(MulEquiv.refl _) h, hrange.le (Subgroup.mem_map_of_mem _ h.2)⟩
+      ⟨(MulEquiv.refl _) h, hrange.le (Subgroup.mem_map_of_mem _ h.property)⟩
     have h1 := (S.restrict_inl H _).symm.trans
       (congrArg Subtype.val (inl_extensionKerEquiv (S.restrict H) h'))
     have h2 : S.inl (eM (extensionKerEquiv S_H h)) = (h : E) := by
@@ -546,11 +546,11 @@ theorem nonempty_equiv (hS : cf.IsWeilExtension L S) (hS' : cf.IsWeilExtension L
 
 /-- An extension equivalent to a Weil extension is itself a Weil extension. -/
 theorem of_equiv (hS : cf.IsWeilExtension L S) (e : S.Equiv S') : cf.IsWeilExtension L S' := by
-  have hact' : TauCeti.GroupExtension.InducesAction S' := by
-    rw [TauCeti.GroupExtension.inducesAction_iff]; intro x' m
+  have hact' : GroupExtension.InducesAction S' := by
+    rw [GroupExtension.inducesAction_iff]; intro x' m
     obtain ⟨x, rfl⟩ := e.surjective x'; apply S'.inl_injective
     have h1 := S.inl_conjAct_comm (e := x) (n := m)
-    rw [(TauCeti.GroupExtension.inducesAction_iff (S := S)).mp hS.inducesAction] at h1
+    rw [(GroupExtension.inducesAction_iff (S := S)).mp hS.inducesAction] at h1
     have h2 := congrArg e h1; rw [map_mul, map_mul, map_inv, e.map_inl, e.map_inl] at h2
     rw [GroupExtension.inl_conjAct_comm]
     change e x * S'.inl m * (e x)⁻¹ = S'.inl (S'.rightHom (e x) • m); rw [e.rightHom_map x, h2]
@@ -591,7 +591,7 @@ theorem transfer_mem_invariants (hS : cf.IsWeilExtension L S) (e : E) :
   obtain ⟨m, hm⟩ := exists_eq_inl_mul_of_rightHom_eq S (σ.rightHom_section (S.rightHom e)).symm
   rw [hm, map_mul, toAdd_mul, hS.transfer_inl m, hS.transfer_section σ hσ]
   refine Submodule.add_mem _ ?_ (groupCohomology.cocycleColumnSum_mem_invariants (L.rep F) _ _)
-  rw [L.invariants_rep F, Submodule.mem_comap]; exact (L.norm F m.toAdd).2
+  rw [L.invariants_rep F, Submodule.mem_comap]; exact (L.norm F m.toAdd).property
 
 /-- Group-theoretic transfer on `S`, valued in `Multiplicative (F.level L.ground)`. -/
 def weilTransferHom (hS : cf.IsWeilExtension L S) : E →* Multiplicative (F.level L.ground) where
@@ -721,7 +721,7 @@ theorem injective_weilTransferAbelianizationHom (hS : cf.IsWeilExtension L S) :
       isIntertwining' γ := LinearMap.ext fun x ↦ by
         change χ₀lin ((L.rep F).ρ γ x) = χ₀lin x; obtain ⟨u, rfl⟩ := S.rightHom_surjective γ
         have hconj := S.inl_conjAct_comm (e := u) (n := Multiplicative.ofAdd x)
-        rw [(TauCeti.GroupExtension.inducesAction_iff (S := S)).mp hS.inducesAction u] at hconj
+        rw [(GroupExtension.inducesAction_iff (S := S)).mp hS.inducesAction u] at hconj
         change χ₀lin (S.rightHom u • Multiplicative.ofAdd x).toAdd = _
         rw [hχ₀_apply, hχ₀_apply, ofAdd_toAdd, hconj,
           ← Group.Abelianization.of_inv_mul_mul u⁻¹ (S.inl (Multiplicative.ofAdd x)), inv_inv] }
@@ -974,7 +974,7 @@ theorem not_isWeilExtension_trivialQuadraticReal :
       (realOpenNormalSubgroup Rat.infinitePlace Rat.isReal_infinitePlace)
     let α₀ := TauCeti.FactorSet.trivial L.Gal
       (Multiplicative ((unitsFormation Rat.infinitePlace.Completion).level L.top))
-    Nontrivial α₀.Extension ∧ TauCeti.GroupExtension.InducesAction α₀.groupExtension ∧
+    Nontrivial α₀.Extension ∧ GroupExtension.InducesAction α₀.groupExtension ∧
       ¬ cf.IsWeilExtension L α₀.groupExtension := by
   let cf := infiniteClassFormationOfIsReal Rat.infinitePlace Rat.isReal_infinitePlace
   let L := NormalLayer.ofOpenNormal
@@ -985,7 +985,7 @@ theorem not_isWeilExtension_trivialQuadraticReal :
   refine ⟨⟨α₀.canonicalSection g₁, α₀.canonicalSection g₂, fun h ↦ hg <|
     (α₀.canonicalSection.rightHom_section g₁).symm.trans
       ((congrArg α₀.groupExtension.rightHom h).trans (α₀.canonicalSection.rightHom_section g₂))⟩,
-    TauCeti.GroupExtension.inducesAction_groupExtension α₀, fun hW ↦ ?_⟩
+    TauCeti.FactorSet.inducesAction_groupExtension α₀, fun hW ↦ ?_⟩
   have h1 := hW.nonempty_splitting_iff_degree_eq_one.mp
     (α₀.nonempty_splitting_iff_cohomologyClass_eq_zero.mpr
       TauCeti.FactorSet.cohomologyClass_trivial)

@@ -9,9 +9,8 @@ public import Mathlib.Basic.Real.Star
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
-
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
 /-!
 # Signed Simple Graphs, Vertex Switching, Sign-Symmetry, and Adjacency Spectra
@@ -44,9 +43,14 @@ complements the multigraph carrier `SignedGraph α β` on `Graph α β` without 
   `SimpleGraph.SignedGraph.hasSymmetricSpectrum_iff_map_neg`,
   `SimpleGraph.SignedGraph.isSignSymmetric_toAllPos_top_fin_two`,
   `SimpleGraph.SignedGraph.not_isSignSymmetric_toAllPos_top_fin_three`.
+
+## References
+
+* Farzaneh Ramezani, *Some non-sign-symmetric signed graphs with symmetric spectrum*,
+  arXiv:1909.06821 (2019) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix Polynomial
 
@@ -68,12 +72,12 @@ section AllSigned
 variable {V : Type*}
 
 /-- Equip a simple graph `G` with positive sign `1` on every edge. -/
-def toAllPos (G : SimpleGraph V) : SignedGraph V := ⟨G, fun _ ↦ 1⟩
+@[expose] def toAllPos (G : SimpleGraph V) : SignedGraph V := ⟨G, fun _ ↦ 1⟩
 
 theorem toAllPos_def (G : SimpleGraph V) : G.toAllPos = ⟨G, fun _ ↦ 1⟩ := rfl
 
 /-- Equip a simple graph `G` with negative sign `-1` on every edge. -/
-def toAllNeg (G : SimpleGraph V) : SignedGraph V := ⟨G, fun _ ↦ -1⟩
+@[expose] def toAllNeg (G : SimpleGraph V) : SignedGraph V := ⟨G, fun _ ↦ -1⟩
 
 theorem toAllNeg_def (G : SimpleGraph V) : G.toAllNeg = ⟨G, fun _ ↦ -1⟩ := rfl
 
@@ -86,7 +90,7 @@ section Basic
 variable {V : Type*}
 
 /-- The sign in `ℤˣ` of an adjacency `h : S.ground.Adj u v`, evaluated on `s(u, v)`. -/
-def edgeSign (S : SignedGraph V) {u v : V} (h : S.ground.Adj u v) : ℤˣ :=
+@[expose] def edgeSign (S : SignedGraph V) {u v : V} (h : S.ground.Adj u v) : ℤˣ :=
   S.sign ⟨s(u, v), S.ground.mem_edgeSet.mpr h⟩
 
 theorem edgeSign_def (S : SignedGraph V) {u v : V} (h : S.ground.Adj u v) :
@@ -124,23 +128,23 @@ theorem ext_edgeSign_iff {S₁ S₂ : SignedGraph V} :
   ⟨fun h ↦ by subst h; exact ⟨rfl, fun _ _ _ _ ↦ rfl⟩, fun ⟨hG, hS⟩ ↦ ext_edgeSign hG hS⟩
 
 /-- The set of positive edges `{e ∈ E(S) | σ(e) = 1}` of `S`. -/
-def posEdgeSet (S : SignedGraph V) : Set (Sym2 V) :=
+@[expose] def posEdgeSet (S : SignedGraph V) : Set (Sym2 V) :=
   {e | ∃ h : e ∈ S.ground.edgeSet, S.sign ⟨e, h⟩ = 1}
 
 theorem posEdgeSet_def (S : SignedGraph V) :
     S.posEdgeSet = {e | ∃ h : e ∈ S.ground.edgeSet, S.sign ⟨e, h⟩ = 1} := rfl
 
 /-- The set of negative edges `{e ∈ E(S) | σ(e) = -1}` (the signature) of `S`. -/
-def negEdgeSet (S : SignedGraph V) : Set (Sym2 V) :=
+@[expose] def negEdgeSet (S : SignedGraph V) : Set (Sym2 V) :=
   {e | ∃ h : e ∈ S.ground.edgeSet, S.sign ⟨e, h⟩ = -1}
 
 theorem negEdgeSet_def (S : SignedGraph V) :
     S.negEdgeSet = {e | ∃ h : e ∈ S.ground.edgeSet, S.sign ⟨e, h⟩ = -1} := rfl
 
-@[simp, grind =] theorem mem_posEdgeSet_iff {S : SignedGraph V} {e : Sym2 V} :
+@[grind =] theorem mem_posEdgeSet_iff {S : SignedGraph V} {e : Sym2 V} :
     e ∈ S.posEdgeSet ↔ ∃ h : e ∈ S.ground.edgeSet, S.sign ⟨e, h⟩ = 1 := Iff.rfl
 
-@[simp, grind =] theorem mem_negEdgeSet_iff {S : SignedGraph V} {e : Sym2 V} :
+@[grind =] theorem mem_negEdgeSet_iff {S : SignedGraph V} {e : Sym2 V} :
     e ∈ S.negEdgeSet ↔ ∃ h : e ∈ S.ground.edgeSet, S.sign ⟨e, h⟩ = -1 := Iff.rfl
 
 /-- Positive and negative edge sets of a signed simple graph are disjoint. -/
@@ -176,11 +180,11 @@ instance instInvolutiveNeg : InvolutiveNeg (SignedGraph V) where
 
 /-- Positive edges of `-S` are the negative edges of `S`. -/
 @[simp] theorem posEdgeSet_neg (S : SignedGraph V) : (-S).posEdgeSet = S.negEdgeSet := by
-  ext e; simp [neg_eq_iff_eq_neg]
+  ext e; simp [mem_posEdgeSet_iff, mem_negEdgeSet_iff, neg_eq_iff_eq_neg]
 
 /-- Negative edges of `-S` are the positive edges of `S`. -/
 @[simp] theorem negEdgeSet_neg (S : SignedGraph V) : (-S).negEdgeSet = S.posEdgeSet := by
-  ext e; simp [neg_eq_iff_eq_neg]
+  ext e; simp [mem_posEdgeSet_iff, mem_negEdgeSet_iff, neg_eq_iff_eq_neg]
 
 @[simp] theorem ground_toAllPos (G : SimpleGraph V) : G.toAllPos.ground = G := rfl
 
@@ -208,14 +212,14 @@ variable {V : Type*}
 
 /-- Switch a signed simple graph `S` by a vertex potential `η : V → ℤˣ`, multiplying the sign of
 each edge `s(u, v)` by `η u * η v`. -/
-def switchBy (S : SignedGraph V) (η : V → ℤˣ) : SignedGraph V where
+@[expose] def switchBy (S : SignedGraph V) (η : V → ℤˣ) : SignedGraph V where
   ground := S.ground
-  sign e := Sym2.lift ⟨fun u v ↦ η u * η v, fun u v ↦ mul_comm (η u) (η v)⟩ e.1 * S.sign e
+  sign e := Sym2.lift ⟨fun u v ↦ η u * η v, fun u v ↦ mul_comm (η u) (η v)⟩ e.val * S.sign e
 
 theorem switchBy_def (S : SignedGraph V) (η : V → ℤˣ) :
     S.switchBy η =
       ⟨S.ground,
-        fun e ↦ Sym2.lift ⟨fun u v ↦ η u * η v, fun u v ↦ mul_comm (η u) (η v)⟩ e.1 * S.sign e⟩ :=
+        fun e ↦ Sym2.lift ⟨fun u v ↦ η u * η v, fun u v ↦ mul_comm (η u) (η v)⟩ e.val * S.sign e⟩ :=
   rfl
 
 @[simp] theorem ground_switchBy (S : SignedGraph V) (η : V → ℤˣ) :
@@ -246,7 +250,7 @@ theorem switchBy_switchBy (S : SignedGraph V) (η₁ η₂ : V → ℤˣ) :
 
 /-- Resign (switch) `S` at a single vertex `v : V`, negating the signs of all edges incident to `v`
 and leaving all other edge signs unchanged. -/
-noncomputable def resign (S : SignedGraph V) (v : V) : SignedGraph V :=
+@[expose] noncomputable def resign (S : SignedGraph V) (v : V) : SignedGraph V :=
   S.switchBy fun x ↦ by classical exact if x = v then -1 else 1
 
 theorem resign_def (S : SignedGraph V) (v : V) :
@@ -295,7 +299,7 @@ private theorem neg_resign (S : SignedGraph V) (v : V) : -(S.resign v) = (-S).re
 
 /-- Two signed simple graphs `S₁` and `S₂` on `V` are switching-equivalent if `S₂` can be obtained
 from `S₁` by a finite sequence of single-vertex resignings. -/
-def IsSwitchingEquiv (S₁ S₂ : SignedGraph V) : Prop :=
+@[expose] def IsSwitchingEquiv (S₁ S₂ : SignedGraph V) : Prop :=
   Relation.ReflTransGen (fun A B ↦ ∃ v : V, B = A.resign v) S₁ S₂
 
 theorem isSwitchingEquiv_def (S₁ S₂ : SignedGraph V) :
@@ -425,7 +429,7 @@ section OperationsAndIso
 variable {V W X : Type*}
 
 /-- Induced signed subgraph of `S` on a vertex subset `s : Set V`. -/
-def induce (S : SignedGraph V) (s : Set V) : SignedGraph s where
+@[expose] def induce (S : SignedGraph V) (s : Set V) : SignedGraph s where
   ground := S.ground.induce s
   sign e := S.sign ((Embedding.induce s).mapEdgeSet e)
 
@@ -466,11 +470,12 @@ theorem IsSwitchingEquiv.induce {S₁ S₂ : SignedGraph V} (h : S₁.IsSwitchin
         ext_edgeSign rfl fun x y hxy _ ↦ by
           have hxy' : A.ground.Adj x y := hxy
           rw [(A.resign v).edgeSign_induce s hxy', A.edgeSign_induce s hxy']
-          exact A.edgeSign_resign_of_ne hxy' (fun hxv ↦ hv (hxv ▸ x.2)) (fun hyv ↦ hv (hyv ▸ y.2))
+          exact A.edgeSign_resign_of_ne hxy' (fun hxv ↦ hv (hxv ▸ x.property))
+            (fun hyv ↦ hv (hyv ▸ y.property))
       rw [h_eq]; exact ih
 
 /-- Signed subgraph `S - v` obtained by deleting a single vertex `v : V`. -/
-def deleteVertex (S : SignedGraph V) (v : V) : SignedGraph {w : V // w ≠ v} :=
+@[expose] def deleteVertex (S : SignedGraph V) (v : V) : SignedGraph {w : V // w ≠ v} :=
   S.induce {w : V | w ≠ v}
 
 theorem deleteVertex_def (S : SignedGraph V) (v : V) :
@@ -498,7 +503,7 @@ theorem IsSwitchingEquiv.deleteVertex {S₁ S₂ : SignedGraph V} (h : S₁.IsSw
   h.induce {w : V | w ≠ v}
 
 /-- Disjoint union (sum) of two signed simple graphs `S₁` on `V` and `S₂` on `W`. -/
-def sum (S₁ : SignedGraph V) (S₂ : SignedGraph W) : SignedGraph (V ⊕ W) where
+@[expose] def sum (S₁ : SignedGraph V) (S₂ : SignedGraph W) : SignedGraph (V ⊕ W) where
   ground := S₁.ground ⊕g S₂.ground
   sign e := Sum.elim S₁.sign S₂.sign (edgeSetSumEquiv e)
 
@@ -569,12 +574,13 @@ theorem map_edgeSign {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : SignedI
   φ.map_edgeSign' (φ.map_adj_iff.mp h)
 
 /-- Identity signed isomorphism on `S`. -/
-def refl (S : SignedGraph V) : SignedIso S S := ⟨Iso.refl, fun _ ↦ rfl⟩
+@[expose] def refl (S : SignedGraph V) : SignedIso S S := ⟨Iso.refl, fun _ ↦ rfl⟩
 
 @[simp] theorem refl_apply (S : SignedGraph V) (v : V) : SignedIso.refl S v = v := rfl
 
 /-- Inverse of a signed isomorphism `φ : SignedIso S₁ S₂`. -/
-def symm {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : SignedIso S₁ S₂) : SignedIso S₂ S₁ where
+@[expose] def symm {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : SignedIso S₁ S₂) :
+    SignedIso S₂ S₁ where
   toIso := φ.toIso.symm
   map_edgeSign' {u v} h :=
     (φ.map_edgeSign' (φ.toIso.symm.map_adj_iff.mpr h)).symm.trans
@@ -587,7 +593,7 @@ def symm {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : SignedIso S₁ S₂
     (w : W) : φ (φ.symm w) = w := φ.toIso.apply_symm_apply w
 
 /-- Composition of signed isomorphisms `φ : SignedIso S₁ S₂` and `ψ : SignedIso S₂ S₃`. -/
-def trans {S₁ : SignedGraph V} {S₂ : SignedGraph W} {S₃ : SignedGraph X}
+@[expose] def trans {S₁ : SignedGraph V} {S₂ : SignedGraph W} {S₃ : SignedGraph X}
     (φ : SignedIso S₁ S₂) (ψ : SignedIso S₂ S₃) : SignedIso S₁ S₃ where
   toIso := φ.toIso.trans ψ.toIso
   map_edgeSign' h := (ψ.map_edgeSign' (φ.toIso.map_adj_iff.mpr h)).trans (φ.map_edgeSign' h)
@@ -597,7 +603,7 @@ def trans {S₁ : SignedGraph V} {S₂ : SignedGraph W} {S₃ : SignedGraph X}
     φ.trans ψ v = ψ (φ v) := rfl
 
 /-- Push a signed isomorphism `φ : SignedIso S₁ S₂` to negated signed graphs `-S₁` and `-S₂`. -/
-def neg {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : SignedIso S₁ S₂) :
+@[expose] def neg {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : SignedIso S₁ S₂) :
     SignedIso (-S₁) (-S₂) where
   toIso := φ.toIso
   map_edgeSign' h := by simp only [edgeSign_neg, φ.map_edgeSign' h]
@@ -606,14 +612,14 @@ def neg {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : SignedIso S₁ S₂)
     (v : V) : φ.neg v = φ v := rfl
 
 /-- Lift a simple graph isomorphism `f : G ≃g H` to all-positive signed graphs. -/
-def toAllPos {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H) :
+@[expose] def toAllPos {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H) :
     SignedIso G.toAllPos H.toAllPos := ⟨f, fun _ ↦ rfl⟩
 
 @[simp] theorem toAllPos_apply {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H) (v : V) :
     SignedIso.toAllPos f v = f v := rfl
 
 /-- Transport a signed isomorphism across single-vertex resignings at `v` and `φ v`. -/
-noncomputable def resign {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : SignedIso S₁ S₂)
+@[expose] noncomputable def resign {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : SignedIso S₁ S₂)
     (v : V) : SignedIso (S₁.resign v) (S₂.resign (φ v)) where
   toIso := φ.toIso
   map_edgeSign' {x y} h := by
@@ -626,7 +632,7 @@ noncomputable def resign {S₁ : SignedGraph V} {S₂ : SignedGraph W} (φ : Sig
 end SignedIso
 
 /-- Existence of a sign-preserving graph isomorphism between `S₁` and `S₂`. -/
-def IsSignedIso (S₁ : SignedGraph V) (S₂ : SignedGraph W) : Prop :=
+@[expose] def IsSignedIso (S₁ : SignedGraph V) (S₂ : SignedGraph W) : Prop :=
   Nonempty (SignedIso S₁ S₂)
 
 theorem isSignedIso_def (S₁ : SignedGraph V) (S₂ : SignedGraph W) :
@@ -661,7 +667,7 @@ private theorem IsSwitchingEquiv.pushforward_isSignedIso {S₁ S₁' : SignedGra
 
 /-- Switching isomorphism between `S₁` and `S₂`: `S₁` is sign-isomorphic to a signed graph `T` on
 `W` that is switching-equivalent to `S₂`. -/
-def IsSwitchingIso (S₁ : SignedGraph V) (S₂ : SignedGraph W) : Prop :=
+@[expose] def IsSwitchingIso (S₁ : SignedGraph V) (S₂ : SignedGraph W) : Prop :=
   ∃ T : SignedGraph W, S₁.IsSignedIso T ∧ T.IsSwitchingEquiv S₂
 
 theorem isSwitchingIso_def (S₁ : SignedGraph V) (S₂ : SignedGraph W) :
@@ -705,7 +711,7 @@ theorem IsSwitchingIso.ground_nonempty_iso {S₁ : SignedGraph V} {S₂ : Signed
 
 /-- A signed simple graph `S` is sign-symmetric if `S` is switching-isomorphic to its global
 negation `-S`. -/
-def IsSignSymmetric (S : SignedGraph V) : Prop := S.IsSwitchingIso (-S)
+@[expose] def IsSignSymmetric (S : SignedGraph V) : Prop := S.IsSwitchingIso (-S)
 
 theorem isSignSymmetric_def (S : SignedGraph V) :
     S.IsSignSymmetric ↔ S.IsSwitchingIso (-S) := Iff.rfl
@@ -725,7 +731,7 @@ variable {V : Type*}
 
 /-- The signed adjacency matrix of `S` with entries in a ring `R`, equal to `(S.edgeSign h : R)` on
 adjacent vertex pairs `u ~ v` and `0` otherwise. -/
-noncomputable def adjMatrix (S : SignedGraph V) (R : Type*) [Ring R] : Matrix V V R :=
+@[expose] noncomputable def adjMatrix (S : SignedGraph V) (R : Type*) [Ring R] : Matrix V V R :=
   Matrix.of fun u v ↦ by classical exact if h : S.ground.Adj u v then (S.edgeSign h : R) else 0
 
 theorem adjMatrix_def (S : SignedGraph V) (R : Type*) [Ring R] :
@@ -805,7 +811,7 @@ variable {V W : Type*}
 
 /-- Characteristic polynomial `det(X I - A(S))` of a finite signed simple graph `S` over a
 commutative ring `R`. -/
-noncomputable def charpolyRing (S : SignedGraph V) (R : Type*) [CommRing R] [Fintype V] :
+@[expose] noncomputable def charpolyRing (S : SignedGraph V) (R : Type*) [CommRing R] [Fintype V] :
     Polynomial R := by
   classical exact (S.adjMatrix R).charpoly
 
@@ -821,7 +827,8 @@ theorem charpolyRing_eq_charpoly (S : SignedGraph V) (R : Type*) [CommRing R] [F
 
 /-- Real adjacency characteristic polynomial `S.charpolyRing ℝ` of a finite signed simple graph
 `S`. -/
-noncomputable def charpoly (S : SignedGraph V) [Fintype V] : Polynomial ℝ := S.charpolyRing ℝ
+@[expose] noncomputable def charpoly (S : SignedGraph V) [Fintype V] : Polynomial ℝ :=
+  S.charpolyRing ℝ
 
 theorem charpoly_def (S : SignedGraph V) [Fintype V] : S.charpoly = S.charpolyRing ℝ := rfl
 
@@ -870,21 +877,22 @@ polynomial of `G.adjMatrix ℝ`. -/
 
 /-- Multiset of real eigenvalues of `S`, defined as the real roots of `S.charpoly` counted with
 algebraic multiplicity. -/
-noncomputable def spectrumMultiset (S : SignedGraph V) [Fintype V] : Multiset ℝ :=
+@[expose] noncomputable def spectrumMultiset (S : SignedGraph V) [Fintype V] : Multiset ℝ :=
   S.charpoly.roots
 
 theorem spectrumMultiset_def (S : SignedGraph V) [Fintype V] :
     S.spectrumMultiset = S.charpoly.roots := rfl
 
 /-- Algebraic multiplicity of `μ : ℝ` in the real adjacency spectrum of `S`. -/
-noncomputable def eigenvalueMultiplicity (S : SignedGraph V) [Fintype V] (μ : ℝ) : ℕ :=
+@[expose] noncomputable def eigenvalueMultiplicity (S : SignedGraph V) [Fintype V] (μ : ℝ) : ℕ :=
   S.spectrumMultiset.count μ
 
 theorem eigenvalueMultiplicity_def (S : SignedGraph V) [Fintype V] (μ : ℝ) :
     S.eigenvalueMultiplicity μ = S.spectrumMultiset.count μ := rfl
 
 /-- Two finite signed simple graphs are cospectral if their real eigenvalue multisets coincide. -/
-def AreCospectral (S₁ : SignedGraph V) (S₂ : SignedGraph W) [Fintype V] [Fintype W] : Prop :=
+@[expose] def AreCospectral (S₁ : SignedGraph V) (S₂ : SignedGraph W) [Fintype V] [Fintype W] :
+    Prop :=
   S₁.spectrumMultiset = S₂.spectrumMultiset
 
 theorem areCospectral_def (S₁ : SignedGraph V) (S₂ : SignedGraph W) [Fintype V] [Fintype W] :
@@ -892,7 +900,7 @@ theorem areCospectral_def (S₁ : SignedGraph V) (S₂ : SignedGraph W) [Fintype
 
 /-- A finite signed simple graph has symmetric spectrum if every `μ : ℝ` has the same multiplicity
 as `-μ` in `S.spectrumMultiset`. -/
-def HasSymmetricSpectrum (S : SignedGraph V) [Fintype V] : Prop :=
+@[expose] def HasSymmetricSpectrum (S : SignedGraph V) [Fintype V] : Prop :=
   ∀ μ : ℝ, S.spectrumMultiset.count μ = S.spectrumMultiset.count (-μ)
 
 theorem hasSymmetricSpectrum_def (S : SignedGraph V) [Fintype V] :

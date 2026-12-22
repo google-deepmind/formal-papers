@@ -73,6 +73,8 @@ for convex scenario optimization in namespace `PaperLib.ChanceConstrained`:
 - M. C. Campi and S. Garatti, *A Sampling-and-Discarding Approach to Chance-Constrained
   Optimization: Feasibility and Optimality*, J. Optim. Theory Appl. 148, 257–280 (2010),
   DOI: 10.1007/s10957-010-9754-6.
+* Francesco Micheli, John Lygeros, *Scenario-based Stochastic MPC for systems with uncertain
+  dynamics*, arXiv:2207.12517 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,8 +145,8 @@ private lemma measurable_of_forall_ball
   obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense E
   have _ : Countable D := hD_count.to_subtype
   refine measurable_of_isOpen fun U hU ↦ ?_
-  let idx := {p : D × ℚ // (0 : ℚ) < p.2 ∧ Metric.ball p.1.1 (p.2 : ℝ) ⊆ U}
-  have hU_eq : U = ⋃ p : idx, Metric.ball p.1.1.1 (p.1.2 : ℝ) := by
+  let idx := {p : D × ℚ // (0 : ℚ) < p.2 ∧ Metric.ball p.1.val (p.2 : ℝ) ⊆ U}
+  have hU_eq : U = ⋃ p : idx, Metric.ball p.val.1.val (p.val.2 : ℝ) := by
     ext x; simp only [mem_iUnion, idx, Subtype.exists, Prod.exists]
     refine ⟨fun hx ↦ ?_, fun ⟨c, _, q, ⟨_, hsub⟩, hmem⟩ ↦ hsub hmem⟩
     obtain ⟨ε, hε, hsub⟩ := Metric.isOpen_iff.mp hU x hx
@@ -157,7 +159,7 @@ private lemma measurable_of_forall_ball
     exact ⟨c, hcD, q, ⟨by exact_mod_cast hq0, hball_sub⟩,
       by simpa [Metric.mem_ball, dist_comm] using hcx⟩
   rw [hU_eq, preimage_iUnion]
-  exact MeasurableSet.iUnion fun p ↦ hball p.1.1.1 (by exact_mod_cast p.2.1)
+  exact MeasurableSet.iUnion fun p ↦ hball p.val.1.val (by exact_mod_cast p.property.1)
 
 /-- Single-term `EReal` penalty at sample `ω`, candidate `q`, compact set `K`, and tolerance
 `1 / (m + 1)`. -/
@@ -290,8 +292,8 @@ theorem measurable_scenarioOptimizer
     exact Subsingleton.set_cases MeasurableSet.empty MeasurableSet.univ (zstar ⁻¹' s)
   · obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense Z
     have _ : Countable D := hD_count.to_subtype
-    let qVal : D → E := fun q ↦ q.1.1
-    have hqZ : ∀ q : D, qVal q ∈ Z := fun q ↦ q.1.2
+    let qVal : D → E := fun q ↦ q.val.val
+    have hqZ : ∀ q : D, qVal q ∈ Z := fun q ↦ q.val.property
     have hq_dense : ∀ z ∈ Z, ∀ δ > 0, ∃ q : D, dist (qVal q) z < δ := by
       intro z hz δ hδ
       obtain ⟨y, hyD, hyz⟩ := Metric.mem_closure_iff.mp (hD_dense ⟨z, hz⟩) δ hδ
@@ -311,8 +313,8 @@ theorem measurable_scenarioOptimizer
         ((hg_conv (ω i)).convex_le 0 ⟨hx.1, Set.mem_iInter.mp hx.2 i⟩
           ⟨hy.1, Set.mem_iInter.mp hy.2 i⟩ ha hb hab).2⟩
     have hpre_eq : zstar ⁻¹' Metric.ball c r = ⋃ p : idx,
-        {ω : Fin N → Ξ | compactInfApprox qVal J₀ g (K₁ p.1.1) ω <
-          compactInfApprox qVal J₀ g (K₂ p.1.2) ω} := by
+        {ω : Fin N → Ξ | compactInfApprox qVal J₀ g (K₁ p.val.1) ω <
+          compactInfApprox qVal J₀ g (K₂ p.val.2) ω} := by
       ext ω; simp only [mem_preimage, Metric.mem_ball, mem_iUnion, mem_ofPred_eq, idx,
         Subtype.exists, Prod.exists]
       refine ⟨fun hdist ↦ ?_, ?_⟩
@@ -391,8 +393,8 @@ theorem measurable_scenarioOptimizer
         rw [hsInf₁] at hlt; exact hsInf₂_le.not_gt hlt
     rw [hpre_eq]
     exact MeasurableSet.iUnion fun p ↦
-      measurableSet_lt (measurable_compactInfApprox qVal J₀ hg_meas (K₁ p.1.1))
-        (measurable_compactInfApprox qVal J₀ hg_meas (K₂ p.1.2))
+      measurableSet_lt (measurable_compactInfApprox qVal J₀ hg_meas (K₁ p.val.1))
+        (measurable_compactInfApprox qVal J₀ hg_meas (K₂ p.val.2))
 
 end MeasurableOptimizer
 
@@ -540,20 +542,20 @@ private noncomputable def subsetSplitEquiv
   let eA : Fin N ≃ A := (Finset.equivFinOfCardEq hA).symm
   let eAc : Fin (M - N) ≃ (Aᶜ : Finset (Fin M)) := (Finset.equivFinOfCardEq hAc).symm
   exact
-    { toFun := Sum.elim (fun i ↦ (eA i).1) (fun j ↦ (eAc j).1)
+    { toFun := Sum.elim (fun i ↦ (eA i).val) (fun j ↦ (eAc j).val)
       invFun := fun x ↦ if hx : x ∈ A then Sum.inl (eA.symm ⟨x, hx⟩)
         else Sum.inr (eAc.symm ⟨x, Finset.mem_compl.mpr hx⟩)
       left_inv := fun s ↦ by
         rcases s with i | j
-        · simp [(eA i).2]
-        · simp [Finset.mem_compl.mp (eAc j).2]
+        · simp [(eA i).property]
+        · simp [Finset.mem_compl.mp (eAc j).property]
       right_inv := fun x ↦ by by_cases hx : x ∈ A <;> simp [hx] }
 
 private lemma subsetSplitEquiv_inl_mem
     {M N : ℕ} {A : Finset (Fin M)} (hA : #A = N) (i : Fin N) :
     subsetSplitEquiv hA (Sum.inl i) ∈ A := by
   classical
-  dsimp only [subsetSplitEquiv]; exact ((Finset.equivFinOfCardEq hA).symm i).2
+  dsimp only [subsetSplitEquiv]; exact ((Finset.equivFinOfCardEq hA).symm i).property
 
 private lemma exists_subsetSplitEquiv_inl_eq
     {M N : ℕ} {A : Finset (Fin M)} (hA : #A = N) {x : Fin M} (hx : x ∈ A) :
@@ -629,12 +631,12 @@ private lemma measureReal_holdout_violation_ge_le_hypergeom_div_choose
       measurable_const measurable_const
   let As : Finset (Finset (Fin M)) := (Finset.univ : Finset (Fin M)).powersetCard N
   let Φ : ∀ A : As, (Fin M → Ξ) ≃ᵐ (Fin N → Ξ) × (Fin (M - N) → Ξ) := fun A ↦
-    let hA : #A.1 = N := (Finset.mem_powersetCard.mp A.2).2
+    let hA : #A.val = N := (Finset.mem_powersetCard.mp A.property).2
     (MeasurableEquiv.piCongrLeft (fun _ : Fin N ⊕ Fin (M - N) ↦ Ξ)
       (subsetSplitEquiv hA).symm).trans
       (MeasurableEquiv.sumPiEquivProdPi (fun _ : Fin N ⊕ Fin (M - N) ↦ Ξ))
   have hΦ_mp : ∀ A : As, MeasurePreserving (Φ A) μM (μN.prod μm) := fun A ↦ by
-    let hA : #A.1 = N := (Finset.mem_powersetCard.mp A.2).2
+    let hA : #A.val = N := (Finset.mem_powersetCard.mp A.property).2
     exact (measurePreserving_sumPiEquivProdPi (fun _ : Fin N ⊕ Fin (M - N) ↦ P)).comp
       (measurePreserving_piCongrLeft (fun _ : Fin N ⊕ Fin (M - N) ↦ P)
         (subsetSplitEquiv hA).symm)
@@ -674,10 +676,10 @@ private lemma measureReal_holdout_violation_ge_le_hypergeom_div_choose
           {A : Finset (Fin M) | #A = N ∧ k ≤ {j : Fin M | zPool A ∉ K j}.ncard} := by
         ext A; simp [badAs, As, Finset.mem_powersetCard]
       rwa [← Set.ncard_coe_finset badAs, hset]
-    have himp : ∀ A : As, ξ ∈ Φ A ⁻¹' BadProd → A.1 ∈ badAs := by
+    have himp : ∀ A : As, ξ ∈ Φ A ⁻¹' BadProd → A.val ∈ badAs := by
       intro A hξBad
-      have hA_card : #A.1 = N := (Finset.mem_powersetCard.mp A.2).2
-      have hA_ne : A.1.Nonempty := Finset.card_pos.mp (by omega)
+      have hA_card : #A.val = N := (Finset.mem_powersetCard.mp A.property).2
+      have hA_ne : A.val.Nonempty := Finset.card_pos.mp (by omega)
       let s := subsetSplitEquiv hA_card
       let ωA : Fin N → Ξ := fun i ↦ ξ (s (Sum.inl i))
       have hΦ_fst : (Φ A ξ).1 = ωA := by
@@ -686,52 +688,52 @@ private lemma measureReal_holdout_violation_ge_le_hypergeom_div_choose
       have hΦ_snd : (Φ A ξ).2 = fun j : Fin (M - N) ↦ ξ (s (Sum.inr j)) := by
         ext j; simp [Φ, s, MeasurableEquiv.coe_sumPiEquivProdPi, Equiv.sumPiEquivProdPi_apply,
           MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply, eq_rec_constant]
-      have hfeas_eq : Z ∩ (⋂ i : Fin N, {z : E | g z (ωA i) ≤ 0}) = Z ∩ ⋂ j ∈ A.1, K j := by
+      have hfeas_eq : Z ∩ (⋂ i : Fin N, {z : E | g z (ωA i) ≤ 0}) = Z ∩ ⋂ j ∈ A.val, K j := by
         ext z; simp only [mem_inter_iff, mem_iInter, mem_ofPred_eq, K, ωA, s]
         refine ⟨fun ⟨hzZ, hi⟩ ↦ ⟨hzZ, fun x hx ↦ ⟨hzZ, ?_⟩⟩,
           fun ⟨hzZ, hj⟩ ↦ ⟨hzZ, fun i ↦ (hj _ (subsetSplitEquiv_inl_mem hA_card i)).2⟩⟩
         obtain ⟨i, rfl⟩ := exists_subsetSplitEquiv_inl_eq hA_card hx; exact hi i
-      have hz_eq : zstar ωA = zPool A.1 :=
+      have hz_eq : zstar ωA = zPool A.val :=
         (hzPool_spec hA_ne).2 (zstar ωA) ⟨hfeas_eq ▸ hz_mem ωA, hfeas_eq ▸ hz_min ωA⟩
       have hsum_ge : (k : ℝ) ≤ ∑ j : Fin (M - N),
-          if 0 < g (zPool A.1) (ξ (s (Sum.inr j))) then (1 : ℝ) else 0 := by
+          if 0 < g (zPool A.val) (ξ (s (Sum.inr j))) then (1 : ℝ) else 0 := by
         simpa only [mem_preimage, BadProd, mem_ofPred_eq, hΦ_fst, hΦ_snd, hz_eq] using hξBad
       have hsum_Ac : (∑ j : Fin (M - N),
-            if 0 < g (zPool A.1) (ξ (s (Sum.inr j))) then (1 : ℝ) else 0) =
-          ∑ x ∈ A.1ᶜ, if 0 < g (zPool A.1) (ξ x) then (1 : ℝ) else 0 := by
+            if 0 < g (zPool A.val) (ξ (s (Sum.inr j))) then (1 : ℝ) else 0) =
+          ∑ x ∈ A.valᶜ, if 0 < g (zPool A.val) (ξ x) then (1 : ℝ) else 0 := by
         rw [← map_subsetSplitEquiv_inr hA_card, Finset.sum_map]; rfl
       have hviol_finset :
-          ∑ x ∈ A.1ᶜ, (if 0 < g (zPool A.1) (ξ x) then (1 : ℝ) else 0) =
-            (#(Finset.univ.filter fun x : Fin M ↦ zPool A.1 ∉ K x) : ℝ) := by
-        have hzPool_Z : zPool A.1 ∈ Z := (hzPool_spec hA_ne).1.1.1
-        have hnotK_iff : ∀ x : Fin M, zPool A.1 ∉ K x ↔ 0 < g (zPool A.1) (ξ x) :=
+          ∑ x ∈ A.valᶜ, (if 0 < g (zPool A.val) (ξ x) then (1 : ℝ) else 0) =
+            (#(Finset.univ.filter fun x : Fin M ↦ zPool A.val ∉ K x) : ℝ) := by
+        have hzPool_Z : zPool A.val ∈ Z := (hzPool_spec hA_ne).1.1.1
+        have hnotK_iff : ∀ x : Fin M, zPool A.val ∉ K x ↔ 0 < g (zPool A.val) (ξ x) :=
           fun x ↦ by simp [K, hzPool_Z]
         rw [Finset.card_eq_sum_ones, Nat.cast_sum, Finset.sum_filter,
-          show (∑ x : Fin M, if zPool A.1 ∉ K x then ((1 : ℕ) : ℝ) else 0) =
-            ∑ x : Fin M, if 0 < g (zPool A.1) (ξ x) then (1 : ℝ) else 0 from
+          show (∑ x : Fin M, if zPool A.val ∉ K x then ((1 : ℕ) : ℝ) else 0) =
+            ∑ x : Fin M, if 0 < g (zPool A.val) (ξ x) then (1 : ℝ) else 0 from
             Finset.sum_congr rfl fun x _ ↦ by simp [hnotK_iff x],
-          ← Finset.sum_add_sum_compl A.1]
-        have hA_zero : ∑ x ∈ A.1, (if 0 < g (zPool A.1) (ξ x) then (1 : ℝ) else 0) = 0 :=
+          ← Finset.sum_add_sum_compl A.val]
+        have hA_zero : ∑ x ∈ A.val, (if 0 < g (zPool A.val) (ξ x) then (1 : ℝ) else 0) = 0 :=
           Finset.sum_eq_zero fun x hx ↦ ite_eq_right_iff.mpr fun hpos ↦
             ((Set.mem_iInter₂.mp (hzPool_spec hA_ne).1.1.2 x hx).2.not_gt hpos).elim
         rw [hA_zero, zero_add]
-      have hncard_eq : {j : Fin M | zPool A.1 ∉ K j}.ncard =
-          #(Finset.univ.filter fun x : Fin M ↦ zPool A.1 ∉ K x) := by
-        rw [show {j : Fin M | zPool A.1 ∉ K j} =
-          ((Finset.univ.filter fun x : Fin M ↦ zPool A.1 ∉ K x) : Set (Fin M)) by ext x; simp,
+      have hncard_eq : {j : Fin M | zPool A.val ∉ K j}.ncard =
+          #(Finset.univ.filter fun x : Fin M ↦ zPool A.val ∉ K x) := by
+        rw [show {j : Fin M | zPool A.val ∉ K j} =
+          ((Finset.univ.filter fun x : Fin M ↦ zPool A.val ∉ K x) : Set (Fin M)) by ext x; simp,
           Set.ncard_coe_finset]
       rw [hsum_Ac, hviol_finset, ← hncard_eq] at hsum_ge
-      exact Finset.mem_filter.mpr ⟨A.2, Nat.cast_le.mp hsum_ge⟩
+      exact Finset.mem_filter.mpr ⟨A.property, Nat.cast_le.mp hsum_ge⟩
     have hsum_nat :
         ∑ A ∈ As.attach, ((Φ A ⁻¹' BadProd).indicator (1 : (Fin M → Ξ) → ℝ≥0∞) ξ) ≤
           (#badAs : ℝ≥0∞) := by
       have hle_filter :
           ∑ A ∈ As.attach, ((Φ A ⁻¹' BadProd).indicator (1 : (Fin M → Ξ) → ℝ≥0∞) ξ) ≤
-            ∑ A ∈ As.attach, (if A.1 ∈ badAs then (1 : ℝ≥0∞) else 0) :=
+            ∑ A ∈ As.attach, (if A.val ∈ badAs then (1 : ℝ≥0∞) else 0) :=
         Finset.sum_le_sum fun A _ ↦ by
           by_cases hmem : ξ ∈ Φ A ⁻¹' BadProd <;> simp [hmem, himp A]
       have hattach_eq :
-          ∑ A ∈ As.attach, (if A.1 ∈ badAs then (1 : ℝ≥0∞) else 0) = (#badAs : ℝ≥0∞) := by
+          ∑ A ∈ As.attach, (if A.val ∈ badAs then (1 : ℝ≥0∞) else 0) = (#badAs : ℝ≥0∞) := by
         rw [As.sum_attach (fun A ↦ if A ∈ badAs then (1 : ℝ≥0∞) else 0), ← Finset.sum_filter]
         have hfilt_eq : As.filter (· ∈ badAs) = badAs := by ext A; simp [badAs]
         simp [hfilt_eq]
@@ -787,20 +789,20 @@ theorem existsUnique_isMinOn_tuple_of_succ_le
     (ω' : Fin (d + 1) → Ξ) :
     ∃! z, z ∈ Z ∩ (⋂ i : Fin (d + 1), {z | g z (ω' i) ≤ 0}) ∧
       IsMinOn J₀ (Z ∩ ⋂ i : Fin (d + 1), {z | g z (ω' i) ≤ 0}) z := by
-  let pad : Fin N → Ξ := fun i ↦ if hi : i.1 < d + 1 then ω' ⟨i.1, hi⟩ else ω' 0
+  let pad : Fin N → Ξ := fun i ↦ if hi : i.val < d + 1 then ω' ⟨i.val, hi⟩ else ω' 0
   have hinter : (⋂ i : Fin N, {z : E | g z (pad i) ≤ 0}) =
       ⋂ j : Fin (d + 1), {z : E | g z (ω' j) ≤ 0} := by
     ext z; simp only [mem_iInter, mem_ofPred_eq]
     refine ⟨fun h j ↦ ?_, fun h i ↦ ?_⟩
-    · have hjN : j.1 < N := lt_of_lt_of_le j.2 hdN
-      have hj_pad : pad ⟨j.1, hjN⟩ = ω' j := by
+    · have hjN : j.val < N := lt_of_lt_of_le j.isLt hdN
+      have hj_pad : pad ⟨j.val, hjN⟩ = ω' j := by
         dsimp only [pad]
         split_ifs with hi
         · rfl
-        · exact (hi j.2).elim
-      exact hj_pad ▸ h ⟨j.1, hjN⟩
+        · exact (hi j.isLt).elim
+      exact hj_pad ▸ h ⟨j.val, hjN⟩
     · dsimp only [pad]; split_ifs with hi
-      · exact h ⟨i.1, hi⟩
+      · exact h ⟨i.val, hi⟩
       · exact h 0
   exact ⟨zstar pad, ⟨hinter ▸ hz_mem pad, hinter ▸ hz_min pad⟩,
     fun z ⟨hz1, hz2⟩ ↦ hz_uniq pad z (hinter.symm ▸ hz1) (hinter.symm ▸ hz2)⟩

@@ -33,6 +33,11 @@ standard Lean axioms.
   divisibility of shifted sums of consecutive Pell numbers by `2`.
 - `Nat.pell_add`: two-parameter addition formula
   `pell (m + n + 1) = pell m * pell n + pell (m + 1) * pell (n + 1)`.
+
+## References
+
+* Yujie Du, Philip B. Zhang, *Enumerations of some pattern-avoiding Fishburn permutations*,
+  arXiv:2302.13767 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

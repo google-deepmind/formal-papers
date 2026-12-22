@@ -54,6 +54,12 @@ rule over the isotropic Gaussian family.
   `InformationTheory.isStrictlyProperScoringRule_hyvarinen_isotropicGaussian`: isotropic Gaussian
   measures, parameter identifiability, measure-indexed Hyvärinen scoring rule, and strict
   properness.
+
+## References
+
+* Wuxia Chen, Sean Moushegian, Vahid Tarokh, Taposh Banerjee, *Score-Based Quickest Change
+  Detection and Fault Identification for Multi-Stream Signals*, arXiv:2511.03967 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

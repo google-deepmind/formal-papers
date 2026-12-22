@@ -16,7 +16,7 @@ Chekuri–Chuzhoy polynomial **Excluded Grid Theorem** and its structural conseq
 `SimpleGraph` carriers from the Chuzhoy–Tan sharp $O(r^9 \mathrm{polylog}\, r)$ Excluded Grid
 `megatheorem` (`PaperLib.Combinatorics.GraphMinor.GridForcing`):
 
-1. **Exact grid pathwidth and treewidth (`\label{thm:gm_grid_treewidth}`, re-exported from
+1. **Exact grid pathwidth and treewidth ( re-exported from
    `PaperLib.Combinatorics.GraphMinor.ExcludedGrid.Basic`)**:
    - Column-major sliding-window path decompositions establishing
      `SimpleGraph.pathwidth_rectGridGraph_le_left`,
@@ -29,7 +29,7 @@ Chekuri–Chuzhoy polynomial **Excluded Grid Theorem** and its structural conseq
      `SimpleGraph.treewidth_rectGridGraph_zero`, `SimpleGraph.treewidth_rectGridGraph_one`, and
      `SimpleGraph.le_treewidth_of_isMinor_rectGridGraph`.
 2. **Base cases and hypothesis-sharpness counterexamples
-   (`\label{prop:gm_excluded_grid_base_and_sharpness}`, re-exported from
+   ( re-exported from
    `PaperLib.Combinatorics.GraphMinor.ExcludedGrid.Basic`)**:
    - Universal $0 \times 0$ grid minor (`SimpleGraph.isMinor_rectGridGraph_zero`), empty-graph
      collapse upon excluding the $1 \times 1$ grid
@@ -43,8 +43,8 @@ Chekuri–Chuzhoy polynomial **Excluded Grid Theorem** and its structural conseq
      and necessity of finiteness (`SimpleGraph.not_hasTreewidthLe_of_infinite`,
      `SimpleGraph.not_isMinor_rectGridGraph_two_bot_nat_and_not_hasTreewidthLe`,
      `SimpleGraph.not_isMinor_rectGridGraph_two_hasse_int_and_not_hasTreewidthLe`).
-3. **Excluded Grid Theorem and consequences (`\label{thm:gm_excluded_grid}`,
-   `\label{cor:gm_excluded_grid_consequences}`)**:
+3. **Excluded Grid Theorem and consequences (
+ )**:
    - Polynomial Excluded Grid Theorem
      `PaperLib.SimpleGraph.exists_poly_treewidth_bound_of_not_isMinor_rectGridGraph` on `Fin n`
      (derived as a `@[megatheorem_corollary]` of

@@ -376,7 +376,7 @@ theorem isFunctionallyHausdorff_iff_exists_continuous_Icc :
     have hy1 : φ y = 1 := by simp [φ, div_self hdiff]
     linarith
   · rcases h hxy with ⟨f, hfy⟩
-    exact ⟨⟨fun z ↦ (f z : ℝ), continuous_subtype_val.comp f.continuous⟩,
+    exact ⟨⟨fun z ↦ (f z : ℝ), continuous_subtypeVal.comp f.continuous⟩,
       fun heq ↦ hfy (Subtype.ext heq)⟩
 
 /-- A topological space $X$ is semiregular if and only if every neighborhood of every point $x$

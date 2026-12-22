@@ -52,6 +52,12 @@ central limit theorem for weighted convolutions of integer-valued probability ma
 * `ProbabilityTheory.tendsto_sqrt_var_mul_weightedIntConvPMF_zero_sub_gaussian`,
   `ProbabilityTheory.exists_weightedIntConvPMF_localCLT_nontrivial`: Petrov's lattice local
   central limit theorem at `0` and concrete `m = 1` witness.
+
+## References
+
+* Jochem Hoogendijk, Ivan Kryven, Rik Versendaal, *A limit theorem for the total progeny
+  distribution of multi-type branching processes*, arXiv:2503.22518 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1114,7 +1120,7 @@ theorem tendsto_sqrt_var_mul_weightedIntConvPMF_zero_sub_gaussian
             _ ≤ (Real.exp (-c₁ * (s / r N) ^ 2)) ^ (n N k₀) :=
                 pow_le_pow_left₀ (norm_nonneg _) (hc₁ (s / r N) ht_mem) (n N k₀)
             _ = Real.exp ((n N k₀ : ℝ) * (-c₁ * (s / r N) ^ 2)) := by
-                rw [← Real.exp_nat_mul]
+                rw [← exp_natCast_mul]
             _ ≤ Real.exp (-c₀ * s ^ 2) := by
                 refine Real.exp_le_exp.mpr ?_
                 have harg : (n N k₀ : ℝ) * (-c₁ * (s / r N) ^ 2) =
@@ -1172,7 +1178,7 @@ theorem tendsto_sqrt_var_mul_weightedIntConvPMF_zero_sub_gaussian
               ((pmfIntVar (ν k) : ℝ) : ℂ) * ((s / r N : ℝ) : ℂ) ^ 2 / 2)
           have hg_prod :
               (∏ k : Fin m, wμ k ^ (n N k)) * (∏ k : Fin m, wν k) = g N s := by
-            simp only [wμ, wν, g, ← Complex.exp_nat_mul]
+            simp only [wμ, wν, g, ← Complex.exp_natCast_mul]
             rw [← Finset.prod_mul_distrib]
             simp_rw [← Complex.exp_add]
             have hprod_exp : ∀ (s' : Finset (Fin m)) (f' : Fin m → ℂ),

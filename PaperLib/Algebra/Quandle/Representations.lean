@@ -71,6 +71,8 @@ All results are proved unconditionally under standard Lean axioms.
   (1992), no. 4, 343--406, doi:10.1142/s0218216592000203, MR1194995.
 * S. Mac Lane, *Categories for the Working Mathematician* (1998), 2nd ed., Graduate Texts in
   Mathematics 5, Springer, doi:10.1007/978-1-4757-4721-8, ISBN 978-0-387-98403-2, MR1712872.
+* Mohamad Maassarani, *Quandles with isomorphic representation categories*, arXiv:2610.17769
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

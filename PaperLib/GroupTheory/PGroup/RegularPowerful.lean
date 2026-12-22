@@ -12,7 +12,10 @@ public import PaperLib.GroupTheory.SpecificGroups.SplitMetacyclic
 
 import PaperLib.GroupTheory.PGroup.Frattini
 import PaperLib.GroupTheory.SpecificGroups.ModularPGroup
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Regular and Powerful $p$-Groups
@@ -77,6 +80,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * J. D. Dixon, M. P. F. du Sautoy, A. Mann, and D. Segal, *Analytic Pro-$p$ Groups*, 2nd ed.,
   Cambridge Studies in Advanced Mathematics **61**, Cambridge University Press, 1999,
   doi:10.1017/cbo9780511470882.
+* Mihai-Silviu Lazorec, *Element orders in extraspecial groups*, arXiv:2405.04141 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -577,20 +582,20 @@ central subgroup $\langle 4 \rangle \le \mathbb{Z}/8\mathbb{Z}$. -/
 def dihedralFourZModEightCenterEquiv :
     ↥(Subgroup.zpowers (DihedralGroup.r (2 : ZMod 4))) ≃*
       ↥(Subgroup.zpowers (Multiplicative.ofAdd (4 : ZMod 8))) where
-  toFun x := if x.1 = 1 then 1 else ⟨Multiplicative.ofAdd 4, Subgroup.mem_zpowers _⟩
-  invFun y := if y.1 = 1 then 1 else ⟨DihedralGroup.r 2, Subgroup.mem_zpowers _⟩
+  toFun x := if x.val = 1 then 1 else ⟨Multiplicative.ofAdd 4, Subgroup.mem_zpowers _⟩
+  invFun y := if y.val = 1 then 1 else ⟨DihedralGroup.r 2, Subgroup.mem_zpowers _⟩
   left_inv x := by
     have hne1 : (DihedralGroup.r (2 : ZMod 4)) ≠ 1 := by decide
     have hne2 : (Multiplicative.ofAdd (4 : ZMod 8)) ≠ 1 := by decide
     rcases (mem_zpowers_iff_of_sq_eq_one (by decide : (DihedralGroup.r (2 : ZMod 4)) ^ 2 = 1)).mp
-      x.2 with h1 | hr
+      x.property with h1 | hr
     · apply Subtype.ext; simp [h1]
     · apply Subtype.ext; simp [hr, hne1, hne2]
   right_inv y := by
     have hne1 : (DihedralGroup.r (2 : ZMod 4)) ≠ 1 := by decide
     have hne2 : (Multiplicative.ofAdd (4 : ZMod 8)) ≠ 1 := by decide
     rcases (mem_zpowers_iff_of_sq_eq_one
-      (by decide : (Multiplicative.ofAdd (4 : ZMod 8)) ^ 2 = 1)).mp y.2 with h1 | h4
+      (by decide : (Multiplicative.ofAdd (4 : ZMod 8)) ^ 2 = 1)).mp y.property with h1 | h4
     · apply Subtype.ext; simp [h1]
     · apply Subtype.ext; simp [h4, hne1, hne2]
   map_mul' x₁ x₂ := by
@@ -598,8 +603,8 @@ def dihedralFourZModEightCenterEquiv :
     have hmul2 : (Multiplicative.ofAdd (4 : ZMod 8)) * Multiplicative.ofAdd 4 = 1 := by decide
     have hne : (DihedralGroup.r (2 : ZMod 4)) ≠ 1 := by decide
     have hmul1 : (DihedralGroup.r (2 : ZMod 4)) * DihedralGroup.r 2 = 1 := by decide
-    rcases (mem_zpowers_iff_of_sq_eq_one hsq1).mp x₁.2 with h1 | h1 <;>
-      rcases (mem_zpowers_iff_of_sq_eq_one hsq1).mp x₂.2 with h2 | h2
+    rcases (mem_zpowers_iff_of_sq_eq_one hsq1).mp x₁.property with h1 | h1 <;>
+      rcases (mem_zpowers_iff_of_sq_eq_one hsq1).mp x₂.property with h2 | h2
     · apply Subtype.ext; simp [h1, h2]
     · apply Subtype.ext; simp [h1, h2, hne]
     · apply Subtype.ext; simp [h1, h2, hne]
@@ -655,7 +660,7 @@ private lemma mem_centralProductDiag_d8_c8_iff
   constructor
   · rintro ⟨z, hz⟩
     rcases (mem_zpowers_iff_of_sq_eq_one (by decide : (DihedralGroup.r (2 : ZMod 4)) ^ 2 = 1)).mp
-      z.2 with h1 | hr
+      z.property with h1 | hr
     · left
       have hz1 : z = 1 := Subtype.ext h1
       rw [hz1, OneMemClass.coe_one, map_one, OneMemClass.coe_one, inv_one] at hz
@@ -750,20 +755,20 @@ private lemma natCard_preimage_eq_natCard_mul_ker {A B : Type*} [Group A] [Group
   let _ := Fintype.ofFinite A
   have _ : Finite B := Finite.of_surjective π hπ
   let _ := Fintype.ofFinite B
-  let f : ↥(π ⁻¹' S) → ↥S := fun x ↦ ⟨π x.1, x.2⟩
+  let f : ↥(π ⁻¹' S) → ↥S := fun x ↦ ⟨π x.val, x.property⟩
   have hfib : ∀ y : ↥S, Fintype.card {x : ↥(π ⁻¹' S) // f x = y} = Nat.card ↥π.ker := by
     intro y
-    obtain ⟨a₀, ha₀⟩ := hπ y.1
+    obtain ⟨a₀, ha₀⟩ := hπ y.val
     let e : {x : ↥(π ⁻¹' S) // f x = y} ≃ ↥π.ker :=
-      { toFun := fun x ↦ ⟨a₀⁻¹ * x.1.1, by
+      { toFun := fun x ↦ ⟨a₀⁻¹ * x.val.val, by
           rw [MonoidHom.mem_ker, map_mul, map_inv, ha₀,
-            show π x.1.1 = y.1 from congrArg Subtype.val x.2, inv_mul_cancel]⟩
-        invFun := fun k ↦ ⟨⟨a₀ * k.1, by
-          change π (a₀ * k.1) ∈ S
-          rw [map_mul, MonoidHom.mem_ker.mp k.2, mul_one, ha₀]
-          exact y.2⟩, Subtype.ext (by
-          change π (a₀ * k.1) = y.1
-          rw [map_mul, MonoidHom.mem_ker.mp k.2, mul_one, ha₀])⟩
+            show π x.val.val = y.val from congrArg Subtype.val x.property, inv_mul_cancel]⟩
+        invFun := fun k ↦ ⟨⟨a₀ * k.val, by
+          change π (a₀ * k.val) ∈ S
+          rw [map_mul, MonoidHom.mem_ker.mp k.property, mul_one, ha₀]
+          exact y.property⟩, Subtype.ext (by
+          change π (a₀ * k.val) = y.val
+          rw [map_mul, MonoidHom.mem_ker.mp k.property, mul_one, ha₀])⟩
         left_inv := fun x ↦ Subtype.ext (Subtype.ext (by group))
         right_inv := fun k ↦ Subtype.ext (by group) }
     rw [Nat.card_eq_fintype_card]

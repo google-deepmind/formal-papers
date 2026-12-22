@@ -45,7 +45,11 @@ and $\mathbb{C}$.
   `Complex.hasSum_scaledGeneralizedStirling_div_factorial`,
   `Complex.hasSum_bivarStirling_div_factorial`: convergent complex vertical, iterated bivariate,
   and analytic row-polynomial generating series.
-- `Combinatorics.exists_generalizedStirling_witness`: non-vacuity witness on $\mathbb{Q}$.
+
+## References
+
+* Robert S. Maier, *Boson Operator Ordering Identities from Generalized Stirling and Eulerian
+  Numbers*, arXiv:2308.10332 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1370,11 +1374,11 @@ end Complex
 
 namespace Combinatorics
 
-/-- Non-vacuity witness on $\mathbb{Q}$ and $\mathbb{Q}\llbracket X \rrbracket$: exhibits concrete
+/- Non-vacuity witness on $\mathbb{Q}$ and $\mathbb{Q}\llbracket X \rrbracket$: exhibits concrete
 evaluations of `generalizedStirling` and `scaledGeneralizedStirling` at parameters $(1, 2, 1)$
 and $(0, 1, 0)$, strict separation between these parameter triples on numbers and formal
 generating series, and nontriviality of the ambient rings. -/
-theorem exists_generalizedStirling_witness :
+example :
     Nontrivial ℚ ∧ Nontrivial (ℚ⟦X⟧)⟦X⟧ ∧
       generalizedStirling (1 : ℚ) 2 1 3 1 = 3 ∧
       scaledGeneralizedStirling (1 : ℚ) 2 1 3 1 = 6 ∧

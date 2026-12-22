@@ -50,6 +50,11 @@ disjoint sums (`Setoid.disjointSum`), and structural criteria for essential free
 - `Setoid.disjointSum`, `Setoid.isCountableBorel_disjointSum`,
   `Setoid.isEssentiallyFree_disjointSum`: countable disjoint sums and essential-freeness closure.
 - `TauCeti.isFreeBorel_eZero`, `TauCeti.isEssentiallyFree_eZero`: non-smooth free CBER witnesses.
+
+## References
+
+* Jason Zesheng Chen, *Finite-index extensions of essentially free countable Borel equivalence
+  relations*, arXiv:2609.02997 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -279,10 +284,10 @@ theorem isEssentiallyFree_of_borelBireducible {X Y : Type*} [MeasurableSpace X]
   have instStdR : StandardBorelSpace R := hR_meas.standardBorel
   let e0 : Y ≃ R :=
     { toFun := fun y ↦ ⟨embeddingReal Y y, Set.mem_range_self y⟩
-      invFun := fun r ↦ Classical.choose r.2
+      invFun := fun r ↦ Classical.choose r.property
       left_inv := fun y ↦ (measurableEmbedding_embeddingReal Y).injective
         (Classical.choose_spec (Set.mem_range_self y))
-      right_inv := fun r ↦ Subtype.ext (Classical.choose_spec r.2) }
+      right_inv := fun r ↦ Subtype.ext (Classical.choose_spec r.property) }
   have he0_symm : Measurable e0.symm := fun s hs ↦ by
     have hpre : e0.symm ⁻¹' s = Subtype.val ⁻¹' (embeddingReal Y '' s) := by
       ext r
@@ -295,7 +300,7 @@ theorem isEssentiallyFree_of_borelBireducible {X Y : Type*} [MeasurableSpace X]
         rwa [heq]
     rw [hpre]
     exact ((measurableEmbedding_embeddingReal Y).measurableSet_image.2 hs).preimage
-      measurable_subtype_coe
+      measurable_subtypeVal
   let e : Y ≃ᵐ R := ⟨e0, (measurable_embeddingReal Y).subtype_mk, he0_symm⟩
   let Q₀ : Setoid R := Q.comap e.symm
   let Φ : MeasurableOrbitEquiv Q Q₀ := ⟨e, fun y₁ y₂ ↦ by
@@ -372,16 +377,16 @@ theorem isEssentiallyFree_of_borelReducible {X Y : Type*} [MeasurableSpace X]
       obtain ⟨γ', z, hz, rfl⟩ := hy
       exact ⟨γ * γ', z, hz, by simp [mul_smul]⟩
     let instActS : MulAction Γ S :=
-      { smul := fun γ s ↦ ⟨γ • s.1, hS_inv γ s.1 s.2⟩
-        one_smul := fun s ↦ Subtype.ext (one_smul Γ s.1)
-        mul_smul := fun γ₁ γ₂ s ↦ Subtype.ext (mul_smul γ₁ γ₂ s.1) }
+      { smul := fun γ s ↦ ⟨γ • s.val, hS_inv γ s.val s.property⟩
+        one_smul := fun s ↦ Subtype.ext (one_smul Γ s.val)
+        mul_smul := fun γ₁ γ₂ s ↦ Subtype.ext (mul_smul γ₁ γ₂ s.val) }
     have instMCS : MeasurableConstSMul Γ S :=
-      ⟨fun γ ↦ ((measurable_const_smul γ).comp measurable_subtype_coe).subtype_mk⟩
+      ⟨fun γ ↦ ((measurable_const_smul γ).comp measurable_subtypeVal).subtype_mk⟩
     have hcancel_S : IsCancelSMul Γ S :=
-      ⟨fun {γ₁ γ₂ s} h ↦ IsCancelSMul.right_cancel' γ₁ γ₂ s.1 (congrArg Subtype.val h)⟩
+      ⟨fun {γ₁ γ₂ s} h ↦ IsCancelSMul.right_cancel' γ₁ γ₂ s.val (congrArg Subtype.val h)⟩
     let QS : Setoid S := MulAction.orbitRel Γ S
     have hQS_free : QS.IsFreeBorel := isFreeBorel_of_action (Γ := Γ) rfl
-    have hS_rel : ∀ s₁ s₂ : S, QS s₁ s₂ ↔ Q₀ s₁.1 s₂.1 := fun s₁ s₂ ↦ by
+    have hS_rel : ∀ s₁ s₂ : S, QS s₁ s₂ ↔ Q₀ s₁.val s₂.val := fun s₁ s₂ ↦ by
       simp only [QS, Q₀, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
       exact ⟨fun ⟨γ, hγ⟩ ↦ ⟨γ, congrArg Subtype.val hγ⟩,
         fun ⟨γ, hγ⟩ ↦ ⟨γ, Subtype.ext hγ⟩⟩
@@ -391,10 +396,10 @@ theorem isEssentiallyFree_of_borelReducible {X Y : Type*} [MeasurableSpace X]
     have hfS_meas : Measurable fS := hf_meas.subtype_mk
     have hE_to_QS : E.BorelReducible QS := borelReducible_iff.mpr
       ⟨fS, hfS_meas, fun x₁ x₂ ↦ (hf_red x₁ x₂).trans (hS_rel (fS x₁) (fS x₂)).symm⟩
-    let G : Set (S × X) := {p : S × X | Q₀ p.1.1 (f p.2)}
+    let G : Set (S × X) := {p : S × X | Q₀ p.1.val (f p.2)}
     have hG_meas : MeasurableSet G :=
       hQ₀_cber.measurableSet_graph.preimage
-        ((measurable_subtype_coe.comp measurable_fst).prodMk (hf_meas.comp measurable_snd))
+        ((measurable_subtypeVal.comp measurable_fst).prodMk (hf_meas.comp measurable_snd))
     have hG_cnt : ∀ s : S, (verticalSection G s).Countable := fun s ↦ by
       by_cases hsec : (verticalSection G s).Nonempty
       · obtain ⟨x₀, hx₀⟩ := hsec
@@ -408,13 +413,13 @@ theorem isEssentiallyFree_of_borelReducible {X Y : Type*} [MeasurableSpace X]
     have hh_meas : Measurable hfun :=
       measurable_countableUnionSelector hP_meas (M := fun _ ↦ 1) hP_sec
     have hG_cov : ∀ s : S, s ∈ Prod.fst '' (⋃ n : ℕ, P n) := fun s ↦ by
-      have hs : s.1 ∈ S := s.2
+      have hs : s.val ∈ S := s.property
       rw [Set.mem_iUnion] at hs
       obtain ⟨γ, _, ⟨x, -, rfl⟩, hy⟩ := hs
       refine ⟨(s, x), ?_, rfl⟩
       rw [hP_union]
       exact ⟨γ, hy⟩
-    have hG_rel : ∀ s : S, Q₀ s.1 (f (hfun s)) := fun s ↦ by
+    have hG_rel : ∀ s : S, Q₀ s.val (f (hfun s)) := fun s ↦ by
       have hmem := mem_iUnion_countableUnionSelector
         (fun n s' ↦ Set.finite_of_encard_le_coe (hP_sec n s')) (hG_cov s)
       rw [hP_union] at hmem
@@ -490,7 +495,8 @@ theorem hasFiniteIndex_iff_finite_quotient {X : Type*} (E F : Setoid X) :
   refine and_congr_right fun _ ↦ forall_congr' fun x ↦ ?_
   let qmap : Quotient (E.comap (Subtype.val : {y : X | F x y} → X)) →
       {q : Quotient E | ∃ y : X, F x y ∧ ⟦y⟧ = q} :=
-    Quotient.lift (fun y ↦ ⟨⟦y.1⟧, y.1, y.2, rfl⟩) fun _ _ h ↦ Subtype.ext (Quotient.sound h)
+    Quotient.lift (fun y ↦ ⟨⟦y.val⟧, y.val, y.property, rfl⟩) fun _ _ h ↦ Subtype.ext
+        (Quotient.sound h)
   have hbij : Function.Bijective qmap := by
     refine ⟨fun a b hab ↦ ?_, fun ⟨q, y, hy, hq⟩ ↦ ⟨⟦⟨y, hy⟩⟧, Subtype.ext hq⟩⟩
     induction a using Quotient.ind
@@ -640,8 +646,8 @@ private lemma weakDirectProd_mul_toFun {ι : Type*} (Γ : ι → Type*) [∀ i, 
 private instance countable_weakDirectProd {ι : Type*} [Countable ι] (Γ : ι → Type*)
     [∀ i, Group (Γ i)] [∀ i, Countable (Γ i)] : Countable (WeakDirectProd Γ) := by
   classical
-  let enc : WeakDirectProd Γ → Σ s : Finset ι, (∀ i : s, Γ i.1) :=
-    fun g ↦ ⟨g.finite_support.toFinset, fun i ↦ g.toFun i.1⟩
+  let enc : WeakDirectProd Γ → Σ s : Finset ι, (∀ i : s, Γ i.val) :=
+    fun g ↦ ⟨g.finite_support.toFinset, fun i ↦ g.toFun i.val⟩
   refine Function.Injective.countable (f := enc) ?_
   intro g₁ g₂ h
   ext i
@@ -654,7 +660,7 @@ private instance countable_weakDirectProd {ι : Type*} [Countable ι] (Γ : ι �
   · have his₁ : i ∈ g₁.finite_support.toFinset := by simp [hi₁]
     have hval := (Sigma.ext_iff.mp h).2
     have hcongr : ∀ {s₁ s₂ : Finset ι} (hs : s₁ = s₂)
-        {f₁ : ∀ j : s₁, Γ j.1} {f₂ : ∀ j : s₂, Γ j.1}, HEq f₁ f₂ →
+        {f₁ : ∀ j : s₁, Γ j.val} {f₂ : ∀ j : s₂, Γ j.val}, HEq f₁ f₂ →
         ∀ j (hj₁ : j ∈ s₁) (hj₂ : j ∈ s₂), f₁ ⟨j, hj₁⟩ = f₂ ⟨j, hj₂⟩ := by
       rintro s₁ _ rfl f₁ _ rfl j _ _
       rfl

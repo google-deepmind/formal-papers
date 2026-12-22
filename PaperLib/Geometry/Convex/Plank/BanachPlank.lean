@@ -11,7 +11,9 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Algebra.Monoid
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Frobenius
@@ -39,6 +41,11 @@ and multiple Hahn–Banach theorems following Keith Ball (1991).
   `ConvexBody.one_le_sum_relativeWidth_of_closedCovers_of_symmetric`: symmetric convex bodies.
 - `StrongDual.exists_norm_le_one_abs_apply_sub_ge`: multiple Hahn–Banach theorem.
 - `NormedSpace.coordDualL1FinTwo` and sharpness witnesses on $\ell_1^2$.
+
+## References
+
+* Oscar Ortega-Moreno, *The complex plank problem, revisited*, arXiv:2111.03961 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,18 +145,19 @@ private lemma exists_orthogonal_posSemidef_mul_trace_eq {n : ℕ} (A : Matrix (F
     ∃ U : Matrix (Fin n) (Fin n) ℝ,
       Uᵀ * U = 1 ∧ (A * U).PosSemidef ∧ (A * U).trace = matNuclear A := by
   obtain ⟨U, V, hA⟩ := Matrix.exists_unitary_mul_diagonal_mul_unitary A
-  have hunit : ∀ W : Matrix.unitaryGroup (Fin n) ℝ, W.1 * W.1ᵀ = 1 := fun W ↦ by
-    simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using W.2.2
+  have hunit : ∀ W : Matrix.unitaryGroup (Fin n) ℝ, W.val * W.valᵀ = 1 := fun W ↦ by
+    simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
+        W.property.2
   let σ : Fin n → ℝ := fun i ↦ (Matrix.toEuclideanLin A).singularValues i
-  have hmul : A * (V.1ᵀ * U.1ᵀ) = U.1 * Matrix.diagonal σ * U.1ᵀ := by
-    rw [hA]; change (U.1 * Matrix.diagonal σ * V.1) * (V.1ᵀ * U.1ᵀ) = _
-    simp only [Matrix.mul_assoc]; rw [← Matrix.mul_assoc V.1, hunit V, Matrix.one_mul]
-  refine ⟨V.1ᵀ * U.1ᵀ, ?_, ?_, ?_⟩
+  have hmul : A * (V.valᵀ * U.valᵀ) = U.val * Matrix.diagonal σ * U.valᵀ := by
+    rw [hA]; change (U.val * Matrix.diagonal σ * V.val) * (V.valᵀ * U.valᵀ) = _
+    simp only [Matrix.mul_assoc]; rw [← Matrix.mul_assoc V.val, hunit V, Matrix.one_mul]
+  refine ⟨V.valᵀ * U.valᵀ, ?_, ?_, ?_⟩
   · simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc V.1, hunit V, Matrix.one_mul, hunit U]
+    rw [← Matrix.mul_assoc V.val, hunit V, Matrix.one_mul, hunit U]
   · rw [hmul]; simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
       (Matrix.PosSemidef.diagonal fun i : Fin n ↦
-        (Matrix.toEuclideanLin A).singularValues_nonneg i).mul_mul_conjTranspose_same U.1
+        (Matrix.toEuclideanLin A).singularValues_nonneg i).mul_mul_conjTranspose_same U.val
   · have hfin := (Matrix.toEuclideanLin A).sum_fin_singularValues id rfl; dsimp only [id] at hfin
     rw [hmul, Matrix.trace_mul_comm, ← Matrix.mul_assoc, mul_eq_one_comm.mp (hunit U),
       Matrix.one_mul, Matrix.trace_diagonal, matNuclear,
@@ -463,20 +471,20 @@ theorem Matrix.exists_weighted_l2_le_abs_sub_ge {ι : Type*} [Fintype ι]
   let Pos := {i : ι // 0 < w i}
   obtain ⟨lam', hl2', hsep'⟩ := exists_weighted_l2_le_abs_sub_ge_pos
     (A := A.submatrix Subtype.val Subtype.val)
-    (fun i : Pos ↦ hdiag i.1) (fun i ↦ m i.1) (fun i ↦ w i.1) (fun i ↦ i.2)
+    (fun i : Pos ↦ hdiag i.val) (fun i ↦ m i.val) (fun i ↦ w i.val) (fun i ↦ i.property)
   let lam : ι → ℝ := fun i ↦ if h : 0 < w i then lam' ⟨i, h⟩ else 0
   have hsum_pos : ∀ (f : ι → ℝ), (∀ i, ¬ 0 < w i → f i = 0) →
-      ∑ i : ι, f i = ∑ i : Pos, f i.1 := fun f hf ↦
+      ∑ i : ι, f i = ∑ i : Pos, f i.val := fun f hf ↦
     (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ hf i (by simpa using hi)).symm.trans
       (Finset.sum_subtype (Finset.univ.filter (0 < w ·)) (fun _ ↦ by simp) f)
   refine ⟨lam, fun i hi ↦ by simp [lam, hi], ?_, fun i ↦ ?_⟩
   · rw [hsum_pos (fun i ↦ (w i)⁻¹ * lam i ^ 2) (fun i hi ↦ by simp [lam, hi]),
       hsum_pos w (fun i hi ↦ le_antisymm (le_of_not_gt hi) (hw i))]
-    exact (Finset.sum_congr rfl fun i _ ↦ by simp [lam, i.2]).trans_le hl2'
+    exact (Finset.sum_congr rfl fun i _ ↦ by simp [lam, i.property]).trans_le hl2'
   · by_cases hpos : 0 < w i
     · rw [hsum_pos (fun j ↦ A i j * lam j) (fun j hj ↦ by simp [lam, hj]),
-        show ∑ j : Pos, A i j.1 * lam j.1 = ∑ j : Pos, A i j.1 * lam' j from
-          Finset.sum_congr rfl fun j _ ↦ by simp [lam, j.2]]
+        show ∑ j : Pos, A i j.val * lam j.val = ∑ j : Pos, A i j.val * lam' j from
+          Finset.sum_congr rfl fun j _ ↦ by simp [lam, j.property]]
       exact hsep' ⟨i, hpos⟩
     · rw [le_antisymm (le_of_not_gt hpos) (hw i)]; exact abs_nonneg _
 
@@ -609,18 +617,19 @@ private lemma exists_countable_l1_weights {E : Type*} [NormedAddCommGroup E] [No
       (∀ (n : ℕ) (s : Finset ℕ), (∑ j ∈ s, |Λ n j|) ^ 2 ≤ (∑ j ∈ s, v j) * r⁻¹) ∧
       (∀ (n i : ℕ), i < n → v i ≤ |φ i (∑ j ∈ Finset.range n, Λ n j • x j) - m i|) ∧
       Summable (fun j ↦ |lam j|) ∧ (∑' j, |lam j| ≤ 1) := by
-  have hfin : ∀ n : ℕ, ∃ lam : Fin n → ℝ, ∑ j : Fin n, (v j.1)⁻¹ * lam j ^ 2 ≤ r⁻¹ ∧
-      ∀ i : Fin n, v i.1 ≤ |φ i.1 (∑ j : Fin n, lam j • x j.1) - m i.1| := fun n ↦ by
+  have hfin : ∀ n : ℕ, ∃ lam : Fin n → ℝ, ∑ j : Fin n, (v j.val)⁻¹ * lam j ^ 2 ≤ r⁻¹ ∧
+      ∀ i : Fin n, v i.val ≤ |φ i.val (∑ j : Fin n, lam j • x j.val) - m i.val| := fun n ↦ by
     obtain ⟨lam, _, hl2, hsep⟩ := Matrix.exists_weighted_l2_le_abs_sub_ge
-      (A := Matrix.of fun i j : Fin n ↦ φ i.1 (x j.1) / r)
-      (fun i ↦ by simp [hx_val i.1, div_self hr.ne'])
-      (fun i ↦ m i.1 / r) (fun i ↦ v i.1 / r) (fun i ↦ div_nonneg (hv_pos i.1).le hr.le)
+      (A := Matrix.of fun i j : Fin n ↦ φ i.val (x j.val) / r)
+      (fun i ↦ by simp [hx_val i.val, div_self hr.ne'])
+      (fun i ↦ m i.val / r) (fun i ↦ v i.val / r) (fun i ↦ div_nonneg (hv_pos i.val).le hr.le)
     refine ⟨lam, ?_, fun i ↦ ?_⟩
-    · have hsum_le : ∑ j : Fin n, v j.1 / r ≤ 1 := by
+    · have hsum_le : ∑ j : Fin n, v j.val / r ≤ 1 := by
         rw [← Finset.sum_div, Fin.sum_univ_eq_sum_range, div_le_one hr, ← hv_tsum]
         exact hv_sum.sum_le_tsum (Finset.range n) fun k _ ↦ (hv_pos k).le
-      have hl2' : r * ∑ j : Fin n, (v j.1)⁻¹ * lam j ^ 2 ≤ 1 :=
-        ((show ∑ j : Fin n, (v j.1 / r)⁻¹ * lam j ^ 2 = r * ∑ j : Fin n, (v j.1)⁻¹ * lam j ^ 2 by
+      have hl2' : r * ∑ j : Fin n, (v j.val)⁻¹ * lam j ^ 2 ≤ 1 :=
+        ((show ∑ j : Fin n, (v j.val / r)⁻¹ * lam j ^ 2 =
+            r * ∑ j : Fin n, (v j.val)⁻¹ * lam j ^ 2 by
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by
             rw [inv_div, div_eq_mul_inv]; ring) ▸ hl2).trans hsum_le
       rwa [mul_comm, ← le_div_iff₀ hr, one_div] at hl2'
@@ -635,7 +644,7 @@ private lemma exists_countable_l1_weights {E : Type*} [NormedAddCommGroup E] [No
     refine (Finset.sum_le_sum_of_subset_of_nonneg (Finset.inter_subset_right (s₁ := s))
       fun j _ _ ↦ mul_nonneg (inv_nonneg.mpr (hv_pos j).le) (sq_nonneg _)).trans ?_
     rw [← Fin.sum_univ_eq_sum_range]
-    exact (Finset.sum_congr rfl fun j _ ↦ by simp [Λ, j.2]).trans_le (hlam_l2 n)
+    exact (Finset.sum_congr rfl fun j _ ↦ by simp [Λ, j.isLt]).trans_le (hlam_l2 n)
   have hΛ_cs : ∀ (n : ℕ) (s : Finset ℕ), (∑ j ∈ s, |Λ n j|) ^ 2 ≤ (∑ j ∈ s, v j) * r⁻¹ :=
     fun n s ↦ (sq_sum_abs_le_sum_mul_sum_inv_sq s (fun j _ ↦ (hv_pos j).le)
       (fun j _ h0 ↦ absurd h0 (hv_pos j).ne')).trans
@@ -656,8 +665,8 @@ private lemma exists_countable_l1_weights {E : Type*} [NormedAddCommGroup E] [No
   have habs_sum : Summable fun j ↦ |lam j| := summable_of_sum_le (fun _ ↦ abs_nonneg _) hlam_le
   refine ⟨Λ, lam, ψ, hψ_mono, hψ_pt, hΛ_cs, fun n i hi ↦ ?_, habs_sum,
     habs_sum.tsum_le_of_sum_le hlam_le⟩
-  rw [show ∑ j ∈ Finset.range n, Λ n j • x j = ∑ j : Fin n, lam_n n j • x j.1 by
-    rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun j _ ↦ by simp [Λ, j.2]]
+  rw [show ∑ j ∈ Finset.range n, Λ n j • x j = ∑ j : Fin n, lam_n n j • x j.val by
+    rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun j _ ↦ by simp [Λ, j.isLt]]
   exact hlam_sep n ⟨i, hi⟩
 
 /-- **Ball's Countable Real Banach Plank Theorem** (`thm Ball infini`): in any real Banach space
@@ -826,10 +835,11 @@ theorem ConvexBody.one_le_sum_relativeWidth_of_closedCovers_of_symmetric
     {C : ConvexBody E} (hC : Convex.IsCenteredSymmetricConvexBody (C : Set E))
     {P : Finset (Convex.Plank E)} (hP : Convex.Plank.ClosedCovers P (C : Set E)) :
     1 ≤ ∑ p ∈ P, Convex.Plank.relativeWidth C p := by
-  let φ : P → StrongDual ℝ E := fun p ↦ InnerProductSpace.toDual ℝ E p.1.unitNormal
+  let φ : P → StrongDual ℝ E := fun p ↦ InnerProductSpace.toDual ℝ E p.val.unitNormal
   have hφ : ∀ p : P, φ p ≠ 0 := fun p h0 ↦ by
-    have := congrArg norm h0; simp [φ, p.1.norm_unitNormal] at this
-  have hcov : (C : Set E) ⊆ ⋃ p : P, {x : E | |φ p x - p.1.shift| ≤ p.1.width / 2} := fun x hx ↦ by
+    have := congrArg norm h0; simp [φ, p.val.norm_unitNormal] at this
+  have hcov : (C : Set E) ⊆ ⋃ p : P, {x : E | |φ p x - p.val.shift| ≤ p.val.width / 2} :=
+      fun x hx ↦ by
     obtain ⟨p, hp, hxp⟩ := (Convex.Plank.closedCovers_iff P (C : Set E)).mp hP x hx
     refine Set.mem_iUnion.mpr ⟨⟨p, hp⟩, ?_⟩
     rw [Set.mem_ofPred_eq, show φ ⟨p, hp⟩ x = ⟪x, p.unitNormal⟫ by
@@ -838,8 +848,8 @@ theorem ConvexBody.one_le_sum_relativeWidth_of_closedCovers_of_symmetric
   have hsym_sup : ∀ p : P, C.supportFun (-φ p) = C.supportFun (φ p) := fun p ↦ by
     simp only [ConvexBody.supportFun_def]; congr 1; ext y; constructor <;>
       · rintro ⟨x, hx, rfl⟩; exact ⟨-x, hC.neg_mem hx, by simp⟩
-  refine (hC.one_le_sum_div_width_of_closedCovers φ hφ (fun p ↦ p.1.shift)
-    (fun p ↦ p.1.width / 2) (fun p ↦ div_nonneg p.1.width_nonneg zero_le_two) hcov).trans_eq ?_
+  refine (hC.one_le_sum_div_width_of_closedCovers φ hφ (fun p ↦ p.val.shift)
+    (fun p ↦ p.val.width / 2) (fun p ↦ div_nonneg p.val.width_nonneg zero_le_two) hcov).trans_eq ?_
   rw [← Finset.sum_coe_sort P (fun p ↦ Convex.Plank.relativeWidth C p)]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [Convex.Plank.relativeWidth_def, ConvexBody.width_def, hsym_sup p, ← two_mul,
@@ -871,10 +881,12 @@ theorem StrongDual.exists_norm_le_one_abs_apply_sub_ge {E : Type*} [NormedAddCom
   let K : Set (WeakDual ℝ E) := WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) 1
   let F : ι → Set (WeakDual ℝ E) := fun i ↦ {φ | w i ≤ |φ (x i) - m i|}
   have hF_closed : ∀ i, IsClosed (F i) := fun i ↦
-    isClosed_le continuous_const ((WeakDual.eval_continuous (x i)).sub continuous_const).abs
+    isClosed_le continuous_const
+      ((WeakDual.continuous_eval continuous_id (x i)).sub continuous_const).abs
   have hfip : ∀ s : Finset ι, (K ∩ ⋂ i ∈ s, F i).Nonempty := fun s ↦ by
     obtain ⟨φ, hφ_norm, hφ_sep⟩ := exists_norm_le_one_abs_apply_sub_ge_fin
-      (fun i : s ↦ x i.1) (fun i ↦ hx i.1) (fun i ↦ m i.1) (fun i ↦ w i.1) (fun i ↦ hw i.1)
+      (fun i : s ↦ x i.val) (fun i ↦ hx i.val) (fun i ↦ m i.val) (fun i ↦ w i.val)
+          (fun i ↦ hw i.val)
       (((Finset.sum_coe_sort s w).trans_le (hw_sum.sum_le_tsum s fun i _ ↦ hw i)).trans hsum)
     exact ⟨StrongDual.toWeakDual φ, mem_closedBall_zero_iff.mpr hφ_norm,
       Set.mem_iInter₂.mpr fun i hi ↦ hφ_sep ⟨i, hi⟩⟩

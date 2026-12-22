@@ -379,7 +379,7 @@ theorem butterflySpineHom_def {A' A B' B : Subgroup G}
 /-- Evaluating `QuotientGroup.butterflySpineHom` on an element `x : A ⊓ B`. -/
 @[simp, grind =] theorem butterflySpineHom_apply {A' A B' B : Subgroup G}
     (hA : IsNormalStep A' A) (hB : IsNormalStep B' B) (x : ↥(A ⊓ B)) :
-    butterflySpineHom hA hB x = mk ⟨x.1, mem_sup_right x.2⟩ := rfl
+    butterflySpineHom hA hB x = mk ⟨x.val, mem_sup_right x.property⟩ := rfl
 
 /-- `QuotientGroup.butterflySpineHom` is surjective onto the left butterfly factor group. -/
 theorem butterflySpineHom_surjective {A' A B' B : Subgroup G}
@@ -604,9 +604,9 @@ private lemma zassenhausTerm_last (s₁ s₂ : SubnormalSeries G) :
 
 private lemma mul_add_lt_mul_succ {m n : ℕ} (i : Fin m) (j : Fin (n + 1)) :
     i.val * n + j.val < m * n + 1 :=
-  calc i.val * n + j.val ≤ i.val * n + n := Nat.add_le_add_left (Nat.le_of_lt_succ j.2) _
+  calc i.val * n + j.val ≤ i.val * n + n := Nat.add_le_add_left (Nat.le_of_lt_succ j.isLt) _
     _ = (i.val + 1) * n := (Nat.succ_mul i.val n).symm
-    _ ≤ m * n := Nat.mul_le_mul_right n i.2
+    _ ≤ m * n := Nat.mul_le_mul_right n i.isLt
     _ < m * n + 1 := Nat.lt_succ_self (m * n)
 
 private lemma zassenhausTerm_mul_add (s₁ s₂ : SubnormalSeries G) (hn : 0 < s₂.length)
@@ -616,7 +616,7 @@ private lemma zassenhausTerm_mul_add (s₁ s₂ : SubnormalSeries G) (hn : 0 < s
   rw [zassenhausTerm]; split_ifs with hk
   · let p : Fin (s₁.length * s₂.length) := ⟨i.val * s₂.length + j.val, hk⟩
     change s₁ (Fin.castSucc p.divNat) ⊔ (s₁ (Fin.succ p.divNat) ⊓ s₂ (Fin.castSucc p.modNat)) = _
-    rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ j.2) with hjlt | hjeq
+    rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ j.isLt) with hjlt | hjeq
     · have hi_eq : p.divNat = i := Fin.ext <| by
         change (i.val * s₂.length + j.val) / s₂.length = i.val
         rw [mul_comm i.val, Nat.mul_add_div hn, Nat.div_eq_of_lt hjlt, add_zero]
@@ -636,11 +636,11 @@ private lemma zassenhausTerm_mul_add (s₁ s₂ : SubnormalSeries G) (hn : 0 < s
   · have heq := Nat.le_antisymm (Nat.le_of_lt_succ (mul_add_lt_mul_succ i j)) (Nat.not_lt.mp hk)
     have hjeq : j.val = s₂.length := by
       by_contra hne
-      have hjlt : j.val < s₂.length := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ j.2) hne
+      have hjlt : j.val < s₂.length := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ j.isLt) hne
       exact hk <| calc i.val * s₂.length + j.val < i.val * s₂.length + s₂.length :=
             Nat.add_lt_add_left hjlt _
         _ = (i.val + 1) * s₂.length := (Nat.succ_mul i.val s₂.length).symm
-        _ ≤ s₁.length * s₂.length := Nat.mul_le_mul_right s₂.length i.2
+        _ ≤ s₁.length * s₂.length := Nat.mul_le_mul_right s₂.length i.isLt
     have hieq : i.val + 1 = s₁.length :=
       Nat.eq_of_mul_eq_mul_right hn (by rwa [hjeq, ← Nat.succ_mul] at heq)
     rw [show j = Fin.last s₂.length from Fin.ext hjeq,
@@ -687,10 +687,10 @@ private lemma isRefinement_zassenhausSeries (s₁ s₂ : SubnormalSeries G)
     s₁.IsRefinement (zassenhausSeries s₁ s₂ hm hn) := by
   let f : Fin (s₁.length + 1) → Fin (s₁.length * s₂.length + 1) := fun r ↦
     ⟨r.val * s₂.length,
-      Nat.lt_succ_of_le (Nat.mul_le_mul_right s₂.length (Nat.le_of_lt_succ r.2))⟩
+      Nat.lt_succ_of_le (Nat.mul_le_mul_right s₂.length (Nat.le_of_lt_succ r.isLt))⟩
   refine ⟨f, fun a b hab ↦ Nat.mul_lt_mul_of_pos_right hab hn, fun r ↦ ?_⟩
   change zassenhausTerm s₁ s₂ (f r) = s₁ r
-  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ r.2) with hrlt | hreq
+  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ r.isLt) with hrlt | hreq
   · let i : Fin s₁.length := ⟨r.val, hrlt⟩
     have hf : f r = ⟨i.val * s₂.length + (0 : Fin (s₂.length + 1)).val,
         mul_add_lt_mul_succ i 0⟩ := Fin.ext (by simp [f, i])
@@ -902,7 +902,7 @@ private lemma natCard_klein_inf_rotations :
   let e : Bool ≃ ↥(dihedralFourKleinSubgroup ⊓ TauCeti.dihedralRotations 4) :=
     { toFun := fun b ↦ ⟨if b then DihedralGroup.r 2 else DihedralGroup.r 0,
         by cases b <;> exact mem_klein_inf_rotations_iff.mpr (by decide)⟩
-      invFun := fun x ↦ decide (x.1 = DihedralGroup.r 2)
+      invFun := fun x ↦ decide (x.val = DihedralGroup.r 2)
       left_inv := fun b ↦ by cases b <;> decide
       right_inv := fun ⟨x, hx⟩ ↦ Subtype.ext <| by
         rcases mem_klein_inf_rotations_iff.mp hx with rfl | rfl

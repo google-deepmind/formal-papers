@@ -6,7 +6,10 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 
@@ -61,6 +64,11 @@ embedded-ball API.
   `UnitAddTorus.exists_contMDiff_torus_of_tsupport_subset_ball`,
   `UnitAddTorus.exists_contMDiff_cutoff_torusBall`: embedded Euclidean balls of radius `< 1 / 2`
   and smooth cutoffs on `UnitAddTorus (Fin n)`.
+
+## References
+
+* Yi-Jen Lee, *From Seiberg-Witten to Gromov: MCE and Singular Symplectic Forms*,
+  arXiv:2106.14411 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +143,7 @@ canonical linear equivalence `EuclideanSpace.equiv (Fin n) ℝ : ℝⁿ ≃L[ℝ
 theorem hasMFDerivAt_ofEuclidean (x : EuclideanSpace ℝ (Fin n)) :
     HasMFDerivAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (ModelWithCorners.pi fun _ : Fin n ↦ 𝓘(ℝ))
       (ofEuclidean n) x (EuclideanSpace.equiv (Fin n) ℝ).toContinuousLinearMap :=
-  ((AddCircle.hasMFDerivAt_coe_pi 1 ((EuclideanSpace.equiv (Fin n) ℝ) x)).comp x
+  ((AddCircle.hasMFDerivAt_coe_pi (fun _ ↦ (1 : ℝ)) ((EuclideanSpace.equiv (Fin n) ℝ) x)).comp x
     (EuclideanSpace.equiv (Fin n) ℝ).toContinuousLinearMap.hasMFDerivAt).congr_mfderiv
       (ContinuousLinearMap.id_comp _)
 
@@ -952,13 +960,14 @@ theorem setIntegral_torusBall {F : Type*} [NormedAddCommGroup F] [NormedSpace �
   have hopen : IsOpenMap (fun v : EuclideanSpace ℝ (Fin n) ↦ x₀ + ofEuclidean n v) :=
     (Homeomorph.addLeft x₀).isOpenMap.comp (isLocalDiffeomorph_ofEuclidean 1).isOpenMap
   let e : (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) r) ≃ₜ torusBall x₀ r :=
-    { toFun := fun v ↦ ⟨x₀ + ofEuclidean n v.1, ⟨v.1, v.2, rfl⟩⟩
-      invFun := fun z ↦ ⟨z.2.choose, z.2.choose_spec.1⟩
+    { toFun := fun v ↦ ⟨x₀ + ofEuclidean n v.val, ⟨v.val, v.property, rfl⟩⟩
+      invFun := fun z ↦ ⟨z.property.choose, z.property.choose_spec.1⟩
       left_inv := fun v ↦ Subtype.ext <|
-        hinj (⟨v.1, v.2, rfl⟩ : x₀ + ofEuclidean n v.1 ∈ torusBall x₀ r).choose_spec.1 v.2
-          (⟨v.1, v.2, rfl⟩ : x₀ + ofEuclidean n v.1 ∈ torusBall x₀ r).choose_spec.2
-      right_inv := fun z ↦ Subtype.ext z.2.choose_spec.2
-      continuous_toFun := (hcont.comp continuous_subtype_val).subtype_mk _
+        hinj (⟨v.val, v.property, rfl⟩ : x₀ +
+            ofEuclidean n v.val ∈ torusBall x₀ r).choose_spec.1 v.property
+          (⟨v.val, v.property, rfl⟩ : x₀ + ofEuclidean n v.val ∈ torusBall x₀ r).choose_spec.2
+      right_inv := fun z ↦ Subtype.ext z.property.choose_spec.2
+      continuous_toFun := (hcont.comp continuous_subtypeVal).subtype_mk _
       continuous_invFun := by
         rw [continuous_def]
         intro U hU
@@ -976,13 +985,13 @@ theorem setIntegral_torusBall {F : Type*} [NormedAddCommGroup F] [NormedSpace �
       ((volume : Measure (EuclideanSpace ℝ (Fin n))).comap Subtype.val)
       ((volume : Measure (UnitAddTorus (Fin n))).comap Subtype.val) := by
     refine ⟨e.continuous.measurable, ?_⟩
-    refine (MeasurableEmbedding.subtype_coe (measurableSet_torusBall x₀ r)).map_injective ?_
-    rw [Measure.map_map measurable_subtype_coe e.continuous.measurable,
-      map_comap_subtype_coe (measurableSet_torusBall x₀ r),
+    refine (MeasurableEmbedding.subtypeVal (measurableSet_torusBall x₀ r)).map_injective ?_
+    rw [Measure.map_map measurable_subtypeVal e.continuous.measurable,
+      map_comap_subtypeVal (measurableSet_torusBall x₀ r),
       show (Subtype.val ∘ ⇑e) =
         (fun v : EuclideanSpace ℝ (Fin n) ↦ x₀ + ofEuclidean n v) ∘ Subtype.val from rfl,
-      ← Measure.map_map hcont.measurable measurable_subtype_coe,
-      map_comap_subtype_coe measurableSet_ball, map_volume_add_ofEuclidean_ball x₀ hr]
+      ← Measure.map_map hcont.measurable measurable_subtypeVal,
+      map_comap_subtypeVal measurableSet_ball, map_volume_add_ofEuclidean_ball x₀ hr]
   rw [← integral_subtype_comap (measurableSet_torusBall x₀ r),
     ← integral_subtype_comap measurableSet_ball, ← hmp.integral_comp e.measurableEmbedding]
   rfl
@@ -1106,15 +1115,15 @@ theorem exists_flatTorus_witness_succ (n : ℕ) :
   let u : UnitAddTorus (Fin (n + 1)) → ℝ := fun z ↦ (UnitAddTorus.mFourier k₀ z).re
   have hu_comp : ∀ x : EuclideanSpace ℝ (Fin (n + 1)),
       u (ofEuclidean (n + 1) x) = Real.cos (2 * π * x.ofLp 0) := fun x ↦ by
-    have hprod : ∏ i : Fin (n + 1), fourier (k₀ i) (ofEuclidean (n + 1) x i) =
-        fourier (1 : ℤ) (ofEuclidean (n + 1) x 0) := by
+    have hprod : ∏ i : Fin (n + 1), AddCircle.fourier (k₀ i) (ofEuclidean (n + 1) x i) =
+        AddCircle.fourier (1 : ℤ) (ofEuclidean (n + 1) x 0) := by
       rw [Finset.prod_eq_single (0 : Fin (n + 1))]
       · simp [k₀]
       · intro i _ hi; simp [k₀, Pi.single_eq_of_ne hi]
       · simp
     simp only [u, UnitAddTorus.mFourier, ContinuousMap.coe_mk]
     rw [hprod]
-    simp only [ofEuclidean_apply, fourier_coe_apply, Int.cast_one]
+    simp only [ofEuclidean_apply, AddCircle.fourier_coe_apply, Int.cast_one]
     rw [show (2 * ↑π * Complex.I * 1 * ↑(x.ofLp 0) / ↑(1 : ℝ) : ℂ) =
         ↑(2 * π * x.ofLp 0) * Complex.I by push_cast; ring,
       Complex.exp_mul_I, Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im,

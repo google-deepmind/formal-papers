@@ -183,36 +183,37 @@ private lemma mk_Iio_shelahTarget_lt {θ : Cardinal.{u}} (x : ShelahTarget θ) :
     #(Set.Iio x) < shelahMu θ := by
   let iso : Set.Iio (shelahMu θ).ord ≃o ShelahTarget θ := Ordinal.ToType.mk
   let o : Set.Iio (shelahMu θ).ord := iso.symm x
-  let e : Set.Iio x ≃ o.1.ToType :=
-    { toFun := fun y ↦ Ordinal.ToType.mk ⟨(iso.symm y.1).1, iso.symm.lt_iff_lt.mpr y.2⟩
+  let e : Set.Iio x ≃ o.val.ToType :=
+    { toFun := fun y ↦ Ordinal.ToType.mk ⟨(iso.symm y.val).val, iso.symm.lt_iff_lt.mpr y.property⟩
       invFun := fun z ↦
-        let oz := (Ordinal.ToType.mk (o := o.1)).symm z
-        ⟨iso ⟨oz.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp oz.2).trans (Set.mem_Iio.mp o.2))⟩, by
-          change iso ⟨oz.1, _⟩ < x
+        let oz := (Ordinal.ToType.mk (o := o.val)).symm z
+        ⟨iso ⟨oz.val,
+          Set.mem_Iio.mpr ((Set.mem_Iio.mp oz.property).trans (Set.mem_Iio.mp o.property))⟩, by
+          change iso ⟨oz.val, _⟩ < x
           rw [← iso.apply_symm_apply x]
-          exact iso.lt_iff_lt.mpr oz.2⟩
+          exact iso.lt_iff_lt.mpr oz.property⟩
       left_inv := fun y ↦ by
         dsimp only
         apply Subtype.ext
         apply iso.symm.injective
         rw [iso.symm_apply_apply]
         apply Subtype.ext
-        have h1 := (Ordinal.ToType.mk (o := o.1)).symm_apply_apply
-          ⟨(iso.symm y.1).1, iso.symm.lt_iff_lt.mpr y.2⟩
-        exact congrArg (fun s : Set.Iio o.1 ↦ s.1) h1
+        have h1 := (Ordinal.ToType.mk (o := o.val)).symm_apply_apply
+          ⟨(iso.symm y.val).val, iso.symm.lt_iff_lt.mpr y.property⟩
+        exact congrArg (fun s : Set.Iio o.val ↦ s.val) h1
       right_inv := fun z ↦ by
         dsimp only
-        apply (Ordinal.ToType.mk (o := o.1)).symm.injective
+        apply (Ordinal.ToType.mk (o := o.val)).symm.injective
         rw [OrderIso.symm_apply_apply]
         apply Subtype.ext
-        let oz := (Ordinal.ToType.mk (o := o.1)).symm z
+        let oz := (Ordinal.ToType.mk (o := o.val)).symm z
         have h1 := iso.symm_apply_apply
-          ⟨oz.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp oz.2).trans (Set.mem_Iio.mp o.2))⟩
-        exact congrArg (fun s : Set.Iio (shelahMu θ).ord ↦ s.1) h1 }
+          ⟨oz.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp oz.property).trans (Set.mem_Iio.mp o.property))⟩
+        exact congrArg (fun s : Set.Iio (shelahMu θ).ord ↦ s.val) h1 }
   calc
-    #(Set.Iio x) = #(o.1.ToType) := Cardinal.mk_congr e
-    _ = o.1.card := Cardinal.mk_toType o.1
-    _ < shelahMu θ := Cardinal.lt_ord.mp o.2
+    #(Set.Iio x) = #(o.val.ToType) := Cardinal.mk_congr e
+    _ = o.val.card := Cardinal.mk_toType o.val
+    _ < shelahMu θ := Cardinal.lt_ord.mp o.property
 
 private lemma exists_equiv_Iio_shelahTarget {θ : Cardinal.{u}} {J : Type u}
     (hJ : #J < shelahMu θ) : ∃ x : ShelahTarget θ, Nonempty (Set.Iio x ≃ J) := by
@@ -220,13 +221,14 @@ private lemma exists_equiv_Iio_shelahTarget {θ : Cardinal.{u}} {J : Type u}
   let iso : Set.Iio (shelahMu θ).ord ≃o ShelahTarget θ := Ordinal.ToType.mk
   let x : ShelahTarget θ := iso ⟨(#J).ord, ho⟩
   have h1 : Set.Iio x ≃ Set.Iio (#J).ord :=
-    { toFun := fun y ↦ ⟨(iso.symm y.1).1, by
-        have hy : iso.symm y.1 < iso.symm x := iso.symm.lt_iff_lt.mpr y.2
+    { toFun := fun y ↦ ⟨(iso.symm y.val).val, by
+        have hy : iso.symm y.val < iso.symm x := iso.symm.lt_iff_lt.mpr y.property
         rw [iso.symm_apply_apply] at hy
         exact hy⟩
       invFun := fun z ↦
-        ⟨iso ⟨z.1, Set.mem_Iio.mpr (lt_trans (Set.mem_Iio.mp z.2) ho)⟩, iso.lt_iff_lt.mpr z.2⟩
-      left_inv := fun y ↦ Subtype.ext (iso.apply_symm_apply y.1)
+        ⟨iso ⟨z.val, Set.mem_Iio.mpr (lt_trans (Set.mem_Iio.mp z.property) ho)⟩,
+          iso.lt_iff_lt.mpr z.property⟩
+      left_inv := fun y ↦ Subtype.ext (iso.apply_symm_apply y.val)
       right_inv := fun z ↦ by
         apply Subtype.ext
         dsimp only
@@ -332,8 +334,8 @@ def IsShelahConsistent {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ)
   ∀ X ∈ D, ∀ (J : Type u), #J < shelahMu θ →
     ∀ (bF : J ↪ F) (val : J → ShelahTarget θ) (n : ℕ) (mF : Fin n ↪ F) (mG : Fin n → G),
       Disjoint (Set.range bF) (Set.range mF) →
-      ∃ p ∈ X, (∀ j : J, shelahEval hθ (bF j).1 p = val j) ∧
-        (∀ m : Fin n, shelahEval hθ (mF m).1 p = shelahEmbed ((mG m).1 p))
+      ∃ p ∈ X, (∀ j : J, shelahEval hθ (bF j).val p = val j) ∧
+        (∀ m : Fin n, shelahEval hθ (mF m).val p = shelahEmbed ((mG m).val p))
 
 theorem IsShelahConsistent.neBot {θ : Cardinal.{u}} {hθ : ℵ₀ ≤ θ}
     {F : Set (ShelahTag θ)} {G : Set (ShelahIndex θ → ShelahSmall θ)}
@@ -356,13 +358,13 @@ theorem IsShelahConsistent.mono {θ : Cardinal.{u}} {hθ : ℵ₀ ≤ θ}
     (h : IsShelahConsistent hθ F₁ G₁ D₁) : IsShelahConsistent hθ F₂ G₂ D₂ := by
   intro X hX J hJ bF val n mF mG hdisj
   let incF : F₂ ↪ F₁ :=
-    ⟨fun z ↦ ⟨z.1, hF z.2⟩, fun _ _ hEq ↦ Subtype.ext (Subtype.mk.inj hEq)⟩
+    ⟨fun z ↦ ⟨z.val, hF z.property⟩, fun _ _ hEq ↦ Subtype.ext (Subtype.mk.inj hEq)⟩
   have hdisj' : Disjoint (Set.range (bF.trans incF)) (Set.range (mF.trans incF)) := by
     rw [Set.disjoint_iff] at hdisj ⊢
     rintro _ ⟨⟨j, rfl⟩, ⟨m, hm⟩⟩
     exact hdisj ⟨⟨j, rfl⟩, ⟨m, incF.injective hm⟩⟩
   exact h X (hD hX) J hJ (bF.trans incF) val n (mF.trans incF)
-    (fun m ↦ ⟨(mG m).1, hG (mG m).2⟩) hdisj'
+    (fun m ↦ ⟨(mG m).val, hG (mG m).property⟩) hdisj'
 
 /-- **Shelah's Lemma 1**: `(Set.univ, ∅, ⊤)` is `< shelahMu θ`-consistent on `ShelahIndex θ`. -/
 theorem isShelahConsistent_univ {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ) :
@@ -371,7 +373,7 @@ theorem isShelahConsistent_univ {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ) :
   intro X hX J hJ bF val n _ mG _
   rw [Filter.mem_top.mp hX]
   cases n with
-  | succ _ => exact False.elim (mG 0).2
+  | succ _ => exact False.elim (mG 0).property
   | zero =>
     let Pairs := { q : J × J // q.1 ≠ q.2 }
     have hPairs_lt : #Pairs < shelahMu θ := by
@@ -385,9 +387,10 @@ theorem isShelahConsistent_univ {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ) :
           _ = #J * #J := by simp only [mk_prod, Cardinal.lift_id]
           _ = #J := mul_eq_self hinf
           _ < shelahMu θ := hJ
-    have hdiff : ∀ q : Pairs, ∃ a : LType θ, (a ∈ (bF q.1.1).1 ↔ a ∉ (bF q.1.2).1) := fun q ↦ by
+    have hdiff : ∀ q : Pairs, ∃ a : LType θ, (a ∈ (bF q.val.1).val ↔ a ∉ (bF q.val.2).val) :=
+      fun q ↦ by
       by_contra! hall
-      apply q.2
+      apply q.property
       apply bF.injective
       apply Subtype.ext
       ext a
@@ -397,26 +400,26 @@ theorem isShelahConsistent_univ {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ) :
     obtain ⟨x₁, ⟨e₁⟩⟩ := exists_equiv_Iio_shelahTarget hPairs_lt
     obtain ⟨x₂, ⟨e₂⟩⟩ := exists_equiv_Iio_shelahTarget hJ
     let f₁ : Set.Iio x₁ → LType θ := sep ∘ e₁
-    have hinj_pre : Function.Injective (fun j : J ↦ f₁ ⁻¹' (bF j).1) := by
+    have hinj_pre : Function.Injective (fun j : J ↦ f₁ ⁻¹' (bF j).val) := by
       intro j₁ j₂ hEq
-      change f₁ ⁻¹' (bF j₁).1 = f₁ ⁻¹' (bF j₂).1 at hEq
+      change f₁ ⁻¹' (bF j₁).val = f₁ ⁻¹' (bF j₂).val at hEq
       by_contra hne
       let q : Pairs := ⟨(j₁, j₂), hne⟩
-      have hmem1 : e₁.symm q ∈ f₁ ⁻¹' (bF j₁).1 ↔ sep q ∈ (bF j₁).1 := by simp [f₁]
-      have hmem2 : e₁.symm q ∈ f₁ ⁻¹' (bF j₂).1 ↔ sep q ∈ (bF j₂).1 := by simp [f₁]
+      have hmem1 : e₁.symm q ∈ f₁ ⁻¹' (bF j₁).val ↔ sep q ∈ (bF j₁).val := by simp [f₁]
+      have hmem2 : e₁.symm q ∈ f₁ ⁻¹' (bF j₂).val ↔ sep q ∈ (bF j₂).val := by simp [f₁]
       rw [hEq] at hmem1
-      have hiff : sep q ∈ (bF j₁).1 ↔ sep q ∈ (bF j₂).1 := hmem1.symm.trans hmem2
-      have hsq : sep q ∈ (bF j₁).1 ↔ sep q ∉ (bF j₂).1 := hsep q
+      have hiff : sep q ∈ (bF j₁).val ↔ sep q ∈ (bF j₂).val := hmem1.symm.trans hmem2
+      have hsq : sep q ∈ (bF j₁).val ↔ sep q ∉ (bF j₂).val := hsep q
       tauto
-    let f₂ : Set.Iio x₂ → Set (Set.Iio x₁) := fun y ↦ f₁ ⁻¹' (bF (e₂ y)).1
+    let f₂ : Set.Iio x₂ → Set (Set.Iio x₁) := fun y ↦ f₁ ⁻¹' (bF (e₂ y)).val
     let h : Set.Iio x₂ → ShelahTarget θ := val ∘ e₂
     let p : ShelahIndex θ := ⟨x₁, x₂, f₁, f₂, h⟩
     refine ⟨p, Set.mem_univ p, fun j ↦ ?_, fun m ↦ Fin.elim0 m⟩
     dsimp only [shelahEval]
-    have hex : ∃ y : Set.Iio p.x₂, p.f₂ y = p.f₁ ⁻¹' (bF j).1 := ⟨e₂.symm j, by simp [p, f₂]⟩
+    have hex : ∃ y : Set.Iio p.x₂, p.f₂ y = p.f₁ ⁻¹' (bF j).val := ⟨e₂.symm j, by simp [p, f₂]⟩
     rw [dite_eq_left hex]
     have hy : Classical.choose hex = e₂.symm j := by
-      have hspec : f₁ ⁻¹' (bF (e₂ (Classical.choose hex))).1 = f₁ ⁻¹' (bF j).1 :=
+      have hspec : f₁ ⁻¹' (bF (e₂ (Classical.choose hex))).val = f₁ ⁻¹' (bF j).val :=
         Classical.choose_spec hex
       exact e₂.injective (by rw [hinj_pre hspec, e₂.apply_symm_apply])
     simp [p, h, hy]
@@ -449,18 +452,18 @@ theorem isShelahConsistent_directed {θ : Cardinal.{u}} {hθ : ℵ₀ ≤ θ}
       refine ⟨k, fun m ↦ Fin.cases (hG₁ hi₁) (fun m' ↦ hG₂ (hi₂ m')) m⟩
   intro X hX J hJ bF val n mF mG hdisj
   obtain ⟨i₁, hXi₁⟩ := (Filter.mem_iInf_of_directed hD_dir X).mp hX
-  obtain ⟨i₂, hi₂⟩ := h_fin_G n (fun m ↦ (mG m).1) (fun m ↦ (mG m).2)
+  obtain ⟨i₂, hi₂⟩ := h_fin_G n (fun m ↦ (mG m).val) (fun m ↦ (mG m).property)
   obtain ⟨k, _, _, _, hG₂k, hDk₁, _⟩ := hdir i₁ i₂
   have hFk : ⋂ i, F i ⊆ F k := Set.iInter_subset F k
-  have hmGk : ∀ m : Fin n, (mG m).1 ∈ G k := fun m ↦ hG₂k (hi₂ m)
+  have hmGk : ∀ m : Fin n, (mG m).val ∈ G k := fun m ↦ hG₂k (hi₂ m)
   let incF : (⋂ i, F i : Set _) ↪ F k :=
-    ⟨fun z ↦ ⟨z.1, hFk z.2⟩, fun _ _ hEq ↦ Subtype.ext (Subtype.mk.inj hEq)⟩
+    ⟨fun z ↦ ⟨z.val, hFk z.property⟩, fun _ _ hEq ↦ Subtype.ext (Subtype.mk.inj hEq)⟩
   have hdisj' : Disjoint (Set.range (bF.trans incF)) (Set.range (mF.trans incF)) := by
     rw [Set.disjoint_iff] at hdisj ⊢
     rintro _ ⟨⟨j, rfl⟩, ⟨m, hm⟩⟩
     exact hdisj ⟨⟨j, rfl⟩, ⟨m, incF.injective hm⟩⟩
   exact hcons k X (hDk₁ hXi₁) J hJ (bF.trans incF) val n (mF.trans incF)
-    (fun m ↦ ⟨(mG m).1, hmGk m⟩) hdisj'
+    (fun m ↦ ⟨(mG m).val, hmGk m⟩) hdisj'
 
 /-- **Shelah's Lemma 2 (Tag Specialization)**: given `< shelahMu θ`-consistency of `(F₁, G, D)` and
 a distinguished tag `B_star ∈ F₁`, if every finite subset of `E_new` is realized on a set in `D`
@@ -486,7 +489,7 @@ theorem isShelahConsistent_sdiff_singleton {θ : Cardinal.{u}} {hθ : ℵ₀ ≤
   obtain ⟨g₀, hg₀G, P, hPD, hP_imp⟩ := hwit uF huF_sub
   have hXP_mem : X₀ ∩ P ∈ D := Filter.inter_mem hX₀ hPD
   let incF₁ : (F₁ \ {B_star} : Set (ShelahTag θ)) ↪ F₁ :=
-    ⟨fun z ↦ ⟨z.1, z.2.1⟩, fun _ _ hEq ↦ Subtype.ext (Subtype.mk.inj hEq)⟩
+    ⟨fun z ↦ ⟨z.val, z.property.1⟩, fun _ _ hEq ↦ Subtype.ext (Subtype.mk.inj hEq)⟩
   let bF₁ : J ↪ F₁ := bF.trans incF₁
   let mF₁_fun : Fin (n + 1) → F₁ :=
     Fin.cons ⟨B_star, hB_star⟩ (fun m ↦ incF₁ (mF m))
@@ -496,11 +499,11 @@ theorem isShelahConsistent_sdiff_singleton {θ : Cardinal.{u}} {hθ : ℵ₀ ≤
       intro hEq
     · rfl
     · exfalso
-      have hval : B_star = (mF m₂).1 := Subtype.mk.inj hEq
-      exact (mF m₂).2.2 (Set.mem_singleton_iff.mpr hval.symm)
+      have hval : B_star = (mF m₂).val := Subtype.mk.inj hEq
+      exact (mF m₂).property.2 (Set.mem_singleton_iff.mpr hval.symm)
     · exfalso
-      have hval : (mF m₁).1 = B_star := Subtype.mk.inj hEq
-      exact (mF m₁).2.2 (Set.mem_singleton_iff.mpr hval)
+      have hval : (mF m₁).val = B_star := Subtype.mk.inj hEq
+      exact (mF m₁).property.2 (Set.mem_singleton_iff.mpr hval)
     · exact congrArg Fin.succ (mF.injective (incF₁.injective hEq))
   let mG₁ : Fin (n + 1) → G := Fin.cons ⟨g₀, hg₀G⟩ mG
   have hdisj₁ : Disjoint (Set.range bF₁) (Set.range mF₁_fun) := by
@@ -508,8 +511,8 @@ theorem isShelahConsistent_sdiff_singleton {θ : Cardinal.{u}} {hθ : ℵ₀ ≤
     rintro _ ⟨⟨j, rfl⟩, ⟨i, hi⟩⟩
     revert hi
     refine Fin.cases ?_ (fun m ↦ ?_) i <;> intro hi
-    · have hval : B_star = (bF j).1 := Subtype.mk.inj hi
-      exact (bF j).2.2 (Set.mem_singleton_iff.mpr hval.symm)
+    · have hval : B_star = (bF j).val := Subtype.mk.inj hi
+      exact (bF j).property.2 (Set.mem_singleton_iff.mpr hval.symm)
     · exact Set.disjoint_left.mp hdisj ⟨j, rfl⟩ ⟨m, incF₁.injective hi⟩
   obtain ⟨p, ⟨hpX₀, hpP⟩, hp_b, hp_m⟩ :=
     hcons (X₀ ∩ P) hXP_mem J hJ bF₁ val (n + 1) ⟨mF₁_fun, hmF₁_inj⟩ mG₁ hdisj₁
@@ -536,16 +539,16 @@ private def IsFailureSupport {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ)
       Disjoint (Set.range bF) (Set.range mF) ∧
       Disjoint (Set.range bF) (Set.range qF) ∧
       Disjoint (Set.range mF) (Set.range qF) ∧
-      ¬ ∃ p ∈ (⋂ e ∈ c.sE, e.1),
-          (∀ j : Set.Iio x, shelahEval hθ (bF j).1 p = val j) ∧
-          (∀ m : Fin c.n.down, shelahEval hθ (mF m).1 p = shelahEmbed ((c.mG m).1 p)) ∧
-          (∀ r : Fin c.q.down, shelahEval hθ (qF r).1 p = shelahEmbed (g_new p))
+      ¬ ∃ p ∈ (⋂ e ∈ c.sE, e.val),
+          (∀ j : Set.Iio x, shelahEval hθ (bF j).val p = val j) ∧
+          (∀ m : Fin c.n.down, shelahEval hθ (mF m).val p = shelahEmbed ((c.mG m).val p)) ∧
+          (∀ r : Fin c.q.down, shelahEval hθ (qF r).val p = shelahEmbed (g_new p))
 
 private lemma mk_finset_le_of_infinite {α : Type u} {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ)
     (hα : #α ≤ κ) : #(Finset α) ≤ κ := by
   rcases finite_or_infinite α with _ | _
   · cases nonempty_fintype α
-    exact (Cardinal.lt_aleph0_of_finite (Finset α)).le.trans hκ
+    exact (mk_lt_aleph0 (Finset α)).le.trans hκ
   · exact (Cardinal.mk_finset_of_infinite α).le.trans hα
 
 /-- **Shelah's Lemma 3 (Single Function Insertion)**: adjoining one bounded-range witness function
@@ -587,8 +590,8 @@ theorem exists_isShelahConsistent_insert {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ �
         rw [hpow, mul_eq_self hθ]
     have hVal_le_W : #ValT ≤ #(W_of c) := hVal_card.symm ▸ hgt.le
     obtain ⟨φ⟩ : Nonempty (ValT ↪ W_of c) := (Cardinal.le_def ValT (W_of c)).mp hVal_le_W
-    have hmem_fail : ∀ t : ValT, IsFailureSupport hθ F g_new c (φ t).1 :=
-      fun t ↦ (hW_of c).prop.1 (φ t).1 (φ t).2
+    have hmem_fail : ∀ t : ValT, IsFailureSupport hθ F g_new c (φ t).val :=
+      fun t ↦ (hW_of c).prop.1 (φ t).val (φ t).property
     choose x_t bF_t val_t mF_t qF_t hdisj_bm hdisj_bq hdisj_mq hno_t using
       fun t ↦ (hmem_fail t).2.2
     let J_big :=
@@ -601,30 +604,30 @@ theorem exists_isShelahConsistent_insert {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ �
       have hx_lt : #(Set.Iio (x_t t)) < shelahMu θ := mk_Iio_shelahTarget_lt (x_t t)
       have hnq_lt : #(ULift.{u} (Fin c.n.down)) + #(ULift.{u} (Fin c.q.down)) < shelahMu θ := by
         have hfin : #(ULift.{u} (Fin c.n.down) ⊕ ULift.{u} (Fin c.q.down)) < ℵ₀ :=
-          Cardinal.lt_aleph0_of_finite _
+          mk_lt_aleph0 _
         simp only [mk_sum, Cardinal.lift_id] at hfin
         exact hfin.trans (aleph0_lt_shelahMu hθ)
       exact Cardinal.add_lt_of_lt (aleph0_lt_shelahMu hθ).le hx_lt hnq_lt
     let toF : J_big → F := fun z ↦
       match z.2 with
-      | Sum.inl j => ⟨(bF_t z.1 j).1, (hmem_fail z.1).1 (bF_t z.1 j).2⟩
-      | Sum.inr (Sum.inl m) => ⟨(mF_t z.1 m.down).1, (hmem_fail z.1).1 (mF_t z.1 m.down).2⟩
-      | Sum.inr (Sum.inr r) => ⟨(qF_t z.1 r.down).1, (hmem_fail z.1).1 (qF_t z.1 r.down).2⟩
-    have htoF_mem : ∀ z : J_big, (toF z).1 ∈ (φ z.1).1 := fun z ↦ by
+      | Sum.inl j => ⟨(bF_t z.1 j).val, (hmem_fail z.1).1 (bF_t z.1 j).property⟩
+      | Sum.inr (Sum.inl m) => ⟨(mF_t z.1 m.down).val, (hmem_fail z.1).1 (mF_t z.1 m.down).property⟩
+      | Sum.inr (Sum.inr r) => ⟨(qF_t z.1 r.down).val, (hmem_fail z.1).1 (qF_t z.1 r.down).property⟩
+    have htoF_mem : ∀ z : J_big, (toF z).val ∈ (φ z.1).val := fun z ↦ by
       rcases z with ⟨t, j | (m | r)⟩
-      · exact (bF_t t j).2
-      · exact (mF_t t m.down).2
-      · exact (qF_t t r.down).2
+      · exact (bF_t t j).property
+      · exact (mF_t t m.down).property
+      · exact (qF_t t r.down).property
     have htoF_inj : Function.Injective toF := by
       intro z₁ z₂ hEq
-      have hval_eq : (toF z₁).1 = (toF z₂).1 := congrArg Subtype.val hEq
-      have hmem₁ : (toF z₁).1 ∈ (φ z₁.1).1 := htoF_mem z₁
-      have hmem₂ : (toF z₁).1 ∈ (φ z₂.1).1 := hval_eq ▸ htoF_mem z₂
+      have hval_eq : (toF z₁).val = (toF z₂).val := congrArg Subtype.val hEq
+      have hmem₁ : (toF z₁).val ∈ (φ z₁.1).val := htoF_mem z₁
+      have hmem₂ : (toF z₁).val ∈ (φ z₂.1).val := hval_eq ▸ htoF_mem z₂
       have ht_eq : z₁.1 = z₂.1 := by
         by_contra hne_t
-        have hne_set : (φ z₁.1).1 ≠ (φ z₂.1).1 := fun hS ↦
+        have hne_set : (φ z₁.1).val ≠ (φ z₂.1).val := fun hS ↦
           hne_t (φ.injective (Subtype.ext hS))
-        have hdisj_S := (hW_of c).prop.2 (φ z₁.1).2 (φ z₂.1).2 hne_set
+        have hdisj_S := (hW_of c).prop.2 (φ z₁.1).property (φ z₂.1).property hne_set
         exact Set.disjoint_left.mp hdisj_S hmem₁ hmem₂
       rcases z₁ with ⟨t, s₁⟩
       rcases z₂ with ⟨t₂, s₂⟩
@@ -654,12 +657,12 @@ theorem exists_isShelahConsistent_insert {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ �
       | Sum.inl j => val_t z.1 j
       | Sum.inr (Sum.inl m) => shelahEmbed (z.1.1 m)
       | Sum.inr (Sum.inr _) => shelahEmbed z.1.2
-    have hX₀_mem : (⋂ e ∈ c.sE, e.1) ∈ Filter.generate E :=
-      (Filter.biInter_finset_mem c.sE).mpr fun e _ ↦ Filter.mem_generate_of_mem e.2
+    have hX₀_mem : (⋂ e ∈ c.sE, e.val) ∈ Filter.generate E :=
+      (Filter.biInter_finset_mem c.sE).mpr fun e _ ↦ Filter.mem_generate_of_mem e.property
     obtain ⟨p, hpX₀, hp_eq, -⟩ := hcons _ hX₀_mem J_big hJ_big_lt ⟨toF, htoF_inj⟩ val_big
       0 ⟨Fin.elim0, fun x ↦ Fin.elim0 x⟩ Fin.elim0
       (Set.disjoint_iff.mpr fun _ ⟨_, ⟨x, _⟩⟩ ↦ Fin.elim0 x)
-    let t₀ : ValT := (fun m ↦ (c.mG m.down).1 p, g_new p)
+    let t₀ : ValT := (fun m ↦ (c.mG m.down).val p, g_new p)
     refine hno_t t₀ ⟨p, hpX₀, ?_, ?_, ?_⟩
     · intro j
       exact hp_eq ⟨t₀, Sum.inl j⟩
@@ -667,7 +670,7 @@ theorem exists_isShelahConsistent_insert {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ �
       exact hp_eq ⟨t₀, Sum.inr (Sum.inl ⟨m⟩)⟩
     · intro r
       exact hp_eq ⟨t₀, Sum.inr (Sum.inr ⟨r⟩)⟩
-  let Bad_of : InsertConfig E G → Set (ShelahTag θ) := fun c ↦ ⋃ S : W_of c, S.1
+  let Bad_of : InsertConfig E G → Set (ShelahTag θ) := fun c ↦ ⋃ S : W_of c, S.val
   let Bad : Set (ShelahTag θ) := ⋃ c : InsertConfig E G, Bad_of c
   let F' : Set (ShelahTag θ) := F \ Bad
   have hConfig_le : #(InsertConfig E G) ≤ κ := by
@@ -702,9 +705,9 @@ theorem exists_isShelahConsistent_insert {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ �
   have hBad_le : #Bad ≤ κ := by
     have hBad_c : ∀ c : InsertConfig E G, #(Bad_of c) ≤ κ := fun c ↦ by
       calc
-        #(Bad_of c) ≤ Cardinal.sum fun S : W_of c ↦ #S.1 := mk_iUnion_le_sum_mk
+        #(Bad_of c) ≤ Cardinal.sum fun S : W_of c ↦ #S.val := mk_iUnion_le_sum_mk
         _ ≤ Cardinal.sum fun _ : W_of c ↦ shelahMu θ :=
-              Cardinal.sum_le_sum _ _ fun S ↦ ((hW_of c).prop.1 S.1 S.2).2.1.le
+              Cardinal.sum_le_sum _ _ fun S ↦ ((hW_of c).prop.1 S.val S.property).2.1.le
         _ = #(W_of c) * shelahMu θ := sum_const' _ _
         _ ≤ κ * κ := mul_le_mul' ((hW_card c).trans (theta_lt_shelahMu.le.trans hmu_le)) hmu_le
         _ = κ := mul_eq_self hκ_inf
@@ -721,80 +724,80 @@ theorem exists_isShelahConsistent_insert {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ �
   intro X hX J hJ bF val n' mF' mG' hdisj'
   obtain ⟨u, huE, hufin, huX⟩ := Filter.mem_generate_iff.mp hX
   let uF : Finset (Set (ShelahIndex θ)) := hufin.toFinset
-  let sE : Finset E := uF.attach.image fun Z ↦ ⟨Z.1, huE (hufin.mem_toFinset.mp Z.2)⟩
-  have hsE_sub : (⋂ e ∈ sE, e.1) ⊆ X := by
+  let sE : Finset E := uF.attach.image fun Z ↦ ⟨Z.val, huE (hufin.mem_toFinset.mp Z.property)⟩
+  have hsE_sub : (⋂ e ∈ sE, e.val) ⊆ X := by
     intro p hp
     apply huX
     intro Z hZu
     have hmem : (⟨Z, huE hZu⟩ : E) ∈ sE :=
       Finset.mem_image.mpr ⟨⟨Z, hufin.mem_toFinset.mpr hZu⟩, Finset.mem_attach _ _, rfl⟩
     exact Set.mem_iInter₂.mp hp ⟨Z, huE hZu⟩ hmem
-  let isOld : Fin n' → Bool := fun i ↦ decide ((mG' i).1 ∈ G)
+  let isOld : Fin n' → Bool := fun i ↦ decide ((mG' i).val ∈ G)
   let sOld : Finset (Fin n') := Finset.univ.filter fun i ↦ isOld i = true
   let sNew : Finset (Fin n') := Finset.univ.filter fun i ↦ isOld i = false
   let eOld : Fin sOld.card ≃ sOld := sOld.equivFin.symm
   let eNew : Fin sNew.card ≃ sNew := sNew.equivFin.symm
   let mG_old : Fin sOld.card → G := fun m ↦
-    ⟨(mG' (eOld m).1).1, of_decide_eq_true (Finset.mem_filter.mp (eOld m).2).2⟩
+    ⟨(mG' (eOld m).val).val, of_decide_eq_true (Finset.mem_filter.mp (eOld m).property).2⟩
   let cfg : InsertConfig E G := ⟨sE, ⟨sOld.card⟩, mG_old, ⟨sNew.card⟩⟩
   obtain ⟨x, ⟨ex⟩⟩ := exists_equiv_Iio_shelahTarget hJ
   let S : Set (ShelahTag θ) :=
-    Set.range (fun j : J ↦ (bF j).1) ∪
-      Set.range (fun i : ULift.{u} (Fin n') ↦ (mF' i.down).1)
+    Set.range (fun j : J ↦ (bF j).val) ∪
+      Set.range (fun i : ULift.{u} (Fin n') ↦ (mF' i.down).val)
   have hS_sub_F' : S ⊆ F' := by
     rintro _ (⟨j, rfl⟩ | ⟨i, rfl⟩)
-    · exact (bF j).2
-    · exact (mF' i.down).2
+    · exact (bF j).property
+    · exact (mF' i.down).property
   have hS_card : #S < shelahMu θ := by
     calc
-      #S ≤ #(Set.range (fun j : J ↦ (bF j).1)) +
-            #(Set.range (fun i : ULift.{u} (Fin n') ↦ (mF' i.down).1)) := mk_union_le _ _
+      #S ≤ #(Set.range (fun j : J ↦ (bF j).val)) +
+            #(Set.range (fun i : ULift.{u} (Fin n') ↦ (mF' i.down).val)) := mk_union_le _ _
       _ ≤ #J + #(ULift.{u} (Fin n')) := add_le_add mk_range_le mk_range_le
       _ < shelahMu θ := Cardinal.add_lt_of_lt (aleph0_lt_shelahMu hθ).le hJ
-          ((Cardinal.lt_aleph0_of_finite _).trans (aleph0_lt_shelahMu hθ))
+          ((mk_lt_aleph0 _).trans (aleph0_lt_shelahMu hθ))
   by_contra hno_sol
   have hfail : IsFailureSupport hθ F g_new cfg S := by
     refine ⟨hS_sub_F'.trans Set.sdiff_subset, hS_card, x,
-      ⟨fun y ↦ ⟨(bF (ex y)).1, Or.inl ⟨ex y, rfl⟩⟩, fun _ _ hEq ↦
+      ⟨fun y ↦ ⟨(bF (ex y)).val, Or.inl ⟨ex y, rfl⟩⟩, fun _ _ hEq ↦
         ex.injective (bF.injective (Subtype.ext (Subtype.mk.inj hEq)))⟩,
       val ∘ ex,
-      ⟨fun m ↦ ⟨(mF' (eOld m).1).1, Or.inr ⟨⟨(eOld m).1⟩, rfl⟩⟩, fun _ _ hEq ↦
+      ⟨fun m ↦ ⟨(mF' (eOld m).val).val, Or.inr ⟨⟨(eOld m).val⟩, rfl⟩⟩, fun _ _ hEq ↦
         eOld.injective (Subtype.ext (mF'.injective (Subtype.ext (Subtype.mk.inj hEq))))⟩,
-      ⟨fun r ↦ ⟨(mF' (eNew r).1).1, Or.inr ⟨⟨(eNew r).1⟩, rfl⟩⟩, fun _ _ hEq ↦
+      ⟨fun r ↦ ⟨(mF' (eNew r).val).val, Or.inr ⟨⟨(eNew r).val⟩, rfl⟩⟩, fun _ _ hEq ↦
         eNew.injective (Subtype.ext (mF'.injective (Subtype.ext (Subtype.mk.inj hEq))))⟩,
       ?_, ?_, ?_, ?_⟩
     · rw [Set.disjoint_iff]
       rintro _ ⟨⟨y, rfl⟩, ⟨m, hm⟩⟩
-      exact Set.disjoint_left.mp hdisj' ⟨ex y, rfl⟩ ⟨(eOld m).1, Subtype.ext (Subtype.mk.inj hm)⟩
+      exact Set.disjoint_left.mp hdisj' ⟨ex y, rfl⟩ ⟨(eOld m).val, Subtype.ext (Subtype.mk.inj hm)⟩
     · rw [Set.disjoint_iff]
       rintro _ ⟨⟨y, rfl⟩, ⟨r, hr⟩⟩
-      exact Set.disjoint_left.mp hdisj' ⟨ex y, rfl⟩ ⟨(eNew r).1, Subtype.ext (Subtype.mk.inj hr)⟩
+      exact Set.disjoint_left.mp hdisj' ⟨ex y, rfl⟩ ⟨(eNew r).val, Subtype.ext (Subtype.mk.inj hr)⟩
     · rw [Set.disjoint_iff]
       rintro _ ⟨⟨m, rfl⟩, ⟨r, hr⟩⟩
-      have hval : (mF' (eNew r).1).1 = (mF' (eOld m).1).1 := Subtype.mk.inj hr
-      have hidx : (eOld m).1 = (eNew r).1 := mF'.injective (Subtype.ext hval.symm)
-      have h1 : isOld (eOld m).1 = true := (Finset.mem_filter.mp (eOld m).2).2
-      have h2 : isOld (eNew r).1 = false := (Finset.mem_filter.mp (eNew r).2).2
+      have hval : (mF' (eNew r).val).val = (mF' (eOld m).val).val := Subtype.mk.inj hr
+      have hidx : (eOld m).val = (eNew r).val := mF'.injective (Subtype.ext hval.symm)
+      have h1 : isOld (eOld m).val = true := (Finset.mem_filter.mp (eOld m).property).2
+      have h2 : isOld (eNew r).val = false := (Finset.mem_filter.mp (eNew r).property).2
       rw [hidx, h2] at h1
       exact Bool.false_ne_true h1
     · rintro ⟨p, hp_inter, hp_b, hp_m, hp_q⟩
       refine hno_sol ⟨p, hsE_sub hp_inter, fun j ↦ ?_, fun i ↦ ?_⟩
       · have hb := hp_b (ex.symm j)
-        change shelahEval hθ (bF (ex (ex.symm j))).1 p = val (ex (ex.symm j)) at hb
+        change shelahEval hθ (bF (ex (ex.symm j))).val p = val (ex (ex.symm j)) at hb
         simpa only [ex.apply_symm_apply] using hb
       · by_cases hi : isOld i = true
         · let iSub : sOld := ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
           have hm := hp_m (eOld.symm iSub)
-          change shelahEval hθ (mF' (eOld (eOld.symm iSub)).1).1 p =
-            shelahEmbed ((mG' (eOld (eOld.symm iSub)).1).1 p) at hm
+          change shelahEval hθ (mF' (eOld (eOld.symm iSub)).val).val p =
+            shelahEmbed ((mG' (eOld (eOld.symm iSub)).val).val p) at hm
           simpa only [eOld.apply_symm_apply] using hm
         · have hi' : isOld i = false := Bool.eq_false_iff.mpr hi
           let iSub : sNew := ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi'⟩⟩
           have hr := hp_q (eNew.symm iSub)
-          change shelahEval hθ (mF' (eNew (eNew.symm iSub)).1).1 p = shelahEmbed (g_new p) at hr
-          have hg_eq : (mG' i).1 = g_new := by
-            have hmem : (mG' i).1 ∈ insert g_new G := (mG' i).2
-            have hnG : (mG' i).1 ∉ G := of_decide_eq_false hi'
+          change shelahEval hθ (mF' (eNew (eNew.symm iSub)).val).val p = shelahEmbed (g_new p) at hr
+          have hg_eq : (mG' i).val = g_new := by
+            have hmem : (mG' i).val ∈ insert g_new G := (mG' i).property
+            have hnG : (mG' i).val ∉ G := of_decide_eq_false hi'
             exact (Set.mem_insert_iff.mp hmem).resolve_right hnG
           simpa only [eNew.apply_symm_apply, ← hg_eq] using hr
   have hS_disj_Bad : Disjoint S (Bad_of cfg) := by
@@ -808,9 +811,9 @@ theorem exists_isShelahConsistent_insert {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ �
         · subst hn0
           obtain ⟨p₀, hp₀⟩ := hcons.neBot.nonempty_of_mem hX
           exact (hno_sol ⟨p₀, hp₀, fun j ↦ isEmptyElim j, fun m ↦ Fin.elim0 m⟩).elim
-        · exact ⟨(mF' ⟨0, hnpos⟩).1, Or.inr ⟨⟨⟨0, hnpos⟩⟩, rfl⟩⟩
+        · exact ⟨(mF' ⟨0, hnpos⟩).val, Or.inr ⟨⟨⟨0, hnpos⟩⟩, rfl⟩⟩
       · obtain ⟨j₀⟩ := hneJ
-        exact ⟨(bF j₀).1, Or.inl ⟨j₀, rfl⟩⟩
+        exact ⟨(bF j₀).val, Or.inl ⟨j₀, rfl⟩⟩
     obtain ⟨A, hAS⟩ := hSne
     exact Set.disjoint_left.mp hS_disj_Bad hAS (Set.mem_iUnion.mpr ⟨⟨S, hSW⟩, hAS⟩)
   have hins_prop : insert S (W_of cfg) ∈ admSet cfg := by
@@ -842,21 +845,21 @@ theorem exists_isShelahConsistent_union {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ
     exact (aleph0_pos.trans_le hθ).ne'
   let gSeq : Ordinal.{u} → (ShelahIndex θ → ShelahSmall θ) := fun α ↦
     @dite _ (α < τ) (Classical.propDecidable _)
-      (fun hα ↦ (enumG (Ordinal.ToType.mk ⟨α, hα⟩)).1)
+      (fun hα ↦ (enumG (Ordinal.ToType.mk ⟨α, hα⟩)).val)
       (fun _ ↦ fun _ ↦ Classical.choice hT_ne)
   let gSet : Ordinal.{u} → Set (ShelahIndex θ → ShelahSmall θ) := fun α ↦
     G ∪ { g | ∃ β < α, gSeq β = g }
   have hgSet_card : ∀ α ≤ τ, #(gSet α) ≤ κ := fun α hα ↦ by
     have hsub_le : #{ g | ∃ β < α, gSeq β = g } ≤ κ := by
       let mapFrom : α.ToType → { g | ∃ β < α, gSeq β = g } := fun a ↦
-        ⟨gSeq (Ordinal.ToType.toOrd a).1, ⟨(Ordinal.ToType.toOrd a).1,
-          (Ordinal.ToType.toOrd a).2, rfl⟩⟩
+        ⟨gSeq (Ordinal.ToType.toOrd a).val, ⟨(Ordinal.ToType.toOrd a).val,
+          (Ordinal.ToType.toOrd a).property, rfl⟩⟩
       have hsurj : Function.Surjective mapFrom := by
         rintro ⟨_, β, hβ, rfl⟩
         refine ⟨Ordinal.ToType.mk ⟨β, hβ⟩, ?_⟩
         apply Subtype.ext
         dsimp only [mapFrom]
-        have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk ⟨β, hβ⟩)).1 = β :=
+        have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk ⟨β, hβ⟩)).val = β :=
           congrArg Subtype.val ((Ordinal.ToType.mk (o := α)).symm_apply_apply ⟨β, hβ⟩)
         rw [hmk]
       calc
@@ -877,12 +880,13 @@ theorem exists_isShelahConsistent_union {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ
       (fun _ ↦ F_cur)
   let stageF : Ordinal.{u} → Set (ShelahTag θ) := fun α ↦
     Ordinal.limitRecOn α F (fun β F_cur ↦ stepF β F_cur)
-      (fun lam _ f ↦ F ∩ ⋂ b : lam.ToType, f (Ordinal.ToType.toOrd b).1 (Ordinal.ToType.toOrd b).2)
+      (fun lam _ f ↦ F ∩ ⋂ b : lam.ToType,
+        f (Ordinal.ToType.toOrd b).val (Ordinal.ToType.toOrd b).property)
   have hstage_zero : stageF 0 = F := Ordinal.limitRecOn_zero _ _ _
   have hstage_succ : ∀ α, stageF (α + 1) = stepF α (stageF α) :=
     fun α ↦ Ordinal.limitRecOn_add_one α _ _ _
   have hstage_lim : ∀ {lam}, Order.IsSuccLimit lam →
-      stageF lam = F ∩ ⋂ b : lam.ToType, stageF (Ordinal.ToType.toOrd b).1 :=
+      stageF lam = F ∩ ⋂ b : lam.ToType, stageF (Ordinal.ToType.toOrd b).val :=
     fun hlam ↦ Ordinal.limitRecOn_limit _ _ _ _ hlam
   have hstage_mono : ∀ {α β : Ordinal.{u}}, β ≤ α → stageF α ⊆ stageF β := by
     intro α
@@ -911,10 +915,10 @@ theorem exists_isShelahConsistent_union {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ
       intro β hβ
       rcases lt_or_eq_of_le hβ with hlt | rfl
       · rw [hstage_lim hlam]
-        have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk ⟨β, hlt⟩)).1 = β :=
+        have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk ⟨β, hlt⟩)).val = β :=
           congrArg Subtype.val ((Ordinal.ToType.mk (o := lam)).symm_apply_apply ⟨β, hlt⟩)
         exact Set.inter_subset_right.trans
-          ((Set.iInter_subset (fun b : lam.ToType ↦ stageF (Ordinal.ToType.toOrd b).1)
+          ((Set.iInter_subset (fun b : lam.ToType ↦ stageF (Ordinal.ToType.toOrd b).val)
             (Ordinal.ToType.mk ⟨β, hlt⟩)).trans_eq (by rw [hmk]))
       · exact subset_rfl
   have hstage_inv : ∀ α ≤ τ, stageF α ⊆ F ∧ #(↑(F \ stageF α) : Type u) ≤ κ ∧
@@ -972,33 +976,33 @@ theorem exists_isShelahConsistent_union {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ
       intro hlam_le
       rw [hstage_lim hlam]
       let b0 : lam.ToType := Ordinal.ToType.mk ⟨0, hlam.pos⟩
-      have hb0 : (Ordinal.ToType.toOrd b0).1 = 0 :=
+      have hb0 : (Ordinal.ToType.toOrd b0).val = 0 :=
         congrArg Subtype.val ((Ordinal.ToType.mk (o := lam)).symm_apply_apply ⟨0, hlam.pos⟩)
       have hne_lam : Nonempty lam.ToType := ⟨b0⟩
       have h0_le : (0 : Ordinal.{u}) ≤ τ := zero_le
-      have hF0_sub : (⋂ b : lam.ToType, stageF (Ordinal.ToType.toOrd b).1) ⊆ F :=
+      have hF0_sub : (⋂ b : lam.ToType, stageF (Ordinal.ToType.toOrd b).val) ⊆ F :=
         (Set.iInter_subset _ b0).trans (hb0.symm ▸ (ih 0 hlam.pos h0_le).1)
-      have hF_eq : (F ∩ ⋂ b : lam.ToType, stageF (Ordinal.ToType.toOrd b).1) =
-          ⋂ b : lam.ToType, stageF (Ordinal.ToType.toOrd b).1 :=
+      have hF_eq : (F ∩ ⋂ b : lam.ToType, stageF (Ordinal.ToType.toOrd b).val) =
+          ⋂ b : lam.ToType, stageF (Ordinal.ToType.toOrd b).val :=
         Set.inter_eq_right.mpr hF0_sub
       rw [hF_eq]
-      have hg_lim : gSet lam = ⋃ b : lam.ToType, gSet (Ordinal.ToType.toOrd b).1 := by
+      have hg_lim : gSet lam = ⋃ b : lam.ToType, gSet (Ordinal.ToType.toOrd b).val := by
         ext g
         simp only [gSet, Set.mem_union, mem_ofPred_eq, Set.mem_iUnion]
         constructor
         · rintro (hGm | ⟨γ, hγ, rfl⟩)
           · exact ⟨b0, Or.inl hGm⟩
           · let b1 : lam.ToType := Ordinal.ToType.mk ⟨γ + 1, hlam.succ_lt hγ⟩
-            have hb1 : (Ordinal.ToType.toOrd b1).1 = γ + 1 :=
+            have hb1 : (Ordinal.ToType.toOrd b1).val = γ + 1 :=
               congrArg Subtype.val ((Ordinal.ToType.mk (o := lam)).symm_apply_apply _)
             exact ⟨b1, Or.inr ⟨γ, hb1.symm ▸ Order.lt_succ γ, rfl⟩⟩
         · rintro ⟨b, hGm | ⟨γ, hγ, rfl⟩⟩
           · exact Or.inl hGm
-          · exact Or.inr ⟨γ, hγ.trans (Ordinal.ToType.toOrd b).2, rfl⟩
+          · exact Or.inr ⟨γ, hγ.trans (Ordinal.ToType.toOrd b).property, rfl⟩
       have hD_lim : Filter.generate E = ⨅ _ : lam.ToType, Filter.generate E := (iInf_const).symm
       refine ⟨hF0_sub, ?_, ?_⟩
-      · have hsdiff_eq : (F \ ⋂ b : lam.ToType, stageF (Ordinal.ToType.toOrd b).1) =
-            ⋃ b : lam.ToType, (F \ stageF (Ordinal.ToType.toOrd b).1) := by
+      · have hsdiff_eq : (F \ ⋂ b : lam.ToType, stageF (Ordinal.ToType.toOrd b).val) =
+            ⋃ b : lam.ToType, (F \ stageF (Ordinal.ToType.toOrd b).val) := by
           ext A
           simp only [Set.mem_sdiff, Set.mem_iInter, Set.mem_iUnion, not_forall]
           exact ⟨fun ⟨hAF, b, hb⟩ ↦ ⟨b, hAF, hb⟩, fun ⟨b, hAF, hb⟩ ↦ ⟨hAF, b, hb⟩⟩
@@ -1010,29 +1014,29 @@ theorem exists_isShelahConsistent_union {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ
             _ = #G_new := Cardinal.card_ord #G_new
             _ ≤ κ := hG_new
         calc
-          #(⋃ b : lam.ToType, (F \ stageF (Ordinal.ToType.toOrd b).1))
+          #(⋃ b : lam.ToType, (F \ stageF (Ordinal.ToType.toOrd b).val))
               ≤ Cardinal.sum fun b : lam.ToType ↦
-                  #(↑(F \ stageF (Ordinal.ToType.toOrd b).1) : Type u) := mk_iUnion_le_sum_mk
+                  #(↑(F \ stageF (Ordinal.ToType.toOrd b).val) : Type u) := mk_iUnion_le_sum_mk
           _ ≤ Cardinal.sum fun _ : lam.ToType ↦ κ := Cardinal.sum_le_sum _ _ fun b ↦ by
-                have hb_lt := (Ordinal.ToType.toOrd b).2
+                have hb_lt := (Ordinal.ToType.toOrd b).property
                 exact (ih _ hb_lt (hb_lt.le.trans hlam_le)).2.1
           _ = #(lam.ToType) * κ := sum_const' _ _
           _ ≤ κ * κ := mul_le_mul' hlam_card le_rfl
           _ = κ := mul_eq_self hκ_inf
       · rw [hg_lim, hD_lim]
         refine isShelahConsistent_directed
-          (F := fun b : lam.ToType ↦ stageF (Ordinal.ToType.toOrd b).1)
-          (G := fun b : lam.ToType ↦ gSet (Ordinal.ToType.toOrd b).1)
+          (F := fun b : lam.ToType ↦ stageF (Ordinal.ToType.toOrd b).val)
+          (G := fun b : lam.ToType ↦ gSet (Ordinal.ToType.toOrd b).val)
           (D := fun _ : lam.ToType ↦ Filter.generate E) ?_ fun b ↦
-            (ih (Ordinal.ToType.toOrd b).1 (Ordinal.ToType.toOrd b).2
-              ((Ordinal.ToType.toOrd b).2.le.trans hlam_le)).2.2
+            (ih (Ordinal.ToType.toOrd b).val (Ordinal.ToType.toOrd b).property
+              ((Ordinal.ToType.toOrd b).property.le.trans hlam_le)).2.2
         intro b₁ b₂
-        let o₁ := (Ordinal.ToType.toOrd b₁).1
-        let o₂ := (Ordinal.ToType.toOrd b₂).1
-        have ho₁ : o₁ < lam := (Ordinal.ToType.toOrd b₁).2
-        have ho₂ : o₂ < lam := (Ordinal.ToType.toOrd b₂).2
+        let o₁ := (Ordinal.ToType.toOrd b₁).val
+        let o₂ := (Ordinal.ToType.toOrd b₂).val
+        have ho₁ : o₁ < lam := (Ordinal.ToType.toOrd b₁).property
+        have ho₂ : o₂ < lam := (Ordinal.ToType.toOrd b₂).property
         let bm : lam.ToType := Ordinal.ToType.mk ⟨max o₁ o₂, Set.mem_Iio.mpr (max_lt ho₁ ho₂)⟩
-        have hbm : (Ordinal.ToType.toOrd bm).1 = max o₁ o₂ :=
+        have hbm : (Ordinal.ToType.toOrd bm).val = max o₁ o₂ :=
           congrArg Subtype.val ((Ordinal.ToType.mk (o := lam)).symm_apply_apply _)
         refine ⟨bm, hbm.symm ▸ hstage_mono (le_max_left o₁ o₂),
           hbm.symm ▸ hstage_mono (le_max_right o₁ o₂), ?_, ?_, le_rfl, le_rfl⟩
@@ -1048,9 +1052,10 @@ theorem exists_isShelahConsistent_union {θ : Cardinal.{u}} (hθ : ℵ₀ ≤ θ
     · exact Or.inl hGm
     · let idx := enumG.symm ⟨g, hGn⟩
       let o := Ordinal.ToType.toOrd idx
-      refine Or.inr ⟨o.1, o.2, ?_⟩
-      have hseq : gSeq o.1 = (enumG (Ordinal.ToType.mk ⟨o.1, o.2⟩)).1 := dite_eq_left o.2
-      have hmk : Ordinal.ToType.mk ⟨o.1, o.2⟩ = idx :=
+      refine Or.inr ⟨o.val, o.property, ?_⟩
+      have hseq : gSeq o.val = (enumG (Ordinal.ToType.mk ⟨o.val, o.property⟩)).val :=
+        dite_eq_left o.property
+      have hmk : Ordinal.ToType.mk ⟨o.val, o.property⟩ = idx :=
         (Ordinal.ToType.mk (o := τ)).apply_symm_apply idx
       rw [hseq, hmk]
       exact congrArg Subtype.val (enumG.apply_symm_apply ⟨g, hGn⟩)

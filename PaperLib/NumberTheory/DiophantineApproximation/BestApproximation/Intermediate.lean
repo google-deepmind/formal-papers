@@ -45,6 +45,8 @@ and `< 1 / q ^ 2` thresholds and the necessity of the `0`-th index extreme sum `
   Chapter I, Theorem 5.
 - G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, 6th ed.,
   Oxford University Press, Oxford, 2008, Theorem 184.
+* Han Wu, Guangwu Xu, *Qin's Algorithm, Continued Fractions and 2-dimensional Lattices*,
+  arXiv:2310.09103 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

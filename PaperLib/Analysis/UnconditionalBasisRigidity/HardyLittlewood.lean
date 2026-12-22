@@ -104,7 +104,7 @@ private lemma integral_indicator_Icc_of_subset {a b c d : ℝ} (hac : a ≤ c) (
 
 /-- Cell average of `h : ℝ → ℝ` on the `x`-th level-`L` dyadic interval `[x/2^L, (x+1)/2^L]`. -/
 noncomputable def cellAvg (L : ℕ) (h : ℝ → ℝ) (x : Fin (2 ^ L)) : ℝ :=
-  (2 ^ L : ℝ) * ∫ ψ in ((x.1 : ℝ) / (2 ^ L : ℝ))..(((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)), h ψ
+  (2 ^ L : ℝ) * ∫ ψ in ((x.val : ℝ) / (2 ^ L : ℝ))..(((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)), h ψ
 
 @[simp] theorem cellAvg_zero_fn (L : ℕ) (x : Fin (2 ^ L)) : cellAvg L (fun _ ↦ 0) x = 0 := by
   simp [cellAvg]
@@ -112,59 +112,59 @@ noncomputable def cellAvg (L : ℕ) (h : ℝ → ℝ) (x : Fin (2 ^ L)) : ℝ :=
 theorem cellAvg_nonneg {L : ℕ} {h : ℝ → ℝ} (hh : ∀ ψ, 0 ≤ h ψ) (x : Fin (2 ^ L)) :
     0 ≤ cellAvg L h x := by
   refine mul_nonneg (by positivity) (intervalIntegral.integral_nonneg ?_ fun ψ _ ↦ hh ψ)
-  exact div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ x.1) (by positivity)
+  exact div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ x.val) (by positivity)
 
 /-- Exact average of `cellAvg L h` over any dyadic interval `I` of level `≤ L`. -/
 theorem dyadicIntervalAvg_cellAvg {L : ℕ} {h : ℝ → ℝ} (hh : Continuous h) {I : DyadicInterval}
     (hI : I.level ≤ L) :
     dyadicIntervalAvg I (cellAvg L h) =
-      I.len⁻¹ * ∫ ψ in ((I.pos.1 : ℝ) / (2 ^ I.level : ℝ))..
-        (((I.pos.1 + 1 : ℕ) : ℝ) / (2 ^ I.level : ℝ)), h ψ := by
+      I.len⁻¹ * ∫ ψ in ((I.pos.val : ℝ) / (2 ^ I.level : ℝ))..
+        (((I.pos.val + 1 : ℕ) : ℝ) / (2 ^ I.level : ℝ)), h ψ := by
   rw [dyadicIntervalAvg_def]
   congr 1
   set s : ℕ := 2 ^ (L - I.level)
   have hs_pos : 0 < s := by positivity
   have hpow : 2 ^ I.level * s = 2 ^ L := by
     dsimp only [s]; rw [← pow_add, Nat.add_sub_of_le hI]
-  let toFin : {k : ℕ // k ∈ Finset.Ico (I.pos.1 * s) ((I.pos.1 + 1) * s)} → Fin (2 ^ L) :=
-    fun k ↦ ⟨k.1, by
-      have hk := (Finset.mem_Ico.mp k.2).2
-      have hbound : (I.pos.1 + 1) * s ≤ 2 ^ I.level * s :=
-        Nat.mul_le_mul_right s (Nat.succ_le_of_lt I.pos.2)
+  let toFin : {k : ℕ // k ∈ Finset.Ico (I.pos.val * s) ((I.pos.val + 1) * s)} → Fin (2 ^ L) :=
+    fun k ↦ ⟨k.val, by
+      have hk := (Finset.mem_Ico.mp k.property).2
+      have hbound : (I.pos.val + 1) * s ≤ 2 ^ I.level * s :=
+        Nat.mul_le_mul_right s (Nat.succ_le_of_lt I.pos.isLt)
       omega⟩
   have hfilt : (univ.filter fun y : Fin (2 ^ L) ↦ I.memGrid y) =
-      (Finset.Ico (I.pos.1 * s) ((I.pos.1 + 1) * s)).attach.image toFin := by
+      (Finset.Ico (I.pos.val * s) ((I.pos.val + 1) * s)).attach.image toFin := by
     ext y
     rw [Finset.mem_filter, Finset.mem_image]
     constructor
     · intro hy
       rcases hy.2 with ⟨_, hdiv⟩
-      have hlo : I.pos.1 * s ≤ y.1 := by
-        rw [← hdiv]; exact Nat.div_mul_le_self y.1 s
-      have hhi : y.1 < (I.pos.1 + 1) * s := by
+      have hlo : I.pos.val * s ≤ y.val := by
+        rw [← hdiv]; exact Nat.div_mul_le_self y.val s
+      have hhi : y.val < (I.pos.val + 1) * s := by
         rw [← hdiv, Nat.add_mul, one_mul]
-        have hlt := Nat.lt_div_mul_add hs_pos (a := y.1)
+        have hlt := Nat.lt_div_mul_add hs_pos (a := y.val)
         omega
-      exact ⟨⟨y.1, Finset.mem_Ico.mpr ⟨hlo, hhi⟩⟩, Finset.mem_attach _ _, Fin.ext rfl⟩
+      exact ⟨⟨y.val, Finset.mem_Ico.mpr ⟨hlo, hhi⟩⟩, Finset.mem_attach _ _, Fin.ext rfl⟩
     · rintro ⟨⟨k, hk⟩, _, rfl⟩
       rw [Finset.mem_Ico] at hk
       refine ⟨Finset.mem_univ _, hI, le_antisymm ?_ ((Nat.le_div_iff_mul_le hs_pos).mpr hk.1)⟩
       exact Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul hs_pos).mpr hk.2)
   rw [hfilt, Finset.sum_image (by
     intro a _ b _ hab; exact Subtype.ext (congrArg Fin.val hab)), Finset.mul_sum]
-  have hterm : ∑ k ∈ (Finset.Ico (I.pos.1 * s) ((I.pos.1 + 1) * s)).attach,
+  have hterm : ∑ k ∈ (Finset.Ico (I.pos.val * s) ((I.pos.val + 1) * s)).attach,
         ((2 : ℝ) ^ L)⁻¹ * cellAvg L h (toFin k) =
-      ∑ k ∈ Finset.Ico (I.pos.1 * s) ((I.pos.1 + 1) * s),
+      ∑ k ∈ Finset.Ico (I.pos.val * s) ((I.pos.val + 1) * s),
         ∫ ψ in ((k : ℝ) / (2 ^ L : ℝ))..(((k + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)), h ψ := by
-    rw [← Finset.sum_attach (Finset.Ico (I.pos.1 * s) ((I.pos.1 + 1) * s))]
+    rw [← Finset.sum_attach (Finset.Ico (I.pos.val * s) ((I.pos.val + 1) * s))]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     dsimp only [cellAvg, toFin]
     rw [← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
   rw [hterm]
   have hadj := intervalIntegral.sum_integral_adjacent_intervals_Ico
     (a := fun k : ℕ ↦ (k : ℝ) / (2 ^ L : ℝ)) (f := h) (μ := volume)
-    (m := I.pos.1 * s) (n := (I.pos.1 + 1) * s)
-    (Nat.mul_le_mul_right s (Nat.le_succ I.pos.1))
+    (m := I.pos.val * s) (n := (I.pos.val + 1) * s)
+    (Nat.mul_le_mul_right s (Nat.le_succ I.pos.val))
     (fun _ _ ↦ hh.intervalIntegrable _ _)
   rw [hadj]
   have hpowR : (2 ^ I.level : ℝ) * (s : ℝ) = (2 ^ L : ℝ) := by exact_mod_cast hpow
@@ -179,13 +179,13 @@ theorem sum_cellAvg_sq_le {L : ℕ} {h : ℝ → ℝ} (hh : Continuous h) :
       ∫ ψ in (0 : ℝ)..1, (h ψ) ^ 2 := by
   have hcell : ∀ k : Fin (2 ^ L),
       ((2 : ℝ) ^ L)⁻¹ * (cellAvg L h k) ^ 2 ≤
-        ∫ ψ in ((k.1 : ℝ) / (2 ^ L : ℝ))..(((k.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)), (h ψ) ^ 2 := by
+        ∫ ψ in ((k.val : ℝ) / (2 ^ L : ℝ))..(((k.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)), (h ψ) ^ 2 := by
     intro k
-    set a : ℝ := (k.1 : ℝ) / (2 ^ L : ℝ)
-    set b : ℝ := ((k.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)
+    set a : ℝ := (k.val : ℝ) / (2 ^ L : ℝ)
+    set b : ℝ := ((k.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)
     set c : ℝ := cellAvg L h k
     have hab : a ≤ b :=
-      div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ k.1) (by positivity)
+      div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ k.val) (by positivity)
     have hba : b - a = ((2 : ℝ) ^ L)⁻¹ := by
       dsimp only [a, b]; push_cast; field_simp; ring
     have hnn : 0 ≤ ∫ ψ in a..b, (h ψ - c) ^ 2 :=
@@ -208,7 +208,7 @@ theorem sum_cellAvg_sq_le {L : ℕ} {h : ℝ → ℝ} (hh : Continuous h) :
   calc ((2 : ℝ) ^ L)⁻¹ * ∑ x : Fin (2 ^ L), (cellAvg L h x) ^ 2
       = ∑ x : Fin (2 ^ L), ((2 : ℝ) ^ L)⁻¹ * (cellAvg L h x) ^ 2 := Finset.mul_sum _ _ _
     _ ≤ ∑ x : Fin (2 ^ L),
-          ∫ ψ in ((x.1 : ℝ) / (2 ^ L : ℝ))..(((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)), (h ψ) ^ 2 :=
+          ∫ ψ in ((x.val : ℝ) / (2 ^ L : ℝ))..(((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)), (h ψ) ^ 2 :=
         Finset.sum_le_sum fun x _ ↦ hcell x
     _ = ∑ k ∈ Finset.range (2 ^ L),
           ∫ ψ in ((k : ℝ) / (2 ^ L : ℝ))..(((k + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)), (h ψ) ^ 2 :=
@@ -240,33 +240,33 @@ theorem measurable_gridIdx (L : ℕ) : Measurable (gridIdx L) := by
   exact h1.comp h2
 
 theorem gridIdx_eq_of_mem_Ico {L : ℕ} (k : Fin (2 ^ L)) {θ : ℝ}
-    (hlo : (k.1 : ℝ) / (2 ^ L : ℝ) ≤ θ) (hhi : θ < ((k.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)) :
+    (hlo : (k.val : ℝ) / (2 ^ L : ℝ) ≤ θ) (hhi : θ < ((k.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)) :
     gridIdx L θ = k := by
   have hθ0 : 0 ≤ θ := le_trans (by positivity) hlo
   have hθ1 : θ < 1 := lt_of_lt_of_le hhi ((div_le_one (by positivity)).mpr
-    (by exact_mod_cast Nat.succ_le_of_lt k.2))
+    (by exact_mod_cast Nat.succ_le_of_lt k.isLt))
   have hfr : Int.fract θ = θ := Int.fract_eq_self.mpr ⟨hθ0, hθ1⟩
-  have hlo' : ((k.1 : ℤ) : ℝ) ≤ Int.fract θ * (2 ^ L : ℝ) := by
+  have hlo' : ((k.val : ℤ) : ℝ) ≤ Int.fract θ * (2 ^ L : ℝ) := by
     rw [hfr]; exact_mod_cast (div_le_iff₀ (by positivity)).mp hlo
-  have hhi' : Int.fract θ * (2 ^ L : ℝ) < ((k.1 : ℤ) + 1 : ℝ) := by
+  have hhi' : Int.fract θ * (2 ^ L : ℝ) < ((k.val : ℤ) + 1 : ℝ) := by
     rw [hfr]
     have h1 := (lt_div_iff₀ (by positivity)).mp hhi
     push_cast at h1 ⊢; exact h1
-  have hfl : ⌊Int.fract θ * (2 ^ L : ℝ)⌋ = (k.1 : ℤ) :=
+  have hfl : ⌊Int.fract θ * (2 ^ L : ℝ)⌋ = (k.val : ℤ) :=
     Int.floor_eq_iff.mpr ⟨hlo', hhi'⟩
   ext
-  simp [gridIdx, gridIdxOfInt, hfl, Nat.mod_eq_of_lt k.2]
+  simp [gridIdx, gridIdxOfInt, hfl, Nat.mod_eq_of_lt k.isLt]
 
 theorem memGrid_gridIdx_of_mem_Ico {L : ℕ} {I : DyadicInterval} (hI : I.level ≤ L) (m : ℤ)
-    {θ : ℝ} (hlo : (m : ℝ) + (I.pos.1 : ℝ) / (2 ^ I.level : ℝ) ≤ θ)
-    (hhi : θ < (m : ℝ) + ((I.pos.1 + 1 : ℕ) : ℝ) / (2 ^ I.level : ℝ)) :
+    {θ : ℝ} (hlo : (m : ℝ) + (I.pos.val : ℝ) / (2 ^ I.level : ℝ) ≤ θ)
+    (hhi : θ < (m : ℝ) + ((I.pos.val + 1 : ℕ) : ℝ) / (2 ^ I.level : ℝ)) :
     I.memGrid (gridIdx L θ) := by
   have hsub0 : 0 ≤ θ - (m : ℝ) := by
-    have : 0 ≤ (I.pos.1 : ℝ) / (2 ^ I.level : ℝ) := by positivity
+    have : 0 ≤ (I.pos.val : ℝ) / (2 ^ I.level : ℝ) := by positivity
     linarith
   have hsub1 : θ - (m : ℝ) < 1 := by
-    have : ((I.pos.1 + 1 : ℕ) : ℝ) / (2 ^ I.level : ℝ) ≤ 1 :=
-      (div_le_one (by positivity)).mpr (by exact_mod_cast Nat.succ_le_of_lt I.pos.2)
+    have : ((I.pos.val + 1 : ℕ) : ℝ) / (2 ^ I.level : ℝ) ≤ 1 :=
+      (div_le_one (by positivity)).mpr (by exact_mod_cast Nat.succ_le_of_lt I.pos.isLt)
     linarith
   have hfr : Int.fract θ = θ - (m : ℝ) :=
     Int.fract_eq_iff.mpr ⟨hsub0, hsub1, ⟨m, by ring⟩⟩
@@ -275,30 +275,30 @@ theorem memGrid_gridIdx_of_mem_Ico {L : ℕ} {I : DyadicInterval} (hI : I.level 
   have hpow : 2 ^ I.level * s = 2 ^ L := by
     dsimp only [s]; rw [← pow_add, Nat.add_sub_of_le hI]
   have hpowR : (2 ^ I.level : ℝ) * (s : ℝ) = (2 ^ L : ℝ) := by exact_mod_cast hpow
-  have hlo' : ((I.pos.1 * s : ℕ) : ℝ) ≤ Int.fract θ * (2 ^ L : ℝ) := by
+  have hlo' : ((I.pos.val * s : ℕ) : ℝ) ≤ Int.fract θ * (2 ^ L : ℝ) := by
     rw [hfr, ← hpowR]; push_cast
-    have h1 : (I.pos.1 : ℝ) ≤ (θ - (m : ℝ)) * (2 ^ I.level : ℝ) :=
+    have h1 : (I.pos.val : ℝ) ≤ (θ - (m : ℝ)) * (2 ^ I.level : ℝ) :=
       (div_le_iff₀ (by positivity)).mp (by linarith)
     nlinarith [show (0 : ℝ) ≤ (s : ℝ) by positivity]
-  have hhi' : Int.fract θ * (2 ^ L : ℝ) < (((I.pos.1 + 1) * s : ℕ) : ℝ) := by
+  have hhi' : Int.fract θ * (2 ^ L : ℝ) < (((I.pos.val + 1) * s : ℕ) : ℝ) := by
     rw [hfr, ← hpowR]; push_cast
-    have h1 : (θ - (m : ℝ)) * (2 ^ I.level : ℝ) < ((I.pos.1 + 1 : ℕ) : ℝ) :=
+    have h1 : (θ - (m : ℝ)) * (2 ^ I.level : ℝ) < ((I.pos.val + 1 : ℕ) : ℝ) :=
       (lt_div_iff₀ (by positivity)).mp (by linarith)
     push_cast at h1
     nlinarith [show (0 : ℝ) < (s : ℝ) by positivity]
-  have hfl_lo : ((I.pos.1 * s : ℕ) : ℤ) ≤ ⌊Int.fract θ * (2 ^ L : ℝ)⌋ :=
+  have hfl_lo : ((I.pos.val * s : ℕ) : ℤ) ≤ ⌊Int.fract θ * (2 ^ L : ℝ)⌋ :=
     Int.le_floor.mpr (by exact_mod_cast hlo')
-  have hfl_hi : ⌊Int.fract θ * (2 ^ L : ℝ)⌋ < (((I.pos.1 + 1) * s : ℕ) : ℤ) :=
+  have hfl_hi : ⌊Int.fract θ * (2 ^ L : ℝ)⌋ < (((I.pos.val + 1) * s : ℕ) : ℤ) :=
     Int.floor_lt.mpr (by exact_mod_cast hhi')
   have hfl_nn : 0 ≤ ⌊Int.fract θ * (2 ^ L : ℝ)⌋ := le_trans (by positivity) hfl_lo
-  have hnat_lo : I.pos.1 * s ≤ ⌊Int.fract θ * (2 ^ L : ℝ)⌋.toNat := by omega
-  have hnat_hi : ⌊Int.fract θ * (2 ^ L : ℝ)⌋.toNat < (I.pos.1 + 1) * s := by omega
+  have hnat_lo : I.pos.val * s ≤ ⌊Int.fract θ * (2 ^ L : ℝ)⌋.toNat := by omega
+  have hnat_hi : ⌊Int.fract θ * (2 ^ L : ℝ)⌋.toNat < (I.pos.val + 1) * s := by omega
   have hfl_lt_pow : ⌊Int.fract θ * (2 ^ L : ℝ)⌋.toNat < 2 ^ L := by
-    have hbound : (I.pos.1 + 1) * s ≤ 2 ^ I.level * s :=
-      Nat.mul_le_mul_right s (Nat.succ_le_of_lt I.pos.2)
+    have hbound : (I.pos.val + 1) * s ≤ 2 ^ I.level * s :=
+      Nat.mul_le_mul_right s (Nat.succ_le_of_lt I.pos.isLt)
     omega
   refine ⟨hI, ?_⟩
-  change (⌊Int.fract θ * (2 ^ L : ℝ)⌋.toNat % 2 ^ L) / s = I.pos.1
+  change (⌊Int.fract θ * (2 ^ L : ℝ)⌋.toNat % 2 ^ L) / s = I.pos.val
   rw [Nat.mod_eq_of_lt hfl_lt_pow]
   exact le_antisymm
     (Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul hs_pos).mpr hnat_hi))
@@ -321,10 +321,10 @@ theorem integral_comp_gridIdx {L : ℕ} (F : Fin (2 ^ L) → ℝ) :
     rw [hadj]; push_cast; simp
   rw [h01, ← Fin.sum_univ_eq_sum_range, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  set a : ℝ := (k.1 : ℝ) / (2 ^ L : ℝ)
-  set b : ℝ := ((k.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)
+  set a : ℝ := (k.val : ℝ) / (2 ^ L : ℝ)
+  set b : ℝ := ((k.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)
   have hab : a ≤ b :=
-    div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ k.1) (by positivity)
+    div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ k.val) (by positivity)
   have hba : b - a = ((2 : ℝ) ^ L)⁻¹ := by
     dsimp only [a, b]; push_cast; field_simp; ring
   have hae : (fun θ ↦ F (gridIdx L θ)) =ᵐ[volume.restrict (Set.Ioc a b)] fun _ ↦ F k := by
@@ -506,9 +506,9 @@ theorem avg_le_eight_mul_shiftedMaxStep {L : ℕ} {h : ℝ → ℝ} (hh : Contin
     have hroot : ∫ ψ in (0 : ℝ)..1, h ψ ≤ dyadicMaxStep L h θ := by
       have havg := dyadicIntervalAvg_cellAvg hh (L := L) (I := DyadicInterval.root)
         (by rw [DyadicInterval.root_level]; exact Nat.zero_le L)
-      have hpos0 : DyadicInterval.root.pos.1 = 0 := by
-        have hlt : DyadicInterval.root.pos.1 < 1 :=
-          lt_of_lt_of_eq DyadicInterval.root.pos.2 (by rw [DyadicInterval.root_level, pow_zero])
+      have hpos0 : DyadicInterval.root.pos.val = 0 := by
+        have hlt : DyadicInterval.root.pos.val < 1 :=
+          lt_of_lt_of_eq DyadicInterval.root.pos.isLt (by rw [DyadicInterval.root_level, pow_zero])
         omega
       rw [DyadicInterval.len_def, hpos0, DyadicInterval.root_level] at havg
       simp only [pow_zero, inv_one, one_mul, div_one, Nat.cast_zero, zero_add, Nat.cast_one] at havg

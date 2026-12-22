@@ -47,6 +47,11 @@ size $2^L$, together with exact arithmetic operation counts and concrete finite 
 - **Concrete witnesses**:
   `Fourier.exists_cooleyTukeyFFT1D_fin4_witness`,
   `Fourier.exists_cooleyTukeyFFTND_fin2x2_witness`.
+
+## References
+
+* Tizian Sommerfeld, *Acceleration of the BSS Algorithm*, arXiv:2610.35474 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,13 +65,13 @@ section OneDim
 /-- The unnormalized 1D discrete Fourier transform of length `M` evaluated at frequency `k`:
 `∑ j : Fin M, x j * Complex.exp (2 * π * i * (j * k / M))`. -/
 noncomputable def dft1D (M : ℕ) (x : Fin M → ℂ) (k : Fin M) : ℂ :=
-  ∑ j : Fin M, x j * Complex.exp (2 * Real.pi * Complex.I * ((j.1 : ℝ) * (k.1 : ℝ) / (M : ℝ)))
+  ∑ j : Fin M, x j * Complex.exp (2 * Real.pi * Complex.I * ((j.val : ℝ) * (k.val : ℝ) / (M : ℝ)))
 
 /-- Definitional expansion of `Fourier.dft1D`. -/
 theorem dft1D_def (M : ℕ) (x : Fin M → ℂ) :
     dft1D M x = fun k ↦
       ∑ j : Fin M,
-        x j * Complex.exp (2 * Real.pi * Complex.I * ((j.1 : ℝ) * (k.1 : ℝ) / (M : ℝ))) :=
+        x j * Complex.exp (2 * Real.pi * Complex.I * ((j.val : ℝ) * (k.val : ℝ) / (M : ℝ))) :=
   rfl
 
 /-- Pointwise evaluation of `Fourier.dft1D`. -/
@@ -74,7 +79,7 @@ theorem dft1D_def (M : ℕ) (x : Fin M → ℂ) :
 theorem dft1D_apply (M : ℕ) (x : Fin M → ℂ) (k : Fin M) :
     dft1D M x k =
       ∑ j : Fin M,
-        x j * Complex.exp (2 * Real.pi * Complex.I * ((j.1 : ℝ) * (k.1 : ℝ) / (M : ℝ))) :=
+        x j * Complex.exp (2 * Real.pi * Complex.I * ((j.val : ℝ) * (k.val : ℝ) / (M : ℝ))) :=
   rfl
 
 /-- Additivity of `Fourier.dft1D`. -/
@@ -94,16 +99,16 @@ noncomputable def cooleyTukeyFFT1D : (L : ℕ) → (Fin (2 ^ L) → ℂ) → (Fi
   | 0, x => fun _ ↦ x 0
   | L + 1, x =>
     let xEven : Fin (2 ^ L) → ℂ := fun j ↦
-      x ⟨2 * j.1, by rw [pow_succ']; exact Nat.mul_lt_mul_of_pos_left j.2 (by norm_num)⟩
+      x ⟨2 * j.val, by rw [pow_succ']; exact Nat.mul_lt_mul_of_pos_left j.isLt (by norm_num)⟩
     let xOdd : Fin (2 ^ L) → ℂ := fun j ↦
-      x ⟨2 * j.1 + 1, by rw [pow_succ']; omega⟩
+      x ⟨2 * j.val + 1, by rw [pow_succ']; omega⟩
     let E := cooleyTukeyFFT1D L xEven
     let O := cooleyTukeyFFT1D L xOdd
     fun k ↦
-      let q := k.1 % 2 ^ L
+      let q := k.val % 2 ^ L
       have hq : q < 2 ^ L := Nat.mod_lt _ (pow_pos (by norm_num) L)
       let ω := Complex.exp (2 * Real.pi * Complex.I * ((q : ℝ) / (2 ^ (L + 1) : ℝ)))
-      if k.1 < 2 ^ L then E ⟨q, hq⟩ + ω * O ⟨q, hq⟩ else E ⟨q, hq⟩ - ω * O ⟨q, hq⟩
+      if k.val < 2 ^ L then E ⟨q, hq⟩ + ω * O ⟨q, hq⟩ else E ⟨q, hq⟩ - ω * O ⟨q, hq⟩
 
 /-- Base case of `Fourier.cooleyTukeyFFT1D` at `L = 0` (`2 ^ 0 = 1`). -/
 @[simp, grind =]
@@ -114,30 +119,30 @@ theorem cooleyTukeyFFT1D_zero (x : Fin (2 ^ 0) → ℂ) (k : Fin (2 ^ 0)) :
 /-- Recursive butterfly step of `Fourier.cooleyTukeyFFT1D` at `L + 1`. -/
 theorem cooleyTukeyFFT1D_succ (L : ℕ) (x : Fin (2 ^ (L + 1)) → ℂ) (k : Fin (2 ^ (L + 1))) :
     cooleyTukeyFFT1D (L + 1) x k =
-      if k.1 < 2 ^ L then
+      if k.val < 2 ^ L then
         cooleyTukeyFFT1D L
-            (fun j : Fin (2 ^ L) ↦ x ⟨2 * j.1, by rw [pow_succ']; omega⟩)
-            ⟨k.1 % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩ +
+            (fun j : Fin (2 ^ L) ↦ x ⟨2 * j.val, by rw [pow_succ']; omega⟩)
+            ⟨k.val % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩ +
           Complex.exp
-              (2 * Real.pi * Complex.I * (((k.1 % 2 ^ L : ℕ) : ℝ) / (2 ^ (L + 1) : ℝ))) *
+              (2 * Real.pi * Complex.I * (((k.val % 2 ^ L : ℕ) : ℝ) / (2 ^ (L + 1) : ℝ))) *
             cooleyTukeyFFT1D L
-              (fun j : Fin (2 ^ L) ↦ x ⟨2 * j.1 + 1, by rw [pow_succ']; omega⟩)
-              ⟨k.1 % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩
+              (fun j : Fin (2 ^ L) ↦ x ⟨2 * j.val + 1, by rw [pow_succ']; omega⟩)
+              ⟨k.val % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩
       else
         cooleyTukeyFFT1D L
-            (fun j : Fin (2 ^ L) ↦ x ⟨2 * j.1, by rw [pow_succ']; omega⟩)
-            ⟨k.1 % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩ -
+            (fun j : Fin (2 ^ L) ↦ x ⟨2 * j.val, by rw [pow_succ']; omega⟩)
+            ⟨k.val % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩ -
           Complex.exp
-              (2 * Real.pi * Complex.I * (((k.1 % 2 ^ L : ℕ) : ℝ) / (2 ^ (L + 1) : ℝ))) *
+              (2 * Real.pi * Complex.I * (((k.val % 2 ^ L : ℕ) : ℝ) / (2 ^ (L + 1) : ℝ))) *
             cooleyTukeyFFT1D L
-              (fun j : Fin (2 ^ L) ↦ x ⟨2 * j.1 + 1, by rw [pow_succ']; omega⟩)
-              ⟨k.1 % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩ :=
+              (fun j : Fin (2 ^ L) ↦ x ⟨2 * j.val + 1, by rw [pow_succ']; omega⟩)
+              ⟨k.val % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩ :=
   rfl
 
 private lemma sum_fin_two_pow_succ (L : ℕ) (f : Fin (2 ^ (L + 1)) → ℂ) :
     ∑ j : Fin (2 ^ (L + 1)), f j =
-      (∑ j : Fin (2 ^ L), f ⟨2 * j.1, by rw [pow_succ']; omega⟩) +
-        (∑ j : Fin (2 ^ L), f ⟨2 * j.1 + 1, by rw [pow_succ']; omega⟩) := by
+      (∑ j : Fin (2 ^ L), f ⟨2 * j.val, by rw [pow_succ']; omega⟩) +
+        (∑ j : Fin (2 ^ L), f ⟨2 * j.val + 1, by rw [pow_succ']; omega⟩) := by
   let e : Fin (2 ^ L) × Fin 2 ≃ Fin (2 ^ (L + 1)) :=
     finProdFinEquiv.trans (finCongr (pow_succ 2 L).symm)
   rw [← Equiv.sum_comp e, Fintype.sum_prod_type]
@@ -154,31 +159,31 @@ private lemma sum_fin_two_pow_succ (L : ℕ) (f : Fin (2 ^ (L + 1)) → ℂ) :
 private lemma cexp_even_twiddle (L : ℕ) (j : Fin (2 ^ L)) (k : Fin (2 ^ (L + 1))) :
     Complex.exp
         (2 * Real.pi * Complex.I *
-          (((2 * j.1 : ℕ) : ℝ) * (k.1 : ℝ) / (2 ^ (L + 1) : ℝ))) =
+          (((2 * j.val : ℕ) : ℝ) * (k.val : ℝ) / (2 ^ (L + 1) : ℝ))) =
       Complex.exp
-        (2 * Real.pi * Complex.I * ((j.1 : ℝ) * ((k.1 % 2 ^ L : ℕ) : ℝ) / (2 ^ L : ℝ))) := by
+        (2 * Real.pi * Complex.I * ((j.val : ℝ) * ((k.val % 2 ^ L : ℕ) : ℝ) / (2 ^ L : ℝ))) := by
   have h2L : (2 : ℂ) ^ L ≠ 0 := pow_ne_zero L two_ne_zero
   have hpowC : (2 : ℂ) ^ (L + 1) = 2 * (2 : ℂ) ^ L := pow_succ' 2 L
-  by_cases hk : k.1 < 2 ^ L
+  by_cases hk : k.val < 2 ^ L
   · rw [Nat.mod_eq_of_lt hk]
     congr 1
     push_cast
     rw [hpowC]
     field_simp
-  · have hlt : k.1 < 2 * 2 ^ L := by rw [← pow_succ']; exact k.2
-    have hge : 2 ^ L ≤ k.1 := Nat.le_of_not_lt hk
-    have hmod : k.1 % 2 ^ L = k.1 - 2 ^ L := by
-      have hk_eq : k.1 = (k.1 - 2 ^ L) + 2 ^ L := (Nat.sub_add_cancel hge).symm
+  · have hlt : k.val < 2 * 2 ^ L := by rw [← pow_succ']; exact k.isLt
+    have hge : 2 ^ L ≤ k.val := Nat.le_of_not_lt hk
+    have hmod : k.val % 2 ^ L = k.val - 2 ^ L := by
+      have hk_eq : k.val = (k.val - 2 ^ L) + 2 ^ L := (Nat.sub_add_cancel hge).symm
       conv_lhs => rw [hk_eq]
       rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-    have hk_cast : (k.1 : ℂ) = ((k.1 % 2 ^ L : ℕ) : ℂ) + (2 : ℂ) ^ L := by
+    have hk_cast : (k.val : ℂ) = ((k.val % 2 ^ L : ℕ) : ℂ) + (2 : ℂ) ^ L := by
       rw [hmod]
       exact_mod_cast (Nat.sub_add_cancel hge).symm
     have hexp :
         2 * Real.pi * Complex.I *
-            (((2 * j.1 : ℕ) : ℝ) * (k.1 : ℝ) / (2 ^ (L + 1) : ℝ)) =
-          2 * Real.pi * Complex.I * ((j.1 : ℝ) * ((k.1 % 2 ^ L : ℕ) : ℝ) / (2 ^ L : ℝ)) +
-            (j.1 : ℕ) * (2 * Real.pi * Complex.I) := by
+            (((2 * j.val : ℕ) : ℝ) * (k.val : ℝ) / (2 ^ (L + 1) : ℝ)) =
+          2 * Real.pi * Complex.I * ((j.val : ℝ) * ((k.val % 2 ^ L : ℕ) : ℝ) / (2 ^ L : ℝ)) +
+            (j.val : ℕ) * (2 * Real.pi * Complex.I) := by
       push_cast
       rw [hk_cast, hpowC]
       field_simp
@@ -187,14 +192,14 @@ private lemma cexp_even_twiddle (L : ℕ) (j : Fin (2 ^ L)) (k : Fin (2 ^ (L + 1
 private lemma cexp_odd_twiddle (L : ℕ) (j : Fin (2 ^ L)) (k : Fin (2 ^ (L + 1))) :
     Complex.exp
         (2 * Real.pi * Complex.I *
-          (((2 * j.1 + 1 : ℕ) : ℝ) * (k.1 : ℝ) / (2 ^ (L + 1) : ℝ))) =
-      (if k.1 < 2 ^ L then (1 : ℂ) else -1) *
-        Complex.exp (2 * Real.pi * Complex.I * (((k.1 % 2 ^ L : ℕ) : ℝ) / (2 ^ (L + 1) : ℝ))) *
+          (((2 * j.val + 1 : ℕ) : ℝ) * (k.val : ℝ) / (2 ^ (L + 1) : ℝ))) =
+      (if k.val < 2 ^ L then (1 : ℂ) else -1) *
+        Complex.exp (2 * Real.pi * Complex.I * (((k.val % 2 ^ L : ℕ) : ℝ) / (2 ^ (L + 1) : ℝ))) *
         Complex.exp
-          (2 * Real.pi * Complex.I * ((j.1 : ℝ) * ((k.1 % 2 ^ L : ℕ) : ℝ) / (2 ^ L : ℝ))) := by
+          (2 * Real.pi * Complex.I * ((j.val : ℝ) * ((k.val % 2 ^ L : ℕ) : ℝ) / (2 ^ L : ℝ))) := by
   have h2L : (2 : ℂ) ^ L ≠ 0 := pow_ne_zero L two_ne_zero
   have hpowC : (2 : ℂ) ^ (L + 1) = 2 * (2 : ℂ) ^ L := pow_succ' 2 L
-  by_cases hk : k.1 < 2 ^ L
+  by_cases hk : k.val < 2 ^ L
   · simp only [hk, ↓reduceIte, one_mul]
     rw [Nat.mod_eq_of_lt hk, ← Complex.exp_add]
     congr 1
@@ -202,21 +207,21 @@ private lemma cexp_odd_twiddle (L : ℕ) (j : Fin (2 ^ L)) (k : Fin (2 ^ (L + 1)
     rw [hpowC]
     field_simp
     ring
-  · have hlt : k.1 < 2 * 2 ^ L := by rw [← pow_succ']; exact k.2
-    have hge : 2 ^ L ≤ k.1 := Nat.le_of_not_lt hk
-    have hmod : k.1 % 2 ^ L = k.1 - 2 ^ L := by
-      have hk_eq : k.1 = (k.1 - 2 ^ L) + 2 ^ L := (Nat.sub_add_cancel hge).symm
+  · have hlt : k.val < 2 * 2 ^ L := by rw [← pow_succ']; exact k.isLt
+    have hge : 2 ^ L ≤ k.val := Nat.le_of_not_lt hk
+    have hmod : k.val % 2 ^ L = k.val - 2 ^ L := by
+      have hk_eq : k.val = (k.val - 2 ^ L) + 2 ^ L := (Nat.sub_add_cancel hge).symm
       conv_lhs => rw [hk_eq]
       rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-    have hk_cast : (k.1 : ℂ) = ((k.1 % 2 ^ L : ℕ) : ℂ) + (2 : ℂ) ^ L := by
+    have hk_cast : (k.val : ℂ) = ((k.val % 2 ^ L : ℕ) : ℂ) + (2 : ℂ) ^ L := by
       rw [hmod]
       exact_mod_cast (Nat.sub_add_cancel hge).symm
     have hexp :
         2 * Real.pi * Complex.I *
-            (((2 * j.1 + 1 : ℕ) : ℝ) * (k.1 : ℝ) / (2 ^ (L + 1) : ℝ)) =
-          (2 * Real.pi * Complex.I * (((k.1 % 2 ^ L : ℕ) : ℝ) / (2 ^ (L + 1) : ℝ)) +
-            2 * Real.pi * Complex.I * ((j.1 : ℝ) * ((k.1 % 2 ^ L : ℕ) : ℝ) / (2 ^ L : ℝ)) +
-            (j.1 : ℕ) * (2 * Real.pi * Complex.I)) + Real.pi * Complex.I := by
+            (((2 * j.val + 1 : ℕ) : ℝ) * (k.val : ℝ) / (2 ^ (L + 1) : ℝ)) =
+          (2 * Real.pi * Complex.I * (((k.val % 2 ^ L : ℕ) : ℝ) / (2 ^ (L + 1) : ℝ)) +
+            2 * Real.pi * Complex.I * ((j.val : ℝ) * ((k.val % 2 ^ L : ℕ) : ℝ) / (2 ^ L : ℝ)) +
+            (j.val : ℕ) * (2 * Real.pi * Complex.I)) + Real.pi * Complex.I := by
       push_cast
       rw [hk_cast, hpowC]
       field_simp
@@ -228,13 +233,13 @@ private lemma cexp_odd_twiddle (L : ℕ) (j : Fin (2 ^ L)) (k : Fin (2 ^ (L + 1)
 
 private lemma dft1D_two_pow_succ (L : ℕ) (x : Fin (2 ^ (L + 1)) → ℂ) (k : Fin (2 ^ (L + 1))) :
     dft1D (2 ^ (L + 1)) x k =
-      dft1D (2 ^ L) (fun j ↦ x ⟨2 * j.1, by rw [pow_succ']; omega⟩)
-          ⟨k.1 % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩ +
-        (if k.1 < 2 ^ L then (1 : ℂ) else -1) *
+      dft1D (2 ^ L) (fun j ↦ x ⟨2 * j.val, by rw [pow_succ']; omega⟩)
+          ⟨k.val % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩ +
+        (if k.val < 2 ^ L then (1 : ℂ) else -1) *
           Complex.exp
-            (2 * Real.pi * Complex.I * (((k.1 % 2 ^ L : ℕ) : ℝ) / (2 ^ (L + 1) : ℝ))) *
-          dft1D (2 ^ L) (fun j ↦ x ⟨2 * j.1 + 1, by rw [pow_succ']; omega⟩)
-            ⟨k.1 % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩ := by
+            (2 * Real.pi * Complex.I * (((k.val % 2 ^ L : ℕ) : ℝ) / (2 ^ (L + 1) : ℝ))) *
+          dft1D (2 ^ L) (fun j ↦ x ⟨2 * j.val + 1, by rw [pow_succ']; omega⟩)
+            ⟨k.val % 2 ^ L, Nat.mod_lt _ (pow_pos (by norm_num) L)⟩ := by
   rw [dft1D_apply, sum_fin_two_pow_succ L, dft1D_apply, dft1D_apply, Finset.mul_sum]
   simp only [Nat.cast_pow, Nat.cast_ofNat]
   refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun j _ ↦ ?_)
@@ -322,7 +327,7 @@ noncomputable def dftND (d M : ℕ) (x : (Fin d → Fin M) → ℂ) (l : Fin d �
   ∑ k : Fin d → Fin M,
     x k *
       Complex.exp
-        (2 * Real.pi * Complex.I * (∑ r : Fin d, ((k r).1 : ℝ) * ((l r).1 : ℝ) / (M : ℝ)))
+        (2 * Real.pi * Complex.I * (∑ r : Fin d, ((k r).val : ℝ) * ((l r).val : ℝ) / (M : ℝ)))
 
 /-- Definitional expansion of `Fourier.dftND`. -/
 theorem dftND_def (d M : ℕ) (x : (Fin d → Fin M) → ℂ) :
@@ -331,7 +336,7 @@ theorem dftND_def (d M : ℕ) (x : (Fin d → Fin M) → ℂ) :
         x k *
           Complex.exp
             (2 * Real.pi * Complex.I *
-              (∑ r : Fin d, ((k r).1 : ℝ) * ((l r).1 : ℝ) / (M : ℝ))) :=
+              (∑ r : Fin d, ((k r).val : ℝ) * ((l r).val : ℝ) / (M : ℝ))) :=
   rfl
 
 /-- Pointwise evaluation of `Fourier.dftND`. -/
@@ -342,7 +347,7 @@ theorem dftND_apply (d M : ℕ) (x : (Fin d → Fin M) → ℂ) (l : Fin d → F
         x k *
           Complex.exp
             (2 * Real.pi * Complex.I *
-              (∑ r : Fin d, ((k r).1 : ℝ) * ((l r).1 : ℝ) / (M : ℝ))) :=
+              (∑ r : Fin d, ((k r).val : ℝ) * ((l r).val : ℝ) / (M : ℝ))) :=
   rfl
 
 /-- Zero-dimensional DFT collapses to evaluating at the empty multi-index `Fin.elim0`. -/
@@ -513,7 +518,7 @@ theorem exists_cooleyTukeyFFT1D_fin4_witness :
 `cooleyTukeyFFTND 2 1` and `dftND 2 2` on the non-constant array `[[1, 2], [3, 4]]`, explicit
 Fourier coefficients `(10, -2, -4, 0)`, and operation count `cooleyTukeyFFTNDOps 2 1 = 12`. -/
 theorem exists_cooleyTukeyFFTND_fin2x2_witness :
-    let x : (Fin 2 → Fin (2 ^ 1)) → ℂ := fun i ↦ ((2 * (i 0).1 + (i 1).1 + 1 : ℕ) : ℂ)
+    let x : (Fin 2 → Fin (2 ^ 1)) → ℂ := fun i ↦ ((2 * (i 0).val + (i 1).val + 1 : ℕ) : ℂ)
     cooleyTukeyFFTND 2 1 x = dftND 2 2 x ∧
       (cooleyTukeyFFTND 2 1 x ![0, 0] = 10 ∧
         cooleyTukeyFFTND 2 1 x ![0, 1] = -2 ∧

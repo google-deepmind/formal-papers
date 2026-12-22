@@ -70,18 +70,6 @@ lemma cyclotomicComplexEmbedding_zeta (p : ℕ) [hp : Fact p.Prime]
   rw [cyclotomicComplexEmbedding, Equiv.apply_symm_apply] at h1
   exact h1.symm
 
-private lemma gal_zeta_eq {p : ℕ} [Fact p.Prime]
-    [IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ)]
-    (σ : Gal(CyclotomicField p ℚ/ℚ)) :
-    σ (IsCyclotomicExtension.zeta p ℚ (CyclotomicField p ℚ)) =
-      (IsCyclotomicExtension.zeta p ℚ (CyclotomicField p ℚ)) ^
-        (galEquivZMod p (CyclotomicField p ℚ) σ : ZMod p).val := by
-  let K := CyclotomicField p ℚ
-  let hζ := IsCyclotomicExtension.zeta_spec p ℚ K
-  have h1 := galEquivZMod_smul_of_pow_eq p K σ hζ.toInteger_isPrimitiveRoot.pow_eq_one
-  exact (integralClosure.coe_smul σ hζ.toInteger).symm.trans
-    ((congrArg (algebraMap (𝓞 K) K) h1).trans (map_pow _ _ _))
-
 lemma cyclotomicComplexEmbedding_gal_zeta {p : ℕ} [Fact p.Prime]
     [IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ)] (a : (ZMod p)ˣ) :
     cyclotomicComplexEmbedding p
@@ -91,8 +79,10 @@ lemma cyclotomicComplexEmbedding_gal_zeta {p : ℕ} [Fact p.Prime]
   have hgal : ((galEquivZMod p (CyclotomicField p ℚ)).symm a)
       (IsCyclotomicExtension.zeta p ℚ (CyclotomicField p ℚ)) =
       (IsCyclotomicExtension.zeta p ℚ (CyclotomicField p ℚ)) ^ (a : ZMod p).val := by
-    rw [gal_zeta_eq, MulEquiv.apply_symm_apply]
-  rw [hgal, map_pow, cyclotomicComplexEmbedding_zeta, ← Complex.exp_nat_mul]
+    rw [galEquivZMod_apply_of_pow_eq p (CyclotomicField p ℚ) _
+        (IsCyclotomicExtension.zeta_spec p ℚ (CyclotomicField p ℚ)).pow_eq_one,
+      MulEquiv.apply_symm_apply]
+  rw [hgal, map_pow, cyclotomicComplexEmbedding_zeta, ← exp_natCast_mul]
   congr 1; push_cast; ring
 
 /-- Exponent `((p + 1) / 2) * (p + 1 - a.val)` making `ζ^e * (1 - ζ^a) / (1 - ζ)` totally real. -/
@@ -196,7 +186,8 @@ private lemma cyclotomicUnit_aux {p : ℕ} [hp : Fact p.Prime]
     have hq1 : q = 1 := by nlinarith
     rw [hq1, mul_one] at hq; omega
   have hτζ : τ ζ = ζ ^ (p - 1) := by
-    calc τ ζ = ζ ^ (galEquivZMod p K τ : ZMod p).val := gal_zeta_eq τ
+    calc τ ζ = ζ ^ (galEquivZMod p K τ : ZMod p).val :=
+          galEquivZMod_apply_of_pow_eq p K τ hζ.pow_eq_one
       _ = ζ ^ (p - 1) := by
           rw [show τ = cyclotomicComplexConj p from rfl, cyclotomicComplexConj_eq,
             MulEquiv.apply_symm_apply, hτ_val]
@@ -267,12 +258,12 @@ private lemma cyclotomicUnit_aux {p : ℕ} [hp : Fact p.Prime]
     exact (realCyclotomicField p).inv_mem hx_mem
   have hx_int : IsIntegral ℤ (⟨(xO : K), hx_mem⟩ : realCyclotomicField p) := by
     have hi : IsIntegral ℤ (((realCyclotomicField p).val.restrictScalars ℤ) ⟨(xO : K), hx_mem⟩) :=
-      xO.2
+      xO.property
     exact (isIntegral_algHom_iff ((realCyclotomicField p).val.restrictScalars ℤ)
       (realCyclotomicField p).val.injective).mp hi
   have hy_int : IsIntegral ℤ (⟨(yO : K), hy_mem⟩ : realCyclotomicField p) := by
     have hi : IsIntegral ℤ (((realCyclotomicField p).val.restrictScalars ℤ) ⟨(yO : K), hy_mem⟩) :=
-      yO.2
+      yO.property
     exact (isIntegral_algHom_iff ((realCyclotomicField p).val.restrictScalars ℤ)
       (realCyclotomicField p).val.injective).mp hi
   let xPlus : 𝓞 (realCyclotomicField p) := ⟨⟨(xO : K), hx_mem⟩, hx_int⟩
@@ -392,7 +383,7 @@ lemma gal_cyclotomicUnit {p : ℕ} [hp : Fact p.Prime]
   let ζ : K := IsCyclotomicExtension.zeta p ℚ K
   let b : (ZMod p)ˣ := galEquivZMod p K σ
   have hζ_ne1 : 1 - ζ ≠ 0 := sub_ne_zero.mpr (hζ.ne_one hp.out.one_lt).symm
-  have hσζ : σ ζ = ζ ^ (b : ZMod p).val := gal_zeta_eq σ
+  have hσζ : σ ζ = ζ ^ (b : ZMod p).val := galEquivZMod_apply_of_pow_eq p K σ hζ.pow_eq_one
   rw [eq_mul_inv_iff_mul_eq]
   apply Units.ext
   apply NumberField.RingOfIntegers.coe_injective
@@ -475,7 +466,7 @@ lemma norm_cyclotomicComplexEmbedding_cyclotomicUnit {p : ℕ} [hp : Fact p.Prim
     exact Complex.norm_exp_ofReal_mul_I _
   have hpow_exp : Complex.exp (2 * Real.pi * Complex.I / p) ^ (a : ZMod p).val =
       Complex.exp (2 * Real.pi * Complex.I * (((a : ZMod p).val : ℝ) / p)) := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   rw [hnorm_exp, one_pow, one_mul, hpow_exp] at h1
   have hden_ne : ‖1 - Complex.exp (2 * Real.pi * Complex.I / p)‖ ≠ 0 := by
     refine norm_ne_zero_iff.mpr (sub_ne_zero.mpr ?_)
@@ -657,20 +648,20 @@ private lemma norm_det_dedekind_matrix {G : Type*} [CommGroup G] [Fintype G] [De
   have hdetL : L.det = 1 := by
     rw [L.twoBlockTriangular_det' (fun τ ↦ τ = 1) (fun i hi j hj ↦ by
       simp [L, hi, hj, Ne.symm hj])]
-    have h1 : L.toSquareBlockProp (fun τ ↦ τ = 1) = 1 := by
-      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toSquareBlockProp, L, hi, hj, Matrix.one_apply]
-    have h2 : L.toSquareBlockProp (fun τ ↦ ¬ τ = 1) = 1 := by
-      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toSquareBlockProp, L, hj, Matrix.one_apply]
+    have h1 : L.toBlock (fun τ ↦ τ = 1) (fun τ ↦ τ = 1) = 1 := by
+      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toBlock, L, hi, hj, Matrix.one_apply]
+    have h2 : L.toBlock (fun τ ↦ ¬ τ = 1) (fun τ ↦ ¬ τ = 1) = 1 := by
+      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toBlock, L, hj, Matrix.one_apply]
     rw [h1, h2]
     convert (by rw [Matrix.det_one, Matrix.det_one, mul_one] :
       (1 : Matrix {τ : G // τ = 1} _ ℂ).det * (1 : Matrix {τ : G // ¬τ = 1} _ ℂ).det = 1)
   have hdetR : R.det = 1 := by
     rw [R.twoBlockTriangular_det (fun ρ ↦ ρ = 1) (fun i hi j hj ↦ by
       simp [R, hi, hj])]
-    have h1 : R.toSquareBlockProp (fun ρ ↦ ρ = 1) = 1 := by
-      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toSquareBlockProp, R, hi, hj, Matrix.one_apply]
-    have h2 : R.toSquareBlockProp (fun ρ ↦ ¬ ρ = 1) = 1 := by
-      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toSquareBlockProp, R, hi, Matrix.one_apply]
+    have h1 : R.toBlock (fun ρ ↦ ρ = 1) (fun ρ ↦ ρ = 1) = 1 := by
+      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toBlock, R, hi, hj, Matrix.one_apply]
+    have h2 : R.toBlock (fun ρ ↦ ¬ ρ = 1) (fun ρ ↦ ¬ ρ = 1) = 1 := by
+      ext ⟨i, hi⟩ ⟨j, hj⟩; simp [Matrix.toBlock, R, hi, Matrix.one_apply]
     rw [h1, h2]
     convert (by rw [Matrix.det_one, Matrix.det_one, mul_one] :
       (1 : Matrix {ρ : G // ρ = 1} _ ℂ).det * (1 : Matrix {ρ : G // ¬ρ = 1} _ ℂ).det = 1)
@@ -830,7 +821,7 @@ theorem classNumber_realCyclotomicField_eq_index_cyclotomicUnits {p : ℕ} [hp :
   let eRank : {w : InfinitePlace Kp // w ≠ w0} ≃ Fin (NumberField.Units.rank Kp) :=
     Fintype.equivOfCardEq (hcard_compl.trans (Fintype.card_fin _).symm)
   let u : Fin (NumberField.Units.rank Kp) → (𝓞 Kp)ˣ :=
-    fun i ↦ cyclotomicUnit p hp3 (rep (ePlace.symm (eRank.symm i).1))
+    fun i ↦ cyclotomicUnit p hp3 (rep (ePlace.symm (eRank.symm i).val))
   -- Step 1: Identify `Subgroup.closure (Set.range u) ⊔ torsion Kp = cyclotomicUnitSubgroup p hp3`.
   have hsub_eq : Subgroup.closure (Set.range u) ⊔ NumberField.Units.torsion Kp =
       cyclotomicUnitSubgroup p hp3 := by
@@ -949,7 +940,7 @@ theorem classNumber_realCyclotomicField_eq_index_cyclotomicUnits {p : ℕ} [hp :
       refine norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun heq ↦ ?_)
       have hpow : Complex.exp (2 * Real.pi * Complex.I / p) ^
           ((rep τ * rep σ : (ZMod p)ˣ) : ZMod p).val = 1 := by
-        rw [← Complex.exp_nat_mul]
+        rw [← exp_natCast_mul]
         convert heq.symm using 2; push_cast; ring
       have hdvd := (Complex.isPrimitiveRoot_exp p hp.out.ne_zero).dvd_of_pow_eq_one _ hpow
       have hlt := ZMod.val_lt ((rep τ * rep σ : (ZMod p)ˣ) : ZMod p)
@@ -960,7 +951,7 @@ theorem classNumber_realCyclotomicField_eq_index_cyclotomicUnits {p : ℕ} [hp :
         (((rep σ : ZMod p).val : ℝ) / p))‖ ≠ 0 := by
       refine norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun heq ↦ ?_)
       have hpow : Complex.exp (2 * Real.pi * Complex.I / p) ^ (rep σ : ZMod p).val = 1 := by
-        rw [← Complex.exp_nat_mul]
+        rw [← exp_natCast_mul]
         convert heq.symm using 2; push_cast; ring
       have hdvd := (Complex.isPrimitiveRoot_exp p hp.out.ne_zero).dvd_of_pow_eq_one _ hpow
       have hlt := ZMod.val_lt (rep σ : ZMod p)
@@ -1033,7 +1024,7 @@ theorem classNumber_realCyclotomicField_eq_index_cyclotomicUnits {p : ℕ} [hp :
     -- Convert `.re` of the real positive `L`-value product into its norm, then expand each factor.
     set P_L : ℂ := ∏ᶠ χ : {χ : G →* ℂˣ // χ ≠ 1},
       continuedLFunctionOfWeight
-        (primitiveArtinCharacter ℚ Kp χ.1).character.toUnitaryIdealWeight 1
+        (primitiveArtinCharacter ℚ Kp χ.val).character.toUnitaryIdealWeight 1
     have hP_re_eq_norm : P_L.re = ‖P_L‖ := by
       have him : P_L.im = 0 := im_finprod_continuedLFunction_primitiveArtinChar_one ℚ Kp
       have hpos : 0 < P_L.re := re_finprod_continuedLFunction_primitiveArtinChar_one_pos ℚ Kp
@@ -1055,9 +1046,9 @@ theorem classNumber_realCyclotomicField_eq_index_cyclotomicUnits {p : ℕ} [hp :
             (primitiveArtinCharacter ℚ Kp χ).character.toUnitaryIdealWeight 1‖ =
           (2 / Real.sqrt p) * ‖∑ σ : G, (χ⁻¹ σ : ℂ) * (f σ : ℂ)‖ := by
       rw [continuedLFunction_realCyclotomicField_eq_dirichletLFunction hχ]
-      set ψ := (galRealCharEquivEvenDirichlet p χ).1
+      set ψ := (galRealCharEquivEvenDirichlet p χ).val
       have hψ_even : ψ.Even :=
-        mem_evenDirichletSubgroup_iff.mp (galRealCharEquivEvenDirichlet p χ).2
+        mem_evenDirichletSubgroup_iff.mp (galRealCharEquivEvenDirichlet p χ).property
       have hψ_ne : ψ ≠ 1 := fun h ↦
         hχ ((galRealCharEquivEvenDirichlet p).injective (Subtype.ext (by simpa [ψ] using h)))
       rw [norm_dirichletLFunction_one_of_even hψ_even hψ_ne]
@@ -1068,8 +1059,8 @@ theorem classNumber_realCyclotomicField_eq_index_cyclotomicUnits {p : ℕ} [hp :
           (2 : ℂ) * ∑ σ : G, (χ⁻¹ σ : ℂ) * (f σ : ℂ) := by
         -- Each fiber of `q : (ZMod p)ˣ →* G` has size 2: `{rep σ, -rep σ}`.
         have hψ_eq (a : (ZMod p)ˣ) : ψ⁻¹ (a : ZMod p) = (χ⁻¹ (q a) : ℂ) := by
-          have hinv : ψ⁻¹ = (galRealCharEquivEvenDirichlet p χ⁻¹).1 := by
-            change ((galRealCharEquivEvenDirichlet p χ)⁻¹).1 = _
+          have hinv : ψ⁻¹ = (galRealCharEquivEvenDirichlet p χ⁻¹).val := by
+            change ((galRealCharEquivEvenDirichlet p χ)⁻¹).val = _
             rw [map_inv]
           rw [hinv]
           exact galRealCharEquivEvenDirichlet_apply_coe χ⁻¹ a

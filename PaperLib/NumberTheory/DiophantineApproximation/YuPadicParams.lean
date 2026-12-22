@@ -168,11 +168,11 @@ theorem pow_one_add_eps_le_two {r : ℕ} (hr : 1 ≤ r) :
   have h2 : (1 + 1 / (4 * (r : ℝ))) ^ r ≤ Real.exp (1 / 4) := by
     calc (1 + 1 / (4 * (r : ℝ))) ^ r
         ≤ (Real.exp (1 / (4 * (r : ℝ)))) ^ r := pow_le_pow_left₀ (by positivity) h1 r
-      _ = Real.exp ((r : ℝ) * (1 / (4 * (r : ℝ)))) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((r : ℝ) * (1 / (4 * (r : ℝ)))) := by rw [← Real.exp_natCast_mul]
       _ = Real.exp (1 / 4) := by congr 1; field_simp
   have h3 : Real.exp (1 / 4) ≤ 2 := by
     have hpow4 : Real.exp (1 / 4) ^ 4 < (2 : ℝ) ^ 4 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       have : (4 : ℕ) * (1 / 4 : ℝ) = 1 := by norm_num
       rw [this]
       linarith [exp_one_lt_272_div_100]
@@ -199,7 +199,7 @@ theorem pow_succ_le_factorial_mul_exp (r : ℕ) :
             gcongr
             simpa [add_comm] using Real.add_one_le_exp (1 / ((r + 1 : ℕ) : ℝ))
         _ = Real.exp (((r + 1 : ℕ) : ℝ) * (1 / ((r + 1 : ℕ) : ℝ))) := by
-            rw [← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul]
         _ = Real.exp 1 := by congr 1; field_simp
         _ ≤ 272 / 100 := exp_one_lt_272_div_100.le
     have hstep : ((r + 2 : ℕ) : ℝ) ^ (r + 1) ≤
@@ -229,7 +229,7 @@ theorem factorial_ge_seven_halves_mul_pow {r : ℕ} (hr : 2 ≤ r) :
           ≤ (Real.exp (1 / (k : ℝ))) ^ k := by
             gcongr
             simpa [add_comm] using Real.add_one_le_exp (1 / (k : ℝ))
-        _ = Real.exp ((k : ℝ) * (1 / (k : ℝ))) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((k : ℝ) * (1 / (k : ℝ))) := by rw [← Real.exp_natCast_mul]
         _ = Real.exp 1 := by congr 1; field_simp
         _ ≤ 272 / 100 := exp_one_lt_272_div_100.le
     have hpow : (((k + 1 : ℕ) : ℝ) / (272 / 100 : ℝ)) ^ (k + 1) ≤

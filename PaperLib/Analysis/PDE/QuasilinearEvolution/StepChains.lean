@@ -3,7 +3,8 @@ module
 public import PaperLib.Analysis.PDE.QuasilinearEvolution.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
-import TauCeti.Analysis.ODE.Gronwall
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
 import TauCeti.Analysis.Semigroups.Generator.Uniqueness
 import TauCeti.LinearAlgebra.LinearPMap.Basic
@@ -32,6 +33,12 @@ standard Lean axioms.
   identity for `S (stepEvoY TY T N t s y)` on `[s, t] ⊆ [0, T]`.
 * `PaperLib.QuasilinearEvolution.stepEvoX_sub_stepEvoX_apply_eq_integral`: two-grid difference
   representation for two frozen-semigroup step chains via common grid refinement.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1347,7 +1354,8 @@ theorem norm_S_realOperator_le_of_duhamel [CompleteSpace Y] (S : Y ≃L[ℝ] X) 
       dsimp [φ]; rw [← mul_assoc, ← mul_assoc, ← Real.exp_add,
         show -ω * τ + ω * (τ - r) = -ω * r by ring]; ring
     rwa [mul_add, h_id1, h_id2] at hmul
-  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont hβ hφ_le τ₀ ⟨hτ₀, le_rfl⟩
+  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc hβ
+    (ae_restrict_of_forall_mem measurableSet_Icc hφ_le) ⟨hτ₀, le_rfl⟩ (hφ_le τ₀ ⟨hτ₀, le_rfl⟩)
   rw [sub_zero] at hgron
   have hmul := mul_le_mul_of_nonneg_left hgron (Real.exp_nonneg (ω * τ₀))
   have hlhs : Real.exp (ω * τ₀) * φ τ₀ = ‖S (TY.realOperator τ₀ y)‖ := by

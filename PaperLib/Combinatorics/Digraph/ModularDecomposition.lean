@@ -24,6 +24,11 @@ Harju, and Rozenberg 1999; McConnell and de Montgolfier 2005; Habib and Paul 201
 * `Digraph.IsSeriesQuotient`, `Digraph.IsParallelQuotient`, `Digraph.IsOrderedQuotient`,
   `Digraph.IsPrimeQuotient`, `Digraph.quotient_classification_of_trivial_strong`,
   `Digraph.childQuotient_classification`, `Digraph.childQuotient_classification_of_isSymmetric`
+
+## References
+
+* Henning Koehler, *Modular decomposition of transitive graphs and transitively orienting their
+  complements*, arXiv:1710.04333 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,13 +145,13 @@ theorem IsChildModule.disjoint_of_ne {C₁ C₂ : Set V} (h₁ : D.IsChildModule
 abbrev ChildModule (D : Digraph V) (M : Set V) : Type _ := {C : Set V // D.IsChildModule M C}
 
 /-- Underlying vertex set of a child module `c : D.ChildModule M`. -/
-def childPart (D : Digraph V) (M : Set V) (c : D.ChildModule M) : Set V := c.1
+def childPart (D : Digraph V) (M : Set V) (c : D.ChildModule M) : Set V := c.val
 
 theorem childPart_def (D : Digraph V) (M : Set V) (c : D.ChildModule M) :
-    D.childPart M c = c.1 := by rfl
+    D.childPart M c = c.val := by rfl
 
 @[simp, grind =] theorem childPart_apply (D : Digraph V) (M : Set V) (c : D.ChildModule M) :
-    D.childPart M c = c.1 := by rfl
+    D.childPart M c = c.val := by rfl
 
 /-- On a finite vertex type, every `v ∈ M` of a nontrivial set `M` lies in a unique child module. -/
 theorem existsUnique_isChildModule_mem [Finite V] (hnt : M.Nontrivial) {v : V} (hv : v ∈ M) :
@@ -170,38 +175,40 @@ theorem nontrivial_childModule [Finite V] (hnt : M.Nontrivial) : Nontrivial (D.C
 
 /-- On a finite vertex type, the child modules of `M` form a modular partition of `D.induce M`. -/
 theorem isModularPartition_childPart_induce [Finite V] (hnt : M.Nontrivial) :
-    (D.induce M).IsModularPartition (fun c : D.ChildModule M ↦ Subtype.val ⁻¹' c.1) := by
-  refine isModularPartition_iff.mpr ⟨fun c ↦ let ⟨x, hx⟩ := c.2.nonempty; ⟨⟨x, c.2.subset hx⟩, hx⟩,
-    fun c₁ c₂ hne ↦ (c₁.2.disjoint_of_ne c₂.2 (Subtype.coe_ne_coe.mpr hne)).preimage Subtype.val,
-    Set.eq_univ_of_forall fun ⟨v, hv⟩ ↦ ?_, fun c ↦ c.2.isModule.induce M⟩
+    (D.induce M).IsModularPartition (fun c : D.ChildModule M ↦ Subtype.val ⁻¹' c.val) := by
+  refine isModularPartition_iff.mpr ⟨fun c ↦ let ⟨x, hx⟩ :=
+      c.property.nonempty; ⟨⟨x, c.property.subset hx⟩, hx⟩,
+    fun c₁ c₂ hne ↦ (c₁.property.disjoint_of_ne c₂.property
+        (Subtype.coe_ne_coe.mpr hne)).preimage Subtype.val,
+    Set.eq_univ_of_forall fun ⟨v, hv⟩ ↦ ?_, fun c ↦ c.property.isModule.induce M⟩
   obtain ⟨C, ⟨hC, hvC⟩, -⟩ := existsUnique_isChildModule_mem (D := D) hnt hv
   exact Set.mem_iUnion.mpr ⟨⟨C, hC⟩, hvC⟩
 
 /-- The *child quotient digraph* `D.childQuotient M` on `D.ChildModule M`, defined as the modular
 quotient of `D.induce M` by its child modules. -/
 def childQuotient (D : Digraph V) (M : Set V) : Digraph (D.ChildModule M) :=
-  (D.induce M).modularQuotient (fun c ↦ Subtype.val ⁻¹' c.1)
+  (D.induce M).modularQuotient (fun c ↦ Subtype.val ⁻¹' c.val)
 
 theorem childQuotient_def (D : Digraph V) (M : Set V) :
-    D.childQuotient M = (D.induce M).modularQuotient (fun c ↦ Subtype.val ⁻¹' c.1) := by rfl
+    D.childQuotient M = (D.induce M).modularQuotient (fun c ↦ Subtype.val ⁻¹' c.val) := by rfl
 
 @[simp, grind =] theorem childQuotient_adj_iff_exists {c₁ c₂ : D.ChildModule M} :
-    (D.childQuotient M).Adj c₁ c₂ ↔ c₁ ≠ c₂ ∧ ∃ u ∈ c₁.1, ∃ v ∈ c₂.1, D.Adj u v := by
+    (D.childQuotient M).Adj c₁ c₂ ↔ c₁ ≠ c₂ ∧ ∃ u ∈ c₁.val, ∃ v ∈ c₂.val, D.Adj u v := by
   rw [childQuotient_def, modularQuotient_adj]
   exact and_congr_right fun _ ↦
-    ⟨fun ⟨u, hu, v, hv, hadj⟩ ↦ ⟨u.1, hu, v.1, hv, induce_adj.mp hadj⟩,
-      fun ⟨u, hu, v, hv, hadj⟩ ↦ ⟨⟨u, c₁.2.subset hu⟩, hu, ⟨v, c₂.2.subset hv⟩, hv,
+    ⟨fun ⟨u, hu, v, hv, hadj⟩ ↦ ⟨u.val, hu, v.val, hv, induce_adj.mp hadj⟩,
+      fun ⟨u, hu, v, hv, hadj⟩ ↦ ⟨⟨u, c₁.property.subset hu⟩, hu, ⟨v, c₂.property.subset hv⟩, hv,
         induce_adj.mpr hadj⟩⟩
 
 /-- Universal arc characterization between distinct child modules `c₁ ≠ c₂` of `M`. -/
 theorem childQuotient_adj_iff_forall {c₁ c₂ : D.ChildModule M} (hne : c₁ ≠ c₂) :
-    (D.childQuotient M).Adj c₁ c₂ ↔ ∀ u ∈ c₁.1, ∀ v ∈ c₂.1, D.Adj u v := by
+    (D.childQuotient M).Adj c₁ c₂ ↔ ∀ u ∈ c₁.val, ∀ v ∈ c₂.val, D.Adj u v := by
   rw [childQuotient_adj_iff_exists, and_iff_right hne]
-  have hdisj := c₁.2.disjoint_of_ne c₂.2 (Subtype.coe_ne_coe.mpr hne)
+  have hdisj := c₁.property.disjoint_of_ne c₂.property (Subtype.coe_ne_coe.mpr hne)
   exact ⟨fun ⟨u₀, hu₀, v₀, hv₀, hadj⟩ u hu v hv ↦
-    (c₂.2.isModule.adj_iff_right (Set.disjoint_left.mp hdisj hu) hv₀ hv).mp
-      ((c₁.2.isModule.adj_iff_left (Set.disjoint_right.mp hdisj hv₀) hu₀ hu).mp hadj),
-    fun hall ↦ let ⟨u, hu⟩ := c₁.2.nonempty; let ⟨v, hv⟩ := c₂.2.nonempty
+    (c₂.property.isModule.adj_iff_right (Set.disjoint_left.mp hdisj hu) hv₀ hv).mp
+      ((c₁.property.isModule.adj_iff_left (Set.disjoint_right.mp hdisj hv₀) hu₀ hu).mp hadj),
+    fun hall ↦ let ⟨u, hu⟩ := c₁.property.nonempty; let ⟨v, hv⟩ := c₂.property.nonempty
       ⟨u, hu, v, hv, hall u hu v hv⟩⟩
 
 @[simp] theorem isLoopless_childQuotient (D : Digraph V) (M : Set V) :
@@ -218,32 +225,33 @@ theorem isStrongModule_childQuotient_iff [Finite V] (hN : D.IsStrongModule N)
     (hnt : N.Nontrivial) {S : Set (D.ChildModule N)} :
     (D.childQuotient N).IsStrongModule S ↔ S = Set.univ ∨ ∃ c, S = {c} := by
   have : Nontrivial (D.ChildModule N) := nontrivial_childModule hnt
-  let P : D.ChildModule N → Set N := fun c ↦ Subtype.val ⁻¹' c.1
+  let P : D.ChildModule N → Set N := fun c ↦ Subtype.val ⁻¹' c.val
   have hP : (D.induce N).IsModularPartition P := isModularPartition_childPart_induce hnt
   have hPstr : ∀ c, (D.induce N).IsStrongModule (P c) :=
-    fun c ↦ (hN.isStrongModule_subset_iff c.2.subset).mp c.2.isStrongModule
-  have heq_c : ∀ {c d : D.ChildModule N} {x}, x ∈ c.1 → x ∈ d.1 → c = d := fun {c d _} hc hd ↦
-    Subtype.ext (by_contra fun hne ↦ Set.disjoint_left.mp (c.2.disjoint_of_ne d.2 hne) hc hd)
+    fun c ↦ (hN.isStrongModule_subset_iff c.property.subset).mp c.property.isStrongModule
+  have heq_c : ∀ {c d : D.ChildModule N} {x}, x ∈ c.val → x ∈ d.val → c = d := fun {c d _} hc hd ↦
+    Subtype.ext (by_contra fun hne ↦ Set.disjoint_left.mp
+        (c.property.disjoint_of_ne d.property hne) hc hd)
   refine ⟨fun hS ↦ ?_, fun h ↦ h.elim (fun h ↦ h ▸ isStrongModule_univ _)
     fun ⟨c, hc⟩ ↦ hc ▸ isStrongModule_singleton _ c⟩
   rw [childQuotient_def, ← hP.isStrongModule_biUnion_iff hPstr,
     ← hN.isStrongModule_image_iff_induce] at hS
   set U : Set V := Subtype.val '' (⋃ c ∈ S, P c)
-  have hU_eq : U = ⋃ c ∈ S, c.1 := by
+  have hU_eq : U = ⋃ c ∈ S, c.val := by
     ext x; simp only [U, P, Set.mem_image, Set.mem_iUnion, Set.mem_preimage, exists_prop]
     exact ⟨fun ⟨y, ⟨c, hcS, hyc⟩, hyx⟩ ↦ ⟨c, hcS, hyx ▸ hyc⟩,
-      fun ⟨c, hcS, hxc⟩ ↦ ⟨⟨x, c.2.subset hxc⟩, ⟨c, hcS, hxc⟩, rfl⟩⟩
+      fun ⟨c, hcS, hxc⟩ ↦ ⟨⟨x, c.property.subset hxc⟩, ⟨c, hcS, hxc⟩, rfl⟩⟩
   by_cases heq : U = N
   · refine .inl (Set.eq_univ_of_forall fun c ↦ ?_)
-    obtain ⟨x, hx⟩ := c.2.nonempty
-    obtain ⟨c', hc'S, hxc'⟩ := Set.mem_iUnion₂.mp (hU_eq ▸ heq.symm ▸ c.2.subset hx)
+    obtain ⟨x, hx⟩ := c.property.nonempty
+    obtain ⟨c', hc'S, hxc'⟩ := Set.mem_iUnion₂.mp (hU_eq ▸ heq.symm ▸ c.property.subset hx)
     exact heq_c hx hxc' ▸ hc'S
   · obtain ⟨x₀, hx₀⟩ := hS.nonempty; obtain ⟨c₀, hc₀S, -⟩ := Set.mem_iUnion₂.mp (hU_eq ▸ hx₀)
-    have hUc₀ : U = c₀.1 := (c₀.2.eq_of_subset
+    have hUc₀ : U = c₀.val := (c₀.property.eq_of_subset
       ⟨ssubset_of_subset_of_ne (Subtype.coe_image_subset N _) heq, hS⟩
-      (show c₀.1 ⊆ U from hU_eq ▸ Set.subset_biUnion_of_mem hc₀S)).symm
+      (show c₀.val ⊆ U from hU_eq ▸ Set.subset_biUnion_of_mem hc₀S)).symm
     refine .inr ⟨c₀, Set.Subset.antisymm (fun c hcS ↦ ?_) (Set.singleton_subset_iff.mpr hc₀S)⟩
-    obtain ⟨x, hx⟩ := c.2.nonempty
+    obtain ⟨x, hx⟩ := c.property.nonempty
     exact Set.mem_singleton_iff.mpr (heq_c hx (hUc₀ ▸ hU_eq.symm ▸ Set.mem_biUnion hcS hx))
 
 /-- Every child module of `D.strongClosure M` for a weak module `M` is disjoint from or `⊆ M`. -/
@@ -274,12 +282,13 @@ theorem isChildModule_weak_iff [Finite V] (hM : D.IsWeakModule M) {C : Set V} :
 /-- For a weak module `M` of a finite digraph `D`, `{c | c.1 ⊆ M}` is a proper nontrivial module
 of `D.childQuotient (D.strongClosure M)`. -/
 theorem isModule_childQuotient_strongClosure [Finite V] (hM : D.IsWeakModule M) :
-    (D.childQuotient (D.strongClosure M)).IsModule {c | c.1 ⊆ M} ∧
-      ({c : D.ChildModule (D.strongClosure M) | c.1 ⊆ M} : Set _) ≠ Set.univ ∧
-      ({c : D.ChildModule (D.strongClosure M) | c.1 ⊆ M} : Set _).Nontrivial := by
+    (D.childQuotient (D.strongClosure M)).IsModule {c | c.val ⊆ M} ∧
+      ({c : D.ChildModule (D.strongClosure M) | c.val ⊆ M} : Set _) ≠ Set.univ ∧
+      ({c : D.ChildModule (D.strongClosure M) | c.val ⊆ M} : Set _).Nontrivial := by
   have hP := isModularPartition_childPart_induce (D := D) hM.nontrivial_strongClosure
   have hpre : (Subtype.val ⁻¹' M : Set (D.strongClosure M)) =
-      ⋃ c ∈ ({c : D.ChildModule (D.strongClosure M) | c.1 ⊆ M} : Set _), Subtype.val ⁻¹' c.1 := by
+      ⋃ c ∈ ({c : D.ChildModule
+          (D.strongClosure M) | c.val ⊆ M} : Set _), Subtype.val ⁻¹' c.val := by
     ext ⟨x, hxS⟩; simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
     refine ⟨fun hxM ↦ ?_, fun ⟨_, hcM, hxc⟩ ↦ hcM hxc⟩
     obtain ⟨C, ⟨hC, hxC⟩, -⟩ :=
@@ -293,16 +302,19 @@ theorem isModule_childQuotient_strongClosure [Finite V] (hM : D.IsWeakModule M) 
       existsUnique_isChildModule_mem (D := D) hM.nontrivial_strongClosure hwS
     exact hwM ((Set.eq_univ_iff_forall.mp huniv ⟨Cw, hCw⟩) hwCw)
   · obtain ⟨c₁, c₂, hne⟩ := nontrivial_childModule (D := D) hM.nontrivial
-    exact ⟨⟨c₁.1, ((isChildModule_weak_iff hM).mp c₁.2).1⟩, ((isChildModule_weak_iff hM).mp c₁.2).2,
-      ⟨c₂.1, ((isChildModule_weak_iff hM).mp c₂.2).1⟩, ((isChildModule_weak_iff hM).mp c₂.2).2,
-      fun h ↦ hne (Subtype.ext (congrArg (fun x ↦ x.1) h))⟩
+    exact ⟨⟨c₁.val, ((isChildModule_weak_iff hM).mp c₁.property).1⟩,
+        ((isChildModule_weak_iff hM).mp c₁.property).2,
+      ⟨c₂.val, ((isChildModule_weak_iff hM).mp c₂.property).1⟩,
+          ((isChildModule_weak_iff hM).mp c₂.property).2,
+      fun h ↦ hne (Subtype.ext (congrArg (fun x ↦ x.val) h))⟩
 
 /-- Canonical digraph isomorphism between `D.childQuotient M` for a weak module `M` and the
 subdigraph of `D.childQuotient (D.strongClosure M)` induced by `{c | c.1 ⊆ M}`. -/
 def childQuotientWeakIso [Finite V] (hM : D.IsWeakModule M) :
-    (D.childQuotient M).Iso ((D.childQuotient (D.strongClosure M)).induce {c | c.1 ⊆ M}) where
-  toFun c := ⟨⟨c.1, ((isChildModule_weak_iff hM).mp c.2).1⟩, ((isChildModule_weak_iff hM).mp c.2).2⟩
-  invFun c := ⟨c.1.1, (isChildModule_weak_iff hM).mpr ⟨c.1.2, c.2⟩⟩
+    (D.childQuotient M).Iso ((D.childQuotient (D.strongClosure M)).induce {c | c.val ⊆ M}) where
+  toFun c := ⟨⟨c.val, ((isChildModule_weak_iff hM).mp c.property).1⟩,
+      ((isChildModule_weak_iff hM).mp c.property).2⟩
+  invFun c := ⟨c.val.val, (isChildModule_weak_iff hM).mpr ⟨c.val.property, c.property⟩⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (Subtype.ext rfl)
   map_rel_iff' := by
@@ -311,7 +323,7 @@ def childQuotientWeakIso [Finite V] (hM : D.IsWeakModule M) :
 
 @[simp] theorem coe_childQuotientWeakIso_apply [Finite V] (hM : D.IsWeakModule M)
     (c : D.ChildModule M) :
-    (((D.childQuotientWeakIso hM c).1 : D.ChildModule _) : Set V) = c.1 := by rfl
+    (((D.childQuotientWeakIso hM c).val : D.ChildModule _) : Set V) = c.val := by rfl
 
 end ChildModules
 
@@ -721,7 +733,8 @@ theorem exists_fin_three_strongClosure_and_isOrderedQuotient :
       exact subset_strongClosure (.inr rfl); exact hwS]
   have hntU : (Set.univ : Set (Fin 3)).Nontrivial := ⟨0, trivial, 1, trivial, by decide⟩
   rcases childQuotient_classification D.isStrongModule_univ hntU with hs | hp | ho | hpr
-  · obtain ⟨c₁, c₂, hne⟩ := hs.1; obtain ⟨u, hu⟩ := c₁.2.nonempty; obtain ⟨v, hv⟩ := c₂.2.nonempty
+  · obtain ⟨c₁, c₂, hne⟩ := hs.1; obtain ⟨u, hu⟩ := c₁.property.nonempty; obtain ⟨v, hv⟩ :=
+      c₂.property.nonempty
     exact (lt_asymm ((childQuotient_adj_iff_forall hne).mp (hs.2 hne) u hu v hv)
       ((childQuotient_adj_iff_forall hne.symm).mp (hs.2 hne.symm) v hv u hu)).elim
   · obtain ⟨C₀, ⟨hC₀, h0C⟩, -⟩ := existsUnique_isChildModule_mem (D := D) hntU (Set.mem_univ 0)
@@ -738,7 +751,7 @@ theorem exists_fin_three_strongClosure_and_isOrderedQuotient :
 /-- The directed `4`-path `0 → 1 → 2 → 3` on `Fin 4` is a prime quotient on `4` vertices. -/
 theorem exists_fin_four_isPrimeQuotient :
     ∃ Q : Digraph (Fin 4), Q.IsLoopless ∧ Q.IsOriented ∧ Q.IsPrimeQuotient := by
-  let Q : Digraph (Fin 4) := ⟨fun u v ↦ v.1 = u.1 + 1⟩
+  let Q : Digraph (Fin 4) := ⟨fun u v ↦ v.val = u.val + 1⟩
   have hdec : ∀ b0 b1 b2 b3 : Bool, let m : Fin 4 → Bool := ![b0, b1, b2, b3]
       (∀ x u v : Fin 4, m x = false → m u = true → m v = true →
         (Q.Adj x u ↔ Q.Adj x v) ∧ (Q.Adj u x ↔ Q.Adj v x)) →

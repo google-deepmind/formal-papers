@@ -56,6 +56,11 @@ domination argument on compact space-time boxes $[t_0, t_1] \times [-R, R] \subs
 ## Formalization notes
 
 None.
+
+## References
+
+* Beso Chikvinidze, Michael Mania, Revaz Tevzadze, *Functional Equations for the Stochastic
+  Exponential*, arXiv:2112.14189 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

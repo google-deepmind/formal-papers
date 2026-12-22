@@ -57,6 +57,11 @@ This module develops the theory of $S$-packing colorings (`SimpleGraph.IsPacking
   `SimpleGraph.not_isPackingColorable_pathGraph_four_one_two`,
   `SimpleGraph.isPackingColorable_pathGraph_four_one_two_two`,
   `SimpleGraph.packingChromaticNumber_pathGraph_four`.
+
+## References
+
+* Maidoun Mortada, Olivier Togni, *Further Results and Questions on $S$-Packing Coloring of
+  Subcubic Graphs*, arXiv:2407.07424 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -5,18 +5,19 @@ public import PaperLib.Optimization.GameTheory.VariationalInequality
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
-import PaperLib.Optimization.GameTheory.Kakutani
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Convex.SchauderFixedPoint
 
 /-!
 # Replicator–Mutator Dynamics: Euclidean Projection, Global Flow, Invariance, and Equilibria
 
 This module constructs the global continuous-time flow of the replicator–mutator vector field on
 the joint probability simplex `JointSimplex A`, proves forward positive invariance and strict
-interior repulsion, and establishes equilibrium existence via Kakutani's fixed-point theorem:
+interior repulsion, and establishes equilibrium existence via Schauder's fixed-point theorem:
 
 - **Euclidean nearest-point projection onto `JointSimplex A`**: `GameTheory.toEuclideanJoint`
   and `GameTheory.jointSimplexProj`, characterized by the variational projection inequality
@@ -37,7 +38,8 @@ interior repulsion, and establishes equilibrium existence via Kakutani's fixed-p
   $t \ge 0$ whenever $M_i \ge 0$ and $c \in \mathrm{JointSimplex}\,A$).
 - **Equilibrium existence**: `GameTheory.exists_isRMDEquilibrium` (every continuous fitness field
   on `JointSimplex A` with $M_i \ge 0$ and $c \in \mathrm{JointSimplex}\,A$ admits a
-  replicator–mutator equilibrium, proved via `GameTheory.kakutani_fixed_point` on small Euler steps)
+  replicator–mutator equilibrium, proved via `TauCeti.schauderFixedPoint_closedConvex_continuousOn`
+  on small Euler steps)
   and its specialization `GameTheory.exists_isRMDEquilibrium_expectedPayoffFitness`.
 
 ## Main declarations
@@ -53,6 +55,11 @@ interior repulsion, and establishes equilibrium existence via Kakutani's fixed-p
   uniqueness on the simplex, and interior repulsion.
 - `GameTheory.exists_isRMDEquilibrium`, `GameTheory.exists_isRMDEquilibrium_expectedPayoffFitness`:
   equilibrium existence via Kakutani's fixed-point theorem.
+
+## References
+
+* Johann Bauer, Sheldon West, Eduardo Alonso, Mark Broom, *Mutation-Bias Learning in Games*,
+  arXiv:2405.18190 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1014,8 +1021,7 @@ theorem exists_isRMDEquilibrium {ι : Type*} [Finite ι] {A : ι → Type*} [∀
   let θ : ℝ := 1 / (2 * B + M_sum + 1)
   have hθ_pos : 0 < θ := div_pos one_pos (by positivity)
   let g : (∀ i, A i → ℝ) → ∀ i, A i → ℝ := fun x ↦ x + θ • rmdField M c f x
-  let F : (∀ i, A i → ℝ) → Set (∀ i, A i → ℝ) := fun x ↦ {g x}
-  have hg_mem : ∀ x ∈ K, g x ∈ K := by
+  have hg_mem : Set.MapsTo g K K := by
     intro x hx
     have hfB : ∀ i h, |f x i h| ≤ B := by
       intro i h
@@ -1054,22 +1060,14 @@ theorem exists_isRMDEquilibrium {ι : Type*} [Finite ι] {A : ι → Type*} [∀
       rw [hsum_eq]
       exact hrep.add hmut
     exact continuousOn_id.add ((continuousOn_const (c := θ)).smul hrmd_cont)
-  have hF_closed : HasClosedGraphOn K K F := by
-    rw [hasClosedGraphOn_iff]
-    have hg_rest : Continuous (K.domRestrict g) :=
-      continuousOn_iff_continuous_domRestrict.mp hg_cont
-    have heq : {p : ↥K × ↥K | (p.2 : ∀ i, A i → ℝ) ∈ F (p.1 : ∀ i, A i → ℝ)} =
-        {p : ↥K × ↥K | (p.2 : ∀ i, A i → ℝ) = g (p.1 : ∀ i, A i → ℝ)} := by
-      ext p
-      simp [F]
-    rw [heq]
-    exact isClosed_eq (continuous_subtype_val.comp continuous_snd) (hg_rest.comp continuous_fst)
-  obtain ⟨x, hxK, hxF⟩ := kakutani_fixed_point hK_ne hK_comp hK_conv
-    (fun x hx ↦ Set.singleton_subset_iff.mpr (hg_mem x hx)) (fun _ _ ↦ Set.singleton_nonempty _)
-    (fun _ _ ↦ convex_singleton _) hF_closed
-  have hx_eq : x = x + θ • rmdField M c f x := Set.mem_singleton_iff.mp hxF
+  have hg_img_comp : IsCompact (closure (g '' K)) := by
+    have hcomp := hK_comp.image_of_continuousOn hg_cont
+    rwa [hcomp.isClosed.closure_eq]
+  obtain ⟨x, hxK, hx_fix⟩ := TauCeti.schauderFixedPoint_closedConvex_continuousOn
+    hK_comp.isClosed hK_conv hK_ne hg_cont hg_mem hg_img_comp
+  have hx_eq : x + θ • rmdField M c f x = x := hx_fix
   have hsmul0 : θ • rmdField M c f x = 0 := by
-    have : (x + θ • rmdField M c f x) - x = 0 := by rw [← hx_eq, sub_self]
+    have : (x + θ • rmdField M c f x) - x = 0 := by rw [hx_eq, sub_self]
     simpa only [add_sub_cancel_left] using this
   have hzero : rmdField M c f x = 0 := (smul_eq_zero.mp hsmul0).resolve_left hθ_pos.ne'
   exact ⟨x, hxK, hzero⟩

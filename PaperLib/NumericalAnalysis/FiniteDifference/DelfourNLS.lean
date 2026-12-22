@@ -477,8 +477,8 @@ theorem delfourDirichletLaplacian_def (K : ℕ) (dx : ℝ) : delfourDirichletLap
 
 /-- Explicit tridiagonal stencil formula for `delfourDirichletLaplacian`. -/
 theorem delfourDirichletLaplacian_apply_ite (K : ℕ) (dx : ℝ) (i j : Fin K) :
-    delfourDirichletLaplacian K dx i j = if i.1 = j.1 then -2 / (dx ^ 2 : ℂ)
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1 / (dx ^ 2 : ℂ) else 0 := by
+    delfourDirichletLaplacian K dx i j = if i.val = j.val then -2 / (dx ^ 2 : ℂ)
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1 / (dx ^ 2 : ℂ) else 0 := by
   rw [delfourDirichletLaplacian_apply, Matrix.poissonTridiag_apply]
   split_ifs <;> push_cast <;> ring
 
@@ -683,7 +683,7 @@ theorem zeroExtendDirichlet_def (K : ℕ) (u : Fin K → ℂ) : zeroExtendDirich
 @[simp, grind =] theorem zeroExtendDirichlet_natCast (K : ℕ) (u : Fin K → ℂ) (k : Fin K) :
     zeroExtendDirichlet K u (k : ℤ) = u k := by
   simp [zeroExtendDirichlet_def, show 0 ≤ ((k : ℕ) : ℤ) ∧ ((k : ℕ) : ℤ) < (K : ℤ) from
-    ⟨by positivity, by exact_mod_cast k.2⟩]
+    ⟨by positivity, by exact_mod_cast k.isLt⟩]
 
 @[simp, grind =] theorem zeroExtendDirichlet_zero (K : ℕ) (m : ℤ) :
     zeroExtendDirichlet K 0 m = 0 := by simp [zeroExtendDirichlet_def]
@@ -716,7 +716,7 @@ private lemma tsum_support_fin (K : ℕ) (f : ℤ → ℝ)
   refine Finset.sum_bij (fun m hm ↦ ⟨m.toNat, by rw [Finset.mem_Ico] at hm; omega⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun m₁ hm₁ m₂ hm₂ h ↦ ?_) (fun k _ ↦ ?_) (fun m hm ↦ ?_)
   · rw [Finset.mem_Ico] at hm₁ hm₂; have hval := congrArg Fin.val h; dsimp at hval; omega
-  · exact ⟨(k : ℤ), Finset.mem_Ico.mpr ⟨by positivity, by exact_mod_cast k.2⟩, by simp⟩
+  · exact ⟨(k : ℤ), Finset.mem_Ico.mpr ⟨by positivity, by exact_mod_cast k.isLt⟩, by simp⟩
   · rw [Finset.mem_Ico] at hm; exact congrArg f (Int.toNat_of_nonneg hm.1).symm
 
 private lemma sum_ite_intCast_eq_zeroExtendDirichlet (K : ℕ) (u : Fin K → ℂ) (m : ℤ) :
@@ -739,8 +739,8 @@ theorem delfourDirichletLaplacian_mulVec_apply (K : ℕ) (dx : ℝ) (u : Fin K �
       delfourDiscreteLaplacian dx (zeroExtendDirichlet K u) (k : ℤ) := by
   simp only [Matrix.mulVec, dotProduct, delfourDirichletLaplacian_apply,
     Matrix.poissonTridiag_apply]
-  have hterm : ∀ j : Fin K, -(1 / (dx ^ 2 : ℂ)) * ((if k.1 = j.1 then (2 : ℝ)
-      else if k.1 + 1 = j.1 ∨ j.1 + 1 = k.1 then -1 else 0 : ℝ) : ℂ) * u j =
+  have hterm : ∀ j : Fin K, -(1 / (dx ^ 2 : ℂ)) * ((if k.val = j.val then (2 : ℝ)
+      else if k.val + 1 = j.val ∨ j.val + 1 = k.val then -1 else 0 : ℝ) : ℂ) * u j =
       -(1 / (dx ^ 2 : ℂ)) * (2 * (if (j : ℤ) = (k : ℤ) then u j else 0) -
         (if (j : ℤ) = (k : ℤ) + 1 then u j else 0) -
         (if (j : ℤ) = (k : ℤ) - 1 then u j else 0)) := fun j ↦ by
@@ -782,12 +782,12 @@ theorem delfourFiniteMass_def {K : ℕ} (dx : ℝ) (u : Fin K → ℂ) :
 
 /-- Finite-domain homogeneous Dirichlet interface gradient on `Fin (K + 1)`. -/
 noncomputable def delfourFiniteGrad {K : ℕ} (dx : ℝ) (u : Fin K → ℂ) (j : Fin (K + 1)) : ℂ :=
-  ((if h1 : j.1 < K then u ⟨j.1, h1⟩ else 0) -
-    (if h0 : 0 < j.1 then u ⟨j.1 - 1, by omega⟩ else 0)) / (dx : ℂ)
+  ((if h1 : j.val < K then u ⟨j.val, h1⟩ else 0) -
+    (if h0 : 0 < j.val then u ⟨j.val - 1, by omega⟩ else 0)) / (dx : ℂ)
 
 theorem delfourFiniteGrad_def {K : ℕ} (dx : ℝ) (u : Fin K → ℂ) :
-    delfourFiniteGrad dx u = fun j : Fin (K + 1) ↦ ((if h1 : j.1 < K then u ⟨j.1, h1⟩ else 0) -
-      (if h0 : 0 < j.1 then u ⟨j.1 - 1, by omega⟩ else 0)) / (dx : ℂ) := rfl
+    delfourFiniteGrad dx u = fun j : Fin (K + 1) ↦ ((if h1 : j.val < K then u ⟨j.val, h1⟩ else 0) -
+      (if h0 : 0 < j.val then u ⟨j.val - 1, by omega⟩ else 0)) / (dx : ℂ) := rfl
 
 @[simp, grind =] theorem delfourFiniteGrad_zero (K : ℕ) (dx : ℝ) (j : Fin (K + 1)) :
     delfourFiniteGrad dx (0 : Fin K → ℂ) j = 0 := by simp [delfourFiniteGrad_def]
@@ -797,10 +797,10 @@ private lemma delfourFiniteGrad_eq_discreteGrad_zeroExtend {K : ℕ} (dx : ℝ) 
     delfourFiniteGrad dx u j = delfourDiscreteGrad dx (zeroExtendDirichlet K u) ((j : ℤ) - 1) := by
   rw [delfourFiniteGrad_def, delfourDiscreteGrad_apply, sub_add_cancel]; dsimp only; congr 2
   · split_ifs with h1
-    · exact (zeroExtendDirichlet_natCast K u ⟨j.1, h1⟩).symm
+    · exact (zeroExtendDirichlet_natCast K u ⟨j.val, h1⟩).symm
     · exact (zeroExtendDirichlet_of_le u (by omega)).symm
   · split_ifs with h0
-    · rw [show ((j : ℕ) : ℤ) - 1 = ((⟨j.1 - 1, by omega⟩ : Fin K) : ℤ) by dsimp; omega,
+    · rw [show ((j : ℕ) : ℤ) - 1 = ((⟨j.val - 1, by omega⟩ : Fin K) : ℤ) by dsimp; omega,
         zeroExtendDirichlet_natCast]
     · exact (zeroExtendDirichlet_of_neg u (by omega)).symm
 

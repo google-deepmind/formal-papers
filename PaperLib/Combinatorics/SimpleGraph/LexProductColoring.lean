@@ -51,6 +51,11 @@ This module develops proper and $r$-dynamic vertex colorings on lexicographic gr
   `SimpleGraph.card_image_neighborFinset_lexProd`, `SimpleGraph.isRDynamicAt_lexProd_iff`,
   `SimpleGraph.card_biUnion_fiberColors_ge`,
   `SimpleGraph.card_biUnion_fiberColors_ge_of_degree_one`
+
+## References
+
+* Gomathi C S, Mohanapriya N, Vernold Vivin J, *On $r$-dynamic coloring on lexicographic product
+  of star graphs*, arXiv:2105.08225 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,11 +178,11 @@ theorem colorable_lexProd_iff_colorable_lexProd_top (G : SimpleGraph V) (H : Sim
           a ∈ Finset.univ.filter (fun a : Fin k ↦ ∃ w : W, c (u, w) = a)} := fun u ↦
         (Function.Embedding.nonempty_of_card_le
           (by rw [Fintype.card_coe, Fintype.card_fin]; exact hcard u)).some
-      refine ⟨Coloring.mk (fun p ↦ (pick p.1 p.2).1) ?_⟩
+      refine ⟨Coloring.mk (fun p ↦ (pick p.1 p.2).val) ?_⟩
       intro x y hxy heq
       rcases lexProd_adj.mp hxy with hG | ⟨huv, htop⟩
-      · obtain ⟨w₁, hw₁⟩ := (Finset.mem_filter.mp (pick x.1 x.2).2).2
-        obtain ⟨w₂, hw₂⟩ := (Finset.mem_filter.mp (pick y.1 y.2).2).2
+      · obtain ⟨w₁, hw₁⟩ := (Finset.mem_filter.mp (pick x.1 x.2).property).2
+        obtain ⟨w₂, hw₂⟩ := (Finset.mem_filter.mp (pick y.1 y.2).property).2
         have hc : c (x.1, w₁) = c (y.1, w₂) := hw₁.trans (heq.trans hw₂.symm)
         exact c.valid (lexProd_adj.mpr (Or.inl hG)) hc
       · rw [huv] at heq

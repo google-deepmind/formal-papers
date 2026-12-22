@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -56,6 +57,9 @@ and Duhamel's formula.
   monostable dynamics*, Mathematische Annalen (2003), DOI `10.1007/s00208-003-0414-0`.
 * W. Arendt, C. J. K. Batty, M. Hieber, and F. Neubrander, *Vector-valued Laplace Transforms
   and Cauchy Problems*, Springer Basel (2001), DOI `10.1007/978-3-0348-5075-9`.
+* Edagardo Álvarez, Marina Murillo-Arcila, Rodrigo Ponce, Juan C. Pozo, *Logarithmic Bramson
+  correction for Fisher--KPP equations on homogeneous trees*, arXiv:2609.33805 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

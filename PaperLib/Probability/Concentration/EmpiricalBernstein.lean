@@ -36,6 +36,12 @@ axioms).
   one-sided, two-sided, and essential-oscillation Maurer--Pontil empirical Bernstein inequalities.
 - `ProbabilityTheory.exists_nontrivial_empiricalBernstein_witness`: `[Nontrivial]` Rademacher
   product witness on `Fin 2 → ℝ`.
+
+## References
+
+* Nora Serdyukova, *Finite-sample certification of coverage regret for budgeted document
+  selection under adaptive stratified auditing*, arXiv:2610.19207 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -413,15 +419,17 @@ private lemma integral_entropy_update_exp_neg_le {n : ℕ} {ν : Measure ℝ}
   let Δ : (Fin n → ℝ) → ℝ := fun x ↦ Wc x - W_loo x
   have hg_meas : Measurable g := (hWc_meas.const_mul (-s)).exp
   have hg_le_one : ∀ x, g x ≤ 1 := fun x ↦ Real.exp_le_one_iff.mpr (by nlinarith [hWc_nn x])
-  obtain ⟨hg_int, hglog_int⟩ := integrable_exp_neg_and_mul_log P hs hWc_meas hWc_nn hWc_le
+  obtain ⟨_, hglog_int⟩ := integrable_exp_neg_and_mul_log P hs hWc_meas hWc_nn hWc_le
   have hterm_int : Integrable (fun x ↦ g x * Δ x) P :=
     Integrable.of_bound (hg_meas.mul hΔ_meas).aestronglyMeasurable b (ae_of_all _ fun x ↦ by
       change ‖g x * Δ x‖ ≤ b
       rw [Real.norm_of_nonneg (mul_nonneg (Real.exp_nonneg _) (hΔ_nn x))]
       calc g x * Δ x ≤ 1 * b := mul_le_mul (hg_le_one x) (hΔ_le x) (hΔ_nn x) zero_le_one
         _ = b := one_mul b)
-  have hlhs_int := Measure.integrable_entropy_update_pi (fun _ : Fin n ↦ ν)
-    (fun _ ↦ (Real.exp_pos _).le) hg_int hglog_int k
+  have hlhs_int : Integrable (fun x ↦ ν.entropy (fun y ↦ g (Function.update x k y))) P :=
+    (TauCeti.integrable_entropyAlong (fun _ : Fin n ↦ ν)
+      hg_meas.aestronglyMeasurable hglog_int k).congr
+        (ae_of_all _ fun x ↦ TauCeti.entropyAlong_def _ _ _ x)
   let H : (Fin n → ℝ) × ℝ → ℝ :=
     fun p ↦ g (Function.update p.1 k p.2) * Δ (Function.update p.1 k p.2)
   have hmp := TauCeti.measurePreserving_update_prod_pi (fun _ : Fin n ↦ ν) k
@@ -503,7 +511,7 @@ private lemma entropy_exp_neg_ss_le {n : ℕ} (hn : 2 ≤ n) {ν : Measure ℝ}
   let g : (Fin n → ℝ) → ℝ := fun x ↦ Real.exp (-s * Wc x)
   have hg_meas : Measurable g := (hWc_meas.const_mul (-s)).exp
   have hg_le_one : ∀ x, g x ≤ 1 := fun x ↦ Real.exp_le_one_iff.mpr (by nlinarith [hWc_nn x])
-  obtain ⟨hg_int, hglog_int⟩ := integrable_exp_neg_and_mul_log P hs hWc_meas hWc_nn hWc_le
+  obtain ⟨_, hglog_int⟩ := integrable_exp_neg_and_mul_log P hs hWc_meas hWc_nn hWc_le
   let m_loo : Fin n → (Fin n → ℝ) → ℝ :=
     fun k x ↦ (∑ j ∈ Finset.univ.erase k, unitClamp (x j)) / ((n : ℝ) - 1)
   let W_loo : Fin n → (Fin n → ℝ) → ℝ :=
@@ -578,11 +586,13 @@ private lemma entropy_exp_neg_ss_le {n : ℕ} (hn : 2 ≤ n) {ν : Measure ℝ}
     exact (div_le_iff₀ (sq_pos_of_pos hb_pos)).mpr (by linarith)
   have hWE_nn : 0 ≤ ∫ x, Wc x * g x ∂P :=
     integral_nonneg fun x ↦ mul_nonneg (hWc_nn x) (Real.exp_nonneg _)
-  rw [← Measure.entropy_congr_ae hE_ae, ← integral_congr_ae hWE_ae]
+  rw [← Measure.entropy_congr_ae P hE_ae, ← integral_congr_ae hWE_ae]
   calc P.entropy g
-      ≤ ∑ k : Fin n, ∫ x, ν.entropy (fun y ↦ g (Function.update x k y)) ∂P :=
-        Measure.entropy_pi_le (fun _ : Fin n ↦ ν)
-          (fun _ ↦ (Real.exp_pos _).le) hg_int hglog_int
+      ≤ ∑ k : Fin n, ∫ x, ν.entropy (fun y ↦ g (Function.update x k y)) ∂P := by
+        have h := TauCeti.entropy_pi_le_sum_integral (fun _ : Fin n ↦ ν)
+          (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) hg_meas.aestronglyMeasurable hglog_int
+        simp_rw [TauCeti.entropyAlong_def] at h
+        exact h
     _ ≤ ∑ k : Fin n, (bennettPhi (s * b) / b) * ∫ x, g x * Δ k x ∂P :=
         Finset.sum_le_sum fun k _ ↦ hslice_le k
     _ = (bennettPhi (s * b) / b) * ∫ x, ∑ k : Fin n, g x * Δ k x ∂P := by
@@ -801,7 +811,7 @@ private lemma measureReal_sqrt_variance_sub_unbiasedSampleStdDev_gt_unit {n : �
     have hWE_ae : (fun x ↦ Wc x * Real.exp (-s * Wc x)) =ᵐ[P]
         fun x ↦ W x * Real.exp (-s * W x) :=
       hWc_ae.mono fun _ hx ↦ by dsimp only; rw [hx]
-    rw [Measure.entropy_congr_ae hE_ae, integral_congr_ae hWE_ae]
+    rw [Measure.entropy_congr_ae P hE_ae, integral_congr_ae hWE_ae]
     exact entropy_exp_neg_ss_le hn hν hs
   have hEW : ∫ x, Wc x ∂P = ((n : ℝ) - 1) * variance id ν := by
     rw [integral_congr_ae hWc_ae]

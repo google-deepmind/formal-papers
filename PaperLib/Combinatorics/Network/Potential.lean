@@ -33,6 +33,12 @@ residual walks, and Minty's three-color arc-painting dichotomy on explicit arrow
 * `TauCeti.MintyColor`, `TauCeti.IsMintyCompatibleStep`, `TauCeti.MintyCompatibleHom`,
   `TauCeti.HasMintyCycle`, `TauCeti.IsMintyCut`, `TauCeti.HasMintyCut`,
   `TauCeti.hasMintyCycle_xor_hasMintyCut`.
+
+## References
+
+* Louis Bouvier, Guillaume Dalle, Axel Parmentier, Thibaut Vidal, *Solving a Continent-Scale
+  Inventory Routing Problem at Renault*, arXiv:2209.00412 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -612,8 +618,8 @@ theorem ArrowWalk.exists_closed_split_of_not_isPath {u v : V} {p : ArrowWalk Q u
       ∃ (i j : ℕ) (_ : i < p.vertices.length) (_ : j < p.vertices.length),
         i < j ∧ p.vertices[i] = p.vertices[j] :=
     (Nat.lt_or_gt_of_ne (Fin.val_ne_of_ne hij_ne)).elim
-      (fun h ↦ ⟨i₀.1, j₀.1, i₀.2, j₀.2, h, hij_eq⟩)
-      (fun h ↦ ⟨j₀.1, i₀.1, j₀.2, i₀.2, h, hij_eq.symm⟩)
+      (fun h ↦ ⟨i₀.val, j₀.val, i₀.isLt, j₀.isLt, h, hij_eq⟩)
+      (fun h ↦ ⟨j₀.val, i₀.val, j₀.isLt, i₀.isLt, h, hij_eq.symm⟩)
   obtain ⟨w, p_j, p₂, hp_split, hp_j_len, hw⟩ :=
     @Quiver.Path.exists_eq_comp_and_length_eq_of_lt_length V ⟨Q⟩ u v p j hj
   change ArrowWalk Q u w at p_j; change ArrowWalk Q w v at p₂
@@ -763,7 +769,7 @@ theorem hasMintyCycle_iff_exists_residual_isPath (χ : Assignment Q MintyColor) 
   rw [hasMintyCycle_iff]
   constructor
   · rintro ⟨p⟩
-    let φ := @Prefunctor.mk V ⟨MintyCompatibleHom χ⟩ V ⟨ResidualHom Q⟩ id fun a ↦ a.1
+    let φ := @Prefunctor.mk V ⟨MintyCompatibleHom χ⟩ V ⟨ResidualHom Q⟩ id fun a ↦ a.val
     let q : ArrowWalk (ResidualHom Q) t₀ s₀ :=
       @Prefunctor.mapPath V ⟨MintyCompatibleHom χ⟩ V ⟨ResidualHom Q⟩ φ t₀ s₀ p
     have hq : ∀ a ∈ q.arrows, IsMintyCompatibleStep χ a.2.2 := by
@@ -772,9 +778,9 @@ theorem hasMintyCycle_iff_exists_residual_isPath (χ : Assignment Q MintyColor) 
       | cons p a ih =>
         intro b hb
         change b ∈ (ArrowWalk.cons (@Prefunctor.mapPath V ⟨MintyCompatibleHom χ⟩ V
-          ⟨ResidualHom Q⟩ φ _ _ p) a.1).arrows at hb
+          ⟨ResidualHom Q⟩ φ _ _ p) a.val).arrows at hb
         rw [ArrowWalk.arrows_cons, List.mem_append, List.mem_singleton] at hb
-        exact hb.elim (ih b) fun h ↦ h ▸ a.2
+        exact hb.elim (ih b) fun h ↦ h ▸ a.property
     obtain ⟨q', hq'p, hsub⟩ := q.exists_isPath_arrows_subset
     exact ⟨q', hq'p, fun a ha ↦ hq a (hsub ha)⟩
   · rintro ⟨p, -, hp⟩; refine ⟨?_⟩; clear e₀

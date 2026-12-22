@@ -64,6 +64,8 @@ in pseudo-metric and metric spaces, all unconditionally under standard Lean axio
   Society, 1942, `doi:10.1090/coll/028`, ISBN 978-0-8218-1028-6.
 - B. Bollobás, *Modern Graph Theory*, Graduate Texts in Mathematics **184**, Springer, 1998,
   `doi:10.1007/978-1-4612-0619-4`, ISBN 978-0-387-98488-9.
+* Jonathan Meddaugh, Elyssa Stephens, *Shadowing and inverse shadowing in spaces retractable
+  onto graphs*, arXiv:2608.28845 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -142,7 +144,7 @@ theorem IsEpsilonRetraction.sup_dist_lt {X : Type*} [PseudoMetricSpace X] [Compa
     ∃ δ < ε, ∀ x : X, dist x (r x : X) ≤ δ := by
   by_cases hne : Nonempty X
   · obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMaxOn univ_nonempty
-      (continuous_id.dist (continuous_subtype_val.comp hr.continuous)).continuousOn
+      (continuous_id.dist (continuous_subtypeVal.comp hr.continuous)).continuousOn
     exact ⟨dist x₀ (r x₀ : X), hr.dist_lt x₀, fun x ↦ hx₀ (mem_univ x)⟩
   · rw [not_nonempty_iff] at hne
     exact ⟨0, hr.pos, fun x ↦ (hne.false x).elim⟩
@@ -232,10 +234,10 @@ theorem IsConnectedGraphoid.of_homeomorph {X Y : Type*} [MetricSpace X] [MetricS
     (CompactSpace.uniformContinuous_of_continuous e.continuous) (ε / 2) (half_pos hε)
   obtain ⟨G, r, hG, hr⟩ := hX.isGraphoid δ hδ
   -- Step 2: conjugate `r` by `e` to obtain a continuous retraction `r' : Y → e '' G`.
-  let r' : Y → e '' G := fun y ↦ ⟨e (r (e.symm y)), mem_image_of_mem e (r (e.symm y)).2⟩
+  let r' : Y → e '' G := fun y ↦ ⟨e (r (e.symm y)), mem_image_of_mem e (r (e.symm y)).property⟩
   have hr'_cont : Continuous r' :=
     (e.continuous.comp
-      (continuous_subtype_val.comp (hr.continuous.comp e.symm.continuous))).subtype_mk _
+      (continuous_subtypeVal.comp (hr.continuous.comp e.symm.continuous))).subtype_mk _
   have hr'_retr : ∀ z : e '' G, r' (z : Y) = z := by
     rintro ⟨z, x, hxG, rfl⟩
     apply Subtype.ext
@@ -246,7 +248,7 @@ theorem IsConnectedGraphoid.of_homeomorph {X Y : Type*} [MetricSpace X] [MetricS
   refine ⟨e '' G, r', hG.of_homeomorph (e.image G),
     ⟨hε, hr'_cont, hr'_surj, fun z ↦ ⟨isCompact_univ.isBounded.subset (subset_univ _), ?_⟩⟩,
     hr'_retr⟩
-  obtain ⟨x₀, hx₀, hzx₀⟩ := z.2
+  obtain ⟨x₀, hx₀, hzx₀⟩ := z.property
   have hy_eq : ∀ y ∈ r' ⁻¹' {z}, r (e.symm y) = ⟨x₀, hx₀⟩ := fun y hy ↦ Subtype.ext <| by
     have h1 : e (r (e.symm y)) = e x₀ :=
       (congrArg Subtype.val (mem_singleton_iff.mp (mem_preimage.mp hy))).trans hzx₀.symm
@@ -329,7 +331,7 @@ theorem exists_lambda_comp_retraction_ball {X : Type*} [MetricSpace X] [CompactS
     ∃ lam > 0, ∀ (G : Set X) (hG : TopologicalSpace.IsTopologicalGraph G)
       (r : X → G) (hr : IsEpsilonRetraction G r lam) (g : C(G, X)),
       let _ : CompactSpace G := hG.compactSpace
-      dist g (f.comp ⟨Subtype.val, continuous_subtype_val⟩) < lam →
+      dist g (f.comp ⟨Subtype.val, continuous_subtypeVal⟩) < lam →
       dist (g.comp ⟨r, hr.continuous⟩) f < η := by
   obtain ⟨lam, hlam, hdist⟩ := exists_lambda_comp_retraction_dist_lt f hη
   refine ⟨lam, hlam, fun G hG r hr g hg ↦ ?_⟩

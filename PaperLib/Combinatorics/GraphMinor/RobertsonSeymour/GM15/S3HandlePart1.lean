@@ -189,15 +189,15 @@ containing `K_all` such that `D_cyl ∩ bd ↥ClosedCylinder ⊆ discBd D_cyl` a
 `{p : ClosedCylinder | p.1.2 = w_j} ⊆ K_all` meets `discBd D_cyl` only at its two endpoints. -/
 theorem exists_striped_disc_in_closedCylinder (θ₀ : ℝ) {K_all : Set ClosedCylinder}
     (hK_cl : IsClosed K_all)
-    (hK_disj : Disjoint K_all {p : ClosedCylinder | p.1.2 = Circle.exp θ₀}) :
+    (hK_disj : Disjoint K_all {p : ClosedCylinder | p.val.2 = Circle.exp θ₀}) :
     ∃ D_cyl : Set ClosedCylinder,
       IsClosedDisc D_cyl ∧
       K_all ⊆ D_cyl ∧
-      Disjoint D_cyl {p : ClosedCylinder | p.1.2 = Circle.exp θ₀} ∧
+      Disjoint D_cyl {p : ClosedCylinder | p.val.2 = Circle.exp θ₀} ∧
       D_cyl ∩ bd ↥ClosedCylinder ⊆ discBd D_cyl ∧
-      ∀ w_j : Circle, {p : ClosedCylinder | p.1.2 = w_j} ⊆ K_all →
-        {p : ClosedCylinder | p.1.2 = w_j} ⊆ D_cyl ∧
-        {p : ClosedCylinder | p.1.2 = w_j} ∩ discBd D_cyl =
+      ∀ w_j : Circle, {p : ClosedCylinder | p.val.2 = w_j} ⊆ K_all →
+        {p : ClosedCylinder | p.val.2 = w_j} ⊆ D_cyl ∧
+        {p : ClosedCylinder | p.val.2 = w_j} ∩ discBd D_cyl =
           {cylEnd 1 (by norm_num) w_j, cylEnd 2 (by norm_num) w_j} := by
   let Q : Set ℂ := Icc 1 2 ×ℂ Icc θ₀ (θ₀ + 2 * Real.pi)
   have hQ_comp : IsCompact Q := isCompact_Icc.reProdIm isCompact_Icc
@@ -243,22 +243,22 @@ theorem exists_striped_disc_in_closedCylinder (θ₀ : ℝ) {K_all : Set ClosedC
   have hK_sub_U : K_all ⊆ cylRectMap '' U_ε := by
     intro p hp
     have hsurj := circle_exp_surjOn_Icc θ₀
-    obtain ⟨t, ht, h_exp⟩ : p.1.2 ∈ Circle.exp '' Icc θ₀ (θ₀ + 2 * Real.pi) :=
-      hsurj ▸ mem_univ p.1.2
-    let z : ℂ := ⟨p.1.1, t⟩
-    have hzQ : z ∈ Q := Complex.mem_reProdIm.mpr ⟨p.2.1, ht⟩
+    obtain ⟨t, ht, h_exp⟩ : p.val.2 ∈ Circle.exp '' Icc θ₀ (θ₀ + 2 * Real.pi) :=
+      hsurj ▸ mem_univ p.val.2
+    let z : ℂ := ⟨p.val.1, t⟩
+    have hzQ : z ∈ Q := Complex.mem_reProdIm.mpr ⟨p.property.1, ht⟩
     have hmap : cylRectMap z = p := by
       apply Subtype.ext
       apply Prod.ext
       · dsimp [cylRectMap, z]
-        exact cylClamp_of_mem p.2.1
+        exact cylClamp_of_mem p.property.1
       · exact h_exp
     have hzK' : z ∈ K' := ⟨hzQ, by change cylRectMap z ∈ K_all; rwa [hmap]⟩
     have hd_z : ε < d z := hε_lt z hzK'
     have ht_Ioo : t ∈ Ioo (θ₀ + ε) (θ₀ + 2 * Real.pi - ε) := by
       obtain ⟨h1, h2⟩ := lt_min_iff.mp hd_z
       exact ⟨by dsimp [z] at h1; linarith, by dsimp [z] at h2; linarith⟩
-    exact ⟨z, Complex.mem_reProdIm.mpr ⟨p.2.1, ht_Ioo⟩, hmap⟩
+    exact ⟨z, Complex.mem_reProdIm.mpr ⟨p.property.1, ht_Ioo⟩, hmap⟩
   have hU_sub_R : U_ε ⊆ R_ε := fun z hz =>
     Complex.mem_reProdIm.mpr
       ⟨(Complex.mem_reProdIm.mp hz).1, Ioo_subset_Icc_self (Complex.mem_reProdIm.mp hz).2⟩
@@ -270,19 +270,19 @@ theorem exists_striped_disc_in_closedCylinder (θ₀ : ℝ) {K_all : Set ClosedC
     have hre_12 : z.re = 1 ∨ z.re = 2 := by
       rcases hbd with ⟨w, hw⟩ | ⟨w, hw⟩
       · left
-        have h1 : (cylEnd 1 (by norm_num) w).1.1 = (cylRectMap z).1.1 :=
-          congrArg (fun q : ClosedCylinder => q.1.1) hw
+        have h1 : (cylEnd 1 (by norm_num) w).val.1 = (cylRectMap z).val.1 :=
+          congrArg (fun q : ClosedCylinder => q.val.1) hw
         dsimp [cylEnd, cylRectMap] at h1
         rw [cylClamp_of_mem hz_re] at h1
         exact h1.symm
       · right
-        have h2 : (cylEnd 2 (by norm_num) w).1.1 = (cylRectMap z).1.1 :=
-          congrArg (fun q : ClosedCylinder => q.1.1) hw
+        have h2 : (cylEnd 2 (by norm_num) w).val.1 = (cylRectMap z).val.1 :=
+          congrArg (fun q : ClosedCylinder => q.val.1) hw
         dsimp [cylEnd, cylRectMap] at h2
         rw [cylClamp_of_mem hz_re] at h2
         exact h2.symm
     exact ⟨z, reProdIm_mem_frontier_of_re_eq hzR hre_12, rfl⟩
-  have hD_disj : Disjoint D_cyl {p : ClosedCylinder | p.1.2 = Circle.exp θ₀} := by
+  have hD_disj : Disjoint D_cyl {p : ClosedCylinder | p.val.2 = Circle.exp θ₀} := by
     refine Set.disjoint_left.mpr ?_
     rintro _ ⟨z, hzR, rfl⟩ heq
     obtain ⟨_, hz_im⟩ := Complex.mem_reProdIm.mp hzR
@@ -303,7 +303,7 @@ theorem exists_striped_disc_in_closedCylinder (θ₀ : ℝ) {K_all : Set ClosedC
       have heq_im := circle_exp_injOn_Ioo (θ₀ + Real.pi / 2) h1 h2 h_exp2
       linarith [hz_im.2, hε0]
   refine ⟨D_cyl, hD_disc, hK_sub_D, hD_disj, hbd_sub, fun w_j hw_j => ?_⟩
-  have hw_sub_D : {p : ClosedCylinder | p.1.2 = w_j} ⊆ D_cyl := hw_j.trans hK_sub_D
+  have hw_sub_D : {p : ClosedCylinder | p.val.2 = w_j} ⊆ D_cyl := hw_j.trans hK_sub_D
   refine ⟨hw_sub_D, Subset.antisymm ?_ ?_⟩
   · rintro p ⟨hp_w, hp_bd⟩
     obtain ⟨z₁, hz₁U, h₁⟩ := hK_sub_U (hw_j hp_w)
@@ -316,8 +316,8 @@ theorem exists_striped_disc_in_closedCylinder (θ₀ : ℝ) {K_all : Set ClosedC
     subst hz_eq
     obtain ⟨hz₁_re, hz₁_im⟩ := Complex.mem_reProdIm.mp hz₁U
     have hre : z₁.re = 1 ∨ z₁.re = 2 := re_eq_of_mem_frontier_reProdIm hz₂_fr hz₁_im
-    have hp_re : p.1.1 = z₁.re := by
-      have h := congrArg (fun q : ClosedCylinder => q.1.1) h₁.symm
+    have hp_re : p.val.1 = z₁.re := by
+      have h := congrArg (fun q : ClosedCylinder => q.val.1) h₁.symm
       dsimp [cylRectMap] at h
       rwa [cylClamp_of_mem hz₁_re] at h
     rcases hre with hre1 | hre2
@@ -357,11 +357,11 @@ def pinchCylMap (δ₁ δ₂ : Circle → ℝ)
     (hδ₁_bd : ∀ z, 0 ≤ δ₁ z ∧ δ₁ z ≤ 1 / 4)
     (hδ₂_bd : ∀ z, 0 ≤ δ₂ z ∧ δ₂ z ≤ 1 / 4)
     (p : ClosedCylinder) :
-    ↥{q : ClosedCylinder | 1 + δ₁ q.1.2 ≤ q.1.1 ∧ q.1.1 ≤ 2 - δ₂ q.1.2} :=
-  have hr := p.2.1
-  have h1 := hδ₁_bd p.1.2
-  have h2 := hδ₂_bd p.1.2
-  ⟨⟨((1 + δ₁ p.1.2) + (p.1.1 - 1) * (1 - δ₁ p.1.2 - δ₂ p.1.2), p.1.2),
+    ↥{q : ClosedCylinder | 1 + δ₁ q.val.2 ≤ q.val.1 ∧ q.val.1 ≤ 2 - δ₂ q.val.2} :=
+  have hr := p.property.1
+  have h1 := hδ₁_bd p.val.2
+  have h2 := hδ₂_bd p.val.2
+  ⟨⟨((1 + δ₁ p.val.2) + (p.val.1 - 1) * (1 - δ₁ p.val.2 - δ₂ p.val.2), p.val.2),
     ⟨⟨by nlinarith [hr.1, hr.2, h1.1, h1.2, h2.1, h2.2],
       by nlinarith [hr.1, hr.2, h1.1, h1.2, h2.1, h2.2]⟩, mem_univ _⟩⟩,
    ⟨by dsimp; nlinarith [hr.1, hr.2, h1.1, h1.2, h2.1, h2.2],
@@ -373,7 +373,8 @@ noncomputable def pinchCylHomeo {δ₁ δ₂ : Circle → ℝ}
     (hδ₁_cont : Continuous δ₁) (hδ₂_cont : Continuous δ₂)
     (hδ₁_bd : ∀ z, 0 ≤ δ₁ z ∧ δ₁ z ≤ 1 / 4)
     (hδ₂_bd : ∀ z, 0 ≤ δ₂ z ∧ δ₂ z ≤ 1 / 4) :
-    ClosedCylinder ≃ₜ ↥{p : ClosedCylinder | 1 + δ₁ p.1.2 ≤ p.1.1 ∧ p.1.1 ≤ 2 - δ₂ p.1.2} := by
+    ClosedCylinder ≃ₜ ↥{p : ClosedCylinder | 1 + δ₁ p.val.2 ≤ p.val.1 ∧
+        p.val.1 ≤ 2 - δ₂ p.val.2} := by
   have : CompactSpace ClosedCylinder :=
     isCompact_iff_compactSpace.mp (isCompact_Icc.prod isCompact_univ)
   let f := pinchCylMap δ₁ δ₂ hδ₁_bd hδ₂_bd
@@ -385,32 +386,32 @@ noncomputable def pinchCylHomeo {δ₁ δ₂ : Circle → ℝ}
     refine ⟨?_, ?_⟩
     · intro p q hpq
       have h1 := Prod.ext_iff.mp (congrArg Subtype.val (congrArg Subtype.val hpq))
-      have hz : p.1.2 = q.1.2 := h1.2
-      have hpos : 0 < 1 - δ₁ p.1.2 - δ₂ p.1.2 := by
-        linarith [(hδ₁_bd p.1.2).2, (hδ₂_bd p.1.2).2]
-      have hr_eq : (1 + δ₁ p.1.2) + (p.1.1 - 1) * (1 - δ₁ p.1.2 - δ₂ p.1.2) =
-          (1 + δ₁ p.1.2) + (q.1.1 - 1) * (1 - δ₁ p.1.2 - δ₂ p.1.2) := by
+      have hz : p.val.2 = q.val.2 := h1.2
+      have hpos : 0 < 1 - δ₁ p.val.2 - δ₂ p.val.2 := by
+        linarith [(hδ₁_bd p.val.2).2, (hδ₂_bd p.val.2).2]
+      have hr_eq : (1 + δ₁ p.val.2) + (p.val.1 - 1) * (1 - δ₁ p.val.2 - δ₂ p.val.2) =
+          (1 + δ₁ p.val.2) + (q.val.1 - 1) * (1 - δ₁ p.val.2 - δ₂ p.val.2) := by
         have h1_fst := h1.1
         dsimp [f, pinchCylMap] at h1_fst
         rw [← hz] at h1_fst
         exact h1_fst
-      have hr : p.1.1 = q.1.1 := by nlinarith
+      have hr : p.val.1 = q.val.1 := by nlinarith
       exact Subtype.ext (Prod.ext hr hz)
     · rintro ⟨q, hq1, hq2⟩
-      obtain ⟨h10, h14⟩ := hδ₁_bd q.1.2
-      obtain ⟨h20, h24⟩ := hδ₂_bd q.1.2
-      have hpos : 0 < 1 - δ₁ q.1.2 - δ₂ q.1.2 := by linarith
-      let r : ℝ := 1 + (q.1.1 - (1 + δ₁ q.1.2)) / (1 - δ₁ q.1.2 - δ₂ q.1.2)
+      obtain ⟨h10, h14⟩ := hδ₁_bd q.val.2
+      obtain ⟨h20, h24⟩ := hδ₂_bd q.val.2
+      have hpos : 0 < 1 - δ₁ q.val.2 - δ₂ q.val.2 := by linarith
+      let r : ℝ := 1 + (q.val.1 - (1 + δ₁ q.val.2)) / (1 - δ₁ q.val.2 - δ₂ q.val.2)
       have hr_mem : r ∈ Icc (1 : ℝ) 2 := by
         dsimp [r]
         constructor
-        · have : 0 ≤ (q.1.1 - (1 + δ₁ q.1.2)) / (1 - δ₁ q.1.2 - δ₂ q.1.2) :=
+        · have : 0 ≤ (q.val.1 - (1 + δ₁ q.val.2)) / (1 - δ₁ q.val.2 - δ₂ q.val.2) :=
             div_nonneg (by linarith) hpos.le
           linarith
-        · have : (q.1.1 - (1 + δ₁ q.1.2)) / (1 - δ₁ q.1.2 - δ₂ q.1.2) ≤ 1 :=
+        · have : (q.val.1 - (1 + δ₁ q.val.2)) / (1 - δ₁ q.val.2 - δ₂ q.val.2) ≤ 1 :=
             (div_le_one hpos).mpr (by linarith)
           linarith
-      refine ⟨⟨(r, q.1.2), hr_mem, mem_univ _⟩, ?_⟩
+      refine ⟨⟨(r, q.val.2), hr_mem, mem_univ _⟩, ?_⟩
       apply Subtype.ext
       apply Subtype.ext
       apply Prod.ext
@@ -432,8 +433,8 @@ theorem pinchCylHomeo_cylEnd_one {δ₁ δ₂ : Circle → ℝ}
     (hδ₁_cont : Continuous δ₁) (hδ₂_cont : Continuous δ₂)
     (hδ₁_bd : ∀ z, 0 ≤ δ₁ z ∧ δ₁ z ≤ 1 / 4)
     (hδ₂_bd : ∀ z, 0 ≤ δ₂ z ∧ δ₂ z ≤ 1 / 4) (z : Circle) :
-    ((pinchCylHomeo hδ₁_cont hδ₂_cont hδ₁_bd hδ₂_bd (cylEnd 1 (by norm_num) z)).1 :
-        ClosedCylinder).1 =
+    ((pinchCylHomeo hδ₁_cont hδ₂_cont hδ₁_bd hδ₂_bd (cylEnd 1 (by norm_num) z)).val :
+        ClosedCylinder).val =
       (1 + δ₁ z, z) := by
   rw [pinchCylHomeo_apply]
   ext <;> simp [pinchCylMap, cylEnd]
@@ -442,8 +443,8 @@ theorem pinchCylHomeo_cylEnd_two {δ₁ δ₂ : Circle → ℝ}
     (hδ₁_cont : Continuous δ₁) (hδ₂_cont : Continuous δ₂)
     (hδ₁_bd : ∀ z, 0 ≤ δ₁ z ∧ δ₁ z ≤ 1 / 4)
     (hδ₂_bd : ∀ z, 0 ≤ δ₂ z ∧ δ₂ z ≤ 1 / 4) (z : Circle) :
-    ((pinchCylHomeo hδ₁_cont hδ₂_cont hδ₁_bd hδ₂_bd (cylEnd 2 (by norm_num) z)).1 :
-        ClosedCylinder).1 =
+    ((pinchCylHomeo hδ₁_cont hδ₂_cont hδ₁_bd hδ₂_bd (cylEnd 2 (by norm_num) z)).val :
+        ClosedCylinder).val =
       (2 - δ₂ z, z) := by
   rw [pinchCylHomeo_apply]
   ext
@@ -543,32 +544,32 @@ noncomputable def handleGlueMap {S : Type w} [TopologicalSpace S] {Λ₁ Λ₂ :
     (hd : Disjoint (closure Λ₁) (closure Λ₂))
     (g₁ : Circle ≃ₜ ↥(subBd Λ₁)) (g₂ : Circle ≃ₜ ↥(subBd Λ₂))
     (p : ↥(bd ↥ClosedCylinder)) : ↥(univ \ (Λ₁ ∪ Λ₂) : Set S) :=
-  ⟨if p.1.1.1 ≤ 3 / 2 then (g₁ p.1.1.2).1 else (g₂ p.1.1.2).1, by
+  ⟨if p.val.val.1 ≤ 3 / 2 then (g₁ p.val.val.2).val else (g₂ p.val.val.2).val, by
     split_ifs with hp
-    · have hmem : (g₁ p.1.1.2).1 ∈ closure Λ₁ \ Λ₁ := by
+    · have hmem : (g₁ p.val.val.2).val ∈ closure Λ₁ \ Λ₁ := by
         rw [← hΛ₁_open.frontier_eq, ← subBd_eq_frontier]
-        exact (g₁ p.1.1.2).2
+        exact (g₁ p.val.val.2).property
       refine ⟨mem_univ _, fun h => ?_⟩
       rcases h with h1 | h2
       · exact hmem.2 h1
       · exact Set.disjoint_left.mp hd hmem.1 (subset_closure h2)
-    · have hmem : (g₂ p.1.1.2).1 ∈ closure Λ₂ \ Λ₂ := by
+    · have hmem : (g₂ p.val.val.2).val ∈ closure Λ₂ \ Λ₂ := by
         rw [← hΛ₂_open.frontier_eq, ← subBd_eq_frontier]
-        exact (g₂ p.1.1.2).2
+        exact (g₂ p.val.val.2).property
       refine ⟨mem_univ _, fun h => ?_⟩
       rcases h with h1 | h2
       · exact Set.disjoint_left.mp hd (subset_closure h1) hmem.1
       · exact hmem.2 h2⟩
 
 theorem handleGlueMap_fst_eq_one_or_two (p : ↥(bd ↥ClosedCylinder)) :
-    p.1.1.1 = 1 ∨ p.1.1.1 = 2 := by
+    p.val.val.1 = 1 ∨ p.val.val.1 = 2 := by
   obtain ⟨q, hq⟩ := p
   rw [bd_cylinder] at hq
   rcases hq with ⟨z, hz⟩ | ⟨z, hz⟩
   · left
-    exact (congrArg (fun x : ClosedCylinder => x.1.1) hz).symm
+    exact (congrArg (fun x : ClosedCylinder => x.val.1) hz).symm
   · right
-    exact (congrArg (fun x : ClosedCylinder => x.1.1) hz).symm
+    exact (congrArg (fun x : ClosedCylinder => x.val.1) hz).symm
 
 @[simp]
 theorem handleGlueMap_cylEnd_one {S : Type w} [TopologicalSpace S] {Λ₁ Λ₂ : Set S}
@@ -576,7 +577,7 @@ theorem handleGlueMap_cylEnd_one {S : Type w} [TopologicalSpace S] {Λ₁ Λ₂ 
     (hd : Disjoint (closure Λ₁) (closure Λ₂))
     (g₁ : Circle ≃ₜ ↥(subBd Λ₁)) (g₂ : Circle ≃ₜ ↥(subBd Λ₂)) (z : Circle) :
     (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂
-      ⟨cylEnd 1 (by norm_num) z, by rw [bd_cylinder]; exact .inl ⟨z, rfl⟩⟩).1 = (g₁ z).1 := by
+      ⟨cylEnd 1 (by norm_num) z, by rw [bd_cylinder]; exact .inl ⟨z, rfl⟩⟩).val = (g₁ z).val := by
   dsimp [handleGlueMap, cylEnd]
   have hle : (1 : ℝ) ≤ 3 / 2 := by norm_num
   simp only [hle, ↓reduceIte]
@@ -587,7 +588,7 @@ theorem handleGlueMap_cylEnd_two {S : Type w} [TopologicalSpace S] {Λ₁ Λ₂ 
     (hd : Disjoint (closure Λ₁) (closure Λ₂))
     (g₁ : Circle ≃ₜ ↥(subBd Λ₁)) (g₂ : Circle ≃ₜ ↥(subBd Λ₂)) (z : Circle) :
     (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂
-      ⟨cylEnd 2 (by norm_num) z, by rw [bd_cylinder]; exact .inr ⟨z, rfl⟩⟩).1 = (g₂ z).1 := by
+      ⟨cylEnd 2 (by norm_num) z, by rw [bd_cylinder]; exact .inr ⟨z, rfl⟩⟩).val = (g₂ z).val := by
   dsimp [handleGlueMap, cylEnd]
   have hnot : ¬ ((2 : ℝ) ≤ 3 / 2) := by norm_num
   simp only [hnot, ↓reduceIte]
@@ -599,33 +600,33 @@ theorem continuous_handleGlueMap {S : Type w} [TopologicalSpace S] {Λ₁ Λ₂ 
     Continuous (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂) := by
   refine Continuous.subtype_mk ?_ _
   rw [← continuousOn_univ]
-  let A₁ : Set ↥(bd ↥ClosedCylinder) := {p | p.1.1.1 ≤ 3 / 2}
-  let A₂ : Set ↥(bd ↥ClosedCylinder) := {p | 3 / 2 ≤ p.1.1.1}
+  let A₁ : Set ↥(bd ↥ClosedCylinder) := {p | p.val.val.1 ≤ 3 / 2}
+  let A₂ : Set ↥(bd ↥ClosedCylinder) := {p | 3 / 2 ≤ p.val.val.1}
   have hA₁_cl : IsClosed A₁ :=
-    isClosed_le (continuous_fst.comp (continuous_subtype_val.comp continuous_subtype_val))
+    isClosed_le (continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal))
         continuous_const
   have hA₂_cl : IsClosed A₂ :=
-    isClosed_le continuous_const (continuous_fst.comp (continuous_subtype_val.comp
-        continuous_subtype_val))
+    isClosed_le continuous_const (continuous_fst.comp (continuous_subtypeVal.comp
+        continuous_subtypeVal))
   have hunion : A₁ ∪ A₂ = univ := by
     ext p
-    exact ⟨fun _ => mem_univ _, fun _ => le_total p.1.1.1 (3 / 2)⟩
+    exact ⟨fun _ => mem_univ _, fun _ => le_total p.val.val.1 (3 / 2)⟩
   rw [← hunion]
   refine ContinuousOn.union_of_isClosed ?_ ?_ hA₁_cl hA₂_cl
-  · refine (continuous_subtype_val.comp (g₁.continuous.comp
-      (continuous_snd.comp (continuous_subtype_val.comp
-          continuous_subtype_val)))).continuousOn.congr ?_
+  · refine (continuous_subtypeVal.comp (g₁.continuous.comp
+      (continuous_snd.comp (continuous_subtypeVal.comp
+          continuous_subtypeVal)))).continuousOn.congr ?_
     intro p hp
-    have hp' : p.1.1.1 ≤ 3 / 2 := hp
+    have hp' : p.val.val.1 ≤ 3 / 2 := hp
     simp only [hp', ↓reduceIte]
     rfl
-  · refine (continuous_subtype_val.comp (g₂.continuous.comp
-      (continuous_snd.comp (continuous_subtype_val.comp
-          continuous_subtype_val)))).continuousOn.congr ?_
+  · refine (continuous_subtypeVal.comp (g₂.continuous.comp
+      (continuous_snd.comp (continuous_subtypeVal.comp
+          continuous_subtypeVal)))).continuousOn.congr ?_
     intro p hp
-    have hp_not : ¬ p.1.1.1 ≤ 3 / 2 := by
+    have hp_not : ¬ p.val.val.1 ≤ 3 / 2 := by
       rcases handleGlueMap_fst_eq_one_or_two p with h1 | h2 <;> linarith [ show (3 / 2 : ℝ) ≤
-          p.1.1.1 from hp ]
+          p.val.val.1 from hp ]
     simp only [hp_not, ↓reduceIte]
     rfl
 
@@ -643,25 +644,27 @@ theorem injective_handleGlueMap {S : Type w} [TopologicalSpace S] {Λ₁ Λ₂ :
   intro p q hpq
   have hval := congrArg Subtype.val hpq
   dsimp [handleGlueMap] at hval
-  by_cases hp1 : p.1.1.1 ≤ 3 / 2 <;> by_cases hq1 : q.1.1.1 ≤ 3 / 2
+  by_cases hp1 : p.val.val.1 ≤ 3 / 2 <;> by_cases hq1 : q.val.val.1 ≤ 3 / 2
   · simp only [hp1, hq1, ↓reduceIte] at hval
-    have hz : p.1.1.2 = q.1.1.2 := g₁.injective (Subtype.ext hval)
-    have hr_p : p.1.1.1 = 1 := by
+    have hz : p.val.val.2 = q.val.val.2 := g₁.injective (Subtype.ext hval)
+    have hr_p : p.val.val.1 = 1 := by
       rcases handleGlueMap_fst_eq_one_or_two p with h | h <;> linarith
-    have hr_q : q.1.1.1 = 1 := by
+    have hr_q : q.val.val.1 = 1 := by
       rcases handleGlueMap_fst_eq_one_or_two q with h | h <;> linarith
     exact Subtype.ext (Subtype.ext (Prod.ext (hr_p.trans hr_q.symm) hz))
   · simp only [hp1, hq1, ↓reduceIte] at hval
     exfalso
-    exact Set.disjoint_left.mp hd (hsub₁ (g₁ p.1.1.2).2) (hval.symm ▸ hsub₂ (g₂ q.1.1.2).2)
+    exact Set.disjoint_left.mp hd (hsub₁ (g₁ p.val.val.2).property) (hval.symm ▸ hsub₂
+        (g₂ q.val.val.2).property)
   · simp only [hp1, hq1, ↓reduceIte] at hval
     exfalso
-    exact Set.disjoint_left.mp hd (hval ▸ hsub₁ (g₁ q.1.1.2).2) (hsub₂ (g₂ p.1.1.2).2)
+    exact Set.disjoint_left.mp hd (hval ▸ hsub₁ (g₁ q.val.val.2).property) (hsub₂
+        (g₂ p.val.val.2).property)
   · simp only [hp1, hq1, ↓reduceIte] at hval
-    have hz : p.1.1.2 = q.1.1.2 := g₂.injective (Subtype.ext hval)
-    have hr_p : p.1.1.1 = 2 := by
+    have hz : p.val.val.2 = q.val.val.2 := g₂.injective (Subtype.ext hval)
+    have hr_p : p.val.val.1 = 2 := by
       rcases handleGlueMap_fst_eq_one_or_two p with h | h <;> linarith
-    have hr_q : q.1.1.1 = 2 := by
+    have hr_q : q.val.val.1 = 2 := by
       rcases handleGlueMap_fst_eq_one_or_two q with h | h <;> linarith
     exact Subtype.ext (Subtype.ext (Prod.ext (hr_p.trans hr_q.symm) hz))
 
@@ -682,31 +685,32 @@ theorem injective_handleGlueMap {S : Type w} [TopologicalSpace S] {Λ₁ Λ₂ :
   ext x
   constructor
   · rintro ⟨p, rfl⟩
-    change (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂ p).1 ∈ subBd Λ₁ ∪ subBd Λ₂
+    change (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂ p).val ∈ subBd Λ₁ ∪ subBd Λ₂
     dsimp [handleGlueMap]
     split_ifs
-    · exact .inl (g₁ p.1.1.2).2
-    · exact .inr (g₂ p.1.1.2).2
+    · exact .inl (g₁ p.val.val.2).property
+    · exact .inr (g₂ p.val.val.2).property
   · intro hx
     rcases hx with hx1 | hx2
-    · let z := g₁.symm ⟨x.1, hx1⟩
+    · let z := g₁.symm ⟨x.val, hx1⟩
       refine ⟨⟨cylEnd 1 (by norm_num) z, by rw [bd_cylinder]; exact .inl ⟨z, rfl⟩⟩, ?_⟩
       apply Subtype.ext
       rw [handleGlueMap_cylEnd_one]
-      exact congrArg Subtype.val (g₁.apply_symm_apply ⟨x.1, hx1⟩)
-    · let z := g₂.symm ⟨x.1, hx2⟩
+      exact congrArg Subtype.val (g₁.apply_symm_apply ⟨x.val, hx1⟩)
+    · let z := g₂.symm ⟨x.val, hx2⟩
       refine ⟨⟨cylEnd 2 (by norm_num) z, by rw [bd_cylinder]; exact .inr ⟨z, rfl⟩⟩, ?_⟩
       apply Subtype.ext
       rw [handleGlueMap_cylEnd_two]
-      exact congrArg Subtype.val (g₂.apply_symm_apply ⟨x.1, hx2⟩)
+      exact congrArg Subtype.val (g₂.apply_symm_apply ⟨x.val, hx2⟩)
 
 /-- Radial line `{p : ClosedCylinder | p.1.2 = z}` in `ClosedCylinder` from `cylEnd 1 m1 z` to
 `cylEnd 2 m2 z`. -/
 theorem isLineWithEnds_cylRadial (z : Circle) :
-    IsLineWithEnds {p : ClosedCylinder | p.1.2 = z}
+    IsLineWithEnds {p : ClosedCylinder | p.val.2 = z}
       (cylEnd 1 (by norm_num) z) (cylEnd 2 (by norm_num) z) := by
-  let f : unitInterval → ↥{p : ClosedCylinder | p.1.2 = z} := fun t =>
-    ⟨⟨(1 + (t : ℝ), z), ⟨⟨by linarith [t.2.1], by linarith [t.2.2]⟩, mem_univ _⟩⟩, rfl⟩
+  let f : unitInterval → ↥{p : ClosedCylinder | p.val.2 = z} := fun t =>
+    ⟨⟨(1 + (t : ℝ), z), ⟨⟨by linarith [t.property.1], by linarith [t.property.2]⟩, mem_univ _⟩⟩,
+        rfl⟩
   have hf_cont : Continuous f := by
     refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
     fun_prop
@@ -714,18 +718,18 @@ theorem isLineWithEnds_cylRadial (z : Circle) :
     refine ⟨fun t₁ t₂ h => ?_, fun ⟨p, hp⟩ => ?_⟩
     · have h1 := Prod.ext_iff.mp (congrArg Subtype.val (congrArg Subtype.val h))
       exact Subtype.ext (by dsimp [f] at h1; linarith [h1.1])
-    · refine ⟨⟨p.1.1 - 1, ⟨by linarith [p.2.1.1], by linarith [p.2.1.2]⟩⟩, ?_⟩
+    · refine ⟨⟨p.val.1 - 1, ⟨by linarith [p.property.1.1], by linarith [p.property.1.2]⟩⟩, ?_⟩
       apply Subtype.ext
       apply Subtype.ext
       apply Prod.ext
       · dsimp [f]; ring
       · exact hp.symm
-  let e : unitInterval ≃ₜ ↥{p : ClosedCylinder | p.1.2 = z} :=
+  let e : unitInterval ≃ₜ ↥{p : ClosedCylinder | p.val.2 = z} :=
     Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective f hf_bij) hf_cont
   refine ⟨e, ?_, ?_⟩
-  · change (f 0).1 = cylEnd 1 (by norm_num) z
+  · change (f 0).val = cylEnd 1 (by norm_num) z
     ext <;> simp [f, cylEnd]
-  · change (f 1).1 = cylEnd 2 (by norm_num) z
+  · change (f 1).val = cylEnd 2 (by norm_num) z
     ext
     · dsimp [f, cylEnd]; norm_num
     · rfl
@@ -751,7 +755,7 @@ theorem isCappedSplit_handle_unpinched {S : Type w} [TopologicalSpace S] [T2Spac
       C_unp 0 = GluedSpace.inr hb_inj '' range (cylEnd 1 (by norm_num)) ∧
       C_unp 1 = GluedSpace.inr hb_inj '' range (cylEnd 2 (by norm_num)) ∧
       S₁ ∩ S₂ = GluedSpace.inl hb_inj '' (Subtype.val ⁻¹' (subBd Λ₁ ∪ subBd Λ₂)) ∧
-      (∀ y : ↥(univ \ (Λ₁ ∪ Λ₂) : Set S), ι_unp ⟨GluedSpace.inl hb_inj y, ⟨y, rfl⟩⟩ = y.1) := by
+      (∀ y : ↥(univ \ (Λ₁ ∪ Λ₂) : Set S), ι_unp ⟨GluedSpace.inl hb_inj y, ⟨y, rfl⟩⟩ = y.val) := by
   have : CompactSpace S := hS.1
   have hX_closed : IsClosed (univ \ (Λ₁ ∪ Λ₂) : Set S) :=
     isClosed_univ.sdiff (hΛ₁_open.union hΛ₂_open)
@@ -785,15 +789,15 @@ theorem isCappedSplit_handle_unpinched {S : Type w} [TopologicalSpace S] [T2Spac
   have hι_emb : IsEmbedding ι_unp :=
     hX_closed.isClosedEmbedding_subtypeVal.isEmbedding.comp e₁.symm.isEmbedding
   have hι_inl : ∀ y : ↥(univ \ (Λ₁ ∪ Λ₂) : Set S),
-      ι_unp ⟨GluedSpace.inl hb_inj y, ⟨y, rfl⟩⟩ = y.1 := by
+      ι_unp ⟨GluedSpace.inl hb_inj y, ⟨y, rfl⟩⟩ = y.val := by
     intro y
-    change (e₁.symm (e₁ y)).1 = y.1
+    change (e₁.symm (e₁ y)).val = y.val
     rw [e₁.symm_apply_apply]
   have hι_range : range ι_unp = univ \ (Λ₁ ∪ Λ₂) := by
     ext x
     constructor
     · rintro ⟨z, rfl⟩
-      exact (e₁.symm z).2
+      exact (e₁.symm z).property
     · intro hx
       exact ⟨⟨GluedSpace.inl hb_inj ⟨x, hx⟩, ⟨⟨x, hx⟩, rfl⟩⟩, hι_inl ⟨x, hx⟩⟩
   have hC0_inl : C_unp 0 = GluedSpace.inl hb_inj '' (Subtype.val ⁻¹' subBd Λ₁) := by
@@ -805,18 +809,18 @@ theorem isCappedSplit_handle_unpinched {S : Type w} [TopologicalSpace S] [T2Spac
         rw [bd_cylinder]
         exact .inl ⟨z, rfl⟩
       refine ⟨b ⟨cylEnd 1 m1 z, hmem⟩, ?_, (GluedSpace.inl_eq_inr hb_inj).mpr ⟨hmem, rfl⟩⟩
-      change (b ⟨cylEnd 1 m1 z, hmem⟩).1 ∈ subBd Λ₁
+      change (b ⟨cylEnd 1 m1 z, hmem⟩).val ∈ subBd Λ₁
       rw [handleGlueMap_cylEnd_one]
-      exact (g₁ z).2
+      exact (g₁ z).property
     · rintro ⟨y, hy, rfl⟩
-      let z := g₁.symm ⟨y.1, hy⟩
+      let z := g₁.symm ⟨y.val, hy⟩
       have hmem : cylEnd 1 m1 z ∈ bd ↥ClosedCylinder := by
         rw [bd_cylinder]
         exact .inl ⟨z, rfl⟩
       have hby : y = b ⟨cylEnd 1 m1 z, hmem⟩ := by
         apply Subtype.ext
         rw [handleGlueMap_cylEnd_one]
-        exact (congrArg Subtype.val (g₁.apply_symm_apply ⟨y.1, hy⟩)).symm
+        exact (congrArg Subtype.val (g₁.apply_symm_apply ⟨y.val, hy⟩)).symm
       exact ⟨cylEnd 1 m1 z, ⟨z, rfl⟩, ((GluedSpace.inl_eq_inr hb_inj).mpr ⟨hmem, hby⟩).symm⟩
   have hC1_inl : C_unp 1 = GluedSpace.inl hb_inj '' (Subtype.val ⁻¹' subBd Λ₂) := by
     change GluedSpace.inr hb_inj '' range (cylEnd 2 m2) = _
@@ -827,18 +831,18 @@ theorem isCappedSplit_handle_unpinched {S : Type w} [TopologicalSpace S] [T2Spac
         rw [bd_cylinder]
         exact .inr ⟨z, rfl⟩
       refine ⟨b ⟨cylEnd 2 m2 z, hmem⟩, ?_, (GluedSpace.inl_eq_inr hb_inj).mpr ⟨hmem, rfl⟩⟩
-      change (b ⟨cylEnd 2 m2 z, hmem⟩).1 ∈ subBd Λ₂
+      change (b ⟨cylEnd 2 m2 z, hmem⟩).val ∈ subBd Λ₂
       rw [handleGlueMap_cylEnd_two]
-      exact (g₂ z).2
+      exact (g₂ z).property
     · rintro ⟨y, hy, rfl⟩
-      let z := g₂.symm ⟨y.1, hy⟩
+      let z := g₂.symm ⟨y.val, hy⟩
       have hmem : cylEnd 2 m2 z ∈ bd ↥ClosedCylinder := by
         rw [bd_cylinder]
         exact .inr ⟨z, rfl⟩
       have hby : y = b ⟨cylEnd 2 m2 z, hmem⟩ := by
         apply Subtype.ext
         rw [handleGlueMap_cylEnd_two]
-        exact (congrArg Subtype.val (g₂.apply_symm_apply ⟨y.1, hy⟩)).symm
+        exact (congrArg Subtype.val (g₂.apply_symm_apply ⟨y.val, hy⟩)).symm
       exact ⟨cylEnd 2 m2 z, ⟨z, rfl⟩, ((GluedSpace.inl_eq_inr hb_inj).mpr ⟨hmem, hby⟩).symm⟩
   have hiUnion2 : ∀ {α : Type w} (f : Fin 2 → Set α), (⋃ i : Fin 2, f i) = f 0 ∪ f 1 := by
     intro α f
@@ -882,12 +886,12 @@ theorem isCappedSplit_handle_unpinched {S : Type w} [TopologicalSpace S] [T2Spac
     · rw [Set.disjoint_left]
       rintro _ ⟨_, ⟨z₁, rfl⟩, rfl⟩ ⟨_, ⟨z₂, rfl⟩, he⟩
       have h1 := GluedSpace.inr_injective hb_inj he
-      have h2 : (2 : ℝ) = 1 := congrArg (fun p : ClosedCylinder => p.1.1) h1
+      have h2 : (2 : ℝ) = 1 := congrArg (fun p : ClosedCylinder => p.val.1) h1
       norm_num at h2
     · rw [Set.disjoint_left]
       rintro _ ⟨_, ⟨z₁, rfl⟩, rfl⟩ ⟨_, ⟨z₂, rfl⟩, he⟩
       have h1 := GluedSpace.inr_injective hb_inj he
-      have h2 : (1 : ℝ) = 2 := congrArg (fun p : ClosedCylinder => p.1.1) h1
+      have h2 : (1 : ℝ) = 2 := congrArg (fun p : ClosedCylinder => p.val.1) h1
       norm_num at h2
     · exact (hij rfl).elim
   · intro i
@@ -946,27 +950,27 @@ noncomputable def handlePinchRetract {S : Type w} [TopologicalSpace S] {Λ₁ Λ
     (g₁ : Circle ≃ₜ ↥(subBd Λ₁)) (g₂ : Circle ≃ₜ ↥(subBd Λ₂))
     (hb_inj : Function.Injective (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂))
     (cMap₁ cMap₂ : ℝ × Circle → S)
-    (hcMap₁_zero : ∀ z : Circle, cMap₁ (0, z) = (g₁ z).1)
-    (hcMap₂_zero : ∀ z : Circle, cMap₂ (0, z) = (g₂ z).1) :
+    (hcMap₁_zero : ∀ z : Circle, cMap₁ (0, z) = (g₁ z).val)
+    (hcMap₂_zero : ∀ z : Circle, cMap₂ (0, z) = (g₂ z).val) :
     GluedSpace hb_inj → S :=
   Quotient.lift
     (fun a => match a with
-      | .inl x => x.1
+      | .inl x => x.val
       | .inr q =>
-        if q.down.1.1 ≤ 3 / 2 then cMap₁ (q.down.1.1 - 1, q.down.1.2)
-        else cMap₂ (2 - q.down.1.1, q.down.1.2))
+        if q.down.val.1 ≤ 3 / 2 then cMap₁ (q.down.val.1 - 1, q.down.val.2)
+        else cMap₂ (2 - q.down.val.1, q.down.val.2))
     (by
       have hagree : ∀ z : ↥(bd ↥ClosedCylinder),
-          (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂ z).1 =
-            if z.1.1.1 ≤ 3 / 2 then cMap₁ (z.1.1.1 - 1, z.1.1.2)
-            else cMap₂ (2 - z.1.1.1, z.1.1.2) := by
+          (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂ z).val =
+            if z.val.val.1 ≤ 3 / 2 then cMap₁ (z.val.val.1 - 1, z.val.val.2)
+            else cMap₂ (2 - z.val.val.1, z.val.val.2) := by
         intro z
         rcases handleGlueMap_fst_eq_one_or_two z with h1 | h2
         · have hle : (1 : ℝ) ≤ 3 / 2 := by norm_num
-          change (if z.1.1.1 ≤ 3 / 2 then (g₁ z.1.1.2).1 else (g₂ z.1.1.2).1) = _
+          change (if z.val.val.1 ≤ 3 / 2 then (g₁ z.val.val.2).val else (g₂ z.val.val.2).val) = _
           simp only [h1, hle, ↓reduceIte, sub_self, hcMap₁_zero]
         · have hnot : ¬ ((2 : ℝ) ≤ 3 / 2) := by norm_num
-          change (if z.1.1.1 ≤ 3 / 2 then (g₁ z.1.1.2).1 else (g₂ z.1.1.2).1) = _
+          change (if z.val.val.1 ≤ 3 / 2 then (g₁ z.val.val.2).val else (g₂ z.val.val.2).val) = _
           simp only [h2, hnot, ↓reduceIte, sub_self, hcMap₂_zero]
       rintro a a' (rfl | ⟨z, rfl, rfl⟩ | ⟨z, rfl, rfl⟩)
       · rfl
@@ -980,11 +984,11 @@ theorem handlePinchRetract_inl {S : Type w} [TopologicalSpace S] {Λ₁ Λ₂ : 
     (g₁ : Circle ≃ₜ ↥(subBd Λ₁)) (g₂ : Circle ≃ₜ ↥(subBd Λ₂))
     (hb_inj : Function.Injective (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂))
     (cMap₁ cMap₂ : ℝ × Circle → S)
-    (hcMap₁_zero : ∀ z : Circle, cMap₁ (0, z) = (g₁ z).1)
-    (hcMap₂_zero : ∀ z : Circle, cMap₂ (0, z) = (g₂ z).1)
+    (hcMap₁_zero : ∀ z : Circle, cMap₁ (0, z) = (g₁ z).val)
+    (hcMap₂_zero : ∀ z : Circle, cMap₂ (0, z) = (g₂ z).val)
     (x : ↥(univ \ (Λ₁ ∪ Λ₂) : Set S)) :
     handlePinchRetract hΛ₁_open hΛ₂_open hd g₁ g₂ hb_inj cMap₁ cMap₂
-      hcMap₁_zero hcMap₂_zero (GluedSpace.inl hb_inj x) = x.1 := rfl
+      hcMap₁_zero hcMap₂_zero (GluedSpace.inl hb_inj x) = x.val := rfl
 
 theorem handlePinchRetract_inr_one {S : Type w} [TopologicalSpace S] {Λ₁ Λ₂ : Set S}
     (hΛ₁_open : IsOpen Λ₁) (hΛ₂_open : IsOpen Λ₂)
@@ -992,12 +996,13 @@ theorem handlePinchRetract_inr_one {S : Type w} [TopologicalSpace S] {Λ₁ Λ�
     (g₁ : Circle ≃ₜ ↥(subBd Λ₁)) (g₂ : Circle ≃ₜ ↥(subBd Λ₂))
     (hb_inj : Function.Injective (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂))
     (cMap₁ cMap₂ : ℝ × Circle → S)
-    (hcMap₁_zero : ∀ z : Circle, cMap₁ (0, z) = (g₁ z).1)
-    (hcMap₂_zero : ∀ z : Circle, cMap₂ (0, z) = (g₂ z).1)
-    (q : ClosedCylinder) (hq : q.1.1 ≤ 3 / 2) :
+    (hcMap₁_zero : ∀ z : Circle, cMap₁ (0, z) = (g₁ z).val)
+    (hcMap₂_zero : ∀ z : Circle, cMap₂ (0, z) = (g₂ z).val)
+    (q : ClosedCylinder) (hq : q.val.1 ≤ 3 / 2) :
     handlePinchRetract hΛ₁_open hΛ₂_open hd g₁ g₂ hb_inj cMap₁ cMap₂
-      hcMap₁_zero hcMap₂_zero (GluedSpace.inr hb_inj q) = cMap₁ (q.1.1 - 1, q.1.2) := by
-  change (if q.1.1 ≤ 3 / 2 then cMap₁ (q.1.1 - 1, q.1.2) else cMap₂ (2 - q.1.1, q.1.2)) = _
+      hcMap₁_zero hcMap₂_zero (GluedSpace.inr hb_inj q) = cMap₁ (q.val.1 - 1, q.val.2) := by
+  change (if q.val.1 ≤
+      3 / 2 then cMap₁ (q.val.1 - 1, q.val.2) else cMap₂ (2 - q.val.1, q.val.2)) = _
   simp only [hq, ↓reduceIte]
 
 theorem handlePinchRetract_inr_two {S : Type w} [TopologicalSpace S] {Λ₁ Λ₂ : Set S}
@@ -1006,12 +1011,13 @@ theorem handlePinchRetract_inr_two {S : Type w} [TopologicalSpace S] {Λ₁ Λ�
     (g₁ : Circle ≃ₜ ↥(subBd Λ₁)) (g₂ : Circle ≃ₜ ↥(subBd Λ₂))
     (hb_inj : Function.Injective (handleGlueMap hΛ₁_open hΛ₂_open hd g₁ g₂))
     (cMap₁ cMap₂ : ℝ × Circle → S)
-    (hcMap₁_zero : ∀ z : Circle, cMap₁ (0, z) = (g₁ z).1)
-    (hcMap₂_zero : ∀ z : Circle, cMap₂ (0, z) = (g₂ z).1)
-    (q : ClosedCylinder) (hq : ¬ q.1.1 ≤ 3 / 2) :
+    (hcMap₁_zero : ∀ z : Circle, cMap₁ (0, z) = (g₁ z).val)
+    (hcMap₂_zero : ∀ z : Circle, cMap₂ (0, z) = (g₂ z).val)
+    (q : ClosedCylinder) (hq : ¬ q.val.1 ≤ 3 / 2) :
     handlePinchRetract hΛ₁_open hΛ₂_open hd g₁ g₂ hb_inj cMap₁ cMap₂
-      hcMap₁_zero hcMap₂_zero (GluedSpace.inr hb_inj q) = cMap₂ (2 - q.1.1, q.1.2) := by
-  change (if q.1.1 ≤ 3 / 2 then cMap₁ (q.1.1 - 1, q.1.2) else cMap₂ (2 - q.1.1, q.1.2)) = _
+      hcMap₁_zero hcMap₂_zero (GluedSpace.inr hb_inj q) = cMap₂ (2 - q.val.1, q.val.2) := by
+  change (if q.val.1 ≤
+      3 / 2 then cMap₁ (q.val.1 - 1, q.val.2) else cMap₂ (2 - q.val.1, q.val.2)) = _
   simp only [hq, ↓reduceIte]
 
 end PaperLib.GraphMinor.GM15

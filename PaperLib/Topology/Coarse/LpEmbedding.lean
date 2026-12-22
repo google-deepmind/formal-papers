@@ -42,6 +42,11 @@ $\ell^p$-direct sum.
   `CoarseSpace.exists_discrete_metricSpace_nat_not_finite_closedBall`: coarse embedding of
   $\mathbb{Z}$ into $\ell^p(\mathbb{N})$ and an example of a discrete metric on $\mathbb{N}$
   without finite closed balls.
+
+## References
+
+* Jintao Deng, Geng Tian, *Higher-order derivatives and their applications to diffeomorphism
+  groups*, arXiv:2610.40062 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +96,7 @@ private lemma eLpNorm_toReal_rpow_eq_sum_atoms
     obtain ⟨x, hx⟩ : ∃ x, v x ≠ 0 := Function.ne_iff.mp hv0
     have hsub : A v ⊆ (s x) ⁻¹' {v x} := Set.iInter_subset (fun y ↦ (s y) ⁻¹' {v y}) x
     have hlt : μ ((s x) ⁻¹' {v x}) < ∞ :=
-      SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top (s x) (hs x) (v x) hx
+      SimpleFunc.measure_preimage_lt_top_of_memLp hp_top (s x) (hs x) (v x) hx
     exact (lt_of_le_of_lt (measure_mono hsub) hlt).ne
   have hlint : ∫⁻ ω, ‖g ω‖ₑ ^ p.toReal ∂μ =
       ∑ v ∈ P.erase 0, μ (A v) * ‖c v‖ₑ ^ p.toReal := by
@@ -164,7 +169,7 @@ theorem exists_finset_lp_approx_of_Lp_ennreal
   let e : Fin Q.card ≃ Q := (Finset.equivFin Q).symm
   let w : (E → ℝ) → ℝ := fun v ↦ (μ (A v)).toReal ^ (1 / p.toReal)
   let raw : E → ℕ → ℝ := fun x n ↦
-    if hn : n < Q.card then w (e ⟨n, hn⟩).1 * (e ⟨n, hn⟩).1 x else 0
+    if hn : n < Q.card then w (e ⟨n, hn⟩).val * (e ⟨n, hn⟩).val x else 0
   have hmem : ∀ x : E, Memℓp (raw x) p := fun x ↦ by
     rw [memℓp_gen_iff hp_pos]
     refine summable_of_ne_finset_zero (s := Finset.range Q.card) fun n hn ↦ ?_
@@ -172,7 +177,7 @@ theorem exists_finset_lp_approx_of_Lp_ennreal
     simp [raw, hge, Real.zero_rpow hp_pos.ne']
   let f : E → lp (fun _ : ℕ ↦ ℝ) p := fun x ↦ ⟨raw x, hmem x⟩
   have hsum_raw : ∀ (c : (E → ℝ) → ℝ) (g : ℕ → ℝ),
-      (∀ n, g n = if hn : n < Q.card then w (e ⟨n, hn⟩).1 * c (e ⟨n, hn⟩).1 else 0) →
+      (∀ n, g n = if hn : n < Q.card then w (e ⟨n, hn⟩).val * c (e ⟨n, hn⟩).val else 0) →
       ∑' n : ℕ, ‖g n‖ ^ p.toReal = ∑ v ∈ Q, (μ (A v)).toReal * |c v| ^ p.toReal := by
     intro c g hg
     rw [tsum_eq_sum (s := Finset.range Q.card) (fun n hn ↦ by
@@ -180,16 +185,16 @@ theorem exists_finset_lp_approx_of_Lp_ennreal
       simp [hg n, hge, Real.zero_rpow hp_pos.ne'])]
     calc
       ∑ n ∈ Finset.range Q.card, ‖g n‖ ^ p.toReal
-          = ∑ i : Fin Q.card, ‖g i.1‖ ^ p.toReal := (Fin.sum_univ_eq_sum_range _ Q.card).symm
-      _ = ∑ i : Fin Q.card, (μ (A (e i).1)).toReal * |c (e i).1| ^ p.toReal := by
+          = ∑ i : Fin Q.card, ‖g i.val‖ ^ p.toReal := (Fin.sum_univ_eq_sum_range _ Q.card).symm
+      _ = ∑ i : Fin Q.card, (μ (A (e i).val)).toReal * |c (e i).val| ^ p.toReal := by
             refine Finset.sum_congr rfl fun i _ ↦ ?_
-            rw [hg i.1, dite_eq_left i.2, Real.norm_eq_abs, abs_mul,
+            rw [hg i.val, dite_eq_left i.isLt, Real.norm_eq_abs, abs_mul,
               Real.mul_rpow (abs_nonneg _) (abs_nonneg _),
               abs_of_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _),
               ← Real.rpow_mul ENNReal.toReal_nonneg, one_div_mul_cancel hp_pos.ne',
               Real.rpow_one]
-      _ = ∑ v : Q, (μ (A v.1)).toReal * |c v.1| ^ p.toReal :=
-            Equiv.sum_comp e (fun v : Q ↦ (μ (A v.1)).toReal * |c v.1| ^ p.toReal)
+      _ = ∑ v : Q, (μ (A v.val)).toReal * |c v.val| ^ p.toReal :=
+            Equiv.sum_comp e (fun v : Q ↦ (μ (A v.val)).toReal * |c v.val| ^ p.toReal)
       _ = ∑ v ∈ Q, (μ (A v)).toReal * |c v| ^ p.toReal :=
             Finset.sum_coe_sort Q (fun v ↦ (μ (A v)).toReal * |c v| ^ p.toReal)
   have hnorm_eq : ∀ x : E, ‖f x‖ = ‖(s_lp x : Lp ℝ p μ)‖ := fun x ↦ by
@@ -205,7 +210,7 @@ theorem exists_finset_lp_approx_of_Lp_ennreal
     dsimp only
     rw [lp.norm_rpow_eq_tsum hp_pos (f x - f y)]
     have hg : ∀ n : ℕ, (⇑(f x - f y)) n = if hn : n < Q.card then
-        w (e ⟨n, hn⟩).1 * ((e ⟨n, hn⟩).1 x - (e ⟨n, hn⟩).1 y) else 0 := by
+        w (e ⟨n, hn⟩).val * ((e ⟨n, hn⟩).val x - (e ⟨n, hn⟩).val y) else 0 := by
       intro n
       change raw x n - raw y n = _
       by_cases hn : n < Q.card <;> simp [raw, hn, mul_sub]
@@ -738,11 +743,11 @@ theorem exists_isCoarseEmbedding_lp_of_Lp_of_finite_closedBall_ennreal
       simpa only [h', sub_self, sub_zero, N] using this
     linarith [inDyadicShell_le hx]
   have happrox : ∀ k : ℕ, ∃ f : A k → lp (fun _ : ℕ ↦ ℝ) p,
-      (∀ x : A k, |‖f x‖ - N x.1| < 1 / 2) ∧
-      (∀ x y : A k, |‖f x - f y‖ - ‖h' x.1 - h' y.1‖| < 1) := fun k ↦ by
+      (∀ x : A k, |‖f x‖ - N x.val| < 1 / 2) ∧
+      (∀ x y : A k, |‖f x - f y‖ - ‖h' x.val - h' y.val‖| < 1) := fun k ↦ by
     have _ : Finite (A k) := (hA_fin k).to_subtype
     obtain ⟨f, hf1, hf2⟩ := exists_finset_lp_approx_of_Lp_ennreal hp₁ hp_top
-      (fun x : A k ↦ h' x.1) (by norm_num : (0 : ℝ) < 1 / 2)
+      (fun x : A k ↦ h' x.val) (by norm_num : (0 : ℝ) < 1 / 2)
     refine ⟨f, hf1, fun x y ↦ by simpa [show (2 : ℝ) * (1 / 2) = 1 by norm_num] using hf2 x y⟩
   choose f₀ hf₀_norm hf₀_diff using happrox
   let f : ℕ → X → lp (fun _ : ℕ ↦ ℝ) p := fun k x ↦

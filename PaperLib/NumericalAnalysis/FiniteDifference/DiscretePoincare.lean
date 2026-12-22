@@ -64,6 +64,9 @@ All results in this module are proved under standard Lean axioms
   DOI: `10.1007/978-3-030-04306-3`.
 * G. Strang, *The discrete cosine transform*, SIAM Rev. **41** (1999), no. 1, 135–147,
   DOI: `10.1137/S0036144598336745`.
+* Shiheng Zhang, Jingwei Hu, *A separable and asymptotic-preserving dynamical low-rank method
+  for the Vlasov-Poisson-Fokker-Planck system*, arXiv:2601.11900 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -259,7 +262,7 @@ theorem dotProduct_neumannLaplacian1D_mulVec_eq_sum_dct (N : ℕ) (w : Fin N →
 `4 sin²(π / (2 N)) ∑ j, (v j - discreteMean N v)² ≤ ∑ i : Fin (N - 1), (v_{i+1} - v_i)²`. -/
 theorem four_mul_sin_sq_pi_div_two_mul_le_neumann_energy (N : ℕ) [NeZero N] (v : Fin N → ℝ) :
     4 * Real.sin (Real.pi / (2 * (N : ℝ))) ^ 2 * ∑ j : Fin N, (v j - discreteMean N v) ^ 2 ≤
-      ∑ i : Fin (N - 1), (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1, by omega⟩) ^ 2 := by
+      ∑ i : Fin (N - 1), (v ⟨i.val + 1, by omega⟩ - v ⟨i.val, by omega⟩) ^ 2 := by
   by_cases hN1 : N = 1
   · subst hN1
     simp
@@ -280,7 +283,7 @@ theorem four_mul_sin_sq_pi_div_two_mul_le_neumann_energy (N : ℕ) [NeZero N] (v
       by_cases hk : k = 0
       · subst hk; simp [hy0]
       · have hk1 : (⟨1, by omega⟩ : Fin N) ≤ k := by
-          change 1 ≤ k.1
+          change 1 ≤ k.val
           exact Nat.pos_of_ne_zero fun h0 ↦ hk (Fin.ext h0)
         have hle : neumannLaplacian1DEig N ⟨1, by omega⟩ ≤ neumannLaplacian1DEig N k :=
           (strictMono_neumannLaplacian1DEig N).monotone hk1
@@ -297,7 +300,7 @@ theorem four_mul_sin_sq_pi_div_two_mul_le_neumann_energy (N : ℕ) [NeZero N] (v
       simp only [dotProduct, ← sq] at hd
       simpa [y, w] using hd
     have hspec : ∑ k : Fin N, neumannLaplacian1DEig N k * (y k) ^ 2 =
-        ∑ i : Fin (N - 1), (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1, by omega⟩) ^ 2 := by
+        ∑ i : Fin (N - 1), (v ⟨i.val + 1, by omega⟩ - v ⟨i.val, by omega⟩) ^ 2 := by
       rw [← dotProduct_neumannLaplacian1D_mulVec_eq_sum_dct N w,
         dotProduct_sub_discreteMean_neumannLaplacian1D_mulVec, dotProduct_neumannLaplacian1D_mulVec]
     rw [← hy_norm, ← hspec]
@@ -311,7 +314,7 @@ theorem four_div_sq_mul_sin_sq_le_weighted_neumann_energy (N : ℕ) [NeZero N] {
     (hdv : 0 < dv) (v : Fin N → ℝ) :
     (4 / dv ^ 2 * Real.sin (Real.pi / (2 * (N : ℝ))) ^ 2) *
         (∑ j : Fin N, (v j - discreteMean N v) ^ 2 * dv) ≤
-      (1 / dv) * ∑ i : Fin (N - 1), (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1, by omega⟩) ^ 2 := by
+      (1 / dv) * ∑ i : Fin (N - 1), (v ⟨i.val + 1, by omega⟩ - v ⟨i.val, by omega⟩) ^ 2 := by
   have hbase := four_mul_sin_sq_pi_div_two_mul_le_neumann_energy N v
   have hscaled := mul_le_mul_of_nonneg_left hbase (by positivity : 0 ≤ 1 / dv)
   have hlhs :
@@ -479,13 +482,13 @@ private theorem neumannPoincare_two_eq_witness :
     discreteMean 2 v = 0 ∧
       ∑ j : Fin 2, (v j - discreteMean 2 v) ^ 2 = 2 ∧
       4 * Real.sin (Real.pi / (2 * (2 : ℝ))) ^ 2 * ∑ j : Fin 2, (v j - discreteMean 2 v) ^ 2 =
-        ∑ i : Fin (2 - 1), (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1, by omega⟩) ^ 2 := by
+        ∑ i : Fin (2 - 1), (v ⟨i.val + 1, by omega⟩ - v ⟨i.val, by omega⟩) ^ 2 := by
   intro v
   have hmean : discreteMean 2 v = 0 := by
     simp [discreteMean_def, Fin.sum_univ_two, v]
   have hvar : ∑ j : Fin 2, (v j - discreteMean 2 v) ^ 2 = 2 := by
     rw [hmean]; norm_num [Fin.sum_univ_two, v]
-  have henergy : ∑ i : Fin (2 - 1), (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1, by omega⟩) ^ 2 = 4 := by
+  have henergy : ∑ i : Fin (2 - 1), (v ⟨i.val + 1, by omega⟩ - v ⟨i.val, by omega⟩) ^ 2 = 4 := by
     norm_num [Fin.sum_univ_one, v]
   have hsin : 4 * Real.sin (Real.pi / (2 * (2 : ℝ))) ^ 2 = 2 := by
     rw [show Real.pi / (2 * (2 : ℝ)) = Real.pi / 4 by ring, Real.sin_pi_div_four, div_pow,
@@ -501,13 +504,13 @@ private theorem neumannPoincare_three_eq_witness :
     discreteMean 3 v = 0 ∧
       ∑ j : Fin 3, (v j - discreteMean 3 v) ^ 2 = 2 ∧
       4 * Real.sin (Real.pi / (2 * (3 : ℝ))) ^ 2 * ∑ j : Fin 3, (v j - discreteMean 3 v) ^ 2 =
-        ∑ i : Fin (3 - 1), (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1, by omega⟩) ^ 2 := by
+        ∑ i : Fin (3 - 1), (v ⟨i.val + 1, by omega⟩ - v ⟨i.val, by omega⟩) ^ 2 := by
   intro v
   have hmean : discreteMean 3 v = 0 := by
     simp [discreteMean_def, Fin.sum_univ_three, v]
   have hvar : ∑ j : Fin 3, (v j - discreteMean 3 v) ^ 2 = 2 := by
     rw [hmean]; norm_num [Fin.sum_univ_three, v]
-  have henergy : ∑ i : Fin (3 - 1), (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1, by omega⟩) ^ 2 = 2 := by
+  have henergy : ∑ i : Fin (3 - 1), (v ⟨i.val + 1, by omega⟩ - v ⟨i.val, by omega⟩) ^ 2 = 2 := by
     rw [Fin.sum_univ_two]
     norm_num [v]
   have hsin : 4 * Real.sin (Real.pi / (2 * (3 : ℝ))) ^ 2 = 1 := by
@@ -521,14 +524,14 @@ private theorem neumannPoincare_three_strict_witness :
     let v : Fin 3 → ℝ := ![1, -2, 1]
     discreteMean 3 v = 0 ∧
       4 * Real.sin (Real.pi / (2 * (3 : ℝ))) ^ 2 * ∑ j : Fin 3, (v j - discreteMean 3 v) ^ 2 <
-        ∑ i : Fin (3 - 1), (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1, by omega⟩) ^ 2 := by
+        ∑ i : Fin (3 - 1), (v ⟨i.val + 1, by omega⟩ - v ⟨i.val, by omega⟩) ^ 2 := by
   intro v
   have hmean : discreteMean 3 v = 0 := by
     rw [discreteMean_def, Fin.sum_univ_three]
     norm_num [v]
   have hvar : ∑ j : Fin 3, (v j - discreteMean 3 v) ^ 2 = 6 := by
     rw [hmean]; norm_num [Fin.sum_univ_three, v]
-  have henergy : ∑ i : Fin (3 - 1), (v ⟨i.1 + 1, by omega⟩ - v ⟨i.1, by omega⟩) ^ 2 = 18 := by
+  have henergy : ∑ i : Fin (3 - 1), (v ⟨i.val + 1, by omega⟩ - v ⟨i.val, by omega⟩) ^ 2 = 18 := by
     rw [Fin.sum_univ_two]
     norm_num [v]
   have hsin : 4 * Real.sin (Real.pi / (2 * (3 : ℝ))) ^ 2 = 1 := by

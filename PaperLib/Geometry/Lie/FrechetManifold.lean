@@ -42,6 +42,12 @@ and Fréchet Lie groups, proved under standard Lean axioms.
   `FrechetLie.IsFrechetLieGroup.isSmooth_mul_right`,
   `FrechetLie.IsFrechetLieGroup.isTopologicalGroup`.
 - `FrechetLie.isFrechetLieGroup_natPi_additive`, `FrechetLie.not_isSmooth_abs_real`.
+
+## References
+
+* Philipp J. di Dio, *Linear Operators $T:\mathbb{R}[x_1,\dots,x_n]\to\mathbb{R}[x_1,\dots,x_n]$
+  and $K$-Positivity Preserver: A Short Review*, arXiv:2602.00967 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -71,7 +77,7 @@ private theorem bastiani_contDiffOnNat_of_open_cover {H₂ : Type*}
     intro ⟨x, hx⟩
     obtain ⟨v, hv_open, hxv, hf_uv⟩ := hloc x hx
     exact ((BastianiDiff.contDiffOnNat_zero.mp hf_uv).continuousAt
-      ((hu.inter hv_open).mem_nhds ⟨hx, hxv⟩)).comp continuousAt_subtype_val
+      ((hu.inter hv_open).mem_nhds ⟨hx, hxv⟩)).comp continuousAt_subtypeVal
   | succ m ih =>
     intro E₁ _ _ _ _ _ f u hu hloc
     have hcont : ContinuousOn f u := by
@@ -79,7 +85,7 @@ private theorem bastiani_contDiffOnNat_of_open_cover {H₂ : Type*}
       intro ⟨x, hx⟩
       obtain ⟨v, hv_open, hxv, hf_uv⟩ := hloc x hx
       exact ((BastianiDiff.contDiffOnNat_succ.mp hf_uv).1.continuousAt
-        ((hu.inter hv_open).mem_nhds ⟨hx, hxv⟩)).comp continuousAt_subtype_val
+        ((hu.inter hv_open).mem_nhds ⟨hx, hxv⟩)).comp continuousAt_subtypeVal
     classical
     have hex : ∀ x : E₁, x ∈ u →
         ∃ (v : Set E₁) (dfx : E₁ → E₁ →L[ℝ] H₂),

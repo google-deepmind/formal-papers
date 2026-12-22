@@ -26,7 +26,11 @@ classical Jacobi theta functions $\theta_{00}, \theta_{01}, \theta_{10}, \theta_
   `PaperLib.UpperHalfPlane.theta10_sq_sub_theta11_sq`.
 - **Half-tau bilinear and duplication identities**:
   `PaperLib.UpperHalfPlane.theta00_mul_theta01_eq`,
+  `PaperLib.UpperHalfPlane.theta00_mul_theta01_eq_eta`,
   `PaperLib.UpperHalfPlane.theta11_mul_theta10_eq`,
+  `PaperLib.UpperHalfPlane.theta10_mul_theta11_eq_eta`,
+  `PaperLib.UpperHalfPlane.theta01_two_mul_theta11_two`,
+  `PaperLib.UpperHalfPlane.theta00_two_mul_theta10_two`,
   `PaperLib.UpperHalfPlane.theta11_half_mul_theta10_half_sub`,
   `PaperLib.UpperHalfPlane.theta11_half_mul_theta10_zero`,
   `PaperLib.UpperHalfPlane.theta10_half_mul_theta01_mul_theta11`,
@@ -39,6 +43,12 @@ classical Jacobi theta functions $\theta_{00}, \theta_{01}, \theta_{10}, \theta_
 - **Concrete non-vacuity witnesses at $\tau = i$**:
   `PaperLib.UpperHalfPlane.theta00_sq_add_theta01_sq_I_zero`,
   `PaperLib.UpperHalfPlane.theta11_half_mul_theta10_zero_I`.
+
+## References
+
+* Minoru Wakimoto, *A note on Appell's functions related to the denominators of affine Lie
+  superalgebras $\widehat{sl}(2|1)$ and $\widehat{osp}(3|2)$*, arXiv:2305.08618 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -132,7 +142,7 @@ private lemma neg_one_zpow_sub_complex (a b : ℤ) :
 private lemma cexp_theta01_factor (n : ℤ) :
     cexp (2 * π * Complex.I * (n : ℂ) * (1 / 2 : ℂ)) = (-1 : ℂ) ^ n := by
   rw [show 2 * π * Complex.I * (n : ℂ) * (1 / 2 : ℂ) = (n : ℂ) * (π * Complex.I) by ring,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    exp_intCast_mul, Complex.exp_pi_mul_I]
 
 private lemma cexp_theta01_term_eq (τ : ℍ) (z : ℂ) (n : ℤ) :
     cexp (π * Complex.I * (n : ℂ) ^ 2 * (τ : ℂ) + 2 * π * Complex.I * (n : ℂ) * (z + 1 / 2)) =
@@ -144,7 +154,7 @@ private lemma cexp_theta11_factor (n : ℤ) :
     cexp (2 * π * Complex.I * ((n : ℂ) + 1 / 2) * (1 / 2 : ℂ)) = Complex.I * (-1 : ℂ) ^ n := by
   rw [show 2 * π * Complex.I * ((n : ℂ) + 1 / 2) * (1 / 2 : ℂ) =
       π / 2 * Complex.I + (n : ℂ) * (π * Complex.I) by ring,
-    Complex.exp_add, Complex.exp_pi_div_two_mul_I, Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    Complex.exp_add, Complex.exp_pi_div_two_mul_I, exp_intCast_mul, Complex.exp_pi_mul_I]
 
 private lemma cexp_theta11_term_eq (τ : ℍ) (z : ℂ) (n : ℤ) :
     cexp (π * Complex.I * ((n : ℂ) + 1 / 2) ^ 2 * (τ : ℂ) +
@@ -281,7 +291,7 @@ theorem theta00_sq_sub_theta01_sq (τ : ℍ) (z : ℂ) :
 private lemma exp_half_tau_sq_eq (τ : ℍ) (z : ℂ) :
     cexp (-π * Complex.I * (τ : ℂ) / 4 - π * Complex.I * z) ^ 2 =
       cexp (-π * Complex.I * ((scalePos 2 two_pos τ : ℍ) : ℂ) / 4 - π * Complex.I * (2 * z)) := by
-  rw [← Complex.exp_nat_mul, coe_scalePos]; congr 1; push_cast; ring
+  rw [← exp_natCast_mul, coe_scalePos]; congr 1; push_cast; ring
 
 private lemma neg_I_mul_sq (E x : ℂ) : (-Complex.I * E * x) ^ 2 = -(E ^ 2 * x ^ 2) := by
   calc (-Complex.I * E * x) ^ 2 = Complex.I ^ 2 * (E ^ 2 * x ^ 2) := by ring
@@ -475,6 +485,48 @@ theorem theta11_half_mul_theta10_zero (τ : ℍ) (w : ℂ) :
       2 * theta01 τ w * theta11 τ w := by
   have h := theta11_half_mul_theta10_half_sub τ w 0
   simp only [theta11_zero, mul_zero, sub_zero, add_zero] at h; exact h
+
+/-- Dedekind-eta form of the $2$-isogeny product identity:
+$\theta_{00}(\tau, z)\,\theta_{01}(\tau, z) =
+\frac{\eta(\tau)^2}{\eta(2\tau)}\,\theta_{01}(2\tau, 2z)$. -/
+theorem theta00_mul_theta01_eq_eta (τ : ℍ) (z : ℂ) :
+    theta00 τ z * theta01 τ z =
+      (η (τ : ℂ) ^ 2 / η (2 * (τ : ℂ))) * theta01 (scalePos 2 two_pos τ) (2 * z) := by
+  rw [theta00_mul_theta01_eq, theta01_zero_eq_eta, coe_scalePos,
+    show ((2 : ℝ) : ℂ) * (τ : ℂ) = 2 * (τ : ℂ) by push_cast; rfl,
+    show 2 * (τ : ℂ) / 2 = (τ : ℂ) by ring]
+
+/-- Dedekind-eta form of the $2$-isogeny product identity:
+$\theta_{10}(\tau, z)\,\theta_{11}(\tau, z) =
+\frac{\eta(\tau)^2}{\eta(2\tau)}\,\theta_{11}(2\tau, 2z)$. -/
+theorem theta10_mul_theta11_eq_eta (τ : ℍ) (z : ℂ) :
+    theta10 τ z * theta11 τ z =
+      (η (τ : ℂ) ^ 2 / η (2 * (τ : ℂ))) * theta11 (scalePos 2 two_pos τ) (2 * z) := by
+  rw [mul_comm, theta11_mul_theta10_eq, theta01_zero_eq_eta, coe_scalePos,
+    show ((2 : ℝ) : ℂ) * (τ : ℂ) = 2 * (τ : ℂ) by push_cast; rfl,
+    show 2 * (τ : ℂ) / 2 = (τ : ℂ) by ring]
+
+/-- Dual $2$-isogeny product identity:
+$\theta_{01}(2\tau, z)\,\theta_{11}(2\tau, z) =
+\frac{\eta(2\tau)^2}{\eta(\tau)}\,\theta_{11}(\tau, z)$. -/
+theorem theta01_two_mul_theta11_two (τ : ℍ) (z : ℂ) :
+    theta01 (scalePos 2 two_pos τ) z * theta11 (scalePos 2 two_pos τ) z =
+      (η (2 * (τ : ℂ)) ^ 2 / η (τ : ℂ)) * theta11 τ z := by
+  have h := theta11_half_mul_theta10_zero (scalePos 2 two_pos τ) z
+  have hhalf : scalePos (1 / 2) (by norm_num) (scalePos 2 two_pos τ) = τ := by
+    rw [scalePos_scalePos]; ext; simp
+  rw [hhalf, theta10_zero_eq_eta] at h
+  linear_combination -h / 2
+
+/-- Dual $2$-isogeny product identity:
+$\theta_{00}(2\tau, z)\,\theta_{10}(2\tau, z) =
+\frac{\eta(2\tau)^2}{\eta(\tau)}\,\theta_{10}(\tau, z)$. -/
+theorem theta00_two_mul_theta10_two (τ : ℍ) (z : ℂ) :
+    theta00 (scalePos 2 two_pos τ) z * theta10 (scalePos 2 two_pos τ) z =
+      (η (2 * (τ : ℂ)) ^ 2 / η (τ : ℂ)) * theta10 τ z := by
+  have h := theta01_two_mul_theta11_two τ (z + 1 / 2)
+  rw [theta01_add_half, theta11_add_half, theta11_add_half] at h
+  linear_combination -h
 
 private lemma scalePos_half_two (τ : ℍ) :
     scalePos 2 two_pos (scalePos (1 / 2) (by norm_num) τ) = τ := by
@@ -676,13 +728,13 @@ private lemma tendsto_theta0_tail (a : ℂ) (b : ℝ) :
       have h := mul_le_mul_of_nonneg_left (by linarith : 4 * |a.im| ≤ T)
         (by positivity : 0 ≤ π / 2 * m); linarith
     have h1 : ‖F T (k + 1)‖ ≤ Real.exp (-(π / 2 * T)) ^ (k + 1) := by
-      rw [hnormF T (k + 1 : ℤ), ← Real.exp_nat_mul, Real.exp_le_exp]
+      rw [hnormF T (k + 1 : ℤ), ← Real.exp_natCast_mul, Real.exp_le_exp]
       have hsq := mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left hk1_sq Real.pi_pos.le) hT0.le
       have him := mul_le_mul_of_nonneg_left (le_abs_self a.im) (by positivity : 0 ≤ 2 * π * (k + 1))
       have hb := h_aim ((k : ℝ) + 1) (by linarith); push_cast; linarith
     have h2 : ‖F T (-(k + 2))‖ ≤ Real.exp (-(π / 2 * T)) ^ (k + 1) := by
-      rw [hnormF T (-(k + 2 : ℤ)), ← Real.exp_nat_mul, Real.exp_le_exp]
+      rw [hnormF T (-(k + 2 : ℤ)), ← Real.exp_natCast_mul, Real.exp_le_exp]
       have hsq := mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left hk2_sq Real.pi_pos.le) hT0.le
       have hstep := mul_le_mul_of_nonneg_right
@@ -744,11 +796,11 @@ private lemma tendsto_theta1_tail (a : ℂ) (b : ℝ) :
       have ha2 := mul_le_mul_of_nonneg_left (by linarith : 4 * |a.im| ≤ T)
         (by positivity : 0 ≤ π * ((k : ℝ) + 1)); linarith
     have h1 : ‖F T (k + 1)‖ ≤ Real.exp (-(π * T)) ^ (k + 1) := by
-      rw [hnormF T (k + 1 : ℤ), ← Real.exp_nat_mul, Real.exp_le_exp]
+      rw [hnormF T (k + 1 : ℤ), ← Real.exp_natCast_mul, Real.exp_le_exp]
       have him := mul_le_mul_of_nonneg_left (le_abs_self a.im)
         (by positivity : 0 ≤ 2 * π * (((k : ℝ) + 1) + 1 / 2)); push_cast; linarith
     have h2 : ‖F T (-(k + 2))‖ ≤ Real.exp (-(π * T)) ^ (k + 1) := by
-      rw [hnormF T (-(k + 2 : ℤ)), ← Real.exp_nat_mul, Real.exp_le_exp]
+      rw [hnormF T (-(k + 2 : ℤ)), ← Real.exp_natCast_mul, Real.exp_le_exp]
       have him : -(2 * π * (((k : ℝ) + 1) + 1 / 2) * a.im) ≤
           2 * π * (((k : ℝ) + 1) + 1 / 2) * |a.im| := by
         rw [← mul_neg]; exact mul_le_mul_of_nonneg_left (neg_le_abs a.im) (by positivity)

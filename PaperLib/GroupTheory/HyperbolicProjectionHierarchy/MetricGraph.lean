@@ -117,20 +117,21 @@ variable {V : Type*}
 
 private abbrev GEdge (Γ : SimpleGraph V) : Type _ := {e : V × V // Γ.Adj e.1 e.2}
 
-private def GEdge.rev {Γ : SimpleGraph V} (e : GEdge Γ) : GEdge Γ := ⟨(e.1.2, e.1.1), e.2.symm⟩
+private def GEdge.rev {Γ : SimpleGraph V} (e : GEdge Γ) : GEdge Γ :=
+    ⟨(e.val.2, e.val.1), e.property.symm⟩
 
 private lemma GEdge.rev_rev {Γ : SimpleGraph V} (e : GEdge Γ) : e.rev.rev = e := rfl
 
 private lemma GEdge.rev_ne_self {Γ : SimpleGraph V} (e : GEdge Γ) : e.rev ≠ e :=
-  fun h ↦ e.2.ne (congrArg (fun d : GEdge Γ ↦ d.1.1) h).symm
+  fun h ↦ e.property.ne (congrArg (fun d : GEdge Γ ↦ d.val.1) h).symm
 
 private abbrev GRawPoint (Γ : SimpleGraph V) : Type _ := V ⊕ (GEdge Γ × Icc (0 : ℝ) 1)
 
 private inductive GRawStep (Γ : SimpleGraph V) : GRawPoint Γ → GRawPoint Γ → Prop
   | attachSrc (e : GEdge Γ) (t : Icc (0 : ℝ) 1) (ht : (t : ℝ) = 0) :
-      GRawStep Γ (.inr (e, t)) (.inl e.1.1)
+      GRawStep Γ (.inr (e, t)) (.inl e.val.1)
   | attachTgt (e : GEdge Γ) (t : Icc (0 : ℝ) 1) (ht : (t : ℝ) = 1) :
-      GRawStep Γ (.inr (e, t)) (.inl e.1.2)
+      GRawStep Γ (.inr (e, t)) (.inl e.val.2)
   | revEdge (e : GEdge Γ) (t s : Icc (0 : ℝ) 1) (hts : (s : ℝ) = 1 - (t : ℝ)) :
       GRawStep Γ (.inr (e, t)) (.inr (e.rev, s))
 
@@ -150,18 +151,19 @@ def MetricGraph.vertIncl {Γ : SimpleGraph V} (v : V) : MetricGraph Γ := gMkRaw
 private def gAnchor {Γ : SimpleGraph V} (x : GRawPoint Γ) (a : Bool) : V × ℝ :=
   match x, a with
   | .inl v, _ => (v, 0)
-  | .inr (e, t), false => (e.1.1, t)
-  | .inr (e, t), true => (e.1.2, 1 - t)
+  | .inr (e, t), false => (e.val.1, t)
+  | .inr (e, t), true => (e.val.2, 1 - t)
 
 private lemma gAnchor_snd_nonneg {Γ : SimpleGraph V} (x : GRawPoint Γ) (a : Bool) :
     0 ≤ (gAnchor x a).2 := by
   rcases x with _ | ⟨_, t⟩; · exact le_rfl
-  cases a <;> [exact t.2.1; exact sub_nonneg.mpr t.2.2]
+  cases a <;> [exact t.property.1; exact sub_nonneg.mpr t.property.2]
 
-private lemma gDist_adj {Γ : SimpleGraph V} (e : GEdge Γ) : (Γ.dist e.1.1 e.1.2 : ℝ) = 1 := by
-  exact_mod_cast (dist_eq_one_iff_adj (G := Γ)).mpr e.2
+private lemma gDist_adj {Γ : SimpleGraph V} (e : GEdge Γ) : (Γ.dist e.val.1 e.val.2 : ℝ) = 1 := by
+  exact_mod_cast (dist_eq_one_iff_adj (G := Γ)).mpr e.property
 
-private lemma gDist_adj_symm {Γ : SimpleGraph V} (e : GEdge Γ) : (Γ.dist e.1.2 e.1.1 : ℝ) = 1 := by
+private lemma gDist_adj_symm {Γ : SimpleGraph V} (e : GEdge Γ) : (Γ.dist e.val.2 e.val.1 : ℝ) =
+    1 := by
   rw [dist_comm]; exact gDist_adj e
 
 private lemma gDist_anchor_le {Γ : SimpleGraph V} (x : GRawPoint Γ) (a b : Bool) :
@@ -169,7 +171,7 @@ private lemma gDist_anchor_le {Γ : SimpleGraph V} (x : GRawPoint Γ) (a b : Boo
   rcases x with v | ⟨e, t⟩; · simp [gAnchor]
   cases a <;> cases b <;>
     simp only [gAnchor, dist_self, Nat.cast_zero, gDist_adj e, gDist_adj_symm e] <;>
-    linarith [t.2.1, t.2.2]
+    linarith [t.property.1, t.property.2]
 
 private noncomputable def gBridgeBranch (Γ : SimpleGraph V) (x y : GRawPoint Γ)
     (a b : Bool) : ℝ :=
@@ -250,12 +252,13 @@ private lemma gRawDist_le_gBridgeDist {Γ : SimpleGraph V} (x y : GRawPoint Γ) 
     cases a <;> cases b <;>
       simp only [gBridgeBranch, gAnchor, dist_self, Nat.cast_zero,
         gDist_adj d, gDist_adj_symm d] <;>
-      exact abs_sub_le_iff.mpr ⟨by linarith [p.2.1, p.2.2, q.2.1, q.2.2],
-        by linarith [p.2.1, p.2.2, q.2.1, q.2.2]⟩
+      exact abs_sub_le_iff.mpr ⟨by linarith [p.property.1, p.property.2, q.property.1,
+          q.property.2],
+        by linarith [p.property.1, p.property.2, q.property.1, q.property.2]⟩
   simp only [gRawDist]; split_ifs with h1 h2
   · exact h1 ▸ hsame e₁ s t
   · subst h2
-    let t' : Icc (0 : ℝ) 1 := ⟨1 - (t : ℝ), sub_nonneg.mpr t.2.2, sub_le_self _ t.2.1⟩
+    let t' : Icc (0 : ℝ) 1 := ⟨1 - (t : ℝ), sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩
     rw [gBridgeDist_comm, gBridgeDist_rev_left e₂ t t' rfl, gBridgeDist_comm]
     exact hsame e₂.rev s t'
   · exact le_rfl
@@ -278,38 +281,38 @@ private lemma gRawDist_revEdge_left {Γ : SimpleGraph V} (e : GEdge Γ) (t s : I
 
 private lemma gRawDist_attachSrc_left {Γ : SimpleGraph V} (hconn : Γ.Connected) (e : GEdge Γ)
     (t : Icc (0 : ℝ) 1) (ht : (t : ℝ) = 0) (z : GRawPoint Γ) :
-    gRawDist Γ (.inr (e, t)) z = gRawDist Γ (.inl e.1.1) z := by
+    gRawDist Γ (.inr (e, t)) z = gRawDist Γ (.inl e.val.1) z := by
   have hbr_eq (y : GRawPoint Γ) :
-      gBridgeDist Γ (.inr (e, t)) y = gBridgeDist Γ (.inl e.1.1) y := by
+      gBridgeDist Γ (.inr (e, t)) y = gBridgeDist Γ (.inl e.val.1) y := by
     refine le_antisymm (le_gBridgeDist_iff.mpr fun a b ↦ ?_)
       (le_gBridgeDist_iff.mpr fun a b ↦ ?_)
     · simpa [gBridgeBranch, gAnchor, ht] using gBridgeDist_le_branch (.inr (e, t)) y false b
     · cases a
-      · simpa [gBridgeBranch, gAnchor, ht] using gBridgeDist_le_branch (.inl e.1.1) y false b
-      · have htri : (Γ.dist e.1.1 (gAnchor y b).1 : ℝ) ≤
-            (Γ.dist e.1.1 e.1.2 : ℝ) + (Γ.dist e.1.2 (gAnchor y b).1 : ℝ) := by
-          exact_mod_cast hconn.dist_triangle (u := e.1.1) (v := e.1.2) (w := (gAnchor y b).1)
+      · simpa [gBridgeBranch, gAnchor, ht] using gBridgeDist_le_branch (.inl e.val.1) y false b
+      · have htri : (Γ.dist e.val.1 (gAnchor y b).1 : ℝ) ≤
+            (Γ.dist e.val.1 e.val.2 : ℝ) + (Γ.dist e.val.2 (gAnchor y b).1 : ℝ) := by
+          exact_mod_cast hconn.dist_triangle (u := e.val.1) (v := e.val.2) (w := (gAnchor y b).1)
         rw [gDist_adj e] at htri
-        have hbase := gBridgeDist_le_branch (.inl e.1.1) y false b
-        change gBridgeDist Γ (.inl e.1.1) y ≤ 0 + (Γ.dist e.1.1 (gAnchor y b).1 : ℝ) +
+        have hbase := gBridgeDist_le_branch (.inl e.val.1) y false b
+        change gBridgeDist Γ (.inl e.val.1) y ≤ 0 + (Γ.dist e.val.1 (gAnchor y b).1 : ℝ) +
           (gAnchor y b).2 at hbase
-        change gBridgeDist Γ (.inl e.1.1) y ≤ (1 - (t : ℝ)) +
-          (Γ.dist e.1.2 (gAnchor y b).1 : ℝ) + (gAnchor y b).2
+        change gBridgeDist Γ (.inl e.val.1) y ≤ (1 - (t : ℝ)) +
+          (Γ.dist e.val.2 (gAnchor y b).1 : ℝ) + (gAnchor y b).2
         linarith [ht, htri, hbase]
   have hsrc (d : GEdge Γ) (v : Icc (0 : ℝ) 1) :
-      gBridgeDist Γ (.inl d.1.1) (.inr (d, v)) = (v : ℝ) := by
+      gBridgeDist Γ (.inl d.val.1) (.inr (d, v)) = (v : ℝ) := by
     refine le_antisymm ?_ (le_gBridgeDist_iff.mpr fun a b ↦ ?_)
     · simpa [gBridgeBranch, gAnchor] using
-        gBridgeDist_le_branch (.inl d.1.1) (.inr (d, v)) false false
+        gBridgeDist_le_branch (.inl d.val.1) (.inr (d, v)) false false
     · cases a <;> cases b <;>
         simp only [gBridgeBranch, gAnchor, dist_self, Nat.cast_zero, gDist_adj d] <;>
-        linarith [v.2.2]
+        linarith [v.property.2]
   rcases z with w | ⟨e₂, u⟩; · exact hbr_eq (.inl w)
   classical simp only [gRawDist]; split_ifs with h1 h2
-  · subst h1; rw [ht, zero_sub, abs_neg, abs_of_nonneg u.2.1, hsrc e u]
+  · subst h1; rw [ht, zero_sub, abs_neg, abs_of_nonneg u.property.1, hsrc e u]
   · subst h2
-    let u' : Icc (0 : ℝ) 1 := ⟨1 - (u : ℝ), sub_nonneg.mpr u.2.2, sub_le_self _ u.2.1⟩
-    rw [ht, zero_sub, abs_neg, abs_of_nonneg u'.2.1, gBridgeDist_comm,
+    let u' : Icc (0 : ℝ) 1 := ⟨1 - (u : ℝ), sub_nonneg.mpr u.property.2, sub_le_self _ u.property.1⟩
+    rw [ht, zero_sub, abs_neg, abs_of_nonneg u'.property.1, gBridgeDist_comm,
       gBridgeDist_rev_left e₂ u u' rfl, gBridgeDist_comm, hsrc e₂.rev u']
   · exact hbr_eq (.inr (e₂, u))
 
@@ -545,7 +548,7 @@ theorem MetricGraph.exists_anchor_vertDist {Γ : SimpleGraph V} (hconn : Γ.Conn
   · refine ⟨v, v, 0, left_mem_Icc.mpr zero_le_one, fun w ↦ ?_⟩
     rw [show gMkRaw (.inl v) = MetricGraph.vertIncl v from rfl,
       MetricGraph.dist_vertIncl hconn v w, zero_add, sub_zero, min_eq_left (by linarith)]
-  · refine ⟨e.1.1, e.1.2, (s : ℝ), s.2, fun w ↦ ?_⟩
+  · refine ⟨e.val.1, e.val.2, (s : ℝ), s.property, fun w ↦ ?_⟩
     change gRawDist Γ (.inr (e, s)) (.inl w) = _
     simp only [gRawDist, gBridgeDist, gBridgeBranch, gAnchor, add_zero, min_self]
 
@@ -624,24 +627,24 @@ private lemma exists_gGeodesic_to_anchor {Γ : SimpleGraph V} (hconn : Γ.Connec
   let _ : MetricSpace (MetricGraph Γ) := MetricGraph.metricSpace hconn
   rcases r with v | ⟨e, t⟩
   · exact ⟨fun _ ↦ MetricGraph.vertIncl v, TauCeti.isGeodesicSegment_const _, _root_.dist_self _⟩
-  · have hmk : gMkRaw (.inr (e, t)) = MetricGraph.edgeCurve e.2 (t : ℝ) :=
-      (gEdgeCurve_eq_mkRaw e.2 t.2).symm
-    have hseg := MetricGraph.isGeodesicSegment_edgeCurve hconn e.2
+  · have hmk : gMkRaw (.inr (e, t)) = MetricGraph.edgeCurve e.property (t : ℝ) :=
+      (gEdgeCurve_eq_mkRaw e.property t.property).symm
+    have hseg := MetricGraph.isGeodesicSegment_edgeCurve hconn e.property
     cases a
-    · have hsub := hseg.comp_lineMap t.2 (left_mem_Icc.mpr zero_le_one)
+    · have hsub := hseg.comp_lineMap t.property (left_mem_Icc.mpr zero_le_one)
       rw [← hmk, MetricGraph.edgeCurve_zero] at hsub
       refine ⟨_, hsub, ?_⟩
       dsimp only [gAnchor]
-      rw [hmk, ← MetricGraph.edgeCurve_zero e.2,
-        MetricGraph.dist_edgeCurve_eq hconn e.2 t.2 (left_mem_Icc.mpr zero_le_one),
-        sub_zero, abs_of_nonneg t.2.1]
-    · have hsub := hseg.comp_lineMap t.2 (right_mem_Icc.mpr zero_le_one)
+      rw [hmk, ← MetricGraph.edgeCurve_zero e.property,
+        MetricGraph.dist_edgeCurve_eq hconn e.property t.property (left_mem_Icc.mpr zero_le_one),
+        sub_zero, abs_of_nonneg t.property.1]
+    · have hsub := hseg.comp_lineMap t.property (right_mem_Icc.mpr zero_le_one)
       rw [← hmk, MetricGraph.edgeCurve_one] at hsub
       refine ⟨_, hsub, ?_⟩
       dsimp only [gAnchor]
-      rw [hmk, ← MetricGraph.edgeCurve_one e.2,
-        MetricGraph.dist_edgeCurve_eq hconn e.2 t.2 (right_mem_Icc.mpr zero_le_one),
-        abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr t.2.2)]
+      rw [hmk, ← MetricGraph.edgeCurve_one e.property,
+        MetricGraph.dist_edgeCurve_eq hconn e.property t.property (right_mem_Icc.mpr zero_le_one),
+        abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr t.property.2)]
 
 private lemma exists_gGeodesic_vertIncl {Γ : SimpleGraph V} (hconn : Γ.Connected) (u v : V) :
     ∃ γ : ℝ → MetricGraph Γ,
@@ -677,13 +680,18 @@ theorem MetricGraph.isGeodesicSpace {Γ : SimpleGraph V} (hconn : Γ.Connected) 
   by_cases hsame : GSameEdge r₁ r₂
   · rcases r₁ with _ | ⟨e₁, t₁⟩ <;> rcases r₂ with _ | ⟨e₂, t₂⟩ <;> try exact False.elim hsame
     rcases hsame with rfl | rfl
-    · have hseg := (MetricGraph.isGeodesicSegment_edgeCurve hconn e₁.2).comp_lineMap t₁.2 t₂.2
-      rw [gEdgeCurve_eq_mkRaw e₁.2 t₁.2, gEdgeCurve_eq_mkRaw e₁.2 t₂.2] at hseg
+    · have hseg := (MetricGraph.isGeodesicSegment_edgeCurve hconn e₁.property).comp_lineMap
+        t₁.property t₂.property
+      rw [gEdgeCurve_eq_mkRaw e₁.property t₁.property, gEdgeCurve_eq_mkRaw e₁.property
+          t₂.property] at hseg
       exact ⟨_, hseg⟩
-    · have ht₁' : 1 - (t₁ : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.mpr t₁.2.2, sub_le_self _ t₁.2.1⟩
-      have hseg := (MetricGraph.isGeodesicSegment_edgeCurve hconn e₂.2).comp_lineMap ht₁' t₂.2
-      rw [← MetricGraph.edgeCurve_symm e₂.2 t₁.2, gEdgeCurve_eq_mkRaw e₂.2.symm t₁.2,
-        gEdgeCurve_eq_mkRaw e₂.2 t₂.2] at hseg
+    · have ht₁' : 1 - (t₁ : ℝ) ∈ Icc (0 : ℝ) 1 :=
+        ⟨sub_nonneg.mpr t₁.property.2, sub_le_self _ t₁.property.1⟩
+      have hseg := (MetricGraph.isGeodesicSegment_edgeCurve hconn e₂.property).comp_lineMap ht₁'
+          t₂.property
+      rw [← MetricGraph.edgeCurve_symm e₂.property t₁.property, gEdgeCurve_eq_mkRaw
+          e₂.property.symm t₁.property,
+        gEdgeCurve_eq_mkRaw e₂.property t₂.property] at hseg
       exact ⟨_, hseg⟩
   · obtain ⟨a, b, hab⟩ := exists_branch_eq_gBridgeDist r₁ r₂
     obtain ⟨γ₁, hγ₁, hd₁⟩ := exists_gGeodesic_to_anchor hconn r₁ a

@@ -9,6 +9,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -54,9 +55,9 @@ the second kind from the open right half-plane `{z : ℂ | 0 < z.re}` to the sli
   `Complex.analyticOnNhd_whittakerM`, `Complex.analyticOnNhd_whittakerWSlit`,
   `Complex.hasDerivAt_whittakerWSlit`, `Complex.deriv_whittakerWSlit`,
   `Complex.whittakerWSlit_ode`, `Complex.wronskian_whittakerM_whittakerWSlit`.
-* `Complex.mul_ofReal_mem_slitPlane`, `Complex.hasDerivAt_whittakerM_mul`,
-  `Complex.hasDerivAt_whittakerWSlit_mul`, `Complex.whittakerM_mul_ode`,
-  `Complex.whittakerWSlit_mul_ode`, `Complex.wronskian_whittakerM_whittakerWSlit_mul`,
+* `Complex.hasDerivAt_whittakerM_mul`, `Complex.hasDerivAt_whittakerWSlit_mul`,
+  `Complex.whittakerM_mul_ode`, `Complex.whittakerWSlit_mul_ode`,
+  `Complex.wronskian_whittakerM_whittakerWSlit_mul`,
   `Complex.eq_and_eq_of_eqOn_whittakerM_add_whittakerWSlit`,
   `Complex.linearIndependent_whittakerM_whittakerWSlit_ray`,
   `Complex.linearIndependent_whittakerM_whittakerWSlit`,
@@ -65,6 +66,12 @@ the second kind from the open right half-plane `{z : ℂ | 0 < z.re}` to the sli
 * `Complex.whittakerWSlit_add_half`, `Complex.whittakerWSlit_half_zero`,
   `Complex.whittakerWSlit_zero_half`, `Complex.whittakerWSlit_zero_half_at_I`,
   `Complex.whittakerWSlit_zero_half_at_neg_I`, `Complex.whittakerW_zero_half_at_I_eq_zero`.
+
+## References
+
+* Parameshwar R. Pasnoori, *Generalized Coordinate Bethe Ansatz and Quantum Integrability of the
+  Time-Dependent Massive Thirring Model*, arXiv:2610.29998 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1060,22 +1067,13 @@ theorem wronskian_whittakerM_whittakerWSlit {κ μ : ℂ} (ha : 0 < (μ - κ + 1
     whittakerWSlit_eq_whittakerW κ μ hw]
   exact wronskian_whittakerM_whittakerW ha hμ hw
 
-/-- Any positive real scaling of a ray direction `c ∈ Complex.slitPlane` stays inside
-`Complex.slitPlane`. -/
-theorem mul_ofReal_mem_slitPlane {c : ℂ} (hc : c ∈ slitPlane) {s : ℝ} (hs : 0 < s) :
-    c * (s : ℂ) ∈ slitPlane := by
-  rw [mem_slitPlane_iff] at hc ⊢
-  simp only [mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero, mul_im, zero_add]
-  rcases hc with hre | him
-  · exact Or.inl (mul_pos hre hs)
-  · exact Or.inr (mul_ne_zero him hs.ne')
-
 private lemma hasDerivAt_comp_mul_ofReal {F : ℂ → ℂ} {c : ℂ}
     (hF : AnalyticOnNhd ℂ F slitPlane) (hc : c ∈ slitPlane) {s : ℝ} (hs : 0 < s) :
     HasDerivAt (fun t : ℝ ↦ F (c * (t : ℂ))) (c * deriv F (c * (s : ℂ))) s := by
   have hlin : HasDerivAt (fun t : ℝ ↦ c * (t : ℂ)) c s := by
     simpa using (ofRealCLM.hasDerivAt (x := s)).const_mul c
-  exact ((hF _ (mul_ofReal_mem_slitPlane hc hs)).differentiableAt.hasDerivAt.comp s
+  exact ((hF _ (mul_comm (s : ℂ) c ▸
+    TauCeti.ofReal_mul_mem_slitPlane hs hc)).differentiableAt.hasDerivAt.comp s
     hlin).congr_deriv (mul_comm _ _)
 
 private lemma hasDerivAt_deriv_comp_mul_ofReal {F : ℂ → ℂ} {c : ℂ}
@@ -1088,7 +1086,8 @@ private lemma hasDerivAt_deriv_comp_mul_ofReal {F : ℂ → ℂ} {c : ℂ}
     exact (hasDerivAt_comp_mul_ofReal hF hc ht).deriv
   have hlin : HasDerivAt (fun t : ℝ ↦ c * (t : ℂ)) c s := by
     simpa using (ofRealCLM.hasDerivAt (x := s)).const_mul c
-  exact ((((hF _ (mul_ofReal_mem_slitPlane hc hs)).deriv.differentiableAt.hasDerivAt.comp s
+  have hmem := mul_comm (s : ℂ) c ▸ TauCeti.ofReal_mul_mem_slitPlane hs hc
+  exact ((((hF _ hmem).deriv.differentiableAt.hasDerivAt.comp s
     hlin).const_mul c).congr_of_eventuallyEq hev).congr_deriv (by ring)
 
 /-- Ray derivative of `t ↦ Complex.whittakerM κ μ (c * t)` for `c ∈ Complex.slitPlane`, `0 < s`,
@@ -1115,7 +1114,8 @@ theorem whittakerM_mul_ode (κ : ℂ) {μ : ℂ} (hμ : ∀ n : ℕ, 1 + 2 * μ 
       c ^ 2 * (-1 / 4 + κ / (c * (s : ℂ)) + (1 / 4 - μ ^ 2) / (c * (s : ℂ)) ^ 2) *
         whittakerM κ μ (c * (s : ℂ)) = 0 := by
   rw [(hasDerivAt_deriv_comp_mul_ofReal (analyticOnNhd_whittakerM κ hμ) hc hs).deriv]
-  linear_combination c ^ 2 * whittakerM_ode κ hμ (mul_ofReal_mem_slitPlane hc hs)
+  linear_combination c ^ 2 * whittakerM_ode κ hμ
+    (mul_comm (s : ℂ) c ▸ TauCeti.ofReal_mul_mem_slitPlane hs hc)
 
 /-- **Ray-scaled Whittaker ODE** for `Complex.whittakerWSlit` along `s ↦ c * s` (`c ∈ slitPlane`,
 `0 < s`). -/
@@ -1124,7 +1124,8 @@ theorem whittakerWSlit_mul_ode (κ μ : ℂ) {c : ℂ} (hc : c ∈ slitPlane) {s
       c ^ 2 * (-1 / 4 + κ / (c * (s : ℂ)) + (1 / 4 - μ ^ 2) / (c * (s : ℂ)) ^ 2) *
         whittakerWSlit κ μ (c * (s : ℂ)) = 0 := by
   rw [(hasDerivAt_deriv_comp_mul_ofReal (analyticOnNhd_whittakerWSlit κ μ) hc hs).deriv]
-  linear_combination c ^ 2 * whittakerWSlit_ode κ μ (mul_ofReal_mem_slitPlane hc hs)
+  linear_combination c ^ 2 * whittakerWSlit_ode κ μ
+    (mul_comm (s : ℂ) c ▸ TauCeti.ofReal_mul_mem_slitPlane hs hc)
 
 /-- **Ray-scaled constant Wronskian** of `Complex.whittakerM` and `Complex.whittakerWSlit` along
 `s ↦ c * s` (`c ∈ slitPlane`, `0 < s`, `0 < (μ - κ + 1 / 2).re`, `1 + 2 * μ + n ≠ 0`). -/
@@ -1135,7 +1136,8 @@ theorem wronskian_whittakerM_whittakerWSlit_mul {κ μ : ℂ} (ha : 0 < (μ - κ
       -c * Gamma (1 + 2 * μ) / Gamma (μ - κ + 1 / 2) := by
   rw [(hasDerivAt_whittakerM_mul κ hμ hc hs).deriv,
     (hasDerivAt_whittakerWSlit_mul κ μ hc hs).deriv]
-  have hW := wronskian_whittakerM_whittakerWSlit ha hμ (mul_ofReal_mem_slitPlane hc hs)
+  have hW := wronskian_whittakerM_whittakerWSlit ha hμ
+    (mul_comm (s : ℂ) c ▸ TauCeti.ofReal_mul_mem_slitPlane hs hc)
   linear_combination c * hW
 
 private lemma ray_wronskian_ne_zero {κ μ : ℂ} (ha : 0 < (μ - κ + 1 / 2).re)
@@ -1286,8 +1288,8 @@ theorem linearIndependent_whittakerM_whittakerWSlit_ray {κ μ : ℂ} (ha : 0 < 
     (hμ : ∀ n : ℕ, 1 + 2 * μ + n ≠ 0) {c : ℂ} (hc : c ∈ slitPlane) {a b : ℝ} (ha0 : 0 ≤ a)
     (hab : a < b) :
     LinearIndependent ℂ
-      (![fun s : {s : ℝ // s ∈ Ioo a b} ↦ whittakerM κ μ (c * (s.1 : ℂ)),
-         fun s : {s : ℝ // s ∈ Ioo a b} ↦ whittakerWSlit κ μ (c * (s.1 : ℂ))] :
+      (![fun s : {s : ℝ // s ∈ Ioo a b} ↦ whittakerM κ μ (c * (s.val : ℂ)),
+         fun s : {s : ℝ // s ∈ Ioo a b} ↦ whittakerWSlit κ μ (c * (s.val : ℂ))] :
         Fin 2 → {s : ℝ // s ∈ Ioo a b} → ℂ) := by
   rw [linearIndependent_fin2]
   refine ⟨fun h ↦ ?_, fun A hA ↦ ?_⟩
@@ -1308,23 +1310,23 @@ theorem linearIndependent_whittakerM_whittakerWSlit_ray {κ μ : ℂ} (ha : 0 < 
 theorem linearIndependent_whittakerM_whittakerWSlit {κ μ : ℂ} (ha : 0 < (μ - κ + 1 / 2).re)
     (hμ : ∀ n : ℕ, 1 + 2 * μ + n ≠ 0) :
     LinearIndependent ℂ
-      (![fun z : {w : ℂ // w ∈ slitPlane} ↦ whittakerM κ μ z.1,
-         fun z : {w : ℂ // w ∈ slitPlane} ↦ whittakerWSlit κ μ z.1] :
+      (![fun z : {w : ℂ // w ∈ slitPlane} ↦ whittakerM κ μ z.val,
+         fun z : {w : ℂ // w ∈ slitPlane} ↦ whittakerWSlit κ μ z.val] :
         Fin 2 → {w : ℂ // w ∈ slitPlane} → ℂ) := by
   rw [linearIndependent_fin2]
   refine ⟨fun h ↦ ?_, fun A hA ↦ ?_⟩
   · have heq := (eq_and_eq_of_eqOn_whittakerM_add_whittakerWSlit ha hμ Complex.one_mem_slitPlane
       (a := 1) (b := 2) zero_le_one one_lt_two (A₁ := 0) (B₁ := 1) (A₂ := 0) (B₂ := 0)
       fun s hs ↦ by
-        have h' := congrFun h ⟨(1 : ℂ) * (s : ℂ),
-          mul_ofReal_mem_slitPlane Complex.one_mem_slitPlane (by linarith [hs.1])⟩
+        have h' := congrFun h ⟨(1 : ℂ) * (s : ℂ), mul_comm (s : ℂ) 1 ▸
+          TauCeti.ofReal_mul_mem_slitPlane (by linarith [hs.1]) Complex.one_mem_slitPlane⟩
         simpa using h').2
     exact one_ne_zero heq
   · have heq := (eq_and_eq_of_eqOn_whittakerM_add_whittakerWSlit ha hμ Complex.one_mem_slitPlane
       (a := 1) (b := 2) zero_le_one one_lt_two (A₁ := 1) (B₁ := -A) (A₂ := 0) (B₂ := 0)
       fun s hs ↦ by
-        have h' := congrFun hA ⟨(1 : ℂ) * (s : ℂ),
-          mul_ofReal_mem_slitPlane Complex.one_mem_slitPlane (by linarith [hs.1])⟩
+        have h' := congrFun hA ⟨(1 : ℂ) * (s : ℂ), mul_comm (s : ℂ) 1 ▸
+          TauCeti.ofReal_mul_mem_slitPlane (by linarith [hs.1]) Complex.one_mem_slitPlane⟩
         dsimp at h'
         linear_combination -h').1
     exact one_ne_zero heq

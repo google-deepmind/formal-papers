@@ -42,6 +42,11 @@ is developed in `PaperLib.Algebra.Coalgebra.Cotensor.Cofree`.
   `Coalgebra.rid_counit_cotensorSplit_zero`, `Coalgebra.cotensorSplit_coassoc`,
   `Coalgebra.cotensorSplit_coassoc_apply`: deconcatenation splits and their comodule, counital, and
   coassociative laws.
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,7 +154,7 @@ noncomputable def uliftLeftComodule (K : Type u) (S : Type v)
     let e : ULift.{w, v} S ≃ₗ[K] S := ULift.moduleEquiv.{u, v, w}
     have hid : e.toLinearMap ∘ₗ e.symm.toLinearMap = LinearMap.id :=
       LinearMap.ext e.apply_symm_apply
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ULift.moduleEquiv_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ULift.moduleEquiv_apply]
     have h1 :
         (Coalgebra.comul (R := K) (A := S)).rTensor (ULift.{w, v} S)
             (e.symm.toLinearMap.lTensor S (Coalgebra.comul (R := K) x.down)) =
@@ -170,7 +175,7 @@ noncomputable def uliftLeftComodule (K : Type u) (S : Type v)
       have hm := LinearMap.congr_fun
         (lTensor_lTensor_assoc (R := K) S S e.symm.toLinearMap)
         ((Coalgebra.comul (R := K) (A := S)).rTensor S (Coalgebra.comul (R := K) x.down))
-      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe] using hm.symm
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using hm.symm
     change _root_.TensorProduct.assoc K S S (ULift.{w, v} S)
         ((Coalgebra.comul (R := K) (A := S)).rTensor (ULift.{w, v} S)
           (e.symm.toLinearMap.lTensor S (Coalgebra.comul (R := K) x.down))) =
@@ -191,7 +196,7 @@ noncomputable def uliftLeftComodule (K : Type u) (S : Type v)
   lcounit := by
     ext x
     let e : ULift.{w, v} S ≃ₗ[K] S := ULift.moduleEquiv.{u, v, w}
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, _root_.TensorProduct.mk_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, _root_.TensorProduct.mk_apply,
       ULift.moduleEquiv_apply]
     change (Coalgebra.counit (R := K) (A := S)).rTensor (ULift.{w, v} S)
         (e.symm.toLinearMap.lTensor S (Coalgebra.comul (R := K) x.down)) = 1 ⊗ₜ[K] x
@@ -212,7 +217,7 @@ noncomputable def uliftComodule (K : Type u) (S : Type v)
     let e : ULift.{w, v} S ≃ₗ[K] S := ULift.moduleEquiv.{u, v, w}
     have hid : e.toLinearMap ∘ₗ e.symm.toLinearMap = LinearMap.id :=
       LinearMap.ext e.apply_symm_apply
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ULift.moduleEquiv_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ULift.moduleEquiv_apply]
     change _root_.TensorProduct.assoc K (ULift.{w, v} S) S S
         ((e.symm.toLinearMap.rTensor S ∘ₗ Coalgebra.comul (R := K) (A := S) ∘ₗ
             e.toLinearMap).rTensor S
@@ -225,13 +230,13 @@ noncomputable def uliftComodule (K : Type u) (S : Type v)
     have h2 := LinearMap.congr_fun
       (rTensor_rTensor_assoc (R := K) S S e.symm.toLinearMap)
       ((Coalgebra.comul (R := K) (A := S)).rTensor S (Coalgebra.comul (R := K) x.down))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h2
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h2
     rw [← h2, Coalgebra.coassoc_apply, ← LinearMap.comp_apply,
       LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply]
   lTensor_counit_comp_coact := by
     ext x
     let e : ULift.{w, v} S ≃ₗ[K] S := ULift.moduleEquiv.{u, v, w}
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.flip_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.flip_apply,
       _root_.TensorProduct.mk_apply, ULift.moduleEquiv_apply]
     change (Coalgebra.counit (R := K) (A := S)).lTensor (ULift.{w, v} S)
         (e.symm.toLinearMap.rTensor S (Coalgebra.comul (R := K) x.down)) = x ⊗ₜ[K] 1
@@ -253,7 +258,7 @@ theorem uliftBicomodule (K : Type u) (S : Type v)
       let e : ULift.{w, v} S ≃ₗ[K] S := ULift.moduleEquiv.{u, v, w}
       have hid : e.toLinearMap ∘ₗ e.symm.toLinearMap = LinearMap.id :=
         LinearMap.ext e.apply_symm_apply
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       change _root_.TensorProduct.assoc K S (ULift.{w, v} S) S
           ((e.symm.toLinearMap.lTensor S ∘ₗ Coalgebra.comul (R := K) (A := S) ∘ₗ
               e.toLinearMap).rTensor S
@@ -283,7 +288,7 @@ theorem uliftBicomodule (K : Type u) (S : Type v)
       have hassoc := LinearMap.congr_fun
         (lTensor_rTensor_assoc (R := K) S S S e.symm.toLinearMap)
         ((Coalgebra.comul (R := K) (A := S)).rTensor S (Coalgebra.comul (R := K) x.down))
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hassoc
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hassoc
       rw [← hassoc, Coalgebra.coassoc_apply] }
 
 /-- Recursive bundle constructing `cotensorPower K S M n` together with its `AddCommGroup`,
@@ -490,13 +495,13 @@ variable {K S M}
       _root_.TensorProduct.rid K M
         ((Coalgebra.counit (R := K) (A := S) ∘ₗ
           (cotensorPowerZeroEquiv K S M).toLinearMap).lTensor M
-          (cotensorPowerSuccEquiv K S M 0 x).1) := by
+          (cotensorPowerSuccEquiv K S M 0 x).val) := by
   change (cotensorSelfEquiv K S M).symm (cotensorPowerOneToSelfEquiv K S M x) = _
   rw [cotensorSelfEquiv_symm_apply]
   congr 1
   have h1 : (cotensorPowerOneToSelfEquiv K S M x : M ⊗[K] S) =
       (cotensorPowerZeroEquiv K S M).toLinearMap.lTensor M
-        (cotensorPowerSuccEquiv K S M 0 x).1 := by
+        (cotensorPowerSuccEquiv K S M 0 x).val := by
     change (cotensorMap (TauCeti.Comodule.Hom.id K S M) (zeroLeftComodHom K S M)
       (cotensorPowerSuccEquiv K S M 0 x) : M ⊗[K] S) = _
     rw [cotensorMap_apply, LinearMap.lTensor_def]
@@ -504,7 +509,7 @@ variable {K S M}
   rw [h1, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp]
 
 @[simp, grind =] theorem coe_cotensorPowerOneEquiv_symm_apply (m : M) :
-    (cotensorPowerSuccEquiv K S M 0 ((cotensorPowerOneEquiv K S M).symm m)).1 =
+    (cotensorPowerSuccEquiv K S M 0 ((cotensorPowerOneEquiv K S M).symm m)).val =
       (cotensorPowerZeroEquiv K S M).symm.toLinearMap.lTensor M
         (TauCeti.Comodule.coact (R := K) (C := S) m) := by
   have h1 : cotensorPowerSuccEquiv K S M 0 ((cotensorPowerOneEquiv K S M).symm m) =
@@ -629,9 +634,9 @@ theorem cotensorPowerCongr_coact {m n : ℕ} (h : m = n) (x : cotensorPower K S 
 private lemma coe_cotensorPowerSuccEquiv_congr {m n : ℕ} (h : m = n)
     (x : cotensorPower K S M (m + 1)) :
     (cotensorPowerSuccEquiv K S M n
-        (cotensorPowerCongr K S M (congrArg (· + 1) h) x)).1 =
+        (cotensorPowerCongr K S M (congrArg (· + 1) h) x)).val =
       (cotensorPowerCongr K S M h).toLinearMap.lTensor M
-        (cotensorPowerSuccEquiv K S M m x).1 := by
+        (cotensorPowerSuccEquiv K S M m x).val := by
   subst h
   simp [cotensorPowerCongr]
 
@@ -669,7 +674,7 @@ private noncomputable def cotensorSplitLComodHom (i j : ℕ)
     (prev : { F // CotensorSplitInv K S M i j F }) :
     LeftComodHom K S (cotensorPower K S M (i + j))
       (cotensorProduct K S (cotensorPower K S M i) (cotensorPower K S M j)) where
-  toLinearMap := prev.1.codRestrict _ prev.2.1
+  toLinearMap := prev.val.codRestrict _ prev.property.1
   map_lcoact' := by
     ext x
     apply lTensor_injective (cotensorProduct K S (cotensorPower K S M i)
@@ -677,9 +682,9 @@ private noncomputable def cotensorSplitLComodHom (i j : ℕ)
     simp only [LinearMap.comp_apply]
     rw [← LinearMap.comp_apply (LinearMap.lTensor S _), ← LinearMap.lTensor_comp]
     have hsub : (cotensorProduct K S (cotensorPower K S M i)
-        (cotensorPower K S M j)).subtype ∘ₗ prev.1.codRestrict _ prev.2.1 = prev.1 := rfl
+        (cotensorPower K S M j)).subtype ∘ₗ prev.val.codRestrict _ prev.property.1 = prev.val := rfl
     rw [hsub, coe_lcoact_cotensorProduct]
-    exact LinearMap.congr_fun prev.2.2 x
+    exact LinearMap.congr_fun prev.property.2 x
 
 private noncomputable def cotensorSplitZero (j : ℕ) :
     cotensorPower K S M (0 + j) →ₗ[K] cotensorPower K S M 0 ⊗[K] cotensorPower K S M j :=
@@ -705,7 +710,8 @@ private lemma cotensorSplitZero_lcoact (j : ℕ) :
         (LeftComodule.lcoact (R := K) (C := S)).rTensor (cotensorPower K S M j) ∘ₗ
         cotensorSplitZero K S M j := by
   ext x
-  simp only [cotensorSplitZero, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.lTensor_comp]
+  simp only [cotensorSplitZero, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.lTensor_comp]
   have h1 :
       ((LeftComodule.lcoact (R := K) (C := S) (M := cotensorPower K S M j)).lTensor S
           (LeftComodule.lcoact (R := K) (C := S)
@@ -721,7 +727,7 @@ private lemma cotensorSplitZero_lcoact (j : ℕ) :
       (cotensorPowerZeroEquiv K S M).symm.toLinearMap)
     ((Coalgebra.comul (R := K) (A := S)).rTensor (cotensorPower K S M j)
       (LeftComodule.lcoact (R := K) (C := S) (cotensorPowerCongr K S M (Nat.zero_add j) x)))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h2
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h2
   rw [h2, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp]
   have hlco : (cotensorPowerZeroEquiv K S M).symm.toLinearMap.lTensor S ∘ₗ
       Coalgebra.comul (R := K) (A := S) =
@@ -754,7 +760,7 @@ private lemma cotensorSplitSuccZero_lcoact (i : ℕ) :
         (LeftComodule.lcoact (R := K) (C := S)).rTensor (cotensorPower K S M 0) ∘ₗ
         cotensorSplitSuccZero K S M i := by
   ext x
-  simp only [cotensorSplitSuccZero, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [cotensorSplitSuccZero, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.lTensor_comp]
   have h1 :
       ((TauCeti.Comodule.coact (R := K) (C := S)
@@ -771,7 +777,7 @@ private lemma cotensorSplitSuccZero_lcoact (i : ℕ) :
       (cotensorPowerZeroEquiv K S M).symm.toLinearMap)
     ((LeftComodule.lcoact (R := K) (C := S)
       (M := cotensorPower K S M (i + 1))).rTensor S (TauCeti.Comodule.coact (R := K) (C := S) x))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h2
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h2
   rw [h2, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor]
   rfl
 
@@ -818,7 +824,7 @@ private lemma cotensorSplitSuccSucc_lcoact (i j : ℕ)
     (cotensorPower K S M (j + 1))).subtype
   have hcast : ∀ x, castMap.lTensor S (LeftComodule.lcoact (R := K) (C := S) x) =
       LeftComodule.lcoact (R := K) (C := S) (castMap x) := fun x ↦ by
-    simp only [castMap, LinearMap.lTensor_comp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [castMap, LinearMap.lTensor_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       cotensorPowerCongr_lcoact, cotensorPowerSuccEquiv_lcoact]
   have hcmap : ∀ y, cmap.lTensor S (LeftComodule.lcoact (R := K) (C := S) y) =
       LeftComodule.lcoact (R := K) (C := S) (cmap y) :=
@@ -867,7 +873,7 @@ private noncomputable def cotensorSplitData :
 cotensorPower K S M i ⊗[K] cotensorPower K S M j` on iterated cotensor powers. -/
 noncomputable def cotensorSplit (i j : ℕ) :
     cotensorPower K S M (i + j) →ₗ[K] cotensorPower K S M i ⊗[K] cotensorPower K S M j :=
-  (cotensorSplitData K S M i j).1
+  (cotensorSplitData K S M i j).val
 
 variable {K S M}
 
@@ -876,7 +882,7 @@ variable {K S M}
 theorem cotensorSplit_mem_cotensorProduct (i j : ℕ) (x : cotensorPower K S M (i + j)) :
     cotensorSplit K S M i j x ∈
       cotensorProduct K S (cotensorPower K S M i) (cotensorPower K S M j) :=
-  (cotensorSplitData K S M i j).2.1 x
+  (cotensorSplitData K S M i j).property.1 x
 
 /-- Left `S`-colinearity of `cotensorSplit K S M i j`. -/
 theorem cotensorSplit_lcoact (i j : ℕ) :
@@ -885,7 +891,7 @@ theorem cotensorSplit_lcoact (i j : ℕ) :
           (cotensorPower K S M i) (cotensorPower K S M j)).toLinearMap ∘ₗ
         (LeftComodule.lcoact (R := K) (C := S)).rTensor (cotensorPower K S M j) ∘ₗ
         cotensorSplit K S M i j :=
-  (cotensorSplitData K S M i j).2.2
+  (cotensorSplitData K S M i j).property.2
 
 /-- `cotensorSplit K S M 0 j` evaluates via the left `S`-coaction on `cotensorPower K S M j`. -/
 @[simp] theorem cotensorSplit_zero (j : ℕ) (x : cotensorPower K S M (0 + j)) :
@@ -961,7 +967,8 @@ private theorem coe_cotensorSplit_succ_succ (i j : ℕ)
       (cotensorPowerSuccEquiv K S M (i + (j + 1))
         (cotensorPowerCongr K S M (Nat.succ_add i (j + 1)) x)))
   have h0 : cotensorSplit K S M (i + 1) (j + 1) x =
-      _root_.TensorProduct.map (cotensorPowerSuccEquiv K S M i).symm.toLinearMap LinearMap.id y.1 :=
+      _root_.TensorProduct.map
+          (cotensorPowerSuccEquiv K S M i).symm.toLinearMap LinearMap.id y.val :=
     cotensorMap_apply (succSymmRightComodHom K S M i)
       (LeftComodHom.id K S (cotensorPower K S M (j + 1))) y
   rw [h0, succSubtype, LinearMap.rTensor_comp, LinearMap.comp_apply, ← LinearMap.rTensor_def]
@@ -993,7 +1000,7 @@ theorem cotensorSplit_succ_succ (i j : ℕ) (x : cotensorPower K S M ((i + 1) + 
         (cotensorPower K S M (j + 1))).symm
         ((cotensorSplit K S M i (j + 1)).lTensor M
           (cotensorPowerSuccEquiv K S M (i + (j + 1))
-            (cotensorPowerCongr K S M (Nat.succ_add i (j + 1)) x)).1) :=
+            (cotensorPowerCongr K S M (Nat.succ_add i (j + 1)) x)).val) :=
   coe_cotensorSplit_succ_succ i j x
 
 /-- Right `S`-colinearity of `cotensorSplit K S M i j`. -/
@@ -1005,7 +1012,7 @@ theorem cotensorSplit_coact (i j : ℕ) :
   induction i generalizing j with
   | zero =>
     ext x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, cotensorSplit_zero_eq,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cotensorSplit_zero_eq,
       LinearMap.rTensor_comp, cotensorPowerCongr_coact]
     have h1 := LinearMap.congr_fun
       (rTensor_rTensor_assoc (R := K) (cotensorPower K S M j) S
@@ -1013,7 +1020,7 @@ theorem cotensorSplit_coact (i j : ℕ) :
       ((LeftComodule.lcoact (R := K) (C := S) (M := cotensorPower K S M j)).rTensor S
         (TauCeti.Comodule.coact (R := K) (C := S)
           (cotensorPowerCongr K S M (Nat.zero_add j) x)))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1
     rw [← h1, Bicomodule.bicomodule_compat_apply, ← LinearMap.comp_apply,
       LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor]
     rfl
@@ -1021,7 +1028,7 @@ theorem cotensorSplit_coact (i j : ℕ) :
     cases j with
     | zero =>
       ext x
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, cotensorSplit_succ_zero_eq,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cotensorSplit_succ_zero_eq,
         LinearMap.rTensor_comp]
       have h1 := LinearMap.congr_fun
         (lTensor_rTensor_assoc (R := K) (cotensorPower K S M (i + 1)) S S
@@ -1029,7 +1036,7 @@ theorem cotensorSplit_coact (i j : ℕ) :
         ((TauCeti.Comodule.coact (R := K) (C := S)
           (M := cotensorPower K S M (i + 1))).rTensor S
           (TauCeti.Comodule.coact (R := K) (C := S) x))
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1
       rw [← h1, TauCeti.Comodule.coassoc_apply, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp]
       have hco : (cotensorPowerZeroEquiv K S M).symm.toLinearMap.rTensor S ∘ₗ
           Coalgebra.comul (R := K) (A := S) =
@@ -1043,12 +1050,12 @@ theorem cotensorSplit_coact (i j : ℕ) :
       let ι₁ := succSubtype (K := K) (S := S) (M := M) i
       apply rTensor_injective (M := cotensorPower K S M (j + 1) ⊗[K] S)
         ι₁ (succSubtype_injective i)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       have hstep := LinearMap.congr_fun
         (rTensor_rTensor_assoc (R := K) (cotensorPower K S M (j + 1)) S ι₁)
         ((cotensorSplit K S M (i + 1) (j + 1)).rTensor S
           (TauCeti.Comodule.coact (R := K) (C := S) x))
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hstep
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hstep
       rw [hstep, ← LinearMap.comp_apply (LinearMap.rTensor S _), ← LinearMap.rTensor_comp]
       have hcompL : ι₁.rTensor (cotensorPower K S M (j + 1)) ∘ₗ
           cotensorSplit K S M (i + 1) (j + 1) =
@@ -1067,7 +1074,8 @@ theorem cotensorSplit_coact (i j : ℕ) :
                 (M := cotensorPower K S M (i + (j + 1)))).lTensor M
                 (succSubtype (K := K) (S := S) (M := M) (i + (j + 1))
                   (cotensorPowerCongr K S M (Nat.succ_add i (j + 1)) x))) := by
-        simp only [succSubtype, LinearMap.rTensor_comp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [succSubtype, LinearMap.rTensor_comp, LinearMap.comp_apply,
+            LinearEquiv.coe_toLinearMap,
           Submodule.coe_subtype, cotensorPowerCongr_coact, cotensorPowerSuccEquiv_coact,
           coe_coact_cotensorProduct]
       rw [hcompL, LinearMap.rTensor_comp, LinearMap.rTensor_comp, LinearMap.comp_apply,
@@ -1079,7 +1087,7 @@ theorem cotensorSplit_coact (i j : ℕ) :
           (M := cotensorPower K S M (i + (j + 1)))).lTensor M
           (succSubtype (K := K) (S := S) (M := M) (i + (j + 1))
             (cotensorPowerCongr K S M (Nat.succ_add i (j + 1)) x)))
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hcommz
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcommz
       rw [hcommz]
       have hR :
           ι₁.rTensor (cotensorPower K S M (j + 1) ⊗[K] S)
@@ -1099,7 +1107,7 @@ theorem cotensorSplit_coact (i j : ℕ) :
         ((cotensorSplit K S M i (j + 1)).lTensor M
           (succSubtype (K := K) (S := S) (M := M) (i + (j + 1))
             (cotensorPowerCongr K S M (Nat.succ_add i (j + 1)) x)))
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hcommR
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcommR
       rw [hcommR]
       conv_lhs => rw [← LinearMap.comp_apply (LinearMap.lTensor M _), ← LinearMap.lTensor_comp]
       conv_rhs =>
@@ -1161,7 +1169,7 @@ theorem cotensorSplit_one (j : ℕ) (x : cotensorPower K S M (1 + j)) :
     (cotensorPowerOneEquiv K S M).toLinearMap.rTensor (cotensorPower K S M j)
         (cotensorSplit K S M 1 j x) =
       (cotensorPowerSuccEquiv K S M j
-        (cotensorPowerCongr K S M (Nat.add_comm 1 j) x)).1 := by
+        (cotensorPowerCongr K S M (Nat.add_comm 1 j) x)).val := by
   cases j with
   | zero =>
     rw [cotensorSplit_succ_zero 0 x, cotensorPowerCongr_self, ← LinearMap.comp_apply,
@@ -1197,7 +1205,7 @@ theorem cotensorSplit_one (j : ℕ) (x : cotensorPower K S M (1 + j)) :
       ((cotensorSplit K S M 0 (j + 1)).lTensor M
         (succSubtype (K := K) (S := S) (M := M) (0 + (j + 1))
           (cotensorPowerCongr K S M (Nat.succ_add 0 (j + 1)) x)))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hmidx
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hmidx
     rw [hmidx, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp]
     have hlid :
         (_root_.TensorProduct.lid K (cotensorPower K S M (j + 1))).toLinearMap ∘ₗ
@@ -1219,7 +1227,7 @@ theorem cotensorSplit_one_succ (n : ℕ) (x : cotensorPower K S M (1 + (n + 1)))
     (cotensorPowerOneEquiv K S M).toLinearMap.rTensor (cotensorPower K S M (n + 1))
         (cotensorSplit K S M 1 (n + 1) x) =
       (cotensorPowerSuccEquiv K S M (n + 1)
-        (cotensorPowerCongr K S M (Nat.add_comm 1 (n + 1)) x)).1 :=
+        (cotensorPowerCongr K S M (Nat.add_comm 1 (n + 1)) x)).val :=
   cotensorSplit_one (n + 1) x
 
 /-- The degree-`(1, j)` deconcatenation split `cotensorSplit K S M 1 j` is injective. -/
@@ -1244,7 +1252,7 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
   induction i generalizing j k with
   | zero =>
     ext x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, cotensorSplit_zero_eq,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cotensorSplit_zero_eq,
       LinearMap.rTensor_comp, cotensorPowerCongr_trans]
     rw [cotensorSplit_congr_r (Nat.zero_add j) x]
     have hm := LinearMap.congr_fun
@@ -1256,7 +1264,7 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
           (cotensorPowerCongr K S M (congrArg (· + k) (Nat.zero_add j)) x)))
     have hlco := LinearMap.congr_fun (cotensorSplit_lcoact (K := K) (S := S) (M := M) j k)
       (cotensorPowerCongr K S M (congrArg (· + k) (Nat.zero_add j)) x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hm hlco
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hm hlco
     rw [← hm, ← hlco, ← LinearMap.comp_apply (LinearMap.rTensor _ _),
       LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor]
     rfl
@@ -1266,7 +1274,7 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
       cases k with
       | zero =>
         ext x
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, cotensorSplit_succ_zero_eq,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cotensorSplit_succ_zero_eq,
           cotensorSplit_zero_eq, cotensorPowerCongr_self, LinearMap.rTensor_comp,
           LinearMap.lTensor_comp]
         have hm1 := LinearMap.congr_fun
@@ -1276,7 +1284,7 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
             (M := cotensorPower K S M (i + 1))).rTensor (cotensorPower K S M 0)
             ((cotensorPowerZeroEquiv K S M).symm.toLinearMap.lTensor (cotensorPower K S M (i + 1))
               (TauCeti.Comodule.coact (R := K) (C := S) x)))
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hm1
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hm1
         rw [← hm1]; congr 1
         have hswap :
             (TauCeti.Comodule.coact (R := K) (C := S)
@@ -1297,7 +1305,7 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
           ((TauCeti.Comodule.coact (R := K) (C := S)
             (M := cotensorPower K S M (i + 1))).rTensor S
             (TauCeti.Comodule.coact (R := K) (C := S) x))
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hm2
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hm2
         rw [← hm2, TauCeti.Comodule.coassoc_apply, ← LinearMap.comp_apply (LinearMap.lTensor _ _),
           ← LinearMap.lTensor_comp]
         have hlco : (cotensorPowerZeroEquiv K S M).symm.toLinearMap.lTensor S ∘ₗ
@@ -1311,7 +1319,7 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
         rw [hcongr0, LinearMap.lTensor_id, LinearMap.id_apply]
       | succ k =>
         ext x
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, cotensorSplit_succ_zero_eq,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cotensorSplit_succ_zero_eq,
           cotensorSplit_zero_eq, LinearMap.rTensor_comp, LinearMap.lTensor_comp]
         have hcot := mem_cotensorProduct_iff.mp
           (cotensorSplit_mem_cotensorProduct (i + 1) (k + 1) x)
@@ -1321,7 +1329,7 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
           ((TauCeti.Comodule.coact (R := K) (C := S)
             (M := cotensorPower K S M (i + 1))).rTensor (cotensorPower K S M (k + 1))
             (cotensorSplit K S M (i + 1) (k + 1) x))
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hL2
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hL2
         have hRcongr :
             cotensorSplit K S M (i + 1) (0 + (k + 1))
                 (cotensorPowerCongr K S M (Nat.add_assoc (i + 1) 0 (k + 1)) x) =
@@ -1339,10 +1347,10 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
       cases k with
       | zero =>
         ext x
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, cotensorSplit_succ_zero_eq,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cotensorSplit_succ_zero_eq,
           cotensorPowerCongr_self, LinearMap.lTensor_comp]
         have hco := LinearMap.congr_fun (cotensorSplit_coact (i + 1) (j + 1)) x
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hco
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hco
         have hswap :
             (cotensorSplit K S M (i + 1) (j + 1)).rTensor (cotensorPower K S M 0)
                 ((cotensorPowerZeroEquiv K S M).symm.toLinearMap.lTensor
@@ -1359,7 +1367,7 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
             (cotensorPower K S M (j + 1)) (cotensorPowerZeroEquiv K S M).symm.toLinearMap)
           ((cotensorSplit K S M (i + 1) (j + 1)).rTensor S
             (TauCeti.Comodule.coact (R := K) (C := S) x))
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hm
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hm
         have hsp0 : cotensorSplit K S M (i + 1 + (j + 1)) 0 x =
             (cotensorPowerZeroEquiv K S M).symm.toLinearMap.lTensor
               (cotensorPower K S M (i + 1 + (j + 1)))
@@ -1372,13 +1380,13 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
         apply rTensor_injective
           (M := cotensorPower K S M (j + 1) ⊗[K] cotensorPower K S M (k + 1))
           ι₁ (succSubtype_injective i)
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
         have hstep := LinearMap.congr_fun
           (rTensor_rTensor_assoc (R := K) (cotensorPower K S M (j + 1))
             (cotensorPower K S M (k + 1)) ι₁)
           ((cotensorSplit K S M (i + 1) (j + 1)).rTensor (cotensorPower K S M (k + 1))
             (cotensorSplit K S M ((i + 1) + (j + 1)) (k + 1) x))
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hstep
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hstep
         rw [hstep, ← LinearMap.comp_apply (LinearMap.rTensor _ _), ← LinearMap.rTensor_comp]
         have hcomp1 : ι₁.rTensor (cotensorPower K S M (j + 1)) ∘ₗ
             cotensorSplit K S M (i + 1) (j + 1) =
@@ -1400,7 +1408,7 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
               (cotensorPowerCongr K S M
                 ((congrArg (· + (k + 1)) (Nat.succ_add i (j + 1))).trans
                   (Nat.succ_add (i + (j + 1)) (k + 1))) x)))
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hcommL
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcommL
         rw [hcommL]
         have hR1 :
             ι₁.rTensor (cotensorPower K S M (j + 1) ⊗[K] cotensorPower K S M (k + 1))
@@ -1437,7 +1445,7 @@ theorem cotensorSplit_coassoc (i j k : ℕ) :
               (cotensorPowerCongr K S M
                 ((Nat.add_assoc (i + 1) (j + 1) (k + 1)).trans
                   (Nat.succ_add i ((j + 1) + (k + 1)))) x)))
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hcommR
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcommR
         rw [hcommR]
         have hsubC :
             succSubtype (K := K) (S := S) (M := M) (i + ((j + 1) + (k + 1)))

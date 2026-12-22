@@ -42,6 +42,11 @@ isometric reflection `2 • P - id`, proved under standard Lean axioms.
 * `NormedSpace.exists_isContractiveProjection_not_id_sub_pi_fin_two`: sharpness witness on
   `Fin 2 → ℝ` showing that a contractive projection on a general Banach space need not have a
   contractive complement or induce an isometry `2 • P - id`.
+
+## References
+
+* Arian Bërdëllima, Gabriele Steidl, *On $α$-Firmly Nonexpansive Operators in $r$-Uniformly
+  Convex Spaces*, arXiv:2104.05304 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

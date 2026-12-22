@@ -6,9 +6,11 @@ public import TauCeti.Probability.Distributions.OrderStatistic.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Probability.Cdf.Density
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 
 /-!
 # Extropy and Past Extropy of Order Statistics
@@ -58,6 +60,8 @@ bounds for extreme order statistics of i.i.d. real random variables:
   DOI `10.1002/0471722162`.
 - Moshe Shaked and J. George Shanthikumar, *Stochastic Orders*, Springer, New York, 2007,
   DOI `10.1007/978-0-387-34675-5`.
+* Osman Kamari, Francesco Buono, *On extropy of past lifetime distribution*, arXiv:2009.02056
+  (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -183,7 +187,7 @@ theorem cdf_maxOrderStatMeasure {n : ℕ} (hn : 1 ≤ n) (μ : Measure ℝ) [IsP
     (t : ℝ) : cdf (maxOrderStatMeasure n μ) t = cdf μ t ^ n := by
   rw [maxOrderStatMeasure_eq_orderStatMeasure hn, orderStatMeasure_def,
     TauCeti.Probability.cdf_map_orderStatistic_pi]
-  have hsub : (⟨n - 1, Nat.sub_lt (Nat.pos_of_ne_zero (by omega)) one_pos⟩ : Fin n).1 + 1 = n :=
+  have hsub : (⟨n - 1, Nat.sub_lt (Nat.pos_of_ne_zero (by omega)) one_pos⟩ : Fin n).val + 1 = n :=
     by simp; omega
   rw [hsub, Finset.Icc_self, Finset.sum_singleton, Nat.choose_self, Nat.sub_self, pow_zero]
   ring
@@ -871,7 +875,7 @@ private lemma maxOrderStatMeasure_weighted_step {n : ℕ} (hn : 1 ≤ n) {μ : M
         ∫ x, f x ∂σ m = ((m : ℝ) / cdf μ t ^ m) *
           ∫ x in Set.Iio t, f x ^ 2 * cdf μ x ^ (m - 1) := by
       intro m hm
-      rw [TauCeti.Probability.integral_withDensity_ofReal (hw_meas m).aemeasurable
+      rw [TauCeti.MeasureTheory.integral_withDensity_ofReal (hw_meas m).aemeasurable
         (ae_of_all _ (hw_nonneg m))]
       have hae_int : (fun x ↦ w m x • f x) =ᵐ[volume]
           (Set.Iio t).indicator (fun x ↦ ((m : ℝ) / cdf μ t ^ m) *
@@ -1012,8 +1016,8 @@ theorem neg_reversedHazardRate_div_two_le_pastExtropy {μ : Measure ℝ} [IsProb
       integral_mono_ae hsq_int (hf_int.const_mul (f t)) hle_Iio
     have hint_f : ∫ x in Set.Iio t, f x = cdf μ t := by
       rw [cdf_eq_real, ← measureReal_congr (Iio_ae_eq_Iic' (measure_singleton t)), hμ]
-      exact (TauCeti.Probability.measureReal_withDensity_ofReal (ae_restrict_of_ae hnn)
-        measurableSet_Iio hf_int.aemeasurable).symm
+      exact (TauCeti.MeasureTheory.measureReal_withDensity_ofReal (ae_restrict_of_ae hnn)
+        measurableSet_Iio.nullMeasurableSet hf_int.aemeasurable).symm
     rw [integral_const_mul, hint_f] at hint_le
     rw [pastExtropy_eq_integral_of_eq_withDensity hμ hfm hnn t, reversedHazardRate_def]
     have h_div_pos : 0 ≤ (1 : ℝ) / (2 * cdf μ t ^ 2) := by positivity

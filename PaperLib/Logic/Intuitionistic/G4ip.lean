@@ -56,6 +56,13 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Logic 31 (1992), 331–353, `doi:10.1007/bf01627506`.
 * R. Dyckhoff and S. Negri, *Proof analysis in intermediate logics*, Arch. Math. Logic 51 (2012),
   71–92, `doi:10.1007/s00153-011-0254-7`.
+* Hugo Férée and Sam van Gool, *Formalizing and Computing Propositional Quantifiers*, CPP 2023,
+  doi:10.1145/3573105.3575668 (Rocq mechanization: https://github.com/hferee/rocq-pil).
+* Hugo Férée, Iris van der Giessen, Sam van Gool, and Ian Shillito, *Mechanised Uniform
+  Interpolation for Modal Logics K, GL, and iSL*, arXiv:2402.11894 (2024).
+* Mojtaba Mojtahedi, Konstantinos Papafilippou, *Projectivity meets Uniform Post-Interpolant:
+  Classical and Intuitionistic Logic*, arXiv:2403.19525 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -529,7 +536,7 @@ private lemma mem_isG4Irreducible_cases {Γ : Multiset (IntFormula P)} (hirr : I
 
 private abbrev restrictIciVal {W : Type} [PartialOrder W] (V : P → UpperSet W) (w₀ : W) :
     P → UpperSet (Set.Ici w₀) :=
-  fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.mono_coe _⟩ (V p)
+  fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.val_monotone _⟩ (V p)
 
 private def g4ConeVal {I : Type} {W : I → Type} [∀ i, PartialOrder (W i)]
     (Γ : Multiset (IntFormula P)) (V : ∀ i, P → UpperSet (W i))
@@ -559,7 +566,7 @@ private lemma forces_g4ConeVal_inl_iff {I : Type} {W : I → Type} [∀ i, Parti
     (i : I) (w : W i) (φ : IntFormula P) :
     Forces (g4ConeVal Γ V hΓ) (Order.AczelCone.inl i w) φ ↔ Forces (V i) w φ := by
   have hcomap : (fun p ↦ UpperSet.comap
-      (Order.AczelCone.inlPseudoEpimorphism (W := W) i : W i →o Order.AczelCone W)
+      (OrderHom.ofClass (Order.AczelCone.inlPseudoEpimorphism (W := W) i))
       (g4ConeVal Γ V hΓ p)) = V i := funext fun p ↦ by ext u; rfl
   have h := forces_comap_iff (Order.AczelCone.inlPseudoEpimorphism (W := W) i)
     (g4ConeVal Γ V hΓ) w φ
@@ -664,7 +671,7 @@ private lemma g4ip_irreducible_countermodel
     have himpList_mem : ∀ i : Fin impList.length,
         let ⟨A, B, D⟩ := impList[i]
         ((A.imp B).imp D) ∈ Γ := fun i ↦ by
-      have hmem : impList[i] ∈ impList := List.getElem_mem i.2
+      have hmem : impList[i] ∈ impList := List.getElem_mem i.isLt
       obtain ⟨φ, hφ, hcase⟩ := List.mem_filterMap.mp hmem
       cases φ with
       | imp X D' =>
@@ -698,9 +705,9 @@ private lemma g4ip_irreducible_countermodel
       by_cases hθeq : θ = (A.imp B).imp D
       · subst hθeq
         intro v huv hvAB
-        exact hwBD (u.2.trans huv) (hvAB le_rfl (hwA.mono (u.2.trans huv)))
+        exact hwBD (u.property.trans huv) (hvAB le_rfl (hwA.mono (u.property.trans huv)))
       · exact (hΓ' θ (Multiset.mem_cons_of_mem (Multiset.mem_cons_of_mem
-          ((Multiset.mem_erase_of_ne hθeq).mpr hθ)))).mono u.2
+          ((Multiset.mem_erase_of_ne hθeq).mpr hθ)))).mono u.property
     have hmem_impList : ∀ A B D : IntFormula P, ((A.imp B).imp D) ∈ Γ →
         ∃ i : Fin impList.length, impList[i] = (A, B, D) := fun A B D hmem ↦ by
       have h1 : (A, B, D) ∈ impList := by
@@ -760,8 +767,8 @@ private lemma g4ip_irreducible_countermodel
         | inl i => exact (hspeci i).1 θ hθ w
         | inr b =>
           cases b
-          · exact (forces_subtype_Ici_iff V₁ w₁ w θ).mpr ((hΓ₁ θ hθ).mono w.2)
-          · exact (forces_subtype_Ici_iff V₂ w₂ w θ).mpr ((hΓ₂ θ hθ).mono w.2)
+          · exact (forces_subtype_Ici_iff V₁ w₁ w θ).mpr ((hΓ₁ θ hθ).mono w.property)
+          · exact (forces_subtype_Ici_iff V₂ w₂ w θ).mpr ((hΓ₂ θ hθ).mono w.property)
       refine ⟨⟨Order.AczelCone Wsum, inferInstance, g4ConeVal Γ Vsum hΓsum,
         Order.AczelCone.root,
         fun θ hθ ↦ forces_g4ConeVal_root_of_mem hirr Vsum hΓsum (fun A B D hmem ↦ by

@@ -19,30 +19,41 @@ import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition
+import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition.Basic
 
 /-!
 # Complex Addition Theorems, Period-Lattice Injectivity, and Four-Point Coplanarity
 
 This module establishes the global analytic and algebraic identities for the complex Jacobi
 elliptic functions `JacobiElliptic.complexSn`, `JacobiElliptic.complexCn`, and
-`JacobiElliptic.complexDn` constructed in
-`PaperLib.Analysis.SpecialFunctions.JacobiElliptic.ImaginaryTransform` for real modulus $k$ with
-$0 < k^2 < 1$.
+`JacobiElliptic.complexDn` from
+`PaperLib.Analysis.SpecialFunctions.JacobiElliptic.ImaginaryTransformExt`, and bridges them
+onto the canonical carrier `JacobiElliptic.complexJacobiSn`, `JacobiElliptic.complexJacobiCn`,
+and `JacobiElliptic.complexJacobiDn` from
+`PaperLib.Analysis.SpecialFunctions.JacobiElliptic.ThetaQuotients`.
 
 ## Main declarations
 
 * `Complex.eq_zero_of_differentiableOn_compl_countable_of_real`: identity principle from the
   real axis off a closed countable exceptional set in $\mathbb{C}$.
-* `JacobiElliptic.complexSn_add`, `JacobiElliptic.complexCn_add`, `JacobiElliptic.complexDn_add`:
-  complex addition theorems for $\mathrm{sn}$, $\mathrm{cn}$, and $\mathrm{dn}$ away from poles
-  and denominator zeros.
-* `JacobiElliptic.complexSn_cn_dn_eq_iff`: period-lattice injectivity asserting that
-  $(\mathrm{sn}, \mathrm{cn}, \mathrm{dn})$ takes equal values at non-poles $z, w \in \mathbb{C}$
-  if and only if $z - w \in 4 K \mathbb{Z} + 4 K' i \mathbb{Z}$.
-* `JacobiElliptic.det_complex_four_point_eq_zero`: four-point coplanarity determinant asserting
-  that for any four non-poles $z_1, z_2, z_3, z_4 \in \mathbb{C}$ summing to $0$, the affine points
-  $(\mathrm{cn}(z_j, k), \mathrm{sn}(z_j, k), \mathrm{dn}(z_j, k)) \in \mathbb{C}^3$ are coplanar.
+* `JacobiElliptic.complexSn_add`, `JacobiElliptic.complexCn_add`, `JacobiElliptic.complexDn_add`,
+  and `JacobiElliptic.complexJacobiSn_add`, `JacobiElliptic.complexJacobiCn_add`,
+  `JacobiElliptic.complexJacobiDn_add`: complex addition theorems for $\mathrm{sn}$,
+  $\mathrm{cn}$, and $\mathrm{dn}$ away from poles and denominator zeros.
+* `JacobiElliptic.complexSn_cn_dn_eq_iff` and `JacobiElliptic.complexJacobiSn_cn_dn_eq_iff`:
+  period-lattice injectivity asserting that $(\mathrm{sn}, \mathrm{cn}, \mathrm{dn})$ takes equal
+  values at non-poles $z, w \in \mathbb{C}$ if and only if
+  $z - w \in 4 K \mathbb{Z} + 4 K' i \mathbb{Z}$.
+* `JacobiElliptic.det_complex_four_point_eq_zero` and
+  `JacobiElliptic.det_complexJacobi_four_point_eq_zero`: four-point coplanarity determinant
+  asserting that for any four non-poles $z_1, z_2, z_3, z_4 \in \mathbb{C}$ summing to $0$, the
+  affine points $(\mathrm{cn}(z_j, k), \mathrm{sn}(z_j, k), \mathrm{dn}(z_j, k)) \in \mathbb{C}^3$
+  are coplanar.
+
+## References
+
+* Nina Smeenk, *Geometry of the discrete time Euler top and related 3-dimensional birational
+  maps*, arXiv:2206.12003 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,10 +98,6 @@ open Complex
 open scoped Topology
 
 /-! ### Complex Addition Theorems -/
-
-private lemma sq_comp_lt_one {k : ℝ} (hk0 : 0 < k ^ 2) (hk1 : k ^ 2 < 1) :
-    √(1 - k ^ 2) ^ 2 < 1 := by
-  rw [Real.sq_sqrt (by linarith)]; linarith
 
 private lemma countable_pole_union_translate {k : ℝ} (hk0 : 0 < k ^ 2) (hk1 : k ^ 2 < 1)
     (a : ℂ) :
@@ -284,13 +291,13 @@ private lemma complexCn_real_eq_one_iff {k : ℝ} (hk1 : k ^ 2 < 1) (x : ℝ) :
   · rintro ⟨m, hm⟩
     rw [show (m : ℝ) * (2 * Real.pi) = ((2 * m : ℤ) : ℝ) * Real.pi by push_cast; ring] at hm
     have h1 := (TauCeti.Real.jacobiAm_eq_iff hk1).mp hm.symm
-    rw [TauCeti.Real.legendreF_int_mul_pi hk1 (2 * m)] at h1
+    rw [TauCeti.Real.legendreF_int_mul_pi k (2 * m)] at h1
     exact ⟨m, by push_cast at h1; linarith⟩
   · rintro ⟨m, rfl⟩
     refine ⟨m, ?_⟩
     rw [show (m : ℝ) * (2 * Real.pi) = ((2 * m : ℤ) : ℝ) * Real.pi by push_cast; ring]
     refine ((TauCeti.Real.jacobiAm_eq_iff hk1).mpr ?_).symm
-    rw [TauCeti.Real.legendreF_int_mul_pi hk1 (2 * m)]; push_cast; ring
+    rw [TauCeti.Real.legendreF_int_mul_pi k (2 * m)]; push_cast; ring
 
 private lemma complexSn_cn_dn_eq_zero_one_one {k : ℝ} (hk0 : 0 < k ^ 2) (hk1 : k ^ 2 < 1)
     {z : ℂ} (hz : ¬ IsComplexPole k z)
@@ -298,7 +305,7 @@ private lemma complexSn_cn_dn_eq_zero_one_one {k : ℝ} (hk0 : 0 < k ^ 2) (hk1 :
     ∃ m n : ℤ,
       z = ((4 * (m : ℝ) * TauCeti.Real.legendreK k : ℝ) : ℂ) +
         ((4 * (n : ℝ) * TauCeti.Real.legendreK √(1 - k ^ 2) : ℝ) : ℂ) * I := by
-  have hk' := sq_comp_lt_one hk0 hk1
+  have hk' : √(1 - k ^ 2) ^ 2 < 1 := by rw [Real.sq_sqrt (by linarith)]; linarith
   rw [isComplexPole_iff_den_eq_zero] at hz
   set s := TauCeti.Real.jacobiSn k z.re
   set c := TauCeti.Real.jacobiCn k z.re
@@ -399,7 +406,7 @@ private lemma not_isComplexPole_sub_of_shift_eq {k : ℝ} (hk0 : 0 < k ^ 2) (hk1
       complexSn k (z + t) = complexSn k (w + t)) :
     ¬ IsComplexPole k (z - w) := by
   intro hpole
-  have hk' := sq_comp_lt_one hk0 hk1
+  have hk' : √(1 - k ^ 2) ^ 2 < 1 := by rw [Real.sq_sqrt (by linarith)]; linarith
   set K := TauCeti.Real.legendreK k
   set K' := TauCeti.Real.legendreK √(1 - k ^ 2)
   have hK'pos : 0 < K' := TauCeti.Real.legendreK_pos hk'
@@ -943,5 +950,92 @@ theorem det_complex_four_point_eq_zero {k : ℝ} (hk0 : 0 < k ^ 2) (hk1 : k ^ 2 
   refine hstep3 z₁ z₂ z₃ h₁ h₂ h₃ ?_
   rw [show z₃ + (z₁ + z₂) = z₁ + z₂ + z₃ by ring, ← isComplexPole_neg_iff]
   exact h₄
+
+/-! ### Bridged Identities for `complexJacobiSn`, `complexJacobiCn`, and `complexJacobiDn` -/
+
+/-- Global complex addition theorem for `JacobiElliptic.complexJacobiSn` (`k ^ 2 < 1`). -/
+theorem complexJacobiSn_add {k : ℝ} (hk1 : k ^ 2 < 1) {z w : ℂ}
+    (hz : ¬ IsComplexPole k z) (hw : ¬ IsComplexPole k w) (hzw : ¬ IsComplexPole k (z + w))
+    (hden : 1 - (k : ℂ) ^ 2 * complexJacobiSn k z ^ 2 * complexJacobiSn k w ^ 2 ≠ 0) :
+    complexJacobiSn k (z + w) =
+      (complexJacobiSn k z * complexJacobiCn k w * complexJacobiDn k w +
+        complexJacobiSn k w * complexJacobiCn k z * complexJacobiDn k z) /
+        (1 - (k : ℂ) ^ 2 * complexJacobiSn k z ^ 2 * complexJacobiSn k w ^ 2) := by
+  by_cases hk0 : k = 0
+  · subst hk0; simp [Complex.sin_add]; ring
+  · have hk0' : 0 < k ^ 2 := sq_pos_iff.mpr hk0
+    simp only [complexJacobiSn_eq_complexSn hk0' hk1, complexJacobiCn_eq_complexCn hk0' hk1,
+      complexJacobiDn_eq_complexDn hk0' hk1] at hden ⊢
+    exact complexSn_add hk0' hk1 hz hw hzw hden
+
+/-- Global complex addition theorem for `JacobiElliptic.complexJacobiCn` (`k ^ 2 < 1`). -/
+theorem complexJacobiCn_add {k : ℝ} (hk1 : k ^ 2 < 1) {z w : ℂ}
+    (hz : ¬ IsComplexPole k z) (hw : ¬ IsComplexPole k w) (hzw : ¬ IsComplexPole k (z + w))
+    (hden : 1 - (k : ℂ) ^ 2 * complexJacobiSn k z ^ 2 * complexJacobiSn k w ^ 2 ≠ 0) :
+    complexJacobiCn k (z + w) =
+      (complexJacobiCn k z * complexJacobiCn k w -
+        complexJacobiSn k z * complexJacobiDn k z *
+          complexJacobiSn k w * complexJacobiDn k w) /
+        (1 - (k : ℂ) ^ 2 * complexJacobiSn k z ^ 2 * complexJacobiSn k w ^ 2) := by
+  by_cases hk0 : k = 0
+  · subst hk0; simp [Complex.cos_add]
+  · have hk0' : 0 < k ^ 2 := sq_pos_iff.mpr hk0
+    simp only [complexJacobiSn_eq_complexSn hk0' hk1, complexJacobiCn_eq_complexCn hk0' hk1,
+      complexJacobiDn_eq_complexDn hk0' hk1] at hden ⊢
+    exact complexCn_add hk0' hk1 hz hw hzw hden
+
+/-- Global complex addition theorem for `JacobiElliptic.complexJacobiDn` (`k ^ 2 < 1`). -/
+theorem complexJacobiDn_add {k : ℝ} (hk1 : k ^ 2 < 1) {z w : ℂ}
+    (hz : ¬ IsComplexPole k z) (hw : ¬ IsComplexPole k w) (hzw : ¬ IsComplexPole k (z + w))
+    (hden : 1 - (k : ℂ) ^ 2 * complexJacobiSn k z ^ 2 * complexJacobiSn k w ^ 2 ≠ 0) :
+    complexJacobiDn k (z + w) =
+      (complexJacobiDn k z * complexJacobiDn k w -
+        (k : ℂ) ^ 2 * complexJacobiSn k z * complexJacobiCn k z *
+          complexJacobiSn k w * complexJacobiCn k w) /
+        (1 - (k : ℂ) ^ 2 * complexJacobiSn k z ^ 2 * complexJacobiSn k w ^ 2) := by
+  by_cases hk0 : k = 0
+  · subst hk0; simp
+  · have hk0' : 0 < k ^ 2 := sq_pos_iff.mpr hk0
+    simp only [complexJacobiSn_eq_complexSn hk0' hk1, complexJacobiCn_eq_complexCn hk0' hk1,
+      complexJacobiDn_eq_complexDn hk0' hk1] at hden ⊢
+    exact complexDn_add hk0' hk1 hz hw hzw hden
+
+/-- Period-lattice injectivity for `(complexJacobiSn, complexJacobiCn, complexJacobiDn)` off
+poles (`0 < k ^ 2 < 1`): equal values at `z` and `w` iff `z - w ∈ 4K ℤ + 4K' i ℤ`. -/
+theorem complexJacobiSn_cn_dn_eq_iff {k : ℝ} (hk0 : 0 < k ^ 2) (hk1 : k ^ 2 < 1) {z w : ℂ}
+    (hz : ¬ IsComplexPole k z) (hw : ¬ IsComplexPole k w) :
+    (complexJacobiSn k z = complexJacobiSn k w ∧
+      complexJacobiCn k z = complexJacobiCn k w ∧
+      complexJacobiDn k z = complexJacobiDn k w) ↔
+      ∃ m n : ℤ,
+        z - w = ((4 * (m : ℝ) * TauCeti.Real.legendreK k : ℝ) : ℂ) +
+          ((4 * (n : ℝ) * TauCeti.Real.legendreK √(1 - k ^ 2) : ℝ) : ℂ) * I := by
+  simp only [complexJacobiSn_eq_complexSn hk0 hk1, complexJacobiCn_eq_complexCn hk0 hk1,
+    complexJacobiDn_eq_complexDn hk0 hk1]
+  exact complexSn_cn_dn_eq_iff hk0 hk1 hz hw
+
+/-- Four-point coplanarity determinant for `(complexJacobiCn, complexJacobiSn, complexJacobiDn)`:
+if `z₁ + z₂ + z₃ + z₄ = 0` away from poles (`k ^ 2 < 1`), the four affine points are coplanar. -/
+theorem det_complexJacobi_four_point_eq_zero {k : ℝ} (hk1 : k ^ 2 < 1)
+    {z₁ z₂ z₃ z₄ : ℂ}
+    (h₁ : ¬ IsComplexPole k z₁) (h₂ : ¬ IsComplexPole k z₂)
+    (h₃ : ¬ IsComplexPole k z₃) (h₄ : ¬ IsComplexPole k z₄)
+    (hsum : z₁ + z₂ + z₃ + z₄ = 0) :
+    Matrix.det ![![complexJacobiCn k z₁, complexJacobiSn k z₁, complexJacobiDn k z₁, 1],
+                 ![complexJacobiCn k z₂, complexJacobiSn k z₂, complexJacobiDn k z₂, 1],
+                 ![complexJacobiCn k z₃, complexJacobiSn k z₃, complexJacobiDn k z₃, 1],
+                 ![complexJacobiCn k z₄, complexJacobiSn k z₄, complexJacobiDn k z₄, 1]] = 0 := by
+  by_cases hk0 : k = 0
+  · subst hk0
+    refine Matrix.exists_mulVec_eq_zero_iff.mp ⟨![0, 0, 1, -1], ?_, ?_⟩
+    · intro hv
+      have h2 : (![0, 0, 1, -1] : Fin 4 → ℂ) 2 = 0 := congrFun hv 2
+      norm_num at h2
+    · ext i
+      fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+  · have hk0' : 0 < k ^ 2 := sq_pos_iff.mpr hk0
+    simp only [complexJacobiSn_eq_complexSn hk0' hk1, complexJacobiCn_eq_complexCn hk0' hk1,
+      complexJacobiDn_eq_complexDn hk0' hk1]
+    exact det_complex_four_point_eq_zero hk0' hk1 h₁ h₂ h₃ h₄ hsum
 
 end JacobiElliptic

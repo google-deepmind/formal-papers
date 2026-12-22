@@ -5,10 +5,10 @@ public import PaperLib.Analysis.SpecialFunctions.Racah
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.RingTheory.PowerSeries.Binomial
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.ComplexSummation
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Complex Gamma-Pochhammer Symbols, Hypergeometric Partial-Sum Reversal, Thomae's Transformation,
@@ -55,6 +55,11 @@ orthogonal-polynomial theory:
   `Hypergeometric.terminatingGeneralized_thomae_3F2_witness_rat`,
   `Hypergeometric.sum_range_pochhammer_three_three_witness_rat`,
   `Polynomial.jacobiPoly_eval_pfaff_witness_rat`.
+
+## References
+
+* Zhuohui Zhang, *Intertwining Operator for $Sp(4,\mathbb{R})$ and Orthogonal Polynomials*,
+  arXiv:1909.01510 (2019) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -299,12 +304,9 @@ private lemma ascPochhammer_eval_one_sub_nat_sub_mul {R : Type*} [CommRing R]
     {j m : ℕ} (hjm : j ≤ m) (u : R) :
     (ascPochhammer R j).eval (1 - (m : R) - u) * (ascPochhammer R (m - j)).eval u =
       (-1 : R) ^ j * (ascPochhammer R m).eval u := by
-  have h1 := ascPochhammer_eval_one_sub_sub_nat j (u + ((m - j : ℕ) : R))
-  rw [show 1 - (u + ((m - j : ℕ) : R)) - (j : R) = 1 - (m : R) - u by
-    rw [Nat.cast_sub hjm]; ring] at h1
-  rw [h1, mul_comm _ ((ascPochhammer R (m - j)).eval u), ← mul_assoc,
-    mul_comm _ ((-1 : R) ^ j), mul_assoc, ← ascPochhammer_eval_add (m - j) j u,
-    Nat.sub_add_cancel hjm]
+  rw [mul_comm]
+  simpa only [Nat.sub_sub_self hjm] using
+    TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub u (Nat.sub_le m j)
 
 private lemma ascPochhammer_eval_one_sub_nat_sub_ne_zero {K : Type*} [Field K]
     {j m : ℕ} (hjm : j ≤ m) {u : K} (hu : (ascPochhammer K m).eval u ≠ 0) :
@@ -312,10 +314,6 @@ private lemma ascPochhammer_eval_one_sub_nat_sub_ne_zero {K : Type*} [Field K]
   left_ne_zero_of_mul
     ((ascPochhammer_eval_one_sub_nat_sub_mul hjm u).symm ▸
       mul_ne_zero (pow_ne_zero j (by norm_num)) hu)
-
-private lemma ascPochhammer_eval_one_eq_factorial (K : Type*) [Semiring K] (k : ℕ) :
-    (ascPochhammer K k).eval (1 : K) = (k ! : K) := by
-  simp
 
 /-- **NIST DLMF 16.2.4 partial-sum reversal** for generalized hypergeometric coefficients over any
 characteristic-zero field `K`: reversing the summation index `k ↦ m - k` expresses the degree-`m`
@@ -345,7 +343,7 @@ theorem sum_range_generalizedCoeff_eq_terminatingGeneralized
   have hbm_ne : (∏ r : Fin q, (ascPochhammer K m).eval (b r)) ≠ 0 :=
     prod_ne_zero_iff.mpr fun r _ ↦ hb r
   have hbmj_ne : (∏ r : Fin q, (ascPochhammer K (m - j)).eval (b r)) ≠ 0 :=
-    prod_ne_zero_iff.mpr fun r _ ↦ ascPochhammer_eval_ne_zero_of_le (Nat.sub_le m j) (hb r)
+    prod_ne_zero_iff.mpr fun r _ ↦ TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.sub_le m j) (hb r)
   have haj_ne : (∏ i : Fin p, (ascPochhammer K j).eval (1 - (m : K) - a i)) ≠ 0 :=
     prod_ne_zero_iff.mpr fun i _ ↦ ascPochhammer_eval_one_sub_nat_sub_ne_zero hjm (ha i)
   have ha_prod : ∏ i : Fin p, (ascPochhammer K m).eval (a i) =
@@ -381,7 +379,7 @@ theorem sum_range_generalizedCoeff_eq_terminatingGeneralized
     norm_num
   rw [generalizedCoeff_def, generalizedCoeff_def, Fin.prod_univ_succ, Fin.prod_univ_succ]
   simp only [Fin.cons_zero, Fin.cons_succ]
-  rw [ascPochhammer_eval_one_eq_factorial K j, div_pow,
+  rw [ascPochhammer_eval_one K j, div_pow,
     ← mul_div_assoc (_ * _) (((-1 : K) ^ (p + q + 1)) ^ j) (z ^ j), div_div, div_mul_div_comm,
     div_eq_div_iff (mul_ne_zero hmjf hbmj_ne)
       (mul_ne_zero (mul_ne_zero hmf hbm_ne) (mul_ne_zero hzj_ne (mul_ne_zero hjf haj_ne))),
@@ -427,7 +425,7 @@ theorem sum_range_pochhammer_three_three_eq_terminatingGeneralized
         ![-(m : K), 1 - (m : K) - a₁, 1 - (m : K) - a₂, 1 - (m : K) - a₃]
         z⁻¹ := by
   have h1m : (ascPochhammer K m).eval (1 : K) ≠ 0 := by
-    rw [ascPochhammer_eval_one_eq_factorial]
+    rw [ascPochhammer_eval_one]
     exact Nat.cast_ne_zero.mpr m.factorial_ne_zero
   have ha : ∀ i : Fin 4, (ascPochhammer K m).eval (![a₁, a₂, a₃, 1] i) ≠ 0 := fun i ↦ by
     fin_cases i <;> assumption
@@ -446,7 +444,7 @@ theorem sum_range_pochhammer_three_three_eq_terminatingGeneralized
     rw [generalizedCoeff_def, Fin.prod_univ_four, Fin.prod_univ_three]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons,
-      ascPochhammer_eval_one_eq_factorial]
+      ascPochhammer_eval_one]
     rw [show (ascPochhammer K k).eval a₁ * (ascPochhammer K k).eval a₂ *
         (ascPochhammer K k).eval a₃ * (k ! : K) * z ^ k =
         (k ! : K) * ((ascPochhammer K k).eval a₁ * (ascPochhammer K k).eval a₂ *
@@ -462,7 +460,7 @@ theorem sum_range_pochhammer_three_three_eq_terminatingGeneralized
     rw [Fin.prod_univ_four, Fin.prod_univ_three]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons,
-      ascPochhammer_eval_one_eq_factorial]
+      ascPochhammer_eval_one]
     rw [show (ascPochhammer K m).eval a₁ * (ascPochhammer K m).eval a₂ *
         (ascPochhammer K m).eval a₃ * (m ! : K) * z ^ m =
         (m ! : K) * ((ascPochhammer K m).eval a₁ * (ascPochhammer K m).eval a₂ *
@@ -510,9 +508,8 @@ theorem thomae_terminating_3F2_sum {R : Type*} [CommRing R] (n : ℕ) (b c d e :
           rw [mul_sum]
           refine sum_congr rfl fun k hk ↦ ?_
           have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-          have hrefl := ascPochhammer_eval_one_sub_sub_nat (n - k) (e - b)
-          rw [show 1 - (e - b) - ((n - k : ℕ) : R) = (1 + b - e - n) + k by
-            rw [Nat.cast_sub hkn]; ring] at hrefl
+          have hrefl := TauCeti.ascPochhammer_eval_one_sub_sub_add (e - b) n k
+          rw [show 1 - (e - b) - (n : R) + (k : R) = (1 + b - e - n) + k by ring] at hrefl
           rw [hrefl]
           calc (n.choose k : R) * (ascPochhammer R k).eval b * (ascPochhammer R k).eval (d - c) *
                   (ascPochhammer R (n - k)).eval (d + k) * (ascPochhammer R (n - k)).eval (e - b)
@@ -536,9 +533,9 @@ theorem thomae_terminating_3F2_sum {R : Type*} [CommRing R] (n : ℕ) (b c d e :
           rw [mul_sum]
           refine sum_congr rfl fun k hk ↦ ?_
           have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-          have hrefl := ascPochhammer_eval_one_sub_sub_nat (n - k) (d + e - b - c + k)
-          rw [show 1 - (d + e - b - c + (k : R)) - ((n - k : ℕ) : R) =
-              (1 + b - e - n) - (d - c) by rw [Nat.cast_sub hkn]; ring] at hrefl
+          have hrefl := TauCeti.ascPochhammer_eval_one_sub_sub_add (d + e - b - c + k) n k
+          rw [show 1 - (d + e - b - c + (k : R)) - (n : R) + (k : R) =
+              (1 + b - e - n) - (d - c) by ring] at hrefl
           rw [hrefl]
           calc (-1 : R) ^ n * ((n.choose k : R) * (ascPochhammer R k).eval (d - c) *
                   (ascPochhammer R k).eval (d - b) * (ascPochhammer R (n - k)).eval (d + k) *
@@ -585,17 +582,17 @@ theorem terminatingGeneralized_thomae_3F2
     refine sum_congr rfl fun k hk ↦ ?_
     have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
     have hkf : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
-    have hdk : (ascPochhammer K k).eval d ≠ 0 := ascPochhammer_eval_ne_zero_of_le hkn hd
-    have hek : (ascPochhammer K k).eval e ≠ 0 := ascPochhammer_eval_ne_zero_of_le hkn he
+    have hdk : (ascPochhammer K k).eval d ≠ 0 := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn hd
+    have hek : (ascPochhammer K k).eval e ≠ 0 := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn he
     have hds : (ascPochhammer K n).eval d =
         (ascPochhammer K k).eval d * (ascPochhammer K (n - k)).eval (d + k) := by
-      conv_lhs => rw [← Nat.add_sub_of_le hkn, ascPochhammer_eval_add]
+      conv_lhs => rw [← Nat.add_sub_of_le hkn, TauCeti.ascPochhammer_add_eval]
     have hes : (ascPochhammer K n).eval e =
         (ascPochhammer K k).eval e * (ascPochhammer K (n - k)).eval (e + k) := by
-      conv_lhs => rw [← Nat.add_sub_of_le hkn, ascPochhammer_eval_add]
+      conv_lhs => rw [← Nat.add_sub_of_le hkn, TauCeti.ascPochhammer_add_eval]
     have hneg : (ascPochhammer K k).eval (-(n : K)) =
-        (-1 : K) ^ k * (n.choose k : K) * (k ! : K) :=
-      (div_eq_iff hkf).mp (ascPochhammer_eval_neg_natCast_div_factorial n k)
+        (-1 : K) ^ k * (n.choose k : K) * (k ! : K) := by
+      rw [TauCeti.ascPochhammer_eval_neg_natCast]; ring
     rw [generalizedCoeff_def, Fin.prod_univ_three, Fin.prod_univ_two]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.head_cons, Matrix.tail_cons, one_pow, mul_one]
@@ -612,14 +609,14 @@ theorem terminatingGeneralized_thomae_3F2
     have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
     have hkf : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
     have hdebck : (ascPochhammer K k).eval (d + e - b - c) ≠ 0 :=
-      ascPochhammer_eval_ne_zero_of_le hkn hdebc
+      TauCeti.ascPochhammer_eval_ne_zero_of_le hkn hdebc
     have hbk : (ascPochhammer K k).eval (1 - b - (n : K)) ≠ 0 := by
       simpa only [show 1 - (n : K) - b = 1 - b - (n : K) by ring] using
         ascPochhammer_eval_one_sub_nat_sub_ne_zero hkn hb
     have hdebcs : (ascPochhammer K n).eval (d + e - b - c) =
         (ascPochhammer K k).eval (d + e - b - c) *
           (ascPochhammer K (n - k)).eval (d + e - b - c + k) := by
-      conv_lhs => rw [← Nat.add_sub_of_le hkn, ascPochhammer_eval_add]
+      conv_lhs => rw [← Nat.add_sub_of_le hkn, TauCeti.ascPochhammer_add_eval]
     have hsq : (-1 : K) ^ k * (-1 : K) ^ k = 1 := by
       rw [← pow_add, ← two_mul, pow_mul]; norm_num
     have hbs : (ascPochhammer K n).eval b =
@@ -632,8 +629,8 @@ theorem terminatingGeneralized_thomae_3F2
             rw [← mul_assoc, hsq, one_mul]
         _ = _ := by rw [← hmul]
     have hneg : (ascPochhammer K k).eval (-(n : K)) =
-        (-1 : K) ^ k * (n.choose k : K) * (k ! : K) :=
-      (div_eq_iff hkf).mp (ascPochhammer_eval_neg_natCast_div_factorial n k)
+        (-1 : K) ^ k * (n.choose k : K) * (k ! : K) := by
+      rw [TauCeti.ascPochhammer_eval_neg_natCast]; ring
     rw [generalizedCoeff_def, Fin.prod_univ_three, Fin.prod_univ_two]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.head_cons, Matrix.tail_cons, one_pow, mul_one]
@@ -711,7 +708,7 @@ theorem coeff_rescale_neg_one_binomialSeries_mul_eq_terminatingGeneralized
   have hkf : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
   have hnkf : ((n - k)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (n - k).factorial_ne_zero
   have hck : (ascPochhammer K k).eval c ≠ 0 :=
-    Hypergeometric.ascPochhammer_eval_ne_zero_of_le hkn hc
+    TauCeti.ascPochhammer_eval_ne_zero_of_le hkn hc
   have hlamk : (ascPochhammer K k).eval (1 - (n : K) - lam) ≠ 0 :=
     Hypergeometric.ascPochhammer_eval_one_sub_nat_sub_ne_zero hkn hlam
   have hlam_split : (ascPochhammer K n).eval lam =
@@ -818,7 +815,7 @@ private lemma ringChoose_sub_mul_ascPochhammer_eq {K : Type*} [Field K] [CharZer
       show (α + 1) + n - 1 = (α + 1 + j) + ((n - j : ℕ) : K) - 1 by
         rw [Nat.cast_sub hjn]; ring,
       factorial_mul_choose_eq_ascPochhammer_eval (α + 1 + j) (n - j),
-      ← Hypergeometric.ascPochhammer_eval_add j (n - j) (α + 1), Nat.add_sub_of_le hjn]
+      ← TauCeti.ascPochhammer_add_eval (α + 1) j (n - j), Nat.add_sub_of_le hjn]
   refine mul_right_cancel₀ hnj_ne ?_
   rw [mul_comm (Ring.choose (α + n) (n - j)), mul_assoc _ _ ((n - j)! : K),
     mul_comm _ ((n - j)! : K), hc_split, ← hdesc]
@@ -851,7 +848,7 @@ theorem jacobiPoly_eval_eq_terminatingGeneralized_pfaff
   simp only [hsub1, hsub2, eval_mul, eval_C, eval_pow, eval_sub, eval_add, eval_X, eval_one]
   have hjf : (j ! : K) ≠ 0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
   have hαj : (ascPochhammer K j).eval (α + 1) ≠ 0 :=
-    Hypergeometric.ascPochhammer_eval_ne_zero_of_le hjn hαn
+    TauCeti.ascPochhammer_eval_ne_zero_of_le hjn hαn
   have hneg_n : (ascPochhammer K j).eval (-(n : K)) = (-1 : K) ^ j * (n.descFactorial j : K) := by
     rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial]
   have hβ_eq : (ascPochhammer K j).eval (-(n : K) - β) =
@@ -878,10 +875,10 @@ theorem jacobiPoly_eval_eq_terminatingGeneralized_pfaff
   rw [mul_assoc (Ring.choose (α + n) (n - j) * Ring.choose (β + n) j), hx_pow, hneg_n, hβ_eq,
     show (n : K) + α = α + n by ring]
   field_simp [hjf, hαj]
-  calc Ring.choose (α + n) (n - j) * Ring.choose (β + n) j * ((x + 1) / 2) ^ n *
-          ((x - 1) / (x + 1)) ^ j * (ascPochhammer K j).eval (α + 1)
+  calc Ring.choose (α + n) (n - j) * Ring.choose (β + n) j * ((x - 1) / (x + 1)) ^ j *
+          (ascPochhammer K j).eval (α + 1)
       = (Ring.choose (α + n) (n - j) * (ascPochhammer K j).eval (α + 1)) *
-          Ring.choose (β + n) j * ((x + 1) / 2) ^ n * ((x - 1) / (x + 1)) ^ j *
+          Ring.choose (β + n) j * ((x - 1) / (x + 1)) ^ j *
           ((-1 : K) ^ j * (-1 : K) ^ j) := by rw [hsq]; ring
     _ = _ := by rw [hnum]; ring
 

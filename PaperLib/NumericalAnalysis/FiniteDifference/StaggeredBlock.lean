@@ -66,6 +66,12 @@ This module develops four reusable discrete numerical-analysis building blocks:
   `NumericalAnalysis.lfVelFlux`, `NumericalAnalysis.lfVelDiv`, `NumericalAnalysis.abs_trapQuad_le`,
   `NumericalAnalysis.trapQuad_lfVelDiv`, `NumericalAnalysis.trapQuad_vel_mul_lfVelDiv`: discrete
   trapezoidal quadrature and exact Lax–Friedrichs velocity-space summation by parts.
+
+## References
+
+* Zeyu Liu, Fabrice Deluzet, Chang Yang, *An Asymptotic-Preserving Scheme for Plasma Simulation
+  in Quasi-Neutral and Low-Mach-Number Regimes with Kinetic Upgrades*, arXiv:2608.07197 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

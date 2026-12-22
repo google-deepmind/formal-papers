@@ -61,6 +61,11 @@ and Statistics: A Tutorial*, Foundations and Trends in Communications and Inform
 Formalizes Csiszár's finite-alphabet exponential-family $I$-projection theorem and its
 three-variable marginal specialization from I. Csiszár and P. C. Shields (2004), *Information
 Theory and Statistics: A Tutorial*.
+
+## References
+
+* Shun Watanabe, *On Sub-optimality of Random Binning for Distributed Hypothesis Testing*,
+  arXiv:2201.13005 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

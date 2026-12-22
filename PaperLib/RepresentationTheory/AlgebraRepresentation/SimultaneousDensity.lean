@@ -6,6 +6,7 @@ public import PaperLib.RepresentationTheory.AlgebraRepresentation.SchurSplit
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 
+import TauCeti.RingTheory.Semisimple.Schur
 import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!

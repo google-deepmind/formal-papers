@@ -3,7 +3,7 @@ module
 public import PaperLib.Algebra.Order.LatticeGroup.Basic
 public import PaperLib.Algebra.Order.LatticeGroup.Hom
 public import PaperLib.Algebra.Order.LatticeGroup.Product
-public import TauCeti.Algebra.Order.Group.ConvexSubgroup
+public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 
 import Mathlib.Order.Zorn
 
@@ -40,6 +40,12 @@ not-necessarily-commutative additive lattice-ordered groups
 - `AddSubgroup.IsPrimeLatticeIdeal`, `QuotientAddGroup.isTotal_iff`,
   `AddSubgroup.isLatticeIdeal_prime_tfae`, `AddSubgroup.exists_maximal_isLatticeIdeal_notMem`,
   `AddSubgroup.exists_isPrimeLatticeIdeal_notMem`, `AddSubgroup.sInf_isPrimeLatticeIdeal_eq_bot`.
+
+## References
+
+* Ivan Emelyanenkov, Eduard Emelyanov, *Relative uniform convergence and Archimedean property in
+  pre-ordered vector spaces and Abelian groups*, arXiv:2602.16419 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -274,11 +280,11 @@ instance instIsLatticeIdealKer (f : LatticeAddMonoidHom G H) :
 
 /-- Induced sublattice structure on the additive range `(f : G →+ H).range`. -/
 instance instLatticeRange (f : LatticeAddMonoidHom G H) : Lattice (f : G →+ H).range where
-  sup a b := ⟨a.1 ⊔ b.1, by
-    obtain ⟨x, hx⟩ := a.2; obtain ⟨y, hy⟩ := b.2
+  sup a b := ⟨a.val ⊔ b.val, by
+    obtain ⟨x, hx⟩ := a.property; obtain ⟨y, hy⟩ := b.property
     exact ⟨x ⊔ y, by change f (x ⊔ y) = _; rw [map_sup]; exact congrArg₂ (· ⊔ ·) hx hy⟩⟩
-  inf a b := ⟨a.1 ⊓ b.1, by
-    obtain ⟨x, hx⟩ := a.2; obtain ⟨y, hy⟩ := b.2
+  inf a b := ⟨a.val ⊓ b.val, by
+    obtain ⟨x, hx⟩ := a.property; obtain ⟨y, hy⟩ := b.property
     exact ⟨x ⊓ y, by change f (x ⊓ y) = _; rw [map_inf]; exact congrArg₂ (· ⊓ ·) hx hy⟩⟩
   le_sup_left _ _ := le_sup_left
   le_sup_right _ _ := le_sup_right

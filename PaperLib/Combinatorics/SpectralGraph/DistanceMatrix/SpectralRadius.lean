@@ -73,6 +73,8 @@ characterizing the extremal families (`⊤`, `pathGraph`, and `starGraph`), toge
   doi:10.1016/j.laa.2008.07.005.
 * D. Stevanović and A. Ilić, *Distance spectral radius of trees with fixed maximum degree*,
   Electron. J. Linear Algebra **20** (2010), doi:10.13001/1081-3810.1366.
+* M. Rajesh Kannan, Rahul Roy, *On the $l_\infty$-analog of Algebraic Connectivity*,
+  arXiv:2507.22015 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

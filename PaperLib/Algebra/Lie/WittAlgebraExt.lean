@@ -47,6 +47,11 @@ products `TensorDensity R α ⊗[R] TensorDensity R β` over an arbitrary commut
   `TensorDensity.mem_tensorGrading_iff`, `TensorDensity.euler_tensorGrading`.
 * `LieAlgebra.Witt.not_isLieAbelian`, `LieAlgebra.Witt.L_ne_zero`, `TensorDensity.v_ne_zero`,
   `TensorDensity.lie_L_one_v_zero`, `TensorDensity.tmul_v_ne_zero`.
+
+## References
+
+* Shoulan Gao, Dong Liu, Yufeng Pei, *1-cocycles of the Witt algebra with coefficients in tensor
+  product of modules*, arXiv:2406.12565 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -836,8 +841,8 @@ theorem tensorCoord_tmul_v (α β : R) (i j i' j' : ℤ) :
   · subst hi
     by_cases hj : j = j'
     · subst hj; simp
-    · have hj' : j' ≠ j := Ne.symm hj; simp [hj, hj']
-  · have hi' : i' ≠ i := Ne.symm hi; simp [hi, hi']
+    · simp [hj]
+  · simp [hi]
 
 /-- Two elements of `TensorDensity R α ⊗[R] TensorDensity R β` are equal if and only if all
 their `(i, j)` coordinates coincide. -/

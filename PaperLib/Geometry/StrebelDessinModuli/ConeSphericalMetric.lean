@@ -46,7 +46,7 @@ lemma strebelConeDivisor_apply (P : Finset (OnePoint ℂ)) (L : OnePoint ℂ →
     strebelConeDivisor P L Z m x =
       (∑ p ∈ P, Finsupp.single p (L p - 1) x) +
         (∑ z ∈ Z, Finsupp.single z ((m z : ℝ) / 2) x) := by
-  change (Finsupp.applyAddHom x) (strebelConeDivisor P L Z m) = _
+  change (FunLike.evalAddMonoidHom (OnePoint ℂ →₀ ℝ) x) (strebelConeDivisor P L Z m) = _
   rw [strebelConeDivisor_def, map_add, map_sum, map_sum]; rfl
 
 /-- The conical divisor `∑ z ∈ S, (1 / 2)[z]` (cone angle `3π` at each `z ∈ S`). -/
@@ -61,14 +61,14 @@ lemma fourThreePiDivisor_def (S : Finset (OnePoint ℂ)) :
 lemma fourThreePiDivisor_apply_of_mem {S : Finset (OnePoint ℂ)} {x : OnePoint ℂ} (hx : x ∈ S) :
     fourThreePiDivisor S x = 1 / 2 := by
   classical
-  change (Finsupp.applyAddHom x) (fourThreePiDivisor S) = _
+  change (FunLike.evalAddMonoidHom (OnePoint ℂ →₀ ℝ) x) (fourThreePiDivisor S) = _
   rw [fourThreePiDivisor_def, map_sum]; simp [Finsupp.single_apply, hx]
 
 /-- Value of `fourThreePiDivisor S` at a point `x ∉ S`. -/
 lemma fourThreePiDivisor_apply_of_notMem {S : Finset (OnePoint ℂ)} {x : OnePoint ℂ} (hx : x ∉ S) :
     fourThreePiDivisor S x = 0 := by
   classical
-  change (Finsupp.applyAddHom x) (fourThreePiDivisor S) = _
+  change (FunLike.evalAddMonoidHom (OnePoint ℂ →₀ ℝ) x) (fourThreePiDivisor S) = _
   rw [fourThreePiDivisor_def, map_sum]; simp [Finsupp.single_apply, hx]
 
 /-- The support of `fourThreePiDivisor S` is `S`. -/
@@ -140,7 +140,7 @@ lemma pullbackDivisor_strebelConeDivisor (e : OnePoint ℂ ≃ OnePoint ℂ)
       ∑ y ∈ S.map e.symm.toEmbedding, Finsupp.single y (f (e y)) x =
         ∑ y ∈ S, Finsupp.single y (f y) (e x) := by
     rw [Finset.sum_map]
-    exact Finset.sum_congr rfl fun y _ ↦ by simp [Finsupp.single_apply, Equiv.symm_apply_eq]
+    exact Finset.sum_congr rfl fun y _ ↦ by simp [Finsupp.single_apply, Equiv.eq_symm_apply]
   dsimp only [Function.comp_def]
   rw [hsum P (fun y ↦ L y - 1), hsum Z (fun y ↦ (m y : ℝ) / 2)]
 

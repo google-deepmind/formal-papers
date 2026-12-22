@@ -8,7 +8,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.LinearAlgebra.Dimension.Finrank
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 
@@ -213,7 +213,7 @@ theorem exists_smooth_spectral_splitting_nhds
     intro H₁ H₂ hH
     have hsub : L (H₁ - H₂) = 0 := by rw [map_sub, hH, sub_self]
     let X : R := incl (H₁ - H₂)
-    have hX_off : Pc₀ * X * Pc₀ = 0 ∧ Ps₀ * X * Ps₀ = 0 ∧ Pu₀ * X * Pu₀ = 0 := (H₁ - H₂).2
+    have hX_off : Pc₀ * X * Pc₀ = 0 ∧ Ps₀ * X * Ps₀ = 0 ∧ Pu₀ * X * Pu₀ = 0 := (H₁ - H₂).property
     have hAX_off : A₀ * X - X * A₀ ∈ OffDiag := by
       have hcomm_off : ∀ P : R, Commute A₀ P → P * X * P = 0 →
           P * (A₀ * X - X * A₀) * P = 0 := by
@@ -422,14 +422,12 @@ theorem exists_smooth_spectral_splitting_nhds
       ?_, ?_, ?_⟩
     · intro t v
       let +nondep : NormedAlgebra ℚ (E →L[ℝ] E) := .restrictScalars ℚ ℝ _
+      have hcomm : Commute (A * Pc A) (Pc A) :=
+        halg.2.2.2.2.2.2.2.2.2.2.1.mul_left (Commute.refl (Pc A))
       have hsc : SemiconjBy (Pc A) (t • (A * Pc A)) (t • A) := by
-        have hcomm : Commute (A * Pc A) (Pc A) :=
-          halg.2.2.2.2.2.2.2.2.2.2.1.mul_left (Commute.refl (Pc A))
         have hBP : (A * Pc A) * Pc A = A * Pc A := by rw [mul_assoc, halg.1.eq]
         exact (hcomm.smul_left t).eq.symm.trans (by rw [smul_mul_assoc, smul_mul_assoc, hBP])
       have hexp : NormedSpace.exp (t • A) * Pc A = NormedSpace.exp (t • (A * Pc A)) * Pc A := by
-        have hcomm : Commute (A * Pc A) (Pc A) :=
-          halg.2.2.2.2.2.2.2.2.2.2.1.mul_left (Commute.refl (Pc A))
         rw [← hsc.exp_right.eq, (hcomm.smul_left t).exp_left.eq]
       rw [← mul_apply_eq_comp, hexp, mul_apply_eq_comp]
       have h1 : ‖NormedSpace.exp (t • (A * Pc A))‖ ≤ Real.exp (α' / 2 * |t|) := by
@@ -447,9 +445,7 @@ theorem exists_smooth_spectral_splitting_nhds
                 (norm_nonneg _) (Real.exp_nonneg _)
         _ = Kc' * Real.exp (α' / 2 * |t|) * ‖v‖ := by ring
     · intro t ht v
-      have hexp_le : -αs' * t ≤ -α' * t := by
-        have := mul_le_mul_of_nonneg_right (neg_le_neg hα'_le_s) ht
-        exact this
+      have hexp_le : -αs' * t ≤ -α' * t := mul_le_mul_of_nonneg_right (neg_le_neg hα'_le_s) ht
       refine (hds t ht v).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg v))
       exact mul_le_mul hKs'_le (Real.exp_le_exp.mpr hexp_le) (Real.exp_nonneg _) hKh'_pos.le
     · intro t ht v
@@ -629,12 +625,12 @@ private lemma exists_exact_continuous_splitting
   -- Step 1: exact projections `Pc*(x), Ps*(x), Pu*(x)` at every `x ∈ K₀`
   have hexact : ∀ x : K₀, ∃ (Pc Ps Pu : R) (Kh α : ℝ),
       0 < Kh ∧ 0 < α ∧
-      fderiv ℝ F x.1 * Pc = 0 ∧
+      fderiv ℝ F x.val * Pc = 0 ∧
       LinearMap.range Pc.toLinearMap =
-        _root_.Dynamics.geomTangentSubspace (1 : WithTop ℕ∞) M₀ x.1 ∧
+        _root_.Dynamics.geomTangentSubspace (1 : WithTop ℕ∞) M₀ x.val ∧
       ∀ γ : ℝ, 0 < γ → γ < α → ∃ Kc : ℝ, 0 < Kc ∧
-        _root_.Dynamics.HasExponentialTrichotomy (fderiv ℝ F x.1) Pc Ps Pu Kc Kh γ α :=
-    fun x ↦ exists_hasExponentialTrichotomy_of_normallyHyperbolic hnh (hK₀M x.2)
+        _root_.Dynamics.HasExponentialTrichotomy (fderiv ℝ F x.val) Pc Ps Pu Kc Kh γ α :=
+    fun x ↦ exists_hasExponentialTrichotomy_of_normallyHyperbolic hnh (hK₀M x.property)
   choose Pc0 Ps0 Pu0 Kh0 α0 hKh0 hα0 hAPc0 hrange0 htri0 using hexact
   let PcStar : E → R := fun x ↦ if hx : x ∈ K₀ then Pc0 ⟨x, hx⟩ else 0
   let PsStar : E → R := fun x ↦ if hx : x ∈ K₀ then Ps0 ⟨x, hx⟩ else 0
@@ -642,7 +638,7 @@ private lemma exists_exact_continuous_splitting
   have hDF_cont : ContinuousOn (fderiv ℝ F) Ω := hF.continuousOn_fderiv_of_isOpen hΩ le_rfl
   -- Step 2: local agreement of `(PcStar, PsStar, PuStar)` with local smooth splittings
   have hlocal : ∀ x : K₀, ∃ (V : Set E) (PcL PsL PuL : E → R) (KhL αL : ℝ),
-      IsOpen V ∧ x.1 ∈ V ∧ V ⊆ Ω ∧ 0 < KhL ∧ 0 < αL ∧
+      IsOpen V ∧ x.val ∈ V ∧ V ⊆ Ω ∧ 0 < KhL ∧ 0 < αL ∧
       ContinuousOn PcL V ∧ ContinuousOn PsL V ∧ ContinuousOn PuL V ∧
       (∀ y ∈ K₀ ∩ V, PcStar y = PcL y ∧ PsStar y = PsL y ∧ PuStar y = PuL y) ∧
       (∀ y ∈ K₀ ∩ V,
@@ -661,14 +657,14 @@ private lemma exists_exact_continuous_splitting
       have hcont_f : ContinuousOn (fun A : R ↦ ‖PcU A - Pc0 x‖ * (2 * ‖Pc0 x‖ + 1)) U :=
         ((hPcU_cd.continuousOn.sub continuousOn_const).norm).mul continuousOn_const
       exact hcont_f.isOpen_inter_preimage hU_open isOpen_Iio
-    have hDF_in₁ : fderiv ℝ F x.1 ∈ U₁ := by
+    have hDF_in₁ : fderiv ℝ F x.val ∈ U₁ := by
       refine ⟨hDF_in, ?_⟩
-      change ‖PcU (fderiv ℝ F x.1) - Pc0 x‖ * (2 * ‖Pc0 x‖ + 1) < 1
+      change ‖PcU (fderiv ℝ F x.val) - Pc0 x‖ * (2 * ‖Pc0 x‖ + 1) < 1
       rw [hPcU_x, sub_self, norm_zero, zero_mul]
       exact zero_lt_one
     let V : Set E := Ω ∩ (fderiv ℝ F) ⁻¹' U₁
     have hV_open : IsOpen V := hDF_cont.isOpen_inter_preimage hΩ hU₁_open
-    have hxV : x.1 ∈ V := ⟨hK₀Ω x.2, hDF_in₁⟩
+    have hxV : x.val ∈ V := ⟨hK₀Ω x.property, hDF_in₁⟩
     have hV_U : ∀ y ∈ V, fderiv ℝ F y ∈ U := fun _ hy ↦ hy.2.1
     have hagree : ∀ y ∈ K₀ ∩ V,
         PcStar y = PcU (fderiv ℝ F y) ∧
@@ -723,7 +719,7 @@ private lemma exists_exact_continuous_splitting
           Module.finrank ℝ (LinearMap.range (Pc0 ⟨y, hyK⟩).toLinearMap) := by
         have h1 := finrank_range_eq_of_idempotent_close htri_x.1 hPcU hyV.2.2
         rw [h1, hrange0 x, hrange0 ⟨y, hyK⟩,
-          hnh.1.finrank_geomTangentSubspace (hK₀M x.2),
+          hnh.1.finrank_geomTangentSubspace (hK₀M x.property),
           hnh.1.finrank_geomTangentSubspace (hK₀M hyK)]
       have hrange_eq : LinearMap.range (Pc0 ⟨y, hyK⟩).toLinearMap =
           LinearMap.range (PcU (fderiv ℝ F y)).toLinearMap :=
@@ -772,37 +768,16 @@ private lemma exists_exact_continuous_splitting
   choose Vx PcL PsL PuL KhL αL hVx_open hxVx hVxΩ hKhL hαL
     hPcL_c hPsL_c hPuL_c hloc_eq hloc_dec using hlocal
   -- Step 3: continuity of `PcStar, PsStar, PuStar` on `K₀` and algebraic identities on `K₀`
-  have hPcStar_c : ContinuousOn PcStar K₀ := by
-    intro y hy
-    have hmem : K₀ ∩ Vx ⟨y, hy⟩ ∈ 𝓝[K₀] y :=
-      inter_mem_nhdsWithin K₀ ((hVx_open ⟨y, hy⟩).mem_nhds (hxVx ⟨y, hy⟩))
-    have hcont : ContinuousWithinAt (PcL ⟨y, hy⟩) K₀ y :=
-      ((hPcL_c ⟨y, hy⟩).continuousAt
-        ((hVx_open ⟨y, hy⟩).mem_nhds (hxVx ⟨y, hy⟩))).continuousWithinAt
-    exact hcont.congr_of_eventuallyEq
-      (Filter.eventually_of_mem hmem fun z hz ↦ (hloc_eq ⟨y, hy⟩ z hz).1)
-      (hloc_eq ⟨y, hy⟩ y ⟨hy, hxVx ⟨y, hy⟩⟩).1
-  have hPsStar_c : ContinuousOn PsStar K₀ := by
-    intro y hy
-    have hmem : K₀ ∩ Vx ⟨y, hy⟩ ∈ 𝓝[K₀] y :=
-      inter_mem_nhdsWithin K₀ ((hVx_open ⟨y, hy⟩).mem_nhds (hxVx ⟨y, hy⟩))
-    have hcont : ContinuousWithinAt (PsL ⟨y, hy⟩) K₀ y :=
-      ((hPsL_c ⟨y, hy⟩).continuousAt
-        ((hVx_open ⟨y, hy⟩).mem_nhds (hxVx ⟨y, hy⟩))).continuousWithinAt
-    exact hcont.congr_of_eventuallyEq
-      (Filter.eventually_of_mem hmem fun z hz ↦ (hloc_eq ⟨y, hy⟩ z hz).2.1)
-      (hloc_eq ⟨y, hy⟩ y ⟨hy, hxVx ⟨y, hy⟩⟩).2.1
-  have hPuStar_c : ContinuousOn PuStar K₀ := by
-    intro y hy
-    have hmem : K₀ ∩ Vx ⟨y, hy⟩ ∈ 𝓝[K₀] y :=
-      inter_mem_nhdsWithin K₀ ((hVx_open ⟨y, hy⟩).mem_nhds (hxVx ⟨y, hy⟩))
-    have hcont : ContinuousWithinAt (PuL ⟨y, hy⟩) K₀ y :=
-      ((hPuL_c ⟨y, hy⟩).continuousAt
-        ((hVx_open ⟨y, hy⟩).mem_nhds (hxVx ⟨y, hy⟩))).continuousWithinAt
-    exact hcont.congr_of_eventuallyEq
-      (Filter.eventually_of_mem hmem fun z hz ↦ (hloc_eq ⟨y, hy⟩ z hz).2.2)
-      (hloc_eq ⟨y, hy⟩ y ⟨hy, hxVx ⟨y, hy⟩⟩).2.2
-  have hDF_K₀ : ContinuousOn (fderiv ℝ F) K₀ := hDF_cont.mono hK₀Ω
+  have hcont_of_loc : ∀ {f : E → R} {fL : K₀ → E → R},
+      (∀ x, ContinuousOn (fL x) (Vx x)) →
+      (∀ x y, y ∈ K₀ ∩ Vx x → f y = fL x y) → ContinuousOn f K₀ := fun hfL heq y hy ↦ by
+    have hVmem : Vx ⟨y, hy⟩ ∈ 𝓝 y := (hVx_open ⟨y, hy⟩).mem_nhds (hxVx ⟨y, hy⟩)
+    exact ((hfL ⟨y, hy⟩).continuousAt hVmem).continuousWithinAt.congr_of_eventuallyEq
+      (Filter.eventually_of_mem (inter_mem_nhdsWithin K₀ hVmem) fun z hz ↦ heq ⟨y, hy⟩ z hz)
+      (heq ⟨y, hy⟩ y ⟨hy, hxVx ⟨y, hy⟩⟩)
+  have hPcStar_c : ContinuousOn PcStar K₀ := hcont_of_loc hPcL_c fun x y hy ↦ (hloc_eq x y hy).1
+  have hPsStar_c : ContinuousOn PsStar K₀ := hcont_of_loc hPsL_c fun x y hy ↦ (hloc_eq x y hy).2.1
+  have hPuStar_c : ContinuousOn PuStar K₀ := hcont_of_loc hPuL_c fun x y hy ↦ (hloc_eq x y hy).2.2
   have hStar_tri : ∀ x ∈ K₀,
       IsIdempotentElem (PcStar x) ∧ IsIdempotentElem (PsStar x) ∧ IsIdempotentElem (PuStar x) ∧
       PcStar x * PsStar x = 0 ∧ PsStar x * PcStar x = 0 ∧
@@ -890,26 +865,16 @@ private lemma exists_smooth_approx_splitting_on_open
     have : 0 ≤ max (max ‖PcStar x_c‖ ‖PsStar x_s‖) (max ‖PuStar x_u‖ ‖DF x_A‖) :=
       le_trans (norm_nonneg _) (le_trans (le_max_left _ _) (le_max_left _ _))
     dsimp [M]; linarith
-  have hPc_M : ∀ x ∈ K₀, ‖PcStar x‖ ≤ M := fun x hx ↦
-    (hMc_max hx).trans (by
-      dsimp [M]
-      linarith [le_max_left ‖PcStar x_c‖ ‖PsStar x_s‖,
-        le_max_left (max ‖PcStar x_c‖ ‖PsStar x_s‖) (max ‖PuStar x_u‖ ‖DF x_A‖)])
-  have hPs_M : ∀ x ∈ K₀, ‖PsStar x‖ ≤ M := fun x hx ↦
-    (hMs_max hx).trans (by
-      dsimp [M]
-      linarith [le_max_right ‖PcStar x_c‖ ‖PsStar x_s‖,
-        le_max_left (max ‖PcStar x_c‖ ‖PsStar x_s‖) (max ‖PuStar x_u‖ ‖DF x_A‖)])
-  have hPu_M : ∀ x ∈ K₀, ‖PuStar x‖ ≤ M := fun x hx ↦
-    (hMu_max hx).trans (by
-      dsimp [M]
-      linarith [le_max_left ‖PuStar x_u‖ ‖DF x_A‖,
-        le_max_right (max ‖PcStar x_c‖ ‖PsStar x_s‖) (max ‖PuStar x_u‖ ‖DF x_A‖)])
-  have hDF_M : ∀ x ∈ K₀, ‖DF x‖ ≤ M := fun x hx ↦
-    (hMA_max hx).trans (by
-      dsimp [M]
-      linarith [le_max_right ‖PuStar x_u‖ ‖DF x_A‖,
-        le_max_right (max ‖PcStar x_c‖ ‖PsStar x_s‖) (max ‖PuStar x_u‖ ‖DF x_A‖)])
+  have hleM : ∀ {a : ℝ}, a ≤ max (max ‖PcStar x_c‖ ‖PsStar x_s‖) (max ‖PuStar x_u‖ ‖DF x_A‖) →
+      a ≤ M := fun h ↦ h.trans (by dsimp [M]; linarith)
+  have hPc_M : ∀ x ∈ K₀, ‖PcStar x‖ ≤ M :=
+    fun x hx ↦ hleM <| (hMc_max hx).trans ((le_max_left _ _).trans (le_max_left _ _))
+  have hPs_M : ∀ x ∈ K₀, ‖PsStar x‖ ≤ M :=
+    fun x hx ↦ hleM <| (hMs_max hx).trans ((le_max_right _ _).trans (le_max_left _ _))
+  have hPu_M : ∀ x ∈ K₀, ‖PuStar x‖ ≤ M :=
+    fun x hx ↦ hleM <| (hMu_max hx).trans ((le_max_left _ _).trans (le_max_right _ _))
+  have hDF_M : ∀ x ∈ K₀, ‖DF x‖ ≤ M :=
+    fun x hx ↦ hleM <| (hMA_max hx).trans ((le_max_right _ _).trans (le_max_right _ _))
   obtain ⟨ρ, ret, hρ_pos, hret_cd, hret_idem, hret_fix, _, hret_ann⟩ :=
     exists_contDiffOn_idempotentRetraction (E := E)
   let U_ret : Set R := {A : R | ‖A * A - A‖ < ρ}
@@ -928,24 +893,24 @@ private lemma exists_smooth_approx_splitting_on_open
       ∀ P ∈ IdSet, ∀ A : R, ‖A - P‖ < δ₀ → A ∈ U_ret ∧ ‖ret A - P‖ < 2 * ε₀ := by
     intro ε₀ hε₀
     have hloc : ∀ P : IdSet, ∃ rP : ℝ, 0 < rP ∧
-        ∀ A : R, ‖A - P.1‖ < rP → A ∈ U_ret ∧ ‖ret A - P.1‖ < ε₀ := by
+        ∀ A : R, ‖A - P.val‖ < rP → A ∈ U_ret ∧ ‖ret A - P.val‖ < ε₀ := by
       intro P
-      have hP_in : P.1 ∈ U_ret := by
-        change ‖P.1 * P.1 - P.1‖ < ρ
-        rw [(hId_idem P.1 P.2).eq, sub_self, norm_zero]
+      have hP_in : P.val ∈ U_ret := by
+        change ‖P.val * P.val - P.val‖ < ρ
+        rw [(hId_idem P.val P.property).eq, sub_self, norm_zero]
         exact hρ_pos
-      have hcont : ContinuousAt ret P.1 :=
+      have hcont : ContinuousAt ret P.val :=
         hret_cd.continuousOn.continuousAt (hU_ret_open.mem_nhds hP_in)
-      have h1 : ∀ᶠ A in 𝓝 P.1, A ∈ U_ret := hU_ret_open.mem_nhds hP_in
-      have h2 : ∀ᶠ A in 𝓝 P.1, ‖ret A - P.1‖ < ε₀ := by
-        have h0 : ‖ret P.1 - P.1‖ < ε₀ := by
-          rw [hret_fix P.1 (hId_idem P.1 P.2), sub_self, norm_zero]; exact hε₀
+      have h1 : ∀ᶠ A in 𝓝 P.val, A ∈ U_ret := hU_ret_open.mem_nhds hP_in
+      have h2 : ∀ᶠ A in 𝓝 P.val, ‖ret A - P.val‖ < ε₀ := by
+        have h0 : ‖ret P.val - P.val‖ < ε₀ := by
+          rw [hret_fix P.val (hId_idem P.val P.property), sub_self, norm_zero]; exact hε₀
         exact (hcont.sub continuousAt_const).norm.eventually (gt_mem_nhds h0)
       obtain ⟨rP, hrP, hsub⟩ := Metric.eventually_nhds_iff.mp (h1.and h2)
       exact ⟨rP, hrP, fun A hA ↦ hsub (by simpa [dist_eq_norm] using hA)⟩
     choose rP hrP_pos hrP_prop using hloc
     obtain ⟨sP, hsP_cov⟩ := hId_comp.elim_finite_subcover
-      (fun P : IdSet ↦ ball P.1 (rP P / 2)) (fun _ ↦ isOpen_ball)
+      (fun P : IdSet ↦ ball P.val (rP P / 2)) (fun _ ↦ isOpen_ball)
       (fun P hP ↦ mem_iUnion.mpr ⟨⟨P, hP⟩, mem_ball_self (half_pos (hrP_pos ⟨P, hP⟩))⟩)
     have hsP_ne : sP.Nonempty := by
       obtain ⟨x, hx⟩ := hK₀ne
@@ -955,12 +920,12 @@ private lemma exists_smooth_approx_splitting_on_open
     refine ⟨δ₀, (Finset.lt_inf'_iff hsP_ne).mpr fun P _ ↦ half_pos (hrP_pos P), ?_⟩
     intro P hP A hA
     obtain ⟨Q, hQs, hPQ⟩ := mem_iUnion₂.mp (hsP_cov hP)
-    have hPQ' : ‖P - Q.1‖ < rP Q / 2 := by simpa [dist_eq_norm] using hPQ
-    have hAQ : ‖A - Q.1‖ < rP Q := by
+    have hPQ' : ‖P - Q.val‖ < rP Q / 2 := by simpa [dist_eq_norm] using hPQ
+    have hAQ : ‖A - Q.val‖ < rP Q := by
       have hle : δ₀ ≤ rP Q / 2 := Finset.inf'_le (fun P ↦ rP P / 2) hQs
       calc
-        ‖A - Q.1‖ = ‖(A - P) + (P - Q.1)‖ := by abel_nf
-        _ ≤ ‖A - P‖ + ‖P - Q.1‖ := norm_add_le _ _
+        ‖A - Q.val‖ = ‖(A - P) + (P - Q.val)‖ := by abel_nf
+        _ ≤ ‖A - P‖ + ‖P - Q.val‖ := norm_add_le _ _
         _ < δ₀ + rP Q / 2 := add_lt_add hA hPQ'
         _ ≤ rP Q / 2 + rP Q / 2 := by linarith
         _ = rP Q := add_halves _
@@ -969,8 +934,8 @@ private lemma exists_smooth_approx_splitting_on_open
     rw [hret_fix P (hId_idem P hP)] at hretP
     refine ⟨hA_in, ?_⟩
     calc
-      ‖ret A - P‖ = ‖(ret A - Q.1) - (P - Q.1)‖ := by abel_nf
-      _ ≤ ‖ret A - Q.1‖ + ‖P - Q.1‖ := norm_sub_le _ _
+      ‖ret A - P‖ = ‖(ret A - Q.val) - (P - Q.val)‖ := by abel_nf
+      _ ≤ ‖ret A - Q.val‖ + ‖P - Q.val‖ := norm_sub_le _ _
       _ < ε₀ + ε₀ := add_lt_add hretA hretP
       _ = 2 * ε₀ := by ring
   obtain ⟨δ_ret, hδ_ret, hret_unif⟩ := hret_unif_gen ε_p hε_p
@@ -1268,31 +1233,33 @@ theorem exists_smoothFenichelSplitting
     exists_exact_continuous_splitting hΩ hF hnh hK₀M hK₀Ω
   -- Uniform decay neighborhoods around `(DF x, PsStar x)` and `(-DF x, PuStar x)`
   have hdec_pt : ∀ x : K₀, ∃ (δd Khd αd : ℝ), 0 < δd ∧ 0 < Khd ∧ 0 < αd ∧
-      (∀ B P : R, ‖B - fderiv ℝ F x.1‖ < δd → ‖P - PsStar x.1‖ < δd →
+      (∀ B P : R, ‖B - fderiv ℝ F x.val‖ < δd → ‖P - PsStar x.val‖ < δd →
         IsIdempotentElem P → Commute B P →
         ∀ t ≥ 0, ∀ v : E, ‖NormedSpace.exp (t • B) (P v)‖ ≤ Khd * Real.exp (-αd * t) * ‖v‖) ∧
-      (∀ B Q : R, ‖B - fderiv ℝ F x.1‖ < δd → ‖Q - PuStar x.1‖ < δd →
+      (∀ B Q : R, ‖B - fderiv ℝ F x.val‖ < δd → ‖Q - PuStar x.val‖ < δd →
         IsIdempotentElem Q → Commute B Q →
         ∀ t ≤ 0, ∀ v : E, ‖NormedSpace.exp (t • B) (Q v)‖ ≤ Khd * Real.exp (αd * t) * ‖v‖) := by
     intro x
-    obtain ⟨KhL, αL, hKhL, hαL, hds, hdu⟩ := hpt_dec x.1 x.2
+    obtain ⟨KhL, αL, hKhL, hαL, hds, hdu⟩ := hpt_dec x.val x.property
     obtain ⟨Ks, αs, hKs, hαs, hevs⟩ := exists_uniform_exp_decay_of_cont
       (X := {p : R × R | IsIdempotentElem p.2 ∧ Commute p.1 p.2})
-      (B := fun p ↦ p.1.1) (P := fun p ↦ p.1.2)
-      (x₀ := ⟨(fderiv ℝ F x.1, PsStar x.1),
-        ⟨(hStar_tri x.1 x.2).2.1, (hStar_tri x.1 x.2).2.2.2.2.2.2.2.2.2.2.2.1⟩⟩)
-      (continuous_fst.comp continuous_subtype_val).continuousAt
-      (continuous_snd.comp continuous_subtype_val).continuousAt
-      (Eventually.of_forall fun p ↦ p.2.1) (Eventually.of_forall fun p ↦ p.2.2)
+      (B := fun p ↦ p.val.1) (P := fun p ↦ p.val.2)
+      (x₀ := ⟨(fderiv ℝ F x.val, PsStar x.val),
+        ⟨(hStar_tri x.val x.property).2.1, (hStar_tri x.val x.property).2.2.2.2.2.2.2.2.2.2.2.1⟩⟩)
+      (continuous_fst.comp continuous_subtypeVal).continuousAt
+      (continuous_snd.comp continuous_subtypeVal).continuousAt
+      (Eventually.of_forall fun p ↦ p.property.1) (Eventually.of_forall fun p ↦ p.property.2)
       hKhL hαL hds
     obtain ⟨Ku, αu, hKu, hαu, hevu⟩ := exists_uniform_exp_decay_of_cont
       (X := {p : R × R | IsIdempotentElem p.2 ∧ Commute p.1 p.2})
-      (B := fun p ↦ -p.1.1) (P := fun p ↦ p.1.2)
-      (x₀ := ⟨(fderiv ℝ F x.1, PuStar x.1),
-        ⟨(hStar_tri x.1 x.2).2.2.1, (hStar_tri x.1 x.2).2.2.2.2.2.2.2.2.2.2.2.2.1⟩⟩)
-      ((continuous_fst.comp continuous_subtype_val).neg).continuousAt
-      (continuous_snd.comp continuous_subtype_val).continuousAt
-      (Eventually.of_forall fun p ↦ p.2.1) (Eventually.of_forall fun p ↦ p.2.2.neg_left)
+      (B := fun p ↦ -p.val.1) (P := fun p ↦ p.val.2)
+      (x₀ := ⟨(fderiv ℝ F x.val, PuStar x.val),
+        ⟨(hStar_tri x.val x.property).2.2.1,
+            (hStar_tri x.val x.property).2.2.2.2.2.2.2.2.2.2.2.2.1⟩⟩)
+      ((continuous_fst.comp continuous_subtypeVal).neg).continuousAt
+      (continuous_snd.comp continuous_subtypeVal).continuousAt
+      (Eventually.of_forall fun p ↦ p.property.1)
+          (Eventually.of_forall fun p ↦ p.property.2.neg_left)
       hKhL hαL (fun t ht v ↦ by
         simpa [smul_neg, neg_smul, mul_neg, neg_mul] using hdu (-t) (by linarith) v)
     obtain ⟨δs, hδs, hδs_sub⟩ := Metric.eventually_nhds_iff.mp hevs
@@ -1302,9 +1269,10 @@ theorem exists_smoothFenichelSplitting
     · intro B P hB hP hPidem hBP t ht v
       have hdist : dist
           (⟨(B, P), ⟨hPidem, hBP⟩⟩ : {p : R × R | IsIdempotentElem p.2 ∧ Commute p.1 p.2})
-          ⟨(fderiv ℝ F x.1, PsStar x.1),
-            ⟨(hStar_tri x.1 x.2).2.1, (hStar_tri x.1 x.2).2.2.2.2.2.2.2.2.2.2.2.1⟩⟩ < δs := by
-        change max (dist B (fderiv ℝ F x.1)) (dist P (PsStar x.1)) < δs
+          ⟨(fderiv ℝ F x.val, PsStar x.val),
+            ⟨(hStar_tri x.val x.property).2.1,
+                (hStar_tri x.val x.property).2.2.2.2.2.2.2.2.2.2.2.1⟩⟩ < δs := by
+        change max (dist B (fderiv ℝ F x.val)) (dist P (PsStar x.val)) < δs
         rw [dist_eq_norm, dist_eq_norm]
         exact max_lt (lt_of_lt_of_le hB (min_le_left _ _)) (lt_of_lt_of_le hP (min_le_left _ _))
       refine (hδs_sub hdist t ht v).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg v))
@@ -1313,9 +1281,10 @@ theorem exists_smoothFenichelSplitting
     · intro B Q hB hQ hQidem hBQ t ht v
       have hdist : dist
           (⟨(B, Q), ⟨hQidem, hBQ⟩⟩ : {p : R × R | IsIdempotentElem p.2 ∧ Commute p.1 p.2})
-          ⟨(fderiv ℝ F x.1, PuStar x.1),
-            ⟨(hStar_tri x.1 x.2).2.2.1, (hStar_tri x.1 x.2).2.2.2.2.2.2.2.2.2.2.2.2.1⟩⟩ < δu := by
-        change max (dist B (fderiv ℝ F x.1)) (dist Q (PuStar x.1)) < δu
+          ⟨(fderiv ℝ F x.val, PuStar x.val),
+            ⟨(hStar_tri x.val x.property).2.2.1,
+                (hStar_tri x.val x.property).2.2.2.2.2.2.2.2.2.2.2.2.1⟩⟩ < δu := by
+        change max (dist B (fderiv ℝ F x.val)) (dist Q (PuStar x.val)) < δu
         rw [dist_eq_norm, dist_eq_norm]
         exact max_lt (lt_of_lt_of_le hB (min_le_right _ _)) (lt_of_lt_of_le hQ (min_le_right _ _))
       have h1 := hδu_sub hdist (-t) (by linarith) v
@@ -1324,22 +1293,17 @@ theorem exists_smoothFenichelSplitting
       exact mul_le_mul (le_max_right _ _) (Real.exp_le_exp.mpr (by nlinarith [min_le_right αs αu]))
         (Real.exp_nonneg _) (by positivity)
   choose δd Khd αd hδd hKhd hαd hdecs hdecu using hdec_pt
-  have hcov_dec : ∀ x : K₀, ∃ U : Set E, IsOpen U ∧ x.1 ∈ U ∧
-      ∀ y ∈ K₀ ∩ U, ‖fderiv ℝ F y - fderiv ℝ F x.1‖ < δd x / 2 ∧
-        ‖PsStar y - PsStar x.1‖ < δd x / 2 ∧ ‖PuStar y - PuStar x.1‖ < δd x / 2 := by
+  have hcov_dec : ∀ x : K₀, ∃ U : Set E, IsOpen U ∧ x.val ∈ U ∧
+      ∀ y ∈ K₀ ∩ U, ‖fderiv ℝ F y - fderiv ℝ F x.val‖ < δd x / 2 ∧
+        ‖PsStar y - PsStar x.val‖ < δd x / 2 ∧ ‖PuStar y - PuStar x.val‖ < δd x / 2 := by
     intro x
-    have h0 : (0 : ℝ) < δd x / 2 := half_pos (hδd x)
-    have hz1 : ‖fderiv ℝ F x.1 - fderiv ℝ F x.1‖ < δd x / 2 := by rw [sub_self, norm_zero]; exact h0
-    have hz2 : ‖PsStar x.1 - PsStar x.1‖ < δd x / 2 := by rw [sub_self, norm_zero]; exact h0
-    have hz3 : ‖PuStar x.1 - PuStar x.1‖ < δd x / 2 := by rw [sub_self, norm_zero]; exact h0
-    have h1 : ∀ᶠ y in 𝓝[K₀] x.1, ‖fderiv ℝ F y - fderiv ℝ F x.1‖ < δd x / 2 :=
-      ((hDF_K₀ x.1 x.2).sub continuousWithinAt_const).norm.eventually (gt_mem_nhds hz1)
-    have h2 : ∀ᶠ y in 𝓝[K₀] x.1, ‖PsStar y - PsStar x.1‖ < δd x / 2 :=
-      ((hPsStar_c x.1 x.2).sub continuousWithinAt_const).norm.eventually (gt_mem_nhds hz2)
-    have h3 : ∀ᶠ y in 𝓝[K₀] x.1, ‖PuStar y - PuStar x.1‖ < δd x / 2 :=
-      ((hPuStar_c x.1 x.2).sub continuousWithinAt_const).norm.eventually (gt_mem_nhds hz3)
-    rw [eventually_nhdsWithin_iff] at h1 h2 h3
-    obtain ⟨U, hU_sub, hU_open, hxU⟩ := _root_.mem_nhds_iff.mp (h1.and (h2.and h3))
+    have hev : ∀ {f : E → R}, ContinuousOn f K₀ →
+        ∀ᶠ y in 𝓝 x.val, y ∈ K₀ → ‖f y - f x.val‖ < δd x / 2 := fun {f} hf ↦ by
+      rw [← eventually_nhdsWithin_iff]
+      refine ((hf x.val x.property).sub continuousWithinAt_const).norm.eventually (gt_mem_nhds ?_)
+      simpa using half_pos (hδd x)
+    obtain ⟨U, hU_sub, hU_open, hxU⟩ :=
+      _root_.mem_nhds_iff.mp ((hev hDF_K₀).and ((hev hPsStar_c).and (hev hPuStar_c)))
     exact ⟨U, hU_open, hxU, fun y ⟨hyK, hyU⟩ ↦
       ⟨(hU_sub hyU).1 hyK, (hU_sub hyU).2.1 hyK, (hU_sub hyU).2.2 hyK⟩⟩
   choose Ud hUd_open hxUd hUd_bd using hcov_dec
@@ -1375,15 +1339,15 @@ theorem exists_smoothFenichelSplitting
     exists_smooth_approx_splitting_on_open hΩ hK₀ hK₀ne hK₀Ω hPcStar_c hPsStar_c hPuStar_c hDF_K₀
       hStar_tri hε_tgt hε_le1
   let Wdec : Set E := ⋃ i ∈ sd,
-    {x ∈ W₂ | ‖A₀ x - fderiv ℝ F i.1‖ < δd i ∧ ‖Ps x - PsStar i.1‖ < δd i ∧
-      ‖Pu x - PuStar i.1‖ < δd i}
+    {x ∈ W₂ | ‖A₀ x - fderiv ℝ F i.val‖ < δd i ∧ ‖Ps x - PsStar i.val‖ < δd i ∧
+      ‖Pu x - PuStar i.val‖ < δd i}
   have hWdec_open : IsOpen Wdec := by
     refine isOpen_biUnion fun i _ ↦ ?_
-    have h1 : IsOpen (W₂ ∩ {x | ‖A₀ x - fderiv ℝ F i.1‖ < δd i}) :=
+    have h1 : IsOpen (W₂ ∩ {x | ‖A₀ x - fderiv ℝ F i.val‖ < δd i}) :=
       ((hA₀_cd₂.continuousOn.sub continuousOn_const).norm).isOpen_inter_preimage hW₂_open isOpen_Iio
-    have h2 : IsOpen (W₂ ∩ {x | ‖Ps x - PsStar i.1‖ < δd i}) :=
+    have h2 : IsOpen (W₂ ∩ {x | ‖Ps x - PsStar i.val‖ < δd i}) :=
       ((hPs_cd₂.continuousOn.sub continuousOn_const).norm).isOpen_inter_preimage hW₂_open isOpen_Iio
-    have h3 : IsOpen (W₂ ∩ {x | ‖Pu x - PuStar i.1‖ < δd i}) :=
+    have h3 : IsOpen (W₂ ∩ {x | ‖Pu x - PuStar i.val‖ < δd i}) :=
       ((hPu_cd₂.continuousOn.sub continuousOn_const).norm).isOpen_inter_preimage hW₂_open isOpen_Iio
     convert (h1.inter h2).inter h3 using 1
     ext x; simp [and_assoc, and_left_comm, and_comm]
@@ -1392,25 +1356,17 @@ theorem exists_smoothFenichelSplitting
     intro x hx
     obtain ⟨i, his, hxi⟩ := mem_iUnion₂.mp (hsd_cov hx)
     obtain ⟨hbdA, hbdS, hbdU⟩ := hUd_bd i x ⟨hx, hxi⟩
-    have hδ_le : δ_dec ≤ δd i / 2 := Finset.inf'_le (fun j ↦ δd j / 2) his
-    have hε_le : ε_tgt ≤ δd i / 2 := (min_le_right _ _).trans hδ_le
-    refine mem_iUnion₂.mpr ⟨i, his, hK₀_W₂ hx, ?_, ?_, ?_⟩
-    · calc
-        ‖A₀ x - fderiv ℝ F i.1‖ = ‖(A₀ x - fderiv ℝ F x) + (fderiv ℝ F x - fderiv ℝ F i.1)‖ := by
-          abel_nf
-        _ ≤ ‖A₀ x - fderiv ℝ F x‖ + ‖fderiv ℝ F x - fderiv ℝ F i.1‖ := norm_add_le _ _
-        _ < ε_tgt + δd i / 2 := add_lt_add (herr x hx).2.2.2.2 hbdA
-        _ ≤ δd i := by linarith
-    · calc
-        ‖Ps x - PsStar i.1‖ = ‖(Ps x - PsStar x) + (PsStar x - PsStar i.1)‖ := by abel_nf
-        _ ≤ ‖Ps x - PsStar x‖ + ‖PsStar x - PsStar i.1‖ := norm_add_le _ _
-        _ < ε_tgt + δd i / 2 := add_lt_add (herr x hx).2.2.1 hbdS
-        _ ≤ δd i := by linarith
-    · calc
-        ‖Pu x - PuStar i.1‖ = ‖(Pu x - PuStar x) + (PuStar x - PuStar i.1)‖ := by abel_nf
-        _ ≤ ‖Pu x - PuStar x‖ + ‖PuStar x - PuStar i.1‖ := norm_add_le _ _
-        _ < ε_tgt + δd i / 2 := add_lt_add (herr x hx).2.2.2.1 hbdU
-        _ ≤ δd i := by linarith
+    have hε_le : ε_tgt ≤ δd i / 2 :=
+      (min_le_right _ _).trans (Finset.inf'_le (fun j ↦ δd j / 2) his)
+    have htri : ∀ a b c : R, ‖a - b‖ < ε_tgt → ‖b - c‖ < δd i / 2 → ‖a - c‖ < δd i :=
+      fun a b c hab hbc ↦ by
+        have h := norm_add_le (a - b) (b - c)
+        rw [sub_add_sub_cancel] at h
+        linarith
+    exact mem_iUnion₂.mpr ⟨i, his, hK₀_W₂ hx,
+      htri _ _ _ (herr x hx).2.2.2.2 hbdA,
+      htri _ _ _ (herr x hx).2.2.1 hbdS,
+      htri _ _ _ (herr x hx).2.2.2.1 hbdU⟩
   refine ⟨{
       W := Wdec
       isOpen_W := hWdec_open
@@ -1472,24 +1428,14 @@ theorem exists_smoothFenichelSplitting
     fun x hx ↦ (herr x hx).1.trans_le ((min_le_left _ _).trans (min_le_left _ _))⟩
   have hMsub : max (max ‖PcStar xc‖ ‖PsStar xs‖) (max ‖PuStar xu‖ ‖fderiv ℝ F xA‖) = M - 2 := by
     dsimp [M]; ring
-  have h1 : ‖PcStar x‖ ≤ M - 2 := hMsub ▸
-    (hxc hx).trans ((le_max_left _ _).trans (le_max_left _ _))
-  have h2 : ‖PsStar x‖ ≤ M - 2 := hMsub ▸
-    (hxs hx).trans ((le_max_right _ _).trans (le_max_left _ _))
-  have h3 : ‖PuStar x‖ ≤ M - 2 := hMsub ▸
-    (hxu hx).trans ((le_max_left _ _).trans (le_max_right _ _))
-  have h4 : ‖fderiv ℝ F x‖ ≤ M - 2 := hMsub ▸
-    (hxA hx).trans ((le_max_right _ _).trans (le_max_right _ _))
-  have hPc_le : ‖Pc x‖ ≤ ‖Pc x - PcStar x‖ + ‖PcStar x‖ := by
-    simpa [sub_add_cancel] using norm_add_le (Pc x - PcStar x) (PcStar x)
-  have hPs_le : ‖Ps x‖ ≤ ‖Ps x - PsStar x‖ + ‖PsStar x‖ := by
-    simpa [sub_add_cancel] using norm_add_le (Ps x - PsStar x) (PsStar x)
-  have hPu_le : ‖Pu x‖ ≤ ‖Pu x - PuStar x‖ + ‖PuStar x‖ := by
-    simpa [sub_add_cancel] using norm_add_le (Pu x - PuStar x) (PuStar x)
-  have hA₀_le : ‖A₀ x‖ ≤ ‖A₀ x - fderiv ℝ F x‖ + ‖fderiv ℝ F x‖ := by
-    simpa [sub_add_cancel] using norm_add_le (A₀ x - fderiv ℝ F x) (fderiv ℝ F x)
-  exact ⟨by linarith [(herr x hx).1], by linarith [(herr x hx).2.2.1],
-    by linarith [(herr x hx).2.2.2.1], by linarith [(herr x hx).2.2.2.2]⟩
+  have hbd : ∀ {a b : R}, ‖a - b‖ < ε_tgt → ‖b‖ ≤ M - 2 → ‖a‖ ≤ M := fun {a b} hab hb ↦ by
+    have htri : ‖a‖ ≤ ‖a - b‖ + ‖b‖ := by simpa [sub_add_cancel] using norm_add_le (a - b) b
+    linarith
+  exact ⟨hbd (herr x hx).1 (hMsub ▸ (hxc hx).trans ((le_max_left _ _).trans (le_max_left _ _))),
+    hbd (herr x hx).2.2.1 (hMsub ▸ (hxs hx).trans ((le_max_right _ _).trans (le_max_left _ _))),
+    hbd (herr x hx).2.2.2.1 (hMsub ▸ (hxu hx).trans ((le_max_left _ _).trans (le_max_right _ _))),
+    hbd (herr x hx).2.2.2.2
+      (hMsub ▸ (hxA hx).trans ((le_max_right _ _).trans (le_max_right _ _)))⟩
 
 end GlobalSplitting
 

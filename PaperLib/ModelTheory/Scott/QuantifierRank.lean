@@ -23,9 +23,9 @@ every countable ordinal $\alpha < \omega_1$.
 - `FirstOrder.Language.BoundedFormulaInf.qrank_iInfAlong`,
   `FirstOrder.Language.BoundedFormulaInf.qrank_iSupAlong`: quantifier rank of coded infinitary
   conjunctions and disjunctions along an `IndexCoding`.
-- `FirstOrder.Language.BoundedFormulaInf.qrank_lt_omega_one`,
-  `FirstOrder.Language.BoundedFormulaInf.lift_qrank_lt_omega_one`: every
-  $\mathcal{L}_{\omega_1\omega}$ formula has countable quantifier rank strictly below $\omega_1$.
+- `FirstOrder.Language.BoundedFormulaInf.lift_qrank_lt_omega_one`: after lifting to any ordinal
+  universe, every $\mathcal{L}_{\omega_1\omega}$ formula has countable quantifier rank strictly
+  below $\omega_1$.
 - `TauCeti.AtomicIdx.qrank_toFormula_toInf`,
   `TauCeti.qrank_firstOrderAtomicDiagram_toInf`,
   `TauCeti.qrank_atomicDiagram`: atomic test formulas and atomic diagrams have quantifier rank $0$.
@@ -56,6 +56,11 @@ every countable ordinal $\alpha < \omega_1$.
   `TauCeti.bfEquiv_elim0_iff_forall_sentence_qrank_le_uzero`,
   `TauCeti.nonempty_equiv_iff_forall_sentence_qrank_le_scottHeight`: the stratified Barwise–Karp
   equivalence theorem at countable ordinals and isomorphism characterization at the Scott height.
+
+## References
+
+* Tapani Hyttinen, Jouko Väänänen, *On highly equivalent non-isomorphic countable models of
+  arithmetic and set theory*, arXiv:2208.13052 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,20 +139,6 @@ section CountableBranching
 
 variable {L : Language.{u, v}} {α : Type u'}
 
-/-- Every bounded formula of $\mathcal{L}_{\omega_1\omega}$ has countable quantifier rank strictly
-below $\omega_1$. -/
-theorem qrank_lt_omega_one :
-    ∀ {n : ℕ} (φ : L.BoundedFormulaω α n), φ.qrank < ω₁ := by
-  intro n φ
-  induction φ with
-  | falsum => simp [Ordinal.omega_pos]
-  | equal => simp [Ordinal.omega_pos]
-  | rel => simp [Ordinal.omega_pos]
-  | imp φ ψ ihφ ihψ => simpa using max_lt ihφ ihψ
-  | all φ ih => simpa using (Cardinal.isSuccLimit_omega 1).succ_lt ih
-  | iSup φs ih => simpa using Ordinal.iSup_lt_omega_one ih
-  | iInf φs ih => simpa using Ordinal.iSup_lt_omega_one ih
-
 /-- After lifting to any ordinal universe, the quantifier rank of a bounded formula of
 $\mathcal{L}_{\omega_1\omega}$ remains strictly below $\omega_1$. -/
 theorem lift_qrank_lt_omega_one {n : ℕ} (φ : L.BoundedFormulaω α n) :
@@ -209,6 +200,10 @@ private theorem qrank_iSup_toInf_eq_zero {L : Language.{u, v}} {ι : Type uι} {
   | nil => simp [toInf_bot_eq]
   | cons b l ih => simp [toInf_sup_eq, hf b, ih]
 
+private theorem AtomicIdx.foRank_toFormula {L : Language.{u, v}} {n : ℕ} (i : AtomicIdx L n) :
+    i.toFormula.foRank = 0 := by
+  cases i <;> simp
+
 /-- Every atomic test formula in `AtomicIdx L n` embeds into $\mathcal{L}_{I\omega}$ with
 quantifier rank $0$. -/
 @[grind =]
@@ -226,7 +221,7 @@ theorem qrank_firstOrderAtomicDiagram_toInf {L : Language.{u, v}} [Finite (Σ k,
   classical
   rw [firstOrderAtomicDiagram_def]
   refine qrank_iInf_toInf_eq_zero fun i ↦ ?_
-  by_cases h : i.Holds a <;> simp [h, AtomicIdx.qrank_toFormula_toInf]
+  by_cases h : i.Holds a <;> simp [h, AtomicIdx.foRank_toFormula]
 
 /-- Over a language with countably many relation symbols, the infinitary atomic diagram of any
 finite tuple has quantifier rank $0$. -/
@@ -237,7 +232,7 @@ theorem qrank_atomicDiagram {L : Language.{u, v}} [Countable (Σ k, L.Relations 
   classical
   rw [atomicDiagram_def, BoundedFormulaInf.qrank_iInfAlong]
   refine Ordinal.iSup_eq_zero_iff.mpr fun i ↦ ?_
-  by_cases h : i.Holds a <;> simp [h, AtomicIdx.qrank_toFormula_toInf]
+  by_cases h : i.Holds a <;> simp [h, AtomicIdx.foRank_toFormula]
 
 end AtomicDiagram
 
@@ -272,7 +267,7 @@ theorem lift_qrank_scottFormula_le {n : ℕ} (a : Fin n → M) (α : Ordinal.{o}
     · have : Countable (Set.Iio α) := (Cardinal.countable_Iio_of_lt_omega_one hα).to_subtype
       rw [scottFormula_limit a hlim hα, BoundedFormulaInf.qrank_iInfAlong,
         TauCeti.Ordinal.lift_iSup Ordinal.bddAbove_of_small]
-      exact Ordinal.iSup_le fun β ↦ (ih β.1 β.2 a).trans β.2.le
+      exact Ordinal.iSup_le fun β ↦ (ih β.val β.property a).trans β.property.le
     · exact (BoundedFormulaInf.lift_qrank_lt_omega_one _).le.trans (not_lt.mp hα)
 
 /-- Universe-$0$ specialization of `lift_qrank_scottFormula_le`: the quantifier rank of
@@ -311,7 +306,7 @@ theorem lift_qrank_scottFormula_of_nonempty [Nonempty M] {n : ℕ} (a : Fin n �
     have hγ1 : γ + 1 < α := hlim.add_one_lt hγ
     have hbranch := (ih (γ + 1) hγ1 a (hγ1.trans hα)).ge
     exact (le_self_add.trans hbranch).trans
-      (Ordinal.le_iSup (fun β : Set.Iio α ↦ Ordinal.lift.{o} (scottFormula (L := L) a β.1).qrank)
+      (Ordinal.le_iSup (fun β : Set.Iio α ↦ Ordinal.lift.{o} (scottFormula (L := L) a β.val).qrank)
         ⟨γ + 1, hγ1⟩)
 
 /-- Universe-$0$ specialization of `lift_qrank_scottFormula_of_nonempty`: on a nonempty countable
@@ -343,14 +338,14 @@ theorem lift_qrank_scottFormula_of_isEmpty (a : Fin 0 → M)
     · rw [scottFormula_add_one]
       simp only [BoundedFormulaInf.qrank_inf, BoundedFormulaInf.qrank_iInfAlong,
         BoundedFormulaInf.qrank_ex, BoundedFormulaInf.qrank_all, BoundedFormulaInf.qrank_iSupAlong,
-        Order.succ_eq_add_one, ciSup_of_empty, Ordinal.bot_eq_zero, zero_add]
+        Order.succ_eq_add_one, iSup_of_empty, Ordinal.bot_eq_zero, zero_add]
       rw [Monotone.map_max (fun _ _ h ↦ Ordinal.lift_le.mpr h),
         Monotone.map_max (fun _ _ h ↦ Ordinal.lift_le.mpr h), Ordinal.lift_zero, Ordinal.lift_one]
       exact max_le ((ih ((lt_add_one α).trans hα)).le.trans (min_le_right α 1))
         (max_le zero_le le_rfl)
     · rw [scottFormula_add_one]
       simp only [BoundedFormulaInf.qrank_inf, BoundedFormulaInf.qrank_all,
-        BoundedFormulaInf.qrank_iSupAlong, Order.succ_eq_add_one, ciSup_of_empty,
+        BoundedFormulaInf.qrank_iSupAlong, Order.succ_eq_add_one, iSup_of_empty,
         Ordinal.bot_eq_zero, zero_add]
       have hle : (1 : Ordinal.{0}) ≤
           max (scottFormula (L := L) a α).qrank
@@ -366,9 +361,10 @@ theorem lift_qrank_scottFormula_of_isEmpty (a : Fin 0 → M)
     rw [min_eq_right h1lt.le, scottFormula_limit a hlim hα, BoundedFormulaInf.qrank_iInfAlong,
       TauCeti.Ordinal.lift_iSup Ordinal.bddAbove_of_small]
     refine le_antisymm ?_ ?_
-    · exact Ordinal.iSup_le fun β ↦ (ih β.1 β.2 (β.2.trans hα)).le.trans (min_le_right β.1 1)
+    · exact Ordinal.iSup_le fun β ↦
+        (ih β.val β.property (β.property.trans hα)).le.trans (min_le_right β.val 1)
     · have hb := Ordinal.le_iSup
-        (fun β : Set.Iio α ↦ Ordinal.lift.{o} (scottFormula (L := L) a β.1).qrank) ⟨1, h1lt⟩
+        (fun β : Set.Iio α ↦ Ordinal.lift.{o} (scottFormula (L := L) a β.val).qrank) ⟨1, h1lt⟩
       rwa [ih 1 h1lt (h1lt.trans hα), min_self] at hb
 
 /-- Universe-$0$ specialization of `lift_qrank_scottFormula_of_isEmpty`: on an empty structure $M$,

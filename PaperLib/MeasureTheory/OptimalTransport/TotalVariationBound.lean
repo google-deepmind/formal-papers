@@ -54,6 +54,9 @@ and `p = ∞` bound `TauCeti.wassersteinEDist ∞ μ ν ≤ Metric.ediam S`.
 ## References
 
 * C. Villani, *Optimal Transport: Old and New*, Grundlehren 338, Springer 2009, Theorem 6.15.
+* Sunrit Chakraborty, Rayleigh Lei, XuanLong Nguyen, *Learning topic hierarchies by
+  tree-directed latent variable models*, arXiv:2408.14327 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

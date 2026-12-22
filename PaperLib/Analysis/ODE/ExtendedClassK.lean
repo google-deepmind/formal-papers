@@ -33,6 +33,12 @@ Reusable comparison-function infrastructure on all of $\mathbb{R}$ extending
   `ODE.pos_of_hasDerivWithinAt_ge_neg_mul`,
   `ODE.pos_of_hasDerivWithinAt_ge_neg_linearBound`
 - `ODE.not_isExtendedClassKInf_div_one_add`, `ODE.not_isExtendedClassKInf_sq`
+
+## References
+
+* Kwang Hak Kim, Mamadou Diagne, Miroslav Krstić, *Constant-Sum High-Order Barrier Functions for
+  Safety Between Parallel Boundaries*, arXiv:2505.15932 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -27,7 +27,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Uniqueness
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Continuous
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Comparison
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Conjugate.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
@@ -83,6 +84,8 @@ Establishes three core pillars of global Riemannian comparison geometry:
 - P. Petersen, *Riemannian Geometry*, 3rd ed., Springer GTM 171, 2016, Ch. 6.
 - T. Sakai, *Riemannian Geometry*, Translations of Mathematical Monographs 149, AMS, 1996,
   Ch. III–IV.
+* Yuhang Liu, *Almost Positive Sectional Curvature with Bounded Geometry on $S^2\times S^2$*,
+  arXiv:2608.20888 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +219,7 @@ theorem conjugateRadius_ge_pi_div_sqrt_of_sectionalCurvature_le [I.Boundaryless]
   rw [conjugateRadius_def]
   exact le_iInf₂ fun p v ↦
     firstConjugateTime_ge_pi_div_sqrt_of_sectionalCurvature_le hκ hK p
-      (mem_sphere_zero_iff_norm.mp v.2)
+      (mem_sphere_zero_iff_norm.mp v.property)
 
 /-- Under nonpositive sectional curvature, no positive time along any radial geodesic is conjugate
 to `0`, so `firstConjugateTime I M p v = ⊤`. -/
@@ -240,7 +243,7 @@ theorem conjugateRadius_eq_top_of_sectionalCurvature_nonpos
         x u v ≤ 0) :
     conjugateRadius I M = ⊤ := by
   rw [conjugateRadius_def, iInf₂_eq_top]
-  exact fun p v ↦ firstConjugateTime_eq_top_of_sectionalCurvature_nonpos hK p v.1
+  exact fun p v ↦ firstConjugateTime_eq_top_of_sectionalCurvature_nonpos hK p v.val
 
 end ConjugateRadiusBounds
 
@@ -299,15 +302,15 @@ theorem injectivityRadiusAt_eq_of_riemannianIsometry (Φ : RiemannianIsometry I 
   refine le_antisymm ?_ ?_
   · rw [injectivityRadiusAt_def]
     refine le_iInf fun v ↦ ?_
-    have hv : ‖mfderiv I J Φ p v.1‖ = 1 := by
-      rw [Φ.norm_mfderiv, mem_sphere_zero_iff_norm.mp v.2]
-    rw [← cutTime_eq_of_riemannianIsometry Φ p v.1]
+    have hv : ‖mfderiv I J Φ p v.val‖ = 1 := by
+      rw [Φ.norm_mfderiv, mem_sphere_zero_iff_norm.mp v.property]
+    rw [← cutTime_eq_of_riemannianIsometry Φ p v.val]
     exact injectivityRadiusAt_le_cutTime (Φ p) hv
   · rw [injectivityRadiusAt_def]
     refine le_iInf fun w ↦ ?_
-    obtain ⟨v, hv_eq⟩ := Φ.mfderiv_surjective p w.1
+    obtain ⟨v, hv_eq⟩ := Φ.mfderiv_surjective p w.val
     have hv : ‖v‖ = 1 := by
-      rw [← Φ.norm_mfderiv p v, hv_eq, mem_sphere_zero_iff_norm.mp w.2]
+      rw [← Φ.norm_mfderiv p v, hv_eq, mem_sphere_zero_iff_norm.mp w.property]
     rw [← hv_eq, cutTime_eq_of_riemannianIsometry Φ p v]
     exact injectivityRadiusAt_le_cutTime p hv
 
@@ -346,8 +349,8 @@ private theorem isLocalDiffeomorphAt_prodMk_proj_riemannianExp_of_injective_mfde
     {p : M} {u : TangentSpace I p} (hu : u ∈ expDomain I M p)
     (hinj : Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) u)) :
     IsLocalDiffeomorphAt I.tangent (I.prod I) ∞
-      (fun z : TangentBundle I M ↦ (z.proj, riemannianExp I M z.proj z.2)) ⟨p, u⟩ := by
-  set F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.2)
+      (fun z : TangentBundle I M ↦ (z.proj, riemannianExp I M z.proj z.snd)) ⟨p, u⟩ := by
+  set F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.snd)
   set z₀ : TangentBundle I M := ⟨p, u⟩
   have hFd : MDifferentiableAt I.tangent (I.prod I) F z₀ :=
     ((contMDiffOn_prodMk_proj_riemannianExp z₀ hu).contMDiffAt
@@ -519,7 +522,7 @@ private theorem exists_distinct_unit_exp_eq_at_injectivityRadius [CompactSpace M
     obtain ⟨p, hp⟩ := hlt_k
     rw [injectivityRadiusAt_def, iInf_lt_iff] at hp
     obtain ⟨v, hv⟩ := hp
-    exact ⟨p, v.1, mem_sphere_zero_iff_norm.mp v.2, hv⟩
+    exact ⟨p, v.val, mem_sphere_zero_iff_norm.mp v.property, hv⟩
   choose p_seq v_seq hv_norm hv_cut using hseq
   let t_seq : ℕ → ℝ := fun k ↦ (cutTime I M (p_seq k) (v_seq k)).toReal
   have ht_lt_conj : ∀ k : ℕ, cutTime I M (p_seq k) (v_seq k) < conjugateRadius I M := fun k ↦ by
@@ -643,7 +646,7 @@ private theorem exists_distinct_unit_exp_eq_at_injectivityRadius [CompactSpace M
     exact h1.congr fun k ↦ by
       have h2 := hsymm_eq (p_seq (j k)) (hbase_idx (φ₂ k)) (t_seq (j k) • w_seq (j k))
       rwa [map_smul] at h2
-  have hexp_tb_cont : Continuous (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.2) := by
+  have hexp_tb_cont : Continuous (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) := by
     rw [← continuousOn_univ]
     refine contMDiffOn_riemannianExp_tangentBundle.continuousOn.mono fun z _ ↦ ?_
     rw [mem_ofPred_eq, expDomain_eq_univ_of_completeSpace (I := I) z.proj]

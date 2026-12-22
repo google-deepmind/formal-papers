@@ -10,9 +10,8 @@ public import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 public import Mathlib.Analysis.RCLike.Basic
 public import PaperLib.LinearAlgebra.Matrix.Adjugate
 
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Calculus.Deriv.Matrix
 
 /-!
 # Jacobi Determinant Derivative and Corank-One Complementary Pseudoinversion
@@ -65,72 +64,14 @@ namespace PaperLib.Matrix
 
 section JacobiDeriv
 
-private lemma sum_adjugate_mul_eq_sum_perm {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-    (B A' : _root_.Matrix n n R) :
-    (∑ i, ∑ j, B.adjugate j i * A' i j) =
-      ∑ σ : Equiv.Perm n, Equiv.Perm.sign σ •
-        ∑ j : n, (∏ k ∈ Finset.univ.erase j, B (σ k) k) * A' (σ j) j := by
-  have hterm (σ : Equiv.Perm n) (j : n) :
-      (∑ i : n, (∏ k : n, B.updateRow i (Pi.single j 1) (σ k) k) * A' i j) =
-        (∏ k ∈ Finset.univ.erase j, B (σ k) k) * A' (σ j) j := by
-    have hsingle (i : n) :
-        (∏ k : n, B.updateRow i (Pi.single j 1) (σ k) k) * A' i j =
-          if i = σ j then (∏ k ∈ Finset.univ.erase j, B (σ k) k) * A' (σ j) j else 0 := by
-      rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (σ⁻¹ i))]
-      simp only [Equiv.Perm.coe_inv, Equiv.apply_symm_apply, _root_.Matrix.updateRow_self]
-      by_cases hi : i = σ j
-      · subst hi
-        simp only [Equiv.symm_apply_apply, Pi.single_eq_same, one_mul, ite_true]
-        congr 1
-        exact Finset.prod_congr rfl fun k hk ↦
-          congrFun (_root_.Matrix.updateRow_ne fun h ↦
-            Finset.ne_of_mem_erase hk (σ.injective h)) k
-      · have hne : σ.symm i ≠ j := fun h ↦ hi ((Equiv.symm_apply_eq σ).mp h)
-        simp only [Pi.single_eq_of_ne hne, zero_mul]
-        exact (ite_eq_right_iff.mpr fun h ↦ absurd h hi).symm
-    simp_rw [hsingle, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  calc (∑ i, ∑ j, B.adjugate j i * A' i j)
-      = ∑ j, ∑ i, ∑ σ : Equiv.Perm n, Equiv.Perm.sign σ •
-          ((∏ k : n, B.updateRow i (Pi.single j 1) (σ k) k) * A' i j) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-        simp_rw [_root_.Matrix.adjugate_apply, _root_.Matrix.det_apply, Finset.sum_mul,
-          smul_mul_assoc]
-    _ = ∑ σ : Equiv.Perm n, Equiv.Perm.sign σ •
-          ∑ j, ∑ i, (∏ k : n, B.updateRow i (Pi.single j 1) (σ k) k) * A' i j := by
-        conv_lhs => arg 2; ext j; rw [Finset.sum_comm]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun σ _ ↦ ?_
-        simp_rw [← Finset.smul_sum]
-    _ = ∑ σ : Equiv.Perm n, Equiv.Perm.sign σ •
-          ∑ j : n, (∏ k ∈ Finset.univ.erase j, B (σ k) k) * A' (σ j) j := by
-        refine Finset.sum_congr rfl fun σ _ ↦ congrArg (Equiv.Perm.sign σ • ·) ?_
-        exact Finset.sum_congr rfl fun j _ ↦ hterm σ j
-
 /-- Entrywise Jacobi formula for `Matrix.det`: if every entry `s ↦ A s i j` has derivative
 `A' i j` at `t`, then `s ↦ (A s).det` has derivative `((A t).adjugate * A').trace` at `t`. -/
 theorem hasDerivAt_det_of_entries {n ι 𝕜 : Type*} [Fintype n] [DecidableEq n]
     [NontriviallyNormedField ι] [NontriviallyNormedField 𝕜] [NormedAlgebra ι 𝕜]
     {A : ι → _root_.Matrix n n 𝕜} {A' : _root_.Matrix n n 𝕜} {t : ι}
     (hA : ∀ i j, HasDerivAt (fun s ↦ A s i j) (A' i j) t) :
-    HasDerivAt (fun s ↦ (A s).det) (((A t).adjugate * A').trace) t := by
-  have hperm (σ : Equiv.Perm n) :
-      HasDerivAt (fun s ↦ Equiv.Perm.sign σ • ∏ j : n, A s (σ j) j)
-        (Equiv.Perm.sign σ • ∑ j : n, (∏ k ∈ Finset.univ.erase j, A t (σ k) k) * A' (σ j) j)
-        t := by
-    have hprod :
-        HasDerivAt (fun s ↦ ∏ j : n, A s (σ j) j)
-          (∑ j : n, (∏ k ∈ Finset.univ.erase j, A t (σ k) k) * A' (σ j) j) t := by
-      simpa only [smul_eq_mul] using
-        HasDerivAt.fun_finsetProd (u := Finset.univ) (f := fun j s ↦ A s (σ j) j)
-          (f' := fun j ↦ A' (σ j) j) (fun j _ ↦ hA (σ j) j)
-    exact hprod.const_smul (Equiv.Perm.sign σ)
-  have hsum := HasDerivAt.fun_sum (u := Finset.univ) fun σ _ ↦ hperm σ
-  simp_rw [← _root_.Matrix.det_apply] at hsum
-  refine hsum.congr_deriv ?_
-  rw [← sum_adjugate_mul_eq_sum_perm (A t) A']
-  simp only [_root_.Matrix.trace, _root_.Matrix.diag, _root_.Matrix.mul_apply]
-  exact Finset.sum_comm
+    HasDerivAt (fun s ↦ (A s).det) (((A t).adjugate * A').trace) t :=
+  _root_.Matrix.hasDerivAt_det_of_entries_adjugate hA
 
 end JacobiDeriv
 
@@ -205,12 +146,12 @@ theorem exists_corankOne_pinv {n 𝕜 : Type*} [Fintype n] [RCLike 𝕜]
     change (Mᵀ *ᵥ w₀) ⬝ᵥ u = 0
     rw [hMw, zero_dotProduct]
   let MP : Pv →ₗ[𝕜] Qw :=
-    { toFun := fun u ↦ ⟨M *ᵥ u.1, hM_maps u.1⟩
-      map_add' := fun u₁ u₂ ↦ Subtype.ext (_root_.Matrix.mulVec_add M u₁.1 u₂.1)
-      map_smul' := fun c u ↦ Subtype.ext (_root_.Matrix.mulVec_smul M c u.1) }
+    { toFun := fun u ↦ ⟨M *ᵥ u.val, hM_maps u.val⟩
+      map_add' := fun u₁ u₂ ↦ Subtype.ext (_root_.Matrix.mulVec_add M u₁.val u₂.val)
+      map_smul' := fun c u ↦ Subtype.ext (_root_.Matrix.mulVec_smul M c u.val) }
   have hker_dim : Module.finrank 𝕜 (LinearMap.ker M.mulVecLin) = 1 := by
     have hbal := M.mulVecLin.finrank_range_add_finrank_ker
-    rw [← _root_.Matrix.rank, Module.finrank_fintype_fun_eq_card] at hbal
+    rw [_root_.Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at hbal
     omega
   have hspan_ker : Submodule.span 𝕜 {v₀} = LinearMap.ker M.mulVecLin := by
     refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
@@ -220,12 +161,12 @@ theorem exists_corankOne_pinv {n 𝕜 : Type*} [Fintype n] [RCLike 𝕜]
   have hMP_inj : Function.Injective MP := by
     rw [injective_iff_map_eq_zero]
     intro u hu
-    have hMu : M *ᵥ u.1 = 0 := congrArg Subtype.val hu
-    have hu_mem : u.1 ∈ Submodule.span 𝕜 {v₀} := by
+    have hMu : M *ᵥ u.val = 0 := congrArg Subtype.val hu
+    have hu_mem : u.val ∈ Submodule.span 𝕜 {v₀} := by
       rw [hspan_ker, LinearMap.mem_ker, _root_.Matrix.mulVecLin_apply]
       exact hMu
     obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hu_mem
-    have hlv0 : lv u.1 = 0 := u.2
+    have hlv0 : lv u.val = 0 := u.property
     rw [← hc, map_smul, hlv_v₀, smul_eq_mul] at hlv0
     have hc0 : c = 0 := (mul_eq_zero.mp hlv0).resolve_right hnv_ne
     ext i
@@ -245,20 +186,20 @@ theorem exists_corankOne_pinv {n 𝕜 : Type*} [Fintype n] [RCLike 𝕜]
     refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
     · rintro _ ⟨u, rfl⟩
       exact hM_maps u
-    · change M.rank = Module.finrank 𝕜 Qw
+    · rw [_root_.Matrix.finrank_range_mulVecLin]
       exact hQw_dim.symm
   have hMP_surj : Function.Surjective MP := by
     intro b
-    have hb : b.1 ∈ LinearMap.range M.mulVecLin := by
+    have hb : b.val ∈ LinearMap.range M.mulVecLin := by
       rw [hrange_eq]
-      exact b.2
+      exact b.property
     obtain ⟨u₀, hu₀⟩ := hb
     let u₁ : n → 𝕜 := u₀ - (lv u₀ / (nv : 𝕜)) • v₀
     have hu₁_mem : u₁ ∈ Pv := by
       change lv u₁ = 0
       simp only [u₁, map_sub, map_smul, hlv_v₀, smul_eq_mul, div_mul_cancel₀ _ hnv_ne, sub_self]
     refine ⟨⟨u₁, hu₁_mem⟩, Subtype.ext ?_⟩
-    change M *ᵥ u₁ = b.1
+    change M *ᵥ u₁ = b.val
     simp only [u₁, _root_.Matrix.mulVec_sub, _root_.Matrix.mulVec_smul, hMv, smul_zero, sub_zero]
     exact hu₀
   let eMP : Pv ≃ₗ[𝕜] Qw := LinearEquiv.ofBijective MP ⟨hMP_inj, hMP_surj⟩
@@ -284,15 +225,15 @@ theorem exists_corankOne_pinv {n 𝕜 : Type*} [Fintype n] [RCLike 𝕜]
     { K_lin with cont := K_lin.continuous_of_finiteDimensional }
   refine ⟨K, ?_, ?_, ?_⟩
   · intro b
-    exact (eMP.symm (projW b)).2
+    exact (eMP.symm (projW b)).property
   · intro b hb
     have hproj : projW b = ⟨b, hb⟩ := by
       apply Subtype.ext
       change b - (lw b / (nw : 𝕜)) • star w₀ = b
       rw [show lw b = 0 from hb, zero_div, zero_smul, sub_zero]
-    have hMP_val : (MP (eMP.symm ⟨b, hb⟩)).1 = b :=
+    have hMP_val : (MP (eMP.symm ⟨b, hb⟩)).val = b :=
       congrArg Subtype.val (eMP.apply_symm_apply ⟨b, hb⟩)
-    change M *ᵥ (eMP.symm (projW b)).1 = b
+    change M *ᵥ (eMP.symm (projW b)).val = b
     rw [hproj]
     exact hMP_val
   · intro u hu
@@ -300,7 +241,7 @@ theorem exists_corankOne_pinv {n 𝕜 : Type*} [Fintype n] [RCLike 𝕜]
       apply Subtype.ext
       change M *ᵥ u - (lw (M *ᵥ u) / (nw : 𝕜)) • star w₀ = M *ᵥ u
       rw [hM_maps u, zero_div, zero_smul, sub_zero]
-    change (eMP.symm (projW (M *ᵥ u))).1 = u
+    change (eMP.symm (projW (M *ᵥ u))).val = u
     rw [hproj]
     exact congrArg Subtype.val (eMP.symm_apply_apply ⟨u, hu⟩)
 

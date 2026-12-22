@@ -1071,7 +1071,7 @@ theorem markushevichBasis_restrictedTruncationNorm_eq_one :
       have hind : ‖markushevichBasis.indicatorSum
           (fun n ↦ GreedyBasis.unitSign (markushevichBasis.coord n x)) A‖ ≤ 1 := by
         refine (norm_le zero_le_one).2 fun i ↦ ?_
-        rw [GreedyBasis.MarkushevichBasis.indicatorSum_def, coe_sum, Finset.sum_apply]
+        rw [GreedyBasis.MarkushevichBasis.indicatorSum_def, FunLike.coe_sum, Finset.sum_apply]
         have hterm : ∀ n ∈ A, (GreedyBasis.unitSign (markushevichBasis.coord n x) •
             markushevichBasis n) i =
             if n = i then GreedyBasis.unitSign (markushevichBasis.coord n x) else 0 := fun n _ ↦ by

@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 public import PaperLib.FieldTheory.Finite.QuadraticInvolution
 public import PaperLib.InformationTheory.Coding.SingletonBound
 public import TauCeti.InformationTheory.Coding.GaloisDual.Basic
@@ -24,15 +25,18 @@ correspondence for involutive field automorphisms, and Galois descent of homogen
    `Submodule.euclideanDual (codeMap σ C)` and `codeMap σ (Submodule.euclideanDual C)`, proves MDS
    preservation for proper nonzero codes, and derives `2 * Module.finrank E C ≤ Fintype.card ι` for
    `σ`-Hermitian self-orthogonal codes.
-3. **Row equivalence and Galois descent of homogeneous kernels (`Matrix.IsRowEquivalent`,
+3. **Row equivalence and Galois descent of homogeneous kernels (`Matrix.RowEquivalent`,
+   `Matrix.rowEquivalent_iff_range_vecMulLinear_eq`,
+   `Matrix.rowEquivalent_iff_ker_mulVecLin_eq`,
    `Matrix.exists_ne_zero_mulVec_eq_zero_fixedField_of_ker_ne_bot`,
    `Matrix.exists_ne_zero_mulVec_eq_zero_fixedField_iff`,
-   `Matrix.exists_ne_zero_mulVec_eq_zero_fixedField_iff_isRowEquivalent`)**:
-   proves `A.IsRowEquivalent B ↔ LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin`, descends
-   any nontrivial `σ`-stable right kernel to a nonzero vector over the fixed subfield
+   `Matrix.exists_ne_zero_mulVec_eq_zero_fixedField_iff_rowEquivalent`)**:
+   characterizes Mathlib's `A.RowEquivalent B` over a field by equality of row spaces and right
+   kernels `LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin`, descends any nontrivial
+   `σ`-stable right kernel to a nonzero vector over the fixed subfield
    `(σ : E →+* E).eqLocusField (RingHom.id E)`, and proves the three-way equivalence between fixed-
-   field solvability, `σ`-stability of `ker A.mulVecLin`, and row equivalence `(A.map σ) ~_row A`
-   whenever `Module.finrank E (LinearMap.ker A.mulVecLin) = 1`.
+   field solvability, `σ`-stability of `ker A.mulVecLin`, and row equivalence
+   `(A.map σ).RowEquivalent A` whenever `Module.finrank E (LinearMap.ker A.mulVecLin) = 1`.
 
 ## Main declarations
 
@@ -43,10 +47,10 @@ correspondence for involutive field automorphisms, and Galois descent of homogen
   `TauCeti.le_galoisDual_iff_codeMap_le_euclideanDual`, `TauCeti.isMDS_galoisDual_iff`,
   `TauCeti.two_mul_finrank_le_card_of_le_galoisDual`: Hermitian–Euclidean duality bridge, MDS
   duality, and the `2 k ≤ n` dimension bound.
-- `Matrix.IsRowEquivalent`, `Matrix.isRowEquivalent_iff_ker_mulVecLin_eq`,
+- `Matrix.rowEquivalent_iff_range_vecMulLinear_eq`, `Matrix.rowEquivalent_iff_ker_mulVecLin_eq`,
   `Matrix.exists_ne_zero_mulVec_eq_zero_fixedField_of_ker_ne_bot`,
   `Matrix.exists_ne_zero_mulVec_eq_zero_fixedField_iff`,
-  `Matrix.exists_ne_zero_mulVec_eq_zero_fixedField_iff_isRowEquivalent`: row equivalence and Galois
+  `Matrix.exists_ne_zero_mulVec_eq_zero_fixedField_iff_rowEquivalent`: row equivalence and Galois
   descent of homogeneous linear systems.
 -/
 
@@ -202,7 +206,7 @@ theorem finrank_codeMap [Field E] (σ : E ≃+* E) (C : LinearCode E ι) :
     Module.finrank E (codeMap σ C) = Module.finrank E C := by
   let b := Module.Basis.ofVectorSpace E C
   let v : Module.Basis.ofVectorSpaceIndex E C → codeMap σ C := fun j ↦
-    ⟨wordMap σ (b j : ι → E), by simp [(b j).2]⟩
+    ⟨wordMap σ (b j : ι → E), by simp [(b j).property]⟩
   have hli : LinearIndependent E v := by
     rw [linearIndependent_iff']
     intro s g hsum j hj
@@ -354,52 +358,94 @@ namespace Matrix
 
 section RowEquivalence
 
-variable {E ρ ι : Type*} [Field E] [Fintype ρ]
-
-/-- Two matrices `A, B : Matrix ρ ι E` are **row equivalent** if they generate the same row space
-in `ι → E`. -/
-def IsRowEquivalent (A B : Matrix ρ ι E) : Prop :=
-  LinearMap.range A.vecMulLinear = LinearMap.range B.vecMulLinear
-
-/-- Definitional formula for `Matrix.IsRowEquivalent`. -/
-theorem isRowEquivalent_def (A B : Matrix ρ ι E) :
-    A.IsRowEquivalent B ↔ LinearMap.range A.vecMulLinear = LinearMap.range B.vecMulLinear :=
-  Iff.rfl
-
-/-- `Matrix.IsRowEquivalent` is reflexive. -/
-@[refl]
-theorem IsRowEquivalent.refl (A : Matrix ρ ι E) : A.IsRowEquivalent A :=
-  rfl
-
-/-- `Matrix.IsRowEquivalent` is symmetric. -/
-@[symm]
-theorem IsRowEquivalent.symm {A B : Matrix ρ ι E} (h : A.IsRowEquivalent B) :
-    B.IsRowEquivalent A :=
-  Eq.symm h
-
-/-- `Matrix.IsRowEquivalent` is transitive. -/
-@[trans]
-theorem IsRowEquivalent.trans {A B C : Matrix ρ ι E} (h₁ : A.IsRowEquivalent B)
-    (h₂ : B.IsRowEquivalent C) : A.IsRowEquivalent C :=
-  Eq.trans h₁ h₂
-
-/-- Left multiplication by a unit `U : Matrix ρ ρ E` (`IsUnit U`) produces a row-equivalent matrix.
+/-- Left multiplication by a unit `U : Matrix ρ ρ R` (`IsUnit U`) produces a row-equivalent matrix.
 -/
-theorem isRowEquivalent_mul_left_of_isUnit [DecidableEq ρ] {U : Matrix ρ ρ E} (hU : IsUnit U)
-    (A : Matrix ρ ι E) :
-    (U * A).IsRowEquivalent A := by
-  rw [isRowEquivalent_def]
-  have h := Matrix.generatedBy_mul_eq_of_isUnit U A hU
-  simpa only [Matrix.generatedBy_def] using h
+theorem rowEquivalent_mul_left_of_isUnit {R ρ ι : Type*} [CommRing R] [Fintype ρ] [DecidableEq ρ]
+    {U : Matrix ρ ρ R} (hU : IsUnit U) (A : Matrix ρ ι R) :
+    (U * A).RowEquivalent A :=
+  RowEquivalent.symm ⟨hU.unit, rfl⟩
 
 /-- Permuting rows along an equivalence `e : ρ ≃ ρ` produces a row-equivalent matrix. -/
-theorem isRowEquivalent_submatrix_rows_equiv (e : ρ ≃ ρ) (A : Matrix ρ ι E) :
-    (A.submatrix e id).IsRowEquivalent A := by
-  rw [isRowEquivalent_def, ← Matrix.generatedBy_def, ← Matrix.generatedBy_def]
-  refine le_antisymm (Matrix.generatedBy_submatrix_rows_le A e) ?_
-  calc A.generatedBy = ((A.submatrix e id).submatrix e.symm id).generatedBy := by
-        congr 1; ext r c; simp
-    _ ≤ (A.submatrix e id).generatedBy := Matrix.generatedBy_submatrix_rows_le _ e.symm
+theorem rowEquivalent_submatrix_rows_equiv {R ρ ι : Type*} [CommRing R] [Fintype ρ] [DecidableEq ρ]
+    (e : ρ ≃ ρ) (A : Matrix ρ ι R) :
+    (A.submatrix e id).RowEquivalent A := by
+  let P : Matrix ρ ρ R := Matrix.of fun r s ↦ if e r = s then 1 else 0
+  let Q : Matrix ρ ρ R := Matrix.of fun r s ↦ if e.symm r = s then 1 else 0
+  have hPQ : P * Q = 1 := by
+    ext i j; simp [P, Q, Matrix.mul_apply, Matrix.one_apply, Equiv.symm_apply_eq]
+  have hQP : Q * P = 1 := by
+    ext i j; simp [P, Q, Matrix.mul_apply, Matrix.one_apply, ← Equiv.eq_symm_apply]
+  have hPA : P * A = A.submatrix e id := by
+    ext i j; simp [P, Matrix.mul_apply]
+  exact RowEquivalent.symm ⟨⟨P, Q, hPQ, hQP⟩, hPA⟩
+
+/-- **Row equivalence ↔ identical row space**: over a field, two matrices are row equivalent
+(`Matrix.RowEquivalent`, i.e., in the same left `GL ρ E`-orbit) if and only if they have the same
+row space `LinearMap.range A.vecMulLinear`. -/
+theorem rowEquivalent_iff_range_vecMulLinear_eq {E ρ ι : Type*} [Field E] [Fintype ρ]
+    [DecidableEq ρ] (A B : Matrix ρ ι E) :
+    A.RowEquivalent B ↔ LinearMap.range A.vecMulLinear = LinearMap.range B.vecMulLinear := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    change LinearMap.range A.vecMulLinear = LinearMap.range ((g : Matrix ρ ρ E) * A).vecMulLinear
+    have h := Matrix.generatedBy_mul_eq_of_isUnit (g : Matrix ρ ρ E) A g.isUnit
+    simpa only [Matrix.generatedBy_def] using h.symm
+  · intro h
+    let f := A.vecMulLinear
+    let g := B.vecMulLinear
+    obtain ⟨Cf, hCf⟩ := Submodule.exists_isCompl (LinearMap.ker f)
+    obtain ⟨Cg, hCg⟩ := Submodule.exists_isCompl (LinearMap.ker g)
+    let ef : Cf ≃ₗ[E] LinearMap.range f :=
+      (Submodule.quotientEquivOfIsCompl _ _ hCf).symm.trans f.quotKerEquivRange
+    let eg : Cg ≃ₗ[E] LinearMap.range g :=
+      (Submodule.quotientEquivOfIsCompl _ _ hCg).symm.trans g.quotKerEquivRange
+    have hker_dim : Module.finrank E (LinearMap.ker g) = Module.finrank E (LinearMap.ker f) := by
+      have hf := LinearMap.finrank_range_add_finrank_ker f
+      have hg := LinearMap.finrank_range_add_finrank_ker g
+      have hrange : LinearMap.range f = LinearMap.range g := h
+      rw [hrange] at hf
+      omega
+    let ek : LinearMap.ker g ≃ₗ[E] LinearMap.ker f := LinearEquiv.ofFinrankEq _ _ hker_dim
+    let ec : Cg ≃ₗ[E] Cf := eg.trans ((LinearEquiv.ofEq _ _ h.symm).trans ef.symm)
+    let e : (ρ → E) ≃ₗ[E] (ρ → E) :=
+      (Submodule.prodEquivOfIsCompl _ _ hCg).symm.trans
+        ((ek.prodCongr ec).trans (Submodule.prodEquivOfIsCompl _ _ hCf))
+    have hec : ∀ y : Cg, f (ec y : ρ → E) = g (y : ρ → E) := by
+      intro y
+      have h1 : (ef (ec y) : ι → E) = (eg y : ι → E) := by
+        simp [ec]
+      simpa [ef, eg] using h1
+    have he : ∀ v : ρ → E, f (e v) = g v := by
+      intro v
+      obtain ⟨⟨k, y⟩, rfl⟩ := (Submodule.prodEquivOfIsCompl _ _ hCg).surjective v
+      have hk_ker : g (k : ρ → E) = 0 := k.property
+      have hek_ker : f (ek k : ρ → E) = 0 := (ek k).property
+      simp [e, map_add, hk_ker, hek_ker, hec]
+    let U : Matrix ρ ρ E := (LinearMap.toMatrix' e.toLinearMap)ᵀ
+    let V : Matrix ρ ρ E := (LinearMap.toMatrix' e.symm.toLinearMap)ᵀ
+    have hUV : U * V = 1 := by
+      rw [← Matrix.transpose_mul, ← LinearMap.toMatrix'_comp]
+      have hcomp : e.symm.toLinearMap.comp e.toLinearMap = LinearMap.id := by
+        ext v; simp
+      rw [hcomp, LinearMap.toMatrix'_id, Matrix.transpose_one]
+    have hVU : V * U = 1 := by
+      rw [← Matrix.transpose_mul, ← LinearMap.toMatrix'_comp]
+      have hcomp : e.toLinearMap.comp e.symm.toLinearMap = LinearMap.id := by
+        ext v; simp
+      rw [hcomp, LinearMap.toMatrix'_id, Matrix.transpose_one]
+    have hUA : U * A = B := by
+      ext r c
+      have hrow : Pi.single r (1 : E) ᵥ* (U * A) = Pi.single r (1 : E) ᵥ* B := by
+        rw [← Matrix.vecMul_vecMul]
+        have hvU : Pi.single r (1 : E) ᵥ* U = e (Pi.single r (1 : E)) := by
+          dsimp only [U]
+          rw [Matrix.vecMul_transpose, LinearMap.toMatrix'_mulVec]
+          rfl
+        rw [hvU]
+        exact he (Pi.single r 1)
+      have hrc := congrFun hrow c
+      simpa [Matrix.single_vecMul] using hrc
+    exact ⟨⟨U, V, hUV, hVU⟩, hUA⟩
 
 end RowEquivalence
 
@@ -429,9 +475,9 @@ theorem ker_mulVecLin_eq_euclideanDual_range (A : Matrix ρ ι E) :
 
 /-- **Row equivalence ↔ identical right solution space**: `A` and `B` are row equivalent if and only
 if `LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin`. -/
-theorem isRowEquivalent_iff_ker_mulVecLin_eq (A B : Matrix ρ ι E) :
-    A.IsRowEquivalent B ↔ LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin := by
-  rw [isRowEquivalent_def, ker_mulVecLin_eq_euclideanDual_range,
+theorem rowEquivalent_iff_ker_mulVecLin_eq [DecidableEq ρ] (A B : Matrix ρ ι E) :
+    A.RowEquivalent B ↔ LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin := by
+  rw [rowEquivalent_iff_range_vecMulLinear_eq, ker_mulVecLin_eq_euclideanDual_range,
     ker_mulVecLin_eq_euclideanDual_range]
   exact ⟨fun h ↦ congrArg Submodule.euclideanDual h, fun h ↦ by
     have h2 := congrArg Submodule.euclideanDual h
@@ -472,14 +518,14 @@ theorem exists_ne_zero_mulVec_eq_zero_fixedField_of_ker_ne_bot {σ : E ≃+* E}
   rw [LinearMap.mem_ker, mulVecLin_apply] at hc_mem
   obtain ⟨α, hα⟩ := RingHom.exists_notMem_eqLocusField hne
   have hσα_ne : σ α ≠ α := by
-    rwa [RingHom.mem_eqLocusField, RingHom.id_apply, RingEquiv.coe_toRingHom] at hα
+    rwa [RingHom.mem_eqLocusField, RingHom.id_apply, RingHom.coe_coe] at hα
   let w₁ : ι → (σ : E →+* E).eqLocusField (RingHom.id E) := fun i ↦
     ⟨c i + σ (c i), by
-      rw [RingHom.mem_eqLocusField, RingEquiv.coe_toRingHom, RingHom.id_apply, map_add,
+      rw [RingHom.mem_eqLocusField, RingHom.coe_coe, RingHom.id_apply, map_add,
         hσ (c i), add_comm]⟩
   let w₂ : ι → (σ : E →+* E).eqLocusField (RingHom.id E) := fun i ↦
     ⟨α * c i + σ α * σ (c i), by
-      rw [RingHom.mem_eqLocusField, RingEquiv.coe_toRingHom, RingHom.id_apply, map_add,
+      rw [RingHom.mem_eqLocusField, RingHom.coe_coe, RingHom.id_apply, map_add,
         map_mul, map_mul, hσ α, hσ (c i), add_comm]⟩
   have hcw₁ : A *ᵥ (fun i ↦ (w₁ i : E)) = 0 := by
     have h1 : (fun i ↦ (w₁ i : E)) = c + TauCeti.wordMap σ c := rfl
@@ -523,7 +569,7 @@ theorem exists_ne_zero_mulVec_eq_zero_fixedField_iff {σ : E ≃+* E}
       rw [hspan_eq, LinearMap.mem_ker, mulVecLin_apply]
       exact hc
     obtain ⟨μ, rfl⟩ := Submodule.mem_span_singleton.mp hc_mem
-    have hfix : TauCeti.wordMap σ bE = bE := funext fun i ↦ (b i).2
+    have hfix : TauCeti.wordMap σ bE = bE := funext fun i ↦ (b i).property
     rw [TauCeti.wordMap_smul, hfix, mulVec_smul, hb_ker, smul_zero]
   · intro hstab
     have hne_bot : LinearMap.ker A.mulVecLin ≠ ⊥ := by
@@ -534,15 +580,15 @@ theorem exists_ne_zero_mulVec_eq_zero_fixedField_iff {σ : E ≃+* E}
 
 /-- **Row-equivalence Galois descent theorem**: when
 `Module.finrank E (LinearMap.ker A.mulVecLin) = 1`, `A *ᵥ x = 0` has a nonzero solution over the
-fixed subfield of `σ` if and only if `(A.map σ).IsRowEquivalent A`. -/
-theorem exists_ne_zero_mulVec_eq_zero_fixedField_iff_isRowEquivalent [Fintype ρ] {σ : E ≃+* E}
-    (hσ : Function.Involutive σ) (hne : (σ : E →+* E) ≠ RingHom.id E) {A : Matrix ρ ι E}
-    (hdim : Module.finrank E (LinearMap.ker A.mulVecLin) = 1) :
+fixed subfield of `σ` if and only if `(A.map σ).RowEquivalent A`. -/
+theorem exists_ne_zero_mulVec_eq_zero_fixedField_iff_rowEquivalent [Fintype ρ] [DecidableEq ρ]
+    {σ : E ≃+* E} (hσ : Function.Involutive σ) (hne : (σ : E →+* E) ≠ RingHom.id E)
+    {A : Matrix ρ ι E} (hdim : Module.finrank E (LinearMap.ker A.mulVecLin) = 1) :
     (∃ b : ι → (σ : E →+* E).eqLocusField (RingHom.id E),
       b ≠ 0 ∧ A *ᵥ (fun i ↦ (b i : E)) = 0) ↔
-      (A.map σ).IsRowEquivalent A := by
+      (A.map σ).RowEquivalent A := by
   rw [exists_ne_zero_mulVec_eq_zero_fixedField_iff hσ hne hdim,
-    isRowEquivalent_iff_ker_mulVecLin_eq, ker_map_mulVecLin hσ]
+    rowEquivalent_iff_ker_mulVecLin_eq, ker_map_mulVecLin hσ]
   constructor
   · intro hstab
     have hle : TauCeti.codeMap σ (LinearMap.ker A.mulVecLin) ≤ LinearMap.ker A.mulVecLin := by
@@ -563,8 +609,7 @@ theorem finrank_ker_mulVecLin_eq_one_of_rank_eq [Fintype ρ] {A : Matrix ρ ι E
     (hcard : Fintype.card ρ + 1 = Fintype.card ι) (hrank : A.rank = Fintype.card ρ) :
     Module.finrank E (LinearMap.ker A.mulVecLin) = 1 := by
   have h := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card] at h
-  change A.rank + Module.finrank E (LinearMap.ker A.mulVecLin) = Fintype.card ι at h
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin] at h
   omega
 
 end KernelDescent

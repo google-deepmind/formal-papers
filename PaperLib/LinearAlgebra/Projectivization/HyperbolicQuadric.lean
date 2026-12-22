@@ -41,6 +41,11 @@ of order $(q, 1)$:
   `Projectivization.not_isHyperbolicQuadric_univ_zmod_two`,
   `Projectivization.isProjectiveGQ_kleinQuadric_zmod_two`,
   `Projectivization.not_isProjectiveGQ_univ_zmod_two`.
+
+## References
+
+* Bikramaditya Sahu, *A characterization of the planes meeting a hyperbolic quadric of
+  $\PG(3,q)$ in a conic*, arXiv:2102.03813 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,7 +121,7 @@ private lemma surjective_polarRestrict [FiniteDimensional K V] {Q : QuadraticFor
     _root_.Subspace.dual_finrank_eq.symm).mp (LinearMap.ker_eq_bot.mp hker))
     (f.comp (U.projectionOnto U' hU'))
   exact ⟨v, LinearMap.ext fun u ↦ by
-    change Q.polarBilin v u.1 = f u
+    change Q.polarBilin v u.val = f u
     rw [hv, LinearMap.comp_apply, Submodule.projectionOnto_apply_left hU' u]⟩
 
 private lemma two_mul_finrank_le_of_ker_polarBilin_eq_bot [FiniteDimensional K V]
@@ -126,7 +131,7 @@ private lemma two_mul_finrank_le_of_ker_polarBilin_eq_bot [FiniteDimensional K V
   rw [LinearMap.range_eq_top.mpr (surjective_polarRestrict hker U), finrank_top,
     _root_.Subspace.dual_finrank_eq] at hrn
   have hle := Submodule.finrank_mono (show U ≤ LinearMap.ker (polarRestrict Q U) from
-    fun v hv ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun u ↦ hU.polar_eq_zero hv u.2)
+    fun v hv ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun u ↦ hU.polar_eq_zero hv u.property)
   omega
 
 private lemma finrank_span_pair_of_linearIndependent {M : Type*} [AddCommGroup M] [Module K M]
@@ -178,7 +183,7 @@ theorem ker_polarBilin_eq_bot_of_nondegenerate_of_finrank_eq_four
       have hp := finrank_span_singleton (K := K) hn₀0
       have hm := Submodule.finrank_mono ((Submodule.span_singleton_le_iff_mem n₀ N).mpr hn₀N)
       omega)
-    obtain ⟨x, -, hxN⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr
+    obtain ⟨x, -, hxN⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr
       (show N ≠ ⊤ from fun htop ↦ by rw [htop, finrank_top, hV] at hN1; omega))
     obtain ⟨y', hy'⟩ : ∃ y' : V, QuadraticMap.polar Q x y' ≠ 0 := by
       by_contra! hall; exact hxN (LinearMap.mem_ker.mpr (LinearMap.ext fun y' ↦ hall y'))
@@ -198,7 +203,7 @@ theorem ker_polarBilin_eq_bot_of_nondegenerate_of_finrank_eq_four
           exact LinearMap.congr_fun (LinearMap.mem_ker.mp hn) x)
       (by change QuadraticMap.polar Q y n = 0; rw [QuadraticMap.polar_comm]
           exact LinearMap.congr_fun (LinearMap.mem_ker.mp hn) y)
-    obtain ⟨z, hzπ, hzN⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne hN_le_π fun heq ↦ by
+    obtain ⟨z, hzπ, hzN⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hN_le_π fun heq ↦ by
       rw [heq] at hN1; omega)
     have hdisj : N ⊓ (K ∙ z) = ⊥ := by
       rw [Submodule.eq_bot_iff]; rintro w ⟨hwN, hwz⟩
@@ -249,9 +254,9 @@ theorem nondegenerate_and_hasWittIndex_two_iff_equivalent_kleinQuadric
   obtain ⟨⟨U, hU, _, hdimU⟩, -⟩ := hw
   let bU : Module.Basis (Fin 2) K U := Module.finBasisOfFinrankEq K U hdimU
   let e₀ : V := bU 0; let e₁ : V := bU 1
-  have hQe₀ : Q e₀ = 0 := hU.apply_eq_zero (bU 0).2
-  have hQe₁ : Q e₁ = 0 := hU.apply_eq_zero (bU 1).2
-  have hp01 : QuadraticMap.polar Q e₀ e₁ = 0 := hU.polar_eq_zero (bU 0).2 (bU 1).2
+  have hQe₀ : Q e₀ = 0 := hU.apply_eq_zero (bU 0).property
+  have hQe₁ : Q e₁ = 0 := hU.apply_eq_zero (bU 1).property
+  have hp01 : QuadraticMap.polar Q e₀ e₁ = 0 := hU.polar_eq_zero (bU 0).property (bU 1).property
   have hp10 : QuadraticMap.polar Q e₁ e₀ = 0 := by rw [QuadraticMap.polar_comm, hp01]
   obtain ⟨y₃, hy₃⟩ := surjective_polarRestrict hker U (bU.coord 0)
   obtain ⟨y₂, hy₂⟩ := surjective_polarRestrict hker U (-bU.coord 1)
@@ -494,8 +499,9 @@ private lemma exists_distinct_mem_of_finrank_eq_two {L : Subspace K V}
   let b : Module.Basis (Fin 2) K L.submodule := Module.finBasisOfFinrankEq K L.submodule hL
   have hb0 : (b 0 : V) ≠ 0 := Subtype.coe_injective.ne (b.ne_zero 0)
   have hb1 : (b 1 : V) ≠ 0 := Subtype.coe_injective.ne (b.ne_zero 1)
-  refine ⟨mk K (b 0 : V) hb0, mk K (b 1 : V) hb1, (Subspace.mem_submodule_iff L hb0).mp (b 0).2,
-    (Subspace.mem_submodule_iff L hb1).mp (b 1).2, fun heq ↦ ?_⟩
+  refine ⟨mk K (b 0 : V) hb0, mk K (b 1 : V) hb1, (Subspace.mem_submodule_iff L hb0).mp
+      (b 0).property,
+    (Subspace.mem_submodule_iff L hb1).mp (b 1).property, fun heq ↦ ?_⟩
   obtain ⟨c, hc⟩ := (mk_eq_mk_iff K _ _ _ _).mp heq
   have hrel : (c : K) • b 1 + (-1 : K) • b 0 = 0 := Subtype.ext <| by
     rw [Submodule.coe_zero, Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul,
@@ -1029,15 +1035,15 @@ private lemma exists_coord_equiv_of_isProjectiveGQ (hV : Module.finrank F V = 4)
   let π₁ : B₂.submodule →ₗ[F] B₁.submodule :=
     (LinearMap.snd F _ _).comp (eProd.symm.toLinearMap.comp B₂.submodule.subtype)
   have hsum_proj : ∀ w : B₂.submodule, (π₀ w : V) + (π₁ w : V) = (w : V) :=
-    fun w ↦ eProd.apply_symm_apply w.1
+    fun w ↦ eProd.apply_symm_apply w.val
   have hinj₀ : Function.Injective π₀ := by
     rw [injective_iff_map_eq_zero]; intro w hw
     have hs := hsum_proj w; rw [hw, Submodule.coe_zero, zero_add] at hs
-    exact Subtype.ext (hdisj12.symm.le_bot ⟨w.2, hs ▸ (π₁ w).2⟩)
+    exact Subtype.ext (hdisj12.symm.le_bot ⟨w.property, hs ▸ (π₁ w).property⟩)
   have hinj₁ : Function.Injective π₁ := by
     rw [injective_iff_map_eq_zero]; intro w hw
     have hs := hsum_proj w; rw [hw, Submodule.coe_zero, add_zero] at hs
-    exact Subtype.ext (hdisj02.symm.le_bot ⟨w.2, hs ▸ (π₀ w).2⟩)
+    exact Subtype.ext (hdisj02.symm.le_bot ⟨w.property, hs ▸ (π₀ w).property⟩)
   let φ₀ : B₂.submodule ≃ₗ[F] B₀.submodule := LinearEquiv.ofBijective π₀
     ⟨hinj₀, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (hdim2.trans hdim0.symm)).mp hinj₀⟩

@@ -187,8 +187,9 @@ private lemma lintegral_Ioi_scale_tail (g : ℝ → ℝ≥0∞) (hg : Antitone g
 private lemma le_sSup_abs_Icc_iff_hittingAfter_le {Ω : Type*} {M : ℝ≥0 → Ω → ℝ}
     (hc : ∀ ω, Continuous (fun t => M t ω)) (T : ℝ≥0) (c : ℝ) (ω : Ω) :
     c ≤ sSup ((fun t => |M t ω|) '' Set.Icc 0 T) ↔
-      hittingAfter (fun u ω' => |M u ω'|) (Set.Ici c) 0 ω ≤ (T : WithTop ℝ≥0) := by
-  rw [isClosed_Ici.hittingAfter_le_iff (hc ω).abs]
+      Function.hittingAfter (fun u => |M u ω|) (Set.Ici c) 0 ≤ (T : WithTop ℝ≥0) := by
+  rw [isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+    (X := fun u ω' => |M u ω'|) (hc ω).abs.isRightContinuous]
   obtain ⟨t₀, ht₀, hmax⟩ := isCompact_Icc.exists_isMaxOn (Set.nonempty_Icc.mpr bot_le)
     (hc ω).abs.continuousOn
   have hsup : sSup ((fun t => |M t ω|) '' Set.Icc 0 T) = |M t₀ ω| := by
@@ -208,7 +209,7 @@ private lemma measurable_sSup_abs_Icc {Ω : Type*} {mΩ : MeasurableSpace Ω}
     continuous_abs.measurable.comp (hM t).measurable
   refine measurable_of_Ici fun c => ?_
   have heq : (fun ω => sSup ((fun t => |M t ω|) '' Set.Icc 0 T)) ⁻¹' Set.Ici c =
-      {ω | hittingAfter (fun u ω' => |M u ω'|) (Set.Ici c) 0 ω ≤ (T : WithTop ℝ≥0)} := by
+      {ω | Function.hittingAfter (fun u => |M u ω|) (Set.Ici c) 0 ≤ (T : WithTop ℝ≥0)} := by
     ext ω; exact le_sSup_abs_Icc_iff_hittingAfter_le hc T c ω
   rw [heq]
   exact hA.isStoppingTime_hittingAfter_of_isClosed (fun ω => (hc ω).abs) isClosed_Ici 0 T
@@ -233,9 +234,9 @@ private lemma abs_stoppedProcess_min_hittingAfter_le {Ω : Type*} {W : ℝ≥0 �
     (hc : ∀ ω, Continuous (fun t => W t ω)) (h0 : ∀ ω, W 0 ω = 0)
     {K : ℝ} (hK : 0 < K) (ρ : Ω → WithTop ℝ≥0) (t : ℝ≥0) (ω : Ω) :
     |stoppedProcess W
-      (fun ω' => min (hittingAfter (fun u ω'' => |W u ω''|) (Set.Ici K) 0 ω') (ρ ω')) t ω| ≤
+      (fun ω' => min (Function.hittingAfter (fun u => |W u ω'|) (Set.Ici K) 0) (ρ ω')) t ω| ≤
       K := by
-  let τ : Ω → WithTop ℝ≥0 := hittingAfter (fun u ω'' => |W u ω''|) (Set.Ici K) 0
+  let τ : Ω → WithTop ℝ≥0 := fun ω' => Function.hittingAfter (fun u => |W u ω'|) (Set.Ici K) 0
   let r : ℝ≥0 := (min (t : WithTop ℝ≥0) (ρ ω)).untopA
   have hr_coe : (r : WithTop ℝ≥0) = min (t : WithTop ℝ≥0) (ρ ω) := by
     cases hρ : ρ ω with
@@ -283,8 +284,8 @@ private lemma integral_stoppedValue_mul_sub_eq_zero {Ω : Type*} {mΩ : Measurab
     (hκ₁.dyadicCeilTime n).min (isStoppingTime_const ℱ T)
   have hτ_le (n : ℕ) (ω : Ω) : τ n ω ≤ (T : WithTop ℝ≥0) := min_le_right _ _
   have hτ_cnt (n : ℕ) : (Set.range (τ n)).Countable :=
-    (countable_range_dyadicCeilTime κ₁ n).range_min
-      ((Set.countable_singleton (T : WithTop ℝ≥0)).mono Set.range_const_subset)
+    (countable_range_dyadicCeilTime κ₁ n).range_comp₂
+      ((Set.countable_singleton (T : WithTop ℝ≥0)).mono Set.range_const_subset) min
   let F : ℕ → Ω → ℝ := fun n ω => stoppedValue X (τ n) ω * (X T ω - stoppedValue X (τ n) ω)
   have hF_zero (n : ℕ) : ∫ ω, F n ω ∂P = 0 := by
     have hsm : StronglyMeasurable[(hτ_st n).measurableSpace] (stoppedValue X (τ n)) :=
@@ -364,9 +365,12 @@ private lemma good_lambda_martingale_quadVar {Ω : Type*} {mΩ : MeasurableSpace
       ENNReal.ofReal (δ ^ 2) * P {ω | lam ≤ sSup ((fun t => |M t ω|) '' Set.Icc 0 T)} +
         P {ω | δ * lam ≤ Real.sqrt (A T ω)} := by
   let Mstar : Ω → ℝ := fun ω => sSup ((fun t => |M t ω|) '' Set.Icc 0 T)
-  let τ₁ : Ω → WithTop ℝ≥0 := hittingAfter (fun u ω => |M u ω|) (Set.Ici lam) 0
-  let τ₂ : Ω → WithTop ℝ≥0 := hittingAfter (fun u ω => |M u ω|) (Set.Ici (2 * lam)) 0
-  let σ : Ω → WithTop ℝ≥0 := hittingAfter A (Set.Ici ((δ * lam) ^ 2)) 0
+  let τ₁ : Ω → WithTop ℝ≥0 :=
+    fun ω => Function.hittingAfter (fun u => |M u ω|) (Set.Ici lam) 0
+  let τ₂ : Ω → WithTop ℝ≥0 :=
+    fun ω => Function.hittingAfter (fun u => |M u ω|) (Set.Ici (2 * lam)) 0
+  let σ : Ω → WithTop ℝ≥0 :=
+    fun ω => Function.hittingAfter (fun u => A u ω) (Set.Ici ((δ * lam) ^ 2)) 0
   let κ₁ : Ω → WithTop ℝ≥0 := fun ω => min (τ₁ ω) (min (σ ω) (T : WithTop ℝ≥0))
   let κ₂ : Ω → WithTop ℝ≥0 := fun ω => min (τ₂ ω) (min (σ ω) (T : WithTop ℝ≥0))
   have hM_abs : Adapted ℱ (fun u ω => |M u ω|) := fun t =>
@@ -382,9 +386,12 @@ private lemma good_lambda_martingale_quadVar {Ω : Type*} {mΩ : MeasurableSpace
   have hτ12 : ∀ ω, τ₁ ω ≤ τ₂ ω := fun ω => by
     by_cases htop : τ₂ ω = ⊤
     · simp [htop]
-    · obtain ⟨u, hu, hu0, hum⟩ := isClosed_Ici.exists_hittingAfter_eq (hM_cont ω).abs htop
+    · obtain ⟨u, hu, hu0, hum⟩ :=
+        isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous
+          (X := fun u ω' => |M u ω'|) (hM_cont ω).abs.isRightContinuous htop
       dsimp only [τ₁, τ₂]; rw [hu]
-      exact hittingAfter_le_of_mem hu0 (show lam ≤ |M u ω| by linarith [Set.mem_Ici.mp hum])
+      exact Function.hittingAfter_le_of_mem hu0
+        (show lam ≤ |M u ω| by linarith [Set.mem_Ici.mp hum])
   have hκ12 : ∀ ω, κ₁ ω ≤ κ₂ ω := fun ω => min_le_min_right _ (hτ12 ω)
   have hκ2T : ∀ ω, κ₂ ω ≤ (T : WithTop ℝ≥0) := fun ω => (min_le_right _ _).trans (min_le_right _ _)
   have hκ1T : ∀ ω, κ₁ ω ≤ (T : WithTop ℝ≥0) := fun ω => (hκ12 ω).trans (hκ2T ω)
@@ -396,8 +403,9 @@ private lemma good_lambda_martingale_quadVar {Ω : Type*} {mΩ : MeasurableSpace
   have hA_bdd : ∀ (ρ : Ω → WithTop ℝ≥0) (t : ℝ≥0) (ω : Ω),
       |stoppedProcess A (fun ω' => min (σ ω') (ρ ω')) t ω| ≤ (δ * lam) ^ 2 := by
     intro ρ t ω
-    have hσ_eq : σ = hittingAfter (fun u ω' => |A u ω'|) (Set.Ici ((δ * lam) ^ 2)) 0 := by
-      dsimp only [σ]; congr 1; funext u ω'; exact (abs_of_nonneg (hA_nonneg u ω')).symm
+    have hσ_eq :
+        σ = fun ω' => Function.hittingAfter (fun u => |A u ω'|) (Set.Ici ((δ * lam) ^ 2)) 0 := by
+      funext ω'; dsimp only [σ]; congr 1; funext u; exact (abs_of_nonneg (hA_nonneg u ω')).symm
     rw [hσ_eq]
     exact abs_stoppedProcess_min_hittingAfter_le hA_cont hA0 (by positivity) ρ t ω
   have hQV_int : ∀ (κ : Ω → WithTop ℝ≥0), IsStoppingTime ℱ κ → (∀ ω, κ ω ≤ (T : WithTop ℝ≥0)) →
@@ -547,7 +555,9 @@ private lemma good_lambda_martingale_quadVar {Ω : Type*} {mΩ : MeasurableSpace
       have hT_lt_σ : (T : WithTop ℝ≥0) < σ ω := by
         by_contra hle
         push Not at hle
-        obtain ⟨u, hu, huA⟩ := (isClosed_Ici.hittingAfter_le_iff (hA_cont ω)).mp hle
+        obtain ⟨u, hu, huA⟩ :=
+          (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous (hA_cont ω).isRightContinuous).mp
+            hle
         have : (δ * lam) ^ 2 ≤ A T ω := (Set.mem_Ici.mp huA).trans (hA_mono ω hu.2)
         linarith [hω.2]
       have hκ2_eq : κ₂ ω = τ₂ ω := by
@@ -555,7 +565,9 @@ private lemma good_lambda_martingale_quadVar {Ω : Type*} {mΩ : MeasurableSpace
       have hκ1_eq : κ₁ ω = τ₁ ω := by
         simp only [κ₁, min_eq_right hT_lt_σ.le, min_eq_left ((hτ12 ω).trans hτ2_le)]
       have hτ2_ne : τ₂ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top hτ2_le
-      obtain ⟨u₂, hu₂, _, hu₂m⟩ := isClosed_Ici.exists_hittingAfter_eq (hM_cont ω).abs hτ2_ne
+      obtain ⟨u₂, hu₂, _, hu₂m⟩ :=
+        isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous
+          (X := fun u ω' => |M u ω'|) (hM_cont ω).abs.isRightContinuous hτ2_ne
       have hM2_ge : 2 * lam ≤ |stoppedValue M κ₂ ω| := by
         rw [stoppedValue, hκ2_eq]; dsimp only [τ₂]; rw [hu₂]; exact Set.mem_Ici.mp hu₂m
       have hdiff_ge : lam ≤ |stoppedValue M κ₂ ω - stoppedValue M κ₁ ω| := by
@@ -783,7 +795,7 @@ private lemma martingale_condExp_min_const {Ω : Type*} {mΩ : MeasurableSpace �
   intro Y
   have hY_ae : ∀ t, Y t =ᵐ[P] X (min t T) := fun t => hX_mg le_rfl (min_le_right t T)
   refine ⟨⟨fun t => stronglyMeasurable_condExp.mono (ℱ.mono (min_le_left t T)),
-    fun s t hst => ?_⟩, hY_ae⟩
+    fun {s t} hst => ?_⟩, hY_ae⟩
   refine (condExp_congr_ae (hY_ae t)).trans ?_
   by_cases hs : s ≤ T
   · have hms : min s T = s := min_eq_left hs
@@ -835,8 +847,8 @@ theorem integral_stoppedValue_eq_of_ae_continuous {Ω : Type*} {mΩ : Measurable
     (hτ.dyadicCeilTime d).min (isStoppingTime_const ℱ T)
   have hτd_le (d : ℕ) (ω : Ω) : τd d ω ≤ (T : WithTop ℝ≥0) := min_le_right _ _
   have hτd_cnt (d : ℕ) : (Set.range (τd d)).Countable :=
-    (countable_range_dyadicCeilTime τ d).range_min
-      ((Set.countable_singleton (T : WithTop ℝ≥0)).mono Set.range_const_subset)
+    (countable_range_dyadicCeilTime τ d).range_comp₂
+      ((Set.countable_singleton (T : WithTop ℝ≥0)).mono Set.range_const_subset) min
   have hXc_eq_X : ∀ (σ : Ω → WithTop ℝ≥0), (∀ ω, σ ω ≤ (T : WithTop ℝ≥0)) →
       stoppedValue Xc σ = stoppedValue X σ := fun σ hσ => by
     ext ω
@@ -865,10 +877,11 @@ theorem integral_stoppedValue_eq_of_ae_continuous {Ω : Type*} {mΩ : Measurable
   have hsm_d (d : ℕ) : AEStronglyMeasurable (stoppedValue Y (τd d)) P :=
     ((hY.stronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range
       (hτd_st d) (hτd_cnt d)).mono (hτd_st d).measurableSpace_le).aestronglyMeasurable
-  have hmemLp : MemLp (stoppedValue Xc τ) 1 P := hUI.memLp_of_ae_tendsto hlim_ae
+  have hmemLp : MemLp (stoppedValue Xc τ) 1 P := hUI.memLp_of_ae_tendsto hlim_ae one_ne_zero
   have hL1 : Tendsto (fun d => eLpNorm (stoppedValue Y (τd d) - stoppedValue Xc τ) 1 P)
       atTop (𝓝 0) :=
-    tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hsm_d hmemLp hUI.1 hlim_ae
+    tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hsm_d hmemLp hUI.unifIntegrable
+        hlim_ae
   have hint_Xτ : Integrable (stoppedValue Xc τ) P := memLp_one_iff_integrable.mp hmemLp
   have hint_d (d : ℕ) : Integrable (stoppedValue Y (τd d)) P :=
     hY.integrable_stoppedValue_of_countable_range (hτd_st d) (hτd_cnt d) (hτd_le d)
@@ -935,8 +948,8 @@ theorem exists_stronglyMeasurable_ae_eq_stoppedValue_of_ae_continuous
     (hτ.dyadicCeilTime d).min (isStoppingTime_const ℱ t)
   have hτd_le (d : ℕ) (ω : Ω) : τd d ω ≤ (t : WithTop ℝ≥0) := min_le_right _ _
   have hτd_cnt (d : ℕ) : (Set.range (τd d)).Countable :=
-    (countable_range_dyadicCeilTime τ d).range_min
-      ((Set.countable_singleton (t : WithTop ℝ≥0)).mono Set.range_const_subset)
+    (countable_range_dyadicCeilTime τ d).range_comp₂
+      ((Set.countable_singleton (t : WithTop ℝ≥0)).mono Set.range_const_subset) min
   have hms_le (d : ℕ) : (hτd_st d).measurableSpace ≤ ℱ t :=
     (hτd_st d).measurableSpace_le_of_le_const (hτd_le d)
   have hf_sm (d : ℕ) : StronglyMeasurable[ℱ t] (stoppedValue Y (τd d)) :=

@@ -37,6 +37,12 @@ identities for the real and complex upper Crandall functions $G_\nu$.
 * `Complex.partialDerivVec_upperCrandall`, `Real.partialDerivVec_upperCrandall`: multi-index
   partial derivatives $\partial^\alpha G_\nu$ on the open complex cone and on
   $\mathbb{R}^d \setminus \{0\}$.
+
+## References
+
+* Andreas A. Buchheit, Jonathan K. Busse, Torsten Keßler, Filipp N. Rybakov, *Zeta expansion for
+  long-range interactions under periodic boundary conditions with applications to
+  micromagnetics*, arXiv:2509.26274 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

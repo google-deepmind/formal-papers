@@ -18,6 +18,11 @@ Ricker Theorem 3.14) under standard Lean axioms.
 * `LocallyConvex.LCSemigroup.isSeminormDissipative_lcGenerator_of_contractive`
 * `LocallyConvex.lumer_phillips_locallyConvex`
 * `LocallyConvex.lumer_phillips_locallyConvex_of_isClosed`
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,36 +70,36 @@ private lemma seminorm_sum_le {ι R M : Type*} [NormedField R] [AddCommGroup M] 
     exact (map_add_le_add p _ _).trans (add_le_add le_rfl ih)
 
 private lemma summable_of_seminorms [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
-    {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     {f : ℕ → E} (hf : ∀ p ∈ Γ, Summable (fun k ↦ p (f k))) : Summable f := by
   have hcauchy : CauchySeq (fun N : ℕ ↦ ∑ k ∈ Finset.range N, f k) := by
     rw [CauchySeq, cauchy_map_iff, uniformity_eq_comap_nhds_zero E, tendsto_comap_iff]
     refine ⟨inferInstance, (hΓ.tendsto_nhds _ 0).mpr fun p ε hε ↦ ?_⟩
-    have hc_p : CauchySeq (fun N : ℕ ↦ ∑ k ∈ Finset.range N, p.1 (f k)) :=
-      (hf p.1 p.2).hasSum.tendsto_sum_nat.cauchySeq
+    have hc_p : CauchySeq (fun N : ℕ ↦ ∑ k ∈ Finset.range N, p.val (f k)) :=
+      (hf p.val p.property).hasSum.tendsto_sum_nat.cauchySeq
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hc_p ε hε
     refine Filter.mem_of_superset (prod_mem_prod (eventually_ge_atTop N) (eventually_ge_atTop N)) ?_
     rintro ⟨m, n⟩ ⟨hm, hn⟩
-    change p.1 (∑ k ∈ Finset.range n, f k - ∑ k ∈ Finset.range m, f k - 0) < ε
+    change p.val (∑ k ∈ Finset.range n, f k - ∑ k ∈ Finset.range m, f k - 0) < ε
     rw [sub_zero]
     rcases le_total n m with hnm | hmn
     · rw [map_sub_rev, ← Finset.sum_Ico_eq_sub _ hnm]
-      refine (seminorm_sum_le p.1 (Finset.Ico n m) f).trans_lt ?_
+      refine (seminorm_sum_le p.val (Finset.Ico n m) f).trans_lt ?_
       rw [Finset.sum_Ico_eq_sub _ hnm]
       have hdist := hN m hm n hn
       rwa [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr (Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.range_mono hnm) fun _ _ _ ↦ apply_nonneg p.1 _))] at hdist
+        (Finset.range_mono hnm) fun _ _ _ ↦ apply_nonneg p.val _))] at hdist
     · rw [← Finset.sum_Ico_eq_sub _ hmn]
-      refine (seminorm_sum_le p.1 (Finset.Ico m n) f).trans_lt ?_
+      refine (seminorm_sum_le p.val (Finset.Ico m n) f).trans_lt ?_
       rw [Finset.sum_Ico_eq_sub _ hmn]
       have hdist := hN n hn m hm
       rwa [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr (Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.range_mono hmn) fun _ _ _ ↦ apply_nonneg p.1 _))] at hdist
+        (Finset.range_mono hmn) fun _ _ _ ↦ apply_nonneg p.val _))] at hdist
   obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hcauchy
   refine ⟨z, ?_⟩
   rw [HasSum, hΓ.tendsto_nhds]
   intro p ε hε
-  obtain ⟨s₀, hs₀⟩ := Metric.tendsto_atTop.mp (hf p.1 p.2).hasSum (ε / 4) (by positivity)
+  obtain ⟨s₀, hs₀⟩ := Metric.tendsto_atTop.mp (hf p.val p.property).hasSum (ε / 4) (by positivity)
   have hN₀ : ∃ N₀ : ℕ, s₀ ⊆ Finset.range N₀ := by
     by_cases hne : s₀.Nonempty
     · refine ⟨s₀.sup id + 1, fun k hk ↦ Finset.mem_range.mpr ?_⟩
@@ -106,7 +111,7 @@ private lemma summable_of_seminorms [UniformSpace E] [IsUniformAddGroup E] [Comp
   refine eventually_atTop.mpr ⟨Finset.range N, fun s hs ↦ ?_⟩
   have hs_sub : s₀ ⊆ s := hN₀.trans ((Finset.range_mono (le_max_left _ _)).trans hs)
   have hN_sub : s₀ ⊆ Finset.range N := hN₀.trans (Finset.range_mono (le_max_left _ _))
-  have hdiff_real : ∑ k ∈ s \ Finset.range N, p.1 (f k) < ε / 2 := by
+  have hdiff_real : ∑ k ∈ s \ Finset.range N, p.val (f k) < ε / 2 := by
     rw [Finset.sum_sdiff_eq_sub hs]
     have h1 := hs₀ s hs_sub
     have h2 := hs₀ (Finset.range N) hN_sub
@@ -116,8 +121,8 @@ private lemma summable_of_seminorms [UniformSpace E] [IsUniformAddGroup E] [Comp
       (∑ k ∈ s \ Finset.range N, f k) + (∑ k ∈ Finset.range N, f k - z) := by
     rw [← Finset.sum_sdiff hs, add_sub_assoc, add_comm (∑ k ∈ s \ Finset.range N, f k)]
   rw [hsplit]
-  refine (map_add_le_add p.1 _ _).trans_lt ?_
-  exact (add_lt_add ((seminorm_sum_le p.1 _ f).trans_lt hdiff_real)
+  refine (map_add_le_add p.val _ _).trans_lt ?_
+  exact (add_lt_add ((seminorm_sum_le p.val _ f).trans_lt hdiff_real)
     (hN₁ N (le_max_right _ _))).trans_eq (add_halves ε)
 
 private lemma seminorm_tsum_le [TopologicalSpace E]
@@ -139,23 +144,23 @@ private lemma continuous_finset_sup_seminorm [TopologicalSpace E]
 
 private lemma isEquicontinuousFamily_of_seminorm_le [TopologicalSpace E]
     {I : Type*} {F : I → E →ₗ[𝕜] E} {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hbound : ∀ i (p : Seminorm 𝕜 E), p ∈ Γ → ∀ x : E, p (F i x) ≤ p x) :
     IsEquicontinuousFamily I F := by
   rw [isEquicontinuousFamily_iff]
   intro q hq
   obtain ⟨s, C, _, hCq⟩ := Seminorm.bound_of_continuous hΓ q hq
-  let r : Seminorm 𝕜 E := s.sup (fun p : Γ ↦ p.1)
+  let r : Seminorm 𝕜 E := s.sup (fun p : Γ ↦ p.val)
   have hr_cont : Continuous r :=
-    continuous_finset_sup_seminorm (fun p : Γ ↦ p.1) (fun p ↦ hΓ.continuous_seminorm p) s
+    continuous_finset_sup_seminorm (fun p : Γ ↦ p.val) (fun p ↦ hΓ.continuous_seminorm p) s
   have hCr_cont : Continuous (C • r) :=
     ((continuous_const (y := (C : ℝ))).mul hr_cont).congr fun x ↦ by
       simp [_root_.smul_apply, NNReal.smul_def]
   refine ⟨C • r, hCr_cont, fun i x ↦ (hCq (F i x)).trans ?_⟩
   rw [_root_.smul_apply, NNReal.smul_def, _root_.smul_apply, NNReal.smul_def]
-  refine mul_le_mul_of_nonneg_left ?_ C.2
+  refine mul_le_mul_of_nonneg_left ?_ C.val_nonneg
   refine Seminorm.finset_sup_apply_le (apply_nonneg r x) fun p hp ↦ ?_
-  exact (hbound i p.1 p.2 x).trans (Seminorm.le_finset_sup_apply hp)
+  exact (hbound i p.val p.property x).trans (Seminorm.le_finset_sup_apply hp)
 
 /-- Every `Γ`-contractive strongly continuous semigroup has a `Γ`-dissipative generator. -/
 theorem LCSemigroup.isSeminormDissipative_lcGenerator_of_contractive
@@ -203,7 +208,7 @@ private def yosidaA (B : E →ₗ.[𝕜] E) (n : ℕ) : E →L[𝕜] E :=
 
 omit [IsTopologicalAddGroup E] in
 private lemma yosidaJ_comm {B : E →ₗ.[𝕜] E}
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet) (n m : ℕ) :
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet) (n m : ℕ) :
     (yosidaJ B n).comp (yosidaJ B m) = (yosidaJ B m).comp (yosidaJ B n) := by
   ext x
   have hc := DFunLike.congr_fun (LinearPMap.resolvent_comm (hres ((n : ℝ) + 1) (by positivity))
@@ -217,7 +222,7 @@ private lemma yosidaJ_comm {B : E →ₗ.[𝕜] E}
 omit [IsTopologicalAddGroup E] in
 private lemma yosidaJ_seminorm_le {B : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)}
     (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) {p : Seminorm 𝕜 E} (hp : p ∈ Γ) (x : E) :
     p (yosidaJ B n x) ≤ p x := by
   dsimp only [yosidaJ]
@@ -230,7 +235,7 @@ private lemma yosidaJ_seminorm_le {B : E →ₗ.[𝕜] E} {Γ : Set (Seminorm �
 
 private lemma yosidaJ_pow_seminorm_le {B : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)}
     (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n k : ℕ) {p : Seminorm 𝕜 E} (hp : p ∈ Γ) (x : E) :
     p (((yosidaJ B n) ^ k) x) ≤ p x := by
   induction k generalizing x with
@@ -242,12 +247,12 @@ private lemma yosidaJ_pow_seminorm_le {B : E →ₗ.[𝕜] E} {Γ : Set (Seminor
 
 omit [IsTopologicalAddGroup E] in
 private lemma yosidaJ_tendsto_of_mem {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet) (x : B.domain) :
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet) (x : B.domain) :
     Tendsto (fun n : ℕ ↦ yosidaJ B n (x : E)) atTop (𝓝 (x : E)) := by
   rw [hΓ.tendsto_nhds]
   intro p ε hε
-  have ht : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * p.1 (B x)) atTop (𝓝 (0 * p.1 (B x))) :=
+  have ht : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * p.val (B x)) atTop (𝓝 (0 * p.val (B x))) :=
     (tendsto_inv_atTop_zero.comp
       (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)).mul_const _
   rw [zero_mul] at ht
@@ -259,32 +264,34 @@ private lemma yosidaJ_tendsto_of_mem {Γ : Set (Seminorm 𝕜 E)}
     have h2 := B.resolvent_apply_comm hrn x
     dsimp only [yosidaJ]; rw [smul_apply, h2, h1]
   rw [hid]
-  exact (hB.resolvent_seminorm_le hlam hrn p.2 (B x)).trans_lt hn
+  exact (hB.resolvent_seminorm_le hlam hrn p.property (B x)).trans_lt hn
 
-private lemma yosidaJ_tendsto {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+private lemma yosidaJ_tendsto {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (hB_dense : Dense (B.domain : Set E)) (y : E) :
     Tendsto (fun n : ℕ ↦ yosidaJ B n y) atTop (𝓝 y) := by
   rw [hΓ.tendsto_nhds]
   intro p ε hε
-  obtain ⟨z, hzU, hz_dom⟩ := mem_closure_iff.mp (hB_dense y) {w : E | p.1 (w - y) < ε / 3}
+  obtain ⟨z, hzU, hz_dom⟩ := mem_closure_iff.mp (hB_dense y) {w : E | p.val (w - y) < ε / 3}
     (isOpen_lt ((hΓ.continuous_seminorm p).comp (continuous_id.sub continuous_const))
       continuous_const) (by simpa using show (0 : ℝ) < ε / 3 by positivity)
   have hz_tend := (hΓ.tendsto_nhds _ _).mp (yosidaJ_tendsto_of_mem hΓ hB hres ⟨z, hz_dom⟩)
     p (ε / 3) (by positivity)
   filter_upwards [hz_tend] with n hn
-  have h1 : p.1 (yosidaJ B n (y - z)) ≤ p.1 (y - z) := yosidaJ_seminorm_le hB hres n p.2 (y - z)
-  have hzy : p.1 (y - z) < ε / 3 := by simpa [map_sub_rev] using hzU
+  have h1 : p.val (yosidaJ B n (y - z)) ≤ p.val (y - z) :=
+    yosidaJ_seminorm_le hB hres n p.property (y - z)
+  have hzy : p.val (y - z) < ε / 3 := by simpa [map_sub_rev] using hzU
   have hsplit : yosidaJ B n y - y = yosidaJ B n (y - z) + (yosidaJ B n z - z) + (z - y) := by
     rw [map_sub]; abel
   rw [hsplit]
-  refine (map_add_le_add p.1 _ _).trans_lt ?_
-  refine (add_lt_add ((map_add_le_add p.1 _ _).trans_lt
+  refine (map_add_le_add p.val _ _).trans_lt ?_
+  refine (add_lt_add ((map_add_le_add p.val _ _).trans_lt
     (add_lt_add (h1.trans_lt hzy) hn)) hzU).trans_eq (by ring)
 
 private lemma yosidaA_apply_eq {B : E →ₗ.[𝕜] E}
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet) (n : ℕ) (x : B.domain) :
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
+    (n : ℕ) (x : B.domain) :
     yosidaA B n (x : E) = yosidaJ B n (B x) := by
   have hlam : 0 < (n : ℝ) + 1 := by positivity
   have hrn := hres ((n : ℝ) + 1) hlam
@@ -297,9 +304,9 @@ private lemma yosidaA_apply_eq {B : E →ₗ.[𝕜] E}
   change algebraMap ℝ 𝕜 ((n : ℝ) + 1) • (yosidaJ B n (x : E) - (x : E)) = _
   rw [hid, smul_apply]
 
-private lemma yosidaA_tendsto {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+private lemma yosidaA_tendsto {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (hB_dense : Dense (B.domain : Set E)) (x : B.domain) :
     Tendsto (fun n : ℕ ↦ yosidaA B n (x : E)) atTop (𝓝 (B x)) :=
   (yosidaJ_tendsto hΓ hB hres hB_dense (B x)).congr fun n ↦ (yosidaA_apply_eq hres n x).symm
@@ -314,8 +321,8 @@ variable {𝕜 : Type u} [RCLike 𝕜] {E : Type v} [AddCommGroup E] [Module �
 
 omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [LocallyConvexSpace ℝ E] [T2Space E] in
 private lemma summable_expJ_term {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (t : ℝ) (x : E) :
     Summable (fun k : ℕ ↦
       algebraMap ℝ 𝕜 (t ^ k / (k.factorial : ℝ)) • (((yosidaJ B n) ^ k) x)) := by
@@ -331,8 +338,8 @@ private def expJFun (B : E →ₗ.[𝕜] E) (n : ℕ) (t : ℝ) (x : E) : E :=
 
 omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [LocallyConvexSpace ℝ E] [T2Space E] in
 private lemma expJFun_seminorm_le {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (t : ℝ) {p : Seminorm 𝕜 E} (hp : p ∈ Γ) (x : E) :
     p (expJFun B n t x) ≤ Real.exp |t| * p x := by
   have hs := summable_expJ_term hΓ hB hres n t x
@@ -353,9 +360,9 @@ private lemma expJFun_seminorm_le {Γ : Set (Seminorm 𝕜 E)}
   refine hle.trans_eq ?_
   rw [tsum_mul_right, Real.exp_eq_exp_ℝ, (NormedSpace.expSeries_div_hasSum_exp |t|).tsum_eq]
 
-private def expJ {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+private def expJ {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (t : ℝ) : E →L[𝕜] E :=
   let f : E →ₗ[𝕜] E :=
     { toFun := expJFun B n t
@@ -372,19 +379,19 @@ private def expJ {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ �
         exact hsx.tsum_const_smul c }
   ⟨f, hΓ.continuous_of_isBounded hΓ f (Seminorm.IsBounded.of_real fun p ↦
     ⟨{p}, Real.exp |t|, fun x ↦ by
-      simpa [f] using expJFun_seminorm_le hΓ hB hres n t p.2 x⟩)⟩
+      simpa [f] using expJFun_seminorm_le hΓ hB hres n t p.property x⟩)⟩
 
-private def expYosidaReal {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+private def expYosidaReal {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (t : ℝ) : E →L[𝕜] E :=
   algebraMap ℝ 𝕜 (Real.exp (-((n : ℝ) + 1) * t)) •
     expJ hΓ hB hres n (((n : ℝ) + 1) * t)
 
 omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [LocallyConvexSpace ℝ E] in
-private lemma expYosidaReal_zero {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+private lemma expYosidaReal_zero {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (x : E) : expYosidaReal hΓ hB hres n 0 x = x := by
   change algebraMap ℝ 𝕜 (Real.exp (-((n : ℝ) + 1) * 0)) • expJFun B n (((n : ℝ) + 1) * 0) x = x
   rw [mul_zero, Real.exp_zero, RingHom.map_one, one_smul, mul_zero, expJFun]
@@ -395,8 +402,8 @@ private lemma expYosidaReal_zero {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminor
 
 omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [LocallyConvexSpace ℝ E] in
 private lemma expYosidaReal_seminorm_le {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) {t : ℝ} (ht : 0 ≤ t) {p : Seminorm 𝕜 E} (hp : p ∈ Γ) (x : E) :
     p (expYosidaReal hΓ hB hres n t x) ≤ p x := by
   change p (algebraMap ℝ 𝕜 (Real.exp (-((n : ℝ) + 1) * t)) •
@@ -411,8 +418,8 @@ private lemma expYosidaReal_seminorm_le {Γ : Set (Seminorm 𝕜 E)}
 
 omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [LocallyConvexSpace ℝ E] in
 private lemma expYosidaReal_seminorm_le_all {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (t : ℝ) {p : Seminorm 𝕜 E} (hp : p ∈ Γ) (x : E) :
     p (expYosidaReal hΓ hB hres n t x) ≤ Real.exp (2 * ((n : ℝ) + 1) * |t|) * p x := by
   change p (algebraMap ℝ 𝕜 (Real.exp (-((n : ℝ) + 1) * t)) •
@@ -432,8 +439,8 @@ private lemma expYosidaReal_seminorm_le_all {Γ : Set (Seminorm 𝕜 E)}
 
 omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [LocallyConvexSpace ℝ E] in
 private lemma expYosidaReal_comm_of_comm {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (t : ℝ) (L : E →L[𝕜] E) (hcomm : L.comp (yosidaJ B n) = (yosidaJ B n).comp L)
     (x : E) : L (expYosidaReal hΓ hB hres n t x) = expYosidaReal hΓ hB hres n t (L x) := by
   have hpow : ∀ k : ℕ, L (((yosidaJ B n) ^ k) x) = ((yosidaJ B n) ^ k) (L x) := by
@@ -457,8 +464,8 @@ private lemma expYosidaReal_comm_of_comm {Γ : Set (Seminorm 𝕜 E)}
 
 omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [LocallyConvexSpace ℝ E] in
 private lemma expYosidaReal_comm_self {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n m : ℕ) (t s : ℝ) (x : E) :
     expYosidaReal hΓ hB hres n t (expYosidaReal hΓ hB hres m s x) =
       expYosidaReal hΓ hB hres m s (expYosidaReal hΓ hB hres n t x) := by
@@ -468,8 +475,8 @@ private lemma expYosidaReal_comm_self {Γ : Set (Seminorm 𝕜 E)}
 
 omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [LocallyConvexSpace ℝ E] in
 private lemma yosidaA_comm_expYosidaReal {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (m n : ℕ) (t : ℝ) (x : E) :
     yosidaA B m (expYosidaReal hΓ hB hres n t x) =
       expYosidaReal hΓ hB hres n t (yosidaA B m x) := by
@@ -483,8 +490,8 @@ private lemma yosidaA_comm_expYosidaReal {Γ : Set (Seminorm 𝕜 E)}
 
 omit [LocallyConvexSpace ℝ E] in
 private lemma tendsto_slope_expJ {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (t₀ : ℝ) (x : E) :
     Tendsto (fun t : ℝ ↦ (t - t₀)⁻¹ • (expJFun B n t x - expJFun B n t₀ x)) (𝓝[≠] t₀)
       (𝓝 (yosidaJ B n (expJFun B n t₀ x))) := by
@@ -493,7 +500,7 @@ private lemma tendsto_slope_expJ {Γ : Set (Seminorm 𝕜 E)}
   intro p ε hε
   let R : ℝ := |t₀| + 1
   have hR : 0 < R := by positivity
-  let M : ℝ := Real.exp R * p.1 x + 1
+  let M : ℝ := Real.exp R * p.val x + 1
   have hM : 0 < M := by positivity
   filter_upwards
     [nhdsWithin_le_nhds (Metric.ball_mem_nhds t₀ (by positivity : (0 : ℝ) < min 1 (ε / M))),
@@ -661,39 +668,39 @@ private lemma tendsto_slope_expJ {Γ : Set (Seminorm 𝕜 E)}
     dsimp only [err]
     simp [inv_mul_cancel₀ hne]
   have herr_shift : Summable (fun k : ℕ ↦ err (k + 1)) := (summable_nat_add_iff 1).mpr herr_sum
-  have hdom_shift : Summable (fun k : ℕ ↦ |t - t₀| * (R ^ k / (k.factorial : ℝ)) * p.1 x) :=
-    ((Real.summable_pow_div_factorial R).mul_left |t - t₀|).mul_right (p.1 x)
-  have hp_shift : Summable (fun k : ℕ ↦ p.1 (err (k + 1))) :=
-    hdom_shift.of_nonneg_of_le (fun _ ↦ apply_nonneg p.1 _) fun k ↦ by
+  have hdom_shift : Summable (fun k : ℕ ↦ |t - t₀| * (R ^ k / (k.factorial : ℝ)) * p.val x) :=
+    ((Real.summable_pow_div_factorial R).mul_left |t - t₀|).mul_right (p.val x)
+  have hp_shift : Summable (fun k : ℕ ↦ p.val (err (k + 1))) :=
+    hdom_shift.of_nonneg_of_le (fun _ ↦ apply_nonneg p.val _) fun k ↦ by
       dsimp only [err]
       rw [map_smul_eq_mul, norm_algebraMap', Real.norm_eq_abs]
-      exact mul_le_mul (herr_bd k) (yosidaJ_pow_seminorm_le hB hres n (k + 2) p.2 x)
-        (apply_nonneg p.1 _) (by positivity)
+      exact mul_le_mul (herr_bd k) (yosidaJ_pow_seminorm_le hB hres n (k + 2) p.property x)
+        (apply_nonneg p.val _) (by positivity)
   rw [herr_sum.tsum_eq_zero_add, herr0, zero_add]
   refine (seminorm_tsum_le herr_shift (hΓ.continuous_seminorm p) hp_shift).trans_lt ?_
-  have htsum_le : ∑' k : ℕ, p.1 (err (k + 1)) ≤
-      ∑' k : ℕ, |t - t₀| * (R ^ k / (k.factorial : ℝ)) * p.1 x :=
+  have htsum_le : ∑' k : ℕ, p.val (err (k + 1)) ≤
+      ∑' k : ℕ, |t - t₀| * (R ^ k / (k.factorial : ℝ)) * p.val x :=
     Summable.tsum_le_tsum (fun k ↦ by
       dsimp only [err]
       rw [map_smul_eq_mul, norm_algebraMap', Real.norm_eq_abs]
-      exact mul_le_mul (herr_bd k) (yosidaJ_pow_seminorm_le hB hres n (k + 2) p.2 x)
-        (apply_nonneg p.1 _) (by positivity)) hp_shift hdom_shift
-  have hsum_eq : ∑' k : ℕ, |t - t₀| * (R ^ k / (k.factorial : ℝ)) * p.1 x =
-      |t - t₀| * (Real.exp R * p.1 x) := by
+      exact mul_le_mul (herr_bd k) (yosidaJ_pow_seminorm_le hB hres n (k + 2) p.property x)
+        (apply_nonneg p.val _) (by positivity)) hp_shift hdom_shift
+  have hsum_eq : ∑' k : ℕ, |t - t₀| * (R ^ k / (k.factorial : ℝ)) * p.val x =
+      |t - t₀| * (Real.exp R * p.val x) := by
     simp_rw [mul_assoc, tsum_mul_left, ← mul_assoc, tsum_mul_right, Real.exp_eq_exp_ℝ,
       (NormedSpace.expSeries_div_hasSum_exp R).tsum_eq]
     ring
   refine htsum_le.trans_lt (hsum_eq ▸ ?_)
   have hlt_eps : |t - t₀| < ε / M := ht_abs.trans_le (min_le_right _ _)
-  calc |t - t₀| * (Real.exp R * p.1 x)
+  calc |t - t₀| * (Real.exp R * p.val x)
       ≤ |t - t₀| * M := mul_le_mul_of_nonneg_left (by dsimp only [M]; linarith) (abs_nonneg _)
     _ < (ε / M) * M := mul_lt_mul_of_pos_right hlt_eps hM
     _ = ε := div_mul_cancel₀ ε hM.ne'
 
 omit [LocallyConvexSpace ℝ E] in
 private lemma tendsto_slope_expYosidaReal {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (t₀ : ℝ) (x : E) :
     Tendsto (fun h : ℝ ↦ h⁻¹ • (expYosidaReal hΓ hB hres n (t₀ + h) x -
       expYosidaReal hΓ hB hres n t₀ x)) (𝓝[≠] 0)
@@ -759,8 +766,8 @@ private lemma tendsto_slope_expYosidaReal {Γ : Set (Seminorm 𝕜 E)}
 
 omit [LocallyConvexSpace ℝ E] in
 private lemma continuous_expYosidaReal {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (x : E) :
     Continuous (fun t : ℝ ↦ expYosidaReal hΓ hB hres n t x) := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
@@ -790,8 +797,8 @@ private lemma continuous_expYosidaReal {Γ : Set (Seminorm 𝕜 E)}
 
 omit [LocallyConvexSpace ℝ E] in
 private lemma expYosidaReal_duhamel_deriv {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (t : ℝ) {y y' : ℝ → E}
     (hy_deriv : ∀ u : ℝ, Tendsto (fun h : ℝ ↦ h⁻¹ • (y (u + h) - y u)) (𝓝[≠] 0) (𝓝 (y' u)))
     (u : ℝ) :
@@ -835,16 +842,16 @@ private lemma expYosidaReal_duhamel_deriv {Γ : Set (Seminorm 𝕜 E)}
       calc |t - (u + h)| = |(t - u) - h| := by ring_nf
         _ ≤ |t - u| + |h| := abs_sub _ _
         _ ≤ |t - u| + 1 := add_le_add le_rfl hh1.le
-    have hTbd := expYosidaReal_seminorm_le_all hΓ hB hres n (t - (u + h)) p.2
+    have hTbd := expYosidaReal_seminorm_le_all hΓ hB hres n (t - (u + h)) p.property
       (h⁻¹ • (y (u + h) - y u) - y' u)
     have hCbd : Real.exp (2 * ((n : ℝ) + 1) * |t - (u + h)|) ≤ C := by
       refine (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hbd_r (by positivity))).trans ?_
       dsimp only [C]; linarith
-    calc p.1 (T (t - (u + h)) (h⁻¹ • (y (u + h) - y u) - y' u))
+    calc p.val (T (t - (u + h)) (h⁻¹ • (y (u + h) - y u) - y' u))
         ≤ Real.exp (2 * ((n : ℝ) + 1) * |t - (u + h)|) *
-          p.1 (h⁻¹ • (y (u + h) - y u) - y' u) := hTbd
-      _ ≤ C * p.1 (h⁻¹ • (y (u + h) - y u) - y' u) :=
-          mul_le_mul_of_nonneg_right hCbd (apply_nonneg p.1 _)
+          p.val (h⁻¹ • (y (u + h) - y u) - y' u) := hTbd
+      _ ≤ C * p.val (h⁻¹ • (y (u + h) - y u) - y' u) :=
+          mul_le_mul_of_nonneg_right hCbd (apply_nonneg p.val _)
       _ < C * (ε / C) := mul_lt_mul_of_pos_left hhy hC
       _ = ε := mul_div_cancel₀ ε hC.ne'
   have hsum := (hterm1.add hT_cont_sub).add hT_deriv
@@ -865,8 +872,8 @@ private lemma expYosidaReal_duhamel_deriv {Γ : Set (Seminorm 𝕜 E)}
 
 omit [LocallyConvexSpace ℝ E] in
 private lemma continuous_comp_expYosidaReal {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) (t : ℝ) {y y' : ℝ → E}
     (hy_deriv : ∀ u : ℝ, Tendsto (fun h : ℝ ↦ h⁻¹ • (y (u + h) - y u)) (𝓝[≠] 0) (𝓝 (y' u))) :
     Continuous (fun u : ℝ ↦ expYosidaReal hΓ hB hres n (t - u) (y u)) := by
@@ -897,8 +904,8 @@ private lemma continuous_comp_expYosidaReal {Γ : Set (Seminorm 𝕜 E)}
   exact continuousWithinAt_compl_self.mp hlim_ne
 
 private lemma expYosidaReal_add {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n : ℕ) {t s : ℝ} (ht : 0 ≤ t) (x : E) :
     expYosidaReal hΓ hB hres n (t + s) x =
       expYosidaReal hΓ hB hres n t (expYosidaReal hΓ hB hres n s x) := by
@@ -928,8 +935,8 @@ private lemma expYosidaReal_add {Γ : Set (Seminorm 𝕜 E)}
   exact heq
 
 private lemma expYosidaReal_sub_seminorm_le {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) {B : E →ₗ.[𝕜] E} (hB : B.IsSeminormDissipative Γ)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet)
     (n m : ℕ) {t : ℝ} (ht : 0 ≤ t) {p : Seminorm 𝕜 E} (hp : p ∈ Γ) (x : E) :
     p (expYosidaReal hΓ hB hres m t x - expYosidaReal hΓ hB hres n t x) ≤
       t * p (yosidaA B m x - yosidaA B n x) := by
@@ -989,7 +996,7 @@ theorem lumer_phillips_locallyConvex
     {𝕜 : Type u} [RCLike 𝕜] {E : Type v} [AddCommGroup E] [Module 𝕜 E] [Module ℝ E]
     [IsScalarTower ℝ 𝕜 E] [UniformSpace E] [IsUniformAddGroup E] [ContinuousSMul 𝕜 E]
     [LocallyConvexSpace ℝ E] [T2Space E] [CompleteSpace E]
-    {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     {A : E →ₗ.[𝕜] E} (hD : Dense (A.domain : Set E)) (hA : A.IsSeminormDissipative Γ)
     (hrange : ∃ lam : ℝ, 0 < lam ∧
       Dense (Set.range fun x : A.domain ↦ algebraMap ℝ 𝕜 lam • (x : E) - A x)) :
@@ -1003,12 +1010,12 @@ theorem lumer_phillips_locallyConvex
   have hB_diss : B.IsSeminormDissipative Γ :=
     hA.closure fun p hp ↦ hΓ.continuous_seminorm ⟨p, hp⟩
   have hB_dense : Dense (B.domain : Set E) := hD.mono A.le_closure.1
-  have hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.resolventSet :=
+  have hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ B.continuousResolventSet :=
     fun lam hlam ↦ (hA.closure_surjective_and_mem_resolventSet hΓ hD hlam₀ hdense₀ hlam).2
   let E_op : ℕ → ℝ → E →L[𝕜] E := expYosidaReal hΓ hB_diss hres
   have h_unif_dom : ∀ (x : B.domain) (T₀ : ℝ≥0) (p : Γ) (ε : ℝ), 0 < ε →
       ∃ N : ℕ, ∀ m ≥ N, ∀ n ≥ N, ∀ t ∈ Icc (0 : ℝ≥0) T₀,
-        p.1 (E_op m (t : ℝ) (x : E) - E_op n (t : ℝ) (x : E)) < ε := by
+        p.val (E_op m (t : ℝ) (x : E) - E_op n (t : ℝ) (x : E)) < ε := by
     intro x T₀ p ε hε
     let K : ℝ := (T₀ : ℝ) + 1
     have hK : 0 < K := by positivity
@@ -1021,37 +1028,37 @@ theorem lumer_phillips_locallyConvex
     obtain ⟨N₁, hN₁⟩ := eventually_atTop.mp hP
     obtain ⟨N₂, hN₂⟩ := eventually_atTop.mp hQ
     refine ⟨max N₁ N₂, fun m hm n hn t ht ↦ ?_⟩
-    have hdiff : p.1 (yosidaA B m (x : E) - yosidaA B n (x : E)) < ε / K := by
+    have hdiff : p.val (yosidaA B m (x : E) - yosidaA B n (x : E)) < ε / K := by
       simpa [Function.comp_apply, sub_zero] using
         hPQ (hN₁ n (le_trans (le_max_left _ _) hn)) (hN₂ m (le_trans (le_max_right _ _) hm))
-    have hbd := expYosidaReal_sub_seminorm_le hΓ hB_diss hres n m t.2 p.2 (x : E)
+    have hbd := expYosidaReal_sub_seminorm_le hΓ hB_diss hres n m t.val_nonneg p.property (x : E)
     have htK : (t : ℝ) < K := (NNReal.coe_le_coe.mpr ht.2).trans_lt (lt_add_one (T₀ : ℝ))
-    calc p.1 (E_op m (t : ℝ) (x : E) - E_op n (t : ℝ) (x : E))
-        ≤ (t : ℝ) * p.1 (yosidaA B m (x : E) - yosidaA B n (x : E)) := hbd
-      _ ≤ (t : ℝ) * (ε / K) := mul_le_mul_of_nonneg_left hdiff.le t.2
+    calc p.val (E_op m (t : ℝ) (x : E) - E_op n (t : ℝ) (x : E))
+        ≤ (t : ℝ) * p.val (yosidaA B m (x : E) - yosidaA B n (x : E)) := hbd
+      _ ≤ (t : ℝ) * (ε / K) := mul_le_mul_of_nonneg_left hdiff.le t.val_nonneg
       _ < K * (ε / K) := mul_lt_mul_of_pos_right htK (div_pos hε hK)
       _ = ε := mul_div_cancel₀ ε hK.ne'
   have h_unif_all : ∀ (y : E) (T₀ : ℝ≥0) (p : Γ) (ε : ℝ), 0 < ε →
       ∃ N : ℕ, ∀ m ≥ N, ∀ n ≥ N, ∀ t ∈ Icc (0 : ℝ≥0) T₀,
-        p.1 (E_op m (t : ℝ) y - E_op n (t : ℝ) y) < ε := by
+        p.val (E_op m (t : ℝ) y - E_op n (t : ℝ) y) < ε := by
     intro y T₀ p ε hε
-    obtain ⟨x, hxU, hx_dom⟩ := mem_closure_iff.mp (hB_dense y) {w : E | p.1 (w - y) < ε / 3}
+    obtain ⟨x, hxU, hx_dom⟩ := mem_closure_iff.mp (hB_dense y) {w : E | p.val (w - y) < ε / 3}
       (isOpen_lt ((hΓ.continuous_seminorm p).comp (continuous_id.sub continuous_const))
         continuous_const) (by simpa using show (0 : ℝ) < ε / 3 by positivity)
     obtain ⟨N, hN⟩ := h_unif_dom ⟨x, hx_dom⟩ T₀ p (ε / 3) (by positivity)
     refine ⟨N, fun m hm n hn t ht ↦ ?_⟩
-    have hyx : p.1 (y - x) < ε / 3 := by simpa [map_sub_rev] using hxU
-    have h1 : p.1 (E_op m (t : ℝ) (y - x)) ≤ p.1 (y - x) :=
-      expYosidaReal_seminorm_le hΓ hB_diss hres m t.2 p.2 (y - x)
-    have h2 : p.1 (E_op n (t : ℝ) (x - y)) ≤ p.1 (x - y) :=
-      expYosidaReal_seminorm_le hΓ hB_diss hres n t.2 p.2 (x - y)
+    have hyx : p.val (y - x) < ε / 3 := by simpa [map_sub_rev] using hxU
+    have h1 : p.val (E_op m (t : ℝ) (y - x)) ≤ p.val (y - x) :=
+      expYosidaReal_seminorm_le hΓ hB_diss hres m t.val_nonneg p.property (y - x)
+    have h2 : p.val (E_op n (t : ℝ) (x - y)) ≤ p.val (x - y) :=
+      expYosidaReal_seminorm_le hΓ hB_diss hres n t.val_nonneg p.property (x - y)
     have hsplit : E_op m (t : ℝ) y - E_op n (t : ℝ) y =
         E_op m (t : ℝ) (y - x) + (E_op m (t : ℝ) x - E_op n (t : ℝ) x) +
           E_op n (t : ℝ) (x - y) := by
       rw [_root_.map_sub, _root_.map_sub]; abel
     rw [hsplit]
-    refine (map_add_le_add p.1 _ _).trans_lt ?_
-    refine (add_lt_add ((map_add_le_add p.1 _ _).trans_lt
+    refine (map_add_le_add p.val _ _).trans_lt ?_
+    refine (add_lt_add ((map_add_le_add p.val _ _).trans_lt
       (add_lt_add (h1.trans_lt hyx) (hN m hm n hn t ht))) (h2.trans_lt hxU)).trans_eq (by ring)
   have h_cauchy : ∀ (t : ℝ≥0) (y : E), CauchySeq (fun n : ℕ ↦ E_op n (t : ℝ) y) := by
     intro t y
@@ -1060,7 +1067,7 @@ theorem lumer_phillips_locallyConvex
     obtain ⟨N, hN⟩ := h_unif_all y t p ε hε
     refine Filter.mem_of_superset (prod_mem_prod (eventually_ge_atTop N) (eventually_ge_atTop N)) ?_
     rintro ⟨m, n⟩ ⟨hm, hn⟩
-    change p.1 ((E_op n (t : ℝ) y - E_op m (t : ℝ) y) - 0) < ε
+    change p.val ((E_op n (t : ℝ) y - E_op m (t : ℝ) y) - 0) < ε
     rw [sub_zero, map_sub_rev]
     exact hN m hm n hn t ⟨zero_le, le_rfl⟩
   let Tfun : ℝ≥0 → E → E := fun t y ↦ limUnder atTop (fun n : ℕ ↦ E_op n (t : ℝ) y)
@@ -1070,14 +1077,14 @@ theorem lumer_phillips_locallyConvex
     rwa [show Tfun t y = z from hz.limUnder_eq]
   have h_unif_lim : ∀ (y : E) (T₀ : ℝ≥0) (p : Γ) (ε : ℝ), 0 < ε →
       ∃ N : ℕ, ∀ m ≥ N, ∀ t ∈ Icc (0 : ℝ≥0) T₀,
-        p.1 (E_op m (t : ℝ) y - Tfun t y) < ε := by
+        p.val (E_op m (t : ℝ) y - Tfun t y) < ε := by
     intro y T₀ p ε hε
     obtain ⟨N, hN⟩ := h_unif_all y T₀ p (ε / 2) (half_pos hε)
     refine ⟨N, fun m hm t ht ↦ ?_⟩
-    have hlim : Tendsto (fun n : ℕ ↦ p.1 (E_op m (t : ℝ) y - E_op n (t : ℝ) y)) atTop
-        (𝓝 (p.1 (E_op m (t : ℝ) y - Tfun t y))) :=
+    have hlim : Tendsto (fun n : ℕ ↦ p.val (E_op m (t : ℝ) y - E_op n (t : ℝ) y)) atTop
+        (𝓝 (p.val (E_op m (t : ℝ) y - Tfun t y))) :=
       (hΓ.continuous_seminorm p).tendsto _ |>.comp (tendsto_const_nhds.sub (h_tendsto t y))
-    have hle : p.1 (E_op m (t : ℝ) y - Tfun t y) ≤ ε / 2 :=
+    have hle : p.val (E_op m (t : ℝ) y - Tfun t y) ≤ ε / 2 :=
       le_of_tendsto hlim (eventually_atTop.mpr ⟨N, fun n hn ↦ (hN m hm n hn t ht).le⟩)
     exact hle.trans_lt (half_lt_self hε)
   have hT_contr_fun : ∀ (t : ℝ≥0) (p : Seminorm 𝕜 E), p ∈ Γ → ∀ y : E, p (Tfun t y) ≤ p y := by
@@ -1085,7 +1092,7 @@ theorem lumer_phillips_locallyConvex
     have hlim : Tendsto (fun n : ℕ ↦ p (E_op n (t : ℝ) y)) atTop (𝓝 (p (Tfun t y))) :=
       (hΓ.continuous_seminorm ⟨p, hp⟩).tendsto _ |>.comp (h_tendsto t y)
     exact le_of_tendsto hlim (Eventually.of_forall fun n ↦
-      expYosidaReal_seminorm_le hΓ hB_diss hres n t.2 hp y)
+      expYosidaReal_seminorm_le hΓ hB_diss hres n t.val_nonneg hp y)
   let Top : ℝ≥0 → E →L[𝕜] E := fun t ↦
     let f : E →ₗ[𝕜] E :=
       { toFun := Tfun t
@@ -1098,7 +1105,7 @@ theorem lumer_phillips_locallyConvex
             ((E_op n (t : ℝ)).map_smul c x).symm
           exact tendsto_nhds_unique (h_tendsto t (c • x)) hsm }
     ⟨f, hΓ.continuous_of_isBounded hΓ f (Seminorm.IsBounded.of_real fun p ↦
-      ⟨{p}, 1, fun y ↦ by simpa [f] using hT_contr_fun t p.1 p.2 y⟩)⟩
+      ⟨{p}, 1, fun y ↦ by simpa [f] using hT_contr_fun t p.val p.property y⟩)⟩
   let T : LCSemigroup 𝕜 E :=
     { toFun := Top
       map_zero' := by
@@ -1121,15 +1128,15 @@ theorem lumer_phillips_locallyConvex
           obtain ⟨N₂, hN₂⟩ := eventually_atTop.mp ((hΓ.tendsto_nhds _ _).mp
             (h_tendsto t (Tfun s y)) p (ε / 2) (half_pos hε))
           refine eventually_atTop.mpr ⟨max N₁ N₂, fun n hn ↦ ?_⟩
-          have h1 : p.1 (E_op n (t : ℝ) (E_op n (s : ℝ) y - Tfun s y)) ≤
-              p.1 (E_op n (s : ℝ) y - Tfun s y) :=
-            expYosidaReal_seminorm_le hΓ hB_diss hres n t.2 p.2 _
+          have h1 : p.val (E_op n (t : ℝ) (E_op n (s : ℝ) y - Tfun s y)) ≤
+              p.val (E_op n (s : ℝ) y - Tfun s y) :=
+            expYosidaReal_seminorm_le hΓ hB_diss hres n t.val_nonneg p.property _
           have hsplit : E_op n (t : ℝ) (E_op n (s : ℝ) y) - Tfun t (Tfun s y) =
               E_op n (t : ℝ) (E_op n (s : ℝ) y - Tfun s y) +
                 (E_op n (t : ℝ) (Tfun s y) - Tfun t (Tfun s y)) := by
             rw [_root_.map_sub]; abel
           rw [hsplit]
-          exact (map_add_le_add p.1 _ _).trans_lt ((add_lt_add
+          exact (map_add_le_add p.val _ _).trans_lt ((add_lt_add
             (h1.trans_lt (hN₁ n (le_trans (le_max_left _ _) hn)))
             (hN₂ n (le_trans (le_max_right _ _) hn))).trans_eq (add_halves ε))
         have hadd : Tendsto (fun n : ℕ ↦ E_op n ((t + s : ℝ≥0) : ℝ) y) atTop
@@ -1147,7 +1154,7 @@ theorem lumer_phillips_locallyConvex
         let T₀ : ℝ≥0 := t₀ + 1
         obtain ⟨N, hN⟩ := h_unif_lim y T₀ p (ε / 3) (by positivity)
         have hcont_N : Continuous (fun t : ℝ≥0 ↦ E_op N (t : ℝ) y) :=
-          (continuous_expYosidaReal hΓ hB_diss hres N y).comp continuous_subtype_val
+          (continuous_expYosidaReal hΓ hB_diss hres N y).comp NNReal.continuous_coe
         have hnhds_N := (hΓ.tendsto_nhds _ _).mp (hcont_N.continuousAt.tendsto (x := t₀)) p
           (ε / 3) (by positivity)
         have hlt_mem : Iio T₀ ∈ 𝓝 t₀ := isOpen_Iio.mem_nhds (lt_add_one t₀)
@@ -1158,11 +1165,11 @@ theorem lumer_phillips_locallyConvex
             (E_op N (t : ℝ) y - E_op N (t₀ : ℝ) y) + (E_op N (t₀ : ℝ) y - Tfun t₀ y) := by
           change Tfun t y - Tfun t₀ y = _; abel
         rw [hsplit]
-        have h1 : p.1 (Tfun t y - E_op N (t : ℝ) y) < ε / 3 := by
+        have h1 : p.val (Tfun t y - E_op N (t : ℝ) y) < ε / 3 := by
           rw [map_sub_rev]; exact hN N le_rfl t ht_icc
-        have h3 : p.1 (E_op N (t₀ : ℝ) y - Tfun t₀ y) < ε / 3 := hN N le_rfl t₀ ht₀_icc
-        exact (map_add_le_add p.1 _ _).trans_lt
-          ((add_lt_add ((map_add_le_add p.1 _ _).trans_lt (add_lt_add h1 ht)) h3).trans_eq
+        have h3 : p.val (E_op N (t₀ : ℝ) y - Tfun t₀ y) < ε / 3 := hN N le_rfl t₀ ht₀_icc
+        exact (map_add_le_add p.val _ _).trans_lt
+          ((add_lt_add ((map_add_le_add p.val _ _).trans_lt (add_lt_add h1 ht)) h3).trans_eq
             (by ring)) }
   have hT_contr : ∀ (t : ℝ≥0) (p : Seminorm 𝕜 E), p ∈ Γ → ∀ x : E, p (T t x) ≤ p x :=
     hT_contr_fun
@@ -1181,7 +1188,7 @@ theorem lumer_phillips_locallyConvex
         rw [← yosidaA_comm_expYosidaReal hΓ hB_diss hres n n s (x : E)]
         exact (tendsto_slope_expYosidaReal hΓ hB_diss hres n s (x : E)).mono_left
           (nhdsWithin_mono (0 : ℝ) (s := Ioi 0) (t := {0}ᶜ) fun _ hx ↦ ne_of_gt hx)
-      have hftc := lcIntervalIntegral_eq_sub_of_hasDeriv_right t.2
+      have hftc := lcIntervalIntegral_eq_sub_of_hasDeriv_right t.val_nonneg
         (continuous_expYosidaReal hΓ hB_diss hres n (x : E)).continuousOn
         (continuous_expYosidaReal hΓ hB_diss hres n (yosidaA B n (x : E))).continuousOn hderiv
       rw [expYosidaReal_zero] at hftc
@@ -1208,13 +1215,14 @@ theorem lumer_phillips_locallyConvex
         lcIntervalIntegral_sub (NNReal.coe_nonneg t) hfn_cont.continuousOn hf_cont.continuousOn
       rw [← hsub_int]
       have hbd : ∀ s ∈ Icc (0 : ℝ) (t : ℝ),
-          p.1 (E_op n s (yosidaA B n (x : E)) - f s) ≤ ε / K := fun s hs ↦ by
+          p.val (E_op n s (yosidaA B n (x : E)) - f s) ≤ ε / K := fun s hs ↦ by
         have hs_nn : s.toNNReal ∈ Icc (0 : ℝ≥0) t :=
           ⟨zero_le, Real.toNNReal_le_iff_le_coe.mpr hs.2⟩
         have hcoe : (s.toNNReal : ℝ) = s := Real.coe_toNNReal s hs.1
-        have h1 : p.1 (E_op n s (yosidaA B n (x : E) - B x)) ≤ p.1 (yosidaA B n (x : E) - B x) :=
-          expYosidaReal_seminorm_le hΓ hB_diss hres n hs.1 p.2 _
-        have h2 : p.1 (E_op n (s.toNNReal : ℝ) (B x) - Tfun s.toNNReal (B x)) < ε / (2 * K) :=
+        have h1 : p.val (E_op n s (yosidaA B n (x : E) - B x)) ≤
+            p.val (yosidaA B n (x : E) - B x) :=
+          expYosidaReal_seminorm_le hΓ hB_diss hres n hs.1 p.property _
+        have h2 : p.val (E_op n (s.toNNReal : ℝ) (B x) - Tfun s.toNNReal (B x)) < ε / (2 * K) :=
           hN₂ n (le_trans (le_max_right _ _) hn) s.toNNReal hs_nn
         have hsplit : E_op n s (yosidaA B n (x : E)) - f s =
             E_op n s (yosidaA B n (x : E) - B x) +
@@ -1223,11 +1231,11 @@ theorem lumer_phillips_locallyConvex
           rw [_root_.map_sub, hcoe]
           abel
         rw [hsplit]
-        refine (map_add_le_add p.1 _ _).trans ?_
-        have hA_bd : p.1 (yosidaA B n (x : E) - B x) < ε / (2 * K) :=
+        refine (map_add_le_add p.val _ _).trans ?_
+        have hA_bd : p.val (yosidaA B n (x : E) - B x) < ε / (2 * K) :=
           hN₁ n (le_trans (le_max_left _ _) hn)
         exact ((add_lt_add (h1.trans_lt hA_bd) h2).trans_eq (by ring_nf)).le
-      have hint_bd := seminorm_lcIntervalIntegral_le_const (ε / K) t.2
+      have hint_bd := seminorm_lcIntervalIntegral_le_const (ε / K) t.val_nonneg
         (hfn_cont.sub hf_cont).continuousOn (hΓ.continuous_seminorm p) hbd
       rw [sub_zero] at hint_bd
       refine hint_bd.trans_lt ?_
@@ -1270,7 +1278,7 @@ theorem lumer_phillips_locallyConvex
       B.smul_sub_apply_resolvent (hres 1 zero_lt_one) z
     have hw_Tdom : w ∈ T.lcGenerator.domain := hB_le.1 hw_dom
     have hw_Teq : T.lcGenerator ⟨w, hw_Tdom⟩ = B ⟨w, hw_dom⟩ := (hB_le.2 rfl).symm
-    have heq_sub : algebraMap ℝ 𝕜 1 • (⟨w, hw_Tdom⟩ : T.lcGenerator.domain).1 -
+    have heq_sub : algebraMap ℝ 𝕜 1 • (⟨w, hw_Tdom⟩ : T.lcGenerator.domain).val -
         T.lcGenerator ⟨w, hw_Tdom⟩ = algebraMap ℝ 𝕜 1 • (y₀ : E) - T.lcGenerator y₀ := by
       dsimp only [y₀]; rw [hw_Teq, hw_eq]
     have hwy : (⟨w, hw_Tdom⟩ : T.lcGenerator.domain) = y₀ :=
@@ -1285,7 +1293,7 @@ theorem lumer_phillips_locallyConvex_of_isClosed
     {𝕜 : Type u} [RCLike 𝕜] {E : Type v} [AddCommGroup E] [Module 𝕜 E] [Module ℝ E]
     [IsScalarTower ℝ 𝕜 E] [UniformSpace E] [IsUniformAddGroup E] [ContinuousSMul 𝕜 E]
     [LocallyConvexSpace ℝ E] [T2Space E] [CompleteSpace E]
-    {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     {A : E →ₗ.[𝕜] E} (hclosed : A.IsClosed) (hD : Dense (A.domain : Set E))
     (hA : A.IsSeminormDissipative Γ)
     (hrange : ∃ lam : ℝ, 0 < lam ∧

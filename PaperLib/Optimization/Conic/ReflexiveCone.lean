@@ -1,9 +1,11 @@
 module
 
-public import PaperLib.Optimization.Conic.ProperCone
+public import Mathlib.Analysis.Convex.Cone.Dual
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 
+import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import Mathlib.Analysis.PSeries
 
@@ -46,6 +48,11 @@ interior of the strong dual cone:
 - `ProperCone.exists_mem_interior_strongDual_nonnegOrthant`,
   `ProperCone.zero_notMem_strictDual_nonnegOrthant`, `ProperCone.nonnegL2Cone`,
   `ProperCone.exists_mem_strictDual_and_interior_strongDual_eq_empty_nonnegL2Cone`.
+
+## References
+
+* Nikos Dimou, *On the Equivalence of Zero-Sum Games and Conic Programs*, arXiv:2302.03066
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,12 +115,12 @@ def strongDual (K : ProperCone ℝ E) : ProperCone ℝ (StrongDual ℝ E) where
   carrier := {f : StrongDual ℝ E | ∀ ⦃x : E⦄, x ∈ K → 0 ≤ f x}
   add_mem' {f g} hf hg x hx := add_nonneg (hf hx) (hg hx)
   zero_mem' _ _ := le_rfl
-  smul_mem' c {f} hf x hx := mul_nonneg c.2 (hf hx)
+  smul_mem' c {f} hf x hx := mul_nonneg c.val_nonneg (hf hx)
   isClosed' := by
     rw [show {f : StrongDual ℝ E | ∀ ⦃x : E⦄, x ∈ K → 0 ≤ f x} =
-      ⋂ x : ↥(K : Set E), {f : StrongDual ℝ E | 0 ≤ f x.1} by ext; simp]
+      ⋂ x : ↥(K : Set E), {f : StrongDual ℝ E | 0 ≤ f x.val} by ext; simp]
     exact isClosed_iInter fun x ↦
-      isClosed_Ici.preimage (ContinuousLinearMap.apply ℝ ℝ x.1).continuous
+      isClosed_Ici.preimage (ContinuousLinearMap.apply ℝ ℝ x.val).continuous
 
 /-- Definitional carrier equality for `ProperCone.strongDual`. -/
 lemma strongDual_def (K : ProperCone ℝ E) :
@@ -147,11 +154,11 @@ def predual (L : ProperCone ℝ (StrongDual ℝ E)) : ProperCone ℝ E where
   smul_mem' c {x} hx f hf := by
     change 0 ≤ f ((c : ℝ) • x)
     rw [map_smul, smul_eq_mul]
-    exact mul_nonneg c.2 (hx hf)
+    exact mul_nonneg c.val_nonneg (hx hf)
   isClosed' := by
     rw [show {x : E | ∀ ⦃f : StrongDual ℝ E⦄, f ∈ L → 0 ≤ f x} =
-      ⋂ f : ↥(L : Set (StrongDual ℝ E)), {x : E | 0 ≤ f.1 x} by ext; simp]
-    exact isClosed_iInter fun f ↦ isClosed_Ici.preimage f.1.continuous
+      ⋂ f : ↥(L : Set (StrongDual ℝ E)), {x : E | 0 ≤ f.val x} by ext; simp]
+    exact isClosed_iInter fun f ↦ isClosed_Ici.preimage f.val.continuous
 
 /-- Definitional carrier equality for `ProperCone.predual`. -/
 lemma predual_def (L : ProperCone ℝ (StrongDual ℝ E)) :
@@ -384,9 +391,10 @@ theorem interior_strongDual_eq_strictDual
     trivial
   · have hcomp : IsCompact (toWeakSpace ℝ E '' B) :=
       isCompact_toWeakSpace_coneBase hrefl hw
-    let φ : WeakSpace ℝ E → ℝ := fun u ↦ (topDualPairing ℝ E).flip u f
+    let φ : WeakSpace ℝ E → ℝ := fun u ↦ WeakSpace.pairing ℝ E u f
     have hcont : ContinuousOn φ (toWeakSpace ℝ E '' B) :=
-      (WeakBilin.eval_continuous (topDualPairing ℝ E).flip f).continuousOn
+      (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) (hB := WeakSpace.isWeak)
+        f).continuousOn
     obtain ⟨u₀, hu₀, hmin⟩ := hcomp.exists_isMinOn (hB.image _) hcont
     obtain ⟨x₀, hx₀B, rfl⟩ := hu₀
     have hx₀_ne : x₀ ≠ 0 := fun h0 ↦ by
@@ -424,27 +432,34 @@ end CasiniMiglierina
 section Witnesses
 
 /-- Positive witness on `EuclideanSpace ℝ (Fin 2)`: the sum functional lies in the interior of
-`(ProperCone.nonnegOrthant (Fin 2)).strongDual` and hence in its strict dual cone. -/
+`((ProperCone.positive ℝ (Fin 2 → ℝ)).comap (EuclideanSpace.equiv (Fin 2) ℝ : _)).strongDual`
+and hence in its strict dual cone. -/
 theorem exists_mem_interior_strongDual_nonnegOrthant :
+    let K : ProperCone ℝ (EuclideanSpace ℝ (Fin 2)) :=
+      (ProperCone.positive ℝ (Fin 2 → ℝ)).comap
+        (EuclideanSpace.equiv (Fin 2) ℝ : EuclideanSpace ℝ (Fin 2) →L[ℝ] (Fin 2 → ℝ))
     ∃ w : StrongDual ℝ (EuclideanSpace ℝ (Fin 2)),
-      w ∈ interior ((nonnegOrthant (Fin 2)).strongDual :
-        Set (StrongDual ℝ (EuclideanSpace ℝ (Fin 2)))) ∧
-      w ∈ (nonnegOrthant (Fin 2)).strictDual := by
+      w ∈ interior (K.strongDual : Set (StrongDual ℝ (EuclideanSpace ℝ (Fin 2)))) ∧
+      w ∈ K.strictDual := by
+  let K : ProperCone ℝ (EuclideanSpace ℝ (Fin 2)) :=
+    (ProperCone.positive ℝ (Fin 2 → ℝ)).comap
+      (EuclideanSpace.equiv (Fin 2) ℝ : EuclideanSpace ℝ (Fin 2) →L[ℝ] (Fin 2 → ℝ))
   let w : StrongDual ℝ (EuclideanSpace ℝ (Fin 2)) :=
     (PiLp.proj (p := 2) (𝕜 := ℝ) (fun _ : Fin 2 ↦ ℝ) 0) +
       (PiLp.proj (p := 2) (𝕜 := ℝ) (fun _ : Fin 2 ↦ ℝ) 1)
-  have hw : w ∈ interior ((nonnegOrthant (Fin 2)).strongDual :
+  have hw : w ∈ interior (K.strongDual :
       Set (StrongDual ℝ (EuclideanSpace ℝ (Fin 2)))) := by
     refine mem_interior_iff_mem_nhds.mpr
       (Metric.mem_nhds_iff.mpr ⟨1, zero_lt_one, fun g hg x hx ↦ ?_⟩)
-    rw [mem_nonnegOrthant_iff] at hx
+    rw [ProperCone.mem_comap, ProperCone.mem_positive] at hx
+    have hx' : ∀ i : Fin 2, 0 ≤ x i := hx
     have hsq : ‖x‖ ^ 2 ≤ (w x) ^ 2 := by
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
       simp only [w, add_apply, PiLp.proj_apply, Real.norm_eq_abs, sq_abs]
-      nlinarith [hx 0, hx 1]
+      nlinarith [hx' 0, hx' 1]
     have hw_nonneg : 0 ≤ w x := by
       simp only [w, add_apply, PiLp.proj_apply]
-      exact add_nonneg (hx 0) (hx 1)
+      exact add_nonneg (hx' 0) (hx' 1)
     have hnorm_le : ‖x‖ ≤ w x := by
       rw [← Real.sqrt_sq (norm_nonneg x), ← Real.sqrt_sq hw_nonneg]
       exact Real.sqrt_le_sqrt hsq
@@ -454,15 +469,20 @@ theorem exists_mem_interior_strongDual_nonnegOrthant :
       mul_le_mul_of_nonneg_right hg.le (norm_nonneg x)
     rw [sub_apply] at hdiff
     linarith
-  exact ⟨w, hw, (nonnegOrthant (Fin 2)).interior_strongDual_subset_strictDual hw⟩
+  exact ⟨w, hw, K.interior_strongDual_subset_strictDual hw⟩
 
 /-- Negative witness on `EuclideanSpace ℝ (Fin 2)`: the zero functional does not belong to
-`(ProperCone.nonnegOrthant (Fin 2)).strictDual`. -/
+`((ProperCone.positive ℝ (Fin 2 → ℝ)).comap (EuclideanSpace.equiv (Fin 2) ℝ : _)).strictDual`. -/
 theorem zero_notMem_strictDual_nonnegOrthant :
-    (0 : StrongDual ℝ (EuclideanSpace ℝ (Fin 2))) ∉ (nonnegOrthant (Fin 2)).strictDual := by
-  intro h0
+    let K : ProperCone ℝ (EuclideanSpace ℝ (Fin 2)) :=
+      (ProperCone.positive ℝ (Fin 2 → ℝ)).comap
+        (EuclideanSpace.equiv (Fin 2) ℝ : EuclideanSpace ℝ (Fin 2) →L[ℝ] (Fin 2 → ℝ))
+    (0 : StrongDual ℝ (EuclideanSpace ℝ (Fin 2))) ∉ K.strictDual := by
+  intro K h0
   let x : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 (fun _ : Fin 2 ↦ (1 : ℝ))
-  have hx : x ∈ nonnegOrthant (Fin 2) := fun _ ↦ zero_le_one
+  have hx : x ∈ K := by
+    rw [ProperCone.mem_comap, ProperCone.mem_positive]
+    intro _; exact zero_le_one
   have hx0 : x ≠ 0 := fun h ↦ by
     have h1 : x.ofLp 0 = 0 := by rw [h]; rfl
     simp [x] at h1
@@ -475,7 +495,7 @@ def nonnegL2Cone : ProperCone ℝ (lp (fun _ : ℕ ↦ ℝ) 2) where
   carrier := {x | ∀ n, 0 ≤ x n}
   add_mem' ha hb n := add_nonneg (ha n) (hb n)
   zero_mem' _ := le_rfl
-  smul_mem' c _ ha n := mul_nonneg c.2 (ha n)
+  smul_mem' c _ ha n := mul_nonneg c.val_nonneg (ha n)
   isClosed' := by
     have : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
     rw [show {x : lp (fun _ : ℕ ↦ ℝ) 2 | ∀ n, 0 ≤ x n} =
@@ -515,18 +535,20 @@ theorem exists_mem_strictDual_and_interior_strongDual_eq_empty_nonnegL2Cone :
       exact hx0 (lp.ext (funext hall))
     obtain ⟨n, hn⟩ := hne
     have hxn : 0 < x n := lt_of_le_of_ne (hx n) hn.symm
-    have hv_pos : 0 < v n := by positivity
+    have hv_pos : ∀ k : ℕ, 0 < v k := fun k ↦ by
+      change 0 < (1 : ℝ) / ((k : ℝ) + 1)
+      positivity
     have hs : Summable (fun k ↦ ⟪v k, x k⟫) := lp.summable_inner v x
     have hle : ⟪v n, x n⟫ ≤ ∑' k, ⟪v k, x k⟫ :=
       hs.le_tsum n fun k _ ↦ by
         simp only [RCLike.inner_apply, conj_trivial]
-        exact mul_nonneg (hx k) (by positivity)
+        exact mul_nonneg (hx k) (hv_pos k).le
     have hterm : 0 < ⟪v n, x n⟫ := by
       simp only [RCLike.inner_apply, conj_trivial]
-      exact mul_pos hxn hv_pos
+      exact mul_pos hxn (hv_pos n)
     have hinner : w x = ∑' k, ⟪v k, x k⟫ := by
       rw [← lp.inner_eq_tsum v x]
-      rfl
+      exact InnerProductSpace.toDual_apply_apply
     rw [hinner]
     exact hterm.trans_le hle
   · refine Set.eq_empty_iff_forall_notMem.mpr fun g hg ↦ ?_

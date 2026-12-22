@@ -29,6 +29,11 @@ for explicit absolute constants $c_1, c_2 > 0$.
   `[1 - 5 * a / 4, 1 - a]` for `f ∈ Complex.IsDiskGrowth M` (`1 ≤ M`) with `‖f 0‖ = 1`.
 * `Complex.isDiskGrowth_one_rpow_witness`, `Complex.isDiskGrowth_monomial_rpow_witness`:
   non-vacuity and decay-rate sharpness witnesses in `Complex.IsDiskGrowth 1`.
+
+## References
+
+* Tamás Erdélyi, *The number of real zeros of polynomials with constrained coefficients*,
+  arXiv:2409.09553 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -34,6 +34,11 @@ concrete non-vacuity witness on $\mathbb{C}^2$.
   `Complex.exists_nontrivial_weightedBallMeasure_fin_two`: diagonal Bergman kernel summability,
   holomorphic reconstruction from weighted $\ell^2$ Taylor data, and a non-vacuity witness on
   $\mathbb{C}^2$.
+
+## References
+
+* Jingbo Xia, Congquan Yan, Danjun Zhao, Jingming Zhu, *Roots and Logarithms of Multipliers*,
+  arXiv:2405.14401 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,13 +223,13 @@ private lemma hasSum_homogeneous_slice {n : ℕ} {h : EuclideanSpace ℂ (Fin n)
       change (ζ * z j) ^ α j = _; rw [mul_pow]
     simp_rw [hc, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]; ring
   let e : (Σ m : ℕ, {α // α ∈ degFinset n m}) ≃ (Fin n → ℕ) :=
-    { toFun := fun p ↦ p.2.1
+    { toFun := fun p ↦ p.2.val
       invFun := fun α ↦ ⟨∑ j, α j, ⟨α, mem_degFinset.mpr rfl⟩⟩
       left_inv := fun ⟨m, ⟨α, hα⟩⟩ ↦ by
         have hm := mem_degFinset.mp hα; subst hm; rfl
       right_inv := fun _ ↦ rfl }
   have hsigma : HasSum (fun p : Σ m : ℕ, {α // α ∈ degFinset n m} ↦
-      (ballTaylorCoeff h p.2.1 * ∏ j, z j ^ p.2.1 j) * ζ ^ p.1) (h (ζ • z)) :=
+      (ballTaylorCoeff h p.2.val * ∏ j, z j ^ p.2.val j) * ζ ^ p.1) (h (ζ • z)) :=
     (e.hasSum_iff.mpr hsum_deg).congr_fun fun ⟨m, ⟨α, hα⟩⟩ ↦ by
       simp [e, mem_degFinset.mp hα]
   refine hsigma.sigma fun m ↦ ?_
@@ -520,14 +525,10 @@ theorem memLp_weightedBallMeasure_iff_summable {n : ℕ} {s : ℝ} (hs : -1 < s)
     MemLp h 2 (weightedBallMeasure n s) ↔
       Summable (fun α : Fin n → ℕ ↦ ‖ballTaylorCoeff h α‖ ^ 2 * monomialWeight n s α) := by
   have haesm := aestronglyMeasurable_weightedBallMeasure_of_continuousOn (s := s) hf.continuousOn
-  have hpow := eLpNorm_nnreal_pow_eq_lintegral (p := 2) (by norm_num) haesm
-  simp only [ENNReal.coe_ofNat, NNReal.coe_ofNat, ENNReal.rpow_two] at hpow
   have hlt : MemLp h 2 (weightedBallMeasure n s) ↔
       ∫⁻ z, ‖h z‖ₑ ^ 2 ∂weightedBallMeasure n s < ⊤ := by
-    rw [memLp_iff, ← hpow]
-    constructor <;> intro h'
-    · exact ENNReal.pow_lt_top h'
-    · by_contra htop; rw [not_lt, top_le_iff] at htop; simp [htop] at h'
+    simpa [ENNReal.rpow_two] using
+      memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num) haesm
   have hnn : ∀ α : Fin n → ℕ, 0 ≤ ‖ballTaylorCoeff h α‖ ^ 2 * monomialWeight n s α :=
     fun α ↦ mul_nonneg (sq_nonneg _) (monomialWeight_pos hs α).le
   have hterm : ∀ α : Fin n → ℕ,

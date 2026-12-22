@@ -4,6 +4,7 @@ public import PaperLib.Analysis.BanachLocalTheory.SummingCotype
 
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Continuous Homogeneous Polynomials and Absolutely `(q, r)`-Summing Polynomials
@@ -852,14 +853,15 @@ public theorem exists_qpSummingENorm_le_mul_norm_of_approximable {𝕜 E F : Typ
     ∃ K : ℝ, 0 ≤ K ∧ ∀ P ∈ approximableSubmodule 𝕜 m E F,
       P.qpSummingENorm q r ≤ ENNReal.ofReal (K * ‖P‖) := by
   let A := approximableSubmodule 𝕜 m E F
-  let S : ℕ → Set A := fun k ↦ {P : A | P.1.qpSummingENorm q r ≤ (k : ℝ≥0∞)}
+  let S : ℕ → Set A := fun k ↦ {P : A | P.val.qpSummingENorm q r ≤ (k : ℝ≥0∞)}
   have hclosed (k : ℕ) : IsClosed (S k) :=
     ((lowerSemicontinuous_qpSummingENorm (𝕜 := 𝕜) (m := m) (E := E) (F := F) hq).comp
-      continuous_subtype_val).isClosed_preimage (k : ℝ≥0∞)
+      continuous_subtypeVal).isClosed_preimage (k : ℝ≥0∞)
   have hcover : ⋃ k : ℕ, S k = Set.univ := Set.eq_univ_of_forall fun P ↦ Set.mem_iUnion.2 <| by
-    obtain ⟨k, hk⟩ := exists_nat_ge (P.1.qpSummingENorm q r).toReal
-    refine ⟨k, ?_⟩; change P.1.qpSummingENorm q r ≤ (k : ℝ≥0∞)
-    rw [← ENNReal.ofReal_toReal (hall P.1 P.2).ne, show (k : ℝ≥0∞) = ENNReal.ofReal (k : ℝ) by simp]
+    obtain ⟨k, hk⟩ := exists_nat_ge (P.val.qpSummingENorm q r).toReal
+    refine ⟨k, ?_⟩; change P.val.qpSummingENorm q r ≤ (k : ℝ≥0∞)
+    rw [← ENNReal.ofReal_toReal (hall P.val P.property).ne, show (k : ℝ≥0∞) =
+        ENNReal.ofReal (k : ℝ) by simp]
     exact ENNReal.ofReal_le_ofReal hk
   obtain ⟨k, P₀, hP₀⟩ := nonempty_interior_of_iUnion_of_closed hclosed hcover
   obtain ⟨δ, hδ_pos, hball_int⟩ := Metric.isOpen_iff.1 isOpen_interior P₀ hP₀
@@ -870,15 +872,16 @@ public theorem exists_qpSummingENorm_le_mul_norm_of_approximable {𝕜 E F : Typ
       (hlt : ‖(t : 𝕜) • P‖ < δ) :
       P.qpSummingENorm q r ≤ ENNReal.ofReal (2 * Cq * (k : ℝ) / t) := by
     let R : A := ⟨(t : 𝕜) • P, A.smul_mem (t : 𝕜) hP⟩
-    have hRP₀ : (R + P₀).1.qpSummingENorm q r ≤ (k : ℝ≥0∞) :=
+    have hRP₀ : (R + P₀).val.qpSummingENorm q r ≤ (k : ℝ≥0∞) :=
       hball (by rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_right]; exact hlt)
-    have hP₀_le : P₀.1.qpSummingENorm q r ≤ (k : ℝ≥0∞) := hball (Metric.mem_ball_self hδ_pos)
-    have hneg : (-P₀.1).qpSummingENorm q r ≤ (k : ℝ≥0∞) := by
-      rw [show -P₀.1 = (-1 : 𝕜) • P₀.1 by simp, qpSummingENorm_smul hq]; simpa using hP₀_le
+    have hP₀_le : P₀.val.qpSummingENorm q r ≤ (k : ℝ≥0∞) := hball (Metric.mem_ball_self hδ_pos)
+    have hneg : (-P₀.val).qpSummingENorm q r ≤ (k : ℝ≥0∞) := by
+      rw [show -P₀.val = (-1 : 𝕜) • P₀.val by simp, qpSummingENorm_smul hq]; simpa using hP₀_le
     have hbd : ((t : 𝕜) • P).qpSummingENorm q r ≤ ENNReal.ofReal (2 * Cq * (k : ℝ)) :=
       calc ((t : 𝕜) • P).qpSummingENorm q r
-          = ((R + P₀).1 + (-P₀.1)).qpSummingENorm q r := by simp [R]
-        _ ≤ ENNReal.ofReal Cq * ((R + P₀).1.qpSummingENorm q r + (-P₀.1).qpSummingENorm q r) :=
+          = ((R + P₀).val + (-P₀.val)).qpSummingENorm q r := by simp [R]
+        _ ≤ ENNReal.ofReal Cq *
+              ((R + P₀).val.qpSummingENorm q r + (-P₀.val).qpSummingENorm q r) :=
             qpSummingENorm_add_le_const hq _ _
         _ ≤ ENNReal.ofReal Cq * ((k : ℝ≥0∞) + (k : ℝ≥0∞)) := by gcongr
         _ = ENNReal.ofReal (2 * Cq * (k : ℝ)) := by

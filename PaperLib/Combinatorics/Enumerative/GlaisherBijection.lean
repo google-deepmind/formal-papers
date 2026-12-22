@@ -3,7 +3,6 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Data.Nat.Digits.Lemmas
 
-import CslibFrontier.Computability.Complexity.Problems.SubsetSum.Digits
 import Mathlib.Algebra.BigOperators.Ring.Multiset
 import Mathlib.Data.Fintype.Card
 
@@ -152,6 +151,40 @@ private theorem count_mul_le_sum (s : Multiset ℕ) (r : ℕ) : s.count r * r �
       Finset.single_le_sum (f := fun x ↦ s.count x • x) (fun _ _ ↦ Nat.zero_le _)
         (Multiset.mem_toFinset.mpr hr)
   · simp [Multiset.count_eq_zero.mpr hr]
+
+private lemma sum_range_mul_pow_inj {m N : ℕ} {f g : ℕ → ℕ}
+    (hf : ∀ k < N, f k < m) (hg : ∀ k < N, g k < m) :
+    (∑ k ∈ Finset.range N, f k * m ^ k = ∑ k ∈ Finset.range N, g k * m ^ k) ↔
+      ∀ k < N, f k = g k := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Finset.sum_congr rfl fun k hk ↦ by rw [h k (Finset.mem_range.mp hk)]⟩
+  induction N generalizing f g with
+  | zero => intro k hk; omega
+  | succ N ih =>
+    have hm : 0 < m := Nat.pos_of_ne_zero (by have := hf 0 (Nat.zero_lt_succ N); omega)
+    have hsplit (u : ℕ → ℕ) :
+        ∑ k ∈ Finset.range (N + 1), u k * m ^ k =
+          u 0 + m * ∑ k ∈ Finset.range N, u (k + 1) * m ^ k := by
+      rw [Finset.sum_range_succ', pow_zero, mul_one, add_comm, Finset.mul_sum]
+      congr 1
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      rw [pow_succ', mul_left_comm]
+    rw [hsplit f, hsplit g] at h
+    have h0 : f 0 = g 0 := by
+      have hmod := congrArg (· % m) h
+      rw [Nat.add_mul_mod_self_left, Nat.add_mul_mod_self_left,
+        Nat.mod_eq_of_lt (hf 0 (Nat.zero_lt_succ N)),
+        Nat.mod_eq_of_lt (hg 0 (Nat.zero_lt_succ N))] at hmod
+      exact hmod
+    have hrest : ∑ k ∈ Finset.range N, f (k + 1) * m ^ k =
+        ∑ k ∈ Finset.range N, g (k + 1) * m ^ k := by
+      rw [h0] at h
+      exact Nat.eq_of_mul_eq_mul_left hm (Nat.add_left_cancel h)
+    have htail := ih (fun k hk ↦ hf (k + 1) (Nat.succ_lt_succ hk))
+      (fun k hk ↦ hg (k + 1) (Nat.succ_lt_succ hk)) hrest
+    intro k hk
+    cases k with
+    | zero => exact h0
+    | succ k => exact htail k (Nat.lt_of_succ_lt_succ hk)
 
 private theorem sum_range_getD_digits_mul_pow (m c : ℕ) :
     ∑ k ∈ Finset.range (Nat.digits m c).length,
@@ -482,7 +515,7 @@ theorem glaisherContractParts_glaisherExpandParts {m n : ℕ} (hm : 2 ≤ m) {s 
       · exact hs_cnt _ hmem
       · rw [Multiset.count_eq_zero.mpr hmem]
         omega
-    have hinj := (Nat.sum_range_mul_pow_inj hf_lt hg_lt).mp hsum_eq
+    have hinj := (sum_range_mul_pow_inj hf_lt hg_lt).mp hsum_eq
     have hx_eq : m ^ k₀ * r₀ = x := splitBase_pow_mul hm
     by_cases hk₀ : k₀ < n + 1
     · rw [hinj k₀ hk₀, hx_eq]
@@ -546,62 +579,62 @@ def glaisherBaseEquiv {n m : ℕ} (hm : 2 ≤ m) :
     {p : n.Partition // p ∈ restricted n (¬ m ∣ ·)} ≃
       {p : n.Partition // p ∈ countRestricted n m} where
   toFun p :=
-    ⟨{ parts := glaisherContractParts m p.1.parts
+    ⟨{ parts := glaisherContractParts m p.val.parts
        parts_pos := fun {x} hx ↦
-         pos_of_mem_glaisherContractParts hm (fun r hr ↦ p.1.parts_pos hr) hx
-       parts_sum := by rw [sum_glaisherContractParts, p.1.parts_sum] },
+         pos_of_mem_glaisherContractParts hm (fun r hr ↦ p.val.parts_pos hr) hx
+       parts_sum := by rw [sum_glaisherContractParts, p.val.parts_sum] },
      by
        simp only [countRestricted, Finset.mem_filter, Finset.mem_univ, true_and]
        intro x _
-       have hprop : ∀ r ∈ p.1.parts, 0 < r ∧ ¬ m ∣ r := by
+       have hprop : ∀ r ∈ p.val.parts, 0 < r ∧ ¬ m ∣ r := by
          intro r hr
-         have hp' := p.2
+         have hp' := p.property
          simp only [restricted, Finset.mem_filter, Finset.mem_univ, true_and] at hp'
-         exact ⟨p.1.parts_pos hr, hp' r hr⟩
+         exact ⟨p.val.parts_pos hr, hp' r hr⟩
        exact count_glaisherContractParts_lt hm hprop x⟩
   invFun q :=
-    ⟨{ parts := glaisherExpandParts m q.1.parts
+    ⟨{ parts := glaisherExpandParts m q.val.parts
        parts_pos := fun {r} hr ↦ by
          rcases (mem_glaisherExpandParts hm).mp hr with ⟨x, hx, rfl⟩
-         exact splitBase_snd_pos hm (q.1.parts_pos hx)
-       parts_sum := by rw [sum_glaisherExpandParts hm, q.1.parts_sum] },
+         exact splitBase_snd_pos hm (q.val.parts_pos hx)
+       parts_sum := by rw [sum_glaisherExpandParts hm, q.val.parts_sum] },
      by
        simp only [restricted, Finset.mem_filter, Finset.mem_univ, true_and]
        intro r hr
        rcases (mem_glaisherExpandParts hm).mp hr with ⟨x, hx, rfl⟩
-       exact not_dvd_splitBase_snd hm (q.1.parts_pos hx)⟩
+       exact not_dvd_splitBase_snd hm (q.val.parts_pos hx)⟩
   left_inv p := by
     ext1
     apply Partition.ext
-    have hprop : ∀ r ∈ p.1.parts, 0 < r ∧ ¬ m ∣ r := by
+    have hprop : ∀ r ∈ p.val.parts, 0 < r ∧ ¬ m ∣ r := by
       intro r hr
-      have hp' := p.2
+      have hp' := p.property
       simp only [restricted, Finset.mem_filter, Finset.mem_univ, true_and] at hp'
-      exact ⟨p.1.parts_pos hr, hp' r hr⟩
-    exact glaisherExpandParts_glaisherContractParts hm hprop p.1.parts_sum
+      exact ⟨p.val.parts_pos hr, hp' r hr⟩
+    exact glaisherExpandParts_glaisherContractParts hm hprop p.val.parts_sum
   right_inv q := by
     ext1
     apply Partition.ext
-    have hcnt : ∀ x ∈ q.1.parts, q.1.parts.count x < m := by
+    have hcnt : ∀ x ∈ q.val.parts, q.val.parts.count x < m := by
       intro x hx
-      have hq' := q.2
+      have hq' := q.property
       simp only [countRestricted, Finset.mem_filter, Finset.mem_univ, true_and] at hq'
       exact hq' x hx
     exact glaisherContractParts_glaisherExpandParts hm
-      (fun x hx ↦ q.1.parts_pos hx) hcnt q.1.parts_sum
+      (fun x hx ↦ q.val.parts_pos hx) hcnt q.val.parts_sum
 
 /-- Characterization of the parts of `(glaisherBaseEquiv hm p).1`. -/
 @[simp]
 theorem glaisherBaseEquiv_parts {n m : ℕ} (hm : 2 ≤ m)
     (p : {p : n.Partition // p ∈ restricted n (¬ m ∣ ·)}) :
-    (glaisherBaseEquiv hm p).1.parts = glaisherContractParts m p.1.parts :=
+    (glaisherBaseEquiv hm p).val.parts = glaisherContractParts m p.val.parts :=
   rfl
 
 /-- Characterization of the parts of `((glaisherBaseEquiv hm).symm q).1`. -/
 @[simp]
 theorem glaisherBaseEquiv_symm_parts {n m : ℕ} (hm : 2 ≤ m)
     (q : {p : n.Partition // p ∈ countRestricted n m}) :
-    ((glaisherBaseEquiv hm).symm q).1.parts = glaisherExpandParts m q.1.parts :=
+    ((glaisherBaseEquiv hm).symm q).val.parts = glaisherExpandParts m q.val.parts :=
   rfl
 
 /-- Glaisher's explicit bijection from odd partitions (`Nat.Partition.odds n`) to distinct
@@ -610,13 +643,13 @@ partitions (`Nat.Partition.distincts n`), obtained by specializing `glaisherBase
 def glaisherOddDistinctEquiv (n : ℕ) :
     {p : n.Partition // p ∈ odds n} ≃ {p : n.Partition // p ∈ distincts n} :=
   let e1 : {p : n.Partition // p ∈ odds n} ≃ {p : n.Partition // p ∈ restricted n (¬ 2 ∣ ·)} :=
-    { toFun := fun p ↦ ⟨p.1, by simpa [odds, even_iff_two_dvd] using p.2⟩
-      invFun := fun p ↦ ⟨p.1, by simpa [odds, even_iff_two_dvd] using p.2⟩
+    { toFun := fun p ↦ ⟨p.val, by simpa [odds, even_iff_two_dvd] using p.property⟩
+      invFun := fun p ↦ ⟨p.val, by simpa [odds, even_iff_two_dvd] using p.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let e2 : {p : n.Partition // p ∈ countRestricted n 2} ≃ {p : n.Partition // p ∈ distincts n} :=
-    { toFun := fun q ↦ ⟨q.1, by simpa [countRestricted_two] using q.2⟩
-      invFun := fun q ↦ ⟨q.1, by simp [countRestricted_two]⟩
+    { toFun := fun q ↦ ⟨q.val, by simpa [countRestricted_two] using q.property⟩
+      invFun := fun q ↦ ⟨q.val, by simp [countRestricted_two]⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   (e1.trans (glaisherBaseEquiv (by omega : 2 ≤ 2))).trans e2
@@ -631,13 +664,13 @@ def glaisherDistinctOddEquiv (n : ℕ) :
 /-- Characterization of the parts of `(glaisherOddDistinctEquiv n p).1`. -/
 @[simp]
 theorem glaisherOddDistinctEquiv_parts (n : ℕ) (p : {p : n.Partition // p ∈ odds n}) :
-    (glaisherOddDistinctEquiv n p).1.parts = glaisherContractParts 2 p.1.parts := by
+    (glaisherOddDistinctEquiv n p).val.parts = glaisherContractParts 2 p.val.parts := by
   simp [glaisherOddDistinctEquiv]
 
 /-- Characterization of the parts of `(glaisherDistinctOddEquiv n q).1`. -/
 @[simp]
 theorem glaisherDistinctOddEquiv_parts (n : ℕ) (q : {p : n.Partition // p ∈ distincts n}) :
-    (glaisherDistinctOddEquiv n q).1.parts = glaisherExpandParts 2 q.1.parts := by
+    (glaisherDistinctOddEquiv n q).val.parts = glaisherExpandParts 2 q.val.parts := by
   simp [glaisherDistinctOddEquiv, glaisherOddDistinctEquiv]
 
 /-- Bijective proof of Glaisher's theorem: for `m ≥ 2`, the number of partitions of `n` into parts
@@ -657,11 +690,11 @@ theorem card_odds_eq_card_distincts_bijective (n : ℕ) :
 `glaisherDistinctOddEquiv` on concrete partitions, together with sharpness at `m = 0`. -/
 theorem glaisher_bijection_witnesses :
     (∃ q : {q : (6 : ℕ).Partition // q ∈ distincts 6},
-      q.1.parts = {6} ∧
-      (glaisherDistinctOddEquiv 6 q).1.parts = {3, 3}) ∧
+      q.val.parts = {6} ∧
+      (glaisherDistinctOddEquiv 6 q).val.parts = {3, 3}) ∧
     (∃ p : {p : (6 : ℕ).Partition // p ∈ odds 6},
-      p.1.parts = {5, 1} ∧
-      (glaisherOddDistinctEquiv 6 p).1.parts = {5, 1}) ∧
+      p.val.parts = {5, 1} ∧
+      (glaisherOddDistinctEquiv 6 p).val.parts = {5, 1}) ∧
     (#(restricted 1 (¬ 0 ∣ ·)) ≠ #(countRestricted 1 0)) := by
   refine ⟨⟨⟨ofSums 6 {6} rfl, ?_⟩, ?_, ?_⟩,
       ⟨⟨ofSums 6 {5, 1} rfl, ?_⟩, ?_, ?_⟩, ?_⟩

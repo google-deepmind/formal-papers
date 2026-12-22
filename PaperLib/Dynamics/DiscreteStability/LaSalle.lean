@@ -64,6 +64,12 @@ spaces, building on `Dynamics.discreteOmegaLimit` from `PaperLib.Topology.Homeom
 * `Dynamics.discreteLaSalle_planarReflection_witness`,
   `Dynamics.discreteOmegaLimit_discontinuousHalfJump_not_mapsTo`,
   `Dynamics.discreteOmegaLimit_addOne_real_eq_empty`.
+
+## References
+
+* Aron Karakai, Jaap Eising, Andrea Martinelli, Florian Dörfler, *Convergence Analysis of
+  Distributed Optimization: A Dissipativity Framework*, arXiv:2510.27645 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

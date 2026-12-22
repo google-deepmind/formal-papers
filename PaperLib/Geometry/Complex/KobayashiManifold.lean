@@ -34,6 +34,11 @@ developed under standard Lean axioms on top of `TauCeti.caratheodoryDist` and
   `Complex.lempertFun_map_le`, `Complex.lempertFun_of_diffeomorph`,
   `Complex.kobayashiManifoldDist_map_le`, `Complex.kobayashiManifoldDist_of_diffeomorph`:
   holomorphic distance contraction and biholomorphism invariance.
+
+## References
+
+* Anand Chavan, *Rigidity of Kobayashi isometries of a class of 2-dimensional Lempert
+  manifolds*, arXiv:2509.05480 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,10 +76,11 @@ theorem mem_holomorphicDiscs_iff {f : ℂ → M} :
 `unitBallOpens ℂ` is globally `MDifferentiable`. -/
 theorem mem_holomorphicDiscs_iff_mdifferentiable_unitBallOpens {f : ℂ → M} :
     f ∈ holomorphicDiscs E M ↔
-      MDifferentiable 𝓘(ℂ, ℂ) 𝓘(ℂ, E) (fun z : unitBallOpens ℂ ↦ f z.1) := by
+      MDifferentiable 𝓘(ℂ, ℂ) 𝓘(ℂ, E) (fun z : unitBallOpens ℂ ↦ f z.val) := by
   rw [mem_holomorphicDiscs_iff]
   refine ⟨fun hf z ↦ ?_, fun hf w hw ↦ ?_⟩
-  · have hz : (z : ℂ) ∈ Metric.ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z.2)
+  · have hz : (z : ℂ) ∈ Metric.ball (0 : ℂ) 1 :=
+      mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z.property)
     exact Manifold.mdifferentiableAt_comp_subtype_val_iff.mpr
       (hf.mdifferentiableAt (isOpen_ball.mem_nhds hz))
   · have hw' : w ∈ unitBallOpens ℂ := mem_unitBallOpens.mpr (mem_ball_zero_iff.mp hw)
@@ -92,7 +98,7 @@ theorem continuousOn_of_mem_holomorphicDiscs {f : ℂ → M} (hf : f ∈ holomor
 
 /-- Restricting a holomorphic disc to `unitBallOpens ℂ` yields a continuous map. -/
 theorem continuous_unitBallOpens_of_mem_holomorphicDiscs {f : ℂ → M}
-    (hf : f ∈ holomorphicDiscs E M) : Continuous (fun z : unitBallOpens ℂ ↦ f z.1) :=
+    (hf : f ∈ holomorphicDiscs E M) : Continuous (fun z : unitBallOpens ℂ ↦ f z.val) :=
   (mem_holomorphicDiscs_iff_mdifferentiable_unitBallOpens.mp hf).continuous
 
 /-- Precomposing a holomorphic disc with a holomorphic self-map of `Metric.ball (0 : ℂ) 1`
@@ -127,11 +133,11 @@ theorem exists_holomorphicDisc_lift_opens {U : Opens E} (hU : (U : Set E).Nonemp
     rw [mem_holomorphicDiscs_iff_mdifferentiable_unitBallOpens]
     intro z
     rw [← Manifold.mdifferentiableAt_subtype_val_comp_iff]
-    have heq : (Subtype.val : U → E) ∘ (fun w : unitBallOpens ℂ ↦ φ w.1) = g ∘ Subtype.val := by
-      ext w; exact hval w.1 (mem_unitBallOpens.mp w.2)
+    have heq : (Subtype.val : U → E) ∘ (fun w : unitBallOpens ℂ ↦ φ w.val) = g ∘ Subtype.val := by
+      ext w; exact hval w.val (mem_unitBallOpens.mp w.property)
     rw [heq, Manifold.mdifferentiableAt_comp_subtype_val_iff]
     exact (hg_diff.differentiableAt (isOpen_ball.mem_nhds
-      (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z.2)))).mdifferentiableAt
+      (mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z.property)))).mdifferentiableAt
   exact ⟨φ, hφ_disc, hval⟩
 
 end HolomorphicDiscs
@@ -199,7 +205,7 @@ theorem caratheodoryPoincareDist_le (z w : M) {B : ℝ≥0∞}
 
 @[simp]
 theorem caratheodoryPoincareDist_self (z : M) : caratheodoryPoincareDist E M z z = 0 :=
-  le_zero_iff.mp (caratheodoryPoincareDist_le z z fun _ _ _ ↦ by simp)
+  nonpos_iff_eq_zero.mp (caratheodoryPoincareDist_le z z fun _ _ _ ↦ by simp)
 
 /-- Symmetry of `caratheodoryPoincareDist`. -/
 theorem caratheodoryPoincareDist_symm (z w : M) :
@@ -317,7 +323,7 @@ theorem le_lempertFun (z w : M) {B : ℝ≥0∞}
 
 @[simp]
 theorem lempertFun_self (z : M) : lempertFun E M z z = 0 :=
-  le_zero_iff.mp (by
+  nonpos_iff_eq_zero.mp (by
     simpa using lempertFun_le (const_mem_holomorphicDiscs (E := E) z)
       (mem_ball_self zero_lt_one) (mem_ball_self zero_lt_one))
 

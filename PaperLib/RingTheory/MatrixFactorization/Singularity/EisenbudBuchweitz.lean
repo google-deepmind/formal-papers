@@ -122,7 +122,8 @@ theorem exists_quotientGorensteinProjectiveCokernel_iso_of_globalDim_le
     (M : GorensteinProjectiveModuleCat.{u} (S ⧸ Ideal.span {w})) :
     ∃ X : MatrixFactorization S w, Nonempty ((quotientGorensteinProjectiveCokernel hw).obj X ≅ M) :=
   exists_quotientGorensteinProjectiveCokernel_iso_of_projDimLE hw d
-    ((globalDimension_le_iff_hasProjectiveDimensionLE S d).1 hd) M
+    ((CategoryTheory.Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat.{u} S) d).1
+      hd) M
 
 /-- Essential surjectivity of `quotientGorensteinProjectiveCokernel hw` when `S` is commutative
 Noetherian with `globalDimension.{u} S ≤ d`. -/
@@ -130,7 +131,8 @@ theorem quotientGorensteinProjectiveCokernel_essSurj_of_globalDimension_le
     (hw : w ∈ nonZeroDivisors S) (d : ℕ) (hd : globalDimension.{u} S ≤ d) :
     (quotientGorensteinProjectiveCokernel hw).EssSurj :=
   quotientGorensteinProjectiveCokernel_essSurj_of_projDimLE hw d
-    ((globalDimension_le_iff_hasProjectiveDimensionLE S d).1 hd)
+    ((CategoryTheory.Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat.{u} S) d).1
+      hd)
 
 end EisenbudBuchweitzAmbientBound
 
@@ -211,7 +213,8 @@ theorem quotientGorensteinProjectiveStableCokernel_essSurj_of_globalDim_le
     (hw : w ∈ nonZeroDivisors S) (d : ℕ) (hd : globalDimension.{u} S ≤ d) :
     (quotientGorensteinProjectiveStableCokernel hw).EssSurj :=
   quotientGorensteinProjectiveStableCokernel_essSurj hw d
-    ((globalDimension_le_iff_hasProjectiveDimensionLE S d).1 hd)
+    ((CategoryTheory.Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat.{u} S) d).1
+      hd)
 
 /-- `quotientGorensteinProjectiveStableCokernel hw` is an equivalence when `S` is commutative
 Noetherian with `globalDimension.{u} S ≤ d`. -/
@@ -219,14 +222,17 @@ theorem quotientGorensteinProjectiveStableCokernel_isEquiv_of_globalDim_le
     (hw : w ∈ nonZeroDivisors S) (d : ℕ) (hd : globalDimension.{u} S ≤ d) :
     (quotientGorensteinProjectiveStableCokernel hw).IsEquivalence :=
   quotientGorensteinProjectiveStableCokernel_isEquiv hw d
-    ((globalDimension_le_iff_hasProjectiveDimensionLE S d).1 hd)
+    ((CategoryTheory.Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat.{u} S) d).1
+      hd)
 
 /-- Bundled Eisenbud–Buchweitz equivalence under `globalDimension.{u} S ≤ d`. -/
 @[expose] def eisenbudBuchweitzEquivalenceOfGlobalDimensionLE
     (hw : w ∈ nonZeroDivisors S) (d : ℕ) (hd : globalDimension.{u} S ≤ d) :
     HomotopyCategory (S := S) (w := w) ≌ (GorensteinProjectiveModuleCat.exactStructure.{u}
       (S ⧸ Ideal.span {w})).ProjectiveStableCategory :=
-  eisenbudBuchweitzEquivalence hw d ((globalDimension_le_iff_hasProjectiveDimensionLE S d).1 hd)
+  eisenbudBuchweitzEquivalence hw d
+    ((CategoryTheory.Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat.{u} S) d).1
+      hd)
 
 /-- The forward functor of `eisenbudBuchweitzEquivalenceOfGlobalDimensionLE` is definitionally
 `quotientGorensteinProjectiveStableCokernel hw`. -/

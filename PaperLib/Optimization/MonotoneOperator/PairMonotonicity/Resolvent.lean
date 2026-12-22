@@ -20,7 +20,10 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Transformed Resolvents, Warped Resolvents, and Halpern–Wittmann Convergence
@@ -117,6 +120,9 @@ nonnegative step sizes on real inner product and Hilbert spaces:
   **58** (1992), 486–491, `doi:10.1007/bf01322455`.
 - H.-K. Xu, "Iterative algorithms for nonlinear operators", *J. London Math. Soc. (2)* **66**
   (2002), 240–256, `doi:10.1112/s0024610702003332`.
+* Ba Khiet Le, Zakaria Mazgouri, Michel Théra, *Splitting Algorithms Using Pairs Monotonicity to
+  Solve the Sum of Two Non-monotone Operators Problem*, arXiv:2609.27974 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -1316,7 +1322,8 @@ example :
     have hmem := Metric.nearestPointProj_mem_of_mem_unpSet (S := Function.fixedPoints T)
       (x := (1 : ℝ)) (by
         rw [Metric.unpSet_eq_univ_of_isClosed_convex ⟨0, by simp [hfix]⟩
-          (isClosed_fixedPoints hT.continuous) (convex_fixedPoints_of_lipschitzWith_one hT)]
+          (isClosed_fixedPoints_of_lipschitzWith_one hT)
+          (convex_fixedPoints_of_lipschitzWith_one hT)]
         trivial)
     exact Set.mem_singleton_iff.mp (show Metric.nearestPointProj (Function.fixedPoints T) (1 : ℝ) ∈
       ({0} : Set ℝ) by rw [← hfix]; exact hmem)

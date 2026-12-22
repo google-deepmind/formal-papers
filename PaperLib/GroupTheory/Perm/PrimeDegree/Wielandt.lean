@@ -41,6 +41,9 @@ of order dividing $q - 1$.
   `ISBN:978-0-8218-4342-0`.
 - P. M. Neumann, *Transitive permutation groups of prime degree*, Lecture Notes in Mathematics
   **319**, Springer, 1973, 520–535, `doi:10.1007/bfb0065209`.
+* Arda Demirhan, Jacob Miller, Yixu Qiu, Thomas J. Tucker, Zheng Zhu, *Transitive and
+  non-transitive subgroups of permutation groups*, arXiv:2311.11497 (2023) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -76,12 +79,12 @@ private lemma isPretransitive_zpowers_of_orderOf_prime_card
   have hcard : Fintype.card Ω = q := by rw [← Nat.card_eq_fintype_card, hq]
   have hprime : Nat.Prime (Fintype.card Ω) := hcard ▸ Fact.out
   have hg_cyc : g.IsCycle := Equiv.Perm.isCycle_of_prime_order'' hprime (hg.trans hcard.symm)
-  have hg_supp : g.support = Finset.univ := by
+  have hg_supp : g.supportFinset = Finset.univ := by
     apply Finset.eq_univ_of_card
     rw [← hg_cyc.orderOf, hg, hcard]
   refine ⟨fun x y ↦ ?_⟩
-  have hx : g x ≠ x := Equiv.Perm.mem_support.mp (hg_supp ▸ Finset.mem_univ x)
-  have hy : g y ≠ y := Equiv.Perm.mem_support.mp (hg_supp ▸ Finset.mem_univ y)
+  have hx : g x ≠ x := mem_supportFinset_iff.mp (hg_supp ▸ Finset.mem_univ x)
+  have hy : g y ≠ y := mem_supportFinset_iff.mp (hg_supp ▸ Finset.mem_univ y)
   obtain ⟨k, hk⟩ := hg_cyc.sameCycle hx hy
   exact ⟨⟨g ^ k, Subgroup.zpow_mem_zpowers g k⟩, hk⟩
 
@@ -130,7 +133,7 @@ theorem wielandt_normalizer_quotient
   let A_N : Subgroup N := A.subgroupOf N
   have hQ'_le : Q' ≤ A_N := by
     rintro x ⟨a, _, rfl⟩
-    exact a.2
+    exact a.property
   let Q_syl : Sylow q N := Sylow.ofCard Q' (by rw [hQ'_card, hN_fact, pow_one])
   have hfrattini : Subgroup.normalizer Q' ⊔ A_N = ⊤ :=
     Sylow.normalizer_sup_eq_top' Q_syl hQ'_le
@@ -172,7 +175,7 @@ theorem wielandt_normalizer_quotient
   have hker_le : φ.ker ≤ A_N.subgroupOf K := by
     intro k hk
     rw [Q'.normalizerMonoidHom_ker, Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_iff] at hk
-    have hcomm_t : (t : N) * (k : N) = (k : N) * (t : N) := hk (t : N) t.2
+    have hcomm_t : (t : N) * (k : N) = (k : N) * (t : N) := hk (t : N) t.property
     have hcomm_g : Commute (((k : N) : Equiv.Perm Ω)) g := by
       have h := congrArg (fun x : N ↦ (x : Equiv.Perm Ω)) hcomm_t
       exact h.symm
@@ -183,7 +186,7 @@ theorem wielandt_normalizer_quotient
       exact (hcomm_g.zpow_right m).symm
     rw [hcent, Subgroup.mem_zpowers_iff] at hk_cent
     obtain ⟨m, hm⟩ := hk_cent
-    have hg_mem : g ∈ A := hQ'_le t.2
+    have hg_mem : g ∈ A := hQ'_le t.property
     have hk_mem : (((k : N) : Equiv.Perm Ω)) ∈ A := by
       rw [← hm]
       exact A.zpow_mem hg_mem m

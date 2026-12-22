@@ -71,6 +71,8 @@ basis perturbation stability for real `p`-normed and `p`-Banach spaces (`0 < p �
   DOI `10.1016/j.jfa.2019.108354`.
 * N. J. Kalton, N. T. Peck, and J. W. Roberts, *An F-space Sampler*, Cambridge Univ. Press, 1984,
   DOI `10.1017/cbo9780511662447`.
+* Marek Cúth, Tomáš Raunig, *Canonical embedding of Lipschitz-free $p$-spaces*, arXiv:2311.02920
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,7 +230,7 @@ theorem isLinearIsomorphicEmbeddingWith_iff_top {Y X : Type*} [AddCommGroup Y] [
         (T.comp (⊤ : Submodule ℝ Y).subtype) := by
   rw [isLinearIsomorphicEmbeddingWith_iff, isSubmoduleLinearEmbeddingWith_iff]
   exact exists_congr fun _ ↦ exists_congr fun _ ↦ and_congr_right fun _ ↦
-    and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun h x ↦ h x.1, fun h y ↦ h ⟨y, trivial⟩⟩
+    and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun h x ↦ h x.val, fun h y ↦ h ⟨y, trivial⟩⟩
 
 variable {Y X Z : Type*} [AddCommGroup Y] [Module ℝ Y] [Norm Y]
   [AddCommGroup X] [Module ℝ X] [Norm X] [AddCommGroup Z] [Module ℝ Z] [Norm Z]
@@ -298,7 +300,7 @@ theorem IsSubmoduleLinearEmbeddingWith.injective {C : ℝ} {F : Submodule ℝ Y}
   obtain ⟨a, _, ha, _, _, hT⟩ := h
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro x hx; rw [LinearMap.mem_ker] at hx
   by_contra hne; exact not_lt_of_ge (by simpa only [hx, hX0] using (hT x).1)
-    (mul_pos ha (hY x.1 (Subtype.coe_ne_coe.mpr hne)))
+    (mul_pos ha (hY x.val (Subtype.coe_ne_coe.mpr hne)))
 
 end SubmoduleEmbedding
 

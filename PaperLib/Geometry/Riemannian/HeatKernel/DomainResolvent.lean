@@ -28,6 +28,12 @@ resolvent `(L_Ω + λ)⁻¹` on open subsets `Ω : Opens M` of a Riemannian mani
 - domain monotonicity (`dirichletResolventL2_mono_opens`, `dirichletResolventL2_mono_opens_le`,
   `dirichletResolventL2_one_mono_opens`),
 under standard Lean axioms.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

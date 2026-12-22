@@ -1,12 +1,14 @@
 module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
+public import Mathlib.Algebra.Ring.Semireal.Basic
 public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.List.Intervals
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Ring.NegOnePow
+public import TauCeti.Algebra.Ring.Semireal
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Matrix.Basis
@@ -25,18 +27,17 @@ central units together with noncommutative alternating telescoping sums.
 
 ## Main declarations
 
-* `IsFormallyReal.toIsSemireal`, `IsFormallyReal.instSubsingleton`,
-  `not_isSemireal_of_subsingleton`, `isFormallyReal_punit`, `not_isSemireal_punit`,
-  `isReduced_rat_prod_zmod_two`, `isSemireal_rat_prod_zmod_two`,
+* `IsFormallyReal.instSubsingleton`, `not_isSemireal_of_subsingleton`, `isFormallyReal_punit`,
+  `not_isSemireal_punit`, `isReduced_rat_prod_zmod_two`, `isSemireal_rat_prod_zmod_two`,
   `not_isFormallyReal_rat_prod_zmod_two`: hierarchy between `IsFormallyReal` and `IsSemireal`,
   trivial-ring sharpness, and the reduced commutative separation witness `ℚ × ZMod 2`.
-* `IsSemireal.comap`, `RingEquiv.isSemireal_iff`, `IsFormallyReal.of_injective`,
-  `RingEquiv.isFormallyReal_iff`, `Prod.instIsFormallyReal`, `Pi.instIsFormallyReal`,
-  `isFormallyReal_mulOpposite_iff`, `MulOpposite.instIsFormallyReal`, `Subring.instIsFormallyReal`,
-  `PowerSeries.instIsFormallyReal`, `Polynomial.instIsFormallyReal`, `Matrix.not_isFormallyReal`,
-  `Matrix.eq_zero_of_sum_transpose_mul_self_eq_zero`: pullback and categorical/series permanence of
-  semireality and formal reality, failure of `IsFormallyReal` on `Matrix I I R` for `|I| ≥ 2`, and
-  trace positivity `∑ k ∈ s, (A k)ᵀ * A k = 0 → ∀ k ∈ s, A k = 0`.
+* `RingEquiv.isSemireal_iff`, `RingEquiv.isFormallyReal_iff`, `Prod.instIsFormallyReal`,
+  `Pi.instIsFormallyReal`, `isFormallyReal_mulOpposite_iff`, `MulOpposite.instIsFormallyReal`,
+  `Subring.instIsFormallyReal`, `PowerSeries.instIsFormallyReal`, `Polynomial.instIsFormallyReal`,
+  `Matrix.not_isFormallyReal`, `Matrix.eq_zero_of_sum_transpose_mul_self_eq_zero`: pullback and
+  categorical/series permanence of semireality and formal reality, failure of `IsFormallyReal` on
+  `Matrix I I R` for `|I| ≥ 2`, and trace positivity
+  `∑ k ∈ s, (A k)ᵀ * A k = 0 → ∀ k ∈ s, A k = 0`.
 * `Ring.level`, `Ring.level_def`, `Ring.one_le_level`, `Ring.level_ne_zero`,
   `Ring.level_eq_top_iff_isSemireal`, `Ring.level_le_iff`, `Ring.le_level_iff`,
   `Ring.level_le_of_ringHom`, `RingEquiv.level_eq`, `Ring.level_subsingleton`,
@@ -52,6 +53,11 @@ central units together with noncommutative alternating telescoping sums.
   finite-sum multiplicativity over arbitrary associative rings, `4`-periodic triangular signs, and
   ordered noncommutative alternating telescoping sums with an explicit noncommuting `2 × 2` integer
   matrix witness.
+
+## References
+
+* Jakob Cimprič, *Semiprime and real submodules of arbitrary modules are intersections of prime
+  and real prime submodules*, arXiv:2610.15869 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,19 +67,6 @@ open scoped Matrix Polynomial
 /-! ### Section 1: Hierarchy and strict separations of `IsFormallyReal` and `IsSemireal` -/
 
 section HierarchyAndSeparations
-
-/-- Every nontrivial formally real unital (possibly non-associative) ring is semireal: if
-`1 + s = 0` for a sum of squares `s`, then `1 * 1 + s = 0` exhibits `0` as a nonempty sum of
-squares of nonzero elements since `(1 : R) ≠ 0`. -/
-theorem IsFormallyReal.toIsSemireal {R : Type*} [NonAssocRing R] [Nontrivial R]
-    [IsFormallyReal R] : IsSemireal R where
-  one_add_ne_zero {s} hs h := by
-    have h1 : IsSumNonzeroSq ((1 : R) * 1 + s) := by
-      rcases eq_or_ne s 0 with rfl | hs0
-      · simpa only [add_zero] using IsSumNonzeroSq.sq (one_ne_zero : (1 : R) ≠ 0)
-      · exact IsSumNonzeroSq.sq_add one_ne_zero (hs.isSumNonzeroSq_of_ne_zero hs0)
-    rw [one_mul, h] at h1
-    exact IsFormallyReal.not_isSumNonzeroSq_zero h1
 
 namespace IsFormallyReal
 
@@ -95,10 +88,10 @@ end IsFormallyReal
 `1 + 0 = 0` expresses `0` as `1` plus the empty sum of squares `0`. -/
 theorem not_isSemireal_of_subsingleton {R : Type*} [AddZeroClass R] [Mul R] [One R]
     [Subsingleton R] : ¬ IsSemireal R :=
-  fun h ↦ h.one_add_ne_zero IsSumSq.zero (Subsingleton.elim _ _)
+  fun _ ↦ IsSumSq.one_add_ne_zero (R := R) IsSumSq.zero (Subsingleton.elim _ _)
 
 /-- Trivial-ring sharpness witness on `PUnit`: `PUnit` is formally real, showing that `[Nontrivial]`
-cannot be omitted in `IsFormallyReal.toIsSemireal`. -/
+cannot be omitted in `instIsSemirealOfNontrivialOfIsFormallyReal`. -/
 theorem isFormallyReal_punit : IsFormallyReal PUnit :=
   inferInstance
 
@@ -106,27 +99,10 @@ theorem isFormallyReal_punit : IsFormallyReal PUnit :=
 theorem not_isSemireal_punit : ¬ IsSemireal PUnit :=
   not_isSemireal_of_subsingleton
 
-private lemma isSumSq_map_ringHom {A B F : Type*} [NonAssocSemiring A] [NonAssocSemiring B]
-    [FunLike F A B] [RingHomClass F A B] (f : F) {s : A} (hs : IsSumSq s) : IsSumSq (f s) := by
-  induction hs with
-  | zero => simp only [map_zero, IsSumSq.zero]
-  | sq_add a _ ih =>
-    rw [map_add, map_mul]
-    exact IsSumSq.sq_add (f a) ih
-
-/-- Semireality pulls back along any unital ring homomorphism `f : A → B` between possibly
-non-associative semirings. -/
-theorem IsSemireal.comap {A B F : Type*} [NonAssocSemiring A] [NonAssocSemiring B]
-    [FunLike F A B] [RingHomClass F A B] (f : F) [IsSemireal B] : IsSemireal A where
-  one_add_ne_zero {s} hs h := by
-    have hf0 : (1 : B) + f s = 0 := by
-      rw [← map_one f, ← map_add, h, map_zero]
-    exact IsSemireal.one_add_ne_zero (isSumSq_map_ringHom f hs) hf0
-
 /-- Semireality is invariant under ring equivalences. -/
 theorem RingEquiv.isSemireal_iff {A B : Type*} [NonAssocSemiring A] [NonAssocSemiring B]
     (e : A ≃+* B) : IsSemireal A ↔ IsSemireal B :=
-  ⟨fun _ ↦ IsSemireal.comap e.symm, fun _ ↦ IsSemireal.comap e⟩
+  ⟨fun _ ↦ IsSemireal.of_ringHom e.symm, fun _ ↦ IsSemireal.of_ringHom e⟩
 
 /-- The nontrivial commutative product ring `ℚ × ZMod 2` is reduced. -/
 theorem isReduced_rat_prod_zmod_two : IsReduced (ℚ × ZMod 2) :=
@@ -134,7 +110,7 @@ theorem isReduced_rat_prod_zmod_two : IsReduced (ℚ × ZMod 2) :=
 
 /-- The nontrivial reduced commutative ring `ℚ × ZMod 2` is semireal, via projection onto `ℚ`. -/
 theorem isSemireal_rat_prod_zmod_two : IsSemireal (ℚ × ZMod 2) :=
-  IsSemireal.comap (RingHom.fst ℚ (ZMod 2))
+  IsSemireal.of_ringHom (RingHom.fst ℚ (ZMod 2))
 
 /-- The nontrivial reduced semireal commutative ring `ℚ × ZMod 2` is not formally real, because
 `(0, 1) ≠ 0` satisfies `(0, 1)^2 + (0, 1)^2 = (0, 0)`. -/
@@ -168,26 +144,6 @@ end HierarchyAndSeparations
 
 section PermanenceAndMatrices
 
-private lemma isSumNonzeroSq_map_of_injective {A B F : Type*} [NonUnitalNonAssocSemiring A]
-    [NonUnitalNonAssocSemiring B] [FunLike F A B] [NonUnitalRingHomClass F A B] (f : F)
-    (hf : Function.Injective f) {x : A} (hx : IsSumNonzeroSq x) : IsSumNonzeroSq (f x) := by
-  induction hx with
-  | @sq a ha =>
-    have hfa : f a ≠ 0 := fun h ↦ ha (hf (h.trans (map_zero f).symm))
-    simpa only [map_mul] using IsSumNonzeroSq.sq hfa
-  | @sq_add a s ha _ ih =>
-    have hfa : f a ≠ 0 := fun h ↦ ha (hf (h.trans (map_zero f).symm))
-    simpa only [map_add, map_mul] using IsSumNonzeroSq.sq_add hfa ih
-
-/-- Formal reality pulls back along any injective non-unital ring homomorphism `f : A → B`. -/
-theorem IsFormallyReal.of_injective {A B F : Type*} [NonUnitalNonAssocSemiring A]
-    [NonUnitalNonAssocSemiring B] [FunLike F A B] [NonUnitalRingHomClass F A B]
-    (f : F) (hf : Function.Injective f) [IsFormallyReal B] : IsFormallyReal A where
-  not_isSumNonzeroSq_zero h0 := by
-    have hf0 := isSumNonzeroSq_map_of_injective f hf h0
-    rw [map_zero] at hf0
-    exact IsFormallyReal.not_isSumNonzeroSq_zero hf0
-
 /-- Formal reality is invariant under ring equivalences. -/
 theorem RingEquiv.isFormallyReal_iff {A B : Type*} [NonUnitalNonAssocSemiring A]
     [NonUnitalNonAssocSemiring B] (e : A ≃+* B) : IsFormallyReal A ↔ IsFormallyReal B :=
@@ -212,7 +168,7 @@ namespace Prod
 instance instIsFormallyReal {R S : Type*} [NonUnitalNonAssocSemiring R]
     [NonUnitalNonAssocSemiring S] [IsFormallyReal R] [IsFormallyReal S] :
     IsFormallyReal (R × S) :=
-  IsFormallyReal.of_eq_zero_of_eq_zero_of_mul_self_add fun {s a} hs has ↦ by
+  IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs has ↦ by
     ext
     · exact IsFormallyReal.eq_zero_of_mul_self_eq_zero
         (IsFormallyReal.eq_zero_of_add_right (.mul_self a.1) (isSumSq_fst hs)
@@ -235,7 +191,7 @@ namespace Pi
 real. -/
 instance instIsFormallyReal {ι : Type*} {R : ι → Type*} [∀ i, NonUnitalNonAssocSemiring (R i)]
     [∀ i, IsFormallyReal (R i)] : IsFormallyReal (∀ i, R i) :=
-  IsFormallyReal.of_eq_zero_of_eq_zero_of_mul_self_add fun {s a} hs has ↦ by
+  IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs has ↦ by
     funext i
     exact IsFormallyReal.eq_zero_of_mul_self_eq_zero
       (IsFormallyReal.eq_zero_of_add_right (.mul_self (a i)) (isSumSq_pi_apply hs i)
@@ -484,7 +440,7 @@ theorem Ring.level_le_iff {R : Type*} [NonAssocRing R] {m : ℕ} :
     (Ring.level_le_of_sum_eq_neg_one hn f hf).trans (Nat.cast_le.mpr hnm)⟩
   have hne : ((Nat.cast : ℕ → ℕ∞) ''
       {n : ℕ | 1 ≤ n ∧ ∃ f : Fin n → R, ∑ i, f i * f i = -1}).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     rw [Ring.level_def, hemp, sInf_empty, top_le_iff] at h
     exact ENat.natCast_ne_top m h

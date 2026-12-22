@@ -66,6 +66,11 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `Matrix.marcusSpielmanSrivastava_isotropic_partition_real`,
   `Matrix.PosSemidef.exists_zeroMaskedBlock_partition_opNorm_le`: operator-norm, real, and
   unit-diagonal correlation-matrix principal-block partitioning.
+
+## References
+
+* Raphael Steiner, *Locally bipartite subgraphs via multicolor Ramsey numbers*, arXiv:2608.02522
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

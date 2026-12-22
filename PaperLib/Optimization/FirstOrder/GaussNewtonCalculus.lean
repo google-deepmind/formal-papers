@@ -49,6 +49,11 @@ and Peano little-$o$ first- and second-order Taylor remainder bounds.
   `Optimization.isLittleO_fderiv_sub_step`, `Optimization.isLittleO_sub_taylor2_div_step`.
 - **Witnesses**: `Optimization.affine_manifold_witness`,
   `Optimization.curved_parabola_witness`.
+
+## References
+
+* Anthony Nouy, Agustín Somacal, *Natural gradient descent with momentum*, arXiv:2604.15554
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -60,6 +60,9 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2012
   (`doi:10.1017/cbo9781139020411`).
 - T. Y. Lam, *Lectures on Modules and Rings*, Springer, 1999 (`doi:10.1007/978-1-4612-0525-8`).
+* Bojan Kuzma, Srdjan Stefanović, *Additive preservers of mutual strong Birkhoff-James
+  orthogonality on finite-dimensional $C^\ast$-algebras*, arXiv:2605.08096 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,7 +208,8 @@ section RankOneGeometry
 
 variable {F n : Type*} [Field F] [Fintype n]
 
-private lemma rank_le_one_iff_eq_vecMulVec {m : Type*} (M : Matrix m n F) :
+omit [Fintype n] in
+private lemma rank_le_one_iff_eq_vecMulVec [Finite n] {m : Type*} (M : Matrix m n F) :
     M.rank ≤ 1 ↔ ∃ u : m → F, ∃ v : n → F, M = vecMulVec u v := by
   rw [rank_le_iff_exists_eq_mul M 1]
   refine ⟨fun ⟨L, R, hLR⟩ ↦ ⟨fun i ↦ L i 0, fun j ↦ R 0 j, ?_⟩,
@@ -235,15 +239,18 @@ private lemma linearIndependent_pair_of_not_smul {m : Type*}
   · exact hg0
   · exact hg1
 
-private lemma rank_vecMulVec_add_eq_two {m : Type*} {u₁ u₂ : m → F} {v₁ v₂ : n → F}
+omit [Fintype n] in
+private lemma rank_vecMulVec_add_eq_two [Finite n] {m : Type*} {u₁ u₂ : m → F} {v₁ v₂ : n → F}
     (hu : LinearIndependent F ![u₁, u₂]) (hv : LinearIndependent F ![v₁, v₂]) :
     (vecMulVec u₁ v₁ + vecMulVec u₂ v₂).rank = 2 := by
+  let _ : Fintype n := Fintype.ofFinite n
   let V : Matrix (Fin 2) n F := of ![v₁, v₂]
   have hVrow : LinearIndependent F V.row := hv
   have hVrank : V.rank = 2 := by simpa using hVrow.rank_matrix
   have hVtop : LinearMap.range V.mulVecLin = ⊤ :=
     Submodule.eq_top_of_finrank_eq (by
-      rw [← Matrix.rank, hVrank, Module.finrank_fintype_fun_eq_card, Fintype.card_fin])
+      rw [Matrix.finrank_range_mulVecLin, hVrank, Module.finrank_fintype_fun_eq_card,
+        Fintype.card_fin])
   obtain ⟨w₁, hw₁⟩ : ∃ w₁ : n → F, V *ᵥ w₁ = ![1, 0] :=
     LinearMap.mem_range.mp (hVtop.symm ▸ Submodule.mem_top)
   obtain ⟨w₂, hw₂⟩ : ∃ w₂ : n → F, V *ᵥ w₂ = ![0, 1] :=
@@ -267,8 +274,7 @@ private lemma rank_vecMulVec_add_eq_two {m : Type*} {u₁ u₂ : m → F} {v₁ 
       fin_cases i
       · exact ⟨w₁, by simp [hM_apply, hv₁w₁, hv₂w₁]⟩
       · exact ⟨w₂, by simp [hM_apply, hv₁w₂, hv₂w₂]⟩
-  change Module.finrank F (LinearMap.range M.mulVecLin) = 2
-  rw [hrng, finrank_span_eq_card hu, Fintype.card_fin]
+  rw [← Matrix.finrank_range_mulVecLin, hrng, finrank_span_eq_card hu, Fintype.card_fin]
 
 private def leftVecMulVecLin (u : n → F) : (n → F) →ₗ[F] Matrix n n F where
   toFun y := vecMulVec u y
@@ -349,7 +355,8 @@ private lemma vecMulVec_smul_right_mem_rSub (d : F) (u v : n → F) :
     vecMulVec u (d • v) ∈ rSub v :=
   mem_rSub_iff.mpr ⟨d • u, by ext i j; simp [vecMulVec_apply]; ring⟩
 
-private lemma addSubgroup_subset_lSub_or_rSub [Nonempty n]
+omit [Fintype n] in
+private lemma addSubgroup_subset_lSub_or_rSub [Finite n] [Nonempty n]
     (S : AddSubgroup (Matrix n n F)) (hrank : ∀ M ∈ S, M.rank ≤ 1) :
     (∃ u : n → F, u ≠ 0 ∧ (S : Set (Matrix n n F)) ⊆ lSub u) ∨
       (∃ v : n → F, v ≠ 0 ∧ (S : Set (Matrix n n F)) ⊆ rSub v) := by

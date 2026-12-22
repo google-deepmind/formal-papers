@@ -7,7 +7,8 @@ public import PaperLib.GroupTheory.Coxeter.ShortInversion
 import PaperLib.GroupTheory.Coxeter.MaxDihedralConjugacy
 import PaperLib.GroupTheory.Coxeter.ParabolicLattice
 import PaperLib.GroupTheory.Coxeter.SmallRootFiniteness
-import TauCeti.GroupTheory.Coxeter.Parabolic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 
 /-!
 # Root Biclosed Sets, Two-Closure, and Weak-Order Inversion Criteria
@@ -56,6 +57,11 @@ combinatorial and geometric theory of `2`-closed, `2`-coclosed, and `2`-biclosed
   Theorem 1.8(ii) first part (`CoxeterSystem.isGreatest_antiCarriers_rightWeakInf`) and
   Lemma 4.1(iv) (`CoxeterSystem.isTwoBiclosed_iff_exists_rootInversions_of_finite`).
 * A. Björner and F. Brenti (2005), *Combinatorics of Coxeter Groups*, GTM 231, §§2.4, 4.4.
+
+## References
+
+* Yibo Gao, Yulin Peng, Hanlin Xu, *Bounded joins of biclosed sets*, arXiv:2609.27253 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -78,7 +84,7 @@ def coRootInversions (w : W) : Set (B →₀ ℝ) :=
 satisfying `cs.length (t_β * w) = cs.length w + 1`. -/
 def upperComplementInversions (w : W) : Set (B →₀ ℝ) :=
   {β | ∃ h : β ∈ cs.posGeometricRoots,
-    cs.length ((cs.reflectionOfPosRoot ⟨β, h⟩).1 * w) = cs.length w + 1}
+    cs.length ((cs.reflectionOfPosRoot ⟨β, h⟩).val * w) = cs.length w + 1}
 
 /-- The right root inversion set `I_R(w) = I(w⁻¹)` of `w`: positive roots `β ∈ cs.posGeometricRoots`
 sent to negative roots by `w`. -/
@@ -145,7 +151,7 @@ theorem rootCone_coRootInversions (w : W) :
       (fun x y _ _ hx hy ↦ by rw [map_add]; exact add_nonneg hx hy)
       (fun c x _ hx ↦ by
         change (cs.geometricRepresentation w⁻¹) ((c : ℝ) • x) ≥ 0
-        rw [map_smul]; exact smul_nonneg c.2 hx) hspan
+        rw [map_smul]; exact smul_nonneg c.val_nonneg hx) hspan
     have hβroot : cs.geometricRepresentation w⁻¹ β ∈ cs.geometricRoots :=
       (cs.geometricRepresentation_apply_mem_geometricRoots_iff w⁻¹).mpr
         (cs.mem_posGeometricRoots.mp hβ.1).1
@@ -157,14 +163,14 @@ theorem rootCone_coRootInversions (w : W) :
 theorem upperComplementInversions_def (w : W) :
     cs.upperComplementInversions w =
       {β | ∃ h : β ∈ cs.posGeometricRoots,
-        cs.length ((cs.reflectionOfPosRoot ⟨β, h⟩).1 * w) = cs.length w + 1} := (rfl)
+        cs.length ((cs.reflectionOfPosRoot ⟨β, h⟩).val * w) = cs.length w + 1} := (rfl)
 
 /-- Membership characterization of `cs.upperComplementInversions w`. -/
 @[simp, grind =]
 theorem mem_upperComplementInversions {w : W} {β : B →₀ ℝ} :
     β ∈ cs.upperComplementInversions w ↔
       ∃ h : β ∈ cs.posGeometricRoots,
-        cs.length ((cs.reflectionOfPosRoot ⟨β, h⟩).1 * w) = cs.length w + 1 :=
+        cs.length ((cs.reflectionOfPosRoot ⟨β, h⟩).val * w) = cs.length w + 1 :=
   Iff.rfl
 
 /-- Every element of `cs.upperComplementInversions w` lies in `cs.coRootInversions w`. -/
@@ -172,7 +178,7 @@ theorem upperComplementInversions_subset_coRootInversions (w : W) :
     cs.upperComplementInversions w ⊆ cs.coRootInversions w := by
   rintro β ⟨hpos, hlen⟩
   refine ⟨hpos, fun hinv ↦ ?_⟩
-  have hlt : cs.length ((cs.reflectionOfPosRoot ⟨β, hpos⟩).1 * w) < cs.length w :=
+  have hlt : cs.length ((cs.reflectionOfPosRoot ⟨β, hpos⟩).val * w) < cs.length w :=
     (cs.mem_leftInversions.mp
       ((cs.mem_leftInversions_reflectionOfPosRoot_iff w ⟨β, hpos⟩).mpr hinv)).2
   omega
@@ -252,29 +258,29 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 /-- Left root-sign criterion: for `α ∈ cs.posGeometricRoots`, `cs.length (t_α * w) > cs.length w`
 if and only if `w⁻¹ α ∈ cs.posGeometricRoots`. -/
 theorem length_reflectionOfPosRoot_mul_gt_iff (w : W) (α : cs.posGeometricRoots) :
-    cs.length w < cs.length ((cs.reflectionOfPosRoot α).1 * w) ↔
-      cs.geometricRepresentation w⁻¹ α.1 ∈ cs.posGeometricRoots := by
-  have htR : cs.IsReflection (cs.reflectionOfPosRoot α).1 := (cs.reflectionOfPosRoot α).2
-  have hne : cs.length ((cs.reflectionOfPosRoot α).1 * w) ≠ cs.length w :=
+    cs.length w < cs.length ((cs.reflectionOfPosRoot α).val * w) ↔
+      cs.geometricRepresentation w⁻¹ α.val ∈ cs.posGeometricRoots := by
+  have htR : cs.IsReflection (cs.reflectionOfPosRoot α).val := (cs.reflectionOfPosRoot α).property
+  have hne : cs.length ((cs.reflectionOfPosRoot α).val * w) ≠ cs.length w :=
     htR.length_mul_right_ne w
   have hmem_iff := cs.mem_leftInversions_reflectionOfPosRoot_iff w α
   rw [cs.mem_leftInversions, cs.mem_rootInversions] at hmem_iff
-  have hroot : cs.geometricRepresentation w⁻¹ α.1 ∈ cs.geometricRoots :=
+  have hroot : cs.geometricRepresentation w⁻¹ α.val ∈ cs.geometricRoots :=
     (cs.geometricRepresentation_apply_mem_geometricRoots_iff w⁻¹).mpr
-      (cs.mem_posGeometricRoots.mp α.2).1
+      (cs.mem_posGeometricRoots.mp α.property).1
   refine ⟨fun hgt ↦ ?_, fun hpos ↦ ?_⟩
-  · have hnot : ¬ (cs.IsReflection (cs.reflectionOfPosRoot α).1 ∧
-        cs.length ((cs.reflectionOfPosRoot α).1 * w) < cs.length w) := by omega
-    have hnot_neg : cs.geometricRepresentation w⁻¹ α.1 ∉ cs.negGeometricRoots :=
-      fun hneg ↦ hnot (hmem_iff.mpr ⟨α.2, hneg⟩)
+  · have hnot : ¬ (cs.IsReflection (cs.reflectionOfPosRoot α).val ∧
+        cs.length ((cs.reflectionOfPosRoot α).val * w) < cs.length w) := by omega
+    have hnot_neg : cs.geometricRepresentation w⁻¹ α.val ∉ cs.negGeometricRoots :=
+      fun hneg ↦ hnot (hmem_iff.mpr ⟨α.property, hneg⟩)
     exact (cs.mem_posGeometricRoots_iff_not_mem_negGeometricRoots hroot).mpr hnot_neg
-  · have hnot_neg : cs.geometricRepresentation w⁻¹ α.1 ∉ cs.negGeometricRoots :=
+  · have hnot_neg : cs.geometricRepresentation w⁻¹ α.val ∉ cs.negGeometricRoots :=
       fun hneg ↦ lt_asymm (cs.mem_posGeometricRoots.mp hpos).2
         (cs.mem_negGeometricRoots.mp hneg).2
-    have hnot : ¬ (cs.IsReflection (cs.reflectionOfPosRoot α).1 ∧
-        cs.length ((cs.reflectionOfPosRoot α).1 * w) < cs.length w) :=
+    have hnot : ¬ (cs.IsReflection (cs.reflectionOfPosRoot α).val ∧
+        cs.length ((cs.reflectionOfPosRoot α).val * w) < cs.length w) :=
       fun h ↦ hnot_neg (hmem_iff.mp h).2
-    have hle : cs.length w ≤ cs.length ((cs.reflectionOfPosRoot α).1 * w) := by
+    have hle : cs.length w ≤ cs.length ((cs.reflectionOfPosRoot α).val * w) := by
       by_contra! hlt
       exact hnot ⟨htR, hlt⟩
     omega
@@ -282,13 +288,13 @@ theorem length_reflectionOfPosRoot_mul_gt_iff (w : W) (α : cs.posGeometricRoots
 /-- Right root-sign criterion: for `α ∈ cs.posGeometricRoots`, `cs.length (w * t_α) > cs.length w`
 if and only if `w α ∈ cs.posGeometricRoots`. -/
 theorem length_mul_reflectionOfPosRoot_gt_iff (w : W) (α : cs.posGeometricRoots) :
-    cs.length w < cs.length (w * (cs.reflectionOfPosRoot α).1) ↔
-      cs.geometricRepresentation w α.1 ∈ cs.posGeometricRoots := by
-  have htR : cs.IsReflection (cs.reflectionOfPosRoot α).1 := (cs.reflectionOfPosRoot α).2
-  have hinv_eq : ((cs.reflectionOfPosRoot α).1 * w⁻¹)⁻¹ = w * (cs.reflectionOfPosRoot α).1 := by
+    cs.length w < cs.length (w * (cs.reflectionOfPosRoot α).val) ↔
+      cs.geometricRepresentation w α.val ∈ cs.posGeometricRoots := by
+  have htR : cs.IsReflection (cs.reflectionOfPosRoot α).val := (cs.reflectionOfPosRoot α).property
+  have hinv_eq : ((cs.reflectionOfPosRoot α).val * w⁻¹)⁻¹ = w * (cs.reflectionOfPosRoot α).val := by
     rw [mul_inv_rev, inv_inv, htR.inv]
-  have hlen : cs.length (w * (cs.reflectionOfPosRoot α).1) =
-      cs.length ((cs.reflectionOfPosRoot α).1 * w⁻¹) := by
+  have hlen : cs.length (w * (cs.reflectionOfPosRoot α).val) =
+      cs.length ((cs.reflectionOfPosRoot α).val * w⁻¹) := by
     rw [← hinv_eq, cs.length_inv]
   rw [hlen, ← cs.length_inv w, cs.length_reflectionOfPosRoot_mul_gt_iff w⁻¹ α, inv_inv]
 
@@ -590,18 +596,18 @@ theorem parabolicRootEmb_injective (J : Set B) : Function.Injective (cs.paraboli
 /-- Evaluation of `cs.parabolicRootEmb J` on a basis vector `Finsupp.single j 1`. -/
 @[simp]
 theorem parabolicRootEmb_single (J : Set B) (j : J) :
-    cs.parabolicRootEmb J (Finsupp.single j 1) = Finsupp.single j.1 1 := by
+    cs.parabolicRootEmb J (Finsupp.single j 1) = Finsupp.single j.val 1 := by
   ext b
   simp [parabolicRootEmb_def, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
 
 /-- Equivariance of `cs.parabolicRootEmb J` under `cs.parabolicSystem J`. -/
 theorem geometricRepresentation_parabolicSystem_parabolicRootEmb (J : Set B)
     (x : cs.parabolic J) (v : J →₀ ℝ) :
-    cs.geometricRepresentation x.1 (cs.parabolicRootEmb J v) =
+    cs.geometricRepresentation x.val (cs.parabolicRootEmb J v) =
       cs.parabolicRootEmb J ((cs.parabolicSystem J).geometricRepresentation x v) := by
   let csJ := cs.parabolicSystem J
   suffices h : ∀ (x : cs.parabolic J) (k : J),
-      cs.geometricRepresentation x.1 (Finsupp.single k.1 1) =
+      cs.geometricRepresentation x.val (Finsupp.single k.val 1) =
         cs.parabolicRootEmb J (csJ.geometricRepresentation x (Finsupp.single k 1)) by
     conv_lhs => rw [← Finsupp.sum_single v]
     conv_rhs => rw [← Finsupp.sum_single v]
@@ -642,12 +648,12 @@ theorem parabolicRootEmb_mem_posGeometricRoots_iff (J : Set B) (v : J →₀ ℝ
     refine ⟨fun ⟨hle, hne⟩ ↦ ⟨fun j ↦ ?_, fun hw0 ↦ hne (by subst hw0; simp)⟩,
       fun ⟨hle, hne⟩ ↦ ⟨fun b ↦ ?_,
         fun hw0 ↦ hne (cs.parabolicRootEmb_injective J (by rw [← hw0, map_zero]))⟩⟩
-    · have h1 := hle j.1
+    · have h1 := hle j.val
       rw [parabolicRootEmb_def, Finsupp.lmapDomain_apply,
         Finsupp.mapDomain_apply' Set.univ w (Set.subset_univ _) Subtype.val_injective.injOn
           (Set.mem_univ j)] at h1
       exact h1
-    · by_cases hb : ∃ j : J, j.1 = b
+    · by_cases hb : ∃ j : J, j.val = b
       · obtain ⟨j, rfl⟩ := hb
         rw [parabolicRootEmb_def, Finsupp.lmapDomain_apply,
           Finsupp.mapDomain_apply' Set.univ w (Set.subset_univ _) Subtype.val_injective.injOn
@@ -674,7 +680,7 @@ theorem parabolicRootEmb_mem_posGeometricRoots_iff (J : Set B) (v : J →₀ ℝ
           by_contra hiJ
           have hnotr : i ∉ Set.range (Subtype.val : J → B) := by
             rintro ⟨j, rfl⟩
-            exact hiJ j.2
+            exact hiJ j.property
           have h0 : (cs.parabolicRootEmb J v) i = 0 := by
             rw [parabolicRootEmb_def, Finsupp.lmapDomain_apply]
             exact @Finsupp.mapDomain_of_notMem_range J B ℝ _ (Subtype.val : J → B) v i hnotr
@@ -686,19 +692,19 @@ theorem parabolicRootEmb_mem_posGeometricRoots_iff (J : Set B) (v : J →₀ ℝ
         exact csJ.single_mem_posGeometricRoots ⟨i, hiJ⟩
       · push Not at hsimp
         let β : cs.posGeometricRoots := ⟨cs.parabolicRootEmb J v, hv_pos⟩
-        have ht_ne : (cs.reflectionOfPosRoot β).1 ≠ 1 := by
+        have ht_ne : (cs.reflectionOfPosRoot β).val ≠ 1 := by
           intro h1
-          have hlen := (cs.reflectionOfPosRoot β).2.odd_length.pos
+          have hlen := (cs.reflectionOfPosRoot β).property.odd_length.pos
           rw [h1, cs.length_one] at hlen
           omega
         obtain ⟨i, hdesc⟩ := cs.exists_leftDescent_of_ne_one ht_ne
-        have hform_pos : 0 < M.geometricForm (Finsupp.single i 1) β.1 :=
+        have hform_pos : 0 < M.geometricForm (Finsupp.single i 1) β.val :=
           (cs.isLeftDescent_reflectionOfPosRoot_iff β (hsimp i)).mp hdesc
         have hiJ : i ∈ J := by
           by_contra hiJ
           have hform_eq : M.geometricForm (Finsupp.single i 1) (cs.parabolicRootEmb J v) =
               ∑ k ∈ v.support,
-                v k * M.geometricForm (Finsupp.single i 1) (Finsupp.single k.1 1) := by
+                v k * M.geometricForm (Finsupp.single i 1) (Finsupp.single k.val 1) := by
             conv_lhs => rw [← Finsupp.sum_single v, Finsupp.sum, map_sum, map_sum]
             refine Finset.sum_congr rfl fun k _ ↦ ?_
             rw [← mul_one (v k), ← smul_eq_mul, ← Finsupp.smul_single, map_smul,
@@ -709,7 +715,7 @@ theorem parabolicRootEmb_mem_posGeometricRoots_iff (J : Set B) (v : J →₀ ℝ
             refine Finset.sum_nonpos fun k _ ↦ mul_nonpos_of_nonneg_of_nonpos
               (((hpos_iff v).mp (cs.mem_posGeometricRoots.mp hv_pos).2).1 k) ?_
             exact CoxeterMatrix.geometricForm_single_single_le_zero_of_ne (M := M)
-              (fun (heq : i = k.1) ↦ hiJ (heq ▸ k.2))
+              (fun (heq : i = k.val) ↦ hiJ (heq ▸ k.property))
           exact lt_irrefl _ (lt_of_lt_of_le hform_pos hnonpos)
         let j : J := ⟨i, hiJ⟩
         let v' : J →₀ ℝ := csJ.geometricRepresentation (csJ.simple j) v
@@ -741,7 +747,7 @@ theorem parabolicRootEmb_mem_posGeometricRoots_iff (J : Set B) (v : J →₀ ℝ
         exact lt_asymm (cs.mem_posGeometricRoots.mp hv_pos).2 (neg_pos.mp hlt_emb)
   · obtain ⟨hroot, hpos⟩ := csJ.mem_posGeometricRoots.mp hmem
     obtain ⟨x, j, hxj⟩ := csJ.mem_geometricRoots.mp hroot
-    refine cs.mem_posGeometricRoots.mpr ⟨cs.mem_geometricRoots.mpr ⟨x.1, j.1, ?_⟩,
+    refine cs.mem_posGeometricRoots.mpr ⟨cs.mem_geometricRoots.mpr ⟨x.val, j.val, ?_⟩,
       (hpos_iff v).mpr hpos⟩
     rw [← cs.parabolicRootEmb_single J j,
       cs.geometricRepresentation_parabolicSystem_parabolicRootEmb, hxj]
@@ -760,7 +766,7 @@ theorem parabolicRootEmb_image_posGeometricRoots (J : Set B) :
     by_contra hbJ
     have hnotr : b ∉ Set.range (Subtype.val : J → B) := by
       rintro ⟨j, rfl⟩
-      exact hbJ j.2
+      exact hbJ j.property
     rw [parabolicRootEmb_def, Finsupp.lmapDomain_apply] at hb
     exact hb (@Finsupp.mapDomain_of_notMem_range J B ℝ _ (Subtype.val : J → B) v b hnotr)
   · rintro ⟨hpos, hsupp⟩
@@ -778,7 +784,7 @@ theorem parabolicRootEmb_image_posGeometricRoots (J : Set B) :
         rw [h0, parabolicRootEmb_def, Finsupp.lmapDomain_apply]
         have hnotr : b ∉ Set.range (Subtype.val : J → B) := by
           rintro ⟨j, rfl⟩
-          exact hb j.2
+          exact hb j.property
         exact @Finsupp.mapDomain_of_notMem_range J B ℝ _ (Subtype.val : J → B) v b hnotr
     refine ⟨v, (cs.parabolicRootEmb_mem_posGeometricRoots_iff J v).mp (hv_emb ▸ hpos), hv_emb⟩
 
@@ -786,7 +792,7 @@ theorem parabolicRootEmb_image_posGeometricRoots (J : Set B) :
 `cs.rootInversions x.1` for every `x : cs.parabolic J`. -/
 theorem parabolicRootEmb_image_rootInversions (J : Set B) (x : cs.parabolic J) :
     cs.parabolicRootEmb J '' (cs.parabolicSystem J).rootInversions x =
-      cs.rootInversions x.1 := by
+      cs.rootInversions x.val := by
   let csJ := cs.parabolicSystem J
   ext β
   simp only [Set.mem_image]
@@ -797,7 +803,7 @@ theorem parabolicRootEmb_image_rootInversions (J : Set B) (x : cs.parabolic J) :
     refine ⟨(cs.parabolicRootEmb_mem_posGeometricRoots_iff J v).mpr hv_pos, ?_⟩
     have hm_pos : -csJ.geometricRepresentation x⁻¹ v ∈ csJ.posGeometricRoots :=
       csJ.neg_mem_posGeometricRoots_iff.mpr hv_neg
-    have hact : cs.geometricRepresentation x.1⁻¹ (cs.parabolicRootEmb J v) =
+    have hact : cs.geometricRepresentation x.val⁻¹ (cs.parabolicRootEmb J v) =
         -cs.parabolicRootEmb J (-csJ.geometricRepresentation x⁻¹ v) := by
       have h := cs.geometricRepresentation_parabolicSystem_parabolicRootEmb J x⁻¹ v
       rw [Subgroup.coe_inv] at h
@@ -806,16 +812,16 @@ theorem parabolicRootEmb_image_rootInversions (J : Set B) (x : cs.parabolic J) :
     exact (cs.parabolicRootEmb_mem_posGeometricRoots_iff J _).mpr hm_pos
   · rintro ⟨hβ_pos, hβ_neg⟩
     have hβ_sub : β ∈ cs.posSubRoots (cs.parabolic J) := by
-      have hsub := cs.leftInversions_subset_parabolic x.2
-      have hmemL : (cs.reflectionOfPosRoot ⟨β, hβ_pos⟩).1 ∈ cs.parabolic J :=
-        hsub ((cs.mem_leftInversions_reflectionOfPosRoot_iff x.1 ⟨β, hβ_pos⟩).mpr
+      have hsub := cs.leftInversions_subset_parabolic x.property
+      have hmemL : (cs.reflectionOfPosRoot ⟨β, hβ_pos⟩).val ∈ cs.parabolic J :=
+        hsub ((cs.mem_leftInversions_reflectionOfPosRoot_iff x.val ⟨β, hβ_pos⟩).mpr
           (cs.mem_rootInversions.mpr ⟨hβ_pos, hβ_neg⟩))
       exact ⟨hβ_pos, hmemL⟩
     obtain ⟨v, hv_pos, rfl⟩ := (cs.parabolicRootEmb_image_posGeometricRoots J) ▸ hβ_sub
     refine ⟨v, csJ.mem_rootInversions.mpr ⟨hv_pos, csJ.neg_mem_posGeometricRoots_iff.mp ?_⟩, rfl⟩
     refine (cs.parabolicRootEmb_mem_posGeometricRoots_iff J _).mp ?_
     have hact : cs.parabolicRootEmb J (-csJ.geometricRepresentation x⁻¹ v) =
-        -cs.geometricRepresentation x.1⁻¹ (cs.parabolicRootEmb J v) := by
+        -cs.geometricRepresentation x.val⁻¹ (cs.parabolicRootEmb J v) := by
       have h := cs.geometricRepresentation_parabolicSystem_parabolicRootEmb J x⁻¹ v
       rw [Subgroup.coe_inv] at h
       rw [map_neg, h]
@@ -875,13 +881,13 @@ theorem isTwoClosed_posSubRoots_parabolic (J : Set B) :
       simp at hb
     | add x y _ _ hx hy =>
       intro b hb
-      rw [Finsupp.add_apply] at hb
+      rw [add_apply] at hb
       by_cases hxb : x b = 0
       · rw [hxb, zero_add] at hb; exact hy b hb
       · exact hx b hxb
     | smul c x _ hx =>
       intro b hb
-      rw [Finsupp.smul_apply, NNReal.smul_def, smul_eq_mul] at hb
+      rw [smul_apply, NNReal.smul_def, smul_eq_mul] at hb
       exact hx b (right_ne_zero_of_mul hb)
   exact hsupp_sub γ hγ_span k hk
 
@@ -951,14 +957,14 @@ greatest element in right weak order of `{z : W | cs.RightWeakLE z u ∧ α ∉ 
 theorem isGreatest_antiCarriers_rightWeakInf {u : W} {α : B →₀ ℝ}
     (hα : α ∈ cs.rootInversions u)
     (hlen : cs.length ((cs.reflectionOfPosRoot
-        ⟨α, cs.rootInversions_subset_posGeometricRoots u hα⟩).1 * u) + 1 = cs.length u) :
+        ⟨α, cs.rootInversions_subset_posGeometricRoots u hα⟩).val * u) + 1 = cs.length u) :
     let α₀ : cs.posGeometricRoots := ⟨α, cs.rootInversions_subset_posGeometricRoots u hα⟩
-    let v := cs.rightWeakInf u ((cs.reflectionOfPosRoot α₀).1 * u)
+    let v := cs.rightWeakInf u ((cs.reflectionOfPosRoot α₀).val * u)
     cs.RightWeakLE v u ∧ α ∉ cs.rootInversions v ∧
       ∀ z : W, cs.RightWeakLE z u → α ∉ cs.rootInversions z → cs.RightWeakLE z v := by
   intro α₀ v
-  set t := (cs.reflectionOfPosRoot α₀).1
-  have htR : cs.IsReflection t := (cs.reflectionOfPosRoot α₀).2
+  set t := (cs.reflectionOfPosRoot α₀).val
+  have htR : cs.IsReflection t := (cs.reflectionOfPosRoot α₀).property
   have hv_le_u : cs.RightWeakLE v u := cs.rightWeakInf_le_left u (t * u)
   have hv_le_tu : cs.RightWeakLE v (t * u) := cs.rightWeakInf_le_right u (t * u)
   have hα_not_tu : α ∉ cs.rootInversions (t * u) := by
@@ -978,35 +984,35 @@ theorem isGreatest_antiCarriers_rightWeakInf {u : W} {α : B →₀ ℝ}
   have hzinv_pos : cs.geometricRepresentation z⁻¹ α ∈ cs.posGeometricRoots := by
     have hroot : cs.geometricRepresentation z⁻¹ α ∈ cs.geometricRoots :=
       (cs.geometricRepresentation_apply_mem_geometricRoots_iff z⁻¹).mpr
-        (cs.mem_posGeometricRoots.mp α₀.2).1
+        (cs.mem_posGeometricRoots.mp α₀.property).1
     refine cs.mem_posGeometricRoots.mpr
       ⟨hroot, (cs.pos_or_neg_of_mem_geometricRoots hroot).resolve_right fun hneg ↦ ?_⟩
-    exact hαz (cs.mem_rootInversions.mpr ⟨α₀.2, cs.mem_negGeometricRoots.mpr ⟨hroot, hneg⟩⟩)
+    exact hαz (cs.mem_rootInversions.mpr ⟨α₀.property, cs.mem_negGeometricRoots.mpr ⟨hroot, hneg⟩⟩)
   let β₀ : cs.posGeometricRoots := ⟨cs.geometricRepresentation z⁻¹ α, hzinv_pos⟩
-  have hconj : z⁻¹ * t * z = (cs.reflectionOfPosRoot β₀).1 := by
-    obtain ⟨g, i, hgi⟩ := cs.mem_geometricRoots.mp (cs.mem_posGeometricRoots.mp α₀.2).1
+  have hconj : z⁻¹ * t * z = (cs.reflectionOfPosRoot β₀).val := by
+    obtain ⟨g, i, hgi⟩ := cs.mem_geometricRoots.mp (cs.mem_posGeometricRoots.mp α₀.property).1
     have ht_eq : t = g * cs.simple i * g⁻¹ := cs.reflectionOfPosRoot_coe_of_eq hgi
-    have horb : cs.geometricRepresentation (z⁻¹ * g) (Finsupp.single i 1) = β₀.1 := by
+    have horb : cs.geometricRepresentation (z⁻¹ * g) (Finsupp.single i 1) = β₀.val := by
       change _ = cs.geometricRepresentation z⁻¹ α
       rw [map_mul, mul_apply_eq_comp, hgi]
     rw [cs.reflectionOfPosRoot_coe_of_eq horb, ht_eq]
     group
-  have hβ_inv_b : β₀.1 ∈ cs.rootInversions b := by
+  have hβ_inv_b : β₀.val ∈ cs.rootInversions b := by
     have hprod_inv :=
       (cs.rootInversions_mul_of_length_add (u := z) (v := b) (hub ▸ hzu.symm)).1
     have hα_zb : α ∈ cs.rootInversions (z * b) := hub ▸ hα
     rw [hprod_inv] at hα_zb
     rcases hα_zb with hL | ⟨γ, hγb, hγeq⟩
     · exact absurd hL hαz
-    · have : γ = β₀.1 := by
+    · have : γ = β₀.val := by
         dsimp only [β₀]
         rw [← hγeq, Representation.inv_self_apply]
       rwa [← this]
-  have hβ_lt : cs.length ((cs.reflectionOfPosRoot β₀).1 * b) < cs.length b :=
+  have hβ_lt : cs.length ((cs.reflectionOfPosRoot β₀).val * b) < cs.length b :=
     (cs.mem_leftInversions.mp ((cs.mem_leftInversions_reflectionOfPosRoot_iff b β₀).mpr hβ_inv_b)).2
-  have hzb_eq : z⁻¹ * (t * u) = (cs.reflectionOfPosRoot β₀).1 * b := by
+  have hzb_eq : z⁻¹ * (t * u) = (cs.reflectionOfPosRoot β₀).val * b := by
     calc z⁻¹ * (t * u) = (z⁻¹ * t * z) * (z⁻¹ * u) := by group
-      _ = (cs.reflectionOfPosRoot β₀).1 * b := by rw [hconj]
+      _ = (cs.reflectionOfPosRoot β₀).val * b := by rw [hconj]
   have htri : cs.length (t * u) ≤ cs.length z + cs.length (z⁻¹ * (t * u)) := by
     have h := cs.length_mul_le z (z⁻¹ * (t * u))
     rwa [mul_inv_cancel_left] at h
@@ -1014,9 +1020,9 @@ theorem isGreatest_antiCarriers_rightWeakInf {u : W} {α : B →₀ ℝ}
   dsimp only [t] at htri ⊢
   have hzu' : cs.length u = cs.length z + cs.length b := hzu.symm
   rw [hzu'] at hlen
-  have htri' : cs.length ((cs.reflectionOfPosRoot α₀).1 * u) ≤
-      cs.length z + cs.length ((cs.reflectionOfPosRoot β₀).1 * b) := htri
-  have hlen' : cs.length ((cs.reflectionOfPosRoot α₀).1 * u) + 1 =
+  have htri' : cs.length ((cs.reflectionOfPosRoot α₀).val * u) ≤
+      cs.length z + cs.length ((cs.reflectionOfPosRoot β₀).val * b) := htri
+  have hlen' : cs.length ((cs.reflectionOfPosRoot α₀).val * u) + 1 =
       cs.length z + cs.length b := hlen
   omega
 
@@ -1040,7 +1046,7 @@ theorem isTwoBiclosed_iff_exists_rootInversions_of_finite {A : Set (B →₀ ℝ
         obtain ⟨β₀, hβ₀⟩ := hne
         have hne_fin : Nonempty hAfin.toFinset := ⟨⟨β₀, hAfin.mem_toFinset.mpr hβ₀⟩⟩
         obtain ⟨⟨β, hβA⟩, hmin⟩ :=
-          Finite.exists_min (fun x : hAfin.toFinset ↦ cs.rootDepth x.1)
+          Finite.exists_min (fun x : hAfin.toFinset ↦ cs.rootDepth x.val)
         exact ⟨β, hAfin.mem_toFinset.mp hβA, fun γ hγ ↦ hmin ⟨γ, hAfin.mem_toFinset.mpr hγ⟩⟩
       obtain ⟨β, hβA, hβ_min⟩ := hex_min
       have hβ_pos : β ∈ cs.posGeometricRoots := hAbic.1.1 hβA
@@ -1050,9 +1056,9 @@ theorem isTwoBiclosed_iff_exists_rootInversions_of_finite {A : Set (B →₀ ℝ
           exact ⟨i, hβA⟩
         · push Not at hsimp
           let β₀ : cs.posGeometricRoots := ⟨β, hβ_pos⟩
-          have ht_ne : (cs.reflectionOfPosRoot β₀).1 ≠ 1 := by
+          have ht_ne : (cs.reflectionOfPosRoot β₀).val ≠ 1 := by
             intro h1
-            have hlen := (cs.reflectionOfPosRoot β₀).2.odd_length.pos
+            have hlen := (cs.reflectionOfPosRoot β₀).property.odd_length.pos
             rw [h1, cs.length_one] at hlen
             omega
           obtain ⟨i, hdesc⟩ := cs.exists_leftDescent_of_ne_one ht_ne
@@ -1130,7 +1136,7 @@ theorem isTwoBiclosed_iff_exists_rootInversions_of_finite {A : Set (B →₀ ℝ
             have hlt : -αᵢ < 0 := neg_lt_zero.mpr
               (cs.mem_posGeometricRoots.mp (cs.single_mem_posGeometricRoots i)).2
             have hnonneg : (0 : B →₀ ℝ) ≤ (a : ℝ) • x₀ + (b : ℝ) • y₀ :=
-              add_nonneg (smul_nonneg a.2 hx₀_pos) (smul_nonneg b.2 hy₀_pos)
+              add_nonneg (smul_nonneg a.val_nonneg hx₀_pos) (smul_nonneg b.val_nonneg hy₀_pos)
             rw [← hact] at hlt
             exact lt_irrefl _ (lt_of_lt_of_le hlt hnonneg)
           have hsz_cone : cs.geometricRepresentation s z ∈ cs.rootCone {x₀, y₀} := by
@@ -1180,7 +1186,7 @@ theorem isTwoBiclosed_iff_exists_rootInversions_of_finite {A : Set (B →₀ ℝ
                 ring
               have hnonpos : z₀ ≤ 0 := by
                 rw [hcol]
-                exact neg_nonpos.mpr (smul_nonneg (add_nonneg a.2 b.2)
+                exact neg_nonpos.mpr (smul_nonneg (add_nonneg a.val_nonneg b.val_nonneg)
                   (cs.mem_posGeometricRoots.mp (cs.single_mem_posGeometricRoots i)).2.le)
               exact lt_irrefl _
                 (lt_of_le_of_lt hnonpos (cs.mem_posGeometricRoots.mp hsz_pos).2)
@@ -1191,19 +1197,20 @@ theorem isTwoBiclosed_iff_exists_rootInversions_of_finite {A : Set (B →₀ ℝ
                 rw [hsz_eq, map_smul, hsα] at h
                 have hnonpos : z₀ ≤ 0 := by
                   rw [← h]
-                  exact smul_nonpos_of_nonneg_of_nonpos a.2
+                  exact smul_nonpos_of_nonneg_of_nonpos a.val_nonneg
                     (neg_nonpos.mpr
                       (cs.mem_posGeometricRoots.mp (cs.single_mem_posGeometricRoots i)).2.le)
                 exact lt_irrefl _
                   (lt_of_le_of_lt hnonpos (cs.mem_posGeometricRoots.mp hsz_pos).2)
-              · have hb_pos : 0 < (b : ℝ) := lt_of_le_of_ne b.2 (NNReal.coe_ne_zero.mpr hb0).symm
+              · have hb_pos : 0 < (b : ℝ) :=
+                  lt_of_le_of_ne b.val_nonneg (NNReal.coe_ne_zero.mpr hb0).symm
                 have hsy_notA : cs.geometricRepresentation s y ∈ cs.posGeometricRoots \ A := by
                   refine ⟨(hmaps hy.1 hy_eq).1, fun hsyA ↦ hy.2 ?_⟩
                   refine ⟨cs.geometricRepresentation s y, ⟨hsyA, (hmaps hy.1 hy_eq).2⟩, hs_inv y⟩
                 have hsy_cone : cs.geometricRepresentation s y ∈ cs.rootCone {αᵢ, z₀} := by
                   refine cs.mem_rootCone.mpr ⟨hsy_notA.1, ?_⟩
                   rw [Submodule.mem_span_pair]
-                  refine ⟨⟨(a : ℝ) / (b : ℝ), div_nonneg a.2 hb_pos.le⟩,
+                  refine ⟨⟨(a : ℝ) / (b : ℝ), div_nonneg a.val_nonneg hb_pos.le⟩,
                     ⟨1 / (b : ℝ), div_nonneg zero_le_one hb_pos.le⟩, ?_⟩
                   have h := congrArg (cs.geometricRepresentation s) hab
                   rw [hsz_eq, map_add, map_smul, map_smul, hsα] at h
@@ -1211,7 +1218,7 @@ theorem isTwoBiclosed_iff_exists_rootInversions_of_finite {A : Set (B →₀ ℝ
                     cs.geometricRepresentation s y
                   rw [← h]
                   ext k
-                  simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.neg_apply, smul_eq_mul]
+                  simp only [add_apply, smul_apply, neg_apply, smul_eq_mul]
                   field_simp [hb_pos.ne']
                   ring
                 exact hsy_notA.2 (hAbic.1.2 hiA hz₀A hsy_cone)
@@ -1224,19 +1231,20 @@ theorem isTwoBiclosed_iff_exists_rootInversions_of_finite {A : Set (B →₀ ℝ
                 rw [hsz_eq, map_smul, hsα] at h
                 have hnonpos : z₀ ≤ 0 := by
                   rw [← h]
-                  exact smul_nonpos_of_nonneg_of_nonpos b.2
+                  exact smul_nonpos_of_nonneg_of_nonpos b.val_nonneg
                     (neg_nonpos.mpr
                       (cs.mem_posGeometricRoots.mp (cs.single_mem_posGeometricRoots i)).2.le)
                 exact lt_irrefl _
                   (lt_of_le_of_lt hnonpos (cs.mem_posGeometricRoots.mp hsz_pos).2)
-              · have ha_pos : 0 < (a : ℝ) := lt_of_le_of_ne a.2 (NNReal.coe_ne_zero.mpr ha0).symm
+              · have ha_pos : 0 < (a : ℝ) :=
+                  lt_of_le_of_ne a.val_nonneg (NNReal.coe_ne_zero.mpr ha0).symm
                 have hsx_notA : cs.geometricRepresentation s x ∈ cs.posGeometricRoots \ A := by
                   refine ⟨(hmaps hx.1 hx_eq).1, fun hsxA ↦ hx.2 ?_⟩
                   refine ⟨cs.geometricRepresentation s x, ⟨hsxA, (hmaps hx.1 hx_eq).2⟩, hs_inv x⟩
                 have hsx_cone : cs.geometricRepresentation s x ∈ cs.rootCone {αᵢ, z₀} := by
                   refine cs.mem_rootCone.mpr ⟨hsx_notA.1, ?_⟩
                   rw [Submodule.mem_span_pair]
-                  refine ⟨⟨(b : ℝ) / (a : ℝ), div_nonneg b.2 ha_pos.le⟩,
+                  refine ⟨⟨(b : ℝ) / (a : ℝ), div_nonneg b.val_nonneg ha_pos.le⟩,
                     ⟨1 / (a : ℝ), div_nonneg zero_le_one ha_pos.le⟩, ?_⟩
                   have h := congrArg (cs.geometricRepresentation s) hab
                   rw [hsz_eq, map_add, map_smul, map_smul, hsα] at h
@@ -1244,7 +1252,7 @@ theorem isTwoBiclosed_iff_exists_rootInversions_of_finite {A : Set (B →₀ ℝ
                     cs.geometricRepresentation s x
                   rw [← h]
                   ext k
-                  simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.neg_apply, smul_eq_mul]
+                  simp only [add_apply, smul_apply, neg_apply, smul_eq_mul]
                   field_simp [ha_pos.ne']
                   ring
                 exact hsx_notA.2 (hAbic.1.2 hiA hz₀A hsx_cone)

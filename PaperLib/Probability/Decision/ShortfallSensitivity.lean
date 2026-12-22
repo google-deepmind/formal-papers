@@ -4,6 +4,8 @@ public import PaperLib.Probability.Decision.RiskMeasure
 public import PaperLib.Statistics.Nonparametric.EmpiricalCdf
 
 import Mathlib.MeasureTheory.Integral.Prod
+import PaperLib.Probability.Decision.BoundedRiskMeasure
+import PaperLib.Probability.Decision.ShortfallStability
 
 /-!
 # Upper-Tail Conditional Value-at-Risk: Sensitivity, Stability, and Regularity
@@ -47,6 +49,11 @@ the tail probability level `α ∈ Set.Ioc 0 1` (including the mean boundary `α
 * `ProbabilityTheory.convexOn_rvTailCVaR`, `ProbabilityTheory.abs_rvTailCVaR_sub_le_of_lipschitz`,
   `ProbabilityTheory.lipschitzWith_rvTailCVaR`: parametric convexity and Lipschitz regularity of
   `rvTailCVaR`.
+
+## References
+
+* Siyi Wang, Zifan Wang, Karl H. Johansson, *Risk-Averse Learning with Varying Risk Levels*,
+  arXiv:2512.22986 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -71,28 +78,36 @@ lemma tailCVaR_def (μ : Measure ℝ) :
 @[simp, grind =] lemma tailCVaR_apply (μ : Measure ℝ) (α : ℝ) :
     tailCVaR μ α = expectedShortfall μ (1 - α) := by rfl
 
-/-- Upper-tail **random-variable CVaR** (`rvTailCVaR P α X = tailCVaR (P.map X) α`). -/
+/-- Upper-tail **random-variable CVaR** (`rvTailCVaR P α X = rvExpectedShortfall P (1 - α) X`). -/
 noncomputable def rvTailCVaR {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (α : ℝ)
-    (X : Ω → ℝ) : ℝ := tailCVaR (P.map X) α
+    (X : Ω → ℝ) : ℝ := rvExpectedShortfall P (1 - α) X
 
 /-- Definitional equality for `ProbabilityTheory.rvTailCVaR`. -/
 lemma rvTailCVaR_def {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (α : ℝ) :
-    rvTailCVaR P α = fun X ↦ tailCVaR (P.map X) α := by rfl
+    rvTailCVaR P α = fun X ↦ tailCVaR (P.map X) α := by
+  ext X
+  rw [rvTailCVaR, rvExpectedShortfall_apply, tailCVaR_apply]
 
 /-- Pointwise evaluation of `ProbabilityTheory.rvTailCVaR`. -/
 @[simp, grind =] lemma rvTailCVaR_apply {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (α : ℝ)
-    (X : Ω → ℝ) : rvTailCVaR P α X = tailCVaR (P.map X) α := by rfl
+    (X : Ω → ℝ) : rvTailCVaR P α X = tailCVaR (P.map X) α := by
+  rw [rvTailCVaR, rvExpectedShortfall_apply, tailCVaR_apply]
 
-/-- Upper-tail **Rockafellar–Uryasev objective** `v + α⁻¹ * ∫ x, max (x - v) 0 ∂μ`. -/
-noncomputable def tailRUObj (μ : Measure ℝ) (α v : ℝ) : ℝ := v + α⁻¹ * ∫ x, max (x - v) 0 ∂μ
+/-- Upper-tail **Rockafellar–Uryasev objective**
+(`tailRUObj μ α v = rockafellarUryasevObj μ (1 - α) v`). -/
+noncomputable def tailRUObj (μ : Measure ℝ) (α v : ℝ) : ℝ :=
+  rockafellarUryasevObj μ (1 - α) v
 
 /-- Definitional equality for `ProbabilityTheory.tailRUObj`. -/
 lemma tailRUObj_def (μ : Measure ℝ) (α : ℝ) :
-    tailRUObj μ α = fun v ↦ v + α⁻¹ * ∫ x, max (x - v) 0 ∂μ := by rfl
+    tailRUObj μ α = fun v ↦ v + α⁻¹ * ∫ x, max (x - v) 0 ∂μ := by
+  ext v
+  rw [tailRUObj, rockafellarUryasevObj_apply, sub_sub_cancel]
 
 /-- Pointwise evaluation of `ProbabilityTheory.tailRUObj`. -/
 @[simp, grind =] lemma tailRUObj_apply (μ : Measure ℝ) (α v : ℝ) :
-    tailRUObj μ α v = v + α⁻¹ * ∫ x, max (x - v) 0 ∂μ := by rfl
+    tailRUObj μ α v = v + α⁻¹ * ∫ x, max (x - v) 0 ∂μ := by
+  rw [tailRUObj, rockafellarUryasevObj_apply, sub_sub_cancel]
 
 /-- Upper-tail **Value-at-Risk** (`tailVaR μ α = valueAtRisk μ (1 - α)`). -/
 noncomputable def tailVaR (μ : Measure ℝ) (α : ℝ) : ℝ := valueAtRisk μ (1 - α)
@@ -120,19 +135,9 @@ private lemma integrable_id_of_ae_mem_Icc {μ : Measure ℝ} [IsFiniteMeasure μ
   · have hb : |b| ≤ max |a| |b| := le_max_right _ _
     linarith [le_abs_self b, hx.2]
 
-private lemma integrable_id_map_of_integrable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {X : Ω → ℝ} (hX : Integrable X P) : Integrable id (P.map X) :=
-  (integrable_map_measure aestronglyMeasurable_id hX.aemeasurable).mpr hX
-
-private lemma isProbabilityMeasure_map_of_integrable {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} (hX : Integrable X P) :
-    IsProbabilityMeasure (P.map X) :=
-  (Measure.isProbabilityMeasure_map_iff hX.aemeasurable).mpr ‹_›
-
 /-- Bridge identifying `tailRUObj μ α v` with `rockafellarUryasevObj μ (1 - α) v`. -/
 theorem tailRUObj_eq_rockafellarUryasevObj (μ : Measure ℝ) (α v : ℝ) :
-    tailRUObj μ α v = rockafellarUryasevObj μ (1 - α) v := by
-  rw [tailRUObj_apply, rockafellarUryasevObj_apply, sub_sub_cancel]
+    tailRUObj μ α v = rockafellarUryasevObj μ (1 - α) v := by rfl
 
 /-- At tail probability `α = 1`, `tailCVaR μ 1` equals the mean `∫ x, x ∂μ`. -/
 theorem tailCVaR_one (μ : Measure ℝ) [IsProbabilityMeasure μ] :
@@ -144,15 +149,10 @@ for every threshold `v : ℝ` (including the mean boundary `α = 1`). -/
 theorem tailCVaR_le_tailRUObj {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : Integrable id μ)
     {α : ℝ} (hα : α ∈ Set.Ioc 0 1) (v : ℝ) :
     tailCVaR μ α ≤ tailRUObj μ α v := by
-  rcases hα.2.eq_or_lt with rfl | hlt
-  · rw [tailCVaR_one, tailRUObj_apply, inv_one, one_mul]
-    have hcall := callPayoff_integral_le_callPriceMeasure hμ v
-    simp only [callPayoff_apply, callPriceMeasure_apply] at hcall
-    have hsub : (∫ y, y ∂μ) - v ≤ ∫ y, max (y - v) 0 ∂μ :=
-      (le_max_left ((∫ y, y ∂μ) - v) 0).trans hcall
-    linarith
-  · rw [tailCVaR_apply, tailRUObj_eq_rockafellarUryasevObj]
-    exact expectedShortfall_le_rockafellarUryasevObj hμ ⟨sub_pos.mpr hlt, sub_lt_self 1 hα.1⟩ v
+  have h1α : 1 - α ∈ Set.Ico 0 1 := ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩
+  have hle := rvExpectedShortfall_le_rockafellarUryasev h1α hμ v
+  simpa only [rvExpectedShortfall_apply, Measure.map_id, id_eq, sub_sub_cancel,
+    ← tailCVaR_apply, ← tailRUObj_apply] using hle
 
 /-- **Rockafellar–Uryasev attainment for `α ∈ Set.Ioo 0 1`**:
 `tailRUObj μ α (tailVaR μ α) = tailCVaR μ α`. -/
@@ -198,21 +198,8 @@ theorem exists_tailRUObj_eq_tailCVaR_of_ae_mem_Icc {μ : Measure ℝ} [IsProbabi
 then `|tailCVaR μ α| ≤ U` for every `α ∈ Set.Ioc 0 1`. -/
 theorem abs_tailCVaR_le_of_ae_abs_le {μ : Measure ℝ} [IsProbabilityMeasure μ]
     {α : ℝ} (hα : α ∈ Set.Ioc 0 1) {U : ℝ} (hU : 0 ≤ U) (hbound : ∀ᵐ x ∂μ, |x| ≤ U) :
-    |tailCVaR μ α| ≤ U := by
-  have hmem : ∀ᵐ x ∂μ, x ∈ Set.Icc (-U) U := hbound.mono fun _ hx ↦ abs_le.mp hx
-  have hμ : Integrable id μ := integrable_id_of_ae_mem_Icc hmem
-  obtain ⟨v, hv, hv_eq⟩ := exists_tailRUObj_eq_tailCVaR_of_ae_mem_Icc hα (neg_le_self hU) hmem
-  have hlo : -U ≤ tailCVaR μ α := by
-    have hnn : 0 ≤ α⁻¹ * ∫ x, max (x - v) 0 ∂μ :=
-      mul_nonneg (inv_nonneg.mpr hα.1.le) (integral_nonneg fun _ ↦ le_max_right _ _)
-    linarith [hv.1, hv_eq, tailRUObj_apply μ α v]
-  have hhi : tailCVaR μ α ≤ U := by
-    have hzero : (fun x : ℝ ↦ max (x - U) 0) =ᵐ[μ] fun _ ↦ 0 :=
-      hmem.mono fun x hx ↦ max_eq_right (sub_nonpos.mpr hx.2)
-    have hle := tailCVaR_le_tailRUObj hμ hα U
-    rw [tailRUObj_apply, integral_congr_ae hzero, integral_zero, mul_zero, add_zero] at hle
-    exact hle
-  exact abs_le.mpr ⟨hlo, hhi⟩
+    |tailCVaR μ α| ≤ U :=
+  abs_expectedShortfall_le_of_ae_abs_le hU hbound ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩
 
 end TailRUBridge
 
@@ -220,67 +207,34 @@ section TailCVaRCoherence
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
-private lemma rvTailCVaR_eq_rvExpectedShortfall
-    (P : Measure Ω) (α : ℝ) (X : Ω → ℝ) :
-    rvTailCVaR P α X = rvExpectedShortfall P (1 - α) X := by
-  rw [rvTailCVaR_apply, tailCVaR_apply, rvExpectedShortfall_apply]
-
-private lemma rvTailCVaR_one_eq_integral
-    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} (hX : Integrable X P) :
-    rvTailCVaR P 1 X = ∫ ω, X ω ∂P := by
-  have hPX := isProbabilityMeasure_map_of_integrable hX
-  rw [rvTailCVaR_apply, tailCVaR_one]
-  exact integral_map hX.aemeasurable aestronglyMeasurable_id
-
 /-- `rvTailCVaR` is invariant under `P`-almost-everywhere equality. -/
 theorem rvTailCVaR_congr_ae {P : Measure Ω} {α : ℝ} {X Y : Ω → ℝ} (hXY : X =ᵐ[P] Y) :
-    rvTailCVaR P α X = rvTailCVaR P α Y := by
-  rw [rvTailCVaR_eq_rvExpectedShortfall, rvTailCVaR_eq_rvExpectedShortfall]
-  exact rvExpectedShortfall_congr_ae hXY
+    rvTailCVaR P α X = rvTailCVaR P α Y :=
+  rvExpectedShortfall_congr_ae hXY
 
 /-- **Almost-everywhere monotonicity of `rvTailCVaR`** across `α ∈ Set.Ioc 0 1`. -/
 theorem rvTailCVaR_mono_ae {P : Measure Ω} [IsProbabilityMeasure P] {α : ℝ}
     (hα : α ∈ Set.Ioc 0 1) {X Y : Ω → ℝ} (hX : Integrable X P) (hY : Integrable Y P)
-    (hXY : X ≤ᵐ[P] Y) : rvTailCVaR P α X ≤ rvTailCVaR P α Y := by
-  rcases hα.2.eq_or_lt with rfl | hlt
-  · rw [rvTailCVaR_one_eq_integral hX, rvTailCVaR_one_eq_integral hY]
-    exact integral_mono_ae hX hY hXY
-  · rw [rvTailCVaR_eq_rvExpectedShortfall, rvTailCVaR_eq_rvExpectedShortfall]
-    exact rvExpectedShortfall_mono_ae ⟨sub_pos.mpr hlt, sub_lt_self 1 hα.1⟩ hX hY hXY
+    (hXY : X ≤ᵐ[P] Y) : rvTailCVaR P α X ≤ rvTailCVaR P α Y :=
+  rvExpectedShortfall_mono_ae_Ico ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩ hX hY hXY
 
 /-- **Cash-translation equivariance of `rvTailCVaR`** across `α ∈ Set.Ioc 0 1`. -/
 theorem rvTailCVaR_add_const {P : Measure Ω} [IsProbabilityMeasure P] {α : ℝ}
     (hα : α ∈ Set.Ioc 0 1) {X : Ω → ℝ} (hX : Integrable X P) (c : ℝ) :
-    rvTailCVaR P α (fun ω ↦ X ω + c) = rvTailCVaR P α X + c := by
-  rcases hα.2.eq_or_lt with rfl | hlt
-  · have hXc : Integrable (fun ω ↦ X ω + c) P := hX.add (integrable_const c)
-    rw [rvTailCVaR_one_eq_integral hXc, rvTailCVaR_one_eq_integral hX,
-      integral_add hX (integrable_const c), integral_const, probReal_univ, one_smul]
-  · rw [rvTailCVaR_eq_rvExpectedShortfall, rvTailCVaR_eq_rvExpectedShortfall]
-    exact rvExpectedShortfall_add_const ⟨sub_pos.mpr hlt, sub_lt_self 1 hα.1⟩ hX c
+    rvTailCVaR P α (fun ω ↦ X ω + c) = rvTailCVaR P α X + c :=
+  rvExpectedShortfall_add_const_Ico ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩ hX c
 
 /-- **Positive homogeneity of `rvTailCVaR`** for `0 ≤ c` across `α ∈ Set.Ioc 0 1`. -/
 theorem rvTailCVaR_const_mul_of_nonneg {P : Measure Ω} [IsProbabilityMeasure P] {α : ℝ}
     (hα : α ∈ Set.Ioc 0 1) {X : Ω → ℝ} (hX : Integrable X P) {c : ℝ} (hc : 0 ≤ c) :
-    rvTailCVaR P α (fun ω ↦ c * X ω) = c * rvTailCVaR P α X := by
-  rcases hα.2.eq_or_lt with rfl | hlt
-  · have hcX : Integrable (fun ω ↦ c * X ω) P := hX.const_mul c
-    rw [rvTailCVaR_one_eq_integral hcX, rvTailCVaR_one_eq_integral hX, integral_const_mul]
-  · rw [rvTailCVaR_eq_rvExpectedShortfall, rvTailCVaR_eq_rvExpectedShortfall]
-    exact rvExpectedShortfall_const_mul_of_nonneg ⟨sub_pos.mpr hlt, sub_lt_self 1 hα.1⟩ hX hc
+    rvTailCVaR P α (fun ω ↦ c * X ω) = c * rvTailCVaR P α X :=
+  rvExpectedShortfall_const_mul_of_nonneg_Ico ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩ hX hc
 
 /-- **Subadditivity of `rvTailCVaR`** across `α ∈ Set.Ioc 0 1`. -/
 theorem rvTailCVaR_add_le {P : Measure Ω} [IsProbabilityMeasure P] {α : ℝ}
     (hα : α ∈ Set.Ioc 0 1) {X Y : Ω → ℝ} (hX : Integrable X P) (hY : Integrable Y P) :
-    rvTailCVaR P α (X + Y) ≤ rvTailCVaR P α X + rvTailCVaR P α Y := by
-  rcases hα.2.eq_or_lt with rfl | hlt
-  · have hXY : Integrable (X + Y) P := hX.add hY
-    rw [rvTailCVaR_one_eq_integral hXY, rvTailCVaR_one_eq_integral hX,
-      rvTailCVaR_one_eq_integral hY]
-    simp only [Pi.add_apply, integral_add hX hY, le_rfl]
-  · rw [rvTailCVaR_eq_rvExpectedShortfall, rvTailCVaR_eq_rvExpectedShortfall,
-      rvTailCVaR_eq_rvExpectedShortfall]
-    exact rvExpectedShortfall_add_le ⟨sub_pos.mpr hlt, sub_lt_self 1 hα.1⟩ hX hY
+    rvTailCVaR P α (X + Y) ≤ rvTailCVaR P α X + rvTailCVaR P α Y :=
+  rvExpectedShortfall_add_le_Ico ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩ hX hY
 
 end TailCVaRCoherence
 
@@ -419,15 +373,13 @@ private lemma rvTailCVaR_sub_rvTailCVaR_le {Ω : Type*} [MeasurableSpace Ω]
     linarith [le_abs_self (X ω - Y ω)]
   have hmono := rvTailCVaR_mono_ae hα hX (hY.add hZ) hle_pt
   have hadd := rvTailCVaR_add_le hα hY hZ
-  have hPZ := isProbabilityMeasure_map_of_integrable hZ
-  have hZ_id : Integrable id (P.map Z) := integrable_id_map_of_integrable hZ
-  have hru := tailCVaR_le_tailRUObj hZ_id hα 0
-  rw [tailRUObj_apply, zero_add, ← rvTailCVaR_apply (P := P) (α := α) (X := Z),
-    integral_map hZ.aemeasurable (Continuous.aestronglyMeasurable (by fun_prop))] at hru
-  simp only [sub_zero] at hru
+  have hru := rvExpectedShortfall_le_rockafellarUryasev
+    ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩ hZ 0
+  simp only [zero_add, sub_sub_cancel, sub_zero] at hru
   have hmax : (fun ω ↦ max (Z ω) 0) = fun ω ↦ |X ω - Y ω| := by
     ext ω; exact max_eq_left (abs_nonneg _)
   rw [hmax] at hru
+  have hru' : rvTailCVaR P α Z ≤ α⁻¹ * ∫ ω, |X ω - Y ω| ∂P := hru
   linarith
 
 /-- **General `L¹` function-perturbation bound for `rvTailCVaR`**: without convexity or boundedness
@@ -534,14 +486,6 @@ theorem tailCVaR_eq_sub_integral_cdf {μ : Measure ℝ} [IsProbabilityMeasure μ
       Set.univ_inter, Real.volume_real_Ioo_of_le (by linarith [hα.1] : 1 - α ≤ 1),
       sub_sub_cancel, smul_eq_mul, mul_sub, inv_mul_cancel_left₀ hα.1.ne']
 
-private lemma integrableOn_max_cdf_sub {μ : Measure ℝ} {a b α : ℝ} :
-    IntegrableOn (fun t ↦ max (cdf μ t - (1 - α)) 0) (Set.Ioo a b) := by
-  refine IntegrableOn.of_bound (by simp)
-    (((monotone_cdf μ).measurable.sub measurable_const).max measurable_const).aestronglyMeasurable
-    (max (1 - (1 - α)) 0) (Eventually.of_forall fun t ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
-  exact max_le_max (sub_le_sub_right (cdf_le_one μ t) _) le_rfl
-
 /-- **Kolmogorov–Smirnov stability of `tailCVaR` on `[a, b]`**: if `a ≤ b` and both `μ` and `ν`
 are supported almost everywhere in `Set.Icc a b`, then
 `|tailCVaR μ α - tailCVaR ν α| ≤ ((b - a) / α) * kolmogorovSmirnovDist μ ν`
@@ -551,37 +495,9 @@ theorem abs_tailCVaR_sub_tailCVaR_le_ks_of_Icc {μ ν : Measure ℝ}
     {a b : ℝ} (hab : a ≤ b) (hμ : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) (hν : ∀ᵐ x ∂ν, x ∈ Set.Icc a b)
     {α : ℝ} (hα : α ∈ Set.Ioc 0 1) :
     |tailCVaR μ α - tailCVaR ν α| ≤ ((b - a) / α) * kolmogorovSmirnovDist μ ν := by
-  rw [tailCVaR_eq_sub_integral_cdf hab hμ hα, tailCVaR_eq_sub_integral_cdf hab hν hα]
-  have hdiff :
-      (b - α⁻¹ * ∫ t in Set.Ioo a b, max (cdf μ t - (1 - α)) 0) -
-          (b - α⁻¹ * ∫ t in Set.Ioo a b, max (cdf ν t - (1 - α)) 0) =
-        α⁻¹ * ∫ t in Set.Ioo a b,
-          (max (cdf ν t - (1 - α)) 0 - max (cdf μ t - (1 - α)) 0) := by
-    rw [integral_sub integrableOn_max_cdf_sub integrableOn_max_cdf_sub]
-    ring
-  rw [hdiff, abs_mul, abs_of_pos (inv_pos.mpr hα.1)]
-  have hint_le : |∫ t in Set.Ioo a b, (max (cdf ν t - (1 - α)) 0 - max (cdf μ t - (1 - α)) 0)| ≤
-      (b - a) * kolmogorovSmirnovDist μ ν := by
-    calc |∫ t in Set.Ioo a b, (max (cdf ν t - (1 - α)) 0 - max (cdf μ t - (1 - α)) 0)|
-        ≤ ∫ t in Set.Ioo a b, |max (cdf ν t - (1 - α)) 0 - max (cdf μ t - (1 - α)) 0| := by
-          simpa only [Real.norm_eq_abs] using
-            norm_integral_le_integral_norm
-              (μ := volume.restrict (Set.Ioo a b))
-              (fun t ↦ max (cdf ν t - (1 - α)) 0 - max (cdf μ t - (1 - α)) 0)
-      _ ≤ ∫ _ in Set.Ioo a b, kolmogorovSmirnovDist μ ν := by
-          refine setIntegral_mono_on
-            (integrableOn_max_cdf_sub.sub integrableOn_max_cdf_sub).abs
-            (integrableOn_const (by simp)) measurableSet_Ioo fun t _ ↦ ?_
-          have hm := abs_max_sub_max_le_abs (cdf ν t - (1 - α)) (cdf μ t - (1 - α)) 0
-          rw [show (cdf ν t - (1 - α)) - (cdf μ t - (1 - α)) = -(cdf μ t - cdf ν t) by ring,
-            abs_neg] at hm
-          exact hm.trans (abs_cdf_sub_le_kolmogorovSmirnovDist μ ν t)
-      _ = (b - a) * kolmogorovSmirnovDist μ ν := by
-          rw [setIntegral_const, Real.volume_real_Ioo_of_le hab, smul_eq_mul]
-  calc α⁻¹ * |∫ t in Set.Ioo a b, (max (cdf ν t - (1 - α)) 0 - max (cdf μ t - (1 - α)) 0)|
-      ≤ α⁻¹ * ((b - a) * kolmogorovSmirnovDist μ ν) :=
-        mul_le_mul_of_nonneg_left hint_le (inv_pos.mpr hα.1).le
-    _ = ((b - a) / α) * kolmogorovSmirnovDist μ ν := by ring
+  have h1α : 1 - α ∈ Set.Ico 0 1 := ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩
+  simpa only [tailCVaR_apply, sub_sub_cancel] using
+    abs_expectedShortfall_sub_le_kolmogorovSmirnovDist hab hμ hν h1α
 
 /-- **Kolmogorov–Smirnov stability of `tailCVaR` under `|x| ≤ U`**: if `0 ≤ U` and `|x| ≤ U`
 holds almost everywhere under both `μ` and `ν`, then
@@ -592,9 +508,9 @@ theorem abs_tailCVaR_sub_tailCVaR_le_two_mul_ks {μ ν : Measure ℝ}
     {U : ℝ} (hU : 0 ≤ U) (hμ : ∀ᵐ x ∂μ, |x| ≤ U) (hν : ∀ᵐ x ∂ν, |x| ≤ U)
     {α : ℝ} (hα : α ∈ Set.Ioc 0 1) :
     |tailCVaR μ α - tailCVaR ν α| ≤ (2 * U / α) * kolmogorovSmirnovDist μ ν := by
-  have hle := abs_tailCVaR_sub_tailCVaR_le_ks_of_Icc (neg_le_self hU)
-    (hμ.mono fun _ hx ↦ abs_le.mp hx) (hν.mono fun _ hx ↦ abs_le.mp hx) hα
-  simpa only [sub_neg_eq_add, ← two_mul] using hle
+  have h1α : 1 - α ∈ Set.Ico 0 1 := ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩
+  simpa only [tailCVaR_apply, sub_sub_cancel] using
+    abs_expectedShortfall_sub_le_of_abs_le hU hμ hν h1α
 
 /-- **Kolmogorov–Smirnov stability of `tailCVaR` on `[0, U]`**: if `0 ≤ U` and `x ∈ Set.Icc 0 U`
 holds almost everywhere under both `μ` and `ν`, then
@@ -605,14 +521,14 @@ theorem abs_tailCVaR_sub_tailCVaR_le_ks_of_nonneg {μ ν : Measure ℝ}
     {U : ℝ} (hU : 0 ≤ U) (hμ : ∀ᵐ x ∂μ, x ∈ Set.Icc 0 U) (hν : ∀ᵐ x ∂ν, x ∈ Set.Icc 0 U)
     {α : ℝ} (hα : α ∈ Set.Ioc 0 1) :
     |tailCVaR μ α - tailCVaR ν α| ≤ (U / α) * kolmogorovSmirnovDist μ ν := by
-  simpa only [sub_zero] using abs_tailCVaR_sub_tailCVaR_le_ks_of_Icc hU hμ hν hα
+  have h1α : 1 - α ∈ Set.Ico 0 1 := ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩
+  simpa only [tailCVaR_apply, sub_sub_cancel] using
+    abs_expectedShortfall_sub_le_of_Icc_zero hU hμ hν h1α
 
 /-- Point-mass evaluation: `tailCVaR (Measure.dirac c) α = c` for every `α ∈ Set.Ioc 0 1`. -/
 theorem tailCVaR_dirac (c : ℝ) {α : ℝ} (hα : α ∈ Set.Ioc 0 1) :
-    tailCVaR (Measure.dirac c) α = c := by
-  have hae : ∀ᵐ x ∂(Measure.dirac c), x ∈ Set.Icc c c := by simp
-  have heq := tailCVaR_eq_sub_integral_cdf (μ := Measure.dirac c) le_rfl hae hα
-  simpa only [Set.Ioo_self, setIntegral_empty, mul_zero, sub_zero] using heq
+    tailCVaR (Measure.dirac c) α = c :=
+  expectedShortfall_dirac c ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩
 
 /-- **Sharpness counterexample for Kolmogorov–Smirnov stability**: for `μ = Measure.dirac (-1)`
 and `ν = Measure.dirac 1` (both supported in `[-1, 1]`) and any `α ∈ Set.Ioc (1 / 2) 1`,
@@ -654,18 +570,9 @@ theorem convexOn_rvTailCVaR {E Ω : Type*} [AddCommMonoid E] [Module ℝ E] [Mea
     {α : ℝ} (hα : α ∈ Set.Ioc 0 1) {J : E → Ω → ℝ}
     (hJ_int : ∀ x ∈ S, Integrable (J x) P)
     (hJ_conv : ∀ ω, ConvexOn ℝ S (fun x ↦ J x ω)) :
-    ConvexOn ℝ S (fun x ↦ rvTailCVaR P α (J x)) := by
-  refine ⟨hS, fun x hx y hy a b ha hb hab ↦ ?_⟩
-  have hxy : a • x + b • y ∈ S := hS hx hy ha hb hab
-  have hle_pt : J (a • x + b • y) ≤ᵐ[P] (fun ω ↦ a * J x ω) + (fun ω ↦ b * J y ω) :=
-    Eventually.of_forall fun ω ↦ by
-      simpa only [Pi.add_apply, smul_eq_mul] using (hJ_conv ω).2 hx hy ha hb hab
-  have hmono := rvTailCVaR_mono_ae hα (hJ_int _ hxy)
-    (((hJ_int x hx).const_mul a).add ((hJ_int y hy).const_mul b)) hle_pt
-  have hadd := rvTailCVaR_add_le hα ((hJ_int x hx).const_mul a) ((hJ_int y hy).const_mul b)
-  rw [rvTailCVaR_const_mul_of_nonneg hα (hJ_int x hx) ha,
-    rvTailCVaR_const_mul_of_nonneg hα (hJ_int y hy) hb] at hadd
-  simpa only [smul_eq_mul] using hmono.trans hadd
+    ConvexOn ℝ S (fun x ↦ rvTailCVaR P α (J x)) :=
+  convexOn_rvExpectedShortfall_of_convexOn hS hJ_int (ae_of_all _ hJ_conv)
+    ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩
 
 /-- **Parametric Lipschitz regularity of `rvTailCVaR` on a set `S`**: if `J x` is `P`-integrable
 for all `x ∈ S` and `|J x ω - J y ω| ≤ L₀ * dist x y` uniformly in `ω`, then
@@ -699,12 +606,9 @@ theorem lipschitzWith_rvTailCVaR {E Ω : Type*} [PseudoMetricSpace E] [Measurabl
     {P : Measure Ω} [IsProbabilityMeasure P] {α : ℝ} (hα : α ∈ Set.Ioc 0 1)
     {L₀ : ℝ≥0} {J : E → Ω → ℝ} (hJ_int : ∀ x, Integrable (J x) P)
     (hJ_lip : ∀ ω, LipschitzWith L₀ (fun x ↦ J x ω)) :
-    LipschitzWith L₀ (fun x ↦ rvTailCVaR P α (J x)) := by
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [Real.dist_eq]
-  exact abs_rvTailCVaR_sub_le_of_lipschitz hα (fun z _ ↦ hJ_int z)
-    (fun ω u _ v _ ↦ by simpa only [Real.dist_eq] using (hJ_lip ω).dist_le_mul u v)
-    x (Set.mem_univ x) y (Set.mem_univ y)
+    LipschitzWith L₀ (fun x ↦ rvTailCVaR P α (J x)) :=
+  lipschitzWith_rvExpectedShortfall_of_lipschitzWith hJ_int (ae_of_all _ hJ_lip)
+    ⟨sub_nonneg.mpr hα.2, sub_lt_self 1 hα.1⟩
 
 end ParametricRegularity
 

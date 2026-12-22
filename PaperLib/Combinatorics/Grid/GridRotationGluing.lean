@@ -33,6 +33,11 @@ upper bounds for $3$-dimensional grid graphs with one or two even side lengths.
 - `Combinatorics.Grid.exists_rotation_gridGraph_two_even_one_odd`,
   `Combinatorics.Grid.graphGenus_gridGraph_le_two_even_one_odd`: rotation embedding and genus
   upper bound when `α 0` is odd and `α 1`, `α 2` are positive and even.
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,12 +251,12 @@ theorem exists_rotation_faceGlued {V₁ V₂ V ι : Type*} [Fintype V₁] [Decid
     rw [← eF.symm_apply_apply f]
     rcases he : eF f with f₁ | f₂ | ⟨t, k⟩
     · exact (rotationFaceDegree_faceGluedRotation_inl ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj
-        hbridge_inj f₁).trans (hdeg₁ f₁.1)
-    · have hne : f₂.1 ≠ rotationFaceOf G₂ ρ₂ d₂₀ := fun h ↦ hf <| by
+        hbridge_inj f₁).trans (hdeg₁ f₁.val)
+    · have hne : f₂.val ≠ rotationFaceOf G₂ ρ₂ d₂₀ := fun h ↦ hf <| by
         have hsub : f₂ = ⟨rotationFaceOf G₂ ρ₂ d₂₀, hy₂₀⟩ := Subtype.ext h
         rw [← eF.symm_apply_apply f, he, hsub]
       exact (rotationFaceDegree_faceGluedRotation_inr ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj
-        hbridge_inj f₂).trans (hdeg₂_ne f₂.1 hne)
+        hbridge_inj f₂).trans (hdeg₂_ne f₂.val hne)
     · exact rotationFaceDegree_faceGluedRotation_tube ρ₁ ρ₂ a b ha4 hb4 ha_inj hb_inj hbridge_inj
         t k
   obtain ⟨ρ, hρ, hgen, f₀, hf₀, hfne⟩ := exists_rotation_of_iso iso

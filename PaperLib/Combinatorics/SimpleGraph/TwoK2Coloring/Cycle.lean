@@ -602,7 +602,7 @@ private lemma color_case_2c_norm {G : SimpleGraph V}
     push Not at hColA
     obtain ⟨⟨z0, hz0, ht0z0⟩, hT3ne⟩ := hColA
     have hT4_e : c5T f 4 = ∅ :=
-      (hZY_dich ⟨z0, hz0, ht0z0⟩).resolve_left (Set.nonempty_iff_ne_empty.mp hT3ne)
+      (hZY_dich ⟨z0, hz0, ht0z0⟩).resolve_left (Set.ne_empty_iff_nonempty.mpr hT3ne)
     have hA2_Y : ∀ a ∈ c5A f 2, G.Adj t0 a := fun a ha ↦ by
       by_contra h
       exact not_twoK2 h2K2 ht0z0 ha.1 h ht0.2.2.2.2

@@ -47,6 +47,12 @@ $$
 * **Variational existence, comparison uniqueness, and identification** (`PDE`):
   `bouin_calvez_grenier_nadin_hopfLax_viscosity`, `bouin_calvez_grenier_nadin_uniqueness`,
   `eq_kineticHopfLax_of_isKineticHJCauchySolution`.
+
+## References
+
+* Hélène Hivert, Tino Laidin, *Numerical analysis of the large deviation regime of a kinetic
+  equation with a nonlocal Hamilton-Jacobi limit*, arXiv:2509.10323 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

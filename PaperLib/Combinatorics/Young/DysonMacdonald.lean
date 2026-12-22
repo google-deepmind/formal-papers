@@ -25,6 +25,12 @@ partitions via Han's $t$-core hook–Vandermonde formula.
   `YoungDiagram.dyson_qPochhammer_eq`, `YoungDiagram.dyson_core_coeff_eq`,
   `YoungDiagram.dyson_core_powerSeries_eq`, `YoungDiagram.dyson_powerSeries_one`,
   `YoungDiagram.dyson_coeff_two_three`.
+
+## References
+
+* Alexander Berkovich, Aritram Dhar, *Finite analogs of partition bias related to hook length
+  two and a variant of Sylvester's map*, arXiv:2503.17571 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -40,22 +46,22 @@ $d : \mathrm{Fin}\, t \to \mathbb{Z}$ over a field `K`:
 $$\prod_{0 \le s < u < t} \frac{(u + t d_u) - (s + t d_s)}{u - s}.$$ -/
 def dysonVandermonde {K : Type*} [Field K] (t : ℕ) (d : Fin t → ℤ) : K :=
   ∏ s : Fin t, ∏ u ∈ Finset.univ.filter (s < ·),
-    ((((u.1 : ℤ) + (t : ℤ) * d u : ℤ) : K) - (((s.1 : ℤ) + (t : ℤ) * d s : ℤ) : K)) /
-      ((u.1 : K) - (s.1 : K))
+    ((((u.val : ℤ) + (t : ℤ) * d u : ℤ) : K) - (((s.val : ℤ) + (t : ℤ) * d s : ℤ) : K)) /
+      ((u.val : K) - (s.val : K))
 
 /-- Definitional formula for `YoungDiagram.dysonVandermonde`. -/
 theorem dysonVandermonde_def {K : Type*} [Field K] (t : ℕ) (d : Fin t → ℤ) :
     dysonVandermonde (K := K) t d =
       ∏ s : Fin t, ∏ u ∈ Finset.univ.filter (s < ·),
-        ((((u.1 : ℤ) + (t : ℤ) * d u : ℤ) : K) - (((s.1 : ℤ) + (t : ℤ) * d s : ℤ) : K)) /
-          ((u.1 : K) - (s.1 : K)) := by rfl
+        ((((u.val : ℤ) + (t : ℤ) * d u : ℤ) : K) - (((s.val : ℤ) + (t : ℤ) * d s : ℤ) : K)) /
+          ((u.val : K) - (s.val : K)) := by rfl
 
 /-- At the zero tuple `0`, `YoungDiagram.dysonVandermonde` equals `1` in characteristic zero. -/
 @[simp, grind =]
 theorem dysonVandermonde_zero {K : Type*} [Field K] [CharZero K] (t : ℕ) :
     dysonVandermonde (K := K) t 0 = 1 := by
   rw [dysonVandermonde_def]; refine Finset.prod_eq_one fun s _ ↦ Finset.prod_eq_one fun u hu ↦ ?_
-  have hne : (u.1 : K) - (s.1 : K) ≠ 0 :=
+  have hne : (u.val : K) - (s.val : K) ≠ 0 :=
     sub_ne_zero.mpr (Nat.cast_injective.ne (Fin.lt_def.mp (Finset.mem_filter.mp hu).2).ne')
   simp [div_self hne]
 
@@ -154,18 +160,18 @@ private theorem binomSer_one (c : ℂ) : binomSer c 1 = 1 + C c * X := by
 
 private noncomputable def shiftHom (t : ℕ) : LaurentRing t →ₐ[ℂ] ℂ⟦X⟧ :=
   AddMonoidAlgebra.lift ℂ ℂ⟦X⟧ (Fin t → ℤ)
-    { toFun := fun a ↦ ∏ s : Fin t, binomSer (s.1 : ℂ) (Multiplicative.toAdd a s)
+    { toFun := fun a ↦ ∏ s : Fin t, binomSer (s.val : ℂ) (Multiplicative.toAdd a s)
       map_one' := by simp [binomSer_zero]
       map_mul' := fun a b ↦ by
         rw [← prod_mul_distrib]
         exact prod_congr rfl fun s _ ↦ by rw [toAdd_mul, Pi.add_apply, binomSer_add] }
 
 private theorem shiftHom_zMon {t : ℕ} (a : Fin t → ℤ) :
-    shiftHom t (zMon a) = ∏ s : Fin t, binomSer (s.1 : ℂ) (a s) := by
+    shiftHom t (zMon a) = ∏ s : Fin t, binomSer (s.val : ℂ) (a s) := by
   rw [zMon, shiftHom, AddMonoidAlgebra.lift_single, one_smul]; rfl
 
 private theorem shiftHom_zVar {t : ℕ} (s : Fin t) :
-    shiftHom t (zVar s) = 1 + C (s.1 : ℂ) * X := by
+    shiftHom t (zVar s) = 1 + C (s.val : ℂ) * X := by
   rw [zVar, shiftHom_zMon, prod_eq_single s]
   · simp [binomSer_one]
   · intro u _ hus; simp [hus, binomSer_zero]
@@ -179,17 +185,17 @@ private theorem constantCoeff_shiftHom_zMon {t : ℕ} (a : Fin t → ℤ) :
 
 private theorem shiftHom_vandL (t : ℕ) :
     shiftHom t (∏ s : Fin t, ∏ u ∈ Ioi s, (zVar u - zVar s)) =
-      C (∏ s : Fin t, ∏ u ∈ Ioi s, ((u.1 : ℂ) - (s.1 : ℂ))) * X ^ (t.choose 2) := by
+      C (∏ s : Fin t, ∏ u ∈ Ioi s, ((u.val : ℂ) - (s.val : ℂ))) * X ^ (t.choose 2) := by
   rw [map_prod]
   have hinner : ∀ s : Fin t, shiftHom t (∏ u ∈ Ioi s, (zVar u - zVar s)) =
-      C (∏ u ∈ Ioi s, ((u.1 : ℂ) - (s.1 : ℂ))) * X ^ (Ioi s).card := fun s ↦ by
+      C (∏ u ∈ Ioi s, ((u.val : ℂ) - (s.val : ℂ))) * X ^ (Ioi s).card := fun s ↦ by
     rw [map_prod, map_prod, ← prod_const, ← prod_mul_distrib]
     exact prod_congr rfl fun u _ ↦ by rw [map_sub, shiftHom_zVar, shiftHom_zVar, map_sub]; ring
   simp_rw [hinner]; rw [prod_mul_distrib, ← map_prod, prod_pow_eq_pow_sum, sum_card_Ioi]
 
 private theorem coeff_shiftHom_macdonaldProduct {t : ℕ} (n : ℕ) :
     coeff (t.choose 2) (shiftHom t (coeff n (macdonaldProduct t))) =
-      (∏ s : Fin t, ∏ u ∈ Ioi s, ((u.1 : ℂ) - (s.1 : ℂ))) *
+      (∏ s : Fin t, ∏ u ∈ Ioi s, ((u.val : ℂ) - (s.val : ℂ))) *
         coeff n (PowerSeries.pentagonalSeries ℂ ^ (t ^ 2 - 1)) := by
   rw [coeff_macdonaldProduct_eq t (Nat.le_succ n), PowerSeries.coeff_C_mul, map_mul]
   change coeff (t.choose 2)
@@ -236,7 +242,7 @@ private theorem coeff_shiftHom_macdonaldProduct {t : ℕ} (n : ℕ) :
 
 private theorem injective_sum_eq_choose_two {t : ℕ} {f : Fin t → ℕ}
     (hinj : Function.Injective f) (hsum : ∑ i : Fin t, f i = t.choose 2) :
-    ∃ τ : Perm (Fin t), ∀ i : Fin t, f i = (τ i).1 := by
+    ∃ τ : Perm (Fin t), ∀ i : Fin t, f i = (τ i).val := by
   have hlt : ∀ i : Fin t, f i < t := by
     by_contra h; push Not at h; obtain ⟨i₀, hi₀⟩ := h; let S : Finset ℕ := univ.image f
     have hcardS : S.card = t := by rw [card_image_of_injective _ hinj, card_univ, Fintype.card_fin]
@@ -264,17 +270,18 @@ private theorem injective_sum_eq_choose_two {t : ℕ} {f : Fin t → ℕ}
     (Finite.injective_iff_bijective.mp fun _ _ h ↦ hinj (congrArg Fin.val h)), fun _ ↦ rfl⟩
 
 private theorem det_choose_matrix (t : ℕ) (m : Fin t → ℤ) :
-    Matrix.det (Matrix.of fun j s : Fin t ↦ Ring.choose (m s : ℂ) j.1) =
-      (∏ j : Fin t, ((j.1.factorial : ℂ)⁻¹)) *
+    Matrix.det (Matrix.of fun j s : Fin t ↦ Ring.choose (m s : ℂ) j.val) =
+      (∏ j : Fin t, ((j.val.factorial : ℂ)⁻¹)) *
         Matrix.det (Matrix.vandermonde fun s : Fin t ↦ (m s : ℂ)) := by
   let P : Matrix (Fin t) (Fin t) ℂ :=
-    Matrix.of fun j s : Fin t ↦ (descPochhammer ℂ j.1).eval (m s : ℂ)
-  have hrow : Matrix.of (fun j s : Fin t ↦ Ring.choose (m s : ℂ) j.1) =
-      Matrix.of fun j s : Fin t ↦ ((j.1.factorial : ℂ)⁻¹) * P j s := by
+    Matrix.of fun j s : Fin t ↦ (descPochhammer ℂ j.val).eval (m s : ℂ)
+  have hrow : Matrix.of (fun j s : Fin t ↦ Ring.choose (m s : ℂ) j.val) =
+      Matrix.of fun j s : Fin t ↦ ((j.val.factorial : ℂ)⁻¹) * P j s := by
     ext j s; simp only [Matrix.of_apply, P, Ring.choose_eq_smul, smul_eq_mul]; congr 1
     rw [← Polynomial.aeval_eq_smeval (R := ℤ) (S := ℂ)]
-    have hmap : Polynomial.map (algebraMap ℤ ℂ) (descPochhammer ℤ j.1) = descPochhammer ℂ j.1 := by
-      induction j.1 with
+    have hmap : Polynomial.map (algebraMap ℤ ℂ) (descPochhammer ℤ j.val) =
+        descPochhammer ℂ j.val := by
+      induction j.val with
       | zero => simp
       | succ k ih =>
         rw [descPochhammer_succ_right, descPochhammer_succ_right, Polynomial.map_mul, ih,
@@ -287,12 +294,12 @@ private theorem det_choose_matrix (t : ℕ) (m : Fin t → ℤ) :
     | succ k ih => rw [descPochhammer_succ_right]; exact ih.mul (Polynomial.monic_X_sub_C _)
   rw [← Matrix.det_transpose P]
   exact (Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde (fun s : Fin t ↦ (m s : ℂ))
-    (fun j : Fin t ↦ descPochhammer ℂ j.1) (fun j ↦ descPochhammer_natDegree ℂ j.1)
-    (fun j ↦ hmonic j.1)).symm
+    (fun j : Fin t ↦ descPochhammer ℂ j.val) (fun j ↦ descPochhammer_natDegree ℂ j.val)
+    (fun j ↦ hmonic j.val)).symm
 
 private theorem det_vandermonde_fin_nat (t : ℕ) :
-    Matrix.det (Matrix.vandermonde fun r : Fin t ↦ (r.1 : ℂ)) =
-      ∏ i : Fin t, (i.1.factorial : ℂ) := by
+    Matrix.det (Matrix.vandermonde fun r : Fin t ↦ (r.val : ℂ)) =
+      ∏ i : Fin t, (i.val.factorial : ℂ) := by
   rcases t with _ | n
   · simp
   · rw [Matrix.det_vandermonde_id_eq_superFactorial n]
@@ -304,42 +311,43 @@ private theorem det_vandermonde_fin_nat (t : ℕ) :
 
 private theorem coeff_shiftHom_theta_term {t : ℕ} (d : Fin t → ℤ) :
     coeff (t.choose 2) (shiftHom t (∑ σ : Perm (Fin t),
-        (Perm.sign σ : ℂ) • zMon (fun u ↦ ((σ.symm u).1 : ℤ) + (t : ℤ) * d (σ.symm u)))) =
-      (∏ s : Fin t, ∏ u ∈ Ioi s, ((u.1 : ℂ) - (s.1 : ℂ))) * dysonVandermonde (K := ℂ) t d := by
-  let m : Fin t → ℤ := fun s ↦ (s.1 : ℤ) + (t : ℤ) * d s; rw [map_sum, map_sum]
+        (Perm.sign σ : ℂ) • zMon (fun u ↦ ((σ.symm u).val : ℤ) + (t : ℤ) * d (σ.symm u)))) =
+      (∏ s : Fin t, ∏ u ∈ Ioi s, ((u.val : ℂ) - (s.val : ℂ))) * dysonVandermonde (K := ℂ) t d := by
+  let m : Fin t → ℤ := fun s ↦ (s.val : ℤ) + (t : ℤ) * d s; rw [map_sum, map_sum]
   have hterm : ∀ σ : Perm (Fin t), coeff (t.choose 2)
       (shiftHom t ((Perm.sign σ : ℂ) • zMon (fun u ↦ m (σ.symm u)))) =
-      ∑ l ∈ finsuppAntidiag (univ : Finset (Fin t)) (t.choose 2), (∏ r : Fin t, (r.1 : ℂ) ^ (l r)) *
+      ∑ l ∈ finsuppAntidiag (univ : Finset (Fin t)) (t.choose 2), (∏ r : Fin t, (r.val : ℂ) ^
+          (l r)) *
         ((Perm.sign σ : ℂ) * ∏ r : Fin t, Ring.choose (m (σ.symm r) : ℂ) (l r)) := by
     intro σ; rw [map_smul, map_smul, shiftHom_zMon, PowerSeries.coeff_prod, smul_eq_mul, mul_sum]
     refine sum_congr rfl fun l _ ↦ ?_
-    have hprod : ∏ r : Fin t, coeff (l r) (binomSer (r.1 : ℂ) (m (σ.symm r))) =
-        (∏ r : Fin t, (r.1 : ℂ) ^ (l r)) * ∏ r : Fin t, Ring.choose (m (σ.symm r) : ℂ) (l r) := by
+    have hprod : ∏ r : Fin t, coeff (l r) (binomSer (r.val : ℂ) (m (σ.symm r))) =
+        (∏ r : Fin t, (r.val : ℂ) ^ (l r)) * ∏ r : Fin t, Ring.choose (m (σ.symm r) : ℂ) (l r) := by
       rw [← prod_mul_distrib]
       exact prod_congr rfl fun r _ ↦ by rw [binomSer, PowerSeries.coeff_mk, mul_comm]
     rw [hprod]; ring
   rw [sum_congr rfl fun σ _ ↦ hterm σ, sum_comm]
   have hinner : ∀ l ∈ finsuppAntidiag (univ : Finset (Fin t)) (t.choose 2),
-      ∑ σ : Perm (Fin t), (∏ r : Fin t, (r.1 : ℂ) ^ (l r)) *
+      ∑ σ : Perm (Fin t), (∏ r : Fin t, (r.val : ℂ) ^ (l r)) *
         ((Perm.sign σ : ℂ) * ∏ r : Fin t, Ring.choose (m (σ.symm r) : ℂ) (l r)) =
-      (∏ r : Fin t, (r.1 : ℂ) ^ (l r)) *
+      (∏ r : Fin t, (r.val : ℂ) ^ (l r)) *
         Matrix.det (Matrix.of fun r s : Fin t ↦ Ring.choose (m s : ℂ) (l r)) := fun l _ ↦ by
     rw [← mul_sum]; congr 1; rw [Matrix.det_apply']; refine sum_congr rfl fun σ _ ↦ ?_
     congr 1; rw [← Equiv.prod_comp σ]; exact prod_congr rfl fun i _ ↦ by simp
   rw [sum_congr rfl hinner]
-  let φ : Perm (Fin t) → (Fin t →₀ ℕ) := fun τ ↦ Finsupp.equivFunOnFinite.symm fun r ↦ (τ r).1
+  let φ : Perm (Fin t) → (Fin t →₀ ℕ) := fun τ ↦ Finsupp.equivFunOnFinite.symm fun r ↦ (τ r).val
   have hφ_mem : ∀ τ : Perm (Fin t),
       φ τ ∈ finsuppAntidiag (univ : Finset (Fin t)) (t.choose 2) := fun τ ↦ by
-    rw [mem_finsuppAntidiag]; refine ⟨?_, subset_univ _⟩; change ∑ r : Fin t, (τ r).1 = t.choose 2
-    rw [Equiv.sum_comp τ (fun r : Fin t ↦ r.1), Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) t,
+    rw [mem_finsuppAntidiag]; refine ⟨?_, subset_univ _⟩; change ∑ r : Fin t, (τ r).val = t.choose 2
+    rw [Equiv.sum_comp τ (fun r : Fin t ↦ r.val), Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) t,
       sum_range_id, Nat.choose_two_right]
   have hφ_inj : Function.Injective φ := fun _ _ h ↦ Equiv.ext fun r ↦ Fin.ext
     (by simpa [φ] using congrArg (fun f : Fin t →₀ ℕ ↦ f r) h)
   have hsum_perm : ∑ l ∈ finsuppAntidiag (univ : Finset (Fin t)) (t.choose 2),
-      (∏ r : Fin t, (r.1 : ℂ) ^ (l r)) *
+      (∏ r : Fin t, (r.val : ℂ) ^ (l r)) *
         Matrix.det (Matrix.of fun r s : Fin t ↦ Ring.choose (m s : ℂ) (l r)) =
-      ∑ τ : Perm (Fin t), (∏ r : Fin t, (r.1 : ℂ) ^ (τ r).1) *
-        Matrix.det (Matrix.of fun r s : Fin t ↦ Ring.choose (m s : ℂ) (τ r).1) := by
+      ∑ τ : Perm (Fin t), (∏ r : Fin t, (r.val : ℂ) ^ (τ r).val) *
+        Matrix.det (Matrix.of fun r s : Fin t ↦ Ring.choose (m s : ℂ) (τ r).val) := by
     rw [← sum_subset (image_subset_iff.mpr fun τ _ ↦ hφ_mem τ)]
     · rw [sum_image (fun _ _ _ _ h ↦ hφ_inj h)]; exact sum_congr rfl fun τ _ ↦ by simp [φ]
     · intro l hl hnotmem
@@ -350,21 +358,21 @@ private theorem coeff_shiftHom_theta_term {t : ℕ} (d : Fin t → ℤ) :
       obtain ⟨r₁, r₂, heq, hne⟩ := hnotinj
       rw [Matrix.det_zero_of_row_eq hne (funext fun s ↦ by simp [heq]), mul_zero]
   rw [hsum_perm]
-  let Cmat : Matrix (Fin t) (Fin t) ℂ := Matrix.of fun j s : Fin t ↦ Ring.choose (m s : ℂ) j.1
+  let Cmat : Matrix (Fin t) (Fin t) ℂ := Matrix.of fun j s : Fin t ↦ Ring.choose (m s : ℂ) j.val
   have hperm_det : ∀ τ : Perm (Fin t),
-      Matrix.det (Matrix.of fun r s : Fin t ↦ Ring.choose (m s : ℂ) (τ r).1) =
+      Matrix.det (Matrix.of fun r s : Fin t ↦ Ring.choose (m s : ℂ) (τ r).val) =
         (Perm.sign τ : ℂ) * Cmat.det := fun τ ↦ Matrix.det_permute τ Cmat
   rw [sum_congr rfl fun τ _ ↦ by rw [hperm_det τ]]
   have hpull : ∑ τ : Perm (Fin t),
-      (∏ r : Fin t, (r.1 : ℂ) ^ (τ r).1) * ((Perm.sign τ : ℂ) * Cmat.det) =
-      Matrix.det (Matrix.vandermonde fun r : Fin t ↦ (r.1 : ℂ)) * Cmat.det := by
-    rw [← Matrix.det_transpose (Matrix.vandermonde fun r : Fin t ↦ (r.1 : ℂ))]
+      (∏ r : Fin t, (r.val : ℂ) ^ (τ r).val) * ((Perm.sign τ : ℂ) * Cmat.det) =
+      Matrix.det (Matrix.vandermonde fun r : Fin t ↦ (r.val : ℂ)) * Cmat.det := by
+    rw [← Matrix.det_transpose (Matrix.vandermonde fun r : Fin t ↦ (r.val : ℂ))]
     conv_rhs => arg 1; rw [Matrix.det_apply']
     rw [sum_mul]; refine sum_congr rfl fun τ _ ↦ ?_
     simp only [Matrix.transpose_apply, Matrix.vandermonde_apply]; ring
   rw [hpull]
-  change Matrix.det (Matrix.vandermonde fun r : Fin t ↦ (r.1 : ℂ)) *
-    Matrix.det (Matrix.of fun j s : Fin t ↦ Ring.choose (m s : ℂ) j.1) = _
+  change Matrix.det (Matrix.vandermonde fun r : Fin t ↦ (r.val : ℂ)) *
+    Matrix.det (Matrix.of fun j s : Fin t ↦ Ring.choose (m s : ℂ) j.val) = _
   rw [det_choose_matrix, det_vandermonde_fin_nat, ← mul_assoc, ← prod_mul_distrib,
     prod_eq_one fun i _ ↦ mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)),
     one_mul, Matrix.det_vandermonde, dysonVandermonde_def]
@@ -372,10 +380,10 @@ private theorem coeff_shiftHom_theta_term {t : ℕ} (d : Fin t → ℤ) :
   simp_rw [← hIoi_eq]; conv_rhs => rw [← prod_mul_distrib]
   refine prod_congr rfl fun s _ ↦ ?_; conv_rhs => rw [← prod_mul_distrib]
   refine prod_congr rfl fun u hu ↦ ?_
-  have hne : (u.1 : ℂ) - (s.1 : ℂ) ≠ 0 :=
+  have hne : (u.val : ℂ) - (s.val : ℂ) ≠ 0 :=
     sub_ne_zero.mpr (Nat.cast_injective.ne (Fin.lt_def.mp (mem_Ioi.mp hu)).ne')
   change ((m u : ℂ) - (m s : ℂ)) =
-    ((u.1 : ℂ) - (s.1 : ℂ)) * (((m u : ℂ) - (m s : ℂ)) / ((u.1 : ℂ) - (s.1 : ℂ)))
+    ((u.val : ℂ) - (s.val : ℂ)) * (((m u : ℂ) - (m s : ℂ)) / ((u.val : ℂ) - (s.val : ℂ)))
   rw [mul_div_cancel₀ _ hne]
 
 private theorem dyson_coeff_eq_complex {t : ℕ} (ht : 1 ≤ t) (n : ℕ) :
@@ -387,9 +395,9 @@ private theorem dyson_coeff_eq_complex {t : ℕ} (ht : 1 ≤ t) (n : ℕ) :
   change _ =
       ∑ d ∈ dysonFiber t n,
         coeff (t.choose 2) (shiftHom t (∑ σ : Perm (Fin t),
-          (Perm.sign σ : ℂ) • zMon (fun u ↦ ((σ.symm u).1 : ℤ) + (t : ℤ) * d (σ.symm u)))) at h
+          (Perm.sign σ : ℂ) • zMon (fun u ↦ ((σ.symm u).val : ℤ) + (t : ℤ) * d (σ.symm u)))) at h
   rw [sum_congr rfl fun d _ ↦ coeff_shiftHom_theta_term d, ← mul_sum] at h
-  have hne : ∏ s : Fin t, ∏ u ∈ Ioi s, ((u.1 : ℂ) - (s.1 : ℂ)) ≠ 0 :=
+  have hne : ∏ s : Fin t, ∏ u ∈ Ioi s, ((u.val : ℂ) - (s.val : ℂ)) ≠ 0 :=
     prod_ne_zero_iff.mpr fun s _ ↦ prod_ne_zero_iff.mpr fun u hu ↦
       sub_ne_zero.mpr (Nat.cast_injective.ne (Fin.val_ne_of_ne (mem_Ioi.mp hu).ne'))
   exact mul_left_cancel₀ hne h

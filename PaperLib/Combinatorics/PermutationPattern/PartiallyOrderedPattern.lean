@@ -67,6 +67,11 @@ standard Lean axioms:
   avoidance closure.
 - `PatternPerm.popFourFirstGtThird`, `PatternPerm.popThreeLastLtFirst`: concrete non-vacuity
   witnesses.
+
+## References
+
+* Kai Ting Keshia Yap, David Wehlau, Imed Zaguia, *Permutations Avoiding Certain
+  Partially-ordered Patterns*, arXiv:2101.12061 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -631,14 +636,14 @@ theorem avoidsFinsetOfSize_singleton (n : ℕ) (σ : PatternPerm) :
 def avoidsOfSizeEquivPerm {n : ℕ} (hn : 0 < n) (σ : PatternPerm) :
     avoidsOfSize n σ ≃ {ω : Equiv.Perm (Fin n) // ω.AvoidsPattern σ} where
   toFun π :=
-    ⟨sizeEquiv n hn ⟨π.1, (mem_avoidsOfSize.mp π.2).1⟩, by
+    ⟨sizeEquiv n hn ⟨π.val, (mem_avoidsOfSize.mp π.property).1⟩, by
       rcases π with ⟨⟨m, hm, p⟩, hπ⟩
       have hsz : m = n := (mem_avoidsOfSize.mp hπ).1
       subst hsz
       exact (Equiv.Perm.avoidsPattern_iff_avoids_ofPerm hn p σ).mpr (mem_avoidsOfSize.mp hπ).2⟩
   invFun ω :=
-    ⟨ofPerm hn ω.1, mem_avoidsOfSize.mpr
-      ⟨rfl, (Equiv.Perm.avoidsPattern_iff_avoids_ofPerm hn ω.1 σ).mp ω.2⟩⟩
+    ⟨ofPerm hn ω.val, mem_avoidsOfSize.mpr
+      ⟨rfl, (Equiv.Perm.avoidsPattern_iff_avoids_ofPerm hn ω.val σ).mp ω.property⟩⟩
   left_inv π := by
     rcases π with ⟨⟨m, hm, p⟩, hπ⟩
     have hsz : m = n := (mem_avoidsOfSize.mp hπ).1
@@ -651,27 +656,28 @@ def avoidsOfSizeEquivPerm {n : ℕ} (hn : 0 < n) (σ : PatternPerm) :
 @[simp, grind =]
 theorem avoidsOfSizeEquivPerm_apply {n : ℕ} (hn : 0 < n) (σ : PatternPerm)
     (π : avoidsOfSize n σ) :
-    (avoidsOfSizeEquivPerm hn σ π).1 = sizeEquiv n hn ⟨π.1, (mem_avoidsOfSize.mp π.2).1⟩ := by
+    (avoidsOfSizeEquivPerm hn σ π).val =
+        sizeEquiv n hn ⟨π.val, (mem_avoidsOfSize.mp π.property).1⟩ := by
   rfl
 
 @[simp, grind =]
 theorem avoidsOfSizeEquivPerm_symm_apply {n : ℕ} (hn : 0 < n) (σ : PatternPerm)
     (ω : {ω : Equiv.Perm (Fin n) // ω.AvoidsPattern σ}) :
-    ((avoidsOfSizeEquivPerm hn σ).symm ω).1 = ofPerm hn ω.1 := by rfl
+    ((avoidsOfSizeEquivPerm hn σ).symm ω).val = ofPerm hn ω.val := by rfl
 
 /-- Canonical equivalence between `avoidsFinsetOfSize n B` and `{ω : Equiv.Perm (Fin n) //
 ω.AvoidsFinset B}` for `0 < n`, induced by `sizeEquiv n hn`. -/
 def avoidsFinsetOfSizeEquivPerm {n : ℕ} (hn : 0 < n) (B : Finset PatternPerm) :
     avoidsFinsetOfSize n B ≃ {ω : Equiv.Perm (Fin n) // ω.AvoidsFinset B} where
   toFun π :=
-    ⟨sizeEquiv n hn ⟨π.1, (mem_avoidsFinsetOfSize.mp π.2).1⟩, by
+    ⟨sizeEquiv n hn ⟨π.val, (mem_avoidsFinsetOfSize.mp π.property).1⟩, by
       rcases π with ⟨⟨m, hm, p⟩, hπ⟩
       have hsz : m = n := (mem_avoidsFinsetOfSize.mp hπ).1
       subst hsz
       exact (avoidsFinset_iff_perm (ofPerm hn p) B).mp (mem_avoidsFinsetOfSize.mp hπ).2⟩
   invFun ω :=
-    ⟨ofPerm hn ω.1, mem_avoidsFinsetOfSize.mpr
-      ⟨rfl, (avoidsFinset_iff_perm (ofPerm hn ω.1) B).mpr ω.2⟩⟩
+    ⟨ofPerm hn ω.val, mem_avoidsFinsetOfSize.mpr
+      ⟨rfl, (avoidsFinset_iff_perm (ofPerm hn ω.val) B).mpr ω.property⟩⟩
   left_inv π := by
     rcases π with ⟨⟨m, hm, p⟩, hπ⟩
     have hsz : m = n := (mem_avoidsFinsetOfSize.mp hπ).1
@@ -684,26 +690,26 @@ def avoidsFinsetOfSizeEquivPerm {n : ℕ} (hn : 0 < n) (B : Finset PatternPerm) 
 @[simp, grind =]
 theorem avoidsFinsetOfSizeEquivPerm_apply {n : ℕ} (hn : 0 < n) (B : Finset PatternPerm)
     (π : avoidsFinsetOfSize n B) :
-    (avoidsFinsetOfSizeEquivPerm hn B π).1 =
-      sizeEquiv n hn ⟨π.1, (mem_avoidsFinsetOfSize.mp π.2).1⟩ := by rfl
+    (avoidsFinsetOfSizeEquivPerm hn B π).val =
+      sizeEquiv n hn ⟨π.val, (mem_avoidsFinsetOfSize.mp π.property).1⟩ := by rfl
 
 @[simp, grind =]
 theorem avoidsFinsetOfSizeEquivPerm_symm_apply {n : ℕ} (hn : 0 < n) (B : Finset PatternPerm)
     (ω : {ω : Equiv.Perm (Fin n) // ω.AvoidsFinset B}) :
-    ((avoidsFinsetOfSizeEquivPerm hn B).symm ω).1 = ofPerm hn ω.1 := by rfl
+    ((avoidsFinsetOfSizeEquivPerm hn B).symm ω).val = ofPerm hn ω.val := by rfl
 
 /-- Canonical equivalence between `avoidsPOPOfSize n P` and `{ω : Equiv.Perm (Fin n) //
 ω.AvoidsPOP P}` for `0 < n`, induced by `sizeEquiv n hn`. -/
 def avoidsPOPOfSizeEquivPerm {n : ℕ} (hn : 0 < n) (P : PartiallyOrderedPattern) :
     avoidsPOPOfSize n P ≃ {ω : Equiv.Perm (Fin n) // ω.AvoidsPOP P} where
   toFun π :=
-    ⟨sizeEquiv n hn ⟨π.1, (mem_avoidsPOPOfSize.mp π.2).1⟩, by
+    ⟨sizeEquiv n hn ⟨π.val, (mem_avoidsPOPOfSize.mp π.property).1⟩, by
       rcases π with ⟨⟨m, hm, p⟩, hπ⟩
       have hsz : m = n := (mem_avoidsPOPOfSize.mp hπ).1
       subst hsz
       exact (mem_avoidsPOPOfSize.mp hπ).2⟩
   invFun ω :=
-    ⟨ofPerm hn ω.1, mem_avoidsPOPOfSize.mpr ⟨rfl, ω.2⟩⟩
+    ⟨ofPerm hn ω.val, mem_avoidsPOPOfSize.mpr ⟨rfl, ω.property⟩⟩
   left_inv π := by
     rcases π with ⟨⟨m, hm, p⟩, hπ⟩
     have hsz : m = n := (mem_avoidsPOPOfSize.mp hπ).1
@@ -716,13 +722,13 @@ def avoidsPOPOfSizeEquivPerm {n : ℕ} (hn : 0 < n) (P : PartiallyOrderedPattern
 @[simp, grind =]
 theorem avoidsPOPOfSizeEquivPerm_apply {n : ℕ} (hn : 0 < n) (P : PartiallyOrderedPattern)
     (π : avoidsPOPOfSize n P) :
-    (avoidsPOPOfSizeEquivPerm hn P π).1 =
-      sizeEquiv n hn ⟨π.1, (mem_avoidsPOPOfSize.mp π.2).1⟩ := by rfl
+    (avoidsPOPOfSizeEquivPerm hn P π).val =
+      sizeEquiv n hn ⟨π.val, (mem_avoidsPOPOfSize.mp π.property).1⟩ := by rfl
 
 @[simp, grind =]
 theorem avoidsPOPOfSizeEquivPerm_symm_apply {n : ℕ} (hn : 0 < n) (P : PartiallyOrderedPattern)
     (ω : {ω : Equiv.Perm (Fin n) // ω.AvoidsPOP P}) :
-    ((avoidsPOPOfSizeEquivPerm hn P).symm ω).1 = ofPerm hn ω.1 := by rfl
+    ((avoidsPOPOfSizeEquivPerm hn P).symm ω).val = ofPerm hn ω.val := by rfl
 
 /-- For `0 < n`, `(avoidsOfSize n σ).card` equals the count of `σ`-avoiding permutations in
 `Equiv.Perm (Fin n)`. -/

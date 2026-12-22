@@ -45,6 +45,11 @@ the four isomorphism theorems, and Hall $\pi$-subbraces / Sylow $p$-subbraces fo
   `PaperLib.SkewLeftBrace.exists_nontrivial_strongLeftIdeal_not_ideal`,
   `PaperLib.SkewLeftBrace.exists_nontrivial_leftIdeal_not_strongLeftIdeal`,
   `PaperLib.SkewLeftBrace.exists_nontrivial_ideal_hallPiIdeal`.
+
+## References
+
+* Nishant, *Extensions and Well's type exact sequence of skew braces*, arXiv:2112.10343 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,12 +128,12 @@ theorem star_mem {S : Subbrace A} {x y : A} (hx : x ∈ S) (hy : y ∈ S) : star
 
 /-- Every subbrace `S : Subbrace A` inherits a canonical `SkewLeftBrace` instance on `↥S`. -/
 instance instSkewLeftBraceSubtype (S : Subbrace A) : SkewLeftBrace S where
-  mul_add x y z := Subtype.ext (_root_.SkewLeftBrace.mul_add x.1 y.1 z.1)
+  mul_add x y z := Subtype.ext (_root_.SkewLeftBrace.mul_add x.val y.val z.val)
 
 /-- Canonical injective skew left brace homomorphism `S → A`. -/
 @[expose] def subtype (S : Subbrace A) : SkewLeftBraceHom S A where
   toFun := Subtype.val; map_zero' := rfl; map_add' _ _ := rfl; map_one' := rfl; map_mul' _ _ := rfl
-@[simp, grind =] theorem subtype_apply (S : Subbrace A) (x : S) : S.subtype x = x.1 := rfl
+@[simp, grind =] theorem subtype_apply (S : Subbrace A) (x : S) : S.subtype x = x.val := rfl
 theorem subtype_injective (S : Subbrace A) : Function.Injective S.subtype := Subtype.coe_injective
 
 /-- Trivial subbrace `{0}` of $A$. -/
@@ -407,7 +412,7 @@ instance instSkewLeftBraceSubtype (I : Ideal A) : SkewLeftBrace I :=
 
 /-- Canonical inclusion `I → A` of an ideal into $A$. -/
 @[expose] def subtype (I : Ideal A) : SkewLeftBraceHom I A := I.toSubbrace.subtype
-@[simp, grind =] theorem subtype_apply (I : Ideal A) (x : I) : I.subtype x = x.1 := rfl
+@[simp, grind =] theorem subtype_apply (I : Ideal A) (x : I) : I.subtype x = x.val := rfl
 
 /-- Construct an `Ideal A` from a subbrace `S` satisfying `S.IsIdeal`. -/
 @[expose] def ofSubbrace (S : Subbrace A) (hS : S.IsIdeal) : Ideal A where
@@ -425,7 +430,7 @@ instance instSkewLeftBraceSubtype (I : Ideal A) : SkewLeftBrace I :=
 /-- Order isomorphism between `Ideal A` and `{ S : Subbrace A // S.IsIdeal }`. -/
 @[expose] def orderIsoSubbrace : Ideal A ≃o { S : Subbrace A // S.IsIdeal } where
   toFun I := ⟨I.toSubbrace, I.isIdeal_toSubbrace⟩
-  invFun S := ofSubbrace S.1 S.2
+  invFun S := ofSubbrace S.val S.property
   left_inv _ := rfl; right_inv _ := Subtype.ext rfl; map_rel_iff' := Iff.rfl
 @[simp, grind =] theorem orderIsoSubbrace_apply (I : Ideal A) :
     (orderIsoSubbrace I : Subbrace A) = I.toSubbrace := rfl
@@ -604,27 +609,27 @@ theorem isIdeal_map_of_characteristic (I : Ideal A) (H : Subbrace I)
     (H.map I.subtype).IsIdeal := by
   refine ⟨⟨fun a _ ⟨y, hy, hEq⟩ ↦ ?_, ⟨fun _ ⟨y, hy, hEq⟩ g ↦ ?_⟩⟩, ⟨fun _ ⟨y, hy, hEq⟩ a ↦ ?_⟩⟩
   · subst hEq
-    let φ : AddAut I := ⟨⟨fun z ↦ ⟨lambdaFun a z.1, I.lambdaFun_mem a z.2⟩,
-      fun z ↦ ⟨lambdaFun a⁻¹ z.1, I.lambdaFun_mem a⁻¹ z.2⟩,
-      fun z ↦ Subtype.ext (lambdaFun_inv_self a z.1),
-      fun z ↦ Subtype.ext (lambdaFun_self_inv a z.1)⟩,
-      fun z w ↦ Subtype.ext (lambdaFun_add a z.1 w.1)⟩
+    let φ : AddAut I := ⟨⟨fun z ↦ ⟨lambdaFun a z.val, I.lambdaFun_mem a z.property⟩,
+      fun z ↦ ⟨lambdaFun a⁻¹ z.val, I.lambdaFun_mem a⁻¹ z.property⟩,
+      fun z ↦ Subtype.ext (lambdaFun_inv_self a z.val),
+      fun z ↦ Subtype.ext (lambdaFun_self_inv a z.val)⟩,
+      fun z w ↦ Subtype.ext (lambdaFun_add a z.val w.val)⟩
     exact ⟨φ y, (SetLike.ext_iff.mp (hHadd.fixed φ) y).mpr hy, rfl⟩
   · subst hEq
-    let ψ : AddAut I := ⟨⟨fun z ↦ ⟨g + z.1 + -g, I.add_conj_mem z.2 g⟩,
-      fun z ↦ ⟨-g + z.1 + g, by have h := I.add_conj_mem z.2 (-g); rwa [neg_neg] at h⟩,
-      fun z ↦ Subtype.ext (by change -g + (g + z.1 + -g) + g = z.1; simp [add_assoc]),
-      fun z ↦ Subtype.ext (by change g + (-g + z.1 + g) + -g = z.1; simp [add_assoc])⟩,
+    let ψ : AddAut I := ⟨⟨fun z ↦ ⟨g + z.val + -g, I.add_conj_mem z.property g⟩,
+      fun z ↦ ⟨-g + z.val + g, by have h := I.add_conj_mem z.property (-g); rwa [neg_neg] at h⟩,
+      fun z ↦ Subtype.ext (by change -g + (g + z.val + -g) + g = z.val; simp [add_assoc]),
+      fun z ↦ Subtype.ext (by change g + (-g + z.val + g) + -g = z.val; simp [add_assoc])⟩,
       fun z w ↦ Subtype.ext (by
-        change g + (z.1 + w.1) + -g = (g + z.1 + -g) + (g + w.1 + -g); simp [add_assoc])⟩
+        change g + (z.val + w.val) + -g = (g + z.val + -g) + (g + w.val + -g); simp [add_assoc])⟩
     exact ⟨ψ y, (SetLike.ext_iff.mp (hHadd.fixed ψ) y).mpr hy, rfl⟩
   · subst hEq
-    let χ : MulAut I := ⟨⟨fun z ↦ ⟨a * z.1 * a⁻¹, I.mul_conj_mem z.2 a⟩,
-      fun z ↦ ⟨a⁻¹ * z.1 * a, by have h := I.mul_conj_mem z.2 a⁻¹; rwa [inv_inv] at h⟩,
-      fun z ↦ Subtype.ext (by change a⁻¹ * (a * z.1 * a⁻¹) * a = z.1; group),
-      fun z ↦ Subtype.ext (by change a * (a⁻¹ * z.1 * a) * a⁻¹ = z.1; group)⟩,
+    let χ : MulAut I := ⟨⟨fun z ↦ ⟨a * z.val * a⁻¹, I.mul_conj_mem z.property a⟩,
+      fun z ↦ ⟨a⁻¹ * z.val * a, by have h := I.mul_conj_mem z.property a⁻¹; rwa [inv_inv] at h⟩,
+      fun z ↦ Subtype.ext (by change a⁻¹ * (a * z.val * a⁻¹) * a = z.val; group),
+      fun z ↦ Subtype.ext (by change a * (a⁻¹ * z.val * a) * a⁻¹ = z.val; group)⟩,
       fun z w ↦ Subtype.ext (by
-        change a * (z.1 * w.1) * a⁻¹ = (a * z.1 * a⁻¹) * (a * w.1 * a⁻¹); group)⟩
+        change a * (z.val * w.val) * a⁻¹ = (a * z.val * a⁻¹) * (a * w.val * a⁻¹); group)⟩
     exact ⟨χ y, (SetLike.ext_iff.mp (hHmul.fixed χ) y).mpr hy, rfl⟩
 
 /-- Bundled ideal `Ideal.mapOfCharacteristic I H` for a doubly characteristic subbrace $H \le I$.
@@ -700,13 +705,13 @@ instance instSkewLeftBraceQuotient (I : Ideal A) : SkewLeftBrace (A ⧸ I.toAddS
       ((Subbrace.inv_mul_mem_iff_neg_add_mem I.isIdeal_toSubbrace.1.1).mp ?_)
     have heq : a⁻¹⁻¹ * b⁻¹ = b * (a⁻¹ * b)⁻¹ * b⁻¹ := by group
     exact heq ▸ I.mul_conj_mem (I.inv_mem' hab') b
-  mul_assoc x y z := Quotient.inductionOn₃' x y z fun a b c ↦
+  mul_assoc x y z := Quotient.inductionOn₃ x y z fun a b c ↦
     congr_arg QuotientAddGroup.mk (mul_assoc a b c)
-  one_mul x := Quotient.inductionOn' x fun a ↦ congr_arg QuotientAddGroup.mk (one_mul a)
-  mul_one x := Quotient.inductionOn' x fun a ↦ congr_arg QuotientAddGroup.mk (mul_one a)
-  inv_mul_cancel x := Quotient.inductionOn' x fun a ↦
+  one_mul x := Quotient.inductionOn x fun a ↦ congr_arg QuotientAddGroup.mk (one_mul a)
+  mul_one x := Quotient.inductionOn x fun a ↦ congr_arg QuotientAddGroup.mk (mul_one a)
+  inv_mul_cancel x := Quotient.inductionOn x fun a ↦
     congr_arg QuotientAddGroup.mk (inv_mul_cancel a)
-  mul_add x y z := Quotient.inductionOn₃' x y z fun a b c ↦
+  mul_add x y z := Quotient.inductionOn₃ x y z fun a b c ↦
     congr_arg QuotientAddGroup.mk (_root_.SkewLeftBrace.mul_add a b c)
 
 namespace Ideal
@@ -731,7 +736,7 @@ theorem Quotient.mk_surjective (I : Ideal A) : Function.Surjective (Quotient.mk 
   map_zero' := map_zero (QuotientAddGroup.lift I.toAddSubgroup f.toAddMonoidHom hf)
   map_add' _ _ := map_add (QuotientAddGroup.lift I.toAddSubgroup f.toAddMonoidHom hf) _ _
   map_one' := f.map_one
-  map_mul' x y := Quotient.inductionOn₂' x y fun a b ↦ f.map_mul a b
+  map_mul' x y := Quotient.inductionOn₂ x y fun a b ↦ f.map_mul a b
 @[grind =] theorem Quotient.lift_mk {B : Type*} [SkewLeftBrace B] (I : Ideal A)
     (f : SkewLeftBraceHom A B) (hf : ∀ a ∈ I, f a = 0) (a : A) :
     Quotient.lift I f hf (Quotient.mk I a) = f a := rfl
@@ -742,9 +747,9 @@ theorem Quotient.mk_surjective (I : Ideal A) : Function.Surjective (Quotient.mk 
     (Subbrace.leftRel_eq_addLeftRel I.isIdeal_toSubbrace.1.1).symm ▸ h
   invFun := Quotient.map' id fun _ _ h ↦
     (Subbrace.leftRel_eq_addLeftRel I.isIdeal_toSubbrace.1.1) ▸ h
-  left_inv x := Quotient.inductionOn' x fun _ ↦ rfl
-  right_inv x := Quotient.inductionOn' x fun _ ↦ rfl
-  map_mul' x y := Quotient.inductionOn₂' x y fun _ _ ↦ rfl
+  left_inv x := Quotient.inductionOn x fun _ ↦ rfl
+  right_inv x := Quotient.inductionOn x fun _ ↦ rfl
+  map_mul' x y := Quotient.inductionOn₂ x y fun _ _ ↦ rfl
 @[simp, grind =] theorem quotientMulEquiv_mk (I : Ideal A) (a : A) :
     quotientMulEquiv I (a : A ⧸ I.toAddSubgroup) = (a : A ⧸ I.toSubgroup) := rfl
 @[simp, grind =] theorem natCard_quotient (I : Ideal A) :
@@ -832,7 +837,7 @@ namespace SkewLeftBrace
     (I : Ideal A) (f : SkewLeftBraceHom A B) (hker : ∀ x : A, f x = 0 ↔ x ∈ I)
     (hsurj : Function.Surjective f) : SkewLeftBraceEquiv (A ⧸ I.toAddSubgroup) B :=
   SkewLeftBraceEquiv.ofBijective (Ideal.Quotient.lift I f fun x hx ↦ (hker x).mpr hx)
-    ⟨fun x y hxy ↦ Quotient.inductionOn₂' x y (fun a b hab ↦ Quotient.sound' (by
+    ⟨fun x y hxy ↦ Quotient.inductionOn₂ x y (fun a b hab ↦ Quotient.sound' (by
       rw [QuotientAddGroup.leftRel_apply]
       apply (hker _).mp; change f (-a + b) = 0; rw [f.map_add, f.map_neg, neg_add_eq_zero]
       have hab' : Ideal.Quotient.lift I f (fun x hx ↦ (hker x).mpr hx) (Ideal.Quotient.mk I a) =
@@ -959,10 +964,10 @@ theorem Subbrace.coe_supIdeal_mul_comm (S : Subbrace A) (I : Ideal A) :
       (S.supIdeal I ⧸ (I.comap (S.supIdeal I).subtype).toAddSubgroup) :=
   Ideal.quotientEquivOfKerSurj (I.comap S.subtype)
     ((Ideal.Quotient.mk (I.comap (S.supIdeal I).subtype)).comp
-      { toFun := fun s ↦ ⟨s.1, AddSubgroup.mem_sup_left s.2⟩, map_zero' := rfl
+      { toFun := fun s ↦ ⟨s.val, AddSubgroup.mem_sup_left s.property⟩, map_zero' := rfl
         map_add' := fun _ _ ↦ rfl, map_one' := rfl, map_mul' := fun _ _ ↦ rfl })
     (fun _ ↦ Ideal.Quotient.mk_eq_zero_iff _)
-    (fun q ↦ Quotient.inductionOn' q fun ⟨_, hx⟩ ↦ by
+    (fun q ↦ Quotient.inductionOn q fun ⟨_, hx⟩ ↦ by
       obtain ⟨s, hs, u, hu, rfl⟩ :=
         (AddSubgroup.mem_sup_of_normal_right (s := S.toAddSubgroup) (t := I.toAddSubgroup)).mp hx
       refine ⟨⟨s, hs⟩, Quotient.sound' ?_⟩; rw [QuotientAddGroup.leftRel_apply]
@@ -973,7 +978,8 @@ theorem Subbrace.coe_supIdeal_mul_comm (S : Subbrace A) (I : Ideal A) :
 @[grind =] theorem Subbrace.quotientInfEquivSupQuotient_mk
     (S : Subbrace A) (I : Ideal A) (s : S) :
     Subbrace.quotientInfEquivSupQuotient S I (Ideal.Quotient.mk (I.comap S.subtype) s) =
-      Ideal.Quotient.mk (I.comap (S.supIdeal I).subtype) ⟨s.1, AddSubgroup.mem_sup_left s.2⟩ := rfl
+      Ideal.Quotient.mk (I.comap
+          (S.supIdeal I).subtype) ⟨s.val, AddSubgroup.mem_sup_left s.property⟩ := rfl
 
 /-- **Second Isomorphism Theorem (ideal-ideal form)**:
 `I ⧸ (J.comap I.subtype).toAddSubgroup ≃ (I ⊔ J) ⧸ (J.comap (I ⊔ J).subtype).toAddSubgroup`. -/
@@ -982,10 +988,10 @@ theorem Subbrace.coe_supIdeal_mul_comm (S : Subbrace A) (I : Ideal A) :
       ((I ⊔ J : Ideal A) ⧸ (J.comap (I ⊔ J : Ideal A).subtype).toAddSubgroup) :=
   Ideal.quotientEquivOfKerSurj (J.comap I.subtype)
     ((Ideal.Quotient.mk (J.comap (I ⊔ J : Ideal A).subtype)).comp
-      { toFun := fun x ↦ ⟨x.1, AddSubgroup.mem_sup_left x.2⟩, map_zero' := rfl
+      { toFun := fun x ↦ ⟨x.val, AddSubgroup.mem_sup_left x.property⟩, map_zero' := rfl
         map_add' := fun _ _ ↦ rfl, map_one' := rfl, map_mul' := fun _ _ ↦ rfl })
     (fun _ ↦ Ideal.Quotient.mk_eq_zero_iff _)
-    (fun q ↦ Quotient.inductionOn' q fun ⟨_, hx⟩ ↦ by
+    (fun q ↦ Quotient.inductionOn q fun ⟨_, hx⟩ ↦ by
       obtain ⟨u, hu, v, hv, rfl⟩ :=
         (AddSubgroup.mem_sup_of_normal_right (s := I.toAddSubgroup) (t := J.toAddSubgroup)).mp hx
       refine ⟨⟨u, hu⟩, Quotient.sound' ?_⟩; rw [QuotientAddGroup.leftRel_apply]
@@ -995,7 +1001,8 @@ theorem Subbrace.coe_supIdeal_mul_comm (S : Subbrace A) (I : Ideal A) :
       rwa [neg_add_cancel_left])
 @[grind =] theorem Ideal.quotientInfEquivSupQuotient_mk (I J : Ideal A) (x : I) :
     Ideal.quotientInfEquivSupQuotient I J (Ideal.Quotient.mk (J.comap I.subtype) x) =
-      Ideal.Quotient.mk (J.comap (I ⊔ J : Ideal A).subtype) ⟨x.1, AddSubgroup.mem_sup_left x.2⟩ :=
+      Ideal.Quotient.mk (J.comap
+          (I ⊔ J : Ideal A).subtype) ⟨x.val, AddSubgroup.mem_sup_left x.property⟩ :=
   rfl
 
 /-- **Third Isomorphism Theorem**: for ideals $J \le I$ of $A$, `(A ⧸ J) ⧸ (I / J) ≃ A ⧸ I`. -/
@@ -1006,14 +1013,14 @@ theorem Subbrace.coe_supIdeal_mul_comm (S : Subbrace A) (I : Ideal A) :
   Ideal.quotientEquivOfKerSurj (I.map (Ideal.Quotient.mk_surjective J))
     (Ideal.Quotient.lift J (Ideal.Quotient.mk I) fun _ ha ↦
       (Ideal.Quotient.mk_eq_zero_iff I).mpr (hJI ha))
-    (fun q ↦ Quotient.inductionOn' q fun a ↦ by
+    (fun q ↦ Quotient.inductionOn q fun a ↦ by
       change Ideal.Quotient.lift J (Ideal.Quotient.mk I) _ (Ideal.Quotient.mk J a) = 0 ↔
         Ideal.Quotient.mk J a ∈ I.map (Ideal.Quotient.mk_surjective J)
       rw [Ideal.Quotient.lift_mk, Ideal.Quotient.mk_eq_zero_iff, Ideal.mem_map]
       refine ⟨fun ha ↦ ⟨a, ha, rfl⟩, fun ⟨b, hb, hab⟩ ↦ ?_⟩
       have hdiff : -b + a ∈ J := QuotientAddGroup.leftRel_apply.mp (Quotient.exact' hab)
       exact (show a = b + (-b + a) by simp) ▸ I.add_mem' hb (hJI hdiff))
-    (fun q ↦ Quotient.inductionOn' q fun a ↦ ⟨Ideal.Quotient.mk J a, rfl⟩)
+    (fun q ↦ Quotient.inductionOn q fun a ↦ ⟨Ideal.Quotient.mk J a, rfl⟩)
 
 @[grind =] theorem Ideal.quotientQuotientEquivQuotient_mk
     {I J : Ideal A} (hJI : J ≤ I) (a : A) :
@@ -1027,15 +1034,15 @@ theorem Subbrace.coe_supIdeal_mul_comm (S : Subbrace A) (I : Ideal A) :
     Subbrace (A ⧸ J.toAddSubgroup) ≃o Set.Ici J.toSubbrace where
   toFun S := ⟨S.comap (Ideal.Quotient.mk J), fun _ ha ↦
     Subbrace.mem_comap.mpr ((Ideal.Quotient.mk_eq_zero_iff J).mpr ha ▸ S.zero_mem')⟩
-  invFun S := S.1.map (Ideal.Quotient.mk J)
-  left_inv S := Subbrace.ext fun q ↦ Quotient.inductionOn' q fun a ↦ by
+  invFun S := S.val.map (Ideal.Quotient.mk J)
+  left_inv S := Subbrace.ext fun q ↦ Quotient.inductionOn q fun a ↦ by
     simp only [Subbrace.mem_map, Subbrace.mem_comap, Ideal.Quotient.mk_apply]
     exact ⟨fun ⟨_, hb, hab⟩ ↦ hab ▸ hb, fun ha ↦ ⟨a, ha, rfl⟩⟩
   right_inv S := Subtype.ext <| Subbrace.ext fun a ↦ by
     simp only [Subbrace.mem_comap, Subbrace.mem_map, Ideal.Quotient.mk_apply]
     refine ⟨fun ⟨b, hb, hab⟩ ↦ ?_, fun ha ↦ ⟨a, ha, rfl⟩⟩
     have hdiff : -b + a ∈ J := QuotientAddGroup.leftRel_apply.mp (Quotient.exact' hab)
-    exact (show a = b + (-b + a) by simp) ▸ S.1.add_mem' hb (S.2 hdiff)
+    exact (show a = b + (-b + a) by simp) ▸ S.val.add_mem' hb (S.property hdiff)
   map_rel_iff' {S₁ S₂} := ⟨fun h q hq ↦ by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective J q; exact h hq, fun h _ ha ↦ h ha⟩
 
@@ -1044,7 +1051,7 @@ theorem Subbrace.coe_supIdeal_mul_comm (S : Subbrace A) (I : Ideal A) :
     (Subbrace.quotientOrderIso J S : Subbrace A) = S.comap (Ideal.Quotient.mk J) := rfl
 @[simp, grind =] theorem Subbrace.quotientOrderIso_symm_apply (J : Ideal A)
     (S : Set.Ici J.toSubbrace) :
-    (Subbrace.quotientOrderIso J).symm S = S.1.map (Ideal.Quotient.mk J) := rfl
+    (Subbrace.quotientOrderIso J).symm S = S.val.map (Ideal.Quotient.mk J) := rfl
 
 /-- Correspondence preserves and reflects left ideals under `comap (Ideal.Quotient.mk J)`. -/
 theorem Subbrace.isLeftIdeal_comap_quotientMk_iff (J : Ideal A)
@@ -1094,15 +1101,15 @@ theorem Subbrace.isStrongLeftIdeal_map_quotientMk_iff (J : Ideal A) {S : Subbrac
 @[expose] def Ideal.quotientOrderIso (J : Ideal A) : Ideal (A ⧸ J.toAddSubgroup) ≃o Set.Ici J where
   toFun K := ⟨K.comap (Ideal.Quotient.mk J), fun _ ha ↦
     Ideal.mem_comap _ _ |>.mpr ((Ideal.Quotient.mk_eq_zero_iff J).mpr ha ▸ K.zero_mem')⟩
-  invFun I := I.1.map (Ideal.Quotient.mk_surjective J)
-  left_inv K := Ideal.ext fun q ↦ Quotient.inductionOn' q fun a ↦ by
+  invFun I := I.val.map (Ideal.Quotient.mk_surjective J)
+  left_inv K := Ideal.ext fun q ↦ Quotient.inductionOn q fun a ↦ by
     simp only [Ideal.mem_map, Ideal.mem_comap, Ideal.Quotient.mk_apply]
     exact ⟨fun ⟨_, hb, hab⟩ ↦ hab ▸ hb, fun ha ↦ ⟨a, ha, rfl⟩⟩
   right_inv I := Subtype.ext <| Ideal.ext fun a ↦ by
     simp only [Ideal.mem_comap, Ideal.mem_map, Ideal.Quotient.mk_apply]
     refine ⟨fun ⟨b, hb, hab⟩ ↦ ?_, fun ha ↦ ⟨a, ha, rfl⟩⟩
     have hdiff : -b + a ∈ J := QuotientAddGroup.leftRel_apply.mp (Quotient.exact' hab)
-    exact (show a = b + (-b + a) by simp) ▸ I.1.add_mem' hb (I.2 hdiff)
+    exact (show a = b + (-b + a) by simp) ▸ I.val.add_mem' hb (I.property hdiff)
   map_rel_iff' {K₁ K₂} := ⟨fun h q hq ↦ by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective J q; exact h hq, fun h _ ha ↦ h ha⟩
 
@@ -1110,7 +1117,7 @@ theorem Subbrace.isStrongLeftIdeal_map_quotientMk_iff (J : Ideal A) {S : Subbrac
     (K : Ideal (A ⧸ J.toAddSubgroup)) :
     (Ideal.quotientOrderIso J K : Ideal A) = K.comap (Ideal.Quotient.mk J) := rfl
 @[simp, grind =] theorem Ideal.quotientOrderIso_symm_apply (J : Ideal A) (I : Set.Ici J) :
-    (Ideal.quotientOrderIso J).symm I = I.1.map (Ideal.Quotient.mk_surjective J) := rfl
+    (Ideal.quotientOrderIso J).symm I = I.val.map (Ideal.Quotient.mk_surjective J) := rfl
 end SkewLeftBrace
 end IsomorphismTheorems
 
@@ -1255,7 +1262,7 @@ private lemma isSylow2_of_card2_cardA6 {A : Type*} [SkewLeftBrace A] [Finite A]
     (hA : Nat.card A = 6) : S.IsSylowSubbrace 2 := by
   classical
   have hcardS : Nat.card S = 2 := by
-    let e : S ≃ Bool := ⟨fun y ↦ if y.1 = 0 then false else true,
+    let e : S ≃ Bool := ⟨fun y ↦ if y.val = 0 then false else true,
       fun b ↦ if b then ⟨x, (hmem x).mpr (Or.inr rfl)⟩ else ⟨0, (hmem 0).mpr (Or.inl rfl)⟩,
       fun ⟨y, hy⟩ ↦ by rcases (hmem y).mp hy with rfl | rfl <;> simp [hx0],
       fun b ↦ by cases b <;> simp [hx0]⟩
@@ -1489,4 +1496,3 @@ theorem exists_nontrivial_ideal_hallPiIdeal :
 end Witnesses
 end SkewLeftBrace
 end PaperLib
-

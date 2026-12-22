@@ -48,6 +48,11 @@ interior of the zero locus, and path-connectedness of their complements
 * `MvPolynomial.isPathConnected_setOf_eval_ne_zero`: path-connectedness of
   `{x : σ → ℂ | MvPolynomial.eval x p ≠ 0}` for `p ≠ 0`.
 * `MvPolynomial.complex_hyperbola_zero_set_witness`: concrete `Fin 2` witness for `X 0 * X 1 - 1`.
+
+## References
+
+* Antoine Legat, Julien M. Hendrickx, *Path-Based Conditions for Local Network Identifiability
+  -- Full Version*, arXiv:2110.00126 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

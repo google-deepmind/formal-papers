@@ -6,7 +6,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Properties
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.PolynomialQuotient
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Quotient
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 
 import all PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
@@ -168,12 +168,12 @@ def projQuotientClosedImmersion {R : Type u} [CommRing R] {N : ℕ}
   Proj.map (botToQuotientGradedHom P)
     (HomogeneousIdeal.irrelevant_le_map_of_surjective _ (botToQuotientGradedHom_surjective P))
 
-instance instIsClosedImmersionProjQuotientClosedImmersion {R : Type u} [CommRing R] {N : ℕ}
+instance instIsClosedImmersionClosedProjQuot {R : Type u} [CommRing R] {N : ℕ}
     (P : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R)) :
     IsClosedImmersion (projQuotientClosedImmersion P) :=
   Proj.isClosedImmersion_map _ _ (botToQuotientGradedHom_surjective P)
 
-instance instIsOverProjQuotientClosedImmersion {R : Type u} [CommRing R] {N : ℕ}
+instance instIsOverClosedProjQuot {R : Type u} [CommRing R] {N : ℕ}
     (P : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (N + 1)) R)) :
     (projQuotientClosedImmersion P).IsOver (Spec (.of R)) where
   comp_over := by

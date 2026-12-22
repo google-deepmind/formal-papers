@@ -18,13 +18,18 @@ by deletion-contraction on finite loopless multigraphs.
 - `SimpleGraph.stablePsumBasis_repr_stableChromaticSymm_indiscrete`
 - `SimpleGraph.one_le_alternating_connectedSpanningSignedCount`
 - `SimpleGraph.connectedSpanningSignedCount_ne_zero`
+
+## References
+
+* John M. Campbell, *A lift of chromatic symmetric functions to $\textsf{NSym}$*,
+  arXiv:2410.04669 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace SimpleGraph
 
-open DirectSum Finset TauCeti
+open Finset TauCeti
 
 section ConnectedSpanningSignedCount
 
@@ -60,10 +65,10 @@ theorem stablePsumBasis_repr_stableChromaticSymm_indiscrete {V : Type*} [Fintype
         (Nat.Partition.indiscrete (Fintype.card V)) =
       (connectedSpanningSignedCount G : R) := by
   classical
-  rw [stableChromaticSymm_eq_sum_stablePsumPart, map_sum, Finsupp.finsetSum_apply]
+  rw [stableChromaticSymm_eq_sum_stablePsumPart, map_sum, sum_apply]
   simp only [map_smul, stablePsumBasis_repr_stablePsumPart, Finsupp.smul_single, smul_eq_mul,
-    mul_one, Finsupp.single_apply, eq_comm (a := componentPartition _),
-    connectedSpanningSignedCount_def, Int.cast_sum, Int.cast_pow, Int.cast_neg, Int.cast_one]
+    mul_one, Finsupp.single_apply, connectedSpanningSignedCount_def, Int.cast_sum, Int.cast_pow,
+    Int.cast_neg, Int.cast_one]
   have hcond : ∀ S : Finset (Sym2 V),
       (Nat.Partition.indiscrete (Fintype.card V) =
           componentPartition (SimpleGraph.fromEdgeSet (S : Set (Sym2 V)))) ↔
@@ -151,11 +156,11 @@ private lemma LooplessMultigraph.one_le_alternating_signedCount.{u, v} :
       obtain ⟨e₀⟩ := hE_ne
       let E' : Type v := {e : E // e ≠ e₀}
       let Hdel : LooplessMultigraph V E' :=
-        ⟨fun e ↦ H.ends e.1, fun e ↦ H.loopless e.1⟩
+        ⟨fun e ↦ H.ends e.val, fun e ↦ H.loopless e.val⟩
       have hcardE' : Fintype.card E' + 1 = Fintype.card E := by
         have he0 : Fintype.card E' = (Finset.univ.erase e₀).card := by
-          refine Finset.card_bij (fun e _ ↦ e.1)
-            (fun e _ ↦ Finset.mem_erase.mpr ⟨e.2, Finset.mem_univ _⟩)
+          refine Finset.card_bij (fun e _ ↦ e.val)
+            (fun e _ ↦ Finset.mem_erase.mpr ⟨e.property, Finset.mem_univ _⟩)
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun e he ↦ ⟨⟨e, (Finset.mem_erase.mp he).1⟩, Finset.mem_univ _, rfl⟩)
         rw [he0, Finset.card_erase_add_one (Finset.mem_univ e₀), Finset.card_univ]
@@ -185,21 +190,21 @@ private lemma LooplessMultigraph.one_le_alternating_signedCount.{u, v} :
             rintro ⟨e, hne, _, heq⟩; exact hne heq)
           (fun S₁ _ S₂ _ h ↦ by
             ext e
-            have hmem := Finset.ext_iff.mp h e.1
-            have h1 : e.1 ∈ S₁.image Subtype.val ↔ e ∈ S₁ := by
+            have hmem := Finset.ext_iff.mp h e.val
+            have h1 : e.val ∈ S₁.image Subtype.val ↔ e ∈ S₁ := by
               simp only [Finset.mem_image, Subtype.exists]
               exact ⟨fun ⟨a, ha, hmem', heq⟩ ↦ by
                 have he' : e = ⟨a, ha⟩ := Subtype.ext heq.symm
-                exact he' ▸ hmem', fun he ↦ ⟨e.1, e.2, he, rfl⟩⟩
-            have h2 : e.1 ∈ S₂.image Subtype.val ↔ e ∈ S₂ := by
+                exact he' ▸ hmem', fun he ↦ ⟨e.val, e.property, he, rfl⟩⟩
+            have h2 : e.val ∈ S₂.image Subtype.val ↔ e ∈ S₂ := by
               simp only [Finset.mem_image, Subtype.exists]
               exact ⟨fun ⟨a, ha, hmem', heq⟩ ↦ by
                 have he' : e = ⟨a, ha⟩ := Subtype.ext heq.symm
-                exact he' ▸ hmem', fun he ↦ ⟨e.1, e.2, he, rfl⟩⟩
+                exact he' ▸ hmem', fun he ↦ ⟨e.val, e.property, he, rfl⟩⟩
             exact h1.symm.trans (hmem.trans h2))
           (fun S hS ↦ by
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS
-            let S' : Finset E' := Finset.univ.filter fun e ↦ e.1 ∈ S
+            let S' : Finset E' := Finset.univ.filter fun e ↦ e.val ∈ S
             have hS_eq : S'.image Subtype.val = S := by
               ext e; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
                 Subtype.exists, exists_and_right, exists_eq_right, S']
@@ -209,7 +214,7 @@ private lemma LooplessMultigraph.one_le_alternating_signedCount.{u, v} :
               simp only [LooplessMultigraph.spanningGraph_adj, Hdel]
               constructor
               · rintro ⟨e, heS', hed⟩
-                exact ⟨e.1, (Finset.mem_filter.mp heS').2, hed⟩
+                exact ⟨e.val, (Finset.mem_filter.mp heS').2, hed⟩
               · rintro ⟨e, heS, hed⟩
                 exact ⟨⟨e, ne_of_mem_of_not_mem heS hS.2⟩,
                   Finset.mem_filter.mpr ⟨Finset.mem_univ _, heS⟩, hed⟩
@@ -238,7 +243,7 @@ private lemma LooplessMultigraph.one_le_alternating_signedCount.{u, v} :
             ext x y
             simp only [LooplessMultigraph.spanningGraph_adj, Finset.mem_univ, true_and, Hdel]
             constructor
-            · rintro ⟨e, he⟩; exact ⟨e.1, he⟩
+            · rintro ⟨e, he⟩; exact ⟨e.val, he⟩
             · rintro ⟨e, he⟩
               by_cases h : e = e₀
               · subst h; exact ⟨⟨e₁, he₁_ne⟩, he₁_eq.trans he⟩
@@ -329,13 +334,13 @@ private lemma LooplessMultigraph.one_le_alternating_signedCount.{u, v} :
               exact absurd (congrArg Subtype.val hqab) hab
           exact hpar e he (hEnd.trans (hpair.trans he₀_eq.symm))
         let Hcon : LooplessMultigraph V' E' :=
-          ⟨fun e ↦ Sym2.map q (H.ends e.1), fun e ↦ hq_diag e.1 e.2⟩
+          ⟨fun e ↦ Sym2.map q (H.ends e.val), fun e ↦ hq_diag e.val e.property⟩
         have hcon_iff : ∀ S' : Finset E',
             (H.spanningGraph (insert e₀ (S'.image Subtype.val))).Connected ↔
               (Hcon.spanningGraph S').Connected := fun S' ↦ by
           let G₁ := H.spanningGraph (insert e₀ (S'.image Subtype.val))
           let G₂ := Hcon.spanningGraph S'
-          have hq_reach : ∀ x : V, G₁.Reachable x (q x).1 := fun x ↦ by
+          have hq_reach : ∀ x : V, G₁.Reachable x (q x).val := fun x ↦ by
             by_cases hx : x = v
             · subst hx
               simp only [q, dite_eq_left rfl]
@@ -354,7 +359,7 @@ private lemma LooplessMultigraph.one_le_alternating_signedCount.{u, v} :
                 right
                 rw [Hcon.spanningGraph_adj]
                 refine ⟨e', he', ?_⟩
-                change Sym2.map q (H.ends e'.1) = s(q x, q y)
+                change Sym2.map q (H.ends e'.val) = s(q x, q y)
                 rw [hed, Sym2.map_mk]
           have hpush : ∀ ⦃x y : V⦄, G₁.Reachable x y → G₂.Reachable (q x) (q y) := by
             intro x y hxy
@@ -365,23 +370,23 @@ private lemma LooplessMultigraph.one_le_alternating_signedCount.{u, v} :
               rcases hhom hab with hEq | hadj2
               · exact hEq ▸ ih
               · exact (Adj.reachable hadj2).trans ih
-          have hpull : ∀ ⦃x' y' : V'⦄, G₂.Reachable x' y' → G₁.Reachable x'.1 y'.1 := by
+          have hpull : ∀ ⦃x' y' : V'⦄, G₂.Reachable x' y' → G₁.Reachable x'.val y'.val := by
             intro x' y' hxy
             obtain ⟨w⟩ := hxy
             induction w with
             | nil => exact Reachable.refl _
             | @cons a' b' c' hab' _ ih =>
               obtain ⟨e', heS', hed'⟩ := (Hcon.spanningGraph_adj S' a' b').mp hab'
-              rcases hed_ab : H.ends e'.1 with ⟨a, b⟩
+              rcases hed_ab : H.ends e'.val with ⟨a, b⟩
               have hqab : s(q a, q b) = s(a', b') := by
-                have hed_map : Sym2.map q (H.ends e'.1) = s(a', b') := hed'
+                have hed_map : Sym2.map q (H.ends e'.val) = s(a', b') := hed'
                 rw [hed_ab, Sym2.map_mk] at hed_map
                 exact hed_map
               have hadj1 : G₁.Adj a b := (H.spanningGraph_adj _ a b).mpr
-                ⟨e'.1, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ heS'), hed_ab⟩
-              have hr_ab : G₁.Reachable (q a).1 (q b).1 :=
+                ⟨e'.val, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ heS'), hed_ab⟩
+              have hr_ab : G₁.Reachable (q a).val (q b).val :=
                 (hq_reach a).symm.trans ((Adj.reachable hadj1).trans (hq_reach b))
-              have hr_a'b' : G₁.Reachable a'.1 b'.1 := by
+              have hr_a'b' : G₁.Reachable a'.val b'.val := by
                 rcases Sym2.eq_iff.mp hqab with ⟨h1, h2⟩ | ⟨h1, h2⟩
                 · rwa [← h1, ← h2]
                 · exact (h2 ▸ h1 ▸ hr_ab).symm
@@ -389,9 +394,9 @@ private lemma LooplessMultigraph.one_le_alternating_signedCount.{u, v} :
           constructor
           · intro h1
             have hp : G₂.Preconnected := fun x' y' ↦ by
-              have hqx' : q x'.1 = x' := by simp [q, x'.2]
-              have hqy' : q y'.1 = y' := by simp [q, y'.2]
-              simpa only [hqx', hqy'] using hpush (h1.preconnected x'.1 y'.1)
+              have hqx' : q x'.val = x' := by simp [q, x'.property]
+              have hqy' : q y'.val = y' := by simp [q, y'.property]
+              simpa only [hqx', hqy'] using hpush (h1.preconnected x'.val y'.val)
             exact { preconnected := hp, nonempty := ⟨⟨u, huv⟩⟩ }
           · intro h2
             have hp : G₁.Preconnected := fun x y ↦ (hq_reach x).trans
@@ -421,21 +426,23 @@ private lemma LooplessMultigraph.one_le_alternating_signedCount.{u, v} :
               exact ⟨(hcon_iff S').mpr hS', Finset.mem_insert_self _ _⟩)
             (fun S₁ _ S₂ _ h ↦ by
               ext e
-              have hmem := Finset.ext_iff.mp h e.1
-              have h1 : (e.1 ∈ insert e₀ (S₁.image Subtype.val)) ↔ e ∈ S₁ := by
-                simp only [Finset.mem_insert, e.2, false_or, Finset.mem_image, Subtype.exists]
+              have hmem := Finset.ext_iff.mp h e.val
+              have h1 : (e.val ∈ insert e₀ (S₁.image Subtype.val)) ↔ e ∈ S₁ := by
+                simp only [Finset.mem_insert, e.property, false_or, Finset.mem_image,
+                  Subtype.exists]
                 exact ⟨fun ⟨a, ha, hmem', heq⟩ ↦ by
                   have he' : e = ⟨a, ha⟩ := Subtype.ext heq.symm
-                  exact he' ▸ hmem', fun hS₁ ↦ ⟨e.1, e.2, hS₁, rfl⟩⟩
-              have h2 : (e.1 ∈ insert e₀ (S₂.image Subtype.val)) ↔ e ∈ S₂ := by
-                simp only [Finset.mem_insert, e.2, false_or, Finset.mem_image, Subtype.exists]
+                  exact he' ▸ hmem', fun hS₁ ↦ ⟨e.val, e.property, hS₁, rfl⟩⟩
+              have h2 : (e.val ∈ insert e₀ (S₂.image Subtype.val)) ↔ e ∈ S₂ := by
+                simp only [Finset.mem_insert, e.property, false_or, Finset.mem_image,
+                  Subtype.exists]
                 exact ⟨fun ⟨a, ha, hmem', heq⟩ ↦ by
                   have he' : e = ⟨a, ha⟩ := Subtype.ext heq.symm
-                  exact he' ▸ hmem', fun hS₂ ↦ ⟨e.1, e.2, hS₂, rfl⟩⟩
+                  exact he' ▸ hmem', fun hS₂ ↦ ⟨e.val, e.property, hS₂, rfl⟩⟩
               exact h1.symm.trans (hmem.trans h2))
             (fun S hS ↦ by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS
-              let S' : Finset E' := Finset.univ.filter fun e ↦ e.1 ∈ S
+              let S' : Finset E' := Finset.univ.filter fun e ↦ e.val ∈ S
               have hS_eq : insert e₀ (S'.image Subtype.val) = S := by
                 ext e
                 simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
@@ -456,8 +463,8 @@ private lemma LooplessMultigraph.one_le_alternating_signedCount.{u, v} :
               ring).symm
         have hcardV' : Fintype.card V' + 1 = Fintype.card V := by
           have hv : Fintype.card V' = (Finset.univ.erase v).card := by
-            refine Finset.card_bij (fun x _ ↦ x.1)
-              (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩)
+            refine Finset.card_bij (fun x _ ↦ x.val)
+              (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩)
               (fun _ _ _ _ h ↦ Subtype.ext h)
               (fun x hx ↦ ⟨⟨x, (Finset.mem_erase.mp hx).1⟩, Finset.mem_univ _, rfl⟩)
           rw [hv, Finset.card_erase_add_one (Finset.mem_univ v), Finset.card_univ]
@@ -499,13 +506,13 @@ theorem one_le_alternating_connectedSpanningSignedCount {V : Type*} [Fintype V]
     1 ≤ (-1 : ℤ) ^ (Fintype.card V - 1) * connectedSpanningSignedCount G := by
   classical
   let H : LooplessMultigraph V G.edgeSet :=
-    ⟨Subtype.val, fun e hdiag ↦ G.not_isDiag_of_mem_edgeSet e.2 hdiag⟩
+    ⟨Subtype.val, fun e hdiag ↦ G.not_isDiag_of_mem_edgeSet e.property hdiag⟩
   have hH_univ : H.spanningGraph Finset.univ = G := by
     ext x y
     rw [H.spanningGraph_adj]
     constructor
     · rintro ⟨e, _, hed⟩
-      exact G.mem_edgeSet.mp (hed ▸ e.2)
+      exact G.mem_edgeSet.mp (hed ▸ e.property)
     · intro hxy
       exact ⟨⟨s(x, y), G.mem_edgeSet.mpr hxy⟩, Finset.mem_univ _, rfl⟩
   have hcount : H.signedCount = connectedSpanningSignedCount G := by
@@ -522,12 +529,12 @@ theorem one_le_alternating_connectedSpanningSignedCount {V : Type*} [Fintype V]
         have hsub : S.image Subtype.val ⊆ G.edgeFinset := by
           intro e he
           obtain ⟨e', _, rfl⟩ := Finset.mem_image.mp he
-          exact G.mem_edgeFinset.mpr e'.2
+          exact G.mem_edgeFinset.mpr e'.property
         exact ⟨hsub, hS⟩)
       (fun S₁ _ S₂ _ h ↦ Finset.image_injective Subtype.val_injective h)
       (fun T hT ↦ by
         simp only [Finset.mem_filter, Finset.mem_powerset] at hT
-        let S : Finset G.edgeSet := Finset.univ.filter fun e ↦ e.1 ∈ T
+        let S : Finset G.edgeSet := Finset.univ.filter fun e ↦ e.val ∈ T
         have hS_eq : S.image Subtype.val = T := by
           ext e
           simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,

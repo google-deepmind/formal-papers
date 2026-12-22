@@ -152,23 +152,23 @@ section GrassmannFiber
 consisting of rank-`j` orthogonal projections whose range contains `u`. -/
 @[expose] def grassmannFiber (n j : ℕ) (u : EuclideanSpace ℝ (Fin n)) :
     Set (projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j) :=
-  {P | P.1 u = u}
+  {P | P.val u = u}
 
 /-- Definitional unfolding of `MeasureTheory.grassmannFiber`. -/
 theorem grassmannFiber_def (n j : ℕ) (u : EuclideanSpace ℝ (Fin n)) :
-    grassmannFiber n j u = {P | P.1 u = u} := rfl
+    grassmannFiber n j u = {P | P.val u = u} := rfl
 
 /-- Membership criterion for `MeasureTheory.grassmannFiber`. -/
 @[simp, grind =]
 theorem mem_grassmannFiber_iff {n j : ℕ} {u : EuclideanSpace ℝ (Fin n)}
     {P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j} :
-    P ∈ grassmannFiber n j u ↔ P.1 u = u := Iff.rfl
+    P ∈ grassmannFiber n j u ↔ P.val u = u := Iff.rfl
 
 /-- Every Grassmannian fiber `grassmannFiber n j u` is closed in `projectionGrassmannian`. -/
 theorem isClosed_grassmannFiber (n j : ℕ) (u : EuclideanSpace ℝ (Fin n)) :
     IsClosed (grassmannFiber n j u) :=
   isClosed_eq ((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin n)) u).continuous.comp
-    continuous_subtype_val) continuous_const
+    continuous_subtypeVal) continuous_const
 
 /-- Antipodal invariance of the Grassmannian fiber: $u \in E \iff -u \in E$. -/
 @[grind =]
@@ -266,31 +266,31 @@ first standard basis vector `e₀ = EuclideanSpace.single ⟨0, hn⟩ 1`. -/
 def orthBlockEmbed {n : ℕ} (hn : 1 ≤ n) :
     Matrix.orthogonalGroup (Fin (n - 1)) ℝ →* Matrix.orthogonalGroup (Fin n) ℝ where
   toFun Q' :=
-    ⟨blockOneMatrix (n := n) Q'.1, by
+    ⟨blockOneMatrix (n := n) Q'.val, by
       rw [Matrix.mem_orthogonalGroup_iff, blockOneMatrix_transpose, ← blockOneMatrix_mul hn,
-        (Matrix.mem_orthogonalGroup_iff _ _).mp Q'.2, blockOneMatrix_one]⟩
+        (Matrix.mem_orthogonalGroup_iff _ _).mp Q'.property, blockOneMatrix_one]⟩
   map_one' := Subtype.ext blockOneMatrix_one
-  map_mul' Q₁ Q₂ := Subtype.ext (blockOneMatrix_mul hn Q₁.1 Q₂.1)
+  map_mul' Q₁ Q₂ := Subtype.ext (blockOneMatrix_mul hn Q₁.val Q₂.val)
 
 private lemma coe_orthBlockEmbed {n : ℕ} (hn : 1 ≤ n)
     (Q' : Matrix.orthogonalGroup (Fin (n - 1)) ℝ) :
-    (orthBlockEmbed hn Q' : Matrix (Fin n) (Fin n) ℝ) = blockOneMatrix (n := n) Q'.1 := rfl
+    (orthBlockEmbed hn Q' : Matrix (Fin n) (Fin n) ℝ) = blockOneMatrix (n := n) Q'.val := rfl
 
 /-- Continuity of `MeasureTheory.orthBlockEmbed`. -/
 @[continuity, fun_prop]
 theorem continuous_orthBlockEmbed {n : ℕ} (hn : 1 ≤ n) : Continuous (orthBlockEmbed hn) := by
   refine continuous_induced_rng.2 ?_
-  change Continuous fun Q' : Matrix.orthogonalGroup (Fin (n - 1)) ℝ ↦ blockOneMatrix (n := n) Q'.1
-  rw [show (fun Q' : Matrix.orthogonalGroup (Fin (n - 1)) ℝ ↦ blockOneMatrix (n := n) Q'.1) =
+  change Continuous fun Q' : Matrix.orthogonalGroup (Fin (n - 1)) ℝ ↦ blockOneMatrix (n := n) Q'.val
+  rw [show (fun Q' : Matrix.orthogonalGroup (Fin (n - 1)) ℝ ↦ blockOneMatrix (n := n) Q'.val) =
     fun Q' ↦ Matrix.of fun i j ↦ if hi : i.val = 0 then if j.val = 0 then (1 : ℝ) else 0
-      else if hj : j.val = 0 then 0 else Q'.1 ⟨i.val - 1, fin_pred_lt i hi⟩
+      else if hj : j.val = 0 then 0 else Q'.val ⟨i.val - 1, fin_pred_lt i hi⟩
         ⟨j.val - 1, fin_pred_lt j hj⟩ from rfl, continuous_matrixOf]
   refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
   by_cases hi : i.val = 0
   · simp only [hi, ↓reduceDIte]; exact continuous_const
   · by_cases hj : j.val = 0
     · simp only [hi, hj, ↓reduceDIte]; exact continuous_const
-    · simp only [hi, hj, ↓reduceDIte]; exact continuous_subtype_val.matrix_elem _ _
+    · simp only [hi, hj, ↓reduceDIte]; exact continuous_subtypeVal.matrix_elem _ _
 
 /-- Measurability of `MeasureTheory.orthBlockEmbed`. -/
 @[fun_prop]
@@ -302,7 +302,7 @@ theorem orthBlockEmbed_injective {n : ℕ} (hn : 1 ≤ n) :
     Function.Injective (orthBlockEmbed hn) := fun _ _ h ↦ Subtype.ext <| Matrix.ext fun i j ↦ by
   simpa [coe_orthBlockEmbed, blockOneMatrix] using
     congrArg (fun M : Matrix.orthogonalGroup (Fin n) ℝ ↦
-      M.1 ⟨i.val + 1, by omega⟩ ⟨j.val + 1, by omega⟩) h
+      M.val ⟨i.val + 1, by omega⟩ ⟨j.val + 1, by omega⟩) h
 
 /-- Every matrix in the image of `orthBlockEmbed hn` fixes the first standard basis vector
 `e₀ = EuclideanSpace.single ⟨0, hn⟩ 1`. -/
@@ -323,7 +323,7 @@ theorem exists_orthBlockEmbed_of_fix_single_zero {n : ℕ} (hn : 1 ≤ n)
       EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)) :
     ∃ Q' : Matrix.orthogonalGroup (Fin (n - 1)) ℝ, orthBlockEmbed hn Q' = Q := by
   let e0 : Fin n := ⟨0, hn⟩
-  have hcol0 : ∀ i : Fin n, Q.1 i e0 = if i.val = 0 then 1 else 0 := fun i ↦ by
+  have hcol0 : ∀ i : Fin n, Q.val i e0 = if i.val = 0 then 1 else 0 := fun i ↦ by
     have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin n) ↦ v.ofLp i) hQ
     rw [orthToLinearIsometryEquiv_single] at h1
     simp only [Matrix.col_apply, EuclideanSpace.single, PiLp.ofLp_single, Pi.single_apply] at h1
@@ -333,16 +333,16 @@ theorem exists_orthBlockEmbed_of_fix_single_zero {n : ℕ} (hn : 1 ≤ n)
   have hQinv : orthToLinearIsometryEquiv Q⁻¹ (EuclideanSpace.single e0 (1 : ℝ)) =
       EuclideanSpace.single e0 (1 : ℝ) := (orthToLinearIsometryEquiv Q).injective <| by
     rw [← orthToLinearIsometryEquiv_mul_apply, mul_inv_cancel, map_one, hQ]; rfl
-  have hrow0 : ∀ j : Fin n, Q.1 e0 j = if j.val = 0 then 1 else 0 := fun j ↦ by
+  have hrow0 : ∀ j : Fin n, Q.val e0 j = if j.val = 0 then 1 else 0 := fun j ↦ by
     have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin n) ↦ v.ofLp j) hQinv
-    rw [orthToLinearIsometryEquiv_single] at h1; change Q.1 e0 j = _ at h1
+    rw [orthToLinearIsometryEquiv_single] at h1; change Q.val e0 j = _ at h1
     simp only [EuclideanSpace.single, PiLp.ofLp_single, Pi.single_apply] at h1
     by_cases hj : j.val = 0
     · rw [fin_eq_zero_mk hn hj] at h1 ⊢; simpa [e0] using h1
     · rw [ite_eq_right hj]; simpa [e0, fin_ne_zero_mk hn hj] using h1
   let A : Matrix (Fin (n - 1)) (Fin (n - 1)) ℝ :=
-    Matrix.of fun i j ↦ Q.1 ⟨i.val + 1, by omega⟩ ⟨j.val + 1, by omega⟩
-  have hblock : blockOneMatrix (n := n) A = Q.1 := by
+    Matrix.of fun i j ↦ Q.val ⟨i.val + 1, by omega⟩ ⟨j.val + 1, by omega⟩
+  have hblock : blockOneMatrix (n := n) A = Q.val := by
     ext i j; simp only [blockOneMatrix, Matrix.of_apply, A]
     by_cases hi : i.val = 0
     · rw [fin_eq_zero_mk hn hi]; simp [e0, hrow0 j]
@@ -353,7 +353,7 @@ theorem exists_orthBlockEmbed_of_fix_single_zero {n : ℕ} (hn : 1 ≤ n)
     rw [Matrix.mem_orthogonalGroup_iff]
     have hmul : blockOneMatrix (n := n) (A * Aᵀ) = 1 := by
       rw [blockOneMatrix_mul hn, ← blockOneMatrix_transpose, hblock]
-      exact (Matrix.mem_orthogonalGroup_iff _ _).mp Q.2
+      exact (Matrix.mem_orthogonalGroup_iff _ _).mp Q.property
     ext i j
     have hij := congrArg (fun M : Matrix (Fin n) (Fin n) ℝ ↦
       M ⟨i.val + 1, by omega⟩ ⟨j.val + 1, by omega⟩) hmul
@@ -430,7 +430,7 @@ private lemma tailEmbed_adjoint_single_zero {n : ℕ} (hn : 1 ≤ n) :
 
 private lemma stdCoordProj_one_apply_ofLp {n : ℕ} (hn : 1 ≤ n)
     (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
-    ((stdCoordProj n 1 hn).1 x).ofLp i = if i.val = 0 then x.ofLp ⟨0, hn⟩ else 0 := by
+    ((stdCoordProj n 1 hn).val x).ofLp i = if i.val = 0 then x.ofLp ⟨0, hn⟩ else 0 := by
   rw [stdCoordProj_apply_ofLp]
   by_cases hi : i.val = 0
   · simp [fin_eq_zero_mk hn hi]
@@ -438,7 +438,7 @@ private lemma stdCoordProj_one_apply_ofLp {n : ℕ} (hn : 1 ≤ n)
 
 private lemma stdCoordProj_one_eq_inner_smul {n : ℕ} (hn : 1 ≤ n)
     (x : EuclideanSpace ℝ (Fin n)) :
-    (stdCoordProj n 1 hn).1 x =
+    (stdCoordProj n 1 hn).val x =
       x.ofLp ⟨0, hn⟩ • EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ) := by
   apply WithLp.ofLp_injective 2; funext i
   rw [stdCoordProj_one_apply_ofLp hn, PiLp.smul_apply, smul_eq_mul]
@@ -448,17 +448,17 @@ private lemma stdCoordProj_one_eq_inner_smul {n : ℕ} (hn : 1 ≤ n)
 private def liftCoordProjCLM {n j : ℕ} (hn : 1 ≤ n)
     (P' : projectionGrassmannian (EuclideanSpace ℝ (Fin (n - 1))) (j - 1)) :
     EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
-  (stdCoordProj n 1 hn).1 +
-    (tailEmbed.toContinuousLinearMap.comp (P'.1.comp tailEmbed.toContinuousLinearMap.adjoint))
+  (stdCoordProj n 1 hn).val +
+    (tailEmbed.toContinuousLinearMap.comp (P'.val.comp tailEmbed.toContinuousLinearMap.adjoint))
 
 private lemma liftCoordProjCLM_mem {n j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ n)
     (P' : projectionGrassmannian (EuclideanSpace ℝ (Fin (n - 1))) (j - 1)) :
     liftCoordProjCLM (by omega : 1 ≤ n) P' ∈
       projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j := by
   have hn : 1 ≤ n := by omega
-  let Q0 := (stdCoordProj n 1 hn).1
+  let Q0 := (stdCoordProj n 1 hn).val
   let T := tailEmbed (n := n).toContinuousLinearMap
-  have hQ0_self : IsSelfAdjoint Q0 := (stdCoordProj n 1 hn).2.1
+  have hQ0_self : IsSelfAdjoint Q0 := (stdCoordProj n 1 hn).property.1
   have hT_comp : T.adjoint.comp T = ContinuousLinearMap.id ℝ _ := tailEmbed_adjoint_comp_tailEmbed
   have hQ0_T : Q0.comp T = 0 := ContinuousLinearMap.ext fun y ↦
     WithLp.ofLp_injective 2 (funext fun i ↦ by
@@ -471,31 +471,32 @@ private lemma liftCoordProjCLM_mem {n j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ n)
   refine ⟨hQ0_self.add ?_, ?_, ?_⟩
   · rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_comp,
       ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint,
-      (show P'.1.adjoint = P'.1 from P'.2.1), ContinuousLinearMap.comp_assoc]
-  · change (Q0 + T.comp (P'.1.comp T.adjoint)) * (Q0 + T.comp (P'.1.comp T.adjoint)) =
-      Q0 + T.comp (P'.1.comp T.adjoint)
-    have hc1 : Q0.comp (T.comp (P'.1.comp T.adjoint)) = 0 := by
+      (show P'.val.adjoint = P'.val from P'.property.1), ContinuousLinearMap.comp_assoc]
+  · change (Q0 + T.comp (P'.val.comp T.adjoint)) * (Q0 + T.comp (P'.val.comp T.adjoint)) =
+      Q0 + T.comp (P'.val.comp T.adjoint)
+    have hc1 : Q0.comp (T.comp (P'.val.comp T.adjoint)) = 0 := by
       rw [← ContinuousLinearMap.comp_assoc Q0 T, hQ0_T, ContinuousLinearMap.zero_comp]
-    have hc2 : (T.comp (P'.1.comp T.adjoint)).comp Q0 = 0 := by
-      rw [ContinuousLinearMap.comp_assoc T, ContinuousLinearMap.comp_assoc P'.1, hTadj_Q0,
+    have hc2 : (T.comp (P'.val.comp T.adjoint)).comp Q0 = 0 := by
+      rw [ContinuousLinearMap.comp_assoc T, ContinuousLinearMap.comp_assoc P'.val, hTadj_Q0,
         ContinuousLinearMap.comp_zero, ContinuousLinearMap.comp_zero]
-    have hc3 : (T.comp (P'.1.comp T.adjoint)).comp (T.comp (P'.1.comp T.adjoint)) =
-        T.comp (P'.1.comp T.adjoint) := by
-      rw [ContinuousLinearMap.comp_assoc T, ContinuousLinearMap.comp_assoc P'.1,
+    have hc3 : (T.comp (P'.val.comp T.adjoint)).comp (T.comp (P'.val.comp T.adjoint)) =
+        T.comp (P'.val.comp T.adjoint) := by
+      rw [ContinuousLinearMap.comp_assoc T, ContinuousLinearMap.comp_assoc P'.val,
         ← ContinuousLinearMap.comp_assoc T.adjoint T, hT_comp, ContinuousLinearMap.id_comp,
-        ← ContinuousLinearMap.comp_assoc P'.1 P'.1, (show P'.1.comp P'.1 = P'.1 from P'.2.2.1.eq)]
+        ← ContinuousLinearMap.comp_assoc P'.val P'.val, (show P'.val.comp P'.val =
+            P'.val from P'.property.2.1.eq)]
     simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.add_comp,
       ContinuousLinearMap.comp_add, hc1, hc2, hc3, add_zero, zero_add]
-    rw [show Q0.comp Q0 = Q0 from (stdCoordProj n 1 hn).2.2.1.eq]
+    rw [show Q0.comp Q0 = Q0 from (stdCoordProj n 1 hn).property.2.1.eq]
   · change LinearMap.trace ℝ (EuclideanSpace ℝ (Fin n))
-        (Q0 + T.comp (P'.1.comp T.adjoint)).toLinearMap = (j : ℝ)
+        (Q0 + T.comp (P'.val.comp T.adjoint)).toLinearMap = (j : ℝ)
     rw [ContinuousLinearMap.toLinearMap_add, map_add,
-      show LinearMap.trace ℝ _ Q0.toLinearMap = 1 by simpa using (stdCoordProj n 1 hn).2.2.2,
+      show LinearMap.trace ℝ _ Q0.toLinearMap = 1 by simpa using (stdCoordProj n 1 hn).property.2.2,
       ContinuousLinearMap.toLinearMap_comp, LinearMap.trace_comp_comm',
       ContinuousLinearMap.toLinearMap_comp, LinearMap.comp_assoc,
       ← ContinuousLinearMap.toLinearMap_comp, hT_comp]
-    change 1 + LinearMap.trace ℝ _ (P'.1.toLinearMap.comp LinearMap.id) = (j : ℝ)
-    rw [LinearMap.comp_id, P'.2.2.2, Nat.cast_sub hj1, Nat.cast_one]; ring
+    change 1 + LinearMap.trace ℝ _ (P'.val.toLinearMap.comp LinearMap.id) = (j : ℝ)
+    rw [LinearMap.comp_id, P'.property.2.2, Nat.cast_sub hj1, Nat.cast_one]; ring
 
 private def liftCoordProj {n j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ n)
     (P' : projectionGrassmannian (EuclideanSpace ℝ (Fin (n - 1))) (j - 1)) :
@@ -506,9 +507,9 @@ private lemma liftCoordProj_stdCoordProj {n j : ℕ} (hj1 : 1 ≤ j) (hjn : j �
     liftCoordProj hj1 hjn (stdCoordProj (n - 1) (j - 1) (by omega)) = stdCoordProj n j hjn := by
   have hn : 1 ≤ n := by omega
   refine Subtype.ext (ContinuousLinearMap.ext fun x ↦ WithLp.ofLp_injective 2 (funext fun i ↦ ?_))
-  change ((stdCoordProj n 1 hn).1 x + tailEmbed ((stdCoordProj (n - 1) (j - 1)
-      (by omega)).1 (tailEmbed.toContinuousLinearMap.adjoint x))).ofLp i =
-    ((stdCoordProj n j hjn).1 x).ofLp i
+  change ((stdCoordProj n 1 hn).val x + tailEmbed ((stdCoordProj (n - 1) (j - 1)
+      (by omega)).val (tailEmbed.toContinuousLinearMap.adjoint x))).ofLp i =
+    ((stdCoordProj n j hjn).val x).ofLp i
   rw [PiLp.add_apply, stdCoordProj_one_apply_ofLp hn, tailEmbed_apply_ofLp, stdCoordProj_apply_ofLp]
   by_cases hi : i.val = 0
   · rw [fin_eq_zero_mk hn hi]; simp [show (0 : ℕ) < j by omega]
@@ -538,11 +539,11 @@ private lemma orthConjProj_orthBlockEmbed_liftCoordProj {n j : ℕ} (hj1 : 1 ≤
       _ = ⟪T.adjoint x, U' y⟫_ℝ := (T.adjoint_inner_left _ _).symm
       _ = ⟪U'.symm (T.adjoint x), y⟫_ℝ := (U'.symm.inner_map_eq_flip _ _).symm
   have hQ0_inner : ∀ x : EuclideanSpace ℝ (Fin n),
-      (stdCoordProj n 1 hn).1 x = ⟪e0, x⟫_ℝ • e0 := fun x ↦ by
+      (stdCoordProj n 1 hn).val x = ⟪e0, x⟫_ℝ • e0 := fun x ↦ by
     rw [stdCoordProj_one_eq_inner_smul hn, EuclideanSpace.inner_single_left]; simp [e0]
   refine Subtype.ext (ContinuousLinearMap.ext fun x ↦ ?_)
-  change U ((stdCoordProj n 1 hn).1 (U.symm x) + tailEmbed (P'.1 (T.adjoint (U.symm x)))) =
-    (stdCoordProj n 1 hn).1 x + tailEmbed (U' (P'.1 (U'.symm (T.adjoint x))))
+  change U ((stdCoordProj n 1 hn).val (U.symm x) + tailEmbed (P'.val (T.adjoint (U.symm x)))) =
+    (stdCoordProj n 1 hn).val x + tailEmbed (U' (P'.val (U'.symm (T.adjoint x))))
   rw [map_add, hQ0_inner, hQ0_inner, map_smul, hUe0, hU_tail, hTadj_Uinv,
     ← hUinve0, U.symm.inner_map_map, hUinve0]
 
@@ -553,7 +554,7 @@ private lemma continuous_liftCoordProj {n j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ 
       (EuclideanSpace ℝ (Fin n))) tailEmbed.toContinuousLinearMap).continuous.comp <|
       ((ContinuousLinearMap.compL ℝ (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin (n - 1)))
         (EuclideanSpace ℝ (Fin (n - 1)))).flip
-        tailEmbed.toContinuousLinearMap.adjoint).continuous.comp continuous_subtype_val
+        tailEmbed.toContinuousLinearMap.adjoint).continuous.comp continuous_subtypeVal
 
 private lemma exists_liftCoordProj_of_mem_fiber_e0 {n j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ n)
     {P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j}
@@ -563,27 +564,27 @@ private lemma exists_liftCoordProj_of_mem_fiber_e0 {n j : ℕ} (hj1 : 1 ≤ j) (
   have hn : 1 ≤ n := by omega
   let e0 : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single ⟨0, hn⟩ (1 : ℝ)
   let T := tailEmbed (n := n).toContinuousLinearMap
-  have hPe0 : P.1 e0 = e0 := hP
+  have hPe0 : P.val e0 = e0 := hP
   have hP_tail_eq : ∀ y : EuclideanSpace ℝ (Fin (n - 1)),
-      T (T.adjoint (P.1 (tailEmbed y))) = P.1 (tailEmbed y) := fun y ↦ by
+      T (T.adjoint (P.val (tailEmbed y))) = P.val (tailEmbed y) := fun y ↦ by
     apply WithLp.ofLp_injective 2; funext i
-    change (tailEmbed (T.adjoint (P.1 (tailEmbed y)))).ofLp i = (P.1 (tailEmbed y)).ofLp i
+    change (tailEmbed (T.adjoint (P.val (tailEmbed y)))).ofLp i = (P.val (tailEmbed y)).ofLp i
     rw [tailEmbed_apply_ofLp]
     by_cases hi : i.val = 0
     · simp only [hi, ↓reduceDIte]; rw [fin_eq_zero_mk hn hi]
-      have hsym : ⟪P.1 e0, tailEmbed y⟫_ℝ = ⟪e0, P.1 (tailEmbed y)⟫_ℝ :=
-        (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp P.2.1) e0 (tailEmbed y)
+      have hsym : ⟪P.val e0, tailEmbed y⟫_ℝ = ⟪e0, P.val (tailEmbed y)⟫_ℝ :=
+        (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp P.property.1) e0 (tailEmbed y)
       rw [hPe0, EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_left,
         tailEmbed_apply_ofLp] at hsym
       simpa using hsym
     · simp only [hi, ↓reduceDIte]
-      change (T.adjoint (P.1 (tailEmbed y))).ofLp ⟨i.val - 1, fin_pred_lt i hi⟩ = _
+      change (T.adjoint (P.val (tailEmbed y))).ofLp ⟨i.val - 1, fin_pred_lt i hi⟩ = _
       rw [tailEmbed_adjoint_apply, fin_pred_succ_eq i hi]
   let A : EuclideanSpace ℝ (Fin (n - 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n - 1)) :=
-    T.adjoint.comp (P.1.comp T)
-  have hdecomp : P.1 = (stdCoordProj n 1 hn).1 + T.comp (A.comp T.adjoint) := by
+    T.adjoint.comp (P.val.comp T)
+  have hdecomp : P.val = (stdCoordProj n 1 hn).val + T.comp (A.comp T.adjoint) := by
     refine ContinuousLinearMap.ext fun x ↦ ?_
-    have hsplit : x = (stdCoordProj n 1 hn).1 x + T (T.adjoint x) := by
+    have hsplit : x = (stdCoordProj n 1 hn).val x + T (T.adjoint x) := by
       apply WithLp.ofLp_injective 2; funext i
       rw [PiLp.add_apply, stdCoordProj_one_apply_ofLp hn]
       change x.ofLp i = (if i.val = 0 then x.ofLp ⟨0, hn⟩ else 0) + (tailEmbed (T.adjoint x)).ofLp i
@@ -595,29 +596,30 @@ private lemma exists_liftCoordProj_of_mem_fiber_e0 {n j : ℕ} (hj1 : 1 ≤ j) (
         rw [tailEmbed_adjoint_apply, fin_pred_succ_eq i hi]
     conv_lhs => rw [hsplit, map_add, stdCoordProj_one_eq_inner_smul hn, map_smul, hPe0,
       ← stdCoordProj_one_eq_inner_smul hn]
-    change (stdCoordProj n 1 hn).1 x + P.1 (tailEmbed (T.adjoint x)) =
-      (stdCoordProj n 1 hn).1 x + T (T.adjoint (P.1 (tailEmbed (T.adjoint x))))
+    change (stdCoordProj n 1 hn).val x + P.val (tailEmbed (T.adjoint x)) =
+      (stdCoordProj n 1 hn).val x + T (T.adjoint (P.val (tailEmbed (T.adjoint x))))
     rw [hP_tail_eq (T.adjoint x)]
   have hA_mem : A ∈ projectionGrassmannian (EuclideanSpace ℝ (Fin (n - 1))) (j - 1) := by
     refine ⟨?_, ContinuousLinearMap.ext fun y ↦ ?_, ?_⟩
     · rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_comp,
         ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint,
-        (show P.1.adjoint = P.1 from P.2.1), ContinuousLinearMap.comp_assoc]
-    · change T.adjoint (P.1 (T (T.adjoint (P.1 (tailEmbed y))))) = T.adjoint (P.1 (tailEmbed y))
-      rw [hP_tail_eq y, show P.1 (P.1 (tailEmbed y)) = P.1 (tailEmbed y) from
-        congr($(P.2.2.1.eq) (tailEmbed y))]
-    · have htr : LinearMap.trace ℝ (EuclideanSpace ℝ (Fin n)) P.1.toLinearMap =
+        (show P.val.adjoint = P.val from P.property.1), ContinuousLinearMap.comp_assoc]
+    · change T.adjoint (P.val (T (T.adjoint (P.val (tailEmbed y))))) =
+        T.adjoint (P.val (tailEmbed y))
+      rw [hP_tail_eq y, show P.val (P.val (tailEmbed y)) = P.val (tailEmbed y) from
+        congr($(P.property.2.1.eq) (tailEmbed y))]
+    · have htr : LinearMap.trace ℝ (EuclideanSpace ℝ (Fin n)) P.val.toLinearMap =
           1 + LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n - 1))) A.toLinearMap := by
         conv_lhs => rw [hdecomp]
         rw [ContinuousLinearMap.toLinearMap_add, map_add,
-          show LinearMap.trace ℝ _ (stdCoordProj n 1 hn).1.toLinearMap = 1 by
-            simpa using (stdCoordProj n 1 hn).2.2.2,
+          show LinearMap.trace ℝ _ (stdCoordProj n 1 hn).val.toLinearMap = 1 by
+            simpa using (stdCoordProj n 1 hn).property.2.2,
           ContinuousLinearMap.toLinearMap_comp, LinearMap.trace_comp_comm',
           ContinuousLinearMap.toLinearMap_comp, LinearMap.comp_assoc,
           ← ContinuousLinearMap.toLinearMap_comp, tailEmbed_adjoint_comp_tailEmbed]
         change 1 + LinearMap.trace ℝ _ (A.toLinearMap.comp LinearMap.id) = _
         rw [LinearMap.comp_id]
-      have hPj := P.2.2.2
+      have hPj := P.property.2.2
       rw [htr] at hPj; rw [Nat.cast_sub hj1, Nat.cast_one]; linarith
   exact ⟨⟨A, hA_mem⟩, Subtype.ext hdecomp.symm⟩
 
@@ -631,9 +633,9 @@ section GrassmannFiberMeasure
 theorem exists_orth_apply_single_zero {n : ℕ} (hn : 1 ≤ n)
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     ∃ Q : Matrix.orthogonalGroup (Fin n) ℝ,
-      orthToLinearIsometryEquiv Q (EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)) = u.1 := by
+      orthToLinearIsometryEquiv Q (EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)) = u.val := by
   obtain ⟨T, hT⟩ := Convex.exists_linearIsometryEquiv_apply_eq (by
-    rw [norm_euclideanSingle_one, mem_sphere_zero_iff_norm.mp u.2] :
+    rw [norm_euclideanSingle_one, mem_sphere_zero_iff_norm.mp u.property] :
     ‖EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)‖ = ‖(u : EuclideanSpace ℝ (Fin n))‖)
   obtain ⟨Q, hQ⟩ := orthToLinearIsometryEquiv_surjective n T
   exact ⟨Q, by rw [hQ, hT]⟩
@@ -648,20 +650,21 @@ def orthOfSphereVec {n : ℕ} (hn : 1 ≤ n)
 theorem orthToLinearIsometryEquiv_orthOfSphereVec {n : ℕ} (hn : 1 ≤ n)
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     orthToLinearIsometryEquiv (orthOfSphereVec hn u)
-      (EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)) = u.1 :=
+      (EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)) = u.val :=
   Classical.choose_spec (exists_orth_apply_single_zero hn u)
 
 /-- Action of an orthogonal matrix `Q ∈ O(n)` on the unit sphere `S^{n-1}`. -/
 @[expose] def orthSphereAction {n : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
-  ⟨orthToLinearIsometryEquiv Q u.1, by
-    rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, mem_sphere_zero_iff_norm.mp u.2]⟩
+  ⟨orthToLinearIsometryEquiv Q u.val, by
+    rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, mem_sphere_zero_iff_norm.mp
+        u.property]⟩
 
 @[simp, grind =]
 theorem coe_orthSphereAction {n : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    (orthSphereAction Q u : EuclideanSpace ℝ (Fin n)) = orthToLinearIsometryEquiv Q u.1 := rfl
+    (orthSphereAction Q u : EuclideanSpace ℝ (Fin n)) = orthToLinearIsometryEquiv Q u.val := rfl
 
 /-- Canonical fiber embedding $\mathrm{Gr}_{j-1, n-1} \to \mathrm{Gr}_{j, n}^u$, lifting a
 `(j - 1)`-plane in `ℝ^{n-1}` into `ℝ e₀ ⊕ ℝ^{n-1}` and rotating `e₀ ↦ u` via `orthOfSphereVec`. -/
@@ -689,12 +692,12 @@ theorem measurable_grassmannFiberEmbed {n j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ 
 theorem grassmannFiberEmbed_mem_grassmannFiber {n j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ n)
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
     (P' : projectionGrassmannian (EuclideanSpace ℝ (Fin (n - 1))) (j - 1)) :
-    grassmannFiberEmbed hj1 hjn u P' ∈ grassmannFiber n j u.1 := by
+    grassmannFiberEmbed hj1 hjn u P' ∈ grassmannFiber n j u.val := by
   have hn : 1 ≤ n := by omega
   rw [grassmannFiberEmbed, ← orthToLinearIsometryEquiv_orthOfSphereVec hn u,
     orthConjProj_mem_grassmannFiber_iff, mem_grassmannFiber_iff]
-  change (stdCoordProj n 1 hn).1 (EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)) +
-      tailEmbed (P'.1 (tailEmbed.toContinuousLinearMap.adjoint
+  change (stdCoordProj n 1 hn).val (EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)) +
+      tailEmbed (P'.val (tailEmbed.toContinuousLinearMap.adjoint
         (EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)))) =
     EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)
   rw [tailEmbed_adjoint_single_zero hn, map_zero, map_zero, add_zero]
@@ -742,10 +745,10 @@ instance instIsProbabilityMeasureGrassmannFiberMeasure (n j : ℕ) (hj1 : 1 ≤ 
 almost every `P` satisfies `P.1 u = u`. -/
 theorem ae_mem_grassmannFiber_grassmannFiberMeasure (n j : ℕ) (hj1 : 1 ≤ j) (hjn : j ≤ n)
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    ∀ᵐ P ∂grassmannFiberMeasure n j hj1 hjn u, P.1 (u : EuclideanSpace ℝ (Fin n)) = u.1 := by
+    ∀ᵐ P ∂grassmannFiberMeasure n j hj1 hjn u, P.val (u : EuclideanSpace ℝ (Fin n)) = u.val := by
   rw [grassmannFiberMeasure_eq_map_grassmannFiberEmbed,
     ae_map_iff (measurable_grassmannFiberEmbed hj1 hjn u).aemeasurable
-      (isClosed_grassmannFiber n j u.1).measurableSet]
+      (isClosed_grassmannFiber n j u.val).measurableSet]
   exact Filter.Eventually.of_forall fun P' ↦ grassmannFiberEmbed_mem_grassmannFiber hj1 hjn u P'
 
 /-- Independence of `grassmannFiberMeasure` from the chosen orthogonal matrix `R` sending `e₀` to
@@ -754,7 +757,7 @@ theorem grassmannFiberMeasure_eq_map_of_apply_single_zero (n j : ℕ) (hj1 : 1 �
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
     {R : Matrix.orthogonalGroup (Fin n) ℝ}
     (hR : orthToLinearIsometryEquiv R (EuclideanSpace.single (⟨0, by omega⟩ : Fin n) (1 : ℝ)) =
-      u.1) :
+      u.val) :
     grassmannFiberMeasure n j hj1 hjn u =
       (orthogonalHaarProbMeasure (n - 1)).map fun Q' ↦
         orthConjProj (R * orthBlockEmbed (by omega) Q') (stdCoordProj n j hjn) := by
@@ -791,7 +794,7 @@ theorem map_orthConjProj_grassmannFiberMeasure (n j : ℕ) (hj1 : 1 ≤ j) (hjn 
       ((measurable_const_mul _).comp (measurable_orthBlockEmbed hn))
   rw [grassmannFiberMeasure_def, Measure.map_map (measurable_orthConjProj_right Q) hmeas]
   have hQu : orthToLinearIsometryEquiv (Q * orthOfSphereVec hn u)
-      (EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)) = (orthSphereAction Q u).1 := by
+      (EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ)) = (orthSphereAction Q u).val := by
     rw [orthToLinearIsometryEquiv_mul_apply, orthToLinearIsometryEquiv_orthOfSphereVec]; rfl
   rw [grassmannFiberMeasure_eq_map_of_apply_single_zero n j hj1 hjn (orthSphereAction Q u) hQu]
   congr 1; funext Q'; simp only [Function.comp_apply, ← orthConjProj_mul, mul_assoc]
@@ -815,7 +818,7 @@ theorem grassmannFiberMeasure_neg (n j : ℕ) (hj1 : 1 ≤ j) (hjn : j ≤ n)
           rw [LinearIsometryEquiv.apply_symm_apply, hneg_act, neg_neg]
       simp [orthConjProj_apply, hneg_act, hinv]
   have hmap := map_orthConjProj_grassmannFiberMeasure n j hj1 hjn negI u
-  rw [show orthSphereAction negI u = -u from Subtype.ext (hneg_act u.1), hconj_id, Measure.map_id]
+  rw [show orthSphereAction negI u = -u from Subtype.ext (hneg_act u.val), hconj_id, Measure.map_id]
     at hmap
   exact hmap.symm
 
@@ -826,15 +829,16 @@ theorem eq_grassmannFiberMeasure_of_stabInvariant (n j : ℕ) (hj1 : 1 ≤ j) (h
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
     (μ : Measure (projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j))
     [IsProbabilityMeasure μ]
-    (hsupp : ∀ᵐ P ∂μ, P ∈ grassmannFiber n j u.1)
+    (hsupp : ∀ᵐ P ∂μ, P ∈ grassmannFiber n j u.val)
     (hinv : ∀ Q : Matrix.orthogonalGroup (Fin n) ℝ,
-      orthToLinearIsometryEquiv Q u.1 = u.1 → μ.map (orthConjProj Q) = μ) :
+      orthToLinearIsometryEquiv Q u.val = u.val → μ.map (orthConjProj Q) = μ) :
     μ = grassmannFiberMeasure n j hj1 hjn u := by
   have hn : 1 ≤ n := by omega
   let e0 : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single ⟨0, hn⟩ (1 : ℝ)
   let Qu := orthOfSphereVec hn u; let γ := orthogonalHaarProbMeasure (n - 1)
   let P₀ := stdCoordProj n j hjn
-  have hQu_inv : orthToLinearIsometryEquiv Qu⁻¹ u.1 = e0 := (orthToLinearIsometryEquiv Qu).injective
+  have hQu_inv : orthToLinearIsometryEquiv Qu⁻¹ u.val = e0 :=
+      (orthToLinearIsometryEquiv Qu).injective
     (by rw [← orthToLinearIsometryEquiv_mul_apply, mul_inv_cancel, map_one,
       orthToLinearIsometryEquiv_orthOfSphereVec]; rfl)
   ext s hs
@@ -852,7 +856,7 @@ theorem eq_grassmannFiberMeasure_of_stabInvariant (n j : ℕ) (hj1 : 1 ≤ j) (h
   have hLHS : ∫⁻ Q', ∫⁻ P, F (Q', P) ∂μ ∂γ = μ s := by
     have hinner : ∀ Q' : Matrix.orthogonalGroup (Fin (n - 1)) ℝ,
         ∫⁻ P, F (Q', P) ∂μ = μ s := fun Q' ↦ by
-      have hfix : orthToLinearIsometryEquiv (act Q') u.1 = u.1 := by
+      have hfix : orthToLinearIsometryEquiv (act Q') u.val = u.val := by
         rw [show act Q' = Qu * orthBlockEmbed hn Q' * Qu⁻¹ from rfl,
           orthToLinearIsometryEquiv_mul_apply, orthToLinearIsometryEquiv_mul_apply, hQu_inv,
           orthToLinearIsometryEquiv_orthBlockEmbed_single_zero,
@@ -1033,7 +1037,7 @@ theorem integral_grassmannRadonToOne_eq_integral_grassmannianMeasure
   have hact_cont : Continuous fun p : Matrix.orthogonalGroup (Fin n) ℝ ×
       Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ orthSphereAction p.1 p.2 :=
     (((continuous_orthToLinearIsometryEquiv n).comp continuous_fst).clm_apply
-      (continuous_subtype_val.comp continuous_snd)).subtype_mk _
+      (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
   have hF_int : Integrable F (γ.prod σ) :=
     ((continuous_grassmannRadonToOne n j hj1 hjn hf).comp hact_cont).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace F)
@@ -1042,7 +1046,7 @@ theorem integral_grassmannRadonToOne_eq_integral_grassmannianMeasure
         ∫ u, F (Q, u) ∂σ = ∫ u, grassmannRadonToOne n j hj1 hjn f u ∂σ := fun Q ↦ by
       have hmeasQ : Measurable (orthSphereAction Q) :=
         (((orthToLinearIsometryEquiv Q).continuous.comp
-          continuous_subtype_val).subtype_mk _).measurable
+          continuous_subtypeVal).subtype_mk _).measurable
       have hmapQ : σ.map (orthSphereAction Q) = σ :=
         (orthToLinearIsometryEquiv Q).map_uniformSphereMeasure
       change ∫ u, grassmannRadonToOne n j hj1 hjn f (orthSphereAction Q u) ∂σ = _
@@ -1102,12 +1106,12 @@ section ProjVol
 
 private lemma isCompact_projImage {n j : ℕ} (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j) :
-    IsCompact (Subtype.val ⁻¹' (P.1 '' (K : Set (EuclideanSpace ℝ (Fin n)))) :
-      Set (LinearMap.range P.1.toLinearMap)) := by
-  let L : EuclideanSpace ℝ (Fin n) →L[ℝ] LinearMap.range P.1.toLinearMap :=
-    P.1.codRestrict (LinearMap.range P.1.toLinearMap) fun x ↦ ⟨x, rfl⟩
-  have heq : (Subtype.val ⁻¹' (P.1 '' (K : Set (EuclideanSpace ℝ (Fin n)))) :
-      Set (LinearMap.range P.1.toLinearMap)) = L '' (K : Set (EuclideanSpace ℝ (Fin n))) :=
+    IsCompact (Subtype.val ⁻¹' (P.val '' (K : Set (EuclideanSpace ℝ (Fin n)))) :
+      Set (LinearMap.range P.val.toLinearMap)) := by
+  let L : EuclideanSpace ℝ (Fin n) →L[ℝ] LinearMap.range P.val.toLinearMap :=
+    P.val.codRestrict (LinearMap.range P.val.toLinearMap) fun x ↦ ⟨x, rfl⟩
+  have heq : (Subtype.val ⁻¹' (P.val '' (K : Set (EuclideanSpace ℝ (Fin n)))) :
+      Set (LinearMap.range P.val.toLinearMap)) = L '' (K : Set (EuclideanSpace ℝ (Fin n))) :=
     Set.ext fun _ ↦ ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨x, hx, Subtype.ext hxy⟩,
       fun ⟨x, hx, hxy⟩ ↦ ⟨x, hx, congrArg Subtype.val hxy⟩⟩
   rw [heq]; exact K.isCompact.image L.continuous
@@ -1117,14 +1121,14 @@ private lemma isCompact_projImage {n j : ℕ} (K : ConvexBody (EuclideanSpace �
 `LinearMap.range P.1.toLinearMap` represented by `P ∈ projectionGrassmannian`. -/
 @[expose] def projVol {n j : ℕ} (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j) : ℝ :=
-  (volume : Measure (LinearMap.range P.1.toLinearMap)).real
-    (Subtype.val ⁻¹' (P.1 '' (K : Set (EuclideanSpace ℝ (Fin n)))))
+  (volume : Measure (LinearMap.range P.val.toLinearMap)).real
+    (Subtype.val ⁻¹' (P.val '' (K : Set (EuclideanSpace ℝ (Fin n)))))
 
 /-- Definitional unfolding of `ConvexBody.projVol`. -/
 theorem projVol_def {n j : ℕ} (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j) :
-    K.projVol P = (volume : Measure (LinearMap.range P.1.toLinearMap)).real
-      (Subtype.val ⁻¹' (P.1 '' (K : Set (EuclideanSpace ℝ (Fin n))))) := rfl
+    K.projVol P = (volume : Measure (LinearMap.range P.val.toLinearMap)).real
+      (Subtype.val ⁻¹' (P.val '' (K : Set (EuclideanSpace ℝ (Fin n))))) := rfl
 
 /-- Projection volume is nonnegative. -/
 theorem projVol_nonneg {n j : ℕ} (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
@@ -1145,13 +1149,13 @@ theorem projVol_vadd {n j : ℕ} (x : EuclideanSpace ℝ (Fin n))
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j) :
     (x +ᵥ K).projVol P = K.projVol P := by
   rw [projVol_def, projVol_def]
-  let w : LinearMap.range P.1.toLinearMap := ⟨P.1 x, ⟨x, rfl⟩⟩
-  have htrans : (Subtype.val ⁻¹' (P.1 '' ((x +ᵥ K : ConvexBody _) : Set _)) :
-      Set (LinearMap.range P.1.toLinearMap)) =
-      w +ᵥ (Subtype.val ⁻¹' (P.1 '' (K : Set _)) : Set (LinearMap.range P.1.toLinearMap)) :=
+  let w : LinearMap.range P.val.toLinearMap := ⟨P.val x, ⟨x, rfl⟩⟩
+  have htrans : (Subtype.val ⁻¹' (P.val '' ((x +ᵥ K : ConvexBody _) : Set _)) :
+      Set (LinearMap.range P.val.toLinearMap)) =
+      w +ᵥ (Subtype.val ⁻¹' (P.val '' (K : Set _)) : Set (LinearMap.range P.val.toLinearMap)) :=
     Set.ext fun _ ↦
       ⟨by rintro ⟨_, hz, hzy⟩; rw [coe_vadd] at hz; rcases hz with ⟨a, ha, rfl⟩
-          exact ⟨⟨P.1 a, ⟨a, rfl⟩⟩, ⟨a, ha, rfl⟩, Subtype.ext (by simpa [w, map_add] using hzy)⟩,
+          exact ⟨⟨P.val a, ⟨a, rfl⟩⟩, ⟨a, ha, rfl⟩, Subtype.ext (by simpa [w, map_add] using hzy)⟩,
        by rintro ⟨_, ⟨a, ha, hza⟩, rfl⟩
           exact ⟨x + a, by rw [coe_vadd]; exact ⟨a, ha, rfl⟩, by simp [w, map_add, hza]⟩⟩
   rw [htrans, Measure.real, Measure.real, measure_vadd]
@@ -1163,16 +1167,16 @@ theorem projVol_smul {n j : ℕ} {c : ℝ} (hc : 0 ≤ c)
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j) :
     (c • K).projVol P = c ^ j * K.projVol P := by
   rw [projVol_def, projVol_def]
-  have hsmul : (Subtype.val ⁻¹' (P.1 '' ((c • K : ConvexBody _) : Set _)) :
-      Set (LinearMap.range P.1.toLinearMap)) =
-      c • (Subtype.val ⁻¹' (P.1 '' (K : Set _)) : Set (LinearMap.range P.1.toLinearMap)) :=
+  have hsmul : (Subtype.val ⁻¹' (P.val '' ((c • K : ConvexBody _) : Set _)) :
+      Set (LinearMap.range P.val.toLinearMap)) =
+      c • (Subtype.val ⁻¹' (P.val '' (K : Set _)) : Set (LinearMap.range P.val.toLinearMap)) :=
     Set.ext fun _ ↦
       ⟨by rintro ⟨_, ⟨a, ha, rfl⟩, hzy⟩
-          exact ⟨⟨P.1 a, ⟨a, rfl⟩⟩, ⟨a, ha, rfl⟩, Subtype.ext (by simpa [map_smul] using hzy)⟩,
+          exact ⟨⟨P.val a, ⟨a, rfl⟩⟩, ⟨a, ha, rfl⟩, Subtype.ext (by simpa [map_smul] using hzy)⟩,
        by rintro ⟨_, ⟨a, ha, hza⟩, rfl⟩
           exact ⟨c • a, smul_mem_smul_set ha, by simp [map_smul, hza]⟩⟩
   rw [hsmul, Measure.real, Measure.real, Measure.addHaar_smul volume c,
-    finrank_range_of_mem_projectionGrassmannian P.2, ENNReal.toReal_mul,
+    finrank_range_of_mem_projectionGrassmannian P.property, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (abs_nonneg _), abs_of_nonneg (pow_nonneg hc j)]
 
 /-- Projection volume is invariant under central reflection: `(-K).projVol P = K.projVol P`. -/
@@ -1181,9 +1185,9 @@ theorem projVol_neg {n j : ℕ} (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j) :
     (-K).projVol P = K.projVol P := by
   rw [projVol_def, projVol_def]
-  have hneg : (Subtype.val ⁻¹' (P.1 '' ((-K : ConvexBody _) : Set _)) :
-      Set (LinearMap.range P.1.toLinearMap)) =
-      -(Subtype.val ⁻¹' (P.1 '' (K : Set _)) : Set (LinearMap.range P.1.toLinearMap)) :=
+  have hneg : (Subtype.val ⁻¹' (P.val '' ((-K : ConvexBody _) : Set _)) :
+      Set (LinearMap.range P.val.toLinearMap)) =
+      -(Subtype.val ⁻¹' (P.val '' (K : Set _)) : Set (LinearMap.range P.val.toLinearMap)) :=
     Set.ext fun _ ↦
       ⟨fun ⟨z, hz, hzy⟩ ↦ ⟨-z, hz, by simpa [map_neg, neg_eq_iff_eq_neg] using hzy⟩,
        fun ⟨z, hz, hzy⟩ ↦ ⟨-z, by simpa using hz, by simpa [map_neg] using congrArg Neg.neg hzy⟩⟩
@@ -1199,31 +1203,31 @@ theorem projVol_orth {n j : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ)
       K.projVol P := by
   rw [projVol_def, projVol_def]
   let U := orthToLinearIsometryEquiv Q
-  let W₁ := LinearMap.range P.1.toLinearMap
-  let W₂ := LinearMap.range (orthConjProj Q P).1.toLinearMap
-  have hmem₂ : ∀ y : W₁, U y.1 ∈ W₂ := fun y ↦ by
-    rw [show W₂ = W₁.map U.toLinearMap from range_orthConjProj Q P]; exact ⟨y.1, y.2, rfl⟩
-  have hmem₁ : ∀ z : W₂, U.symm z.1 ∈ W₁ := fun z ↦ by
-    rcases ((range_orthConjProj Q P) ▸ z.2 : z.1 ∈ W₁.map U.toLinearMap) with ⟨y, hy, hyz⟩
-    have hyz' : U y = z.1 := hyz; rwa [← hyz', U.symm_apply_apply]
+  let W₁ := LinearMap.range P.val.toLinearMap
+  let W₂ := LinearMap.range (orthConjProj Q P).val.toLinearMap
+  have hmem₂ : ∀ y : W₁, U y.val ∈ W₂ := fun y ↦ by
+    rw [show W₂ = W₁.map U.toLinearMap from range_orthConjProj Q P]; exact ⟨y.val, y.property, rfl⟩
+  have hmem₁ : ∀ z : W₂, U.symm z.val ∈ W₁ := fun z ↦ by
+    rcases ((range_orthConjProj Q P) ▸ z.property : z.val ∈ W₁.map U.toLinearMap) with ⟨y, hy, hyz⟩
+    have hyz' : U y = z.val := hyz; rwa [← hyz', U.symm_apply_apply]
   let e : W₁ ≃ₗᵢ[ℝ] W₂ :=
-    { toFun := fun y ↦ ⟨U y.1, hmem₂ y⟩, invFun := fun z ↦ ⟨U.symm z.1, hmem₁ z⟩
-      left_inv := fun y ↦ Subtype.ext (U.symm_apply_apply y.1)
-      right_inv := fun z ↦ Subtype.ext (U.apply_symm_apply z.1)
+    { toFun := fun y ↦ ⟨U y.val, hmem₂ y⟩, invFun := fun z ↦ ⟨U.symm z.val, hmem₁ z⟩
+      left_inv := fun y ↦ Subtype.ext (U.symm_apply_apply y.val)
+      right_inv := fun z ↦ Subtype.ext (U.apply_symm_apply z.val)
       map_add' := fun _ _ ↦ Subtype.ext (map_add U _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul U _ _)
-      norm_map' := fun y ↦ U.norm_map y.1 }
-  have hpre : e.symm.toMeasurableEquiv ⁻¹' (Subtype.val ⁻¹' (P.1 '' (K : Set _)) : Set W₁) =
-      (Subtype.val ⁻¹' ((orthConjProj Q P).1 '' (K.map U.toContinuousLinearMap : Set _)) :
+      norm_map' := fun y ↦ U.norm_map y.val }
+  have hpre : e.symm.toMeasurableEquiv ⁻¹' (Subtype.val ⁻¹' (P.val '' (K : Set _)) : Set W₁) =
+      (Subtype.val ⁻¹' ((orthConjProj Q P).val '' (K.map U.toContinuousLinearMap : Set _)) :
         Set W₂) := by
     ext z; simp only [Set.mem_preimage, LinearIsometryEquiv.coe_toMeasurableEquiv, coe_map,
       Set.mem_image, orthConjProj_apply]
     refine ⟨fun ⟨x, hx, hxz⟩ ↦ ⟨U x, ⟨x, hx, rfl⟩, ?_⟩,
       fun ⟨_, ⟨x, hx, rfl⟩, hxz⟩ ↦ ⟨x, hx, ?_⟩⟩
-    · change U (P.1 (U.symm (U x))) = z.1
-      rw [U.symm_apply_apply, show P.1 x = U.symm z.1 from hxz, U.apply_symm_apply]
-    · change P.1 x = U.symm z.1
-      have hxz' : U (P.1 (U.symm (U x))) = z.1 := hxz
+    · change U (P.val (U.symm (U x))) = z.val
+      rw [U.symm_apply_apply, show P.val x = U.symm z.val from hxz, U.apply_symm_apply]
+    · change P.val x = U.symm z.val
+      have hxz' : U (P.val (U.symm (U x))) = z.val := hxz
       rw [U.symm_apply_apply] at hxz'; exact U.injective (by rw [U.apply_symm_apply, hxz'])
   rw [← hpre, Measure.real, Measure.real,
     e.symm.measurePreserving.measure_preimage_equiv (f := e.symm.toMeasurableEquiv)]
@@ -1234,22 +1238,24 @@ theorem projVol_closedBall {n j : ℕ} (x : EuclideanSpace ℝ (Fin n)) {r : ℝ
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j) :
     (closedBall x _ hr).projVol P = unitBallVol j * r ^ j := by
   rw [projVol_def, coe_closedBall]
-  let W := LinearMap.range P.1.toLinearMap
-  have hPstar : P.1 = W.starProjection :=
-    (starProjection_range_eq_self_of_mem_projectionGrassmannian P.2).symm
-  have hball : (Subtype.val ⁻¹' (P.1 '' Metric.closedBall x r) : Set W) =
-      Metric.closedBall (⟨P.1 x, ⟨x, rfl⟩⟩ : W) r := by
+  let W := LinearMap.range P.val.toLinearMap
+  have hPstar : P.val = W.starProjection :=
+    (starProjection_range_eq_self_of_mem_projectionGrassmannian P.property).symm
+  have hball : (Subtype.val ⁻¹' (P.val '' Metric.closedBall x r) : Set W) =
+      Metric.closedBall (⟨P.val x, ⟨x, rfl⟩⟩ : W) r := by
     ext y; simp only [Set.mem_preimage, Set.mem_image, Metric.mem_closedBall, dist_eq_norm]
     refine ⟨fun ⟨z, hz, hzy⟩ ↦ (by
         rw [← hzy, ← map_sub, hPstar]; exact W.norm_starProjection_apply_le (z - x) :
-        ‖(y : EuclideanSpace ℝ (Fin n)) - P.1 x‖ ≤ ‖z - x‖).trans hz,
-      fun hy ↦ ⟨x + ((y : EuclideanSpace ℝ (Fin n)) - P.1 x),
+        ‖(y : EuclideanSpace ℝ (Fin n)) - P.val x‖ ≤ ‖z - x‖).trans hz,
+      fun hy ↦ ⟨x + ((y : EuclideanSpace ℝ (Fin n)) - P.val x),
         by simpa [add_sub_cancel_left] using hy, ?_⟩⟩
-    have hPy : P.1 y.1 = y.1 := by rw [hPstar]; exact Submodule.starProjection_eq_self_iff.mpr y.2
-    rw [map_add, map_sub, hPy, show P.1 (P.1 x) = P.1 x from congr($(P.2.2.1.eq) x)]; abel
+    have hPy : P.val y.val = y.val := by
+        rw [hPstar]; exact Submodule.starProjection_eq_self_iff.mpr y.property
+    rw [map_add, map_sub, hPy, show P.val (P.val x) =
+        P.val x from congr($(P.property.2.1.eq) x)]; abel
   rw [hball, Measure.addHaar_real_closedBall volume _ hr, TauCeti.volume_real_unitBall,
     unitBallVol_def, TauCeti.volume_real_unitBall, finrank_euclideanSpace_fin,
-    finrank_range_of_mem_projectionGrassmannian P.2, mul_comm]
+    finrank_range_of_mem_projectionGrassmannian P.property, mul_comm]
 
 /-- A convex body with nonempty interior has strictly positive $j$-dimensional projection volume
 onto every $j$-plane `P`. -/
@@ -1405,8 +1411,8 @@ private lemma continuous_convexBody_map_left {V W : Type*} [NormedAddCommGroup V
 theorem continuous_projVol_left {n j : ℕ}
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j) :
     Continuous fun K : ConvexBody (EuclideanSpace ℝ (Fin n)) ↦ K.projVol P := by
-  let W := LinearMap.range P.1.toLinearMap
-  let T : EuclideanSpace ℝ (Fin n) →L[ℝ] W := P.1.codRestrict W fun x ↦ ⟨x, rfl⟩
+  let W := LinearMap.range P.val.toLinearMap
+  let T : EuclideanSpace ℝ (Fin n) →L[ℝ] W := P.val.codRestrict W fun x ↦ ⟨x, rfl⟩
   have hfn : (fun K : ConvexBody (EuclideanSpace ℝ (Fin n)) ↦ K.projVol P) =
       (fun L : ConvexBody W ↦ (volume : Measure W).real (L : Set W)) ∘ (fun K ↦ K.map T) :=
     funext fun K ↦ by
@@ -1435,7 +1441,8 @@ theorem continuous_projVol_right {n j : ℕ} (K : ConvexBody (EuclideanSpace ℝ
       ((continuous_orthToLinearIsometryEquiv n).comp continuous_inv))
   · have : IsEmpty (projectionGrassmannian (EuclideanSpace ℝ (Fin n)) j) :=
       ⟨fun P ↦ hjn (by
-        simpa [finrank_euclideanSpace_fin] using le_finrank_of_mem_projectionGrassmannian P.2)⟩
+        simpa [finrank_euclideanSpace_fin] using le_finrank_of_mem_projectionGrassmannian
+            P.property)⟩
     exact continuous_of_discreteTopology
 
 end ProjVol

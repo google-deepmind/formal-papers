@@ -41,6 +41,11 @@ abelian groups `G`:
 - `AddChar.expect_mul_pow_nonneg_of_isSpectrallyNonneg`
 - `AddChar.exists_expectLpNormWeighted_add_one_ge`
 - `AddChar.exists_sifted_subsets`
+
+## References
+
+* Michael Jaber, Shachar Lovett, Anthony Ostuni, *Strong Bounds for Skew-Corner-Free Sets*,
+  arXiv:2404.07380 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1031,11 +1036,11 @@ private lemma sifting_far_case {ε δ : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) (h�
     linarith
   have hWs₀_pos : 0 < W s₀ := lt_of_lt_of_le (by positivity) hWs₀_ge
   have hM₁_ne : (M₁ s₀).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     simp [W, hemp] at hWs₀_pos
   have hM₂_ne : (M₂ s₀).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     simp [W, hemp] at hWs₀_pos
   refine ⟨M₁ s₀, Finset.filter_subset _ _, M₂ s₀, Finset.filter_subset _ _,
@@ -1135,7 +1140,7 @@ theorem exists_sifted_subsets {ε δ : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) (hδ
     diffConv_normalized_basics hB₁ hB₂ A
   have hG_ne : Nonempty G := ⟨hB₁.choose⟩
   have hA : A.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     have hp_ne : p ≠ 0 := by omega
     intro hemp
     have hf0 : f = 0 := by

@@ -54,6 +54,12 @@ of Fibonacci and Lucas polynomials over `ℝ[X]`:
   `Polynomial.eval_fibonacciPoly_real_ne_zero`, `Polynomial.eval_lucasPoly_real_ne_zero`: complex
   trigonometric roots, quadratic factorizations in $\mathbb{R}[X]$, and nonvanishing on nonzero
   reals.
+
+## References
+
+* Lejla Smajlović, Zenan Šabanac, Lamija Šćeta, *Relations between Chebyshev, Fibonacci and
+  Lucas polynomials via trigonometric sums*, arXiv:2403.12516 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

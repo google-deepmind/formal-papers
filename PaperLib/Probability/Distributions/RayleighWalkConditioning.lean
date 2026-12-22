@@ -38,6 +38,11 @@ vector-sum fiber across the entire closed ball `Metric.closedBall 0 n` (`3 ≤ n
 * `ProbabilityTheory.isTjurDecomposition_rayleighWalkCondMeasure`: continuous Tjur decomposition of
   `(uniformSphereMeasure ℝ³)⊗ⁿ` along the vector-sum map over `Metric.ball 0 (n : ℝ)` with respect
   to `uniformSphereSumMeasure n` (`3 ≤ n`).
+
+## References
+
+* Jason Cantarella, Tetsuo Deguchi, Clayton Shonkwiler, Erica Uehara, *Random graph embeddings
+  with general edge potentials*, arXiv:2205.09049 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,7 +59,7 @@ namespace ProbabilityTheory
 private lemma map_sphere_mem {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (Q : E ≃ₗᵢ[ℝ] E) (u : Metric.sphere (0 : E) 1) : Q u ∈ Metric.sphere (0 : E) 1 := by
   rw [mem_sphere_zero_iff_norm, Q.norm_map]
-  exact mem_sphere_zero_iff_norm.mp u.2
+  exact mem_sphere_zero_iff_norm.mp u.property
 
 private lemma inv_norm_smul_mem_sphere {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {y : E} (hy : y ≠ 0) : ‖y‖⁻¹ • y ∈ Metric.sphere (0 : E) 1 := by
@@ -1159,14 +1164,15 @@ theorem rayleighWalkCondMeasure_orthEquiv (n : ℕ)
     (y : EuclideanSpace ℝ (Fin 3)) :
     (rayleighWalkCondMeasure n y).map
       (fun x i ↦ ⟨Q (x i), by
-        rw [mem_sphere_zero_iff_norm, Q.norm_map]; exact mem_sphere_zero_iff_norm.mp (x i).2⟩) =
+        rw [mem_sphere_zero_iff_norm, Q.norm_map]
+        exact mem_sphere_zero_iff_norm.mp (x i).property⟩) =
       rayleighWalkCondMeasure n (Q y) := by
   let E := EuclideanSpace ℝ (Fin 3)
   let S := Metric.sphere (0 : E) 1
   let act : (Fin n → S) → (Fin n → S) := fun x i ↦ ⟨Q (x i), map_sphere_mem Q (x i)⟩
   have hact_cont : Continuous act :=
     continuous_pi fun i ↦
-      (Q.continuous.comp (continuous_subtype_val.comp (continuous_apply i))).subtype_mk _
+      (Q.continuous.comp (continuous_subtypeVal.comp (continuous_apply i))).subtype_mk _
   by_cases hn : n < 3
   · rw [rayleighWalkCondMeasure_of_lt_three hn, rayleighWalkCondMeasure_of_lt_three hn]
     exact map_pi_uniformSphereMeasure_orthEquiv n Q
@@ -1334,7 +1340,7 @@ theorem continuous_integral_rayleighWalkCondMeasure {n : ℕ} (hn : 3 ≤ n)
         refine hfiber_ae.mono fun x hx ↦ ?_
         have hsum_sq : ∑ i : Fin n, ‖(x i : E) - u₀‖ ^ 2 = 2 * ((n : ℝ) - ⟪y, u₀⟫_ℝ) := by
           have hterm : ∀ i : Fin n, ‖(x i : E) - u₀‖ ^ 2 = 2 - 2 * ⟪(x i : E), u₀⟫_ℝ := fun i ↦ by
-            rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp (x i).2,
+            rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp (x i).property,
               mem_sphere_zero_iff_norm.mp hu₀]; ring
           simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
             Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← sum_inner, hx]; ring
@@ -1375,7 +1381,7 @@ theorem continuous_integral_rayleighWalkCondMeasure {n : ℕ} (hn : 3 ≤ n)
         have hcoe_cont : ContinuousAt (fun y : E ↦ (unitize y : E)) y₀ :=
           hraw.congr (Filter.Eventually.mono hne_nhds fun y hy ↦ by simp [unitize, hy])
         exact ContinuousAt.codRestrict (f := fun y : E ↦ (unitize y : E)) (t := S)
-          (fun y ↦ (unitize y).2) hcoe_cont
+          (fun y ↦ (unitize y).property) hcoe_cont
       exact hF.continuousAt.comp (continuousAt_pi.mpr fun _ ↦ hsub)
     refine hunit_cont.congr (Filter.Eventually.mono hext fun y hy ↦ ?_)
     have hy_ne : y ≠ 0 := norm_pos_iff.mp (hn0.trans hy)
@@ -1448,7 +1454,7 @@ theorem isTjurDecomposition_rayleighWalkCondMeasure {n : ℕ} (hn : 3 ≤ n) :
     refine integral_eq_zero_of_ae (Eventually.of_forall fun ux ↦ ?_)
     have hsum_le : ‖∑ j : Fin (n - 2), (ux.2 j : E)‖ ≤ ((n - 2 : ℕ) : ℝ) :=
       (norm_sum_le _ _).trans <| by
-        simp [fun j : Fin (n - 2) ↦ mem_sphere_zero_iff_norm.mp (ux.2 j).2]
+        simp [fun j : Fin (n - 2) ↦ mem_sphere_zero_iff_norm.mp (ux.2 j).property]
     have hnorm_ge : 2 ≤ ‖y - ∑ j : Fin (n - 2), (ux.2 j : E)‖ := by
       have hn_cast : ((n - 2 : ℕ) : ℝ) = (n : ℝ) - 2 := by
         rw [Nat.cast_sub (by omega : 2 ≤ n)]; norm_num

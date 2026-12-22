@@ -36,6 +36,12 @@ built on `PaperLib.Probability.PacBayes.RankOneRademacher`:
 * `ProbabilityTheory.oliveira_rankOne_quadratic_highProb_pi`
 * `ProbabilityTheory.integral_empiricalQuadDiscrepancy_le`
 * `ProbabilityTheory.exists_fin_two_rankOne_and_lowerTail_witness`
+
+## References
+
+* Tomas Vaškevičius, Nikita Zhivotovskiy, *Suboptimality of Constrained Least Squares and
+  Improvements via Non-Linear Predictors*, arXiv:2009.09304 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section

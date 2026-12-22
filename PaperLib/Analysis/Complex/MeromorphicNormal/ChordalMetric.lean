@@ -43,6 +43,8 @@ locally uniform convergence and locally uniform divergence to `∞`.
 
 * L. V. Ahlfors, *Complex Analysis*, 3rd ed., McGraw-Hill, 1979.
 * J. L. Schiff, *Normal Families*, Universitext, Springer, 1993.
+* Shahar Nevo, Xuecheng Pang, *A Non explicit counterexample to a problem of quasi-normality*,
+  arXiv:1111.0841 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -71,11 +73,11 @@ private lemma euclidean3_dist_sq (u v : EuclideanSpace ℝ (Fin 3)) :
 
 private lemma norm_coe_homeomorphSphere (x : OnePoint ℂ) :
     ‖(OnePoint.homeomorphSphere x : EuclideanSpace ℝ (Fin 3))‖ = 1 :=
-  mem_sphere_zero_iff_norm.mp (OnePoint.homeomorphSphere x).2
+  mem_sphere_zero_iff_norm.mp (OnePoint.homeomorphSphere x).property
 
 private lemma continuous_coe_homeomorphSphere :
     Continuous (fun x : OnePoint ℂ ↦ (OnePoint.homeomorphSphere x : EuclideanSpace ℝ (Fin 3))) :=
-  continuous_subtype_val.comp OnePoint.homeomorphSphere.continuous
+  continuous_subtypeVal.comp OnePoint.homeomorphSphere.continuous
 
 private lemma coe_homeomorphSphere_coe (z : ℂ) :
     (OnePoint.homeomorphSphere (z : OnePoint ℂ) : EuclideanSpace ℝ (Fin 3)) =

@@ -28,6 +28,11 @@ nontrivial simultaneous-misspecification witness on `Bool × Bool × ℝ`.
   filtration membership and propensity-score orthogonality of the true AIPW score in $L^2(P_0)$.
 - `MeasureTheory.exists_aipw_simultaneous_misspecification_ne_zero_bool`: explicit nontrivial
   simultaneous-misspecification witness on `Bool × Bool × ℝ`.
+
+## References
+
+* Jiyuan Tan, Jose Blanchet, Vasilis Syrgkanis, *Estimation of Treatment Effects in Extreme and
+  Unobserved Data*, arXiv:2506.14051 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter

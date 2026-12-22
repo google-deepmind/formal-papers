@@ -43,6 +43,11 @@ separation and non-vacuity witnesses:
   Anderson's inequality.
 - `ProbabilityTheory.sidak_two_dim_witness`: two-dimensional correlated witness for Šidák's
   inequality.
+
+## References
+
+* Marco Carfagnini, *A note on small probabilities for spherical random fields at a critical
+  regime*, arXiv:2508.08562 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +161,7 @@ private lemma multivariateGaussian_linear_increments {K Ω : Type*} [PseudoMetri
     [MeasurableSpace Ω] {P : Measure Ω}
     {X : K → Ω → ℝ} (hX_meas : ∀ t, Measurable (X t))
     (hX_gauss : ∀ (F : Finset K) [DecidableEq F], ∃ S : Matrix F F ℝ,
-      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.1 ω)) = multivariateGaussian 0 S)
+      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.val ω)) = multivariateGaussian 0 S)
     (hX_dist : ∀ s t : K, ∫ ω, (X s ω - X t ω) ^ 2 ∂P ≤ dist s t ^ 2)
     {m : ℕ} (a b : Fin m → K) :
     ∃ S : Matrix (Fin m) (Fin m) ℝ, S.PosSemidef ∧
@@ -165,22 +170,22 @@ private lemma multivariateGaussian_linear_increments {K Ω : Type*} [PseudoMetri
   classical
   let V := Finset.univ.image a ∪ Finset.univ.image b; obtain ⟨SV, hSV⟩ := hX_gauss V
   let L : Matrix (Fin m) V ℝ := fun i v ↦
-    (if v.1 = a i then (1 : ℝ) else 0) - (if v.1 = b i then (1 : ℝ) else 0)
+    (if v.val = a i then (1 : ℝ) else 0) - (if v.val = b i then (1 : ℝ) else 0)
   have hcomp : (fun ω ↦ WithLp.toLp 2 (fun i : Fin m ↦ X (a i) ω - X (b i) ω)) =
-    L.toEuclideanLin ∘ (fun ω ↦ WithLp.toLp 2 (fun v : V ↦ X v.1 ω)) := by
-    funext ω; ext i; change X (a i) ω - X (b i) ω = (L *ᵥ (fun v : V ↦ X v.1 ω)) i
+    L.toEuclideanLin ∘ (fun ω ↦ WithLp.toLp 2 (fun v : V ↦ X v.val ω)) := by
+    funext ω; ext i; change X (a i) ω - X (b i) ω = (L *ᵥ (fun v : V ↦ X v.val ω)) i
     simp only [L, Matrix.mulVec, dotProduct, sub_mul, ite_mul, zero_mul, one_mul,
     Finset.sum_sub_distrib]
-    have hsum (z : K) (hz : z ∈ V) : (∑ x : V, if (x : K) = z then X x.1 ω else 0) = X z ω := by
-      rw [show (fun x : V ↦ if (x : K) = z then X x.1 ω else 0) =
-        fun x : V ↦ if x = (⟨z, hz⟩ : V) then X x.1 ω else 0 by funext x; simp [Subtype.ext_iff]]
-      exact (Finset.sum_ite_eq' Finset.univ (⟨z, hz⟩ : V) (fun x : V ↦ X x.1 ω)).trans (by simp)
+    have hsum (z : K) (hz : z ∈ V) : (∑ x : V, if (x : K) = z then X x.val ω else 0) = X z ω := by
+      rw [show (fun x : V ↦ if (x : K) = z then X x.val ω else 0) =
+        fun x : V ↦ if x = (⟨z, hz⟩ : V) then X x.val ω else 0 by funext x; simp [Subtype.ext_iff]]
+      exact (Finset.sum_ite_eq' Finset.univ (⟨z, hz⟩ : V) (fun x : V ↦ X x.val ω)).trans (by simp)
     rw [hsum (a i) (Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))),
     hsum (b i) (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ _)))]
   have hL_meas : Measurable L.toEuclideanLin :=
     (LinearMap.continuous_of_finiteDimensional L.toEuclideanLin).measurable
-  have hV_meas : Measurable (fun ω ↦ WithLp.toLp 2 (fun v : V ↦ X v.1 ω)) :=
-    measurable_toLp_pi fun v ↦ hX_meas v.1; by_cases hSV_psd : SV.PosSemidef; swap
+  have hV_meas : Measurable (fun ω ↦ WithLp.toLp 2 (fun v : V ↦ X v.val ω)) :=
+    measurable_toLp_pi fun v ↦ hX_meas v.val; by_cases hSV_psd : SV.PosSemidef; swap
   · refine ⟨0, Matrix.PosSemidef.zero, ?_, fun _ ↦ by simp⟩
     rw [multivariateGaussian_of_not_posSemidef 0 hSV_psd] at hSV
     rw [show multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) 0 = Measure.dirac 0 by
@@ -262,7 +267,7 @@ private lemma down_tail_log_le {a₂ : ℝ} (ha₂ : 1 < a₂) {K₁ k : ℕ}
     Real.exp (-(2 + (k : ℝ) * max 0 (Real.log (2 * a₂)))) :=
     Real.exp_le_exp.mpr (by linarith [htsq])
   have hx_le_pow : x_k ≤ (1 / 2) * ((2 * a₂) ^ k)⁻¹ := by
-    rw [← Real.exp_log (by linarith : 0 < 2 * a₂), ← Real.exp_nat_mul, ← Real.exp_neg]
+    rw [← Real.exp_log (by linarith : 0 < 2 * a₂), ← exp_natCast_mul, ← Real.exp_neg]
     refine (mul_le_mul_of_nonneg_left hexp_t zero_le_two).trans ?_
     rw [show -(2 + (k : ℝ) * max 0 (Real.log (2 * a₂))) =
     -2 + -((k : ℝ) * max 0 (Real.log (2 * a₂))) by ring, Real.exp_add, ← mul_assoc]
@@ -315,43 +320,44 @@ private lemma talagrand_chain_reach {K Ω : Type*} {X : K → Ω → ℝ} {u : �
     (q : F₀ → K) (hq : ∀ s : F₀, q s ∈ net (u / 2 ^ M))
     {ω : Ω}
     (hω_up : ∀ (j : Fin J) (v : net (2 ^ (j : ℕ) * u)),
-      |X v.1 ω - X (π_up j v) ω| ≤ (1 / 20) * (3 / 4 : ℝ) ^ (j : ℕ) * u)
-    (hω_rt : ∀ v : net (2 ^ J * u), |X v.1 ω - X v₀.1 ω| ≤ (1 / 20) * (3 / 4 : ℝ) ^ J * u)
+      |X v.val ω - X (π_up j v) ω| ≤ (1 / 20) * (3 / 4 : ℝ) ^ (j : ℕ) * u)
+    (hω_rt : ∀ v : net (2 ^ J * u), |X v.val ω - X v₀.val ω| ≤ (1 / 20) * (3 / 4 : ℝ) ^ J * u)
     (hω_dn : ∀ (k : Fin M) (v : net (u / 2 ^ ((k : ℕ) + 1))),
-      |X v.1 ω - X (π_dn k v) ω| ≤ (1 / 20) * (3 / 4 : ℝ) ^ ((k : ℕ) + 1) * u)
-    (hω_tm : ∀ s : F₀, |X s.1 ω - X (q s) ω| ≤ u / (16 * (F₀.card : ℝ)))
-    (s : K) (hs : s ∈ F₀) : |X s ω - X v₀.1 ω| ≤ u / 2 := by
+      |X v.val ω - X (π_dn k v) ω| ≤ (1 / 20) * (3 / 4 : ℝ) ^ ((k : ℕ) + 1) * u)
+    (hω_tm : ∀ s : F₀, |X s.val ω - X (q s) ω| ≤ u / (16 * (F₀.card : ℝ)))
+    (s : K) (hs : s ∈ F₀) : |X s ω - X v₀.val ω| ≤ u / 2 := by
   let w_dn : ∀ d : ℕ, {x : K // d ≤ M → x ∈ net (u / 2 ^ (M - d))} := Nat.rec
     ⟨q ⟨s, hs⟩, fun _ ↦ by rw [Nat.sub_zero]; exact hq ⟨s, hs⟩⟩
-    fun d prev ↦ if h : d < M then ⟨π_dn ⟨M - (d + 1), by omega⟩ ⟨prev.1, by
-    rw [show (M - (d + 1)) + 1 = M - d by omega]; exact prev.2 h.le⟩,
+    fun d prev ↦ if h : d < M then ⟨π_dn ⟨M - (d + 1), by omega⟩ ⟨prev.val, by
+    rw [show (M - (d + 1)) + 1 = M - d by omega]; exact prev.property h.le⟩,
     fun _ ↦ hπ_dn ⟨M - (d + 1), by omega⟩ _⟩
-    else ⟨prev.1, fun hd ↦ absurd hd (not_le.mpr (lt_of_not_ge h))⟩
+    else ⟨prev.val, fun hd ↦ absurd hd (not_le.mpr (lt_of_not_ge h))⟩
   let w_up : ∀ j : ℕ, {x : K // j ≤ J → x ∈ net (2 ^ j * u)} := Nat.rec
-    ⟨(w_dn M).1, fun _ ↦ by simpa using (w_dn M).2 le_rfl⟩
-    fun j prev ↦ if h : j < J then ⟨π_up ⟨j, h⟩ ⟨prev.1, prev.2 h.le⟩, fun _ ↦ hπ_up ⟨j, h⟩ _⟩
-    else ⟨prev.1, fun hj ↦ absurd hj (not_le.mpr (lt_of_not_ge h))⟩
-  have hdn_chain (d : ℕ) (hd : d ≤ M) : |X (w_dn 0).1 ω - X (w_dn d).1 ω| ≤
+    ⟨(w_dn M).val, fun _ ↦ by simpa using (w_dn M).property le_rfl⟩
+    fun j prev ↦ if h : j < J then ⟨π_up ⟨j, h⟩ ⟨prev.val, prev.property h.le⟩, fun _ ↦ hπ_up ⟨j,
+        h⟩ _⟩
+    else ⟨prev.val, fun hj ↦ absurd hj (not_le.mpr (lt_of_not_ge h))⟩
+  have hdn_chain (d : ℕ) (hd : d ≤ M) : |X (w_dn 0).val ω - X (w_dn d).val ω| ≤
     ∑ i ∈ Finset.range d, (1 / 20) * (3 / 4 : ℝ) ^ ((M - (i + 1)) + 1) * u := by
     induction d with | zero => simp | succ m ihm =>
     have hm : m ≤ M := Nat.le_of_succ_le hd; have hlt : m < M := Nat.lt_of_succ_le hd
-    let v_prev : net (u / 2 ^ ((M - (m + 1)) + 1)) := ⟨(w_dn m).1, by
+    let v_prev : net (u / 2 ^ ((M - (m + 1)) + 1)) := ⟨(w_dn m).val, by
       have hpow : M - m = (M - (m + 1)) + 1 := by omega
-      exact hpow ▸ (w_dn m).2 hm⟩
+      exact hpow ▸ (w_dn m).property hm⟩
     have hedge := hω_dn ⟨M - (m + 1), by omega⟩ v_prev
-    rw [show (w_dn (m + 1)).1 = π_dn ⟨M - (m + 1), by omega⟩ v_prev by
+    rw [show (w_dn (m + 1)).val = π_dn ⟨M - (m + 1), by omega⟩ v_prev by
     simp only [w_dn, dite_eq_left hlt, v_prev], Finset.sum_range_succ]
-    exact (abs_sub_le _ (X (w_dn m).1 ω) _).trans (add_le_add (ihm hm) hedge)
-  have hup_chain (j : ℕ) (hj : j ≤ J) : |X (w_up j).1 ω - X (w_up 0).1 ω| ≤
+    exact (abs_sub_le _ (X (w_dn m).val ω) _).trans (add_le_add (ihm hm) hedge)
+  have hup_chain (j : ℕ) (hj : j ≤ J) : |X (w_up j).val ω - X (w_up 0).val ω| ≤
     ∑ i ∈ Finset.range j, (1 / 20) * (3 / 4 : ℝ) ^ i * u := by
     induction j with | zero => simp | succ m ihm =>
     have hm : m ≤ J := Nat.le_of_succ_le hj; have hlt : m < J := Nat.lt_of_succ_le hj
-    let v_prev : net (2 ^ m * u) := ⟨(w_up m).1, (w_up m).2 hm⟩
+    let v_prev : net (2 ^ m * u) := ⟨(w_up m).val, (w_up m).property hm⟩
     have hedge := hω_up ⟨m, hlt⟩ v_prev
-    rw [abs_sub_comm (X (w_up m).1 ω) (X (π_up ⟨m, hlt⟩ v_prev) ω)] at hedge
-    rw [show (w_up (m + 1)).1 = π_up ⟨m, hlt⟩ v_prev by
+    rw [abs_sub_comm (X (w_up m).val ω) (X (π_up ⟨m, hlt⟩ v_prev) ω)] at hedge
+    rw [show (w_up (m + 1)).val = π_up ⟨m, hlt⟩ v_prev by
     simp only [w_up, dite_eq_left hlt, v_prev], Finset.sum_range_succ]
-    exact (abs_sub_le _ (X (w_up m).1 ω) _).trans
+    exact (abs_sub_le _ (X (w_up m).val ω) _).trans
       ((add_le_add hedge (ihm hm)).trans_eq (add_comm _ _))
   have hsum_dn :
     ∑ i ∈ Finset.range M, (1 / 20) * (3 / 4 : ℝ) ^ ((M - (i + 1)) + 1) * u ≤ 3 / 20 * u := by
@@ -370,20 +376,20 @@ private lemma talagrand_chain_reach {K Ω : Type*} {X : K → Ω → ℝ} {u : �
     rw [← Finset.sum_mul, ← Finset.mul_sum]
     have hg := geom_sum_le_inv_one_sub (r := (3 / 4 : ℝ)) (by norm_num) (by norm_num) J
     norm_num at hg; nlinarith
-  have hterm : |X s ω - X (w_dn 0).1 ω| ≤ 1 / 16 * u :=
+  have hterm : |X s ω - X (w_dn 0).val ω| ≤ 1 / 16 * u :=
     (hω_tm ⟨s, hs⟩).trans ((div_le_iff₀ (by positivity)).mpr (by
       have : (1 : ℝ) ≤ F₀.card := Nat.one_le_cast.mpr hF₀_ne.card_pos; nlinarith))
-  have hroot : |X (w_up J).1 ω - X v₀.1 ω| ≤ 1 / 20 * u := by
-    have h0 := hω_rt ⟨(w_up J).1, (w_up J).2 le_rfl⟩
+  have hroot : |X (w_up J).val ω - X v₀.val ω| ≤ 1 / 20 * u := by
+    have h0 := hω_rt ⟨(w_up J).val, (w_up J).property le_rfl⟩
     nlinarith [pow_le_one₀ (by norm_num : (0 : ℝ) ≤ 3 / 4) (by norm_num : (3 / 4 : ℝ) ≤ 1) (n := J)]
-  have htri1 := abs_sub_le (X s ω) (X (w_dn 0).1 ω) (X v₀.1 ω)
-  have htri2 := abs_sub_le (X (w_dn 0).1 ω) (X (w_dn M).1 ω) (X v₀.1 ω)
-  have htri3 := abs_sub_le (X (w_up 0).1 ω) (X (w_up J).1 ω) (X v₀.1 ω)
-  rw [show (w_up 0).1 = (w_dn M).1 from rfl, abs_sub_comm (X (w_dn M).1 ω) (X (w_up J).1 ω)]
+  have htri1 := abs_sub_le (X s ω) (X (w_dn 0).val ω) (X v₀.val ω)
+  have htri2 := abs_sub_le (X (w_dn 0).val ω) (X (w_dn M).val ω) (X v₀.val ω)
+  have htri3 := abs_sub_le (X (w_up 0).val ω) (X (w_up J).val ω) (X v₀.val ω)
+  rw [show (w_up 0).val = (w_dn M).val from rfl, abs_sub_comm (X (w_dn M).val ω) (X (w_up J).val ω)]
     at htri3
   have hdn_le := (hdn_chain M le_rfl).trans hsum_dn
   have hup_le := (hup_chain J le_rfl).trans hsum_up
-  rw [show (w_up 0).1 = (w_dn M).1 from rfl] at hup_le; linarith
+  rw [show (w_up 0).val = (w_dn M).val from rfl] at hup_le; linarith
 
 private lemma forall_finset_le_of_countable
     {T Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
@@ -435,7 +441,7 @@ theorem talagrand_gaussian_smallBall_le
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {X : K → Ω → ℝ} (hX_meas : ∀ t, Measurable (X t))
     (hX_gauss : ∀ (F : Finset K) [DecidableEq F], ∃ S : Matrix F F ℝ,
-      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.1 ω)) = multivariateGaussian 0 S)
+      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.val ω)) = multivariateGaussian 0 S)
     (hX_dist : ∀ s t : K, ∫ ω, (X s ω - X t ω) ^ 2 ∂P ≤ dist s t ^ 2)
     {δ : ℝ} (_hδ : 0 < δ) (hdiam : ∀ s t : K, dist s t ≤ δ)
     {D₀ : Set K} (hD₀ : D₀.Countable)
@@ -518,16 +524,16 @@ theorem talagrand_gaussian_smallBall_le
   obtain ⟨v₀_raw, hv₀_mem, _⟩ := hnet_cover (show (0 : ℝ) < 2 ^ J * u by positivity)
     (Classical.arbitrary K); let v₀ : V_up ⟨J, Nat.lt_succ_self J⟩ := ⟨v₀_raw, hv₀_mem⟩
   choose π_up hπ_up using fun (j : Fin J) (v : V_up j.castSucc) ↦
-    hnet_cover (show (0 : ℝ) < 2 ^ ((j : ℕ) + 1) * u by positivity) v.1
+    hnet_cover (show (0 : ℝ) < 2 ^ ((j : ℕ) + 1) * u by positivity) v.val
   choose π_dn hπ_dn using fun (k : Fin M) (v : V_dn k.succ) ↦
-    hnet_cover (show (0 : ℝ) < u / 2 ^ (k : ℕ) by positivity) v.1
-  choose q hq using fun (s : F₀) ↦ hnet_cover (show (0 : ℝ) < u / 2 ^ M by positivity) s.1
+    hnet_cover (show (0 : ℝ) < u / 2 ^ (k : ℕ) by positivity) v.val
+  choose q hq using fun (s : F₀) ↦ hnet_cover (show (0 : ℝ) < u / 2 ^ M by positivity) s.val
   let Edge := (Σ j : Fin J, V_up j.castSucc) ⊕ V_up ⟨J, Nat.lt_succ_self J⟩ ⊕
     (Σ k : Fin M, V_dn k.succ) ⊕ F₀; let src : Edge → K
-    | Sum.inl ⟨_, v⟩ | Sum.inr (Sum.inl v) | Sum.inr (Sum.inr (Sum.inl ⟨_, v⟩)) => v.1
-    | Sum.inr (Sum.inr (Sum.inr s)) => s.1
+    | Sum.inl ⟨_, v⟩ | Sum.inr (Sum.inl v) | Sum.inr (Sum.inr (Sum.inl ⟨_, v⟩)) => v.val
+    | Sum.inr (Sum.inr (Sum.inr s)) => s.val
   let dst : Edge → K
-    | Sum.inl ⟨j, v⟩ => π_up j v | Sum.inr (Sum.inl _) => v₀.1
+    | Sum.inl ⟨j, v⟩ => π_up j v | Sum.inr (Sum.inl _) => v₀.val
     | Sum.inr (Sum.inr (Sum.inl ⟨k, v⟩)) => π_dn k v | Sum.inr (Sum.inr (Sum.inr s)) => q s
   let thresh : Edge → ℝ
     | Sum.inl ⟨j, _⟩ => (1 / 20) * (3 / 4 : ℝ) ^ (j : ℕ) * u
@@ -545,7 +551,7 @@ theorem talagrand_gaussian_smallBall_le
     rcases e with ⟨j, _⟩ | _ | ⟨k, _⟩ | _ <;> dsimp [thresh] <;> positivity
   have hdist_le_bound (e : Edge) : dist (src e) (dst e) ≤ bound e := by
     rcases e with ⟨j, v⟩ | v | ⟨k, v⟩ | s
-    exacts [(hπ_up j v).2, (hdiam v.1 v₀.1).trans hJ_upper, (hπ_dn k v).2, (hq s).2]
+    exacts [(hπ_up j v).2, (hdiam v.val v₀.val).trans hJ_upper, (hπ_dn k v).2, (hq s).2]
   have hinc_subset : {ω | ∀ e : Edge, |X (src e) ω - X (dst e) ω| ≤ thresh e} ⊆
     {ω | ∀ s ∈ F₀, ∀ t ∈ F₀, |X t ω - X s ω| ≤ u} := fun ω hω s hs t ht ↦ by
     have hreach := talagrand_chain_reach (X := X) (ω := ω) hu0 hF₀_ne J M net v₀ π_up
@@ -553,8 +559,8 @@ theorem talagrand_gaussian_smallBall_le
       (fun j v ↦ hω (Sum.inl ⟨j, v⟩)) (fun v ↦ hω (Sum.inr (Sum.inl v)))
       (fun k v ↦ hω (Sum.inr (Sum.inr (Sum.inl ⟨k, v⟩))))
       (fun r ↦ hω (Sum.inr (Sum.inr (Sum.inr r))))
-    exact (abs_sub_le (X t ω) (X v₀.1 ω) (X s ω)).trans
-      (by rw [abs_sub_comm (X v₀.1 ω)]; linarith [hreach t ht, hreach s hs])
+    exact (abs_sub_le (X t ω) (X v₀.val ω) (X s ω)).trans
+      (by rw [abs_sub_comm (X v₀.val ω)]; linarith [hreach t ht, hreach s hs])
   obtain ⟨nEdge, hnEdge⟩ : ∃ n : ℕ, n = Fintype.card Edge := ⟨_, rfl⟩
   have : NeZero nEdge := ⟨hnEdge ▸ (Fintype.card_pos_iff.mpr ⟨Sum.inr (Sum.inl v₀)⟩).ne'⟩
   let e_enum : Fin nEdge ≃ Edge :=
@@ -604,10 +610,10 @@ theorem talagrand_gaussian_smallBall_le
     rw [Measure.real, Measure.real, ← hSe_map, Measure.map_apply (μ := P) hf_meas hB_meas]
   have hlog_up : ∀ (j : ℕ) (hj : j ≤ J) (v : V_up ⟨j, Nat.lt_succ_of_le hj⟩),
     -Real.log (p_edge (if hlt : j < J then Sum.inl ⟨⟨j, hlt⟩, v⟩ else
-    Sum.inr (Sum.inl ⟨v.1, (le_antisymm hj (not_lt.mp hlt)) ▸ v.2⟩))) ≤
+    Sum.inr (Sum.inl ⟨v.val, (le_antisymm hj (not_lt.mp hlt)) ▸ v.property⟩))) ≤
     C_up1 + (j : ℝ) * C_up2 := fun j hj v ↦ by
     set e : Edge := if hlt : j < J then Sum.inl ⟨⟨j, hlt⟩, v⟩ else
-      Sum.inr (Sum.inl ⟨v.1, (le_antisymm hj (not_lt.mp hlt)) ▸ v.2⟩)
+      Sum.inr (Sum.inl ⟨v.val, (le_antisymm hj (not_lt.mp hlt)) ▸ v.property⟩)
     have hratio : thresh e / bound e = (1 / 40 : ℝ) * (3 / 8 : ℝ) ^ j := by
       have h2j : (2 : ℝ) ^ j ≠ 0 := pow_ne_zero j two_ne_zero; have hu_ne : u ≠ 0 := hu0.ne'
       have h38 : (3 / 8 : ℝ) ^ j = (3 / 4 : ℝ) ^ j / (2 : ℝ) ^ j := by rw [← div_pow]; norm_num
@@ -638,7 +644,7 @@ theorem talagrand_gaussian_smallBall_le
     have hterm_j (j : ℕ) (hj : j ≤ J) :
         (∑ v : V_up ⟨j, Nat.lt_succ_of_le hj⟩, -Real.log (p_edge (if hlt : j < J then
           Sum.inl ⟨⟨j, hlt⟩, v⟩ else
-          Sum.inr (Sum.inl ⟨v.1, (le_antisymm hj (not_lt.mp hlt)) ▸ v.2⟩)))) ≤
+          Sum.inr (Sum.inl ⟨v.val, (le_antisymm hj (not_lt.mp hlt)) ▸ v.property⟩)))) ≤
         (r₁ ^ j * (C_up1 + (j : ℝ) * C_up2)) * Ψ u := by
       have hsum_le := Finset.sum_le_sum
         (s := (Finset.univ : Finset (V_up ⟨j, Nat.lt_succ_of_le hj⟩))) fun v _ ↦ hlog_up j hj v
@@ -771,7 +777,7 @@ private lemma hasSubgaussianIncrementProcess_of_gaussian_dist
     {P : Measure Ω}
     {X : K → Ω → ℝ} (hX_meas : ∀ t, Measurable (X t))
     (hX_gauss : ∀ (F : Finset K) [DecidableEq F], ∃ S : Matrix F F ℝ,
-      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.1 ω)) = multivariateGaussian 0 S)
+      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.val ω)) = multivariateGaussian 0 S)
     (hX_dist : ∀ s t : K, ∫ ω, (X s ω - X t ω) ^ 2 ∂P ≤ dist s t ^ 2) :
     IsSubgaussianIncrementProcess X 1 P := by
   classical
@@ -786,8 +792,8 @@ private lemma hasSubgaussianIncrementProcess_of_gaussian_dist
       at hev
     rwa [← hS₁_map, Measure.map_map (PiLp.continuous_apply 2 (fun _ : Fin 1 ↦ ℝ) 0).measurable
       (measurable_toLp_pi fun _ ↦ hdX_meas)] at hev
-  have hv_le : (S₁ 0 0).toNNReal ≤ (1 * nndist s t) ^ 2 := by
-    rw [one_mul, ← NNReal.coe_le_coe, NNReal.coe_pow, coe_nndist]
+  have hv_le : (S₁ 0 0).toNNReal ≤ (1 * nnDist s t) ^ 2 := by
+    rw [one_mul, ← NNReal.coe_le_coe, NNReal.coe_pow, coe_nnDist]
     exact (Real.coe_toNNReal _ hS₁_psd.diag_nonneg).le.trans (hS₁_diag 0)
   refine ⟨fun lam ↦ ?_, fun lam ↦ ?_⟩
   · rw [show (fun ω ↦ Real.exp (lam * (X s ω - X t ω))) = (fun x ↦ Real.exp (lam * x)) ∘
@@ -800,7 +806,7 @@ private lemma hasSubgaussianIncrementProcess_of_gaussian_dist
       show ∫ x, Real.exp (lam * x) ∂gaussianReal 0 (S₁ 0 0).toNNReal =
         mgf id (gaussianReal 0 (S₁ 0 0).toNNReal) lam from rfl, mgf_id_gaussianReal]
     simp only [zero_mul, zero_add]; exact Real.exp_le_exp.mpr (by
-      have : ((S₁ 0 0).toNNReal : ℝ) ≤ ((1 * nndist s t) ^ 2 : ℝ≥0) := hv_le
+      have : ((S₁ 0 0).toNNReal : ℝ) ≤ ((1 * nnDist s t) ^ 2 : ℝ≥0) := hv_le
       nlinarith [sq_nonneg lam])
 
 private lemma measurable_finset_sup' {α Ω : Type*} [MeasurableSpace Ω]
@@ -836,7 +842,7 @@ private lemma talagrand_gaussian_finset_sup_ge_le
     {P : Measure Ω} [IsProbabilityMeasure P]
     {X : K → Ω → ℝ} (hX_meas : ∀ t, Measurable (X t))
     (hX_gauss : ∀ (F : Finset K) [DecidableEq F], ∃ S_F : Matrix F F ℝ,
-      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.1 ω)) = multivariateGaussian 0 S_F)
+      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.val ω)) = multivariateGaussian 0 S_F)
     (hX_dist : ∀ s t : K, ∫ ω, (X s ω - X t ω) ^ 2 ∂P ≤ dist s t ^ 2)
     (hX_subg : IsSubgaussianIncrementProcess X 1 P)
     {S : Set K} (hS_tb : TotallyBounded S) {D : ℝ} (hD : 0 < D)
@@ -880,15 +886,15 @@ private lemma talagrand_gaussian_finset_sup_ge_le
       (Set.Ioc_subset_Ioc_right (by linarith)).eventuallySubset) zero_le_two
   let Φ_fin : (F → ℝ) → ℝ := fun z ↦
     (Finset.univ : Finset (F × F)).sup' Finset.univ_nonempty fun p ↦ |z p.1 - z p.2|
-  let U : Ω → EuclideanSpace ℝ F := fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.1 ω)
-  have hU_meas : Measurable U := measurable_toLp_pi fun i ↦ hX_meas i.1
+  let U : Ω → EuclideanSpace ℝ F := fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.val ω)
+  have hU_meas : Measurable U := measurable_toLp_pi fun i ↦ hX_meas i.val
   have hsup_eq (ω : Ω) : F2.sup' hF2 (fun p ↦ |X p.1 ω - X p.2 ω|) = Φ_fin (WithLp.ofLp (U ω)) :=
     le_antisymm (Finset.sup'_le _ _ fun p hp ↦ by
       obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp hp
-      exact Finset.le_sup' (f := fun q : F × F ↦ |X q.1.1 ω - X q.2.1 ω|)
+      exact Finset.le_sup' (f := fun q : F × F ↦ |X q.1.val ω - X q.2.val ω|)
         (Finset.mem_univ (⟨p.1, hp1⟩, ⟨p.2, hp2⟩)))
     (Finset.sup'_le _ _ fun p _ ↦ Finset.le_sup' (f := fun q : K × K ↦ |X q.1 ω - X q.2 ω|)
-      (b := (p.1.1, p.2.1)) (Finset.mem_product.mpr ⟨p.1.2, p.2.2⟩))
+      (b := (p.1.val, p.2.val)) (Finset.mem_product.mpr ⟨p.1.property, p.2.property⟩))
   have hΦ_cont : Continuous Φ_fin := by dsimp only [Φ_fin]; fun_prop
   have h_abs_int : Integrable (fun ω ↦ F.sup' hF (fun t ↦ |X t ω - X t₀ ω|)) P :=
     integrable_finset_sup' F hF fun t _ ↦ (hX_subg.hasSubgaussianMGF_sub t t₀).integrable.norm
@@ -956,15 +962,16 @@ private lemma talagrand_gaussian_finset_sup_ge_le
         rw [variance_eq_integral L.measurable.aemeasurable, integral_strongDual_stdGaussian] at hvar
         simp_rw [sub_zero] at hvar
         have hint_eq : ∫ z, L z ^ 2 ∂stdGaussian (EuclideanSpace ℝ F) =
-            ∫ ω, (X p.1.1 ω - X p.2.1 ω) ^ 2 ∂P := by
+            ∫ ω, (X p.1.val ω - X p.2.val ω) ^ 2 ∂P := by
           have hψc : Continuous fun w : EuclideanSpace ℝ F ↦ (w p.1 - w p.2) ^ 2 := by fun_prop
           change ∫ z, ((fun w : EuclideanSpace ℝ F ↦ (w p.1 - w p.2) ^ 2) (T z))
             ∂stdGaussian (EuclideanSpace ℝ F) = _
           rw [← integral_map T.measurable.aemeasurable hψc.aestronglyMeasurable,
             hT_map, integral_map hU_meas.aemeasurable hψc.aestronglyMeasurable]
         have hsq : ‖L‖ ^ 2 ≤ D ^ 2 := by
-          rw [← hvar, hint_eq]; exact (hX_dist p.1.1 p.2.1).trans
-            (pow_le_pow_left₀ dist_nonneg (hdiam p.1.1 (hFS p.1.2) p.2.1 (hFS p.2.2)) 2)
+          rw [← hvar, hint_eq]; exact (hX_dist p.1.val p.2.val).trans
+            (pow_le_pow_left₀ dist_nonneg (hdiam p.1.val (hFS p.1.property) p.2.val
+                (hFS p.2.property)) 2)
         nlinarith [norm_nonneg L]
       have hstep : |(T x) p.1 - (T x) p.2| - |(T y) p.1 - (T y) p.2| ≤ D * dist x y := by
         have heq : ((T x) p.1 - (T x) p.2) - ((T y) p.1 - (T y) p.2) = L (x - y) := by
@@ -1014,7 +1021,7 @@ theorem talagrand_gaussian_sup_ge_le
     {P : Measure Ω} [IsProbabilityMeasure P]
     {X : K → Ω → ℝ} (hX_meas : ∀ t, Measurable (X t))
     (hX_gauss : ∀ (F : Finset K) [DecidableEq F], ∃ S_F : Matrix F F ℝ,
-      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.1 ω)) = multivariateGaussian 0 S_F)
+      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.val ω)) = multivariateGaussian 0 S_F)
     (hX_dist : ∀ s t : K, ∫ ω, (X s ω - X t ω) ^ 2 ∂P ≤ dist s t ^ 2)
     {S : Set K} (hS_tb : TotallyBounded S) {D : ℝ} (hD : 0 < D)
     (hdiam : ∀ s ∈ S, ∀ t ∈ S, dist s t ≤ D)
@@ -1022,7 +1029,7 @@ theorem talagrand_gaussian_sup_ge_le
       (fun ε ↦ √(Real.log ((Metric.coveringNumber (Real.toNNReal ε) S).toNat : ℝ))) (Set.Ioc 0 D))
     {D₀ : Set K} (hD₀ : D₀.Countable) (hD₀S : D₀ ⊆ S) {u : ℝ} (hu : 0 < u) :
     P.real {ω | 96 * (u + dudleyEntropyIntegral D S) ≤
-      ⨆ s : D₀, ⨆ t : D₀, |X s.1 ω - X t.1 ω|} ≤ Real.exp (-u ^ 2 / D ^ 2) := by
+      ⨆ s : D₀, ⨆ t : D₀, |X s.val ω - X t.val ω|} ≤ Real.exp (-u ^ 2 / D ^ 2) := by
   classical
   have hX_subg := hasSubgaussianIncrementProcess_of_gaussian_dist hX_meas hX_gauss hX_dist
   have hfin_bound : ∀ {F : Finset K} (hF : F.Nonempty) (_ : (F : Set K) ⊆ S) {v : ℝ}, 0 < v →
@@ -1032,9 +1039,9 @@ theorem talagrand_gaussian_sup_ge_le
     talagrand_gaussian_finset_sup_ge_le hX_meas hX_gauss hX_dist hX_subg hS_tb hD hdiam h_int
     hF hFS hv; rcases D₀.eq_empty_or_nonempty with rfl | hD₀_ne
   · rw [show {ω | 96 * (u + dudleyEntropyIntegral D S) ≤
-        ⨆ s : (∅ : Set K), ⨆ t : (∅ : Set K), |X s.1 ω - X t.1 ω|} = ∅ by
+        ⨆ s : (∅ : Set K), ⨆ t : (∅ : Set K), |X s.val ω - X t.val ω|} = ∅ by
       ext ω; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_le]
-      have h0 : (⨆ s : (∅ : Set K), ⨆ t : (∅ : Set K), |X s.1 ω - X t.1 ω|) = 0 := by simp
+      have h0 : (⨆ s : (∅ : Set K), ⨆ t : (∅ : Set K), |X s.val ω - X t.val ω|) = 0 := by simp
       rw [h0]; linarith [dudleyEntropyIntegral_nonneg D S], measureReal_empty]; positivity
   obtain ⟨f, hf_eq⟩ := hD₀.exists_eq_range hD₀_ne
   let F : ℕ → Finset K := fun n ↦ (Finset.range (n + 1)).image f
@@ -1053,23 +1060,23 @@ theorem talagrand_gaussian_sup_ge_le
   have hE_meas (m n : ℕ) : MeasurableSet (E m n) := measurableSet_le measurable_const
     (measurable_finset_sup' (F n ×ˢ F n) ((hFn_ne n).product (hFn_ne n)) fun p _ ↦
     ((hX_meas p.1).sub (hX_meas p.2)).norm)
-  have h_sub_iInter : {ω | B ≤ ⨆ s : D₀, ⨆ t : D₀, |X s.1 ω - X t.1 ω|} ⊆
+  have h_sub_iInter : {ω | B ≤ ⨆ s : D₀, ⨆ t : D₀, |X s.val ω - X t.val ω|} ⊆
     ⋂ m : ℕ, ⋃ n : ℕ, E m n := fun ω hω ↦ Set.mem_iInter.mpr fun m ↦ by
     have hinv_lt : 1 / ((m + M₀ : ℕ) : ℝ) < B := (div_lt_iff₀ (by positivity)).mpr (by
     have := hM₀_gt m; dsimp [B]; have := dudleyEntropyIntegral_nonneg D S; nlinarith)
-    have hlt_sup : B - 1 / ((m + M₀ : ℕ) : ℝ) < ⨆ s : D₀, ⨆ t : D₀, |X s.1 ω - X t.1 ω| :=
+    have hlt_sup : B - 1 / ((m + M₀ : ℕ) : ℝ) < ⨆ s : D₀, ⨆ t : D₀, |X s.val ω - X t.val ω| :=
     lt_of_lt_of_le (sub_lt_self B (by positivity)) hω
-    have hbdd_s : BddAbove (Set.range fun s : D₀ ↦ ⨆ t : D₀, |X s.1 ω - X t.1 ω|) := by
+    have hbdd_s : BddAbove (Set.range fun s : D₀ ↦ ⨆ t : D₀, |X s.val ω - X t.val ω|) := by
       by_contra hnot; rw [iSup_of_not_bddAbove hnot] at hlt_sup; linarith
     have : Nonempty D₀ := hD₀_ne.to_subtype
     obtain ⟨_, ⟨s, rfl⟩, hs⟩ := exists_lt_of_lt_csSup (Set.range_nonempty _) hlt_sup
-    have hbdd_t : BddAbove (Set.range fun t : D₀ ↦ |X s.1 ω - X t.1 ω|) := by
+    have hbdd_t : BddAbove (Set.range fun t : D₀ ↦ |X s.val ω - X t.val ω|) := by
       by_contra hnot; dsimp only at hs; rw [iSup_of_not_bddAbove hnot] at hs; linarith
     obtain ⟨_, ⟨t, rfl⟩, ht⟩ := exists_lt_of_lt_csSup (Set.range_nonempty _) hs
-    obtain ⟨i, hi⟩ := show s.1 ∈ Set.range f from hf_eq ▸ s.2
-    obtain ⟨j, hj⟩ := show t.1 ∈ Set.range f from hf_eq ▸ t.2
+    obtain ⟨i, hi⟩ := show s.val ∈ Set.range f from hf_eq ▸ s.property
+    obtain ⟨j, hj⟩ := show t.val ∈ Set.range f from hf_eq ▸ t.property
     exact Set.mem_iUnion.mpr ⟨max i j, ht.le.trans (Finset.le_sup'
-    (f := fun p : K × K ↦ |X p.1 ω - X p.2 ω|) (b := (s.1, t.1)) (Finset.mem_product.mpr
+    (f := fun p : K × K ↦ |X p.1 ω - X p.2 ω|) (b := (s.val, t.val)) (Finset.mem_product.mpr
     ⟨Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (Nat.lt_succ_of_le (le_max_left i j)), hi⟩,
     Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (Nat.lt_succ_of_le (le_max_right i j)),
     hj⟩⟩))⟩

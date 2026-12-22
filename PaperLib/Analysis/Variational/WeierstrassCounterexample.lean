@@ -49,6 +49,11 @@ energy `dirichletEnergy1D u = ∫ x in (-1)..1, u'(x) ^ 2` attains its unique mi
   `Variational.hasDerivAt_dirichletEnergy1D_eq_neg_two_mul_integral_deriv_deriv`.
 * `Variational.exists_weierstrassAdmissible_witnesses`,
   `Variational.weierstrass_counterexample_unit_step`, `Variational.weierstrass_sharpness_const_one`.
+
+## References
+
+* Martin J. Gander, Hui Zhang, *Schwarz methods by domain truncation*, arXiv:2207.09791 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

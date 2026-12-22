@@ -57,6 +57,9 @@ negative witnesses under standard Lean axioms.
   doi:10.1080/03605309808821336.
 - R. W. Braun, R. Meise, and B. A. Taylor, "Ultradifferentiable functions and Fourier analysis",
   *Results in Mathematics* 17 (1990), no. 3–4, 206–237, doi:10.1007/bf03322459.
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

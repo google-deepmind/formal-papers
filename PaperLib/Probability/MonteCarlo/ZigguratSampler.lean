@@ -87,6 +87,9 @@ standard normal distribution `ProbabilityTheory.gaussianReal 0 1` identically:
   Journal of Statistical Software **5**(8) (2000), 1–7.
 * G. Marsaglia, *Generating a variable from the tail of the normal distribution*,
   Technometrics **6**(1) (1964), 101–102.
+* Emil Løvbak, Frédéric Blondeel, Adam Lee, Lander Vanroye, Andreas Van Barel, et al.,
+  *Reversible random number generation for adjoint Monte Carlo simulation of the heat equation*,
+  arXiv:2302.02778 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -110,7 +113,7 @@ x_{z+1}]}(x)$; for the base layer $z = Z - 1$, $(2A)^{-1} y_{Z-1}$ on $|x| < x_{
 $(2A)^{-1} e^{-x^2/2}$ on $|x| \ge x_{Z-1}$. -/
 @[expose] noncomputable def layerDensity {Z : ℕ} (P : ZigguratPartition Z) (z : Fin Z)
     (x : ℝ) : ℝ :=
-  if z.1 + 1 < Z then
+  if z.val + 1 < Z then
     if |x| ≤ P.xGrid z.succ then
       (min (P.yGrid z.castSucc) (Real.exp (-x ^ 2 / 2)) - P.yGrid z.succ) / (2 * P.layerArea)
     else 0
@@ -120,7 +123,7 @@ $(2A)^{-1} e^{-x^2/2}$ on $|x| \ge x_{Z-1}$. -/
 
 /-- Evaluation of `ProbabilityTheory.ZigguratPartition.layerDensity` on upper layers $z < Z - 1$. -/
 theorem layerDensity_of_lt {Z : ℕ} (P : ZigguratPartition Z) {z : Fin Z}
-    (hz : z.1 + 1 < Z) (x : ℝ) :
+    (hz : z.val + 1 < Z) (x : ℝ) :
     P.layerDensity z x =
       if |x| ≤ P.xGrid z.succ then
         (min (P.yGrid z.castSucc) (Real.exp (-x ^ 2 / 2)) - P.yGrid z.succ) / (2 * P.layerArea)
@@ -130,7 +133,7 @@ theorem layerDensity_of_lt {Z : ℕ} (P : ZigguratPartition Z) {z : Fin Z}
 /-- Evaluation of `ProbabilityTheory.ZigguratPartition.layerDensity` on the base layer
 $z = Z - 1$. -/
 theorem layerDensity_last {Z : ℕ} (P : ZigguratPartition Z) {z : Fin Z}
-    (hz : ¬ z.1 + 1 < Z) (x : ℝ) :
+    (hz : ¬ z.val + 1 < Z) (x : ℝ) :
     P.layerDensity z x =
       if |x| < P.xGrid z.castSucc then P.yGrid z.castSucc / (2 * P.layerArea)
       else Real.exp (-x ^ 2 / 2) / (2 * P.layerArea) :=
@@ -145,10 +148,10 @@ theorem layerDensity_eq_min_sub_min {Z : ℕ} (P : ZigguratPartition Z) (z : Fin
       (min (P.yGrid z.castSucc) (Real.exp (-x ^ 2 / 2)) -
         min (P.yGrid z.succ) (Real.exp (-x ^ 2 / 2))) /
         (2 * P.layerArea) := by
-  by_cases hz : z.1 + 1 < Z
+  by_cases hz : z.val + 1 < Z
   · rw [P.layerDensity_of_lt hz]
     have hysucc : P.yGrid z.succ = Real.exp (-(P.xGrid z.succ) ^ 2 / 2) := by
-      rw [show z.succ = (⟨z.1 + 1, hz⟩ : Fin Z).castSucc from rfl, P.yGrid_eq_exp ⟨z.1 + 1, hz⟩]
+      rw [show z.succ = (⟨z.val + 1, hz⟩ : Fin Z).castSucc from rfl, P.yGrid_eq_exp ⟨z.val + 1, hz⟩]
     by_cases hx : |x| ≤ P.xGrid z.succ
     · have hsq : x ^ 2 ≤ (P.xGrid z.succ) ^ 2 :=
         sq_le_sq.mpr (by rw [abs_of_nonneg (P.xGrid_nonneg z.succ)]; exact hx)
@@ -163,7 +166,7 @@ theorem layerDensity_eq_min_sub_min {Z : ℕ} (P : ZigguratPartition Z) (z : Fin
       rw [ite_eq_right hx, min_eq_right hexp_lt_cast.le, min_eq_right hexp_lt_succ.le,
         sub_self, zero_div]
   · rw [P.layerDensity_last hz]
-    have hz_last : z.1 = Z - 1 := by omega
+    have hz_last : z.val = Z - 1 := by omega
     rw [show z.succ = Fin.last Z from Fin.ext (by simp [Fin.succ, Fin.last, hz_last]; omega),
       P.yGrid_last, min_eq_left (Real.exp_nonneg _), sub_zero]
     have hycast : P.yGrid z.castSucc = Real.exp (-(P.xGrid z.castSucc) ^ 2 / 2) :=
@@ -261,8 +264,8 @@ theorem fastAcceptProb_def {Z : ℕ} (P : ZigguratPartition Z) :
     P.fastAcceptProb =
       (1 / (Z : ℝ)) *
         ((∑ z : Fin (Z - 1),
-            P.xGrid ⟨z.1, Nat.lt_succ_of_lt (Nat.lt_of_lt_of_le z.2 (Nat.sub_le Z 1))⟩ /
-              P.xGrid ⟨z.1 + 1, by omega⟩) +
+            P.xGrid ⟨z.val, Nat.lt_succ_of_lt (Nat.lt_of_lt_of_le z.isLt (Nat.sub_le Z 1))⟩ /
+              P.xGrid ⟨z.val + 1, by omega⟩) +
           P.xGrid
               ⟨Z - 1, Nat.lt_succ_of_lt (Nat.sub_lt (Nat.zero_lt_of_lt P.two_le) zero_lt_one)⟩ /
             P.xGrid (Fin.last Z)) := by
@@ -359,7 +362,7 @@ the base layer $z = Z - 1$, every trial produces an accepted draw (either via $|
 or via the Marsaglia tail draw $\tau$). -/
 @[expose] def acceptEvent {Z : ℕ} (P : ZigguratPartition Z) : Set (Fin Z × ℝ × ℝ × ℝ) :=
   {ω |
-    if ω.1.1 + 1 < Z then
+    if ω.1.val + 1 < Z then
       |P.proposalX ω.1 ω.2.1| < P.xGrid ω.1.castSucc ∨
         P.proposalY ω.1 ω.2.2.1 ≤ Real.exp (-(P.proposalX ω.1 ω.2.1) ^ 2 / 2)
     else True}
@@ -369,7 +372,7 @@ $|\varphi| < x_{Z-1}$ on the base layer, and returns the Marsaglia tail draw $\t
 layer overhang $|\varphi| \ge x_{Z-1}$. -/
 @[expose] noncomputable def stepValue {Z : ℕ} (P : ZigguratPartition Z)
     (ω : Fin Z × ℝ × ℝ × ℝ) : ℝ :=
-  if ω.1.1 + 1 < Z then P.proposalX ω.1 ω.2.1
+  if ω.1.val + 1 < Z then P.proposalX ω.1 ω.2.1
   else if |P.proposalX ω.1 ω.2.1| < P.xGrid ω.1.castSucc then P.proposalX ω.1 ω.2.1
   else ω.2.2.2
 
@@ -392,7 +395,7 @@ private lemma measurableSet_fin_prod {Z : ℕ} {α : Type*} [MeasurableSpace α]
 theorem measurableSet_acceptEvent {Z : ℕ} (P : ZigguratPartition Z) :
     MeasurableSet P.acceptEvent := by
   refine measurableSet_fin_prod fun z ↦ ?_
-  by_cases hz : z.1 + 1 < Z
+  by_cases hz : z.val + 1 < Z
   · rw [show Prod.mk z ⁻¹' P.acceptEvent =
         {q : ℝ × ℝ × ℝ | |P.proposalX z q.1| < P.xGrid z.castSucc} ∪
           {q : ℝ × ℝ × ℝ |
@@ -410,7 +413,7 @@ theorem measurable_stepValue {Z : ℕ} (P : ZigguratPartition Z) :
     Measurable P.stepValue := by
   intro s hs
   refine measurableSet_fin_prod fun z ↦ hs.preimage ?_
-  by_cases hz : z.1 + 1 < Z
+  by_cases hz : z.val + 1 < Z
   · rw [show (fun q : ℝ × ℝ × ℝ ↦ P.stepValue (z, q)) = fun q ↦ P.proposalX z q.1 by
       ext q; simp [stepValue, hz]]
     exact measurable_const.mul measurable_fst
@@ -516,7 +519,7 @@ private lemma ae_eq_abs_gt_abs_le (s : Set ℝ) {r : ℝ} (hr : 0 ≤ r) :
   rintro x ⟨⟨_, hle⟩, hnot⟩; exact ⟨hle, fun hlt ↦ hnot ⟨‹_›, hlt⟩⟩
 
 private lemma layer_slice_measure_upper {Z : ℕ} (P : ZigguratPartition Z) (z : Fin Z)
-    (hz : z.1 + 1 < Z) {s : Set ℝ} (hs : MeasurableSet s) :
+    (hz : z.val + 1 < Z) {s : Set ℝ} (hs : MeasurableSet s) :
     ((TauCeti.Probability.uniformMeasure (-1) 1).prod
         ((TauCeti.Probability.uniformMeasure 0 1).prod
           (marsagliaTailSignedLaw
@@ -647,7 +650,7 @@ private lemma layer_slice_measure_upper {Z : ℕ} (P : ZigguratPartition Z) (z :
   · simp [hxs]
 
 private lemma layer_slice_measure_base {Z : ℕ} (P : ZigguratPartition Z) (z : Fin Z)
-    (hz : ¬ z.1 + 1 < Z) {s : Set ℝ} (hs : MeasurableSet s) :
+    (hz : ¬ z.val + 1 < Z) {s : Set ℝ} (hs : MeasurableSet s) :
     ((TauCeti.Probability.uniformMeasure (-1) 1).prod
         ((TauCeti.Probability.uniformMeasure 0 1).prod
           (marsagliaTailSignedLaw
@@ -658,7 +661,7 @@ private lemma layer_slice_measure_base {Z : ℕ} (P : ZigguratPartition Z) (z : 
   classical
   have hZ2 := P.two_le
   have hA := P.layerArea_pos
-  have hz_last : z.1 = Z - 1 := by omega
+  have hz_last : z.val = Z - 1 := by omega
   have hz_eq : z = ⟨Z - 1, Nat.sub_lt (Nat.zero_lt_of_lt P.two_le) zero_lt_one⟩ :=
     Fin.ext hz_last
   set r_tail : ℝ := P.xGrid z.castSucc
@@ -828,7 +831,7 @@ theorem acceptedSubLaw_eq_smul_gaussianReal {Z : ℕ} (P : ZigguratPartition Z) 
                   Nat.lt_succ_of_lt (Nat.sub_lt (Nat.zero_lt_of_lt P.two_le) zero_lt_one)⟩))))
           (Prod.mk z ⁻¹' (P.acceptEvent ∩ P.stepValue ⁻¹' s)) =
         ∫⁻ x in s, ENNReal.ofReal (P.layerDensity z x) := fun z ↦
-    if hz : z.1 + 1 < Z then layer_slice_measure_upper P z hz hs
+    if hz : z.val + 1 < Z then layer_slice_measure_upper P z hz hs
     else layer_slice_measure_base P z hz hs
   simp_rw [hslice]
   -- Step 2: Telescope the layer densities via `sum_layerDensity_eq` and match `gaussianReal 0 1`.

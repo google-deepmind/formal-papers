@@ -5,12 +5,12 @@ public import PaperLib.Analysis.SeveralComplexVariablesDbar.WeylRegularity
 import PaperLib.Analysis.SeveralComplexVariablesDbar.FriedrichsApproximation.Coercivity
 import PaperLib.Analysis.SeveralComplexVariablesDbar.FriedrichsApproximation.Mollifier
 import PaperLib.Analysis.SeveralComplexVariablesDbar.FriedrichsApproximation.WeightedSpace
-import PaperLib.Analysis.SeveralComplexVariablesDbar.GlobalDolbeault
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Pompeiu.Lp
 import TauCeti.Analysis.Complex.Pompeiu.Weak
+import TauCeti.Analysis.Complex.Wirtinger.Polydisc
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -65,21 +65,21 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace (ι → ℂ
 private lemma exists_local_contDiffOn_ae_eq_of_hasWeakDelBarOn {Ω : Set (ι → ℂ)} (hΩ : IsOpen Ω)
     {f : ι → (ι → ℂ) → ℂ} (hf_sm : ∀ j, ContDiffOn ℝ ∞ (f j) Ω) (hf_cl : IsDelBarClosedOn f Ω)
     {u : (ι → ℂ) → ℂ} (hu : HasWeakDelBarOn μ Ω u f) (x : Ω) :
-    ∃ r : ℝ, 0 < r ∧ ball x.1 r ⊆ Ω ∧
-      ∃ v : (ι → ℂ) → ℂ, ContDiffOn ℝ ∞ v (ball x.1 r) ∧
-        (∀ z ∈ ball x.1 r, ∀ j : ι, conjWirtingerDeriv v z (Pi.single j 1) = f j z) ∧
-        v =ᵐ[μ.restrict (ball x.1 r)] u := by
-  obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp hΩ x.1 x.2
-  have hpi : ball x.1 r = univ.pi fun i ↦ ball (x.1 i) r := ball_pi x.1 hr
-  obtain ⟨w, hw_sm, hw_dbar⟩ := exists_contDiffOn_conjWirtingerDeriv_eq_of_ball_pi
+    ∃ r : ℝ, 0 < r ∧ ball x.val r ⊆ Ω ∧
+      ∃ v : (ι → ℂ) → ℂ, ContDiffOn ℝ ∞ v (ball x.val r) ∧
+        (∀ z ∈ ball x.val r, ∀ j : ι, conjWirtingerDeriv v z (Pi.single j 1) = f j z) ∧
+        v =ᵐ[μ.restrict (ball x.val r)] u := by
+  obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp hΩ x.val x.property
+  have hpi : ball x.val r = univ.pi fun i ↦ ball (x.val i) r := ball_pi x.val hr
+  obtain ⟨w, hw_sm, hw_dbar⟩ := exists_contDiffOn_conjWirtingerDeriv_apply_single_eq_of_polydisc
     (fun j ↦ (hf_sm j).mono (hpi ▸ hsub))
     (fun z hz i j ↦ isDelBarClosedOn_iff.mp hf_cl z (hsub (hpi.symm ▸ hz)) i j)
   rw [← hpi] at hw_sm hw_dbar
-  have hw_weak : HasWeakDelBarOn μ (ball x.1 r) w f :=
+  have hw_weak : HasWeakDelBarOn μ (ball x.val r) w f :=
     (hasWeakDelBarOn_of_contDiffOn (μ := μ) isOpen_ball (hw_sm.of_le (by simp))).congr_ae_deriv
       isOpen_ball fun j ↦ (ae_restrict_iff' measurableSet_ball).mpr
         (ae_of_all _ fun z hz ↦ hw_dbar z hz j)
-  have hdiff_weak : HasWeakDelBarOn μ (ball x.1 r) (u - w) 0 := by
+  have hdiff_weak : HasWeakDelBarOn μ (ball x.val r) (u - w) 0 := by
     simpa only [sub_self] using (hu.mono hsub).sub hw_weak
   obtain ⟨h, hh_diff, hh_ae⟩ := hdiff_weak.exists_differentiableOn_ae_eq isOpen_ball
   refine ⟨r, hr, hsub, w + h,
@@ -107,17 +107,17 @@ theorem exists_contDiffOn_ae_eq_of_hasWeakDelBarOn {Ω : Set (ι → ℂ)} (hΩ 
   classical
   choose r hr hsub vloc hv_sm hv_dbar hv_ae using
     exists_local_contDiffOn_ae_eq_of_hasWeakDelBarOn hΩ hf_sm hf_cl hu
-  have hoverlap : ∀ x y : Ω, EqOn (vloc x) (vloc y) (ball x.1 (r x) ∩ ball y.1 (r y)) :=
+  have hoverlap : ∀ x y : Ω, EqOn (vloc x) (vloc y) (ball x.val (r x) ∩ ball y.val (r y)) :=
     fun x y ↦ by
-      have hae_x : vloc x =ᵐ[μ.restrict (ball x.1 (r x) ∩ ball y.1 (r y))] u :=
+      have hae_x : vloc x =ᵐ[μ.restrict (ball x.val (r x) ∩ ball y.val (r y))] u :=
         ae_restrict_of_ae_restrict_of_subset inter_subset_left (hv_ae x)
-      have hae_y : vloc y =ᵐ[μ.restrict (ball x.1 (r x) ∩ ball y.1 (r y))] u :=
+      have hae_y : vloc y =ᵐ[μ.restrict (ball x.val (r x) ∩ ball y.val (r y))] u :=
         ae_restrict_of_ae_restrict_of_subset inter_subset_right (hv_ae y)
       exact Measure.eqOn_open_of_ae_eq (hae_x.trans hae_y.symm) (isOpen_ball.inter isOpen_ball)
         ((hv_sm x).continuousOn.mono inter_subset_left)
         ((hv_sm y).continuousOn.mono inter_subset_right)
   let v : (ι → ℂ) → ℂ := fun z ↦ if hz : z ∈ Ω then vloc ⟨z, hz⟩ z else 0
-  have hv_eqOn : ∀ x : Ω, EqOn v (vloc x) (ball x.1 (r x)) := fun x z hz ↦ by
+  have hv_eqOn : ∀ x : Ω, EqOn v (vloc x) (ball x.val (r x)) := fun x z hz ↦ by
     have hzΩ : z ∈ Ω := hsub x hz
     simp only [v, hzΩ, ↓reduceDIte]
     exact hoverlap ⟨z, hzΩ⟩ x ⟨mem_ball_self (hr ⟨z, hzΩ⟩), hz⟩
@@ -128,20 +128,21 @@ theorem exists_contDiffOn_ae_eq_of_hasWeakDelBarOn {Ω : Set (ι → ℂ)} (hΩ 
   · have hev : v =ᶠ[𝓝 z] vloc ⟨z, hz⟩ :=
       (hv_eqOn ⟨z, hz⟩).eventuallyEq_of_mem (isOpen_ball.mem_nhds (mem_ball_self (hr ⟨z, hz⟩)))
     rw [hev.conjWirtingerDeriv_eq, hv_dbar ⟨z, hz⟩ z (mem_ball_self (hr ⟨z, hz⟩)) j]
-  · obtain ⟨S, hSc, hSU⟩ := isOpen_iUnion_countable (fun x : Ω ↦ ball x.1 (r x)) fun _ ↦ isOpen_ball
-    have hΩ_eq : Ω = ⋃ x ∈ S, ball x.1 (r x) := hSU.symm ▸ Subset.antisymm
+  · obtain ⟨S, hSc, hSU⟩ :=
+      isOpen_iUnion_countable (fun x : Ω ↦ ball x.val (r x)) fun _ ↦ isOpen_ball
+    have hΩ_eq : Ω = ⋃ x ∈ S, ball x.val (r x) := hSU.symm ▸ Subset.antisymm
       (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (hr ⟨z, hz⟩)⟩) (iUnion_subset hsub)
     rw [EventuallyEq, ae_restrict_iff' hΩ.measurableSet, ae_iff, hΩ_eq]
-    have hset : {z | ¬(z ∈ ⋃ x ∈ S, ball x.1 (r x) → v z = u z)} =
-        ⋃ x ∈ S, {z | z ∈ ball x.1 (r x) ∧ v z ≠ u z} := by
+    have hset : {z | ¬(z ∈ ⋃ x ∈ S, ball x.val (r x) → v z = u z)} =
+        ⋃ x ∈ S, {z | z ∈ ball x.val (r x) ∧ v z ≠ u z} := by
       ext z; simp only [mem_ofPred_eq, mem_iUnion, not_imp, exists_prop]
       exact ⟨fun ⟨⟨x, hxS, hxb⟩, hne⟩ ↦ ⟨x, hxS, hxb, hne⟩,
         fun ⟨x, hxS, hxb, hne⟩ ↦ ⟨⟨x, hxS, hxb⟩, hne⟩⟩
     rw [hset, measure_biUnion_null_iff hSc]
     intro x _
-    have h1 : v =ᵐ[μ.restrict (ball x.1 (r x))] vloc x :=
+    have h1 : v =ᵐ[μ.restrict (ball x.val (r x))] vloc x :=
       (ae_restrict_iff' measurableSet_ball).mpr (ae_of_all _ fun z hz ↦ hv_eqOn x hz)
-    have hcongr : v =ᵐ[μ.restrict (ball x.1 (r x))] u := h1.trans (hv_ae x)
+    have hcongr : v =ᵐ[μ.restrict (ball x.val (r x))] u := h1.trans (hv_ae x)
     rw [EventuallyEq, ae_restrict_iff' measurableSet_ball, ae_iff] at hcongr
     simpa [not_imp] using hcongr
 

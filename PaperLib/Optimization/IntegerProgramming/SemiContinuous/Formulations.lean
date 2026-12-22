@@ -86,6 +86,9 @@ their continuous LP relaxations) for semi-continuous variables `y ∈ semiContDo
 - A. Frangioni and C. Gentile, "Perspective cuts for a class of convex 0-1 mixed integer
   programs", *Mathematical Programming* 106(2), 2006, pp. 225–236,
   `doi:10.1007/s10107-005-0594-3`.
+* Katrin Halbig, Alexander Hoen, Ambros Gleixner, Jakob Witzig, Dieter Weninger, *A diving
+  heuristic for mixed-integer problems with unbounded semi-continuous variables*,
+  arXiv:2403.19411 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

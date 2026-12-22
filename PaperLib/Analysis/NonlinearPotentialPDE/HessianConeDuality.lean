@@ -110,18 +110,18 @@ private lemma splits_derivative_real {p : ℝ[X]} (hdeg : 1 ≤ p.natDegree)
     exact ⟨r, Multiset.mem_toFinset.mpr hr⟩
   have hL_pos : 1 ≤ L.length := by rw [hL_len]; exact Finset.one_le_card.mpr hS_ne
   have hrolle : ∀ i : Fin (L.length - 1),
-      ∃ c : ℝ, L[i.1] < c ∧ c < L[i.1 + 1] ∧ p.derivative.eval c = 0 := by
+      ∃ c : ℝ, L[i.val] < c ∧ c < L[i.val + 1] ∧ p.derivative.eval c = 0 := by
     intro i
-    have hi1 : i.1 < L.length := by omega
-    have hi2 : i.1 + 1 < L.length := by omega
-    have hlt : L[i.1] < L[i.1 + 1] :=
-      List.pairwise_iff_getElem.mp hL_lt i.1 (i.1 + 1) hi1 hi2 (by omega)
-    have hm1 : L[i.1] ∈ p.roots :=
+    have hi1 : i.val < L.length := by omega
+    have hi2 : i.val + 1 < L.length := by omega
+    have hlt : L[i.val] < L[i.val + 1] :=
+      List.pairwise_iff_getElem.mp hL_lt i.val (i.val + 1) hi1 hi2 (by omega)
+    have hm1 : L[i.val] ∈ p.roots :=
       Multiset.mem_toFinset.mp ((S.mem_sort (· ≤ ·)).mp (List.getElem_mem hi1))
-    have hm2 : L[i.1 + 1] ∈ p.roots :=
+    have hm2 : L[i.val + 1] ∈ p.roots :=
       Multiset.mem_toFinset.mp ((S.mem_sort (· ≤ ·)).mp (List.getElem_mem hi2))
-    have he1 : p.eval L[i.1] = 0 := (Polynomial.mem_roots hpne).mp hm1
-    have he2 : p.eval L[i.1 + 1] = 0 := (Polynomial.mem_roots hpne).mp hm2
+    have he1 : p.eval L[i.val] = 0 := (Polynomial.mem_roots hpne).mp hm1
+    have he2 : p.eval L[i.val + 1] = 0 := (Polynomial.mem_roots hpne).mp hm2
     obtain ⟨c, ⟨hc1, hc2⟩, hcd⟩ :=
       exists_deriv_eq_zero hlt (continuous_eval_poly_real p).continuousOn (he1.trans he2.symm)
     exact ⟨c, hc1, hc2, (Polynomial.hasDerivAt p c).deriv.symm.trans hcd⟩
@@ -133,17 +133,17 @@ private lemma splits_derivative_real {p : ℝ[X]} (hdeg : 1 ≤ p.natDegree)
   have hc_inj : Function.Injective c := by
     intro i j hij; by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · have := hL_mono (i.1 + 1) j.1 (by omega) (by omega) hlt; linarith [hc_hi i, hc_lo j, hij]
-    · have := hL_mono (j.1 + 1) i.1 (by omega) (by omega) hgt; linarith [hc_hi j, hc_lo i, hij]
+    · have := hL_mono (i.val + 1) j.val (by omega) (by omega) hlt; linarith [hc_hi i, hc_lo j, hij]
+    · have := hL_mono (j.val + 1) i.val (by omega) (by omega) hgt; linarith [hc_hi j, hc_lo i, hij]
   have hC_card : Cset.card = L.length - 1 := by
     rw [Finset.card_image_of_injective _ hc_inj, Finset.card_univ, Fintype.card_fin]
   have hdisj : Disjoint S Cset := by
     rw [Finset.disjoint_left]; intro x hxS hxC
     rcases Finset.mem_image.mp hxC with ⟨i, _, rfl⟩
     rcases List.getElem_of_mem ((S.mem_sort (· ≤ ·)).mpr hxS) with ⟨j, hj, hjeq⟩
-    by_cases hji : j ≤ i.1
-    · have := hL_mono j i.1 hj (by omega) hji; linarith [hc_lo i, hjeq]
-    · have := hL_mono (i.1 + 1) j (by omega) hj (by omega); linarith [hc_hi i, hjeq]
+    by_cases hji : j ≤ i.val
+    · have := hL_mono j i.val hj (by omega) hji; linarith [hc_lo i, hjeq]
+    · have := hL_mono (i.val + 1) j (by omega) hj (by omega); linarith [hc_hi i, hjeq]
   have hmult_S : ∀ r ∈ S, p.roots.count r - 1 ≤ p.derivative.roots.count r := fun r _ ↦ by
     rw [Polynomial.count_roots, Polynomial.count_roots]
     exact Polynomial.rootMultiplicity_sub_one_le_derivative_rootMultiplicity p r

@@ -51,6 +51,11 @@ power graph `Group.enhancedPowerGraph G` inside Cameron's spanning-subgraph hier
   `Group.powerGraph_subgroup_eq_enhancedPowerGraph_of_eq`,
   `Group.enhancedPowerGraph_subgroup_eq_totalCommutingGraph_of_eq`,
   `Group.powerGraph_subgroup_eq_totalCommutingGraph_of_eq`.
+
+## References
+
+* Surbhi, Geetha Venkataraman, *Infinite groups with isomorphic power graph and commuting
+  graph*, arXiv:2410.10401 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -244,14 +249,14 @@ private lemma mem_closure_pair_subgroup_iff {H : Subgroup G} {a b x : H} :
 
 private def subgroupClosurePairMulEquiv (H : Subgroup G) (a b : H) :
     Subgroup.closure ({a, b} : Set H) ≃* Subgroup.closure ({(a : G), (b : G)} : Set G) where
-  toFun x := ⟨(x.1 : G), mem_closure_pair_subgroup_iff.mp x.2⟩
+  toFun x := ⟨(x.val : G), mem_closure_pair_subgroup_iff.mp x.property⟩
   invFun y :=
-    have hyH : y.1 ∈ H := by
+    have hyH : y.val ∈ H := by
       have hle : Subgroup.closure ({(a : G), (b : G)} : Set G) ≤ H := by
         rw [Subgroup.closure_le]
-        exact Set.pair_subset_iff.mpr ⟨a.2, b.2⟩
-      exact hle y.2
-    ⟨⟨y.1, hyH⟩, mem_closure_pair_subgroup_iff.mpr y.2⟩
+        exact Set.pair_subset_iff.mpr ⟨a.property, b.property⟩
+      exact hle y.property
+    ⟨⟨y.val, hyH⟩, mem_closure_pair_subgroup_iff.mpr y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl

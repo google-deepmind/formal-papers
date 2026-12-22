@@ -10,7 +10,8 @@ import TauCeti.Analysis.CompletelyMonotone.Bernstein.HausdorffBernsteinWidder
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Power
 import TauCeti.Analysis.CompletelyMonotone.OpenClosure
 import TauCeti.Analysis.CompletelyMonotone.Power
-import TauCeti.Probability.Density
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Moments.ComplexMGF
 
 /-!
@@ -35,6 +36,12 @@ Mellin fractional moments, and $s$-Laplace transforms in `ScaledWrightMoments`).
   arbitrary-rate exponential decay in $s \ge 0$ for $0 < \alpha < 1$ and $t > 0$.
 - `Real.scaledWright_nonneg`, `Real.integrableOn_exp_neg_mul_scaledWright`,
   `Real.integral_exp_neg_mul_scaledWright`: nonnegativity and unilateral Laplace transform in $t$.
+
+## References
+
+* Luciano Abadias, Edgardo Alvarez, Stiven Díaz, *Subordination principle, Wright functions and
+  large-time behaviour for the discrete in time fractional diffusion equation*, arXiv:2102.10105
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -151,9 +158,10 @@ theorem ofReal_scaledWright_eq_hankelContourIntegral {α β t s θ κ : ℝ} (h�
   rw [show Real.log (t * κ) = a + c by rw [Real.log_mul ht.ne' hκ.ne', add_comm],
     const_mul_hankelLogPolarIntegral, hankelLogPolarIntegral_add_ofReal]
   refine Complex.hankelLogPolarIntegral_congr_of_abs_im_lt_pi hθ₀ hθ₂ fun ζ hζ ↦ ?_
-  have hζc : |(ζ + (c : ℂ)).im| < π := by simpa using hζ
-  rw [neg_neg, Complex.exp_cpow_of_abs_im_lt_pi hζc, Complex.exp_cpow_of_abs_im_lt_pi hζc,
-    Complex.exp_cpow_of_abs_im_lt_pi hζ, Complex.exp_cpow_of_abs_im_lt_pi hζ]
+  have hζ' := abs_lt.mp hζ
+  have hζc' := abs_lt.mp (by simpa using hζ : |(ζ + (c : ℂ)).im| < π)
+  rw [neg_neg, TauCeti.exp_cpow hζc'.1 hζc'.2.le, TauCeti.exp_cpow hζc'.1 hζc'.2.le,
+    TauCeti.exp_cpow hζ'.1 hζ'.2.le, TauCeti.exp_cpow hζ'.1 hζ'.2.le]
   have hexpc : Complex.exp (ζ + (c : ℂ)) = (t : ℂ) * Complex.exp ζ := by
     rw [Complex.exp_add, ← Complex.ofReal_exp, Real.exp_log ht, mul_comm]
   have ht1 : ((t ^ (β - 1) : ℝ) : ℂ) * Complex.exp ((1 - (β : ℂ)) * (c : ℂ)) = 1 := by
@@ -190,8 +198,9 @@ private lemma exp_mul_scaledWrightHankel_eq (α β t s : ℝ) {w : ℂ} (hw : |w
     Complex.exp w * (Complex.exp w ^ (-(β : ℂ)) *
         Complex.exp ((t : ℂ) * Complex.exp w - (s : ℂ) * Complex.exp w ^ (α : ℂ))) =
       scaledWrightLogPolarIntegrand α β t s w := by
+  have hw' := abs_lt.mp hw
   dsimp only [scaledWrightLogPolarIntegrand]
-  rw [Complex.exp_cpow_of_abs_im_lt_pi hw, Complex.exp_cpow_of_abs_im_lt_pi hw,
+  rw [TauCeti.exp_cpow hw'.1 hw'.2.le, TauCeti.exp_cpow hw'.1 hw'.2.le,
     ← Complex.exp_add, ← Complex.exp_add]; congr 1; ring
 
 private lemma norm_scaledWrightLogPolarIntegrand (α β t s r φ : ℝ) :
@@ -372,7 +381,7 @@ private lemma charFun_bernstein_scaledWright {α β s σ : ℝ} (hα₀ : 0 < α
       (Real.continuous_exp.measurable.comp (measurable_const.mul hcoe_meas)).aestronglyMeasurable
       (Eventually.of_forall fun p ↦ by
         rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg hr.le p.2))
+        exact Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg hr.le p.val_nonneg))
   have hmgf : ∀ r ∈ Iio (0 : ℝ), g r = (ProbabilityTheory.mgf coeNN μ₀ r : ℂ) := fun r hr ↦ by
     have hpos : 0 ≤ σ - r := by linarith [mem_Iio.mp hr]
     have hlap : ProbabilityTheory.mgf coeNN μ₀ r = ψ (-r) := by
@@ -387,7 +396,7 @@ private lemma charFun_bernstein_scaledWright {α β s σ : ℝ} (hα₀ : 0 < α
   have hEq := (TauCeti.eqOn_complexMGF_of_eqOn_mgf isOpen_Iio (convex_Iio (0 : ℝ)) hsub_exp
     (han_σ.mono fun _ hz ↦ lt_trans hz hσ) hmgf).of_subset_closure
     (TauCeti.continuousOn_complexMGF_of_nonneg hcoe_meas.aemeasurable
-      (Eventually.of_forall fun p ↦ p.2))
+      (Eventually.of_forall fun p ↦ p.val_nonneg))
     (han_σ.continuousOn.mono fun _ hz ↦ lt_of_le_of_lt hz hσ) (fun _ hz ↦ le_of_lt hz)
     (by simp only [mem_Iio, Complex.closure_setOfPred_re_lt, Subset.rfl])
   have hval : ProbabilityTheory.complexMGF coeNN μ₀ (Complex.I * (y : ℂ)) = g (Complex.I * y) :=
@@ -753,14 +762,14 @@ theorem integrableOn_exp_neg_mul_scaledWright {α β s u : ℝ} (hα₀ : 0 < α
     have hg_ν : IntegrableOn (fun t : ℝ ↦ Real.exp (-σ * t)) (Ioi 0) ν := by
       refine Integrable.integrableOn ((integrable_const (1 : ℝ)).mono' (by fun_prop) ?_)
       filter_upwards [(ae_map_iff measurable_nnreal_val.aemeasurable measurableSet_Ici).mpr
-        (Eventually.of_forall fun p ↦ p.2)] with t ht
+        (Eventually.of_forall fun p ↦ p.val_nonneg)] with t ht
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       exact Real.exp_le_one_iff.mpr (by nlinarith)
     have hwd : IntegrableOn (fun t : ℝ ↦ Real.exp (-σ * t)) (Ioi 0)
         (volume.withDensity fun x ↦ ENNReal.ofReal (ν.charFunDensity x)) :=
       (Measure.eq_withDensity_charFunDensity hint_cf) ▸ hg_ν
     rw [IntegrableOn, restrict_withDensity measurableSet_Ioi,
-      TauCeti.Probability.integrable_withDensity_ofReal_iff
+      TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
         Measure.continuous_charFunDensity.aemeasurable
         (Eventually.of_forall fun x ↦ Measure.charFunDensity_nonneg x)] at hwd
     refine IntegrableOn.congr_fun hwd (fun t ht ↦ ?_) measurableSet_Ioi
@@ -821,7 +830,7 @@ theorem integral_exp_neg_mul_scaledWright {α β s u : ℝ} (hα₀ : 0 < α) (h
       rw [h1, TauCeti.laplaceTransform_bernsteinMeasure hψ hσ.le]; dsimp only [ψ, σ]; ring_nf
     rw [← hlap, ← hν_rest]; conv_rhs => rw [hν_wd]
     rw [restrict_withDensity measurableSet_Ioi,
-      TauCeti.Probability.integral_withDensity_ofReal
+      TauCeti.MeasureTheory.integral_withDensity_ofReal
         Measure.continuous_charFunDensity.aemeasurable
         (Eventually.of_forall fun x ↦ Measure.charFunDensity_nonneg x)]
     refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_

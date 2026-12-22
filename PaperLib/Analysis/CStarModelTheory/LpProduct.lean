@@ -83,7 +83,7 @@ lemma ofLp_symm : (ofLp (A := A)).symm = toLp :=
   rfl
 
 /-- Function coercion evaluating an element of `CStarLpProduct A` at each coordinate $i \in I$. -/
-instance instCoeFun : CoeFun (CStarLpProduct A) (fun _ ↦ ∀ i, A i) where
+noncomputable instance instCoeFun : CoeFun (CStarLpProduct A) (fun _ ↦ ∀ i, A i) where
   coe x := ⇑(toLp x)
 
 @[simp]

@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.NumberTheory.Analytic.ArithmeticSemigroup.Summation
 public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -19,7 +20,8 @@ import TauCeti.NumberTheory.NumberField.DedekindZeta
 
 This module develops ideal-counting, prime-counting, von Mangoldt, Chebyshev summatory functions,
 and Knopfmacher's Axiom A for any Dedekind domain `D` with finite quotients
-(`Ring.HasFiniteQuotients D`):
+(`Ring.HasFiniteQuotients D`), and realizes `(Ideal D)⁰` as an instance
+`PaperLib.IsDedekindDomain.idealArithmeticSemigroup D` of `NumberTheory.ArithmeticSemigroup`:
 
 1. **Northcott carriers and counting functions**: establishes
    `PaperLib.IsDedekindDomain.instNorthcottAbsNormNonZeroDivisors` on `(Ideal D)⁰`, defines the
@@ -29,7 +31,7 @@ and Knopfmacher's Axiom A for any Dedekind domain `D` with finite quotients
    `PaperLib.IsDedekindDomain.primeCount`, and `PaperLib.IsDedekindDomain.idealNormCount`, and
    proves the norm-fiber partition identity
    `PaperLib.IsDedekindDomain.sum_Icc_idealNormCount_eq_idealCount`.
-2. **Prime-power ideals, Chebyshev functions, and the divisor-sum identity**: defines
+2. **Prime-power ideals, Chebyshev functions, and the arithmetic semigroup bridge**: defines
    `PaperLib.IsDedekindDomain.PrimeIdealPow`, `PaperLib.IsDedekindDomain.primePowerBase`,
    `PaperLib.IsDedekindDomain.primePowerExponent`, `PaperLib.IsDedekindDomain.primePowersLE`, the
    summatory wrappers `PaperLib.IsDedekindDomain.idealSummatory`,
@@ -37,12 +39,14 @@ and Knopfmacher's Axiom A for any Dedekind domain `D` with finite quotients
    `PaperLib.IsDedekindDomain.primePowerSummatory`, the ideal von Mangoldt function
    `PaperLib.IsDedekindDomain.idealVonMangoldt`, Chebyshev's `PaperLib.IsDedekindDomain.idealPsi`
    and `PaperLib.IsDedekindDomain.idealTheta` with their explicit difference bound
-   `PaperLib.IsDedekindDomain.idealPsi_sub_idealTheta_le`, and the algebraic divisor-sum identity
+   `PaperLib.IsDedekindDomain.idealPsi_sub_idealTheta_le`, instantiates
+   `PaperLib.IsDedekindDomain.idealArithmeticSemigroup D` with bridge lemmas, and transfers the
+   logarithmic divisor-sum identity
    `PaperLib.IsDedekindDomain.sum_idealVonMangoldt_dvd_eq_log_absNorm` over
    `PaperLib.IsDedekindDomain.idealDivisorsAntidiagonal`.
 3. **Knopfmacher's Axiom A and standard witnesses**: defines `PaperLib.IsDedekindDomain.IsAxiomA`
-   and `PaperLib.IsDedekindDomain.axiomAConstant`, establishes positivity, asymptotic, uniform
-   error, and non-field consequences, and certifies the positive witnesses `ℤ`
+   and `PaperLib.IsDedekindDomain.axiomAConstant`, transfers Axiom A consequences via
+   `PaperLib.IsDedekindDomain.IsAxiomA.satisfiesAxiomA`, and certifies the positive witnesses `ℤ`
    (`PaperLib.IsDedekindDomain.isAxiomA_int`, `PaperLib.IsDedekindDomain.axiomAConstant_int`) and
    `𝓞 K` for any number field `K` (`PaperLib.IsDedekindDomain.isAxiomA_ringOfIntegers`,
    `PaperLib.IsDedekindDomain.axiomAConstant_ringOfIntegers`) alongside the negative sharpness
@@ -65,10 +69,13 @@ and Knopfmacher's Axiom A for any Dedekind domain `D` with finite quotients
   `PaperLib.IsDedekindDomain.idealVonMangoldtNormCoeff`, `PaperLib.IsDedekindDomain.idealPsi`,
   `PaperLib.IsDedekindDomain.idealTheta`, `PaperLib.IsDedekindDomain.idealPsi_sub_idealTheta_le`:
   prime-power ideals, summatory functions, von Mangoldt weights, and Chebyshev functions.
-- `PaperLib.IsDedekindDomain.idealDivisorsAntidiagonal`,
-  `PaperLib.IsDedekindDomain.sum_idealVonMangoldt_dvd_eq_log_absNorm`: ideal factorizations and
-  the logarithmic divisor-sum identity.
+- `PaperLib.IsDedekindDomain.idealArithmeticSemigroup`,
+  `PaperLib.IsDedekindDomain.idealDivisorsAntidiagonal`,
+  `PaperLib.IsDedekindDomain.sum_idealVonMangoldt_dvd_eq_log_absNorm`: canonical
+  `ArithmeticSemigroup` instance on `(Ideal D)⁰`, ideal factorizations, and transferred
+  logarithmic divisor-sum identity.
 - `PaperLib.IsDedekindDomain.IsAxiomA`, `PaperLib.IsDedekindDomain.axiomAConstant`,
+  `PaperLib.IsDedekindDomain.IsAxiomA.satisfiesAxiomA`,
   `PaperLib.IsDedekindDomain.IsAxiomA.tendsto_idealCount_div_rpow`,
   `PaperLib.IsDedekindDomain.IsAxiomA.axiomAConstant_pos`,
   `PaperLib.IsDedekindDomain.IsAxiomA.isBigO_sub`,
@@ -84,6 +91,8 @@ and Knopfmacher's Axiom A for any Dedekind domain `D` with finite quotients
 ## References
 
 - J. Knopfmacher, *Abstract Analytic Number Theory*, North-Holland, 1975, Chapters 4 and 6.
+* Jihui Chen, *Weighted density bounds for covering systems over Dedekind domains*,
+  arXiv:2610.35139 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,12 +323,12 @@ abbrev PrimeIdealPow (D : Type*) [CommRing D] : Type _ :=
 
 /-- The **exponent** of a prime-power ideal `A`: the unique `k ≥ 1` with `A = P ^ k`. -/
 noncomputable def primePowerExponent {D : Type*} [CommRing D] (A : PrimeIdealPow D) : ℕ :=
-  A.2.choose_spec.choose
+  A.property.choose_spec.choose
 
 /-- The exponent of a prime-power ideal is positive. -/
 theorem primePowerExponent_pos {D : Type*} [CommRing D] (A : PrimeIdealPow D) :
     0 < primePowerExponent A :=
-  A.2.choose_spec.choose_spec.2.1
+  A.property.choose_spec.choose_spec.2.1
 
 end PrimePowerCarriers
 
@@ -330,18 +339,18 @@ variable {D : Type*} [CommRing D] [IsDedekindDomain D]
 /-- The **prime base** of a prime-power ideal `A`: the unique height-one prime `P` with
 `A = P ^ k` for some `k ≥ 1`. -/
 noncomputable def primePowerBase (A : PrimeIdealPow D) : HeightOneSpectrum D where
-  asIdeal := A.2.choose
-  isPrime := Ideal.isPrime_of_prime A.2.choose_spec.choose_spec.1
-  ne_bot := A.2.choose_spec.choose_spec.1.ne_zero
+  asIdeal := A.property.choose
+  isPrime := Ideal.isPrime_of_prime A.property.choose_spec.choose_spec.1
+  ne_bot := A.property.choose_spec.choose_spec.1.ne_zero
 
 /-- The ideal underlying the prime base of a prime-power ideal is prime. -/
 theorem prime_primePowerBase (A : PrimeIdealPow D) : Prime (primePowerBase A).asIdeal :=
-  A.2.choose_spec.choose_spec.1
+  A.property.choose_spec.choose_spec.1
 
 /-- The defining factorization of a prime-power ideal. -/
 theorem primePowerBase_pow_primePowerExponent (A : PrimeIdealPow D) :
     (primePowerBase A).asIdeal ^ primePowerExponent A = (A : Ideal D) :=
-  A.2.choose_spec.choose_spec.2.2
+  A.property.choose_spec.choose_spec.2.2
 
 /-- The prime base is determined by any factorization `P ^ k = A` with `P` prime. -/
 theorem primePowerBase_asIdeal_eq {A : PrimeIdealPow D} {P : Ideal D} (hP : Prime P)
@@ -409,9 +418,9 @@ instance instNorthcottPrimeIdealPow :
 /-- The absolute norm of a prime-power ideal is at least `2`, as a real number. -/
 theorem two_le_absNorm_primeIdealPow_real (A : PrimeIdealPow D) :
     (2 : ℝ) ≤ Ideal.absNorm (A : Ideal D) := by
-  have hne0 : Ideal.absNorm (A : Ideal D) ≠ 0 := Ideal.absNorm_ne_zero_of_nonZeroDivisors A.1
+  have hne0 : Ideal.absNorm (A : Ideal D) ≠ 0 := Ideal.absNorm_ne_zero_of_nonZeroDivisors A.val
   have hne1 : Ideal.absNorm (A : Ideal D) ≠ 1 := fun h ↦
-    A.2.not_isUnit (Ideal.isUnit_iff.mpr (Ideal.absNorm_eq_one_iff.mp h))
+    A.property.not_isUnit (Ideal.isUnit_iff.mpr (Ideal.absNorm_eq_one_iff.mp h))
   have h2 : 2 ≤ Ideal.absNorm (A : Ideal D) := by omega
   exact_mod_cast h2
 
@@ -658,7 +667,7 @@ theorem idealPsi_eq_primePowerSummatory (x : ℝ) :
       I ∈ (primePowersLE D x).image (fun A : PrimeIdealPow D ↦ (A : (Ideal D)⁰)) ↔
         IsPrimePow (I : Ideal D) ∧ (Ideal.absNorm (I : Ideal D) : ℝ) ≤ x := by
     simp only [Finset.mem_image, mem_primePowersLE]
-    exact ⟨fun ⟨A, hA, hAI⟩ ↦ ⟨hAI ▸ A.2, hAI ▸ hA⟩, fun ⟨h, hI⟩ ↦ ⟨⟨I, h⟩, hI, rfl⟩⟩
+    exact ⟨fun ⟨A, hA, hAI⟩ ↦ ⟨hAI ▸ A.property, hAI ▸ hA⟩, fun ⟨h, hI⟩ ↦ ⟨⟨I, h⟩, hI, rfl⟩⟩
   rw [idealPsi_apply, primePowerSummatory_apply]
   calc ∑ I ∈ idealsLE D x, idealVonMangoldt D I
       = ∑ I ∈ (primePowersLE D x).image (fun A : PrimeIdealPow D ↦ (A : (Ideal D)⁰)),
@@ -821,6 +830,268 @@ theorem idealPsi_sub_idealTheta_le {x : ℝ} (hx : 1 ≤ x) :
 
 end ChebyshevFunctions
 
+/-! ### Canonical `ArithmeticSemigroup` instance on `(Ideal D)⁰` -/
+
+section ArithmeticSemigroupBridge
+
+/-- Canonical `NumberTheory.ArithmeticSemigroup` structure on `(Ideal D)⁰` with prime generators
+`{I : (Ideal D)⁰ | Prime (I : Ideal D)}` and real-valued norm `Ideal.absNorm (I : Ideal D)`. -/
+@[expose] noncomputable def idealArithmeticSemigroup (D : Type*) [CommRing D] [IsDedekindDomain D]
+    [Ring.HasFiniteQuotients D] : NumberTheory.ArithmeticSemigroup ((Ideal D)⁰) where
+  primes := {I : (Ideal D)⁰ | Prime (I : Ideal D)}
+  norm I := (Ideal.absNorm (I : Ideal D) : ℝ)
+  norm_one := by simp
+  one_lt_norm_prime {p} hp := by
+    let P : HeightOneSpectrum D :=
+      ⟨(p : Ideal D), Ideal.isPrime_of_prime hp, nonZeroDivisors.coe_ne_zero p⟩
+    simpa using one_lt_two.trans_le (two_le_absNorm_asIdeal_real P)
+  norm_mul f g := by rw [Submonoid.coe_mul, map_mul, Nat.cast_mul]
+  finite_norm_le x := by
+    have hset : {I : (Ideal D)⁰ | (Ideal.absNorm (I : Ideal D) : ℝ) ≤ x} =
+        (idealsLE D x : Set ((Ideal D)⁰)) := by
+      ext I
+      exact mem_idealsLE.symm
+    rw [hset]
+    exact (idealsLE D x).finite_toSet
+  bijective_factorization := by
+    classical
+    let Pset : Set ((Ideal D)⁰) := {I : (Ideal D)⁰ | Prime (I : Ideal D)}
+    let normFn : (Ideal D)⁰ → ℝ := fun I ↦ (Ideal.absNorm (I : Ideal D) : ℝ)
+    have h1 : normFn 1 = 1 := by simp [normFn]
+    have hp1 : ∀ {p : (Ideal D)⁰}, p ∈ Pset → 1 < normFn p := fun {p} hp ↦ by
+      let P : HeightOneSpectrum D :=
+        ⟨(p : Ideal D), Ideal.isPrime_of_prime hp, nonZeroDivisors.coe_ne_zero p⟩
+      simpa [normFn] using (one_lt_two.trans_le (two_le_absNorm_asIdeal_real P))
+    have hmul : ∀ f g : (Ideal D)⁰, normFn (f * g) = normFn f * normFn g := fun f g ↦ by
+      simp [normFn, Submonoid.coe_mul, map_mul]
+    refine (NumberTheory.ArithmeticSemigroup.bijective_factorization_iff_unique_prime_prod Pset
+      normFn h1 hp1 hmul).mpr fun I hI1 ↦ ?_
+    obtain ⟨S, e, hI⟩ := Ideal.exists_eq_prod_pow (nonZeroDivisors.coe_ne_zero I)
+    let toH : Pset → HeightOneSpectrum D :=
+      fun p ↦ ⟨(p.val : Ideal D), Ideal.isPrime_of_prime p.property, nonZeroDivisors.coe_ne_zero
+          p.val⟩
+    let ofH : HeightOneSpectrum D → Pset :=
+      fun P ↦ ⟨⟨P.asIdeal, mem_nonZeroDivisors_of_ne_zero P.ne_bot⟩,
+        Ideal.prime_of_isPrime P.ne_bot P.isPrime⟩
+    let s : Finset Pset := (S.filter fun P ↦ 0 < e P).image ofH
+    let a : Pset → ℕ := fun p ↦ if toH p ∈ S then e (toH p) else 0
+    have ha1 : ∀ p ∈ s, 1 ≤ a p := by
+      intro p hp
+      obtain ⟨P, hP, rfl⟩ := Finset.mem_image.mp hp
+      rw [Finset.mem_filter] at hP
+      simp only [a, toH, ofH, hP.1, ↓reduceIte]
+      exact hP.2
+    have ha0 : ∀ p ∉ s, a p = 0 := by
+      intro p hp
+      dsimp only [a]
+      split_ifs with hS
+      · by_contra hne
+        apply hp
+        exact Finset.mem_image.mpr
+          ⟨toH p, Finset.mem_filter.mpr ⟨hS, Nat.pos_of_ne_zero hne⟩, rfl⟩
+      · rfl
+    have hprod : (∏ p ∈ s, (p : (Ideal D)⁰) ^ a p) = I := by
+      have hinj : Set.InjOn ofH (S.filter fun P ↦ 0 < e P) := fun P _ Q _ hPQ ↦
+        HeightOneSpectrum.ext (congrArg (fun x : Pset ↦ (x.val : Ideal D)) hPQ)
+      refine Subtype.ext ?_
+      rw [Submonoid.coe_finsetProd, Finset.prod_image hinj]
+      calc ∏ P ∈ S.filter fun P ↦ 0 < e P, ((ofH P : (Ideal D)⁰) : Ideal D) ^ a (ofH P)
+          = ∏ P ∈ S.filter fun P ↦ 0 < e P, P.asIdeal ^ e P := by
+            refine Finset.prod_congr rfl fun P hP ↦ ?_
+            rw [Finset.mem_filter] at hP
+            simp only [ofH, a, toH, hP.1, ↓reduceIte]
+        _ = ∏ P ∈ S, P.asIdeal ^ e P :=
+            Finset.prod_filter_of_ne fun P _ hne ↦ by
+              by_contra hpos
+              exact hne (by rw [Nat.eq_zero_of_not_pos hpos, pow_zero])
+        _ = (I : Ideal D) := hI.symm
+    have hsne : s.Nonempty := by
+      rw [← Finset.ne_empty_iff_nonempty]
+      intro hemp
+      apply hI1
+      rw [← hprod, hemp, Finset.prod_empty]
+    refine ⟨s, a, hsne, ha1, ha0, hprod, fun s' a' _ ha'1 ha'0 hprod' ↦ ?_⟩
+    have hnotdvd (p : Pset) (t : Finset Pset) (c : Pset → ℕ) :
+        ¬ ((p : (Ideal D)⁰) : Ideal D) ∣
+          ∏ q ∈ t.erase p, ((q : (Ideal D)⁰) : Ideal D) ^ c q := by
+      have hind : ∀ u : Finset Pset, p ∉ u →
+          ¬ ((p : (Ideal D)⁰) : Ideal D) ∣
+            ∏ q ∈ u, ((q : (Ideal D)⁰) : Ideal D) ^ c q := by
+        intro u hu
+        induction u using Finset.induction_on with
+        | empty =>
+          rw [Finset.prod_empty]
+          intro hd
+          exact p.property.not_isUnit (isUnit_of_dvd_one hd)
+        | @insert q u hqu ih =>
+          rw [Finset.prod_insert hqu]
+          intro hd
+          rcases p.property.dvd_mul.mp hd with hdq | hdu
+          · have hqp : (p.val : Ideal D) = (q.val : Ideal D) :=
+              (prime_dvd_prime_iff_eq p.property q.property).mp
+                  (Prime.dvd_of_dvd_pow p.property hdq)
+            exact hu (Subtype.ext (Subtype.ext hqp) ▸ Finset.mem_insert_self q u)
+          · exact ih (fun hp ↦ hu (Finset.mem_insert_of_mem hp)) hdu
+      exact hind (t.erase p) (Finset.notMem_erase p t)
+    have hsplit (p : Pset) (t : Finset Pset) (c : Pset → ℕ) (hc0 : ∀ q ∉ t, c q = 0) :
+        (∏ q ∈ t, ((q : (Ideal D)⁰) : Ideal D) ^ c q) =
+          ((p : (Ideal D)⁰) : Ideal D) ^ c p *
+            ∏ q ∈ t.erase p, ((q : (Ideal D)⁰) : Ideal D) ^ c q := by
+      by_cases hp : p ∈ t
+      · exact (Finset.mul_prod_erase t (fun q ↦ ((q : (Ideal D)⁰) : Ideal D) ^ c q) hp).symm
+      · rw [hc0 p hp, pow_zero, Ideal.one_eq_top, Ideal.top_mul, Finset.erase_eq_of_notMem hp]
+    have ha_eq : a' = a := by
+      funext p
+      have heq : ((p : (Ideal D)⁰) : Ideal D) ^ a' p *
+            ∏ q ∈ s'.erase p, ((q : (Ideal D)⁰) : Ideal D) ^ a' q =
+          ((p : (Ideal D)⁰) : Ideal D) ^ a p *
+            ∏ q ∈ s.erase p, ((q : (Ideal D)⁰) : Ideal D) ^ a q := by
+        rw [← hsplit p s' a' ha'0, ← hsplit p s a ha0]
+        have h1' : (∏ q ∈ s', ((q : (Ideal D)⁰) : Ideal D) ^ a' q) = (I : Ideal D) := by
+          simpa [Submonoid.coe_finsetProd] using congrArg Subtype.val hprod'
+        have h2' : (∏ q ∈ s, ((q : (Ideal D)⁰) : Ideal D) ^ a q) = (I : Ideal D) := by
+          simpa [Submonoid.coe_finsetProd] using congrArg Subtype.val hprod
+        exact h1'.trans h2'.symm
+      exact (Ideal.eq_and_eq_of_pow_mul_eq_pow_mul (nonZeroDivisors.coe_ne_zero p.val)
+        (hnotdvd p s' a') (hnotdvd p s a) heq).1
+    refine ⟨?_, ha_eq⟩
+    ext p
+    constructor
+    · intro hp
+      have hpos : 0 < a p := ha_eq ▸ ha'1 p hp
+      by_contra hns
+      exact hpos.ne' (ha0 p hns)
+    · intro hp
+      have hpos : 0 < a' p := ha_eq ▸ ha1 p hp
+      by_contra hns
+      exact hpos.ne' (ha'0 p hns)
+
+section BridgeLemmas
+
+variable {D : Type*} [CommRing D] [IsDedekindDomain D] [Ring.HasFiniteQuotients D]
+
+/-- Membership in `(idealArithmeticSemigroup D).primes` is primality of the underlying ideal. -/
+@[simp]
+theorem idealArithmeticSemigroup_primes (I : (Ideal D)⁰) :
+    I ∈ (idealArithmeticSemigroup D).primes ↔ Prime (I : Ideal D) :=
+  Iff.rfl
+
+/-- Norm evaluation for `PaperLib.IsDedekindDomain.idealArithmeticSemigroup`. -/
+@[simp]
+theorem idealArithmeticSemigroup_norm (I : (Ideal D)⁰) :
+    (idealArithmeticSemigroup D).norm I = (Ideal.absNorm (I : Ideal D) : ℝ) :=
+  rfl
+
+/-- Canonical equivalence between `HeightOneSpectrum D` and
+`(idealArithmeticSemigroup D).primes`. -/
+@[expose] def heightOneSpectrumEquivPrimes (D : Type*) [CommRing D] [IsDedekindDomain D]
+    [Ring.HasFiniteQuotients D] :
+    HeightOneSpectrum D ≃ (idealArithmeticSemigroup D).primes where
+  toFun P := ⟨⟨P.asIdeal, mem_nonZeroDivisors_of_ne_zero P.ne_bot⟩,
+    Ideal.prime_of_isPrime P.ne_bot P.isPrime⟩
+  invFun p := ⟨(p.val : Ideal D), Ideal.isPrime_of_prime p.property, nonZeroDivisors.coe_ne_zero
+      p.val⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Forward coercion of `heightOneSpectrumEquivPrimes`. -/
+@[simp]
+theorem heightOneSpectrumEquivPrimes_coe (P : HeightOneSpectrum D) :
+    ((heightOneSpectrumEquivPrimes D P : (idealArithmeticSemigroup D).primes) : (Ideal D)⁰) =
+      ⟨P.asIdeal, mem_nonZeroDivisors_of_ne_zero P.ne_bot⟩ :=
+  rfl
+
+/-- Inverse evaluation of `heightOneSpectrumEquivPrimes`. -/
+@[simp]
+theorem heightOneSpectrumEquivPrimes_symm_asIdeal
+    (p : (idealArithmeticSemigroup D).primes) :
+    ((heightOneSpectrumEquivPrimes D).symm p).asIdeal = (p.val : Ideal D) :=
+  rfl
+
+/-- Bounded-norm ideal finsets coincide with `(idealArithmeticSemigroup D).elemFinset`. -/
+theorem idealArithmeticSemigroup_elemFinset (x : ℝ) :
+    (idealArithmeticSemigroup D).elemFinset x = idealsLE D x := by
+  ext I
+  simp [NumberTheory.ArithmeticSemigroup.mem_elemFinset, mem_idealsLE]
+
+/-- `elemCount` on `idealArithmeticSemigroup D` agrees with `idealCount D`. -/
+theorem idealArithmeticSemigroup_elemCount (x : ℝ) :
+    (idealArithmeticSemigroup D).elemCount x = idealCount D x := by
+  rw [NumberTheory.ArithmeticSemigroup.elemCount_def, idealArithmeticSemigroup_elemFinset,
+    idealCount_def]
+
+/-- Reindexing finite sums over `(idealArithmeticSemigroup D).primeFinset x` onto
+`primesLE D x`. -/
+theorem sum_idealArithmeticSemigroup_primeFinset_eq {M : Type*} [AddCommMonoid M]
+    (f : (Ideal D)⁰ → M) (x : ℝ) :
+    ∑ p ∈ (idealArithmeticSemigroup D).primeFinset x, f p =
+      ∑ P ∈ primesLE D x, f ⟨P.asIdeal, mem_nonZeroDivisors_of_ne_zero P.ne_bot⟩ := by
+  classical
+  let g : HeightOneSpectrum D → (Ideal D)⁰ :=
+    fun P ↦ ⟨P.asIdeal, mem_nonZeroDivisors_of_ne_zero P.ne_bot⟩
+  have himg : (primesLE D x).image g = (idealArithmeticSemigroup D).primeFinset x := by
+    ext p
+    simp only [Finset.mem_image, mem_primesLE, NumberTheory.ArithmeticSemigroup.mem_primeFinset,
+      idealArithmeticSemigroup_primes, idealArithmeticSemigroup_norm, g]
+    constructor
+    · rintro ⟨P, hPx, rfl⟩
+      exact ⟨Ideal.prime_of_isPrime P.ne_bot P.isPrime, hPx⟩
+    · rintro ⟨hp, hpx⟩
+      exact ⟨⟨(p : Ideal D), Ideal.isPrime_of_prime hp, nonZeroDivisors.coe_ne_zero p⟩, hpx, rfl⟩
+  rw [← himg, Finset.sum_image]
+  exact fun _ _ _ _ h ↦ HeightOneSpectrum.ext (congrArg Subtype.val h)
+
+/-- `primeCount` on `idealArithmeticSemigroup D` agrees with `primeCount D`. -/
+theorem idealArithmeticSemigroup_primeCount (x : ℝ) :
+    (idealArithmeticSemigroup D).primeCount x = primeCount D x := by
+  rw [NumberTheory.ArithmeticSemigroup.primeCount_def, primeCount_def,
+    Finset.card_eq_sum_ones, Finset.card_eq_sum_ones,
+    sum_idealArithmeticSemigroup_primeFinset_eq]
+
+/-- `vonMangoldt` on `idealArithmeticSemigroup D` agrees with `idealVonMangoldt D`. -/
+theorem idealArithmeticSemigroup_vonMangoldt (I : (Ideal D)⁰) :
+    (idealArithmeticSemigroup D).vonMangoldt I = idealVonMangoldt D I := by
+  by_cases hI : IsPrimePow (I : Ideal D)
+  · let A : PrimeIdealPow D := ⟨I, hI⟩
+    let P := primePowerBase A
+    let k := primePowerExponent A
+    let p : (Ideal D)⁰ := ⟨P.asIdeal, mem_nonZeroDivisors_of_ne_zero P.ne_bot⟩
+    have hp : p ∈ (idealArithmeticSemigroup D).primes :=
+      Ideal.prime_of_isPrime P.ne_bot P.isPrime
+    have hpk : p ^ k = I := by
+      refine Subtype.ext ?_
+      rw [SubmonoidClass.coe_pow]
+      exact primePowerBase_pow_primePowerExponent A
+    have hvmI : idealVonMangoldt D I = Real.log (Ideal.absNorm P.asIdeal) :=
+      idealVonMangoldt_of_eq_prime_pow (prime_primePowerBase A) (primePowerExponent_pos A)
+        (primePowerBase_pow_primePowerExponent A)
+    rw [hvmI, ← hpk,
+      (idealArithmeticSemigroup D).vonMangoldt_prime_pow hp (primePowerExponent_pos A),
+      idealArithmeticSemigroup_norm]
+  · have hnot : ¬ ∃ p ∈ (idealArithmeticSemigroup D).primes, ∃ k : ℕ, 1 ≤ k ∧ p ^ k = I := by
+      rintro ⟨p, hp, k, hk, rfl⟩
+      exact hI ⟨(p : Ideal D), k, (idealArithmeticSemigroup_primes p).mp hp, hk, rfl⟩
+    rw [(idealArithmeticSemigroup D).vonMangoldt_eq_zero_of_not_prime_pow hnot,
+      idealVonMangoldt_eq_zero_of_not_isPrimePow hI]
+
+/-- `chebyshevPsi` on `idealArithmeticSemigroup D` agrees with `idealPsi D`. -/
+theorem idealArithmeticSemigroup_chebyshevPsi (x : ℝ) :
+    (idealArithmeticSemigroup D).chebyshevPsi x = idealPsi D x := by
+  rw [NumberTheory.ArithmeticSemigroup.chebyshevPsi_def, idealArithmeticSemigroup_elemFinset,
+    idealPsi_apply]
+  exact Finset.sum_congr rfl fun I _ ↦ idealArithmeticSemigroup_vonMangoldt I
+
+/-- `chebyshevTheta` on `idealArithmeticSemigroup D` agrees with `idealTheta D`. -/
+theorem idealArithmeticSemigroup_chebyshevTheta (x : ℝ) :
+    (idealArithmeticSemigroup D).chebyshevTheta x = idealTheta D x := by
+  rw [NumberTheory.ArithmeticSemigroup.chebyshevTheta_def, idealTheta_apply,
+    sum_idealArithmeticSemigroup_primeFinset_eq]
+  simp only [idealArithmeticSemigroup_norm]
+
+end BridgeLemmas
+
+end ArithmeticSemigroupBridge
+
 /-! ### Ideal factorizations and the logarithmic divisor-sum identity -/
 
 section DivisorSum
@@ -885,179 +1156,35 @@ theorem snd_dvd_of_mem_idealDivisorsAntidiagonal {I : (Ideal D)⁰} {p : (Ideal 
   ⟨(p.1 : Ideal D), by
     simpa [mul_comm] using congrArg Subtype.val (mem_idealDivisorsAntidiagonal.mp hp).symm⟩
 
-private theorem eq_primeIdealPow_of_dvd_primePow {P : HeightOneSpectrum D} {m : ℕ}
-    {B : (Ideal D)⁰} (hB : (B : Ideal D) ∣ P.asIdeal ^ m) :
-    ∃ k : ℕ, (B : Ideal D) = P.asIdeal ^ k := by
-  refine Ideal.isPrimeTo_compl_singleton_iff.mp ?_
-  rw [Ideal.isPrimeTo_iff]
-  refine ⟨nonZeroDivisors.coe_ne_zero B, fun Q hQ hQB ↦ hQ ?_⟩
-  have hQP : Q.asIdeal ∣ P.asIdeal :=
-    (Ideal.prime_of_isPrime Q.ne_bot Q.isPrime).dvd_of_dvd_pow (hQB.trans hB)
-  exact HeightOneSpectrum.ext ((prime_dvd_prime_iff_eq
-    (Ideal.prime_of_isPrime Q.ne_bot Q.isPrime)
-    (Ideal.prime_of_isPrime P.ne_bot P.isPrime)).mp hQP)
-
-private theorem sum_idealVonMangoldt_dvd_primeIdealPow (P : HeightOneSpectrum D) (m : ℕ) :
-    ∑ p ∈ idealDivisorsAntidiagonal (P.primeIdealPow m), idealVonMangoldt D p.1 =
-      Real.log ((Ideal.absNorm P.asIdeal : ℝ) ^ m) := by
-  classical
-  have hpow_add (a b : ℕ) : P.primeIdealPow a * P.primeIdealPow b = P.primeIdealPow (a + b) :=
-    Subtype.ext (by simp [pow_add])
-  let g : ℕ → (Ideal D)⁰ × (Ideal D)⁰ := fun k ↦ (P.primeIdealPow k, P.primeIdealPow (m - k))
-  have himg : idealDivisorsAntidiagonal (P.primeIdealPow m) =
-      (Finset.range (m + 1)).image g := by
-    ext ⟨B, C⟩
-    simp only [mem_idealDivisorsAntidiagonal, Finset.mem_image, Finset.mem_range, g]
-    constructor
-    · intro hp
-      obtain ⟨k, hk⟩ := eq_primeIdealPow_of_dvd_primePow (P := P) (m := m) ⟨(C : Ideal D), by
-        simpa [Submonoid.coe_mul] using congrArg Subtype.val hp.symm⟩
-      obtain ⟨l, hl⟩ := eq_primeIdealPow_of_dvd_primePow (P := P) (m := m) ⟨(B : Ideal D), by
-        simpa [Submonoid.coe_mul, mul_comm] using congrArg Subtype.val hp.symm⟩
-      have hkl : P.primeIdealPow (k + l) = P.primeIdealPow m := by
-        rw [← hpow_add, ← hp]
-        exact congrArg₂ (· * ·) (Subtype.ext (by simp [hk])) (Subtype.ext (by simp [hl]))
-      have hsum : k + l = m := HeightOneSpectrum.primeIdealPow_injective P hkl
-      refine ⟨k, by omega, Prod.ext (Subtype.ext (by simp [hk]))
-        (Subtype.ext (by simp [hl, show m - k = l by omega]))⟩
-    · rintro ⟨k, hk, hpair⟩
-      have h1 : P.primeIdealPow k = B := congrArg Prod.fst hpair
-      have h2 : P.primeIdealPow (m - k) = C := congrArg Prod.snd hpair
-      rw [← h1, ← h2, hpow_add, Nat.add_sub_cancel' (Nat.lt_succ_iff.mp hk)]
-  have hinj : Set.InjOn g (Finset.range (m + 1)) := fun a _ b _ hab ↦
-    HeightOneSpectrum.primeIdealPow_injective P (congrArg Prod.fst hab)
-  rw [himg, Finset.sum_image hinj, Finset.sum_range_succ']
-  simp only [g, HeightOneSpectrum.primeIdealPow_zero, idealVonMangoldt_one, add_zero]
-  have hconst : ∀ k ∈ Finset.range m,
-      idealVonMangoldt D (P.primeIdealPow (k + 1)) = Real.log (Ideal.absNorm P.asIdeal) :=
-    fun k _ ↦ idealVonMangoldt_of_pow P k.succ_pos
-  rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_range, nsmul_eq_mul, Real.log_pow]
-
-private theorem exists_mul_eq_of_isRelPrime_pow {P : Ideal D} (hP : Prime P) {k : ℕ}
-    {W A B : (Ideal D)⁰} (hpow : P ^ k = (W : Ideal D))
-    (hAB : IsRelPrime (A : Ideal D) (B : Ideal D)) (hPA : P ∣ (A : Ideal D))
-    (hWAB : (W : Ideal D) ∣ (A : Ideal D) * (B : Ideal D)) :
-    ∃ C : (Ideal D)⁰, W * C = A := by
-  let P₀ : HeightOneSpectrum D := ⟨P, Ideal.isPrime_of_prime hP, hP.ne_zero⟩
-  have hPnotB : ¬ P ∣ (B : Ideal D) := fun h ↦ hP.not_isUnit (hAB hPA h)
-  have hrelWB : IsRelPrime (W : Ideal D) (B : Ideal D) := by
-    refine ((Ideal.isPrimeTo_compl_singleton_iff (𝔭 := P₀)).mpr ⟨k, hpow.symm⟩).isRelPrime ?_
-    rw [Ideal.isPrimeTo_iff]
-    refine ⟨nonZeroDivisors.coe_ne_zero B, fun Q hQ hQB ↦ ?_⟩
-    have hQP : Q = P₀ := by simpa using hQ
-    subst hQP
-    exact hPnotB hQB
-  obtain ⟨C₀, hC₀⟩ := hrelWB.dvd_of_dvd_mul_right hWAB
-  have hC₀_ne : C₀ ≠ 0 := fun h ↦ nonZeroDivisors.coe_ne_zero A (by simp [hC₀, h])
-  exact ⟨⟨C₀, mem_nonZeroDivisors_of_ne_zero hC₀_ne⟩, Subtype.ext (by simpa using hC₀.symm)⟩
-
-private theorem sum_idealVonMangoldt_dvd_mul_of_isRelPrime {A B : (Ideal D)⁰}
-    (hAB : IsRelPrime (A : Ideal D) (B : Ideal D)) :
-    ∑ p ∈ idealDivisorsAntidiagonal (A * B), idealVonMangoldt D p.1 =
-      (∑ p ∈ idealDivisorsAntidiagonal A, idealVonMangoldt D p.1) +
-        (∑ p ∈ idealDivisorsAntidiagonal B, idealVonMangoldt D p.1) := by
-  classical
-  have hfilter (X : (Ideal D)⁰) :
-      ∑ p ∈ idealDivisorsAntidiagonal X, idealVonMangoldt D p.1 =
-        ∑ p ∈ (idealDivisorsAntidiagonal X).filter
-          (fun p : (Ideal D)⁰ × (Ideal D)⁰ ↦ IsPrimePow (p.1 : Ideal D)),
-          idealVonMangoldt D p.1 := by
-    rw [Finset.sum_filter_of_ne]
-    intro p _ hne
-    by_contra hnot
-    exact hne (idealVonMangoldt_eq_zero_of_not_isPrimePow hnot)
-  rw [hfilter (A * B), hfilter A, hfilter B]
-  set SA := (idealDivisorsAntidiagonal A).filter
-    (fun p : (Ideal D)⁰ × (Ideal D)⁰ ↦ IsPrimePow (p.1 : Ideal D))
-  set SB := (idealDivisorsAntidiagonal B).filter
-    (fun p : (Ideal D)⁰ × (Ideal D)⁰ ↦ IsPrimePow (p.1 : Ideal D))
-  set SAB := (idealDivisorsAntidiagonal (A * B)).filter
-    (fun p : (Ideal D)⁰ × (Ideal D)⁰ ↦ IsPrimePow (p.1 : Ideal D))
-  let fA : (Ideal D)⁰ × (Ideal D)⁰ → (Ideal D)⁰ × (Ideal D)⁰ := fun p ↦ (p.1, p.2 * B)
-  let fB : (Ideal D)⁰ × (Ideal D)⁰ → (Ideal D)⁰ × (Ideal D)⁰ := fun p ↦ (p.1, A * p.2)
-  have hdisj : Disjoint (SA.image fA) (SB.image fB) := by
-    rw [Finset.disjoint_left]
-    rintro ⟨W, C⟩ hW1 hW2
-    obtain ⟨p, hp, hpW⟩ := Finset.mem_image.mp hW1
-    obtain ⟨q, hq, hqW⟩ := Finset.mem_image.mp hW2
-    rw [Finset.mem_filter] at hp hq
-    have hWp : W = p.1 := by simpa [fA] using congrArg Prod.fst hpW.symm
-    have hWq : W = q.1 := by simpa [fB] using congrArg Prod.fst hqW.symm
-    obtain ⟨P, k, hP, hk, hpow⟩ := hWp ▸ hp.2
-    have hPdvdW : P ∣ (W : Ideal D) := hpow ▸ dvd_pow_self P hk.ne'
-    have hPA : P ∣ (A : Ideal D) :=
-      hPdvdW.trans (hWp ▸ fst_dvd_of_mem_idealDivisorsAntidiagonal hp.1)
-    have hPB : P ∣ (B : Ideal D) :=
-      hPdvdW.trans (hWq ▸ fst_dvd_of_mem_idealDivisorsAntidiagonal hq.1)
-    exact hP.not_isUnit (hAB hPA hPB)
-  have hunion : SAB = SA.image fA ∪ SB.image fB := by
-    ext ⟨W, C⟩
-    simp only [SAB, SA, SB, Finset.mem_union, Finset.mem_image, Finset.mem_filter,
-      mem_idealDivisorsAntidiagonal, fA, fB]
-    constructor
-    · rintro ⟨hWC, hWpp⟩
-      obtain ⟨P, k, hP, hk, hpow⟩ := hWpp
-      have hWAB : (W : Ideal D) ∣ (A : Ideal D) * (B : Ideal D) :=
-        ⟨(C : Ideal D), by simpa [Submonoid.coe_mul] using congrArg Subtype.val hWC.symm⟩
-      have hPdvdAB : P ∣ (A : Ideal D) * (B : Ideal D) :=
-        (hpow ▸ dvd_pow_self P hk.ne').trans hWAB
-      rcases hP.dvd_mul.mp hPdvdAB with hPA | hPB
-      · obtain ⟨C₁, hWC₁⟩ := exists_mul_eq_of_isRelPrime_pow hP hpow hAB hPA hWAB
-        have hC₁B : C₁ * B = C := mul_left_cancel (a := W) (by rw [← mul_assoc, hWC₁, hWC])
-        exact Or.inl ⟨(W, C₁), ⟨hWC₁, ⟨P, k, hP, hk, hpow⟩⟩, Prod.ext rfl hC₁B⟩
-      · have hWBA : (W : Ideal D) ∣ (B : Ideal D) * (A : Ideal D) := by simpa [mul_comm] using hWAB
-        obtain ⟨C₁, hWC₁⟩ := exists_mul_eq_of_isRelPrime_pow hP hpow hAB.symm hPB hWBA
-        have hAC₁ : A * C₁ = C := mul_left_cancel (a := W) (by rw [mul_left_comm, hWC₁, hWC])
-        exact Or.inr ⟨(W, C₁), ⟨hWC₁, ⟨P, k, hP, hk, hpow⟩⟩, Prod.ext rfl hAC₁⟩
-    · rintro (⟨⟨W', C'⟩, ⟨hWC', hWpp⟩, hpair⟩ | ⟨⟨W', C'⟩, ⟨hWC', hWpp⟩, hpair⟩)
-      · obtain ⟨h1, h2⟩ := Prod.ext_iff.mp hpair
-        dsimp only at h1 h2
-        subst h1
-        exact ⟨by rw [← h2, ← mul_assoc, hWC'], hWpp⟩
-      · obtain ⟨h1, h2⟩ := Prod.ext_iff.mp hpair
-        dsimp only at h1 h2
-        subst h1
-        exact ⟨by rw [← h2, mul_left_comm, hWC'], hWpp⟩
-  have hinjA : Set.InjOn fA SA := fun p _ q _ hpq ↦
-    Prod.ext (by simpa [fA] using congrArg Prod.fst hpq)
-      (mul_right_cancel (b := B) (by simpa [fA] using congrArg Prod.snd hpq))
-  have hinjB : Set.InjOn fB SB := fun p _ q _ hpq ↦
-    Prod.ext (by simpa [fB] using congrArg Prod.fst hpq)
-      (mul_left_cancel (a := A) (by simpa [fB] using congrArg Prod.snd hpq))
-  rw [hunion, Finset.sum_union hdisj, Finset.sum_image hinjA, Finset.sum_image hinjB]
-
 /-- **Divisor-sum identity on `(Ideal D)⁰`**: summing `idealVonMangoldt D B` over factorizations
-`B * C = I` recovers `Real.log (Ideal.absNorm (I : Ideal D))`. -/
+`B * C = I` recovers `Real.log (Ideal.absNorm (I : Ideal D))`, transferred from
+`NumberTheory.ArithmeticSemigroup.sum_vonMangoldt_dvd_eq_log_norm`. -/
 theorem sum_idealVonMangoldt_dvd_eq_log_absNorm [Ring.HasFiniteQuotients D] (I : (Ideal D)⁰) :
     ∑ p ∈ idealDivisorsAntidiagonal I, idealVonMangoldt D p.1 =
       Real.log (Ideal.absNorm (I : Ideal D)) := by
   classical
-  obtain ⟨S, e, hI⟩ := Ideal.exists_eq_prod_pow (nonZeroDivisors.coe_ne_zero I)
-  have hIeq : I = ∏ P ∈ S, P.primeIdealPow (e P) := by
-    refine Subtype.ext ?_
-    rw [hI, Submonoid.coe_finsetProd]
-    exact Finset.prod_congr rfl fun P _ ↦ (HeightOneSpectrum.coe_primeIdealPow P (e P)).symm
-  rw [hIeq]
-  clear hI hIeq I
-  induction S using Finset.induction_on with
-  | empty => simp
-  | insert P S hPS ih =>
-    have hrel : IsRelPrime ((P.primeIdealPow (e P) : (Ideal D)⁰) : Ideal D)
-        ((∏ Q ∈ S, Q.primeIdealPow (e Q) : (Ideal D)⁰) : Ideal D) := by
-      rw [Submonoid.coe_finsetProd]
-      refine IsRelPrime.prod_right fun Q hQ ↦ ?_
-      rw [HeightOneSpectrum.coe_primeIdealPow, HeightOneSpectrum.coe_primeIdealPow]
-      have hne : P ≠ Q := fun h ↦ hPS (h ▸ hQ)
-      exact ((Ideal.isPrimeTo_asIdeal_iff.mpr (by simpa using hne)).pow (e P)).isRelPrime
-        (Ideal.isPrimeTo_compl_singleton_iff.mpr ⟨e Q, rfl⟩)
-    have hneP : Ideal.absNorm (P.primeIdealPow (e P) : Ideal D) ≠ 0 :=
-      Ideal.absNorm_ne_zero_of_nonZeroDivisors _
-    have hneS : Ideal.absNorm ((∏ Q ∈ S, Q.primeIdealPow (e Q) : (Ideal D)⁰) : Ideal D) ≠ 0 :=
-      Ideal.absNorm_ne_zero_of_nonZeroDivisors _
-    rw [Finset.prod_insert hPS, sum_idealVonMangoldt_dvd_mul_of_isRelPrime hrel, ih,
-      sum_idealVonMangoldt_dvd_primeIdealPow P (e P), Submonoid.coe_mul, map_mul, Nat.cast_mul,
-      Real.log_mul (by exact_mod_cast hneP) (by exact_mod_cast hneS),
-      HeightOneSpectrum.coe_primeIdealPow, map_pow, Nat.cast_pow]
+  let A := idealArithmeticSemigroup D
+  have hdiv :
+      (∑ p ∈ idealDivisorsAntidiagonal I, idealVonMangoldt D p.1) =
+        ∑ d ∈ A.elemFinset (A.norm I) with d ∣ I, A.vonMangoldt d := by
+    refine Finset.sum_bij (fun p _ ↦ p.1) ?_ ?_ ?_ fun p _ ↦
+      (idealArithmeticSemigroup_vonMangoldt p.1).symm
+    · intro p hp
+      have hpI : p.1 * p.2 = I := mem_idealDivisorsAntidiagonal.mp hp
+      rw [Finset.mem_filter, NumberTheory.ArithmeticSemigroup.mem_elemFinset]
+      refine ⟨?_, ⟨p.2, hpI.symm⟩⟩
+      calc A.norm p.1 ≤ A.norm p.1 * A.norm p.2 :=
+            le_mul_of_one_le_right (A.norm_pos p.1).le (A.one_le_norm p.2)
+        _ = A.norm I := by rw [← A.norm_mul, hpI]
+    · intro p hp q hq hpq
+      exact Prod.ext hpq (mul_left_cancel (a := p.1)
+        ((mem_idealDivisorsAntidiagonal.mp hp).trans
+          (hpq ▸ (mem_idealDivisorsAntidiagonal.mp hq).symm)))
+    · intro d hd
+      rw [Finset.mem_filter] at hd
+      obtain ⟨c, hc⟩ := hd.2
+      exact ⟨(d, c), mem_idealDivisorsAntidiagonal.mpr hc.symm, rfl⟩
+  rw [hdiv, A.sum_vonMangoldt_dvd_eq_log_norm I, idealArithmeticSemigroup_norm]
 
 end DivisorSum
 
@@ -1101,48 +1228,45 @@ section AxiomAProps
 
 variable {D : Type*} [CommRing D] [IsDedekindDomain D] [Ring.HasFiniteQuotients D]
 
-private theorem isLittleO_rpow_rpow_atTop {η ρ : ℝ} (hηρ : η < ρ) :
-    (fun x : ℝ ↦ x ^ η) =o[atTop] fun x : ℝ ↦ x ^ ρ := by
-  refine Asymptotics.isLittleO_of_tendsto' ?_ ?_
-  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx hzero
-    exact absurd hzero (Real.rpow_pos_of_pos hx ρ).ne'
-  · refine (tendsto_rpow_neg_atTop (sub_pos.mpr hηρ)).congr' ?_
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    rw [← Real.rpow_sub hx, neg_sub]
-
-private theorem tendsto_idealCount_div_rpow_of_isBigO {ρ κ η : ℝ} (hηρ : η < ρ)
-    (hO : (fun x : ℝ ↦ (idealCount D x : ℝ) - κ * x ^ ρ) =O[atTop] fun x ↦ x ^ η) :
-    Tendsto (fun x : ℝ ↦ (idealCount D x : ℝ) / x ^ ρ) atTop (𝓝 κ) := by
-  have ho : (fun x : ℝ ↦ (idealCount D x : ℝ) - κ * x ^ ρ) =o[atTop] fun x ↦ x ^ ρ :=
-    hO.trans_isLittleO (isLittleO_rpow_rpow_atTop hηρ)
-  have hzero : Tendsto (fun x : ℝ ↦ ((idealCount D x : ℝ) - κ * x ^ ρ) / x ^ ρ) atTop (𝓝 0) :=
-    ho.tendsto_div_nhds_zero
-  have hsub : Tendsto (fun x : ℝ ↦ (idealCount D x : ℝ) / x ^ ρ - κ) atTop (𝓝 0) := by
-    refine hzero.congr' ?_
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    rw [sub_div, mul_div_cancel_right₀ _ (Real.rpow_pos_of_pos hx ρ).ne']
-  simpa using hsub.add_const κ
-
 /-- Whenever `(idealCount D x : ℝ) - κ * x ^ ρ = O(x ^ η)` with `η < ρ`, `axiomAConstant D ρ`
 equals `κ`. -/
 theorem IsAxiomA.axiomAConstant_eq_of_isBigO {ρ κ η : ℝ} (hηρ : η < ρ)
     (hO : (fun x : ℝ ↦ (idealCount D x : ℝ) - κ * x ^ ρ) =O[atTop] fun x ↦ x ^ η) :
-    axiomAConstant D ρ = κ :=
-  (tendsto_idealCount_div_rpow_of_isBigO hηρ hO).limUnder_eq
+    axiomAConstant D ρ = κ := by
+  have ho_rpow : (fun x : ℝ ↦ x ^ η) =o[atTop] fun x : ℝ ↦ x ^ ρ := by
+    refine Asymptotics.isLittleO_of_tendsto'
+      (eventually_gt_atTop (0 : ℝ) |>.mono fun x hx h0 ↦ absurd h0 (Real.rpow_pos_of_pos hx ρ).ne')
+      ((tendsto_rpow_neg_atTop (sub_pos.mpr hηρ)).congr'
+        (eventually_gt_atTop (0 : ℝ) |>.mono fun x hx ↦ by rw [neg_sub, Real.rpow_sub hx]))
+  have hzero : Tendsto (fun x : ℝ ↦ ((idealCount D x : ℝ) - κ * x ^ ρ) / x ^ ρ) atTop (𝓝 0) :=
+    (hO.trans_isLittleO ho_rpow).tendsto_div_nhds_zero
+  have hsub : Tendsto (fun x : ℝ ↦ (idealCount D x : ℝ) / x ^ ρ - κ) atTop (𝓝 0) :=
+    hzero.congr' (eventually_gt_atTop (0 : ℝ) |>.mono fun x hx ↦ by
+      rw [sub_div, mul_div_cancel_right₀ _ (Real.rpow_pos_of_pos hx ρ).ne'])
+  exact (by simpa using hsub.add_const κ :
+    Tendsto (fun x : ℝ ↦ (idealCount D x : ℝ) / x ^ ρ) atTop (𝓝 κ)).limUnder_eq
+
+/-- Under `IsAxiomA D ρ`, `(idealArithmeticSemigroup D)` satisfies
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA (axiomAConstant D ρ) ρ η` for some
+`η ∈ [0, ρ)`. -/
+theorem IsAxiomA.satisfiesAxiomA {ρ : ℝ} (h : IsAxiomA D ρ) :
+    ∃ η ∈ Set.Ico 0 ρ,
+      (idealArithmeticSemigroup D).SatisfiesAxiomA (axiomAConstant D ρ) ρ η := by
+  obtain ⟨hρ, κ, hκ, η, hη, hO⟩ := (isAxiomA_iff D ρ).mp h
+  have hκ_eq : axiomAConstant D ρ = κ := IsAxiomA.axiomAConstant_eq_of_isBigO hη.2 hO
+  refine ⟨η, hη, hκ_eq.symm ▸ hκ, hρ, hη.1, hη.2, ?_⟩
+  simpa only [idealArithmeticSemigroup_elemCount, hκ_eq] using hO
 
 /-- Under Axiom A with exponent `ρ`, `idealCount D x / x ^ ρ` tends to `axiomAConstant D ρ`. -/
 theorem IsAxiomA.tendsto_idealCount_div_rpow {ρ : ℝ} (h : IsAxiomA D ρ) :
     Tendsto (fun x : ℝ ↦ (idealCount D x : ℝ) / x ^ ρ) atTop (𝓝 (axiomAConstant D ρ)) := by
-  obtain ⟨-, κ, -, η, hη, hO⟩ := (isAxiomA_iff D ρ).mp h
-  rw [IsAxiomA.axiomAConstant_eq_of_isBigO hη.2 hO]
-  exact tendsto_idealCount_div_rpow_of_isBigO hη.2 hO
+  obtain ⟨η, -, hS⟩ := h.satisfiesAxiomA
+  simpa only [idealArithmeticSemigroup_elemCount] using hS.tendsto_elemCount_div_rpow
 
 /-- Under Axiom A with exponent `ρ`, the limiting density constant `axiomAConstant D ρ` is
 positive. -/
-theorem IsAxiomA.axiomAConstant_pos {ρ : ℝ} (h : IsAxiomA D ρ) : 0 < axiomAConstant D ρ := by
-  obtain ⟨-, κ, hκ, η, hη, hO⟩ := (isAxiomA_iff D ρ).mp h
-  rw [IsAxiomA.axiomAConstant_eq_of_isBigO hη.2 hO]
-  exact hκ
+theorem IsAxiomA.axiomAConstant_pos {ρ : ℝ} (h : IsAxiomA D ρ) : 0 < axiomAConstant D ρ :=
+  h.satisfiesAxiomA.choose_spec.2.1
 
 /-- Under Axiom A with exponent `ρ`, there exists `η ∈ [0, ρ)` with
 `(idealCount D x : ℝ) - axiomAConstant D ρ * x ^ ρ = O(x ^ η)`. -/
@@ -1150,90 +1274,35 @@ theorem IsAxiomA.isBigO_sub {ρ : ℝ} (h : IsAxiomA D ρ) :
     ∃ η ∈ Set.Ico 0 ρ,
       (fun x : ℝ ↦ (idealCount D x : ℝ) - axiomAConstant D ρ * x ^ ρ) =O[atTop]
         fun x ↦ x ^ η := by
-  obtain ⟨-, κ, -, η, hη, hO⟩ := (isAxiomA_iff D ρ).mp h
-  refine ⟨η, hη, ?_⟩
-  rwa [IsAxiomA.axiomAConstant_eq_of_isBigO hη.2 hO]
+  obtain ⟨η, hη, hS⟩ := h.satisfiesAxiomA
+  exact ⟨η, hη, by simpa only [idealArithmeticSemigroup_elemCount] using hS.2.2.2.2⟩
 
-/-- Uniform error bound on `[1, ∞)` under Axiom A. -/
+/-- Uniform error bound on `[1, ∞)` under Axiom A, transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.exists_abs_elemCount_sub_le`. -/
 theorem IsAxiomA.exists_abs_sub_le {ρ : ℝ} (h : IsAxiomA D ρ) :
     ∃ η ∈ Set.Ico 0 ρ, ∃ C ≥ 0, ∀ y ≥ 1,
       |(idealCount D y : ℝ) - axiomAConstant D ρ * y ^ ρ| ≤ C * y ^ η := by
-  have hρ : 0 < ρ := ((isAxiomA_iff D ρ).mp h).1
-  have hκ : 0 ≤ axiomAConstant D ρ := h.axiomAConstant_pos.le
-  obtain ⟨η, hη, hO⟩ := h.isBigO_sub
-  obtain ⟨c, hc0, hc⟩ := hO.exists_nonneg
-  rw [Asymptotics.isBigOWith_iff, eventually_atTop] at hc
-  obtain ⟨X, hX⟩ := hc
-  set Y : ℝ := max X 1
-  set M : ℝ := (idealCount D Y : ℝ) + axiomAConstant D ρ * Y ^ ρ
-  have hM : 0 ≤ M := by positivity
-  refine ⟨η, hη, max c M, le_max_of_le_left hc0, fun y hy ↦ ?_⟩
-  have hy_pow_ge1 : 1 ≤ y ^ η := Real.one_le_rpow hy hη.1
-  have hy_pow_nonneg : 0 ≤ y ^ η := zero_le_one.trans hy_pow_ge1
-  rcases le_or_gt Y y with hYy | hyY
-  · have hbound := hX y ((le_max_left X 1).trans hYy)
-    rw [Real.norm_eq_abs, Real.norm_of_nonneg hy_pow_nonneg] at hbound
-    exact hbound.trans (mul_le_mul_of_nonneg_right (le_max_left c M) hy_pow_nonneg)
-  · have hcard : (idealCount D y : ℝ) ≤ (idealCount D Y : ℝ) := by
-      exact_mod_cast idealCount_mono D hyY.le
-    have hyρ : y ^ ρ ≤ Y ^ ρ := Real.rpow_le_rpow (zero_le_one.trans hy) hyY.le hρ.le
-    have habs : |(idealCount D y : ℝ) - axiomAConstant D ρ * y ^ ρ| ≤ M := by
-      rw [abs_le]
-      have _h1 : 0 ≤ (idealCount D y : ℝ) := Nat.cast_nonneg _
-      have h2 : 0 ≤ axiomAConstant D ρ * y ^ ρ :=
-        mul_nonneg hκ (Real.rpow_nonneg (zero_le_one.trans hy) _)
-      have h3 : axiomAConstant D ρ * y ^ ρ ≤ axiomAConstant D ρ * Y ^ ρ :=
-        mul_le_mul_of_nonneg_left hyρ hκ
-      constructor <;> linarith
-    calc |(idealCount D y : ℝ) - axiomAConstant D ρ * y ^ ρ|
-        ≤ M := habs
-      _ ≤ M * y ^ η := le_mul_of_one_le_right hM hy_pow_ge1
-      _ ≤ max c M * y ^ η := mul_le_mul_of_nonneg_right (le_max_right c M) hy_pow_nonneg
+  obtain ⟨η, hη, hS⟩ := h.satisfiesAxiomA
+  obtain ⟨C, hC0, hC⟩ := hS.exists_abs_elemCount_sub_le
+  exact ⟨η, hη, C, hC0, by simpa only [idealArithmeticSemigroup_elemCount] using hC⟩
 
-/-- Under Axiom A with exponent `ρ`, `idealCount D x = O(x ^ ρ)` as `x → ∞`. -/
+/-- Under Axiom A with exponent `ρ`, `idealCount D x = O(x ^ ρ)` as `x → ∞`, transferred from
+`NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA.elemCount_isBigO_rpow`. -/
 theorem IsAxiomA.idealCount_isBigO_rpow {ρ : ℝ} (h : IsAxiomA D ρ) :
     (fun x : ℝ ↦ (idealCount D x : ℝ)) =O[atTop] fun x ↦ x ^ ρ := by
-  obtain ⟨η, hη, C, hC0, hC⟩ := h.exists_abs_sub_le
-  refine Asymptotics.IsBigO.of_bound (C + axiomAConstant D ρ) ?_
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with x hx
-  have hx0 : 0 ≤ x := zero_le_one.trans hx
-  have hxρ : 0 ≤ x ^ ρ := Real.rpow_nonneg hx0 ρ
-  have hxη : x ^ η ≤ x ^ ρ := Real.rpow_le_rpow_of_exponent_le hx hη.2.le
-  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg hxρ]
-  have htri : (idealCount D x : ℝ) ≤
-      |(idealCount D x : ℝ) - axiomAConstant D ρ * x ^ ρ| + axiomAConstant D ρ * x ^ ρ := by
-    linarith [le_abs_self ((idealCount D x : ℝ) - axiomAConstant D ρ * x ^ ρ)]
-  calc (idealCount D x : ℝ)
-      ≤ |(idealCount D x : ℝ) - axiomAConstant D ρ * x ^ ρ| + axiomAConstant D ρ * x ^ ρ := htri
-    _ ≤ C * x ^ η + axiomAConstant D ρ * x ^ ρ := by gcongr; exact hC x hx
-    _ ≤ C * x ^ ρ + axiomAConstant D ρ * x ^ ρ := by gcongr
-    _ = (C + axiomAConstant D ρ) * x ^ ρ := by ring
+  obtain ⟨η, -, hS⟩ := h.satisfiesAxiomA
+  simpa only [idealArithmeticSemigroup_elemCount] using hS.elemCount_isBigO_rpow
 
 /-- A Dedekind domain satisfying Axiom A cannot be a field: a field has only one nonzero ideal,
-so `idealCount` is eventually constant `1` rather than growing like `κ * x ^ ρ` (`ρ > 0`). -/
+whereas `(idealArithmeticSemigroup D).primes` is nonempty under Axiom A. -/
 theorem IsAxiomA.not_isField {ρ : ℝ} (h : IsAxiomA D ρ) : ¬ IsField D := by
   intro hF
   let _ := hF.toField
-  have hρ : 0 < ρ := ((isAxiomA_iff D ρ).mp h).1
-  have hcount : ∀ x ≥ (1 : ℝ), idealCount D x = 1 := by
-    intro x hx
-    rw [idealCount_def]
-    have heq : idealsLE D x = {1} := by
-      refine Finset.eq_singleton_iff_unique_mem.mpr ⟨mem_idealsLE.mpr (by simpa using hx), ?_⟩
-      intro I _
-      rcases Ideal.eq_bot_or_top (I : Ideal D) with hbot | htop
-      · exact absurd hbot (nonZeroDivisors.coe_ne_zero I)
-      · exact Subtype.ext (by simpa [Ideal.one_eq_top] using htop)
-    rw [heq, Finset.card_singleton]
-  have htend0 : Tendsto (fun x : ℝ ↦ (idealCount D x : ℝ) / x ^ ρ) atTop (𝓝 0) := by
-    have hinv : Tendsto (fun x : ℝ ↦ (1 : ℝ) / x ^ ρ) atTop (𝓝 0) :=
-      ((tendsto_rpow_atTop hρ).inv_tendsto_atTop).congr fun x ↦ (one_div _).symm
-    refine hinv.congr' ?_
-    filter_upwards [eventually_ge_atTop (1 : ℝ)] with x hx
-    rw [hcount x hx, Nat.cast_one]
-  have hconst0 : axiomAConstant D ρ = 0 :=
-    tendsto_nhds_unique h.tendsto_idealCount_div_rpow htend0
-  exact h.axiomAConstant_pos.ne' hconst0
+  obtain ⟨η, -, hS⟩ := h.satisfiesAxiomA
+  obtain ⟨p, hp⟩ := hS.nonempty_primes
+  rcases Ideal.eq_bot_or_top (p : Ideal D) with hbot | htop
+  · exact nonZeroDivisors.coe_ne_zero p hbot
+  · exact ((idealArithmeticSemigroup_primes p).mp hp).not_isUnit (Ideal.isUnit_iff.mpr htop)
 
 end AxiomAProps
 

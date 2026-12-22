@@ -32,6 +32,11 @@ and applies the pointwise mass distribution principle
   `GenContFract.mem_twoScaleCFSet_iff`.
 * `GenContFract.dimH_twoScaleCFSet_le`, `GenContFract.dimH_twoScaleCFSet_ge`,
   `GenContFract.dimH_twoScaleCFSet`.
+
+## References
+
+* Lulu Fang, Lei Shang, Min Wu, *On upper and lower fast Knintchine spectra of continued
+  fractions*, arXiv:2110.00787 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -235,27 +240,27 @@ theorem dimH_twoScaleCFSet_le {s : ℕ → ℝ} (hs1 : ∀ n : ℕ, 1 ≤ n → 
     have ha1 : ∀ j, 1 ≤ j → 1 ≤ cfDigit x j := fun j hj ↦
       by exact_mod_cast (by linarith [hs1 j hj, (hxs j hj).1] : (1 : ℝ) ≤ cfDigit x j)
     have hirr : Irrational x := irrational_of_one_le_all hx ha1
-    let σ : Fin (nSeq k) → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+    let σ : Fin (nSeq k) → ℕ := fun i ↦ cfDigit x (i.val + 1)
     have hσ_mem : σ ∈ I k := by
       rw [Nat.mem_boundedProdTuples_floor_iff (by positivity)]
-      refine ⟨fun i ↦ ha1 (i.1 + 1) (by omega), ?_⟩
-      have hterm : ∀ i : Fin (nSeq k), (σ i : ℝ) ≤ 2 * s (i.1 + 1) :=
-        fun i ↦ (hxs (i.1 + 1) (by omega)).2
+      refine ⟨fun i ↦ ha1 (i.val + 1) (by omega), ?_⟩
+      have hterm : ∀ i : Fin (nSeq k), (σ i : ℝ) ≤ 2 * s (i.val + 1) :=
+        fun i ↦ (hxs (i.val + 1) (by omega)).2
       calc (∏ i : Fin (nSeq k), (σ i : ℝ))
-          ≤ ∏ i : Fin (nSeq k), (2 * s (i.1 + 1)) :=
+          ≤ ∏ i : Fin (nSeq k), (2 * s (i.val + 1)) :=
               Finset.prod_le_prod₀ (fun i _ ↦ Nat.cast_nonneg _) fun i _ ↦ hterm i
-        _ = 2 ^ nSeq k * ∏ i : Fin (nSeq k), s (i.1 + 1) := by
+        _ = 2 ^ nSeq k * ∏ i : Fin (nSeq k), s (i.val + 1) := by
               rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
         _ = 2 ^ nSeq k * Real.exp (S (nSeq k)) := by
               congr 1
-              have hexp_eq : (∏ i : Fin (nSeq k), s (i.1 + 1)) =
+              have hexp_eq : (∏ i : Fin (nSeq k), s (i.val + 1)) =
                   ∏ j ∈ Finset.Icc 1 (nSeq k), Real.exp (Real.log (s j)) := by
-                refine Finset.prod_bij (fun i _ ↦ i.1 + 1)
+                refine Finset.prod_bij (fun i _ ↦ i.val + 1)
                   (fun i _ ↦ Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
                   (fun _ _ _ _ h ↦ Fin.ext (by omega))
                   (fun j hj ↦ have hj' := Finset.mem_Icc.mp hj
                     ⟨⟨j - 1, by omega⟩, Finset.mem_univ _, by dsimp only; omega⟩)
-                  (fun i _ ↦ (Real.exp_log (by linarith [hs1 (i.1 + 1) (by omega)])).symm)
+                  (fun i _ ↦ (Real.exp_log (by linarith [hs1 (i.val + 1) (by omega)])).symm)
               rw [hexp_eq, Real.exp_sum]
     have hceil : ⌈s (nSeq k + 1)⌉₊ ≤ cfDigit x (nSeq k + 1) :=
       Nat.ceil_le.mpr (hxs (nSeq k + 1) (by omega)).1
@@ -394,12 +399,12 @@ private noncomputable def digitEquiv (s : ℕ → ℝ) (k : ℕ) :
 
 private noncomputable def twoScalePath (s : ℕ → ℝ)
     (ω : ∀ k : ℕ, Fin (digitFinset s k).card) (j : ℕ) : ℕ :=
-  if 1 ≤ j then (digitEquiv s (j - 1) (ω (j - 1))).1 else 1
+  if 1 ≤ j then (digitEquiv s (j - 1) (ω (j - 1))).val else 1
 
 @[simp]
 private lemma twoScalePath_apply {s : ℕ → ℝ}
     (ω : ∀ k : ℕ, Fin (digitFinset s k).card) {j : ℕ} (hj : 1 ≤ j) :
-    twoScalePath s ω j = (digitEquiv s (j - 1) (ω (j - 1))).1 := by
+    twoScalePath s ω j = (digitEquiv s (j - 1) (ω (j - 1))).val := by
   simp only [twoScalePath, hj, ↓reduceIte]
 
 private lemma twoScalePath_bounds {s : ℕ → ℝ} (hs1 : ∀ n : ℕ, 1 ≤ n → 1 ≤ s n)
@@ -409,7 +414,7 @@ private lemma twoScalePath_bounds {s : ℕ → ℝ} (hs1 : ∀ n : ℕ, 1 ≤ n 
   rw [twoScalePath_apply ω hj]
   simpa [Nat.sub_add_cancel hj] using
     mem_digitFinset_bounds (j - 1) (by simpa [Nat.sub_add_cancel hj] using hs1 j hj)
-      (digitEquiv s (j - 1) (ω (j - 1))).2
+      (digitEquiv s (j - 1) (ω (j - 1))).property
 
 private lemma twoScalePath_two {s : ℕ → ℝ} (hs1 : ∀ n : ℕ, 1 ≤ n → 1 ≤ s n)
     (ω : ∀ k : ℕ, Fin (digitFinset s k).card) (j : ℕ) (hj : 1 ≤ j) :

@@ -336,7 +336,7 @@ theorem bullettMacdonaldPoly_swap (m N : ℕ) :
       MvPolynomial.X_pow_eq_monomial, MvPolynomial.smul_monomial, smul_eq_mul, mul_one,
       MvPolynomial.coeff_monomial]
     by_cases hqr : q + r = N
-    · rw [ite_eq_left hqr, ite_eq_left (by congr 1; omega)]
+    · rw [ite_eq_left hqr, ite_eq_left (by dsimp only [ν₀]; congr 1; omega)]
     · rw [ite_eq_right hqr, ite_eq_right fun h ↦ hqr (by
         have hv := DFunLike.congr_fun h (); simp only [ν₀, Finsupp.single_eq_same] at hv; omega)]
   have hId := sum_steenrodTwist_eq_range LinearMap.id P₀ ν₀ N
@@ -406,7 +406,7 @@ private lemma coeff_X_pow_mul_add_pow (e₀ e₁ A B E : ℕ) :
   rw [mul_smul_comm, hpow, MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
     MvPolynomial.monomial_mul_monomial, one_mul, MvPolynomial.smul_monomial, smul_eq_mul, mul_one,
     MvPolynomial.coeff_monomial]
-  exact if_congr (by rw [Finsupp.ext_iff, Fin.forall_fin_two]; simp) rfl rfl
+  exact if_congr (by rw [eq_comm, Finsupp.ext_iff, Fin.forall_fin_two]; simp) rfl rfl
 
 /-- **Multivariate Steenrod Adem relation**: for $0 < a < 2 b$ and any polynomial
 $P \in (\mathbb{Z}/2\mathbb{Z})[X_i]_{i \in \sigma}$, $\mathrm{Sq}^a(\mathrm{Sq}^b(P)) =
@@ -469,7 +469,8 @@ theorem mvSteenrodSq_adem {σ : Type*} {a b : ℕ} (ha : 0 < a) (hab : a < 2 * b
     (Finset.range_mono (Nat.succ_le_succ (by omega : a / 2 ≤ a + b)))]
   · refine Finset.sum_congr rfl fun c hc ↦ ?_
     rw [Finset.mem_range] at hc
-    rw [ite_eq_left ⟨by omega, by omega⟩, MvPolynomial.coeff_smul, smul_eq_mul, mul_comm]
+    rw [ite_eq_left ⟨by omega, by omega⟩, AddMonoidAlgebra.coeff_smul, smul_apply,
+      smul_eq_mul, mul_comm]
   · intro c _ hc_not
     rw [ite_eq_right (fun h ↦ hc_not (Finset.mem_range.mpr (by omega))), mul_zero]
 
@@ -570,7 +571,7 @@ theorem nontrivial_admissibleChainWord {k : ℕ} (hk : 1 ≤ k) :
       exact List.isChain_cons_cons.mpr ⟨by rw [isAdmissibleStep_iff, pow_succ']; omega, ih⟩
   refine ⟨⟨List.replicate (m + 1) 0, List.length_replicate, hz m⟩,
     ⟨doublingPrefix 1 (m + 1), length_doublingPrefix 1 (m + 1), hd m⟩, fun h ↦ ?_⟩
-  have hhead := congrArg (fun w : AdmissibleChainWord (m + 1) ↦ w.1.head?) h
+  have hhead := congrArg (fun w : AdmissibleChainWord (m + 1) ↦ w.val.head?) h
   simp only [List.replicate_succ, doublingPrefix_succ, List.head?_cons, Option.some.injEq,
     mul_one] at hhead
   exact absurd hhead.symm (Nat.ne_of_gt (Nat.two_pow_pos m))
@@ -658,16 +659,16 @@ theorem serreBlockOffset_mono {A : List ℕ} {r₁ r₂ : ℕ} (hr : r₁ ≤ r�
 /-- The $r$-th Serre variable block $V_r \subseteq \mathrm{Fin}\;n$. -/
 def serreBlock (n : ℕ) (A : List ℕ) (r : ℕ) : Finset (Fin n) :=
   Finset.univ.filter fun i : Fin n ↦
-    serreBlockOffset A r ≤ i.1 ∧ i.1 < serreBlockOffset A (r + 1)
+    serreBlockOffset A r ≤ i.val ∧ i.val < serreBlockOffset A (r + 1)
 
 /-- Definitional equation for `serreBlock`. -/
 lemma serreBlock_def (n : ℕ) (A : List ℕ) (r : ℕ) : serreBlock n A r =
     Finset.univ.filter fun i : Fin n ↦
-      serreBlockOffset A r ≤ i.1 ∧ i.1 < serreBlockOffset A (r + 1) := rfl
+      serreBlockOffset A r ≤ i.val ∧ i.val < serreBlockOffset A (r + 1) := rfl
 
 /-- Membership characterization of the $r$-th Serre variable block `serreBlock n A r`. -/
 @[simp, grind =] theorem mem_serreBlock_iff {n : ℕ} {A : List ℕ} {r : ℕ} {i : Fin n} :
-    i ∈ serreBlock n A r ↔ serreBlockOffset A r ≤ i.1 ∧ i.1 < serreBlockOffset A (r + 1) := by
+    i ∈ serreBlock n A r ↔ serreBlockOffset A r ≤ i.val ∧ i.val < serreBlockOffset A (r + 1) := by
   simp [serreBlock_def]
 
 /-- Distinct Serre blocks $V_{r_1}$ and $V_{r_2}$ ($r_1 \ne r_2$) are disjoint. -/
@@ -686,7 +687,7 @@ theorem card_serreBlock {n : ℕ} {A : List ℕ} (hn : multiIndexDegree A ≤ n)
     le_trans (serreBlockOffset_mono (by omega : r + 1 ≤ A.length))
       (le_trans (sum_serreAlpha_le_multiIndexDegree A) hn)
   have hsub := serreBlockOffset_succ A r; rw [← Finset.card_range (serreAlpha A r)]
-  refine Finset.card_bij (fun (i : Fin n) _ ↦ i.1 - serreBlockOffset A r)
+  refine Finset.card_bij (fun (i : Fin n) _ ↦ i.val - serreBlockOffset A r)
     (fun i hi ↦ by rw [mem_serreBlock_iff] at hi; rw [Finset.mem_range]; omega)
     (fun i₁ hi₁ i₂ hi₂ _ ↦ by rw [mem_serreBlock_iff] at hi₁ hi₂; exact Fin.ext (by omega))
     fun j hj ↦ ?_
@@ -699,19 +700,21 @@ exponent $2^{r+1}$ to $V_r$ ($0 \le r < |A|$) and exponent $1$ to remaining vari
 noncomputable def serreExponent (n : ℕ) (A : List ℕ) : Fin n →₀ ℕ :=
   Finsupp.equivFunOnFinite.symm fun i ↦
     2 ^ ((Finset.range A.length).sup fun r ↦
-      if i.1 < serreBlockOffset A (r + 1) ∧ serreBlockOffset A r ≤ i.1 then r + 1 else 0)
+      if i.val < serreBlockOffset A (r + 1) ∧ serreBlockOffset A r ≤ i.val then r + 1 else 0)
 
 /-- Definitional equation for `serreExponent`. -/
 lemma serreExponent_def (n : ℕ) (A : List ℕ) :
     serreExponent n A = Finsupp.equivFunOnFinite.symm fun i ↦
       2 ^ ((Finset.range A.length).sup fun r ↦
-        if i.1 < serreBlockOffset A (r + 1) ∧ serreBlockOffset A r ≤ i.1 then r + 1 else 0) := rfl
+        if i.val < serreBlockOffset A (r + 1) ∧
+            serreBlockOffset A r ≤ i.val then r + 1 else 0) := rfl
 
 /-- Coordinate evaluation formula for `serreExponent n A` at `i : Fin n`. -/
 @[simp, grind =] theorem serreExponent_apply (n : ℕ) (A : List ℕ) (i : Fin n) :
     serreExponent n A i =
       2 ^ ((Finset.range A.length).sup fun r ↦
-        if i.1 < serreBlockOffset A (r + 1) ∧ serreBlockOffset A r ≤ i.1 then r + 1 else 0) := rfl
+        if i.val < serreBlockOffset A (r + 1) ∧
+            serreBlockOffset A r ≤ i.val then r + 1 else 0) := rfl
 
 private def serreLevel (A : List ℕ) (m : ℕ) : ℕ :=
   (Finset.range A.length).sup fun r ↦
@@ -739,7 +742,7 @@ theorem serreExponent_apply_of_mem_serreBlock {n : ℕ} {A : List ℕ} {r : ℕ}
 
 /-- Every variable with $i \ge \mathrm{serreBlockOffset}\;A\;|A|$ receives exponent $1$. -/
 theorem serreExponent_apply_of_ge {n : ℕ} {A : List ℕ} {i : Fin n}
-    (hi : serreBlockOffset A A.length ≤ i.1) : serreExponent n A i = 1 := by
+    (hi : serreBlockOffset A A.length ≤ i.val) : serreExponent n A i = 1 := by
   rw [serreExponent_apply, Nat.eq_zero_of_le_zero (Finset.sup_le fun r hr ↦ ?_), pow_zero]
   have hrlt := Finset.mem_range.mp hr
   have := serreBlockOffset_mono (A := A) (by omega : r + 1 ≤ A.length)
@@ -815,7 +818,7 @@ private lemma coeff_revWord_eq_zero_of_lt {n : ℕ} :
   | [], d, lvl, ⟨i, hi⟩ => by
     rw [revWord, one_apply_eq_self, MvPolynomial.coeff_monomial, ite_eq_right]
     intro heq
-    have hpow : 2 ^ d i = 2 ^ lvl i := DFunLike.congr_fun heq i
+    have hpow : 2 ^ d i = 2 ^ lvl i := DFunLike.congr_fun heq.symm i
     have := Nat.pow_right_injective (by decide : 2 ≤ 2) hpow
     rw [List.length_nil] at hi; omega
   | b :: R, d, lvl, ⟨i, hi⟩ => by
@@ -867,17 +870,17 @@ private lemma coeff_revWord_cons_step {n : ℕ} (b : ℕ) (R : List ℕ) (d lvl 
 
 private lemma canon_step_sum {n : ℕ} {A : List ℕ} (hA : A.IsChain (IsAdmissibleStep 2))
     (hn : multiIndexDegree A ≤ n) (m : ℕ) :
-    let d : Fin n → ℕ := fun i ↦ serreLevel A i.1 - (m + 1)
-    (∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ serreLevel A i.1 = d i + m + 1), 2 ^ d i) =
+    let d : Fin n → ℕ := fun i ↦ serreLevel A i.val - (m + 1)
+    (∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ serreLevel A i.val = d i + m + 1), 2 ^ d i) =
       A.getD m 0 := by
   intro d
-  have hbij : Finset.univ.filter (fun i : Fin n ↦ serreLevel A i.1 = d i + m + 1) =
+  have hbij : Finset.univ.filter (fun i : Fin n ↦ serreLevel A i.val = d i + m + 1) =
       (Finset.Ico m A.length).biUnion (serreBlock n A) := by
     ext i; simp only [d, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
       Finset.mem_Ico]
     refine ⟨fun heq ↦ ?_, fun ⟨r, ⟨hrlo, hrhi⟩, hi⟩ ↦ ?_⟩
     · by_contra hnone; push Not at hnone
-      have hz : serreLevel A i.1 ≤ m := Finset.sup_le fun r hr ↦ by
+      have hz : serreLevel A i.val ≤ m := Finset.sup_le fun r hr ↦ by
         rw [Finset.mem_range] at hr; split_ifs with h
         · by_cases hrm : m ≤ r
           · exact (hnone r ⟨hrm, hr⟩ (mem_serreBlock_iff.mpr ⟨h.2, h.1⟩)).elim
@@ -899,8 +902,8 @@ private lemma revWord_serre_self_and_lex {n : ℕ} {A : List ℕ}
     (hA : A.IsChain (IsAdmissibleStep 2)) (hn : multiIndexDegree A ≤ n) :
     ∀ (R₁ R₂ : List ℕ), R₁.length = R₂.length → R₂.length ≤ A.length →
       (∀ s < R₁.length, R₁.getD s 0 = A.getD (R₁.length - 1 - s) 0) →
-      let d : Fin n → ℕ := fun i ↦ serreLevel A i.1 - R₂.length
-      let lvl : Fin n → ℕ := fun i ↦ serreLevel A i.1
+      let d : Fin n → ℕ := fun i ↦ serreLevel A i.val - R₂.length
+      let lvl : Fin n → ℕ := fun i ↦ serreLevel A i.val
       ((revWord R₁ (MvPolynomial.monomial (dyadicExp d) 1)).coeff (dyadicExp lvl) = 1) ∧
       ((revWord R₂ (MvPolynomial.monomial (dyadicExp d) 1)).coeff (dyadicExp lvl) ≠ 0 →
         R₂ = R₁ ∨ List.Lex (· < ·) R₁ R₂)
@@ -919,7 +922,7 @@ private lemma revWord_serre_self_and_lex {n : ℕ} {A : List ℕ}
         2 ^ d i = A.getD R₂.length 0 := canon_step_sum hA hn R₂.length
     have hd_next : (fun i : Fin n ↦ d i +
         if i ∈ Finset.univ.filter (fun j : Fin n ↦ lvl j = d j + R₂.length + 1) then 1 else 0) =
-        fun i ↦ serreLevel A i.1 - R₂.length := by
+        fun i ↦ serreLevel A i.val - R₂.length := by
       ext i; simp only [d, lvl, List.length_cons, Finset.mem_filter, Finset.mem_univ, true_and]
       split_ifs <;> omega
     have htail : ∀ s < R₁.length, R₁.getD s 0 = A.getD (R₁.length - 1 - s) 0 := fun s hs ↦ by
@@ -953,8 +956,8 @@ $\mathrm{Sq}^A(u_n)$ with coefficient $1 \in \mathbb{Z}/2\mathbb{Z}$. -/
 theorem coeff_serreExponent_mvSteenrodWord_self {n : ℕ} {A : List ℕ}
     (hA : A.IsChain (IsAdmissibleStep 2)) (hn : multiIndexDegree A ≤ n) :
     (mvSteenrodWord A (mvFundamentalProd n)).coeff (serreExponent n A) = 1 := by
-  have hd0 : (fun i : Fin n ↦ serreLevel A i.1 - A.reverse.length) = 0 := by
-    ext i; have := serreLevel_le_length A i.1
+  have hd0 : (fun i : Fin n ↦ serreLevel A i.val - A.reverse.length) = 0 := by
+    ext i; have := serreLevel_le_length A i.val
     rw [Pi.zero_apply, List.length_reverse]; omega
   have hmain := (revWord_serre_self_and_lex hA hn A.reverse A.reverse rfl (by simp)
     (getD_reverse_eq A)).1
@@ -969,8 +972,8 @@ theorem reverse_lex_of_coeff_serreExponent_ne_zero {n : ℕ} {A B : List ℕ}
     (hlen : B.length = A.length)
     (hne : (mvSteenrodWord B (mvFundamentalProd n)).coeff (serreExponent n A) ≠ 0) :
     B = A ∨ List.Lex (· < ·) A.reverse B.reverse := by
-  have hd0 : (fun i : Fin n ↦ serreLevel A i.1 - B.reverse.length) = 0 := by
-    ext i; have := serreLevel_le_length A i.1
+  have hd0 : (fun i : Fin n ↦ serreLevel A i.val - B.reverse.length) = 0 := by
+    ext i; have := serreLevel_le_length A i.val
     rw [Pi.zero_apply, List.length_reverse, hlen]; omega
   rw [mvSteenrodWord_eq_revWord_reverse, mvFundamentalProd_eq_monomial] at hne
   have hmain := (revWord_serre_self_and_lex hA hn A.reverse B.reverse
@@ -982,29 +985,31 @@ iterated Steenrod operations $\{\mathrm{Sq}^A \mid A \in \mathcal{A}_{\mathrm{ad
 \deg(A) \le n\}$ are $\mathbb{Z}/2\mathbb{Z}$-linearly independent. -/
 theorem linearIndependent_mvSteenrodWord_fin (k n : ℕ) :
     LinearIndependent (ZMod 2)
-      (fun A : {A : AdmissibleChainWord k // multiIndexDegree A.1 ≤ n} ↦
-        mvSteenrodWord (σ := Fin n) A.1.1) := by
+      (fun A : {A : AdmissibleChainWord k // multiIndexDegree A.val ≤ n} ↦
+        mvSteenrodWord (σ := Fin n) A.val.val) := by
   classical
   rw [linearIndependent_iff']; intro s g hsum x hx; by_contra hgx
   let s' := s.filter fun y ↦ g y ≠ 0
-  let img := s'.image fun y ↦ y.1.1.reverse
+  let img := s'.image fun y ↦ y.val.val.reverse
   obtain ⟨A, hA_mem, hA_eq⟩ := Finset.mem_image.mp (Finset.max'_mem img
-    ⟨x.1.1.reverse, Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hx, hgx⟩)⟩)
-  have hsum' : ∑ y ∈ s', g y • mvSteenrodWord (σ := Fin n) y.1.1 = 0 := by
+    ⟨x.val.val.reverse, Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hx, hgx⟩)⟩)
+  have hsum' : ∑ y ∈ s', g y • mvSteenrodWord (σ := Fin n) y.val.val = 0 := by
     rw [Finset.sum_subset (Finset.filter_subset _ s), hsum]
     intro y hy hnot; rw [Finset.mem_filter, not_and, not_not] at hnot; rw [hnot hy, zero_smul]
   have heval := congrArg (fun φ : Module.End (ZMod 2) (MvPolynomial (Fin n) (ZMod 2)) ↦
-    (φ (mvFundamentalProd n)).coeff (serreExponent n A.1.1)) hsum'
-  have h0 : (0 : MvPolynomial (Fin n) (ZMod 2)).coeff (serreExponent n A.1.1) = 0 := rfl
+    (φ (mvFundamentalProd n)).coeff (serreExponent n A.val.val)) hsum'
+  have h0 : (0 : MvPolynomial (Fin n) (ZMod 2)).coeff (serreExponent n A.val.val) = 0 := rfl
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.zero_apply,
-    MvPolynomial.coeff_sum, MvPolynomial.coeff_smul, h0, smul_eq_mul] at heval
+    MvPolynomial.coeff_sum, AddMonoidAlgebra.coeff_smul, smul_apply, h0,
+    smul_eq_mul] at heval
   rw [Finset.sum_eq_single A (fun B hB_mem hBA ↦ ?_) (fun h ↦ (h hA_mem).elim),
-    coeff_serreExponent_mvSteenrodWord_self A.1.2.2 A.2, mul_one] at heval
+    coeff_serreExponent_mvSteenrodWord_self A.val.property.2 A.property, mul_one] at heval
   · exact (Finset.mem_filter.mp hA_mem).2 heval
-  · by_cases hc : (mvSteenrodWord B.1.1 (mvFundamentalProd n)).coeff (serreExponent n A.1.1) = 0
+  · by_cases hc : (mvSteenrodWord B.val.val (mvFundamentalProd n)).coeff
+      (serreExponent n A.val.val) = 0
     · rw [hc, mul_zero]
-    · rcases reverse_lex_of_coeff_serreExponent_ne_zero A.1.2.2 A.2
-          (B.1.2.1.trans A.1.2.1.symm) hc with heq | hlex
+    · rcases reverse_lex_of_coeff_serreExponent_ne_zero A.val.property.2 A.property
+          (B.val.property.1.trans A.val.property.1.symm) hc with heq | hlex
       · exact (hBA (Subtype.ext (Subtype.ext heq))).elim
       · exact (not_lt_of_ge (hA_eq ▸ Finset.le_max' img _ (Finset.mem_image_of_mem _ hB_mem))
           hlex).elim
@@ -1014,10 +1019,10 @@ $\{\mathrm{Sq}^A \mid A \in \mathcal{A}_{\mathrm{adm}}(k)\}$ is
 $\mathbb{Z}/2\mathbb{Z}$-linearly independent. -/
 theorem linearIndependent_mvSteenrodWord (k : ℕ) :
     LinearIndependent (ZMod 2)
-      (fun A : AdmissibleChainWord k ↦ mvSteenrodWord (σ := ℕ) A.1) := by
+      (fun A : AdmissibleChainWord k ↦ mvSteenrodWord (σ := ℕ) A.val) := by
   classical
   rw [linearIndependent_iff']; intro s g hsum A₀ hA₀
-  let n : ℕ := s.sup fun A ↦ multiIndexDegree A.1
+  let n : ℕ := s.sup fun A ↦ multiIndexDegree A.val
   let fproj : ℕ → MvPolynomial (Fin n) (ZMod 2) :=
     fun m ↦ if hm : m < n then MvPolynomial.X ⟨m, hm⟩ else 0
   have hπ_gen : ∀ m : ℕ, (∃ j : Fin n, fproj m = MvPolynomial.X j) ∨ fproj m = 0 := fun m ↦
@@ -1029,13 +1034,15 @@ theorem linearIndependent_mvSteenrodWord (k : ℕ) :
   have hinter : ∀ (L : List ℕ) (P : MvPolynomial (Fin n) (ZMod 2)),
       π (mvSteenrodWord (σ := ℕ) L (ι P)) = mvSteenrodWord (σ := Fin n) L P := fun L P ↦ by
     have hcomp : π.comp ι = AlgHom.id (ZMod 2) (MvPolynomial (Fin n) (ZMod 2)) :=
-      MvPolynomial.algHom_ext fun i ↦ by simp [π, fproj, ι, i.2]
+      MvPolynomial.algHom_ext fun i ↦ by simp [π, fproj, ι, i.isLt]
     exact (mvSteenrodWord_aeval_of_eq_X_or_zero fproj hπ_gen L (ι P)).symm.trans
       (congrArg (mvSteenrodWord L) (AlgHom.congr_fun hcomp P))
-  let emb : {x // x ∈ s} ↪ {A : AdmissibleChainWord k // multiIndexDegree A.1 ≤ n} :=
-    ⟨fun x ↦ ⟨x.1, Finset.le_sup (f := fun A : AdmissibleChainWord k ↦ multiIndexDegree A.1) x.2⟩,
+  let emb : {x // x ∈ s} ↪ {A : AdmissibleChainWord k // multiIndexDegree A.val ≤ n} :=
+    ⟨fun x ↦ ⟨x.val, Finset.le_sup (f :=
+        fun A : AdmissibleChainWord k ↦ multiIndexDegree A.val) x.property⟩,
       fun x₁ x₂ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
-  have hsum_fin : ∑ x : {x // x ∈ s}, g x.1 • mvSteenrodWord (σ := Fin n) (emb x).1.1 = 0 := by
+  have hsum_fin : ∑ x : {x // x ∈ s}, g x.val • mvSteenrodWord (σ :=
+      Fin n) (emb x).val.val = 0 := by
     refine LinearMap.ext fun P ↦ ?_
     have heval := congrArg (fun φ : Module.End (ZMod 2) (MvPolynomial ℕ (ZMod 2)) ↦
       π (φ (ι P))) hsum
@@ -1045,7 +1052,7 @@ theorem linearIndependent_mvSteenrodWord (k : ℕ) :
     exact Finset.sum_congr rfl fun x _ ↦ by
       rw [LinearMap.smul_apply, LinearMap.smul_apply, AlgHom.map_smul_of_tower, hinter]; rfl
   have hli := (linearIndependent_mvSteenrodWord_fin k n).comp emb emb.injective
-  exact linearIndependent_iff'.mp hli Finset.univ (fun x ↦ g x.1) hsum_fin ⟨A₀, hA₀⟩
+  exact linearIndependent_iff'.mp hli Finset.univ (fun x ↦ g x.val) hsum_fin ⟨A₀, hA₀⟩
     (Finset.mem_univ _)
 end SerreTriangularity
 end AlgebraicTopology

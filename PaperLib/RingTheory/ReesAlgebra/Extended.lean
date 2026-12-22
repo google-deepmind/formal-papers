@@ -158,7 +158,7 @@ def extendedReesAlgebra (I : Ideal R) : Subalgebra R R[T;T⁻¹] where
     · exact h ▸ I.one_mem_extendedReesPiece_zero
     · exact zero_mem _
   add_mem' {f g} hf hg n := by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [AddMonoidAlgebra.coeff_add, _root_.add_apply]
     exact add_mem (hf n) (hg n)
   zero_mem' _ := zero_mem _
   algebraMap_mem' r n := by
@@ -207,7 +207,7 @@ theorem algebraMap_apply (I : Ideal R) (x : extendedReesAlgebra I) :
 /-- Every Laurent coefficient `(f : R[T;T⁻¹]).coeff n` of `f : extendedReesAlgebra I` belongs to
 `I.extendedReesPiece n`. -/
 theorem coeff_mem {I : Ideal R} (f : extendedReesAlgebra I) (n : ℤ) :
-    (f : R[T;T⁻¹]).coeff n ∈ I.extendedReesPiece n := mem_extendedReesAlgebra_iff.mp f.2 n
+    (f : R[T;T⁻¹]).coeff n ∈ I.extendedReesPiece n := mem_extendedReesAlgebra_iff.mp f.property n
 
 /-- A Laurent monomial `C a * T n` belongs to `extendedReesAlgebra I` iff
 `a ∈ I.extendedReesPiece n`. -/
@@ -265,6 +265,7 @@ theorem coeff_single {I : Ideal R} {m n : ℤ} {a : R} (ha : a ∈ I.extendedRee
     (single ha : R[T;T⁻¹]).coeff m = if n = m then a else 0 := by
   rw [coe_single, ← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
     Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 @[simp]
 theorem single_zero_eq_algebraMap {I : Ideal R} {a : R} (ha : a ∈ I.extendedReesPiece 0) :
@@ -381,7 +382,7 @@ private lemma gradeComponent_add (I : Ideal R) (n : ℤ) (f g : extendedReesAlge
     gradeComponent I n (f + g) = gradeComponent I n f + gradeComponent I n g := by
   apply Subtype.ext; apply Subtype.ext
   rw [Submodule.coe_add, Subalgebra.coe_add, coe_coe_gradeComponent, coe_coe_gradeComponent,
-    coe_coe_gradeComponent, Subalgebra.coe_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    coe_coe_gradeComponent, Subalgebra.coe_add, AddMonoidAlgebra.coeff_add, _root_.add_apply,
     map_add, add_mul]
 
 private lemma gradeComponent_of_mem {I : Ideal R} {m n : ℤ} {f : extendedReesAlgebra I}
@@ -423,7 +424,8 @@ private lemma decomposeAux_coe (I : Ideal R) (x : ⨁ n : ℤ, grade I n) :
   | zero =>
     apply Subtype.ext; apply Subtype.ext
     simp [coe_coe_gradeComponent]
-  | of m y => rw [DirectSum.coeAddMonoidHom_of, gradeComponent_of_mem y.2, DirectSum.of_apply]
+  | of m y => rw [DirectSum.coeAddMonoidHom_of, gradeComponent_of_mem y.property,
+    DirectSum.of_apply]
   | add x y hx hy => rw [map_add, gradeComponent_add, hx, hy, DFinsupp.add_apply]
 
 /-- The extended Rees algebra decomposes as the internal `ℤ`-graded direct sum of its homogeneous
@@ -585,7 +587,7 @@ def nonnegSubalgebra (I : Ideal R) : Subalgebra R (extendedReesAlgebra I) where
     rw [OneMemClass.coe_one, ← LaurentPolynomial.T_zero, LaurentPolynomial.T_apply,
       ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)]
   add_mem' {f g} hf hg n hn := by
-    rw [Subalgebra.coe_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hf n hn, hg n hn,
+    rw [Subalgebra.coe_add, AddMonoidAlgebra.coeff_add, _root_.add_apply, hf n hn, hg n hn,
       add_zero]
   zero_mem' n _ := by simp
   algebraMap_mem' r n hn := by
@@ -612,7 +614,7 @@ theorem toLaurentAlg_mem_extendedReesAlgebra (I : Ideal R) (f : reesAlgebra I) :
   rw [mem_extendedReesAlgebra_iff_nat]
   intro n
   rw [Polynomial.toLaurentAlg_apply, ← LaurentPolynomial.coeff_trunc, Polynomial.trunc_toLaurent]
-  exact (mem_reesAlgebra_iff I f).mp f.2 n
+  exact (mem_reesAlgebra_iff I f).mp f.property n
 
 /-- The canonical injective `R`-algebra homomorphism `reesAlgebra I →ₐ[R] extendedReesAlgebra I`
 induced by `X ↦ T` (`Polynomial.toLaurentAlg`). -/
@@ -651,7 +653,7 @@ theorem range_toExtended (I : Ideal R) (f : extendedReesAlgebra I) :
   rw [mem_reesAlgebra_iff]
   intro n
   rw [← Polynomial.trunc_toLaurent q, LaurentPolynomial.coeff_trunc, hq]
-  exact mem_extendedReesAlgebra_iff_nat.mp f.2 n
+  exact mem_extendedReesAlgebra_iff_nat.mp f.property n
 
 /-- The range of `reesAlgebra.toExtended I` equals `extendedReesAlgebra.nonnegSubalgebra I`. -/
 theorem range_toExtended_eq_nonnegSubalgebra (I : Ideal R) :
@@ -664,19 +666,19 @@ def equivNonnegExtended (I : Ideal R) :
     reesAlgebra I ≃ₐ[R] extendedReesAlgebra.nonnegSubalgebra I where
   toFun f := ⟨toExtended I f,
     fun n hn ↦ TauCeti.exists_toLaurent_eq_iff.mp ⟨(f : R[X]), rfl⟩ n hn⟩
-  invFun g := ⟨LaurentPolynomial.trunc (g.1 : R[T;T⁻¹]), by
+  invFun g := ⟨LaurentPolynomial.trunc (g.val : R[T;T⁻¹]), by
     rw [mem_reesAlgebra_iff]
     intro n
     rw [LaurentPolynomial.coeff_trunc]
-    exact mem_extendedReesAlgebra_iff_nat.mp g.1.2 n⟩
+    exact mem_extendedReesAlgebra_iff_nat.mp g.val.property n⟩
   left_inv f := Subtype.ext (Polynomial.trunc_toLaurent (f : R[X]))
   right_inv g := Subtype.ext <| Subtype.ext <| by
-    obtain ⟨q, hq⟩ := TauCeti.exists_toLaurent_eq_iff.mpr g.2
-    change Polynomial.toLaurent (LaurentPolynomial.trunc (g.1 : R[T;T⁻¹])) = (g.1 : R[T;T⁻¹])
+    obtain ⟨q, hq⟩ := TauCeti.exists_toLaurent_eq_iff.mpr g.property
+    change Polynomial.toLaurent (LaurentPolynomial.trunc (g.val : R[T;T⁻¹])) = (g.val : R[T;T⁻¹])
     rw [← hq, Polynomial.trunc_toLaurent]
   map_mul' f g := Subtype.ext (map_mul (toExtended I) f g)
   map_add' f g := Subtype.ext (map_add (toExtended I) f g)
-  commutes' r := Subtype.ext ((toExtended I).commutes r)
+  map_smul' r f := Subtype.ext (map_smul (toExtended I) r f)
 
 @[simp]
 theorem coe_equivNonnegExtended_apply (I : Ideal R) (f : reesAlgebra I) :
@@ -685,7 +687,7 @@ theorem coe_equivNonnegExtended_apply (I : Ideal R) (f : reesAlgebra I) :
 @[simp]
 theorem coe_equivNonnegExtended_symm_apply (I : Ideal R)
     (g : extendedReesAlgebra.nonnegSubalgebra I) :
-    ((equivNonnegExtended I).symm g : R[X]) = LaurentPolynomial.trunc (g.1 : R[T;T⁻¹]) := (rfl)
+    ((equivNonnegExtended I).symm g : R[X]) = LaurentPolynomial.trunc (g.val : R[T;T⁻¹]) := (rfl)
 
 end reesAlgebra
 

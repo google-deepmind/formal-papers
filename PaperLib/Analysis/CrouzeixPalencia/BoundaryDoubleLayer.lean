@@ -5,10 +5,9 @@ public import PaperLib.Analysis.CrouzeixPalencia.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Convex.Caratheodory
 import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Analysis.Convex.Caratheodory
 
 /-!
 # Boundary Double-Layer Kernel Bounds and Unit Probability Mass
@@ -39,77 +38,6 @@ theorem clm_comp_intervalIntegrable {E F : Type*} [NormedAddCommGroup E] [Normed
   rw [intervalIntegrable_iff] at hf ⊢
   exact L.integrable_comp hf
 
-/-- Carathéodory compactness: in any finite-dimensional real normed space, the convex hull of a
-compact set is compact. -/
-private theorem isCompact_convexHull_of_finiteDimensional {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {K : Set E} (hK : IsCompact K) :
-    IsCompact (convexHull ℝ K) := by
-  classical
-  rcases K.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
-  · simp
-  let n : ℕ := Module.finrank ℝ E + 1
-  let Δ : Set (Fin n → ℝ) := {w | (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1}
-  have hΔ_compact : IsCompact Δ := by
-    have hbox : IsCompact (Set.pi Set.univ fun _ : Fin n ↦ Icc (0 : ℝ) 1) :=
-      isCompact_univ_pi fun _ ↦ isCompact_Icc
-    have hclosed : IsClosed Δ := by
-      have heq_Δ : Δ = (⋂ i : Fin n, {w : Fin n → ℝ | 0 ≤ w i}) ∩ {w | ∑ i, w i = 1} := by
-        ext w; simp [Δ]
-      rw [heq_Δ]
-      exact (isClosed_iInter fun i ↦ isClosed_le continuous_const (continuous_apply i)).inter
-        (isClosed_eq (by fun_prop) continuous_const)
-    refine hbox.of_isClosed_subset hclosed fun w hw i _ ↦ ⟨hw.1 i, ?_⟩
-    have hsum : w i ≤ ∑ j : Fin n, w j :=
-      Finset.single_le_sum (fun j _ ↦ hw.1 j) (Finset.mem_univ i)
-    linarith [hw.2]
-  let Φ : (Fin n → ℝ) × (Fin n → E) → E := fun wp ↦ ∑ i, wp.1 i • wp.2 i
-  have hΦ_cont : Continuous Φ := by fun_prop
-  have hdom_compact : IsCompact (Δ ×ˢ Set.pi Set.univ fun _ : Fin n ↦ K) :=
-    hΔ_compact.prod (isCompact_univ_pi fun _ ↦ hK)
-  suffices heq : convexHull ℝ K = Φ '' (Δ ×ˢ Set.pi Set.univ fun _ : Fin n ↦ K) by
-    rw [heq]
-    exact hdom_compact.image hΦ_cont
-  apply Set.Subset.antisymm
-  · intro x hx
-    obtain ⟨ι, hfin, z, w, hz, haff, hw_pos, hw_sum, hx_eq⟩ :=
-      eq_pos_convex_span_of_mem_convexHull hx
-    let _ : Fintype ι := hfin
-    have hcard : Fintype.card ι ≤ n :=
-      haff.card_le_finrank_succ.trans (Nat.add_le_add_right (Submodule.finrank_le _) 1)
-    let e : ι ↪ Fin n := (Fintype.equivFin ι).toEmbedding.trans (Fin.castLEEmb hcard)
-    let w' : Fin n → ℝ := fun j ↦ ∑ i : ι, if e i = j then w i else 0
-    let z' : Fin n → E := fun j ↦ if h : ∃ i, e i = j then z h.choose else z₀
-    refine ⟨(w', z'), ⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
-    · intro j
-      exact Finset.sum_nonneg fun i _ ↦ by split_ifs <;> [exact (hw_pos i).le; exact le_rfl]
-    · dsimp only [w']
-      rw [Finset.sum_comm]
-      simpa using hw_sum
-    · intro j _
-      dsimp only [z']
-      split_ifs with hj
-      · exact hz ⟨hj.choose, rfl⟩
-      · exact hz₀
-    · dsimp only [Φ, w', z']
-      have hterm : ∀ j : Fin n,
-          (∑ i : ι, if e i = j then w i else 0) •
-              (if h : ∃ i, e i = j then z h.choose else z₀) =
-            ∑ i : ι, if e i = j then w i • z i else 0 := by
-        intro j
-        rw [Finset.sum_smul]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        split_ifs with heij hj
-        · rw [e.injective (hj.choose_spec.trans heij.symm)]
-        · exact absurd ⟨i, heij⟩ hj
-        · exact zero_smul ℝ _
-        · exact zero_smul ℝ _
-      simp_rw [hterm]
-      rw [Finset.sum_comm]
-      simpa using hx_eq
-  · rintro _ ⟨⟨w', z'⟩, ⟨hw', hz'⟩, rfl⟩
-    exact (convex_convexHull ℝ K).sum_mem (fun i _ ↦ hw'.1 i) hw'.2
-      fun i _ ↦ subset_convexHull ℝ K (hz' i (Set.mem_univ i))
-
 /-- Hahn–Banach barycenter inclusion: any probability interval integral of a continuous map taking
 values in a compact set `K ⊆ ℂ` lies in `convexHull ℝ K`. -/
 theorem probability_integral_mem_convexHull {L : ℝ} (hL : 0 < L) {K : Set ℂ}
@@ -118,8 +46,7 @@ theorem probability_integral_mem_convexHull {L : ℝ} (hL : 0 < L) {K : Set ℂ}
     (hp_mass : ∫ s in (0 : ℝ)..L, p s = 1) (hψ_mem : ∀ s, ψ s ∈ K) :
     (∫ s in (0 : ℝ)..L, ψ s * (p s : ℂ)) ∈ convexHull ℝ K := by
   let w : ℂ := ∫ s in (0 : ℝ)..L, ψ s * (p s : ℂ)
-  have hC_closed : IsClosed (convexHull ℝ K) :=
-    (isCompact_convexHull_of_finiteDimensional hK).isClosed
+  have hC_closed : IsClosed (convexHull ℝ K) := hK.convexHull.isClosed
   by_contra hw_not
   obtain ⟨ℓ, u, hℓ_lt, hu_lt⟩ :=
     geometric_hahn_banach_closed_point (convex_convexHull ℝ K) hC_closed hw_not
@@ -535,7 +462,7 @@ private theorem tendsto_arg_rotatedChord_diff (s₀ : ℝ) :
     have hscale : -(ε⁻¹ • (B.param (s₀ + ε) - B.param s₀)) * star ν₀ =
         w (s₀ + ε) * ((ε⁻¹ : ℝ) : ℂ) := by
       dsimp only [w]; simp only [Complex.real_smul]; ring
-    rw [hscale, Complex.arg_mul_real (inv_pos.mpr hε)]
+    rw [hscale, Complex.arg_mul_ofReal _ (inv_pos.mpr hε)]
   have hlim_left : Tendsto (fun ε : ℝ ↦ (w (s₀ + B.arcLength - ε)).arg)
       (𝓝[>] 0) (𝓝 (Real.pi / 2)) := by
     let tr : ℝ → ℝ := fun t ↦ s₀ + B.arcLength - t
@@ -574,7 +501,7 @@ private theorem tendsto_arg_rotatedChord_diff (s₀ : ℝ) :
       dsimp only [w]
       rw [B.periodic_param s₀]
       simp only [Complex.real_smul]; ring
-    rw [hscale, Complex.arg_mul_real (inv_pos.mpr hε)]
+    rw [hscale, Complex.arg_mul_ofReal _ (inv_pos.mpr hε)]
   rw [show Real.pi = Real.pi / 2 - -(Real.pi / 2) by ring]
   exact hlim_left.sub hlim_right
 

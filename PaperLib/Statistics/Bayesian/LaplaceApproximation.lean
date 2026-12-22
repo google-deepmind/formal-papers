@@ -6,6 +6,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Density
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Scheffe
 
 /-!
@@ -27,6 +28,12 @@ asymptotic Laplace approximation for rescaled Gibbs posteriors under standard Le
 * `ProbabilityTheory.tendsto_gibbsPosterior_ball_eq_one`,
   `ProbabilityTheory.tendsto_integral_abs_rescaledGibbsDensity_sub_gaussian`,
   `ProbabilityTheory.tendsto_gibbsPosterior_and_rescaledDensity_of_contDiffOn`
+
+## References
+
+* Takuo Matsubara, Jeremias Knoblauch, François-Xavier Briol, Chris. J. Oates, *Generalised
+  Bayesian Inference for Discrete Intractable Likelihood*, arXiv:2206.08420 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -305,8 +312,7 @@ theorem inner_euclideanHessian_toEuclideanLin (f : EuclideanSpace ℝ ι → ℝ
   have h_lhs : ⟪v, (euclideanHessian f θ₀).toEuclideanLin w⟫ =
       ∑ i : ι, ∑ j : ι, (v i * w j) * euclideanHessian f θ₀ i j := by
     rw [EuclideanSpace.inner_eq_star_dotProduct]
-    simp only [star_trivial, dotProduct, Matrix.ofLp_toLpLin, Matrix.toLin'_apply,
-      Matrix.mulVec, Finset.sum_mul]
+    simp only [star_trivial, dotProduct, Matrix.ofLp_toLpLin, Matrix.mulVec, Finset.sum_mul]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
   have h_rhs : fderiv ℝ (fderiv ℝ f) θ₀ v w =
       ∑ i : ι, ∑ j : ι, (v i * w j) * euclideanHessian f θ₀ i j := by
@@ -349,7 +355,7 @@ theorem euclideanHessian_posSemidef_of_isLocalMin {f : EuclideanSpace ℝ ι →
   rw [show star x ⬝ᵥ (euclideanHessian f θ₀).mulVec x =
       ⟪v, (euclideanHessian f θ₀).toEuclideanLin v⟫ by
     rw [EuclideanSpace.inner_eq_star_dotProduct]
-    simp [v, Matrix.toLin'_apply, star_trivial, dotProduct_comm]]
+    simp [v, star_trivial, dotProduct_comm]]
   have hg_cont : Continuous (fun t : ℝ ↦ θ₀ + t • v) :=
     continuous_const.add (continuous_id.smul continuous_const)
   have h0_eq : θ₀ + (0 : ℝ) • v = θ₀ := by simp
@@ -506,7 +512,7 @@ private lemma gibbsPartition_eq_rpow_integral_rescaled {π Φ : EuclideanSpace �
     gibbsPartition ψ₀ Φ = r ^ (-(Fintype.card ι : ℝ)) *
       ∫ u, Real.exp (-Φ (θ₀ + r⁻¹ • u)) * π (θ₀ + r⁻¹ • u) ∂volume := by
   intro ψ₀
-  rw [gibbsPartition_eq_integral, TauCeti.Probability.integral_withDensity_ofReal hπ_meas
+  rw [gibbsPartition_eq_integral, TauCeti.MeasureTheory.integral_withDensity_ofReal hπ_meas
     (ae_of_all _ hπ_nn)]
   simp_rw [smul_eq_mul, mul_comm (π _)]
   rw [integral_comp_add_inv_smul (fun θ ↦ Real.exp (-Φ θ) * π θ) θ₀ hr, ← mul_assoc,
@@ -575,12 +581,12 @@ theorem integral_rescaledGibbsDensity_eq_one
     change 0 < gibbsPartition ψ₀ Φ at hZ
     rw [h0, gibbsPartition_eq_integral, integral_zero_measure] at hZ; exact lt_irrefl 0 hZ⟩
   have : IsProbabilityMeasure (gibbsPosterior ψ₀ Φ) := isProbabilityMeasure_gibbsPosterior <| by
-    rw [TauCeti.Probability.integrable_withDensity_ofReal_iff hπ_meas (ae_of_all _ hπ_nn)]
+    rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hπ_meas (ae_of_all _ hπ_nn)]
     simpa [smul_eq_mul, mul_comm] using hL_int
-  have h_mr := TauCeti.Probability.measureReal_withDensity_ofReal
+  have h_mr := TauCeti.MeasureTheory.measureReal_withDensity_ofReal
     (μ := (volume : Measure (EuclideanSpace ℝ ι))) (s := Set.univ)
     (ae_of_all _ fun u ↦ rescaledGibbsDensity_nonneg ψ₀ hπ_nn θ₀ hscale.le u)
-    MeasurableSet.univ
+    MeasurableSet.univ.nullMeasurableSet
     (integrable_rescaledGibbsDensity (Φ := Φ) θ₀ hscale hL_int).aemeasurable.restrict
   rw [Measure.restrict_univ] at h_mr
   rw [← h_mr, ← map_rescaled_gibbsPosterior_eq_withDensity hπ_nn hπ_meas θ₀ hscale hL_int,
@@ -615,7 +621,7 @@ private lemma exists_pos_mul_norm_sq_le_inner {ι : Type*} [Fintype ι] [Nonempt
     have hnorm : ‖u₀‖ = 1 := by simpa using hu₀_S
     simp [WithLp.ofLp_injective _ h0] at hnorm
   refine ⟨q u₀, by simpa [q, L, Matrix.toEuclideanCLM_apply,
-    EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, Matrix.toLin'_apply,
+    EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, Matrix.mulVecLin_apply,
     star_trivial, dotProduct_comm] using hH.re_dotProduct_pos hu₀_ne, fun u ↦ ?_⟩
   simp only [← Matrix.toEuclideanCLM_apply]
   by_cases hu : u = 0
@@ -633,7 +639,7 @@ private lemma integrable_exp_neg_mul_norm_sq {ι : Type*} [Fintype ι] {a : ℝ}
     Integrable (fun u : EuclideanSpace ℝ ι ↦ Real.exp (-a * ‖u‖ ^ 2)) volume := by
   let c : ℝ := (2 * Real.pi) ^ (-(Fintype.card ι : ℝ) / 2)
   have h_ic : Integrable (fun x : EuclideanSpace ℝ ι ↦ c * Real.exp (-‖x‖ ^ 2 / 2)) volume :=
-    TauCeti.Probability.integrable_of_eq_withDensity stdGaussian_eq_withDensity (by fun_prop)
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity stdGaussian_eq_withDensity (by fun_prop)
       (ae_of_all _ fun _ ↦ by positivity)
   have h_ih : Integrable (fun x : EuclideanSpace ℝ ι ↦ Real.exp (-‖x‖ ^ 2 / 2)) volume :=
     (h_ic.const_mul c⁻¹).congr
@@ -685,9 +691,9 @@ private lemma neZero_withDensity_of_continuousAt_pos {ι : Type*} [Fintype ι]
   rw [setIntegral_const, smul_eq_mul, mul_comm] at h2
   have h_nz := (lt_of_lt_of_le (by positivity) h2).trans_le
     (setIntegral_le_integral hπ_int (ae_of_all _ hπ_nn))
-  have h_mr0 := TauCeti.Probability.measureReal_withDensity_ofReal
+  have h_mr0 := TauCeti.MeasureTheory.measureReal_withDensity_ofReal
     (μ := (volume : Measure (EuclideanSpace ℝ ι))) (s := Set.univ)
-    (ae_of_all _ hπ_nn) MeasurableSet.univ hπ_int.aemeasurable.restrict
+    (ae_of_all _ hπ_nn) MeasurableSet.univ.nullMeasurableSet hπ_int.aemeasurable.restrict
   rw [Measure.restrict_univ, h0] at h_mr0
   simp only [Measure.real, FunLike.coe_zero, Pi.zero_apply, ENNReal.toReal_zero] at h_mr0
   linarith⟩
@@ -822,14 +828,14 @@ private lemma gaussian_limit_density_ident {ι : Type*} [Fintype ι] [DecidableE
   have h_g_int : Integrable pdf volume := by
     have hlaw := TauCeti.Probability.multivariateGaussian_eq_withDensity hH_inv 0
     rw [TauCeti.Probability.multivariateGaussianPDF_def] at hlaw
-    exact TauCeti.Probability.integrable_of_eq_withDensity hlaw
+    exact TauCeti.MeasureTheory.integrable_of_eq_withDensity hlaw
       (TauCeti.Probability.measurable_multivariateGaussianPDFReal 0 HStar⁻¹).aemeasurable
       (ae_of_all _ (TauCeti.Probability.multivariateGaussianPDFReal_nonneg 0 HStar⁻¹))
   have h_g_one : ∫ u, pdf u ∂volume = 1 := by
-    have hm := TauCeti.Probability.measureReal_withDensity_ofReal
+    have hm := TauCeti.MeasureTheory.measureReal_withDensity_ofReal
       (μ := (volume : Measure (EuclideanSpace ℝ ι))) (s := Set.univ)
       (ae_of_all _ (TauCeti.Probability.multivariateGaussianPDFReal_nonneg 0 HStar⁻¹))
-      MeasurableSet.univ h_g_int.aemeasurable.restrict
+      MeasurableSet.univ.nullMeasurableSet h_g_int.aemeasurable.restrict
     rw [Measure.restrict_univ] at hm
     rw [← hm, (TauCeti.Probability.multivariateGaussianPDF_def 0 HStar⁻¹).symm,
       ← TauCeti.Probability.multivariateGaussian_eq_withDensity hH_inv 0, probReal_univ]
@@ -1133,11 +1139,11 @@ theorem tendsto_gibbsPosterior_ball_eq_one
       have h_dens_int : Integrable (fun θ ↦ gibbsDensity ψ₀ (Φ₀ n) θ * π θ) volume := by
         simpa [Φ₀, gibbsDensity_apply, neg_mul, mul_assoc] using
           h_shift_int.const_mul (gibbsPartition ψ₀ (Φ₀ n))⁻¹
-      rw [TauCeti.Probability.measureReal_withDensity_ofReal
+      rw [TauCeti.MeasureTheory.measureReal_withDensity_ofReal
         (μ := (volume : Measure (EuclideanSpace ℝ ι))) (s := (Metric.ball θStar ε)ᶜ)
         (ae_of_all _ fun θ ↦ by rw [gibbsDensity_apply]; exact mul_nonneg (mul_nonneg
           (inv_nonneg.mpr h_Z_pos.le) (Real.exp_nonneg _)) (hπ_nn θ))
-        Metric.isOpen_ball.measurableSet.compl h_dens_int.aemeasurable.restrict]
+        Metric.isOpen_ball.measurableSet.compl.nullMeasurableSet h_dens_int.aemeasurable.restrict]
       have h_set_le : ∫ θ in (Metric.ball θStar ε)ᶜ, gibbsDensity ψ₀ (Φ₀ n) θ * π θ ∂volume ≤
           ∫ θ, Real.exp (-(n : ℝ) * c_eps) * (gibbsPartition ψ₀ (Φ₀ n))⁻¹ * π θ ∂volume := by
         refine (setIntegral_mono_on h_dens_int.integrableOn ((hπ_int.const_mul _).integrableOn)
@@ -1174,7 +1180,7 @@ theorem tendsto_gibbsPosterior_ball_eq_one
     have : NeZero ψ₀ := neZero_withDensity_of_continuousAt_pos hπ_nn hπ_int hπ_cont hπ_pos
     have : IsProbabilityMeasure (gibbsPosterior ψ₀ (Φ n)) :=
       isProbabilityMeasure_gibbsPosterior <| by
-        rw [TauCeti.Probability.integrable_withDensity_ofReal_iff
+        rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
           hπ_int.aestronglyMeasurable.aemeasurable (ae_of_all _ hπ_nn)]
         simpa [Φ, smul_eq_mul, mul_comm] using hn_int_D
     rw [probReal_compl_eq_one_sub Metric.isOpen_ball.measurableSet, sub_sub_cancel]

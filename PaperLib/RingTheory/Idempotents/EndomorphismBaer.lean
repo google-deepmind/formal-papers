@@ -50,6 +50,11 @@ idempotent and prime endomorphism conditions:
   `Module.IsSemicommutativeEndo`, `Module.IsRickart.endomorphism_tfae`.
 * `Module.IsPrimeSubmodule`, `Module.IsSemiprimeSubmodule`, `Module.IsPrimeModule`,
   `Module.IsSemiprimeModule`, `Module.IsSemiprimeModule.toIsSemiprimeRing_end`.
+
+## References
+
+* Shiv Kumar, Ashok Ji Gupta, *Centrally endo-AIP Modules*, arXiv:2209.08519 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -489,7 +494,7 @@ theorem IsQuasiBaer.of_isRightSUnital_endLeftAnnihilator_of_wellFoundedGT
   let L : Ideal (Module.End R M) := endLeftAnnihilator N
   have hL : L.IsRightSUnital := hsunital N hN
   let P := {I : Ideal (Module.End R M) // ∃ φ : Module.End R M, I = Ideal.span {φ}}
-  let S : Set P := {p : P | ∃ e ∈ L, p.1 = Ideal.span {e}}
+  let S : Set P := {p : P | ∃ e ∈ L, p.val = Ideal.span {e}}
   have hSne : S.Nonempty := ⟨⟨Ideal.span {(0 : Module.End R M)}, ⟨0, rfl⟩⟩, 0, L.zero_mem, rfl⟩
   obtain ⟨m, ⟨e, heL, hm_eq⟩, hmax⟩ := hwf.has_min S hSne
   obtain ⟨z, hzL, hez⟩ := hL e heL
@@ -500,7 +505,7 @@ theorem IsQuasiBaer.of_isRightSUnital_endLeftAnnihilator_of_wellFoundedGT
   have hpzS : pz ∈ S := ⟨z, hzL, rfl⟩
   have hz_eq_e : Ideal.span {z} = Ideal.span {e} := by
     by_contra hne
-    have hlt : m < pz := lt_of_le_of_ne (show m.1 ≤ pz.1 by rw [hm_eq]; exact he_le_z)
+    have hlt : m < pz := lt_of_le_of_ne (show m.val ≤ pz.val by rw [hm_eq]; exact he_le_z)
       (fun h ↦ hne ((congrArg Subtype.val h).symm.trans hm_eq))
     exact hmax pz hpzS hlt
   have hz_in_e : z ∈ Ideal.span {e} := by
@@ -534,7 +539,7 @@ theorem IsQuasiBaer.of_isRightSUnital_endLeftAnnihilator_of_wellFoundedGT
     have hpvS : pv ∈ S := ⟨v, hvL, rfl⟩
     have hv_eq_e : Ideal.span {v} = Ideal.span {e} := by
       by_contra hne
-      have hlt : m < pv := lt_of_le_of_ne (show m.1 ≤ pv.1 by rw [hm_eq]; exact he_le_v)
+      have hlt : m < pv := lt_of_le_of_ne (show m.val ≤ pv.val by rw [hm_eq]; exact he_le_v)
         (fun h ↦ hne ((congrArg Subtype.val h).symm.trans hm_eq))
       exact hmax pv hpvS hlt
     have hφ_in_v : φ ∈ Ideal.span {v} := by

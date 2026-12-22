@@ -64,7 +64,9 @@ optimization foundations built on canonical `Mathlib` carriers (`Matrix`, `Matri
   `PaperLib.UnitCommitment.entrywiseDiv_mono_left`,
   `PaperLib.UnitCommitment.entrywiseDiv_mul_cancel`.
 - **Binary `{0, 1}` and unit-box `[0, 1]` sets**: `PaperLib.UnitCommitment.isBinaryVec_def`,
-  `PaperLib.UnitCommitment.isBinaryVec_iff`, `PaperLib.UnitCommitment.isUnitBoxVec_def`,
+  `PaperLib.UnitCommitment.isBinaryVec_iff`, `PaperLib.UnitCommitment.isBinaryVec_comp`,
+  `PaperLib.UnitCommitment.isBinaryVec_comp_equiv_iff`,
+  `PaperLib.UnitCommitment.isUnitBoxVec_def`,
   `PaperLib.UnitCommitment.isUnitBoxVec_iff`, `PaperLib.UnitCommitment.isBinaryMatrix_def`,
   `PaperLib.UnitCommitment.isBinaryMatrix_iff`, `PaperLib.UnitCommitment.isUnitBoxMatrix_def`,
   `PaperLib.UnitCommitment.isUnitBoxMatrix_iff`,
@@ -118,7 +120,8 @@ variable {m n R : Type*} [AddCommMonoid R]
 @[expose]
 def rowSum [Fintype n] (A : Matrix m n R) : m → R := fun i ↦ ∑ j, A i j
 
-/-- The vector of column sums of a matrix `A : Matrix m n R`, sending column `j` to `∑ i, A i j`. -/
+/-- The vector of column sums of a matrix `A : Matrix m n R`, sending column `j` to
+`∑ i, A i j`. -/
 @[expose]
 def colSum [Fintype m] (A : Matrix m n R) : n → R := fun j ↦ ∑ i, A i j
 
@@ -409,8 +412,8 @@ theorem entrywiseVecDiv_nonneg [Semifield R] [LinearOrder R] [IsStrictOrderedRin
     0 ≤ entrywiseVecDiv u v i :=
   div_nonneg (hu i) (hv i)
 
-/-- Under strictly positive denominators `0 < v i`, `u i ≤ v i` implies `entrywiseVecDiv u v i ≤ 1`.
--/
+/-- Under strictly positive denominators `0 < v i`, `u i ≤ v i` implies
+`entrywiseVecDiv u v i ≤ 1`. -/
 theorem entrywiseVecDiv_le_one [Semifield R] [LinearOrder R] [IsStrictOrderedRing R]
     {u v : m → R} (hv : ∀ i, 0 < v i) (huv : ∀ i, u i ≤ v i) (i : m) :
     entrywiseVecDiv u v i ≤ 1 :=
@@ -437,7 +440,8 @@ theorem entrywiseDiv_nonneg [Semifield R] [LinearOrder R] [IsStrictOrderedRing R
 /-- Under strictly positive denominators `0 < B i j`, `A i j ≤ B i j` implies
 `entrywiseDiv A B i j ≤ 1`. -/
 theorem entrywiseDiv_le_one [Semifield R] [LinearOrder R] [IsStrictOrderedRing R]
-    {A B : Matrix m n R} (hB : ∀ i j, 0 < B i j) (hAB : ∀ i j, A i j ≤ B i j) (i : m) (j : n) :
+    {A B : Matrix m n R} (hB : ∀ i j, 0 < B i j) (hAB : ∀ i j, A i j ≤ B i j)
+    (i : m) (j : n) :
     entrywiseDiv A B i j ≤ 1 :=
   (div_le_one₀ (hB i j)).mpr (hAB i j)
 
@@ -466,7 +470,8 @@ variable {m n R : Type*}
 @[expose]
 def IsBinaryVec [Zero R] [One R] (x : m → R) : Prop := ∀ i, x i = 0 ∨ x i = 1
 
-/-- A vector `x : m → R` lies in the unit box if every coordinate satisfies `0 ≤ x i ∧ x i ≤ 1`. -/
+/-- A vector `x : m → R` lies in the unit box if every coordinate satisfies
+`0 ≤ x i ∧ x i ≤ 1`. -/
 @[expose]
 def IsUnitBoxVec [Zero R] [One R] [LE R] (x : m → R) : Prop := ∀ i, 0 ≤ x i ∧ x i ≤ 1
 
@@ -493,6 +498,15 @@ lemma isUnitBoxVec_def [Zero R] [One R] [LE R] (x : m → R) :
 @[grind =]
 lemma isUnitBoxVec_iff [Zero R] [One R] [LE R] (x : m → R) :
     IsUnitBoxVec x ↔ ∀ i, 0 ≤ x i ∧ x i ≤ 1 := Iff.rfl
+
+/-- Reindexing a binary vector preserves binarity. -/
+theorem isBinaryVec_comp {α : Type*} [Zero R] [One R] (f : α → m) {x : m → R}
+    (hx : IsBinaryVec x) : IsBinaryVec (x ∘ f) := fun a ↦ hx (f a)
+
+/-- Reindexing by an equivalence preserves and reflects binarity. -/
+theorem isBinaryVec_comp_equiv_iff {α : Type*} [Zero R] [One R] (e : α ≃ m) {x : m → R} :
+    IsBinaryVec (x ∘ e) ↔ IsBinaryVec x :=
+  ⟨fun h i ↦ by simpa using h (e.symm i), isBinaryVec_comp e⟩
 
 lemma isBinaryMatrix_def [Zero R] [One R] (A : Matrix m n R) :
     IsBinaryMatrix A = (∀ i j, A i j = 0 ∨ A i j = 1) := rfl
@@ -621,8 +635,8 @@ theorem lpRelaxation_le_bound {X : Type*} [Preorder α] {S RSet : Set X} {f : X 
 
 /-- If a maximizer `xRel` of a relaxation `RSet ⊇ S` is already feasible in `S`, then `xRel` is
 globally optimal for `S` (exactness / integrality certificate). -/
-theorem isMaxOn_of_relaxation_max {X : Type*} [Preorder α] {S RSet : Set X} {f : X → α} {xRel : X}
-    (hSR : S ⊆ RSet) (hmax : IsMaxOn f RSet xRel) (hxRel : xRel ∈ S) :
+theorem isMaxOn_of_relaxation_max {X : Type*} [Preorder α] {S RSet : Set X} {f : X → α}
+    {xRel : X} (hSR : S ⊆ RSet) (hmax : IsMaxOn f RSet xRel) (hxRel : xRel ∈ S) :
     xRel ∈ S ∧ IsMaxOn f S xRel :=
   ⟨hxRel, hmax.of_subset hSR⟩
 
@@ -632,8 +646,8 @@ end BinaryOptimization
 
 section Witnesses
 
-/-- Positive witness on `Fin 1 × Fin 1`: the `1 × 1` all-ones matrix is binary and lies in the unit
-box. -/
+/-- Positive witness on `Fin 1 × Fin 1`: the `1 × 1` all-ones matrix is binary and lies in
+the unit box. -/
 theorem isBinaryMatrix_of_one_fin_one (R : Type*) [Zero R] [One R] [Preorder R] [ZeroLEOneClass R] :
     IsBinaryMatrix (Matrix.of (fun (_ : Fin 1) (_ : Fin 1) ↦ (1 : R))) ∧
       IsUnitBoxMatrix (Matrix.of (fun (_ : Fin 1) (_ : Fin 1) ↦ (1 : R))) :=
@@ -655,8 +669,8 @@ theorem not_isBinaryMatrix_of_two_fin_one (R : Type*) [Ring R] [LinearOrder R]
   · exact two_ne_zero h0
   · simp at h1
 
-/-- Negative witness on `Fin 1 × Fin 1`: the `1 × 1` matrix with entry `2` does not lie in the unit
-box over any strictly ordered ring. -/
+/-- Negative witness on `Fin 1 × Fin 1`: the `1 × 1` matrix with entry `2` does not lie in
+the unit box over any strictly ordered ring. -/
 theorem not_isUnitBoxMatrix_of_two_fin_one (R : Type*) [Ring R] [LinearOrder R]
     [IsStrictOrderedRing R] :
     ¬ IsUnitBoxMatrix (Matrix.of (fun (_ : Fin 1) (_ : Fin 1) ↦ (2 : R))) := fun h ↦

@@ -28,6 +28,11 @@ Foundational results for square standard Gaussian matrices `TauCeti.Probability.
    `map_transpose_mulVec_single_haarOrthogonalMeasure`), and independence of singular vector
    columns/rows from the singular-value spectrum (`hasLaw_svd_col_and_indep_singularValues`).
 4. Non-degenerate concrete `2 × 2` witness `Matrix.diagonal ![3, 1]`.
+
+## References
+
+* Christian E. Häggblom, *Gaussian Critical-Threshold Instability in Real Phase Retrieval*,
+  arXiv:2609.28198 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,7 +179,7 @@ private lemma charpoly_eq_prod_singularValue_sq {s : ℕ} (G : SqMat s) :
   let U : SqMat s := (hH.eigenvectorUnitary : SqMat s)
   have hU_inv : U * Uᵀ = 1 := by
     simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-      Matrix.mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.2
+      Matrix.mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.property
   have hU_unit : IsUnit U.det := isUnit_iff_ne_zero.mpr fun h0 ↦ by
     have h1 : U.det * Uᵀ.det = 1 := by rw [← Matrix.det_mul, hU_inv, Matrix.det_one]
     simp [h0] at h1
@@ -302,10 +307,8 @@ theorem ae_strictAnti_decreasingSingularValues_stdGaussianMatrix (s : ℕ) :
           (MvPolynomial.measurableSet_setOfPred_eval_eq_zero P_res).nullMeasurableSet, hnull_pi]))
     filter_upwards [ae_isUnit_det_stdGaussianMatrix s, hae_res] with G hunit hres
     have hpos : ∀ k : Fin s, 0 < decreasingSingularValues G k := fun k ↦ by
-      rw [decreasingSingularValues_apply, Matrix.singularValue_pos_iff]
-      have hli : LinearIndependent ℝ G.col :=
-        Matrix.linearIndependent_col_iff_isUnit.mpr ((Matrix.isUnit_iff_isUnit_det G).mpr hunit)
-      rw [Matrix.rank, Matrix.range_mulVecLin, finrank_span_eq_card hli, Fintype.card_fin]
+      rw [decreasingSingularValues_apply, Matrix.singularValue_pos_iff,
+        Matrix.rank_of_isUnit G ((Matrix.isUnit_iff_isUnit_det G).mpr hunit), Fintype.card_fin]
       exact k.isLt
     refine ⟨hpos, ?_⟩
     have hcop : IsCoprime (G * Gᵀ).charpoly (G * Gᵀ).charpoly.derivative := by
@@ -622,7 +625,7 @@ theorem ae_svdLeft_mul_diag_mul_svdRight_transpose_eq (s : ℕ) :
 
 private lemma measurable_entry_orth (s : ℕ) (i j : Fin s) :
     Measurable (fun Q : Orth s ↦ (Q : SqMat s) i j) :=
-  (Matrix.measurable_apply (i := i) (j := j)).comp measurable_subtype_coe
+  (Matrix.measurable_apply (i := i) (j := j)).comp measurable_subtypeVal
 
 private lemma measurable_mul_orthogonalGroup (s : ℕ) :
     Measurable (fun p : Orth s × Orth s ↦ p.1 * p.2) :=
@@ -843,10 +846,10 @@ theorem exists_haar_svd_stdGaussianMatrix (s : ℕ) :
   refine (lintegral_congr fun Q₂ ↦ ?_).trans (by rw [lintegral_const, measure_univ, mul_one])
   have hQ₁ : (Q₁ : SqMat s)ᵀ * (Q₁ : SqMat s) = 1 := by
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-      Matrix.mem_unitaryGroup_iff'.mp Q₁.2
+      Matrix.mem_unitaryGroup_iff'.mp Q₁.property
   have hQ₂ : ((Q₂ : SqMat s)ᵀ)ᵀ * (Q₂ : SqMat s)ᵀ = 1 := by
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-      Matrix.mem_unitaryGroup_iff.mp Q₂.2
+      Matrix.mem_unitaryGroup_iff.mp Q₂.property
   exact ((TauCeti.Probability.measurePreserving_mul_right_stdGaussianMatrix (m := s) hQ₂).comp
     (TauCeti.Probability.measurePreserving_mul_left_stdGaussianMatrix (n := s)
       hQ₁)).measure_preimage hA.nullMeasurableSet

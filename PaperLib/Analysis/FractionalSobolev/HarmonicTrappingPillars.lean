@@ -107,6 +107,9 @@ pillar module provides:
   *Comm. Pure Appl. Math.* **45** (1992), 1205–1215 (Thm. 1).
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Ch. VI, §§2–3; K. Yosida,
   *Functional Analysis*, Springer (1980), Ch. IX, §11.
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

@@ -61,6 +61,11 @@ Ramachandra's Gaussian-kernel contour reflection for $L(s, \chi)^2$:
   `DirichletCharacter.LFunction_one_sub_sq_eq_archFactorSq`,
   `DirichletCharacter.norm_divisor_tail_mul_rpow_le`: functional-equation factor estimates and
   divisor tail decay.
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,7 +278,7 @@ theorem pow_one_add_abs_mul_exp_neg_sq_le (K : ℕ) (v : ℝ) :
   have hpow : (1 + |v|) ^ K ≤ m ^ K * Real.exp ((K : ℝ) / m * |v|) := by
     calc (1 + |v|) ^ K ≤ (m * Real.exp (|v| / m)) ^ K := pow_le_pow_left₀ (by positivity) h1 K
       _ = m ^ K * Real.exp ((K : ℝ) / m * |v|) := by
-          rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+          rw [mul_pow, ← exp_natCast_mul]; congr 2; ring
   have hKm : (K : ℝ) / m ≤ 1 / 2 := by rw [div_le_div_iff₀ hm_pos two_pos]; dsimp [m]; linarith
   have hexp_le : (K : ℝ) / m * |v| - v ^ 2 ≤ 1 - |v| := by
     have := mul_le_mul_of_nonneg_right hKm (abs_nonneg v)

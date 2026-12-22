@@ -885,7 +885,7 @@ theorem measurable_restrict_Ici_riemannZetaArg :
     ext ⟨T, hT⟩
     exact riemannZetaArg_eq_sub_theta hT
   rw [heq]
-  exact measurable_riemannZetaArg_model.comp measurable_subtype_coe
+  exact measurable_riemannZetaArg_model.comp measurable_subtypeVal
 
 /-- `riemannZetaArg` is a.e. strongly measurable on `[0, ∞)`. -/
 theorem aestronglyMeasurable_riemannZetaArg_Ici :

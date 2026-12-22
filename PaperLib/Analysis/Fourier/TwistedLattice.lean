@@ -46,6 +46,11 @@ one-dimensional trigonometric lattice sums over `ℤ`:
 * `TwistedLattice.summable_inv_sq_mul_exp`, `TwistedLattice.tsum_inv_sq_mul_exp`,
   `TwistedLattice.tendsto_sum_inv_mul_exp`: untwisted quadratic and linear lattice sums.
 * `TwistedLattice.twistedLattice_half_pi_witness`: explicit evaluation at `θ = 1/2`, `x = π`.
+
+## References
+
+* Etienne Granet, *Wavelet representation of hardcore bosons*, arXiv:2303.17494 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -554,7 +559,7 @@ private lemma tendsto_sum_exp_mul_div_add_of_mem_Ioo {θ y : ℝ} (hθ0 : 0 < θ
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     have hm_pow : Complex.exp (Complex.I * Real.pi * (m : ℂ)) = (-1 : ℂ) ^ m := by
       rw [show Complex.I * Real.pi * (m : ℂ) = (m : ℂ) * (Real.pi * Complex.I) by ring,
-        Complex.exp_int_mul, Complex.exp_pi_mul_I]
+        exp_intCast_mul, Complex.exp_pi_mul_I]
     rw [← hm_pow, mul_div_assoc', ← Complex.exp_add]
     congr 2
     ring
@@ -708,7 +713,7 @@ theorem hasSum_exp_mul_div_add_sq {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (x 
     have he_inv : Complex.exp (-Complex.I * Real.pi * θ) = e⁻¹ := by
       rw [← Complex.exp_neg]; congr 1; ring
     have he_neg2 : Complex.exp (-2 * Real.pi * Complex.I * θ) = e⁻¹ ^ 2 := by
-      rw [← Complex.exp_neg, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Complex.exp_neg, ← exp_natCast_mul]; congr 1; push_cast; ring
     have hsin_eq : (Real.sin (Real.pi * θ) : ℂ) = (e - e⁻¹) / (2 * Complex.I) := by
       rw [ofReal_sin_eq_exp_sub (Real.pi * θ), Complex.ofReal_mul, ← mul_assoc,
         show -(Complex.I * (Real.pi : ℂ) * θ) = -Complex.I * Real.pi * θ by ring, ← he_inv]
@@ -729,7 +734,7 @@ theorem hasSum_exp_mul_div_add_sq {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (x 
   let h : C(AddCircle (2 * Real.pi), ℂ) :=
     ⟨AddCircle.liftIco (2 * Real.pi) 0 f0,
       AddCircle.liftIco_zero_continuous hf0_end (by fun_prop)⟩
-  have hcoeff : ∀ m : ℤ, fourierCoeff h m = 1 / ((m : ℂ) + θ) ^ 2 := by
+  have hcoeff : ∀ m : ℤ, AddCircle.fourierCoeff h m = 1 / ((m : ℂ) + θ) ^ 2 := by
     intro m
     have hmθ := add_real_ne_zero_of_mem_Ioo hθ0 hθ1 m
     let ω : ℂ := -Complex.I * ((m : ℂ) + θ)
@@ -751,15 +756,15 @@ theorem hasSum_exp_mul_div_add_sq {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (x 
         G (2 * Real.pi) - G 0 :=
       intervalIntegral.integral_eq_sub_of_hasDerivAt hG
         (Continuous.intervalIntegrable (by fun_prop) _ _)
-    have hfc : fourierCoeff h m =
+    have hfc : AddCircle.fourierCoeff h m =
         (1 / (2 * Real.pi)) • ∫ y in (0 : ℝ)..(2 * Real.pi), (A + B * y) * Complex.exp (ω * y) := by
-      have h1 := fourierCoeff_liftIco_eq (T := 2 * Real.pi) (a := 0) f0 m
-      rw [fourierCoeffOn_eq_integral, sub_zero, zero_add] at h1
-      change fourierCoeff h m = _ at h1
+      have h1 := AddCircle.fourierCoeff_liftIco_eq (T := 2 * Real.pi) (a := 0) f0 m
+      rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, zero_add] at h1
+      change AddCircle.fourierCoeff h m = _ at h1
       rw [h1]
       congr 1
       refine intervalIntegral.integral_congr fun y _ ↦ ?_
-      rw [smul_eq_mul, fourier_coe_apply]
+      rw [smul_eq_mul, AddCircle.fourier_coe_apply]
       dsimp [f0, ω]
       rw [← mul_assoc, mul_comm _ (A + B * (y : ℂ)), mul_assoc, ← Complex.exp_add]
       congr 2
@@ -815,10 +820,10 @@ theorem hasSum_exp_mul_div_add_sq {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (x 
     rw [hmul, hsin_exp]
     field_simp [hpiC, two_ne_zero, hsin_ne, hmθ]
     linear_combination -Complex.I_sq
-  have hsumm_coeff : Summable (fourierCoeff h) :=
+  have hsumm_coeff : Summable (AddCircle.fourierCoeff h) :=
     ((summable_exp_mul_div_add_sq hθ0 hθ1 0).congr fun m ↦ by simp).congr fun m ↦
       (hcoeff m).symm
-  have hpoint := (has_pointwise_sum_fourier_series_of_summable hsumm_coeff
+  have hpoint := (AddCircle.hasSum_fourier_series_apply_of_summable hsumm_coeff
     (x : AddCircle (2 * Real.pi))).mul_left (Complex.exp (Complex.I * x * θ))
   set n : ℤ := ⌊x / (2 * Real.pi)⌋
   set y : ℝ := x - 2 * Real.pi * n
@@ -902,7 +907,7 @@ theorem hasSum_exp_mul_div_add_sq {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (x 
         _ = _ := by rw [hexp_half]
   rw [hrhs_eq] at hpoint
   refine hpoint.congr_fun fun m ↦ ?_
-  rw [hcoeff m, smul_eq_mul, fourier_coe_apply, one_div_mul_eq_div, mul_div_assoc',
+  rw [hcoeff m, smul_eq_mul, AddCircle.fourier_coe_apply, one_div_mul_eq_div, mul_div_assoc',
     ← Complex.exp_add]
   congr 2
   push_cast
@@ -957,9 +962,9 @@ theorem tsum_inv_sq_mul_exp (x : ℝ) :
     ⟨div_nonneg hy.1 hpi.le, (div_le_one hpi).mpr hy.2.le⟩
   have hzeta := hasSum_one_div_pow_mul_fourier_mul_bernoulliFun (k := 2) (by norm_num) hu_mem
   let F : ℤ → ℂ := fun m ↦ Complex.exp (Complex.I * x * m) / (m : ℂ) ^ 2
-  have hF_eq : ∀ m : ℤ, 1 / (m : ℂ) ^ 2 * fourier m (u : AddCircle (1 : ℝ)) = F m := by
+  have hF_eq : ∀ m : ℤ, 1 / (m : ℂ) ^ 2 * AddCircle.fourier m (u : AddCircle (1 : ℝ)) = F m := by
     intro m
-    simp only [fourier_coe_apply, Complex.ofReal_one, div_one]
+    simp only [AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one]
     have hexp_u :
         Complex.exp (2 * Real.pi * Complex.I * m * u) = Complex.exp (Complex.I * y * m) := by
       congr 1; dsimp [u]; push_cast; field_simp [hpiC, two_ne_zero]
@@ -1016,10 +1021,10 @@ private lemma sum_erase_zero_pi_eq_zero (M : ℕ) :
     have h1 : Complex.exp (Complex.I * Real.pi * ((-m : ℤ) : ℂ)) = (-1 : ℂ) ^ (-m) := by
       rw [show Complex.I * Real.pi * ((-m : ℤ) : ℂ) =
         ((-m : ℤ) : ℂ) * (Real.pi * Complex.I) by ring,
-        Complex.exp_int_mul, Complex.exp_pi_mul_I]
+        exp_intCast_mul, Complex.exp_pi_mul_I]
     have h2 : Complex.exp (Complex.I * Real.pi * (m : ℂ)) = (-1 : ℂ) ^ m := by
       rw [show Complex.I * Real.pi * (m : ℂ) = (m : ℂ) * (Real.pi * Complex.I) by ring,
-        Complex.exp_int_mul, Complex.exp_pi_mul_I]
+        exp_intCast_mul, Complex.exp_pi_mul_I]
     have hp : (-1 : ℂ) ^ (-m) = (-1 : ℂ) ^ m := by
       rw [zpow_neg, ← inv_zpow, show (-1 : ℂ)⁻¹ = -1 by norm_num]
     rw [h1, h2, hp, Int.cast_neg, div_neg]

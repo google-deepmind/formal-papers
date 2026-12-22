@@ -55,6 +55,12 @@ three-dimensional fast diagonalization of Kronecker sums on product index spaces
   `Matrix.tendsto_l2CondNumber_leftPrecond_zero`.
 * `Matrix.fastDiag_fin_two_witness`, `Matrix.not_isUnit_kroneckerSum3_fin_two_witness`,
   `Matrix.exists_fastDiag_fin_two_witnesses`.
+
+## References
+
+* Ivo Dravins, Marcel Koch, Victoria Griehl, Katharina Kormann, *Performance evaluation of
+  mixed-precision Runge-Kutta methods for the solution of partial differential equations*,
+  arXiv:2412.16638 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -654,23 +660,23 @@ section LexIndex3
 /-- Bound certifying that the 3D lexicographical offset `i.1 + j.1 * n₁ + k.1 * (n₂ * n₁)` lies
 strictly below `n₃ * n₂ * n₁`. -/
 theorem lexIndex3_lt {n₁ n₂ n₃ : ℕ} (k : Fin n₃) (j : Fin n₂) (i : Fin n₁) :
-    i.1 + j.1 * n₁ + k.1 * (n₂ * n₁) < n₃ * n₂ * n₁ := by
-  have h1 : i.1 + j.1 * n₁ < n₂ * n₁ := by
+    i.val + j.val * n₁ + k.val * (n₂ * n₁) < n₃ * n₂ * n₁ := by
+  have h1 : i.val + j.val * n₁ < n₂ * n₁ := by
     calc
-      i.1 + j.1 * n₁ < n₁ + j.1 * n₁ := Nat.add_lt_add_right i.isLt _
-      _ = (j.1 + 1) * n₁ := by ring
+      i.val + j.val * n₁ < n₁ + j.val * n₁ := Nat.add_lt_add_right i.isLt _
+      _ = (j.val + 1) * n₁ := by ring
       _ ≤ n₂ * n₁ := Nat.mul_le_mul_right n₁ j.isLt
   calc
-    i.1 + j.1 * n₁ + k.1 * (n₂ * n₁)
-      < n₂ * n₁ + k.1 * (n₂ * n₁) := Nat.add_lt_add_right h1 _
-    _ = (k.1 + 1) * (n₂ * n₁) := by ring
+    i.val + j.val * n₁ + k.val * (n₂ * n₁)
+      < n₂ * n₁ + k.val * (n₂ * n₁) := Nat.add_lt_add_right h1 _
+    _ = (k.val + 1) * (n₂ * n₁) := by ring
     _ ≤ n₃ * (n₂ * n₁) := Nat.mul_le_mul_right _ k.isLt
     _ = n₃ * n₂ * n₁ := by ring
 
 /-- Bound certifying that the cubic 3D lexicographical offset `i.1 + j.1 * n + k.1 * n ^ 2` lies
 strictly below `n * n * n`. -/
 theorem lexIndex3_cube_lt {n : ℕ} (k j i : Fin n) :
-    i.1 + j.1 * n + k.1 * n ^ 2 < n * n * n := by
+    i.val + j.val * n + k.val * n ^ 2 < n * n * n := by
   rw [sq]
   exact lexIndex3_lt k j i
 
@@ -689,22 +695,22 @@ theorem lexIndex3_div_lt {n₁ n₂ n₃ m : ℕ} (hm : m < n₃ * n₂ * n₁) 
 Fin (n₃ * n₂ * n₁)` sending `((k, j), i)` to `i + j * n₁ + k * (n₂ * n₁)` with explicit
 `Nat.div`/`Nat.mod` inverse. -/
 def lexIndex3Equiv (n₁ n₂ n₃ : ℕ) : ((Fin n₃ × Fin n₂) × Fin n₁) ≃ Fin (n₃ * n₂ * n₁) where
-  toFun x := ⟨x.2.1 + x.1.2.1 * n₁ + x.1.1.1 * (n₂ * n₁), lexIndex3_lt x.1.1 x.1.2 x.2⟩
+  toFun x := ⟨x.2.val + x.1.2.val * n₁ + x.1.1.val * (n₂ * n₁), lexIndex3_lt x.1.1 x.1.2 x.2⟩
   invFun idx :=
-    ((⟨idx.1 / (n₂ * n₁), lexIndex3_div_lt idx.isLt⟩,
-      ⟨(idx.1 / n₁) % n₂, Nat.mod_lt _ (lexIndex3_pos_of_lt idx.isLt).2.1⟩),
-      ⟨idx.1 % n₁, Nat.mod_lt _ (lexIndex3_pos_of_lt idx.isLt).1⟩)
+    ((⟨idx.val / (n₂ * n₁), lexIndex3_div_lt idx.isLt⟩,
+      ⟨(idx.val / n₁) % n₂, Nat.mod_lt _ (lexIndex3_pos_of_lt idx.isLt).2.1⟩),
+      ⟨idx.val % n₁, Nat.mod_lt _ (lexIndex3_pos_of_lt idx.isLt).1⟩)
   left_inv := fun ⟨⟨k, j⟩, i⟩ ↦ by
     have hn₁ : 0 < n₁ := Nat.pos_of_ne_zero fun h ↦ Fin.elim0 (h ▸ i)
     have hn₂ : 0 < n₂ := Nat.pos_of_ne_zero fun h ↦ Fin.elim0 (h ▸ j)
     have hn₂₁ : 0 < n₂ * n₁ := Nat.mul_pos hn₂ hn₁
-    have hij : i.1 + j.1 * n₁ < n₂ * n₁ := by
+    have hij : i.val + j.val * n₁ < n₂ * n₁ := by
       calc
-        i.1 + j.1 * n₁ < n₁ + j.1 * n₁ := Nat.add_lt_add_right i.isLt _
-        _ = (j.1 + 1) * n₁ := by ring
+        i.val + j.val * n₁ < n₁ + j.val * n₁ := Nat.add_lt_add_right i.isLt _
+        _ = (j.val + 1) * n₁ := by ring
         _ ≤ n₂ * n₁ := Nat.mul_le_mul_right n₁ j.isLt
-    have hdiv_n₁ : (i.1 + j.1 * n₁ + k.1 * (n₂ * n₁)) / n₁ = j.1 + k.1 * n₂ := by
-      rw [show i.1 + j.1 * n₁ + k.1 * (n₂ * n₁) = i.1 + (j.1 + k.1 * n₂) * n₁ by ring,
+    have hdiv_n₁ : (i.val + j.val * n₁ + k.val * (n₂ * n₁)) / n₁ = j.val + k.val * n₂ := by
+      rw [show i.val + j.val * n₁ + k.val * (n₂ * n₁) = i.val + (j.val + k.val * n₂) * n₁ by ring,
         Nat.add_mul_div_right _ _ hn₁, Nat.div_eq_of_lt i.isLt, Nat.zero_add]
     refine Prod.ext (Prod.ext (Fin.ext ?_) (Fin.ext ?_)) (Fin.ext ?_)
     · dsimp only
@@ -712,52 +718,52 @@ def lexIndex3Equiv (n₁ n₂ n₃ : ℕ) : ((Fin n₃ × Fin n₂) × Fin n₁)
     · dsimp only
       rw [hdiv_n₁, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.isLt]
     · dsimp only
-      rw [show i.1 + j.1 * n₁ + k.1 * (n₂ * n₁) = i.1 + (j.1 + k.1 * n₂) * n₁ by ring,
+      rw [show i.val + j.val * n₁ + k.val * (n₂ * n₁) = i.val + (j.val + k.val * n₂) * n₁ by ring,
         Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.isLt]
   right_inv idx := by
     refine Fin.ext ?_
     dsimp only
-    have hdiv_assoc : idx.1 / (n₂ * n₁) = (idx.1 / n₁) / n₂ := by
+    have hdiv_assoc : idx.val / (n₂ * n₁) = (idx.val / n₁) / n₂ := by
       rw [mul_comm n₂ n₁, Nat.div_div_eq_div_mul]
     calc
-      idx.1 % n₁ + (idx.1 / n₁ % n₂) * n₁ + idx.1 / (n₂ * n₁) * (n₂ * n₁)
-        = idx.1 % n₁ + ((idx.1 / n₁) % n₂ + n₂ * ((idx.1 / n₁) / n₂)) * n₁ := by
+      idx.val % n₁ + (idx.val / n₁ % n₂) * n₁ + idx.val / (n₂ * n₁) * (n₂ * n₁)
+        = idx.val % n₁ + ((idx.val / n₁) % n₂ + n₂ * ((idx.val / n₁) / n₂)) * n₁ := by
             rw [hdiv_assoc]; ring
-      _ = idx.1 % n₁ + n₁ * (idx.1 / n₁) := by
-            rw [Nat.mod_add_div (idx.1 / n₁) n₂, mul_comm (idx.1 / n₁) n₁]
-      _ = idx.1 := Nat.mod_add_div idx.1 n₁
+      _ = idx.val % n₁ + n₁ * (idx.val / n₁) := by
+            rw [Nat.mod_add_div (idx.val / n₁) n₂, mul_comm (idx.val / n₁) n₁]
+      _ = idx.val := Nat.mod_add_div idx.val n₁
 
 /-- Definitional unfolding of `Matrix.lexIndex3Equiv` on `((k, j), i)`. -/
 theorem lexIndex3Equiv_def (n₁ n₂ n₃ : ℕ) (x : (Fin n₃ × Fin n₂) × Fin n₁) :
     lexIndex3Equiv n₁ n₂ n₃ x =
-      ⟨x.2.1 + x.1.2.1 * n₁ + x.1.1.1 * (n₂ * n₁), lexIndex3_lt x.1.1 x.1.2 x.2⟩ :=
+      ⟨x.2.val + x.1.2.val * n₁ + x.1.1.val * (n₂ * n₁), lexIndex3_lt x.1.1 x.1.2 x.2⟩ :=
   rfl
 
 /-- Evaluation of `Matrix.lexIndex3Equiv`. -/
 theorem lexIndex3Equiv_apply (n₁ n₂ n₃ : ℕ) (k : Fin n₃) (j : Fin n₂) (i : Fin n₁) :
     lexIndex3Equiv n₁ n₂ n₃ ((k, j), i) =
-      ⟨i.1 + j.1 * n₁ + k.1 * (n₂ * n₁), lexIndex3_lt k j i⟩ :=
+      ⟨i.val + j.val * n₁ + k.val * (n₂ * n₁), lexIndex3_lt k j i⟩ :=
   rfl
 
 /-- Underlying `ℕ`-valued index formula for `Matrix.lexIndex3Equiv`. -/
 @[simp, grind =]
 theorem val_lexIndex3Equiv (n₁ n₂ n₃ : ℕ) (x : (Fin n₃ × Fin n₂) × Fin n₁) :
-    (lexIndex3Equiv n₁ n₂ n₃ x : ℕ) = x.2.1 + x.1.2.1 * n₁ + x.1.1.1 * (n₂ * n₁) :=
+    (lexIndex3Equiv n₁ n₂ n₃ x : ℕ) = x.2.val + x.1.2.val * n₁ + x.1.1.val * (n₂ * n₁) :=
   rfl
 
 /-- Explicit `Nat.div`/`Nat.mod` inverse formula for `Matrix.lexIndex3Equiv`. -/
 @[simp, grind =]
 theorem lexIndex3Equiv_symm_apply (n₁ n₂ n₃ : ℕ) (idx : Fin (n₃ * n₂ * n₁)) :
     (lexIndex3Equiv n₁ n₂ n₃).symm idx =
-      ((⟨idx.1 / (n₂ * n₁), lexIndex3_div_lt idx.isLt⟩,
-        ⟨(idx.1 / n₁) % n₂, Nat.mod_lt _ (lexIndex3_pos_of_lt idx.isLt).2.1⟩),
-        ⟨idx.1 % n₁, Nat.mod_lt _ (lexIndex3_pos_of_lt idx.isLt).1⟩) :=
+      ((⟨idx.val / (n₂ * n₁), lexIndex3_div_lt idx.isLt⟩,
+        ⟨(idx.val / n₁) % n₂, Nat.mod_lt _ (lexIndex3_pos_of_lt idx.isLt).2.1⟩),
+        ⟨idx.val % n₁, Nat.mod_lt _ (lexIndex3_pos_of_lt idx.isLt).1⟩) :=
   rfl
 
 /-- Cubic lexicographical index formula: `(lexIndex3Equiv n n n ((k, j), i) : ℕ) =
 i.1 + j.1 * n + k.1 * n ^ 2`. -/
 theorem val_lexIndex3Equiv_cube (n : ℕ) (k j i : Fin n) :
-    (lexIndex3Equiv n n n ((k, j), i) : ℕ) = i.1 + j.1 * n + k.1 * n ^ 2 := by
+    (lexIndex3Equiv n n n ((k, j), i) : ℕ) = i.val + j.val * n + k.val * n ^ 2 := by
   rw [val_lexIndex3Equiv, sq]
 
 section FlatMulVec
@@ -768,7 +774,7 @@ variable {R : Type*} [Semiring R]
 theorem kronRight_mulVec_comp_lexIndex3Equiv (n₁ n₂ n₃ : ℕ) (A : Matrix (Fin n₁) (Fin n₁) R)
     (x : Fin (n₃ * n₂ * n₁) → R) (k : Fin n₃) (j : Fin n₂) (i : Fin n₁) :
     (kronRight (Fin n₃) (Fin n₂) A *ᵥ (x ∘ lexIndex3Equiv n₁ n₂ n₃)) ((k, j), i) =
-      ∑ i' : Fin n₁, A i i' * x ⟨i'.1 + j.1 * n₁ + k.1 * (n₂ * n₁), lexIndex3_lt k j i'⟩ := by
+      ∑ i' : Fin n₁, A i i' * x ⟨i'.val + j.val * n₁ + k.val * (n₂ * n₁), lexIndex3_lt k j i'⟩ := by
   rw [kronRight_mulVec_apply]
   rfl
 
@@ -777,7 +783,7 @@ theorem kronRight_mulVec_comp_lexIndex3Equiv (n₁ n₂ n₃ : ℕ) (A : Matrix 
 theorem kronMiddle_mulVec_comp_lexIndex3Equiv (n₁ n₂ n₃ : ℕ) (B : Matrix (Fin n₂) (Fin n₂) R)
     (x : Fin (n₃ * n₂ * n₁) → R) (k : Fin n₃) (j : Fin n₂) (i : Fin n₁) :
     (kronMiddle (Fin n₃) (Fin n₁) B *ᵥ (x ∘ lexIndex3Equiv n₁ n₂ n₃)) ((k, j), i) =
-      ∑ j' : Fin n₂, B j j' * x ⟨i.1 + j'.1 * n₁ + k.1 * (n₂ * n₁), lexIndex3_lt k j' i⟩ := by
+      ∑ j' : Fin n₂, B j j' * x ⟨i.val + j'.val * n₁ + k.val * (n₂ * n₁), lexIndex3_lt k j' i⟩ := by
   rw [kronMiddle_mulVec_apply]
   rfl
 
@@ -786,7 +792,7 @@ theorem kronMiddle_mulVec_comp_lexIndex3Equiv (n₁ n₂ n₃ : ℕ) (B : Matrix
 theorem kronLeft_mulVec_comp_lexIndex3Equiv (n₁ n₂ n₃ : ℕ) (C : Matrix (Fin n₃) (Fin n₃) R)
     (x : Fin (n₃ * n₂ * n₁) → R) (k : Fin n₃) (j : Fin n₂) (i : Fin n₁) :
     (kronLeft (Fin n₂) (Fin n₁) C *ᵥ (x ∘ lexIndex3Equiv n₁ n₂ n₃)) ((k, j), i) =
-      ∑ k' : Fin n₃, C k k' * x ⟨i.1 + j.1 * n₁ + k'.1 * (n₂ * n₁), lexIndex3_lt k' j i⟩ := by
+      ∑ k' : Fin n₃, C k k' * x ⟨i.val + j.val * n₁ + k'.val * (n₂ * n₁), lexIndex3_lt k' j i⟩ := by
   rw [kronLeft_mulVec_apply]
   rfl
 
@@ -794,7 +800,7 @@ theorem kronLeft_mulVec_comp_lexIndex3Equiv (n₁ n₂ n₃ : ℕ) (C : Matrix (
 theorem kronRight_mulVec_comp_lexIndex3Equiv_cube (n : ℕ) (A : Matrix (Fin n) (Fin n) R)
     (x : Fin (n * n * n) → R) (k j i : Fin n) :
     (kronRight (Fin n) (Fin n) A *ᵥ (x ∘ lexIndex3Equiv n n n)) ((k, j), i) =
-      ∑ i' : Fin n, A i i' * x ⟨i'.1 + j.1 * n + k.1 * n ^ 2, lexIndex3_cube_lt k j i'⟩ := by
+      ∑ i' : Fin n, A i i' * x ⟨i'.val + j.val * n + k.val * n ^ 2, lexIndex3_cube_lt k j i'⟩ := by
   rw [kronRight_mulVec_comp_lexIndex3Equiv]
   refine Finset.sum_congr rfl fun i' _ ↦ ?_
   congr 2
@@ -804,7 +810,7 @@ theorem kronRight_mulVec_comp_lexIndex3Equiv_cube (n : ℕ) (A : Matrix (Fin n) 
 theorem kronMiddle_mulVec_comp_lexIndex3Equiv_cube (n : ℕ) (B : Matrix (Fin n) (Fin n) R)
     (x : Fin (n * n * n) → R) (k j i : Fin n) :
     (kronMiddle (Fin n) (Fin n) B *ᵥ (x ∘ lexIndex3Equiv n n n)) ((k, j), i) =
-      ∑ j' : Fin n, B j j' * x ⟨i.1 + j'.1 * n + k.1 * n ^ 2, lexIndex3_cube_lt k j' i⟩ := by
+      ∑ j' : Fin n, B j j' * x ⟨i.val + j'.val * n + k.val * n ^ 2, lexIndex3_cube_lt k j' i⟩ := by
   rw [kronMiddle_mulVec_comp_lexIndex3Equiv]
   refine Finset.sum_congr rfl fun j' _ ↦ ?_
   congr 2
@@ -814,7 +820,7 @@ theorem kronMiddle_mulVec_comp_lexIndex3Equiv_cube (n : ℕ) (B : Matrix (Fin n)
 theorem kronLeft_mulVec_comp_lexIndex3Equiv_cube (n : ℕ) (C : Matrix (Fin n) (Fin n) R)
     (x : Fin (n * n * n) → R) (k j i : Fin n) :
     (kronLeft (Fin n) (Fin n) C *ᵥ (x ∘ lexIndex3Equiv n n n)) ((k, j), i) =
-      ∑ k' : Fin n, C k k' * x ⟨i.1 + j.1 * n + k'.1 * n ^ 2, lexIndex3_cube_lt k' j i⟩ := by
+      ∑ k' : Fin n, C k k' * x ⟨i.val + j.val * n + k'.val * n ^ 2, lexIndex3_cube_lt k' j i⟩ := by
   rw [kronLeft_mulVec_comp_lexIndex3Equiv]
   refine Finset.sum_congr rfl fun k' _ ↦ ?_
   congr 2
@@ -834,7 +840,7 @@ theorem reindex_lexIndex3Equiv_kronRight_mulVec (n₁ n₂ n₃ : ℕ) (A : Matr
     ((kronRight (Fin n₃) (Fin n₂) A).reindex
         (lexIndex3Equiv n₁ n₂ n₃) (lexIndex3Equiv n₁ n₂ n₃) *ᵥ x)
       (lexIndex3Equiv n₁ n₂ n₃ ((k, j), i)) =
-      ∑ i' : Fin n₁, A i i' * x ⟨i'.1 + j.1 * n₁ + k.1 * (n₂ * n₁), lexIndex3_lt k j i'⟩ := by
+      ∑ i' : Fin n₁, A i i' * x ⟨i'.val + j.val * n₁ + k.val * (n₂ * n₁), lexIndex3_lt k j i'⟩ := by
   rw [reindex_mulVec_apply_equiv, kronRight_mulVec_comp_lexIndex3Equiv]
 
 /-- Reindexed flat-array `mulVec` formula for `Matrix.kronMiddle`. -/
@@ -843,7 +849,7 @@ theorem reindex_lexIndex3Equiv_kronMiddle_mulVec (n₁ n₂ n₃ : ℕ) (B : Mat
     ((kronMiddle (Fin n₃) (Fin n₁) B).reindex
         (lexIndex3Equiv n₁ n₂ n₃) (lexIndex3Equiv n₁ n₂ n₃) *ᵥ x)
       (lexIndex3Equiv n₁ n₂ n₃ ((k, j), i)) =
-      ∑ j' : Fin n₂, B j j' * x ⟨i.1 + j'.1 * n₁ + k.1 * (n₂ * n₁), lexIndex3_lt k j' i⟩ := by
+      ∑ j' : Fin n₂, B j j' * x ⟨i.val + j'.val * n₁ + k.val * (n₂ * n₁), lexIndex3_lt k j' i⟩ := by
   rw [reindex_mulVec_apply_equiv, kronMiddle_mulVec_comp_lexIndex3Equiv]
 
 /-- Reindexed flat-array `mulVec` formula for `Matrix.kronLeft`. -/
@@ -852,7 +858,7 @@ theorem reindex_lexIndex3Equiv_kronLeft_mulVec (n₁ n₂ n₃ : ℕ) (C : Matri
     ((kronLeft (Fin n₂) (Fin n₁) C).reindex
         (lexIndex3Equiv n₁ n₂ n₃) (lexIndex3Equiv n₁ n₂ n₃) *ᵥ x)
       (lexIndex3Equiv n₁ n₂ n₃ ((k, j), i)) =
-      ∑ k' : Fin n₃, C k k' * x ⟨i.1 + j.1 * n₁ + k'.1 * (n₂ * n₁), lexIndex3_lt k' j i⟩ := by
+      ∑ k' : Fin n₃, C k k' * x ⟨i.val + j.val * n₁ + k'.val * (n₂ * n₁), lexIndex3_lt k' j i⟩ := by
   rw [reindex_mulVec_apply_equiv, kronLeft_mulVec_comp_lexIndex3Equiv]
 
 /-- Reindexed cubic flat-array `mulVec` formula for `Matrix.kronRight`. -/
@@ -861,7 +867,7 @@ theorem reindex_lexIndex3Equiv_kronRight_mulVec_cube (n : ℕ) (A : Matrix (Fin 
     ((kronRight (Fin n) (Fin n) A).reindex
         (lexIndex3Equiv n n n) (lexIndex3Equiv n n n) *ᵥ x)
       (lexIndex3Equiv n n n ((k, j), i)) =
-      ∑ i' : Fin n, A i i' * x ⟨i'.1 + j.1 * n + k.1 * n ^ 2, lexIndex3_cube_lt k j i'⟩ := by
+      ∑ i' : Fin n, A i i' * x ⟨i'.val + j.val * n + k.val * n ^ 2, lexIndex3_cube_lt k j i'⟩ := by
   rw [reindex_mulVec_apply_equiv, kronRight_mulVec_comp_lexIndex3Equiv_cube]
 
 /-- Reindexed cubic flat-array `mulVec` formula for `Matrix.kronMiddle`. -/
@@ -870,7 +876,7 @@ theorem reindex_lexIndex3Equiv_kronMiddle_mulVec_cube (n : ℕ) (B : Matrix (Fin
     ((kronMiddle (Fin n) (Fin n) B).reindex
         (lexIndex3Equiv n n n) (lexIndex3Equiv n n n) *ᵥ x)
       (lexIndex3Equiv n n n ((k, j), i)) =
-      ∑ j' : Fin n, B j j' * x ⟨i.1 + j'.1 * n + k.1 * n ^ 2, lexIndex3_cube_lt k j' i⟩ := by
+      ∑ j' : Fin n, B j j' * x ⟨i.val + j'.val * n + k.val * n ^ 2, lexIndex3_cube_lt k j' i⟩ := by
   rw [reindex_mulVec_apply_equiv, kronMiddle_mulVec_comp_lexIndex3Equiv_cube]
 
 /-- Reindexed cubic flat-array `mulVec` formula for `Matrix.kronLeft`. -/
@@ -879,7 +885,7 @@ theorem reindex_lexIndex3Equiv_kronLeft_mulVec_cube (n : ℕ) (C : Matrix (Fin n
     ((kronLeft (Fin n) (Fin n) C).reindex
         (lexIndex3Equiv n n n) (lexIndex3Equiv n n n) *ᵥ x)
       (lexIndex3Equiv n n n ((k, j), i)) =
-      ∑ k' : Fin n, C k k' * x ⟨i.1 + j.1 * n + k'.1 * n ^ 2, lexIndex3_cube_lt k' j i⟩ := by
+      ∑ k' : Fin n, C k k' * x ⟨i.val + j.val * n + k'.val * n ^ 2, lexIndex3_cube_lt k' j i⟩ := by
   rw [reindex_mulVec_apply_equiv, kronLeft_mulVec_comp_lexIndex3Equiv_cube]
 
 end FlatMulVec

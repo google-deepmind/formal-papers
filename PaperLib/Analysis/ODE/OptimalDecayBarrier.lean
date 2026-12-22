@@ -342,10 +342,10 @@ private lemma exists_neg_mem_barrierClassKDomain {h : E → ℝ}
 
 /-- Supremum `-inf_{r ∈ I} α r` of `-α` over the negative branch of `I`. -/
 noncomputable def extendedClassKLowerSup (α : ℝ → ℝ) (I : Set ℝ) : EReal :=
-  -⨅ r : I, (α r.1 : EReal)
+  -⨅ r : I, (α r.val : EReal)
 
 theorem extendedClassKLowerSup_def (α : ℝ → ℝ) (I : Set ℝ) :
-    extendedClassKLowerSup α I = -⨅ r : I, (α r.1 : EReal) := rfl
+    extendedClassKLowerSup α I = -⨅ r : I, (α r.val : EReal) := rfl
 
 /-- For any extended class-$\mathcal{K}$ function `α` on `ODE.barrierClassKDomain h`,
 `ODE.extendedClassKLowerSup α (barrierClassKDomain h)` is strictly positive. -/
@@ -354,7 +354,7 @@ theorem pos_extendedClassKLowerSup {h : E → ℝ} {α : ℝ → ℝ}
     0 < extendedClassKLowerSup α (barrierClassKDomain h) := by
   obtain ⟨r, hr, hr0⟩ := exists_neg_mem_barrierClassKDomain hα.zero_mem
   exact EReal.neg_pos.mpr <|
-    (iInf_le (fun s : barrierClassKDomain h ↦ (α s.1 : EReal)) ⟨r, hr⟩).trans_lt
+    (iInf_le (fun s : barrierClassKDomain h ↦ (α s.val : EReal)) ⟨r, hr⟩).trans_lt
       (by simpa using EReal.coe_lt_coe_iff.mpr (hα.neg_of_neg hr hr0))
 
 /-- Unique solvability of `α r = -y` on `barrierClassKDomain h ∩ Iic 0` for
@@ -366,7 +366,7 @@ theorem existsUnique_eq_neg_of_isExtendedClassKOn {h : E → ℝ} {α : ℝ → 
   rcases hy0.eq_or_lt with rfl | hypos
   · exact ⟨0, ⟨⟨hα.zero_mem, le_rfl⟩, by simp [hα.map_zero]⟩,
       fun r₁ hr₁ ↦ hα.strictMonoOn.injOn hr₁.1.1 hα.zero_mem (hr₁.2.trans (by simp [hα.map_zero]))⟩
-  · have hinf : ⨅ s : barrierClassKDomain h, (α s.1 : EReal) < (-y : EReal) := by
+  · have hinf : ⨅ s : barrierClassKDomain h, (α s.val : EReal) < (-y : EReal) := by
       rw [extendedClassKLowerSup_def, EReal.lt_neg_comm] at hy; simpa [EReal.coe_neg] using hy
     obtain ⟨⟨r₀, hr₀⟩, hlt⟩ := iInf_lt_iff.mp hinf
     have hαr₀ : α r₀ < -y := EReal.coe_lt_coe_iff.mp hlt
@@ -445,37 +445,39 @@ theorem isClassKOn_extendedClassKNegInv {h : E → ℝ} {α : ℝ → ℝ}
   have hsub_r : Icc r₁ 0 ⊆ barrierClassKDomain h := fun r hr ↦
     mem_barrierClassKDomain_of_mem_Icc hs₁.1 hα.zero_mem hr
   let φ : Icc r₁ 0 → Icc 0 y₁ := fun r ↦
-    ⟨-α r.1, ⟨neg_nonneg.mpr (hα.nonpos_of_nonpos (hsub_r r.2) r.2.2), by
-      have hle := hα.monotoneOn (hsub_r ⟨le_rfl, neg_nonpos.mpr hs₁.2.1⟩) (hsub_r r.2) r.2.1
+    ⟨-α r.val, ⟨neg_nonneg.mpr (hα.nonpos_of_nonpos (hsub_r r.property) r.property.2), by
+      have hle := hα.monotoneOn (hsub_r ⟨le_rfl, neg_nonpos.mpr hs₁.2.1⟩)
+          (hsub_r r.property) r.property.1
       have hαr₁ : α r₁ = -y₁ := hs₁.2.2; linarith⟩⟩
   let ψ : Icc 0 y₁ → Icc r₁ 0 := fun y ↦
-    ⟨-γ y.1, ⟨by
-      have hle := hmono.monotoneOn (hsub_y y.2)
-        (hsub_y ⟨hy₀.1.trans hy₀_lt_y₁.le, le_rfl⟩) y.2.2
+    ⟨-γ y.val, ⟨by
+      have hle := hmono.monotoneOn (hsub_y y.property)
+        (hsub_y ⟨hy₀.1.trans hy₀_lt_y₁.le, le_rfl⟩) y.property.2
       dsimp only [r₁]; linarith,
-      neg_nonpos.mpr (extendedClassKNegInv_spec hα y.2.1 (hsub_y y.2).2).2.1⟩⟩
+      neg_nonpos.mpr (extendedClassKNegInv_spec hα y.property.1 (hsub_y y.property).2).2.1⟩⟩
   let e : Icc r₁ 0 ≃ₜ Icc 0 y₁ :=
     @Continuous.homeoOfEquivCompactToT2 (Icc r₁ 0) (Icc 0 y₁) _ _
       (isCompact_iff_compactSpace.mp isCompact_Icc) _
       ⟨φ, ψ,
         fun r ↦ by
           ext; dsimp only [φ, ψ]
-          have := extendedClassKNegInv_eq_neg_of_eq hα.strictMonoOn ⟨hsub_r r.2, r.2.2⟩
-            (neg_neg (α r.1)).symm
+          have := extendedClassKNegInv_eq_neg_of_eq hα.strictMonoOn ⟨hsub_r r.property,
+              r.property.2⟩
+            (neg_neg (α r.val)).symm
           linarith,
         fun y ↦ by
           ext; dsimp only [φ, ψ]
-          linarith [(extendedClassKNegInv_spec hα y.2.1 (hsub_y y.2).2).2.2]⟩
+          linarith [(extendedClassKNegInv_spec hα y.property.1 (hsub_y y.property).2).2.2]⟩
       (Continuous.subtype_mk
-        ((hα.continuousOn.mono hsub_r).comp_continuous continuous_subtype_val Subtype.prop).neg _)
+        ((hα.continuousOn.mono hsub_r).comp_continuous continuous_subtypeVal Subtype.prop).neg _)
   have hγ_Icc : ContinuousOn γ (Icc 0 y₁) := by
-    have hdom : ContinuousOn (fun y : ℝ ↦ if hy : y ∈ Icc 0 y₁ then -(ψ ⟨y, hy⟩).1 else γ y)
+    have hdom : ContinuousOn (fun y : ℝ ↦ if hy : y ∈ Icc 0 y₁ then -(ψ ⟨y, hy⟩).val else γ y)
         (Icc 0 y₁) := by
       rw [continuousOn_iff_continuous_domRestrict]
-      have hfun : (Icc 0 y₁).domRestrict (fun y : ℝ ↦ if hy : y ∈ Icc 0 y₁ then -(ψ ⟨y, hy⟩).1
-          else γ y) = (fun z : Icc 0 y₁ ↦ -(e.symm z).1) := by
-        ext z; dsimp only [Set.domRestrict]; rw [dite_eq_left z.2]; rfl
-      rw [hfun]; exact continuous_subtype_val.neg.comp e.symm.continuous
+      have hfun : (Icc 0 y₁).domRestrict (fun y : ℝ ↦ if hy : y ∈ Icc 0 y₁ then -(ψ ⟨y, hy⟩).val
+          else γ y) = (fun z : Icc 0 y₁ ↦ -(e.symm z).val) := by
+        ext z; dsimp only [Set.domRestrict]; rw [dite_eq_left z.property]; rfl
+      rw [hfun]; exact continuous_subtypeVal.neg.comp e.symm.continuous
     exact hdom.congr fun y hy ↦ by dsimp only [ψ]; rw [dite_eq_left hy]; ring
   exact (hγ_Icc y₀ ⟨hy₀.1, hy₀_lt_y₁.le⟩).mono_of_mem_nhdsWithin hnhds
 
@@ -484,19 +486,19 @@ theorem isClassKOn_extendedClassKNegInv {h : E → ℝ} {α : ℝ → ℝ}
 theorem iSup_extendedClassKNegInv_eq_barrierLowerRadius {h : E → ℝ} {α : ℝ → ℝ}
     (hα : IsExtendedClassKOn α (barrierClassKDomain h)) :
     ⨆ y : classKInterval (extendedClassKLowerSup α (barrierClassKDomain h)),
-      (extendedClassKNegInv α (barrierClassKDomain h) y.1 : EReal) = barrierLowerRadius h := by
+      (extendedClassKNegInv α (barrierClassKDomain h) y.val : EReal) = barrierLowerRadius h := by
   set a := extendedClassKLowerSup α (barrierClassKDomain h)
   set γ := extendedClassKNegInv α (barrierClassKDomain h)
   apply le_antisymm
   · refine iSup_le fun y ↦ ?_
-    have hs := extendedClassKNegInv_spec hα y.2.1 y.2.2
+    have hs := extendedClassKNegInv_spec hα y.property.1 y.property.2
     exact (EReal.neg_lt_neg_iff.mp (by rw [← EReal.coe_neg]; exact hs.1.1)).le
   · by_contra hnot
-    have hlt : ⨆ y : classKInterval a, (γ y.1 : EReal) < barrierLowerRadius h := lt_of_not_ge hnot
-    have h0_le : (0 : EReal) ≤ ⨆ y : classKInterval a, (γ y.1 : EReal) := by
+    have hlt : ⨆ y : classKInterval a, (γ y.val : EReal) < barrierLowerRadius h := lt_of_not_ge hnot
+    have h0_le : (0 : EReal) ≤ ⨆ y : classKInterval a, (γ y.val : EReal) := by
       have hγ0 : (γ 0 : EReal) = 0 := by
         simp [γ, extendedClassKNegInv_zero hα.zero_mem hα.map_zero hα.strictMonoOn]
-      simpa [hγ0] using le_iSup (fun y : classKInterval a ↦ (γ y.1 : EReal))
+      simpa [hγ0] using le_iSup (fun y : classKInterval a ↦ (γ y.val : EReal))
         ⟨0, zero_mem_classKInterval (pos_extendedClassKLowerSup hα)⟩
     obtain ⟨c, hSc, hcB⟩ := EReal.exists_between_coe_real hlt
     have hc_pos : 0 < c := EReal.coe_lt_coe_iff.mp (by simpa using h0_le.trans_lt hSc)
@@ -512,8 +514,8 @@ theorem iSup_extendedClassKNegInv_eq_barrierLowerRadius {h : E → ℝ} {α : �
     let y : ℝ := -α (-c)
     have hy0 : 0 < y := neg_pos.mpr (hα.neg_of_neg hneg_c_mem (by linarith))
     have hya : (y : EReal) < a := by
-      have hinf : ⨅ s : barrierClassKDomain h, (α s.1 : EReal) < (-y : EReal) :=
-        (iInf_le (fun s : barrierClassKDomain h ↦ (α s.1 : EReal)) ⟨r', hr'_mem⟩).trans_lt
+      have hinf : ⨅ s : barrierClassKDomain h, (α s.val : EReal) < (-y : EReal) :=
+        (iInf_le (fun s : barrierClassKDomain h ↦ (α s.val : EReal)) ⟨r', hr'_mem⟩).trans_lt
           (EReal.coe_lt_coe_iff.mpr
             (by dsimp only [y]; linarith [hα.strictMonoOn hr'_mem hneg_c_mem hr'_lt]))
       dsimp only [a]; rw [extendedClassKLowerSup_def, EReal.lt_neg_comm]
@@ -521,8 +523,9 @@ theorem iSup_extendedClassKNegInv_eq_barrierLowerRadius {h : E → ℝ} {α : �
     have hγy : γ y = c :=
       (extendedClassKNegInv_eq_neg_of_eq hα.strictMonoOn
         ⟨hneg_c_mem, neg_nonpos.mpr hc_pos.le⟩ (by dsimp only [y]; ring)).trans (neg_neg c)
-    have hle : (c : EReal) ≤ ⨆ z : classKInterval a, (γ z.1 : EReal) := by
-      simpa only [hγy] using le_iSup (fun z : classKInterval a ↦ (γ z.1 : EReal)) ⟨y, ⟨hy0.le, hya⟩⟩
+    have hle : (c : EReal) ≤ ⨆ z : classKInterval a, (γ z.val : EReal) := by
+      simpa only [hγy] using le_iSup (fun z : classKInterval a ↦
+          (γ z.val : EReal)) ⟨y, ⟨hy0.le, hya⟩⟩
     exact not_le_of_gt hSc hle
 
 /-- Quadratic rescaling `δ ↦ extendedClassKNegInv α (barrierClassKDomain h) (c * δ ^ 2)` (`0 < c`)
@@ -532,17 +535,17 @@ theorem isClassKOn_extendedClassKNegInv_sq {h : E → ℝ} {α : ℝ → ℝ} {c
     (hα : IsExtendedClassKOn α (barrierClassKDomain h)) (hc : 0 < c) :
     let a : EReal := ⨆ δ : {δ : ℝ // 0 ≤ δ ∧
       ((c * δ ^ 2 : ℝ) : EReal) < extendedClassKLowerSup α (barrierClassKDomain h)},
-      (δ.1 : EReal)
+      (δ.val : EReal)
     0 < a ∧
       IsClassKOn (fun δ ↦ extendedClassKNegInv α (barrierClassKDomain h) (c * δ ^ 2)) a ∧
       ⨆ r : classKInterval a,
-        (extendedClassKNegInv α (barrierClassKDomain h) (c * r.1 ^ 2) : EReal) =
+        (extendedClassKNegInv α (barrierClassKDomain h) (c * r.val ^ 2) : EReal) =
         barrierLowerRadius h := by
   classical
   set a₀ := extendedClassKLowerSup α (barrierClassKDomain h)
   set γ₀ := extendedClassKNegInv α (barrierClassKDomain h)
   set P : ℝ → Prop := fun δ ↦ 0 ≤ δ ∧ ((c * δ ^ 2 : ℝ) : EReal) < a₀
-  set a : EReal := ⨆ δ : {δ : ℝ // P δ}, (δ.1 : EReal)
+  set a : EReal := ⨆ δ : {δ : ℝ // P δ}, (δ.val : EReal)
   let q : ℝ → ℝ := fun δ ↦ c * δ ^ 2
   have hγ₀_k : IsClassKOn γ₀ a₀ := isClassKOn_extendedClassKNegInv hα
   have hq_mono : StrictMonoOn q (Ici 0) := fun x hx y _ hxy ↦
@@ -564,7 +567,7 @@ theorem isClassKOn_extendedClassKNegInv_sq {h : E → ℝ} {α : ℝ → ℝ} {c
         have hq_le := hq_mono.monotoneOn hδ₁_pos.le hδ (not_lt.mp hge)
         linarith [EReal.coe_lt_coe_iff.mp hy₁_gt]
       exact (EReal.coe_lt_coe_iff.mpr hδ_lt).trans_le
-        (le_iSup (fun x : {δ : ℝ // P δ} ↦ (x.1 : EReal))
+        (le_iSup (fun x : {δ : ℝ // P δ} ↦ (x.val : EReal))
           ⟨δ₁, hδ₁_pos.le, by simpa [P, q, hqδ₁] using hy₁_lt⟩)
   have ha_pos : 0 < a := by rw [← EReal.coe_zero, hlt_iff 0 le_rfl]; simpa [q] using hγ₀_k.pos
   have hmaps : MapsTo q (classKInterval a) (classKInterval a₀) := fun δ hδ ↦
@@ -576,18 +579,18 @@ theorem isClassKOn_extendedClassKNegInv_sq {h : E → ℝ} {α : ℝ → ℝ} {c
     hq0, fun _ h₁ _ h₂ hlt ↦ hγ₀_k.strictMonoOn (hmaps h₁) (hmaps h₂) (hq_mono h₁.1 h₂.1 hlt)⟩,
     le_antisymm ?_ ?_⟩
   · refine iSup_le fun r ↦ ?_
-    have hs := extendedClassKNegInv_spec hα (hmaps r.2).1 (hmaps r.2).2
+    have hs := extendedClassKNegInv_spec hα (hmaps r.property).1 (hmaps r.property).2
     exact (EReal.neg_lt_neg_iff.mp (by rw [← EReal.coe_neg]; exact hs.1.1)).le
   · rw [← iSup_extendedClassKNegInv_eq_barrierLowerRadius hα]
     refine iSup_le fun y ↦ ?_
-    let δ : ℝ := Real.sqrt (y.1 / c)
+    let δ : ℝ := Real.sqrt (y.val / c)
     have hδ0 : 0 ≤ δ := Real.sqrt_nonneg _
-    have hpos_arg : 0 ≤ y.1 / c := div_nonneg y.2.1 hc.le
-    have hqδ : q δ = y.1 := by
+    have hpos_arg : 0 ≤ y.val / c := div_nonneg y.property.1 hc.le
+    have hqδ : q δ = y.val := by
       dsimp only [q, δ]; rw [Real.sq_sqrt hpos_arg]; field_simp [hc.ne']
-    have heq : (γ₀ y.1 : EReal) = (γ₀ (q δ) : EReal) := by rw [hqδ]
-    rw [heq]; exact le_iSup (fun r : classKInterval a ↦ (γ₀ (q r.1) : EReal))
-      ⟨δ, ⟨hδ0, (hlt_iff δ hδ0).mpr (by simpa [hqδ] using y.2.2)⟩⟩
+    have heq : (γ₀ y.val : EReal) = (γ₀ (q δ) : EReal) := by rw [hqδ]
+    rw [heq]; exact le_iSup (fun r : classKInterval a ↦ (γ₀ (q r.val) : EReal))
+      ⟨δ, ⟨hδ0, (hlt_iff δ hδ0).mpr (by simpa [hqδ] using y.property.2)⟩⟩
 
 end BarrierDomains
 end ComparisonAndDomains
@@ -778,7 +781,7 @@ theorem isCBFOn_def (f : E → E) (g : E → (U →L[ℝ] E)) (D : Set E) (h : E
 def IsISSfOn (f : E → E) (g : E → (U →L[ℝ] E)) (w : E → (W →L[ℝ] E))
     (k : E → U) (D : Set E) (h : E → ℝ) : Prop :=
   ∃ a : EReal, 0 < a ∧ ∃ γ : ℝ → ℝ, IsClassKOn γ a ∧
-    ⨆ r : classKInterval a, (γ r.1 : EReal) = barrierLowerRadius h ∧
+    ⨆ r : classKInterval a, (γ r.val : EReal) = barrierLowerRadius h ∧
       ∀ δ : ℝ, 0 ≤ δ → (δ : EReal) < a → ∀ d : ℝ → W, (∀ t ∈ Ici 0, ‖d t‖ ≤ δ) →
         ∀ x₀ ∈ superlevelThickening h (γ δ) ∩ D, ∀ x : ℝ → E,
           IsForwardODESolutionIciOn (fun t y ↦ disturbedControlAffine f g w (k y) (d t) y)
@@ -787,7 +790,7 @@ def IsISSfOn (f : E → E) (g : E → (U →L[ℝ] E)) (w : E → (W →L[ℝ] E
 theorem isISSfOn_def (f : E → E) (g : E → (U →L[ℝ] E)) (w : E → (W →L[ℝ] E))
     (k : E → U) (D : Set E) (h : E → ℝ) :
     IsISSfOn f g w k D h = (∃ a : EReal, 0 < a ∧ ∃ γ : ℝ → ℝ, IsClassKOn γ a ∧
-      ⨆ r : classKInterval a, (γ r.1 : EReal) = barrierLowerRadius h ∧
+      ⨆ r : classKInterval a, (γ r.val : EReal) = barrierLowerRadius h ∧
         ∀ δ : ℝ, 0 ≤ δ → (δ : EReal) < a → ∀ d : ℝ → W, (∀ t ∈ Ici 0, ‖d t‖ ≤ δ) →
           ∀ x₀ ∈ superlevelThickening h (γ δ) ∩ D, ∀ x : ℝ → E,
             IsForwardODESolutionIciOn (fun t y ↦ disturbedControlAffine f g w (k y) (d t) y)
@@ -796,7 +799,7 @@ theorem isISSfOn_def (f : E → E) (g : E → (U →L[ℝ] E)) (w : E → (W →
 @[simp, grind =] theorem isISSfOn_iff {f : E → E} {g : E → (U →L[ℝ] E)} {w : E → (W →L[ℝ] E)}
     {k : E → U} {D : Set E} {h : E → ℝ} :
     IsISSfOn f g w k D h ↔ ∃ a : EReal, 0 < a ∧ ∃ γ : ℝ → ℝ, IsClassKOn γ a ∧
-      ⨆ r : classKInterval a, (γ r.1 : EReal) = barrierLowerRadius h ∧
+      ⨆ r : classKInterval a, (γ r.val : EReal) = barrierLowerRadius h ∧
         ∀ δ : ℝ, 0 ≤ δ → (δ : EReal) < a → ∀ d : ℝ → W, (∀ t ∈ Ici 0, ‖d t‖ ≤ δ) →
           ∀ x₀ ∈ superlevelThickening h (γ δ) ∩ D, ∀ x : ℝ → E,
             IsForwardODESolutionIciOn (fun t y ↦ disturbedControlAffine f g w (k y) (d t) y)
@@ -932,16 +935,16 @@ theorem isODCBFWithOn_iff_iSup_gt {f : E → E} {g : E → (U →L[ℝ] E)}
         IsExtendedClassKOn α (barrierClassKDomain h) ∧
         ∀ x ∈ D,
           ⨆ u : U, ⨆ ω : Ici θd,
-            ((lieDeriv f h x + lieDerivMap g h x u + ω.1 * α (h x) : ℝ) : EReal) >
+            ((lieDeriv f h x + lieDerivMap g h x u + ω.val * α (h x) : ℝ) : EReal) >
             (0 : EReal) := by
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
     forall₂_congr fun x _ ↦ ⟨?_, ?_⟩
   · rintro ⟨u, θ, hθ, hu⟩
     exact ((EReal.coe_lt_coe_iff.mpr hu).trans_le
       (le_iSup (fun ω : Ici θd ↦
-        ((lieDeriv f h x + lieDerivMap g h x u + ω.1 * α (h x) : ℝ) : EReal)) ⟨θ, hθ⟩)).trans_le
+        ((lieDeriv f h x + lieDerivMap g h x u + ω.val * α (h x) : ℝ) : EReal)) ⟨θ, hθ⟩)).trans_le
       (le_iSup (fun u : U ↦ ⨆ ω : Ici θd,
-        ((lieDeriv f h x + lieDerivMap g h x u + ω.1 * α (h x) : ℝ) : EReal)) u)
+        ((lieDeriv f h x + lieDerivMap g h x u + ω.val * α (h x) : ℝ) : EReal)) u)
   · intro hsup
     obtain ⟨u, hu⟩ := lt_iSup_iff.mp hsup
     obtain ⟨⟨θ, hθ⟩, hθu⟩ := lt_iSup_iff.mp hu

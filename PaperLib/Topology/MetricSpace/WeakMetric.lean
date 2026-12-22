@@ -234,11 +234,11 @@ variable {X : Type*}
 /-- The base of strict $\varepsilon$-entourages $\{[\delta]_{<r} \mid r > 0\}$ associated to
 $\delta : X \to X \to \mathbb{R}$. -/
 def weakMetricEntourageBase (δ : X → X → ℝ) : Set (Set (X × X)) :=
-  Set.range fun r : {r : ℝ // 0 < r} ↦ QuasiUniformity.premetricLtEntourage δ r.1
+  Set.range fun r : {r : ℝ // 0 < r} ↦ QuasiUniformity.premetricLtEntourage δ r.val
 
 lemma weakMetricEntourageBase_def (δ : X → X → ℝ) :
     weakMetricEntourageBase δ =
-      Set.range fun r : {r : ℝ // 0 < r} ↦ QuasiUniformity.premetricLtEntourage δ r.1 := rfl
+      Set.range fun r : {r : ℝ // 0 < r} ↦ QuasiUniformity.premetricLtEntourage δ r.val := rfl
 
 @[simp, grind =]
 lemma mem_weakMetricEntourageBase {δ : X → X → ℝ} {U : Set (X × X)} :
@@ -1350,9 +1350,9 @@ theorem not_isWeakComplete_Ioo_zero_one :
   have hlim0 : Filter.Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 2)) Filter.atTop (nhds 0) :=
     tendsto_const_nhds.div_atTop
       (Filter.tendsto_atTop_add_const_right Filter.atTop 2 tendsto_natCast_atTop_atTop)
-  have hlimx : Filter.Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 2)) Filter.atTop (nhds x.1) :=
-    tendsto_iff_dist_tendsto_zero.mpr (by simpa only [Subtype.dist_eq, dist_comm x.1] using hx)
-  linarith [x.2.1, tendsto_nhds_unique hlimx hlim0]
+  have hlimx : Filter.Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 2)) Filter.atTop (nhds x.val) :=
+    tendsto_iff_dist_tendsto_zero.mpr (by simpa only [Subtype.dist_eq, dist_comm x.val] using hx)
+  linarith [x.property.1, tendsto_nhds_unique hlimx hlim0]
 
 /-- Negative witness: on $\mathbb{R}$, $\min(|x - y|, 1)$ and `dist` are not pairwise
 quasi-isometric in either order. -/

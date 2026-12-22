@@ -10,14 +10,14 @@ public import TauCeti.Geometry.Lie.Adjoint.Compact
 
 import PaperLib.Geometry.Lie.BiInvariantSplitting
 import PaperLib.Geometry.Lie.IntegralLeaf.Correspondence
-import Mathlib.Geometry.Manifold.ChartedSpace
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 import TauCeti.Geometry.Lie.Exponential.Circle
 import TauCeti.Geometry.Lie.Exponential.Generation
+import TauCeti.Geometry.Lie.ModelTransport
 import TauCeti.Geometry.Lie.Prod
 import TauCeti.Geometry.Manifold.Instances.PUnit
-import TauCeti.Geometry.Manifold.IsManifold.InteriorChart
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Compact Lie Group Realization and Adjoint-Invariant Form Characterizations
@@ -53,6 +53,11 @@ This module proves Bourbaki's Lie-group characterizations of compact real Lie al
 * `LieGroup.isCompact_lieAlgebra_iff_exists_definite_symm_Ad_invariant`
 * `LieGroup.exists_disconnected_compact_lieGroup_ad_invariant_posDef`
 * `LieGroup.exists_infinite_components_not_exists_definite_Ad_invariant`
+
+## References
+
+* Lorenzo Mattioli, Adam Sawicki, *On the universality and membership problems for quantum
+  gates*, arXiv:2110.04210 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,225 +79,7 @@ attribute [local instance] ImmersedLieSubgroupData.group
   ImmersedLieSubgroupData.modelTopology ImmersedLieSubgroupData.chartedSpace
   ImmersedLieSubgroupData.lieGroup ImmersedLieSubgroupData.connectedSpace
 
-/-! ### 1. Interior recharting onto a boundaryless normed model -/
-
-section InteriorRechart
-
-private lemma mem_contDiffGroupoid_self_of_contMDiffOn {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {φ : OpenPartialHomeomorph E E}
-    (h1 : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ φ φ.source)
-    (h2 : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ φ.symm φ.symm.source) :
-    φ ∈ contDiffGroupoid ∞ 𝓘(ℝ, E) := by
-  have h2' : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ φ.symm φ.target := φ.symm_source ▸ h2
-  have hmem :=
-    OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn (M := E) (I := 𝓘(ℝ, E)) φ h1 h2'
-  have hcomp := StructureGroupoid.compatible_of_mem_maximalAtlas
-    (IsManifold.chart_mem_maximalAtlas (0 : E)) hmem
-  simpa only [chartAt_self_eq, OpenPartialHomeomorph.refl_symm,
-    OpenPartialHomeomorph.refl_trans] using hcomp
-
-@[ext]
-private structure InteriorRechart {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] (I : ModelWithCorners ℝ E H) (G : Type*) where
-  val : G
-
-private instance instGroupInteriorRechart {E H G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [Group G] :
-    Group (InteriorRechart I G) where
-  mul a b := ⟨a.val * b.val⟩
-  one := ⟨1⟩
-  inv a := ⟨a.val⁻¹⟩
-  mul_assoc a b c := InteriorRechart.ext (mul_assoc a.val b.val c.val)
-  one_mul a := InteriorRechart.ext (one_mul a.val)
-  mul_one a := InteriorRechart.ext (mul_one a.val)
-  inv_mul_cancel a := InteriorRechart.ext (inv_mul_cancel a.val)
-
-private instance instTopologicalSpaceInteriorRechart {E H G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace G] :
-    TopologicalSpace (InteriorRechart I G) :=
-  TopologicalSpace.induced InteriorRechart.val inferInstance
-
-private def interiorRechartHomeomorph {E H G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace G] :
-    InteriorRechart I G ≃ₜ G where
-  toFun := InteriorRechart.val
-  invFun := InteriorRechart.mk
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := continuous_induced_dom
-  continuous_invFun := continuous_induced_rng.mpr continuous_id
-
-private def interiorRechartChart {E H G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace G] [ChartedSpace H G]
-    (x : InteriorRechart I G) : OpenPartialHomeomorph (InteriorRechart I G) E :=
-  (interiorRechartHomeomorph (I := I)).transOpenPartialHomeomorph
-    ((chartAt H x.val).trans I.interiorChart)
-
-private lemma interiorRechartChart_apply {E H G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace G]
-    [ChartedSpace H G] (x y : InteriorRechart I G) :
-    interiorRechartChart I y x = I (chartAt H y.val x.val) := by
-  rw [interiorRechartChart, Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
-    OpenPartialHomeomorph.trans_apply, ModelWithCorners.interiorChart_coe]
-  rfl
-
-private lemma interiorRechartChart_symm_val {E H G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace G]
-    [ChartedSpace H G] (x : InteriorRechart I G) (z : E) :
-    ((interiorRechartChart I x).symm z).val = (chartAt H x.val).symm (I.symm z) := by
-  change (interiorRechartHomeomorph (I := I)
-    ((interiorRechartHomeomorph (I := I)).symm (((chartAt H x.val).trans I.interiorChart).symm z)))
-      = _
-  rw [(interiorRechartHomeomorph (I := I)).apply_symm_apply,
-    OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_apply,
-    ModelWithCorners.interiorChart_coe_symm]
-
-private instance instChartedSpaceInteriorRechart {E H G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace G]
-    [ChartedSpace H G] [Group G] [LieGroup I ∞ G] : ChartedSpace E (InteriorRechart I G) where
-  atlas := Set.range (interiorRechartChart I)
-  chartAt := interiorRechartChart I
-  mem_chart_source x := by
-    have hint : I.IsInteriorPoint x.val := BoundarylessManifold.isInteriorPoint
-    have hmem : I (chartAt H x.val x.val) ∈ interior (range I) := by
-      simpa only [ModelWithCorners.IsInteriorPoint, extChartAt_coe, Function.comp_apply] using hint
-    simp only [interiorRechartChart, Homeomorph.transOpenPartialHomeomorph_source, mem_preimage,
-      OpenPartialHomeomorph.trans_source, ModelWithCorners.interiorChart_source]
-    exact ⟨mem_chart_source H x.val, hmem⟩
-  chart_mem_atlas x := ⟨x, rfl⟩
-
-private instance instIsManifoldInteriorRechart {E H G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace G]
-    [ChartedSpace H G] [Group G] [LieGroup I ∞ G] : IsManifold 𝓘(ℝ, E) ∞ (InteriorRechart I G) := by
-  have htr (x y : InteriorRechart I G) :
-      ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞
-        ((interiorRechartChart I x).symm.trans (interiorRechartChart I y))
-        ((interiorRechartChart I x).symm.trans (interiorRechartChart I y)).source := by
-    let c := (chartAt H x.val).symm.trans (chartAt H y.val)
-    have hc : ContMDiffOn I I ∞ c c.source := contMDiffOn_of_mem_contDiffGroupoid
-      ((contDiffGroupoid ∞ I).compatible (chart_mem_atlas H x.val) (chart_mem_atlas H y.val))
-    have hIsymm : ContMDiffOn 𝓘(ℝ, E) I ∞ I.symm (interior (range I)) :=
-      I.contMDiffOn_symm.mono interior_subset
-    have hsrc : ∀ z ∈ ((interiorRechartChart I x).symm.trans (interiorRechartChart I y)).source,
-        z ∈ interior (range I) ∧ I.symm z ∈ c.source := fun z hz ↦ by
-      have hz1 : z ∈ ((chartAt H x.val).trans I.interiorChart).target := by
-        have h : z ∈ (interiorRechartChart I x).target := hz.1
-        rwa [interiorRechartChart, Homeomorph.transOpenPartialHomeomorph_target] at h
-      have hz1' : z ∈ interior (range I) ∧ I.symm z ∈ (chartAt H x.val).target := by
-        simpa only [OpenPartialHomeomorph.trans_target, ModelWithCorners.interiorChart_target,
-          ModelWithCorners.interiorChart_coe_symm, mem_inter_iff, mem_preimage] using hz1
-      have hz2 : ((interiorRechartChart I x).symm z).val ∈ (chartAt H y.val).source := by
-        have h := hz.2
-        simp only [interiorRechartChart, Homeomorph.transOpenPartialHomeomorph_source,
-          mem_preimage, OpenPartialHomeomorph.trans_source] at h
-        exact h.1
-      refine ⟨hz1'.1, hz1'.2, ?_⟩
-      change (chartAt H x.val).symm (I.symm z) ∈ (chartAt H y.val).source
-      rwa [← interiorRechartChart_symm_val I x z]
-    have hcomp : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (I ∘ c ∘ I.symm)
-        ((interiorRechartChart I x).symm.trans (interiorRechartChart I y)).source :=
-      I.contMDiff.comp_contMDiffOn
-        (hc.comp (hIsymm.mono fun z hz ↦ (hsrc z hz).1) fun z hz ↦ (hsrc z hz).2)
-    refine hcomp.congr fun z _ ↦ ?_
-    simp only [c, OpenPartialHomeomorph.trans_apply, Function.comp_apply,
-      interiorRechartChart_apply, interiorRechartChart_symm_val]
-  refine { compatible := fun {e e'} he he' ↦ ?_ }
-  obtain ⟨x, rfl⟩ := he
-  obtain ⟨y, rfl⟩ := he'
-  refine mem_contDiffGroupoid_self_of_contMDiffOn (htr x y) ?_
-  simpa only [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm,
-    OpenPartialHomeomorph.symm_symm] using htr y x
-
-private def interiorRechartDiffeomorph {E H G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace G] [ChartedSpace H G]
-    [Group G] [LieGroup I ∞ G] :
-    Diffeomorph 𝓘(ℝ, E) I (InteriorRechart I G) G ∞ := by
-  have hto : ContMDiff 𝓘(ℝ, E) I ∞ (InteriorRechart.val : InteriorRechart I G → G) := by
-    intro x
-    have hchart : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (chartAt E x) x :=
-      contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x)
-        (mem_chart_source E x)
-    have hcsymm : ContMDiffOn I I ∞ (chartAt H x.val).symm (chartAt H x.val).target :=
-      contMDiffOn_symm_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x.val)
-    have htgt_sub : ∀ z ∈ (chartAt E x).target,
-        z ∈ interior (range I) ∧ I.symm z ∈ (chartAt H x.val).target := fun z hz ↦ by
-      have hz0 : z ∈ (interiorRechartChart I x).target := hz
-      rw [interiorRechartChart, Homeomorph.transOpenPartialHomeomorph_target] at hz0
-      simpa only [OpenPartialHomeomorph.trans_target, ModelWithCorners.interiorChart_target,
-        ModelWithCorners.interiorChart_coe_symm, mem_inter_iff, mem_preimage] using hz0
-    have hinv : ContMDiffOn 𝓘(ℝ, E) I ∞ ((chartAt H x.val).symm ∘ I.symm)
-        ((chartAt E x).target) :=
-      hcsymm.comp (I.contMDiffOn_symm.mono fun z hz ↦ interior_subset (htgt_sub z hz).1)
-        fun z hz ↦ (htgt_sub z hz).2
-    have hinvAt : ContMDiffAt 𝓘(ℝ, E) I ∞ ((chartAt H x.val).symm ∘ I.symm) (chartAt E x x) :=
-      hinv.contMDiffAt ((chartAt E x).open_target.mem_nhds ((chartAt E x).map_source
-        (mem_chart_source E x)))
-    refine (hinvAt.comp x hchart).congr_of_eventuallyEq ?_
-    filter_upwards [(chartAt E x).open_source.mem_nhds (mem_chart_source E x)] with y hy
-    have hleft := congrArg InteriorRechart.val ((interiorRechartChart I x).left_inv hy)
-    exact hleft.symm.trans (interiorRechartChart_symm_val I x (interiorRechartChart I x y))
-  have hinv : ContMDiff I 𝓘(ℝ, E) ∞ (InteriorRechart.mk : G → InteriorRechart I G) := by
-    intro g
-    let x : InteriorRechart I G := ⟨g⟩
-    let ψ := (chartAt H g).trans I.interiorChart
-    have hsrc : g ∈ ψ.source := by
-      have hint : I.IsInteriorPoint g := BoundarylessManifold.isInteriorPoint
-      have hmem : I (chartAt H g g) ∈ interior (range I) := by
-        simpa only [ModelWithCorners.IsInteriorPoint, extChartAt_coe, Function.comp_apply]
-          using hint
-      simp only [ψ, OpenPartialHomeomorph.trans_source, ModelWithCorners.interiorChart_source,
-        mem_inter_iff, mem_preimage]
-      exact ⟨mem_chart_source H g, hmem⟩
-    have hfwd : ContMDiffOn I 𝓘(ℝ, E) ∞ ψ ψ.source := by
-      have hsub : ψ.source ⊆ (chartAt H g).source := fun _ hz ↦ hz.1
-      refine (I.contMDiff.comp_contMDiffOn ((contMDiffOn_of_mem_maximalAtlas
-        (IsManifold.chart_mem_maximalAtlas g)).mono hsub)).congr fun z _ ↦ ?_
-      simp [ψ, ModelWithCorners.interiorChart_coe]
-    have hfwdAt : ContMDiffAt I 𝓘(ℝ, E) ∞ ψ g :=
-      hfwd.contMDiffAt (ψ.open_source.mem_nhds hsrc)
-    have hsymmOn : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (chartAt E x).symm (chartAt E x).target :=
-      contMDiffOn_symm_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x)
-    have htgt : ψ g ∈ (chartAt E x).target :=
-      (chartAt E x).map_source (mem_chart_source E x)
-    have hsymmAt : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (chartAt E x).symm (ψ g) :=
-      hsymmOn.contMDiffAt ((chartAt E x).open_target.mem_nhds htgt)
-    refine (hsymmAt.comp g hfwdAt).congr_of_eventuallyEq ?_
-    filter_upwards [ψ.open_source.mem_nhds hsrc] with y hy
-    have hyx : (⟨y⟩ : InteriorRechart I G) ∈ (interiorRechartChart I x).source := hy
-    exact ((interiorRechartChart I x).left_inv hyx).symm
-  exact
-    { toFun := InteriorRechart.val
-      invFun := InteriorRechart.mk
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      contMDiff_toFun := hto
-      contMDiff_invFun := hinv }
-
-private instance instLieGroupInteriorRechart {E H G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace G]
-    [ChartedSpace H G] [Group G] [LieGroup I ∞ G] : LieGroup 𝓘(ℝ, E) ∞ (InteriorRechart I G) := by
-  let e := interiorRechartDiffeomorph I (G := G)
-  exact
-    { contMDiff_mul := e.symm.contMDiff.comp
-        ((e.contMDiff.comp contMDiff_fst).mul (e.contMDiff.comp contMDiff_snd))
-      contMDiff_inv := e.symm.contMDiff.comp e.contMDiff.inv }
-
-private def interiorRechartLieEquiv {E H G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace G]
-    [ChartedSpace H G] [Group G] [LieGroup I ∞ G] :
-    LeftInvariantDerivation 𝓘(ℝ, E) (InteriorRechart I G) ≃ₗ⁅ℝ⁆ LeftInvariantDerivation I G := by
-  let e := interiorRechartDiffeomorph I (G := G)
-  let φ : ContMDiffMonoidMorphism 𝓘(ℝ, E) I ∞ (InteriorRechart I G) G :=
-    { toFun := InteriorRechart.val
-      map_one' := rfl
-      map_mul' := fun _ _ ↦ rfl
-      contMDiff_toFun := e.contMDiff }
-  exact LieEquiv.ofBijective (lieMap φ)
-    (φ.lieMap_bijective_of_isLocalDiffeomorphAt (e.isLocalDiffeomorph 1))
-
-end InteriorRechart
-
-/-! ### 2. Compact Lie group realization of compact real Lie algebras -/
+/-! ### 1. Compact Lie group realization of compact real Lie algebras -/
 
 section Realization
 
@@ -355,67 +142,6 @@ private theorem exists_compact_abelian_lieGroup (m : ℕ) :
       ModelProd (EuclideanSpace ℝ (Fin 1)) HT, inferInstance, (𝓡 1).prod IT, Circle × GT,
       inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
       hab', hfin'⟩
-
-private def reductiveProdLieEquiv {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤]
-    [FiniteDimensional ℝ 𝔤] [LieAlgebra.HasCentralRadical ℝ 𝔤] :
-    ((LieAlgebra.center ℝ 𝔤).toLieSubalgebra × (LieAlgebra.derivedSeries ℝ 𝔤 1).toLieSubalgebra)
-      ≃ₗ⁅ℝ⁆ 𝔤 := by
-  let Z := (LieAlgebra.center ℝ 𝔤).toLieSubalgebra
-  let S := (LieAlgebra.derivedSeries ℝ 𝔤 1).toLieSubalgebra
-  have hcomplI : IsCompl (LieAlgebra.center ℝ 𝔤) (LieAlgebra.derivedSeries ℝ 𝔤 1) :=
-    TauCeti.isCompl_center_derivedSeries ℝ 𝔤
-  have hdisj : Disjoint Z.toSubmodule S.toSubmodule := by
-    rw [Submodule.disjoint_def]
-    intro x hxZ hxS
-    have hbot : x ∈ (LieAlgebra.center ℝ 𝔤 ⊓ LieAlgebra.derivedSeries ℝ 𝔤 1 : LieIdeal ℝ 𝔤) :=
-      ⟨hxZ, hxS⟩
-    rwa [hcomplI.inf_eq_bot, LieSubmodule.mem_bot] at hbot
-  have hcodisj : Codisjoint Z.toSubmodule S.toSubmodule := by
-    rw [codisjoint_iff_le_sup]
-    intro x _
-    have htop : x ∈ (LieAlgebra.center ℝ 𝔤 ⊔ LieAlgebra.derivedSeries ℝ 𝔤 1 : LieIdeal ℝ 𝔤) := by
-      rw [hcomplI.sup_eq_top]; exact LieSubmodule.mem_top x
-    change x ∈ (LieAlgebra.center ℝ 𝔤).toSubmodule ⊔ (LieAlgebra.derivedSeries ℝ 𝔤 1).toSubmodule
-    exact htop
-  let linEq : (Z × S) ≃ₗ[ℝ] 𝔤 :=
-    Submodule.prodEquivOfIsCompl Z.toSubmodule S.toSubmodule ⟨hdisj, hcodisj⟩
-  exact
-    { linEq with
-      map_lie' := by
-        intro p q
-        have hZ1 : ∀ w : 𝔤, ⁅(p.1 : 𝔤), w⁆ = 0 := fun w ↦ by
-          rw [← lie_skew, (LieModule.mem_maxTrivSubmodule ℝ 𝔤 𝔤 p.1.1).mp p.1.2 w, neg_zero]
-        have hZ2 : ∀ w : 𝔤, ⁅w, (q.1 : 𝔤)⁆ = 0 :=
-          fun w ↦ (LieModule.mem_maxTrivSubmodule ℝ 𝔤 𝔤 q.1.1).mp q.1.2 w
-        have hpq1 : ⁅p.1, q.1⁆ = 0 := Subtype.ext (hZ1 q.1.1)
-        change ((⁅p.1, q.1⁆ : Z) : 𝔤) + ((⁅p.2, q.2⁆ : S) : 𝔤) =
-          ⁅(p.1 : 𝔤) + (p.2 : 𝔤), (q.1 : 𝔤) + (q.2 : 𝔤)⁆
-        rw [hpq1, ZeroMemClass.coe_zero, zero_add, LieSubalgebra.coe_bracket,
-          add_lie, lie_add, lie_add, hZ1, hZ1, hZ2, add_zero, zero_add, zero_add] }
-
-private lemma center_derivedSeries_one_eq_bot {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤]
-    [FiniteDimensional ℝ 𝔤] [LieAlgebra.HasCentralRadical ℝ 𝔤] :
-    LieAlgebra.center ℝ (LieAlgebra.derivedSeries ℝ 𝔤 1).toLieSubalgebra = ⊥ := by
-  let S := (LieAlgebra.derivedSeries ℝ 𝔤 1).toLieSubalgebra
-  have hcompl := TauCeti.isCompl_center_derivedSeries ℝ 𝔤
-  rw [eq_bot_iff]
-  intro x hx
-  have hxZ : x.1 ∈ LieAlgebra.center ℝ 𝔤 := by
-    rw [LieModule.mem_maxTrivSubmodule]
-    intro y
-    have hytop : y ∈ (LieAlgebra.center ℝ 𝔤 ⊔ LieAlgebra.derivedSeries ℝ 𝔤 1 : LieIdeal ℝ 𝔤) := by
-      rw [hcompl.sup_eq_top]; exact LieSubmodule.mem_top y
-    obtain ⟨z, hz, s, hs, rfl⟩ := Submodule.mem_sup.mp hytop
-    rw [add_lie]
-    have hzx : ⁅z, x.1⁆ = 0 := by
-      rw [← lie_skew, (LieModule.mem_maxTrivSubmodule ℝ 𝔤 𝔤 z).mp hz x.1, neg_zero]
-    have hsx : ⁅s, x.1⁆ = 0 :=
-      congrArg Subtype.val ((LieModule.mem_maxTrivSubmodule ℝ S S x).mp hx ⟨s, hs⟩)
-    rw [hzx, hsx, add_zero]
-  have hbot : x.1 ∈ (LieAlgebra.center ℝ 𝔤 ⊓ LieAlgebra.derivedSeries ℝ 𝔤 1 : LieIdeal ℝ 𝔤) :=
-    ⟨hxZ, x.2⟩
-  rw [hcompl.inf_eq_bot, LieSubmodule.mem_bot] at hbot
-  exact Subtype.ext hbot
 
 section SemisimpleLeaf
 
@@ -490,25 +216,29 @@ private theorem exists_compact_semisimple_lieGroup {S : Type*} [LieRing S] [LieA
   let edX : LeftInvariantDerivation d.I' d.X ≃ₗ⁅ℝ⁆ S_clm :=
     (LieEquiv.ofInjective d.lieMapToHom d.injective_lieMapToHom).trans
       (LieEquiv.ofEq _ _ (congrArg SetLike.coe hrange))
-  have hconnR : ConnectedSpace (InteriorRechart d.I' d.X) :=
-    (interiorRechartHomeomorph (I := d.I') (G := d.X)).connectedSpace_iff.mpr inferInstance
-  let eR : LeftInvariantDerivation 𝓘(ℝ, d.E') (InteriorRechart d.I' d.X) ≃ₗ⁅ℝ⁆ S :=
-    (interiorRechartLieEquiv d.I' (G := d.X)).trans (edX.trans eS.symm)
-  let _ : T2Space (InteriorRechart d.I' d.X) := (𝓘(ℝ, d.E')).t2Space_of_lieGroup ∞
-  let eGrp : GroupLieAlgebra 𝓘(ℝ, d.E') (InteriorRechart d.I' d.X) ≃ₗ⁅ℝ⁆ S :=
+  let _ : ChartedSpace d.E' (BoundarylessModel d.I' d.X) :=
+    BoundarylessModel.interiorChartedSpace d.I'
+  let _ : LieGroup 𝓘(ℝ, d.E') ∞ (BoundarylessModel d.I' d.X) :=
+    BoundarylessModel.interiorLieGroup d.I'
+  let eR : LeftInvariantDerivation 𝓘(ℝ, d.E') (BoundarylessModel d.I' d.X) ≃ₗ⁅ℝ⁆ S :=
+    (BoundarylessModel.interiorLieEquiv d.I' (M := d.X)).symm.trans (edX.trans eS.symm)
+  let _ : T2Space (BoundarylessModel d.I' d.X) := (𝓘(ℝ, d.E')).t2Space_of_lieGroup ∞
+  let eGrp : GroupLieAlgebra 𝓘(ℝ, d.E') (BoundarylessModel d.I' d.X) ≃ₗ⁅ℝ⁆ S :=
     (leftInvariantDerivationLieEquivGroupLieAlgebra (I := 𝓘(ℝ, d.E'))
-      (G := InteriorRechart d.I' d.X) BoundarylessManifold.isInteriorPoint).symm.trans eR
-  have hcenterG : LieAlgebra.center ℝ (GroupLieAlgebra 𝓘(ℝ, d.E') (InteriorRechart d.I' d.X)) = ⊥ :=
+      (G := BoundarylessModel d.I' d.X) BoundarylessManifold.isInteriorPoint).symm.trans eR
+  have hcenterG :
+      LieAlgebra.center ℝ (GroupLieAlgebra 𝓘(ℝ, d.E') (BoundarylessModel d.I' d.X)) = ⊥ :=
     center_eq_bot_of_lieEquiv eGrp hcenter
-  have hBG : ∃ B : LinearMap.BilinForm ℝ (GroupLieAlgebra 𝓘(ℝ, d.E') (InteriorRechart d.I' d.X)),
-      B.IsSymm ∧ B.toQuadraticMap.PosDef ∧
-        B.lieInvariant (GroupLieAlgebra 𝓘(ℝ, d.E') (InteriorRechart d.I' d.X)) :=
+  have hBG :
+      ∃ B : LinearMap.BilinForm ℝ (GroupLieAlgebra 𝓘(ℝ, d.E') (BoundarylessModel d.I' d.X)),
+        B.IsSymm ∧ B.toQuadraticMap.PosDef ∧
+          B.lieInvariant (GroupLieAlgebra 𝓘(ℝ, d.E') (BoundarylessModel d.I' d.X)) :=
     (LieAlgebra.isCompact_of_equiv eGrp.symm).exists_posDef_lieInvariant
-  have hcompR : CompactSpace (InteriorRechart d.I' d.X) :=
+  have hcompR : CompactSpace (BoundarylessModel d.I' d.X) :=
     compactSpace_of_center_eq_bot_of_exists_posDef_lieInvariant (I := 𝓘(ℝ, d.E'))
-      (G := InteriorRechart d.I' d.X) hcenterG hBG
-  exact ⟨d.E', inferInstance, inferInstance, inferInstance, InteriorRechart d.I' d.X,
-    inferInstance, inferInstance, inferInstance, inferInstance, hcompR, hconnR, ⟨eR⟩⟩
+      (G := BoundarylessModel d.I' d.X) hcenterG hBG
+  exact ⟨d.E', inferInstance, inferInstance, inferInstance, BoundarylessModel d.I' d.X,
+    inferInstance, inferInstance, inferInstance, inferInstance, hcompR, inferInstance, ⟨eR⟩⟩
 
 end SemisimpleLeaf
 
@@ -521,10 +251,13 @@ theorem exists_compact_lieGroup_of_isCompact
       (G : Type) (_ : TopologicalSpace G) (_ : ChartedSpace E G) (_ : Group G)
       (_ : LieGroup 𝓘(ℝ, E) ∞ G) (_ : CompactSpace G) (_ : ConnectedSpace G),
       Nonempty (LeftInvariantDerivation 𝓘(ℝ, E) G ≃ₗ⁅ℝ⁆ 𝔤) := by
-  let Z := (LieAlgebra.center ℝ 𝔤).toLieSubalgebra
-  let S := (LieAlgebra.derivedSeries ℝ 𝔤 1).toLieSubalgebra
+  let Z := LieAlgebra.center ℝ 𝔤
+  let S := LieAlgebra.derivedSeries ℝ 𝔤 1
+  have _ : LieAlgebra.IsKilling ℝ S := TauCeti.isKilling_derivedSeries
+  have _ : LieAlgebra.IsCompact S :=
+    inferInstanceAs (LieAlgebra.IsCompact (LieAlgebra.derivedSeries ℝ 𝔤 1).toLieSubalgebra)
   obtain ⟨ES, _, _, _, GS, _, _, _, _, _, _, ⟨eS⟩⟩ :=
-    exists_compact_semisimple_lieGroup (S := S) center_derivedSeries_one_eq_bot
+    exists_compact_semisimple_lieGroup (S := S) (LieAlgebra.center_eq_bot ℝ S)
   let m := Module.finrank ℝ Z
   obtain ⟨ET, _, _, _, HT, _, IT, GT, _, _, _, _, _, _, habT, hfinT⟩ :=
     exists_compact_abelian_lieGroup m
@@ -532,7 +265,7 @@ theorem exists_compact_lieGroup_of_isCompact
   have _ : FiniteDimensional ℝ (LeftInvariantDerivation IT GT) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   have habZ : IsLieAbelian Z :=
-    ⟨fun x y ↦ Subtype.ext ((LieModule.mem_maxTrivSubmodule ℝ 𝔤 𝔤 y.1).mp y.2 x.1)⟩
+    ⟨fun x y ↦ Subtype.ext ((LieModule.mem_maxTrivSubmodule ℝ 𝔤 𝔤 y.val).mp y.property x.val)⟩
   let linZ := LinearEquiv.ofFinrankEq (LeftInvariantDerivation IT GT) Z hfinT
   let eZ : LeftInvariantDerivation IT GT ≃ₗ⁅ℝ⁆ Z :=
     { linZ with
@@ -542,20 +275,22 @@ theorem exists_compact_lieGroup_of_isCompact
         rw [LieModule.IsTrivial.trivial, LieModule.IsTrivial.trivial, map_zero] }
   let Iprod := IT.prod 𝓘(ℝ, ES)
   let Gprod := GT × GS
-  have hcompR : CompactSpace (InteriorRechart Iprod Gprod) :=
-    (interiorRechartHomeomorph (I := Iprod) (G := Gprod)).symm.compactSpace
-  have hconnR : ConnectedSpace (InteriorRechart Iprod Gprod) :=
-    (interiorRechartHomeomorph (I := Iprod) (G := Gprod)).connectedSpace_iff.mpr inferInstance
+  let _ : ChartedSpace (ET × ES) (BoundarylessModel Iprod Gprod) :=
+    BoundarylessModel.interiorChartedSpace Iprod
+  let _ : LieGroup 𝓘(ℝ, ET × ES) ∞ (BoundarylessModel Iprod Gprod) :=
+    BoundarylessModel.interiorLieGroup Iprod
   let linZS := eZ.toLinearEquiv.prodCongr eS.toLinearEquiv
   let eZS : (LeftInvariantDerivation IT GT × LeftInvariantDerivation 𝓘(ℝ, ES) GS) ≃ₗ⁅ℝ⁆ (Z × S) :=
     { linZS with
       map_lie' := fun {p q} ↦ Prod.ext (eZ.map_lie p.1 q.1) (eS.map_lie p.2 q.2) }
   let eProd : LeftInvariantDerivation Iprod Gprod ≃ₗ⁅ℝ⁆ (Z × S) :=
     (prodLieEquiv (I := IT) (I' := 𝓘(ℝ, ES)) (G := GT) (G' := GS)).trans eZS
-  let eTot : LeftInvariantDerivation 𝓘(ℝ, ET × ES) (InteriorRechart Iprod Gprod) ≃ₗ⁅ℝ⁆ 𝔤 :=
-    (interiorRechartLieEquiv Iprod (G := Gprod)).trans (eProd.trans reductiveProdLieEquiv)
-  exact ⟨ET × ES, inferInstance, inferInstance, inferInstance, InteriorRechart Iprod Gprod,
-    inferInstance, inferInstance, inferInstance, inferInstance, hcompR, hconnR, ⟨eTot⟩⟩
+  let eTot : LeftInvariantDerivation 𝓘(ℝ, ET × ES) (BoundarylessModel Iprod Gprod) ≃ₗ⁅ℝ⁆ 𝔤 :=
+    (BoundarylessModel.interiorLieEquiv Iprod (M := Gprod)).symm.trans
+      (eProd.trans (TauCeti.centerDerivedEquiv ℝ 𝔤).symm)
+  exact ⟨ET × ES, inferInstance, inferInstance, inferInstance, BoundarylessModel Iprod Gprod,
+    inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    ⟨eTot⟩⟩
 
 /-- **Bourbaki's compact Lie group characterization of compact real Lie algebras**: a real Lie
 algebra `𝔤` is compact (`LieAlgebra.IsCompact 𝔤`) if and only if there exists a compact
@@ -579,7 +314,7 @@ theorem isCompact_iff_exists_compact_lieGroup {𝔤 : Type*} [LieRing 𝔤] [Lie
 
 end Realization
 
-/-! ### 3. Finite-component Lie group `Ad`-invariant definite form characterization -/
+/-! ### 2. Finite-component Lie group `Ad`-invariant definite form characterization -/
 
 section AdInvariantForm
 
@@ -590,13 +325,8 @@ theorem finite_connectedComponents_of_compactSpace
     {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
     [CompactSpace G] :
     Finite (ConnectedComponents G) := by
-  have hlocR : LocallyConnectedSpace (InteriorRechart I G) :=
-    ChartedSpace.locallyConnectedSpace (H := E) (M := InteriorRechart I G)
-  have _ : LocallyConnectedSpace G :=
-    (interiorRechartHomeomorph (I := I) (G := G)).symm.locallyConnectedSpace
-  have _ : DiscreteTopology (ConnectedComponents G) :=
-    ConnectedComponents.discreteTopology_iff.mpr fun _ ↦ isOpen_connectedComponent
-  exact Finite.of_finite_univ isCompact_univ.finite_of_discrete
+  have _ : LocallyPathConnectedSpace G := I.locallyPathConnectedSpace_of_chartedSpace G
+  infer_instance
 
 /-- If the Lie algebra `LeftInvariantDerivation I G` of a finite-dimensional smooth real Lie group
 `G` admits a symmetric positive- or negative-definite `Ad`-invariant bilinear form, then
@@ -651,11 +381,11 @@ private lemma lieInvariant_imp_Ad_invariant_on_connectedComponentOfOne
     { carrier := {g : G | ∀ x y, B₀ (Ad (I := I) g x) (Ad (I := I) g y) = B₀ x y}
       one_mem' := fun x y ↦ by simp
       mul_mem' := fun {a b} ha hb x y ↦ by
-        simp only [Ad_mul, LieEquiv.trans_apply]; rw [ha, hb]
+        simp only [map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply]; rw [ha, hb]
       inv_mem' := fun {a} ha x y ↦ by
         have h := ha (Ad (I := I) a⁻¹ x) (Ad (I := I) a⁻¹ y)
         have hcancel (z : LeftInvariantDerivation I G) : Ad (I := I) a (Ad (I := I) a⁻¹ z) = z := by
-          rw [← LieEquiv.trans_apply, ← Ad_mul, mul_inv_cancel, Ad_one, LieEquiv.refl_apply]
+          rw [map_inv, LieEquiv.inv_eq_symm, LieEquiv.apply_symm_apply]
         rw [hcancel, hcancel] at h
         exact h.symm }
   have hexp_le : Subgroup.closure (range (lieExp (I := I) (G := G))) ≤ S := by
@@ -701,7 +431,7 @@ private lemma lieInvariant_imp_Ad_invariant_on_connectedComponentOfOne
           ← mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul,
           ← mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul,
           ← map_mul, ← ofAdd_add, sub_add_cancel]
-      rw [hexp_add, tangentAd_mul, LieEquiv.trans_apply, LieEquiv.trans_apply]
+      rw [hexp_add, map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply, LieEquiv.trans_apply]
     have hconst : f 1 = f 0 :=
       is_const_of_deriv_eq_zero (fun t ↦ (hf_deriv t).differentiableAt)
         (fun t ↦ (hf_deriv t).deriv) 1 0
@@ -717,8 +447,8 @@ private lemma lieInvariant_imp_Ad_invariant_on_connectedComponentOfOne
     have hf0 : f 0 = B₀ x y := by
       change B₀ (e.symm (tangentAd (I := I) (mulInvariantExp ((0 : ℝ) • e X)) (e x)))
         (e.symm (tangentAd (I := I) (mulInvariantExp ((0 : ℝ) • e X)) (e y))) = _
-      rw [zero_smul, mulInvariantExp_zero, tangentAd_one, LieEquiv.refl_apply, LieEquiv.refl_apply,
-        e.symm_apply_apply, e.symm_apply_apply]
+      rw [zero_smul, mulInvariantExp_zero, map_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply,
+        LieEquiv.refl_apply, e.symm_apply_apply, e.symm_apply_apply]
     exact hf1.symm.trans (hconst.trans hf0)
   rw [closure_range_lieExp_eq_connectedComponentOfOne (I := I) (G := G)] at hexp_le
   exact fun g hg ↦ hexp_le hg
@@ -782,7 +512,8 @@ theorem isCompact_lieAlgebra_iff_exists_definite_symm_Ad_invariant
         have hinv_mem : (a⁻¹ * b)⁻¹ ∈ Subgroup.connectedComponentOfOne G :=
           (Subgroup.connectedComponentOfOne G).inv_mem hmem
         have hb_inv : b⁻¹ = (a⁻¹ * b)⁻¹ * a⁻¹ := by group
-        rw [hb_inv, Ad_mul, LieEquiv.trans_apply, LieEquiv.trans_apply, hG₀ _ hinv_mem]
+        rw [hb_inv, map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply, LieEquiv.trans_apply,
+          hG₀ _ hinv_mem]
   let B : LinearMap.BilinForm ℝ L := ∑ q : G ⧸ Subgroup.connectedComponentOfOne G, term q
   have hB_apply (x y : L) : B x y = ∑ q, term q x y := by
     simp [B, LinearMap.sum_apply]
@@ -801,7 +532,7 @@ theorem isCompact_lieAlgebra_iff_exists_definite_symm_Ad_invariant
       · exact (hpos₀' _ hgx).le
     have hone_pos : 0 < term (1 : G ⧸ Subgroup.connectedComponentOfOne G) x x := by
       change 0 < B₀ (Ad (I := I) (1 : G)⁻¹ x) (Ad (I := I) (1 : G)⁻¹ x)
-      simp only [inv_one, Ad_one, LieEquiv.refl_apply]
+      simp only [inv_one, map_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply]
       exact hpos₀' x hx
     exact Finset.sum_pos' (fun q _ ↦ hnonneg q) ⟨1, Finset.mem_univ 1, hone_pos⟩
   have hAd : ∀ (g : G) (x y : L), B (Ad (I := I) g x) (Ad (I := I) g y) = B x y := fun g x y ↦ by
@@ -816,15 +547,29 @@ theorem isCompact_lieAlgebra_iff_exists_definite_symm_Ad_invariant
         (Ad (I := I) (g * h)⁻¹ (Ad (I := I) g y)) =
       B₀ (Ad (I := I) h⁻¹ x) (Ad (I := I) h⁻¹ y)
     have hcancel (z : L) : Ad (I := I) g⁻¹ (Ad (I := I) g z) = z := by
-      rw [← LieEquiv.trans_apply, ← Ad_mul, inv_mul_cancel, Ad_one, LieEquiv.refl_apply]
-    rw [mul_inv_rev, Ad_mul, LieEquiv.trans_apply, LieEquiv.trans_apply, hcancel, hcancel]
+      rw [map_inv, LieEquiv.inv_eq_symm, LieEquiv.symm_apply_apply]
+    rw [mul_inv_rev, map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply, LieEquiv.trans_apply,
+      hcancel, hcancel]
   exact ⟨B, hsymm, Or.inl hpos, hAd⟩
 
 end AdInvariantForm
 
-/-! ### 4. Disconnected compact witness and infinite-component sharpness witness -/
+/-! ### 3. Disconnected compact witness and infinite-component sharpness witness -/
 
 section Witnesses
+
+private lemma mem_contDiffGroupoid_self_of_contMDiffOn {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {φ : OpenPartialHomeomorph E E}
+    (h1 : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ φ φ.source)
+    (h2 : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ φ.symm φ.symm.source) :
+    φ ∈ contDiffGroupoid ∞ 𝓘(ℝ, E) := by
+  have h2' : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ φ.symm φ.target := φ.symm_source ▸ h2
+  have hmem :=
+    OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn (M := E) (I := 𝓘(ℝ, E)) φ h1 h2'
+  have hcomp := StructureGroupoid.compatible_of_mem_maximalAtlas
+    (IsManifold.chart_mem_maximalAtlas (0 : E)) hmem
+  simpa only [chartAt_self_eq, OpenPartialHomeomorph.refl_symm,
+    OpenPartialHomeomorph.refl_trans] using hcomp
 
 @[ext]
 private structure Z2Group where

@@ -36,6 +36,12 @@ ergodicity for `id` and `logisticMap 0`.
   `Dynamics.integral_two_mul_sub_one_pow_four_arcsineMeasure`,
   `Dynamics.integral_two_mul_sub_one_sq_mul_fullLogisticMap_arcsineMeasure`
 - `Dynamics.not_ergodic_id_arcsineMeasure`, `Dynamics.not_ergodic_logisticMap_zero_arcsineMeasure`
+
+## References
+
+* Netzer Moriya, *A Hybrid Zernike-Lyapunov Framework for Aberration-Based Statistical Wavefront
+  Reconstruction of Chaotic Optical Surfaces*, arXiv:2506.16847 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

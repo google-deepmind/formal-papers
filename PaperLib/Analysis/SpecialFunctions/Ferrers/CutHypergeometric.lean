@@ -73,6 +73,8 @@ boundary evaluation on the punctured unit circle `{w : ℂ | ‖w‖ = 1 ∧ w �
   Cambridge University Press, 1999, Chapter 2.
 * F. W. J. Olver and J. M. Smith, "Associated Legendre functions on the cut",
   *J. Comput. Phys.* 51 (1983), no. 3, 502–518.
+* Hans Volkmer, *Fourier series representation of Ferrers function P*, arXiv:2109.00156 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

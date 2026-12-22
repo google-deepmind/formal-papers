@@ -77,7 +77,7 @@ private lemma coverMincard_eq_ncard_image_of_equiv {X W : Type*} [Finite W]
   classical
   cases nonempty_fintype W; apply le_antisymm
   · rcases F.eq_empty_or_nonempty with rfl | _; · simp
-    choose g _ hfg using fun w : f '' F ↦ w.2
+    choose g _ hfg using fun w : f '' F ↦ w.property
     have hs : IsDynCoverOf T F U n (Finset.univ.image g) := fun y hyF ↦
       let w : f '' F := ⟨f y, mem_image_of_mem f hyF⟩
       ⟨g w, Finset.mem_coe.mpr (Finset.mem_image_of_mem g (Finset.mem_univ w)),
@@ -154,19 +154,19 @@ theorem coe_twoSidedShift_eq_fullShift (A : Type*) [TopologicalSpace A] :
 /-- Explicit bijection between `oneSidedWordSet Y n` and `LanguageOn Y (Finset.range n)`. -/
 noncomputable def oneSidedWordSetEquivLanguageOn {A : Type*} [Inhabited A] (Y : Set (ℕ → A))
     (n : ℕ) : oneSidedWordSet Y n ≃ SymbolicDynamics.FullShift.LanguageOn Y (Finset.range n) where
-  toFun w := ⟨{ config := fun k ↦ if hk : k < n then w.1 ⟨k, hk⟩ else default
+  toFun w := ⟨{ config := fun k ↦ if hk : k < n then w.val ⟨k, hk⟩ else default
                 support := Finset.range n
                 condition := fun k hk ↦ dite_eq_right (Finset.mem_range.not.mp hk) }, by
-    obtain ⟨x, hxY, hxw⟩ := w.2; refine ⟨x, hxY, ?_⟩
+    obtain ⟨x, hxY, hxw⟩ := w.property; refine ⟨x, hxY, ?_⟩
     dsimp [SymbolicDynamics.FullShift.Pattern.fromConfig]; congr 1; funext k; by_cases hk : k < n
     · rw [ite_eq_left (Finset.mem_range.mpr hk), dite_eq_left hk, hxw ⟨k, hk⟩]
     · rw [ite_eq_right (Finset.mem_range.not.mpr hk), dite_eq_right hk]⟩
-  invFun p := ⟨fun k ↦ p.1.config k.1, by
-    obtain ⟨x, hxY, hp⟩ := p.2; refine ⟨x, hxY, fun k ↦ ?_⟩
-    have hcfg := congrFun (congrArg SymbolicDynamics.FullShift.Pattern.config hp) k.1
+  invFun p := ⟨fun k ↦ p.val.config k.val, by
+    obtain ⟨x, hxY, hp⟩ := p.property; refine ⟨x, hxY, fun k ↦ ?_⟩
+    have hcfg := congrFun (congrArg SymbolicDynamics.FullShift.Pattern.config hp) k.val
     dsimp [SymbolicDynamics.FullShift.Pattern.fromConfig] at hcfg
-    rwa [ite_eq_left (Finset.mem_range.mpr k.2)] at hcfg⟩
-  left_inv w := Subtype.ext (funext fun k ↦ dite_eq_left k.2)
+    rwa [ite_eq_left (Finset.mem_range.mpr k.isLt)] at hcfg⟩
+  left_inv w := Subtype.ext (funext fun k ↦ dite_eq_left k.isLt)
   right_inv := by
     rintro ⟨⟨cfg, supp, cond⟩, x, _, hp⟩
     have hsupp := (congrArg SymbolicDynamics.FullShift.Pattern.support hp).symm; subst hsupp
@@ -178,19 +178,19 @@ noncomputable def oneSidedWordSetEquivLanguageOn {A : Type*} [Inhabited A] (Y : 
 /-- The support of the pattern `oneSidedWordSetEquivLanguageOn Y n w` is `Finset.range n`. -/
 @[simp] theorem oneSidedWordSetEquivLanguageOn_apply_support {A : Type*} [Inhabited A]
     (Y : Set (ℕ → A)) (n : ℕ) (w : oneSidedWordSet Y n) :
-    (oneSidedWordSetEquivLanguageOn Y n w).1.support = Finset.range n := rfl
+    (oneSidedWordSetEquivLanguageOn Y n w).val.support = Finset.range n := rfl
 
 /-- Evaluation of the configuration of `oneSidedWordSetEquivLanguageOn Y n w`. -/
 @[simp] theorem oneSidedWordSetEquivLanguageOn_apply_config {A : Type*} [Inhabited A]
     (Y : Set (ℕ → A)) (n : ℕ) (w : oneSidedWordSet Y n) (k : ℕ) :
-    (oneSidedWordSetEquivLanguageOn Y n w).1.config k =
-      if hk : k < n then w.1 ⟨k, hk⟩ else default := rfl
+    (oneSidedWordSetEquivLanguageOn Y n w).val.config k =
+      if hk : k < n then w.val ⟨k, hk⟩ else default := rfl
 
 /-- Evaluation of the inverse equivalence `(oneSidedWordSetEquivLanguageOn Y n).symm`. -/
 @[simp] theorem oneSidedWordSetEquivLanguageOn_symm_apply {A : Type*} [Inhabited A]
     (Y : Set (ℕ → A)) (n : ℕ) (p : SymbolicDynamics.FullShift.LanguageOn Y (Finset.range n))
     (k : Fin n) :
-    ((oneSidedWordSetEquivLanguageOn Y n).symm p : Fin n → A) k = p.1.config k.1 := rfl
+    ((oneSidedWordSetEquivLanguageOn Y n).symm p : Fin n → A) k = p.val.config k.val := rfl
 
 /-- Positive and negative membership witnesses on a nontrivial alphabet for `oneSidedWordSet`. -/
 theorem exists_mem_and_not_mem_oneSidedWordSet {A : Type*} [Nontrivial A] :
@@ -221,7 +221,7 @@ theorem exists_mem_and_not_mem_twoSidedWordSet {A : Type*} [Nontrivial A] :
 @[simp] theorem oneSidedWordSet_univ {A : Type*} (n : ℕ) [Inhabited A] :
     oneSidedWordSet (Set.univ : Set (ℕ → A)) n = Set.univ :=
   Set.ext fun w ↦ ⟨fun _ ↦ trivial, fun _ ↦ ⟨fun k ↦ if hk : k < n then w ⟨k, hk⟩ else default,
-    trivial, fun k ↦ dite_eq_left k.2⟩⟩
+    trivial, fun k ↦ dite_eq_left k.isLt⟩⟩
 
 /-- For any nonempty $Y \subseteq A^{\mathbb{N}}$, the empty-word set $\mathcal{W}_0(Y)$ has
 cardinality $1$. -/
@@ -235,20 +235,21 @@ theorem ncard_oneSidedWordSet_zero {A : Type*} {Y : Set (ℕ → A)} (hY : Y.Non
 /-- Word-complexity monotonicity for one-sided configuration sets over a finite alphabet. -/
 theorem ncard_oneSidedWordSet_monotone {A : Type*} [Finite A] (Y : Set (ℕ → A)) :
     Monotone fun n ↦ (oneSidedWordSet Y n).ncard := fun m n hmn ↦
-  (Set.ncard_le_ncard (t := (fun w : Fin n → A ↦ fun k : Fin m ↦ w ⟨k.1, lt_of_lt_of_le k.2 hmn⟩) ''
+  (Set.ncard_le_ncard (t :=
+      (fun w : Fin n → A ↦ fun k : Fin m ↦ w ⟨k.val, lt_of_lt_of_le k.isLt hmn⟩) ''
     oneSidedWordSet Y n) fun w hw ↦ by
       obtain ⟨x, hxY, hxw⟩ := mem_oneSidedWordSet_iff.mp hw
-      exact ⟨fun k ↦ x k.1, ⟨x, hxY, fun _ ↦ rfl⟩, funext fun k ↦ hxw k⟩).trans
+      exact ⟨fun k ↦ x k.val, ⟨x, hxY, fun _ ↦ rfl⟩, funext fun k ↦ hxw k⟩).trans
     (Set.ncard_image_le (Set.toFinite _))
 
 private lemma injective_word_split {A : Type*} (m n : ℕ) :
     Function.Injective (fun w : Fin (m + n) → A ↦
-      (fun i : Fin m ↦ w ⟨i.1, by omega⟩, fun j : Fin n ↦ w ⟨j.1 + m, by omega⟩)) :=
+      (fun i : Fin m ↦ w ⟨i.val, by omega⟩, fun j : Fin n ↦ w ⟨j.val + m, by omega⟩)) :=
   fun _ _ heq ↦ funext fun k ↦ by
-    by_cases hk : k.1 < m
-    · exact congrFun (Prod.mk.inj heq).1 ⟨k.1, hk⟩
-    · have hval := congrFun (Prod.mk.inj heq).2 ⟨k.1 - m, by omega⟩; dsimp only at hval
-      rwa [show (⟨k.1 - m + m, by omega⟩ : Fin (m + n)) = k from
+    by_cases hk : k.val < m
+    · exact congrFun (Prod.mk.inj heq).1 ⟨k.val, hk⟩
+    · have hval := congrFun (Prod.mk.inj heq).2 ⟨k.val - m, by omega⟩; dsimp only at hval
+      rwa [show (⟨k.val - m + m, by omega⟩ : Fin (m + n)) = k from
         Fin.ext (Nat.sub_add_cancel (not_lt.mp hk))] at hval
 
 /-- Word-complexity submultiplicativity $\# \mathcal{W}_{m+n}(Y) \le \# \mathcal{W}_m(Y) \cdot
@@ -258,12 +259,12 @@ theorem ncard_oneSidedWordSet_add_le {A : Type*} [Finite A] {Y : Set (ℕ → A)
     (oneSidedWordSet Y (m + n)).ncard ≤
       (oneSidedWordSet Y m).ncard * (oneSidedWordSet Y n).ncard := by
   let split := fun w : Fin (m + n) → A ↦
-    (fun i : Fin m ↦ w ⟨i.1, by omega⟩, fun j : Fin n ↦ w ⟨j.1 + m, by omega⟩)
+    (fun i : Fin m ↦ w ⟨i.val, by omega⟩, fun j : Fin n ↦ w ⟨j.val + m, by omega⟩)
   rw [← Set.ncard_image_of_injective _ (injective_word_split m n), ← Set.ncard_prod]
   refine Set.ncard_le_ncard (t := oneSidedWordSet Y m ×ˢ oneSidedWordSet Y n) ?_
   rintro _ ⟨w, hw, rfl⟩; obtain ⟨x, hxY, hxw⟩ := mem_oneSidedWordSet_iff.mp hw
-  exact ⟨⟨x, hxY, fun i ↦ hxw ⟨i.1, by omega⟩⟩, ⟨oneSidedShift^[m] x, hY.iterate m hxY,
-    fun j ↦ (oneSidedShift_iterate_apply m x j.1).trans (hxw ⟨j.1 + m, by omega⟩)⟩⟩
+  exact ⟨⟨x, hxY, fun i ↦ hxw ⟨i.val, by omega⟩⟩, ⟨oneSidedShift^[m] x, hY.iterate m hxY,
+    fun j ↦ (oneSidedShift_iterate_apply m x j.val).trans (hxw ⟨j.val + m, by omega⟩)⟩⟩
 
 /-- Real logarithmic word-complexity sequence $a_n = \log(\# \mathcal{W}_n(Y))$ for
 $Y \subseteq A^{\mathbb{N}}$. -/
@@ -323,7 +324,7 @@ private lemma coverEntropy_oneSidedShift_aux {A : Type*} [Finite A] [UniformSpac
     (eventually_ge_atTop 1).mono fun n hn ↦ ?_
   suffices coverMincard oneSidedShift Y {p : (ℕ → A) × (ℕ → A) | ∀ j < m, p.1 j = p.2 j} n =
       ((oneSidedWordSet Y (n + (m - 1))).ncard : ℕ∞) by rw [this, ENat.toENNReal_coe]
-  let f : (ℕ → A) → (Fin (n + (m - 1)) → A) := fun x k ↦ x k.1
+  let f : (ℕ → A) → (Fin (n + (m - 1)) → A) := fun x k ↦ x k.val
   rw [show oneSidedWordSet Y (n + (m - 1)) = f '' Y by
     ext w; simp only [mem_image, mem_oneSidedWordSet_iff, funext_iff]; rfl]
   refine coverMincard_eq_ncard_image_of_equiv f fun x y ↦ ?_
@@ -410,10 +411,11 @@ theorem coverEntropy_subshift_nat {A : Type*} [Finite A] [UniformSpace A] [Discr
 /-- Word-complexity monotonicity for two-sided configuration sets over a finite alphabet. -/
 theorem ncard_twoSidedWordSet_monotone {A : Type*} [Finite A] (Z : Set (ℤ → A)) :
     Monotone fun n ↦ (twoSidedWordSet Z n).ncard := fun m n hmn ↦
-  (Set.ncard_le_ncard (t := (fun w : Fin n → A ↦ fun k : Fin m ↦ w ⟨k.1, lt_of_lt_of_le k.2 hmn⟩) ''
+  (Set.ncard_le_ncard (t :=
+      (fun w : Fin n → A ↦ fun k : Fin m ↦ w ⟨k.val, lt_of_lt_of_le k.isLt hmn⟩) ''
     twoSidedWordSet Z n) fun w hw ↦ by
       obtain ⟨x, hxZ, hxw⟩ := mem_twoSidedWordSet_iff.mp hw
-      exact ⟨fun k ↦ x k.1, ⟨x, hxZ, fun _ ↦ rfl⟩, funext fun k ↦ hxw k⟩).trans
+      exact ⟨fun k ↦ x k.val, ⟨x, hxZ, fun _ ↦ rfl⟩, funext fun k ↦ hxw k⟩).trans
     (Set.ncard_image_le (Set.toFinite _))
 
 /-- Word-complexity submultiplicativity $\# \mathcal{W}_{m+n}(Z) \le \# \mathcal{W}_m(Z) \cdot
@@ -423,13 +425,13 @@ theorem ncard_twoSidedWordSet_add_le {A : Type*} [Finite A] [TopologicalSpace A]
     (twoSidedWordSet Z (m + n)).ncard ≤
       (twoSidedWordSet Z m).ncard * (twoSidedWordSet Z n).ncard := by
   let split := fun w : Fin (m + n) → A ↦
-    (fun i : Fin m ↦ w ⟨i.1, by omega⟩, fun j : Fin n ↦ w ⟨j.1 + m, by omega⟩)
+    (fun i : Fin m ↦ w ⟨i.val, by omega⟩, fun j : Fin n ↦ w ⟨j.val + m, by omega⟩)
   rw [← Set.ncard_image_of_injective _ (injective_word_split m n), ← Set.ncard_prod]
   refine Set.ncard_le_ncard (t := twoSidedWordSet Z m ×ˢ twoSidedWordSet Z n) ?_
   rintro _ ⟨w, hw, rfl⟩; obtain ⟨x, hxZ, hxw⟩ := mem_twoSidedWordSet_iff.mp hw
-  refine ⟨⟨x, hxZ, fun i ↦ hxw ⟨i.1, by omega⟩⟩,
+  refine ⟨⟨x, hxZ, fun i ↦ hxw ⟨i.val, by omega⟩⟩,
     ⟨(⇑(twoSidedShift A))^[m] x, hZ.iterate m hxZ, fun j ↦ ?_⟩⟩
-  rw [twoSidedShift_iterate_apply]; simpa only [Nat.cast_add] using hxw ⟨j.1 + m, by omega⟩
+  rw [twoSidedShift_iterate_apply]; simpa only [Nat.cast_add] using hxw ⟨j.val + m, by omega⟩
 
 private lemma coverEntropy_twoSidedShift_aux {A : Type*} [Finite A] [UniformSpace A]
     [DiscreteUniformity A] {Z : Set (ℤ → A)} (hZ : ⇑(twoSidedShift A) '' Z = Z) :
@@ -456,11 +458,11 @@ private lemma coverEntropy_twoSidedShift_aux {A : Type*} [Finite A] [UniformSpac
         ⟨twoSidedShift A x, hZ ▸ mem_image_of_mem _ hxZ, Homeomorph.symm_apply_apply _ _⟩⟩
       rintro ⟨a, haZ, rfl⟩; rw [← hZ] at haZ; rcases haZ with ⟨b, hbZ, rfl⟩
       rwa [Homeomorph.symm_apply_apply]
-  let f : (ℤ → A) → (Fin (n + 2 * m) → A) := fun x k ↦ x ((k.1 : ℤ) - (m : ℤ))
+  let f : (ℤ → A) → (Fin (n + 2 * m) → A) := fun x k ↦ x ((k.val : ℤ) - (m : ℤ))
   have himg : f '' Z = twoSidedWordSet Z (n + 2 * m) := by
     ext w; simp only [mem_image, mem_twoSidedWordSet_iff, funext_iff, f]
     refine ⟨fun ⟨x, hxZ, hxw⟩ ↦ ⟨(⇑(twoSidedShift A).symm)^[m] x,
-      hZ_symm m ▸ mem_image_of_mem _ hxZ, fun k ↦ (hsym_it m x k.1).trans (hxw k)⟩,
+      hZ_symm m ▸ mem_image_of_mem _ hxZ, fun k ↦ (hsym_it m x k.val).trans (hxw k)⟩,
       fun ⟨y, hyZ, hyw⟩ ↦ ?_⟩
     have hmaps : MapsTo ⇑(twoSidedShift A) Z Z := fun z hz ↦ hZ ▸ mem_image_of_mem _ hz
     exact ⟨(⇑(twoSidedShift A))^[m] y, hmaps.iterate m hyZ, fun k ↦ by
@@ -518,7 +520,7 @@ theorem coverEntropy_twoSidedShift_univ (A : Type*) [Fintype A] [UniformSpace A]
       ext w; refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩
       let x : ℤ → A := fun z ↦ if hz : 0 ≤ z ∧ z < (n : ℤ) then w ⟨z.toNat, by omega⟩ else a₀
       refine ⟨x, trivial, fun k ↦ ?_⟩; dsimp only [x]
-      rw [dite_eq_left ⟨Nat.cast_nonneg k, Nat.cast_lt.mpr k.2⟩]; congr 1
+      rw [dite_eq_left ⟨Nat.cast_nonneg k, Nat.cast_lt.mpr k.isLt⟩]; congr 1
     rw [hw_univ, Set.ncard_univ, Nat.card_eq_fintype_card]; simp
 
 /-- One-sided topological Markov subshift
@@ -569,7 +571,7 @@ private lemma mem_oneSidedWordSet_markovSubshift_succ_iff {A : Type*} {R : A →
     w ∈ oneSidedWordSet (markovSubshift R) (n + 1) ↔
       ∀ k : Fin n, R (w k.castSucc) (w k.succ) := by
   refine ⟨fun ⟨x, hx, hxw⟩ k ↦ ?_, fun hw ↦ ?_⟩
-  · rw [← hxw k.castSucc, ← hxw k.succ]; exact hx k.1
+  · rw [← hxw k.castSucc, ← hxw k.succ]; exact hx k.val
   · have hsucc : ∀ a : A, ∃ b : A, R a b := fun a ↦ by
       let _ : Quiver A := (markovAdjMatrix R).toQuiver
       obtain ⟨p, hp⟩ := hM.connected a a
@@ -586,7 +588,7 @@ private lemma mem_oneSidedWordSet_markovSubshift_succ_iff {A : Type*} {R : A →
     choose next hnext using hsucc
     let x : ℕ → A := fun k ↦ if hk : k ≤ n then w ⟨k, Nat.lt_succ_of_le hk⟩ else
       next^[k - n] (w (Fin.last n))
-    refine ⟨x, fun k ↦ ?_, fun k ↦ dite_eq_left (Nat.le_of_lt_succ k.2)⟩; dsimp only [x]
+    refine ⟨x, fun k ↦ ?_, fun k ↦ dite_eq_left (Nat.le_of_lt_succ k.isLt)⟩; dsimp only [x]
     by_cases hk : k < n
     · have hk1 : k + 1 ≤ n := hk; rw [dite_eq_left hk.le, dite_eq_left hk1]; exact hw ⟨k, hk⟩
     · rcases eq_or_lt_of_le (not_lt.mp hk) with rfl | hgt

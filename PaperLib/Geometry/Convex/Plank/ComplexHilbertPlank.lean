@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Normed.Lp.PiLp
 
 import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -43,6 +44,11 @@ Keith Ball (2001):
 - `InnerProductSpace.exists_mem_closedBall_norm_inner_ge_of_summable`
 - `InnerProductSpace.one_le_tsum_sq_of_closedCovers_closedBall`
 - `InnerProductSpace.nonOrthogonalFinTwo` and sharpness witnesses
+
+## References
+
+* Oscar Ortega-Moreno, *The complex plank problem, revisited*, arXiv:2111.03961 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 open Metric Set Filter
@@ -131,7 +137,7 @@ private lemma exists_isMaxOn_prod_pow_sphere {H : Type*} [NormedAddCommGroup H]
   let α : ℂ := ⟪v k, (z : H)⟫_ℂ
   let y : H := (z : H) - α • v k
   have hα_ne : α ≠ 0 := hz_inner_ne k
-  have hy_mem : y ∈ S := Submodule.sub_mem _ z.2
+  have hy_mem : y ∈ S := Submodule.sub_mem _ z.property
     (Submodule.smul_mem _ α (Submodule.subset_span ⟨k, rfl⟩))
   have hy_orth : ⟪v k, y⟫_ℂ = 0 := by
     simp only [y, inner_sub_right, inner_smul_right, inner_self_eq_norm_sq_to_K, hv k]
@@ -255,7 +261,7 @@ private lemma exists_isMaxOn_prod_pow_sphere {H : Type*} [NormedAddCommGroup H]
           rw [div_mul_eq_mul_div, div_mul_cancel₀ _ (pow_pos hr0 (2 * m k)).ne']
     exact le_of_sq_le_sq hsq_div (mul_nonneg (Real.sqrt_nonneg _) hf_pos.le)
   have hmax_mod := Complex.norm_le_of_forall_mem_frontier_norm_le (Metric.isBounded_ball)
-    F.differentiable.diffContOnCl hF_bd
+    (Polynomial.differentiable F).diffContOnCl hF_bd
     (subset_closure (show (1 : ℂ) ∈ Metric.ball 0 r by simpa using hr1))
   rw [hF1] at hmax_mod
   have hsqrt_lt : Real.sqrt (g r) < 1 := Real.sqrt_lt' zero_lt_one |>.mpr (by simpa using hgr_lt)
@@ -333,7 +339,7 @@ private lemma exists_unit_norm_inner_ge_of_sum_sq_le_one_nonempty {H : Type*}
     simpa [Real.sqrt_sq (ht i)] using h1
   have hrhs : Tendsto (fun k ↦ ‖⟪v i, (z_seq (φ k) : H)⟫_ℂ‖) atTop (𝓝 ‖⟪v i, (z : H)⟫_ℂ‖) :=
     ((continuous_const.inner (continuous_id : Continuous (fun x : H ↦ x))).norm).continuousAt
-      |>.tendsto.comp (continuous_subtype_val.continuousAt.tendsto.comp hφ_tend)
+      |>.tendsto.comp (continuous_subtypeVal.continuousAt.tendsto.comp hφ_tend)
   exact le_of_tendsto_of_tendsto hlhs hrhs (Eventually.of_forall fun k ↦ hz_ge (φ k) i)
 
 /-- **Keith Ball's Complex Plank Theorem**: given finitely many unit
@@ -444,13 +450,13 @@ public theorem Matrix.exists_norm_le_one_mul_sum_mul_conj_eq_one {ι : Type*} [F
         (Real.sqrt (hH.1.eigenvalues k) : ℂ) = (hH.1.eigenvalues k : ℂ) := by
       exact_mod_cast Real.mul_self_sqrt (hH.eigenvalues_nonneg k)
     rw [hst]
-    calc (Real.sqrt (hH.1.eigenvalues k) : ℂ) * star (hH.1.eigenvectorUnitary.1 j k) *
-          (hH.1.eigenvectorUnitary.1 i k * (Real.sqrt (hH.1.eigenvalues k) : ℂ))
-        = hH.1.eigenvectorUnitary.1 i k *
+    calc (Real.sqrt (hH.1.eigenvalues k) : ℂ) * star (hH.1.eigenvectorUnitary.val j k) *
+          (hH.1.eigenvectorUnitary.val i k * (Real.sqrt (hH.1.eigenvalues k) : ℂ))
+        = hH.1.eigenvectorUnitary.val i k *
             ((Real.sqrt (hH.1.eigenvalues k) : ℂ) * (Real.sqrt (hH.1.eigenvalues k) : ℂ)) *
-            star (hH.1.eigenvectorUnitary.1 j k) := by ring
-      _ = hH.1.eigenvectorUnitary.1 i k * (hH.1.eigenvalues k : ℂ) *
-            star (hH.1.eigenvectorUnitary.1 j k) := by rw [hsq]
+            star (hH.1.eigenvectorUnitary.val j k) := by ring
+      _ = hH.1.eigenvectorUnitary.val i k * (hH.1.eigenvalues k : ℂ) *
+            star (hH.1.eigenvectorUnitary.val j k) := by rw [hsq]
   have hv : ∀ i, ‖v i‖ = 1 := fun i ↦ by
     have h1 := inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (v i)
     rw [hgram i i, hdiag i] at h1
@@ -462,7 +468,7 @@ public theorem Matrix.exists_norm_le_one_mul_sum_mul_conj_eq_one {ι : Type*} [F
   obtain ⟨z, hz_mem, hz_max, hz_inner_ne, hz_ge⟩ :=
     exists_isMaxOn_prod_pow_sphere v hv (fun _ ↦ 2) (fun _ ↦ by norm_num)
   let z₀ : EuclideanSpace ℂ ι := z
-  have hz₀_mem : z₀ ∈ S := z.2
+  have hz₀_mem : z₀ ∈ S := z.property
   have hz₀_norm : ‖z₀‖ = 1 := by simpa [mem_sphere_zero_iff_norm] using hz_mem
   let P : EuclideanSpace ℂ ι → ℝ := fun x ↦ ∏ j, ‖⟪v j, x⟫_ℂ‖ ^ 2
   have hPz₀_pos : 0 < P z₀ :=
@@ -634,13 +640,13 @@ public theorem InnerProductSpace.exists_mem_closedBall_norm_inner_ge_of_countabl
   let K : Set (WeakDual ℂ H) := WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℂ H) 1
   let F : ℕ → Set (WeakDual ℂ H) := fun i ↦ {φ | t i ≤ ‖φ (v i)‖}
   have hF_closed : ∀ i, IsClosed (F i) := fun i ↦
-    isClosed_le continuous_const (WeakDual.eval_continuous (v i)).norm
+    isClosed_le continuous_const (WeakDual.continuous_eval continuous_id (v i)).norm
   have hfip : ∀ s : Finset ℕ, (K ∩ ⋂ i ∈ s, F i).Nonempty := fun s ↦ by
-    have hsub : ∑ i : s, t i.1 ^ 2 ≤ 1 :=
+    have hsub : ∑ i : s, t i.val ^ 2 ≤ 1 :=
       ((Finset.sum_coe_sort s fun i ↦ t i ^ 2).trans_le
         (ht_sum.sum_le_tsum s fun _ _ ↦ sq_nonneg _)).trans hsum
     obtain ⟨z, hz_norm, hz_ge⟩ := InnerProductSpace.exists_unit_norm_inner_ge_of_sum_sq_le_one
-      (fun i : s ↦ v i.1) (fun i ↦ hv i.1) (fun i : s ↦ t i.1) (fun i ↦ ht i.1) hsub
+      (fun i : s ↦ v i.val) (fun i ↦ hv i.val) (fun i : s ↦ t i.val) (fun i ↦ ht i.val) hsub
     refine ⟨StrongDual.toWeakDual (InnerProductSpace.toDual ℂ H z), ?_, ?_⟩
     · simp only [K, mem_preimage, mem_closedBall_zero_iff]
       change ‖InnerProductSpace.toDual ℂ H z‖ ≤ 1

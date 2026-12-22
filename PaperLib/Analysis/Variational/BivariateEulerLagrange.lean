@@ -34,6 +34,12 @@ axioms.
   `Variational.bivariateEulerOp5_bivariateDivLagrangian_eq_zero`.
 - `Variational.exists_nontrivial_divLagrangian_witness`,
   `Variational.bivariateEulerOp5_half_sq_eq`, `Variational.exists_nonnull_lagrangian_witness`.
+
+## References
+
+* Sradharam Swain, Bikash Sahoo, Manjit Singh, *Group invariant solutions and Conservation laws
+  of the nonlinear Gardner-Kawahara equation*, arXiv:2104.01427 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

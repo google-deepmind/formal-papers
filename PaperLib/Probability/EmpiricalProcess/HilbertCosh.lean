@@ -7,7 +7,7 @@ import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.Probability.Distributions.Rademacher.Basic
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Hilbert-Space Hyperbolic Cosine Moment Bounds and Sub-Gaussian Calculus
@@ -80,6 +80,12 @@ bound:
 - Separation witnesses:
   `ProbabilityTheory.exists_nontrivial_hasSubgaussianCosh_witness`,
   `ProbabilityTheory.exists_nontrivial_not_hasSubgaussianCosh_witness`.
+
+## References
+
+* Olena Melnikov, Johannes Milz, *Convergence Rates for Ensemble-Based Solutions to Optimal
+  Control of Uncertain Dynamical Systems*, arXiv:2407.18182 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -621,10 +627,10 @@ theorem hasSubgaussianCosh_sub_of_lipschitzOnWith {Ω Y₁ E : Type*} [Measurabl
     (hmeas : ∀ x ∈ C, ∀ y ∈ C, AEStronglyMeasurable (fun ω ↦ ‖G x ω - G y ω‖) P)
     (hlip : ∀ᵐ ω ∂P, LipschitzOnWith M (fun x ↦ G x ω) C)
     {x y : Y₁} (hx : x ∈ C) (hy : y ∈ C) :
-    HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (M * nndist x y) P := by
-  have hbd : ∀ᵐ ω ∂P, ‖G x ω - G y ω‖ ≤ ((M * nndist x y : ℝ≥0) : ℝ) := by
+    HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (M * nnDist x y) P := by
+  have hbd : ∀ᵐ ω ∂P, ‖G x ω - G y ω‖ ≤ ((M * nnDist x y : ℝ≥0) : ℝ) := by
     filter_upwards [hlip] with ω hω
-    simpa [dist_eq_norm, NNReal.coe_mul, coe_nndist] using hω.dist_le_mul x hx y hy
+    simpa [dist_eq_norm, NNReal.coe_mul, coe_nnDist] using hω.dist_le_mul x hx y hy
   have h1 := hasSubgaussianCosh_of_ae_norm_le (hmeas x hx y hy) hbd
   rwa [Real.toNNReal_coe] at h1
 
@@ -903,14 +909,14 @@ private lemma integrable_and_integral_cosh_norm_sum_comp_aux {ξ : ι → Ω →
     have hΦ_mean_a : ∫ ω, Φ a (ξ a ω) ∂P = 0 := hΦ_mean a (mem_insert_self a t)
     have hΦ_cosh_a : HasSubgaussianCosh (fun ω ↦ Φ a (ξ a ω)) τ P :=
       hΦ_cosh a (mem_insert_self a t)
-    let Xt : Ω → (t → Ξ) := fun ω (j : t) ↦ ξ j.1 ω
-    have hXt_meas : AEMeasurable Xt P := AEMeasurable.of_eval fun j ↦ hξ_t j.1 j.2
-    have hind_sub : iIndepFun (fun i : ({a} ∪ t : Finset ι) ↦ ξ i.1) P :=
+    let Xt : Ω → (t → Ξ) := fun ω (j : t) ↦ ξ j.val ω
+    have hXt_meas : AEMeasurable Xt P := AEMeasurable.of_eval fun j ↦ hξ_t j.val j.property
+    have hind_sub : iIndepFun (fun i : ({a} ∪ t : Finset ι) ↦ ξ i.val) P :=
       h_indep.precomp Subtype.val_injective
     have hind_Xt_a : Xt ⟂ᵢ[P] ξ a := by
       let embS : t ↪ ({a} ∪ t : Finset ι) :=
-        ⟨fun j ↦ ⟨j.1, mem_union_right _ j.2⟩, fun j₁ j₂ h ↦ by
-          have hv : j₁.1 = j₂.1 := congrArg (Subtype.val : ({a} ∪ t : Finset ι) → ι) h
+        ⟨fun j ↦ ⟨j.val, mem_union_right _ j.property⟩, fun j₁ j₂ h ↦ by
+          have hv : j₁.val = j₂.val := congrArg (Subtype.val : ({a} ∪ t : Finset ι) → ι) h
           exact Subtype.ext hv⟩
       let S' : Finset ({a} ∪ t : Finset ι) := t.attach.map embS
       let T' : Finset ({a} ∪ t : Finset ι) := {⟨a, mem_union_left _ (mem_singleton_self a)⟩}
@@ -921,9 +927,9 @@ private lemma integrable_and_integral_cosh_norm_sum_comp_aux {ξ : ι → Ω →
         have hja : j = a := congrArg (Subtype.val : ({a} ∪ t : Finset ι) → ι) heq
         exact ha (hja ▸ hj)
       have h1 := hind_sub.indepFun_finset₀ S' T' hdisj fun i ↦ by
-        rcases mem_union.mp i.2 with hi | hi
+        rcases mem_union.mp i.property with hi | hi
         · rw [mem_singleton.mp hi]; exact hξ_a
-        · exact hξ_t i.1 hi
+        · exact hξ_t i.val hi
       let φL : (S' → Ξ) → (t → Ξ) := fun u j ↦
         u ⟨embS j, Finset.mem_map.mpr ⟨j, mem_attach _ _, rfl⟩⟩
       let φR : (T' → Ξ) → Ξ := fun v ↦
@@ -931,15 +937,15 @@ private lemma integrable_and_integral_cosh_norm_sum_comp_aux {ξ : ι → Ω →
       have hφL : Measurable φL := Measurable.of_eval fun _ ↦ measurable_pi_apply _
       have hφR : Measurable φR := measurable_pi_apply _
       exact h1.comp hφL hφR
-    have hmap_Xt : P.map Xt = Measure.pi (fun j : t ↦ P.map (ξ j.1)) := by
-      have hind_t : iIndepFun (fun j : t ↦ ξ j.1) P := h_indep.precomp Subtype.val_injective
-      exact hind_t.map_fun_eq_pi_map fun j ↦ hξ_t j.1 j.2
-    let St : (t → Ξ) → H := fun u ↦ ∑ j : t, Φ j.1 (u j)
+    have hmap_Xt : P.map Xt = Measure.pi (fun j : t ↦ P.map (ξ j.val)) := by
+      have hind_t : iIndepFun (fun j : t ↦ ξ j.val) P := h_indep.precomp Subtype.val_injective
+      exact hind_t.map_fun_eq_pi_map fun j ↦ hξ_t j.val j.property
+    let St : (t → Ξ) → H := fun u ↦ ∑ j : t, Φ j.val (u j)
     have hSt_meas : AEStronglyMeasurable St (P.map Xt) := by
       rw [hmap_Xt]
       exact Finset.aestronglyMeasurable_fun_sum Finset.univ fun j _ ↦
-        (hΦ_meas_t j.1 j.2).comp_quasiMeasurePreserving
-          (Measure.quasiMeasurePreserving_eval (fun i : t ↦ P.map (ξ i.1)) j)
+        (hΦ_meas_t j.val j.property).comp_quasiMeasurePreserving
+          (Measure.quasiMeasurePreserving_eval (fun i : t ↦ P.map (ξ i.val)) j)
     have hSt_comp_eq : ∀ ω, St (Xt ω) = ∑ i ∈ t, Φ i (ξ i ω) := fun ω ↦
       Finset.sum_coe_sort t (fun i ↦ Φ i (ξ i ω))
     let f_cosh : (t → Ξ) → ℝ := fun u ↦ Real.cosh (lam * ‖St u‖)
@@ -1351,7 +1357,7 @@ theorem exists_nontrivial_not_hasSubgaussianCosh_witness :
           have hpow : (2 : ℝ) ^ n ≤ Real.exp (n : ℝ) := by
             calc (2 : ℝ) ^ n
               _ ≤ (Real.exp 1) ^ n := pow_le_pow_left₀ zero_le_two hexp1 n
-              _ = Real.exp ((n : ℝ) * 1) := (Real.exp_nat_mul 1 n).symm
+              _ = Real.exp ((n : ℝ) * 1) := (Real.exp_natCast_mul n 1).symm
               _ = Real.exp (n : ℝ) := by rw [mul_one]
           rw [Real.cosh_eq]
           linarith [Real.exp_pos (-(n : ℝ))]

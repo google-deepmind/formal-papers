@@ -20,7 +20,8 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.InnerProductSpace
 import TauCeti.MeasureTheory.Integral.Dilation
@@ -39,6 +40,11 @@ support of $\psi$. All proofs rely only on standard Lean axioms.
 
 * `PaperLib.OperatorBV.exists_eLpNorm_lineDeriv_smithAvgOp_le`: $L^p(U)$ boundedness of `smithAvgOp
   ψ f` and all coordinate derivatives for $1 < p < \infty$ on bounded star-shaped open sets $U$.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1279,8 +1285,9 @@ private lemma smithLocalizedOp_indicator_ae_eq_on_U {U : Opens (Euc d)}
     by_cases hy : y ∈ (U : Set (Euc d)) <;> simp [f₀, hy, hη_one]
   have hS_mem2 {h : Euc d → ℝ} (hm : StronglyMeasurable h) (h2 : MemLp h 2 volume) :
       MemLp (smithAvgOp ψ h) 2 volume :=
-    (eLpNorm_smithAvgOp_le hψ.continuous hψc one_le_two (by simp) hm).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top h2.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+      (eLpNorm_smithAvgOp_le hψ.continuous hψc one_le_two (by simp) hm).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top h2.eLpNorm_lt_top)
   have hRHS_lim : Tendsto (fun n ↦ -∫ x, lineDeriv ℝ φ x eⱼ * smithAvgOp ψ (fun y ↦ η y * gn n y) x)
       atTop (𝓝 (-∫ x, lineDeriv ℝ φ x eⱼ * smithAvgOp ψ f₀ x)) := by
     refine Tendsto.neg ?_

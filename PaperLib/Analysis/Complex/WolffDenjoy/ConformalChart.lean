@@ -49,6 +49,11 @@ Builds on `PaperLib.Analysis.Complex.AngularDerivative` and
   `Complex.domainHyperbolicDist_eq_of_biholomorph`,
   `Complex.domainHyperbolicDist_upperHalfPlane_eq`,
   `Complex.hasExtremalHyperbolicRateOn_iff_of_biholomorph`.
+
+## References
+
+* Rahim Kargar, *Characterizations of extremal hyperbolic rates via Herglotz measures and
+  Koenigs linearization*, arXiv:2608.18781 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

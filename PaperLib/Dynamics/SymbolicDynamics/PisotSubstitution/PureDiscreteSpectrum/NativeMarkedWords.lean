@@ -153,7 +153,7 @@ theorem marked_descendant_coeff_le (σ : Substitution) (n : ℕ) (p : Word)
     (wordChain ((pushPopulation σ)^[n] (population p)) (iterWord σ n [a]) k).coeff v ≤
       ((edgeSubstitution σ)^[n] (wordChain 0 (p ++ a :: q)) k).coeff v := by
   rw [iterate_wordChain_marked]
-  simp only [Pi.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  simp only [Pi.add_apply, AddMonoidAlgebra.coeff_add, add_apply]
   have h₁ := wordChain_coeff_nonneg 0 v (iterWord σ n p) k
   have h₂ := wordChain_coeff_nonneg ((pushPopulation σ)^[n] (population p + step a))
     v (iterWord σ n q) k

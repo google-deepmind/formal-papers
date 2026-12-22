@@ -42,6 +42,8 @@ lemmas for $3$-percolating sets.
 - B. Bollobás, *Modern Graph Theory*, Springer (1998), DOI: `10.1007/978-1-4612-0619-4`.
 - J. A. Bondy, U. S. R. Murty, *Graph Theory*, Springer (2007),
   DOI: `10.1007/978-1-84628-970-5`.
+* Jaka Hedžet, Michael A. Henning, *$3$-Neighbor bootstrap percolation on grids*,
+  arXiv:2307.14033 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -85,6 +85,8 @@ formalized in 1-to-1 correspondence:
   Wiley, 1985, ISBN `978-0-471-81284-5`, `Zbl 0551.06001`.
 - William T. Trotter, *Combinatorics and Partially Ordered Sets: Dimension Theory*, Johns Hopkins
   University Press, 2001, `doi:10.56021/9780801844256`.
+* Yonatan Carlos Carranza Alarcón, Vu-Linh Nguyen, *Skeptical inferences in multi-label ranking
+  with sets of probabilities*, arXiv:2210.08576 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -271,7 +273,7 @@ theorem maxRank_le_card (x : P) : maxRank x ≤ Fintype.card P := by
 omit [Fintype P] in
 private lemma pairwise_not_ge_subtype {p : P → Prop} {n : ℕ}
     (f : Fin n ≃ {y : P // p y}) (hf : f.IsLinearExtension) :
-    ((List.finRange n).map (fun i ↦ (f i).1)).Pairwise (fun a b : P ↦ ¬(b ≤ a)) := by
+    ((List.finRange n).map (fun i ↦ (f i).val)).Pairwise (fun a b : P ↦ ¬(b ≤ a)) := by
   rw [List.pairwise_iff_getElem]
   intro i j hi hj hij hle
   simp only [List.length_map, List.length_finRange] at hi hj
@@ -283,9 +285,9 @@ private lemma pairwise_not_ge_subtype {p : P → Prop} {n : ℕ}
 omit [PartialOrder P] [Fintype P] in
 private lemma mem_subtype_list_prop {p : P → Prop} {n : ℕ}
     (f : Fin n ≃ {y : P // p y}) {a : P}
-    (ha : a ∈ (List.finRange n).map (fun i ↦ (f i).1)) : p a := by
+    (ha : a ∈ (List.finRange n).map (fun i ↦ (f i).val)) : p a := by
   obtain ⟨i, _, rfl⟩ := List.mem_map.mp ha
-  exact (f i).2
+  exact (f i).property
 
 omit [Fintype P] in
 private lemma pairwise_spliced_blocks {x : P}
@@ -339,10 +341,10 @@ private def posetSplitEquiv [DecidableEq P] [DecidableRel ((· < ·) : P → P �
     else if hxy : x < y then Sum.inr (Sum.inr ⟨y, hxy⟩)
     else Sum.inr (Sum.inl ⟨y, heq, hyx, hxy⟩)
   invFun
-    | Sum.inl (Sum.inl y) => y.1
+    | Sum.inl (Sum.inl y) => y.val
     | Sum.inl (Sum.inr _) => x
-    | Sum.inr (Sum.inl y) => y.1
-    | Sum.inr (Sum.inr y) => y.1
+    | Sum.inr (Sum.inl y) => y.val
+    | Sum.inr (Sum.inr y) => y.val
   left_inv y := by
     by_cases hyx : y < x
     · simp [hyx]
@@ -361,11 +363,11 @@ private lemma isLinearExtension_of_pairwise_list {n : ℕ} {L : List P}
     (hPW : L.Pairwise (fun a b : P ↦ ¬(b ≤ a)))
     (hlen : L.length = n) (hmem : ∀ y : P, y ∈ L) :
     ∃ e : Fin n ≃ P, e.IsLinearExtension ∧
-      ∀ (i : Fin n), e i = L[i.1]'(i.isLt.trans_eq hlen.symm) := by
+      ∀ (i : Fin n), e i = L[i.val]'(i.isLt.trans_eq hlen.symm) := by
   have hNodup : L.Nodup := hPW.imp fun h hab ↦ by
     subst hab
     exact h le_rfl
-  let getL : Fin n → P := fun i ↦ L[i.1]'(i.isLt.trans_eq hlen.symm)
+  let getL : Fin n → P := fun i ↦ L[i.val]'(i.isLt.trans_eq hlen.symm)
   have hbij : Function.Bijective getL := by
     refine ⟨fun i j hij ↦ Fin.ext (hNodup.getElem_inj_iff.mp hij), fun y ↦ ?_⟩
     obtain ⟨idx, hidx, rfl⟩ := List.mem_iff_getElem.mp (hmem y)
@@ -373,7 +375,7 @@ private lemma isLinearExtension_of_pairwise_list {n : ℕ} {L : List P}
   let e : Fin n ≃ P := Equiv.ofBijective getL hbij
   refine ⟨e, fun i j hij ↦ ?_, fun i ↦ rfl⟩
   by_contra! hlt
-  exact (List.pairwise_iff_getElem.mp hPW) j.1 i.1
+  exact (List.pairwise_iff_getElem.mp hPW) j.val i.val
     (j.isLt.trans_eq hlen.symm) (i.isLt.trans_eq hlen.symm) hlt hij
 
 /-- **Patil–Taillie Intermediate Rank Attainment Theorem** (zero-based position form): for any
@@ -409,9 +411,9 @@ theorem exists_isLinearExtension_symm_eq (x : P) (k : ℕ)
   have hk_lt : k < Fintype.card P := by
     rw [maxPos_def] at hhi
     omega
-  let LD : List P := (List.finRange (Fintype.card D)).map (fun i ↦ (eD i).1)
-  let LM : List P := (List.finRange (Fintype.card M)).map (fun i ↦ (eM i).1)
-  let LU : List P := (List.finRange (Fintype.card U)).map (fun i ↦ (eU i).1)
+  let LD : List P := (List.finRange (Fintype.card D)).map (fun i ↦ (eD i).val)
+  let LM : List P := (List.finRange (Fintype.card M)).map (fun i ↦ (eM i).val)
+  let LU : List P := (List.finRange (Fintype.card U)).map (fun i ↦ (eU i).val)
   let LM₁ : List P := LM.take t
   let LM₂ : List P := LM.drop t
   let L : List P := LD ++ LM₁ ++ [x] ++ LM₂ ++ LU

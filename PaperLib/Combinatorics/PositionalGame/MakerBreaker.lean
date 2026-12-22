@@ -55,6 +55,11 @@ if the board is exhausted without Maker reaching $\mathcal{F}$.
   `Combinatorics.makerSecondWinMoves_union_le`,
   `Combinatorics.exists_makerWinMoves_fin_two`,
   `Combinatorics.exists_makerWinMoves_top_fin_two`.
+
+## References
+
+* Athira Divakaran, Tijo James, Sandi Klavžar, Latha S Nair, *Maker-Breaker total domination
+  number*, arXiv:2507.17341 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -250,7 +255,7 @@ private lemma sInf_image_natCast_le_iff {P : ℕ → Prop} (hP : ∀ ⦃a b⦄, 
     sInf ((Nat.cast : ℕ → ℕ∞) '' {k : ℕ | P k}) ≤ n ↔ P n := by
   refine ⟨fun hle ↦ ?_, fun hn ↦ sInf_le ⟨n, hn, rfl⟩⟩
   have hne : ((Nat.cast : ℕ → ℕ∞) '' {k : ℕ | P k}).Nonempty :=
-    Set.nonempty_iff_ne_empty.mpr fun h ↦ (ENat.natCast_lt_top n).not_ge (by simp [h] at hle)
+    Set.ne_empty_iff_nonempty.mp fun h ↦ (ENat.natCast_lt_top n).not_ge (by simp [h] at hle)
   obtain ⟨k, hk, hkeq⟩ := csInf_mem hne
   exact hP (ENat.natCast_le_natCast.mp (hkeq ▸ hle)) hk
 

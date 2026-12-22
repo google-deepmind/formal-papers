@@ -4,6 +4,7 @@ public import PaperLib.Analysis.PDE.ParabolicContinuation.Defs
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Paraboloid Witnesses, Linear-in-Time Shift, and Sharpness Counterexamples

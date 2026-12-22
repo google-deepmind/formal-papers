@@ -72,11 +72,11 @@ instance instAddCommGroup : AddCommGroup (Trivial R g) := toLieEquivPlain.addCom
 
 /-- Lie ring structure on `Trivial R g` inherited from `g`. -/
 instance instLieRing : LieRing (Trivial R g) where
-  bracket u v := ⟨⁅u.1, v.1⁆⟩
-  add_lie u v w := Trivial.ext (add_lie u.1 v.1 w.1)
-  lie_add u v w := Trivial.ext (lie_add u.1 v.1 w.1)
-  lie_self u := Trivial.ext (lie_self u.1)
-  leibniz_lie u v w := Trivial.ext (leibniz_lie u.1 v.1 w.1)
+  bracket u v := ⟨⁅u.ofLie, v.ofLie⁆⟩
+  add_lie u v w := Trivial.ext (add_lie u.ofLie v.ofLie w.ofLie)
+  lie_add u v w := Trivial.ext (lie_add u.ofLie v.ofLie w.ofLie)
+  lie_self u := Trivial.ext (lie_self u.ofLie)
+  leibniz_lie u v w := Trivial.ext (leibniz_lie u.ofLie v.ofLie w.ofLie)
 
 /-- Zero Lie ring module action `⁅x, r⁆ = 0` of `Trivial R g` on `R`. -/
 instance instLieRingModule : LieRingModule (Trivial R g) R where
@@ -93,7 +93,7 @@ instance instModule : Module R (Trivial R g) :=
 
 /-- Lie `R`-algebra structure on `Trivial R g` inherited from `g`. -/
 instance instLieAlgebra : LieAlgebra R (Trivial R g) where
-  lie_smul r u v := Trivial.ext (lie_smul r u.1 v.1)
+  lie_smul r u v := Trivial.ext (lie_smul r u.ofLie v.ofLie)
 
 /-- Trivial `R`-linear Lie module compatibility of `Trivial R g` acting on `R`. -/
 instance instLieModule : LieModule R (Trivial R g) R where
@@ -104,7 +104,7 @@ instance instLieRinehartRing : LieRinehartRing R (Trivial R g) where
   lie_smul_eq_mul' a _ _ := (mul_zero a).symm
   leibniz_mul_right' _ _ _ := by simp
   leibniz_smul_right' x y a := Trivial.ext <| by
-    change ⁅x.1, a • y.1⁆ = a • ⁅x.1, y.1⁆ + 0 • y.1; simp
+    change ⁅x.ofLie, a • y.ofLie⁆ = a • ⁅x.ofLie, y.ofLie⁆ + 0 • y.ofLie; simp
 
 /-- `LieRinehartAlgebra R R (Trivial R g)` instance on any Lie `R`-algebra `g`. -/
 instance instLieRinehartAlgebra : LieRinehartAlgebra R R (Trivial R g) where
@@ -158,7 +158,7 @@ instance instModule {S : Type*} [CommRing S] [Algebra S A] [SMulCommClass R S A]
 
 /-- Scalar tower `IsScalarTower R A (Action A α)`. -/
 instance instIsScalarTower : IsScalarTower R A (Action A α) :=
-  ⟨fun r a u ↦ Action.ext (smul_assoc r a u.1)⟩
+  ⟨fun r a u ↦ Action.ext (smul_assoc r a u.toTensor)⟩
 
 @[simp] private lemma toTensor_add (u v : Action A α) :
     (u + v).toTensor = u.toTensor + v.toTensor := rfl
@@ -168,7 +168,7 @@ instance instIsScalarTower : IsScalarTower R A (Action A α) :=
 
 /-- `R`-linear equivalence `A ⊗[R] g ≃ₗ[R] Action A α`. -/
 def ofTensorLinearEquiv : (A ⊗[R] g) ≃ₗ[R] Action A α where
-  toFun t := ⟨t⟩; invFun u := u.1; map_add' _ _ := rfl; map_smul' _ _ := rfl
+  toFun t := ⟨t⟩; invFun u := u.toTensor; map_add' _ _ := rfl; map_smul' _ _ := rfl
   left_inv _ := rfl; right_inv _ := rfl
 
 @[simp, grind =] theorem toTensor_ofTensorLinearEquiv (t : A ⊗[R] g) :
@@ -343,15 +343,16 @@ private lemma bracketTensor_leibniz (t₁ t₂ t₃ : A ⊗[R] g) :
 
 /-- Characteristic-free Lie ring structure on the transformation algebra `Action A α`. -/
 instance instLieRing : LieRing (Action A α) where
-  bracket u v := ⟨bracketTensor α u.1 v.1⟩
-  add_lie u v w := Action.ext <| by change bracketTensor α (u.1 + v.1) w.1 = _; simp
-  lie_add u v w := Action.ext <| map_add (bracketTensor α u.1) v.1 w.1
-  lie_self u := by exact Action.ext (bracketTensor_self u.1)
-  leibniz_lie u v w := by exact Action.ext (bracketTensor_leibniz u.1 v.1 w.1)
+  bracket u v := ⟨bracketTensor α u.toTensor v.toTensor⟩
+  add_lie u v w :=
+      Action.ext <| by change bracketTensor α (u.toTensor + v.toTensor) w.toTensor = _; simp
+  lie_add u v w := Action.ext <| map_add (bracketTensor α u.toTensor) v.toTensor w.toTensor
+  lie_self u := by exact Action.ext (bracketTensor_self u.toTensor)
+  leibniz_lie u v w := by exact Action.ext (bracketTensor_leibniz u.toTensor v.toTensor w.toTensor)
 
 /-- Lie `R`-algebra structure on `Action A α`. -/
 instance instLieAlgebra : LieAlgebra R (Action A α) where
-  lie_smul r u v := Action.ext <| map_smul (bracketTensor α u.1) r v.1
+  lie_smul r u v := Action.ext <| map_smul (bracketTensor α u.toTensor) r v.toTensor
 
 @[simp, grind =] theorem lie_tmul (a b : A) (x y : g) :
     ⁅tmul (α := α) a x, tmul (α := α) b y⁆ =
@@ -370,12 +371,13 @@ private lemma anchorTensor_bracketTensor (t₁ t₂ : A ⊗[R] g) (d : A) :
 
 /-- Lie ring module action of `Action A α` on `A` defined by `⁅tmul a x, c⁆ = a * α x c`. -/
 instance instLieRingModule : LieRingModule (Action A α) A where
-  bracket u c := anchorTensor α u.1 c
-  add_lie u v c := by change anchorTensor α (u.1 + v.1) c = _; rw [map_add, add_apply]
-  lie_add u c d := map_add (anchorTensor α u.1) c d
+  bracket u c := anchorTensor α u.toTensor c
+  add_lie u v c := by change anchorTensor α (u.toTensor + v.toTensor) c = _; rw [map_add, add_apply]
+  lie_add u c d := map_add (anchorTensor α u.toTensor) c d
   leibniz_lie u v c := by
-    change anchorTensor α u.1 (anchorTensor α v.1 c) =
-      anchorTensor α (bracketTensor α u.1 v.1) c + anchorTensor α v.1 (anchorTensor α u.1 c)
+    change anchorTensor α u.toTensor (anchorTensor α v.toTensor c) =
+      anchorTensor α (bracketTensor α u.toTensor v.toTensor) c +
+          anchorTensor α v.toTensor (anchorTensor α u.toTensor c)
     rw [anchorTensor_bracketTensor]; abel
 
 @[simp, grind =] theorem lie_apply_tmul (a c : A) (x : g) :
@@ -384,8 +386,9 @@ instance instLieRingModule : LieRingModule (Action A α) A where
 /-- `R`-linear Lie module compatibility of `Action A α` acting on `A`. -/
 instance instLieModule : LieModule R (Action A α) A where
   smul_lie r u c := by
-    change anchorTensor α (r • u.1) c = r • anchorTensor α u.1 c; rw [map_smul, smul_apply]
-  lie_smul r u c := Derivation.map_smul (anchorTensor α u.1) r c
+    change anchorTensor α (r • u.toTensor) c =
+        r • anchorTensor α u.toTensor c; rw [map_smul, smul_apply]
+  lie_smul r u c := Derivation.map_smul (anchorTensor α u.toTensor) r c
 
 private lemma anchorTensor_smul (a c : A) (t : A ⊗[R] g) :
     anchorTensor α (a • t) c = a * anchorTensor α t c := by
@@ -395,10 +398,11 @@ private lemma anchorTensor_smul (a c : A) (t : A ⊗[R] g) :
 
 /-- `LieRinehartRing A (Action A α)` instance on the transformation algebra `A ⋊_α g`. -/
 instance instLieRinehartRing : LieRinehartRing A (Action A α) where
-  lie_smul_eq_mul' a b u := anchorTensor_smul a b u.1
+  lie_smul_eq_mul' a b u := anchorTensor_smul a b u.toTensor
   leibniz_mul_right' u a b := by
-    change anchorTensor α u.1 (a * b) = a • anchorTensor α u.1 b + anchorTensor α u.1 a * b
-    rw [(anchorTensor α u.1).leibniz, smul_eq_mul, smul_eq_mul, mul_comm b]
+    change anchorTensor α u.toTensor (a * b) =
+        a • anchorTensor α u.toTensor b + anchorTensor α u.toTensor a * b
+    rw [(anchorTensor α u.toTensor).leibniz, smul_eq_mul, smul_eq_mul, mul_comm b]
   leibniz_smul_right' u v c := by
     induction u using induction_on with
     | add u₁ u₂ ih₁ ih₂ => simp only [add_lie, smul_add, add_smul, ih₁, ih₂]; abel
@@ -499,23 +503,23 @@ def liftHomEquiv :
     (Action A α →ₗ⁅AlgHom.id R A⁆ L) ≃ {φ : g →ₗ⁅R⁆ L // ∀ (x : g) (a : A), ⁅φ x, a⁆ = α x a} where
   toFun F := ⟨F.toLieHom.comp (inlLie (α := α)), fun x a ↦ by
     change ⁅F (inlLie x), a⁆ = α x a; rw [F.apply_lie_id, lie_apply_inlLie]⟩
-  invFun φ := liftHom (α := α) φ.1 φ.2
+  invFun φ := liftHom (α := α) φ.val φ.property
   left_inv F := by
     ext u; induction u using induction_on with
     | tmul_mem a x => rw [liftHom_tmul, ← smul_inlLie, F.map_smul_id]; rfl
     | add u₁ u₂ ih₁ ih₂ => simp only [Hom.map_add, ih₁, ih₂]
-  right_inv φ := by ext x; exact liftHom_inlLie φ.1 φ.2 x
+  right_inv φ := by ext x; exact liftHom_inlLie φ.val φ.property x
 
 /-- The underlying Lie morphism of `Action.liftHomEquiv F` is `F.toLieHom.comp inlLie`. -/
 theorem liftHomEquiv_def (F : Action A α →ₗ⁅AlgHom.id R A⁆ L) :
-    (liftHomEquiv F).1 = F.toLieHom.comp (inlLie (α := α)) := rfl
+    (liftHomEquiv F).val = F.toLieHom.comp (inlLie (α := α)) := rfl
 
 @[simp, grind =] theorem liftHomEquiv_apply (F : Action A α →ₗ⁅AlgHom.id R A⁆ L) (x : g) :
-    (liftHomEquiv F).1 x = F (inlLie x) := rfl
+    (liftHomEquiv F).val x = F (inlLie x) := rfl
 
 @[simp, grind =] theorem liftHomEquiv_symm_apply
     (φ : {φ : g →ₗ⁅R⁆ L // ∀ (x : g) (a : A), ⁅φ x, a⁆ = α x a}) :
-    (liftHomEquiv (α := α)).symm φ = liftHom φ.1 φ.2 := rfl
+    (liftHomEquiv (α := α)).symm φ = liftHom φ.val φ.property := rfl
 end UniversalProperty
 
 section ZeroTrivial

@@ -29,6 +29,11 @@ functions, under standard Lean axioms.
   `NeuralNetwork.ANN.clippedTableStage`, `NeuralNetwork.ANN.shiftedLookupRelu`: ReLU subnetworks
   realizing coordinate weights, approximate tensor-product weights, and clipped shifted table
   lookup, with positive-dimension, range, and exact-lookup guarantees.
+
+## References
+
+* Dixi Wang, Cheng Yu, *Learning operators for identifying weak solutions to the Navier-Stokes
+  equations*, arXiv:2306.10685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

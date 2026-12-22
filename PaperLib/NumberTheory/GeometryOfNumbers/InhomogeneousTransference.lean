@@ -37,6 +37,11 @@ an intersection between `A` and a target translate of `iterAddSet k A`.
   the homogeneous admissibility hypothesis cannot be omitted.
 - `Matrix.not_exists_int_abs_mulVec_sub_lt_singular_witness`: `Matrix.diagonal ![1, 0]` shows
   the nonsingularity hypothesis `M.det ≠ 0` cannot be omitted.
+
+## References
+
+* Mumtaz Hussain, Benjamin Ward, *Weighted twisted inhomogeneous Diophantine approximation*,
+  arXiv:2307.13210 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,7 +274,7 @@ private lemma volume_torusProj_image_eq {d : ℕ} {S : Set (Fin d → ℝ)}
 private lemma injOn_torusProj_of_forall_int_ne_zero {d : ℕ} (M : Matrix (Fin d) (Fin d) ℝ)
     (hhom : ∀ u : Fin d → ℤ, u ≠ 0 → ∃ i : Fin d, 1 ≤ |(M *ᵥ (fun j ↦ (u j : ℝ))) i|) :
     Set.InjOn (fun (x : Fin d → ℝ) (i : Fin d) ↦ (x i : UnitAddCircle))
-      ((Matrix.toLin' M) ⁻¹'
+      (M.mulVecLin ⁻¹'
         (Set.univ.pi fun _ : Fin d ↦ Set.Ioo (-1 / 2 : ℝ) (1 / 2))) := by
   intro x hx y hy hxy
   obtain ⟨u, hu⟩ := (torusProj_eq_iff x y).mp hxy
@@ -285,11 +290,11 @@ private lemma injOn_torusProj_of_forall_int_ne_zero {d : ℕ} (M : Matrix (Fin d
       rw [hu_vec, mulVec_sub, Pi.sub_apply]
     have hxi : |(M *ᵥ x) i| < 1 / 2 := by
       have hxm := hx i (Set.mem_univ i)
-      rw [Set.mem_Ioo, Matrix.toLin'_apply] at hxm
+      rw [Set.mem_Ioo, Matrix.mulVecLin_apply] at hxm
       exact abs_lt.mpr ⟨by linarith [hxm.1], by linarith [hxm.2]⟩
     have hyi : |(M *ᵥ y) i| < 1 / 2 := by
       have hym := hy i (Set.mem_univ i)
-      rw [Set.mem_Ioo, Matrix.toLin'_apply] at hym
+      rw [Set.mem_Ioo, Matrix.mulVecLin_apply] at hym
       exact abs_lt.mpr ⟨by linarith [hym.1], by linarith [hym.2]⟩
     have hlt : |(M *ᵥ (fun j ↦ (u j : ℝ))) i| < 1 := by
       calc |(M *ᵥ (fun j ↦ (u j : ℝ))) i|
@@ -301,7 +306,7 @@ private lemma injOn_torusProj_of_forall_int_ne_zero {d : ℕ} (M : Matrix (Fin d
 
 private lemma volume_preimage_unitCube {d : ℕ} (M : Matrix (Fin d) (Fin d) ℝ)
     (hdet : M.det ≠ 0) :
-    volume ((Matrix.toLin' M) ⁻¹'
+    volume (M.mulVecLin ⁻¹'
       (Set.univ.pi fun _ : Fin d ↦ Set.Ioo (-1 / 2 : ℝ) (1 / 2))) =
         ENNReal.ofReal |M.det|⁻¹ := by
   let Q : Set (Fin d → ℝ) := Set.univ.pi fun _ : Fin d ↦ Set.Ioo (-1 / 2 : ℝ) (1 / 2)
@@ -309,10 +314,11 @@ private lemma volume_preimage_unitCube {d : ℕ} (M : Matrix (Fin d) (Fin d) ℝ
     dsimp [Q]
     rw [volume_pi_pi, Real.volume_Ioo]
     norm_num
-  have hdet_lin : LinearMap.det (Matrix.toLin' M) ≠ 0 := by
-    rwa [LinearMap.det_toLin']
+  have hdet_lin : LinearMap.det M.mulVecLin ≠ 0 := by
+    rw [Matrix.det_mulVecLin]
+    exact hdet
   rw [Measure.addHaar_preimage_linearMap (volume : Measure (Fin d → ℝ)) hdet_lin Q, hQ_vol,
-    mul_one, LinearMap.det_toLin', abs_inv]
+    mul_one, Matrix.det_mulVecLin, abs_inv]
 
 private lemma submatrix_mulVec_comp {ι : Type*} [Fintype ι]
     (e : ι ≃ Fin (Fintype.card ι)) (M : Matrix ι ι ℝ) (v : Fin (Fintype.card ι) → ℝ) :
@@ -351,7 +357,7 @@ private lemma torusImage_unitCube_props {d : ℕ} (M : Matrix (Fin d) (Fin d) �
     (hdet : M.det ≠ 0)
     (hhom : ∀ u : Fin d → ℤ, u ≠ 0 → ∃ i : Fin d, 1 ≤ |(M *ᵥ (fun j ↦ (u j : ℝ))) i|) :
     let Q : Set (Fin d → ℝ) := Set.univ.pi fun _ : Fin d ↦ Set.Ioo (-1 / 2 : ℝ) (1 / 2)
-    let S : Set (Fin d → ℝ) := (Matrix.toLin' M) ⁻¹' Q
+    let S : Set (Fin d → ℝ) := M.mulVecLin ⁻¹' Q
     let A : Set (Fin d → UnitAddCircle) := torusProjHom d '' S
     IsOpen A ∧ A.Nonempty ∧ volume A = ENNReal.ofReal |M.det|⁻¹ := by
   intro Q S A
@@ -398,7 +404,7 @@ theorem one_le_abs_det_of_forall_int_ne_zero {ι : Type*} [Fintype ι] [Decidabl
   have hprob : IsProbabilityMeasure (volume : Measure (Fin d → UnitAddCircle)) := inferInstance
   have hA_le :
       volume (torusProjHom d ''
-        ((Matrix.toLin' M') ⁻¹' (Set.univ.pi fun _ : Fin d ↦ Set.Ioo (-1 / 2 : ℝ) (1 / 2)))) ≤
+        (M'.mulVecLin ⁻¹' (Set.univ.pi fun _ : Fin d ↦ Set.Ioo (-1 / 2 : ℝ) (1 / 2)))) ≤
         1 :=
     (measure_mono (Set.subset_univ _)).trans measure_univ.le
   rw [hvolA, ← ENNReal.ofReal_one] at hA_le
@@ -428,9 +434,9 @@ theorem exists_int_abs_mulVec_sub_lt_floor_det {ι : Type*} [Fintype ι] [Decida
   have hdet' : M'.det ≠ 0 := by rwa [hdet_eq]
   have hhom' := forall_int_ne_zero_submatrix e hhom
   let Q : Set (Fin d → ℝ) := Set.univ.pi fun _ : Fin d ↦ Set.Ioo (-1 / 2 : ℝ) (1 / 2)
-  let T_lin : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ) := Matrix.toLin' M'
+  let T_lin : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ) := M'.mulVecLin
   have hdet_lin : LinearMap.det T_lin ≠ 0 := by
-    rw [LinearMap.det_toLin']
+    rw [Matrix.det_mulVecLin]
     exact hdet'
   let T : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) := T_lin.equivOfDetNeZero hdet_lin
   let S : Set (Fin d → ℝ) := T_lin ⁻¹' Q
@@ -474,7 +480,7 @@ theorem exists_int_abs_mulVec_sub_lt_floor_det {ι : Type*} [Fintype ι] [Decida
     rw [Measure.real, measure_vadd, ← Measure.real]
   have hB_open : IsOpen B := (isOpen_iterAddSet hk_ge hA_open).vadd (π y_b)
   have hAB_ne : (A ∩ B).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro h_empty
     have hdisj : Disjoint A B := Set.disjoint_iff_inter_eq_empty.mpr h_empty
     have hunion_enn : volume A + volume B = volume (A ∪ B) :=
@@ -513,7 +519,7 @@ theorem exists_int_abs_mulVec_sub_lt_floor_det {ι : Type*} [Fintype ι] [Decida
       have hTy : T_lin y_b = b' := T.apply_symm_apply b'
       rw [hTy]
     have hb_eq : b i = b' (e i) := by simp [b']
-    rw [hmul, ← Matrix.toLin'_apply, show Matrix.toLin' M' = T_lin from rfl, hT_vec, hb_eq]
+    rw [hmul, ← Matrix.mulVecLin_apply, hT_vec, hb_eq]
     simp [sub_eq_add_neg, add_assoc, add_comm, add_left_comm]
   have hs₁_bd : |(T_lin s₁) (e i)| < 1 / 2 := by
     have hs₁m := hs₁S (e i) (Set.mem_univ (e i))

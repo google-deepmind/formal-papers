@@ -59,6 +59,8 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `IsColliderFree.isReverseDirected_of_hasTermHead_eq_false`.
 - `Statistics.DirectedMixedGraph.latentProjection_directed_adj`,
   `Statistics.DirectedMixedGraph.latentProjection_bidirected_adj`,
+  `Statistics.DirectedMixedGraph.latentProjection_directed_adj_iff_exists_reflTransGen`,
+  `Statistics.DirectedMixedGraph.latentProjection_bidirected_adj_iff_exists_reflTransGen`,
   `Statistics.DirectedMixedGraph.latentProjection_mono`,
   `Statistics.DirectedMixedGraph.IsADMG.induce_le_latentProjection`,
   `Statistics.DirectedMixedGraph.IsADMG.latentProjection_eq_induce_of_isAncestralSet`,
@@ -88,6 +90,8 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   of Statistics*, vol. 30, no. 1, pp. 145–157, 2003, doi:10.1111/1467-9469.00323.
 * R. J. Evans, "Graphs for Margins of Bayesian Networks", *Scandinavian Journal of Statistics*,
   vol. 43, no. 3, pp. 625–648, 2016, doi:10.1111/sjos.12194.
+* F. Richard Guo, Qingyuan Zhao, *Confounder selection via iterative graph expansion*,
+  arXiv:2309.06053 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -224,10 +228,10 @@ graph `G` onto a vertex subset `S : Set V` (Verma & Pearl 1990; Evans 2016):
   `S`. -/
 def latentProjection (G : DirectedMixedGraph V) (S : Set V) : DirectedMixedGraph S where
   directed :=
-    { Adj := fun a b ↦ ∃ p : G.Walk a.1 b.1,
+    { Adj := fun a b ↦ ∃ p : G.Walk a.val b.val,
         0 < p.length ∧ p.IsPath ∧ p.IsDirected ∧ ∀ x ∈ p.interiorSupport, x ∉ S }
   bidirected :=
-    { Adj := fun a b ↦ ∃ p : G.Walk a.1 b.1,
+    { Adj := fun a b ↦ ∃ p : G.Walk a.val b.val,
         0 < p.length ∧ p.IsPath ∧ p.IsColliderFree ∧
           p.hasInitHead = true ∧ p.hasTermHead = true ∧ ∀ x ∈ p.interiorSupport, x ∉ S
       symm := ⟨fun _ _ ⟨p, hl, hp, hcf, hi, ht, hs⟩ ↦
@@ -240,7 +244,7 @@ directed paths in `G`. -/
 @[simp, grind =] theorem latentProjection_directed_adj (G : DirectedMixedGraph V) (S : Set V)
     (a b : S) :
     (G.latentProjection S).directed.Adj a b ↔
-      ∃ p : G.Walk a.1 b.1,
+      ∃ p : G.Walk a.val b.val,
         0 < p.length ∧ p.IsPath ∧ p.IsDirected ∧ ∀ x ∈ p.interiorSupport, x ∉ S := by rfl
 
 /-- Characterization of bidirected adjacency in `G.latentProjection S` via interior-latent
@@ -248,7 +252,7 @@ collider-free paths in `G` with arrowheads at both endpoints. -/
 @[simp, grind =] theorem latentProjection_bidirected_adj (G : DirectedMixedGraph V) (S : Set V)
     (a b : S) :
     (G.latentProjection S).bidirected.Adj a b ↔
-      ∃ p : G.Walk a.1 b.1,
+      ∃ p : G.Walk a.val b.val,
         0 < p.length ∧ p.IsPath ∧ p.IsColliderFree ∧
           p.hasInitHead = true ∧ p.hasTermHead = true ∧ ∀ x ∈ p.interiorSupport, x ∉ S := by rfl
 
@@ -287,7 +291,7 @@ theorem isLoopless_latentProjection_directed (G : DirectedMixedGraph V) (S : Set
 /-- Any direct arc `G.directed.Adj a.1 b.1` between distinct vertices `a ≠ b` in `S` persists in
 `G.latentProjection S`. -/
 theorem directed_adj_latentProjection_of_adj {G : DirectedMixedGraph V} {S : Set V} {a b : S}
-    (hne : a ≠ b) (h : G.directed.Adj a.1 b.1) :
+    (hne : a ≠ b) (h : G.directed.Adj a.val b.val) :
     (G.latentProjection S).directed.Adj a b :=
   ⟨.single (.fwd h), by simp, Walk.isPath_cons_nil_iff.mpr (Subtype.coe_ne_coe.mpr hne),
     by simp, by simp⟩
@@ -295,7 +299,7 @@ theorem directed_adj_latentProjection_of_adj {G : DirectedMixedGraph V} {S : Set
 /-- Any bidirected edge `G.bidirected.Adj a.1 b.1` between vertices in `S` persists in
 `G.latentProjection S`. -/
 theorem bidirected_adj_latentProjection_of_adj {G : DirectedMixedGraph V} {S : Set V} {a b : S}
-    (h : G.bidirected.Adj a.1 b.1) :
+    (h : G.bidirected.Adj a.val b.val) :
     (G.latentProjection S).bidirected.Adj a b :=
   ⟨.single (.bidir h), by simp, Walk.isPath_cons_nil_iff.mpr h.ne,
     Walk.isColliderFree_cons_nil _, by simp, by simp, by simp⟩
@@ -313,7 +317,7 @@ theorem IsADMG.induce_le_latentProjection {G : DirectedMixedGraph V} (hG : G.IsA
     (S : Set V) : G.induce S ≤ G.latentProjection S := by
   rw [le_iff]
   refine ⟨fun a b hadj ↦ ?_, bidirected_induce_le_latentProjection G S⟩
-  have hadj' : G.directed.Adj a.1 b.1 := Digraph.induce_adj.mp (G.induce_directed S ▸ hadj)
+  have hadj' : G.directed.Adj a.val b.val := Digraph.induce_adj.mp (G.induce_directed S ▸ hadj)
   have hne : a ≠ b := fun heq ↦ hG.step_ne (.fwd hadj') (congrArg Subtype.val heq)
   exact directed_adj_latentProjection_of_adj hne hadj'
 
@@ -386,6 +390,442 @@ theorem IsADMG.latentProjection_ancestorSet {G : DirectedMixedGraph V} (hG : G.I
 
 end DefinitionAndSubgraphs
 
+section TrekCharacterization
+variable {V : Type*}
+
+private lemma walk_isDirected_to_reflTransGen_avoiding {G : DirectedMixedGraph V}
+    {S : Set V} {z b : V} (q : G.Walk z b) (hq : q.IsDirected)
+    (hsupp : ∀ x ∈ q.interiorSupport, x ∉ S) (hz : 0 < q.length → z ∉ S) :
+    ReflTransGen (fun x y ↦ x ∉ S ∧ G.directed.Adj x y) z b := by
+  induction q with
+  | nil => exact .refl
+  | @cons a m v s r ih =>
+    obtain ⟨hs, hr⟩ := Walk.isDirected_cons.mp hq
+    refine .head ⟨hz (by simp), hs.adj⟩ (ih hr ?_ ?_)
+    · cases r with
+      | nil => intro _ hx; simp at hx
+      | cons _ _ =>
+        intro x hx
+        exact hsupp x (by rw [Walk.interiorSupport_cons_cons]; exact List.mem_cons_of_mem _ hx)
+    · cases r with
+      | nil => intro hr_pos; simp at hr_pos
+      | cons _ _ =>
+        intro _
+        exact hsupp m (by rw [Walk.interiorSupport_cons_cons]; exact List.mem_cons_self)
+
+private lemma exists_isDirected_tail_of_mem_support {G : DirectedMixedGraph V}
+    {a u v : V} (w : G.Walk u v) (hw_path : w.IsPath) (hw_dir : w.IsDirected)
+    (ha : a ∈ w.support) :
+    ∃ q : G.Walk a v, q.IsPath ∧ q.IsDirected ∧ q.interiorSupport ⊆ w.interiorSupport ∧
+      q.length ≤ w.length := by
+  induction w with
+  | nil =>
+    simp only [Walk.support_nil, List.mem_singleton] at ha; subst ha
+    exact ⟨.nil, Walk.isPath_nil, Walk.isDirected_nil, List.Subset.refl _, le_rfl⟩
+  | @cons x y v s r ih =>
+    rw [Walk.support_cons, List.mem_cons] at ha
+    rcases ha with rfl | har
+    · exact ⟨.cons s r, hw_path, hw_dir, List.Subset.refl _, le_rfl⟩
+    · have hr_path : r.IsPath := by
+        rw [Walk.isPath_iff]
+        rw [Walk.isPath_iff, Walk.support_cons] at hw_path
+        exact hw_path.of_cons
+      obtain ⟨q, hq_path, hq_dir, hq_sub, _⟩ := ih hr_path (Walk.isDirected_cons.mp hw_dir).2 har
+      refine ⟨q, hq_path, hq_dir, fun z hz ↦ ?_, by simp; omega⟩
+      cases r with
+      | nil => exact absurd (hq_sub hz) (by simp)
+      | cons _ _ =>
+        rw [Walk.interiorSupport_cons_cons]
+        exact List.mem_cons_of_mem _ (hq_sub hz)
+
+private lemma exists_isPath_isDirected_of_reflTransGen_avoiding {G : DirectedMixedGraph V}
+    {S : Set V} {x y : V} (h : ReflTransGen (fun u v ↦ u ∉ S ∧ G.directed.Adj u v) x y) :
+    ∃ p : G.Walk x y, p.IsPath ∧ p.IsDirected ∧ (∀ z ∈ p.interiorSupport, z ∉ S) ∧
+      (0 < p.length → x ∉ S) := by
+  refine ReflTransGen.head_induction_on h
+    ⟨.nil, Walk.isPath_nil, Walk.isDirected_nil, fun _ hz ↦ by simp at hz,
+      fun hl ↦ by simp at hl⟩ ?_
+  intro a b hab _ ih
+  obtain ⟨q, hq_path, hq_dir, hq_int, hq_start⟩ := ih
+  classical
+  by_cases haq : a ∈ q.support
+  · obtain ⟨q', hq'_path, hq'_dir, hq'_sub, _⟩ :=
+      exists_isDirected_tail_of_mem_support q hq_path hq_dir haq
+    exact ⟨q', hq'_path, hq'_dir, fun z hz ↦ hq_int z (hq'_sub hz), fun _ ↦ hab.1⟩
+  · refine ⟨.cons (.fwd hab.2) q, ?_, Walk.isDirected_cons.mpr ⟨by simp, hq_dir⟩, ?_, fun _ ↦ hab.1⟩
+    · rw [Walk.isPath_iff, Walk.support_cons, List.nodup_cons]
+      exact ⟨haq, Walk.isPath_iff.mp hq_path⟩
+    · cases q with
+      | nil => intro _ hz; simp at hz
+      | cons sq rq =>
+        intro z hz
+        rw [Walk.interiorSupport_cons_cons, List.mem_cons] at hz
+        rcases hz with rfl | hzr
+        · exact hq_start (by simp)
+        · exact hq_int z hzr
+
+private lemma directed_path_split_first {G : DirectedMixedGraph V} {S : Set V} {u v : V}
+    (p : G.Walk u v) (hp_pos : 0 < p.length) (hp_dir : p.IsDirected)
+    (hp_int : ∀ x ∈ p.interiorSupport, x ∉ S) :
+    ∃ z : V, G.directed.Adj u z ∧ ReflTransGen (fun x y ↦ x ∉ S ∧ G.directed.Adj x y) z v := by
+  cases p with
+  | nil => simp at hp_pos
+  | @cons _ z _ s q =>
+    obtain ⟨hs, hq⟩ := Walk.isDirected_cons.mp hp_dir
+    refine ⟨z, hs.adj, walk_isDirected_to_reflTransGen_avoiding q hq ?_ ?_⟩
+    · cases q with
+      | nil => intro _ hx; simp at hx
+      | cons _ _ =>
+        intro x hx
+        exact hp_int x (by rw [Walk.interiorSupport_cons_cons]; exact List.mem_cons_of_mem _ hx)
+    · cases q with
+      | nil => intro h; simp at h
+      | cons _ _ =>
+        intro _
+        exact hp_int z (by rw [Walk.interiorSupport_cons_cons]; exact List.mem_cons_self)
+
+/-- **Trek-chain characterization of directed latent-projection arcs**: for arbitrary (not
+necessarily acyclic) `G`, `(G.latentProjection S).directed.Adj a b` holds if and only if `a ≠ b`
+and there is a direct arc `G.directed.Adj a.1 z` followed by a directed chain from `z` to `b.1`
+whose non-terminal vertices all lie outside `S`. -/
+theorem latentProjection_directed_adj_iff_exists_reflTransGen (G : DirectedMixedGraph V)
+    (S : Set V) (a b : S) :
+    (G.latentProjection S).directed.Adj a b ↔
+      a ≠ b ∧ ∃ z : V, G.directed.Adj a.val z ∧
+        ReflTransGen (fun x y ↦ x ∉ S ∧ G.directed.Adj x y) z b.val := by
+  rw [latentProjection_directed_adj]
+  constructor
+  · rintro ⟨p, hp_pos, hp_path, hp_dir, hp_int⟩
+    exact ⟨fun heq ↦ hp_path.ne_of_length_pos hp_pos (congrArg Subtype.val heq),
+      directed_path_split_first p hp_pos hp_dir hp_int⟩
+  · rintro ⟨hne, z, haz, hzb⟩
+    obtain ⟨q, hq_path, hq_dir, hq_int, hq_start⟩ :=
+      exists_isPath_isDirected_of_reflTransGen_avoiding hzb
+    by_cases haq : a.val ∈ q.support
+    · obtain ⟨q', hq'_path, hq'_dir, hq'_sub, _⟩ :=
+        exists_isDirected_tail_of_mem_support q hq_path hq_dir haq
+      exact ⟨q', Walk.length_pos_of_ne (Subtype.coe_ne_coe.mpr hne) q',
+        hq'_path, hq'_dir, fun x hx ↦ hq_int x (hq'_sub hx)⟩
+    · refine ⟨.cons (.fwd haz) q, by simp, ?_, Walk.isDirected_cons.mpr ⟨by simp, hq_dir⟩, ?_⟩
+      · rw [Walk.isPath_iff, Walk.support_cons, List.nodup_cons]
+        exact ⟨haq, Walk.isPath_iff.mp hq_path⟩
+      · cases q with
+        | nil => intro _ hx; simp at hx
+        | cons _ _ =>
+          intro x hx
+          rw [Walk.interiorSupport_cons_cons, List.mem_cons] at hx
+          rcases hx with rfl | hxq
+          · exact hq_start (by simp)
+          · exact hq_int x hxq
+
+private lemma isPath_append_of_disjoint {G : DirectedMixedGraph V} {u v w : V}
+    {p : G.Walk u v} {q : G.Walk v w} (hp : p.IsPath) (hq : q.IsPath)
+    (hdisj : ∀ z ∈ p.support, z ∈ q.support → z = v) : (p.append q).IsPath := by
+  induction p with
+  | nil => simpa using hq
+  | @cons a m v s r ih =>
+    rw [Walk.isPath_iff, Walk.support_cons, List.nodup_cons] at hp
+    rw [Walk.cons_append, Walk.isPath_iff, Walk.support_cons, List.nodup_cons]
+    refine ⟨?_, ?_⟩
+    · rw [Walk.mem_support_append_iff]
+      rintro (har | haq)
+      · exact hp.1 har
+      · have hav : a = v := hdisj a (by simp) haq
+        exact hp.1 (hav ▸ r.end_mem_support)
+    · exact Walk.isPath_iff.mp (ih (Walk.isPath_iff.mpr hp.2) hq fun z hzr hzq ↦
+        hdisj z (by rw [Walk.support_cons]; exact List.mem_cons_of_mem _ hzr) hzq)
+
+private lemma notMem_of_mem_support {G : DirectedMixedGraph V} {S : Set V}
+    {u v : V} {p : G.Walk u v} (hu : 0 < p.length → u ∉ S)
+    (hint : ∀ x ∈ p.interiorSupport, x ∉ S) {z : V} (hz : z ∈ p.support) (hzv : z ≠ v) :
+    z ∉ S := by
+  cases p with
+  | nil => simp only [Walk.support_nil, List.mem_singleton] at hz; exact (hzv hz).elim
+  | cons _ _ =>
+    rw [Walk.mem_support_iff_of_length_pos (by simp)] at hz
+    rcases hz with rfl | hz' | rfl
+    · exact hu (by simp)
+    · exact hint z hz'
+    · exact (hzv rfl).elim
+
+private lemma colliderFree_bidir_or_peak {G : DirectedMixedGraph V} {S : Set V} :
+    ∀ {a b : V} (p : G.Walk a b), 0 < p.length → p.IsColliderFree →
+      p.hasInitHead = true → p.hasTermHead = true → (∀ x ∈ p.interiorSupport, x ∉ S) →
+      (∃ l ∉ S,
+          ReflTransGen (fun x y ↦ x ∉ S ∧ G.directed.Adj x y) l a ∧
+          ReflTransGen (fun x y ↦ x ∉ S ∧ G.directed.Adj x y) l b) ∨
+        (∃ x y : V, G.bidirected.Adj x y ∧
+          ReflTransGen (fun u v ↦ u ∉ S ∧ G.directed.Adj u v) x a ∧
+          ReflTransGen (fun u v ↦ u ∉ S ∧ G.directed.Adj u v) y b)
+  | _, _, .nil, hpos, _, _, _, _ => by simp at hpos
+  | a, b, .cons s .nil, _, _, hinit, hterm, _ => by
+    rw [Walk.hasInitHead_cons] at hinit
+    rw [Walk.hasTermHead_cons_nil] at hterm
+    exact .inr ⟨a, b, (Step.isBidir_iff_hasInitHead_and_hasTermHead.mpr ⟨hinit, hterm⟩).adj,
+      .refl, .refl⟩
+  | a, b, .cons s (.cons s₂ r), _, hcf, hinit, hterm, hint => by
+    have hmS : _ ∉ S := hint _ (by rw [Walk.interiorSupport_cons_cons]; exact List.mem_cons_self)
+    have hq_int : ∀ x ∈ (Walk.cons s₂ r).interiorSupport, x ∉ S := fun x hx ↦
+      hint x (by rw [Walk.interiorSupport_cons_cons]; exact List.mem_cons_of_mem _ hx)
+    rw [Walk.hasInitHead_cons] at hinit
+    rw [Walk.isColliderFree_iff, Walk.colliders_cons_cons] at hcf
+    cases s with
+    | fwd _ => simp at hinit
+    | bidir hadj =>
+      rw [Step.hasTermHead_bidir, Bool.true_and] at hcf
+      split_ifs at hcf with hs₂
+      have hq_dir : (Walk.cons s₂ r).IsDirected :=
+        (Walk.isColliderFree_iff.mpr hcf).isDirected_of_hasInitHead_eq_false
+          (by simpa using Bool.eq_false_iff.mpr hs₂)
+      exact .inr ⟨a, _, hadj, .refl,
+        walk_isDirected_to_reflTransGen_avoiding _ hq_dir hq_int fun _ ↦ hmS⟩
+    | bwd hadj =>
+      cases hq_init : (Walk.cons s₂ r).hasInitHead
+      · have hcf' : (Walk.cons s₂ r).IsColliderFree := by
+          rw [Walk.hasInitHead_cons] at hq_init
+          rw [Step.hasTermHead_bwd, Bool.false_and] at hcf
+          simpa [Walk.isColliderFree_iff] using hcf
+        have hq_dir : (Walk.cons s₂ r).IsDirected :=
+          hcf'.isDirected_of_hasInitHead_eq_false hq_init
+        exact .inl ⟨_, hmS, ReflTransGen.single ⟨hmS, hadj⟩,
+          walk_isDirected_to_reflTransGen_avoiding _ hq_dir hq_int fun _ ↦ hmS⟩
+      · have hcf' : (Walk.cons s₂ r).IsColliderFree := by
+          rw [Step.hasTermHead_bwd, Bool.false_and] at hcf
+          simpa [Walk.isColliderFree_iff] using hcf
+        rw [Walk.hasTermHead_cons_cons] at hterm
+        rcases colliderFree_bidir_or_peak _ (by simp) hcf' hq_init hterm hq_int with
+          ⟨l, hlS, hla, hlb⟩ | ⟨x, y, hxy, hxa, hyb⟩
+        · exact .inl ⟨l, hlS, hla.tail ⟨hmS, hadj⟩, hlb⟩
+        · exact .inr ⟨x, y, hxy, hxa.tail ⟨hmS, hadj⟩, hyb⟩
+
+private lemma isColliderFree_reverse_append_directed {G : DirectedMixedGraph V}
+    {l a b : V} {p₁ : G.Walk l a} {p₂ : G.Walk l b} (hp₁ : p₁.IsDirected) (hp₂ : p₂.IsDirected)
+    (hl₁ : 0 < p₁.length) (hl₂ : 0 < p₂.length) :
+    (p₁.reverse.append p₂).IsColliderFree ∧ (p₁.reverse.append p₂).hasInitHead = true ∧
+      (p₁.reverse.append p₂).hasTermHead = true := by
+  have hlen₁ : 0 < p₁.reverse.length := by simpa using hl₁
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Walk.isColliderFree_iff, Walk.colliders_append hlen₁ hl₂,
+      Walk.isColliderFree_iff.mp (Walk.isColliderFree_reverse_iff.mpr hp₁.isColliderFree),
+      Walk.isColliderFree_iff.mp hp₂.isColliderFree,
+      Walk.hasTermHead_reverse, hp₁.hasInitHead_eq_false, Bool.false_and]
+    rfl
+  · rw [Walk.hasInitHead_append_of_length_pos p₂ hlen₁]
+    simpa using hp₁.hasTermHead_of_length_pos hl₁
+  · rw [Walk.hasTermHead_append_of_length_pos p₁.reverse hl₂]
+    exact hp₂.hasTermHead_of_length_pos hl₂
+
+private lemma exists_bidir_path_from_peak {G : DirectedMixedGraph V} {S : Set V}
+    {a b : V} (haS : a ∈ S) (hbS : b ∈ S) (hne : a ≠ b) :
+    ∀ (n : ℕ) {l : V}, l ∉ S →
+      ∀ (p₁ : G.Walk l a) (p₂ : G.Walk l b),
+        p₁.length ≤ n → p₁.IsPath → p₁.IsDirected → (∀ z ∈ p₁.interiorSupport, z ∉ S) →
+        p₂.IsPath → p₂.IsDirected → (∀ z ∈ p₂.interiorSupport, z ∉ S) →
+        ∃ p : G.Walk a b, 0 < p.length ∧ p.IsPath ∧ p.IsColliderFree ∧
+          p.hasInitHead = true ∧ p.hasTermHead = true ∧ ∀ x ∈ p.interiorSupport, x ∉ S := by
+  intro n
+  induction n with
+  | zero =>
+    intro l hlS p₁ _ hlen _ _ _ _ _ _
+    cases p₁ with
+    | nil => exact (hlS haS).elim
+    | cons _ _ => simp at hlen
+  | succ n ih =>
+    intro l hlS p₁ p₂ hlen hp₁_path hp₁_dir hp₁_int hp₂_path hp₂_dir hp₂_int
+    cases p₁ with
+    | nil => exact (hlS haS).elim
+    | @cons _ m _ s₁ q₁ =>
+      have hl₁ : 0 < (Walk.cons s₁ q₁).length := by simp
+      have hl₂ : 0 < p₂.length := Walk.length_pos_of_ne (fun (h : l = b) ↦ hlS (h ▸ hbS)) p₂
+      classical
+      by_cases hinter : ∃ z ∈ q₁.support, z ∈ p₂.support
+      · obtain ⟨z, hzq₁, hzp₂⟩ := hinter
+        have hq₁_path : q₁.IsPath := by
+          rw [Walk.isPath_iff]
+          rw [Walk.isPath_iff, Walk.support_cons] at hp₁_path
+          exact hp₁_path.of_cons
+        have hq₁_dir : q₁.IsDirected := (Walk.isDirected_cons.mp hp₁_dir).2
+        have hq₁_int : ∀ t ∈ q₁.interiorSupport, t ∉ S := by
+          cases q₁ with
+          | nil => intro _ ht; simp at ht
+          | cons _ _ =>
+            intro t ht
+            exact hp₁_int t (by
+              rw [Walk.interiorSupport_cons_cons]
+              exact List.mem_cons_of_mem _ ht)
+        have hzb : z ≠ b := by
+          intro hzb; subst hzb
+          have hz_not : z ∉ q₁.support := fun hmem ↦
+            notMem_of_mem_support (fun _ ↦ hp₁_int m (by
+              cases q₁ with
+              | nil => simp at hzq₁; exact (hne hzq₁.symm).elim
+              | cons _ _ => rw [Walk.interiorSupport_cons_cons]; exact List.mem_cons_self))
+              hq₁_int hmem hne.symm hbS
+          exact hz_not hzq₁
+        have hzS : z ∉ S := notMem_of_mem_support (fun _ ↦ hlS) hp₂_int hzp₂ hzb
+        obtain ⟨q₁', hq₁'_path, hq₁'_dir, hq₁'_sub, _⟩ :=
+          exists_isDirected_tail_of_mem_support q₁ hq₁_path hq₁_dir hzq₁
+        obtain ⟨p₂', hp₂'_path, hp₂'_dir, hp₂'_sub, _⟩ :=
+          exists_isDirected_tail_of_mem_support p₂ hp₂_path hp₂_dir hzp₂
+        have hlen' : q₁'.length ≤ n := by simp only [Walk.length_cons] at hlen; omega
+        exact ih hzS q₁' p₂' hlen' hq₁'_path hq₁'_dir (fun t ht ↦ hq₁_int t (hq₁'_sub ht))
+          hp₂'_path hp₂'_dir (fun t ht ↦ hp₂_int t (hp₂'_sub ht))
+      · refine ⟨(Walk.cons s₁ q₁).reverse.append p₂, by simp, ?_, ?_⟩
+        · refine isPath_append_of_disjoint hp₁_path.reverse hp₂_path fun z hz₁ hz₂ ↦ ?_
+          rw [Walk.support_reverse, List.mem_reverse, Walk.support_cons, List.mem_cons] at hz₁
+          rcases hz₁ with rfl | hzq₁
+          · rfl
+          · exact (hinter ⟨z, hzq₁, hz₂⟩).elim
+        · obtain ⟨hcf, hi, ht⟩ := isColliderFree_reverse_append_directed hp₁_dir hp₂_dir hl₁ hl₂
+          refine ⟨hcf, hi, ht, fun x hx ↦ ?_⟩
+          rw [Walk.interiorSupport_append (by simp) hl₂, List.mem_append,
+            List.mem_cons, Walk.interiorSupport_reverse, List.mem_reverse] at hx
+          rcases hx with hx | rfl | hx
+          · exact hp₁_int x hx
+          · exact hlS
+          · exact hp₂_int x hx
+
+/-- **Trek characterization of bidirected latent-projection edges**: for arbitrary (not necessarily
+acyclic) `G`, `(G.latentProjection S).bidirected.Adj a b` holds if and only if `a ≠ b` and either
+`a.1, b.1` share a latent ancestor `l ∉ S` via directed chains avoiding `S`, or there is a
+bidirected edge `x ↔ y` with directed chains `x →* a.1` and `y →* b.1` avoiding `S` at all
+non-terminal vertices. -/
+theorem latentProjection_bidirected_adj_iff_exists_reflTransGen (G : DirectedMixedGraph V)
+    (S : Set V) (a b : S) :
+    (G.latentProjection S).bidirected.Adj a b ↔
+      a ≠ b ∧
+        ((∃ l ∉ S,
+            ReflTransGen (fun x y ↦ x ∉ S ∧ G.directed.Adj x y) l a.val ∧
+            ReflTransGen (fun x y ↦ x ∉ S ∧ G.directed.Adj x y) l b.val) ∨
+          ∃ x y : V, G.bidirected.Adj x y ∧
+            ReflTransGen (fun u v ↦ u ∉ S ∧ G.directed.Adj u v) x a.val ∧
+            ReflTransGen (fun u v ↦ u ∉ S ∧ G.directed.Adj u v) y b.val) := by
+  rw [latentProjection_bidirected_adj]
+  constructor
+  · rintro ⟨p, hp_pos, hp_path, hp_cf, hp_init, hp_term, hp_int⟩
+    exact ⟨fun heq ↦ hp_path.ne_of_length_pos hp_pos (congrArg Subtype.val heq),
+      colliderFree_bidir_or_peak p hp_pos hp_cf hp_init hp_term hp_int⟩
+  · rintro ⟨hne, ⟨l, hlS, hla, hlb⟩ | ⟨x, y, hxy, hxa, hyb⟩⟩
+    · obtain ⟨p₁, hp₁_path, hp₁_dir, hp₁_int, _⟩ :=
+        exists_isPath_isDirected_of_reflTransGen_avoiding hla
+      obtain ⟨p₂, hp₂_path, hp₂_dir, hp₂_int, _⟩ :=
+        exists_isPath_isDirected_of_reflTransGen_avoiding hlb
+      exact exists_bidir_path_from_peak a.property b.property
+          (Subtype.coe_ne_coe.mpr hne) p₁.length hlS
+        p₁ p₂ le_rfl hp₁_path hp₁_dir hp₁_int hp₂_path hp₂_dir hp₂_int
+    · obtain ⟨p₁, hp₁_path, hp₁_dir, hp₁_int, hp₁_start⟩ :=
+        exists_isPath_isDirected_of_reflTransGen_avoiding hxa
+      obtain ⟨p₂, hp₂_path, hp₂_dir, hp₂_int, hp₂_start⟩ :=
+        exists_isPath_isDirected_of_reflTransGen_avoiding hyb
+      classical
+      by_cases hinter : ∃ z ∈ p₁.support, z ∈ p₂.support
+      · obtain ⟨z, hzp₁, hzp₂⟩ := hinter
+        have hza : z ≠ a.val := by
+          intro hza; subst hza
+          exact notMem_of_mem_support hp₂_start hp₂_int hzp₂ (Subtype.coe_ne_coe.mpr hne) a.property
+        have hzS : z ∉ S := notMem_of_mem_support hp₁_start hp₁_int hzp₁ hza
+        obtain ⟨p₁', hp₁'_path, hp₁'_dir, hp₁'_sub, _⟩ :=
+          exists_isDirected_tail_of_mem_support p₁ hp₁_path hp₁_dir hzp₁
+        obtain ⟨p₂', hp₂'_path, hp₂'_dir, hp₂'_sub, _⟩ :=
+          exists_isDirected_tail_of_mem_support p₂ hp₂_path hp₂_dir hzp₂
+        exact exists_bidir_path_from_peak a.property b.property
+            (Subtype.coe_ne_coe.mpr hne) p₁'.length hzS
+          p₁' p₂' le_rfl hp₁'_path hp₁'_dir (fun t ht ↦ hp₁_int t (hp₁'_sub ht))
+          hp₂'_path hp₂'_dir (fun t ht ↦ hp₂_int t (hp₂'_sub ht))
+      · let q : G.Walk x b.val := .cons (.bidir hxy) p₂
+        have hq_path : q.IsPath := by
+          rw [Walk.isPath_iff, Walk.support_cons, List.nodup_cons]
+          exact ⟨fun hx_mem ↦ hinter ⟨x, p₁.start_mem_support, hx_mem⟩, Walk.isPath_iff.mp hp₂_path⟩
+        have hq_cf : q.IsColliderFree := by
+          cases p₂ with
+          | nil => exact Walk.isColliderFree_cons_nil _
+          | cons s₂ r₂ =>
+            rw [Walk.isColliderFree_iff, Walk.colliders_cons_cons, Step.hasTermHead_bidir,
+              Bool.true_and]
+            have hs₂ : s₂.hasInitHead = false :=
+              Step.hasInitHead_eq_false_iff.mpr (Walk.isDirected_cons.mp hp₂_dir).1
+            simpa [hs₂] using Walk.isColliderFree_iff.mp hp₂_dir.isColliderFree
+        have hq_term : q.hasTermHead = true := by
+          cases p₂ with
+          | nil => simp [q]
+          | cons _ _ =>
+            rw [Walk.hasTermHead_cons_cons]
+            exact hp₂_dir.hasTermHead_of_length_pos (by simp)
+        let p : G.Walk a.val b.val := p₁.reverse.append q
+        refine ⟨p, by simp [p, q], ?_, ?_, ?_, ?_, ?_⟩
+        · refine isPath_append_of_disjoint hp₁_path.reverse hq_path fun z hz₁ hz₂ ↦ ?_
+          rw [Walk.support_reverse, List.mem_reverse] at hz₁
+          rw [Walk.support_cons, List.mem_cons] at hz₂
+          rcases hz₂ with rfl | hz₂
+          · rfl
+          · exact (hinter ⟨z, hz₁, hz₂⟩).elim
+        · cases hlen₁ : p₁.length with
+          | zero =>
+            have hx : x = a.val := Walk.eq_of_length_eq_zero hlen₁
+            subst hx
+            have hp₁_nil : p₁ = .nil := by
+              cases p₁ with | nil => rfl | cons _ _ => simp at hlen₁
+            simpa [p, hp₁_nil] using hq_cf
+          | succ k =>
+            have hl₁ : 0 < p₁.reverse.length := by simp [hlen₁]
+            rw [Walk.isColliderFree_iff, Walk.colliders_append hl₁ (by simp [q]),
+              Walk.isColliderFree_iff.mp
+                (Walk.isColliderFree_reverse_iff.mpr hp₁_dir.isColliderFree),
+              Walk.isColliderFree_iff.mp hq_cf, Walk.hasTermHead_reverse,
+              hp₁_dir.hasInitHead_eq_false, Bool.false_and]
+            rfl
+        · cases hlen₁ : p₁.length with
+          | zero =>
+            have hx : x = a.val := Walk.eq_of_length_eq_zero hlen₁
+            subst hx
+            have hp₁_nil : p₁ = .nil := by
+              cases p₁ with | nil => rfl | cons _ _ => simp at hlen₁
+            simp [p, hp₁_nil, q]
+          | succ k =>
+            have hl₁ : 0 < p₁.length := by omega
+            rw [Walk.hasInitHead_append_of_length_pos q (by simpa using hl₁)]
+            simpa using hp₁_dir.hasTermHead_of_length_pos hl₁
+        · cases hlen₁ : p₁.length with
+          | zero =>
+            have hx : x = a.val := Walk.eq_of_length_eq_zero hlen₁
+            subst hx
+            have hp₁_nil : p₁ = .nil := by
+              cases p₁ with | nil => rfl | cons _ _ => simp at hlen₁
+            simpa [p, hp₁_nil] using hq_term
+          | succ k =>
+            rw [Walk.hasTermHead_append_of_length_pos p₁.reverse (by simp [q])]
+            exact hq_term
+        · intro t ht
+          cases hlen₁ : p₁.length with
+          | zero =>
+            have hx_eq : x = a.val := Walk.eq_of_length_eq_zero hlen₁
+            subst hx_eq
+            have hp₁_nil : p₁ = .nil := by
+              cases p₁ with | nil => rfl | cons _ _ => simp at hlen₁
+            simp only [p, hp₁_nil, Walk.reverse_nil, Walk.nil_append] at ht
+            cases p₂ with
+            | nil => simp [q] at ht
+            | cons _ _ =>
+              rw [Walk.interiorSupport_cons_cons, List.mem_cons] at ht
+              rcases ht with rfl | htr₂
+              · exact hp₂_start (by simp)
+              · exact hp₂_int t htr₂
+          | succ k =>
+            rw [Walk.interiorSupport_append (by simp [hlen₁]) (by simp [q]), List.mem_append,
+              List.mem_cons, Walk.interiorSupport_reverse, List.mem_reverse] at ht
+            rcases ht with ht | rfl | ht
+            · exact hp₁_int t ht
+            · exact hp₁_start (by omega)
+            · cases p₂ with
+              | nil => simp [q] at ht
+              | cons _ _ =>
+                rw [Walk.interiorSupport_cons_cons, List.mem_cons] at ht
+                rcases ht with rfl | htr₂
+                · exact hp₂_start (by simp)
+                · exact hp₂_int t htr₂
+
+end TrekCharacterization
+
 section ReachabilityAndFamilial
 variable {V : Type*}
 
@@ -393,7 +833,7 @@ variable {V : Type*}
 directed reachability in `G`. -/
 theorem transGen_latentProjection_directed_le (G : DirectedMixedGraph V) (S : Set V) {a b : S}
     (h : TransGen (G.latentProjection S).directed.Adj a b) :
-    TransGen G.directed.Adj a.1 b.1 := by
+    TransGen G.directed.Adj a.val b.val := by
   induction h with
   | single hadj =>
     obtain ⟨p, hl, _, hdir, _⟩ := hadj
@@ -406,10 +846,10 @@ theorem transGen_latentProjection_directed_le (G : DirectedMixedGraph V) (S : Se
 vertices in `S` is equivalent to positive-length directed reachability in `G`. -/
 theorem IsADMG.transGen_latentProjection_directed_iff {G : DirectedMixedGraph V} (hG : G.IsADMG)
     {S : Set V} {a b : S} :
-    TransGen (G.latentProjection S).directed.Adj a b ↔ TransGen G.directed.Adj a.1 b.1 := by
+    TransGen (G.latentProjection S).directed.Adj a b ↔ TransGen G.directed.Adj a.val b.val := by
   refine ⟨transGen_latentProjection_directed_le G S, fun hab ↦ ?_⟩
   obtain ⟨p₀, hp₀_pos, hp₀_dir⟩ := Walk.exists_isDirected_of_transGen hab
-  suffices ∀ (n : ℕ) {u v : S} (p : G.Walk u.1 v.1),
+  suffices ∀ (n : ℕ) {u v : S} (p : G.Walk u.val v.val),
       p.length ≤ n → 0 < p.length → p.IsDirected →
       TransGen (G.latentProjection S).directed.Adj u v from
     this p₀.length p₀ le_rfl hp₀_pos hp₀_dir
@@ -434,7 +874,7 @@ vertices in `S` is equivalent to reflexive-transitive directed reachability in `
 theorem IsADMG.reflTransGen_latentProjection_directed_iff {G : DirectedMixedGraph V}
     (hG : G.IsADMG) {S : Set V} {a b : S} :
     ReflTransGen (G.latentProjection S).directed.Adj a b ↔
-      ReflTransGen G.directed.Adj a.1 b.1 := by
+      ReflTransGen G.directed.Adj a.val b.val := by
   rw [reflTransGen_iff_eq_or_transGen, reflTransGen_iff_eq_or_transGen, Subtype.ext_iff,
     hG.transGen_latentProjection_directed_iff]
 
@@ -443,63 +883,63 @@ subset `S : Set V` is an ADMG. -/
 theorem IsADMG.latentProjection {G : DirectedMixedGraph V} (hG : G.IsADMG) (S : Set V) :
     (G.latentProjection S).IsADMG :=
   isADMG_iff_forall_not_transGen.mpr fun a ha ↦
-    isADMG_iff_forall_not_transGen.mp hG a.1 (transGen_latentProjection_directed_le G S ha)
+    isADMG_iff_forall_not_transGen.mp hG a.val (transGen_latentProjection_directed_le G S ha)
 
 /-- Preservation of strict ancestors under latent projection on an ADMG. -/
 theorem IsADMG.mem_strictAncestors_latentProjection_iff {G : DirectedMixedGraph V} (hG : G.IsADMG)
     {S : Set V} {a b : S} :
-    a ∈ (G.latentProjection S).strictAncestors b ↔ a.1 ∈ G.strictAncestors b.1 := by
+    a ∈ (G.latentProjection S).strictAncestors b ↔ a.val ∈ G.strictAncestors b.val := by
   simp only [mem_strictAncestors_iff, hG.transGen_latentProjection_directed_iff]
 
 /-- Preservation of strict descendants under latent projection on an ADMG. -/
 theorem IsADMG.mem_strictDescendants_latentProjection_iff {G : DirectedMixedGraph V}
     (hG : G.IsADMG) {S : Set V} {a b : S} :
-    b ∈ (G.latentProjection S).strictDescendants a ↔ b.1 ∈ G.strictDescendants a.1 := by
+    b ∈ (G.latentProjection S).strictDescendants a ↔ b.val ∈ G.strictDescendants a.val := by
   simp only [mem_strictDescendants_iff, hG.transGen_latentProjection_directed_iff]
 
 /-- Preservation of reflexive ancestors under latent projection on an ADMG. -/
 theorem IsADMG.mem_ancestors_latentProjection_iff {G : DirectedMixedGraph V} (hG : G.IsADMG)
     {S : Set V} {a b : S} :
-    a ∈ (G.latentProjection S).ancestors b ↔ a.1 ∈ G.ancestors b.1 := by
+    a ∈ (G.latentProjection S).ancestors b ↔ a.val ∈ G.ancestors b.val := by
   rw [mem_ancestors_iff_reflTransGen, mem_ancestors_iff_reflTransGen,
     hG.reflTransGen_latentProjection_directed_iff]
 
 /-- Preservation of reflexive descendants under latent projection on an ADMG. -/
 theorem IsADMG.mem_descendants_latentProjection_iff {G : DirectedMixedGraph V} (hG : G.IsADMG)
     {S : Set V} {a b : S} :
-    b ∈ (G.latentProjection S).descendants a ↔ b.1 ∈ G.descendants a.1 := by
+    b ∈ (G.latentProjection S).descendants a ↔ b.val ∈ G.descendants a.val := by
   rw [mem_descendants_iff_reflTransGen, mem_descendants_iff_reflTransGen,
     hG.reflTransGen_latentProjection_directed_iff]
 
 /-- Strict ancestor set of `b : S` in `G.latentProjection S` as a subtype preimage. -/
 @[simp] theorem IsADMG.strictAncestors_latentProjection {G : DirectedMixedGraph V} (hG : G.IsADMG)
     (S : Set V) (b : S) :
-    (G.latentProjection S).strictAncestors b = Subtype.val ⁻¹' G.strictAncestors b.1 :=
+    (G.latentProjection S).strictAncestors b = Subtype.val ⁻¹' G.strictAncestors b.val :=
   Set.ext fun _ ↦ hG.mem_strictAncestors_latentProjection_iff
 
 /-- Strict descendant set of `a : S` in `G.latentProjection S` as a subtype preimage. -/
 @[simp] theorem IsADMG.strictDescendants_latentProjection {G : DirectedMixedGraph V}
     (hG : G.IsADMG) (S : Set V) (a : S) :
-    (G.latentProjection S).strictDescendants a = Subtype.val ⁻¹' G.strictDescendants a.1 :=
+    (G.latentProjection S).strictDescendants a = Subtype.val ⁻¹' G.strictDescendants a.val :=
   Set.ext fun _ ↦ hG.mem_strictDescendants_latentProjection_iff
 
 /-- Reflexive ancestor set of `b : S` in `G.latentProjection S` as a subtype preimage. -/
 @[simp] theorem IsADMG.ancestors_latentProjection {G : DirectedMixedGraph V} (hG : G.IsADMG)
     (S : Set V) (b : S) :
-    (G.latentProjection S).ancestors b = Subtype.val ⁻¹' G.ancestors b.1 :=
+    (G.latentProjection S).ancestors b = Subtype.val ⁻¹' G.ancestors b.val :=
   Set.ext fun _ ↦ hG.mem_ancestors_latentProjection_iff
 
 /-- Reflexive descendant set of `a : S` in `G.latentProjection S` as a subtype preimage. -/
 @[simp] theorem IsADMG.descendants_latentProjection {G : DirectedMixedGraph V} (hG : G.IsADMG)
     (S : Set V) (a : S) :
-    (G.latentProjection S).descendants a = Subtype.val ⁻¹' G.descendants a.1 :=
+    (G.latentProjection S).descendants a = Subtype.val ⁻¹' G.descendants a.val :=
   Set.ext fun _ ↦ hG.mem_descendants_latentProjection_iff
 
 /-- Preservation of setwise strict ancestors under latent projection on an ADMG. -/
 theorem IsADMG.mem_strictAncestorSet_latentProjection_iff {G : DirectedMixedGraph V}
     (hG : G.IsADMG) {S : Set V} {A : Set S} {a : S} :
     a ∈ (G.latentProjection S).strictAncestorSet A ↔
-      a.1 ∈ G.strictAncestorSet (Subtype.val '' A) := by
+      a.val ∈ G.strictAncestorSet (Subtype.val '' A) := by
   simp only [mem_strictAncestorSet_iff, Set.mem_image, exists_exists_and_eq_and,
     hG.transGen_latentProjection_directed_iff]
 
@@ -507,21 +947,21 @@ theorem IsADMG.mem_strictAncestorSet_latentProjection_iff {G : DirectedMixedGrap
 theorem IsADMG.mem_strictDescendantSet_latentProjection_iff {G : DirectedMixedGraph V}
     (hG : G.IsADMG) {S : Set V} {A : Set S} {b : S} :
     b ∈ (G.latentProjection S).strictDescendantSet A ↔
-      b.1 ∈ G.strictDescendantSet (Subtype.val '' A) := by
+      b.val ∈ G.strictDescendantSet (Subtype.val '' A) := by
   simp only [mem_strictDescendantSet_iff, Set.mem_image, exists_exists_and_eq_and,
     hG.transGen_latentProjection_directed_iff]
 
 /-- Preservation of setwise reflexive ancestral hulls under latent projection on an ADMG. -/
 theorem IsADMG.mem_ancestorSet_latentProjection_iff {G : DirectedMixedGraph V} (hG : G.IsADMG)
     {S : Set V} {A : Set S} {a : S} :
-    a ∈ (G.latentProjection S).ancestorSet A ↔ a.1 ∈ G.ancestorSet (Subtype.val '' A) := by
+    a ∈ (G.latentProjection S).ancestorSet A ↔ a.val ∈ G.ancestorSet (Subtype.val '' A) := by
   simp only [mem_ancestorSet_iff_reflTransGen, Set.mem_image, exists_exists_and_eq_and,
     hG.reflTransGen_latentProjection_directed_iff]
 
 /-- Preservation of setwise reflexive descendant hulls under latent projection on an ADMG. -/
 theorem IsADMG.mem_descendantSet_latentProjection_iff {G : DirectedMixedGraph V} (hG : G.IsADMG)
     {S : Set V} {A : Set S} {b : S} :
-    b ∈ (G.latentProjection S).descendantSet A ↔ b.1 ∈ G.descendantSet (Subtype.val '' A) := by
+    b ∈ (G.latentProjection S).descendantSet A ↔ b.val ∈ G.descendantSet (Subtype.val '' A) := by
   simp only [mem_descendantSet_iff_reflTransGen, Set.mem_image, exists_exists_and_eq_and,
     hG.reflTransGen_latentProjection_directed_iff]
 
@@ -647,7 +1087,7 @@ private lemma exists_isPath_of_isColliderFree_avoiding {G : DirectedMixedGraph V
         hinit' hterm' hint'
 
 private noncomputable def expandProjectedStep {G : DirectedMixedGraph V} {S₁ : Set V} {x y : S₁} :
-    (G.latentProjection S₁).Step x y → G.Walk x.1 y.1
+    (G.latentProjection S₁).Step x y → G.Walk x.val y.val
   | .fwd h => Classical.choose h
   | .bwd h => (Classical.choose h).reverse
   | .bidir h => Classical.choose h
@@ -680,7 +1120,7 @@ private lemma expandProjectedStep_spec {G : DirectedMixedGraph V} {S₁ : Set V}
       by simpa [expandProjectedStep] using ht, hint, fun hf ↦ (Step.not_isFwd_bidir h hf).elim⟩
 
 private noncomputable def expandProjectedWalk {G : DirectedMixedGraph V} {S₁ : Set V} :
-    ∀ {u v : S₁}, (G.latentProjection S₁).Walk u v → G.Walk u.1 v.1
+    ∀ {u v : S₁}, (G.latentProjection S₁).Walk u v → G.Walk u.val v.val
   | _, _, .nil => .nil
   | _, _, .cons s q => (expandProjectedStep s).append (expandProjectedWalk q)
 
@@ -697,7 +1137,7 @@ private lemma expandProjectedWalk_spec {G : DirectedMixedGraph V} {S₁ : Set V}
       (q.IsColliderFree → (expandProjectedWalk q).IsColliderFree) ∧
       (q.IsDirected → (expandProjectedWalk q).IsDirected) ∧
       (∀ z ∈ (expandProjectedWalk q).interiorSupport,
-        z ∉ S₁ ∨ ∃ m ∈ q.interiorSupport, m.1 = z) := by
+        z ∉ S₁ ∨ ∃ m ∈ q.interiorSupport, m.val = z) := by
   induction q with
   | nil => simp at hq
   | @cons a m c s r ih =>
@@ -738,13 +1178,13 @@ private lemma expandProjectedWalk_spec {G : DirectedMixedGraph V} {S₁ : Set V}
             rw [Walk.interiorSupport_cons_cons]; exact List.mem_cons_of_mem _ hk
 
 private lemma contractColliderFreePath {G : DirectedMixedGraph V} (S₁ : Set V) {u v : S₁}
-    {p : G.Walk u.1 v.1} (hp_pos : 0 < p.length) (hp_path : p.IsPath)
+    {p : G.Walk u.val v.val} (hp_pos : 0 < p.length) (hp_path : p.IsPath)
     (hp_cf : p.IsColliderFree) :
     ∃ q : (G.latentProjection S₁).Walk u v,
       0 < q.length ∧ q.IsPath ∧ q.IsColliderFree ∧
         q.hasInitHead = p.hasInitHead ∧ q.hasTermHead = p.hasTermHead ∧
         (q.interiorSupport.map Subtype.val).Sublist p.interiorSupport := by
-  suffices ∀ (n : ℕ) {x y : S₁} (w : G.Walk x.1 y.1),
+  suffices ∀ (n : ℕ) {x y : S₁} (w : G.Walk x.val y.val),
       w.length ≤ n → 0 < w.length → w.IsPath → w.IsColliderFree →
       ∃ q : (G.latentProjection S₁).Walk x y,
         0 < q.length ∧ q.IsColliderFree ∧
@@ -756,7 +1196,7 @@ private lemma contractColliderFreePath {G : DirectedMixedGraph V} (S₁ : Set V)
       rw [Walk.support_eq_cons_interiorSupport_concat hq_pos,
         Walk.support_eq_cons_interiorSupport_concat hp_pos, List.map_cons, List.map_append,
         List.map_singleton]
-      exact (hsub.append (List.Sublist.refl [v.1])).cons_cons _
+      exact (hsub.append (List.Sublist.refl [v.val])).cons_cons _
     have hq_path : q.IsPath := Walk.isPath_iff.mpr
       (List.Nodup.of_map Subtype.val ((Walk.isPath_iff.mp hp_path).sublist hsupp_sub))
     exact ⟨q, hq_pos, hq_path, hq_cf, hq_init, hq_term, hsub⟩
@@ -818,22 +1258,22 @@ theorem IsADMG.latentProjection_latentProjection_directed_adj_iff {G : DirectedM
     (hG : G.IsADMG) {S₁ : Set V} {T : Set S₁} (a b : T) :
     ((G.latentProjection S₁).latentProjection T).directed.Adj a b ↔
       (G.latentProjection (Subtype.val '' T)).directed.Adj
-        ⟨a.1.1, a.1, a.2, rfl⟩ ⟨b.1.1, b.1, b.2, rfl⟩ := by
+        ⟨a.val.val, a.val, a.property, rfl⟩ ⟨b.val.val, b.val, b.property, rfl⟩ := by
   refine ⟨fun ⟨q, hq_pos, _, hq_dir, hq_int⟩ ↦ ?_, fun ⟨p, hp_pos, hp_path, hp_dir, hp_int⟩ ↦ ?_⟩
   · obtain ⟨hw_pos, _, _, _, hw_dir, hw_int⟩ := expandProjectedWalk_spec hq_pos
     have hw_dir' := hw_dir hq_dir
     refine ⟨expandProjectedWalk (G := G) (S₁ := S₁) q, hw_pos,
       hG.isPath_of_isDirected hw_dir', hw_dir', ?_⟩
     rintro z hz ⟨t, htT, rfl⟩
-    rcases hw_int t.1 hz with hnotS₁ | ⟨m, hm, hm_eq⟩
-    · exact hnotS₁ t.2
+    rcases hw_int t.val hz with hnotS₁ | ⟨m, hm, hm_eq⟩
+    · exact hnotS₁ t.property
     · exact hq_int m hm (Subtype.ext hm_eq ▸ htT)
   · obtain ⟨q, hq_pos, hq_path, hq_cf, hq_init, _, hsub⟩ :=
       contractColliderFreePath S₁ hp_pos hp_path hp_dir.isColliderFree
     have hq_dir : q.IsDirected :=
       hq_cf.isDirected_of_hasInitHead_eq_false (hq_init.trans hp_dir.hasInitHead_eq_false)
     refine ⟨q, hq_pos, hq_path, hq_dir, fun y hy hyT ↦ ?_⟩
-    exact hp_int y.1 (hsub.subset (List.mem_map.mpr ⟨y, hy, rfl⟩)) ⟨y, hyT, rfl⟩
+    exact hp_int y.val (hsub.subset (List.mem_map.mpr ⟨y, hy, rfl⟩)) ⟨y, hyT, rfl⟩
 
 /-- **Functoriality of Iterated Latent Projection (Bidirected Edges)**: on any ADMG `G`,
 marginalizing first onto `S₁ : Set V` and then onto `T : Set S₁` yields the exact same bidirected
@@ -842,25 +1282,26 @@ theorem IsADMG.latentProjection_latentProjection_bidirected_adj_iff {G : Directe
     (hG : G.IsADMG) {S₁ : Set V} {T : Set S₁} (a b : T) :
     ((G.latentProjection S₁).latentProjection T).bidirected.Adj a b ↔
       (G.latentProjection (Subtype.val '' T)).bidirected.Adj
-        ⟨a.1.1, a.1, a.2, rfl⟩ ⟨b.1.1, b.1, b.2, rfl⟩ := by
+        ⟨a.val.val, a.val, a.property, rfl⟩ ⟨b.val.val, b.val, b.property, rfl⟩ := by
   refine ⟨fun hadj ↦ ?_, fun ⟨p, hp_pos, hp_path, hp_cf, hp_init, hp_term, hp_int⟩ ↦ ?_⟩
-  · have hne : a.1.1 ≠ b.1.1 := fun heq ↦ hadj.ne (Subtype.ext (Subtype.ext heq))
+  · have hne : a.val.val ≠ b.val.val := fun heq ↦ hadj.ne (Subtype.ext (Subtype.ext heq))
     obtain ⟨q, hq_pos, _, hq_cf, hq_init, hq_term, hq_int⟩ := hadj
     obtain ⟨hw_pos, hw_init, hw_term, hw_cf, _, hw_int⟩ := expandProjectedWalk_spec hq_pos
     have hw_avoid :
         ∀ z ∈ (expandProjectedWalk (G := G) (S₁ := S₁) q).interiorSupport,
           z ∉ Subtype.val '' T := by
       rintro z hz ⟨t, htT, rfl⟩
-      rcases hw_int t.1 hz with hnotS₁ | ⟨m, hm, hm_eq⟩
-      · exact hnotS₁ t.2
+      rcases hw_int t.val hz with hnotS₁ | ⟨m, hm, hm_eq⟩
+      · exact hnotS₁ t.property
       · exact hq_int m hm (Subtype.ext hm_eq ▸ htT)
-    exact exists_isPath_of_isColliderFree_avoiding hG hne ⟨a.1, a.2, rfl⟩ ⟨b.1, b.2, rfl⟩
+    exact exists_isPath_of_isColliderFree_avoiding hG hne ⟨a.val, a.property, rfl⟩ ⟨b.val,
+        b.property, rfl⟩
       hw_pos (hw_cf hq_cf) (hw_init.trans hq_init) (hw_term.trans hq_term) hw_avoid
   · obtain ⟨q, hq_pos, hq_path, hq_cf, hq_init, hq_term, hsub⟩ :=
       contractColliderFreePath S₁ hp_pos hp_path hp_cf
     refine ⟨q, hq_pos, hq_path, hq_cf, hq_init.trans hp_init, hq_term.trans hp_term,
       fun y hy hyT ↦ ?_⟩
-    exact hp_int y.1 (hsub.subset (List.mem_map.mpr ⟨y, hy, rfl⟩)) ⟨y, hyT, rfl⟩
+    exact hp_int y.val (hsub.subset (List.mem_map.mpr ⟨y, hy, rfl⟩)) ⟨y, hyT, rfl⟩
 
 private lemma image_val_preimage_eq {S₁ S₂ : Set V} (hsub : S₂ ⊆ S₁) :
     Subtype.val '' (Subtype.val ⁻¹' S₂ : Set S₁) = S₂ := by
@@ -872,7 +1313,7 @@ private lemma image_val_preimage_eq {S₁ S₂ : Set V} (hsub : S₂ ⊆ S₁) :
 theorem IsADMG.latentProjection_preimage_directed_adj_iff {G : DirectedMixedGraph V}
     (hG : G.IsADMG) {S₁ S₂ : Set V} (hsub : S₂ ⊆ S₁) (a b : S₂) :
     ((G.latentProjection S₁).latentProjection (Subtype.val ⁻¹' S₂)).directed.Adj
-        ⟨⟨a.1, hsub a.2⟩, a.2⟩ ⟨⟨b.1, hsub b.2⟩, b.2⟩ ↔
+        ⟨⟨a.val, hsub a.property⟩, a.property⟩ ⟨⟨b.val, hsub b.property⟩, b.property⟩ ↔
       (G.latentProjection S₂).directed.Adj a b := by
   rw [hG.latentProjection_latentProjection_directed_adj_iff]
   simp only [latentProjection_directed_adj, image_val_preimage_eq hsub]
@@ -881,7 +1322,7 @@ theorem IsADMG.latentProjection_preimage_directed_adj_iff {G : DirectedMixedGrap
 theorem IsADMG.latentProjection_preimage_bidirected_adj_iff {G : DirectedMixedGraph V}
     (hG : G.IsADMG) {S₁ S₂ : Set V} (hsub : S₂ ⊆ S₁) (a b : S₂) :
     ((G.latentProjection S₁).latentProjection (Subtype.val ⁻¹' S₂)).bidirected.Adj
-        ⟨⟨a.1, hsub a.2⟩, a.2⟩ ⟨⟨b.1, hsub b.2⟩, b.2⟩ ↔
+        ⟨⟨a.val, hsub a.property⟩, a.property⟩ ⟨⟨b.val, hsub b.property⟩, b.property⟩ ↔
       (G.latentProjection S₂).bidirected.Adj a b := by
   rw [hG.latentProjection_latentProjection_bidirected_adj_iff]
   simp only [latentProjection_bidirected_adj, image_val_preimage_eq hsub]

@@ -46,6 +46,11 @@ correspondences and Hausdorff approximations, and singular homology invariance u
 - `AbstractSimplicialComplex.singularHomologyMap_realizationMap_eq_of_areContiguous`,
   `AbstractSimplicialComplex.singularHomologyMap_realizationMap_eq_of_sameContiguityClass`:
   singular homology invariance under simplicial contiguity.
+
+## References
+
+* Mandala von Westenholz, Martin Atzmueller, Tim Römer, *Simplicial complexes in network
+  intrusion profiling*, arXiv:2408.09788 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,7 +147,7 @@ def intrinsicCechComplexVar {M A : Set Z} (hAM : A ⊆ M) (rad : A → ℝ)
   isRelLowerSet_faces := fun {_} ⟨hσ, z, hzM, hz⟩ ↦
     ⟨hσ, fun _ hτσ hτ ↦ ⟨hτ, z, hzM, fun x hx ↦ hz x (hτσ hx)⟩⟩
   singleton_mem x :=
-    ⟨Finset.singleton_nonempty x, (x : Z), hAM x.2, fun y hy ↦ by
+    ⟨Finset.singleton_nonempty x, (x : Z), hAM x.property, fun y hy ↦ by
       rw [Finset.mem_singleton.mp hy, dist_self]; exact hrad x⟩
 
 theorem intrinsicCechComplexVar_def {M A : Set Z} (hAM : A ⊆ M) (rad : A → ℝ)
@@ -161,7 +166,7 @@ theorem intrinsicCechComplexVar_eq_nerve {M A : Set Z} (hAM : A ⊆ M) (rad : A 
     (hrad : ∀ x : A, 0 < rad x) :
     intrinsicCechComplexVar hAM rad hrad =
       nerve (fun x : A ↦ Metric.ball (x : Z) (rad x) ∩ M)
-        (fun x ↦ Set.nonempty_of_mem ⟨Metric.mem_ball_self (hrad x), hAM x.2⟩) := by
+        (fun x ↦ Set.nonempty_of_mem ⟨Metric.mem_ball_self (hrad x), hAM x.property⟩) := by
   refine SetLike.ext fun σ ↦ ?_
   rw [mem_intrinsicCechComplexVar_iff, mem_nerve_iff]
   simp only [Set.Nonempty, Set.mem_iInter, Set.mem_inter_iff, Metric.mem_ball]
@@ -186,7 +191,7 @@ theorem intrinsicCechComplex_def {M A : Set Z} (hAM : A ⊆ M) (r : ℝ) (hr : 0
 theorem intrinsicCechComplex_eq_nerve {M A : Set Z} (hAM : A ⊆ M) (r : ℝ) (hr : 0 < r) :
     intrinsicCechComplex hAM r hr =
       nerve (fun x : A ↦ Metric.ball (x : Z) r ∩ M)
-        (fun x ↦ Set.nonempty_of_mem ⟨Metric.mem_ball_self hr, hAM x.2⟩) :=
+        (fun x ↦ Set.nonempty_of_mem ⟨Metric.mem_ball_self hr, hAM x.property⟩) :=
   intrinsicCechComplexVar_eq_nerve hAM (fun _ ↦ r) (fun _ ↦ hr)
 
 /-- The Vietoris–Rips complex $\mathrm{VR}(X; r)$ of a pseudometric space $X$ at scale $r > 0$. -/
@@ -293,7 +298,8 @@ theorem vietorisRipsComplex_le_cechComplex (A : Set Z) (r : ℝ) (hr : 0 < r) :
 theorem vietorisRipsComplex_le_intrinsicCechComplex {M A : Set Z} (hAM : A ⊆ M)
     (r : ℝ) (hr : 0 < r) :
     vietorisRipsComplex A r hr ≤ intrinsicCechComplex hAM r hr := fun _ ⟨⟨x₀, hx₀⟩, hd⟩ ↦
-  ⟨⟨x₀, hx₀⟩, (x₀ : Z), hAM x₀.2, fun x hx ↦ by simpa only [Subtype.dist_eq] using hd x₀ hx₀ x hx⟩
+  ⟨⟨x₀, hx₀⟩, (x₀ : Z), hAM x₀.property, fun x hx ↦ by
+    simpa only [Subtype.dist_eq] using hd x₀ hx₀ x hx⟩
 
 /-- Canonical simplicial inclusion $\check{\mathrm{C}}(A; r_1) \to \check{\mathrm{C}}(A; r_2)$. -/
 def cechComplexInclusion (A : Set Z) [DecidableEq A] {r₁ r₂ : ℝ}
@@ -743,7 +749,7 @@ theorem exists_vietorisRips_interleaving_of_hausdorffEDist_subset_lt
   refine exists_vietorisRips_interleaving_of_isometry_near (ι := Set.inclusion hBM)
     (fun _ _ ↦ rfl) hδ_pos hε hν (fun m ↦ ?_)
     (vietorisRipsSetInclusion hBM (δ + ν + ε) (by linarith)) (fun _ ↦ rfl)
-  obtain ⟨b, hbB, hmb⟩ := Metric.exists_edist_lt_of_hausdorffEDist_lt m.2 hH
+  obtain ⟨b, hbB, hmb⟩ := Metric.exists_edist_lt_of_hausdorffEDist_lt m.property hH
   rw [edist_dist] at hmb
   exact ⟨⟨b, hbB⟩, (ENNReal.ofReal_lt_ofReal_iff (by linarith)).mp hmb⟩
 

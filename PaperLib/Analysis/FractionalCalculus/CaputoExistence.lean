@@ -21,6 +21,12 @@ Bielecki-weighted Picard iteration and smooth radial cutoff extension:
   `ODE.existsUnique_isCaputoGlobalSol_of_hasFDerivAt_bounded`),
 - Global a priori bound existence/uniqueness (`ODE.exists_isCaputoGlobalSol_of_apriori_bound`,
   `ODE.existsUnique_isCaputoGlobalSol_of_apriori_bound`).
+
+## References
+
+* Gheorghe Ivan, *A general method for stability controllability in the theory of
+  fractional-order differential systems*, arXiv:2210.12751 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -116,8 +122,8 @@ private lemma integral_beta_exp_neg_le {q σ t : ℝ} (hq0 : 0 < q) (hq1 : q < 1
   let Fβ : ℝ → ℝ := fun θ ↦
     (1 - θ) ^ (q - 1) * θ ^ (q - 1) * t ^ q * Real.exp (-σ * (1 - θ) * t)
   have hint : IntervalIntegrable Fβ volume 0 1 :=
-    ((TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (a := q) (b := q) hq0 hq0 (u := 0) (v := 1)
-      (by simp) (by simp)).mul_continuousOn (g := fun θ : ℝ ↦ t ^ q * Real.exp (-σ * (1 - θ) * t))
+    ((TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (a := q) (b := q) hq0 hq0
+      (u := 0) (v := 1)).mul_continuousOn (g := fun θ : ℝ ↦ t ^ q * Real.exp (-σ * (1 - θ) * t))
       (by fun_prop)).congr fun θ _ ↦ by dsimp [Fβ]; ring
   have hint1 : IntervalIntegrable Fβ volume 0 (1 / 2) := hint.mono_set (by
     rw [uIcc_of_le (by norm_num), uIcc_of_le zero_le_one]; exact Icc_subset_Icc_right (by norm_num))
@@ -1444,7 +1450,7 @@ theorem exists_isCaputoGlobalSol_of_apriori_bound
       (hyR.continuousOn.mono Icc_subset_Ici_self).preimage_isClosed_of_isClosed isClosed_Icc
         (isClosed_le continuous_const continuous_norm)
     have hS_bdd : BddBelow S := ⟨0, fun _ h ↦ h.1.1⟩
-    have ht₁ := hS_closed.csInf_mem (Set.nonempty_iff_ne_empty.mpr hne) hS_bdd
+    have ht₁ := hS_closed.csInf_mem (Set.ne_empty_iff_nonempty.mp hne) hS_bdd
     have hsol_t₁ : IsCaputoLocalSol q f (sInf S) yR := hloc_of_bd (sInf S) ht₁.1 fun s hs ↦ by
       by_contra hlt
       exact (not_lt_of_ge (csInf_le hS_bdd ⟨⟨hs.1.le, hs.2.le.trans ht₁.1.2⟩,

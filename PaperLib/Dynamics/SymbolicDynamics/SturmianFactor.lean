@@ -50,6 +50,11 @@ This module completes the dynamical and factor theory of mechanical Sturmian sub
 - `Dynamics.exists_factor_sturmianSubshift_not_injective_nonexpansive`: hypothesis-sharpness
   witness (`sturmianPhaseMap α` onto the infinite compact metric non-expansive irrational rotation
   on `AddCircle (1 : ℝ)` is surjective and non-injective).
+
+## References
+
+* Mélodie Andrieu, *Infinite Words with very Low Factor Complexity: an introduction to
+  Combinatorics on Words*, arXiv:2603.07816 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,7 +236,7 @@ theorem biComplexity_sturmianSubshift_le (α : ℝ) (n : ℕ) :
         ⟨0, Finset.mem_filter.mpr ⟨h0_mem, hx₁.1⟩⟩)).2
     linarith
   let φ : Set.range tag → List Bool := fun y ↦
-    InfiniteWord.biSlice (sturmianSeq α 0) y.2.choose (m + 1)
+    InfiniteWord.biSlice (sturmianSeq α 0) y.property.choose (m + 1)
   have hcov : InfiniteWord.biLanguageOfLength (sturmianSeq α 0) (m + 1) ⊆ Set.range φ := by
     rintro u ⟨a, rfl⟩
     exact ⟨⟨tag a, a, rfl⟩,
@@ -287,7 +292,7 @@ private lemma ncard_twoSidedWordSet_eq_biComplexity_sturmian {A : Type*} [Topolo
       rw [InfiniteWord.getElem_biSlice, List.getElem_ofFn, zero_add]
       exact hxw ⟨k, hk⟩
     · rintro ⟨x, hx, rfl⟩
-      exact ⟨fun k : Fin n ↦ x (k.1 : ℤ), ⟨x, hx, fun _ ↦ rfl⟩,
+      exact ⟨fun k : Fin n ↦ x (k.val : ℤ), ⟨x, hx, fun _ ↦ rfl⟩,
         List.ext_getElem (by simp) fun k hk _ ↦ by
           rw [List.length_ofFn] at hk
           rw [List.getElem_ofFn, InfiniteWord.getElem_biSlice, zero_add]⟩
@@ -342,7 +347,7 @@ theorem coverEntropy_sturmianSubshift_eq_zero {α : ℝ} (hα : α ∈ Ioo (0 : 
         have h1 : 4 < (n : ℝ) * (ε ^ 2) := (div_lt_iff₀ (by positivity)).mp (by linarith)
         have h2 : ((n + 1 : ℕ) : ℝ) ≤ ((n : ℝ) * ε) ^ 2 / 2 := by push_cast; nlinarith
         have h3 := hexp n
-        rw [Real.exp_nat_mul] at h3
+        rw [Real.exp_natCast_mul] at h3
         have hnn : 0 ≤ (n : ℝ) * ε := by positivity
         linarith
       filter_upwards [hreal] with n hn
@@ -390,21 +395,22 @@ private lemma haarAddCircle_singleton_eq_zero (t : AddCircle (1 : ℝ)) :
   have hle : ∀ k : ℕ, 0 < k → (k : ℝ≥0∞) * lam {t} ≤ 1 := by
     intro k hk
     let pts : Fin k → AddCircle (1 : ℝ) := fun j ↦
-      t + (((j.1 : ℝ) / (k : ℝ) : ℝ) : AddCircle (1 : ℝ))
+      t + (((j.val : ℝ) / (k : ℝ) : ℝ) : AddCircle (1 : ℝ))
     have hinj : Injective pts := by
       intro i j hij
       dsimp [pts] at hij
-      have hsub : ((((i.1 : ℝ) / (k : ℝ) - (j.1 : ℝ) / (k : ℝ)) : ℝ) : AddCircle (1 : ℝ)) = 0 := by
+      have hsub : ((((i.val : ℝ) / (k : ℝ) - (j.val : ℝ) / (k : ℝ)) : ℝ) : AddCircle (1 : ℝ)) =
+          0 := by
         rw [AddCircle.coe_sub]
         exact sub_eq_zero.mpr (add_left_cancel hij)
       rw [AddCircle.coe_eq_zero_iff] at hsub
       rcases hsub with ⟨m, hm⟩
       rw [zsmul_one] at hm
       have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr hk
-      have hi_lt : (i.1 : ℝ) / (k : ℝ) < 1 := (div_lt_one hk_pos).mpr (by exact_mod_cast i.2)
-      have hj_lt : (j.1 : ℝ) / (k : ℝ) < 1 := (div_lt_one hk_pos).mpr (by exact_mod_cast j.2)
-      have hi_nn : 0 ≤ (i.1 : ℝ) / (k : ℝ) := by positivity
-      have hj_nn : 0 ≤ (j.1 : ℝ) / (k : ℝ) := by positivity
+      have hi_lt : (i.val : ℝ) / (k : ℝ) < 1 := (div_lt_one hk_pos).mpr (by exact_mod_cast i.isLt)
+      have hj_lt : (j.val : ℝ) / (k : ℝ) < 1 := (div_lt_one hk_pos).mpr (by exact_mod_cast j.isLt)
+      have hi_nn : 0 ≤ (i.val : ℝ) / (k : ℝ) := by positivity
+      have hj_nn : 0 ≤ (j.val : ℝ) / (k : ℝ) := by positivity
       have hm0 : m = 0 := by
         by_contra hne
         rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -413,12 +419,12 @@ private lemma haarAddCircle_singleton_eq_zero (t : AddCircle (1 : ℝ)) :
         · have : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hgt
           linarith
       subst hm0
-      have hijR : (i.1 : ℝ) / (k : ℝ) = (j.1 : ℝ) / (k : ℝ) := by linarith
-      have hij_mul : (i.1 : ℝ) = (j.1 : ℝ) := by
+      have hijR : (i.val : ℝ) / (k : ℝ) = (j.val : ℝ) / (k : ℝ) := by linarith
+      have hij_mul : (i.val : ℝ) = (j.val : ℝ) := by
         calc
-          (i.1 : ℝ) = ((i.1 : ℝ) / (k : ℝ)) * (k : ℝ) := (div_mul_cancel₀ _ hk_pos.ne').symm
-          _ = ((j.1 : ℝ) / (k : ℝ)) * (k : ℝ) := by rw [hijR]
-          _ = (j.1 : ℝ) := div_mul_cancel₀ _ hk_pos.ne'
+          (i.val : ℝ) = ((i.val : ℝ) / (k : ℝ)) * (k : ℝ) := (div_mul_cancel₀ _ hk_pos.ne').symm
+          _ = ((j.val : ℝ) / (k : ℝ)) * (k : ℝ) := by rw [hijR]
+          _ = (j.val : ℝ) := div_mul_cancel₀ _ hk_pos.ne'
       exact Fin.ext (by exact_mod_cast hij_mul)
     have hdisj : Set.PairwiseDisjoint ((Finset.univ : Finset (Fin k)) : Set (Fin k))
         fun j ↦ ({pts j} : Set (AddCircle (1 : ℝ))) := by
@@ -426,8 +432,8 @@ private lemma haarAddCircle_singleton_eq_zero (t : AddCircle (1 : ℝ)) :
       exact Set.disjoint_singleton.mpr fun hEq ↦ hij (hinj hEq)
     have hmeas_eq : ∀ j : Fin k, lam {pts j} = lam {t} := fun j ↦ by
       have hmp := MeasureTheory.measurePreserving_add_left lam
-        ((((j.1 : ℝ) / (k : ℝ) : ℝ) : AddCircle (1 : ℝ)))
-      have hpre : ((((j.1 : ℝ) / (k : ℝ) : ℝ) : AddCircle (1 : ℝ)) + ·) ⁻¹' {pts j} = {t} := by
+        ((((j.val : ℝ) / (k : ℝ) : ℝ) : AddCircle (1 : ℝ)))
+      have hpre : ((((j.val : ℝ) / (k : ℝ) : ℝ) : AddCircle (1 : ℝ)) + ·) ⁻¹' {pts j} = {t} := by
         ext u
         simp only [mem_preimage, mem_singleton_iff, pts, add_comm t]
         exact ⟨add_left_cancel, fun h ↦ h ▸ rfl⟩
@@ -476,7 +482,7 @@ private lemma measurable_sturmianCircleLower (α : ℝ) :
       change sturmianCircleLower α t 0 = true ↔ _
       conv_lhs => rw [← AddCircle.coe_equivIco (p := (1 : ℝ)) (a := 0) (y := t)]
       rw [sturmianCircleLower_coe, sturmianSeq_apply, Int.cast_zero, zero_mul, add_zero]
-      have hx := (AddCircle.equivIco (1 : ℝ) 0 t).2
+      have hx := (AddCircle.equivIco (1 : ℝ) 0 t).property
       have hx1 : (AddCircle.equivIco (1 : ℝ) 0 t : ℝ) < 1 := by linarith [hx.2]
       rw [Int.fract_eq_iff.mpr ⟨hx.1, hx1, ⟨0, by simp⟩⟩, decide_eq_true_eq]
     have hTtrue_meas : MeasurableSet Ttrue := by
@@ -484,7 +490,7 @@ private lemma measurable_sturmianCircleLower (α : ℝ) :
       · have hemp : Ttrue = ∅ := by
           ext t
           rw [hTtrue_iff t]
-          simp [not_lt.mpr (hα0.trans (AddCircle.equivIco (1 : ℝ) 0 t).2.1)]
+          simp [not_lt.mpr (hα0.trans (AddCircle.equivIco (1 : ℝ) 0 t).property.1)]
         rw [hemp]; exact MeasurableSet.empty
       · push Not at hα0
         by_cases hα1 : 1 ≤ α
@@ -492,7 +498,7 @@ private lemma measurable_sturmianCircleLower (α : ℝ) :
             ext t
             rw [hTtrue_iff t]
             have hx1 : (AddCircle.equivIco (1 : ℝ) 0 t : ℝ) < 1 := by
-              linarith [(AddCircle.equivIco (1 : ℝ) 0 t).2.2]
+              linarith [(AddCircle.equivIco (1 : ℝ) 0 t).property.2]
             simp [lt_of_lt_of_le hx1 hα1]
           rw [huniv]; exact MeasurableSet.univ
         · push Not at hα1
@@ -501,7 +507,7 @@ private lemma measurable_sturmianCircleLower (α : ℝ) :
             ext t
             rw [hTtrue_iff t]
             simp only [mem_union, mem_singleton_iff, QuotientAddGroup.coe_mk', mem_image, mem_Ioo]
-            have hx := (AddCircle.equivIco (1 : ℝ) 0 t).2
+            have hx := (AddCircle.equivIco (1 : ℝ) 0 t).property
             constructor
             · intro hlt
               rcases eq_or_lt_of_le hx.1 with hx0 | hxpos
@@ -687,11 +693,11 @@ private lemma sturmianCircle_shift_orbit_eq_pair {α : ℝ} (hα : α ∈ Ioo (0
       rcases sturmianPhaseMap_spec hα hα_irr z with h | h
       · have hw : w = ⟨sturmianCircleLower α (sturmianPhaseMap α z + (-k) • a),
             sturmianCircleLower_mem_sturmianSubshift hα_irr _⟩ := by
-          apply Subtype.ext; change shift (-k) z.1 = _; rw [h, sturmianCircleLower_shift]
+          apply Subtype.ext; change shift (-k) z.val = _; rw [h, sturmianCircleLower_shift]
         rw [hw, sturmianPhaseMap_lower hα hα_irr, hz, neg_zsmul, add_neg_cancel]
       · have hw : w = ⟨sturmianCircleUpper α (sturmianPhaseMap α z + (-k) • a),
             sturmianCircleUpper_mem_sturmianSubshift hα hα_irr _⟩ := by
-          apply Subtype.ext; change shift (-k) z.1 = _; rw [h, sturmianCircleUpper_shift]
+          apply Subtype.ext; change shift (-k) z.val = _; rw [h, sturmianCircleUpper_shift]
         rw [hw, sturmianPhaseMap_upper hα hα_irr, hz, neg_zsmul, add_neg_cancel]
     have hmem0 : (sturmianSubshift α).restrictShift (-k) z ∈ sturmianPhaseMap α ⁻¹' {0} :=
       hshift_phase
@@ -929,12 +935,12 @@ theorem bijective_of_factor_sturmianSubshift {α : ℝ} (hα : α ∈ Ioo (0 : �
         · have hz' : (sturmianSubshift α).restrictShift k z =
               ⟨sturmianCircleLower α (ρ z + k • (α : G)),
                 sturmianCircleLower_mem_sturmianSubshift hα_irr _⟩ := by
-            apply Subtype.ext; change shift k z.1 = _; rw [h, sturmianCircleLower_shift]
+            apply Subtype.ext; change shift k z.val = _; rw [h, sturmianCircleLower_shift]
           rw [hz']; exact sturmianPhaseMap_lower hα hα_irr _
         · have hz' : (sturmianSubshift α).restrictShift k z =
               ⟨sturmianCircleUpper α (ρ z + k • (α : G)),
                 sturmianCircleUpper_mem_sturmianSubshift hα hα_irr _⟩ := by
-            apply Subtype.ext; change shift k z.1 = _; rw [h, sturmianCircleUpper_shift]
+            apply Subtype.ext; change shift k z.val = _; rw [h, sturmianCircleUpper_shift]
           rw [hz']; exact sturmianPhaseMap_upper hα hα_irr _
       exact Prod.ext ((hρ_k z₁).trans (by rw [hz₁_ρ])) ((hρ_k z₂).trans (by rw [hz₂_ρ]))
   have hR_shift : ∀ (g : G) {t₁ t₂ : G}, (t₁, t₂) ∈ R → (t₁ + g, t₂ + g) ∈ R := by

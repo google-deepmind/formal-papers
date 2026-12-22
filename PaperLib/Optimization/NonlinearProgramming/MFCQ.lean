@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Implicit
 import Mathlib.Analysis.Calculus.TangentCone.Basic
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
 /-!
 # Mangasarian–Fromovitz Constraint Qualification (MFCQ)
@@ -29,6 +30,12 @@ $\min \{ f(x) \mid h_i(x) = 0,\ g_j(x) \ge 0 \}$:
    KKT necessity, Fréchet normal cone characterization, and VI KKT equivalence on convex sets.
 4. **Concrete `EuclideanSpace ℝ (Fin 2)` witnesses**: MFCQ without LICQ, and failure of MFCQ
    giving unbounded or empty KKT multipliers.
+
+## References
+
+* Qingna Li, Zhen Li, Alain Zemkoho, *Bilevel hyperparameter optimization for support vector
+  classification: theoretical analysis and a solution method*, arXiv:2110.01697 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +87,7 @@ theorem HasLICQ.hasMFCQ [Finite ιEq] [Finite ιIneq] {P : NonlinearProgram E ι
   let target : ιEq ⊕ {j : ιIneq // P.ineqCon j x = 0} → ℝ := Sum.elim (fun _ ↦ 0) (fun _ ↦ 1)
   obtain ⟨d, hd⟩ : target ∈ (ContinuousLinearMap.pi
       (Sum.elim (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x)
-        (fun j : {j : ιIneq // P.ineqCon j x = 0} ↦ fderiv ℝ (P.ineqCon j.1) x))).range := by
+        (fun j : {j : ιIneq // P.ineqCon j x = 0} ↦ fderiv ℝ (P.ineqCon j.val) x))).range := by
     rw [(P.hasLICQ_iff_range_eq_top x).1 hlicq]; trivial
   exact ⟨d, fun i ↦ by simpa [target] using congr_fun hd (Sum.inl i), fun j hj ↦ by
     have : fderiv ℝ (P.ineqCon j) x d = 1 := by simpa [target] using congr_fun hd (Sum.inr ⟨j, hj⟩)
@@ -508,17 +515,15 @@ private lemma exists_multipliers_of_forall_linearized_nonneg [SeminormedAddCommG
       (∑ i, μ i • fderiv ℝ (P.eqCon i) x) + (∑ j, lam j • fderiv ℝ (P.ineqCon j) x) = ψ := by
   classical
   let A := {j : ιIneq // P.ineqCon j x = 0}
-  let f : (ιEq ⊕ ιEq) ⊕ A → StrongDual ℝ E := Sum.elim
-    (Sum.elim (fun i ↦ fderiv ℝ (P.eqCon i) x) (fun i ↦ -fderiv ℝ (P.eqCon i) x))
-    (fun j ↦ fderiv ℝ (P.ineqCon j.1) x)
-  obtain ⟨c, hc_nonneg, hcsum⟩ := exists_nonneg_sum_smul_eq_of_forall_nonneg f ψ fun d hd ↦
-    hψ d ⟨fun i ↦ by linarith [show 0 ≤ fderiv ℝ (P.eqCon i) x d from hd (Sum.inl (Sum.inl i)),
-        show 0 ≤ -(fderiv ℝ (P.eqCon i) x d) from hd (Sum.inl (Sum.inr i))],
-      fun j hj ↦ hd (Sum.inr ⟨j, hj⟩)⟩
-  let μ : ιEq → ℝ := fun i ↦ c (Sum.inl (Sum.inl i)) - c (Sum.inl (Sum.inr i))
-  let lam : ιIneq → ℝ := fun j ↦ if h : P.ineqCon j x = 0 then c (Sum.inr ⟨j, h⟩) else 0
+  obtain ⟨lamA, hlamA_nn, μ, hsum⟩ :=
+    (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
+      (fun j : A ↦ -(fderiv ℝ (P.ineqCon j.val) x).toLinearMap)
+      (fun i : ιEq ↦ -(fderiv ℝ (P.eqCon i) x).toLinearMap) (-ψ.toLinearMap)).1 fun d hI hE ↦
+      neg_nonpos.2 <| hψ d
+        ⟨fun i ↦ neg_eq_zero.1 (hE i), fun j hj ↦ neg_nonpos.1 (hI ⟨j, hj⟩)⟩
+  let lam : ιIneq → ℝ := fun j ↦ if h : P.ineqCon j x = 0 then lamA ⟨j, h⟩ else 0
   have hsum_lam : ∑ j : ιIneq, lam j • fderiv ℝ (P.ineqCon j) x =
-      ∑ j : A, c (Sum.inr j) • fderiv ℝ (P.ineqCon j.1) x := by
+      ∑ j : A, lamA j • fderiv ℝ (P.ineqCon j.val) x := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : ιIneq ↦ P.ineqCon j x = 0)]
     have hinact : ∑ j ∈ Finset.univ.filter (fun j : ιIneq ↦ ¬ P.ineqCon j x = 0),
         lam j • fderiv ℝ (P.ineqCon j) x = 0 :=
@@ -526,20 +531,21 @@ private lemma exists_multipliers_of_forall_linearized_nonneg [SeminormedAddCommG
     rw [hinact, add_zero]
     refine Finset.sum_bij (fun j hj ↦ (⟨j, (Finset.mem_filter.1 hj).2⟩ : A))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-      (fun j _ ↦ ⟨j.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+      (fun j _ ↦ ⟨j.val, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.property⟩, rfl⟩)
       (fun j hj ↦ by simp [lam, (Finset.mem_filter.1 hj).2])
-  have hsum_eq : ∑ i : ιEq, μ i • fderiv ℝ (P.eqCon i) x =
-      (∑ i : ιEq, c (Sum.inl (Sum.inl i)) • fderiv ℝ (P.eqCon i) x) +
-      (∑ i : ιEq, c (Sum.inl (Sum.inr i)) • (-fderiv ℝ (P.eqCon i) x)) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by dsimp only [μ]; rw [sub_smul, smul_neg, sub_eq_add_neg]
   refine ⟨μ, lam, fun j ↦ by
       dsimp only [lam]; split_ifs with h
-      · exact hc_nonneg _
+      · exact hlamA_nn _
       · exact le_rfl,
     fun j ↦ by dsimp only [lam]; split_ifs with h <;> simp [h], ?_⟩
-  rw [hsum_eq, hsum_lam]; rw [Fintype.sum_sum_type, Fintype.sum_sum_type] at hcsum
-  simpa [f] using hcsum
+  rw [hsum_lam]
+  ext v
+  have hv := congr_arg (fun L : Module.Dual ℝ E ↦ L v) hsum
+  simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.neg_apply,
+    ContinuousLinearMap.coe_coe, smul_eq_mul, mul_neg, Finset.sum_neg_distrib] at hv
+  simp only [FunLike.coe_add, FunLike.coe_sum, FunLike.coe_smul, Pi.add_apply, Finset.sum_apply,
+    Pi.smul_apply, smul_eq_mul]
+  linarith
 
 /-- **Karush–Kuhn–Tucker first-order necessity under MFCQ (Banach spaces)**: at a local minimizer
 `x` on `P.feasibleSet` with differentiable objective, strictly differentiable equality constraints,

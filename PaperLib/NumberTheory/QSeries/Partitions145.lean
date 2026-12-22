@@ -31,6 +31,11 @@ from `{1, 4, 5}`:
 - `PowerSeries.poly145`, `PowerSeries.poly145_def`, `PowerSeries.isUnit_poly145`,
   `PowerSeries.poly145_eq_expanded`, `PowerSeries.inv145Series`, `PowerSeries.inv145Series_def`,
   `PowerSeries.inv145Series_mul_poly145`, `PowerSeries.poly145_mul_inv145Series`.
+
+## References
+
+* Manjil P. Saikia, Abhishek Sarma, *On the positivity of truncated pentagonal number series and
+  some conjectures of Merca*, arXiv:2609.25739 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -79,12 +84,12 @@ private lemma card_pairs145Finset (t : ℕ) : #(pairs145Finset t) = countParts14
 
 private noncomputable def parts145Equiv (t : ℕ) :
     {p : t.Partition // ∀ m ∈ p.parts, m = 1 ∨ m = 4 ∨ m = 5} ≃ pairs145Finset t where
-  toFun p := ⟨(p.1.parts.count 5, p.1.parts.count 4), by
+  toFun p := ⟨(p.val.parts.count 5, p.val.parts.count 4), by
     rw [mem_pairs145Finset]
-    let c5 := p.1.parts.count 5
-    let c4 := p.1.parts.count 4
+    let c5 := p.val.parts.count 5
+    let c4 := p.val.parts.count 4
     let m : Multiset ℕ := Multiset.replicate c5 5 + Multiset.replicate c4 4
-    have hsub : m ≤ p.1.parts := by
+    have hsub : m ≤ p.val.parts := by
       rw [Multiset.le_iff_count]
       intro a
       rw [Multiset.count_add, Multiset.count_replicate, Multiset.count_replicate]
@@ -94,16 +99,16 @@ private noncomputable def parts145Equiv (t : ℕ) :
         · simp [c4]
         · simp [h5.symm, h4.symm]
     obtain ⟨r, hr⟩ := Multiset.le_iff_exists_add.mp hsub
-    have hsum : m.sum ≤ p.1.parts.sum :=
+    have hsum : m.sum ≤ p.val.parts.sum :=
       calc m.sum ≤ m.sum + r.sum := Nat.le_add_right m.sum r.sum
         _ = (m + r).sum := (Multiset.sum_add m r).symm
-        _ = p.1.parts.sum := congrArg Multiset.sum hr.symm
-    rw [p.1.parts_sum] at hsum
+        _ = p.val.parts.sum := congrArg Multiset.sum hr.symm
+    rw [p.val.parts_sum] at hsum
     simpa [m, c5, c4, mul_comm] using hsum⟩
   invFun ji :=
-    let j := ji.1.1
-    let i := ji.1.2
-    have hle : 5 * j + 4 * i ≤ t := mem_pairs145Finset.mp ji.2
+    let j := ji.val.1
+    let i := ji.val.2
+    have hle : 5 * j + 4 * i ≤ t := mem_pairs145Finset.mp ji.property
     let k := t - (5 * j + 4 * i)
     let l : Multiset ℕ :=
       Multiset.replicate j 5 + Multiset.replicate i 4 + Multiset.replicate k 1
@@ -270,8 +275,8 @@ theorem forty_mul_countParts145 (t : ℕ) :
   rw [countParts145_eq_sum]
   change 40 * (countParts145Sum t : ℤ) = ((t : ℤ) + 5) ^ 2 + delta145 (t % 20)
   have hq : ∀ q (r : Fin 20),
-      40 * (countParts145Sum (20 * q + r.1) : ℤ) =
-        (((20 * q + r.1 : ℕ) : ℤ) + 5) ^ 2 + delta145 r.1 := by
+      40 * (countParts145Sum (20 * q + r.val) : ℤ) =
+        (((20 * q + r.val : ℕ) : ℤ) + 5) ^ 2 + delta145 r.val := by
     intro q
     induction q with
     | zero =>
@@ -281,7 +286,7 @@ theorem forty_mul_countParts145 (t : ℕ) :
       decide
     | succ q ih =>
       intro r
-      have hstep : 20 * (q + 1) + r.1 = (20 * q + r.1) + 20 := by ring
+      have hstep : 20 * (q + 1) + r.val = (20 * q + r.val) + 20 := by ring
       rw [hstep, countParts145Sum_add_twenty]
       have ihr := ih r
       push_cast at ihr ⊢

@@ -51,6 +51,11 @@ convergence in both `LeftSupported →L[ℂ] LeftSupported` and `LeftSupported`:
   `Distribution.LeftSupported.tendsto_ofLocallyIntegrable_of_tendsto_l1`: compact test-function
   support bounds and fixed-threshold $L^1_{\mathrm{loc}}$ convergence in
   `LeftSupported →L[ℂ] LeftSupported` and `LeftSupported`.
+
+## References
+
+* Ceren Özden, Arran Fernandez, *Unique axiomatisation of fractional integral operators on the
+  real line*, arXiv:2608.00021 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,31 +224,31 @@ threshold `a : ℝ`, its restriction to `{T : LeftSupported // dsupport T.toDist
 continuous for the subspace topology induced from `𝓓'((⊤ : Opens ℝ), ℂ)`. -/
 def IsInductiveSeminorm (p : Seminorm ℂ LeftSupported) : Prop :=
   ∀ a : ℝ, Continuous[TopologicalSpace.induced
-    (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.1.toDistribution)
-    inferInstance, inferInstance] (fun T ↦ p T.1)
+    (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.val.toDistribution)
+    inferInstance, inferInstance] (fun T ↦ p T.val)
 
 /-- Definitional unfolding of `IsInductiveSeminorm`. -/
 theorem isInductiveSeminorm_def (p : Seminorm ℂ LeftSupported) :
     IsInductiveSeminorm p =
       ∀ a : ℝ, Continuous[TopologicalSpace.induced
-        (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.1.toDistribution)
-        inferInstance, inferInstance] (fun T ↦ p T.1) := by rfl
+        (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.val.toDistribution)
+        inferInstance, inferInstance] (fun T ↦ p T.val) := by rfl
 
 private theorem continuous_stage_iff {X : Type*} [tX : TopologicalSpace X] (a : ℝ)
     (f : LeftSupported → X) :
     Continuous[TopologicalSpace.induced
-      (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.1.toDistribution)
-      inferInstance, tX] (fun T ↦ f T.1) ↔
+      (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.val.toDistribution)
+      inferInstance, tX] (fun T ↦ f T.val) ↔
       Continuous (fun T : Stage a ↦ f T.val) := by
   rw [continuous_iff_le_induced, continuous_iff_le_induced]
   let e : Stage a ≃ {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} :=
     { toFun T := ⟨T.val, T.dsupport_subset⟩
-      invFun T := ⟨T.1, T.2⟩
+      invFun T := ⟨T.val, T.property⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   have h1 : (instTopologicalSpaceStage a : TopologicalSpace (Stage a)) =
       TopologicalSpace.induced e (TopologicalSpace.induced
-        (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.1.toDistribution)
+        (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.val.toDistribution)
         inferInstance) := by
     change TopologicalSpace.induced (stageToDistLM a) inferInstance = _
     rw [induced_compose]
@@ -254,15 +259,17 @@ private theorem continuous_stage_iff {X : Type*} [tX : TopologicalSpace X] (a : 
   · intro h
     calc (instTopologicalSpaceStage a : TopologicalSpace (Stage a))
         = TopologicalSpace.induced e (TopologicalSpace.induced
-            (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.1.toDistribution)
+            (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦
+              T.val.toDistribution)
             inferInstance) := h1
       _ ≤ TopologicalSpace.induced e
-            (TopologicalSpace.induced (fun T ↦ f T.1) tX) := induced_mono h
+            (TopologicalSpace.induced (fun T ↦ f T.val) tX) := induced_mono h
       _ = TopologicalSpace.induced (fun T : Stage a ↦ f T.val) tX := by
           rw [induced_compose]; rfl
   · intro h
     calc TopologicalSpace.induced
-          (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.1.toDistribution)
+          (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦
+            T.val.toDistribution)
           inferInstance
         = TopologicalSpace.induced e.symm
             (instTopologicalSpaceStage a : TopologicalSpace (Stage a)) := by
@@ -270,24 +277,25 @@ private theorem continuous_stage_iff {X : Type*} [tX : TopologicalSpace X] (a : 
       _ ≤ TopologicalSpace.induced e.symm
             (TopologicalSpace.induced (fun T : Stage a ↦ f T.val) tX) :=
           induced_mono h
-      _ = TopologicalSpace.induced (fun T ↦ f T.1) tX := by
+      _ = TopologicalSpace.induced (fun T ↦ f T.val) tX := by
           rw [induced_compose]; rfl
 
 @[simp, grind =]
 theorem isInductiveSeminorm_iff (p : Seminorm ℂ LeftSupported) :
     IsInductiveSeminorm p ↔
       ∀ a : ℝ, Continuous
-        (fun S : {S : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport S ⊆ Ici a} ↦ p ⟨S.1, a, S.2⟩) := by
+        (fun S : {S : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport S ⊆ Ici a} ↦
+          p ⟨S.val, a, S.property⟩) := by
   rw [isInductiveSeminorm_def]
   refine forall_congr' fun a ↦ (continuous_stage_iff a p).trans ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩
   · let g : {S : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport S ⊆ Ici a} → Stage a :=
-      fun S ↦ ⟨⟨S.1, a, S.2⟩, S.2⟩
+      fun S ↦ ⟨⟨S.val, a, S.property⟩, S.property⟩
     have hg : Continuous g := by
       rw [continuous_induced_rng]
       have hfun : stageToDistLM a ∘ g = Subtype.val :=
-        funext fun S ↦ toDistributionLM_apply ⟨S.1, a, S.2⟩
+        funext fun S ↦ toDistributionLM_apply ⟨S.val, a, S.property⟩
       rw [hfun]
-      exact continuous_subtype_val
+      exact continuous_subtypeVal
     exact hp.comp hg
   · let g : Stage a → {S : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport S ⊆ Ici a} :=
       fun T ↦ ⟨T.val.toDistribution, T.dsupport_subset⟩
@@ -298,7 +306,8 @@ theorem isInductiveSeminorm_iff (p : Seminorm ℂ LeftSupported) :
       rw [hfun]
       exact continuous_induced_dom
     have heq : (fun T : Stage a ↦ p T.val) =
-        (fun S : {S : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport S ⊆ Ici a} ↦ p ⟨S.1, a, S.2⟩) ∘ g := by
+        (fun S : {S : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport S ⊆ Ici a} ↦
+          p ⟨S.val, a, S.property⟩) ∘ g := by
       ext T
       exact congrArg p (toDistribution_injective rfl)
     rw [heq]
@@ -307,17 +316,17 @@ theorem isInductiveSeminorm_iff (p : Seminorm ℂ LeftSupported) :
 /-- Canonical family of all inductive-limit `ℂ`-seminorms on `LeftSupported`. -/
 def inductiveSeminormFamily :
     SeminormFamily ℂ LeftSupported {p : Seminorm ℂ LeftSupported // IsInductiveSeminorm p} :=
-  fun p ↦ p.1
+  fun p ↦ p.val
 
 /-- Definitional unfolding of `inductiveSeminormFamily`. -/
 theorem inductiveSeminormFamily_def :
     inductiveSeminormFamily =
-      fun p : {p : Seminorm ℂ LeftSupported // IsInductiveSeminorm p} ↦ p.1 := by rfl
+      fun p : {p : Seminorm ℂ LeftSupported // IsInductiveSeminorm p} ↦ p.val := by rfl
 
 @[simp, grind =]
 theorem inductiveSeminormFamily_apply
     (p : {p : Seminorm ℂ LeftSupported // IsInductiveSeminorm p}) :
-    inductiveSeminormFamily p = p.1 := by rfl
+    inductiveSeminormFamily p = p.val := by rfl
 
 /-- Canonical locally convex inductive-limit topology on `LeftSupported`. -/
 instance instTopologicalSpace : TopologicalSpace LeftSupported :=
@@ -361,7 +370,7 @@ instance instLocallyConvexSpace : LocallyConvexSpace ℝ LeftSupported :=
 
 private theorem continuous_stageValLM (a : ℝ) : Continuous (stageValLM a) :=
   withSeminorms.continuous_of_continuous_comp (stageValLM a) fun p ↦
-    (continuous_stage_iff a p.1).mp (p.2 a)
+    (continuous_stage_iff a p.val).mp (p.property a)
 
 /-- If a family `u i` and target `T` in `LeftSupported` all have distributional support contained in
 a common left half-line `Ici a`, then convergence of `(u i).toDistribution → T.toDistribution` in
@@ -397,8 +406,8 @@ theorem continuous_linearMap_iff_withSeminorms {Y ι : Type*} [AddCommGroup Y] [
     (L : LeftSupported →ₗ[ℂ] Y) :
     Continuous L ↔
       ∀ (a : ℝ) (i : ι), Continuous[TopologicalSpace.induced
-        (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.1.toDistribution)
-        inferInstance, inferInstance] (fun T ↦ q i (L T.1)) := by
+        (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.val.toDistribution)
+        inferInstance, inferInstance] (fun T ↦ q i (L T.val)) := by
   rw [hq.continuous_iff_continuous_comp L]
   simp_rw [continuous_seminorm_iff_isInductiveSeminorm, isInductiveSeminorm_def]
   exact ⟨fun h a i ↦ h i a, fun h i a ↦ h a i⟩
@@ -409,10 +418,10 @@ theorem continuous_linearMap_iff_seminorm {Y : Type*} [AddCommGroup Y] [Module �
     Continuous L ↔
       ∀ (a : ℝ) {q : Seminorm ℂ Y}, Continuous q →
         Continuous[TopologicalSpace.induced
-          (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.1.toDistribution)
-          inferInstance, inferInstance] (fun T ↦ q (L T.1)) := by
+          (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.val.toDistribution)
+          inferInstance, inferInstance] (fun T ↦ q (L T.val)) := by
   rw [continuous_linearMap_iff_withSeminorms (PolynormableSpace.withSeminorms ℂ Y) L]
-  exact ⟨fun h a q hq ↦ h a ⟨q, hq⟩, fun h a q ↦ h a q.2⟩
+  exact ⟨fun h a q hq ↦ h a ⟨q, hq⟩, fun h a q ↦ h a q.property⟩
 
 /-- Stagewise universal linear continuity criterion out of `LeftSupported` into any
 `PolynormableSpace ℂ`. -/
@@ -420,17 +429,17 @@ theorem continuous_linearMap_iff {Y : Type*} [AddCommGroup Y] [Module ℂ Y] [To
     [PolynormableSpace ℂ Y] (L : LeftSupported →ₗ[ℂ] Y) :
     Continuous L ↔
       ∀ a : ℝ, Continuous[TopologicalSpace.induced
-        (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.1.toDistribution)
-        inferInstance, inferInstance] (fun T ↦ L T.1) := by
+        (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.val.toDistribution)
+        inferInstance, inferInstance] (fun T ↦ L T.val) := by
   rw [continuous_linearMap_iff_withSeminorms (PolynormableSpace.withSeminorms ℂ Y) L]
   refine forall_congr' fun a ↦ ?_
   have h1 : (∀ i : {p : Seminorm ℂ Y // Continuous p},
       Continuous[TopologicalSpace.induced
-        (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.1.toDistribution)
-        inferInstance, inferInstance] (fun T ↦ i.1 (L T.1))) ↔
+        (fun T : {T : LeftSupported // dsupport T.toDistribution ⊆ Ici a} ↦ T.val.toDistribution)
+        inferInstance, inferInstance] (fun T ↦ i.val (L T.val))) ↔
       ∀ i : {p : Seminorm ℂ Y // Continuous p},
-        Continuous (i.1.comp (L.comp (stageValLM a))) :=
-    forall_congr' fun i ↦ continuous_stage_iff a (fun T ↦ i.1 (L T))
+        Continuous (i.val.comp (L.comp (stageValLM a))) :=
+    forall_congr' fun i ↦ continuous_stage_iff a (fun T ↦ i.val (L T))
   rw [h1, ← (PolynormableSpace.withSeminorms ℂ Y).continuous_iff_continuous_comp
     (L.comp (stageValLM a))]
   exact (continuous_stage_iff a L).symm
@@ -643,12 +652,13 @@ theorem exists_dsupport_subset_Ici_of_isVonNBounded {B : Set LeftSupported}
     rw [isInductiveSeminorm_iff]
     intro a
     obtain ⟨N, hN⟩ := exists_nat_gt (-a)
-    have heq : (fun U : {U : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport U ⊆ Ici a} ↦ p ⟨U.1, a, U.2⟩) =
-        fun U ↦ ∑ k ∈ Finset.range N, ‖U.1 (φ k)‖ :=
-      funext fun U ↦ hsum_eq ⟨U.1, a, U.2⟩ U.2 N hN
+    have heq :
+        (fun U : {U : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport U ⊆ Ici a} ↦ p ⟨U.val, a, U.property⟩) =
+        fun U ↦ ∑ k ∈ Finset.range N, ‖U.val (φ k)‖ :=
+      funext fun U ↦ hsum_eq ⟨U.val, a, U.property⟩ U.property N hN
     rw [heq]
     exact continuous_finsetSum _ fun k _ ↦
-      ((continuous_eval_const (φ k)).comp continuous_subtype_val).norm
+      ((continuous_eval_const (φ k)).comp continuous_subtypeVal).norm
   obtain ⟨r, -, hrB⟩ := (withSeminorms.isVonNBounded_iff_seminorm_bounded.mp hB) ⟨p, hp⟩
   obtain ⟨k, hk⟩ := exists_nat_ge r
   obtain ⟨a, ha⟩ := (S k).exists_dsupport_subset_Ici
@@ -778,7 +788,7 @@ private theorem exists_tsupport_subset_Iic_of_isCompact {K : Set 𝓓((⊤ : Ope
     exact image_eq_zero_of_notMem_tsupport fun hmem ↦ hlt.not_ge (le_upperSupportBound hmem)
   let cF : (n : ℕ) → ((m : ℕ) → m < n → ℝ) → ℝ := fun n ih ↦
     ((n : ℝ) - ∑ m ∈ (Finset.range n).attach,
-      ih m.1 (Finset.mem_range.mp m.2) * φ n (x m.1)) / φ n (x n)
+      ih m.val (Finset.mem_range.mp m.property) * φ n (x m.val)) / φ n (x n)
   let c : ℕ → ℝ := WellFounded.fix Nat.lt_wfRel.wf cF
   have hc_eq : ∀ k : ℕ,
       c k = ((k : ℝ) - ∑ m ∈ Finset.range k, c m * φ k (x m)) / φ k (x k) := fun k ↦ by
@@ -842,13 +852,13 @@ private theorem isCompact_image2_translateCLM {K : Set 𝓓((⊤ : Opens ℝ), �
   obtain ⟨L₀, R₀, hLR⟩ := exists_tsupport_subset_Icc_of_isCompact_testFunction hK
   let P := ↥(Icc a R ×ˢ K)
   have hP : CompactSpace P := isCompact_iff_compactSpace.mp (isCompact_Icc.prod hK)
-  let F : P → 𝓓((⊤ : Opens ℝ), ℝ) := fun p ↦ TestFunction.translateCLM (-p.1.1) p.1.2
+  let F : P → 𝓓((⊤ : Opens ℝ), ℝ) := fun p ↦ TestFunction.translateCLM (-p.val.1) p.val.2
   have hsupp_F : ∀ p : P, tsupport (F p : ℝ → ℝ) ⊆ Icc (L₀ - R) (R₀ - a) := fun p x hx ↦ by
-    have hfun : (F p : ℝ → ℝ) = fun w ↦ p.1.2 (w - (-p.1.1)) :=
-      funext fun w ↦ TestFunction.translateCLM_apply (-p.1.1) p.1.2 w
+    have hfun : (F p : ℝ → ℝ) = fun w ↦ p.val.2 (w - (-p.val.1)) :=
+      funext fun w ↦ TestFunction.translateCLM_apply (-p.val.1) p.val.2 w
     rw [hfun, TauCeti.tsupport_comp_sub_right] at hx
-    have hx' := hLR p.1.2 p.2.2 (by simpa [sub_neg_eq_add] using hx)
-    exact ⟨by linarith [hx'.1, p.2.1.2], by linarith [hx'.2, p.2.1.1]⟩
+    have hx' := hLR p.val.2 p.property.2 (by simpa [sub_neg_eq_add] using hx)
+    exact ⟨by linarith [hx'.1, p.property.1.2], by linarith [hx'.2, p.property.1.1]⟩
   have hcont : Continuous F := by
     rw [continuous_iff_continuousAt]
     intro p₀
@@ -857,51 +867,52 @@ private theorem isCompact_image2_translateCLM {K : Set 𝓓((⊤ : Opens ℝ), �
     rw [Metric.tendstoUniformly_iff]
     intro ε hε
     let B := iteratedDerivBCFCLM k
-    have hφ₀_uc : UniformContinuous (iteratedDeriv k (p₀.1.2 : ℝ → ℝ)) := by
-      have heq : iteratedDeriv k (p₀.1.2 : ℝ → ℝ) =
-          ((LineDeriv.lineDerivOp (1 : ℝ))^[k] p₀.1.2 : 𝓓((⊤ : Opens ℝ), ℝ)) := by
+    have hφ₀_uc : UniformContinuous (iteratedDeriv k (p₀.val.2 : ℝ → ℝ)) := by
+      have heq : iteratedDeriv k (p₀.val.2 : ℝ → ℝ) =
+          ((LineDeriv.lineDerivOp (1 : ℝ))^[k] p₀.val.2 : 𝓓((⊤ : Opens ℝ), ℝ)) := by
         rw [TestFunction.coe_iterate_lineDerivOp_one, iteratedDeriv_eq_iterate]
       rw [heq]
-      exact ((LineDeriv.lineDerivOp (1 : ℝ))^[k] p₀.1.2).hasCompactSupport
+      exact ((LineDeriv.lineDerivOp (1 : ℝ))^[k] p₀.val.2).hasCompactSupport
         |>.uniformContinuous_of_continuous
-          ((LineDeriv.lineDerivOp (1 : ℝ))^[k] p₀.1.2).contDiff.continuous
+          ((LineDeriv.lineDerivOp (1 : ℝ))^[k] p₀.val.2).contDiff.continuous
     obtain ⟨δ, hδ, hδ_uc⟩ := Metric.uniformContinuous_iff.mp hφ₀_uc (ε / 2) (half_pos hε)
-    have h1 : ∀ᶠ p : P in 𝓝 p₀, dist p.1.1 p₀.1.1 < δ :=
-      ((continuous_fst.comp continuous_subtype_val).tendsto p₀) (Metric.ball_mem_nhds _ hδ)
-    have h2 : ∀ᶠ p : P in 𝓝 p₀, ‖B (p.1.2 - p₀.1.2)‖ < ε / 2 := by
-      have hc : Continuous (fun p : P ↦ ‖B (p.1.2 - p₀.1.2)‖) :=
+    have h1 : ∀ᶠ p : P in 𝓝 p₀, dist p.val.1 p₀.val.1 < δ :=
+      ((continuous_fst.comp continuous_subtypeVal).tendsto p₀) (Metric.ball_mem_nhds _ hδ)
+    have h2 : ∀ᶠ p : P in 𝓝 p₀, ‖B (p.val.2 - p₀.val.2)‖ < ε / 2 := by
+      have hc : Continuous (fun p : P ↦ ‖B (p.val.2 - p₀.val.2)‖) :=
         continuous_norm.comp (B.continuous.comp
-          ((continuous_snd.comp continuous_subtype_val).sub
-            (continuous_const (y := p₀.1.2))))
-      have h0 : (fun p : P ↦ ‖B (p.1.2 - p₀.1.2)‖) p₀ = 0 := by simp
+          ((continuous_snd.comp continuous_subtypeVal).sub
+            (continuous_const (y := p₀.val.2))))
+      have h0 : (fun p : P ↦ ‖B (p.val.2 - p₀.val.2)‖) p₀ = 0 := by simp
       exact hc.tendsto p₀ (h0 ▸ Iio_mem_nhds (half_pos hε))
     filter_upwards [h1, h2] with p hp1 hp2 x
     rw [iteratedFDeriv_eq_equiv_comp, iteratedFDeriv_eq_equiv_comp, Function.comp_apply,
       Function.comp_apply, (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin k) ℝ).isometry.dist_eq]
     have hFp : ∀ q : P, iteratedDeriv k (F q : ℝ → ℝ) x =
-        iteratedDeriv k (q.1.2 : ℝ → ℝ) (x + q.1.1) := fun q ↦ by
-      have hfun : (F q : ℝ → ℝ) = fun z ↦ (q.1.2 : ℝ → ℝ) (z + q.1.1) :=
+        iteratedDeriv k (q.val.2 : ℝ → ℝ) (x + q.val.1) := fun q ↦ by
+      have hfun : (F q : ℝ → ℝ) = fun z ↦ (q.val.2 : ℝ → ℝ) (z + q.val.1) :=
         funext fun z ↦ by simp [F, sub_neg_eq_add]
       rw [hfun, iteratedDeriv_comp_add_const]
     rw [hFp p, hFp p₀, dist_comm, Real.dist_eq]
-    have hdiff : iteratedDeriv k (p.1.2 : ℝ → ℝ) (x + p.1.1) -
-        iteratedDeriv k (p₀.1.2 : ℝ → ℝ) (x + p₀.1.1) =
-        B (p.1.2 - p₀.1.2) (x + p.1.1) +
-          (iteratedDeriv k (p₀.1.2 : ℝ → ℝ) (x + p.1.1) -
-            iteratedDeriv k (p₀.1.2 : ℝ → ℝ) (x + p₀.1.1)) := by
+    have hdiff : iteratedDeriv k (p.val.2 : ℝ → ℝ) (x + p.val.1) -
+        iteratedDeriv k (p₀.val.2 : ℝ → ℝ) (x + p₀.val.1) =
+        B (p.val.2 - p₀.val.2) (x + p.val.1) +
+          (iteratedDeriv k (p₀.val.2 : ℝ → ℝ) (x + p.val.1) -
+            iteratedDeriv k (p₀.val.2 : ℝ → ℝ) (x + p₀.val.1)) := by
       rw [map_sub, _root_.sub_apply, iteratedDerivBCFCLM_apply,
         iteratedDerivBCFCLM_apply]
       ring
     rw [hdiff]
-    have hb1 : |B (p.1.2 - p₀.1.2) (x + p.1.1)| < ε / 2 :=
-      (BoundedContinuousFunction.norm_coe_le_norm (B (p.1.2 - p₀.1.2)) (x + p.1.1)).trans_lt hp2
-    have hb2 : |iteratedDeriv k (p₀.1.2 : ℝ → ℝ) (x + p.1.1) -
-        iteratedDeriv k (p₀.1.2 : ℝ → ℝ) (x + p₀.1.1)| < ε / 2 := by
-      have hd : dist (x + p.1.1) (x + p₀.1.1) < δ := by simpa [dist_add_left] using hp1
+    have hb1 : |B (p.val.2 - p₀.val.2) (x + p.val.1)| < ε / 2 :=
+      (BoundedContinuousFunction.norm_coe_le_norm (B (p.val.2 - p₀.val.2))
+        (x + p.val.1)).trans_lt hp2
+    have hb2 : |iteratedDeriv k (p₀.val.2 : ℝ → ℝ) (x + p.val.1) -
+        iteratedDeriv k (p₀.val.2 : ℝ → ℝ) (x + p₀.val.1)| < ε / 2 := by
+      have hd : dist (x + p.val.1) (x + p₀.val.1) < δ := by simpa [dist_add_left] using hp1
       simpa [Real.dist_eq] using hδ_uc hd
-    linarith [abs_add_le (B (p.1.2 - p₀.1.2) (x + p.1.1))
-      (iteratedDeriv k (p₀.1.2 : ℝ → ℝ) (x + p.1.1) -
-        iteratedDeriv k (p₀.1.2 : ℝ → ℝ) (x + p₀.1.1))]
+    linarith [abs_add_le (B (p.val.2 - p₀.val.2) (x + p.val.1))
+      (iteratedDeriv k (p₀.val.2 : ℝ → ℝ) (x + p.val.1) -
+        iteratedDeriv k (p₀.val.2 : ℝ → ℝ) (x + p₀.val.1))]
   have himg : Set.image2 (fun y φ ↦ TestFunction.translateCLM (-y) φ) (Icc a R) K = range F := by
     ext ψ
     constructor
@@ -994,10 +1005,11 @@ theorem tendsto_convRightCLM_ofLocallyIntegrable_of_tendsto_l1 {ι : Type*} {l :
       (withSeminorms.continuous_finsetSup_seminorm I)
   let z0 : {U : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport U ⊆ Ici (b + a)} :=
     ⟨0, by rw [(dsupport_eq_empty_iff (0 : 𝓓'((⊤ : Opens ℝ), ℂ))).2 rfl]; exact empty_subset _⟩
-  have hq0 : q ⟨z0.1, b + a, z0.2⟩ = 0 := by
-    rw [show (⟨z0.1, b + a, z0.2⟩ : LeftSupported) = 0 from toDistribution_injective rfl, map_zero]
+  have hq0 : q ⟨z0.val, b + a, z0.property⟩ = 0 := by
+    rw [show (⟨z0.val, b + a, z0.property⟩ : LeftSupported) = 0 from
+      toDistribution_injective rfl, map_zero]
   have hopen_pre : {U : {U : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport U ⊆ Ici (b + a)} |
-      q ⟨U.1, b + a, U.2⟩ < ε} ∈ 𝓝 z0 :=
+      q ⟨U.val, b + a, U.property⟩ < ε} ∈ 𝓝 z0 :=
     ((isInductiveSeminorm_iff q).mp hq_ind (b + a)).tendsto z0 (hq0.symm ▸ Iio_mem_nhds hε)
   rw [nhds_subtype_eq_comap, mem_comap] at hopen_pre
   obtain ⟨W, hW0, hWsub⟩ := hopen_pre
@@ -1038,8 +1050,8 @@ theorem tendsto_convRightCLM_ofLocallyIntegrable_of_tendsto_l1 {ι : Type*} {l :
     exact hbnd.trans_lt hlt
   let uSH : {U : 𝓓'((⊤ : Opens ℝ), ℂ) // dsupport U ⊆ Ici (b + a)} :=
     ⟨(S * H i).toDistribution, hsupp_SH⟩
-  have hq_lt : q ⟨uSH.1, b + a, uSH.2⟩ < ε := hWsub hSH_W
-  have heq_SH : (⟨uSH.1, b + a, uSH.2⟩ : LeftSupported) = S * H i :=
+  have hq_lt : q ⟨uSH.val, b + a, uSH.property⟩ < ε := hWsub hSH_W
+  have heq_SH : (⟨uSH.val, b + a, uSH.property⟩ : LeftSupported) = S * H i :=
     toDistribution_injective rfl
   rwa [heq_SH] at hq_lt
 

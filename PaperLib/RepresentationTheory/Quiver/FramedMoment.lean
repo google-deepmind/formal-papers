@@ -517,7 +517,8 @@ equals `framedMomentMap F v` under `augVertexSomeEquiv`. -/
         (augPathMap wVec F (Quiver.reverse (Symmetrify.of.map a)).toPath
           ((augVertexSomeEquiv wVec F v).symm.toLinearMap x)))) =
       F.inMap (Symmetrify.of.obj v) (F.outMap (Symmetrify.of.obj v) x) := by
-    simp only [LinearEquiv.coe_coe]; rw [← (AugmentedQuiver.framingArrowEquiv wVec v).sum_comp]
+    simp only [LinearEquiv.coe_toLinearMap]; rw [←
+      (AugmentedQuiver.framingArrowEquiv wVec v).sum_comp]
     have hterm : ∀ r : Fin (wVec v), augVertexSomeEquiv wVec F v (augPathMap wVec F
         (Symmetrify.of.map (AugmentedQuiver.framingArrowEquiv wVec v r)).toPath (augPathMap wVec F
           (Quiver.reverse (Symmetrify.of.map (AugmentedQuiver.framingArrowEquiv wVec v r))).toPath
@@ -537,7 +538,8 @@ equals `framedMomentMap F v` under `augVertexSomeEquiv`. -/
             ((augVertexSomeEquiv wVec F v).symm.toLinearMap x)))) =
       ∑ a : (i ⟶ v), mapₗ k (Symmetrify Q) F.rep (Symmetrify.of.map a).toPath
         (mapₗ k (Symmetrify Q) F.rep (Quiver.reverse (Symmetrify.of.map a)).toPath x) := fun i ↦ by
-    simp only [LinearEquiv.coe_coe]; rw [← (AugmentedQuiver.baseArrowEquiv wVec i v).sum_comp]
+    simp only [LinearEquiv.coe_toLinearMap]; rw [←
+      (AugmentedQuiver.baseArrowEquiv wVec i v).sum_comp]
     exact Finset.sum_congr rfl fun a _ ↦ by
       rw [augMap_base_inl, augMap_base_inr, LinearEquiv.apply_symm_apply]
   have htail_some : ∀ j : Q,
@@ -547,7 +549,8 @@ equals `framedMomentMap F v` under `augVertexSomeEquiv`. -/
             (Symmetrify.of.map a).toPath ((augVertexSomeEquiv wVec F v).symm.toLinearMap x)))) =
       ∑ a : (v ⟶ j), mapₗ k (Symmetrify Q) F.rep (Quiver.reverse (Symmetrify.of.map a)).toPath
         (mapₗ k (Symmetrify Q) F.rep (Symmetrify.of.map a).toPath x) := fun j ↦ by
-    simp only [LinearEquiv.coe_coe]; rw [← (AugmentedQuiver.baseArrowEquiv wVec v j).sum_comp]
+    simp only [LinearEquiv.coe_toLinearMap]; rw [←
+      (AugmentedQuiver.baseArrowEquiv wVec v j).sum_comp]
     exact Finset.sum_congr rfl fun a _ ↦ by
       rw [augMap_base_inr, augMap_base_inl, LinearEquiv.apply_symm_apply]
   rw [hhead_none, htail_none, zero_add]; simp_rw [hhead_some, htail_some]
@@ -589,7 +592,8 @@ acts on `k` via `-(∑ i, trace (J_i ∘ I_i)) • id`. -/
             (Symmetrify.of.map a).toPath ((augVertexInftyEquiv wVec F).symm.toLinearMap c)))) =
       c * LinearMap.trace k (stdFramingSpace k wVec (Symmetrify.of.obj i))
         ((F.outMap (Symmetrify.of.obj i)).comp (F.inMap (Symmetrify.of.obj i))) := fun i ↦ by
-    simp only [LinearEquiv.coe_coe]; rw [← (AugmentedQuiver.framingArrowEquiv wVec i).sum_comp]
+    simp only [LinearEquiv.coe_toLinearMap]; rw [←
+      (AugmentedQuiver.framingArrowEquiv wVec i).sum_comp]
     have htr : LinearMap.trace k (stdFramingSpace k wVec (Symmetrify.of.obj i))
         ((F.outMap (Symmetrify.of.obj i)).comp (F.inMap (Symmetrify.of.obj i))) =
         ∑ r : Fin (wVec i), stdFramingSpaceEquiv k wVec i (F.outMap (Symmetrify.of.obj i)
@@ -599,7 +603,7 @@ acts on `k` via `-(∑ i, trace (J_i ∘ I_i)) • id`. -/
         LinearMap.trace_eq_matrix_trace k (Pi.basisFun k (Fin (wVec i))), Matrix.trace]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       simp only [Matrix.diag, LinearMap.toMatrix_apply, Pi.basisFun_apply, Pi.basisFun_repr,
-        LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+        LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [htr, Finset.mul_sum]; refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [augMap_framing_inr, augMap_framing_inl wVec F i r ((augVertexInftyEquiv wVec F).symm c),
       LinearEquiv.apply_symm_apply, map_smul, map_smul, Pi.smul_apply, smul_eq_mul]

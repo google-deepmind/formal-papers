@@ -361,7 +361,7 @@ section AlmostReducibility
 
 private lemma cayley_hamilton_sl2 (M : SL2ℂ) :
     (M : Mat2ℂ) ^ 2 - (M : Mat2ℂ).trace • (M : Mat2ℂ) + 1 = 0 := by
-  have hdet : (M : Mat2ℂ).det = 1 := M.2
+  have hdet : (M : Mat2ℂ).det = 1 := M.property
   rw [Matrix.det_fin_two] at hdet
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -629,7 +629,7 @@ private lemma complexifiedLyapunov_eq_zero_of_spectralRadius_eq_one {δ₀ η α
       | zero => exact continuous_const
       | succ m ih =>
         simp only [qpIterate_succ_natCast, Matrix.SpecialLinearGroup.coe_mul]
-        exact ((continuous_subtype_val.comp hslice).comp (continuous_id.add continuous_const)).mul
+        exact ((continuous_subtypeVal.comp hslice).comp (continuous_id.add continuous_const)).mul
           ih
     have hmat := hmat_all N
     exact Continuous.log (continuous_norm.comp hmat) fun x ↦
@@ -678,7 +678,7 @@ private lemma isUniformlyHyperbolic_of_one_lt_sl2SpectralRadius {δ₀ η α : �
       (A_star : Mat2ℂ).trace = e₁ + e₂ ∧ (A_star : Mat2ℂ).det = e₁ * e₂ ∧
         1 < ‖e₁‖ ∧ ‖e₂‖ < 1 := by
     rw [hmax_eq] at hρ
-    have hdet1 : (A_star : Mat2ℂ).det = 1 := A_star.2
+    have hdet1 : (A_star : Mat2ℂ).det = 1 := A_star.property
     have hnorm_prod : ‖μ₁‖ * ‖μ₂‖ = 1 := by rw [← norm_mul, hprod, norm_one]
     rcases lt_max_iff.mp hρ with h1 | h2
     · refine ⟨μ₁, μ₂, hsum.symm, hdet1.trans hprod.symm, h1, ?_⟩

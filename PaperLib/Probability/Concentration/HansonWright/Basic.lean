@@ -36,6 +36,11 @@ Hanson–Wright inequality:
   `ProbabilityTheory.hasTwoSidedSubGammaMGF_sq_sub_one_gaussianReal`,
   `ProbabilityTheory.hasSubgaussianMGF_of_hasLaw_gaussianReal`,
   `ProbabilityTheory.hasSubgaussianMGF_of_hasLaw_rademacherMeasure`.
+
+## References
+
+* Cong Ma, Reese Pathak, Martin J. Wainwright, *Optimally tackling covariate shift in RKHS-based
+  nonparametric regression*, arXiv:2205.02986 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

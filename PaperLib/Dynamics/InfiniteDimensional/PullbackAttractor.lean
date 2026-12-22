@@ -35,6 +35,11 @@ invariance $U(t, s)(A(s)) = A(t)$, uniquely determined within past-bounded subse
   `Dynamics.Semigroup.not_isProcessForwardInvariant_const_forcedLinearProcess_sin`,
   `Dynamics.Semigroup.not_isProcessStrictlyInvariant_const_forcedLinearProcess_sin`,
   `Dynamics.Semigroup.not_isProcessStrictlyInvariant_const_zero_forcedLinearProcess_sin`.
+
+## References
+
+* Sang-Mun Kim, Hyong-Chol O, *Conditions for Bifurcations in a Non-Autonomous Scalar
+  Differential Equation*, arXiv:1311.1812 (2013) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

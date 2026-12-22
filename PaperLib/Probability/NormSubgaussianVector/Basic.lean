@@ -44,6 +44,11 @@ concrete positive and negative witnesses on the Rademacher law.
 - `ProbabilityTheory.hasNormSubgaussian_id_rademacherMeasure`,
   `ProbabilityTheory.not_hasNormSubgaussian_const_two_one`: positive and negative witnesses on the
   Rademacher measure.
+
+## References
+
+* Feng Zhu, Robert W. Heath Jr., Aritra Mitra, *High-Probability Convergence of SGD via Batched
+  Updates*, arXiv:2609.12765 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -333,7 +338,7 @@ theorem integral_norm_sq_mul_exp_le (h : HasNormSubgaussian X σ P) {lam : ℝ} 
             integral_const_mul _ _
   have h_exp_bound : 2 * Real.exp (3 / 2) ≤ 9 := by
     have hsq : (Real.exp (3 / 2 : ℝ)) ^ 2 = (Real.exp 1) ^ 3 := by
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
       norm_num
     have h1 : Real.exp 1 < 2.72 := Real.exp_one_lt_d9.trans (by norm_num)
     have hsq_lt : (Real.exp (3 / 2 : ℝ)) ^ 2 < (9 / 2 : ℝ) ^ 2 := by

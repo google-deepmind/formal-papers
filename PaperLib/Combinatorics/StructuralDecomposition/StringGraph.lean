@@ -147,9 +147,9 @@ def IsProperCrossing (C₁ C₂ : Set (EuclideanSpace ℝ (Fin 2)))
   p ∈ C₁ ∩ C₂ ∧
   ∃ (U : Set (EuclideanSpace ℝ (Fin 2))) (_ : IsOpen U) (hp : p ∈ U)
     (φ : U ≃ₜ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1),
-    (φ ⟨p, hp⟩).1 = 0 ∧
-    (∀ x : U, x.1 ∈ C₁ ↔ (φ x).1.ofLp 1 = 0) ∧
-    (∀ x : U, x.1 ∈ C₂ ↔ (φ x).1.ofLp 0 = 0)
+    (φ ⟨p, hp⟩).val = 0 ∧
+    (∀ x : U, x.val ∈ C₁ ↔ (φ x).val.ofLp 1 = 0) ∧
+    (∀ x : U, x.val ∈ C₂ ↔ (φ x).val.ofLp 0 = 0)
 
 @[simp, grind =]
 lemma isProperCrossing_iff {C₁ C₂ : Set (EuclideanSpace ℝ (Fin 2))}
@@ -158,9 +158,9 @@ lemma isProperCrossing_iff {C₁ C₂ : Set (EuclideanSpace ℝ (Fin 2))}
       p ∈ C₁ ∩ C₂ ∧
       ∃ (U : Set (EuclideanSpace ℝ (Fin 2))) (_ : IsOpen U) (hp : p ∈ U)
         (φ : U ≃ₜ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1),
-        (φ ⟨p, hp⟩).1 = 0 ∧
-        (∀ x : U, x.1 ∈ C₁ ↔ (φ x).1.ofLp 1 = 0) ∧
-        (∀ x : U, x.1 ∈ C₂ ↔ (φ x).1.ofLp 0 = 0) := Iff.rfl
+        (φ ⟨p, hp⟩).val = 0 ∧
+        (∀ x : U, x.val ∈ C₁ ↔ (φ x).val.ofLp 1 = 0) ∧
+        (∀ x : U, x.val ∈ C₂ ↔ (φ x).val.ofLp 0 = 0) := Iff.rfl
 
 private noncomputable def swapBallHomeo :
     Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 ≃ₜ
@@ -174,15 +174,15 @@ private noncomputable def swapBallHomeo :
         map_add' := fun _ _ ↦ by ext i; fin_cases i <;> rfl
         map_smul' := fun _ _ ↦ by ext i; fin_cases i <;> rfl }
   have hmem : ∀ x : Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      sw x.1 ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 := fun x ↦ by
+      sw x.val ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 := fun x ↦ by
     rw [mem_ball_zero_iff, EuclideanSpace.norm_eq, Fin.sum_univ_two]
-    have hx := mem_ball_zero_iff.mp x.2; rw [EuclideanSpace.norm_eq, Fin.sum_univ_two] at hx
+    have hx := mem_ball_zero_iff.mp x.property; rw [EuclideanSpace.norm_eq, Fin.sum_univ_two] at hx
     simpa [sw, add_comm] using hx
-  { toFun := fun x ↦ ⟨sw x.1, hmem x⟩, invFun := fun x ↦ ⟨sw x.1, hmem x⟩
+  { toFun := fun x ↦ ⟨sw x.val, hmem x⟩, invFun := fun x ↦ ⟨sw x.val, hmem x⟩
     left_inv := fun x ↦ Subtype.ext (by ext i; fin_cases i <;> rfl)
     right_inv := fun x ↦ Subtype.ext (by ext i; fin_cases i <;> rfl)
-    continuous_toFun := (sw.continuous.comp continuous_subtype_val).subtype_mk hmem
-    continuous_invFun := (sw.continuous.comp continuous_subtype_val).subtype_mk hmem }
+    continuous_toFun := (sw.continuous.comp continuous_subtypeVal).subtype_mk hmem
+    continuous_invFun := (sw.continuous.comp continuous_subtypeVal).subtype_mk hmem }
 
 /-- Symmetry of `IsProperCrossing` in its two planar sets. -/
 theorem IsProperCrossing.symm {C₁ C₂ : Set (EuclideanSpace ℝ (Fin 2))}
@@ -190,7 +190,7 @@ theorem IsProperCrossing.symm {C₁ C₂ : Set (EuclideanSpace ℝ (Fin 2))}
     IsProperCrossing C₂ C₁ p := by
   obtain ⟨⟨hp1, hp2⟩, U, hU, hpU, φ, hφ0, hC1, hC2⟩ := h
   refine ⟨⟨hp2, hp1⟩, U, hU, hpU, φ.trans swapBallHomeo, ?_, fun x ↦ hC2 x, fun x ↦ hC1 x⟩
-  change WithLp.toLp 2 ![(φ ⟨p, hpU⟩).1.ofLp 1, (φ ⟨p, hpU⟩).1.ofLp 0] = 0
+  change WithLp.toLp 2 ![(φ ⟨p, hpU⟩).val.ofLp 1, (φ ⟨p, hpU⟩).val.ofLp 0] = 0
   rw [hφ0]; ext i; fin_cases i <;> rfl
 
 /-- Positive witness: the coordinate axes cross properly at the origin. -/
@@ -209,8 +209,8 @@ theorem not_isProperCrossing_self_xAxis_zero :
     ⟨WithLp.toLp 2 ![(1 / 2 : ℝ), 0], by
       rw [mem_ball_zero_iff, EuclideanSpace.norm_eq, Fin.sum_univ_two]
       rw [Real.sqrt_lt' one_pos]; norm_num⟩
-  have h1y : (φ.symm y).1.ofLp 1 = 0 := (h1 (φ.symm y)).mpr (by simp [y])
-  have h0y : (φ (φ.symm y)).1.ofLp 0 = 0 := (h2 (φ.symm y)).mp h1y
+  have h1y : (φ.symm y).val.ofLp 1 = 0 := (h1 (φ.symm y)).mpr (by simp [y])
+  have h0y : (φ (φ.symm y)).val.ofLp 0 = 0 := (h2 (φ.symm y)).mp h1y
   simp [y] at h0y
 
 /-- Weighted crossing multiplicity of two planar sets `C₁, C₂` in `ℕ∞`: each proper crossing has
@@ -413,8 +413,8 @@ private lemma affineSeg_reparam (p q : EuclideanSpace ℝ (Fin 2)) (ρ t : ℝ) 
 
 private lemma continuous_affineSeg_unit (p q : EuclideanSpace ℝ (Fin 2)) :
     Continuous (fun t : unitInterval ↦ affineSeg p q t) :=
-  ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-    (continuous_subtype_val.smul continuous_const)
+  ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+    (continuous_subtypeVal.smul continuous_const)
 
 private lemma injective_affineSeg_unit {p q : EuclideanSpace ℝ (Fin 2)} (hne : p ≠ q) :
     Function.Injective (fun t : unitInterval ↦ affineSeg p q t) := fun s t hst ↦ by
@@ -487,7 +487,7 @@ theorem isOuterKStringGraph_zero_iff {V : Type*} [Finite V] (G : SimpleGraph V) 
       { toEquiv := Fintype.equivFin V, map_rel_iff' := by simp }
     rw [eIso.isOuterKStringGraph_iff]
     let γ : Fin (Fintype.card V) → unitInterval → EuclideanSpace ℝ (Fin 2) :=
-      fun i t ↦ (1 - (t : ℝ) / 2) • stereoUnitPt ((i.1 : ℝ) + 1)
+      fun i t ↦ (1 - (t : ℝ) / 2) • stereoUnitPt ((i.val : ℝ) + 1)
     have hnorm_γ : ∀ i (t : unitInterval), ‖γ i t‖ = 1 - (t : ℝ) / 2 := fun i t ↦ by
       have hpos : 0 ≤ 1 - (t : ℝ) / 2 := by linarith [unitInterval.le_one t]
       simp only [γ, norm_smul, Real.norm_eq_abs, abs_of_nonneg hpos, norm_stereoUnitPt, mul_one]
@@ -496,10 +496,10 @@ theorem isOuterKStringGraph_zero_iff {V : Type*} [Finite V] (G : SimpleGraph V) 
         have hts : γ j t = γ i s := ht.trans hs.symm
         have hst : 1 - (t : ℝ) / 2 = 1 - (s : ℝ) / 2 := by rw [← hnorm_γ j t, ← hnorm_γ i s, hts]
         have hpos : (1 - (s : ℝ) / 2) ≠ 0 := by linarith [unitInterval.le_one s]
-        have hpt : stereoUnitPt ((j.1 : ℝ) + 1) = stereoUnitPt ((i.1 : ℝ) + 1) :=
+        have hpt : stereoUnitPt ((j.val : ℝ) + 1) = stereoUnitPt ((i.val : ℝ) + 1) :=
           smul_right_injective _ hpos (by dsimp only [γ] at hts; rwa [hst] at hts)
         exact hne (Fin.ext (by exact_mod_cast add_right_cancel (stereoUnitPt_injective hpt))).symm
-    refine ⟨γ, fun i ↦ ⟨(continuous_const.sub (continuous_subtype_val.div_const 2)).smul
+    refine ⟨γ, fun i ↦ ⟨(continuous_const.sub (continuous_subtypeVal.div_const 2)).smul
         continuous_const, fun s t hst ↦ ?_⟩,
       fun i ↦ by simpa using hnorm_γ i 0,
       fun i j hij ↦ Fin.ext (Nat.cast_injective (R := ℝ)
@@ -580,14 +580,14 @@ private lemma isProperCrossing_affineSeg {a₁ b₁ a₂ b₂ : EuclideanSpace �
       continuous_invFun := by fun_prop }
   have hψp₀ : ψ p₀ = 0 := by simp [ψ]
   let U : Set (EuclideanSpace ℝ (Fin 2)) := ψ ⁻¹' Metric.ball 0 1
-  have hinv : ∀ y : Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1, ψ.symm y.1 ∈ U := fun y ↦ by
-    rw [Set.mem_preimage, ψ.apply_symm_apply]; exact y.2
+  have hinv : ∀ y : Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1, ψ.symm y.val ∈ U := fun y ↦ by
+    rw [Set.mem_preimage, ψ.apply_symm_apply]; exact y.property
   let φ : U ≃ₜ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 :=
-    { toFun := fun x ↦ ⟨ψ x.1, x.2⟩, invFun := fun y ↦ ⟨ψ.symm y.1, hinv y⟩
-      left_inv := fun x ↦ Subtype.ext (ψ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (ψ.apply_symm_apply y.1)
-      continuous_toFun := (ψ.continuous.comp continuous_subtype_val).subtype_mk (fun x ↦ x.2)
-      continuous_invFun := (ψ.symm.continuous.comp continuous_subtype_val).subtype_mk hinv }
+    { toFun := fun x ↦ ⟨ψ x.val, x.property⟩, invFun := fun y ↦ ⟨ψ.symm y.val, hinv y⟩
+      left_inv := fun x ↦ Subtype.ext (ψ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (ψ.apply_symm_apply y.val)
+      continuous_toFun := (ψ.continuous.comp continuous_subtypeVal).subtype_mk (fun x ↦ x.property)
+      continuous_invFun := (ψ.symm.continuous.comp continuous_subtypeVal).subtype_mk hinv }
   have coord_lt : ∀ y ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1, ∀ i : Fin 2, |y.ofLp i| < 1 :=
     fun y hy i ↦ lt_of_le_of_lt (by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le y i)
       (mem_ball_zero_iff.mp hy)
@@ -595,34 +595,34 @@ private lemma isProperCrossing_affineSeg {a₁ b₁ a₂ b₂ : EuclideanSpace �
     Metric.isOpen_ball.preimage ψ.continuous, by rw [Set.mem_preimage, hψp₀]; simp, φ, hψp₀,
     fun x ↦ ?_, fun x ↦ ?_⟩
   · refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun hy1 ↦ ?_⟩
-    · have hsub : x.1 - p₀ = L (WithLp.toLp 2 ![(s : ℝ) - s₀, 0]) := by
+    · have hsub : x.val - p₀ = L (WithLp.toLp 2 ![(s : ℝ) - s₀, 0]) := by
         rw [basisTwoEquiv_apply, ← hs]; simp only [Matrix.cons_val_zero, Matrix.cons_val_one,
           zero_smul, add_zero, p₀, affineSeg]; module
-      have hφ : (φ x).1 = r⁻¹ • WithLp.toLp 2 ![(s : ℝ) - s₀, 0] := by
-        change r⁻¹ • L.symm (x.1 - p₀) = _; rw [hsub, L.symm_apply_apply]
+      have hφ : (φ x).val = r⁻¹ • WithLp.toLp 2 ![(s : ℝ) - s₀, 0] := by
+        change r⁻¹ • L.symm (x.val - p₀) = _; rw [hsub, L.symm_apply_apply]
       simp [hφ]
-    · have hy0 := abs_lt.mp (coord_lt (φ x).1 (φ x).2 0)
+    · have hy0 := abs_lt.mp (coord_lt (φ x).val (φ x).property 0)
       have hr1 : r ≤ s₀ := (min_le_left _ _).trans (min_le_left _ _)
       have hr2 : r ≤ 1 - s₀ := (min_le_left _ _).trans (min_le_right _ _)
-      refine ⟨⟨s₀ + r * (φ x).1.ofLp 0, by rw [Set.mem_Icc]; exact ⟨by nlinarith, by nlinarith⟩⟩,
+      refine ⟨⟨s₀ + r * (φ x).val.ofLp 0, by rw [Set.mem_Icc]; exact ⟨by nlinarith, by nlinarith⟩⟩,
         ?_⟩
-      have hx : x.1 = p₀ + r • L (φ x).1 := (ψ.symm_apply_apply x.1).symm
-      change affineSeg a₁ b₁ (s₀ + r * (φ x).1.ofLp 0) = x.1
+      have hx : x.val = p₀ + r • L (φ x).val := (ψ.symm_apply_apply x.val).symm
+      change affineSeg a₁ b₁ (s₀ + r * (φ x).val.ofLp 0) = x.val
       rw [hx, basisTwoEquiv_apply, hy1, zero_smul, add_zero]; dsimp only [p₀, affineSeg]; module
   · refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun hy0 ↦ ?_⟩
-    · have hsub : x.1 - p₀ = L (WithLp.toLp 2 ![0, (t : ℝ) - t₀]) := by
+    · have hsub : x.val - p₀ = L (WithLp.toLp 2 ![0, (t : ℝ) - t₀]) := by
         rw [basisTwoEquiv_apply, ← ht]; simp only [Matrix.cons_val_zero, Matrix.cons_val_one,
           zero_smul, zero_add, p₀]; rw [heq]; dsimp only [affineSeg]; module
-      have hφ : (φ x).1 = r⁻¹ • WithLp.toLp 2 ![0, (t : ℝ) - t₀] := by
-        change r⁻¹ • L.symm (x.1 - p₀) = _; rw [hsub, L.symm_apply_apply]
+      have hφ : (φ x).val = r⁻¹ • WithLp.toLp 2 ![0, (t : ℝ) - t₀] := by
+        change r⁻¹ • L.symm (x.val - p₀) = _; rw [hsub, L.symm_apply_apply]
       simp [hφ]
-    · have hy1 := abs_lt.mp (coord_lt (φ x).1 (φ x).2 1)
+    · have hy1 := abs_lt.mp (coord_lt (φ x).val (φ x).property 1)
       have hr1 : r ≤ t₀ := (min_le_right _ _).trans (min_le_left _ _)
       have hr2 : r ≤ 1 - t₀ := (min_le_right _ _).trans (min_le_right _ _)
-      refine ⟨⟨t₀ + r * (φ x).1.ofLp 1, by rw [Set.mem_Icc]; exact ⟨by nlinarith, by nlinarith⟩⟩,
+      refine ⟨⟨t₀ + r * (φ x).val.ofLp 1, by rw [Set.mem_Icc]; exact ⟨by nlinarith, by nlinarith⟩⟩,
         ?_⟩
-      have hx : x.1 = p₀ + r • L (φ x).1 := (ψ.symm_apply_apply x.1).symm
-      change affineSeg a₂ b₂ (t₀ + r * (φ x).1.ofLp 1) = x.1
+      have hx : x.val = p₀ + r • L (φ x).val := (ψ.symm_apply_apply x.val).symm
+      change affineSeg a₂ b₂ (t₀ + r * (φ x).val.ofLp 1) = x.val
       rw [hx, basisTwoEquiv_apply, hy0, zero_smul, zero_add]
       dsimp only [p₀]; rw [heq]; dsimp only [affineSeg]; module
 
@@ -679,17 +679,17 @@ private lemma stereo_chord_inter_eq {a₁ b₁ a₂ b₂ : ℝ}
 
 private lemma stereoCrossParam_bounds_of_chordsAlternate {m : ℕ}
     {i₁ j₁ i₂ j₂ : Fin m} (halt : ChordsAlternate i₁ j₁ i₂ j₂) :
-    let a₁ : ℝ := i₁.1 + 1; let b₁ : ℝ := j₁.1 + 1
-    let a₂ : ℝ := i₂.1 + 1; let b₂ : ℝ := j₂.1 + 1; let M : ℝ := m + 1
+    let a₁ : ℝ := i₁.val + 1; let b₁ : ℝ := j₁.val + 1
+    let a₂ : ℝ := i₂.val + 1; let b₂ : ℝ := j₂.val + 1; let M : ℝ := m + 1
     stereoCrossDen a₁ b₁ a₂ b₂ ≠ 0 ∧ 0 < stereoCrossParam a₁ b₁ a₂ b₂ ∧
       stereoCrossParam a₁ b₁ a₂ b₂ < 1 - 1 / (8 * M ^ 4) := by
   intro a₁ b₁ a₂ b₂ M
-  have hgap : ∀ {x y : Fin m}, x < y → (x.1 + 1 : ℝ) + 1 ≤ (y.1 + 1 : ℝ) :=
+  have hgap : ∀ {x y : Fin m}, x < y → (x.val + 1 : ℝ) + 1 ≤ (y.val + 1 : ℝ) :=
     fun hxy ↦ by exact_mod_cast Nat.succ_le_of_lt (Nat.succ_lt_succ hxy)
-  have hle_M : ∀ x : Fin m, (x.1 + 1 : ℝ) ≤ M :=
-    fun x ↦ by dsimp only [M]; exact_mod_cast le_of_lt (Nat.succ_lt_succ x.2)
-  have h1 : ∀ x : Fin m, (1 : ℝ) ≤ (x.1 + 1 : ℝ) := fun x ↦ by
-    linarith [Nat.cast_nonneg (α := ℝ) x.1]
+  have hle_M : ∀ x : Fin m, (x.val + 1 : ℝ) ≤ M :=
+    fun x ↦ by dsimp only [M]; exact_mod_cast le_of_lt (Nat.succ_lt_succ x.isLt)
+  have h1 : ∀ x : Fin m, (1 : ℝ) ≤ (x.val + 1 : ℝ) := fun x ↦ by
+    linarith [Nat.cast_nonneg (α := ℝ) x.val]
   have hparts (d₁ d₂ d₃ d₄ : ℝ) (hd₁ : 1 ≤ d₁) (hd₂ : 1 ≤ d₂) (hd₃ : 1 ≤ d₃) (hd₄ : 1 ≤ d₄)
       (hu₁ : d₁ ≤ M) (hu₂ : d₂ ≤ M) (hu₃ : d₃ ≤ M) (hu₄ : d₄ ≤ M)
       (hsign : ((a₁ - a₂) * (a₁ - b₂) = d₁ * d₂ ∧ (b₁ - a₂) * (b₁ - b₂) = -(d₃ * d₄)) ∨
@@ -790,16 +790,16 @@ private lemma isOuterKStringGraph_one_of_fin_placement {n : ℕ} {G : SimpleGrap
     have : 0 < 1 / (8 * M ^ 4) := by positivity
     have : 1 / (8 * M ^ 4) < 1 := (div_lt_one (by positivity)).mpr (by linarith)
     exact ⟨by dsimp only [ρ]; linarith, by dsimp only [ρ]; linarith⟩
-  let a : Fin n → EuclideanSpace ℝ (Fin 2) := fun u ↦ stereoUnitPt ((l u).1 + 1 : ℝ)
-  let b : Fin n → EuclideanSpace ℝ (Fin 2) := fun u ↦ stereoUnitPt ((r u).1 + 1 : ℝ)
+  let a : Fin n → EuclideanSpace ℝ (Fin 2) := fun u ↦ stereoUnitPt ((l u).val + 1 : ℝ)
+  let b : Fin n → EuclideanSpace ℝ (Fin 2) := fun u ↦ stereoUnitPt ((r u).val + 1 : ℝ)
   let tip : Fin n → EuclideanSpace ℝ (Fin 2) := fun u ↦ affineSeg (a u) (b u) ρ
   let γ : Fin n → unitInterval → EuclideanSpace ℝ (Fin 2) := fun u t ↦ affineSeg (a u) (tip u) t
   have hab_ne : ∀ u : Fin n, a u ≠ b u := fun u heq ↦
-    (show ((l u).1 + 1 : ℝ) < ((r u).1 + 1 : ℝ) by exact_mod_cast Nat.succ_lt_succ (h.1 u)).ne
+    (show ((l u).val + 1 : ℝ) < ((r u).val + 1 : ℝ) by exact_mod_cast Nat.succ_lt_succ (h.1 u)).ne
       (stereoUnitPt_injective heq)
   have htip_norm : ∀ u : Fin n, ‖tip u‖ < 1 := fun u ↦
     norm_affineSeg_lt_one_of_sphere (norm_stereoUnitPt _) (norm_stereoUnitPt _) (hab_ne u) hρ_ioo
-  have hcast_eq : ∀ {x y : Fin (2 * n)}, ((x.1 + 1 : ℝ) = (y.1 + 1 : ℝ)) → x = y :=
+  have hcast_eq : ∀ {x y : Fin (2 * n)}, ((x.val + 1 : ℝ) = (y.val + 1 : ℝ)) → x = y :=
     fun hxy ↦ Fin.ext (by exact_mod_cast add_right_cancel hxy)
   have hpair : ∀ {u v : Fin n}, u ≠ v →
       (G.Adj u v ↔ (Set.range (γ u) ∩ Set.range (γ v)).Nonempty) ∧
@@ -808,8 +808,8 @@ private lemma isOuterKStringGraph_one_of_fin_placement {n : ℕ} {G : SimpleGrap
     · have halt := (h.2.2 u v hne).mp hadj
       obtain ⟨hd₁, hs_pos, hs_lt⟩ := stereoCrossParam_bounds_of_chordsAlternate halt
       obtain ⟨hd₂, ht_pos, ht_lt⟩ := stereoCrossParam_bounds_of_chordsAlternate halt.symm
-      let s_f := stereoCrossParam ((l u).1 + 1) ((r u).1 + 1) ((l v).1 + 1) ((r v).1 + 1)
-      let t_f := stereoCrossParam ((l v).1 + 1) ((r v).1 + 1) ((l u).1 + 1) ((r u).1 + 1)
+      let s_f := stereoCrossParam ((l u).val + 1) ((r u).val + 1) ((l v).val + 1) ((r v).val + 1)
+      let t_f := stereoCrossParam ((l v).val + 1) ((r v).val + 1) ((l u).val + 1) ((r u).val + 1)
       have hM_eq : (((2 * n : ℕ) : ℝ) + 1) = M := by dsimp only [M]; push_cast; ring
       have hs₀ : s_f / ρ ∈ Set.Ioo (0 : ℝ) 1 := ⟨div_pos hs_pos hρ_ioo.1,
         (div_lt_one hρ_ioo.1).mpr (by dsimp [s_f, ρ]; rwa [hM_eq] at hs_lt)⟩
@@ -824,7 +824,7 @@ private lemma isOuterKStringGraph_one_of_fin_placement {n : ℕ} {G : SimpleGrap
       have hdet_full : (b u - a u).ofLp 0 * (b v - a v).ofLp 1 -
           (b u - a u).ofLp 1 * (b v - a v).ofLp 0 ≠ 0 := by
         dsimp only [a, b]; rw [stereo_chord_det_eq]
-        have hrv : ((l v).1 + 1 : ℝ) < ((r v).1 + 1 : ℝ) := by
+        have hrv : ((l v).val + 1 : ℝ) < ((r v).val + 1 : ℝ) := by
           exact_mod_cast Nat.succ_lt_succ (h.1 v)
         exact div_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) (sub_ne_zero.mpr hrv.ne')) hd₁)
           (by positivity)
@@ -860,7 +860,7 @@ private lemma isOuterKStringGraph_one_of_fin_placement {n : ℕ} {G : SimpleGrap
             (mul_nonneg hρ_ioo.1.le (unitInterval.nonneg t))
             ((mul_le_of_le_one_right hρ_ioo.1.le (unitInterval.le_one t)).trans hρ_ioo.2.le)
             (by rw [← affineSeg_reparam, ← affineSeg_reparam]; exact hsx.trans htx.symm)
-          have hlt_iff : ∀ {x y : Fin (2 * n)}, ((x.1 + 1 : ℝ) < (y.1 + 1 : ℝ)) ↔ x < y :=
+          have hlt_iff : ∀ {x y : Fin (2 * n)}, ((x.val + 1 : ℝ) < (y.val + 1 : ℝ)) ↔ x < y :=
             fun {_ _} ↦ ⟨fun hxy ↦ Nat.lt_of_succ_lt_succ (by exact_mod_cast hxy),
               fun hxy ↦ by exact_mod_cast Nat.succ_lt_succ hxy⟩
           rw [chordsAlternate_iff] at halt_r; simp only [hlt_iff] at halt_r
@@ -922,30 +922,31 @@ lemma length_encodeFinGraph (I : FinGraph) : (encodeFinGraph I).length = I.1 * I
   simp [encodeFinGraph, List.length_flatMap, List.sum_replicate]
 
 private lemma encodeFinGraph_getElem (I : FinGraph) (i j : Fin I.1) :
-    (encodeFinGraph I)[i.1 * I.1 + j.1]'(by rw [length_encodeFinGraph]; nlinarith [i.2, j.2]) =
+    (encodeFinGraph I)[i.val * I.1 +
+        j.val]'(by rw [length_encodeFinGraph]; nlinarith [i.isLt, j.isLt]) =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   classical
   let f : Fin I.1 → List Bool := fun a ↦ (List.finRange I.1).map fun b ↦ decide (I.2.Adj a b)
   have hlen : ∀ a, (f a).length = I.1 := fun _ ↦ by simp [f]
   have haux : ∀ (L : List (Fin I.1)) (k : ℕ) (hk : k < L.length),
-      (L.flatMap f)[k * I.1 + j.1]'(by
+      (L.flatMap f)[k * I.1 + j.val]'(by
           rw [List.length_flatMap, List.map_congr_left (fun a _ ↦ hlen a), List.map_const',
-            List.sum_replicate, smul_eq_mul]; nlinarith [j.2]) =
-        (f (L[k]'hk))[j.1]'(by rw [hlen]; exact j.2) := by
+            List.sum_replicate, smul_eq_mul]; nlinarith [j.isLt]) =
+        (f (L[k]'hk))[j.val]'(by rw [hlen]; exact j.isLt) := by
     intro L; induction L with
     | nil => intro _ hk; cases hk
     | cons a as ih =>
       intro k hk; cases k with
       | zero =>
         simp only [List.flatMap_cons, zero_mul, zero_add, List.getElem_cons_zero]
-        rw [List.getElem_append_left (by rw [hlen]; exact j.2)]
+        rw [List.getElem_append_left (by rw [hlen]; exact j.isLt)]
       | succ k =>
         simp only [List.flatMap_cons, List.getElem_cons_succ]
         rw [List.getElem_append_right (by rw [hlen]; nlinarith)]
-        have hsub : (k + 1) * I.1 + j.1 - (f a).length = k * I.1 + j.1 := by
+        have hsub : (k + 1) * I.1 + j.val - (f a).length = k * I.1 + j.val := by
           rw [hlen, Nat.add_one_mul]; omega
         simp only [hsub]; exact ih k (Nat.lt_of_succ_lt_succ hk)
-  simpa [encodeFinGraph, f] using haux (List.finRange I.1) i.1 (by simp)
+  simpa [encodeFinGraph, f] using haux (List.finRange I.1) i.val (by simp)
 
 /-- The row-major adjacency-matrix encoding `encodeFinGraph` is injective on `FinGraph`. -/
 theorem encodeFinGraph_injective : Function.Injective encodeFinGraph := by
@@ -953,10 +954,10 @@ theorem encodeFinGraph_injective : Function.Injective encodeFinGraph := by
   have hlen : n * n = m * m := by simpa [length_encodeFinGraph] using congrArg List.length h
   have hnm : n = m := by nlinarith
   subst hnm; refine Sigma.ext rfl (heq_of_eq ?_); ext i j
-  have hidx : i.1 * n + j.1 < (encodeFinGraph ⟨n, G⟩).length := by
-    rw [length_encodeFinGraph]; nlinarith [i.2, j.2]
-  have hget : (encodeFinGraph ⟨n, G⟩)[i.1 * n + j.1]'hidx =
-      (encodeFinGraph ⟨n, H⟩)[i.1 * n + j.1]'(h ▸ hidx) := by simp [h]
+  have hidx : i.val * n + j.val < (encodeFinGraph ⟨n, G⟩).length := by
+    rw [length_encodeFinGraph]; nlinarith [i.isLt, j.isLt]
+  have hget : (encodeFinGraph ⟨n, G⟩)[i.val * n + j.val]'hidx =
+      (encodeFinGraph ⟨n, H⟩)[i.val * n + j.val]'(h ▸ hidx) := by simp [h]
   rw [encodeFinGraph_getElem ⟨n, G⟩ i j, encodeFinGraph_getElem ⟨n, H⟩ i j] at hget
   simpa using congrArg (· = true) hget
 
@@ -1123,24 +1124,24 @@ theorem outerKStringGraphLanguage_zero_ssubset_one :
 (adjacent to `2, 6`). -/
 def subdividedK4Graph : SimpleGraph (Fin 10) where
   Adj u v :=
-    (u.1 < 8 ∧ v.1 < 8 ∧ ((u.1 + 1) % 8 = v.1 ∨ (v.1 + 1) % 8 = u.1)) ∨
-    (u.1 = 8 ∧ (v.1 = 0 ∨ v.1 = 4)) ∨ (v.1 = 8 ∧ (u.1 = 0 ∨ u.1 = 4)) ∨
-    (u.1 = 9 ∧ (v.1 = 2 ∨ v.1 = 6)) ∨ (v.1 = 9 ∧ (u.1 = 2 ∨ u.1 = 6))
+    (u.val < 8 ∧ v.val < 8 ∧ ((u.val + 1) % 8 = v.val ∨ (v.val + 1) % 8 = u.val)) ∨
+    (u.val = 8 ∧ (v.val = 0 ∨ v.val = 4)) ∨ (v.val = 8 ∧ (u.val = 0 ∨ u.val = 4)) ∨
+    (u.val = 9 ∧ (v.val = 2 ∨ v.val = 6)) ∨ (v.val = 9 ∧ (u.val = 2 ∨ u.val = 6))
   symm := ⟨fun u v h ↦ by tauto⟩
   loopless := ⟨fun u h ↦ by fin_cases u <;> simp at h⟩
 
 @[simp, grind =]
 lemma subdividedK4Graph_adj_iff (u v : Fin 10) :
     subdividedK4Graph.Adj u v ↔
-      (u.1 < 8 ∧ v.1 < 8 ∧ ((u.1 + 1) % 8 = v.1 ∨ (v.1 + 1) % 8 = u.1)) ∨
-      (u.1 = 8 ∧ (v.1 = 0 ∨ v.1 = 4)) ∨ (v.1 = 8 ∧ (u.1 = 0 ∨ u.1 = 4)) ∨
-      (u.1 = 9 ∧ (v.1 = 2 ∨ v.1 = 6)) ∨ (v.1 = 9 ∧ (u.1 = 2 ∨ u.1 = 6)) := Iff.rfl
+      (u.val < 8 ∧ v.val < 8 ∧ ((u.val + 1) % 8 = v.val ∨ (v.val + 1) % 8 = u.val)) ∨
+      (u.val = 8 ∧ (v.val = 0 ∨ v.val = 4)) ∨ (v.val = 8 ∧ (u.val = 0 ∨ u.val = 4)) ∨
+      (u.val = 9 ∧ (v.val = 2 ∨ v.val = 6)) ∨ (v.val = 9 ∧ (u.val = 2 ∨ u.val = 6)) := Iff.rfl
 
 private instance : DecidableRel subdividedK4Graph.Adj := fun u v ↦
   decidable_of_iff' _ (subdividedK4Graph_adj_iff u v)
 
 private def sk4Box (u : Fin 10) : (ℤ × ℤ) × (ℤ × ℤ) :=
-  match u.1 with
+  match u.val with
   | 0 => ((0, 0), (0, 20)) | 1 => ((0, 4), (8, 8)) | 2 => ((4, 4), (2, 10))
   | 3 => ((2, 4), (3, 3)) | 4 => ((2, 2), (-10, 4)) | 5 => ((2, 6), (-5, -5))
   | 6 => ((6, 6), (-10, 20)) | 7 => ((0, 6), (15, 15)) | 8 => ((0, 2), (1, 1))
@@ -1249,8 +1250,8 @@ private lemma joinedIn_range_unitInterval {f : unitInterval → ℂ} (hf : Conti
       have := unitInterval.nonneg t; have := unitInterval.le_one t
       rw [Set.mem_Icc]; exact ⟨by nlinarith, by nlinarith⟩⟩
   have hg : Continuous g :=
-    (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-      (continuous_subtype_val.mul continuous_const)).subtype_mk _
+    (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+      (continuous_subtypeVal.mul continuous_const)).subtype_mk _
   exact ⟨⟨⟨f ∘ g, hf.comp hg⟩, by simp [g], by simp [g]⟩, fun u ↦ ⟨g u, rfl⟩⟩
 
 /-- The $1$-subdivided $K_4$ graph `subdividedK4Graph` is not an outer-string graph: the four even

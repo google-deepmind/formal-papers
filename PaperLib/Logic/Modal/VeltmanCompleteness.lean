@@ -53,6 +53,15 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 - `ModalLogic.ValuedVeltmanFrame.satisfies_boxIter_card_bot`,
   `ModalLogic.InterpretabilityFormula.derivesILM_empty_iff_forall_boxIter_bot_imp`,
   `ModalLogic.InterpretabilityFormula.not_derivesILM_rhd_irrefl`.
+
+## References
+
+* Dick de Jongh & Frank Veltman (1990), Provability logics for relative interpretability,
+  Mathematical Logic (PP '88), pp. 31–42 — classical source for ILM and Veltman completeness.
+* Alessandro Berarducci (1990), The interpretability logic of Peano arithmetic, J. Symbolic
+  Logic 55(3):1059–1089 — classical source for ILM / Berarducci completeness.
+* Mojtaba Mojtahedi, Borja Sierra Miranda, *Provability Models*, arXiv:2510.06696 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -729,7 +738,7 @@ theorem exists_finset_equiv_ILMn [Finite P] (n : ℕ) :
   | succ n ih =>
     obtain ⟨Xn, hXn⟩ := ih
     let ι := P ⊕ ({α // α ∈ Xn} × {β // β ∈ Xn})
-    let g : ι → InterpretabilityFormula P := Sum.elim var (fun p ↦ p.1.1.rhd p.2.1)
+    let g : ι → InterpretabilityFormula P := Sum.elim var (fun p ↦ p.1.val.rhd p.2.val)
     refine ⟨(Finset.univ : Finset ((ι → Bool) → Bool)).image (dnfFormula g), fun φ ↦ ?_⟩
     suffices hdnf : ∃ f : (ι → Bool) → Bool,
         DerivesILM {boxIter (n + 1) bot} (φ.iff (dnfFormula g f)) by
@@ -817,17 +826,17 @@ variable {M : Set (Set (InterpretabilityFormula P))} {T : Type*}
   (form : T → InterpretabilityFormula P) (rk : {w // w ∈ M} → ℕ)
 
 private def stepRel (w u : {w // w ∈ M}) : Prop :=
-  (∀ ψ : InterpretabilityFormula P, ψ.box ∈ w.1 → ψ ∈ u.1 ∧ ψ.box ∈ u.1) ∧ rk u < rk w
+  (∀ ψ : InterpretabilityFormula P, ψ.box ∈ w.val → ψ ∈ u.val ∧ ψ.box ∈ u.val) ∧ rk u < rk w
 
 private def tagOk (a w : {w // w ∈ M}) : CritTag T → Prop
   | .none => True
-  | .boxOnly c => rk w < rk a ∧ boxCritRel a.1 w.1 (form c)
-  | .full c => stepRel rk a w ∧ critRel a.1 w.1 (form c)
+  | .boxOnly c => rk w < rk a ∧ boxCritRel a.val w.val (form c)
+  | .full c => stepRel rk a w ∧ critRel a.val w.val (form c)
 
 private lemma tagOk_to_boxCrit {a w : {w // w ∈ M}}
-    (ha : IsMaximalConsistentILM a.1) (hw : IsMaximalConsistentILM w.1)
+    (ha : IsMaximalConsistentILM a.val) (hw : IsMaximalConsistentILM w.val)
     {t : CritTag T} (ht : tagOk form rk a w t) {c : T} (hc : t.val = some c) :
-    rk w < rk a ∧ boxCritRel a.1 w.1 (form c) := by
+    rk w < rk a ∧ boxCritRel a.val w.val (form c) := by
   cases t with
   | none => cases hc
   | boxOnly c' => cases hc; exact ht
@@ -836,29 +845,29 @@ private lemma tagOk_to_boxCrit {a w : {w // w ∈ M}}
 private abbrev TaggedWorld :=
   { p : {w // w ∈ M} × ({w // w ∈ M} → CritTag T) // ∀ a, tagOk form rk a p.1 (p.2 a) }
 
-private lemma taggedWorld_self_none (x : TaggedWorld form rk) : x.1.2 x.1.1 = .none := by
-  have hok := x.2 x.1.1
-  cases h : x.1.2 x.1.1 with
+private lemma taggedWorld_self_none (x : TaggedWorld form rk) : x.val.2 x.val.1 = .none := by
+  have hok := x.property x.val.1
+  cases h : x.val.2 x.val.1 with
   | none => rfl
   | boxOnly c => rw [h] at hok; exact absurd hok.1 (Nat.lt_irrefl _)
   | full c => rw [h] at hok; exact absurd hok.1.2 (Nat.lt_irrefl _)
 
 private def taggedRel (x y : TaggedWorld form rk) : Prop :=
-  stepRel rk x.1.1 y.1.1 ∧ ∀ a c, (x.1.2 a).val = some c → y.1.2 a = .full c
+  stepRel rk x.val.1 y.val.1 ∧ ∀ a c, (x.val.2 a).val = some c → y.val.2 a = .full c
 
 private def taggedSrel (x y z : TaggedWorld form rk) : Prop :=
   taggedRel form rk x y ∧ taggedRel form rk x z ∧
-    (∀ ψ : InterpretabilityFormula P, ψ.box ∈ y.1.1.1 → ψ.box ∈ z.1.1.1) ∧
-    (∀ c, y.1.2 x.1.1 = .full c → z.1.2 x.1.1 = .full c) ∧
-    (∀ a c, (y.1.2 a).val = some c → (z.1.2 a).val = some c)
+    (∀ ψ : InterpretabilityFormula P, ψ.box ∈ y.val.1.val → ψ.box ∈ z.val.1.val) ∧
+    (∀ c, y.val.2 x.val.1 = .full c → z.val.2 x.val.1 = .full c) ∧
+    (∀ a c, (y.val.2 a).val = some c → (z.val.2 a).val = some c)
 
 private def taggedVeltmanModel (hrk_mono : ∀ u v : {w // w ∈ M},
-    (∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.1 → ψ.box ∈ v.1) → rk v ≤ rk u)
+    (∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.val → ψ.box ∈ v.val) → rk v ≤ rk u)
     (w₀ : {w // w ∈ M}) : ValuedVeltmanFrame (TaggedWorld form rk) P where
   rel := taggedRel form rk
   srel := taggedSrel form rk
   wf_inv := Subrelation.wf (fun h ↦ h.1.2)
-    (InvImage.wf (fun x : TaggedWorld form rk ↦ rk x.1.1) wellFounded_lt)
+    (InvImage.wf (fun x : TaggedWorld form rk ↦ rk x.val.1) wellFounded_lt)
   srel_mem_left h := h.1
   srel_mem_right h := h.2.1
   srel_refl h := ⟨h, h, fun _ hψ ↦ hψ, fun _ hc ↦ hc, fun _ _ hc ↦ hc⟩
@@ -875,73 +884,73 @@ private def taggedVeltmanModel (hrk_mono : ∀ u v : {w // w ∈ M},
       Nat.lt_of_lt_of_le hzt.1.2 (hrk_mono _ _ hxyz.2.2.1)⟩,
       fun a c hc ↦ hzt.2 a c (hxyz.2.2.2.2 a c hc)⟩
   nonempty := ⟨⟨(w₀, fun _ ↦ .none), fun _ ↦ trivial⟩⟩
-  val p := {x | var p ∈ x.1.1.1}
+  val p := {x | var p ∈ x.val.1.val}
 
 private lemma taggedVeltmanModel_satisfies_iff
-    (hM : ∀ w : {w // w ∈ M}, IsMaximalConsistentILM w.1)
+    (hM : ∀ w : {w // w ∈ M}, IsMaximalConsistentILM w.val)
     (hrk_mono : ∀ u v : {w // w ∈ M},
-      (∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.1 → ψ.box ∈ v.1) → rk v ≤ rk u)
+      (∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.val → ψ.box ∈ v.val) → rk v ≤ rk u)
     (w₀ : {w // w ∈ M}) (Q : InterpretabilityFormula P → Prop)
     (hQ_imp : ∀ {α β}, Q (α.imp β) → Q α ∧ Q β)
     (hQ_rhd : ∀ {α β}, Q (α.rhd β) → Q α ∧ Q β)
-    (hW1 : ∀ (w : {w // w ∈ M}) (A B : InterpretabilityFormula P), Q (A.rhd B) → (A.rhd B) ∉ w.1 →
-      ∃ (u : {w // w ∈ M}) (c : T), stepRel rk w u ∧ critRel w.1 u.1 (form c) ∧ A ∈ u.1 ∧
-        ∀ v : {w // w ∈ M}, critRel w.1 v.1 (form c) → B ∉ v.1)
+    (hW1 : ∀ (w : {w // w ∈ M}) (A B : InterpretabilityFormula P), Q (A.rhd B) → (A.rhd B) ∉ w.val →
+      ∃ (u : {w // w ∈ M}) (c : T), stepRel rk w u ∧ critRel w.val u.val (form c) ∧ A ∈ u.val ∧
+        ∀ v : {w // w ∈ M}, critRel w.val v.val (form c) → B ∉ v.val)
     (hW2 : ∀ (w u : {w // w ∈ M}) (A B : InterpretabilityFormula P),
-      Q (A.rhd B) → (A.rhd B) ∈ w.1 → stepRel rk w u → A ∈ u.1 →
-      (∀ c : T, critRel w.1 u.1 (form c) →
-        ∃ v : {w // w ∈ M}, stepRel rk w v ∧ critRel w.1 v.1 (form c) ∧ B ∈ v.1 ∧
-          ∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.1 → ψ.box ∈ v.1) ∧
-      (∃ v : {w // w ∈ M}, stepRel rk w v ∧ B ∈ v.1 ∧
-        ∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.1 → ψ.box ∈ v.1))
+      Q (A.rhd B) → (A.rhd B) ∈ w.val → stepRel rk w u → A ∈ u.val →
+      (∀ c : T, critRel w.val u.val (form c) →
+        ∃ v : {w // w ∈ M}, stepRel rk w v ∧ critRel w.val v.val (form c) ∧ B ∈ v.val ∧
+          ∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.val → ψ.box ∈ v.val) ∧
+      (∃ v : {w // w ∈ M}, stepRel rk w v ∧ B ∈ v.val ∧
+        ∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.val → ψ.box ∈ v.val))
     {ψ : InterpretabilityFormula P} (hψ : Q ψ) (x : TaggedWorld form rk) :
-    (taggedVeltmanModel form rk hrk_mono w₀).Satisfies x ψ ↔ ψ ∈ x.1.1.1 := by
+    (taggedVeltmanModel form rk hrk_mono w₀).Satisfies x ψ ↔ ψ ∈ x.val.1.val := by
   classical
   induction ψ generalizing x with
   | var p => rfl
-  | bot => exact ⟨False.elim, (hM x.1.1).bot_not_mem⟩
+  | bot => exact ⟨False.elim, (hM x.val.1).bot_not_mem⟩
   | imp α β ihα ihβ =>
     obtain ⟨hα, hβ⟩ := hQ_imp hψ
-    simp only [ValuedVeltmanFrame.satisfies_imp, ihα hα x, ihβ hβ x, (hM x.1.1).imp_mem_iff]
+    simp only [ValuedVeltmanFrame.satisfies_imp, ihα hα x, ihβ hβ x, (hM x.val.1).imp_mem_iff]
   | rhd A B ihA ihB =>
     obtain ⟨hA, hB⟩ := hQ_rhd hψ
     simp only [ValuedVeltmanFrame.satisfies_rhd]
     refine ⟨fun hsat ↦ ?_, fun hrhd y hxy hyA ↦ ?_⟩
     · by_contra hnot
-      obtain ⟨u, c₀, hwu, hcrit, hAu, hnoB⟩ := hW1 x.1.1 A B hψ hnot
+      obtain ⟨u, c₀, hwu, hcrit, hAu, hnoB⟩ := hW1 x.val.1 A B hψ hnot
       let g : {w // w ∈ M} → CritTag T := fun a ↦
-        if a = x.1.1 then .full c₀
-        else match (x.1.2 a).val with | some c => .full c | Option.none => .none
+        if a = x.val.1 then .full c₀
+        else match (x.val.2 a).val with | some c => .full c | Option.none => .none
       have hgOk : ∀ a, tagOk form rk a u (g a) := by
         intro a; dsimp only [g]
         split_ifs with hax
         · subst hax; exact ⟨hwu, hcrit⟩
-        · cases hval : (x.1.2 a).val with
+        · cases hval : (x.val.2 a).val with
           | none => trivial
           | some c =>
-            obtain ⟨hrka, hbc⟩ := tagOk_to_boxCrit form rk (hM a) (hM x.1.1) (x.2 a) hval
+            obtain ⟨hrka, hbc⟩ := tagOk_to_boxCrit form rk (hM a) (hM x.val.1) (x.property a) hval
             exact ⟨⟨fun ψ hψ ↦ hwu.1 ψ (hbc.1 ψ hψ), Nat.lt_trans hwu.2 hrka⟩,
               critRel_of_boxCritRel_glRel hbc hwu.1⟩
       let y : TaggedWorld form rk := ⟨(u, g), hgOk⟩
       have hxy : taggedRel form rk x y := by
         refine ⟨hwu, fun a c hca ↦ ?_⟩
-        have hne : a ≠ x.1.1 := by
+        have hne : a ≠ x.val.1 := by
           rintro rfl; rw [taggedWorld_self_none form rk x] at hca; cases hca
         simp [y, g, hne, hca]
       obtain ⟨z, hxyz, hzB⟩ := hsat y hxy ((ihA hA y).mpr hAu)
-      have hzw : z.1.2 x.1.1 = .full c₀ := hxyz.2.2.2.1 c₀ (by simp [y, g])
-      have hcritZ : critRel x.1.1.1 z.1.1.1 (form c₀) := by
-        have hok := z.2 x.1.1; rw [hzw] at hok; exact hok.2
-      exact hnoB z.1.1 hcritZ ((ihB hB z).mp hzB)
-    · have hAu : A ∈ y.1.1.1 := (ihA hA y).mp hyA
-      obtain ⟨h2a, h2b⟩ := hW2 x.1.1 y.1.1 A B hψ hrhd hxy.1 hAu
-      have hvEx : ∃ v : {w // w ∈ M}, stepRel rk x.1.1 v ∧ B ∈ v.1 ∧
-          (∀ ψ : InterpretabilityFormula P, ψ.box ∈ y.1.1.1 → ψ.box ∈ v.1) ∧
-          (∀ c, y.1.2 x.1.1 = .full c → critRel x.1.1.1 v.1 (form c)) := by
-        cases hgy : y.1.2 x.1.1 with
+      have hzw : z.val.2 x.val.1 = .full c₀ := hxyz.2.2.2.1 c₀ (by simp [y, g])
+      have hcritZ : critRel x.val.1.val z.val.1.val (form c₀) := by
+        have hok := z.property x.val.1; rw [hzw] at hok; exact hok.2
+      exact hnoB z.val.1 hcritZ ((ihB hB z).mp hzB)
+    · have hAu : A ∈ y.val.1.val := (ihA hA y).mp hyA
+      obtain ⟨h2a, h2b⟩ := hW2 x.val.1 y.val.1 A B hψ hrhd hxy.1 hAu
+      have hvEx : ∃ v : {w // w ∈ M}, stepRel rk x.val.1 v ∧ B ∈ v.val ∧
+          (∀ ψ : InterpretabilityFormula P, ψ.box ∈ y.val.1.val → ψ.box ∈ v.val) ∧
+          (∀ c, y.val.2 x.val.1 = .full c → critRel x.val.1.val v.val (form c)) := by
+        cases hgy : y.val.2 x.val.1 with
         | full c₀ =>
-          have hcritY : critRel x.1.1.1 y.1.1.1 (form c₀) := by
-            have hok := y.2 x.1.1; rw [hgy] at hok; exact hok.2
+          have hcritY : critRel x.val.1.val y.val.1.val (form c₀) := by
+            have hok := y.property x.val.1; rw [hgy] at hok; exact hok.2
           obtain ⟨v, hwv, hcritV, hBv, hbox⟩ := h2a c₀ hcritY
           exact ⟨v, hwv, hBv, hbox, fun c hc ↦ by cases hc; exact hcritV⟩
         | none | boxOnly _ =>
@@ -949,49 +958,51 @@ private lemma taggedVeltmanModel_satisfies_iff
           exact ⟨v, hwv, hBv, hbox, fun _ hc ↦ by cases hc⟩
       obtain ⟨v, hwv, hBv, hbox, hcritFull⟩ := hvEx
       let h : {w // w ∈ M} → CritTag T := fun a ↦
-        match (x.1.2 a).val with
+        match (x.val.2 a).val with
         | some c => .full c
         | Option.none =>
-          if a = x.1.1 then
-            match y.1.2 x.1.1 with | .full c => .full c | .boxOnly c => .boxOnly c | .none => .none
-          else match (y.1.2 a).val with | some c => .boxOnly c | Option.none => .none
+          if a = x.val.1 then
+            match y.val.2 x.val.1 with
+            | .full c => .full c | .boxOnly c => .boxOnly c | .none => .none
+          else match (y.val.2 a).val with | some c => .boxOnly c | Option.none => .none
       have hhOk : ∀ a, tagOk form rk a v (h a) := by
         intro a; dsimp only [h]
-        cases hxf : (x.1.2 a).val with
+        cases hxf : (x.val.2 a).val with
         | some c =>
-          obtain ⟨hrka, hbc⟩ := tagOk_to_boxCrit form rk (hM a) (hM x.1.1) (x.2 a) hxf
+          obtain ⟨hrka, hbc⟩ := tagOk_to_boxCrit form rk (hM a) (hM x.val.1) (x.property a) hxf
           exact ⟨⟨fun ψ hψ ↦ hwv.1 ψ (hbc.1 ψ hψ), Nat.lt_trans hwv.2 hrka⟩,
             critRel_of_boxCritRel_glRel hbc hwv.1⟩
         | none =>
           split_ifs with hax
           · subst hax
-            cases hgy : y.1.2 x.1.1 with
+            cases hgy : y.val.2 x.val.1 with
             | none => trivial
             | boxOnly c =>
-              obtain ⟨hrka, hbc⟩ := tagOk_to_boxCrit form rk (hM x.1.1) (hM y.1.1) (y.2 x.1.1)
+              obtain ⟨hrka, hbc⟩ :=
+                  tagOk_to_boxCrit form rk (hM x.val.1) (hM y.val.1) (y.property x.val.1)
                 (by rw [hgy]; rfl)
               exact ⟨Nat.lt_of_le_of_lt (hrk_mono _ _ hbox) hrka, boxCritRel_mono_box hbc hbox⟩
             | full c => exact ⟨hwv, hcritFull c hgy⟩
-          · cases hyf : (y.1.2 a).val with
+          · cases hyf : (y.val.2 a).val with
             | none => trivial
             | some c =>
-              obtain ⟨hrka, hbc⟩ := tagOk_to_boxCrit form rk (hM a) (hM y.1.1) (y.2 a) hyf
+              obtain ⟨hrka, hbc⟩ := tagOk_to_boxCrit form rk (hM a) (hM y.val.1) (y.property a) hyf
               exact ⟨Nat.lt_of_le_of_lt (hrk_mono _ _ hbox) hrka, boxCritRel_mono_box hbc hbox⟩
       let z : TaggedWorld form rk := ⟨(v, h), hhOk⟩
       refine ⟨z, ⟨hxy, ⟨hwv, fun a c hca ↦ by simp [z, h, hca]⟩, hbox, fun c hc ↦ ?_,
         fun a c hca ↦ ?_⟩, (ihB hB z).mpr hBv⟩
-      · have hxnone : (x.1.2 x.1.1).val = Option.none := by
+      · have hxnone : (x.val.2 x.val.1).val = Option.none := by
           rw [taggedWorld_self_none form rk x]; rfl
         simp [z, h, hxnone, hc]
       · dsimp only [z, h]
-        cases hxf : (x.1.2 a).val with
+        cases hxf : (x.val.2 a).val with
         | some c' =>
           have hgy := hxy.2 a c' hxf
           rw [hgy] at hca; cases hca; rfl
         | none =>
           split_ifs with hax
           · subst hax
-            cases hgy : y.1.2 x.1.1 <;> rw [hgy] at hca <;> exact hca
+            cases hgy : y.val.2 x.val.1 <;> rw [hgy] at hca <;> exact hca
           · rw [hca]; rfl
 
 end GenericFrame
@@ -1002,9 +1013,9 @@ private lemma satisfies_boxIter_of_rk_lt
     {M : Set (Set (InterpretabilityFormula P))} {T : Type*}
     (form : T → InterpretabilityFormula P) (rk : {w // w ∈ M} → ℕ)
     (hrk_mono : ∀ u v : {w // w ∈ M},
-      (∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.1 → ψ.box ∈ v.1) → rk v ≤ rk u)
+      (∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.val → ψ.box ∈ v.val) → rk v ≤ rk u)
     (w₀ : {w // w ∈ M}) :
-    ∀ (k : ℕ) (x : TaggedWorld form rk), rk x.1.1 < k →
+    ∀ (k : ℕ) (x : TaggedWorld form rk), rk x.val.1 < k →
       (taggedVeltmanModel form rk hrk_mono w₀).Satisfies x (boxIter k .bot)
   | 0, _, hlt => (Nat.not_lt_zero _ hlt).elim
   | k + 1, x, hlt => by
@@ -1022,25 +1033,25 @@ private lemma exists_not_derivesILM_boxIter_imp {φ : InterpretabilityFormula P}
   let BS : Finset (InterpretabilityFormula P) := S.image fun ψ ↦ ψ.neg.box
   let M : Set (Set (InterpretabilityFormula P)) := {w | IsMaximalConsistentILM w}
   let form : {ψ // ψ ∈ S} → InterpretabilityFormula P := Subtype.val
-  let rk : {w // w ∈ M} → ℕ := fun w ↦ (BS.filter (· ∉ w.1)).card
+  let rk : {w // w ∈ M} → ℕ := fun w ↦ (BS.filter (· ∉ w.val)).card
   have hrk_mono : ∀ u v : {w // w ∈ M},
-      (∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.1 → ψ.box ∈ v.1) → rk v ≤ rk u := by
+      (∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.val → ψ.box ∈ v.val) → rk v ≤ rk u := by
     intro u v hsub
     refine Finset.card_le_card fun θ hθ ↦ ?_
     simp only [Finset.mem_filter, Finset.mem_image, BS] at hθ ⊢
     rcases hθ with ⟨⟨ψ, hψS, rfl⟩, hnotv⟩
     exact ⟨⟨ψ, hψS, rfl⟩, fun hinu ↦ hnotv (hsub ψ.neg hinu)⟩
   have hrk_lt : ∀ (w u : {w // w ∈ M}) (ψ : InterpretabilityFormula P),
-      ψ ∈ S → (∀ χ, χ.box ∈ w.1 → χ ∈ u.1 ∧ χ.box ∈ u.1) →
-      ψ ∈ u.1 → ψ.neg.box ∈ u.1 → rk u < rk w := by
+      ψ ∈ S → (∀ χ, χ.box ∈ w.val → χ ∈ u.val ∧ χ.box ∈ u.val) →
+      ψ ∈ u.val → ψ.neg.box ∈ u.val → rk u < rk w := by
     intro w u ψ hψS hgl hψu hboxu
-    have hnotw : ψ.neg.box ∉ w.1 := fun hin ↦
-      (u.2.neg_mem_iff ψ).mp (hgl ψ.neg hin).1 hψu
+    have hnotw : ψ.neg.box ∉ w.val := fun hin ↦
+      (u.property.neg_mem_iff ψ).mp (hgl ψ.neg hin).1 hψu
     refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨fun θ hθ ↦ ?_, fun hEq ↦ ?_⟩)
     · simp only [Finset.mem_filter, Finset.mem_image, BS] at hθ ⊢
       rcases hθ with ⟨⟨χ, hχS, rfl⟩, hnotu⟩
       exact ⟨⟨χ, hχS, rfl⟩, fun hinw ↦ hnotu (hgl χ.neg hinw).2⟩
-    · have hmem : ψ.neg.box ∈ BS.filter (· ∉ w.1) :=
+    · have hmem : ψ.neg.box ∈ BS.filter (· ∉ w.val) :=
         Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨ψ, hψS, rfl⟩, hnotw⟩
       rw [← hEq] at hmem
       exact (Finset.mem_filter.mp hmem).2 hboxu
@@ -1049,23 +1060,25 @@ private lemma exists_not_derivesILM_boxIter_imp {φ : InterpretabilityFormula P}
   obtain ⟨w₀Set, hw₀sub, hw₀MCS⟩ := exists_isMaximalConsistentILM_superset hcons0
   let w₀ : {w // w ∈ M} := ⟨w₀Set, hw₀MCS⟩
   let x₀ : TaggedWorld form rk := ⟨(w₀, fun _ ↦ .none), fun _ ↦ trivial⟩
-  have htruth : (taggedVeltmanModel form rk hrk_mono w₀).Satisfies x₀ φ ↔ φ ∈ w₀.1 := by
-    refine taggedVeltmanModel_satisfies_iff form rk (fun w ↦ w.2) hrk_mono w₀
+  have htruth : (taggedVeltmanModel form rk hrk_mono w₀).Satisfies x₀ φ ↔ φ ∈ w₀.val := by
+    refine taggedVeltmanModel_satisfies_iff form rk (fun w ↦ w.property) hrk_mono w₀
       (fun ψ ↦ ψ ∈ S) (fun h ↦ hS.1 h) (fun h ↦ hS.2 h) ?_ ?_ (self_mem_subformulas φ) x₀
     · intro w A B hAB hnotAB
-      obtain ⟨uSet, huMCS, hcrit, hAu, hboxA⟩ := exists_critRel_of_not_rhd_mem w.2 hnotAB
+      obtain ⟨uSet, huMCS, hcrit, hAu, hboxA⟩ := exists_critRel_of_not_rhd_mem w.property hnotAB
       let u : {w // w ∈ M} := ⟨uSet, huMCS⟩
       refine ⟨u, ⟨B, (hS.2 hAB).2⟩, ⟨hcrit.1, hrk_lt w u A (hS.2 hAB).1 hcrit.1 hAu hboxA⟩,
         hcrit, hAu, fun v hcritV ↦ ?_⟩
-      exact (v.2.neg_mem_iff B).mp (hcritV.2 B (w.2.theorem_mem (derivesILM_rhd_refl B)))
+      exact (v.property.neg_mem_iff B).mp (hcritV.2 B (w.property.theorem_mem
+          (derivesILM_rhd_refl B)))
     · intro w u A B hAB hABw hwu hAu
       refine ⟨fun c hcrit ↦ ?_, ?_⟩
       · obtain ⟨vSet, hvMCS, hcritV, hBv, hboxB, hbox⟩ :=
-          exists_critRel_of_rhd_mem w.2 u.2 hABw hcrit hAu
+          exists_critRel_of_rhd_mem w.property u.property hABw hcrit hAu
         let v : {w // w ∈ M} := ⟨vSet, hvMCS⟩
         exact ⟨v, ⟨hcritV.1, hrk_lt w v B (hS.2 hAB).2 hcritV.1 hBv hboxB⟩, hcritV, hBv, hbox⟩
       · obtain ⟨vSet, hvMCS, hcritV, hBv, hboxB, hbox⟩ :=
-          exists_critRel_of_rhd_mem w.2 u.2 hABw ((critRel_bot_iff w.2).mpr hwu.1) hAu
+          exists_critRel_of_rhd_mem w.property u.property hABw
+              ((critRel_bot_iff w.property).mpr hwu.1) hAu
         let v : {w // w ∈ M} := ⟨vSet, hvMCS⟩
         exact ⟨v, ⟨hcritV.1, hrk_lt w v B (hS.2 hAB).2 hcritV.1 hBv hboxB⟩, hBv, hbox⟩
   have hnsat : ¬ (taggedVeltmanModel form rk hrk_mono w₀).Satisfies x₀ φ := fun hs ↦
@@ -1119,36 +1132,38 @@ private lemma exists_fin_countermodel_of_finite_not_derivesILM_boxIter [Finite P
   let M : Set (Set (InterpretabilityFormula P)) :=
     {w | IsMaximalConsistentILM w ∧ boxIter (m + 1) .bot ∈ w}
   have hM_fin : Finite {w // w ∈ M} := by
-    let prof : {w // w ∈ M} → ({ψ // ψ ∈ X} → Bool) := fun w ψ ↦ decide (ψ.1 ∈ w.1)
+    let prof : {w // w ∈ M} → ({ψ // ψ ∈ X} → Bool) := fun w ψ ↦ decide (ψ.val ∈ w.val)
     refine Finite.of_injective prof fun w₁ w₂ hEq ↦ Subtype.ext (Set.ext fun ψ ↦ ?_)
     obtain ⟨ψ', hψ'X, hiff⟩ := hX ψ
-    have h1 : (ψ.iff ψ') ∈ w₁.1 :=
-      w₁.2.1.mem_of_derivesILM (hiff.mono (Set.singleton_subset_iff.mpr w₁.2.2))
-    have h2 : (ψ.iff ψ') ∈ w₂.1 :=
-      w₂.2.1.mem_of_derivesILM (hiff.mono (Set.singleton_subset_iff.mpr w₂.2.2))
-    have hEq' : ψ' ∈ w₁.1 ↔ ψ' ∈ w₂.1 := by
+    have h1 : (ψ.iff ψ') ∈ w₁.val :=
+      w₁.property.1.mem_of_derivesILM (hiff.mono (Set.singleton_subset_iff.mpr w₁.property.2))
+    have h2 : (ψ.iff ψ') ∈ w₂.val :=
+      w₂.property.1.mem_of_derivesILM (hiff.mono (Set.singleton_subset_iff.mpr w₂.property.2))
+    have hEq' : ψ' ∈ w₁.val ↔ ψ' ∈ w₂.val := by
       simpa [prof, decide_eq_decide] using congrFun hEq ⟨ψ', hψ'X⟩
-    rw [(w₁.2.1.iff_mem_iff ψ ψ').mp h1, (w₂.2.1.iff_mem_iff ψ ψ').mp h2]
+    rw [(w₁.property.1.iff_mem_iff ψ ψ').mp h1, (w₂.property.1.iff_mem_iff ψ ψ').mp h2]
     exact hEq'
-  let rk : {w // w ∈ M} → ℕ := fun w ↦ Nat.find (⟨m + 1, w.2.2⟩ : ∃ k, boxIter k .bot ∈ w.1)
-  have hrk_spec : ∀ w : {w // w ∈ M}, boxIter (rk w) .bot ∈ w.1 :=
-    fun w ↦ Nat.find_spec (⟨m + 1, w.2.2⟩ : ∃ k, boxIter k .bot ∈ w.1)
+  let rk : {w // w ∈ M} → ℕ :=
+      fun w ↦ Nat.find (⟨m + 1, w.property.2⟩ : ∃ k, boxIter k .bot ∈ w.val)
+  have hrk_spec : ∀ w : {w // w ∈ M}, boxIter (rk w) .bot ∈ w.val :=
+    fun w ↦ Nat.find_spec (⟨m + 1, w.property.2⟩ : ∃ k, boxIter k .bot ∈ w.val)
   have hrk_pos : ∀ w : {w // w ∈ M}, 0 < rk w := fun w ↦
-    Nat.pos_of_ne_zero fun h0 ↦ w.2.1.bot_not_mem (by simpa [h0] using hrk_spec w)
+    Nat.pos_of_ne_zero fun h0 ↦ w.property.1.bot_not_mem (by simpa [h0] using hrk_spec w)
   have hrk_mono : ∀ u v : {w // w ∈ M},
-      (∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.1 → ψ.box ∈ v.1) → rk v ≤ rk u := by
+      (∀ ψ : InterpretabilityFormula P, ψ.box ∈ u.val → ψ.box ∈ v.val) → rk v ≤ rk u := by
     intro u v hsub
     obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (hrk_pos u).ne'
-    have hmem : boxIter (k + 1) .bot ∈ u.1 := by simpa [hk] using hrk_spec u
+    have hmem : boxIter (k + 1) .bot ∈ u.val := by simpa [hk] using hrk_spec u
     rw [hk]
-    exact Nat.find_min' (⟨m + 1, v.2.2⟩ : ∃ j, boxIter j .bot ∈ v.1) (hsub _ hmem)
+    exact Nat.find_min' (⟨m + 1, v.property.2⟩ : ∃ j, boxIter j .bot ∈ v.val) (hsub _ hmem)
   have hrk_lt : ∀ w u : {w // w ∈ M},
-      (∀ ψ : InterpretabilityFormula P, ψ.box ∈ w.1 → ψ ∈ u.1 ∧ ψ.box ∈ u.1) → rk u < rk w := by
+      (∀ ψ : InterpretabilityFormula P, ψ.box ∈ w.val → ψ ∈ u.val ∧ ψ.box ∈ u.val) →
+          rk u < rk w := by
     intro w u hgl
     obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (hrk_pos w).ne'
-    have hmem : boxIter (k + 1) .bot ∈ w.1 := by simpa [hk] using hrk_spec w
+    have hmem : boxIter (k + 1) .bot ∈ w.val := by simpa [hk] using hrk_spec w
     have hle : rk u ≤ k :=
-      Nat.find_min' (⟨m + 1, u.2.2⟩ : ∃ j, boxIter j .bot ∈ u.1) (hgl _ hmem).1
+      Nat.find_min' (⟨m + 1, u.property.2⟩ : ∃ j, boxIter j .bot ∈ u.val) (hgl _ hmem).1
     omega
   have hcons0 : IsConsistentILM {boxIter (m + 1) .bot, φ.neg} := by
     intro hbot
@@ -1163,8 +1178,8 @@ private lemma exists_fin_countermodel_of_finite_not_derivesILM_boxIter [Finite P
   let _ : Finite (CritTag {ψ // ψ ∈ X}) := finite_critTag
   let _ : Fintype (TaggedWorld form rk) := Fintype.ofFinite (TaggedWorld form rk)
   let x₀ : TaggedWorld form rk := ⟨(w₀, fun _ ↦ .none), fun _ ↦ trivial⟩
-  have htruth : (taggedVeltmanModel form rk hrk_mono w₀).Satisfies x₀ φ ↔ φ ∈ w₀.1 := by
-    refine taggedVeltmanModel_satisfies_iff form rk (fun w ↦ w.2.1) hrk_mono w₀
+  have htruth : (taggedVeltmanModel form rk hrk_mono w₀).Satisfies x₀ φ ↔ φ ∈ w₀.val := by
+    refine taggedVeltmanModel_satisfies_iff form rk (fun w ↦ w.property.1) hrk_mono w₀
       (fun _ ↦ True) (fun _ ↦ ⟨trivial, trivial⟩) (fun _ ↦ ⟨trivial, trivial⟩) ?_ ?_ trivial x₀
     · intro w A B _ hnotAB
       obtain ⟨B', hB'X, hBiff⟩ := hX B
@@ -1178,25 +1193,26 @@ private lemma exists_fin_countermodel_of_finite_not_derivesILM_boxIter [Finite P
           simp only [propEval_iff]; cases propEval v r A <;> rfl)
       have hrhdIff : DerivesILM {boxIter (m + 1) .bot} ((A.rhd B).iff (A.rhd B')) :=
         derivesILM_rhd_congr_ctx hboxAiff hboxBiff
-      have hnotAB' : (A.rhd B') ∉ w.1 := fun hin ↦ hnotAB <|
-        ((w.2.1.iff_mem_iff _ _).mp (w.2.1.mem_of_derivesILM
-          (hrhdIff.mono (Set.singleton_subset_iff.mpr w.2.2)))).mpr hin
-      obtain ⟨uSet, huMCS, hcrit, hAu, _⟩ := exists_critRel_of_not_rhd_mem w.2.1 hnotAB'
-      let u : {w // w ∈ M} := ⟨uSet, huMCS, (hcrit.1 (boxIter m .bot) w.2.2).2⟩
+      have hnotAB' : (A.rhd B') ∉ w.val := fun hin ↦ hnotAB <|
+        ((w.property.1.iff_mem_iff _ _).mp (w.property.1.mem_of_derivesILM
+          (hrhdIff.mono (Set.singleton_subset_iff.mpr w.property.2)))).mpr hin
+      obtain ⟨uSet, huMCS, hcrit, hAu, _⟩ := exists_critRel_of_not_rhd_mem w.property.1 hnotAB'
+      let u : {w // w ∈ M} := ⟨uSet, huMCS, (hcrit.1 (boxIter m .bot) w.property.2).2⟩
       refine ⟨u, ⟨B', hB'X⟩, ⟨hcrit.1, hrk_lt w u hcrit.1⟩, hcrit, hAu, fun v hcritV hBv ↦ ?_⟩
-      have hB'v : B' ∈ v.1 := ((v.2.1.iff_mem_iff B B').mp (v.2.1.mem_of_derivesILM
-        (hBiff.mono (Set.singleton_subset_iff.mpr v.2.2)))).mp hBv
-      exact (v.2.1.neg_mem_iff B').mp
-        (hcritV.2 B' (w.2.1.theorem_mem (derivesILM_rhd_refl B'))) hB'v
+      have hB'v : B' ∈ v.val := ((v.property.1.iff_mem_iff B B').mp (v.property.1.mem_of_derivesILM
+        (hBiff.mono (Set.singleton_subset_iff.mpr v.property.2)))).mp hBv
+      exact (v.property.1.neg_mem_iff B').mp
+        (hcritV.2 B' (w.property.1.theorem_mem (derivesILM_rhd_refl B'))) hB'v
     · intro w u A B _ hABw hwu hAu
       refine ⟨fun c hcrit ↦ ?_, ?_⟩
       · obtain ⟨vSet, hvMCS, hcritV, hBv, _, hbox⟩ :=
-          exists_critRel_of_rhd_mem w.2.1 u.2.1 hABw hcrit hAu
-        let v : {w // w ∈ M} := ⟨vSet, hvMCS, (hcritV.1 (boxIter m .bot) w.2.2).2⟩
+          exists_critRel_of_rhd_mem w.property.1 u.property.1 hABw hcrit hAu
+        let v : {w // w ∈ M} := ⟨vSet, hvMCS, (hcritV.1 (boxIter m .bot) w.property.2).2⟩
         exact ⟨v, ⟨hcritV.1, hrk_lt w v hcritV.1⟩, hcritV, hBv, hbox⟩
       · obtain ⟨vSet, hvMCS, hcritV, hBv, _, hbox⟩ :=
-          exists_critRel_of_rhd_mem w.2.1 u.2.1 hABw ((critRel_bot_iff w.2.1).mpr hwu.1) hAu
-        let v : {w // w ∈ M} := ⟨vSet, hvMCS, (hcritV.1 (boxIter m .bot) w.2.2).2⟩
+          exists_critRel_of_rhd_mem w.property.1 u.property.1 hABw
+              ((critRel_bot_iff w.property.1).mpr hwu.1) hAu
+        let v : {w // w ∈ M} := ⟨vSet, hvMCS, (hcritV.1 (boxIter m .bot) w.property.2).2⟩
         exact ⟨v, ⟨hcritV.1, hrk_lt w v hcritV.1⟩, hBv, hbox⟩
   have hnsat : ¬ (taggedVeltmanModel form rk hrk_mono w₀).Satisfies x₀ φ := fun hs ↦
     (hw₀MCS.neg_mem_iff φ).mp (hw₀sub (Or.inr rfl)) (htruth.mp hs)
@@ -1219,7 +1235,7 @@ private def restrictVars [DecidableEq P] :
         (restrictVars β S (Finset.union_subset_right h))
 
 private lemma subst_restrictVars [DecidableEq P] (φ : InterpretabilityFormula P) (S : Finset P)
-    (h : vars φ ⊆ S) : subst (fun p : {p // p ∈ S} ↦ var p.1) (restrictVars φ S h) = φ := by
+    (h : vars φ ⊆ S) : subst (fun p : {p // p ∈ S} ↦ var p.val) (restrictVars φ S h) = φ := by
   induction φ with
   | var _ | bot => rfl
   | imp α β ihα ihβ => simp [restrictVars, ihα, ihβ]
@@ -1229,9 +1245,9 @@ private lemma satisfies_liftVal_iff [DecidableEq P] {W : Type*} {S : Finset P}
     (M₀ : ValuedVeltmanFrame W {p : P // p ∈ S}) (w : W)
     (ψ : InterpretabilityFormula {p : P // p ∈ S}) :
     ({ M₀ with val := fun p ↦ if hp : p ∈ S then M₀.val ⟨p, hp⟩ else ∅ } :
-        ValuedVeltmanFrame W P).Satisfies w (subst (fun p ↦ var p.1) ψ) ↔ M₀.Satisfies w ψ := by
+        ValuedVeltmanFrame W P).Satisfies w (subst (fun p ↦ var p.val) ψ) ↔ M₀.Satisfies w ψ := by
   induction ψ generalizing w with
-  | var p => simp [p.2]
+  | var p => simp [p.property]
   | bot => rfl
   | imp α β ihα ihβ => simp [ihα w, ihβ w]
   | rhd α β ihα ihβ =>
@@ -1250,7 +1266,7 @@ theorem exists_fin_countermodel_of_not_derivesILM {φ : InterpretabilityFormula 
   let S : Finset P := vars φ
   let φ₀ : InterpretabilityFormula {p : P // p ∈ S} := restrictVars φ S Finset.Subset.rfl
   have hnot₀ : ¬ DerivesILM ∅ φ₀ := fun hd ↦ by
-    have hsub := hd.subst (fun p : {p // p ∈ S} ↦ var p.1)
+    have hsub := hd.subst (fun p : {p // p ∈ S} ↦ var p.val)
     rw [Set.image_empty, subst_restrictVars] at hsub
     exact hnot hsub
   obtain ⟨d, hnotd⟩ := exists_not_derivesILM_boxIter_imp hnot₀
@@ -1258,7 +1274,7 @@ theorem exists_fin_countermodel_of_not_derivesILM {φ : InterpretabilityFormula 
   let M : ValuedVeltmanFrame (Fin (n + 1)) P :=
     { M₀ with val := fun p ↦ if hp : p ∈ S then M₀.val ⟨p, hp⟩ else ∅ }
   refine ⟨n, M, w₀, fun hsat ↦ hnsat₀ ?_⟩
-  have hsat' : M.Satisfies w₀ (subst (fun p : {p // p ∈ S} ↦ var p.1) φ₀) := by
+  have hsat' : M.Satisfies w₀ (subst (fun p : {p // p ∈ S} ↦ var p.val) φ₀) := by
     simpa [φ₀, subst_restrictVars] using hsat
   exact (satisfies_liftVal_iff M₀ w₀ φ₀).mp hsat'
 

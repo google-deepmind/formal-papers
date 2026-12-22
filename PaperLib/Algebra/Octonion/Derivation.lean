@@ -216,7 +216,7 @@ theorem derivation_apply_cross [Invertible (2 : R)] (D : derivationLieAlgebra R 
     (D : Module.End R (Octonion R)) (cross x y) =
       cross ((D : Module.End R (Octonion R)) x) y +
         cross x ((D : Module.End R (Octonion R)) y) := by
-  rw [cross_apply, cross_apply, cross_apply, map_smul, derivation_apply_commutator, smul_add]
+  rw [cross_apply, cross_apply, cross_apply, _root_.map_smul, derivation_apply_commutator, smul_add]
 
 /-- **Infinitesimal invariance of the associative three-form under derivations**: when `2` is
 invertible in `R`, every derivation `D : derivationLieAlgebra R (Octonion R)` annihilates
@@ -473,7 +473,7 @@ theorem innerDerivationEnd_mem_derivationLieAlgebra (x y : Octonion R) :
       smul_zero, zero_add, innerDerivationEnd_smul_right, innerDerivationEnd_one_right,
       smul_zero, zero_add, innerDerivationEnd_idempotent_upper,
       innerDerivationEnd_idempotent_lower]
-    exact add_mem (neg_mem (upperDerivation z.v).2) (neg_mem (lowerDerivation z.w).2)
+    exact add_mem (neg_mem (upperDerivation z.v).property) (neg_mem (lowerDerivation z.w).property)
   have h_up_mem : ∀ (u : Fin 3 → R) (z : Octonion R),
       innerDerivationEnd ⟨0, 0, u, 0⟩ z ∈ derivationLieAlgebra R (Octonion R) := by
     intro u z
@@ -483,9 +483,9 @@ theorem innerDerivationEnd_mem_derivationLieAlgebra (x y : Octonion R) :
       neg_neg, innerDerivationEnd_smul_right, innerDerivationEnd_one_right, smul_zero, add_zero,
       innerDerivationEnd_upper_upper, innerDerivationEnd_upper_lower]
     exact add_mem
-      (add_mem ((derivationLieAlgebra R (Octonion R)).smul_mem _ (upperDerivation u).2)
-        (neg_mem (lowerDerivation (u ⨯₃ z.v)).2))
-      (neg_mem (slDerivation (slOfVectors u z.w)).2)
+      (add_mem ((derivationLieAlgebra R (Octonion R)).smul_mem _ (upperDerivation u).property)
+        (neg_mem (lowerDerivation (u ⨯₃ z.v)).property))
+      (neg_mem (slDerivation (slOfVectors u z.w)).property)
   have h_low_mem : ∀ (t : Fin 3 → R) (z : Octonion R),
       innerDerivationEnd ⟨0, 0, 0, t⟩ z ∈ derivationLieAlgebra R (Octonion R) := by
     intro t z
@@ -496,9 +496,9 @@ theorem innerDerivationEnd_mem_derivationLieAlgebra (x y : Octonion R) :
       innerDerivationEnd_swap ⟨0, 0, z.v, 0⟩ ⟨0, 0, 0, t⟩, innerDerivationEnd_upper_lower,
       neg_neg, innerDerivationEnd_lower_lower]
     exact add_mem
-      (add_mem ((derivationLieAlgebra R (Octonion R)).smul_mem _ (lowerDerivation t).2)
-        (slDerivation (slOfVectors z.v t)).2)
-      (neg_mem (upperDerivation (t ⨯₃ z.w)).2)
+      (add_mem ((derivationLieAlgebra R (Octonion R)).smul_mem _ (lowerDerivation t).property)
+        (slDerivation (slOfVectors z.v t)).property)
+      (neg_mem (upperDerivation (t ⨯₃ z.w)).property)
   rw [decomp x, innerDerivationEnd_add_left, innerDerivationEnd_add_left,
     innerDerivationEnd_add_left, innerDerivationEnd_smul_left, innerDerivationEnd_smul_left,
     innerDerivationEnd_one_left, smul_zero, add_zero]
@@ -579,8 +579,8 @@ theorem lie_derivation_innerDerivation (D : derivationLieAlgebra R (Octonion R))
   refine derivationLieAlgebra.ext fun z ↦ ?_
   simp only [LieSubalgebra.coe_bracket, Ring.lie_def, LinearMap.sub_apply, LinearMap.add_apply,
     _root_.mul_apply_eq_comp, AddMemClass.coe_add, coe_innerDerivation, innerDerivationEnd_apply,
-    map_sub, map_smul, derivationLieAlgebra.leibniz, derivation_apply_associator, add_mul, mul_add,
-    sub_mul, mul_sub, smul_add]
+    map_sub, _root_.map_smul, derivationLieAlgebra.leibniz, derivation_apply_associator, add_mul,
+    mul_add, sub_mul, mul_sub, smul_add]
   abel
 
 /-- Over any nontrivial commutative ring `R`, there exist octonions `x, y : Octonion R` whose

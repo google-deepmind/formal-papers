@@ -25,6 +25,12 @@ orthogonal invariance and row/column block splitting for `TauCeti.Probability.st
   `ProbabilityTheory.hasLaw_pair_comp_of_indepFun`,
   `ProbabilityTheory.measurePreserving_splitRows_fin`,
   `ProbabilityTheory.measurePreserving_splitCols_fin`.
+
+## References
+
+* Noah Amsel, Pratyush Avi, Tyler Chen, Feyza Duman Keles, Chinmay Hegde, et al., *Query
+  Efficient Structured Matrix Learning*, arXiv:2507.19290 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -196,7 +202,7 @@ theorem measurable_concatOrthonormalCols {r N : ℕ} {R : Type*} [MeasurableSpac
     Measurable (fun p : Matrix (Fin N) (Fin r) R × Matrix (Fin N) (Fin (N - r)) R ↦
       concatOrthonormalCols hr p.1 p.2) := by
   rw [Matrix.measurable_iff]; intro i k
-  by_cases hk : k.1 < r
+  by_cases hk : k.val < r
   · simp only [concatOrthonormalCols_apply, hk, ↓reduceDIte]
     exact Matrix.measurable_apply.comp measurable_fst
   · simp only [concatOrthonormalCols_apply, hk, ↓reduceDIte]
@@ -210,7 +216,7 @@ theorem measurable_householderComplement {𝕜 : Type*} [RCLike 𝕜] [Measurabl
     Measurable (householderComplement (𝕜 := 𝕜) hr) := by
   rw [Matrix.measurable_iff]; intro i j
   simp_rw [householderComplement_apply]
-  exact (Matrix.measurable_apply (i := i) (j := ⟨r + j.1, by omega⟩)).comp
+  exact (Matrix.measurable_apply (i := i) (j := ⟨r + j.val, by omega⟩)).comp
     ((measurable_householderSeqProd (𝕜 := 𝕜)).comp (measurable_householderQRVecs hr))
 
 end HouseholderMeasurable

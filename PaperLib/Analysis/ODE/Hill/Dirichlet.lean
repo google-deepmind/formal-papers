@@ -43,6 +43,11 @@ Hill equation `-y'' + q(x) y = λ y` with real integrable potential `q ∈ L¹([
   `ODE.hillPhi_hillDirichletEig`, `ODE.strictMono_hillDirichletEig`,
   `ODE.sign_hillPhiDeriv_hillDirichletEig`, `ODE.sign_hillDiscriminant_hillDirichletEig`,
   `ODE.hillDirichletEig_mem_Ioo_large`, `ODE.tendsto_hillDirichletEig_atTop`.
+
+## References
+
+* Alp Arslan Kıraç, *Some inverse problems associated with Hill operator*, arXiv:1504.06547
+  (2015) (source licensed under CC-PDDC).
 -/
 
 public section

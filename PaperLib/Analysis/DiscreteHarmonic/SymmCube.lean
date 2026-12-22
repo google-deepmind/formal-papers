@@ -37,6 +37,11 @@ formula.
   `MeasureTheory.sum_abs_le_rpow_mul_inv_weight`), and the discrete weighted layer-cake identities
   (`MeasureTheory.tsum_rpow_mul_weight_eq_lintegral`,
   `MeasureTheory.discreteWeightedLpENorm_rpow_eq_lintegral_distribution`).
+
+## References
+
+* Xuebing Hao, Shuai Yang, Baode Li, *The Hardy-Littlewood Maximal Operator on Discrete Weighted
+  Morrey Spaces*, arXiv:2309.00804 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

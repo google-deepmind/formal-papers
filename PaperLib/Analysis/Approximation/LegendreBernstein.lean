@@ -29,6 +29,12 @@ Wallis' product, together with its trigonometric form on `(0, π)`, the uniform 
 * `Polynomial.tendsto_shiftedLegendreOrthonormal_one`,
   `Polynomial.tendsto_mul_legendre_even_zero_sq`,
   `Polynomial.tendsto_shiftedLegendreOrthonormal_even_one_half_sq`.
+
+## References
+
+* Stjepan Salatovic, Sebastian Krumscheid, Florian Wittemann, Luise Kärger, *Reliable
+  Uncertainty Quantification for Fiber Orientation in Composite Molding Processes using
+  Multilevel Polynomial Surrogates*, arXiv:2412.08459 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

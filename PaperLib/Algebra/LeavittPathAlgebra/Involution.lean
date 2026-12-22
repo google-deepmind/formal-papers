@@ -2,8 +2,8 @@ module
 
 public import PaperLib.Algebra.LeavittPathAlgebra.Grading
 public import PaperLib.Algebra.Star.FormParameter
+public import Mathlib.Algebra.Star.PartialIsometry
 public import Mathlib.Algebra.Star.StarAlgHom
-public import TauCeti.Algebra.Star.PartialIsometry
 public import TauCeti.RepresentationTheory.Quiver.OneLoop.Basic
 
 import Mathlib.Algebra.Star.BigOperators
@@ -38,6 +38,11 @@ for self-adjoint Cuntz--Krieger families and canonical generators, and proves th
   `TauCeti.LeavittPathAlgebra.lift_map_star_iff_isSelfAdjoint`,
   `TauCeti.LeavittPathAlgebra.liftStarAlgHom`, `TauCeti.LeavittPathAlgebra.liftStarAlgEquiv`:
   universal `⋆`-algebra lifting and bijection with self-adjoint Cuntz--Krieger `E`-families.
+
+## References
+
+* Nguyen Huynh Thao Nhi, Huynh Viet Khanh, *Lie Algebras of Skew-Symmetric Elements in Simple
+  Leavitt path algebras*, arXiv:2503.19291 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,15 +345,15 @@ theorem IsSelfAdjoint.isStarProjection_vertex [Star A] {C : CuntzKriegerFamily E
 
 /-- Every real-arrow generator of a self-adjoint Cuntz--Krieger family is a partial isometry. -/
 theorem IsSelfAdjoint.isPartialIsometry_realArrow [Star A] {C : CuntzKriegerFamily E A}
-    (hC : C.IsSelfAdjoint) {u v : E} (e : u ⟶ v) : IsPartialIsometry (C.realArrow e) := by
-  rw [isPartialIsometry_iff, hC.star_realArrow e]
+    (hC : C.IsSelfAdjoint) {u v : E} (e : u ⟶ v) : IsStarPartialIsometry (C.realArrow e) := by
+  rw [isStarPartialIsometry_iff, hC.star_realArrow e]
   exact C.realArrow_mul_ghostArrow_mul_realArrow e
 
 /-- Under an involutive star operation, every ghost-arrow generator of a self-adjoint
 Cuntz--Krieger family is a partial isometry. -/
 theorem IsSelfAdjoint.isPartialIsometry_ghostArrow [InvolutiveStar A] {C : CuntzKriegerFamily E A}
-    (hC : C.IsSelfAdjoint) {u v : E} (e : u ⟶ v) : IsPartialIsometry (C.ghostArrow e) := by
-  rw [isPartialIsometry_iff, hC.star_ghostArrow e]
+    (hC : C.IsSelfAdjoint) {u v : E} (e : u ⟶ v) : IsStarPartialIsometry (C.ghostArrow e) := by
+  rw [isStarPartialIsometry_iff, hC.star_ghostArrow e]
   exact C.ghostArrow_mul_realArrow_mul_ghostArrow e
 
 /-- Every range idempotent `C.ghostArrow e * C.realArrow e` of a self-adjoint Cuntz--Krieger family
@@ -465,7 +470,7 @@ instance instIsStarClosedLeavittIdeal : (leavittIdeal R E).asIdeal.IsStarClosed 
 /-- Conjugate-linear `StarModule R (leavittPathAlgebra R E)` structure descended from
 `pathAlgebra R (Symmetrify E)`. -/
 instance instStarModule : StarModule R (leavittPathAlgebra R E) where
-  star_smul r x := Quotient.inductionOn' x fun a ↦ by
+  star_smul r x := Quotient.inductionOn x fun a ↦ by
     change Ideal.Quotient.mk (leavittIdeal R E).asIdeal (star (r • a)) =
       star r • star (Ideal.Quotient.mk (leavittIdeal R E).asIdeal a)
     rw [star_smul, ← Ideal.Quotient.mk_star]
@@ -543,27 +548,27 @@ theorem isStarProjection_ghostArrow_mul_realArrow {u v : E} (e : u ⟶ v) :
 /-- Every real-arrow generator `realArrow R e` in `leavittPathAlgebra R E` is a partial
 isometry. -/
 theorem isPartialIsometry_realArrow {u v : E} (e : u ⟶ v) :
-    IsPartialIsometry (realArrow R e) := by
+    IsStarPartialIsometry (realArrow R e) := by
   simpa only [canonicalCKFamily_realArrow] using
     (isSelfAdjoint_canonicalCKFamily R E).isPartialIsometry_realArrow e
 
 /-- Every ghost-arrow generator `ghostArrow R e` in `leavittPathAlgebra R E` is a partial
 isometry. -/
 theorem isPartialIsometry_ghostArrow {u v : E} (e : u ⟶ v) :
-    IsPartialIsometry (ghostArrow R e) := by
+    IsStarPartialIsometry (ghostArrow R e) := by
   simpa only [canonicalCKFamily_ghostArrow] using
     (isSelfAdjoint_canonicalCKFamily R E).isPartialIsometry_ghostArrow e
 
 /-- Every positive path element `realPath R p` in `leavittPathAlgebra R E` is a partial
 isometry. -/
 theorem isPartialIsometry_realPath {u v : E} (p : Path u v) :
-    IsPartialIsometry (realPath R p) := by
-  rw [isPartialIsometry_iff, star_realPath, realPath_mul_ghostPath_self, vertex_mul_realPath]
+    IsStarPartialIsometry (realPath R p) := by
+  rw [isStarPartialIsometry_iff, star_realPath, realPath_mul_ghostPath_self, vertex_mul_realPath]
 
 /-- Every reversed ghost-path element `ghostPath R p` in `leavittPathAlgebra R E` is a partial
 isometry. -/
 theorem isPartialIsometry_ghostPath {u v : E} (p : Path u v) :
-    IsPartialIsometry (ghostPath R p) := by
+    IsStarPartialIsometry (ghostPath R p) := by
   rw [← star_realPath]
   exact (isPartialIsometry_realPath R p).star
 
@@ -695,14 +700,14 @@ self-adjoint Cuntz--Krieger `E`-families in `A` and unital `R`-linear `⋆`-alge
 noncomputable def liftStarAlgEquiv :
     {C : CuntzKriegerFamily E A // C.IsSelfAdjoint} ≃
       (leavittPathAlgebra R E →⋆ₐ[R] A) where
-  toFun C := liftStarAlgHom R C.1 C.2
+  toFun C := liftStarAlgHom R C.val C.property
   invFun φ := ⟨(canonicalCKFamily R E).map φ, (isSelfAdjoint_canonicalCKFamily R E).map φ⟩
   left_inv _ := Subtype.ext <|
     CuntzKriegerFamily.ext_data (fun _ ↦ by simp) (fun _ ↦ by simp) (fun _ ↦ by simp)
   right_inv φ := (liftStarAlgHom_unique R _ _ φ (fun _ ↦ by simp) (fun _ ↦ by simp)).symm
 
 @[simp] theorem liftStarAlgEquiv_apply (C : {C : CuntzKriegerFamily E A // C.IsSelfAdjoint}) :
-    liftStarAlgEquiv R E A C = liftStarAlgHom R C.1 C.2 := by rw [liftStarAlgEquiv]; rfl
+    liftStarAlgEquiv R E A C = liftStarAlgHom R C.val C.property := by rw [liftStarAlgEquiv]; rfl
 
 @[simp] theorem liftStarAlgEquiv_symm_apply (φ : leavittPathAlgebra R E →⋆ₐ[R] A) :
     (liftStarAlgEquiv R E A).symm φ =

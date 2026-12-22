@@ -43,6 +43,11 @@ many elements `a` satisfying `a * b ∈ H_{i_{k+1}}`, whose pairwise quotients `
 * `AddSubgroup.not_infinite_iInf_redundant_cover_int`,
   `AddSubgroup.not_infinite_iInf_irredundant_cover_zmod_two_prod`: sharpness witnesses demonstrating
   the necessity of irredundancy and of `[Infinite G]`.
+
+## References
+
+* Martin Brandenburg, *A simple proof of the fundamental theorem of Galois theory*,
+  arXiv:2211.07508 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ private lemma exists_subset_card_infinite_iInter {ι : Type*} [DecidableEq ι] (
       exists_subset_card_infinite_iInter s H hcov hirr (k + 1) (Nat.succ_pos k)
         (Nat.le_of_succ_le hk_le)
     have hsdiff_ne : (s \ t).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp
       have hst : s ⊆ t := Finset.sdiff_eq_empty_iff_subset.mp hemp
       have hcard_le : s.card ≤ t.card := Finset.card_le_card hst

@@ -13,33 +13,33 @@ Reusable 1D summation-by-parts (SBP) and function-space summation-by-parts (FSBP
 directly on canonical Mathlib carriers (`Matrix (Fin N) (Fin N) ℝ`, `Fin N → ℝ`,
 `Submodule ℝ (ℝ → ℝ)`):
 
-1. **Boundary restriction and boundary operators** (`\label{def:sbp-boundary}`):
+1. **Boundary restriction and boundary operators**:
    the endpoint restriction matrix `boundaryRestriction`, diagonal boundary metric
    `boundaryMatrix`, lifted boundary matrix `sbpBoundaryOp`, explicit diagonal characterization for
    $N \ge 2$, and exact endpoint bilinear identity `boundary_bilinear_eq`.
-2. **Nodal evaluation, closed grids, and grid spacing** (`\label{def:sbp-closed-grid}`):
+2. **Nodal evaluation, closed grids, and grid spacing**:
    nodal evaluation `nodalEval`, nodal derivative `nodalDeriv`, closed strictly increasing grid
    predicate `IsClosedGrid` with endpoint/interval bounds, and maximum mesh spacing `gridSpacing`
    with positivity and length comparisons (`gridSpacing_pos_of_isClosedGrid`,
    `length_le_mul_gridSpacing_of_isClosedGrid`).
-3. **Diagonal-norm $\mathcal{F}$-exact FSBP operators** (`\label{def:sbp-fsbp-operator}`,
-   `\label{prop:sbp-discrete-ibp}`, `\label{lem:sbp-constants}`,
-   `\label{prop:sbp-stiffness-entries}`, `\label{thm:sbp-quadrature-exact}`):
+3. **Diagonal-norm $\mathcal{F}$-exact FSBP operators** (
+
+  ):
    stiffness matrix `stiffnessMatrix`, predicate `IsFSBPOperator`, recovery $D = P^{-1} Q$,
    discrete integration by parts (`IsFSBPOperator.discrete_ibp`), exact differentiation of
    constants (`IsFSBPOperator.mulVec_one_eq_zero`), skew-symmetry and diagonal structure of $Q$,
    exactness of the induced quadrature on $(uv)'$ (`IsFSBPOperator.quadrature_exact_deriv_mul`),
    and total weight identity $\sum_i p_i = x_R - x_L$ (`IsFSBPOperator.sum_weights_eq_length`).
 4. **Discrete $P$-inner product, $P$-norm, and discrete $L^2$ transfer**
-   (`\label{def:sbp-weighted-norm}`, `\label{prop:sbp-l2-transfer}`):
+:
    `weightedInner`, `weightedNormSq`, `weightedNorm`, single-element nodewise-to-$P$-norm bounds
    (`weightedNormSq_le_sum_mul_sq`, `weightedNorm_le_sqrt_sum_mul`), and multi-element global
    discrete $L^2$ error bounds (`global_weightedNormSq_le`, `global_weightedNorm_le`).
-5. **Matrix $\ell^\infty$ operator norm helper** (`\label{def:sbp-matrix-linfty}`):
+5. **Matrix $\ell^\infty$ operator norm helper**:
    `matrixLinftyNorm`, exact bridge `matrixLinftyNorm_eq_linfty_opNorm` to Mathlib's
    `Matrix.linftyOpNormedAddCommGroup`, row-sum characterization `matrixLinftyNorm_le_iff`, and
    componentwise action bound `abs_mulVec_le_matrixLinftyNorm`.
-6. **Non-vacuity and non-tautology witnesses** (`\label{prop:sbp-trapezoidal-witness}`):
+6. **Non-vacuity and non-tautology witnesses**:
    explicit 2-node trapezoidal SBP operator on $[0, 1]$ (`trapezoidalGrid`, `trapezoidalWeights`,
    `trapezoidalDiff`), positive witnesses `isClosedGrid_trapezoidalGrid` and
    `isFSBPOperator_trapezoidal`, and negative witnesses `not_isFSBPOperator_zero_trapezoidal` and
@@ -84,16 +84,16 @@ section BoundaryOperators
 last ($j = N - 1$) nodal values of a length-$N$ grid vector. -/
 def boundaryRestriction (N : ℕ) : Matrix (Fin 2) (Fin N) ℝ :=
   Matrix.of fun i j ↦
-    if i = 0 then (if j.1 = 0 then 1 else 0) else (if j.1 = N - 1 then 1 else 0)
+    if i = 0 then (if j.val = 0 then 1 else 0) else (if j.val = N - 1 then 1 else 0)
 
 theorem boundaryRestriction_def (N : ℕ) :
     boundaryRestriction N = Matrix.of fun i j ↦
-      if i = 0 then (if j.1 = 0 then 1 else 0) else (if j.1 = N - 1 then 1 else 0) := rfl
+      if i = 0 then (if j.val = 0 then 1 else 0) else (if j.val = N - 1 then 1 else 0) := rfl
 
 @[simp, grind =]
 theorem boundaryRestriction_apply (N : ℕ) (i : Fin 2) (j : Fin N) :
     boundaryRestriction N i j =
-      if i = 0 then (if j.1 = 0 then 1 else 0) else (if j.1 = N - 1 then 1 else 0) := rfl
+      if i = 0 then (if j.val = 0 then 1 else 0) else (if j.val = N - 1 then 1 else 0) := rfl
 
 /-- Boundary normal matrix $B = \mathrm{diag}(-1, 1) \in \mathbb{R}^{2 \times 2}$ encoding the
 outward unit normals at the left and right endpoints of a one-dimensional interval. -/
@@ -129,7 +129,7 @@ theorem sbpBoundaryOp_def (N : ℕ) :
 it is diagonal with $-1$ at $(0, 0)$, $+1$ at $(N - 1, N - 1)$, and $0$ elsewhere. -/
 theorem sbpBoundaryOp_apply_of_two_le {N : ℕ} (hN : 2 ≤ N) (i j : Fin N) :
     sbpBoundaryOp N i j =
-      if i = j then (if i.1 = 0 then -1 else if i.1 = N - 1 then 1 else 0) else 0 := by
+      if i = j then (if i.val = 0 then -1 else if i.val = N - 1 then 1 else 0) else 0 := by
   rw [sbpBoundaryOp_def]
   have hN1 : N - 1 ≠ 0 := by omega
   have h0N : 0 ≠ N - 1 := by omega
@@ -138,25 +138,26 @@ theorem sbpBoundaryOp_apply_of_two_le {N : ℕ} (hN : 2 ≤ N) (i j : Fin N) :
     boundaryMatrix_one_one, boundaryRestriction_apply, Fin.isValue]
   by_cases hij : i = j
   · subst hij
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp [hi0, h0N]
-    · by_cases hiN : i.1 = N - 1
+    · by_cases hiN : i.val = N - 1
       · simp [hiN, hN1]
       · simp [hi0, hiN]
-  · have hval : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
-    by_cases hi0 : i.1 = 0
-    · have hj0 : j.1 ≠ 0 := by omega
-      by_cases hjN : j.1 = N - 1 <;> simp [hij, hi0, hj0, hjN, hN1, h0N]
-    · by_cases hiN : i.1 = N - 1
-      · have hjN : j.1 ≠ N - 1 := by omega
-        by_cases hj0 : j.1 = 0 <;> simp [hij, hiN, hj0, hjN, hN1, h0N]
+  · have hval : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
+    by_cases hi0 : i.val = 0
+    · have hj0 : j.val ≠ 0 := by omega
+      by_cases hjN : j.val = N - 1 <;> simp [hij, hi0, hj0, hjN, hN1, h0N]
+    · by_cases hiN : i.val = N - 1
+      · have hjN : j.val ≠ N - 1 := by omega
+        by_cases hj0 : j.val = 0 <;> simp [hij, hiN, hj0, hjN, hN1, h0N]
       · simp [hij, hi0, hiN]
 
 /-- For $N \ge 2$, the lifted SBP boundary matrix equals
 $\mathrm{diag}(-1, 0, \dots, 0, 1) \in \mathbb{R}^{N \times N}$. -/
 theorem sbpBoundaryOp_eq_diagonal {N : ℕ} (hN : 2 ≤ N) :
     sbpBoundaryOp N =
-      Matrix.diagonal (fun i : Fin N ↦ if i.1 = 0 then -1 else if i.1 = N - 1 then 1 else 0) := by
+      Matrix.diagonal (fun i : Fin N ↦ if i.val = 0 then -1 else if i.val =
+        N - 1 then 1 else 0) := by
   ext i j
   rw [sbpBoundaryOp_apply_of_two_le hN, Matrix.diagonal_apply]
 
@@ -181,7 +182,7 @@ theorem sbpBoundaryOp_apply_of_ne {N : ℕ} (hN : 2 ≤ N) {i j : Fin N} (hij : 
 
 /-- Interior diagonal entries of `sbpBoundaryOp N` vanish for $N \ge 2$. -/
 theorem sbpBoundaryOp_apply_interior {N : ℕ} (hN : 2 ≤ N) {i : Fin N}
-    (hi0 : 0 < i.1) (hiN : i.1 < N - 1) : sbpBoundaryOp N i i = 0 := by
+    (hi0 : 0 < i.val) (hiN : i.val < N - 1) : sbpBoundaryOp N i i = 0 := by
   rw [sbpBoundaryOp_apply_of_two_le hN]
   simp [hi0.ne', hiN.ne]
 
@@ -192,7 +193,7 @@ theorem boundaryRestriction_mulVec_zero {N : ℕ} (hN : 0 < N) (u : Fin N → �
   rw [Finset.sum_eq_single ⟨0, hN⟩]
   · simp
   · intro j _ hj
-    have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+    have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
     simp [hj0]
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
@@ -205,7 +206,7 @@ theorem boundaryRestriction_mulVec_one {N : ℕ} (hN : 0 < N) (u : Fin N → ℝ
   rw [Finset.sum_eq_single ⟨N - 1, by omega⟩]
   · simp
   · intro j _ hj
-    have hjN : j.1 ≠ N - 1 := fun h ↦ hj (Fin.ext h)
+    have hjN : j.val ≠ N - 1 := fun h ↦ hj (Fin.ext h)
     simp [hjN]
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
@@ -357,7 +358,7 @@ theorem mem_Icc (h : IsClosedGrid xL xR x) (i : Fin N) : x i ∈ Set.Icc xL xR :
   have hmono := h.strictMono.monotone
   constructor
   · rw [← h.left_eq]
-    exact hmono (Fin.mk_le_mk.mpr (Nat.zero_le i.1))
+    exact hmono (Fin.mk_le_mk.mpr (Nat.zero_le i.val))
   · rw [← h.right_eq]
     exact hmono (Fin.mk_le_mk.mpr (by omega))
 
@@ -374,11 +375,11 @@ end IsClosedGrid
 $x : \mathrm{Fin}\;N \to \mathbb{R}$ (equal to $0$ when $N \le 1$). -/
 noncomputable def gridSpacing {N : ℕ} (x : Fin N → ℝ) : ℝ :=
   (((Finset.univ : Finset (Fin (N - 1))).sup
-    (fun i ↦ ‖x ⟨i.1 + 1, by omega⟩ - x ⟨i.1, by omega⟩‖₊) : ℝ≥0) : ℝ)
+    (fun i ↦ ‖x ⟨i.val + 1, by omega⟩ - x ⟨i.val, by omega⟩‖₊) : ℝ≥0) : ℝ)
 
 theorem gridSpacing_def {N : ℕ} (x : Fin N → ℝ) :
     gridSpacing x = (((Finset.univ : Finset (Fin (N - 1))).sup
-      (fun i ↦ ‖x ⟨i.1 + 1, by omega⟩ - x ⟨i.1, by omega⟩‖₊) : ℝ≥0) : ℝ) := rfl
+      (fun i ↦ ‖x ⟨i.val + 1, by omega⟩ - x ⟨i.val, by omega⟩‖₊) : ℝ≥0) : ℝ) := rfl
 
 /-- Grid spacing is always non-negative. -/
 theorem gridSpacing_nonneg {N : ℕ} (x : Fin N → ℝ) : 0 ≤ gridSpacing x :=
@@ -386,13 +387,13 @@ theorem gridSpacing_nonneg {N : ℕ} (x : Fin N → ℝ) : 0 ≤ gridSpacing x :
 
 /-- Every consecutive node gap $|x_{i + 1} - x_i|$ is bounded above by `gridSpacing x`. -/
 theorem abs_sub_succ_le_gridSpacing {N : ℕ} (x : Fin N → ℝ) (i : Fin (N - 1)) :
-    |x ⟨i.1 + 1, by omega⟩ - x ⟨i.1, by omega⟩| ≤ gridSpacing x := by
-  have hle : ‖x ⟨i.1 + 1, by omega⟩ - x ⟨i.1, by omega⟩‖₊ ≤
+    |x ⟨i.val + 1, by omega⟩ - x ⟨i.val, by omega⟩| ≤ gridSpacing x := by
+  have hle : ‖x ⟨i.val + 1, by omega⟩ - x ⟨i.val, by omega⟩‖₊ ≤
       (Finset.univ : Finset (Fin (N - 1))).sup
-        (fun j ↦ ‖x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩‖₊) :=
-    Finset.le_sup (f := fun j : Fin (N - 1) ↦ ‖x ⟨j.1 + 1, by omega⟩ - x ⟨j.1, by omega⟩‖₊)
+        (fun j ↦ ‖x ⟨j.val + 1, by omega⟩ - x ⟨j.val, by omega⟩‖₊) :=
+    Finset.le_sup (f := fun j : Fin (N - 1) ↦ ‖x ⟨j.val + 1, by omega⟩ - x ⟨j.val, by omega⟩‖₊)
       (Finset.mem_univ i)
-  have hcoe : ((‖x ⟨i.1 + 1, by omega⟩ - x ⟨i.1, by omega⟩‖₊ : ℝ≥0) : ℝ) ≤ gridSpacing x :=
+  have hcoe : ((‖x ⟨i.val + 1, by omega⟩ - x ⟨i.val, by omega⟩‖₊ : ℝ≥0) : ℝ) ≤ gridSpacing x :=
     NNReal.coe_le_coe.mpr hle
   simpa [Real.norm_eq_abs] using hcoe
 
@@ -416,16 +417,16 @@ theorem gridSpacing_le_length_of_isClosedGrid {N : ℕ} {xL xR : ℝ} {x : Fin N
   rw [← NNReal.coe_mk (xR - xL) hlen, NNReal.coe_le_coe]
   refine Finset.sup_le fun i _ ↦ ?_
   rw [← NNReal.coe_le_coe]
-  simpa [Real.norm_eq_abs] using h.abs_sub_le ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩
+  simpa [Real.norm_eq_abs] using h.abs_sub_le ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩
 
 private theorem sum_succ_sub_fin_succ (m : ℕ) (x : Fin (m + 1) → ℝ) :
-    ∑ i : Fin m, (x ⟨i.1 + 1, by omega⟩ - x ⟨i.1, by omega⟩) =
+    ∑ i : Fin m, (x ⟨i.val + 1, by omega⟩ - x ⟨i.val, by omega⟩) =
       x ⟨m, by omega⟩ - x ⟨0, by omega⟩ := by
   induction m with
   | zero => simp
   | succ m ih =>
     rw [Fin.sum_univ_castSucc]
-    have hprev := ih (fun j : Fin (m + 1) ↦ x ⟨j.1, by omega⟩)
+    have hprev := ih (fun j : Fin (m + 1) ↦ x ⟨j.val, by omega⟩)
     simp only [Fin.val_castSucc, Fin.val_last] at hprev ⊢
     linarith
 
@@ -435,17 +436,17 @@ theorem length_le_mul_gridSpacing_of_isClosedGrid {N : ℕ} {xL xR : ℝ} {x : F
     (h : IsClosedGrid xL xR x) : xR - xL ≤ ((N - 1 : ℕ) : ℝ) * gridSpacing x := by
   have hN := h.two_le
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, N = m + 1 := ⟨N - 1, by omega⟩
-  have htele : ∑ i : Fin m, (x ⟨i.1 + 1, by omega⟩ - x ⟨i.1, by omega⟩) = xR - xL := by
+  have htele : ∑ i : Fin m, (x ⟨i.val + 1, by omega⟩ - x ⟨i.val, by omega⟩) = xR - xL := by
     rw [sum_succ_sub_fin_succ m x]
     have hR : x ⟨m, by omega⟩ = xR := by simpa using h.right_eq
     have hL : x ⟨0, by omega⟩ = xL := h.left_eq
     rw [hR, hL]
   rw [Nat.add_sub_cancel, ← htele]
   calc
-    ∑ i : Fin m, (x ⟨i.1 + 1, by omega⟩ - x ⟨i.1, by omega⟩)
+    ∑ i : Fin m, (x ⟨i.val + 1, by omega⟩ - x ⟨i.val, by omega⟩)
       ≤ ∑ _i : Fin m, gridSpacing x := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
-        have hle := abs_sub_succ_le_gridSpacing x (⟨i.1, by omega⟩ : Fin (m + 1 - 1))
+        have hle := abs_sub_succ_le_gridSpacing x (⟨i.val, by omega⟩ : Fin (m + 1 - 1))
         exact (le_abs_self _).trans hle
     _ = (m : ℝ) * gridSpacing x := by
         simp [Finset.sum_const, nsmul_eq_mul]
@@ -577,7 +578,7 @@ theorem stiffness_skew_of_ne (h : IsFSBPOperator F x p D) (hN : 2 ≤ N)
 
 /-- Interior diagonal entries of the stiffness matrix $Q$ vanish for $N \ge 2$. -/
 theorem stiffness_diag_interior (h : IsFSBPOperator F x p D) (hN : 2 ≤ N)
-    {i : Fin N} (hi0 : 0 < i.1) (hiN : i.1 < N - 1) :
+    {i : Fin N} (hi0 : 0 < i.val) (hiN : i.val < N - 1) :
     stiffnessMatrix p D i i = 0 := by
   have hii_eq := congr_fun (congr_fun h.sbp_eq i) i
   simp only [Matrix.add_apply, Matrix.transpose_apply,

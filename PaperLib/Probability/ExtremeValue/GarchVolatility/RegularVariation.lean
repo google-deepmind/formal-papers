@@ -29,6 +29,11 @@ GARCH(1,1) volatility blocks (`ProbabilityTheory.tendsto_garchBlock_div_tail`,
 
 Follows the GARCH(1,1) multivariate regular variation theory of Basrak–Davis–Mikosch (2002) and
 Mikosch–Rezapour (2013) (`sec:garch-mrv-spectral`).
+
+## References
+
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

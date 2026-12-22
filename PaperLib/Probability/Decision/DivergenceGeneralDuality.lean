@@ -14,7 +14,8 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Data.EReal.Operations
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 
 /-!
 # Perspective Excess, Bounded Strong Duality, and Endpoint Behavior
@@ -40,6 +41,11 @@ probability spaces $(\Omega, P)$:
 * `ProbabilityTheory.fDivRisk_eq_iSup_density_of_bdd`
 * `ProbabilityTheory.fDivRisk_eq_integral_of_forall_gt_one_eq_top`
 * `ProbabilityTheory.exists_subgrad_one_of_interior`
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,12 +277,12 @@ theorem fDivRisk_eq_iSup_density_of_bdd {P : Measure Ω} [IsProbabilityMeasure P
         linarith [(hX₁_bdd ω).2]
       have hfloor_lt : ∀ ω, Nat.floor ((X₁ ω + M') / h) < N := fun ω ↦
         (Nat.floor_lt (hX₁_nonneg ω)).mpr (hX₁_lt_N ω)
-      have hidx_eq : ∀ ω, (idx ω).1 = Nat.floor ((X₁ ω + M') / h) := fun ω ↦
+      have hidx_eq : ∀ ω, (idx ω).val = Nat.floor ((X₁ ω + M') / h) := fun ω ↦
         min_eq_left (Nat.le_sub_one_of_lt (hfloor_lt ω))
       have hidx_meas : Measurable idx := by
         refine measurable_to_countable' fun i ↦ ?_
         have hpre : idx ⁻¹' {i} =
-            {ω : Ω | ((i.1 : ℝ) ≤ (X₁ ω + M') / h) ∧ (X₁ ω + M') / h < ((i.1 : ℝ) + 1)} := by
+            {ω : Ω | ((i.val : ℝ) ≤ (X₁ ω + M') / h) ∧ (X₁ ω + M') / h < ((i.val : ℝ) + 1)} := by
           ext ω
           simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq, Fin.ext_iff,
             hidx_eq ω]

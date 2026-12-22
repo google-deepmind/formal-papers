@@ -969,8 +969,8 @@ theorem exists_contDiff_outwardNormal_and_gaussGreen
     obtain ⟨z, hzs, hxz⟩ := mem_iUnion₂.mp (ht_cov_set hx)
     exact mem_biUnion (ht_fin.mem_toFinset.mpr hzs) hxz
   choose chartOf hchart_center _ hchart_cd _ _ hchart_match using
-    fun (z : t) ↦ hcharts z.1 (ht_sub z.1 z.2)
-  let U : Option t → Set Euclid3 := fun i ↦ i.elim Ω₁ fun z ↦ ball z.1 r₀
+    fun (z : t) ↦ hcharts z.val (ht_sub z.val z.property)
+  let U : Option t → Set Euclid3 := fun i ↦ i.elim Ω₁ fun z ↦ ball z.val r₀
   have hUo : ∀ i, IsOpen (U i) := by
     rintro (_ | z)
     · exact hopen
@@ -1013,7 +1013,7 @@ theorem exists_contDiff_outwardNormal_and_gaussGreen
       ext x; simp [ν]
     rw [hEq]
     exact HasCompactSupport.finset_sum fun z _ ↦ (hρ_cpt (some z)).smul_right
-  have hν_eq_chart : ∀ (z : t) {x : Euclid3}, x ∈ frontier Ω₁ → x ∈ ball z.1 r₀ →
+  have hν_eq_chart : ∀ (z : t) {x : Euclid3}, x ∈ frontier Ω₁ → x ∈ ball z.val r₀ →
       ν x = chartOutwardNormal (chartOf z) x := by
     intro z x hxF hxz
     have hterm : ∀ w : t,
@@ -1022,7 +1022,7 @@ theorem exists_contDiff_outwardNormal_and_gaussGreen
       intro w
       by_cases h0 : ρ (some w) x = 0
       · simp [h0]
-      · have hxw : x ∈ ball w.1 r₀ := hρ (some w) (subset_tsupport _ h0)
+      · have hxw : x ∈ ball w.val r₀ := hρ (some w) (subset_tsupport _ h0)
         rw [chartOutwardNormal_eq_on_overlap hr₀ hM.le (hchart_cd w) (hchart_cd z)
           (hchart_match w) (hchart_match z) hxF
           (by rwa [hchart_center w]) (by rwa [hchart_center z])]
@@ -1123,7 +1123,7 @@ theorem exists_contDiff_outwardNormal_and_gaussGreen
           fun x hxF ↦ ?_
         by_cases h0 : ρ (some z) x = 0
         · simp [h0]
-        · have hxz : x ∈ ball z.1 r₀ := hρ (some z) (subset_tsupport _ h0)
+        · have hxz : x ∈ ball z.val r₀ := hρ (some z) (subset_tsupport _ h0)
           rw [real_inner_smul_left, hν_eq_chart z hxF hxz]
     _ = ∫ x in frontier Ω₁, ∑ z : t, ρ (some z) x * ⟪F x, ν x⟫_ℝ ∂(μHE[2] : Measure Euclid3) :=
         (integral_finsetSum _ fun z _ ↦ hint_bd z).symm

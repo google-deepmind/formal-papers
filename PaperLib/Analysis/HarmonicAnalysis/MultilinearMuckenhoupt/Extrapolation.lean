@@ -506,7 +506,7 @@ private lemma sliceG_doubling_and_balls [OpensMeasurableSpace X] {D : ℝ≥0}
   obtain ⟨hG_m, hG_pos, _, hG_upper, _⟩ := sliceG_props hpq i₀ hw
   rcases eq_or_lt_of_le hS_le with hS1 | hSlt
   · have hempty : Finset.univ.erase i₀ = ∅ := by
-      by_contra hne; obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      by_contra hne; obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have := Finset.sum_pos (fun k _ ↦ hpq.alphaCoord_pos k) ⟨j, hj⟩; linarith
     have hμG : μ.withDensity G = μ := by
       rw [show G = 1 by ext x; simp [G, sliceG, hempty, ENNReal.one_rpow], withDensity_one]

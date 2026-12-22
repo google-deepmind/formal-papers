@@ -36,6 +36,11 @@ $H / \ker(\phi)$, the Uniform Curtis–Hedlund Theorem, and the Linear Curtis–
   $\mathbb{K}$ and the 4-way Linear Curtis–Hedlund Theorem (linear $\phi$-cellular automaton,
   uniformly continuous, continuous, and continuous at $0$).
 * Non-vacuity and separation witnesses on `Multiplicative ℤ` and `ZMod 2`.
+
+## References
+
+* Tawfiq Hamed, Mohammad Saleh, *On Cellular Automata*, arXiv:2502.19372 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,20 +154,20 @@ there exists a local rule `μ : (S → A) → A` with
 `τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.1)` for all `x : G → A` and `h : H`. -/
 def HasPhiMemorySet (φ : H →* G) (τ : (G → A) → (H → A)) (S : Finset G) : Prop :=
   ∃ μ : (S → A) → A, ∀ (x : G → A) (h : H),
-    τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.1)
+    τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.val)
 
 /-- Definitional expansion of `HasPhiMemorySet`. -/
 theorem hasPhiMemorySet_def (φ : H →* G) (τ : (G → A) → (H → A)) (S : Finset G) :
     HasPhiMemorySet φ τ S =
       (∃ μ : (S → A) → A, ∀ (x : G → A) (h : H),
-        τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.1)) := rfl
+        τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.val)) := rfl
 
 /-- Logical characterization of `HasPhiMemorySet`. -/
 @[simp, grind =]
 theorem hasPhiMemorySet_iff {φ : H →* G} {τ : (G → A) → (H → A)} {S : Finset G} :
     HasPhiMemorySet φ τ S ↔
       ∃ μ : (S → A) → A, ∀ (x : G → A) (h : H),
-        τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.1) := Iff.rfl
+        τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.val) := Iff.rfl
 
 /-- A map `τ : (G → A) → (H → A)` is a **$\phi$-cellular automaton** for `φ : H →* G` if it
 admits a finite memory set `S : Finset G`. -/
@@ -182,12 +187,13 @@ theorem isPhiCellularAutomaton_iff {φ : H →* G} {τ : (G → A) → (H → A)
 theorem isPhiCellularAutomaton_iff_exists_finite_set {φ : H →* G} {τ : (G → A) → (H → A)} :
     IsPhiCellularAutomaton φ τ ↔
       ∃ S : Set G, S.Finite ∧ ∃ μ : (S → A) → A, ∀ (x : G → A) (h : H),
-        τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.1) := by
+        τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.val) := by
   constructor
   · rintro ⟨S, μ, hτ⟩
     exact ⟨(S : Set G), S.finite_toSet, μ, hτ⟩
   · rintro ⟨S, hS, μ, hτ⟩
-    refine ⟨hS.toFinset, fun p ↦ μ (fun s : S ↦ p ⟨s.1, hS.mem_toFinset.mpr s.2⟩), fun x h ↦ ?_⟩
+    refine ⟨hS.toFinset, fun p ↦ μ
+        (fun s : S ↦ p ⟨s.val, hS.mem_toFinset.mpr s.property⟩), fun x h ↦ ?_⟩
     rw [hτ x h]
 
 /-- A map `τ : (G → A) → (H → A)` is **$\phi$-equivariant** if
@@ -226,12 +232,12 @@ theorem IsPhiCellularAutomaton.continuous [TopologicalSpace A] [DiscreteTopology
   obtain ⟨S, μ, hmem⟩ := hτ
   refine continuous_pi fun h ↦ ?_
   have hfn : (fun x : G → A ↦ τ x h) =
-      μ ∘ (fun (x : G → A) (s : S) ↦ shiftAction (φ h⁻¹) x s.1) := by
+      μ ∘ (fun (x : G → A) (s : S) ↦ shiftAction (φ h⁻¹) x s.val) := by
     funext x
     exact hmem x h
   rw [hfn]
   refine continuous_of_discreteTopology.comp ?_
-  exact continuous_pi fun s ↦ (continuous_apply s.1).comp (continuous_shiftAction_apply (φ h⁻¹))
+  exact continuous_pi fun s ↦ (continuous_apply s.val).comp (continuous_shiftAction_apply (φ h⁻¹))
 
 /-- A $\phi$-equivariant map `τ` has memory set `S` if and only if `x ↦ τ x 1` is constant on
 every cylinder `cylinderNeighborhood x S` (assuming `A` is nonempty). -/
@@ -245,7 +251,7 @@ theorem hasPhiMemorySet_iff_eval_one_const_on_cylinder [Nonempty A]
     rw [hmem y 1, hmem x 1]
     congr 1
     funext s
-    simpa only [shiftAction_apply, inv_one, map_one, one_mul] using hy s.1 s.2
+    simpa only [shiftAction_apply, inv_one, map_one, one_mul] using hy s.val s.property
   · intro hconst
     let ext : (S → A) → (G → A) := fun p g ↦
       if hg : g ∈ S then p ⟨g, hg⟩ else Classical.arbitrary A
@@ -255,7 +261,7 @@ theorem hasPhiMemorySet_iff_eval_one_const_on_cylinder [Nonempty A]
       simpa only [shiftAction_apply, inv_inv, mul_one] using h1
     rw [← hshift]
     refine (hconst (shiftAction (φ h⁻¹) x)
-      (ext fun s ↦ shiftAction (φ h⁻¹) x s.1) fun s hs ↦ ?_).symm
+      (ext fun s ↦ shiftAction (φ h⁻¹) x s.val) fun s hs ↦ ?_).symm
     simp only [ext]
     split_ifs
     rfl
@@ -375,12 +381,13 @@ theorem IsPhiCellularAutomaton.comp {K : Type*} [Group K]
   obtain ⟨S₂, μ₂, hmem₂⟩ := h₂
   let S : Finset G := S₁.biUnion fun k ↦ S₂.image fun s ↦ ψ₂ k * s
   refine ⟨S, fun p ↦ μ₁ fun k : S₁ ↦ μ₂ fun s : S₂ ↦
-      p ⟨ψ₂ k.1 * s.1, Finset.mem_biUnion.mpr ⟨k.1, k.2, Finset.mem_image.mpr ⟨s.1, s.2, rfl⟩⟩⟩,
+      p ⟨ψ₂ k.val * s.val, Finset.mem_biUnion.mpr ⟨k.val, k.property, Finset.mem_image.mpr ⟨s.val,
+          s.property, rfl⟩⟩⟩,
     fun x h ↦ ?_⟩
   simp only [Function.comp_apply, hmem₁ (τ₂ x) h]
   congr 1
   funext k
-  rw [shiftAction_apply, hmem₂ x ((ψ₁ h⁻¹)⁻¹ * k.1)]
+  rw [shiftAction_apply, hmem₂ x ((ψ₁ h⁻¹)⁻¹ * k.val)]
   simp only [shiftAction_apply, MonoidHom.comp_apply, map_inv, inv_inv, map_mul, mul_assoc]
 
 /-- Factorization of any $\phi$-cellular automaton through $H / \ker(\phi)$: if `τ` is a
@@ -393,7 +400,7 @@ theorem IsPhiCellularAutomaton.exists_quotient_factorization {φ : H →* G}
       τ = phiPullback (QuotientGroup.mk' φ.ker) ∘ τ₂ := by
   obtain ⟨S, μ, hmem⟩ := hτ
   let τ₂ : (G → A) → ((H ⧸ φ.ker) → A) :=
-    fun x q ↦ μ (fun s : S ↦ shiftAction (QuotientGroup.kerLift φ q⁻¹) x s.1)
+    fun x q ↦ μ (fun s : S ↦ shiftAction (QuotientGroup.kerLift φ q⁻¹) x s.val)
   refine ⟨τ₂, ⟨S, μ, fun _ _ ↦ rfl⟩, funext fun x ↦ funext fun h ↦ ?_⟩
   simp only [Function.comp_apply, phiPullback_apply, τ₂]
   rw [hmem x h]
@@ -432,7 +439,7 @@ theorem IsPhiCellularAutomaton.uniformContinuous {φ : H →* G} {τ : (G → A)
   congr 1
   funext s
   simp only [shiftAction_apply, map_inv, inv_inv]
-  exact hp (φ h * s.1) (Finset.mem_image_of_mem _ s.2)
+  exact hp (φ h * s.val) (Finset.mem_image_of_mem _ s.property)
 
 /-- For any $\phi$-cellular automaton `τ`, the coordinate evaluation map `x ↦ τ x 1` is uniformly
 continuous. -/
@@ -462,7 +469,7 @@ theorem isPhiCellularAutomaton_iff_uniformContinuous_and_isPhiEquivariant [Nonem
     refine hUV ?_
     have hid : SetRel.id ⊆ U := by
       simpa only [DiscreteUniformity.eq_principal_setRelId A, Filter.mem_principal] using hU
-    exact hid (hy g.1 (hS.mem_toFinset.mpr g.2))
+    exact hid (hy g.val (hS.mem_toFinset.mpr g.property))
   rw [← hsub] at hxy
   exact hxy
 
@@ -499,7 +506,7 @@ theorem hasPhiMemorySet_isLinearMap_iff (𝕂 : Type*) [Field 𝕂] {G H V : Typ
     {φ : H →* G} {τ : (G → V) → (H → V)} {S : Finset G} (hMem : HasPhiMemorySet φ τ S) :
     IsLinearMap 𝕂 τ ↔
       ∃ μ : (S → V) →ₗ[𝕂] V, ∀ (x : G → V) (h : H),
-        τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.1) := by
+        τ x h = μ (fun s : S ↦ shiftAction (φ h⁻¹) x s.val) := by
   classical
   constructor
   · intro hLin
@@ -510,7 +517,7 @@ theorem hasPhiMemorySet_isLinearMap_iff (𝕂 : Type*) [Field 𝕂] {G H V : Typ
       rw [hτ (ext p) 1]
       congr 1
       funext s
-      simp [ext, s.2]
+      simp [ext, s.property]
     have hext_add : ∀ p q : S → V, ext (p + q) = ext p + ext q := by
       intro p q
       funext g
@@ -640,7 +647,7 @@ theorem exists_not_uniformContinuous_eval_one_witness (A : Type*)
     refine hUV ?_
     have hid : SetRel.id ⊆ U := by
       simpa only [DiscreteUniformity.eq_principal_setRelId A, Filter.mem_principal] using hU
-    have hne : g.1 ≠ g₀ := fun heq ↦ hg₀ (hS.mem_toFinset.mpr (heq ▸ g.2))
+    have hne : g.val ≠ g₀ := fun heq ↦ hg₀ (hS.mem_toFinset.mpr (heq ▸ g.property))
     exact hid (by simp [x₀, y₀, hne])
   rw [← hsub] at hyx
   have heq : τ y₀ 1 = τ x₀ 1 := hyx

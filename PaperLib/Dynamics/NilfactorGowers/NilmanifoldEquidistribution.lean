@@ -449,7 +449,7 @@ private lemma norm_pos_step_block_avg_sub_integral_le
   have _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup (𝓡 1) ∞
   have _ : Γ.IsNilmanifoldLattice s := hX.2.2.2.2.2.2.2.1
   have _ : CompactSpace (G ⧸ Γ) :=
-    (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient Γ).2
+    (_root_.Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient Γ).2
   have hint_shift (τ : G) : Integrable (fun u ↦ Φ (τ • u)) μ :=
     (hΦ_cont.comp (Homeomorph.smul τ).continuous).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
@@ -586,7 +586,10 @@ theorem one_dim_orbit_dichotomy {F : ℕ → Subgroup G} {Γ : Subgroup G}
   have hlip1 := hX.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   have _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup (𝓡 1) ∞
   have _ : Γ.IsNilmanifoldLattice 1 := hX.2.2.2.2.2.2.2.1
-  have hΓ_closed : IsClosed (Γ : Set G) := Subgroup.IsUniformLattice.isClosed Γ
+  have
+    hΓ_closed
+    : IsClosed
+      (Γ : Set G) := _root_.Subgroup.IsUniformLattice.isClosed Γ
   obtain ⟨α₀, α₁, hg_eq⟩ := exists_linear_oneDimExp_of_poly hX hg
   set P : ℕ := ⌊2 / δ⌋₊ + 1
   have hP_gt : 2 / δ < (P : ℝ) := by dsimp only [P]; push_cast; exact Nat.lt_floor_add_one _

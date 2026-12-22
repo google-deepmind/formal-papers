@@ -37,6 +37,11 @@ the signed Cartesian (box) product and the real adjacency spectral formulas for 
   `SimpleGraph.SignedGraph.AreCospectral.neps`,
   `SimpleGraph.SignedGraph.spectrumMultiset_boxProd`,
   `SimpleGraph.SignedGraph.HasSymmetricSpectrum.boxProd`.
+
+## References
+
+* Farzaneh Ramezani, *Some non-sign-symmetric signed graphs with symmetric spectrum*,
+  arXiv:1909.06821 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,13 +162,14 @@ variable {ι : Type*} [Fintype ι] {V : ι → Type*}
 @[expose] def nepsSingle (S : ∀ i, SignedGraph (V i)) (β : ι → Fin 2) :
     SignedGraph (∀ i, V i) where
   ground := SimpleGraph.nepsSingle (fun i ↦ (S i).ground) β
-  sign e := ∏ i : ι, if h1 : β i = 1 then (S i).sign ⟨Sym2.map (fun u ↦ u i) e.1,
-    Sym2.ind (fun _ _ h ↦ (S i).ground.mem_edgeSet.mpr ((h.2 i).2 h1)) e.1 e.2⟩ else 1
+  sign e := ∏ i : ι, if h1 : β i = 1 then (S i).sign ⟨Sym2.map (fun u ↦ u i) e.val,
+    Sym2.ind (fun _ _ h ↦ (S i).ground.mem_edgeSet.mpr ((h.2 i).2 h1)) e.val e.property⟩ else 1
 
 theorem nepsSingle_def (S : ∀ i, SignedGraph (V i)) (β : ι → Fin 2) :
     nepsSingle S β = ⟨SimpleGraph.nepsSingle (fun i ↦ (S i).ground) β, fun e ↦
-      ∏ i : ι, if h1 : β i = 1 then (S i).sign ⟨Sym2.map (fun u ↦ u i) e.1,
-        Sym2.ind (fun _ _ h ↦ (S i).ground.mem_edgeSet.mpr ((h.2 i).2 h1)) e.1 e.2⟩ else 1⟩ := rfl
+      ∏ i : ι, if h1 : β i = 1 then (S i).sign ⟨Sym2.map (fun u ↦ u i) e.val,
+        Sym2.ind (fun _ _ h ↦ (S i).ground.mem_edgeSet.mpr
+            ((h.2 i).2 h1)) e.val e.property⟩ else 1⟩ := rfl
 
 @[simp, grind =] theorem ground_nepsSingle (S : ∀ i, SignedGraph (V i)) (β : ι → Fin 2) :
     (nepsSingle S β).ground = SimpleGraph.nepsSingle (fun i ↦ (S i).ground) β := rfl
@@ -178,15 +184,15 @@ theorem nepsSingle_def (S : ∀ i, SignedGraph (V i)) (β : ι → Fin 2) :
     SignedGraph (∀ i, V i) where
   ground := SimpleGraph.neps (fun i ↦ (S i).ground) B
   sign e :=
-    let he : ∃ β ∈ B, e.1 ∈ (SimpleGraph.nepsSingle (fun i ↦ (S i).ground) β).edgeSet :=
-      Sym2.ind (fun _ _ h ↦ h) e.1 e.2
-    (nepsSingle S (Classical.choose he)).sign ⟨e.1, (Classical.choose_spec he).2⟩
+    let he : ∃ β ∈ B, e.val ∈ (SimpleGraph.nepsSingle (fun i ↦ (S i).ground) β).edgeSet :=
+      Sym2.ind (fun _ _ h ↦ h) e.val e.property
+    (nepsSingle S (Classical.choose he)).sign ⟨e.val, (Classical.choose_spec he).2⟩
 
 theorem neps_def (S : ∀ i, SignedGraph (V i)) (B : Finset (ι → Fin 2)) :
     neps S B = ⟨SimpleGraph.neps (fun i ↦ (S i).ground) B, fun e ↦
-      let he : ∃ β ∈ B, e.1 ∈ (SimpleGraph.nepsSingle (fun i ↦ (S i).ground) β).edgeSet :=
-        Sym2.ind (fun _ _ h ↦ h) e.1 e.2
-      (nepsSingle S (Classical.choose he)).sign ⟨e.1, (Classical.choose_spec he).2⟩⟩ := rfl
+      let he : ∃ β ∈ B, e.val ∈ (SimpleGraph.nepsSingle (fun i ↦ (S i).ground) β).edgeSet :=
+        Sym2.ind (fun _ _ h ↦ h) e.val e.property
+      (nepsSingle S (Classical.choose he)).sign ⟨e.val, (Classical.choose_spec he).2⟩⟩ := rfl
 
 @[simp, grind =] theorem ground_neps (S : ∀ i, SignedGraph (V i)) (B : Finset (ι → Fin 2)) :
     (neps S B).ground = SimpleGraph.neps (fun i ↦ (S i).ground) B := rfl
@@ -228,18 +234,18 @@ variable {V₁ V₂ : Type*}
   ground := S₁.ground □ S₂.ground
   sign e := by
     classical
-    exact if h₁ : Sym2.map Prod.fst e.1 ∈ S₁.ground.edgeSet then
-      S₁.sign ⟨Sym2.map Prod.fst e.1, h₁⟩ else S₂.sign ⟨Sym2.map Prod.snd e.1,
+    exact if h₁ : Sym2.map Prod.fst e.val ∈ S₁.ground.edgeSet then
+      S₁.sign ⟨Sym2.map Prod.fst e.val, h₁⟩ else S₂.sign ⟨Sym2.map Prod.snd e.val,
       Sym2.ind (fun _ _ hxy hn ↦ hxy.elim (fun h ↦ absurd (S₁.ground.mem_edgeSet.mpr h.1) hn)
-        (fun h ↦ S₂.ground.mem_edgeSet.mpr h.1)) e.1 e.2 h₁⟩
+        (fun h ↦ S₂.ground.mem_edgeSet.mpr h.1)) e.val e.property h₁⟩
 
 theorem boxProd_def (S₁ : SignedGraph V₁) (S₂ : SignedGraph V₂) :
     S₁.boxProd S₂ = ⟨S₁.ground □ S₂.ground, fun e ↦ by
       classical
-      exact if h₁ : Sym2.map Prod.fst e.1 ∈ S₁.ground.edgeSet then
-        S₁.sign ⟨Sym2.map Prod.fst e.1, h₁⟩ else S₂.sign ⟨Sym2.map Prod.snd e.1,
+      exact if h₁ : Sym2.map Prod.fst e.val ∈ S₁.ground.edgeSet then
+        S₁.sign ⟨Sym2.map Prod.fst e.val, h₁⟩ else S₂.sign ⟨Sym2.map Prod.snd e.val,
         Sym2.ind (fun _ _ hxy hn ↦ hxy.elim (fun h ↦ absurd (S₁.ground.mem_edgeSet.mpr h.1) hn)
-          (fun h ↦ S₂.ground.mem_edgeSet.mpr h.1)) e.1 e.2 h₁⟩⟩ := rfl
+          (fun h ↦ S₂.ground.mem_edgeSet.mpr h.1)) e.val e.property h₁⟩⟩ := rfl
 
 @[simp, grind =] theorem ground_boxProd (S₁ : SignedGraph V₁) (S₂ : SignedGraph V₂) :
     (S₁.boxProd S₂).ground = S₁.ground □ S₂.ground := rfl
@@ -471,7 +477,7 @@ private theorem exists_equiv_of_univ_map_eq {α β γ : Type*} [Fintype α] [Fin
     fun c ↦ Fintype.equivOfCardEq (hcard c)
   exact ⟨(Equiv.sigmaFiberEquiv f).symm.trans
     ((Equiv.sigmaCongrRight e).trans (Equiv.sigmaFiberEquiv g)),
-    fun a ↦ ((e (f a)) ⟨a, rfl⟩).2.symm⟩
+    fun a ↦ ((e (f a)) ⟨a, rfl⟩).property.symm⟩
 
 private theorem map_univ_val_equiv {α β γ : Type*} [Fintype α] [Fintype β] (σ : α ≃ β)
     (k : β → γ) :
@@ -548,8 +554,8 @@ section BoxProdSpectrum
 universe u v u₁ u₂
 
 private def uliftSigned {V : Type u} (S : SignedGraph V) : SignedGraph (ULift.{v} V) :=
-  ⟨S.ground.comap ULift.down, fun e ↦ S.sign ⟨Sym2.map ULift.down e.1,
-    Sym2.ind (fun _ _ h ↦ S.ground.mem_edgeSet.mpr h) e.1 e.2⟩⟩
+  ⟨S.ground.comap ULift.down, fun e ↦ S.sign ⟨Sym2.map ULift.down e.val,
+    Sym2.ind (fun _ _ h ↦ S.ground.mem_edgeSet.mpr h) e.val e.property⟩⟩
 
 private def uliftSignedIso {V : Type u} (S : SignedGraph V) :
     SignedIso (uliftSigned.{u, v} S) S := ⟨⟨Equiv.ulift, Iff.rfl⟩, fun _ ↦ rfl⟩

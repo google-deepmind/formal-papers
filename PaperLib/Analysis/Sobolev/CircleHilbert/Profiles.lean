@@ -31,6 +31,11 @@ multiplication, the periodic Hilbert transform, and the fractional Laplacian, es
   `TauCeti.CircleSobolev.hilbertTransform_cosMode`,
   `TauCeti.CircleSobolev.fracLaplacian_two_pi_sinMode`,
   `TauCeti.CircleSobolev.fracLaplacian_two_pi_cosMode`: concrete trigonometric mode witnesses.
+
+## References
+
+* Yong Zhang, Fei Xu, Fengquan Li, *The singularities for a periodic transport equation*,
+  arXiv:2108.11741 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,12 +215,12 @@ theorem toContinuousMap_reflect {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     toContinuousMap T hs (reflect a) x = toContinuousMap T hs a (-x) := by
   rw [toContinuousMap_apply, toContinuousMap_apply, ← (Equiv.neg ℤ).tsum_eq]
   refine tsum_congr fun n ↦ ?_
-  simp only [Equiv.neg_apply, coeff_reflect, neg_neg, fourier_apply, neg_zsmul, zsmul_neg]
+  simp only [Equiv.neg_apply, coeff_reflect, neg_neg, AddCircle.fourier_apply, neg_zsmul, zsmul_neg]
 
 private lemma hasSum_toContinuousMap_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] (T : ℝ) [Fact (0 < T)] (hs : 1 / 2 < s) (a : CircleSobolev s E)
     (x : AddCircle T) :
-    HasSum (fun n : ℤ ↦ fourier n x • a.coeff n) (toContinuousMap T hs a x) := by
+    HasSum (fun n : ℤ ↦ AddCircle.fourier n x • a.coeff n) (toContinuousMap T hs a x) := by
   simpa only [Function.comp_def, ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply',
     ContinuousMap.const_apply] using
     (hasSum_toContinuousMap T hs a).mapL (ContinuousMap.evalCLM ℂ x)
@@ -233,7 +238,8 @@ private lemma toContinuousMap_conjReflect (T : ℝ) [Fact (0 < T)] (hs : 1 / 2 <
   rw [toContinuousMap_apply]
   refine (tsum_congr fun n ↦ ?_).trans h2.tsum_eq
   simp only [Function.comp_def, Equiv.neg_apply, ContinuousLinearEquiv.coe_coe,
-    Complex.conjCLE_apply, smul_eq_mul, map_mul, ← fourier_neg, neg_neg, conjReflect]
+    Complex.conjCLE_apply, smul_eq_mul, map_mul, conjReflect, AddCircle.fourier_neg,
+    starRingEnd_self_apply]
 
 /-- A real profile has real-valued continuous representative (`im = 0` everywhere on
 `AddCircle T`). -/
@@ -265,7 +271,7 @@ theorem IsOddProfile.toContinuousMap_neg (T : ℝ) [Fact (0 < T)] (hs : 1 / 2 < 
     {a : CircleSobolev s ℂ} (ha : IsOddProfile a) (x : AddCircle T) :
     toContinuousMap T hs a (-x) = -toContinuousMap T hs a x := by
   rw [← toContinuousMap_reflect, (isOddProfile_iff_reflect a).1 ha, map_neg,
-    ContinuousMap.neg_apply]
+    neg_apply]
 
 /-- For `s > 1 / 2`, `IsOddProfile a` holds if and only if the continuous representative of `a`
 is odd on `AddCircle T`. -/
@@ -276,7 +282,7 @@ theorem isOddProfile_iff_toContinuousMap_neg (T : ℝ) [Fact (0 < T)] (hs : 1 / 
   refine ⟨fun ha x ↦ ha.toContinuousMap_neg T hs x, fun hodd ↦ ?_⟩
   rw [isOddProfile_iff_reflect]
   refine toContinuousMap_injective T hs (ContinuousMap.ext fun x ↦ ?_)
-  rw [toContinuousMap_reflect, hodd x, map_neg, ContinuousMap.neg_apply]
+  rw [toContinuousMap_reflect, hodd x, map_neg, neg_apply]
 
 /-- An even profile has even continuous representative on `AddCircle T`. -/
 theorem IsEvenProfile.toContinuousMap_neg (T : ℝ) [Fact (0 < T)] (hs : 1 / 2 < s)
@@ -323,7 +329,7 @@ theorem IsRealProfile.mul (s : ℝ) [hs : Fact (1 / 2 < s)] {a b : CircleSobolev
   have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
   rw [isRealProfile_iff_im_toContinuousMap_eq_zero 1 hs.out]
   intro x
-  rw [toContinuousMap_mul, ContinuousMap.mul_apply, Complex.mul_im,
+  rw [toContinuousMap_mul, mul_apply, Complex.mul_im,
     ha.im_toContinuousMap_eq_zero 1 hs.out x, hb.im_toContinuousMap_eq_zero 1 hs.out x]
   ring
 
@@ -457,7 +463,7 @@ theorem hasSum_sin_of_isOddProfile (hs : 1 / 2 < s) {a : CircleSobolev s ℂ}
   rw [ha.coeff_zero, smul_zero, add_zero] at hpair
   have h2pi : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   refine hpair.congr_fun fun n ↦ ?_
-  simp only [smul_eq_mul, ha n, fourier_coe_apply]
+  simp only [smul_eq_mul, ha n, AddCircle.fourier_coe_apply]
   have hexp₁ : 2 * ↑Real.pi * Complex.I * ↑(n : ℤ) * ↑x / ↑(2 * Real.pi) =
       ((n : ℂ) * x) * Complex.I := by
     push_cast
@@ -573,8 +579,8 @@ theorem toContinuousMap_two_pi_sinMode (hs : 1 / 2 < s) (n : ℕ) (x : ℝ) :
       (Real.sin (n * x) : ℂ) := by
   have h2pi : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   rw [sinMode_def, map_sub, toContinuousMap_single, toContinuousMap_single,
-    ContinuousMap.sub_apply]
-  simp only [smul_eq_mul, ContinuousMap.mul_apply, ContinuousMap.const_apply, fourier_coe_apply]
+    sub_apply]
+  simp only [smul_eq_mul, mul_apply, ContinuousMap.const_apply, AddCircle.fourier_coe_apply]
   have hexp₁ : 2 * ↑Real.pi * Complex.I * ↑(n : ℤ) * ↑x / ↑(2 * Real.pi) =
       ((n * x : ℝ) : ℂ) * Complex.I := by
     push_cast
@@ -596,8 +602,8 @@ theorem toContinuousMap_two_pi_cosMode (hs : 1 / 2 < s) (n : ℕ) (x : ℝ) :
       (Real.cos (n * x) : ℂ) := by
   have h2pi : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   rw [cosMode_def, map_add, toContinuousMap_single, toContinuousMap_single,
-    ContinuousMap.add_apply]
-  simp only [smul_eq_mul, ContinuousMap.mul_apply, ContinuousMap.const_apply, fourier_coe_apply]
+    add_apply]
+  simp only [smul_eq_mul, mul_apply, ContinuousMap.const_apply, AddCircle.fourier_coe_apply]
   have hexp₁ : 2 * ↑Real.pi * Complex.I * ↑(n : ℤ) * ↑x / ↑(2 * Real.pi) =
       ((n * x : ℝ) : ℂ) * Complex.I := by
     push_cast

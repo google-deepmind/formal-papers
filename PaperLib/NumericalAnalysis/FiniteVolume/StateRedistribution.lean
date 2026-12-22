@@ -19,20 +19,20 @@ cut-cell meshes over arbitrary finite-cell index types `ι` and real modules `E`
 (`[AddCommMonoid E] [Module ℝ E]`, zero proxy structs):
 
 1. **Weighted neighborhood averages, redistribution, and conservation**
-   (`\label{def:srd-operators}`, `\label{thm:srd-conservation}`): `weightedNeighborhoodVol`,
+: `weightedNeighborhoodVol`,
    `neighborhoodAvg`, `stateRedistribute`, linearity and constant-state preservation, scalar
    `[lo, hi]` bounds (`neighborhoodAvg_mem_Icc`, `stateRedistribute_mem_Icc`,
    `stateRedistribute_neighborhoodAvg_mem_Icc`), and exact discrete conservation
    (`sum_smul_stateRedistribute`, `sum_smul_stateRedistribute_neighborhoodAvg`,
    `sum_mul_stateRedistribute_neighborhoodAvg`).
-2. **Threshold redistribution weights** (`\label{def:srd-threshold-weights}`,
-   `\label{prop:srd-threshold-weights}`): `thresholdRedistWeight` with singleton reduction,
+2. **Threshold redistribution weights** (
+ ): `thresholdRedistWeight` with singleton reduction,
    unit-sum partition of unity (`sum_thresholdRedistWeight_eq_one`), `[0, 1]` bounds on
    `[0, αTarget]` (`thresholdRedistWeight_nonneg`, `thresholdRedistWeight_le_one`), shutoff at
    `α j = αTarget` (`thresholdRedistWeight_eq_zero_of_eq_target`), and 2- and 3-cell formulas
    (`thresholdRedistWeight_two`, `thresholdRedistWeight_three`).
 3. **Rest neighborhood averages and linear advection update decomposition**
-   (`\label{def:srd-rest-avg}`, `\label{thm:srd-advection-decomp}`): `restStateRedistribute` and
+: `restStateRedistribute` and
    `restNeighborhoodAvg` handling `w i j = 1` cleanly
    (`restStateRedistribute_eq_zero_of_one_sub_eq_zero`, `smul_restNeighborhoodAvg`,
    `stateRedistribute_eq_add_smul_restNeighborhoodAvg`), scalar `[lo, hi]` bounds
@@ -40,7 +40,7 @@ cut-cell meshes over arbitrary finite-cell index types `ι` and real modules `E`
    (`sum_smul_advectStep_eq`, `neighborhoodAvg_advectStep_eq`,
    `neighborhoodAvg_advectStep_eq_restAvg`), and invariant-domain `[lo, hi]` stability
    (`neighborhoodAvg_advectStep_mem_Icc`).
-4. **Cut-cell realization and sharpness witnesses** (`\label{prop:srd-witnesses}`): positive
+4. **Cut-cell realization and sharpness witnesses**: positive
    1D merge-right witness on `Fin 2` (`fin2MergeRight_threshold_witness`) and negative separation
    witnesses (`exists_not_conservation_of_sum_ne_one`,
    `exists_thresholdRedistWeight_neg_of_gt_target`,
@@ -75,6 +75,11 @@ cut-cell meshes over arbitrary finite-cell index types `ι` and real modules `E`
   `fin2MergeRight_threshold_witness`, `exists_not_conservation_of_sum_ne_one`,
   `exists_thresholdRedistWeight_neg_of_gt_target`,
   `exists_nonmonotone_unguarded_weight_vs_threshold`.
+
+## References
+
+* Marsha Berger, Andrew Giuliani, *A new provably stable weighted state redistribution
+  algorithm*, arXiv:2308.16332 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

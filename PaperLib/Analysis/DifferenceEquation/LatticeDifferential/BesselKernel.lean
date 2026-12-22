@@ -64,6 +64,8 @@ kernel, proved under standard Lean axioms.
 * J. Segura, *Bounds for ratios of modified Bessel functions and associated Turán-type
   inequalities*, Journal of Mathematical Analysis and Applications, 2011
   (`doi:10.1016/j.jmaa.2010.09.030`).
+* Effie Papageorgiou, *Long-time asymptotics for the heat kernel and for heat equation solutions
+  on homogeneous trees*, arXiv:2603.11232 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,7 +172,7 @@ theorem hasSum_exp_add_div (α β γ : ℂ) {z : ℂ} (hz : z ≠ 0) :
     ring
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg ℓ
   · let e : ℕ ≃ {p : ℕ × ℕ // fib p = (m : ℤ)} :=
-      ⟨fun j ↦ ⟨(m + j, j), by dsimp [fib]; omega⟩, fun p ↦ p.1.2, fun _ ↦ rfl,
+      ⟨fun j ↦ ⟨(m + j, j), by dsimp [fib]; omega⟩, fun p ↦ p.val.2, fun _ ↦ rfl,
         fun ⟨⟨k, j⟩, hkj⟩ ↦ Subtype.ext <| Prod.ext
           (by have hk : (k : ℤ) - j = m := hkj; dsimp; omega) rfl⟩
     rw [← e.hasSum_iff, laurentExpCoeff_natCast]
@@ -179,7 +181,7 @@ theorem hasSum_exp_add_div (α β γ : ℂ) {z : ℂ} (hz : z ≠ 0) :
     simp only [Function.comp_apply, Equiv.sigmaFiberEquiv_apply]; dsimp [e]
     rw [hterm, show ((m + j : ℕ) : ℤ) - j = m by omega, mul_assoc]
   · let e : ℕ ≃ {p : ℕ × ℕ // fib p = -(m : ℤ)} :=
-      ⟨fun j ↦ ⟨(j, m + j), by dsimp [fib]; omega⟩, fun p ↦ p.1.1, fun _ ↦ rfl,
+      ⟨fun j ↦ ⟨(j, m + j), by dsimp [fib]; omega⟩, fun p ↦ p.val.1, fun _ ↦ rfl,
         fun ⟨⟨k, j⟩, hkj⟩ ↦ Subtype.ext <| Prod.ext rfl
           (by have hk : (k : ℤ) - j = -m := hkj; dsimp; omega)⟩
     rw [← e.hasSum_iff, laurentExpCoeff_neg, laurentExpCoeff_natCast]

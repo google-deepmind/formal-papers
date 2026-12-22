@@ -50,6 +50,11 @@ selection sets.
 - `MeasureTheory.isDecomposable_lpSelections_unitInterval`,
   `MeasureTheory.not_isDecomposable_aeConst_unitInterval`: `[Nontrivial]` positive and negative
   decomposability witnesses on $[0, 1]$ with Lebesgue measure.
+
+## References
+
+* Luc Tri Tuyen, Vu Thai Luan, *A representation theorem for set-valued submartingales*,
+  arXiv:2312.04006 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

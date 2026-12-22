@@ -48,6 +48,12 @@ Lean axioms.
   `Matrix.IsHermitian.exp_complex_smul_eq_sum_eigenvalueProj`,
   `Matrix.exists_diagonal_hermitian_card_eigenvalueFinset_fin_three`,
   `Matrix.exists_nondiagonal_hermitian_card_eigenvalueFinset_fin_three`.
+
+## References
+
+* Shun Umekawa, Jaeha Lee, Naomichi Hatano, *Advantages of the Kirkwood-Dirac distribution among
+  general quasi-probabilities for finite-state quantum systems*, arXiv:2309.06836 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

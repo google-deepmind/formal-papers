@@ -39,6 +39,11 @@ $t$-modules over a finite field $F$ and an $F$-algebra $K$:
   `DrinfeldModular.ExtZeroOne.mapFieldHom`.
 * `DrinfeldModular.RepresentsDual`, `DrinfeldModular.RepresentsExtOne`,
   `DrinfeldModular.RepresentsDual.ofEquiv`, `DrinfeldModular.RepresentsExtOne.ofEquiv`.
+
+## References
+
+* Dawid E. Kędzierski., Piotr Krasoń, *Duality for t- modules: The Difficult Cases*,
+  arXiv:2606.14399 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -495,7 +500,7 @@ instance : Module F (ExtZeroOne Φ Ψ) :=
   Submodule.Quotient.mk δ
 
 theorem mk_eq_mk_iff {δ₁ δ₂ : derZeroSubmodule Φ Ψ} :
-    mk δ₁ = mk δ₂ ↔ δ₁.1 - δ₂.1 ∈ derInSubmodule Φ Ψ := by
+    mk δ₁ = mk δ₂ ↔ δ₁.val - δ₂.val ∈ derInSubmodule Φ Ψ := by
   change Submodule.Quotient.mk δ₁ = Submodule.Quotient.mk δ₂ ↔ _
   rw [Submodule.Quotient.eq]
   rfl
@@ -528,42 +533,42 @@ theorem smulPoly_mem_derZeroSubmodule (a : Polynomial F) {δ : Biderivation Φ �
 
 instance : Module (Polynomial F) (ExtZeroOne Φ Ψ) where
   smul a := Submodule.mapQ (derZeroInSubmodule Φ Ψ) (derZeroInSubmodule Φ Ψ)
-    ({ toFun := fun δ ↦ ⟨δ.1.smulPoly a, smulPoly_mem_derZeroSubmodule a δ.2⟩
+    ({ toFun := fun δ ↦ ⟨δ.val.smulPoly a, smulPoly_mem_derZeroSubmodule a δ.property⟩
        map_add' := fun δ₁ δ₂ ↦ Subtype.ext (Biderivation.ext_atX (by
          simp [Biderivation.smulPoly_apply, Matrix.mul_add]))
        map_smul' := fun c δ ↦ Subtype.ext (Biderivation.ext_atX (by
          simp [Biderivation.smulPoly_apply, Matrix.mul_smul])) } :
       derZeroSubmodule Φ Ψ →ₗ[F] derZeroSubmodule Φ Ψ)
     (fun δ hδ ↦ by
-      change ⟨δ.1.smulPoly a, _⟩ ∈ derZeroInSubmodule Φ Ψ
-      exact δ.1.smulPoly_mem_derInSubmodule a hδ)
+      change ⟨δ.val.smulPoly a, _⟩ ∈ derZeroInSubmodule Φ Ψ
+      exact δ.val.smulPoly_mem_derInSubmodule a hδ)
   one_smul x := induction_on x fun δ ↦ by
-    change mk ⟨δ.1.smulPoly 1, _⟩ = mk δ
+    change mk ⟨δ.val.smulPoly 1, _⟩ = mk δ
     exact congrArg mk (Subtype.ext (Biderivation.ext_atX (by simp [Biderivation.smulPoly_apply])))
   mul_smul a b x := induction_on x fun δ ↦ by
-    change mk ⟨δ.1.smulPoly (a * b), _⟩ = mk ⟨(δ.1.smulPoly b).smulPoly a, _⟩
+    change mk ⟨δ.val.smulPoly (a * b), _⟩ = mk ⟨(δ.val.smulPoly b).smulPoly a, _⟩
     exact congrArg mk (Subtype.ext (Biderivation.ext_atX (by
       simp [Biderivation.smulPoly_apply, map_mul, Matrix.mul_assoc])))
   smul_zero a := by
     change mk ⟨(0 : Biderivation Φ Ψ).smulPoly a, _⟩ = mk 0
     exact congrArg mk (Subtype.ext (Biderivation.ext_atX (by simp [Biderivation.smulPoly_apply])))
   smul_add a x y := induction_on x fun δ₁ ↦ induction_on y fun δ₂ ↦ by
-    change mk ⟨(δ₁.1 + δ₂.1).smulPoly a, _⟩ = mk _ + mk _
+    change mk ⟨(δ₁.val + δ₂.val).smulPoly a, _⟩ = mk _ + mk _
     rw [← mk_add]
     exact congrArg mk (Subtype.ext (Biderivation.ext_atX (by
       simp [Biderivation.smulPoly_apply, Matrix.mul_add])))
   add_smul a b x := induction_on x fun δ ↦ by
-    change mk ⟨δ.1.smulPoly (a + b), _⟩ = mk _ + mk _
+    change mk ⟨δ.val.smulPoly (a + b), _⟩ = mk _ + mk _
     rw [← mk_add]
     exact congrArg mk (Subtype.ext (Biderivation.ext_atX (by
       simp [Biderivation.smulPoly_apply, map_add, Matrix.add_mul])))
   zero_smul x := induction_on x fun δ ↦ by
-    change mk ⟨δ.1.smulPoly 0, _⟩ = mk 0
+    change mk ⟨δ.val.smulPoly 0, _⟩ = mk 0
     exact congrArg mk (Subtype.ext (Biderivation.ext_atX (by simp [Biderivation.smulPoly_apply])))
 
 @[simp]
 theorem smul_mk (a : Polynomial F) (δ : derZeroSubmodule Φ Ψ) :
-    a • mk δ = mk ⟨δ.1.smulPoly a, smulPoly_mem_derZeroSubmodule a δ.2⟩ := by rfl
+    a • mk δ = mk ⟨δ.val.smulPoly a, smulPoly_mem_derZeroSubmodule a δ.property⟩ := by rfl
 
 end ExtZeroOne
 
@@ -635,12 +640,12 @@ theorem ExtZeroOne.map_baseChange_mem_derZero (Φ : TModule F K θ d) {L₁ L₂
     [Algebra K L₂] [IsScalarTower F K L₂] (g : L₁ →ₐ[K] L₂)
     (δ : derZeroSubmodule (Φ.baseChange (Algebra.algHom F K L₁))
       (carlitzTModule F L₁ ((Algebra.algHom F K L₁) θ)).toTModule) :
-    Biderivation.ofMatrix ((δ.1 Polynomial.X).map (baseChangeAlgHom F L₁ (g.restrictScalars F))) ∈
+    Biderivation.ofMatrix ((δ.val Polynomial.X).map (baseChangeAlgHom F L₁ (g.restrictScalars F))) ∈
       derZeroSubmodule (Φ.baseChange (Algebra.algHom F K L₂))
         (carlitzTModule F L₂ ((Algebra.algHom F K L₂) θ)).toTModule := by
   rw [mem_derZeroSubmodule_iff, Biderivation.ofMatrix_X]
   ext i j
-  have hij := congrArg (fun M : Matrix _ _ L₁ ↦ M i j) δ.2
+  have hij := congrArg (fun M : Matrix _ _ L₁ ↦ M i j) δ.property
   simp only [Matrix.map_apply, Matrix.zero_apply] at hij
   simp [diffConstAlgHom_baseChange, hij]
 
@@ -654,7 +659,7 @@ def ExtZeroOne.mapFieldHom (Φ : TModule F K θ d) {L₁ L₂ : Type v} [Field L
     ExtZeroOne (Φ.baseChange (Algebra.algHom F K L₂))
       (carlitzTModule F L₂ ((Algebra.algHom F K L₂) θ)).toTModule :=
   Submodule.mapQ _ _
-    ({ toFun := fun δ ↦ ⟨Biderivation.ofMatrix ((δ.1 Polynomial.X).map
+    ({ toFun := fun δ ↦ ⟨Biderivation.ofMatrix ((δ.val Polynomial.X).map
          (baseChangeAlgHom F L₁ (g.restrictScalars F))),
          ExtZeroOne.map_baseChange_mem_derZero Φ g δ⟩
        map_add' := fun _ _ ↦ Subtype.ext (Biderivation.ext_atX (by
@@ -667,8 +672,8 @@ def ExtZeroOne.mapFieldHom (Φ : TModule F K θ d) {L₁ L₂ : Type v} [Field L
     (fun δ hδ ↦ by
       rw [Submodule.mem_comap]
       change Biderivation.ofMatrix _ ∈ derInSubmodule _ _
-      have hδ' : δ.1 ∈ derInSubmodule _ _ := hδ
-      have hmk : ExtOne.mk δ.1 = 0 := by
+      have hδ' : δ.val ∈ derInSubmodule _ _ := hδ
+      have hmk : ExtOne.mk δ.val = 0 := by
         rw [← ExtOne.mk_zero, ExtOne.mk_eq_mk_iff, sub_zero]; exact hδ'
       have hmap := congrArg (ExtOne.mapFieldHom Φ g) hmk
       rw [ExtOne.mapFieldHom_mk, map_zero, ← ExtOne.mk_zero, ExtOne.mk_eq_mk_iff, sub_zero] at hmap
@@ -681,7 +686,7 @@ theorem ExtZeroOne.mapFieldHom_mk (Φ : TModule F K θ d) {L₁ L₂ : Type v} [
     (δ : derZeroSubmodule (Φ.baseChange (Algebra.algHom F K L₁))
       (carlitzTModule F L₁ ((Algebra.algHom F K L₁) θ)).toTModule) :
     ExtZeroOne.mapFieldHom Φ g (ExtZeroOne.mk δ) =
-      ExtZeroOne.mk ⟨Biderivation.ofMatrix ((δ.1 Polynomial.X).map
+      ExtZeroOne.mk ⟨Biderivation.ofMatrix ((δ.val Polynomial.X).map
         (baseChangeAlgHom F L₁ (g.restrictScalars F))),
         ExtZeroOne.map_baseChange_mem_derZero Φ g δ⟩ := by
   rfl
@@ -843,17 +848,17 @@ private def extZeroOnePullbackEquiv {d₁ d₂ : ℕ} {Φ₁ : TModule F K θ d�
       {B : TModule F L ((Algebra.algHom F K L) θ) m₂}
       (M : Matrix (Fin m₂) (Fin m₁) (FrobeniusSkewPoly F L))
       (δ : derZeroSubmodule B CL),
-      Biderivation.ofMatrix (δ.1 Polynomial.X * M) ∈ derZeroSubmodule A CL := by
+      Biderivation.ofMatrix (δ.val Polynomial.X * M) ∈ derZeroSubmodule A CL := by
     intro m₁ m₂ A B M δ
     rw [mem_derZeroSubmodule_iff, Biderivation.ofMatrix_X]
-    have hm : (δ.1 Polynomial.X * M).map (diffConstAlgHom F L) =
-        (δ.1 Polynomial.X).map (diffConstAlgHom F L) * M.map (diffConstAlgHom F L) := by
+    have hm : (δ.val Polynomial.X * M).map (diffConstAlgHom F L) =
+        (δ.val Polynomial.X).map (diffConstAlgHom F L) * M.map (diffConstAlgHom F L) := by
       ext i j; simp [Matrix.mul_apply, map_sum, map_mul]
-    rw [hm, δ.2, Matrix.zero_mul]
+    rw [hm, δ.property, Matrix.zero_mul]
   let fwd : ExtZeroOne (Φ₂.baseChange (Algebra.algHom F K L)) CL →ₗ[F]
       ExtZeroOne (Φ₁.baseChange (Algebra.algHom F K L)) CL :=
     Submodule.mapQ _ _
-      ({ toFun := fun δ ↦ ⟨Biderivation.ofMatrix (δ.1 Polynomial.X * QL.toHom.mat),
+      ({ toFun := fun δ ↦ ⟨Biderivation.ofMatrix (δ.val Polynomial.X * QL.toHom.mat),
            hzero QL.toHom.mat δ⟩
          map_add' := fun _ _ ↦ Subtype.ext (Biderivation.ext_atX (by
            simp [Biderivation.ofMatrix_X, Matrix.add_mul]))
@@ -863,7 +868,7 @@ private def extZeroOnePullbackEquiv {d₁ d₂ : ℕ} {Φ₁ : TModule F K θ d�
       (fun δ hδ ↦ by
         rw [Submodule.mem_comap]
         change Biderivation.ofMatrix _ ∈ derInSubmodule _ _
-        have hδ' : δ.1 ∈ derInSubmodule _ _ := hδ
+        have hδ' : δ.val ∈ derInSubmodule _ _ := hδ
         rw [mem_derInSubmodule_iff_atX] at hδ' ⊢
         rcases hδ' with ⟨U, hU⟩
         refine ⟨U * QL.toHom.mat, ?_⟩
@@ -872,7 +877,7 @@ private def extZeroOnePullbackEquiv {d₁ d₂ : ℕ} {Φ₁ : TModule F K θ d�
   let bwd : ExtZeroOne (Φ₁.baseChange (Algebra.algHom F K L)) CL →ₗ[F]
       ExtZeroOne (Φ₂.baseChange (Algebra.algHom F K L)) CL :=
     Submodule.mapQ _ _
-      ({ toFun := fun δ ↦ ⟨Biderivation.ofMatrix (δ.1 Polynomial.X * QL.invHom.mat),
+      ({ toFun := fun δ ↦ ⟨Biderivation.ofMatrix (δ.val Polynomial.X * QL.invHom.mat),
            hzero QL.invHom.mat δ⟩
          map_add' := fun _ _ ↦ Subtype.ext (Biderivation.ext_atX (by
            simp [Biderivation.ofMatrix_X, Matrix.add_mul]))
@@ -882,7 +887,7 @@ private def extZeroOnePullbackEquiv {d₁ d₂ : ℕ} {Φ₁ : TModule F K θ d�
       (fun δ hδ ↦ by
         rw [Submodule.mem_comap]
         change Biderivation.ofMatrix _ ∈ derInSubmodule _ _
-        have hδ' : δ.1 ∈ derInSubmodule _ _ := hδ
+        have hδ' : δ.val ∈ derInSubmodule _ _ := hδ
         rw [mem_derInSubmodule_iff_atX] at hδ' ⊢
         rcases hδ' with ⟨U, hU⟩
         refine ⟨U * QL.invHom.mat, ?_⟩

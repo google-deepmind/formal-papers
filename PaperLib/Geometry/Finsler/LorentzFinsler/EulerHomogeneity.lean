@@ -624,8 +624,8 @@ component of `TauCeti.legendreMap` coincides with `fderiv ℝ L`. -/
 theorem legendreMap_constBase_snd_eq_fderiv (L : E → ℝ)
     (v : Bundle.TotalSpace E (TangentSpace 𝓘(ℝ, E))) :
     (TauCeti.legendreMap (I := 𝓘(ℝ, E)) (M := E)
-        (fun z : Bundle.TotalSpace E (TangentSpace 𝓘(ℝ, E)) ↦ L z.2) v).2 =
-      fderiv ℝ L v.2 := by
+        (fun z : Bundle.TotalSpace E (TangentSpace 𝓘(ℝ, E)) ↦ L z.snd) v).snd =
+      fderiv ℝ L v.snd := by
   rw [TauCeti.legendreMap_snd]
 
 /-- For a translation-invariant Lagrangian `(q, v) ↦ L v` on the tangent bundle of `E`,
@@ -633,8 +633,8 @@ theorem legendreMap_constBase_snd_eq_fderiv (L : E → ℝ)
 theorem fiberHessian_constBase_eq_fundamentalTensor (L : E → ℝ)
     (v : Bundle.TotalSpace E (TangentSpace 𝓘(ℝ, E))) :
     TauCeti.fiberHessian (I := 𝓘(ℝ, E)) (M := E)
-        (fun z : Bundle.TotalSpace E (TangentSpace 𝓘(ℝ, E)) ↦ L z.2) v =
-      fundamentalTensor L v.2 := by
+        (fun z : Bundle.TotalSpace E (TangentSpace 𝓘(ℝ, E)) ↦ L z.snd) v =
+      fundamentalTensor L v.snd := by
   rw [TauCeti.fiberHessian_def]
   rfl
 

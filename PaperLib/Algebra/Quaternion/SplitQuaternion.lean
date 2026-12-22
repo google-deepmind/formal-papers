@@ -50,6 +50,11 @@ and `ℝ`, building on `Mathlib.Algebra.Quaternion`, `TauCeti.Algebra.Quaternion
 * `SplitQuaternion.pureNormSq`, `SplitQuaternion.exp`, `SplitQuaternion.log`,
   `SplitQuaternion.exp_add_smul`, `SplitQuaternion.exp_log`,
   `SplitQuaternion.normForm_conj_of_mem_unitary`, `SplitQuaternion.re_conj_of_mem_unitary`.
+
+## References
+
+* Salman Ahmadi-Asl, Abbas Moradi, Yang Zhang, *Split Quaternion Toolbox: A MATLAB
+  Implementation*, arXiv:2610.39904 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -416,11 +421,7 @@ def conjIAlgEquiv : SplitQuaternion R ≃ₐ[R] (SplitQuaternion R)ᵐᵒᵖ whe
   right_inv q := by simp
   map_mul' p q := by simp [← MulOpposite.op_mul]
   map_add' p q := by simp [← MulOpposite.op_add]
-  commutes' r := by
-    rw [QuaternionAlgebra.coe_algebraMap]
-    change MulOpposite.op (conjI (r : SplitQuaternion R)) =
-      MulOpposite.op (algebraMap R (SplitQuaternion R) r)
-    rw [conjI_coe, QuaternionAlgebra.coe_algebraMap]
+  map_smul' r q := by simp
 
 @[simp, grind =]
 theorem conjIAlgEquiv_apply (q : SplitQuaternion R) :
@@ -765,7 +766,7 @@ theorem toRealMatrixEquiv_symm_apply (M : Matrix (Fin 2) (Fin 2) R) :
 /-- The determinant of `toRealMatrixEquiv q` equals the reduced norm `normForm (-1) 0 1 q`. -/
 theorem det_toRealMatrixEquiv (q : SplitQuaternion R) :
     (toRealMatrixEquiv q).det = QuaternionAlgebra.normForm (-1) 0 1 q :=
-  QuaternionAlgebra.det_algEquiv_matrix toRealMatrixEquiv q
+  QuaternionAlgebra.det_apply_eq_normForm_of_algEquiv_matrix toRealMatrixEquiv q
 
 /-- The trace of `toRealMatrixEquiv q` equals `2 * q.re` (the reduced trace). -/
 theorem trace_toRealMatrixEquiv (q : SplitQuaternion R) :

@@ -33,6 +33,11 @@ leading `log R` asymptotics.
   `Complex.exists_entire_expType_half_pi_vanishing_on_even`: sharpness witnesses showing that the
   threshold `σ < π` is sharp (`sin (π z)`) and that exponential type `π / 2 < π` admits
   non-zero functions vanishing on `2ℤ` (`sin (π z / 2)`).
+
+## References
+
+* Nir Lev, *Completeness of uniformly discrete translates in $L^p(\mathbb{R})$*,
+  arXiv:2401.15588 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

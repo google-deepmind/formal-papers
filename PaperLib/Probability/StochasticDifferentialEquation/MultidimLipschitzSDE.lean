@@ -23,6 +23,11 @@ Springer, 1991, Chapter 5), and X. Mao, *Stochastic Differential Equations and A
 * `ProbabilityTheory.exists_family_isMultiItoSDESolution_of_lipschitz`
 * `ProbabilityTheory.exists_ornsteinUhlenbeck_isMultiItoSDESolution`
 * `ProbabilityTheory.exists_not_indist_isMultiItoSDESolution_without_lipschitz`
+
+## References
+
+* Alberto Lanconelli, Ramiro Scorolli, *A small time approximation for the solution to the Zakai
+  Equation*, arXiv:2105.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,7 +179,8 @@ private lemma bi_comp_gp [IsProbabilityMeasure P] {X : ℝ≥0 → Ω → Euc(d)
     simpa only [Real.dist_eq, dist_eq_norm, Real.norm_eq_abs] using hg x y).continuous
   have hpred : IsStronglyPredictable ℱ (fun t ω ↦ g (X t ω)) := by
     let _ : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable; exact hgc.comp_stronglyMeasurable hX.1
-  refine ⟨hpred, fun T ↦ ?_⟩; rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  refine ⟨hpred, fun T ↦ ?_⟩
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   obtain ⟨C, _, hC⟩ := hX.2.2.2 T
   have hm : AEStronglyMeasurable (Function.uncurry fun t ω ↦ g (X t ω))
       ((timeMeasure T).prod P) := (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable
@@ -479,7 +485,9 @@ private lemma picardLimit_props : GoodProcess ℱ P (picardLimit hB b σ ξ₀) 
       have h0 := htail_eLp 0 ht; dsimp only [X, picardIter] at h0
       have hrew : ξ t = ξ₀ - fun ω ↦ ξ₀ ω - ξ t ω := by ext; simp
       have hmem : MemLp (ξ t) 2 P := by
-        rw [hrew]; exact hξ₀_lp.sub (h0.trans_lt ENNReal.ofReal_lt_top)
+        rw [hrew]
+        exact hξ₀_lp.sub <|
+          memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (h0.trans_lt ENNReal.ofReal_lt_top)
       refine ⟨hmem, ?_⟩
       have hsqrt_le : Real.sqrt (∫ ω, ‖ξ t ω‖ ^ 2 ∂P) ≤ (eLpNorm ξ₀ 2 P).toReal + R 0 := by
         rw [← eLpNorm_two_toReal_eq_sqrt hmem.norm, eLpNorm_norm _ hmem.aestronglyMeasurable]

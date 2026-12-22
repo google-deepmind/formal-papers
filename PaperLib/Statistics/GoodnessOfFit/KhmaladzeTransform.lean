@@ -33,6 +33,11 @@ transformations, empirical processes and distribution free testing*, Bernoulli 2
   `MeasureTheory.khmaladze2BasisLp`, `MeasureTheory.khmaladze2BasisZeroMean`,
   `MeasureTheory.zeroMeanBasisAugmentConstOne`, `MeasureTheory.khmaladze2AugmentedBasis`:
   score-aligning Khmaladze-2 unitary equivalence and Hilbert basis transport.
+
+## References
+
+* Xiangyu Zhang, Sara Algeri, *A New Class of Asymptotically Distribution-Free Smooth Tests*,
+  arXiv:2508.01973 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -729,9 +734,9 @@ theorem orthonormal_option_constOneL2 (v : HilbertBasis ι ℝ (zeroMeanL2 G)) :
   · rintro (_ | i) (_ | j) hij
     · exact absurd rfl hij
     · dsimp only [Option.elim_none, Option.elim_some]
-      rw [real_inner_comm]; exact mem_zeroMeanL2_iff_inner_constOneL2.mp (v j).2
+      rw [real_inner_comm]; exact mem_zeroMeanL2_iff_inner_constOneL2.mp (v j).property
     · dsimp only [Option.elim_some, Option.elim_none]
-      exact mem_zeroMeanL2_iff_inner_constOneL2.mp (v i).2
+      exact mem_zeroMeanL2_iff_inner_constOneL2.mp (v i).property
     · dsimp only [Option.elim_some]
       exact v.orthonormal.inner_eq_zero fun h ↦ hij (congrArg some h)
 
@@ -749,7 +754,7 @@ theorem orthogonal_span_option_constOneL2_eq_bot (v : HilbertBasis ι ℝ (zeroM
     rw [mem_zeroMeanL2_iff_inner_constOneL2, real_inner_comm]; exact h_orth none
   let f_sub : zeroMeanL2 G := ⟨f, hf0⟩
   have hrepr : v.repr f_sub = 0 := by
-    ext i; rw [lp.coeFn_zero, Pi.zero_apply, v.repr_apply_apply]; exact h_orth (some i)
+    ext i; rw [FunLike.coe_zero, Pi.zero_apply, v.repr_apply_apply]; exact h_orth (some i)
   exact congrArg Subtype.val (v.repr.injective (hrepr.trans (map_zero v.repr).symm))
 
 /-- Adjoining `constOneL2 G` at `none` to any `HilbertBasis ι ℝ (zeroMeanL2 G)` produces a
@@ -880,20 +885,20 @@ their respective zero-mean subspaces. -/
 noncomputable def khmaladze2ZeroMeanIso (hFG : F ≪ G) (hGF : G ≪ F)
     (ha0 : ∀ k, a k ∈ zeroMeanL2 F) (hb0 : ∀ k, b k ∈ zeroMeanL2 G) :
     zeroMeanL2 F ≃ₗᵢ[ℝ] zeroMeanL2 G where
-  toFun φ := ⟨khmaladze2Iso hFG hGF a b φ.1,
-    (mem_zeroMeanL2_khmaladze2Iso_iff hFG hGF ha0 hb0 φ.1).mpr φ.2⟩
-  invFun ψ := ⟨(khmaladze2Iso hFG hGF a b).symm ψ.1, by
+  toFun φ := ⟨khmaladze2Iso hFG hGF a b φ.val,
+    (mem_zeroMeanL2_khmaladze2Iso_iff hFG hGF ha0 hb0 φ.val).mpr φ.property⟩
+  invFun ψ := ⟨(khmaladze2Iso hFG hGF a b).symm ψ.val, by
     rw [← mem_zeroMeanL2_khmaladze2Iso_iff hFG hGF ha0 hb0,
-      LinearIsometryEquiv.apply_symm_apply]; exact ψ.2⟩
-  left_inv φ := Subtype.ext ((khmaladze2Iso hFG hGF a b).symm_apply_apply φ.1)
-  right_inv ψ := Subtype.ext ((khmaladze2Iso hFG hGF a b).apply_symm_apply ψ.1)
-  map_add' φ ψ := Subtype.ext (map_add (khmaladze2Iso hFG hGF a b) φ.1 ψ.1)
-  map_smul' c φ := Subtype.ext (map_smul (khmaladze2Iso hFG hGF a b) c φ.1)
-  norm_map' φ := (khmaladze2Iso hFG hGF a b).norm_map φ.1
+      LinearIsometryEquiv.apply_symm_apply]; exact ψ.property⟩
+  left_inv φ := Subtype.ext ((khmaladze2Iso hFG hGF a b).symm_apply_apply φ.val)
+  right_inv ψ := Subtype.ext ((khmaladze2Iso hFG hGF a b).apply_symm_apply ψ.val)
+  map_add' φ ψ := Subtype.ext (map_add (khmaladze2Iso hFG hGF a b) φ.val ψ.val)
+  map_smul' c φ := Subtype.ext (map_smul (khmaladze2Iso hFG hGF a b) c φ.val)
+  norm_map' φ := (khmaladze2Iso hFG hGF a b).norm_map φ.val
 
 @[simp, grind =] theorem coe_khmaladze2ZeroMeanIso_apply (hFG : F ≪ G) (hGF : G ≪ F)
     (ha0 : ∀ k, a k ∈ zeroMeanL2 F) (hb0 : ∀ k, b k ∈ zeroMeanL2 G) (φ : zeroMeanL2 F) :
-    (khmaladze2ZeroMeanIso hFG hGF ha0 hb0 φ : Lp ℝ 2 G) = khmaladze2Iso hFG hGF a b φ.1 := rfl
+    (khmaladze2ZeroMeanIso hFG hGF ha0 hb0 φ : Lp ℝ 2 G) = khmaladze2Iso hFG hGF a b φ.val := rfl
 
 /-- In `zeroMeanL2`, `khmaladze2ZeroMeanIso` aligns the zero-mean orthonormal score tuple. -/
 theorem khmaladze2ZeroMeanIso_apply_score (hFG : F ≪ G) (hGF : G ≪ F)
@@ -944,7 +949,7 @@ lemma khmaladze2AugmentedBasis_def {ι : Type*} (hFG : F ≪ G) (hGF : G ≪ F)
 @[simp, grind =] theorem khmaladze2AugmentedBasis_some {ι : Type*} (hFG : F ≪ G) (hGF : G ≪ F)
     (ha0 : ∀ k, a k ∈ zeroMeanL2 F) (hb0 : ∀ k, b k ∈ zeroMeanL2 G)
     (v : HilbertBasis ι ℝ (zeroMeanL2 F)) (i : ι) :
-    khmaladze2AugmentedBasis hFG hGF ha0 hb0 v (some i) = khmaladze2Iso hFG hGF a b (v i).1 := by
+    khmaladze2AugmentedBasis hFG hGF ha0 hb0 v (some i) = khmaladze2Iso hFG hGF a b (v i).val := by
   rw [khmaladze2AugmentedBasis_def, zeroMeanBasisAugmentConstOne_some,
     khmaladze2BasisZeroMean_apply, coe_khmaladze2ZeroMeanIso_apply]
 

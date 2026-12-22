@@ -2,7 +2,7 @@
 
 **Formal Papers** is an open collection of machine-checked mathematical and computer science formalizations in **Lean 4**, built on **PaperLib**, a shared library of reusable definitions, structures, and theorems.
 
-Formalizing a research paper often requires developing background theory not yet available in Mathlib or other shared libraries. We are sharing these AI-generated formalizations and **PaperLib** to reduce that burden. PaperLib builds on [Mathlib](https://github.com/leanprover-community/mathlib4), [TauCeti](https://github.com/TauCetiProject/TauCeti), [cslib](https://github.com/leanprover/cslib), and [cslib-frontier](https://github.com/cslib-community/cslib-frontier): it is broader and less curated. Over time, we will remove material from PaperLib as the upstream libraries expand to cover it.
+Formalizing a research paper often requires developing background theory not yet available in Mathlib or other shared libraries. We are sharing these AI-generated formalizations and **PaperLib** to reduce that burden. PaperLib builds on [Mathlib](https://github.com/leanprover-community/mathlib4) and [TauCeti](https://github.com/TauCetiProject/TauCeti): it is broader and less curated (individual paper packages may also depend directly on [cslib](https://github.com/leanprover/cslib) and [cslib-frontier](https://github.com/cslib-community/cslib-frontier)). Over time, we will remove material from PaperLib as the upstream libraries expand to cover it.
 
 When a paper invokes a well-known theorem whose proof would require substantial missing theory, PaperLib states it as a **megatheorem**: a tagged declaration backed by a private Lean axiom (`@[megatheorem]`, with transitive PaperLib dependents tagged `@[megatheorem_corollary]`). A released paper's `formalization.yaml` records the union of axiom dependencies across the paper in `status.axioms`, using public theorem names for megatheorems. An appendix can therefore add a megatheorem to this list even when the main theorem does not use it. When a megatheorem is later proved, its axiom is discharged and downstream theorems automatically drop the dependency.
 
@@ -20,6 +20,13 @@ Our goal is to build reusable Lean libraries, not to audit the mathematical lite
 ### Note for Authors
 
 **There is no expectation that authors spend any time reviewing or responding to these formalizations.** However, if you choose to engage, we welcome issues and pull requests — for example with concrete fixes, pointers to misformalizations, or references to updated versions of a work (see [Reporting Issues](#reporting-issues) below).
+
+## Scope and Ingestion Criteria
+
+Formal Papers ingests papers, books, and monographs in mathematics, theoretical computer science, mathematical physics, statistics, optimization, control, information theory, and mathematical economics that present self-contained original mathematical theorems and proofs (under permissive licenses such as `CC BY` and `CC0` for the public repositories; see [`CONTRIBUTING.md`](CONTRIBUTING.md#licensing--raw-sources)). We exclude:
+
+- **Papers whose primary contribution is formalizing mathematics** (in Lean, Rocq/Coq, Isabelle, Agda, HOL, Mizar, Metamath, PVS, ACL2, or any other proof assistant), as well as papers primarily reporting on proof-assistant libraries, tactics, proof automation, verification tooling, or formalization benchmarks without new standalone mathematical theorems. Papers whose primary contribution is proving new standalone mathematical theorems alongside an accompanying mechanization remain in scope and credit the prior or companion formalization in `formalization.yaml` (`related_formalizations`) and `README.md`.
+- **Non-proof or out-of-scope manuscripts**, including purely empirical or experimental studies, datasets/benchmarks, software manuals, and surveys or tutorials without proofs.
 
 ## Quickstart
 
@@ -67,16 +74,12 @@ lake exe module-system Papers.arxiv_2407_14091.MainTheorem
 
 ### 2. Browse or search PaperLib
 
-Clone this repository if you want to search PaperLib or build a library module (`python3 >= 3.10` required for the search script):
+Clone this repository to inspect PaperLib or build a library module (browse declarations online at the [project website](https://google-deepmind.github.io/formal-papers/)):
 
 ```bash
 git clone --filter=blob:none https://github.com/google-deepmind/formal-papers
-cd formal-papers && bash scripts/bootstrap.sh
-# Optional: `lake exe cache get` also downloads the prebuilt PaperLib cache
-
-python3 scripts/search_paper_lib.py --carriers LeibnizAlgebra
-python3 scripts/search_paper_lib.py --topics Analysis
-lake build --no-ansi -q PaperLib.Analysis.SpecialFunctions.AbelIteration.Basic
+cd formal-papers && lake exe cache get
+lake build --no-ansi -q PaperLib.Combinatorics.SetFamily.ErdosKoRado
 ```
 
 ### 3. Formalize a paper or contribute
@@ -89,7 +92,7 @@ This repository ([`formal-papers`](https://github.com/google-deepmind/formal-pap
 
 - **`PaperLib/`**: Shared, source-agnostic Lean 4 modules, configured by the root `lakefile.toml`.
 - **`annotations/PaperLib/`**: Bibliographic annotations paired 1-to-1 with `PaperLib/` modules (using [literature-links](https://github.com/mathlib-initiative/literature-links)).
-- **`scripts/`**: Utilities for searching PaperLib, fetching prebuilt caches, and scaffolding or checking formalizations.
+- **`scripts/`**: Cache helper, Lean kernel/linter/module checks, and validation utilities.
 
 ## Organization of downstream `formal-papers-*` repositories
 
@@ -103,6 +106,7 @@ Each work directory contains its own `lakefile.toml`, [`formalization.yaml`](htt
 <details>
 <summary>All period repositories</summary>
 
+- [`formal-papers-2027`](https://github.com/google-deepmind/formal-papers-2027)
 - [`formal-papers-2026`](https://github.com/google-deepmind/formal-papers-2026)
 - [`formal-papers-2025`](https://github.com/google-deepmind/formal-papers-2025)
 - [`formal-papers-2024`](https://github.com/google-deepmind/formal-papers-2024)
@@ -163,6 +167,21 @@ Including the source work (`arXiv` ID or DOI), repository path, and affected Lea
 - **2026-12-06:** Populated all period repositories.
 - **2026-12-07:** Updated READMEs to clarify that formalization notes reflect our attempt to formalize a specific source version and are not claims of errors in source papers; fixed some errors in arXiv version metadata.
 - **2026-12-08:** Filtered currently-unused modules from PaperLib.
+
+## Citing
+
+If you use **Formal Papers** or **PaperLib** in your work, please cite this repository (also available via [`CITATION.cff`](CITATION.cff)):
+
+```bibtex
+@misc{FormalPapers,
+  author = {{The Formal Papers Authors}},
+  title  = {{F}ormal {P}apers: {A} {S}hared {L}ean 4 {L}ibrary and {F}ormalized {P}aper {C}orpus},
+  year   = {2026},
+  url    = {https://github.com/google-deepmind/formal-papers},
+}
+```
+
+If you rely on a specific formalized paper (or a `PaperLib` module with literature links under `annotations/`), please also cite the original source paper(s).
 
 ## License
 

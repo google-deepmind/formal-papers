@@ -33,6 +33,11 @@ on real inner product spaces:
   `TauCeti.PDE.lowerNormPLaplaceJet`.
 * `TauCeti.PDE.normPLaplacian`, `TauCeti.PDE.upperNormPLaplacian`,
   `TauCeti.PDE.lowerNormPLaplacian`.
+
+## References
+
+* Lucio Cadeddu, Antonio Greco, Benyam Mebrate, *Non-autonomous overdetermined problems for the
+  normalized p-Laplacian*, arXiv:2209.04625 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -343,7 +348,7 @@ theorem sortedSymmEigenvalues_zero {X : E →L[ℝ] E} (hX : X.IsSymmetric)
   have hle : ∀ i, sortedSymmEigenvalues hX i₀ ≤ hX.eigenvalues rfl i := fun i ↦ by
     rw [sortedSymmEigenvalues_def]
     exact hX.eigenvalues_antitone rfl (by
-      change i.1 ≤ i₀.rev.1; rw [Fin.val_rev]; have := i.isLt; dsimp [i₀]; omega)
+      change i.val ≤ i₀.rev.val; rw [Fin.val_rev]; have := i.isLt; dsimp [i₀]; omega)
   calc sortedSymmEigenvalues hX i₀
       = ∑ i, sortedSymmEigenvalues hX i₀ * (b.repr v i) ^ 2 := by
         rw [← Finset.mul_sum, sum_repr_sq_eq_one_of_mem_sphere b hv, mul_one]
@@ -917,8 +922,9 @@ private lemma inner_unit_le_trace_of_nonneg {Z : E →L[ℝ] E}
   have hon : Orthonormal ℝ vfam := by
     rw [orthonormal_iff_ite]; rintro (i | _) (j | _)
     · simpa [vfam] using orthonormal_iff_ite.mp b.orthonormal i j
-    · simp [vfam, (Submodule.mem_orthogonal_singleton_iff_inner_right).mp (b i).2, real_inner_comm]
-    · simp [vfam, (Submodule.mem_orthogonal_singleton_iff_inner_right).mp (b j).2]
+    · simp [vfam, (Submodule.mem_orthogonal_singleton_iff_inner_right).mp
+        (b i).property, real_inner_comm]
+    · simp [vfam, (Submodule.mem_orthogonal_singleton_iff_inner_right).mp (b j).property]
     · simp [vfam, hu]
   have hsp : (Submodule.span ℝ (Set.range vfam))ᗮ = ⊥ := by
     rw [eq_bot_iff]; intro w hw; rw [Submodule.mem_orthogonal] at hw

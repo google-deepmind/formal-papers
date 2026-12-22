@@ -39,6 +39,11 @@ pushforward invariance, and separation witnesses on `Bool`.
   `ProbabilityTheory.betaMixing_top_top_biasedQuarterBool`,
   `ProbabilityTheory.exists_nontrivial_betaMixing_witness`: exact evaluation and strict separation
   $\alpha < \beta = 1 / 2$ on `Bool`.
+
+## References
+
+* Azadeh Khaleghi, Gábor Lugosi, *Inferring the mixing properties of an ergodic process*,
+  arXiv:2106.07054 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

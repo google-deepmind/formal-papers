@@ -523,11 +523,11 @@ theorem exists_isBracketingCover_card_le_factorial_bound :
       fun k hk ↦ exists_isBracketingCover_slice_pos hn hδ ih (Finset.mem_Icc.mp hk).1 (hk_lt k hk)
     choose ℬk hℬk_card hℬk_br hℬk_cov using hslice
     let ℬ : Finset ((Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ)) :=
-      ℬ₁ ∪ (Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.1 k.2
+      ℬ₁ ∪ (Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.val k.property
     refine ⟨ℬ, ⟨fun p hp ↦ ?_, fun x hx ↦ ?_⟩, ?_⟩
     · rcases Finset.mem_union.mp hp with hp₁ | hp₂
       · exact hℬ₁_br p hp₁
-      · rcases Finset.mem_biUnion.mp hp₂ with ⟨k, _, hpk⟩; exact hℬk_br k.1 k.2 p hpk
+      · rcases Finset.mem_biUnion.mp hp₂ with ⟨k, _, hpk⟩; exact hℬk_br k.val k.property p hpk
     · by_cases hx1 : x (Fin.last n) ≤ min 1 h
       · obtain ⟨p, hp, hpx⟩ := hℬ₁_cov x hx hx1
         exact Set.mem_iUnion₂.mpr ⟨p, Finset.mem_union_left _ hp, hpx⟩
@@ -539,13 +539,14 @@ theorem exists_isBracketingCover_card_le_factorial_bound :
     · let c : ℕ → ℕ := fun k ↦ if hk : k ∈ Finset.Icc 2 m then (ℬk k hk).card else 0
       have hcard_le : (ℬ.card : ℝ) ≤ (ℬ₁.card : ℝ) + ∑ k ∈ Finset.Icc 2 m, (c k : ℝ) := by
         have h1 : ℬ.card ≤ ℬ₁.card +
-            ((Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.1 k.2).card := Finset.card_union_le _ _
-        have h2 : ((Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.1 k.2).card ≤
-            ∑ k ∈ (Finset.Icc 2 m).attach, (ℬk k.1 k.2).card := Finset.card_biUnion_le
-        have h3 : ∑ k ∈ (Finset.Icc 2 m).attach, (ℬk k.1 k.2).card =
+            ((Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.val k.property).card :=
+                Finset.card_union_le _ _
+        have h2 : ((Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.val k.property).card ≤
+            ∑ k ∈ (Finset.Icc 2 m).attach, (ℬk k.val k.property).card := Finset.card_biUnion_le
+        have h3 : ∑ k ∈ (Finset.Icc 2 m).attach, (ℬk k.val k.property).card =
             ∑ k ∈ Finset.Icc 2 m, c k := by
           rw [← Finset.sum_attach (Finset.Icc 2 m) c]
-          exact Finset.sum_congr rfl fun k _ ↦ by dsimp [c]; rw [dite_eq_left k.2]
+          exact Finset.sum_congr rfl fun k _ ↦ by dsimp [c]; rw [dite_eq_left k.property]
         have hnat : ℬ.card ≤ ℬ₁.card + ∑ k ∈ Finset.Icc 2 m, c k :=
           h1.trans ((Nat.add_le_add_left h2 _).trans_eq (by rw [h3]))
         exact_mod_cast hnat

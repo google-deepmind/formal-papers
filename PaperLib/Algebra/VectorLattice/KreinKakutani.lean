@@ -64,6 +64,11 @@ unital continuous-function-valued Riesz homomorphisms out of `C(X, ℝ)`:
   `VectorLattice.fstOrderUnitSpectrum`, `VectorLattice.sndOrderUnitSpectrum`,
   `VectorLattice.fstOrderUnitSpectrum_ne_sndOrderUnitSpectrum`,
   `VectorLattice.orderUnitSpectrum_realProd_eq_fst_or_snd`
+
+## References
+
+* Anthony W. Wickstead, *Tensor Products of Archimedean Riesz Spaces: a Representational
+  Approach*, arXiv:2402.04934 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -703,17 +708,17 @@ theorem rieszHom_continuousMap_real_eq_zero_or_exists_smul_eval {X : Type*}
   · right
     let lam : ℝ := φ 1
     let ψ : ContinuousMap.RieszSpectrum (⊤ : ContinuousMap.ClosedUnitalSublattice X) :=
-      ⟨{ toFun := fun f ↦ lam⁻¹ * φ f.1
+      ⟨{ toFun := fun f ↦ lam⁻¹ * φ f.val
          map_add' := fun f g ↦ by
-           change lam⁻¹ * φ (f.1 + g.1) = lam⁻¹ * φ f.1 + lam⁻¹ * φ g.1
+           change lam⁻¹ * φ (f.val + g.val) = lam⁻¹ * φ f.val + lam⁻¹ * φ g.val
            rw [map_add, mul_add]
          map_smul' := fun c f ↦ by
-           change lam⁻¹ * φ (c • f.1) = c * (lam⁻¹ * φ f.1)
+           change lam⁻¹ * φ (c • f.val) = c * (lam⁻¹ * φ f.val)
            rw [map_smul, smul_eq_mul]; ring
          map_sup' := fun f g ↦ by
-           change lam⁻¹ * φ (f.1 ⊔ g.1) = max (lam⁻¹ * φ f.1) (lam⁻¹ * φ g.1)
+           change lam⁻¹ * φ (f.val ⊔ g.val) = max (lam⁻¹ * φ f.val) (lam⁻¹ * φ g.val)
            rw [map_sup]
-           exact mul_max_of_nonneg (φ f.1) (φ g.1) (inv_nonneg.mpr h1pos.le)
+           exact mul_max_of_nonneg (φ f.val) (φ g.val) (inv_nonneg.mpr h1pos.le)
          map_one' := inv_mul_cancel₀ h1pos.ne' }⟩
     obtain ⟨x, hx⟩ := ContinuousMap.RieszSpectrum.evalSpectrum_surjective
       (⊤ : ContinuousMap.ClosedUnitalSublattice X) ψ
@@ -772,21 +777,21 @@ theorem existsUnique_continuous_comp_of_unital_rieszHom {X Z : Type*}
     ∃! π : Z → X, Continuous π ∧ ∀ (f : C(X, ℝ)) (z : Z), T f z = f (π z) := by
   let ψ : Z → ContinuousMap.RieszSpectrum (⊤ : ContinuousMap.ClosedUnitalSublattice X) :=
     fun z ↦
-      ⟨{ toFun := fun f ↦ T f.1 z
+      ⟨{ toFun := fun f ↦ T f.val z
          map_add' := fun f g ↦ by
-           change T (f.1 + g.1) z = T f.1 z + T g.1 z
+           change T (f.val + g.val) z = T f.val z + T g.val z
            rw [map_add]; rfl
          map_smul' := fun c f ↦ by
-           change T (c • f.1) z = c * T f.1 z
+           change T (c • f.val) z = c * T f.val z
            rw [map_smul]; rfl
          map_sup' := fun f g ↦ by
-           change T (f.1 ⊔ g.1) z = max (T f.1 z) (T g.1 z)
+           change T (f.val ⊔ g.val) z = max (T f.val z) (T g.val z)
            rw [map_sup]; rfl
          map_one' := by
            change T 1 z = 1
            rw [hT1]; rfl }⟩
   have hψ_cont : Continuous ψ :=
-    ContinuousMap.RieszSpectrum.continuous_iff.mpr fun f ↦ (T f.1).continuous
+    ContinuousMap.RieszSpectrum.continuous_iff.mpr fun f ↦ (T f.val).continuous
   let e : X ≃ₜ ContinuousMap.RieszSpectrum (⊤ : ContinuousMap.ClosedUnitalSublattice X) :=
     ContinuousMap.RieszSpectrum.evalHomeomorph X
   let π : Z → X := e.symm ∘ ψ
@@ -798,7 +803,7 @@ theorem existsUnique_continuous_comp_of_unital_rieszHom {X Z : Type*}
   funext z
   apply e.injective
   ext f
-  exact (hπ' f.1 z).symm.trans (hπ_eq f.1 z)
+  exact (hπ' f.val z).symm.trans (hπ_eq f.val z)
 
 end ContinuousMapRieszHom
 

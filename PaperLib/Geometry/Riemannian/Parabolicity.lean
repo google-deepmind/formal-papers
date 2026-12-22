@@ -10,7 +10,12 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 
 import PaperLib.Geometry.Riemannian.AsymptoticVolume
@@ -21,7 +26,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
@@ -77,6 +85,9 @@ parabolicity under standard Lean axioms:
 - A. Huber, *On subharmonic functions and differential geometry in the large*, Comment. Math.
   Helv. 32 (1957), 13–72.
 - L. Karp, *Subharmonic functions on real and complex manifolds*, Math. Z. 179 (1982), 535–554.
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -831,12 +842,7 @@ theorem not_isParabolic_euclideanSpace_three :
         TauCeti.Manifold.mgradient (𝓡 3) (fun y : F ↦ ‖y‖ ^ 2) x := by
       rw [hadd, congrFun (TauCeti.Manifold.mgradient_add h1 h2) x,
         TauCeti.Manifold.mgradient_const, zero_add]
-    rw [hg, norm_tangentSpace_vectorSpace,
-      show NormedSpace.fromTangentSpace x
-          (TauCeti.Manifold.mgradient (𝓡 3) (fun y : F ↦ ‖y‖ ^ 2) x) = (2 : ℕ) • x from
-        TauCeti.Manifold.mgradient_norm_sq_model_space (F := F) x]
-    have h2x : (2 : ℕ) • x = (2 : ℝ) • x := by rw [two_smul, two_smul]
-    rw [h2x, norm_smul, Real.norm_of_nonneg zero_le_two, mul_pow]
+    rw [hg, TauCeti.Manifold.norm_mgradient_norm_sq_model_space (F := F) x]
     ring
   have hu_sub : ∀ x : F, 0 ≤ TauCeti.Manifold.laplaceBeltrami (𝓡 3) u x := fun x ↦ by
     rw [TauCeti.Manifold.laplaceBeltrami_comp (𝓡 3) isOpen_Ioi hh_c2 hf_c2

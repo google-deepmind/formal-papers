@@ -40,6 +40,11 @@ topologies on groups and semigroups:
 * `SemigroupPolynomial`, `SemigroupPolynomial.ofMonoidPolynomial`,
   `SemigroupPolynomial.toMonoidPolynomial`: one-variable polynomials over semigroups with
   coefficients in `WithOne S`.
+
+## References
+
+* S. Bardyla, L. Elliott, J. D. Mitchell, Y. Péresse, *A note on intrinsic topologies of
+  groups*, arXiv:2506.11500 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

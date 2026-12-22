@@ -36,6 +36,11 @@ antipodal locus `a t₀ = -b t₀`). Concrete positive and hypothesis-sharpness 
 * `Metric.slerpDeriv_euclideanFinThree_oblique_mem_sphereTangentSpace`,
   `Metric.inner_slerp_slerpDeriv_euclideanFinThree_radial_ne_zero`: concrete `ℝ³` oblique
   moving-endpoint tangency witness and radial non-tangency sharpness counterexample.
+
+## References
+
+* Shingyu Leung, *Analytic First Derivatives of SIDER Interpolation*, arXiv:2606.13998 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -16,8 +16,10 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
+import TauCeti.AlgebraicTopology.UniversalCover.Circle.FreeLoop.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Topology.Circle.Degree
+import TauCeti.Topology.Circle.FreeLoop
 
 /-!
 # 2D Spin Structures, Relative Windings, Quadratic Refinements, and the Arf Invariant
@@ -55,6 +57,11 @@ Develops the geometric and algebraic foundations of two-dimensional spin structu
    - `PaperLib.SpinStructure.torusSymplecticForm`: instantiation on `(ZMod 2) × (ZMod 2)` with the
      four torus spin structures (`P/P`, `P/AP`, `AP/P`, `AP/AP`), pairing matrix, and Arf
      invariants.
+
+## References
+
+* Sri Tata, *Rank-$N$ Dimer Models on Surfaces*, arXiv:2408.12066 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -249,8 +256,8 @@ theorem relativeDirection_apply (γ' X : C(Circle, ℂ)) (hγ' : ∀ z, γ' z �
 theorem relativeDirection_eq_unitizeMap_mul_inv (γ' X : C(Circle, ℂ))
     (hγ' : ∀ z, γ' z ≠ 0) (hX : ∀ z, X z ≠ 0) :
     relativeDirection γ' X hγ' hX = unitizeMap X hX * (unitizeMap γ' hγ')⁻¹ := by
-  ext z; rw [relativeDirection_apply, orientedUnitRatio_complex_eq, ContinuousMap.mul_apply,
-    ContinuousMap.inv_apply, Circle.coe_mul, Circle.coe_inv_eq_conj, coe_unitizeMap,
+  ext z; rw [relativeDirection_apply, orientedUnitRatio_complex_eq, mul_apply,
+    inv_apply, Circle.coe_mul, Circle.coe_inv_eq_conj, coe_unitizeMap,
     coe_unitizeMap, Complex.real_smul, Complex.real_smul, Complex.real_smul,
     map_mul, Complex.conj_ofReal]; push_cast; ring
 
@@ -271,7 +278,7 @@ theorem relativeWinding_eq_circleDegree_sub (γ' X : C(Circle, ℂ))
     relativeWinding γ' X hγ' hX =
       (unitizeMap X hX).circleDegree - (unitizeMap γ' hγ').circleDegree := by
   rw [relativeWinding_def, relativeDirection_eq_unitizeMap_mul_inv, ContinuousMap.circleDegree_mul,
-    ContinuousMap.circleDegree_inv, sub_eq_add_neg]
+    PaperLib.Topology.Circle.circleDegree_inv, sub_eq_add_neg]
 
 /-- Existence of a continuous real angle lift for `relativeDirection γ' X`. -/
 theorem exists_isCircleLift_relativeDirection (γ' X : C(Circle, ℂ))
@@ -308,20 +315,18 @@ theorem exists_angleLift_relativeWinding (γ' X : C(Circle, ℂ))
 
 /-- Reversed tangent loop `z ↦ -γ' z⁻¹`. -/
 def reverseTangent (γ' : C(Circle, ℂ)) : C(Circle, ℂ) :=
-  -(γ'.comp (Circle.conjHomeomorph : C(Circle, Circle)))
+  -(γ'.comp (Homeomorph.inv Circle).toContinuousMap)
 
 /-- Reversed vector field `z ↦ X z⁻¹`. -/
 def reverseField (X : C(Circle, ℂ)) : C(Circle, ℂ) :=
-  X.comp (Circle.conjHomeomorph : C(Circle, Circle))
+  X.comp (Homeomorph.inv Circle).toContinuousMap
 
 @[simp, grind =]
 theorem reverseTangent_apply (γ' : C(Circle, ℂ)) (z : Circle) :
-    reverseTangent γ' z = -γ' z⁻¹ := by
-  change -γ' (Circle.conjHomeomorph z) = -γ' z⁻¹; rw [Circle.conjHomeomorph_apply]
+    reverseTangent γ' z = -γ' z⁻¹ := (rfl)
 
 @[simp, grind =]
-theorem reverseField_apply (X : C(Circle, ℂ)) (z : Circle) : reverseField X z = X z⁻¹ := by
-  change X (Circle.conjHomeomorph z) = X z⁻¹; rw [Circle.conjHomeomorph_apply]
+theorem reverseField_apply (X : C(Circle, ℂ)) (z : Circle) : reverseField X z = X z⁻¹ := (rfl)
 
 theorem reverseTangent_ne_zero {γ' : C(Circle, ℂ)} (hγ' : ∀ z, γ' z ≠ 0) (z : Circle) :
     reverseTangent γ' z ≠ 0 := by rw [reverseTangent_apply]; exact neg_ne_zero.2 (hγ' z⁻¹)
@@ -338,10 +343,10 @@ theorem relativeWinding_reverse (γ' X : C(Circle, ℂ))
       -relativeWinding γ' X hγ' hX := by
   have hdir : relativeDirection (reverseTangent γ') (reverseField X)
         (reverseTangent_ne_zero hγ') (reverseField_ne_zero hX) =
-      -((relativeDirection γ' X hγ' hX).comp (Circle.conjHomeomorph : C(Circle, Circle))) := by
+      -((relativeDirection γ' X hγ' hX).comp (Homeomorph.inv Circle).toContinuousMap) := by
     ext z; simp [relativeDirection_apply]
   rw [relativeWinding_def, hdir, ContinuousMap.circleDegree_neg, ContinuousMap.circleDegree_comp,
-    ContinuousMap.circleDegree_conjHomeomorph, mul_neg_one, relativeWinding_def]
+    ContinuousMap.circleDegree_inv, mul_neg_one, relativeWinding_def]
 
 /-- Loop reversal for arbitrary continuous maps agreeing pointwise with `z ↦ -γ' z⁻¹` and
 `z ↦ X z⁻¹`. -/
@@ -357,33 +362,16 @@ theorem relativeWinding_reverse_of_eq (γ' X γ'_rev X_rev : C(Circle, ℂ))
 
 /-! #### Concatenation, crossing resolution, and spin-parity sign flip -/
 
-/-- Path on `I` lifting a continuous map `f : C(Circle, Y)` via `TauCeti.unitToCircle`. -/
-def circleToPath {Y : Type*} [TopologicalSpace Y] (f : C(Circle, Y)) : Path (f 1) (f 1) where
-  toFun t := f (TauCeti.unitToCircle t)
-  continuous_toFun := f.continuous.comp TauCeti.unitToCircle.continuous
-  source' := by simp
-  target' := by simp
-
-@[simp, grind =]
-theorem circleToPath_apply {Y : Type*} [TopologicalSpace Y] (f : C(Circle, Y)) (t : I) :
-    circleToPath f t = f (TauCeti.unitToCircle t) := (rfl)
-
-private lemma circleDegree_circleToPath (u : C(Circle, Circle)) :
-    Circle.degree (circleToPath u) = u.circleDegree := by
-  rw [← ContinuousMap.circleDegree_toCircle]; congr 1
-  exact ContinuousMap.ext fun z ↦ by
-    obtain ⟨t, rfl⟩ := TauCeti.unitToCircle_surjective z
-    rw [Path.toCircle_unitToCircle, circleToPath_apply]
-
 /-- Concatenation of two `Circle`-indexed continuous maps `f₁, f₂ : C(Circle, ℂ)` agreeing at
 `1 : Circle`. -/
 def concatLoop (f₁ f₂ : C(Circle, ℂ)) (hf : f₁ 1 = f₂ 1) : C(Circle, ℂ) :=
-  ((circleToPath f₁).trans ((circleToPath f₂).cast hf hf)).toCircle
+  (f₁.toBasedLoop.trans (f₂.toBasedLoop.cast hf hf)).toCircle
 
 theorem concatLoop_ne_zero {f₁ f₂ : C(Circle, ℂ)} (hf : f₁ 1 = f₂ 1)
     (hf₁ : ∀ z, f₁ z ≠ 0) (hf₂ : ∀ z, f₂ z ≠ 0) (z : Circle) : concatLoop f₁ f₂ hf z ≠ 0 := by
   obtain ⟨t, rfl⟩ := TauCeti.unitToCircle_surjective z
-  rw [concatLoop, Path.toCircle_unitToCircle, Path.trans_apply]
+  simp only [concatLoop, Path.toCircle_unitToCircle, Path.trans_apply, Path.cast_coe,
+    ContinuousMap.toBasedLoop_apply]
   split_ifs <;> [exact hf₁ _; exact hf₂ _]
 
 /-- **Concatenation adds relative windings.** Concatenating two loops with matching base tangents
@@ -396,19 +384,19 @@ theorem relativeWinding_concat (γ₁' γ₂' X₁ X₂ : C(Circle, ℂ))
       relativeWinding γ₁' X₁ hγ₁' hX₁ + relativeWinding γ₂' X₂ hγ₂' hX₂ := by
   let u₁ := relativeDirection γ₁' X₁ hγ₁' hX₁; let u₂ := relativeDirection γ₂' X₂ hγ₂' hX₂
   have hu : u₁ 1 = u₂ 1 := by simp only [u₁, u₂, relativeDirection_apply, hγ_base, hX_base]
-  let p₁ : Path (u₁ 1) (u₁ 1) := circleToPath u₁
-  let p₂ : Path (u₁ 1) (u₁ 1) := (circleToPath u₂).cast hu hu
+  let p₁ : Path (u₁ 1) (u₁ 1) := u₁.toBasedLoop
+  let p₂ : Path (u₁ 1) (u₁ 1) := u₂.toBasedLoop.cast hu hu
   have hdir : relativeDirection (concatLoop γ₁' γ₂' hγ_base) (concatLoop X₁ X₂ hX_base)
         (concatLoop_ne_zero hγ_base hγ₁' hγ₂') (concatLoop_ne_zero hX_base hX₁ hX₂) =
       (p₁.trans p₂).toCircle := by
     ext z; obtain ⟨t, rfl⟩ := TauCeti.unitToCircle_surjective z
     simp only [relativeDirection_apply, coe_orientedUnitRatio, concatLoop, p₁, p₂,
-      circleToPath_apply, Path.toCircle_unitToCircle, Path.trans_apply, Path.cast_coe]
+      ContinuousMap.toBasedLoop_apply, Path.toCircle_unitToCircle, Path.trans_apply, Path.cast_coe]
     split_ifs <;> rfl
   have hp₂_deg : Circle.degree p₂ = u₂.circleDegree := by
-    rw [← circleDegree_circleToPath u₂]; exact Circle.degree_congr p₂ (circleToPath u₂) fun _ ↦ rfl
+    rw [← Circle.degree_toBasedLoop u₂]; exact Circle.degree_congr p₂ u₂.toBasedLoop fun _ ↦ rfl
   rw [relativeWinding_def, hdir, ContinuousMap.circleDegree_toCircle, Circle.degree_trans,
-    circleDegree_circleToPath u₁, hp₂_deg, relativeWinding_def, relativeWinding_def]
+    Circle.degree_toBasedLoop u₁, hp₂_deg, relativeWinding_def, relativeWinding_def]
 
 /-- Smoothing a transverse crossing between two loops `(γ₁', X₁)` and `(γ₂', X₂)` by inserting
 opposite turning paths `α : Path (γ₁' 1) (γ₂' 1)` and `α.symm` (and field paths `β` and `β.symm`)
@@ -417,20 +405,22 @@ theorem relativeWinding_smoothCrossing (γ₁' γ₂' X₁ X₂ : C(Circle, ℂ)
     (hγ₁' : ∀ z, γ₁' z ≠ 0) (hγ₂' : ∀ z, γ₂' z ≠ 0) (hX₁ : ∀ z, X₁ z ≠ 0) (hX₂ : ∀ z, X₂ z ≠ 0)
     (α : Path (γ₁' 1) (γ₂' 1)) (hα : ∀ t, α t ≠ 0) (β : Path (X₁ 1) (X₂ 1)) (hβ : ∀ t, β t ≠ 0) :
     let γ_res' : C(Circle, ℂ) :=
-      (((circleToPath γ₁').trans α).trans ((circleToPath γ₂').trans α.symm)).toCircle
+      ((γ₁'.toBasedLoop.trans α).trans (γ₂'.toBasedLoop.trans α.symm)).toCircle
     let X_res : C(Circle, ℂ) :=
-      (((circleToPath X₁).trans β).trans ((circleToPath X₂).trans β.symm)).toCircle
+      ((X₁.toBasedLoop.trans β).trans (X₂.toBasedLoop.trans β.symm)).toCircle
     ∃ (hγ_res' : ∀ z, γ_res' z ≠ 0) (hX_res : ∀ z, X_res z ≠ 0),
       relativeWinding γ_res' X_res hγ_res' hX_res =
         relativeWinding γ₁' X₁ hγ₁' hX₁ + relativeWinding γ₂' X₂ hγ₂' hX₂ := by
   intro γ_res' X_res
   have hγ_res' : ∀ z, γ_res' z ≠ 0 := fun z ↦ by
     obtain ⟨t, rfl⟩ := TauCeti.unitToCircle_surjective z
-    simp only [γ_res', Path.toCircle_unitToCircle, Path.trans_apply, Path.symm_apply]
+    simp only [γ_res', Path.toCircle_unitToCircle, Path.trans_apply, Path.symm_apply,
+      ContinuousMap.toBasedLoop_apply]
     split_ifs <;> [exact hγ₁' _; exact hα _; exact hγ₂' _; exact hα _]
   have hX_res : ∀ z, X_res z ≠ 0 := fun z ↦ by
     obtain ⟨t, rfl⟩ := TauCeti.unitToCircle_surjective z
-    simp only [X_res, Path.toCircle_unitToCircle, Path.trans_apply, Path.symm_apply]
+    simp only [X_res, Path.toCircle_unitToCircle, Path.trans_apply, Path.symm_apply,
+      ContinuousMap.toBasedLoop_apply]
     split_ifs <;> [exact hX₁ _; exact hβ _; exact hX₂ _; exact hβ _]
   refine ⟨hγ_res', hX_res, ?_⟩
   let u₁ := relativeDirection γ₁' X₁ hγ₁' hX₁; let u₂ := relativeDirection γ₂' X₂ hγ₂' hX₂
@@ -442,11 +432,12 @@ theorem relativeWinding_smoothCrossing (γ₁' γ₂' X₁ X₂ : C(Circle, ℂ)
       source' := by simp [u₁, relativeDirection_apply]
       target' := by simp [u₂, relativeDirection_apply] }
   let loop : Path (u₁ 1) (u₁ 1) :=
-    (((circleToPath u₁).trans q).trans ((circleToPath u₂).trans q.symm))
+    ((u₁.toBasedLoop.trans q).trans (u₂.toBasedLoop.trans q.symm))
   have hdir : relativeDirection γ_res' X_res hγ_res' hX_res = loop.toCircle := by
     ext z; obtain ⟨t, rfl⟩ := TauCeti.unitToCircle_surjective z
     simp only [relativeDirection_apply, coe_orientedUnitRatio, γ_res', X_res, loop,
-      Path.toCircle_unitToCircle, Path.trans_apply, Path.symm_apply]
+      Path.toCircle_unitToCircle, Path.trans_apply, Path.symm_apply,
+      ContinuousMap.toBasedLoop_apply]
     split_ifs <;> rfl
   have hp : (2 * π : ℝ) ≠ 0 := by positivity
   have hmul : (relativeWinding γ_res' X_res hγ_res' hX_res : ℝ) * (2 * π) =
@@ -454,7 +445,7 @@ theorem relativeWinding_smoothCrossing (γ₁' γ₂' X₁ X₂ : C(Circle, ℂ)
     rw [relativeWinding_def, hdir, ContinuousMap.circleDegree_toCircle,
       ← Circle.angleChange_eq_degree_mul, Circle.angleChange_trans, Circle.angleChange_trans,
       Circle.angleChange_trans, Circle.angleChange_symm, Circle.angleChange_eq_degree_mul,
-      Circle.angleChange_eq_degree_mul, circleDegree_circleToPath u₁, circleDegree_circleToPath u₂,
+      Circle.angleChange_eq_degree_mul, Circle.degree_toBasedLoop u₁, Circle.degree_toBasedLoop u₂,
       ← relativeWinding_def, ← relativeWinding_def]; push_cast; ring
   exact_mod_cast mul_right_cancel₀ hp hmul
 
@@ -624,20 +615,20 @@ theorem circleDegree_circle_eq_sum_vectorFieldIndex {v : ℂ → ℂ} (hv : Cont
   rw [vectorFieldIndex_congr_nhds Complex.finrank_real_complex
     (continuous_totalSpaceMk_model hg_cont) (continuous_totalSpaceMk_model hg₀_cont) hnhds]
   have hpull_eq : (fun x : ℂ ↦ (g₀ x : TangentSpace 𝓘(ℝ, ℂ) x)) =
-      pullbackVectorField Φ.isLocalDiffeomorph
+      VectorField.mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) Φ
         (fun x : ℂ ↦ (v x : TangentSpace 𝓘(ℝ, ℂ) x)) := funext fun x ↦ by
     have hfderiv : fderiv ℝ Φ x = r • ContinuousLinearMap.id ℝ ℂ := by
       rw [show (Φ : ℂ → ℂ) = fun y ↦ r • y + c from
         funext fun y ↦ by rw [hΦ_eq y, Complex.real_smul]; ring]
       exact (((hasFDerivAt_id x).const_smul r).add_const c).fderiv
-    symm; refine (pullbackVectorField_eq_iff Φ.isLocalDiffeomorph
+    symm; refine (mpullback_eq_iff Φ.isLocalDiffeomorph
       (fun x : ℂ ↦ (v x : TangentSpace 𝓘(ℝ, ℂ) x)) x (g₀ x)).2 ?_
     rw [mfderiv_eq_fderiv]; change fderiv ℝ Φ x (g₀ x) = v (Φ x)
     rw [hfderiv, smul_apply, ContinuousLinearMap.id_apply, hΦ_eq x]
     dsimp only [g₀]; rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
   rw [vectorFieldIndex_congr_nhds Complex.finrank_real_complex
     (continuous_totalSpaceMk_model hg₀_cont)
-    (continuous_pullbackVectorField Φ.isLocalDiffeomorph (continuous_totalSpaceMk_model hv))
+    (continuous_mpullback Φ.isLocalDiffeomorph (continuous_totalSpaceMk_model hv))
     (.of_forall fun x ↦ congrFun hpull_eq x),
     vectorFieldIndex_pullback Complex.finrank_real_complex Φ.isLocalDiffeomorph
       (continuous_totalSpaceMk_model hv) y]; simp [y]
@@ -720,20 +711,20 @@ theorem relativeWinding_across_singularity {v : ℂ → ℂ} (hv : Continuous v)
       (fun z hz ↦ (Finset.mem_singleton.1 hz) ▸ hz₀_ball) hv₂
   rw [hw₁, hw₂]; ring
 
-private lemma circle_exp_pi : Circle.exp π = -1 := by ext; simp [Circle.coe_exp]
-
 private noncomputable def semicircleTop (u : C(Circle, Circle)) : Path (u 1) (u (-1)) where
   toFun t := u (Circle.exp (π * t))
   continuous_toFun := u.continuous.comp (Circle.exp.continuous.comp
-    (continuous_const.mul continuous_subtype_val))
+    (continuous_const.mul continuous_subtypeVal))
   source' := by simp
-  target' := by simp [circle_exp_pi]
+  target' := by
+    simp [show Circle.exp π = -1 from Subtype.ext (by simp [Circle.coe_exp, Complex.exp_pi_mul_I])]
 
 private noncomputable def semicircleBot (u : C(Circle, Circle)) : Path (u (-1)) (u 1) where
   toFun t := u (Circle.exp (π + π * t))
   continuous_toFun := u.continuous.comp (Circle.exp.continuous.comp
-    (continuous_const.add (continuous_const.mul continuous_subtype_val)))
-  source' := by simp [circle_exp_pi]
+    (continuous_const.add (continuous_const.mul continuous_subtypeVal)))
+  source' := by
+    simp [show Circle.exp π = -1 from Subtype.ext (by simp [Circle.coe_exp, Complex.exp_pi_mul_I])]
   target' := by
     have h2pi : π + π * ((1 : I) : ℝ) = 2 * π := by simp; ring
     rw [h2pi, Circle.exp_two_pi]
@@ -814,12 +805,12 @@ theorem relativeWinding_across_singularity_disk {v : ℂ → ℂ} (hv : Continuo
       (fun z hz ↦ (Finset.mem_singleton.1 hz) ▸ hz₀_ball) uD fun _ ↦ rfl
   have him_nonneg : ∀ t : I, 0 ≤ (Circle.exp (π * t) : ℂ).im := fun t ↦ by
     rw [Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
-    exact Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg pi_pos.le t.2.1)
-      (mul_le_of_le_one_right pi_pos.le t.2.2)
+    exact Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg pi_pos.le t.property.1)
+      (mul_le_of_le_one_right pi_pos.le t.property.2)
   have him_nonpos : ∀ t : I, (Circle.exp (π + π * t) : ℂ).im ≤ 0 := fun t ↦ by
     rw [Circle.coe_exp, Complex.exp_ofReal_mul_I_im, Real.sin_add, Real.sin_pi, Real.cos_pi]
-    linarith [Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg pi_pos.le t.2.1)
-      (mul_le_of_le_one_right pi_pos.le t.2.2)]
+    linarith [Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg pi_pos.le t.property.1)
+      (mul_le_of_le_one_right pi_pos.le t.property.2)]
   have hq_congr : Circle.angleChange (semicircleBot u₁) =
       Circle.angleChange (semicircleBot u₂) :=
     Circle.angleChange_congr _ _ fun t ↦ Subtype.ext <| by
@@ -1020,7 +1011,7 @@ theorem exists_quadraticRefinement [FiniteDimensional (ZMod 2) H] (hB_alt : B.Is
       (if i < j then B (b i) (b j) * (b.repr x i * b.repr y j + b.repr y i * b.repr x j)
         else 0) := fun i j ↦ by
     by_cases hij : i < j
-    · simp only [hij, ↓reduceIte, _root_.map_add, Finsupp.add_apply]; ring
+    · simp only [hij, ↓reduceIte, _root_.map_add, add_apply]; ring
     · rw [ite_eq_right_iff.2 (fun h ↦ absurd h hij), ite_eq_right_iff.2 (fun h ↦ absurd h hij),
         ite_eq_right_iff.2 (fun h ↦ absurd h hij), ite_eq_right_iff.2 (fun h ↦ absurd h hij)]; ring
   simp_rw [hxy]

@@ -52,6 +52,11 @@ formula (`Real.Gamma_mul_Gamma_add_half`) and uniform complex Gamma ratio asympt
 * `Real.mehta_integral_two_one`, `Real.mehta_integral_three_one`,
   `Real.not_integrable_mehta_two_of_le_neg_half`: concrete GUE evaluations ($M = 2, 3$, $c = 1$)
   and endpoint sharpness for $c \le -1/2$.
+
+## References
+
+* Christopher D. Sinclair, Jonathan M. Wells, *Hyperpfaffian Correlations for Beta-Ensembles:
+  Beta an Even Square Integer*, arXiv:2509.05487 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,7 +264,7 @@ private lemma mehtaApproxIntegrand_le_bound (M : ℕ) {c : ℝ} (hc : 0 ≤ c) (
             (1 - t n ^ 2 / (2 * (L : ℝ))) ^ L ≤ (exp (-(t n ^ 2 / (2 * (L : ℝ))))) ^ L :=
               pow_le_pow_left₀ h1 h2 L
             _ = exp (-(t n ^ 2 / 2)) := by
-              rw [← exp_nat_mul]; congr 1; field_simp [hL_pos.ne']
+              rw [← exp_natCast_mul]; congr 1; field_simp [hL_pos.ne']
     have hvand := vandermonde_le_prod_one_add_abs M hc t
     calc
       (∏ n : Fin M, (1 - t n ^ 2 / (2 * (L : ℝ))) ^ L) *

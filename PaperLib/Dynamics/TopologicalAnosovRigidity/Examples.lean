@@ -82,6 +82,11 @@ hypothesis-sharpness counterexamples accompanying the topological Anosov rigidit
   `Dynamics.not_nonempty_homeomorph_euclideanTorus_euclideanSpace`,
   `Dynamics.not_nonempty_homeomorph_euclideanTorus_bool_prod`,
   `Dynamics.not_nonempty_homeomorph_euclideanTorus_of_ne`: hypothesis-sharpness counterexamples.
+
+## References
+
+* Keonhee Lee, Seunghee Lee, C. A. Morales, *Topological stability from a measurable viewpoint*,
+  arXiv:2510.22246 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

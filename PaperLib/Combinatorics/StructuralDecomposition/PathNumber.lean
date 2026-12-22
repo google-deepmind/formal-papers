@@ -27,6 +27,11 @@ bag-hitting properties of path decompositions under standard Lean axioms.
   `SimpleGraph.exists_isPathDecompositionOfWidthLe_bag_nonempty`,
   `SimpleGraph.pathwidth_induce_compl_le_sub_one_of_forall_bag_inter_nonempty`: bag intervals,
   cliques, nonempty-bag normalization, and universal bag-hitting width reduction.
+
+## References
+
+* Maria Chudnovsky, Julien Codsi, Matjaž Krnc, Martin Milanič, *Excluding paths and bicliques*,
+  arXiv:2607.13995 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -720,7 +725,7 @@ theorem exists_isPathDecompositionOfWidthLe_bag_nonempty [Finite V] [Nonempty V]
   let X : Fin P.card → Set V := fun j ↦ X₀ (e j).val
   refine ⟨P.card, X, ⟨⟨hPpos, ?_, ?_, fun _ _ _ h1 h2 ↦ hPD₀.inter_subset_of_le
     (Subtype.coe_le_coe.mpr (e.monotone h1)) (Subtype.coe_le_coe.mpr (e.monotone h2))⟩,
-    fun j ↦ hbags₀ (e j).val⟩, fun j ↦ (Finset.mem_filter.mp (e j).2).2⟩
+    fun j ↦ hbags₀ (e j).val⟩, fun j ↦ (Finset.mem_filter.mp (e j).property).2⟩
   · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true, X]
     obtain ⟨i, hi⟩ := hPD₀.exists_mem_of_vertex v
     exact ⟨e.symm ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, ⟨v, hi⟩⟩⟩, by simp [hi]⟩

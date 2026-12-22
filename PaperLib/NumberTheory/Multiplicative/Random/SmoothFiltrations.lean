@@ -25,6 +25,11 @@ smooth partial sums $\Psi_f(z, y)$ for Steinhaus and Rademacher random multiplic
   `RandomMultiplicative.IsRandomMultiplicative.condExp_smoothSum_prime_strictPrimeSigma`,
   `RandomMultiplicative.IsRandomMultiplicative.condExp_smoothSum_primeSigma`: prime independence
   and conditional expectation / martingale identities.
+
+## References
+
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,18 +398,18 @@ theorem IsRandomMultiplicative.indep_comap_prime_strictPrimeSigma
     (hf : IsRandomMultiplicative μ f) {p : ℕ} (hp : p.Prime) :
     Indep (MeasurableSpace.comap (f p) inferInstance) (strictPrimeSigma f p) μ := by
   let ι := {q : ℕ // q.Prime}
-  let m : ι → MeasurableSpace Ω := fun q ↦ MeasurableSpace.comap (f q.1) inferInstance
+  let m : ι → MeasurableSpace Ω := fun q ↦ MeasurableSpace.comap (f q.val) inferInstance
   have hm_indep : iIndep m μ := by
     have h := hf.iIndepFun_prime; rwa [iIndepFun_iff_iIndep] at h
   let S : Set ι := {⟨p, hp⟩}
-  let T : Set ι := {q : ι | q.1 < p}
-  have hind := indep_iSup_of_disjoint (fun q ↦ (hf.measurable q.1).comap_le) hm_indep
+  let T : Set ι := {q : ι | q.val < p}
+  have hind := indep_iSup_of_disjoint (fun q ↦ (hf.measurable q.val).comap_le) hm_indep
     (by rw [Set.disjoint_singleton_left]; simp [T] : Disjoint S T)
   have hS : (⨆ q ∈ S, m q) = MeasurableSpace.comap (f p) inferInstance := by simp [S, m]
   have hT : (⨆ q ∈ T, m q) = strictPrimeSigma f p :=
     le_antisymm
       (iSup_le fun q ↦ iSup_le fun hqT ↦
-        le_iSup_of_le q.1 (le_iSup_of_le q.2 (le_iSup_of_le hqT le_rfl)))
+        le_iSup_of_le q.val (le_iSup_of_le q.property (le_iSup_of_le hqT le_rfl)))
       (iSup_le fun q ↦ iSup_le fun hq ↦ iSup_le fun hqp ↦
         le_iSup_of_le ⟨q, hq⟩ (le_iSup_of_le hqp le_rfl))
   rwa [hS, hT] at hind

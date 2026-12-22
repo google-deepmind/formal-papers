@@ -13,22 +13,22 @@ import Mathlib.RingTheory.IntegralDomain
 Given a commutative ring `D` with fraction ring `K`, this module develops the fixed-divisor theory
 for polynomials in `D[X]` and integer-valued polynomials in `Polynomial.intValued D K`:
 
-1. **Fixed divisor ideals (`\label{def:poly-fixed-div-ideal}`)**: the polynomial fixed divisor
-   `Polynomial.fixedDivisorPoly D f := Ideal.span (Set.range fun a : D ↦ f.eval a)` over any
+1. **Fixed divisor ideals**: the polynomial fixed divisor
+   `Polynomial.fixedDivisorPoly D f:= Ideal.span (Set.range fun a: D ↦ f.eval a)` over any
    commutative semiring `D`, the integer-valued fixed divisor `Polynomial.fixedDivisor F` over
    `(D, K)` with `IsFractionRing D K`, and image-primitivity `Polynomial.IsImagePrimitive F`
    (`fixedDivisor F = ⊤`), together with prime-ideal, height-one-spectrum, and PID prime-element
-   characterizations and concrete witnesses (`1` and `2 : intValued ℤ ℚ`).
-2. **Membership and divisibility criterion (`\label{prop:poly-fixed-div-membership}`)**: exact
+   characterizations and concrete witnesses (`1` and `2: intValued ℤ ℚ`).
+2. **Membership and divisibility criterion**: exact
    equivalence between `C (algebraMap D K b)⁻¹ * f.map (algebraMap D K) ∈ intValued D K`,
-   `fixedDivisorPoly D f ≤ Ideal.span {b}`, and pointwise divisibility `∀ a : D, b ∣ f.eval a`,
+   `fixedDivisorPoly D f ≤ Ideal.span {b}`, and pointwise divisibility `∀ a: D, b ∣ f.eval a`,
    together with divisibility by scalar multiples `algebraMap D (intValued D K) d ∣ F` and clean
    evaluation identities for scalar quotients.
-3. **Primes dividing the fixed divisor (`\label{prop:poly-fixed-div-primes}`)**: if a prime
+3. **Primes dividing the fixed divisor**: if a prime
    ideal `P` of `D` contains `fixedDivisorPoly D f`, then either `f ∈ P.map C` or the quotient
    `D ⧸ P` is finite of cardinality at most `f.natDegree`, with the prime-element corollary
    `Polynomial.prime_dvd_eval_imp`.
-4. **Units and bounded factorization monoid structure (`\label{prop:poly-fixed-div-units-bfm}`)**:
+4. **Units and bounded factorization monoid structure**:
    characterization of units of `intValued D K` as units of `D`, and proof that `intValued D K` is
    a bounded factorization monoid (`IsBoundedFactorizationMonoid`) whenever `D` is a Dedekind
    domain with fraction field `K` (yielding `IsAtomicMonoid` and `WfDvdMonoid` automatically).
@@ -37,12 +37,12 @@ for polynomials in `D[X]` and integer-valued polynomials in `Polynomial.intValue
 
 * `Polynomial.fixedDivisorPoly`, `Polynomial.fixedDivisorPoly_def`,
   `Polynomial.fixedDivisorPoly_le_iff`, `Polynomial.eval_mem_fixedDivisorPoly`,
-  `Polynomial.mem_range_eval_mem_fixedDivisorPoly`: fixed divisor ideal of `f : D[X]`.
+  `Polynomial.mem_range_eval_mem_fixedDivisorPoly`: fixed divisor ideal of `f: D[X]`.
 * `Polynomial.fixedDivisor`, `Polynomial.fixedDivisor_def`, `Polynomial.fixedDivisor_le_iff`,
   `Polynomial.eval_mem_fixedDivisor`, `Polynomial.fixedDivisor_toIntValuedAlgHom`,
   `Polynomial.fixedDivisor_one`, `Polynomial.fixedDivisor_zero`,
   `Polynomial.fixedDivisor_algebraMap`, `Polynomial.fixedDivisor_C_algebraMap`: fixed divisor
-  ideal of `F : intValued D K`.
+  ideal of `F: intValued D K`.
 * `Polynomial.IsImagePrimitive`, `Polynomial.isImagePrimitive_def`,
   `Polynomial.isImagePrimitive_iff`, `Polynomial.isImagePrimitive_iff_forall_isPrime`,
   `Polynomial.IsImagePrimitive.not_le_prime`,
@@ -62,6 +62,12 @@ for polynomials in `D[X]` and integer-valued polynomials in `Polynomial.intValue
   `Polynomial.isUnit_intValued_iff_natDegree_eq_zero_and`,
   `Polynomial.instIsBoundedFactorizationMonoidIntValued`: unit group identification and bounded
   factorization monoid instance on `intValued D K`.
+
+## References
+
+* Sarah Nakato, Roswitha Rissner, *Irreducible integer-valued polynomials with prescribed
+  minimal power that factors non-uniquely*, arXiv:2405.16131 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

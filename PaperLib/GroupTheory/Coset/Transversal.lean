@@ -110,14 +110,15 @@ theorem IsCommonLeftTransversal.refl (h : IsComplement S H) : IsCommonLeftTransv
 @[to_additive] theorem isComplement_inv_inv : IsComplement S⁻¹ T⁻¹ ↔ IsComplement T S := by
   have aux : ∀ {A B : Set G}, IsComplement A B → IsComplement B⁻¹ A⁻¹ := fun {A B} hAB ↦ by
     let ϕ : A × B ≃ ↥(B⁻¹) × ↥(A⁻¹) :=
-      { toFun := fun y ↦ (⟨y.2.1⁻¹, Set.inv_mem_inv.mpr y.2.2⟩,
-          ⟨y.1.1⁻¹, Set.inv_mem_inv.mpr y.1.2⟩)
-        invFun := fun x ↦ (⟨x.2.1⁻¹, Set.mem_inv.mp x.2.2⟩, ⟨x.1.1⁻¹, Set.mem_inv.mp x.1.2⟩)
+      { toFun := fun y ↦ (⟨y.2.val⁻¹, Set.inv_mem_inv.mpr y.2.property⟩,
+          ⟨y.1.val⁻¹, Set.inv_mem_inv.mpr y.1.property⟩)
+        invFun := fun x ↦ (⟨x.2.val⁻¹, Set.mem_inv.mp x.2.property⟩, ⟨x.1.val⁻¹,
+          Set.mem_inv.mp x.1.property⟩)
         left_inv := fun _ ↦ Prod.ext (Subtype.ext (inv_inv _)) (Subtype.ext (inv_inv _))
         right_inv := fun _ ↦ Prod.ext (Subtype.ext (inv_inv _)) (Subtype.ext (inv_inv _)) }
-    let ψ : G ≃ G := Equiv.inv G; have hf : (ψ ∘ fun y : A × B ↦ y.1.1 * y.2.1) =
-        (fun x : ↥(B⁻¹) × ↥(A⁻¹) ↦ x.1.1 * x.2.1) ∘ ϕ := by ext ⟨a, b⟩; simp [ϕ, ψ, mul_inv_rev]
-    have hbij : Function.Bijective ((fun x : ↥(B⁻¹) × ↥(A⁻¹) ↦ x.1.1 * x.2.1) ∘ ϕ) := by
+    let ψ : G ≃ G := Equiv.inv G; have hf : (ψ ∘ fun y : A × B ↦ y.1.val * y.2.val) =
+        (fun x : ↥(B⁻¹) × ↥(A⁻¹) ↦ x.1.val * x.2.val) ∘ ϕ := by ext ⟨a, b⟩; simp [ϕ, ψ, mul_inv_rev]
+    have hbij : Function.Bijective ((fun x : ↥(B⁻¹) × ↥(A⁻¹) ↦ x.1.val * x.2.val) ∘ ϕ) := by
       rw [← hf, ψ.comp_bijective]; exact hAB
     exact (Equiv.bijective_comp ϕ _).mp hbij
   exact ⟨fun h ↦ by simpa only [inv_inv] using aux h, aux⟩
@@ -242,7 +243,7 @@ theorem leftCoset_inter_rightCoset_nonempty_of_mem_doubleCoset
 
 private lemma mem_inf_map_conj_subgroupOf_iff {h : H} :
     h ∈ (H ⊓ K.map (MulAut.conj a : G →* G)).subgroupOf H ↔ a⁻¹ * (h : G) * a ∈ K := by
-  rw [mem_subgroupOf, mem_inf, and_iff_right h.2, mem_map]
+  rw [mem_subgroupOf, mem_inf, and_iff_right h.property, mem_map]
   refine ⟨?_, fun hk ↦ ⟨a⁻¹ * (h : G) * a, hk, by simp [MulAut.conj_apply, ← mul_assoc]⟩⟩
   rintro ⟨k, hk, hka⟩
   have heq : a⁻¹ * (h : G) * a = k := by rw [← hka]; simp [MulAut.conj_apply, ← mul_assoc]
@@ -266,7 +267,7 @@ private def doubleCosetLeftCosetFun (H K : Subgroup G) (a : G)
   Quotient.liftOn' u
     (fun h : H ↦ ⟨(((h : G) * a : G) : G ⧸ K), by
       rw [preimage_quotientMk_eq_leftCoset, leftCoset_subset_doubleCoset_iff]
-      exact DoubleCoset.mem_doubleCoset.mpr ⟨h, h.2, 1, K.one_mem, by simp⟩⟩)
+      exact DoubleCoset.mem_doubleCoset.mpr ⟨h, h.property, 1, K.one_mem, by simp⟩⟩)
     fun h₁ h₂ hh ↦ Subtype.ext <| QuotientGroup.eq.mpr <| by
       have hm := mem_inf_map_conj_subgroupOf_iff.mp (QuotientGroup.leftRel_apply.mp hh)
       simpa [mul_assoc] using hm
@@ -310,7 +311,7 @@ theorem doubleCosetLeftCosetEquiv_mk (H K : Subgroup G) (a : G) (h : H) :
     doubleCosetLeftCosetEquiv H K a
       (h : H ⧸ (H ⊓ K.map (MulAut.conj a : G →* G)).subgroupOf H) =
       ⟨(((h : G) * a : G) : G ⧸ K), fun _ hz ↦ leftCoset_subset_doubleCoset
-        (DoubleCoset.mem_doubleCoset.mpr ⟨(h : G), h.2, 1, K.one_mem, by simp⟩)
+        (DoubleCoset.mem_doubleCoset.mpr ⟨(h : G), h.property, 1, K.one_mem, by simp⟩)
         ((mem_leftCoset_iff ((h : G) * a)).mpr (QuotientGroup.eq.mp hz.symm))⟩ :=
   Subtype.ext (coe_doubleCosetLeftCosetEquiv_mk H K a h)
 
@@ -330,7 +331,8 @@ private def doubleCosetRightCosetFun (H K : Subgroup G) (a : G)
   Quotient.liftOn' v
     (fun k : K ↦ ⟨Quotient.mk'' (a * (k : G)⁻¹), by
       rw [preimage_rightRelMk_eq_rightCoset, rightCoset_subset_doubleCoset_iff]
-      exact DoubleCoset.mem_doubleCoset.mpr ⟨1, H.one_mem, (k : G)⁻¹, K.inv_mem k.2, by simp⟩⟩)
+      exact DoubleCoset.mem_doubleCoset.mpr ⟨1, H.one_mem, (k : G)⁻¹, K.inv_mem k.property,
+        by simp⟩⟩)
     fun k₁ k₂ hk ↦ Subtype.ext <| Quotient.sound' <| by
       rw [QuotientGroup.rightRel_apply]
       have hk' : k₂⁻¹ * k₁ ∈ (K ⊓ H.map (MulAut.conj a⁻¹ : G →* G)).subgroupOf K := by
@@ -348,7 +350,7 @@ private lemma doubleCosetRightCosetFun_bijective (H K : Subgroup G) (a : G) :
     have hm : k₂⁻¹ * k₁ ∈ (K ⊓ H.map (MulAut.conj a⁻¹ : G →* G)).subgroupOf K :=
       mem_inf_map_conj_subgroupOf_iff.mpr (by simpa [mul_assoc] using hr)
     simpa using Subgroup.inv_mem _ hm
-  · induction r using Quotient.inductionOn' with | h y =>
+  · induction r using Quotient.inductionOn with | h y =>
     obtain ⟨h, hh, k, hk, rfl⟩ := DoubleCoset.mem_doubleCoset.mp (hr rfl)
     refine ⟨(((⟨k, hk⟩ : K)⁻¹ : K) :
         K ⧸ (K ⊓ H.map (MulAut.conj a⁻¹ : G →* G)).subgroupOf K),
@@ -383,7 +385,7 @@ theorem doubleCosetRightCosetEquiv_mk (H K : Subgroup G) (a : G) (k : K) :
     doubleCosetRightCosetEquiv H K a
       (k : K ⧸ (K ⊓ H.map (MulAut.conj a⁻¹ : G →* G)).subgroupOf K) =
       ⟨Quotient.mk'' (a * (k : G)⁻¹), fun _ hz ↦ rightCoset_subset_doubleCoset
-        (DoubleCoset.mem_doubleCoset.mpr ⟨1, H.one_mem, (k : G)⁻¹, K.inv_mem k.2, by simp⟩)
+        (DoubleCoset.mem_doubleCoset.mpr ⟨1, H.one_mem, (k : G)⁻¹, K.inv_mem k.property, by simp⟩)
         ((mem_rightCoset_iff (a * (k : G)⁻¹)).mpr
           (by simpa using H.inv_mem (QuotientGroup.rightRel_apply.mp (Quotient.exact' hz))))⟩ :=
   Subtype.ext (coe_doubleCosetRightCosetEquiv_mk H K a k)
@@ -437,7 +439,8 @@ theorem exists_isComplement_left_right_iff (H K : Subgroup G) :
     let φ : Idx → G := fun p ↦ (p.2.out : G) * p.1.out * ((e p.1 p.2).out : G)⁻¹
     have hφ_mem : ∀ p : Idx, φ p ∈ DoubleCoset.doubleCoset p.1.out (H : Set G) K := fun p ↦
       DoubleCoset.mem_doubleCoset.mpr
-        ⟨p.2.out, p.2.out.2, ((e p.1 p.2).out : G)⁻¹, K.inv_mem (e p.1 p.2).out.2, rfl⟩
+        ⟨p.2.out, p.2.out.property, ((e p.1 p.2).out : G)⁻¹, K.inv_mem (e p.1 p.2).out.property,
+          rfl⟩
     have hmk_mem : ∀ x : G, x ∈ DoubleCoset.doubleCoset (Quotient.mk'' x : DC).out (H : Set G) K :=
       fun x ↦ by
         have hd : DoubleCoset.doubleCoset x (H : Set G) K =
@@ -464,7 +467,8 @@ theorem exists_isComplement_left_right_iff (H K : Subgroup G) :
     have hbijL : Function.Bijective (fun p : Idx ↦ ((φ p : G) : G ⧸ K)) := by
       refine ⟨fun ⟨d₁, u₁⟩ ⟨d₂, u₂⟩ heq ↦ ?_, fun q ↦ ?_⟩
       · change ((φ ⟨d₁, u₁⟩ : G) : G ⧸ K) = ((φ ⟨d₂, u₂⟩ : G) : G ⧸ K) at heq
-        have hd : d₁ = d₂ := hdc_eq (hφ_mem ⟨d₁, u₁⟩) ((doubleCosetLeftCosetEquiv H K d₂.out u₂).2
+        have hd : d₁ = d₂ :=
+          hdc_eq (hφ_mem ⟨d₁, u₁⟩) ((doubleCosetLeftCosetEquiv H K d₂.out u₂).property
           (by rw [Set.mem_preimage, Set.mem_singleton_iff, ← hφL ⟨d₂, u₂⟩, heq]))
         subst hd; rw [hφL, hφL] at heq
         exact congrArg (Sigma.mk d₁)
@@ -483,7 +487,7 @@ theorem exists_isComplement_left_right_iff (H K : Subgroup G) :
       · change (Quotient.mk'' (φ ⟨d₁, u₁⟩) : Quotient (QuotientGroup.rightRel H)) =
           Quotient.mk'' (φ ⟨d₂, u₂⟩) at heq
         have hd : d₁ = d₂ := hdc_eq (hφ_mem ⟨d₁, u₁⟩)
-          ((doubleCosetRightCosetEquiv H K d₂.out (e d₂ u₂)).2
+          ((doubleCosetRightCosetEquiv H K d₂.out (e d₂ u₂)).property
             (by rw [Set.mem_preimage, Set.mem_singleton_iff, ← hφR ⟨d₂, u₂⟩, heq]))
         subst hd; rw [hφR, hφR] at heq
         exact congrArg (Sigma.mk d₁) ((e d₁).injective
@@ -533,7 +537,7 @@ theorem IsComplement.insert_one_diff_of_mem (hL : IsComplement S (H : Set G)) {s
   · obtain ⟨s, hsH, hs_uniq⟩ := isComplement_iff_existsUnique_inv_mul_mem.mp hL g
     have hs_ne : (s : G) ≠ s₀ := fun heq ↦ hg <| by
       have hm := H.mul_mem (heq.symm ▸ hs₀H) hsH; rwa [← mul_assoc, mul_inv_cancel, one_mul] at hm
-    refine ⟨⟨s.1, Set.mem_insert_of_mem _ ⟨s.2, hs_ne⟩⟩, hsH, ?_⟩
+    refine ⟨⟨s.val, Set.mem_insert_of_mem _ ⟨s.property, hs_ne⟩⟩, hsH, ?_⟩
     rintro ⟨x, hx⟩ hxH; ext
     rcases Set.mem_insert_iff.mp hx with rfl | ⟨hxS, -⟩
     · exact False.elim (hg (by simpa using hxH))
@@ -560,7 +564,8 @@ transversal $S \subseteq G$ with $1 \in S$. -/
   rintro ⟨S, hS⟩
   obtain ⟨s₀, hs₀H, -⟩ := isComplement_iff_existsUnique_inv_mul_mem.mp hS.1 1
   exact ⟨insert (1 : G) (S \ {(s₀ : G)}),
-    hS.insert_one_diff_of_mem s₀.2 (inv_mem_iff.mp (by simpa using hs₀H)), Set.mem_insert 1 _⟩
+    hS.insert_one_diff_of_mem s₀.property (inv_mem_iff.mp (by simpa using hs₀H)),
+      Set.mem_insert 1 _⟩
 
 /-- A subgroup $H \le G$ admits a pointed two-sided transversal ($1 \in S$) iff it admits an
 arbitrary two-sided transversal. -/
@@ -673,7 +678,7 @@ theorem exists_isTwoSidedTransversal (H : Subgroup G) [H.FiniteIndex] :
     (h : H.index = K.index) :
     ∃ e₀ : {q : G ⧸ H // q ≠ ((1 : G) : G ⧸ H)} ≃ {r : G ⧸ K // r ≠ ((1 : G) : G ⧸ K)},
       ∀ q : {q : G ⧸ H // q ≠ ((1 : G) : G ⧸ H)},
-        ∃ g : G, (g : G ⧸ H) = q.1 ∧ (g : G ⧸ K) = (e₀ q).1 := by
+        ∃ g : G, (g : G ⧸ H) = q.val ∧ (g : G ⧸ K) = (e₀ q).val := by
   classical
   let N : Subgroup G := H.normalCore ⊓ K.normalCore
   have hNH : N ≤ H := inf_le_left.trans H.normalCore_le
@@ -702,17 +707,17 @@ theorem exists_isTwoSidedTransversal (H : Subgroup G) [H.FiniteIndex] :
   have hcard_fibK : ∀ r, (fibK r).card = N.relIndex H := fun r ↦ by
     rw [hm_eq, ← card_fiber_quotientMapOfLE hNK r, ← Nat.card_eq_finsetCard]
     exact Nat.card_congr (Equiv.subtypeEquivRight fun z ↦ by simp [fibK])
-  let t (q : LH) : Finset LK := Finset.univ.filter fun r : LK ↦ Inc q.1 r.1
+  let t (q : LH) : Finset LK := Finset.univ.filter fun r : LK ↦ Inc q.val r.val
   have hHall : ∀ A : Finset LH, A.card ≤ (A.biUnion t).card := fun A ↦ by
     let A0 : Finset (G ⧸ H) := A.image Subtype.val
     have hA0_card : A0.card = A.card := Finset.card_image_of_injective A Subtype.val_injective
-    have hqH0_notMem : qH0 ∉ A0 := by rw [Finset.mem_image]; rintro ⟨q, -, hq⟩; exact q.2 hq
+    have hqH0_notMem : qH0 ∉ A0 := by rw [Finset.mem_image]; rintro ⟨q, -, hq⟩; exact q.property hq
     let B : Finset (G ⧸ K) := Finset.univ.filter fun r ↦ ∃ q ∈ A0, Inc q r
     have hBerase : (A.biUnion t).image Subtype.val = B.erase qK0 := by
       ext r; simp only [A0, B, t, Finset.mem_image, Finset.mem_biUnion, Finset.mem_filter,
         Finset.mem_univ, true_and, Finset.mem_erase]
       refine ⟨?_, ?_⟩
-      · rintro ⟨r', ⟨q, hqA, hinc⟩, rfl⟩; exact ⟨r'.2, q.1, ⟨q, hqA, rfl⟩, hinc⟩
+      · rintro ⟨r', ⟨q, hqA, hinc⟩, rfl⟩; exact ⟨r'.property, q.val, ⟨q, hqA, rfl⟩, hinc⟩
       · rintro ⟨hr0, _, ⟨q, hqA, rfl⟩, hinc⟩; exact ⟨⟨r, hr0⟩, ⟨q, hqA, hinc⟩, rfl⟩
     have hbiU_card : (A.biUnion t).card = (B.erase qK0).card := by
       rw [← hBerase, Finset.card_image_of_injective _ Subtype.val_injective]
@@ -767,19 +772,20 @@ common left transversal $S \subseteq G$ of cardinality $[G : H]$ with $1 \in S$.
   classical
   obtain ⟨e₀, hInc_σ⟩ := exists_nonprincipal_coset_matching h
   let qH0 : G ⧸ H := ((1 : G) : G ⧸ H); let qK0 : G ⧸ K := ((1 : G) : G ⧸ K)
-  let σ : G ⧸ H → G ⧸ K := fun q ↦ if hq : q = qH0 then qK0 else (e₀ ⟨q, hq⟩).1
+  let σ : G ⧸ H → G ⧸ K := fun q ↦ if hq : q = qH0 then qK0 else (e₀ ⟨q, hq⟩).val
   have hσ_bij : Function.Bijective σ := by
     refine ⟨fun q₁ q₂ heq ↦ ?_, fun r ↦ ?_⟩
     · by_cases h₁ : q₁ = qH0 <;> by_cases h₂ : q₂ = qH0
       · exact h₁.trans h₂.symm
-      · simp only [σ, h₁, h₂, ↓reduceDIte] at heq; exact False.elim ((e₀ ⟨q₂, h₂⟩).2 heq.symm)
-      · simp only [σ, h₁, h₂, ↓reduceDIte] at heq; exact False.elim ((e₀ ⟨q₁, h₁⟩).2 heq)
+      · simp only [σ, h₁, h₂, ↓reduceDIte] at heq; exact False.elim ((e₀ ⟨q₂,
+        h₂⟩).property heq.symm)
+      · simp only [σ, h₁, h₂, ↓reduceDIte] at heq; exact False.elim ((e₀ ⟨q₁, h₁⟩).property heq)
       · simp only [σ, h₁, h₂, ↓reduceDIte] at heq
         exact congrArg Subtype.val (e₀.injective (Subtype.ext heq))
     · by_cases hr : r = qK0
       · exact ⟨qH0, by simp [σ, hr]⟩
-      · refine ⟨(e₀.symm ⟨r, hr⟩).1, ?_⟩
-        have hne : (e₀.symm ⟨r, hr⟩).1 ≠ qH0 := (e₀.symm ⟨r, hr⟩).2; simp [σ, hne]
+      · refine ⟨(e₀.symm ⟨r, hr⟩).val, ?_⟩
+        have hne : (e₀.symm ⟨r, hr⟩).val ≠ qH0 := (e₀.symm ⟨r, hr⟩).property; simp [σ, hne]
   let eσ : G ⧸ H ≃ G ⧸ K := Equiv.ofBijective σ hσ_bij
   let f : G ⧸ H → G := fun q ↦ if hq : q = qH0 then 1 else (hInc_σ ⟨q, hq⟩).choose
   have hfH : ∀ q : G ⧸ H, (f q : G ⧸ H) = q := fun q ↦ by

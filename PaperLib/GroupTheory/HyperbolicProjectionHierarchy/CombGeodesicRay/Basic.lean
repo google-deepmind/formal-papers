@@ -60,6 +60,11 @@ Sections 3–4):
   `SimpleGraph.cgrHoroLimit_mem_horoboundary`, `SimpleGraph.cgrHoroLimit_shift`,
   `SimpleGraph.horoLimitSet`, `SimpleGraph.horoLimitSet_eq_of_basepoint`, `SimpleGraph.combSector`,
   `SimpleGraph.mem_combSector_iff_horofunction`, `SimpleGraph.mem_combSector_iff_exists_dist_add_eq`
+
+## References
+
+* Chris Karpinski, *Hyperfiniteness of boundary actions of relatively hyperbolic groups*,
+  arXiv:2212.00236 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -297,9 +302,9 @@ theorem Connected.polishSpace_horofunctionCompactification [Countable V]
     let _ := hconn.metricSpace
     PolishSpace (Metric.HorofunctionCompactification o) := by
   let _ := hconn.metricSpace
-  let eval : Metric.HorofunctionCompactification o → (V → ℝ) := fun ξ v ↦ ξ.1 v
+  let eval : Metric.HorofunctionCompactification o → (V → ℝ) := fun ξ v ↦ ξ.val v
   exact ((continuous_pi fun v ↦ (continuous_eval_const v).comp
-    continuous_subtype_val).isClosedEmbedding (f := eval)
+    continuous_subtypeVal).isClosedEmbedding (f := eval)
     fun _ _ h ↦ Subtype.ext (ContinuousMap.ext fun v ↦ congrFun h v)).polishSpace
 
 /-- The horoboundary of a countable connected simple graph is a Polish space. -/
@@ -768,8 +773,8 @@ private noncomputable def konigSliceBuild {V : Type*} (f : ℕ → ℕ → V)
     ⟨(h.choose, Set.univ ∩ {n | f n 0 = h.choose}), h.choose_spec⟩
   | i + 1 =>
     let prev := konigSliceBuild f hstep i
-    let h := hstep (i + 1) prev.1.2 prev.2
-    ⟨(h.choose, prev.1.2 ∩ {n | f n (i + 1) = h.choose}), h.choose_spec⟩
+    let h := hstep (i + 1) prev.val.2 prev.property
+    ⟨(h.choose, prev.val.2 ∩ {n | f n (i + 1) = h.choose}), h.choose_spec⟩
 
 /-- König-type extraction of a combinatorial geodesic ray in `cgrSet hrips o x η` from a sequence
 of geodesic walks `p n` from `x` to a Gromov-convergent sequence `z n` representing `η`, provided
@@ -806,8 +811,8 @@ theorem nonempty_cgrSet_of_finite_geodesic_slice {ν : ℕ} (hrips : Γ.IsRipsHy
     exact hS (((hfin_all i).biUnion fun v _ ↦ hall v).subset fun n hn ↦
       Set.mem_iUnion₂.mpr ⟨f n i, ⟨n, rfl⟩, hn, rfl⟩)
   let B := konigSliceBuild f hstep
-  let γ : ℕ → V := fun i ↦ (B i).1.1; let S : ℕ → Set ℕ := fun i ↦ (B i).1.2
-  have hS_inf : ∀ i, (S i).Infinite := fun i ↦ (B i).2
+  let γ : ℕ → V := fun i ↦ (B i).val.1; let S : ℕ → Set ℕ := fun i ↦ (B i).val.2
+  have hS_inf : ∀ i, (S i).Infinite := fun i ↦ (B i).property
   have hS_sub : ∀ {i j : ℕ}, i ≤ j → S j ⊆ S i := fun {i j} hij ↦ by
     induction hij with
     | refl => exact Subset.rfl
@@ -957,11 +962,12 @@ theorem nonempty_cgrSet_of_isFine {ν : ℕ} (hrips : Γ.IsRipsHyperbolicWith ν
             rw [Walk.support_reverse, List.mem_reverse, Walk.support_copy] at h3'
             have := mem_support_drop_take_dist_ge (hp n₀) (by omega) hr_le h3'; omega
         let w_all : Γ.Walk v v₀ := (w₁.append w₂).append w₃
-        let q : Γ.Walk u v₀ := Walk.cons hadj_uv w_all.toPath.1
+        let q : Γ.Walk u v₀ := Walk.cons hadj_uv w_all.toPath.val
         refine ⟨q, ⟨(Walk.cons_isPath_iff hadj_uv _).mpr
-          ⟨w_all.toPath.2, fun huq ↦ hu_not_all (Walk.support_toPath_subset_support _ huq)⟩, ?_⟩,
+          ⟨w_all.toPath.property, fun huq ↦ hu_not_all
+              (Walk.support_toPath_subset_support _ huq)⟩, ?_⟩,
           by simp [q]⟩
-        have hle_tp : w_all.toPath.1.length ≤ w_all.length := Walk.length_bypass_le_length w_all
+        have hle_tp : w_all.toPath.val.length ≤ w_all.length := Walk.length_bypass_le_length w_all
         have hw₁_len : w₁.length = ν + 1 := by
           simp only [w₁, Walk.length_copy, Walk.take_length, Walk.drop_length]; omega
         have hw₂_len : w₂.length ≤ ν := by rw [hrips.connected.geodesicWalk_length]; exact hdy
@@ -1073,25 +1079,25 @@ theorem tendsto_horofunctionEmb_cgrHoroLimit (hconn : Γ.Connected) (o : V) {γ 
 theorem cgrHoroLimit_apply_eq (hconn : Γ.Connected) (o : V) {γ : ℕ → V}
     (hγ : Γ.IsCombGeodesicRay γ) (z : V) :
     ∃ N : ℕ, ∀ m ≥ N,
-      (Γ.dist z (γ m) : ℝ) - (Γ.dist o (γ m) : ℝ) = (cgrHoroLimit hconn o hγ).1 z := by
+      (Γ.dist z (γ m) : ℝ) - (Γ.dist o (γ m) : ℝ) = (cgrHoroLimit hconn o hγ).val z := by
   let _ : MetricSpace V := hconn.metricSpace
   obtain ⟨c, N, hN⟩ := hγ.exists_const_horofunction hconn o z
-  have hpt : Tendsto (fun m ↦ (Metric.horofunctionEmb o (γ m)).1 z) atTop
-      (𝓝 ((cgrHoroLimit hconn o hγ).1 z)) :=
-    ((continuous_eval_const z).comp continuous_subtype_val).continuousAt.tendsto.comp
+  have hpt : Tendsto (fun m ↦ (Metric.horofunctionEmb o (γ m)).val z) atTop
+      (𝓝 ((cgrHoroLimit hconn o hγ).val z)) :=
+    ((continuous_eval_const z).comp continuous_subtypeVal).continuousAt.tendsto.comp
       (tendsto_horofunctionEmb_cgrHoroLimit hconn o hγ)
-  have hconst : Tendsto (fun m ↦ (Metric.horofunctionEmb o (γ m)).1 z) atTop (𝓝 (c : ℝ)) := by
+  have hconst : Tendsto (fun m ↦ (Metric.horofunctionEmb o (γ m)).val z) atTop (𝓝 (c : ℝ)) := by
     refine tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨N, fun m hm ↦ ?_⟩)
     simp only [Metric.horofunctionEmb_apply, Connected.metricSpace_dist_eq]
     exact_mod_cast (hN m hm).symm
-  have hceq : (c : ℝ) = (cgrHoroLimit hconn o hγ).1 z := tendsto_nhds_unique hconst hpt
+  have hceq : (c : ℝ) = (cgrHoroLimit hconn o hγ).val z := tendsto_nhds_unique hconst hpt
   refine ⟨N, fun m hm ↦ ?_⟩
   rw [← hceq]; exact_mod_cast hN m hm
 
 /-- The horofunction limit of any combinatorial geodesic ray takes integer values everywhere. -/
 theorem cgrHoroLimit_apply_int (hconn : Γ.Connected) (o : V) {γ : ℕ → V}
     (hγ : Γ.IsCombGeodesicRay γ) (z : V) :
-    ∃ c : ℤ, (cgrHoroLimit hconn o hγ).1 z = (c : ℝ) := by
+    ∃ c : ℤ, (cgrHoroLimit hconn o hγ).val z = (c : ℝ) := by
   obtain ⟨N, hN⟩ := cgrHoroLimit_apply_eq hconn o hγ z
   exact ⟨(Γ.dist z (γ N) : ℤ) - (Γ.dist o (γ N) : ℤ), by rw [← hN N le_rfl]; push_cast; rfl⟩
 
@@ -1147,7 +1153,7 @@ theorem cgrHoroLimit_eq_of_eventually_shift (hconn : Γ.Connected) (o : V)
 `ξ(γ k) - ξ(γ 0) = -k` for every `k : ℕ`. -/
 theorem cgrHoroLimit_sub_zero (hconn : Γ.Connected) (o : V) {γ : ℕ → V}
     (hγ : Γ.IsCombGeodesicRay γ) (k : ℕ) :
-    (cgrHoroLimit hconn o hγ).1 (γ k) - (cgrHoroLimit hconn o hγ).1 (γ 0) = -(k : ℝ) := by
+    (cgrHoroLimit hconn o hγ).val (γ k) - (cgrHoroLimit hconn o hγ).val (γ 0) = -(k : ℝ) := by
   obtain ⟨N₁, hN₁⟩ := cgrHoroLimit_apply_eq hconn o hγ (γ k)
   obtain ⟨N₂, hN₂⟩ := cgrHoroLimit_apply_eq hconn o hγ (γ 0)
   let m : ℕ := max k (max N₁ N₂)
@@ -1345,7 +1351,7 @@ theorem mem_combSector_iff_horofunction {ν : ℕ} (hrips : Γ.IsRipsHyperbolicW
     {ξ : @Metric.HorofunctionCompactification V
       hrips.connected.metricSpace.toPseudoMetricSpace o}
     (hξ : ξ ∈ horoLimitSet hrips o η) (y : V) :
-    y ∈ combSector hrips o x η ξ ↔ ξ.1 y - ξ.1 x = -(Γ.dist x y : ℝ) := by
+    y ∈ combSector hrips o x η ξ ↔ ξ.val y - ξ.val x = -(Γ.dist x y : ℝ) := by
   constructor
   · rintro ⟨γ, hγ, rfl, -, rfl, k, rfl⟩
     rw [cgrHoroLimit_sub_zero hrips.connected o hγ k, hγ.dist_of_le (Nat.zero_le k), Nat.sub_zero]
@@ -1442,8 +1448,8 @@ and composition with `φ.symm`. -/
 theorem cgrHoroLimit_map_iso_apply {W : Type*} {Δ : SimpleGraph W} (φ : Γ ≃g Δ)
     (hconn₁ : Γ.Connected) (hconn₂ : Δ.Connected) (o₁ : V) (o₂ : W)
     {γ : ℕ → V} (hγ : Γ.IsCombGeodesicRay γ) (w : W) :
-    (cgrHoroLimit hconn₂ o₂ (hγ.map_iso φ)).1 w =
-      (cgrHoroLimit hconn₁ o₁ hγ).1 (φ.symm w) - (cgrHoroLimit hconn₁ o₁ hγ).1 (φ.symm o₂) := by
+    (cgrHoroLimit hconn₂ o₂ (hγ.map_iso φ)).val w =
+      (cgrHoroLimit hconn₁ o₁ hγ).val (φ.symm w) - (cgrHoroLimit hconn₁ o₁ hγ).val (φ.symm o₂) := by
   obtain ⟨N₁, hN₁⟩ := cgrHoroLimit_apply_eq hconn₂ o₂ (hγ.map_iso φ) w
   obtain ⟨N₂, hN₂⟩ := cgrHoroLimit_apply_eq hconn₁ o₁ hγ (φ.symm w)
   obtain ⟨N₃, hN₃⟩ := cgrHoroLimit_apply_eq hconn₁ o₁ hγ (φ.symm o₂)

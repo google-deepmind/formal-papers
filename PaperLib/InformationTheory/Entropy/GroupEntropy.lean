@@ -51,6 +51,12 @@ logarithms and group exponentials including inverse concavity–convexity dualit
   `InformationTheory.strictConcaveOn_of_strictConvexOn_inv`,
   `InformationTheory.strictConvexOn_groupExp`,
   `InformationTheory.strictConvexOn_groupExp_of_concaveOn`.
+
+## References
+
+* Andrzej Cichocki, Piergiulio Tempesta, *Group Entropies and Mirror Duality: A Class of
+  Flexible Mirror Descent Updates for Machine Learning*, arXiv:2603.08651 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

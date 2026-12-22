@@ -399,16 +399,16 @@ theorem conj_regularPolyParam_three (j : Fin 3) (s : I) :
 /-- Elementary unoriented side-gluing relation on `F × stdTriangle`. -/
 def unorientedTriRel {F : Type} (opp : Equiv.Perm (F × Fin 3))
     (sign : (F × Fin 3) → Bool) (x y : F × stdTriangle) : Prop :=
-  ∃ (t : F) (i : Fin 3) (s : I), x.1 = t ∧ x.2.1 = regularPolyParam 3 i s ∧
+  ∃ (t : F) (i : Fin 3) (s : I), x.1 = t ∧ x.2.val = regularPolyParam 3 i s ∧
     y.1 = (opp (t, i)).1 ∧
-    y.2.1 = regularPolyParam 3 (opp (t, i)).2 (orientParam (sign (t, i)) s)
+    y.2.val = regularPolyParam 3 (opp (t, i)).2 (orientParam (sign (t, i)) s)
 
 /-- Unfolding characterization of `unorientedTriRel`. -/
 theorem unorientedTriRel_iff {F : Type} (opp : Equiv.Perm (F × Fin 3))
     (sign : (F × Fin 3) → Bool) (x y : F × stdTriangle) :
     unorientedTriRel opp sign x y ↔ ∃ (t : F) (i : Fin 3) (s : I), x.1 = t ∧
-      x.2.1 = regularPolyParam 3 i s ∧ y.1 = (opp (t, i)).1 ∧
-      y.2.1 = regularPolyParam 3 (opp (t, i)).2 (orientParam (sign (t, i)) s) := Iff.rfl
+      x.2.val = regularPolyParam 3 i s ∧ y.1 = (opp (t, i)).1 ∧
+      y.2.val = regularPolyParam 3 (opp (t, i)).2 (orientParam (sign (t, i)) s) := Iff.rfl
 
 /-- Symmetry of `unorientedTriRel` when `opp` is involutive and `sign` is `opp`-invariant. -/
 theorem unorientedTriRel_symm {F : Type} {opp : Equiv.Perm (F × Fin 3)}

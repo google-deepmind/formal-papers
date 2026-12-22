@@ -55,6 +55,12 @@ generating power series satisfies an algebraic relation over $K[X]$ with no rati
   `Coding.nthLinearComplexity_upper_of_aeval_eq_zero`,
   `Coding.nthLinearComplexity_bounds_of_aeval_eq_zero`.
 * `Coding.nthLinearComplexity_zero_seq`, `Coding.nthLinearComplexity_one_seq`.
+
+## References
+
+* Zhixiong Chen, Arne Winterhof, *On the $N$th $2$-adic complexity of binary sequences
+  identified with algebraic $2$-adic integers*, arXiv:2504.09933 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,7 +134,7 @@ theorem isLinearRecurrenceOfLength_self (s : ℕ → K) (N : ℕ) :
     rw [coeff_finset_sum_poly, Finset.sum_eq_single n]
     · simp
     · intro i _ hne
-      rw [Polynomial.coeff_monomial_apply, ite_eq_right hne]
+      exact Polynomial.coeff_monomial_of_ne (s i) hne.symm
     · intro hnot
       exact False.elim (hnot (Finset.mem_range.mpr hn))
 

@@ -668,12 +668,14 @@ private lemma exists_finite_boundaryChartCover (hn : 2 ≤ n)
       hg_cd, hmem_Ω, hmem_fr⟩
   choose e g a b hx_cyl hg_cd hmem_Ω hmem_fr using hchart_at
   obtain ⟨t, ht⟩ := hfr_cpt.elim_finite_subcover
-    (fun x : frontier Ω ↦ (e x.1 x.2).symm '' normalCylinder (a x.1 x.2) (b x.1 x.2))
-    (fun x ↦ (e x.1 x.2).symm.toHomeomorph.isOpenMap _ (isOpen_normalCylinder _ _))
+    (fun x : frontier Ω ↦ (e x.val x.property).symm '' normalCylinder (a x.val x.property)
+        (b x.val x.property))
+    (fun x ↦ (e x.val x.property).symm.toHomeomorph.isOpenMap _ (isOpen_normalCylinder _ _))
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hx_cyl x hx⟩)
   let idx : Fin t.card ≃ t := (Finset.equivFin t).symm
-  refine ⟨t.card, fun j ↦ e (idx j).1.1 (idx j).1.2, fun j ↦ g (idx j).1.1 (idx j).1.2,
-    fun j ↦ a (idx j).1.1 (idx j).1.2, fun j ↦ b (idx j).1.1 (idx j).1.2,
+  refine ⟨t.card, fun j ↦ e (idx j).val.val (idx j).val.property, fun j ↦ g (idx j).val.val
+      (idx j).val.property,
+    fun j ↦ a (idx j).val.val (idx j).val.property, fun j ↦ b (idx j).val.val (idx j).val.property,
     fun j ↦ hg_cd _ _, fun j ↦ hmem_Ω _ _, fun j ↦ hmem_fr _ _, fun x hx ↦ ?_⟩
   obtain ⟨p, hpt, hxp⟩ := mem_iUnion₂.mp (ht hx)
   exact mem_iUnion.mpr ⟨idx.symm ⟨p, hpt⟩, by simpa [idx.apply_symm_apply] using hxp⟩

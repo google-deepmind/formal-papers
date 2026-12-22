@@ -12,7 +12,7 @@ external neighbor compatibility (`Digraph.AreSyncNeighbors`), and digraph modula
 `PaperLib.Combinatorics.Digraph.Modular`) on arbitrary (possibly looped, empty, or infinite)
 vertex types, building on `PaperLib.Combinatorics.Digraph.Connectivity` and
 `PaperLib.Combinatorics.Digraph.Modular`:
-1. **Generalized digraph substitution (`D[H_i]`)**: `Digraph.subst` on `Σ i : I, V i` with
+1. **Generalized digraph substitution (`D[H_i]`)**: `Digraph.subst` on `Σ i: I, V i` with
    definitional/`simp` adjacency, looplessness, converse, symmetry, orientation, inclusive
    simple-graph and symmetric-core laws, `Iso.subst`, fiber/section embeddings, and strong
    connectivity (`subst_isStronglyConnected`, `IsStronglyConnected.of_subst`).
@@ -23,7 +23,7 @@ vertex types, building on `PaperLib.Combinatorics.Digraph.Connectivity` and
    (`Digraph.moduleFiber`, `Digraph.moduleContractIso`, `Digraph.exists_iso_subst_moduleFiber`,
    strict finite cardinality reduction), and `Fin 3`/`Fin 4` witnesses.
 
-### Boundary regimes (`\label{rem:digraph_substitution_boundary}`)
+### Boundary regimes
 Because `D.subst H` ignores loops of `D`, `subst_isLoopless` needs no looplessness on `D`,
 `isOriented_subst_iff` requires `D.IsLoopless` with nonempty fibers, and `sectionEmbedding`
 requires `(H i).Adj (f i) (f i) ↔ D.Adj i i` (automatic when `D` and `H i` are loopless).
@@ -57,6 +57,11 @@ Every fiber `{p | p.1 = i}` of `D.subst H` (even an empty fiber) is a module of 
 - `Digraph.modFinThree`, `Digraph.nonModFinThree`, `Digraph.modFinFour`,
   `Digraph.exists_fin_three_isNontrivialModule_and_not`,
   `Digraph.exists_fin_four_isStronglyConnected_isNontrivialModule`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -421,12 +426,12 @@ theorem Iso.areSyncNeighbors_iff {W : Type*} {D : Digraph V} {E : Digraph W} (φ
 
 /-- Induced subdigraphs preserve and reflect `AreSyncNeighbors`. -/
 @[simp] theorem areSyncNeighbors_induce_iff {D : Digraph V} {S : Set V} {v u w : S} :
-    (D.induce S).AreSyncNeighbors v u w ↔ D.AreSyncNeighbors v.1 u.1 w.1 := by
+    (D.induce S).AreSyncNeighbors v u w ↔ D.AreSyncNeighbors v.val u.val w.val := by
   simp only [areSyncNeighbors_iff_adj, induce_adj]
 
 /-- Restriction of synchronous neighbors to an induced subdigraph preserves compatibility. -/
 theorem AreSyncNeighbors.induce {D : Digraph V} {S : Set V} {v u w : S}
-    (h : D.AreSyncNeighbors v.1 u.1 w.1) : (D.induce S).AreSyncNeighbors v u w :=
+    (h : D.AreSyncNeighbors v.val u.val w.val) : (D.induce S).AreSyncNeighbors v u w :=
   areSyncNeighbors_induce_iff.mpr h
 
 end SyncNeighbors
@@ -544,23 +549,23 @@ theorem IsModule.subst_fiber {I : Type*} {V : I → Type*} (D : Digraph I)
 /-- The fiber subset family associated with contracting a module `S` onto a representative
 `s₀ ∈ S`: `s₀` carries `S`, while every external vertex `u ∉ S` carries `{u}`. -/
 noncomputable def moduleFiber (S : Set V) (s₀ : V) (u : ↥(insert s₀ Sᶜ)) : Set V := by
-  classical exact if u.1 = s₀ then S else {u.1}
+  classical exact if u.val = s₀ then S else {u.val}
 
 /-- Definitional unfolding of `Digraph.moduleFiber`. -/
 lemma moduleFiber_def (S : Set V) (s₀ : V) (u : ↥(insert s₀ Sᶜ)) :
-    moduleFiber S s₀ u = @ite (Set V) (u.1 = s₀) (Classical.propDecidable _) S {u.1} := rfl
+    moduleFiber S s₀ u = @ite (Set V) (u.val = s₀) (Classical.propDecidable _) S {u.val} := rfl
 
 /-- Evaluation of `moduleFiber S s₀` at the representative `s₀`. -/
 @[simp] theorem moduleFiber_self (S : Set V) (s₀ : V) :
     moduleFiber S s₀ ⟨s₀, Set.mem_insert s₀ Sᶜ⟩ = S := by classical simp [moduleFiber]
 
 /-- Evaluation of `moduleFiber S s₀` at any quotient vertex `u` with `u.1 = s₀`. -/
-theorem moduleFiber_eq_of_eq {S : Set V} {s₀ : V} {u : ↥(insert s₀ Sᶜ)} (hu : u.1 = s₀) :
+theorem moduleFiber_eq_of_eq {S : Set V} {s₀ : V} {u : ↥(insert s₀ Sᶜ)} (hu : u.val = s₀) :
     moduleFiber S s₀ u = S := by classical simp [moduleFiber, hu]
 
 /-- Evaluation of `moduleFiber S s₀` at any quotient vertex `u` distinct from `s₀`. -/
-theorem moduleFiber_of_ne {S : Set V} {s₀ : V} {u : ↥(insert s₀ Sᶜ)} (hu : u.1 ≠ s₀) :
-    moduleFiber S s₀ u = {u.1} := by classical simp [moduleFiber, hu]
+theorem moduleFiber_of_ne {S : Set V} {s₀ : V} {u : ↥(insert s₀ Sᶜ)} (hu : u.val ≠ s₀) :
+    moduleFiber S s₀ u = {u.val} := by classical simp [moduleFiber, hu]
 
 /-- **Module-contraction substitution theorem (explicit isomorphism)**: any digraph `D` with a
 module `S` and representative `s₀ ∈ S` is canonically isomorphic to substituting the fibers
@@ -572,7 +577,7 @@ noncomputable def moduleContractIso (D : Digraph V) {S : Set V} (hM : D.IsModule
   let Q : Set V := insert s₀ Sᶜ; let q₀ : Q := ⟨s₀, Set.mem_insert s₀ Sᶜ⟩
   have hv_mem : ∀ {v : V} (hv : v ∉ S),
       v ∈ moduleFiber S s₀ ⟨v, Set.mem_insert_of_mem s₀ hv⟩ := fun {v} hv ↦ by
-    have hne : (⟨v, Set.mem_insert_of_mem s₀ hv⟩ : Q).1 ≠ s₀ :=
+    have hne : (⟨v, Set.mem_insert_of_mem s₀ hv⟩ : Q).val ≠ s₀ :=
       fun h ↦ by change v = s₀ at h; exact hv (h ▸ hs₀)
     rw [moduleFiber_of_ne hne]; exact Set.mem_singleton v
   let toFun : V → Σ u : Q, ↥(moduleFiber S s₀ u) := fun v ↦
@@ -584,18 +589,18 @@ noncomputable def moduleContractIso (D : Digraph V) {S : Set V} (hM : D.IsModule
       toFun v = ⟨⟨v, Set.mem_insert_of_mem s₀ hv⟩, ⟨v, hv_mem hv⟩⟩ :=
     fun hv ↦ by simp [toFun, hv]
   refine
-    { toFun := toFun, invFun := fun p ↦ p.2.1
+    { toFun := toFun, invFun := fun p ↦ p.2.val
       left_inv := fun v ↦ by
-        change (toFun v).2.1 = v; by_cases hv : v ∈ S <;> [rw [hmem hv]; rw [hnot hv]]
+        change (toFun v).2.val = v; by_cases hv : v ∈ S <;> [rw [hmem hv]; rw [hnot hv]]
       right_inv := ?_, map_rel_iff' := ?_ }
   · rintro ⟨u, ⟨y, hy⟩⟩; change toFun y = ⟨u, ⟨y, hy⟩⟩
-    by_cases hu : u.1 = s₀
+    by_cases hu : u.val = s₀
     · have hyS : y ∈ S := by rwa [moduleFiber_eq_of_eq hu] at hy
       have hq : q₀ = u := Subtype.ext hu.symm
       rw [hmem hyS]
       exact Sigma.ext hq ((Subtype.heq_iff_coe_eq (fun _ ↦ by dsimp; rw [hq])).mpr rfl)
-    · have hu_mem : u.1 ∈ Sᶜ := (Set.mem_insert_iff.mp u.2).resolve_left hu
-      have hyu : y = u.1 := by rwa [moduleFiber_of_ne hu] at hy
+    · have hu_mem : u.val ∈ Sᶜ := (Set.mem_insert_iff.mp u.property).resolve_left hu
+      have hyu : y = u.val := by rwa [moduleFiber_of_ne hu] at hy
       have hyS : y ∉ S := hyu ▸ hu_mem
       have hqu : (⟨y, Set.mem_insert_of_mem s₀ hyS⟩ : Q) = u := Subtype.ext hyu
       rw [hnot hyS]
@@ -640,13 +645,13 @@ theorem card_moduleFiber_lt_of_isNontrivialModule [Fintype V] {D : Digraph V} {S
     (hS : D.IsNontrivialModule S) (s₀ : V) (u : ↥(insert s₀ Sᶜ))
     [Fintype ↥(moduleFiber S s₀ u)] :
     Fintype.card ↥(moduleFiber S s₀ u) < Fintype.card V := by
-  by_cases hu : u.1 = s₀
+  by_cases hu : u.val = s₀
   · obtain ⟨x, hx⟩ := Set.nonempty_compl.mpr hS.2.2
     refine Fintype.card_lt_of_injective_of_notMem (b := x) (↑) Subtype.val_injective ?_
     rintro ⟨⟨y, hy⟩, hEq⟩; change y = x at hEq
     rw [moduleFiber_eq_of_eq hu] at hy; exact hx (hEq ▸ hy)
   · obtain ⟨s, hs⟩ := hS.2.1.nonempty
-    have hu_notS : u.1 ∉ S := (Set.mem_insert_iff.mp u.2).resolve_left hu
+    have hu_notS : u.val ∉ S := (Set.mem_insert_iff.mp u.property).resolve_left hu
     refine Fintype.card_lt_of_injective_of_notMem (b := s) (↑) Subtype.val_injective ?_
     rintro ⟨⟨y, hy⟩, hEq⟩; change y = s at hEq
     rw [moduleFiber_of_ne hu] at hy; exact hu_notS ((hEq.symm.trans hy) ▸ hs)
@@ -750,7 +755,8 @@ theorem exists_fin_four_isStronglyConnected_isNontrivialModule :
   have hnot : ¬ (modFinFour.induce ({0, 1} : Set (Fin 4))).IsStronglyConnected := by
     intro hbad
     have hz : ∀ a b : ↥({0, 1} : Set (Fin 4)),
-        ReflTransGen (modFinFour.induce ({0, 1} : Set (Fin 4))).Adj a b → b.1 = 0 → a.1 = 0 := by
+        ReflTransGen (modFinFour.induce ({0, 1} : Set (Fin 4))).Adj a b → b.val = 0 →
+            a.val = 0 := by
       intro a b hab; induction hab with
       | refl => exact id
       | @tail c d _ hcd ih =>

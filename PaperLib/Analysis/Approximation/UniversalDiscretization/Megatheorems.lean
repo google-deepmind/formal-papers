@@ -213,7 +213,7 @@ private lemma log_two_mul_log_two_bounds :
       pow_lt_pow_left₀ (Real.exp_one_lt_d9.trans (by norm_num)) (Real.exp_pos 1).le two_ne_zero
     linarith [show (2.72 : ℝ) ^ 2 < 8 by norm_num]
   have hexp_3log2 : Real.exp (3 * Real.log 2) = 8 := by
-    have h := Real.exp_nat_mul (Real.log 2) 3
+    have h := Real.exp_natCast_mul 3 (Real.log 2)
     rw [Real.exp_log zero_lt_two] at h; norm_num at h ⊢; exact h
   have h2_lt_3log2 : 2 < 3 * Real.log 2 :=
     Real.exp_lt_exp.mp (hexp2_lt_8.trans_eq hexp_3log2.symm)

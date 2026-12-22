@@ -47,6 +47,12 @@ discrete mixed / minimal-residual Petrov–Galerkin formulations:
   `ContinuousLinearMap.norm_sub_le_of_isDiscreteMixedSol_of_fortin_necasBabuska`.
 * `ContinuousLinearMap.diagAnisoWitness`,
   `ContinuousLinearMap.exists_optimalTest_and_discreteMixed_witnesses`.
+
+## References
+
+* Yu Leng, Xiaochuan Tian, Leszek Demkowicz, Hector Gomez, John T. Foster, *A Petrov-Galerkin
+  method for nonlocal convection-dominated diffusion problems*, arXiv:2107.07080 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,9 +119,9 @@ theorem completeSpace_map_trialToTest (B : U →L[ℝ] V →L[ℝ] ℝ) (U_h : S
     refine T_h.antilipschitz_of_bound fun u_h ↦ ?_
     rw [Real.coe_toNNReal', max_eq_left (inv_nonneg.mpr hβ.pos.le),
       le_inv_mul_iff₀ hβ.pos]
-    change β * ‖u_h.1‖ ≤ ‖B.trialToTest u_h.1‖
+    change β * ‖u_h.val‖ ≤ ‖B.trialToTest u_h.val‖
     rw [norm_trialToTest]
-    exact hβ.mul_norm_le u_h.1
+    exact hβ.mul_norm_le u_h.val
   have hclosed : IsClosed (T_h.range : Set V) := hanti.isClosed_range T_h.uniformContinuous
   have hrange : T_h.range = U_h.map (B.trialToTest : U →ₗ[ℝ] V) := by
     ext v
@@ -132,27 +138,27 @@ theorem satisfiesInfSupWith_idealTest (B : U →L[ℝ] V →L[ℝ] ℝ) (U_h : S
   let B_h := B.bilinearComp U_h.subtypeL V_h.subtypeL
   rw [satisfiesInfSupWith_iff]
   refine ⟨hβ.pos, fun u_h ↦ ?_⟩
-  by_cases hBu : B u_h.1 = 0
+  by_cases hBu : B u_h.val = 0
   · have hu0 : u_h = 0 := by
-      have hker : u_h.1 = 0 := (Submodule.eq_bot_iff _).mp hβ.ker_eq_bot u_h.1 hBu
+      have hker : u_h.val = 0 := (Submodule.eq_bot_iff _).mp hβ.ker_eq_bot u_h.val hBu
       exact Subtype.ext hker
     simp [hu0]
-  · have hnorm_pos : 0 < ‖B u_h.1‖ := norm_pos_iff.mpr hBu
-    let v_h : V_h := ⟨B.trialToTest u_h.1, Submodule.mem_map_of_mem u_h.2⟩
-    have hv_norm : ‖v_h‖ = ‖B u_h.1‖ := by
-      change ‖B.trialToTest u_h.1‖ = ‖B u_h.1‖
-      exact norm_trialToTest B u_h.1
-    have hsq : ‖B u_h.1‖ ^ 2 ≤ ‖B_h u_h‖ * ‖B u_h.1‖ := by
-      calc ‖B u_h.1‖ ^ 2 = ‖B.trialToTest u_h.1‖ ^ 2 := by rw [norm_trialToTest]
-        _ = ⟪B.trialToTest u_h.1, B.trialToTest u_h.1⟫_ℝ :=
+  · have hnorm_pos : 0 < ‖B u_h.val‖ := norm_pos_iff.mpr hBu
+    let v_h : V_h := ⟨B.trialToTest u_h.val, Submodule.mem_map_of_mem u_h.property⟩
+    have hv_norm : ‖v_h‖ = ‖B u_h.val‖ := by
+      change ‖B.trialToTest u_h.val‖ = ‖B u_h.val‖
+      exact norm_trialToTest B u_h.val
+    have hsq : ‖B u_h.val‖ ^ 2 ≤ ‖B_h u_h‖ * ‖B u_h.val‖ := by
+      calc ‖B u_h.val‖ ^ 2 = ‖B.trialToTest u_h.val‖ ^ 2 := by rw [norm_trialToTest]
+        _ = ⟪B.trialToTest u_h.val, B.trialToTest u_h.val⟫_ℝ :=
             (real_inner_self_eq_norm_sq _).symm
         _ = B_h u_h v_h := by rw [inner_trialToTest_left]; rfl
         _ ≤ |B_h u_h v_h| := le_abs_self _
         _ = ‖B_h u_h v_h‖ := (Real.norm_eq_abs _).symm
         _ ≤ ‖B_h u_h‖ * ‖v_h‖ := (B_h u_h).le_opNorm v_h
-        _ = ‖B_h u_h‖ * ‖B u_h.1‖ := by rw [hv_norm]
-    have hle : ‖B u_h.1‖ ≤ ‖B_h u_h‖ := le_of_mul_le_mul_right (by simpa [sq] using hsq) hnorm_pos
-    exact (hβ.mul_norm_le u_h.1).trans hle
+        _ = ‖B_h u_h‖ * ‖B u_h.val‖ := by rw [hv_norm]
+    have hle : ‖B u_h.val‖ ≤ ‖B_h u_h‖ := le_of_mul_le_mul_right (by simpa [sq] using hsq) hnorm_pos
+    exact (hβ.mul_norm_le u_h.val).trans hle
 
 /-- Discrete adjoint nondegeneracy on `U_h × U_h.map B.trialToTest`. -/
 theorem isAdjointNondegenerate_idealTest (B : U →L[ℝ] V →L[ℝ] ℝ) (U_h : Submodule ℝ U) :
@@ -160,10 +166,10 @@ theorem isAdjointNondegenerate_idealTest (B : U →L[ℝ] V →L[ℝ] ℝ) (U_h 
       (U_h.map (B.trialToTest : U →ₗ[ℝ] V)).subtypeL).IsAdjointNondegenerate := by
   rw [isAdjointNondegenerate_iff]
   intro v_h hv
-  rcases Submodule.mem_map.mp v_h.2 with ⟨w_h, hw_h, hTw⟩
-  have hTw' : B.trialToTest w_h = v_h.1 := hTw
+  rcases Submodule.mem_map.mp v_h.property with ⟨w_h, hw_h, hTw⟩
+  have hTw' : B.trialToTest w_h = v_h.val := hTw
   have h0 := hv ⟨w_h, hw_h⟩
-  change B w_h v_h.1 = 0 at h0
+  change B w_h v_h.val = 0 at h0
   rw [← hTw', ← inner_trialToTest_left, inner_self_eq_zero] at h0
   exact Subtype.ext (hTw'.symm.trans h0)
 
@@ -277,22 +283,22 @@ variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U]
 `B w_h ψ_h = 0` for all `w_h : U_h`. -/
 def IsDiscreteMixedSol (B : U →L[ℝ] V →L[ℝ] ℝ) (U_h : Submodule ℝ U) (V_h : Submodule ℝ V)
     (ℓ : StrongDual ℝ V) (ψ_h : V_h) (u_h : U_h) : Prop :=
-  (∀ v_h : V_h, ⟪ψ_h, v_h⟫_ℝ + B u_h.1 v_h.1 = ℓ v_h.1) ∧ ∀ w_h : U_h, B w_h.1 ψ_h.1 = 0
+  (∀ v_h : V_h, ⟪ψ_h, v_h⟫_ℝ + B u_h.val v_h.val = ℓ v_h.val) ∧ ∀ w_h : U_h, B w_h.val ψ_h.val = 0
 
 /-- Definitional unfolding of `ContinuousLinearMap.IsDiscreteMixedSol`. -/
 lemma isDiscreteMixedSol_def (B : U →L[ℝ] V →L[ℝ] ℝ) (U_h : Submodule ℝ U)
     (V_h : Submodule ℝ V) (ℓ : StrongDual ℝ V) (ψ_h : V_h) (u_h : U_h) :
     IsDiscreteMixedSol B U_h V_h ℓ ψ_h u_h =
-      ((∀ v_h : V_h, ⟪ψ_h, v_h⟫_ℝ + B u_h.1 v_h.1 = ℓ v_h.1) ∧
-        ∀ w_h : U_h, B w_h.1 ψ_h.1 = 0) := by rfl
+      ((∀ v_h : V_h, ⟪ψ_h, v_h⟫_ℝ + B u_h.val v_h.val = ℓ v_h.val) ∧
+        ∀ w_h : U_h, B w_h.val ψ_h.val = 0) := by rfl
 
 /-- Equivalence characterization of `ContinuousLinearMap.IsDiscreteMixedSol`. -/
 @[simp, grind =]
 lemma isDiscreteMixedSol_iff {B : U →L[ℝ] V →L[ℝ] ℝ} {U_h : Submodule ℝ U}
     {V_h : Submodule ℝ V} {ℓ : StrongDual ℝ V} {ψ_h : V_h} {u_h : U_h} :
     IsDiscreteMixedSol B U_h V_h ℓ ψ_h u_h ↔
-      (∀ v_h : V_h, ⟪ψ_h, v_h⟫_ℝ + B u_h.1 v_h.1 = ℓ v_h.1) ∧
-        ∀ w_h : U_h, B w_h.1 ψ_h.1 = 0 := by exact Iff.rfl
+      (∀ v_h : V_h, ⟪ψ_h, v_h⟫_ℝ + B u_h.val v_h.val = ℓ v_h.val) ∧
+        ∀ w_h : U_h, B w_h.val ψ_h.val = 0 := by exact Iff.rfl
 
 /-- Norm identity `‖ψ_h‖ = ‖ℓ|_{V_h} - B_h u_h‖` relating the discrete mixed Riesz residual `ψ_h`
 to the dual residual norm on `V_h`. -/
@@ -304,7 +310,7 @@ theorem norm_eq_of_isDiscreteMixedSol {B : U →L[ℝ] V →L[ℝ] ℝ} {U_h : S
       innerSL ℝ ψ_h = ℓ.comp V_h.subtypeL - (B.bilinearComp U_h.subtypeL V_h.subtypeL) u_h := by
     ext v_h
     have hv := (isDiscreteMixedSol_iff.mp hsol).1 v_h
-    change ⟪ψ_h, v_h⟫_ℝ = ℓ v_h.1 - B u_h.1 v_h.1
+    change ⟪ψ_h, v_h⟫_ℝ = ℓ v_h.val - B u_h.val v_h.val
     linarith
   rw [← heq]
   refine le_antisymm ?_ ((innerSL ℝ ψ_h).opNorm_le_bound (norm_nonneg _) fun v_h ↦ ?_)
@@ -381,41 +387,41 @@ theorem isDiscreteMixedSol_top_iff_idealPG [CompleteSpace V] (B : U →L[ℝ] V 
     let V_ideal := U_h.map (B.trialToTest : U →ₗ[ℝ] V)
     let _hc : CompleteSpace V_ideal := B.completeSpace_map_trialToTest U_h hβ
     IsDiscreteMixedSol B U_h (⊤ : Submodule ℝ V) (B u) ψ_h u_h ↔
-      ψ_h.1 = B.trialToTest (u - u_h.1) ∧
-        u_h.1 = B.petrovGalerkinProjector U_h V_ideal
+      ψ_h.val = B.trialToTest (u - u_h.val) ∧
+        u_h.val = B.petrovGalerkinProjector U_h V_ideal
           (B.satisfiesInfSupWith_idealTest U_h hβ) (B.isAdjointNondegenerate_idealTest U_h) u := by
   intro V_ideal _
   rw [isDiscreteMixedSol_iff]
   constructor
   · rintro ⟨h1, h2⟩
-    have hψ : ψ_h.1 = B.trialToTest (u - u_h.1) := by
+    have hψ : ψ_h.val = B.trialToTest (u - u_h.val) := by
       refine ext_inner_right ℝ fun v ↦ ?_
       have hv := h1 ⟨v, Submodule.mem_top⟩
       rw [inner_trialToTest_left, map_sub, sub_apply]
-      change ⟪ψ_h.1, v⟫_ℝ + B u_h.1 v = B u v at hv
+      change ⟪ψ_h.val, v⟫_ℝ + B u_h.val v = B u v at hv
       linarith
     refine ⟨hψ, B.eq_petrovGalerkinProjector U_h V_ideal
-      (B.satisfiesInfSupWith_idealTest U_h hβ) (B.isAdjointNondegenerate_idealTest U_h) u_h.2
+      (B.satisfiesInfSupWith_idealTest U_h hβ) (B.isAdjointNondegenerate_idealTest U_h) u_h.property
       fun v_h hv_h ↦ ?_⟩
     rcases Submodule.mem_map.mp hv_h with ⟨w_h, hw_h, rfl⟩
     have hw := h2 ⟨w_h, hw_h⟩
     rw [hψ, ← inner_trialToTest_left, inner_trialToTest_right] at hw
-    change B (u - u_h.1) (B.trialToTest w_h) = 0 at hw
+    change B (u - u_h.val) (B.trialToTest w_h) = 0 at hw
     rw [map_sub, sub_apply] at hw
-    change B u_h.1 (B.trialToTest w_h) = B u (B.trialToTest w_h)
+    change B u_h.val (B.trialToTest w_h) = B u (B.trialToTest w_h)
     linarith
   · rintro ⟨hψ, hu_eq⟩
     refine ⟨fun v_h ↦ ?_, fun w_h ↦ ?_⟩
-    · change ⟪ψ_h.1, v_h.1⟫_ℝ + B u_h.1 v_h.1 = B u v_h.1
+    · change ⟪ψ_h.val, v_h.val⟫_ℝ + B u_h.val v_h.val = B u v_h.val
       rw [hψ, inner_trialToTest_left, map_sub, sub_apply]
       ring
     · rw [hψ, ← inner_trialToTest_left, inner_trialToTest_right]
       have hgal := B.apply_petrovGalerkinProjector_eq U_h V_ideal
         (B.satisfiesInfSupWith_idealTest U_h hβ) (B.isAdjointNondegenerate_idealTest U_h) u
-        (Submodule.mem_map_of_mem w_h.2)
+        (Submodule.mem_map_of_mem w_h.property)
       rw [← hu_eq] at hgal
-      change B u_h.1 (B.trialToTest w_h.1) = B u (B.trialToTest w_h.1) at hgal
-      change B (u - u_h.1) (B.trialToTest w_h.1) = 0
+      change B u_h.val (B.trialToTest w_h.val) = B u (B.trialToTest w_h.val) at hgal
+      change B (u - u_h.val) (B.trialToTest w_h.val) = 0
       rw [map_sub, sub_apply, hgal, sub_self]
 
 /-- In finite dimensions with `finrank ℝ U_h = finrank ℝ V_h` and discrete inf–sup stability,
@@ -426,7 +432,7 @@ theorem isDiscreteMixedSol_iff_discretePG_of_finrank_eq (B : U →L[ℝ] V →L[
     (hβh : (B.bilinearComp U_h.subtypeL V_h.subtypeL).SatisfiesInfSupWith βh)
     (ℓ : StrongDual ℝ V) (ψ_h : V_h) (u_h : U_h) :
     IsDiscreteMixedSol B U_h V_h ℓ ψ_h u_h ↔
-      ψ_h = 0 ∧ ∀ v_h ∈ V_h, B u_h.1 v_h = ℓ v_h := by
+      ψ_h = 0 ∧ ∀ v_h ∈ V_h, B u_h.val v_h = ℓ v_h := by
   rw [isDiscreteMixedSol_iff]
   constructor
   · rintro ⟨h1, h2⟩
@@ -438,18 +444,18 @@ theorem isDiscreteMixedSol_iff_discretePG_of_finrank_eq (B : U →L[ℝ] V →L[
     simpa [hψ] using hv
   · rintro ⟨rfl, hgal⟩
     refine ⟨fun v_h ↦ ?_, fun w_h ↦ by simp⟩
-    simpa using hgal v_h.1 v_h.2
+    simpa using hgal v_h.val v_h.property
 
 /-- Fortin quasi-optimality bound `‖u - u_h‖ ≤ C_F * ‖B‖ * ‖B.symm‖ * ‖u - w_h‖` for the trial
 component of any discrete mixed solution `(ψ_h, u_h)` of `IsDiscreteMixedSol`. -/
 theorem norm_sub_le_of_isDiscreteMixedSol_of_fortin [CompleteSpace V]
     (B : U ≃L[ℝ] StrongDual ℝ V) (U_h : Submodule ℝ U) [CompleteSpace U_h]
     (V_h : Submodule ℝ V) [CompleteSpace V_h] {Q_h : V →L[ℝ] V_h} {C_F : ℝ}
-    (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.1 (Q_h v).1 = B u_h.1 v)
+    (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.val (Q_h v).val = B u_h.val v)
     (hQ_bound : ‖Q_h‖ ≤ C_F) (hC_F : 1 ≤ C_F) (u : U) {ψ_h : V_h} {u_h : U_h}
     (hsol : IsDiscreteMixedSol B.toContinuousLinearMap U_h V_h (B u) ψ_h u_h) (w_h : U_h) :
-    ‖u - u_h.1‖ ≤
-      C_F * ‖B.toContinuousLinearMap‖ * ‖B.symm.toContinuousLinearMap‖ * ‖u - w_h.1‖ := by
+    ‖u - u_h.val‖ ≤
+      C_F * ‖B.toContinuousLinearMap‖ * ‖B.symm.toContinuousLinearMap‖ * ‖u - w_h.val‖ := by
   have hmin := (isDiscreteMixedSol_iff_minRes B.toContinuousLinearMap U_h V_h (B u) u_h).mp
     ⟨ψ_h, hsol⟩
   refine norm_sub_le_homog_exact_of_fortin B U_h V_h hQ_orth hQ_bound hC_F u (fun z_h ↦ ?_) w_h
@@ -461,15 +467,15 @@ theorem norm_sub_le_of_isDiscreteMixedSol_of_fortin_necasBabuska [CompleteSpace 
     [CompleteSpace V] {B : U →L[ℝ] V →L[ℝ] ℝ} {β : ℝ} (hβ : B.SatisfiesInfSupWith β)
     (hnd : B.IsAdjointNondegenerate) (U_h : Submodule ℝ U) [CompleteSpace U_h]
     (V_h : Submodule ℝ V) [CompleteSpace V_h] {Q_h : V →L[ℝ] V_h} {C_F : ℝ}
-    (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.1 (Q_h v).1 = B u_h.1 v)
+    (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.val (Q_h v).val = B u_h.val v)
     (hQ_bound : ‖Q_h‖ ≤ C_F) (hC_F : 1 ≤ C_F) (u : U) {ψ_h : V_h} {u_h : U_h}
     (hsol : IsDiscreteMixedSol B U_h V_h (B u) ψ_h u_h) (w_h : U_h) :
-    ‖u - u_h.1‖ ≤ C_F * ‖B‖ * β⁻¹ * ‖u - w_h.1‖ := by
+    ‖u - u_h.val‖ ≤ C_F * ‖B‖ * β⁻¹ * ‖u - w_h.val‖ := by
   let Be := B.necasBabuskaEquiv hβ hnd
   have hBe_sol : IsDiscreteMixedSol Be.toContinuousLinearMap U_h V_h (Be u) ψ_h u_h := by
     rw [isDiscreteMixedSol_iff] at hsol ⊢
     simpa [Be] using hsol
-  have hQ_orth' : ∀ u_h : U_h, ∀ v : V, Be u_h.1 (Q_h v).1 = Be u_h.1 v := fun u_h v ↦ by
+  have hQ_orth' : ∀ u_h : U_h, ∀ v : V, Be u_h.val (Q_h v).val = Be u_h.val v := fun u_h v ↦ by
     simpa [Be] using hQ_orth u_h v
   have hbound := norm_sub_le_of_isDiscreteMixedSol_of_fortin Be U_h V_h hQ_orth' hQ_bound hC_F u
     hBe_sol w_h
@@ -622,12 +628,12 @@ theorem exists_optimalTest_and_discreteMixed_witnesses :
         IsDiscreteMixedSol diagAnisoWitness U_h (⊤ : Submodule ℝ (EuclideanSpace ℝ (Fin 2)))
           (diagAnisoWitness e₀) ψ_h u_h ∧
         ψ_h ≠ 0 ∧
-        ψ_h.1 = (4 / 5 : ℝ) • e₀ - (2 / 5 : ℝ) • e₁ ∧
-        u_h.1 = (1 / 5 : ℝ) • (e₀ + e₁) ∧
+        ψ_h.val = (4 / 5 : ℝ) • e₀ - (2 / 5 : ℝ) • e₁ ∧
+        u_h.val = (1 / 5 : ℝ) • (e₀ + e₁) ∧
         finrank ℝ U_h < finrank ℝ (⊤ : Submodule ℝ (EuclideanSpace ℝ (Fin 2)))) ∧
       (∃ u_h : U_h,
         IsDiscreteMixedSol diagAnisoWitness U_h V_ideal (diagAnisoWitness e₀) 0 u_h ∧
-        u_h.1 = (1 / 5 : ℝ) • (e₀ + e₁) ∧
+        u_h.val = (1 / 5 : ℝ) • (e₀ + e₁) ∧
         finrank ℝ U_h = finrank ℝ V_ideal) := by
   intro e₀ e₁ _ U_h V_ideal
   have he₁_opt : ‖OptimalTestSpace.of (B := diagAnisoWitness) e₁‖ = 2 := by
@@ -645,26 +651,26 @@ theorem exists_optimalTest_and_discreteMixed_witnesses :
   let u_h0 : U_h := ⟨(1 / 5 : ℝ) • (e₀ + e₁), Submodule.mem_span_singleton.mpr ⟨1 / 5, rfl⟩⟩
   let ψ_h0 : (⊤ : Submodule ℝ E2) :=
     ⟨(4 / 5 : ℝ) • e₀ - (2 / 5 : ℝ) • e₁, Submodule.mem_top⟩
-  have hψ0 : ψ_h0.1 0 = 4 / 5 := by simp [ψ_h0, e₀, e₁]
-  have hψ1 : ψ_h0.1 1 = -2 / 5 := by simp [ψ_h0, e₀, e₁]; norm_num
-  have hu0 : u_h0.1 0 = 1 / 5 := by simp [u_h0, e₀, e₁]
-  have hu1 : u_h0.1 1 = 1 / 5 := by simp [u_h0, e₀, e₁]
+  have hψ0 : ψ_h0.val 0 = 4 / 5 := by simp [ψ_h0, e₀, e₁]
+  have hψ1 : ψ_h0.val 1 = -2 / 5 := by simp [ψ_h0, e₀, e₁]; norm_num
+  have hu0 : u_h0.val 0 = 1 / 5 := by simp [u_h0, e₀, e₁]
+  have hu1 : u_h0.val 1 = 1 / 5 := by simp [u_h0, e₀, e₁]
   have hsol_top :
       IsDiscreteMixedSol diagAnisoWitness U_h (⊤ : Submodule ℝ E2)
         (diagAnisoWitness e₀) ψ_h0 u_h0 := by
     rw [isDiscreteMixedSol_iff]
     refine ⟨fun v_h ↦ ?_, fun w_h ↦ ?_⟩
-    · change ⟪ψ_h0.1, v_h.1⟫_ℝ + diagAnisoWitness u_h0.1 v_h.1 = diagAnisoWitness e₀ v_h.1
+    · change ⟪ψ_h0.val, v_h.val⟫_ℝ + diagAnisoWitness u_h0.val v_h.val = diagAnisoWitness e₀ v_h.val
       rw [e2_inner_eq, diagAnisoWitness_apply, diagAnisoWitness_apply, hψ0, hψ1, hu0, hu1]
       simp [e₀]; ring
-    · rcases Submodule.mem_span_singleton.mp w_h.2 with ⟨c, hc⟩
-      have hw0 : w_h.1 0 = c := by rw [← hc]; simp [e₀, e₁]
-      have hw1 : w_h.1 1 = c := by rw [← hc]; simp [e₀, e₁]
+    · rcases Submodule.mem_span_singleton.mp w_h.property with ⟨c, hc⟩
+      have hw0 : w_h.val 0 = c := by rw [← hc]; simp [e₀, e₁]
+      have hw1 : w_h.val 1 = c := by rw [← hc]; simp [e₀, e₁]
       rw [diagAnisoWitness_apply, hw0, hw1, hψ0, hψ1]
       ring
   have hψ_ne : ψ_h0 ≠ 0 := by
     intro h0
-    have hval := congrArg (fun x : (⊤ : Submodule ℝ E2) ↦ x.1 0) h0
+    have hval := congrArg (fun x : (⊤ : Submodule ℝ E2) ↦ x.val 0) h0
     simp [ψ_h0, e₀, e₁] at hval
   have hU_dim : finrank ℝ U_h = 1 := by
     refine finrank_span_singleton ?_
@@ -678,22 +684,22 @@ theorem exists_optimalTest_and_discreteMixed_witnesses :
       IsDiscreteMixedSol diagAnisoWitness U_h V_ideal (diagAnisoWitness e₀) 0 u_h0 := by
     rw [isDiscreteMixedSol_iff]
     refine ⟨fun v_h ↦ ?_, fun _ ↦ by simp⟩
-    rcases Submodule.mem_map.mp v_h.2 with ⟨w_h, hw_h, hTw⟩
+    rcases Submodule.mem_map.mp v_h.property with ⟨w_h, hw_h, hTw⟩
     rcases Submodule.mem_span_singleton.mp hw_h with ⟨c, rfl⟩
-    have hTw' : diagAnisoWitness.trialToTest (c • (e₀ + e₁)) = v_h.1 := hTw
-    have hv0 : v_h.1 0 = c := by
+    have hTw' : diagAnisoWitness.trialToTest (c • (e₀ + e₁)) = v_h.val := hTw
+    have hv0 : v_h.val 0 = c := by
       have hcoord : (diagAnisoWitness.trialToTest (c • (e₀ + e₁))) 0 =
           ⟪e₀, diagAnisoWitness.trialToTest (c • (e₀ + e₁))⟫_ℝ := by
         rw [e2_inner_eq]; simp [e₀]
       rw [← hTw', hcoord, inner_trialToTest_right]
       simp [e₀, e₁]
-    have hv1 : v_h.1 1 = 2 * c := by
+    have hv1 : v_h.val 1 = 2 * c := by
       have hcoord : (diagAnisoWitness.trialToTest (c • (e₀ + e₁))) 1 =
           ⟪e₁, diagAnisoWitness.trialToTest (c • (e₀ + e₁))⟫_ℝ := by
         rw [e2_inner_eq]; simp [e₁]
       rw [← hTw', hcoord, inner_trialToTest_right]
       simp [e₀, e₁]; ring
-    change ⟪(0 : V_ideal), v_h⟫_ℝ + diagAnisoWitness u_h0.1 v_h.1 = diagAnisoWitness e₀ v_h.1
+    change ⟪(0 : V_ideal), v_h⟫_ℝ + diagAnisoWitness u_h0.val v_h.val = diagAnisoWitness e₀ v_h.val
     rw [inner_zero_left, zero_add, diagAnisoWitness_apply, diagAnisoWitness_apply,
       hu0, hu1, hv0, hv1]
     simp [e₀]; ring

@@ -166,11 +166,11 @@ lemma rightCosetMul_def (Γ : Subgroup G) (g : G) :
 @[simp, grind =] lemma rightCosetMul_one (Γ : Subgroup G)
     (z : Quotient (QuotientGroup.rightRel Γ)) :
     rightCosetMul Γ 1 z = z := by
-  induction z using Quotient.inductionOn' with | h x => rw [rightCosetMul_mk, mul_one]
+  induction z using Quotient.inductionOn with | h x => rw [rightCosetMul_mk, mul_one]
 
 lemma rightCosetMul_mul (Γ : Subgroup G) (g₁ g₂ : G) (z : Quotient (QuotientGroup.rightRel Γ)) :
     rightCosetMul Γ (g₁ * g₂) z = rightCosetMul Γ g₂ (rightCosetMul Γ g₁ z) := by
-  induction z using Quotient.inductionOn' with | h x =>
+  induction z using Quotient.inductionOn with | h x =>
     rw [rightCosetMul_mk, rightCosetMul_mk, rightCosetMul_mk, mul_assoc]
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
@@ -214,7 +214,7 @@ lemma rightCosetHomeomorphQuotient_rightCosetMul (Γ : Subgroup G) (g : G)
     (z : Quotient (QuotientGroup.rightRel Γ)) :
     rightCosetHomeomorphQuotient Γ (rightCosetMul Γ g z) =
       g⁻¹ • rightCosetHomeomorphQuotient Γ z := by
-  induction z using Quotient.inductionOn' with | h x =>
+  induction z using Quotient.inductionOn with | h x =>
   change (QuotientGroup.mk (x * g)⁻¹ : G ⧸ Γ) = QuotientGroup.mk (g⁻¹ * x⁻¹)
   rw [mul_inv_rev]
 
@@ -416,7 +416,7 @@ theorem subsingleton_pgl_one (R : Type*) [CommRing R] : Subsingleton PGL(1, R) :
   induction y using Matrix.ProjGenLinGroup.induction_on with | mk h =>
   have hmk1 : ∀ a : GL (Fin 1) R, Matrix.ProjGenLinGroup.mk a = 1 := fun a ↦ by
     let u : Rˣ :=
-      ⟨a.1 0 0, a⁻¹.1 0 0,
+      ⟨a.val 0 0, a⁻¹.val 0 0,
         by simpa [Matrix.mul_apply, Fin.sum_univ_one] using congrFun (congrFun a.val_inv 0) 0,
         by simpa [Matrix.mul_apply, Fin.sum_univ_one] using congrFun (congrFun a.inv_val 0) 0⟩
     have ha : a = Matrix.GeneralLinearGroup.scalar (Fin 1) u :=
@@ -501,16 +501,16 @@ complete-reducibility sense) if every $K$-linear subspace of $K^n$ invariant und
 lifts of elements of $L$ admits an invariant complementary $K$-linear subspace. -/
 def IsReductivePGLSubgroup (n : ℕ) (K : Type*) [Field K] (L : Subgroup PGL(n, K)) : Prop :=
   ∀ W : Submodule K (Fin n → K),
-    (∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W, g.1.mulVec v ∈ W) →
+    (∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W, g.val.mulVec v ∈ W) →
     ∃ W' : Submodule K (Fin n → K), IsCompl W W' ∧
-      ∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W', g.1.mulVec v ∈ W'
+      ∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W', g.val.mulVec v ∈ W'
 
 lemma isReductivePGLSubgroup_def (n : ℕ) (K : Type*) [Field K] (L : Subgroup PGL(n, K)) :
     IsReductivePGLSubgroup n K L =
       (∀ W : Submodule K (Fin n → K),
-        (∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W, g.1.mulVec v ∈ W) →
+        (∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W, g.val.mulVec v ∈ W) →
         ∃ W' : Submodule K (Fin n → K), IsCompl W W' ∧
-          ∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W', g.1.mulVec v ∈ W') :=
+          ∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W', g.val.mulVec v ∈ W') :=
   rfl
 
 section FieldToriAndReductivity
@@ -574,9 +574,9 @@ theorem isRegularSplitTorusElement_pglDiagonalTorus_of_injective {d : Fin n → 
 @[simp, grind =] lemma isReductivePGLSubgroup_iff {L : Subgroup PGL(n, K)} :
     IsReductivePGLSubgroup n K L ↔
       ∀ W : Submodule K (Fin n → K),
-        (∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W, g.1.mulVec v ∈ W) →
+        (∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W, g.val.mulVec v ∈ W) →
         ∃ W' : Submodule K (Fin n → K), IsCompl W W' ∧
-          ∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W', g.1.mulVec v ∈ W' :=
+          ∀ g : GL (Fin n) K, Matrix.ProjGenLinGroup.mk g ∈ L → ∀ v ∈ W', g.val.mulVec v ∈ W' :=
   Iff.rfl
 
 end FieldToriAndReductivity
@@ -614,9 +614,9 @@ theorem isReductivePGLSubgroup_pglDiagonalTorus (n : ℕ) {K : Type*} [Field K]
   have hcoord : ∀ v ∈ W, ∀ j : Fin n, v j ≠ 0 → b j ∈ W := by
     intro v hv j hvj
     let d : Fin n → Kˣ := fun i ↦ if i = j then c else 1
-    have hdiff_W : (glDiagHom n K d).1.mulVec v - v ∈ W :=
+    have hdiff_W : (glDiagHom n K d).val.mulVec v - v ∈ W :=
       Submodule.sub_mem W (hW (glDiagHom n K d) ⟨d, rfl⟩ v hv) hv
-    have hdiff_eq : (glDiagHom n K d).1.mulVec v - v = (((c : K) - 1) * v j) • b j := by
+    have hdiff_eq : (glDiagHom n K d).val.mulVec v - v = (((c : K) - 1) * v j) • b j := by
       ext i; dsimp only [b]
       rw [Pi.sub_apply, coe_glDiagHom_apply, Matrix.mulVec_diagonal, Pi.smul_apply,
         Pi.basisFun_apply, Pi.single_apply, smul_eq_mul]
@@ -644,7 +644,7 @@ theorem isReductivePGLSubgroup_pglDiagonalTorus (n : ℕ) {K : Type*} [Field K]
   · intro g hg u hu
     rcases hg with ⟨d, hd⟩; rcases Matrix.ProjGenLinGroup.mk_eq_mk_iff.mp hd with ⟨z, rfl⟩
     let L : (Fin n → K) →ₗ[K] (Fin n → K) := Matrix.mulVecLin
-      ((glDiagHom n K d * Matrix.GeneralLinearGroup.scalar (Fin n) z : GL (Fin n) K).1)
+      ((glDiagHom n K d * Matrix.GeneralLinearGroup.scalar (Fin n) z : GL (Fin n) K).val)
     have hmap : W'.map L ≤ W' := by
       rw [Submodule.map_span_le]; rintro _ ⟨j, hjS, rfl⟩
       have hLbj : L (b j) = ((d j : K) * (z : K)) • b j := by
@@ -662,7 +662,7 @@ theorem isReductivePGLSubgroup_pglDiagonalTorus (n : ℕ) {K : Type*} [Field K]
 $\mathrm{diag}(1, 2, 3) \ne 1$. -/
 theorem exists_nontrivial_isRegularSplitTorusElement :
     ∃ a : PGL(3, ℝ), a ≠ 1 ∧ IsRegularSplitTorusElement (pglDiagonalTorus 3 ℝ) a := by
-  let a : PGL(3, ℝ) := pglDiagHom 3 ℝ fun i : Fin 3 ↦ Units.mk0 ((i.1 : ℝ) + 1) (by positivity)
+  let a : PGL(3, ℝ) := pglDiagHom 3 ℝ fun i : Fin 3 ↦ Units.mk0 ((i.val : ℝ) + 1) (by positivity)
   have ha : IsRegularSplitTorusElement (pglDiagonalTorus 3 ℝ) a :=
     isRegularSplitTorusElement_pglDiagonalTorus_of_injective fun i j hij ↦ by
       have hval := congrArg (fun u : ℝˣ ↦ (u : ℝ)) hij
@@ -686,9 +686,9 @@ theorem exists_nontrivial_not_isReductivePGLSubgroup :
   · exact Subgroup.mem_bot.mp (hbot ▸ Subgroup.mem_zpowers (Matrix.ProjGenLinGroup.mk u))
   let e₀ : Fin 3 → ℝ := Pi.single 0 1; let e₁ : Fin 3 → ℝ := Pi.single 1 1
   let W : Submodule ℝ (Fin 3 → ℝ) := Submodule.span ℝ {e₀}
-  have hu_e₀ : u.1.mulVec e₀ = e₀ := by
+  have hu_e₀ : u.val.mulVec e₀ = e₀ := by
     ext i; fin_cases i <;> simp [u, shearGL, e₀, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
-  have hu_inv_e₀ : (u⁻¹ : GL (Fin 3) ℝ).1.mulVec e₀ = e₀ := by
+  have hu_inv_e₀ : (u⁻¹ : GL (Fin 3) ℝ).val.mulVec e₀ = e₀ := by
     ext i; fin_cases i <;> simp [u, shearGL, e₀, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
   have hpow : ∀ k : ℤ, ((u ^ k : GL (Fin 3) ℝ) : Matrix (Fin 3) (Fin 3) ℝ).mulVec e₀ = e₀ := fun k ↦
     Int.induction_on k (by simp)
@@ -696,7 +696,7 @@ theorem exists_nontrivial_not_isReductivePGLSubgroup :
       (fun m ih ↦ by rw [zpow_sub_one, Units.val_mul, ← Matrix.mulVec_mulVec, hu_inv_e₀, ih])
   have hW_inv : ∀ g : GL (Fin 3) ℝ,
       Matrix.ProjGenLinGroup.mk g ∈ Subgroup.zpowers (Matrix.ProjGenLinGroup.mk u) →
-      ∀ v ∈ W, g.1.mulVec v ∈ W := by
+      ∀ v ∈ W, g.val.mulVec v ∈ W := by
     intro g hg v hv
     rcases Subgroup.mem_zpowers_iff.mp hg with ⟨k, hk⟩; rw [← map_zpow] at hk
     rcases Matrix.ProjGenLinGroup.mk_eq_mk_iff.mp hk with ⟨c, rfl⟩
@@ -710,13 +710,13 @@ theorem exists_nontrivial_not_isReductivePGLSubgroup :
   rcases Submodule.mem_sup.mp (hcompl.sup_eq_top.symm ▸ Submodule.mem_top : e₁ ∈ W ⊔ W') with
     ⟨w, hwW, w', hw'W', hsum⟩
   rcases Submodule.mem_span_singleton.mp hwW with ⟨r, rfl⟩
-  have hu_e₁ : u.1.mulVec e₁ = e₀ + e₁ := by
+  have hu_e₁ : u.val.mulVec e₁ = e₀ + e₁ := by
     ext i; fin_cases i <;> simp [u, shearGL, e₀, e₁, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
-  have hdiff : e₀ = u.1.mulVec w' - w' := by
-    have heq : r • e₀ + u.1.mulVec w' = e₀ + (r • e₀ + w') := by
-      calc r • e₀ + u.1.mulVec w' = u.1.mulVec (r • e₀ + w') := by
+  have hdiff : e₀ = u.val.mulVec w' - w' := by
+    have heq : r • e₀ + u.val.mulVec w' = e₀ + (r • e₀ + w') := by
+      calc r • e₀ + u.val.mulVec w' = u.val.mulVec (r • e₀ + w') := by
               rw [Matrix.mulVec_add, Matrix.mulVec_smul, hu_e₀]
-        _ = u.1.mulVec e₁ := congrArg u.1.mulVec hsum
+        _ = u.val.mulVec e₁ := congrArg u.val.mulVec hsum
         _ = e₀ + e₁ := hu_e₁
         _ = e₀ + (r • e₀ + w') := congrArg (e₀ + ·) hsum.symm
     ext i; have hi := congrFun heq i; simp only [Pi.add_apply, Pi.sub_apply] at hi ⊢; linarith
@@ -878,21 +878,21 @@ theorem IsAlgebraicUnipotentOneParamPGL.map_conj {n : ℕ} [NeZero n] {K : Type*
   rw [isAlgebraicUnipotentOneParamPGL_iff] at hU ⊢
   rcases hU with ⟨hne_bot, X, hX, rfl⟩
   obtain ⟨G, rfl⟩ := Matrix.ProjGenLinGroup.mk_surjective g
-  have hconj_pow : ∀ k : ℕ, (G.1 * X * (G⁻¹ : GL (Fin n) K).1) ^ k =
-      G.1 * X ^ k * (G⁻¹ : GL (Fin n) K).1 := fun k ↦ by
+  have hconj_pow : ∀ k : ℕ, (G.val * X * (G⁻¹ : GL (Fin n) K).val) ^ k =
+      G.val * X ^ k * (G⁻¹ : GL (Fin n) K).val := fun k ↦ by
     induction k with
     | zero => simp
     | succ m ih =>
       rw [pow_succ, ih, pow_succ]
-      calc G.1 * X ^ m * (G⁻¹ : GL (Fin n) K).1 * (G.1 * X * (G⁻¹ : GL (Fin n) K).1)
-          = G.1 * X ^ m * ((G⁻¹ : GL (Fin n) K).1 * G.1) * X * (G⁻¹ : GL (Fin n) K).1 := by
+      calc G.val * X ^ m * (G⁻¹ : GL (Fin n) K).val * (G.val * X * (G⁻¹ : GL (Fin n) K).val)
+          = G.val * X ^ m * ((G⁻¹ : GL (Fin n) K).val * G.val) * X * (G⁻¹ : GL (Fin n) K).val := by
               simp only [Matrix.mul_assoc]
-        _ = G.1 * (X ^ m * X) * (G⁻¹ : GL (Fin n) K).1 := by
-              rw [Units.inv_mul, Matrix.mul_one, Matrix.mul_assoc G.1]
-  have hGX : (G.1 * X * (G⁻¹ : GL (Fin n) K).1) ^ n = 0 := by
+        _ = G.val * (X ^ m * X) * (G⁻¹ : GL (Fin n) K).val := by
+              rw [Units.inv_mul, Matrix.mul_one, Matrix.mul_assoc G.val]
+  have hGX : (G.val * X * (G⁻¹ : GL (Fin n) K).val) ^ n = 0 := by
     rw [hconj_pow n, hX, Matrix.mul_zero, Matrix.zero_mul]
   refine ⟨fun hbot ↦ hne_bot (eq_bot_iff.mpr fun x hx ↦ ?_),
-    G.1 * X * (G⁻¹ : GL (Fin n) K).1, hGX, ?_⟩
+    G.val * X * (G⁻¹ : GL (Fin n) K).val, hGX, ?_⟩
   · have hmem : (MulAut.conj (Matrix.ProjGenLinGroup.mk G)) x ∈
         Subgroup.map (MulAut.conj (Matrix.ProjGenLinGroup.mk G)).toMonoidHom
           (pglUnipotentOneParamHom X hX).range := ⟨x, hx, rfl⟩
@@ -901,7 +901,7 @@ theorem IsAlgebraicUnipotentOneParamPGL.map_conj {n : ℕ} [NeZero n] {K : Type*
   · have hconj_hom : ∀ t : Multiplicative K,
         Matrix.ProjGenLinGroup.mk G * pglUnipotentOneParamHom X hX t *
           (Matrix.ProjGenLinGroup.mk G)⁻¹ =
-        pglUnipotentOneParamHom (G.1 * X * (G⁻¹ : GL (Fin n) K).1) hGX t := fun t ↦ by
+        pglUnipotentOneParamHom (G.val * X * (G⁻¹ : GL (Fin n) K).val) hGX t := fun t ↦ by
       rw [pglUnipotentOneParamHom_def, pglUnipotentOneParamHom_def, ← map_inv, ← map_mul,
         ← map_mul]
       refine congrArg Matrix.ProjGenLinGroup.mk (Units.ext ?_)
@@ -1078,49 +1078,49 @@ section SArithmeticGroup
 variable (n : ℕ) (F : Type*) [Field F] [NumberField F] (S : Finset (NumberFieldPlace F))
 
 /-- Finite-product $S$-arithmetic projective general linear group $\mathrm{PGL}_n(F_S)$. -/
-def SArithmeticPGL : Type _ := ∀ v : S, PGL(n, NumberFieldCompletion F v.1)
+def SArithmeticPGL : Type _ := ∀ v : S, PGL(n, NumberFieldCompletion F v.val)
 
 lemma sArithmeticPGL_def :
-    SArithmeticPGL n F S = ∀ v : S, PGL(n, NumberFieldCompletion F v.1) := rfl
+    SArithmeticPGL n F S = ∀ v : S, PGL(n, NumberFieldCompletion F v.val) := rfl
 
 /-- Pointwise group structure on `SArithmeticPGL n F S`. -/
 noncomputable instance instGroupSArithmeticPGL : Group (SArithmeticPGL n F S) :=
-  inferInstanceAs (Group (∀ v : S, PGL(n, NumberFieldCompletion F v.1)))
+  inferInstanceAs (Group (∀ v : S, PGL(n, NumberFieldCompletion F v.val)))
 
 /-- Product topology on `SArithmeticPGL n F S`. -/
 noncomputable instance instTopologicalSpaceSArithmeticPGL :
     TopologicalSpace (SArithmeticPGL n F S) :=
-  inferInstanceAs (TopologicalSpace (∀ v : S, PGL(n, NumberFieldCompletion F v.1)))
+  inferInstanceAs (TopologicalSpace (∀ v : S, PGL(n, NumberFieldCompletion F v.val)))
 
 /-- Topological group structure on `SArithmeticPGL n F S`. -/
 instance instIsTopologicalGroupSArithmeticPGL : IsTopologicalGroup (SArithmeticPGL n F S) :=
-  inferInstanceAs (IsTopologicalGroup (∀ v : S, PGL(n, NumberFieldCompletion F v.1)))
+  inferInstanceAs (IsTopologicalGroup (∀ v : S, PGL(n, NumberFieldCompletion F v.val)))
 
 /-- Hausdorff separation on `SArithmeticPGL n F S`. -/
 instance instT2SpaceSArithmeticPGL : T2Space (SArithmeticPGL n F S) :=
-  inferInstanceAs (T2Space (∀ v : S, PGL(n, NumberFieldCompletion F v.1)))
+  inferInstanceAs (T2Space (∀ v : S, PGL(n, NumberFieldCompletion F v.val)))
 
 /-- Local compactness of `SArithmeticPGL n F S`. -/
 instance instLocallyCompactSpaceSArithmeticPGL : LocallyCompactSpace (SArithmeticPGL n F S) :=
-  inferInstanceAs (LocallyCompactSpace (∀ v : S, PGL(n, NumberFieldCompletion F v.1)))
+  inferInstanceAs (LocallyCompactSpace (∀ v : S, PGL(n, NumberFieldCompletion F v.val)))
 
 /-- Second countability of `SArithmeticPGL n F S`. -/
 instance instSecondCountableTopologySArithmeticPGL :
     SecondCountableTopology (SArithmeticPGL n F S) :=
-  inferInstanceAs (SecondCountableTopology (∀ v : S, PGL(n, NumberFieldCompletion F v.1)))
+  inferInstanceAs (SecondCountableTopology (∀ v : S, PGL(n, NumberFieldCompletion F v.val)))
 
 /-- Diagonal homomorphism $\mathrm{PGL}_n(F) \to^* \mathrm{PGL}_n(F_S)$. -/
 noncomputable def globalToSArithmeticPGLHom : PGL(n, F) →* SArithmeticPGL n F S :=
-  MonoidHom.pi fun v : S ↦ Matrix.ProjGenLinGroup.map (n := Fin n) (toNumberFieldCompletion F v.1)
+  MonoidHom.pi fun v : S ↦ Matrix.ProjGenLinGroup.map (n := Fin n) (toNumberFieldCompletion F v.val)
 
 lemma globalToSArithmeticPGLHom_def :
     globalToSArithmeticPGLHom n F S =
       MonoidHom.pi fun v : S ↦
-        Matrix.ProjGenLinGroup.map (n := Fin n) (toNumberFieldCompletion F v.1) := rfl
+        Matrix.ProjGenLinGroup.map (n := Fin n) (toNumberFieldCompletion F v.val) := rfl
 
 @[simp, grind =] lemma globalToSArithmeticPGLHom_apply (g : PGL(n, F)) (v : S) :
     globalToSArithmeticPGLHom n F S g v =
-      Matrix.ProjGenLinGroup.map (n := Fin n) (toNumberFieldCompletion F v.1) g := rfl
+      Matrix.ProjGenLinGroup.map (n := Fin n) (toNumberFieldCompletion F v.val) g := rfl
 
 /-- Canonical diagonal embedding $\mathrm{PGL}_n(\mathcal{O}_{F, S}) \to^* \mathrm{PGL}_n(F_S)$. -/
 noncomputable def sIntegralPGLToSArithmeticHom :
@@ -1161,8 +1161,8 @@ variable {n : ℕ} {F : Type*} [Field F] [NumberField F] {S : Finset (NumberFiel
 
 /-- Coordinate evaluation $g \mapsto g_v$ on `SArithmeticPGL n F S`. -/
 noncomputable def sArithmeticCoordHom (v : S) :
-    SArithmeticPGL n F S →* PGL(n, NumberFieldCompletion F v.1) :=
-  Pi.evalMonoidHom (fun w : S ↦ PGL(n, NumberFieldCompletion F w.1)) v
+    SArithmeticPGL n F S →* PGL(n, NumberFieldCompletion F v.val) :=
+  Pi.evalMonoidHom (fun w : S ↦ PGL(n, NumberFieldCompletion F w.val)) v
 
 lemma sArithmeticCoordHom_def (v : S) (g : SArithmeticPGL n F S) :
     sArithmeticCoordHom v g = g v := rfl
@@ -1179,7 +1179,7 @@ theorem continuous_sArithmeticCoordHom (v : S) :
 
 /-- Single-place factor inclusion $\mathrm{PGL}_n(F_v) \hookrightarrow \mathrm{PGL}_n(F_S)$. -/
 noncomputable def sArithmeticSinglePlaceHom (v : S) :
-    PGL(n, NumberFieldCompletion F v.1) →* SArithmeticPGL n F S := by
+    PGL(n, NumberFieldCompletion F v.val) →* SArithmeticPGL n F S := by
   classical exact MonoidHom.pi fun w : S ↦ if h : w = v then h ▸ MonoidHom.id _ else 1
 
 lemma sArithmeticSinglePlaceHom_def (v : S) :
@@ -1187,21 +1187,21 @@ lemma sArithmeticSinglePlaceHom_def (v : S) :
       by classical exact MonoidHom.pi fun w : S ↦ if h : w = v then h ▸ MonoidHom.id _ else 1 := rfl
 
 private lemma sArithmeticCoordHom_singlePlace_eq (v w : S)
-    (x : PGL(n, NumberFieldCompletion F v.1)) :
+    (x : PGL(n, NumberFieldCompletion F v.val)) :
     sArithmeticCoordHom w (sArithmeticSinglePlaceHom v x) =
       ((by classical exact if h : w = v then h ▸ MonoidHom.id _ else 1 :
-        PGL(n, NumberFieldCompletion F v.1) →* PGL(n, NumberFieldCompletion F w.1)) x) := rfl
+        PGL(n, NumberFieldCompletion F v.val) →* PGL(n, NumberFieldCompletion F w.val)) x) := rfl
 
-lemma sArithmeticCoordHom_singlePlace_same (v : S) (x : PGL(n, NumberFieldCompletion F v.1)) :
+lemma sArithmeticCoordHom_singlePlace_same (v : S) (x : PGL(n, NumberFieldCompletion F v.val)) :
     sArithmeticCoordHom v (sArithmeticSinglePlaceHom v x) = x := by
   rw [sArithmeticCoordHom_singlePlace_eq]; simp
 
 @[simp, grind =] lemma sArithmeticSinglePlaceHom_apply_same (v : S)
-    (x : PGL(n, NumberFieldCompletion F v.1)) :
+    (x : PGL(n, NumberFieldCompletion F v.val)) :
     sArithmeticSinglePlaceHom v x v = x := sArithmeticCoordHom_singlePlace_same v x
 
 lemma sArithmeticCoordHom_singlePlace_of_ne {v w : S} (hvw : w ≠ v)
-    (x : PGL(n, NumberFieldCompletion F v.1)) :
+    (x : PGL(n, NumberFieldCompletion F v.val)) :
     sArithmeticCoordHom w (sArithmeticSinglePlaceHom v x) = 1 := by
   rw [sArithmeticCoordHom_singlePlace_eq]; simp [hvw]
 
@@ -1215,7 +1215,7 @@ theorem continuous_sArithmeticSinglePlaceHom (v : S) :
 
 /-- Single-place special linear homomorphism $\mathrm{SL}_n(F_v) \to^* \mathrm{PGL}_n(F_S)$. -/
 noncomputable def sArithmeticSpecialLinearPlaceHom (v : S) :
-    Matrix.SpecialLinearGroup (Fin n) (NumberFieldCompletion F v.1) →* SArithmeticPGL n F S :=
+    Matrix.SpecialLinearGroup (Fin n) (NumberFieldCompletion F v.val) →* SArithmeticPGL n F S :=
   (sArithmeticSinglePlaceHom v).comp Matrix.SpecialLinearGroup.toPGL
 
 lemma sArithmeticSpecialLinearPlaceHom_def (v : S) :
@@ -1223,7 +1223,7 @@ lemma sArithmeticSpecialLinearPlaceHom_def (v : S) :
       (sArithmeticSinglePlaceHom v).comp Matrix.SpecialLinearGroup.toPGL := rfl
 
 @[simp, grind =] lemma sArithmeticSpecialLinearPlaceHom_apply (v : S)
-    (g : Matrix.SpecialLinearGroup (Fin n) (NumberFieldCompletion F v.1)) :
+    (g : Matrix.SpecialLinearGroup (Fin n) (NumberFieldCompletion F v.val)) :
     sArithmeticSpecialLinearPlaceHom v g =
       sArithmeticSinglePlaceHom v (Matrix.SpecialLinearGroup.toPGL g) := rfl
 
@@ -1257,7 +1257,7 @@ lemma sArithmeticSpecialLinearPlaceSubgroup_def (n : ℕ) {F : Type*} [Field F] 
 @[simp, grind =] lemma mem_sArithmeticSpecialLinearPlaceSubgroup_iff {n : ℕ} {F : Type*} [Field F]
     [NumberField F] {S : Finset (NumberFieldPlace F)} {v : S} {g : SArithmeticPGL n F S} :
     g ∈ sArithmeticSpecialLinearPlaceSubgroup n v ↔
-      ∃ s : Matrix.SpecialLinearGroup (Fin n) (NumberFieldCompletion F v.1),
+      ∃ s : Matrix.SpecialLinearGroup (Fin n) (NumberFieldCompletion F v.val),
         sArithmeticSpecialLinearPlaceHom v s = g := Iff.rfl
 
 /-- Predicate asserting that $\Gamma_S \le \mathrm{PGL}_n(F_S)$ is an $S$-arithmetic congruence

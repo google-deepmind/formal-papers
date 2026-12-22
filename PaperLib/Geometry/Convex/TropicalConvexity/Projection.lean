@@ -66,6 +66,11 @@ $\mathbb{T}(\iota) = \mathbb{R}^\iota / \mathbb{R}\mathbf{1}$:
   `PaperLib.Tropical.lipschitzWith_liftedTropProj`,
   `PaperLib.Tropical.continuous_liftedTropProj`, `PaperLib.Tropical.lipschitzWith_tropProj`,
   `PaperLib.Tropical.continuous_tropProj`.
+
+## References
+
+* Andrei Comăneci, *Tropical convexity in location problems*, arXiv:2307.04465 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

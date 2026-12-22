@@ -50,6 +50,12 @@ degenerate diffusion-convection-reaction equation
   `ODE.semiWavefrontFrom_continuousOn_deriv_of_zero_right`,
   `ODE.semiWavefrontFrom_sharp_of_zero_right_lt`: left-tail classical-versus-sharp regularity
   classification at the equilibrium `q` for both `D q > 0` and `D q = 0`.
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set Topology

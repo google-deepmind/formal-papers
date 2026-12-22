@@ -60,6 +60,12 @@ and `r : H → EReal` is closed, convex, and proper (`NonsmoothOptimization.IsCl
   `NonsmoothOptimization.exists_nontrivial_compositeObj_moreau_witness`,
   `NonsmoothOptimization.not_subsingleton_and_not_differentiable_compositeObj_at_threshold`,
   `NonsmoothOptimization.moreauYosida_compositeObj_eq_bot_of_gt_threshold`.
+
+## References
+
+* Spyridon Pougkakiotis, Dionysios S. Kalogerias, *A Zeroth-order Proximal Stochastic Gradient
+  Method for Weakly Convex Stochastic Optimization*, arXiv:2205.01633 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

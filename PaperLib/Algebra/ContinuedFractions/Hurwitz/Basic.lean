@@ -63,6 +63,11 @@ continued fractions** (`HurwitzContFract`), reusing `GaussianInt` (`Zsqrtd (-1)`
   `HurwitzContFract.sqrt_two_le_norm_digit_of_not_isGaussianRational`.
 - `HurwitzContFract.sqrt_two_sub_one_mem_irrationalSquare`,
   `HurwitzContFract.digit_sqrt_two_sub_one`, `HurwitzContFract.two_periodic_witness`.
+
+## References
+
+* Gerardo González Robert, *A Complex Borel-Bernstein Theorem*, arXiv:2104.05129 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

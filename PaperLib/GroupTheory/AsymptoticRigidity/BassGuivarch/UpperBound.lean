@@ -97,7 +97,7 @@ private lemma exists_isoFilt_quotient_equiv {H : Type*} [Group H] [Group.FG H] [
         rw [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv]
         simpa [commutatorElement_def, mul_assoc] using isoFilt_antitone (by omega)
           (commutator_isoFilt_le k k
-            (Subgroup.commutator_mem_commutator (inv_mem y.2) (inv_mem x.2))) }
+            (Subgroup.commutator_mem_commutator (inv_mem y.property) (inv_mem x.property))) }
   have : Group.FG ↥(isoFilt H k) := (Group.fg_iff_subgroup_fg (isoFilt H k)).mpr <|
     Subgroup.wellFoundedGT_iff_forall_fg.mp Subgroup.wellFoundedGT_of_fg_of_isNilpotent _
   have : Group.FG Qk := Group.fg_of_surjective (QuotientGroup.mk'_surjective K)
@@ -106,13 +106,14 @@ private lemma exists_isoFilt_quotient_equiv {H : Type*} [Group H] [Group.FG H] [
       QuotientGroup.induction_on q (fun x hx ↦ by
         have h1 : (QuotientGroup.mk (x ^ m) : ↥(isoFilt H k) ⧸ K) = 1 := by
           rw [QuotientGroup.mk_pow]; exact hx
-        have hxpow : x.1 ^ m ∈ isoFilt H (k + 1) := by
+        have hxpow : x.val ^ m ∈ isoFilt H (k + 1) := by
           simpa [K, Subgroup.mem_subgroupOf] using (QuotientGroup.eq_one_iff (x ^ m)).mp h1
         exact (QuotientGroup.eq_one_iff x).mpr
           (((lowerCentralSeriesOne H (k + 1)).powSaturated_isolator hxpow).resolve_left hm.ne')) hqm
   let φ : LowerCentralFactor H k →* Qk :=
     QuotientGroup.lift ((lowerCentralSeriesOne H (k + 1)).subgroupOf (lowerCentralSeriesOne H k))
-      { toFun := fun x ↦ QuotientGroup.mk ⟨x.1, (lowerCentralSeriesOne H k).le_isolator x.2⟩
+      { toFun := fun x ↦ QuotientGroup.mk ⟨x.val,
+          (lowerCentralSeriesOne H k).le_isolator x.property⟩
         map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
       fun _ hx ↦ (QuotientGroup.eq_one_iff _).mpr ((lowerCentralSeriesOne H (k + 1)).le_isolator hx)
   have : Group.FG (LowerCentralFactor H k) := fg_lowerCentralFactor H hk
@@ -140,8 +141,8 @@ private lemma exists_isoFilt_quotient_equiv {H : Type*} [Group H] [Group.FG H] [
       PaperLib.AddCommGroup.torsionFreeRank_eq_zero_of_isAddTorsion fun a ↦ ?_
     obtain ⟨q, hq⟩ := QuotientGroup.mk_surjective (Additive.toMul a)
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-    obtain ⟨m, hm, hxm⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp x.2
-    let w : LowerCentralFactor H k := QuotientGroup.mk ⟨x.1 ^ m, hxm⟩
+    obtain ⟨m, hm, hxm⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp x.property
+    let w : LowerCentralFactor H k := QuotientGroup.mk ⟨x.val ^ m, hxm⟩
     have hqm : (QuotientGroup.mk x : Qk) ^ m = φ w := by
       rw [← QuotientGroup.mk_pow]; exact congrArg QuotientGroup.mk (Subtype.ext (by simp))
     refine isOfFinAddOrder_iff_nsmul_eq_zero.mpr
@@ -479,13 +480,13 @@ private lemma exists_cayleyGrowth_upper_bound_self {H : Type*} [Group H] {T : Se
     have hlift_spec (j : Fin (r (k'.val + 1))) : QuotientGroup.mk (lift_b j) =
         eI.symm (Pi.mulSingle j (Multiplicative.ofAdd 1)) :=
       (QuotientGroup.mk_surjective _).choose_spec
-    refine ⟨fun j ↦ π (lift_b j).1, fun j ↦ ⟨(lift_b j).1, (lift_b j).2, rfl⟩, ?_⟩
+    refine ⟨fun j ↦ π (lift_b j).val, fun j ↦ ⟨(lift_b j).val, (lift_b j).property, rfl⟩, ?_⟩
     rintro _ ⟨y, hy, rfl⟩
     let c (j : Fin (r (k'.val + 1))) : ℤ := (eI (QuotientGroup.mk ⟨y, hy⟩) j).toAdd
     let pH : ↥(isoFilt H (k'.val + 1)) :=
       ((List.finRange (r (k'.val + 1))).map fun j ↦ lift_b j ^ c j).prod
-    have hp_map : (((List.finRange (r (k'.val + 1))).map fun j ↦ (π (lift_b j).1) ^ c j).prod) =
-        π pH.1 := by
+    have hp_map : (((List.finRange (r (k'.val + 1))).map fun j ↦ (π (lift_b j).val) ^ c j).prod) =
+        π pH.val := by
       change _ = (π.comp (isoFilt H (k'.val + 1)).subtype) pH
       dsimp only [pH]; rw [map_list_prod, List.map_map]
       exact congrArg List.prod (List.map_congr_left fun j _ ↦ by simp [map_zpow])
@@ -507,7 +508,7 @@ private lemma exists_cayleyGrowth_upper_bound_self {H : Type*} [Group H] {T : Se
       · intro i _ hij; simp [Pi.mulSingle_eq_of_ne hij.symm]
       · exact fun hj ↦ (hj (Finset.mem_univ j)).elim
     refine ⟨c, ?_⟩; rw [hp_map, ← map_inv, ← map_mul]
-    exact ⟨pH.1⁻¹ * y, by simpa [Subgroup.mem_subgroupOf] using QuotientGroup.eq.mp hp_eq, rfl⟩
+    exact ⟨pH.val⁻¹ * y, by simpa [Subgroup.mem_subgroupOf] using QuotientGroup.eq.mp hp_eq, rfl⟩
   choose g hg_mem hg_fac using hJ_equiv
   let B : List (Q × ℕ) := (List.finRange s).flatMap fun k' ↦
     (List.finRange (r (k'.val + 1))).map fun j ↦ (g k' j, k'.val + 1)

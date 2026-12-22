@@ -202,21 +202,21 @@ theorem sameOrbit_closure_of_induce_preconnected_both [Finite D] {ρ ρ' α α' 
   obtain ⟨w⟩ := hpre ⟨dartVertMk ρ d₁, hd₁⟩ ⟨dartVertMk ρ d₂, hd₂⟩
   have hwalk : ∀ {u v : {x : dartVert ρ // x ∈ Sᶜ}},
       ((dartGraph ρ α).induce Sᶜ).Walk u v →
-        ∀ {x y : D}, dartVertMk ρ x = u.1 → dartVertMk ρ y = v.1 →
+        ∀ {x y : D}, dartVertMk ρ x = u.val → dartVertMk ρ y = v.val →
           MulAction.orbitRel G D x y := by
     intro u v p
     induction p with
     | @nil u =>
       intro x y hx hy
-      exact hsame_v (hx.symm ▸ u.2) (dartVertMk_eq_iff.mp (hx.trans hy.symm))
+      exact hsame_v (hx.symm ▸ u.property) (dartVertMk_eq_iff.mp (hx.trans hy.symm))
     | @cons u v w hadj q ih =>
       intro x y hx hy
       obtain ⟨_, d, hdu, hdv⟩ := (dartGraph_adj_iff hα).mp hadj
-      change dartVertMk ρ d = u.1 at hdu
-      change dartVertMk ρ (α d) = v.1 at hdv
+      change dartVertMk ρ d = u.val at hdu
+      change dartVertMk ρ (α d) = v.val at hdv
       have h1 : MulAction.orbitRel G D x d :=
-        hsame_v (hx.symm ▸ u.2) (dartVertMk_eq_iff.mp (hx.trans hdu.symm))
-      have hdα' : α' d = α d := hinv d (hdu.symm ▸ u.2)
+        hsame_v (hx.symm ▸ u.property) (dartVertMk_eq_iff.mp (hx.trans hdu.symm))
+      have hdα' : α' d = α d := hinv d (hdu.symm ▸ u.property)
       have h2 : MulAction.orbitRel G D d (α d) :=
         ⟨⟨α', hα'_mem⟩, by change α' (α d) = d; rw [← hdα', hα' d]⟩
       have h3 : MulAction.orbitRel G D (α d) y := ih hdv hy
@@ -255,10 +255,11 @@ theorem exists_neighbor_cycle (v : M.Vert) (d₀ : D) (hd₀ : M.vertOf d₀ = v
     ∃ (C : List M.Vert) (idx : Fin (M.degree v) → ℕ),
       C.Nodup ∧ 3 ≤ C.length ∧ (∀ u ∈ C, u ≠ v) ∧
       (∀ i : Fin C.length,
-        M.graph.Adj C[i] (C[(i.1 + 1) % C.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)))) ∧
+        M.graph.Adj C[i]
+          (C[(i.val + 1) % C.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)))) ∧
       StrictMono idx ∧
       (∀ j : Fin (M.degree v), ∃ hj : idx j < C.length,
-        C[idx j]'hj = M.vertOf (M.inv ((M.rot ^ j.1) d₀))) := by
+        C[idx j]'hj = M.vertOf (M.inv ((M.rot ^ j.val) d₀))) := by
   classical
   let k := M.degree v
   have hk3 : 3 ≤ k := M.three_le_degree v
@@ -428,7 +429,7 @@ theorem exists_neighbor_cycle (v : M.Vert) (d₀ : D) (hd₀ : M.vertOf d₀ = v
       | succ r ih => rw [hoff_step]; have := harc_pos r; omega
     have := hsum k
     omega
-  have hoff_mono : StrictMono (fun j : Fin k ↦ off j.1) := by
+  have hoff_mono : StrictMono (fun j : Fin k ↦ off j.val) := by
     intro a b hab
     have hlt : ∀ m n : ℕ, m < n → off m < off n := by
       intro m n hmn
@@ -440,7 +441,7 @@ theorem exists_neighbor_cycle (v : M.Vert) (d₀ : D) (hd₀ : M.vertOf d₀ = v
         rcases eq_or_lt_of_le (Nat.le_of_lt_succ hmn) with rfl | hlt'
         · omega
         · have := ih hlt'; omega
-    exact hlt a.1 b.1 hab
+    exact hlt a.val b.val hab
   have hDlist_get : ∀ (j : ℕ) (hj : j < k) (m : ℕ) (hm : m < (dartArc j).length),
       ∃ hi : off j + m < Dlist.length, Dlist[off j + m]'hi = (dartArc j)[m]'hm := by
     intro j hj m hm
@@ -545,7 +546,8 @@ theorem exists_neighbor_cycle (v : M.Vert) (d₀ : D) (hd₀ : M.vertOf d₀ = v
     rw [h2]
     simp [M.faceRot_def, d, pow_succ']
   have hC_adj : ∀ i : Fin C.length,
-      M.graph.Adj C[i] (C[(i.1 + 1) % C.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.2))) := by
+      M.graph.Adj C[i]
+        (C[(i.val + 1) % C.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt))) := by
     intro ⟨i, hi⟩
     have hiD : i < Dlist.length := hC_len ▸ hi
     obtain ⟨j, hj, m, hm, rfl⟩ := hDlist_decomp i hiD
@@ -605,16 +607,17 @@ theorem exists_neighbor_cycle (v : M.Vert) (d₀ : D) (hd₀ : M.vertOf d₀ = v
           rfl
         rw [hCn, ← hstep_v]
         exact M.graph_adj_faceRot_inv _
-  refine ⟨C, fun j ↦ off j.1, hC_nodup, hC_ge3, hC_ne_v, hC_adj, hoff_mono, ?_⟩
+  refine ⟨C, fun j ↦ off j.val, hC_nodup, hC_ge3, hC_ne_v, hC_adj, hoff_mono, ?_⟩
   intro j
-  obtain ⟨hi, hget⟩ := hDlist_get j.1 j.2 0 (by have := harc_pos j.1; omega)
+  obtain ⟨hi, hget⟩ := hDlist_get j.val j.isLt 0 (by have := harc_pos j.val; omega)
   refine ⟨by rw [hC_len]; simpa using hi, ?_⟩
-  have h0 : off j.1 + 0 = off j.1 := add_zero _
+  have h0 : off j.val + 0 = off j.val := add_zero _
   simp only [C, List.getElem_map]
   have hget' :
-      Dlist[off j.1]'(by simpa using hi) = (dartArc j.1)[0]'(by have := harc_pos j.1; omega) := by
+      Dlist[off j.val]'(by simpa using hi) =
+        (dartArc j.val)[0]'(by have := harc_pos j.val; omega) := by
     simpa [h0] using hget
-  rw [hget', harc_get j.1 0 (by have := harc_pos j.1; omega), pow_one, M.vertOf_faceRot_inv]
+  rw [hget', harc_get j.val 0 (by have := harc_pos j.val; omega), pow_one, M.vertOf_faceRot_inv]
 
 /-! ### 2. Degree-3 Facial Triangle Characterization -/
 
@@ -792,21 +795,21 @@ theorem degree_three_adj_face_triangle {v : M.Vert} (hdeg : M.degree v = 3)
       · exact absurd (by simp [S₂, ← hzu, w₁]) hu
       · exact hzu.symm
     intro a b
-    have ha₂ : a.1 ∈ S₂ᶜ := fun h ↦ a.2 <| by
+    have ha₂ : a.val ∈ S₂ᶜ := fun h ↦ a.property <| by
       simp only [S, S₂, Set.mem_insert_iff, Set.mem_singleton_iff] at h ⊢; tauto
-    have hb₂ : b.1 ∈ S₂ᶜ := fun h ↦ b.2 <| by
+    have hb₂ : b.val ∈ S₂ᶜ := fun h ↦ b.property <| by
       simp only [S, S₂, Set.mem_insert_iff, Set.mem_singleton_iff] at h ⊢; tauto
-    obtain ⟨p⟩ := hpre₂ ⟨a.1, ha₂⟩ ⟨b.1, hb₂⟩
+    obtain ⟨p⟩ := hpre₂ ⟨a.val, ha₂⟩ ⟨b.val, hb₂⟩
     -- Take a simple path in M.graph - S₂; since v has degree 1 in M.graph - S₂ and
-    -- a.1 ≠ v, b.1 ≠ v, v cannot appear as an internal vertex!
+    -- a.val ≠ v, b.val ≠ v, v cannot appear as an internal vertex!
     let q := p.toPath
-    have hnot_v : ∀ x ∈ q.1.support, x.1 ≠ v := by
+    have hnot_v : ∀ x ∈ q.val.support, x.val ≠ v := by
       intro x hx hxv
-      have hstart : x ≠ ⟨a.1, ha₂⟩ := fun h ↦ a.2 (by
-        have hav : a.1 = v := (congrArg Subtype.val h).symm.trans hxv
+      have hstart : x ≠ ⟨a.val, ha₂⟩ := fun h ↦ a.property (by
+        have hav : a.val = v := (congrArg Subtype.val h).symm.trans hxv
         simp [S, hav])
-      have hend : x ≠ ⟨b.1, hb₂⟩ := fun h ↦ b.2 (by
-        have hbv : b.1 = v := (congrArg Subtype.val h).symm.trans hxv
+      have hend : x ≠ ⟨b.val, hb₂⟩ := fun h ↦ b.property (by
+        have hbv : b.val = v := (congrArg Subtype.val h).symm.trans hxv
         simp [S, hbv])
       -- In a simple path, any internal vertex has ≥ 2 distinct neighbors on the path!
       have hidx := List.getElem_of_mem hx
@@ -814,57 +817,61 @@ theorem degree_three_adj_face_triangle {v : M.Vert} (hdeg : M.degree v = 3)
       have hi_pos : 0 < i := by
         by_contra h0; have : i = 0 := by omega
         subst this
-        have hhead : q.1.support[0]'hi = ⟨a.1, ha₂⟩ := by simp
+        have hhead : q.val.support[0]'hi = ⟨a.val, ha₂⟩ := by simp
         exact hstart (hiEq.symm.trans hhead)
-      have hi_lt : i + 1 < q.1.support.length := by
+      have hi_lt : i + 1 < q.val.support.length := by
         by_contra hge
-        have hlast : i = q.1.support.length - 1 := by omega
-        have hget : q.1.support[i]'hi = ⟨b.1, hb₂⟩ := by
+        have hlast : i = q.val.support.length - 1 := by omega
+        have hget : q.val.support[i]'hi = ⟨b.val, hb₂⟩ := by
           simp [hlast]
         exact hend (hiEq.symm.trans hget)
-      have hchain : q.1.support.IsChain (M.graph.induce S₂ᶜ).Adj := Walk.isChain_adj_support q.1
+      have hchain : q.val.support.IsChain (M.graph.induce S₂ᶜ).Adj :=
+        Walk.isChain_adj_support q.val
       rw [List.isChain_iff_getElem] at hchain
-      have hi_prev : i - 1 < q.1.support.length := by omega
+      have hi_prev : i - 1 < q.val.support.length := by omega
       have hadj1 :
-          (M.graph.induce S₂ᶜ).Adj (q.1.support[i - 1]'hi_prev) (q.1.support[i]'hi) := by
+          (M.graph.induce S₂ᶜ).Adj (q.val.support[i - 1]'hi_prev) (q.val.support[i]'hi) := by
         have := hchain (i - 1) (by omega)
         have hadd : i - 1 + 1 = i := by omega
         simpa [hadd] using this
-      have hadj2 : (M.graph.induce S₂ᶜ).Adj (q.1.support[i]'hi) (q.1.support[i + 1]'hi_lt) :=
+      have hadj2 :
+          (M.graph.induce S₂ᶜ).Adj (q.val.support[i]'hi) (q.val.support[i + 1]'hi_lt) :=
         hchain i hi_lt
-      have hu1 : (q.1.support[i - 1]'hi_prev).1 = w₂ :=
-        hv_leaf _ (q.1.support[i - 1]'hi_prev).2 (by rw [← hxv, ← hiEq]; exact hadj1.symm)
-      have hu2 : (q.1.support[i + 1]'hi_lt).1 = w₂ :=
-        hv_leaf _ (q.1.support[i + 1]'hi_lt).2 (by rw [← hxv, ← hiEq]; exact hadj2)
-      have hsubEq : q.1.support[i - 1]'hi_prev = q.1.support[i + 1]'hi_lt :=
+      have hu1 : (q.val.support[i - 1]'hi_prev).val = w₂ :=
+        hv_leaf _ (q.val.support[i - 1]'hi_prev).property
+          (by rw [← hxv, ← hiEq]; exact hadj1.symm)
+      have hu2 : (q.val.support[i + 1]'hi_lt).val = w₂ :=
+        hv_leaf _ (q.val.support[i + 1]'hi_lt).property
+          (by rw [← hxv, ← hiEq]; exact hadj2)
+      have hsubEq : q.val.support[i - 1]'hi_prev = q.val.support[i + 1]'hi_lt :=
         Subtype.ext (hu1.trans hu2.symm)
-      have hnd := q.2.support_nodup
+      have hnd := q.property.support_nodup
       rw [List.nodup_iff_injective_getElem] at hnd
-      have hfin : (⟨i - 1, hi_prev⟩ : Fin q.1.support.length) = ⟨i + 1, hi_lt⟩ := hnd hsubEq
+      have hfin : (⟨i - 1, hi_prev⟩ : Fin q.val.support.length) = ⟨i + 1, hi_lt⟩ := hnd hsubEq
       have hval : i - 1 = i + 1 := congrArg Fin.val hfin
       omega
-    -- Lift q.1 to a walk in M.graph.induce Sᶜ!
+    -- Lift q.val to a walk in M.graph.induce Sᶜ!
     have hlift :
         ∀ {u u' : {x : M.Vert // x ∈ S₂ᶜ}} (r : (M.graph.induce S₂ᶜ).Walk u u'),
-          (∀ x ∈ r.support, x.1 ≠ v) →
-            (hu : u.1 ∈ Sᶜ) → (hu' : u'.1 ∈ Sᶜ) →
-              (M.graph.induce Sᶜ).Reachable ⟨u.1, hu⟩ ⟨u'.1, hu'⟩ := by
+          (∀ x ∈ r.support, x.val ≠ v) →
+            (hu : u.val ∈ Sᶜ) → (hu' : u'.val ∈ Sᶜ) →
+              (M.graph.induce Sᶜ).Reachable ⟨u.val, hu⟩ ⟨u'.val, hu'⟩ := by
       intro u u' r
       induction r with
       | nil => intro _ _ _; rfl
       | @cons u x u' hadj r' ih =>
         intro hall hu hu'
-        have hxS : x.1 ∈ Sᶜ := by
+        have hxS : x.val ∈ Sᶜ := by
           intro hxmem
-          have hxv : x.1 ≠ v := hall x (by simp)
+          have hxv : x.val ≠ v := hall x (by simp)
           simp only [S, Set.mem_insert_iff, Set.mem_singleton_iff] at hxmem
           rcases hxmem with h | h | h
           · exact hxv h
-          · exact x.2 (by simp [S₂, h])
-          · exact x.2 (by simp [S₂, h])
-        have hstep : (M.graph.induce Sᶜ).Adj ⟨u.1, hu⟩ ⟨x.1, hxS⟩ := hadj
+          · exact x.property (by simp [S₂, h])
+          · exact x.property (by simp [S₂, h])
+        have hstep : (M.graph.induce Sᶜ).Adj ⟨u.val, hu⟩ ⟨x.val, hxS⟩ := hadj
         exact hstep.reachable.trans (ih (fun y hy ↦ hall y (by simp [hy])) hxS hu')
-    exact hlift q.1 hnot_v a.2 b.2
+    exact hlift q.val hnot_v a.property b.property
   -- Check ρ₃ and α₃ agree with M.rot and M.inv outside S, and α₃ z = M.inv z for z ∉ T6
   let T6 : Set D := {d₀, M.inv d₀, d₁, M.inv d₁, e, M.inv e}
   have hT6_in_S : ∀ z ∈ T6, M.vertOf z ∈ S ∧ M.vertOf (M.inv z) ∈ S := by
@@ -1133,7 +1140,7 @@ abbrev TetraDart : Type := {p : Fin 4 × Fin 4 // p.1 ≠ p.2}
 
 /-- Explicit vertex-rotation helper on `Fin 4`: cyclic rotation of the three neighbors of `i`. -/
 def tetraNext (i j : Fin 4) : Fin 4 :=
-  match i.1, j.1 with
+  match i.val, j.val with
   | 0, 1 => 2 | 0, 2 => 3 | 0, 3 => 1
   | 1, 0 => 3 | 1, 3 => 2 | 1, 2 => 0
   | 2, 0 => 1 | 2, 1 => 3 | 2, 3 => 0
@@ -1145,23 +1152,23 @@ def tetraPrev (i j : Fin 4) : Fin 4 :=
   tetraNext i (tetraNext i j)
 
 /-- The neighbor selected by `tetraNext` is distinct from the source vertex. -/
-theorem tetraNext_ne (d : TetraDart) : d.1.1 ≠ tetraNext d.1.1 d.1.2 := by
+theorem tetraNext_ne (d : TetraDart) : d.val.1 ≠ tetraNext d.val.1 d.val.2 := by
   rcases d with ⟨⟨i, j⟩, hij⟩
   dsimp only
   fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | decide
 
 /-- Iterating `tetraNext` three times returns to the starting neighbor. -/
 theorem tetraNext_cube (d : TetraDart) :
-    tetraNext d.1.1 (tetraNext d.1.1 (tetraNext d.1.1 d.1.2)) = d.1.2 := by
+    tetraNext d.val.1 (tetraNext d.val.1 (tetraNext d.val.1 d.val.2)) = d.val.2 := by
   rcases d with ⟨⟨i, j⟩, hij⟩
   dsimp only
   fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | decide
 
 /-- Vertex rotation permutation on `TetraDart`. -/
 def tetraRot : Perm TetraDart where
-  toFun d := ⟨(d.1.1, tetraNext d.1.1 d.1.2), tetraNext_ne d⟩
-  invFun d := ⟨(d.1.1, tetraPrev d.1.1 d.1.2),
-    tetraNext_ne ⟨(d.1.1, tetraNext d.1.1 d.1.2), tetraNext_ne d⟩⟩
+  toFun d := ⟨(d.val.1, tetraNext d.val.1 d.val.2), tetraNext_ne d⟩
+  invFun d := ⟨(d.val.1, tetraPrev d.val.1 d.val.2),
+    tetraNext_ne ⟨(d.val.1, tetraNext d.val.1 d.val.2), tetraNext_ne d⟩⟩
   left_inv d := by
     apply Subtype.ext; apply Prod.ext
     · rfl
@@ -1173,8 +1180,8 @@ def tetraRot : Perm TetraDart where
 
 /-- Edge-reversal involution on `TetraDart`. -/
 def tetraInv : Perm TetraDart where
-  toFun d := ⟨(d.1.2, d.1.1), d.2.symm⟩
-  invFun d := ⟨(d.1.2, d.1.1), d.2.symm⟩
+  toFun d := ⟨(d.val.2, d.val.1), d.property.symm⟩
+  invFun d := ⟨(d.val.2, d.val.1), d.property.symm⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -1183,20 +1190,20 @@ theorem tetraInv_involutive : Function.Involutive tetraInv := fun _ ↦ rfl
 
 /-- `tetraInv` has no fixed points. -/
 theorem tetraInv_ne_self (d : TetraDart) : tetraInv d ≠ d := fun h ↦
-  d.2 (congrArg (fun x : TetraDart ↦ x.1.1) h).symm
+  d.property (congrArg (fun x : TetraDart ↦ x.val.1) h).symm
 
 private def tetraVertRep (i : Fin 4) : TetraDart :=
   ⟨(i, if i = 0 then 1 else 0), by fin_cases i <;> decide⟩
 
 private def tetraFaceRep (i : Fin 4) : TetraDart :=
-  match i.1 with
+  match i.val with
   | 0 => ⟨(1, 3), by decide⟩
   | 1 => ⟨(0, 2), by decide⟩
   | 2 => ⟨(0, 3), by decide⟩
   | _ => ⟨(0, 1), by decide⟩
 
 private theorem tetraRot_sameCycle_rep (d : TetraDart) :
-    tetraRot.SameCycle d (tetraVertRep d.1.1) := by
+    tetraRot.SameCycle d (tetraVertRep d.val.1) := by
   rcases d with ⟨⟨i, j⟩, hij⟩
   fin_cases i <;> fin_cases j <;>
     first
@@ -1207,10 +1214,10 @@ private theorem tetraRot_sameCycle_rep (d : TetraDart) :
 
 /-- Two darts lie in the same `tetraRot`-cycle iff they share the same source vertex. -/
 theorem tetraRot_sameCycle_iff (a b : TetraDart) :
-    tetraRot.SameCycle a b ↔ a.1.1 = b.1.1 := by
+    tetraRot.SameCycle a b ↔ a.val.1 = b.val.1 := by
   constructor
   · intro hsc
-    have h : ∀ n : ℕ, ((tetraRot ^ n) a).1.1 = a.1.1 := fun n ↦ by
+    have h : ∀ n : ℕ, ((tetraRot ^ n) a).val.1 = a.val.1 := fun n ↦ by
       induction n with
       | zero => rfl
       | succ n ih => rw [pow_succ', Perm.mul_apply]; exact ih
@@ -1222,7 +1229,7 @@ theorem tetraRot_sameCycle_iff (a b : TetraDart) :
 
 /-- The omitted vertex opposite to the triangular face of a dart in `TetraDart`. -/
 def tetraFaceIdx (d : TetraDart) : Fin 4 :=
-  ⟨6 - d.1.1.1 - d.1.2.1 - (tetraNext d.1.1 d.1.2).1, by
+  ⟨6 - d.val.1.val - d.val.2.val - (tetraNext d.val.1 d.val.2).val, by
     rcases d with ⟨⟨i, j⟩, hij⟩
     dsimp only
     fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | decide⟩
@@ -1259,7 +1266,7 @@ theorem tetraFace_sameCycle_iff (a b : TetraDart) :
 
 /-- Canonical vertex bijection `dartVert tetraRot ≃ Fin 4`. -/
 def tetraVertEquiv : dartVert tetraRot ≃ Fin 4 where
-  toFun := Quotient.lift (fun d : TetraDart ↦ d.1.1) fun a b h ↦
+  toFun := Quotient.lift (fun d : TetraDart ↦ d.val.1) fun a b h ↦
     (tetraRot_sameCycle_iff a b).mp h
   invFun i := dartVertMk tetraRot ⟨(i, if i = 0 then 1 else 0), by fin_cases i <;> decide⟩
   left_inv q := Quotient.inductionOn q fun d ↦
@@ -1270,7 +1277,7 @@ def tetraVertEquiv : dartVert tetraRot ≃ Fin 4 where
 def tetraFaceEquiv : dartVert (tetraInv * tetraRot) ≃ Fin 4 where
   toFun := Quotient.lift tetraFaceIdx fun a b h ↦ (tetraFace_sameCycle_iff a b).mp h
   invFun i := dartVertMk (tetraInv * tetraRot)
-    (match i.1 with
+    (match i.val with
      | 0 => ⟨(1, 3), by decide⟩
      | 1 => ⟨(0, 2), by decide⟩
      | 2 => ⟨(0, 3), by decide⟩
@@ -1292,7 +1299,8 @@ def tetrahedronMap : PolyhedralMap TetraDart where
       Subgroup.closure ({tetraRot, tetraInv} : Set (Perm TetraDart))
     have hrot_mem : tetraRot ∈ G := Subgroup.subset_closure (by simp)
     have hinv_mem : tetraInv ∈ G := Subgroup.subset_closure (by simp)
-    have hsame_v : ∀ a b : TetraDart, a.1.1 = b.1.1 → MulAction.orbitRel G TetraDart a b := by
+    have hsame_v :
+        ∀ a b : TetraDart, a.val.1 = b.val.1 → MulAction.orbitRel G TetraDart a b := by
       intro a b h
       obtain ⟨k, hk⟩ := (tetraRot_sameCycle_iff a b).mpr h
       exact ⟨⟨(tetraRot ^ k)⁻¹, inv_mem (zpow_mem hrot_mem k)⟩, by
@@ -1300,9 +1308,9 @@ def tetrahedronMap : PolyhedralMap TetraDart where
         rw [← hk, ← Perm.mul_apply, inv_mul_cancel, Perm.one_apply]⟩
     refine ⟨fun a b ↦ ?_⟩
     have horb : MulAction.orbitRel G TetraDart a b := by
-      by_cases hab : a.1.1 = b.1.1
+      by_cases hab : a.val.1 = b.val.1
       · exact hsame_v a b hab
-      · let c : TetraDart := ⟨(a.1.1, b.1.1), hab⟩
+      · let c : TetraDart := ⟨(a.val.1, b.val.1), hab⟩
         have h1 := hsame_v a c rfl
         have h2 : MulAction.orbitRel G TetraDart c (tetraInv c) :=
           ⟨⟨tetraInv, hinv_mem⟩, rfl⟩
@@ -1326,7 +1334,7 @@ def tetrahedronMap : PolyhedralMap TetraDart where
       have hcard : Fintype.card {d : TetraDart // tetraInv d ≠ d} = 12 := by decide
       omega
     omega
-  no_loops := fun d h ↦ d.2 ((tetraRot_sameCycle_iff d (tetraInv d)).mp h)
+  no_loops := fun d h ↦ d.property ((tetraRot_sameCycle_iff d (tetraInv d)).mp h)
   no_parallel := fun a b h1 h2 ↦ by
     apply Subtype.ext; apply Prod.ext
     · exact (tetraRot_sameCycle_iff a b).mp h1

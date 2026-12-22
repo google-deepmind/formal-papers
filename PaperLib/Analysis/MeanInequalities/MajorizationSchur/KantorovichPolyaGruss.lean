@@ -90,6 +90,8 @@ integrals, and general probability spaces, together with exact sharpness witness
 - G. Grüss, *Über das Maximum des absoluten Betrages von
   $\frac{1}{b-a}\int_a^b f(x)g(x)\,dx - \frac{1}{(b-a)^2}\int_a^b f(x)\,dx \int_a^b g(x)\,dx$*,
   Math. Z. 39 (1935).
+* Jakub Kružík, David Horák, *Accelerating MPGP-type Methods Through Preconditioning*,
+  arXiv:2507.00617 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -17,6 +17,12 @@ the two remaining structural properties of the disjoint-path type-II ZCCS constr
   $\frac{q}{p}$-scaled quadratic row offset
   $g(\boldsymbol{\beta}) = \frac{q}{p} \sum_{\nu = 1}^{k - 1} \beta_{\nu - 1} \beta_\nu$
   (Remark 4).
+
+## References
+
+* Rajen Kumar, Prashant Kumar Srivastava, Sudhan Majhi, *A Construction of Arbitrarily Large
+  Type-II $Z$ Complementary Code Set*, arXiv:2305.01290 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -51,6 +51,12 @@ and Bassi–Rebay (BR1) viscous interface trace cancellation:
   `shearMetric2D`, `satisfiesMetricIdentities_shear2D`,
   `curvilinearFluxDiff_shear2D_const_eq_zero`, `badMetric1D`,
   `not_satisfiesMetricIdentities_badMetric1D`, `curvilinearFluxDiff_const_ne_zero_of_badMetric1D`.
+
+## References
+
+* Valentin Carlier, Florent Renac, *Invariant domain preserving high-order spectral
+  discontinuous approximations of hyperbolic systems*, arXiv:2203.05452 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -309,7 +315,8 @@ theorem gll_sbp_identity {P : ℕ} (hP : 1 ≤ P) :
         simp [hP0]
       · rw [Lagrange.eval_basis_of_ne hj0 (Finset.mem_univ 0),
           Lagrange.eval_basis_of_ne hjl (Finset.mem_univ (Fin.last P))]
-        simp [show j.1 ≠ 0 from fun h ↦ hj0 (Fin.ext h), show j.1 ≠ P from fun h ↦ hjl (Fin.ext h)]
+        simp [show j.val ≠ 0 from fun h ↦ hj0 (Fin.ext h), show j.val ≠ P from fun h ↦ hjl
+            (Fin.ext h)]
   · have hend : ∀ e : Fin (P + 1), ℓj.eval (gllRefNodes P e) * ℓk.eval (gllRefNodes P e) = 0 :=
       fun e ↦ by
         by_cases hje : j = e
@@ -671,10 +678,10 @@ private lemma prod_erase_sliceIdx {d N : ℕ} (ω : Fin N → ℝ) (α : Fin d)
     (∏ β ∈ Finset.univ.erase α, ω (sliceIdx α j s β)) = ∏ β : {β : Fin d // β ≠ α}, ω (j β) := by
   rw [← Finset.prod_coe_sort (Finset.univ.erase α)]
   exact Fintype.prod_equiv
-    { toFun := fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1⟩
-      invFun := fun y ↦ ⟨y.1, Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ y.1⟩⟩
+    { toFun := fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1⟩
+      invFun := fun y ↦ ⟨y.val, Finset.mem_erase.mpr ⟨y.property, Finset.mem_univ y.val⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } _ _ fun x ↦ by
-    simp [sliceIdx, Equiv.funSplitAt, Equiv.piSplitAt, (Finset.mem_erase.mp x.2).1]
+    simp [sliceIdx, Equiv.funSplitAt, Equiv.piSplitAt, (Finset.mem_erase.mp x.property).1]
 
 private lemma tensorWeight_sliceIdx {d N : ℕ} (ω : Fin N → ℝ) (α : Fin d)
     (j : {β : Fin d // β ≠ α} → Fin N) (s : Fin N) :
@@ -987,8 +994,8 @@ theorem tensorInner_curvilinearFluxDiff_eq_faces {d P m : ℕ} {ω : Fin (P + 1)
         sbpBoundaryOp_apply_last_last hN
       rw [prod_erase_sliceIdx, prod_erase_sliceIdx, sliceIdx_self, sliceIdx_self, hb0, hbl]; ring
     · intro s _ ⟨hs0, hsl⟩
-      have hs0' : 0 < s.1 := Nat.pos_of_ne_zero fun h ↦ hs0 (Fin.ext h)
-      have hsl' : s.1 < P := lt_of_le_of_ne (Nat.lt_succ_iff.mp s.2) fun h ↦ hsl (Fin.ext h)
+      have hs0' : 0 < s.val := Nat.pos_of_ne_zero fun h ↦ hs0 (Fin.ext h)
+      have hsl' : s.val < P := lt_of_le_of_ne (Nat.lt_succ_iff.mp s.isLt) fun h ↦ hsl (Fin.ext h)
       rw [sliceIdx_self, sbpBoundaryOp_apply_interior hN hs0' (by omega), mul_zero, zero_mul]
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
     · intro hmem; exact absurd (Finset.mem_univ _) hmem

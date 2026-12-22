@@ -450,7 +450,7 @@ theorem abs_integral_sub_sum_gaussWeight_le
   let extG : ℝ → ℝ := fun x ↦ g (Set.projIcc a b hs.le x)
   have hextG_cont : Continuous extG := g.continuous.comp continuous_projIcc
   have hsub_int : ∫ x : Set.Icc a b, f x ∂Measure.comap Subtype.val μ = ∫ x, extF x ∂μ := by
-    have h1 : (fun x : Set.Icc a b ↦ f x) = fun x : Set.Icc a b ↦ extF x.1 := by
+    have h1 : (fun x : Set.Icc a b ↦ f x) = fun x : Set.Icc a b ↦ extF x.val := by
       ext x
       simp [extF, Set.projIcc_val]
     rw [h1, integral_subtype_comap measurableSet_Icc extF,

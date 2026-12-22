@@ -7,8 +7,19 @@ public import TauCeti.Analysis.Sobolev.W1p.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Zero
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 
 /-!
 # The Hilbert Space $H_0(\mathrm{div}; \Omega)$ of Vector Fields with Vanishing Normal Trace
@@ -56,6 +67,12 @@ weak Green sense.
   pullback of smooth periodic scalar test functions from `PeriodicHDiv.RectTorus d L` to
   `TauCeti.W1p μ Ω 2` on bounded open Euclidean domains and compatibility with
   `PeriodicHDiv.periodicGrad`.
+
+## References
+
+* Linwan Feng, David Shirokoff, Wooyoung Choi, *Preconditioning and Linearly Implicit Time
+  Integration for the Serre-Green-Naghdi Equations*, arXiv:2506.16045 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +111,8 @@ theorem w1pGreenFunctional_def (φ : TauCeti.W1p μ Ω 2) :
     (w1pGreenFunctional φ : JetLp μ Ω → ℝ) = fun J ↦
       ⟪WithLp.fst J, TauCeti.W1p.gradient φ⟫_ℝ + ⟪WithLp.snd J, TauCeti.W1p.value φ⟫_ℝ := by
   ext J
-  simp [w1pGreenFunctional, real_inner_comm]
+  change ⟪TauCeti.W1p.gradient φ, WithLp.fst J⟫_ℝ + ⟪TauCeti.W1p.value φ, WithLp.snd J⟫_ℝ = _
+  rw [real_inner_comm (TauCeti.W1p.gradient φ), real_inner_comm (TauCeti.W1p.value φ)]
 
 /-- Evaluation of `SobolevH0Div.w1pGreenFunctional` on an ambient `L²` value-divergence jet. -/
 @[simp]
@@ -112,7 +130,9 @@ theorem w1pGreenFunctional_apply_eq_setIntegral (φ : TauCeti.W1p μ Ω 2) (J : 
     ← integral_add (L2.integrable_inner (WithLp.fst J) (TauCeti.W1p.gradient φ))
       (L2.integrable_inner (WithLp.snd J) (TauCeti.W1p.value φ))]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-  simp [mul_comm]
+  dsimp only
+  congr 1
+  rw [RCLike.inner_apply, conj_trivial, mul_comm]
 
 -- Compat shim (since := "2026-11-23"); retain until RUNNING+QUEUED papers < 2,000
 /-- Compatibility alias for `SobolevH0Div.w1pGreenFunctional`. -/
@@ -329,7 +349,7 @@ theorem div_mk (v : Lp E 2 (μ.restrict Ω)) (g : Lp ℝ 2 (μ.restrict Ω))
 `φ : TauCeti.W1p μ Ω 2`, `⟪value u, ∇φ⟫ + ⟪div u, φ⟫ = 0`. -/
 theorem inner_value_gradient_add_inner_div_value (u : Space μ Ω) (φ : TauCeti.W1p μ Ω 2) :
     ⟪value u, TauCeti.W1p.gradient φ⟫_ℝ + ⟪div u, TauCeti.W1p.value φ⟫_ℝ = 0 := by
-  have h := (mem_closedSubmodule_iff (u : JetLp μ Ω)).mp u.2 φ
+  have h := (mem_closedSubmodule_iff (u : JetLp μ Ω)).mp u.property φ
   rwa [w1pGreenFunctional_apply, ← value_coe, ← div_coe] at h
 
 /-- Integration-by-parts form of the `L²` Green identity on `SobolevH0Div.Space μ Ω`. -/
@@ -343,7 +363,7 @@ theorem setIntegral_inner_gradient_add_div_mul_value_eq_zero
     (u : Space μ Ω) (φ : TauCeti.W1p μ Ω 2) :
     ∫ x in Ω, (⟪value u x, TauCeti.W1p.gradient φ x⟫_ℝ +
       div u x * TauCeti.W1p.value φ x) ∂μ = 0 := by
-  have h := (mem_closedSubmodule_iff (u : JetLp μ Ω)).mp u.2 φ
+  have h := (mem_closedSubmodule_iff (u : JetLp μ Ω)).mp u.property φ
   rwa [w1pGreenFunctional_apply_eq_setIntegral, ← value_coe, ← div_coe] at h
 
 /-- Set-integral integration-by-parts identity pairing `value u` with `∇φ` against `div u * φ`. -/
@@ -655,11 +675,11 @@ private lemma exists_periodicTest_w1p {d : ℕ} {L : Fin d → ℝ}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
     (φ : {φ : PeriodicHDiv.RectTorus d L → ℝ // PeriodicHDiv.IsSmoothPeriodic L φ}) :
     ∃ ψ : TauCeti.W1p μ Ω 2,
-      TauCeti.W1p.value ψ =ᵐ[μ.restrict Ω] (φ.1 ∘ PeriodicHDiv.toRectTorus L) ∧
+      TauCeti.W1p.value ψ =ᵐ[μ.restrict Ω] (φ.val ∘ PeriodicHDiv.toRectTorus L) ∧
       TauCeti.W1p.gradient ψ =ᵐ[μ.restrict Ω]
-        (fun x ↦ PeriodicHDiv.periodicGrad L φ.1 (PeriodicHDiv.toRectTorus L x)) := by
-  have hcont : ContDiff ℝ 1 (φ.1 ∘ PeriodicHDiv.toRectTorus L) :=
-    (PeriodicHDiv.isSmoothPeriodic_iff.mp φ.2).of_le (by simp)
+        (fun x ↦ PeriodicHDiv.periodicGrad L φ.val (PeriodicHDiv.toRectTorus L x)) := by
+  have hcont : ContDiff ℝ 1 (φ.val ∘ PeriodicHDiv.toRectTorus L) :=
+    (PeriodicHDiv.isSmoothPeriodic_iff.mp φ.property).of_le (by simp)
   obtain ⟨ψ, hval, hgrad⟩ :=
     TauCeti.W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := μ) (Omega := Ω)
       (p := 2) isOpen_univ hcont.contDiffOn hΩ.isCompact_closure subset_closure
@@ -688,7 +708,7 @@ theorem value_pullbackPeriodicTest_ae {d : ℕ} {L : Fin d → ℝ}
     (φ : {φ : PeriodicHDiv.RectTorus d L → ℝ // PeriodicHDiv.IsSmoothPeriodic L φ}) :
     (TauCeti.W1p.value (pullbackPeriodicTest (μ := μ) hΩ φ) :
         EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[μ.restrict Ω]
-      (φ.1 ∘ PeriodicHDiv.toRectTorus L) :=
+      (φ.val ∘ PeriodicHDiv.toRectTorus L) :=
   (exists_periodicTest_w1p (μ := μ) hΩ φ).choose_spec.1
 
 /-- The weak gradient of `pullbackPeriodicTest hΩ φ` agrees `μ`-a.e. on `Ω` with the pulled-back
@@ -700,7 +720,7 @@ theorem gradient_pullbackPeriodicTest_ae {d : ℕ} {L : Fin d → ℝ}
     (φ : {φ : PeriodicHDiv.RectTorus d L → ℝ // PeriodicHDiv.IsSmoothPeriodic L φ}) :
     (TauCeti.W1p.gradient (pullbackPeriodicTest (μ := μ) hΩ φ) :
         EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) =ᵐ[μ.restrict Ω]
-      (fun x ↦ PeriodicHDiv.periodicGrad L φ.1 (PeriodicHDiv.toRectTorus L x)) :=
+      (fun x ↦ PeriodicHDiv.periodicGrad L φ.val (PeriodicHDiv.toRectTorus L x)) :=
   (exists_periodicTest_w1p (μ := μ) hΩ φ).choose_spec.2
 
 /-- On a bounded open set `Ω ⊆ ℝ^d`, evaluating `w1pGreenFunctional` on the pulled-back smooth
@@ -715,8 +735,8 @@ theorem w1pGreenFunctional_pullbackPeriodicTest {d : ℕ} {L : Fin d → ℝ}
     (J : JetLp μ Ω) :
     w1pGreenFunctional (pullbackPeriodicTest hΩ φ) J =
       ∫ x in Ω, (⟪(WithLp.fst J : Lp (EuclideanSpace ℝ (Fin d)) 2 (μ.restrict Ω)) x,
-        PeriodicHDiv.periodicGrad L φ.1 (PeriodicHDiv.toRectTorus L x)⟫_ℝ +
-        (WithLp.snd J : Lp ℝ 2 (μ.restrict Ω)) x * φ.1 (PeriodicHDiv.toRectTorus L x)) ∂μ := by
+        PeriodicHDiv.periodicGrad L φ.val (PeriodicHDiv.toRectTorus L x)⟫_ℝ +
+        (WithLp.snd J : Lp ℝ 2 (μ.restrict Ω)) x * φ.val (PeriodicHDiv.toRectTorus L x)) ∂μ := by
   rw [w1pGreenFunctional_apply_eq_setIntegral]
   refine integral_congr_ae ?_
   filter_upwards [value_pullbackPeriodicTest_ae (μ := μ) hΩ φ,

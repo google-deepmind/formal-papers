@@ -29,6 +29,11 @@ criteria via adjugate square-root extraction:
    real-valued function `φ` from `q * φ^2 = u^2` and locally constant sign.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Marián Fecko, *Galilean and Carrollian Hodge star operators*, arXiv:2206.09788 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,12 +181,12 @@ theorem volumeForm_changeOfBasis (e e' : Basis (Fin d) ℝ V) :
     induction (Finset.univ : Finset (Fin d)) using Finset.induction_on with
     | empty => simp
     | @insert k s hk ih =>
-      rw [Finset.sum_insert hk, Finset.sum_insert hk, Finsupp.add_apply, map_smul,
-        Finsupp.smul_apply, smul_eq_mul, mul_comm, ih]
+      rw [Finset.sum_insert hk, Finset.sum_insert hk, add_apply, map_smul,
+        smul_apply, smul_eq_mul, mul_comm, ih]
   have hdet_ne : (e.toMatrix e').det ≠ 0 := by
     rw [← e.det_apply]
     exact (e.isUnit_det e').ne_zero
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, volumeForm_apply,
+  rw [smul_apply, smul_eq_mul, volumeForm_apply,
     volumeForm_apply, ← e.det_apply v, ← e'.det_apply v, hscale v,
     ← mul_assoc, inv_mul_cancel₀ hdet_ne, one_mul]
 
@@ -212,7 +217,7 @@ theorem dualTopForm_apply (e : Basis (Fin d) ℝ V) (α : Fin d → (V →L[ℝ]
 theorem dualTopForm_changeOfBasis (e e' : Basis (Fin d) ℝ V) :
     dualTopForm e' = (e.toMatrix e').det • dualTopForm e := by
   ext α
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, dualTopForm_apply,
+  rw [smul_apply, smul_eq_mul, dualTopForm_apply,
     dualTopForm_apply]
   have hmat : (Matrix.of fun i j : Fin d ↦ α j (e' i)) =
       (e.toMatrix e')ᵀ * (Matrix.of fun k j : Fin d ↦ α j (e k)) := by

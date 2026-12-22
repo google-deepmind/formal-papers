@@ -44,6 +44,12 @@ both vertex-end count and edge-end count equal to `1`.
 * `SimpleGraph.endCount_boxProd`, `SimpleGraph.isOneEnded_boxProd`,
   `Graph.edgeEndCount_ofSimpleGraph_boxProd`: one-endedness of Cartesian box products of connected
   infinite simple graphs.
+
+## References
+
+* Nicanor Carrasco-Vargas, Valentino Delle Rose, Cristóbal Rojas, *Paths, Ends and The
+  Separation Problem for Infinite Graphs*, arXiv:2409.03113 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -314,13 +320,13 @@ theorem infinite_vertexSet_of_infinite_edgeSet_of_simple {H : Graph α β} [H.Si
   intro hVfin
   let _ : Finite V(H) := hVfin.to_subtype
   let xOf : E(H) → V(H) := fun e ↦
-    ⟨(H.exists_isLink_of_mem_edgeSet e.2).choose,
-      (H.exists_isLink_of_mem_edgeSet e.2).choose_spec.choose_spec.left_mem⟩
+    ⟨(H.exists_isLink_of_mem_edgeSet e.property).choose,
+      (H.exists_isLink_of_mem_edgeSet e.property).choose_spec.choose_spec.left_mem⟩
   let yOf : E(H) → V(H) := fun e ↦
-    ⟨(H.exists_isLink_of_mem_edgeSet e.2).choose_spec.choose,
-      (H.exists_isLink_of_mem_edgeSet e.2).choose_spec.choose_spec.right_mem⟩
-  have hlinkOf : ∀ e : E(H), H.IsLink e.1 (xOf e).1 (yOf e).1 := fun e ↦
-    (H.exists_isLink_of_mem_edgeSet e.2).choose_spec.choose_spec
+    ⟨(H.exists_isLink_of_mem_edgeSet e.property).choose_spec.choose,
+      (H.exists_isLink_of_mem_edgeSet e.property).choose_spec.choose_spec.right_mem⟩
+  have hlinkOf : ∀ e : E(H), H.IsLink e.val (xOf e).val (yOf e).val := fun e ↦
+    (H.exists_isLink_of_mem_edgeSet e.property).choose_spec.choose_spec
   have hinj : Function.Injective (fun e : E(H) ↦ s(xOf e, yOf e)) := fun e₁ e₂ heq ↦ by
     have hl₁ := hlinkOf e₁; have hl₂ := hlinkOf e₂
     rcases Sym2.eq_iff.mp heq with ⟨hx, hy⟩ | ⟨hx, hy⟩
@@ -339,51 +345,52 @@ private theorem isConnectedComponentOf_of_connected_isClosedSubgraph {H K : Grap
     hH.ext_of_isClosedSubgraph (hLK.anti_right hLH hHK.le) hLne⟩
 
 private theorem isConnectedComponentOf_edgeCompl_of_nonempty_edgeSet {G : Graph α β} {F : Set β}
-    (C : (G.deleteEdges F).ConnectedComponent) (hne : E(C.1).Nonempty) :
-    C.1.IsConnectedComponentOf (G.edgeCompl F) := by
-  have hV : V(C.1) ⊆ V(G.edgeCompl F) := by
-    rw [← C.2.connected.activeVertexSet_eq_vertexSet_of_nonempty_edgeSet hne,
+    (C : (G.deleteEdges F).ConnectedComponent) (hne : E(C.val).Nonempty) :
+    C.val.IsConnectedComponentOf (G.edgeCompl F) := by
+  have hV : V(C.val) ⊆ V(G.edgeCompl F) := by
+    rw [← C.property.connected.activeVertexSet_eq_vertexSet_of_nonempty_edgeSet hne,
       vertexSet_edgeCompl_eq_activeVertexSet]
-    exact activeVertexSet_mono C.2.le
-  have hle : C.1 ≤ G.edgeCompl F :=
-    (Compatible.of_le_le (C.2.le.trans deleteEdges_le) (G.edgeCompl_le F)).le_iff.mpr
-      ⟨hV, (edgeSet_edgeCompl G F).symm ▸ (edgeSet_deleteEdges G F ▸ C.2.le.edgeSet_mono)⟩
-  exact isConnectedComponentOf_of_connected_isClosedSubgraph C.2.connected
-    (C.2.isClosedSubgraph.anti_right hle (G.edgeCompl_le_deleteEdges F))
+    exact activeVertexSet_mono C.property.le
+  have hle : C.val ≤ G.edgeCompl F :=
+    (Compatible.of_le_le (C.property.le.trans deleteEdges_le) (G.edgeCompl_le F)).le_iff.mpr
+      ⟨hV, (edgeSet_edgeCompl G F).symm ▸ (edgeSet_deleteEdges G F ▸ C.property.le.edgeSet_mono)⟩
+  exact isConnectedComponentOf_of_connected_isClosedSubgraph C.property.connected
+    (C.property.isClosedSubgraph.anti_right hle (G.edgeCompl_le_deleteEdges F))
 
 private theorem isConnectedComponentOf_deleteEdges_of_edgeCompl {G : Graph α β} {F : Set β}
     (D : (G.edgeCompl F).ConnectedComponent) :
-    D.1.IsConnectedComponentOf (G.deleteEdges F) :=
-  isConnectedComponentOf_of_connected_isClosedSubgraph D.2.connected <|
-    IsClosedSubgraph.mk' (D.2.le.trans (G.edgeCompl_le_deleteEdges F)) fun _ _ hinc hx ↦
-      D.2.isClosedSubgraph.closed ((G.edgeCompl_inc F).mpr ((deleteEdges_inc ..).mp hinc)) hx
+    D.val.IsConnectedComponentOf (G.deleteEdges F) :=
+  isConnectedComponentOf_of_connected_isClosedSubgraph D.property.connected <|
+    IsClosedSubgraph.mk' (D.property.le.trans (G.edgeCompl_le_deleteEdges F)) fun _ _ hinc hx ↦
+      D.property.isClosedSubgraph.closed ((G.edgeCompl_inc F).mpr ((deleteEdges_inc ..).mp hinc)) hx
 
 /-- Canonical equivalence between the infinite-edge connected components of `G.deleteEdges F` and
 those of `G.edgeCompl F`, acting as the identity on underlying component subgraphs. -/
 def infCompEquivEdgeCompl (G : Graph α β) (F : Set β) :
-    {C : (G.deleteEdges F).ConnectedComponent // E(C.1).Infinite} ≃
-      {D : (G.edgeCompl F).ConnectedComponent // E(D.1).Infinite} where
-  toFun C := ⟨⟨C.1.1, isConnectedComponentOf_edgeCompl_of_nonempty_edgeSet C.1 C.2.nonempty⟩, C.2⟩
-  invFun D := ⟨⟨D.1.1, isConnectedComponentOf_deleteEdges_of_edgeCompl D.1⟩, D.2⟩
+    {C : (G.deleteEdges F).ConnectedComponent // E(C.val).Infinite} ≃
+      {D : (G.edgeCompl F).ConnectedComponent // E(D.val).Infinite} where
+  toFun C := ⟨⟨C.val.val, isConnectedComponentOf_edgeCompl_of_nonempty_edgeSet C.val
+      C.property.nonempty⟩, C.property⟩
+  invFun D := ⟨⟨D.val.val, isConnectedComponentOf_deleteEdges_of_edgeCompl D.val⟩, D.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =] theorem coe_infCompEquivEdgeCompl_apply (G : Graph α β) (F : Set β)
-    (C : {C : (G.deleteEdges F).ConnectedComponent // E(C.1).Infinite}) :
-    ((infCompEquivEdgeCompl G F C).1 : Graph α β) = C.1.1 := (rfl)
+    (C : {C : (G.deleteEdges F).ConnectedComponent // E(C.val).Infinite}) :
+    ((infCompEquivEdgeCompl G F C).val : Graph α β) = C.val.val := (rfl)
 
 @[simp, grind =] theorem coe_infCompEquivEdgeCompl_symm_apply (G : Graph α β) (F : Set β)
-    (D : {D : (G.edgeCompl F).ConnectedComponent // E(D.1).Infinite}) :
-    (((infCompEquivEdgeCompl G F).symm D).1 : Graph α β) = D.1.1 := (rfl)
+    (D : {D : (G.edgeCompl F).ConnectedComponent // E(D.val).Infinite}) :
+    (((infCompEquivEdgeCompl G F).symm D).val : Graph α β) = D.val.val := (rfl)
 
 /-- Extended cardinality (`ℕ∞`) of connected components of `G.deleteEdges F` with infinitely many
 edges. -/
 noncomputable def infCompCount (G : Graph α β) (F : Set β) : ℕ∞ :=
-  ENat.card {C : (G.deleteEdges F).ConnectedComponent // E(C.1).Infinite}
+  ENat.card {C : (G.deleteEdges F).ConnectedComponent // E(C.val).Infinite}
 
 /-- Unfolding characterization of `Graph.infCompCount`. -/
 theorem infCompCount_def (G : Graph α β) (F : Set β) :
-    G.infCompCount F = ENat.card {C : (G.deleteEdges F).ConnectedComponent // E(C.1).Infinite} :=
+    G.infCompCount F = ENat.card {C : (G.deleteEdges F).ConnectedComponent // E(C.val).Infinite} :=
   (rfl)
 
 /-- Natural-number truncation `(G.infCompCount F).toNat` of infinite-edge component count. -/
@@ -401,7 +408,7 @@ theorem compCountNat_def (G : Graph α β) (F : Set β) :
   rw [infCompCount_def, infCompCount_def, heq]
 
 @[simp] theorem infCompCount_empty (G : Graph α β) :
-    G.infCompCount ∅ = ENat.card {C : G.ConnectedComponent // E(C.1).Infinite} := by
+    G.infCompCount ∅ = ENat.card {C : G.ConnectedComponent // E(C.val).Infinite} := by
   rw [infCompCount_def, deleteEdges_empty]
 
 @[simp] theorem infCompCount_edgeCompl (G : Graph α β) (F F' : Set β) :
@@ -461,7 +468,8 @@ theorem Connected.natCard_connectedComponent_deleteEdges_le {G : Graph α β} (h
 theorem Connected.infCompCount_lt_top {G : Graph α β} (hG : G.Connected) {F : Set β}
     (hF : F.Finite) : G.infCompCount F < ⊤ := by
   have _ := hG.finite_connectedComponent_deleteEdges hF
-  exact (ENat.card_lt_top (α := {C : (G.deleteEdges F).ConnectedComponent // E(C.1).Infinite})).mpr
+  exact (ENat.card_lt_top (α :=
+      {C : (G.deleteEdges F).ConnectedComponent // E(C.val).Infinite})).mpr
     Subtype.finite
 
 /-- Coercing `G.compCountNat F` to `ℕ∞` recovers `G.infCompCount F` for finite `F` on connected
@@ -476,14 +484,14 @@ theorem Connected.one_le_infCompCount {G : Graph α β} (hG : G.Connected) (hE :
     {F : Set β} (hF : F.Finite) : 1 ≤ G.infCompCount F := by
   have _ : Finite (G.deleteEdges F).ConnectedComponent :=
     hG.finite_connectedComponent_deleteEdges hF
-  have hcov : E(G) \ F ⊆ ⋃ C : (G.deleteEdges F).ConnectedComponent, E(C.1) := fun e he ↦ by
+  have hcov : E(G) \ F ⊆ ⋃ C : (G.deleteEdges F).ConnectedComponent, E(C.val) := fun e he ↦ by
     have he' : e ∈ E(G.deleteEdges F) := by rwa [edgeSet_deleteEdges]
     obtain ⟨x, _, hxy⟩ := (G.deleteEdges F).exists_isLink_of_mem_edgeSet he'
     let C := (G.deleteEdges F).connectedComponentOf x hxy.left_mem
-    exact mem_iUnion.mpr ⟨C, C.2.isClosedSubgraph.closed hxy.inc_left
+    exact mem_iUnion.mpr ⟨C, C.property.isClosedSubgraph.closed hxy.inc_left
       ((G.deleteEdges F).mem_vertexSet_connectedComponentOf_self hxy.left_mem)⟩
   by_contra hlt
-  have hall : ∀ C : (G.deleteEdges F).ConnectedComponent, E(C.1).Finite := fun C ↦ by
+  have hall : ∀ C : (G.deleteEdges F).ConnectedComponent, E(C.val).Finite := fun C ↦ by
     by_contra hinf
     exact hlt ((ENat.one_le_card_iff_nonempty _).mpr ⟨⟨C, hinf⟩⟩)
   exact (hE.sdiff hF) ((Set.finite_iUnion hall).subset hcov)
@@ -499,37 +507,37 @@ theorem Connected.one_le_compCountNat {G : Graph α β} (hG : G.Connected) (hE :
 theorem infCompCount_mono (G : Graph α β) {F₁ F₂ : Set β} (hsub : F₁ ⊆ F₂) (hfin : F₂.Finite) :
     G.infCompCount F₁ ≤ G.infCompCount F₂ := by
   classical
-  have hpick : ∀ C : {C : (G.deleteEdges F₁).ConnectedComponent // E(C.1).Infinite},
-      ∃ D : {D : (G.deleteEdges F₂).ConnectedComponent // E(D.1).Infinite},
-        V(D.1.1) ⊆ V(C.1.1) := fun ⟨C, hCinf⟩ ↦ by
+  have hpick : ∀ C : {C : (G.deleteEdges F₁).ConnectedComponent // E(C.val).Infinite},
+      ∃ D : {D : (G.deleteEdges F₂).ConnectedComponent // E(D.val).Infinite},
+        V(D.val.val) ⊆ V(C.val.val) := fun ⟨C, hCinf⟩ ↦ by
     obtain ⟨⟨B, hBinf⟩⟩ := (ENat.one_le_card_iff_nonempty _).mp
-      (C.2.connected.one_le_infCompCount hCinf hfin)
-    have hCG : C.1 ≤ G := C.2.le.trans deleteEdges_le
-    have hclosedC : C.1.deleteEdges F₂ ≤c G.deleteEdges F₂ :=
+      (C.property.connected.one_le_infCompCount hCinf hfin)
+    have hCG : C.val ≤ G := C.property.le.trans deleteEdges_le
+    have hclosedC : C.val.deleteEdges F₂ ≤c G.deleteEdges F₂ :=
       IsClosedSubgraph.mk' ((Compatible.of_le_le (deleteEdges_le.trans hCG)
         deleteEdges_le).le_iff.mpr ⟨hCG.vertexSet_mono, by
           rw [edgeSet_deleteEdges, edgeSet_deleteEdges]
           exact sdiff_subset_sdiff_left hCG.edgeSet_mono⟩) fun e x hinc hx ↦ by
         obtain ⟨hincG, heF₂⟩ := (deleteEdges_inc ..).mp hinc
         rw [edgeSet_deleteEdges]
-        exact ⟨C.2.isClosedSubgraph.closed
+        exact ⟨C.property.isClosedSubgraph.closed
           ((deleteEdges_inc ..).mpr ⟨hincG, fun h ↦ heF₂ (hsub h)⟩) hx, heF₂⟩
-    exact ⟨⟨⟨B.1, isConnectedComponentOf_of_connected_isClosedSubgraph B.2.connected
-      (B.2.isClosedSubgraph.trans hclosedC)⟩, hBinf⟩, B.2.le.vertexSet_mono⟩
+    exact ⟨⟨⟨B.val, isConnectedComponentOf_of_connected_isClosedSubgraph B.property.connected
+      (B.property.isClosedSubgraph.trans hclosedC)⟩, hBinf⟩, B.property.le.vertexSet_mono⟩
   let f := fun C ↦ (hpick C).choose
   refine ENat.card_le_card_of_injective (f := f) fun C₁ C₂ heq ↦ ?_
-  obtain ⟨x, hx⟩ := (f C₁).1.2.nonempty
+  obtain ⟨x, hx⟩ := (f C₁).val.property.nonempty
   exact Subtype.ext (ConnectedComponent.eq_of_mem_of_mem ((hpick C₁).choose_spec hx)
     ((hpick C₂).choose_spec (by simpa only [f, ← heq] using hx)))
 
 /-- The combinatorial edge-end count of a multigraph `G`, defined as the supremum of
 `G.infCompCount F` over all finite subsets `F ⊆ E(G)`. -/
 noncomputable def edgeEndCount (G : Graph α β) : ℕ∞ :=
-  ⨆ F : {F : Set β // F ⊆ E(G) ∧ F.Finite}, G.infCompCount F.1
+  ⨆ F : {F : Set β // F ⊆ E(G) ∧ F.Finite}, G.infCompCount F.val
 
 /-- Unfolding characterization of `Graph.edgeEndCount`. -/
 theorem edgeEndCount_def (G : Graph α β) :
-    G.edgeEndCount = ⨆ F : {F : Set β // F ⊆ E(G) ∧ F.Finite}, G.infCompCount F.1 := (rfl)
+    G.edgeEndCount = ⨆ F : {F : Set β // F ⊆ E(G) ∧ F.Finite}, G.infCompCount F.val := (rfl)
 
 theorem edgeEndCount_le_iff {G : Graph α β} {b : ℕ∞} :
     G.edgeEndCount ≤ b ↔ ∀ ⦃F : Set β⦄, F ⊆ E(G) → F.Finite → G.infCompCount F ≤ b := by
@@ -539,15 +547,15 @@ theorem edgeEndCount_le_iff {G : Graph α β} {b : ℕ∞} :
 theorem infCompCount_le_edgeEndCount (G : Graph α β) {F : Set β} (hF : F.Finite) :
     G.infCompCount F ≤ G.edgeEndCount := by
   rw [← G.infCompCount_inter_edgeSet F]
-  exact le_iSup (fun S : {S : Set β // S ⊆ E(G) ∧ S.Finite} ↦ G.infCompCount S.1)
+  exact le_iSup (fun S : {S : Set β // S ⊆ E(G) ∧ S.Finite} ↦ G.infCompCount S.val)
     ⟨F ∩ E(G), inter_subset_right, hF.subset inter_subset_left⟩
 
 /-- A multigraph with finitely many edges has `edgeEndCount = 0`. -/
 theorem edgeEndCount_eq_zero_of_finite_edgeSet {G : Graph α β} (hE : E(G).Finite) :
     G.edgeEndCount = 0 := by
   refine le_antisymm (edgeEndCount_le_iff.mpr fun F _ _ ↦ ?_) bot_le
-  have hemp : IsEmpty {C : (G.deleteEdges F).ConnectedComponent // E(C.1).Infinite} :=
-    ⟨fun ⟨C, hinf⟩ ↦ hinf (hE.subset (C.2.le.edgeSet_mono.trans sdiff_subset))⟩
+  have hemp : IsEmpty {C : (G.deleteEdges F).ConnectedComponent // E(C.val).Infinite} :=
+    ⟨fun ⟨C, hinf⟩ ↦ hinf (hE.subset (C.property.le.edgeSet_mono.trans sdiff_subset))⟩
   rw [infCompCount_def, (ENat.card_eq_zero_iff_empty _).mpr hemp]
 
 /-- A connected multigraph with infinitely many edges has `1 ≤ G.edgeEndCount`. -/
@@ -635,22 +643,22 @@ variable {α : Type u} {β : Type v}
 
 private theorem reachable_deleteEdges_of_simpleGraph_walk {G : Graph α β} (K : Finset V(G))
     {u v : V(G)} (p : G.toSimpleGraph.Walk u v) (hp : ∀ z ∈ p.support, z ∉ (K : Set V(G))) :
-    (G.deleteEdges (⋃ x ∈ (K : Set V(G)), G.incidenceSet x.1)).Reachable u.1 v.1 := by
+    (G.deleteEdges (⋃ x ∈ (K : Set V(G)), G.incidenceSet x.val)).Reachable u.val v.val := by
   induction p with
   | @nil u =>
-    exact Reachable.refl (by rw [vertexSet_deleteEdges]; exact u.2)
+    exact Reachable.refl (by rw [vertexSet_deleteEdges]; exact u.property)
   | @cons u w v hadj q ih =>
     obtain ⟨e, he⟩ := hadj.2
-    have heF : e ∉ ⋃ x ∈ (K : Set V(G)), G.incidenceSet x.1 := fun hmem ↦ by
+    have heF : e ∉ ⋃ x ∈ (K : Set V(G)), G.incidenceSet x.val := fun hmem ↦ by
       obtain ⟨x, hxK, hinc⟩ := mem_iUnion₂.mp hmem
-      rcases ((G.mem_incidenceSet x.1 e).mp hinc).eq_or_eq_of_isLink he with h1 | h2
+      rcases ((G.mem_incidenceSet x.val e).mp hinc).eq_or_eq_of_isLink he with h1 | h2
       · exact hp u (by simp) (Subtype.ext h1 ▸ hxK)
       · exact hp w (by simp) (Subtype.ext h2 ▸ hxK)
     exact (IsLink.reachable ((deleteEdges_isLink ..).mpr ⟨he, heF⟩)).trans
       (ih fun z hz ↦ hp z (by simp [hz]))
 
 private theorem mem_componentCompl_of_graph_walk_deleteEdges {G : Graph α β} (K : Set V(G))
-    {F : Set β} (hKF : ∀ x ∈ K, G.incidenceSet x.1 ⊆ F) {u v : α} (p : G.Walk u v)
+    {F : Set β} (hKF : ∀ x ∈ K, G.incidenceSet x.val ⊆ F) {u v : α} (p : G.Walk u v)
     (hp : ∀ e ∈ p.edges, e ∉ F) {huG : u ∈ V(G)} {C : G.toSimpleGraph.ComponentCompl K}
     (huC : (⟨u, huG⟩ : V(G)) ∈ C) : (⟨v, p.end_mem_vertexSet huG⟩ : V(G)) ∈ C := by
   induction p with
@@ -673,95 +681,98 @@ theorem edgeEndCount_eq_endCount_of_locallyFinite {G : Graph α β}
   rw [endCount_def]
   apply le_antisymm
   · refine edgeEndCount_le_iff.mpr fun F hFE hF ↦ ?_
-    have hSF_fin : {x : V(G) | ∃ e ∈ F, G.Inc e x.1}.Finite :=
+    have hSF_fin : {x : V(G) | ∃ e ∈ F, G.Inc e x.val}.Finite :=
       (hF.biUnion fun _ heF ↦ (finite_inc_of_mem_edgeSet (hFE heF)).preimage
         Subtype.coe_injective.injOn).subset fun _ ⟨e, heF, hinc⟩ ↦ mem_biUnion heF hinc
     let K : Finset V(G) := hSF_fin.toFinset
-    have hK_iff : ∀ x : V(G), x ∈ (K : Set V(G)) ↔ ∃ e ∈ F, G.Inc e x.1 := fun x ↦ by simp [K]
-    let FK : Set β := F ∪ ⋃ x ∈ (K : Set V(G)), G.incidenceSet x.1
-    have hFK_fin : FK.Finite := hF.union (K.finite_toSet.biUnion fun x _ ↦ hloc x.1 x.2)
-    have hpick : ∀ D : {D : (G.deleteEdges F).ConnectedComponent // E(D.1).Infinite},
+    have hK_iff : ∀ x : V(G), x ∈ (K : Set V(G)) ↔ ∃ e ∈ F, G.Inc e x.val := fun x ↦ by simp [K]
+    let FK : Set β := F ∪ ⋃ x ∈ (K : Set V(G)), G.incidenceSet x.val
+    have hFK_fin : FK.Finite := hF.union (K.finite_toSet.biUnion fun x _ ↦ hloc x.val x.property)
+    have hpick : ∀ D : {D : (G.deleteEdges F).ConnectedComponent // E(D.val).Infinite},
         ∃ C : {C : G.toSimpleGraph.ComponentCompl (K : Set V(G)) // (C : Set V(G)).Infinite},
-          ∃ z : V(G), z ∈ (C.1 : Set V(G)) ∧ z.1 ∈ V(D.1.1) := fun ⟨D, hDinf⟩ ↦ by
+          ∃ z : V(G), z ∈ (C.val : Set V(G)) ∧ z.val ∈ V(D.val.val) := fun ⟨D, hDinf⟩ ↦ by
       obtain ⟨⟨B, hBinf⟩⟩ := (ENat.one_le_card_iff_nonempty _).mp
-        (D.2.connected.one_le_infCompCount hDinf hFK_fin)
-      have hBG : B.1 ≤ G := B.2.le.trans (deleteEdges_le.trans (D.2.le.trans deleteEdges_le))
-      have hVB_inf : V(B.1).Infinite := infinite_vertexSet_of_infinite_edgeSet_of_locallyFinite
+        (D.property.connected.one_le_infCompCount hDinf hFK_fin)
+      have hBG : B.val ≤ G :=
+          B.property.le.trans (deleteEdges_le.trans (D.property.le.trans deleteEdges_le))
+      have hVB_inf : V(B.val).Infinite := infinite_vertexSet_of_infinite_edgeSet_of_locallyFinite
         (fun x hx ↦ (hloc x (hBG.vertexSet_mono hx)).subset fun _ he ↦ Inc.mono hBG he) hBinf
-      have hB_notK : ∀ {x : α} (hxB : x ∈ V(B.1)),
+      have hB_notK : ∀ {x : α} (hxB : x ∈ V(B.val)),
           (⟨x, hBG.vertexSet_mono hxB⟩ : V(G)) ∉ (K : Set V(G)) := by
         intro x hxB hxK
         obtain ⟨e, heInc⟩ := mem_activeVertexSet_iff.mp
-          ((B.2.connected.activeVertexSet_eq_vertexSet_of_nonempty_edgeSet hBinf.nonempty) ▸ hxB)
-        exact ((edgeSet_deleteEdges D.1 FK) ▸ B.2.le.edgeSet_mono heInc.edge_mem).2
+          ((B.property.connected.activeVertexSet_eq_vertexSet_of_nonempty_edgeSet hBinf.nonempty)
+              ▸ hxB)
+        exact ((edgeSet_deleteEdges D.val FK) ▸ B.property.le.edgeSet_mono heInc.edge_mem).2
           (mem_union_right F (mem_biUnion hxK ((G.mem_incidenceSet x e).mpr (Inc.mono hBG heInc))))
-      obtain ⟨x₀, hx₀B⟩ := B.2.nonempty
+      obtain ⟨x₀, hx₀B⟩ := B.property.nonempty
       let C₀ := G.toSimpleGraph.componentComplMk (hB_notK hx₀B)
       have hC₀_inf : (C₀ : Set V(G)).Infinite := by
-        let emb : V(B.1) → V(G) := fun x ↦ ⟨x.1, hBG.vertexSet_mono x.2⟩
+        let emb : V(B.val) → V(G) := fun x ↦ ⟨x.val, hBG.vertexSet_mono x.property⟩
         have hsubC : emb '' Set.univ ⊆ (C₀ : Set V(G)) := by
           rintro _ ⟨⟨x, hxB⟩, -, rfl⟩
-          obtain ⟨_, ⟨p⟩⟩ := reachable_def.mp (B.2.connected.reachable hx₀B hxB)
+          obtain ⟨_, ⟨p⟩⟩ := reachable_def.mp (B.property.connected.reachable hx₀B hxB)
           exact mem_componentCompl_of_graph_walk_deleteEdges (K : Set V(G))
             (fun y hy _ he ↦ mem_union_right F (mem_biUnion hy he)) (p.mapLe hBG)
-            (fun e he ↦ ((edgeSet_deleteEdges D.1 FK) ▸ B.2.le.edgeSet_mono
+            (fun e he ↦ ((edgeSet_deleteEdges D.val FK) ▸ B.property.le.edgeSet_mono
               (p.edges_subset_edgeSet ((Walk.edges_mapLe_eq_edges hBG p) ▸ he))).2)
             (G.toSimpleGraph.componentComplMk_mem (hB_notK hx₀B))
         have hinj : Function.Injective emb := fun a b h ↦ Subtype.ext (Subtype.mk.inj h)
-        have : Infinite V(B.1) := hVB_inf.to_subtype
+        have : Infinite V(B.val) := hVB_inf.to_subtype
         exact (Set.infinite_univ.image hinj.injOn).mono hsubC
       exact ⟨⟨C₀, hC₀_inf⟩, ⟨x₀, hBG.vertexSet_mono hx₀B⟩,
-        G.toSimpleGraph.componentComplMk_mem (hB_notK hx₀B), B.2.le.vertexSet_mono hx₀B⟩
+        G.toSimpleGraph.componentComplMk_mem (hB_notK hx₀B), B.property.le.vertexSet_mono hx₀B⟩
     let f := fun D ↦ (hpick D).choose
     refine (ENat.card_le_card_of_injective (f := f) fun D₁ D₂ heq ↦ ?_).trans
       (G.toSimpleGraph.card_infinite_componentCompl_le_endCount K)
     obtain ⟨z₁, hz₁C, hz₁D⟩ := (hpick D₁).choose_spec
     obtain ⟨z₂, hz₂C, hz₂D⟩ := (hpick D₂).choose_spec
-    have hz₂C₁ : z₂ ∈ ((f D₁).1 : Set V(G)) := by simpa only [f, ← heq] using hz₂C
+    have hz₂C₁ : z₂ ∈ ((f D₁).val : Set V(G)) := by simpa only [f, ← heq] using hz₂C
     obtain ⟨p, hp⟩ := SimpleGraph.ComponentCompl.exists_walk_mem hz₁C hz₂C₁
-    have hleDel : G.deleteEdges (⋃ x ∈ (K : Set V(G)), G.incidenceSet x.1) ≤ G.deleteEdges F :=
+    have hleDel : G.deleteEdges (⋃ x ∈ (K : Set V(G)), G.incidenceSet x.val) ≤ G.deleteEdges F :=
       (Compatible.of_le_le deleteEdges_le deleteEdges_le).le_iff.mpr ⟨Subset.rfl, fun e he ↦ by
         obtain ⟨heG, heNot⟩ := (edgeSet_deleteEdges G _) ▸ he
         refine (edgeSet_deleteEdges G F).symm ▸ ⟨heG, fun heF ↦ heNot ?_⟩
         obtain ⟨x, _, hxy⟩ := G.exists_isLink_of_mem_edgeSet heG
         exact mem_biUnion ((hK_iff ⟨x, hxy.left_mem⟩).mpr ⟨e, heF, hxy.inc_left⟩)
           ((G.mem_incidenceSet x e).mpr hxy.inc_left)⟩
-    have hz₂D₁ : z₂.1 ∈ V(D₁.1.1) := by
-      rw [D₁.1.eq_connectedComponentOf hz₁D, mem_vertexSet_connectedComponentOf_iff]
+    have hz₂D₁ : z₂.val ∈ V(D₁.val.val) := by
+      rw [D₁.val.eq_connectedComponentOf hz₁D, mem_vertexSet_connectedComponentOf_iff]
       exact (reachable_deleteEdges_of_simpleGraph_walk K p
-        fun w hw ↦ (f D₁).1.notMem_of_mem (hp w hw)).mono hleDel
+        fun w hw ↦ (f D₁).val.notMem_of_mem (hp w hw)).mono hleDel
     exact Subtype.ext (ConnectedComponent.eq_of_mem_of_mem hz₂D₁ hz₂D)
   · rw [SimpleGraph.endCount_le_iff]
     intro K
-    let F : Set β := ⋃ x ∈ (K : Set V(G)), G.incidenceSet x.1
-    have hF_fin : F.Finite := K.finite_toSet.biUnion fun x _ ↦ hloc x.1 x.2
+    let F : Set β := ⋃ x ∈ (K : Set V(G)), G.incidenceSet x.val
+    have hF_fin : F.Finite := K.finite_toSet.biUnion fun x _ ↦ hloc x.val x.property
     have hmap : ∀ C : {C : G.toSimpleGraph.ComponentCompl (K : Set V(G)) //
           (C : Set V(G)).Infinite},
-        ∃ D : {D : (G.deleteEdges F).ConnectedComponent // E(D.1).Infinite},
-          ∀ z ∈ (C.1 : Set V(G)), z.1 ∈ V(D.1.1) := fun ⟨C, hCinf⟩ ↦ by
+        ∃ D : {D : (G.deleteEdges F).ConnectedComponent // E(D.val).Infinite},
+          ∀ z ∈ (C.val : Set V(G)), z.val ∈ V(D.val.val) := fun ⟨C, hCinf⟩ ↦ by
       obtain ⟨v₀, hv₀⟩ := C.nonempty
-      have hv₀F : v₀.1 ∈ V(G.deleteEdges F) := by rw [vertexSet_deleteEdges]; exact v₀.2
-      let D₀ := (G.deleteEdges F).connectedComponentOf v₀.1 hv₀F
-      have hsubD : ∀ z ∈ (C : Set V(G)), z.1 ∈ V(D₀.1) := fun z hz ↦ by
+      have hv₀F : v₀.val ∈ V(G.deleteEdges F) := by rw [vertexSet_deleteEdges]; exact v₀.property
+      let D₀ := (G.deleteEdges F).connectedComponentOf v₀.val hv₀F
+      have hsubD : ∀ z ∈ (C : Set V(G)), z.val ∈ V(D₀.val) := fun z hz ↦ by
         obtain ⟨p, hp⟩ := SimpleGraph.ComponentCompl.exists_walk_mem hv₀ hz
-        change z.1 ∈ V(((G.deleteEdges F).connectedComponentOf v₀.1 hv₀F).1)
+        change z.val ∈ V(((G.deleteEdges F).connectedComponentOf v₀.val hv₀F).val)
         exact ((G.deleteEdges F).mem_vertexSet_connectedComponentOf_iff hv₀F).mpr
           (reachable_deleteEdges_of_simpleGraph_walk K p fun w hw ↦ C.notMem_of_mem (hp w hw))
-      have hVD_inf : V(D₀.1).Infinite :=
+      have hVD_inf : V(D₀.val).Infinite :=
         (hCinf.image Subtype.coe_injective.injOn).mono (by rintro _ ⟨z, hz, rfl⟩; exact hsubD z hz)
-      exact ⟨⟨D₀, D₀.2.connected.infinite_edgeSet_of_infinite_vertexSet hVD_inf⟩, hsubD⟩
+      exact ⟨⟨D₀, D₀.property.connected.infinite_edgeSet_of_infinite_vertexSet hVD_inf⟩, hsubD⟩
     let g := fun C ↦ (hmap C).choose
     refine (ENat.card_le_card_of_injective (f := g) fun C₁ C₂ heq ↦ ?_).trans
       (G.infCompCount_le_edgeEndCount hF_fin)
-    obtain ⟨v₁, hv₁⟩ := C₁.1.nonempty; obtain ⟨v₂, hv₂⟩ := C₂.1.nonempty
-    have hv₁D : v₁.1 ∈ V((g C₁).1.1) := (hmap C₁).choose_spec v₁ hv₁
-    have hv₂D : v₂.1 ∈ V((g C₁).1.1) := by simpa only [g, ← heq] using (hmap C₂).choose_spec v₂ hv₂
-    obtain ⟨_, ⟨q⟩⟩ := reachable_def.mp ((g C₁).1.2.connected.reachable hv₁D hv₂D)
-    have hleG : (g C₁).1.1 ≤ G := (g C₁).1.2.le.trans deleteEdges_le
-    have hv₂C₁ : v₂ ∈ (C₁.1 : Set V(G)) :=
+    obtain ⟨v₁, hv₁⟩ := C₁.val.nonempty; obtain ⟨v₂, hv₂⟩ := C₂.val.nonempty
+    have hv₁D : v₁.val ∈ V((g C₁).val.val) := (hmap C₁).choose_spec v₁ hv₁
+    have hv₂D : v₂.val ∈ V((g C₁).val.val) := by
+        simpa only [g, ← heq] using (hmap C₂).choose_spec v₂ hv₂
+    obtain ⟨_, ⟨q⟩⟩ := reachable_def.mp ((g C₁).val.property.connected.reachable hv₁D hv₂D)
+    have hleG : (g C₁).val.val ≤ G := (g C₁).val.property.le.trans deleteEdges_le
+    have hv₂C₁ : v₂ ∈ (C₁.val : Set V(G)) :=
       mem_componentCompl_of_graph_walk_deleteEdges (K : Set V(G))
         (fun x hx _ he ↦ mem_biUnion hx he) (q.mapLe hleG)
-        (fun e he ↦ ((edgeSet_deleteEdges G F) ▸ (g C₁).1.2.le.edgeSet_mono
+        (fun e he ↦ ((edgeSet_deleteEdges G F) ▸ (g C₁).val.property.le.edgeSet_mono
           (q.edges_subset_edgeSet ((Walk.edges_mapLe_eq_edges hleG q) ▸ he))).2) hv₁
     by_contra hne
     exact Set.disjoint_left.mp
@@ -941,18 +952,18 @@ theorem edgeEndCount_ofSimpleGraph_boxProd {V₁ : Type u} {V₂ : Type v}
         (ih fun z hz ↦ hw z (by simp [hz]))
   have ha₀M : (a₀, b₀) ∈ V(M.deleteEdges F) := by simp [M]
   let C₀ := (M.deleteEdges F).connectedComponentOf (a₀, b₀) ha₀M
-  have _ : Subsingleton {C : (M.deleteEdges F).ConnectedComponent // E(C.1).Infinite} := by
-    have heqC₀ : ∀ C : (M.deleteEdges F).ConnectedComponent, E(C.1).Infinite → C = C₀ := by
+  have _ : Subsingleton {C : (M.deleteEdges F).ConnectedComponent // E(C.val).Infinite} := by
+    have heqC₀ : ∀ C : (M.deleteEdges F).ConnectedComponent, E(C.val).Infinite → C = C₀ := by
       intro C hCinf; by_contra hne
-      have hVC_sub : V(C.1) ⊆ ((K₁ ×ˢ K₂ : Finset (V₁ × V₂)) : Set (V₁ × V₂)) := by
+      have hVC_sub : V(C.val) ⊆ ((K₁ ×ˢ K₂ : Finset (V₁ × V₂)) : Set (V₁ × V₂)) := by
         rintro ⟨a, b⟩ habC; by_contra hnotP
         rw [Finset.coe_product, mem_prod, not_and_or] at hnotP
         obtain ⟨w, hw⟩ := SimpleGraph.exists_walk_boxProd_avoiding h₁ h₂
           (hfst ha₀.2) (hsnd hb₀.2) (hnotP.imp hfst hsnd)
-        have habC₀ : (a, b) ∈ V(C₀.1) :=
+        have habC₀ : (a, b) ∈ V(C₀.val) :=
           ((M.deleteEdges F).mem_vertexSet_connectedComponentOf_iff ha₀M).mpr (hreach_walk w hw)
         exact hne (ConnectedComponent.eq_of_mem_of_mem habC habC₀)
-      have _ : C.1.Simple := hSimpleM.anti (C.2.le.trans deleteEdges_le)
+      have _ : C.val.Simple := hSimpleM.anti (C.property.le.trans deleteEdges_le)
       exact infinite_vertexSet_of_infinite_edgeSet_of_simple hCinf
         ((K₁ ×ˢ K₂).finite_toSet.subset hVC_sub)
     exact ⟨fun ⟨C₁, hC₁⟩ ⟨C₂, hC₂⟩ ↦ Subtype.ext ((heqC₀ C₁ hC₁).trans (heqC₀ C₂ hC₂).symm)⟩

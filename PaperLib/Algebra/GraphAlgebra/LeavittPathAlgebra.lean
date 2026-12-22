@@ -34,6 +34,12 @@ algebra `TauCeti.pathAlgebra k (Quiver.Symmetrify V)` modulo its Cuntz–Krieger
 * `freeRepVertex`, `freeRepArrow`, `freeRepGhostArrow`, `isCuntzKriegerFamily_freeRep`,
   `isUnitalCuntzKriegerFamily_freeRep`, `freeRepVertex_ne_zero`, `vertex_ne_zero`, `arrow_ne_zero`,
   `ghostArrow_ne_zero`, `realPath_ne_zero`, `ghostPath_ne_zero`, `instNontrivial`.
+
+## References
+
+* Roozbeh Hazrat, Zachary Mesyan, Benjamin Steinberg, *Zhang twists for semigroups and
+  groupoids, with applications to Steinberg algebras*, arXiv:2610.21005 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -521,14 +527,14 @@ noncomputable def algHomEquiv (A : Type w') [Semiring A] [Algebra k A] :
         IsUnitalCuntzKriegerFamily F.1 F.2.1 F.2.2} where
   toFun φ := ⟨(fun u ↦ φ (vertex k u), fun _ _ e ↦ φ (arrow k e), fun _ _ e ↦ φ (ghostArrow k e)),
     (isUnitalCuntzKriegerFamily_universal k V).map φ⟩
-  invFun F := liftAlgHom k F.1.1 F.1.2.1 F.1.2.2 F.2
+  invFun F := liftAlgHom k F.val.1 F.val.2.1 F.val.2.2 F.property
   left_inv φ := algHom_ext
     (fun u ↦ liftAlgHom_vertex k _ _ _ ((isUnitalCuntzKriegerFamily_universal k V).map φ) u)
     (fun e ↦ liftAlgHom_arrow k _ _ _ ((isUnitalCuntzKriegerFamily_universal k V).map φ) e)
     (fun e ↦ liftAlgHom_ghostArrow k _ _ _ ((isUnitalCuntzKriegerFamily_universal k V).map φ) e)
-  right_inv F := Subtype.ext <| Prod.ext (funext fun u ↦ liftAlgHom_vertex k _ _ _ F.2 u) <|
-    Prod.ext (funext fun _ ↦ funext fun _ ↦ funext fun e ↦ liftAlgHom_arrow k _ _ _ F.2 e)
-      (funext fun _ ↦ funext fun _ ↦ funext fun e ↦ liftAlgHom_ghostArrow k _ _ _ F.2 e)
+  right_inv F := Subtype.ext <| Prod.ext (funext fun u ↦ liftAlgHom_vertex k _ _ _ F.property u) <|
+    Prod.ext (funext fun _ ↦ funext fun _ ↦ funext fun e ↦ liftAlgHom_arrow k _ _ _ F.property e)
+      (funext fun _ ↦ funext fun _ ↦ funext fun e ↦ liftAlgHom_ghostArrow k _ _ _ F.property e)
 
 /-- Underlying triple of generators assigned by `algHomEquiv` to a `k`-algebra homomorphism `φ`. -/
 @[simp, grind =] theorem algHomEquiv_apply_coe {A : Type w'} [Semiring A] [Algebra k A]
@@ -541,7 +547,7 @@ noncomputable def algHomEquiv (A : Type w') [Semiring A] [Algebra k A] :
 @[simp, grind =] theorem algHomEquiv_symm_apply {A : Type w'} [Semiring A] [Algebra k A]
     (F : {F : (V → A) × (∀ ⦃u v : V⦄, (u ⟶ v) → A) × (∀ ⦃u v : V⦄, (u ⟶ v) → A) //
       IsUnitalCuntzKriegerFamily F.1 F.2.1 F.2.2}) :
-    (algHomEquiv k V A).symm F = liftAlgHom k F.1.1 F.1.2.1 F.1.2.2 F.2 := by rfl
+    (algHomEquiv k V A).symm F = liftAlgHom k F.val.1 F.val.2.1 F.val.2.2 F.property := by rfl
 
 variable {k} (V) in
 /-- Functorial ring homomorphism `LeavittPathAlgebra k V →+* LeavittPathAlgebra k' V` induced by
@@ -1009,7 +1015,7 @@ noncomputable def orientedA2AlgEquiv :
             | cons _ g => cases g
         rw [span_normalFormSet_eq_top] at hspan
         exact LinearMap.ext fun z ↦ hspan trivial))
-    (map_one Φ) (map_mul Φ)
+    (map_mul Φ)
 
 /-- The oriented-`A₂` equivalence sends `vertex k v₀` to the matrix unit `E_{0,0}`. -/
 @[simp, grind =] theorem orientedA2AlgEquiv_vertex_v₀ :
@@ -1069,7 +1075,7 @@ noncomputable def freeRepArrow ⦃u v : V⦄ (e : u ⟶ v) :
   Finsupp.linearCombination k fun b ↦ by
     classical
     exact if hu : IsRegularVertex u then
-      if b.1 = u ∧ b.2.2 % starCard hu = (starFinEquiv hu ⟨v, e⟩).1 then
+      if b.1 = u ∧ b.2.2 % starCard hu = (starFinEquiv hu ⟨v, e⟩).val then
         Finsupp.single (v, b.2.1, b.2.2 / starCard hu) 1 else 0
     else match b.2.1 with
       | [] => 0
@@ -1082,7 +1088,7 @@ noncomputable def freeRepGhostArrow ⦃u v : V⦄ (e : u ⟶ v) :
     classical
     exact if hu : IsRegularVertex u then
       if b.1 = v then
-        Finsupp.single (u, b.2.1, starCard hu * b.2.2 + (starFinEquiv hu ⟨v, e⟩).1) 1 else 0
+        Finsupp.single (u, b.2.1, starCard hu * b.2.2 + (starFinEquiv hu ⟨v, e⟩).val) 1 else 0
     else if b.1 = v then Finsupp.single (u, ⟨u, v, e⟩ :: b.2.1, b.2.2) 1 else 0
 
 private theorem end_finsupp_ext {B : Type*} {f g : Module.End k (B →₀ k)}
@@ -1097,7 +1103,7 @@ private theorem freeRepVertex_single (u : V) (b : V × List (Σ a b : V, a ⟶ b
 private theorem freeRepArrow_single_reg {u v : V} (hu : IsRegularVertex u) (e : u ⟶ v)
     (b : V × List (Σ a b : V, a ⟶ b) × ℕ) :
     freeRepArrow k e (Finsupp.single b 1) =
-      by classical exact if b.1 = u ∧ b.2.2 % starCard hu = (starFinEquiv hu ⟨v, e⟩).1 then
+      by classical exact if b.1 = u ∧ b.2.2 % starCard hu = (starFinEquiv hu ⟨v, e⟩).val then
           Finsupp.single (v, b.2.1, b.2.2 / starCard hu) 1 else 0 := by
   classical simp only [freeRepArrow, Finsupp.linearCombination_single, one_smul, dite_eq_left hu]
 
@@ -1113,7 +1119,8 @@ private theorem freeRepGhostArrow_single_reg {u v : V} (hu : IsRegularVertex u) 
     (b : V × List (Σ a b : V, a ⟶ b) × ℕ) :
     freeRepGhostArrow k e (Finsupp.single b 1) =
       by classical exact if b.1 = v then
-          Finsupp.single (u, b.2.1, starCard hu * b.2.2 + (starFinEquiv hu ⟨v, e⟩).1) 1 else 0 := by
+          Finsupp.single (u, b.2.1, starCard hu * b.2.2 +
+              (starFinEquiv hu ⟨v, e⟩).val) 1 else 0 := by
   classical
   simp only [freeRepGhostArrow, Finsupp.linearCombination_single, one_smul, dite_eq_left hu]
 
@@ -1169,10 +1176,10 @@ theorem isCuntzKriegerFamily_freeRep :
     · rw [freeRepGhostArrow_single_reg k hu]
       split_ifs with hb
       · rw [freeRepArrow_single_reg k hu]
-        have hj := (starFinEquiv hu ⟨v, e⟩).2
-        have hmod : (starCard hu * b.2.2 + (starFinEquiv hu ⟨v, e⟩).1) % starCard hu =
-            (starFinEquiv hu ⟨v, e⟩).1 := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
-        have hdiv : (starCard hu * b.2.2 + (starFinEquiv hu ⟨v, e⟩).1) / starCard hu = b.2.2 := by
+        have hj := (starFinEquiv hu ⟨v, e⟩).isLt
+        have hmod : (starCard hu * b.2.2 + (starFinEquiv hu ⟨v, e⟩).val) % starCard hu =
+            (starFinEquiv hu ⟨v, e⟩).val := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
+        have hdiv : (starCard hu * b.2.2 + (starFinEquiv hu ⟨v, e⟩).val) / starCard hu = b.2.2 := by
           rw [Nat.mul_add_div (starCard_pos hu), Nat.div_eq_of_lt hj, add_zero]
         rw [ite_eq_left ⟨rfl, hmod⟩, hdiv]; rcases b with ⟨x, w, n⟩; subst hb; rfl
       · exact map_zero _
@@ -1186,9 +1193,9 @@ theorem isCuntzKriegerFamily_freeRep :
     · rw [freeRepGhostArrow_single_reg k hu]
       split_ifs with hb
       · rw [freeRepArrow_single_reg k hu]
-        have hj := (starFinEquiv hu ⟨v₂, f⟩).2
-        have hmod : (starCard hu * b.2.2 + (starFinEquiv hu ⟨v₂, f⟩).1) % starCard hu =
-            (starFinEquiv hu ⟨v₂, f⟩).1 := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
+        have hj := (starFinEquiv hu ⟨v₂, f⟩).isLt
+        have hmod : (starCard hu * b.2.2 + (starFinEquiv hu ⟨v₂, f⟩).val) % starCard hu =
+            (starFinEquiv hu ⟨v₂, f⟩).val := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
         refine ite_eq_right fun ⟨_, heq⟩ ↦ ?_
         rw [hmod] at heq; exact hne ((starFinEquiv hu).injective (Fin.ext heq.symm))
       · exact map_zero _
@@ -1205,7 +1212,7 @@ theorem isCuntzKriegerFamily_freeRep :
         ⟨b.2.2 % starCard hu, Nat.mod_lt _ (starCard_pos hu)⟩
       symm; rw [Finset.sum_eq_single y₀]
       · rw [mul_apply_eq_comp, freeRepArrow_single_reg k hu]
-        have hy₀ : (starFinEquiv hu y₀).1 = b.2.2 % starCard hu := by
+        have hy₀ : (starFinEquiv hu y₀).val = b.2.2 % starCard hu := by
           simp only [y₀, Equiv.apply_symm_apply]
         rw [ite_eq_left ⟨hb, hy₀.symm⟩, freeRepGhostArrow_single_reg k hu, ite_eq_left rfl, hy₀,
           Nat.div_add_mod]

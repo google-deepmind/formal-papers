@@ -68,6 +68,11 @@ module establishes:
   `Computability.IsSynchronizedSeq.comp_add`, `Computability.IsSynchronizedSeq.exists_le_mul_add`.
 - `Computability.isSynchronizedSeq_id`, `Computability.isSynchronizedSeq_two_mul`,
   `Computability.not_isSynchronizedSeq_pow`.
+
+## References
+
+* Jeffrey Shallit, *Cloitre's Self-Generating Sequence*, arXiv:2501.00784 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -640,11 +645,11 @@ theorem IsSynchronizedSeq.of_isAutomatic {k : ℕ} [NeZero k] (hk : 2 ≤ k) {a 
   let B : ℕ := Finset.univ.sup M₁.output
   have hB : ∀ s : σ₁, M₁.output s ≤ B := fun s ↦ Finset.le_sup (Finset.mem_univ s)
   let M₂ : DFAO (Fin k) (Fin (B + 2)) (Fin (B + 2)) :=
-    { step := fun q d ↦ ⟨min (k * q.1 + d.1) (B + 1), by omega⟩
+    { step := fun q d ↦ ⟨min (k * q.val + d.val) (B + 1), by omega⟩
       start := 0
       output := id }
   have hM₂ : ∀ u : List (Fin k),
-      (M₂.eval u).1 = min (Nat.ofDigits k (u.map Fin.val).reverse) (B + 1) := by
+      (M₂.eval u).val = min (Nat.ofDigits k (u.map Fin.val).reverse) (B + 1) := by
     intro u
     induction u using List.reverseRecOn with
     | nil => simp [M₂]
@@ -657,13 +662,13 @@ theorem IsSynchronizedSeq.of_isAutomatic {k : ℕ} [NeZero k] (hk : 2 ≤ k) {a 
       · rw [min_eq_left hV]
         ring_nf
       · rw [min_eq_right hV]
-        have h1 : B + 1 ≤ k * (B + 1) + d.1 := by nlinarith
-        have h2 : B + 1 ≤ d.1 + k * V := by nlinarith
+        have h1 : B + 1 ≤ k * (B + 1) + d.val := by nlinarith
+        have h2 : B + 1 ≤ d.val + k * V := by nlinarith
         rw [min_eq_right h1, min_eq_right h2]
   let M : DFA (Fin k × Fin k) (σ₁ × Fin (B + 2)) :=
     { step := fun q p ↦ (M₁.step q.1 p.1, M₂.step q.2 p.2)
       start := (M₁.start, M₂.start)
-      accept := {q | q.2.1 = M₁.output q.1} }
+      accept := {q | q.2.val = M₁.output q.1} }
   have hM_eval : ∀ u : List (Fin k × Fin k),
       M.eval u = (M₁.eval (u.map Prod.fst), M₂.eval (u.map Prod.snd)) := by
     intro u
@@ -676,7 +681,7 @@ theorem IsSynchronizedSeq.of_isAutomatic {k : ℕ} [NeZero k] (hk : 2 ≤ k) {a 
   refine (isSynchronizedSeq_iff_exists_dfa_reverse hk a).mpr
     ⟨σ₁ × Fin (B + 2), inferInstance, M, fun u ↦ ?_⟩
   rw [DFA.mem_accepts, hM_eval]
-  change (M₂.eval (u.map Prod.snd)).1 = M₁.output (M₁.eval (u.map Prod.fst)) ↔ _
+  change (M₂.eval (u.map Prod.snd)).val = M₁.output (M₁.eval (u.map Prod.fst)) ↔ _
   rw [hM₂, hM₁]
   have hle : M₁.output (M₁.eval (u.map Prod.fst)) ≤ B := hB _
   have hfst : ((u.map Prod.fst).map Fin.val).reverse = (u.map fun p ↦ (p.1 : ℕ)).reverse := by
@@ -716,7 +721,7 @@ theorem IsSynchronizedSeq.add {k : ℕ} [NeZero k] (hk : 2 ≤ k) {a b : ℕ →
         {q' | ∃ q ∈ S, ∃ e₁ e₂ : Fin k,
           q'.1 = M₁.step q.1 (d.1, e₁) ∧
           q'.2.1 = M₂.step q.2.1 (d.1, e₂) ∧
-          (q.2.2 : ℕ) + e₁.1 + e₂.1 = d.2.1 + k * (q'.2.2 : ℕ)}
+          (q.2.2 : ℕ) + e₁.val + e₂.val = d.2.val + k * (q'.2.2 : ℕ)}
       start := {(M₁.start, M₂.start, 0)}
       accept := {S | ∃ s₁ ∈ M₁.accept, ∃ s₂ ∈ M₂.accept, (s₁, s₂, 0) ∈ S} }
   have heval : ∀ (w : List (Fin k × Fin k)) (q : Q),
@@ -764,17 +769,17 @@ theorem IsSynchronizedSeq.add {k : ℕ} [NeZero k] (hk : 2 ≤ k) {a b : ℕ →
         · simp only [List.map_append, List.map_singleton, Nat.ofDigits_append,
             Nat.ofDigits_singleton, List.length_map, hu₁, hu₂, List.length_append,
             List.length_singleton]
-          calc Nat.ofDigits k (u₁.map Fin.val) + k ^ w.length * e₁.1 +
-                (Nat.ofDigits k (u₂.map Fin.val) + k ^ w.length * e₂.1)
+          calc Nat.ofDigits k (u₁.map Fin.val) + k ^ w.length * e₁.val +
+                (Nat.ofDigits k (u₂.map Fin.val) + k ^ w.length * e₂.val)
               = (Nat.ofDigits k (u₁.map Fin.val) + Nat.ofDigits k (u₂.map Fin.val)) +
-                  k ^ w.length * (e₁.1 + e₂.1) := by ring
+                  k ^ w.length * (e₁.val + e₂.val) := by ring
             _ = (Nat.ofDigits k (w.map fun p ↦ (p.2 : ℕ)) + k ^ w.length * (q.2.2 : ℕ)) +
-                  k ^ w.length * (e₁.1 + e₂.1) := by rw [hsum]
+                  k ^ w.length * (e₁.val + e₂.val) := by rw [hsum]
             _ = Nat.ofDigits k (w.map fun p ↦ (p.2 : ℕ)) +
-                  k ^ w.length * ((q.2.2 : ℕ) + e₁.1 + e₂.1) := by ring
+                  k ^ w.length * ((q.2.2 : ℕ) + e₁.val + e₂.val) := by ring
             _ = Nat.ofDigits k (w.map fun p ↦ (p.2 : ℕ)) +
-                  k ^ w.length * (d₂.1 + k * (q'.2.2 : ℕ)) := by rw [hcarry]
-            _ = Nat.ofDigits k (w.map fun p ↦ (p.2 : ℕ)) + k ^ w.length * d₂.1 +
+                  k ^ w.length * (d₂.val + k * (q'.2.2 : ℕ)) := by rw [hcarry]
+            _ = Nat.ofDigits k (w.map fun p ↦ (p.2 : ℕ)) + k ^ w.length * d₂.val +
                   k ^ (w.length + 1) * (q'.2.2 : ℕ) := by rw [pow_succ]; ring
       · rintro ⟨u₁', u₂', hu₁', hu₂', h1', h2', hsum'⟩
         have hu₁_ne : u₁' ≠ [] := List.ne_nil_of_length_pos (by simp [hu₁'])
@@ -823,25 +828,25 @@ theorem IsSynchronizedSeq.add {k : ℕ} [NeZero k] (hk : 2 ≤ k) {a b : ℕ →
         have hdm : k ^ w.length * (c : ℕ) + (Z₁ + Z₂) % k ^ w.length = Z₁ + Z₂ :=
           Nat.div_add_mod (Z₁ + Z₂) (k ^ w.length)
         rw [pow_succ] at hsum'
-        have hA : (Z₁ + Z₂) % k ^ w.length + k ^ w.length * ((c : ℕ) + e₁.1 + e₂.1) =
-            Y + k ^ w.length * (d₂.1 + k * (q'.2.2 : ℕ)) := by
-          calc (Z₁ + Z₂) % k ^ w.length + k ^ w.length * ((c : ℕ) + e₁.1 + e₂.1)
+        have hA : (Z₁ + Z₂) % k ^ w.length + k ^ w.length * ((c : ℕ) + e₁.val + e₂.val) =
+            Y + k ^ w.length * (d₂.val + k * (q'.2.2 : ℕ)) := by
+          calc (Z₁ + Z₂) % k ^ w.length + k ^ w.length * ((c : ℕ) + e₁.val + e₂.val)
               = (k ^ w.length * (c : ℕ) + (Z₁ + Z₂) % k ^ w.length) +
-                  k ^ w.length * (e₁.1 + e₂.1) := by ring
-            _ = Z₁ + Z₂ + k ^ w.length * (e₁.1 + e₂.1) := by rw [hdm]
-            _ = Z₁ + k ^ w.length * e₁.1 + (Z₂ + k ^ w.length * e₂.1) := by ring
-            _ = Y + k ^ w.length * d₂.1 + k ^ w.length * k * (q'.2.2 : ℕ) := hsum'
-            _ = Y + k ^ w.length * (d₂.1 + k * (q'.2.2 : ℕ)) := by ring
-        have hdm1 : (Y + k ^ w.length * (d₂.1 + k * (q'.2.2 : ℕ))) / k ^ w.length =
-            d₂.1 + k * (q'.2.2 : ℕ) ∧
-            (Y + k ^ w.length * (d₂.1 + k * (q'.2.2 : ℕ))) % k ^ w.length = Y :=
+                  k ^ w.length * (e₁.val + e₂.val) := by ring
+            _ = Z₁ + Z₂ + k ^ w.length * (e₁.val + e₂.val) := by rw [hdm]
+            _ = Z₁ + k ^ w.length * e₁.val + (Z₂ + k ^ w.length * e₂.val) := by ring
+            _ = Y + k ^ w.length * d₂.val + k ^ w.length * k * (q'.2.2 : ℕ) := hsum'
+            _ = Y + k ^ w.length * (d₂.val + k * (q'.2.2 : ℕ)) := by ring
+        have hdm1 : (Y + k ^ w.length * (d₂.val + k * (q'.2.2 : ℕ))) / k ^ w.length =
+            d₂.val + k * (q'.2.2 : ℕ) ∧
+            (Y + k ^ w.length * (d₂.val + k * (q'.2.2 : ℕ))) % k ^ w.length = Y :=
           (Nat.div_mod_unique hkpow).mpr ⟨by ring, hY⟩
-        have hdm2 : (Y + k ^ w.length * (d₂.1 + k * (q'.2.2 : ℕ))) / k ^ w.length =
-            (c : ℕ) + e₁.1 + e₂.1 ∧
-            (Y + k ^ w.length * (d₂.1 + k * (q'.2.2 : ℕ))) % k ^ w.length =
+        have hdm2 : (Y + k ^ w.length * (d₂.val + k * (q'.2.2 : ℕ))) / k ^ w.length =
+            (c : ℕ) + e₁.val + e₂.val ∧
+            (Y + k ^ w.length * (d₂.val + k * (q'.2.2 : ℕ))) % k ^ w.length =
               (Z₁ + Z₂) % k ^ w.length :=
           (Nat.div_mod_unique hkpow).mpr ⟨hA, Nat.mod_lt _ hkpow⟩
-        have hcarry : (c : ℕ) + e₁.1 + e₂.1 = d₂.1 + k * (q'.2.2 : ℕ) :=
+        have hcarry : (c : ℕ) + e₁.val + e₂.val = d₂.val + k * (q'.2.2 : ℕ) :=
           hdm2.1.symm.trans hdm1.1
         have hsum : Z₁ + Z₂ = Y + k ^ w.length * (c : ℕ) := by
           have hrem : (Z₁ + Z₂) % k ^ w.length = Y := hdm2.2.symm.trans hdm1.2
@@ -948,7 +953,7 @@ theorem IsSynchronizedSeq.comp_add_one {k : ℕ} [NeZero k] (hk : 2 ≤ k) {a : 
   let oneFin : Fin k := ⟨1, by omega⟩
   let shiftDFA : DFA (Fin k × Fin k) (σ × Fin 2) :=
     { step := fun q d ↦
-        let sum := d.1.1 + q.2.1
+        let sum := d.1.val + q.2.val
         let e₁ : Fin k := ⟨sum % k, Nat.mod_lt sum (by omega)⟩
         let c' : Fin 2 := ⟨sum / k, Nat.div_lt_of_lt_mul (by omega)⟩
         (M.step q.1 (e₁, d.2), c')
@@ -970,7 +975,7 @@ theorem IsSynchronizedSeq.comp_add_one {k : ℕ} [NeZero k] (hk : 2 ≤ k) {a : 
       obtain ⟨w₁, hw₁_len, hw₁_eval, hw₁_fst, hw₁_snd⟩ := ih
       rcases hq : shiftDFA.eval w with ⟨s, c⟩
       rw [hq] at hw₁_eval hw₁_fst
-      let sum := d₁.1 + c.1
+      let sum := d₁.val + c.val
       let e₁ : Fin k := ⟨sum % k, Nat.mod_lt sum (by omega)⟩
       let c' : Fin 2 := ⟨sum / k, Nat.div_lt_of_lt_mul (by omega)⟩
       have hstep : shiftDFA.eval (w ++ [(d₁, d₂)]) = (M.step s (e₁, d₂), c') := by
@@ -981,20 +986,20 @@ theorem IsSynchronizedSeq.comp_add_one {k : ℕ} [NeZero k] (hk : 2 ≤ k) {a : 
         simp only [List.map_append, List.map_singleton, Nat.ofDigits_append,
           Nat.ofDigits_singleton, List.length_map, hw₁_len, List.length_append,
           List.length_singleton]
-        have hdm : e₁.1 + k * c'.1 = d₁.1 + c.1 := by
+        have hdm : e₁.val + k * c'.val = d₁.val + c.val := by
           simpa [e₁, c', sum] using Nat.mod_add_div sum k
-        calc Nat.ofDigits k (w₁.map fun p ↦ (p.1 : ℕ)) + k ^ w.length * e₁.1 +
-              k ^ (w.length + 1) * c'.1
+        calc Nat.ofDigits k (w₁.map fun p ↦ (p.1 : ℕ)) + k ^ w.length * e₁.val +
+              k ^ (w.length + 1) * c'.val
             = Nat.ofDigits k (w₁.map fun p ↦ (p.1 : ℕ)) +
-                k ^ w.length * (e₁.1 + k * c'.1) := by rw [pow_succ]; ring
+                k ^ w.length * (e₁.val + k * c'.val) := by rw [pow_succ]; ring
           _ = Nat.ofDigits k (w₁.map fun p ↦ (p.1 : ℕ)) +
-                k ^ w.length * (d₁.1 + c.1) := by rw [hdm]
-          _ = (Nat.ofDigits k (w₁.map fun p ↦ (p.1 : ℕ)) + k ^ w.length * c.1) +
-                k ^ w.length * d₁.1 := by ring
+                k ^ w.length * (d₁.val + c.val) := by rw [hdm]
+          _ = (Nat.ofDigits k (w₁.map fun p ↦ (p.1 : ℕ)) + k ^ w.length * c.val) +
+                k ^ w.length * d₁.val := by ring
           _ = Nat.ofDigits k (w.map fun p ↦ (p.1 : ℕ)) + 1 +
-                k ^ w.length * d₁.1 := by rw [hw₁_fst]
+                k ^ w.length * d₁.val := by rw [hw₁_fst]
           _ = Nat.ofDigits k (w.map fun p ↦ (p.1 : ℕ)) +
-                k ^ w.length * d₁.1 + 1 := by ring
+                k ^ w.length * d₁.val + 1 := by ring
       · simp only [List.map_append, List.map_singleton, Nat.ofDigits_append,
           Nat.ofDigits_singleton, List.length_map, hw₁_len, hw₁_snd]
   refine IsSynchronizedSeq.of_all_words hk shiftDFA fun w ↦ ?_
@@ -1228,8 +1233,8 @@ theorem isSynchronizedSeq_two_mul : IsSynchronizedSeq 2 fun n ↦ 2 * n := by
   let M : DFA (Fin 2 × Fin 2) (Fin 3) :=
     { step := fun s d ↦
         match s with
-        | 0 => if (d.2 : ℕ) = 0 then ⟨d.1.1, by omega⟩ else 2
-        | 1 => if (d.2 : ℕ) = 1 then ⟨d.1.1, by omega⟩ else 2
+        | 0 => if (d.2 : ℕ) = 0 then ⟨d.1.val, by omega⟩ else 2
+        | 1 => if (d.2 : ℕ) = 1 then ⟨d.1.val, by omega⟩ else 2
         | 2 => 2
       start := 0
       accept := {0} }

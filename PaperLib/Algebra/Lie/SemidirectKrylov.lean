@@ -35,11 +35,11 @@ This module establishes the general Schur–Krylov reduction for the coadjoint k
 ## Source correspondence
 
 Companion exposition
-(`\label{sec:lie-sl-semidirect-krylov}`):
-* `\label{lem:lie-sl-krylov-conj}`: `slRaisKerConjEquiv`, `slRaisKerBlockStepEquivGen`.
-* `\label{def:lie-sl-krylov-mat}`, `\label{lem:lie-sl-krylov-step}`: `krylovMat`,
+:
+* `slRaisKerConjEquiv`, `slRaisKerBlockStepEquivGen`.
+*: `krylovMat`,
   `kerKrylovMatConjEquiv`, `kerKrylovMatBlockStepEquiv`.
-* `\label{thm:lie-sl-krylov-regimes}`: `finrank_slRaisKer_of_ker_mulVecLin_eq_bot`,
+* `finrank_slRaisKer_of_ker_mulVecLin_eq_bot`,
   `finrank_slRaisKer_of_finrank_ker_krylovMat_le_one`,
   `finrank_slRaisKer_of_ker_krylovMat_eq_bot`.
 -/
@@ -61,76 +61,76 @@ noncomputable def slRaisKerConjEquiv {K : Type*} [Field K] {ι κ : Type*} [Fint
     [DecidableEq ι] [Fintype κ] (W : Matrix κ ι K) (X : Matrix ι ι K)
     (P : Matrix ι ι K) (hP : IsUnit P.det) :
     SlRaisKer K W X ≃ₗ[K] SlRaisKer K (W * P⁻¹) (P * X * P⁻¹) where
-  toFun p := ⟨(P * p.1.1, P * p.1.2 * P⁻¹), by
+  toFun p := ⟨(P * p.val.1, P * p.val.2 * P⁻¹), by
     have hPPinv : P * P⁻¹ = 1 := Matrix.mul_nonsing_inv P hP
     have hPinvP : P⁻¹ * P = 1 := Matrix.nonsing_inv_mul P hP
     rw [mem_slRaisKer_iff]
-    rcases mem_slRaisKer_iff.mp p.2 with ⟨htr, hW, hX⟩
+    rcases mem_slRaisKer_iff.mp p.property with ⟨htr, hW, hX⟩
     dsimp only
     refine ⟨?_, ?_, ?_⟩
-    · calc (P * p.1.2 * P⁻¹).trace = (P⁻¹ * (P * p.1.2)).trace := Matrix.trace_mul_comm _ _
-        _ = (P⁻¹ * P * p.1.2).trace := by rw [← Matrix.mul_assoc]
-        _ = p.1.2.trace := by rw [hPinvP, Matrix.one_mul]
+    · calc (P * p.val.2 * P⁻¹).trace = (P⁻¹ * (P * p.val.2)).trace := Matrix.trace_mul_comm _ _
+        _ = (P⁻¹ * P * p.val.2).trace := by rw [← Matrix.mul_assoc]
+        _ = p.val.2.trace := by rw [hPinvP, Matrix.one_mul]
         _ = 0 := htr
-    · calc W * P⁻¹ * (P * p.1.2 * P⁻¹)
-          = W * (P⁻¹ * P) * p.1.2 * P⁻¹ := by simp only [Matrix.mul_assoc]
-        _ = W * p.1.2 * P⁻¹ := by rw [hPinvP, Matrix.mul_one]
+    · calc W * P⁻¹ * (P * p.val.2 * P⁻¹)
+          = W * (P⁻¹ * P) * p.val.2 * P⁻¹ := by simp only [Matrix.mul_assoc]
+        _ = W * p.val.2 * P⁻¹ := by rw [hPinvP, Matrix.mul_one]
         _ = 0 := by rw [hW, Matrix.zero_mul]
-    · have htr_vw : (P * p.1.1 * (W * P⁻¹)).trace = (p.1.1 * W).trace := by
-        calc (P * p.1.1 * (W * P⁻¹)).trace
-            = (P * (p.1.1 * W) * P⁻¹).trace := by simp only [Matrix.mul_assoc]
-          _ = (P⁻¹ * (P * (p.1.1 * W))).trace := Matrix.trace_mul_comm _ _
-          _ = (P⁻¹ * P * (p.1.1 * W)).trace := by rw [← Matrix.mul_assoc]
-          _ = (p.1.1 * W).trace := by rw [hPinvP, Matrix.one_mul]
-      have hmid : P * X * P⁻¹ * (P * p.1.2 * P⁻¹) - P * p.1.2 * P⁻¹ * (P * X * P⁻¹) -
-          P * p.1.1 * (W * P⁻¹) = P * (X * p.1.2 - p.1.2 * X - p.1.1 * W) * P⁻¹ := by
-        have h1 : P * X * P⁻¹ * (P * p.1.2 * P⁻¹) = P * (X * p.1.2) * P⁻¹ := by
-          calc P * X * P⁻¹ * (P * p.1.2 * P⁻¹)
-              = P * X * (P⁻¹ * P) * p.1.2 * P⁻¹ := by simp only [Matrix.mul_assoc]
-            _ = P * (X * p.1.2) * P⁻¹ := by
+    · have htr_vw : (P * p.val.1 * (W * P⁻¹)).trace = (p.val.1 * W).trace := by
+        calc (P * p.val.1 * (W * P⁻¹)).trace
+            = (P * (p.val.1 * W) * P⁻¹).trace := by simp only [Matrix.mul_assoc]
+          _ = (P⁻¹ * (P * (p.val.1 * W))).trace := Matrix.trace_mul_comm _ _
+          _ = (P⁻¹ * P * (p.val.1 * W)).trace := by rw [← Matrix.mul_assoc]
+          _ = (p.val.1 * W).trace := by rw [hPinvP, Matrix.one_mul]
+      have hmid : P * X * P⁻¹ * (P * p.val.2 * P⁻¹) - P * p.val.2 * P⁻¹ * (P * X * P⁻¹) -
+          P * p.val.1 * (W * P⁻¹) = P * (X * p.val.2 - p.val.2 * X - p.val.1 * W) * P⁻¹ := by
+        have h1 : P * X * P⁻¹ * (P * p.val.2 * P⁻¹) = P * (X * p.val.2) * P⁻¹ := by
+          calc P * X * P⁻¹ * (P * p.val.2 * P⁻¹)
+              = P * X * (P⁻¹ * P) * p.val.2 * P⁻¹ := by simp only [Matrix.mul_assoc]
+            _ = P * (X * p.val.2) * P⁻¹ := by
                 rw [hPinvP, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-        have h2 : P * p.1.2 * P⁻¹ * (P * X * P⁻¹) = P * (p.1.2 * X) * P⁻¹ := by
-          calc P * p.1.2 * P⁻¹ * (P * X * P⁻¹)
-              = P * p.1.2 * (P⁻¹ * P) * X * P⁻¹ := by simp only [Matrix.mul_assoc]
-            _ = P * (p.1.2 * X) * P⁻¹ := by
+        have h2 : P * p.val.2 * P⁻¹ * (P * X * P⁻¹) = P * (p.val.2 * X) * P⁻¹ := by
+          calc P * p.val.2 * P⁻¹ * (P * X * P⁻¹)
+              = P * p.val.2 * (P⁻¹ * P) * X * P⁻¹ := by simp only [Matrix.mul_assoc]
+            _ = P * (p.val.2 * X) * P⁻¹ := by
                 rw [hPinvP, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-        have h3 : P * p.1.1 * (W * P⁻¹) = P * (p.1.1 * W) * P⁻¹ := by
+        have h3 : P * p.val.1 * (W * P⁻¹) = P * (p.val.1 * W) * P⁻¹ := by
           simp only [Matrix.mul_assoc]
         rw [h1, h2, h3, ← Matrix.sub_mul, ← Matrix.sub_mul, ← Matrix.mul_sub, ← Matrix.mul_sub]
       rw [hmid, htr_vw, ← Matrix.smul_mul, ← Matrix.mul_smul, hX, Matrix.mul_smul,
         Matrix.smul_mul, Matrix.mul_one, hPPinv]⟩
-  invFun q := ⟨(P⁻¹ * q.1.1, P⁻¹ * q.1.2 * P), by
+  invFun q := ⟨(P⁻¹ * q.val.1, P⁻¹ * q.val.2 * P), by
     have hPPinv : P * P⁻¹ = 1 := Matrix.mul_nonsing_inv P hP
     have hPinvP : P⁻¹ * P = 1 := Matrix.nonsing_inv_mul P hP
     rw [mem_slRaisKer_iff]
-    rcases mem_slRaisKer_iff.mp q.2 with ⟨htr, hW, hX⟩
+    rcases mem_slRaisKer_iff.mp q.property with ⟨htr, hW, hX⟩
     dsimp only
     refine ⟨?_, ?_, ?_⟩
-    · calc (P⁻¹ * q.1.2 * P).trace = (P * (P⁻¹ * q.1.2)).trace := Matrix.trace_mul_comm _ _
-        _ = (P * P⁻¹ * q.1.2).trace := by rw [← Matrix.mul_assoc]
-        _ = q.1.2.trace := by rw [hPPinv, Matrix.one_mul]
+    · calc (P⁻¹ * q.val.2 * P).trace = (P * (P⁻¹ * q.val.2)).trace := Matrix.trace_mul_comm _ _
+        _ = (P * P⁻¹ * q.val.2).trace := by rw [← Matrix.mul_assoc]
+        _ = q.val.2.trace := by rw [hPPinv, Matrix.one_mul]
         _ = 0 := htr
-    · calc W * (P⁻¹ * q.1.2 * P) = (W * P⁻¹ * q.1.2) * P := by simp only [Matrix.mul_assoc]
+    · calc W * (P⁻¹ * q.val.2 * P) = (W * P⁻¹ * q.val.2) * P := by simp only [Matrix.mul_assoc]
         _ = 0 := by rw [hW, Matrix.zero_mul]
-    · have htr_vw : (P⁻¹ * q.1.1 * W).trace = (q.1.1 * (W * P⁻¹)).trace := by
-        calc (P⁻¹ * q.1.1 * W).trace = (P⁻¹ * (q.1.1 * W)).trace := by rw [Matrix.mul_assoc]
-          _ = ((q.1.1 * W) * P⁻¹).trace := Matrix.trace_mul_comm _ _
-          _ = (q.1.1 * (W * P⁻¹)).trace := by rw [Matrix.mul_assoc]
-      have hmid : X * (P⁻¹ * q.1.2 * P) - P⁻¹ * q.1.2 * P * X - P⁻¹ * q.1.1 * W =
-          P⁻¹ * (P * X * P⁻¹ * q.1.2 - q.1.2 * (P * X * P⁻¹) - q.1.1 * (W * P⁻¹)) * P := by
-        have h1 : P⁻¹ * (P * X * P⁻¹ * q.1.2) * P = X * (P⁻¹ * q.1.2 * P) := by
-          calc P⁻¹ * (P * X * P⁻¹ * q.1.2) * P
-              = (P⁻¹ * P) * X * P⁻¹ * q.1.2 * P := by simp only [Matrix.mul_assoc]
-            _ = X * (P⁻¹ * q.1.2 * P) := by
+    · have htr_vw : (P⁻¹ * q.val.1 * W).trace = (q.val.1 * (W * P⁻¹)).trace := by
+        calc (P⁻¹ * q.val.1 * W).trace = (P⁻¹ * (q.val.1 * W)).trace := by rw [Matrix.mul_assoc]
+          _ = ((q.val.1 * W) * P⁻¹).trace := Matrix.trace_mul_comm _ _
+          _ = (q.val.1 * (W * P⁻¹)).trace := by rw [Matrix.mul_assoc]
+      have hmid : X * (P⁻¹ * q.val.2 * P) - P⁻¹ * q.val.2 * P * X - P⁻¹ * q.val.1 * W =
+          P⁻¹ * (P * X * P⁻¹ * q.val.2 - q.val.2 * (P * X * P⁻¹) - q.val.1 * (W * P⁻¹)) * P := by
+        have h1 : P⁻¹ * (P * X * P⁻¹ * q.val.2) * P = X * (P⁻¹ * q.val.2 * P) := by
+          calc P⁻¹ * (P * X * P⁻¹ * q.val.2) * P
+              = (P⁻¹ * P) * X * P⁻¹ * q.val.2 * P := by simp only [Matrix.mul_assoc]
+            _ = X * (P⁻¹ * q.val.2 * P) := by
                 rw [hPinvP, Matrix.one_mul]; simp only [Matrix.mul_assoc]
-        have h2 : P⁻¹ * (q.1.2 * (P * X * P⁻¹)) * P = P⁻¹ * q.1.2 * P * X := by
-          calc P⁻¹ * (q.1.2 * (P * X * P⁻¹)) * P
-              = P⁻¹ * q.1.2 * P * X * (P⁻¹ * P) := by simp only [Matrix.mul_assoc]
-            _ = P⁻¹ * q.1.2 * P * X := by rw [hPinvP, Matrix.mul_one]
-        have h3 : P⁻¹ * (q.1.1 * (W * P⁻¹)) * P = P⁻¹ * q.1.1 * W := by
-          calc P⁻¹ * (q.1.1 * (W * P⁻¹)) * P
-              = P⁻¹ * q.1.1 * W * (P⁻¹ * P) := by simp only [Matrix.mul_assoc]
-            _ = P⁻¹ * q.1.1 * W := by rw [hPinvP, Matrix.mul_one]
+        have h2 : P⁻¹ * (q.val.2 * (P * X * P⁻¹)) * P = P⁻¹ * q.val.2 * P * X := by
+          calc P⁻¹ * (q.val.2 * (P * X * P⁻¹)) * P
+              = P⁻¹ * q.val.2 * P * X * (P⁻¹ * P) := by simp only [Matrix.mul_assoc]
+            _ = P⁻¹ * q.val.2 * P * X := by rw [hPinvP, Matrix.mul_one]
+        have h3 : P⁻¹ * (q.val.1 * (W * P⁻¹)) * P = P⁻¹ * q.val.1 * W := by
+          calc P⁻¹ * (q.val.1 * (W * P⁻¹)) * P
+              = P⁻¹ * q.val.1 * W * (P⁻¹ * P) := by simp only [Matrix.mul_assoc]
+            _ = P⁻¹ * q.val.1 * W := by rw [hPinvP, Matrix.mul_one]
         rw [Matrix.mul_sub, Matrix.mul_sub, Matrix.sub_mul, Matrix.sub_mul, h1, h2, h3]
       rw [hmid, htr_vw, ← Matrix.smul_mul, ← Matrix.mul_smul, hX, Matrix.mul_smul,
         Matrix.smul_mul, Matrix.mul_one, hPinvP]⟩
@@ -140,18 +140,18 @@ noncomputable def slRaisKerConjEquiv {K : Type*} [Field K] {ι κ : Type*} [Fint
     refine Prod.ext ?_ ?_
     · dsimp only; rw [← Matrix.mul_assoc, hPinvP, Matrix.one_mul]
     · dsimp only
-      calc P⁻¹ * (P * p.1.2 * P⁻¹) * P = (P⁻¹ * P) * p.1.2 * (P⁻¹ * P) := by
+      calc P⁻¹ * (P * p.val.2 * P⁻¹) * P = (P⁻¹ * P) * p.val.2 * (P⁻¹ * P) := by
             simp only [Matrix.mul_assoc]
-        _ = p.1.2 := by rw [hPinvP, Matrix.one_mul, Matrix.mul_one]
+        _ = p.val.2 := by rw [hPinvP, Matrix.one_mul, Matrix.mul_one]
   right_inv q := by
     have hPPinv : P * P⁻¹ = 1 := Matrix.mul_nonsing_inv P hP
     apply Subtype.ext
     refine Prod.ext ?_ ?_
     · dsimp only; rw [← Matrix.mul_assoc, hPPinv, Matrix.one_mul]
     · dsimp only
-      calc P * (P⁻¹ * q.1.2 * P) * P⁻¹ = (P * P⁻¹) * q.1.2 * (P * P⁻¹) := by
+      calc P * (P⁻¹ * q.val.2 * P) * P⁻¹ = (P * P⁻¹) * q.val.2 * (P * P⁻¹) := by
             simp only [Matrix.mul_assoc]
-        _ = q.1.2 := by rw [hPPinv, Matrix.one_mul, Matrix.mul_one]
+        _ = q.val.2 := by rw [hPPinv, Matrix.one_mul, Matrix.mul_one]
   map_add' p q := by
     apply Subtype.ext
     refine Prod.ext (by simp [Matrix.mul_add]) (by simp [Matrix.mul_add, Matrix.add_mul])
@@ -188,12 +188,12 @@ noncomputable def slRaisKerBlockStepEquivGen {K : Type*} [Field K] {k m : ℕ}
     (X₂₁ : Matrix (Fin m) (Fin k) K) (X' : Matrix (Fin m) (Fin m) K) :
     SlRaisKer K (blockProj K k m) (Matrix.fromBlocks X₁₁ W' X₂₁ X') ≃ₗ[K] SlRaisKer K W' X' :=
   let X : Matrix (Fin k ⊕ Fin m) (Fin k ⊕ Fin m) K := Matrix.fromBlocks X₁₁ W' X₂₁ X'
-  { toFun := fun p ↦ ⟨(p.1.2.toBlocks₂₁, p.1.2.toBlocks₂₂), by
+  { toFun := fun p ↦ ⟨(p.val.2.toBlocks₂₁, p.val.2.toBlocks₂₂), by
       have hcard_sum : (Fintype.card (Fin k ⊕ Fin m) : K) ≠ 0 := by simpa using hkm
       have hcard_m : (Fintype.card (Fin m) : K) ≠ 0 := by simpa using hm
       rw [mem_slRaisKer_iff_exists_smul_one hcard_m]
-      rcases (mem_slRaisKer_iff_exists_smul_one hcard_sum).mp p.2 with ⟨htr, hW, c, hc⟩
-      set A := p.1.2
+      rcases (mem_slRaisKer_iff_exists_smul_one hcard_sum).mp p.property with ⟨htr, hW, c, hc⟩
+      set A := p.val.2
       have hAeq : A = Matrix.fromBlocks A.toBlocks₁₁ A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂ :=
         (Matrix.fromBlocks_toBlocks A).symm
       have h11 : A.toBlocks₁₁ = 0 := by
@@ -216,7 +216,7 @@ noncomputable def slRaisKerBlockStepEquivGen {K : Type*} [Field K] {k m : ℕ}
       have hp2 : A * X = Matrix.fromBlocks 0 0 (A.toBlocks₂₁ * X₁₁ + A.toBlocks₂₂ * X₂₁)
           (A.toBlocks₂₁ * W' + A.toBlocks₂₂ * X') := by
         conv_lhs => rw [hA]; simp [X, Matrix.fromBlocks_multiply]
-      change X * A - A * X - p.1.1 * blockProj K k m = c • 1 at hc
+      change X * A - A * X - p.val.1 * blockProj K k m = c • 1 at hc
       dsimp only
       refine ⟨htr22, ?_, c, ?_⟩
       · ext i j; have h12' := congrFun (congrFun hc (Sum.inl i)) (Sum.inr j)
@@ -228,29 +228,30 @@ noncomputable def slRaisKerBlockStepEquivGen {K : Type*} [Field K] {k m : ℕ}
         rw [← h22']; abel⟩
     invFun := fun q ↦ ⟨(Matrix.of fun idx j ↦ Sum.casesOn idx
           (fun i ↦
-            (W' * q.1.1 + ((m : K)⁻¹ * (q.1.1 * W').trace) • (1 : Matrix (Fin k) (Fin k) K)) i j)
-          (fun i ↦ (X' * q.1.1 - q.1.1 * X₁₁ - q.1.2 * X₂₁) i j),
-        Matrix.fromBlocks 0 0 q.1.1 q.1.2), by
+            (W' * q.val.1 +
+                ((m : K)⁻¹ * (q.val.1 * W').trace) • (1 : Matrix (Fin k) (Fin k) K)) i j)
+          (fun i ↦ (X' * q.val.1 - q.val.1 * X₁₁ - q.val.2 * X₂₁) i j),
+        Matrix.fromBlocks 0 0 q.val.1 q.val.2), by
       have hcard_sum : (Fintype.card (Fin k ⊕ Fin m) : K) ≠ 0 := by simpa using hkm
       have hcard_m : (Fintype.card (Fin m) : K) ≠ 0 := by simpa using hm
       rw [mem_slRaisKer_iff_exists_smul_one hcard_sum]
-      rcases (mem_slRaisKer_iff_exists_smul_one hcard_m).mp q.2 with ⟨htr, hW', c, hc⟩
-      have hc_eq : c = -(m : K)⁻¹ * (q.1.1 * W').trace := by
+      rcases (mem_slRaisKer_iff_exists_smul_one hcard_m).mp q.property with ⟨htr, hW', c, hc⟩
+      have hc_eq : c = -(m : K)⁻¹ * (q.val.1 * W').trace := by
         have ht := congrArg Matrix.trace hc
-        rw [Matrix.trace_sub, Matrix.trace_sub, Matrix.trace_mul_comm X' q.1.2, sub_self,
+        rw [Matrix.trace_sub, Matrix.trace_sub, Matrix.trace_mul_comm X' q.val.2, sub_self,
           zero_sub, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin, smul_eq_mul] at ht
-        have ht' : (m : K) * c = -(q.1.1 * W').trace := by rw [mul_comm, ← ht]
+        have ht' : (m : K) * c = -(q.val.1 * W').trace := by rw [mul_comm, ← ht]
         calc c = (m : K)⁻¹ * ((m : K) * c) := by rw [← mul_assoc, inv_mul_cancel₀ hm, one_mul]
-          _ = -(m : K)⁻¹ * (q.1.1 * W').trace := by rw [ht']; ring
-      let B : Matrix (Fin k ⊕ Fin m) (Fin k ⊕ Fin m) K := Matrix.fromBlocks 0 0 q.1.1 q.1.2
+          _ = -(m : K)⁻¹ * (q.val.1 * W').trace := by rw [ht']; ring
+      let B : Matrix (Fin k ⊕ Fin m) (Fin k ⊕ Fin m) K := Matrix.fromBlocks 0 0 q.val.1 q.val.2
       dsimp only
       refine ⟨by rw [trace_fromBlocks_eq', Matrix.trace_zero, htr, add_zero],
         by ext i l; rw [blockProj_mul_fromBlocks']; cases l <;> rfl, c, ?_⟩
-      have hp1 : X * B = Matrix.fromBlocks (W' * q.1.1) (W' * q.1.2)
-          (X' * q.1.1) (X' * q.1.2) := by
+      have hp1 : X * B = Matrix.fromBlocks (W' * q.val.1) (W' * q.val.2)
+          (X' * q.val.1) (X' * q.val.2) := by
         simp [X, B, Matrix.fromBlocks_multiply]
-      have hp2 : B * X = Matrix.fromBlocks 0 0 (q.1.1 * X₁₁ + q.1.2 * X₂₁)
-          (q.1.1 * W' + q.1.2 * X') := by
+      have hp2 : B * X = Matrix.fromBlocks 0 0 (q.val.1 * X₁₁ + q.val.2 * X₂₁)
+          (q.val.1 * W' + q.val.2 * X') := by
         simp [X, B, Matrix.fromBlocks_multiply]
       change X * B - B * X - _ * blockProj K k m = c • 1
       ext (i | i) (j | j)
@@ -270,8 +271,8 @@ noncomputable def slRaisKerBlockStepEquivGen {K : Type*} [Field K] {k m : ℕ}
         rw [← hs]; abel⟩
     left_inv := fun p ↦ by
       have hcard_sum : (Fintype.card (Fin k ⊕ Fin m) : K) ≠ 0 := by simpa using hkm
-      rcases (mem_slRaisKer_iff_exists_smul_one hcard_sum).mp p.2 with ⟨_, hW, c, hc⟩
-      set V := p.1.1; set A := p.1.2
+      rcases (mem_slRaisKer_iff_exists_smul_one hcard_sum).mp p.property with ⟨_, hW, c, hc⟩
+      set V := p.val.1; set A := p.val.2
       have hAeq : A = Matrix.fromBlocks A.toBlocks₁₁ A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂ :=
         (Matrix.fromBlocks_toBlocks A).symm
       have h11 : A.toBlocks₁₁ = 0 := by
@@ -389,28 +390,28 @@ noncomputable def kerKrylovMatConjEquiv {K : Type*} [Field K] {n k d : ℕ}
     (P : Matrix (Fin n) (Fin n) K) (hP : IsUnit P.det) :
     LinearMap.ker (krylovMat d W X).mulVecLin ≃ₗ[K]
       LinearMap.ker (krylovMat d (W * P⁻¹) (P * X * P⁻¹)).mulVecLin where
-  toFun v := ⟨P *ᵥ v.1, by
+  toFun v := ⟨P *ᵥ v.val, by
     have hPinvP : P⁻¹ * P = 1 := Matrix.nonsing_inv_mul P hP
     rw [mem_ker_krylovMat_iff]
     intro j
-    have hv := (mem_ker_krylovMat_iff W X v.1).mp v.2 j
+    have hv := (mem_ker_krylovMat_iff W X v.val).mp v.property j
     rw [conj_pow X P hP j.val]
-    calc (W * P⁻¹ * (P * X ^ j.val * P⁻¹)) *ᵥ (P *ᵥ v.1)
-        = (W * (P⁻¹ * P) * X ^ j.val * (P⁻¹ * P)) *ᵥ v.1 := by
+    calc (W * P⁻¹ * (P * X ^ j.val * P⁻¹)) *ᵥ (P *ᵥ v.val)
+        = (W * (P⁻¹ * P) * X ^ j.val * (P⁻¹ * P)) *ᵥ v.val := by
           rw [Matrix.mulVec_mulVec]; simp only [Matrix.mul_assoc]
-      _ = (W * X ^ j.val) *ᵥ v.1 := by rw [hPinvP, Matrix.mul_one, Matrix.mul_one]
+      _ = (W * X ^ j.val) *ᵥ v.val := by rw [hPinvP, Matrix.mul_one, Matrix.mul_one]
       _ = 0 := hv⟩
-  invFun w := ⟨P⁻¹ *ᵥ w.1, by
+  invFun w := ⟨P⁻¹ *ᵥ w.val, by
     have hPPinv : P * P⁻¹ = 1 := Matrix.mul_nonsing_inv P hP
     have hPinvP : P⁻¹ * P = 1 := Matrix.nonsing_inv_mul P hP
     rw [mem_ker_krylovMat_iff]
     intro j
-    have hw := (mem_ker_krylovMat_iff (W * P⁻¹) (P * X * P⁻¹) w.1).mp w.2 j
+    have hw := (mem_ker_krylovMat_iff (W * P⁻¹) (P * X * P⁻¹) w.val).mp w.property j
     rw [conj_pow X P hP j.val] at hw
-    calc (W * X ^ j.val) *ᵥ (P⁻¹ *ᵥ w.1)
-        = (W * (P⁻¹ * P) * X ^ j.val * P⁻¹) *ᵥ w.1 := by
+    calc (W * X ^ j.val) *ᵥ (P⁻¹ *ᵥ w.val)
+        = (W * (P⁻¹ * P) * X ^ j.val * P⁻¹) *ᵥ w.val := by
           rw [hPinvP, Matrix.mul_one, Matrix.mulVec_mulVec, Matrix.mul_assoc]
-      _ = (W * P⁻¹ * (P * X ^ j.val * P⁻¹)) *ᵥ w.1 := by simp only [Matrix.mul_assoc]
+      _ = (W * P⁻¹ * (P * X ^ j.val * P⁻¹)) *ᵥ w.val := by simp only [Matrix.mul_assoc]
       _ = 0 := hw⟩
   left_inv v := by
     apply Subtype.ext; dsimp only
@@ -418,8 +419,8 @@ noncomputable def kerKrylovMatConjEquiv {K : Type*} [Field K] {n k d : ℕ}
   right_inv w := by
     apply Subtype.ext; dsimp only
     rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv P hP, Matrix.one_mulVec]
-  map_add' x y := Subtype.ext (Matrix.mulVec_add P x.1 y.1)
-  map_smul' c x := Subtype.ext (Matrix.mulVec_smul P c x.1)
+  map_add' x y := Subtype.ext (Matrix.mulVec_add P x.val y.val)
+  map_smul' c x := Subtype.ext (Matrix.mulVec_smul P c x.val)
 
 private lemma blockProj_mulVec_elim {K : Type*} [CommRing K] {k m : ℕ}
     (v₁ : Fin k → K) (v₂ : Fin m → K) :
@@ -488,62 +489,62 @@ def kerKrylovMatBlockStepEquiv {K : Type*} [CommRing K] {k m d : ℕ}
     congr 1
     · exact Fintype.sum_equiv finSumFinEquiv.symm _ _ fun _ ↦ rfl
     · simp
-  { toFun := fun v ↦ ⟨fun l ↦ v.1 (finSumFinEquiv (Sum.inr l)), by
+  { toFun := fun v ↦ ⟨fun l ↦ v.val (finSumFinEquiv (Sum.inr l)), by
       rw [mem_ker_krylovMat_iff]
-      have hv : ∀ j : Fin (d + 1), (blockProj K k m * Xb ^ j.val) *ᵥ (v.1 ∘ finSumFinEquiv) = 0 :=
-        fun j ↦ by rw [← hmulVec]; exact (mem_ker_krylovMat_iff Wf Xf v.1).mp v.2 j
-      have hv1 : (fun i : Fin k ↦ v.1 (finSumFinEquiv (Sum.inl i))) = 0 := by
+      have hv : ∀ j : Fin (d + 1), (blockProj K k m * Xb ^ j.val) *ᵥ (v.val ∘ finSumFinEquiv) = 0 :=
+        fun j ↦ by rw [← hmulVec]; exact (mem_ker_krylovMat_iff Wf Xf v.val).mp v.property j
+      have hv1 : (fun i : Fin k ↦ v.val (finSumFinEquiv (Sum.inl i))) = 0 := by
         have h0 := hv 0
         rw [Fin.val_zero, pow_zero, Matrix.mul_one] at h0
-        have heq : v.1 ∘ finSumFinEquiv =
-            Sum.elim (fun i ↦ v.1 (finSumFinEquiv (Sum.inl i)))
-              (fun l ↦ v.1 (finSumFinEquiv (Sum.inr l))) := by
+        have heq : v.val ∘ finSumFinEquiv =
+            Sum.elim (fun i ↦ v.val (finSumFinEquiv (Sum.inl i)))
+              (fun l ↦ v.val (finSumFinEquiv (Sum.inr l))) := by
           ext (i | l) <;> rfl
         rw [heq, blockProj_mulVec_elim] at h0
         exact h0
-      have hv_elim : v.1 ∘ finSumFinEquiv =
-          Sum.elim (0 : Fin k → K) (fun l ↦ v.1 (finSumFinEquiv (Sum.inr l))) := by
+      have hv_elim : v.val ∘ finSumFinEquiv =
+          Sum.elim (0 : Fin k → K) (fun l ↦ v.val (finSumFinEquiv (Sum.inr l))) := by
         ext (i | l)
         · exact congrFun hv1 i
         · rfl
       have hrec : ∀ j : ℕ, j < d →
-          (W' * X' ^ j) *ᵥ (fun l ↦ v.1 (finSumFinEquiv (Sum.inr l))) = 0 := by
+          (W' * X' ^ j) *ᵥ (fun l ↦ v.val (finSumFinEquiv (Sum.inr l))) = 0 := by
         intro j
         induction j using Nat.strong_induction_on with
         | ind j ih =>
           intro hjd
           have hstep := fromBlocks_pow_mulVec_zero_elim X₁₁ W' X₂₁ X'
-            (fun l ↦ v.1 (finSumFinEquiv (Sum.inr l))) j (fun r hr ↦ ih r hr (by omega))
+            (fun l ↦ v.val (finSumFinEquiv (Sum.inr l))) j (fun r hr ↦ ih r hr (by omega))
           have hnext := hv ⟨j + 1, by omega⟩
           rw [hv_elim, ← Matrix.mulVec_mulVec, pow_succ', ← Matrix.mulVec_mulVec, hstep,
             fromBlocks_mulVec_zero_elim, blockProj_mulVec_elim, Matrix.mulVec_mulVec] at hnext
           exact hnext
       exact fun j ↦ hrec j.val j.isLt⟩
-    invFun := fun u ↦ ⟨Sum.elim (0 : Fin k → K) u.1 ∘ finSumFinEquiv.symm, by
+    invFun := fun u ↦ ⟨Sum.elim (0 : Fin k → K) u.val ∘ finSumFinEquiv.symm, by
       rw [mem_ker_krylovMat_iff]
       intro j
       rw [hmulVec]
-      have hcomp : (Sum.elim (0 : Fin k → K) u.1 ∘ finSumFinEquiv.symm) ∘ finSumFinEquiv =
-          Sum.elim (0 : Fin k → K) u.1 := by
+      have hcomp : (Sum.elim (0 : Fin k → K) u.val ∘ finSumFinEquiv.symm) ∘ finSumFinEquiv =
+          Sum.elim (0 : Fin k → K) u.val := by
         ext x; simp
       rw [hcomp]
-      have hu := (mem_ker_krylovMat_iff W' X' u.1).mp u.2
+      have hu := (mem_ker_krylovMat_iff W' X' u.val).mp u.property
       rcases j with ⟨_ | r, hr⟩
       · rw [pow_zero, Matrix.mul_one, blockProj_mulVec_elim]
-      · have hstep := fromBlocks_pow_mulVec_zero_elim X₁₁ W' X₂₁ X' u.1 r
+      · have hstep := fromBlocks_pow_mulVec_zero_elim X₁₁ W' X₂₁ X' u.val r
           (fun t ht ↦ hu ⟨t, by omega⟩)
         rw [← Matrix.mulVec_mulVec, pow_succ', ← Matrix.mulVec_mulVec, hstep,
           fromBlocks_mulVec_zero_elim, blockProj_mulVec_elim, Matrix.mulVec_mulVec]
         exact hu ⟨r, by omega⟩⟩
     left_inv := fun v ↦ by
       apply Subtype.ext
-      have hv0 := (mem_ker_krylovMat_iff Wf Xf v.1).mp v.2 0
+      have hv0 := (mem_ker_krylovMat_iff Wf Xf v.val).mp v.property 0
       rw [hmulVec, Fin.val_zero, pow_zero, Matrix.mul_one] at hv0
-      have hv1 : ∀ i : Fin k, v.1 (finSumFinEquiv (Sum.inl i)) = 0 := by
+      have hv1 : ∀ i : Fin k, v.val (finSumFinEquiv (Sum.inl i)) = 0 := by
         intro i
-        have heq : v.1 ∘ finSumFinEquiv =
-            Sum.elim (fun i ↦ v.1 (finSumFinEquiv (Sum.inl i)))
-              (fun l ↦ v.1 (finSumFinEquiv (Sum.inr l))) := by
+        have heq : v.val ∘ finSumFinEquiv =
+            Sum.elim (fun i ↦ v.val (finSumFinEquiv (Sum.inl i)))
+              (fun l ↦ v.val (finSumFinEquiv (Sum.inr l))) := by
           ext (a | b) <;> rfl
         rw [heq, blockProj_mulVec_elim] at hv0
         exact congrFun hv0 i
@@ -601,7 +602,7 @@ private theorem exists_inv_mul_eq_stepW {K : Type*} [Field K] {k m : ℕ}
     have hUmem : (∑ i : Fin k, c (finSumFinEquiv (Sum.inl i)) • W i) ∈ U :=
       Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
     have hCmem : (∑ l : Fin m, c (finSumFinEquiv (Sum.inr l)) • (bC l : Fin (k + m) → K)) ∈ C :=
-      Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _ (bC l).2
+      Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _ (bC l).property
     have hneg : (∑ i : Fin k, c (finSumFinEquiv (Sum.inl i)) • W i) =
         -(∑ l : Fin m, c (finSumFinEquiv (Sum.inr l)) • (bC l : Fin (k + m) → K)) :=
       eq_neg_of_add_eq_zero_left hsplit
@@ -637,8 +638,8 @@ private theorem exists_inv_mul_eq_stepW {K : Type*} [Field K] {k m : ℕ}
         have hcomp : eT.symm (Pᵀ *ᵥ Pi.single j (1 : K)) = Pi.single j (1 : K) :=
           eT.symm_apply_apply (Pi.single j 1)
         have hQmv : Q *ᵥ (Pᵀ *ᵥ Pi.single j (1 : K)) = eT.symm (Pᵀ *ᵥ Pi.single j (1 : K)) := by
-          change Matrix.toLin' Q (Pᵀ *ᵥ Pi.single j 1) = eT.symm.toLinearMap (Pᵀ *ᵥ Pi.single j 1)
-          rw [Matrix.toLin'_toMatrix']
+          change Q.mulVecLin (Pᵀ *ᵥ Pi.single j 1) = eT.symm.toLinearMap (Pᵀ *ᵥ Pi.single j 1)
+          rw [LinearMap.mulVecLin_toMatrix']
         have h1 := congrFun (hQmv.trans hcomp) i
         rw [Matrix.mulVec_mulVec] at h1
         simpa [Matrix.mulVec_single, Matrix.one_apply, Pi.single_apply, eq_comm] using h1
@@ -728,8 +729,8 @@ theorem finrank_slRaisKer_of_ker_mulVecLin_eq_bot {K : Type*} [Field K] {k n : �
     have hcomp : L_lin (W *ᵥ Pi.single j (1 : K)) = Pi.single j (1 : K) :=
       LinearMap.congr_fun hL_lin (Pi.single j 1)
     have hLmv : L *ᵥ (W *ᵥ Pi.single j (1 : K)) = L_lin (W *ᵥ Pi.single j (1 : K)) := by
-      change Matrix.toLin' L (W *ᵥ Pi.single j 1) = L_lin (W *ᵥ Pi.single j 1)
-      rw [Matrix.toLin'_toMatrix']
+      change L.mulVecLin (W *ᵥ Pi.single j 1) = L_lin (W *ᵥ Pi.single j 1)
+      rw [LinearMap.mulVecLin_toMatrix']
     have h1 := congrFun (hLmv.trans hcomp) i
     rw [Matrix.mulVec_mulVec] at h1
     simpa [Matrix.mulVec_single, Matrix.one_apply, Pi.single_apply, eq_comm] using h1
@@ -744,27 +745,27 @@ theorem finrank_slRaisKer_of_ker_mulVecLin_eq_bot {K : Type*} [Field K] {k n : �
           smul_smul, RingHom.id_apply] }
   -- `SlRaisKer K W X ≃ₗ[K] ker Ψ`.
   let eKer : SlRaisKer K W X ≃ₗ[K] LinearMap.ker Ψ :=
-    { toFun := fun p ↦ ⟨p.1.1, by
+    { toFun := fun p ↦ ⟨p.val.1, by
         rw [LinearMap.mem_ker]
-        have hA := hA0 p.1 p.2
-        rcases (mem_slRaisKer_iff_exists_smul_one hcard).mp p.2 with ⟨_, _, c, hc⟩
+        have hA := hA0 p.val p.property
+        rcases (mem_slRaisKer_iff_exists_smul_one hcard).mp p.property with ⟨_, _, c, hc⟩
         rw [hA, Matrix.mul_zero, Matrix.zero_mul, sub_zero, zero_sub] at hc
-        have hVW : p.1.1 * W = (-c) • (1 : Matrix (Fin n) (Fin n) K) := by
+        have hVW : p.val.1 * W = (-c) • (1 : Matrix (Fin n) (Fin n) K) := by
           rw [neg_smul]; exact neg_eq_iff_eq_neg.mp hc
-        change p.1.1 * W - ((p.1.1 * W).trace / (n : K)) • 1 = 0
+        change p.val.1 * W - ((p.val.1 * W).trace / (n : K)) • 1 = 0
         rw [hVW, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin, smul_eq_mul,
           mul_div_cancel_right₀ _ hn, sub_self]⟩
-      invFun := fun V ↦ ⟨(V.1, 0), by
+      invFun := fun V ↦ ⟨(V.val, 0), by
         rw [mem_slRaisKer_iff_exists_smul_one hcard]
         dsimp only
-        refine ⟨Matrix.trace_zero _ _, Matrix.mul_zero _, -((V.1 * W).trace / (n : K)), ?_⟩
-        have hV : V.1 * W - ((V.1 * W).trace / (n : K)) • (1 : Matrix (Fin n) (Fin n) K) = 0 :=
-          LinearMap.mem_ker.mp V.2
+        refine ⟨Matrix.trace_zero _ _, Matrix.mul_zero _, -((V.val * W).trace / (n : K)), ?_⟩
+        have hV : V.val * W - ((V.val * W).trace / (n : K)) • (1 : Matrix (Fin n) (Fin n) K) = 0 :=
+          LinearMap.mem_ker.mp V.property
         have hVW := sub_eq_zero.mp hV
         rw [Matrix.mul_zero, Matrix.zero_mul, sub_zero, zero_sub, neg_smul, ← hVW]⟩
       left_inv := fun p ↦ by
         apply Subtype.ext
-        exact Prod.ext rfl (hA0 p.1 p.2).symm
+        exact Prod.ext rfl (hA0 p.val p.property).symm
       right_inv := fun _ ↦ by apply Subtype.ext; rfl
       map_add' := fun _ _ ↦ by apply Subtype.ext; rfl
       map_smul' := fun _ _ ↦ by apply Subtype.ext; rfl }
@@ -811,7 +812,7 @@ theorem finrank_slRaisKer_fin_one {K : Type*} [Field K] {k : ℕ}
     (W : Matrix (Fin k) (Fin 1) K) (X : Matrix (Fin 1) (Fin 1) K) :
     Module.finrank K (SlRaisKer K W X) = k := by
   let e : SlRaisKer K W X ≃ₗ[K] (Fin k → K) :=
-    { toFun := fun p j ↦ p.1.1 0 j
+    { toFun := fun p j ↦ p.val.1 0 j
       invFun := fun v ↦ ⟨(Matrix.of fun _ j ↦ v j, 0), by
         rw [mem_slRaisKer_iff]
         refine ⟨Matrix.trace_zero _ _, Matrix.mul_zero _, ?_⟩
@@ -822,12 +823,12 @@ theorem finrank_slRaisKer_fin_one {K : Type*} [Field K] {k : ℕ}
         simp [Matrix.trace, Matrix.diag]⟩
       left_inv := fun p ↦ by
         apply Subtype.ext
-        have hA0 : p.1.2 = 0 := by
+        have hA0 : p.val.2 = 0 := by
           ext i j
           have hi : i = 0 := Subsingleton.elim i 0
           have hj : j = 0 := Subsingleton.elim j 0
           subst hi hj
-          simpa [Matrix.trace, Matrix.diag] using (mem_slRaisKer_iff.mp p.2).1
+          simpa [Matrix.trace, Matrix.diag] using (mem_slRaisKer_iff.mp p.property).1
         refine Prod.ext ?_ hA0.symm
         ext i j
         have hi : i = 0 := Subsingleton.elim i 0
@@ -856,10 +857,10 @@ theorem finrank_slRaisKer_of_finrank_ker_krylovMat_le_one {K : Type*} [Field K] 
     have hker₀ : Module.finrank K (LinearMap.ker (krylovMat (d + 1) W₀ X₀).mulVecLin) ≤ 1 := by
       let eK : LinearMap.ker (krylovMat (d + 1) W₀ X₀).mulVecLin ≃ₗ[K]
           LinearMap.ker (krylovMat (d + 1) W X).mulVecLin :=
-        { toFun := fun v ↦ ⟨v.1 ∘ eIdx.symm, by
+        { toFun := fun v ↦ ⟨v.val ∘ eIdx.symm, by
             rw [mem_ker_krylovMat_iff]
             intro j
-            have hv := (mem_ker_krylovMat_iff W₀ X₀ v.1).mp v.2 j
+            have hv := (mem_ker_krylovMat_iff W₀ X₀ v.val).mp v.property j
             have hpow : ∀ r, X₀ ^ r = (X ^ r).submatrix eIdx eIdx := by
               intro r; induction r with
               | zero => ext a b; simp [Matrix.one_apply]
@@ -876,10 +877,10 @@ theorem finrank_slRaisKer_of_finrank_ker_krylovMat_le_one {K : Type*} [Field K] 
             refine (Fintype.sum_equiv eIdx _ _ fun l ↦ ?_).symm
             congr 1
             exact Fintype.sum_equiv eIdx _ _ fun _ ↦ rfl⟩
-          invFun := fun u ↦ ⟨u.1 ∘ eIdx, by
+          invFun := fun u ↦ ⟨u.val ∘ eIdx, by
             rw [mem_ker_krylovMat_iff]
             intro j
-            have hu := (mem_ker_krylovMat_iff W X u.1).mp u.2 j
+            have hu := (mem_ker_krylovMat_iff W X u.val).mp u.property j
             have hpow : ∀ r, X₀ ^ r = (X ^ r).submatrix eIdx eIdx := by
               intro r; induction r with
               | zero => ext a b; simp [Matrix.one_apply]

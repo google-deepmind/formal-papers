@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.ProductAnova.WienerSpace
 public import TauCeti.Analysis.InnerProductSpace.L2.Pi
 public import TauCeti.MeasureTheory.Constructions.Pi
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 import TauCeti.Analysis.InnerProductSpace.Parseval
 
@@ -51,6 +51,11 @@ coordinate-independent continuous representatives.
   `MeasureTheory.wienerContinuousRep_anovaTerm_ae_eq`,
   `MeasureTheory.wienerContinuousRep_anovaTrunc_ae_eq`: Wiener–ANOVA norm additivity and continuous
   coordinate-independent representatives.
+
+## References
+
+* Daniel Potts, Pascal Schröter, *ANOVA approximation with mixed tensor product basis on
+  scattered points*, arXiv:2306.09174 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,7 +262,7 @@ theorem anovaTerm_comp_anovaTerm_of_ne {u v : Finset ι} (huv : u ≠ v)
     anovaTerm μ b u (anovaTerm μ b v f) = 0 := by
   classical
   refine (TauCeti.piHilbertBasis b).repr.injective (lp.ext (funext fun k ↦ ?_))
-  rw [repr_anovaTerm, map_zero, lp.coeFn_zero, Pi.zero_apply]
+  rw [repr_anovaTerm, map_zero, FunLike.coe_zero, Pi.zero_apply]
   split_ifs with hku
   · exact repr_anovaTerm_of_coeffSupp_ne μ b f (fun hkv ↦ huv (hku.symm.trans hkv))
   · rfl
@@ -282,7 +287,7 @@ the product basis expansion of `f` restricted to multi-indices with coordinate s
 theorem hasSum_anovaTerm (u : Finset ι) (f : Lp ℂ 2 (Measure.pi μ)) :
     HasSum
       (fun k : {k : ∀ i, κ i // Function.coeffSupp k = u} ↦
-        (TauCeti.piHilbertBasis b).repr f k.1 • TauCeti.piHilbertBasis b k.1)
+        (TauCeti.piHilbertBasis b).repr f k.val • TauCeti.piHilbertBasis b k.val)
       (anovaTerm μ b u f) := by
   have hfull := (TauCeti.piHilbertBasis b).hasSum_repr (anovaTerm μ b u f)
   have hsub :
@@ -297,19 +302,19 @@ theorem hasSum_anovaTerm (u : Finset ι) (f : Lp ℂ 2 (Measure.pi μ)) :
     simp [repr_anovaTerm_of_coeffSupp_ne μ b f hne]
   have hres := (hasSum_subtype_iff_of_support_subset hsub).mpr hfull
   refine hres.congr_fun fun k ↦ ?_
-  simp [repr_anovaTerm_of_coeffSupp_eq μ b f k.2]
+  simp [repr_anovaTerm_of_coeffSupp_eq μ b f k.property]
 
 /-- **Parseval identity for a single ANOVA term.** -/
 theorem norm_sq_anovaTerm_eq_tsum (u : Finset ι) (f : Lp ℂ 2 (Measure.pi μ)) :
     ‖anovaTerm μ b u f‖ ^ 2 =
       ∑' k : {k : ∀ i, κ i // Function.coeffSupp k = u},
-        ‖(TauCeti.piHilbertBasis b).repr f k.1‖ ^ 2 := by
+        ‖(TauCeti.piHilbertBasis b).repr f k.val‖ ^ 2 := by
   have hparseval :
       HasSum
         (fun k : ∀ i, κ i ↦ ‖(TauCeti.piHilbertBasis b).repr (anovaTerm μ b u f) k‖ ^ 2)
         (‖anovaTerm μ b u f‖ ^ 2) := by
     simpa only [HilbertBasis.repr_apply_apply] using
-      (TauCeti.piHilbertBasis b).hasSum_norm_sq_inner (anovaTerm μ b u f)
+      (TauCeti.piHilbertBasis b).hasSum_norm_inner_sq (anovaTerm μ b u f)
   have hsub :
       Function.support
         (fun k : ∀ i, κ i ↦ ‖(TauCeti.piHilbertBasis b).repr (anovaTerm μ b u f) k‖ ^ 2) ⊆
@@ -320,7 +325,7 @@ theorem norm_sq_anovaTerm_eq_tsum (u : Finset ι) (f : Lp ℂ 2 (Measure.pi μ))
     simp [repr_anovaTerm_of_coeffSupp_ne μ b f hne]
   have hres := (hasSum_subtype_iff_of_support_subset hsub).mpr hparseval
   refine hres.tsum_eq.symm.trans (tsum_congr fun k ↦ ?_)
-  simp [repr_anovaTerm_of_coeffSupp_eq μ b f k.2]
+  simp [repr_anovaTerm_of_coeffSupp_eq μ b f k.property]
 
 /-- **Orthogonal ANOVA decomposition.** Every `f ∈ L²(Measure.pi μ)` is the finite sum of its
 ANOVA terms over all subsets `u : Finset ι`. -/
@@ -328,7 +333,7 @@ theorem sum_anovaTerm_eq (f : Lp ℂ 2 (Measure.pi μ)) :
     ∑ u : Finset ι, anovaTerm μ b u f = f := by
   classical
   refine (TauCeti.piHilbertBasis b).repr.injective (lp.ext (funext fun k ↦ ?_))
-  rw [map_sum, lp.coeFn_sum, Finset.sum_apply]
+  rw [map_sum, FunLike.coe_sum, Finset.sum_apply]
   rw [Finset.sum_eq_single (Function.coeffSupp k)]
   · exact repr_anovaTerm_of_coeffSupp_eq μ b f rfl
   · intro u _ hu
@@ -406,7 +411,7 @@ theorem repr_anovaTrunc [DecidableEq ι] (U : Finset (Finset ι)) (f : Lp ℂ 2 
     (k : ∀ i, κ i) :
     (TauCeti.piHilbertBasis b).repr (anovaTrunc μ b U f) k =
       if Function.coeffSupp k ∈ U then (TauCeti.piHilbertBasis b).repr f k else 0 := by
-  rw [anovaTrunc_apply, map_sum, lp.coeFn_sum, Finset.sum_apply]
+  rw [anovaTrunc_apply, map_sum, FunLike.coe_sum, Finset.sum_apply]
   simp_rw [repr_anovaTerm]
   split_ifs with hk
   · rw [Finset.sum_eq_single (Function.coeffSupp k)]
@@ -487,16 +492,16 @@ theorem coeFn_piHilbertBasis_mem_range_compMeasurePreserving
     TauCeti.piHilbertBasis b k ∈
       LinearMap.range
         (Lp.compMeasurePreservingₗᵢ (E := ℂ) (p := 2) ℂ
-          (fun x : ∀ i, α i ↦ fun i : {i // i ∈ u} ↦ x i.1)
+          (fun x : ∀ i, α i ↦ fun i : {i // i ∈ u} ↦ x i.val)
           (TauCeti.measurePreserving_pi_comp_embedding μ
             ⟨Subtype.val, Subtype.val_injective⟩)).toLinearMap := by
   classical
-  let proj : (∀ i, α i) → ∀ i : {i // i ∈ u}, α i.1 := fun x i ↦ x i.1
+  let proj : (∀ i, α i) → ∀ i : {i // i ∈ u}, α i.val := fun x i ↦ x i.val
   have hmp :
-      MeasurePreserving proj (Measure.pi μ) (Measure.pi fun i : {i // i ∈ u} ↦ μ i.1) :=
+      MeasurePreserving proj (Measure.pi μ) (Measure.pi fun i : {i // i ∈ u} ↦ μ i.val) :=
     TauCeti.measurePreserving_pi_comp_embedding μ ⟨Subtype.val, Subtype.val_injective⟩
-  let fsub : ∀ i : {i // i ∈ u}, Lp ℂ 2 (μ i.1) := fun i ↦ b i.1 (k i.1)
-  let v : Lp ℂ 2 (Measure.pi fun i : {i // i ∈ u} ↦ μ i.1) := TauCeti.L2piMul fsub
+  let fsub : ∀ i : {i // i ∈ u}, Lp ℂ 2 (μ i.val) := fun i ↦ b i.val (k i.val)
+  let v : Lp ℂ 2 (Measure.pi fun i : {i // i ∈ u} ↦ μ i.val) := TauCeti.L2piMul fsub
   refine ⟨v, ?_⟩
   change Lp.compMeasurePreservingₗᵢ ℂ proj hmp v = TauCeti.piHilbertBasis b k
   rw [Lp.compMeasurePreservingₗᵢ_apply]
@@ -518,7 +523,7 @@ theorem coeFn_piHilbertBasis_mem_range_compMeasurePreserving
     TauCeti.coeFn_piHilbertBasis b k, hae0] with x hx1 hx2 hx3 hx0
   rw [hx1, hx2, hx3]
   dsimp only [Function.comp_apply, proj, fsub]
-  have hprod : ∏ i : {i // i ∈ u}, b i.1 (k i.1) (x i.1) = ∏ i ∈ u, b i (k i) (x i) :=
+  have hprod : ∏ i : {i // i ∈ u}, b i.val (k i.val) (x i.val) = ∏ i ∈ u, b i (k i) (x i) :=
     Finset.prod_coe_sort u fun i ↦ b i (k i) (x i)
   rw [hprod]
   exact Finset.prod_subset (Finset.subset_univ u) fun i _ hni ↦ hx0 i hni
@@ -529,16 +534,16 @@ private theorem mem_range_compMeasurePreserving_of_mem_anovaSubmodule
     f ∈
       LinearMap.range
         (Lp.compMeasurePreservingₗᵢ (E := ℂ) (p := 2) ℂ
-          (fun x : ∀ i, α i ↦ fun i : {i // i ∈ u} ↦ x i.1)
+          (fun x : ∀ i, α i ↦ fun i : {i // i ∈ u} ↦ x i.val)
           (TauCeti.measurePreserving_pi_comp_embedding μ
             ⟨Subtype.val, Subtype.val_injective⟩)).toLinearMap := by
   let T := Lp.compMeasurePreservingₗᵢ (E := ℂ) (p := 2) ℂ
-    (fun x : ∀ i, α i ↦ fun i : {i // i ∈ u} ↦ x i.1)
+    (fun x : ∀ i, α i ↦ fun i : {i // i ∈ u} ↦ x i.val)
     (TauCeti.measurePreserving_pi_comp_embedding μ ⟨Subtype.val, Subtype.val_injective⟩)
   have hclosed : IsClosed (LinearMap.range T.toLinearMap : Set (Lp ℂ 2 (Measure.pi μ))) := by
     have hset : (LinearMap.range T.toLinearMap : Set (Lp ℂ 2 (Measure.pi μ))) = Set.range ⇑T := by
       ext y
-      simp [LinearMap.mem_range]
+      simp
     rw [hset]
     exact T.isometry.isClosedEmbedding.isClosed_range
   have hle : anovaSubmodule μ b u ≤ LinearMap.range T.toLinearMap := by
@@ -556,12 +561,12 @@ theorem exists_dependsOn_coeFn_of_mem_anovaSubmodule
     {u : Finset ι} {f : Lp ℂ 2 (Measure.pi μ)} (hf : f ∈ anovaSubmodule μ b u) :
     ∃ g : (∀ i, α i) → ℂ,
       Measurable g ∧ g =ᵐ[Measure.pi μ] ⇑f ∧ DependsOn g (u : Set ι) := by
-  let proj : (∀ i, α i) → ∀ i : {i // i ∈ u}, α i.1 := fun x i ↦ x i.1
+  let proj : (∀ i, α i) → ∀ i : {i // i ∈ u}, α i.val := fun x i ↦ x i.val
   have hmp :
-      MeasurePreserving proj (Measure.pi μ) (Measure.pi fun i : {i // i ∈ u} ↦ μ i.1) :=
+      MeasurePreserving proj (Measure.pi μ) (Measure.pi fun i : {i // i ∈ u} ↦ μ i.val) :=
     TauCeti.measurePreserving_pi_comp_embedding μ ⟨Subtype.val, Subtype.val_injective⟩
   obtain ⟨v, hv⟩ := mem_range_compMeasurePreserving_of_mem_anovaSubmodule μ b hb0 hf
-  let v₀ : (∀ i : {i // i ∈ u}, α i.1) → ℂ := (Lp.aestronglyMeasurable v).mk v
+  let v₀ : (∀ i : {i // i ∈ u}, α i.val) → ℂ := (Lp.aestronglyMeasurable v).mk v
   refine ⟨v₀ ∘ proj, (Lp.aestronglyMeasurable v).stronglyMeasurable_mk.measurable.comp
     hmp.measurable, ?_, ?_⟩
   · have hv' : Lp.compMeasurePreserving proj hmp v = f := by
@@ -573,7 +578,7 @@ theorem exists_dependsOn_coeFn_of_mem_anovaSubmodule
     exact (hmp.quasiMeasurePreserving.ae_eq_comp
       (Lp.aestronglyMeasurable v).ae_eq_mk.symm).trans hae
   · intro x y hxy
-    have hproj : proj x = proj y := funext fun i ↦ hxy i.1 i.2
+    have hproj : proj x = proj y := funext fun i ↦ hxy i.val i.property
     simp [Function.comp_apply, hproj]
 
 /-- **Coordinate independence of ANOVA terms.** Under `hb0`, `anovaTerm μ b u f` admits a
@@ -773,11 +778,11 @@ sum of squared basis coordinates over all nonzero multi-indices `k ≠ 0`. -/
 theorem probVariance_eq_tsum_ne_zero (hb0 : ∀ i, ∀ᵐ x ∂μ i, b i 0 x = 1)
     (f : Lp ℂ 2 (Measure.pi μ)) :
     probVariance (Measure.pi μ) f =
-      ∑' k : {k : ∀ i, κ i // k ≠ 0}, ‖(TauCeti.piHilbertBasis b).repr f k.1‖ ^ 2 := by
+      ∑' k : {k : ∀ i, κ i // k ≠ 0}, ‖(TauCeti.piHilbertBasis b).repr f k.val‖ ^ 2 := by
   have hsum :
       HasSum (fun k : ∀ i, κ i ↦ ‖(TauCeti.piHilbertBasis b).repr f k‖ ^ 2) (‖f‖ ^ 2) := by
     simpa only [HilbertBasis.repr_apply_apply] using
-      (TauCeti.piHilbertBasis b).hasSum_norm_sq_inner f
+      (TauCeti.piHilbertBasis b).hasSum_norm_inner_sq f
   have hsplit := hsum.summable.sum_add_tsum_compl (s := ({0} : Finset (∀ i, κ i)))
   rw [Finset.sum_singleton, hsum.tsum_eq] at hsplit
   have hvar :
@@ -786,14 +791,14 @@ theorem probVariance_eq_tsum_ne_zero (hb0 : ∀ i, ∀ᵐ x ∂μ i, b i 0 x = 1
     rw [probVariance_eq_norm_sq_sub_norm_probMean_sq, repr_piHilbertBasis_zero_eq_probMean μ b hb0]
   have heq :
       (∑' x : ↑(({0} : Finset (∀ i, κ i)) : Set (∀ i, κ i))ᶜ,
-          ‖(TauCeti.piHilbertBasis b).repr f x.1‖ ^ 2) =
-        ∑' k : {k : ∀ i, κ i // k ≠ 0}, ‖(TauCeti.piHilbertBasis b).repr f k.1‖ ^ 2 := by
+          ‖(TauCeti.piHilbertBasis b).repr f x.val‖ ^ 2) =
+        ∑' k : {k : ∀ i, κ i // k ≠ 0}, ‖(TauCeti.piHilbertBasis b).repr f k.val‖ ^ 2 := by
     let e : {k : ∀ i, κ i // k ≠ 0} ≃ ↑(({0} : Finset (∀ i, κ i)) : Set (∀ i, κ i))ᶜ :=
-      { toFun := fun k ↦ ⟨k.1, by simp [k.2]⟩
-        invFun := fun k ↦ ⟨k.1, by simpa using k.2⟩
+      { toFun := fun k ↦ ⟨k.val, by simp [k.property]⟩
+        invFun := fun k ↦ ⟨k.val, by simpa using k.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    exact (e.tsum_eq fun k ↦ ‖(TauCeti.piHilbertBasis b).repr f k.1‖ ^ 2).symm
+    exact (e.tsum_eq fun k ↦ ‖(TauCeti.piHilbertBasis b).repr f k.val‖ ^ 2).symm
   linarith
 
 variable [∀ i, DecidableEq (κ i)]
@@ -814,7 +819,7 @@ theorem anovaTerm_empty_eq (hb0 : ∀ i, ∀ᵐ x ∂μ i, b i 0 x = 1)
   classical
   refine (TauCeti.piHilbertBasis b).repr.injective (lp.ext (funext fun k ↦ ?_))
   rw [map_smul, repr_anovaTerm]
-  simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, Function.coeffSupp_eq_empty_iff]
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Function.coeffSupp_eq_empty_iff]
   split_ifs with hk
   · subst hk
     rw [repr_piHilbertBasis_zero_eq_probMean μ b hb0,
@@ -972,7 +977,7 @@ theorem mem_wienerSubmodule_anovaTerm {f : Lp ℂ 2 (Measure.pi μ)}
 theorem wienerNorm_anovaTerm_eq_tsum (u : Finset ι) (f : Lp ℂ 2 (Measure.pi μ)) :
     wienerNorm (TauCeti.piHilbertBasis b) (anovaTerm μ b u f) =
       ∑' k : {k : ∀ i, κ i // Function.coeffSupp k = u},
-        ‖(TauCeti.piHilbertBasis b).repr f k.1‖ := by
+        ‖(TauCeti.piHilbertBasis b).repr f k.val‖ := by
   classical
   rw [wienerNorm_def]
   have hind :
@@ -1143,14 +1148,14 @@ theorem dependsOn_wienerContinuousRep_anovaTerm
         piContinuousMap φ k) x =
         ∑' k, basisCoeff (TauCeti.piHilbertBasis b) (anovaTerm μ b u f) k *
           piContinuousMap φ k x := by
-    simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+    simpa only [ContinuousMap.evalCLM_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       using (ContinuousMap.evalCLM ℂ (M := ℂ) x).map_tsum hsum
   have hevalY :
       (∑' k, basisCoeff (TauCeti.piHilbertBasis b) (anovaTerm μ b u f) k •
         piContinuousMap φ k) y =
         ∑' k, basisCoeff (TauCeti.piHilbertBasis b) (anovaTerm μ b u f) k *
           piContinuousMap φ k y := by
-    simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+    simpa only [ContinuousMap.evalCLM_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       using (ContinuousMap.evalCLM ℂ (M := ℂ) y).map_tsum hsum
   rw [hevalX, hevalY]
   refine tsum_congr fun k ↦ ?_
@@ -1182,14 +1187,14 @@ theorem dependsOn_wienerContinuousRep_anovaTrunc
         piContinuousMap φ k) x =
         ∑' k, basisCoeff (TauCeti.piHilbertBasis b) (anovaTrunc μ b U f) k *
           piContinuousMap φ k x := by
-    simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+    simpa only [ContinuousMap.evalCLM_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       using (ContinuousMap.evalCLM ℂ (M := ℂ) x).map_tsum hsum
   have hevalY :
       (∑' k, basisCoeff (TauCeti.piHilbertBasis b) (anovaTrunc μ b U f) k •
         piContinuousMap φ k) y =
         ∑' k, basisCoeff (TauCeti.piHilbertBasis b) (anovaTrunc μ b U f) k *
           piContinuousMap φ k y := by
-    simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+    simpa only [ContinuousMap.evalCLM_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       using (ContinuousMap.evalCLM ℂ (M := ℂ) y).map_tsum hsum
   rw [hevalX, hevalY]
   refine tsum_congr fun k ↦ ?_

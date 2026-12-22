@@ -9,28 +9,31 @@ public import TauCeti.Topology.Category.TopCat.Limits.Homotopy
 public import TauCeti.Topology.Category.TopCat.Pushout
 public import TauCeti.Topology.Category.TopCat.WeakEquivalence
 
-/-!
-# Anodyne Extensions Realize to Weak Homotopy Equivalences
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
+import TauCeti.Geometry.Convex.ConvexSpace.SimplexHorn
 
-This module proves that every anodyne extension `f : X ⟶ Y` of simplicial sets realizes under
-`SSet.toTop` to a weak homotopy equivalence in `TopCat.{u}`
-(`SSet.toTop_weakEquivalence_of_anodyneExtensions`), and therefore belongs to
-`HomotopicalAlgebra.weakEquivalences SSet.{u}` (`SSet.weakEquivalence_of_anodyneExtensions`).
+/-!
+# Closed Strong Deformation Retracts, Horns, and Anodyne Weak Equivalences
+
+This module develops topological closed strong deformation retracts (`SSet.IsClosedSDR`) in
+`TopCat.{u}`, shows that realized horn inclusions are closed strong deformation retracts and that
+sequential colimits of closed-embedding weak homotopy equivalences between `T1` spaces are weak
+homotopy equivalences, and exposes `SSet.weakEquivalence_of_anodyneExtensions` via upstream
+`SSet.modelCategoryQuillen.weakEquivalence_of_anodyneExtensions`.
 
 ## Main steps
 
 1. **Closed strong deformation retracts (`IsClosedSDR`)**: stable under isomorphisms, pushouts
    (`IsPushout.homotopyDesc`), and coproducts in `TopCat.{u}`, and contained in
    `TauCeti.TopCat.weakEquivalences`.
-2. **Horns are closed SDRs (`SSet.isClosedSDR_toTop_horn_ι`)**: explicit linear radial retraction
-   on `StdSimplex ℝ (Fin (n + 2))` moving mass away from `Finset.univ.erase i` toward vertex `i`.
+2. **Horns are closed SDRs (`SSet.isClosedSDR_toTop_horn_ι`)**: via
+   `Convexity.StdSimplex.hornDeformation`.
 3. **Sequential colimits (`weakEquivalence_of_transfiniteComposition_nat_closedEmbedding`)**:
    an `ℕ`-indexed transfinite composition of closed-embedding weak homotopy equivalences between
    `T1` spaces is a weak homotopy equivalence, proved by lifting compact cubes `I^(Fin k)` and
    `I × I^(Fin k)` into finite stages via `TauCeti.TopCat.exists_lift_of_compactSpace`.
-4. **Anodyne extensions (`SSet.toTop_weakEquivalence_of_anodyneExtensions`)**: using
-   `anodyneExtensions_eq_retracts_transfiniteCompositionsOfShape` and retract stability of weak
-   homotopy equivalences.
+4. **Anodyne extensions (`SSet.weakEquivalence_of_anodyneExtensions`)**: deduced from
+   `SSet.modelCategoryQuillen.weakEquivalence_of_anodyneExtensions`.
 -/
 
 public section
@@ -217,10 +220,10 @@ instance instJbrU3 : topClosedSDR.{u}.IsStableUnderCoproducts.{u} :=
   ⟨fun J ↦ ⟨fun {F G cF cG} hcF hcG α hα f hf ↦ by
     let hcF' : IsColimit
         (Cocone.mk cF.pt ((Discrete.natIsoFunctor (F := F)).inv ≫ cF.ι)) :=
-      (IsColimit.precomposeHomEquiv (Discrete.natIsoFunctor (F := F)).symm cF).2 hcF
+      (IsColimit.precomposeHomEquiv (Discrete.natIsoFunctor (F := F)).symm cF).invFun hcF
     let hcG' : IsColimit
         (Cocone.mk cG.pt ((Discrete.natIsoFunctor (F := G)).inv ≫ cG.ι)) :=
-      (IsColimit.precomposeHomEquiv (Discrete.natIsoFunctor (F := G)).symm cG).2 hcG
+      (IsColimit.precomposeHomEquiv (Discrete.natIsoFunctor (F := G)).symm cG).invFun hcG
     let eF : (∐ fun j : J ↦ F.obj ⟨j⟩) ≅ cF.pt :=
       IsColimit.coconePointUniqueUpToIso (colimit.isColimit _) hcF'
     let eG : (∐ fun j : J ↦ G.obj ⟨j⟩) ≅ cG.pt :=
@@ -243,147 +246,6 @@ instance instJbrU3 : topClosedSDR.{u}.IsStableUnderCoproducts.{u} :=
     exact (IsClosedSDR.sigma (fun j : J ↦ α.app ⟨j⟩) (fun j ↦ hα ⟨j⟩)).of_iso eF eG hcomm⟩⟩
 
 /-! ### 2. Every Horn Inclusion `|Λ[n + 1, i]| ↪ |Δ[n + 1]|` Is a Closed SDR -/
-
-/-- The minimum barycentric weight outside vertex `i`. -/
-private noncomputable def hornMinWeight {n : ℕ} (i : Fin (n + 2))
-    (w : StdSimplex ℝ (Fin (n + 2))) : ℝ :=
-  (Finset.univ.erase i).inf' (by
-    obtain ⟨k, hk⟩ : ∃ k : Fin (n + 2), k ≠ i := by
-      by_cases hi : i = 0
-      · exact ⟨1, by rw [hi]; intro h; exact absurd (congrArg Fin.val h) (by simp)⟩
-      · exact ⟨0, Ne.symm hi⟩
-    exact ⟨k, Finset.mem_erase.2 ⟨hk, Finset.mem_univ k⟩⟩)
-    fun k ↦ w.weights k
-
-private lemma hornMinWeight_nonneg {n : ℕ} (i : Fin (n + 2)) (w : StdSimplex ℝ (Fin (n + 2))) :
-    0 ≤ hornMinWeight i w :=
-  (Finset.le_inf'_iff _ _).2 fun k _ ↦ w.weights_nonneg k
-
-private lemma hornMinWeight_le {n : ℕ} (i : Fin (n + 2)) (w : StdSimplex ℝ (Fin (n + 2)))
-    {k : Fin (n + 2)} (hk : k ≠ i) :
-    hornMinWeight i w ≤ w.weights k :=
-  Finset.inf'_le _ (Finset.mem_erase.2 ⟨hk, Finset.mem_univ k⟩)
-
-private lemma exists_ne_weights_eq_hornMinWeight {n : ℕ} (i : Fin (n + 2))
-    (w : StdSimplex ℝ (Fin (n + 2))) :
-    ∃ k : Fin (n + 2), k ≠ i ∧ w.weights k = hornMinWeight i w := by
-  obtain ⟨k, hk, hkeq⟩ := Finset.exists_mem_eq_inf' _ (fun k : Fin (n + 2) ↦ w.weights k)
-  exact ⟨k, (Finset.mem_erase.1 hk).1, hkeq.symm⟩
-
-private lemma hornMinWeight_eq_zero_of_exists_zero {n : ℕ} (i : Fin (n + 2))
-    (w : StdSimplex ℝ (Fin (n + 2))) (h : ∃ k : Fin (n + 2), k ≠ i ∧ w.weights k = 0) :
-    hornMinWeight i w = 0 := by
-  obtain ⟨k, hk, hwk⟩ := h
-  exact le_antisymm (hwk ▸ hornMinWeight_le i w hk) (hornMinWeight_nonneg i w)
-
-private lemma continuous_hornMinWeight {n : ℕ} (i : Fin (n + 2)) :
-    Continuous (hornMinWeight i) := by
-  classical
-  have hcont_inf : ∀ (s : Finset (Fin (n + 2))) (hs : s.Nonempty),
-      Continuous fun w : StdSimplex ℝ (Fin (n + 2)) ↦ s.inf' hs fun k ↦ w.weights k := by
-    intro s hs
-    induction hs using Finset.Nonempty.cons_induction with
-    | singleton a =>
-      simpa using StdSimplex.continuous_weights_apply ℝ a
-    | cons a t hat ht ih =>
-      have heq : (fun w : StdSimplex ℝ (Fin (n + 2)) ↦
-          (t.cons a hat).inf' (Finset.cons_nonempty hat) fun k ↦ w.weights k) =
-          fun w ↦ min (w.weights a) (t.inf' ht fun k ↦ w.weights k) := by
-        funext w
-        exact Finset.inf'_cons (f := fun k ↦ w.weights k) ht
-      rw [heq]
-      exact (StdSimplex.continuous_weights_apply ℝ a).min ih
-  exact hcont_inf (Finset.univ.erase i) _
-
-/-- Linear radial deformation of `StdSimplex ℝ (Fin (n + 2))` onto the horn `Λ[n + 1, i]`. -/
-private noncomputable def hornDeformPt {n : ℕ} (i : Fin (n + 2))
-    (t : I) (w : StdSimplex ℝ (Fin (n + 2))) : StdSimplex ℝ (Fin (n + 2)) where
-  weights := Finsupp.equivFunOnFinite.symm fun k ↦
-    if k = i then w.weights i + (t : ℝ) * ((n + 1 : ℕ) : ℝ) * hornMinWeight i w
-    else w.weights k - (t : ℝ) * hornMinWeight i w
-  nonneg k := by
-    change 0 ≤ (Finsupp.equivFunOnFinite.symm fun k ↦
-      if k = i then w.weights i + (t : ℝ) * ((n + 1 : ℕ) : ℝ) * hornMinWeight i w
-      else w.weights k - (t : ℝ) * hornMinWeight i w) k
-    rw [Finsupp.equivFunOnFinite_symm_apply_apply]
-    split_ifs with hk
-    · exact add_nonneg (w.weights_nonneg i)
-        (mul_nonneg (mul_nonneg t.2.1 (by positivity)) (hornMinWeight_nonneg i w))
-    · have hle : (t : ℝ) * hornMinWeight i w ≤ 1 * w.weights k :=
-        mul_le_mul t.2.2 (hornMinWeight_le i w hk) (hornMinWeight_nonneg i w) zero_le_one
-      linarith
-  total := by
-    classical
-    rw [Finsupp.sum_fintype _ _ (by simp)]
-    simp only [Finsupp.equivFunOnFinite_symm_apply_apply]
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), ite_eq_left_iff.2 (fun h ↦ (h rfl).elim)]
-    have hsum : ∑ k ∈ Finset.univ.erase i,
-        (if k = i then w.weights i + (t : ℝ) * ((n + 1 : ℕ) : ℝ) * hornMinWeight i w
-          else w.weights k - (t : ℝ) * hornMinWeight i w) =
-        ∑ k ∈ Finset.univ.erase i, (w.weights k - (t : ℝ) * hornMinWeight i w) := by
-      refine Finset.sum_congr rfl fun k hk ↦
-        ite_eq_right_iff.2 fun hki ↦ absurd hki (Finset.mem_erase.1 hk).1
-    rw [hsum, Finset.sum_sub_distrib, Finset.sum_const,
-      Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
-    have htot := w.total_of_fintype
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at htot
-    have hcard : ((n + 2 - 1 : ℕ) : ℝ) = ((n + 1 : ℕ) : ℝ) := by norm_num
-    simp only [nsmul_eq_mul, hcard]
-    linarith
-
-private lemma continuous_hornDeformPt {n : ℕ} (i : Fin (n + 2)) :
-    Continuous fun p : I × StdSimplex ℝ (Fin (n + 2)) ↦ hornDeformPt i p.1 p.2 := by
-  rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (n + 2))).continuous_iff,
-    continuous_pi_iff]
-  intro k
-  change Continuous fun p : I × StdSimplex ℝ (Fin (n + 2)) ↦
-    if k = i then p.2.weights i + (p.1 : ℝ) * ((n + 1 : ℕ) : ℝ) * hornMinWeight i p.2
-    else p.2.weights k - (p.1 : ℝ) * hornMinWeight i p.2
-  split_ifs
-  · exact ((StdSimplex.continuous_weights_apply ℝ i).comp continuous_snd).add
-      (((continuous_subtype_val.comp continuous_fst).mul continuous_const).mul
-        ((continuous_hornMinWeight i).comp continuous_snd))
-  · exact ((StdSimplex.continuous_weights_apply ℝ k).comp continuous_snd).sub
-      ((continuous_subtype_val.comp continuous_fst).mul
-        ((continuous_hornMinWeight i).comp continuous_snd))
-
-private lemma hornDeformPt_one_mem_range {n : ℕ} (i : Fin (n + 2))
-    (w : StdSimplex ℝ (Fin (n + 2))) :
-    ⦋n + 1⦌.toTopHomeo.symm (hornDeformPt i 1 w) ∈
-      Set.range (toTop.map (horn.{u} (n + 1) i).ι) := by
-  rw [mem_range_toTopHomeo_comp_horn_ι_iff]
-  obtain ⟨k, hki, hk⟩ := exists_ne_weights_eq_hornMinWeight i w
-  refine ⟨k, hki, ?_⟩
-  change (Finsupp.equivFunOnFinite.symm fun j ↦
-    if j = i then w.weights i + ((1 : I) : ℝ) * ((n + 1 : ℕ) : ℝ) * hornMinWeight i w
-    else w.weights j - ((1 : I) : ℝ) * hornMinWeight i w) k = 0
-  rw [Finsupp.equivFunOnFinite_symm_apply_apply, ite_eq_right_iff.2 (fun h ↦ absurd h hki)]
-  simp [hk]
-
-private lemma hornDeformPt_zero {n : ℕ} (i : Fin (n + 2)) (w : StdSimplex ℝ (Fin (n + 2))) :
-    hornDeformPt i 0 w = w := by
-  apply StdSimplex.ext
-  ext k
-  change (Finsupp.equivFunOnFinite.symm fun j ↦
-    if j = i then w.weights i + ((0 : I) : ℝ) * ((n + 1 : ℕ) : ℝ) * hornMinWeight i w
-    else w.weights j - ((0 : I) : ℝ) * hornMinWeight i w) k = w.weights k
-  rw [Finsupp.equivFunOnFinite_symm_apply_apply]
-  split_ifs with hk
-  · subst hk; simp
-  · simp
-
-private lemma hornDeformPt_of_min_zero {n : ℕ} (i : Fin (n + 2)) (t : I)
-    (w : StdSimplex ℝ (Fin (n + 2))) (hm : hornMinWeight i w = 0) :
-    hornDeformPt i t w = w := by
-  apply StdSimplex.ext
-  ext k
-  change (Finsupp.equivFunOnFinite.symm fun j ↦
-    if j = i then w.weights i + (t : ℝ) * ((n + 1 : ℕ) : ℝ) * hornMinWeight i w
-    else w.weights j - (t : ℝ) * hornMinWeight i w) k = w.weights k
-  rw [Finsupp.equivFunOnFinite_symm_apply_apply, hm]
-  split_ifs with hk
-  · subst hk; simp
-  · simp
 
 /-- Abstract criterion: a closed embedding `f : A ⟶ B` in `TopCat.{u}` is a closed SDR whenever
 there is a continuous deformation `D : I × B → B` starting at `id`, landing in `range f` at `t = 1`,
@@ -419,17 +281,20 @@ theorem isClosedSDR_toTop_horn_ι (n : ℕ) (i : Fin (n + 2)) :
     IsClosedSDR (toTop.map (horn.{u} (n + 1) i).ι) := by
   refine isClosedSDR_of_deform (toTop.map (horn.{u} (n + 1) i).ι)
     (isClosedEmbedding_toTop_map_subcomplex_stdSimplex (horn.{u} (n + 1) i))
-    (fun p ↦ ⦋n + 1⦌.toTopHomeo.symm (hornDeformPt i p.1 (⦋n + 1⦌.toTopHomeo p.2)))
-    (⦋n + 1⦌.toTopHomeo.symm.continuous.comp ((continuous_hornDeformPt i).comp
+    (fun p ↦ ⦋n + 1⦌.toTopHomeo.symm (StdSimplex.hornDeformation i p.1 (⦋n + 1⦌.toTopHomeo p.2)))
+    (⦋n + 1⦌.toTopHomeo.symm.continuous.comp ((StdSimplex.continuous_hornDeformation i).comp
       (continuous_fst.prodMk (⦋n + 1⦌.toTopHomeo.continuous.comp continuous_snd))))
-    (fun z ↦ by rw [hornDeformPt_zero, ⦋n + 1⦌.toTopHomeo.symm_apply_apply])
-    (fun z ↦ hornDeformPt_one_mem_range i (⦋n + 1⦌.toTopHomeo z))
+    (fun z ↦ by rw [StdSimplex.hornDeformation_zero, ⦋n + 1⦌.toTopHomeo.symm_apply_apply])
+    (fun z ↦ by
+      rw [mem_range_toTopHomeo_comp_horn_ι_iff, ← StdSimplex.mem_horn_iff]
+      exact StdSimplex.hornDeformation_one_mem i (⦋n + 1⦌.toTopHomeo z))
     (fun t a ↦ ?_)
-  have hbd := (mem_range_toTopHomeo_comp_horn_ι_iff i
-    (⦋n + 1⦌.toTopHomeo (toTop.map (horn.{u} (n + 1) i).ι a))).1
-    ⟨a, (⦋n + 1⦌.toTopHomeo.symm_apply_apply _).symm⟩
-  rw [hornDeformPt_of_min_zero i t _ (hornMinWeight_eq_zero_of_exists_zero i _ hbd),
-    ⦋n + 1⦌.toTopHomeo.symm_apply_apply]
+  have hbd : ⦋n + 1⦌.toTopHomeo (toTop.map (horn.{u} (n + 1) i).ι a) ∈ StdSimplex.horn i :=
+    StdSimplex.mem_horn_iff.2 <|
+      (mem_range_toTopHomeo_comp_horn_ι_iff i
+        (⦋n + 1⦌.toTopHomeo (toTop.map (horn.{u} (n + 1) i).ι a))).1
+        ⟨a, (⦋n + 1⦌.toTopHomeo.symm_apply_apply _).symm⟩
+  rw [StdSimplex.hornDeformation_of_mem hbd t, ⦋n + 1⦌.toTopHomeo.symm_apply_apply]
 
 /-! ### 3. Sequential Colimits of Closed-Embedding Weak Equivalences -/
 
@@ -441,19 +306,6 @@ theorem weakEquivalence_of_transfiniteComposition_nat_closedEmbedding
     (hemb : ∀ n : ℕ, IsClosedEmbedding (c.F.map (homOfLE (Nat.le_succ n))))
     (hweq : ∀ n : ℕ, TauCeti.TopCat.weakEquivalences (c.F.map (homOfLE (Nat.le_succ n)))) :
     TauCeti.TopCat.weakEquivalences f := by
-  have hemb_le : ∀ {m n : ℕ} (h : m ≤ n), IsClosedEmbedding (c.F.map (homOfLE h)) := by
-    intro m n h
-    induction h with
-    | refl =>
-      have hid : c.F.map (homOfLE le_rfl) = 𝟙 (c.F.obj m) := c.F.map_id m
-      rw [hid]
-      exact IsClosedEmbedding.id
-    | @step k hmk ih =>
-      have hcomp : c.F.map (homOfLE (Nat.le_succ_of_le hmk)) =
-          c.F.map (homOfLE hmk) ≫ c.F.map (homOfLE (Nat.le_succ k)) := by
-        rw [← c.F.map_comp]; rfl
-      rw [hcomp, TopCat.coe_comp]
-      exact (hemb k).comp ih
   have hweq_le : ∀ {m n : ℕ} (h : m ≤ n),
       TauCeti.TopCat.weakEquivalences (c.F.map (homOfLE h)) := by
     intro m n h
@@ -468,41 +320,8 @@ theorem weakEquivalence_of_transfiniteComposition_nat_closedEmbedding
         rw [← c.F.map_comp]; rfl
       rw [hcomp]
       exact TauCeti.TopCat.weakEquivalences.comp_mem _ _ ih (hweq k)
-  have hincl_emb (n : ℕ) : IsClosedEmbedding (c.incl.app n) := by
-    refine IsClosedEmbedding.of_continuous_injective_isClosedMap (c.incl.app n).hom.continuous
-      (TauCeti.TopCat.injective_ι_of_isColimit (fun i j hij ↦ (hemb_le hij).injective)
-        c.isColimit n) ?_
-    intro S hS
-    refine (TopCat.isClosed_iff_of_isColimit _ c.isColimit _).2 fun k ↦ ?_
-    rcases le_total n k with hnk | hkn
-    · have hw : c.F.map (homOfLE hnk) ≫ c.incl.app k = c.incl.app n := by simp
-      have hinj := TauCeti.TopCat.injective_ι_of_isColimit
-        (fun i j hij ↦ (hemb_le hij).injective) c.isColimit k
-      have hpre : c.incl.app k ⁻¹' (c.incl.app n '' S) = c.F.map (homOfLE hnk) '' S := by
-        ext z
-        simp only [Set.mem_preimage, Set.mem_image]
-        constructor
-        · rintro ⟨a, ha, hza⟩
-          refine ⟨a, ha, hinj ?_⟩
-          rw [← ConcreteCategory.comp_apply, hw, hza]
-        · rintro ⟨a, ha, rfl⟩
-          exact ⟨a, ha, (ConcreteCategory.congr_hom hw a).symm⟩
-      rw [hpre]
-      exact (hemb_le hnk).isClosedMap S hS
-    · have hw : c.F.map (homOfLE hkn) ≫ c.incl.app n = c.incl.app k := by simp
-      have hinj := TauCeti.TopCat.injective_ι_of_isColimit
-        (fun i j hij ↦ (hemb_le hij).injective) c.isColimit n
-      have hpre : c.incl.app k ⁻¹' (c.incl.app n '' S) = c.F.map (homOfLE hkn) ⁻¹' S := by
-        ext z
-        simp only [Set.mem_preimage, Set.mem_image]
-        constructor
-        · rintro ⟨a, ha, hza⟩
-          rw [← hw, ConcreteCategory.comp_apply] at hza
-          rwa [← hinj hza]
-        · intro hz
-          exact ⟨c.F.map (homOfLE hkn) z, hz, ConcreteCategory.congr_hom hw z⟩
-      rw [hpre]
-      exact hS.preimage (c.F.map (homOfLE hkn)).hom.continuous
+  have hincl_emb (n : ℕ) : IsClosedEmbedding (c.incl.app n) :=
+    TauCeti.TopCat.isClosedEmbedding_ι_of_isColimit_of_succ hemb c.isColimit n
   -- Reduce to showing `c.incl.app 0 : c.F.obj 0 ⟶ Y` is a weak homotopy equivalence.
   suffices h0 : TauCeti.TopCat.weakEquivalences (c.incl.app 0) by
     rw [← c.fac]
@@ -553,13 +372,13 @@ theorem weakEquivalence_of_transfiniteComposition_nat_closedEmbedding
     intro z
     induction z using Quotient.inductionOn with | h γ =>
     obtain ⟨n, γ', hγ'⟩ := TauCeti.TopCat.exists_lift_of_compactSpace c.isColimit
-      (fun j ↦ (hincl_emb j).isEmbedding) γ.1
+      (fun j ↦ (hincl_emb j).isEmbedding) γ.val
     have hw : c.F.map (homOfLE (Nat.zero_le n)) ≫ c.incl.app n = c.incl.app 0 := by simp
     have hinj := (hincl_emb n).injective
     let γn : GenLoop (Fin k) (c.F.obj n) (c.F.map (homOfLE (Nat.zero_le n)) x₀) :=
       ⟨γ', fun t ht ↦ hinj (by
         have h := congrArg (fun g : C(I^(Fin k), Y) ↦ g t) hγ'
-        have hbd := γ.2 t ht
+        have hbd := γ.property t ht
         simpa [← ConcreteCategory.comp_apply, hw] using h.trans hbd)⟩
     have h0n := (TauCeti.TopCat.mem_weakEquivalences_iff _).1 (hweq_le (Nat.zero_le n))
     obtain ⟨a, ha⟩ := (h0n.bijective k x₀).2 ⟦γn⟧
@@ -600,71 +419,12 @@ theorem weakEquivalence_of_transfiniteComposition_nat_closedEmbedding
 
 /-! ### 4. Anodyne Extensions Are Weak Equivalences -/
 
-/-- Every anodyne extension of simplicial sets realizes to a weak homotopy equivalence in
-`TopCat`. -/
-theorem toTop_weakEquivalence_of_anodyneExtensions {X Y : SSet.{u}} (f : X ⟶ Y)
-    (hf : anodyneExtensions f) :
-    TauCeti.TopCat.weakEquivalences (toTop.map f) := by
-  have hpush_sdr : (MorphismProperty.coproducts.{u} modelCategoryQuillen.J.{u}).pushouts ≤
-      topClosedSDR.inverseImage toTop := by
-    have hJ : modelCategoryQuillen.J.{u} ≤ topClosedSDR.inverseImage toTop := by
-      intro _ _ i hi
-      simp only [modelCategoryQuillen.J, iSup_iff] at hi
-      obtain ⟨n, ⟨l⟩⟩ := hi
-      exact isClosedSDR_toTop_horn_ι n l
-    have hcop : MorphismProperty.coproducts.{u} modelCategoryQuillen.J.{u} ≤
-        topClosedSDR.inverseImage toTop := by
-      intro A B i hi
-      rw [MorphismProperty.coproducts_iff] at hi
-      obtain ⟨Jidx, hcol⟩ := hi
-      cases hcol with
-      | mk X₁ X₂ c₁ c₂ h₁ h₂ α hα =>
-        exact IsStableUnderColimitsOfShape.condition _ _ _ _
-          (isColimitOfPreserves toTop h₁)
-          (isColimitOfPreserves toTop h₂)
-          (Functor.whiskerRight α toTop)
-          (fun j ↦ hJ _ (hα j))
-          (toTop.map (h₁.desc (Cocone.mk _ (α ≫ c₂.ι))))
-          (fun j ↦ by
-            dsimp
-            rw [← toTop.map_comp, ← toTop.map_comp, h₁.fac]
-            rfl)
-    intro A B g hg
-    obtain ⟨U, V, i, k, _, hi, sq⟩ := hg
-    exact (hcop _ hi).of_isPushout (sq.map toTop)
-  rw [anodyneExtensions_eq_retracts_transfiniteCompositionsOfShape] at hf
-  obtain ⟨X', Y', g, hr, hg⟩ := hf
-  have hg_weq : TauCeti.TopCat.weakEquivalences (toTop.map g) := by
-    obtain ⟨c⟩ := hg
-    let cTop : TransfiniteCompositionOfShape ℕ (toTop.map g) :=
-      { F := c.F ⋙ toTop
-        isoBot := toTop.mapIso c.isoBot
-        incl :=
-          { app := fun n ↦ toTop.map (c.incl.app n)
-            naturality := fun m n h ↦ by
-              dsimp
-              rw [Category.comp_id, ← toTop.map_comp]
-              have := c.incl.naturality h
-              simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.comp_id] at this
-              rw [this] }
-        isColimit :=
-          IsColimit.ofIsoColimit (isColimitOfPreserves toTop c.isColimit)
-            (Cocone.ext (Iso.refl _) fun n ↦ by simp)
-        fac := by
-          change toTop.map c.isoBot.inv ≫ toTop.map (c.incl.app ⊥) = toTop.map g
-          rw [← toTop.map_comp, c.fac] }
-    have hstage (n : ℕ) : IsClosedSDR (cTop.F.map (homOfLE (Nat.le_succ n))) :=
-      hpush_sdr _ (c.map_mem n (not_isMax n))
-    have hT1 (n : ℕ) : T1Space (cTop.F.obj n) := inferInstanceAs (T1Space |c.F.obj n|)
-    exact weakEquivalence_of_transfiniteComposition_nat_closedEmbedding cTop
-      (fun n ↦ (hstage n).isClosedEmbedding) (fun n ↦ (hstage n).mem_weakEquivalences)
-  exact TauCeti.TopCat.weakEquivalences.of_retract (hr.map toTop) hg_weq
-
 /-- Every anodyne extension of simplicial sets is a weak equivalence for the Quillen model
 structure. -/
 theorem weakEquivalence_of_anodyneExtensions {X Y : SSet.{u}} (f : X ⟶ Y)
     (hf : anodyneExtensions f) :
     HomotopicalAlgebra.weakEquivalences SSet.{u} f :=
-  toTop_weakEquivalence_of_anodyneExtensions f hf
+  (HomotopicalAlgebra.weakEquivalence_iff f).1
+    (modelCategoryQuillen.weakEquivalence_of_anodyneExtensions hf)
 
 end SSet

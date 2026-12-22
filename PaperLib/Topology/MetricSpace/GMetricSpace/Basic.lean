@@ -92,6 +92,8 @@ the full file path `PaperLib.Topology.MetricSpace.GMetricSpace`.
   Theory Appl. (2012), doi:10.1186/1687-1812-2012-210.
 - W. Kirk and N. Shahzad, *Fixed Point Theory in Distance Spaces*, Springer, Cham (2014),
   doi:10.1007/978-3-319-10927-5.
+* Rasoul Abazari, *Statistical convergence in g-metric spaces*, arXiv:2103.05527 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

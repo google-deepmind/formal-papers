@@ -40,6 +40,11 @@ on `ℝ` (`abs`, `Real.signedSq`, and the singleton indicator at `0`).
   `not_contDiff_two_signedSq`, `hasSymmDerivAt_indicator_singleton_zero`,
   `hasSymmDerivAt_and_not_continuousAt_indicator_singleton_zero`:
   canonical separating witnesses on `ℝ`.
+
+## References
+
+* A. Dutta, A. K. Das, *Solution of oligopoly market equilibrium problem using modified newton
+  method*, arXiv:2209.07966 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

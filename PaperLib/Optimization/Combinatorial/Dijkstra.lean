@@ -6,7 +6,7 @@ public import Mathlib.Data.Finset.Max
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Tactic.Abel
-import TauCeti.Combinatorics.Quiver.PathWeight
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Induced Vertex Subquivers and Dijkstra's Shortest-Path Algorithm
@@ -43,6 +43,12 @@ nontrivial `Fin 4` separation and nonnegativity-sharpness witnesses.
   `Quiver.dijkstraDist_finFourDijkstra`, `Quiver.exists_nontrivial_isDijkstraInvariant_separation`,
   `Quiver.finFourNegArcQuiver`, `Quiver.finFourNegArcCost`,
   `Quiver.finFourNegArc_dijkstra_sharpness`.
+
+## References
+
+* Michele Bucelli, Francesco Regazzoni, Luca Dede', Alfio Quarteroni, *Robust radial basis
+  function interpolation based on geodesic distance for the numerical coupling of multiphysics
+  problems*, arXiv:2403.03665 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,14 +75,14 @@ variable {V : Type u} {S : Finset V}
 /-- Canonical equivalence between `SubquiverVerts S` and the subtype `{v : V // v ∈ S}`. -/
 def SubquiverVerts.equivSubtype (S : Finset V) : SubquiverVerts S ≃ {v : V // v ∈ S} where
   toFun x := ⟨x.val, x.mem⟩
-  invFun x := ⟨x.1, x.2⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Definitional formula for `Quiver.SubquiverVerts.equivSubtype`. -/
 lemma SubquiverVerts.equivSubtype_def (S : Finset V) :
     SubquiverVerts.equivSubtype S =
-      ⟨fun x ↦ ⟨x.val, x.mem⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ := rfl
+      ⟨fun x ↦ ⟨x.val, x.mem⟩, fun x ↦ ⟨x.val, x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ := rfl
 
 /-- Forward evaluation of `Quiver.SubquiverVerts.equivSubtype`. -/
 @[simp, grind =] lemma SubquiverVerts.equivSubtype_apply (x : SubquiverVerts S) :
@@ -84,7 +90,7 @@ lemma SubquiverVerts.equivSubtype_def (S : Finset V) :
 
 /-- Inverse evaluation of `Quiver.SubquiverVerts.equivSubtype`. -/
 @[simp, grind =] lemma SubquiverVerts.equivSubtype_symm_apply (x : {v : V // v ∈ S}) :
-    (SubquiverVerts.equivSubtype S).symm x = ⟨x.1, x.2⟩ := rfl
+    (SubquiverVerts.equivSubtype S).symm x = ⟨x.val, x.property⟩ := rfl
 
 /-- Decidable equality on `SubquiverVerts S` inherited from `V`. -/
 instance instDecidableEqSubquiverVerts [DecidableEq V] : DecidableEq (SubquiverVerts S) :=
@@ -386,7 +392,8 @@ theorem isDijkstraInvariant_iff {c : ∀ {u v : V}, (u ⟶ v) → K} {s : V} {S 
       (∀ u ∈ S, ∀ p : Path s u, d u ≤ ((p.addWeight c : K) : WithTop K)) ∧
       (∀ u ∈ S, ∀ ⦃v : V⦄ (e : u ⟶ v), d v ≤ d u + (c e : WithTop K)) ∧
       (∀ u ∈ S, ∀ v ∉ S, d u ≤ d v) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.source_le_zero, h.exists_path_of_ne_top, h.settled_le_addWeight, h.relaxed,
+      h.settled_le_unsettled⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 /-- The initial state `(∅, dijkstraInit s)` satisfies `IsDijkstraInvariant`. -/
 theorem isDijkstraInvariant_init [DecidableEq V] (c : ∀ {u v : V}, (u ⟶ v) → K) (s : V) :
@@ -1035,7 +1042,7 @@ noncomputable def dijkstraPotential {c : ∀ {u v : V}, (u ⟶ v) → K}
   else
     (dijkstraReachable c s).attach.sup'
       ⟨⟨s, source_mem_dijkstraReachable hc s⟩, Finset.mem_attach _ _⟩
-      fun x ↦ dijkstraSubquiverPotential c s ⟨x.1, x.2⟩
+      fun x ↦ dijkstraSubquiverPotential c s ⟨x.val, x.property⟩
 
 /-- On every reachable vertex (`Nonempty (Path s v)`), `dijkstraPotential` lifts to
 `dijkstraDist c s v` (and `shortestPathDist c s v`). -/
@@ -1073,9 +1080,9 @@ theorem isFeasiblePotential_dijkstraPotential {c : ∀ {u v : V}, (u ⟶ v) → 
     have hv_le : dijkstraSubquiverPotential c s ⟨v, hv⟩ ≤
         (dijkstraReachable c s).attach.sup'
           ⟨⟨s, source_mem_dijkstraReachable hc s⟩, Finset.mem_attach _ _⟩
-          fun x ↦ dijkstraSubquiverPotential c s ⟨x.1, x.2⟩ :=
+          fun x ↦ dijkstraSubquiverPotential c s ⟨x.val, x.property⟩ :=
       Finset.le_sup' (fun x : {x // x ∈ dijkstraReachable c s} ↦
-          dijkstraSubquiverPotential c s ⟨x.1, x.2⟩)
+          dijkstraSubquiverPotential c s ⟨x.val, x.property⟩)
         (Finset.mem_attach (dijkstraReachable c s) ⟨v, hv⟩)
     exact (sub_nonpos.mpr hv_le).trans (hc e)
   · simp only [dijkstraPotential, dite_eq_right hu, dite_eq_right hv, sub_self]
@@ -1090,36 +1097,36 @@ section Witnesses
 /-- Concrete 4-vertex DAG with arrows `0 ⟶ 1`, `0 ⟶ 2`, `1 ⟶ 2` (leaving vertex `3`
 unreachable from `0`). -/
 @[instance_reducible] def finFourDijkstraQuiver : Quiver (Fin 4) where
-  Hom u v := PLift ((u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 0 ∧ v.1 = 2) ∨ (u.1 = 1 ∧ v.1 = 2))
+  Hom u v := PLift ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 0 ∧ v.val = 2) ∨ (u.val = 1 ∧ v.val = 2))
 
 /-- Concrete 4-vertex DAG with a single negative arc `2 ⟶ 1` (`0 ⟶ 1`, `0 ⟶ 2`, `2 ⟶ 1`,
 `1 ⟶ 3`). -/
 @[instance_reducible] def finFourNegArcQuiver : Quiver (Fin 4) where
-  Hom u v := PLift ((u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 0 ∧ v.1 = 2) ∨
-    (u.1 = 2 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 3))
+  Hom u v := PLift ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 0 ∧ v.val = 2) ∨
+    (u.val = 2 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 3))
 
 section PositiveWitness
 attribute [local instance] finFourDijkstraQuiver
 
 /-- Finite hom-set instance on `finFourDijkstraQuiver`. -/
 local instance instFintypeFinFourDijkstraHom (u v : Fin 4) : Fintype (u ⟶ v) :=
-  Fintype.ofEquiv { _x : Unit // (u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 0 ∧ v.1 = 2) ∨
-    (u.1 = 1 ∧ v.1 = 2) }
-    ⟨fun h ↦ ⟨h.2⟩, fun h ↦ ⟨(), h.down⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  Fintype.ofEquiv { _x : Unit // (u.val = 0 ∧ v.val = 1) ∨ (u.val = 0 ∧ v.val = 2) ∨
+    (u.val = 1 ∧ v.val = 2) }
+    ⟨fun h ↦ ⟨h.property⟩, fun h ↦ ⟨(), h.down⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Nonnegative `ℕ`-weights on `finFourDijkstraQuiver`: `0 ⟶ 1` has cost `2`, `0 ⟶ 2` has cost `5`,
 and `1 ⟶ 2` has cost `1`. -/
 def finFourDijkstraCost {u v : Fin 4} (_ : u ⟶ v) : ℕ :=
-  if u.1 = 0 ∧ v.1 = 1 then 2 else if u.1 = 0 ∧ v.1 = 2 then 5 else 1
+  if u.val = 0 ∧ v.val = 1 then 2 else if u.val = 0 ∧ v.val = 2 then 5 else 1
 
 /-- Pointwise evaluation of `Quiver.finFourDijkstraCost`. -/
 @[simp, grind =] lemma finFourDijkstraCost_apply {u v : Fin 4} (e : u ⟶ v) :
     finFourDijkstraCost e =
-      if u.1 = 0 ∧ v.1 = 1 then 2 else if u.1 = 0 ∧ v.1 = 2 then 5 else 1 := rfl
+      if u.val = 0 ∧ v.val = 1 then 2 else if u.val = 0 ∧ v.val = 2 then 5 else 1 := rfl
 
 private lemma finFourDijkstra_no_reach_three : IsEmpty (Path (0 : Fin 4) 3) := by
   refine ⟨fun p ↦ ?_⟩
-  have hmono : ∀ {a b : Fin 4}, Path a b → a.1 ≤ 2 → b.1 ≤ 2 := by
+  have hmono : ∀ {a b : Fin 4}, Path a b → a.val ≤ 2 → b.val ≤ 2 := by
     intro a b q ha
     induction q with
     | nil => exact ha
@@ -1201,7 +1208,7 @@ theorem exists_nontrivial_isDijkstraInvariant_separation :
       ¬ IsDijkstraInvariant finFourDijkstraCost 0 S d) := by
   have hc : ∀ ⦃u v : Fin 4⦄ (e : u ⟶ v), 0 ≤ finFourDijkstraCost e := fun _ _ _ ↦ Nat.zero_le _
   refine ⟨inferInstance, ⟨Finset.univ, dijkstraDist finFourDijkstraCost 0, ?_⟩,
-    ⟨{0, 1}, fun v : Fin 4 ↦ if v.1 = 0 then (0 : WithTop ℕ) else if v.1 = 1 then 2 else ⊤, ?_⟩⟩
+    ⟨{0, 1}, fun v : Fin 4 ↦ if v.val = 0 then (0 : WithTop ℕ) else if v.val = 1 then 2 else ⊤, ?_⟩⟩
   · have hrun := dijkstraRun_invariant hc (0 : Fin 4) (Fintype.card (Fin 4))
     rwa [dijkstraRun_settled_eq_univ_of_card_le finFourDijkstraCost 0 le_rfl] at hrun
   · intro hbad
@@ -1214,30 +1221,30 @@ attribute [local instance] finFourNegArcQuiver
 
 /-- Finite hom-set instance on `finFourNegArcQuiver`. -/
 local instance instFintypeFinFourNegArcHom (u v : Fin 4) : Fintype (u ⟶ v) :=
-  Fintype.ofEquiv { _x : Unit // (u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 0 ∧ v.1 = 2) ∨
-    (u.1 = 2 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 3) }
-    ⟨fun h ↦ ⟨h.2⟩, fun h ↦ ⟨(), h.down⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  Fintype.ofEquiv { _x : Unit // (u.val = 0 ∧ v.val = 1) ∨ (u.val = 0 ∧ v.val = 2) ∨
+    (u.val = 2 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 3) }
+    ⟨fun h ↦ ⟨h.property⟩, fun h ↦ ⟨(), h.down⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Conservative `ℤ`-weights on `finFourNegArcQuiver` with one negative arc `2 ⟶ 1` of weight
 `-3` (`0 ⟶ 1` weight `1`, `0 ⟶ 2` weight `2`, `1 ⟶ 3` weight `4`). -/
 def finFourNegArcCost {u v : Fin 4} (_ : u ⟶ v) : ℤ :=
-  if u.1 = 0 ∧ v.1 = 1 then 1
-  else if u.1 = 0 ∧ v.1 = 2 then 2
-  else if u.1 = 2 ∧ v.1 = 1 then -3
+  if u.val = 0 ∧ v.val = 1 then 1
+  else if u.val = 0 ∧ v.val = 2 then 2
+  else if u.val = 2 ∧ v.val = 1 then -3
   else 4
 
 /-- Pointwise evaluation of `Quiver.finFourNegArcCost`. -/
 @[simp, grind =] lemma finFourNegArcCost_apply {u v : Fin 4} (e : u ⟶ v) :
     finFourNegArcCost e =
-      if u.1 = 0 ∧ v.1 = 1 then 1
-      else if u.1 = 0 ∧ v.1 = 2 then 2
-      else if u.1 = 2 ∧ v.1 = 1 then -3
+      if u.val = 0 ∧ v.val = 1 then 1
+      else if u.val = 0 ∧ v.val = 2 then 2
+      else if u.val = 2 ∧ v.val = 1 then -3
       else 4 := rfl
 
 private lemma finFourNegArc_potential :
     IsFeasiblePotential finFourNegArcCost
-      (fun v : Fin 4 ↦ if v.1 = 0 then (0 : ℤ) else if v.1 = 1 then -1
-        else if v.1 = 2 then 2 else 3) := by
+      (fun v : Fin 4 ↦ if v.val = 0 then (0 : ℤ) else if v.val = 1 then -1
+        else if v.val = 2 then 2 else 3) := by
   intro u v e
   rcases e.down with ⟨hu, hv⟩ | ⟨hu, hv⟩ | ⟨hu, hv⟩ | ⟨hu, hv⟩ <;>
     (dsimp [finFourNegArcCost]; omega)
@@ -1252,7 +1259,7 @@ private lemma fin4_cases (v : Fin 4) : v = 0 ∨ v = 1 ∨ v = 2 ∨ v = 3 := by
 
 private lemma finFourNegArc_edgeCost_0 (v : Fin 4) :
     dijkstraEdgeCost finFourNegArcCost 0 v =
-      if v.1 = 1 then (1 : WithTop ℤ) else if v.1 = 2 then 2 else ⊤ := by
+      if v.val = 1 then (1 : WithTop ℤ) else if v.val = 2 then 2 else ⊤ := by
   rcases fin4_cases v with rfl | rfl | rfl | rfl
   · rw [dijkstraEdgeCost_def, ite_eq_right (by decide), ite_eq_right (by decide),
       Finset.inf_eq_top_iff]; rintro ⟨h⟩; simp at h
@@ -1266,7 +1273,7 @@ private lemma finFourNegArc_edgeCost_0 (v : Fin 4) :
       Finset.inf_eq_top_iff]; rintro ⟨h⟩; simp at h
 
 private lemma finFourNegArc_edgeCost_1 (v : Fin 4) :
-    dijkstraEdgeCost finFourNegArcCost 1 v = if v.1 = 3 then (4 : WithTop ℤ) else ⊤ := by
+    dijkstraEdgeCost finFourNegArcCost 1 v = if v.val = 3 then (4 : WithTop ℤ) else ⊤ := by
   rcases fin4_cases v with rfl | rfl | rfl | rfl
   · rw [dijkstraEdgeCost_def, ite_eq_right (by decide), Finset.inf_eq_top_iff]
     rintro ⟨h⟩; simp at h
@@ -1280,7 +1287,7 @@ private lemma finFourNegArc_edgeCost_1 (v : Fin 4) :
 
 private lemma finFourNegArc_edgeCost_2 (v : Fin 4) :
     dijkstraEdgeCost finFourNegArcCost 2 v =
-      if v.1 = 1 then ((-3 : ℤ) : WithTop ℤ) else ⊤ := by
+      if v.val = 1 then ((-3 : ℤ) : WithTop ℤ) else ⊤ := by
   rcases fin4_cases v with rfl | rfl | rfl | rfl
   · rw [dijkstraEdgeCost_def, ite_eq_right (by decide), Finset.inf_eq_top_iff]
     rintro ⟨h⟩; simp at h
@@ -1323,8 +1330,8 @@ theorem finFourNegArc_dijkstra_sharpness :
   have hbf : bellmanFordDist finFourNegArcCost 0 3 3 = (3 : WithTop ℤ) := by
     rw [hcons.bellmanFordDist_eq_shortestPathDist (by decide), hsp]
   have hr1 : dijkstraRun finFourNegArcCost 0 1 =
-      ({0}, fun v : Fin 4 ↦ if v.1 = 1 then (1 : WithTop ℤ)
-        else if v.1 = 2 then 2 else if v.1 = 0 then 0 else ⊤) := by
+      ({0}, fun v : Fin 4 ↦ if v.val = 1 then (1 : WithTop ℤ)
+        else if v.val = 2 then 2 else if v.val = 0 then 0 else ⊤) := by
     rw [dijkstraRun_succ, dijkstraRun_zero, dijkstraStep_def]
     have hne : (Finset.univ \ (∅ : Finset (Fin 4))).Nonempty := by decide
     rw [dite_eq_left hne]
@@ -1343,19 +1350,20 @@ theorem finFourNegArc_dijkstra_sharpness :
     rw [dijkstraRelax_apply, finFourNegArc_edgeCost_0]
     rcases fin4_cases v with rfl | rfl | rfl | rfl <;> simp [dijkstraInit]
   have hr2 : dijkstraRun finFourNegArcCost 0 2 =
-      ({0, 1}, fun v : Fin 4 ↦ if v.1 = 0 then (0 : WithTop ℤ)
-        else if v.1 = 1 then 1 else if v.1 = 2 then 2 else 5) := by
+      ({0, 1}, fun v : Fin 4 ↦ if v.val = 0 then (0 : WithTop ℤ)
+        else if v.val = 1 then 1 else if v.val = 2 then 2 else 5) := by
     rw [dijkstraRun_succ, hr1, dijkstraStep_def]
     have hne : (Finset.univ \ ({0} : Finset (Fin 4))).Nonempty := by decide
     rw [dite_eq_left hne]
-    have hu1 : dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.1 = 1 then (1 : WithTop ℤ)
-        else if v.1 = 2 then 2 else if v.1 = 0 then 0 else ⊤) ({0} : Finset (Fin 4)) hne = 1 := by
-      have hnot := dijkstraExtract_notMem (fun v : Fin 4 ↦ if v.1 = 1 then (1 : WithTop ℤ)
-        else if v.1 = 2 then 2 else if v.1 = 0 then 0 else ⊤) {0} hne
-      have hle := dijkstraExtract_le (fun v : Fin 4 ↦ if v.1 = 1 then (1 : WithTop ℤ)
-        else if v.1 = 2 then 2 else if v.1 = 0 then 0 else ⊤) {0} hne (v := 1) (by decide)
-      rcases fin4_cases (dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.1 = 1 then (1 : WithTop ℤ)
-          else if v.1 = 2 then 2 else if v.1 = 0 then 0 else ⊤) ({0} : Finset (Fin 4)) hne) with
+    have hu1 : dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.val = 1 then (1 : WithTop ℤ)
+        else if v.val = 2 then 2 else if v.val = 0 then 0 else ⊤) ({0} : Finset (Fin 4)) hne =
+            1 := by
+      have hnot := dijkstraExtract_notMem (fun v : Fin 4 ↦ if v.val = 1 then (1 : WithTop ℤ)
+        else if v.val = 2 then 2 else if v.val = 0 then 0 else ⊤) {0} hne
+      have hle := dijkstraExtract_le (fun v : Fin 4 ↦ if v.val = 1 then (1 : WithTop ℤ)
+        else if v.val = 2 then 2 else if v.val = 0 then 0 else ⊤) {0} hne (v := 1) (by decide)
+      rcases fin4_cases (dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.val = 1 then (1 : WithTop ℤ)
+          else if v.val = 2 then 2 else if v.val = 0 then 0 else ⊤) ({0} : Finset (Fin 4)) hne) with
         h1 | h1 | h1 | h1
       · exact absurd (h1 ▸ hnot) (by decide)
       · exact h1
@@ -1372,20 +1380,20 @@ theorem finFourNegArc_dijkstra_sharpness :
     rcases fin4_cases v with rfl | rfl | rfl | rfl <;>
       simp [show (1 : WithTop ℤ) + (4 : WithTop ℤ) = (5 : WithTop ℤ) by rfl]
   have hr3 : dijkstraRun finFourNegArcCost 0 3 =
-      ({0, 1, 2}, fun v : Fin 4 ↦ if v.1 = 0 then (0 : WithTop ℤ)
-        else if v.1 = 1 then ((-1 : ℤ) : WithTop ℤ) else if v.1 = 2 then 2 else 5) := by
+      ({0, 1, 2}, fun v : Fin 4 ↦ if v.val = 0 then (0 : WithTop ℤ)
+        else if v.val = 1 then ((-1 : ℤ) : WithTop ℤ) else if v.val = 2 then 2 else 5) := by
     rw [dijkstraRun_succ, hr2, dijkstraStep_def]
     have hne : (Finset.univ \ ({0, 1} : Finset (Fin 4))).Nonempty := by decide
     rw [dite_eq_left hne]
-    have hu2 : dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.1 = 0 then (0 : WithTop ℤ)
-        else if v.1 = 1 then 1 else if v.1 = 2 then 2 else 5)
+    have hu2 : dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.val = 0 then (0 : WithTop ℤ)
+        else if v.val = 1 then 1 else if v.val = 2 then 2 else 5)
         ({0, 1} : Finset (Fin 4)) hne = 2 := by
-      have hnot := dijkstraExtract_notMem (fun v : Fin 4 ↦ if v.1 = 0 then (0 : WithTop ℤ)
-        else if v.1 = 1 then 1 else if v.1 = 2 then 2 else 5) {0, 1} hne
-      have hle := dijkstraExtract_le (fun v : Fin 4 ↦ if v.1 = 0 then (0 : WithTop ℤ)
-        else if v.1 = 1 then 1 else if v.1 = 2 then 2 else 5) {0, 1} hne (v := 2) (by decide)
-      rcases fin4_cases (dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.1 = 0 then (0 : WithTop ℤ)
-          else if v.1 = 1 then 1 else if v.1 = 2 then 2 else 5)
+      have hnot := dijkstraExtract_notMem (fun v : Fin 4 ↦ if v.val = 0 then (0 : WithTop ℤ)
+        else if v.val = 1 then 1 else if v.val = 2 then 2 else 5) {0, 1} hne
+      have hle := dijkstraExtract_le (fun v : Fin 4 ↦ if v.val = 0 then (0 : WithTop ℤ)
+        else if v.val = 1 then 1 else if v.val = 2 then 2 else 5) {0, 1} hne (v := 2) (by decide)
+      rcases fin4_cases (dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.val = 0 then (0 : WithTop ℤ)
+          else if v.val = 1 then 1 else if v.val = 2 then 2 else 5)
           ({0, 1} : Finset (Fin 4)) hne) with
         h2 | h2 | h2 | h2
       · exact absurd (h2 ▸ hnot) (by decide)
@@ -1407,13 +1415,13 @@ theorem finFourNegArc_dijkstra_sharpness :
       dijkstraStep_def]
     have hne : (Finset.univ \ ({0, 1, 2} : Finset (Fin 4))).Nonempty := by decide
     rw [dite_eq_left hne]
-    have hu3 : dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.1 = 0 then (0 : WithTop ℤ)
-        else if v.1 = 1 then ((-1 : ℤ) : WithTop ℤ) else if v.1 = 2 then 2 else 5)
+    have hu3 : dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.val = 0 then (0 : WithTop ℤ)
+        else if v.val = 1 then ((-1 : ℤ) : WithTop ℤ) else if v.val = 2 then 2 else 5)
         ({0, 1, 2} : Finset (Fin 4)) hne = 3 := by
-      have hnot := dijkstraExtract_notMem (fun v : Fin 4 ↦ if v.1 = 0 then (0 : WithTop ℤ)
-        else if v.1 = 1 then ((-1 : ℤ) : WithTop ℤ) else if v.1 = 2 then 2 else 5) {0, 1, 2} hne
-      rcases fin4_cases (dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.1 = 0 then (0 : WithTop ℤ)
-          else if v.1 = 1 then ((-1 : ℤ) : WithTop ℤ) else if v.1 = 2 then 2 else 5)
+      have hnot := dijkstraExtract_notMem (fun v : Fin 4 ↦ if v.val = 0 then (0 : WithTop ℤ)
+        else if v.val = 1 then ((-1 : ℤ) : WithTop ℤ) else if v.val = 2 then 2 else 5) {0, 1, 2} hne
+      rcases fin4_cases (dijkstraExtract (K := ℤ) (fun v : Fin 4 ↦ if v.val = 0 then (0 : WithTop ℤ)
+          else if v.val = 1 then ((-1 : ℤ) : WithTop ℤ) else if v.val = 2 then 2 else 5)
           ({0, 1, 2} : Finset (Fin 4)) hne) with
         h3 | h3 | h3 | h3
       · exact absurd (h3 ▸ hnot) (by decide)

@@ -34,13 +34,13 @@ extending `PaperLib.Optimization.StochasticProgramming.BlockSeparableDP` in
 
 ## Source correspondence
 
-Corresponds to `BlockSeparableReformulation.tex`:
-`\label{mh-opt-bsr-sec-suffix}`, `\label{mh-opt-bsr-def-suffix}`,
-`\label{mh-opt-bsr-prop-suffix-zero}`, `\label{mh-opt-bsr-sec-equivalence}`,
-`\label{mh-opt-bsr-lem-sum-sinf}`, `\label{mh-opt-bsr-thm-dp-value}`,
-`\label{mh-opt-bsr-thm-main}`, `\label{mh-opt-bsr-sec-corollaries}`,
-`\label{mh-opt-bsr-cor-nonadaptive}`, `\label{mh-opt-bsr-cor-pre-realization}`, and
-`\label{mh-opt-bsr-ex-witness}`. Standard Lean axioms only.
+Corresponds to `BlockSeparableReformulation.tex`. Standard Lean axioms only.
+
+## References
+
+* Si Zhang, Paul Mingzheng Tang, Hoong Chuin Lau, *A Nurse Staffing and Scheduling Problem with
+  Bounded Flexibility and Demand Uncertainty*, arXiv:2505.22124 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -162,7 +162,7 @@ theorem BlockSeparableDP.subPolicyCost_lt [∀ h, Fintype (Ξ h)]
 
 private def NodeExtends {H : ℕ} {Ξ : Fin H → Type u} {k m : ℕ} (hkm : k ≤ m)
     (hk : k ≤ H) (hm : m ≤ H) (ω : ScenarioNode Ξ k hk) (η : ScenarioNode Ξ m hm) : Prop :=
-  ∀ i : Fin k, η ⟨i.1, Nat.lt_of_lt_of_le i.2 hkm⟩ = ω i
+  ∀ i : Fin k, η ⟨i.val, Nat.lt_of_lt_of_le i.isLt hkm⟩ = ω i
 
 private lemma nodeExtends_refl {H : ℕ} {Ξ : Fin H → Type u} {k : ℕ} (hk : k ≤ H)
     (ω : ScenarioNode Ξ k hk) : NodeExtends (le_refl k) hk hk ω ω := fun _ ↦ rfl
@@ -171,15 +171,15 @@ private lemma nodeExtends_append_right {H : ℕ} {Ξ : Fin H → Type u} {k m : 
     (hk : k ≤ H) (hlt : m < H) {ω : ScenarioNode Ξ k hk} {η : ScenarioNode Ξ m (Nat.le_of_lt hlt)}
     (hExt : NodeExtends hkm hk (Nat.le_of_lt hlt) ω η) (ζ : Ξ ⟨m, hlt⟩) :
     NodeExtends (Nat.le_succ_of_le hkm) hk hlt ω (scenarioAppend (hk := hlt) η ζ) :=
-  fun i ↦ (scenarioAppend_castSucc η ζ ⟨i.1, Nat.lt_of_lt_of_le i.2 hkm⟩).trans (hExt i)
+  fun i ↦ (scenarioAppend_castSucc η ζ ⟨i.val, Nat.lt_of_lt_of_le i.isLt hkm⟩).trans (hExt i)
 
 private lemma isFeasibleAggPolicyFrom_policyState_aux {H : ℕ} {Ξ : Fin H → Type u} {X₀ : Type v₀}
     {Z : Fin (H + 1) → Type v} {Y : Fin H → Type w}
     (P : BlockSeparableDP H Ξ X₀ Z Y) (zInit : Z 0) (x₀ : X₀) (zPol : AggPolicy Ξ Z) :
     ∀ (m k : ℕ) (hk : k ≤ H), H - k = m → ∀ (ω : ScenarioNode Ξ k hk),
       P.IsFeasibleAggPolicyFrom k hk ω x₀ (aggPolicyState zInit zPol k hk ω) zPol ↔
-        ∀ (h : Fin H) (hle : k ≤ h.1) (ω' : ScenarioNode Ξ (h.1 + 1) h.2),
-          NodeExtends (Nat.le_trans hle (Nat.le_succ h.1)) hk h.2 ω ω' →
+        ∀ (h : Fin H) (hle : k ≤ h.val) (ω' : ScenarioNode Ξ (h.val + 1) h.isLt),
+          NodeExtends (Nat.le_trans hle (Nat.le_succ h.val)) hk h.isLt ω ω' →
           zPol h ω' ∈ P.aggFeas h ω' x₀ (parentState zInit zPol h ω')
   | 0, k, hk, hm, ω => by
     have hkEq : H = k := by omega
@@ -203,8 +203,8 @@ private lemma isFeasibleAggPolicyFrom_policyState_aux {H : ℕ} {Ξ : Fin H → 
         have h1 := (hStep (scenarioLast ω')).1
         rw [hEqω] at h1
         rwa [parentState_def, hPar]
-      · have hle' : k + 1 ≤ h.1 := hkLt
-        have hkLtH : k < h.1 + 1 := Nat.lt_succ_of_le (Nat.le_of_succ_le hle')
+      · have hle' : k + 1 ≤ h.val := hkLt
+        have hkLtH : k < h.val + 1 := Nat.lt_succ_of_le (Nat.le_of_succ_le hle')
         let ωξ := scenarioAppend (hk := hlt) ω (ω' ⟨k, hkLtH⟩)
         have hRec := (hStep (ω' ⟨k, hkLtH⟩)).2
         rw [← aggPolicyState_succ zInit zPol k hlt ωξ] at hRec
@@ -238,7 +238,7 @@ theorem BlockSeparableDP.isFeasibleAggPolicy_iff_isFeasibleAggPolicyFrom_zero
   rw [aggPolicyState_zero] at hAux
   rw [hAux]
   exact ⟨fun hAll h _ ω' _ ↦ hAll h ω',
-    fun hAll h ω' ↦ hAll h (Nat.zero_le h.1) ω' (fun i ↦ Fin.elim0 i)⟩
+    fun hAll h ω' ↦ hAll h (Nat.zero_le h.val) ω' (fun i ↦ Fin.elim0 i)⟩
 
 /-- At `k = 0`, `x₀ ∈ P.S₀` conjoined with suffix feasibility from `scenarioRoot Ξ` and
 `P.z₀ x₀` is equivalent to `P.IsFeasibleAggPolicy x₀ zPol`. -/
@@ -250,20 +250,20 @@ theorem BlockSeparableDP.isFeasibleAggPolicyFrom_zero_iff
   (P.isFeasibleAggPolicy_iff_isFeasibleAggPolicyFrom_zero x₀ zPol).symm
 
 private lemma sum_tail_split {H k : ℕ} (hlt : k < H) (f : Fin H → ℝ) :
-    f ⟨k, hlt⟩ + ∑ h : Fin H, (if k + 1 ≤ h.1 then f h else 0) =
-      ∑ h : Fin H, (if k ≤ h.1 then f h else 0) := by
+    f ⟨k, hlt⟩ + ∑ h : Fin H, (if k + 1 ≤ h.val then f h else 0) =
+      ∑ h : Fin H, (if k ≤ h.val then f h else 0) := by
   let h₀ : Fin H := ⟨k, hlt⟩
   symm; rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ h₀)]
   simp only [h₀, le_refl, ↓reduceIte]; congr 1
-  rw [← Finset.add_sum_erase Finset.univ (fun h ↦ if k + 1 ≤ h.1 then f h else 0)
+  rw [← Finset.add_sum_erase Finset.univ (fun h ↦ if k + 1 ≤ h.val then f h else 0)
     (Finset.mem_univ h₀)]
   simp only [h₀, Nat.not_succ_le_self, ↓reduceIte, zero_add]
   exact Finset.sum_congr rfl fun h hh ↦ by
-    have hNe : h.1 ≠ k := fun e ↦ Finset.ne_of_mem_erase hh (Fin.ext e)
-    simp only [show k ≤ h.1 ↔ k + 1 ≤ h.1 by omega]
+    have hNe : h.val ≠ k := fun e ↦ Finset.ne_of_mem_erase hh (Fin.ext e)
+    simp only [show k ≤ h.val ↔ k + 1 ≤ h.val by omega]
 
 private lemma weighted_tree_cost_sum {H : ℕ} {Ξ : Fin H → Type u} [∀ h, Fintype (Ξ h)]
-    (pBar : (h : Fin H) → Ξ h → ℝ) (g : (h : Fin H) → ScenarioNode Ξ (h.1 + 1) h.2 → ℝ)
+    (pBar : (h : Fin H) → Ξ h → ℝ) (g : (h : Fin H) → ScenarioNode Ξ (h.val + 1) h.isLt → ℝ)
     (S : (k : ℕ) → (hk : k ≤ H) → ScenarioNode Ξ k hk → ℝ)
     (hTop : ∀ ω, S H (le_refl H) ω = 0)
     (hStep : ∀ {k : ℕ} (hlt : k < H) (ω : ScenarioNode Ξ k (Nat.le_of_lt hlt)),
@@ -272,8 +272,8 @@ private lemma weighted_tree_cost_sum {H : ℕ} {Ξ : Fin H → Type u} [∀ h, F
           S (k + 1) hlt (scenarioAppend (hk := hlt) ω ξ))) :
     ∀ (m k : ℕ) (hk : k ≤ H), H - k = m →
       (∑ ω : ScenarioNode Ξ k hk, scenarioProb pBar ω * S k hk ω) =
-      ∑ h : Fin H, if k ≤ h.1 then
-        ∑ ω' : ScenarioNode Ξ (h.1 + 1) h.2, scenarioProb pBar ω' * g h ω'
+      ∑ h : Fin H, if k ≤ h.val then
+        ∑ ω' : ScenarioNode Ξ (h.val + 1) h.isLt, scenarioProb pBar ω' * g h ω'
       else 0
   | 0, k, hk, hm => by
     have hkEq : H = k := by omega
@@ -295,7 +295,7 @@ private lemma weighted_tree_cost_sum {H : ℕ} {Ξ : Fin H → Type u} [∀ h, F
     simp_rw [mul_add, Finset.sum_add_distrib] at h1
     rw [h1, weighted_tree_cost_sum pBar g S hTop hStep m (k + 1) hlt hm']
     exact sum_tail_split hlt
-      (fun h : Fin H ↦ ∑ ω' : ScenarioNode Ξ (h.1 + 1) h.2, scenarioProb pBar ω' * g h ω')
+      (fun h : Fin H ↦ ∑ ω' : ScenarioNode Ξ (h.val + 1) h.isLt, scenarioProb pBar ω' * g h ω')
 
 /-- Stage-0 identity: adding `P.c₀ x₀` to the expected suffix policy cost from the root
 recovers the extensive-form two-stage reformulation objective `P.twoStageReformObj x₀ zPol`. -/
@@ -305,7 +305,7 @@ theorem BlockSeparableDP.subPolicyCost_zero [∀ h, Fintype (Ξ h)]
       P.twoStageReformObj x₀ zPol := by
   rw [BlockSeparableDP.twoStageReformObj_apply]
   congr 1
-  let g : (h : Fin H) → ScenarioNode Ξ (h.1 + 1) h.2 → ℝ := fun h ω' ↦
+  let g : (h : Fin H) → ScenarioNode Ξ (h.val + 1) h.isLt → ℝ := fun h ω' ↦
     P.aggCost h ω' (zPol h ω') + P.detRecourse h ω' x₀ (parentState (P.z₀ x₀) zPol h ω') (zPol h ω')
   let S : (k : ℕ) → (hk : k ≤ H) → ScenarioNode Ξ k hk → ℝ := fun k hk ω ↦
     P.subPolicyCost k hk ω x₀ (aggPolicyState (P.z₀ x₀) zPol k hk ω) zPol
@@ -319,7 +319,7 @@ theorem BlockSeparableDP.subPolicyCost_zero [∀ h, Fintype (Ξ h)]
   dsimp only [S, g] at hAux
   rw [aggPolicyState_zero] at hAux
   rw [hAux]
-  exact Finset.sum_congr rfl fun h _ ↦ by simp [Nat.zero_le h.1]
+  exact Finset.sum_congr rfl fun h _ ↦ by simp [Nat.zero_le h.val]
 
 end SuffixPolicy
 
@@ -417,8 +417,8 @@ private lemma nonempty_Z_of_isReachableState {H : ℕ} {Ξ : Fin H → Type u} {
     {Z : Fin (H + 1) → Type v} {Y : Fin H → Type w}
     (P : BlockSeparableDP H Ξ X₀ Z Y) (x₀ : X₀) :
     ∀ (k : ℕ) (hk : k ≤ H) (ω : ScenarioNode Ξ k hk) (zPrev : Z ⟨k, Nat.lt_succ_of_le hk⟩),
-      P.IsReachableState x₀ k hk ω zPrev → ∀ j : Fin H, j.1 < k → Nonempty (Z j.succ)
-  | 0, _, _, _, _, j, hj => absurd hj (Nat.not_lt_zero j.1)
+      P.IsReachableState x₀ k hk ω zPrev → ∀ j : Fin H, j.val < k → Nonempty (Z j.succ)
+  | 0, _, _, _, _, j, hj => absurd hj (Nat.not_lt_zero j.val)
   | k + 1, hk, ω, zPrev, hReach, j, hj => by
     rcases eq_or_lt_of_le (Nat.lt_succ_iff.mp hj) with hjEq | hjLt
     · have hjFin : j = ⟨k, hk⟩ := Fin.ext hjEq
@@ -431,10 +431,10 @@ private lemma nonempty_Z_of_isReachableState {H : ℕ} {Ξ : Fin H → Type u} {
 private def stitchSuffixPolicy {H : ℕ} {Ξ : Fin H → Type u} {Z : Fin (H + 1) → Type v}
     {k : ℕ} (hlt : k < H) (zChoice : Ξ ⟨k, hlt⟩ → Z (Fin.succ ⟨k, hlt⟩))
     (polChoice : Ξ ⟨k, hlt⟩ → AggPolicy Ξ Z)
-    (hDefault : ∀ j : Fin H, j.1 < k → Z j.succ) : AggPolicy Ξ Z :=
+    (hDefault : ∀ j : Fin H, j.val < k → Z j.succ) : AggPolicy Ξ Z :=
   fun j ω'' ↦
-    if hltj : k < j.1 then polChoice (ω'' ⟨k, Nat.lt_succ_of_lt hltj⟩) j ω''
-    else if heq : j.1 = k then
+    if hltj : k < j.val then polChoice (ω'' ⟨k, Nat.lt_succ_of_lt hltj⟩) j ω''
+    else if heq : j.val = k then
       have hj : j = ⟨k, hlt⟩ := Fin.ext heq
       hj ▸ zChoice (ω'' ⟨k, heq ▸ Nat.lt_succ_self k⟩)
     else hDefault j (by omega)
@@ -442,7 +442,7 @@ private def stitchSuffixPolicy {H : ℕ} {Ξ : Fin H → Type u} {Z : Fin (H + 1
 private lemma stitchSuffixPolicy_head {H : ℕ} {Ξ : Fin H → Type u} {Z : Fin (H + 1) → Type v}
     {k : ℕ} (hlt : k < H) (ω : ScenarioNode Ξ k (Nat.le_of_lt hlt))
     (zChoice : Ξ ⟨k, hlt⟩ → Z (Fin.succ ⟨k, hlt⟩)) (polChoice : Ξ ⟨k, hlt⟩ → AggPolicy Ξ Z)
-    (hDefault : ∀ j : Fin H, j.1 < k → Z j.succ) (ξ : Ξ ⟨k, hlt⟩) :
+    (hDefault : ∀ j : Fin H, j.val < k → Z j.succ) (ξ : Ξ ⟨k, hlt⟩) :
     stitchSuffixPolicy hlt zChoice polChoice hDefault ⟨k, hlt⟩
       (scenarioAppend (hk := hlt) ω ξ) = zChoice ξ := by
   dsimp [stitchSuffixPolicy]
@@ -454,9 +454,9 @@ private lemma stitchSuffixPolicy_head {H : ℕ} {Ξ : Fin H → Type u} {Z : Fin
 private lemma stitchSuffixPolicy_tail {H : ℕ} {Ξ : Fin H → Type u} {Z : Fin (H + 1) → Type v}
     {k : ℕ} (hlt : k < H) (ω : ScenarioNode Ξ k (Nat.le_of_lt hlt))
     (zChoice : Ξ ⟨k, hlt⟩ → Z (Fin.succ ⟨k, hlt⟩)) (polChoice : Ξ ⟨k, hlt⟩ → AggPolicy Ξ Z)
-    (hDefault : ∀ j : Fin H, j.1 < k → Z j.succ) (ξ : Ξ ⟨k, hlt⟩)
-    (j : Fin H) (hkj : k + 1 ≤ j.1) (ω'' : ScenarioNode Ξ (j.1 + 1) j.2)
-    (hExt : NodeExtends (Nat.le_trans hkj (Nat.le_succ j.1)) hlt j.2
+    (hDefault : ∀ j : Fin H, j.val < k → Z j.succ) (ξ : Ξ ⟨k, hlt⟩)
+    (j : Fin H) (hkj : k + 1 ≤ j.val) (ω'' : ScenarioNode Ξ (j.val + 1) j.isLt)
+    (hExt : NodeExtends (Nat.le_trans hkj (Nat.le_succ j.val)) hlt j.isLt
       (scenarioAppend (hk := hlt) ω ξ) ω'') :
     stitchSuffixPolicy hlt zChoice polChoice hDefault j ω'' = polChoice ξ j ω'' := by
   dsimp [stitchSuffixPolicy]
@@ -468,8 +468,8 @@ private lemma suffix_congr_aux {H : ℕ} {Ξ : Fin H → Type u} {X₀ : Type v�
     {Z : Fin (H + 1) → Type v} {Y : Fin H → Type w}
     (P : BlockSeparableDP H Ξ X₀ Z Y) (x₀ : X₀)
     {k : ℕ} (hk : k ≤ H) (ω : ScenarioNode Ξ k hk) (zPol₁ zPol₂ : AggPolicy Ξ Z)
-    (hAgree : ∀ (j : Fin H) (hkj : k ≤ j.1) (ω'' : ScenarioNode Ξ (j.1 + 1) j.2),
-      NodeExtends (Nat.le_trans hkj (Nat.le_succ j.1)) hk j.2 ω ω'' →
+    (hAgree : ∀ (j : Fin H) (hkj : k ≤ j.val) (ω'' : ScenarioNode Ξ (j.val + 1) j.isLt),
+      NodeExtends (Nat.le_trans hkj (Nat.le_succ j.val)) hk j.isLt ω ω'' →
       zPol₁ j ω'' = zPol₂ j ω'') :
     ∀ (r m : ℕ) (hm : m ≤ H), H - m = r → ∀ (hkm : k ≤ m) (η : ScenarioNode Ξ m hm),
       NodeExtends hkm hk hm ω η → ∀ (zState : Z ⟨m, Nat.lt_succ_of_le hm⟩),
@@ -500,9 +500,9 @@ private lemma suffix_congr_aux {H : ℕ} {Ξ : Fin H → Type u} {X₀ : Type v�
 
 private lemma exists_isFeasibleAggPolicyFrom_aux {H : ℕ} {Ξ : Fin H → Type u} {X₀ : Type v₀}
     {Z : Fin (H + 1) → Type v} {Y : Fin H → Type w} (P : BlockSeparableDP H Ξ X₀ Z Y)
-    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       (P.aggFeas h ω x₀ zPrev).Nonempty)
     (x₀ : X₀) (hx₀ : x₀ ∈ P.S₀) :
     ∀ (m k : ℕ) (hk : k ≤ H), H - k = m → ∀ (ω : ScenarioNode Ξ k hk)
@@ -512,7 +512,7 @@ private lemma exists_isFeasibleAggPolicyFrom_aux {H : ℕ} {Ξ : Fin H → Type 
     have hkEq : H = k := by omega
     rcases hkEq with rfl
     have hNonempty : ∀ j : Fin H, Nonempty (Z j.succ) :=
-      fun j ↦ nonempty_Z_of_isReachableState P x₀ H (le_refl H) ω zPrev hReach j j.2
+      fun j ↦ nonempty_Z_of_isReachableState P x₀ H (le_refl H) ω zPrev hReach j j.isLt
     exact ⟨fun j _ ↦ (hNonempty j).some, P.isFeasibleAggPolicyFrom_top ω x₀ zPrev _⟩
   | m + 1, k, hk, hm, ω, zPrev, hReach => by
     classical
@@ -532,7 +532,7 @@ private lemma exists_isFeasibleAggPolicyFrom_aux {H : ℕ} {Ξ : Fin H → Type 
         ((BlockSeparableDP.isReachableState_succ_iff P x₀ k hlt _ _).mpr
           ⟨zPrev, by rwa [scenarioParent_append], hzMem ξ⟩)
     let polChoice : Ξ h → AggPolicy Ξ Z := fun ξ ↦ (hSub ξ).choose
-    let hDefault : ∀ j : Fin H, j.1 < k → Z j.succ :=
+    let hDefault : ∀ j : Fin H, j.val < k → Z j.succ :=
       fun j hj ↦ (nonempty_Z_of_isReachableState P x₀ k hk ω zPrev hReach j hj).some
     let zPol : AggPolicy Ξ Z := stitchSuffixPolicy hlt zChoice polChoice hDefault
     refine ⟨zPol, (P.isFeasibleAggPolicyFrom_lt hlt ω x₀ zPrev zPol).mpr fun ξ ↦ ?_⟩
@@ -547,17 +547,17 @@ private lemma exists_isFeasibleAggPolicyFrom_aux {H : ℕ} {Ξ : Fin H → Type 
 private lemma bddBelow_subPolicyCost_aux {H : ℕ} {Ξ : Fin H → Type u} {X₀ : Type v₀}
     {Z : Fin (H + 1) → Type v} {Y : Fin H → Type w} [∀ h, Fintype (Ξ h)]
     (P : BlockSeparableDP H Ξ X₀ Z Y) (hp : ∀ h : Fin H, IsProbWeights (P.pBar h))
-    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, (P.detFeas h ω x₀ zPrev z).Nonempty)
-    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, m ≤ P.aggCost h ω z)
-    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, ∀ y ∈ P.detFeas h ω x₀ zPrev z, m ≤ P.detCost h ω y)
     (x₀ : X₀) (hx₀ : x₀ ∈ P.S₀) :
     ∀ (r k : ℕ) (hk : k ≤ H), H - k = r → ∀ (ω : ScenarioNode Ξ k hk),
@@ -583,7 +583,7 @@ private lemma bddBelow_subPolicyCost_aux {H : ℕ} {Ξ : Fin H → Type u} {X₀
     rw [BlockSeparableDP.isFeasibleAggPolicyFrom_lt (hlt := hlt)] at hFeas
     refine Finset.sum_le_sum fun ξ _ ↦ mul_le_mul_of_nonneg_left ?_ ((hp h).nonneg ξ)
     have hzMem : zPol h (ω' ξ) ∈ P.aggFeas h (ω' ξ) x₀ zPrev := (hFeas ξ).1
-    have hReachPar : P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2)
+    have hReachPar : P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt)
       (scenarioParent (ω' ξ)) zPrev := by
       simpa [ω', scenarioParent_append] using hReach
     have h1 := (hAggBdd h (ω' ξ)).choose_spec x₀ hx₀ zPrev hReachPar (zPol h (ω' ξ)) hzMem
@@ -600,21 +600,21 @@ private lemma bddBelow_subPolicyCost_aux {H : ℕ} {Ξ : Fin H → Type u} {X₀
 
 private lemma dpStageStep_eq_sInf_subPolicyCost_aux [∀ h, Fintype (Ξ h)]
     (P : BlockSeparableDP H Ξ X₀ Z Y)
-    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       (P.aggFeas h ω x₀ zPrev).Nonempty)
-    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, (P.detFeas h ω x₀ zPrev z).Nonempty)
-    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, m ≤ P.aggCost h ω z)
-    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, ∀ y ∈ P.detFeas h ω x₀ zPrev z, m ≤ P.detCost h ω y)
     {k : ℕ} (hlt : k < H) (ω' : ScenarioNode Ξ (k + 1) hlt) (x₀ : X₀) (hx₀ : x₀ ∈ P.S₀)
     (zPrev : Z ⟨k, Nat.lt_succ_of_le (Nat.le_of_lt hlt)⟩)
@@ -685,21 +685,21 @@ private lemma dpStageStep_eq_sInf_subPolicyCost_aux [∀ h, Fintype (Ξ h)]
 private lemma dpValueFrom_eq_sInf_subPolicyCost_aux {H : ℕ} {Ξ : Fin H → Type u} {X₀ : Type v₀}
     {Z : Fin (H + 1) → Type v} {Y : Fin H → Type w} [∀ h, Fintype (Ξ h)]
     (P : BlockSeparableDP H Ξ X₀ Z Y) (hp : ∀ h : Fin H, IsProbWeights (P.pBar h))
-    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       (P.aggFeas h ω x₀ zPrev).Nonempty)
-    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, (P.detFeas h ω x₀ zPrev z).Nonempty)
-    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, m ≤ P.aggCost h ω z)
-    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, ∀ y ∈ P.detFeas h ω x₀ zPrev z, m ≤ P.detCost h ω y)
     (x₀ : X₀) (hx₀ : x₀ ∈ P.S₀) :
     ∀ (r k : ℕ) (hk : k ≤ H), H - k = r → ∀ (ω : ScenarioNode Ξ k hk)
@@ -713,7 +713,7 @@ private lemma dpValueFrom_eq_sInf_subPolicyCost_aux {H : ℕ} {Ξ : Fin H → Ty
     rcases hkEq with rfl
     rw [BlockSeparableDP.dpValueFrom_top]
     let zPol₀ : AggPolicy Ξ Z := fun j _ ↦
-      (nonempty_Z_of_isReachableState P x₀ H (le_refl H) ω zPrev hReach j j.2).some
+      (nonempty_Z_of_isReachableState P x₀ H (le_refl H) ω zPrev hReach j j.isLt).some
     have hSet : { v : ℝ | ∃ zPol : AggPolicy Ξ Z,
         P.IsFeasibleAggPolicyFrom H (le_refl H) ω x₀ zPrev zPol ∧
         v = P.subPolicyCost H (le_refl H) ω x₀ zPrev zPol } = {0} := by
@@ -781,7 +781,7 @@ private lemma dpValueFrom_eq_sInf_subPolicyCost_aux {H : ℕ} {Ξ : Fin H → Ty
     simp only [Set.mem_ofPred_eq]
     constructor
     · rintro ⟨fn, hfn, rfl⟩
-      let hDefault : ∀ j : Fin H, j.1 < k → Z j.succ :=
+      let hDefault : ∀ j : Fin H, j.val < k → Z j.succ :=
         fun j hj ↦ (nonempty_Z_of_isReachableState P x₀ k hk ω zPrev hReach j hj).some
       let zPol : AggPolicy Ξ Z :=
         stitchSuffixPolicy hlt (fun ξ ↦ (fn ξ).1) (fun ξ ↦ (fn ξ).2) hDefault
@@ -812,21 +812,21 @@ backward DP value `P.dpValueFrom k hk ω x₀ zPrev` equals the infimum of `P.su
 suffix-feasible aggregate policies. -/
 theorem BlockSeparableDP.dpValueFrom_eq_sInf_subPolicyCost [∀ h, Fintype (Ξ h)]
     (P : BlockSeparableDP H Ξ X₀ Z Y) (hp : ∀ h : Fin H, IsProbWeights (P.pBar h))
-    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       (P.aggFeas h ω x₀ zPrev).Nonempty)
-    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, (P.detFeas h ω x₀ zPrev z).Nonempty)
-    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, m ≤ P.aggCost h ω z)
-    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, ∀ y ∈ P.detFeas h ω x₀ zPrev z, m ≤ P.detCost h ω y)
     (k : ℕ) (hk : k ≤ H) (ω : ScenarioNode Ξ k hk) (x₀ : X₀) (hx₀ : x₀ ∈ P.S₀)
     (zPrev : Z ⟨k, Nat.lt_succ_of_le hk⟩) (hReach : P.IsReachableState x₀ k hk ω zPrev) :
@@ -867,21 +867,21 @@ backward multi-stage dynamic programming value `P.multiStageOptVal` equals the e
 two-stage reformulation optimal value `P.twoStageReformOptVal`. -/
 theorem BlockSeparableDP.multiStageOptVal_eq_twoStageReformOptVal [∀ h, Fintype (Ξ h)]
     (P : BlockSeparableDP H Ξ X₀ Z Y) (hp : ∀ h : Fin H, IsProbWeights (P.pBar h))
-    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       (P.aggFeas h ω x₀ zPrev).Nonempty)
-    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, (P.detFeas h ω x₀ zPrev z).Nonempty)
-    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, m ≤ P.aggCost h ω z)
-    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, ∀ y ∈ P.detFeas h ω x₀ zPrev z, m ≤ P.detCost h ω y) :
     P.multiStageOptVal = P.twoStageReformOptVal := by
   let U : X₀ → Set ℝ := fun x₀ ↦
@@ -948,22 +948,22 @@ variable {Z : Fin (H + 1) → Type v} {Y : Fin H → Type w}
 `P.multiStageOptVal`. -/
 theorem BlockSeparableDP.multiStageOptVal_le_nonAdaptive [∀ h, Fintype (Ξ h)]
     (P : BlockSeparableDP H Ξ X₀ Z Y) (hp : ∀ h : Fin H, IsProbWeights (P.pBar h))
-    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       (P.aggFeas h ω x₀ zPrev).Nonempty)
-    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, (P.detFeas h ω x₀ zPrev z).Nonempty)
     (hC₀Bdd : BddBelow (P.c₀ '' P.S₀))
-    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, m ≤ P.aggCost h ω z)
-    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, ∀ y ∈ P.detFeas h ω x₀ zPrev z, m ≤ P.detCost h ω y)
     (hNe : ∃ x₀ zPol, P.IsFeasibleAggPolicy x₀ zPol ∧ IsNonAdaptivePolicy zPol) :
     P.multiStageOptVal ≤ P.nonAdaptiveOptVal := by
@@ -1077,8 +1077,8 @@ private lemma minCostPath_telescope {H : ℕ} {Ξ : Fin H → Type u} {X₀ : Ty
     (P : BlockSeparableDP H Ξ X₀ Z Y) (hp : ∀ h : Fin H, IsProbWeights (P.pBar h))
     (zPol : AggPolicy Ξ Z) :
     ∀ (m k : ℕ) (hk : k ≤ H), H - k = m →
-      (∑ h : Fin H, if k ≤ h.1 then P.aggCost h (minCostPath P hp zPol (h.1 + 1) h.2)
-          (zPol h (minCostPath P hp zPol (h.1 + 1) h.2)) else 0) ≤
+      (∑ h : Fin H, if k ≤ h.val then P.aggCost h (minCostPath P hp zPol (h.val + 1) h.isLt)
+          (zPol h (minCostPath P hp zPol (h.val + 1) h.isLt)) else 0) ≤
       subAggCost P zPol k hk (minCostPath P hp zPol k hk)
   | 0, k, hk, hm => by
     have hkEq : H = k := by omega
@@ -1095,9 +1095,9 @@ private lemma minCostPath_telescope {H : ℕ} {Ξ : Fin H → Type u} {X₀ : Ty
 private lemma minCostPath_aggCost_le [∀ h, Fintype (Ξ h)]
     (P : BlockSeparableDP H Ξ X₀ Z Y) (hp : ∀ h : Fin H, IsProbWeights (P.pBar h))
     (zPol : AggPolicy Ξ Z) :
-    (∑ h : Fin H, P.aggCost h (minCostPath P hp zPol (h.1 + 1) h.2)
-        (zPol h (minCostPath P hp zPol (h.1 + 1) h.2))) ≤
-      ∑ h : Fin H, ∑ ω' : ScenarioNode Ξ (h.1 + 1) h.2,
+    (∑ h : Fin H, P.aggCost h (minCostPath P hp zPol (h.val + 1) h.isLt)
+        (zPol h (minCostPath P hp zPol (h.val + 1) h.isLt))) ≤
+      ∑ h : Fin H, ∑ ω' : ScenarioNode Ξ (h.val + 1) h.isLt,
         scenarioProb P.pBar ω' * P.aggCost h ω' (zPol h ω') := by
   have hTele := minCostPath_telescope P hp zPol H 0 (Nat.zero_le H) (Nat.sub_zero H)
   have hSum := weighted_tree_cost_sum P.pBar (fun h ω' ↦ P.aggCost h ω' (zPol h ω'))
@@ -1118,11 +1118,11 @@ theorem BlockSeparableDP.twoStageReformOptVal_eq_nonAdaptive_of_preRealization
     (hNe : ∃ x₀ zPol, P.IsFeasibleAggPolicy x₀ zPol)
     (hBdd : BddBelow { v : ℝ | ∃ x₀ zPol, P.IsFeasibleAggPolicy x₀ zPol ∧
       v = P.twoStageReformObj x₀ zPol })
-    (hAggFeasIndep : ∀ (h : Fin H) (ω₁ ω₂ : ScenarioNode Ξ (h.1 + 1) h.2)
+    (hAggFeasIndep : ∀ (h : Fin H) (ω₁ ω₂ : ScenarioNode Ξ (h.val + 1) h.isLt)
       (x₀ : X₀) (zPrev : Z h.castSucc), P.aggFeas h ω₁ x₀ zPrev = P.aggFeas h ω₂ x₀ zPrev)
-    (hAggCostIndep : ∀ (h : Fin H) (ω₁ ω₂ : ScenarioNode Ξ (h.1 + 1) h.2) (z : Z h.succ),
+    (hAggCostIndep : ∀ (h : Fin H) (ω₁ ω₂ : ScenarioNode Ξ (h.val + 1) h.isLt) (z : Z h.succ),
       P.aggCost h ω₁ z = P.aggCost h ω₂ z)
-    (hDetRecIndep : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀)
+    (hDetRecIndep : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀)
       (zPrev₁ zPrev₂ : Z h.castSucc) (z₁ z₂ : Z h.succ),
       P.detRecourse h ω x₀ zPrev₁ z₁ = P.detRecourse h ω x₀ zPrev₂ z₂) :
     P.twoStageReformOptVal = P.nonAdaptiveOptVal := by
@@ -1130,16 +1130,16 @@ theorem BlockSeparableDP.twoStageReformOptVal_eq_nonAdaptive_of_preRealization
       ∃ zPolNA : AggPolicy Ξ Z, P.IsFeasibleAggPolicy x₀ zPolNA ∧ IsNonAdaptivePolicy zPolNA ∧
         P.twoStageReformObj x₀ zPolNA ≤ P.twoStageReformObj x₀ zPol := by
     intro x₀ zPol hFeas
-    let ωStar : ∀ h : Fin H, ScenarioNode Ξ (h.1 + 1) h.2 :=
-      fun h ↦ minCostPath P hp zPol (h.1 + 1) h.2
+    let ωStar : ∀ h : Fin H, ScenarioNode Ξ (h.val + 1) h.isLt :=
+      fun h ↦ minCostPath P hp zPol (h.val + 1) h.isLt
     let zPolNA : AggPolicy Ξ Z := fun h _ ↦ zPol h (ωStar h)
     have hState : ∀ (k : ℕ) (hk : k ≤ H) (ω : ScenarioNode Ξ k hk),
         aggPolicyState (P.z₀ x₀) zPolNA k hk ω =
           aggPolicyState (P.z₀ x₀) zPol k hk (minCostPath P hp zPol k hk) := fun k hk ω ↦ by
       cases k with | zero => simp | succ k => simp [zPolNA, ωStar]
-    have hPar : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2),
+    have hPar : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt),
         parentState (P.z₀ x₀) zPolNA h ω = parentState (P.z₀ x₀) zPol h (ωStar h) := fun h ω ↦ by
-      rw [parentState_def, parentState_def, hState h.1 (Nat.le_of_lt h.2) (scenarioParent ω)]
+      rw [parentState_def, parentState_def, hState h.val (Nat.le_of_lt h.isLt) (scenarioParent ω)]
       congr 1; dsimp [ωStar, minCostPath]; rw [scenarioParent_append]
     have hFeasNA : P.IsFeasibleAggPolicy x₀ zPolNA := by
       rw [BlockSeparableDP.isFeasibleAggPolicy_iff] at hFeas ⊢
@@ -1153,14 +1153,15 @@ theorem BlockSeparableDP.twoStageReformOptVal_eq_nonAdaptive_of_preRealization
     refine add_le_add ?_ (le_of_eq (Finset.sum_congr rfl fun h _ ↦
       Finset.sum_congr rfl fun ω _ ↦ by
         rw [hDetRecIndep h ω x₀ _ _ (zPolNA h ω) (zPol h ω)]))
-    calc (∑ h : Fin H, ∑ ω : ScenarioNode Ξ (h.1 + 1) h.2,
+    calc (∑ h : Fin H, ∑ ω : ScenarioNode Ξ (h.val + 1) h.isLt,
           scenarioProb P.pBar ω * P.aggCost h ω (zPolNA h ω))
         = ∑ h : Fin H, P.aggCost h (ωStar h) (zPol h (ωStar h)) :=
           Finset.sum_congr rfl fun h _ ↦ by
-            have hConst : ∀ ω : ScenarioNode Ξ (h.1 + 1) h.2,
+            have hConst : ∀ ω : ScenarioNode Ξ (h.val + 1) h.isLt,
                 P.aggCost h ω (zPolNA h ω) = P.aggCost h (ωStar h) (zPol h (ωStar h)) :=
               fun ω ↦ hAggCostIndep h ω (ωStar h) _
-            simp_rw [hConst, ← Finset.sum_mul, sum_scenarioProb_eq_one hp (h.1 + 1) h.2, one_mul]
+            simp_rw [hConst, ← Finset.sum_mul, sum_scenarioProb_eq_one hp (h.val +
+                1) h.isLt, one_mul]
       _ ≤ _ := minCostPath_aggCost_le P hp zPol
   obtain ⟨x₀, zPol, hFeas⟩ := hNe
   obtain ⟨zPolNA, hFeasNA, hNA, _⟩ := hImprove x₀ zPol hFeas
@@ -1179,28 +1180,28 @@ structure. -/
 theorem BlockSeparableDP.multiStageOptVal_eq_nonAdaptive_of_preRealization
     [∀ h, Fintype (Ξ h)] (P : BlockSeparableDP H Ξ X₀ Z Y)
     (hp : ∀ h : Fin H, IsProbWeights (P.pBar h)) (hS₀Ne : P.S₀.Nonempty)
-    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hAggNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       (P.aggFeas h ω x₀ zPrev).Nonempty)
-    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀), x₀ ∈ P.S₀ →
+    (hDetNe : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀), x₀ ∈ P.S₀ →
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, (P.detFeas h ω x₀ zPrev z).Nonempty)
     (hC₀Bdd : BddBelow (P.c₀ '' P.S₀))
-    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hAggBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, m ≤ P.aggCost h ω z)
-    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
+    (hDetBdd : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt), ∃ m : ℝ, ∀ x₀ ∈ P.S₀,
       ∀ zPrev : Z h.castSucc,
-        P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+        P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ P.aggFeas h ω x₀ zPrev, ∀ y ∈ P.detFeas h ω x₀ zPrev z, m ≤ P.detCost h ω y)
-    (hAggFeasIndep : ∀ (h : Fin H) (ω₁ ω₂ : ScenarioNode Ξ (h.1 + 1) h.2)
+    (hAggFeasIndep : ∀ (h : Fin H) (ω₁ ω₂ : ScenarioNode Ξ (h.val + 1) h.isLt)
       (x₀ : X₀) (zPrev : Z h.castSucc), P.aggFeas h ω₁ x₀ zPrev = P.aggFeas h ω₂ x₀ zPrev)
-    (hAggCostIndep : ∀ (h : Fin H) (ω₁ ω₂ : ScenarioNode Ξ (h.1 + 1) h.2) (z : Z h.succ),
+    (hAggCostIndep : ∀ (h : Fin H) (ω₁ ω₂ : ScenarioNode Ξ (h.val + 1) h.isLt) (z : Z h.succ),
       P.aggCost h ω₁ z = P.aggCost h ω₂ z)
-    (hDetRecIndep : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.1 + 1) h.2) (x₀ : X₀)
+    (hDetRecIndep : ∀ (h : Fin H) (ω : ScenarioNode Ξ (h.val + 1) h.isLt) (x₀ : X₀)
       (zPrev₁ zPrev₂ : Z h.castSucc) (z₁ z₂ : Z h.succ),
       P.detRecourse h ω x₀ zPrev₁ z₁ = P.detRecourse h ω x₀ zPrev₂ z₂) :
     P.multiStageOptVal = P.nonAdaptiveOptVal := by
@@ -1235,16 +1236,17 @@ private abbrev wNode1 (ωPrev : ScenarioNode witnessΞ 1 (Nat.le_of_lt Nat.one_l
 
 private noncomputable def witnessTwoStageDP :
     BlockSeparableDP 2 witnessΞ ℝ witnessZ witnessY where
-  pBar h ξ := if h.1 = 0 then (if ξ = 0 then 1 / 3 else 2 / 3) else (if ξ = 0 then 1 / 4 else 3 / 4)
+  pBar h ξ := if h.val = 0 then (if ξ = 0 then 1 / 3 else 2 / 3) else (if ξ =
+      0 then 1 / 4 else 3 / 4)
   S₀ := Set.Icc (0 : ℝ) 2
   c₀ x₀ := -x₀ / 4
   z₀ x₀ := x₀
-  aggFeas h ω _x₀ zPrev := Set.Icc (0 : ℝ) (zPrev + (ω (Fin.last h.1) : ℝ) + 1)
+  aggFeas h ω _x₀ zPrev := Set.Icc (0 : ℝ) (zPrev + (ω (Fin.last h.val) : ℝ) + 1)
   detFeas _h _ω _x₀ _zPrev zCurr := Set.Icc (0 : ℝ) (zCurr + 1)
   aggCost h ω zCurr :=
-    (if h.1 = 0 then (if ω (Fin.last h.1) = 0 then (-1 : ℝ) else 2)
-    else (if ω (Fin.last h.1) = 0 then 1 else 3)) * zCurr
-  detCost h ω y := (if h.1 = 0 then (2 : ℝ) else 5) * y + (ω (Fin.last h.1) : ℝ) + 1
+    (if h.val = 0 then (if ω (Fin.last h.val) = 0 then (-1 : ℝ) else 2)
+    else (if ω (Fin.last h.val) = 0 then 1 else 3)) * zCurr
+  detCost h ω y := (if h.val = 0 then (2 : ℝ) else 5) * y + (ω (Fin.last h.val) : ℝ) + 1
 
 private lemma witness_reachable_bounds (x₀ : ℝ) (hx₀ : x₀ ∈ witnessTwoStageDP.S₀) :
     ∀ (k : ℕ) (hk : k ≤ 2) (ω : ScenarioNode witnessΞ k hk) (z : ℝ),
@@ -1266,19 +1268,20 @@ private lemma witness_hp : ∀ h, IsProbWeights (witnessTwoStageDP.pBar h) := fu
   fin_cases h <;> refine ⟨fun ξ ↦ by fin_cases ξ <;> norm_num [witnessTwoStageDP],
     by simp [witnessTwoStageDP]; norm_num⟩
 
-private lemma witness_aggNe (h : Fin 2) (ω : ScenarioNode witnessΞ (h.1 + 1) h.2) (x₀ : ℝ)
+private lemma witness_aggNe (h : Fin 2) (ω : ScenarioNode witnessΞ (h.val + 1) h.isLt) (x₀ : ℝ)
     (hx₀ : x₀ ∈ witnessTwoStageDP.S₀) (zPrev : ℝ)
-    (hReach : witnessTwoStageDP.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev)
+    (hReach : witnessTwoStageDP.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt)
+        (scenarioParent ω) zPrev)
       :
     (witnessTwoStageDP.aggFeas h ω x₀ zPrev).Nonempty := by
-  obtain ⟨_, _⟩ := witness_reachable_bounds x₀ hx₀ h.1 (Nat.le_of_lt h.2)
+  obtain ⟨_, _⟩ := witness_reachable_bounds x₀ hx₀ h.val (Nat.le_of_lt h.isLt)
     (scenarioParent ω) zPrev hReach
-  have hNonneg : (0 : ℝ) ≤ (ω (Fin.last h.1) : ℝ) := Nat.cast_nonneg _
+  have hNonneg : (0 : ℝ) ≤ (ω (Fin.last h.val) : ℝ) := Nat.cast_nonneg _
   exact ⟨0, by simp [witnessTwoStageDP]; linarith⟩
 
-private lemma witness_detNe (h : Fin 2) (ω : ScenarioNode witnessΞ (h.1 + 1) h.2) (x₀ : ℝ)
+private lemma witness_detNe (h : Fin 2) (ω : ScenarioNode witnessΞ (h.val + 1) h.isLt) (x₀ : ℝ)
     (_ : x₀ ∈ witnessTwoStageDP.S₀) (zPrev : ℝ)
-    (_ : witnessTwoStageDP.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev)
+    (_ : witnessTwoStageDP.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev)
     (z : ℝ) (hz : z ∈ witnessTwoStageDP.aggFeas h ω x₀ zPrev) :
     (witnessTwoStageDP.detFeas h ω x₀ zPrev z).Nonempty := by
   simp only [witnessTwoStageDP, Set.mem_Icc] at hz
@@ -1288,39 +1291,39 @@ private lemma witness_c0Bdd : BddBelow (witnessTwoStageDP.c₀ '' witnessTwoStag
   ⟨-1 / 2, by
     rintro _ ⟨x₀, hx₀, rfl⟩; simp only [witnessTwoStageDP, Set.mem_Icc] at hx₀ ⊢; linarith⟩
 
-private lemma witness_aggBdd (h : Fin 2) (ω : ScenarioNode witnessΞ (h.1 + 1) h.2) :
+private lemma witness_aggBdd (h : Fin 2) (ω : ScenarioNode witnessΞ (h.val + 1) h.isLt) :
     ∃ m : ℝ, ∀ x₀ ∈ witnessTwoStageDP.S₀, ∀ zPrev : ℝ,
-      witnessTwoStageDP.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+      witnessTwoStageDP.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ witnessTwoStageDP.aggFeas h ω x₀ zPrev, m ≤ witnessTwoStageDP.aggCost h ω z := by
   refine ⟨-6, fun x₀ hx₀ zPrev hReach z hz ↦ ?_⟩
-  obtain ⟨_, hHi⟩ := witness_reachable_bounds x₀ hx₀ h.1 (Nat.le_of_lt h.2)
+  obtain ⟨_, hHi⟩ := witness_reachable_bounds x₀ hx₀ h.val (Nat.le_of_lt h.isLt)
     (scenarioParent ω) zPrev hReach
   simp only [witnessTwoStageDP, Set.mem_Icc] at hz ⊢
-  have hFin : (ω (Fin.last h.1) : ℝ) ≤ 1 := by
-    exact_mod_cast (Nat.lt_succ_iff.mp (Fin.isLt (ω (Fin.last h.1))))
-  have hStage : (h.1 : ℝ) ≤ 1 := by exact_mod_cast (Nat.lt_succ_iff.mp h.2)
+  have hFin : (ω (Fin.last h.val) : ℝ) ≤ 1 := by
+    exact_mod_cast (Nat.lt_succ_iff.mp (Fin.isLt (ω (Fin.last h.val))))
+  have hStage : (h.val : ℝ) ≤ 1 := by exact_mod_cast (Nat.lt_succ_iff.mp h.isLt)
   have hzLe : z ≤ 6 := by linarith
   split_ifs <;> nlinarith
 
-private lemma witness_detBdd (h : Fin 2) (ω : ScenarioNode witnessΞ (h.1 + 1) h.2) :
+private lemma witness_detBdd (h : Fin 2) (ω : ScenarioNode witnessΞ (h.val + 1) h.isLt) :
     ∃ m : ℝ, ∀ x₀ ∈ witnessTwoStageDP.S₀, ∀ zPrev : ℝ,
-      witnessTwoStageDP.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+      witnessTwoStageDP.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
       ∀ z ∈ witnessTwoStageDP.aggFeas h ω x₀ zPrev,
       ∀ y ∈ witnessTwoStageDP.detFeas h ω x₀ zPrev z, m ≤ witnessTwoStageDP.detCost h ω y := by
   refine ⟨0, fun x₀ _ zPrev _ z _ y hy ↦ ?_⟩
   simp only [witnessTwoStageDP, Set.mem_Icc] at hy ⊢
-  have hCoef : (0 : ℝ) ≤ if h.1 = 0 then 2 else 5 := by split_ifs <;> norm_num
-  have hNonneg : (0 : ℝ) ≤ (ω (Fin.last h.1) : ℝ) := Nat.cast_nonneg _
+  have hCoef : (0 : ℝ) ≤ if h.val = 0 then 2 else 5 := by split_ifs <;> norm_num
+  have hNonneg : (0 : ℝ) ≤ (ω (Fin.last h.val) : ℝ) := Nat.cast_nonneg _
   nlinarith
 
-private lemma witness_detRecourse_eq (h : Fin 2) (ω : ScenarioNode witnessΞ (h.1 + 1) h.2)
+private lemma witness_detRecourse_eq (h : Fin 2) (ω : ScenarioNode witnessΞ (h.val + 1) h.isLt)
     (x₀ zPrev zCurr : ℝ) (hz : 0 ≤ zCurr) :
-    witnessTwoStageDP.detRecourse h ω x₀ zPrev zCurr = (ω (Fin.last h.1) : ℝ) + 1 := by
+    witnessTwoStageDP.detRecourse h ω x₀ zPrev zCurr = (ω (Fin.last h.val) : ℝ) + 1 := by
   rw [BlockSeparableDP.detRecourse_apply]
   have hLower : ∀ v ∈ witnessTwoStageDP.detCost h ω ''
-      witnessTwoStageDP.detFeas h ω x₀ zPrev zCurr, (ω (Fin.last h.1) : ℝ) + 1 ≤ v := by
+      witnessTwoStageDP.detFeas h ω x₀ zPrev zCurr, (ω (Fin.last h.val) : ℝ) + 1 ≤ v := by
     rintro _ ⟨y, hy, rfl⟩; simp only [witnessTwoStageDP, Set.mem_Icc] at hy ⊢
-    have hCoef : (0 : ℝ) ≤ if h.1 = 0 then 2 else 5 := by split_ifs <;> norm_num
+    have hCoef : (0 : ℝ) ≤ if h.val = 0 then 2 else 5 := by split_ifs <;> norm_num
     nlinarith
   exact le_antisymm
     (csInf_le ⟨_, hLower⟩ ⟨0, ⟨le_rfl, by linarith⟩, by simp [witnessTwoStageDP]⟩)
@@ -1336,7 +1339,7 @@ private lemma witness_stage1_term (ωPrev : ScenarioNode witnessΞ 1 (Nat.le_of_
       witnessTwoStageDP.detRecourse 1 (wNode1 ωPrev ξ) x₀ zPrev z =
       (if ξ = 0 then 1 else 3) * z + (ξ : ℝ) + 1 := by
   rw [witness_detRecourse_eq 1 _ _ _ _ hz]
-  have hLast : (wNode1 ωPrev ξ) (Fin.last (1 : Fin 2).1) = ξ := scenarioAppend_last ωPrev ξ
+  have hLast : (wNode1 ωPrev ξ) (Fin.last (1 : Fin 2).val) = ξ := scenarioAppend_last ωPrev ξ
   dsimp only [witnessTwoStageDP]; rw [hLast]
   fin_cases ξ <;> simp [add_assoc]
 
@@ -1411,7 +1414,7 @@ private lemma witness_nonAdaptive_lower : 35 / 12 ≤ witnessTwoStageDP.nonAdapt
   let zZero : AggPolicy witnessΞ witnessZ := fun _ _ ↦ 0
   have hNAFeas : witnessTwoStageDP.IsFeasibleAggPolicy 0 zZero ∧ IsNonAdaptivePolicy zZero := by
     refine ⟨⟨⟨by norm_num, by norm_num⟩, fun h ω ↦ ?_⟩, fun _ _ _ ↦ rfl⟩
-    have hNonneg : (0 : ℝ) ≤ (ω (Fin.last h.1) : ℝ) := Nat.cast_nonneg _
+    have hNonneg : (0 : ℝ) ≤ (ω (Fin.last h.val) : ℝ) := Nat.cast_nonneg _
     have hPar0 : parentState (witnessTwoStageDP.z₀ 0) zZero h ω = 0 := by
       rw [parentState_def]; fin_cases h
       · change aggPolicyState (witnessTwoStageDP.z₀ 0) zZero 0 _ (scenarioParent ω) = 0
@@ -1456,22 +1459,22 @@ theorem exists_twoStage_blockSeparableDP_witness :
     ∃ P : BlockSeparableDP 2 (fun _ : Fin 2 ↦ Fin 2) ℝ (fun _ : Fin 3 ↦ ℝ) (fun _ : Fin 2 ↦ ℝ),
       (∀ h ξ, 0 < P.pBar h ξ) ∧
       (∀ h, IsProbWeights (P.pBar h)) ∧
-      (∀ (h : Fin 2) (ω : ScenarioNode (fun _ : Fin 2 ↦ Fin 2) (h.1 + 1) h.2) (x₀ : ℝ),
+      (∀ (h : Fin 2) (ω : ScenarioNode (fun _ : Fin 2 ↦ Fin 2) (h.val + 1) h.isLt) (x₀ : ℝ),
         x₀ ∈ P.S₀ → ∀ zPrev : ℝ,
-          P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+          P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
           (P.aggFeas h ω x₀ zPrev).Nonempty) ∧
-      (∀ (h : Fin 2) (ω : ScenarioNode (fun _ : Fin 2 ↦ Fin 2) (h.1 + 1) h.2) (x₀ : ℝ),
+      (∀ (h : Fin 2) (ω : ScenarioNode (fun _ : Fin 2 ↦ Fin 2) (h.val + 1) h.isLt) (x₀ : ℝ),
         x₀ ∈ P.S₀ → ∀ zPrev : ℝ,
-          P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+          P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
           ∀ z ∈ P.aggFeas h ω x₀ zPrev, (P.detFeas h ω x₀ zPrev z).Nonempty) ∧
       BddBelow (P.c₀ '' P.S₀) ∧
-      (∀ (h : Fin 2) (ω : ScenarioNode (fun _ : Fin 2 ↦ Fin 2) (h.1 + 1) h.2),
+      (∀ (h : Fin 2) (ω : ScenarioNode (fun _ : Fin 2 ↦ Fin 2) (h.val + 1) h.isLt),
         ∃ m : ℝ, ∀ x₀ ∈ P.S₀, ∀ zPrev : ℝ,
-          P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+          P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
           ∀ z ∈ P.aggFeas h ω x₀ zPrev, m ≤ P.aggCost h ω z) ∧
-      (∀ (h : Fin 2) (ω : ScenarioNode (fun _ : Fin 2 ↦ Fin 2) (h.1 + 1) h.2),
+      (∀ (h : Fin 2) (ω : ScenarioNode (fun _ : Fin 2 ↦ Fin 2) (h.val + 1) h.isLt),
         ∃ m : ℝ, ∀ x₀ ∈ P.S₀, ∀ zPrev : ℝ,
-          P.IsReachableState x₀ h.1 (Nat.le_of_lt h.2) (scenarioParent ω) zPrev →
+          P.IsReachableState x₀ h.val (Nat.le_of_lt h.isLt) (scenarioParent ω) zPrev →
           ∀ z ∈ P.aggFeas h ω x₀ zPrev, ∀ y ∈ P.detFeas h ω x₀ zPrev z, m ≤ P.detCost h ω y) ∧
       P.multiStageOptVal = P.twoStageReformOptVal ∧
       P.multiStageOptVal < P.nonAdaptiveOptVal := by

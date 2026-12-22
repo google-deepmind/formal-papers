@@ -29,6 +29,11 @@ Japaridze–Beklemishev birational triviality of $\mathbf{GLP}_2$, and nontrivia
 - `UnimodalFormula.loebFormula`, `UnimodalFormula.frameValid_loebFormula_iff`,
   `UnimodalFormula.frameValid_loebFormula_of_finite_trans_irrefl`,
   `KripkeFrame.not_rel_of_loeb_mono_negIntrospection`: Gödel–Löb frames and $\mathbf{GLP}_2$.
+
+## References
+
+* Marco Maggesi, Cosimo Perini Brogi, *Mechanising G\"odel-L\"ob provability logic in HOL
+  Light*, arXiv:2205.03659 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -473,8 +478,8 @@ lemma filtrationVal_def (R : W → W → Prop) (V : P → Set W) (S : Finset (Un
 private noncomputable def filtrationProfile (R : W → W → Prop) (V : P → Set W)
     (S : Finset (UnimodalFormula P)) : FiltrationWorld R V S → ({ψ // ψ ∈ S} → Bool) :=
   Quotient.lift (s := filtrationSetoid R V S)
-    (fun w (ψ : {ψ // ψ ∈ S}) ↦ by classical exact decide (satisfies R V w ψ.1))
-    (fun _ _ h ↦ by funext ψ; classical exact decide_eq_decide.mpr (h ψ.1 ψ.2))
+    (fun w (ψ : {ψ // ψ ∈ S}) ↦ by classical exact decide (satisfies R V w ψ.val))
+    (fun _ _ h ↦ by funext ψ; classical exact decide_eq_decide.mpr (h ψ.val ψ.property))
 
 private lemma filtrationProfile_injective (R : W → W → Prop) (V : P → Set W)
     (S : Finset (UnimodalFormula P)) : Function.Injective (filtrationProfile R V S) := by

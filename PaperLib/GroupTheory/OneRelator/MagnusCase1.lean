@@ -36,6 +36,11 @@ one-relator groups $G = \langle \mathrm{Fin}\,k \mid w^m \rangle$ ($m \ge 1$):
 * `PresentedGroup.magnusIndProp_of_all_mem_support`: splitting off unused generators.
 * `PresentedGroup.magnusIndProp_length_one`: base case $L = 1$.
 * `PresentedGroup.magnusIndProp_zero_expSum`: Case 1 (zero exponent sum) via HNN extension.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,7 +54,7 @@ non-proper-power word `w : FreeGroup (Fin k)` and exponent `m ≥ 1`. -/
 def MagnusIndProp (k : ℕ) (w : FreeGroup (Fin k)) (m : ℕ) : Prop :=
   (∀ a ∈ w.toWord.map Prod.fst,
       Function.Injective (FreeGroup.lift fun x : {i : Fin k // i ≠ a} ↦
-        (PresentedGroup.of x.1 : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k)))))) ∧
+        (PresentedGroup.of x.val : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k)))))) ∧
     (m = 1 → ∀ g : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))),
       IsOfFinOrder g → g = 1) ∧
     (∀ g : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))),
@@ -117,9 +122,9 @@ theorem magnusIndProp_of_equiv {k₁ k₂ : ℕ} (e : Fin k₁ ≃ Fin k₂)
       left_inv := fun ⟨i, _⟩ ↦ Subtype.ext (e.apply_symm_apply i)
       right_inv := fun ⟨j, _⟩ ↦ Subtype.ext (e.symm_apply_apply j) }
   have hcomp : FreeGroup.lift (fun x : {i : Fin k₂ // i ≠ a} ↦
-      (PresentedGroup.of x.1 : PresentedGroup ({w₂ ^ m} : Set (FreeGroup (Fin k₂))))) =
+      (PresentedGroup.of x.val : PresentedGroup ({w₂ ^ m} : Set (FreeGroup (Fin k₂))))) =
       ψ.toMonoidHom.comp ((FreeGroup.lift fun x : {j : Fin k₁ // j ≠ e.symm a} ↦
-        (PresentedGroup.of x.1 : PresentedGroup ({w₁ ^ m} : Set (FreeGroup (Fin k₁))))).comp
+        (PresentedGroup.of x.val : PresentedGroup ({w₁ ^ m} : Set (FreeGroup (Fin k₁))))).comp
         (FreeGroup.freeGroupCongr φe).toMonoidHom) := by
     apply FreeGroup.ext_hom
     intro x
@@ -147,9 +152,9 @@ theorem magnusIndProp_of_isConj {k : ℕ} {w₁ w₂ : FreeGroup (Fin k)}
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp ha
     exact List.mem_map.mpr ⟨p, hrot.mem_iff.mpr hp, rfl⟩
   have hcomp : FreeGroup.lift (fun x : {i : Fin k // i ≠ a} ↦
-      (PresentedGroup.of x.1 : PresentedGroup ({w₂ ^ m} : Set (FreeGroup (Fin k))))) =
+      (PresentedGroup.of x.val : PresentedGroup ({w₂ ^ m} : Set (FreeGroup (Fin k))))) =
       ψ.toMonoidHom.comp (FreeGroup.lift fun x : {i : Fin k // i ≠ a} ↦
-        (PresentedGroup.of x.1 : PresentedGroup ({w₁ ^ m} : Set (FreeGroup (Fin k))))) := by
+        (PresentedGroup.of x.val : PresentedGroup ({w₁ ^ m} : Set (FreeGroup (Fin k))))) := by
     apply FreeGroup.ext_hom
     intro x
     simp [ψ]
@@ -194,10 +199,10 @@ theorem magnusIndProp_of_all_mem_support {L : ℕ}
     (hall : ∀ (k : ℕ) (w : FreeGroup (Fin k)) (m : ℕ),
       (∀ i : Fin k, i ∈ w.toWord.map Prod.fst) →
       FreeGroup.IsCyclicallyReduced w.toWord → w.toWord.length = L →
-      w ≠ 1 → ¬ Group.IsProperPower w → 1 ≤ m → MagnusIndProp k w m)
+      w ≠ 1 → ¬ TauCeti.IsProperPower w → 1 ≤ m → MagnusIndProp k w m)
     {k : ℕ} {w : FreeGroup (Fin k)} {m : ℕ}
     (hcr : FreeGroup.IsCyclicallyReduced w.toWord) (hlen : w.toWord.length = L)
-    (hne : w ≠ 1) (hnp : ¬ Group.IsProperPower w) (hm : 1 ≤ m) :
+    (hne : w ≠ 1) (hnp : ¬ TauCeti.IsProperPower w) (hm : 1 ≤ m) :
     MagnusIndProp k w m := by
   let P : Fin k → Prop := fun i ↦ i ∈ w.toWord.map Prod.fst
   have hwP : ∀ p ∈ w.toWord, P p.1 := fun p hp ↦ List.mem_map.mpr ⟨p, hp, rfl⟩
@@ -239,18 +244,18 @@ theorem magnusIndProp_of_all_mem_support {L : ℕ}
     apply hne
     have h0' : w₀ = 1 := (FreeGroup.freeGroupCongr e).injective (by simpa [w'] using h0)
     rw [← hw₀, h0', map_one]
-  have hnp' : ¬ Group.IsProperPower w' := by
+  have hnp' : ¬ TauCeti.IsProperPower w' := by
     intro hpp
     apply hnp
     rw [← hw₀]
-    have hpp0 : Group.IsProperPower w₀ := by
+    have hpp0 : TauCeti.IsProperPower w₀ := by
       rw [← (FreeGroup.freeGroupCongr e).symm_apply_apply w₀]
       exact hpp.map (FreeGroup.freeGroupCongr e).symm.toMonoidHom
     exact hpp0.map (FreeGroup.map Subtype.val)
   have hall' : ∀ j : Fin k', j ∈ w'.toWord.map Prod.fst := by
     intro j
-    have hjP : (e.symm j).1 ∈ (w₀.toWord.map (Prod.map Subtype.val id)).map Prod.fst :=
-      htw₀ ▸ (e.symm j).2
+    have hjP : (e.symm j).val ∈ (w₀.toWord.map (Prod.map Subtype.val id)).map Prod.fst :=
+      htw₀ ▸ (e.symm j).property
     obtain ⟨p, hp, hpf⟩ := List.mem_map.mp hjP
     obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
     have hqeq : q.1 = e.symm j := Subtype.ext hpf
@@ -287,14 +292,15 @@ theorem magnusIndProp_of_all_mem_support {L : ℕ}
     let eFree : FreeGroup {i : Fin k // i ≠ a} ≃* (A₁ ∗ B₁) := by
       let toF : FreeGroup {i : Fin k // i ≠ a} →* (A₁ ∗ B₁) :=
         FreeGroup.lift fun x ↦
-          if hx : P x.1 then
-            Monoid.Coprod.inl (FreeGroup.of ⟨⟨x.1, hx⟩, fun h ↦ x.2 (congrArg Subtype.val h)⟩)
+          if hx : P x.val then
+            Monoid.Coprod.inl (FreeGroup.of
+              ⟨⟨x.val, hx⟩, fun h ↦ x.property (congrArg Subtype.val h)⟩)
           else
-            Monoid.Coprod.inr (FreeGroup.of ⟨x.1, hx⟩)
+            Monoid.Coprod.inr (FreeGroup.of ⟨x.val, hx⟩)
       let invL : A₁ →* FreeGroup {i : Fin k // i ≠ a} :=
-        FreeGroup.lift fun x ↦ FreeGroup.of ⟨x.1.1, fun h ↦ x.2 (Subtype.ext h)⟩
+        FreeGroup.lift fun x ↦ FreeGroup.of ⟨x.val.val, fun h ↦ x.property (Subtype.ext h)⟩
       let invR : B₁ →* FreeGroup {i : Fin k // i ≠ a} :=
-        FreeGroup.lift fun x ↦ FreeGroup.of ⟨x.1, fun h ↦ x.2 (h ▸ ha)⟩
+        FreeGroup.lift fun x ↦ FreeGroup.of ⟨x.val, fun h ↦ x.property (h ▸ ha)⟩
       refine MonoidHom.toMulEquiv toF (Monoid.Coprod.lift invL invR) ?_ ?_
       · apply FreeGroup.ext_hom; intro x
         change Monoid.Coprod.lift invL invR (toF (FreeGroup.of x)) = FreeGroup.of x
@@ -314,16 +320,16 @@ theorem magnusIndProp_of_all_mem_support {L : ℕ}
           rw [Monoid.Coprod.lift_apply_inl]
           dsimp only [invL, toF]
           rw [FreeGroup.lift_apply_of, FreeGroup.lift_apply_of]
-          simp [x.1.2]
+          simp [x.val.property]
         · apply FreeGroup.ext_hom; intro x
           change toF (Monoid.Coprod.lift invL invR (Monoid.Coprod.inr (FreeGroup.of x))) =
             Monoid.Coprod.inr (FreeGroup.of x)
           rw [Monoid.Coprod.lift_apply_inr]
           dsimp only [invR, toF]
           rw [FreeGroup.lift_apply_of, FreeGroup.lift_apply_of]
-          simp [x.2]
+          simp [x.property]
     let fL : A₁ →* PresentedGroup ({w₀ ^ m} : Set (FreeGroup {i : Fin k // P i})) :=
-      FreeGroup.lift fun x ↦ PresentedGroup.of x.1
+      FreeGroup.lift fun x ↦ PresentedGroup.of x.val
     have hfL_inj : Function.Injective fL := by
       let φa : {x : {i : Fin k // P i} // x ≠ ⟨a, ha⟩} ≃ {j : Fin k' // j ≠ e ⟨a, ha⟩} :=
         { toFun := fun ⟨x, hx⟩ ↦ ⟨e x, fun h ↦ hx (e.injective h)⟩
@@ -332,7 +338,7 @@ theorem magnusIndProp_of_all_mem_support {L : ℕ}
           right_inv := fun ⟨j, _⟩ ↦ Subtype.ext (e.apply_symm_apply j) }
       have hcomp : ψ₀.toMonoidHom.comp fL =
           (FreeGroup.lift fun y : {j : Fin k' // j ≠ e ⟨a, ha⟩} ↦
-            (PresentedGroup.of y.1 : PresentedGroup ({w' ^ m} : Set (FreeGroup (Fin k'))))).comp
+            (PresentedGroup.of y.val : PresentedGroup ({w' ^ m} : Set (FreeGroup (Fin k'))))).comp
             (FreeGroup.freeGroupCongr φa).toMonoidHom := by
         apply FreeGroup.ext_hom; intro x
         simp [fL, φa, hψ₀_of]
@@ -342,13 +348,13 @@ theorem magnusIndProp_of_all_mem_support {L : ℕ}
         exact (hF' (e ⟨a, ha⟩) (hall' _)).comp (FreeGroup.freeGroupCongr φa).injective
       exact Function.Injective.of_comp hinj_comp
     have hdiag : ψsplit.toMonoidHom.comp (FreeGroup.lift fun x : {i : Fin k // i ≠ a} ↦
-        (PresentedGroup.of x.1 : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))))) =
+        (PresentedGroup.of x.val : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))))) =
         (Monoid.Coprod.map fL (MonoidHom.id B₁)).comp eFree.toMonoidHom := by
       apply FreeGroup.ext_hom; intro x
       change ψsplit (FreeGroup.lift _ (FreeGroup.of x)) =
         Monoid.Coprod.map fL (MonoidHom.id B₁) (eFree (FreeGroup.of x))
       rw [FreeGroup.lift_apply_of]
-      by_cases hx : P x.1
+      by_cases hx : P x.val
       · simp only [ψsplit, equivCoprodFreeGroupOfSupport_of_pos _ _ hx, eFree,
           MonoidHom.toMulEquiv_apply, FreeGroup.lift_apply_of, hx, ↓reduceDIte,
           Monoid.Coprod.map_apply_inl]
@@ -357,7 +363,7 @@ theorem magnusIndProp_of_all_mem_support {L : ℕ}
       · simp [ψsplit, equivCoprodFreeGroupOfSupport_of_neg _ _ hx, eFree, hx]
     have hinj : Function.Injective (ψsplit ∘
         (FreeGroup.lift fun x : {i : Fin k // i ≠ a} ↦
-          (PresentedGroup.of x.1 : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k)))))) := by
+          (PresentedGroup.of x.val : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k)))))) := by
       change Function.Injective (ψsplit.toMonoidHom.comp _)
       rw [hdiag]
       exact (Monoid.Coprod.map_injective hfL_inj Function.injective_id).comp eFree.injective
@@ -454,7 +460,7 @@ every generator of `Fin k` occurring in `w`, there must be at least two distinct
 (`2 ≤ k`), i.e., for any `t : Fin k` there exists `x : Fin k` with `x ≠ t`. -/
 theorem exists_ne_of_two_le_length {k : ℕ} {w : FreeGroup (Fin k)}
     (hcr : FreeGroup.IsCyclicallyReduced w.toWord) (hL : 2 ≤ w.toWord.length)
-    (hnp : ¬ Group.IsProperPower w) (t : Fin k) :
+    (hnp : ¬ TauCeti.IsProperPower w) (t : Fin k) :
     ∃ x : Fin k, x ≠ t := by
   by_contra hno
   push Not at hno
@@ -503,7 +509,7 @@ theorem exists_ne_of_two_le_length {k : ℕ} {w : FreeGroup (Fin k)}
       rw [htw]
       conv_lhs => rw [hrep]
       rw [haux]
-    exact hnp (Group.isProperPower_iff.mpr ⟨_, w.toWord.length, hL, hw_pow⟩)
+    exact hnp (TauCeti.isProperPower_iff.mpr ⟨_, w.toWord.length, hL, hw_pow⟩)
 
 /-- Lifting a list of indexed letters `K : List (({x // x ≠ t} × ℤ) × Bool)` into `FreeGroup Z`
 given integer interval bounds `lo, hi`. -/
@@ -522,7 +528,7 @@ private lemma map_liftIndexedList {α : Type*} {t : α} (lo hi : {x : α // x �
     (K : List (({x : α // x ≠ t} × ℤ) × Bool))
     (hK : ∀ p ∈ K, lo p.1.1 ≤ p.1.2 ∧ p.1.2 ≤ hi p.1.1) :
     FreeGroup.map (fun z : Σ x : {x : α // x ≠ t}, {i : ℤ // lo x ≤ i ∧ i ≤ hi x} ↦
-      (z.1, z.2.1)) (liftIndexedList lo hi K hK) = FreeGroup.mk K := by
+      (z.1, z.2.val)) (liftIndexedList lo hi K hK) = FreeGroup.mk K := by
   induction K with
   | nil => rfl
   | cons p K ih =>
@@ -555,7 +561,7 @@ private lemma map_liftIndexedListNe {α : Type*} {t : α} (lo hi : {x : α // x 
     (hK : ∀ p ∈ K, lo p.1.1 ≤ p.1.2 ∧ p.1.2 ≤ hi p.1.1) :
     FreeGroup.map
       (fun z : {z : Σ x : {x : α // x ≠ t}, {i : ℤ // lo x ≤ i ∧ i ≤ hi x} // z ≠ z₀} ↦
-        (z.1.1, z.1.2.1))
+        (z.val.1, z.val.2.val))
       (liftIndexedListNe lo hi z₀ K hne hK) = FreeGroup.mk K := by
   induction K with
   | nil => rfl
@@ -574,13 +580,13 @@ cyclically reduced image of `magnusSubst' x y α β w`. -/
 theorem magnusIndProp_zero_expSum {L : ℕ}
     (ih : ∀ L' < L, ∀ (k : ℕ) (w : FreeGroup (Fin k)) (m : ℕ),
       FreeGroup.IsCyclicallyReduced w.toWord → w.toWord.length = L' →
-      w ≠ 1 → ¬ Group.IsProperPower w → 1 ≤ m → MagnusIndProp k w m)
+      w ≠ 1 → ¬ TauCeti.IsProperPower w → 1 ≤ m → MagnusIndProp k w m)
     {k : ℕ} {w : FreeGroup (Fin k)} {m : ℕ} {t : Fin k}
     (hcr : FreeGroup.IsCyclicallyReduced w.toWord)
     (ht : t ∈ w.toWord.map Prod.fst)
     (hnon_t : ∃ x ∈ w.toWord.map Prod.fst, x ≠ t)
-    (hw0 : FreeGroup.expSum t w = 0)
-    (hnp : ¬ Group.IsProperPower w) (hm : 1 ≤ m)
+    (hw0 : Multiplicative.toAdd (FreeGroup.expSum w) t = 0)
+    (hnp : ¬ TauCeti.IsProperPower w) (hm : 1 ≤ m)
     (hshort : (FreeGroup.rsRewrite t w).toWord.length < L) :
     MagnusIndProp k w m := by
   set w₁ := FreeGroup.rsRewrite t w
@@ -588,8 +594,8 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
     FreeGroup.toWord_rsRewrite_of_isCyclicallyReduced t hcr hw0
   have hcr₁ : FreeGroup.IsCyclicallyReduced w₁.toWord := by
     rw [hw₁_tw]; exact FreeGroup.isCyclicallyReduced_rsRewriteList t hcr hw0
-  have hnp₁ : ¬ Group.IsProperPower w₁ := FreeGroup.not_isProperPower_rsRewrite t hw0 hnp
-  have hne₁ : w₁ ≠ 1 := Group.ne_one_of_not_isProperPower hnp₁
+  have hnp₁ : ¬ TauCeti.IsProperPower w₁ := FreeGroup.not_isProperPower_rsRewrite t hw0 hnp
+  have hne₁ : w₁ ≠ 1 := TauCeti.ne_one_of_not_isProperPower hnp₁
   -- General HNN realization lemma for any `x₀ ≠ t` occurring in `w₁` and bounds `lo, hi`:
   have hHNN : ∀ (x₀ : {x : Fin k // x ≠ t}) (lo hi : {x : Fin k // x ≠ t} → ℤ),
       (∀ x, lo x ≤ hi x) →
@@ -598,26 +604,26 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
       ((x₀, hi x₀) ∈ w₁.toWord.map Prod.fst) →
       let Z := Σ x : {x : Fin k // x ≠ t}, {i : ℤ // lo x ≤ i ∧ i ≤ hi x}
       ∃ (wZ : FreeGroup Z),
-        (FreeGroup.map (fun z : Z ↦ (z.1, z.2.1)) wZ = w₁) ∧
+        (FreeGroup.map (fun z : Z ↦ (z.1, z.2.val)) wZ = w₁) ∧
         (∃ (A B : Subgroup (PresentedGroup ({wZ ^ m} : Set (FreeGroup Z)))) (φ : A ≃* B)
            (eG : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))) ≃*
              HNNExtension (PresentedGroup ({wZ ^ m} : Set (FreeGroup Z))) A B φ),
           (∀ z : Z, eG.symm (HNNExtension.of (PresentedGroup.of z)) =
-            PresentedGroup.of t ^ z.2.1 * PresentedGroup.of z.1.1 *
-              (PresentedGroup.of t ^ z.2.1)⁻¹) ∧
+            PresentedGroup.of t ^ z.2.val * PresentedGroup.of z.1.val *
+              (PresentedGroup.of t ^ z.2.val)⁻¹) ∧
           (eG.symm HNNExtension.t = PresentedGroup.of t) ∧
           (∀ a ∈ A, IsOfFinOrder a → a = 1) ∧
           (∀ b ∈ B, IsOfFinOrder b → b = 1) ∧
           (∀ z₀ ∈ wZ.toWord.map Prod.fst,
             Function.Injective (FreeGroup.lift fun z : {z : Z // z ≠ z₀} ↦
-              (PresentedGroup.of z.1 : PresentedGroup ({wZ ^ m} : Set (FreeGroup Z))))) ∧
+              (PresentedGroup.of z.val : PresentedGroup ({wZ ^ m} : Set (FreeGroup Z))))) ∧
           (m = 1 → ∀ h : PresentedGroup ({wZ ^ m} : Set (FreeGroup Z)),
             IsOfFinOrder h → h = 1) ∧
           (∀ h : PresentedGroup ({wZ ^ m} : Set (FreeGroup Z)),
             h ≠ 1 → IsOfFinOrder h → IsCyclic (Subgroup.centralizer ({h} : Set _)))) := by
     intro x₀ lo hi hle hbounds hmem_lo hmem_hi
     let Z := Σ x : {x : Fin k // x ≠ t}, {i : ℤ // lo x ≤ i ∧ i ≤ hi x}
-    let emb : Z → {x : Fin k // x ≠ t} × ℤ := fun z ↦ (z.1, z.2.1)
+    let emb : Z → {x : Fin k // x ≠ t} × ℤ := fun z ↦ (z.1, z.2.val)
     have hemb_inj : Function.Injective emb := by
       rintro ⟨x₁, ⟨i₁, _⟩⟩ ⟨x₂, ⟨i₂, _⟩⟩ h
       have hx : x₁ = x₂ := congrArg Prod.fst h
@@ -653,7 +659,7 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
       omega
     have hneZ : wZ ≠ 1 := by
       intro h0; apply hne₁; rw [← hwZ_map, h0, map_one]
-    have hnpZ : ¬ Group.IsProperPower wZ := fun hpp ↦
+    have hnpZ : ¬ TauCeti.IsProperPower wZ := fun hpp ↦
       hnp₁ (hwZ_map ▸ hpp.map (FreeGroup.map emb))
     let instFintypeIcc : ∀ x : {x : Fin k // x ≠ t}, Fintype {i : ℤ // lo x ≤ i ∧ i ≤ hi x} :=
       fun x ↦
@@ -676,7 +682,7 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
       rw [htwZ', List.length_map]; exact hlenZ
     have hneZ' : wZ' ≠ 1 := fun h0 ↦
       hneZ ((FreeGroup.freeGroupCongr eZ).injective (by simpa [wZ'] using h0))
-    have hnpZ' : ¬ Group.IsProperPower wZ' := fun hpp ↦ hnpZ <| by
+    have hnpZ' : ¬ TauCeti.IsProperPower wZ' := fun hpp ↦ hnpZ <| by
       rw [← (FreeGroup.freeGroupCongr eZ).symm_apply_apply wZ]
       exact hpp.map (FreeGroup.freeGroupCongr eZ).symm.toMonoidHom
     have hindZ' : MagnusIndProp kZ wZ' m :=
@@ -695,7 +701,7 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
     rcases hindZ' with ⟨hFZ', hTZ', hCZ'⟩
     have hFZ : ∀ z₀ ∈ wZ.toWord.map Prod.fst,
         Function.Injective (FreeGroup.lift fun z : {z : Z // z ≠ z₀} ↦
-          (PresentedGroup.of z.1 : H)) := by
+          (PresentedGroup.of z.val : H)) := by
       intro z₀ hz₀
       have hz₀' : eZ z₀ ∈ wZ'.toWord.map Prod.fst := by
         rw [htwZ']
@@ -707,14 +713,14 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
           left_inv := fun ⟨z, _⟩ ↦ Subtype.ext (eZ.symm_apply_apply z)
           right_inv := fun ⟨j, _⟩ ↦ Subtype.ext (eZ.apply_symm_apply j) }
       have hcomp : ψZ.toMonoidHom.comp (FreeGroup.lift fun z : {z : Z // z ≠ z₀} ↦
-          (PresentedGroup.of z.1 : H)) =
+          (PresentedGroup.of z.val : H)) =
           (FreeGroup.lift fun j : {j : Fin kZ // j ≠ eZ z₀} ↦
-            (PresentedGroup.of j.1 : PresentedGroup ({wZ' ^ m} : Set _))).comp
+            (PresentedGroup.of j.val : PresentedGroup ({wZ' ^ m} : Set _))).comp
             (FreeGroup.freeGroupCongr φz).toMonoidHom := by
         apply FreeGroup.ext_hom; intro z
         simp [φz, hψZ_of]
       have hinj_comp : Function.Injective
-          (ψZ ∘ FreeGroup.lift fun z : {z : Z // z ≠ z₀} ↦ (PresentedGroup.of z.1 : H)) := by
+          (ψZ ∘ FreeGroup.lift fun z : {z : Z // z ≠ z₀} ↦ (PresentedGroup.of z.val : H)) := by
         change Function.Injective (ψZ.toMonoidHom.comp _)
         rw [hcomp]
         exact (hFZ' (eZ z₀) hz₀').comp (FreeGroup.freeGroupCongr φz).injective
@@ -737,31 +743,31 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
       obtain ⟨p, hp, hpf⟩ := List.mem_map.mp hmem'
       obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
       exact List.mem_map.mpr ⟨q, hq, hemb_inj hpf⟩
-    let Z_A := {z : Z // z.2.1 < hi z.1}
-    let Z_B := {z : Z // lo z.1 < z.2.1}
-    let fA : FreeGroup Z_A →* H := FreeGroup.lift fun z ↦ PresentedGroup.of z.1
-    let fB : FreeGroup Z_B →* H := FreeGroup.lift fun z ↦ PresentedGroup.of z.1
+    let Z_A := {z : Z // z.2.val < hi z.1}
+    let Z_B := {z : Z // lo z.1 < z.2.val}
+    let fA : FreeGroup Z_A →* H := FreeGroup.lift fun z ↦ PresentedGroup.of z.val
+    let fB : FreeGroup Z_B →* H := FreeGroup.lift fun z ↦ PresentedGroup.of z.val
     have hfA_inj : Function.Injective fA := by
       let inclA : Z_A → {z : Z // z ≠ z_hi} := fun z ↦
-        ⟨z.1, fun h ↦ by
-          have : z.1.2.1 = hi z.1.1 := by rw [h]
-          exact ne_of_lt z.2 this⟩
+        ⟨z.val, fun h ↦ by
+          have : z.val.2.val = hi z.val.1 := by rw [h]
+          exact ne_of_lt z.property this⟩
       have hinclA : Function.Injective inclA := fun z₁ z₂ h ↦
-        Subtype.ext (congrArg (fun u : {z : Z // z ≠ z_hi} ↦ u.1) h)
+        Subtype.ext (congrArg (fun u : {z : Z // z ≠ z_hi} ↦ u.val) h)
       have hcomp : fA = (FreeGroup.lift fun z : {z : Z // z ≠ z_hi} ↦
-          (PresentedGroup.of z.1 : H)).comp (FreeGroup.map inclA) := by
+          (PresentedGroup.of z.val : H)).comp (FreeGroup.map inclA) := by
         apply FreeGroup.ext_hom; intro z; simp [fA, inclA]
       rw [hcomp]
       exact (hFZ z_hi hz_hi_mem).comp (FreeGroup.map_injective hinclA)
     have hfB_inj : Function.Injective fB := by
       let inclB : Z_B → {z : Z // z ≠ z_lo} := fun z ↦
-        ⟨z.1, fun h ↦ by
-          have : z.1.2.1 = lo z.1.1 := by rw [h]
-          exact ne_of_gt z.2 this⟩
+        ⟨z.val, fun h ↦ by
+          have : z.val.2.val = lo z.val.1 := by rw [h]
+          exact ne_of_gt z.property this⟩
       have hinclB : Function.Injective inclB := fun z₁ z₂ h ↦
-        Subtype.ext (congrArg (fun u : {z : Z // z ≠ z_lo} ↦ u.1) h)
+        Subtype.ext (congrArg (fun u : {z : Z // z ≠ z_lo} ↦ u.val) h)
       have hcomp : fB = (FreeGroup.lift fun z : {z : Z // z ≠ z_lo} ↦
-          (PresentedGroup.of z.1 : H)).comp (FreeGroup.map inclB) := by
+          (PresentedGroup.of z.val : H)).comp (FreeGroup.map inclB) := by
         apply FreeGroup.ext_hom; intro z; simp [fB, inclB]
       rw [hcomp]
       exact (hFZ z_lo hz_lo_mem).comp (FreeGroup.map_injective hinclB)
@@ -779,11 +785,11 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
         left_inv := fun ⟨⟨x, ⟨i, _, _⟩⟩, _⟩ ↦ by ext <;> simp
         right_inv := fun ⟨⟨x, ⟨i, _, _⟩⟩, _⟩ ↦ by ext <;> simp }
     let φ : A ≃* B := (eA.symm.trans (FreeGroup.freeGroupCongr σ)).trans eB
-    have heA_of : ∀ zA : Z_A, (eA (FreeGroup.of zA) : H) = PresentedGroup.of zA.1 := fun zA ↦ by
-      change fA (FreeGroup.of zA) = PresentedGroup.of zA.1
+    have heA_of : ∀ zA : Z_A, (eA (FreeGroup.of zA) : H) = PresentedGroup.of zA.val := fun zA ↦ by
+      change fA (FreeGroup.of zA) = PresentedGroup.of zA.val
       exact FreeGroup.lift_apply_of
-    have heB_of : ∀ zB : Z_B, (eB (FreeGroup.of zB) : H) = PresentedGroup.of zB.1 := fun zB ↦ by
-      change fB (FreeGroup.of zB) = PresentedGroup.of zB.1
+    have heB_of : ∀ zB : Z_B, (eB (FreeGroup.of zB) : H) = PresentedGroup.of zB.val := fun zB ↦ by
+      change fB (FreeGroup.of zB) = PresentedGroup.of zB.val
       exact FreeGroup.lift_apply_of
     have hφ_of : ∀ (x : {x : Fin k // x ≠ t}) (i : ℤ) (h1 : lo x ≤ i) (hlt : i < hi x),
         (φ ⟨PresentedGroup.of ⟨x, ⟨i, h1, le_of_lt hlt⟩⟩,
@@ -821,18 +827,18 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
         HNNExtension.of (PresentedGroup.of ⟨⟨a, h⟩, ⟨lo ⟨a, h⟩, le_refl _, hle ⟨a, h⟩⟩⟩) *
         HNNExtension.t ^ (lo ⟨a, h⟩)
     have hconj_HNN : ∀ z : Z,
-        HNNExtension.t ^ z.2.1 * fG z.1.1 * (HNNExtension.t ^ z.2.1)⁻¹ =
+        HNNExtension.t ^ z.2.val * fG z.1.val * (HNNExtension.t ^ z.2.val)⁻¹ =
           HNNExtension.of (PresentedGroup.of z) := by
       rintro ⟨x, ⟨i, h1, h2⟩⟩
       have hd_eq : i = lo x + ((i - lo x).toNat : ℤ) := by omega
       have hstep : ∀ (d : ℕ) (hd : lo x + (d : ℤ) ≤ hi x),
-          HNNExtension.t ^ (lo x + (d : ℤ)) * fG x.1 * (HNNExtension.t ^ (lo x + (d : ℤ)))⁻¹ =
+          HNNExtension.t ^ (lo x + (d : ℤ)) * fG x.val * (HNNExtension.t ^ (lo x + (d : ℤ)))⁻¹ =
             HNNExtension.of (PresentedGroup.of ⟨x, ⟨lo x + d, by omega, hd⟩⟩) := by
         intro d
         induction d with
         | zero =>
           intro _
-          simp only [Nat.cast_zero, add_zero, fG, x.2, ↓reduceDIte]
+          simp only [Nat.cast_zero, add_zero, fG, x.property, ↓reduceDIte]
           group
         | succ d ihd =>
           intro hd
@@ -845,10 +851,10 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
           have hcast : lo x + ((d + 1 : ℕ) : ℤ) = 1 + (lo x + (d : ℤ)) := by push_cast; ring
           have hcast' : lo x + (d : ℤ) + 1 = lo x + ((d + 1 : ℕ) : ℤ) := by push_cast; ring
           calc
-            HNNExtension.t ^ (lo x + ((d + 1 : ℕ) : ℤ)) * fG x.1 *
+            HNNExtension.t ^ (lo x + ((d + 1 : ℕ) : ℤ)) * fG x.val *
                 (HNNExtension.t ^ (lo x + ((d + 1 : ℕ) : ℤ)))⁻¹
                 = HNNExtension.t *
-                    (HNNExtension.t ^ (lo x + (d : ℤ)) * fG x.1 *
+                    (HNNExtension.t ^ (lo x + (d : ℤ)) * fG x.val *
                       (HNNExtension.t ^ (lo x + (d : ℤ)))⁻¹) *
                     HNNExtension.t⁻¹ := by
                   rw [hcast, zpow_add, zpow_one]; group
@@ -893,7 +899,7 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
       rw [map_pow, hfG_w, ← map_pow, ← map_pow, PresentedGroup.one_of_mem rfl, map_one]
     let toHNN : G →* HNNExtension H A B φ := PresentedGroup.toGroup hfG_rel
     let fH : Z → G := fun z ↦
-      PresentedGroup.of t ^ z.2.1 * PresentedGroup.of z.1.1 * (PresentedGroup.of t ^ z.2.1)⁻¹
+      PresentedGroup.of t ^ z.2.val * PresentedGroup.of z.1.val * (PresentedGroup.of t ^ z.2.val)⁻¹
     have hfH_comp : FreeGroup.lift fH =
         (PresentedGroup.mk ({w ^ m} : Set (FreeGroup (Fin k)))).comp
           ((FreeGroup.rsEval t).comp (FreeGroup.map emb)) := by
@@ -906,8 +912,8 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
         FreeGroup.rsEval_rsRewrite_of_expSum_eq_zero t hw0, ← map_pow,
         PresentedGroup.one_of_mem rfl]
     let fromH : H →* G := PresentedGroup.toGroup hfH_rel
-    have hHNN_rel : ∀ a : A, PresentedGroup.of t * fromH a.1 * (PresentedGroup.of t)⁻¹ =
-        fromH (φ a).1 := by
+    have hHNN_rel : ∀ a : A, PresentedGroup.of t * fromH a.val * (PresentedGroup.of t)⁻¹ =
+        fromH (φ a).val := by
       intro a
       obtain ⟨u, rfl⟩ := eA.surjective a
       induction u using FreeGroup.induction_on with
@@ -956,10 +962,10 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
       | mul u₁ u₂ ih₁ ih₂ =>
         simp only [map_mul, Subgroup.coe_mul] at ih₁ ih₂ ⊢
         calc
-          PresentedGroup.of t * (fromH (eA u₁).1 * fromH (eA u₂).1) * (PresentedGroup.of t)⁻¹
-              = (PresentedGroup.of t * fromH (eA u₁).1 * (PresentedGroup.of t)⁻¹) *
-                  (PresentedGroup.of t * fromH (eA u₂).1 * (PresentedGroup.of t)⁻¹) := by group
-          _ = fromH (φ (eA u₁)).1 * fromH (φ (eA u₂)).1 := by rw [ih₁, ih₂]
+          PresentedGroup.of t * (fromH (eA u₁).val * fromH (eA u₂).val) * (PresentedGroup.of t)⁻¹
+              = (PresentedGroup.of t * fromH (eA u₁).val * (PresentedGroup.of t)⁻¹) *
+                  (PresentedGroup.of t * fromH (eA u₂).val * (PresentedGroup.of t)⁻¹) := by group
+          _ = fromH (φ (eA u₁)).val * fromH (φ (eA u₂)).val := by rw [ih₁, ih₂]
     let fromHNN : HNNExtension H A B φ →* G :=
       HNNExtension.lift fromH (PresentedGroup.of t) (fun a ↦ by
         rw [← hHNN_rel a]; group)
@@ -995,8 +1001,8 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
               change PresentedGroup.toGroup hfG_rel (PresentedGroup.of t) = _
               rw [PresentedGroup.toGroup.of]
               simp [fG]
-            have h2 : toHNN (PresentedGroup.of z.1.1) = fG z.1.1 := by
-              change PresentedGroup.toGroup hfG_rel (PresentedGroup.of z.1.1) = _
+            have h2 : toHNN (PresentedGroup.of z.1.val) = fG z.1.val := by
+              change PresentedGroup.toGroup hfG_rel (PresentedGroup.of z.1.val) = _
               rw [PresentedGroup.toGroup.of]
             rw [h1, h2]
             exact hconj_HNN z
@@ -1239,39 +1245,39 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
         have hb_tw : b ∈ (FreeGroup.map Subtype.val u₀).toWord := hsub _ b hb'
         rw [FreeGroup.toWord_map_of_injective Subtype.val_injective] at hb_tw
         obtain ⟨q, _, hqb⟩ := List.mem_map.mp hb_tw
-        have hq1 : q.1.1 = b.1 := congrArg Prod.fst hqb
-        exact q.1.2 (hq1.trans hba)
+        have hq1 : q.1.val = b.1 := congrArg Prod.fst hqb
+        exact q.1.property (hq1.trans hba)
       obtain ⟨p₁, hp₁_mem, hp₁_ne⟩ := hex_ne_c₀
-      have hemb_inj : Function.Injective (fun z : Z ↦ (z.1, z.2.1)) := by
+      have hemb_inj : Function.Injective (fun z : Z ↦ (z.1, z.2.val)) := by
         rintro ⟨x₁, ⟨i₁, _⟩⟩ ⟨x₂, ⟨i₂, _⟩⟩ h
         have hx := congrArg Prod.fst h; have hi' := congrArg Prod.snd h
         subst hx; subst hi'; rfl
-      have htwZ : w₁.toWord = wZ.toWord.map (Prod.map (fun z : Z ↦ (z.1, z.2.1)) id) := by
+      have htwZ : w₁.toWord = wZ.toWord.map (Prod.map (fun z : Z ↦ (z.1, z.2.val)) id) := by
         rw [← hwZ_map]; exact FreeGroup.toWord_map_of_injective hemb_inj wZ
-      have hp₁_Z : ∃ z₁ ∈ wZ.toWord.map Prod.fst, z₁.2.1 ≠ c₀ := by
-        have hp₁' : p₁ ∈ wZ.toWord.map (Prod.map (fun z : Z ↦ (z.1, z.2.1)) id) :=
+      have hp₁_Z : ∃ z₁ ∈ wZ.toWord.map Prod.fst, z₁.2.val ≠ c₀ := by
+        have hp₁' : p₁ ∈ wZ.toWord.map (Prod.map (fun z : Z ↦ (z.1, z.2.val)) id) :=
           htwZ ▸ hp₁_mem
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp₁'
         exact ⟨q.1, List.mem_map.mpr ⟨q, hq, rfl⟩, hp₁_ne⟩
       obtain ⟨z₁, hz₁_mem, hz₁_ne⟩ := hp₁_Z
       let embC : {x : Fin k // x ≠ a} → {z : Z // z ≠ z₁} := fun x ↦
         ⟨⟨x, ⟨c₀, min_le_left _ _, le_max_left _ _⟩⟩,
-          fun h ↦ hz₁_ne (congrArg (fun z : Z ↦ z.2.1) h).symm⟩
+          fun h ↦ hz₁_ne (congrArg (fun z : Z ↦ z.2.val) h).symm⟩
       have hembC_inj : Function.Injective embC := fun x₁ x₂ h ↦
-        congrArg (fun z : {z : Z // z ≠ z₁} ↦ z.1.1) h
+        congrArg (fun z : {z : Z // z ≠ z₁} ↦ z.val.1) h
       let fBase : FreeGroup {x : Fin k // x ≠ a} →*
           PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))) :=
-        FreeGroup.lift fun x ↦ PresentedGroup.of x.1
+        FreeGroup.lift fun x ↦ PresentedGroup.of x.val
       have hcomp_HNN : (MulAut.conj (PresentedGroup.of a ^ c₀)).toMonoidHom.comp fBase =
           eG.symm.toMonoidHom.comp
             (HNNExtension.of.comp
               ((FreeGroup.lift fun z : {z : Z // z ≠ z₁} ↦
-                  (PresentedGroup.of z.1 : PresentedGroup ({wZ ^ m} : Set (FreeGroup Z)))).comp
+                  (PresentedGroup.of z.val : PresentedGroup ({wZ ^ m} : Set (FreeGroup Z)))).comp
                 (FreeGroup.map embC))) := by
         apply FreeGroup.ext_hom; intro x
         simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, fBase,
           FreeGroup.lift_apply_of, FreeGroup.map.of]
-        exact (heG_of (embC x).1).symm
+        exact (heG_of (embC x).val).symm
       have hinj_conj : Function.Injective
           ((MulAut.conj (PresentedGroup.of a ^ c₀)) ∘ fBase) := by
         change Function.Injective
@@ -1286,12 +1292,13 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
       have hu_map : PresentedGroup.mk ({w ^ m} : Set (FreeGroup (Fin k)))
           (FreeGroup.map Subtype.val u) = 1 := by
         have hcomp : FreeGroup.lift (fun x : {i : Fin k // i ≠ a} ↦
-            (PresentedGroup.of x.1 : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))))) =
+            (PresentedGroup.of x.val : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))))) =
             (PresentedGroup.mk ({w ^ m} : Set (FreeGroup (Fin k)))).comp
               (FreeGroup.map Subtype.val) := by
           apply FreeGroup.ext_hom; intro x; simp [PresentedGroup.of]
         rw [← MonoidHom.comp_apply, ← hcomp]; exact hu
-      have hu_exp0 : FreeGroup.expSum t (FreeGroup.map Subtype.val u) = 0 := by
+      have hu_exp0 :
+          Multiplicative.toAdd (FreeGroup.expSum (FreeGroup.map Subtype.val u)) t = 0 := by
         have hexp_rel : ∀ r ∈ ({w ^ m} : Set (FreeGroup (Fin k))),
             FreeGroup.expSumHom t r = 1 := by
           rintro _ rfl
@@ -1322,7 +1329,7 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
         rw [FreeGroup.toWord_map_of_injective Subtype.val_injective] at ha_mem_u
         obtain ⟨q, hq, hqa⟩ := List.mem_map.mp ha_mem_u
         obtain ⟨r, _, rfl⟩ := List.mem_map.mp hq
-        exact r.1.2 hqa
+        exact r.1.property hqa
       let K : ℤ := (u₁.toWord.map fun p ↦ |p.1.2|).foldl max 0
       have hK_bound : ∀ p ∈ u₁.toWord, -K ≤ p.1.2 ∧ p.1.2 ≤ K := by
         intro p hp
@@ -1368,14 +1375,14 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
       let Z := Σ x : {x : Fin k // x ≠ t}, {i : ℤ // lo x ≤ i ∧ i ≤ hi x}
       let z_hi : Z := ⟨xa, ⟨hi xa, hle_lh xa, le_refl _⟩⟩
       have hz_hi_mem : z_hi ∈ wZ.toWord.map Prod.fst := by
-        have hemb_inj : Function.Injective (fun z : Z ↦ (z.1, z.2.1)) := by
+        have hemb_inj : Function.Injective (fun z : Z ↦ (z.1, z.2.val)) := by
           rintro ⟨x₁, ⟨i₁, _⟩⟩ ⟨x₂, ⟨i₂, _⟩⟩ h
           have hx := congrArg Prod.fst h; have hi' := congrArg Prod.snd h
           subst hx; subst hi'; rfl
-        have htwZ : w₁.toWord = wZ.toWord.map (Prod.map (fun z : Z ↦ (z.1, z.2.1)) id) := by
+        have htwZ : w₁.toWord = wZ.toWord.map (Prod.map (fun z : Z ↦ (z.1, z.2.val)) id) := by
           rw [← hwZ_map]; exact FreeGroup.toWord_map_of_injective hemb_inj wZ
         have hhi_mem' : (xa, hi xa) ∈
-            (wZ.toWord.map (Prod.map (fun z : Z ↦ (z.1, z.2.1)) id)).map Prod.fst :=
+            (wZ.toWord.map (Prod.map (fun z : Z ↦ (z.1, z.2.val)) id)).map Prod.fst :=
           htwZ ▸ hhi_mem
         obtain ⟨p, hp, hpf⟩ := List.mem_map.mp hhi_mem'
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
@@ -1388,22 +1395,24 @@ theorem magnusIndProp_zero_expSum {L : ℕ}
         exact ⟨(min_le_right _ _).trans h1, h2.trans (le_max_right _ _)⟩
       let uZ : FreeGroup {z : Z // z ≠ z_hi} :=
         liftIndexedListNe lo hi z_hi u₁.toWord hu₁_no_a hu₁_bounds
-      have huZ_map : FreeGroup.map (fun z : {z : Z // z ≠ z_hi} ↦ (z.1.1, z.1.2.1)) uZ = u₁ := by
+      have huZ_map :
+          FreeGroup.map (fun z : {z : Z // z ≠ z_hi} ↦ (z.val.1, z.val.2.val)) uZ = u₁ := by
         rw [map_liftIndexedListNe, FreeGroup.mk_toWord]
       let fSub : FreeGroup {z : Z // z ≠ z_hi} →*
           PresentedGroup ({wZ ^ m} : Set (FreeGroup Z)) :=
-        FreeGroup.lift fun z ↦ PresentedGroup.of z.1
+        FreeGroup.lift fun z ↦ PresentedGroup.of z.val
       have hG_eval : eG.symm (HNNExtension.of (fSub uZ)) =
           PresentedGroup.mk ({w ^ m} : Set (FreeGroup (Fin k))) u_val := by
         have hcomp : eG.symm.toMonoidHom.comp (HNNExtension.of.comp fSub) =
             (PresentedGroup.mk ({w ^ m} : Set (FreeGroup (Fin k)))).comp
               ((FreeGroup.rsEval t).comp
-                (FreeGroup.map (fun z : {z : Z // z ≠ z_hi} ↦ (z.1.1, z.1.2.1)))) := by
+                (FreeGroup.map (fun z : {z : Z // z ≠ z_hi} ↦
+                  (z.val.1, z.val.2.val)))) := by
           apply FreeGroup.ext_hom; intro z
           simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, fSub,
             FreeGroup.lift_apply_of, FreeGroup.map.of, FreeGroup.rsEval_of, map_mul, map_inv,
             map_zpow]
-          rw [heG_of z.1]
+          rw [heG_of z.val]
           rfl
         change (eG.symm.toMonoidHom.comp (HNNExtension.of.comp fSub)) uZ = _
         rw [hcomp, MonoidHom.comp_apply, MonoidHom.comp_apply, huZ_map,

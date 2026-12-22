@@ -53,7 +53,7 @@ lemma exists_finite_connected_superset {G : SimpleGraph V} (hconn : G.Connected)
   suffices hreach : ∀ z : S, (G.induce S).Reachable ⟨a₀, ha₀S⟩ z from
     (hreach x).symm.trans (hreach y)
   intro z
-  obtain ⟨a, haA, hza⟩ := Set.mem_iUnion₂.mp z.2
+  obtain ⟨a, haA, hza⟩ := Set.mem_iUnion₂.mp z.property
   have hwalk_sub : ∀ u ∈ (w a).support, u ∈ S := fun u hu ↦ Set.mem_biUnion haA hu
   have hlift : ∀ {u v : V} (p : G.Walk u v) (hp : ∀ t ∈ p.support, t ∈ S),
       ∀ t (ht : t ∈ p.support), (G.induce S).Reachable ⟨u, hp u (Walk.start_mem_support p)⟩
@@ -73,7 +73,7 @@ lemma exists_finite_connected_superset {G : SimpleGraph V} (hconn : G.Connected)
       · exact Reachable.rfl
       · have hadj : (G.induce S).Adj ⟨x, hxS⟩ ⟨y, hyS⟩ := hxy
         exact hadj.reachable.trans (ih hp' t htr)
-  exact hlift (w a) hwalk_sub z.1 hza
+  exact hlift (w a) hwalk_sub z.val hza
 
 /-- Uniqueness of `IsCycleSide` on any connected graph. -/
 theorem IsCycleSide.unique_of_connected {G : SimpleGraph V} (hconn : G.Connected)
@@ -183,8 +183,8 @@ private lemma cycleSide_agree_on_connected_of_base {G : SimpleGraph V} {R : G.Ro
   intro d hd
   obtain ⟨w⟩ := hSconn ⟨d₀.fst, hd₀S⟩ ⟨d.fst, hd⟩
   have hwalk : ∀ {a b : S} (p : (G.induce S).Walk a b),
-      (∀ d₁ : G.Dart, d₁.fst = a.1 → χ₁ d₁ = χ₂ d₁) →
-      (∀ d₂ : G.Dart, d₂.fst = b.1 → χ₁ d₂ = χ₂ d₂) := by
+      (∀ d₁ : G.Dart, d₁.fst = a.val → χ₁ d₁ = χ₂ d₁) →
+      (∀ d₂ : G.Dart, d₂.fst = b.val → χ₁ d₂ = χ₂ d₂) := by
     intro a b p
     induction p with
     | nil => exact id
@@ -192,13 +192,13 @@ private lemma cycleSide_agree_on_connected_of_base {G : SimpleGraph V} {R : G.Ro
       intro hx
       apply ih
       intro d₂ hd₂
-      let exy : G.Dart := ⟨(x.1, y.1), hxy⟩
+      let exy : G.Dart := ⟨(x.val, y.val), hxy⟩
       have hex_eq : χ₁ exy = χ₂ exy := hx exy rfl
       have hexs_eq : χ₁ exy.symm = χ₂ exy.symm := by
         by_cases he : exy.edge ∈ cycleEdgeSet L
-        · obtain ⟨h1, h2⟩ := (hsymm exy x.2 y.2).2 he; rw [h1, h2, hex_eq]
-        · obtain ⟨h1, h2⟩ := (hsymm exy x.2 y.2).1 he; rw [h1, h2, hex_eq]
-      exact hsame_v y.2 hd₂.symm hexs_eq
+        · obtain ⟨h1, h2⟩ := (hsymm exy x.property y.property).2 he; rw [h1, h2, hex_eq]
+        · obtain ⟨h1, h2⟩ := (hsymm exy x.property y.property).1 he; rw [h1, h2, hex_eq]
+      exact hsame_v y.property hd₂.symm hexs_eq
   exact hwalk w (fun d₁ hd₁ ↦ hsame_v hd₀S hd₁.symm hd₀eq) d rfl
 
 /-- Helper: lifting a simple cycle `L` in `G` with `{v | v ∈ L} ⊆ B` into
@@ -207,12 +207,12 @@ private lemma liftCycle_componentContract {G : SimpleGraph V} {B : Set V}
     {L : List V} (hcl : G.IsClosedSeqWalk L) (hnd : L.Nodup) (hlen : 3 ≤ L.length)
     (hLB : ∀ v ∈ L, v ∈ B) :
     let LB : List (CompContractV G B) :=
-      L.attach.map (fun x ↦ Sum.inl ⟨x.1, hLB x.1 x.2⟩)
+      L.attach.map (fun x ↦ Sum.inl ⟨x.val, hLB x.val x.property⟩)
     (componentContract G B).IsClosedSeqWalk LB ∧ LB.Nodup ∧ 3 ≤ LB.length ∧
     (∀ (u v : B), (Sum.inl u, Sum.inl v) ∈ cycleOrderedPairs LB ↔
-      (u.1, v.1) ∈ cycleOrderedPairs L) ∧
+      (u.val, v.val) ∈ cycleOrderedPairs L) ∧
     (∀ (u v : B), s(Sum.inl u, Sum.inl v) ∈ cycleEdgeSet LB ↔
-      s(u.1, v.1) ∈ cycleEdgeSet L) := by
+      s(u.val, v.val) ∈ cycleEdgeSet L) := by
   intro LB
   have hLB_len : LB.length = L.length := by simp [LB]
   have hLB_get : ∀ (i : ℕ) (hi : i < L.length),
@@ -250,14 +250,14 @@ private lemma liftCycle_componentContract {G : SimpleGraph V} {B : Set V}
     rw [List.nodup_iff_injective_getElem]
     intro i j hij
     dsimp only at hij
-    have hi : i.1 < L.length := by rw [← hLB_len]; exact i.2
-    have hj : j.1 < L.length := by rw [← hLB_len]; exact j.2
-    have h1 := hLB_get i.1 hi
-    have h2 := hLB_get j.1 hj
+    have hi : i.val < L.length := by rw [← hLB_len]; exact i.isLt
+    have hj : j.val < L.length := by rw [← hLB_len]; exact j.isLt
+    have h1 := hLB_get i.val hi
+    have h2 := hLB_get j.val hj
     rw [h1, h2] at hij
     exact Fin.ext (hnd.getElem_inj_iff.mp (congrArg Subtype.val (Sum.inl.inj hij)))
   have hpairs : ∀ (u v : B), (Sum.inl u, Sum.inl v) ∈ cycleOrderedPairs LB ↔
-      (u.1, v.1) ∈ cycleOrderedPairs L := fun u v ↦ by
+      (u.val, v.val) ∈ cycleOrderedPairs L := fun u v ↦ by
     constructor
     · rintro ⟨i, hi, hp⟩
       have hi' : i < L.length := by rw [← hLB_len]; exact hi
@@ -282,12 +282,12 @@ private lemma liftCycle_componentContract {G : SimpleGraph V} {B : Set V}
           convert hLB_get ((i + 1) % L.length) hm using 2; rw [hLB_len]
         rw [h2']; exact congrArg Sum.inl (Subtype.ext (congrArg Prod.snd hp))
   have hedges : ∀ (u v : B), s(Sum.inl u, Sum.inl v) ∈ cycleEdgeSet LB ↔
-      s(u.1, v.1) ∈ cycleEdgeSet L := fun u v ↦ by
+      s(u.val, v.val) ∈ cycleEdgeSet L := fun u v ↦ by
     constructor
     · rintro ⟨⟨a, b⟩, hab, heq⟩
       rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact ⟨(u.1, v.1), (hpairs u v).mp hab, rfl⟩
-      · exact ⟨(v.1, u.1), (hpairs v u).mp hab, Sym2.eq_swap⟩
+      · exact ⟨(u.val, v.val), (hpairs u v).mp hab, rfl⟩
+      · exact ⟨(v.val, u.val), (hpairs v u).mp hab, Sym2.eq_swap⟩
     · rintro ⟨⟨a, b⟩, hab, heq⟩
       rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact ⟨(Sum.inl u, Sum.inl v), (hpairs u v).mpr (by rwa [h1, h2]), rfl⟩
@@ -316,7 +316,7 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
           (RB.rot dB).fst = .inl ⟨d.fst, hvB⟩ ∧ (RB.rot dB).snd = .inl ⟨(R.rot d).snd, hrB⟩) →
         ∀ (χB : (componentContract G B).Dart → Bool),
         IsCycleSide RB
-          (L.attach.map (fun x ↦ Sum.inl ⟨x.1, (hSB x.1 (hLS x.1 x.2)).1⟩)) χB →
+          (L.attach.map (fun x ↦ Sum.inl ⟨x.val, (hSB x.val (hLS x.val x.property)).1⟩)) χB →
         ∀ (d : G.Dart) (hv : d.fst ∈ S),
           χ d = χB ⟨(.inl ⟨d.fst, (hSB d.fst hv).1⟩,
             .inl ⟨d.snd, (hSB d.fst hv).2 d.snd d.adj⟩),
@@ -358,10 +358,12 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
           ⟨(.inl ⟨d.fst, hvB⟩, .inl ⟨d.snd, hwB⟩), (componentContract_adj_inl_inl _ _).mpr d.adj⟩
         (RB₂.rot dB).fst = .inl ⟨d.fst, hvB⟩ ∧ (RB₂.rot dB).snd = .inl ⟨(R.rot d).snd, hrB⟩)
       (χ₁ : (componentContract G B₁).Dart → Bool)
-      (hχ₁ : IsCycleSide RB₁ (L.attach.map (fun x ↦ Sum.inl ⟨x.1, (hSB₁ x.1 (hLS₁ x.1 x.2)).1⟩)) χ₁)
+      (hχ₁ : IsCycleSide RB₁ (L.attach.map (fun x ↦ Sum.inl ⟨x.val, (hSB₁ x.val
+          (hLS₁ x.val x.property)).1⟩)) χ₁)
       (χ₂ : (componentContract G B₂).Dart → Bool)
       (hχ₂ : IsCycleSide RB₂
-        (L.attach.map (fun x ↦ Sum.inl ⟨x.1, (hSB₂ x.1 (hSsub (hLS₁ x.1 x.2))).1⟩)) χ₂),
+        (L.attach.map (fun x ↦ Sum.inl ⟨x.val, (hSB₂ x.val (hSsub
+            (hLS₁ x.val x.property))).1⟩)) χ₂),
       ∀ d : G.Dart, d.fst ∈ S₁ → extChi S₁ B₁ hSB₁ χ₁ d = extChi S₂ B₂ hSB₂ χ₂ d := by
     intro S₁ B₁ S₂ B₂ hLS₁ hS₁conn hSsub hSB₁ hSB₂ RB₁ hagree₁ RB₂ hagree₂ χ₁ hχ₁ χ₂ hχ₂
     have hLS₂ : ∀ v ∈ L, v ∈ S₂ := fun v hv ↦ hSsub (hLS₁ v hv)
@@ -382,7 +384,8 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
             ⟨(.inl ⟨d.fst, hvB⟩, .inl ⟨d.snd, hwB⟩), (componentContract_adj_inl_inl _ _).mpr d.adj⟩
           (RB.rot dB).fst = .inl ⟨d.fst, hvB⟩ ∧ (RB.rot dB).snd = .inl ⟨(R.rot d).snd, hrB⟩)
         (χB : (componentContract G B).Dart → Bool)
-        (hχB : IsCycleSide RB (L.attach.map (fun x ↦ Sum.inl ⟨x.1, (hSB x.1 (hLS x.1 x.2)).1⟩)) χB)
+        (hχB : IsCycleSide RB (L.attach.map (fun x ↦ Sum.inl ⟨x.val, (hSB x.val
+            (hLS x.val x.property)).1⟩)) χB)
         (d : G.Dart) (hv : d.fst ∈ S),
         (d.edge ∉ cycleEdgeSet L → extChi S B hSB χB (R.rot d) = extChi S B hSB χB d) ∧
         (d.edge ∈ cycleEdgeSet L → extChi S B hSB χB (R.rot d) = !extChi S B hSB χB d) := by
@@ -410,7 +413,8 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
         (hSB : ∀ v ∈ S, v ∈ B ∧ ∀ w, G.Adj v w → w ∈ B)
         (RB : (componentContract G B).RotationScheme)
         (χB : (componentContract G B).Dart → Bool)
-        (hχB : IsCycleSide RB (L.attach.map (fun x ↦ Sum.inl ⟨x.1, (hSB x.1 (hLS x.1 x.2)).1⟩)) χB)
+        (hχB : IsCycleSide RB (L.attach.map (fun x ↦ Sum.inl ⟨x.val, (hSB x.val
+            (hLS x.val x.property)).1⟩)) χB)
         (d : G.Dart) (hv : d.fst ∈ S) (hw : d.snd ∈ S),
         (d.edge ∉ cycleEdgeSet L → extChi S B hSB χB d.symm = extChi S B hSB χB d) ∧
         (d.edge ∈ cycleEdgeSet L → extChi S B hSB χB d.symm = !extChi S B hSB χB d) := by
@@ -451,7 +455,8 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
             ⟨(.inl ⟨d.fst, hvB⟩, .inl ⟨d.snd, hwB⟩), (componentContract_adj_inl_inl _ _).mpr d.adj⟩
           (RB.rot dB).fst = .inl ⟨d.fst, hvB⟩ ∧ (RB.rot dB).snd = .inl ⟨(R.rot d).snd, hrB⟩) ∧
         ∃ χB : (componentContract G B).Dart → Bool,
-          IsCycleSide RB (L.attach.map (fun x ↦ Sum.inl ⟨x.1, (hSB x.1 (hLS x.1 x.2)).1⟩)) χB := by
+          IsCycleSide RB (L.attach.map (fun x ↦ Sum.inl ⟨x.val, (hSB x.val
+              (hLS x.val x.property)).1⟩)) χB := by
     intro A hAfin
     have hALfin : ({v | v ∈ L} ∪ A).Finite := (List.finite_toSet L).union hAfin
     have hALne : ({v | v ∈ L} ∪ A).Nonempty := ⟨L.head hcl.1, Or.inl (List.head_mem hcl.1)⟩
@@ -493,7 +498,8 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
           ⟨(.inl ⟨d.fst, hvB⟩, .inl ⟨d.snd, hwB⟩), (componentContract_adj_inl_inl _ _).mpr d.adj⟩
         (RB.rot dB).fst = .inl ⟨d.fst, hvB⟩ ∧ (RB.rot dB).snd = .inl ⟨(R.rot d).snd, hrB⟩)
       (χB : (componentContract G B).Dart → Bool)
-      (hχB : IsCycleSide RB (L.attach.map (fun x ↦ Sum.inl ⟨x.1, (hSB x.1 (hLS x.1 x.2)).1⟩)) χB),
+      (hχB : IsCycleSide RB (L.attach.map (fun x ↦ Sum.inl ⟨x.val, (hSB x.val
+          (hLS x.val x.property)).1⟩)) χB),
       ∀ (d : G.Dart) (hv : d.fst ∈ S),
         χ d = χB ⟨(.inl ⟨d.fst, (hSB d.fst hv).1⟩,
           .inl ⟨d.snd, (hSB d.fst hv).2 d.snd d.adj⟩),
@@ -502,11 +508,11 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
     -- Wait: `S` need not be finite in the statement, so pull a finite connected subset `S₀ ⊆ S`
     -- containing `L` and `d.fst`!
     obtain ⟨w⟩ := hSconn ⟨d₀.fst, hLS _ (List.getElem_mem (by omega))⟩ ⟨d.fst, hv⟩
-    let S₀ : Set V := {v | v ∈ L} ∪ {v | ∃ u : S, u ∈ w.support ∧ u.1 = v}
+    let S₀ : Set V := {v | v ∈ L} ∪ {v | ∃ u : S, u ∈ w.support ∧ u.val = v}
     have hS₀_sub : S₀ ⊆ S := by
       rintro v (hvL | ⟨u, _, rfl⟩)
       · exact hLS v hvL
-      · exact u.2
+      · exact u.property
     have hS₀_fin : S₀.Finite := by
       refine (List.finite_toSet L).union ?_
       exact (List.finite_toSet w.support).image Subtype.val |>.subset fun v ⟨u, hu, hEq⟩ ↦
@@ -535,7 +541,7 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
       suffices hreach : ∀ z : S₀, (G.induce S₀).Reachable ⟨d₀.fst, hd₀_S₀⟩ z from
         (hreach x).symm.trans (hreach y)
       intro z
-      rcases z.2 with hzL | ⟨u, hu, huz⟩
+      rcases z.property with hzL | ⟨u, hu, huz⟩
       · -- Reachable along `L`
         obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.mp hzL
         have hstep : ∀ i : ℕ, (hi : i < L.length) →
@@ -553,9 +559,10 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
         convert h1 using 1; exact Subtype.ext hget.symm
       · -- Reachable along `w`
         have hlift_w : ∀ {a b : S} (p : (G.induce S).Walk a b)
-            (hp : ∀ t ∈ p.support, t.1 ∈ S₀),
-            ∀ t (ht : t ∈ p.support), (G.induce S₀).Reachable ⟨a.1, hp a (Walk.start_mem_support p)⟩
-              ⟨t.1, hp t ht⟩ := by
+            (hp : ∀ t ∈ p.support, t.val ∈ S₀),
+            ∀ t (ht : t ∈ p.support), (G.induce S₀).Reachable ⟨a.val, hp a
+                (Walk.start_mem_support p)⟩
+              ⟨t.val, hp t ht⟩ := by
           intro a b p
           induction p with
           | @nil x =>
@@ -564,12 +571,13 @@ theorem IsLocalPlanarScheme.exists_cycle_side {G : SimpleGraph V} [G.LocallyFini
             subst htx; exact Reachable.rfl
           | @cons x y z hxy r ih =>
             intro hp t ht
-            have hx0 : x.1 ∈ S₀ := hp x (Walk.start_mem_support _)
-            have hy0 : y.1 ∈ S₀ := hp y (by simp)
-            have hp' : ∀ s ∈ r.support, s.1 ∈ S₀ := fun s hs ↦ hp s (by simp [hs])
+            have hx0 : x.val ∈ S₀ := hp x (Walk.start_mem_support _)
+            have hy0 : y.val ∈ S₀ := hp y (by simp)
+            have hp' : ∀ s ∈ r.support, s.val ∈ S₀ := fun s hs ↦ hp s (by simp [hs])
             rcases List.mem_cons.mp (by simpa [Walk.support_cons] using ht) with rfl | htr
             · exact Reachable.rfl
-            · exact (Adj.reachable (show (G.induce S₀).Adj ⟨x.1, hx0⟩ ⟨y.1, hy0⟩ from hxy)).trans
+            · exact (Adj.reachable (show
+                (G.induce S₀).Adj ⟨x.val, hx0⟩ ⟨y.val, hy0⟩ from hxy)).trans
                 (ih hp' t htr)
         have h1 := hlift_w w (fun t ht ↦ Or.inr ⟨t, ht, rfl⟩) u hu
         convert h1 using 1; exact Subtype.ext huz.symm
@@ -661,9 +669,9 @@ private lemma deleteEdgeDart_false_side [Finite V] {H : SimpleGraph V} {RH : H.R
     let H' := H.deleteEdges {d₁.edge}
     let RH' := RH.deleteEdgeDart d₁
     let e := deleteEdgeDartEquiv H d₁.edge
-    let χ' : H'.Dart → Bool := fun d' ↦ χ (e d').1
+    let χ' : H'.Dart → Bool := fun d' ↦ χ (e d').val
     RH'.IsPlanarMap ∧ H'.IsClosedSeqWalk L ∧ IsCycleSide RH' L χ' ∧
-    ∀ d' : H'.Dart, χ' d' = true → RH'.faceWalk d' = RH.faceWalk (e d').1 := by
+    ∀ d' : H'.Dart, χ' d' = true → RH'.faceWalk d' = RH.faceWalk (e d').val := by
   classical
   have _ : Finite H.Dart := Finite.of_injective Dart.toProd fun _ _ h ↦ Dart.ext _ _ h
   intro H' RH' e χ'
@@ -672,21 +680,21 @@ private lemma deleteEdgeDart_false_side [Finite V] {H : SimpleGraph V} {RH : H.R
     isClosedSeqWalk_deleteEdges_of_not_mem_cycleEdgeSet hcl hlen hd₁_off
   have hd₁s_false : χ d₁.symm = false := (hχ.2.1 d₁ hd₁_off).trans hd₁_false
   have hχ' : IsCycleSide RH' L χ' := by
-    refine ⟨fun d' ↦ ?_, fun d' hne ↦ hχ.2.1 (e d').1 hne,
-      fun d' he ↦ hχ.2.2.1 (e d').1 he, fun d' hf ↦ hχ.2.2.2 (e d').1 hf⟩
+    refine ⟨fun d' ↦ ?_, fun d' hne ↦ hχ.2.1 (e d').val hne,
+      fun d' he ↦ hχ.2.2.1 (e d').val he, fun d' hf ↦ hχ.2.2.2 (e d').val hf⟩
     dsimp only [χ']
     have hst := deleteEdgeDart_facePerm_step RH d₁ d'
-    by_cases hne : (RH.facePerm (e d').1).edge ≠ d₁.edge
+    by_cases hne : (RH.facePerm (e d').val).edge ≠ d₁.edge
     · rw [hst.2.2 hne, hχ.1]
     · push Not at hne
       rcases (dart_edge_eq_iff _ d₁).mp hne with h1 | h2
       · rw [hst.1 h1, hχ.rot_eq_of_not_mem hd₁_off]
-        exact (congrArg χ h1.symm).trans (hχ.1 (e d').1)
+        exact (congrArg χ h1.symm).trans (hχ.1 (e d').val)
       · rw [hst.2.1 h2, hχ.rot_eq_of_not_mem (by rwa [d₁.edge_symm])]
-        exact (congrArg χ h2.symm).trans (hχ.1 (e d').1)
+        exact (congrArg χ h2.symm).trans (hχ.1 (e d').val)
   refine ⟨hPH', hcl', hχ', fun d' htrue ↦ ?_⟩
-  have hnot_sc : ¬ RH.facePerm.SameCycle (e d').1 d₁ ∧
-      ¬ RH.facePerm.SameCycle (e d').1 d₁.symm := by
+  have hnot_sc : ¬ RH.facePerm.SameCycle (e d').val d₁ ∧
+      ¬ RH.facePerm.SameCycle (e d').val d₁.symm := by
     have hconst : ∀ a b : H.Dart, RH.facePerm.SameCycle a b → χ a = χ b := by
       intro a b hsc
       obtain ⟨m, hm⟩ := hsc.exists_nat_pow_eq
@@ -698,24 +706,24 @@ private lemma deleteEdgeDart_false_side [Finite V] {H : SimpleGraph V} {RH : H.R
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
     · have := (hconst _ _ h).symm.trans htrue; rw [hd₁_false] at this; exact Bool.noConfusion this
     · have := (hconst _ _ h).symm.trans htrue; rw [hd₁s_false] at this; exact Bool.noConfusion this
-  have hpow_eq : ∀ k : ℕ, (e ((RH'.facePerm ^ k) d')).1 = (RH.facePerm ^ k) (e d').1 := by
+  have hpow_eq : ∀ k : ℕ, (e ((RH'.facePerm ^ k) d')).val = (RH.facePerm ^ k) (e d').val := by
     intro k; induction k with
     | zero => rfl
     | succ k ih =>
       rw [pow_succ', Equiv.Perm.mul_apply]
       have hst := deleteEdgeDart_facePerm_step RH d₁ ((RH'.facePerm ^ k) d')
-      have hnext_eq : RH.facePerm ((e ((RH'.facePerm ^ k) d')).1) =
-          (RH.facePerm ^ (k + 1)) (e d').1 := by
+      have hnext_eq : RH.facePerm ((e ((RH'.facePerm ^ k) d')).val) =
+          (RH.facePerm ^ (k + 1)) (e d').val := by
         rw [ih, ← Equiv.Perm.mul_apply, ← pow_succ']
-      have hne : ((RH.facePerm ^ (k + 1)) (e d').1).edge ≠ d₁.edge := by
+      have hne : ((RH.facePerm ^ (k + 1)) (e d').val).edge ≠ d₁.edge := by
         intro hEq
         rcases (dart_edge_eq_iff _ d₁).mp hEq with h1 | h2
         · exact hnot_sc.1 ⟨((k + 1 : ℕ) : ℤ), by rw [zpow_natCast]; exact h1⟩
         · exact hnot_sc.2 ⟨((k + 1 : ℕ) : ℤ), by rw [zpow_natCast]; exact h2⟩
       rw [hst.2.2 (hnext_eq.symm ▸ hne), hnext_eq]
   have hfin' : RH'.HasFiniteFace d' := RH'.hasFiniteFace_of_finite d'
-  have hfin : RH.HasFiniteFace (e d').1 := RH.hasFiniteFace_of_finite _
-  have hlen_eq : RH'.faceLen d' = RH.faceLen (e d').1 := by
+  have hfin : RH.HasFiniteFace (e d').val := RH.hasFiniteFace_of_finite _
+  have hlen_eq : RH'.faceLen d' = RH.faceLen (e d').val := by
     apply le_antisymm
     · by_contra hgt; push Not at hgt
       exact RH'.pow_ne_self_of_lt_faceLen hfin' (RH.faceLen_pos hfin) hgt
@@ -723,7 +731,7 @@ private lemma deleteEdgeDart_false_side [Finite V] {H : SimpleGraph V} {RH : H.R
     · by_contra hgt; push Not at hgt
       exact RH.pow_ne_self_of_lt_faceLen hfin (RH'.faceLen_pos hfin') hgt
         ((hpow_eq _).symm.trans
-          (congrArg (fun z : H'.Dart ↦ (e z).1) (RH'.pow_faceLen_facePerm hfin')))
+          (congrArg (fun z : H'.Dart ↦ (e z).val) (RH'.pow_faceLen_facePerm hfin')))
   refine List.ext_getElem (by rw [RH'.length_faceWalk, RH.length_faceWalk, hlen_eq])
     fun i hi1 hi2 ↦ ?_
   rw [RH'.getElem_faceWalk, RH.getElem_faceWalk]
@@ -772,7 +780,7 @@ theorem IsLocalPlanarScheme.closedWalkGenerated_of_one_finite_side {G : SimpleGr
   have hB3 := isVertexConnected_three_componentContract h3 hB4 hB2
   obtain ⟨RB, hPRB, hagree⟩ := hL S B hSfin hBfin hB4 hB2 hSB
   let LB : List (CompContractV G B) :=
-    L.attach.map (fun x ↦ Sum.inl ⟨x.1, (hSB x.1 (hLS x.1 x.2)).1⟩)
+    L.attach.map (fun x ↦ Sum.inl ⟨x.val, (hSB x.val (hLS x.val x.property)).1⟩)
   have hLB := liftCycle_componentContract hcl hnd hlen (fun v hv ↦ (hSB v (hLS v hv)).1)
   obtain ⟨χB, hχB⟩ := hPRB.exists_cycle_side hLB.1 hLB.2.1 hLB.2.2.1
   -- By `exists_cycle_side` + uniqueness, `χ` agrees with `χB` on all `G`-darts starting in `S`.
@@ -893,7 +901,7 @@ theorem IsLocalPlanarScheme.closedWalkGenerated_of_one_finite_side {G : SimpleGr
   have htrue_face_genuine : ∀ (e : (componentContract G B).Dart), χB e = true →
       ∃ (d : G.Dart) (hfin : R.HasFiniteFace d),
         (RB.faceWalk e).map (fun p : CompContractV G B ↦
-          match p with | .inl x => x.1 | .inr _ => L.head hcl.1) = R.faceWalk d := by
+          match p with | .inl x => x.val | .inr _ => L.head hcl.1) = R.faceWalk d := by
     intro e he_true
     obtain ⟨d, hd1, _, hed⟩ := htrueB_in_T e he_true
     -- Show by induction on `k` that `(RB.facePerm ^ k) e` lifts from `(R.facePerm ^ k) d` with
@@ -1107,7 +1115,7 @@ theorem IsLocalPlanarScheme.closedWalkGenerated_of_one_finite_side {G : SimpleGr
       hPH.generatesClosedWalks_faces_except_one d_bwd0 hclH
     -- Push forward along `proj : CompContractV G B → V`!
     let proj : CompContractV G B → V := fun p ↦
-      match p with | .inl x => x.1 | .inr _ => L.head hcl.1
+      match p with | .inl x => x.val | .inr _ => L.head hcl.1
     have hproj_step : ∀ p q, H.WalkStep p q → G.WalkStep (proj p) (proj q) := by
       rintro p q (rfl | hadj)
       · exact Or.inl rfl
@@ -1147,13 +1155,13 @@ theorem IsLocalPlanarScheme.closedWalkGenerated_of_one_finite_side {G : SimpleGr
     let H' := H.deleteEdges {d₁.edge}
     let RH' := RH.deleteEdgeDart d₁
     let e := deleteEdgeDartEquiv H d₁.edge
-    let χ' : H'.Dart → Bool := fun d' ↦ χH (e d').1
+    let χ' : H'.Dart → Bool := fun d' ↦ χH (e d').val
     have hle' : H' ≤ componentContract G B := (deleteEdges_le {d₁.edge}).trans hle
     have hfaces' : ∀ d' : H'.Dart, χ' d' = true →
         ∃ (eB : (componentContract G B).Dart), eB.toProd = d'.toProd ∧ χB eB = true ∧
           RH'.faceWalk d' = RB.faceWalk eB := by
       intro d' hd'
-      obtain ⟨eB, heB_prod, heB_t, heB_fw⟩ := hfaces (e d').1 hd'
+      obtain ⟨eB, heB_prod, heB_t, heB_fw⟩ := hfaces (e d').val hd'
       exact ⟨eB, heB_prod, heB_t, (hdel.2.2.2 d' hd').trans heB_fw⟩
     have hcard' : Nat.card {g ∈ H'.edgeSet | g ∉ cycleEdgeSet LB ∧
         ∃ d' : H'.Dart, d'.edge = g ∧ χ' d' = false} = m := by
@@ -1167,7 +1175,7 @@ theorem IsLocalPlanarScheme.closedWalkGenerated_of_one_finite_side {G : SimpleGr
           H', edgeSet_deleteEdges]
         constructor
         · rintro ⟨⟨hgH, hg_ne⟩, hg_off, d', rfl, hd'⟩
-          exact ⟨⟨hgH, hg_off, (e d').1, rfl, hd'⟩, hg_ne⟩
+          exact ⟨⟨hgH, hg_off, (e d').val, rfl, hd'⟩, hg_ne⟩
         · rintro ⟨⟨hgH, hg_off, d, rfl, hd⟩, hg_ne⟩
           exact ⟨⟨hgH, hg_ne⟩, hg_off, e.symm ⟨d, hg_ne⟩, rfl, by simp [χ', hd]⟩
       have hd₁_in : d₁.edge ∈ S_big := ⟨d₁.edge_mem, hd₁_off, d₁, rfl, hd₁_false⟩
@@ -1230,13 +1238,13 @@ theorem hasBoundedClosedWalkGenerator_of_threeConnected_oneEnd (G : SimpleGraph 
         have hfin_nb : (closedNbhd G U).Finite := closedNbhd_finite G hUfin
         let f : (G.induce Uᶜ).ConnectedComponent → closedNbhd G U := fun C ↦
           let hex := exists_adj_of_componentCompl hconn hUne C
-          ⟨hex.choose.1, Or.inr (Set.mem_biUnion hex.choose_spec.choose.2
+          ⟨hex.choose.val, Or.inr (Set.mem_biUnion hex.choose_spec.choose.property
             hex.choose_spec.choose_spec.2.symm)⟩
         have hinj : Function.Injective f := by
           intro C₁ C₂ heq
           have h1 := (exists_adj_of_componentCompl hconn hUne C₁).choose_spec.choose_spec.1
           have h2 := (exists_adj_of_componentCompl hconn hUne C₂).choose_spec.choose_spec.1
-          have hval : (f C₁).1 = (f C₂).1 := congrArg Subtype.val heq
+          have hval : (f C₁).val = (f C₂).val := congrArg Subtype.val heq
           have hv : (exists_adj_of_componentCompl hconn hUne C₁).choose =
               (exists_adj_of_componentCompl hconn hUne C₂).choose :=
             Subtype.ext hval
@@ -1247,31 +1255,31 @@ theorem hasBoundedClosedWalkGenerator_of_threeConnected_oneEnd (G : SimpleGraph 
       have hcomp_col : ∀ (C : (G.induce Uᶜ).ConnectedComponent) (u v : (Uᶜ : Set V)),
           (G.induce Uᶜ).connectedComponentMk u = C →
           (G.induce Uᶜ).connectedComponentMk v = C →
-          ∀ (d₁ d₂ : G.Dart), d₁.fst = u.1 → d₂.fst = v.1 → χ d₁ = χ d₂ := by
+          ∀ (d₁ d₂ : G.Dart), d₁.fst = u.val → d₂.fst = v.val → χ d₁ = χ d₂ := by
         intro C u v hu hv d₁ d₂ hd₁ hd₂
         obtain ⟨p⟩ := ConnectedComponent.exact (hu.trans hv.symm)
         have hwalk : ∀ {a b : (Uᶜ : Set V)} (q : (G.induce Uᶜ).Walk a b)
-            (e₁ e₂ : G.Dart), e₁.fst = a.1 → e₂.fst = b.1 → χ e₁ = χ e₂ := by
+            (e₁ e₂ : G.Dart), e₁.fst = a.val → e₂.fst = b.val → χ e₁ = χ e₂ := by
           intro a b q
           induction q with
           | @nil x =>
             intro e₁ e₂ he₁ he₂
-            have hxL : x.1 ∉ L := x.2
+            have hxL : x.val ∉ L := x.property
             exact hχ.eq_of_fst_eq_of_not_mem (he₁.trans he₂.symm) (he₁.symm ▸ hxL)
           | @cons x y z hxy r ih =>
             intro e₁ e₂ he₁ he₂
-            let exy : G.Dart := ⟨(x.1, y.1), hxy⟩
-            have hxL : x.1 ∉ L := x.2
+            let exy : G.Dart := ⟨(x.val, y.val), hxy⟩
+            have hxL : x.val ∉ L := x.property
             have h1 : χ e₁ = χ exy := hχ.eq_of_fst_eq_of_not_mem he₁ (he₁.symm ▸ hxL)
             have hoff : exy.edge ∉ cycleEdgeSet L := fun hce ↦
-              x.2 (mem_of_mem_cycleEdgeSet hce).1
+              x.property (mem_of_mem_cycleEdgeSet hce).1
             have h2 : χ exy = χ exy.symm := (hχ.2.1 exy hoff).symm
             exact h1.trans (h2.trans (ih exy.symm e₂ rfl he₂))
         exact hwalk p d₁ d₂ hd₁ hd₂
       -- Extract an infinite component inside `Strue` and one inside `Sfalse`.
       have hex_inf : ∀ (P : Set V), P ⊆ Uᶜ → P.Infinite →
           ∃ C : (G.induce Uᶜ).ConnectedComponent,
-            C.supp.Infinite ∧ ∃ u : (Uᶜ : Set V), u ∈ C.supp ∧ u.1 ∈ P := by
+            C.supp.Infinite ∧ ∃ u : (Uᶜ : Set V), u ∈ C.supp ∧ u.val ∈ P := by
         intro P hPU hPinf
         have hP_sub : P ⊆ ⋃ C : (G.induce Uᶜ).ConnectedComponent, Subtype.val '' C.supp := by
           intro v hv
@@ -1292,10 +1300,10 @@ theorem hasBoundedClosedWalkGenerator_of_threeConnected_oneEnd (G : SimpleGraph 
       obtain ⟨C₁, hC₁inf, u₁, hu₁C, hu₁T⟩ := hex_inf Strue (fun _ h ↦ h.1) hinfT
       obtain ⟨C₂, hC₂inf, u₂, hu₂C, hu₂F⟩ := hex_inf Sfalse (fun _ h ↦ h.1) hinfF
       have hCeq : C₁ = C₂ := h1 U hUfin C₁ C₂ hC₁inf hC₂inf
-      obtain ⟨w₁, _, _, hw₁⟩ := h3.exists_adj_ne_two_gen u₁.1 u₁.1 u₁.1
-      obtain ⟨w₂, _, _, hw₂⟩ := h3.exists_adj_ne_two_gen u₂.1 u₂.1 u₂.1
-      let d₁ : G.Dart := ⟨(u₁.1, w₁), hw₁⟩
-      let d₂ : G.Dart := ⟨(u₂.1, w₂), hw₂⟩
+      obtain ⟨w₁, _, _, hw₁⟩ := h3.exists_adj_ne_two_gen u₁.val u₁.val u₁.val
+      obtain ⟨w₂, _, _, hw₂⟩ := h3.exists_adj_ne_two_gen u₂.val u₂.val u₂.val
+      let d₁ : G.Dart := ⟨(u₁.val, w₁), hw₁⟩
+      let d₂ : G.Dart := ⟨(u₂.val, w₂), hw₂⟩
       have hsame := hcomp_col C₁ u₁ u₂ hu₁C (hCeq ▸ hu₂C) d₁ d₂ rfl rfl
       rw [hu₁T.2 d₁ rfl, hu₂F.2 d₂ rfl] at hsame
       exact Bool.noConfusion hsame

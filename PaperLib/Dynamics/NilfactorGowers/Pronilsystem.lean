@@ -169,7 +169,7 @@ theorem exists_lipschitzWith_uniform_approx {α : Type*} [MetricSpace α] [Compa
       mul_mem' := fun {g₁ g₂} ⟨K₁, hg₁⟩ ⟨K₂, hg₂⟩ ↦
         ⟨‖g₁‖₊ * K₂ + K₁ * ‖g₂‖₊, LipschitzWith.of_dist_le_mul fun x y ↦ by
           have h1 := hg₁.dist_le_mul x y; have h2 := hg₂.dist_le_mul x y
-          simp only [ContinuousMap.mul_apply, dist_eq_norm, NNReal.coe_add, NNReal.coe_mul,
+          simp only [mul_apply, dist_eq_norm, NNReal.coe_add, NNReal.coe_mul,
             coe_nnNorm] at h1 h2 ⊢
           have hle := (norm_add_le (g₁ x * (g₂ x - g₂ y)) ((g₁ x - g₁ y) * g₂ y)).trans_eq
             (by rw [norm_mul, norm_mul])
@@ -587,14 +587,14 @@ theorem projectiveLimitStep_comp (p : ∀ m, X (m + 1) → X m) {m'' m' m : ℕ}
 
 @[simp, grind =] theorem projectiveLimitStep_val_eq {p : ∀ m, X (m + 1) → X m}
     (x : ProjectiveLimit p) {m' m : ℕ} (h : m ≤ m') :
-    projectiveLimitStep p m' m h (x.1 m') = x.1 m := by
+    projectiveLimitStep p m' m h (x.val m') = x.val m := by
   induction m' with
   | zero => obtain rfl := Nat.eq_zero_of_le_zero h; rfl
   | succ m' ih =>
     by_cases hm : m = m' + 1
     · subst hm; exact projectiveLimitStep_self p _ _
     · have h' : m ≤ m' := Nat.le_of_lt_succ (lt_of_le_of_ne h hm)
-      rw [projectiveLimitStep_succ_left p h', x.2 m']; exact ih h'
+      rw [projectiveLimitStep_succ_left p h', x.property m']; exact ih h'
 
 /-- Continuity of `MeasureTheory.projectiveLimitStep` when every bonding map $p_k$ is continuous. -/
 theorem continuous_projectiveLimitStep [∀ m, TopologicalSpace (X m)] {p : ∀ m, X (m + 1) → X m}
@@ -636,21 +636,21 @@ theorem exists_projectiveLimit_pullback_uniform_approx {Z : Type*} [TopologicalS
     [∀ m, TopologicalSpace (X m)] [∀ m, CompactSpace (X m)] [∀ m, T2Space (X m)]
     {p : ∀ m, X (m + 1) → X m} (hp : ∀ m, Continuous (p m)) (e : Z ≃ₜ ProjectiveLimit p)
     (f : C(Z, ℂ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (m : ℕ) (F : C(X m, ℂ)), ∀ z : Z, ‖f z - F ((e z).1 m)‖ ≤ ε := by
+    ∃ (m : ℕ) (F : C(X m, ℂ)), ∀ z : Z, ‖f z - F ((e z).val m)‖ ≤ ε := by
   have _ : CompactSpace (ProjectiveLimit p) := compactSpace_projectiveLimit hp
   have _ : CompactSpace Z := e.symm.compactSpace
   let lift {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) (F : C(X m₁, ℂ)) : C(X m₂, ℂ) :=
     F.comp ⟨projectiveLimitStep p m₂ m₁ h, continuous_projectiveLimitStep hp h⟩
   let A : StarSubalgebra ℂ C(Z, ℂ) :=
-    { carrier := {g | ∃ (m : ℕ) (F : C(X m, ℂ)), ∀ z, g z = F ((e z).1 m)}
+    { carrier := {g | ∃ (m : ℕ) (F : C(X m, ℂ)), ∀ z, g z = F ((e z).val m)}
       mul_mem' := fun {g₁ g₂} ⟨m₁, F₁, hg₁⟩ ⟨m₂, F₂, hg₂⟩ ↦
         ⟨max m₁ m₂, lift (le_max_left m₁ m₂) F₁ * lift (le_max_right m₁ m₂) F₂, fun z ↦ by
-          simp only [lift, ContinuousMap.mul_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
+          simp only [lift, mul_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
             projectiveLimitStep_val_eq, ← hg₁ z, ← hg₂ z]⟩
       one_mem' := ⟨0, 1, fun _ ↦ rfl⟩
       add_mem' := fun {g₁ g₂} ⟨m₁, F₁, hg₁⟩ ⟨m₂, F₂, hg₂⟩ ↦
         ⟨max m₁ m₂, lift (le_max_left m₁ m₂) F₁ + lift (le_max_right m₁ m₂) F₂, fun z ↦ by
-          simp only [lift, ContinuousMap.add_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
+          simp only [lift, add_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
             projectiveLimitStep_val_eq, ← hg₁ z, ← hg₂ z]⟩
       zero_mem' := ⟨0, 0, fun _ ↦ rfl⟩
       algebraMap_mem' := fun c ↦ ⟨0, ContinuousMap.const _ c, fun _ ↦ rfl⟩
@@ -660,8 +660,8 @@ theorem exists_projectiveLimit_pullback_uniform_approx {Z : Type*} [TopologicalS
     obtain ⟨φ, hφ0, hφ1, -⟩ := exists_continuous_zero_one_of_isClosed
       isClosed_singleton isClosed_singleton (Set.disjoint_singleton.mpr hm)
     let F : C(X m, ℂ) := ⟨fun w ↦ (φ w : ℂ), Complex.continuous_ofReal.comp φ.continuous⟩
-    let coord : C(Z, X m) := ⟨fun z ↦ (e z).1 m,
-      ((continuous_apply m).comp continuous_subtype_val).comp e.continuous⟩
+    let coord : C(Z, X m) := ⟨fun z ↦ (e z).val m,
+      ((continuous_apply m).comp continuous_subtypeVal).comp e.continuous⟩
     refine ⟨F.comp coord, ⟨_, ⟨m, F, fun _ ↦ rfl⟩, rfl⟩, ?_⟩
     simp [F, coord, hφ0 (Set.mem_singleton _), hφ1 (Set.mem_singleton _)]
   obtain ⟨g, ⟨m, F, hg⟩, hfg⟩ := exists_uniform_approx_of_separatesPoints A hsep f hε
@@ -695,8 +695,8 @@ def IsPronilsystem (s : ℕ) (ν : Measure Z) (S : Z → Z) : Prop :=
       (∀ m, Function.Surjective (QuotientGroup.mapOfLe (φ m) (hlat m))) ∧
       (∀ m, @Measure.map _ _ (borel _) (borel _)
         (QuotientGroup.mapOfLe (φ m) (hlat m)) (μ (m + 1)) = μ m) ∧
-      (∀ z m, (e (S z)).1 m = τ m • (e z).1 m) ∧
-      (∀ m, @Measure.map _ _ _ (borel _) (fun z ↦ (e z).1 m) ν = μ m)
+      (∀ z m, (e (S z)).val m = τ m • (e z).val m) ∧
+      (∀ m, @Measure.map _ _ _ (borel _) (fun z ↦ (e z).val m) ν = μ m)
 
 lemma isPronilsystem_def (s : ℕ) (ν : Measure Z) (S : Z → Z) :
     IsPronilsystem s ν S =
@@ -715,8 +715,8 @@ lemma isPronilsystem_def (s : ℕ) (ν : Measure Z) (S : Z → Z) :
           (∀ m, Function.Surjective (QuotientGroup.mapOfLe (φ m) (hlat m))) ∧
           (∀ m, @Measure.map _ _ (borel _) (borel _)
             (QuotientGroup.mapOfLe (φ m) (hlat m)) (μ (m + 1)) = μ m) ∧
-          (∀ z m, (e (S z)).1 m = τ m • (e z).1 m) ∧
-          (∀ m, @Measure.map _ _ _ (borel _) (fun z ↦ (e z).1 m) ν = μ m)) := rfl
+          (∀ z m, (e (S z)).val m = τ m • (e z).val m) ∧
+          (∀ m, @Measure.map _ _ _ (borel _) (fun z ↦ (e z).val m) ν = μ m)) := rfl
 
 @[simp] theorem not_isPronilsystem_zero (ν : Measure Z) (S : Z → Z) : ¬ IsPronilsystem 0 ν S :=
   fun h ↦ Nat.not_succ_le_zero 0 h.1
@@ -727,7 +727,11 @@ theorem IsPronilsystem.compactSpace {s : ℕ} {ν : Measure Z} {S : Z → Z} (h 
   obtain ⟨_, _, _, _, G, _, _, _, _, Γ, _, _, _, φ, hlat, e,
     _, _, _, _, hφ_cont, _, _, _, _, _⟩ := h
   let X : ℕ → Type := fun m ↦ G m ⧸ Γ m
-  have htc (m : ℕ) := Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient (Γ m)
+  have
+    htc
+    (m :
+    ℕ) :=
+    Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient (Γ m)
   have _ : ∀ m, T2Space (X m) := fun m ↦ (htc m).1
   have _ : ∀ m, CompactSpace (X m) := fun m ↦ (htc m).2
   let p : ∀ m, X (m + 1) → X m := fun m ↦ QuotientGroup.mapOfLe (φ m) (hlat m)
@@ -742,7 +746,8 @@ theorem IsPronilsystem.metrizableSpace {s : ℕ} {ν : Measure Z} {S : Z → Z}
     _, hinv, _, _, _, _, _, _, _, _⟩ := h
   let X : ℕ → Type := fun m ↦ G m ⧸ Γ m
   have _ : ∀ m, CompactSpace (X m) := fun m ↦
-    (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient (Γ m)).2
+    (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient
+      (Γ m)).2
   have _ : ∀ m, TopologicalSpace.MetrizableSpace (X m) := fun m ↦
     QuotientGroup.metrizableSpace_quotient_of_isClosed (Γ m) (hinv m)
       (Subgroup.IsUniformLattice.isClosed (Γ m))
@@ -796,7 +801,7 @@ private lemma exists_factor_measurable_pullback_approx {X Z : Type*} {m : Measur
     {g : X → ℂ} (hg_sm : StronglyMeasurable[m] g) (hg_top : MemLp g ⊤ μ) {η : ℝ} (hη : 0 < η) :
     ∃ ψ : Z → ℂ, MemLp ψ 2 ν ∧ eLpNorm (fun x ↦ g x - ψ (Φ x)) 2 μ ≤ ENNReal.ofReal η := by
   have hg_trim : MemLp (m0 := m) g 2 (μ.trim hm) := by
-    rw [MemLp, eLpNorm_trim hm hg_sm]; exact (hg_top.mono_exponent le_top).eLpNorm_lt_top
+    rw [MemLp, inhmgELpNorm_trim hm hg_sm]; exact hg_top.mono_exponent le_top
   obtain ⟨s₀, hs₀_lt, _⟩ :=
     @MemLp.exists_simpleFunc_eLpNorm_sub_lt X m 2 ℂ _ g (μ.trim hm) hg_trim (by norm_num)
       (ENNReal.ofReal η) (ENNReal.ofReal_pos.mpr hη).ne'
@@ -895,7 +900,11 @@ theorem exists_nilmanifold_factor_lipschitz_pullback_approx {ι X Z : Type*} [Fi
   choose H hH_err using fun i ↦
     exists_continuous_pullback_eLpNorm_two_approx hm hΦ_mp hΦ_surj (hg_sm i) (hg_top i) h2
   let Y : ℕ → Type := fun k ↦ G k ⧸ Γ k
-  have htc (k : ℕ) := Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient (Γ k)
+  have
+    htc
+    (k :
+    ℕ) :=
+    Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient (Γ k)
   have _ : ∀ k, T2Space (Y k) := fun k ↦ (htc k).1
   have _ : ∀ k, CompactSpace (Y k) := fun k ↦ (htc k).2
   let p : ∀ k, Y (k + 1) → Y k := fun k ↦ QuotientGroup.mapOfLe (φ k) (hlat k)
@@ -915,44 +924,44 @@ theorem exists_nilmanifold_factor_lipschitz_pullback_approx {ι X Z : Type*} [Fi
     exists_biInvariant_fullMeasure_of_ae hT hΦ_ae
   let _ : MeasurableSpace (G n ⧸ Γ n) := borel (G n ⧸ Γ n)
   have _ : BorelSpace (G n ⧸ Γ n) := ⟨rfl⟩
-  have hpZ_cont : Continuous (fun z : Z ↦ (e z).1 n) :=
-    ((continuous_apply n).comp continuous_subtype_val).comp e.continuous
-  have hpZ_meas : Measurable (fun z : Z ↦ (e z).1 n) := hpZ_cont.measurable
+  have hpZ_cont : Continuous (fun z : Z ↦ (e z).val n) :=
+    ((continuous_apply n).comp continuous_subtypeVal).comp e.continuous
+  have hpZ_meas : Measurable (fun z : Z ↦ (e z).val n) := hpZ_cont.measurable
   refine ⟨G n, instG n, instM n, instTG n, instSC n, Γ n, instLat n, μ_lev n, τ n, X₀,
-    fun x ↦ (e (Φ x)).1 n, fun i u ↦ Complex.radialClamp M (F₀ i u),
+    fun x ↦ (e (Φ x)).val n, fun i u ↦ Complex.radialClamp M (F₀ i u),
     hLie n, hinv n, hprob n, hsmul n, hX₀_m, hX₀_one, hX₀_c, hX₀_inv,
     fun x hx ↦ by dsimp only; rw [hX₀_eq x hx, he_step (Φ x) n],
     hpZ_meas.comp hΦ_m, ?_, fun i ↦ ?_⟩
   · rw [← he_map n, ← hΦ_map]; exact (Measure.map_map hpZ_meas (hΦ_m.mono hm le_rfl)).symm
   · refine ⟨(Complex.continuous_radialClamp hM).comp (hF₀_cont i),
       (hF₀_lip i).radialClamp_comp hM, fun u ↦ Complex.norm_radialClamp_le hM _, ?_⟩
-    have hHF₀ (z : Z) : ‖H i z - F₀ i ((e z).1 n)‖ ≤ η / 2 := by
-      have hstep : F' i ((e z).1 n) = Fᵢ i ((e z).1 (mᵢ i)) := by
+    have hHF₀ (z : Z) : ‖H i z - F₀ i ((e z).val n)‖ ≤ η / 2 := by
+      have hstep : F' i ((e z).val n) = Fᵢ i ((e z).val (mᵢ i)) := by
         simp only [F', ContinuousMap.comp_apply, ContinuousMap.coe_mk, projectiveLimitStep_val_eq]
-      have h1 := norm_sub_le_norm_sub_add_norm_sub (H i z) (F' i ((e z).1 n)) (F₀ i ((e z).1 n))
-      have h2' := hF₀_err i ((e z).1 n)
+      have h1 := norm_sub_le_norm_sub_add_norm_sub (H i z) (F' i ((e z).val n)) (F₀ i ((e z).val n))
+      have h2' := hF₀_err i ((e z).val n)
       rw [hstep] at h1 h2'; linarith [hFᵢ i z]
-    have h23 : eLpNorm (fun x ↦ H i (Φ x) - F₀ i ((e (Φ x)).1 n)) 2 μ ≤
+    have h23 : eLpNorm (fun x ↦ H i (Φ x) - F₀ i ((e (Φ x)).val n)) 2 μ ≤
         ENNReal.ofReal (η / 2) := by
-      have hasm : AEStronglyMeasurable (fun x ↦ H i (Φ x) - F₀ i ((e (Φ x)).1 n)) μ :=
+      have hasm : AEStronglyMeasurable (fun x ↦ H i (Φ x) - F₀ i ((e (Φ x)).val n)) μ :=
         (((H i).continuous.sub ((hF₀_cont i).comp hpZ_cont)).measurable.comp
           hΦ_mp.measurable).aestronglyMeasurable
       simpa using eLpNorm_le_of_ae_bound hasm (Eventually.of_forall fun x ↦ hHF₀ (Φ x))
-    have htri : eLpNorm (fun x ↦ g i x - F₀ i ((e (Φ x)).1 n)) 2 μ ≤ ENNReal.ofReal η := by
-      rw [show (fun x ↦ g i x - F₀ i ((e (Φ x)).1 n)) =
-          (fun x ↦ g i x - H i (Φ x)) + (fun x ↦ H i (Φ x) - F₀ i ((e (Φ x)).1 n)) by
+    have htri : eLpNorm (fun x ↦ g i x - F₀ i ((e (Φ x)).val n)) 2 μ ≤ ENNReal.ofReal η := by
+      rw [show (fun x ↦ g i x - F₀ i ((e (Φ x)).val n)) =
+          (fun x ↦ g i x - H i (Φ x)) + (fun x ↦ H i (Φ x) - F₀ i ((e (Φ x)).val n)) by
         ext x; dsimp; ring]
       exact (eLpNorm_add_le one_le_two).trans ((add_le_add (hH_err i) h23).trans_eq
         (by rw [← ENNReal.ofReal_add h2.le h2.le, add_halves]))
     have hasm_clamp : AEStronglyMeasurable
-        (fun x ↦ g i x - Complex.radialClamp M (F₀ i ((e (Φ x)).1 n))) μ :=
+        (fun x ↦ g i x - Complex.radialClamp M (F₀ i ((e (Φ x)).val n))) μ :=
       (((hg_sm i).mono hm).aestronglyMeasurable).sub
         ((((Complex.continuous_radialClamp hM).comp ((hF₀_cont i).comp hpZ_cont)).measurable.comp
           hΦ_mp.measurable).aestronglyMeasurable)
     refine (eLpNorm_mono_ae hasm_clamp ?_).trans htri
     filter_upwards [hg_bdd i] with x hx
     simpa only [Real.norm_eq_abs, abs_norm, Complex.radialClamp_of_norm_le hx] using
-      Complex.norm_radialClamp_sub_le hM (g i x) (F₀ i ((e (Φ x)).1 n))
+      Complex.norm_radialClamp_sub_le hM (g i x) (F₀ i ((e (Φ x)).val n))
 
 end PullbackEngine
 
@@ -1086,13 +1095,13 @@ theorem isPronilsystem_evenInt {s : ℕ} (hs : 1 ≤ s) :
   let e : Q ≃ₜ ProjectiveLimit
       (fun _ : ℕ ↦ QuotientGroup.mapOfLe (MonoidHom.id (Multiplicative ℤ)) hmap_le) :=
     { toFun := fun q ↦ ⟨fun _ ↦ q, fun _ ↦ congrFun hmap_id q⟩
-      invFun := fun z ↦ z.1 0, left_inv := fun _ ↦ rfl
+      invFun := fun z ↦ z.val 0, left_inv := fun _ ↦ rfl
       right_inv := fun z ↦ Subtype.ext (funext fun m ↦ by
         induction m with
         | zero => rfl
-        | succ m ih => exact ih.trans (by simpa [hmap_id] using (z.2 m).symm))
+        | succ m ih => exact ih.trans (by simpa [hmap_id] using (z.property m).symm))
       continuous_toFun := (continuous_pi fun _ ↦ continuous_id).subtype_mk _
-      continuous_invFun := (continuous_apply 0).comp continuous_subtype_val }
+      continuous_invFun := (continuous_apply 0).comp continuous_subtypeVal }
   refine ⟨hs, ⟨rfl⟩, isProbabilityMeasure_evenIntQuotHaar, measurePreserving_evenIntStep,
     fun _ ↦ Multiplicative ℤ, fun _ ↦ inferInstance, fun _ ↦ inferInstance, fun _ ↦ inferInstance,
     fun _ ↦ inferInstance, fun _ ↦ evenIntSubgroup, fun _ ↦ hlat, fun _ ↦ evenIntQuotHaar,

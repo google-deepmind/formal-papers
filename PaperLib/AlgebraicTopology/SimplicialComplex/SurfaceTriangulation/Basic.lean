@@ -29,6 +29,11 @@ identities, vertex lower bounds, and `SimplicialEquiv` transport.
   (`two_mul_faceCount_one_eq_three_mul_faceCount_two`),
   `AbstractSimplicialComplex.IsSurfaceTriangulation.eulerChar_eq`,
   `AbstractSimplicialComplex.IsClosedSurfaceTriangulation.six_le_natCard_of_eulerChar_le_one`.
+
+## References
+
+* Itai Benjamini, Elad Tzalik, *On the Number of Shortest Paths in Graphs*, arXiv:2311.10014
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -268,10 +273,11 @@ theorem faceCount_eq (e : SimplicialEquiv K L) (k : ℕ) : L.faceCount k = K.fac
 /-- A simplicial equivalence preserves the combinatorial Euler characteristic. -/
 theorem eulerChar_eq (e : SimplicialEquiv K L) : L.eulerChar = K.eulerChar := by
   let eFace : TauCeti.SetLike.Face K ≃ TauCeti.SetLike.Face L :=
-    { toFun := fun σ ↦ ⟨finsetEquiv e.toEquiv σ.1, (e.map_mem_iff σ.1).mpr σ.2⟩
-      invFun := fun τ ↦ ⟨(finsetEquiv e.toEquiv).symm τ.1, (e.symm.map_mem_iff τ.1).mpr τ.2⟩
-      left_inv := fun σ ↦ Subtype.ext ((finsetEquiv e.toEquiv).symm_apply_apply σ.1)
-      right_inv := fun τ ↦ Subtype.ext ((finsetEquiv e.toEquiv).apply_symm_apply τ.1) }
+    { toFun := fun σ ↦ ⟨finsetEquiv e.toEquiv σ.val, (e.map_mem_iff σ.val).mpr σ.property⟩
+      invFun := fun τ ↦ ⟨(finsetEquiv e.toEquiv).symm τ.val,
+          (e.symm.map_mem_iff τ.val).mpr τ.property⟩
+      left_inv := fun σ ↦ Subtype.ext ((finsetEquiv e.toEquiv).symm_apply_apply σ.val)
+      right_inv := fun τ ↦ Subtype.ext ((finsetEquiv e.toEquiv).apply_symm_apply τ.val) }
   rw [eulerChar_def, eulerChar_def, ← finsum_comp_equiv eFace]
   exact finsum_congr fun σ ↦ by simp [eFace, finsetEquiv]
 
@@ -593,41 +599,43 @@ theorem IsSurfaceTriangulation.isPseudomanifold_two (h : K.IsSurfaceTriangulatio
     K.IsPseudomanifold 2 := by
   classical
   let Tri := {σ : Finset ι // σ ∈ K.toPreAbstractSimplicialComplex ∧ σ.card = 3}
-  let R : Tri → Tri → Prop := fun τ₁ τ₂ ↦ PreAbstractSimplicialComplex.RidgeAdjacent 2 τ₁.1 τ₂.1
-  have hstep : ∀ (v u : ι) (τ₁ τ₂ : Tri), v ∈ τ₁.1 → v ∈ τ₂.1 → u ∈ τ₁.1 → u ∈ τ₂.1 → v ≠ u →
+  let R : Tri → Tri → Prop := fun τ₁ τ₂ ↦ PreAbstractSimplicialComplex.RidgeAdjacent 2 τ₁.val τ₂.val
+  have hstep : ∀ (v u : ι) (τ₁ τ₂ : Tri), v ∈ τ₁.val → v ∈ τ₂.val → u ∈ τ₁.val → u ∈ τ₂.val →
+      v ≠ u →
       Relation.ReflTransGen R τ₁ τ₂ := fun v u τ₁ τ₂ hv₁ hv₂ hu₁ hu₂ hvu ↦ by
     by_cases heq : τ₁ = τ₂
     · exact heq ▸ .refl
     · refine .single (PreAbstractSimplicialComplex.ridgeAdjacent_iff_card_inter.mpr
         ⟨fun h' ↦ heq (Subtype.ext h'), ?_⟩)
-      have hle2 : 2 ≤ (τ₁.1 ∩ τ₂.1).card := by
+      have hle2 : 2 ≤ (τ₁.val ∩ τ₂.val).card := by
         simpa [Finset.card_pair hvu] using Finset.card_le_card
           (Finset.insert_subset_iff.mpr ⟨Finset.mem_inter.mpr ⟨hv₁, hv₂⟩,
             Finset.singleton_subset_iff.mpr (Finset.mem_inter.mpr ⟨hu₁, hu₂⟩)⟩)
-      have hlt3 : (τ₁.1 ∩ τ₂.1).card < 3 := by
+      have hlt3 : (τ₁.val ∩ τ₂.val).card < 3 := by
         by_contra hge
         have h1 := Finset.eq_of_subset_of_card_le
-          (Finset.inter_subset_left (s₁ := τ₁.1) (s₂ := τ₂.1)) (by rw [τ₁.2.2]; omega)
+          (Finset.inter_subset_left (s₁ := τ₁.val) (s₂ := τ₂.val)) (by rw [τ₁.property.2]; omega)
         have h2 := Finset.eq_of_subset_of_card_le
-          (Finset.inter_subset_right (s₁ := τ₁.1) (s₂ := τ₂.1)) (by rw [τ₂.2.2]; omega)
+          (Finset.inter_subset_right (s₁ := τ₁.val) (s₂ := τ₂.val)) (by rw [τ₂.property.2]; omega)
         exact heq (Subtype.ext (h1.symm.trans h2))
       omega
-  have hsame : ∀ (v : ι) (τ₁ τ₂ : Tri), v ∈ τ₁.1 → v ∈ τ₂.1 → Relation.ReflTransGen R τ₁ τ₂ := by
+  have hsame : ∀ (v : ι) (τ₁ τ₂ : Tri), v ∈ τ₁.val → v ∈ τ₂.val →
+      Relation.ReflTransGen R τ₁ τ₂ := by
     intro v τ₁ τ₂ hv₁ hv₂
-    have hex : ∀ (τ : Tri), v ∈ τ.1 → ∃ u ∈ τ.1, u ≠ v ∧ u ∈ (K.vertexLink v).vertices := by
+    have hex : ∀ (τ : Tri), v ∈ τ.val → ∃ u ∈ τ.val, u ≠ v ∧ u ∈ (K.vertexLink v).vertices := by
       intro τ hvτ
       obtain ⟨u, hu⟩ := Finset.card_pos.mp
-        (by rw [Finset.card_erase_of_mem hvτ, τ.2.2]; omega : 0 < (τ.1.erase v).card)
+        (by rw [Finset.card_erase_of_mem hvτ, τ.property.2]; omega : 0 < (τ.val.erase v).card)
       refine ⟨u, Finset.mem_of_mem_erase hu, Finset.ne_of_mem_erase hu,
         mem_vertices_vertexLink_iff.mpr (oneSkeleton_adj.mpr ⟨(Finset.ne_of_mem_erase hu).symm,
-          (K.isRelLowerSet_faces τ.2.1).2 (Finset.insert_subset_iff.mpr
+          (K.isRelLowerSet_faces τ.property.1).2 (Finset.insert_subset_iff.mpr
             ⟨hvτ, Finset.singleton_subset_iff.mpr (Finset.mem_of_mem_erase hu)⟩)
             (Finset.insert_nonempty v {u})⟩)⟩
     obtain ⟨u₁, hu₁, _, hu₁_lk⟩ := hex τ₁ hv₁; obtain ⟨u₂, hu₂, hu₂v, hu₂_lk⟩ := hex τ₂ hv₂
     have hrt := (SimpleGraph.reachable_iff_reflTransGen u₁ u₂).mp
       ((h.2.2 v).elim (·.2.2.2.1 u₁ hu₁_lk u₂ hu₂_lk) (·.2.2.2.1 u₁ hu₁_lk u₂ hu₂_lk))
     suffices ∀ x, Relation.ReflTransGen (K.vertexLink v).oneSkeleton.Adj u₁ x →
-        ∃ τ : Tri, v ∈ τ.1 ∧ x ∈ τ.1 ∧ Relation.ReflTransGen R τ₁ τ by
+        ∃ τ : Tri, v ∈ τ.val ∧ x ∈ τ.val ∧ Relation.ReflTransGen R τ₁ τ by
       obtain ⟨τ, hvτ, hu₂τ, hτ⟩ := this u₂ hrt
       exact hτ.trans (hstep v u₂ τ τ₂ hvτ hv₂ hu₂τ hu₂ hu₂v.symm)
     exact fun _ hx ↦ hx.rec ⟨τ₁, hv₁, hu₁, .refl⟩ fun _ hs ⟨τ, hvτ, haτ, hτ⟩ ↦ by
@@ -637,8 +645,8 @@ theorem IsSurfaceTriangulation.isPseudomanifold_two (h : K.IsSurfaceTriangulatio
         hτ.trans (hstep v _ τ τ' hvτ (by simp [τ']) haτ (by simp [τ']) hva)⟩
   refine isPseudomanifold_iff.mpr (PreAbstractSimplicialComplex.isPseudomanifold_iff.mpr
     ⟨isWeakPseudomanifold_iff.mp h.isWeakPseudomanifold_two, fun σ₁ σ₂ ↦ ?_⟩)
-  obtain ⟨u, hu⟩ := (K.isRelLowerSet_faces σ₁.2.1).1
-  obtain ⟨v, hv⟩ := (K.isRelLowerSet_faces σ₂.2.1).1
+  obtain ⟨u, hu⟩ := (K.isRelLowerSet_faces σ₁.property.1).1
+  obtain ⟨v, hv⟩ := (K.isRelLowerSet_faces σ₂.property.1).1
   have hrt := (SimpleGraph.reachable_iff_reflTransGen u v).mp (h.2.1.preconnected u v)
   induction hrt generalizing σ₂ with
   | refl => exact hsame u σ₁ σ₂ hu hv
@@ -725,13 +733,13 @@ theorem IsClosedSurfaceTriangulation.two_mul_faceCount_one_eq_three_mul_faceCoun
   have hhand := PreAbstractSimplicialComplex.finsum_ncard_facetDoors_eq (d := 2) (by omega)
     (isWeakPseudomanifold_iff.mp hweak) hfin (fun _ ↦ True)
   have hlhs : (∑ᶠ σ : {σ : Finset ι // σ ∈ K.toPreAbstractSimplicialComplex ∧ σ.card = 3},
-      Set.ncard (PreAbstractSimplicialComplex.facetDoors (fun _ ↦ True) 2 σ.1)) =
+      Set.ncard (PreAbstractSimplicialComplex.facetDoors (fun _ ↦ True) 2 σ.val)) =
       3 * K.faceCount 2 := by
     have hconst : ∀ σ : {σ : Finset ι // σ ∈ K.toPreAbstractSimplicialComplex ∧ σ.card = 3},
-        Set.ncard (PreAbstractSimplicialComplex.facetDoors (fun _ ↦ True) 2 σ.1) = 3 := fun σ ↦ by
-      have heq : PreAbstractSimplicialComplex.facetDoors (fun _ ↦ True) 2 σ.1 =
-          ↑(σ.1.powersetCard 2) := by ext ρ; simp [Finset.mem_powersetCard]
-      rw [heq, Set.ncard_coe_finset, Finset.card_powersetCard, σ.2.2]; decide
+        Set.ncard (PreAbstractSimplicialComplex.facetDoors (fun _ ↦ True) 2 σ.val) = 3 := fun σ ↦ by
+      have heq : PreAbstractSimplicialComplex.facetDoors (fun _ ↦ True) 2 σ.val =
+          ↑(σ.val.powersetCard 2) := by ext ρ; simp [Finset.mem_powersetCard]
+      rw [heq, Set.ncard_coe_finset, Finset.card_powersetCard, σ.property.2]; decide
     have hSfin : {σ : Finset ι | σ ∈ K.toPreAbstractSimplicialComplex ∧ σ.card = 3}.Finite :=
       hfin.subset fun _ hs ↦ hs.1
     have _ : Finite {σ : Finset ι // σ ∈ K.toPreAbstractSimplicialComplex ∧ σ.card = 3} := hSfin

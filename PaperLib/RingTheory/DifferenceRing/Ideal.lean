@@ -29,6 +29,11 @@ $\mathbb{Q}[X]$ and $\mathbb{Q} \times \mathbb{Q}$.
   `Ideal.isPerfectDifference_bot_of_injective`,
   `Ideal.Quotient.isPerfectDifference_bot_differenceEndo_iff`: perfect difference ideals, prime and
   domain criteria, and quotient characterization.
+
+## References
+
+* Alexander Mikhailov, *Finite dimensional reductions of integrable differential-difference
+  equations*, arXiv:2609.13769 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -402,22 +407,23 @@ $\sigma(r) / \sigma(s)$. -/
 noncomputable def differenceEndo (σ : R →+* R) {S : Submonoid R} (hS : S.IsDifference σ) :
     Localization S →+* Localization S :=
   IsLocalization.lift (M := S) (g := (algebraMap R (Localization S)).comp σ)
-    fun s ↦ IsLocalization.map_units (Localization S) ⟨σ s, hS.apply_mem s.2⟩
+    fun s ↦ IsLocalization.map_units (Localization S) ⟨σ s, hS.apply_mem s.property⟩
 
 /-- Definitional equality for `Localization.differenceEndo`. -/
 theorem differenceEndo_def (σ : R →+* R) {S : Submonoid R} (hS : S.IsDifference σ) :
     differenceEndo σ hS =
       IsLocalization.lift (M := S) (g := (algebraMap R (Localization S)).comp σ)
-        fun s ↦ IsLocalization.map_units (Localization S) ⟨σ s, hS.apply_mem s.2⟩ :=
+        fun s ↦ IsLocalization.map_units (Localization S) ⟨σ s, hS.apply_mem s.property⟩ :=
   rfl
 
 @[simp, grind =]
 theorem differenceEndo_mk (σ : R →+* R) {S : Submonoid R} (hS : S.IsDifference σ)
     (r : R) (s : S) :
-    differenceEndo σ hS (Localization.mk r s) = Localization.mk (σ r) ⟨σ s, hS.apply_mem s.2⟩ := by
+    differenceEndo σ hS (Localization.mk r s) =
+        Localization.mk (σ r) ⟨σ s, hS.apply_mem s.property⟩ := by
   rw [differenceEndo_def, Localization.mk_eq_mk', IsLocalization.lift_mk'_spec,
     RingHom.comp_apply, RingHom.comp_apply]
-  exact (IsLocalization.mk'_spec' (Localization S) (σ r) ⟨σ s, hS.apply_mem s.2⟩).symm
+  exact (IsLocalization.mk'_spec' (Localization S) (σ r) ⟨σ s, hS.apply_mem s.property⟩).symm
 
 /-- `Localization.differenceEndo` commutes with `algebraMap R (Localization S)`. -/
 @[simp]

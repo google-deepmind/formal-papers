@@ -37,6 +37,12 @@ $V_\beta(\Phi^{-1}(S(\zeta, \delta))) \le C V_a(S(\zeta, \delta))$.
   $C_\Phi \colon A^2_a(\mathbb{D}^2) \to A^2_\beta(\mathbb{D}^2)$ ($a, \beta > -1$) by the
   Carleson box pullback bound
   $V_\beta(\Phi^{-1}(S(\zeta, \delta))) \le C V_a(S(\zeta, \delta))$.
+
+## References
+
+* Athanasios Beslikas, *Composition Operators and Rational Inner Functions II: Boundedness
+  between two different Bergman Spaces*, arXiv:2509.04366 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -561,9 +567,8 @@ theorem bidiscCompOp_bounded_iff_carleson (a β : ℝ) [Fact (-1 < a)]
         exact (f.continuousOn.comp hΦ_diff.continuousOn hΦ_maps).aestronglyMeasurable
           measurableSet_bidisc
       have h2ne : ENNReal.ofReal (2 : ℝ) ≠ 0 := (ENNReal.ofReal_pos.mpr two_pos).ne'
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal h2ne ENNReal.ofReal_ne_top hmeas,
-        ENNReal.toReal_ofReal zero_le_two, one_div,
-        ENNReal.rpow_lt_top_iff_of_pos (inv_pos.mpr two_pos)]
+      rw [memLp_iff_lintegral_rpow_eNorm_lt_top h2ne ENNReal.ofReal_ne_top hmeas,
+        ENNReal.toReal_ofReal zero_le_two]
       have heq : ∫⁻ z, ‖(f ∘ Φ) z‖ₑ ^ (2 : ℝ) ∂weightedBidiscMeasure β =
           ∫⁻ z, ENNReal.ofReal (‖f (Φ z)‖ ^ 2) ∂weightedBidiscMeasure β :=
         lintegral_congr fun z ↦ by

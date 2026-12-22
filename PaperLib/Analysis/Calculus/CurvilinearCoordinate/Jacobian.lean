@@ -42,6 +42,11 @@ self-contained API for curvilinear coordinate transformations.
 * `PaperLib.Curvilinear.shearScaleMap`, `PaperLib.Curvilinear.nonlinearShearMap`: concrete `C²`
   diffeomorphism witnesses on `EuclideanSpace ℝ (Fin 2)` exhibiting nontrivial Jacobian
   determinants, nonzero second inverse derivatives, and the Piola identity.
+
+## References
+
+* Farzam Dadgar-Rad, Mokarram Hossain, *A micropolar shell model for hard-magnetic soft
+  materials*, arXiv:2207.10480 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

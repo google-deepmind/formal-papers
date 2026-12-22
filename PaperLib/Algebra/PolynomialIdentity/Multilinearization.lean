@@ -36,6 +36,11 @@ identities and scalar-extension invariance of homogeneous multilinear identities
   `Algebra.exists_multilinear_satisfiesPoly_of_ne_zero`,
   `Algebra.SatisfiesPoly.baseChange_of_multilinear`,
   `Algebra.SatisfiesPoly.baseChange_algebra_of_multilinear`.
+
+## References
+
+* Cao Minh Nam, *Orthogonality of Defect Ideals for Jordan Homomorphisms*, arXiv:2610.17518
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -372,7 +377,7 @@ $y_1 = \mathrm{some}(\mathrm{none})$ and $y_2 = \mathrm{none}$ back to `x` and `
 def collapsePartialVar {X : Type*} (x : X) : Option (Option {z : X // z ≠ x}) → X
   | none => x
   | some none => x
-  | some (some z) => z.1
+  | some (some z) => z.val
 
 @[simp]
 theorem collapsePartialVar_none {X : Type*} (x : X) : collapsePartialVar x none = x := rfl
@@ -383,7 +388,7 @@ theorem collapsePartialVar_some_none {X : Type*} (x : X) :
 
 @[simp]
 theorem collapsePartialVar_some_some {X : Type*} (x : X) (z : {z : X // z ≠ x}) :
-    collapsePartialVar x (some (some z)) = z.1 := rfl
+    collapsePartialVar x (some (some z)) = z.val := rfl
 
 section PartialLinearizeRing
 
@@ -418,7 +423,7 @@ private theorem varDegree_map_collapsePartialVar_self (x : X)
     rcases a with _ | (_ | z)
     · simp; omega
     · simp; omega
-    · simp [z.2]
+    · simp [z.property]
 
 private lemma wordCoeff_ι_mul {Y : Type*} [DecidableEq Y] (a : Y)
     (g : FreeAlgebra R Y) (w : FreeMonoid Y) :
@@ -480,7 +485,7 @@ private theorem wordCoeff_partialSubstAdd_list [DecidableEq X] (x : X) (l : List
             true_and]; exact hih
         · simp only [↓reduceIte, reduceCtorEq, add_zero, collapsePartialVar_some_none,
             List.cons.injEq, true_and]; exact hih
-        · simp [z.2]
+        · simp [z.property]
     · rw [dite_eq_right ha, wordCoeff_ι_mul]
       rcases hm : w.toList with _ | ⟨b, bs⟩
       · have hw1 : w = 1 := FreeMonoid.ext hm; subst hw1; simp
@@ -493,7 +498,7 @@ private theorem wordCoeff_partialSubstAdd_list [DecidableEq X] (x : X) (l : List
         rcases b with _ | (_ | z)
         · simp [Ne.symm ha]
         · simp [Ne.symm ha]
-        · by_cases hza : z.1 = a
+        · by_cases hza : z.val = a
           · have hz_eq : z = ⟨a, ha⟩ := Subtype.ext hza
             subst hz_eq
             simp only [↓reduceIte, collapsePartialVar_some_some, List.cons.injEq, true_and]
@@ -547,7 +552,7 @@ private theorem wordCoeff_partialSubstSingle [DecidableEq X] (x : X)
     apply FreeAlgebra.hom_ext; funext z
     simp only [Function.comp_apply, rename_ι, hφ z, e]; split_ifs <;> rfl
   have hy0_ne_some : ∀ z : {z : X // z ≠ x}, y0 ≠ some (some z) := fun z h ↦
-    z.2 (by simpa [h] using hy0)
+    z.property (by simpa [h] using hy0)
   have he_inj : Function.Injective e := by
     intro a b hab; dsimp [e] at hab
     by_cases ha : a = x <;> by_cases hb : b = x
@@ -579,7 +584,7 @@ private theorem wordCoeff_partialSubstSingle [DecidableEq X] (x : X)
             · exact absurd rfl (hyOther_ne_some z1)
           · simp [e]
           · exact absurd rfl (hy0_ne_some z0)
-        · simp [e, z.2]
+        · simp [e, z.property]
     conv_lhs => rw [← hmap]
     exact wordCoeff_rename_of_injective he_inj f _
   · simp only [hw, ↓reduceIte]
@@ -985,7 +990,7 @@ theorem exists_multilinear_satisfiesPoly_of_satisfiesPoly {R : Type*} {X : Type 
         ∀ x ∈ w.toList, x ∈ S₀ := fun w hw x hx ↦
       Finset.mem_biUnion.mpr ⟨w, Finsupp.mem_support_iff.mpr hw, List.mem_toFinset.mpr hx⟩
     let eS₀ : S₀ ≃ Fin S₀.card := S₀.equivFin
-    let emb : X → ℕ := fun x ↦ if hx : x ∈ S₀ then (eS₀ ⟨x, hx⟩).1 + 1 else 0
+    let emb : X → ℕ := fun x ↦ if hx : x ∈ S₀ then (eS₀ ⟨x, hx⟩).val + 1 else 0
     let g₀ : FreeAlgebra R ℕ := FreeAlgebra.rename emb f_norm
     let u₀ : FreeMonoid ℕ := FreeMonoid.map emb w₀
     by_cases hR : Subsingleton R
@@ -1047,7 +1052,7 @@ theorem exists_multilinear_satisfiesPoly_of_satisfiesPoly {R : Type*} {X : Type 
           · rw [ite_eq_right hwT] at hw; exact absurd rfl hw
         · rw [ite_eq_right hsub] at hw; exact absurd rfl hw
       let idxFun : Fin m → T := fun i ↦
-        ⟨v.toList[i.1]'(by omega), List.mem_toFinset.mpr (List.getElem_mem _)⟩
+        ⟨v.toList[i.val]'(by omega), List.mem_toFinset.mpr (List.getElem_mem _)⟩
       have hidx_inj : Function.Injective idxFun := fun i j hij ↦
         Fin.ext ((hv_nodup.getElem_inj_iff (hi := by omega) (hj := by omega)).mp
           (congrArg Subtype.val hij))
@@ -1080,7 +1085,7 @@ theorem exists_multilinear_satisfiesPoly_of_satisfiesPoly {R : Type*} {X : Type 
               exact congrArg Subtype.val (eT.injective hab)
           have hlen_w : w.toList.length = m := by
             rw [← hw_eq, FreeMonoid.toList_map, List.length_map, hlen₀]
-          let f_w : Fin m → Fin m := fun i ↦ w.toList[i.1]'(by omega)
+          let f_w : Fin m → Fin m := fun i ↦ w.toList[i.val]'(by omega)
           have hf_inj : Function.Injective f_w := fun i j hij ↦
             Fin.ext ((hnodup_w.getElem_inj_iff (hi := by omega) (hj := by omega)).mp hij)
           let σ : Equiv.Perm (Fin m) :=
@@ -1158,9 +1163,9 @@ theorem SatisfiesPoly.baseChange_of_multilinear {R A : Type*} (S : Type*) [CommS
     rw [← TensorProduct.tmul_sum, ← multilinearEval_apply, hsat, zero_apply,
       TensorProduct.tmul_zero]
   suffices hrec : ∀ (k : ℕ) (hk : k ≤ d) (w : Fin d → S ⊗[R] A),
-      (∀ i : Fin d, k ≤ i.1 → ∃ (si : S) (ai : A), w i = si ⊗ₜ[R] ai) →
+      (∀ i : Fin d, k ≤ i.val → ∃ (si : S) (ai : A), w i = si ⊗ₜ[R] ai) →
       multilinearEval R (S ⊗[R] A) c w = 0 from
-    hrec d le_rfl v (fun i hi ↦ absurd i.2 (not_lt_of_ge hi))
+    hrec d le_rfl v (fun i hi ↦ absurd i.isLt (not_lt_of_ge hi))
   intro k; induction k with
   | zero =>
     intro _ w hw; choose s a hsa using fun i : Fin d ↦ hw i (Nat.zero_le _)

@@ -14,6 +14,7 @@ import PaperLib.Analysis.Complex.AnalyticBesov.QuadWeightBloch
 import PaperLib.Analysis.Complex.AnalyticBesov.QuadWeightBoundary
 import PaperLib.Analysis.CoronaCauchyBeltrami.BlaschkeFactor
 import PaperLib.Analysis.CoronaCauchyBeltrami.TreilReduction
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.JensenFormula
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -40,6 +41,11 @@ existence theorem for infinite Blaschke products with arbitrarily small Bloch se
   $P(z) + z^M$.
 * `Complex.exists_infinite_blaschke_seminorm_le`: Aleksandrov–Anderson–Nicolau infinite Blaschke
   product with arbitrarily small Bloch seminorm and $|B(0)| \ge 1 / 4$.
+
+## References
+
+* Anton Baranov, Michael Hartz, Ilgiz Kayumov, Rachid Zarouf, *Analytic capacities in Besov
+  spaces*, arXiv:2401.00235 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -278,9 +284,9 @@ private lemma isInnerElement_expQuadHerglotz {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : 
   set Θ := toHInftyBanachAlg (isBoundedHolomorphicOn_expQuadHerglotzMap hδ0.le hδ1)
   have hΘ_norm : ‖Θ‖ ≤ 1 := by
     refine (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ ?_
-    change ‖Θ.1 z‖ ≤ 1
+    change ‖Θ.val z‖ ≤ 1
     rw [coe_toHInftyBanachAlg_apply, norm_expQuadHerglotzMap, Real.exp_le_one_iff]
-    linarith [weightHerglotz_re_nonneg hδ0.le hδ1 z.2]
+    linarith [weightHerglotz_re_nonneg hδ0.le hδ1 z.property]
   refine ⟨hΘ_norm, ?_⟩
   let r : ℕ → ℝ := fun m ↦ 1 - (4 : ℝ)⁻¹ ^ (m + 1)
   have hr_pos : ∀ m : ℕ, 0 < r m := fun m ↦ by
@@ -298,7 +304,7 @@ private lemma isInnerElement_expQuadHerglotz {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : 
   have hg_cont : ∀ m : ℕ, Continuous (g m) := fun m ↦ by
     refine (Complex.continuous_re.comp
       ((differentiableOn_weightHerglotz hδ0.le hδ1).continuousOn.comp_continuous
-        (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+        (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
         (hz_mem m))).sqrt
   have hg_int_tendsto : Tendsto (fun m : ℕ ↦ ∫ t : UnitAddCircle, g m t) atTop (𝓝 0) := by
     have heq : (fun m : ℕ ↦ ∫ t : UnitAddCircle, g m t) = fun m : ℕ ↦
@@ -338,14 +344,14 @@ private lemma isInnerElement_expQuadHerglotz {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : 
         (Filter.tendsto_add_atTop_nat 1 |>.comp hns_mono.tendsto_atTop)
     simpa [r] using tendsto_const_nhds.sub h4pow
   have hlim_L : Tendsto (fun k : ℕ ↦
-      ‖bcfZeroExtend Θ.1 ((r (ns k) : ℂ) * (AddCircle.toCircle t : ℂ))‖) atTop (𝓝 ‖L‖) :=
+      ‖bcfZeroExtend Θ.val ((r (ns k) : ℂ) * (AddCircle.toCircle t : ℂ))‖) atTop (𝓝 ‖L‖) :=
     tendsto_norm.comp ((hasRadialBoundaryLimitAt_iff.mp hL).comp hns_tend)
   have hlim_1 : Tendsto (fun k : ℕ ↦
-      ‖bcfZeroExtend Θ.1 ((r (ns k) : ℂ) * (AddCircle.toCircle t : ℂ))‖) atTop (𝓝 1) := by
-    have heq : (fun k : ℕ ↦ ‖bcfZeroExtend Θ.1 ((r (ns k) : ℂ) * (AddCircle.toCircle t : ℂ))‖) =
+      ‖bcfZeroExtend Θ.val ((r (ns k) : ℂ) * (AddCircle.toCircle t : ℂ))‖) atTop (𝓝 1) := by
+    have heq : (fun k : ℕ ↦ ‖bcfZeroExtend Θ.val ((r (ns k) : ℂ) * (AddCircle.toCircle t : ℂ))‖) =
         fun k : ℕ ↦ Real.exp (-(1 / 4 : ℝ) * (g (ns k) t) ^ 2) := by
       ext k
-      rw [bcfZeroExtend_of_mem Θ.1 (hz_mem (ns k) t), coe_toHInftyBanachAlg_apply,
+      rw [bcfZeroExtend_of_mem Θ.val (hz_mem (ns k) t), coe_toHInftyBanachAlg_apply,
         norm_expQuadHerglotzMap, Real.sq_sqrt
           (weightHerglotz_re_nonneg hδ0.le hδ1 (hz_mem (ns k) t))]
     rw [heq]
@@ -360,7 +366,7 @@ private lemma norm_zero_outerPart_frostman_eq_one {δ : ℝ} (hδ0 : 0 < δ) (h�
     (hlog_tend : Tendsto (fun n : ℕ ↦
       ∫⁻ t : UnitAddCircle, ENNReal.ofReal (-Real.log ‖(frostmanShift w
         (toHInftyBanachAlg (isBoundedHolomorphicOn_expQuadHerglotzMap hδ0.le hδ1))
-        (isInnerElement_expQuadHerglotz hδ0 hδ1).1).1
+        (isInnerElement_expQuadHerglotz hδ0 hδ1).1).val
         ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ), by
           rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg (hr n).1.le,
             Circle.norm_coe, mul_one]; exact (hr n).2⟩‖)) atTop (𝓝 0))
@@ -368,27 +374,27 @@ private lemma norm_zero_outerPart_frostman_eq_one {δ : ℝ} (hδ0 : 0 < δ) (h�
     (hfac : frostmanShift w
         (toHInftyBanachAlg (isBoundedHolomorphicOn_expQuadHerglotzMap hδ0.le hδ1))
         (isInnerElement_expQuadHerglotz hδ0 hδ1).1 = B₀ * S)
-    (hS_ne : ∀ z : ball (0 : ℂ) 1, S.1 z ≠ 0) (hS_le1 : ‖S‖ ≤ 1) :
-    ‖S.1 ⟨0, mem_ball_self zero_lt_one⟩‖ = 1 := by
+    (hS_ne : ∀ z : ball (0 : ℂ) 1, S.val z ≠ 0) (hS_le1 : ‖S‖ ≤ 1) :
+    ‖S.val ⟨0, mem_ball_self zero_lt_one⟩‖ = 1 := by
   set Θ := toHInftyBanachAlg (isBoundedHolomorphicOn_expQuadHerglotzMap hδ0.le hδ1)
   have hΘ : IsInnerElement Θ := isInnerElement_expQuadHerglotz hδ0 hδ1
   set B := frostmanShift w Θ hΘ.1
   have hB₀_le1 : ‖B₀‖ ≤ 1 := hB₀_bl.norm_le_one
-  have hlog_le : ∀ n : ℕ, ENNReal.ofReal (-Real.log ‖S.1 ⟨0, mem_ball_self zero_lt_one⟩‖) ≤
-      ∫⁻ t : UnitAddCircle, ENNReal.ofReal (-Real.log ‖B.1
+  have hlog_le : ∀ n : ℕ, ENNReal.ofReal (-Real.log ‖S.val ⟨0, mem_ball_self zero_lt_one⟩‖) ≤
+      ∫⁻ t : UnitAddCircle, ENNReal.ofReal (-Real.log ‖B.val
         ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ), by
           rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg (hr n).1.le,
             Circle.norm_coe, mul_one]
           exact (hr n).2⟩‖) := by
     intro n
-    let F : ℂ → ℂ := bcfZeroExtend S.1
+    let F : ℂ → ℂ := bcfZeroExtend S.val
     have hF_an : AnalyticOnNhd ℂ F (closedBall (0 : ℂ) |r n|) :=
-      (S.2.analyticOnNhd isOpen_ball).mono (by
+      (S.property.analyticOnNhd isOpen_ball).mono (by
         rw [abs_of_pos (hr n).1]; exact closedBall_subset_ball (hr n).2)
     have hF_ne : ∀ z ∈ closedBall (0 : ℂ) |r n|, F z ≠ 0 := fun z hz ↦ by
       rw [abs_of_pos (hr n).1] at hz
       have hz_ball : z ∈ ball (0 : ℂ) 1 := closedBall_subset_ball (hr n).2 hz
-      dsimp [F]; rw [bcfZeroExtend_of_mem S.1 hz_ball]
+      dsimp [F]; rw [bcfZeroExtend_of_mem S.val hz_ball]
       exact hS_ne ⟨z, hz_ball⟩
     have havg := hF_an.circleAverage_log_norm_of_ne_zero hF_ne
     rw [circleAverage_eq_integral_unitAddCircle] at havg
@@ -401,33 +407,33 @@ private lemma norm_zero_outerPart_frostman_eq_one {δ : ℝ} (hδ0 : 0 < δ) (h�
         -Real.log ‖F ((r n : ℂ) * (AddCircle.toCircle t : ℂ))‖) volume := by
       refine (Continuous.log ?_ ?_).neg.integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
-      · exact (S.2.continuousOn.comp_continuous
-          (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+      · exact (S.property.continuousOn.comp_continuous
+          (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
           hz_mem).norm
       · intro t
         refine norm_ne_zero_iff.mpr ?_
-        dsimp [F]; rw [bcfZeroExtend_of_mem S.1 (hz_mem t)]
+        dsimp [F]; rw [bcfZeroExtend_of_mem S.val (hz_mem t)]
         exact hS_ne ⟨_, hz_mem t⟩
     have hnn_S : ∀ t : UnitAddCircle,
         0 ≤ -Real.log ‖F ((r n : ℂ) * (AddCircle.toCircle t : ℂ))‖ := fun t ↦ by
       refine neg_nonneg.mpr (Real.log_nonpos (norm_nonneg _) ?_)
-      dsimp [F]; rw [bcfZeroExtend_of_mem S.1 (hz_mem t)]
-      exact (BoundedContinuousFunction.norm_coe_le_norm S.1 ⟨_, hz_mem t⟩).trans hS_le1
+      dsimp [F]; rw [bcfZeroExtend_of_mem S.val (hz_mem t)]
+      exact (BoundedContinuousFunction.norm_coe_le_norm S.val ⟨_, hz_mem t⟩).trans hS_le1
     have hEq_lint :
-        ENNReal.ofReal (-Real.log ‖S.1 ⟨0, mem_ball_self zero_lt_one⟩‖) =
+        ENNReal.ofReal (-Real.log ‖S.val ⟨0, mem_ball_self zero_lt_one⟩‖) =
           ∫⁻ t : UnitAddCircle, ENNReal.ofReal
             (-Real.log ‖F ((r n : ℂ) * (AddCircle.toCircle t : ℂ))‖) := by
-      have hF0 : F 0 = S.1 ⟨0, mem_ball_self zero_lt_one⟩ :=
-        bcfZeroExtend_of_mem S.1 (mem_ball_self zero_lt_one)
+      have hF0 : F 0 = S.val ⟨0, mem_ball_self zero_lt_one⟩ :=
+        bcfZeroExtend_of_mem S.val (mem_ball_self zero_lt_one)
       rw [← hF0, ← havg, ← integral_neg,
         ofReal_integral_eq_lintegral_ofReal hint_S (Eventually.of_forall hnn_S)]
     rw [hEq_lint]
     refine lintegral_mono_ae ?_
     have hzero_count : {z : ℂ | z ∈ ball (0 : ℂ) 1 ∧
-        ∃ hz : z ∈ ball (0 : ℂ) 1, B₀.1 ⟨z, hz⟩ = 0}.Countable := by
+        ∃ hz : z ∈ ball (0 : ℂ) 1, B₀.val ⟨z, hz⟩ = 0}.Countable := by
       rcases hB₀_bl with ⟨u₀, A, hA, rfl⟩ | ⟨u₀, σ₀, hσ₀, rfl⟩
       · have hsub : {z : ℂ | z ∈ ball (0 : ℂ) 1 ∧
-            ∃ hz : z ∈ ball (0 : ℂ) 1, (finiteBlaschkeHInfty u₀ hA).1 ⟨z, hz⟩ = 0} ⊆
+            ∃ hz : z ∈ ball (0 : ℂ) 1, (finiteBlaschkeHInfty u₀ hA).val ⟨z, hz⟩ = 0} ⊆
             (A.toFinset : Set ℂ) := by
           rintro z ⟨hz, _, h0⟩
           rw [coe_finiteBlaschkeHInfty_apply] at h0
@@ -435,60 +441,60 @@ private lemma norm_zero_outerPart_frostman_eq_one {δ : ℝ} (hδ0 : 0 < δ) (h�
             ((blaschkeProduct_eq_zero_iff u₀ (isUnitDiscBlaschkeZeros_iff.mpr hA) hz).mp h0))
         exact (A.toFinset.finite_toSet.countable).mono hsub
       · have hsub : {z : ℂ | z ∈ ball (0 : ℂ) 1 ∧
-            ∃ hz : z ∈ ball (0 : ℂ) 1, (blaschkeSeqHInfty u₀ hσ₀).1 ⟨z, hz⟩ = 0} ⊆
+            ∃ hz : z ∈ ball (0 : ℂ) 1, (blaschkeSeqHInfty u₀ hσ₀).val ⟨z, hz⟩ = 0} ⊆
             Set.range σ₀ := by
           rintro z ⟨hz, _, h0⟩
           obtain ⟨k, hk⟩ := (coe_blaschkeSeqHInfty_eq_zero_iff u₀ hσ₀ ⟨z, hz⟩).mp h0
           exact ⟨k, hk.symm⟩
         exact (Set.countable_range σ₀).mono hsub
     have hpre_count : ({t : UnitAddCircle |
-        B₀.1 ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ), hz_mem t⟩ = 0}).Countable := by
+        B₀.val ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ), hz_mem t⟩ = 0}).Countable := by
       have hinj : Function.Injective
           (fun t : UnitAddCircle ↦ (r n : ℂ) * (AddCircle.toCircle t : ℂ)) := fun t₁ t₂ heq ↦
         AddCircle.injective_toCircle (T := (1 : ℝ)) one_ne_zero
           (Subtype.ext (mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr (hr n).1.ne') heq))
       have hsub :
-          {t : UnitAddCircle | B₀.1 ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ), hz_mem t⟩ = 0} ⊆
+          {t : UnitAddCircle | B₀.val ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ), hz_mem t⟩ = 0} ⊆
             (fun t : UnitAddCircle ↦ (r n : ℂ) * (AddCircle.toCircle t : ℂ)) ⁻¹'
               {z : ℂ | z ∈ ball (0 : ℂ) 1 ∧
-                ∃ hz : z ∈ ball (0 : ℂ) 1, B₀.1 ⟨z, hz⟩ = 0} :=
+                ∃ hz : z ∈ ball (0 : ℂ) 1, B₀.val ⟨z, hz⟩ = 0} :=
         fun t ht ↦ ⟨hz_mem t, hz_mem t, ht⟩
       exact (hzero_count.preimage hinj).mono hsub
     have hae_ne : ∀ᵐ t : UnitAddCircle ∂volume,
-        B₀.1 ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ), hz_mem t⟩ ≠ 0 := by
+        B₀.val ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ), hz_mem t⟩ ≠ 0 := by
       rw [ae_iff]; simp only [not_not]; exact volume_countable_unitAddCircle hpre_count
     filter_upwards [hae_ne] with t ht
-    have hfac_t : B.1 ⟨_, hz_mem t⟩ = B₀.1 ⟨_, hz_mem t⟩ * S.1 ⟨_, hz_mem t⟩ := by
+    have hfac_t : B.val ⟨_, hz_mem t⟩ = B₀.val ⟨_, hz_mem t⟩ * S.val ⟨_, hz_mem t⟩ := by
       simpa [Subalgebra.coe_mul] using
-        congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ f.1 ⟨_, hz_mem t⟩) hfac
-    have hB_ne_t : B.1 ⟨_, hz_mem t⟩ ≠ 0 := by
+        congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ f.val ⟨_, hz_mem t⟩) hfac
+    have hB_ne_t : B.val ⟨_, hz_mem t⟩ ≠ 0 := by
       rw [hfac_t]; exact mul_ne_zero ht (hS_ne ⟨_, hz_mem t⟩)
-    have hB_le_S : ‖B.1 ⟨_, hz_mem t⟩‖ ≤ ‖S.1 ⟨_, hz_mem t⟩‖ := by
+    have hB_le_S : ‖B.val ⟨_, hz_mem t⟩‖ ≤ ‖S.val ⟨_, hz_mem t⟩‖ := by
       rw [hfac_t, norm_mul]
       exact mul_le_of_le_one_left (norm_nonneg _)
-        ((BoundedContinuousFunction.norm_coe_le_norm B₀.1 ⟨_, hz_mem t⟩).trans hB₀_le1)
-    have hS_eq_F : ‖F ((r n : ℂ) * (AddCircle.toCircle t : ℂ))‖ = ‖S.1 ⟨_, hz_mem t⟩‖ := by
-      dsimp [F]; rw [bcfZeroExtend_of_mem S.1 (hz_mem t)]
+        ((BoundedContinuousFunction.norm_coe_le_norm B₀.val ⟨_, hz_mem t⟩).trans hB₀_le1)
+    have hS_eq_F : ‖F ((r n : ℂ) * (AddCircle.toCircle t : ℂ))‖ = ‖S.val ⟨_, hz_mem t⟩‖ := by
+      dsimp [F]; rw [bcfZeroExtend_of_mem S.val (hz_mem t)]
     rw [hS_eq_F]
     exact ENNReal.ofReal_le_ofReal
       (neg_le_neg (Real.log_le_log (norm_pos_iff.mpr hB_ne_t) hB_le_S))
-  have hlog0 : ENNReal.ofReal (-Real.log ‖S.1 ⟨0, mem_ball_self zero_lt_one⟩‖) = 0 :=
+  have hlog0 : ENNReal.ofReal (-Real.log ‖S.val ⟨0, mem_ball_self zero_lt_one⟩‖) = 0 :=
     tendsto_nhds_unique tendsto_const_nhds
       (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlog_tend
         (fun _ ↦ bot_le) hlog_le)
-  have hle0 : -Real.log ‖S.1 ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ 0 :=
+  have hle0 : -Real.log ‖S.val ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ 0 :=
     ENNReal.ofReal_eq_zero.mp hlog0
-  have hS0_pos : 0 < ‖S.1 ⟨0, mem_ball_self zero_lt_one⟩‖ :=
+  have hS0_pos : 0 < ‖S.val ⟨0, mem_ball_self zero_lt_one⟩‖ :=
     norm_pos_iff.mpr (hS_ne ⟨0, mem_ball_self zero_lt_one⟩)
-  have h1_le : 1 ≤ ‖S.1 ⟨0, mem_ball_self zero_lt_one⟩‖ :=
+  have h1_le : 1 ≤ ‖S.val ⟨0, mem_ball_self zero_lt_one⟩‖ :=
     (Real.log_nonneg_iff hS0_pos).mp (by linarith)
-  have hle1 : ‖S.1 ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ 1 :=
-    (BoundedContinuousFunction.norm_coe_le_norm S.1 ⟨0, mem_ball_self zero_lt_one⟩).trans hS_le1
+  have hle1 : ‖S.val ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ 1 :=
+    (BoundedContinuousFunction.norm_coe_le_norm S.val ⟨0, mem_ball_self zero_lt_one⟩).trans hS_le1
   exact le_antisymm hle1 h1_le
 
 private lemma isBlaschkeElement_frostman_expQuad {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
     ∃ (w : ball (0 : ℂ) 1) (u : Circle) (σ : ℕ → ℂ) (hσ : IsBlaschkeSeq σ),
-      ‖w.1‖ < 1 / 8 ∧
+      ‖w.val‖ < 1 / 8 ∧
       (∀ n : ℕ, σ n ≠ 0) ∧
       frostmanShift w
           (toHInftyBanachAlg (isBoundedHolomorphicOn_expQuadHerglotzMap hδ0.le hδ1))
@@ -502,21 +508,22 @@ private lemma isBlaschkeElement_frostman_expQuad {δ : ℝ} (hδ0 : 0 < δ) (hδ
   have hB_ne : B ≠ 0 := fun h0 ↦ hB0_ne (by simp [h0])
   obtain ⟨B₀, S, hB₀_bl, hfac, hS_ne, hS_norm, _⟩ := exists_blaschke_mul_nonvanishing hB_ne
   have hS_le1 : ‖S‖ ≤ 1 := hS_norm.trans (norm_frostmanShift_le_one w Θ hΘ.1)
-  have hS0_norm : ‖S.1 ⟨0, mem_ball_self zero_lt_one⟩‖ = 1 :=
+  have hS0_norm : ‖S.val ⟨0, mem_ball_self zero_lt_one⟩‖ = 1 :=
     norm_zero_outerPart_frostman_eq_one hδ0 hδ1 hr hlog_tend hB₀_bl hfac hS_ne hS_le1
-  let uS : Circle := ⟨S.1 ⟨0, mem_ball_self zero_lt_one⟩, mem_sphere_zero_iff_norm.mpr hS0_norm⟩
+  let uS : Circle := ⟨S.val ⟨0, mem_ball_self zero_lt_one⟩, mem_sphere_zero_iff_norm.mpr hS0_norm⟩
   have hS_const : S = algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (uS : ℂ) := by
     have hmax : ∀ z ∈ ball (0 : ℂ) 1,
-        ‖bcfZeroExtend S.1 z‖ ≤ ‖bcfZeroExtend S.1 0‖ := fun z hz ↦ by
-      rw [bcfZeroExtend_of_mem S.1 hz, bcfZeroExtend_of_mem S.1 (mem_ball_self zero_lt_one),
+        ‖bcfZeroExtend S.val z‖ ≤ ‖bcfZeroExtend S.val 0‖ := fun z hz ↦ by
+      rw [bcfZeroExtend_of_mem S.val hz, bcfZeroExtend_of_mem S.val (mem_ball_self zero_lt_one),
         hS0_norm]
-      exact (BoundedContinuousFunction.norm_coe_le_norm S.1 ⟨z, hz⟩).trans hS_le1
+      exact (BoundedContinuousFunction.norm_coe_le_norm S.val ⟨z, hz⟩).trans hS_le1
     have heqOn := Complex.eqOn_of_isPreconnected_of_isMaxOn_norm
-      (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball S.2 (mem_ball_self zero_lt_one)
+      (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball S.property (mem_ball_self zero_lt_one)
       (isMaxOn_iff.mpr hmax)
     apply Subtype.ext; ext z
-    have h1 := heqOn z.2
-    rw [bcfZeroExtend_of_mem S.1 z.2, bcfZeroExtend_of_mem S.1 (mem_ball_self zero_lt_one)] at h1
+    have h1 := heqOn z.property
+    rw [bcfZeroExtend_of_mem S.val z.property, bcfZeroExtend_of_mem S.val
+        (mem_ball_self zero_lt_one)] at h1
     simpa [uS, Algebra.algebraMap_eq_smul_one] using h1
   rcases hB₀_bl with ⟨u₀, A, hA, rfl⟩ | ⟨u₀, σ, hσ, rfl⟩
   · exfalso
@@ -538,36 +545,38 @@ private lemma isBlaschkeElement_frostman_expQuad {δ : ℝ} (hδ0 : 0 < δ) (hδ
       simpa [norm_expQuadHerglotzMap, Function.comp_def] using
         Real.tendsto_exp_atBot.comp hneg_atBot
     have hB_tend : Tendsto (fun n : ℕ ↦
-        ‖(expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ)) - w.1) /
-          (1 - starRingEnd ℂ w.1 *
+        ‖(expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ)) - w.val) /
+          (1 - starRingEnd ℂ w.val *
             expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ)))‖)
-        atTop (𝓝 ‖w.1‖) := by
+        atTop (𝓝 ‖w.val‖) := by
       have hnum : Tendsto (fun n : ℕ ↦
-          ‖expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ)) - w.1‖) atTop (𝓝 ‖w.1‖) := by
+          ‖expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ)) - w.val‖) atTop (𝓝 ‖w.val‖) := by
         have h0 : Tendsto (fun n : ℕ ↦
-            ‖expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ)) - w.1‖ - ‖w.1‖) atTop (𝓝 0) := by
+            ‖expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ)) - w.val‖ -
+                ‖w.val‖) atTop (𝓝 0) := by
           rw [tendsto_zero_iff_norm_tendsto_zero]
           refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hΘ_tend
           rw [Real.norm_eq_abs]
           have hbd := abs_norm_sub_norm_le
-            (expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ)) - w.1) (-w.1)
+            (expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ)) - w.val) (-w.val)
           rw [sub_neg_eq_add, sub_add_cancel, norm_neg] at hbd
           exact hbd
-        simpa using h0.add (tendsto_const_nhds (x := ‖w.1‖))
+        simpa using h0.add (tendsto_const_nhds (x := ‖w.val‖))
       have hden : Tendsto (fun n : ℕ ↦
-          ‖1 - starRingEnd ℂ w.1 *
+          ‖1 - starRingEnd ℂ w.val *
             expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ))‖) atTop (𝓝 1) := by
         have h0 : Tendsto (fun n : ℕ ↦
-            ‖1 - starRingEnd ℂ w.1 *
+            ‖1 - starRingEnd ℂ w.val *
               expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ))‖ - 1) atTop (𝓝 0) := by
           rw [tendsto_zero_iff_norm_tendsto_zero]
           refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hΘ_tend
           rw [Real.norm_eq_abs]
           have hbd := abs_norm_sub_norm_le
-            (1 - starRingEnd ℂ w.1 *
+            (1 - starRingEnd ℂ w.val *
               expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ n : ℝ) : ℂ))) 1
           rw [norm_one, sub_sub_cancel_left, norm_neg, norm_mul, norm_conj] at hbd
-          exact hbd.trans (mul_le_of_le_one_left (norm_nonneg _) (mem_ball_zero_iff.mp w.2).le)
+          exact hbd.trans (mul_le_of_le_one_left (norm_nonneg _)
+              (mem_ball_zero_iff.mp w.property).le)
         simpa using h0.add (tendsto_const_nhds (x := (1 : ℝ)))
       simpa only [div_one] using (hnum.div hden one_ne_zero).congr fun n ↦ (norm_div _ _).symm
     obtain ⟨N₁, hN₁⟩ := (h4tend.eventually (Ici_mem_nhds hr₀1)).exists_forall_of_atTop
@@ -575,8 +584,8 @@ private lemma isBlaschkeElement_frostman_expQuad {δ : ℝ} (hδ0 : 0 < δ) (hδ
     set N : ℕ := max 1 (max N₁ N₂)
     have hN_ge1 : 1 ≤ N := le_max_left _ _
     have hN_r0 : r₀ ≤ 1 - (4 : ℝ)⁻¹ ^ N := hN₁ N (le_trans (le_max_left _ _) (le_max_right _ _))
-    have hN_B : ‖(expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ N : ℝ) : ℂ)) - w.1) /
-        (1 - starRingEnd ℂ w.1 *
+    have hN_B : ‖(expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ N : ℝ) : ℂ)) - w.val) /
+        (1 - starRingEnd ℂ w.val *
           expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ N : ℝ) : ℂ)))‖ < 1 / 8 :=
       hN₂ N (le_trans (le_max_right _ _) (le_max_right _ _))
     have hN_pos : 0 < 1 - (4 : ℝ)⁻¹ ^ N := by
@@ -591,30 +600,30 @@ private lemma isBlaschkeElement_frostman_expQuad {δ : ℝ} (hδ0 : 0 < δ) (hδ
       have := hr₀ (((1 - (4 : ℝ)⁻¹ ^ N : ℝ) : ℂ)) hzN
         (by rw [Complex.norm_of_nonneg hN_pos.le]; exact hN_r0)
       linarith
-    have hBN_eq : ‖B.1 ⟨_, hzN⟩‖ = ‖blaschkeProduct u₀ A (((1 - (4 : ℝ)⁻¹ ^ N : ℝ) : ℂ))‖ := by
-      have h1 := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ ‖f.1 ⟨_, hzN⟩‖) hfac
+    have hBN_eq : ‖B.val ⟨_, hzN⟩‖ = ‖blaschkeProduct u₀ A (((1 - (4 : ℝ)⁻¹ ^ N : ℝ) : ℂ))‖ := by
+      have h1 := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ ‖f.val ⟨_, hzN⟩‖) hfac
       rw [hS_const] at h1
       simpa [Subalgebra.coe_mul, Algebra.algebraMap_eq_smul_one, Circle.norm_coe] using h1
-    have hBN_val : ‖B.1 ⟨_, hzN⟩‖ =
-        ‖(expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ N : ℝ) : ℂ)) - w.1) /
-          (1 - starRingEnd ℂ w.1 *
+    have hBN_val : ‖B.val ⟨_, hzN⟩‖ =
+        ‖(expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ N : ℝ) : ℂ)) - w.val) /
+          (1 - starRingEnd ℂ w.val *
             expQuadHerglotzMap δ (((1 - (4 : ℝ)⁻¹ ^ N : ℝ) : ℂ)))‖ := by
       dsimp [B]
       rw [coe_frostmanShift_apply, coe_toHInftyBanachAlg_apply]
     linarith
   have hB_eq : B = blaschkeSeqHInfty (u₀ * uS) hσ := by
     apply Subtype.ext; ext z
-    have h1 := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ f.1 z) hfac
+    have h1 := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ f.val z) hfac
     rw [hS_const] at h1
-    change B.1 z = blaschkeSeqMap (u₀ * uS) σ z.1
+    change B.val z = blaschkeSeqMap (u₀ * uS) σ z.val
     rw [h1]
-    have hS_val : (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (uS : ℂ)).1 z = (uS : ℂ) := rfl
-    change (blaschkeSeqHInfty u₀ hσ).1 z *
-        (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (uS : ℂ)).1 z = _
+    have hS_val : (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (uS : ℂ)).val z = (uS : ℂ) := rfl
+    change (blaschkeSeqHInfty u₀ hσ).val z *
+        (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (uS : ℂ)).val z = _
     rw [hS_val, coe_blaschkeSeqHInfty_apply, blaschkeSeqMap_def, blaschkeSeqMap_def, Circle.coe_mul]
     ring
   have hσ_ne : ∀ n : ℕ, σ n ≠ 0 := fun n h0 ↦ by
-    have hz0 : (blaschkeSeqHInfty (u₀ * uS) hσ).1 ⟨0, mem_ball_self zero_lt_one⟩ = 0 :=
+    have hz0 : (blaschkeSeqHInfty (u₀ * uS) hσ).val ⟨0, mem_ball_self zero_lt_one⟩ = 0 :=
       (coe_blaschkeSeqHInfty_eq_zero_iff (u₀ * uS) hσ ⟨0, mem_ball_self zero_lt_one⟩).mpr
         ⟨n, h0.symm⟩
     rw [← hB_eq] at hz0
@@ -637,7 +646,7 @@ theorem IsBlaschkeSeq.infinite_range {σ : ℕ → ℂ} (hσ : IsBlaschkeSeq σ)
 
 private lemma norm_deriv_frostman_expQuad_le {t ε : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1 / 32)
     (ht_sq : 2 ^ 22 * t ^ 2 ≤ ε) {w : ball (0 : ℂ) 1} {u : Circle} {σ : ℕ → ℂ}
-    {hσ : IsBlaschkeSeq σ} (hw_lt : ‖w.1‖ < 1 / 8)
+    {hσ : IsBlaschkeSeq σ} (hw_lt : ‖w.val‖ < 1 / 8)
     (hB_eq : frostmanShift w
         (toHInftyBanachAlg (isBoundedHolomorphicOn_expQuadHerglotzMap
           (pow_pos ht0 4).le (by
@@ -654,11 +663,11 @@ private lemma norm_deriv_frostman_expQuad_le {t ε : ℝ} (ht0 : 0 < t) (ht1 : t
     have : t ^ 4 ≤ (1 / 32 : ℝ) ^ 4 := pow_le_pow_left₀ ht0.le ht1 4
     linarith
   let φ : ℂ → ℂ := fun ζ ↦
-    (expQuadHerglotzMap δ ζ - w.1) / (1 - starRingEnd ℂ w.1 * expQuadHerglotzMap δ ζ)
+    (expQuadHerglotzMap δ ζ - w.val) / (1 - starRingEnd ℂ w.val * expQuadHerglotzMap δ ζ)
   have hev : blaschkeSeqMap 1 σ =ᶠ[𝓝 z] fun ζ ↦ ((u : ℂ)⁻¹) * φ ζ := by
     refine Filter.eventuallyEq_iff_exists_mem.mpr ⟨ball (0 : ℂ) 1, isOpen_ball.mem_nhds hz, ?_⟩
     intro ζ hζ
-    have h1 := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ f.1 ⟨ζ, hζ⟩) hB_eq
+    have h1 := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ f.val ⟨ζ, hζ⟩) hB_eq
     rw [coe_frostmanShift_apply, coe_toHInftyBanachAlg_apply, coe_blaschkeSeqHInfty_apply,
       blaschkeSeqMap_def] at h1
     dsimp only at h1
@@ -679,44 +688,44 @@ private lemma norm_deriv_frostman_expQuad_le {t ε : ℝ} (ht0 : 0 < t) (ht1 : t
   have hΘ_norm : ‖expQuadHerglotzMap δ z‖ ≤ 1 := by
     rw [norm_expQuadHerglotzMap, Real.exp_le_one_iff]
     linarith [weightHerglotz_re_nonneg hδ0.le hδ1 hz]
-  have hden_ge : (7 / 8 : ℝ) ≤ ‖1 - starRingEnd ℂ w.1 * expQuadHerglotzMap δ z‖ := by
-    have h1 : ‖starRingEnd ℂ w.1 * expQuadHerglotzMap δ z‖ ≤ 1 / 8 := by
+  have hden_ge : (7 / 8 : ℝ) ≤ ‖1 - starRingEnd ℂ w.val * expQuadHerglotzMap δ z‖ := by
+    have h1 : ‖starRingEnd ℂ w.val * expQuadHerglotzMap δ z‖ ≤ 1 / 8 := by
       rw [norm_mul, norm_conj]
-      nlinarith [norm_nonneg w.1, norm_nonneg (expQuadHerglotzMap δ z)]
-    linarith [norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ w.1 * expQuadHerglotzMap δ z),
+      nlinarith [norm_nonneg w.val, norm_nonneg (expQuadHerglotzMap δ z)]
+    linarith [norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ w.val * expQuadHerglotzMap δ z),
       norm_one (α := ℂ)]
-  have hden_ne : 1 - starRingEnd ℂ w.1 * expQuadHerglotzMap δ z ≠ 0 :=
+  have hden_ne : 1 - starRingEnd ℂ w.val * expQuadHerglotzMap δ z ≠ 0 :=
     norm_ne_zero_iff.mp (by linarith)
   have hφ_hasDeriv : HasDerivAt φ
-      ((((1 - ‖w.1‖ ^ 2 : ℝ) : ℂ) *
+      ((((1 - ‖w.val‖ ^ 2 : ℝ) : ℂ) *
           (-(1 / 4 : ℂ) * expQuadHerglotzMap δ z * deriv (weightHerglotz δ) z)) /
-        (1 - starRingEnd ℂ w.1 * expQuadHerglotzMap δ z) ^ 2) z := by
-    have hnum_hd : HasDerivAt (fun ζ ↦ expQuadHerglotzMap δ ζ - w.1)
+        (1 - starRingEnd ℂ w.val * expQuadHerglotzMap δ z) ^ 2) z := by
+    have hnum_hd : HasDerivAt (fun ζ ↦ expQuadHerglotzMap δ ζ - w.val)
         (-(1 / 4 : ℂ) * expQuadHerglotzMap δ z * deriv (weightHerglotz δ) z) z :=
-      hΘ_hasDeriv.sub_const w.1
-    have hden_hd : HasDerivAt (fun ζ ↦ 1 - starRingEnd ℂ w.1 * expQuadHerglotzMap δ ζ)
-        (-(starRingEnd ℂ w.1 *
+      hΘ_hasDeriv.sub_const w.val
+    have hden_hd : HasDerivAt (fun ζ ↦ 1 - starRingEnd ℂ w.val * expQuadHerglotzMap δ ζ)
+        (-(starRingEnd ℂ w.val *
           (-(1 / 4 : ℂ) * expQuadHerglotzMap δ z * deriv (weightHerglotz δ) z))) z :=
-      (hΘ_hasDeriv.const_mul (starRingEnd ℂ w.1)).const_sub 1
+      (hΘ_hasDeriv.const_mul (starRingEnd ℂ w.val)).const_sub 1
     convert hnum_hd.div hden_hd hden_ne using 1
-    have hcw : starRingEnd ℂ w.1 * w.1 = (‖w.1‖ : ℂ) ^ 2 := Complex.conj_mul' w.1
+    have hcw : starRingEnd ℂ w.val * w.val = (‖w.val‖ : ℂ) ^ 2 := Complex.conj_mul' w.val
     push_cast; rw [← hcw]; ring
   have hφ_norm : ‖deriv φ z‖ ≤
       2 * ((1 / 4 : ℝ) * ‖expQuadHerglotzMap δ z‖ * ‖deriv (weightHerglotz δ) z‖) := by
     rw [hφ_hasDeriv.deriv, norm_div, norm_mul, Complex.norm_of_nonneg
-      (by nlinarith [mem_ball_zero_iff.mp w.2, norm_nonneg w.1] : 0 ≤ 1 - ‖w.1‖ ^ 2),
+      (by nlinarith [mem_ball_zero_iff.mp w.property, norm_nonneg w.val] : 0 ≤ 1 - ‖w.val‖ ^ 2),
       norm_pow]
-    have h1w : 1 - ‖w.1‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg w.1]
+    have h1w : 1 - ‖w.val‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg w.val]
     have hΘ'_norm : ‖-(1 / 4 : ℂ) * expQuadHerglotzMap δ z * deriv (weightHerglotz δ) z‖ =
         (1 / 4 : ℝ) * ‖expQuadHerglotzMap δ z‖ * ‖deriv (weightHerglotz δ) z‖ := by
       rw [norm_mul, norm_mul, norm_neg, show (1 / 4 : ℂ) = ((1 / 4 : ℝ) : ℂ) by push_cast; ring,
         Complex.norm_of_nonneg (by norm_num)]
     rw [hΘ'_norm]
-    have hden_sq : (49 / 64 : ℝ) ≤ ‖1 - starRingEnd ℂ w.1 * expQuadHerglotzMap δ z‖ ^ 2 := by
+    have hden_sq : (49 / 64 : ℝ) ≤ ‖1 - starRingEnd ℂ w.val * expQuadHerglotzMap δ z‖ ^ 2 := by
       calc (49 / 64 : ℝ) = (7 / 8 : ℝ) ^ 2 := by norm_num
-        _ ≤ ‖1 - starRingEnd ℂ w.1 * expQuadHerglotzMap δ z‖ ^ 2 :=
+        _ ≤ ‖1 - starRingEnd ℂ w.val * expQuadHerglotzMap δ z‖ ^ 2 :=
             pow_le_pow_left₀ (by norm_num) hden_ge 2
-    have hnum_le : (1 - ‖w.1‖ ^ 2) *
+    have hnum_le : (1 - ‖w.val‖ ^ 2) *
         ((1 / 4 : ℝ) * ‖expQuadHerglotzMap δ z‖ * ‖deriv (weightHerglotz δ) z‖) ≤
         (1 / 4 : ℝ) * ‖expQuadHerglotzMap δ z‖ * ‖deriv (weightHerglotz δ) z‖ :=
       mul_le_of_le_one_left (by positivity) h1w
@@ -779,8 +788,8 @@ theorem exists_infinite_blaschke_seminorm_le {ε : ℝ} (hε : 0 < ε) :
     norm_deriv_frostman_expQuad_le ht0 ht1 ht_sq hw_lt hB_eq hz⟩
   have h0_mem : (0 : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_self zero_lt_one
   have hB0 : ‖blaschkeSeqMap 1 σ 0‖ =
-      ‖(expQuadHerglotzMap δ 0 - w.1) / (1 - starRingEnd ℂ w.1 * expQuadHerglotzMap δ 0)‖ := by
-    have h1 := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ f.1 ⟨0, h0_mem⟩) hB_eq
+      ‖(expQuadHerglotzMap δ 0 - w.val) / (1 - starRingEnd ℂ w.val * expQuadHerglotzMap δ 0)‖ := by
+    have h1 := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ f.val ⟨0, h0_mem⟩) hB_eq
     rw [coe_frostmanShift_apply, coe_toHInftyBanachAlg_apply, coe_blaschkeSeqHInfty_apply,
       blaschkeSeqMap_def] at h1
     have hnorm : ‖(u : ℂ) * ∏' k, normalizedBlaschkeFactor (σ k) 0‖ =
@@ -793,17 +802,17 @@ theorem exists_infinite_blaschke_seminorm_le {ε : ℝ} (hε : 0 < ε) :
     rw [hΘ0_norm]; linarith [Real.add_one_le_exp (-(1 / 4 : ℝ))]
   have hΘ0_le : ‖expQuadHerglotzMap δ 0‖ ≤ 1 := by
     rw [hΘ0_norm, Real.exp_le_one_iff]; norm_num
-  have hnum_ge : (5 / 8 : ℝ) ≤ ‖expQuadHerglotzMap δ 0 - w.1‖ := by
-    linarith [norm_sub_norm_le (expQuadHerglotzMap δ 0) w.1]
-  have hden_pos : 0 < ‖1 - starRingEnd ℂ w.1 * expQuadHerglotzMap δ 0‖ := by
-    have h1 : ‖starRingEnd ℂ w.1 * expQuadHerglotzMap δ 0‖ ≤ 1 / 8 := by
-      rw [norm_mul, norm_conj]; nlinarith [norm_nonneg w.1, norm_nonneg (expQuadHerglotzMap δ 0)]
-    linarith [norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ w.1 * expQuadHerglotzMap δ 0),
+  have hnum_ge : (5 / 8 : ℝ) ≤ ‖expQuadHerglotzMap δ 0 - w.val‖ := by
+    linarith [norm_sub_norm_le (expQuadHerglotzMap δ 0) w.val]
+  have hden_pos : 0 < ‖1 - starRingEnd ℂ w.val * expQuadHerglotzMap δ 0‖ := by
+    have h1 : ‖starRingEnd ℂ w.val * expQuadHerglotzMap δ 0‖ ≤ 1 / 8 := by
+      rw [norm_mul, norm_conj]; nlinarith [norm_nonneg w.val, norm_nonneg (expQuadHerglotzMap δ 0)]
+    linarith [norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ w.val * expQuadHerglotzMap δ 0),
       norm_one (α := ℂ)]
-  have hden_le : ‖1 - starRingEnd ℂ w.1 * expQuadHerglotzMap δ 0‖ ≤ 9 / 8 := by
-    have h1 : ‖starRingEnd ℂ w.1 * expQuadHerglotzMap δ 0‖ ≤ 1 / 8 := by
-      rw [norm_mul, norm_conj]; nlinarith [norm_nonneg w.1, norm_nonneg (expQuadHerglotzMap δ 0)]
-    linarith [norm_sub_le (1 : ℂ) (starRingEnd ℂ w.1 * expQuadHerglotzMap δ 0),
+  have hden_le : ‖1 - starRingEnd ℂ w.val * expQuadHerglotzMap δ 0‖ ≤ 9 / 8 := by
+    have h1 : ‖starRingEnd ℂ w.val * expQuadHerglotzMap δ 0‖ ≤ 1 / 8 := by
+      rw [norm_mul, norm_conj]; nlinarith [norm_nonneg w.val, norm_nonneg (expQuadHerglotzMap δ 0)]
+    linarith [norm_sub_le (1 : ℂ) (starRingEnd ℂ w.val * expQuadHerglotzMap δ 0),
       norm_one (α := ℂ)]
   rw [hB0, norm_div, le_div_iff₀ hden_pos]
   nlinarith

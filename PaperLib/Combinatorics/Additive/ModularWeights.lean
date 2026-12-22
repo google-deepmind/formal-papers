@@ -49,6 +49,11 @@ for `A`-weighted zero-sum sequences and consecutive zero-sum constants `C_A(n)` 
 - **Concrete non-vacuity and sharpness witnesses**:
   `ZMod.fifteen_crt_weightedZeroSum_witnesses`, `ZMod.nine_cubic_unitPowSet_sharpness`, and
   `Nat.modThree_factorization_witnesses`.
+
+## References
+
+* Santanu Mondal, Krishnendu Paul, Shameek Paul, *On a different weighted zero-sum constant*,
+  arXiv:2110.02539 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,7 +138,7 @@ theorem unitPowSet_subset_isUnit (n j : ℕ) : unitPowSet n j ⊆ {a : ZMod n | 
 of `powMonoidHom j`. -/
 theorem coe_mem_unitPowSet_iff {n j : ℕ} {u : (ZMod n)ˣ} :
     (u : ZMod n) ∈ unitPowSet n j ↔ u ∈ (powMonoidHom j : (ZMod n)ˣ →* (ZMod n)ˣ).range := by
-  simp [mem_unitPowSet_iff, MonoidHom.mem_range, powMonoidHom_apply, Units.ext_iff, eq_comm]
+  simp [mem_unitPowSet_iff, powMonoidHom_apply, Units.ext_iff, eq_comm]
 
 theorem castHom_mem_unitPowSet {m n j : ℕ} (hm : m ∣ n) {a : ZMod n} (ha : a ∈ unitPowSet n j) :
     castHom hm (ZMod m) a ∈ unitPowSet m j := by
@@ -161,8 +166,8 @@ private lemma card_unitPowSet_eq_natCard_range {n j : ℕ} :
       Nat.card (powMonoidHom j : (ZMod n)ˣ →* (ZMod n)ˣ).range := by
   let G := (powMonoidHom j : (ZMod n)ˣ →* (ZMod n)ˣ).range
   refine Nat.card_congr ?_
-  refine Equiv.symm (Equiv.ofBijective (fun u : G ↦ ⟨(u.1 : ZMod n), ?_⟩) ⟨?_, ?_⟩)
-  · exact coe_mem_unitPowSet_iff.mpr u.2
+  refine Equiv.symm (Equiv.ofBijective (fun u : G ↦ ⟨(u.val : ZMod n), ?_⟩) ⟨?_, ?_⟩)
+  · exact coe_mem_unitPowSet_iff.mpr u.property
   · intro u v h
     exact Subtype.ext (Units.ext (congrArg Subtype.val h))
   · rintro ⟨a, ha⟩
@@ -643,10 +648,10 @@ theorem weightedConsecZeroSum_unitPowSet_one_ge_two_pow :
       _ ≤ Module.weightedConsecZeroSum (ZMod (p * m)) (ZMod (p * m)) (unitPowSet (p * m) 1) := hmul
 
 private lemma equivPi_apply_eq_castHom {n : ℕ} (hn : n ≠ 0) (p : n.primeFactors) (x : ZMod n) :
-    equivPi n hn x p = castHom (Nat.ordProj_dvd n p.1) (ZMod (p.1 ^ n.factorization p.1)) x :=
-  congrArg (fun φ : ZMod n →+* ZMod (p.1 ^ n.factorization p.1) ↦ φ x)
+    equivPi n hn x p = castHom (Nat.ordProj_dvd n p.val) (ZMod (p.val ^ n.factorization p.val)) x :=
+  congrArg (fun φ : ZMod n →+* ZMod (p.val ^ n.factorization p.val) ↦ φ x)
     (Subsingleton.elim ((Pi.evalRingHom _ p).comp (equivPi n hn).toRingHom)
-      (castHom (Nat.ordProj_dvd n p.1) _))
+      (castHom (Nat.ordProj_dvd n p.val) _))
 
 /-- **Chinese Remainder characterization**: for `n ≠ 0` and any exponent `j : ℕ`, a sequence `S`
 over `ZMod n` is `U(n)^j`-weighted zero-sum if and only if for every prime divisor `p` of `n`,
@@ -663,16 +668,16 @@ theorem isWeightedZeroSum_unitPowSet_iff_forall_primeFactors {n : ℕ} (hn : n �
   · intro hS
     classical
     let e := equivPi n hn
-    choose a_p ha_p hsum_p using fun p : n.primeFactors ↦ hS p.1 p.2
+    choose a_p ha_p hsum_p using fun p : n.primeFactors ↦ hS p.val p.property
     choose u_p hu_p using fun (p : n.primeFactors)
-        (i : Fin (S.map (castHom (Nat.ordProj_dvd n p.1)
-          (ZMod (p.1 ^ n.factorization p.1)))).length) ↦
+        (i : Fin (S.map (castHom (Nat.ordProj_dvd n p.val)
+          (ZMod (p.val ^ n.factorization p.val)))).length) ↦
       ha_p p i
     let u : Fin S.length → (ZMod n)ˣ := fun i ↦
       { val := e.symm (fun p ↦ (u_p p (i.cast (List.length_map _).symm) :
-          ZMod (p.1 ^ n.factorization p.1)))
+          ZMod (p.val ^ n.factorization p.val)))
         inv := e.symm (fun p ↦ ((u_p p (i.cast (List.length_map _).symm))⁻¹ :
-          (ZMod (p.1 ^ n.factorization p.1))ˣ))
+          (ZMod (p.val ^ n.factorization p.val))ˣ))
         val_inv := by
           rw [← map_mul, ← map_one e.symm]
           congr 1
@@ -690,23 +695,23 @@ theorem isWeightedZeroSum_unitPowSet_iff_forall_primeFactors {n : ℕ} (hn : n �
     have hcoord : ∀ i : Fin S.length,
         e (((u i : ZMod n) ^ j) • S[i]) p =
           a_p p (i.cast (List.length_map _).symm) •
-            (S.map (castHom (Nat.ordProj_dvd n p.1)
-              (ZMod (p.1 ^ n.factorization p.1))))[i.cast (List.length_map _).symm] := by
+            (S.map (castHom (Nat.ordProj_dvd n p.val)
+              (ZMod (p.val ^ n.factorization p.val))))[i.cast (List.length_map _).symm] := by
       intro i
       rw [smul_eq_mul, map_mul, map_pow, Pi.mul_apply, Pi.pow_apply]
       dsimp only [e]
       rw [equivPi_apply_eq_castHom hn p S[i]]
       have heu : equivPi n hn (u i : ZMod n) p =
-          (u_p p (i.cast (List.length_map _).symm) : ZMod (p.1 ^ n.factorization p.1)) := by
+          (u_p p (i.cast (List.length_map _).symm) : ZMod (p.val ^ n.factorization p.val)) := by
         simp [u, e]
       rw [heu, hu_p p (i.cast (List.length_map _).symm), smul_eq_mul]
       simp
     have hsum_eq :
         ∑ i : Fin S.length, e (((u i : ZMod n) ^ j) • S[i]) p =
-          ∑ i : Fin (S.map (castHom (Nat.ordProj_dvd n p.1)
-              (ZMod (p.1 ^ n.factorization p.1)))).length,
-            a_p p i • (S.map (castHom (Nat.ordProj_dvd n p.1)
-              (ZMod (p.1 ^ n.factorization p.1))))[i] := by
+          ∑ i : Fin (S.map (castHom (Nat.ordProj_dvd n p.val)
+              (ZMod (p.val ^ n.factorization p.val)))).length,
+            a_p p i • (S.map (castHom (Nat.ordProj_dvd n p.val)
+              (ZMod (p.val ^ n.factorization p.val))))[i] := by
       refine (Fintype.sum_equiv (finCongr (List.length_map _).symm) _ _ fun i ↦ ?_)
       simpa using hcoord i
     exact hsum_eq.trans (hsum_p p)
@@ -1041,7 +1046,7 @@ private lemma prod_filter_primeFactors_mul {a b : ℕ} (ha : a ≠ 0) (hb : b �
     (∏ p ∈ (a * b).primeFactors with P p, p ^ (a * b).factorization p)
         = ∏ p ∈ (a * b).primeFactors with P p, p ^ (a.factorization p + b.factorization p) := by
           refine Finset.prod_congr rfl fun p _ ↦ ?_
-          rw [Nat.factorization_mul ha hb, Finsupp.coe_add, Pi.add_apply]
+          rw [Nat.factorization_mul ha hb, FunLike.coe_add, Pi.add_apply]
     _ = ∏ p ∈ (a * b).primeFactors with P p, p ^ a.factorization p * p ^ b.factorization p := by
           refine Finset.prod_congr rfl fun p _ ↦ pow_add _ _ _
     _ = (∏ p ∈ (a * b).primeFactors with P p, p ^ a.factorization p) *

@@ -55,6 +55,12 @@ matrices:
   `Matrix.steinOpNorm_pow_le`, `Matrix.steinOpNorm_eq_zero_iff`,
   `Matrix.exists_steinOpNorm_equiv_opNorm`, `Matrix.continuous_steinOpNorm`,
   `Matrix.IsSchurStable.steinOpNorm_lt_one`, `Matrix.steinOpNorm_half_one_finTwo_lt_one`.
+
+## References
+
+* Luis Sanz, Rafael Bravo de la Parra, Marcos Marvá, Eva Sánchez, *Non-linear population
+  discrete models with two time scales: re-scaling of part of the slow process*,
+  arXiv:2402.04803 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

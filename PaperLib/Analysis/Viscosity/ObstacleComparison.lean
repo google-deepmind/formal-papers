@@ -48,6 +48,12 @@ terminal-value evolutionary first-order obstacle Hamilton–Jacobi equations:
 * `HamiltonJacobi.witness_stationaryObstacleHJ_fin1`,
   `HamiltonJacobi.witness_stationaryObstacleHJ_linearGrowth_fin1`,
   `HamiltonJacobi.witness_evolutiveObstacleHJ_fin1`.
+
+## References
+
+* Achraf Bouhmady, Mustapha Serhani, Nadia Raissi, *Dynamic Decision Modeling for Viable Short
+  and Long Term Production Policies: An HJB Approach*, arXiv:2509.12205 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

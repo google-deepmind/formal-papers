@@ -49,7 +49,9 @@ standard Lean axioms:
   `ProbabilityTheory.iIndepFun.levyConc_zero_sum_eq_zero`.
 * `ProbabilityTheory.kestenPoint_rademacher_fin2_witness`,
   `ProbabilityTheory.kestenPoint_sharpness_witnesses`.
--/
+## References
+* Zach Hunter, Matthew Kwan, Lisa Sauermann, *Exponential anticoncentration of the permanent*,
+  arXiv:2509.22577 (2025) (CC BY 4.0). -/
 
 public section
 noncomputable section
@@ -374,11 +376,11 @@ private lemma uniformCharFun_norm_tail_le {N : ℕ} (hN : 2 ≤ N) {t : ℝ}
       dsimp [S, z]
       rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ Complex.exp ((k : ℂ) * (t : ℂ) * Complex.I))]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [← Complex.exp_nat_mul]; congr 1; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; ring
     rw [hpow, mul_geom_sum]
   have hnorm_num : ‖z ^ N - 1‖ ≤ 2 := by
     have hz_norm : ‖z ^ N‖ = 1 := by
-      dsimp [z]; rw [← Complex.exp_nat_mul]
+      dsimp [z]; rw [← Complex.exp_natCast_mul]
       have hz' : (N : ℂ) * ((t : ℂ) * Complex.I) = (((N : ℝ) * t : ℝ) : ℂ) * Complex.I := by
         push_cast; ring
       rw [hz', Complex.norm_exp_ofReal_mul_I]
@@ -625,10 +627,10 @@ theorem card_filter_sum_fin_eq_le {N m : ℕ} (hN : 2 ≤ N) (hm : 2 ≤ m) (s :
           _ ≤ (Real.exp (-u)) ^ m :=
             pow_le_pow_left₀ h1u_nonneg (by linarith [Real.add_one_le_exp (-u)]) m
           _ = Real.exp (-(m : ℝ) * u) := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← exp_natCast_mul]; congr 1; ring
       have hpow_half : ‖φ t‖ ^ m ≤ Real.exp (-(m : ℝ) * u / 2) := by
         have hsq : (‖φ t‖ ^ m) ^ 2 ≤ (Real.exp (-(m : ℝ) * u / 2)) ^ 2 := by
-          rw [← pow_mul, mul_comm m 2, ← Real.exp_nat_mul]
+          rw [← pow_mul, mul_comm m 2, ← exp_natCast_mul]
           refine hpow_m.trans_eq ?_
           congr 1; push_cast; ring
         exact le_of_sq_le_sq hsq (Real.exp_nonneg _)
